@@ -6,6 +6,8 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 suffix = sys.argv[1] if len(sys.argv) > 1 else 'review'
@@ -109,6 +111,7 @@ def run(engine):
         errors = []
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.goto(target.as_uri(), timeout=15000)
+        found_company(page)
 
         # Capture the opening and several actual frames rather than rendering the concept artwork.
         def shot(name):

@@ -3,6 +3,8 @@ import subprocess
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 folder = root / 'art' / '03-spiel'
@@ -13,6 +15,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto((root / 'index.html').as_uri())
+    found_company(page)
     page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
     page.evaluate("""() => {
         frame=()=>{}

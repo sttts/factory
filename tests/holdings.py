@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 url = (root / 'dist/Factory.html').as_uri()
@@ -15,6 +17,7 @@ def check(engine):
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(url, timeout=30000)
+        found_company(page)
         ready = 'typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)'
         page.wait_for_function(ready)
         js = page.evaluate
@@ -25,7 +28,7 @@ def check(engine):
             certificate.locator(f'[data-action="shares:{points}"]').click()
 
         # Below 51 percent the investor can sell but cannot schedule deliveries.
-        js('setSpeed(0);state=startShift();state.money=30000;showSite(1);visitSite(1);render(state);updateUI(true)')
+        js('setSpeed(0);state=startShift(state.identity);state.money=30000;showSite(1);visitSite(1);render(state);updateUI(true)')
         buy(25)
         buy(25)
         assert certificate.locator('.share-head strong').inner_text() == '50 %'
@@ -45,7 +48,7 @@ def check(engine):
 
         # Use the market and real settlement logic for 24 months around 2010.
         js("""panels.replaceChildren()
-              state=startShift()
+              state=startShift(state.identity)
               state.money=30000
               for(let i=0;i<600;i++)tick(state)
               for(let i=697;i<=720;i++){
@@ -97,7 +100,7 @@ def check(engine):
         # A construction site leads to the future product, then becomes a trading partner.
         page.locator('#language').select_option('de')
         js("""()=>{
-            replaceGame(startShift(),null,0)
+            replaceGame(startShift(state.identity),null,0)
             state.month=(1980-1950)*12-10-9
             state.time=state.month*MONTH+7
             openPanel('region')

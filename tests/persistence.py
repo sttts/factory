@@ -6,6 +6,8 @@ import sys
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 legacy = (root / 'tests/fixtures/factory-1.json').read_text()
@@ -46,6 +48,8 @@ def check(engine, origin):
         assert js('readSlot("autosave")') == legacy
         assert js('JSON.parse(serialize(state)).state') == json.loads(legacy)['state']
 
+        page.locator('#registrySecondary').click()
+
         # Unload between periodic writes. The next page should also restore the paused viewport.
         now = js("""()=>{
             for(let i=0;i<101;i++)tick(state)
@@ -60,12 +64,14 @@ def check(engine, origin):
         page = context.new_page()
         js = page.evaluate
         page.goto(origin + '/factory/')
+        page.locator('#registrySecondary').click()
         assert js('snapshot()') == now
         assert js('!document.querySelector("#win-welcome")')
 
         # Time can also run. Offline time must not be added to the first animation frame.
         js('setSpeed(2)')
         page.reload()
+        page.locator('#registrySecondary').click()
         assert js('speed===2 && state.time>=16 && state.time<22')
         js('setSpeed(0);state.money=902')
         page.wait_for_function('JSON.parse(readSlot("resume")).state.money===902')
@@ -73,6 +79,7 @@ def check(engine, origin):
         # A stale tab closing last must not rewind the newer save.
         sibling = context.new_page()
         sibling.goto(origin + '/factory/')
+        sibling.locator('#registrySecondary').click()
         assert sibling.evaluate('state.money===902')
         sibling.evaluate('state.money=915;saveLocal("resume")')
         page.wait_for_function('saveWarning===otherTab')
@@ -96,9 +103,11 @@ def check(engine, origin):
 
         # A freshly started firm replaces the session, while the named monthly slot survives.
         page.goto(origin + '/factory/')
+        page.locator('#registrySecondary').click()
         page.locator('header [data-panel=clock]').click()
         page.locator('[data-action="panel:restart"]').click()
         page.locator('[data-action=reset]').click()
+        found_company(page)
         js('setSpeed(0)')
         page.reload()
         assert js('state.debt===0 && !state.doors.has(6) && speed===0')

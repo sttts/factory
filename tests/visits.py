@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 
@@ -14,6 +16,7 @@ def check(engine):
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.set_default_timeout(6500)
         page.goto((root / 'dist/Factory.html').as_uri(), timeout=30000)
+        found_company(page)
         page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
         js = page.evaluate
 
@@ -33,7 +36,7 @@ def check(engine):
             if '--capture' in sys.argv and engine.name == 'chromium':
                 page.screenshot(path=root / ('art/03-spiel/besuch-'+name+'.png'))
 
-        js('setSpeed(0);state=startShift();visitSite(8);updateUI(true)')
+        js('setSpeed(0);state=startShift(state.identity);visitSite(8);updateUI(true)')
         click('boss:8')
         assert js("!state.visit && state.message.includes('keine Zeit')")
         js('visitSite(1)')

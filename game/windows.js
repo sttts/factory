@@ -10,6 +10,19 @@ const titles = {
   overlays:'Betriebsansichten',product:'Produkte',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
 }
 
+// Keep player-supplied names out of the translation dictionary and markup.
+function properName(name) {
+  const text=name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+  return '<bdi translate="no">'+text+'</bdi>'
+}
+function companyLabel(identity) {
+  return identity?properName(identity.companyName):'FACTORY AG'
+}
+function identityPanel(s) {
+  const info=s.identity?'<div><strong>'+companyLabel(s.identity)+'</strong><br>'+properName(s.identity.directorName)+'</div>':''
+  return '<div class="identity">'+info+button(s.identity?'Namen ändern':'Namen eintragen','rename',s.lost)+'</div>'
+}
+
 function button(label,command,disabled=false) {
   return '<button data-action="'+command+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 }
@@ -226,6 +239,7 @@ function paperPanel(s) {
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     paragraph(n.lead||n.ticker||n.forecast)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
     exhibitionColumn(n)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
+    (n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
     '<h4>Lokales</h4>'+paragraph(n.humor)+financialColumn(s,n)+'</article>'+
     '<article>'+labColumn(n)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n)+
@@ -425,7 +439,7 @@ function panelText(id,s) {
     case 'office': {
       const {capital,gift,tier}=officeStatus(s),next=officeThresholds[tier],stakes=minorityValue(s)
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
-      return speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
+      return identityPanel(s)+speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),upgrade.name):'')+
         group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'))+magnateProgress(s)+'<hr>'+
         row('Direktion',officeRewards[tier])+row('Werkszaun',fences[fenceGrade(capital)])+
@@ -439,7 +453,7 @@ function panelText(id,s) {
         button('Letzte Automatik','autosave',!readSlot('autosave')),button('Manueller Stand','load',!readSlot('manual')),
         link('Neue Firma','restart'))
     case 'clock':
-      return row('Spielzeit',dateAt(s.month))+row('Tempo',speed+'×')+paragraph('Ein Spieljahr dauert bei Normaltempo sechs Minuten.')+
+      return identityPanel(s)+row('Spielzeit',dateAt(s.month))+row('Tempo',speed+'×')+paragraph('Ein Spieljahr dauert bei Normaltempo sechs Minuten.')+
         paragraph(saveWarning||'Automatisch alle fünf Sekunden und beim Verlassen.')+
         group(button('Speichern','save',!!protectedSlot||saveWarning===otherTab),button('Laden','load'),button('Letzte Automatik','autosave'),
           button('Export','export'),button('Import','import'),protectedSlot||readSlot('recovery')?button('Original exportieren','recover'):'',

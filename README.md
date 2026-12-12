@@ -10,6 +10,12 @@ Der Browser merkt sich deine Auswahl unabhängig vom Spielstand. Die erste Optio
 
 ![Schicht in Blechstadt mit den beiden Pressen und dem Transportwagen](art/03-spiel/engpass.png)
 
+## Deine Firma gründen
+
+Im [Firmenregister](art/03-spiel/gruendung.png) trägst du zuerst deinen Namen und den Firmennamen ein. Mit **Firma gründen** beginnt die erste Schicht. Hast du schon einen exportierten Spielstand, kannst du ihn direkt über **Import** öffnen.
+
+Über **Direktion → Namen ändern** oder **Datum → Namen ändern** kannst du beide Einträge jederzeit bearbeiten. Das [Schild am Chefbüro](art/03-spiel/firmenschild.png), der Browsertitel und die Aktienurkunde zeigen den aktuellen Firmennamen. In der Zeitung bleiben die Namen vom Tag des Drucks stehen. Bei älteren Spielständen kannst du die Angaben nachholen oder mit **Später** weiterspielen.
+
 ## Die ersten drei Minuten
 
 Im November 1950 hast du 200 M in der Kasse. Die Keksfabrik hat 120 Blechdosen bestellt. Das erste Blech ist schon bezahlt. Der grüne Lkw bringt es gerade, der rote wartet auf seine Dosen. Die beiden Pressen produzieren je ein Teil pro Dose. Sind bis Ende Dezember die ersten 24 Dosen verladen, zahlt die Keksfabrik 32 M extra. Die Rechnung über alle 120 Dosen folgt beim Versand.
@@ -204,6 +210,7 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 - `python3 tests/industry.py --all --packed` prüft den Produktgraphen, die Eigenbedarfsserie, den Bau von Dock und Kläranlage, die Verschmutzung und das Laden mitten in der Zugentladung.
 - `python3 tests/touch.py --all` prüft die mit `cwebp` gepackte Fassung in Chromium und WebKit mit emulierten Telefon- und Tabletgrößen von 320 × 480 bis 1024 × 768. Der Test wechselt alle sieben Sprachen, dreht Bauteile und kontrolliert den Leerlauf in der Pause. Chromium prüft außerdem Zweifingergesten und den Zaunbau. Mit `--capture` entstehen Bildschirmfotos der Telefon- und Tabletansicht.
 - `python3 tests/performance.py --slowdown 4` drosselt die CPU für die gepackte Fassung in Chromium. Mit `--device phone` oder `--device tablet` lassen sich dieselben Szenen auf einer emulierten Touchanzeige messen. Für Stammwerk, Übersicht und eine Firma mit 2.000 Beschäftigten erfasst der Test die gezeichneten Bilder pro Sekunde und das erreichte Spieltempo in Prozent. Er prüft außerdem die automatische Anpassung der Auflösung und den Grafikcache bei einem Rundgang durch zwölf Werke über vier Jahreszeiten. Die Messwerte hängen vom Testrechner ab.
+- `python3 tests/identity.py --all` prüft das Firmenregister, die Umbenennung, gespeicherte Namen und den Import einer früheren Partie.
 - `python3 tests/persistence.py --all` prüft die gepackte Fassung an einer lokalen HTTP-Adresse. Der Test wechselt die Spielversion, schließt und öffnet die Seite, prüft Pause, Tempo, Kamera, konkurrierende Tabs und die Wiederherstellung.
 - `python3 tests/languages.py --all --packed` prüft die sieben Sprachen, den Wechsel im laufenden Spiel und das Laden eines Spielstands mit einer anderen Sprache.
 - `python3 tests/newspaper.py --all` prüft die Sonderausgaben, Forschungslinks, Ruhezeiten, Markierungen und die Wahl der automatischen Zustellung. Mit `--capture` wird die Januarausgabe 1951 als Bildschirmfoto gespeichert.

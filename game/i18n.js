@@ -116,7 +116,7 @@ function translateTree(root,remember=false) {
   const nodes=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
   while(nodes.nextNode()) {
     const node=nodes.currentNode
-    if(!node.data.trim()) continue
+    if(!node.data.trim()||node.parentElement?.translate===false) continue
     if(remember) node.originalText??=node.data
     node.data=tr(node.originalText??node.data)
   }
@@ -133,13 +133,14 @@ function updateLanguage() {
   const detected=browserLanguage([...(navigator.languages||[]),navigator.language||''])
   setLanguage(languageChoice==='auto'?detected:languageChoice)
   document.documentElement.lang=language==='zh'?'zh-Hans':language
-  document.title='Factory · '+tr('Blechstadt')
+  updateCompanyTitle()
   const selector=$('#language')
   selector.value=languageChoice
   selector.options[0].textContent=tr('Automatische Sprachwahl')+' · '+languageNames[detected]
   selector.title=tr('Sprache')
   selector.setAttribute('aria-label',selector.title)
   $('#languageName').textContent=languageNames[language]
+  if(registry.open) labelRegistry()
 
   // Rebuild visible labels in place without pausing, reloading or touching any save slot.
   for(const element of document.querySelectorAll('header,#tools,.zoom,#buildActions,#world,footer [data-panel=help]')) translateTree(element,true)

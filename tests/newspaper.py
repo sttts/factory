@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 url = (root / 'dist/Factory.html').as_uri()
@@ -15,6 +17,7 @@ def check(engine):
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(url, timeout=30000)
+        found_company(page)
         page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
         js = page.evaluate
         paper = page.locator('#win-paper')
@@ -23,7 +26,7 @@ def check(engine):
         # Use the normal month-end path, with rendering at each issue and no wall-clock drift.
         js("""()=>{
             frame=now=>{drawPayments(state,now);updateUI();requestAnimationFrame(frame)}
-            state=startShift()
+            state=startShift(state.identity)
             state.money=4000
             state.nextIncident=1000
             setSpeed(4)

@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 
@@ -15,6 +17,7 @@ def check(engine):
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto((root / 'dist/Factory.html').as_uri(), timeout=30000)
+        found_company(page)
         page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
         js = page.evaluate
 

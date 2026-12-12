@@ -3,6 +3,8 @@ from pathlib import Path
 import subprocess
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 movie = root / 'art' / '03-spiel' / 'industrie.mp4'
@@ -12,6 +14,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto((root / 'dist' / 'Factory.html').as_uri())
+    found_company(page)
     page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
     page.evaluate("""() => {
         frame=()=>{}

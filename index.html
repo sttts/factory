@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="game/patents.css">
   <link rel="stylesheet" href="game/visits.css">
   <link rel="stylesheet" href="game/touch.css">
+  <link rel="stylesheet" href="game/registry.css">
   <script defer src="game/i18n.js"></script>
   <script defer src="game/lang-core.js"></script>
   <script defer src="game/lang-district.js"></script>
@@ -72,6 +73,7 @@
   <script defer src="game/visits-ui.js"></script>
   <script defer src="game/save.js"></script>
   <script defer src="game/session.js"></script>
+  <script defer src="game/registry.js"></script>
   <script defer src="game/sound.js"></script>
   <script defer src="game/interface.js"></script>
 </head>
@@ -132,5 +134,31 @@
     <button id="audio" aria-pressed="false">Ton aus</button>
     <button data-panel="help" title="Hilfe">?</button>
   </footer>
+  <dialog id="registry" aria-labelledby="registryHeading">
+    <form id="registryForm" novalidate>
+      <div class="title">
+        <strong id="registryTitle"></strong>
+        <select id="registryLanguage"></select>
+      </div>
+      <div class="deed">
+        <div class="letterhead">
+          <div id="registryCar"></div>
+          <div><h1 id="registryHeading"></h1><span id="registryDate"></span></div>
+        </div>
+        <label><span id="directorLabel"></span>
+          <input id="directorName" name="directorName" required autocomplete="off" dir="auto" enterkeyhint="next" autofocus>
+        </label>
+        <label><span id="companyLabel"></span>
+          <input id="companyName" name="companyName" required autocomplete="off" dir="auto" enterkeyhint="done">
+        </label>
+        <p id="registryHint"></p>
+        <div id="registryError" role="alert"></div>
+        <div class="registry-actions">
+          <button type="button" id="registrySecondary"></button>
+          <button type="submit" id="register"></button>
+        </div>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

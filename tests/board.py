@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 
@@ -14,6 +16,7 @@ def check(engine):
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.set_default_timeout(6000)
         page.goto((root / 'dist/Factory.html').as_uri(), timeout=30000)
+        found_company(page)
         page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
         js = page.evaluate
 
@@ -30,7 +33,7 @@ def check(engine):
                 }
             }""", months)
 
-        js('replaceGame(startShift(),null,0);openPanel("bank");updateUI(true)')
+        js('replaceGame(startShift(state.identity),null,0);openPanel("bank");updateUI(true)')
         click('panel:exchange')
         click('equity:51')
         assert not js('!!state.listing')
@@ -52,6 +55,7 @@ def check(engine):
         page.keyboard.press('Space')
         assert js('state.lost && !speed')
         click('reset')
+        found_company(page)
         assert js('!state.lost && !state.listing && speed===1')
         assert not errors, errors[:2]
         print(engine.name, 'board OK')

@@ -49,7 +49,7 @@ function exchangePanel(s) {
   const price=ticket?.price??b?.price??stockPrice(s)
   const warning=b&&b.trust<=boardRules(outside).penalty
   const review=b?s.month+3-(s.month-b.since)%3:null
-  return '<div class="share-cert"><b>FACTORY AG</b>'+row('Kurs je 1 %',unitMark(price))+
+  return '<div class="share-cert"><b>'+companyLabel(s.identity)+'</b>'+row('Kurs je 1 %',unitMark(price))+
     row('Eigenanteil',100-outside+' %')+row('Streubesitz',outside+' %')+
     '<div class="market-split"><i class="slice-0" style="width:'+(100-outside)+'%"></i><i class="slice-2" style="flex:1"></i></div></div>'+
     (b?'<div class="board-vote'+(warning?' critical':'')+'">'+row('Vertrauen',b.trust+' / 100')+meter(b.trust)+
@@ -73,7 +73,7 @@ function financialColumn(s,n) {
   if(!f) return ''
   const previous=s.news.find(item=>item.month===n.month-1)?.finance
   const listing=f.quotes[0],last=previous?.quotes[0]
-  const current=listing?button('<span>FACTORY AG · <small>Kurs je 1 %</small></span><b>'+unitMark(listing)+'</b>'+
+  const current=listing?button('<span>'+companyLabel(n.identity)+'<small>Kurs je 1 %</small></span><b>'+unitMark(listing)+'</b>'+
     printedChange(last?(listing-last)*100/last:null),'panel:exchange'):''
   const local=quotationList(f,previous).map(({i,value,change,relation})=>
     button('<span>'+sites[i].name+(relation?'<small>'+relation+'</small>':'')+'</span><b>'+mark(value)+'</b>'+

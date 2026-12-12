@@ -392,6 +392,15 @@ function office(t,tier,period,s) {
   block(6,2.7,2.23,3,.07,.06,darkSteel)
   block(8.9,away?1.39:.2,2.23,.07,away?1.41:2.6,.06,darkSteel)
   for(const x of [6.18,6.34]) line([...iso(x,2.81,3.51),...iso(x+.29,2.81,4.17)],'#fff9e289',2.2)
+  // A brass-edged sign hangs on the front beam of the glass office.
+  if(s?.identity) face(6.11,2.81,2.32,1,()=>{
+    rect(0,0,133,19,'#155955',ink,1.7,2)
+    rect(2,2,129,15,null,'#efca75',1)
+    ctx.textAlign='center'
+    ctx.font='bold 12px Georgia,serif'
+    ctx.fillStyle='#ffefbf'
+    ctx.fillText(s.identity.companyName,66.5,13.8,120)
+  })
   for(let i=0;i<9;i++) block(9.06,.4+i*.35,0,.95,.35,2.18-i*.234,steel)
   for(const x of [9.06,10]) {
     for(const i of [0,4,8]) block(x,.4+i*.35,2.18-i*.234,.04,.04,.64,steel)

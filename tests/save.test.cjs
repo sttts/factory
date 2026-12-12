@@ -39,3 +39,27 @@ test('future and unknown schemas, missing modern fields and invalid camera setti
     `),/Dateiformat|Neueres Speicherformat/)
   }
 })
+
+test('company names are plain text and past issues keep the name at printing',()=>{
+  const results=model(`
+    const s=startShift({directorName:"Rita O'Neil",companyName:'Schrauben "Blitz" & Co.'})
+    s.identity={directorName:'花子',companyName:'青空工業'}
+    monthEnd(s)
+    const saved=deserialize(serialize(s))
+    ;[saved.identity.directorName,saved.news[0].identity.companyName,
+      saved.news[1].identity.directorName,saved.news[1].identity.companyName]
+  `)
+  assert.deepEqual([...results],['花子','青空工業',"Rita O'Neil",'Schrauben "Blitz" & Co.'])
+})
+
+test('incomplete or invalid names are rejected in current and archived records',()=>{
+  for(const name of ['', '   ', '<img>', 'Lab\nTest', 'x'.repeat(49), '\u200b', 42, null, {}, ['A']]) {
+    for(const target of ['s','s.news[0]']) assert.throws(()=>model(`
+      const s=startShift()
+      ${target}.identity={directorName:'Eva',companyName:${JSON.stringify(name)}}
+      deserialize(serialize(s))
+    `),/Dateiformat/)
+  }
+  assert.throws(()=>model(`const s=startShift();s.identity={companyName:'Test'};deserialize(serialize(s))`),/Dateiformat/)
+  assert.throws(()=>model(`const s=startShift();s.message='Unexpected "quote"';deserialize(serialize(s))`),/Dateiformat/)
+})

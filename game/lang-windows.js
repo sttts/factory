@@ -80,6 +80,16 @@ Variabel|Variable|Variable|Variabile|Variable|変動|浮动
 Erste Rate im {0}. Alle Beispiele bei gleichbleibendem Zinssatz.|First payment in {0}. Examples assume an unchanged rate.|Première échéance en {0}. Les exemples supposent un taux constant.|Prima rata a {0}. Gli esempi presuppongono un tasso invariato.|Primera cuota en {0}. Los ejemplos suponen un tipo constante.|初回返済は{0}。試算では金利を一定としています。|首期还款在{0}。示例均按利率不变计算。
 Rücklagen stärken die Bonität. Schulden und verpasste Raten erhöhen den Aufschlag.|Reserves improve your credit rating. Debt and missed payments raise the premium.|Les réserves améliorent votre solvabilité. Dettes et impayés augmentent la marge.|Le riserve migliorano l’affidabilità. Debiti e rate saltate aumentano il margine.|Las reservas mejoran tu solvencia. Las deudas y los impagos aumentan el margen.|蓄えが増えると信用度が上がります。借金や滞納で上乗せ金利が増えます。|储备金能提高信用评分，债务和逾期会增加利率加点。
 Statistik|Statistics|Statistiques|Statistiche|Estadísticas|統計|统计
+Firmenregister|Company register|Registre des entreprises|Registro delle imprese|Registro mercantil|会社登記簿|企业登记簿
+Firmengründung|Found a company|Créer une entreprise|Fonda un’impresa|Fundar una empresa|会社設立|创办公司
+Namen ändern|Change names|Modifier les noms|Modifica i nomi|Cambiar nombres|名前の変更|修改名称
+Namen eintragen|Enter names|Saisir les noms|Inserisci i nomi|Introducir nombres|名前の登録|登记名称
+Dein Name|Your name|Ton nom|Il tuo nome|Tu nombre|あなたの名前|你的姓名
+Firmenname|Company name|Nom de l’entreprise|Nome dell’impresa|Nombre de la empresa|会社名|公司名称
+Firma gründen|Start company|Créer l’entreprise|Crea l’impresa|Crear empresa|会社を設立|成立公司
+Beide Namen kannst du später in der Direktion ändern.|You can change both names later in the boss’s office.|Tu pourras changer les deux noms plus tard dans le bureau de la direction.|Puoi cambiare entrambi i nomi in seguito in direzione.|Puedes cambiar los dos nombres más tarde en la dirección.|どちらの名前も後から社長室で変更できます。|以后可以在老板办公室修改这两个名称。
+Die bisherigen Zeitungsausgaben behalten die alten Namen.|Past newspaper issues keep the original names.|Les anciens numéros du journal conservent les noms d’origine.|I vecchi numeri del giornale mantengono i nomi originali.|Los números anteriores del periódico conservan los nombres originales.|過去の新聞には当時の名前が残ります。|往期报纸保留原来的名称。
+Bitte beide Namen ausfüllen. Spitze Klammern sind nicht erlaubt.|Enter both names. Angle brackets are not allowed.|Renseigne les deux noms sans chevrons.|Inserisci entrambi i nomi senza parentesi angolari.|Introduce ambos nombres sin corchetes angulares.|両方の名前を入力してください。山かっこは使えません。|请填写两个名称，不可使用尖括号。
 `)
 
 registerLocale(`

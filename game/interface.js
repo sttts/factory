@@ -326,7 +326,8 @@ function act(win,action) {
       Object.assign(camera,{u:-20,v:250,zoom:1.55})
       openPanel('cart')
       break
-    case 'reset': replaceGame(startShift(),null,1); break
+    case 'reset': openRegistry('restart'); break
+    case 'rename': openRegistry('edit'); break
   }
   updateUI(true)
 }
@@ -559,7 +560,7 @@ window.addEventListener('keyup',e=>keys.delete(e.key))
 window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
-  if(e.target===document.getElementById('language')) return
+  if(registry.open||e.target===document.getElementById('language')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return

@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw, pw.chromium.launch() as browser:
@@ -11,6 +13,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto((root / 'dist/Factory.html').as_uri())
+    found_company(page)
     page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
     js = page.evaluate
     js("setSpeed(0);state=startShift();openPanel('office');updateUI(true)")

@@ -1,0 +1,114 @@
+"""Create, edit and restore named companies through the same controls used on phones."""
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+root = Path(__file__).resolve().parents[1]
+url = (root / 'dist/Factory.html').as_uri()
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(locale='de-DE', viewport={'width': 1366, 'height': 820})
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.set_default_timeout(6500)
+        page.goto(url, timeout=30000)
+        js = page.evaluate
+        dialog = page.locator('#registry')
+        dialog.wait_for()
+        page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
+        assert js('!speed && state.time===0 && !readSlot("resume")')
+        page.keyboard.press('Escape')
+        page.locator('#register').click()
+        assert dialog.is_visible() and page.locator('#registryError').inner_text()
+        page.locator('#directorName').fill('   ')
+        page.locator('#register').click()
+        assert js('!speed && !state.identity')
+        page.reload(timeout=30000)
+        dialog.wait_for()
+
+        # Shortcuts, language changes and IME text must not affect the factory.
+        page.locator('#directorName').press_sequentially("Rita O'Neil")
+        page.locator('#companyName').fill('  Müller & Töchter  ')
+        for language in ('en', 'fr', 'es', 'it', 'zh', 'ja', 'de'):
+            page.locator('#registryLanguage').select_option(language)
+            assert page.locator('#directorName').input_value() == "Rita O'Neil"
+            assert js('!speed && state.time===0 && !state.rot')
+            assert ('Dein Name' in dialog.inner_text()) == (language == 'de')
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            page.locator('#companyName').blur()
+            page.screenshot(path=root / 'art/03-spiel/gruendung.png')
+        page.locator('#companyName').press('Enter')
+        dialog.wait_for(state='hidden')
+        assert js('speed===1 && state.identity.companyName==="Müller & Töchter"')
+        js('setSpeed(0);state.money=321;openPanel("office");updateUI(true)')
+        office = page.locator('#win-office')
+        assert "Rita O'Neil" in office.locator('.identity').inner_text()
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            office.locator('[data-action=focusBoss]').click()
+            page.wait_for_function('!sceneDirty')
+            page.mouse.move(150, 73)
+            page.screenshot(path=root / 'art/03-spiel/firmenschild.png')
+        office.locator('[data-action=rename]').click()
+        page.locator('#companyName').fill('Vorsicht <b>')
+        page.locator('#register').click()
+        assert dialog.is_visible()
+        page.keyboard.press('Escape')
+        assert js('state.identity.companyName==="Müller & Töchter" && !speed')
+
+        # Use a dictionary key as a proper name. Printed names must remain literal and historical.
+        office.locator('[data-action=rename]').click()
+        found_company(page, '花子', 'Blechdosen')
+        assert js('!speed && state.money===321')
+        page.locator('#language').select_option('en')
+        assert 'Blechdosen' in office.locator('.identity').inner_text()
+        js('openPanel("exchange");openPanel("paper");updateUI(true)')
+        assert page.locator('.share-cert>b').text_content() == 'Blechdosen'
+        assert 'Müller & Töchter' in page.locator('.imprint').inner_text()
+        assert js('JSON.parse(readSlot("resume")).state.identity.directorName==="花子"')
+        page.reload(timeout=30000)
+        assert not dialog.is_visible()
+        assert js('state.identity.companyName==="Blechdosen" && state.money===321 && !speed')
+        page.locator('header [data-panel=clock]').click()
+        page.locator('#win-clock [data-action=rename]').click()
+        assert page.locator('#directorName').input_value() == '花子'
+        page.locator('#registrySecondary').click()
+        page.locator('[data-action="panel:restart"]').click()
+        page.locator('[data-action=reset]').click()
+        assert page.locator('#companyName').input_value() == ''
+        page.keyboard.press('Escape')
+        assert js('state.money===321 && state.identity.directorName==="花子"')
+
+        # An unfinished edit cannot replace the last confirmed name or leave a running game paused.
+        js('state.money=430;setSpeed(2);openPanel("office")')
+        office.locator('[data-action=rename]').click()
+        page.locator('#directorName').fill('Unfinished')
+        assert js('!speed')
+        page.reload(timeout=30000)
+        assert js('state.identity.directorName==="花子" && state.money===430 && speed===2')
+        assert not errors, errors[:2]
+
+        # A small touch viewport can complete the form or import an older save directly.
+        phone = browser.new_page(viewport={'width': 320, 'height': 480}, has_touch=True, locale='ja-JP')
+        phone.set_default_timeout(6500)
+        phone.goto(url, timeout=30000)
+        assert phone.locator('#directorLabel').inner_text() == 'あなたの名前'
+        assert phone.locator('#registry').evaluate('el=>el.scrollWidth<=el.clientWidth')
+        with phone.expect_file_chooser() as picker:
+            phone.locator('#registrySecondary').tap()
+        picker.value.set_files(root / 'tests/fixtures/factory-1.json')
+        phone.wait_for_function('state.debt===100 && registry.open')
+        found_company(phone, '山田 太郎', '青空工業')
+        assert phone.evaluate('state.debt===100 && !speed && state.identity.companyName==="青空工業"')
+        print(engine.name, 'names and registration OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)
+        check(pw.firefox)

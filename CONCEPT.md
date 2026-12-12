@@ -16,6 +16,12 @@ Den Titel **Industriemagnat** bekommst du, sobald dir in sieben der zwölf mögl
 
 Factory ist ein **Endlosspiel**. Der erste Goldbarren, die erste Million und das 75-jährige Firmenjubiläum sind Anlässe für die Zeitung. Am nächsten Morgen steht der nächste Lkw vor dem Tor. Auch über die Gegenwart hinaus kannst du weiterspielen. Die Partie endet bei Insolvenz oder wenn dich nach einem Börsengang der Aufsichtsrat entlässt.
 
+## Der Eintrag ins Firmenregister
+
+Bevor der erste Lkw vorfährt, fragt das [Firmenregister](art/03-spiel/gruendung.png) nach deinem Namen und dem Namen deiner Firma. Der alte Käfer steht schon bereit. Erst mit der Gründung läuft die Uhr. Der Firmenname steht auf einem Schild am gläsernen Büro und später auf der Aktienurkunde.
+
+Beide Namen gehören zum Spielstand. Die Direktion und der Kalender nehmen Änderungen an, ohne dass dadurch Zeit vergeht. Der Lokalteil der Zeitung nennt die Firma und die Person an ihrer Spitze. Ein Blick in frühere Ausgaben verrät noch Jahrzehnte später, unter welchem Namen das Werk einmal angefangen hat.
+
 ## Die erste Schicht
 
 **November 1950. Die Keksfabrik braucht 120 Blechdosen fürs Weihnachtsgeschäft.** Das ist dein erster Auftrag. Die Kekse macht zum Glück jemand anders.

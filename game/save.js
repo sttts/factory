@@ -4,6 +4,18 @@
 const saveVersion=2
 const quoteFields=['stock','prices','materials','available','contracts']
 const mapModes=['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze']
+
+// Names are plain text. Keep punctuation like O'Neill and Müller & Söhne intact.
+const nameLimits={directorName:36,companyName:48}
+function validName(key,value) {
+  return typeof value==='string'&&value.length<=nameLimits[key]&&value===value.trim()&&
+    /[\p{L}\p{N}\p{S}]/u.test(value)&&!/[<>\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(value)
+}
+function validateIdentity(identity,fail) {
+  if(identity===undefined) return
+  if(!identity||!Object.keys(nameLimits).every(key=>validName(key,identity[key]))) fail()
+}
+
 function serialize(s,session) {
   return JSON.stringify({format:'factory',version:saveVersion,state:{...s,doors:Array.from(s.doors)},session})
 }
@@ -43,7 +55,8 @@ function decodeSave(text) {
   const fail=()=>{throw Error('Dateiformat')}
   if(typeof text!=='string'||text.length>16000000) fail()
   const data=JSON.parse(text,(key,v)=>{
-    if (typeof v==='string' && /[<>"']/.test(v)||key==='__proto__'||key==='constructor') fail()
+    if(key==='__proto__'||key==='constructor') fail()
+    if(typeof v==='string'&&/[<>"']/.test(v)&&!(Object.hasOwn(nameLimits,key)&&validName(key,v))) fail()
     if(typeof v==='number'&&!Number.isFinite(v)) fail()
     return v
   })
@@ -68,6 +81,7 @@ function decodeSave(text) {
 }
 
 function validateState(s,fail) {
+  validateIdentity(s.identity,fail)
   const product=i=>Number.isInteger(i)&&i>=0&&i<products.length
   if (!Number.isFinite(s.money)||!Number.isFinite(s.time)||
       !Number.isInteger(s.month)||s.month<0||s.time<0||!product(s.product)||!s.cart||!s.lift) fail()
@@ -105,6 +119,7 @@ function validateState(s,fail) {
   if(s.milestones!==undefined&&(!Array.isArray(s.milestones)||s.milestones.some(key=>typeof key!=='string'))) fail()
   const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length
   for(const n of s.news) {
+    validateIdentity(n.identity,fail)
     if(!Array.isArray(n.stories)||!Number.isInteger(n.month)) fail()
     if(n.finance!==undefined) validateReport(n.finance,fail)
     if(n.inventions!==undefined&&(!Array.isArray(n.inventions)||!n.inventions.every(technique))) fail()

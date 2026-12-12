@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
+from founding import found_company
+
 
 root = Path(__file__).resolve().parents[1]
 game = root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
@@ -15,6 +17,7 @@ def play(engine):
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(game.as_uri(), timeout=15000)
+        found_company(page)
         page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
         js = page.evaluate
 

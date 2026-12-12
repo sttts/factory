@@ -464,6 +464,7 @@ function publish(s,completed) {
   boardMonth(s)
   s.milestones??=[]
   const issue=frontPage(s,completed)
+  if(s.identity) issue.identity=s.identity
   issue.finance=financialReport(s)
   if(s.listing?.since===s.month-1||issue.finance.warning&&!s.news[0]?.finance?.warning) issue.extra=true
   const gift=staffGift(s)

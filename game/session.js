@@ -30,7 +30,7 @@ function storageChanged() {
 }
 
 function saveLocal(key) {
-  if(protectedSlot||saveWarning===otherTab) return false
+  if(registry.open||protectedSlot||saveWarning===otherTab) return false
   try {
     // A background tab must never replace a newer session when it finally closes.
     if(localStorage.getItem('factory-resume')!==lastResume) {
@@ -51,6 +51,7 @@ function saveLocal(key) {
 // Replace simulation and camera together. Keep the simulation clock independent of wall time.
 function enterGame(next,session,tempo) {
   state=next
+  updateCompanyTitle()
   building=false
   overlay=session?.overlay??'Keine'
   staffPage=0
@@ -92,10 +93,13 @@ function restore(text) {
   try {
     game=decodeSave(text)
   } catch(error) {
+    if(registry.open) return registryError(saveError(error))
     announce(state,saveError(error))
     return
   }
+  if(registry.open) closeRegistry()
   replaceGame(game.state,game.session,0)
+  offerRegistration()
   announce(state,'Spielstand geladen. Leertaste zum Fortsetzen.')
 }
 
@@ -109,7 +113,7 @@ function resumeGame() {
       const game=decodeSave(text)
       if(key==='resume') {
         enterGame(game.state,game.session,game.session?.speed??0)
-        return
+        return offerRegistration()
       }
 
       // Old browsers have no session slot. Pick the furthest game without modifying either original.
@@ -125,7 +129,10 @@ function resumeGame() {
   if(protectedSlot) {
     setSpeed(0)
     openPanel('welcome')
-  } else if(best) saveLocal('resume')
+  } else if(best) {
+    saveLocal('resume')
+    offerRegistration()
+  } else openRegistry('first')
 }
 
 function installPersistence() {
@@ -168,7 +175,8 @@ function manageSave(action) {
       try {
         restore(await input.files[0].text())
       } catch {
-        announce(state,unreadable)
+        if(registry.open) registryError(unreadable)
+        else announce(state,unreadable)
       }
     }
     input.click()

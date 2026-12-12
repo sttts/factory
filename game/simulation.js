@@ -8,7 +8,7 @@ const home = [4, 5]
 const delivery = [7, 6]
 const step = 1 / 60
 
-function startShift() {
+function startShift(identity) {
   const presses = ['Bodenpresse', 'Deckelpresse'].map((name, i) => ({
     name, x: 1, y: 3 + 3*i, health: i ? 88 : 38, phase: 0, speed: 1,
     service: 0, auto: true, threshold:20, scrap:0, made: 0, buffer: 0, state: 'Läuft'
@@ -21,6 +21,7 @@ function startShift() {
     atLift:0, toLift:0, boxes:18, feeder:{product:0,qty:0},
     message: 'Keksfabrik Krümel · 120 Dosen. Die ersten 24 bis Weihnachten bringen 32 M extra!'
   }
+  if(identity) s.identity=identity
   refreshMarket(s)
   updateVolumes(s)
   labourMonth(s)

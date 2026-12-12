@@ -69,7 +69,7 @@ function installTools() {
     updateUI(true)
   }
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&activeGroup&&e.target!==$('#language')) {
+    if(!registry.open&&e.key==='Escape'&&activeGroup&&e.target!==$('#language')) {
       e.stopImmediatePropagation()
       activeGroup=''
       updateTools()
