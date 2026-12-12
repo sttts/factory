@@ -429,7 +429,7 @@ function disaster(s,kind) {
   }
   announce(s,kind+'! Einzelheiten in der Zeitung.')
 }
-function factoryMonth(s) {
+function factoryMonth(s,completed) {
   labourMonth(s)
   const leaks=uncovered(s).length
   s.fumes=Math.min(100,Math.max(0,s.fumes+(leaks?23*leaks:-30)))
@@ -453,14 +453,15 @@ function factoryMonth(s) {
   waterMonth(s)
   s.closeCalls=0
   s.endangered=null
-  publish(s)
+  publish(s,completed)
 }
-function publish(s) {
+function publish(s,completed) {
   closePlantMonth(s)
   s.milestones??=[]
-  const issue=frontPage(s)
+  const issue=frontPage(s,completed)
   const gift=staffGift(s)
   if(gift) {
+    issue.extra=true
     issue.tribute=gift.art
     issue.headline=gift.headline
     issue.lead=gift.quote

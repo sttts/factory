@@ -1,0 +1,127 @@
+"""Special editions, editorial links and quiet hours in the packed game."""
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright
+
+
+root = Path(__file__).resolve().parents[1]
+url = (root / 'dist/Factory.html').as_uri()
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1440, 'height': 904}, locale='de-DE')
+        page.set_default_timeout(6000)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(url, timeout=30000)
+        page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
+        js = page.evaluate
+        paper = page.locator('#win-paper')
+        tab = page.locator('header [data-panel=paper]')
+
+        # Use the normal month-end path, with rendering at each issue and no wall-clock drift.
+        js("""()=>{
+            frame=now=>{drawPayments(state,now);updateUI();requestAnimationFrame(frame)}
+            state=startShift()
+            state.money=4000
+            state.nextIncident=1000
+            setSpeed(4)
+            window.nextIssue=()=>{
+                state.time=(state.month+1)*MONTH
+                monthEnd(state)
+                render(state)
+                updateUI(true)
+            }
+        }""")
+        page.wait_for_timeout(120)
+        js('nextIssue()')
+        assert not paper.count() and js('unreadExtra===null')
+        js('nextIssue()')
+        assert paper.locator('h3').inner_text() == 'Die Dose lernt Farbe'
+        assert js('speed===4 && issue===2')
+        assert paper.locator('.fair button').count() == 5
+        assert 'Mehrfarblack' in paper.locator('.lab-column').inner_text()
+        assert '230 M' in paper.locator('.lab-quote').inner_text()
+        page.wait_for_timeout(450)
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            page.wait_for_function('paymentCanvas.hidden')
+            page.screenshot(path=root / 'art/03-spiel/sonderausgabe.png')
+
+        # A link goes to the correct branch without starting an expensive project.
+        paper.locator('.lab-column button').click()
+        assert page.locator('#win-lab .press-pick').get_attribute('data-action') == 'research:2'
+        assert js('!state.research')
+        page.keyboard.press('Escape')
+        paper.locator('[data-action="readTech:25"]').click()
+        assert js('catalogId===15 && !state.research')
+        page.keyboard.press('Escape')
+        for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+            page.locator('#language').select_option(code)
+            assert ('Die Dose lernt Farbe' in paper.inner_text()) == (code == 'de')
+            assert ('Forschungsidee' in paper.inner_text()) == (code == 'de')
+            assert ('Sonderausgabe' in paper.inner_text()) == (code == 'de')
+
+        js("document.activeElement.blur()")
+
+        # Keep the issue being read in place. Only the newest missed edition gets a bookmark.
+        js('state.research={id:1,remaining:1};nextIssue()')
+        assert js('issue===2 && unreadExtra===3')
+        page.keyboard.press('Escape')
+        js('state.crisis=8;nextIssue()')
+        assert not paper.count() and js('unreadExtra===4')
+        js('nextIssue()')
+        assert not paper.count() and js('unreadExtra===4')
+        tab.click()
+        assert js('issue===4 && unreadExtra===null')
+        paper.locator('[data-action=today]').click()
+        assert js('issue===5')
+        page.keyboard.press('Escape')
+
+        # Test both clocks separately, then protect construction, a drag and an open dossier.
+        js("""()=>{
+            window.alertIssue=()=>{
+                state.research={id:state.skills.length,remaining:1}
+                nextIssue()
+            }
+            nextPaperTime=0
+            alertIssue()
+        }""")
+        assert not paper.count() and js('unreadExtra===6')
+        js('nextPaperTime=Date.now()+90000;nextPaperMonth=0;alertIssue()')
+        assert not paper.count() and js('unreadExtra===7')
+        js("nextPaperTime=0;building='road';alertIssue()")
+        assert not paper.count() and js('unreadExtra===8')
+        js("building=false;drag={};alertIssue();drag=null")
+        assert not paper.count() and js('unreadExtra===9')
+        js("openPanel('crew');alertIssue()")
+        assert not paper.count() and js('unreadExtra===10')
+        page.keyboard.press('Escape')
+        js('alertIssue()')
+        assert paper.count() and js('issue===11 && unreadExtra===null')
+        paper.locator('[data-action=paperMode]').click()
+        page.keyboard.press('Escape')
+        js('nextPaperMonth=0;nextPaperTime=0;alertIssue()')
+        assert not paper.count() and js('unreadExtra===12 && !automaticPaper')
+        assert 'unread' in tab.get_attribute('class')
+        js('setSpeed(0)')
+        page.reload(timeout=30000)
+        assert not paper.count() and js('!automaticPaper && speed===0 && state.month===12 && unreadExtra===12')
+        tab.click()
+        assert js('issue===12')
+
+        # A normal restore keeps both deadlines but does not reopen a paper just read.
+        deadlines = js('[nextPaperMonth,nextPaperTime]')
+        assert deadlines[0] == 18 and js('nextPaperTime>Date.now()')
+        page.reload(timeout=30000)
+        assert not paper.count() and js('unreadExtra===null')
+        assert js('[nextPaperMonth,nextPaperTime]') == deadlines
+        assert not errors, errors[:2]
+        print(engine.name, 'newspaper OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)
+        check(pw.firefox)

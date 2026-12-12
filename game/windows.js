@@ -168,18 +168,47 @@ function labPanel(s) { return labLinks(s)+techTree(s) }
 function personnelFace(w) {
   return '<img class="mug" src="'+portrait(w.look,w.serial)+'" alt="">'
 }
+
+// The press reports the original price, duration and buyer. Only the linked lab shows today's offer.
+function projectBenefit(id) {
+  const [name,,,,,effect]=techniques[id]
+  if(effect) return paragraph(effect)
+  const product=products[techProduct(id)].name
+  return name===product?'':paragraph('Damit können wir '+product+' herstellen.')
+}
+function labColumn(n) {
+  const id=n.project??(n.idea>=0?productTech(n.idea):null)
+  let text=''
+  if(n.completed!=null) {
+    const tech=n.completed
+    text='<h4>Serienreif</h4>'+button(techniques[tech][0],'readTech:'+tech)+projectBenefit(tech)
+  }
+  if(id===null) return text+(n.progress?'<h4>Aus dem Labor</h4>'+paragraph(n.progress)+link('Zum Labor','lab'):'')
+  const [name,,cost,months]=techniques[id]
+  return text+'<section class="lab-column"><h4>Forschungsidee</h4>'+researchSample(id)+'<strong>'+name+'</strong>'+
+    projectBenefit(id)+(n.buyer?paragraph(n.buyer):'')+
+    '<div class="lab-quote">'+mark(n.ideaCost??cost)+' · '+(n.ideaMonths??months)+' Mon.</div>'+
+    button('Zum Labor','readTech:'+id)+'</section>'
+}
+function exhibitionColumn(n) {
+  if(!n.inventions?.length) return ''
+  return '<section class="fair"><h4>Neu auf der Industriemesse</h4>'+
+    group(...n.inventions.map(id=>button(techniques[id][0],'readTech:'+id)))+'</section>'
+}
 function paperPanel(s) {
   const n=s.news.find(n=>n.month===issue)||s.news[0]
-  return '<h2>Blechstädter Tageblatt</h2><div class="folio">'+dateAt(n.month)+' · Morgenausgabe · Nr. '+(n.month+1)+'</div>'+
-    '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+'</div>'+
+  const edition=n.extra?'<b>Sonderausgabe</b>':'Morgenausgabe'
+  return '<h2>Blechstädter Tageblatt</h2><div class="folio"><span>'+dateAt(n.month)+'</span> · '+edition+' · <span>Nr. '+(n.month+1)+'</span></div>'+
+    '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+
+      '<button data-action="paperMode" aria-pressed="'+automaticPaper+'">'+
+      (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     paragraph(n.lead||n.ticker||n.forecast)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
-    (n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
+    exhibitionColumn(n)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
     '<h4>Lokales</h4>'+paragraph(n.humor)+'</article>'+
-    '<article><h4>Geld & Handel</h4>'+official('bank',n.rate<5)+paragraph(n.forecast)+
+    '<article>'+labColumn(n)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+paragraph(n.forecast)+
     row('Marktzins',n.rate+' %')+row('Nachfrage',n.demand+' %')+group(link('Markt','market'),link('Hausbank','bank'))+
-    (n.idea>=0?'<h4>Technik · '+research[n.idea][0]+'</h4>'+paragraph('Die Technik für '+products[n.idea].name+' ist in Reichweite. '+mark(n.ideaCost??research[n.idea][2])+' veranschlagt das Labor.')+button('Zum Labor','catalog:'+n.idea):n.progress?'<h4>Aus dem Labor</h4>'+paragraph(n.progress)+link('Zum Labor','lab'):'')+
     (n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
     '</article></div>'+link('Prüfbericht','audit')
 }
@@ -483,6 +512,7 @@ function refreshPanel(win) {
   const content=win.querySelector('.content')
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   content.innerHTML=text
+  if(win.id==='win-paper') win.querySelector('.title span').textContent=tr(content.querySelector('.folio b')?'Sonderausgabe':'Morgenausgabe')
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)

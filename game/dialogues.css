@@ -163,3 +163,45 @@
 .dedication img {width:78px;height:112px;object-fit:contain}
 .dedication small {display:block;color:#734522}
 .window .dedication p {font:italic 15px/1.2 Georgia,serif;margin:4px 0 7px}
+
+/* A special edition lands on a free desk. A single wax-red marker stands in for missed editions. */
+header [data-panel=paper] { position:relative }
+header [data-panel=paper].unread::after {
+  content:"!";
+  position:absolute;
+  right:1px;
+  top:1px;
+  width:18px;
+  height:18px;
+  font:900 15px/18px Georgia,serif;
+  color:#fff9e2;
+  background:#b72217;
+  border:1px solid #6c160c;
+  border-radius:50%;
+  box-shadow:0 1px 3px #370f0b77;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .paper.delivered { animation:deliver .32s ease-out }
+  @keyframes deliver {
+    from { transform:translate(28px,36px) rotate(3deg); opacity:0 }
+    to { transform:none; opacity:1 }
+  }
+}
+.paper .folio b { color:#912d21; letter-spacing:.12em; text-transform:uppercase }
+.paper .lab-column { display:flow-root; margin-bottom:13px }
+.paper .lab-column :is(svg,img) {
+  width:68px;
+  height:65px;
+  float:right;
+  object-fit:contain;
+  margin:0 0 3px 4px;
+  mix-blend-mode:multiply;
+  filter:grayscale(.85) sepia(.35) contrast(1.15);
+}
+.paper .lab-column strong { font-size:1.13em }
+.paper .lab-quote { clear:both; font-weight:bold; margin:4px 0 }
+.paper .fair { margin-bottom:10px }
+.paper .fair .group { justify-content:flex-start; gap:4px }
+.paper .fair button { padding:3px 6px; background:#fff4d359; box-shadow:none; border-color:#997d52; color:#544328 }
+.paper .fair button:hover { background:#ffdf92 }
+.window.lab .press-pick { outline:3px solid #b12c1e; outline-offset:2px }

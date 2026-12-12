@@ -20,7 +20,7 @@ function readSlot(key) {
 
 function snapshot() {
   const {u,v,zoom}=camera
-  return serialize(state,{speed,u,v,zoom,overlay})
+  return serialize(state,{speed,u,v,zoom,overlay,unreadExtra,nextPaperMonth,nextPaperTime})
 }
 
 function storageChanged() {
@@ -57,6 +57,9 @@ function enterGame(next,session,tempo) {
   selected=marketIndex=following=drag=null
   layers.clear()
   savedMonth=state.month
+  bookmarkPaper(session?.unreadExtra??null)
+  nextPaperMonth=session?.nextPaperMonth??0
+  nextPaperTime=session?.nextPaperTime??0
   remaining=0
   last=performance.now()
   Object.assign(camera,session?{u:session.u,v:session.v,zoom:session.zoom}:{u:0,v:204,zoom:1})

@@ -73,6 +73,42 @@ function drawIcon(button) {
   }
 }
 
+// Deliver only at the month boundary. An occupied desk gets one discreet bookmark, never a queue.
+let automaticPaper=readSlot('paper-auto')!=='off'
+let unreadExtra=null
+let nextPaperMonth=0,nextPaperTime=0
+function bookmarkPaper(month) {
+  unreadExtra=month
+  $('header [data-panel=paper]').classList.toggle('unread',month!==null)
+}
+function readPaper(month) {
+  issue=month
+  if(month===unreadExtra) bookmarkPaper(null)
+  nextPaperMonth=state.month+paperInterval
+  nextPaperTime=Date.now()+90000
+}
+function deliverPaper() {
+  const n=state.news[0]
+  if(n.month!==state.month||!n.extra) return
+  const busy=!speed||document.hidden||building||drag||panels.childElementCount||keys.size
+  bookmarkPaper(n.month)
+  if(!automaticPaper||busy||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
+  openPanel('paper')
+  $('#win-paper').classList.add('delivered')
+}
+
+// The catalogue holds the extended product branches. A press link never spends money.
+function readTechnology(id) {
+  if(id>railTech) return showCatalog(techProduct(id))
+  if(id===railTech&&hasTech(state,id)) return openPanel('rail')
+  openPanel('lab')
+  const card=$('#win-lab [data-action="research:'+id+'"]')
+  if(!card) return
+  $('#win-lab .press-pick')?.classList.remove('press-pick')
+  card.classList.add('press-pick')
+  card.scrollIntoView({block:'center',inline:'nearest'})
+}
+
 function openPanel(id) {
   if(id==='worker') {
     personSerial=state.workers[personIndex]?.serial
@@ -80,7 +116,7 @@ function openPanel(id) {
   }
   if(id==='hire') readingPost.add(state)
   if (id==='paper') {
-    issue=state.month
+    readPaper(unreadExtra??state.month)
     rustle()
   }
   let win=document.getElementById('win-'+id)
@@ -130,9 +166,14 @@ function act(win,action) {
     case 'tradePress': tradePress(s,p); if(id.startsWith('trade'))win.remove(); break
     case 'threshold': p.threshold=n; break
     case 'care': p.auto=!p.auto; break
-    case 'older': issue--; break
-    case 'newer': issue++; break
-    case 'today': issue=s.month; break
+    case 'older': readPaper(issue-1); break
+    case 'newer': readPaper(issue+1); break
+    case 'today': readPaper(s.month); break
+    case 'readTech': readTechnology(n); break
+    case 'paperMode':
+      automaticPaper=!automaticPaper
+      try {localStorage.setItem('factory-paper-auto',automaticPaper?'on':'off')} catch { /* Session only. */ }
+      break
     case 'research': learn(s,n); break
     case 'fixed': case 'variable': borrow(s,n,command==='fixed'); break
     case 'pay': settleDebt(s,n); break
@@ -281,7 +322,10 @@ function updateUI(force=false) {
   }
   if (state.month!==savedMonth&&!state.lost) {
     savedMonth=state.month
-    if (state.month>0) saveLocal('autosave')
+    if (state.month>0) {
+      saveLocal('autosave')
+      deliverPaper()
+    }
   }
   if (!force && performance.now()<nextUpdate) return
   nextUpdate=performance.now()+95

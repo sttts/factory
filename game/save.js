@@ -58,6 +58,11 @@ function decodeSave(text) {
     if(!session||![0,1,2,4].includes(session.speed)||!mapModes.includes(session.overlay)||
        ![session.u,session.v,session.zoom].every(Number.isFinite)||session.zoom<.32||session.zoom>3.2||
        Math.max(Math.abs(session.u),Math.abs(session.v))>10000) fail()
+
+    const {unreadExtra,nextPaperMonth=0,nextPaperTime=0}=session
+    if(!Number.isSafeInteger(nextPaperMonth)||nextPaperMonth<0||nextPaperMonth>data.state.month+paperInterval||
+       !Number.isSafeInteger(nextPaperTime)||nextPaperTime<0) fail()
+    if(unreadExtra!=null&&!data.state.news.some(n=>n.month===unreadExtra&&n.extra)) fail()
   }
   return {state:data.state,session}
 }
@@ -87,7 +92,13 @@ function validateState(s,fail) {
     if(!product(l.product)||!['press','bench'].every(type=>s.objects.some(o=>o.type===type&&o.lineId===l.id))) fail()
   }
   if(s.milestones!==undefined&&(!Array.isArray(s.milestones)||s.milestones.some(key=>typeof key!=='string'))) fail()
-  if(!s.news.every(n=>Array.isArray(n.stories)&&Number.isInteger(n.month))) fail()
+  const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length
+  for(const n of s.news) {
+    if(!Array.isArray(n.stories)||!Number.isInteger(n.month)) fail()
+    if(n.inventions!==undefined&&(!Array.isArray(n.inventions)||!n.inventions.every(technique))) fail()
+    if(n.project!=null&&!technique(n.project)||n.completed!=null&&!technique(n.completed)) fail()
+    if(n.idea!=null&&n.idea!==-1&&!product(n.idea)) fail()
+  }
   for(const o of [s.job,s.nextOrder,s.purchase,...s.contracts]) if(o&&!product(o.product)) fail()
   const extra=count(s,'buffer')*rackSize
   if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=stages.cart.base+extra)) fail()

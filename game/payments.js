@@ -126,6 +126,7 @@ function paymentLabel(b,t) {
 function paymentPositions(list,c) {
   const top=world.getBoundingClientRect().top
   const covers=[...document.querySelectorAll('.window:not(.stowed),#tools,#toolcard:not([hidden])')].map(el=>el.getBoundingClientRect())
+  const paper=document.querySelector('#win-paper:not(.stowed)')?.getBoundingClientRect()
   const used=[]
   for(const b of list) {
     let x=c.x+b.u*c.scale,y=c.y+b.v*c.scale
@@ -135,6 +136,12 @@ function paymentPositions(list,c) {
     if(covered||x<0||x>c.width||y<0||y>c.height) {
       x=c.width-107
       y=105
+    }
+
+    // Keep payroll and other simultaneous charges clear of the newspaper's text.
+    if(paper&&x>paper.left-90&&x<paper.right+90&&y+top>paper.top-30&&y+top<paper.bottom+130) {
+      if(paper.left>205) x=paper.left-107
+      else if(c.width-paper.right>205) x=paper.right+107
     }
     x=Math.max(90,Math.min(c.width-90,x))
     y=Math.max(100,Math.min(c.height-12,y))

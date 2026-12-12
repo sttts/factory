@@ -134,13 +134,69 @@ function localColumn(s,w) {
   ]
   return name+' '+quips[s.month%quips.length]
 }
-function frontPage(s) {
+
+// Manual reading and automatic delivery share the same quiet period in game months.
+const paperInterval=6
+
+// Major premieres get a feature. The release years themselves always come from the research tree.
+const exhibition={
+  'Mehrfarblack':['Die Dose lernt Farbe','Drei Keksfabrikanten wollten das Muster sofort bestellen. Der vierte wollte erst wissen, wo die Kekse sind.'],
+  'Autos':['Das Werk auf vier Rädern','Der erste Wagen hat die Werkshalle verlassen. Die zweite Schicht sucht noch den Rückwärtsgang.'],
+  'Gleisanschluss':['Ein Güterzug vor dem Werkstor','Der Pförtner verlangt für jeden Waggon einen Besucherausweis. Die Bahn bittet um Geduld.'],
+  'Elektronik':['Die Werkstatt wird kleiner','Die neue Schaltung passt in eine Streichholzschachtel. Die Anleitung kommt auf zwei Paletten.'],
+  'Just-in-Time':['Das Lager macht Platz','Teile kommen erst, wenn die Montage sie braucht. Der Lagermeister hat vorsichtshalber seine Uhr vorgestellt.'],
+  '3D-Drucker':['Ersatzteile aus dem Drucker','Das erste gedruckte Ersatzteil war ein Griff für den Drucker. Jetzt lässt er sich öffnen.'],
+  'Elektroflugzeuge':['Leise über Blechstadt','Der Probeflug war so leise, dass die Blaskapelle am Flugplatz den Einsatz verpasst hat.']
+}
+
+// Freeze the exhibition list and the lab estimate at publication, including discounts for existing tools.
+function scienceDesk(s,completed) {
+  const inventions=[],candidates=[]
+  const january=(10+s.month)%12===0
+  for(const [id,[name,when]] of techniques.entries()) {
+    if(january&&when===year(s)) {
+      if(Object.hasOwn(exhibition,name)) inventions.unshift(id)
+      else inventions.push(id)
+    }
+    if(!s.research&&when<=year(s)&&!hasTech(s,id)&&requirements(id).every(k=>hasTech(s,k))) candidates.push(id)
+  }
+
+  // Prefer a new process or a follow-up that the latest discovery made possible.
+  const recent=s.news.slice(0,3).map(n=>n.project)
+  const start=candidates.indexOf(recent[0])+1
+  const rotation=candidates.slice(start).concat(candidates.slice(0,start))
+  const project=inventions.find(id=>candidates.includes(id))??
+    candidates.find(id=>requirements(id).includes(completed))??
+    rotation.find(id=>!recent.includes(id))??rotation[0]
+  const {cost,months}=project===undefined?{}:researchQuote(s,project)
+  const idea=project===undefined?-1:techProduct(project)??-1
+  const bid=s.contracts[idea]
+  const buyer=bid?bid.name+' sucht '+bid.qty+' Stück für '+unitMark(bid.price)+' pro Stück.':''
+  const progress=s.research?techniques[s.research.id][0]+' im Versuch. Noch rund '+Math.ceil(s.research.remaining)+' Monate ohne Verstärkung.':''
+  return {inventions,completed,project,idea,buyer,ideaCost:cost,ideaMonths:months,progress}
+}
+
+// Keep the event identity separate from the headline, which might change from one issue to the next.
+function frontPageAlert(s) {
+  if(s.strike) return ['Streik','Direktor lobt beispiellose Ruhe im Werk']
+  if(s.incident) return [s.incident.kind,s.incident.kind+' in der Fabrik']
+  if(s.money<0) return ['Defizit','Der Betrieb schreibt rote Zahlen']
+  if(s.lastAudit?.fault&&s.time-s.lastAudit.time<MONTH) {
+    const name=s.lastAudit.authority
+    return [name,name==='Finanzamt'?'Finanzamt findet Loch in der Keksdose':name+' setzt eine Frist von zwei Monaten.']
+  }
+  if(s.crisis) return ['Wirtschaftskrise','Handel hält die Luft an']
+  if(s.shortage) return ['Lieferengpass','Rohstoffe knapp']
+  if(s.embargo>=0) return ['Lieferantenpleite',vendors[s.embargo]+' schließt seine Tore']
+  return ['','']
+}
+
+function frontPage(s,completed=null) {
   const witness=s.strike?spokesperson(s):s.incident?.kind==='Feuer'?employee(s,0):s.cart.stopped?employee(s,2):null
   const w=witness||s.workers[(s.month*7+Math.floor(s.month/16))%s.workers.length]
   const people=w.name
   const bid=s.contracts[s.product]
   const goods=products[s.product]
-  const recent=s.lastAudit&&s.time-s.lastAudit.time<MONTH&&s.lastAudit.fault
   const special=anniversary(s)
   const leads=[
     people+' und die Kunst der kurzen Wege',bid.name+' sucht '+bid.qty+' '+goods.name,
@@ -152,15 +208,19 @@ function frontPage(s) {
   ]
   const acquisition=s.network.plants.find(p=>p.bought===s.month-1)
   const regionStory=acquisition?sites[acquisition.id].name+' wechselt für '+mark(acquisition.paid)+' den Besitzer':''
-  const headline=special||regionStory|| (recent&&s.lastAudit.authority==='Finanzamt'?'Finanzamt findet Loch in der Keksdose':
-    s.strike?'Direktor lobt beispiellose Ruhe im Werk':s.incident?s.incident.kind+' in der Fabrik':
-    s.crisis?'Handel hält die Luft an':s.shortage?'Rohstoffe knapp':s.embargo>=0?vendors[s.embargo]+' schließt seine Tore':
-    leads[s.month%leads.length])
-  const ideas=research.map((r,i)=>i).filter(i=>year(s)>=research[i][1]&&!s.skills.includes(i)&&requirements(productTech(i)).every(k=>hasTech(s,k)))
-  const idea=s.research||!ideas.length?-1:ideas[s.month%ideas.length]
-  const progress=s.research?techniques[s.research.id][0]+' im Versuch. Noch rund '+Math.ceil(s.research.remaining)+' Monate ohne Verstärkung.':''
-  const lead=s.strike?people+' führt die Verhandlungen. Der Betrieb ruht, bis die Schichtfrage geklärt ist.':
+  const science=scienceDesk(s,completed)
+  const debut=science.inventions[0]
+  const feature=debut===undefined?null:exhibition[techniques[debut][0]]
+  const breakthrough=completed===null?'':'Serienreif · '+techniques[completed][0]
+
+  // Mark the onset of a story. A crisis may last eight issues without making eight special editions.
+  const [alert,report]=frontPageAlert(s)
+  const urgent=alert&&alert!==s.news[0]?.alert
+  const extra=!!(urgent||special||regionStory||breakthrough||feature)
+  const headline=(urgent&&report)||special||regionStory||breakthrough||feature?.[0]||report||leads[s.month%leads.length]
+  const lead=headline===feature?.[0]?feature[1]:s.strike?people+' führt die Verhandlungen. Der Betrieb ruht, bis die Schichtfrage geklärt ist.':
     s.incident?people+' meldet Stillstand. Die Löhne laufen weiter.':
+    alert==='Defizit'?cashWarning(s):
     s.cart.stopped?people+' wartet im Durchgang. Eine zweite Tür oder versetzte Pausen könnten helfen.':
     s.month===0?'Die erste Schicht hat begonnen. '+people+' nimmt heute die Bodenpresse in Betrieb.':
     s.month%12===10?'Im Lager liegen '+s.stock[s.product]+' Einheiten '+goods.material+'. Noch '+storage(s).free+' Plätze sind frei.':''
@@ -169,7 +229,7 @@ function frontPage(s) {
   const ads=['Gute Dosen sucht die Keksfabrik. Inhalt besorgen wir selbst.','Meyer & Söhne • Blech in Bestform, auf Wunsch auch flach.',
     'Bei uns steht die Zeit still! Uhren-Reparatur Kurz, Bahnhofstraße.','Pension Zur Schraube • Betten mit Linksgewinde.',
     'Friseur am Werkstor • Wir kürzen alles außer der Pause.','Nordhandel • Wir liefern auch an Hintertüren.']
-  return {month:s.month,headline,lead,forecast,idea,ideaCost:idea>=0?researchQuote(s,productTech(idea)).cost:0,progress,humor:localColumn(s,w),ad:ads[s.month%ads.length],
+  return {month:s.month,headline,lead,forecast,alert,extra,...science,humor:localColumn(s,w),ad:ads[s.month%ads.length],
     author:{name:people,look:w.look,serial:w.serial,job:w.job,wage:w.wage},ticker:marketStory(s),
     demand:Math.round(s.demand*100),rate:s.baseRate}
 }

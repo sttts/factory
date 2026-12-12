@@ -241,6 +241,10 @@ function taxYear(s) {
   s.expenses=s.revenue=0
 }
 
+function cashWarning(s) {
+  return 'Die Kasse ist im Minus. Noch '+(3-s.month+(s.unpaidSince??s.month))+' Monate bis zur Insolvenz.'
+}
+
 function monthEnd(s) {
   s.month++
   for (const account of s.accounts.filter(a=>a.month<=s.month)) {
@@ -263,11 +267,12 @@ function monthEnd(s) {
     const scientists=s.workers.filter(w=>w.job==='Forschung'&&w.onDuty&&atStation(w.agent)&&!w.lineId)
     s.research.remaining-=1+Math.min(1,scientists.reduce((n,w)=>n+w.ability*.12,0))
   }
-  if (s.research&&s.research.remaining<=0) {
-    const product=techProduct(s.research.id)
-    if(product===null) s.network.upgrades.push(s.research.id)
+  const completed=s.research&&s.research.remaining<=0?s.research.id:null
+  if (completed!==null) {
+    const product=techProduct(completed)
+    if(product===null) s.network.upgrades.push(completed)
     else s.skills.push(product)
-    announce(s,techniques[s.research.id][0]+' ist serienreif.')
+    announce(s,techniques[completed][0]+' ist serienreif.')
     s.research=null
   }
   if (s.shortage>0) s.shortage--
@@ -275,12 +280,12 @@ function monthEnd(s) {
   if (s.embargo>=0&&s.month%6===0) s.embargo=-1
   refreshMarket(s)
   if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.')
-  factoryMonth(s)
+  factoryMonth(s,completed)
   if (s.money>=0) s.unpaidSince=null
   else {
     if (s.unpaidSince===null) s.unpaidSince=s.month
     if (s.month-s.unpaidSince>=3) s.lost=true
-    announce(s,'Die Kasse ist im Minus. Noch '+(3-s.month+s.unpaidSince)+' Monate bis zur Insolvenz.')
+    announce(s,cashWarning(s))
   }
 }
 
