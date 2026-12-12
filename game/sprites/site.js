@@ -199,22 +199,52 @@ function chimney(t,period,active) {
   })
 }
 
-function fence(x,y,side) {
+function fence(x,y,side,grade) {
   const a=side===1?x:x+.5,b=side===1?y+.5:y+1
   face(a,b,.8,side,()=>{
+    // Uneven timber, nail heads and a few knots in the old boards.
+    if(!grade) {
+      for(const v of [15,30]) rect(0,v,48,4,'#805133',ink,1)
+      for(let j=0;j<5;j++) {
+        const u=j*9.6,h=[6,3,4,8,2][j]
+        poly([u,h+2,u+3,h,u+8,h+1,u+9,38,u,38],['#be8150','#e2a966','#cf9254'][j%3],ink,1.1)
+        line([u+2,h+3,u+2,37],'#ffe5ac',1.25)
+        line([u+6,10,u+5,22,u+7,34],'#935c35',.85)
+        if(j%2) oval(u+4,23,1.4,2.4,'#aa6a42','#824926',.7)
+        for(const v of [16,31]) dot(u+4,v,1.1,ink,null)
+      }
+      return
+    }
+
+    // Brass collars and scrolling ironwork eventually give way to a fully gilt railing.
+    const gilded=grade===3
     for(let j=0;j<6;j++) {
       const u=j*8+3
-      rect(u,3,2.4,34,'#3f5965',ink,1)
-      poly([u-1,4,u+1,-1,u+4,4],'#a48539',ink,1)
+      rect(u,3,3,34,gilded?'#fdb71b':'#3f5965',ink,1)
+      poly([u-1,5,u+1.5,-2,u+4,5],gilded?'#ffec70':'#a48539',ink,1)
+      if(grade>=2) {
+        line([u+.8,6,u+.8,34],gilded?'#fffac4':'#84abb1',.9)
+        rect(u-1,14,5,3,'#f8bc3d',ink,.8)
+      }
     }
-    for(const v of [10,33]) rect(0,v,48,3,'#5b746e',ink,1)
+    for(const v of [10,33]) rect(0,v,48,3,gilded?'#ffd04b':'#5b746e',ink,1)
+    if(grade>=2) {
+      for(const u of [12,36]) oval(u,23,6,7,null,'#cf831b',2)
+      poly([24,11,30,22,24,34,18,22],gold[1],ink,1.1)
+      dot(24,22,2.7,gilded?'#fffbc8':'#44555c',null)
+    }
   })
 }
 
-function pillar(x,y) {
+function pillar(x,y,grade) {
+  if(!grade) {
+    block(x+.09,y+.09,0,.31,.31,.93,wood)
+    block(x+.04,y+.04,.93,.41,.41,.1,darkSteel)
+    return
+  }
   block(x,y,0,.49,.5,1.11,brick)
   for(let i=1;i<=4;i++) tile(x,y,i*.22,.49,.5,null,'#8e4d35',.86)
-  block(x-.04,y-.04,1.12,.57,.58,.11,['#fff7dd','#e3c88e','#c19463'])
+  block(x-.04,y-.04,1.12,.57,.58,.11,grade===3?gold:['#fff7dd','#e3c88e','#c19463'])
   at(x+.22,y+.22,1.24,() => {
     rect(-4,-9,8,7,'#866e50')
     dot(0,-14,8,'#fff8c4',ink,1.7)
@@ -223,9 +253,9 @@ function pillar(x,y) {
 }
 
 // A fence is deeper than the yard, but shallower than the adjacent traffic lane.
-function yardEdges(enqueue) {
+function yardEdges(enqueue,grade,t) {
   function rose(x,y) {
-    if(assets.busch.naturalWidth) at(x,y,0,()=>{
+    if(grade&&assets.busch.naturalWidth) at(x,y,0,()=>{
       cached('rose',-34,-36,68,42,()=>sprite('busch',0,0,68,.93),2)
     })
   }
@@ -233,16 +263,18 @@ function yardEdges(enqueue) {
   for(let i=-6;i<16;i++) {
     if (i>=1&&i<6||i>=-5&&i<=-3) continue
     enqueue(i+.5+14.39,()=>at(i,13.89,0,()=>{
-      cached('fence-south',-26,-40,52,84,()=>fence(0,0,1))
-      if(i%4===0||i===6||i===-6) pillar(0,.25)
+      cached('fence-south'+grade,-26,-42,52,86,()=>fence(0,0,1,grade))
+      if(i%4===0||i===6||i===-6) pillar(0,.25,grade)
+      if(grade===3&&i%3===0) glint(6,-16,t+i)
       if(i%3!==0) rose(.5,.73)
     }))
   }
   for(let j=-1;j<14;j++) {
     if(j>=9&&j<13) continue
     enqueue(15.48+j+.5,()=>at(14.98,j,0,()=>{
-      cached('fence-east',-26,-40,52,84,()=>fence(0,0,-1))
-      if((j+1)%3===0&&j!==5) pillar(.29,0)
+      cached('fence-east'+grade,-26,-42,52,86,()=>fence(0,0,-1,grade))
+      if((j+1)%3===0&&j!==5) pillar(.29,0,grade)
+      if(grade===3&&j%3===0) glint(1,-16,t+j)
       if(j%2===0) rose(.42,.4)
     }))
   }

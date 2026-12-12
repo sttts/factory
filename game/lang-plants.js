@@ -47,3 +47,36 @@ Giftiges Wasser|Toxic water|Eau toxique|Acqua tossica|Agua tóxica|有毒な水|
 Abwasserrohr|Outfall pipe|Conduite de rejet|Tubo di scarico|Tubería de desagüe|排水管|排污管
 Verschmutzung|Pollution|Pollution|Inquinamento|Contaminación|汚染度|污染程度
 `)
+
+registerLocale(`
+Werkszaun|Factory fence|Clôture de l’usine|Recinzione|Valla de la fábrica|工場の塀|厂区围栏
+Bretterzaun|Wooden fence|Palissade|Steccato|Valla de madera|板塀|木板围栏
+Eisenzaun|Iron fence|Grille en fer|Recinto di ferro|Verja de hierro|鉄柵|铁栅栏
+Schmiedezaun|Wrought iron fence|Grille en fer forgé|Ferro battuto|Verja de forja|装飾鉄柵|锻铁围栏
+Goldzaun|Gilt fence|Grille dorée|Recinzione dorata|Verja dorada|金の柵|镀金围栏
+Beteiligung|Your stake|Participation|Partecipazione|Participación|持株比率|持股比例
+Mehrheit|Majority control|Contrôle majoritaire|Maggioranza|Control mayoritario|経営権|控股
+Rendite|Return|Rendement|Rendimento|Rentabilidad|収益率|收益率
+Betriebsrendite p. a.|Annualised operating return|Rendement annualisé|Rendimento annuo|Rentabilidad anualizada|年換算の営業収益率|年化经营回报率
+Branchenindex|Industry index|Indice sectoriel|Indice di settore|Índice sectorial|業種指数|行业指数
+Monatsergebnis|Monthly profit|Résultat mensuel|Risultato mensile|Resultado mensual|月間損益|月度盈亏
+Monatsprognose|Monthly forecast|Prévision mensuelle|Previsione mensile|Previsión mensual|月間見通し|月度预测
+Dividende|Dividend|Dividende|Dividendo|Dividendo|配当|股息
+Gewinnanteil Dritter|Other owners’ share|Part des autres associés|Quota degli altri soci|Parte de otros socios|他の株主への分配|其他股东分红
+Anteilskauf|Share purchase|Achat de parts|Acquisto quote|Compra de acciones|株式購入|购买股份
+Anteilsverkauf|Share sale|Vente de parts|Vendita quote|Venta de acciones|株式売却|出售股份
+Anteile kaufen|Buy shares|Acheter des parts|Acquista quote|Comprar acciones|株式を購入|购买股份
+Restanteile|Remaining shares|Parts restantes|Quote rimanenti|Acciones restantes|残りの株式|剩余股份
+Die Hälfte des Gewinns wird ausgeschüttet. Ab 51 % übernimmst du das Werk dauerhaft.|Half the profit goes to shareholders. At 51% you take permanent control.|La moitié des bénéfices est distribuée. À 51 %, tu prends définitivement les commandes.|Metà degli utili va ai soci. Al 51% assumi il controllo definitivo.|Se reparte la mitad del beneficio. Con el 51 % tomas el control definitivo.|利益の半分を配当。51%で経営権を取得し、以後は売却不可。|一半利润用于分红。持股达到51%即永久控股。
+Mehrheit bleibt gebunden. Die übrigen Eigentümer erhalten ihren Gewinnanteil.|Your controlling stake is locked. The other owners get their share of profits.|La majorité reste bloquée. Les autres associés touchent leur part des bénéfices.|La maggioranza resta vincolata. Gli altri soci ricevono la loro quota di utili.|La mayoría queda bloqueada. Los demás socios reciben su parte del beneficio.|経営権取得後は売却不可。他の株主に持分に応じた利益を分配。|控股后股份锁定。其他股东按持股比例分得利润。
+Leiterwerk Funke|Funke Circuits|Circuits Funke|Circuiti Funke|Circuitos Funke|フンケ基板工場|丰克电路厂
+Solarwerk Mittag|Mittag Solar|Solaire Mittag|Mittag Solare|Solar Mittag|ミッターク太陽電池工場|米塔格太阳能厂
+Stromer & Co.|Stromer & Co.|Stromer & Cie|Stromer & C.|Stromer y Cía.|シュトローマー商会|施特罗默公司
+Silbertal|Silver Valley|Val d’Argent|Valle d’Argento|Valle de Plata|銀の谷|银谷
+Sonnenhang|Sunny Hills|Coteau du Soleil|Poggio del Sole|Ladera del Sol|日向丘|向阳坡
+Neustadt|Newtown|Villeneuve|Città Nuova|Villa Nueva|新町|新城
+Die Leiterbahnen sind jetzt dünner als der Bleistiftstrich auf dem Schaltplan.|Our tracks are thinner than the pencil lines on the schematic.|Les pistes sont plus fines que le trait de crayon sur le schéma.|Le piste sono più sottili del tratto di matita sullo schema.|Las pistas son más finas que las líneas de lápiz del esquema.|配線は今や回路図の鉛筆の線より細いんです。|现在的导线比电路图上的铅笔线还细。
+Seit die Module auf dem Dach liegen, freut sich sogar die Buchhaltung über Sonnenschein.|Since we put panels on the roof, even the accountants smile at the sun.|Depuis qu’on a posé les panneaux, même la compta aime le soleil.|Da quando abbiamo i pannelli sul tetto, persino la contabilità sorride al sole.|Desde que hay paneles en el tejado, hasta contabilidad se alegra de ver el sol.|屋根にパネルを載せてから、経理まで晴れの日を喜びます。|屋顶装上光伏板后，就连财务部也喜欢大晴天了。
+Unser erster Wagen war so leise, dass wir die Hupe gleich zweimal verkauft haben.|Our first car was so quiet we sold the horn twice.|Notre première voiture était si silencieuse qu’on a vendu le klaxon deux fois.|La nostra prima auto era così silenziosa che abbiamo venduto due volte il clacson.|Nuestro primer coche era tan silencioso que vendimos dos veces la bocina.|最初の車が静かすぎて、クラクションが二つも売れました。|第一辆车太安静了，喇叭都卖了两次。
+{0} eröffnet ein Werk in {1}.|{0} opens a factory in {1}.|{0} ouvre une usine à {1}.|{0} apre uno stabilimento a {1}.|{0} abre una fábrica en {1}.|{0}が{1}に新工場を開設。|{0}在{1}开设新厂。
+`)

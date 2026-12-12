@@ -125,7 +125,7 @@ function showSite(id) {
 function visitSite(id) {
   siteIndex=id
   const p=plantAt(state,id)
-  offerValue=p.counter||p.ask
+  offerValue=p.counter||remainingPrice(p)
   openPanel('plant')
 }
 
@@ -154,13 +154,45 @@ function districtPanel(s) {
     '<div class="lots">'+available.join('')+'</div>'+group(link('Hausbank','bank'),link('Nachbarwerke','region'))
 }
 
+function industryIndex(factor) {
+  return row('Branchenindex',Math.round(factor*100)+' / 100')
+}
+
+// Use the same smoothed operating return for the share certificate and the objects at the gate.
+function returnLabel(s,p) {
+  const rate=plantYield(s,p)
+  return '<span class="'+(rate<0?'loss':'gain')+'">'+Math.round(rate)+' %</span>'
+}
+function stakePanel(s,p) {
+  const held=holding(p),{car,gift,grade}=plantStatus(s,p)
+  const target=p.owned?100:51
+  const choices=[1,10,25].filter(n=>n+held<target)
+  if(held<target) choices.push(target-held)
+  const trades=choices.map(points=>{
+    const price=stakeValue(p,points)
+    return button((points+held===target?'→ '+target:'+'+points)+' %'+
+      '<small>'+unitMark(price)+'</small>','shares:'+points,s.money<price||p.offer)
+  })
+  const sale=held&&!p.owned?button('Verkaufen · '+unitMark(stakeValue(p,held)),'shares:'+(-held),!!p.offer):''
+  const note=p.owned?'Mehrheit bleibt gebunden. Die übrigen Eigentümer erhalten ihren Gewinnanteil.':
+    'Die Hälfte des Gewinns wird ausgeschüttet. Ab 51 % übernimmst du das Werk dauerhaft.'
+  return '<section class="share-sheet"><div class="share-head"><b>Beteiligung</b><strong>'+held+' %</strong></div>'+
+    '<div class="stake-track"><i style="width:'+held+'%"></i></div>'+
+    industryIndex(plantOutlook(s,p))+
+    row('Betriebsrendite p. a.',returnLabel(s,p))+row(p.profit==null?'Monatsprognose':'Monatsergebnis',unitMark(p.profit??outsideResult(s,p)))+
+    (held&&held<100?row(p.owned?'Gewinnanteil Dritter':'Dividende',unitMark(p.dividend||0)):'')+
+    '<div class="insignia">'+car.name+' · '+fences[grade]+(gift?' · '+gift.name:'')+'</div>'+
+    (trades.length?'<div class="trade-title">Anteile kaufen</div><div class="share-orders">'+trades.join('')+'</div><small>'+note+'</small>':'')+
+    (sale?group(sale):'')+'</section>'
+}
 function regionPanel(s) {
   return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
     group(button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
     s.network.plants.map(p=>{
       const site=sites[p.id]
       return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
-        row(site.product!==undefined?products[site.product].name:products[site.material].material,p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||p.ask))+
+        row(site.product!==undefined?products[site.product].name:products[site.material].material,p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+
+        row('Betriebsrendite p. a.',returnLabel(s,p))+ (holding(p)?row('Beteiligung',holding(p)+' %'):'')+
         group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id))+'</div>'
     }).join('')+group(link('Werksverkehr','fleet'),link('Ausschreibungen','tender'))
 }
@@ -170,7 +202,7 @@ function plantPanel(s,p) {
   const intro=speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
     p.owned?'Die Schlüssel hängen beim Pförtner. Die Bücher habe ich Ihnen hier hingelegt.':
     p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
-    p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)
+    p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)+stakePanel(s,p)
   const final=site.product!==undefined
   const machines=final?toolChains[site.product]:[]
   const chain=final?'<div class="siteLine" style="border-color:'+site.color+'">'+row('Rohstoff',products[m].material)+
@@ -178,7 +210,7 @@ function plantPanel(s,p) {
     row('Endmontage',products[m].name)+button('Produkt im Labor','catalog:'+site.product)+'</div>':''
   const info=row('Produkt',final?products[m].name:products[m].material)+row('Monatliche Kapazität',site.lot*p.level+' Stück')+
     row('Fixkosten',mark(p.open?site.fee*p.level:1)+' / Monat')
-  const inventory=p.stock.map((qty,i)=>qty?row(products[i].material+' × '+qty,button('Verkaufen · '+mark(Math.floor(qty*s.materials[i]*.88)),'depotSale:'+i)):'').join('')
+  const inventory=p.stock.map((qty,i)=>qty?row(products[i].material+' × '+qty,button('Verkaufen · '+mark(depotProceeds(s,i,qty)),'depotSale:'+i)):'').join('')
   if(p.owned&&final) {
     const sale=plantSale(s,p)
     const supply=site.product===10&&siteOwned(s,4)?4:0
@@ -202,7 +234,7 @@ function plantPanel(s,p) {
     paragraph('Automatik verkauft den Bestand über '+site.lot+' Stück. '+(m?'Angeliefertes Weißblech spart je 0,92 M.':''))+
     (inventory||paragraph('Das Lager ist leer.'))+(p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.'))+
     group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
-  return intro+info+chain+row('Richtpreis',mark(p.ask))+
+  return intro+info+chain+row(holding(p)?'Restanteile':'Richtpreis',mark(remainingPrice(p)))+
     row('Materialkosten pro Stück',unitMark(final?s.materials[m]:products[m].cost*.56))+
     (final?row('Bearbeitung',unitMark(plantUnitFee(m)))+row('Verkaufspreis',unitMark(s.prices[m])):'')+
     (p.offer?row('Angebot liegt vor',mark(p.offer.amount)+' · '+Math.ceil(p.offer.reply-s.time)+' s'):
@@ -309,7 +341,10 @@ function networkAction(s,command,arg,win) {
       }
       return false
     case 'adjust': offerValue=Math.max(10,offerValue+i);break
-    case 'ask': offerValue=p.ask;break
+    case 'ask': offerValue=remainingPrice(p);break
+    case 'shares':
+      if(tradeShares(s,p,i)) offerValue=remainingPrice(p)
+      break
     case 'bid': case 'counterBid': bidForPlant(s,p.id,command==='bid'?offerValue:p.counter);break
     case 'finishedSale': sellFinished(s,p);break
     case 'sourceLocal': if(p.owned) p.sourceLocal=!p.sourceLocal;break
@@ -322,8 +357,8 @@ function networkAction(s,command,arg,win) {
       openPanel('fleet')
       break
     case 'depotSale': sellDepot(s,p.id,i,p.stock[i]);break
-    case 'wholesale': p.wholesale=!p.wholesale;break
-    case 'runPlant': p.open=!p.open;break
+    case 'wholesale': if(p.owned) p.wholesale=!p.wholesale;break
+    case 'runPlant': if(p.owned) p.open=!p.open;break
     case 'enlarge': enlargePlant(s,p);break
     case 'shipFrom':
       win.remove()

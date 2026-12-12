@@ -397,14 +397,15 @@ function panelText(id,s) {
         s.accounts.map(a=>row('Eingang '+dateAt(a.month),mark(a.amount))).join('')+
         s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,mark(a.amount))).join('')
     case 'office': {
-      const {capital,gift,tier}=officeStatus(s),next=officeThresholds[tier]
+      const {capital,gift,tier}=officeStatus(s),next=officeThresholds[tier],stakes=minorityValue(s)
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
       return speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),upgrade.name):'')+
         group(button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss'))+'<hr>'+
-        row('Direktion',officeRewards[tier])+
+        row('Direktion',officeRewards[tier])+row('Werkszaun',fences[fenceGrade(capital)])+
         (!next?paragraph('Im Tresor ist kein Platz mehr.'):next>capital?row('Ab '+mark(next),officeRewards[tier+1]):'')+
-        row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+row('Aufträge',s.deliveries)+
+        row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+
+        (stakes?row('Beteiligung',unitMark(stakes)):'')+row('Aufträge',s.deliveries)+
         row('Schulden',mark(s.debt))+tributePanel(s,gift)+group(link('Kasse','account'),link('Bank','bank'),link('Forschung','lab'))
     }
     case 'welcome': return paragraph(saveWarning)+paragraph('Das Original bleibt bis zur Auswahl geschützt.')+

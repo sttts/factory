@@ -96,14 +96,15 @@ function assemblyPanel(s,id) {
   const site=sites.findIndex(site=>site.product===id)
   return '<div class="catalogSheet"><strong>Entwicklung & Absatz</strong>'+
     (parents.length?group(...parents):'')+order+
-    (site>0?button(sites[site].name+' · Werk ansehen','visit:'+site):'')+
+    (site>0&&plantAt(s,site)?button(sites[site].name+' · Werk ansehen','visit:'+site):'')+
     (products[id].sector==='sea'?group(link(hasDock(s)?'Baudock':'Baudock fehlt','water')):'')+'</div>'
 }
 function marginPanel(s,id) {
   const job=s.contracts[id],quote=orderCost(s,job)
   const profit=quote.net/job.qty
   return '<div class="catalogSheet"><strong>Auftragskalkulation</strong>'+
-    row('Nachfrage',job.qty+' Stück')+row('Technische Schwierigkeit','◆'.repeat(difficulty(id))+'◇'.repeat(5-difficulty(id)))+
+    industryIndex(sectorOutlook(s,id))+row('Nachfrage',job.qty+' Stück')+
+    row('Technische Schwierigkeit','◆'.repeat(difficulty(id))+'◇'.repeat(5-difficulty(id)))+
     row('Verkaufspreis',unitMark(job.price))+row('Ausgaben je Stück',unitMark(job.price-profit))+
     '<div class="margin '+(profit<0?'negative':'')+'">'+row('Marge',unitMark(profit)+' · '+Math.round(100*profit/job.price)+' %')+'</div></div>'
 }

@@ -117,20 +117,9 @@ function drawPlant(s,p,x,y) {
     const phase=s.time*2+p.id
     person(site.look,x+3.83+.58*Math.sin(phase*.47),y+4.22,s.time,Math.cos(phase*.47)>0?1:-1,'walk',phase*2)
   }
-  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,p.owned?qty+' × '+products[site.material].material:'Übernahme · '+mark(p.ask))
+  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,p.owned?qty+' × '+products[site.material].material:'Übernahme · '+mark(remainingPrice(p)))
   if(!inDistrictView(x+2.6,y+2,0)||building==='plot') return
-  at(x+2.3,y+1.9,5.15,()=>{
-    ctx.scale(1/Math.max(.35,camera.scale),1/Math.max(.35,camera.scale))
-    const label=tr(site.name+'  ·  '+(p.owned?(p.open?'Werk '+p.id:'Ruht'):mark(p.ask)))
-    ctx.font='bold 13px Trebuchet MS,sans-serif'
-    ctx.textAlign='center'
-    const w=ctx.measureText(label).width+22
-    rect(-w/2,-23,w,24,p.owned?'#75e0bd':'#fff1c8',ink,1.7,5)
-    ctx.fillStyle=ink
-    ctx.fillText(label,0,-6)
-    const scale=Math.max(.35,camera.scale)
-    hitBox('site:'+p.id,x+2.3,y+1.9,5.15,w/scale,24/scale,site.name,site.town+' · Werk ansehen')
-  })
+  siteLabel(p,x+2.3,y+1.9,5.15,site.town+' · Werk ansehen')
 }
 
 // The local x axis follows the street. Reverse the bonnet, never the projected vertical.
@@ -169,23 +158,66 @@ function freightCar(s,t,pose) {
   hitBox('fleet',pose.x,pose.y,-.75,144,135,vehicles[t.type].name,sites[t.from].town+' ↔ '+sites[t.to].town)
 }
 
-// Narrow gardens and painted gateposts flank the delivery lane. Keep the centre clear for lorries.
-function worksGarden() {
-  const rand=randomStream(496)
-  for(const a of [-.22,6.99]) {
-    tile(a,8.52,0,3.55,1.96,'#ab9a78',null)
-    tile(a+.05,8.57,.01,3.45,1.86,'#fff2c3',null)
-    tile(a+.14,8.66,.018,3.27,1.68,'#729138',null)
-    for(let i=0;i<80;i++) {
-      const [u,v]=iso(a+.2+rand()*3.08,8.8+1.4*rand())
-      dot(u,v,1.5+rand()*1.7,i%3?'#a1be46':'#dbe477',null)
+// The sign quotes the cost of the shares still for sale.
+function siteLabel(p,x,y,z,info) {
+  const site=sites[p.id],scale=Math.max(.35,camera.scale)
+  const status=p.owned?(p.open?'Werk '+p.id:'Ruht'):mark(remainingPrice(p))
+  const stake=holding(p)?holding(p)+' % · ':''
+  const label=tr(site.name+' · '+stake+status)
+  at(x,y,z,()=>{
+    ctx.scale(1/scale,1/scale)
+    ctx.font='bold 13px Trebuchet MS,sans-serif'
+    ctx.textAlign='center'
+    const w=ctx.measureText(label).width+22
+    rect(-w/2,-23,w,24,p.owned?'#75e0bd':'#fff1c8',ink,1.7,5)
+    ctx.fillStyle=ink
+    ctx.fillText(label,0,-6)
+    hitBox('site:'+p.id,x,y,z,w/scale,24/scale,site.name,info)
+  })
+}
+
+// Two separate strips flank the delivery lane. Their positions follow the shape of the yard.
+function forecourt(id) {
+  if(id===3) return [[7.65,.61],[7.65,4.87],2,.58]
+  if(id===9) return [[-3.35,2.4],[6.75,2.38],3,.67]
+  if(id<=2) return [[.64,5.75],[4.74,5.75],2,.56]
+  return [[1.45,8.94],[8.65,8.94],3,.75]
+}
+function plantGate(s,p,x,y,sky,enqueue) {
+  const {rank,car,gift,grade,tier}=plantStatus(s,p)
+  const [left,right,length,scale]=forecourt(p.id)
+  const target='site:'+p.id
+  for(const point of [left,right]) {
+    const u=x+point[0],v=y+point[1],garden=point===left
+    const depth=length===3&&p.id!==9?Math.max(u+v,x+y+13.05):u+v
+    const start=u-length/2,end=v+length*.49
+    tile(start,v-length*.5,0,length,length,'#dbc9a0','#866242',1.8)
+    tile(start+.1,v-length*.5+.1,.01,length-.2,length-.2,garden?'#86a849':'#928c80','#fff3bd',2)
+    if(garden) {
+      enqueue(depth,()=>{
+        if(gift) monument(s,gift,u,v,tier,target,scale)
+        else at(u,v,0,()=>{
+          cached('tribute-flowers',-39,-30,82,57,()=>pedestal(26,true,false),2.5)
+          if(grade) sprite('busch',0,0,53,.9)
+        })
+      })
+    } else {
+      enqueue(depth,()=>{
+        at(u,v,0,()=>parkedCar(car,s.time,sky,scale))
+        hitBox(target,u,v,-.72*scale,159*scale,112*scale,'Dienstwagen · '+car.name,sites[p.id].name)
+      })
     }
-    for(let i=0;i<3;i++) {
-      sprite('busch',a+.58+i*1.14,9.33,77+i%2*13,.91)
-      fence(a+.19+i,9.83,1)
+
+    // Render the railings in front of the wheels and pedestal, leaving the gate clear for lorries.
+    for(let i=0;i<length;i++) {
+      const fx=start+i,fy=end-.5
+      enqueue(Math.max(depth+.1,fx+end+.5),()=>{
+        at(fx,fy,0,()=>cached('fence-south'+grade,-26,-42,52,86,()=>fence(0,0,1,grade)))
+        if(i===0) pillar(fx-.12,end-.25,grade)
+        if(i===length-1&&length===3) pillar(fx+.69,end-.25,grade)
+        if(rank>=4&&i===1) at(fx+.5,end,.7,()=>glint(0,0,s.time+p.id))
+      })
     }
-    pillar(a-.12,10.05)
-    pillar(a+3.09,10.05)
   }
 }
 
@@ -199,12 +231,9 @@ function worksGround(x,y,id,season,enqueue) {
     at(x+a,y+b,0,()=>oval(18,6,w*.34,w*.14,'#48382e36',null))
     enqueue(x+y-2,()=>districtTree(x+a,y+b,w,season))
   }
-  enqueue(x+y+16,()=>at(x,y,0,()=>{
-    if(assets.busch.naturalWidth) cached('works-garden',-473,127,585,416,worksGarden,1.5)
-  }))
 }
 
-function drawRegion(s,enqueue,season) {
+function drawRegion(s,enqueue,sky) {
   for(let i=0;i<plots.length;i++) parcelOutline(s,i,enqueue)
   for(const p of s.network.plants) {
     const [x,y]=worksOrigin(p.id)
@@ -215,9 +244,10 @@ function drawRegion(s,enqueue,season) {
         tile(x+1.6,18,.01,2,1.2,'#8a8b8c','#fff0bd',2)
         enqueue(x+y+5,()=>drawShipyard(s,p,x,y))
       } else {
-        worksGround(x,y,p.id,season,enqueue)
+        worksGround(x,y,p.id,sky.season,enqueue)
         enqueue(x+y+13,()=>drawWorkshop(s,p,x,y))
       }
+      plantGate(s,p,x,y,sky,enqueue)
       continue
     }
     if(!inDistrictView(x+2,y+2,380)) continue
@@ -225,6 +255,7 @@ function drawRegion(s,enqueue,season) {
     if(p.id===3) tile(x+5,y+1.5,.01,4.7,2,'#8a8b8c','#fff0bd',2)
     else tile(x+1.62,y+3.8,.01,2,15-y-3.8,'#8a8b8c','#fff0bd',2)
     enqueue(x+y+4.8,()=>drawPlant(s,p,x,y))
+    plantGate(s,p,x,y,sky,enqueue)
   }
   routeTrail(s)
   for(const t of s.network.trips) {
@@ -549,6 +580,47 @@ function hotRivets(x,y,z,t,dust=false) {
   })
 }
 
+// A test jig tilts the panels and populated boards toward the inspector.
+function futureAssembly(id,x,y,z,t) {
+  at(x,y,z,()=>{
+    if(id===53) {
+      assemblyShadow(76,29)
+      ctx.scale(3.95,3.95)
+      sampleCar(true)
+      glint(3,-21,t)
+      return
+    }
+    block(-.98,-.53,0,1.96,1.06,.12,darkSteel)
+    for(const a of [-.74,.65]) block(a,-.42,.12,.1,.1,.69,steel)
+    ctx.transform(dx/unit,.5,-.51,.85,0,0)
+    rect(-51,-55,102,57,steel[2],ink,2.4,2)
+    if(id===40) {
+      rect(-49,-53,98,51,'#267457',ink,1)
+      for(let i=0;i<8;i++) {
+        const a=i*11-42
+        line([a,-5,a,-14,a+5,-20,a+5,-42],'#a2cd85',1.8)
+        rect(a-3,-8,6,6,gold[1],ink,.6)
+        dot(a+5,-44,2.5,steel[0],ink,.8)
+      }
+      for(const a of [-32,6]) {
+        for(let i=0;i<7;i++) rect(a+i*4,-38,2,22,steel[0],ink,.85)
+        rect(a-2,-35,31,16,ink,'#595651',1,2)
+        dot(a+2,-30,2,steel[0],null)
+        line([a+9,-25,a+20,-25],steel[1],1)
+      }
+      dot(43,-11,3.5,Math.sin(t*5)>0?'#99ff6f':'#e7c238',ink)
+    } else {
+      rect(-49,-54,98,53,gradient(-45,0,30,-35,'#c7eafa','#628bb7','#e8faff'),ink,1)
+      for(let a=-47;a<46;a+=16) for(let b=-52;b< -3;b+=12.5) {
+        rect(a,b,14.3,11.1,'#234172',null,0,1.8)
+        for(let r=1;r<11;r+=2) line([a+1,b+r,a+13,b+r],'#496ea3',.78)
+        line([a+7,b,a+7,b+11],'#acc9e1',.8)
+      }
+      poly([-47,-52,-12,-52,-29,-3,-47,-3],'#d2ffff32',null)
+      glint(42,-50,t)
+    }
+  })
+}
 function productOnBench(p,site,progress,t,busy) {
   const x=4.22+progress*2.35
   const y=3.63,z=.585
@@ -573,7 +645,8 @@ function productOnBench(p,site,progress,t,busy) {
     if(progress>.62) worksMotorbike(3.75,y,z,0)
   } else if(site.product===12) {
     worksAutomobile(x,y,z,progress>.22,t)
-  } else propellerPlane(x,y,z,progress>.35?t*12:0,progress>.22)
+  } else if(site.product===13) propellerPlane(x,y,z,progress>.35?t*12:0,progress>.22)
+  else futureAssembly(site.product,x,y,z,t)
   if(site.product>=11&&busy&&progress>.16&&progress<.45) hotRivets(x+.77,y+.48,z+.84,t)
 }
 
@@ -626,25 +699,16 @@ function drawWorkshop(s,p,x,y) {
     if(site.product===11) worksMotorbike(8.24,6.61,0,0)
     if(site.product===12) worksAutomobile(8.21,6.46,0,true,t+.86)
     if(site.product===13) testEngine(t)
+    if(site.product>14) futureAssembly(site.product,8.35,6.45,0,t+.75)
     if(site.product===9) timberBench(t)
     else for(let j=0;j<3;j++) crate(.93+.77*j,6.18,0,.73)
     const a=Math.sin(t*.73+p.id)
     person(5,5+a*1.35,6.65,t,Math.cos(t*.73+p.id)>0?1:-1,busy?'walk':'idle',t*6,0,0,0,false,busy?'boxes':null)
     person(7,5.87,8.08,t,1,busy?'notes':'idle')
   })
-  const info=p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(p.ask)
+  const info=p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(remainingPrice(p))
   hitBox('site:'+p.id,x+5.25,y+4.4,-3.3,677,484,site.name,info)
-  at(x+4,y+1.15,4.8,()=>{
-    ctx.scale(1/Math.max(.35,camera.scale),1/Math.max(.35,camera.scale))
-    const label=tr(site.name+' · '+(p.owned?(p.open?'Werk '+p.id:'Ruht'):mark(p.ask)))
-    ctx.font='bold 13px Trebuchet MS,sans-serif'
-    ctx.textAlign='center'
-    const w=ctx.measureText(label).width+22
-    rect(-w/2,-23,w,24,p.owned?'#75e0bd':'#fff1c8',ink,1.7,5)
-    ctx.fillStyle=ink
-    ctx.fillText(label,0,-6)
-    hitBox('site:'+p.id,x+4,y+1.15,4.8,w/Math.max(.35,camera.scale),24/Math.max(.35,camera.scale),site.name,info)
-  })
+  siteLabel(p,x+4,y+1.15,4.8,info)
 }
 
 function timberBench(t) {
@@ -678,5 +742,5 @@ function drawShipyard(s,p,x,y) {
       block(a-.05,3.82,.65,.29,.29,.14,gold)
     }
   })
-  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(p.ask))
+  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(remainingPrice(p)))
 }

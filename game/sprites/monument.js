@@ -61,7 +61,7 @@ function unveiling(t,h) {
   }
 }
 
-function monument(s,gift,x,y,tier) {
+function monument(s,gift,x,y,tier,target='office',scale=1) {
   // A flower bed marks the reserved square before the first collection.
   if(!gift) {
     at(x,y,0,()=>cached('tribute-flowers',-39,-30,82,57,()=>pedestal(26,true,false),2.5))
@@ -74,6 +74,7 @@ function monument(s,gift,x,y,tier) {
   const h=width*img.naturalHeight/img.naturalWidth
   const r=width*.44+(tier>=16?7:0)+(tier===18?10:0)
   at(x,y,0,()=>{
+    ctx.scale(scale,scale)
     cached('plinth-'+art+'-'+Math.max(15,tier),-r-3,-r*.55-12,2*r+28,r*1.15+24,
       ()=>pedestal(r,tier>=16,tier===18),2.5)
     oval(0,-7,width*.365,width*.15,'#2c232581',null)
@@ -90,7 +91,7 @@ function monument(s,gift,x,y,tier) {
     if(tier===18) coinFountain(s.time,r)
 
     const age=s.time-s.month*MONTH
-    if(s.news[0].tribute===art&&age>=0&&age<6.5) unveiling(age,h)
+    if(target==='office'&&s.news[0].tribute===art&&age>=0&&age<6.5) unveiling(age,h)
   })
-  hitBox('office',x,y,-r*.45/unit,width*.73,h*.93+r*.45+8,gift.name,'Gestiftet von der Belegschaft')
+  hitBox(target,x,y,-r*.45*scale/unit,width*.73*scale,(h*.93+r*.45+8)*scale,gift.name,'Gestiftet von der Belegschaft')
 }

@@ -92,7 +92,7 @@ function screenToMap(u,v) {
 
 // Clamp the centre in tile space so the corners of the isometric district stay reachable.
 function clampCamera() {
-  const [x,y]=unproject(camera.u,camera.v).map(a=>Math.max(-55,Math.min(82,a)))
+  const [x,y]=unproject(camera.u,camera.v).map(a=>Math.max(-85,Math.min(90,a)))
   const [u,v]=iso(x,y)
   Object.assign(camera,{u,v})
 }
@@ -166,7 +166,7 @@ function drawFactory(s) {
   regionTerrain(s)
   cached('ground',-1860,-800,3720,2300,terrain,1)
   seasonalGround(sky)
-  drawRegion(s,enqueue,sky.season)
+  drawRegion(s,enqueue,sky)
   drawRail(s,enqueue,sky.season)
   drawHarbor(s,enqueue,sky.season)
   if(scenery!==s.revision) {
@@ -190,7 +190,8 @@ function drawFactory(s) {
     if(Math.abs(u-camera.u)>camera.width/(2*camera.scale)+w/2||Math.abs(v-camera.v)>camera.height/(2*camera.scale)+w) continue
     enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
   }
-  yardEdges(enqueue)
+  const {capital,gift,tier}=officeStatus(s)
+  yardEdges(enqueue,fenceGrade(capital),t)
   traffic(t,year(s),enqueue)
   enqueue(-33,()=>{
     shade(-5,3,4,2)
@@ -268,7 +269,6 @@ function drawFactory(s) {
     })
   }
   enqueue(13,()=>rack(s))
-  const {capital,gift,tier}=officeStatus(s)
   parkDirectorCar(s,capital,sky,enqueue)
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))

@@ -139,3 +139,27 @@
   .chain img {width:22px;height:22px}
   .hub img {width:50px;height:50px}
 }
+
+/* Printed share certificate with a majority line at 51 percent. */
+.share-sheet {
+  border:3px double #877147;
+  padding:7px 10px 9px;
+  margin:7px 0;
+  background:repeating-linear-gradient(45deg,#99692608 0 1px,transparent 1px 5px),#fff6d8;
+}
+.share-head {display:flex;align-items:center;justify-content:space-between;font:bold 20px Georgia,serif;color:#5a4025}
+.share-head strong {font-variant-numeric:tabular-nums}
+.stake-track {position:relative;background:#e4d4b0;border:1px solid #816438;border-radius:4px;height:9px;margin:6px 0}
+.stake-track i {display:block;background:#36ad92;height:100%}
+.stake-track::after {content:"";position:absolute;left:51%;top:-4px;height:14px;border-left:2px solid #982e20}
+.share-sheet .row {margin:2px 0}
+.share-sheet .insignia {font:italic 14px Georgia,serif;color:#634d2d;border-top:1px solid #bba67b;margin-top:3px;padding-top:5px}
+.share-orders {display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 5px}
+.share-orders button {display:flex;flex:1;flex-direction:column;white-space:nowrap;gap:3px}
+.share-orders button:last-child:enabled {background:linear-gradient(#a8efd5,#58c8b9)}
+.window .share-orders button {padding:5px 3px}
+.share-orders small {font-size:11px}
+.share-sheet > small {display:block;line-height:1.26}
+:is(.plant,.region) .gain {color:#116146}
+:is(.plant,.region) .loss {color:#a12718}
+.share-sheet .trade-title {font-weight:bold;font-size:13px;margin-top:8px;color:#664731}

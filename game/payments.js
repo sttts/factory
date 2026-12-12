@@ -126,7 +126,6 @@ function paymentLabel(b,t) {
 function paymentPositions(list,c) {
   const top=world.getBoundingClientRect().top
   const covers=[...document.querySelectorAll('.window:not(.stowed),#tools,#toolcard:not([hidden])')].map(el=>el.getBoundingClientRect())
-  const paper=document.querySelector('#win-paper:not(.stowed)')?.getBoundingClientRect()
   const used=[]
   for(const b of list) {
     let x=c.x+b.u*c.scale,y=c.y+b.v*c.scale
@@ -138,13 +137,14 @@ function paymentPositions(list,c) {
       y=105
     }
 
-    // Keep payroll and other simultaneous charges clear of the newspaper's text.
-    if(paper&&x>paper.left-90&&x<paper.right+90&&y+top>paper.top-30&&y+top<paper.bottom+130) {
-      if(paper.left>205) x=paper.left-107
-      else if(c.width-paper.right>205) x=paper.right+107
-    }
+    // Off-screen dividends and payroll should leave the open windows legible.
     x=Math.max(90,Math.min(c.width-90,x))
     y=Math.max(100,Math.min(c.height-12,y))
+    const clear=(u,v)=>!covers.some(r=>u>r.left-90&&u<r.right+90&&v+top>r.top-30&&v+top<r.bottom+130)
+    if(!clear(x,y)) {
+      const edges=covers.flatMap(r=>[r.left-107,r.right+107])
+      x=edges.filter(u=>u>=90&&u<=c.width-90&&clear(u,y)).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]??x
+    }
     const same=used.find(p=>p.start===b.start&&Math.sign(p.cents)===Math.sign(b.cents)&&p.anchorX===x&&p.anchorY===y)
     if(same) {
       combineReceipts(same,b)
@@ -153,7 +153,7 @@ function paymentPositions(list,c) {
     }
 
     // At high speed, keep new payments near the source instead of growing a column off screen.
-    const vacant=(u,v)=>u>70&&u<c.width-70&&v>72&&v<c.height-8&&
+    const vacant=(u,v)=>u>70&&u<c.width-70&&v>72&&v<c.height-8&&clear(u,v)&&
       !used.some(p=>Math.abs(p.x-u)<140&&Math.abs(p.y-v)<55)
     const [offsetX,offsetY]=[[0,0],[0,56],[0,-56],[0,112],[0,-112],[-144,0],[144,0]]
       .find(([a,d])=>vacant(x+a,y+d))||[0,0]

@@ -292,15 +292,12 @@ function directorPennant(t) {
   })
 }
 
-function parkDirectorCar(s,capital,sky,enqueue) {
-  const car=directorCar(capital),model=directorCars.indexOf(car)
-  const bay=directorParking(s),{x,y,w,d}=bay
-  const a=x+w/2,b=y+d/2
-  if(bay!==staffParking) tile(x,y,0,w,d,'#d7c6a9','#a79681')
-  tile(x+.1,y+.1,0,w-.2,d-.2,'#765d4b14','#fffad4',4)
-  tile(x+.1,y+.1,0,w-.2,d-.2,null,'#d8a32b',1.8)
+function parkedCar(car,t,sky,scale) {
+  const model=directorCars.indexOf(car)
+  ctx.scale(scale,scale)
   const length=model<2?2.36:2.22+model*.24
-  floor(a,b,0,()=>{
+  floor(0,0,0,()=>{
+    ctx.scale(1/.9,1/.9)
     rect(-31,-length*24,69,length*48+7,'#29212a33',null,0,16)
     rect(-29,-length*24,58,length*48,'#29212a59',null,0,14)
     if(!model) {
@@ -308,27 +305,34 @@ function parkDirectorCar(s,capital,sky,enqueue) {
       dot(-14,-67,2.5,'#654830ad',null)
     }
   })
+  directorSprite(car)
+  if(model===4) directorPennant(t)
+
+  // An occasional glint on polished trim pauses with the simulation and fades in bad weather.
+  if(model>0) {
+    const [u,v]=[[0,0],[-26,10],[-58,2],[-67,6],[-76,-8]][model]
+    const gleam=Math.max(0,Math.cos(1.7*t+model))**45*(1-sky.night)*(1-sky.shower)
+    const r=(model===4?15:10)*gleam
+    if(r>1) local(u,v,()=>{
+      poly([0,-r,1.8,-1.8,r*.8,0,1.8,1.8,0,r,-1.8,1.8,-r*.8,0,-1.8,-1.8],'white','#ffed9580',1)
+    })
+  }
+}
+
+function parkDirectorCar(s,capital,sky,enqueue) {
+  const car=directorCar(capital),model=directorCars.indexOf(car)
+  const bay=directorParking(s),{x,y,w,d}=bay
+  const a=x+w/2,b=y+d/2
+  if(bay!==staffParking) tile(x,y,0,w,d,'#d7c6a9','#a79681')
+  tile(x+.1,y+.1,0,w-.2,d-.2,'#765d4b14','#fffad4',4)
+  tile(x+.1,y+.1,0,w-.2,d-.2,null,'#d8a32b',1.8)
   const info='Dienstwagen · '+car.name
   enqueue(x+y+w-.1,()=>{
     at(x+w-.28,y+.18,0,parkingSign)
     hitBox('office',x+w-.28,y+.18,.9,53,32,info,'Zur Direktion')
   })
   enqueue(a+b,()=>{
-    at(a,b,0,()=>{
-      ctx.scale(.9,.9)
-      directorSprite(car)
-      if(model===4) directorPennant(s.time)
-
-      // An occasional glint on polished trim pauses with the simulation and fades in bad weather.
-      if(model>0) {
-        const [u,v]=[[0,0],[-26,10],[-58,2],[-67,6],[-76,-8]][model]
-        const gleam=Math.max(0,Math.cos(1.7*s.time+model))**45*(1-sky.night)*(1-sky.shower)
-        const r=(model===4?15:10)*gleam
-        if(r>1) local(u,v,()=>{
-          poly([0,-r,1.8,-1.8,r*.8,0,1.8,1.8,0,r,-1.8,1.8,-r*.8,0,-1.8,-1.8],'white','#ffed9580',1)
-        })
-      }
-    })
+    at(a,b,0,()=>parkedCar(car,s.time,sky,.9))
 
     // A chain of small targets along the body leaves the pavement beside it clickable.
     for(const offset of [0,-.8,.8]) {

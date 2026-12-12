@@ -29,7 +29,7 @@ def check(engine):
                 showSite(0)
                 render(state)
                 updateUI(true)
-                const h=hits.find(item=>item.summary===officeStatus(state).gift.name)
+                const h=hits.find(item=>item.id==='office'&&item.summary===officeStatus(state).gift.name)
                 const b=world.getBoundingClientRect()
                 return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale,h.h]
             }""", amount)
