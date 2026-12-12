@@ -23,10 +23,10 @@ Die **Fahne unten neben dem Auftrag** zeigt dir das nächste Ziel. Öffne sie f�
 Im November 1950 hast du 200 M in der Kasse. Die Keksfabrik hat 120 Blechdosen bestellt. Das erste Blech ist schon bezahlt. Der grüne Lkw bringt es gerade, der rote wartet auf seine Dosen. Die beiden Pressen produzieren je ein Teil pro Dose. Sind bis Ende Dezember die ersten 24 Dosen verladen, zahlt die Keksfabrik 32 M extra. Die Rechnung über alle 120 Dosen folgt beim Versand.
 
 1. Beobachte den Durchgang. Willi und Emil treffen sich dort zum Plaudern. Karl steht mit dem Wagen hinter ihnen. Wenn sich sechs Teile an der Presse stapeln, hält sie an.
-2. Klicke auf eine Presse, dann auf **Wagen zeigen**. Die beiden Fenster können nebeneinander offen bleiben. Im Transportfenster lässt sich ein zweiter Durchgang für 25 M bauen. Klicke dazu auf eines der Pluszeichen an der Zwischenwand. Die Tür direkt unterhalb der vorhandenen Öffnung verkürzt Karls Umweg.
+2. Tippe auf **Durchgang blockiert** und dann auf **Wagen zeigen**. Mit **Zweiten Durchgang bauen** im Ratgeber bekommt Karl für 25 M eine Abkürzung. Im Auftragsbuch siehst du, wie viele Dosen schon gepresst, verpackt und verladen sind.
 3. Probiere bei einem Neustart stattdessen **Belegschaft → Schicht & Lohn → Pausen versetzen**. Vergleiche Wartezeiten, Stimmung und Auslieferung.
 4. Unter **Auftrag → Kalkulation** findest du die Vorkalkulation und nach der Lieferung die Abrechnung. Auf der Uhr tickt schon die nächste Lohnzahlung. Ein Klick auf die Münzen führt zum Zahlungskalender.
-5. Über **Forschung** kannst du für 90 M das Biegen und Fügen erlernen. Unter **Auftrag → Angebote** merkst du Werkzeugkästen für das nächste Los vor. Lass für den Einkauf und die Löhne noch Geld in der Kasse.
+5. Über **Forschung** kannst du für 90 M das Biegen und Fügen erlernen. Unter **Auftrag → Angebote** vergleichst du den geschätzten **Gewinn / Monat** oder sortierst nach **Kurze Laufzeit**. Mit **Vormerken** reservierst du den nächsten Auftrag. Lass für den Einkauf und die Löhne noch Geld in der Kasse.
 
 Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach beliebig lange weiterspielen. Die erste Million bringt dich auf die Titelseite. Die Firma wird zahlungsunfähig, wenn du nach drei Monaten im Minus die Kasse nicht wieder ausgleichen kannst.
 
@@ -49,8 +49,8 @@ Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 f
 | Nachsehen | Maus über ein Objekt bewegen und für die Details klicken. Fenster an der Titelleiste verschieben. |
 | Bauen | Werkzeug auswählen und auf eine Kachel klicken. Für Wege, Straßen, Zäune, Wände und Hallenboden ziehen. R dreht. |
 | Konstruktion | Unten links **Konstruktion** öffnen. Objekt markieren, **Versetzen** wählen und den neuen Standort anklicken. Die Teilematrix öffnet sich über **Bauteile**. |
-| Entwurf prüfen | **Rückgängig** oder Strg+Z bzw. ⌘Z nimmt einen Schritt zurück. **Probelauf** vergleicht zwei Kopien der Fabrik. **Umbau beauftragen** bezahlt den gesamten Auftrag. |
-| Abbrechen | Esc beendet den Bau oder schließt ein normales Fenster. Bei einer Pflichtentscheidung wartet das Spiel auf deine Antwort. |
+| Entwurf prüfen | **Rückgängig** oder Strg+Z bzw. ⌘Z nimmt einen Schritt zurück. **Problem zeigen** springt zur betroffenen Stelle. **Probelauf** vergleicht zwei Kopien der Fabrik. **Umbau beauftragen** bezahlt den gesamten Auftrag. |
+| Abbrechen | Esc beendet den Bau oder schließt ein normales Fenster. Ein angefangener Entwurf bleibt bis zum ausdrücklichen Verwerfen erhalten. Bei einer Pflichtentscheidung wartet das Spiel auf deine Antwort. |
 | Personal | In die Akte klicken, um Rolle, Lehrgang und Laufweg zu sehen. Bei geöffneter Akte zeigen Punkte den Weg zum Ziel. |
 | Klang | Unten rechts mit **Ton aus** einschalten. Maschinen, Lkw, Zeitung und Uhr haben eigene Geräusche. |
 | Speichern | Datum anklicken. Manueller und monatlicher automatischer Stand sind getrennt. Export und Import übertragen eine Partie als JSON-Datei. |
@@ -237,6 +237,7 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 - `python3 tests/district.py --all --packed` spielt eine Übernahme inklusive Gegenangebot, Transport, Grundstückskauf, Maschinenbau, Forschung und den Bau eines Zwischenlagers in der Einzeldatei durch.
 - `python3 tests/mayor.py --all` besucht das Rathaus, prüft die Bestechungsstrafe, lädt den Spielstand und verfolgt die Berichterstattung und Bewährung bis zur nächsten Spende.
 - `python3 tests/land.py --all` prüft das Bieterrennen, den Spielstand nach dem ersten Gegengebot, den Baustart, die ersten Verkäufe und den Direktkauf auf einem schmalen Bildschirm.
+- `python3 tests/offers.py --all --packed` prüft den Angebotsvergleich, Branchenfilter, die Aktualisierung nach einer Lohnerhöhung und den Weg vom Katalog zum Baudock.
 - `python3 tests/industry.py --all --packed` prüft den Produktgraphen, die Eigenbedarfsserie, den Bau von Dock und Kläranlage, die Verschmutzung und das Laden mitten in der Zugentladung.
 - `python3 tests/touch.py --all` prüft die mit `cwebp` gepackte Fassung in Chromium und WebKit mit emulierten Telefon- und Tabletgrößen von 320 × 480 bis 1024 × 768. Der Test wechselt alle sieben Sprachen, dreht Bauteile und kontrolliert den Leerlauf in der Pause. Chromium prüft außerdem Zweifingergesten und den Zaunbau. Mit `--capture` entstehen Bildschirmfotos der Telefon- und Tabletansicht.
 - `python3 tests/performance.py --slowdown 4` drosselt die CPU für die gepackte Fassung in Chromium. Mit `--device phone` oder `--device tablet` lassen sich dieselben Szenen auf einer emulierten Touchanzeige messen. Für Stammwerk, Übersicht und eine Firma mit 2.000 Beschäftigten erfasst der Test die gezeichneten Bilder pro Sekunde und das erreichte Spieltempo in Prozent. Er prüft außerdem die automatische Anpassung der Auflösung und den Grafikcache bei einem Rundgang durch zwölf Werke über vier Jahreszeiten. Die Messwerte hängen vom Testrechner ab.

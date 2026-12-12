@@ -106,5 +106,63 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert 'Industriemagnat' in panel.inner_text() and '7 / 7' in panel.inner_text()
     primary.click()
     assert page.locator('#win-volumes').is_visible()
+    # A real jam must go away as soon as the cart moves again.
+    page.set_viewport_size({'width': 390, 'height': 844})
+    notice = page.locator('#notice')
+    js("""panels.replaceChildren();state=startShift(state.identity);
+          for(let i=0;i<60*12;i++) tick(state);updateUI(true)""")
+    assert js('state.cart.stopped') and 'Hilfe' in notice.inner_text()
+    notice.click()
+    assert primary.get_attribute('data-action') == 'followGoal:door'
+    js("openPanel('order')")
+    assert page.locator('#win-order [data-action="followGoal:door"]').is_visible()
+    js("for(let i=0;i<60*15;i++)tick(state);updateUI(true)")
+    assert not js('state.cart.stopped') and 'rollt wieder' in notice.inner_text()
+    assert not page.locator('#win-order .work-problem').count()
+    assert page.locator('#win-order .order-steps b').all_text_contents() == js("""[
+        Math.min(...state.presses.map(p=>p.made)),
+        state.packed+state.lift.load+state.delivered,state.delivered].map(String)""")
+
+    # The next majority is affordable today, but payroll would take us into the red.
+    js("""panels.replaceChildren();state=startShift(state.identity);
+          state.skills.push(1);state.deliveries=1;state.money=guidePlant(state).price+1;updateUI(true)""")
+    flag.click()
+    before = js('state.money')
+    assert panel.locator('.loss').count() == 1
+    assert primary.get_attribute('data-action') == 'followGoal:compare'
+    primary.click()
+    assert page.locator('#win-product [data-action="offerSort:profit"]').get_attribute('aria-pressed') == 'true'
+    assert js('state.money') == before and not js('state.nextOrder')
+
+    # A missing dock overrides growth advice. All entry points lead to the same remedy.
+    js("""panels.replaceChildren();state.skills.push(14);state.job=state.contracts[14];
+          state.product=14;state.purchase=null;state.money=1200;updateUI(true)""")
+    for kind in ('order', 'production', 'guide'):
+        js("openPanel('" + kind + "')")
+        assert page.locator('#win-' + kind + ' [data-action="followGoal:dock"]').count() == 1
+    primary.click()
+    assert page.locator('#win-water [data-action="buildDock"]').is_enabled() and js('state.money===1200')
+
+    # Buying the last affordable units must work at the displayed price.
+    js("""panels.replaceChildren();state=startShift(state.identity);state.purchase=null;
+          state.money=10.80;state.materials[0]=1.33;state.presses[0].state='Material fehlt';updateUI(true)""")
+    flag.click()
+    primary.click()
+    buy = page.locator('#win-market [data-action="buy:7"]')
+    assert '10 M' in buy.inner_text() and buy.is_enabled()
+    buy.click()
+    assert js('state.purchase.qty===7 && state.money===0.80')
+
+    # Navigate to the faulty press or the smog source, without paying for a repair.
+    js("""panels.replaceChildren();state.presses[0].health=0;updateUI(true)""")
+    flag.click()
+    assert primary.get_attribute('data-action') == 'panel:press0'
+    assert primary.evaluate("e=>!!buttonHelp(e)")
+    primary.click()
+    assert page.locator('#win-press0').is_visible()
+    js("state.presses[0].health=100;state.fumes=91;updateUI(true)")
+    flag.click()
+    primary.click()
+    assert js("overlay==='Abluft' && state.money===0.80") and page.locator('#win-overlays').is_visible()
     assert not errors, errors
-    print('Guide passed with all seven languages, five viewport sizes, first delivery, lab and takeovers.')
+    print('Guide passed with seven languages, five viewports, delivery, lab, takeovers and production stops.')

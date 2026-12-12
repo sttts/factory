@@ -177,6 +177,11 @@ function transport(s, dt) {
       c.waits += dt
       return
     }
+
+    // Keep a more recent alert if the foreman has already reported something else.
+    if(c.stopped&&(s.message?.endsWith(' steckt fest.')||s.message==='Transportweg zum Packtisch blockiert.')) {
+      announce(s,'Der Wagen rollt wieder.')
+    }
     c.stopped = false
   }
   const dx = c.next[0]-c.x, dy = c.next[1]-c.y

@@ -160,8 +160,8 @@
 .window .share-orders button {padding:5px 3px}
 .share-orders small {font-size:11px}
 .share-sheet > small {display:block;line-height:1.26}
-:is(.plant,.region) .gain {color:#116146}
-:is(.plant,.region) .loss {color:#a12718}
+:is(.plant,.region,.guide) .gain {color:#116146}
+:is(.plant,.region,.guide) .loss {color:#a12718}
 .share-sheet .trade-title {font-weight:bold;font-size:13px;margin-top:8px;color:#664731}
 
 /* The property register remains reachable while a bid is pending. */

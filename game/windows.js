@@ -46,7 +46,7 @@ function pressPanel(s,index) {
     (s.product?link('Vorfertigung · '+unitMark(partsCost(s,s.product))+' Zukauf je Stück','parts'):'')+
     (p.state==='Wartet auf Personal'?link('Zur Belegschaft','crew'):'')+
     (s.cart.stopped?paragraph((employee(s,2)?.name||'Der Transport')+' kommt nicht durch die Tür.'): '')+
-    (p.state==='Material fehlt'?link('Zum Einkauf','market'):'')+
+    (p.state==='Material fehlt'?button('Zum Einkauf','followGoal:market'):'')+
     group(button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
       button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'))+
@@ -162,6 +162,9 @@ function priceChart(s,i) {
 function marketPanel(s) {
   const i=marketIndex??s.product, p=products[i]
   const unitPrice=offer(s,i)
+  const limit=affordableBlanks(s,i)
+  const quantities=[12,36,72]
+  if(limit>0&&limit<12) quantities.unshift(limit)
   return marketPanelLink(s,i)+group(link('Produktkatalog','catalog'),link('Gleisanschluss','rail'))+(s.skills.length>1?group(...s.skills.map(k=>button(products[k].name,'marketItem:'+k,i===k))):'')+
     row('Lagerplätze frei',storage(s).free)+row('Einkauf',p.material)+row('Vorrat',s.stock[i]+' Stück')+row('Angebot',s.available[i]+' Stück')+
     row('Stückpreis',unitMark(unitPrice))+row('Lieferant',vendors[s.vendor])+
@@ -169,8 +172,7 @@ function marketPanel(s) {
     (s.purchase?paragraph(s.purchase.qty+' × '+products[s.purchase.product].material+
       (s.purchase.arrives>s.time?' unterwegs. Lieferung in '+Math.ceil(s.purchase.arrives-s.time)+' s.':' wartet an der Rampe.'))+
       (s.purchase.arrives<=s.time?link('Anlieferung prüfen','crew'):''):
-    group(...[12,36,72].map(n=>button(n+' für '+mark(Math.ceil(n*unitPrice)),'buy:'+n,
-      n>storage(s).free||n>s.available[i]||s.money<Math.ceil(n*unitPrice)||s.vendor===s.embargo))))+
+    group(...quantities.map(n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n,n>limit))))+
     group(button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy'),link('Lager','storage'))+
     '<hr>'+row('Nachfrage',Math.round(s.demand*100)+' %')+row('Tagespreis',unitMark(s.prices[i]))+
     priceChart(s,i)+group(link('Aufträge','product'),link('Verkauf','order'))
@@ -184,18 +186,75 @@ function reservation(s) {
   const o=s.nextOrder
   return o?'<div class="reserved"><b>Vorgemerkt · '+products[o.product].name+'</b><br>'+o.name+'<br>'+orderLabel(o)+'</div>':''
 }
+
+// Rank the monthly circular once. A delivery or a change in wages must not move a button under the pointer.
+const offerBooks=new WeakMap()
+const offersPerPage=6
+function offerBook(s,change) {
+  const prior=offerBooks.get(s)
+  if(!change&&prior?.contracts===s.contracts&&prior.count===s.skills.length) return prior
+  const {mode=prior?.mode||'all',filter=prior?.filter||'all',pick}=change||{}
+  const list=s.skills.filter(id=>filter==='all'||(products[id].sector||'classic')===filter)
+  if(mode!=='all') {
+    const quotes=new Map(list.map(id=>[id,offerQuote(s,id)]))
+    const compare=(a,b)=>(mode==='quick'?a.months-b.months:0)||b.rate-a.rate
+    list.sort((a,b)=>compare(quotes.get(a),quotes.get(b)))
+  }
+  if(pick!=null) list.sort((a,b)=>Number(b===pick)-Number(a===pick))
+  const book={mode,pick,list,filter,count:s.skills.length,contracts:s.contracts,page:change?0:prior?.page||0}
+  offerBooks.set(s,book)
+  return book
+}
+function showOffer(id) {
+  offerBook(state,{mode:'profit',pick:id,filter:'all'})
+  openPanel('product')
+}
+
+// Refresh the visible estimates when wages, stock or material costs change.
+function offerQuote(s,id) {
+  const order=s.contracts[id]
+  const {net,months}=orderCost(s,order)
+  return {order,net,months,rate:net/months}
+}
+function offerCard(s,id,picked) {
+  const {order,net,months,rate}=offerQuote(s,id)
+  const next=s.nextOrder,committed=next?.tender
+  const same=next&&!next.spot&&next.product===id&&next.price===order.price&&next.name===order.name&&next.qty===order.qty&&next.due===order.due
+  const spot=next?.spot&&next.product===id&&next.price===s.prices[id]
+  const action=committed?'Belegt':same?'Vorgemerkt':next?'Ersetzen':s.job?'Vormerken':'Annehmen'
+  const blocked=dockMissing(s,id)&&!s.job
+  const badge=picked?' picked':same||spot?' queued':''
+  return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
+    '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
+    row(order.name,orderLabel(order))+
+    row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')+dockAdvice(s,id)+
+    (blocked?'':group(button(action,'accept:'+id,committed||same),button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id,committed||spot)))+
+    '</article>'
+}
+function offerHeader(s,book) {
+  const date=dateAt(s.month)
+  if(book.count<=offersPerPage) return row('Marktangebote',date)
+  const label=sectors[book.filter]||'Alle Branchen'
+  const title=row('Marktangebote<br><small>'+date+'</small>',button('<span>'+label+'</span> ▾','offerFilter'))
+  if(!book.filterOpen) return title
+  const available=new Set(s.skills.map(id=>products[id].sector||'classic'))
+  return title+group(button('Alle Branchen','offerSector:all',book.filter==='all'),
+    ...[...available].map(key=>button(sectors[key],'offerSector:'+key,book.filter===key)))
+}
 function productPanel(s) {
-  const committed=s.nextOrder?.tender
-  return reservation(s)+paragraph(committed?'Der Zuschlag aus der Ausschreibung ist verbindlich.':s.nextOrder?'Ein neues Angebot ersetzt die Vormerkung.':s.job?'Der laufende Auftrag hat Vorrang. Wähle schon jetzt den Folgeauftrag.':'Wähle ein freigeschaltetes Produkt.')+
-    row('Marktangebote',dateAt(s.month))+link('Produktkatalog','catalog')+
-    s.contracts.map((o,i)=>{
-      const ready=s.skills.includes(i),next=s.nextOrder
-      if(!ready) return ''
-      const same=next&&next.product===i&&!next.spot&&next.price===o.price&&next.name===o.name&&next.qty===o.qty&&next.due===o.due
-      return row(button(products[i].name,'catalog:'+i)+'<small>'+orderLabel(o)+'</small>',
-        group(button(committed?'Belegt':same?'Vorgemerkt':next?'Ersetzen':'Annehmen','accept:'+i,committed||same),
-          button('Sofort · '+unitMark(s.prices[i]),'spot:'+i,committed||next?.product===i&&next.spot&&next.price===s.prices[i])))
-    }).join('')+paragraph('Sofortverkauf liefert 24 Stück zum Marktpreis. Zahlung bei Abholung.')+button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder')
+  const book=offerBook(s)
+  const {mode,pick,list,page}=book
+  const pages=Math.ceil(list.length/offersPerPage)
+  const start=page*offersPerPage
+  const sort=list.length<2?'':'<div class="offer-sort">'+[['all','Alle'],['profit','Gewinn / Monat'],['quick','Kurze Laufzeit']].map(([key,label])=>
+    '<button data-action="offerSort:'+key+'" aria-pressed="'+(mode===key&&pick==null)+'">'+label+'</button>').join('')+'</div>'
+  const pager=pages<2?'':group(button('‹ Zurück','offerPage:-1',!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:1',page+1>=pages))
+  const note=s.nextOrder?.tender?'Der Zuschlag aus der Ausschreibung ist verbindlich.':s.nextOrder?'Ein neues Angebot ersetzt die Vormerkung.':
+    s.job?'Der laufende Auftrag hat Vorrang. Wähle schon jetzt den Folgeauftrag.':'Wähle ein freigeschaltetes Produkt.'
+  return '<div class="offer-book">'+reservation(s)+offerHeader(s,book)+paragraph(note)+sort+pager+
+    list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id)).join('')+pager+
+    paragraph('Sofortverkauf liefert 24 Stück zum Marktpreis. Zahlung bei Abholung.')+
+    group(button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),link('Produktkatalog','catalog'))+'</div>'
 }
 function labPanel(s) { return labLinks(s)+techTree(s) }
 
@@ -413,13 +472,17 @@ function panelText(id,s) {
           row('Betriebsausgaben seit voriger Lieferung',mark(b.costs)):'')+link('Zahlungskalender','cash')
     }
     case 'order':
-      return group(link('Materialfluss & Engpässe','production'),button('Produktkatalog','catalog:'+s.product))+(j?row(j.name,p.name)+row('Verladen',s.delivered+' / '+j.qty)+meter(s.delivered/j.qty*100)+
-        row('Stückpreis',unitMark(j.price))+row('Liefertermin',j.spot?'Offen':dateAt(j.due))+(j.spot||j.extended?'':button('Frist +3 Monate · Preis −8 %','extend'))+row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
-        row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load)+
+      return (j?row(j.name,j.qty+' × '+p.name)+orderSteps(s)+problemCard(s)+
+        row('Auftragswert',mark(j.qty*j.price))+row('Liefertermin',j.spot?'Offen':dateAt(j.due))+
+        (j.internal?'':paragraph(j.spot?'Zahlung bei Abholung.':s.crisis?'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'))+
+        group(link('Angebote','product'),link('Kalkulation','estimate'),j.spot||j.extended?'':button('Frist +3 Monate · Preis −8 %','extend'))+
         (s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):''):
-        paragraph('Alle Stücke verladen. Der nächste Auftrag kann beginnen.'))+
+        paragraph('Alle Stücke verladen. Der nächste Auftrag kann beginnen.')+group(link('Angebote','product'),link('Zahlungskalender','cash')))+
+        group(link('Materialfluss & Engpässe','production'),button('Produktkatalog','catalog:'+s.product))+
+        (j?row('Stückpreis',unitMark(j.price))+row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
+        row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load):'')+
         (s.freight||[]).map(c=>row('Seitentor · Linie '+c.line,c.qty+' × '+products[c.product].name)).join('')+
-        reservation(s)+orderExtras(s)+group(link('Kalkulation','estimate'),link('Angebote','product'),link('Material','market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
+        reservation(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
     case 'account':
       return row('Verfügbar',unitMark(s.money))+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+

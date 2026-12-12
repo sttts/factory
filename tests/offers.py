@@ -1,0 +1,115 @@
+"""Compare quotes and follow a production prerequisite without spending money."""
+from pathlib import Path
+import sys
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+root = Path(__file__).resolve().parents[1]
+game = root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1360, 'height': 850}, locale='de-DE')
+        page.set_default_timeout(5000)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error.stack)))
+        page.goto(game.as_uri(), timeout=30000)
+        found_company(page)
+        js = page.evaluate
+        book = page.locator('#win-product')
+
+        def click(action):
+            book.locator(f'[data-action="{action}"]').first.click()
+
+        def capture(name):
+            if '--capture' in sys.argv and engine.name == 'chromium':
+                page.mouse.move(3, 5)
+                book.screenshot(path=Path(gettempdir()) / f'factory-offers-{name}.png')
+
+        # Navigate from an unavailable machine to its exact prerequisite, never purchasing research.
+        js("""setSpeed(0);panels.replaceChildren();state=startShift(state.identity);
+            selectedPart='join';openPanel('component')""")
+        page.locator('#win-component [data-action="readTech:1"]').click()
+        assert page.locator('#win-lab .press-pick[data-action="research:1"]').count() == 1
+        assert js('!state.research && state.money===200')
+
+        # Opening a featured offer and browsing the other contracts does not change the order book.
+        js("panels.replaceChildren();state.skills.push(1);showOffer(1)")
+        assert book.locator('.offer-slip').first.get_attribute('data-offer') == '1'
+        assert 'Geschätzter Gewinn' in book.inner_text()
+        capture('first')
+        click('accept:1')
+        assert js('state.nextOrder.product===1 && state.job.product===0')
+        assert book.locator('[data-action="accept:1"]').is_disabled()
+        click('spot:0')
+        assert js('state.nextOrder.spot && state.nextOrder.qty===24 && state.job.qty===120')
+
+        # Six cards per page keep the complete catalogue usable in the end game.
+        js("""state.skills=products.map((p,i)=>i);state.nextOrder=null;showOffer()""")
+        cards = book.locator('.offer-slip')
+        ids = "()=>[...document.querySelectorAll('#win-product [data-offer]')].map(e=>+e.dataset.offer)"
+        assert js(ids) == js("""state.contracts.map((o,id)=>{
+            const {months,net}=orderCost(state,o)
+            return {id,rate:net/months}
+        }).sort((a,b)=>b.rate-a.rate).slice(0,6).map(row=>row.id)""")
+        capture('profit')
+        before = js(ids)
+        rates = book.locator('.offer-rate b')
+        old_rates = rates.all_text_contents()
+        js('state.wage=160;updateUI(true)')
+        assert js(ids) == before and rates.all_text_contents() != old_rates
+        assert rates.first.inner_text() == js("""() => {
+            const id=+document.querySelector('#win-product [data-offer]').dataset.offer
+            const {net,months}=orderCost(state,state.contracts[id])
+            return flowAmount(net/months,true)
+        }""")
+        click('offerSort:quick')
+        durations = js("("+ids+")().map(i=>orderCost(state,state.contracts[i]).months)")
+        assert durations == sorted(durations)
+        click('offerSort:all')
+        click('offerPage:1')
+        assert js(ids) == list(range(6, 12))
+        click('offerFilter')
+        click('offerSector:sea')
+        assert js(ids) == js("state.skills.filter(id=>products[id].sector==='sea').slice(0,6)")
+
+        # A ship may be queued. With no dock and an idle line the panel points at the harbour.
+        js('showCatalog(14)')
+        page.locator('#win-catalog [data-action="reviewOffer:14"]').click()
+        assert js(ids)[0] == 14
+        click('accept:14')
+        assert js('state.nextOrder.product===14 && state.job.product===0')
+        js('state.job=null;state.nextOrder=null;updateUI(true)')
+        assert not book.locator('[data-action="accept:14"],[data-action="spot:14"]').count()
+        assert 'Baudock fehlt' in cards.first.inner_text()
+        for width, height in [(360, 740), (320, 480)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            for lang in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+                page.locator('#language').select_option(lang)
+                assert book.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), (lang, width)
+                assert book.evaluate("e=>[...e.querySelectorAll('button')].every(b=>buttonHelp(b))")
+                assert ('Geschätzter Gewinn' in book.inner_text()) == (lang == 'de')
+                assert ('Alle Branchen' in book.inner_text()) == (lang == 'de')
+            capture(width)
+        cards.first.locator('[data-action="panel:water"]').click()
+        assert page.locator('#win-water').is_visible() and js('!state.job && state.money===200')
+        js('panels.replaceChildren();showCatalog(14)')
+        assert not page.locator('#win-catalog [data-action="accept:14"]').count()
+        js('state.money=dockCost;buildDock(state);updateUI(true)')
+        page.locator('#win-catalog [data-action="accept:14"]').click()
+        assert js('state.job.product===14 && state.money===0')
+        assert not errors, errors[:2]
+        print(engine.name, 'offers OK')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        check(pw.chromium)
+        if '--all' in sys.argv:
+            check(pw.webkit)
+            check(pw.firefox)

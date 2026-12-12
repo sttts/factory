@@ -101,7 +101,8 @@ test('front-page tips respect secondary requirements, current research and archi
 })
 
 // Exercise the same panel renderers used by the browser without needing a canvas for these paths.
-const windows=require('node:fs').readFileSync(require.resolve('../game/windows.js'),'utf8')
+const windows=['catalog-ui','windows'].map(file=>require('node:fs').readFileSync(require.resolve('../game/'+file+'.js'),'utf8')).join('\n')+
+  '\nfunction researchSample(){ return "" }\n'
 test('new quotes never replace the displayed reservation at the turn of the month',()=>{
   const text=model(windows+`
     const s=startShift()

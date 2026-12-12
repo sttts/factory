@@ -336,10 +336,13 @@ function act(win,action) {
     case 'autosave': case 'save': case 'load': case 'import': case 'export': case 'recover': manageSave(command); break
     case 'boost': p.speed=p.speed===1?1.6:1; break
     case 'talks': state.talks=!state.talks; break
-    case 'find':
-      Object.assign(camera,{u:-20,v:250,zoom:1.55})
+    case 'find': {
+      const [u,v]=iso(s.cart.x+.5,s.cart.y+.5,.8)
+      following=null
+      Object.assign(camera,{u:u+(camera.width>800?130:0),v,zoom:1.55})
       openPanel('cart')
       break
+    }
     case 'reset': openRegistry('restart'); break
     case 'rename': openRegistry('edit'); break
   }
@@ -387,10 +390,12 @@ function updateUI(force=false) {
   const tip=$('#tip')
   tip.hidden=pointer.touch||!pointer.over || !!drag || pointer.x<0 || !!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
+  const notice=$('#notice')
+  notice.disabled=!!(floorPlan||building||saveWarning||state.incident)
   if(floorPlan) {
     tip.hidden=true
     updateTools()
-    setLabel($('#notice'),tr(placementError||'Bis zur Bestätigung ist der Plan kostenlos.'))
+    setLabel(notice,tr(placementError||'Bis zur Bestätigung ist der Plan kostenlos.'))
     return
   }
   if (state.lost && !document.getElementById('win-lost')) {
@@ -426,8 +431,11 @@ function updateUI(force=false) {
   setLabel($('#date'),tr(dateAt(state.month)))
   updateAccount(state,force)
   const emergency=state.incident?state.incident.kind+' · Soforthilfe am oberen Bildschirmrand':state.strike?'Streik · Verhandeln unter Belegschaft → Schicht & Lohn':''
-  const notice=$('#notice')
-  setLabel(notice,tr(saveWarning||(building?buildHint():emergency||state.message)))
+  const jam=state.cart.stopped&&!notice.disabled&&!emergency
+  const destination=state.strike?'shift':jam||!state.messages.length?'guide':'archive'
+  notice.classList.toggle('jam',jam)
+  if(notice.dataset.panel!==destination) notice.dataset.panel=destination
+  setLabel(notice,tr(saveWarning||(building?buildHint():emergency||(jam?'Durchgang blockiert · Hilfe →':state.message))))
   if(notice.title!==notice.textContent) notice.title=notice.textContent
   setLabel($('#counter'),state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt'))
   $('#counter').style.setProperty('--progress',(state.job?state.delivered/state.job.qty*100:100)+'%')

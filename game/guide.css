@@ -36,3 +36,20 @@
   .window.guide .row { margin:2px 0 }
   .window.guide p,.window.guide .meter { margin:3px 0 5px }
 }
+
+/* Make the live traffic warning a shortcut to its remedy, even on the two-row phone footer. */
+#notice { display:block; min-height:0; border:0; box-shadow:none; background:none; text-align:left; font-weight:650; padding-block:0 }
+#notice:disabled { opacity:1; cursor:default; filter:none }
+#notice:enabled:is(.jam,:hover) { background:#fed483 }
+#guide.urgent { background:linear-gradient(#ffdd96,#ff996a) }
+#guide.urgent svg { filter:drop-shadow(0 1px 2px #ad3b1a) }
+.order-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin:9px 0 }
+.order-steps > div { background:#fff9e6; border:1px solid #bca171; border-radius:5px; padding:4px 6px; text-align:center }
+.order-steps small,.order-steps b { display:block; overflow-wrap:anywhere }
+.order-steps .meter { height:7px; margin:3px 0 }
+.work-problem { border-left:4px solid #bb462e; background:#ffe3b5; margin:7px 0; padding:8px }
+.work-problem strong { color:#8b301a }
+.window .work-problem p { margin:4px 0 }
+.window .work-problem .group { margin-bottom:0 }
+.window .work-problem button:first-child { background:linear-gradient(#b3f2d5,#60ccba) }
+.window .work-problem .group button:hover { background:#ffdf86 }

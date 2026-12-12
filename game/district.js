@@ -201,6 +201,7 @@ function stakePanel(s,p) {
     row('Betriebsrendite p. a.',returnLabel(s,p))+row(p.profit==null?'Monatsprognose':'Monatsergebnis',unitMark(p.profit??outsideResult(s,p)))+
     (held&&held<100?row(p.owned?'Gewinnanteil Dritter':'Dividende',unitMark(p.dividend||0)):'')+
     '<div class="insignia">'+car.name+' · '+fences[grade]+(gift?' · '+gift.name:'')+'</div>'+
+    (!p.owned&&!p.offer?takeoverReserve(forecastCash(s).next-stakeValue(p,51-held)):'')+
     (trades.length?'<div class="trade-title">Anteile kaufen</div><div class="share-orders">'+trades.join('')+'</div><small>'+note+'</small>':'')+
     (sale?group(sale):'')+'</section>'
 }

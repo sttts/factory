@@ -25,3 +25,26 @@ Zeigt die Lieferangebote für das fehlende Material.|See supplier offers for the
 Zeigt Rendite und Kaufpreise dieses Werks. Du kaufst noch keine Anteile.|See returns and share prices for this plant without buying anything.|Consulte le rendement et les prix de cette usine sans acheter de parts.|Mostra il rendimento e i prezzi dello stabilimento senza acquistare quote.|Muestra la rentabilidad y los precios de esta fábrica sin comprar acciones.|株を購入せずに、工場の収益率と株価を確認できます。|查看该厂的收益率与股价，不会购买股份。
 Zeigt dein nächstes Ziel und wie du es erreichst. Du kannst jederzeit anders weiterspielen.|See your next goal and how to reach it. You can always choose your own path.|Découvre ton prochain objectif et comment l’atteindre. Tu restes libre de tes choix.|Mostra il prossimo obiettivo e come raggiungerlo. Puoi sempre scegliere la tua strada.|Muestra tu próximo objetivo y cómo lograrlo. Tú decides cómo jugar.|次の目標と達成方法を表示します。自分の好きな進め方も選べます。|查看下一目标和达成方法。你也可以随时按自己的想法发展。
 `)
+
+registerLocale(`
+Der Wagen rollt wieder.|The cart is moving again.|Le chariot repart.|Il carrello riparte.|El carro vuelve a moverse.|台車がまた動き出した。|手推车又动起来了。
+Hilfe →|Help →|Aide →|Aiuto →|Ayuda →|ヘルプ →|帮助 →
+Eine zweite Tür verkürzt den Umweg.|A second door shortens the detour.|Une deuxième porte raccourcit le trajet.|Una seconda porta accorcia il percorso.|Otra puerta acorta el desvío.|もう一つ扉があれば近道できる。|再开一道门可以少绕路。
+Erst mit Baudock bestellt der Einkauf Material für das Schiff.|Purchasing will order ship materials once the dock is ready.|Les achats commanderont les matériaux une fois la cale prête.|Gli acquisti ordineranno i materiali quando il bacino sarà pronto.|Compras pedirá los materiales cuando esté listo el dique.|造船ドックの完成後に船の材料を自動発注する。|船坞建好后才会自动采购造船材料。
+Stelle die fehlenden Teile her oder schalte den Zukauf ein.|Make the missing parts or enable outsourcing.|Fabrique les pièces manquantes ou active les achats externes.|Produci i pezzi mancanti o attiva gli acquisti esterni.|Fabrica las piezas que faltan o activa la compra externa.|不足部品を生産するか、外部調達を有効にしよう。|自行生产缺少的零件，或开启外购。
+Prüfe die nächsten Zahlungseingänge und deinen Kreditrahmen.|Review incoming payments and your credit limit.|Vérifie les encaissements à venir et ta limite de crédit.|Controlla gli incassi previsti e il limite di credito.|Revisa los próximos cobros y el límite de crédito.|入金予定と融資枠を確認しよう。|查看预计到账款和信用额度。
+Verkaufe freie Bestände oder erweitere das Lager.|Sell spare stock or expand storage.|Vends les stocks libres ou agrandis l’entrepôt.|Vendi le scorte libere o amplia il magazzino.|Vende las existencias libres o amplía el almacén.|余剰在庫を売るか倉庫を拡張しよう。|出售多余库存或扩建仓库。
+Wechsle zu einem anderen Lieferanten.|Switch suppliers.|Change de fournisseur.|Cambia fornitore.|Cambia de proveedor.|仕入先を変更しよう。|请更换供应商。
+Neue Angebote gibt es am Monatsanfang.|New offers arrive at the start of the month.|Les offres sont renouvelées en début de mois.|Le offerte si rinnovano a inizio mese.|Hay ofertas nuevas a principios de mes.|月初に新しい見積もりが届く。|每月初更新报价。
+Besetze den freien Arbeitsplatz.|Fill the vacant position.|Pourvois le poste vacant.|Copri il posto vacante.|Cubre la vacante.|空いている持ち場に人員を配置しよう。|为缺人的岗位安排员工。
+Zeit für eine Wartung.|Time for maintenance.|Il est temps de faire la révision.|È ora della manutenzione.|Toca hacer una revisión.|整備を行おう。|该检修了。
+Gepresst|Pressed|Embouties|Stampati|Prensado|プレス済み|已冲压
+Verpackt|Packed|Emballées|Imballati|Embalado|梱包済み|已包装
+Zahlung bei Abholung.|Paid on collection.|Paiement à l’enlèvement.|Pagamento al ritiro.|Pago al recoger.|引き取り時に入金。|提货时付款。
+Zahlung zwei Monate nach der letzten Lieferung.|Paid two months after the final shipment.|Paiement deux mois après la dernière livraison.|Pagamento due mesi dopo l’ultima consegna.|Pago dos meses después de la última entrega.|最終出荷の2か月後に入金。|最后一批发货两个月后收款。
+Zahlung im Monat nach der letzten Lieferung.|Paid the month after the final shipment.|Paiement le mois suivant la dernière livraison.|Pagamento il mese dopo l’ultima consegna.|Pago al mes siguiente de la última entrega.|最終出荷の翌月に入金。|最后一批发货次月收款。
+Angebote vergleichen|Compare offers|Comparer les offres|Confronta offerte|Comparar ofertas|案件を比較|比较订单
+Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.|Cover operating costs first. Compare estimated monthly profits.|Couvre d’abord les frais courants. Compare les bénéfices mensuels estimés.|Copri prima i costi correnti. Confronta gli utili mensili stimati.|Cubre primero los gastos corrientes. Compara los beneficios mensuales previstos.|先に運転資金を確保しよう。月間の予想利益を比較できる。|先留足运营资金，再比较每月预估利润。
+Rest bei 51 % nach Monatswechsel|Month-end balance with 51%|Solde de fin de mois avec 51 %|Saldo a fine mese con il 51%|Saldo a fin de mes con el 51 %|51%取得後の月末残高|持股51%后月底余额
+Sortiert die Angebote nach Gewinn pro Monat. Du entscheidest, was du annimmst.|Sort offers by monthly profit. Choose which to accept.|Trie les offres par bénéfice mensuel. À toi de choisir.|Ordina le offerte per utile mensile. Decidi tu quale accettare.|Ordena por beneficio mensual. Tú decides qué aceptar.|月あたりの利益順に表示する。受注は自分で選べる。|按月利润排序，由你选择接受哪个订单。
+`)

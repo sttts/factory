@@ -9,11 +9,25 @@ function showCatalog(id) {
   openPanel('catalog')
 }
 function techLink(tech,label) {
-  return tech>railTech?button(label,'catalog:'+techProduct(tech)):link(label,'lab')
+  return tech>railTech?button(label,'catalog:'+techProduct(tech)):button(label,'readTech:'+tech)
 }
 function industryAction(s,command,arg,win) {
   const id=+arg
   switch(command) {
+    case 'reviewOffer':showOffer(id);break
+    case 'offerFilter': {
+      const book=offerBook(s)
+      book.filterOpen=!book.filterOpen
+      break
+    }
+    case 'offerSector':offerBook(s,{filter:arg});break
+    case 'offerSort':offerBook(s,{mode:arg});break
+    case 'offerPage': {
+      const book=offerBook(s)
+      book.page=Math.max(0,Math.min(Math.ceil(book.list.length/offersPerPage)-1,book.page+id))
+      win.querySelector('.content').scrollTop=0
+      break
+    }
     case 'catalog':
       if(['plant','lab','component'].includes(win.dataset.kind)) win.remove()
       showCatalog(id)
@@ -68,18 +82,27 @@ function relatedProducts(ids) {
 }
 function graphPanel(s,id) {
   const p=products[id],tech=productTech(id)
+  const market=s.skills.includes(id)?button('Freier Markt','reviewOffer:'+id):link('Freier Markt','product')
   const plain=partLists[id].filter(type=>componentFor(id,type)===null)
   const parts=plain.map(componentLink).join('')
   const raw=ingredients[id].some(k=>products[k].name===p.material)?'':'<span class="partNode">'+p.material+'</span>'
   return '<div class="chain">'+
     '<div><strong>Vorprodukte</strong>'+raw+relatedProducts(ingredients[id])+parts+'</div>'+
     '<div class="hub">'+researchSample(tech)+'<b>'+p.name+'</b><small>'+research[id][1]+' · '+(s.skills.includes(id)?'Serienreif':'Forschung')+'</small></div>'+
-    '<div><strong>Weiterverarbeitung</strong><div class="chainList">'+relatedProducts(downstream[id])+'</div>'+link('Freier Markt','product')+'</div></div>'
+    '<div><strong>Weiterverarbeitung</strong><div class="chainList">'+relatedProducts(downstream[id])+'</div>'+market+'</div></div>'
 }
 function componentStock(s,i) {
   const qty=stores(s,i)
   if(!qty) return ''
   return row(button(products[i].name+' × '+qty,'catalog:'+i),button('Verkaufen · '+unitMark(qty*s.prices[i]),'componentSale:'+i))
+}
+
+// A ship can be queued while another contract runs. Starting it needs a working shipyard.
+function dockAdvice(s,id) {
+  if(!dockMissing(s,id)) return ''
+  const remedy=id!==14&&!s.skills.includes(14)?button('Küstenfrachter · Labor','catalog:14'):s.money<dockCost?link('Hausbank','bank'):''
+  return '<div class="offer-dock"><b>Baudock fehlt · '+mark(dockCost)+'</b>'+
+    group(link('Hafen & Umwelt','water'),remedy)+'</div>'
 }
 function assemblyPanel(s,id) {
   const tech=productTech(id),ready=s.skills.includes(id)
@@ -87,10 +110,12 @@ function assemblyPanel(s,id) {
   const issue=techIssue(s,tech),job=s.contracts[id]
   const parents=requirements(tech).map(t=>techLink(t,(hasTech(s,t)?'✓ ':'')+techniques[t][0]))
   const internal=ready&&downstream[id].length
-  const order=ready?group(button('Annehmen · '+orderLabel(job),'accept:'+id,!!s.nextOrder?.tender),
-    button('Sofort · '+unitMark(s.prices[id]),'spot:'+id,!!s.nextOrder?.tender),
+  const blocked=dockMissing(s,id)&&!s.job
+  const actions=ready&&!blocked?group(button('Annehmen · '+orderLabel(job),'accept:'+id,!!s.nextOrder?.tender),
+    button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id,!!s.nextOrder?.tender),
     internal?button('12 × Eigenbedarf','ownBatch:'+id,!!s.nextOrder?.tender||!batchFits(s,id)):'',
-    link('Auftrag','order'))+reservation(s)+componentStock(s,id):
+    link('Auftrag','order')):''
+  const order=ready?actions+reservation(s)+componentStock(s,id):
     group(button(s.research?.id===tech?'Noch '+Math.ceil(s.research.remaining)+' Mon.':'Erforschen · '+mark(cost)+' · '+months+' Mon.','research:'+tech,!!issue),
       link('Forschung','lab'))+(issue?'<small>'+issue+'</small>':'')+(saving?row('Maschinenbonus',mark(saving)):'')+
       (early?row('Vorlaufforschung','+'+(early*20)+' %'):'')
@@ -98,7 +123,7 @@ function assemblyPanel(s,id) {
   return '<div class="catalogSheet"><strong>Entwicklung & Absatz</strong>'+
     (parents.length?group(...parents):'')+order+patentLink(s,'p'+id)+
     (site>0&&plantAt(s,site)?button(sites[site].name+' · Werk ansehen','visit:'+site):'')+
-    (products[id].sector==='sea'?group(link(hasDock(s)?'Baudock':'Baudock fehlt','water')):'')+'</div>'
+    (products[id].sector==='sea'?dockAdvice(s,id)||group(link('Baudock','water')):'')+'</div>'
 }
 function marginPanel(s,id) {
   const job=s.contracts[id],quote=orderCost(s,job)

@@ -135,6 +135,10 @@ Ein neues Angebot ersetzt die Vormerkung.|A new offer replaces the queued order.
 Der laufende Auftrag hat Vorrang. Wähle schon jetzt den Folgeauftrag.|The current order comes first. You can pick the next one now.|La commande en cours reste prioritaire. Choisis déjà la suivante.|Prima si completa l’ordine in corso. Puoi già scegliere il prossimo.|El pedido en curso tiene prioridad. Ya puedes elegir el siguiente.|現在の注文が優先です。次の注文も今から選べます。|先完成当前订单。现在就能挑选下一单。
 Wähle ein freigeschaltetes Produkt.|Choose an unlocked product.|Choisis un produit débloqué.|Scegli un prodotto sbloccato.|Elige un producto desbloqueado.|解禁済みの製品を選んでください。|请选择已解锁的产品。
 Marktangebote|Market offers|Offres du marché|Offerte di mercato|Ofertas del mercado|市場の依頼|市场报价
+Alle Branchen|All industries|Tous les secteurs|Tutti i settori|Todos los sectores|全業種|所有行业
+Geschätzter Gewinn|Estimated profit|Bénéfice estimé|Utile stimato|Beneficio estimado|予想利益|预计利润
+Kurze Laufzeit|Shortest first|Durée courte|Durata breve|Menor plazo|短期順|工期最短
+Vormerken|Queue|Réserver|Prenota|Reservar|予約する|预订
 Belegt|Taken|Réservé|Occupato|Ocupado|確定済み|已占用
 Ersetzen|Replace|Remplacer|Sostituisci|Sustituir|入れ替え|替换
 Annehmen|Accept|Accepter|Accetta|Aceptar|受注|接受
