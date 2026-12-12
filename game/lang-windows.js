@@ -374,6 +374,6 @@ Streik|Strike|Grève|Sciopero|Huelga|ストライキ|罢工
 Stillstand|Downtime|Arrêt|Fermo|Parada|稼働停止|停工
 noch {0} s|{0} s left|Encore {0} s|Ancora {0} s|Quedan {0} s|残り{0}秒|还剩 {0} 秒
 {0} wartet|{0} is waiting|{0} attend|{0} aspetta|{0} espera|{0}が待機中|{0}正在等候
-Soforthilfe|Emergency aid|Secours immédiat|Pronto intervento|Ayuda urgente|緊急対応|紧急救援
+Soforthilfe|Urgent aid|Secours|Soccorsi|Auxilio|緊急対応|紧急救援
 Verhandeln|Negotiate|Négocier|Negozia|Negociar|交渉|谈判
 `)
