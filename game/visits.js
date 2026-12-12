@@ -20,7 +20,7 @@ function visitAccess(s,p) {
 function beginVisit(s,id,kind) {
   if(s.lost||s.visit||!Number.isInteger(id)||!Object.hasOwn(visitRoles,kind)) return false
   const p=plantAt(s,id)
-  if(!p) return false
+  if(!sites[id]||!p) return false
   const access=visitAccess(s,p)
   if(access.banned||kind==='boss'&&!access.accepted) {
     announce(s,sites[id].name+' · '+(access.banned?'Hausverbot bis '+dateAt(access.banned):'Der Chef hat leider keine Zeit für Sie.'))
@@ -214,7 +214,7 @@ function validateVisits(s) {
   if(s.visits===undefined) return s.visit==null
   const data=s.visits,v=s.visit
   const natural=n=>Number.isSafeInteger(n)&&n>=0
-  const validId=n=>natural(n)&&!!plantAt(s,n)
+  const validId=n=>natural(n)&&!!sites[n]&&!!plantAt(s,n)
   const table=(o,max)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([key,n])=>
     String(+key)===key&&validId(+key)&&natural(n)&&n<=max)
   if(!data||!natural(data.scandals)||!table(data.trust,4)||!table(data.bans,s.month+6)) return false

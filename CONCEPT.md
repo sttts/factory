@@ -58,6 +58,20 @@ Jedes eigene Werk bekommt einen Lagerbestand und eine Produktion. Alle greifen a
 
 Die linke Bauleiste verbindet die Werksübersicht mit Bauland, Hallen, Maschinen, Wegen, Logistik, Schutz, Fuhrpark und Ansichten. Flurstücke tragen feste Nummern. Die Preise angrenzender Grundstücke stehen auf der Karte. Niemand kann den einzigen Zugang zu einem bereits erworbenen Grundstück verkaufen.
 
+### „Was will denn Fink mit unserer Wiese?“
+
+„Seine Fässer abstellen. Wenn Sie mich fragen, Herr Direktor, zu dem Preis kann er sie auch im Hotel einquartieren.“
+
+An der Landstraße liegen sechs eigenständige Bauplätze. 1950 kosten Weitblick und Birkenhof 100 und 120 M zum Festpreis. Die kürzeren Lieferwege in Lindenau, Heidefeld, Mühlbach und Eichenried machen diese Grundstücke auch für die Nachbarn interessant. Mit der Ansiedlung von Stromer & Co. kann später sogar Birkenhof umkämpft sein.
+
+- Ein laufendes, unabhängiges Werk im Umkreis von zwölf Feldern um die Straßenfront kann [mitbieten](art/03-spiel/bieterrennen.png). Sein Limit hängt von Entfernung, Betriebsrendite und Konjunktur ab. Die Nachbarn überbieten auch einander. Das Limit bleibt während des Verfahrens und beim Neuladen gleich.
+- Es läuft jeweils eine Auktion. Nach jedem Gebot bleiben 20 Spielsekunden. Bei einem Gegenangebot kann die Direktion erhöhen oder aussteigen. Das Geld bleibt bis zum Zuschlag verfügbar. Fehlt es dann, erhält der letzte Mitbieter das Grundstück zu seinem eigenen Gebot. Ohne zahlungsfähigen Bieter bleibt die Wiese frei.
+- Gewinnt ein Nachbar, stehen bald Kisten und Stapelholz auf seinem Lagerplatz. Die Fläche bleibt für uns gesperrt. Wer später mindestens 51 % des Nachbarn hält, kann dort selbst bauen. Ein selbst erworbener, unbebauter Platz lässt sich für 85 % des Kaufpreises wieder abgeben.
+
+**Vom Schild zur ersten Lieferung.** Die Direktion wählt aus den serienreifen Produkten. Für den Schiffbau fehlt an der Landstraße der Hafen. Vor der Investition stehen Stückmarge, Kapazität, Fixkosten und Eröffnungstermin fest. Der Kran schwenkt über der Baustelle, bis am zweiten Monatswechsel das [Zweigwerk](art/03-spiel/zweigwerk.png) öffnet. Grundstück und Bau binden Firmenkapital.
+
+Wie bei einem übernommenen Montagewerk ist die Linie auf ein Produkt ausgelegt. Die Direktion entscheidet über Zukauf, Anlieferung, Verkauf, Stilllegung und Ausbau auf bis zu drei Hallen. Ein neuer Betrieb beginnt mit leerem Lager. Wer das Sägewerk in Birkenhof und die Stuhlfabrik in Weitblick errichtet, kann den Verkauf von Schnittholz abschalten und die Bretter selbst zur Möbelfabrik fahren lassen. Die verkauften Stühle zählen zum Marktanteil. Für den Titel Industriemagnat zählen weiterhin die Mehrheiten an den Nachbarfirmen.
+
 ### „Der Chef hat leider keine Zeit für Sie.“
 
 Wer bei Kroll & Söhne anruft, kann dem **Einkauf** eigene Ware anbieten oder beim **Vertrieb** Weißblech bestellen. Die **Direktion** entscheidet selbst, ob sie den Besucher empfängt. Sie vergleicht den Firmenwert mit dem eigenen und berücksichtigt Beteiligungen und finanzierbare Übernahmeangebote. Ein gutes Gebot kann die Tür öffnen. Für besonders vermögende Besucher, große Anteilseigner und die neue Konzernleitung kommt der [rote Teppich](art/03-spiel/besuch-empfang.png) zum Einsatz.

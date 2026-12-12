@@ -31,8 +31,7 @@ const sites=[
 
 // The original nine works keep their addresses in old saves. Later arrivals join in catalogue order.
 const foundingWorks=9
-function newPlant(id) {
-  const site=sites[id]
+function newPlant(id,site=sites[id]) {
   return {id,stock:products.map((p,j)=>j===site.material?site.lot:0),level:1,open:true,owned:false,
     ask:site.base,offer:null,counter:0,wholesale:true,net:0,output:0,produced:0,
     ...(site.product!==undefined?{finished:0,sourceLocal:true,work:0,started:false,sold:0,nextSales:site.lot,completed:0}:{})
@@ -44,12 +43,13 @@ function newNetwork() {
 }
 
 function plantAt(s,id) {
-  return s.network.plants[id-1]
+  return sites[id]?s.network.plants[id-1]:s.network.branches?.find(p=>p.id===id)
 }
 
 // The roof and the loading gate are distinct places on the neighbourhood map.
 function worksOrigin(id) {
-  const [x,y]=sites[id].gate
+  const [x,y]=addresses[id].gate
+  if(!sites[id]) return [x-5.3,y-9.4]
   if(id===9) return [-12.6,19.2]
   if(sites[id].product!==undefined) return [x-5.3,y-9.2]
   return id===3?[x-7.5,y-2.5]:[x-2.6,y-5.7]
@@ -92,7 +92,7 @@ function networkValue(s) {
   if(!n) return 0
   let value=railValue(s)+minorityValue(s)
   for(const [type,qty] of Object.entries(n.parts)) value+=materialRate(type)*qty
-  for(const p of n.plants) if(p.owned) value+=plantInventory(p)
+  for(const p of allPlants(s)) if(p.owned) value+=plantInventory(p)
   for(const t of n.trips) if(!t.returning) value+=t.qty*products[t.material].cost
   return value
 }
@@ -108,7 +108,7 @@ function bidForPlant(s,id,amount) {
 }
 
 function answerOffer(s,p) {
-  const {amount,limit}=p.offer,site=sites[p.id]
+  const {amount,limit}=p.offer,site=siteFor(p)
   p.offer=null
   if(amount<limit) {
     p.counter=limit
@@ -125,12 +125,12 @@ function answerOffer(s,p) {
 
 function enlargePlant(s,p) {
   if(!p?.owned||p.level>=3) return
-  const cost=sites[p.id].base*p.level
+  const cost=siteFor(p).base*p.level
   if(s.money<cost) return
-  book(s,-cost,'Neue Halle · '+sites[p.id].name,'capital',plantPoint(p.id))
+  book(s,-cost,'Neue Halle · '+siteFor(p).name,'capital',plantPoint(p.id))
   s.assetValue+=cost
   p.level++
-  announce(s,sites[p.id].name+' eröffnet Halle '+p.level+'.')
+  announce(s,siteFor(p).name+' eröffnet Halle '+p.level+'.')
 }
 
 function sellDepot(s,id,m,qty) {
@@ -139,7 +139,7 @@ function sellDepot(s,id,m,qty) {
   const revenue=depotProceeds(s,m,qty)
   p.stock[m]-=qty
   p.net+=revenue
-  book(s,revenue,sites[id].name+' · '+products[m].material,'sale',sites[id].gate)
+  book(s,revenue,addresses[id].name+' · '+products[m].material,'sale',addresses[id].gate)
 }
 
 // Local workshops come with their own tooling. Owning one does not unlock research at headquarters.
@@ -147,13 +147,13 @@ function plantUnitFee(id) {
   return Math.round(partLists[id].reduce((sum,type)=>sum+materialRate(type),0)*100)/100
 }
 function plantSale(s,p) {
-  const product=sites[p.id].product
+  const product=siteFor(p).product
   const qty=Math.min(p.finished,p.nextSales)
   return {qty,revenue:Math.round(s.prices[product]*qty*100)/100}
 }
 function sellFinished(s,p) {
   if(!p?.owned||!p.finished||!p.nextSales||s.lost) return
-  const site=sites[p.id],{qty,revenue}=plantSale(s,p)
+  const site=siteFor(p),{qty,revenue}=plantSale(s,p)
   p.finished-=qty
   p.sold+=qty
   recordSales(s,site.product,qty,p.id)
@@ -202,7 +202,7 @@ function closeWorkshop(s,p,site) {
 
 // Each branch can buy feedstock on the local market or use blanks sent from another site.
 function operatePlant(s,p) {
-  const site=sites[p.id],m=site.material
+  const site=siteFor(p),m=site.material
   if(!p.owned) {
     const qty=independentOutput(s,p)
     p.stock[m]=Math.round(site.lot*(1.15+.45*Math.sin(s.month/2+p.id)))
@@ -234,7 +234,7 @@ function operatePlant(s,p) {
 function freeStock(s,from,m) {
   if(from) {
     const p=plantAt(s,from)
-    return p.stock[m]+(sites[from].product===9&&m===10?p.finished:0)
+    return p.stock[m]+(siteFor(p).product===9&&m===10?p.finished:0)
   }
   const reserved=s.feeder?.product===m?s.feeder.qty:0
   return Math.max(0,availableBlanks(s,m)-reserved)
@@ -245,13 +245,18 @@ const vehicles=[
   {name:'Lastwagen',lot:24,speed:2.1,cost:3}
 ]
 
-// Doors meet the street at right angles. Loaded and returning vehicles change lanes.
+// Southern plants need a service road around the wall to reach their loading bays.
+function driveway(id,outbound) {
+  const [x,y]=addresses[id].gate
+  if(id===3) return [[x,y],[outbound?18.18:16.8,y]]
+  if(sites[id]) return [[x,y]]
+  return [[x,y],[x,y+2],[x+6.8,y+2]]
+}
 function itinerary(from,to) {
-  const [x,y]=sites[from].gate,[a,b]=sites[to].gate
-  if(from===3) return [[x,y],[18.18,y],[18.18,a>17?17.15:15.82],[a,a>17?17.15:15.82],[a,b]]
-  const lane=(to===3?16.8:a)>x?17.15:15.82
-  if(to===3) return [[x,y],[x,lane],[16.8,lane],[16.8,b],[a,b]]
-  return [[x,y],[x,lane],[a,lane],[a,b]]
+  const start=driveway(from,true),end=driveway(to,false)
+  const x=start.at(-1)[0],a=end.at(-1)[0]
+  const lane=a>x?17.15:15.82
+  return [...start,[x,lane],[a,lane],...end.reverse()]
 }
 
 function tripPrice(s,type) {
@@ -265,15 +270,15 @@ function dispatchTrip(s,from,to,material,type) {
   const qty=Math.min(v.lot,freeStock(s,from,material),depotSpace(s,to))
   if(qty<=0||s.money<fee||n.trips.some(t=>t.from===from&&t.to===to)) return false
   const source=depot(s,from)
-  const boards=sites[from].product===9&&material===10?Math.min(qty,source.finished):0
+  const boards=from&&siteFor(source).product===9&&material===10?Math.min(qty,source.finished):0
   if(boards) source.finished-=boards
   source.stock[material]-=qty-boards
 
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
-  if(fee) book(s,-fee,v.name+' · '+sites[from].town+' nach '+sites[to].town,'expense',sites[from].gate)
+  if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate)
   n.trips.push({from,to,material,qty,type,leg:0,offset:0,wait:1,returning:false})
-  announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+sites[to].town+'.')
+  announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.')
   return true
 }
 
@@ -311,7 +316,7 @@ function drive(s,t,dt) {
   t.returning=true
   t.leg=0
   t.wait=1.5
-  announce(s,sites[t.to].name+' hat '+t.qty+' × '+products[t.material].material+' erhalten.')
+  announce(s,addresses[t.to].name+' hat '+t.qty+' × '+products[t.material].material+' erhalten.')
 }
 
 function toggleRoute(s,from,to,material,type) {
@@ -382,9 +387,11 @@ function submitTender(s,discount) {
 function advanceNetwork(s,dt) {
   const n=s.network
   if(n.holiday==='offen') holidayDelivery(s)
-  for(const p of n.plants) {
+  if(n.auction) advanceAuction(s)
+  const plants=allPlants(s)
+  for(const p of plants) {
     if(p.offer&&p.offer.reply<=s.time) answerOffer(s,p)
-    const site=sites[p.id]
+    const site=siteFor(p)
     if(p.owned) {
       p.opening??=p.net+plantInventory(p)
       if(site.product!==undefined) runWorkshop(s,p,site,dt)
@@ -392,13 +399,14 @@ function advanceNetwork(s,dt) {
   }
   if(n.lastMonth!==s.month) {
     n.lastMonth=s.month
-    for(const p of n.plants) operatePlant(s,p)
+    for(const p of plants) operatePlant(s,p)
     for(const r of n.routes) dispatchTrip(s,r.from,r.to,r.material,r.type)
-    for(const p of n.plants) {
-      const site=sites[p.id]
+    for(const p of plants) {
+      const site=siteFor(p)
       if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site)
       settleInvestment(s,p)
     }
+    if(n.land) openBranches(s)
     updateVolumes(s)
 
     // Press time follows settlement, including dividends from the last workshop.

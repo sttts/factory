@@ -149,7 +149,7 @@ function screenToMap(u,v) {
 
 // Clamp the centre in tile space so the corners of the isometric district stay reachable.
 function clampCamera() {
-  const [x,y]=unproject(camera.u,camera.v).map(a=>Math.max(-85,Math.min(90,a)))
+  const [x,y]=unproject(camera.u,camera.v).map(a=>Math.max(-85,Math.min(115,a)))
   const [u,v]=iso(x,y)
   Object.assign(camera,{u,v})
 }

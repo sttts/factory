@@ -17,14 +17,14 @@ function supplierOutlook(s,material) {
   return material===4?sectorOutlook(s,21):1
 }
 function plantOutlook(s,p) {
-  const site=sites[p.id]
+  const site=siteFor(p)
   return site.product===undefined?supplierOutlook(s,site.material):sectorOutlook(s,site.product)
 }
 function plantDemand(s,p) {
-  return Math.ceil(sites[p.id].lot*p.level*s.demand*plantOutlook(s,p))
+  return Math.ceil(siteFor(p).lot*p.level*s.demand*plantOutlook(s,p))
 }
 function independentOutput(s,p) {
-  const {lot,product}=sites[p.id]
+  const {lot,product}=siteFor(p)
   const efficiency=product===undefined?1:rivalEfficiency(s,product)
   return Math.floor(Math.min(lot,plantDemand(s,p))*efficiency)
 }
@@ -67,7 +67,7 @@ function minorityValue(s) {
   return s.network.plants.reduce((sum,p)=>p.owned?sum:sum+stakeValue(p,holding(p)),0)
 }
 function plantInventory(p) {
-  const site=sites[p.id]
+  const site=siteFor(p)
   const raw=inventoryValue(p.stock)
   if(site.product===undefined) return raw
 
@@ -91,13 +91,13 @@ function takeShares(s,p,points,amount) {
     s.assetValue+=stakeValue(p,p.shares)-p.opening
   }
   const action=before<51&&p.owned?'Übernahme':'Anteilskauf'
-  book(s,-amount,action+' · '+sites[p.id].name,'capital',plantPoint(p.id))
+  book(s,-amount,action+' · '+siteFor(p).name,'capital',plantPoint(p.id))
 }
 function tradeShares(s,p,points) {
   if(!p||s.lost||p.offer||!Number.isInteger(points)||!points) return false
   const after=holding(p)+points
   if(after<0||after>100||p.owned&&points<0) return false
-  const name=sites[p.id].name
+  const name=siteFor(p).name
   if(points>0) {
     const cost=stakeValue(p,points)
     if(s.money<cost) return false
@@ -116,13 +116,13 @@ function tradeShares(s,p,points) {
 
 // Independent plants sell a local batch each month. They use the district's input and sales prices.
 function outsideResult(s,p) {
-  const site=sites[p.id],m=site.material
+  const site=siteFor(p),m=site.material
   const qty=independentOutput(s,p)
   if(site.product===undefined) return depotProceeds(s,m,qty)-Math.ceil(qty*products[m].cost*.56)-site.fee
   return Math.round((qty*(s.prices[m]-s.materials[m]-plantUnitFee(m))-site.fee)*100)/100
 }
 function plantCapital(p) {
-  return sites[p.id].base*(1+p.level*(p.level-1)/2)
+  return siteFor(p).base*(1+p.level*(p.level-1)/2)
 }
 function plantYield(s,p) {
   return (p.earnings??outsideResult(s,p))*1200/plantCapital(p)
@@ -139,7 +139,7 @@ function plantStatus(s,p) {
   return {rank,car,gift,grade:Math.min(3,rank),tier:13+rank}
 }
 function settleInvestment(s,p) {
-  const site=sites[p.id],points=holding(p)
+  const site=siteFor(p),points=holding(p)
   const balance=p.owned?p.net+plantInventory(p):0
   let result
   if(p.owned) {

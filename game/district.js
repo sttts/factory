@@ -22,11 +22,12 @@ function toolMark(key) {
   return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolList.find(i=>i[0]===key)[2]+'</svg>'
 }
 
-const areaTitles={component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
+const areaTitles={land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
 let siteIndex=1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0,activeGroup=''
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
 function networkPanel(id,s) {
+  if(id==='land') return landPanel(s)
   if(id==='component') return componentPanel(s)
   if(id==='rail') return railPanel(s)
   if(id==='water') return waterPanel(s)
@@ -52,7 +53,7 @@ function installTools() {
       activeGroup=''
       if(key==='region'||key==='district'||key==='fleet') {
         showDistrict(key==='district')
-        for(const win of [...panels.children]) if(['region','plant','district','fleet'].includes(win.dataset.kind)) win.remove()
+        for(const win of [...panels.children]) if(['region','plant','district','fleet','land'].includes(win.dataset.kind)) win.remove()
       }
       openPanel(key)
     }
@@ -90,6 +91,7 @@ function updateTools() {
   const key=activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
   const card=$('#toolcard')
   for(const b of $('#tools').children) {
+    if(b.dataset.tool==='district') b.classList.toggle('bidding',!!state.network.auction)
     b.classList.toggle('active',b.dataset.tool===key||building==='plot'&&b.dataset.tool==='district')
   }
   card.hidden=!activeGroup
@@ -123,18 +125,23 @@ function showDistrict(land=false) {
 }
 function showSite(id) {
   following=null
-  const [x,y]=sites[id].gate
-  const [u,v]=id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
+  const [x,y]=addresses[id].frontage||addresses[id].gate
+  const [u,v]=!sites[id]?iso(x,y+5.5):id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
   Object.assign(camera,{u:u+(id&&camera.width>=760?145:0),v:v-(id?80:0),zoom:id?1.18:1})
 }
 function visitSite(id) {
-  siteIndex=id
   const p=plantAt(state,id)
+  if(!p) return
+  siteIndex=id
   offerValue=p.counter||remainingPrice(p)
   openPanel('plant')
 }
 
 function regionClick(id) {
+  if(id?.startsWith('lot:')) {
+    showLot(+id.split(':')[1])
+    return true
+  }
   if(id?.startsWith('construction:')) {
     showCatalog(sites[+id.split(':')[1]].product)
     return true
@@ -157,7 +164,7 @@ function districtPanel(s) {
       (mine?button(plotIssue(s,i)||'Verkaufen · '+mark(Math.floor(.85*s.parcelCost[i])),'sellPlot:'+i,!!plotIssue(s,i)):
         button(access?'Kaufen · '+mark(plotPrice(s)):'Kein Anschluss','land:'+i,!access||s.money<plotPrice(s)))+'</div>'
   })
-  return row('Eigene Flurstücke',s.plots+' von '+plots.length)+
+  return landLink(s)+row('Eigene Flurstücke',s.plots+' von '+plots.length)+
     paragraph('Das Bauamt verkauft angrenzende Wiesen. Die Maulwürfe ziehen auf eigene Kosten um.')+
     group(button('Auf der Karte kaufen','mapLots'),button('Hallenboden ziehen','construct:hall'))+
     '<div class="lots">'+available.join('')+'</div>'+group(link('Hausbank','bank'),link('Nachbarwerke','region'))
@@ -205,10 +212,11 @@ function constructionPanel(s) {
 
 function regionPanel(s) {
   return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
-    (s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
-    constructionPanel(s)+s.network.plants.map(p=>{
-      const site=sites[p.id]
-      return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
+    landLink(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
+    constructionPanel(s)+allPlants(s).map(p=>{
+      const site=siteFor(p)
+      const town=sites[p.id]?' · '+site.town:''
+      return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b>'+town+
         row(site.product!==undefined?products[site.product].name:products[site.material].material,p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+
         row('Betriebsrendite p. a.',returnLabel(s,p))+ (holding(p)?row('Beteiligung',holding(p)+' %'):'')+
         group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id))+'</div>'
@@ -216,8 +224,9 @@ function regionPanel(s) {
 }
 
 function plantPanel(s,p) {
-  const site=sites[p.id],m=site.material
-  const intro=speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
+  const site=siteFor(p),m=site.material
+  const intro=!sites[p.id]?'<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
+    row('Betriebsrendite p. a.',returnLabel(s,p)):speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
     p.owned?'Die Schlüssel hängen beim Pförtner. Die Bücher habe ich Ihnen hier hingelegt.':
     p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
     p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)+visitLinks(s,p.id)+stakePanel(s,p)
@@ -231,7 +240,9 @@ function plantPanel(s,p) {
   const inventory=p.stock.map((qty,i)=>qty?row(products[i].material+' × '+qty,button('Verkaufen · '+mark(depotProceeds(s,i,qty)),'depotSale:'+i)):'').join('')
   if(p.owned&&final) {
     const sale=plantSale(s,p)
-    const supply=site.product===10&&siteOwned(s,4)?4:0
+    const partner=product=>allPlants(s).find(other=>other.owned&&siteFor(other).product===product)?.id
+    const supply=m===10?partner(9)||0:0
+    const furniture=m===9?partner(10):null
     const status=!p.open?'Ruhend':p.started?'Fertigung läuft':depotSpace(s,p.id)<=0&&!p.stock[m]?'Ziellager voll':
       !p.stock[m]&&(!p.sourceLocal||!s.available[m])?'Material fehlt':s.money<plantUnitFee(m)+(p.stock[m]?0:s.materials[m])?'Geld fehlt':'Bereit'
     return intro+row(status,Math.floor(p.work*100)+' %')+meter(p.work*100)+
@@ -240,10 +251,10 @@ function plantPanel(s,p) {
       row('Verkaufspreis',unitMark(s.prices[m]))+
       group(button('Verkaufen · '+unitMark(sale.revenue),'finishedSale',!sale.qty),button((p.wholesale?'✓ ':'')+'Monatsverkauf','wholesale'))+
       group(button((p.sourceLocal?'✓ ':'')+'Vor Ort zukaufen','sourceLocal'),button('Anlieferung planen','feedPlant:'+supply),
-        m===9&&siteOwned(s,5)?button('Holz zur Möbelfabrik','plankRoute'):'',button(p.open?'Stilllegen':'Anfahren','runPlant'))+
+        furniture?button('Holz zur Möbelfabrik','plankRoute:'+furniture):'',button(p.open?'Stilllegen':'Anfahren','runPlant'))+
       paragraph('Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.')+
       info+row('Zukauf je Stück',unitMark(s.materials[m]))+row('Bearbeitung',unitMark(plantUnitFee(m)))+
-      row('Zuletzt gefertigt',p.output)+row('Verkaufte Stücke',p.sold)+row('Seit Übernahme',unitMark(p.net))+
+      row('Zuletzt gefertigt',p.output)+row('Verkaufte Stücke',p.sold)+row(sites[p.id]?'Seit Übernahme':'Seit Eröffnung',unitMark(p.net))+
       (p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.'))+
       chain+group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))+inventory
   }
@@ -264,9 +275,15 @@ function plantPanel(s,p) {
     group(link('Bank','bank'),button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
 }
 
+// A sawmill's finished boards can travel as raw material for a furniture factory.
+function freightMaterial(s,from) {
+  if(!from) return s.product
+  const site=siteFor(plantAt(s,from))
+  return site.product===9?10:site.material
+}
 function fleetPanel(s) {
   const n=s.network
-  const ownedSites=sites.map((site,i)=>i).filter(i=>siteOwned(s,i))
+  const ownedSites=[0,...allPlants(s).filter(p=>p.owned).map(p=>p.id)]
   const connections=group(link('Gleisanschluss','rail'),link('Hafen & Umwelt','water'))
   if(ownedSites.length===1) return connections+'<div class="maphead">'+toolMark('fleet')+'<b>Fahrbereitschaft</b></div>'+
     paragraph('Der Kombi ist vollgetankt. Jetzt fehlt uns nur noch ein zweites Werk. Das Walzwerk im Westhafen liefert Weißblech für die Dosen.')+
@@ -274,17 +291,18 @@ function fleetPanel(s) {
   if(!siteOwned(s,fromSite)||!siteOwned(s,toSite)) {
     fromSite=ownedSites[1]
     toSite=0
-    shippingMaterial=sites[fromSite].material
+    shippingMaterial=freightMaterial(s,fromSite)
   }
   const route=n.routes.find(r=>r.from===fromSite&&r.to===toSite)
   const busy=n.trips.find(t=>t.from===fromSite&&t.to===toSite)
   const stock=depot(s,fromSite).stock
-  const chooser=(field,current)=>group(...ownedSites.map(i=>button(sites[i].town,field+':'+i,i===current)))
-  const goods=stock.map((qty,m)=>qty||m===shippingMaterial?button(products[m].material+' · '+freeStock(s,fromSite,m),'goods:'+m,m===shippingMaterial):'')
+  const chooser=(field,current)=>group(...ownedSites.map(i=>button(addresses[i].town,field+':'+i,i===current)))
+  const main=freightMaterial(s,fromSite)
+  const goods=stock.map((qty,m)=>qty||m===shippingMaterial||m===main?button(products[m].material+' · '+freeStock(s,fromSite,m),'goods:'+m,m===shippingMaterial):'')
   const qty=Math.min(vehicles[vehicleIndex].lot,freeStock(s,fromSite,shippingMaterial),depotSpace(s,toSite))
   const price=tripPrice(s,vehicleIndex)
   const load=qty?qty+' × '+products[shippingMaterial].material:depotSpace(s,toSite)<=0?'Ziellager voll':'Keine freie Ware'
-  return connections+'<div class="maphead">'+toolMark('fleet')+'<div><b>'+sites[fromSite].name+' → '+sites[toSite].name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
+  return connections+'<div class="maphead">'+toolMark('fleet')+'<div><b>'+addresses[fromSite].name+' → '+addresses[toSite].name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
     '<b>Abfahrt</b>'+chooser('from',fromSite)+'<b>Ziel</b>'+chooser('to',toSite)+
     '<b>Freier Bestand</b>'+group(...goods)+
     group(...vehicles.map((v,i)=>button(v.name+' · max. '+v.lot,'vehicle:'+i,i===vehicleIndex)))+
@@ -292,7 +310,7 @@ function fleetPanel(s) {
     group(button(busy?'Unterwegs':'Jetzt losschicken','drive',!!busy||!qty||s.money<price),
       button(route?'Linie einstellen':'Monatlich fahren','shuttle'))+
     (route?paragraph('Jeden Monat per '+vehicles[route.type].name+' bis zu '+vehicles[route.type].lot+' × '+products[route.material].material+', solange Vorrat und Platz reichen.'):'')+
-    n.trips.map((t,i)=>row(sites[t.from].town+' → '+sites[t.to].town+'<br><small>'+(t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material)+'</small>',button(following===t?'Folge Fahrt':'Mitfahren','track:'+i))).join('')+
+    n.trips.map((t,i)=>row(addresses[t.from].town+' → '+addresses[t.to].town+'<br><small>'+(t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material)+'</small>',button(following===t?'Folge Fahrt':'Mitfahren','track:'+i))).join('')+
     group(link('Alle Werke','region'),button('Übersicht','wide'))
 }
 
@@ -339,7 +357,7 @@ function partsPanel(s) {
 }
 
 function networkAction(s,command,arg,win) {
-  if(railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
+  if(landAction(s,command,arg,win)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
   const p=plantAt(s,siteIndex)
   const i=+arg
   switch(command) {
@@ -376,9 +394,9 @@ function networkAction(s,command,arg,win) {
     case 'finishedSale': sellFinished(s,p);break
     case 'sourceLocal': if(p.owned) p.sourceLocal=!p.sourceLocal;break
     case 'feedPlant': case 'plankRoute':
-      fromSite=command==='plankRoute'?4:i
-      toSite=command==='plankRoute'?5:p.id
-      shippingMaterial=sites[toSite].material
+      fromSite=command==='plankRoute'?p.id:i
+      toSite=command==='plankRoute'?i:p.id
+      shippingMaterial=siteFor(plantAt(s,toSite)).material
       win.remove()
       showDistrict()
       openPanel('fleet')
@@ -391,7 +409,7 @@ function networkAction(s,command,arg,win) {
       win.remove()
       fromSite=i
       toSite=0
-      shippingMaterial=sites[i].material
+      shippingMaterial=freightMaterial(s,i)
       showDistrict()
       openPanel('fleet')
       break
@@ -403,7 +421,7 @@ function networkAction(s,command,arg,win) {
         if(i===fromSite) fromSite=toSite
         toSite=i
       }
-      shippingMaterial=sites[fromSite].material??s.product
+      shippingMaterial=freightMaterial(s,fromSite)
       break
     case 'goods': shippingMaterial=i;break
     case 'vehicle': vehicleIndex=i;break

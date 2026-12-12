@@ -159,13 +159,14 @@ function freightCar(s,t,pose) {
       ctx.fillText(label,0,-1)
     })
   })
-  hitBox('fleet',pose.x,pose.y,-.75,144,135,vehicles[t.type].name,sites[t.from].town+' ↔ '+sites[t.to].town)
+  hitBox('fleet',pose.x,pose.y,-.75,144,135,vehicles[t.type].name,addresses[t.from].town+' ↔ '+addresses[t.to].town)
 }
 
 // The sign quotes the cost of the shares still for sale.
 function siteLabel(p,x,y,z,info) {
-  const site=sites[p.id],scale=Math.max(.35,camera.scale)
-  const status=p.owned?(p.open?'Werk '+p.id:'Ruht'):mark(remainingPrice(p))
+  const site=addresses[p.id],scale=Math.max(.35,camera.scale)
+  const operating=sites[p.id]?'Werk '+p.id:products[p.product].name
+  const status=p.owned?(p.open?operating:'Ruht'):mark(remainingPrice(p))
   const stake=holding(p)?holding(p)+' % · ':''
   const label=tr(site.name+' · '+stake+status)
   at(x,y,z,()=>{
@@ -209,7 +210,7 @@ function plantGate(s,p,x,y,sky,enqueue) {
     } else {
       enqueue(depth,()=>{
         at(u,v,0,()=>parkedCar(car,s.time,sky,scale))
-        hitBox(target,u,v,-.72*scale,159*scale,112*scale,'Dienstwagen · '+car.name,sites[p.id].name)
+        hitBox(target,u,v,-.72*scale,159*scale,112*scale,'Dienstwagen · '+car.name,addresses[p.id].name)
       })
     }
 
@@ -239,7 +240,7 @@ function worksGround(x,y,id,season,enqueue) {
   }
 }
 
-// The site develops over two years, with the same footprint and loading road as the finished works.
+// A building site uses the same footprint and loading road as the finished works.
 function drawConstruction(s,project,x,y) {
   const {id,site,opening,progress}=project
   const stage=Math.floor(progress*4)
@@ -302,11 +303,12 @@ function drawConstruction(s,project,x,y) {
       ctx.fillText(tr('Eröffnung · '+dateAt(opening)),75,36,136)
     })
   })
-  hitBox('construction:'+id,x+5.25,y+4.4,-3.3,677,484,site.name+' · Im Bau',products[site.product].name+' · '+dateAt(opening))
+  hitBox((sites[id]?'construction:':'lot:')+id,x+5.25,y+4.4,-3.3,677,484,site.name+' · Im Bau',products[site.product].name+' · '+dateAt(opening))
 }
 
 function drawRegion(s,enqueue,sky) {
   for(let i=0;i<plots.length;i++) parcelOutline(s,i,enqueue)
+  drawIndustrialLots(s,enqueue,sky)
   const project=upcomingWorks(s)
   if(project) {
     const [x,y]=worksOrigin(project.id)
@@ -663,6 +665,11 @@ function hotRivets(x,y,z,t,dust=false) {
 // A test jig tilts the panels and populated boards toward the inspector.
 function futureAssembly(id,x,y,z,t) {
   at(x,y,z,()=>{
+    if(![40,49,53].includes(id)) {
+      ctx.scale(2,2)
+      goods(id,0,0,0,t)
+      return
+    }
     if(id===53) {
       assemblyShadow(76,29)
       ctx.scale(3.95,3.95)
@@ -731,7 +738,7 @@ function productOnBench(p,site,progress,t,busy) {
 }
 
 function drawWorkshop(s,p,x,y) {
-  const site=sites[p.id]
+  const site=siteFor(p)
   const busy=p.open&&(!p.owned||p.started)
   const t=busy?s.time:0
   const progress=p.owned?p.work:(t*site.lot/MONTH+.19*p.id)%1
@@ -781,7 +788,7 @@ function drawWorkshop(s,p,x,y) {
     if(site.product===11) worksMotorbike(8.24,6.61,0,0)
     if(site.product===12) worksAutomobile(8.21,6.46,0,true,t+.86)
     if(site.product===13) testEngine(t)
-    if(site.product>14) futureAssembly(site.product,8.35,6.45,0,t+.75)
+    if(site.product<9||site.product>14) futureAssembly(site.product,8.35,6.45,0,t+.75)
     if(site.product===9) timberBench(t)
     else for(let j=0;j<3;j++) crate(.93+.77*j,6.18,0,.73)
     const a=Math.sin(t*.73+p.id)
@@ -828,4 +835,92 @@ function drawShipyard(s,p,x,y) {
     }
   })
   hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(remainingPrice(p)))
+}
+
+// From the public road, keep a clear path between the halls and around to the loading bay.
+function drawIndustrialLots(s,enqueue,sky) {
+  for(const lot of industrialLots) {
+    const [x,y]=worksOrigin(lot.id)
+    if(!inDistrictView(x+5,y+4,550)) continue
+    const title=s.network.land?.[lot.id],plan=title?.plan,p=plantAt(s,lot.id)
+    for(const [a,b,size] of [[-.72,2,141],[.35,-1.2,112],[8.6,-1.25,172],[10.23,-1.4,127]]) {
+      at(x+a,y+b,0,()=>oval(18,6,size*.34,size*.14,'#48382e36',null))
+      enqueue(x+y+a+b,()=>districtTree(x+a,y+b,size,sky.season))
+    }
+
+    // Dirt and a loading lane replace the meadow as soon as the first crew arrives.
+    const yard=title&&!siteOwned(s,title.owner)
+    if(p||plan||yard) {
+      tile(x-.3,y-.3,0,10.7,10.7,'#d7c8aa','#a59074',2)
+      const [[a,b],[,v],[u]]=driveway(lot.id)
+      tile(u-1,18,.01,2,v-18+1,'#85858a','#fff0bd',2)
+      tile(a-1,v-1,.01,u-a+2,2,'#85858a','#fff0bd',2)
+      tile(a-1,b,.01,2,v-b,'#85858a',null)
+      for(let j=19;j<v;j+=2) tile(u-.05,j,.02,.1,1,'#ffecb6',null)
+      for(let i=a+1;i<u;i+=2) tile(i,v,.02,1,.1,'#ffecb6',null)
+    }
+    const depth=x+y+13
+    if(p) {
+      enqueue(depth,()=>drawWorkshop(s,p,x,y))
+      plantGate(s,p,x,y,sky,enqueue)
+    } else if(plan) {
+      const progress=buildingProgress(s,plan)
+      const site=branchSpec(lot.id,plan.product)
+      enqueue(depth,()=>drawConstruction(s,{...plan,site,id:lot.id,progress},x,y))
+    } else {
+      ctx.save()
+      ctx.setLineDash([17,9])
+      tile(x,y,.01,10,10,title?'#42d39b33':'#ffe38b40',title?'#256d65':'#fff6d5',4)
+      ctx.restore()
+      enqueue(depth,()=>drawLotSign(s,lot,x,y,yard))
+    }
+  }
+}
+
+function drawLotSign(s,lot,x,y,yard) {
+  const [label,price]=lotSummary(s,lot)
+  const bidding=lot.id===s.network.auction?.id
+  const color=bidding?'#b84529':yard?'#635446':'#19675c'
+  at(x,y,0,()=>{
+    if(yard) {
+      for(let i=0;i<4;i++) {
+        plankPile(1.74,1.35+1.12*i,0,5)
+        for(let j=0;j<3;j++) crate(6.6+j,1+i,0,.98)
+      }
+      person(7,4.7+Math.sin(s.time)*1.13,3.8,s.time,Math.cos(s.time)>0?1:-1,'walk',s.time*6,0,0,0,false,'boxes')
+    }
+    for(const u of [0,10]) for(const v of [0,10]) {
+      block(u,v,0,.12,.12,.75,wood)
+      block(u,v,.58,.12,.12,.18,red)
+    }
+    for(const u of [0,1,2,7,8,9]) fence(u,9.5,1,0)
+    for(const [u,v,w] of [[1,6,78],[7.6,6.6,65],[8.6,6.7,89],[.67,9.1,54],[9.2,10.5,53]]) sprite('busch',u,v,w,.93)
+    at(5,5.9,0,()=>{
+      oval(5,7,82,17,'#53452d55',null)
+      const size=Math.max(1,Math.min(1.75,.71/camera.scale))
+      ctx.scale(size,size)
+      for(const u of [-63,54]) {
+        rect(u,-112,10,116,gradient(u,0,u+10,0,'#ffe9a6','#a55f32'),ink,2)
+        line([u+4,-28,u+4,-5],'#954525',1)
+      }
+      const wave=Math.sin(s.time*3+lot.id)*4
+      line([-58,-112,-58,-149],ink,3)
+      poly([-57,-148,-35,-145+wave,-16,-145-wave,-26,-136-wave,-16,-128-wave,-35,-128+wave,-57,-131],'#e94d28',ink,1.6)
+      dot(-58,-151,3.5,'#ffb91e')
+      rect(-97,-106,194,81,'#946a37',ink,2.4,6)
+      rect(-97,-109,194,81,'#fff0c2',ink,2.4,6)
+      rect(-93,-105,186,30,color,null,0,4)
+      for(const u of [-87,87]) for(const v of [-91,-40]) dot(u,v,2.4,'#e3ce9e',ink,1)
+      ctx.textAlign='center'
+      ctx.fillStyle='#fffbda'
+      ctx.font='bold 21px Trebuchet MS,sans-serif'
+      ctx.fillText(lot.town,0,-82,159)
+      ctx.fillStyle=ink
+      ctx.font='bold 16px Trebuchet MS,sans-serif'
+      ctx.fillText(tr(label),0,-56,173)
+      ctx.font='bold 24px Trebuchet MS,sans-serif'
+      ctx.fillText(tr(mark(price)),0,-33,150)
+    })
+  })
+  hitBox('lot:'+lot.id,x+5,y+5,-3.3,620,427,lot.town,label+' · '+mark(price))
 }
