@@ -80,9 +80,13 @@ Unter **Ansichten** siehst du die dringenden Stellen auf der Karte. **Gefahren**
 
 Die Hauptlinie arbeitet die Liste von oben nach unten ab. Mit **↑** und **↓** verschiebst du Vormerkungen, mit **×** streichst du sie. Zusagen aus Ausschreibungen und Verhandlungen sind verbindlich und lassen sich nur verschieben. Preise und Fristen gelten ab Annahme. Sobald die Liste leer ist, greift wieder die Einstellung **Folgeaufträge automatisch**. Zusatzlinien laufen parallel und erscheinen ebenfalls im Menü.
 
+**Lieferanten** öffnet den Preisvergleich für dein Material. Wähle einen Lieferanten und klicke auf eine Menge mit Gesamtpreis, um zu bestellen. Der Wechsel gilt auch für den automatischen Einkauf. Ein Lkw, der schon unterwegs ist, behält Preis und Liefertermin. Nach dem Wareneingang öffnet **Nachbestellen** direkt das gelieferte Material.
+
+**Forschung** zeigt das laufende Projekt und seinen Fortschritt. Ein Klick zeigt das Projekt im Forschungsbaum oder im Produktkatalog. Sobald der grüne Haken erscheint, führt der Klick zum ersten passenden Angebot, zur Bauvorschau oder zum verbesserten Betriebsbereich. Du entscheidest dort über Kauf und Vertragsabschluss. Ist der letzte Auftrag ausgeliefert und die Liste leer, führt **Aufträge** direkt zu den neuen Angeboten.
+
 Die übrigen Felder zeigen Angebote, Ausschreibungen, Auktionen, Verhandlungen, Übernahmen, Lieferungen, Zahlungseingänge und Kreditraten. Klicke einen Eintrag an, um zum passenden Fenster zu springen. Bei einer **Auktion** landest du direkt auf dem umkämpften Grundstück und kannst nachbieten. Auf kleinen Bildschirmen kannst du seitwärts wischen oder mit **‹** und **›** blättern.
 
-Im Auftragsmenü zeigen die Stückzahlen den Fortschritt pro Linie. Der Balken darunter zeigt, wie viel **Zeit** bleibt. Bei einem Viertel der Laufzeit wechselt er von Türkis auf Gelb, beim letzten Zehntel auf Rot. Die Uhr daneben zeigt Minuten und Sekunden bei deinem aktuellen Tempo. In der Pause steht sie still und zeigt die Restzeit bei Normaltempo. Ein Geschäft ohne Frist hat keinen Zeitbalken.
+Im Auftragsmenü zeigen die Stückzahlen den Fortschritt pro Linie. Der Balken darunter zeigt, wie viel **Zeit** bleibt. Bei einem Viertel der Laufzeit wechselt er von Türkis auf Gelb, beim letzten Zehntel auf Rot. Die Uhr daneben zeigt Minuten und Sekunden bei deinem aktuellen Tempo. In der Pause steht sie still und zeigt die Restzeit bei Normaltempo. Die Balken für Lieferanten und Forschung füllen sich mit dem Fortschritt.
 
 ### Meldungen
 

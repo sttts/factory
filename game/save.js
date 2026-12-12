@@ -189,7 +189,15 @@ function validateState(s,fail) {
   for(const rack of s.objects) if(rack.type==='buffer'&&rack.station!=null&&
       !stageKeys.includes(rack.station)&&!/^line-\d+$/.test(rack.station)&&
       !(rack.station.startsWith('part-')&&Object.hasOwn(departments,rack.station.slice(5)))) fail()
-  if(s.research&&(!Number.isInteger(s.research.id)||!techniques[s.research.id]||!Number.isFinite(s.research.remaining))) fail()
+  if(s.reorderProduct!=null&&!product(s.reorderProduct)) fail()
+  if(s.research) {
+    const {id,remaining,months,started}=s.research
+    if(!technique(id)||!Number.isFinite(remaining)||remaining<=0) fail()
+    if(months!==undefined&&(!Number.isInteger(months)||months<=0||months<remaining)) fail()
+    if(started!==undefined&&(!Number.isFinite(started)||started<0||started>s.time)) fail()
+  }
+  const done=s.completedResearch
+  if(done!=null&&(!technique(done)||!hasTech(s,done))) fail()
   s.doors=new Set(s.doors)
 }
 

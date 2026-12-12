@@ -185,12 +185,14 @@ function priceChart(s,i) {
     row('<small style="color:#057262">● Verkauf</small> · <small style="color:#b13d24">● Einkauf</small>',history.length+' Monate')
 }
 
+function purchaseLots(limit) {
+  return limit>0&&limit<12?[limit,12,36,72]:[12,36,72]
+}
+
 function marketPanel(s) {
   const i=marketIndex??s.product, p=products[i]
   const unitPrice=offer(s,i)
   const limit=affordableBlanks(s,i)
-  const quantities=[12,36,72]
-  if(limit>0&&limit<12) quantities.unshift(limit)
   return marketPanelLink(s,i)+group(link('Produktkatalog','catalog'),link('Gleisanschluss','rail'))+(s.skills.length>1?group(...s.skills.map(k=>button(products[k].name,'marketItem:'+k,i===k))):'')+
     row('Lagerplätze frei',storage(s).free)+row('Einkauf',p.material)+row('Vorrat',s.stock[i]+' Stück')+row('Angebot',s.available[i]+' Stück')+
     row('Stückpreis',unitMark(unitPrice))+row('Lieferant',vendors[s.vendor])+
@@ -198,7 +200,7 @@ function marketPanel(s) {
     (s.purchase?paragraph(s.purchase.qty+' × '+products[s.purchase.product].material+
       (s.purchase.arrives>s.time?' unterwegs. Lieferung in '+countdown(s.purchase.arrives-s.time)+' s.':' wartet an der Rampe.'))+
       (s.purchase.arrives<=s.time?link('Anlieferung prüfen','crew'):''):
-    group(...quantities.map(n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n,n>limit))))+
+    group(...purchaseLots(limit).map(n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n,n>limit))))+
     group(button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy'),link('Lager','storage'))+
     '<hr>'+row('Nachfrage',Math.round(s.demand*100)+' %')+row('Tagespreis',unitMark(s.prices[i]))+
     priceChart(s,i)+group(link('Aufträge','product'),link('Verkauf','order'))

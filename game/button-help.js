@@ -11,7 +11,14 @@ function buttonHelp(btn) {
   const {panel,tool,choice,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
-  if(btn.id==='counter') return actionHelp('orderList')
+  if(btn.id==='counter') return btn.deal?.ready?actionHelp('panel','product'):actionHelp('orderList')
+  if(btn.dataset.deal==='purchase') return actionHelp('supplierList')
+  if(btn.dataset.supply) {
+    const key=btn.dataset.supply
+    return key==='vendor'||key==='buy'?actionHelp(key):actionHelp('panel',key)
+  }
+  if(btn.deal?.device) return constructionHelp(btn.deal.device)
+  if(btn.deal?.target) return actionHelp('panel',btn.deal.target)
   if(btn.dataset.queue) {
     const key=btn.dataset.queue
     const panel={book:'order',offers:'product',line:'object',product:'catalog'}[key]

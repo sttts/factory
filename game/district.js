@@ -518,6 +518,7 @@ function techTree(s) {
   }
   return '<div class="treeIntro"><b>Entwicklungsbüro · '+year(s)+'</b><br>'+
     (s.research?techniques[s.research.id][0]+' in Arbeit · noch '+Math.ceil(s.research.remaining)+' Monate':'Gelb markierte Verfahren können jetzt erforscht werden. Alle Verbindungen von oben müssen grün sein.')+
+    (s.research?meter(Math.floor(researchProgress(s)*100)):'')+
     '</div><div class="tree"><svg viewBox="0 0 656 630" preserveAspectRatio="none" fill="none" stroke-width="3">'+edges.join('')+'</svg>'+cards.join('')+'</div>'+
     group(link('Materialfluss','production'),link('Vorfertigung','parts'),link('Forschung einstellen','hire'),link('Aufträge','product'))
 }

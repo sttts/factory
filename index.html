@@ -176,7 +176,10 @@
   <footer>
     <nav id="business">
       <button id="earlierDeals" hidden>‹</button>
-      <div id="deals"><button id="counter" data-deal="order" aria-haspopup="dialog" aria-controls="orderMenu" aria-expanded="false"></button></div>
+      <div id="deals">
+        <button id="counter" data-deal="order" aria-haspopup="dialog" aria-controls="orderMenu" aria-expanded="false"></button>
+        <button data-deal="purchase" aria-haspopup="dialog" aria-controls="supplierMenu" aria-expanded="false"></button>
+      </div>
       <button id="laterDeals" hidden>›</button>
     </nav>
     <button id="guide" data-panel="guide" aria-label="Nächstes Ziel"></button>
@@ -192,10 +195,22 @@
     <button id="audio" aria-pressed="false">Ton aus</button>
     <button data-panel="help" aria-label="Hilfe">?</button>
   </footer>
-  <section id="orderMenu" hidden role="dialog" aria-labelledby="orderMenuTitle">
+  <section id="orderMenu" class="deal-menu" hidden role="dialog" aria-labelledby="orderMenuTitle">
     <div class="title"><span id="orderMenuTitle"></span><button data-queue="close">×</button></div>
-    <div id="orderRows"></div>
+    <div id="orderRows" class="deal-rows"></div>
     <div class="order-links"><button data-queue="book"></button><button data-queue="offers"></button></div>
+  </section>
+  <section id="supplierMenu" class="deal-menu" hidden role="dialog" aria-labelledby="supplierTitle">
+    <div class="title"><span id="supplierTitle"></span><button data-queue="close">×</button></div>
+    <div class="deal-rows">
+      <select id="supplyProduct"></select>
+      <div id="supplyStock"></div>
+      <div id="supplyTerms"><strong></strong><span></span><b></b></div>
+      <div id="suppliers"></div>
+      <div id="inbound"></div>
+      <div id="purchaseLots"></div>
+    </div>
+    <div class="order-links"><button data-supply="storage"></button><button data-supply="market"></button></div>
   </section>
   <dialog id="decisionDesk"></dialog>
   <dialog id="games" aria-labelledby="gamesTitle">

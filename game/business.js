@@ -44,16 +44,61 @@ function orderEntries(s) {
 
 // The strip shows the closest contractual deadline, including work still waiting for a free line.
 function orderSummary(s,entries) {
+  const item={key:'order',title:'Aufträge',panel:'order',left:null}
+  if(!entries.length&&s.lastBill) return {...item,detail:'Angebote',ready:true}
   let first=null
   for(const entry of entries) if(entry.left!==null&&(!first||entry.left<first.left)) first=entry
   const queued=s.orderQueue.length
-  return {key:'order',title:'Aufträge',panel:'order',left:first?.left??null,duration:first?.duration??null,
+  return {...item,left:first?.left??null,duration:first?.duration??null,
     detail:(entries.length-queued)+' aktiv · '+queued+' vorgemerkt'}
+}
+
+// A change of supplier applies to the next shipment. The lorry on the road keeps its original quote.
+function purchaseSummary(s) {
+  const item={key:'purchase',title:'Lieferanten',panel:'market',left:null}
+  const p=s.purchase
+  if(p) {
+    item.detail=p.qty+' × '+products[p.product].material
+    if(p.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
+    const start=Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
+    return {...item,...dealTiming(s,p.arrives,start),filling:true}
+  }
+  if(s.embargo===s.vendor) return {...item,waiting:true,detail:'Lieferant gesperrt'}
+  if(s.reorderProduct!=null) return {...item,ready:true,detail:'Nachbestellen · '+products[s.reorderProduct].material}
+  return {...item,detail:vendors[s.vendor]}
+}
+
+// A month of base work accrues up to the next settlement. Staff bonuses are only earned at month end.
+function researchProgress(s) {
+  const r=s.research
+  const total=r.months??Math.max(r.remaining,researchQuote(s,r.id).months)
+  const start=Math.max(s.month*MONTH,r.started??0)
+  const interval=(s.month+1)*MONTH-start
+  const fraction=interval>0?Math.max(0,Math.min(1,(s.time-start)/interval)):0
+  return Math.min(.999,(total-r.remaining+Math.min(1,r.remaining)*fraction)/total)
+}
+
+function researchSummary(s) {
+  const item={key:'lab',title:'Forschung',panel:'lab',left:null}
+  if(s.research) {
+    const {id}=s.research
+    return {...item,id,detail:techniques[id][0],progress:researchProgress(s)}
+  }
+  const id=s.completedResearch
+  if(id==null) return {...item,detail:'Projekt wählen'}
+  const product=techProduct(id)
+  if(product!=null) return {...item,id,ready:true,target:'product',detail:products[product].name}
+  const device=Object.keys(devices).find(type=>devices[type][2]===id)
+  if(device) return {...item,id,ready:true,device,detail:devices[device][0]}
+
+  // Route planning and dispatch affect the fleet, precision engineering speeds up parts.
+  const target=id===railTech?'rail':[12,14].includes(id)?'fleet':id===15?'parts':'production'
+  return {...item,id,ready:true,target,detail:techniques[id][0]}
 }
 
 // Only the interface applies the player's game speed to the remaining seconds.
 function businessItems(s,entries=orderEntries(s)) {
-  const items=[orderSummary(s,entries)]
+  const items=[orderSummary(s,entries),purchaseSummary(s),researchSummary(s)]
   const timed=(key,title,detail,panel,left,duration,id)=>{
     items.push({key,title,detail,panel,left,duration,id})
   }
@@ -103,13 +148,7 @@ function businessItems(s,entries=orderEntries(s)) {
   }
 
   // Only loaded trips belong in the business strip. The return journey no longer affects goods in transit.
-  const p=s.purchase,t=s.rail?.train
-  if(p) {
-    const detail=material(p.qty,p.product)
-    const start=Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
-    if(p.arrives>s.time) add('purchase','Einkauf',detail,'market',p.arrives,start)
-    else add('purchase','Wareneingang',detail,'market')
-  }
+  const t=s.rail?.train
   if(t&&t.unloaded<t.cars) {
     const drop=railRun+(t.cars-1+railDrop)*railCycle
     timed('rail',railStage(s,t),material(railInbound(s),t.product),'rail',drop-t.elapsed,drop)

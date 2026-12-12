@@ -127,9 +127,7 @@ pleite|bankrupt|en faillite|fallito|en quiebra|倒産|破产
 {0} × {1} unterwegs. Lieferung in {2} s.|{0} × {1} on the way. Due in {2} s.|{0} × {1} en route. Livraison dans {2} s.|{0} × {1} in arrivo tra {2} s.|{0} × {1} en camino. Llegada en {2} s.|{1} × {0}を輸送中。あと{2}秒で到着。|{0} 份{1}正在运输，{2} 秒后到达。
 {0} × {1} wartet an der Rampe.|{0} × {1} waiting at the dock.|{0} × {1} en attente au quai.|{0} × {1} in attesa alla banchina.|{0} × {1} en espera en el muelle.|{1} × {0}が荷受け場で待機中。|{0} 份{1}在装卸台等候。
 Anlieferung prüfen|Check delivery|Vérifier la réception|Verifica consegna|Revisar entrega|荷受けを確認|检查收货
-12 für {0}|12 for {0}|12 pour {0}|12 per {0}|12 por {0}|12個で{0}|12 件共 {0}
-36 für {0}|36 for {0}|36 pour {0}|36 per {0}|36 por {0}|36個で{0}|36 件共 {0}
-72 für {0}|72 for {0}|72 pour {0}|72 per {0}|72 por {0}|72個で{0}|72 件共 {0}
+{0} für {1}|{0} for {1}|{0} pour {1}|{0} per {1}|{0} por {1}|{0}個で{1}|{0} 件共 {1}
 Einkaufsautomatik|Auto-buy|Achats auto|Acquisto auto|Compra automática|自動仕入れ|自动采购
 Nachfrage|Demand|Demande|Domanda|Demanda|需要|需求
 Tagespreis|Today’s price|Prix du jour|Prezzo del giorno|Precio del día|本日価格|当日价格

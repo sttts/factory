@@ -184,11 +184,10 @@ function signVisit(s,rate) {
   } else {
     const dock=activeDock(s,'Eingang')
     p.stock[site.material]-=qty
-    s.available[product]-=qty
     book(s,-total,site.name+' · '+products[product].material+' × '+qty,'expense',receivingBay(dock?.x))
 
     // The local works ships its own truck, independent of the selected market supplier.
-    s.purchase={cost:total,qty,product,arrives:s.time+deliveryDays(null,dock),vendor:null,dock:dock?.x}
+    scheduleDelivery(s,dock,{cost:total,qty,product,vendor:null,source:v.id})
   }
   v.result={type,amount:total,qty,product}
   if(!v.bribe) s.visits.trust[v.id]=Math.min(4,(s.visits.trust[v.id]||0)+1)

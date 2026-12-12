@@ -119,7 +119,7 @@ function assemblyPanel(s,id) {
   const order=ready?actions+reservation(s)+componentStock(s,id):
     group(button(s.research?.id===tech?'Noch '+Math.ceil(s.research.remaining)+' Mon.':'Erforschen · '+mark(cost)+' · '+months+' Mon.','research:'+tech,!!issue),
       link('Forschung','lab'))+(issue?'<small>'+issue+'</small>':'')+(saving?row('Maschinenbonus',mark(saving)):'')+
-      (early?row('Vorlaufforschung','+'+(early*20)+' %'):'')
+      (early?row('Vorlaufforschung','+'+(early*20)+' %'):'')+(s.research?.id===tech?meter(Math.floor(researchProgress(s)*100)):'')
   const site=sites.findIndex(site=>site.product===id)
   return '<div class="catalogSheet"><strong>Entwicklung & Absatz</strong>'+
     (parents.length?group(...parents):'')+order+patentLink(s,'p'+id)+

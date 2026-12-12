@@ -6,6 +6,12 @@ Angenommen|Accepted|Acceptée|Accettato|Aceptado|受注済み|已接受
 {0} vorgemerkt|{0} queued|{0} en attente|{0} in coda|{0} en cola|予約 {0}|待生产 {0}
 In Produktion|In production|En production|In produzione|En producción|生産中|生产中
 Verbindlich|Binding|Ferme|Vincolante|En firme|確定済み|已签约
+Lieferanten|Suppliers|Fournisseurs|Fornitori|Proveedores|仕入先|供应商
+Nachbestellen|Reorder|Recommander|Riordina|Volver a pedir|再発注|再次订购
+Projekt wählen|Choose a project|Choisir un projet|Scegli un progetto|Elegir proyecto|研究を選択|选择项目
+Nachbarwerk|Nearby factory|Usine voisine|Fabbrica vicina|Fábrica vecina|近隣工場|邻近工厂
+Bestellen|Order|Commander|Ordina|Pedir|発注|订购
+Lieferzeit|Delivery time|Délai|Tempi di consegna|Plazo|納期|交货时间
 Keine Aufträge|No orders|Aucune commande|Nessun ordine|Sin pedidos|注文なし|暂无订单
 Überfällig|Overdue|En retard|In ritardo|Con retraso|期限切れ|已逾期
 Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.|New orders go to the end of the list. The delivery clock starts when you accept.|Les nouvelles commandes vont en fin de liste. Le délai court dès l’acceptation.|I nuovi ordini vanno in fondo alla lista. Il tempo decorre dall’accettazione.|Los pedidos nuevos van al final de la lista. El plazo empieza al aceptarlos.|新しい注文は列の最後に加わります。納期は受注時から数えます。|新订单排在队尾。交货期限从接单时开始计算。
@@ -21,6 +27,7 @@ Spiel pausiert|Game paused|Jeu en pause|Gioco in pausa|Juego en pausa|一時停�
 `)
 
 registerDialogHelp(`
+supplierList|Vergleiche Stückpreise und Lieferzeiten. Hier wählst du den Lieferanten und bestellst Material.|Compare unit prices and delivery times, pick a supplier and order materials.|Compare les prix unitaires et les délais, choisis un fournisseur et commande des matières premières.|Confronta prezzi unitari e tempi di consegna, scegli un fornitore e ordina i materiali.|Compara precios unitarios y plazos, elige proveedor y pide materiales.|単価と納期を比較して仕入先を選び、資材を発注します。|比较单价和交货时间，选择供应商并订购原料。
 orderList|Zeigt alle Aufträge und ihre Reihenfolge. Die Uhr zeigt die nächste Lieferfrist.|View all orders and adjust their sequence. The clock shows the nearest deadline.|Consulte et réorganise les commandes. Le compteur indique la prochaine échéance.|Consulta e riordina gli ordini. Il timer indica la scadenza più vicina.|Consulta y ordena los pedidos. El reloj marca la próxima entrega.|注文一覧で順番を変更できます。時計は直近の納期を示します。|查看全部订单并调整顺序。时钟显示最近的交货期限。
 queue:up|Verschiebt den Auftrag um einen Platz nach vorn.|Move the order up one place.|Avance la commande d’une place.|Anticipa l’ordine di una posizione.|Adelanta el pedido un puesto.|注文を1つ前に移動します。|将订单前移一位。
 queue:down|Verschiebt den Auftrag um einen Platz nach hinten.|Move the order down one place.|Recule la commande d’une place.|Posticipa l’ordine di una posizione.|Retrasa el pedido un puesto.|注文を1つ後ろに移動します。|将订单后移一位。

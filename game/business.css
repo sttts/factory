@@ -26,8 +26,11 @@
 }
 :is(#deals,#orderRows) [data-tone=soon] { --bar:#df8508; --label:#934d00 }
 :is(#deals,#orderRows) [data-tone=late] { --bar:#cc3923; --label:#a62718 }
-:is(#deals,#orderRows) [data-tone=open] i { display:none }
-#deals [data-tone=open] { padding-bottom:3px }
+#deals [data-tone=ready] { --bar:#168040; --label:#116023; background:linear-gradient(#f7ffdf,#bce99e) }
+#deals [data-tone=waiting] { --label:#a62718; background:#ffdf9a }
+#deals :is([data-tone=waiting],[data-tone=ready]) b { font-size:16px }
+:is(#deals,#orderRows) :is([data-tone=open],[data-tone=waiting]) i { display:none }
+#deals :is([data-tone=open],[data-tone=waiting]) { padding-bottom:3px }
 @container (max-width:198px) {
   #deals :is(canvas,svg) { width:24px; height:22px }
   #deals strong { font-size:13px }
@@ -61,20 +64,20 @@
 }
 
 /* A compact stack of illustrated order slips above the clocks. */
-#counter strong::after { content:" ▴"; color:#136459 }
-#counter[aria-expanded=true] { background:linear-gradient(#a7ecdb,#52caba) }
-#counter[aria-expanded=true] strong::after { content:" ▾" }
-#orderMenu:not([hidden]) {
+#deals [aria-haspopup=dialog] strong::after { content:" ▴"; color:#136459 }
+#deals [aria-expanded=true] { background:linear-gradient(#a7ecdb,#52caba) }
+#deals [aria-expanded=true] strong::after { content:" ▾" }
+.deal-menu:not([hidden]) {
   display:flex; flex-direction:column; position:fixed; z-index:20; width:min(440px,100vw - 10px);
   border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:var(--paper);
   box-shadow:3px 4px #172b3b73,0 6px 13px #322c222b; font-size:14px;
 }
-#orderMenu .title { flex:none; cursor:default; gap:7px; padding:4px 6px; font-size:18px }
-#orderMenu .title span { flex:1 }
-#orderMenu .title canvas { width:32px; height:27px }
-#orderMenu .title button { width:30px; min-height:28px }
-#orderMenu button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
-#orderRows {
+.deal-menu .title { flex:none; cursor:default; gap:7px; padding:4px 6px; font-size:18px }
+.deal-menu .title span { flex:1 }
+.deal-menu .title :is(canvas,svg) { width:32px; height:27px }
+.deal-menu .title button { width:30px; min-height:28px }
+.deal-menu button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
+.deal-rows {
   max-height:56dvh; overflow:auto; overscroll-behavior:contain; padding:6px; scrollbar-width:thin;
   background:linear-gradient(105deg,#ffedc8,#efd5a2); text-align:center
 }
@@ -108,3 +111,23 @@
   .order-slip b { grid-column:2; max-width:none }
   .order-slip b:empty { display:none }
 }
+
+/* Supplier quotes line up by price and journey time, even on a narrow phone. */
+#supplyProduct { max-width:100%; width:100%; border:1px solid #99754c; border-radius:4px; background:#fffbee; padding:5px; font:inherit; font-weight:bold; color:inherit }
+#supplyStock { margin:5px 0; font-size:13px }
+#suppliers { display:grid; gap:4px }
+#supplyTerms,#suppliers button {
+  display:grid; grid-template-columns:1fr 26% 23%; gap:4px; padding:4px 7px;
+  text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+#supplyTerms { padding-block:1px 3px; font-size:12px; color:#64462e; font-weight:bold }
+#suppliers button { min-height:36px; background:#fffbee }
+#supplyTerms strong,#suppliers strong { text-align:left }
+#suppliers b { color:#155951 }
+#suppliers [aria-pressed=true]:enabled { background:#acf0d8; border-color:#137268 }
+#suppliers [aria-pressed=true]:enabled strong::before { content:"✓ " }
+#suppliers button:enabled:hover,#purchaseLots button:enabled:hover { background:#ffda84 }
+#inbound { margin-top:7px; font-weight:bold }
+#inbound button { min-height:36px; width:100%; overflow-wrap:anywhere }
+#purchaseLots:not([hidden]) { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px }
+#purchaseLots button { flex:1; padding:4px; min-height:34px; background:linear-gradient(#a7ecdb,#52caba); font-size:13px; white-space:nowrap }

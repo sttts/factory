@@ -1,9 +1,19 @@
 'use strict'
 
 // Keep the target tied to the entry, even when a new auction arrives or a truck leaves the list.
-function openDeal({key,panel,id}) {
-  if(key==='order') return orderMenu.hidden?showOrders():closeOrders()
-  if(panel==='market') marketIndex=state.purchase?.product??null
+function openDeal(item) {
+  const {key,panel,id}=item
+  if(key==='order') return item.ready?showOffer():showDealMenu(orderMenu)
+  if(key==='purchase') return showDealMenu(supplierMenu)
+  if(key==='lab') {
+    if(!item.ready) return id==null?openPanel('lab'):readTechnology(id)
+    delete state.completedResearch
+    if(item.device) beginConstruction(item.device)
+    else if(item.target==='product') showOffer(techProduct(id))
+    else openPanel(item.target)
+    updateUI(true)
+    return
+  }
   if(panel==='product') return showOffer()
   if(panel==='land') return showLot(id)
   if(panel==='plant') return visitSite(id)
@@ -30,30 +40,36 @@ function initDeal(btn,item) {
   btn.onclick=()=>openDeal(btn.deal)
 }
 
-// The summary and the individual contracts use the same time scale and urgency colours.
-function dealProgress(btn,{left,duration}) {
+// Deadlines run down. Deliveries and research fill up, then lead to the next action.
+function dealProgress(btn,{left,duration,progress,filling,ready,waiting}) {
   const fraction=duration?Math.min(1,left/duration):0
-  const remaining=Math.ceil(fraction*1000)/10+'%'
-  const tone=left===null?'open':!left||fraction<=.1?'late':fraction<=.25?'soon':'normal'
+  const fill=ready?1:progress??(filling?1-fraction:fraction)
+  const width=Math.ceil(fill*1000)/10+'%'
+  let tone='normal'
+  if(ready) tone='ready'
+  else if(waiting) tone='waiting'
+  else if(progress==null&&!filling) tone=left===null?'open':!left||fraction<=.1?'late':fraction<=.25?'soon':'normal'
   if(btn.dataset.tone!==tone) btn.dataset.tone=tone
-  if(btn.style.getPropertyValue('--left')!==remaining) btn.style.setProperty('--left',remaining)
+  if(btn.style.getPropertyValue('--left')!==width) btn.style.setProperty('--left',width)
 }
 
 function renderDeal(btn,item) {
   const {key,title,detail,left}=item
-  const clock=dealClock(left)
+  const clock=item.ready?'✓':item.waiting?'!':item.progress!=null?Math.floor(item.progress*100)+' %':dealClock(left)
   dealProgress(btn,item)
 
   // Dates and descriptions change less often than the timer. Keep their full text in the help.
-  if(!btn.deal||btn.deal.title!==title||btn.deal.detail!==detail||btn.lang!==language) {
+  if(!btn.deal||btn.deal.title!==title||btn.deal.detail!==detail||btn.deal.ready!==item.ready||btn.lang!==language) {
     btn.lang=language
+    if(key==='order') btn.setAttribute('aria-haspopup',item.ready?'false':'dialog')
     const label={auction:'Auktion',holiday:'Prämie',tender:'Ausschreibung',cash:'Zahlungen'}[key]||title
     const brief=['offers','tender','auction'].includes(key)?detail.replace(/ · [^·]+$/,''):detail
     setLabel(btn.querySelector('strong'),tr(label))
-    setLabel(btn.querySelector('small'),tr(brief))
+    setLabel(btn.querySelector('small'),(item.ready?'→ ':'')+tr(brief))
   }
   setLabel(btn.querySelector('b'),clock)
-  const summary=tr(title)+' · '+tr(detail)+(clock?' · '+(left?tr('Restzeit')+' '+clock:tr('Abgelaufen')):'')
+  const timing=left===null?clock:left?tr('Restzeit')+' '+clock:tr('Abgelaufen')
+  const summary=tr(title)+' · '+tr(detail)+(timing?' · '+timing:'')
   if(btn.getAttribute('aria-description')!==summary) btn.setAttribute('aria-description',summary)
   btn.deal=item
 }
@@ -74,9 +90,12 @@ function dealArrows() {
   $('#laterDeals').disabled=list.scrollLeft+list.clientWidth>=list.scrollWidth-1
 }
 function installDeals() {
-  installOrderMenu()
+  installDealMenus()
   const list=$('#deals')
-  list.onscroll=dealArrows
+  list.onscroll=()=>{
+    dealArrows()
+    positionDealMenu()
+  }
   $('#earlierDeals').onclick=()=>list.scrollBy(-list.clientWidth,0)
   $('#laterDeals').onclick=()=>list.scrollBy(list.clientWidth,0)
   new ResizeObserver(sizeDeals).observe($('#business'))
@@ -85,9 +104,10 @@ function installDeals() {
 // Update existing buttons in place so the clock never interrupts a tap, hover or keyboard focus.
 function updateDeals(s) {
   const list=$('#deals'),entries=orderEntries(s),items=businessItems(s,entries)
-  if(!orderMenu.hidden) {
-    if(orderMenu.game!==s||games.open||registry.open||decisionDesk.open) closeOrders()
-    else refreshOrders(entries)
+  if(activeMenu) {
+    if(activeMenu.game!==s||games.open||registry.open||decisionDesk.open) closeDealMenu()
+    else if(activeMenu===orderMenu) refreshOrders(entries)
+    else refreshSuppliers(s)
   }
   const keys=items.map(item=>item.key+'@'+item.panel).join(',')
   if(list.keys!==keys) {
@@ -108,52 +128,70 @@ function updateDeals(s) {
   for(const [index,item] of items.entries()) renderDeal(list.children[index],item)
 }
 
-// Keep the open list anchored above the business strip on both rows of the phone layout.
-const orderMenu=document.getElementById('orderMenu')
-function positionOrders() {
-  if(orderMenu.hidden) return
+// Both popups share dismissal, focus and placement, including the two-row phone layout.
+const orderMenu=document.getElementById('orderMenu'),supplierMenu=document.getElementById('supplierMenu')
+let activeMenu=null
+function positionDealMenu() {
+  if(!activeMenu) return
   const top=$('#business').getBoundingClientRect().top
-  const left=$('#counter').getBoundingClientRect().left
-  orderMenu.style.bottom=(innerHeight-top+4)+'px'
-  orderMenu.style.maxHeight=Math.max(0,top-10)+'px'
-  orderMenu.style.left=Math.max(5,Math.min(left,innerWidth-orderMenu.offsetWidth-5))+'px'
+  const left=activeMenu.trigger.getBoundingClientRect().left
+  activeMenu.style.bottom=(innerHeight-top+4)+'px'
+  activeMenu.style.maxHeight=Math.max(0,top-10)+'px'
+  activeMenu.style.left=Math.max(5,Math.min(left,innerWidth-activeMenu.offsetWidth-5))+'px'
 }
 
-function closeOrders(restore=false) {
-  if(orderMenu.hidden) return
-  orderMenu.hidden=true
-  orderMenu.game=null
-  $('#orderRows').replaceChildren()
-  $('#counter').setAttribute('aria-expanded','false')
+function closeDealMenu(restore=false) {
+  if(!activeMenu) return
+  const menu=activeMenu
+  activeMenu=null
+  menu.hidden=true
+  menu.game=null
+  if(menu===orderMenu) $('#orderRows').replaceChildren()
+  menu.trigger.setAttribute('aria-expanded','false')
   dismissButtonHelp()
-  if(restore) $('#counter').focus({preventScroll:true})
+  if(restore) menu.trigger.focus({preventScroll:true})
 }
-function showOrders() {
+function showDealMenu(menu) {
   if(floorPlan||state.lost) return
-  orderMenu.game=state
-  orderMenu.hidden=false
-  $('#counter').setAttribute('aria-expanded','true')
-  refreshOrders(orderEntries(state))
-  positionOrders()
-  orderMenu.querySelector('button').focus({preventScroll:true})
+  if(activeMenu===menu) return closeDealMenu()
+  closeDealMenu()
+  activeMenu=menu
+  menu.game=state
+  menu.hidden=false
+  menu.trigger.setAttribute('aria-expanded','true')
+  menu.querySelector('[data-queue=close]').setAttribute('aria-label',tr('Schließen'))
+  if(menu===orderMenu) refreshOrders(orderEntries(state))
+  else {
+    $('#supplyProduct').replaceChildren()
+    menu.product=state.purchase?.product??state.reorderProduct??state.product
+    delete state.reorderProduct
+    refreshSuppliers(state)
+  }
+  positionDealMenu()
+  menu.querySelector('button').focus({preventScroll:true})
 }
-
-function orderKeys(e) {
-  if(orderMenu.hidden) return false
+function dealMenuKeys(e) {
+  if(!activeMenu) return false
   if(e.key==='Escape') {
     e.preventDefault()
-    closeOrders(true)
+    closeDealMenu(true)
     return true
   }
-  return orderMenu.contains(e.target)
+  return activeMenu.contains(e.target)
 }
 
 // Allow scrolling and tapping a row while the clock ticks or a shipment is picked up.
-function installOrderMenu() {
+function installDealMenus() {
+  for(const menu of [orderMenu,supplierMenu]) {
+    menu.trigger=$('[aria-controls="'+menu.id+'"]')
+    menu.querySelector('[data-queue=close]').onclick=()=>closeDealMenu(true)
+  }
   orderMenu.querySelector('.title').prepend(panelIcon('order'))
-  new ResizeObserver(positionOrders).observe($('#business'))
+  supplierMenu.querySelector('.title').insertAdjacentHTML('afterbegin',toolMark('fleet'))
+  installSuppliers()
+  new ResizeObserver(positionDealMenu).observe($('#business'))
   const outside=e=>{
-    if(!orderMenu.hidden&&!orderMenu.contains(e.target)&&!e.target.closest('#counter')) closeOrders()
+    if(activeMenu&&!activeMenu.contains(e.target)&&!activeMenu.trigger.contains(e.target)) closeDealMenu()
   }
   document.addEventListener('pointerdown',outside)
   document.addEventListener('focusin',outside)
@@ -168,7 +206,7 @@ function installOrderMenu() {
       if(btn.isConnected) btn.scrollIntoView({block:'nearest'})
       return
     }
-    closeOrders(action==='close')
+    closeDealMenu()
     if(action==='offers') showOffer()
     if(action==='book') openPanel('order')
     if(action==='line') openDeal({panel:'object',id:entry.line})
@@ -227,7 +265,6 @@ function refreshOrders(entries) {
   setLabel($('#orderMenuTitle'),tr('Aufträge')+' · '+entries.length)
   setLabel(orderMenu.querySelector('.order-links [data-queue=book]'),tr('Auftragsbuch'))
   setLabel(orderMenu.querySelector('[data-queue=offers]'),'+ '+tr('Angebote'))
-  orderMenu.querySelector('[data-queue=close]').setAttribute('aria-label',tr('Schließen'))
   if(!entries.length) return setLabel(list,tr('Keine Aufträge'))
   if(!list.children.length) list.replaceChildren()
 
@@ -242,4 +279,89 @@ function refreshOrders(entries) {
     renderOrderRow(row,entry,queued)
   }
   for(const row of prior.values()) row.remove()
+}
+
+// Compare suppliers without changing the order in transit. Only a priced lot spends money.
+function installSuppliers() {
+  const product=$('#supplyProduct')
+  product.onchange=()=>{
+    supplierMenu.product=+product.value
+    refreshSuppliers(state)
+  }
+  for(const [id,name] of vendors.entries()) {
+    const btn=document.createElement('button')
+    btn.dataset.supply='vendor'
+    btn.value=id
+    btn.innerHTML='<strong></strong><span></span><b></b>'
+    btn.firstElementChild.textContent=name
+    $('#suppliers').append(btn)
+  }
+  supplierMenu.onclick=e=>{
+    const btn=e.target.closest('[data-supply]')
+    if(!btn||state!==supplierMenu.game) return
+    const action=btn.dataset.supply,id=supplierMenu.product
+    if(action==='vendor') chooseVendor(state,+btn.value)
+    else if(action==='buy') {
+      if(+btn.value<=affordableBlanks(state,id)) orderMaterials(state,+btn.value,id)
+    } else {
+      closeDealMenu()
+      if(action==='market') marketIndex=id
+      openPanel(action)
+    }
+    updateUI(true)
+  }
+}
+
+function refreshSuppliers(s) {
+  const id=supplierMenu.product,product=$('#supplyProduct'),dock=activeDock(s,'Eingang')
+  const free=storage(s).free
+  setLabel($('#supplierTitle'),tr('Lieferanten'))
+  product.setAttribute('aria-label',tr('Einkauf'))
+  if(product.options.length!==s.skills.length||product.lang!==language) {
+    product.lang=language
+    product.replaceChildren(...s.skills.map(i=>new Option(tr(products[i].material)+' · '+tr(products[i].name),i)))
+    product.value=id
+  }
+  setLabel($('#supplyStock'),tr('Vorrat')+' '+s.stock[id]+' · '+tr('Angebot')+' '+s.available[id]+' · '+tr('Lagerplätze frei')+' '+free)
+  setLabel($('#supplyTerms strong'),tr('Lieferant'))
+  setLabel($('#supplyTerms span'),tr('Stückpreis'))
+  setLabel($('#supplyTerms b'),tr('Lieferzeit'))
+  for(const btn of $('#suppliers').children) {
+    const k=+btn.value
+    btn.disabled=s.embargo===k
+    btn.setAttribute('aria-pressed',s.vendor===k)
+    setLabel(btn.querySelector('span'),btn.disabled?tr('pleite'):tr(unitMark(offer(s,id,k))))
+    setLabel(btn.querySelector('b'),btn.disabled?'—':dealClock(motionSeconds(deliveryDays(k,dock))))
+  }
+  setLabel(supplierMenu.querySelector('[data-supply=market]'),tr('Markt'))
+  setLabel(supplierMenu.querySelector('.order-links [data-supply=storage]'),tr('Lager'))
+
+  // Keep the arrival clock and disabled lots current without interrupting taps or keyboard focus.
+  const inbound=$('#inbound'),lots=$('#purchaseLots'),p=s.purchase
+  lots.hidden=!!p
+  if(p) {
+    const name=vendors[p.vendor]??sites[p.source]?.name??tr('Nachbarwerk')
+    const waiting=p.arrives<=s.time
+    const status=waiting?tr('Anlieferung prüfen'):tr('Unterwegs')+' · '+dealClock(motionSeconds(p.arrives-s.time))
+    if(!inbound.firstElementChild) inbound.innerHTML='<button data-supply="crew"></button>'
+    setLabel(inbound.firstElementChild,name+' · '+p.qty+' × '+tr(products[p.product].material)+' · '+status)
+    inbound.firstElementChild.dataset.supply=waiting?'crew':'storage'
+    return
+  }
+  const limit=affordableBlanks(s,id),qty=purchaseLots(limit)
+  const issue=s.embargo===s.vendor?'Lieferant gesperrt':!free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
+  setLabel(inbound,limit?tr('Bestellen')+' · '+vendors[s.vendor]:tr(issue))
+  if(lots.childElementCount!==qty.length) {
+    lots.replaceChildren(...qty.map(()=>{
+      const btn=document.createElement('button')
+      btn.dataset.supply='buy'
+      return btn
+    }))
+  }
+  for(const [i,n] of qty.entries()) {
+    const btn=lots.children[i]
+    btn.value=n
+    btn.disabled=n>limit
+    setLabel(btn,tr(n+' für '+mark(blankCost(s,id,n))))
+  }
 }

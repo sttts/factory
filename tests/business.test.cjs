@@ -19,7 +19,7 @@ test('the first order lasts through its due month and older saves keep the same 
     copy.time=(copy.job.due+1)*MONTH
     ;[...items.map(t=>t.key+':'+t.left),items[0].duration,remaining,extension,businessItems(copy)[0].left]
   `)
-  assert.deepEqual([...result],['order:1076','holiday:236','offers:116','tender:356','purchase:4',1080,120,480,0])
+  assert.deepEqual([...result],['order:1076','purchase:4','lab:null','holiday:236','offers:116','tender:356',1080,120,480,0])
 })
 
 test('one summary tracks the nearest deadline while bids and spot lots remain available',()=>{
@@ -59,10 +59,10 @@ test('a side line stays on the same contract until pickup and a waiting supplier
     const items=businessItems(s)
     const gate=orderEntries(s).find(t=>t.line===2),truck=items.find(t=>t.key==='purchase')
     ;[line.stage,line.line,line.done,gate.stage,gate.left,gate.duration,
-      line.duration===gate.duration,truck.title,truck.left,items[0].detail,items[0].left,
+      line.duration===gate.duration,truck.title,truck.detail,truck.waiting,truck.left,items[0].detail,items[0].left,
       items.some(t=>t.key.startsWith('line:'))]
   `)
-  assert.deepEqual([...result],['active',2,15,'pickup',440,464,true,'Wareneingang',null,'2 aktiv · 0 vorgemerkt',440,false])
+  assert.deepEqual([...result],['active',2,15,'pickup',440,464,true,'Lieferanten','Anlieferung prüfen',true,null,'2 aktiv · 0 vorgemerkt',440,false])
 })
 
 test('auction extensions, counteroffers and appointments keep their own targets and clocks',()=>{
@@ -125,4 +125,75 @@ test('train, car and truck each move for two seconds while only half a day passe
     ;[Math.round(s.time*100),Math.round(s.visit.elapsed*100),Math.round(s.rail.train.elapsed*100),...losses]
   `)
   assert.deepEqual([...result],[50,200,200,2,2,2,2,2])
+})
+
+test('supplier quotes never reprice a truck and arrival offers to reorder the same material',()=>{
+  const result=model(`
+    let s=startShift()
+    s.autoBuy=false
+    const original=JSON.stringify(s.purchase)
+    s.embargo=1
+    chooseVendor(s,1)
+    const blocked=s.vendor
+    chooseVendor(s,2)
+    const fixed=original===JSON.stringify(s.purchase)
+    const compare=offer(s,0,0)<offer(s,0,1)&&offer(s,0,1)<offer(s,0,2)&&offer(s)===offer(s,0,2)
+    const before=purchaseSummary(s)
+    for(let i=0;i<1200&&s.purchase;i++) tick(s,step/secondsPerDay)
+    s=deserialize(serialize(s))
+    const received=purchaseSummary(s)
+    const stock=s.reorderProduct
+    const cost=blankCost(s,0,12),balance=s.money
+    orderMaterials(s,12)
+    const after=purchaseSummary(s)
+    ;[blocked,fixed,compare,before.left,before.duration,received.ready,stock,s.vendor,s.purchase.vendor,
+      balance-s.money===cost,after.duration,after.filling,s.reorderProduct]
+  `)
+  assert.deepEqual([...result],[0,true,true,8,8,true,0,2,2,true,12,true,undefined])
+})
+
+test('research interpolates from the signing day, resumes older projects and remembers the result',()=>{
+  const result=model(`
+    let s=startShift()
+    s.time=10
+    learn(s,1)
+    const progress=()=>researchSummary(s).progress
+    const start=progress()
+    s.time=20
+    s=deserialize(serialize(s))
+    const part=progress()
+    s.time=MONTH
+    monthEnd(s)
+    const half=progress()
+
+    // Earlier saves stored only the technique and outstanding months.
+    s.research={id:1,remaining:1}
+    s=deserialize(serialize(s))
+    s.time+=MONTH/2
+    const legacy=progress()
+    s.time=2*MONTH
+    monthEnd(s)
+    s=deserialize(serialize(s))
+    const ready=researchSummary(s)
+    s.money=1000
+    learn(s,2)
+    ;[start,part,half,legacy,ready.ready,ready.target,ready.id,s.research.id,s.completedResearch,progress()]
+  `)
+  assert.deepEqual([...result],[0,.25,.5,.75,true,'product',1,2,undefined,0])
+})
+
+test('completed work points to offers, construction or the appropriate operating window',()=>{
+  const result=model(`
+    const s=startShift()
+    s.delivered=s.job.qty
+    dispatch(s)
+    const next=businessItems(s)[0]
+    const targets=[9,10,11,12,13,14,15,16,jitTech,railTech,productTech(14)].map(id=>{
+      s.completedResearch=id
+      const item=researchSummary(s)
+      return item.device||item.target
+    })
+    ;[next.ready,...targets]
+  `)
+  assert.deepEqual([...result],[true,'conveyor','crane','spares','fleet','control','fleet','parts','production','production','rail','product'])
 })

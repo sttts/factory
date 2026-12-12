@@ -230,8 +230,13 @@ function refreshMarket(s) {
   if (s.sales.length>12) s.sales.pop()
 }
 
-function offer(s,id=s.product) {
-  return s.materials[id]*[1,1.08,1.19][s.vendor]
+function chooseVendor(s,id) {
+  if(s.lost||!Number.isInteger(id)||!vendors[id]||id===s.embargo) return
+  s.vendor=id
+}
+
+function offer(s,id=s.product,vendor=s.vendor) {
+  return s.materials[id]*[1,1.08,1.19][vendor]
 }
 
 // Combine two-decimal material prices and percentage surcharges before rounding the invoice.
@@ -260,6 +265,14 @@ function replenish(s,id,needed,onHand=s.stock[id]) {
 function deliveryDays(vendor,dock) {
   return (vendor==null?4:[9,6,3][vendor])-(dock!=null?1:0)
 }
+
+// Both the market and a neighbouring factory reserve the same storage and supply.
+function scheduleDelivery(s,dock,order) {
+  delete s.reorderProduct
+  s.purchase={...order,arrives:s.time+deliveryDays(order.vendor,dock),dock:dock?.x}
+  s.available[order.product]-=order.qty
+}
+
 function orderMaterials(s,qty,product=s.product) {
   if(s.lost||s.purchase||s.embargo===s.vendor||!products[product]||!Number.isInteger(qty)||qty<1) return false
   const n=Math.min(qty,s.available[product],storage(s).free)
@@ -268,8 +281,7 @@ function orderMaterials(s,qty,product=s.product) {
   if (cost>s.money) return false
   const dock=activeDock(s,'Eingang')
   book(s,-cost,products[product].material+' × '+n,'expense',receivingBay(dock?.x))
-  s.purchase={cost,qty:n,product,arrives:s.time+deliveryDays(s.vendor,dock),vendor:s.vendor,dock:dock?.x}
-  s.available[product]-=n
+  scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor})
   return true
 }
 
@@ -309,6 +321,7 @@ function handleMarket(s) {
   if (s.purchase&&s.time>=s.purchase.arrives&&receiveBlanks(s,s.purchase)) {
     const p=s.purchase
     s.lastReceipt=s.time
+    s.reorderProduct=p.product
     s.unloadAt=p.dock
     s.purchase=null
     announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.')
@@ -326,7 +339,8 @@ function learn(s,id) {
   if (!techniques[id]||techIssue(s,id)) return
   const [name]=techniques[id]
   const {cost,months}=researchQuote(s,id)
-  s.research={id,remaining:months}
+  delete s.completedResearch
+  s.research={id,remaining:months,months,started:s.time}
   const scientist=s.workers.find(w=>w.job==='Forschung'&&w.onDuty&&w.agent&&!w.lineId)
   book(s,-cost,'Forschung · '+name,'expense',staffPoint(s,scientist))
 }
@@ -373,6 +387,7 @@ function monthEnd(s) {
     if(product===null) s.network.upgrades.push(completed)
     else s.skills.push(product)
     announce(s,techniques[completed][0]+' ist serienreif.','success')
+    s.completedResearch=completed
     s.research=null
   }
   if (s.shortage>0) s.shortage--

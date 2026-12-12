@@ -53,10 +53,12 @@ def check_deals(page):
     page.locator('#win-land [data-action="raiseLot:100"]').click()
     assert 'Führend' in auction.inner_text() and auction.locator('b').inner_text() == '1:20'
     assert js('state.money===1000 && state.network.auction.price===280')
-    page.locator('#earlierDeals').click()
-    page.wait_for_function(in_view, arg='order')
-    page.locator('#laterDeals').click()
-    page.wait_for_function(in_view, arg='auction')
+    for key in ['lab', 'purchase', 'order']:
+        page.locator('#earlierDeals').click()
+        page.wait_for_function(in_view, arg=key)
+    for key in ['purchase', 'lab', 'auction']:
+        page.locator('#laterDeals').click()
+        page.wait_for_function(in_view, arg=key)
     js("state.time=39;advanceAuction(state);updateUI(true)")
     assert not auction.count() and js('state.money===720')
 
@@ -123,6 +125,85 @@ def check_order_menu(page):
     assert queued.count() == 10
     menu.locator('[data-queue=offers]').click()
     assert book.is_visible() and menu.is_hidden()
+
+
+def check_suppliers(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity)
+          state.time=1;state.autoBuy=false;state.embargo=1;updateUI(true)""")
+    supply = page.locator('[data-deal=purchase]')
+    menu = page.locator('#supplierMenu')
+    vendors = menu.locator('[data-supply=vendor]')
+    assert supply.locator('b').inner_text() == '0:04'
+    assert supply.evaluate("b=>b.style.getPropertyValue('--left')") == '50%'
+    page.locator('#counter').click()
+    supply.click()
+    assert page.locator('#orderMenu').is_hidden() and menu.is_visible()
+    assert vendors.count() == 3 and vendors.nth(1).is_disabled()
+    assert vendors.locator('b').all_inner_texts() == ['0:36', '—', '0:12']
+    vendors.last.click()
+    assert js("state.vendor===2 && state.purchase.vendor===0 && state.money===200")
+    assert 'Meyer & Söhne' in menu.locator('#inbound').inner_text()
+    assert js("Array.from($('#supplierMenu').querySelectorAll('button')).every(b=>buttonHelp(b))")
+    page.keyboard.press('Escape')
+    assert menu.is_hidden() and supply.evaluate('b=>document.activeElement===b')
+
+    # Receive the first lorry and book another material in the narrow layout.
+    page.set_viewport_size({'width': 320, 'height': 480})
+    js("""state.skills.push(1)
+          for(let i=0;i<1500&&state.purchase;i++) tick(state,step/secondsPerDay)
+          updateUI(true)""")
+    assert supply.get_attribute('data-tone') == 'ready'
+    supply.click()
+    assert menu.evaluate("""m=>{
+        const r=m.getBoundingClientRect()
+        return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<$('#business').getBoundingClientRect().top
+    }""")
+    assert js('state.reorderProduct==null')
+    menu.locator('select').select_option('1')
+    cost = js('blankCost(state,1,12)')
+    menu.locator('[data-supply=buy]').first.click()
+    assert js('[state.purchase.product,state.purchase.vendor,state.purchase.qty,state.money]') == [1, 2, 12, 200-cost]
+    assert supply.locator('b').inner_text() == '0:12'
+    assert menu.locator('#purchaseLots').is_hidden()
+    menu.locator('[data-supply=market]').click()
+    assert menu.is_hidden() and js("marketIndex===1 && !!$('#win-market')")
+
+
+def check_research(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    js("""panels.replaceChildren();state=startShift(state.identity);updateUI(true)""")
+    lab = page.locator('[data-deal=lab]')
+    lab.click()
+    page.locator('#win-lab [data-action="research:1"]').click()
+    js("panels.replaceChildren();state.time=15;updateUI(true)")
+    assert lab.locator('b').inner_text() == '25 %'
+    assert lab.evaluate("b=>b.style.getPropertyValue('--left')") == '25%'
+    lab.click()
+    assert page.locator('#win-lab [data-action="research:1"].press-pick').is_visible()
+
+    assert page.locator('#win-lab .treeIntro .meter i').evaluate('bar=>bar.style.width') == '25%'
+
+    # Finishing a project gives a direct link after reloading. It never signs the contract.
+    js("""panels.replaceChildren();state.time=MONTH;monthEnd(state);state.time=2*MONTH;monthEnd(state)
+          state=deserialize(serialize(state));updateUI(true)""")
+    assert lab.get_attribute('data-tone') == 'ready' and 'Werkzeugkästen' in lab.inner_text()
+    before = js('state.money')
+    lab.click()
+    assert page.locator('#win-product [data-offer]').first.get_attribute('data-offer') == '1'
+    assert js('[state.money,state.orderQueue.length]') == [before, 0]
+    assert 'Projekt wählen' in lab.inner_text()
+
+    # Equipment goes straight to the placement preview without buying it.
+    js("""panels.replaceChildren();state.network.upgrades.push(9);state.completedResearch=9;updateUI(true)""")
+    lab.click()
+    assert js('[building,state.money]') == ['conveyor', before]
+    page.keyboard.press('Escape')
+    js("state.delivered=state.job.qty;dispatch(state);updateUI(true)")
+    page.locator('#counter').click()
+    assert page.locator('#win-product').is_visible() and js('!state.job && !state.orderQueue.length')
 
 
 def check(engine):
@@ -218,6 +299,8 @@ def check(engine):
         assert js('state.job.product===14 && state.money===0')
         check_deals(page)
         check_order_menu(page)
+        check_suppliers(page)
+        check_research(page)
         assert not errors, errors[:2]
         print(engine.name, 'offers OK')
 
