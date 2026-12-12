@@ -222,3 +222,64 @@ function brightWindows() {
     })
   }
 }
+
+// A welded frame is an open ring. The same metalwork appears at the machine and on the cart.
+function partBundle(type,qty) {
+  const count=Math.min(4,Math.ceil(qty/3))
+  if(type==='stamp'||type==='join') {
+    for(let i=0;i<count;i++) local(0,-i*3.8,()=>{
+      const frame=[-18,-2,-3,-10.65,18,1.48,3,10.14,-18,-2]
+      line(frame,ink,6)
+      line(frame,type==='stamp'?'#77afb7':'#6d8793',4)
+      if(type==='stamp') poly(frame,'#b7d5d9','#384e5d',1)
+      local(0,-1.25,()=>line(frame,'#e1f3eb',1.65))
+      for(const x of [-10,-6,9,13]) dot(x,x<0?-.577*x-13.6:.577*x-10.6,1.15,'#f3c77a',null)
+    })
+    return
+  }
+  if(type==='plane'||type==='saw') return industryProduct(9,0)
+  if(['sew','loom','dye'].includes(type)) return industryProduct(16,0)
+  const id=componentSource[type]
+  if(id!=null) return industryProduct(id,0)
+  local(0,0,()=>{
+    ctx.scale(.68,.68)
+    crate(-.37,-.37,0,.74)
+  })
+}
+
+// Align the wheelbase and handle with the current 120° ground axes. The near wheels
+// cover the axle, while a worker walking away naturally hides the rear of the cart.
+function partsCart(a,b,x,y,away) {
+  at(x,y,0,()=>{
+    ctx.scale(a.face,1)
+    const sign=away?-1:1
+    const point=(u,v,h)=>[(u-v)*dx,(u+v)*dy*sign-h]
+    oval(0,0,21,9,'#15243442',null)
+    for(const side of [-sign,sign]) for(const u of [-.235,.235]) {
+      const [x,y]=point(u,.18*side,4.6)
+      local(x,y,()=>{
+        ctx.transform(.875,.5*sign,0,1,0,0)
+        dot(0,0,4.8,'#324251',ink,1.1)
+        dot(0,0,3.2,'#b8d2d3',ink,.8)
+        const angle=a.distance*10
+        line([-2*Math.cos(angle),-2*Math.sin(angle),2*Math.cos(angle),2*Math.sin(angle)],'#4c656e',1.4)
+        dot(0,0,1,'#ffb335',null)
+      })
+    }
+    const deck=[[-.32,-.235],[.32,-.235],[.32,.235],[-.32,.235]]
+    poly(deck.flatMap(([u,v])=>point(u,v,8)),'#9b5326',ink,2.4)
+    poly(deck.flatMap(([u,v])=>point(u,v,11)),'#ffc350',ink,1.45)
+    for(const v of [-.12,0,.12]) line([...point(-.3,v,11),...point(.3,v,11)],'#ad622c',.85)
+    const bar=()=>{
+      for(const v of [-.17,.17]) limb([...point(-.3,v,10),...point(-.33,v,21+sign*6),...point(-.41,v,33+sign*9)],'#8babb3',2.2)
+      limb([...point(-.41,-.19,33+sign*9),...point(-.41,.19,33+sign*9)],'#8e4832',2.75)
+    }
+    if(!away) bar()
+    local(0,-12,()=>{
+      if(b.type===null) industryProduct(b.product,0)
+      else if(b.type==='blank') industryLot(b.product)
+      else partBundle(b.type,b.carrying)
+    })
+    if(away) bar()
+  })
+}

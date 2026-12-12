@@ -240,6 +240,7 @@ Wartung nötig|Service needed|Entretien requis|Serve manutenzione|Revisión nece
 registerLocale(`
 Teile zum Packtisch|Taking parts to packing|Pièces vers l’emballage|Pezzi all’imballaggio|Llevar piezas a embalaje|部品を梱包台へ運ぶ|把零件送到包装台
 Teile abholen|Collecting parts|Collecte de pièces|Ritiro pezzi|Recoger piezas|部品を回収|领取零件
+Teile unterwegs|Parts on the way|Pièces en route|Pezzi in arrivo|Piezas en camino|部品を輸送中|零件运送中
 Lkw unterwegs|Truck en route|Camion en route|Camion in arrivo|Camión en ruta|トラック移動中|卡车在途
 Wartet auf Abholung|Awaiting pickup|En attente d’enlèvement|In attesa di ritiro|Pendiente de recogida|集荷待ち|等待提货
 Bedienung fehlt|No operator|Opérateur absent|Operatore assente|Sin operario|担当者不在|缺少操作员

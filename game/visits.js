@@ -76,8 +76,8 @@ function visitProducts(s,id) {
   const m=sites[id].product
   const parts=m===undefined?[]:partLists[m].map(type=>componentFor(m,type))
   const offers=[...new Set([...parts,1,2,4,0])].filter(item=>
-    item!==null&&s.skills.includes(item)&&(!dockMissing(s,item)||stores(s,item)))
-  return offers.sort((a,b)=>Number(!!stores(s,b))-Number(!!stores(s,a)))
+    item!==null&&s.skills.includes(item)&&(!dockMissing(s,item)||freeKits(s,item)))
+  return offers.sort((a,b)=>Number(!!freeKits(s,b))-Number(!!freeKits(s,a)))
 }
 
 // A controlling stake turns both sales desks into internal freight offices.
@@ -108,7 +108,7 @@ function visitTerms(s,v=s.visit) {
   }
   const options=visitProducts(s,v.id)
   const product=options.includes(v.choice)?v.choice:options[0]
-  const available=stores(s,product)
+  const available=freeKits(s,product)
   const size=Math.max(1,Math.min(3,Math.round(site.lot*plantOutlook(s,p)*s.demand/12)))*24
   if(available) return {type:'goods',product,options,qty:Math.min(size,available),price:s.prices[product],issue:''}
   const qty=Math.max(12,12*Math.floor(size/12/cycleTime(product)))

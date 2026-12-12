@@ -82,13 +82,29 @@ function machineRemedy(s,status,product) {
   return ''
 }
 
+// The input shelf and the cart are two places for the same parts, never two sales.
+function deliveryRows(s,to,output) {
+  let text=''
+  for(const b of s.partLoads||[]) {
+    if(b.to!==to&&b.type!==output) continue
+    const name=partLabel(b)
+    if(b.carrying) {
+      const index=s.workers.findIndex(w=>w.serial===b.worker)
+      const person=index<0?'':button(s.workers[index].name,'worker:'+index)
+      text+=row('Unterwegs · '+b.carrying+' × '+name,person||loadDestination(s,b.to))
+    }
+    if(readyQty(b)) text+=row(name+' · '+loadDestination(s,b.to),'Bereit · '+readyQty(b))
+  }
+  return text
+}
+
 function lineSheet(s,o,line) {
   const press=s.objects.find(it=>it.lineId===line.id&&it.type==='press')
   const job=line.state==='Personal fehlt'&&lineJobs[line.crew.length]
   return '<section class="machine-sheet">'+machineHeading(press,'Linie '+line.id+' · '+buildables[o.type][0],line.state,o.type)+
     (job?staffingAction(s,job):'')+machineRemedy(s,line.state,line.product)+
     (line.state.startsWith('Fehlt · ')?link('Vorfertigung','parts'):'')+
-    row('Produkt',button(products[line.product].name,'catalog:'+line.product))+'</section>'
+    row('Produkt',button(products[line.product].name,'catalog:'+line.product))+deliveryRows(s,line.id)+'</section>'
 }
 
 function pressPanel(s,index) {
@@ -97,9 +113,9 @@ function pressPanel(s,index) {
   return '<section class="machine-sheet">'+machineHeading(p,p.name,p.state)+
     (p.buildUntil>s.time?paragraph(workDetails(s,p)):'')+stationStaff(s,index)+machineRemedy(s,p.state,s.product)+
     (s.job?row(products[s.product].name+' · '+p.made+' / '+s.job.qty,link('Auftragsbuch','order')):'')+'</section>'+
-    row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
+    deliveryRows(s,0)+row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
     row('Ausschuss',p.scrap||0)+
-    (s.product?link('Vorfertigung · '+unitMark(partsCost(s,s.product))+' Zukauf je Stück','parts'):'')+
+    (s.product?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')+
     (p.state==='Wartet auf Personal'?link('Zur Belegschaft','crew'):'')+
     (s.cart.stopped?paragraph((employee(s,2)?.name||'Der Transport')+' kommt nicht durch die Tür.'): '')+
     group(button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),

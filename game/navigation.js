@@ -103,6 +103,8 @@ function staffGoal(s,w,m) {
     const row=Math.floor(serial/8)%2
     return target(4+serial%8,13-row,s.strike?'Streik':'Sammelplatz','talk',serial%2?1:-1)
   }
+  const transfer=partsRun(s,w,m)
+  if(transfer) return transfer
   if(s.meeting&&(serial===5||serial===6)) return taskGoal(meetingGoal(s,serial),serial===5?1:-1)
 
   // Finish deliveries before leaving the station for a break.
@@ -224,6 +226,7 @@ function walk(s,w,m,dt) {
     a.dx=next[0]
     a.dy=next[1]
     a.face=Math.sign(a.dx-a.dy)
+    if(a.cargo==='trolley') a.cartBack=a.dx+a.dy<0
     m.busy[cell(a.x+a.dx,a.y+a.dy)]++
   }
   const pace=(w.trait===4?2.45:1.75)+(w.serial%5)*.064

@@ -385,8 +385,7 @@ function departmentSprite(s,o) {
     })
   }
   if(departments[type]) {
-    const n=Math.min(4,Math.ceil((s.network.parts[type]||0)/9))
-    for(let i=0;i<n;i++) block(x+w-.72,y+d-.74,.86+i*.1,.48,.5,.1,palette)
+    if(o.output) at(x+w-.47,y+d-.45,.88,()=>partBundle(type,o.output))
     at(a+.08,b+.18,1.92,()=>dot(0,0,4,working?'#96ef83':o.stopped?'#aab5bc':'#ffb631'))
   }
 }

@@ -189,7 +189,15 @@ function paintWorker(s,w,index,x,y) {
   const cargo=evacuation(s)?null:a.cargo
   const back=task==='walk'&&a.dx+a.dy<0
   const air=workerAir(s,w)
-  if(s.workers.length<=60||cargo||w.post>=0||air[0]>=coughLevel||air[1]>=sweatLevel) {
+  const load=cargo==='trolley'&&s.partLoads?.find(b=>b.worker===w.serial)
+  if(load) {
+    const away=!!a.cartBack,dir=away?-1:1
+    const u=(dir+a.face)/2,v=(dir-a.face)/2
+    const cart=()=>partsCart(a,load,x+u*.44,y+v*.44,away)
+    if(away) cart()
+    person(w.look,x-u*.38,y-v*.38,t,a.face,'push',stride,0,0,variant,modern,null,away,false,air)
+    if(!away) cart()
+  } else if(s.workers.length<=60||cargo||w.post>=0||air[0]>=coughLevel||air[1]>=sweatLevel) {
     person(w.look,x+offset,y,t,a.face,pose,stride,reach,0,variant,modern,cargo,back,false,air)
   } else {
     // At large headcounts cache the character's gait rather than painting each limb thousands of times.
@@ -215,7 +223,7 @@ function paintWorker(s,w,index,x,y) {
   }
   const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
   const signs=airSymptoms(air)
-  hitBox('worker:'+index,x+offset,y,pose==='cot'?-.29:-.04,pose==='cot'?67:34,pose==='cot'?60:72,w.name,
+  hitBox('worker:'+index,x+offset,y,pose==='cot'?-.29:-.04,pose==='cot'?67:load?78:34,pose==='cot'?60:72,w.name,
     signs?activity+'\n'+signs+' · '+airReading(air):activity)
 }
 
@@ -352,7 +360,14 @@ function drawYard(s,enqueue,sky) {
       const onWall=pu>=u&&pu<u+length&&Math.abs(pv-v+(pu-u)/Math.sqrt(3)+48)<52
       ctx.save()
       const behind=s.cart.x<5&&s.cart.x>3&&s.cart.y>=first-1&&s.cart.y<end
-      if (onWall||building||behind&&!opening) ctx.globalAlpha=.35
+
+      // Let the player follow a parts cart behind the partition just like the main trolley.
+      const hauling=s.partLoads?.some(b=>{
+        if(!b.carrying) return false
+        const a=s.workers.find(w=>w.serial===b.worker)?.agent
+        return a&&a.x>=2&&a.x<5&&a.y>=first-3&&a.y<=end
+      })
+      if(onWall||building||!opening&&(behind||hauling)) ctx.globalAlpha=hauling?.18:.35
       const paint=()=>cached('wall'+first+'-'+end+'-'+opening,u-18,v-128-(end-first)*dy,length+51,175+(end-first)*dy,()=>partition(first,end,opening))
       const door=opening&&s.doorWork?.find(o=>o.y===first)
       if(door) assemblePart({x:5,y:first,w:1,d:1,type:'door'},assemblyProgress(s,door),paint)

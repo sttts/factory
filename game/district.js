@@ -458,7 +458,7 @@ function departmentSheet(s,o) {
   const [name,,,part,fee,input]=departments[o.type]
   const worker=s.workers.findIndex(w=>w.serial===o.operator)
   const status=departmentStatus(s,o,s.workers[worker])
-  const qty=s.network.parts[o.type]||0
+  const qty=freeParts(s,o.type)
   const waiting=status==='Fach voll'||status==='Wartet auf Abruf'
   const reason=waiting?paragraph(status==='Fach voll'?'Verkauf oder Weiterverarbeitung schafft Platz.':'Just-in-Time · Wartet auf Abruf'):''
   const operator=worker<0?'':button(s.workers[worker].name,'worker:'+worker)
@@ -468,7 +468,8 @@ function departmentSheet(s,o) {
     (o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+
     (status==='Personal fehlt'?staffingAction(s,'Fertigung','Bedienung'):operator?row('Bedienung',operator):'')+
     (o.stopped?power:status==='Wartung nötig'?service:'')+machineRemedy(s,status,s.product)+
-    (input?row('Eingang · '+departments[input][3]+' × '+(s.network.parts[input]||0),processStep(s,input)):'')+
+    (input?row('Eingang · '+departments[input][3],processStep(s,input)):'')+
+    deliveryRows(s,-cell(o.x,o.y),o.type)+
     row('Ausgabe · '+part,qty+' / '+partsTarget(s,o.type))+reason+partInventory(s,o.type,true)+
     partDestination(s,o.type)+'</section>'+
     group(o.stopped?'':power,status==='Wartung nötig'?'':service,
@@ -491,7 +492,7 @@ function partsPanel(s) {
   const needs=toolChains[s.product]
   return row('Aktiv',products[s.product].name)+
     paragraph(needs.length?'Je Stück wird ein Teil jeder genannten Sorte gebraucht. Fehlende Teile liefert der Großhandel, solange der Zukauf an ist.':'Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.')+
-    row('Zukauf je Stück',unitMark(partsCost(s,s.product)))+button((n.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts')+
+    row('Zukauf je Stück',unitMark(partsCost(s,s.product,0)))+button((n.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts')+
     button('Produktkatalog','catalog:'+s.product)+Object.entries(departments).filter(([type])=>listedForConstruction(s,type))
       .sort(([a],[b])=>Number(needs.includes(b))-Number(needs.includes(a)))
       .map(([type,[name,cost,skill,item,fee,source]])=>'<hr>'+row(button((needs.includes(type)?'★ ':'')+item+' · '+(n.parts[type]||0),'component:'+type),

@@ -316,6 +316,11 @@ function applyRemodel(s,d,q,site=true) {
     book(s,-4,'Umbau','expense',[5,y,1])
     jobs.push({x:5,y,w:1,d:1,type:'wall',removed:true})
   }
+  // Retarget each cart once, including a swap of two machines.
+  if(s.partLoads) for(const b of s.partLoads) if(b.to<0) {
+    const move=q.moves.find(({before:o})=>departments[o.type]&&-cell(o.x,o.y)===b.to)
+    if(move) b.to=-cell(move.after.x,move.after.y)
+  }
   for(const {before,after,i,fee} of q.moves) {
     const o=before.fixture!==undefined?s.fittings[i]:before.type?originals[i]:s.presses[i]
     const from=[o.x,o.y]

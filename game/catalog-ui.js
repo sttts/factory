@@ -53,7 +53,7 @@ function industryAction(s,command,arg,win) {
 }
 
 function partInventory(s,type,showEmpty=false) {
-  const qty=s.network.parts[type]||0
+  const qty=freeParts(s,type)
   if(!qty&&!showEmpty) return ''
   return button(qty+' × '+departments[type][3]+' verkaufen · '+unitMark(partProceeds(s,type)),'partSale:'+type,!qty)
 }
@@ -92,7 +92,7 @@ function graphPanel(s,id) {
     '<div><strong>Weiterverarbeitung</strong><div class="chainList">'+relatedProducts(downstream[id])+'</div>'+market+'</div></div>'
 }
 function componentStock(s,i) {
-  const qty=stores(s,i)
+  const qty=freeKits(s,i)
   if(!qty) return ''
   return row(button(products[i].name+' × '+qty,'catalog:'+i),button('Verkaufen · '+unitMark(qty*s.prices[i]),'componentSale:'+i))
 }

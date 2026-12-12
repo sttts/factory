@@ -26,6 +26,7 @@ function holdLine(line,until) {
 
 function retireLine(s,id) {
   s.lines=s.lines.filter(l=>l.id!==id)
+  if(s.partLoads) s.partLoads=s.partLoads.filter(b=>b.to!==id)
   for(const o of s.objects) if(o.lineId===id) {
     delete o.lineId
     delete o.usage
@@ -138,7 +139,8 @@ function operateLines(s,dt) {
       l.due=bid.due
       l.spot=!!bid.spot
     }
-    const stock=freeStock(s,0,l.product)
+    const blanks=inputLoad(s,l.id,'blank')
+    const stock=freeStock(s,0,l.product)+(blanks?.qty||0)
     const inProcess=l.parts+(l.transit||0)+l.packed
     if(stock<=0||useJit(s)) {
       const unloading=s.receipt?.product===l.product?s.receipt.qty:0
@@ -147,17 +149,22 @@ function operateLines(s,dt) {
     const onSite=w=>atStation(w.agent)&&w.agent.activity!=='smoke'
     const limit=bufferLimit(s,'line-'+l.id)
     if(press.health<=0) l.state='Defekt'
-    else if(!onSite(operator)) l.state='Bedienung fehlt'
+    else if(operator.agent?.activity==='blockedParts') l.state='Wartet auf freien Weg'
+    else if(operator.agent?.activity==='getParts') l.state='Teile abholen'
+    else if(operator.agent?.activity==='moveParts') l.state='Teile unterwegs'
+    else if(!atWork(operator,'work')) l.state='Bedienung fehlt'
     else if(l.parts>=6||inProcess>=l.remaining) l.state='Ausgabe voll'
     else if(useJit(s)&&inProcess>=limit) l.state='Wartet auf Freigabe'
     else if(stock<=0) l.state='Material fehlt'
-    else if(processReady(s,l,true,l.product)) {
+    else if(!readyQty(blanks)) l.state='Wartet auf Lager'
+    else if(processReady(s,l,true,l.product,l.id)) {
       l.state='Läuft'
       l.phase+=dt*l.speed*airPace(s,operator)*patentSpeed(s,'press','press')/cycleTime(l.product)*(.84+operator.ability*.07)
       if(l.phase>=1) {
         l.phase--
         s.stock[l.product]--
-        consumeParts(s,l.product,press)
+        useLoad(s,blanks)
+        consumeParts(s,l.product,press,l.id)
         l.worked=true
         l.parts++
         press.health=Math.max(0,press.health-.16*l.speed*l.speed)

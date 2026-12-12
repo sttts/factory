@@ -63,7 +63,7 @@ function staffPoint(s,w) {
 // Stock includes goods at the receiving bay and in the press feeder. Count each blank only once.
 function availableBlanks(s,product) {
   const unloading=s.receipt?.product===product?s.receipt.qty:0
-  return Math.max(0,s.stock[product]-unloading)
+  return Math.max(0,unassigned(s,'blank',product,s.stock[product])-unloading)
 }
 
 function atWork(w,activity) {
@@ -89,11 +89,11 @@ function receivingGoal(s) {
 }
 
 function warehouseGoal(s) {
-  if(s.restock) return [3,5,'Pressen bestücken','supply','material']
+  if(s.restock) return [...feederPoint(s),'Pressen bestücken','supply','material']
   if(s.job&&s.feeder.qty<=feederTarget(s)-10&&availableBlanks(s,s.product)>s.feeder.qty) {
     return [1,9,'Rohmaterial abholen','fetch']
   }
-  return [3,5,'Vorrat an den Pressen prüfen','work']
+  return [...feederPoint(s),'Vorrat an den Pressen prüfen','work']
 }
 
 function dispatchGoal(s) {
@@ -152,6 +152,13 @@ function planBreak(s,m) {
     s.meeting=null
     return
   }
+  // A local delivery takes precedence over a chat when the last input bin is empty.
+  if(s.job&&s.product&&partLists[s.product].some(type=>!inputLoad(s,0,type)&&
+      (freeParts(s,type)||freeKits(s,componentFor(s.product,type))))) {
+    s.meeting=null
+    s.nextMeeting=now+12
+    return
+  }
   if(s.meeting&&s.meeting.revision!==s.revision) s.meeting=null
   if(s.meeting) {
     const pair=s.meeting
@@ -171,7 +178,7 @@ function planBreak(s,m) {
   }
 
   // Meet after the first delivery, before the loaded trolley reaches the doorway.
-  if(now<(s.nextMeeting??3)||s.toLift||s.restock||s.packed>s.atLift+4||s.job&&s.feeder.qty<12) return
+  if(now<(s.nextMeeting??3)||s.toLift||s.restock||a.agent.cargo||s.packed>s.atLift+4||s.job&&s.feeder.qty<12) return
 
   // Use only pairs of walkable seats both colleagues can actually reach.
   const eligible=spot=>m.costs[cell(...spot)]&&[a,b].every(w=>{

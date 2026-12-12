@@ -140,9 +140,9 @@ function storeBatch(s,j) {
   announce(s,'Eigenbedarf · '+j.qty+' × '+products[j.product].name+' · Lager')
 }
 function sellComponents(s,id) {
-  const n=stores(s,id)
+  const n=freeKits(s,id)
   if(!n||s.lost) return
-  s.components[id]=0
+  s.components[id]-=n
   s.totalSales+=n
   recordSales(s,id,n)
   book(s,Math.round(n*s.prices[id]*100)/100,products[id].name+' × '+n,'sale',shippingBay(s))
@@ -205,14 +205,16 @@ function payback(s,id,type) {
 
 // A machine shop can sell its own work without accepting an assembly order.
 function partProceeds(s,type) {
-  const qty=s.network.parts[type]||0
+  const qty=freeParts(s,type)
   return Math.round(qty*materialRate(type)*1.58*s.demand*100)/100
 }
 function sellParts(s,type) {
-  if(!Object.hasOwn(departments,type)||!s.network.parts[type]||s.lost) return
-  const qty=s.network.parts[type]
+  if(!Object.hasOwn(departments,type)||s.lost) return
+  const qty=freeParts(s,type)
+  if(!qty) return
   book(s,partProceeds(s,type),departments[type][3]+' × '+qty,'sale',shippingBay(s))
   s.totalSales+=qty
   if(componentSource[type]!==undefined) recordSales(s,componentSource[type],qty)
-  s.network.parts[type]=0
+  s.network.parts[type]-=qty
+  for(const o of s.objects) if(o.type===type) delete o.output
 }

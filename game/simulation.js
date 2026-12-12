@@ -19,7 +19,7 @@ function startShift(identity,product=0) {
     time: 0, estate:{level:0}, perimeter:{level:0}, presses, doors: new Set([5]), chatting: false,
     cart: {x: 4, y: 5, next: null, load: 0, distance: 0, waits: 0, stopped: false, heading: 1},
     waiting: 0, packing: 0, packed: 0, delivered: 0, lift: {load: 0, progress: 0},
-    atLift:0, toLift:0, boxes:18, feeder:{product,qty:0}
+    atLift:0, toLift:0, boxes:18, feeder:{product,qty:0}, partLoads:[]
   }
   if(identity) s.identity=identity
   s.message=s.job.name+' · '+s.job.qty+' × '+products[product].name+' · 24 Stück bis Ende Dezember bringen 32 M extra.'
@@ -124,7 +124,7 @@ function runPress(s, p, dt) {
   const first=s.presses[0]===p
   const other=s.presses[first?1:0]
   const needsStock=p.made>=other.made
-  if(!processReady(s,p,needsStock))return
+  if(!processReady(s,p,needsStock,s.product,0))return
   if (!s.job) p.state='Kein Auftrag'
   else if (p.made >= s.job.qty) p.state = 'Los fertig'
   else if (!s.operators[first?0:1]) p.state='Wartet auf Personal'
@@ -142,7 +142,7 @@ function runPress(s, p, dt) {
     p.phase -= 1
     if (needsStock) {
       s.stock[s.product]--
-      consumeParts(s,s.product,p)
+      consumeParts(s,s.product,p,0)
       s.feeder.qty--
       if(p.speed>1&&!deviceActive(s,'control')&&random(s)<.016+(100-p.health)/1250) {
         p.scrap=(p.scrap||0)+1

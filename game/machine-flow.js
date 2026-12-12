@@ -12,7 +12,7 @@ function inspectedMachine(s,win) {
 
 const flowColors={input:'#58d8ff',output:'#68f6b3',selected:'#ffd35a',blocked:'#ff8065'}
 const normalFlowStates=new Set(['Läuft','Los fertig','Bereit','Bedienung unterwegs','Wartet auf Abruf',
-  'Wartet auf Freigabe','Lkw unterwegs','Wartet auf Abholung','Unterwegs'])
+  'Wartet auf Freigabe','Lkw unterwegs','Wartet auf Abholung','Unterwegs','Teile abholen','Teile unterwegs'])
 function flowKey() {
   return '<div class="flow-key"><span>Eingang</span><span>Ausgabe</span>'+
     '<span>Störung</span>'+button('Übersicht','flowFit')+'</div>'
@@ -60,39 +60,47 @@ function machineFlow(s,target) {
     sources(part[5])
     consumers(root)
   }
-  const uses=(id,key)=>partLists[id].includes(key)&&!stores(s,componentFor(id,key))
-  const needs=id=>[...downstream].some(key=>uses(id,key))
-  const showMain=main||part&&s.job&&needs(s.product)
-  const lines=s.lines.filter(l=>target.lineId===l.id||part&&needs(l.product))
-  const productsInUse=lines.map(l=>l.product)
-  if(showMain&&s.job) productsInUse.push(s.product)
-  for(const id of productsInUse) for(const key of partLists[id]) if(uses(id,key)&&!downstream.has(key)) sources(key)
+  const usesKit=(id,key,to)=>{
+    const b=inputLoad(s,to,key)
+    return b?b.type===null:freeKits(s,componentFor(id,key))>0
+  }
+  const needs=(id,to)=>partLists[id].some(key=>downstream.has(key)&&!usesKit(id,key,to))
+  const showMain=main||part&&s.job&&needs(s.product,0)
+  const lines=s.lines.filter(l=>target.lineId===l.id||part&&needs(l.product,l.id))
+  const productsInUse=lines.map(l=>[l.product,l.id])
+  if(showMain&&s.job) productsInUse.push([s.product,0])
+  for(const [id,to] of productsInUse) for(const key of partLists[id]) if(!downstream.has(key)&&!usesKit(id,key,to)) sources(key)
   const staff=new Map()
   if(upstream.size||downstream.size) for(const w of s.workers) staff.set(w.serial,w)
   const parts=new Map()
   for(const key of new Set([...upstream,...downstream])) {
     const [name,,,item,,input]=departments[key]
-    const qty=s.network.parts[key]||0,limit=partsTarget(s,key)
+    const qty=freeParts(s,key),limit=partsTarget(s,key)
     queues.add('part-'+key)
     const batch=byType.get(key).map(o=>{
       const n=station(o,obj(o),name,departmentStatus(s,o,staff.get(o.operator)),upstream.has(key)?'input':'output')
       n.detail=item+' · '+qty+' / '+limit
       if(!input&&o===target) n.source=['Ohne Vorstufe']
-      if(input&&!byType.has(input)) n.source=[(s.network.parts[input]?'Lager':'Fehlt')+' · '+departments[input][3]]
+      if(input&&!byType.has(input)) {
+        const stocked=inputLoad(s,-cell(o.x,o.y),input)||freeParts(s,input)
+        n.source=[(stocked?'Lager':'Fehlt')+' · '+departments[input][3]]
+      }
       return n
     })
     parts.set(key,batch)
   }
 
   // The press takes stocked assemblies before buying missing parts. A purchased part has no local machine.
-  function supply(product,presses,available) {
+  function supply(product,presses,available,to) {
     const external=[]
     for(const key of partLists[product]) {
       const component=componentFor(product,key)
-      if(stores(s,component)) external.push('Lager · '+products[component].name)
+      const b=inputLoad(s,to,key)
+      if(b?.carrying) external.push('Unterwegs · '+b.carrying+' × '+partLabel(b))
+      if(usesKit(product,key,to)) external.push('Lager · '+products[component].name)
       else {
         for(const n of parts.get(key)||[]) for(const p of presses) connect(n,p)
-        const stocked=s.network.parts[key]>0
+        const stocked=b||freeParts(s,key)>0
         if(!byType.has(key)||!stocked&&s.network.buyParts) {
           const mode=stocked?'Lager':s.network.buyParts?'Zukauf':'Fehlt'
           external.push(mode+' · '+departments[key][3])
@@ -115,7 +123,7 @@ function machineFlow(s,target) {
     const packing=target.fixture!==undefined
     const presses=s.presses.map((p,i)=>station(p,'press'+i,p.name,
       p.removed?'Verkauft':!employee(s,i)?'Personal fehlt':p.state,main?'input':'output'))
-    if(s.job) supply(s.product,presses,availableBlanks(s,s.product))
+    if(s.job) supply(s.product,presses,availableBlanks(s,s.product),0)
     const stops=cartStops(s),end=deliveryPoint(s)
     const center=([x,y])=>[x+.5,y+.5,.25]
     const cart=add('cart',center(stops[0]),'Teilewagen',employee(s,2)?'':'Fahrer fehlt',
@@ -152,7 +160,7 @@ function machineFlow(s,target) {
     const a=station(press,obj(press),'Linie '+l.id+' · '+buildables.press[0],l.state,target===bench?'input':'output')
     const b=station(bench,obj(bench),'Packtisch',l.crew.length<2?'Personal fehlt':'','output')
     queues.add('line-'+l.id)
-    supply(l.product,[a],freeStock(s,0,l.product))
+    supply(l.product,[a],freeStock(s,0,l.product)+(inputLoad(s,l.id,'blank')?.qty||0),l.id)
     connect(a,b)
     const gate=add('order',sideGate,'Abholung')
     gate.detail=products[l.product].name

@@ -340,8 +340,9 @@ function handleMarket(s) {
     if (s.orderQueue.length) startJob(s,s.orderQueue.shift())
     else if (s.autoOrder&&!dockMissing(s,s.product)) startJob(s,automaticOrder(s,s.product))
   }
-  if (s.job&&(useJit(s)||s.stock[s.product]<16)) {
-    replenish(s,s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)))
+  if (s.job) {
+    const stock=unassigned(s,'blank',s.product,s.stock[s.product])
+    if(useJit(s)||stock<16) replenish(s,s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)),stock)
   }
 }
 
@@ -493,8 +494,9 @@ function orderCost(s,order) {
   let materials=order.qty*offer(s,id)
   for(const type of partLists[id]) {
     const source=componentFor(id,type)
-    const stocked=Math.min(order.qty,stores(s,source))
-    const local=Math.min(order.qty-stocked,s.network.parts[type]||0)
+    const bin=order===s.job?inputLoad(s,0,type):undefined
+    const stocked=Math.min(order.qty,freeKits(s,source)+(bin?.type===null?bin.qty:0))
+    const local=Math.min(order.qty-stocked,freeParts(s,type)+(bin?.type===type?bin.qty:0))
     const left=order.qty-stocked-local
     const make=machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&o.operator!==undefined))
     materials+=stocked*(products[source]?.cost||0)+local*materialRate(type)+left*(make?materialRate(type):purchasePrice(s,id,type))

@@ -142,6 +142,8 @@ function stoppage(s) {
       return ['feed',p.name+' · '+(p.removed?'verkauft':p.service?'Wartung':p.health<=0?'defekt':'unbesetzt')]
     if(dockMissing(s,s.product)) return ['feed','Baudock fehlt']
     if(s.fumes>90) return ['feed','Abgase']
+    if(p.state==='Wartet auf freien Weg') return ['feed',p.state]
+    if(p.state==='Wartet auf Lager'&&!employee(s,5)) return ['feed','Lager · unbesetzt']
     if(p.state.startsWith('Fehlt · ')||p.state==='Zulieferer wartet auf Geld') return ['feed',p.state]
   }
   if(!s.feeder.qty&&s.presses.some(p=>p.made<s.job.qty&&(p.state==='Material fehlt'||p.state==='Wartet auf Lager'))) {
@@ -193,12 +195,20 @@ function partsTarget(s,type) {
   if(!useJit(s)) return limit
 
   // Net off finished subassemblies before asking their suppliers for another batch.
-  const demand={}
-  const request=(id,n)=>{
-    for(const part of partLists[id]) demand[part]=(demand[part]||0)+Math.max(0,n-stores(s,componentFor(id,part)))
+  const demand={},kits={}
+  const request=(id,n,to)=>{
+    for(const part of partLists[id]) {
+      const source=componentFor(id,part)
+      const b=inputLoad(s,to,part)
+      const needed=Math.max(0,n-(b?.type===null?b.qty:0))
+      const available=kits[source]??freeKits(s,source)
+      const used=Math.min(needed,available)
+      kits[source]=available-used
+      demand[part]=(demand[part]||0)+needed-used
+    }
   }
-  if(s.job) request(s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)))
-  for(const l of s.lines) request(l.product,l.remaining-l.parts-l.packed-(l.transit||0))
+  if(s.job) request(s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)),0)
+  for(const l of s.lines) request(l.product,l.remaining-l.parts-l.packed-(l.transit||0),l.id)
   const required=k=>{
     let n=demand[k]||0
     for(const child in departments) if(departments[child][5]===k)

@@ -86,37 +86,56 @@ function materialRate(type) {
   const d=departments[type]
   return d[4]+(d[5]?materialRate(d[5]):0)
 }
-function missingParts(s,id) {
-  return partLists[id].filter(type=>!stores(s,componentFor(id,type))&&!s.network.parts[type])
+function missingParts(s,id,to) {
+  return partLists[id].filter(type=>!inputLoad(s,to,type)&&!freeKits(s,componentFor(id,type))&&!freeParts(s,type))
 }
-function partsCost(s,id) {
-  return Math.round(missingParts(s,id).reduce((sum,type)=>sum+purchasePrice(s,id,type),0)*100)/100
+function partsCost(s,id,to) {
+  return Math.round(missingParts(s,id,to).reduce((sum,type)=>sum+purchasePrice(s,id,type),0)*100)/100
 }
 function dockMissing(s,id) {
   return products[id].sector==='sea'&&!hasDock(s)
 }
-function processReady(s,p,needsStock,id=s.product) {
+function processReady(s,p,needsStock,id=s.product,to) {
   if(dockMissing(s,id)) {p.state='Baudock fehlt';return false}
   if(!id||!needsStock||p.made!==undefined&&(!s.job||p.made>=s.job.qty)) return true
-  const cost=partsCost(s,id)
+
+  // Wait for stock we already own. Only a genuinely missing part may be bought from outside.
+  if(to!==undefined) for(const type of partLists[id]) {
+    const b=inputLoad(s,to,type)
+    if(b?!readyQty(b):freeKits(s,componentFor(id,type))||freeParts(s,type)) {
+      const porter=to?s.workers.find(w=>w.serial===p.crew[0]):employee(s,5)
+      p.state=porter?.agent?.activity==='blockedParts'?'Wartet auf freien Weg':b?.carrying&&porter?'Teile unterwegs':'Wartet auf Lager'
+      return false
+    }
+  }
+  const cost=partsCost(s,id,to)
   if(!cost||s.network.buyParts&&s.money>=cost) return true
-  p.state=s.network.buyParts?'Zulieferer wartet auf Geld':'Fehlt · '+departments[missingParts(s,id)[0]][3]
+  p.state=s.network.buyParts?'Zulieferer wartet auf Geld':'Fehlt · '+departments[missingParts(s,id,to)[0]][3]
   return false
 }
-function consumeParts(s,id=s.product,press=s.presses[0]) {
+function consumeParts(s,id=s.product,press=s.presses[0],to) {
   recordWaste(s,id,1)
   if(!id) return
-  const fee=partsCost(s,id)
+  const fee=partsCost(s,id,to)
   if(fee) book(s,-fee,'Zulieferteile · '+products[id].name,'expense',equipmentPoint(press))
   for(const type of partLists[id]) {
-    const source=componentFor(id,type)
-    if(stores(s,source)) s.components[source]--
-    else if(s.network.parts[type]>0) s.network.parts[type]--
+    const load=inputLoad(s,to,type)
+    if(load) useLoad(s,load)
+    else if(to===undefined) {
+      const source=componentFor(id,type)
+      if(freeKits(s,source)) s.components[source]--
+      else if(freeParts(s,type)) {
+        s.network.parts[type]--
+        const shop=s.objects.find(o=>o.type===type&&o.output)
+        if(shop) shop.output--
+      }
+    }
   }
 }
 
 function assignDepartments(s,m) {
   const machines=s.objects.filter(o=>departments[o.type])
+  if(!s.partLoads) restorePartShelves(s,machines)
   s.departments=machines.length
   for(const w of s.workers) delete w.department
   if(!machines.length) return
@@ -132,7 +151,7 @@ function assignDepartments(s,m) {
     const w=pool.shift()
     if(!w) {o.status='Personal fehlt';continue}
     reserved.add(cell(...spot))
-    w.department={spot,type:o.type}
+    w.department={spot,type:o.type,receiver:-cell(o.x,o.y)}
     o.operator=w.serial
     o.status='Bedienung unterwegs'
   }
@@ -148,10 +167,13 @@ function departmentStatus(s,o,w) {
   if(o.buildUntil>s.time) return 'Umbau'
   if(o.stopped) return 'Ausgeschaltet'
   if(o.operator===undefined) return o.status||'Einrichtung'
+  if(w?.agent?.activity==='blockedParts') return 'Wartet auf freien Weg'
+  if(w?.agent?.activity==='getParts') return 'Teile abholen'
+  if(w?.agent?.activity==='moveParts') return 'Teile unterwegs'
   if(!atWork(w,'work')) return 'Bedienung unterwegs'
   if(s.incident||s.strike||s.fumes>90) return 'Stillstand'
   if((s.network.parts[o.type]||0)>=partsTarget(s,o.type)) return useJit(s)?'Wartet auf Abruf':'Fach voll'
-  if(input&&!s.network.parts[input]) return 'Fehlt · '+departments[input][3]
+  if(input&&!readyQty(inputLoad(s,-cell(o.x,o.y),input))) return freeParts(s,input)?'Wartet auf Lager':'Fehlt · '+departments[input][3]
   if(s.money<fee) return 'Betriebsmittel fehlen'
   return o.health<=0?'Wartung nötig':'Läuft'
 }
@@ -161,18 +183,18 @@ function runDepartments(s,dt) {
   for(const o of s.objects) {
     if(!departments[o.type]) continue
     if(o.buildUntil>s.time) {o.status='Umbau';continue}
-    sampleUsage(o,o.status==='Läuft'&&o.operator!==undefined,dt)
-    if(o.operator===undefined) continue
-    const w=s.workers.find(a=>a.serial===o.operator)
+    const w=o.operator===undefined?null:s.workers.find(a=>a.serial===o.operator)
     const [, , ,name,fee,input]=departments[o.type]
     o.status=departmentStatus(s,o,w)
+    sampleUsage(o,o.status==='Läuft',dt)
     if(o.status==='Läuft') {
       o.progress=(o.progress||0)+dt*airPace(s,w)*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
       if(o.progress>=1) {
         recordWaste(s,techProduct(departments[o.type][2]),1,o.type)
         o.worked=true
         o.progress--
-        if(input) parts[input]--
+        if(input) useLoad(s,inputLoad(s,-cell(o.x,o.y),input))
+        o.output=(o.output||0)+1
         parts[o.type]=(parts[o.type]||0)+1
         o.health=Math.max(0,o.health-.12)
         book(s,-fee,'Vorfertigung · '+name,'expense',equipmentPoint(o))

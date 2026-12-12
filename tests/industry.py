@@ -25,7 +25,7 @@ def play(engine):
             page.locator('[data-action="' + action + '"]').last.click()
 
         def reset():
-            js('panels.replaceChildren();state=startShift();state.money=30000;showSite(0);updateUI(true)')
+            js('panels.replaceChildren();state=startShift(state.identity);state.money=30000;showSite(0);updateUI(true)')
 
         def shot(name):
             assert not errors, errors[:2]
@@ -55,6 +55,7 @@ def play(engine):
         assert js("state.research.id===19")
         js("monthEnd(state);monthEnd(state);updateUI(true)")
         assert js("state.skills.includes(9)&&!hasTech(state,9)")
+        page.locator('#win-patents .title [data-action="close"]').click()
         click('ownBatch:9')
         assert js("state.orderQueue[0].internal&&state.orderQueue[0].qty===12")
 
@@ -102,6 +103,7 @@ def play(engine):
         click('research:18')
         js("for(let i=0;i<4;i++)monthEnd(state);state.available[0]=100;updateUI(true)")
         assert js("hasTech(state,18)&&!state.skills.includes(18)")
+        page.locator('#win-patents .title [data-action="close"]').click()
         click('panel:rail')
         click('railBuild')
         click('railOrder')
@@ -110,6 +112,28 @@ def play(engine):
         shot('train')
         js("restore(serialize(state));advanceRail(state,45);render(state)")
         assert js("!state.rail.train&&state.stock[0]===48")
+
+        # Inspect a frame on the way to the presses and follow the actual porter from the machine.
+        js("""()=>{
+            setSpeed(0)
+            panels.replaceChildren()
+            state=startShift(state.identity,1)
+            state.talks=state.network.buyParts=false
+            for(let i=0;i<5000;i++) {
+                tick(state,step/secondsPerDay)
+                const a=employee(state,5).agent
+                if(a.cargo==='trolley'&&a.frac>.55) break
+            }
+            showSite(0)
+            openPanel('press0')
+            render(state)
+            updateUI(true)
+        }""")
+        assert js("inputLoad(state,0,'join').carrying>0 && state.presses.every(p=>!p.made)")
+        press = page.locator('#win-press0')
+        assert 'Teile unterwegs' in press.inner_text()
+        press.locator('[data-action^="worker:"]').click()
+        assert 'Schweißrahmen' in page.locator('#win-worker').inner_text()
         assert not errors, errors[:3]
         print(engine.name, 'industry OK')
 

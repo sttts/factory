@@ -384,6 +384,7 @@ function sellBuilding(s,o) {
 }
 function releaseBuilding(s,o) {
   if(o.lineId) retireLine(s,o.lineId)
+  if(s.partLoads&&departments[o.type]) s.partLoads=s.partLoads.filter(b=>b.to!==-cell(o.x,o.y))
   book(s,valueOf(s,o),'Verkauf · '+buildables[o.type][0],'capital',equipmentPoint(o))
   s.assetValue-=o.cost
   s.objects.splice(s.objects.indexOf(o),1)
