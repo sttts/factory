@@ -45,17 +45,22 @@ function goods(id,x,y,z,t=0) {
   })
 }
 
+// The trolley unloads onto the first bench. The two tables share the visible stock.
+function benchStock(s,i) {
+  return Math.ceil((Math.min(stages.pack.base,s.waiting)-i)/2)
+}
+
 // A pair of bare stampings becomes a finished item on the last third of a packing stroke.
 function packingBench(s,i) {
   const x=0
-  const waiting=Math.ceil((Math.min(stages.pack.base,s.waiting)-i)/2)
+  const waiting=benchStock(s,i)
   const ready=Math.ceil((s.packed-(s.atLift||0)-(s.toLift||0)-i)/2)
-  const stroke=waiting&&i===0?Math.max(0,(s.packing-.65)/.35):0
+  const stroke=waiting&&i===0?Math.max(0,1-motionSeconds(1-s.packing)/.35):0
   const large=s.product>=classicCount
   for(let n=0;n<Math.min(8,waiting);n++) {
     const z=.9+.118*(Math.min(8,waiting)-1-n)
     if(!n&&stroke) {
-      goods(s.product,x+.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),s.time)
+      goods(s.product,x+.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),motionTime(s))
     } else if(large) {
       componentTray(s.product,x+.34,5.6,z)
     } else {
@@ -74,11 +79,11 @@ function packingBench(s,i) {
         ctx.fillText(ready-1,0,3)
       })
     }
-    goods(s.product,x+1.1,5.6,.91,s.time)
+    goods(s.product,x+1.1,5.6,.91,motionTime(s))
   } else {
     for(let j=0;j<Math.min(ready,s.product<3?8:4);j++) {
       const z=.9+Math.floor(j/2)*(s.product<3?.2:.48)
-      goods(s.product,x+.94+(j%2)*.53,5.56,z,s.time)
+      goods(s.product,x+.94+(j%2)*.53,5.56,z,motionTime(s))
     }
   }
   if(!large||ready<=1) at(x+1.57,5.23,.89,()=>{
@@ -157,8 +162,8 @@ function flatbed() {
 // Unload by hoist. The suspended load arrives at the stockpile when its stock entry is booked.
 function receiving(s,enqueue,depthAt) {
   const order=s.purchase
-  const left=order?order.arrives-s.time:0
-  const since=s.time-s.lastReceipt
+  const left=order?motionSeconds(order.arrives-s.time):0
+  const since=motionSeconds(s.time-s.lastReceipt)
   if(!order&&since>4) return
   const travel=order?Math.max(0,left-1.6):Math.max(0,since-.88)
   if(travel>3.9) return

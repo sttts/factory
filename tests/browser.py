@@ -74,7 +74,7 @@ def check_traffic(page):
     for month in (0, 400):
         for x,y,time in [(0,19,(33-1.75-.28)/2.35),(20,5,(1.75+2.72)/2.35)]:
             region=page.evaluate("""([x,y,time,month])=>{
-                state.time=time
+                state.time=time/secondsPerDay
                 state.month=savedMonth=month
                 const [u,v]=iso(x,y)
                 Object.assign(camera,{u,v:v-(x===0?84:144),zoom:2})

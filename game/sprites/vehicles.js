@@ -75,7 +75,7 @@ function forklift(s) {
 
   // The forks point down the negative X axis, away from the viewer even when reversing.
   for(const v of [-.28,.13]) block(x-1.81,y+v,z,.87,.1,.07,darkSteel)
-  pallet(x-1.78,y-.41,z+.07,s.lift.load,s.product,s.time)
+  pallet(x-1.78,y-.41,z+.07,s.lift.load,s.product,motionTime(s))
   block(x-1.01,y-.36,z,.07,.75,.49,steel)
   for(const v of [-.38,.29]) block(x-.94,y+v,.12,.087,.1,1.94,darkSteel)
   pipe([...iso(x-.91,y,.23),...iso(x-.91,y,1.89)],2)
@@ -115,14 +115,14 @@ function forklift(s) {
       limb([-2,1,-14,-2,-18,4],crew[driver.look][2],7)
       oval(-20,5,5,2.7,'#65412e',ink,1.5)
     })
-    person(driver.look,x-.15,y,s.time,-1,'drive',0,0,.315,0,year(s)>=1985,null,false,reversing)
+    person(driver.look,x-.15,y,motionTime(s),-1,'drive',0,0,.315,0,year(s)>=1985,null,false,reversing)
   }
   block(x+.18,y-.39,.64,.12,.8,.54,darkSteel)
   cabPosts(.37)
   block(x-.69,y-.51,roof,1.36,1.08,.085,gold)
   for(let i=0;i<3;i++) tile(x-.5,y-.4+.3*i,roof+.09,.96,.13,'#c18220',ink,.8)
   at(x+.15,y,roof+.13,() => {
-    const on=s.lift.progress&&Math.sin(s.time*9)>.3
+    const on=s.lift.progress&&Math.sin(motionTime(s)*9)>.3
     if(on) dot(0,-5,13,'#ffd44b80',null)
     rect(-5,-9,10,9,on?'#fff5b4':'#ed7119',ink,1.7,4)
     rect(-6,-2,12,3,'#344552',ink,1)
@@ -221,8 +221,7 @@ function cyclist(x) {
 }
 
 // The emergency crew arrives through the side gate with a rotating beacon and a ladder.
-function fireEngine(s) {
-  const age=s.time-s.incident.until+24
+function fireEngine(s,age) {
   const x=7.65+Math.max(0,5-age)**2*.66
   const y=10.88
   shade(x,y,3.8,1.52)
@@ -246,7 +245,7 @@ function fireEngine(s) {
   if(age>5) {
     const progress=Math.min(1,(age-5)*.24)
     const fx=7.65-2*progress
-    person(8,fx,12,s.time,-1,progress<1?'walk':'work',progress*23,.65,0,0,true)
+    person(8,fx,12,motionTime(s),-1,progress<1?'walk':'work',progress*23,.65,0,0,true)
     const start=iso(fx,12,.87)
     line([...iso(x+1.4,y+1.48,.3),...iso(fx+1,12.3,.04),...start],'#af451e',4)
     if(progress===1) {

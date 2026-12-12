@@ -31,8 +31,13 @@ def play(engine):
             assert not errors, errors[:2]
             page.screenshot(path='/private/tmp/factory-district-'+engine.name+'-'+name+'.png')
 
-        def run(seconds):
-            js('n=>{for(let i=0;i<60*n;i++)tick(state);render(state);updateUI(true)}',seconds)
+        def run(*, days=0, seconds=0):
+            js("""([days,seconds])=>{
+                const total=motionSeconds(days)+seconds
+                for(let i=0;i<60*total;i++) tick(state,step/secondsPerDay)
+                render(state)
+                updateUI(true)
+            }""", [days, seconds])
 
         def at(x,y):
             pos = js('''([x,y])=>{
@@ -53,18 +58,18 @@ def play(engine):
         click('visit:1')
         click('adjust:-50')
         click('bid')
-        run(5)
+        run(days=5)
         assert js('!state.network.plants[0].owned && state.network.plants[0].counter===451')
         shot('offer')
         click('counterBid')
-        run(5)
+        run(days=5)
         assert js('state.network.plants[0].owned&&state.money===49')
         click('shipFrom:1')
         click('drive')
-        run(3)
+        run(seconds=3)
         assert js('state.network.trips.length===1 && state.network.plants[0].stock[0]===18')
         shot('drive')
-        run(8)
+        run(seconds=8)
         assert js('state.network.mileage===1&&state.network.trips[0].returning')
         click('shuttle')
         assert js('state.network.routes.length===1')
@@ -99,7 +104,7 @@ def play(engine):
         click('research:1')
         assert js('state.research.id===1')
         page.keyboard.press('Escape')
-        run(61)
+        run(days=61)
         assert js('state.skills.includes(1)')
         page.locator('header [data-panel=order]').click()
         click('panel:parts')
@@ -130,7 +135,7 @@ def play(engine):
         js('state.network.upgrades.push(14,17);updateUI(true)')
         click('productionMode:jit')
         assert js('useJit(state)&&!state.paceStation')
-        run(15)
+        run(days=15)
         shot('jit')
         assert not errors, errors[:2]
         print(engine.name, 'district OK')

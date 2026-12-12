@@ -227,7 +227,7 @@ function walk(s,w,m,dt) {
     m.busy[cell(a.x+a.dx,a.y+a.dy)]++
   }
   const pace=(w.trait===4?2.45:1.75)+(w.serial%5)*.064
-  const distance=Math.min(1-a.frac,dt*pace*(m.costs[cell(a.x,a.y)]===5?1.32:1))
+  const distance=Math.min(1-a.frac,motionSeconds(dt)*pace*(m.costs[cell(a.x,a.y)]===5?1.32:1))
   a.frac+=distance
   a.distance+=distance
   if(a.frac>=1) {

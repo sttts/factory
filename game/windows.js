@@ -436,7 +436,7 @@ function panelText(id,s) {
   switch(id) {
     case 'cart':
       return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+row('Transport',employee(s,2)?.name||'Unbesetzt')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
-        paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
+        paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
         group(button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))+
         machineUpgrades(s,{type:'cart'})
     case 'build': return buildPanel(s)

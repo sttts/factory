@@ -16,7 +16,7 @@ function openDeal({panel,id}) {
 function dealClock(left) {
   if(left===null) return ''
   if(!left) return '0:00'
-  const seconds=Math.max(1,Math.ceil(left/(speed||1)))
+  const seconds=secondsLeft(left)
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 }
 

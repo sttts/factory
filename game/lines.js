@@ -92,7 +92,7 @@ function lineGoal(s,w) {
 }
 
 function operateLines(s,dt) {
-  handlePickups(s,dt)
+  handlePickups(s,motionSeconds(dt))
   if(!s.lines.length) return
   const employees=new Map(s.workers.filter(w=>w.lineId).map(w=>[w.serial,w]))
   for(const l of s.lines) {

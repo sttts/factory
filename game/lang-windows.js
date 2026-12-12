@@ -258,6 +258,7 @@ Jetzt verkaufen|Sell now|Vendre|Vendi ora|Vender ahora|今すぐ売却|立即出
 Ladung|Load|Chargement|Carico|Carga|積み荷|载货
 {0} Paar|{0} pairs|{0} paires|{0} paia|{0} pares|{0}組|{0} 对
 Der Durchgang ist blockiert.|The passage is blocked.|Le passage est bloqué.|Il passaggio è bloccato.|El paso está bloqueado.|通路がふさがっています。|通道堵住了。
+Teile am Packtisch abladen|Unloading parts at the packing table|Déchargement des pièces à la table d’emballage|Scarico dei pezzi al banco d’imballaggio|Descargando piezas en la mesa de embalaje|梱包台に部品を降ろしています|正在包装台卸下零件
 Unterwegs zum Packtisch|Heading to the packing table|Vers la table d’emballage|Verso il banco d’imballaggio|Hacia la mesa de embalaje|梱包台へ移動中|正前往包装台
 Unterwegs zu den Pressen|Heading to the presses|Vers les presses|Verso le presse|Hacia las prensas|プレス機へ移動中|正前往冲床
 Pausen regeln|Set breaks|Régler les pauses|Gestisci pause|Fijar descansos|休憩の設定|安排休息

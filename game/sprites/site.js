@@ -264,7 +264,7 @@ function pillar(x,y,grade) {
 
 // A fence is deeper than the yard, but shallower than the adjacent traffic lane.
 function yardEdges(s,enqueue,target) {
-  const t=s.time
+  const t=motionTime(s)
   const f=s.perimeter?.level===target?assemblyProgress(s,s.perimeter):1
   const front=Math.floor(f*14)
   function rose(x,y,grade) {
@@ -301,7 +301,7 @@ function yardEdges(s,enqueue,target) {
 
 // Small background motions have their own clocks and freeze with the shift.
 function workshopDetails(s) {
-  const t=s.time
+  const t=motionTime(s)
   face(2.65,.24,2.26,1,()=>{
     ctx.rotate(Math.floor(t)*Math.PI/30)
     line([0,2,0,-16],'#b62f22',1.4)
@@ -358,6 +358,6 @@ function loadingCart(s) {
   for(const u of [.1,.73]) wheel(x+u,y+.79,.105,5,0)
   block(x,y,.14,.82,.82,.09,gold)
   const n=s.atLift||0
-  pallet(x,y,.34,Math.min(n,12),s.product,s.time)
+  pallet(x,y,.34,Math.min(n,12),s.product,motionTime(s))
   hitBox('order',x+.37,y+.37,-.22,68,84,'Übergabe an den Stapler',n+' Stück bereit · '+(s.toLift||0)+' unterwegs')
 }

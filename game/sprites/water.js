@@ -4,7 +4,7 @@
 function waterDevice(s,o) {
   const w=s.water,type=o.type
   const active=type==='well'?w.well:type==='filter'?w.current.filtered>0:w.current.treated>0
-  const t=active?s.time:0
+  const t=active?motionTime(s):0
   at(o.x,o.y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
     block(.04,.04,0,1.92,.92,.19,darkSteel)

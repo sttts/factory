@@ -37,7 +37,7 @@ test('the seller rechecks funds, unowned works cannot dispatch and incoming stoc
     const cargo=s.network.trips[0].qty
     const change=before-wealth(s)
     const space=storage(s).free
-    for(let i=0;i<60*15;i++)tick(s)
+    for(let i=0;i<60*15;i++)tick(s,step/secondsPerDay)
     ;[refused,cargo,change,space,s.network.mileage,s.network.trips[0].returning,p.stock[0]]
   `)
   assert.deepEqual([...results],[true,4,3,0,1,true,20])
@@ -58,7 +58,7 @@ test('all road paths are continuous between the four gates and cargo arrives exa
     }
     s.money=2000
     dispatchTrip(s,1,3,0,1)
-    for(let i=0;i<300;i++)tick(s)
+    for(let i=0;i<300;i++)tick(s,step/secondsPerDay)
     const copy=deserialize(serialize(s))
     for(let i=0;i<60*52;i++){tick(s);tick(copy)}
     ;[s.network.mileage,plantAt(s,3).stock[0],s.network.trips.length,serialize(copy)===serialize(s)]

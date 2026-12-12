@@ -333,7 +333,7 @@ function parkDirectorCar(s,capital,sky,enqueue) {
   })
   if(s.visit) return
   enqueue(a+b,()=>{
-    at(a,b,0,()=>parkedCar(car,s.time,sky,.9))
+    at(a,b,0,()=>parkedCar(car,motionTime(s),sky,.9))
 
     // A chain of small targets along the body leaves the pavement beside it clickable.
     for(const offset of [0,-.8,.8]) {

@@ -245,7 +245,7 @@ function freeStock(s,from,m) {
   return Math.max(0,availableBlanks(s,m)-reserved)
 }
 
-const loadingDays=1
+const loadingSeconds=1
 const vehicles=[
   {name:'Kombi',lot:6,speed:3.3,cost:1},
   {name:'Lastwagen',lot:24,speed:2.1,cost:3}
@@ -283,7 +283,7 @@ function dispatchTrip(s,from,to,material,type) {
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate)
-  n.trips.push({from,to,material,qty,type,leg:0,offset:0,wait:loadingDays,returning:false})
+  n.trips.push({from,to,material,qty,type,leg:0,offset:0,wait:loadingSeconds,returning:false})
   announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.')
   return true
 }
@@ -398,6 +398,7 @@ function submitTender(s,discount) {
   announce(s,n.decision)
 }
 
+// Workshop output is budgeted per month. Freight runs at the vehicle's speed in tiles per second.
 function advanceNetwork(s,dt) {
   const n=s.network
   if(n.holiday==='offen') holidayDelivery(s)
@@ -427,8 +428,8 @@ function advanceNetwork(s,dt) {
     const issue=s.news[0]
     if(issue.month===s.month&&issue.finance) issue.finance.quotes=regionalQuotes(s)
   }
-  for(let i=n.trips.length-1;i>=0;i--) drive(s,n.trips[i],dt)
-
+  const seconds=motionSeconds(dt)
+  for(let i=n.trips.length-1;i>=0;i--) drive(s,n.trips[i],seconds)
 }
 function hasTech(s,id) {
   const product=techProduct(id)

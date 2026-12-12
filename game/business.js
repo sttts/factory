@@ -19,16 +19,19 @@ function deliveryClock(trip) {
     if(i<leg) covered+=length
   }
   const left=Math.max(0,wait)+(distance-covered)/vehicles[type].speed
-  return {left,duration:loadingDays+distance/vehicles[type].speed}
+  return {left,duration:loadingSeconds+distance/vehicles[type].speed}
 }
 
 // Only the interface applies the player's game speed to the remaining seconds.
 function businessItems(s) {
   const items=[]
-  const add=(key,title,detail,panel,end=null,start=null,id)=>{
-    const left=end===null?null:Math.max(0,end-s.time)*secondsPerDay
-    const duration=start===null?null:Math.max(left,(end-start)*secondsPerDay)
+  const timed=(key,title,detail,panel,left,duration,id)=>{
     items.push({key,title,detail,panel,left,duration,id})
+  }
+  const add=(key,title,detail,panel,end=null,start=null,id)=>{
+    const left=end===null?null:motionSeconds(Math.max(0,end-s.time))
+    const duration=start===null?null:Math.max(left,motionSeconds(end-start))
+    timed(key,title,detail,panel,left,duration,id)
   }
 
   // Dispatch is on time through the last day of the promised month. Spot sales and in-house batches have no deadline.
@@ -48,7 +51,7 @@ function businessItems(s) {
     const title=v.stage==='back'?'Rückfahrt':v.stage==='meeting'&&!v.result?'Verhandeln':'Geschäftsbesuch'
     const detail=visitRoles[v.kind]+' · '+sites[v.id].name
     if(v.stage==='meeting') add('visit',title,detail,'visit')
-    else add('visit',title,detail,'visit',s.time-v.elapsed+v.trip.total,s.time-v.elapsed)
+    else timed('visit',title,detail,'visit',v.trip.total-v.elapsed,v.trip.total)
   }
   for(const p of n.plants) {
     const bid=p.offer
@@ -100,12 +103,12 @@ function businessItems(s) {
   }
   if(t&&t.unloaded<t.cars) {
     const drop=railRun+(t.cars-1+railDrop)*railCycle
-    add('rail',railStage(s,t),material(railInbound(s),t.product),'rail',s.time-t.elapsed+drop,s.time-t.elapsed)
+    timed('rail',railStage(s,t),material(railInbound(s),t.product),'rail',drop-t.elapsed,drop)
   }
   for(const trip of n.trips) if(!trip.returning) {
     const {left,duration}=deliveryClock(trip)
     const detail=material(trip.qty,trip.material)+' → '+addresses[trip.to].town
-    add('trip:'+trip.from+':'+trip.to,'Werksverkehr',detail,'fleet',s.time+left,s.time+left-duration)
+    timed('trip:'+trip.from+':'+trip.to,'Werksverkehr',detail,'fleet',left,duration)
   }
   return items
 }

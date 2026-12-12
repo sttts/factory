@@ -321,8 +321,8 @@ function visitCar(s,pose,sky) {
     directorSprite(directorCars[model])
     if(rear) cached('tail-'+model,-114,-98,228,160,()=>visitTail(model),2)
     if(model===4) {
-      if(rear) local(167,-59,()=>directorPennant(-s.time))
-      else directorPennant(s.time)
+      if(rear) local(167,-59,()=>directorPennant(-motionTime(s)))
+      else directorPennant(motionTime(s))
     }
     if(moving) {
       const axle=[34,34,39,47,55][model],b=[27,27,28,31,31][model]
@@ -371,6 +371,7 @@ function visitDirector(s,pose,g,tier) {
   const {x,y,z,stage,seat,distance}=pose
   if(seat>=.76) return
   const talk=stage==='meeting'
+  const t=motionTime(s)
   const [u,v]=g.gate.host
   const facing=talk?Math.sign(u-x-v+y):Math.sign(pose.vx-pose.vy)||-1
   const stride=distance*5.25
@@ -384,7 +385,7 @@ function visitDirector(s,pose,g,tier) {
       ctx.rect(-40,-113,80,113-seat*51)
       ctx.clip()
     }
-    const bob=Math.abs(sway)*2+Math.sin(s.time*3)*.74+seat*9
+    const bob=Math.abs(sway)*2+Math.sin(t*3)*.74+seat*9
     for(const a of [-1,1]) {
       const lifted=talk?0:Math.max(0,a*Math.cos(stride))*5
       const foot=a*5-a*sway*10.6
@@ -393,17 +394,17 @@ function visitDirector(s,pose,g,tier) {
       line([foot-6,-4-lifted,foot-4,-5-lifted],'#ffdd9e',.9)
     }
     local(0,-38+bob,()=>{
-      const extend=talk?Math.sin(s.time*4)*4:sway*7
+      const extend=talk?Math.sin(t*4)*4:sway*7
       limb([-9,-7,-15,2,-19+extend,talk?-4:7],jacket,8)
       oval(-19+extend,talk?-4:7,5,4,'#ffb480')
-      if(tier>=11) jewel(-20+extend,talk?-4:7,s.time)
+      if(tier>=11) jewel(-20+extend,talk?-4:7,t)
       oval(0,0,17.5,19,jacket,ink,2)
       poly([-12,-16,6,-16,-4,1],tier?'#fff5d5':'#e4d3b9',ink,1.2)
       poly([-6,-13,-2,-13,-1,-4,-4,-1,-7,-4],'#c52d2b',ink,1)
       for(const y of [5,11]) dot(-3,y,1.1,tier>=6?'#ffe986':ink,null)
       if(tier>=8) line([-4,7,1,11,8,7],'#f6c355',1.45)
       local(0,-23,()=>{
-        ctx.rotate(.07*Math.sin(s.time*3))
+        ctx.rotate(.07*Math.sin(t*3))
         ctx.scale(.93,.93)
         directorHead(tier)
       })
@@ -484,7 +485,7 @@ function visitReception(s,g,enqueue) {
   }
   enqueue(receptionDepth(v.id,x,y)+.12,()=>{
     const facing=Math.sign(a-x-b+y)||1
-    person(look,x,y,s.time,facing,v.stage==='meeting'?'talk':'notes')
+    person(look,x,y,motionTime(s),facing,v.stage==='meeting'?'talk':'notes')
   })
 }
 

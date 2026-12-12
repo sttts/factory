@@ -162,9 +162,10 @@ function paintWorker(s,w,index,x,y) {
   const a=w.agent
   const task=atStation(a)?a.activity:a.wait?'wait':'walk'
   const press=task==='press'?s.presses[w.post]:null
-  let reach=.45+.4*Math.sin(s.time*4+w.serial)
-  if(press) reach=press.state==='Läuft'?Math.cos(press.phase*Math.PI)**4:press.service>0?reach:0
-  if(task==='pack') reach=s.waiting?.5+.48*Math.sin(s.packing*6.28):.12
+  const t=motionTime(s)
+  let reach=.45+.4*Math.sin(t*4+w.serial)
+  if(press) reach=press.state==='Läuft'?Math.cos(motionPhase(press.phase)*Math.PI)**4:press.service>0?reach:0
+  if(task==='pack') reach=s.waiting?.5+.48*Math.sin(motionPhase(s.packing)*6.28):.12
   let pose=press?'work':task==='assist'?'pack':task
   if(task==='work'&&a.task==='Wartet die Presse') pose='repair'
   if(w.job==='Forschung'&&pose==='work') pose='notes'
@@ -187,10 +188,10 @@ function paintWorker(s,w,index,x,y) {
   const back=task==='walk'&&a.dx+a.dy<0
   const air=workerAir(s,w)
   if(s.workers.length<=60||cargo||w.post>=0||air[0]>=coughLevel||air[1]>=sweatLevel) {
-    person(w.look,x+offset,y,s.time,a.face,pose,stride,reach,0,variant,modern,cargo,back,false,air)
+    person(w.look,x+offset,y,t,a.face,pose,stride,reach,0,variant,modern,cargo,back,false,air)
   } else {
     // At large headcounts cache the character's gait rather than painting each limb thousands of times.
-    const phase=pose==='idle'?Math.floor(s.time*3)%3*4:Math.floor((pose==='walk'?stride:s.time*3)*6/Math.PI)%12
+    const phase=pose==='idle'?Math.floor(t*3)%3*4:Math.floor((pose==='walk'?stride:t*3)*6/Math.PI)%12
     const mirror=pose==='idle'||pose==='walk'
     const facing=mirror?1:a.face
     const key=['actor',w.look,facing,pose,phase,variant,modern,back].join('-')
@@ -235,7 +236,7 @@ function drawFactory(s) {
   surroundings(s)
   drawEstate(s,enqueue,sky)
   drawTown(s,enqueue,sky)
-  traffic(s.time,year(s),enqueue,s)
+  traffic(motionTime(s),year(s),enqueue,s)
   for(const [x,y,w] of trees) {
     if(inDistrictView(x,y,w)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
   }
@@ -258,7 +259,7 @@ function drawFactory(s) {
 // Only sprites behind the factory's back walls belong to the rear layer.
 function depthAt(x,y) {return x+y-((x<0||y<0)&&x<16&&y<15?34:0)}
 function drawYard(s,enqueue,sky) {
-  const t=s.time
+  const t=motionTime(s)
   infrastructure(s)
   floorMarkings(s)
   hallAtmosphere(s,enqueue)
@@ -298,7 +299,7 @@ function drawYard(s,enqueue,sky) {
         hitBox('press'+i,p.x+1,p.y+1,-.77,100,81,'Fundament · '+p.name,'Ersatz kaufen')
         return
       }
-      if(p.buildUntil>t&&!p.buildFrom) {
+      if(p.buildUntil>s.time&&!p.buildFrom) {
         const f=assemblyProgress(s,p)
         assemblePart(p,f,()=>drawPress(p,t,false,year(s),s.product))
         hitBox('press'+i,p.x+1,p.y+1,-.82,134,204,p.name,workDetails(s,p))
@@ -319,7 +320,7 @@ function drawYard(s,enqueue,sky) {
       const {x,y}=byCart?{x:s.cart.x+.85,y:s.cart.y+1.6}:liftPosition(s)
       const u=byCart?x:x+1.25
       enqueue(u+y,()=>{
-        person(w.look,u,y,s.time,byCart?1:-1,w.pastime,0,0,0,0,year(s)>=1985,null,false,false,workerAir(s,w))
+        person(w.look,u,y,t,byCart?1:-1,w.pastime,0,0,0,0,year(s)>=1985,null,false,false,workerAir(s,w))
         hitBox('worker:'+index,u,y,-.25,56,74,w.name,activityName(w))
       })
     }
@@ -377,7 +378,7 @@ function drawYard(s,enqueue,sky) {
       hitBox('order',x,y,-1,185,136,'Linie '+pickup.line,pickup.qty+' Stück · '+pickup.customer)
     })
   }
-  const departure=t-s.lastShipment
+  const departure=motionSeconds(s.time-s.lastShipment)
   const [truckX,bayY]=shippingBay(s)
   const truckY=bayY+(departure<5?Math.min(departure,5-departure)**2*1.9:0)
   receiving(s,enqueue,depthAt)
@@ -400,8 +401,8 @@ function drawYard(s,enqueue,sky) {
     if(inDistrictView(pose.x+o.w/2,pose.y+o.d/2,232)) enqueue(depthAt(pose.x,pose.y)+(o.w+o.d)/2,()=>equipment(s,i,pose))
   }
   if(s.incident?.kind==='Feuer') {
-    const age=t-s.incident.until+24
-    enqueue(20+Math.max(0,5-age)**2*.66,()=>fireEngine(s))
+    const age=motionSeconds(s.time-s.incident.until+24)
+    enqueue(20+Math.max(0,5-age)**2*.66,()=>fireEngine(s,age))
   }
 }
 

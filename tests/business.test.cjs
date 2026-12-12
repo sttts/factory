@@ -82,7 +82,7 @@ test('auction extensions, counteroffers and appointments keep their own targets 
     ;[bid.panel,bid.id,bid.left,bid.detail.startsWith('Überboten'),offer.panel,offer.id,offer.left,
       counter.title,counter.duration,visit.panel,visit.left,meeting.left,item('visit').left]
   `)
-  assert.deepEqual([...result],['land',100,80,true,'plant',1,4,'Gegenangebot',null,'visit',39,null,51])
+  assert.deepEqual([...result],['land',100,80,true,'plant',1,4,'Gegenangebot',null,'visit',9.75,null,12.75])
 })
 
 test('cargo clocks track individual routes and drop off after delivery, including rail unloading',()=>{
@@ -103,5 +103,23 @@ test('cargo clocks track individual routes and drop off after delivery, includin
     ;[...trips.map(t=>t.key),Math.round(trips[0].left-after.left),Math.round(cargo.left),
       businessItems(s).some(t=>t.key==='trip:1:0'||t.key==='rail')]
   `)
-  assert.deepEqual([...result],['trip:1:0','trip:1:2',8,16,false])
+  assert.deepEqual([...result],['trip:1:0','trip:1:2',2,4,false])
+})
+
+test('train, car and truck each move for two seconds while only half a day passes',()=>{
+  const result=model(`
+    const s=startShift()
+    s.money=3000
+    plantAt(s,1).owned=true
+    dispatchTrip(s,1,0,0,0)
+    beginVisit(s,2,'sell')
+    s.rail={product:0,cars:2,received:0,train:{product:0,cars:2,unloaded:0,elapsed:0}}
+    const clocks=()=>Object.fromEntries(businessItems(s).map(b=>[b.key,b.left]))
+    const before=clocks()
+    for(let i=0;i<120;i++) tick(s,step/secondsPerDay)
+    const after=clocks()
+    const losses=['order','offers','trip:1:0','visit','rail'].map(k=>Math.round((before[k]-after[k])*100)/100)
+    ;[Math.round(s.time*100),Math.round(s.visit.elapsed*100),Math.round(s.rail.train.elapsed*100),...losses]
+  `)
+  assert.deepEqual([...result],[50,200,200,2,2,2,2,2])
 })

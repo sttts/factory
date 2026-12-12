@@ -127,10 +127,9 @@ function visitPanel(s) {
     const {total,toDoor,toCar,road}=v.trip
     const start=back?toDoor:toCar
     const step=v.elapsed<start?'Zum Wagen':v.elapsed<start+road?directorCars[v.car].name:back?'Zum Büro':'Zum Empfang'
-    const days=Math.ceil(total-v.elapsed)
     return row(back?'Rückfahrt':'Hinfahrt',step)+meter(v.elapsed/total*100)+
       paragraph(back?site.name+' → Stammwerk':'Stammwerk → '+site.name)+
-      row(visitRoles[v.kind],days===1?'1 Tag':days+' Tage')+
+      row(visitRoles[v.kind],secondsLeft(total-v.elapsed)+' s')+
       group(speed?'':button('Normaltempo','appointment:resume'),following===v?'':button('Mitfahren','appointment:follow'))
   }
   const terms=visitTerms(s)

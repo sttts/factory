@@ -114,7 +114,9 @@ function planBreak(s,m) {
     const urgent=s.packed-s.atLift>=10||s.job&&s.delivered+s.packed+s.lift.load===s.job.qty
     if(!urgent&&atWork(a,'talk')&&atWork(b,'talk')) {
       pair.until??=now+pair.duration
-      if(!pair.talkId&&now<pair.until) {
+
+      // Allow a greeting before choosing a topic so the pair can see the queue forming behind them.
+      if(!pair.talkId&&now<pair.until&&now>=pair.until-pair.duration+1) {
         const place=pair.spots[0][0]===wallX&&pair.spots[0][1]===5?'door':'bench'
         pair.talkId=recordTalk(s,a,b,pair.until,place).id
       }

@@ -116,12 +116,13 @@ function roofCrew(s,p,vent) {
     for(const a of [x-.6,x+.63]) block(a,.88,0,.06,.06,2.72,darkSteel)
     block(x-.68,.45,2.54,1.56,.64,.1,wood)
   }
-  craftsperson(s.time,x-.26,.85,vent?2.65:3.1,1,vent)
+  craftsperson(motionTime(s),x-.26,.85,vent?2.65:3.1,1,vent)
   workSign(x,.5,vent?4.5:5.76,f,tr('Halle')+' '+p.level)
 }
 function drawPlant(s,p,x,y) {
   const site=sites[p.id]
   const level=activeHalls(s,p)
+  const t=motionTime(s)
   at(x,y,0,()=>{
     cached('works-'+p.id+'-'+level,-188,-184,440,440,()=>worksBuilding(site,level))
     if(p.buildUntil>s.time) roofCrew(s,p,false)
@@ -131,7 +132,7 @@ function drawPlant(s,p,x,y) {
   if(p.open) for(let j=0;j<level;j++) {
     at(x+4.49-j*.94,y+.5,5.3,()=>{
       for(let i=0;i<8;i++) {
-        const f=(i/8+s.time*.47+p.id*.13)%1
+        const f=(i/8+t*.47+p.id*.13)%1
         ctx.globalAlpha=.7*(1-f)
         dot(f*44+Math.sin(f*12)*5,-f*99,9+17*f,'#fffde6',null)
       }
@@ -140,8 +141,8 @@ function drawPlant(s,p,x,y) {
   const qty=p.stock[site.material]
   for(let i=0;i<Math.min(9,Math.ceil(qty/9));i++) crate(x+.15+(i%3)*.65,y+4.08,Math.floor(i/3)*.57,.61)
   if(p.open&&!receivingDirector(s,p.id)) {
-    const phase=s.time*2+p.id
-    person(site.look,x+3.83+.58*Math.sin(phase*.47),y+4.22,s.time,Math.cos(phase*.47)>0?1:-1,'walk',phase*2)
+    const phase=t*2+p.id
+    person(site.look,x+3.83+.58*Math.sin(phase*.47),y+4.22,t,Math.cos(phase*.47)>0?1:-1,'walk',phase*2)
   }
   hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,p.owned?qty+' × '+products[site.material].material:'Übernahme · '+mark(remainingPrice(p)))
   if(!inDistrictView(x+2.6,y+2,0)||building==='plot') return
@@ -168,7 +169,7 @@ function freightCar(s,t,pose) {
     const width=length-1.25
     block(left,b+.03,.68,width,1.07,truck?.24:.42,palette)
     if(!t.returning) for(let i=0;i<(truck?2:1);i++) crate(left+.12+i*.79,b+.14,truck?.94:1.1,.73)
-    for(const n of [a+.4,-a-.4]) wheel(n,.59,.28,13.4,s.time*direction*8)
+    for(const n of [a+.4,-a-.4]) wheel(n,.59,.28,13.4,motionTime(s)*direction*8)
     block(direction>0?-a-.05:a,b+.79,.51,.08,.23,.12,gold)
     local(0,-95,()=>{
       const label=tr(t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material)
@@ -214,6 +215,7 @@ function plantGate(s,p,x,y,sky,enqueue) {
   const {rank,car,gift,grade,tier}=plantStatus(s,p)
   const [left,right,length,scale]=forecourt(p.id)
   const target='site:'+p.id
+  const t=motionTime(s)
   for(const point of [left,right]) {
     const u=x+point[0],v=y+point[1],garden=point===left
     if(!inDistrictView(u,v,186)) continue
@@ -231,7 +233,7 @@ function plantGate(s,p,x,y,sky,enqueue) {
       })
     } else {
       enqueue(depth,()=>{
-        at(u,v,0,()=>parkedCar(car,s.time,sky,scale))
+        at(u,v,0,()=>parkedCar(car,t,sky,scale))
         hitBox(target,u,v,-.72*scale,159*scale,112*scale,'Dienstwagen · '+car.name,addresses[p.id].name)
       })
     }
@@ -243,7 +245,7 @@ function plantGate(s,p,x,y,sky,enqueue) {
         at(fx,fy,0,()=>cached('fence-south'+grade,-26,-42,52,86,()=>fence(0,0,1,grade)))
         if(i===0) pillar(fx-.12,end-.25,grade)
         if(i===length-1&&length===3) pillar(fx+.69,end-.25,grade)
-        if(rank>=4&&i===1) at(fx+.5,end,.7,()=>glint(0,0,s.time+p.id))
+        if(rank>=4&&i===1) at(fx+.5,end,.7,()=>glint(0,0,t+p.id))
       })
     }
   }
@@ -266,7 +268,7 @@ function worksGround(x,y,id,season,enqueue) {
 function drawConstruction(s,project,x,y) {
   const {id,site,opening,progress}=project
   const stage=Math.floor(progress*4)
-  const t=s.time
+  const t=motionTime(s)
   at(x,y,0,()=>{
     cached('new-works-'+stage,-359,-180,818,703,()=>{
       shade(.1,0,9.95,8.1)
@@ -400,7 +402,7 @@ function worksAnnex(s,p,x,y) {
       face(x+.73+i*1.16,y+1.5,3.6,1,()=>{
         dot(0,0,23,ink)
         dot(0,0,20,'#638294')
-        ctx.rotate(p.open?s.time*5:0)
+        ctx.rotate(p.open?motionTime(s)*5:0)
         for(let j=0;j<4;j++) {
           oval(0,11,4,8,'#e3eee4',ink,1)
           ctx.rotate(Math.PI/2)
@@ -410,7 +412,7 @@ function worksAnnex(s,p,x,y) {
     }
     block(x+3.8,y+3.35,3.08,.06,.06,1.82,darkSteel)
     at(x+3.84,y+3.38,4.87,()=>{
-      poly([0,0,47,-18,47,10+Math.sin(s.time*3)*6,0,26],'#fdb02a')
+      poly([0,0,47,-18,47,10+Math.sin(motionTime(s)*3)*6,0,26],'#fdb02a')
       poly([22,-4,12,10,21,9,16,19,32,1,23,3],ink)
     })
   }
@@ -425,7 +427,7 @@ function routeTrail(s) {
     line(points,'#2833448a',9)
     ctx.save()
     ctx.setLineDash([12,10])
-    ctx.lineDashOffset=-s.time*19
+    ctx.lineDashOffset=-motionTime(s)*19
     line(points,'#ffe253',5)
     ctx.restore()
   }
@@ -758,7 +760,7 @@ function productOnBench(p,site,progress,t,busy) {
 function drawWorkshop(s,p,x,y) {
   const site=siteFor(p)
   const busy=p.open&&(!p.owned||p.started)
-  const t=busy?s.time:0
+  const t=busy?motionTime(s):0
   const progress=p.owned?p.work:(t*site.lot/MONTH+.19*p.id)%1
   const color=['#9ce5df',site.color,'#264c4d']
   at(x,y,0,()=>{
@@ -833,7 +835,7 @@ function timberBench(t) {
 function drawShipyard(s,p,x,y) {
   const site=sites[p.id]
   const running=p.open&&(!p.owned||p.started)
-  const t=running?s.time:0
+  const t=running?motionTime(s):0
   at(x,y,0,()=>{
     const level=activeHalls(s,p)
     cached('yard-office-'+level,-193,-214,436,467,()=>{
@@ -901,6 +903,7 @@ function drawIndustrialLots(s,enqueue,sky) {
 
 function drawLotSign(s,lot,x,y,yard) {
   const [label,price]=lotSummary(s,lot)
+  const t=motionTime(s)
   const bidding=lot.id===s.network.auction?.id
   const color=bidding?'#b84529':yard?'#635446':'#19675c'
   at(x,y,0,()=>{
@@ -909,7 +912,7 @@ function drawLotSign(s,lot,x,y,yard) {
         plankPile(1.74,1.35+1.12*i,0,5)
         for(let j=0;j<3;j++) crate(6.6+j,1+i,0,.98)
       }
-      person(7,4.7+Math.sin(s.time)*1.13,3.8,s.time,Math.cos(s.time)>0?1:-1,'walk',s.time*6,0,0,0,false,'boxes')
+      person(7,4.7+Math.sin(t)*1.13,3.8,t,Math.cos(t)>0?1:-1,'walk',t*6,0,0,0,false,'boxes')
     }
     for(const u of [0,10]) for(const v of [0,10]) {
       block(u,v,0,.12,.12,.75,wood)
@@ -925,7 +928,7 @@ function drawLotSign(s,lot,x,y,yard) {
         rect(u,-112,10,116,gradient(u,0,u+10,0,'#ffe9a6','#a55f32'),ink,2)
         line([u+4,-28,u+4,-5],'#954525',1)
       }
-      const wave=Math.sin(s.time*3+lot.id)*4
+      const wave=Math.sin(t*3+lot.id)*4
       line([-58,-112,-58,-149],ink,3)
       poly([-57,-148,-35,-145+wave,-16,-145-wave,-26,-136-wave,-16,-128-wave,-35,-128+wave,-57,-131],'#e94d28',ink,1.6)
       dot(-58,-151,3.5,'#ffb91e')

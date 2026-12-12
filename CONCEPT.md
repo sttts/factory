@@ -425,7 +425,9 @@ Das Tageblatt kündigt die Änderungen an. Im Umweltfenster lassen sich Verbrauc
 
 Bei Normaltempo dauert ein Monat **2 Minuten** und ein Jahr **24 Minuten**. Bei doppeltem Tempo dauert der Monat eine Minute, bei vierfachem Tempo 30 Sekunden. Von 1950 bis 2025 vergehen damit je nach Tempo 30, 15 oder 7,5 Stunden. Danach geht es im selben Werk weiter. Pausen und die Zeit im Hintergrund zählen nicht mit.
 
-Der Kalender bestimmt Marktpreise, Lohntermine, Zinsen und Forschung. Wie viel Zeit eine sichtbare Schicht einnimmt, testen wir am Dosenauftrag. Erna soll in Ruhe einen Wagen durch die Halle schieben können. Größere Mengen stellen wir als Stapel mit ausgewiesener Stückzahl dar. Geliefert wird genau die Menge, die auf dem Lkw landet.
+Der Kalender bestimmt Marktpreise, Lohntermine, Zinsen, Forschung und Produktionsmengen. Für Wege und Animationen zählt die verstrichene Spielzeit in Sekunden. Bei 1× dauert ein Kalendertag vier Sekunden. In dieser Zeit läuft Erna etwa acht Felder weit. Wählt man 2× oder 4×, beschleunigt sich auch das Treiben auf dem Werksgelände. Eine Pause hält beides an.
+
+Die Bodenpresse formt einen Rohling in vier hörbaren Hüben. Erst beim Auswurf landet das Teil im Puffer. Am Packtisch lädt der Fahrer Boden und Deckel paarweise ab. Ein kurzer Transportweg lohnt sich, und ein voller Packtisch hält den Wagen weiterhin auf. Geliefert wird genau die Menge, die auf dem Lkw landet.
 
 ## Sprechstunde bei Bürgermeister Bruno Stempel
 

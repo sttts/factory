@@ -4,10 +4,11 @@
 function factoryWeather(s) {
   const month=(10+s.month)%12
   const season=Math.floor((month+1)%12/3)
-  const angle=s.time*Math.PI/60
+  const t=motionTime(s)
+  const angle=t*Math.PI/60
   const sun=Math.cos(angle)
   const night=Math.max(0,Math.min(1,.24-sun))
-  const shower=Math.max(0,-Math.cos(.25*s.time+.9*Math.sin(angle))-.28)
+  const shower=Math.max(0,-Math.cos(.25*t+.9*Math.sin(angle))-.28)
   return {season,night,dusk:Math.max(0,1-Math.abs(sun)*3),shower}
 }
 
@@ -52,7 +53,7 @@ function warmLight(x,y,z,r,power) {
 
 function paintWeather(s,sky) {
   const {night,dusk,season,shower}=sky
-  const t=s.time
+  const t=motionTime(s)
   const width=camera.width/camera.scale,height=camera.height/camera.scale
   const x=camera.u-width/2,y=camera.v-height/2
   if(dusk) rect(x,y,width,height,'rgba(255,131,49,'+dusk*.14+')',null)
@@ -166,7 +167,7 @@ function hallAtmosphere(s,enqueue) {
   for(const {x,y,k} of airPassages(s)) {
     const smog=s.air[k]?.[0]
     if(!smog||smog<60||!inDistrictView(x,y,160)) continue
-    const phase=s.time+k*.618
+    const phase=motionTime(s)+k*.618
     enqueue(x+y+1.6,()=>at(x+.5,y+.5,1.48,()=>{
       ctx.translate(Math.sin(phase)*10,Math.cos(phase*.75)*6)
       ctx.globalAlpha*=Math.min(.24,smog*.00046)

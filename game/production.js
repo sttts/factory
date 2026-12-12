@@ -208,7 +208,7 @@ function partsTarget(s,type) {
   return Math.min(required(type),4+limit-partCapacity)
 }
 
-// Smooth actual running time, independent of production speed, with a 12-second time constant.
+// Smooth actual running time, independent of production speed, over twelve game days.
 function sampleUsage(machine,working,dt) {
   const elapsed=Math.min(12,(machine.observed||0)+dt)
   machine.observed=elapsed
@@ -219,7 +219,7 @@ function sampleProduction(s,dt) {
   const gauge=s.gauge??={pack:{},lift:{},cart:{}}
   for(const p of s.presses) sampleUsage(p,!p.removed&&p.state==='Läuft'&&!p.service,dt)
   const open=s.job&&!s.incident&&!s.strike
-  sampleUsage(gauge.cart,open&&s.cart.next&&s.posts[2]!==null,dt)
+  sampleUsage(gauge.cart,open&&(s.cart.next||s.cart.handoff)&&s.posts[2]!==null,dt)
   sampleUsage(gauge.pack,open&&s.waiting&&s.packSpeed>0&&canPack(s),dt)
   sampleUsage(gauge.lift,open&&s.lift.progress&&s.posts[7]!==null,dt)
   if(s.time<(s.measureAt||0)) return

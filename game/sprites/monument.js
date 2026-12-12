@@ -73,6 +73,7 @@ function monument(s,gift,x,y,tier,target='office',scale=1) {
   if(!img.naturalWidth) return
   const h=width*img.naturalHeight/img.naturalWidth
   const r=width*.44+(tier>=16?7:0)+(tier===18?10:0)
+  const t=motionTime(s)
   const age=s.time-s.month*MONTH
   const newGift=target==='office'&&s.news[0].tribute===art&&age>=0
   const building=newGift&&age<8
@@ -84,7 +85,7 @@ function monument(s,gift,x,y,tier,target='office',scale=1) {
     const show=()=>local(0,-8,()=>sprite(art,0,0,width,.91))
     if(building) {
       assemblePart({x:-.5,y:-.5,w:1,d:1,height:h/unit},age/8,show)
-      craftsperson(s.time,.4,.91,0,1,false)
+      craftsperson(t,.4,.91,0,1,false)
       workSign(0,0,h/unit+.3,age/8,tr(gift.name))
       return
     }
@@ -96,11 +97,13 @@ function monument(s,gift,x,y,tier,target='office',scale=1) {
     ctx.textAlign='center'
     ctx.fillStyle='#653a14'
     ctx.fillText(tr('CHEF'),u*width,-8+v*h+width*.022,width*.174)
-    if(art!=='chef-stein') glint(width*.087,-8-h*.873,s.time)
-    if(art==='chef-gold') glint(-width*.322,-8-h*.872,s.time+1.6)
-    if(tier===18) coinFountain(s.time,r)
+    if(art!=='chef-stein') glint(width*.087,-8-h*.873,t)
+    if(art==='chef-gold') glint(-width*.322,-8-h*.872,t+1.6)
+    if(tier===18) coinFountain(t,r)
 
-    if(newGift&&age<14.5) unveiling(age-8,h)
+    // The scaffold follows the building schedule. Confetti falls at its usual speed.
+    const elapsed=motionSeconds(age-8)
+    if(newGift&&elapsed<6.5) unveiling(elapsed,h)
   })
   hitBox(target,x,y,-r*.45*scale/unit,width*.73*scale,(h*.93+r*.45+8)*scale,gift.name,'Gestiftet von der Belegschaft')
 }

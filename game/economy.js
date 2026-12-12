@@ -3,11 +3,15 @@
 // Prices are expressed in the game's fictional Mark. The calendar has twelve equal months.
 const MONTH = 30
 
-// Retain the saved calendar in game days. Only the wall clock and countdowns use seconds.
+// The saved calendar is in days. Walking, driving and animation use seconds at the selected speed.
 const secondsPerDay=120/MONTH
-function countdown(days) {
-  return Math.ceil(Math.max(0,days)*secondsPerDay/(speed||1))
-}
+const motionSeconds=days=>days*secondsPerDay
+const motionTime=s=>motionSeconds(s.time)
+const secondsLeft=seconds=>Math.ceil(Math.max(0,seconds)/(speed||1))
+const countdown=days=>secondsLeft(motionSeconds(days))
+
+// A machine can make several strokes per finished piece without multiplying output or wear.
+const motionPhase=progress=>motionSeconds(progress)%1
 const dates = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez']
 const cents=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})
 const unitMark=n=>cents.format(n)+' M'

@@ -697,11 +697,13 @@ function stationCabinet(colors) {
 function industryStation(s,o) {
   const [palette,draw]=industryStations[o.type]
   const running=o.status==='Läuft'&&!o.stopped
-  const p=o.progress||0
+  const progress=o.progress||0
   at(o.x,o.y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
     cached('cabinet-'+palette[1],-46,-42,136,124,()=>stationCabinet(palette))
-    draw(o.type,p,palette,running)
+
+    // Tooling repeats its stroke while the workpiece advances exactly once per cycle.
+    draw(o.type,motionPhase(progress),palette,running,progress)
 
     // The flywheels and arms retain their last position when a part or an operator is missing.
     face(.14,.92,.53,1,()=>{
@@ -748,10 +750,10 @@ function stationVapor(x,y,z,p,color) {
 }
 
 // A planked bed carries the workpiece past either an actual rotating saw or a thicknesser drum.
-function timberStation(type,p,paint,running) {
+function timberStation(type,p,paint,running,progress) {
   block(.08,.14,.66,1.8,.66,.08,wood)
   for(const a of [.13,.79]) block(.08,a,.74,1.78,.06,.12,darkSteel)
-  const slide=p*.78
+  const slide=progress*.78
   for(let i=0;i<2;i++) {
     block(.01+slide,.24+i*.23,.74,1.12,.22,.12,wood,ink,1)
     line([...iso(.07+slide,.36+i*.23,.86),...iso(.96+slide,.36+i*.23,.86)],'#bb7537',.9)
@@ -980,7 +982,7 @@ function pressStation(type,p,paint,running) {
   if(running&&p>.43&&p<.88) stationVapor(1.39,.56,1.05,p,'#e7e4dc')
 }
 
-function spindleStation(type,p,paint,running) {
+function spindleStation(type,p,paint,running,progress) {
   const a=p*Math.PI*2
   const print=type==='print', rim=type==='rim', board=type==='board'
   const stroke=.5-.5*Math.cos(a)
@@ -998,17 +1000,17 @@ function spindleStation(type,p,paint,running) {
     for(let i=0;i<6;i++) {
       const u=.29+i*.23
       tile(u,.33,.69,.095,.46,'#dfba5a',null)
-      if(i<=p*6) block(u,.48,.7,.15,.19,.09,darkSteel)
+      if(i<=progress*6) block(u,.48,.7,.15,.19,.09,darkSteel)
     }
   } else if(print) {
     for(const u of [.14,1.68]) block(u,.76,.66,.11,.11,1.25,darkSteel)
-    for(let i=0;i<=p*7;i++) block(.47,.35,.68+i*.061,.85,.39,.06,red,'#8e3f2a',.6)
+    for(let i=0;i<=progress*7;i++) block(.47,.35,.68+i*.061,.85,.39,.06,red,'#8e3f2a',.6)
     stationRotor(.3,.42,1.89,11,a,1,red[1])
   } else {
     block(.33,.31,.68,1.22,.44,.25,steel)
     tile(.41,.44,.94,stroke+.048,.09,'#556673',null)
   }
-  const head=print?1.01+.41*p:rim?1.58+.1*stroke:board?z-.18:z
+  const head=print?1.01+.41*progress:rim?1.58+.1*stroke:board?z-.18:z
   block(x,.15,1.7,.26,.52,.21,board?enamelIvory:paint)
   block(x+.05,.4,head,.15,.19,1.71-head,darkSteel)
   block(x+.025,.35,head-.07,.2,.29,.15,gold)

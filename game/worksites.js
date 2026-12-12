@@ -90,7 +90,7 @@ function siteBarrier(x,y,w,t) {
 
 function siteTeam(s,o,f) {
   const {x,y,w=2,d=2,type}=o
-  const t=s.time
+  const t=motionTime(s)
   const mechanic=!o.removed&&(!type||departments[type]||['press','fan','gen','crane','transformer','duct','conveyor'].includes(type))
   const raised=o.raised||type==='stack'||type==='wall'||type==='gate'||type==='pane'
   const big=w+d>=3&&!strokes.includes(type)

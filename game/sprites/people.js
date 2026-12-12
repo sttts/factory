@@ -298,10 +298,13 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
 function trolley(s) {
   const c=s.cart
   const x=c.x+.5,y=c.y+.5
-  const action=c.stopped?'wait':c.next?'push':'idle'
-  const driver=employee(s,2)
-  if(driver&&!evacuation(s)&&!(action==='idle'&&driver.pastime))
-    person(driver.look,x-c.heading*.57,y+c.heading*.57,s.time,c.heading,action,c.distance*5.6,0,0,0,year(s)>=1985,null,false,false,workerAir(s,driver))
+  const driver=evacuation(s)?null:employee(s,2)
+  const handoff=driver?c.handoff||0:0
+  const action=c.stopped?'wait':c.next?'push':handoff?'pack':'idle'
+  if(driver&&!(action==='idle'&&driver.pastime)) {
+    const reach=Math.sin(handoff*Math.PI*2)**2
+    person(driver.look,x-c.heading*.57,y+c.heading*.57,motionTime(s),c.heading,action,c.distance*5.6,reach,0,0,year(s)>=1985,null,false,false,workerAir(s,driver))
+  }
   at(x,y,0,() => {
     ctx.scale(c.heading,1)
     for(const u of [-14,12]) {
@@ -313,9 +316,24 @@ function trolley(s) {
     limb([-22,-7,-24,-27,-29,-29],'#b4d2d2',2)
     rect(-22,-12,44,6,'#da9e48',ink,1.4,2)
   })
+  const large=s.product>=classicCount
   for(let i=0;i<c.load;i++) {
-    tin(x-.12,y+.12,.29+i*.073,false,9)
-    tin(x+.12,y-.12,.29+i*.073,false,9)
+    let u=x,v=y,z=.29+i*(large?.09:.073),f=0
+
+    // The second reach lifts the top pair onto the actual, possibly rotated, packing bench.
+    if(i===c.load-1&&handoff>.5) {
+      const bench=s.fittings[1]
+      f=2*handoff-1
+      u+=f*(bench.x+(bench.rot?.56:.35)-x)
+      v+=f*(bench.y+(bench.rot?.35:.56)-y)
+      z+=f*(.9+.118*benchStock(s,0)-z)+.32*Math.sin(f*Math.PI)
+    }
+    if(large) componentTray(s.product,u,v,z)
+    else {
+      const offset=.12*(1-f)
+      tin(u-offset,v+offset,z,false,9)
+      tin(u+offset,v-offset,z+.061*f,false,9)
+    }
   }
 }
 
@@ -357,7 +375,8 @@ function conversation(s) {
     const words=show?speechLines(tr(lines[turn]),210):[]
     const half=show?Math.max(...words.map(line=>ctx.measureText(line).width))/2+11:19
     const h=show?words.length*16+11:24
-    const offset=Math.sin(s.time*4)*1.3
+    const t=motionTime(s)
+    const offset=Math.sin(t*4)*1.3
     ctx.translate(0,offset)
     const fill=side?'#ffe5ac':'#e3f9e4'
     rect(-half,-h,half*2,h,fill,ink,1.7,9)
@@ -367,7 +386,7 @@ function conversation(s) {
       ctx.textAlign='center'
       ctx.fillStyle=ink
       words.forEach((text,i)=>ctx.fillText(text,0,-h+18+i*16))
-    } else for(let i=0;i<3;i++) dot((i-1)*8,-11-Math.max(0,Math.sin(s.time*8-i))*3,2.1,ink,null)
+    } else for(let i=0;i<3;i++) dot((i-1)*8,-11-Math.max(0,Math.sin(t*8-i))*3,2.1,ink,null)
 
     // Keep the tap target usable even when the district view reduces the bubble to three dots.
     const height=Math.max(36,h+6)

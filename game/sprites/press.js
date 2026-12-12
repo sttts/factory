@@ -74,7 +74,7 @@ function pressBody() {
 function drawPress(p,t,vent=true,period=1950,product=0) {
   const blank=(x,y,z,r)=>product>=classicCount?componentTray(product,x,y,z):tin(x,y,z,false,r)
   const running=p.state==='Läuft'
-  const angle=p.phase*Math.PI*2
+  const angle=motionPhase(p.phase)*Math.PI*2
   const down=(1-Math.cos(angle))*.5
   const shake=running ? Math.pow(down,7)*(.6+(1-p.health/100)*1.8) : 0
   at(p.x,p.y,0,() => {
@@ -106,7 +106,8 @@ function drawPress(p,t,vent=true,period=1950,product=0) {
       })
     }
     if(running) {
-      const eject=Math.max(0,(p.phase-.71)/.29)
+      // Several strokes shape one blank. Only the last stroke releases it into the buffer.
+      const eject=Math.max(0,1-motionSeconds(1-p.phase)/.29)
       blank(1.26+eject*.34,1.08+eject*1.17,.87-eject*eject*.83+eject*Math.min(6,p.buffer)*.082,11)
       if(down>.89) at(1.28,1.09,.92,()=>{
         for(const a of [-1,1]) line([a*17,2,a*23,6],'#ffd454',2.4)
@@ -413,7 +414,7 @@ function office(t,tier,period,s) {
 function tooling(p,product,t) {
   if(product===0) return
   const working=p.state==='Läuft'
-  const f=p.phase*Math.PI*2
+  const f=motionPhase(p.phase)*Math.PI*2
   at(p.x+.79,p.y+.85,2.52,()=>{
     if(product===1) {
       rect(-13,-12,28,12,'#63757e',ink,2,2)

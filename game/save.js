@@ -156,6 +156,7 @@ function validateState(s,fail) {
   const extra=count(s,'buffer')*rackSize
   if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=stages.cart.base+extra)) fail()
   if(!Number.isFinite(s.cart.load)||s.cart.load<0||s.cart.load>6) fail()
+  if(s.cart.handoff!==undefined&&(!Number.isFinite(s.cart.handoff)||s.cart.handoff<0||s.cart.handoff>=1)) fail()
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
   if(!validRemodel(s)) fail()

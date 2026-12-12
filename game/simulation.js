@@ -164,9 +164,14 @@ function transport(s, dt) {
     const target = cartTarget(s)
     if (c.x === target[0] && c.y === target[1]) {
       if (c.load) {
-        const unload=Math.max(0,Math.min(c.load,bufferLimit(s,'pack')-s.waiting))
-        s.waiting+=unload
-        c.load-=unload
+        if(s.waiting>=bufferLimit(s,'pack')) return
+
+        // Sorting a pair at the bench is production work. Only the trip depends on travel speed.
+        c.handoff=(c.handoff||0)+dt/.9
+        if(c.handoff<1) return
+        c.handoff=0
+        s.waiting++
+        c.load--
         if(c.load) return
       } else {
         const batch = Math.min(6,...s.presses.map(p => p.buffer))
@@ -180,6 +185,9 @@ function transport(s, dt) {
         }
       }
     }
+
+    // A relocated bench can send the trolley back on the road mid-transfer.
+    c.handoff=0
     if(c.stopped&&s.chatting&&s.doors.size===1&&!s.gaps?.length&&!s.remodeled) {
       c.waits+=dt
       return
@@ -199,7 +207,7 @@ function transport(s, dt) {
     c.stopped = false
   }
   const dx = c.next[0]-c.x, dy = c.next[1]-c.y
-  const distance = Math.hypot(dx,dy), move = Math.min(distance,dt*1.94*s.travel)
+  const distance = Math.hypot(dx,dy), move = Math.min(distance,motionSeconds(dt)*1.94*s.travel)
   c.heading = Math.sign(dx-dy) || c.heading
   c.distance += move
   c.x += dx/distance*move
@@ -227,7 +235,7 @@ function ship(s, dt) {
   const lift = s.lift
   if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < s.job.qty) return
   const old = lift.progress
-  lift.progress += dt * s.liftSpeed * (crossing(s)?.35:1) / 9
+  lift.progress += motionSeconds(dt) * s.liftSpeed * (crossing(s)?.35:1) / 9
   if (old < .5 && lift.progress >= .5) {
     lift.load = Math.min(12,s.atLift)
     s.atLift -= lift.load
@@ -268,7 +276,7 @@ function updateSpeed(s) {
 
 function tick(s, dt = step) {
   if (s.lost) return
-  const before=s.time
+  const before=s.time,seconds=motionSeconds(dt)
   s.time+=dt
   finishWork(s)
   if (s.time>=(s.month+1)*MONTH) monthEnd(s)
@@ -277,9 +285,9 @@ function tick(s, dt = step) {
     s.revision++
     announce(s,'Die Störung ist behoben. Die Produktion läuft wieder an.')
   }
-  advanceRail(s,dt)
+  advanceRail(s,seconds)
   advanceNetwork(s,dt)
-  if(s.visit) advanceVisits(s,dt)
+  if(s.visit) advanceVisits(s,seconds)
   advanceStaff(s,dt)
   if(s.departments) runDepartments(s,dt)
   if (s.time>=(s.nextCheck||0)) {

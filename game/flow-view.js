@@ -6,7 +6,7 @@ function machineGauges(s,o,x,y,height) {
   const [smog,heat]=airAt(s,x,y)
   at(x,y,height,()=>{
     // Give each machine one rising column and keep the gauges legible in front of it.
-    const t=s.time+x*.81+y*.47
+    const t=motionTime(s)+x*.81+y*.47
     if(heat>280) local(-38,38,()=>heatShimmer(t,(heat-280)/800))
     if(smog>120) local(14,3,()=>smogDrift(t,(smog-120)/910))
     const k=Math.max(.78,Math.min(1.35,camera.scale))/camera.scale
@@ -30,7 +30,7 @@ function machineGauges(s,o,x,y,height) {
       for(let j=1;j<5;j++) line([-16+j*8.8,v,-16+j*8.8,v+6],'#15223680',.9)
     }
     if(critical) {
-      dot(33,-9,8,Math.sin(s.time*6)>0?'#d82d20':'#ff6238',ink,1.5)
+      dot(33,-9,8,Math.sin(motionTime(s)*6)>0?'#d82d20':'#ff6238',ink,1.5)
       ctx.textAlign='center'
       ctx.font='900 13px sans-serif'
       ctx.fillStyle='white'
@@ -100,7 +100,7 @@ function drawRackLink(s,o,queue) {
   ctx.save()
   line(points,ink,4)
   ctx.setLineDash([6,6])
-  ctx.lineDashOffset=-s.time*13
+  ctx.lineDashOffset=-motionTime(s)*13
   line(points,'#ffde5c',2.4)
   ctx.restore()
   local(...points.slice(-2),()=>{

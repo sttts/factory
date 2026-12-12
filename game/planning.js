@@ -92,7 +92,7 @@ function drawConnection(s,path,draft) {
   if(draft||overlay==='Abluft') {
     ctx.save()
     ctx.setLineDash([6,7])
-    ctx.lineDashOffset=-s.time*19
+    ctx.lineDashOffset=-motionTime(s)*19
     line(points.flat(),'#64ffe4',3)
     ctx.restore()
   }

@@ -10,11 +10,11 @@ function drawTable(o,s) {
 }
 function paintFitting(s,o,tier) {
   const {x,y,type}=o
-  if(type==='office') local(...iso(x-6,y),()=>office(s.time,tier,year(s),s))
+  if(type==='office') local(...iso(x-6,y),()=>office(motionTime(s),tier,year(s),s))
   else if(type==='shed') {
     shade(x,y,4,2)
     sprite('schuppen',x+1.9,y+1,440,.76)
-  } else if(type==='boiler') local(...iso(x+3.7,y-.92),()=>chimney(s.time,year(s),!floorPlan&&s.presses.some(p=>p.state==='Läuft')))
+  } else if(type==='boiler') local(...iso(x+3.7,y-.92),()=>chimney(motionTime(s),year(s),!floorPlan&&s.presses.some(p=>p.state==='Läuft')))
   else if(type==='bench') drawTable(o,s)
   else if(type==='cartons') local(...iso(x-10,y-1),()=>rack(s))
   else for(let i=0;i<3;i++) crate(x+i,y)
@@ -130,8 +130,9 @@ function blueprintPiece(o,hot,ghost=false) {
     else wall(x,y,1,side,1.88,false)
   } else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
   else if(!o.type) {
-    drawPress(o,s.time,false,year(s),s.product)
-    tooling(o,s.product,s.time)
+    const t=motionTime(s)
+    drawPress(o,t,false,year(s),s.product)
+    tooling(o,s.product,t)
   } else if(o.type==='tree') districtTree(x+.5,y+.5,132,factoryWeather(s).season)
   else if(o.type==='dock') {
     block(x,y,0,w,d,.18,steel)

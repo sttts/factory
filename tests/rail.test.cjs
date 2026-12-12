@@ -88,12 +88,12 @@ test('saving mid-unload preserves the manifest even if the next order changes',(
     buildRail(s)
     railAction(s,'railMaterial','2')
     railAction(s,'railOrder')
-    for(let i=0;i<60*20;i++)tick(s)
+    for(let i=0;i<60*20;i++)tick(s,step/secondsPerDay)
     railAction(s,'railMaterial','0')
     railAction(s,'railCars','1')
     const copy=deserialize(serialize(s))
     const halfway=copy.rail.train.unloaded===1&&copy.stock[2]===24
-    for(let i=0;i<60*25;i++) {tick(s);tick(copy)}
+    for(let i=0;i<60*25;i++) {tick(s,step/secondsPerDay);tick(copy,step/secondsPerDay)}
     ;[serialize(copy),serialize(s),halfway,s.stock[2],s.rail.received,s.rail.train]
   `)
   assert.deepEqual(JSON.parse(results[0]),JSON.parse(results[1]))

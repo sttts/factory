@@ -214,6 +214,20 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     flag.click()
     primary.click()
     assert js("overlay==='Abluft' && state.money===0.80") and page.locator('#win-overlays').is_visible()
+    # One real second moves the trolley and the lift at full speed, even at four seconds per day.
+    assert js("""()=>{
+      state=startShift(state.identity);remaining=0;setSpeed(1)
+      state.cart.load=2
+      state.atLift=state.packed=6
+      for(let i=0;i<60;i++) advanceClock(step)
+      const {time,cart,lift}=state
+      if(Math.abs(time-.25)>1e-6||cart.distance<1.8||cart.distance>2||Math.abs(lift.progress-1/9)>1e-6) return false
+      setSpeed(0)
+      const frozen=motionTime(state)
+      advanceClock(1)
+      return frozen===motionTime(state)&&Math.abs(frozen-1)<1e-6
+    }""")
+
     # Drive the real frame clock up to both sides of the first calendar boundary.
     for tempo, seconds in [(1, 120), (2, 60), (4, 30)]:
         assert js("""([tempo,seconds])=>{

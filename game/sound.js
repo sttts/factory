@@ -44,14 +44,15 @@ function note(x,y,frequency,end,duration,level,shape='sine',delay=0) {
 function soundFrame(s) {
   if(!audible||!speed) return
   const previous=previousSound
-  previousSound={time:s.time,phases:s.presses.map(p=>p.phase),lift:s.lift.load,receipt:s.lastReceipt,ship:s.lastShipment,news:s.month}
-  if(!previous||s.time<=previous.time||s.time-previous.time>1) return
+  const time=motionTime(s),phases=s.presses.map(p=>motionPhase(p.phase))
+  previousSound={time,phases,lift:s.lift.load,receipt:s.lastReceipt,ship:s.lastShipment,news:s.month}
+  if(!previous||time<=previous.time||time-previous.time>1) return
   if(s.incident?.kind==='Stromausfall') {
-    if(Math.floor(previous.time)<Math.floor(s.time)) note(3,0,1210,680,.075,.09,'triangle')
+    if(Math.floor(previous.time)<Math.floor(time)) note(3,0,1210,680,.075,.09,'triangle')
     return
   }
   for(const [i,p] of s.presses.entries()) {
-    if(previous.phases[i]<.5&&p.phase>=.5&&p.state==='Läuft') {
+    if(previous.phases[i]<.5&&phases[i]>=.5&&p.state==='Läuft') {
       note(p.x,p.y,139-i*23,36,.24,.14,'triangle')
       note(p.x,p.y,910+i*120,360,.11,.036,'square',.012)
       if(p.health<40) note(p.x,p.y,1343,616,.17,.028,'sawtooth',.09)

@@ -55,7 +55,7 @@ function shunter(s,x,t) {
       const px=u+Math.cos(phase)*5,py=v+Math.sin(phase)*6
       dot(px,py,1.6,'#ebcc8d',ink,.8)
     }
-    local(-72,-106,()=>engineSmoke(s.time,moving?(head?-41:41):7,40,moving?.53:.27))
+    local(-72,-106,()=>engineSmoke(motionTime(s),moving?(head?-41:41):7,40,moving?.53:.27))
     const color=head?'#fff3af':'#e83c27'
     for(const [u,v] of [[56,4],[87,-9]]) {
       const g=ctx.createRadialGradient(u,v,1,u,v,10)
@@ -278,18 +278,19 @@ function drawRail(s,enqueue,season) {
     const bridge={x:-.7,y:y-1.7,w:3.4,d:5.5,height:4}
     railHoist(t,(z,paint)=>enqueue(z,()=>assemblePart(bridge,Math.max(0,2*f-1),paint)),depth)
   } else railHoist(t,enqueue,depth)
-  if(f<1) enqueue(depth+end+.7,()=>craftsperson(s.time,end-.23,y+.93,.14,1,false))
+  const now=motionTime(s)
+  if(f<1) enqueue(depth+end+.7,()=>craftsperson(now,end-.23,y+.93,.14,1,false))
   enqueue(depth+15,()=>{
     const office=()=>at(10.4,y+1.28,0,()=>cached('freight-office',-156,-171,390,373,freightOffice))
     if(f<1) {
       assemblePart({x:10.4,y:y+1.28,w:4.4,d:2.54,height:4.2},f,office)
-      craftsperson(s.time,10.48,y+3.8,.32,1,true,2)
-      craftsperson(s.time,1.6,y+3.96,.32,-1,true,1)
+      craftsperson(now,10.48,y+3.8,.32,1,true,2)
+      craftsperson(now,1.6,y+3.96,.32,-1,true,1)
       workSign(2,y+2,4.35,f,tr('Güterbahnhof'))
     } else {
       office()
-      const phase=s.time*1.5
-      person(7,6.8+2.21*Math.sin(phase*.51),y+3.82,s.time,Math.cos(phase*.51)<0?-1:1,'walk',phase*4,0,.32)
+      const phase=now*1.5
+      person(7,6.8+2.21*Math.sin(phase*.51),y+3.82,now,Math.cos(phase*.51)<0?-1:1,'walk',phase*4,0,.32)
     }
     hitBox('rail',12.5,y+2.5,-1,292,229,'Güterbahnhof',railStage(s,t))
     hitBox('rail',-2,y+2,-.25,369,141,'Gleisanschluss',railStage(s,t))

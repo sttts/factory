@@ -2,7 +2,7 @@
 
 // Open water is drawn in short sections so the western reach disappears off-camera cheaply.
 function harborSurface(s) {
-  const t=s.time,p=s.water.pollution/100
+  const t=motionTime(s),p=s.water.pollution/100
   const water='hsl('+(186-p*111)+','+(62-p*21)+'%,'+(46-p*17)+'%)'
   tile(-100,24,0,104,9,water,null)
   floor(0,24,0,()=>{
@@ -117,7 +117,7 @@ function latticeCrane(t,x0,y0,quay=false) {
 }
 
 function dockConstruction(s) {
-  const t=s.time
+  const t=motionTime(s)
   if(!s.water.dock) {
     ctx.save()
     ctx.setLineDash([12,7])
@@ -156,7 +156,7 @@ function dockConstruction(s) {
 }
 
 function floatingDebris(s,x,y,i) {
-  const t=s.time
+  const t=motionTime(s)
   const fish=i%3!==0
   at(x,y,.045+.042*Math.sin(t*2.7+i),()=>{
     oval(0,4,fish?20:14,fish?4:6,'#27473b6b',null)
@@ -201,7 +201,7 @@ function harborWarning(x,y) {
 }
 
 function effluent(s) {
-  const t=s.time,dirt=s.water.current.dirt
+  const t=motionTime(s),dirt=s.water.current.dirt
   const flow=Math.min(1,dirt/13)
   const x=-1.52
   pipe([...iso(x,21.64,.15),...iso(x,21.64,.86),...iso(x,24.53,.86)],12)
@@ -231,7 +231,7 @@ function effluent(s) {
 }
 
 function drawHarbor(s,enqueue,season) {
-  const t=s.time
+  const t=motionTime(s)
   const [x,y]=unproject(camera.u,camera.v)
   const span=(camera.width/dx+camera.height/dy)/(4*camera.scale)
   // The eastern end of the quay is at (4, 23.61). Skip the water, reflections and cranes together.

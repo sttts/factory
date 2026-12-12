@@ -25,7 +25,7 @@ def check(engine):
 
         def run(seconds):
             js("""seconds=>{
-                for(let i=0;i<Math.ceil(seconds*60);i++)tick(state)
+                for(let i=0;i<Math.ceil(seconds*60);i++)tick(state,step/secondsPerDay)
                 scrollMap(.016)
                 render(state)
                 updateUI(true)
@@ -44,6 +44,11 @@ def check(engine):
         assert js("state.visit.stage==='out' && state.visit.carpet && following===state.visit")
         run(1.3)
         assert js("visitWhere(state).stage==='toCar' && hits.some(h=>h.id==='visit')")
+        assert js("""()=>{
+            const v=state.visit,remaining=v.trip.total-v.elapsed
+            return Math.abs(v.elapsed-1.3)<1e-6 && $('#win-visit').innerText.includes(Math.ceil(remaining)+' s') &&
+              $('[data-deal="visit"] b').innerText===dealClock(remaining)
+        }""")
         capture('treppe')
         run(js('state.visit.trip.toCar+state.visit.trip.road*.52-state.visit.elapsed'))
         assert js("visitWhere(state).stage==='road'")

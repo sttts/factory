@@ -120,10 +120,13 @@ def check(engine):
             s.skills.push(1,2)
             s.product=s.job.product=2
             s.stock[2]=120
-            s.feeder={product:2,qty:12}
             s.presses[1].speed=1.6
             s.money=1000
-            for(let i=0;i<60*15;i++) tick(s)
+
+            // Keep both presses supplied and the trolley moving so a jam cannot cool the hall.
+            s.feeder={product:2,qty:feederTarget(s)}
+            buildDoor(s,6)
+            for(let i=0;i<60*motionSeconds(15);i++) tick(s,step/secondsPerDay)
             focusInspection(s,'Abluft')
             render(s)
             personIndex=0

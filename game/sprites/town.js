@@ -108,7 +108,7 @@ function greetTown(t,standing) {
 function drawTown(s,enqueue,sky) {
   const [x,y]=townDesk
   if(!inDistrictView(x,y,476)) return
-  const t=s.time,winter=sky.season===0
+  const t=motionTime(s),winter=sky.season===0
   enqueue(depthAt(x,y),()=>at(x-3.25,y-4,0,()=>{
     cached('town-'+winter,-412,-333,813,739,()=>townSquare(winter),1.25)
     clockFaces(()=>{

@@ -37,7 +37,9 @@ Beim Start mit **Verpackung** hat die Keksfabrik 120 Blechdosen bestellt. Das er
 4. Unter **Auftrag → Kalkulation** findest du die Vorkalkulation und nach der Lieferung die Abrechnung. Auf der Uhr tickt schon die nächste Lohnzahlung. Ein Klick auf die Münzen führt zum Zahlungskalender.
 5. Über **Forschung** kannst du für 90 M das Biegen und Fügen erlernen. Unter **Auftrag → Angebote** vergleichst du den geschätzten **Gewinn / Monat** oder sortierst nach **Kurze Laufzeit**. Mit **Vormerken** reservierst du den nächsten Auftrag. Lass für den Einkauf und die Löhne noch Geld in der Kasse.
 
-Bei 1× dauert ein Monat zwei Minuten, ein Jahr 24 Minuten. Bei 2× dauert der Monat eine Minute und bei 4× noch 30 Sekunden. Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach beliebig lange weiterspielen. Die erste Million bringt dich auf die Titelseite. Die Firma wird zahlungsunfähig, wenn du nach drei Monaten im Minus die Kasse nicht wieder ausgleichen kannst.
+Bei 1× dauert ein Monat zwei Minuten, ein Jahr 24 Minuten. Bei 2× dauert der Monat eine Minute und bei 4× noch 30 Sekunden. Bei Normaltempo legt ein Arbeiter rund zwei Felder pro Sekunde zurück. Eine freie Staplerrunde dauert neun Sekunden. Die Pressen brauchen vier Hübe für ein Teil. Am Packtisch lädt der Fahrer den Wagen paarweise ab.
+
+Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach beliebig lange weiterspielen. Die erste Million bringt dich auf die Titelseite. Die Firma wird zahlungsunfähig, wenn du nach drei Monaten im Minus die Kasse nicht wieder ausgleichen kannst.
 
 ## Vom Dosenfabrikanten zum Industriemagnaten
 
@@ -118,7 +120,7 @@ Bei einer inkompatiblen Änderung zuerst einen gespeicherten Stand der bisherige
 
 ![Der Teilewagen steckt fest. Das Regal neben der Bodenpresse ist voll.](art/03-spiel/materialfluss.png)
 
-Öffne links **Logistik → Materialfluss & Engpässe**. Die Raute zeigt den vermuteten Engpass der Hauptlinie. Die Automatik prüft jede Spielsekunde zuerst auf Stillstände und vergleicht sonst die zuletzt gemessene Auslastung. Ein Klick auf eine Zeile legt den Taktgeber fest. **Automatik** gibt die Auswahl wieder frei.
+Öffne links **Logistik → Materialfluss & Engpässe**. Die Raute zeigt den vermuteten Engpass der Hauptlinie. Die Automatik prüft jeden Spieltag zuerst auf Stillstände und vergleicht sonst die zuletzt gemessene Auslastung. Ein Klick auf eine Zeile legt den Taktgeber fest. **Automatik** gibt die Auswahl wieder frei.
 
 1. Wähle **Packtisch** und anschließend **Zwischenlager**. In der [Bauvorschau](art/03-spiel/zwischenlager.png) markieren grüne Kreuze die passenden Felder für den gewählten Taktgeber. Die gelbe Linie folgt dem begehbaren Weg. Prüfe unten, welche Station du erreichst. Orange bedeutet, dass der Anschluss fehlt.
 2. Ein Regal kostet 45 M, braucht ein Hallenfeld und gibt einer Übergabe im Umkreis von vier Gehschritten zwölf weitere Plätze. Das Regal füllt sich, sobald der normale Vorrat der Station voll ist. Mit Esc beendest du den Bau. Klicke ein leeres Regal an, um es einer anderen erreichbaren Station zuzuordnen oder zu verkaufen.

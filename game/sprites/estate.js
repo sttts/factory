@@ -338,8 +338,8 @@ let estateLayer=''
 function drawEstate(s,enqueue,sky) {
   const [x,y]=estateSpot
   if(!inDistrictView(x,y,344)) return
-  const n=estateStage(s),plan=estatePlan(n),winter=sky.season===0,t=s.time
-  const building=s.estate?.level===n&&s.estate.buildUntil>t
+  const n=estateStage(s),plan=estatePlan(n),winter=sky.season===0,t=motionTime(s)
+  const building=s.estate?.level===n&&s.estate.buildUntil>s.time
   const key='estate-'+n+'-'+winter+'-'+building
   if(estateLayer!==key) {
     layers.delete(estateLayer)

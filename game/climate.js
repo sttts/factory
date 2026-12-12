@@ -78,7 +78,7 @@ function airPace(s,w) {
   return 1-Math.max(0,smog-coughLevel)*.0002-Math.max(0,heat-sweatLevel)*.00016
 }
 
-// Transfer part of each tile's contents through its open edges every half second.
+// Transfer part of each tile's contents through its open edges every half game day.
 // A source adds heat and fumes across its footprint. Capture at the hood precedes dilution in the room.
 function advanceClimate(s) {
   const sources=climateSources(s)

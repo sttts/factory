@@ -187,12 +187,12 @@ function equipment(s,i,o) {
       }
       case 'press':
         drawPress(l?{...l,x,y,buffer:l.parts,health:o.health}:
-          {x,y,state:'Unbesetzt',phase:0,buffer:0,health:o.health},s.time,false,year(s),l?.product)
-        if(l) tooling({...l,x,y},l.product,s.time)
+          {x,y,state:'Unbesetzt',phase:0,buffer:0,health:o.health},motionTime(s),false,year(s),l?.product)
+        if(l) tooling({...l,x,y},l.product,motionTime(s))
         break
       case 'bench':
         drawTable(o)
-        if(l?.packed) goods(l.product,u,v,.88,s.time)
+        if(l?.packed) goods(l.product,u,v,.88,motionTime(s))
         break
       case 'store':
         block(x,y,0,w,d,1,wood)
@@ -210,7 +210,7 @@ function equipment(s,i,o) {
         block(x,y,0,1,1,1.14,steel)
         face(x+.5,y+1,.63,1,()=>{
           dot(0,0,19,ink)
-          if(!(o.buildUntil>s.time)) ctx.rotate(s.time*6)
+          if(!(o.buildUntil>s.time)) ctx.rotate(motionTime(s)*6)
           for(let j=0;j<4;j++) {
             oval(2,9,5,8,'#d7e8df')
             ctx.rotate(Math.PI/2)
@@ -236,7 +236,7 @@ function equipment(s,i,o) {
       (machine?' · Zustand '+Math.ceil(o.health)+' % · Auslastung '+utilization(o)+' %':''),l?l.state:o.status||'Verkauf · '+mark(valueOf(s,o)))
 }
 function incidents(s) {
-  const t=s.time
+  const t=motionTime(s)
   if (s.incident) {
     const kind=s.incident.kind
     if(kind==='Stromausfall') rect(-1900,-900,3800,2500,'#1c294987',null)
@@ -251,8 +251,8 @@ function incidents(s) {
     }
     hitBox('paper',2,4,0,114,129,kind,'Soforthilfe am oberen Bildschirmrand')
   }
-  if (s.lastAudit && t-s.lastAudit.time<19) {
-    const a=t-s.lastAudit.time
+  if (s.lastAudit && s.time-s.lastAudit.time<19) {
+    const a=motionSeconds(s.time-s.lastAudit.time)
     const y=Math.max(3,13-a)
     person(8,6.6,y,t,1,a<10?'walk':'talk',a*6)
     at(6.6,y,.42,()=>{
@@ -306,12 +306,13 @@ function departmentSprite(s,o) {
   const working=o.status==='Läuft'
   const variant=Object.keys(departments).indexOf(type)
   const palette=[green,steel,red,gold,darkSteel,[ '#94e5d7','#249d9c','#12686b']][Math.max(0,variant)%6]
-  const z=working?Math.cos((o.progress||0)*Math.PI*2)*.14:0
+  const phase=motionPhase(o.progress||0)
+  const z=working?Math.cos(phase*Math.PI*2)*.14:0
   const u=x+w/2,v=y+d/2
   if(type==='conveyor') {
     block(x,y,0,w,d,.38,darkSteel)
     for(let i=0;i<8;i++) {
-      const along=((i+s.packing)%8)*.25
+      const along=((i+motionPhase(s.packing))%8)*.25
       block(x+(o.rot?.02:along),y+(o.rot?along:.02),.38,o.rot?.96:.17,o.rot?.17:.96,.12,steel)
     }
     return
@@ -345,7 +346,7 @@ function departmentSprite(s,o) {
     block(a+.255,b+.255,1.05+z,.45,.45,.1,steel)
     if(working&&type==='join') at(a+.5,b+.7,.96,()=>{
       for(let i=0;i<8;i++) {
-        const f=(o.progress*2+i*.13)%1
+        const f=(phase*2+i*.13)%1
         line([0,0,(i-4)*6*f,-32*f*(1-f)],i%2?'#fffbd9':'#ffc943',2)
       }
     })
@@ -353,7 +354,7 @@ function departmentSprite(s,o) {
     block(a,b,.85,.68,.68,.64,palette)
     face(a+.35,b+.73,1.18,1,()=>{
       dot(0,0,14,'#5e7884')
-      ctx.rotate((o.progress||0)*6.28)
+      ctx.rotate(phase*6.28)
       for(let j=0;j<4;j++) {
         line([4,0,12,0],'#fff4c2',2)
         ctx.rotate(Math.PI*.5)

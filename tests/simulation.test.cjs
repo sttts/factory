@@ -10,6 +10,38 @@ test('each projected axis has the same length and every pair encloses 120 degree
   }
 })
 
+test('a worker walks at normal speed and the press strokes four times per finished part', () => {
+  const result=model(`
+    const s=startShift(),p=s.presses[0]
+    let strokes=0
+    for(let i=0;i<12*60;i++) {
+      const phase=motionPhase(p.phase)
+      tick(s,step/secondsPerDay)
+      if(motionPhase(p.phase)<phase) strokes++
+    }
+    ;[employee(s,8).agent.distance,strokes,p.made,p.buffer]
+  `)
+  assert.ok(result[0]>6&&result[0]<8)
+  assert.deepEqual([...result.slice(1)],[4,1,1])
+})
+
+test('a partial trolley handoff survives a reload and counts each pair once', () => {
+  const result=model(`
+    let s=startShift()
+    s.cart.load=2
+    const run=seconds=>{for(let i=0;i<seconds*60;i++) tick(s,step/secondsPerDay)}
+    run(4)
+    const progress=s.cart.handoff
+    s=deserialize(serialize(s))
+    const resumed=progress>.5&&s.cart.handoff===progress
+    run(2)
+    const first=[s.cart.load,s.waiting]
+    run(4)
+    ;[resumed,...first,s.cart.load,s.waiting+s.packed,s.cart.handoff]
+  `)
+  assert.deepEqual([...result],[true,1,1,0,2,0])
+})
+
 test('the director upgrades and downgrades on net wealth, including after a reload', () => {
   const result=model(`
     const s=startShift()
@@ -358,7 +390,7 @@ test('research waits for prior skills and the right year, then consumes time and
 })
 
 test('stale or malformed imports are rejected before replacing the running simulation', () => {
-  for(const payload of ["s.workers[0].name='<img>'","s.objects.push(footprint('path',89,89,0))","s.presses[0].buffer=200","s.news=[]"]) {
+  for(const payload of ["s.workers[0].name='<img>'","s.objects.push(footprint('path',89,89,0))","s.presses[0].buffer=200","s.cart.handoff=1","s.news=[]"]) {
     assert.throws(()=>model('const s=startShift();'+payload+';deserialize(serialize(s))'))
   }
 })
@@ -417,9 +449,9 @@ test('a truck bills the secondary customer once after pickup, crisis customers p
     const s=startShift()
     s.freight=[{customer:'Blecher',line:1,elapsed:0,product:0,qty:24,price:3}]
     s.crisis=3
-    for(let i=0;i<60*8;i++)tick(s)
+    for(let i=0;i<60*8;i++)tick(s,step/secondsPerDay)
     const waiting=s.accounts.length
-    for(let i=0;i<60*3;i++)tick(s)
+    for(let i=0;i<60*3;i++)tick(s,step/secondsPerDay)
     ;[waiting,s.totalSales,s.accounts.length,s.accounts[0].month,s.accounts[0].amount,s.freight.length]
   `)
   assert.deepEqual([...values],[0,24,1,2,72,0])
