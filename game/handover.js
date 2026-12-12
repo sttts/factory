@@ -5,6 +5,7 @@ let hasControl=false
 let releaseLock=null
 let pendingControl=null
 let focused=document.hasFocus()
+const gameWatch=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('factory-watch'):null
 
 function releaseGame() {
   pendingControl=null
@@ -47,15 +48,20 @@ function requestGame() {
   const ticket=crypto.getRandomValues(new Uint32Array(2)).join('-')
   const key=slotKey('control')
   pendingControl=ticket
+  let stored=true
   try {
     localStorage.setItem(key,ticket)
-  } catch { /* A storage-disabled game runs only in this page. */ }
+  } catch {
+    // At quota an older ticket can still be readable. Ask the owner to release the Web Lock directly.
+    stored=false
+    gameWatch?.postMessage({take:gameId})
+  }
 
   // A later focus change can supersede a request while the browser is granting the lock.
   const acquire=()=>{
     if(pendingControl!==ticket) return
     pendingControl=null
-    if((readSlot('control')??ticket)!==ticket) return
+    if(stored&&readSlot('control')!==ticket) return
     syncGame()
     hasControl=true
     if(registry.starting) {
@@ -104,11 +110,14 @@ function installHandover() {
   },true)
 
   // A second visible view asks for fresh snapshots without increasing single-player writes.
-  if(typeof BroadcastChannel!=='undefined') {
-    const channel=new BroadcastChannel('factory-watch')
-    channel.onmessage=e=>{if(hasControl&&e.data===gameId) saveLocal('resume')}
+  if(gameWatch) {
+    gameWatch.onmessage=e=>{
+      if(!hasControl) return
+      if(e.data?.take===gameId) releaseGame()
+      else if(e.data===gameId) saveLocal('resume')
+    }
     setInterval(()=>{
-      if(gameId&&!hasControl&&!document.hidden&&!games.open) channel.postMessage(gameId)
+      if(gameId&&!hasControl&&!document.hidden&&!games.open) gameWatch.postMessage(gameId)
     },750)
   }
 }

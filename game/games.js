@@ -31,6 +31,12 @@ function listGames() {
   const list=$('#gameList')
   const focus=document.activeElement?.dataset.game
   list.replaceChildren()
+  if(games.warning) {
+    const alert=document.createElement('strong')
+    alert.setAttribute('role','alert')
+    alert.textContent=tr(games.warning)
+    list.append(alert)
+  }
   for(const {id,at} of gameEntries()) {
     const item=document.createElement('button')
     item.dataset.game=id
@@ -42,7 +48,7 @@ function listGames() {
       const file=readSlot('resume',id)??readSlot('autosave',id)??readSlot('manual',id)
       const s=JSON.parse(file).state
       name.textContent=s.identity?.companyName||tr('Blechstadt')
-      details.textContent=[s.identity?.directorName,tr(dateAt(s.month)),tr(mark(s.money))].filter(Boolean).join(' · ')
+      details.textContent=[s.identity?.directorName,tr(dateAt(s.month)),tr(products[s.product].name),tr(mark(s.money))].filter(Boolean).join(' · ')
     } catch {
       name.textContent=tr('Älterer Spielstand')
       details.textContent=tr(unreadable)
@@ -54,21 +60,34 @@ function listGames() {
   }
 }
 
-function showGames() {
-  if(gameId) saveLocal('resume')
+function showGames(warning='') {
+  if(gameId&&!warning) saveLocal('resume')
+  games.warning=warning||saveWarning
   $('#gamesTitle').textContent=tr('Spielstände')
   $('#newCompany').textContent='+ '+tr('Neue Firma')
   $('#leaveGames').hidden=!gameId
   $('#leaveGames').setAttribute('aria-label',tr('Schließen'))
   listGames()
-  games.showModal()
-  $('#gameList button')?.focus()
+  if(!games.open) games.showModal()
+  $('#gameList button')?.focus({preventScroll:true})
+  $('#gameList').scrollTop=0
+}
+
+// Keep unsaved progress in memory. Retrying after freeing space can complete the switch.
+function canLeaveGame() {
+  if(!gameId||protectedSlot) return true
+  if(hasControl&&!registry.open) saveLocal('resume')
+  if(saveWarning!==noStorage) return true
+  if(registry.open) registryError(noStorage)
+  else showGames(noStorage)
+  return false
 }
 
 games.oncancel=e=>{if(!gameId) e.preventDefault()}
 games.onclose=()=>{last=performance.now()}
 games.querySelector('#leaveGames').onclick=()=>games.close()
 games.querySelector('#newCompany').onclick=()=>{
+  if(!canLeaveGame()) return
   if(gameId) games.close()
   openRegistry(gameId?'restart':'create')
 }
@@ -85,34 +104,41 @@ function rememberedGame() {
 }
 
 function selectGame(id) {
+  if(gameId===id) return games.close()
+  const file=readGame(id)
+  if(!file.game) return showGames(file.warning||unreadable)
+  if(canLeaveGame()) enterSlot(id,file)
+}
+
+function enterSlot(id,file) {
   if(games.open) games.close()
-  if(gameId===id) return
   releaseGame()
   gameId=id
   rememberGame(id)
-  lastResume=null
-  protectedSlot=null
-  saveWarning=''
-  resumeGame()
+  lastResume=file.resume
+  protectedSlot=file.protectedSlot
+  saveWarning=file.warning
+  const {state:next,session}=file.game
+  enterGame(next,session,protectedSlot?0:session?.speed??0)
+  if(protectedSlot) openPanel('welcome')
+  else offerRegistration()
   requestGame()
 }
 
-function foundCompany(identity) {
+function foundCompany(identity,product) {
+  if(!canLeaveGame()) return
   const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
-  const next=startShift(identity)
+  const game={state:startShift(identity,product),session:{...startingView,speed:1}}
+  let resume=serialize(game.state,game.session)
   try {
-    storeResume(id,serialize(next,{...startingView,speed:1}))
+    storeResume(id,resume)
   } catch {
     // Keep an existing firm intact when storage is full. A first game can run in memory.
     if(gameId||gameEntries().length) return registryError(noStorage)
-    saveWarning=noStorage
-    gameId=id
-    enterGame(next,startingView,1)
-    registry.starting=true
-    return requestGame()
+    resume=null
   }
 
   // Keep the form modal until this page can accept input for the new factory.
   registry.starting=true
-  selectGame(id)
+  enterSlot(id,{game,resume,protectedSlot:null,warning:resume?'':noStorage})
 }

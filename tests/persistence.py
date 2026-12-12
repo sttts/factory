@@ -41,6 +41,68 @@ def focus(page):
     page.wait_for_function('hasControl')
 
 
+def check_switch_errors(page, other):
+    js = page.evaluate
+    active = js('gameId')
+    js("state.money=411;saveLocal('resume')")
+    menu = page.locator('header [data-panel=clock]')
+    warning = page.locator('#gameList [role=alert]')
+
+    # A broken slot without backups must never display the previous company as its own.
+    for data, error in [('{truncated', 'unreadable'), ('{"format":"factory","version":999,"state":{}}', 'newerFormat')]:
+        js("data=>localStorage.setItem(slotKey('resume','bad'),data)", data)
+        menu.click()
+        page.locator('#gameList [data-game=bad]').click()
+        assert warning.inner_text() == js(error)
+        assert js('games.open && gameId===history.state.factory && gameId') == active
+        assert js("readSlot('resume','bad')") == data
+        page.locator('#leaveGames').click()
+
+    # Simulate quota failures for individual writes without consuming real storage.
+    js("""window.store=Storage.prototype.setItem
+          Storage.prototype.setItem=function(key,value){
+            if(key.endsWith(window.blocked)) throw new DOMException('Full','QuotaExceededError')
+            store.call(this,key,value)
+          }
+          window.blocked='-resume';state.money=700""")
+    menu.click()
+    page.locator(f'#gameList [data-game="{other}"]').click()
+    page.locator('#newCompany').click()
+    assert warning.inner_text() == js('noStorage')
+    assert js('games.open && !registry.open && state.money===700 && gameId') == active
+
+    # If only the new slot fails, keep the form open and the old slot untouched.
+    js("window.blocked=null")
+    page.locator('#newCompany').click()
+    js("window.blocked='-resume'")
+    page.locator('#directorName').fill('Karl')
+    page.locator('#companyName').fill('Dritte Firma')
+    page.locator('#register').click()
+    assert page.locator('#registryError').inner_text() == js('noStorage')
+    assert js("JSON.parse(readSlot('resume')).state.money===700 && gameId") == active
+    page.locator('#registrySecondary').click()
+
+    # Even a readable but stale control ticket cannot prevent a real focus handover.
+    js("window.blocked='-control'")
+    sibling = page.context.new_page()
+    sibling.goto(page.url)
+    choose(sibling, active)
+    sibling.evaluate('state.money=777')
+    focus(page)
+    assert js('state.money===777') and not sibling.evaluate('hasControl')
+    sibling.close()
+    js("window.dispatchEvent(new Event('blur'))")
+    focus(page)
+    menu.click()
+    page.locator('#newCompany').click()
+    found_company(page, 'Karl', 'Dritte Firma')
+    assert js("gameId") != active and js("state.identity.companyName==='Dritte Firma'")
+    js("Storage.prototype.setItem=window.store;localStorage.removeItem(slotKey('resume','bad'))")
+    menu.click()
+    choose(page, active)
+    assert js("state.money===777 && !saveWarning")
+
+
 def check_restart(page):
     js = page.evaluate
 
@@ -126,6 +188,7 @@ def check_restart(page):
     choose(page, slot)
     assert js('readSlot("manual")') == manual
     assert js('!speed && state.money===188 && state.objects[0].type==="bench" && camera.zoom===1.6')
+    check_switch_errors(page, fresh)
 
 
 def check(engine, origin):

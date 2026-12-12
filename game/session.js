@@ -107,34 +107,26 @@ function replaceGame(next,session,tempo) {
   return saveLocal('resume')
 }
 
-function resumeGame() {
-  lastResume=readSlot('resume')
-  let best=null
+// Inspect the whole slot before releasing the running company. A broken file can have a usable checkpoint.
+function readGame(id) {
+  const file={resume:readSlot('resume',id),game:null,protectedSlot:null,warning:''}
   for(const key of ['resume','autosave','manual']) {
-    const text=key==='resume'?lastResume:readSlot(key)
+    const text=key==='resume'?file.resume:readSlot(key,id)
     if(text===null) continue
     try {
       const game=decodeSave(text)
-      if(key==='resume') {
-        enterGame(game.state,game.session,game.session?.speed??0)
-        return offerRegistration()
-      }
 
       // Old browsers have no session slot. Pick the furthest game without modifying either original.
-      if(!best||game.state.time>best.state.time) best=game
+      if(!file.game||game.state.time>file.game.state.time) file.game=game
+      if(key==='resume') break
     } catch(error) {
-      if(!protectedSlot) {
-        protectedSlot=key
-        saveWarning=saveError(error)
+      if(!file.protectedSlot) {
+        file.protectedSlot=key
+        file.warning=saveError(error)
       }
     }
   }
-  if(best) enterGame(best.state,best.session,0)
-  if(protectedSlot) {
-    setSpeed(0)
-    openPanel('welcome')
-  } else if(best) offerRegistration()
-  else openRegistry('first')
+  return file
 }
 
 function installPersistence() {
