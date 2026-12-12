@@ -61,3 +61,38 @@ function exchangePanel(s) {
     (b?boardTerms(outside)+row('Aktionärsdividende',unitMark(b.dividend)):'')+
     group(link('Bank','bank'),link('Statistik','stats'),link('Werke','region'))
 }
+
+function printedChange(change) {
+  if(change==null) return '—'
+  const color=change>0?'up':change<0?'down':'flat'
+  return '<span class="'+color+'">'+(change>0?'▲ ':change<0?'▼ ':'')+shareText(Math.abs(change))+'</span>'
+}
+
+function financialColumn(s,n) {
+  const f=n.finance
+  if(!f) return ''
+  const previous=s.news.find(item=>item.month===n.month-1)?.finance
+  const listing=f.quotes[0],last=previous?.quotes[0]
+  const current=listing?button('<span>FACTORY AG · <small>Kurs je 1 %</small></span><b>'+unitMark(listing)+'</b>'+
+    printedChange(last?(listing-last)*100/last:null),'panel:exchange'):''
+  const local=quotationList(f,previous).map(({i,value,change,relation})=>
+    button('<span>'+sites[i].name+(relation?'<small>'+relation+'</small>':'')+'</span><b>'+mark(value)+'</b>'+
+      printedChange(change),'visit:'+i)).join('')
+  return '<section class="quotations"><h4>Börsenblatt</h4><small>Firmenwerte · Vormonat</small>'+current+local+
+    (f.warning?paragraph('Letzte Warnung des Aufsichtsrats'):'')+group(link('Börse','exchange'),link('Werke','region'))+'</section>'
+}
+
+function creditColumn(n) {
+  const f=n.finance
+  if(!f) return paragraph(n.forecast)
+  const goods=products[f.product]
+  const rate=f.loan<=4?'Günstige Kredite':f.loan>=7?'Teure Kredite':'Neuer Jahreszins'
+  const outlook=f.crisis?'Wirtschaftskrise. Kunden zahlen einen Monat später.':
+    f.margin<0?'Bei diesem Auftrag legen wir pro Stück drauf.':
+    f.loan<=4?'Wer erweitern will, bekommt gerade günstige Zinsen.':n.forecast
+  return paragraph(outlook)+row(rate,f.loan+' %')+
+    '<div class="paper-order"><b>'+goods.name+' · '+f.qty+' Stück</b>'+
+    row('Verkaufspreis',unitMark(f.price))+row(goods.material,unitMark(f.material))+
+    row('Marge',flowAmount(f.margin,true))+
+    group(button('Produktkatalog','catalog:'+f.product),button('Marktanteile','volumes:'+f.product))+'</div>'
+}

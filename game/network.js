@@ -400,6 +400,10 @@ function advanceNetwork(s,dt) {
       settleInvestment(s,p)
     }
     updateVolumes(s)
+
+    // Press time follows settlement, including dividends from the last workshop.
+    const issue=s.news[0]
+    if(issue.month===s.month&&issue.finance) issue.finance.quotes=regionalQuotes(s)
   }
   for(let i=n.trips.length-1;i>=0;i--) drive(s,n.trips[i],dt)
 

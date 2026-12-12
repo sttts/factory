@@ -25,4 +25,13 @@ Alle Aktien zurück. Der Aufsichtsrat geht nach Hause.|All shares bought back. T
 Abberufung|Dismissal|Révocation|Revoca|Destitución|解任|罢免
 Der Aufsichtsrat entlässt den Chef.|The board sacks the boss.|Le conseil révoque le patron.|Il consiglio licenzia il capo.|El consejo despide al director.|取締役会は社長を解任しました。|董事会解雇了总经理。
 Letzte Warnung des Aufsichtsrats|Final warning from the board|Dernier avertissement du conseil|Ultimo avvertimento del consiglio|Último aviso del consejo|取締役会の最終警告|董事会最后通牒
+Börsenblatt|Market bulletin|Bulletin boursier|Bollettino di borsa|Boletín bursátil|株式市況|股市行情
+Firmenwerte|Company values|Valeurs des entreprises|Valori aziendali|Valores de empresas|企業価値|企业估值
+Konkurrenz|Competitor|Concurrent|Concorrente|Competidor|競合他社|竞争对手
+Abnehmer|Customer|Client|Cliente|Cliente|納入先|客户
+Günstige Kredite|Cheap credit|Crédit bon marché|Prestiti convenienti|Crédito barato|低金利融資|低息贷款
+Teure Kredite|Costly credit|Crédit cher|Prestiti onerosi|Crédito caro|高金利融資|高息贷款
+Wirtschaftskrise. Kunden zahlen einen Monat später.|Recession. Customers will pay a month later.|Crise économique. Les clients paient un mois plus tard.|Crisi economica. I clienti pagano un mese dopo.|Crisis económica. Los clientes pagan un mes más tarde.|不況で得意先の支払いが1か月遅れます。|经济危机，客户将晚一个月付款。
+Bei diesem Auftrag legen wir pro Stück drauf.|We lose money on every unit of this order.|Chaque unité de cette commande nous coûte de l’argent.|Perdiamo soldi su ogni pezzo di questa commessa.|Perdemos dinero en cada unidad de este pedido.|この注文では作るほど赤字です。|这份订单每生产一件就亏一笔钱。
+Wer erweitern will, bekommt gerade günstige Zinsen.|Expansion loans are cheap right now.|Les taux sont bas pour financer un agrandissement.|È un buon momento per finanziare l’espansione.|Los préstamos para ampliar la fábrica están baratos.|今なら低金利で拡張資金を借りられます。|现在能以低息贷款扩建工厂。
 `)

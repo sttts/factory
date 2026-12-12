@@ -227,8 +227,8 @@ function paperPanel(s) {
     paragraph(n.lead||n.ticker||n.forecast)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
     exhibitionColumn(n)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
-    '<h4>Lokales</h4>'+paragraph(n.humor)+'</article>'+
-    '<article>'+labColumn(n)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+paragraph(n.forecast)+
+    '<h4>Lokales</h4>'+paragraph(n.humor)+financialColumn(s,n)+'</article>'+
+    '<article>'+labColumn(n)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n)+
     row('Marktzins',n.rate+' %')+row('Nachfrage',n.demand+' %')+group(link('Markt','market'),link('Hausbank','bank'))+
     (n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
     '</article></div>'+link('Prüfbericht','audit')

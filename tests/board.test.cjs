@@ -68,3 +68,35 @@ test('legacy saves stay private and invalid board records are rejected',()=>{
     assert.throws(()=>model('const s=startShift();tradeEquity(s,10);s.listing.'+field+';deserialize(serialize(s))'))
   }
 })
+
+test('the financial desk freezes the actual monthly prices, margin, IPO and credit terms',()=>{
+  const results=model(`
+    const s=startShift()
+    tradeEquity(s,25)
+    s.crisis=3
+    monthEnd(s)
+    advanceNetwork(s,.01)
+    const issue=s.news[0],f=issue.finance,job=s.contracts[0]
+    const before=JSON.stringify(f)
+    const quote=f.quotes[1]===plantAt(s,1).ask&&f.quotes[0]===s.listing.price
+    const credit=f.loan===loanRate(s)
+    const margin=f.margin===Math.round(orderCost(s,job).net/job.qty*100)/100
+    monthEnd(s)
+    advanceNetwork(s,.01)
+    const old=deserialize(serialize(s)).news[1].finance
+    ;[issue.extra,f.crisis,quote,credit,margin,JSON.stringify(old)===before]
+  `)
+  assert.ok(results.every(Boolean))
+})
+
+test('the first local quote follows the current production chain, with gains and losses alongside',()=>{
+  const rows=model(`
+    const s=startShift()
+    monthEnd(s)
+    advanceNetwork(s,.1)
+    const first=id=>quotationList({...s.news[0].finance,product:id},s.news[1].finance)
+    ;[first(0)[0].i,first(0)[0].relation,first(20)[0].i,first(20)[0].relation,
+      first(12)[0].relation,first(20).some(r=>r.change>0),first(20).some(r=>r.change<0)]
+  `)
+  assert.deepEqual([...rows],[1,'Lieferant',7,'Abnehmer','Konkurrenz',true,true])
+})

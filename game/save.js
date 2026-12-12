@@ -106,6 +106,7 @@ function validateState(s,fail) {
   const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length
   for(const n of s.news) {
     if(!Array.isArray(n.stories)||!Number.isInteger(n.month)) fail()
+    if(n.finance!==undefined) validateReport(n.finance,fail)
     if(n.inventions!==undefined&&(!Array.isArray(n.inventions)||!n.inventions.every(technique))) fail()
     if(n.project!=null&&!technique(n.project)||n.completed!=null&&!technique(n.completed)) fail()
     if(n.idea!=null&&n.idea!==-1&&!product(n.idea)) fail()

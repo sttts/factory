@@ -80,3 +80,40 @@ function validateBoard(s,fail) {
      ![b.capital,b.price,b.previous,b.result,b.last??0,b.dividend].every(Number.isFinite)||
      b.capital<0||b.price<=0||b.previous<=0||b.dividend<0||!!b.dismissed!==(b.trust===0)||b.dismissed&&!s.lost) fail()
 }
+
+// Quote zero is the listed parent. The following entries use the stable site IDs on the map.
+function regionalQuotes(s) {
+  return [s.listing?.price??0,...s.network.plants.map(p=>p.ask)]
+}
+function financialReport(s) {
+  const product=s.product,job=s.contracts[product]
+  const margin=orderCost(s,job).net/job.qty
+  const b=s.listing
+  return {product,qty:job.qty,price:job.price,material:s.materials[product],margin:Math.round(margin*100)/100,
+    loan:loanRate(s),crisis:!!s.crisis,warning:!!b&&b.trust<=boardRules(b.outside).penalty,
+    quotes:regionalQuotes(s),stakes:s.network.plants.filter(p=>holding(p)).map(p=>p.id)}
+}
+function validateReport(f,fail) {
+  const positive=v=>Number.isFinite(v)&&v>0
+  if(!f||!Number.isInteger(f.product)||!products[f.product]||!Number.isInteger(f.qty)||f.qty<1||
+     !positive(f.price)||!positive(f.material)||!Number.isFinite(f.margin)||!positive(f.loan)||
+     typeof f.crisis!=='boolean'||typeof f.warning!=='boolean'||!Array.isArray(f.quotes)||
+     f.quotes.length>sites.length||f.quotes.length<=foundingWorks||!f.quotes.every((v,i)=>positive(v)||i===0&&v===0)||
+     !Array.isArray(f.stakes)||!f.stakes.every(i=>Number.isInteger(i)&&i>0&&i<f.quotes.length)) fail()
+}
+
+// A mirror maker follows car makers, a car maker follows its component suppliers.
+function quotationList(f,previous) {
+  const id=f.product
+  const ranked=f.quotes.slice(1).map((value,index)=>{
+    const i=index+1,site=sites[i],other=site.product
+    const old=previous?.quotes[i]
+    const change=old?(value-old)*100/old:null
+    const relation=other===id?'Konkurrenz':ingredients[id].includes(other)||
+      other===undefined&&products[site.material].material===products[id].material?'Lieferant':
+      downstream[id].includes(other)?'Abnehmer':f.stakes.includes(i)?'Beteiligung':''
+    return {i,value,change,relation}
+  }).sort((a,b)=>Math.abs(b.change)-Math.abs(a.change))
+  const picks=[ranked.find(r=>r.relation),ranked.find(r=>r.change>0),ranked.find(r=>r.change<0),...ranked]
+  return [...new Set(picks.filter(Boolean))].slice(0,3)
+}

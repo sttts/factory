@@ -321,7 +321,6 @@ function monthEnd(s) {
   openIndustries(s)
   if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.')
   factoryMonth(s,completed)
-  boardMonth(s)
   if (s.money>=0) s.unpaidSince=null
   else {
     if (s.unpaidSince===null) s.unpaidSince=s.month

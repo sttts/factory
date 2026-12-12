@@ -461,8 +461,11 @@ function factoryMonth(s,completed) {
 }
 function publish(s,completed) {
   closePlantMonth(s)
+  boardMonth(s)
   s.milestones??=[]
   const issue=frontPage(s,completed)
+  issue.finance=financialReport(s)
+  if(s.listing?.since===s.month-1||issue.finance.warning&&!s.news[0]?.finance?.warning) issue.extra=true
   const gift=staffGift(s)
   if(gift) {
     issue.extra=true

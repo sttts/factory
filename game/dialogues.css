@@ -205,3 +205,18 @@ header [data-panel=paper].unread::after {
 .paper .fair button { padding:3px 6px; background:#fff4d359; box-shadow:none; border-color:#997d52; color:#544328 }
 .paper .fair button:hover { background:#ffdf92 }
 .window.lab .press-pick { outline:3px solid #b12c1e; outline-offset:2px }
+
+/* The market column is typeset in narrow lines like the classified ads. */
+.quotations { margin-top:12px }
+#win-paper .quotations>button {
+  display:grid; grid-template-columns:1fr auto minmax(70px,22%); align-items:center;
+  gap:4px; background:none; box-shadow:none; border:none; border-bottom:1px dotted; width:100%;
+  color:inherit; text-align:right; font-variant-numeric:tabular-nums; padding:5px 0;
+}
+#win-paper .quotations>button:hover { background:#dfce9e }
+.quotations>button>span:first-child { text-align:left }
+.quotations small { display:block; font-weight:normal; font-style:italic }
+.quotations .up { color:#205c46 }
+.quotations .down { color:#8d2616 }
+.paper-order { clear:both; border-block:1px solid; margin:9px 0; padding:8px 0 }
+.paper-order .group { margin-bottom:0 }

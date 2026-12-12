@@ -30,6 +30,7 @@ def check(engine):
             window.nextIssue=()=>{
                 state.time=(state.month+1)*MONTH
                 monthEnd(state)
+                advanceNetwork(state,0)
                 render(state)
                 updateUI(true)
             }
@@ -43,6 +44,10 @@ def check(engine):
         assert paper.locator('.fair button').count() == 5
         assert 'Mehrfarblack' in paper.locator('.lab-column').inner_text()
         assert '230 M' in paper.locator('.lab-quote').inner_text()
+        assert 'Kroll & Söhne' in paper.locator('.quotations').inner_text()
+        assert paper.locator('.quotations .up, .quotations .down').count() >= 1
+        assert 'Blechdosen' in paper.locator('.paper-order').inner_text()
+        assert paper.locator('[data-action="volumes:0"]').count() == 1
         page.wait_for_timeout(450)
         if '--capture' in sys.argv and engine.name == 'chromium':
             page.wait_for_function('paymentCanvas.hidden')
@@ -60,6 +65,7 @@ def check(engine):
             page.locator('#language').select_option(code)
             assert ('Die Dose lernt Farbe' in paper.inner_text()) == (code == 'de')
             assert ('Forschungsidee' in paper.inner_text()) == (code == 'de')
+            assert ('Börsenblatt' in paper.inner_text()) == (code == 'de')
             assert ('Sonderausgabe' in paper.inner_text()) == (code == 'de')
 
         js("document.activeElement.blur()")
@@ -75,6 +81,7 @@ def check(engine):
         assert not paper.count() and js('unreadExtra===4')
         tab.click()
         assert js('issue===4 && unreadExtra===null')
+        assert 'Wirtschaftskrise' in paper.inner_text()
         paper.locator('[data-action=today]').click()
         assert js('issue===5')
         page.keyboard.press('Escape')
