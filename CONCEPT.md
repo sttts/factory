@@ -123,6 +123,8 @@ Links öffnet **Bauteile** die Bildmatrix mit Preisen und Maßen. Ein Tipp auf e
 
 Die alte Position bleibt im Plan sichtbar. Zwei Pressen können die Plätze tauschen, auch wenn sie nach dem ersten Schritt übereinanderstehen. Das Werk prüft den Endzustand auf Platz, Anschlüsse und erreichbare Arbeitsplätze. Der Entwurf fasst Anschaffungen, Verkaufserlöse und Umbaukosten zusammen. Mehrfaches Verschieben derselben Maschine kostet nur den letzten Transport. Jede Änderung lässt sich einzeln zurücknehmen.
 
+Vier zuschaltbare Ansichten machen **Strom, Frischwasser, Abwasser und Materialfluss** sichtbar. Die Versorgungsleitungen werden automatisch unter dem Werk verlegt. Du wählst die Standorte der Anlagen. Für die ersten 100 kW genügt der Netzanschluss. Jede angefangene Überschreitung um 10 kW kostet 2 M im Monat. Ein Transformator erhöht die verfügbare Leistung um 100 kW. Das Notstromaggregat hilft bei einem Stromausfall. Für eine neue Laderampe plant das Spiel die fehlenden Straßenstücke bis zur öffentlichen Straße mit ein.
+
 Der **Probelauf** vergleicht zwei Kopien des Betriebs über einen Spielmonat, mit Leitstand über drei Monate. Die Rechnung zeigt die Stückzahl, die Wegstrecke und Wartezeit des Wagens, den Personalbedarf, den Engpass und den Monatsgewinn. Sie simuliert den eingespielten Zustand ohne einmalige Umbaukosten. Die Ergebnisse hängen vom laufenden Auftrag ab.
 
 **Umbau beauftragen** löst die Zahlung aus. Monteure sperren die Baustelle ab und rücken die Anlagen um. Während der Arbeiten ruhen betroffene Stationen. Laufende Bauarbeiten werden mit der Partie gespeichert. Der unbestätigte Entwurf ist flüchtig.

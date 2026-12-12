@@ -112,6 +112,14 @@ def check(engine):
         assert not page.locator('.matrix [data-plan=sensor]').count()
         page.mouse.click(*point(7, 5))
         capture('blueprint')
+        for network in ('power', 'water', 'drain', 'flow'):
+            page.locator(f'[data-edit="{network}"]').click()
+            page.wait_for_function('!sceneDirty')
+            assert js("floorPlan.layer") == network
+            if network == 'drain':
+                capture('drain')
+        page.locator('[data-edit=flow]').click()
+        assert not errors, errors[:2]
         assert js("floorPlan.selection?.fixture===1"), js("floorPlan.selection")
         page.locator('[data-edit=move]').click()
         page.mouse.click(*point(7, 7))

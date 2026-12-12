@@ -48,3 +48,19 @@ edit:matrix|Öffne oder schließe die Bauteilauswahl.|Show or hide the parts cat
 edit:fold|Klappt die Kalkulation ein oder aus.|Show or hide the cost breakdown.|Affiche ou masque le devis.|Mostra o nascondi i costi.|Muestra u oculta el presupuesto.|見積もりを開閉します。|展开或收起报价。
 edit:add|Übernimmt alle Teile in den Entwurf. Die Bestellung bleibt offen.|Add all parts to the draft for later confirmation.|Ajoute au plan pour confirmation ultérieure.|Aggiungi al piano senza ordinare.|Añade al plano sin encargar.|発注前の設計に追加します。|将全部构件加入方案，暂不下单。
 `)
+
+registerLocale(`
+Transformator|Transformer|Transformateur|Trasformatore|Transformador|変圧器|变压器
+Erweitert den Netzanschluss um 100 kW.|Adds 100 kW of grid capacity.|Ajoute 100 kW de capacité.|Aggiunge 100 kW alla rete.|Añade 100 kW de capacidad.|受電容量が100 kW増えます。|增加100千瓦供电容量。
+Strom|Power|Courant|Corrente|Electricidad|電力|电力
+Frischwasser|Water|Eau propre|Acqua|Agua|給水|供水
+Spitzenlast|Peak charge|Surcoût|Sovraccosto|Recargo|超過料金|超额电费
+Fluss|River|Fleuve|Fiume|Río|川|河流
+`)
+
+registerDialogHelp(`
+edit:power|Zeigt Netz, Trafo und Verbraucher. Je 10 kW über dem Anschluss kosten 2 M pro Monat.|Show grid, transformers and loads. Every extra 10 kW costs 2 M a month.|Réseau et charges. Chaque dépassement de 10 kW coûte 2 M par mois.|Rete e consumi. Ogni 10 kW extra costano 2 M al mese.|Red y consumo. Cada 10 kW extra cuestan 2 M al mes.|電力網を表示。超過10 kWごとに月2 Mです。|显示电网。每超出10千瓦，每月加收2 M。
+edit:water|Zeigt die unterirdische Zuleitung vom Netz oder Brunnen zur Produktion.|Show underground water supply from the mains or wells.|Affiche les conduites du réseau ou des puits.|Mostra i tubi dalla rete o dai pozzi.|Muestra las tuberías desde la red o los pozos.|水道や井戸からの地下配管を表示。|显示自来水或水井到车间的地下管道。
+edit:drain|Verfolge den Abfluss über die Kläranlage bis zum Fluss.|Trace wastewater through treatment to the river.|Suis les eaux usées jusqu’au fleuve.|Segui lo scarico fino al fiume.|Sigue el desagüe hasta el río.|処理場から川までの排水経路を表示。|沿污水处理设施追踪到河流。
+edit:flow|Zeigt die Wege des Teilewagens, Lageranschlüsse und Lkw-Zufahrten.|Show cart routes, buffer links and truck access.|Affiche les trajets, les stocks tampons et les quais.|Mostra tragitti, depositi e accessi dei camion.|Muestra rutas, almacenes y accesos de camiones.|台車、バッファ、トラックの経路を表示。|显示推车路线、缓存区和卡车入口。
+`)

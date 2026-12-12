@@ -399,7 +399,7 @@ function exhaustMap(s) {
 }
 function uncovered(s) { return exhaustMap(s).leaks }
 function costOfEnergy(s) {
-  return 3+count(s,'press')*2+count(s,'fan')+count(s,'gen')
+  return 3+count(s,'press')*2+count(s,'fan')+count(s,'gen')+count(s,'transformer')+gridBalance(s).peak
 }
 
 const inspectionFine=25

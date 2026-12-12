@@ -26,7 +26,10 @@ function tileUnderPointer() {
 }
 function beginConstruction(type) {
   if(!floorPlan&&['tree','pane','gate','wall'].includes(type)) startPlanner()
-  if(floorPlan) clearPlanTool()
+  if(floorPlan) {
+    clearPlanTool()
+    floorPlan.layer=sourceLayer(type)
+  }
   if(!inDistrictView(6,5,0)&&type!=='hall'&&type!=='road') showSite(0)
   if(type==='duct') type='fan'
   beginProject(type)
@@ -190,6 +193,7 @@ function equipment(s,i,o) {
         else block(x,y,.38,w,.12,.49,wood)
         break
       case 'duct': block(x+.04,y+.04,0,.92,.92,.45,steel); break
+      case 'transformer': transformer(o);break
       case 'gen': block(x,y,0,1,1,.83,gold);break
       case 'fan':
         block(x,y,0,1,1,1.14,steel)

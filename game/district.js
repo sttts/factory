@@ -12,7 +12,7 @@ const toolList=[
   ['overlays','Ansichten','<path fill="#75b991" d="M2 25L24 15L46 25L24 37Z"/><path fill="#e7ae4c" d="M2 18L24 8L46 18L24 30Z"/><path fill="#9cd8d7" d="M2 12L24 2L46 12L24 24Z"/><path d="M13 13L20 9L27 14L36 10" fill="none" stroke-width="3"/>']
 ]
 const toolGroups={
-  hall:['hall','wall','door','store','seat','gen','spares'],
+  hall:['hall','wall','door','store','seat','gen','transformer','spares'],
   machines:['press','bench',...Object.keys(departments),'control'],
   ways:['path','wall','road','door','fence'],
   cargo:['buffer','dock','store','conveyor','crane'],
@@ -335,6 +335,7 @@ function tenderPanel(s) {
 }
 
 function equipmentDetails(s,o) {
+  if(o.type==='transformer') return paragraph(devices.transformer[3])+paragraph(serviceSummary(s,'power'))
   if(o.type==='buffer') return bufferChoices(s,o)
   if(['fan','duct','stack'].includes(o.type)) {
     const info=o.type==='fan'?row('Abluft',connectedFans(s).includes(o)?'Angeschlossen':'Anschluss fehlt'):''

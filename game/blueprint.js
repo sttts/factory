@@ -184,6 +184,7 @@ function drawBlueprint(s) {
     blueprintPiece(o,hot,ghost)
   }
   installedPipes(s)
+  serviceLines(s)
   for(const o of new Set([selection,hover,target])) if(o) {
     const remove=floorPlan.mode==='remove'
     wireBox(o,remove?'#ff855f':'#ffe276',true)

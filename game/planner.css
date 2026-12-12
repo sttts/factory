@@ -51,3 +51,9 @@ body.planning header { filter:saturate(.6) }
   #catalogue:not(.folded) { width:175px }
   .matrix { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
+
+#planner .networks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:5px 0; border-block:1px solid #af9463 }
+#planner .networks button { font-size:12px; min-height:32px; padding:3px }
+.networks button:first-child { border-bottom-color:#b88432 }
+.networks button:nth-child(2) { border-bottom-color:#287eaa }
+.networks button:nth-child(3) { border-bottom-color:#46824e }

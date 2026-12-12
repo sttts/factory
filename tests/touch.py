@@ -46,6 +46,26 @@ def check(engine):
             resize(1024, 768)
             page.screenshot(path=root / 'art/03-spiel/tablet.png', scale='css')
             resize(390, 844)
+        # Both views must be usable without mouse hover, even on a narrow phone.
+        tap('#planToggle')
+        tap('[data-edit=matrix]')
+        tap('.matrix [data-plan=tree]')
+        assert js("building==='tree' && !floorPlan.catalogue")
+        tap('#cancelBuild')
+        tap('[data-edit=fold]')
+        assert js("floorPlan.folded")
+        pos = js("""()=>{
+            const [u,v]=iso(8,5.5,.75),r=world.getBoundingClientRect()
+            return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+        }""")
+        page.touchscreen.tap(*pos)
+        assert js('floorPlan.selection?.fixture===1'), js('[floorPlan.selection,camera]')
+        tap('[data-edit=move]')
+        assert js("building==='relocate'")
+        tap('#cancelBuild')
+        tap('[data-edit=discard]')
+        assert js('!floorPlan && !state.remodel')
+
         tap('header [data-panel=lab]')
         assert js("""()=>{
             const tree=document.querySelector('.tree').getBoundingClientRect()

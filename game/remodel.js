@@ -95,6 +95,7 @@ function editRemodel(plan,edit) {
       }
     }
   } else return 'Nicht verfügbar'
+  if(count(d,'well')!==count(old,'well')) d.water={...d.water,well:!!count(d,'well')}
   plan.history.push(old)
   plan.draft=d
   return ''

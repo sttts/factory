@@ -98,6 +98,10 @@ function planPlacement(plan) {
 function plannerAction(action) {
   if(!floorPlan) return
   const {selection}=floorPlan
+  if(Object.hasOwn(serviceLayers,action)) {
+    floorPlan.layer=floorPlan.layer===action?null:action
+    return updateUI(true)
+  }
   if(action==='fold') {floorPlan.folded=!floorPlan.folded;return planBoard()}
   if(action==='order') return closePlanner(true)
   if(action==='discard') return closePlanner(false)
@@ -115,7 +119,11 @@ function plannerAction(action) {
   if(action==='cut') return queueChange(removePart(selection))
   if(action==='remove') floorPlan.mode='remove'
   if(action==='plot') {building='plot';showDistrict(true)}
-  if(action==='rail'||action==='harbor') return queueChange({kind:action})
+  if(action==='rail'||action==='harbor') {
+    if(action==='rail') focusRail()
+    else focusHarbor()
+    return queueChange({kind:action})
+  }
   if(action==='matrix') floorPlan.catalogue=!floorPlan.catalogue
   updateUI(true)
 }
@@ -188,7 +196,7 @@ function planBoard() {
     '<div class="plan-cost">'+totals+'</div><p>'+details+(o?'':(target?' · ':'')+tr(tip))+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>':'')+
     '<div class="plan-buttons">'+action+planControl('select','Markieren',false,!building&&mode==='select')+planControl('undo','Rückgängig',!history.length)+'</div>'+
-    (compare||'')+
+    servicePanel(worksite())+(compare||'')+
     '<div class="plan-buttons">'+planControl('compare','Probelauf',!canOrder,!!compare)+planControl('discard','Verwerfen')+'</div>'+
     planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+q.duration+' s')+'</button>')))
   if(panel.lastHTML!==html) {

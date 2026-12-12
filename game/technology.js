@@ -56,6 +56,7 @@ const ingredients=products.map((p,id)=>partLists[id].map(type=>componentFor(id,t
 const downstream=products.map((p,id)=>ingredients.flatMap((list,i)=>list.includes(id)?[i]:[]))
 const devices={
   ...ecoAssets,
+  transformer:['Transformator',145,0,'Erweitert den Netzanschluss um 100 kW.'],
   conveyor:['Förderband',75,9,'Am Packtisch bis zu zwei Felder entfernt. 30 % schneller verpacken.'],
   crane:['Portalkran',155,10,'In Reihe 11 oder 12. Verkürzt die Staplerfahrt um ein Fünftel.'],
   spares:['Ersatzteillager',180,11,'Ein Lager verkürzt jede laufende Wartung.'],

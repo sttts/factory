@@ -93,3 +93,31 @@ test('a complete line may be planned before it can be afforded',()=>{
   `)
   assert.deepEqual([...result],['Zu wenig Geld',true,true,270,1,true])
 })
+
+test('utilities track installed machines, capacity and the actual river outlet',()=>{
+  const results=model(`
+    const s=startShift()
+    s.money=900
+    const base=costOfEnergy(s)
+    for(const [type,x,y] of [['stamp',1,1],['stamp',1,2],['well',-1,1],['treatment',-1,2]]) {
+      installBuilding(s,footprint(type,x,y,0),[x,y,1])
+    }
+    const before=gridBalance(s)
+    const fee=costOfEnergy(s)-base
+    installBuilding(s,footprint('transformer',1,12,0),[1,12,1])
+    const after=gridBalance(s)
+    const water=supplyLinks(s,'water'),drain=supplyLinks(s,'drain')
+    ;[before.demand,before.capacity,fee,after.capacity,after.peak,water.length,drain[0].at(-1)[1]]
+  `)
+  assert.deepEqual([...results],[120,100,4,200,0,5,24.53])
+})
+
+test('the office, stairs and door to the yard are reachable after moving the director',()=>{
+  const result=model(`
+    const s=startShift(),plan=newRemodel(s)
+    editRemodel(plan,{kind:'move',target:plan.draft.fittings[0],x:6,y:1})
+    const ok=orderRemodel(s,plan),c=deserialize(serialize(s))
+    ;[ok,...officeExit(c),!!mapOf(c).costs[cell(...officeExit(c))],c.money]
+  `)
+  assert.deepEqual([...result],[true,9,5,true,170])
+})
