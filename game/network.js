@@ -97,11 +97,12 @@ function networkValue(s) {
   return value
 }
 
+const plantReviewDays=4
 function bidForPlant(s,id,amount) {
   const p=plantAt(s,id)
   if(!p||p.owned||p.offer||!Number.isInteger(amount)||amount<=0||s.money<amount||s.lost) return false
   const limit=p.counter||Math.max(1,Math.ceil(remainingPrice(p)*(.978-s.network.reputation/1000)))
-  p.offer={amount,limit,reply:s.time+4}
+  p.offer={amount,limit,reply:s.time+plantReviewDays}
   p.counter=0
   announce(s,sites[id].owner+' prüft dein Angebot über '+mark(amount)+'.')
   return true
@@ -244,6 +245,7 @@ function freeStock(s,from,m) {
   return Math.max(0,availableBlanks(s,m)-reserved)
 }
 
+const loadingDays=1
 const vehicles=[
   {name:'Kombi',lot:6,speed:3.3,cost:1},
   {name:'Lastwagen',lot:24,speed:2.1,cost:3}
@@ -281,7 +283,7 @@ function dispatchTrip(s,from,to,material,type) {
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate)
-  n.trips.push({from,to,material,qty,type,leg:0,offset:0,wait:1,returning:false})
+  n.trips.push({from,to,material,qty,type,leg:0,offset:0,wait:loadingDays,returning:false})
   announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.')
   return true
 }

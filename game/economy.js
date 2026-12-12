@@ -58,7 +58,7 @@ function company(product=0) {
     network:newNetwork(),month:0, seed:112350, revenue:0, expenses:0, totalSales:0, deliveries:0,
     product, foundingProduct:product, stock:products.map(()=>0), autoBuy:true,
     purchase:{cost:Math.ceil(cost*qty),qty,product,vendor:0,arrives:2},
-    contracts:[], job:{name:customers[buyer],price,qty,due:8,product}, autoOrder:true,
+    contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, autoOrder:true,
     sales:[], ledger:[], money:200, accounts:[], debt:0, credit:null, missed:0,
     cashflow:{since:0,days:[]},
     demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
@@ -200,6 +200,9 @@ function chargeCredit(s) {
   if (!s.debt) s.credit=null
 }
 
+function contractMonths(qty,product) {
+  return Math.ceil(qty*cycleTime(product)/20)+2
+}
 function refreshMarket(s) {
   s.trend=.25*Math.sin(s.month/8)+.12*Math.cos(s.month/3)
   s.demand=(1+s.trend)*(s.crisis>0?.56:1)
@@ -217,7 +220,7 @@ function refreshMarket(s) {
   s.contracts=products.map((p,i)=>{
     const qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
     return {name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price:Math.round(s.prices[i]*115)/100,
-      qty,product:i,due:s.month+Math.ceil(qty*cycleTime(i)/20)+2}
+      qty,product:i,due:s.month+contractMonths(qty,i)}
   })
   s.sales.unshift({month:s.month,prices:[...s.prices],costs:[...s.materials]})
   if (s.sales.length>12) s.sales.pop()
@@ -249,6 +252,10 @@ function replenish(s,id,needed,onHand=s.stock[id]) {
   if(lot>0) orderMaterials(s,Math.min(lot,affordableBlanks(s,id)),id)
 }
 
+// A direct purchase at a neighbour has no outside vendor. A dedicated dock saves a day either way.
+function deliveryDays(vendor,dock) {
+  return (vendor==null?4:[9,6,3][vendor])-(dock!=null?1:0)
+}
 function orderMaterials(s,qty,product=s.product) {
   if(s.lost||s.purchase||s.embargo===s.vendor||!products[product]||!Number.isInteger(qty)||qty<1) return false
   const n=Math.min(qty,s.available[product],storage(s).free)
@@ -257,7 +264,7 @@ function orderMaterials(s,qty,product=s.product) {
   if (cost>s.money) return false
   const dock=activeDock(s,'Eingang')
   book(s,-cost,products[product].material+' × '+n,'expense',receivingBay(dock?.x))
-  s.purchase={cost,qty:n,product,arrives:s.time+[9,6,3][s.vendor]-(dock?1:0),vendor:s.vendor,dock:dock?.x}
+  s.purchase={cost,qty:n,product,arrives:s.time+deliveryDays(s.vendor,dock),vendor:s.vendor,dock:dock?.x}
   s.available[product]-=n
   return true
 }
@@ -268,7 +275,7 @@ function startJob(s,job) {
   // Starting during the loading break also replaces the old reservation.
   s.nextProduct=s.nextOrder=null
   s.product=job.product
-  s.job={...job}
+  s.job={since:s.time,...job}
   s.delivered=0
   for(const p of s.presses) p.made=0
   announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.')
@@ -288,7 +295,7 @@ function dispatch(s) {
   if(j.spot) book(s,income,j.name,'sale',shippingBay(s))
   else {
     book(s,-3,'Fracht','expense',shippingBay(s))
-    s.accounts.push({amount:income,month:due,name:j.name})
+    s.accounts.push({amount:income,month:due,name:j.name,since:s.time})
   }
   s.lastBill={month:s.month,qty:j.qty,income,name:j.name,due:j.spot?s.month:due,penalty:Math.round(j.qty*j.price)-income,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
@@ -414,7 +421,7 @@ function selectOrder(s,order) {
   if(s.nextOrder?.tender||!s.skills.includes(order.product)||s.lost) return
   if(!s.job) return startJob(s,order)
   s.nextProduct=order.product
-  s.nextOrder={...order}
+  s.nextOrder={...order,since:s.time}
   announce(s,'Vorgemerkt für die nächste Serie · '+products[order.product].name)
 }
 function extendContract(s) {

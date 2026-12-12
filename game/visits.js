@@ -103,7 +103,7 @@ function visitTerms(s,v=s.visit) {
   const size=Math.max(1,Math.min(3,Math.round(site.lot*plantOutlook(s,p)*s.demand/12)))*24
   if(available) return {type:'goods',product,options,qty:Math.min(size,available),price:s.prices[product],issue:''}
   const qty=Math.max(12,12*Math.floor(size/12/cycleTime(product)))
-  const due=s.month+Math.ceil(qty*cycleTime(product)/20)+2
+  const due=s.month+contractMonths(qty,product)
   return {type:'order',product,qty,options,due,price:s.prices[product]*1.15,issue:s.nextOrder?'Der nächste Produktionsplatz ist bereits vergeben.':''}
 }
 
@@ -188,7 +188,7 @@ function signVisit(s,rate) {
     book(s,-total,site.name+' · '+products[product].material+' × '+qty,'expense',receivingBay(dock?.x))
 
     // The local works ships its own truck, independent of the selected market supplier.
-    s.purchase={cost:total,qty,product,arrives:s.time+(dock?3:4),vendor:null,dock:dock?.x}
+    s.purchase={cost:total,qty,product,arrives:s.time+deliveryDays(null,dock),vendor:null,dock:dock?.x}
   }
   v.result={type,amount:total,qty,product}
   if(!v.bribe) s.visits.trust[v.id]=Math.min(4,(s.visits.trust[v.id]||0)+1)

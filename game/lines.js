@@ -130,6 +130,7 @@ function operateLines(s,dt) {
         ||s.lines.some(other=>other.product===l.product&&other.accepted===s.month)
       const bid=claimed?marketLot(s,l.product):quote
       l.accepted=s.month
+      l.since=s.time
       l.remaining=bid.qty
       l.customer=bid.name
       l.rate=bid.price
@@ -180,7 +181,8 @@ function operateLines(s,dt) {
         l.done++
         if (!l.remaining) {
           s.freight??=[]
-          s.freight.push({line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,due:l.due,spot:l.spot,elapsed:0})
+          s.freight.push({line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
+            since:l.since,due:l.due,spot:l.spot,elapsed:0})
           announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.')
         }
       }
@@ -199,7 +201,7 @@ function handlePickups(s,dt) {
   if(cargo.spot) book(s,amount,cargo.customer,'sale',sideGate)
   else {
     customerResult(s,{name:cargo.customer},late)
-    s.accounts.push({amount,name:cargo.customer,month:s.month+(s.crisis?2:1)})
+    s.accounts.push({amount,name:cargo.customer,month:s.month+(s.crisis?2:1),since:s.time})
   }
   s.deliveries++
   s.totalSales+=cargo.qty
