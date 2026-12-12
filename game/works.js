@@ -58,7 +58,7 @@ function frameWorks(id,site) {
   function area(a,b,w,d) {
     for(const i of [a,a+w]) for(const j of [b,b+d]) corners.push(iso(x+i,y+j))
   }
-  area(0,0,10,10.5)
+  area(0,0,10,plan.quay?6:13)
   if(plan.d) area(plan.x,plan.y,plan.w,plan.d)
   const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1])
   const left=Math.min(...xs)-35,right=Math.max(...xs)+35

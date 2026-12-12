@@ -249,7 +249,7 @@ function drawHarbor(s,enqueue,season) {
   if(!inDistrictView(-7,26,810)) return
 
   // Poplars along the service road, with an open strip for the outfall.
-  for(const [a,b,w] of [[-15.3,20,157],[-6.3,19.5,141],[-4.7,20.2,170],[-3.13,19.6,130]]) {
+  for(const [a,b,w] of [[-14.28,21.82,122],[-3.13,19.6,130]]) {
     at(a,b,0,()=>oval(12,5,w*.33,w*.14,'#41372537',null))
     enqueue(a+b,()=>districtTree(a,b,w,season))
   }

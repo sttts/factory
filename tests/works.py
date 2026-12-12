@@ -10,6 +10,49 @@ from founding import found_company
 root = Path(__file__).resolve().parents[1]
 
 
+def check_parking(page):
+    # Follow the full width of the parking space to the road, clear of the fence and the visitor.
+    assert page.evaluate("""()=>{
+        for(const key of Object.keys(addresses)) {
+            const id=Number(key)
+            if(!id) continue
+            const {a,b,vx,vy,exit,garden:[u,v]}=forecourt(id)
+            const distance=(exit-(vx?a:b))*(vx||vy)
+            if(distance<2||Math.abs(vx)+Math.abs(vy)!==1) return false
+            const [x,y]=worksOrigin(id)
+            const [w,d]=id<=3||id===9?[5,3.8]:[10,8]
+            const guest=sites[id]?visitGate(id).bay:null
+            for(let f=-2;f<=distance;f+=.1) {
+                const i=a+vx*f,j=b+vy*f
+                if(i>x-Math.abs(vy)&&i<x+w+Math.abs(vy)&&j>y-vx&&j<y+d+vx) return false
+                if(Math.abs(i-u)<2&&Math.abs(j-v)<2) return false
+                if(guest&&Math.abs(i-guest[0])<2&&Math.abs(j-guest[1])<2) return false
+            }
+        }
+        return true
+    }""")
+
+    # The same model must use the same world scale at the home office and every gate.
+    assert page.evaluate("""()=>{
+        const scales=[],paint=drawDirectorBody
+        drawDirectorBody=(...args)=>{
+            const {a,b}=ctx.getTransform()
+            scales.push(Math.hypot(a,b)/camera.scale)
+            paint(...args)
+        }
+        try {
+            for(const z of [.72,1.52]) for(const id of [0,1,3,7,9]) {
+                const {a,b}=id?forecourt(id):{a:14,b:5}
+                focusMap(...iso(a,b),z,false)
+                const n=scales.length
+                render(state)
+                if(n===scales.length) return false
+            }
+            return scales.every(k=>Math.abs(k-scales[0])<.001)
+        } finally { drawDirectorBody=paint }
+    }""")
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1450, 'height': 910}, locale='de-DE')
@@ -32,6 +75,7 @@ def check(engine):
               advanceNetwork(state,3)
               state=deserialize(serialize(state))
               updateUI(true)""")
+        check_parking(page)
 
         # A hall behind another hall must still receive the clicks on its cabinet doors.
         plant = page.locator('#win-plant')

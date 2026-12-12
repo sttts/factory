@@ -51,7 +51,7 @@ function worksOrigin(id) {
   const [x,y]=addresses[id].gate
   if(!sites[id]) return [x-5.3,y-9.4]
   if(id===9) return [-12.6,19.2]
-  if(sites[id].product!==undefined) return [x-5.3,y-9.2]
+  if(sites[id].product!==undefined) return [x-5.3,y-11.4]
   return id===3?[x-7.5,y-2.5]:[x-2.6,y-5.7]
 }
 function plantPoint(id) {

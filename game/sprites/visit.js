@@ -299,7 +299,7 @@ function visitCar(s,pose,sky) {
   const model=s.visit.car,moving=pose.stage==='road'
   const spin=moving?distance*4.44*(pose.reverse?-1:1):0
   at(x,y,0,()=>{
-    ctx.scale(.9,.9)
+    ctx.scale(directorScale,directorScale)
     if(Math.min(Math.abs(vx),Math.abs(vy))>.42) return visitBend(model,vx,vy,spin)
     if(Math.abs(vx)>Math.abs(vy)) ctx.scale(-1,1)
     const rear=vx+vy<0
@@ -308,12 +308,7 @@ function visitCar(s,pose,sky) {
       rect(-34,-length*26,74,length*52+7,'#29212a33',null,0,16)
       rect(-32,-length*26,64,length*52,'#29212a59',null,0,14)
     })
-    directorSprite(directorCars[model])
-    if(rear) cached('tail-'+model,-114,-98,228,160,()=>visitTail(model),2)
-    if(model===4) {
-      if(rear) local(167,-59,()=>directorPennant(-motionTime(s)))
-      else directorPennant(motionTime(s))
-    }
+    drawDirectorBody(model,motionTime(s),rear)
     if(moving) {
       const axle=[34,34,39,47,55][model],b=[27,27,28,31,31][model]
       for(const a of [model<2?-31:-axle,axle]) visitWheel(a+b,(b-a)*carSlope-12,spin)
@@ -340,7 +335,7 @@ function visitCarDoor(pose,model) {
   const open=Math.sin(pose.seat*Math.PI)
   if(open<=.05) return
   at(x,y,0,()=>{
-    ctx.scale(vx?-.9:.9,.9)
+    ctx.scale(vx?-directorScale:directorScale,directorScale)
     const [trim,mid]=visitPaint[model]
     local(model<2?5:10,7,()=>{
       ctx.transform(1,-carSlope+open*1.12,0,1,0,0)

@@ -33,7 +33,8 @@ function plotClear(s,x,y) {
   if(s.felled?.includes(cell(Math.floor(x),Math.floor(y)))) return false
   if(estateBounds(x,y)) return false
   if(x<5&&y>=22.5||x<=-6&&y>18||x>31&&y>3&&y<15) return false
-  if(x>=-17&&x<=-11&&y>=7&&y<=15) return false
+  if(x>=-20&&x<=-11&&y>=7&&y<=15) return false
+  if(x>=20.5&&x<31&&y>9&&y<=15||x<-4.4&&y>=18&&y<=23) return false
   const a=Math.floor(x),b=Math.floor(y)
   return !s.parcels.includes(plotAt(a,b))||standingTree(s,a,b)
 }

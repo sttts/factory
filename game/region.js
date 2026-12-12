@@ -270,50 +270,50 @@ function siteLabel(p,x,y,z,info) {
   })
 }
 
-// Two separate strips flank the delivery lane. Their positions follow the shape of the yard.
+// The visitors' bay stays on the other side of the truck lane. Only the garden has a fence.
 function forecourt(id) {
-  if(id===3) return [[7.65,.61],[7.65,4.87],2,.58]
-  if(id===9) return [[-3.35,2.4],[6.75,2.38],3,.67]
-  if(id<=2) return [[.64,5.75],[4.74,5.75],2,.56]
-  return [[1.45,8.94],[8.65,8.94],3,.75]
+  const [x,y]=addresses[id].gate
+  if(id===3) return {a:13.45,b:y+2.7,vx:1,vy:0,exit:16,garden:[8.15,y+2.95]}
+  if(id===9) return {a:x+3.98,b:20.55,vx:0,vy:-1,exit:18,garden:[x-5.8,20.56]}
+  if(!sites[id]) return {a:x+3.55,b:y,vx:1,vy:0,exit:x+6.8,garden:[x-3.52,y]}
+  return {a:x-4.18,b:12.58,vx:0,vy:1,exit:15,garden:[x-2.02,13.75]}
 }
-function plantGate(s,p,x,y,sky,enqueue) {
+
+function plantGate(s,p,sky,enqueue) {
   const {rank,car,gift,grade,tier}=plantStatus(s,p)
-  const [left,right,length,scale]=forecourt(p.id)
+  const {a,b,vx,vy,exit,garden:[u,v]}=forecourt(p.id)
   const target='site:'+p.id
   const t=motionTime(s)
-  for(const point of [left,right]) {
-    const u=x+point[0],v=y+point[1],garden=point===left
-    if(!inDistrictView(u,v,186)) continue
-    const depth=length===3&&p.id!==9?Math.max(u+v,x+y+13.05):u+v
-    const start=u-length/2,end=v+length*.49
-    tile(start,v-length*.5,0,length,length,'#dbc9a0','#866242',1.8)
-    tile(start+.1,v-length*.5+.1,.01,length-.2,length-.2,garden?'#86a849':'#928c80','#fff3bd',2)
-    if(garden) {
-      enqueue(depth,()=>{
-        if(gift) monument(s,gift,u,v,tier,target,scale)
-        else at(u,v,0,()=>{
-          cached('tribute-flowers',-39,-30,82,57,()=>pedestal(26,true,false),2.5)
-          if(grade) sprite('busch',0,0,53,.9)
-        })
-      })
-    } else {
-      enqueue(depth,()=>{
-        at(u,v,0,()=>parkedCar(car,t,sky,scale))
-        hitBox(target,u,v,-.72*scale,159*scale,112*scale,'Dienstwagen · '+car.name,addresses[p.id].name)
-      })
-    }
-
-    // Render the railings in front of the wheels and pedestal, leaving the gate clear for lorries.
-    for(let i=0;i<length;i++) {
-      const fx=start+i,fy=end-.5
-      enqueue(Math.max(depth+.1,fx+end+.5),()=>{
-        at(fx,fy,0,()=>cached('fence-south'+grade,-26,-42,52,86,()=>fence(0,0,1,grade)))
-        if(i===0) pillar(fx-.12,end-.25,grade)
-        if(i===length-1&&length===3) pillar(fx+.69,end-.25,grade)
-        if(rank>=4&&i===1) at(fx+.5,end,.7,()=>glint(0,0,t+p.id))
-      })
-    }
+  if(inDistrictView(a,b,186)) {
+    // Leave the short edge towards the road open and keep the sign outside the turning path.
+    const w=vx?4.2:2.1,d=vx?2.1:4.2
+    const left=a-w/2,back=b-d/2
+    const edge=vy<0?exit:back
+    tile(left-.12,edge,0,vx?exit-left+.12:w+.24,vx?d:vy<0?b+d/2-edge:exit-back,'#d7c6a9','#a79681',1.8)
+    tile(left,back,.01,w,d,'#928c80','#fff3bd',3)
+    const stopX=vx?left+.13:left,stopY=vy<0?back+d-.23:back+.13
+    tile(stopX,stopY,.02,vx?.1:w,vx?d-.26:.1,'#edb131',null)
+    const sx=vx?left+.31:a-vy*1.13,sy=vx?back+.2:b+vy*1.28
+    enqueue(sx+sy,()=>at(sx,sy,0,parkingSign))
+    parkedDirector(s,car,sky,enqueue,a,b,vx,vy,target,addresses[p.id].name)
+  }
+  if(!inDistrictView(u,v,186)) return
+  const depth=u+v
+  tile(u-1,v-1,0,2,2,'#dbc9a0','#866242',1.8)
+  tile(u-.9,v-.9,.01,1.8,1.8,'#86a849','#fff3bd',2)
+  enqueue(depth,()=>{
+    if(gift) monument(s,gift,u,v,tier,target,.61)
+    else at(u,v,0,()=>{
+      cached('tribute-flowers',-39,-30,82,57,()=>pedestal(26,true,false),2.5)
+      if(grade) sprite('busch',0,0,53,.9)
+    })
+  })
+  for(const fx of [u-1,u]) {
+    enqueue(fx+v+1.5,()=>{
+      at(fx,v+.5,0,()=>cached('fence-south'+grade,-26,-42,52,86,()=>fence(0,0,1,grade)))
+      if(fx===u) pillar(fx+.68,v+.75,grade)
+      else if(rank>=4) at(fx+.5,v+1,.7,()=>glint(0,0,t+p.id))
+    })
   }
 }
 
@@ -432,7 +432,7 @@ function drawRegion(s,enqueue,sky) {
         worksGround(x,y,p.id,sky.season,enqueue)
         if(inDistrictView(x+5,y+4,430)) enqueue(x+y+13,()=>drawWorkshop(s,p,x,y))
       }
-      plantGate(s,p,x,y,sky,enqueue)
+      plantGate(s,p,sky,enqueue)
       continue
     }
     if(!inDistrictView(x+2,y+2,380)) continue
@@ -440,7 +440,7 @@ function drawRegion(s,enqueue,sky) {
     if(p.id===3) tile(x+5,y+1.5,.01,4.7,2,'#8a8b8c','#fff0bd',2)
     else tile(x+1.62,y+3.8,.01,2,15-y-3.8,'#8a8b8c','#fff0bd',2)
     enqueue(x+y+4.8,()=>drawPlant(s,p,x,y))
-    plantGate(s,p,x,y,sky,enqueue)
+    plantGate(s,p,sky,enqueue)
   }
   routeTrail(s)
   for(const t of s.network.trips) {
@@ -993,7 +993,7 @@ function drawIndustrialLots(s,enqueue,sky) {
     const depth=x+y+13
     if(p) {
       enqueue(depth,()=>drawWorkshop(s,p,x,y))
-      plantGate(s,p,x,y,sky,enqueue)
+      plantGate(s,p,sky,enqueue)
     } else if(plan) {
       const progress=buildingProgress(s,plan)
       const site=branchSpec(lot.id,plan.product)

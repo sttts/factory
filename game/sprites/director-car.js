@@ -292,12 +292,23 @@ function directorPennant(t) {
   })
 }
 
-function parkedCar(car,t,sky,scale) {
+// A visiting director and a parked one use the same wheelbase and body in every yard.
+const directorScale=.9
+function drawDirectorBody(model,t,rear) {
+  directorSprite(directorCars[model])
+  if(rear) cached('tail-'+model,-114,-98,228,160,()=>visitTail(model),2)
+  if(model===4) {
+    if(rear) local(167,-59,()=>directorPennant(-t))
+    else directorPennant(t)
+  }
+}
+
+function parkedCar(car,t,sky,vx,vy) {
   const model=directorCars.indexOf(car)
-  ctx.scale(scale,scale)
+  ctx.scale(vx?-directorScale:directorScale,directorScale)
   const length=model<2?2.36:2.22+model*.24
   floor(0,0,0,()=>{
-    ctx.scale(1/.9,1/.9)
+    ctx.scale(1/directorScale,1/directorScale)
     rect(-31,-length*24,69,length*48+7,'#29212a33',null,0,16)
     rect(-29,-length*24,58,length*48,'#29212a59',null,0,14)
     if(!model) {
@@ -305,8 +316,7 @@ function parkedCar(car,t,sky,scale) {
       dot(-14,-67,2.5,'#654830ad',null)
     }
   })
-  directorSprite(car)
-  if(model===4) directorPennant(t)
+  drawDirectorBody(model,t,vy<0)
 
   // An occasional glint on polished trim pauses with the simulation and fades in bad weather.
   if(model>0) {
@@ -319,8 +329,21 @@ function parkedCar(car,t,sky,scale) {
   }
 }
 
+// A chain of small targets along the body leaves the pavement beside it clickable.
+function parkedDirector(s,car,sky,enqueue,a,b,vx,vy,target,detail) {
+  const model=directorCars.indexOf(car)
+  enqueue(a+b,()=>{
+    at(a,b,0,()=>parkedCar(car,motionTime(s),sky,vx,vy))
+    const info='Dienstwagen · '+car.name
+    for(const offset of [0,-.8,.8]) {
+      hitBox(target,a+vx*offset,b+vy*offset,-.39,model<2?70:84,84,info,detail)
+    }
+    if(model>=2) for(const offset of [-1.6,1.6]) hitBox(target,a+vx*offset,b+vy*offset,-.34,54,60,info,detail)
+  })
+}
+
 function parkDirectorCar(s,capital,sky,enqueue) {
-  const car=s.visit?directorCars[s.visit.car]:directorCar(capital),model=directorCars.indexOf(car)
+  const car=s.visit?directorCars[s.visit.car]:directorCar(capital)
   const bay=directorParking(s),{x,y,w,d}=bay
   const a=x+w/2,b=y+d/2
   if(bay!==staffParking) tile(x,y,0,w,d,'#d7c6a9','#a79681')
@@ -331,14 +354,5 @@ function parkDirectorCar(s,capital,sky,enqueue) {
     at(x+w-.28,y+.18,0,parkingSign)
     hitBox('office',x+w-.28,y+.18,.9,53,32,info,'Zur Direktion')
   })
-  if(s.visit) return
-  enqueue(a+b,()=>{
-    at(a,b,0,()=>parkedCar(car,motionTime(s),sky,.9))
-
-    // A chain of small targets along the body leaves the pavement beside it clickable.
-    for(const offset of [0,-.8,.8]) {
-      hitBox('office',a,b+offset,-.39,model<2?70:84,84,info,'Zur Direktion')
-    }
-    if(model>=2) for(const offset of [-1.6,1.6]) hitBox('office',a,b+offset,-.34,54,60,info,'Zur Direktion')
-  })
+  if(!s.visit) parkedDirector(s,car,sky,enqueue,a,b,0,1,'office','Zur Direktion')
 }
