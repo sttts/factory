@@ -44,6 +44,7 @@ function company() {
     purchase:{cost:150,qty:120,product:0,vendor:0,arrives:2},
     contracts:[], job:{name:customers[0],price:3,qty:120,due:8,product:0}, autoOrder:true,
     sales:[], ledger:[], money:200, accounts:[], debt:0, credit:null, missed:0,
+    cashflow:{since:0,days:[]},
     demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
     embargo:-1, shortage:0, crisis:0, deposits:0, research:null, skills:[0],
     news:[], messages:[], taxes:[], declaration:100, liabilities:0, unpaidSince:null,
@@ -57,12 +58,46 @@ function announce(s,text) {
   if (s.messages.length>40) s.messages.pop()
 }
 
+// One simulation second is a game day. Keep two months in cents even when the journal rolls over.
+function recordCash(s,change) {
+  const day=Math.floor(s.time)
+  const {days}=s.cashflow??={since:day,days:[]}
+  while(days.length&&days[0].day<=day-2*MONTH) days.shift()
+  if(days.at(-1)?.day!==day) days.push({day,net:0})
+  days.at(-1).net+=change
+}
+
+// Walk two adjacent windows together. The first and last samples are the comparison and today's flow.
+function cashTrend(s) {
+  const today=Math.floor(s.time)
+  const first=today-2*MONTH+1
+  const amounts=Array(2*MONTH).fill(0)
+  for(const {day,net} of s.cashflow?.days||[]) {
+    if(day>=first&&day<=today) amounts[day-first]=net
+  }
+  let net=0
+  for(let i=0;i<MONTH;i++) net+=amounts[i]
+  const series=[net]
+  for(let i=0;i<MONTH;i++) {
+    net+=amounts[i+MONTH]-amounts[i]
+    series.push(net)
+  }
+
+  // A new company had no prior payments. Old saves have no daily records before their first new entry.
+  const since=s.cashflow?.since
+  const observed=since===0?2*MONTH:today-(since??today)+1
+  const previous=observed>=2*MONTH?series[0]/100:null
+  return {current:net/100,previous,partial:observed<MONTH,series}
+}
+
 // The display observes actual cash movements. Unpaid invoices and production never trigger it.
 const officeDesk=[7.4,1.4,2.9]
 let onPayment
 function book(s,amount,reason,type='expense',point=officeDesk) {
   recordPosting(s,amount,type)
-  s.money=Math.round((s.money+amount)*100)/100
+  const balance=Math.round((s.money+amount)*100)
+  recordCash(s,balance-Math.round(s.money*100))
+  s.money=balance/100
   if (type==='expense') {
     s.expenses-=amount
     s.costs=(s.costs||0)-amount

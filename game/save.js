@@ -71,6 +71,17 @@ function validateState(s,fail) {
   const product=i=>Number.isInteger(i)&&i>=0&&i<products.length
   if (!Number.isFinite(s.money)||!Number.isFinite(s.time)||
       !Number.isInteger(s.month)||s.month<0||s.time<0||!product(s.product)||!s.cart||!s.lift) fail()
+
+  // Older saves lack daily cash records. Keep them intact until the first new payment.
+  if(s.cashflow!==undefined) {
+    const {since,days}=s.cashflow||{}
+    if(!Number.isSafeInteger(since)||since<0||since>s.time||!Array.isArray(days)||days.length>2*MONTH) fail()
+    let last=since-1
+    for(const entry of days) {
+      if(!Number.isSafeInteger(entry?.day)||entry.day<=last||entry.day>s.time||!Number.isSafeInteger(entry.net)) fail()
+      last=entry.day
+    }
+  }
   const lists=['presses','doors','workers','applicants','objects','lines','news','messages','ledger','accounts','stock',
     'prices','materials','available','contracts','parcels','skills','checks','taxes','sales']
   if (lists.some(k=>!Array.isArray(s[k]))||s.presses.length!==2||!s.news.length||
