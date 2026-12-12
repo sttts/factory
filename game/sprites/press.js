@@ -1,0 +1,455 @@
+'use strict'
+
+// The ram and the spokes share a crank angle. A full buffer stops both of them.
+function flywheel(x,y,angle) {
+  local(x,y,() => {
+    ctx.transform(.866,-.5,0,1,0,0)
+    dot(-6,-5,28,'#23514b',ink,2.4)
+    dot(0,0,27,'#2d534b',ink,2.5)
+    dot(0,0,23,null,'#f8ae22',7)
+    dot(0,0,26,null,'#ffe997',2)
+    ctx.rotate(angle)
+    for(let i=0;i<6;i++) {
+      line([0,2,0,21],ink,7)
+      line([0,2,0,21],'#eb9231',4)
+      line([-1,6,-1,18],'#ffe478',1.2)
+      ctx.rotate(Math.PI/3)
+    }
+    dot(0,0,8,'#ffb32a')
+    dot(0,0,4,'#a8b7ab')
+    dot(-2,-2,1.5,'white',null)
+  })
+}
+
+function pressBody() {
+  block(.12,.12,0,1.72,1.76,.14,darkSteel)
+  block(.19,.18,.14,1.54,1.64,.52,green)
+  block(.17,.14,.66,1.58,1.72,.1,steel)
+  block(.28,.26,.76,.53,1.48,1.32,green)
+  block(.27,.29,2.04,1.36,1.42,.28,green)
+  block(.53,.44,2.32,.68,1.05,.14,darkSteel)
+
+  // Arched cast housing and its recessed engine cover.
+  face(.18,1.76,2.52,1,() => {
+    ctx.beginPath()
+    ctx.moveTo(0,89)
+    ctx.lineTo(0,29)
+    ctx.bezierCurveTo(0,-8,64,-6,69,20)
+    ctx.lineTo(72,40)
+    ctx.lineTo(54,48)
+    ctx.lineTo(42,38)
+    ctx.quadraticCurveTo(24,33,23,56)
+    ctx.lineTo(25,89)
+    ctx.closePath()
+    paint(gradient(0,0,58,50,'#c7e792','#6eb464','#328467'),ink,2.2)
+    line([5,67,5,30,10,17,20,10,35,7,51,9],'#ddf192',2.4)
+    rect(17,14,34,14,'#335956',ink,1.5,4)
+    for(let i=0;i<6;i++) line([22+i*5,18,22+i*5,25],'#a2c492',2)
+    for(const y of [41,58,77]) dot(11,y,2.7,'#acd492')
+    rect(1,94,71,22,'#559562',ink,2,2)
+    rect(9,99,51,11,'#327462',ink,1,2)
+    for(const x of [6,64]) dot(x,105,1.8,'#f4cc63')
+  })
+  face(1.63,1.71,2.35,-1,() => {
+    rect(0,0,69,33,gradient(0,0,0,32,'#92c46c','#38815a','#21574d'),ink,2,7)
+    rect(6,7,36,13,'#162d34','#ffeeb3',1,2)
+    ctx.fillStyle = '#fff2b1'
+    ctx.font = 'bold 9px Georgia'
+    ctx.fillText('F 50',14,17)
+    for(const y of [5,28]) dot(62,y,2,'#b3c781')
+    rect(50,32,14,38,'#e7b730',ink,1.6,2)
+    for(let j=36;j<69;j+=5) line([53,j,60,j],'#70421b',1.2)
+  })
+  at(1.24,1.08,.82,() => {
+    oval(0,3,17,9,'#516873')
+    oval(0,0,17,9,'#c7d9de')
+    oval(0,-1,13,6,'#526776')
+    oval(0,-2,11,5,'#fff5cd',null)
+  })
+  for(const z of [.22,.54]) {
+    block(1.75,.48,z,.04,.68,.035,steel)
+  }
+}
+
+function drawPress(p,t,vent=true,period=1950,product=0) {
+  const blank=(x,y,z,r)=>product>=classicCount?componentTray(product,x,y,z):tin(x,y,z,false,r)
+  const running=p.state==='Läuft'
+  const angle=p.phase*Math.PI*2
+  const down=(1-Math.cos(angle))*.5
+  const shake=running ? Math.pow(down,7)*(.6+(1-p.health/100)*1.8) : 0
+  at(p.x,p.y,0,() => {
+    ctx.translate(shake*.6,shake)
+    const [u,v]=iso(.78,.72,2.36)
+    const [a,b]=iso(.24-p.x,.72,2.83)
+    if(vent) pipe([u,v,u,v-21,a,b],6)
+    if(vent) for (const [x,y] of [[u,v-14],[a+6,b+4]]) {
+      oval(x,y,7.3,3,'#9bafae',ink,1)
+    }
+    flywheel(...iso(1.13,.09,2.04),angle)
+    cached('press',-112,-144,228,260,pressBody)
+    if(period>=1970) face(.42,1.82,.61,1,()=>{
+      rect(0,0,45,17,'#405667',ink,1.5,2)
+      if(period>=1990) {
+        rect(3,3,26,10,'#142d37','#d5ddbc',1)
+        const height=running?down*6:0
+        line([5,10,10,9,13,11-height,16,10,20,7,26,8],'#79ffad',1.5)
+      } else {
+        for(let i=0;i<3;i++) dot(7+i*10,8,3,i===0?'#d64c32':'#d4d7b1')
+      }
+      dot(36,8,4,running?'#8cff6d':'#eb5935')
+    })
+    if(period>=2005) {
+      block(.42,1.32,2.4,.15,.15,.45,darkSteel)
+      at(.5,1.4,2.87,()=>{
+        rect(-5,-19,10,21,ink,ink,1,2)
+        for(let i=0;i<3;i++) rect(-4,-17+6*i,8,5,i===(running?2:p.service?1:0)?['#ff5539','#ffcc15','#63ff92'][i]:'#405462',null)
+      })
+    }
+    if(running) {
+      const eject=Math.max(0,(p.phase-.71)/.29)
+      blank(1.26+eject*.34,1.08+eject*1.17,.87-eject*eject*.83+eject*Math.min(6,p.buffer)*.082,11)
+      if(down>.89) at(1.28,1.09,.92,()=>{
+        for(const a of [-1,1]) line([a*17,2,a*23,6],'#ffd454',2.4)
+      })
+    }
+    at(1.27,1.08,1.47-.43*down,() => {
+      rect(-6,-20-down*21,12,20+down*21,gradient(-6,0,6,0,'#556673','#fff9da','#7b8b92'))
+      rect(-14,-4,28,8,'#627880')
+      oval(0,4,14,7,'#9cb3bd')
+      line([-9,3,-4,5,2,5],'#ffffff',1.5)
+    })
+    face(1.66,1.63,2.22,-1,() => {
+      dot(43,10,5,p.service ? '#54d6ee' : running ? '#9cfc5d' : '#f05426')
+      dot(42,8,1.6,'white',null)
+    })
+    if (p.health < 42) {
+      at(1.92,1.64,.16,() => {
+        oval(0,0,11,4,'#4c4540',ink,1)
+        oval(-4,-1,4,1,'#a2abc1',null)
+        if (running) dot(0,-15+(t*11)%14,1.6,ink,null)
+      })
+    }
+    if (p.service > 0) at(1,1,3.3,() => {
+      rect(-19,-6,38,12,'#fcf1d0',ink,2,4)
+      rect(-16,-3,32*(1-p.service/6),6,'#24b1ac',null,0,2)
+    })
+  })
+  for(let i=0;i<Math.min(6,p.buffer);i++) blank(p.x+1.6,p.y+2.25,.04+i*.082,13)
+}
+
+function tin(x,y,z,painted=true,r=13) {
+  at(x,y,z,() => {
+    const h=painted ? r*.63 : 3
+    oval(0,0,r,r*.49,painted?'#c62225':'#8c979e',ink,1.15)
+    rect(-r,-h,2*r,h,painted ? '#e73526' : '#b5c3c4',null)
+    line([-r,-h,-r,0],ink,1.2)
+    line([r,-h,r,0],ink,1.2)
+    oval(0,-h,r,r*.49,painted?'#fff1c1':'#eaf4ed',ink,1.3)
+    if (painted) {
+      oval(0,-h,r*.82,r*.36,null,'#d32720',1.35)
+      for(let j=-1;j<2;j++) dot(j*2.9,-h+(j?-.6:1),1.6,j<0?'#49804c':'#d5291a',null)
+      line([-r*.69,-1,-r*.69,r*.24],'#ffca65',1.6)
+    }
+  })
+}
+
+function bench(x,y) {
+  shade(x,y,2,1)
+  for(const u of [.1,1.76]) for(const v of [.05,.82]) block(x+u,y+v,0,.14,.14,.74,wood)
+  block(x,y,.72,2,1,.13,wood)
+  floor(x,y,.85,() => {
+    for(let v=8;v<48;v+=10) line([0,v,96,v],'#b87739',.9)
+  })
+}
+
+// The racks hold flat cartons. Only products counted in the current job reach the benches.
+function rack(s) {
+  const collecting=employee(s,4)?.agent?.cargo==='boxes'
+  cached('packing-stock'+collecting,330,120,255,269,()=>cartonRack(collecting))
+}
+
+function cartonRack(collecting) {
+  const posts=[10.3,12.76]
+  for(const x of posts) block(x,.32,0,.09,.09,2.18,darkSteel)
+  for(let i=0;i<3;i++) {
+    block(10.3,.3,i*.71,2.55,1,.1,wood)
+    for(let j=0;j<4;j++) {
+      if(collecting&&i===1&&j===1) continue
+      const x=10.43+j*.55,z=i*.71+.11
+      block(x,.55,z,.5,.61,.43,wood)
+      block(x+.18,.55,z+.01,.1,.62,.43,['#fff3c9','#f7ca87','#b57950'],null)
+      face(x,1.17,z+.37,1,()=>{
+        rect(2,2,12,8,'#fff6d8','#9a6337',.9)
+        line([4,5,10,5],'#514331',1.1)
+        line([4,8,8,8],'#514331',1)
+      })
+    }
+  }
+  for(const x of posts) block(x,1.22,0,.09,.09,2.18,darkSteel)
+}
+
+// The same thresholds drive the office panel and the in-world rewards. Debt reduces the tier.
+const officeThresholds=[350,800,1250,1800,2600,3800,5500,8000,12000,18000,27000,40000,60000,90000,150000,250000,500000,1000000]
+const officeRewards=['Klapptisch','Schreibtisch','Polsterstuhl','Gummibaum','Perserteppich','Ledersessel','Maßanzug','Monokel','Goldkette','Tresor','Goldbarren','Diamantring','Zylinder','Tigerfell','Zweiter Diamantring','Butler','Denkmal','Vergoldetes Denkmal','Brunnen mit Goldregen']
+function officeTier(money) {
+  const next=officeThresholds.findIndex(n=>money<n)
+  return next<0?officeThresholds.length:next
+}
+
+function jewel(x,y,t) {
+  local(x,y,()=>{
+    dot(0,1,4.4,'#db9430','#7e4f20',1)
+    poly([-4,-2,-2,-5,2,-5,4,-2,0,2],'#80e7fa','#ffef96',1.4)
+    line([-3,-2,3,-2,0,1],'white',1)
+    const glint=1+Math.max(0,Math.sin(t*3))**18*10
+    for(const a of [1,-1]) line([a*glint*.65,-2+glint,-a*glint*.65,-2-glint],'white',1.65)
+  })
+}
+
+function office(t,money,period) {
+  const tier=officeTier(money)
+  for(const x of [6,8.85]) for(const y of [.25,2.65]) {
+    block(x,y,0,.14,.14,2,darkSteel)
+    block(x-.04,y-.04,0,.22,.22,.12,steel)
+  }
+  block(6,.2,2,3,2.6,.18,darkSteel)
+  block(6,.2,2.18,3,2.6,.03,wood)
+  block(6,.2,2.21,3,.12,2.19,['#f7dda1','#ffe9b8','#d3ac83'])
+  block(6,.2,2.21,.1,2.6,2.19,['#f7dda1','#ffe9b8','#f6d69d'])
+  // Rear beams belong behind the director, even at maximum office zoom.
+  block(6,.2,2.18,.09,.09,2.25,darkSteel)
+  block(6,.2,4.4,3,.1,.1,darkSteel)
+  block(6,.2,4.4,.1,2.6,.1,darkSteel)
+  face(6.28,.33,4.23,1,() => {
+    rect(0,0,52,30,'#9b5631',ink,2)
+    rect(3,3,46,24,'#fff6db',ink,1)
+    poly([6,22,6,13,11,13,11,18,22,12,22,18,34,13,34,23],'#94663c','#7e5a36',1)
+  })
+  if (tier>=4) {
+    tile(6.15,.59,2.22,2.64,1.94,'#be3d3f','#fcbd4a',2)
+    tile(6.27,.71,2.23,2.39,1.7,null,'#ffb640',1.7)
+    if(tier>=13) face(6.14,2.67,4.22,-1,()=>{
+      ctx.translate(7,6)
+      ctx.scale(.77,.8)
+      const ochre='#efa133'
+      oval(49,25,53,18,ochre)
+      for(const x of [18,79]) for(const dir of [-1,1]) {
+        limb([x,25,x+dir*6,25+dir*25],ochre,9)
+      }
+      for(let i=0;i<8;i++) for(const dir of [-1,1]) {
+        const x=16+i*9
+        poly([x,25-dir*15,x+5,25-dir*15,x+2,25-dir*3],ink,null)
+      }
+      oval(2,24,15,12,ochre)
+      line([97,19,107,13,116,17,116,25,109,24],'#9c500f',3)
+      dot(-6,24,5,'#ffecbc')
+      dot(-9,24,2,ink)
+      for(const y of [12,36]) dot(5,y,3,'#e9982e')
+      for(const y of [18,30]) dot(1,y,2,ink)
+    })
+  }
+  if(tier>=3) {
+    at(6.45,1.34,2.24,()=>{
+      rect(-6,-9,12,10,'#c45d31')
+      for(let i=0;i<5;i++) {
+        const a=i/4*Math.PI
+        limb([0,-10,Math.cos(a)*11,-24-Math.sin(a)*8],'#609644',3.3)
+      }
+    })
+  }
+  if(tier>=9) {
+    block(8.06,.5,2.21,.74,.72,1.01,darkSteel)
+    face(8.06,1.22,3.22,1,() => {
+      rect(3,3,30,42,'#263543',ink,2)
+      for(let i=0;i<Math.min(5,tier-8);i++) rect(6,36-i*7,19,6,'#fdc234','#b27721',1)
+      rect(29,2,18,45,'#8f9ea1')
+      dot(39,23,5,'#e5af39')
+    })
+  }
+  if(tier>=15) at(6.51,1.39,2.23,()=>{
+    const bob=Math.sin(t*2)*2
+    limb([0,-8,0,-36],'#2d3740',14)
+    oval(0,-46+bob,10,12,'#ffbc88')
+    oval(-3,-52+bob,9,6,'#e3e1d5')
+    dot(6,-47+bob,1.3,ink)
+    line([1,-39,8,-39],ink,2.4)
+    line([6,-43,12,-42],ink,2.4)
+    poly([-6,-34,5,-29,6,-34,-6,-29],'#fbf8dc')
+    limb([0,-25,-14,-21,-20,-34+bob],'#343a48',5)
+    oval(-20,-34+bob,15,4,'#ccd8df')
+    oval(-20,-38+bob,10,6,'#dbe9f0')
+    dot(-20,-45+bob,2,'#fec447')
+  })
+  at(7.43,1.29,2.22,() => {
+    if (tier>=2) {
+      rect(-19,-62,41,57,tier>=5?'#923928':'#895633',ink,2.4,11)
+      rect(-17,-57,37,44,tier>=5?'#b45038':'#be895d',ink,1.3,11)
+    }
+    const breathe=Math.sin(t*2)
+    oval(0,-26,20+Math.min(5,tier/2),24+breathe,tier>=12?'#581a37':tier>=6?'#242b3f':tier>=2?'#645141':'#b49167')
+    poly([-11,-50,8,-49,3,-25],tier===0?'#c6b59b':'#fff4cd')
+    if (tier>=8) {
+      line([-15,-38,-6,-27,-9,-24,0,-13],'#daa842',1.6)
+      dot(-1,-14,2,'#ffed86')
+    }
+    if(tier>=6) {
+      poly([-11,-49,-20,-39,-12,-39,-16,-36,-3,-26],'#435468',ink,1)
+      poly([9,-49,17,-39,10,-39,13,-36,3,-26],'#435468',ink,1)
+    }
+    line([1,-44,3,-33],'#bc261e',4)
+    local(0,-56+breathe,() => {
+      ctx.rotate(Math.sin(t*2.5)*.08)
+      oval(0,0,14,13,'#feb47a',ink,2)
+      oval(9,-4,6,6,'#583628')
+      oval(-13,2,5,3.5,'#ef935c')
+      dot(-6,-2,1.9,ink,null)
+      line([-11,6,-5,tier?7:4,1,6],ink,1.6)
+      line([-8,-7,-4,-6],ink,2)
+      if (tier>=7) oval(-6,-1,5,4,null,'#bb8513',1.35)
+      if (tier>=12) {
+        rect(-12,-27,24,17,'#243047',ink,2,2)
+        oval(0,-12,18,4,'#203246')
+        line([-11,-17,11,-17],'#f4c655',2.2)
+      }
+    })
+  })
+  if(tier) block(6.55,1.65,2.21,1.9,.85,.66,['#e2a35a','#ab6333','#723820'])
+  else for(const y of [1.73,2.41]) {
+    for(const i of [0,1]) limb([...iso(6.7+i*1.52,y,2.22),...iso(8.22-i*1.52,y,2.87)],'#91999b',3)
+  }
+  block(6.52,1.61,2.87,1.97,.94,.06,wood)
+  if(tier) face(6.58,2.51,2.84,1,()=>{
+    rect(2,0,81,27,'#934b2e','#5c352b',1.5,2)
+    for(const x of [6,47]) {
+      rect(x,4,30,19,'#b97548','#562f21',1.5,1)
+      line([x+3,6,x+26,6],'#ffcc7b',1)
+      line([x+9,13,x+19,13],'#edaf44',2)
+    }
+  })
+  tile(7.28,1.73,2.94,.76,.51,'#fffde0')
+  floor(7.3,1.85,2.95,()=>{
+    for(let i=0;i<3;i++) line([3,i*4,25,i*4],'#8a7973',.9)
+  })
+  at(7.7,1.94,2.98,() => {
+    const pen=-18+Math.sin(t*9)*3
+    limb([2,-4,pen,-10],tier>=6?'#273748':'#866648',8)
+    oval(pen,-9,6,4,'#ffbc81')
+    line([pen,0,pen+5,-16],'#293345',2.5)
+    if(tier>=11) jewel(pen,-10,t)
+    if(tier>=14) {
+      const wave=Math.max(0,Math.cos(t*2))**3*12
+      limb([6,-16,16,-14-wave],'#4c1b33',8)
+      oval(16,-14-wave,6,5,'#ffbd77')
+      jewel(16,-14-wave,t+1)
+    }
+  })
+  at(8.27,2.2,2.96,()=>{
+    oval(4,-5,5,4,null,ink,2)
+    rect(-6,-11,11,11,'#fffada',ink,1.3,3)
+    oval(0,-11,5.4,2.5,'#855035')
+    for(let i=0;i<5;i++) {
+      const f=(t*.72+i/5)%1
+      dot(2*Math.sin(f*9+t*2),-14-20*f,1.35+f,'rgba(255,255,255,'+(.87-f*.8)+')',null)
+    }
+  })
+  if (tier>=10) {
+    for(let i=0;i<Math.min(8,2*(tier-9));i++) {
+      block(8.49-i%2*.31,1.36,2.21+Math.floor(i/2)*.14,.28,.52,.14,gold,'#ad6806',1)
+    }
+  }
+  if(tier>=13) {
+    for(let i=0;i<14;i++) at(8.65+(i%3)*.06,1.98+(i%4)*.13,2.23+.065*Math.floor(i/4),()=>{
+      oval(0,0,5,2.7,'#ffb20e','#966223',1)
+      oval(0,-2,5,2.7,'#fff5a8','#a3741e',1)
+    })
+  }
+  if(period>=2000) {
+    block(6.68,1.95,2.96,.6,.36,.04,steel)
+    block(6.68,2.21,3,.6,.05,.33,darkSteel)
+    face(6.68,2.26,3.31,1,()=>rect(2,1,25,11,'#385671'))
+  } else if (period>=1980) {
+    block(6.69,1.77,2.96,.5,.56,.45,steel)
+    face(6.69,2.33,3.41,1,()=>rect(2,2,19,15,'#395d69'))
+  } else at(6.95,2.12,2.96,() => {
+    oval(0,0,8,4,'#c69938')
+    line([0,0,0,-17],'#8c6620',3)
+    rect(-10,-19,21,10,'#159563',ink,1.5,4)
+    line([-8,-16,3,-16],'#9dd959',1.7)
+  })
+  // The cutaway glass corner has no mullion in front of the boss's face or writing hand.
+  for(const [x,y] of [[6,2.7],[8.9,.2]]) block(x,y,2.18,.07,.07,2.25,darkSteel)
+  block(6,2.7,4.4,.51,.07,.07,darkSteel)
+  block(8.9,.2,4.4,.07,1.3,.07,darkSteel)
+  block(6,2.73,2.18,3,.04,2.2,['#84dce233','#a4eeee15','#b2f6ff36'],'#317d8844',.9)
+  block(8.9,.2,2.18,.04,2.57,2.2,['#84dce233','#a4eeee15','#b2f6ff14'],'#317d8844',.9)
+  block(8.9,2.69,2.18,.08,.08,.66,darkSteel)
+  block(6,2.7,2.23,3,.07,.06,darkSteel)
+  block(8.9,.2,2.23,.07,2.6,.06,darkSteel)
+  for(const x of [6.18,6.34]) line([...iso(x,2.81,3.51),...iso(x+.29,2.81,4.17)],'#fff9e289',2.2)
+  for(let i=0;i<9;i++) block(9.06,.4+i*.35,0,.95,.35,2.18-i*.234,steel)
+  for(const x of [9.06,10]) {
+    for(const i of [0,4,8]) block(x,.4+i*.35,2.18-i*.234,.04,.04,.64,steel)
+    line([...iso(x,.4,2.82),...iso(x,3.2,.948)],ink,4)
+    line([...iso(x,.4,2.84),...iso(x,3.2,.968)],'#d9dbcc',1.6)
+  }
+}
+
+// New techniques add separate animated tooling to the original cast-iron press.
+function tooling(p,product,t) {
+  if(product===0) return
+  const working=p.state==='Läuft'
+  const f=p.phase*Math.PI*2
+  at(p.x+.79,p.y+.85,2.52,()=>{
+    if(product===1) {
+      rect(-13,-12,28,12,'#63757e',ink,2,2)
+      line([-7,-7,7,-7],'#ffe7a4',2)
+    } else if(products[product].exhaust) {
+      const color=product===2?'#e3422f':product===3?'#3ca2bf':'#2b906b'
+      for(const x of [-10,10]) {
+        rect(x-7,-23,14,25,color,ink,1.5,2)
+        oval(x,-22,7,3,'#ecede2')
+        line([x-4,-16,x-4,-5],'#fff4c0',1.8)
+        pipe([x,-24,x,-35,0,-36],2.3)
+      }
+      for(let k=0;k<6&&working;k++) {
+        const a=(t*.78+k/6)%1
+        dot(a*18+Math.sin(k*4+a*7)*4,-38-a*37,2+6*a,'rgba(244,215,137,'+(.82-a*.8)+')',null)
+      }
+    } else {
+      rect(-24,-21,48,25,'#365260',ink,2,4)
+      rect(-19,-16,28,15,'#142d44','#9bb9bb',1)
+      line([-17,-8,-10,-8,-6,-12,0,-5,7,-9],working?'#80ffad':'#949598',1.6)
+      dot(16,-11,3.8,working?'#ffd527':'#be4033')
+      const a=37+Math.cos(f)*12
+      const b=-9+Math.sin(f)*15
+      limb([22,-4,40,-27,a+19,b,a+14,b+23],'#f1a32e',8)
+      for(const [x,y] of [[22,-4],[40,-27],[a+19,b]]) dot(x,y,5,'#677780')
+      line([a+9,b+31,a+9,b+23,a+19,b+23,a+19,b+31],ink,3)
+    }
+  })
+}
+
+// An increasingly impractical monument to the founder, just inside the front gate.
+function monument(t,tier) {
+  const alloy=tier>=17?gold:steel
+  at(.07,13.27,0,()=>{
+    oval(0,4,43,19,'#302d403a',null)
+    oval(0,0,39,19,alloy[2])
+    oval(0,-6,39,18,alloy[0])
+    if(tier===18) oval(0,-6,34,14,'#5fcad1')
+    block(-.34,-.34,.08,.68,.68,.73,darkSteel)
+    rect(-8,-28,16,11,alloy[0],ink,1,1)
+    oval(0,-49,19,16,alloy[1])
+    oval(0,-68,14,13,alloy[1])
+    oval(-12,-66,4,2.5,alloy[1])
+    dot(-6,-70,2,ink)
+    line([-11,-61,-6,-60,2,-64],ink,2)
+    rect(-12,-97,24,17,alloy[1],ink,2,3)
+    oval(0,-82,20,5,alloy[0])
+    line([-9,-93,2,-93],alloy[0],2.5)
+    if(tier===18) for(let i=0;i<18;i++) {
+      const f=(t*1.1+i/18)%1
+      oval((i%2?-1:1)*(11+f*16),-54+f*49-122*f*(1-f),3,1+Math.abs(Math.cos(f*8))*1.6,gold[0],'#b8792a',1)
+    }
+  })
+}

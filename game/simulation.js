@@ -1,0 +1,274 @@
+'use strict'
+
+// Coordinates are measured in tiles. The transport trolley needs a clear path through the partition.
+const DOOR_COST = 25
+const wallX = 5
+const doors = [2, 4, 5, 6, 8]
+const home = [4, 5]
+const delivery = [7, 6]
+const step = 1 / 60
+
+function startShift() {
+  const presses = ['Bodenpresse', 'Deckelpresse'].map((name, i) => ({
+    name, x: 1, y: 3 + 3*i, health: i ? 88 : 38, phase: 0, speed: 1,
+    service: 0, auto: true, threshold:20, scrap:0, made: 0, buffer: 0, state: 'Läuft'
+  }))
+  const s = {
+    ...company(), ...newStaff(), ...workshopState(),
+    time: 0, presses, doors: new Set([5]), chatting: false,
+    cart: {x: 4, y: 5, next: null, load: 0, distance: 0, waits: 0, stopped: false, heading: 1},
+    waiting: 0, packing: 0, packed: 0, delivered: 0, lift: {load: 0, progress: 0},
+    atLift:0, toLift:0, boxes:18, feeder:{product:0,qty:0},
+    message: 'Keksfabrik Krümel · 120 Dosen. Die ersten 24 bis Weihnachten bringen 32 M extra!'
+  }
+  refreshMarket(s)
+  labourMonth(s)
+  publish(s)
+  return s
+}
+
+// The trolley stays inside its marked aisle. Use the same walls, paths and queues as pedestrians.
+function route(s, start, end) {
+  const m=mapOf(s)
+  const queue = [[...start, [],0]]
+  const best = new Map([[cell(...start),0]])
+  while(queue.length) {
+    const [x,y,path,cost]=queue.shift()
+    if (x === end[0] && y === end[1]) return path
+    if(cost>best.get(cell(x,y))) continue
+    for (const [dx,dy] of cardinal) {
+      const a=x+dx,b=y+dy,i=cell(a,b)
+      if(a<4||a>7||b<1||b>8||!m.costs[i]) continue
+      if(a===wallX&&b===5&&s.chatting) continue
+      const next=cost+m.costs[i]+m.busy[i]*12
+      if(next>=(best.get(i)??Infinity)) continue
+      best.set(i,next)
+      const pos=queue.findIndex(item=>item[3]>next)
+      queue.splice(pos<0?queue.length:pos,0,[a,b,[...path,[a,b]],next])
+    }
+  }
+  return []
+}
+
+function buildDoor(s, y) {
+  if (s.lost || !doors.includes(y) || s.doors.has(y) || s.money < DOOR_COST) return false
+  s.doors.add(y)
+  s.revision++
+  book(s,-DOOR_COST,"Durchgang","capital",[wallX+.2,y+.5,1])
+  s.assetValue+=DOOR_COST
+  s.message='Neuer Durchgang für '+DOOR_COST+' M. Der Transportweg wird neu berechnet.'
+  return true
+}
+
+function service(s, p) {
+  if (s.lost || p.removed || p.service > 0 || p.health >= 99 || s.money < 12) return
+  p.service = s.objects.some(o=>o.type==='spares')?3.5:6
+  p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
+  p.state = 'Wartung'
+  const machine=p.x===undefined?s.objects.find(o=>o.type==='press'&&o.lineId===p.id):p
+  book(s,-12,"Wartung","expense",equipmentPoint(machine))
+  s.message = (p.name||'Linie '+p.id) + ' wird gewartet. Kosten 12 M.'
+}
+
+function runPress(s, p, dt) {
+  if(p.removed) return
+  if(evacuation(s)||s.incident) {
+    p.state=s.strike?'Streik':s.incident.kind
+    return
+  }
+  if (p.service > 0) {
+    p.state='Wartung'
+    const tech=p.mechanic===undefined?null:s.workers.find(w=>w.serial===p.mechanic&&w.onDuty)
+    const fixing=tech&&tech.agent?.task==='Wartet die Presse'&&atStation(tech.agent)
+    p.service = Math.max(0, p.service-dt*(fixing?1.9:1))
+    if (!p.service) {
+      p.health = 100
+      s.message = p.name + ' ist wieder einsatzbereit.'
+    }
+    return
+  }
+  const other=s.presses[0]===p?s.presses[1]:s.presses[0]
+  const needsStock=p.made>=other.made
+  if(!processReady(s,p,needsStock))return
+  if (!s.job) p.state='Kein Auftrag'
+  else if (p.made >= s.job.qty) p.state = 'Los fertig'
+  else if (!s.operators[s.presses.indexOf(p)]) p.state='Wartet auf Personal'
+  else if (s.fumes>90) p.state='Abgase'
+  else if (needsStock&&s.stock[s.product]<=0) p.state='Material fehlt'
+  else if (needsStock&&!s.feeder.qty) p.state='Wartet auf Lager'
+  else if (p.health <= 0) p.state = 'Defekt'
+  else if (p.buffer >= bufferLimit(s,'cart')) p.state = 'Ausgabe voll'
+  else if (needsStock&&holdRelease(s)) p.state='Wartet auf Freigabe'
+  else p.state = 'Läuft'
+  if (p.state !== 'Läuft') return
+  p.phase += dt * p.speed * s.output / cycleTime(s.product) * (p === s.presses[0] ? 1.22 : 1.13)
+  if (p.phase >= 1) {
+    p.phase -= 1
+    if (needsStock) {
+      s.stock[s.product]--
+      consumeParts(s,s.product,p)
+      s.feeder.qty--
+      if(p.speed>1&&!count(s,'control')&&random(s)<.016+(100-p.health)/1250) {
+        p.scrap=(p.scrap||0)+1
+        p.state='Ausschuss'
+        p.health=Math.max(0,p.health-.36)
+        return
+      }
+    }
+    p.made++
+    p.worked=true
+    p.buffer++
+    p.health = Math.max(0, p.health - .16 * p.speed * p.speed)
+  }
+}
+
+function transport(s, dt) {
+  const c = s.cart
+  if (!s.job||s.strike||s.incident||s.posts[2]===null) return
+  if (!c.next) {
+    const target = c.load ? delivery : home
+    if (c.x === target[0] && c.y === target[1]) {
+      if (c.load) {
+        const unload=Math.max(0,Math.min(c.load,bufferLimit(s,'pack')-s.waiting))
+        s.waiting+=unload
+        c.load-=unload
+        if(c.load) return
+      } else {
+        const batch = Math.min(6,...s.presses.map(p => p.buffer))
+        if (batch < (useJit(s)?3:4) && s.presses.some(p => p.made < s.job.qty)) return
+        if (!batch) return
+        c.load = batch
+        for (const p of s.presses) p.buffer -= batch
+      }
+    }
+    if(c.stopped&&s.chatting&&s.doors.size===1) {
+      c.waits+=dt
+      return
+    }
+    c.next = route(s,[c.x,c.y],c.load ? delivery : home)[0]??null
+    if (!c.next) {
+      if(!c.stopped) announce(s,s.chatting?'Zwei Kollegen plaudern im Durchgang. '+employee(s,2).name+' steckt fest.':'Transportweg zum Packtisch blockiert.')
+      c.stopped = true
+      c.waits += dt
+      return
+    }
+    c.stopped = false
+  }
+  const dx = c.next[0]-c.x, dy = c.next[1]-c.y
+  const distance = Math.hypot(dx,dy), move = Math.min(distance,dt*1.94*s.travel)
+  c.heading = Math.sign(dx-dy) || c.heading
+  c.distance += move
+  c.x += dx/distance*move
+  c.y += dy/distance*move
+  if (move === distance) {
+    c.x = c.next[0]
+    c.y = c.next[1]
+    c.next = null
+  }
+}
+
+// A tin leaves the order only when the forklift reaches the lorry.
+function ship(s, dt) {
+  if (!s.job||s.strike||s.incident) return
+  if (s.waiting > 0&&canPack(s)) {
+    s.packing += dt * 1.44*s.packSpeed
+    if (s.packing >= 1) {
+      s.packing -= 1
+      s.waiting--
+      s.packed++
+      s.boxes=Math.max(0,s.boxes-1)
+    }
+  }
+  if (s.posts[7]===null) return
+  const lift = s.lift
+  if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < s.job.qty) return
+  const old = lift.progress
+  lift.progress += dt * s.liftSpeed * (crossing(s)?.35:1) / 9
+  if (old < .5 && lift.progress >= .5) {
+    lift.load = Math.min(12,s.atLift)
+    s.atLift -= lift.load
+    s.packed -= lift.load
+  }
+  if (lift.progress >= 1) {
+    s.delivered += lift.load
+    lift.load = lift.progress = 0
+    if (s.delivered === s.job.qty) dispatch(s)
+    else s.message = s.delivered+' von '+s.job.qty+' '+products[s.product].name+' verladen.'
+  }
+}
+
+function updateSpeed(s) {
+  s.operators=s.presses.map((p,i)=>{
+    const assigned=employee(s,i)
+    if (!assigned) return false
+    return !assigned.agent||assigned.agent.activity==='press'&&atStation(assigned.agent)
+  })
+  const skill=s.workers.reduce((sum,w)=>sum+w.ability+(w.trait===0?.3:0),0)/(s.workers.length||1)
+  const staffed=Math.min((s.shiftSize||s.workers.length)/9,1)
+  const morale=(.78+s.mood/365)*(1-s.fumes*.005)*(1-(s.heat||0)*.003)
+  s.output=staffed*(.92+skill*.04)*morale*(s.hours/8)
+  const fast=mapOf(s).costs[cell(Math.floor(s.cart.x),Math.floor(s.cart.y))]===5
+  s.travel=(fast?1.5:1)*Math.max(.5,morale)
+  const packers=[3,4].filter(i=>{
+    const a=employee(s,i)?.agent
+    return a?.activity==='pack'&&atStation(a)
+  })
+  const helpers=mapOf(s).roster.filter(w=>atWork(w,'assist')).length
+  s.packSpeed=morale*(packers.length+Math.min(2,helpers)*.45)/2*(s.boxes?1:.6)
+  const dock=activeDock(s,'Versand')
+  if(!s.lift.progress) s.lift.dock=dock?.x
+  s.liftSpeed=s.lift.dock?1.5:1
+  applyUpgrades(s)
+}
+
+function tick(s, dt = step) {
+  if (s.lost) return
+  s.time+=dt
+  if (s.time>=(s.month+1)*MONTH) monthEnd(s)
+  if (s.incident&&s.incident.until<=s.time) {
+    s.incident=null
+    s.revision++
+    announce(s,'Die Störung ist behoben. Die Produktion läuft wieder an.')
+  }
+  advanceRail(s,dt)
+  advanceNetwork(s,dt)
+  advanceStaff(s,dt)
+  if(s.departments) runDepartments(s,dt)
+  if (s.time>=(s.nextCheck||0)) {
+    handleMarket(s)
+    updateSpeed(s)
+    s.nextCheck=s.time+.2
+    for (const p of s.presses) {
+      if (!s.incident&&!s.strike&&p.auto && p.health<(p.threshold||20) && !p.service && s.money>=12) service(s,p)
+    }
+  }
+
+  operateLines(s,dt)
+  samplePlant(s,dt)
+  for (const p of s.presses) runPress(s,p,dt)
+  transport(s,dt)
+  ship(s,dt)
+  sampleProduction(s,dt)
+}
+
+// Both original presses retain their assigned foundations and can be replaced at the same spot.
+function pressResale(p) {
+  return Math.round(160*.85*(p.health/100))
+}
+function tradePress(s,p) {
+  if(s.lost||p.service>0) return
+  if(p.removed) {
+    if(s.money<160) return
+    book(s,-160,'Ersatz · '+p.name,'capital',equipmentPoint(p))
+    s.assetValue+=160
+    p.health=100
+    p.removed=false
+    p.state='Bereit'
+  } else {
+    book(s,pressResale(p),'Verkauf · '+p.name,'capital',equipmentPoint(p))
+    s.assetValue-=160
+    p.removed=true
+    p.state='Verkauft'
+  }
+  s.revision++
+}

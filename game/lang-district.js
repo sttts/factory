@@ -1,0 +1,328 @@
+'use strict'
+
+// Construction toolbar, land and district map.
+registerLocale(`
+Bauland|Land|Terrains|Terreni|Terrenos|用地|地块
+Maschinen|Machines|Machines|Macchine|Máquinas|機械|机器
+Wege|Paths|Voies|Percorsi|Vías|通路|道路
+Logistik|Logistics|Logistique|Logistica|Logística|物流|物流
+Schutz|Safety|Sécurité|Sicurezza|Seguridad|安全|安全
+Fuhrpark|Fleet|Flotte|Flotta|Flota|車両|车队
+Gewerbegebiet Blechstadt|Blechstadt Industrial Park|Zone industrielle de Blechstadt|Zona industriale di Blechstadt|Polígono industrial de Blechstadt|ブレヒシュタット工業団地|布莱希施塔特工业园
+Betriebsbesuch|Plant visit|Visite d’usine|Visita in fabbrica|Visita a la fábrica|工場訪問|参观工厂
+Werksverkehr|Plant routes|Liaisons entre usines|Trasporti tra stabilimenti|Rutas entre fábricas|工場間輸送|厂际运输
+Ausschreibungen|Tenders|Appels d’offres|Gare d’appalto|Licitaciones|入札|招标
+{0} × {1} Felder|{0} × {1} tiles|{0} × {1} cases|{0} × {1} caselle|{0} × {1} casillas|{0} × {1}マス|{0} × {1} 格
+Kein Anschluss|Not adjacent|Non adjacent|Non adiacente|No colinda|隣接地なし|未相邻
+Eigene Flurstücke|Plots owned|Parcelles acquises|Lotti di proprietà|Parcelas en propiedad|所有区画|自有地块
+{0} von {1}|{0} of {1}|{0} sur {1}|{0} su {1}|{0} de {1}|{1}中{0}|{0} / {1}
+Das Bauamt verkauft angrenzende Wiesen. Die Maulwürfe ziehen auf eigene Kosten um.|City Hall is selling the adjoining meadows. The moles will cover their own moving costs.|La mairie vend les prés voisins. Les taupes déménagent à leurs frais.|Il comune vende i prati confinanti. Le talpe traslocano a proprie spese.|El ayuntamiento vende los prados colindantes. Los topos se pagan la mudanza.|市が隣の牧草地を売り出しました。モグラの引っ越し費用は自己負担です。|市政厅出售相邻的草地。鼹鼠搬家，费用自理。
+Auf der Karte kaufen|Buy on map|Acheter sur la carte|Acquista sulla mappa|Comprar en el mapa|地図で購入|在地图上购买
+Hallenboden ziehen|Drag to lay floor|Tracer le sol|Traccia pavimento|Trazar suelo|床をドラッグで敷く|拖动铺设地板
+Nachbarwerke|Nearby plants|Usines voisines|Fabbriche vicine|Fábricas vecinas|近隣の工場|附近工厂
+Industrieatlas|Industry atlas|Atlas industriel|Atlante industriale|Atlas industrial|工業地図|工业地图
+{0} von 3 Betrieben übernommen|{0} of 3 plants acquired|{0} usines sur 3 acquises|{0} stabilimenti su 3 acquisiti|{0} de 3 fábricas adquiridas|3工場中{0}工場を買収|已收购 {0} 家，共 3 家
+Übersicht|Overview|Vue d’ensemble|Panoramica|Vista general|全体図|总览
+Eigenes Werk|Owned|Acquise|Di proprietà|Propia|自社工場|自有工厂
+Ruhend|Idle|À l’arrêt|In pausa|Inactiva|休止中|已停产
+Prüft Gebot|Reviewing bid|Offre à l’étude|Offerta in esame|Estudiando oferta|入札審査中|报价审核中
+Zeigen|Locate|Localiser|Mostra|Mostrar|場所を表示|定位
+Verwalten|Manage|Gérer|Gestisci|Gestionar|管理|管理
+Blechstadt|Blechstadt|Blechstadt|Blechstadt|Blechstadt|ブレヒシュタット|布莱希施塔特
+Westhafen|West Harbour|Port ouest|Porto ovest|Puerto oeste|西港|西港
+Ostpark|East Park|Parc est|Parco est|Parque este|東公園|东园
+Südbahnhof|South Station|Gare du Sud|Stazione sud|Estación sur|南駅|南站
+Kroll & Söhne|Kroll & Sons|Kroll et Fils|Kroll e Figli|Kroll e Hijos|クロル親子商会|克罗尔父子公司
+Farben Fink|Fink Paints|Peintures Fink|Vernici Fink|Pinturas Fink|フィンク塗料|芬克涂料
+Motoren Blitz|Blitz Motors|Moteurs Blitz|Motori Blitz|Motores Blitz|ブリッツ電機|布利茨电机
+`)
+
+// A visit to the owner, offers and operating costs.
+registerLocale(`
+Mein Großvater hat hier das erste Blech gewalzt. Die Delle im Tor ist von mir.|Granddad rolled the first sheet of metal here. The dent in the gate is mine.|Mon grand-père a laminé la première tôle ici. Le creux dans le portail, c’est moi.|Mio nonno ha laminato qui la prima lamiera. L’ammaccatura sul cancello è opera mia.|Mi abuelo laminó aquí la primera chapa. La abolladura del portón es cosa mía.|ここで最初の鉄板を圧延したのは祖父です。門をへこませたのは私です。|我祖父在这儿轧出了第一张钢板。大门上的坑是我撞的。
+Über den Preis können wir reden. Über das Rot am Eingang nicht. Das hat meine Frau ausgesucht.|The price is negotiable. The red at the entrance stays. My wife picked it.|Le prix se discute. Le rouge à l’entrée, non. C’est ma femme qui l’a choisi.|Sul prezzo possiamo trattare. Sul rosso all’ingresso no. L’ha scelto mia moglie.|El precio es negociable. El rojo de la entrada, no. Lo eligió mi mujer.|値段の相談はできます。玄関の赤だけは譲れません。妻が選んだ色ですから。|价钱好商量。门口那抹红可不能改，那是我太太挑的。
+Bei uns läuft jeder Motor Probe. Die Nachbarn kennen die Seriennummern am Geräusch.|We test every motor. The neighbours can tell the serial number by ear.|On essaie chaque moteur. Les voisins reconnaissent les numéros de série à l’oreille.|Collaudiamo ogni motore. I vicini riconoscono i numeri di serie a orecchio.|Probamos cada motor. Los vecinos reconocen el número de serie de oído.|モーターは全台試運転します。ご近所さんは音だけで製造番号まで分かるんですよ。|每台电机都要试转。邻居光听声音就能报出序列号。
+Die Schlüssel hängen beim Pförtner. Die Bücher habe ich Ihnen hier hingelegt.|The keys are at the gatehouse. I’ve left the books here for you.|Les clés sont chez le gardien. Je vous ai posé les comptes ici.|Le chiavi sono in portineria. Le ho lasciato qui i registri.|Las llaves están en portería. Le he dejado aquí los libros de cuentas.|鍵は守衛室に。帳簿はこちらに置いておきました。|钥匙在门卫那儿，账本给您放这儿了。
+Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?|Let me check the figures. Has anyone seen my pencil?|Je refais le calcul. Quelqu’un a vu mon crayon ?|Rifaccio i conti. Qualcuno ha visto la mia matita?|Voy a comprobar las cifras. ¿Alguien ha visto mi lápiz?|ちょっと計算してみます。誰か鉛筆を見ませんでしたか？|我再算算。谁看见我的铅笔了？
+Für {0} gehört Ihnen die ganze Firma. Den Bleistift behalte ich.|For {0} the whole company is yours. I’m keeping the pencil.|Pour {0}, toute la société est à vous. Je garde le crayon.|Per {0} l’intera azienda è sua. La matita me la tengo.|Por {0}, la empresa entera es suya. El lápiz me lo quedo.|{0}なら会社ごとお譲りします。鉛筆は私がもらいます。|出 {0}，整家公司就归您了。铅笔我留着。
+Produkt|Product|Produit|Prodotto|Producto|製品|产品
+Monatliche Kapazität|Monthly capacity|Capacité mensuelle|Capacità mensile|Capacidad mensual|月間生産能力|月产能
+Fixkosten|Fixed costs|Coûts fixes|Costi fissi|Gastos fijos|固定費|固定成本
+Zuletzt gefertigt|Last output|Dernière production|Ultima produzione|Última producción|前回生産数|上期产量
+Seit Übernahme|Since acquisition|Depuis le rachat|Dall’acquisizione|Desde la compra|買収後の収支|收购以来
+Transport planen|Plan shipment|Planifier le transport|Pianifica trasporto|Planificar envío|輸送計画|安排运输
+Stilllegen|Shut down|Arrêter|Ferma|Parar|操業停止|停产
+Anfahren|Start up|Démarrer|Avvia|Arrancar|操業開始|开工
+Überschüsse verkaufen|Sell surplus|Vendre le surplus|Vendi eccedenze|Vender excedentes|余剰分を売却|出售余货
+Automatik verkauft den Bestand über {0} Stück.|Auto-sale keeps {0} units and sells the rest.|La vente automatique garde {0} unités et vend le reste.|La vendita automatica tiene {0} pezzi e vende il resto.|La venta automática guarda {0} unidades y vende el resto.|在庫が{0}個を超えた分は自動で売却します。|自动保留 {0} 件库存，多余部分出售。
+Automatik verkauft den Bestand über {0} Stück. Angeliefertes Weißblech spart je 0,92 M.|Stock above {0} units sells automatically. Each sheet of tinplate you supply saves 0.92 M.|Le stock au-delà de {0} unités est vendu automatiquement. Chaque feuille de fer-blanc livrée économise 0,92 M.|Le scorte oltre {0} pezzi sono vendute in automatico. Ogni foglio di banda stagnata fornito fa risparmiare 0,92 M.|Se venden automáticamente las existencias que superen las {0} unidades. Cada hoja de hojalata recibida ahorra 0,92 M.|在庫が{0}個を超えた分は自動売却。ブリキ板を届けると1枚につき0.92 M節約できます。|超过 {0} 件的库存自动出售。每运来一张马口铁可节省 0.92 M。
+Das Lager ist leer.|The warehouse is empty.|L’entrepôt est vide.|Il magazzino è vuoto.|El almacén está vacío.|倉庫は空です。|仓库是空的。
+Halle {0} bauen|Build hall {0}|Construire l’atelier {0}|Costruisci capannone {0}|Construir nave {0}|第{0}工場棟を建設|建造 {0} 号厂房
+Voll ausgebaut.|Fully expanded.|Extension maximale.|Espansione completa.|Ampliación completa.|拡張完了。|已扩建至上限。
+Werk zeigen|Locate plant|Voir l’usine|Mostra fabbrica|Ver fábrica|工場を表示|查看工厂
+Richtpreis|Asking price|Prix demandé|Prezzo richiesto|Precio pedido|希望価格|要价
+Materialkosten pro Stück|Material cost per unit|Matières par pièce|Materiali per pezzo|Material por unidad|製品1個の材料費|单位材料成本
+Angebot liegt vor|Offer pending|Offre en attente|Offerta in attesa|Oferta pendiente|回答待ち|等待答复
+Dein Angebot|Your offer|Ton offre|La tua offerta|Tu oferta|提示額|你的报价
+Gegenangebot annehmen|Accept counteroffer|Accepter la contre-offre|Accetta controfferta|Aceptar contraoferta|対案を受諾|接受还价
+Verbindlich bieten|Place binding bid|Faire une offre ferme|Fai offerta vincolante|Hacer oferta firme|正式に入札|提交正式报价
+Bei Zusage gehen Kaufpreis und Werk sofort über. Die Antwort kommt nach vier Spielsekunden.|If accepted, payment and ownership transfer immediately. Expect a reply in four game seconds.|Si l’offre est acceptée, paiement et transfert sont immédiats. Réponse dans quatre secondes de jeu.|Se l’offerta è accettata, pagamento e passaggio di proprietà sono immediati. Risposta tra quattro secondi di gioco.|Si aceptan, el pago y el traspaso son inmediatos. Responderán en cuatro segundos de juego.|合意すると即座に代金が引き落とされ、工場は自社のものになります。回答はゲーム内で4秒後です。|对方同意后立即付款并接收工厂。游戏内 4 秒后答复。
+{0} prüft dein Angebot über {1}.|{0} is reviewing your offer of {1}.|{0} étudie ton offre de {1}.|{0} sta valutando la tua offerta di {1}.|{0} estudia tu oferta de {1}.|{0}が{1}の提示額を検討中です。|{0} 正在考虑你提出的 {1} 报价。
+{0} bietet dir {1} für {2} an.|{0} offers you {1} for {2}.|{0} te propose {1} pour {2}.|{0} ti propone {1} per {2}.|{0} te ofrece {1} por {2}.|{0}が{1}を{2}で売りたいそうです。|{0} 愿以 {2} 将 {1} 卖给你。
+Übernahme gescheitert. Für {0} fehlen {1}.|Acquisition failed. You’re {1} short for {0}.|Rachat impossible. Il manque {1} pour {0}.|Acquisizione fallita. Mancano {1} per {0}.|Compra fallida. Faltan {1} para adquirir {0}.|買収失敗。{0}の購入には{1}足りません。|收购失败。买下 {0} 还差 {1}。
+Übernahme|Acquisition|Rachat|Acquisizione|Adquisición|買収|收购
+{0} gehört uns. {1} übergibt die Schlüssel. Jetzt Werksverkehr einrichten.|We own {0}. {1} hands over the keys. Set up a transport route now.|{0} est à nous. {1} remet les clés. Organise le transport entre usines.|{0} è nostra. {1} consegna le chiavi. Organizza i trasporti tra stabilimenti.|{0} ya es nuestra. {1} entrega las llaves. Configura las rutas entre fábricas.|{0}の買収完了。{1}から鍵を受け取りました。工場間輸送を設定しましょう。|{0} 归我们了。{1} 交出了钥匙。现在可以安排厂际运输了。
+Neue Halle|New hall|Nouvel atelier|Nuovo capannone|Nueva nave|新工場棟|新厂房
+{0} eröffnet Halle {1}.|{0} opens hall {1}.|{0} ouvre l’atelier {1}.|{0} apre il capannone {1}.|{0} abre la nave {1}.|{0}の第{1}工場棟が稼働開始。|{0} 的 {1} 号厂房投产了。
+Löhne und Material|Wages and materials|Salaires et matières|Salari e materiali|Sueldos y materiales|賃金・材料費|工资和材料
+`)
+
+// Fleet, customer tenders and Christmas delivery.
+registerLocale(`
+Fahrbereitschaft|Motor pool|Parc automobile|Parco mezzi|Parque móvil|配車係|车队调度
+Der Kombi ist vollgetankt. Jetzt fehlt uns nur noch ein zweites Werk. Das Walzwerk im Westhafen liefert Weißblech für die Dosen.|The wagon has a full tank. All we need now is a second plant. The West Harbour rolling mill supplies tinplate for tins.|Le break a le plein. Il ne manque plus qu’une seconde usine. Le laminoir du port ouest fournit le fer-blanc pour les boîtes.|La familiare ha il pieno. Ci manca solo un secondo stabilimento. Il laminatoio del porto ovest fornisce la banda stagnata per le scatole.|El familiar tiene el depósito lleno. Solo nos falta otra fábrica. El tren de laminación del puerto oeste suministra hojalata para las latas.|ワゴンは満タン。あとは2つ目の工場だけです。西港の圧延工場で缶用のブリキ板が手に入ります。|旅行车加满油了，现在只缺第二家工厂。西港的轧钢厂能为制罐提供马口铁。
+Kroll & Söhne besuchen|Visit Kroll & Sons|Visiter Kroll et Fils|Visita Kroll e Figli|Visitar Kroll e Hijos|クロル親子商会を訪問|拜访克罗尔父子公司
+Alle Werke|All plants|Toutes les usines|Tutti gli stabilimenti|Todas las fábricas|全工場|全部工厂
+Ziellager voll|Destination full|Entrepôt d’arrivée plein|Magazzino di arrivo pieno|Almacén de destino lleno|配送先が満杯|目的地仓库已满
+Keine freie Ware|No free stock|Aucun stock disponible|Scorte esaurite|Sin existencias libres|空き在庫なし|无可用库存
+{0} Lieferungen angekommen|{0} deliveries completed|{0} livraisons reçues|{0} consegne ricevute|{0} entregas recibidas|到着済み {0}便|已送达 {0} 批
+Abfahrt|Origin|Départ|Partenza|Salida|出発地|出发地
+Freier Bestand|Available stock|Stock disponible|Scorte disponibili|Existencias libres|利用可能な在庫|可用库存
+Kombi|Station wagon|Break|Familiare|Familiar|ワゴン車|旅行车
+Lastwagen|Truck|Camion|Camion|Camión|トラック|卡车
+max. {0}|max. {0}|max. {0}|max {0}|máx. {0}|最大{0}|最多 {0}
+{0} je Fahrt|{0} per trip|{0} par trajet|{0} a viaggio|{0} por viaje|1便 {0}|每趟 {0}
+Unterwegs|En route|En route|In viaggio|En ruta|輸送中|在途
+Jetzt losschicken|Dispatch now|Expédier|Invia ora|Enviar ahora|今すぐ出発|立即发车
+Linie einstellen|Cancel route|Supprimer la ligne|Annulla tratta|Cancelar ruta|定期便を廃止|取消路线
+Monatlich fahren|Run monthly|Trajet mensuel|Viaggio mensile|Viaje mensual|毎月運行|每月发车
+Jeden Monat per {0} bis zu {1} × {2}, solange Vorrat und Platz reichen.|Each month, {0} carries up to {1} × {2}, subject to stock and storage space.|Chaque mois par {0}, jusqu’à {1} × {2} selon le stock et la place disponible.|Ogni mese con {0}, fino a {1} × {2} se scorte e spazio bastano.|Cada mes en {0}, hasta {1} × {2} si hay existencias y espacio.|毎月{0}で{2}を最大{1}個輸送。在庫と空き容量に応じて調整します。|每月由{0}运输最多 {1} 件{2}，视库存和仓储空间而定。
+Leerfahrt|Empty return|Retour à vide|Ritorno a vuoto|Regreso de vacío|空車回送|空车返程
+Folge Fahrt|Following|Suivi en cours|Al seguito|Siguiendo|追跡中|跟随中
+Mitfahren|Ride along|Monter à bord|Sali a bordo|Subir a bordo|同乗|随车查看
+{0} bringt {1} × {2} nach {3}.|{0} is taking {1} × {2} to {3}.|{0} transporte {1} × {2} vers {3}.|{0} trasporta {1} × {2} a {3}.|{0} lleva {1} × {2} a {3}.|{0}が{2}を{1}個、{3}へ輸送中です。|{0}正将 {1} 件{2}运往{3}。
+{0} hat {1} × {2} erhalten.|{0} received {1} × {2}.|{0} a reçu {1} × {2}.|{0} ha ricevuto {1} × {2}.|{0} ha recibido {1} × {2}.|{0}に{2}が{1}個到着しました。|{0} 已收到 {1} 件{2}。
+Blechstadt nach {0}|Blechstadt to {0}|Blechstadt vers {0}|Da Blechstadt a {0}|De Blechstadt a {0}|ブレヒシュタット発{0}行き|布莱希施塔特 至 {0}
+Westhafen nach {0}|West Harbour to {0}|Port ouest vers {0}|Da Porto ovest a {0}|De Puerto oeste a {0}|西港発{0}行き|西港 至 {0}
+Ostpark nach {0}|East Park to {0}|Parc est vers {0}|Da Parco est a {0}|De Parque este a {0}|東公園発{0}行き|东园 至 {0}
+Südbahnhof nach {0}|South Station to {0}|Gare du Sud vers {0}|Da Stazione sud a {0}|De Estación sur a {0}|南駅発{0}行き|南站 至 {0}
+Weihnachtslos|Christmas batch|Lot de Noël|Lotto di Natale|Lote navideño|クリスマス分|圣诞批次
+{0} / 24 bis Dezember|{0} / 24 by December|{0} / 24 d’ici décembre|{0} / 24 entro dicembre|{0} / 24 para diciembre|12月までに {0} / 24|12 月前 {0} / 24
+offen|pending|en attente|in sospeso|pendiente|未達|待完成
+geliefert|delivered|livré|consegnato|entregado|納品済み|已交付
+verpasst|missed|manqué|scaduto|fuera de plazo|期限切れ|已逾期
+Weihnachtsprämie|Christmas bonus|Prime de Noël|Premio di Natale|Prima de Navidad|クリスマス手当|圣诞奖金
+Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.|The Christmas biscuits are going in paper bags. The rest of the order stands.|Les biscuits de Noël finiront dans des sachets en papier. Le reste de la commande tient toujours.|I biscotti di Natale finiranno nei sacchetti di carta. Il resto dell’ordine è confermato.|Las galletas de Navidad irán en bolsas de papel. El resto del pedido sigue en pie.|クリスマスのお菓子は紙袋入りに。残りの注文はそのままです。|圣诞饼干只好装纸袋了。剩余订单仍然有效。
+24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.|24 tins for Christmas! The biscuit factory sends 32 M and a packet of gingerbread.|24 boîtes pour Noël ! La biscuiterie envoie 32 M et du pain d’épices.|24 scatole per Natale! Il biscottificio manda 32 M e un pacchetto di pan di zenzero.|¡24 latas para Navidad! La fábrica de galletas envía 32 M y un paquete de pan de jengibre.|クリスマスに缶が24個間に合いました！製菓工場から32 Mとジンジャーブレッドが届きました。|圣诞节前送到 24 个罐子！饼干厂送来 32 M 和一包姜饼。
+Firmenruf|Reputation|Réputation|Reputazione|Reputación|会社の評判|企业声誉
+{0} von {1} pünktlich|{0} of {1} on time|{0} sur {1} à temps|{0} su {1} puntuali|{0} de {1} a tiempo|{1}件中{0}件が納期内|{1} 单中有 {0} 单准时
+Zuschlag an {0}.|Contract awarded to {0}.|Marché attribué à {0}.|Appalto assegnato a {0}.|Contrato adjudicado a {0}.|{0}が落札しました。|{0} 中标。
+einen auswärtigen Anbieter|an outside bidder|un concurrent extérieur|un’impresa esterna|un proveedor de fuera|市外の業者|外地供应商
+{0} nimmt unser Angebot über {1} je Stück an.|{0} accepts our bid of {1} per unit.|{0} accepte notre offre de {1} la pièce.|{0} accetta la nostra offerta di {1} al pezzo.|{0} acepta nuestra oferta de {1} por unidad.|{0}が単価{1}で合意しました。|{0} 接受了我们每件 {1} 的报价。
+{0} Nächste Ausschreibung im {1}.|{0} Next tender in {1}.|{0} Prochain appel d’offres en {1}.|{0} Prossima gara a {1}.|{0} Próxima licitación en {1}.|{0} 次の入札は{1}です。|{0} 下次招标时间为 {1}。
+Wir benötigen {0} {1} bis {2}. Wer uns pünktlich beliefert, ist auch bei der nächsten Vergabe gern gesehen.|We need {0} {1} by {2}. Deliver on time and we’ll be glad to see you at the next tender.|Il nous faut {0} {1} pour {2}. Livrez à temps et nous vous accueillerons volontiers au prochain appel d’offres.|Ci servono {0} {1} entro {2}. Chi consegna in tempo sarà il benvenuto anche alla prossima gara.|Necesitamos {0} {1} para {2}. Quienes entreguen a tiempo serán bienvenidos en la próxima licitación.|{2}までに{1}を{0}個お願いします。納期を守っていただければ、次の入札も歓迎します。|我们需要在 {2} 前收到 {0} 件{1}。准时交货的供应商，欢迎下次再来投标。
+Preis pro Stück|Unit price|Prix unitaire|Prezzo unitario|Precio unitario|単価|单价
+{0} % Nachlass|{0}% off|Remise de {0} %|Sconto {0}%|Descuento del {0} %|{0}%引き|优惠 {0}%
+Voller Preis|Full price|Plein tarif|Prezzo pieno|Precio completo|定価|原价
+Der nächste Produktionsplatz ist bereits vergeben.|The next production slot is taken.|Le prochain créneau est réservé.|Il prossimo turno di produzione è già prenotato.|El siguiente turno de producción ya está reservado.|次の生産枠は予約済みです。|下一个生产时段已被预订。
+Lokale Mitbieter konkurrieren um den Auftrag. Bei Zuschlag ist das Angebot verbindlich.|Local firms are bidding too. If you win, your bid is binding.|Les entreprises locales sont en lice. Si tu gagnes, ton offre t’engage.|Anche le imprese locali sono in gara. Se vinci, l’offerta è vincolante.|Las empresas locales también compiten. Si ganas, tu oferta será vinculante.|地元企業も参加します。落札した場合は提示条件での契約が確定します。|本地企业也会投标。中标后须按报价履约。
+Kundenkartei|Customer files|Fichier clients|Schedario clienti|Fichero de clientes|顧客台帳|客户档案
+Noch keine Aufträge abgerechnet.|No orders invoiced yet.|Aucune commande facturée.|Nessun ordine fatturato.|Aún no se han facturado pedidos.|請求済みの注文はありません。|暂无已结算订单。
+Zum Auftragsbuch|Order book|Carnet de commandes|Registro ordini|Libro de pedidos|受注台帳へ|查看订单簿
+`)
+
+// Research tree, upgrades and machinery.
+registerLocale(`
+Entwicklungsbüro|R&D office|Bureau d’études|Ufficio tecnico|Oficina de I+D|開発室|研发部
+Forschung einstellen|Hire researchers|Recruter des chercheurs|Assumi ricercatori|Contratar investigadores|研究員を雇う|招聘研究员
+Gelb markierte Verfahren können jetzt erforscht werden. Alle Verbindungen von oben müssen grün sein.|Yellow projects are ready to research. All incoming links must be green.|Les procédés en jaune sont accessibles. Tous les liens entrants doivent être verts.|Puoi studiare i processi in giallo. Tutti i collegamenti in entrata devono essere verdi.|Ya puedes investigar los procesos en amarillo. Todos los enlaces superiores deben estar en verde.|黄色の技術は研究可能です。上からの線がすべて緑になると解放されます。|黄色工艺现可研发。上方的连线必须全部变绿。
+{0} in Arbeit|Researching {0}|Étude de {0}|Ricerca in corso per {0}|Investigando {0}|{0}を研究中|正在研发{0}
+noch {0} Monate|{0} months left|encore {0} mois|ancora {0} mesi|quedan {0} meses|残り{0}か月|还需 {0} 个月
+Noch {0} Mon.|{0} mo. left|Encore {0} mois|Ancora {0} mesi|Faltan {0} meses|残り{0}か月|还需 {0} 个月
+{0} Mon.|{0} mo.|{0} mois|{0} mesi|{0} meses|{0}か月|{0} 个月
+Erforschen|Research|Étudier|Ricerca|Investigar|研究開始|开始研发
+Serienreif|Ready|Au point|Pronto|Listo|量産可能|可量产
+In Arbeit|In progress|En cours|In corso|En curso|開発中|研发中
+Braucht {0} und {1}|Needs {0} and {1}|Requiert {0} et {1}|Richiede {0} e {1}|Requiere {0} y {1}|{0}と{1}が必要|需要{0}和{1}
+Braucht Biegen und Fügen|Needs Bending & joining|Requiert Pliage et assemblage|Richiede Piegatura e giunzione|Requiere Doblado y unión|曲げ・接合が必要|需要折弯与接合
+Braucht {0}|Needs {0}|Requiert {0}|Richiede {0}|Requiere {0}|{0}が必要|需要{0}
+Labor belegt|Lab busy|Labo occupé|Laboratorio occupato|Laboratorio ocupado|研究所は使用中|实验室忙碌
+Es fehlen {0}|Short by {0}|Il manque {0}|Mancano {0}|Faltan {0}|{0}不足|还差 {0}
+Rollenbahnen|Roller conveyors|Convoyeurs à rouleaux|Rulliere|Transportadores de rodillos|ローラー搬送|滚筒输送
+Förderbänder am Packtisch|Packing conveyors|Tapis d’emballage|Nastri all’imballaggio|Cintas de embalaje|梱包台にベルトコンベア|包装台输送带
+Hebetechnik|Lifting systems|Levage|Sollevamento|Elevación|昇降技術|起重技术
+Portalkran an der Rampe|Gantry crane at dock|Portique au quai|Gru a portale alla baia|Grúa pórtico en el muelle|積込場の門型クレーン|月台安装龙门吊
+Werkzeugbau|Toolmaking|Outillage|Utensileria|Fabricación de útiles|工具製作|工具制造
+Ersatzteillager und schnellere Wartung|Spare parts speed up servicing|Pièces en stock, entretien accéléré|Ricambi e manutenzione rapida|Repuestos y revisión rápida|部品庫で整備時間を短縮|备件库缩短检修时间
+Tourenplanung|Route planning|Plan des tournées|Piano viaggi|Planificación de rutas|配車計画|路线规划
+1 M weniger pro Fahrt|Save 1 M per trip|1 M de moins par trajet|1 M in meno a viaggio|Ahorra 1 M por viaje|1便につき1 M節約|每趟节省 1 M
+Prüfstand|Test bench|Banc d’essai|Banco di prova|Banco de pruebas|試験台|试验台
+Automatische Qualitätsprüfung|Automatic quality checks|Contrôle qualité automatique|Controllo qualità automatico|Control de calidad automático|自動品質検査|自动质检
+Leitstand|Control room|Poste de commande|Sala di controllo|Sala de control|中央制御室|中控室
+15 % schnellerer Werkstransport|Plant transport 15% faster|Transport interne +15 %|Trasporti interni +15%|Transporte interno +15 %|構内搬送速度が15%向上|厂内运输提速 15%
+Feinmechanik|Fine mechanics|Micromécanique|Meccanica fine|Mecánica fina|微細加工|精密机械
+20 % schnellere Vorfertigung|Parts production 20% faster|Fabrication de pièces +20 %|Produzione componenti +20%|Fabricación de piezas +20 %|部品製造速度が20%向上|零件生产提速 20%
+Robotik|Robotics|Robotique|Robotica|Robótica|ロボット工学|机器人技术
+25 % mehr Leistung am Packtisch|Packing output +25%|Emballage +25 %|Imballaggio +25%|Embalaje +25 %|梱包能力が25%向上|包装产能提高 25%
+Just-in-Time|Just in time|Juste-à-temps|Just in time|Justo a tiempo|ジャストインタイム|准时制生产
+Kleine Lose nach Verbrauch|Small batches on demand|Petits lots à la demande|Piccoli lotti su richiesta|Lotes pequeños a demanda|消費に応じて小ロット生産|按消耗量小批生产
+Stanzerei|Stamping shop|Découpage|Tranciatura|Troquelado|打ち抜き工場|冲裁车间
+Gehäuse|Casings|Boîtiers|Involucri|Carcasas|筐体|外壳
+Schweißerei|Welding shop|Soudage|Saldatura|Soldadura|溶接工場|焊接车间
+Schweißrahmen|Welded frames|Cadres soudés|Telai saldati|Bastidores soldados|溶接フレーム|焊接框架
+Lackiererei|Paint shop|Peinture|Verniciatura|Pintura|塗装工場|喷漆车间
+Lackhülsen|Coated sleeves|Manchons laqués|Manicotti verniciati|Manguitos pintados|塗装スリーブ|漆面套筒
+Spritzguss|Injection moulding|Moulage par injection|Stampaggio a iniezione|Moldeo por inyección|射出成形|注塑
+Kunststoffgriffe|Plastic handles|Poignées en plastique|Manici di plastica|Asas de plástico|樹脂製取っ手|塑料手柄
+Dreherei|Lathe shop|Tournage|Tornitura|Torneado|旋盤工場|车削车间
+Rotoren|Rotors|Rotors|Rotori|Rotores|回転子|转子
+Antriebe|Drives|Entraînements|Azionamenti|Accionamientos|駆動装置|驱动装置
+Platinenwerk|Circuit board plant|Atelier de circuits|Circuiti stampati|Planta de circuitos|基板工場|电路板厂
+Steuerplatinen|Control boards|Cartes de commande|Schede di controllo|Placas de control|制御基板|控制板
+Messlabor|Metrology lab|Labo de mesure|Laboratorio misure|Laboratorio de medición|計測室|计量实验室
+Messköpfe|Measuring heads|Têtes de mesure|Teste di misura|Cabezales de medición|測定ヘッド|测量头
+Sensorik|Sensor shop|Capteurs|Sensoristica|Sensores|センサー工場|传感器车间
+Sensormodule|Sensor modules|Modules capteurs|Moduli sensore|Módulos sensores|センサーモジュール|传感器模块
+Aufbereitung|Reprocessing|Retraitement|Ritrattamento|Reprocesado|再生処理|再加工
+Rezyklat|Recycled material|Matière recyclée|Materiale riciclato|Material reciclado|再生原料|再生料
+Förderband|Conveyor|Tapis roulant|Nastro trasportatore|Cinta transportadora|ベルトコンベア|输送带
+Portalkran|Gantry crane|Portique|Gru a portale|Grúa pórtico|門型クレーン|龙门吊
+Ersatzteillager|Spare parts store|Magasin de pièces|Magazzino ricambi|Almacén de repuestos|予備部品庫|备件库
+Qualitätsprüfung|Quality control|Contrôle qualité|Controllo qualità|Control de calidad|品質検査|质量检查
+Am Packtisch bis zu zwei Felder entfernt. 30 % schneller verpacken.|Place within two tiles of the packing table to pack 30% faster.|À deux cases au plus de la table, l’emballage gagne 30 % en vitesse.|Entro due caselle dal banco, imballaggio più veloce del 30%.|A dos casillas o menos de la mesa, el embalaje es un 30 % más rápido.|梱包台から2マス以内に設置すると梱包速度が30%上がります。|放在包装台两格以内，包装速度提高 30%。
+In Reihe 11 oder 12. Verkürzt die Staplerfahrt um ein Fünftel.|Place in row 11 or 12 to cut forklift travel time by one fifth.|Aux rangées 11 ou 12, réduit d’un cinquième le temps de trajet du chariot.|In fila 11 o 12, riduce di un quinto il tempo di viaggio del muletto.|En las filas 11 o 12, reduce una quinta parte el tiempo de viaje de la carretilla.|11列目か12列目に設置するとフォークリフトの移動時間を2割短縮します。|建在第 11 或 12 行，叉车行程时间缩短五分之一。
+Ein Lager verkürzt jede laufende Wartung.|A spare parts store cuts servicing time.|Le magasin de pièces accélère chaque entretien.|Il magazzino ricambi riduce i tempi di manutenzione.|Un almacén de repuestos acorta cada revisión.|予備部品庫があると整備時間が短縮されます。|有备件库就能缩短每次检修时间。
+Erkannte Fehler vermeiden Ausschuss beim Schnelllauf.|Detects faults to prevent rejects at high speed.|Détecte les défauts et évite les rebuts à grande vitesse.|Rileva i difetti ed evita scarti ad alta velocità.|Detecta fallos para evitar descartes a alta velocidad.|高速運転時の異常を検知し、不良品の発生を防ぎます。|检测高速运转时的故障，避免产生废品。
+`)
+
+// Component suppliers and department controls.
+registerLocale(`
+Einrichtung|Setup|Installation|Preparazione|Preparación|準備中|设置
+Freie Kraft benötigt|Worker needed|Poste à pourvoir|Serve un addetto|Falta personal|担当者が必要|需要空闲员工
+Materialkosten|Material costs|Coût des matières|Costo materiali|Coste de materiales|材料費|材料成本
+Einschalten|Switch on|Allumer|Accendi|Encender|電源を入れる|开机
+Anhalten|Stop|Arrêter|Ferma|Detener|停止|停止
+Warten|Service|Entretenir|Manutenzione|Revisar|整備|检修
+Personal|Staff|Personnel|Personale|Personal|人員|人员
+Aktiv|Active|Actif|Attivo|Activo|稼働中|运行中
+Je Stück wird ein Teil jeder genannten Sorte gebraucht. Fehlende Teile liefert der Großhandel, solange der Zukauf an ist.|Each unit needs one of every listed part. With purchasing on, wholesalers supply anything missing.|Il faut un exemplaire de chaque pièce indiquée par unité. Si l’achat est activé, le grossiste fournit les pièces manquantes.|Serve un componente di ogni tipo per pezzo. Con l’acquisto attivo, il grossista fornisce quelli mancanti.|Cada unidad requiere una pieza de cada tipo indicado. Si la compra está activa, el mayorista suministra lo que falte.|製品1個につき各部品が1個ずつ必要です。購入を有効にすると、不足分を問屋から仕入れます。|每件产品需要所列零件各一个。开启外购后，缺少的零件由批发商供应。
+Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.|Tins only need tinplate. Later, your first welding shop will supply frames for toolboxes.|Le fer-blanc suffit pour les boîtes. Le premier atelier de soudage fournira ensuite les cadres des caisses à outils.|Per le scatole basta la banda stagnata. Poi il primo reparto saldatura fornirà i telai delle cassette degli attrezzi.|Para las latas basta con hojalata. Más adelante, el taller de soldadura fabricará bastidores para cajas de herramientas.|缶にはブリキ板だけで十分です。後で溶接工場を建てると工具箱のフレームを作れます。|制罐只需马口铁。以后建好焊接车间，就能为工具箱生产框架。
+Zukauf je Stück|Bought parts per unit|Achats par unité|Acquisti per pezzo|Compras por unidad|製品1個の調達費|每件外购成本
+Fehlende Teile zukaufen|Buy missing parts|Acheter les pièces manquantes|Compra i pezzi mancanti|Comprar piezas que falten|不足部品を購入|外购缺少的零件
+{0} + {1} je Stück|{0} + {1} per unit|{0} + {1} par pièce|{0} + {1} al pezzo|{0} + {1} por unidad|1個につき{0}＋{1}|每件需{0} + {1}
+{0} je Stück|{0} per unit|{0} la pièce|{0} al pezzo|{0} por unidad|1個 {0}|每件 {0}
+{0} / Stück|{0} / unit|{0} / pièce|{0} / pezzo|{0} / unidad|{0} / 個|{0} / 件
+Jede Abteilung braucht eine freie Kraft in der Fertigung und einen freien Zugang.|Each department needs one free production worker and a clear entrance.|Chaque atelier demande un agent de production disponible et un accès libre.|Ogni reparto richiede un addetto di produzione libero e un accesso sgombro.|Cada sección necesita un operario disponible y un acceso despejado.|各部門には手の空いた製造担当者1人と通行可能な出入口が必要です。|每个车间都需要一名空闲的生产员工和畅通的出入口。
+Zulieferer wartet auf Geld|Supplier awaiting payment|Fournisseur en attente de paiement|Fornitore in attesa di pagamento|Proveedor pendiente de cobro|仕入先への支払い待ち|供应商等待收款
+Zulieferteile|Purchased parts|Pièces achetées|Componenti acquistati|Piezas compradas|購入部品|外购零件
+Fehlt|Missing|Manque|Manca|Falta|不足|缺少
+Ausgeschaltet|Switched off|Hors tension|Spento|Apagada|電源切|已关机
+Zugang fehlt|No access|Accès bloqué|Accesso bloccato|Sin acceso|通路なし|无通道
+Bedienung unterwegs|Operator on the way|Opérateur en route|Operatore in arrivo|Operario en camino|担当者が移動中|操作员在路上
+{0} fertigen|Making {0}|Fabrication de {0}|Produzione di {0}|Fabricando {0}|{0}を製造|生产{0}
+Wartet auf Abruf|Awaiting demand|En attente de demande|In attesa di richiesta|Esperando demanda|需要待ち|等待需求
+Fach voll|Bin full|Bac plein|Vano pieno|Cajón lleno|部品箱が満杯|料箱已满
+Betriebsmittel fehlen|Insufficient funds|Fonds insuffisants|Fondi insufficienti|Faltan fondos|運転資金不足|流动资金不足
+Wartung nötig|Service needed|Entretien requis|Serve manutenzione|Revisión necesaria|要整備|需要检修
+`)
+
+// Additional production lines and deliveries.
+registerLocale(`
+Teile zum Packtisch|Taking parts to packing|Pièces vers l’emballage|Pezzi all’imballaggio|Llevar piezas a embalaje|部品を梱包台へ運ぶ|把零件送到包装台
+Teile abholen|Collecting parts|Collecte de pièces|Ritiro pezzi|Recoger piezas|部品を回収|领取零件
+Lkw unterwegs|Truck en route|Camion en route|Camion in arrivo|Camión en ruta|トラック移動中|卡车在途
+Wartet auf Abholung|Awaiting pickup|En attente d’enlèvement|In attesa di ritiro|Pendiente de recogida|集荷待ち|等待提货
+Bedienung fehlt|No operator|Opérateur absent|Operatore assente|Sin operario|担当者不在|缺少操作员
+Wartet auf Freigabe|Awaiting release|En attente du feu vert|In attesa del via|Esperando autorización|生産指示待ち|等待放行
+Großhandel|Wholesale|Commerce de gros|Ingrosso|Mayorista|卸売|批发商
+Linie {0} ist fertig. Abholung am Seitentor.|Line {0} is done. Pickup at the side gate.|Ligne {0} terminée. Enlèvement à la porte latérale.|Linea {0} pronta. Ritiro al cancello laterale.|Línea {0} lista. Recogida en la puerta lateral.|第{0}ラインが完了。通用門で集荷します。|{0} 号线已完工。在侧门提货。
+Linie {0} hat {1} Stück ausgeliefert. 20 % Abzug wegen Verspätung.|Line {0} shipped {1} units. Late delivery cost us 20%.|La ligne {0} a livré {1} pièces. Retenue de 20 % pour retard.|La linea {0} ha spedito {1} pezzi. Penale del 20% per il ritardo.|La línea {0} entregó {1} unidades. Penalización del 20 % por retraso.|第{0}ラインから{1}個出荷。納期遅れで20%減額されました。|{0} 号线已交付 {1} 件。因延误扣款 20%。
+Linie {0} hat {1} Stück ausgeliefert.|Line {0} shipped {1} units.|La ligne {0} a livré {1} pièces.|La linea {0} ha spedito {1} pezzi.|La línea {0} entregó {1} unidades.|第{0}ラインから{1}個出荷しました。|{0} 号线已交付 {1} 件。
+Mit freiem Packtisch verbinden|Link to a free packing table|Relier à une table libre|Collega a un banco libero|Conectar a una mesa libre|空いている梱包台に接続|连接空闲包装台
+Ordne die zusätzliche Presse diesem Packtisch zu.|Assign the extra press to this packing table.|Affecte la presse supplémentaire à cette table d’emballage.|Assegna la pressa aggiuntiva a questo banco d’imballaggio.|Asigna la prensa adicional a esta mesa de embalaje.|追加のプレス機をこの梱包台に割り当てます。|将新增冲床分配给这张包装台。
+Besetzung|Staffing|Effectif|Addetti|Dotación|配置人数|配备人数
+Vor dem Packtisch|Waiting for packing|Avant l’emballage|In attesa d’imballaggio|Antes del embalaje|梱包待ち|等待包装
+{0} gefertigt|{0} made|{0} fabriqués|{0} prodotti|{0} fabricados|{0}個製造済み|已生产 {0} 件
+Nächstes Los|Next batch|Prochain lot|Prossimo lotto|Próximo lote|次のロット|下一批
+Beschleunigen|Speed up|Accélérer|Accelera|Acelerar|加速|加速
+Linie trennen|Disconnect line|Dissocier la ligne|Scollega linea|Desconectar línea|ライン接続を解除|断开生产线
+Drei zusätzliche Kräfte nötig|Three more workers needed|Trois personnes de plus nécessaires|Servono altri tre addetti|Se necesitan tres personas más|あと3人必要|还需 3 名员工
+`)
+
+// Buffer racks, bottlenecks and production control.
+registerLocale(`
+Belegung|Occupancy|Occupation|Occupazione|Ocupación|使用状況|占用
+Puffer vor|Buffer before|Réserve en amont de|Scorta a monte di|Reserva antes de|手前のバッファ|缓冲区下游
+Gesamtbestand an der Station|Total at station|Total au poste|Totale alla postazione|Total en la estación|工程内の合計在庫|工位总库存
+Kein Anschluss. Die Übergabe muss über höchstens vier begehbare Felder erreichbar sein.|Not connected. The handover point must be within four walkable tiles.|Pas de liaison. Le point de transfert doit être accessible en quatre cases au plus.|Nessun collegamento. Il punto di consegna deve distare al massimo quattro caselle percorribili.|Sin conexión. El punto de entrega debe estar a cuatro casillas transitables como máximo.|未接続。受け渡し地点まで歩いて4マス以内に設置してください。|未连接。步行至交接点的距离不能超过 4 格。
+Erst leeren lassen, dann umwidmen oder verkaufen.|Let the rack empty before reassigning or selling it.|Attends que le rayonnage soit vide pour le réaffecter ou le vendre.|Aspetta che lo scaffale si svuoti prima di riassegnarlo o venderlo.|Espera a que se vacíe antes de reasignarlo o venderlo.|空になってから用途変更または売却してください。|待货架清空后再改作他用或出售。
+Kein Auftrag. Die Belegschaft hätte Zeit für eine zweite Frühstückspause.|No orders. The crew has time for a second breakfast.|Pas de commande. L’équipe a le temps de prendre un deuxième petit-déjeuner.|Nessun ordine. La squadra ha tempo per una seconda colazione.|Sin pedidos. A la plantilla le da tiempo a desayunar otra vez.|注文なし。従業員は2回目の朝食を取れそうです。|没有订单。大家有时间再吃顿早饭了。
+{0}. Eine zweite Tür verkürzt den Umweg.|{0}. A second door cuts the detour.|{0}. Une deuxième porte raccourcit le détour.|{0}. Una seconda porta accorcia il percorso.|{0}. Una segunda puerta acorta el rodeo.|{0}。もう1つドアを付けると近道になります。|{0}。再开一道门就能少绕路。
+{0}. Prüfe Bestand und Wareneingang.|{0}. Check stock and incoming deliveries.|{0}. Vérifie le stock et les arrivages.|{0}. Controlla scorte e merce in arrivo.|{0}. Revisa las existencias y las entregas.|{0}。在庫と入荷を確認してください。|{0}。检查库存和到货情况。
+{0}. Behebe zuerst den Stillstand.|{0}. Resolve the stoppage first.|{0}. Il faut d’abord relancer la production.|{0}. Prima risolvi il fermo.|{0}. Resuelve primero la parada.|{0}。まず停止原因を取り除いてください。|{0}。请先解决停工问题。
+Die erste Schicht läuft an. Wir messen, wo sich die Arbeit staut.|The first shift is starting. We’re checking where work piles up.|La première équipe démarre. On repère les points d’engorgement.|Inizia il primo turno. Vediamo dove si accumula il lavoro.|Empieza el primer turno. Estamos midiendo dónde se acumula el trabajo.|最初のシフトが始まりました。作業が滞る場所を調べています。|第一班开工了。正在查看哪里会积压。
+Halte Rohlinge vor beiden Pressen bereit. Die langsamere Presse bestimmt die Zahl der Paare.|Keep blanks ready at both presses. The slower press sets the pace for pairs.|Garde des ébauches aux deux presses. La plus lente fixe le nombre de paires.|Tieni i grezzi pronti a entrambe le presse. La più lenta determina il numero di coppie.|Prepara piezas en bruto para ambas prensas. La más lenta determina cuántos pares salen.|両方のプレス機に素材を用意しましょう。遅い方の生産数で完成する組数が決まります。|两台冲床前都要备好坯料。成对零件的产量取决于较慢的那台。
+Halte Teilepaare vor dem Wagen bereit. Eine freie Tür spart bei jeder Fahrt Zeit.|Keep paired parts ready for the cart. A clear doorway saves time on every trip.|Prépare les paires pour le chariot. Un passage libre fait gagner du temps à chaque trajet.|Prepara le coppie per il carrello. Un passaggio libero fa risparmiare tempo a ogni viaggio.|Ten listos los pares para el carro. Una puerta despejada ahorra tiempo en cada viaje.|台車に積む部品をペアで用意しましょう。ドアを空けておくと毎回の運搬が速くなります。|给推车备好成对的零件。门口畅通，每趟都能省时间。
+Halte Teile vor den Packtischen bereit. Eine zusätzliche Packkraft hilft, wenn sie sich dort stapeln.|Keep parts ready at the packing tables. If they pile up, add another packer.|Garde des pièces devant les tables. Si elles s’accumulent, renforce l’équipe d’emballage.|Tieni i pezzi pronti ai banchi. Se si accumulano, aggiungi un addetto all’imballaggio.|Prepara piezas en las mesas de embalaje. Si se amontonan, añade otro operario.|梱包台の前に部品を用意します。積み上がってきたら梱包担当を増やしましょう。|在包装台前备好零件。出现积压时可增派一名包装工。
+Halte fertige Paletten vor dem Stapler bereit. Ein zweiter Versandanschluss verkürzt die Fahrzeit.|Stage full pallets for the forklift. A second shipping dock shortens the trip.|Prépare les palettes pour le chariot élévateur. Un second quai d’expédition réduit le trajet.|Prepara i pallet per il muletto. Una seconda baia di spedizione accorcia il tragitto.|Prepara los palés para la carretilla. Un segundo muelle de expedición acorta el recorrido.|フォークリフト用に出荷パレットを用意します。出荷口を増やすと移動時間を短縮できます。|为叉车备好装满货的托盘。增设发货月台可缩短行程。
+◆ Engpass|◆ Bottleneck|◆ Goulot|◆ Collo di bottiglia|◆ Cuello de botella|◆ ボトルネック|◆ 瓶颈
+Engpass|Bottleneck|Goulot|Collo di bottiglia|Cuello de botella|ボトルネック|瓶颈
+Kein laufender Auftrag|No active order|Aucune commande en cours|Nessun ordine in corso|Sin pedido en curso|受注なし|暂无进行中的订单
+Taktgeber wählen|Set the pace|Choisir le poste pilote|Scegli il ritmo|Fijar el ritmo|基準工程を選択|选择节拍工位
+Puffer davor|Input buffer|Réserve amont|Scorta a monte|Reserva previa|手前の在庫|前置缓冲
+{0} zeigen|Show {0}|Voir {0}|Mostra {0}|Mostrar {0}|{0}を表示|查看{0}
+Auftragsfreigabe|Order release|Lancement des ordres|Rilascio ordini|Liberación de pedidos|生産指示|订单投放
+Jede Station arbeitet, bis der nächste Platz voll ist. Im Engpasstakt bestimmt der Taktgeber, wann die Pressen neue Rohlinge anfangen.|Each station works until the next is full. In bottleneck mode, the chosen station tells the presses when to start new blanks.|Chaque poste travaille jusqu’à saturation du suivant. En mode goulot, le poste pilote donne aux presses le signal de départ.|Ogni postazione lavora finché la successiva è piena. In modalità vincolo, la postazione scelta dà il via alle presse.|Cada estación trabaja hasta llenar la siguiente. En modo cuello de botella, la estación elegida da la salida a las prensas.|次の工程が満杯になるまで各工程は動きます。制約工程に合わせる場合は、基準工程の状況に応じてプレス加工を始めます。|每道工序持续生产，直到下道工序满载。按瓶颈节拍生产时，由选定工位决定冲床何时投入新坯料。
+Rohlinge am Taktgeber|Blanks at pacing station|Ébauches au poste pilote|Grezzi alla postazione guida|Piezas en la estación guía|基準工程の素材|节拍工位坯料
+Das Lager füllt den Vorrat nach Verbrauch wieder auf.|The warehouse replaces stock as it’s used.|Le magasin remplace les pièces consommées.|Il magazzino reintegra le scorte in base al consumo.|El almacén repone lo consumido.|倉庫から消費した分を補充します。|仓库按消耗量补货。
+Teile bis zum Taktgeber|Parts before pacing station|Pièces avant le poste pilote|Pezzi a monte del punto guida|Piezas antes de la estación guía|基準工程までの部品|节拍工位前的零件
+Freigabe pausiert. Sobald am Taktgeber Platz frei wird, dürfen die Pressen nachlegen.|Release paused. The presses restart once the pacing station has room.|Lancement suspendu. Les presses repartent dès qu’une place se libère au poste pilote.|Rilascio sospeso. Le presse ripartono quando si libera spazio alla postazione guida.|Lanzamiento en pausa. Las prensas reanudan la marcha cuando hay sitio en la estación guía.|投入を一時停止中。基準工程に空きができるとプレス機が再開します。|暂停投料。节拍工位腾出空间后，冲床即可继续投料。
+Sobald am Taktgeber Platz frei wird, dürfen die Pressen nachlegen.|The presses start new blanks when the pacing station has room.|Les presses reprennent dès qu’une place se libère au poste pilote.|Le presse ripartono quando si libera spazio alla postazione guida.|Las prensas reanudan la marcha cuando hay sitio en la estación guía.|基準工程に空きができるとプレス機は次の素材を加工できます。|节拍工位腾出空间后，冲床即可继续投料。
+Labor ab 1990|Lab from 1990|Labo dès 1990|Laboratorio dal 1990|Laboratorio desde 1990|1990年から研究可能|1990 年起可研发
+Kleine Lose nach Verbrauch. Die Vorfertigung baut nur benötigte Teile. Die Bestellung berücksichtigt die Lieferzeit.|Small batches match consumption. Only needed parts are made. Orders allow for delivery time.|Petits lots selon la consommation. Seules les pièces utiles sont fabriquées. Les achats tiennent compte des délais.|Piccoli lotti in base al consumo. Si producono solo i componenti necessari. Gli ordini tengono conto dei tempi di consegna.|Lotes pequeños según el consumo. Solo se fabrican las piezas necesarias. Los pedidos tienen en cuenta el plazo de entrega.|消費に応じて小ロットで生産し、必要な部品だけ作ります。納期を考慮して発注します。|按消耗量小批生产，只做需要的零件。下单时会考虑交货时间。
+Kleine Lose nach Verbrauch. Die Vorfertigung baut nur benötigte Teile. Die Einkaufsautomatik ist aus.|Small batches match consumption. Only needed parts are made. Automatic purchasing is off.|Petits lots selon la consommation. Seules les pièces utiles sont fabriquées. L’achat automatique est désactivé.|Piccoli lotti in base al consumo. Si producono solo i componenti necessari. Acquisti automatici disattivati.|Lotes pequeños según el consumo. Solo se fabrican las piezas necesarias. Las compras automáticas están desactivadas.|消費に応じて小ロットで生産し、必要な部品だけ作ります。自動仕入れはオフです。|按消耗量小批生产，只做需要的零件。自动采购已关闭。
+Zwölf Plätze pro Regal, höchstens vier Schritte entfernt. Halte den Puffer vor dem Engpass gefüllt.|Each rack holds twelve units within four steps. Keep the buffer before the bottleneck full.|Douze places par étagère, à quatre pas au plus. Maintiens la réserve pleine avant le goulot.|Dodici posti per scaffale, a quattro passi al massimo. Tieni piena la scorta a monte del vincolo.|Doce plazas por estante, a cuatro pasos como máximo. Mantén llena la reserva antes del cuello de botella.|棚は1台12個まで、4歩以内に設置。ボトルネックの手前は常に補充しておきましょう。|每个货架可放 12 件，距离不能超过 4 步。保持瓶颈前的缓冲区满载。
+Pressen|Presses|Presses|Presse|Prensas|プレス機|冲床
+Rohlinge|Blanks|Ébauches|Grezzi|Piezas en bruto|素材|坯料
+Teilewagen|Parts cart|Chariot à pièces|Carrello pezzi|Carro de piezas|部品台車|零件推车
+Pressenteile|Pressed parts|Pièces embouties|Pezzi stampati|Piezas prensadas|プレス部品|冲压件
+Unverpackt|Unpacked|À emballer|Da imballare|Sin embalar|未梱包|未包装
+Stapler|Forklift|Chariot élévateur|Muletto|Carretilla|フォークリフト|叉车
+Versandbereit|Ready to ship|Prêt à expédier|Pronto per spedire|Listo para enviar|出荷可能|待发货
+Auf Vorrat|Make to stock|Sur stock|A scorta|Para almacén|見込生産|备货生产
+Engpasstakt|Bottleneck pace|Rythme du goulot|Ritmo del vincolo|Ritmo del cuello de botella|制約工程に同期|瓶颈节拍
+Durchgang blockiert|Passage blocked|Passage bloqué|Passaggio bloccato|Paso bloqueado|通路が塞がれています|通道受阻
+Fahrer fehlt|No driver|Conducteur absent|Manca l’autista|Falta conductor|運転手不在|缺少司机
+Verpackung unbesetzt|No packers|Emballage sans personnel|Imballaggio senza addetti|Embalaje sin personal|梱包担当不在|包装工位空缺
+Versand unbesetzt|Dispatch unstaffed|Expédition sans personnel|Spedizioni senza addetti|Envíos sin personal|出荷担当不在|发货工位空缺
+verkauft|sold|vendue|venduta|vendida|売却済み|已出售
+defekt|broken|en panne|guasta|averiada|故障中|故障
+unbesetzt|unstaffed|sans personnel|senza addetti|sin personal|担当者不在|无人值守
+Nachschub aus dem Lager fehlt|Waiting for warehouse stock|Réapprovisionnement en attente|In attesa del rifornimento|Falta reposición del almacén|倉庫からの補充待ち|等待仓库补货
+Rohmaterial fehlt|No raw material|Matière première manquante|Materia prima esaurita|Falta materia prima|原料不足|缺少原料
+`)
+
+// Idle-time animations and staff remarks.
+registerLocale(`
+Wartet die Maschine|Servicing the machine|Entretient la machine|Fa manutenzione|Revisa la máquina|機械を整備中|正在检修机器
+Jeden Tropfen Öl trage ich persönlich ins Wartungsbuch ein.|I log every drop of oil in the service book myself.|Chaque goutte d’huile, je la note moi-même dans le carnet d’entretien.|Segno di persona ogni goccia d’olio sul registro di manutenzione.|Apunto personalmente cada gota de aceite en el libro de mantenimiento.|油の一滴まで、私が整備記録に書き込んでいます。|每一滴油，都是我亲手记在检修簿上的。
+Putzt den Arbeitsplatz|Cleaning up|Nettoie son poste|Pulisce la postazione|Limpia su puesto|作業場を清掃中|正在打扫工位
+Noch einmal drüber und man kann sich in der Werkbank rasieren.|One more polish and I could shave in the reflection.|Encore un coup de chiffon et je me rase dans le reflet de l’établi.|Un’altra passata e posso farmi la barba a specchio sul banco.|Una pasada más y podré afeitarme mirando mi reflejo en el banco.|もうひと磨きで、作業台を鏡にしてひげが剃れそうです。|再擦一遍，就能对着工作台刮胡子了。
+Liest das Tageblatt|Reading the daily|Lit le journal|Legge il quotidiano|Lee el diario|新聞を読んでいる|正在读报
+Ich prüfe die Auftragslage. Hinten, gleich neben dem Kreuzworträtsel.|I’m checking the order outlook. Back page, right next to the crossword.|J’étudie les perspectives de commandes. Au dos, à côté des mots croisés.|Controllo le prospettive degli ordini. In ultima pagina, accanto alle parole crociate.|Estoy estudiando la cartera de pedidos. En la última página, junto al crucigrama.|受注の見通しを調べてるんです。裏面のクロスワードの隣です。|我在研究订单走势。就在背面，紧挨着填字游戏。
+Nickt ein|Nodding off|Somnole|Sonnecchia|Da cabezadas|居眠り中|正在打盹
+Ich habe die Augen zu, damit ich den nächsten Auftrag besser höre.|I close my eyes so I can hear the next order coming.|Je ferme les yeux pour mieux entendre arriver la prochaine commande.|Tengo gli occhi chiusi per sentire meglio il prossimo ordine in arrivo.|Cierro los ojos para oír mejor cómo llega el próximo pedido.|次の注文がよく聞こえるように目を閉じてるんです。|我闭上眼睛，是为了听清下一张订单的动静。
+Schläft auf dem Feldbett|Asleep on a camp bed|Dort sur un lit de camp|Dorme sulla branda|Duerme en un catre|簡易ベッドで睡眠中|正在行军床上睡觉
+Das Bett ist geliehen. Die Matratze gehört schon zum Anlagevermögen.|The bed is borrowed. The mattress is already on the books as a fixed asset.|Le lit est prêté. Le matelas figure déjà à l’actif immobilisé.|La branda è in prestito. Il materasso è già tra le immobilizzazioni.|El catre es prestado. El colchón ya figura en el activo fijo.|ベッドは借り物です。マットレスはもう固定資産に計上されてます。|床是借的。床垫已经列入固定资产了。
+`)
+
+// Station status labels also used in the material flow view.
+registerLocale(`
+Kaufen|Buy|Acheter|Compra|Comprar|購入|购买
+Bereit|Ready|Prête|Pronta|Lista|準備完了|就绪
+Läuft|Running|En marche|In funzione|En marcha|稼働中|运行中
+Defekt|Broken|En panne|Guasta|Averiada|故障中|故障
+Ausgabe voll|Output full|Sortie pleine|Uscita piena|Salida llena|排出口が満杯|出料口已满
+Material fehlt|Out of material|Matière épuisée|Materiale esaurito|Falta material|材料不足|缺少材料
+Wartet auf Lager|Waiting for stock|En attente de stock|In attesa di scorte|Esperando existencias|倉庫からの補充待ち|等待仓库补货
+`)

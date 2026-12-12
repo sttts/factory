@@ -1,0 +1,133 @@
+# Factory · Blechstadt
+
+**[Spiel öffnen](dist/Factory.html)** · [Quellfassung](index.html) · [21 Sekunden aus dem laufenden Spiel](art/03-spiel/erste-schicht.mp4) · [Spielkonzept](CONCEPT.md)
+
+Zum Spielen genügt die einzelne Datei `dist/Factory.html` in einem Desktop-Browser. Wer am Spiel arbeitet, öffnet `index.html` im Projektordner. Die Dateien unter `game/` gehören dazu. Du kannst direkt lokal spielen, auch offline. Für die Spielfassung brauchst du weder Installation noch Build-Schritt. Alle Preise sind in fiktiven Mark.
+
+**Sprache wechseln** kannst du jederzeit über die Weltkugel unten rechts neben dem Ton. Zur Wahl stehen Deutsch, English, Français, Italiano, Español, 日本語 und 简体中文 (vereinfachtes Chinesisch). In der Voreinstellung übernimmt Factory die erste unterstützte Sprache deiner Browserliste. Falls keine passt, startet es auf Englisch.
+
+Der Browser merkt sich deine Auswahl unabhängig vom Spielstand. Die erste Option im Sprachmenü stellt die Automatik wieder her. Auch geöffnete Fenster, alte Zeitungsausgaben und Sprechblasen wechseln die Sprache. Alle Übersetzungen sind offline verfügbar.
+
+![Schicht in Blechstadt mit den beiden Pressen und dem Transportwagen](art/03-spiel/engpass.png)
+
+## Die ersten drei Minuten
+
+Im November 1950 hast du 200 M in der Kasse. Die Keksfabrik hat 120 Blechdosen bestellt. Das erste Blech ist schon bezahlt. Der grüne Lkw bringt es gerade, der rote wartet auf seine Dosen. Die beiden Pressen produzieren je ein Teil pro Dose. Sind bis Ende Dezember die ersten 24 Dosen verladen, zahlt die Keksfabrik 32 M extra. Die Rechnung über alle 120 Dosen folgt beim Versand.
+
+1. Beobachte den Durchgang. Willi und Emil treffen sich dort zum Plaudern. Karl steht mit dem Wagen hinter ihnen. Wenn sich sechs Teile an der Presse stapeln, hält sie an.
+2. Klicke auf eine Presse, dann auf **Wagen zeigen**. Die beiden Fenster können nebeneinander offen bleiben. Im Transportfenster lässt sich ein zweiter Durchgang für 25 M bauen. Klicke dazu auf eines der Pluszeichen an der Zwischenwand. Die Tür direkt unterhalb der vorhandenen Öffnung verkürzt Karls Umweg.
+3. Probiere bei einem Neustart stattdessen **Belegschaft → Schicht & Lohn → Pausen versetzen**. Vergleiche Wartezeiten, Stimmung und Auslieferung.
+4. Unter **Auftrag → Kalkulation** findest du die Vorkalkulation und nach der Lieferung die Abrechnung. Auf der Uhr tickt schon die nächste Lohnzahlung. Ein Klick auf die Münzen führt zum Zahlungskalender.
+5. Über **Forschung** kannst du für 90 M das Biegen und Fügen erlernen. Unter **Auftrag → Angebote** merkst du Werkzeugkästen für das nächste Los vor. Lass für den Einkauf und die Löhne noch Geld in der Kasse.
+
+Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach beliebig lange weiterspielen. Die erste Million bringt dich auf die Titelseite. Die Firma wird zahlungsunfähig, wenn du nach drei Monaten im Minus die Kasse nicht wieder ausgleichen kannst.
+
+## Bedienung
+
+| Aktion | Bedienung |
+|---|---|
+| Karte bewegen | Maus ziehen, an den Rand fahren oder Pfeiltasten drücken |
+| Ausschnitt wählen | Mausrad zum Zeiger, plus und minus unten links, Haus für die Startansicht |
+| Zeit anhalten und fortsetzen | Leertaste oder Zeitschalter. In der Pause kannst du bauen und disponieren. |
+| Nachsehen | Maus über ein Objekt bewegen und für die Details klicken. Fenster an der Titelleiste verschieben. |
+| Bauen | Werkzeug auswählen, auf eine Kachel klicken. Für Wege, Straßen, Zaun, Luftleitung und Hallenboden ziehen. R dreht. |
+| Abbrechen | Esc beendet den Bau oder schließt das vorderste Fenster. |
+| Personal | In die Akte klicken, um Rolle, Lehrgang und Laufweg zu sehen. Bei geöffneter Akte zeigen Punkte den Weg zum Ziel. |
+| Klang | Unten rechts mit **Ton aus** einschalten. Maschinen, Lkw, Zeitung und Uhr haben eigene Geräusche. |
+| Speichern | Datum anklicken. Manueller und monatlicher automatischer Stand sind getrennt. Export und Import übertragen eine Partie als JSON-Datei. |
+
+Beim Tabwechsel ruht die Fabrik. Spielstände liegen im jeweiligen Browser. Wer die Dateien verschiebt, das Browserprofil wechselt oder die lokalen Daten löscht, sollte vorher exportieren. Die Vorschauaufnahme ist stumm.
+
+## Wo lohnt sich ein Zwischenlager?
+
+![Der Teilewagen steckt fest. Das Regal neben der Bodenpresse ist voll.](art/03-spiel/materialfluss.png)
+
+Öffne links **Logistik → Materialfluss & Engpässe**. Die Raute zeigt den vermuteten Engpass der Hauptlinie. Die Automatik prüft jede Spielsekunde zuerst auf Stillstände und vergleicht sonst die zuletzt gemessene Auslastung. Ein Klick auf eine Zeile legt den Taktgeber fest. **Automatik** gibt die Auswahl wieder frei.
+
+1. Wähle **Packtisch** und anschließend **Zwischenlager**. In der [Bauvorschau](art/03-spiel/zwischenlager.png) markieren grüne Kreuze die passenden Felder für den gewählten Taktgeber. Die gelbe Linie folgt dem begehbaren Weg. Prüfe unten, welche Station du erreichst. Orange bedeutet, dass der Anschluss fehlt.
+2. Ein Regal kostet 45 M, braucht ein Hallenfeld und gibt einer Übergabe im Umkreis von vier Gehschritten zwölf weitere Plätze. Das Regal füllt sich, sobald der normale Vorrat der Station voll ist. Mit Esc beendest du den Bau. Klicke ein leeres Regal an, um es einer anderen erreichbaren Station zuzuordnen oder zu verkaufen.
+3. Probiere einen kurzen Stillstand der Pressen. Aus einem vollen Vorrat vor dem Packtisch können die Leute zwanzig Dosen verpacken. Ohne dieses Regal reichen die acht Plätze am Tisch für acht Dosen. Ein Regal vor dem Teilewagen hilft dem Tisch nur, solange der Wagen durchkommt.
+
+| Betriebsart | Wirkung |
+|---|---|
+| Auf Vorrat | Die Stationen arbeiten bis zur nächsten vollen Übergabe oder bis zum Ende des Auftrags. |
+| Engpasstakt | In der Hauptlinie begrenzt der Taktgeber den Bestand vor sich. Der Wagen und unterwegs befindliche Ware zählen mit. Sobald Platz frei wird, dürfen die Pressen nachlegen. Bei den Pressen als Taktgeber regelt das Lager den Rohlingvorrat. |
+| Just-in-Time | Ab 1990 nach dem Leitstand für 1.250 M erforschbar, regulär fünf Monate. Nach dem Einschalten bestellt die Einkaufsautomatik kleinere Lose je nach Lieferzeit und Verbrauch. Die Vorfertigung rechnet vorhandene Baugruppen an. Das bindet weniger Geld im Lager, dafür trifft dich ein Lieferausfall früher. |
+
+Die obere Skala an einer Maschine zeigt ihren Zustand. Unter 20 % blinkt ein rotes Ausrufezeichen. Der blaue Balken darunter zeigt die geglättete Auslastung. Fahre mit der Maus über die Maschine, um beide Werte zu lesen.
+
+**[Ernas Schicht im Zeitraffer](art/03-spiel/leerlauf.mp4)** zeigt in elf Sekunden, was bei Leerlauf passiert. Zum Ausprobieren unter **Auftrag → Angebote** die automatischen Folgeaufträge abschalten und das laufende Los beenden. Nach kurzer Pflege und Putzen kommt die Zeitung, später das [Feldbett](art/03-spiel/feldbetten.png). Klicke auf die Person, um ihren Kommentar zu lesen. Beim nächsten Auftrag verschwindet das Bett und Erna bedient wieder die Presse.
+
+## Vom Stammwerk zum Werkverbund
+
+**[20 Sekunden im Industriegebiet](art/03-spiel/industrie.mp4)** führen ins Autowerk, zur [Flugzeugmontage](art/03-spiel/flugzeugwerft.png), an das Ladegleis und zum Werftkai. Die vier Szenen wurden in der Browserfassung mit vorbereiteten Spielzuständen aufgenommen.
+
+![Ein Kombi bringt Weißblech vom Westhafen zum Stammwerk](art/03-spiel/werksverkehr.png)
+
+1. **Bauland** in der linken Bauleiste zeigt zehn Flurstücke. Die erste Wiese kostet 140 M. Jedes weitere Grundstück erhöht den Preis um 30 M. Du kannst im Fenster oder direkt auf der Karte kaufen. Die zweite Reihe braucht Anschluss an ein eigenes Grundstück. Ziehe danach über **Halle → Hallenboden** die Erweiterung auf.
+2. **Werke** zeigt die Nachbarschaft. Kroll & Söhne im Westhafen walzt Weißblech, Farben Fink im Ostpark liefert Lackblech und Motoren Blitz am Südbahnhof baut Kleinmotoren. Außerdem kannst du das Sägewerk, die Möbelfabrik, das Motorrad- und das Autowerk, die Flugzeugwerft und den Schiffbau am Kai besuchen. Klicke ein Werk an oder wähle **Verhandeln**. Ein Gebot ist verbindlich. Nach vier laufenden Spielsekunden kommt die Zusage oder ein Gegenangebot. Bei Zusage muss der Kaufpreis noch in der Kasse liegen.
+3. **Verwalten** zeigt Produktionsmenge, Fixkosten und Bestand eines eigenen Zweigwerks. Du kannst den Betrieb anhalten, um zwei Hallen erweitern und den Verkauf von Überschüssen abschalten. Im Ostpark und am Südbahnhof senkt angeliefertes Weißblech die Materialkosten. Löhne und Materialkosten laufen über die gemeinsame Kasse.
+4. **Fuhrpark** verbindet beliebige eigene Standorte. Wähle Abfahrt, Ziel, Material und Kombi für bis zu sechs oder Lastwagen für bis zu 24 Einheiten. **Jetzt losschicken** löst eine Fahrt aus. **Monatlich fahren** richtet eine Linie ein, die bei fehlender Ware, belegtem Fahrzeug oder vollem Ziel wartet. Die Ladung verschwindet am Start aus dem Lager, reserviert Platz am Ziel und steht erst nach der Ankunft zur Verfügung. Mit **Mitfahren** folgt die Kamera dem Wagen. Ziehen oder Zoomen beendet die Verfolgung.
+5. Unter **Auftrag → Ausschreibungen** trittst du gegen lokale Anbieter an. Pünktliche Lieferungen stärken den Ruf und die Kundenbeziehung. Ein Nachlass kann den Zuschlag bringen. Danach ist der nächste Produktionsplatz belegt.
+
+## Forschen und vorfertigen
+
+Über **Forschung** erreichst du 62 Produkte und zehn technische Verbesserungen. Die [Stammansicht](art/03-spiel/forschungsbaum.png) zeigt 18 Grundlagen. Die Schaltflächen darüber führen zu den weiteren Produktzweigen und zum Gleisanschluss. Gelbe Karten sind verfügbar, grüne bereits erforscht. Kunststofftechnik braucht Mehrfarblack und Biegen und Fügen. Angestellte im Labor verkürzen die Entwicklungszeit. Auch ohne neues Produkt lohnen sich Verbesserungen wie Rollenbahnen, Hebetechnik oder Tourenplanung.
+
+Für Werkzeugkästen kannst du bei **Maschinen** eine Stanzerei und eine Schweißerei bauen. Lass pro Abteilung ein Bedienfeld frei und stelle zusätzliches Personal ein. Die Stanzerei liefert Gehäuse, die Schweißerei macht daraus Rahmen. **Auftrag → Vorfertigung** zeigt die Bestände. Ein Stern kennzeichnet die Teile, die gerade gebraucht werden. Bei fehlenden Teilen bezahlt die Einkaufsabteilung automatisch den Zulieferer. Schalte den Zukauf ab, um ausschließlich eigene Teile zu verwenden. Das Grundmaterial aus dem Markt brauchst du weiterhin.
+
+### Vom Zulieferer zum Autowerk
+
+![Die Montage läuft neben der Kalkulation des Autoauftrags](art/03-spiel/autowerk.png)
+
+1. Öffne **Forschung → Produktkatalog → Fahrzeuge → Autos**. Links siehst du die benötigten Teile. Klicke auf **Rückspiegel**. Rechts führen die Verbindungen von dort zu Autos, Lastwagen und Elektroautos. Auf das Jahr und die Voraussetzungen kommt es erst an, wenn du ein Produkt erforschen willst.
+2. Unter **Spezialmaschinen** vergleichst du Zukauf und eigene Herstellung je Satz. **Rentabel ab** bezieht sich auf den Kauf der noch fehlenden Anlagen. Teile, die du auch in anderen Produkten brauchst, können den Kauf früher lohnend machen. Bei einer vorhandenen Maschine siehst du alle Produkte, für die sie eingesetzt wird.
+3. Erforsche Rückspiegel und nimm einen Kundenauftrag an oder wähle **12 × Eigenbedarf**. Damit reservierst du eine Serie für die weitere Verarbeitung. Das Regal fasst 36 fertige Sätze pro Sorte. Eine eigene Serie bringt beim Einlagern kein Geld. Die Montage entnimmt die Teile automatisch. Überschüsse lassen sich im Katalog verkaufen.
+4. Vergleiche **Nachfrage**, **technische Schwierigkeit** und **Marge**. Die Marge schätzt den Ertrag für den angebotenen Auftrag vor Zinsen und Steuern. Ungenutzte Kapazität, Störungen und verpasste Fristen können das Ergebnis verschlechtern.
+
+### Güterzüge und Werft
+
+* **Logistik → Gleisanschluss** zeigt den [Güterbahnhof](art/03-spiel/gueterbahnhof.png). Erforsche Rollenbahnen und Hebetechnik. Ab 1960 kostet die Bahnforschung 480 M und dauert regulär vier Monate. Der Bahnhof kostet 540 M. Bestelle ein bis drei Waggons mit je 24 Einheiten. Du erhältst 20 Prozent Mengenrabatt und zahlst 6 M Fracht pro Zug. Bis zum Entladen bleibt der Lagerplatz reserviert.
+* **Schutz → Hafen & Umwelt** bringt dich zum [Kai](art/03-spiel/werft.png). Für den Schiffbau brauchst du die passende Forschung und entweder die Werft Anker & Kiel oder ein eigenes Baudock. Nach der Entwicklung des Küstenfrachters lässt sich das Dock für 950 M bauen.
+* Im selben Fenster baust du Werksbrunnen, Kläranlage und Rauchfilter. Prüfe den Pegel, die Schmutzfracht und die monatlichen Gebühren. Ab 1970 nimmt die Behörde Proben. Ab 1980 fallen Umweltabgaben an. Im Jahr 2000 verschärft Blechstadt die Regeln. Ein Filter am Schornstein ersetzt die Absaugung in der Halle nicht.
+
+## Das Werk ausbauen
+
+- **Mehr produzieren.** Baue eine Zusatzpresse und einen Packtisch mit je zwei freien Bedienfeldern. Klicke auf die neue Presse und verbinde sie mit dem nächsten freien Tisch. Drei zusätzliche Kräfte übernehmen Fertigung, Transport und Verpackung. Die Linie arbeitet eigenständig. Das nächste Produkt, Tempo und Wartung stellst du an der Maschine ein. Fertige Lose warten am Seitentor auf den Abholer.
+- **Fläche und Lager.** Kaufe angrenzende Parzellen über **Bauen → Grundstücke**. Ziehe Hallenboden für neue Maschinen auf. Der Lagerschuppen fasst 180 Einheiten einschließlich Bestellungen, ein Zusatzlager weitere 120. Verkaufe überschüssiges Material über **Markt → Lager**. Unbebaute Parzellen, Einrichtungen und die beiden Gründungspressen lassen sich verkaufen.
+- **Sicherheit.** In **Bauen → Ansichten** findest du Verkehr, Wartung, Gefahren, Hitze und Abluft. Drei zusammenhängende Zaunfelder längs der markierten Staplerspur helfen gegen Unfälle. Ziehe sie etwa auf der Hallenseite neben dem schwarz-gelben Streifen. Bei Lack, Kunststoff und Recycling muss jede belastete Linie eine angeschlossene Absaugung im Umkreis von fünf Feldern haben. Verbinde die Haube über benachbarte Leitungsstücke mit einem Schornstein.
+- **Zweite Rampe.** Setze sie am südlichen Hallenrand auf Reihe 10 und ziehe eine Straße vom linken Rampenfeld bis zur Grundstücksgrenze. Wähle Eingang oder Versand für kürzere Lieferzeiten. Die originale Rampe bleibt nutzbar.
+- **Leute.** Die ersten neun haben feste Aufgaben. Unter **Belegschaft** findest du Bewerbungen, Lohnverhandlungen, Arbeitszeiten, Raucherregeln und die Nachbesetzung bei Renteneintritt. Eine erreichbare Pausenbank verlegt den Treffpunkt. Im Streik sind Lohnzuwachs, warmes Mittagessen oder Aufschub verhandelbar. Ein Abschluss gilt sechs Monate. Bei zu hoher Belastung riskierst du Ausfälle, Kündigungen und Streik. Bis zu 2.000 Personen stehen auf der Lohnliste. Bei Platzmangel teilt das Spiel die zusätzlichen Kräfte in wechselnde Schichten ein.
+- **Finanzen.** Kredite gibt es mit festem oder variablem Zins. Für die Bonität zählen Rücklagen, Verschuldung und ausgefallene Raten. Die Kasse zeigt die Liquidität. Im Büro zählen auch Anlagewerte, Material und Forderungen abzüglich Schulden. Unter **Firmenkasse → Steuern** legst du den gemeldeten Umsatzanteil fest. Die Steuerprüfung berücksichtigt auch frühere Jahre.
+- **Zeitung.** Das Tageblatt erscheint im Spiel monatlich. Bei Störungen erreichst du die Soforthilfe direkt am oberen Bildschirmrand. Du kannst alte Ausgaben nachlesen, Hinweise zu neuen Verfahren verfolgen und bei akuten Störungen Soforthilfe bestellen. Eine Lieferantenpleite ist ein Anlass, im Marktfenster den Lieferanten zu wechseln.
+
+In der **Firmenkasse → Statistik** siehst du die letzten 24 Monate. Der Zahlungsüberschuss beruht auf Buchungen, die Mengen auf verpackten Produkten im Stammwerk einschließlich der dortigen Zusatzlinien. Die Direktion zeigt die aktuelle und die nächste von 19 Wohlstandsstufen bis zur Million. Eine Kreditaufnahme allein macht das Büro nicht luxuriöser.
+
+Die [Münzanimationen](art/03-spiel/muenzen.mp4) zeigen jede Zahlung am zugehörigen Ort. Bei einem Eingang fallen Münzen zu einem Stapel zusammen, bei einer Ausgabe fliegen sie auseinander. Eine fertige Dose bringt noch kein Geld. Beim Barverkauf erscheint der grüne Betrag am Lkw, beim Verkauf auf Rechnung erst beim Zahlungseingang im Büro. Ist der Ort verdeckt oder außerhalb des Bildes, erscheint der Betrag unter der Firmenkasse. Gleichzeitige Eingänge und Ausgaben am selben Ort werden getrennt zusammengefasst. Die letzten zehn Einzelbuchungen findest du in der Firmenkasse.
+
+Am rechten Zaun steht der [Dienstwagen](game/sprites/director-car.js) auf dem Platz mit dem Schild **CHEF**. Klicke den Wagen oder das Chefbüro an. **Auto zeigen** bringt dich zum Parkplatz. In der Direktion siehst du, wie viel Firmenvermögen zum nächsten Modell nötig ist. Die [fünf Dienstwagen](art/03-spiel/chefwagen.png) wechseln automatisch, auch bei Verlusten. Ist der Platz in einem älteren Spielstand schon bebaut, parkt der Chef gegenüber auf der anderen Straßenseite.
+
+## Wie die Spielgrafik funktioniert
+
+Die Welt entsteht in jedem Bild aus einzelnen Objekten. In [draw.js](game/draw.js) liegen Projektion, inverse Mauskoordinaten und Zeichenfunktionen. Die drei gleich langen Achsen schließen paarweise 120° ein. Die Zeichenreihenfolge orientiert sich am Fußpunkt. Bäume, Zaunabschnitte, Fahrzeuge und Personen werden einzeln einsortiert. Für Pkw liegt der Fußpunkt auf der Straße zwischen den Achsen.
+
+[Menschen](game/sprites/people.js), [Pressen und Büro](game/sprites/press.js), [Waren](game/sprites/cargo.js), [Fahrzeuge](game/sprites/vehicles.js) und [Gebäudeteile](game/sprites/site.js) werden aus separat beweglichen Teilen gezeichnet. Der Pressenhub folgt der Produktionsphase. Beine, Hände und Wagenräder folgen den zurückgelegten Wegen. Hinzu kommen [14 freigestellte PNGs und die Bildprompts](game/sprites/PROMPTS.md). Die Bilder aus den ersten Stilversuchen werden vom Spiel nicht geladen.
+
+Der [Werkverbund](game/network.js) führt Fahrtaufträge und Übernahmen aus. Der [Katalog](game/catalog.js) enthält die Rezepte, die Kalkulation und die Maschinenketten. [Bahn](game/rail.js) und [Umweltbilanz](game/water.js) berücksichtigen die tatsächlichen Lieferungen und Produktionsmengen. [Vorfertigung und Technik](game/technology.js) teilen sich den Maschinenkatalog. Die [Simulation](game/simulation.js) läuft mit 60 festen Schritten pro Spielsekunde. Die [Wegsuche](game/navigation.js) teilt Distanzfelder gleicher Ziele. [Zusatzlinien](game/lines.js), [Betrieb und Belegschaft](game/company.js), [Wirtschaft](game/economy.js) und [Spielstände](game/save.js) lassen sich ohne Browser testen.
+
+Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der Texte aus alten Spielständen. Neue Texte gehören in den passenden Katalog für [Grundspiel](game/lang-core.js), [Fenster](game/lang-windows.js), [Werke und Produktion](game/lang-district.js) oder [Dialoge und Zeitung](game/lang-stories.js). Eigene Kataloge gibt es für [Produkte](game/lang-products.js), [Fertigung](game/lang-industry.js), [Zweigwerke](game/lang-plants.js), [Bahn](game/lang-rail.js) und [Umwelt](game/lang-water.js). Jede Zeile enthält die sieben Sprachfassungen in der Reihenfolge `de|en|fr|it|es|ja|zh`. Platzhalter wie `{0}` und `{1}` können je nach Sprache ihre Position wechseln.
+
+## Prüfen
+
+- `node tools/pack.mjs` baut die portable Datei `dist/Factory.html` aus den aktuellen Quellen. Wenn `cwebp` verfügbar ist, werden die Einzelgrafiken für diese Datei mit Alphakanal komprimiert. Andernfalls werden die PNGs direkt eingebettet.
+- `node --test tests/*.test.cjs` prüft unter anderem die Materialbilanz, Puffer vor verschiedenen Stationen, Just-in-Time, Leerlauf, Türstaus, Abluft, Streiks, Kredit und Steuerprüfung sowie Langzeitpartien einschließlich der Entwicklung und des Verkaufs aller 62 Produkte mit 200 M Startgeld.
+- `python3 tests/browser.py` benötigt Python mit Pillow für den Pixelvergleich sowie Playwright und dessen lokale Chromium-, WebKit- und Firefox-Browser. Der Test bedient die Oberfläche, baut per Maus, lädt Spielstände, prüft verschiedene Belegschaften, vergleicht auf beiden Straßen die Überdeckung der Pkw durch Baumkronen und schreibt Prüfbilder nach `/private/tmp`. Für die Einzeldatei lautet der Aufruf `python3 tests/browser.py portable --packed`.
+- `python3 tests/district.py --all --packed` spielt eine Übernahme inklusive Gegenangebot, Transport, Grundstückskauf, Maschinenbau, Forschung und den Bau eines Zwischenlagers in der Einzeldatei durch.
+- `python3 tests/industry.py --all --packed` prüft den Produktgraphen, die Eigenbedarfsserie, den Bau von Dock und Kläranlage, die Verschmutzung und das Laden mitten in der Zugentladung.
+- `python3 tests/languages.py --all --packed` prüft die sieben Sprachen, den Wechsel im laufenden Spiel und das Laden eines Spielstands mit einer anderen Sprache.
+- `python3 tests/capture_industry.py` nimmt den Rundgang durch das Industriegebiet aus der gepackten Fassung mit Chromium und FFmpeg auf.
+- `python3 tests/capture.py` erzeugt mit Chromium und FFmpeg die 21-sekündige Vorschau und zwei Standbilder unter `art/03-spiel/`. Pro aufgenommenem Bild laufen zwei echte Simulationsschritte.
+
+## Umfang dieser Fassung
+
+Das Spiel startet mit einer eingerichteten Fabrik. Die Gründungsmaschinen, das Chefbüro und die Hauptfahrspur haben feste Plätze. Die weiteren Linien sind frei platzierbare Kombinationen aus Presse und Tisch. Die 62 Produkte verwenden jeweils ein Grundmaterial und je nach Rezept Vorprodukte. Große Güter erscheinen in dieser gemeinsamen Endmontage als Modelle. Die Beispielwerke haben eigene Fertigungsszenen. Die Firmen teilen sich die Umweltbilanz, das Gleis und der Werftkai haben feste Standorte. Im Stammwerk sind einzelne Arbeitsplätze, Wege und Übergaben simuliert. Vorprodukte liegen in einem gemeinsamen Bestand je Sorte. Zweigwerke rechnen monatlich ab und lassen sich als ganze Betriebe verwalten und erweitern. Der Werksverkehr nutzt die vorhandenen öffentlichen Straßen. Wetter und Tageslicht sind visuell. Die Personen suchen ihre Wege frei auf dem Raster. Der Spielkalender und die Preise sind für die Simulation erfunden. Die Schwierigkeit über mehrere Jahrzehnte und die Lesbarkeit bei sehr großen Belegschaften lassen sich am besten in längeren menschlichen Spielrunden beurteilen.

@@ -1,0 +1,150 @@
+/* Framed desktop windows use small copies of the painted toolbar marks. */
+.window {
+  background: linear-gradient(110deg,#fff8df,#ffedc5);
+  box-shadow: inset 0 0 0 2px #fffceb,3px 4px #172b3b73,0 6px 13px #322c222b;
+  font-variant-numeric: tabular-nums;
+  z-index: 4;
+}
+.window .title {
+  flex: none;
+  padding: 3px 6px;
+  min-height: 34px;
+  gap: 7px;
+  background: linear-gradient(#8ce8ce,#48caba 54%,#37bdaf);
+  box-shadow: inset 0 2px #fff8, inset 0 -2px #197a7140;
+}
+.window .title canvas { height: 28px; width: 34px; flex: none }
+.window .title span { flex: 1; text-shadow: 0 1px #fffead99 }
+.window .title button { flex: none }
+.window .content { padding: 11px 13px; overscroll-behavior: contain; scrollbar-color: #9c8058 #f3deaf; scrollbar-width: thin }
+.window .row { padding-block: 1px }
+.window .row strong { color: #80411e }
+.window .content button { font: 700 14px/1.12 "Trebuchet MS",system-ui,sans-serif; padding: 5px 8px }
+.window .content button:focus-visible { outline: 3px solid #006999; outline-offset: 1px }
+.window .content button:is([data-action^="hire:"],[data-action="service"],[data-action^="accept:"],[data-action^="pact:raise"]):enabled { background: linear-gradient(#9ae7cd,#51ccb8) }
+.window .content button:is([data-action^="hire:"],[data-action="service"],[data-action^="accept:"],[data-action^="pact:raise"]):enabled:hover { background:#ffc662 }
+.window .meter { height: 13px; background: #e3cda5; border-radius: 3px; box-shadow: inset 0 2px #7f5a2444 }
+.window .meter i { background: repeating-linear-gradient(90deg,transparent 0 14px,#70522255 14px 15px),linear-gradient(#ffe676,#eea10c) }
+.window.stowed { visibility: hidden; pointer-events: none }
+.window:is(.crew,.worker,.hire,.bank,.product,.office,.stats) { width: min(394px,96vw) }
+#deskTray,#alarmBand {
+  position: absolute;
+  z-index: 7;
+  top: 5px;
+  right: 10px;
+  display: flex;
+  gap: 5px;
+  max-width: calc(100% - 90px);
+  overflow-x: auto;
+}
+#deskTray button { white-space: nowrap; background:#fff1c8 }
+#deskTray button:hover { background:#ffd05c }
+#alarmBand {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95%;
+  align-items: center;
+  padding: 3px 5px 3px 12px;
+  border: 2px solid #442920;
+  border-radius: 6px;
+  box-shadow: 2px 3px #4c231b70;
+  background: #9c2c1d;
+  color: #fff3d4;
+  gap: 12px;
+}
+#alarmBand button { background: #ffdf71 }
+#alarmBand button:hover { background:#fff4b8 }
+#alarmBand button:disabled { opacity: .8 }
+#alarmBand strong { font-weight: 900 }
+#alarmBand span { font-size: .9em }
+#windows.crowded .window { max-height: calc(100% - 56px) }
+#windows.has-alert .window { max-height: calc(100% - 66px) }
+#windows.has-alert.crowded .window { max-height: calc(100% - 102px) }
+#windows.has-alert ~ #deskTray { top: 54px }
+
+/* Personnel photos, rolled paper and ruled ledger cards. */
+.speech {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 8px;
+  margin-bottom: 10px;
+  border-bottom: 3px double #96764e;
+}
+.speech > div { flex: 1 }
+.window .speech p { font: italic 16px/1.25 Georgia,serif; margin: 3px 0 }
+.official, .speech .mug {
+  flex: none;
+  width: 74px;
+  background: repeating-linear-gradient(-45deg,#85b9b6,#85b9b6 2px,#98cdc0 2px,#98cdc0 4px);
+  border: 1.5px solid var(--ink);
+  border-radius: 50% 50% 8px 8px;
+}
+.window .letter {
+  display: flow-root;
+  border: 1px solid #9b835f;
+  border-left: 4px double #bc8362;
+  padding: 12px;
+  background: repeating-linear-gradient(#fffdf3 0 19px,#eee5cc 19px 20px);
+  box-shadow: 2px 3px #c5a3666b;
+  margin-bottom: 12px;
+  line-height: 20px;
+}
+.window .letter img {
+  background: #b2d8d1;
+  box-shadow: 0 0 0 3px #fff,2px 3px 0 3px #754c3366;
+  margin: 2px 4px 6px 9px;
+  transform: rotate(3deg);
+}
+.window .letter:nth-child(odd) img { transform: rotate(-3deg) }
+.window .letter .row { clear: both }
+.window .letter .group { margin-bottom: 0 }
+.window .letter.dossier { margin-top: 5px; background: #eddaaa; border-left: 10px solid #b7844a }
+.dossier h3 { margin: 5px 0 0; font-size: 1.35em }
+.dossier small { font: 700 12px monospace; color: #995030 }
+.window .letter.dossier img { width: 78px }
+.window .filters { display: grid; grid-template-columns: repeat(3,1fr); gap: 3px }
+.window .filters button { font-size: 12px; padding: 4px 1px; min-height: 25px }
+.crew .mug { float: left; width: 32px; border: 1px solid #7d613d; margin-right: 7px; background:#a1cfc3 }
+.crew .row:has(img) { border-top: 1px solid #d5ba89; padding-top: 4px }
+.reserved, .dismiss { margin-block: 8px; padding: 7px; background: #e9f1ce; border-left: 5px solid #177760 }
+.dismiss { background:#ffdfb4; border-color:#a83221 }
+.history { display: block; width: 100%; background: repeating-linear-gradient(#fffbe9 0 12px,#e6d3ae 12px 13px); border: 1px solid #9c8058 }
+.history rect:hover { fill: #eca427 }
+
+/* The printed issue has its own hierarchy, local column and classified ad. */
+.window.paper { width: min(668px,96vw) }
+.paper .content {
+  color: #30291f;
+  background: linear-gradient(92deg,#e9d4a9,#f6ebce 6%,#f3e7cb 60%,#ebdab6 61%,#f6ebce 63%,#f5e5c4);
+  padding: 12px 18px;
+  font: 16px/1.26 Georgia,serif;
+}
+.paper .content h2 { font-size: clamp(24px,4.1vw,43px) }
+.paper .folio { text-align: center; border-bottom: 1px solid; padding-block: 4px; font-size: 14px; letter-spacing: .06em }
+.paper .folio-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin-block: 7px }
+.paper .news-columns { display: grid; grid-template-columns: 3fr 2fr; border-block: 2px solid; margin-bottom: 8px }
+.news-columns article { padding: 9px 14px 6px 0; min-width: 0; hyphens: auto; overflow-wrap: anywhere }
+.news-columns article + article { border-left: 1px solid; padding: 9px 0 6px 14px }
+.paper .news-columns h3 { margin: 0 0 8px; font-weight: 900 }
+.paper .news-columns h4 { border-block: 1px solid; font: bold 18px Georgia,serif; padding: 4px 0; margin: 0 0 7px }
+.news-columns .official,.news-columns .mug { float: right; width: 58px; margin: 1px 0 3px 8px; filter: grayscale(1) sepia(.35); mix-blend-mode: multiply }
+.news-columns aside { display: flow-root; border-top: 1px solid; padding-block: 5px }
+.news-columns .advert { margin: 14px 0 8px; border: 4px double; padding: 6px; text-align: center; font-weight: bold; font-style: italic }
+.advert small { display: block; letter-spacing: .2em; font: 10px system-ui; margin-bottom: 4px }
+.paper .content button { font: 700 14px Georgia,serif; border-width: 1px; border-radius: 2px; padding-inline: 8px; min-height: 26px }
+@media (max-width: 640px) {
+  .paper .news-columns { display: block }
+  .news-columns article,.news-columns article + article { border: 0; padding: 8px 0 }
+  #alarmBand { font-size: 12px; gap: 5px }
+  #alarmBand button { font-size: 12px; padding: 4px }
+  .window .title { font-size: 17px }
+  .window .content { padding-inline: 9px }
+  .window .content button { font-size: 12px }
+}
+.crew .pager { display:flex; align-items:center; justify-content:space-between; gap:3px; margin-block: 4px }
+.crew .pager button { padding:3px 6px }
+.crew .row:has(img) > span { flex: 1 }
+.crew .row:has(img) small { font-size: 13px }

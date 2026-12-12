@@ -1,0 +1,351 @@
+'use strict'
+
+// Paths and reservations are ephemeral. A save contains each person's current destination and step.
+const maps=new WeakMap()
+const cardinal=[[1,0],[0,1],[-1,0],[0,-1]]
+const cell=(x,y)=>(x+14)*64+y+14
+function mapOf(s) {
+  let m=maps.get(s)
+  if (m?.revision===s.revision) return m
+  const costs=new Uint8Array(64*64)
+  for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
+    if (owned(s,x,y)) costs[cell(x,y)]=10
+  }
+  function block(x,y,w,d) {
+    for(let i=0;i<w;i++) for(let j=0;j<d;j++) costs[cell(x+i,y+j)]=0
+  }
+  block(0,0,1,10)
+  block(15,-1,1,10)
+  block(15,13,1,2)
+  block(6,14,9,1)
+  block(-2,14,3,1)
+  block(0,0,13,1)
+  block(5,0,1,9)
+  for(const y of s.doors) costs[cell(5,y)]=10
+  for(const p of s.presses) block(p.x,p.y,2,2)
+  block(9,1,1,3)
+  block(10,1,3,1)
+  block(7,5,2,1)
+  block(10,5,2,1)
+  block(10,8,3,1)
+  block(9,10,1,1)
+  block(11,3,1,1)
+  const parking=directorParking(s)
+  block(parking.x,parking.y,parking.w,parking.d)
+  if(s.incident?.kind==='Wasserschaden') block(4,7,1,2)
+  block(2,10,2,4)
+  block(-5,3,4,2)
+  block(-3,1,1,1)
+  block(-2,6,2,4)
+  block(-5,6,1,4)
+  block(13,-1,1,1)
+  block(13,-4,1,1)
+  for(const o of s.objects) {
+    if (o.type==='hall') continue
+    if (o.type==='path') costs[cell(o.x,o.y)]=5
+    else if (o.type==='road') costs[cell(o.x,o.y)]=14
+    else block(o.x,o.y,o.w,o.d)
+  }
+  const spots=[]
+  for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
+    if (costs[cell(x,y)] && (x!==5||y>=10)) spots.push([x,y])
+  }
+  m={revision:s.revision,costs,flows:new Map(),busy:new Uint16Array(64*64),spots}
+  maps.set(s,m)
+  return m
+}
+
+// Compute a shared distance field per destination, so 2000 people never run 2000 path searches per frame.
+function flow(m,destination) {
+  if (m.flows.has(destination)) return m.flows.get(destination)
+  const dist=new Uint16Array(m.costs.length).fill(65535)
+  const queue=[destination]
+  dist[destination]=0
+  for(let j=0;j<queue.length;j++) {
+    const index=queue[j]
+    const score=dist[index]+m.costs[index]
+    for(const delta of [64,-64,1,-1]) {
+      const k=index+delta
+      if (m.costs[k]&&dist[k]>score) {
+        dist[k]=score
+        queue.push(k)
+      }
+    }
+  }
+  m.flows.set(destination,dist)
+  return dist
+}
+
+function nearGoal(m,pos) {
+  const [x,y]=pos
+  if (m.costs[cell(x,y)]) return pos
+  for(let r=1;r<5;r++) for (const [a,b] of cardinal) {
+    if(m.costs[cell(x+a*r,y+b*r)]) return [x+a*r,y+b*r]
+  }
+  return pos
+}
+
+const stations=[[3,4],[3,7],[4,5],[8,6],[10,6],[3,5],[9,6],[5,11],[-3,8]]
+function evacuation(s) {
+  return s.incident?.kind==='Feuer'||s.strike>0
+}
+
+function staffGoal(s,w,m) {
+  const t=s.time
+  const serial=w.post>=0?w.post:9+w.serial
+  const resting=(t+serial*7)%58
+  const target=(x,y,task,action='idle',face=1)=>({x,y,task,action,face})
+  const taskGoal=([x,y,task,action,cargo],face=1)=>({x,y,task,action,face,cargo})
+  if (evacuation(s)) {
+    const row=Math.floor(serial/8)%2
+    return target(4+serial%8,13-row,s.strike?'Streik':'Sammelplatz','talk',serial%2?1:-1)
+  }
+  if(s.meeting&&(serial===5||serial===6)) return taskGoal(meetingGoal(s,serial),serial===5?1:-1)
+
+  // Finish deliveries before leaving the station for a break.
+  if(serial===8&&(s.purchase||s.receipt)) return taskGoal(receivingGoal(s))
+  if(serial===5&&s.restock) return taskGoal(warehouseGoal(s))
+  if(serial===6&&s.toLift) return taskGoal(dispatchGoal(s))
+  if(w.lineId&&w.station===2&&s.lines.some(l=>l.id===w.lineId&&l.transit&&l.points.every(Boolean))) return lineGoal(s,w)
+
+  // A smoke break starts on arrival. Abandon an unreachable meeting point after a reasonable walk.
+  if(w.trait===2&&s.smoking!=='Verbot') {
+    const cycle=serial===8?Math.floor(t/21):Math.floor((t+serial*7)/58)
+    const due=serial===8?t%21<8:resting>=42&&resting<50
+    if(due&&w.smokeCycle!==cycle) {
+      w.smokeCycle=cycle
+      w.breakEnd=t+16
+      w.lit=false
+    }
+    if(!w.lit&&w.agent?.activity==='smoke'&&atStation(w.agent)) {
+      w.lit=true
+      w.breakEnd=t+(serial===8?5:2.1)
+    }
+  }
+  if(w.breakEnd>t&&s.smoking!=='Verbot') {
+    if (s.smoking==='Halle') return target(3,8,'Raucherpause','smoke')
+    return target(serial===8?0:1,12,'Raucherpause im Hof','smoke',serial===8?1:-1)
+  }
+  if(!w.lineId&&w.job==='Instandhaltung') {
+    const p=s.presses.find(p=>p.service>0)
+    if(p) return target(3,p.y,'Wartet die Presse','work',-1)
+  }
+  if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
+  if (serial===8) return taskGoal(receivingGoal(s))
+  if (serial===5) return taskGoal(warehouseGoal(s))
+  if (serial===6) return taskGoal(dispatchGoal(s))
+  if (serial<2) return target(3,4+serial*3,s.presses[serial].state==='Läuft'?'Bedient die Presse':s.presses[serial].state,'press',-1)
+  if (serial===3||serial===4) {
+    if (serial===4&&s.boxes<8&&!s.bringBoxes) return target(11,2,'Kisten holen','cartons')
+    const cargo=serial===4&&s.bringBoxes?'boxes':undefined
+    return taskGoal([serial===3?8:10,6,products[s.product].name+' verpacken','pack',cargo])
+  }
+  if (w.lineId) {
+    const job=lineGoal(s,w)
+    if(job) return job
+  }
+  if(w.department) return departmentGoal(s,w)
+  if(w.agent&&s.talks&&w.chatUntil>t) {
+    return target(w.agent.x,w.agent.y,'Plaudert mit '+w.chatWith,'talk',w.turn)
+  }
+  // Reserve staff report to a relevant department until a vacancy or a new line needs them.
+  const posts=reliefPosts[w.job]||reliefPosts.Fertigung
+  const visit=Math.floor((t+serial*3)/17)
+  const [x,y,task]=posts[(serial+visit)%posts.length]
+  const [u,v]=reliefPosition(m,x,y,w.slot)
+  if(w.job==='Verpackung'&&s.waiting>=4) return target(u,v,'Hilft beim Packen','assist')
+  if(w.job==='Instandhaltung'&&s.presses.some(p=>p.health<40)) return target(u,v,'Lagergeräusch prüfen','work')
+  if(w.pastime&&w.agent?.activity==='idle') return target(w.agent.x,w.agent.y,task,'idle',w.agent.face)
+  return target(u,v,task,'idle',u>x?-1:1)
+}
+
+function setTask(s,w,m) {
+  const target=staffGoal(s,w,m)
+  const [x,y]=nearGoal(m,[target.x,target.y])
+  const a=w.agent
+  a.task=target.task
+  a.targetX=x
+  a.targetY=y
+  a.activity=target.action
+  if(target.cargo) a.cargo=target.cargo
+  else delete a.cargo
+  a.lookAt=target.face
+}
+
+function initAgent(s,w,m) {
+  const exit=w.post===2?[Math.round(s.cart.x),Math.round(s.cart.y)]:w.post===7?[6,11]:null
+  const [x,y]=exit||stations[w.post]||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
+  w.agent={x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
+  setTask(s,w,m)
+}
+
+function nextTile(a,m) {
+  const dest=cell(a.targetX,a.targetY)
+  const field=flow(m,dest)
+  const from=cell(a.x,a.y)
+  let score=65535,best,detour
+  for(const [x,y] of cardinal) {
+    const i=cell(a.x+x,a.y+y)
+    if (!m.costs[i]||field[i]===65535) continue
+
+    // At a jam allow a sideways step, then finish the detour before trying another.
+    const side=field[i]>=field[from]
+    if(side&&(a.wait<.35||a.detour||i===a.previous||m.busy[i])) continue
+    if(m.busy[i]&&a.wait<1.3) continue
+    const weight=field[i]+m.costs[i]+m.busy[i]*16+(i===a.previous?22:0)
+    if (weight<score) {
+      best=[x,y]
+      detour=side
+      score=weight
+    }
+  }
+  if(best) a.detour=detour?2:Math.max(0,(a.detour||0)-1)
+  return best
+}
+
+function walk(s,w,m,dt) {
+  const a=w.agent
+  if (!a.dx&&!a.dy) {
+    if(a.x===a.targetX&&a.y===a.targetY) {
+      a.face=a.lookAt
+      a.wait=0
+      return
+    }
+    const next=nextTile(a,m)
+    if (!next) {
+      a.wait+=dt
+      a.totalWait+=dt
+      return
+    }
+    a.wait=0
+    a.dx=next[0]
+    a.dy=next[1]
+    a.face=Math.sign(a.dx-a.dy)
+    m.busy[cell(a.x+a.dx,a.y+a.dy)]++
+  }
+  const pace=(w.trait===4?2.45:1.75)+(w.serial%5)*.064
+  const distance=Math.min(1-a.frac,dt*pace*(m.costs[cell(a.x,a.y)]===5?1.32:1))
+  a.frac+=distance
+  a.distance+=distance
+  if(a.frac>=1) {
+    a.previous=cell(a.x,a.y)
+    a.x+=a.dx
+    a.y+=a.dy
+    a.dx=a.dy=a.frac=0
+  }
+}
+
+function atStation(a) {
+  return a&&!a.dx&&!a.dy&&a.x===a.targetX&&a.y===a.targetY
+}
+
+// Large works run rotating crews. The roster includes off-duty employees, the hall only the active shift.
+function roster(s,m) {
+  const size=Math.max(1,Math.floor(m.spots.length*.54))
+  const shifts=Math.max(1,Math.ceil((s.workers.length-9)/size))
+  const active=Math.floor(s.time/90)%shifts
+  if(m.shift===active&&m.size===s.workers.length) return
+  m.shift=active
+  m.size=s.workers.length
+  m.roster=[]
+  assignPosts(s)
+  let index=0
+  for(const w of s.workers) {
+    w.onDuty=!w.sick&&!w.training&&(w.post>=0||w.serial%shifts===active)
+    if(!w.onDuty) {
+      delete w.agent
+      delete w.lineId
+      delete w.idleSince
+      delete w.pastime
+      continue
+    }
+    w.slot=index++
+    m.roster.push(w)
+  }
+  assignLines(s,m)
+  assignDepartments(s,m)
+  s.shiftSize=m.roster.length
+
+  // A missing receiver, storekeeper or dispatcher can halt the line like an absent driver.
+  const missing=[8,5,0,1,2,6,7].filter(i=>s.posts[i]===null)
+  if(s.posts[3]===null&&s.posts[4]===null) missing.push(3)
+  const vacancies=[...new Set(missing.map(i=>duties[i]))].join(', ')
+  if(vacancies&&vacancies!==s.vacancies) announce(s,'Posten unbesetzt · '+vacancies+'. Bitte im Personalbüro nachbesetzen.')
+  s.vacancies=vacancies
+}
+
+function advanceStaff(s,dt) {
+  const m=mapOf(s)
+  roster(s,m)
+  handovers(s)
+  const workers=m.roster
+  const plan=s.time>=(s.nextPlan||0)||s.revision!==s.planned
+  if(plan) {
+    s.nextPlan=s.time+.26
+    s.planned=s.revision
+    planBreak(s,m)
+    encounters(s,workers)
+  }
+  m.busy.fill(0)
+  for(const w of workers) {
+    if (!evacuation(s)&&(w.post===2||w.post===7)) {
+      delete w.agent
+      continue
+    }
+    if(!w.agent) initAgent(s,w,m)
+    if(plan) setTask(s,w,m)
+    const a=w.agent
+    m.busy[cell(a.x,a.y)]++
+    if (a.dx||a.dy) m.busy[cell(a.x+a.dx,a.y+a.dy)]++
+  }
+  let friends=0
+  for(const w of workers) {
+    if (!w.agent) continue
+    walk(s,w,m,dt)
+    if ((w.post===5||w.post===6)&&atWork(w,'talk')&&w.agent.y===5) friends++
+  }
+  const c=s.cart
+  s.chatting=friends===2&&s.meeting?.spots[0][0]===wallX&&s.talks&&!(c.x===wallX&&c.y===5)&&!(c.next?.[0]===wallX&&c.next[1]===5)
+  if(plan) updateDowntime(s,m)
+}
+
+// Follow the same distance field for the route visible in the personnel file.
+function plannedWalk(s,w) {
+  const a=w?.agent
+  if(!a) return []
+  const m=mapOf(s)
+  const path=[]
+  const probe={...a,wait:2}
+  while(!atStation(probe)&&path.length<m.spots.length) {
+    const next=nextTile(probe,m)
+    if(!next) break
+    probe.x+=next[0]
+    probe.y+=next[1]
+    probe.dx=probe.dy=0
+    path.push([probe.x,probe.y])
+  }
+  return path
+}
+
+// Small groups share a dispatch area. The wait for a free work post is visible in the personnel file.
+const reliefPosts={
+  'Fertigung':[[3,3,'Auf freie Maschine warten'],[3,7,'Werkzeugausgabe'],[1,9,'Rohlinge kontrollieren']],
+  'Verpackung':[[8,5,'Verpackung in Bereitschaft'],[10,5,'Etiketten prüfen']],
+  'Transport':[[6,10,'Auf Fahrauftrag warten'],[9,8,'Leerpaletten prüfen']],
+  'Instandhaltung':[[3,3,'Werkzeug prüfen'],[3,7,'Wartungsbuch abgleichen']],
+  'Forschung':[[7,3,'Versuchsreihe planen'],[9,3,'Messwerte abgeben']],
+  'Lager':[[-1,9,'Zulauf kontrollieren'],[1,9,'Bestand zählen']],
+  'Anlieferung':[[-2,10,'Auf Lkw warten'],[-3,7,'Lieferschein prüfen']],
+  'Versand':[[9,8,'Frachtzettel schreiben'],[5,12,'Ausfahrt prüfen']]
+}
+function reliefPosition(m,x,y,index) {
+  const key=cell(x,y)
+  m.areas??=new Map()
+  if(!m.areas.has(key)) {
+    const dist=([a,b])=>Math.abs(a-x)+Math.abs(b-y)
+    const near=m.spots.filter(([a,b])=>a!==5&&b!==10&&a>=-5&&b>=1&&dist([a,b])<=6)
+    m.areas.set(key,near.sort((a,b)=>dist(a)-dist(b)))
+  }
+  const places=m.areas.get(key)
+  return places[index%Math.min(places.length,16)]||[x,y]
+}

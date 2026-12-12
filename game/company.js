@@ -1,0 +1,541 @@
+'use strict'
+
+// Rates are budgeted per compressed game month, expressed in the same currency as each order.
+const firstNames = ['Helga','Theo','Agnes','Henri','Else','Hein','Irene','Kurt','Gerda','Franz','Käthe','Max']
+const surnames = ['Dorn','Schulze','Schmitz','Töpfer','Fricke','Blecher','Bergmann','Kurz','Sommer','Winter','Glanz']
+const jobs = ['Fertigung','Verpackung','Transport','Instandhaltung','Forschung','Lager','Anlieferung','Versand']
+const traits = ['Geschickt','Gesprächig','Raucher','Gewissenhaft','Schnell']
+function candidate(s) {
+  const serial=s.serial++
+  const pick=list=>list[Math.floor(random(s)*list.length)]
+  const ability=1+Math.floor(random(s)*4)
+  const first=pick(firstNames)
+  const looks=firstNames.indexOf(first)%2?[1,2,5,6,8]:[0,3,4,7]
+  return {serial,name:first+' '+pick(surnames),trait:Math.floor(random(s)*traits.length),
+    job:pick(jobs),ability,wage:2+.5*ability,joined:s.month,look:looks[serial%looks.length]}
+}
+
+function newStaff() {
+  const workers=crew.map(([name,job],i)=>({name,job,trait:[2,3,4,0,0,1,1,3,2][i],wage:2,
+    ability:2,serial:i,joined:0,look:i}))
+  return {workers,applicants:[],serial:9,wage:100,hours:8,smoking:'Hof',mood:78,
+    union:false,strike:0,talks:true,posts:workers.map(w=>w.serial),replacement:true}
+}
+
+// The first nine workstations keep their familiar staff until someone leaves or changes roles.
+const duties=['Fertigung','Fertigung','Transport','Verpackung','Verpackung','Lager','Versand','Transport','Anlieferung']
+function employee(s,post) {
+  return s.workers.find(w=>w.serial===s.posts[post])
+}
+function assignPosts(s) {
+  const available=s.workers.filter(w=>!w.sick&&!w.training)
+  const posts=new Array(9).fill(null)
+  const select=(post,w)=>{
+    posts[post]=w.serial
+    available.splice(available.indexOf(w),1)
+  }
+  for(const w of [...available]) {
+    if(w.serial<9&&w.job===crew[w.serial][1]) select(w.serial,w)
+  }
+  for(let i=0;i<9;i++) {
+    if(posts[i]!==null) continue
+    const replacement=available.find(w=>w.job===duties[i])
+    if(replacement) select(i,replacement)
+  }
+  s.posts=posts
+  for(const w of s.workers) w.post=posts.indexOf(w.serial)
+}
+
+function payroll(s) {
+  const regular=s.workers.reduce((sum,w)=>sum+w.wage,0)
+  return Math.round(regular*s.wage/100*(1+Math.max(0,s.hours-8)*.16))
+}
+function staffLimit(s) {
+  return Math.min(2000,12+s.plots*220)
+}
+function counterOffer(s,index) {
+  const w=s.applicants[index]
+  if (!w||w.negotiated) return
+  w.negotiated=true
+  if (random(s)>.36) {
+    w.wage-=.5
+    announce(s,w.name+' akzeptiert den niedrigeren Lohn.')
+  } else {
+    s.applicants.splice(index,1)
+    announce(s,w.name+' hat das Gegenangebot abgelehnt und die Bewerbung zurückgezogen.')
+  }
+}
+
+function train(s,w) {
+  if(s.money<16||!w||w.ability>=5||w.training) return
+  w.training=1
+  s.revision++
+  book(s,-16,'Lehrgang · '+w.name,'expense',staffPoint(s,w))
+}
+
+function hire(s,index) {
+  if(s.workers.length>=staffLimit(s)||!s.applicants[index]) return
+  const p=s.applicants.splice(index,1)[0]
+  p.joined=s.month
+  s.workers.push(p)
+  s.revision++
+  announce(s,p.name+' fängt heute an.')
+}
+
+function labourMonth(s) {
+  // Keep the letters in place while they are being read, including at the end of the month.
+  const next=[candidate(s),candidate(s),candidate(s)]
+  if(!readingPost.has(s)||!s.applicants.length) {
+    s.applicants=next
+    delete s.mailReply
+  }
+  const pact=activePact(s)
+  const smokers=s.workers.filter(w=>w.trait===2).length
+  const discomfort=s.smoking==='Verbot'?smokers*36/Math.max(1,s.workers.length):0
+  const target=78+(pact?.meal?10:0)+Math.min(5,count(s,"seat")*2)+(s.wage-100)*.7-(s.hours-8)*9-(s.talks?0:8)-discomfort-s.fumes*.4-(s.money<0?25:0)
+  s.mood=Math.round(Math.max(0,Math.min(100,s.mood*.69+target*.31)))
+  if(s.strike>0) s.strike--
+  if(s.mood<46&&!s.union) {
+    s.union=true
+    announce(s,'Die Belegschaft hat eine Gewerkschaft gegründet. Sie fordert höhere Löhne.')
+  } else if(s.union&&!pact&&(s.mood<36||s.delayUntil===s.month)&&s.strike===0) {
+    s.strike=1
+    announce(s,'Warnstreik am Werkstor. Die Gewerkschaft erwartet ein Angebot.')
+  }
+  if(s.mood<30&&s.workers.length>1) announce(s,s.workers.pop().name+' hat gekündigt.')
+  for(const w of [...s.workers]) {
+    if(w.training) {
+      w.ability=Math.min(5,w.ability+1)
+      w.training=0
+      s.revision++
+      announce(s,w.name+' hat den Lehrgang abgeschlossen.')
+    }
+    if(w.sick) {
+      w.sick--
+      s.revision++
+    } else if(s.hours>=10&&s.mood<60&&random(s)<.03) {
+      w.sick=1
+      s.revision++
+      announce(s,w.name+' fällt vor Erschöpfung aus.')
+    }
+    if(s.month-w.joined>=420+w.serial%120) {
+      const i=s.workers.indexOf(w)
+      if(!s.replacement&&s.workers.length===1) continue
+      s.workers.splice(i,1)
+      let message=w.name+' geht in Rente.'
+      if(s.replacement) {
+        const successor=candidate(s)
+        successor.job=duties[w.post]||w.job
+        successor.wage=w.wage
+        s.workers.splice(i,0,successor)
+        message+=' '+successor.name+' übernimmt.'
+      }
+      s.revision++
+      announce(s,message)
+    }
+    if(s.month>w.joined&&(s.month-w.joined)%24===0) w.ability=Math.min(5,w.ability+1)
+  }
+}
+
+// A fixed grid cell is the unit of ownership and construction.
+const buildables = {
+  path:['Fußweg',2,1,1],road:['Straße',5,1,1],fence:['Schutzzaun',3,1,1],
+  door:['Durchgang',25,1,1],dock:['Laderampe',60,2,1],press:['Zusatzpresse',160,2,2],
+  fan:['Absaugung',55,1,1],duct:['Luftleitung',6,1,1],stack:['Schornstein',75,1,1],
+  hall:['Hallenboden',9,1,1],store:['Materiallager',65,2,1],bench:['Packtisch',70,2,1],
+  gen:['Notstrom',85,1,1],seat:['Pausenbank',12,2,1],buffer:['Zwischenlager',45,1,1]
+}
+const plots=[
+  [-1,-6,6,5],[5,-6,6,5],[11,-6,5,5],[-6,-6,5,5],[-11,0,5,6],[-11,6,5,6],
+  [0,-11,6,5],[6,-11,6,5],[12,-11,4,5],[-6,-11,6,5]
+]
+function workshopState() {
+  return {water:waterState(),lines:[],lineSerial:0,objects:[],parcels:[],plots:0,fumes:0,rot:0,revision:0,incident:null,nextIncident:3,
+    checks:[],lastAudit:null,pressure:0}
+}
+function plotAt(x,y) {
+  return plots.findIndex(([a,b,w,d])=>x>=a&&x<a+w&&y>=b&&y<b+d)
+}
+function plotCenter(i) {
+  const [x,y,w,d]=plots[i]
+  return [x+w/2,y+d/2,0]
+}
+
+// Keep the anchor at the centre of the footprint even after the object is sold.
+function equipmentPoint(o) {
+  const h=strokes.includes(o.type)?.22:o.type==='press'||!o.type?1.7:.9
+  return [o.x+(o.w??2)/2,o.y+(o.d??2)/2,h]
+}
+function powerPoint(s) {
+  const generator=s.objects.find(o=>o.type==='gen')
+  return generator?equipmentPoint(generator):[-3.2,1.42,1.7]
+}
+function owned(s,x,y) {
+  return x>=-6&&x<16&&y>=-1&&y<15||s.parcels.includes(plotAt(x,y))
+}
+function onMap(o,x,y) {
+  return x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.d
+}
+
+// In older saves a player may have built here already. Park across the street until the bay is free.
+const staffParking={x:13,y:3,w:2,d:4}
+function directorParking(s) {
+  const {x,y,w,d}=staffParking
+  const occupied=s.objects.some(o=>o.x<x+w&&o.x+o.w>x&&o.y<y+d&&o.y+o.d>y)
+  return occupied?{x:19,y:10,w,d}:staffParking
+}
+
+// Like the director's rings, the car follows net worth without a separate purchase or saved balance.
+const directorCars=[
+  {at:0,name:'Alter VW Käfer',quote:'Wenn er morgens anspringt, bekommt er den ganzen Tag frei.'},
+  {at:2600,name:'Käfer de Luxe',quote:'Derselbe Käfer. Nur der Rost hat jetzt Hausverbot.'},
+  {at:8000,name:'Ponton-Limousine',quote:'Vier Türen! Der Meister fragt, ob wir eine für die Halle übrig haben.'},
+  {at:27000,name:'Direktionslimousine',quote:'Zum ersten Mal hat der Chef hinten mehr Platz als vorn im Büro.'},
+  {at:90000,name:'Rolls-Royce',quote:'Der Aschenbecher ist voll. Der Chef lässt schon mal einen neuen Wagen kommen.'}
+]
+function directorCar(capital) {
+  return directorCars.findLast(car=>capital>=car.at)||directorCars[0]
+}
+function count(s,type) { return s.objects.filter(o=>o.type===type).length }
+function footprint(type,x,y,rotate) {
+  const [,cost,w,h]=buildables[type]
+  return {type,x,y,w:rotate?h:w,d:rotate?w:h,cost,rot:rotate}
+}
+function plotPrice(s) {return 140+30*s.plots}
+function bordersWorks(s,index) {
+  const [x,y,w,d]=plots[index]
+  for(let i=0;i<w;i++) if(owned(s,x+i,y-1)||owned(s,x+i,y+d)) return true
+  for(let i=0;i<d;i++) if(owned(s,x-1,y+i)||owned(s,x+w,y+i)) return true
+  return false
+}
+function buyPlot(s,index) {
+  if(!plots[index]||s.parcels.includes(index)) return
+  if(!bordersWorks(s,index)) return announce(s,'Für den Kauf muss die Parzelle an dein Werksgelände grenzen.')
+  const cost=plotPrice(s)
+  if(s.money<cost) return announce(s,'Zum Grundstückskauf fehlen '+mark(cost-s.money)+'.')
+  s.parcelCost??={}
+  s.parcelCost[index]=cost
+  s.parcels.push(index)
+  s.plots++
+  s.assetValue+=cost
+  s.revision++
+  book(s,-cost,'Grundstück','capital',plotCenter(index))
+  announce(s,'Neues Grundstück. Jetzt kannst du die Halle erweitern.')
+}
+function buildingIssue(s,o) {
+  const [name]=buildables[o.type]
+  const parking=directorParking(s)
+  if(s.money<o.cost) return 'Zu wenig Geld'
+  const machine=departments[o.type]||devices[o.type]
+  if(machine&&!hasTech(s,machine[2])) return 'Erst '+techniques[machine[2]][0]+' erforschen'
+  if(o.type==='crane'&&(o.y<11||o.y>12)) return 'Am Staplerweg in Reihe 11 oder 12'
+  if(o.type==='conveyor'&&(o.y<4||o.y>7||o.x<7||o.x>12)) return 'Neben den Packtischen platzieren'
+  if(o.type==='dock'&&(o.rot||o.y!==10||o.x<6||o.x>13)) return 'Rampe quer am südlichen Hallenrand, Reihe 10'
+  if(['press','bench'].includes(o.type)) {
+    const reserved=new Set(stations.map(a=>cell(...a)))
+    if(workSpots(mapOf(s),o,reserved).length<2) return 'Zwei freie Bedienfelder nötig'
+  }
+  if(o.type==='door') return o.x===5&&doors.includes(o.y)&&!s.doors.has(o.y)?'':'Nur in der Trennwand'
+  for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
+    if(!owned(s,x,y)) return 'Grundstück kaufen'
+    if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
+    const indoor=x>=0&&x<13&&y>=0&&y<10
+    const resident=s.objects.filter(it=>onMap(it,x,y))
+    const floor=resident.some(it=>it.type==='hall')
+    if(resident.some(it=>it.type!=='hall'||o.type==='hall')) return 'Feld belegt'
+    if(o.type==='hall'&&indoor) return 'Hier ist schon eine Halle'
+    if(o.type==='road'&&(indoor||floor)) return 'Straßen gehören auf den Hof'
+    if((departments[o.type]||['press','bench','buffer'].includes(o.type))&&!indoor&&!floor) return name+' braucht Hallenboden'
+    if(o.type==='buffer'&&[...stations,[9,9],[1,9],[11,2]].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
+    if((x===11&&y===3)||o.type!=='path'&&(x===1&&y===9||y===6&&(x===8||x===9))) return 'Feld belegt'
+    if(y>=6&&x>=-5&&x<=-3&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
+    if(y===10&&x>=4&&x<=11&&!['road','path','dock'].includes(o.type)) return 'Staplerweg freihalten'
+    if(x>=-2&&x<0&&y>=6&&y<10) return 'Materiallager'
+    if ((x===0&&y>=0&&y<10)||(y===0&&x>=0&&x<13)||(x===5&&y>=0&&y<9)||
+        (x>=6&&x<10&&y>=0&&y<4)||(x>=10&&x<13&&y===1)||
+        (x>=7&&x<=11&&y===5)||(x>=10&&x<=12&&y===8)||
+        (x>=1&&x<4&&y>=3&&y<=7)||(x>=2&&x<=3&&y>=10&&y<=13)||
+        (x>=-5&&x< -1&&y>=3&&y<5)||(x===-3&&y===1)) return 'Feld belegt'
+    if(x>=4&&x<=7&&y>=1&&y<=8&&o.type!=='path') return 'Transportweg freihalten'
+  }
+  return ''
+}
+
+function addBuilding(s,o,point=equipmentPoint(o)) {
+  if(buildingIssue(s,o)) return false
+  if(o.type==='door') return buildDoor(s,o.y)
+  book(s,-o.cost,buildables[o.type][0],'capital',point)
+  s.assetValue+=o.cost
+  if(o.type==='dock') o.mode='Eingang'
+  if(o.type==='well') s.water.well=true
+  if(o.type==='buffer') o.station=rackDestination(s,o,o.station)?.id
+  s.objects.push({...o,age:s.month,health:100})
+  s.revision++
+  return true
+}
+function valueOf(s,o) {
+  return Math.round(o.cost*.85*Math.max(.35,1-(s.month-o.age)/300)*o.health/100)
+}
+function sellBuilding(s,o) {
+  if(!s.objects.includes(o)) return
+  if(o.type==='buffer'&&rackLoad(s,o)) return announce(s,'Erst das Zwischenlager leeren.')
+  if(o.type==='hall'&&s.objects.some(it=>it!==o&&onMap(it,o.x,o.y))) return announce(s,'Erst die Einrichtung verkaufen.')
+  if(o.type==='store'&&storage(s).free<120) return announce(s,'Zuerst das Lager leeren.')
+  if(o.lineId) retireLine(s,o.lineId)
+  book(s,valueOf(s,o),'Verkauf · '+buildables[o.type][0],'capital',equipmentPoint(o))
+  s.assetValue-=o.cost
+  s.objects.splice(s.objects.indexOf(o),1)
+  if(o.type==='well'&&!count(s,'well')) s.water.well=false
+  s.revision++
+}
+
+function connectedFans(s) {
+  const vents=s.objects.filter(o=>['stack','fan','duct'].includes(o.type))
+  const queue=vents.filter(o=>o.type==='stack')
+  const seen=new Set(queue)
+  for(const a of queue) for(const b of vents) {
+    if(!seen.has(b)&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1) {
+      seen.add(b)
+      queue.push(b)
+    }
+  }
+  return queue.filter(o=>o.type==='fan')
+}
+function ventilation(s) { return connectedFans(s).length }
+function exhaustSources(s) {
+  const sources=[]
+
+  // Only an active production run emits fumes. A finished lot can stay selected for months.
+  const active=(line,product)=>products[product].exhaust&&(line.worked||line.state==='Läuft')
+  if(s.job&&!s.presses[0].removed&&active(s.presses[0],s.product)) sources.push(s.presses[0])
+  for(const l of s.lines) {
+    if(l.remaining&&active(l,l.product)) sources.push(s.objects.find(o=>o.type==='press'&&o.lineId===l.id))
+  }
+  for(const o of s.objects) {
+    if(departments[o.type]&&waterProfile(techProduct(departments[o.type][2]),o.type).smoke&&(o.worked||o.status==='Läuft')) sources.push(o)
+  }
+  return sources
+}
+function uncovered(s) {
+  const fans=connectedFans(s)
+  const serving=new Map()
+
+  // Reassign a shared fan when another source has no other fan in reach.
+  function connect(p,seen) {
+    for(const f of fans) {
+      if(seen.has(f)||Math.hypot(f.x-p.x-.5,f.y-p.y-.5)>5) continue
+      seen.add(f)
+      if(serving.has(f)&&!connect(serving.get(f),seen)) continue
+      serving.set(f,p)
+      return true
+    }
+    return false
+  }
+  return exhaustSources(s).filter(p=>!connect(p,new Set()))
+}
+function costOfEnergy(s) {
+  return 3+count(s,'press')*2+count(s,'fan')+count(s,'gen')
+}
+
+function problems(s) {
+  return {
+    'Gewerbeaufsicht':protection(s)<3?'Drei zusammenhängende Zaunfelder längs der markierten Staplerspur bauen.':'',
+    ...(year(s)>=1970?{'Wasserbehörde':waterProblem(s)}:{}),
+    'Umweltamt':s.fumes>15?'Absaugung über Leitungen an einen Schornstein anschließen.':'',
+    'Qualitätsaudit':s.presses.some(p=>!p.removed&&p.health<25)?'Pressen unter 25 % warten.':'',
+    'Finanzamt':s.taxes.some(a=>a.hidden>0)?'Nicht deklarierte Einnahmen.':''
+  }
+}
+function audit(s,authority) {
+  const fault=problems(s)[authority]
+  const tax=authority==='Finanzamt'
+  s.lastAudit={authority,fault,time:s.time}
+  if(fault&&tax) {
+    const bill=s.taxes.reduce((sum,a)=>sum+a.hidden*2,0)
+    for(const a of s.taxes) a.hidden=0
+    book(s,-bill,'Nachzahlung und Strafe','capital')
+    announce(s,'Finanzamt fordert '+mark(bill)+' nach. Der Chef legt den Füller weg.')
+  } else if(fault) {
+    s.checks.push({authority,due:s.month+2})
+    announce(s,authority+' setzt eine Frist von zwei Monaten. '+fault)
+  } else announce(s,authority+' hat nichts zu beanstanden.')
+}
+
+const disasters = ['Wasserschaden','Stromausfall','Feuer','Lieferantenpleite','Lieferengpass','Wirtschaftskrise','Arbeitsunfall']
+function disaster(s,kind) {
+  if(kind==='Lieferantenpleite') {
+    s.embargo=s.vendor
+    s.purchase=null
+  } else if(kind==='Lieferengpass') {
+    s.shortage=4
+    s.available.fill(18)
+  } else if(kind==='Wirtschaftskrise') s.crisis=8
+  else {
+    if(kind==='Arbeitsunfall') {
+      const victim=s.workers.find(w=>w.serial===s.endangered)
+      if(!victim||protection(s)>=3) return audit(s,'Gewerbeaufsicht')
+      victim.sick=2
+      s.mood=Math.max(0,s.mood-8)
+      announce(s,victim.name+' fällt nach einem Zusammenstoß mit dem Stapler zwei Monate aus.')
+    }
+    if(kind==='Stromausfall'&&count(s,'gen')) return announce(s,'Stromausfall. Das Notstromaggregat springt an.')
+    s.revision++
+    s.incident={kind,until:s.time+24,cost:kind==='Feuer'?55:22}
+    if(kind==='Feuer'&&!s.presses[0].removed) s.presses[0].health=Math.max(0,s.presses[0].health-17)
+  }
+  announce(s,kind+'! Einzelheiten in der Zeitung.')
+}
+function factoryMonth(s) {
+  labourMonth(s)
+  const leaks=uncovered(s).length
+  s.fumes=Math.min(100,Math.max(0,s.fumes+(leaks?23*leaks:-30)))
+  const machines=[...s.presses,...s.lines,...s.objects.filter(o=>departments[o.type])]
+  const hot=machines.filter(p=>p.worked&&p.speed>1)
+  s.heat=Math.min(100,Math.max(0,(s.heat||0)+leaks*18+hot.length*6-7-ventilation(s)*9))
+  for(const p of machines) p.worked=false
+  for(const c of s.checks.filter(c=>c.due===s.month)) {
+    if(problems(s)[c.authority]) book(s,-25,'Bußgeld · '+c.authority)
+  }
+  s.checks=s.checks.filter(c=>c.due>s.month)
+  const exposure=(s.closeCalls||0)*Math.max(1,s.hours/8)*(3-Math.min(3,protection(s)))
+  if(exposure>0&&random(s)<Math.min(.4,exposure*.018)) {
+    disaster(s,'Arbeitsunfall')
+  } else if (s.month>=s.nextIncident) {
+    const which=Math.floor(random(s)*11)
+    if(which<7) disaster(s,disasters[which])
+    else audit(s,['Gewerbeaufsicht','Umweltamt','Qualitätsaudit','Finanzamt'][which-7])
+    s.nextIncident=s.month+5+Math.floor(random(s)*8)
+  }
+  waterMonth(s)
+  s.closeCalls=0
+  s.endangered=null
+  publish(s)
+}
+function publish(s) {
+  closePlantMonth(s)
+  const issue=frontPage(s)
+  const recent=s.messages.filter(a=>a.time>=(s.month-1)*MONTH&&!a.text.includes('Einheiten')&&a.text!==issue.headline)
+  s.news.unshift({...issue,stories:recent.slice(0,3).map(m=>m.text)})
+}
+
+// Build drags are atomic. Roads bend at one right angle and a floor fills the whole rectangle.
+const strokes=['path','road','fence','duct','hall']
+function layout(s,type,start,end) {
+  const [x0,y0]=start,[x1,y1]=end
+  const cells=[]
+  const place=(x,y,r=s.rot)=>cells.push(footprint(type,x,y,r))
+  if(type==='hall') {
+    for(let i=Math.min(x0,x1);i<=Math.max(x0,x1);i++) {
+      for(let j=Math.min(y0,y1);j<=Math.max(y0,y1);j++) place(i,j)
+    }
+  } else if(!strokes.includes(type)||x0===x1&&y0===y1) place(x1,y1)
+  else {
+    let x=x0,y=y0
+    const vertical=Math.abs(y1-y0)>Math.abs(x1-x0)
+    while(x!==x1||y!==y1) {
+      const alongY=y!==y1&&(vertical||x===x1)
+      place(x,y,+alongY)
+      if(alongY) y+=Math.sign(y1-y)
+      else x+=Math.sign(x1-x)
+    }
+    place(x,y,cells.at(-1).rot)
+  }
+  const fresh=cells.filter(o=>!strokes.includes(type)||!s.objects.some(it=>it.type===type&&it.x===o.x&&it.y===o.y))
+  const cost=fresh.reduce((sum,o)=>sum+o.cost,0)
+  const issue=!fresh.length?'Schon gebaut':cost>s.money?'Zu wenig Geld':fresh.map(o=>buildingIssue(s,o)).find(Boolean)
+  return {cells:fresh,cost,issue}
+}
+
+// Only barriers along the marked forklift corridor separate traffic.
+function protection(s) {
+  const fences=new Set(s.objects.filter(o=>o.type==='fence'&&!o.rot).map(o=>cell(o.x,o.y)))
+  let longest=0
+  for(const y of [9,11]) {
+    let length=0
+    for(let x=4;x<=11;x++) {
+      length=fences.has(cell(x,y))?length+1:0
+      longest=Math.max(longest,length)
+    }
+  }
+  return longest
+}
+
+function storage(s) {
+  const capacity=180+count(s,'store')*120
+  const used=s.stock.reduce((sum,n)=>sum+n,0)+(s.purchase?.qty||0)+inbound(s,0)
+  return {capacity,used,free:Math.max(0,capacity-used)}
+}
+
+// A straight lane has to reach the street at the south edge of the yard.
+function dockReady(s,o) {
+  if(o.type!=='dock') return false
+  for(let y=o.y+1;y<15;y++) {
+    if(!s.objects.some(p=>p.type==='road'&&p.x===o.x&&p.y===y)) return false
+  }
+  return true
+}
+function activeDock(s,mode) {
+  return s.objects.find(o=>o.type==='dock'&&(o.mode===mode||o.mode==='Beides')&&dockReady(s,o))
+}
+
+// Milestones make the front page once, then normal production continues.
+function anniversary(s) {
+  const value=wealth(s)
+  const firsts=[
+    [s.month===900,'Jubiläum','75 Jahre Blechstadt · Der erste Deckel sitzt noch'],
+    [value>=1000000,'Million','Eine Million! Direktor bestellt zweiten Tresor'],
+    [value>=18000,'Gold','Erster Goldbarren dient als Briefbeschwerer'],
+    [s.totalSales>=10000,'Export','Zehntausend Stück verlassen das Werk'],
+    [s.workers.length>=2000,'Belegschaft','Werk Nummer eins in Blechstadt beschäftigt 2.000 Menschen']
+  ]
+  s.milestones??=[]
+  const event=firsts.find(([condition,key])=>condition&&!s.milestones.includes(key))
+  if(!event) return ''
+  s.milestones.push(event[1])
+  announce(s,event[2])
+  return event[2]
+}
+
+function marketStory(s) {
+  const index=s.product
+  const p=products[index]
+  const quote=p.material+' kostet '+unitMark(s.materials[index])+' je Einheit. '
+  if(s.shortage) return quote+'Händler liefern vorerst höchstens 18 Einheiten im Monat.'
+  if(s.crisis) return quote+'Zahlungsziele verlängern sich. Die Hausbank mahnt zur Vorsicht.'
+  if(s.embargo>=0) return quote+'Nach der Pleite von '+vendors[s.embargo]+' buhlen Konkurrenten um dessen Kundschaft.'
+  if(s.sales.length<2) return quote+'Die Keksfabrik braucht 120 Dosen. Der Direktor verspricht, alle persönlich zu kosten.'
+  const bid=s.contracts[index]
+  return quote+bid.name+' sucht '+bid.qty+' Stück für '+unitMark(bid.price)+' pro Stück. '+
+    (s.demand>1?'Die Händler rechnen mit steigenden Bestellungen.':'Der Großhandel räumt seine Lager.')
+}
+
+// Return the last free parcel without removing the ground below equipment or staff.
+function plotIssue(s,i) {
+  if(!s.parcels.includes(i)) return 'Kein Besitz'
+  if(s.workers.length>Math.min(2000,12+(s.plots-1)*220)) return 'Zu viele Beschäftigte'
+  const [x,y,w,d]=plots[i]
+  if(s.objects.some(o=>o.x<x+w&&o.x+o.w>x&&o.y<y+d&&o.y+o.d>y)) return 'Die Fläche ist bebaut'
+  // A sale must leave a connection to the original premises for every remaining parcel.
+  const remaining=s.parcels.filter(id=>id!==i)
+  const connected={parcels:[]}
+  for(let j=0;j<remaining.length;j++) {
+    const next=remaining.find(id=>!connected.parcels.includes(id)&&bordersWorks(connected,id))
+    if(next===undefined) return 'Zugang zu anderem Flurstück'
+    connected.parcels.push(next)
+  }
+  return ''
+}
+
+function sellPlot(s,i) {
+  if(plotIssue(s,i)) return
+  const price=s.parcelCost?.[i]??(140+30*(s.plots-1))
+  s.assetValue-=price
+  s.parcels.splice(s.parcels.indexOf(i),1)
+  s.plots--
+  s.revision++
+  for(const w of s.workers) {
+    const a=w.agent
+    if(a&&(plotAt(a.x,a.y)===i||plotAt(a.x+a.dx,a.y+a.dy)===i)) delete w.agent
+  }
+  book(s,Math.floor(price*.85),'Grundstücksverkauf','capital',plotCenter(i))
+}

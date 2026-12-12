@@ -1,0 +1,160 @@
+'use strict'
+
+// Products keep their historical IDs in save games. Process improvements occupy a separate branch.
+const improvements=[
+  ['Rollenbahnen',1952,125,2,0,'Förderbänder am Packtisch'],
+  ['Hebetechnik',1957,205,3,9,'Portalkran an der Rampe'],
+  ['Werkzeugbau',1962,360,4,3,'Ersatzteillager und schnellere Wartung'],
+  ['Tourenplanung',1970,540,5,10,'1 M weniger pro Fahrt'],
+  ['Prüfstand',1976,760,5,11,'Automatische Qualitätsprüfung'],
+  ['Leitstand',1986,1300,7,12,'15 % schnellerer Werkstransport'],
+  ['Feinmechanik',1998,1800,8,13,'20 % schnellere Vorfertigung'],
+  ['Robotik',2012,3200,10,14,'25 % mehr Leistung am Packtisch'],
+  ['Just-in-Time',1990,1250,5,14,'Kleine Lose nach Verbrauch'],
+  ['Gleisanschluss',1960,480,4,10,'Güterbahnhof']
+]
+const techniques=[...research.slice(0,classicCount),...improvements,...research.slice(classicCount)]
+const dependencies={3:[2,1],8:[7,3],16:[14,6]}
+for(const [i,p] of products.entries()) if(p.parents) dependencies[productTech(i)]=p.parents.map(productTech)
+dependencies[productTech(35)].push(railTech)
+
+function requirements(id) {
+  if(id===0) return []
+  return dependencies[id]||[techniques[id][4]]
+}
+
+function techIssue(s,id) {
+  const [,when]=techniques[id]
+  const {cost}=researchQuote(s,id)
+  if(hasTech(s,id)) return 'Serienreif'
+  if(s.research?.id===id) return 'In Arbeit'
+  const missing=requirements(id).filter(k=>!hasTech(s,k)).map(k=>techniques[k][0])
+  if(missing.length) return 'Braucht '+missing.join(' und ')
+  if(year(s)<when) return 'Ab '+when
+  if(s.research) return 'Labor belegt'
+  if(s.money<cost) return 'Es fehlen '+mark(cost-s.money)
+  return ''
+}
+
+// Parts move from one department to the next. With outsourcing enabled a missing part is bought at the press.
+const departments={
+  stamp:['Stanzerei',95,0,'Gehäuse',.08],
+  join:['Schweißerei',145,1,'Schweißrahmen',.12,'stamp'],
+  coat:['Lackiererei',220,2,'Lackhülsen',.24,'stamp'],
+  mould:['Spritzguss',300,3,'Kunststoffgriffe',.42],
+  turn:['Dreherei',380,4,'Rotoren',.68],
+  wire:['Elektromontage',470,4,'Antriebe',.55,'turn'],
+  circuit:['Platinenwerk',650,5,'Steuerplatinen',1.25],
+  optics:['Messlabor',850,6,'Messköpfe',1.65,'circuit'],
+  sensor:['Sensorik',1280,7,'Sensormodule',2.4,'optics'],
+  recover:['Aufbereitung',1600,8,'Rezyklat',3.3]
+}
+for(const [type,[name,cost,skill,...rest]] of Object.entries(machines)) departments[type]=[name,cost,productTech(skill),...rest]
+const partLists=[[],['join'],['coat'],['mould','stamp'],['wire','stamp'],['circuit','mould'],['optics'],['sensor'],['recover','circuit'],...products.slice(classicCount).map(p=>p.parts)]
+const toolChains=products.map((p,id)=>plantTools(id))
+const ingredients=products.map((p,id)=>partLists[id].map(type=>componentFor(id,type)).filter(n=>n!==null))
+const downstream=products.map((p,id)=>ingredients.flatMap((list,i)=>list.includes(id)?[i]:[]))
+const devices={
+  ...ecoAssets,
+  conveyor:['Förderband',75,9,'Am Packtisch bis zu zwei Felder entfernt. 30 % schneller verpacken.'],
+  crane:['Portalkran',155,10,'In Reihe 11 oder 12. Verkürzt die Staplerfahrt um ein Fünftel.'],
+  spares:['Ersatzteillager',180,11,'Ein Lager verkürzt jede laufende Wartung.'],
+  control:['Qualitätsprüfung',310,13,'Erkannte Fehler vermeiden Ausschuss beim Schnelllauf.']
+}
+
+function materialRate(type) {
+  const d=departments[type]
+  return d[4]+(d[5]?materialRate(d[5]):0)
+}
+function missingParts(s,id) {
+  return partLists[id].filter(type=>!stores(s,componentFor(id,type))&&!s.network.parts[type])
+}
+function partsCost(s,id) {
+  return Math.round(missingParts(s,id).reduce((sum,type)=>sum+purchasePrice(s,id,type),0)*100)/100
+}
+function processReady(s,p,needsStock,id=s.product) {
+  if(products[id].sector==='sea'&&!hasDock(s)) {p.state='Baudock fehlt';return false}
+  if(!id||!needsStock||p.made!==undefined&&(!s.job||p.made>=s.job.qty)) return true
+  const cost=partsCost(s,id)
+  if(!cost||s.network.buyParts&&s.money>=cost) return true
+  p.state=s.network.buyParts?'Zulieferer wartet auf Geld':'Fehlt · '+departments[missingParts(s,id)[0]][3]
+  return false
+}
+function consumeParts(s,id=s.product,press=s.presses[0]) {
+  recordWaste(s,id,1)
+  if(!id) return
+  const fee=partsCost(s,id)
+  if(fee) book(s,-fee,'Zulieferteile · '+products[id].name,'expense',equipmentPoint(press))
+  for(const type of partLists[id]) {
+    const source=componentFor(id,type)
+    if(stores(s,source)) s.components[source]--
+    else if(s.network.parts[type]>0) s.network.parts[type]--
+  }
+}
+
+function assignDepartments(s,m) {
+  const machines=s.objects.filter(o=>departments[o.type])
+  s.departments=machines.length
+  for(const w of s.workers) delete w.department
+  if(!machines.length) return
+  const pool=s.workers.filter(w=>w.onDuty&&w.post<0&&!w.lineId&&!['Forschung','Instandhaltung'].includes(w.job))
+  const reserved=new Set(stations.map(a=>cell(...a)))
+  for(const line of s.lines) for(const spot of line.points) if(spot) reserved.add(cell(...spot))
+  for(const o of machines) {
+    delete o.operator
+    if(o.stopped) {o.status='Ausgeschaltet';continue}
+    const spot=workSpots(m,o,reserved)[0]
+    if(!spot) {o.status='Zugang fehlt';continue}
+    const w=pool.shift()
+    if(!w) {o.status='Personal fehlt';continue}
+    reserved.add(cell(...spot))
+    w.department={spot,type:o.type}
+    o.operator=w.serial
+    o.status='Bedienung unterwegs'
+  }
+}
+function departmentGoal(s,w) {
+  const {spot:[x,y],type}=w.department
+  return {x,y,task:departments[type][3]+' fertigen',action:'work',face:-1}
+}
+function runDepartments(s,dt) {
+  const parts=s.network.parts
+  for(const o of s.objects) {
+    if(!departments[o.type]) continue
+    sampleUsage(o,o.status==='Läuft'&&o.operator!==undefined,dt)
+    if(o.operator===undefined) continue
+    const w=s.workers.find(a=>a.serial===o.operator)
+    const [, , ,name,fee,input]=departments[o.type]
+    if(!w||!atWork(w,'work')) o.status='Bedienung unterwegs'
+    else if(s.incident||s.strike||s.fumes>90) o.status='Stillstand'
+    else if((parts[o.type]||0)>=partsTarget(s,o.type)) o.status=useJit(s)?'Wartet auf Abruf':'Fach voll'
+    else if(input&&!parts[input]) o.status='Fehlt · '+departments[input][3]
+    else if(s.money<fee) o.status='Betriebsmittel fehlen'
+    else if(o.health<=0) o.status='Wartung nötig'
+    else {
+      o.status='Läuft'
+      o.progress=(o.progress||0)+dt*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)
+      if(o.progress>=1) {
+        recordWaste(s,techProduct(departments[o.type][2]),1,o.type)
+        o.worked=true
+        o.progress--
+        if(input) parts[input]--
+        parts[o.type]=(parts[o.type]||0)+1
+        o.health=Math.max(0,o.health-.12)
+        book(s,-fee,'Vorfertigung · '+name,'expense',equipmentPoint(o))
+      }
+    }
+  }
+}
+
+function applyUpgrades(s) {
+  if(s.objects.some(o=>o.type==='conveyor'&&o.y>=4&&o.y<=7&&o.x>=7&&o.x<=12)) s.packSpeed*=1.3
+  if(s.objects.some(o=>o.type==='crane'&&o.y>=11&&o.y<=12)) s.liftSpeed*=1.25
+  if(hasTech(s,14)) s.travel*=1.15
+  if(hasTech(s,16)) s.packSpeed*=1.25
+}
+
+// One catalogue drives construction, saved footprints and the palette.
+for(const [key,[name,price]] of Object.entries({...departments,...devices})) {
+  buildables[key]=[name,price,2,1]
+}

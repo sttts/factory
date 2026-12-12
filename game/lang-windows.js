@@ -1,0 +1,362 @@
+'use strict'
+
+registerLocale(`
+Materialfluss|Material flow|Flux de matières|Flusso dei materiali|Flujo de materiales|資材の流れ|物料流向
+Stammwerk|Main plant|Usine principale|Stabilimento principale|Fábrica principal|本工場|总厂
+Betriebsstatistik|Factory stats|Statistiques de l’usine|Statistiche di fabbrica|Estadísticas de fábrica|操業統計|经营统计
+Presse verkaufen|Sell press|Vendre la presse|Vendi pressa|Vender prensa|プレス機を売却|出售冲床
+Zahlungskalender|Payment calendar|Échéancier|Scadenziario|Calendario de pagos|入出金予定|收支日历
+Kalkulation|Cost estimate|Devis|Preventivo|Presupuesto|原価見積もり|成本估算
+Werk ausbauen|Expand plant|Agrandir l’usine|Amplia la fabbrica|Ampliar la fábrica|工場を拡張|扩建工厂
+Auftragsbuch|Order book|Carnet de commandes|Registro ordini|Libro de pedidos|受注台帳|订单簿
+Firmenkasse|Company funds|Caisse de l’entreprise|Cassa aziendale|Caja de la empresa|会社の金庫|公司账房
+Zurück im Werk|Back at the factory|Retour à l’usine|Di nuovo in fabbrica|De vuelta en la fábrica|工場へおかえり|重返工厂
+Kalender und Spielstand|Calendar & saves|Calendrier et sauvegardes|Calendario e salvataggi|Calendario y partidas|カレンダーとセーブ|日历与存档
+Bodenpresse|Base press|Presse à fonds|Pressa per fondi|Prensa de fondos|底板プレス機|罐底冲床
+Deckelpresse|Lid press|Presse à couvercles|Pressa per coperchi|Prensa de tapas|ふたプレス機|罐盖冲床
+Personalakte|Staff file|Dossier du personnel|Scheda personale|Ficha de personal|人事記録|人事档案
+Transportwagen|Handcart|Chariot|Carrello|Carretilla|運搬台車|手推车
+Morgenausgabe|Morning edition|Édition du matin|Edizione del mattino|Edición de la mañana|朝刊|早报
+Factory · Bedienung|Factory · Controls|Factory · Commandes|Factory · Comandi|Factory · Controles|Factory · 操作方法|Factory · 操作指南
+Einkauf und Absatz|Purchasing & sales|Achats et ventes|Acquisti e vendite|Compras y ventas|仕入れと販売|采购与销售
+Hausbank Blechstadt|Bank of Blechstadt|Banque de Blechstadt|Banca di Blechstadt|Banco de Blechstadt|ブレヒシュタット銀行|布莱希施塔特银行
+Steuererklärung|Tax return|Déclaration fiscale|Dichiarazione dei redditi|Declaración fiscal|税務申告|纳税申报
+Betriebsprüfung|Inspection|Contrôle de l’usine|Ispezione|Inspección|工場検査|工厂检查
+Bewerbungspost|Applications inbox|Courrier des candidats|Posta dei candidati|Buzón de candidatos|応募書類|求职信箱
+Eigenschaften|Properties|Propriétés|Proprietà|Propiedades|詳細|属性
+Neue Firma|New company|Nouvelle société|Nuova impresa|Nueva empresa|新会社を設立|新建公司
+Insolvenz|Bankruptcy|Faillite|Fallimento|Quiebra|倒産|破产
+Direktion|Boss’s office|Direction|Direzione|Dirección|社長室|老板办公室
+Chronik|Company log|Chronique|Cronaca|Historial|社史|大事记
+Betriebsansichten|Factory views|Vues de l’usine|Viste di fabbrica|Vistas de fábrica|工場の表示切替|工厂视图
+Produkte|Products|Produits|Prodotti|Productos|製品|产品
+Grundstücke|Plots|Terrains|Lotti|Parcelas|用地|地块
+Arbeitsbedingungen|Working conditions|Conditions de travail|Condizioni di lavoro|Condiciones laborales|労働条件|工作条件
+Der Auftrag wartet auf eine neue Presse.|The order is on hold until you buy a new press.|La commande attend une nouvelle presse.|L’ordine è fermo in attesa di una nuova pressa.|El pedido espera una prensa nueva.|新しいプレス機が届くまで受注分の生産は中断中。|订单停工了，就等新冲床。
+Neue Presse|New press|Nouvelle presse|Nuova pressa|Prensa nueva|新品のプレス機|新冲床
+Zustand|Condition|État|Stato|Estado|状態|设备状况
+Auslastung|Utilization|Taux d’utilisation|Utilizzo|Uso|稼働率|利用率
+Ausgabe|Output|Sortie|Uscita|Salida|排出口|出料口
+Bedienung|Operator|Opérateur|Addetto|Operario|担当者|操作员
+Unbesetzt|Vacant|Poste vacant|Posto vacante|Vacante|空席|缺人
+Vorfertigung|Components|Préfabrication|Semilavorati|Componentes|部品製造|零件预制
+{0} Zukauf je Stück|Buy in at {0} each|Achat à {0} l’unité|Acquisto a {0} al pezzo|Compra a {0} por unidad|外注単価 {0}|外购单价 {0}
+Zur Belegschaft|View staff|Voir le personnel|Vai al personale|Ver plantilla|従業員を見る|查看员工
+Der Transport|The cart|Le chariot|Il carrello|La carretilla|台車|手推车
+{0} kommt nicht durch die Tür.|{0} can’t get through the door.|{0} ne passe pas la porte.|{0} non riesce a passare dalla porta.|{0} no puede pasar por la puerta.|{0}が出入口を通れません。|{0}过不了门。
+Zum Einkauf|Buy supplies|Aux achats|Vai agli acquisti|Ir a compras|仕入れへ|前往采购
+Wartung|Maintenance|Entretien|Manutenzione|Mantenimiento|整備|维护
+mehr Verschleiß|more wear|usure accrue|più usura|más desgaste|摩耗が加速|磨损加快
+Automatik|Automatic|Auto|Automatico|Automático|自動|自动
+Wagen zeigen|Show cart|Voir le chariot|Mostra carrello|Ver carretilla|台車を表示|查看手推车
+Automatisch warten unter|Auto-service below|Entretien auto sous|Manutenzione auto sotto|Revisar por debajo de|自動整備の基準値|低于此值自动维护
+Verkauf prüfen|Review sale|Étudier la vente|Valuta vendita|Revisar venta|売却を検討|查看出售条件
+Die ausgefallenen Raten kosten Sie Punkte. Jede Sondertilgung senkt Ihre Zinslast.|Missed payments cost you points. Every extra payment saves you interest.|Les impayés vous coûtent des points. Chaque remboursement anticipé réduit vos intérêts.|Le rate saltate le costano punti. Ogni rimborso extra riduce gli interessi.|Los impagos le restan puntos. Cada pago extra le ahorra intereses.|返済が滞ると信用が落ちますよ。繰り上げ返済で利息を減らせます。|逾期还款会扣信用分。多还一笔本金，就少付一笔利息。
+Erst die Löhne sichern. Dann reden wir über den goldenen Wasserhahn.|Payroll first. Then we can talk about that gold tap.|Payez d’abord les salaires. On reparlera du robinet en or.|Prima gli stipendi. Poi parliamo del rubinetto d’oro.|Primero las nóminas. Luego hablamos del grifo de oro.|まずは給料の確保です。純金の蛇口の話はそれから。|先把工资备齐，再谈您那只金水龙头。
+Für Zinsen bekommen Sie von uns jeden Monat eine Quittung. Für Vertrauen leider keinen Rabatt.|You get a receipt for interest every month. Trust, alas, earns no discount.|Pour les intérêts, un reçu chaque mois. Pour la confiance, hélas, pas de remise.|Per gli interessi le diamo una ricevuta al mese. Per la fiducia, ahimè, nessuno sconto.|Por los intereses le damos un recibo al mes. Por la confianza, ni un descuento.|利息の領収書は毎月お出しします。信用割引はあいにくございません。|利息我们每月开收据。至于信任，抱歉，不能打折。
+Die Kasse ist gut gefüllt. Ich nehme Ihnen gern ein wenig von der Sorge ab.|Your coffers look heavy. Do let me lighten the load.|Votre caisse déborde. Je peux vous soulager d’un peu de ce poids.|Vedo che la cassa è pesante. Se vuole, gliela alleggerisco.|La caja pesa bastante. Permítame aligerarle la carga.|金庫がずいぶん重そうですな。少し軽くして差し上げましょう。|您的金库沉甸甸的。我很乐意替您减轻负担。
+Bankdirektor Zinsfuß|Mr. Rate, bank manager|M. Dutaux, directeur|Direttore Tassi|Director Interés|リソク支店長|金利行长
+Bonität|Credit rating|Solvabilité|Affidabilità|Solvencia|信用度|信用评分
+Marktzins + Aufschlag|Market rate + premium|Taux du marché + marge|Tasso di mercato + margine|Tipo de mercado + margen|市場金利＋上乗せ|市场利率＋加点
+{0} % + {1} Punkte|{0}% + {1} points|{0} % + {1} points|{0}% + {1} punti|{0} % + {1} puntos|{0}%＋{1}ポイント|{0}%＋{1}个百分点
+Neuer Jahreszins|New annual rate|Nouveau taux annuel|Nuovo tasso annuo|Nuevo interés anual|新しい年利|新年利率
+Restschuld|Balance owed|Capital restant dû|Debito residuo|Deuda pendiente|借入残高|剩余本金
+Festzins|Fixed rate|Taux fixe|Tasso fisso|Tipo fijo|固定金利|固定利率
+Variabler Zins|Variable rate|Taux variable|Tasso variabile|Tipo variable|変動金利|浮动利率
+Rate im {0}|Payment in {0}|Échéance de {0}|Rata di {0}|Cuota de {0}|{0}の返済額|{0}应还
+Davon Zinsen|Of which interest|Dont intérêts|Di cui interessi|De ello, intereses|うち利息|其中利息
+Ausgefallene Raten|Missed payments|Échéances impayées|Rate saltate|Cuotas impagadas|滞納回数|逾期期数
+Nächste Anpassung im {0}. Die Rate ist bis dahin eine Schätzung.|Next rate review in {0}. Payments are estimates until then.|Révision en {0}. D’ici là, la mensualité est estimée.|Prossima revisione a {0}. Fino ad allora la rata è una stima.|Próxima revisión en {0}. Hasta entonces la cuota es estimada.|次の金利改定は{0}。それまでは概算です。|下次调息在{0}，此前月供为估算值。
+Tilgen|Repay|Rembourser|Rimborsa|Amortizar|返済|还本
+Umschulden|Refinance|Renégocier|Rifinanzia|Refinanciar|借り換え|转贷
+{0} % fest|{0}% fixed|{0} % fixe|{0}% fisso|{0} % fijo|固定{0}%|固定{0}%
+Neuer Tilgungsplan über bis zu 36 Monate. Die Gebühr kann die Bonität verändern.|New repayment plan of up to 36 months. The fee may affect your credit rating.|Nouvel échéancier sur 36 mois maximum. Les frais peuvent modifier votre solvabilité.|Nuovo piano fino a 36 mesi. La commissione può incidere sulla solvibilità.|Nuevo plan de hasta 36 meses. La comisión puede afectar a tu solvencia.|最長36か月の新しい返済計画です。手数料で信用度が変わる場合があります。|新还款计划最长36个月。手续费可能影响信用评分。
+Verfügbarer Kreditrahmen|Available credit|Crédit disponible|Credito disponibile|Crédito disponible|融資可能額|可用额度
+Bis zu 36 Monate. Festzins bleibt gleich, variabler Zins ändert sich vierteljährlich.|Up to 36 months. A fixed rate stays put. A variable rate changes quarterly.|Jusqu’à 36 mois. Le taux fixe reste stable, le taux variable est révisé chaque trimestre.|Fino a 36 mesi. Il tasso fisso resta invariato, quello variabile cambia ogni trimestre.|Hasta 36 meses. El tipo fijo se mantiene y el variable se revisa cada trimestre.|最長36か月。固定金利は一定、変動金利は3か月ごとに変わります。|最长36个月。固定利率不变，浮动利率每季度调整。
+Erste Rate {0}|First payment {0}|1ʳᵉ échéance {0}|Prima rata {0}|Primera cuota {0}|初回返済 {0}|首期 {0}
+Gesamtzins {0}|Total interest {0}|Intérêts totaux {0}|Interessi totali {0}|Interés total {0}|利息総額 {0}|总利息 {0}
+Fest|Fixed|Fixe|Fisso|Fijo|固定|固定
+Variabel|Variable|Variable|Variabile|Variable|変動|浮动
+Erste Rate im {0}. Alle Beispiele bei gleichbleibendem Zinssatz.|First payment in {0}. Examples assume an unchanged rate.|Première échéance en {0}. Les exemples supposent un taux constant.|Prima rata a {0}. Gli esempi presuppongono un tasso invariato.|Primera cuota en {0}. Los ejemplos suponen un tipo constante.|初回返済は{0}。試算では金利を一定としています。|首期还款在{0}。示例均按利率不变计算。
+Rücklagen stärken die Bonität. Schulden und verpasste Raten erhöhen den Aufschlag.|Reserves improve your credit rating. Debt and missed payments raise the premium.|Les réserves améliorent votre solvabilité. Dettes et impayés augmentent la marge.|Le riserve migliorano l’affidabilità. Debiti e rate saltate aumentano il margine.|Las reservas mejoran tu solvencia. Las deudas y los impagos aumentan el margen.|蓄えが増えると信用度が上がります。借金や滞納で上乗せ金利が増えます。|储备金能提高信用评分，债务和逾期会增加利率加点。
+Statistik|Statistics|Statistiques|Statistiche|Estadísticas|統計|统计
+`)
+
+registerLocale(`
+Der erste Monatsabschluss erscheint im {0}.|Your first monthly report arrives in {0}.|Le premier bilan mensuel paraîtra en {0}.|Il primo bilancio mensile arriverà a {0}.|El primer informe mensual llegará en {0}.|最初の月次報告は{0}に届きます。|首份月报将在{0}出炉。
+Zur Kasse|View funds|Voir la caisse|Vai alla cassa|Ver caja|金庫へ|查看账房
+Keine Produktion|No production|Aucune production|Nessuna produzione|Sin producción|生産なし|未生产
+Monatsabschlüsse|Monthly reports|Bilans mensuels|Bilanci mensili|Informes mensuales|月次決算|月度结算
+Gewinn vor Steuern|Pre-tax profit|Bénéfice avant impôt|Utile ante imposte|Beneficio antes de impuestos|税引前利益|税前利润
+Ausgaben je Stück|Cost per unit|Coût unitaire|Costo unitario|Coste unitario|製品1個あたりの費用|单位成本
+Stück je Beschäftigten|Units per worker|Pièces par salarié|Pezzi per addetto|Unidades por empleado|従業員1人あたり生産数|人均产量
+Stillstand der Hauptlinie|Main line downtime|Arrêt de la ligne principale|Fermo linea principale|Paro de la línea principal|主ライン停止時間|主线停机时间
+Zuletzt verpackt|Last packed|Dernier lot emballé|Ultimo imballaggio|Último lote envasado|直近の梱包数|上月包装量
+{0} Stück|{0} units|{0} pièces|{0} pezzi|{0} unidades|{0}個|{0} 件
+Verbuchte Einnahmen minus Ausgaben. Stückkosten beziehen sich auf die im Monat verpackte Menge. Vorkäufe und spätere Zahlungen verschieben das Ergebnis.|Profit is recorded income less expenses. Unit costs use the number packed that month. Advance purchases and late payments shift the result.|Le bénéfice correspond aux recettes comptabilisées moins les dépenses. Le coût unitaire dépend du volume emballé ce mois-ci. Achats anticipés et paiements différés décalent le résultat.|Entrate registrate meno uscite. Il costo unitario dipende dai pezzi imballati nel mese. Acquisti anticipati e pagamenti differiti spostano il risultato.|Ingresos registrados menos gastos. El coste unitario se calcula sobre las unidades envasadas ese mes. Las compras anticipadas y los pagos diferidos alteran el resultado.|帳簿上の収入から支出を引いた額です。単位原価はその月の梱包数から計算します。先行購入や後払いで月ごとの利益が変わります。|利润为入账收入减去支出。单位成本按当月包装量计算，提前采购和延期付款会影响各月结果。
+Stillstand zählt pro Sekunde einmal, wenn eine benötigte Presse wartet, ausfällt oder gewartet wird.|Downtime counts once per second while any required press is waiting, broken or being serviced.|Chaque seconde où au moins une presse nécessaire attend, tombe en panne ou passe en entretien ne compte qu’une fois.|Ogni secondo in cui una o più presse necessarie sono in attesa, guaste o in manutenzione si conta una volta sola.|Cada segundo con alguna prensa necesaria en espera, averiada o en revisión cuenta una sola vez.|必要なプレス機が待機中、故障中、整備中の時間を計上します。同時に複数台が止まっても重複しません。|只要有需要使用的冲床在等待、故障或维护，便计入停机时间。多台同时停机也只计一次。
+Der Preisverlauf erscheint im nächsten Monat.|Price history starts next month.|L’historique des prix sera disponible le mois prochain.|Lo storico prezzi sarà disponibile il mese prossimo.|El historial de precios aparecerá el mes que viene.|価格の推移は来月から表示されます。|下月起可查看价格走势。
+Absatzpreis und Materialpreis im Monatsvergleich|Monthly selling and material prices|Prix de vente et des matières par mois|Prezzi mensili di vendita e dei materiali|Precios mensuales de venta y material|販売価格と材料価格の月別比較|月度售价和原料价格对比
+● Verkauf|● Sales|● Vente|● Vendita|● Venta|● 販売|● 销售
+● Einkauf|● Purchases|● Achat|● Acquisto|● Compra|● 仕入れ|● 采购
+{0} Monate|{0} months|{0} mois|{0} mesi|{0} meses|{0}か月|{0} 个月
+Lagerplätze frei|Free storage slots|Places libres|Posti liberi|Huecos libres|倉庫の空き|空余库位
+Einkauf|Purchases|Achats|Acquisti|Compras|仕入れ|采购
+Vorrat|Stock|Réserve|Scorta|Existencias|在庫|库存
+Angebot|Supply|Offre|Offerta|Oferta|供給量|供应量
+Stückpreis|Unit price|Prix unitaire|Prezzo unitario|Precio unitario|単価|单价
+Lieferant|Supplier|Fournisseur|Fornitore|Proveedor|仕入先|供应商
+pleite|bankrupt|en faillite|fallito|en quiebra|倒産|破产
+{0} × {1} unterwegs. Lieferung in {2} s.|{0} × {1} on the way. Due in {2} s.|{0} × {1} en route. Livraison dans {2} s.|{0} × {1} in arrivo tra {2} s.|{0} × {1} en camino. Llegada en {2} s.|{1} × {0}を輸送中。あと{2}秒で到着。|{0} 份{1}正在运输，{2} 秒后到达。
+{0} × {1} wartet an der Rampe.|{0} × {1} waiting at the dock.|{0} × {1} en attente au quai.|{0} × {1} in attesa alla banchina.|{0} × {1} en espera en el muelle.|{1} × {0}が荷受け場で待機中。|{0} 份{1}在装卸台等候。
+Anlieferung prüfen|Check delivery|Vérifier la réception|Verifica consegna|Revisar entrega|荷受けを確認|检查收货
+12 für {0}|12 for {0}|12 pour {0}|12 per {0}|12 por {0}|12個で{0}|12 件共 {0}
+36 für {0}|36 for {0}|36 pour {0}|36 per {0}|36 por {0}|36個で{0}|36 件共 {0}
+72 für {0}|72 for {0}|72 pour {0}|72 per {0}|72 por {0}|72個で{0}|72 件共 {0}
+Einkaufsautomatik|Auto-buy|Achats auto|Acquisto auto|Compra automática|自動仕入れ|自动采购
+Nachfrage|Demand|Demande|Domanda|Demanda|需要|需求
+Tagespreis|Today’s price|Prix du jour|Prezzo del giorno|Precio del día|本日価格|当日价格
+Aufträge|Orders|Commandes|Ordini|Pedidos|受注|订单
+Verkauf|Sales|Vente|Vendita|Venta|販売|销售
+Sofortverkauf|Spot sale|Vente immédiate|Vendita immediata|Venta inmediata|即売|现货销售
+Vorgemerkt|Queued|En attente|In coda|En cola|予約済み|已预订
+Der Zuschlag aus der Ausschreibung ist verbindlich.|Winning the tender commits you to the order.|Le marché remporté vous engage.|L’aggiudicazione della gara è vincolante.|La adjudicación de la licitación es vinculante.|落札した注文は取り消せません。|中标的订单必须履行。
+Ein neues Angebot ersetzt die Vormerkung.|A new offer replaces the queued order.|Une nouvelle offre remplace la commande en attente.|Una nuova offerta sostituisce l’ordine in coda.|Una oferta nueva sustituye al pedido en cola.|新しい依頼を選ぶと予約が入れ替わります。|接受新报价将替换预订订单。
+Der laufende Auftrag hat Vorrang. Wähle schon jetzt den Folgeauftrag.|The current order comes first. You can pick the next one now.|La commande en cours reste prioritaire. Choisis déjà la suivante.|Prima si completa l’ordine in corso. Puoi già scegliere il prossimo.|El pedido en curso tiene prioridad. Ya puedes elegir el siguiente.|現在の注文が優先です。次の注文も今から選べます。|先完成当前订单。现在就能挑选下一单。
+Wähle ein freigeschaltetes Produkt.|Choose an unlocked product.|Choisis un produit débloqué.|Scegli un prodotto sbloccato.|Elige un producto desbloqueado.|解禁済みの製品を選んでください。|请选择已解锁的产品。
+Marktangebote|Market offers|Offres du marché|Offerte di mercato|Ofertas del mercado|市場の依頼|市场报价
+Belegt|Taken|Réservé|Occupato|Ocupado|確定済み|已占用
+Ersetzen|Replace|Remplacer|Sostituisci|Sustituir|入れ替え|替换
+Annehmen|Accept|Accepter|Accetta|Aceptar|受注|接受
+Sofort|Spot|Immédiat|Subito|Al contado|即売|现货
+Sofortverkauf liefert 24 Stück zum Marktpreis. Zahlung bei Abholung.|Sell 24 units at market price. Payment on pickup.|Vends 24 pièces au prix du marché. Paiement à l’enlèvement.|Vendi 24 pezzi al prezzo di mercato. Pagamento al ritiro.|Vende 24 unidades a precio de mercado. Cobro en la recogida.|即売では市場価格で24個を販売。引き取り時に入金されます。|按市价出售 24 件，提货时付款。
+Folgeaufträge automatisch|Auto-accept orders|Commandes auto|Ordini automatici|Pedidos automáticos|次の注文を自動受注|自动接续订单
+Blechstädter Tageblatt|The Blechstadt Daily|Le Quotidien de Blechstadt|Il Giornale di Blechstadt|El Diario de Blechstadt|ブレヒシュタット日報|布莱希施塔特日报
+Nr. {0}|No. {0}|N° {0}|N. {0}|N.º {0}|第{0}号|第 {0} 期
+‹ Älter|‹ Older|‹ Précédent|‹ Precedente|‹ Anterior|‹ 前の号|‹ 上一期
+Heute|Today|Aujourd’hui|Oggi|Hoy|今日|今天
+Neuer ›|Newer ›|Suivant ›|Successivo ›|Siguiente ›|次の号 ›|下一期 ›
+Aus dem Werk|On the shop floor|À l’atelier|In fabbrica|En la fábrica|工場だより|车间来信
+Grundlohn {0}|Base pay {0}|Salaire de base {0}|Paga base {0}|Salario base {0}|基本給 {0}|底薪 {0}
+Lokales|Local news|Vie locale|Cronaca locale|Noticias locales|地元の話題|本地新闻
+Geld & Handel|Money & trade|Finance et commerce|Finanza e commercio|Dinero y comercio|金融と商業|财经商贸
+Marktzins|Market rate|Taux du marché|Tasso di mercato|Tipo de mercado|市場金利|市场利率
+Hausbank|Our bank|Banque|Banca|Banco|取引銀行|开户银行
+Technik|Technology|Technique|Tecnologia|Tecnología|技術|技术
+Die Technik für {0} ist in Reichweite. {1} veranschlagt das Labor.|The technology for {0} is within reach. The lab puts the cost at {1}.|La technique de fabrication de « {0} » est à portée de main. Le labo chiffre le projet à {1}.|La tecnologia per produrre «{0}» è a portata di mano. Il laboratorio stima un costo di {1}.|La tecnología para fabricar «{0}» está al alcance. El laboratorio calcula que costará {1}.|「{0}」の製造技術まであと一歩。研究所の見積もりは{1}。|生产“{0}”的技术已近在咫尺。实验室估价 {1}。
+Zum Labor|Visit lab|Au labo|Al laboratorio|Ir al laboratorio|研究所へ|前往实验室
+Aus dem Labor|Lab notes|Échos du labo|Dal laboratorio|Desde el laboratorio|研究所だより|实验室快讯
+ANZEIGE|ADVERT|PUBLICITÉ|PUBBLICITÀ|ANUNCIO|広告|广告
+Prüfbericht|Inspection report|Rapport de contrôle|Rapporto d’ispezione|Informe de inspección|検査報告|检查报告
+`)
+
+registerLocale(`
+‹ Zurück|‹ Back|‹ Retour|‹ Indietro|‹ Atrás|‹ 戻る|‹ 上一页
+Weiter ›|Next ›|Suite ›|Avanti ›|Siguiente ›|次へ ›|下一页 ›
+{0} Beschäftigte|{0} employees|{0} salariés|{0} dipendenti|{0} empleados|従業員{0}人|员工 {0} 人
+{0} im Dienst|{0} on shift|{0} en service|{0} in turno|{0} de turno|勤務中{0}人|在岗 {0} 人
+Stimmung {0} %|Morale {0}%|Moral {0} %|Morale {0}%|Ánimo {0} %|士気 {0}%|士气 {0}%
+Bewerbungen|Applications|Candidatures|Candidature|Candidaturas|応募者|求职信
+Schicht & Lohn|Shifts & pay|Horaires et paie|Turni e paga|Turnos y sueldos|勤務と賃金|班次与工资
+Hier steht die Arbeit|Work has stopped here|Travail à l’arrêt|Lavoro fermo qui|Trabajo detenido|ここで作業停止中|这里停工了
+Öffne eine Akte und ändere den Arbeitsplatz.|Open a staff file to reassign someone.|Ouvre un dossier et change l’affectation.|Apri una scheda e cambia mansione.|Abre una ficha y cambia el puesto.|人事記録を開いて担当を変えましょう。|打开员工档案，调整岗位。
+Alle|All|Tous|Tutti|Todos|全員|全部
+Eintritt|Hire date|Embauche|Assunzione|Ingreso|入社日|入职时间
+Name|Name|Nom|Nome|Nombre|名前|姓名
+Können|Skill|Niveau|Abilità|Destreza|技能|技能
+Wartezeit|Wait time|Attente|Attesa|Espera|待ち時間|等待时间
+Akte|File|Dossier|Scheda|Ficha|記録|档案
+In dieser Abteilung arbeitet noch niemand.|Nobody works in this department yet.|Ce service n’a encore personne.|Questo reparto è ancora vuoto.|Aún no trabaja nadie en este departamento.|この部署にはまだ誰もいません。|这个部门还没有人。
+Tarifvertrag|Union agreement|Accord collectif|Contratto collettivo|Convenio colectivo|労働協約|集体合同
+Abgemacht. Bis {0} gilt ein Mindestlohn von {1} % und ein warmes Mittagessen.|Deal. Until {0}, pay stays at or above {1}% and lunch is hot.|Marché conclu. Jusqu’en {0}, salaire minimum de {1} % et repas chaud à midi.|Affare fatto. Fino a {0}, paga minima del {1}% e pranzo caldo.|Trato hecho. Hasta {0}, sueldo mínimo del {1} % y comida caliente.|交渉成立。{0}まで最低賃金は{1}%、温かい昼食付きです。|成交。到{0}为止，工资不低于 {1}%，还管一顿热午饭。
+Abgemacht. Bis {0} gilt ein Mindestlohn von {1} %.|Deal. Until {0}, pay stays at or above {1}%.|Marché conclu. Jusqu’en {0}, salaire minimum de {1} %.|Affare fatto. Fino a {0}, paga minima del {1}%.|Trato hecho. Hasta {0}, sueldo mínimo del {1} %.|交渉成立。{0}まで最低賃金は{1}%です。|成交。到{0}为止，工资不低于 {1}%。
+Gewerkschaft|Union|Syndicat|Sindacato|Sindicato|労働組合|工会
+Noch bis {0}. Dann steht die Presse.|You have until {0}. Then the presses stop.|Vous avez jusqu’en {0}. Ensuite, les presses s’arrêtent.|Avete tempo fino a {0}. Poi le presse si fermano.|Tienen hasta {0}. Luego se paran las prensas.|待てるのは{0}まで。それを過ぎたらプレスを止めます。|只等到{0}。到时候冲床就停。
+4 % mehr + Mittagessen|4% raise + lunch|+4 % et repas|+4% e pranzo|+4 % y comida|4%昇給＋昼食|加薪 4%＋午餐
+{0} einmalig|{0} once|{0} en une fois|{0} una tantum|{0} una sola vez|初回のみ{0}|一次性 {0}
+8 % mehr Lohn|8% raise|+8 % de salaire|+8% di paga|+8 % de sueldo|8%昇給|加薪 8%
+{0}/Monat|{0}/month|{0}/mois|{0}/mese|{0}/mes|月額{0}|{0}/月
+Streik!|Strike!|Grève !|Sciopero!|¡Huelga!|スト決行！|罢工！
+{0} Stunden am Stück schafft hier nur die Stechuhr.|Only the time clock can manage {0} hours straight around here.|Ici, seule la pointeuse tient {0} heures d’affilée.|Qui solo la timbratrice regge {0} ore di fila.|Aquí solo el reloj de fichar aguanta {0} horas seguidas.|ここで{0}時間ぶっ通しで働けるのはタイムレコーダーだけですよ。|这里能一口气干 {0} 小时的，只有打卡钟。
+Die Dosen werden voller. Wann sind unsere Lohntüten dran?|The tins keep filling up. When’s it our pay packets’ turn?|Les boîtes se remplissent. À quand le tour de nos enveloppes de paie ?|Le scatole si riempiono. Quando tocca alle nostre buste paga?|Las latas se llenan. ¿Cuándo les toca a nuestros sobres de paga?|缶はどんどんいっぱいになる。うちの給料袋はいつですか？|罐头越装越满，啥时候轮到我们的工资袋？
+Sechs Monate Lohnbindung und Arbeitsfrieden. Mit Essen steigt die Stimmung stärker.|Six months of guaranteed pay rates and no strikes. Lunch gives morale a bigger boost.|Six mois de salaires garantis sans grève. Le repas remonte encore plus le moral.|Sei mesi di paga garantita e niente scioperi. Il pranzo migliora di più il morale.|Seis meses de salario garantizado y sin huelgas. La comida sube más el ánimo.|6か月間は賃金を保証し、ストもありません。昼食付きなら士気がさらに上がります。|工资水平锁定六个月，期间不会罢工。提供午餐能进一步提高士气。
+Einen Monat vertagen|Delay one month|Reporter d’un mois|Rinvia di un mese|Aplazar un mes|1か月延期|推迟一个月
+−8 Stimmung, dann Streik|−8 morale, then strike|−8 de moral, puis grève|−8 morale, poi sciopero|−8 de ánimo, luego huelga|士気−8、その後スト|士气 −8，随后罢工
+Lohnniveau|Pay level|Niveau de salaire|Livello salariale|Nivel salarial|賃金水準|工资水平
+{0} / Monat|{0} / month|{0} / mois|{0} / mese|{0} / mes|月額{0}|{0} / 月
+Schichtlänge|Shift length|Durée du poste|Durata turno|Duración del turno|勤務時間|班次时长
+Stunden|Hours|Heures|Ore|Horas|時間|小时
+Rauchen|Smoking|Tabac|Fumo|Tabaco|喫煙|吸烟
+Halle|Workshop|Atelier|Reparto|Nave|工場内|车间
+Pausen versetzen|Stagger breaks|Décaler les pauses|Scagliona le pause|Escalonar pausas|休憩をずらす|错峰休息
+Gemeinsame Pause|Shared break|Pause commune|Pausa comune|Pausa conjunta|一斉休憩|一起休息
+Bei Rente nachbesetzen|Replace retirees|Remplacer les retraités|Sostituisci i pensionati|Cubrir jubilaciones|退職時に補充|退休自动补员
+Stimmung|Morale|Moral|Morale|Ánimo|士気|士气
+Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.|Overtime raises wage costs and fatigue. Staggered breaks ease congestion but lower morale.|Les heures sup augmentent les salaires et la fatigue. Les pauses décalées désengorgent les allées mais sapent le moral.|Gli straordinari aumentano il costo del lavoro e la stanchezza. Le pause scaglionate liberano i passaggi ma abbassano il morale.|Las horas extra aumentan los costes salariales y el cansancio. Escalonar las pausas despeja los pasillos pero baja el ánimo.|残業すると人件費と疲労が増えます。休憩をずらすと通路の混雑が減りますが、士気が下がります。|加班会增加工资支出和疲劳。错峰休息能缓解拥堵，但会降低士气。
+Plätze im Werk|Staff capacity|Capacité d’accueil|Posti in fabbrica|Plazas de plantilla|雇用枠|员工名额
+Neue Post zum Monatswechsel.|New mail at the start of the month.|Nouveau courrier en début de mois.|Nuova posta a inizio mese.|Correo nuevo a principios de mes.|月初に新しい応募が届きます。|月初会有新来信。
+Gruppe einstellen|Hire in bulk|Embauche groupée|Assumi in gruppo|Contratar en grupo|一括採用|批量招聘
+Ich komme aus der Abteilung {0}. {1}|I work in {0}. {1}|Je viens du service « {0} ». {1}|Vengo dal reparto «{0}». {1}|Vengo del departamento de «{0}». {1}|{0}部門の出身です。{1}|我来自{0}部门。{1}
+Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.|My toolbox and I always travel first class.|Ma boîte à outils et moi voyageons toujours en première.|Io e la mia cassetta degli attrezzi viaggiamo sempre in prima classe.|Mi caja de herramientas y yo siempre viajamos en primera.|工具箱を連れて旅するときは必ず一等車です。|我和工具箱出门一向坐头等舱。
+Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.|I know half the staff. Give me two breaks for the rest.|Je connais la moitié du personnel. Deux pauses me suffiront pour le reste.|Conosco metà del personale. Per il resto mi bastano due pause.|Conozco a media plantilla. Para el resto me bastan dos descansos.|従業員の半分とは顔なじみです。残りは休憩2回で十分です。|我认识一半的员工。剩下的，休息两次就熟了。
+Ein trockener Platz im Hof genügt mir als Pausenraum.|A dry spot in the yard is all the break room I need.|Un coin sec dans la cour me suffit comme salle de pause.|Come sala pausa mi basta un angolo asciutto in cortile.|Para descansar me basta un rincón seco del patio.|休憩室は中庭で雨の当たらない場所があれば十分です。|院子里有块淋不着雨的地方，就算我的休息室了。
+Mein Zeugnis ist alphabetisch sortiert.|My references are in alphabetical order.|Mes références sont classées par ordre alphabétique.|Le mie referenze sono in ordine alfabetico.|Mis referencias están ordenadas alfabéticamente.|推薦状は五十音順に並べてあります。|我的评语已按拼音排好序。
+Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.|I’ll bring the signed contract along, just in case.|Par précaution, j’apporte déjà le contrat signé.|Per sicurezza porto già il contratto firmato.|Por si acaso, llevaré el contrato ya firmado.|念のため、署名済みの契約書を持参します。|以防万一，我会把签好的合同带来。
+Bitte prüfen Sie meine Bewerbung unter der Nummer {0}. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.|Please file my application under number {0}. I’ve taken the liberty of assigning myself a staff number.|Merci d’examiner ma candidature sous le numéro {0}. Par précaution, je me suis déjà attribué un matricule.|Valuti la mia candidatura al numero {0}. Per sicurezza mi sono già assegnato un numero di matricola.|Revise mi solicitud con el número {0}. Por si acaso, ya me he asignado un número de empleado.|応募番号{0}でご確認ください。念のため社員番号を自分で取っておきました。|请查阅第 {0} 号申请。为保险起见，我已经给自己分配了工号。
+Erfahrung {0}/5|Experience {0}/5|Expérience {0}/5|Esperienza {0}/5|Experiencia {0}/5|経験 {0}/5|经验 {0}/5
+Grundlohn pro Monat|Monthly base pay|Salaire mensuel de base|Paga base mensile|Sueldo base mensual|月額基本給|每月底薪
+Einstellen|Hire|Embaucher|Assumi|Contratar|採用|录用
+0,50 M weniger|Offer 0.50 M less|−0,50 M|−0,50 M|−0,50 M|0.50 M減額交渉|少给 0.50 M
+Absage|Decline|Refuser|Rifiuta|Rechazar|不採用|婉拒
+Akte geschlossen. Diese Person hat den Betrieb verlassen.|File closed. This person has left the company.|Dossier clos. Cette personne a quitté l’entreprise.|Scheda chiusa. La persona ha lasciato l’azienda.|Ficha cerrada. Esta persona ha dejado la empresa.|記録は閉じられました。この人は退職しました。|档案已封存，该员工已离职。
+PERSONALAKTE|STAFF FILE|DOSSIER DU PERSONNEL|SCHEDA PERSONALE|FICHA DE PERSONAL|人事記録|人事档案
+NR. {0}|NO. {0}|N° {0}|N. {0}|N.º {0}|番号 {0}|编号 {0}
+Fähigkeit {0}/5|Skill {0}/5|Compétence {0}/5|Abilità {0}/5|Habilidad {0}/5|技能 {0}/5|技能 {0}/5
+Grundlohn|Base pay|Salaire de base|Paga base|Sueldo base|基本給|底薪
+{0} s Leerlauf|{0} s idle|{0} s d’inactivité|{0} s di inattività|{0} s de inactividad|手待ち{0}秒|空闲 {0} 秒
+Tätigkeit|Task|Activité|Attività|Tarea|作業中|当前工作
+Ziel|Destination|Destination|Destinazione|Destino|目的地|目的地
+Krankgeschrieben|On sick leave|En arrêt maladie|In malattia|De baja médica|病欠|病假
+Im Lehrgang|In training|En formation|In formazione|En formación|研修中|培训中
+Schichtfrei|Off shift|En repos|Fuori turno|Fuera de turno|非番|轮休
+Am Wagen|At the cart|Au chariot|Al carrello|En la carretilla|台車担当|在手推车旁
+Auf dem Stapler|On the forklift|Au chariot élévateur|Sul muletto|En la carretilla elevadora|フォークリフト乗務中|驾驶叉车
+In der Halle zeigen|Show on floor|Voir dans l’atelier|Mostra in reparto|Ver en la nave|工場内で表示|在车间中查看
+Verkehr|Traffic|Circulation|Traffico|Tráfico|通行状況|交通
+Arbeitsplatz|Assignment|Poste|Mansione|Puesto|配属先|岗位
+1 Monat|1 month|1 mois|1 mese|1 mes|1か月|1 个月
+{0} wirklich entlassen? Der Arbeitsplatz muss neu besetzt werden.|Dismiss {0}? You’ll need to fill the position again.|Licencier {0} ? Il faudra pourvoir le poste à nouveau.|Licenziare davvero {0}? Dovrai coprire il posto vacante.|¿Despedir a {0}? Tendrás que cubrir la vacante.|{0}を解雇しますか？後任が必要になります。|确定解雇{0}吗？这个岗位需要另找人接替。
+Ja, entlassen|Yes, dismiss|Oui, licencier|Sì, licenzia|Sí, despedir|解雇する|确认解雇
+Abbrechen|Cancel|Annuler|Annulla|Cancelar|キャンセル|取消
+Kündigung prüfen|Review dismissal|Étudier le renvoi|Valuta licenziamento|Revisar despido|解雇を検討|考虑解雇
+`)
+
+registerLocale(`
+{0} verkaufen? Der laufende Auftrag benötigt beide Pressen. Das Fundament und vorhandene Teile bleiben erhalten.|Sell {0}? The current order needs both presses. You’ll keep the foundation and all existing parts.|Vendre « {0} » ? La commande en cours exige les deux presses. Les fondations et les pièces produites resteront sur place.|Vendere «{0}»? L’ordine in corso richiede entrambe le presse. Restano le fondamenta e i pezzi già prodotti.|¿Vender «{0}»? El pedido actual necesita ambas prensas. Conservarás los cimientos y las piezas existentes.|{0}を売却しますか？現在の注文には両方のプレス機が必要です。土台と加工済みの部品は残ります。|确定出售{0}吗？当前订单需要两台冲床。地基和现有零件将会保留。
+Jetzt verkaufen|Sell now|Vendre|Vendi ora|Vender ahora|今すぐ売却|立即出售
+Ladung|Load|Chargement|Carico|Carga|積み荷|载货
+{0} Paar|{0} pairs|{0} paires|{0} paia|{0} pares|{0}組|{0} 对
+Der Durchgang ist blockiert.|The passage is blocked.|Le passage est bloqué.|Il passaggio è bloccato.|El paso está bloqueado.|通路がふさがっています。|通道堵住了。
+Unterwegs zum Packtisch|Heading to the packing table|Vers la table d’emballage|Verso il banco d’imballaggio|Hacia la mesa de embalaje|梱包台へ移動中|正前往包装台
+Unterwegs zu den Pressen|Heading to the presses|Vers les presses|Verso le presse|Hacia las prensas|プレス機へ移動中|正前往冲床
+Pausen regeln|Set breaks|Régler les pauses|Gestisci pause|Fijar descansos|休憩の設定|安排休息
+Ansichten|Views|Vues|Viste|Vistas|表示|视图
+Labor|Lab|Labo|Laboratorio|Laboratorio|研究所|实验室
+Ziehe Wege, Zäune, Leitungen und Hallenflächen mit der Maus. R dreht. Esc beendet den Bau. Zum Verkauf auf das Objekt klicken.|Drag to lay paths, fences, ducts and factory floors. R rotates. Esc exits build mode. Click an object to sell it.|Trace allées, clôtures, conduits et sols à la souris. R fait pivoter. Échap quitte le mode construction. Clique sur un objet pour le vendre.|Trascina per posare percorsi, recinzioni, condotti e pavimenti. R ruota. Esc termina la costruzione. Per vendere un oggetto, cliccaci sopra.|Arrastra para trazar caminos, vallas, conductos y suelos. R gira. Esc sale del modo de construcción. Pulsa un objeto para venderlo.|ドラッグで通路、柵、配管、工場の床を敷きます。Rで回転、Escで建設終了。売却するには対象をクリック。|拖动鼠标铺设道路、围栏、管道和厂房地面。按 R 旋转，按 Esc 结束建造。点击物件可出售。
+Keine|None|Aucune|Nessuna|Ninguna|なし|无
+Gefahren|Hazards|Risques|Pericoli|Peligros|危険箇所|危险区域
+Abluft|Ventilation|Extraction|Aspirazione|Extracción|換気|排风
+Hitze|Heat|Chaleur|Calore|Calor|熱|高温
+Materialfluss & Engpässe|Material flow & bottlenecks|Flux et goulots|Flusso e colli di bottiglia|Flujo y cuellos de botella|物流とボトルネック|物流与瓶颈
+Oben am Gerät steht der Zustand, unter 20 % rot. Der blaue Balken zeigt die zuletzt gemessene Auslastung.|Condition appears above each machine, in red below 20%. The blue bar shows the last recorded utilization.|L’état s’affiche au-dessus de la machine, en rouge sous 20 %. La barre bleue indique le dernier taux d’utilisation mesuré.|Lo stato appare sopra la macchina, in rosso sotto il 20%. La barra blu indica l’ultimo dato di utilizzo.|El estado aparece encima de la máquina, en rojo por debajo del 20 %. La barra azul muestra el último nivel de uso medido.|機械の上に状態を表示します。20%未満は赤色です。青い棒は直近の稼働率です。|设备上方显示状况，低于 20% 时变红。蓝条显示上次测得的利用率。
+Angeschlossene Absaugungen|Connected extractors|Extracteurs raccordés|Aspiratori collegati|Extractores conectados|接続済みの排気装置|已连接的抽风机
+Ohne Abzug|No extraction|Sans extraction|Senza aspirazione|Sin extracción|排気装置なし|未装排风
+Zaunfelder in einer Reihe|Fence tiles in a row|Clôtures consécutives|Tratti di recinto consecutivi|Tramos de valla seguidos|連続した柵のマス数|连续围栏格数
+Mindestens drei zusammenhängende Zaunfelder entlang der markierten Staplerspur bauen.|Build at least three connected fence tiles along the marked forklift lane.|Pose au moins trois sections de clôture d’affilée le long de la voie du chariot élévateur.|Posa almeno tre tratti di recinto consecutivi lungo la corsia segnata del muletto.|Coloca al menos tres tramos seguidos de valla junto al carril marcado de la carretilla elevadora.|表示されたフォークリフト通路に沿って、柵を3マス以上続けて設置してください。|沿叉车专用道标线连续建造至少三格围栏。
+Pro Abgasquelle eine Absaugung im Umkreis von fünf Feldern. Leitungen müssen bis zum Schornstein reichen.|Place an extractor within five tiles of each fume source. Run ducts all the way to the chimney.|Place un extracteur à cinq cases maximum de chaque source de fumée. Relie les conduits à la cheminée.|Installa un aspiratore entro cinque caselle da ogni fonte di fumi. I condotti devono arrivare al camino.|Instala un extractor a cinco casillas o menos de cada foco de gases. Lleva los conductos hasta la chimenea.|排ガスの発生源ごとに5マス以内に排気装置を置き、配管を煙突までつないでください。|在每个废气源五格内放置一台抽风机，用管道接到烟囱。
+Objekt verkauft.|Object sold.|Objet vendu.|Oggetto venduto.|Objeto vendido.|売却済みです。|物件已售出。
+Eingang|Incoming|Réception|Entrata|Entrada|受け取り|接收
+Beides|Both|Les deux|Entrambi|Ambos|両方|两者
+Straße angeschlossen.|Road connected.|Route raccordée.|Strada collegata.|Carretera conectada.|道路に接続済み。|道路已接通。
+Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.|Drag a road from the left dock tile to the road at the bottom.|Trace une route depuis la case gauche du quai jusqu’à la route du bas.|Traccia una strada dalla casella sinistra della banchina fino alla strada in basso.|Traza una carretera desde la casilla izquierda del muelle hasta la carretera de abajo.|荷台の左側のマスから下の道路までドラッグして道をつないでください。|从装卸台左侧格子拖到下方道路边缘，铺设一条道路。
+Zusätzlicher Platz|Extra capacity|Espace supplémentaire|Spazio extra|Espacio adicional|追加容量|额外容量
+120 Einheiten|120 units|120 unités|120 unità|120 unidades|120個分|120 单位
+Der Verkauf entfernt die Funktion für alle folgenden Aufträge.|Selling removes this function for all future orders.|La vente supprime cette fonction pour toutes les commandes à venir.|Vendendo perderai questa funzione per tutti gli ordini successivi.|Al vender, perderás esta función en todos los pedidos futuros.|売却すると今後の注文でこの機能が使えなくなります。|出售后，所有后续订单都将失去这项功能。
+Verkaufen|Sell|Vendre|Vendi|Vender|売却|出售
+Lagerbelegung|Storage used|Espace occupé|Spazio occupato|Espacio ocupado|倉庫使用量|已用库位
+Der Materialvorrat ist aufgebraucht.|You’re out of materials.|Le stock de matières est épuisé.|Le scorte di materiali sono esaurite.|Se han agotado los materiales.|材料の在庫が尽きました。|原料用光了。
+Noch keine Meldungen.|No news yet.|Aucune nouvelle pour l’instant.|Ancora nessuna notizia.|Aún no hay noticias.|まだお知らせはありません。|暂无消息。
+Wie viel der Einnahmen meldest du am Jahresende? Falsche Angaben können zu Nachzahlungen und einer Geldstrafe führen.|How much of your revenue will you report at year-end? A false return can mean back taxes and a fine.|Quelle part des recettes déclareras-tu en fin d’année ? Une fausse déclaration peut entraîner un rappel d’impôt et une amende.|Quante entrate dichiarerai a fine anno? Una dichiarazione falsa può costarti imposte arretrate e una multa.|¿Qué parte de los ingresos declararás a final de año? Una declaración falsa puede acarrear pagos atrasados y una multa.|年末に収入の何割を申告しますか？虚偽の申告には追徴課税や罰金の可能性があります。|年底打算申报多少收入？虚假申报可能导致补税和罚款。
+Jahresumsatz|Annual sales|Chiffre d’affaires annuel|Fatturato annuo|Ventas anuales|年間売上|年营业额
+Steuer bei vollen Angaben|Tax if fully reported|Impôt si tout est déclaré|Imposta dichiarando tutto|Impuesto al declarar todo|全額申告時の税額|如实申报税额
+Laut Erklärung|As declared|Selon déclaration|Come dichiarato|Según declaración|申告税額|申报税额
+offen {0}|outstanding {0}|reste dû {0}|da pagare {0}|pendiente {0}|未納 {0}|未缴 {0}
+Prüfer Ernst Recht|Inspector Ernest Wright|Inspecteur Justin Droit|Ispettore Giusto Diritto|Inspector Justo Ley|キッチリ検査官|严正检查员
+Ihre Frist läuft. Der Kalender kennt keine Überstunden.|Your deadline is ticking. The calendar doesn’t work overtime.|Le délai court. Le calendrier ne fait pas d’heures sup.|Il tempo stringe. Il calendario non fa straordinari.|El plazo corre. El calendario no hace horas extra.|期限が迫っていますよ。カレンダーは残業してくれません。|期限可不等人。日历从不加班。
+Ich sehe mir die Halle an. Die Schnittchen können warten.|I’ll inspect the floor first. The sandwiches can wait.|Je vais voir l’atelier. Les petits fours attendront.|Prima ispeziono il reparto. Le tartine possono aspettare.|Primero echaré un vistazo a la nave. Los canapés pueden esperar.|まず工場を拝見します。サンドイッチは後で結構。|我先看看车间。茶点可以等等。
+Ohne Beanstandung.|No issues found.|Rien à signaler.|Nessuna irregolarità.|Sin objeciones.|指摘なし。|未发现问题。
+Noch keine Prüfung.|No inspection yet.|Aucun contrôle à ce jour.|Ancora nessuna ispezione.|Aún no ha habido inspecciones.|まだ検査はありません。|尚未检查。
+Frist bis {0}|Due by {0}|Échéance en {0}|Scadenza {0}|Plazo hasta {0}|期限 {0}|截止 {0}
+Behoben|Resolved|Corrigé|Risolto|Resuelto|対応済み|已解决
+In Ordnung|All clear|En règle|In regola|En orden|問題なし|正常
+Sicherheit|Safety|Sécurité|Sicurezza|Seguridad|安全|安全
+Stand heute|Balance today|Solde du jour|Saldo attuale|Saldo actual|本日の残高|今日余额
+Fälligkeiten|Due payments|Échéances|Scadenze|Vencimientos|支払予定|到期款项
+Zahlungseingänge|Incoming payments|Encaissements|Incassi|Cobros|入金|收款
+Löhne|Wages|Salaires|Salari|Salarios|賃金|工资
+Energie und Unterhalt|Energy & upkeep|Énergie et entretien|Energia e gestione|Energía y mantenimiento|光熱費と維持費|能源与维护
+Kreditzinsen|Loan interest|Intérêts du prêt|Interessi sul prestito|Intereses del préstamo|借入利息|贷款利息
+Tilgung|Principal repayment|Capital remboursé|Quota capitale|Amortización|元金返済|偿还本金
+Steuern und offene Rechnungen|Tax & unpaid bills|Impôts et factures à régler|Imposte e fatture da pagare|Impuestos y facturas pendientes|税金と未払い請求|税款与未付账单
+Voraussichtlich verfügbar|Projected balance|Solde prévu|Saldo previsto|Saldo previsto|予想残高|预计可用资金
+Vor weiteren Einkäufen und laufenden Aufträgen.|Excludes further purchases and orders in progress.|Hors nouveaux achats et commandes en cours.|Esclusi ulteriori acquisti e ordini in corso.|Sin incluir nuevas compras ni pedidos en curso.|追加の仕入れと進行中の注文は含みません。|未计入后续采购及进行中的订单。
+Kasse|Cash|Caisse|Cassa|Caja|金庫|账房
+Kalkulation bei {0} Monaten|Estimate over {0} months|Estimation sur {0} mois|Stima su {0} mesi|Estimación a {0} meses|{0}か月での見積もり|按 {0} 个月估算
+Material zum Tagespreis|Materials at today’s price|Matières au prix du jour|Materiali al prezzo odierno|Material al precio de hoy|本日価格での材料費|按当日价格计材料费
+Lohnanteil|Labor costs|Part des salaires|Costo del lavoro|Coste de personal|人件費|人工成本
+Energieanteil|Energy costs|Part de l’énergie|Costo dell’energia|Coste de energía|エネルギー費|能源成本
+Fracht und Wartung|Freight & maintenance|Fret et entretien|Trasporto e manutenzione|Transporte y mantenimiento|運送費と整備費|运费与维护
+Vor Zinsen und Steuern|Before interest and tax|Avant intérêts et impôts|Prima di interessi e imposte|Antes de intereses e impuestos|利払い前・税引前利益|息税前利润
+Letzte Lieferung|Last delivery|Dernière livraison|Ultima consegna|Última entrega|前回の納品|上次交货
+Rechnungsbetrag|Invoice amount|Montant facturé|Importo fattura|Importe facturado|請求額|发票金额
+Verzugsabzug|Late penalty|Pénalité de retard|Penale di ritardo|Penalización por retraso|遅延違約金|逾期扣款
+Betriebsausgaben seit voriger Lieferung|Operating costs since previous delivery|Frais depuis la livraison précédente|Spese dall’ultima consegna|Gastos desde la entrega anterior|前回の納品以降の経費|上次交货以来的开支
+Verladen|Loaded|Chargé|Caricato|Cargado|積み込み済み|已装车
+Liefertermin|Delivery due|Date de livraison|Data di consegna|Fecha de entrega|納期|交货日期
+Offen|Open|À définir|Da definire|Sin fijar|未定|待定
+Frist +3 Monate|Deadline +3 months|Délai +3 mois|Scadenza +3 mesi|Plazo +3 meses|納期＋3か月|交期延长 3 个月
+Preis −8 %|Price −8%|Prix −8 %|Prezzo −8%|Precio −8 %|価格−8%|价格 −8%
+Wartet am Packtisch|Awaiting packing|À emballer|Da imballare|Por embalar|梱包待ち|待包装
+Fertig im Werk|Finished at plant|Produits finis à l’usine|Finiti in fabbrica|Terminados en fábrica|工場内の完成品|厂内成品
+Davon auf dem Weg zum Stapler|In transit to forklift|Dont vers le chariot élévateur|Di cui verso il muletto|En camino a la carretilla|うちフォークリフトへ運搬中|其中送往叉车途中
+Davon am Stapler|At the forklift|Dont au chariot élévateur|Di cui al muletto|En la carretilla|うちフォークリフト側|其中已到叉车处
+Personal fehlt|Short-staffed|Manque de personnel|Manca personale|Falta personal|人手不足|缺人
+Alle Stücke verladen. Der nächste Auftrag kann beginnen.|All units loaded. Ready for the next order.|Tout est chargé. La commande suivante peut commencer.|Carico completo. Via al prossimo ordine.|Todo cargado. Ya puede empezar el siguiente pedido.|全数積み込み完了。次の注文に取りかかれます。|全部装车完毕，可以开始下一单了。
+Seitentor|Side gate|Portail latéral|Cancello laterale|Puerta lateral|通用門|侧门
+Linie {0}|Line {0}|Ligne {0}|Linea {0}|Línea {0}|第{0}ライン|{0} 号线
+Angebote|Offers|Offres|Offerte|Ofertas|依頼一覧|报价
+Material|Materials|Matières|Materiali|Material|材料|原料
+Wagen|Cart|Chariot|Carrello|Carretilla|台車|手推车
+Bisher verkauft|Sold so far|Ventes cumulées|Venduti finora|Ventas acumuladas|累計販売数|累计销量
+Werkskarte|Factory map|Carte des usines|Mappa stabilimenti|Mapa de fábricas|工場マップ|工厂地图
+Verfügbar|Available|Disponible|Disponibile|Disponible|利用可能額|可用资金
+Monatliche Löhne|Monthly wages|Salaires mensuels|Salari mensili|Salarios mensuales|月間賃金|每月工资
+Steuern|Taxes|Impôts|Imposte|Impuestos|税金|税款
+Eingang {0}|Incoming {0}|Encaissement en {0}|Incasso a {0}|Cobro en {0}|{0}入金|{0} 收款
+Dienstwagen|Company car|Voiture de fonction|Auto aziendale|Coche de empresa|社用車|公务车
+Ab {0}|From {0}|Dès {0}|Da {0}|Desde {0}|{0}から|达到 {0}
+Auto zeigen|Show car|Voir la voiture|Mostra auto|Ver coche|車を表示|查看车辆
+Chef aus der Nähe|Boss close-up|Voir le patron|Zoom sul capo|Ver al jefe|社長を拡大|近看老板
+Im Tresor ist kein Platz mehr.|The safe is bursting at the seams.|Le coffre déborde.|La cassaforte scoppia.|La caja fuerte está a reventar.|金庫はもう満杯です。|保险柜再也塞不下了。
+Firmenvermögen|Company wealth|Patrimoine de l’entreprise|Patrimonio aziendale|Patrimonio de la empresa|会社の純資産|公司净资产
+Gebundene Werte|Tied-up capital|Capital immobilisé|Capitale immobilizzato|Capital inmovilizado|固定資産|占用资金
+Schulden|Debt|Dettes|Debiti|Deudas|負債|债务
+`)
+
+registerLocale(`
+Ein früherer Spielstand liegt bereit.|A saved game is ready to resume.|Une partie sauvegardée t’attend.|C’è una partita salvata pronta da riprendere.|Hay una partida guardada lista para continuar.|以前のセーブデータがあります。|有一份存档可以继续游玩。
+Letzte Automatik|Last autosave|Dernière sauvegarde auto|Ultimo salvataggio auto|Último autoguardado|最新の自動セーブ|最近自动存档
+Manueller Stand|Manual save|Sauvegarde manuelle|Salvataggio manuale|Guardado manual|手動セーブ|手动存档
+Spielzeit|Game date|Date de jeu|Data di gioco|Fecha de juego|ゲーム内の日付|游戏日期
+Tempo|Speed|Vitesse|Velocità|Velocidad|速度|速度
+Ein Spieljahr dauert bei Normaltempo sechs Minuten.|At normal speed, a game year lasts six minutes.|À vitesse normale, une année de jeu dure six minutes.|A velocità normale un anno di gioco dura sei minuti.|A velocidad normal, un año de juego dura seis minutos.|通常速度では6分でゲーム内の1年が経過します。|正常速度下，游戏里的一年为六分钟。
+Speichern|Save|Sauvegarder|Salva|Guardar|セーブ|保存
+Laden|Load|Charger|Carica|Cargar|ロード|读取
+Export|Export|Exporter|Esporta|Exportar|書き出し|导出
+Import|Import|Importer|Importa|Importar|読み込み|导入
+Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.|Three months in the red. Your creditors have taken over the plant.|Trois mois dans le rouge. Les créanciers ont repris l’usine.|Tre mesi in rosso. I creditori hanno rilevato la fabbrica.|Tres meses en números rojos. Los acreedores se han quedado con la fábrica.|3か月連続の資金不足で、債権者に工場を接収されました。|连续三个月余额为负。债权人接管了工厂。
+Neu beginnen|Start over|Recommencer|Ricomincia|Empezar de nuevo|やり直す|重新开始
+Diese Firma aufgeben und von vorn anfangen?|Give up this company and start over?|Abandonner cette entreprise et repartir de zéro ?|Lasciare questa azienda e ricominciare da zero?|¿Abandonar esta empresa y empezar de cero?|この会社を手放して最初からやり直しますか？|放弃这家公司，从头开始吗？
+Dein Ziel ist, stinkreich zu werden. Die erste Lieferung geht an die Keksfabrik. Karl braucht freie Bahn zum Packtisch. Baue einen zweiten Durchgang oder versetze die Pausen.|Your goal is to get filthy rich. The first shipment goes to the biscuit factory. Karl needs a clear path to the packing table. Build a second doorway or stagger breaks.|Ton but est de devenir riche à millions. La première livraison va à la biscuiterie. Karl doit pouvoir rejoindre la table d’emballage. Ouvre un second passage ou décale les pauses.|Il tuo obiettivo è diventare ricco sfondato. La prima consegna va al biscottificio. Karl ha bisogno di strada libera fino al banco d’imballaggio. Apri un secondo passaggio o scagliona le pause.|Tu objetivo es forrarte. La primera entrega va a la fábrica de galletas. Karl necesita paso libre hasta la mesa de embalaje. Abre otro paso o escalona las pausas.|目標は大金持ちになること。最初の納品先はビスケット工場です。カールが梱包台に行けるよう、出入口をもう一つ作るか、休憩時間をずらしましょう。|你的目标是富得流油。第一批货要送到饼干厂。给卡尔留条通往包装台的路吧。再开一道门，或让大家错峰休息。
+Links findest du die Bauleiste. Unter Werke siehst du die Nachbarn. Mit einer Übernahme kannst du im Fuhrpark eigene Transporte einrichten.|The build toolbar is on the left. Open Plants to see your neighbors. Buy a plant, then set up your own routes under Fleet.|La barre de construction est à gauche. Ouvre Usines pour voir tes voisins. Après un rachat, organise tes transports dans Flotte.|La barra di costruzione è a sinistra. Apri Stabilimenti per vedere i vicini. Dopo un’acquisizione puoi organizzare i trasporti in Flotta.|La barra de construcción está a la izquierda. En Fábricas verás a los vecinos. Tras comprar una fábrica, podrás organizar transportes en Flota.|左に建設ツールがあります。「工場」で近隣の工場を確認できます。買収したら「車両」で自社輸送を設定しましょう。|左侧是建造栏。打开“工厂”查看邻居。收购工厂后，可在“车队”中安排自己的运输路线。
+Ziehe die Karte, benutze die Pfeiltasten oder scrolle am Rand. Das Mausrad zoomt. Klicke Pressen, Wagen, Lkw oder Büro an. Jedes Fenster ist verschiebbar.|Drag the map, use the arrow keys or move to the edge to scroll. Zoom with the mouse wheel. Click a press, cart, truck or office. You can move any window.|Fais glisser la carte, utilise les flèches ou approche le pointeur du bord. Zoome avec la molette. Clique sur une presse, un chariot, un camion ou le bureau. Toutes les fenêtres se déplacent.|Trascina la mappa, usa le frecce o sposta il cursore sul bordo. La rotella regola lo zoom. Clicca su presse, carrelli, camion o ufficio. Puoi spostare ogni finestra.|Arrastra el mapa, usa las flechas o acerca el puntero al borde. La rueda controla el zoom. Pulsa una prensa, una carretilla, un camión o la oficina. Puedes mover todas las ventanas.|地図をドラッグするか、矢印キーを使うか、画面の端にカーソルを寄せて移動します。ホイールで拡大縮小。プレス機、台車、トラック、社長室をクリックしてみましょう。各ウィンドウは移動できます。|拖动地图、使用方向键或将鼠标移到屏幕边缘来移动视角。滚轮可以缩放。试试点击冲床、手推车、卡车或办公室。每个窗口都能拖动。
+Leertaste pausiert. Esc schließt Fenster oder beendet den Bau. Der Kalender enthält die Spielstände.|Space pauses the game. Esc closes a window or exits build mode. Find saved games in the calendar.|Espace met le jeu en pause. Échap ferme une fenêtre ou quitte la construction. Les sauvegardes sont dans le calendrier.|Spazio mette in pausa. Esc chiude la finestra o termina la costruzione. I salvataggi sono nel calendario.|Espacio pausa el juego. Esc cierra una ventana o termina la construcción. Las partidas guardadas están en el calendario.|スペースキーで一時停止。Escでウィンドウを閉じるか建設を終了します。セーブデータはカレンダーにあります。|空格键暂停。Esc 关闭窗口或结束建造。日历中可管理存档。
+Finanzen|Finances|Finances|Finanze|Finanzas|財務|财务
+Werke|Plants|Usines|Stabilimenti|Fábricas|工場|工厂
+Streik|Strike|Grève|Sciopero|Huelga|ストライキ|罢工
+Stillstand|Downtime|Arrêt|Fermo|Parada|稼働停止|停工
+noch {0} s|{0} s left|Encore {0} s|Ancora {0} s|Quedan {0} s|残り{0}秒|还剩 {0} 秒
+{0} wartet|{0} is waiting|{0} attend|{0} aspetta|{0} espera|{0}が待機中|{0}正在等候
+Soforthilfe|Emergency aid|Secours immédiat|Pronto intervento|Ayuda urgente|緊急対応|紧急救援
+Verhandeln|Negotiate|Négocier|Negozia|Negociar|交渉|谈判
+`)

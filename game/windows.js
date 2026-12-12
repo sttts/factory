@@ -1,0 +1,473 @@
+'use strict'
+
+const titles = {
+  production:'Materialfluss · Stammwerk',
+  stats:'Betriebsstatistik',
+  trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',clock:'Kalender und Spielstand',crew:'Belegschaft',
+  press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
+  market:'Einkauf und Absatz',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
+  hire:'Bewerbungspost',object:'Eigenschaften',restart:'Neue Firma',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
+  overlays:'Betriebsansichten',product:'Produkte',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
+}
+
+function button(label,command,disabled=false) {
+  return '<button data-action="'+command+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+}
+function row(left,right) { return '<div class="row"><span>'+left+'</span><b>'+right+'</b></div>' }
+function group(...items) { return '<div class="group">'+items.join('')+'</div>' }
+function meter(value) { return '<div class="meter"><i style="width:'+Math.max(0,Math.min(100,value))+'%"></i></div>' }
+function paragraph(text) { return '<p>'+text+'</p>' }
+function link(label,panel) { return button(label,'panel:'+panel) }
+function choices(list,current,key,suffix='') {
+  return group(...list.map(v=>button((current===v?'✓ ':'')+v+suffix,key+':'+v,current===v)))
+}
+
+let selected=null, issue=0, personIndex=0, staffPage=0
+function pressPanel(s,index) {
+  const p=s.presses[index]
+  if(p.removed) return paragraph('Der Auftrag wartet auf eine neue Presse.')+button('Neue Presse · 160 M','tradePress',s.money<160)
+  return row(p.state,p.made+' / '+(s.job?.qty||p.made))+
+    row('Zustand',Math.ceil(p.health)+' %')+meter(p.health)+row('Auslastung',utilization(p)+' %')+
+    row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+link('Materialfluss','production')+
+    row('Ausschuss',p.scrap||0)+row('Bedienung',employee(s,index)?.name||'Unbesetzt')+
+    (s.product?link('Vorfertigung · '+unitMark(partsCost(s,s.product))+' Zukauf je Stück','parts'):'')+
+    (p.state==='Wartet auf Personal'?link('Zur Belegschaft','crew'):'')+
+    (s.cart.stopped?paragraph((employee(s,2)?.name||'Der Transport')+' kommt nicht durch die Tür.'): '')+
+    (p.state==='Material fehlt'?link('Zum Einkauf','market'):'')+
+    group(button('Wartung · 12 M','service',p.service>0||p.health>=99||s.money<12),
+      button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
+      button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'))+
+    (p.auto?row('Automatisch warten unter',choices([10,20,40],p.threshold||20,'threshold',' %')):'')+
+    button('Verkauf prüfen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0)
+}
+
+// The banker and inspector have their own portraits. Eyebrows and posture reflect the decision.
+function official(role,pleased) {
+  const bank=role==='bank'
+  const hat=bank?'<path fill="#243849" d="M22 22L17 4Q38 -2 58 5L54 22M10 22Q39 16 66 22Q39 29 10 22Z"/><path fill="#ba5143" d="M21 15Q36 11 55 15L54 20Q37 17 22 20Z"/>':
+    '<path fill="#55716a" d="M14 21Q10 10 19 8L57 4Q68 10 59 20L57 25L16 25Z"/><path fill="#344346" d="M17 20Q46 16 67 21Q65 26 58 26L17 24Z"/><circle fill="#ffc94c" cx="39" cy="13" r="4"/>'
+  return '<svg class="official" viewBox="0 0 76 82" aria-hidden="true" stroke="#1b3042" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+
+    '<path fill="'+(bank?'#283f57':'#677f69')+'" d="M2 85Q4 62 25 61H51Q72 64 74 85Z"/><path fill="#fff5da" d="M23 60L37 82L55 60"/><path fill="#c75536" d="M30 67L36 74L33 84H43L40 74L46 67Z"/>'+
+    '<path fill="#ffc493" d="M17 26Q8 23 10 37L15 41Q10 58 30 65Q51 72 61 54L59 42Q68 39 64 30L59 31L57 17L21 16Z"/>'+
+    '<path d="M19 30L31 '+(pleased?27:33)+'M45 '+(pleased?27:33)+'L56 30" stroke-width="3"/>'+
+    '<path fill="#fff7de" d="M18 34H33V39Q26 47 19 39ZM43 34H58L57 39Q50 47 43 39Z"/><path d="M33 36H43"/>'+
+    '<path d="M27 35V38M49 35V38" stroke-width="3"/><path d="M37 37Q48 46 36 45" fill="#ed9676"/>'+
+    (bank?'<path fill="#785337" d="M37 46Q30 42 21 51Q31 54 37 49Q47 55 55 51Q46 43 37 46Z"/>':'')+
+    '<path fill="none" stroke-width="2.4" d="M30 55Q38 '+(pleased?62:49)+' 46 55"/>'+hat+'</svg>'
+}
+function speech(art,name,text) {
+  return '<div class="speech">'+art+'<div><b>'+name+'</b><p>„'+text+'“</p></div></div>'
+}
+function bankPanel(s) {
+  const c=s.credit, score=creditScore(s), rate=loanRate(s), limit=loanLimit(s)
+  const bill=c?Math.min(c.installment,s.debt)+interestFor(s.debt,c.rate):0
+  const quote=s.missed?'Die ausgefallenen Raten kosten Sie Punkte. Jede Sondertilgung senkt Ihre Zinslast.':
+    s.money<0?'Erst die Löhne sichern. Dann reden wir über den goldenen Wasserhahn.':
+    c?'Für Zinsen bekommen Sie von uns jeden Monat eine Quittung. Für Vertrauen leider keinen Rabatt.':
+    'Die Kasse ist gut gefüllt. Ich nehme Ihnen gern ein wenig von der Sorge ab.'
+  return speech(official('bank',score>=75),'Bankdirektor Zinsfuß',quote)+
+    row('Bonität',score+' / 100')+meter(score)+
+    row('Marktzins + Aufschlag',s.baseRate+' % + '+(rate-s.baseRate)+' Punkte')+
+    row('Neuer Jahreszins',rate+' %')+
+    (c? '<hr>'+row('Restschuld',mark(s.debt))+row(c.fixed?'Festzins':'Variabler Zins',c.rate+' %')+
+      row('Rate im '+dateAt(s.month+1),unitMark(bill))+row('Davon Zinsen',unitMark(interestFor(s.debt,c.rate)))+
+      row('Ausgefallene Raten',s.missed)+
+      (c.fixed?'':paragraph('Nächste Anpassung im '+dateAt(s.month+3-s.month%3)+'. Die Rate ist bis dahin eine Schätzung.'))+
+      group(...[...new Set([Math.min(50,s.debt),s.debt])].map(n=>button('Tilgen · '+mark(n),'pay:'+n,s.money<n)))+
+      button('Umschulden · '+rate+' % fest · 5 M','refinance',s.money<5)+
+      paragraph('Neuer Tilgungsplan über bis zu 36 Monate. Die Gebühr kann die Bonität verändern.'):
+      row('Verfügbarer Kreditrahmen',mark(limit))+
+      paragraph('Bis zu 36 Monate. Festzins bleibt gleich, variabler Zins ändert sich vierteljährlich.')+
+      [...new Set([100,300,1000,3000,12000,limit].filter(n=>n>0&&n<=Math.max(300,limit)))].sort((a,b)=>a-b).map(n=>
+        row('<strong>'+mark(n)+'</strong><br><small>Erste Rate '+unitMark(Math.ceil(n/36)+interestFor(n,rate))+'<br>Gesamtzins '+unitMark(financeCost(n,rate))+'</small>',
+        group(button('Fest','fixed:'+n,n>limit),button('Variabel','variable:'+n,n>limit)))).join('')+
+      paragraph('Erste Rate im '+dateAt(s.month+1)+'. Alle Beispiele bei gleichbleibendem Zinssatz.'))+
+    paragraph('Rücklagen stärken die Bonität. Schulden und verpasste Raten erhöhen den Aufschlag.')+
+    group(link('Zahlungskalender','cash'),link('Statistik','stats'))
+}
+function statsPanel(s) {
+  const list=s.history||[]
+  if(!list.length) return paragraph('Der erste Monatsabschluss erscheint im '+dateAt(s.month+1)+'.')+link('Zur Kasse','account')
+  const history=list.slice().reverse()
+  const chart=(key,label,format)=>{
+    const hi=Math.max(0,...history.map(m=>m[key])),lo=Math.min(0,...history.map(m=>m[key]))
+    const y=n=>3+49*(hi-n)/(hi-lo||1),width=336/Math.max(12,history.length)
+    const bars=history.map((m,i)=>{
+      const value=m[key]
+      const text=value===null?'Keine Produktion':format(value)
+      return '<rect x="'+(336-width*(history.length-i)+1)+'" width="'+(width-2)+'" y="'+y(Math.max(0,value))+'" height="'+Math.max(1,Math.abs(y(value)-y(0)))+'" fill="'+(value<0?'#af3c28':'#118078')+'"><title>'+dateAt(m.month)+' · '+text+'</title></rect>'
+    })
+    return row(label,list[0][key]===null?'–':format(list[0][key]))+
+      '<svg class="history" viewBox="0 0 336 56" role="img" aria-label="'+label+'">'+bars.join('')+
+      '<path stroke="#413623" d="M0 '+y(0)+'H336"/></svg>'
+  }
+  return row('Monatsabschlüsse',(list.length>1?dateAt(history[0].month)+' – ':'')+dateAt(list[0].month))+
+    chart('profit','Gewinn vor Steuern',unitMark)+chart('unitCost','Ausgaben je Stück',unitMark)+
+    chart('productivity','Stück je Beschäftigten',n=>cents.format(n))+chart('down','Stillstand der Hauptlinie',n=>cents.format(n)+' s')+
+    row('Zuletzt verpackt',list[0].units+' Stück')+
+    paragraph('Verbuchte Einnahmen minus Ausgaben. Stückkosten beziehen sich auf die im Monat verpackte Menge. Vorkäufe und spätere Zahlungen verschieben das Ergebnis.')+
+    paragraph('Stillstand zählt pro Sekunde einmal, wenn eine benötigte Presse wartet, ausfällt oder gewartet wird.')+link('Zur Kasse','account')
+}
+
+let marketIndex=null
+function priceChart(s,i) {
+  const history=s.sales.filter(r=>Number.isFinite(r.prices?.[i])&&Number.isFinite(r.costs?.[i])).slice().reverse()
+  if(history.length<2) return paragraph('Der Preisverlauf erscheint im nächsten Monat.')
+  const max=Math.max(...history.map(r=>r.prices[i]))*1.1
+  const curve=(name,color)=>{
+    const points=history.map((r,j)=>(6+j*288/(history.length-1))+','+(80-76*r[name][i]/max))
+    return '<polyline points="'+points.join(' ')+'" stroke="'+color+'" stroke-width="2.6" fill="none"/>'
+  }
+  return '<svg viewBox="0 0 300 84" role="img" aria-label="Absatzpreis und Materialpreis im Monatsvergleich">'+
+    '<rect x="1" y="1" width="298" height="82" rx="4" fill="#fffae9" stroke="#674a29"/>'+
+    [20,40,60].map(y=>'<path d="M5 '+y+'h290" stroke="#b09b7755"/>').join('')+
+    curve('prices','#057262')+curve('costs','#b13d24')+'</svg>'+
+    row('<small style="color:#057262">● Verkauf</small> · <small style="color:#b13d24">● Einkauf</small>',history.length+' Monate')
+}
+
+function marketPanel(s) {
+  const i=marketIndex??s.product, p=products[i]
+  const unitPrice=offer(s,i)
+  return group(link('Produktkatalog','catalog'),link('Gleisanschluss','rail'))+(s.skills.length>1?group(...s.skills.map(k=>button(products[k].name,'marketItem:'+k,i===k))):'')+
+    row('Lagerplätze frei',storage(s).free)+row('Einkauf',p.material)+row('Vorrat',s.stock[i]+' Stück')+row('Angebot',s.available[i]+' Stück')+
+    row('Stückpreis',unitMark(unitPrice))+row('Lieferant',vendors[s.vendor])+
+    group(...vendors.map((v,k)=>button(v+(k===s.embargo?' · pleite':''),'vendor:'+k,k===s.embargo||k===s.vendor)))+
+    (s.purchase?paragraph(s.purchase.qty+' × '+products[s.purchase.product].material+
+      (s.purchase.arrives>s.time?' unterwegs. Lieferung in '+Math.ceil(s.purchase.arrives-s.time)+' s.':' wartet an der Rampe.'))+
+      (s.purchase.arrives<=s.time?link('Anlieferung prüfen','crew'):''):
+    group(...[12,36,72].map(n=>button(n+' für '+mark(Math.ceil(n*unitPrice)),'buy:'+n,
+      n>storage(s).free||n>s.available[i]||s.money<Math.ceil(n*unitPrice)||s.vendor===s.embargo))))+
+    group(button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy'),link('Lager','storage'))+
+    '<hr>'+row('Nachfrage',Math.round(s.demand*100)+' %')+row('Tagespreis',unitMark(s.prices[i]))+
+    priceChart(s,i)+group(link('Aufträge','product'),link('Verkauf','order'))
+}
+
+function orderLabel(o) {
+  if(o.internal) return o.qty+' × Eigenbedarf'
+  return o.qty+' × '+unitMark(o.price)+' · '+(o.spot?'Sofortverkauf':dateAt(o.due))
+}
+function reservation(s) {
+  const o=s.nextOrder
+  return o?'<div class="reserved"><b>Vorgemerkt · '+products[o.product].name+'</b><br>'+o.name+'<br>'+orderLabel(o)+'</div>':''
+}
+function productPanel(s) {
+  const committed=s.nextOrder?.tender
+  return reservation(s)+paragraph(committed?'Der Zuschlag aus der Ausschreibung ist verbindlich.':s.nextOrder?'Ein neues Angebot ersetzt die Vormerkung.':s.job?'Der laufende Auftrag hat Vorrang. Wähle schon jetzt den Folgeauftrag.':'Wähle ein freigeschaltetes Produkt.')+
+    row('Marktangebote',dateAt(s.month))+link('Produktkatalog','catalog')+
+    s.contracts.map((o,i)=>{
+      const ready=s.skills.includes(i),next=s.nextOrder
+      if(!ready) return ''
+      const same=next&&next.product===i&&!next.spot&&next.price===o.price&&next.name===o.name&&next.qty===o.qty&&next.due===o.due
+      return row(button(products[i].name,'catalog:'+i)+'<small>'+orderLabel(o)+'</small>',
+        group(button(committed?'Belegt':same?'Vorgemerkt':next?'Ersetzen':'Annehmen','accept:'+i,committed||same),
+          button('Sofort · '+unitMark(s.prices[i]),'spot:'+i,committed||next?.product===i&&next.spot&&next.price===s.prices[i])))
+    }).join('')+paragraph('Sofortverkauf liefert 24 Stück zum Marktpreis. Zahlung bei Abholung.')+button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder')
+}
+function labPanel(s) { return labLinks(s)+techTree(s) }
+
+function personnelFace(w) {
+  return '<img class="mug" src="'+portrait(w.look,w.serial)+'" alt="">'
+}
+function paperPanel(s) {
+  const n=s.news.find(n=>n.month===issue)||s.news[0]
+  return '<h2>Blechstädter Tageblatt</h2><div class="folio">'+dateAt(n.month)+' · Morgenausgabe · Nr. '+(n.month+1)+'</div>'+
+    '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+'</div>'+
+    '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
+    paragraph(n.lead||n.ticker||n.forecast)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
+    (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
+    '<h4>Lokales</h4>'+paragraph(n.humor)+'</article>'+
+    '<article><h4>Geld & Handel</h4>'+official('bank',n.rate<5)+paragraph(n.forecast)+
+    row('Marktzins',n.rate+' %')+row('Nachfrage',n.demand+' %')+group(link('Markt','market'),link('Hausbank','bank'))+
+    (n.idea>=0?'<h4>Technik · '+research[n.idea][0]+'</h4>'+paragraph('Die Technik für '+products[n.idea].name+' ist in Reichweite. '+mark(n.ideaCost??research[n.idea][2])+' veranschlagt das Labor.')+button('Zum Labor','catalog:'+n.idea):n.progress?'<h4>Aus dem Labor</h4>'+paragraph(n.progress)+link('Zum Labor','lab'):'')+
+    (n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
+    '</article></div>'+link('Prüfbericht','audit')
+}
+let personSerial=null, staffJob='', staffSort='Eintritt', fireSerial=null
+function department(w) {
+  return w.serial<9&&crew[w.serial][1]===w.job?duties[w.serial]:w.job
+}
+function staffPanel(s) {
+  const list=s.workers.map((w,i)=>({w,i})).filter(({w})=>!staffJob||department(w)===staffJob)
+  if(staffSort==='Name') list.sort((a,b)=>a.w.name.localeCompare(b.w.name,'de'))
+  if(staffSort==='Können') list.sort((a,b)=>b.w.ability-a.w.ability)
+  if(staffSort==='Wartezeit') list.sort((a,b)=>(b.w.agent?.totalWait||0)-(a.w.agent?.totalWait||0))
+  const pages=Math.max(1,Math.ceil(list.length/10))
+  staffPage=Math.max(0,Math.min(staffPage,pages-1))
+  const first=staffPage*10
+  const pager=pages===1?'':'<div class="pager">'+button('«','firstStaff',!first)+button('‹ Zurück','prevStaff',!first)+
+    '<span>'+(staffPage+1)+' / '+pages+'</span>'+button('Weiter ›','nextStaff',staffPage+1===pages)+button('»','lastStaff',staffPage+1===pages)+'</div>'
+  return row(s.workers.length+' Beschäftigte · '+(s.shiftSize??s.workers.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
+    group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'))+
+    (s.vacancies?'<div class="dismiss"><b>Hier steht die Arbeit</b><br>'+s.vacancies+'<br>Öffne eine Akte und ändere den Arbeitsplatz.</div>':'')+
+    '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
+    choices(['Eintritt','Name','Können','Wartezeit'],staffSort,'staffSort')+
+    pager+
+    (list.slice(first,first+10).map(({w,i})=>row(personnelFace(w)+'<b>'+w.name+'</b><br><small>'+w.job+' · '+traits[w.trait]+' · '+w.ability+'/5'+
+      (staffSort==='Wartezeit'?' · '+Math.floor(w.agent?.totalWait||0)+' s':'')+'</small>',button('Akte','worker:'+i))).join('')||paragraph('In dieser Abteilung arbeitet noch niemand.'))
+}
+function bargainingPanel(s) {
+  if(!s.union) return ''
+  const w=spokesperson(s)
+  const pact=activePact(s)
+  if(pact) return speech(personnelFace(w),w.name+' · Tarifvertrag','Abgemacht. Bis '+dateAt(pact.until-1)+' gilt ein Mindestlohn von '+pact.wage.toLocaleString('de-DE')+' %'+(pact.meal?' und ein warmes Mittagessen.':'.'))
+  if(s.delayUntil>s.month) return speech(personnelFace(w),w.name+' · Gewerkschaft','Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')
+  const action=meal=>{
+    const a=wageProposal(s,meal)
+    return button((meal?'4 % mehr + Mittagessen · '+mark(a.cost)+' einmalig':'8 % mehr Lohn')+' · '+mark(a.monthly)+'/Monat','pact:'+(meal?'meal':'raise'),meal&&a.cost>s.money)
+  }
+  return speech(personnelFace(w),w.name+' · '+(s.strike?'Streik!':'Gewerkschaft'),s.hours>8?s.hours+' Stunden am Stück schafft hier nur die Stechuhr.':'Die Dosen werden voller. Wann sind unsere Lohntüten dran?')+
+    paragraph('Sechs Monate Lohnbindung und Arbeitsfrieden. Mit Essen steigt die Stimmung stärker.')+
+    group(action(false),action(true),s.delayUntil===undefined?button('Einen Monat vertagen · −8 Stimmung, dann Streik','pact:delay'):'')
+}
+function shiftPanel(s) {
+  const minimum=activePact(s)?.wage||0
+  return bargainingPanel(s)+row('Lohnniveau · '+s.wage.toLocaleString('de-DE')+' %',mark(payroll(s))+' / Monat')+
+    group(...[75,100,125,150].map(n=>button(n+' %','wage:'+n,n===s.wage||n<minimum)))+
+    row('Schichtlänge','Stunden')+choices([6,8,10,12],s.hours,'hours')+'<hr>Rauchen'+choices(['Halle','Hof','Verbot'],s.smoking,'smoking')+
+    group(button(s.talks?'Pausen versetzen':'Gemeinsame Pause','talks'),button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
+    row('Stimmung',s.mood+' %')+meter(s.mood)+paragraph('Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.')
+}
+function mailPanel(s) {
+  const seen=new Set()
+  return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+
+    (s.mailReply?speech(personnelFace(s.mailReply),s.mailReply.name,s.mailReply.text):'')+
+    (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
+    (s.plots?group(button('Gruppe einstellen · 10','groupHire:10'),button('Gruppe einstellen · 50','groupHire:50')):'')+
+    s.applicants.map((w,i)=>{
+      const letter=application(w)
+      const unique=!seen.has(letter)
+      const more='Ich komme aus der Abteilung '+w.job+'. '+['Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.','Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.','Ein trockener Platz im Hof genügt mir als Pausenraum.','Mein Zeugnis ist alphabetisch sortiert.','Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.'][w.trait]
+      const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
+      seen.add(body)
+      return '<div class="letter">'+personnelFace(w)+'<b>'+w.name+'</b> · '+w.job+'<br>'+traits[w.trait]+' · Erfahrung '+w.ability+'/5'+paragraph(body)+
+        row('Grundlohn pro Monat',unitMark(w.wage))+
+        group(button('Einstellen','hire:'+i,s.workers.length>=staffLimit(s)),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
+    }).join('')
+}
+function workerPanel(s) {
+  const w=s.workers.find(a=>a.serial===personSerial)
+  if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
+  return '<div class="letter dossier">'+personnelFace(w)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
+    paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+'</div>'+
+    (w.pastime?row(activityName(w),Math.floor(s.time-w.idleSince)+' s Leerlauf'):
+      w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor(w.agent.totalWait)+' s'):paragraph(w.sick?'Krankgeschrieben':w.training?'Im Lehrgang':w.onDuty===false?'Schichtfrei':w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':''))+
+    group(button('In der Halle zeigen','focusWorker',w.onDuty===false),link('Verkehr','overlays'))+
+    row('Arbeitsplatz',w.job)+choices(jobs,department(w),'assign')+
+    button('Lehrgang · 1 Monat · 16 M','training',w.ability>=5||w.training||s.money<16)+
+    (fireSerial===w.serial?'<div class="dismiss">'+paragraph(w.name+' wirklich entlassen? Der Arbeitsplatz muss neu besetzt werden.')+
+      group(button('Ja, entlassen','dismiss:'+w.serial,s.workers.length<=1),button('Abbrechen','cancelDismiss'))+'</div>':
+      button('Kündigung prüfen','fire',s.workers.length<=1))
+}
+
+function panelText(id,s) {
+  if(isNetworkPanel(id)) return networkPanel(id,s)
+  const j=s.job, p=products[s.product]
+  if (id.startsWith('trade')) {
+    const press=s.presses[+id.slice(-1)]
+    return paragraph(press.name+' verkaufen? Der laufende Auftrag benötigt beide Pressen. Das Fundament und vorhandene Teile bleiben erhalten.')+
+      button('Jetzt verkaufen · '+mark(pressResale(press)),'tradePress',press.service>0||press.removed)
+  }
+  if (id.startsWith('press')) return pressPanel(s,+id.slice(-1))
+  switch(id) {
+    case 'cart':
+      return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+row('Transport',employee(s,2)?.name||'Unbesetzt')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor(s.cart.waits)+' s')+
+        paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
+        group(button('Durchgang · 25 M','construct:door',s.money<25||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))
+    case 'build':
+      return group(link('Grundstücke','district'),link('Ansichten','overlays'),link('Vorfertigung','parts'),link('Produktkatalog','catalog'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
+        '<hr><div class="palette">'+Object.entries(buildables).map(([k,[name,cost]])=>{
+          const tech=(departments[k]||devices[k])?.[2]
+          return tech!=null&&!hasTech(s,tech)?techLink(tech,name+' · Labor'):button(name+' · '+cost,'construct:'+k,s.money<cost)
+        }).join('')+'</div>'+
+        paragraph('Ziehe Wege, Zäune, Leitungen und Hallenflächen mit der Maus. R dreht. Esc beendet den Bau. Zum Verkauf auf das Objekt klicken.')
+    case 'district': return districtPanel(s)
+    case 'stats': return statsPanel(s)
+    case 'production': return productionPanel(s)
+    case 'overlays': return group(...['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze'].map(mode=>button(mode,'overlay:'+mode)))+
+      group(link('Materialfluss & Engpässe','production'),link('Hafen & Umwelt','water'))+paragraph('Oben am Gerät steht der Zustand, unter 20 % rot. Der blaue Balken zeigt die zuletzt gemessene Auslastung.')+
+      row('Abgase',s.fumes+' %')+row('Hitze',(s.heat||0)+' %')+row('Angeschlossene Absaugungen',ventilation(s))+
+      row('Ohne Abzug',uncovered(s).length)+row('Zaunfelder in einer Reihe',protection(s)+' / 3')+
+      paragraph('Mindestens drei zusammenhängende Zaunfelder entlang der markierten Staplerspur bauen.')+
+      paragraph('Pro Abgasquelle eine Absaugung im Umkreis von fünf Feldern. Leitungen müssen bis zum Schornstein reichen.')
+    case 'object': return !selected||!s.objects.includes(selected)?'Objekt verkauft.':
+      row(buildables[selected.type][0],dateAt(selected.age))+row('Zustand',Math.ceil(selected.health)+' %')+
+      (selected.type==='press'||departments[selected.type]?row('Auslastung',utilization(selected)+' %')+link('Materialfluss','production'):'')+
+      (selected.type==='dock'?choices(['Eingang','Versand','Beides'],selected.mode,'dock')+
+        paragraph(dockReady(s,selected)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
+      (selected.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
+      lineInfo(s,selected)+equipmentDetails(s,selected)+paragraph('Der Verkauf entfernt die Funktion für alle folgenden Aufträge.')+button('Verkaufen · '+mark(valueOf(s,selected)),'sell',selected.type==='buffer'&&rackLoad(s,selected)>0)
+    case 'lab': return labPanel(s)
+    case 'market': return marketPanel(s)
+    case 'storage': return row('Lagerbelegung',storage(s).used+' / '+storage(s).capacity)+
+      group(link('Materialfluss','production'),button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]))+
+      products.map((p,i)=>componentStock(s,i)).join('')+Object.keys(departments).map(type=>partInventory(s,type)).join('')+
+      (products.map((p,i)=>s.stock[i]?row(p.material+' · '+s.stock[i],button('Verkaufen · '+freeStock(s,0,i),'stock:'+i,!freeStock(s,0,i))):'').join('')||
+      'Der Materialvorrat ist aufgebraucht.')
+    case 'product': return productPanel(s)
+    case 'bank': return bankPanel(s)
+    case 'paper': return paperPanel(s)
+    case 'archive': return s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||'Noch keine Meldungen.'
+    case 'tax': return paragraph('Wie viel der Einnahmen meldest du am Jahresende? Falsche Angaben können zu Nachzahlungen und einer Geldstrafe führen.')+
+      choices([100,90,75,50],s.declaration,'declare',' %')+row('Jahresumsatz',mark(s.revenue))+
+      row('Steuer bei vollen Angaben',mark(Math.max(0,s.revenue-s.expenses)*.18))+
+      row('Laut Erklärung',mark(Math.max(0,s.revenue*s.declaration/100-s.expenses)*.18))+
+      s.taxes.slice(-5).reverse().map(t=>row(t.year,mark(t.declared)+' · offen '+mark(t.hidden))).join('')
+    case 'audit':
+      return speech(official('audit',!s.lastAudit?.fault),'Prüfer Ernst Recht',s.checks.some(c=>problems(s)[c.authority])?'Ihre Frist läuft. Der Kalender kennt keine Überstunden.':'Ich sehe mir die Halle an. Die Schnittchen können warten.')+
+        (s.lastAudit?paragraph(s.lastAudit.authority+' · '+(s.lastAudit.fault||'Ohne Beanstandung.')):'Noch keine Prüfung.')+
+        s.checks.map(c=>paragraph('Frist bis '+dateAt(c.due)+' · '+(problems(s)[c.authority]||'Behoben'))).join('')+'<hr>'+
+        Object.entries(problems(s)).map(([k,v])=>row(k,v||'In Ordnung')).join('')+group(link('Steuererklärung','tax'),link('Sicherheit','overlays'),link('Hafen & Umwelt','water'),link('Bauen','build'))
+    case 'crew': return staffPanel(s)
+    case 'shift': return shiftPanel(s)
+    case 'hire': return mailPanel(s)
+    case 'worker': return workerPanel(s)
+    case 'cash': {
+      const c=forecastCash(s)
+      return row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
+        row('Zahlungseingänge',mark(c.receipts))+row('Löhne',mark(-payroll(s)))+
+        row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',mark(-c.interest))+
+        row('Tilgung',mark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+
+        '<hr>'+row('Voraussichtlich verfügbar',mark(c.next))+paragraph('Vor weiteren Einkäufen und laufenden Aufträgen.')+
+        group(link('Kasse','account'),link('Bank','bank'))
+    }
+    case 'estimate': {
+      const o=j||s.nextOrder||s.contracts[s.product]
+      const e=orderCost(s,o)
+      const b=s.lastBill
+      return row(o.name,o.qty+' × '+products[o.product].name)+
+        row('Kalkulation bei '+e.months+' Monaten',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
+        row('Lohnanteil',mark(-e.labour))+row('Energieanteil',mark(-e.energy))+row('Fracht und Wartung',mark(-e.transport-e.upkeep))+
+        row('Vor Zinsen und Steuern',mark(e.net))+
+        (b?'<hr>'+row('Letzte Lieferung',b.qty+' Stück')+row('Rechnungsbetrag',mark(b.income))+
+          row('Verzugsabzug',mark(Math.max(0,b.penalty)))+row('Eingang',dateAt(b.due))+
+          row('Betriebsausgaben seit voriger Lieferung',mark(b.costs)):'')+link('Zahlungskalender','cash')
+    }
+    case 'order':
+      return group(link('Materialfluss & Engpässe','production'),button('Produktkatalog','catalog:'+s.product))+(j?row(j.name,p.name)+row('Verladen',s.delivered+' / '+j.qty)+meter(s.delivered/j.qty*100)+
+        row('Stückpreis',unitMark(j.price))+row('Liefertermin',j.spot?'Offen':dateAt(j.due))+(j.spot||j.extended?'':button('Frist +3 Monate · Preis −8 %','extend'))+row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
+        row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load)+
+        (s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):''):
+        paragraph('Alle Stücke verladen. Der nächste Auftrag kann beginnen.'))+
+        (s.freight||[]).map(c=>row('Seitentor · Linie '+c.line,c.qty+' × '+products[c.product].name)).join('')+
+        reservation(s)+orderExtras(s)+group(link('Kalkulation','estimate'),link('Angebote','product'),link('Material','market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
+    case 'account':
+      return row('Verfügbar',mark(s.money))+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
+        group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
+        s.accounts.map(a=>row('Eingang '+dateAt(a.month),mark(a.amount))).join('')+
+        s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,mark(a.amount))).join('')
+    case 'office': {
+      const capital=wealth(s),tier=officeTier(capital),next=officeThresholds[tier]
+      const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
+      return speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
+        (upgrade?row('Ab '+mark(upgrade.at),upgrade.name):'')+
+        group(button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss'))+'<hr>'+
+        row('Direktion',officeRewards[tier])+
+        (next?row('Ab '+mark(next),officeRewards[tier+1]):paragraph('Im Tresor ist kein Platz mehr.'))+
+        row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+row('Aufträge',s.deliveries)+
+        row('Schulden',mark(s.debt))+group(link('Kasse','account'),link('Bank','bank'),link('Forschung','lab'))
+    }
+    case 'welcome': return paragraph('Ein früherer Spielstand liegt bereit.')+
+      group(button('Letzte Automatik','autosave',!readSlot('autosave')),button('Manueller Stand','load',!readSlot('manual')),
+        button('Neue Firma','reset'))
+    case 'clock':
+      return row('Spielzeit',dateAt(s.month))+row('Tempo',speed+'×')+paragraph('Ein Spieljahr dauert bei Normaltempo sechs Minuten.')+
+        group(button('Speichern','save'),button('Laden','load'),button('Letzte Automatik','autosave'),button('Export','export'),button('Import','import'),link('Neue Firma','restart'))
+    case 'lost': return paragraph('Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.')+button('Neu beginnen','reset')
+    case 'restart': return paragraph('Diese Firma aufgeben und von vorn anfangen?')+button('Neu beginnen','reset')
+    default:
+      return paragraph('Dein Ziel ist, stinkreich zu werden. Die erste Lieferung geht an die Keksfabrik. Karl braucht freie Bahn zum Packtisch. Baue einen zweiten Durchgang oder versetze die Pausen.')+
+        paragraph('Links findest du die Bauleiste. Unter Werke siehst du die Nachbarn. Mit einer Übernahme kannst du im Fuhrpark eigene Transporte einrichten.')+
+        paragraph('Ziehe die Karte, benutze die Pfeiltasten oder scrolle am Rand. Das Mausrad zoomt. Klicke Pressen, Wagen, Lkw oder Büro an. Jedes Fenster ist verschiebbar.')+
+        paragraph('Leertaste pausiert. Esc schließt Fenster oder beendet den Bau. Der Kalender enthält die Spielstände.')+
+        group(link('Finanzen','account'),link('Forschung','lab'),link('Ansichten','overlays'),link('Werke','region'),link('Vorfertigung','parts'))
+  }
+}
+
+// A wide window pushes older windows into a reachable strip instead of burying their title bars.
+function arrangeDesk() {
+  const wins=[...panels.children],area=world.parentElement
+  const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight
+  if(panels.layoutKey===key) return
+  panels.layoutKey=key
+  let tray=$('#deskTray')
+  if(!tray) {
+    tray=document.createElement('nav')
+    tray.id='deskTray'
+    area.append(tray)
+  }
+  tray.replaceChildren()
+  let right=10
+  for(const win of wins.reverse()) {
+    const hidden=right>10&&right+win.offsetWidth+98>area.clientWidth
+    win.classList.toggle('stowed',hidden)
+    if(hidden) {
+      const tab=document.createElement('button')
+      tab.textContent=win.querySelector('.title span').textContent
+      tab.onclick=()=>{panels.append(win);arrangeDesk();refreshPanel(win)}
+      tray.append(tab)
+    } else {
+      if(win.style.left) {
+        win.style.left=Math.max(0,Math.min(area.clientWidth-win.offsetWidth,win.offsetLeft))+'px'
+        win.style.top=Math.max(0,Math.min(area.clientHeight-win.offsetHeight,win.offsetTop))+'px'
+      } else win.style.right=right+'px'
+      right+=win.offsetWidth+9
+    }
+  }
+  panels.classList.toggle('crowded',!!tray.children.length)
+}
+function titleArt(win,id) {
+  const keys={
+    production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
+    cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
+    trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',
+    help:'paper',archive:'paper',restart:'clock',lost:'account',object:'build',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
+  }
+  const source=document.querySelector('header [data-panel="'+(keys[id]||id)+'"] canvas')
+  if(!source) return
+  const icon=document.createElement('canvas')
+  icon.width=source.width
+  icon.height=source.height
+  icon.getContext('2d').drawImage(source,0,0)
+  win.querySelector('.title').prepend(icon)
+}
+function updateAlarm(s) {
+  let band=$('#alarmBand')
+  const event=s.incident
+  const vacancies=s.vacancies
+  const openCheck=s.checks.find(c=>problems(s)[c.authority])
+  if(!event&&!s.strike&&!openCheck&&!vacancies) {
+    band?.remove()
+    panels.classList.remove('has-alert')
+    return
+  }
+  if(!band) {
+    band=document.createElement('aside')
+    band.id='alarmBand'
+    band.setAttribute('role','status')
+    band.innerHTML='<strong></strong><span></span><button></button>'
+    world.parentElement.append(band)
+  }
+  panels.classList.add('has-alert')
+  band.querySelector('strong').textContent=event?event.kind+(event.kind==='Feuer'?' · Bodenpresse':''):s.strike?'Streik':openCheck?.authority||'Personal fehlt'
+  band.querySelector('span').textContent=event?'Stillstand · noch '+Math.ceil(event.until-s.time)+' s':s.strike?spokesperson(s).name+' wartet':openCheck?'Frist bis '+dateAt(openCheck.due):vacancies
+  const action=band.querySelector('button')
+  action.disabled=!!event&&s.money<event.cost
+  action.textContent=event?'Soforthilfe · '+mark(event.cost):s.strike?'Verhandeln':openCheck?'Prüfbericht':'Belegschaft'
+  translateTree(band)
+  action.onclick=()=>{
+    if(event&&event===s.incident) respondToIncident(s)
+    else if(!event) openPanel(s.strike?'shift':openCheck?'audit':'crew')
+    updateUI(true)
+  }
+}
+function refreshPanel(win) {
+  if(win.classList.contains('stowed')||win.querySelector('button:active')) return
+  const text=panelText(win.dataset.kind,state)
+  if(text===win.lastText) return
+  const content=win.querySelector('.content')
+  const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
+  content.innerHTML=text
+  translateTree(content)
+  win.lastText=text
+  if(focus) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
+}

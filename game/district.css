@@ -1,0 +1,141 @@
+#tools, #toolcard {
+  position:absolute; top:10px; left:10px; border:2px solid var(--ink); border-radius:8px;
+  background:#f7e1ad; box-shadow:2px 3px #14283b66, inset 0 0 0 1px #fffaf1;
+  overflow:auto; scrollbar-width:thin; max-height:calc(100% - 66px);
+}
+#tools { display:flex; flex-direction:column; padding:3px; gap:2px; width:78px; z-index:2 }
+#tools button { padding:1px; border-width:1.6px; border-radius:4px; display:flex; flex-direction:column; flex:1 0 auto; gap:1px; height:clamp(41px,8vh,64px); font:800 11.5px/1 'Trebuchet MS',system-ui,sans-serif }
+#tools button svg { width:42px; max-height:calc(100% - 13px); filter:drop-shadow(1px 1px 0px #774e2938) }
+#tools button:is(:first-child,:nth-last-child(2)) { background:linear-gradient(#c9f1d8,#83d5c7) }
+#tools button:hover { background:#ffdf8d }
+#tools button.active { background:#49c9b8 }
+#toolcard { left:94px; width:240px; padding:0 6px 6px; z-index:9; max-height:calc(100% - 20px) }
+#toolcard .title { margin:0 -6px 7px; cursor:default; font-size:17px }
+#toolcard button[data-choice]:not([data-choice=close]) { width:100%; margin-top:4px; padding:6px; font-size:14px; justify-content:space-between; text-align:left }
+#toolcard button b { font-size:12px; color:#7a4225 }
+#toolcard button[data-choice=lab] { background:#ebd4ad; color:#5f4c38 }
+.maphead { display:flex; gap:12px; align-items:center; background:#fff9de; border:1px solid #a68c68; padding:6px }
+.maphead svg { width:45px }
+.lot { display:grid; grid-template-columns:52px 1fr 1.65fr; align-items:center; gap:6px; padding:5px 0; border-top:1px solid #c5ac80 }
+.lot.mine { color:#186151 }
+.siteLine { border-left:5px solid; margin:9px 0 0; background:#fffae9; padding:8px 11px 1px; box-shadow:1px 2px #96734251 }
+.bid { background:#ffe2a3; border:1px solid #b68b53; padding:4px 10px 0 }
+.bid p {font-size:13px;margin-top:8px}
+.manager { width:62px; border:1.5px solid var(--ink); background:#c0e0df }
+.window:is(.plant,.region,.fleet,.district,.parts) { width:min(386px,96vw) }
+.window .content button:is([data-action=drive],[data-action=bid],[data-action^="land:"],[data-action^="visit:"]):enabled { background:linear-gradient(#adf2d2,#55c9b4) }
+.window.lab { width:min(698px,97vw) }
+.window.lab .content { background:linear-gradient(90deg,#bd9a5322 1px,transparent 1px),linear-gradient(#bd9a5322 1px,transparent 1px),#f7eac8; background-size:16px 16px }
+.treeIntro { padding:6px 9px; margin-bottom:9px; border-left:4px solid #238a78; background:#fff6da; font-size:14px }
+.tree { position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(7,73px);gap:20px 2.7%;padding:0 2.4%;min-width:543px;height:631px }
+.tree > svg { position:absolute; width:100%;height:100%;pointer-events:none }
+.window .content button.tech { position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px; padding:4px 7px; box-shadow:2px 2px #622e212e,inset 1px 1px #fff9;border-width:2px }
+.window .content button.tech:disabled { filter:none; opacity:1; border-color:#ac8b61; background:linear-gradient(#f6e8cd,#ead6af);color:#614c31 }
+.tech b,.tech span {font-size:12px;line-height:1.06;font-weight:500}
+.tech b {font-weight:800}
+.window .content button.tech.ready {background:#ace4c5;color:#164b46;border-color:#1c776c}
+.window .content button.tech.studying {background:#8acdd3;color:#193e4c;border-color:#1d5560}
+.window .content button.tech.possible {background:linear-gradient(#fff5ad,#ffce60);border-color:#a85c27}
+.window .content button.tech.possible:hover {background:#ffd082; border-color:var(--ink)}
+@media(max-height:730px){#tools button {height:clamp(39px,7.7vh,54px)}}
+@media(max-width:750px){
+  #tools {width:50px;left:4px;top:5px}
+  #tools button {height:39px}
+  #tools button span {display:none}
+  #tools button svg {width:34px;max-height:92%}
+  #toolcard {left:56px}
+}
+
+.tech :is(img,svg) { position:absolute; width:30px; height:30px; right:6px; top:5px; pointer-events:none }
+.tech strong { max-width:calc(100% - 24px); font-size:13px }
+.tech span { max-width:calc(100% - 19px); font-size:11.5px }
+.tech:disabled:not(.ready):not(.studying) :is(img,svg) { filter:sepia(.7);opacity:.7 }
+@media(max-width:680px) { .tech :is(img,svg) { display:none } .tech strong,.tech span {max-width:100%} }
+
+/* The highlighted station controls releases. The diamond marks the observed bottleneck. */
+.window.production { width:min(415px,96vw) }
+.window.production .content { font-size:14px; padding:8px 11px }
+.window.production .content p { margin:3px 0 5px }
+.window.production .treeIntro { margin-bottom:3px; padding-block:4px }
+.window.production .group { margin-block:5px }
+.window.production .flowStep {
+  display:grid; grid-template-columns:1.35fr 1fr .95fr; align-items:center; gap:9px;
+  width:100%; margin:3px 0; padding:3px 8px; text-align:left;
+}
+.flowStep small { display:block; font-size:12px; font-weight:500; color:#4c5049 }
+.flowStep i { display:block; height:7px; background:#e9dfbc; border:1px solid #6b695e; margin-top:3px }
+.flowStep em { display:block; height:100%; background:#229eac }
+.window.production button.paced { background:linear-gradient(#d1f6da,#8de0c9); border-color:#14685d }
+.window.production button.flowStep:hover { background:#ffdf8a }
+
+/* Catalogue tabs, product samples and the live material graph. */
+.window.catalog { width:min(745px,97vw) }
+.window.catalog .content { font-size:14px; padding:9px 11px; background:#f6e9c5 }
+.labLinks,.sectors,.models,.chain,.sheets,.toolLine {display:flex;gap:5px;align-items:center;margin-bottom:8px}
+.labLinks,.sectors,.models {flex-wrap:wrap}
+.window .labLinks button:first-child, .window .catalogSheet button[data-action^="research:"]:enabled {background:linear-gradient(#aff1d5,#60c9b5)}
+.labLinks span { margin-left:auto }
+.window .sectors button {font-size:13px;flex:auto;padding:5px 7px}
+.window .sectors button:disabled,.window .models button.current {background:#256660;color:#fff4d2;opacity:1;filter:none;border-color:#153e39}
+.window .models {display:grid;grid-template-columns:repeat(auto-fit,minmax(99px,1fr))}
+.window .models button {flex-direction:column;justify-content:space-between;font-size:12px;padding:2px;overflow-wrap:anywhere;line-height:1.04;height:80px}
+.models img {width:36px;height:36px}
+.models small {color:#92572b}
+.models .current small {color:#ffe28c}
+.chain {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.84fr) minmax(0,1fr);background:linear-gradient(90deg,#bd9a5322 1px,transparent 1px),linear-gradient(#bd9a5322 1px,transparent 1px),#f8f2d9;background-size:14px 14px;gap:30px;border:1px solid #aa9366;padding:8px}
+.chain>div {display:flex; flex-direction:column;gap:3px;text-align:center;min-width:0}
+.chain strong,.catalogSheet strong {font-variant:small-caps;font-size:15px;letter-spacing:.25px;color:#254d4c}
+.chain img {width:28px;height:28px}
+.window .chain button {min-height:26px;font-size:13px;text-align:left;gap:5px;justify-content:center;padding:1px 5px}
+.chain .hub {position:relative;background:linear-gradient(#bfe6d2,#81d0bb);border:2px solid #214942;box-shadow:inset 0 0 0 3px #fff3c568,1px 2px #856a41;border-radius:6px;align-items:center;padding:4px 3px 8px;overflow-wrap:anywhere}
+.hub img {width:65px;height:65px}
+.hub b {font-size:17px}
+.hub:before,.hub:after {content:"➜";font-size:23px;position:absolute;top:calc(50% - 14px);color:#287166}
+.hub:before {right:calc(100% + 6px)}
+.hub:after {left:calc(100% + 6px)}
+.partNode {padding:4px;background:#e7dab0;border:1px solid #ad8d5c;font-size:13px}
+.sheets {align-items:stretch}
+.catalogSheet {padding:7px 10px 4px; background:#fff6d8;border:1px solid #ac925d;flex:1;min-width:0}
+.window .catalogSheet button,.window .toolLine button {font-size:13px;padding:4px 7px}
+.margin {border-top:1px solid #bba471;color:#155b47;font-size:16px}
+.margin.negative {color:#b53725}
+.toolLine {display:grid;grid-template-columns:1fr 22% 22%;border-bottom:1px dotted #a78452;margin-bottom:4px;padding:3px 7px}
+.toolLine>div:not(:first-child) {text-align:right;font-size:13px}
+.toolHeader {background:#2b5b59;color:#fff6d7;border:1px solid #29483c;font-weight:bold}
+.toolLine .group {margin:3px 0}
+.window.water {width:min(404px,96vw)}
+.window.water .content {font-size:14px}
+.waterGauge {background:#fff8df;border:1px solid #b59c76;padding:5px 10px}
+.waterGauge i {background:#3290b2}
+.window .waterGauge .row>span {flex-shrink:0;max-width:48%}
+.waterGauge .polluted i {background:#83a649}
+.window .waterGauge .group button {font-size:13px}
+@media(max-width:640px) {
+  .sheets {display:block}
+  .catalogSheet {margin-bottom:5px}
+  .chain {gap:14px}
+  .chain .hub b,.chain strong {font-size:12px}
+  .chain button,.chain .partNode,.chain strong,.toolLine {overflow-wrap:anywhere}
+  .window .chain button {flex-direction:column;font-size:11px}
+  .chain .hub:after,.chain .hub:before {font-size:14px;top:calc(50% - 8px)}
+  .chain .hub:after {left:100%}
+  .chain .hub:before {right:100%}
+  .window .models {grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+  .window .models button {height:97px}
+}
+
+.chainList {display:grid;max-height:184px;gap:3px;overflow:auto;scrollbar-width:thin}
+.chainList:empty {display:none}
+.stockLink {display:flex;align-items:center;gap:5px}
+.window .stockLink button {background:none;border:none;box-shadow:none;padding:0;color:#155f61;text-decoration:underline}
+.window .stockLink button:hover {color:#b85224}
+.window .toolLine>.stockLink {text-align:left}
+@media(min-width:730px) and (max-height:850px) {
+  .window .models button {display:grid;grid-template-columns:31px minmax(0,1fr);height:52px;padding:3px;text-align:left;gap:0}
+  .models img {width:30px;height:30px;grid-row:span 2}
+  .models small {align-self:start}
+  .window .models {grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+  .window .chain button {min-height:23px}
+  .chain img {width:22px;height:22px}
+  .hub img {width:50px;height:50px}
+}

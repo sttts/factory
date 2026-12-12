@@ -1,0 +1,199 @@
+'use strict'
+
+// Trucks and the corresponding cash payments share the same loading points.
+const sideGate=[13.72,10.3,1.3]
+function shippingBay(s) { return [s.lift.dock?s.lift.dock+.9:2.94,11.94,1.4] }
+function receivingBay(dock) { return dock?[dock+.9,12.4,1.3]:[-3.48,8.7,1.3] }
+
+function staffPoint(s,w) {
+  if(!w) return officeDesk
+  if(w.post===7) {
+    const lift=liftPosition(s)
+    return [lift.x,lift.y,1.3]
+  }
+  if(w.post===2) return [s.cart.x+.5,s.cart.y+.5,1.3]
+  const a=w.agent
+  return a?[a.x+.5+a.dx*a.frac,a.y+.5+a.dy*a.frac,1.25]:officeDesk
+}
+
+// Stock includes goods at the receiving bay and in the press feeder. Count each blank only once.
+function availableBlanks(s,product) {
+  const unloading=s.receipt?.product===product?s.receipt.qty:0
+  return Math.max(0,s.stock[product]-unloading)
+}
+
+function atWork(w,activity) {
+  return w?.agent?.activity===activity&&atStation(w.agent)
+}
+
+function receiveBlanks(s,p) {
+  const receiver=employee(s,8)
+  if(s.receipt||s.incident||s.strike||!atWork(receiver,'receive')) return false
+  s.stock[p.product]+=p.qty
+
+  // The first lorry drops a starter pallet directly at the presses.
+  const starter=s.lastReceipt<0?Math.min(feederTarget(s),24,p.qty):0
+  if(starter) s.feeder={product:p.product,qty:starter}
+  s.receipt={product:p.product,qty:p.qty-starter}
+  return true
+}
+
+function receivingGoal(s) {
+  if(s.receipt) return [-1,10,'Material einlagern','unload','material']
+  if(s.purchase?.dock!=null) return [s.purchase.dock,11,'Lkw an der Rampe annehmen','receive']
+  return [-3,8,s.purchase?'Lieferschein prüfen':'Wareneingang prüfen','receive']
+}
+
+function warehouseGoal(s) {
+  if(s.restock) return [3,5,'Pressen bestücken','supply','material']
+  if(s.job&&s.feeder.qty<=feederTarget(s)-10&&availableBlanks(s,s.product)>s.feeder.qty) {
+    return [1,9,'Rohmaterial abholen','fetch']
+  }
+  return [3,5,'Vorrat an den Pressen prüfen','work']
+}
+
+function dispatchGoal(s) {
+  if(s.toLift) return [9,9,'Palette zum Stapler bringen','stage','goods']
+  return [9,6,'Verpackte Ware abholen','collect']
+}
+
+// Transfer only on arrival, including after breaks, shift changes and an interrupted journey.
+function handovers(s) {
+  s.atLift??=0
+  s.toLift??=0
+  s.boxes??=18
+  if(s.feeder?.product!==s.product) {
+    s.feeder={product:s.product,qty:0}
+    s.restock=false
+  }
+  if(atWork(employee(s,8),'unload')) s.receipt=null
+  const warehouse=employee(s,5)
+  if(atWork(warehouse,'fetch')) s.restock=true
+  if(atWork(warehouse,'supply')&&s.restock) {
+    s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(s.feeder.qty,feederTarget(s)),s.feeder.qty+24)
+    s.restock=false
+  }
+
+  // Empty cartons travel from the shelf with the second packer.
+  const packer=employee(s,4)
+  if(atWork(packer,'cartons')) s.bringBoxes=true
+  if(s.bringBoxes&&atWork(packer,'pack')) {
+    s.boxes+=18
+    s.bringBoxes=false
+  }
+
+  // Packed, in transit and waiting for the forklift are subsets of the same finished stock.
+  const dispatcher=employee(s,6)
+  const ready=s.packed-s.atLift
+  if(!s.toLift&&atWork(dispatcher,'collect')&&ready>0&&
+      (ready>=6||s.packed+s.lift.load+s.delivered===s.job?.qty)) {
+    s.toLift=Math.max(0,Math.min(12,ready,bufferLimit(s,'lift')-s.atLift))
+  }
+  if(s.toLift&&atWork(dispatcher,'stage')) {
+    s.atLift+=s.toLift
+    s.toLift=0
+  }
+}
+
+// Workmates meet in a quiet moment. Meeting times are independent of the market's random stream.
+function planBreak(s,m) {
+  const a=employee(s,5),b=employee(s,6)
+  const now=s.time
+  if(!s.talks||!a||!b||s.incident||s.strike) {
+    s.meeting=null
+    s.nextMeeting=now+12
+    return
+  }
+  if(!a.agent||!b.agent) {
+    s.meeting=null
+    return
+  }
+  if(s.meeting&&s.meeting.revision!==s.revision) s.meeting=null
+  if(s.meeting) {
+    const pair=s.meeting
+    if(!pair.until&&atWork(a,'talk')&&atWork(b,'talk')) pair.until=now+pair.duration
+    const urgent=s.packed-s.atLift>=10||s.job&&s.delivered+s.packed+s.lift.load===s.job.qty
+    if(!urgent&&now<(pair.until||pair.timeout)) return
+    s.meeting=null
+    s.nextMeeting=now+12+Math.floor((now*71+a.serial*13+b.serial*19)%17)
+  }
+  if(now<(s.nextMeeting??4)||s.toLift||s.restock||s.packed>s.atLift+4||s.job&&s.feeder.qty<12) return
+
+  // Use only pairs of walkable seats both colleagues can actually reach.
+  const eligible=spot=>m.costs[cell(...spot)]&&[a,b].every(w=>{
+    const from=cell(w.agent.x,w.agent.y)
+    return flow(m,cell(...spot))[from]<65535
+  })
+  let spots=[[5,5],[6,5]]
+  for(const seat of s.objects) {
+    if(seat.type!=='seat') continue
+    const pair=seat.rot?[[seat.x+1,seat.y],[seat.x+1,seat.y+1]]:[[seat.x,seat.y+1],[seat.x+1,seat.y+1]]
+    if(pair.every(eligible)) {
+      spots=pair
+      break
+    }
+  }
+  const sociable=(a.trait===1?1:0)+(b.trait===1?1:0)
+  const duration=5+sociable*4+Math.floor((now*73+a.serial*11+b.serial*7)%7)
+  s.meeting={spots,duration,timeout:now+13,revision:s.revision}
+}
+
+function meetingGoal(s,post) {
+  const [x,y]=s.meeting.spots[post-5]
+  const friend=employee(s,post===5?6:5)
+  return [x,y,'Plaudert mit '+friend.name.split(' ')[0],'talk']
+}
+
+// A conversation on the floor needs a real neighbour. Each person has their own cooldown.
+function encounters(s,workers) {
+  if(!s.talks||s.incident||s.strike||workers.length<11) return
+  const idle=new Map()
+  for(const w of workers) {
+    const a=w.agent
+    if(w.post>=0||w.lineId||w.department||w.breakEnd>s.time||w.chatAfter>s.time||!a||a.dx||a.dy) continue
+    if(w.job==='Forschung'&&s.research||w.job==='Instandhaltung'&&s.presses.some(p=>p.service)) continue
+    const x=cell(a.x,a.y)
+    for(const delta of [64,-64,1,-1]) {
+      const friend=idle.get(x+delta)
+      if(!friend||w.trait!==1&&friend.trait!==1) continue
+      const until=s.time+2+(friend.serial+w.serial)%4
+      for(const [person,partner] of [[w,friend],[friend,w]]) {
+        person.chatUntil=until
+        person.chatAfter=until+20+person.serial%17
+        person.chatWith=partner.name.split(' ')[0]
+        person.turn=person===w?Math.sign(delta):Math.sign(-delta)
+      }
+      idle.delete(x+delta)
+      break
+    }
+    if(!(w.chatUntil>s.time)) idle.set(x,w)
+  }
+}
+
+// The drawing and collision checks use the same forklift position.
+function liftPosition(s) {
+  const d=(1-Math.cos(2*Math.PI*s.lift.progress))*.5
+  const ramp=s.lift.dock?s.lift.dock+1.4:5.52
+  return {x:ramp+d*(10.77-ramp),y:10.73,d}
+}
+
+// Slow down for a crossing pedestrian. Count an encounter once, even over many frames.
+function crossing(s) {
+  const vehicle=liftPosition(s)
+  for(const w of mapOf(s).roster) {
+    const a=w.agent
+    if(!a||a.y<9||a.y>11) continue
+    const x=a.x+.5+a.dx*a.frac
+    const y=a.y+.5+a.dy*a.frac
+    if(Math.abs(x-vehicle.x)>1.3||Math.abs(y-vehicle.y)>.85) continue
+    if(s.lift.crossing!==w.serial) {
+      s.lift.crossing=w.serial
+      s.endangered=w.serial
+      s.closeCalls=(s.closeCalls||0)+1
+      if(s.closeCalls===1&&protection(s)<3) announce(s,'Beinaheunfall · '+w.name+' kreuzt die Staplerspur. Schutzzaun bauen!')
+    }
+    return true
+  }
+  s.lift.crossing=null
+  return false
+}

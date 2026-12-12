@@ -1,0 +1,248 @@
+'use strict'
+
+function wheel(x,y,z,r,spin,side=1) {
+  face(x,y,z,side,() => {
+    dot(0,0,r,'#353342',ink,2)
+    dot(0,0,r*.78,null,'#675d5f',1.8)
+    dot(0,0,r*.57,'#adbdbe')
+    dot(0,0,r*.35,'#f9d977',ink,1)
+    ctx.rotate(spin)
+    for(let i=0;i<5;i++) {
+      dot(0,r*.43,r*.07,ink,null)
+      ctx.rotate(2*Math.PI/5)
+    }
+  })
+}
+
+// From the eighties the haulier uses a cab-over, later a box body with an electric powertrain.
+function freightTruck(x,y,width,period) {
+  if(period<1980) {
+    sprite('laster',x,y,width,.76)
+    return
+  }
+  at(x,y,0,()=>{
+    ctx.scale(width/260,width/260)
+    modernTruck(false,period)
+  })
+}
+
+function modernTruck(flat,period) {
+  const electric=period>=2015
+  const body=flat?green:red
+  const enamel=electric?['#fffbdd','#e5ecea','#9bb9c2']:body
+  const trim=electric?'#13a4a0':flat?'#6aab67':'#e33932'
+  block(-.84,-1.89,.34,1.68,3.98,.42,darkSteel)
+  block(-.91,-2,.75,1.82,2.52,.23,enamel)
+  if(!flat) {
+    block(-.91,-1.98,.98,1.82,2.44,1.64,electric?steel:['#fff0c4','#d9bc97','#bc8c5a'])
+    face(.92,.44,2.61,-1,()=>{
+      rect(0,0,115,74,gradient(0,0,0,74,'#fff8dc','#e8d2b1','#c4b099'),ink,1.5,2)
+      for(let i=8;i<114;i+=12) line([i,2,i,70],'#a773472e',1)
+      rect(1,51,113,8,trim,null)
+      rect(1,63,113,3,trim,null)
+      poly([31,43,31,16,39,16,39,33,52,24,52,33,68,24,68,33,84,24,84,43],trim,ink,1)
+      for(let i=36;i<80;i+=9) rect(i,37,5,4,'#ffecb3',null)
+    })
+  }
+  block(-.91,.54,.56,1.82,1.49,.77,enamel)
+  block(-.89,.56,1.33,1.78,1.43,.95,['#f5fff4','#538797','#396172'])
+  block(-.95,.49,2.29,1.9,1.61,.12,enamel)
+  for(const a of [-.9,.8]) block(a,1.91,1.34,.1,.11,.95,enamel)
+  face(-.89,2.04,2.27,1,()=>{
+    poly([5,2,37,2,11,37,5,37],'#caf3f182',null)
+    line([18,37,34,22,18,37,42,37,61,24],ink,2.6)
+    rect(2,46,82,9,trim,ink,1)
+    rect(14,59,58,14,'#263746',ink,2,2)
+    for(let i=0;i<3;i++) line([18,62+4*i,67,62+4*i],'#788c90',1.8)
+    for(const a of [1,74]) rect(a,61,11,9,'#ffef9d',ink,1.3,2)
+    dot(43,65,6,'#e1e9d8')
+  })
+  face(.95,1.92,2.21,-1,()=>{
+    rect(9,0,3,43,enamel[2])
+    rect(55,0,8,44,enamel[2])
+    rect(43,46,9,4,ink)
+    line([2,4,1,25,48,25],'#d2ebdf',1.8)
+  })
+  block(-.95,2.05,.37,1.9,.12,.19,steel)
+  for(const v of [-1.52,-.72,1.38]) wheel(.94,v,.36,17,0,-1)
+}
+
+// The lift travels along a tile row. The carriage rises just before the pallet reaches the deck.
+function forklift(s) {
+  const {x,y,d}=liftPosition(s)
+  const z=.14+.46*(1-d)**8+.12*d**10
+  shade(x-.83,y-.52,1.58,1.08)
+  block(x-.95,y-.48,.21,1.62,1,.43,gold)
+  block(x+.27,y-.46,.64,.41,.98,.32,gold)
+  block(x-.49,y-.39,.64,.78,.85,.1,darkSteel)
+  block(x+.18,y-.39,.64,.12,.8,.54,darkSteel)
+  face(x+.68,y+.52,.84,-1,()=>{
+    rect(2,1,39,15,'#f88d17',ink,1,3)
+    for(let i=4;i<15;i+=4) line([7,i,36,i],ink,1.8)
+    for(const i of [4,39]) rect(i,19,7,5,'#ff4328')
+  })
+  for(const u of [-.65,.39]) wheel(x+u,y+.54,.25,13,d*20)
+  face(x-.86,y+.53,.64,1,()=>{
+    rect(0,1,65,13,gradient(0,0,0,15,'#ffdc50','#ec811c'),ink,1.6,2)
+    for(let i=0;i<4;i++) poly([19+7*i,11,23+7*i,3,26+7*i,3,22+7*i,11],ink,null)
+    rect(41,15,12,3,'#696a64',ink,1)
+  })
+  for(const v of [-.38,.29]) pipe([...iso(x-.64,y+v,.62),...iso(x-.8,y+v,1.25)],1.8)
+  const driver=employee(s,7)
+  const reversing=s.lift.progress>0&&s.lift.progress<.47
+  if(driver&&!evacuation(s)&&!(driver.pastime&&!s.lift.progress))
+    person(driver.look,x-.03,y,s.time,-1,'drive',0,0,.62,0,year(s)>=1985,null,false,reversing)
+  at(x-.49,y+.06,1.31,()=>{
+    oval(0,0,9,4,null,ink,2)
+    line([-7,-1,7,1],ink,1.8)
+  })
+  for(const i of [-.59,.23]) {
+    block(x+i,y+.39,.64,.055,.07,1.41,darkSteel)
+    block(x+i,y-.44,.64,.055,.07,1.41,darkSteel)
+  }
+  block(x-.69,y-.51,2.01,1.13,1.08,.085,gold)
+  for(let i=0;i<3;i++) tile(x-.5,y-.4+.3*i,2.102,.78,.13,'#c18220',ink,.8)
+  at(x+.15,y,2.14,() => {
+    const on=s.lift.progress&&Math.sin(s.time*9)>.3
+    if(on) dot(0,-5,13,'#ffd44b80',null)
+    rect(-5,-9,10,9,on?'#fff5b4':'#ed7119',ink,1.7,4)
+    rect(-6,-2,12,3,'#344552',ink,1)
+  })
+  for(const v of [-.38,.29]) {
+    block(x-.99,y+v,.12,.087,.1,1.94,darkSteel)
+    block(x-1.81,y+v,z,.89,.1,.07,darkSteel)
+  }
+  block(x-1.04,y-.36,z,.09,.75,.49,steel)
+  pipe([...iso(x-.97,y,.23),...iso(x-.97,y,1.89)],2)
+  pallet(x-1.78,y-.41,z+.08,s.lift.load,s.product,s.time)
+}
+
+// Local origin is halfway between the axles, on the road. Both eras share the same tyre tracks.
+function motor(period,colors,spin) {
+  const vintage=period<1980
+  const length=vintage?2.36:2.76
+  const width=1.2
+  const x=-length/2,y=-width/2
+
+  // Keep the contact shadow attached to the undercarriage, including the two visible tyres.
+  floor(0,0,0,()=>{
+    rect(x*unit,-28,length*unit,59,'#18203640',null,0,17)
+    rect(x*unit+4,-25,length*unit-10,52,'#14152950',null,0,13)
+  })
+  if(vintage) {
+    // At 154 px wide the two tyres touch the road at (-55,-2) and (5,29).
+    for(const [u,v] of [[-55,-2],[5,29]]) oval(u,v,10,3.8,'#1716238c',null)
+    local(-7,0,()=>sprite('limousine',0,0,154,.68))
+    return
+  }
+  block(x,y,.23,length,width,.46,colors)
+  block(x+.48,y+.08,.69,1.48,1.03,.47,['#badcde','#7198a4','#aac8cd'])
+  block(x+.46,y+.04,1.13,1.57,1.1,.09,colors)
+  for(const u of [.5,1.15,1.89]) block(x+u,y+1.09,.69,.067,.05,.48,colors)
+  block(x+2.74,y+.03,.28,.09,1.14,.11,steel)
+  face(x+.52,y+1.215,1.11,1,()=>{
+    line([2,4,13,17,28,17],'#e1f4ee',1.5)
+    line([36,19,36,37],ink,1)
+    for(const a of [4,45]) rect(a,23,9,2,'#bfc9be',ink,.9)
+    line([-20,35,102,35],period>=2015?'#84f6da':'#e8cdb5',1.7)
+  })
+  if(period>=2015) for(const a of [.75,1.29]) tile(x+a,y+.23,1.23,.48,.7,'#335c70',ink,.9)
+  for(const u of [.44,2.23]) wheel(x+u,y+1.21,14/unit,14,spin)
+  face(x+2.77,y+1.17,.63,-1,()=>{
+    rect(13,0,29,11,'#3b5166',ink,1,3)
+    for(let i=14;i<42;i+=4) line([i,2,i,9],'#d4d7cf',1.7)
+    for(const u of [6,49]) dot(u,5,5,'#fffcc9')
+  })
+}
+
+// Repeat traffic beyond the viewport so a car never jumps between the ends of a road on screen.
+function traffic(t,period,enqueue) {
+  const interval=33/2.35
+  function lane(fixed,alongY,offset,speed,spacing,paint) {
+    const center=camera.u/dx*(alongY?-1:1)+fixed
+    const radius=(camera.width/(2*camera.scale)+112)/dx
+    const position=offset+(t*speed)%spacing
+    const first=Math.ceil((center-radius-position)/spacing)
+    for(let p=position+first*spacing;p<=center+radius;p+=spacing) {
+      const x=alongY?fixed:p,y=alongY?p:fixed
+      if(Math.abs((x+y)*dy-camera.v)>camera.height/(2*camera.scale)+112) continue
+      enqueue(x+y,()=>at(x,y,0,()=>{
+        if(alongY) ctx.scale(-1,1)
+        paint(p)
+      }))
+    }
+  }
+
+  // The two lanes are offset in time at the intersection. Mirror only the local vehicle.
+  lane(17.25,false,.28,2.35,33,p=>motor(period,['#a0d4da','#418995','#296176'],p*unit/14))
+  lane(16.75,true,-2.72,2.35,33,p=>motor(period,['#f4af84','#b3392c','#812627'],p*unit/14))
+  lane(15.46,false,-7,1.72,2*interval*1.72,cyclist)
+}
+
+// Pedals, knees and spokes move together, so the cyclist coasts through the gate.
+function cyclist(x) {
+  oval(0,0,38,10,'#2c304348',null)
+  ctx.transform(.88,.5,0,1,0,0)
+  const spin=x*3
+  for(const a of [-21,21]) {
+    dot(a,-13,13,'#c7e6ea44',ink,3)
+    local(a,-13,()=>{
+      ctx.rotate(spin)
+      for(let i=0;i<5;i++) {
+        line([0,-12,0,12],'#f4e3bf',.85)
+        ctx.rotate(Math.PI/5)
+      }
+    })
+  }
+  const ankle=[Math.cos(spin)*6,-13+Math.sin(spin)*6]
+  line([-21,-13,-10,-32,0,-13,-21,-13,12,-29,-10,-32],ink,2.75)
+  line([21,-13,12,-34,6,-35],ink,3)
+  limb([-10,-33,1,-26,ankle[0],ankle[1]],'#774c36',6)
+  limb([-10,-34,-6,-48],'#287b8a',13)
+  limb([-5,-47,0,-39,8,-35],'#ffb488',4)
+  dot(-2,-59,9,'#ffb488')
+  dot(3,-60,1.2,ink)
+  oval(-3,-66,12,4,'#ddb44b')
+  oval(ankle[0]+2,ankle[1],5,2.6,'#673923')
+  rect(-32,-37,17,9,'#e1a557',ink,1.6,2)
+}
+
+// The emergency crew arrives through the side gate with a rotating beacon and a ladder.
+function fireEngine(s) {
+  const age=s.time-s.incident.until+24
+  const x=7.65+Math.max(0,5-age)**2*.66
+  const y=10.88
+  shade(x,y,3.8,1.52)
+  block(x,y,.23,3.65,1.4,.51,red)
+  block(x+.15,y+.06,.74,1.14,1.26,.62,['#dbf3ee','#6194a0','#46828f'])
+  block(x+.1,y,.74,1.22,.13,.66,red)
+  block(x+.08,y+.01,1.34,1.31,1.37,.1,red)
+  block(x+1.42,y,.74,2.1,1.4,.73,red)
+  for(const u of [.63,2.93]) wheel(x+u,y+1.4,.29,15,x*4)
+  face(x+1.55,y+1.405,1.38,1,()=>{
+    rect(0,0,85,27,'#929da5',ink,2)
+    for(let i=3;i<27;i+=4) line([1,i,84,i],'#42525a',1)
+    rect(38,20,12,4,'#f1e4b7')
+  })
+  for(const v of [.47,1.05]) block(x+.78,y+v,1.47,2.88,.07,.07,wood)
+  for(let i=0;i<10;i++) block(x+.84+i*.29,y+.47,1.49,.045,.58,.04,steel)
+  at(x+.52,y+.72,1.57,()=>{
+    if(Math.sin(age*15)>.1) dot(0,-4,19,'#6ca8ff61',null)
+    rect(-6,-9,12,12,Math.sin(age*15)>.1?'#e7ffff':'#1c75ee',ink,1.6,4)
+  })
+  if(age>5) {
+    const progress=Math.min(1,(age-5)*.24)
+    const fx=7.65-2*progress
+    person(8,fx,12,s.time,-1,progress<1?'walk':'work',progress*23,.65,0,0,true)
+    const start=iso(fx,12,.87)
+    line([...iso(x+1.4,y+1.48,.3),...iso(fx+1,12.3,.04),...start],'#af451e',4)
+    if(progress===1) {
+      const end=iso(2,4,1.5)
+      for(let i=0;i<48;i++) {
+        const a=(age*1.6+i/48)%1
+        const rise=4*a*(1-a)
+        dot(start[0]+a*(end[0]-start[0])+4*Math.sin(i),start[1]+a*(end[1]-start[1])-150*rise,2.5,'#bde5f4bc',null)
+      }
+    }
+  }
+}

@@ -1,0 +1,304 @@
+'use strict'
+
+const crew = [
+  ['Erna Kroll','Einrichterin','#2873a0','#de3427',true],
+  ['Horst Zink','Maschinist','#4476a4','#4c6270',false],
+  ['Karl Müller','Transport','#8c5237','#846035',false],
+  ['Greta Berg','Verpackung','#327e84','#f6bc38',true],
+  ['Lotte Kurz','Verpackung','#a34333','#c23028',true],
+  ['Willi Krause','Lager','#236c9a','#364f54',false],
+  ['Emil Koch','Versand','#9e5d38','#675037',false],
+  ['Ida Peters','Staplerin','#276899','#cf3328',true],
+  ['Otto Stahl','Anlieferung','#46515d','#42413b',false],
+]
+
+function limb(points,color,width) {
+  line(points,ink,width+2.6)
+  line(points,color,width)
+}
+
+// These small props pivot with the wrist. The same hand carries stock on the outbound walk.
+function heldProp(action,cargo,cycle,work) {
+  if(cargo==='material') {
+    for(let i=0;i<5;i++) oval(4,-i*2,12,4,i===4?'#e7ebd8':'#abb9bf',ink,1)
+  } else if(cargo) {
+    const color=cargo==='boxes'?'#dca566':'#bb783d'
+    rect(-8,-18,24,20,color,ink,1.6,2)
+    poly([-8,-18,-3,-23,18,-23,16,-18],'#ffda8a',ink,1.1)
+    rect(-1,-18,5,20,'#ffecb6','#b67539',.7)
+    if(cargo==='boxes') for(let i=0;i<4;i++) line([-7,-15+i*4,15,-15+i*4],'#824b28',.9)
+    else {
+      rect(6,-14,8,7,'#fff8cd',ink,.8)
+      line([1,-16,1,1],'#a55627',1.2)
+    }
+  } else if(action==='wipe') {
+    ctx.rotate(.55*Math.cos(cycle*6))
+    poly([-5,-5,9,-7,14,2,9,13,2,9,-6,10],'#98eddb')
+    line([-1,7,3,3,9,9],'#339f9b',1.3)
+    if(Math.sin(cycle*7)>.45) {
+      line([11,-14,11,-7],'#fff4bd',2)
+      line([7,-11,15,-11],'white',1.6)
+    }
+  } else if(action==='read') {
+    ctx.rotate(.07*Math.sin(cycle*2))
+    const edge=17-5*Math.max(0,Math.sin(cycle*2.7))**8
+    poly([-14,-14,0,-10,edge,-15,edge-2,7,0,12,-12,8],'#fff5cd')
+    line([0,-10,0,12],'#b99b6b',1)
+    line([-11,-10,-3,-8, -11,-9],'#594737',2)
+    line([3,-7,edge-3,-10],'#594737',2)
+    rect(3,-4,7,6,'#ac8c63','#694f33',.7)
+    for(let i=0;i<5;i++) line([-10,-5+i*2.6,-3,-3+i*2.6],'#836642',1)
+    line([3,5,edge-5,3],'#836642',1.1)
+  } else if(action==='repair'||action==='care') {
+    ctx.rotate(1.3*work-.25)
+    limb([0,5,2,-14],'#c4cbd0',3)
+    limb([-1,-21,-2,-16,2,-13,7,-16,6,-21],'#e1e9e9',2.2)
+  } else if(action==='notes'||action==='receive') {
+    ctx.rotate(.35+.07*Math.sin(cycle*2))
+    rect(-5,-19,17,22,'#ac6541',ink,1.5,2)
+    rect(-4,-18,15,19,'#fff4d4',ink,.8)
+    rect(0,-21,8,4,'#748e94',ink,1.2,1)
+    for(let i=0;i<3;i++) line([-2,-13+i*4,8,-13+i*4],'#825c43',1)
+    line([2,-6,9,-14-Math.cos(cycle*4)*4],ink,1.8)
+  } else if(action==='picket') {
+    limb([0,5,0,-38],'#b2723d',2)
+    rect(-21,-56,42,19,'#fff0c3',ink,1.6,1)
+    ctx.textAlign='center'
+    ctx.font='bold 10px sans-serif'
+    ctx.fillStyle='#be3429'
+    ctx.fillText(tr('STREIK'),0,-43,39)
+  }
+}
+
+function snore(t) {
+  for(let i=0;i<3;i++) {
+    const f=(t*.47+i/3)%1
+    local(7+f*10+Math.sin(f*7)*4,-f*29,()=>{
+      ctx.globalAlpha*=Math.sin(f*Math.PI)
+      ctx.scale(.55+f*.7,.55+f*.7)
+      const z=[-4,-4,4,-4,-4,4,4,4]
+      line(z,ink,4.4)
+      line(z,'#fff6ca',2.2)
+    })
+  }
+}
+
+// Folding legs, a canvas sling and a blanket that rises with the sleeper's breathing.
+function fieldBed(t,cloth,cap,skin,facing) {
+  ctx.scale(facing,1)
+  poly([-32,6,-13,17,36,-10,16,-22],'#211b393f',null)
+  for(const [x,y] of [[-25,0],[12,-21]]) {
+    limb([x,y-8,x+13,y+8],steel[1],2.6)
+    limb([x+13,y-5,x,y+4],steel[1],2.6)
+    dot(x+6,y,1.9,'#efaa34',ink,1)
+  }
+  poly([-33,-9,15,-37,34,-26,-14,2],'#eed69a')
+  limb([-14,1,34,-26],wood[0],3)
+  oval(17,-30,13,7,'#fff3cf')
+  local(16,-34+Math.sin(t*2.6)*.8,()=>{
+    oval(0,0,9,8,skin)
+    oval(-7,-6,11,4,cap)
+    oval(2,-7,9,2,cap)
+    line([1,-1,3,0,5,-1],ink,1.4)
+    oval(5,3,1.6,1+Math.sin(t*2.6)*.6,'#913831',ink,1)
+  })
+  const breath=1.6*Math.sin(t*2.6)
+  poly([-28,-8,-21,-17,4,-31+breath,16,-24+breath,21,-14,-13,4,-15,-5],cloth)
+  for(const d of [0,5]) line([-4+d,-25-d*.56+breath,9+d,-17-d*.56+breath,12+d,-11-d*.56],'#f7cf71',2)
+  oval(-25,-10,5,7,'#65412e')
+  oval(-17,-6,5,7,'#65412e')
+  local(15,-40,()=>{
+    ctx.scale(facing,1)
+    snore(t)
+  })
+}
+
+// Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
+function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false) {
+  const [, ,base,hat,scarf]=crew[id]
+  const cloth=variant?['#32898b','#b4442a','#82683b','#3c6b97','#386055'][variant%5]:base
+  const cap=modern?['#f5ba31','#fff4c2','#f8783a'][(id+variant)%3]:hat
+  const skin=['#ffbe85','#d79762','#a45f3d','#ffc493'][variant%4]
+  const light=modern?'#efb439':['#fff5d5','#b2d8d2','#f6e1bb'][variant%3]
+  const cycle=t+id*1.73+variant*.84
+  const walking=action==='walk'||action==='push'
+  const reach=action==='care'?.65+.34*Math.sin(cycle*5):
+    action==='wipe'?.65+.34*Math.sin(cycle*7):action==='work'||action==='repair'||action==='pack'?work:0
+  const anxious=action==='alarm'
+  const wipe=(action==='work'||action==='pack')&&!cargo&&cycle%11>9.7
+  const profile=(id+variant)%5
+  const walk=walking ? Math.sin(stride) : 0
+  const talk=action==='talk'
+  const pant=cloth
+  at(x,y,z,() => {
+    if(action==='cot') {
+      fieldBed(cycle,cloth,cap,skin,facing)
+      return
+    }
+    if(action==='doze') local(5,-72,()=>snore(cycle))
+    const scale=1-((id+variant)%3)*.028
+    ctx.scale(facing*scale*(.95+profile*.034),scale)
+    if (action!=='drive') oval(2,0,15,6,'#22314242',null)
+    const hip=-28+Math.abs(walk)*(1.3+profile*.35)+(action==='drive'?6:cargo?2:0)
+    if (action!=='drive') {
+      for(const side of [1,-1]) {
+        const swing=side*walk
+        const ankle=side*4+swing*(back?6:cargo?7:10)
+        const high=walking ? Math.max(0,side*Math.cos(stride))*(4.4+.65*profile) : 0
+        limb([side*4,hip,side*4+swing*4+high*.6,-15-high*.7,ankle,-5-high],pant,7)
+        oval(ankle+2,-3-high,6.1,3.3,'#65412e',ink,1.65)
+      }
+    }
+
+    // An idle breath, glance and blink are dephased across the crew.
+    local(0,hip,() => {
+      ctx.rotate(.04*Math.sin(cycle*2)+(wipe?-.08:reach*.24)+(action==='push'?.18:cargo?-.09:0))
+      const neck=-22+Math.cos(cycle*2.7)*.7
+      const salute=action==='wait'||action==='smoke'
+      const pointing=talk ? Math.sin(cycle*5)*5-14 : 0
+      const elbow=action==='push'||action==='drive'
+      const holding=cargo||action==='notes'||action==='receive'||action==='picket'||action==='read'
+      const handX=wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:3+reach*15-walk*10
+      const handY=wipe?-34:anxious?-21:action==='read'?-13:holding?-8:action==='push'?-6:action==='pack'?-20-reach*7:
+        elbow?-12:talk?pointing:salute?-24+Math.sin(cycle)*4:-1-reach*9
+      const nearArm=() => {
+        limb([-5,-16,-4+handX*.44,-5+handY*.24,handX,handY],skin,5.1)
+        limb([-5,-16,-4+handX*.25,-10+handY*.14],light,7.3)
+        if(holding||action==='repair'||action==='wipe'||action==='care') local(handX,handY,()=>{
+          if(action==='picket') ctx.scale(facing,1)
+          heldProp(action,cargo,cycle,reach)
+        })
+        dot(handX,handY,3.65,skin,ink,1.1)
+        if(wipe) {
+          line([handX-2,handY-2,handX+3,handY-5],'#e8f5fc',3)
+          dot(-12,-34+(cycle%11-9.7)*11,1.6,'#76cbe9','#23546a',.6)
+        }
+        if (action==='smoke') {
+          line([handX+1,handY-2,handX+10,handY-4],ink,3)
+          line([handX+1,handY-2,handX+10,handY-4],light,1.7)
+          dot(handX+10,handY-4,1.25,'#f55a20',null)
+          for(let k=0;k<6;k++) {
+            const u=(cycle*.5+k/6)%1
+            dot(handX+10+u*9+Math.sin(u*11)*2,handY-6-u*25,1.3+2*u,'rgba(255,255,255,'+(.82-u*.8)+')',null)
+          }
+        }
+      }
+      limb([6,neck+5,10,-10,elbow?21:8+walk*7+reach*8,elbow?-15:-4-reach*8],skin,5)
+      rect(-9,neck,18,-neck+2,light,ink,1.5,6)
+      rect(-9,-12,18,15,cloth,ink,1.5,3)
+      for(const a of [-5,6]) line([a,-20,a+1,-9],cloth,3.6)
+      if(back) {
+        line([-5,-19,4,-10],cloth,3)
+        line([5,-19,-4,-10],cloth,3)
+      }
+      rect(-1,-10,7,5,cloth,ink,1,1)
+      dot(4,-8,.9,'#ffde70',null)
+      rect(-3,neck-6,7,8,skin,ink,1,2)
+      local(1,neck-10,() => {
+        if(action==='doze') ctx.rotate(.41+.19*Math.sin(cycle*2))
+        if(action==='read') ctx.rotate(.24)
+        ctx.rotate(.085*Math.sin(cycle*3.1)+(talk?Math.sin(t*7)*.11:0))
+        if(reverse) ctx.scale(-1,1)
+        const hair=['#86462a','#683521','#ab732e','#402821','#aca7a0'][profile]
+        oval(-3,-2,10.5,10,hair)
+        oval(2,1,9.7,10.6,skin,ink,1.45)
+        dot(-6,2,3.1,skin,ink,1.2)
+        oval(11,2,2.3+profile*.44,1.9+(profile%3)*.5,skin,ink,1.1)
+        dot(4,4,2.5,'#f39868',null)
+        const blink=action==='doze'||cycle%3.7<.14
+        oval(7,-1,1.15,blink?.3:2,ink,null)
+        line([5,-5,9,-4],ink,1.1)
+        if (talk) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
+        else line([5,6,7,anxious?4:7,9,6],ink,1)
+        if(profile===2&&!scarf) line([-3,6,1,10,7,10],hair,3)
+        if(back) {
+          oval(-1,0,11,10,hair,ink,1.3)
+          dot(9,3,2.7,skin,ink,.8)
+          line([-8,2,-7,4,-4,5],'#fff4d260',1.6)
+        }
+        if(!back&&(id===5||variant===4)) {
+          oval(7,-1,4,4,null,ink,1.15)
+          line([-5,-2,3,-2],ink,1.05)
+        }
+        if (modern) {
+          oval(-1,-9,11.3,7,cap)
+          rect(-12,-7,29,3.8,cap,ink,1.6,2)
+          line([-5,-14,0,-15,3,-13],'#fff4c2',1.8)
+        } else if (scarf) {
+          oval(-9,-4,5,7,'#8a492c')
+          poly([-10,-4,-18,-8,-14,-2,-18,3,-9,0],cap)
+          oval(-2,-8,11,5.7,cap)
+          for(let i=0;i<4;i++) dot(i*4-9,-8+(i%2)*2,1,light,null)
+          line([-6,-5,-3,-1],ink,2.6)
+        } else {
+          oval(-1,-8,11,5,cap)
+          oval(7,-6,9,2,cap,ink,1)
+          line([-7,-10,1,-11],'#ffffe172',1.4)
+          if (!back&&(id===1||id===6)) oval(9,4,3.6,1.6,'#4d3025',null)
+        }
+      })
+      if(modern) {
+        rect(-8,-6,16,2.5,'#fff37c',null)
+        rect(-8,-2,16,2.5,'#fff37c',null)
+      }
+      if(back&&!cargo) {
+        limb([-7,-17,-10,-10,-10-walk*6,-2],skin,5)
+        limb([-7,-17,-10,-11],light,7)
+      } else nearArm()
+    })
+    if (action==='wait') {
+      const offset=2*Math.sin(t*6)
+      for(let j=0;j<3;j++) line([j*6-6,-76+offset,j*10-10,-81+offset],ink,2.3)
+    }
+  })
+}
+
+function trolley(s) {
+  const c=s.cart
+  const x=c.x+.5,y=c.y+.5
+  const action=c.stopped?'wait':c.next?'push':'idle'
+  const driver=employee(s,2)
+  if(driver&&!evacuation(s)&&!(action==='idle'&&driver.pastime))
+    person(driver.look,x-c.heading*.57,y+c.heading*.57,s.time,c.heading,action,c.distance*5.6,0,0,0,year(s)>=1985)
+  at(x,y,0,() => {
+    ctx.scale(c.heading,1)
+    for(const u of [-14,12]) {
+      dot(u,-3,4,'#364053')
+      dot(u,-3,1.5,'#efe8c1',null)
+      const spin=c.distance*9*c.heading
+      dot(u+2.5*Math.cos(spin),-3+2.5*Math.sin(spin),.85,'#d7c58e',null)
+    }
+    limb([-22,-7,-24,-27,-29,-29],'#b4d2d2',2)
+    rect(-22,-12,44,6,'#da9e48',ink,1.4,2)
+  })
+  for(let i=0;i<c.load;i++) {
+    tin(x-.12,y+.12,.29+i*.073,false,9)
+    tin(x+.12,y-.12,.29+i*.073,false,9)
+  }
+}
+
+
+// Short exchanges stay anchored to the speakers, even if a bench moves the conversation.
+function conversation(s) {
+  const a=employee(s,5)?.agent
+  const b=employee(s,6)?.agent
+  if(s.strike||s.incident||!atStation(a)||!atStation(b)||a.activity!=='talk'||b.activity!=='talk') return
+  const flip=Math.floor(s.time/3)%2
+  const source=flip?a:b
+  at(source.x+.5,source.y+.5,1.8,()=>{
+    const dy=Math.sin(s.time*5)*1.3
+    ctx.translate(flip?-7:7,dy)
+    const talk=camera.zoom>=1.12||s.cart.stopped&&camera.zoom>=.92
+    const text=tr(shopTalk(s)[flip])
+    ctx.font='bold 14px Trebuchet MS,sans-serif'
+    const half=talk?ctx.measureText(text).width/2+10:17
+    rect(-half,-17,half*2,22,'#fff9df',ink,1.6,8)
+    poly([-3,4,0,10,6,4],'#fff9df',ink,1.35)
+    line([-3,4,5,4],'#fff9df',2)
+    if(talk) {
+      ctx.textAlign='center'
+      ctx.fillStyle=ink
+      ctx.fillText(text,0,-1)
+    } else for(let i=0;i<3;i++) dot((i-1)*8,-4-Math.max(0,Math.sin(s.time*8-i))*3,2.1,ink,null)
+  })
+}

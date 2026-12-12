@@ -1,0 +1,137 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+
+test('a collective agreement uses relative raises, costs money and cannot be farmed',()=>{
+  const result=model(`
+    const s=startShift()
+    s.wage=75
+    s.union=true
+    s.strike=1
+    s.mood=26
+    const initial=s.money
+    bargain(s,'meal')
+    const after=s.mood
+    bargain(s,'raise')
+    const during=[s.wage,s.money-initial,after===s.mood,s.strike,activePact(s).until]
+    s.month+=6
+    bargain(s,'raise')
+    ;[...during,s.wage]
+  `)
+  assert.deepEqual([...result],[78,-30,true,0,6,84.24])
+})
+test('delaying the negotiation buys a single month and triggers a strike',()=>{
+  const result=model(`
+    const s=startShift()
+    s.union=true
+    bargain(s,'delay')
+    const mood=s.mood
+    s.month++
+    labourMonth(s)
+    bargain(s,'delay')
+    ;[mood,s.strike,s.delayUntil]
+  `)
+  assert.deepEqual([...result],[70,1,1])
+})
+test('the open application tray stays stable without disturbing future random events',()=>{
+  const result=model(`
+    const s=startShift(),other=startShift()
+    const letters=s.applicants.map(application)
+    const first=s.applicants[0]
+    readingPost.add(s)
+    labourMonth(s)
+    labourMonth(other)
+    const retained=s.applicants[0]===first
+    negotiatePay(s,0)
+    readingPost.delete(s)
+    const replied=s.mailReply.serial===first.serial
+    labourMonth(s)
+    ;[new Set(letters).size,retained,replied,s.applicants[0]!==first,s.mailReply===undefined]
+  `)
+  assert.deepEqual([...result],[3,true,true,true,true])
+  assert.ok(model('const a=startShift(),b=startShift();readingPost.add(a);labourMonth(a);labourMonth(b);a.seed===b.seed'))
+})
+test('immediate aid ends one stoppage exactly once and never overdraws the account',()=>{
+  const result=model(`
+    const s=startShift()
+    disaster(s,'Feuer')
+    s.money=54
+    respondToIncident(s)
+    const kind=s.incident.kind
+    s.money=55
+    respondToIncident(s)
+    respondToIncident(s)
+    ;[kind,s.incident,s.money]
+  `)
+  assert.deepEqual([...result],['Feuer',null,0])
+})
+test('monthly reports include production during the month, not just shipments, and exclude loan proceeds',()=>{
+  const result=model(`
+    const s=startShift()
+    book(s,200,'Kredit','capital')
+    book(s,25,'Ware','sale')
+    book(s,-10,'Löhne')
+    s.packed=2
+    s.presses[0].state='Defekt'
+    samplePlant(s,2)
+    s.month=1
+    publish(s)
+    const m=s.history[0]
+    s.packed=0
+    s.lift.load=2
+    s.month=2
+    publish(s)
+    const back=deserialize(serialize(s))
+    ;[m.units,m.down,m.unitCost,m.profit,m.productivity,back.history[0].units,back.history[0].unitCost]
+  `)
+  assert.deepEqual([...result],[2,2,5,15,2/9,0,null])
+})
+test('front-page tips respect secondary requirements, current research and archived authors',()=>{
+  const result=model(`
+    const s=startShift()
+    const name=s.news[0].author.name
+    s.workers[0].name='Linke Hand'
+    s.month=900
+    s.skills=[0,1,2,3,4,5,6]
+    s.research={id:7,remaining:2}
+    const issue=frontPage(s)
+    ;[s.news[0].author.name===name,issue.idea]
+  `)
+  assert.deepEqual([...result],[true,-1])
+})
+
+// Exercise the same panel renderers used by the browser without needing a canvas for these paths.
+const windows=require('node:fs').readFileSync(require.resolve('../game/windows.js'),'utf8')
+test('new quotes never replace the displayed reservation at the turn of the month',()=>{
+  const text=model(windows+`
+    const s=startShift()
+    s.contracts[0]={...s.contracts[0],qty:84,price:4.43}
+    selectOrder(s,s.contracts[0])
+    monthEnd(s)
+    s.contracts[0]={...s.contracts[0],qty:72,price:4.59}
+    productPanel(s)
+  `)
+  assert.match(text,/Vorgemerkt[^]*84 × 4,43[^]*Marktangebote[^]*72 × 4,59[^]*Ersetzen/)
+})
+test('retirement cannot silently switch the open personnel record to the replacement',()=>{
+  const text=model(windows+`
+    const s=startShift()
+    personSerial=s.workers[0].serial
+    fireSerial=personSerial
+    s.month=420
+    labourMonth(s)
+    workerPanel(s)
+  `)
+  assert.match(text,/Akte geschlossen/)
+  assert.doesNotMatch(text,/dismiss:/)
+})
+test('the product catalogue cannot replace a binding tender',()=>{
+  const text=model(windows+`
+    const s=startShift()
+    selectOrder(s,{...s.contracts[0],tender:true})
+    productPanel(s)
+  `)
+  assert.match(text,/Zuschlag[^]*verbindlich/)
+  assert.match(text,/data-action="accept:0" disabled/)
+  assert.match(text,/data-action="spot:0" disabled/)
+})

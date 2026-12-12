@@ -1,0 +1,318 @@
+'use strict'
+
+function terrain() {
+  const random = randomStream(138)
+  const grass = ['#a4c852','#b7d85d','#aac947','#a8ca55']
+  const pavement = ['#e3cfad','#e8d7ba','#e3d2bc','#e1ceb3']
+  const hall = ['#f7e9ca','#f9e9cc','#f7edd6','#f9edd8']
+  for(let x=-32;x<44;x++) for(let y=-32;y<44;y++) {
+    const [u,v] = iso(x,y)
+    if (Math.abs(u)>1920 || v < -850 || v>1560) continue
+    const road = (y>=15 && y<18) || (x>=16 && x<19)
+    const indoor = x>=0 && x<13 && y>=0 && y<10
+    const yard = x>=-6 && x<16 && y>=-1 && y<15
+    const palette = indoor ? hall : yard ? pavement : grass
+    const color = road ? '#757783' : palette[Math.floor(random()*4)]
+    tile(x,y,0,1,1,color,road ? '#686b74' : yard ? '#aa9884' : '#93b444',.9)
+    if (road) {
+      if (y===16 && x%2===0 && (x<16||x>18)) tile(x,y+.45,.01,1,.1,'#fff4cb',null)
+      if (x===17 && y%2===0 && (y<15||y>17)) tile(x+.45,y,.01,.1,1,'#fff4cb',null)
+    } else {
+      line([u-dx,v+dy+1,u,v+2,u+dx,v+dy+1],yard ? '#fffae5a0' : '#daed7a77',1.25)
+    }
+    for (let k=0;k<(yard||road?5:21);k++) {
+      const px = u+(random()-random())*dx, py=v+dy+(random()-.5)*18
+      if (!yard && !road) {
+        line([px,py,px+1+random()*2,py-random()*4],random()<.6?'#779632':'#e2ee7e',1)
+        if (random()<.05) dot(px,py,1.8,random()<.5?'#fffbd9':'#ffb724',null)
+      } else {
+        oval(px,py,random()*2,.7,random()<.5?'#102f4520':'#fffced60',null)
+      }
+    }
+  }
+
+  // Kerbs and painted markings leave gaps at the loading apron.
+  for(let x=-10;x<16;x++) {
+    if ((x<1||x>5)&&(x< -5||x> -3)) block(x,14.73,0,1,.27,.11,steel,'#746555',.9)
+  }
+  for(let y=-12;y<15;y++) block(15.73,y,0,.27,1,.11,steel,'#746555',.9)
+  for(const [x,y,w,d] of [[1,3,2,2],[1,6,2,2],[7,5,5,2],[2,10,2,4],[5,11,7,2]]) {
+    tile(x,y,0,w,d,null,'#fffadc',5)
+    tile(x,y,0,w,d,null,'#f1ae20',2.8)
+  }
+  // Faded tyre tracks, grease and shoe scuffs collect along the busiest routes.
+  for(const x of [-4.18,-2.8,2.38,3.54]) {
+    const start=x<0?8.7:11.2
+    for(let i=0;i<22;i++) tile(x+Math.sin(i*.18)*.06,start+i*.23,.004,.13,.18,'#54483818',null)
+  }
+  for(const y of [10.33,11.06]) tile(5.1,y,.004,5.8,.11,'#443a3417',null)
+  for(const [x,y] of [[2.77,4.32],[2.94,7.88],[5.38,5.41],[8.49,6.52],[11.3,6.34],[9.63,9.61]]) {
+    at(x,y,0,()=>{
+      for(let i=0;i<24;i++) {
+        const a=random()*79-37,b=random()*34-17
+        oval(a,b,1+random()*5,random()*1.8,'#6f59432c',null)
+        line([a+3,b-5,a-2,b-2],'#695e4729',.8)
+      }
+    })
+  }
+  for(let i=0;i<36;i++) tile(5+i*.25,10,0,.23,.17,i%2 ? '#f2b928' : ink,null)
+  for(let i=0;i<8;i++) tile(6.7+i*.85,12,0,.42,.09,'#fff6d0',null)
+}
+
+function wallTexture(w,h,windows) {
+  const random = randomStream(67)
+  rect(0,0,w,h,'#ce6944')
+  for(let row=0;row<h/7;row++) {
+    for(let i=-(row%2)*9;i<w;i+=18) {
+      const x=Math.max(i,0)
+      rect(x,row*7,Math.min(w,i+18)-x,7,['#e8885a','#db7148','#ed9365','#cf643c'][Math.floor(random()*4)],'#a7533c',.7)
+    }
+  }
+  rect(0,h-11,w,11,'#aa8e73')
+  rect(0,h-13,w,3,'#ffdea2',ink,1)
+  if (!windows) return
+  for(let x=14;x<w-62;x+=96) {
+    const y=13
+    rect(x-4,y-4,75,91,'#9b412f',ink,1.6,2)
+    rect(x,y,67,81,gradient(0,y,0,y+81,'#7eb0c8','#e6fbf2','#fff1b1'),ink,3)
+    poly([x+1,y+27,x+24,y+1,x+42,y+1,x+1,y+55],'#fff9e887',null)
+    poly([x+66,y+30,x+66,y+40,x+32,y+80,x+19,y+80],'#ffffe996',null)
+    for(let i=1;i<4;i++) line([x+i*16.75,y,x+i*16.75,y+81],'#254452',2.4)
+    for(let i=1;i<5;i++) line([x,y+i*16.2,x+67,y+i*16.2],'#254452',2.4)
+    rect(x-5,y+82,77,5,'#efd29a')
+    rect(x-5,y-7,77,5,'#ffdca2')
+  }
+}
+
+function wall(x,y,length,side,h=3,windows=true) {
+  const w = side===1 ? length : .2, d = side===1 ? .2 : length
+  block(x,y,0,w,d,h,brick)
+  face(x,y+d,h,side,() => wallTexture(length*unit,h*unit,windows))
+  block(x-.02,y-.02,h,w+.04,d+.04,.08,['#fff3c9','#f1c48b','#bd8a61'])
+}
+
+function lamp(x,y,z) {
+  at(x,y,z,() => {
+    line([0,-19,0,-5],ink,2.4)
+    oval(0,4,19,14,'#ffd34744',null)
+    dot(0,5,5,'#fff7a4','#bc6928')
+    rect(-4,-10,8,7,'#276954')
+    poly([-5,-5,5,-5,13,4,9,6,-9,6,-13,4],'#219069')
+    line([-4,-3,-9,3],'#a9efac',2)
+    oval(0,5,12,3,'#fff3af',ink,1.3)
+  })
+}
+
+function boundary() {
+  wall(0,0,10,-1)
+  wall(.2,0,12.8,1)
+  for(const y of [2.05,5.98,9.78]) {
+    const [u,v]=iso(.24,y,2.96)
+    pipe([u,v,u+22,v+11,u+22,v+26],2)
+    lamp(.77,y,2.39)
+  }
+  for(const x of [3.99,10.05]) lamp(x,.75,2.48)
+  // Tool board and lockers sit against the existing rear wall.
+  face(.25,3,1.58,-1,()=>{
+    rect(0,0,76,45,'#9b6642',ink,2,2)
+    rect(3,3,70,39,'#714334',ink,1)
+    for(let i=0;i<4;i++) {
+      const x=11+i*12
+      dot(x,8,2.2,'#dcd8ba')
+      limb([x,10,x,33-i*2],'#b8cacf',2.4)
+      line([x-3,36-i*2,x-3,31-i*2,x+3,31-i*2,x+3,36-i*2],'#dde2df',2.6)
+    }
+    limb([61,12,61,36],'#d09052',3)
+    rect(53,8,16,6,'#a7b3b0')
+  })
+  for(let i=0;i<3;i++) {
+    const x=3.74+i*.46
+    block(x,.24,0,.46,.53,1.42,['#96b6a8','#578981','#356668'])
+    face(x,.78,1.42,1,()=>{
+      rect(2,2,18,64,'#67958c',ink,1)
+      for(let j=0;j<3;j++) line([5,7+4*j,16,7+4*j],ink,1.45)
+      rect(6,22,10,7,'#fff0c1',ink,1)
+      line([15,36,15,44],'#223943',2)
+      line([4,64,16,64],'#b6cb92',1.2)
+    })
+  }
+  face(2.65,.24,2.26,1,() => {
+    dot(0,0,19,'#fff7d4',ink,3)
+    for(let i=0;i<12;i++) {
+      line([0,-14,0,-16],ink,1.7)
+      ctx.rotate(Math.PI/6)
+    }
+    line([-8,-6,0,0,10,-9],ink,2.5)
+    dot(0,0,2.5,'#de4233')
+  })
+}
+
+function partition(first,end,opening) {
+  if(opening) {
+    block(5,first,1.74,.22,1,.16,steel)
+    for (const edge of [first,first+.94]) block(5,edge,0,.2,.06,1.74,darkSteel)
+  } else {
+    wall(5,first,end-first,-1,1.89,false)
+    for (const y of [3.6,7.53]) if (first<=y&&end>y) lamp(5.33,y,1.52)
+  }
+}
+
+function crate(x,y,z=0,size=.94) {
+  block(x,y,z,size,size,size*.89,wood)
+  const a=size*48
+  for(const side of [1,-1]) face(side===1?x:x+size,y+size,z+size*.89,side,() => {
+    const w=a*.89
+    rect(3,3,a-6,w-6,'#cf8744','#733c2a',1)
+    for(let i=1;i<4;i++) line([i*a/4,4,i*a/4,w-4],'#8e4a30',1)
+    line([3,w-4,a-3,4],'#81462c',5)
+    line([3,w-4,a-3,4],'#ffcf77',3)
+    for (const x of [2,a-2]) for(const y of [2,w-2]) dot(x,y,.9,ink,null)
+  })
+  floor(x,y,z+size*.89,() => {
+    for(let i=1;i<4;i++) line([i*a/4,0,i*a/4,a],'#bc8345',1)
+  })
+}
+
+function chimney(t,period,active) {
+  at(-3.2,1.42,0,() => {
+    rect(-22,-104,44,106,gradient(-22,0,22,0,'#a64936','#f68e58','#b34531','#652c27'),ink,2)
+    for(let j=0;j<13;j++) {
+      line([-21,-j*8,21,-j*8],'#863421',1.1)
+      for(let i=-16+(j%2)*7;i<21;i+=14) line([i,-j*8,i,-j*8-8],'#863421',1)
+    }
+    rect(-25,-109,50,8,'#e1c4a0',ink,2)
+    oval(0,-109,25,10,'#eee0bc',ink,2)
+    oval(0,-109,19,7,ink)
+    if(period>=1970) {
+      for(const v of [-40,-63,-86]) rect(-22,v,44,8,'#ffefe0','#873b2a',1)
+      if(period>=1990) {
+        rect(-24,-120,48,17,'#809097')
+        for(let i=0;i<8;i++) line([-20+6*i,-116,-20+6*i,-107],'#354552',2)
+        dot(0,-123,3,Math.sin(t*5)>0?'#ff6437':'#aa3926')
+      }
+    }
+    for(let i=0;active&&i<(period>=1990?4:10);i++) {
+      const f=(t*.22+i*(period>=1990?.25:.1))%1
+      const r=6+20*f
+      oval(f*f*67+3*Math.sin(f*13+t),-109-94*f,r,r*.9,'rgba(255,251,235,'+(.78*(1-f))+')',null)
+    }
+  })
+}
+
+function fence(x,y,side) {
+  const a=side===1?x:x+.5,b=side===1?y+.5:y+1
+  face(a,b,.8,side,()=>{
+    for(let j=0;j<6;j++) {
+      const u=j*8+3
+      rect(u,3,2.4,34,'#3f5965',ink,1)
+      poly([u-1,4,u+1,-1,u+4,4],'#a48539',ink,1)
+    }
+    for(const v of [10,33]) rect(0,v,48,3,'#5b746e',ink,1)
+  })
+}
+
+function pillar(x,y) {
+  block(x,y,0,.49,.5,1.11,brick)
+  for(let i=1;i<=4;i++) tile(x,y,i*.22,.49,.5,null,'#8e4d35',.86)
+  block(x-.04,y-.04,1.12,.57,.58,.11,['#fff7dd','#e3c88e','#c19463'])
+  at(x+.22,y+.22,1.24,() => {
+    rect(-4,-9,8,7,'#866e50')
+    dot(0,-14,8,'#fff8c4',ink,1.7)
+    dot(-2,-17,2.6,'white',null)
+  })
+}
+
+// A fence is deeper than the yard, but shallower than the adjacent traffic lane.
+function yardEdges(enqueue) {
+  function rose(x,y) {
+    if(assets.busch.naturalWidth) at(x,y,0,()=>{
+      cached('rose',-34,-36,68,42,()=>sprite('busch',0,0,68,.93),2)
+    })
+  }
+
+  for(let i=-6;i<16;i++) {
+    if (i>=1&&i<6||i>=-5&&i<=-3) continue
+    enqueue(i+.5+14.39,()=>at(i,13.89,0,()=>{
+      cached('fence-south',-26,-40,52,84,()=>fence(0,0,1))
+      if(i%4===0||i===6||i===-6) pillar(0,.25)
+      if(i%3!==0) rose(.5,.73)
+    }))
+  }
+  for(let j=-1;j<14;j++) {
+    if(j>=9&&j<13) continue
+    enqueue(15.48+j+.5,()=>at(14.98,j,0,()=>{
+      cached('fence-east',-26,-40,52,84,()=>fence(0,0,-1))
+      if((j+1)%3===0&&j!==5) pillar(.29,0)
+      if(j%2===0) rose(.42,.4)
+    }))
+  }
+}
+
+// Small background motions have their own clocks and freeze with the shift.
+function workshopDetails(s) {
+  const t=s.time
+  face(2.65,.24,2.26,1,()=>{
+    ctx.rotate(Math.floor(t)*Math.PI/30)
+    line([0,2,0,-16],'#b62f22',1.4)
+  })
+  for(const [x,y] of [[.56,9.62],[11.9,3.3]]) {
+    at(x,y,0,()=>{
+      oval(5,2,17,5,'#242f412e',null)
+      rect(-10,-25,20,24,'#526776',ink,1.6,3)
+      for(let i=0;i<4;i++) line([-6+i*4,-18,-6+i*4,-6],'#91b5bd',1.4)
+      oval(0,-25,11,5,'#223845')
+      for(let i=-1;i<=1;i++) oval(i*5,-27+i*2,4,3,'#fff5d5','#946f5c',1)
+    })
+  }
+  face(4.09,.24,1.77,1,()=>{
+    rect(0,0,34,41,'#ffe7a7',ink,1.5,2)
+    rect(0,0,34,11,'#aa4030',ink,1.2,2)
+    for(let i=0;i<3;i++) line([5,17+i*6,28,17+i*6],'#a3885e',1)
+    poly([22,40,33,40,33,28+Math.sin(t*5)*3],'#fff5d3','#a47742',1)
+  })
+  // A low feed stand shows actual material left before the next warehouse trip.
+  if(s.feeder?.qty) {
+    const x=1.55,y=2.19
+    block(x,y,0,.98,.58,.21,steel)
+    const n=Math.ceil(s.feeder.qty/4)
+    for(let i=0;i<Math.min(n,8);i++) block(x+.04,y+.03,.21+i*.059,.88,.51,.048,steel,ink,.68)
+    hitBox('storage',x+.5,y+.2,-.18,62,54,'Vorrat an den Pressen',s.feeder.qty+' × '+products[s.feeder.product].material)
+  }
+  if(s.fumes>15) {
+    for(let i=0;i<13;i++) {
+      const a=(t*.11+i/13)%1
+      at(2.2+i*.55,4+Math.sin(i*17),1.5+a*2,()=>{
+        oval(30*a,0,39+a*25,22+a*9,'rgba(149,120,67,'+s.fumes/480*(1-a)+')',null)
+      })
+    }
+  }
+}
+
+// Pallets slide directly onto the raised fork tines at the end of their return journey.
+function pallet(x,y,z,n,id,t) {
+  if(!n) return
+  block(x,y,z,.77,.77,.083,wood)
+  for(const a of [.04,.59]) block(x+a,y,z-.07,.095,.77,.07,wood)
+  if(n>4||id>=3) {
+    crate(x+.025,y+.025,z+.087,.72)
+    tile(x+.18,y+.23,z+.737,.26,.31,'#fffada')
+    at(x+.34,y+.36,z+.742,()=>{
+      ctx.textAlign='center'
+      ctx.font='bold 9px sans-serif'
+      ctx.fillStyle=ink
+      ctx.fillText(n,0,3)
+    })
+  } else {
+    for(let i=0;i<n;i++) goods(id,x+.22+(i%2)*.38,y+.32,z+.102+Math.floor(i/2)*.2,t)
+  }
+}
+
+function loadingCart(s) {
+  const x=8.99,y=10.32
+  shade(x,y,.81,.82)
+  for(const u of [.1,.73]) wheel(x+u,y+.79,.105,5,0)
+  block(x,y,.14,.82,.82,.09,gold)
+  const n=s.atLift||0
+  pallet(x,y,.34,Math.min(n,12),s.product,s.time)
+  hitBox('order',x+.37,y+.37,-.22,68,84,'Übergabe an den Stapler',n+' Stück bereit · '+(s.toLift||0)+' unterwegs')
+}

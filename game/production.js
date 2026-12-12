@@ -1,0 +1,275 @@
+'use strict'
+
+// A rack is a physical extension of a queue. Its contents are already in the material balance.
+const rackSize=12
+const rackReach=4
+const partCapacity=36
+const jitTech=17
+const stages={
+  feed:{name:'Pressen',stock:'Rohlinge',at:[3,5],base:24,lead:12},
+  cart:{name:'Teilewagen',stock:'Pressenteile',at:[4,5],base:6,lead:0},
+  pack:{name:'Packtisch',stock:'Unverpackt',at:[7,6],base:8,lead:6},
+  lift:{name:'Stapler',stock:'Versandbereit',at:[9,9],base:24,lead:6}
+}
+const stageKeys=Object.keys(stages)
+const productionModes={push:'Auf Vorrat',rope:'Engpasstakt',jit:'Just-in-Time'}
+function useJit(s) { return s.productionMode==='jit'&&hasTech(s,jitTech) }
+
+// Count steps from each open face of the rack. A wall or an occupied tile breaks the connection.
+function nearbyQueues(m,o,targets,route) {
+  const cells=[[o.x,o.y,[]]],seen=new Set([cell(o.x,o.y)])
+  const choices=[]
+  for(const [x,y,path] of cells) {
+    if(path.length===rackReach) continue
+    for(const [a,b] of cardinal) {
+      const i=x+a,j=y+b,k=cell(i,j)
+      if(!m.costs[k]||seen.has(k)) continue
+      seen.add(k)
+      const next=[...path,[i,j]]
+      cells.push([i,j,next])
+      for(const q of targets) if(q.access.includes(k)&&!choices.includes(q)) {
+        choices.push(q)
+        if(route&&!route.length) route.push(...next)
+        if(choices.length===targets.length) return choices
+      }
+    }
+  }
+  return choices
+}
+
+function rackDestination(s,rack,preferred) {
+  const options=nearbyQueues(mapOf(s),rack,queueMap(s).targets)
+  return options.find(q=>q.id===preferred)||options[0]
+}
+
+// Recompute local connections only when the floor plan changes.
+function queueMap(s) {
+  const m=mapOf(s)
+  if(m.queues) return m.queues
+  const queues={}
+  for(const id of stageKeys) {
+    const stage=stages[id]
+    queues[id]={...stage,id,access:[cell(...stage.at)],racks:[],limit:stage.base}
+  }
+
+  // Part stocks are shared by all departments of one type, including after a machine sale.
+  for(const [type,info] of Object.entries(departments)) {
+    const id='part-'+type
+    queues[id]={id,base:partCapacity,limit:partCapacity,name:info[3],racks:[],access:[]}
+  }
+  for(const o of s.objects) {
+    let q=queues['part-'+o.type]
+    if(o.type==='bench'&&o.lineId) {
+      const id='line-'+o.lineId
+      q=queues[id]={id,base:8,limit:8,name:'Linie '+o.lineId+' · Packtisch',racks:[],access:[]}
+    }
+    if(!q) continue
+    for(const pos of workSpots(m,o,new Set())) q.access.push(cell(...pos))
+  }
+  const targets=Object.values(queues).filter(q=>q.access.length),links=new Map()
+  for(const rack of s.objects) if(rack.type==='buffer') {
+    const options=nearbyQueues(m,rack,targets)
+    const queue=rack.station?options.find(q=>q.id===rack.station):options[0]
+    links.set(rack,{options,queue})
+    if(!queue) continue
+    queue.racks.push(rack)
+    queue.limit+=rackSize
+  }
+
+  // Blocked racks can drain existing overflow, but never provide space for new stock.
+  for(const [rack,link] of links) {
+    if(link.queue||!rack.station) continue
+    const q=queues[rack.station]
+    if(q) q.racks.push(rack)
+  }
+  return m.queues={queues,links,targets}
+}
+
+function bufferLimit(s,id) { return queueMap(s).queues[id].limit }
+function queueStock(s,id) {
+  switch(id) {
+    case 'feed':return s.feeder?.qty||0
+    case 'cart':return Math.max(...s.presses.map(p=>p.buffer))
+    case 'pack':return s.waiting
+    case 'lift':return s.atLift+s.toLift
+  }
+  if(id.startsWith('part-')) return s.network.parts[id.slice(5)]||0
+  const line=s.lines.find(l=>l.id===+id.slice(5))
+  return line?line.packed+(line.transit||0):0
+}
+function rackLoad(s,rack) {
+  const {links,queues}=queueMap(s)
+  const q=links.get(rack)?.queue||queues[rack.station]
+  if(!q) return 0
+  const overflow=queueStock(s,q.id)-q.base-q.racks.indexOf(rack)*rackSize
+  return Math.min(rackSize,Math.max(0,overflow))
+}
+function assignRack(s,rack,id) {
+  const link=queueMap(s).links.get(rack)
+  if(!link||!link.options.some(q=>q.id===id)||rackLoad(s,rack)) return
+  rack.station=id
+  s.revision++
+}
+
+// A shortage or failure takes precedence over a historical high duty cycle.
+function stoppage(s) {
+  if(!s.job) return null
+  if(s.incident||s.strike) return ['feed',s.incident?.kind||'Streik']
+  if(s.cart.stopped||s.posts[2]===null) return ['cart',s.cart.stopped?'Durchgang blockiert':'Fahrer fehlt']
+  if(s.posts[3]===null&&s.posts[4]===null) return ['pack','Verpackung unbesetzt']
+  if(s.posts[6]===null||s.posts[7]===null) return ['lift','Versand unbesetzt']
+  for(const [i,p] of s.presses.entries()) {
+    if(p.made>=s.job.qty) continue
+    if(p.removed||p.health<=0||p.service||s.posts[i]===null)
+      return ['feed',p.name+' · '+(p.removed?'verkauft':p.service?'Wartung':p.health<=0?'defekt':'unbesetzt')]
+    if(p.state.startsWith('Fehlt · ')||p.state==='Zulieferer wartet auf Geld') return ['feed',p.state]
+  }
+  if(!s.feeder.qty&&s.presses.some(p=>p.state==='Material fehlt'||p.state==='Wartet auf Lager'))
+    return ['feed',s.stock[s.product]?'Nachschub aus dem Lager fehlt':'Rohmaterial fehlt']
+  return null
+}
+
+function paceSetter(s) {
+  return s.paceStation||s.constraint||'feed'
+}
+
+// Drum-buffer-rope: each withdrawal at the paced step releases the next blank.
+// Count all upstream work, including loads in transit, but never block the matching half of a pair.
+function upstreamWork(s,id) {
+  if(id==='feed') return queueStock(s,'feed')
+  const waiting=queueStock(s,'cart')
+  if(id==='cart') return waiting
+  if(id==='pack') return waiting+s.cart.load+s.waiting
+  return Math.max(...s.presses.map(p=>p.made))-s.delivered-s.lift.load
+}
+function releaseLimit(s,id) {
+  const base={feed:12,cart:6,pack:8,lift:12}[id]
+  const reserve=bufferLimit(s,id)-stages[id].base
+  return stages[id].lead+(useJit(s)?Math.ceil(base/2):base)+reserve
+}
+function holdRelease(s) {
+  if(!s.job||!['rope','jit'].includes(s.productionMode)) return false
+  const id=paceSetter(s)
+  return id!=='feed'&&upstreamWork(s,id)>=releaseLimit(s,id)
+}
+
+// When the presses set the pace, regulate the feeder. They must always be free to consume its stock.
+function feederTarget(s) {
+  return useJit(s)?releaseLimit(s,'feed'):bufferLimit(s,'feed')
+}
+
+// A pull order replaces consumed stock in small lots, allowing for the selected supplier's lead time.
+function purchaseLot(s,id,needed,onHand=s.stock[id]) {
+  if(!useJit(s)) return needed
+  const reserve=bufferLimit(s,'feed')-stages.feed.base
+  const trigger=[12,9,6][s.vendor]+reserve
+  const stock=onHand+inbound(s,0,id)
+  return stock>trigger?0:Math.min(needed,trigger+6-stock)
+}
+function partsTarget(s,type) {
+  const limit=bufferLimit(s,'part-'+type)
+  if(!useJit(s)) return limit
+
+  // Net off finished subassemblies before asking their suppliers for another batch.
+  const demand={}
+  const request=(id,n)=>{
+    for(const part of partLists[id]) demand[part]=(demand[part]||0)+Math.max(0,n-stores(s,componentFor(id,part)))
+  }
+  if(s.job) request(s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)))
+  for(const l of s.lines) request(l.product,l.remaining-l.parts-l.packed-(l.transit||0))
+  const required=k=>{
+    let n=demand[k]||0
+    for(const child in departments) if(departments[child][5]===k)
+      n+=Math.max(0,required(child)-(s.network.parts[child]||0))
+    return n
+  }
+  return Math.min(required(type),4+limit-partCapacity)
+}
+
+// Smooth actual running time, independent of production speed, with a 12-second time constant.
+function sampleUsage(machine,working,dt) {
+  const elapsed=Math.min(12,(machine.observed||0)+dt)
+  machine.observed=elapsed
+  machine.usage=(machine.usage||0)+((working?1:0)-(machine.usage||0))*dt/elapsed
+}
+function utilization(o) { return Math.round((o.usage||0)*100) }
+function sampleProduction(s,dt) {
+  const gauge=s.gauge??={pack:{},lift:{},cart:{}}
+  for(const p of s.presses) sampleUsage(p,!p.removed&&p.state==='Läuft'&&!p.service,dt)
+  const open=s.job&&!s.incident&&!s.strike
+  sampleUsage(gauge.cart,open&&s.cart.next&&s.posts[2]!==null,dt)
+  sampleUsage(gauge.pack,open&&s.waiting&&s.packSpeed>0&&canPack(s),dt)
+  sampleUsage(gauge.lift,open&&s.lift.progress&&s.posts[7]!==null,dt)
+  if(s.time<(s.measureAt||0)) return
+  s.measureAt=s.time+1
+  const fault=stoppage(s)
+  s.constraint=fault?.[0]||stageKeys.reduce((a,b)=>stageUsage(s,a)>=stageUsage(s,b)?a:b)
+}
+function stageUsage(s,id) {
+  if(id==='feed') return Math.max(...s.presses.map(utilization))
+  return utilization(s.gauge?.[id]||{})
+}
+// The packing tables hold one carton delivery. The forklift apron has two pallet bays.
+function canPack(s) { return s.packed-s.atLift-s.toLift<18 }
+
+// A blocked walk, a break, a delivery or a conversation is never counted as lack of work.
+const idleTasks={
+  care:['Wartet die Maschine','Jeden Tropfen Öl trage ich persönlich ins Wartungsbuch ein.'],
+  wipe:['Putzt den Arbeitsplatz','Noch einmal drüber und man kann sich in der Werkbank rasieren.'],
+  read:['Liest das Tageblatt','Ich prüfe die Auftragslage. Hinten, gleich neben dem Kreuzworträtsel.'],
+  doze:['Nickt ein','Ich habe die Augen zu, damit ich den nächsten Auftrag besser höre.'],
+  cot:['Schläft auf dem Feldbett','Das Bett ist geliehen. Die Matratze gehört schon zum Anlagevermögen.']
+}
+function hasWork(s,w,machine) {
+  const a=w.agent
+  if(evacuation(s)||!w.onDuty) return true
+  if(w.post===2) return !!(s.cart.next||s.cart.load||s.cart.stopped)
+  if(w.post===7) return !!(s.lift.progress||s.lift.load||s.atLift>=6)
+  if(!atStation(a)||a.cargo||['smoke','talk','cartons','fetch','unload','supply','assist'].includes(a.activity)) return true
+  if(machine) return machine.service>0||machine.state==='Läuft'||machine.status==='Läuft'
+  if(w.lineId) {
+    const l=s.lines.find(line=>line.id===w.lineId)
+    return w.station===1?l.packed>0:!!(l.transit||l.parts>=4)
+  }
+  switch(a.activity) {
+    case 'receive':return !!s.purchase
+    case 'collect':return s.packed>s.atLift
+    case 'pack':return s.waiting>0&&canPack(s)
+    case 'work':return w.post!==5
+    case 'idle':return false
+    default:return true
+  }
+}
+
+// Preserve the assigned post and cargo. A new task takes priority over every idle pose.
+function updateDowntime(s,m) {
+  const tools=new Map()
+  for(const o of s.objects) {
+    if(o.operator!==undefined) tools.set(o.operator,o)
+    if(o.type==='press'&&o.lineId) {
+      const line=s.lines.find(l=>l.id===o.lineId)
+      if(line?.crew.length) tools.set(line.crew[0],o)
+    }
+  }
+  for(const w of m.roster) {
+    const machine=s.presses[w.post]||tools.get(w.serial)
+    const line=machine?.lineId&&s.lines.find(l=>l.id===machine.lineId)
+    if(hasWork(s,w,line||machine)) {
+      delete w.idleSince
+      delete w.pastime
+      continue
+    }
+    w.idleSince??=s.time
+    const age=s.time-w.idleSince
+    const lag=w.serial%4
+    const care=machine&&!machine.removed&&machine.health>0&&machine.health<100
+    const prior=w.pastime
+    w.pastime=age<3?'':age<7&&care?'care':age<11+lag?'wipe':age<20+lag?'read':age<32+2*lag?'doze':'cot'
+
+    // Oil prevents a little wear once per stop. It cannot revive a failed machine.
+    if(prior==='care'&&w.pastime==='wipe'&&care) machine.health=Math.min(100,machine.health+.6)
+  }
+}
+function activityName(w) {
+  return idleTasks[w.pastime]?.[0]||w.agent?.task||''
+}

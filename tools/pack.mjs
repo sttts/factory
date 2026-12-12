@@ -1,0 +1,32 @@
+// Create a portable copy of the exact offline game, including each individually addressable PNG.
+import {spawnSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
+
+const root=new URL('../',import.meta.url)
+const read=file=>readFileSync(new URL(file,root),'utf8')
+const art={}
+for(const file of readdirSync(new URL('game/sprites/',root))) {
+  if(!file.endsWith('.png')) continue
+  const path='game/sprites/'+file
+  // Embed a smaller WebP copy when the native encoder is available. Preserve the full alpha channel.
+  const source=new URL(path,root)
+  const encoded=spawnSync('cwebp',['-quiet','-q','92','-alpha_q','100',fileURLToPath(source),'-o','-'],{maxBuffer:8000000})
+  if(encoded.error&&encoded.error.code!=='ENOENT') throw encoded.error
+  if(encoded.status>0) throw Error(encoded.stderr.toString())
+  const webp=encoded.status===0
+  art[path]='data:image/'+(webp?'webp':'png')+';base64,'+(webp?encoded.stdout:readFileSync(source)).toString('base64')
+}
+
+// Move scripts to the end of the document so all UI nodes exist when the application starts.
+const scripts=[]
+const html=read('index.html')
+  .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>'+read(file)+'</style>')
+  .replace(/<script defer src="([^"]+)"><\/script>/g,(_,file)=>{
+    scripts.push(read(file))
+    return ''
+  })
+const source=scripts.join('\n;\n').replace("img.src = 'game/sprites/'+name+'.png'","img.src = images['game/sprites/'+name+'.png']")
+const program='<script>\nconst images='+JSON.stringify(art)+'\n</script>\n<script>\n'+source+'\n</script>\n'
+mkdirSync(new URL('dist/',root),{recursive:true})
+writeFileSync(new URL('dist/Factory.html',root),html.replace('</body>',()=>program+'</body>'))

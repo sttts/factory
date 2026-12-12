@@ -1,0 +1,435 @@
+'use strict'
+
+const toolList=[
+  ['region','Werke','<path fill="#82c98c" d="M3 9L17 4L31 9L45 4V31L31 36L17 31L3 36Z"/><path fill="none" d="M17 5V31M31 10V35"/><path fill="#fff3cd" d="M4 23L19 15L33 23L44 14V19L32 29L19 21L4 29Z"/><path fill="#ed6044" d="M22 11A8 8 0 1 1 38 11Q38 16 30 25Q22 16 22 11Z"/><circle fill="#fff2b0" cx="30" cy="11" r="3"/>'],
+  ['district','Bauland','<path fill="#92c85c" d="M2 25L22 13L46 25L24 37Z"/><path fill="#c38748" d="M22 30V6H26V30Z"/><path fill="#f3ae47" d="M7 6H42V21H7Z"/><path d="M10 9H39V18H10Z" fill="#ffefb9"/><path d="M15 13H21M25 13H34"/>'],
+  ['hall','Halle','<path fill="#ed9655" d="M4 14L18 6L43 14V30L29 37L4 26Z"/><path fill="#904b37" d="M29 36V19L44 11V29Z"/><path fill="#8caeb7" d="M2 12L17 3L45 11L29 21Z"/><path d="M10 11L21 5M17 14L28 7M24 17L35 10"/><path fill="#4a888e" d="M11 30V19L21 23V34Z"/>'],
+  ['machines','Maschinen','<circle fill="#f5b22d" cx="34" cy="13" r="10"/><path d="M6 28L33 26L44 32L19 38L6 35Z" fill="#4c9567"/><path fill="#4b9e77" d="M8 32V10Q8 4 14 4H31Q35 4 35 9V16H20V25H34V32Z"/><path fill="#bbc9c1" d="M23 16H31V21H23ZM20 25H36V29H20Z"/><circle cx="14" cy="11" r="3" fill="#ffdb72"/>'],
+  ['ways','Wege','<path d="M2 27L23 14L15 10L27 3L46 13L13 35Z" fill="#858694"/><path fill="none" stroke="#fff1ba" stroke-width="2.7" stroke-dasharray="6 4" d="M8 31L34 14L21 7"/><path fill="#fcbd32" d="M34 22L39 35H29Z"/><path d="M27 36H42M32 30H36"/>'],
+  ['cargo','Logistik','<path fill="#ffc141" d="M5 26H35V32H5ZM7 26V9H23L28 26Z"/><path fill="#b3dfec" d="M12 13H20L24 23H12Z"/><path fill="#748a98" d="M30 30V5H33V27H46V30Z"/><path fill="#d78b4b" d="M34 15H45V27H34Z"/><path d="M35 16L44 26M44 16L35 26"/><circle fill="#445267" cx="11" cy="31" r="5"/><circle fill="#445267" cx="27" cy="31" r="5"/>'],
+  ['safe','Schutz','<path fill="#ffc33a" d="M4 25Q4 7 22 6Q41 6 41 25L46 28Q33 40 4 32L2 29Z"/><path fill="#ffe997" d="M16 20L17 5Q21 2 26 5L27 19"/><path d="M5 26Q24 31 41 25" fill="none"/><path d="M11 13L13 21M34 13L32 21"/>'],
+  ['fleet','Fuhrpark','<path fill="#e68042" d="M2 8H28V28H2Z"/><path fill="#e1533e" d="M28 13H38L45 22V31H28Z"/><path fill="#a5d6e5" d="M32 16H37L41 22H32Z"/><path fill="#556272" d="M2 28H28V32H2Z"/><circle fill="#678190" cx="11" cy="31" r="5"/><circle fill="#678190" cx="36" cy="31" r="5"/><path d="M8 10V26M22 10V26"/>'],
+  ['overlays','Ansichten','<path fill="#75b991" d="M2 25L24 15L46 25L24 37Z"/><path fill="#e7ae4c" d="M2 18L24 8L46 18L24 30Z"/><path fill="#9cd8d7" d="M2 12L24 2L46 12L24 24Z"/><path d="M13 13L20 9L27 14L36 10" fill="none" stroke-width="3"/>']
+]
+const toolGroups={
+  hall:['hall','door','store','seat','gen','spares'],
+  machines:['press','bench',...Object.keys(departments),'control'],
+  ways:['path','road','door','fence'],
+  cargo:['buffer','dock','store','conveyor','crane'],
+  safe:['fence','fan','duct','stack','filter','well','treatment','gen','seat']
+}
+function toolMark(key) {
+  return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolList.find(i=>i[0]===key)[2]+'</svg>'
+}
+
+const areaTitles={component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
+Object.assign(titles,areaTitles)
+let siteIndex=1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0,activeGroup=''
+function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
+function networkPanel(id,s) {
+  if(id==='component') return componentPanel(s)
+  if(id==='rail') return railPanel(s)
+  if(id==='water') return waterPanel(s)
+  if(id==='catalog') return catalogPanel(s)
+  if(id==='region') return regionPanel(s)
+  if(id==='plant') return plantPanel(s,plantAt(s,siteIndex))
+  if(id==='fleet') return fleetPanel(s)
+  if(id==='parts') return partsPanel(s)
+  return tenderPanel(s)
+}
+
+function installTools() {
+  const toolbar=$('#tools')
+  toolbar.innerHTML=toolList.map(([key,label])=>'<button type="button" data-tool="'+key+'" title="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>').join('')
+  toolbar.onclick=e=>{
+    const key=e.target.closest('button')?.dataset.tool
+    if(!key) return
+    building=false
+    if(toolGroups[key]) {
+      activeGroup=key===activeGroup?'':key
+    } else {
+      activeGroup=''
+      if(key==='region'||key==='district'||key==='fleet') {
+        showDistrict(key==='district')
+        for(const win of [...panels.children]) if(['region','plant','district','fleet'].includes(win.dataset.kind)) win.remove()
+      }
+      openPanel(key)
+    }
+    updateTools()
+  }
+  $('#toolcard').onclick=e=>{
+    const choice=e.target.closest('button')?.dataset.choice
+    if(!choice) return
+    activeGroup=''
+    if(choice.startsWith('catalog:')) showCatalog(+choice.slice(8))
+    else if(choice==='water') {openPanel(choice);focusHarbor()}
+    else if(['lab','production','rail','catalog'].includes(choice)) openPanel(choice)
+    else if(choice!=='close') beginConstruction(choice)
+    updateUI(true)
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&activeGroup&&e.target!==$('#language')) {
+      e.stopImmediatePropagation()
+      activeGroup=''
+      updateTools()
+    }
+  },true)
+  world.addEventListener('pointerdown',()=>{activeGroup=''})
+  world.oncontextmenu=e=>{
+    e.preventDefault()
+    activeGroup=''
+    building=false
+  }
+}
+
+function updateTools() {
+  const key=activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
+  const card=$('#toolcard')
+  for(const b of $('#tools').children) {
+    b.classList.toggle('active',b.dataset.tool===key||building==='plot'&&b.dataset.tool==='district')
+  }
+  card.hidden=!activeGroup
+  if(!activeGroup) return
+  const label=toolList.find(t=>t[0]===activeGroup)[1]
+  const tools=toolGroups[activeGroup].map(k=>{
+    const [name,price]=buildables[k],tech=(departments[k]||devices[k])?.[2]
+    const lock=tech!==undefined&&!hasTech(state,tech)
+    const choice=lock?(tech>railTech?'catalog:'+techProduct(tech):'lab'):k
+    return '<button data-choice="'+choice+'" '+(!lock&&state.money<price?'disabled':'')+'><span>'+name+'</span><b>'+
+      (lock?'Labor · '+techniques[tech][1]:mark(price))+'</b></button>'
+  })
+  const html='<div class="title">'+label+'<button data-choice="close">×</button></div>'+
+    (activeGroup==='cargo'?'<button data-choice="production">Materialfluss &amp; Engpässe</button><button data-choice="rail">Gleisanschluss</button><button data-choice="water">Hafen &amp; Umwelt</button>':'')+
+    (activeGroup==='machines'?'<button data-choice="catalog">Produktkatalog</button>':'')+
+    (activeGroup==='safe'?'<button data-choice="water">Hafen &amp; Umwelt</button>':'')+tools.join('')
+  if(card.lastHTML!==html) {
+    card.innerHTML=html
+    translateTree(card)
+    card.lastHTML=html
+  }
+}
+
+let following=null
+function showDistrict(land=false) {
+  following=null
+  const base=Math.min(camera.width/1580,camera.height/813)
+  const zoom=Math.max(.32,Math.min(land?.78:.49,(camera.width-480)/(base*(land?2180:2380))))
+  Object.assign(camera,{u:(land?150:-140)+145/(base*zoom),v:land?-35:318,zoom})
+}
+function showSite(id) {
+  following=null
+  const [x,y]=sites[id].gate
+  const [u,v]=id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
+  Object.assign(camera,{u:u+(id?145:0),v:v-(id?80:0),zoom:id?1.18:1})
+}
+function visitSite(id) {
+  siteIndex=id
+  const p=plantAt(state,id)
+  offerValue=p.counter||p.ask
+  openPanel('plant')
+}
+
+function regionClick(id) {
+  if(id?.startsWith('site:')) {
+    visitSite(+id.split(':')[1])
+    return true
+  }
+  if(!id&&camera.zoom<=.91&&plotAt(...tileUnderPointer())>=0) {
+    openPanel('district')
+    return true
+  }
+  return false
+}
+
+function districtPanel(s) {
+  const available=plots.map(([x,y,w,h],i)=>{
+    const mine=s.parcels.includes(i),access=bordersWorks(s,i)
+    return '<div class="lot '+(mine?'mine':'')+'"><b>B '+(i+1)+'</b><small>'+w+' × '+h+' Felder</small>'+
+      (mine?button(plotIssue(s,i)||'Verkaufen · '+mark(Math.floor(.85*s.parcelCost[i])),'sellPlot:'+i,!!plotIssue(s,i)):
+        button(access?'Kaufen · '+mark(plotPrice(s)):'Kein Anschluss','land:'+i,!access||s.money<plotPrice(s)))+'</div>'
+  })
+  return row('Eigene Flurstücke',s.plots+' von '+plots.length)+
+    paragraph('Das Bauamt verkauft angrenzende Wiesen. Die Maulwürfe ziehen auf eigene Kosten um.')+
+    group(button('Auf der Karte kaufen','mapLots'),button('Hallenboden ziehen','construct:hall'))+
+    '<div class="lots">'+available.join('')+'</div>'+group(link('Hausbank','bank'),link('Nachbarwerke','region'))
+}
+
+function regionPanel(s) {
+  return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
+    group(button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
+    s.network.plants.map(p=>{
+      const site=sites[p.id]
+      return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
+        row(site.product!==undefined?products[site.product].name:products[site.material].material,p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||p.ask))+
+        group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id))+'</div>'
+    }).join('')+group(link('Werksverkehr','fleet'),link('Ausschreibungen','tender'))
+}
+
+function plantPanel(s,p) {
+  const site=sites[p.id],m=site.material
+  const intro=speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
+    p.owned?'Die Schlüssel hängen beim Pförtner. Die Bücher habe ich Ihnen hier hingelegt.':
+    p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
+    p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)
+  const final=site.product!==undefined
+  const machines=final?toolChains[site.product]:[]
+  const chain=final?'<div class="siteLine" style="border-color:'+site.color+'">'+row('Rohstoff',products[m].material)+
+    machines.map(type=>row(departments[type][0],departments[type][3])).join('')+
+    row('Endmontage',products[m].name)+button('Produkt im Labor','catalog:'+site.product)+'</div>':''
+  const info=row('Produkt',final?products[m].name:products[m].material)+row('Monatliche Kapazität',site.lot*p.level+' Stück')+
+    row('Fixkosten',mark(p.open?site.fee*p.level:1)+' / Monat')
+  const inventory=p.stock.map((qty,i)=>qty?row(products[i].material+' × '+qty,button('Verkaufen · '+mark(Math.floor(qty*s.materials[i]*.88)),'depotSale:'+i)):'').join('')
+  if(p.owned&&final) {
+    const sale=plantSale(s,p)
+    const supply=site.product===10&&siteOwned(s,4)?4:0
+    const status=!p.open?'Ruhend':p.started?'Fertigung läuft':depotSpace(s,p.id)<=0&&!p.stock[m]?'Ziellager voll':
+      !p.stock[m]&&(!p.sourceLocal||!s.available[m])?'Material fehlt':s.money<plantUnitFee(m)+(p.stock[m]?0:s.materials[m])?'Geld fehlt':'Bereit'
+    return intro+row(status,Math.floor(p.work*100)+' %')+meter(p.work*100)+
+      row(products[m].material,p.stock[m]+' · '+inbound(s,p.id,m)+' unterwegs')+
+      row(products[m].name,p.finished+' Stück')+row('Offene Nachfrage',p.nextSales+' Stück')+
+      row('Verkaufspreis',unitMark(s.prices[m]))+
+      group(button('Verkaufen · '+unitMark(sale.revenue),'finishedSale',!sale.qty),button((p.wholesale?'✓ ':'')+'Monatsverkauf','wholesale'))+
+      group(button((p.sourceLocal?'✓ ':'')+'Vor Ort zukaufen','sourceLocal'),button('Anlieferung planen','feedPlant:'+supply),
+        m===9&&siteOwned(s,5)?button('Holz zur Möbelfabrik','plankRoute'):'',button(p.open?'Stilllegen':'Anfahren','runPlant'))+
+      paragraph('Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.')+
+      info+row('Zukauf je Stück',unitMark(s.materials[m]))+row('Bearbeitung',unitMark(plantUnitFee(m)))+
+      row('Zuletzt gefertigt',p.output)+row('Verkaufte Stücke',p.sold)+row('Seit Übernahme',unitMark(p.net))+
+      (p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.'))+
+      chain+group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))+inventory
+  }
+  if(p.owned) return intro+info+row('Zuletzt gefertigt',p.output)+row('Seit Übernahme',mark(p.net))+
+    group(button('Transport planen','shipFrom:'+p.id),button(p.open?'Stilllegen':'Anfahren','runPlant'),button((p.wholesale?'✓ ':'')+'Überschüsse verkaufen','wholesale'))+
+    paragraph('Automatik verkauft den Bestand über '+site.lot+' Stück. '+(m?'Angeliefertes Weißblech spart je 0,92 M.':''))+
+    (inventory||paragraph('Das Lager ist leer.'))+(p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.'))+
+    group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
+  return intro+info+chain+row('Richtpreis',mark(p.ask))+
+    row('Materialkosten pro Stück',unitMark(final?s.materials[m]:products[m].cost*.56))+
+    (final?row('Bearbeitung',unitMark(plantUnitFee(m)))+row('Verkaufspreis',unitMark(s.prices[m])):'')+
+    (p.offer?row('Angebot liegt vor',mark(p.offer.amount)+' · '+Math.ceil(p.offer.reply-s.time)+' s'):
+      '<div class="bid">'+row('Dein Angebot',mark(offerValue))+
+      group(...[-50,-10,10,50].map(n=>button((n<0?'−':'+')+Math.abs(n),'adjust:'+n,offerValue+n<10)),button('Richtpreis','ask'))+
+      (p.counter?button('Gegenangebot annehmen · '+mark(p.counter),'counterBid',s.money<p.counter):'')+
+      button('Verbindlich bieten · '+mark(offerValue),'bid',s.money<offerValue)+
+      paragraph('Bei Zusage gehen Kaufpreis und Werk sofort über. Die Antwort kommt nach vier Spielsekunden.')+'</div>')+
+    group(link('Bank','bank'),button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
+}
+
+function fleetPanel(s) {
+  const n=s.network
+  const ownedSites=sites.map((site,i)=>i).filter(i=>siteOwned(s,i))
+  const connections=group(link('Gleisanschluss','rail'),link('Hafen & Umwelt','water'))
+  if(ownedSites.length===1) return connections+'<div class="maphead">'+toolMark('fleet')+'<b>Fahrbereitschaft</b></div>'+
+    paragraph('Der Kombi ist vollgetankt. Jetzt fehlt uns nur noch ein zweites Werk. Das Walzwerk im Westhafen liefert Weißblech für die Dosen.')+
+    group(button('Kroll & Söhne besuchen','visit:1'),link('Alle Werke','region'))
+  if(!siteOwned(s,fromSite)||!siteOwned(s,toSite)) {
+    fromSite=ownedSites[1]
+    toSite=0
+    shippingMaterial=sites[fromSite].material
+  }
+  const route=n.routes.find(r=>r.from===fromSite&&r.to===toSite)
+  const busy=n.trips.find(t=>t.from===fromSite&&t.to===toSite)
+  const stock=depot(s,fromSite).stock
+  const chooser=(field,current)=>group(...ownedSites.map(i=>button(sites[i].town,field+':'+i,i===current)))
+  const goods=stock.map((qty,m)=>qty||m===shippingMaterial?button(products[m].material+' · '+freeStock(s,fromSite,m),'goods:'+m,m===shippingMaterial):'')
+  const qty=Math.min(vehicles[vehicleIndex].lot,freeStock(s,fromSite,shippingMaterial),depotSpace(s,toSite))
+  const price=tripPrice(s,vehicleIndex)
+  const load=qty?qty+' × '+products[shippingMaterial].material:depotSpace(s,toSite)<=0?'Ziellager voll':'Keine freie Ware'
+  return connections+'<div class="maphead">'+toolMark('fleet')+'<div><b>'+sites[fromSite].name+' → '+sites[toSite].name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
+    '<b>Abfahrt</b>'+chooser('from',fromSite)+'<b>Ziel</b>'+chooser('to',toSite)+
+    '<b>Freier Bestand</b>'+group(...goods)+
+    group(...vehicles.map((v,i)=>button(v.name+' · max. '+v.lot,'vehicle:'+i,i===vehicleIndex)))+
+    row(load,mark(price)+' je Fahrt')+
+    group(button(busy?'Unterwegs':'Jetzt losschicken','drive',!!busy||!qty||s.money<price),
+      button(route?'Linie einstellen':'Monatlich fahren','shuttle'))+
+    (route?paragraph('Jeden Monat per '+vehicles[route.type].name+' bis zu '+vehicles[route.type].lot+' × '+products[route.material].material+', solange Vorrat und Platz reichen.'):'')+
+    n.trips.map((t,i)=>row(sites[t.from].town+' → '+sites[t.to].town+'<br><small>'+(t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material)+'</small>',button(following===t?'Folge Fahrt':'Mitfahren','track:'+i))).join('')+
+    group(link('Alle Werke','region'),button('Übersicht','wide'))
+}
+
+function orderExtras(s) {
+  const n=s.network
+  const progress=n.holiday==='offen'?Math.min(s.delivered,24)+' / 24 bis Dezember · +32 M':n.holiday
+  return (s.month<3?row('Weihnachtslos',progress):'')+
+    row('Firmenruf',n.reputation+' / 100')+group(link('Ausschreibungen','tender'),link('Vorfertigung','parts'))
+}
+function tenderPanel(s) {
+  const t=tenderFor(s),n=s.network
+  const clients=Object.entries(n.clients).map(([name,c])=>row(name,(c.orders-c.late)+' von '+c.orders+' pünktlich'))
+  return row('Firmenruf',n.reputation+' / 100')+
+    (n.round===t.round?paragraph(n.decision+' Nächste Ausschreibung im '+dateAt(3*(t.round+1))+'.'):
+      '<div class="letter"><b>'+t.name+'</b>'+paragraph('Wir benötigen '+t.qty+' '+products[t.product].name+' bis '+dateAt(t.due)+'. Wer uns pünktlich beliefert, ist auch bei der nächsten Vergabe gern gesehen.')+
+      row('Preis pro Stück',unitMark(t.price))+group(...[0,5,10].map(v=>button(v?v+' % Nachlass':'Voller Preis','tenderBid:'+v,!!s.nextOrder)))+'</div>'+
+      paragraph(s.nextOrder?'Der nächste Produktionsplatz ist bereits vergeben.':'Lokale Mitbieter konkurrieren um den Auftrag. Bei Zuschlag ist das Angebot verbindlich.'))+
+    '<hr><b>Kundenkartei</b>'+(clients.join('')||paragraph('Noch keine Aufträge abgerechnet.'))+link('Zum Auftragsbuch','order')
+}
+
+function equipmentDetails(s,o) {
+  if(o.type==='buffer') return bufferChoices(s,o)
+  const d=departments[o.type]
+  if(!d) return devices[o.type]?paragraph(devices[o.type][3])+(ecoAssets[o.type]?link('Hafen & Umwelt','water'):''):''
+  const w=s.workers.find(a=>a.serial===o.operator)
+  return row(o.status||'Einrichtung',w?.name||'Freie Kraft benötigt')+row('Materialkosten',unitMark(d[4])+' / Stück')+
+    (d[5]?row('Eingang',departments[d[5]][3]+' · '+(s.network.parts[d[5]]||0)):'')+
+    row('Ausgabe',d[3]+' · '+(s.network.parts[o.type]||0)+' / '+partsTarget(s,o.type))+
+    machineLinks(s,o.type)+group(button(o.stopped?'Einschalten':'Anhalten','machinePower'),button('Warten · 12 M','machineCare',o.health>=99||s.money<12),link('Vorfertigung','parts'),link('Personal','hire'))
+}
+
+function partsPanel(s) {
+  const n=s.network
+  const needs=toolChains[s.product]
+  return row('Aktiv',products[s.product].name)+
+    paragraph(needs.length?'Je Stück wird ein Teil jeder genannten Sorte gebraucht. Fehlende Teile liefert der Großhandel, solange der Zukauf an ist.':'Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.')+
+    row('Zukauf je Stück',unitMark(partsCost(s,s.product)))+button((n.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts')+
+    button('Produktkatalog','catalog:'+s.product)+Object.entries(departments)
+      .sort(([a],[b])=>Number(needs.includes(b))-Number(needs.includes(a)))
+      .map(([type,[name,cost,skill,item,fee,source]])=>'<hr>'+row(button((needs.includes(type)?'★ ':'')+item+' · '+(n.parts[type]||0),'component:'+type),
+        hasTech(s,skill)?button(name+' · '+mark(cost),'construct:'+type,cost>s.money):techLink(skill,'Labor · '+techniques[skill][1]))+
+      '<small>'+(source?departments[source][3]+' + ':'')+unitMark(fee)+' je Stück</small>').join('')+
+    paragraph('Jede Abteilung braucht eine freie Kraft in der Fertigung und einen freien Zugang.')
+}
+
+function networkAction(s,command,arg,win) {
+  if(railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
+  const p=plantAt(s,siteIndex)
+  const i=+arg
+  switch(command) {
+    case 'wide': showDistrict();win.remove();break
+    case 'locate': showSite(i);break
+    case 'visit':
+      win.remove()
+      showSite(i)
+      visitSite(i)
+      break
+    case 'panel':
+      if(arg==='region'||arg==='district') {
+        showDistrict(arg==='district')
+        win.remove()
+        openPanel(arg)
+        break
+      }
+      return false
+    case 'adjust': offerValue=Math.max(10,offerValue+i);break
+    case 'ask': offerValue=p.ask;break
+    case 'bid': case 'counterBid': bidForPlant(s,p.id,command==='bid'?offerValue:p.counter);break
+    case 'finishedSale': sellFinished(s,p);break
+    case 'sourceLocal': if(p.owned) p.sourceLocal=!p.sourceLocal;break
+    case 'feedPlant': case 'plankRoute':
+      fromSite=command==='plankRoute'?4:i
+      toSite=command==='plankRoute'?5:p.id
+      shippingMaterial=sites[toSite].material
+      win.remove()
+      showDistrict()
+      openPanel('fleet')
+      break
+    case 'depotSale': sellDepot(s,p.id,i,p.stock[i]);break
+    case 'wholesale': p.wholesale=!p.wholesale;break
+    case 'runPlant': p.open=!p.open;break
+    case 'enlarge': enlargePlant(s,p);break
+    case 'shipFrom':
+      win.remove()
+      fromSite=i
+      toSite=0
+      shippingMaterial=sites[i].material
+      showDistrict()
+      openPanel('fleet')
+      break
+    case 'from': case 'to':
+      if(command==='from') {
+        if(i===toSite) toSite=fromSite
+        fromSite=i
+      } else {
+        if(i===fromSite) fromSite=toSite
+        toSite=i
+      }
+      shippingMaterial=sites[fromSite].material??s.product
+      break
+    case 'goods': shippingMaterial=i;break
+    case 'vehicle': vehicleIndex=i;break
+    case 'drive':
+      if(dispatchTrip(s,fromSite,toSite,shippingMaterial,vehicleIndex)) {
+        showDistrict()
+      }
+      break
+    case 'shuttle': toggleRoute(s,fromSite,toSite,shippingMaterial,vehicleIndex);break
+    case 'track': {
+      const t=s.network.trips[i]
+      if(t===following) {following=null;break}
+      if(t) {
+        following=t
+        const {x,y}=tripPose(t),[u,v]=iso(x,y)
+        Object.assign(camera,{u:u+145,v:v-80,zoom:1.15})
+      }
+      break
+    }
+    case 'land': buyPlot(s,i);break
+    case 'mapLots':
+      showDistrict(true)
+      building='plot'
+      win.remove()
+      break
+    case 'tenderBid': submitTender(s,i);break
+    case 'buyParts': s.network.buyParts=!s.network.buyParts;break
+    case 'machinePower': selected.stopped=!selected.stopped;s.revision++;break
+    case 'machineCare':
+      if(s.money>=12&&selected.health<99) {
+        selected.health=100
+        book(s,-12,'Wartung · '+buildables[selected.type][0],'expense',equipmentPoint(selected))
+      }
+      break
+    default: return false
+  }
+  return true
+}
+
+// The catalogue shows the same products that leave the factory.
+const prototypes=new Map()
+function researchSample(id) {
+  if(techProduct(id)===null) {
+    const key=['ways','cargo','machines','fleet','safe','region','machines','cargo','cargo','fleet'][id-classicCount]
+    return toolMark(key)
+  }
+  id=techProduct(id)
+
+  // Local PNG files can be displayed but cannot be read back through a file:// canvas.
+  const art=assets[paintedProducts[id]]
+  if(art&&!art.src.startsWith('data:')) return '<img src="'+art.getAttribute('src')+'" alt="" style="object-fit:contain">'
+  if(!prototypes.has(id)) {
+    const before=ctx,canvas=document.createElement('canvas')
+    canvas.width=canvas.height=90
+    setup(canvas.getContext('2d'))
+    ctx.translate(45,[54,57,54,76,80,68,68,76,68][id]??67)
+    const scale=id===1?2.16:id===4||id>=classicCount?2:2.55
+    ctx.scale(scale,scale)
+    goods(id,0,0,0,.7)
+    setup(before)
+    const preview=canvas.toDataURL()
+    if(art&&!art.naturalWidth) return '<img src="'+preview+'" alt="">'
+    prototypes.set(id,preview)
+  }
+  return '<img src="'+prototypes.get(id)+'" alt="">'
+}
+
+// Columns denote the three disciplines. Each edge represents a real prerequisite in learn().
+const researchGrid=[[1,0],[1,1],[0,1],[0,2],[1,2],[1,3],[1,4],[1,5],[1,6],[2,1],[2,2],[0,3],[2,3],[0,4],[2,4],[0,5],[2,6],[2,5]]
+function techTree(s) {
+  const edges=[],cards=[]
+  for(const [id,[c,r]] of researchGrid.entries()) {
+    const [label,year,cost,months,,effect]=techniques[id]
+    const ready=hasTech(s,id),inWork=s.research?.id===id
+    const issue=techIssue(s,id)
+    for(const k of requirements(id)) {
+      const [a,b]=researchGrid[k]
+      const x=116+a*212,y=b*93+73,X=116+c*212,Y=r*93+1
+      const d=r-b>1?'M'+x+' '+y+'v9H'+(a===2?652:4)+'V'+(Y-11)+'H'+(X+(a===2?30:-30))+'v11':'M'+x+' '+y+'v9H'+X+'V'+Y
+      edges.push('<path d="'+d+'" stroke="'+(hasTech(s,k)?'#247663':'#a7885b')+'" />')
+    }
+    const detail=effect||products[id].name
+    const status=inWork?'Noch '+Math.ceil(s.research.remaining)+' Mon.':ready?'✓ Serienreif':year+' · '+mark(cost)+' · '+months+' Mon.'
+    const title=(issue?issue+' · ':'Erforschen · ')+detail
+    cards.push('<button class="tech '+(ready?'ready':inWork?'studying':!issue?'possible':'')+'" style="grid-area:'+(r+1)+'/'+(c+1)+'" title="'+title+'" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+researchSample(id)+'<strong>'+label+'</strong><span>'+detail+'</span><b>'+status+'</b></button>')
+  }
+  return '<div class="treeIntro"><b>Entwicklungsbüro · '+year(s)+'</b><br>'+
+    (s.research?techniques[s.research.id][0]+' in Arbeit · noch '+Math.ceil(s.research.remaining)+' Monate':'Gelb markierte Verfahren können jetzt erforscht werden. Alle Verbindungen von oben müssen grün sein.')+
+    '</div><div class="tree"><svg viewBox="0 0 656 630" preserveAspectRatio="none" fill="none" stroke-width="3">'+edges.join('')+'</svg>'+cards.join('')+'</div>'+
+    group(link('Materialfluss','production'),link('Vorfertigung','parts'),link('Forschung einstellen','hire'),link('Aufträge','product'))
+}

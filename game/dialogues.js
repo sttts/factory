@@ -1,0 +1,206 @@
+'use strict'
+
+// Count booked income and expenses separately from capital movements, even after the journal rolls over.
+function plantMonth(s) {
+  return s.runningMonth??={income:0,expenses:0,down:0,staffTime:0,elapsed:0}
+}
+function recordPosting(s,amount,type) {
+  const m=plantMonth(s)
+  if(type==='expense') m.expenses-=amount
+  if(type==='sale') m.income+=amount
+}
+function samplePlant(s,dt) {
+  const m=plantMonth(s)
+  m.elapsed+=dt
+  m.staffTime+=s.workers.length*dt
+
+  // Count wall time only once while either required press holds up the main order.
+  if(s.job&&(s.incident||s.strike||s.presses.some(p=>p.removed||p.service||p.made<s.job.qty&&p.state!=='Läuft'&&p.state!=='Ausschuss'))) m.down+=dt
+}
+function packedLifetime(s) {
+  const main=s.packed+s.lift.load+(s.job?s.delivered:0)
+  const pending=(s.freight||[]).reduce((sum,f)=>sum+f.qty,0)
+  return s.totalSales+main+pending+s.lines.reduce((sum,l)=>sum+(l.remaining?l.qty-l.remaining:0),0)
+}
+function closePlantMonth(s) {
+  const m=plantMonth(s)
+  const packed=packedLifetime(s)
+  const units=Math.max(0,packed-(s.lastPacked??0))
+  s.history??=[]
+  if(s.month>0&&s.history[0]?.month!==s.month-1) {
+    const staff=m.elapsed?m.staffTime/m.elapsed:s.workers.length
+    s.history.unshift({month:s.month-1,units,profit:m.income-m.expenses,down:m.down,
+      unitCost:units?m.expenses/units:null,productivity:units/staff})
+    s.history.length=Math.min(24,s.history.length)
+  }
+  s.lastPacked=packed
+  delete s.runningMonth
+}
+
+// An open tray keeps the actual applications in place. It never advances the random sequence.
+const readingPost=new WeakSet()
+function application(w) {
+  const starters=[
+    ['Am Band arbeite ich beidhändig.','Ich falte Kartons nach Gehör.','Mein Wagen quietscht in Fis.','Eine Mutter fehlt mir nie.','Versuche wiederhole ich grundsätzlich.'],
+    ['Ich kenne jede Stimme in der Presserei.','Ich schreibe auf jedes Paket einen Gruß.','Ich kenne alle Schleichwege.','Auch mit Maschinen rede ich.','Ich habe eine Entdeckung gemacht.'],
+    ['Die Presse raucht gelegentlich.','Ich verpacke selbst die Pausenbrote.','Ich fahre gern über den Hof.','Rauch erkenne ich am Geruch.','Ich untersuche Windrichtungen.'],
+    ['Den Hub der Presse habe ich nachgezählt.','Im letzten Betrieb habe ich alle Kartons nummeriert.','Ich führe ein Fahrtenbuch für den Handwagen.','Den Verschleiß der Stechuhr habe ich dokumentiert.','Ich protokolliere auch Fehlversuche.'],
+    ['Ich bin schneller als der Takt.','Ich klebe jedes Paket in zehn Sekunden zu.','Meine Lieferungen sind überpünktlich.','Ich bin da, bevor es klappert.','Morgen habe ich schon gestern erfunden.']
+  ]
+  const endings=[
+    ['Für die dritte Schicht bräuchte ich noch eine Hand.','Die leeren klingen am schönsten.','Ein Tropfen Öl und er schweigt.','Ich hebe jede einzelne auf.','Sonst glaubt mir doch keiner.'],
+    ['Der Meister ruft am häufigsten.','Die Post kennt mich schon.','Und an jedem einen Bekannten.','Die alte Presse hört mir wenigstens zu. Darf ich ausholen?','Erzählen Sie mir Ihre, dann verrate ich Ihnen meine.'],
+    ['Wir könnten uns abwechseln.','Nur meine Zigaretten bleiben griffbereit.','Da steht der Aschenbecher.','Eigenen bringe ich nur in die Pause mit.','Ein Aschenbecher am Fenster genügt mir als Labor.'],
+    ['Es fehlt einer.','Beim Umzug fand ich sogar die Nummer eins.','Die Rückwege stehen im zweiten Band.','Alle 42 Seiten lege ich gerne nach.','Für Erfolge habe ich ein eigenes, recht handliches Heft.'],
+    ['Ich warte dann auf ihn.','Auf Wunsch lege ich vorher Ware hinein.','Manchmal muss ich noch auf den Empfänger warten.','Zur Sicherheit klopfe ich vorher an.','Die Patentanmeldung kommt übermorgen.']
+  ]
+  const j=({Lager:1,Anlieferung:2,Versand:2})[w.job]??Math.max(0,jobs.indexOf(w.job))
+  return starters[w.trait][j]+' '+endings[w.trait][j]
+}
+function negotiatePay(s,index) {
+  const w=s.applicants[index]
+  if(!w||w.negotiated) return
+  counterOffer(s,index)
+  s.mailReply={name:w.name,look:w.look,serial:w.serial,text:s.applicants.includes(w)?
+    'Für '+unitMark(w.wage)+' fange ich an. Den ersten Kaffee geben Sie aus.':
+    'Für fünfzig Pfennig weniger muss sich die Presse schon selbst bewerben.'}
+}
+function activePact(s) { return s.pact?.until>s.month?s.pact:null }
+function wageProposal(s,meal) {
+  const wage=Math.round(s.wage*(meal?1.04:1.08)*100)/100
+  const cost=meal?Math.max(30,s.workers.length*2):0
+  return {wage,cost,monthly:payroll({...s,wage}),meal,until:s.month+6}
+}
+function bargain(s,choice) {
+  if(!s.union||activePact(s)||s.delayUntil>s.month) return
+  const name=spokesperson(s).name
+  if(choice==='delay') {
+    if(s.delayUntil!==undefined) return
+    s.delayUntil=s.month+1
+    s.strike=0
+    s.mood=Math.max(0,s.mood-8)
+    announce(s,name+' gewährt einen Monat Aufschub. Dann beginnt der Streik.')
+    return
+  }
+  if(choice!=='meal'&&choice!=='raise') return
+  const offer=wageProposal(s,choice==='meal')
+  if(s.money<offer.cost&&offer.cost) return
+  if(offer.cost) book(s,-offer.cost,'Kantinenzuschuss für sechs Monate','expense',staffPoint(s,spokesperson(s)))
+  s.pact=offer
+  s.wage=offer.wage
+  s.strike=0
+  s.mood=Math.min(100,s.mood+(offer.meal?22:14))
+  s.revision++
+  delete s.delayUntil
+  announce(s,name+' unterschreibt. Sechs Monate Tarifbindung'+(offer.meal?' mit warmem Mittagessen.':'.'))
+}
+function spokesperson(s) {
+  return s.workers.find(w=>w.trait===1)||s.workers[0]
+}
+function respondToIncident(s) {
+  if(!s.incident||s.money<s.incident.cost) return
+  const {kind,cost}=s.incident
+  const point=kind==='Feuer'?equipmentPoint(s.presses[0]):kind==='Wasserschaden'?[4,7,.2]:
+    kind==='Arbeitsunfall'?staffPoint(s,employee(s,7)):powerPoint(s)
+  book(s,-cost,'Soforthilfe · '+kind,'expense',point)
+  announce(s,s.incident.kind+' behoben. Die Produktion läuft wieder an.')
+  s.incident=null
+  s.revision++
+}
+
+// Front pages are frozen when printed. Later market swings cannot rewrite back issues.
+function localColumn(s,w) {
+  const name=w.name
+  if(s.strike) return name+' dementiert den Vorwurf des Nichtstuns. „Wir halten hier seit sechs Uhr ein Schild hoch.“'
+  if(s.incident?.kind==='Feuer') return name+' brachte das Kassenbuch ins Freie. Die Direktion hatte dafür schon einen anderen Plan.'
+  if(s.cart.stopped) return (employee(s,2)?.name||name)+' meldet den kürzesten Stau der Stadt. Er reicht von einem Türpfosten zum anderen.'
+  const quips=[
+    'hat eine Stechuhr bekommen und stempelt sie jetzt jeden Morgen pünktlich ein.',
+    'spart Papier. Der entsprechende Erlass umfasst vierzehn Seiten.',
+    'vertagte die Eilversammlung im Pausenraum einstimmig. Die Pause ging vor.',
+    'stellt die Bürouhr eine Stunde vor. Der Feierabend zeigt sich unbeeindruckt.',
+    'hat die gesuchte Schraube gefunden. Sie gehörte zum Suchscheinwerfer.',
+    'sucht einen Zeitnehmer. Bewerbungen bitte bis gestern.',
+    'hat den dritten Füller verlegt. Die Polizei vermutet eine Serie.',
+    'verteilt die Freitagsausgabe schon am Donnerstag. Freitag ist jetzt frei.',
+    'gründete einen Ausschuss gegen Ausschuss und bestand die Eingangskontrolle nicht.',
+    'meldet weniger Keksbruch. Das Personal hat die Beweisstücke verzehrt.',
+    'probt mit dem Gesangverein in der Presserei. Die Nachbarn bedanken sich.',
+    'hat den Pausenpfiff verlängert. Erst beim Ausatmen fiel es auf.',
+    'hat ein schwarzes Brett beantragt. Der Antrag hängt seit Montag in der Luft.',
+    'liefert den neuen Musterkoffer leer. „Damit man sich etwas vorstellen kann.“',
+    'testet geräuscharme Deckel. Die Kollegen sollen bitte leiser zuhören.',
+    'bemängelt die Qualität der Suppe. Der Löffel sei schon wieder zu kurz.'
+  ]
+  return name+' '+quips[s.month%quips.length]
+}
+function frontPage(s) {
+  const witness=s.strike?spokesperson(s):s.incident?.kind==='Feuer'?employee(s,0):s.cart.stopped?employee(s,2):null
+  const w=witness||s.workers[(s.month*7+Math.floor(s.month/16))%s.workers.length]
+  const people=w.name
+  const bid=s.contracts[s.product]
+  const goods=products[s.product]
+  const recent=s.lastAudit&&s.time-s.lastAudit.time<MONTH&&s.lastAudit.fault
+  const special=anniversary(s)
+  const leads=[
+    people+' und die Kunst der kurzen Wege',bid.name+' sucht '+bid.qty+' '+goods.name,
+    goods.material+' im Preisvergleich',s.demand>1?'Zusatzschichten im Gespräch':'Handel bestellt auf Sicht',
+    'Die Kasse von Blechstadt',s.baseRate>5?'Teure Zeiten für Bauherren':'Bank wirbt um den Mittelstand',
+    'Was verdient '+people+'?',goods.name+' für '+bid.name,
+    'Im Werk mit '+people,'Werk meldet '+s.workers.length+' Beschäftigte',
+    'Ein Blick ins Lager von Blechstadt',s.research?'Neues aus dem Versuchslabor':'Das Geschäft mit dem nächsten Auftrag'
+  ]
+  const acquisition=s.network.plants.find(p=>p.bought===s.month-1)
+  const regionStory=acquisition?sites[acquisition.id].name+' wechselt für '+mark(acquisition.paid)+' den Besitzer':''
+  const headline=special||regionStory|| (recent&&s.lastAudit.authority==='Finanzamt'?'Finanzamt findet Loch in der Keksdose':
+    s.strike?'Direktor lobt beispiellose Ruhe im Werk':s.incident?s.incident.kind+' in der Fabrik':
+    s.crisis?'Handel hält die Luft an':s.shortage?'Rohstoffe knapp':s.embargo>=0?vendors[s.embargo]+' schließt seine Tore':
+    leads[s.month%leads.length])
+  const ideas=research.map((r,i)=>i).filter(i=>year(s)>=research[i][1]&&!s.skills.includes(i)&&requirements(productTech(i)).every(k=>hasTech(s,k)))
+  const idea=s.research||!ideas.length?-1:ideas[s.month%ideas.length]
+  const progress=s.research?techniques[s.research.id][0]+' im Versuch. Noch rund '+Math.ceil(s.research.remaining)+' Monate ohne Verstärkung.':''
+  const lead=s.strike?people+' führt die Verhandlungen. Der Betrieb ruht, bis die Schichtfrage geklärt ist.':
+    s.incident?people+' meldet Stillstand. Die Löhne laufen weiter.':
+    s.cart.stopped?people+' wartet im Durchgang. Eine zweite Tür oder versetzte Pausen könnten helfen.':
+    s.month===0?'Die erste Schicht hat begonnen. '+people+' nimmt heute die Bodenpresse in Betrieb.':
+    s.month%12===10?'Im Lager liegen '+s.stock[s.product]+' Einheiten '+goods.material+'. Noch '+storage(s).free+' Plätze sind frei.':''
+  const forecast=s.baseRate>=5?'Die Wirtschaftsweisen warnen vor hohen Zinsen. Vor einem Kredit lohne ein Blick auf die nächste Rate.':
+    s.demand<1?'Die Händler bauen Vorräte ab. Kleine Lose binden weniger Kapital.':'Die Hausbank erwartet günstige Investitionsbedingungen.'
+  const ads=['Gute Dosen sucht die Keksfabrik. Inhalt besorgen wir selbst.','Meyer & Söhne • Blech in Bestform, auf Wunsch auch flach.',
+    'Bei uns steht die Zeit still! Uhren-Reparatur Kurz, Bahnhofstraße.','Pension Zur Schraube • Betten mit Linksgewinde.',
+    'Friseur am Werkstor • Wir kürzen alles außer der Pause.','Nordhandel • Wir liefern auch an Hintertüren.']
+  return {month:s.month,headline,lead,forecast,idea,ideaCost:idea>=0?researchQuote(s,productTech(idea)).cost:0,progress,humor:localColumn(s,w),ad:ads[s.month%ads.length],
+    author:{name:people,look:w.look,serial:w.serial,job:w.job,wage:w.wage},ticker:marketStory(s),
+    demand:Math.round(s.demand*100),rate:s.baseRate}
+}
+
+// A remark in a dossier should tell the player something about this person, on this shift.
+function workerRemark(s,w) {
+  if(w.sick) return 'Den Krankenschein habe ich abgegeben. Den Husten behalte ich wohl noch ein paar Tage.'
+  if(w.training) return 'Im ersten Kapitel geht es um Fehler, die ich schon alle kenne.'
+  if(s.strike) return 'Wenn Sie die Pressen wieder hören wollen, müssen Sie jetzt mal uns zuhören.'
+  if(w.pastime) return idleTasks[w.pastime][1]
+  if(w.post===2&&s.cart.stopped) return 'Ich kenne die ganze Geschichte schon. Darf ich wenigstens mit dem Wagen durch?'
+  if(w.post===2&&s.doors.size>1) return 'Der neue Durchgang ist Gold wert. Ich komme noch vor der Pointe am Packtisch an.'
+  if(w.post===5&&count(s,'seat')) return 'Die Bank ist prima. Wir haben lange darüber gesprochen, wie viel Zeit wir damit sparen.'
+  if(w.post<2&&w.post>=0&&s.presses[w.post].health<40) return 'Seit Dienstag klappert die Presse. Seit Donnerstag auch, wenn sie ausgeschaltet ist.'
+  if(w.post===7&&s.closeCalls) return 'Einmal klingeln heißt Platz machen. Zweimal heißt, ich habe schon gebremst.'
+  if(w.agent?.activity==='talk') return 'Wir klären gerade, wer das Gespräch angefangen hat.'
+  if(w.trait===2&&s.smoking==='Verbot') return 'Ich gehe nur kurz an die frische Luft. Rein dienstlich.'
+  if(s.fumes>35) return 'Wenn ich die Uhr am anderen Ende der Halle wieder erkennen kann, sage ich Ihnen, wie spät es ist.'
+  if(w.department) return 'Meine Abteilung liefert '+departments[w.department.type][3]+'. Ich habe jede einzelne Kiste im Blick.'
+  if(w.onDuty===false) return 'Wenn es um die nächste Schicht geht, hinterlassen Sie bitte eine Nachricht beim Pförtner.'
+  return ['Das Werkzeug lege ich immer an dieselbe Stelle. Leider weiß das Werkzeug das nicht.',
+    'Ich kenne jetzt '+Math.max(0,s.workers.length-1)+' Leute hier. Die meisten sogar beim Vornamen.',
+    'Die Stechuhr geht vor. Meine Pause übrigens auch.',
+    'Die letzte Inventur hat genau einen Bleistift gekostet. Der fehlt jetzt in der Inventur.',
+    'Keine Eile. Ich warte schon mal am Ziel.'][w.trait]
+}
+function shopTalk(s) {
+  if(s.money<0) return ['Wie steht die Firma?','Auf der Kippe.']
+  if(s.fumes>30) return ['Wo ist die Uhr?','Hinter der Luft.']
+  if(s.meeting?.spots[0][0]!==5) return ['Gut, die Bank.','Hier bleib ich.']
+  if(s.doors.size>1) return ['Neue Tür?','Da zieht’s jetzt.']
+  if(s.cart.stopped) return ['Hörst du was?','Karl. Schon wieder.']
+  return ['Nur ganz kurz …','Wie jeden Morgen.']
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Factory · Blechstadt</title>
+  <link rel="stylesheet" href="game/interface.css">
+  <link rel="stylesheet" href="game/dialogues.css">
+  <link rel="stylesheet" href="game/district.css">
+  <script defer src="game/i18n.js"></script>
+  <script defer src="game/lang-core.js"></script>
+  <script defer src="game/lang-district.js"></script>
+  <script defer src="game/lang-windows.js"></script>
+  <script defer src="game/lang-stories.js"></script>
+  <script defer src="game/lang-products.js"></script>
+  <script defer src="game/lang-industry.js"></script>
+  <script defer src="game/lang-plants.js"></script>
+  <script defer src="game/lang-rail.js"></script>
+  <script defer src="game/lang-water.js"></script>
+  <script defer src="game/economy.js"></script>
+  <script defer src="game/catalog.js"></script>
+  <script defer src="game/water.js"></script>
+  <script defer src="game/rail.js"></script>
+  <script defer src="game/company.js"></script>
+  <script defer src="game/dialogues.js"></script>
+  <script defer src="game/network.js"></script>
+  <script defer src="game/technology.js"></script>
+  <script defer src="game/lines.js"></script>
+  <script defer src="game/logistics.js"></script>
+  <script defer src="game/production.js"></script>
+  <script defer src="game/navigation.js"></script>
+  <script defer src="game/simulation.js"></script>
+  <script defer src="game/draw.js"></script>
+  <script defer src="game/sprites/site.js"></script>
+  <script defer src="game/sprites/industry.js"></script>
+  <script defer src="game/sprites/water.js"></script>
+  <script defer src="game/sprites/harbor.js"></script>
+  <script defer src="game/sprites/rail.js"></script>
+  <script defer src="game/sprites/cargo.js"></script>
+  <script defer src="game/sprites/press.js"></script>
+  <script defer src="game/sprites/people.js"></script>
+  <script defer src="game/sprites/vehicles.js"></script>
+  <script defer src="game/sprites/director-car.js"></script>
+  <script defer src="game/atmosphere.js"></script>
+  <script defer src="game/region.js"></script>
+  <script defer src="game/view.js"></script>
+  <script defer src="game/payments.js"></script>
+  <script defer src="game/workshop.js"></script>
+  <script defer src="game/flow-view.js"></script>
+  <script defer src="game/windows.js"></script>
+  <script defer src="game/district.js"></script>
+  <script defer src="game/catalog-ui.js"></script>
+  <script defer src="game/save.js"></script>
+  <script defer src="game/sound.js"></script>
+  <script defer src="game/interface.js"></script>
+</head>
+<body>
+  <header>
+    <button data-panel="build"><canvas></canvas>Bauen</button>
+    <button data-panel="crew"><canvas></canvas>Belegschaft</button>
+    <button data-panel="order"><canvas></canvas>Auftrag</button>
+    <button data-panel="market"><canvas></canvas>Markt</button>
+    <button data-panel="bank"><canvas></canvas>Bank</button>
+    <button data-panel="lab"><canvas></canvas>Forschung</button>
+    <button data-panel="paper"><canvas></canvas>Zeitung</button>
+    <div class="speeds" aria-label="Zeitsteuerung">
+      <button data-speed="0" aria-label="Pause" title="Pause (Leertaste)">Ⅱ</button>
+      <button data-speed="1" class="active" aria-label="Normaltempo">▶</button>
+      <button data-speed="2" aria-label="Doppeltes Tempo">▶▶</button>
+      <button data-speed="4" aria-label="Vierfaches Tempo">▶▶▶</button>
+    </div>
+    <button data-panel="clock" title="Schicht"><canvas></canvas><span id="date">Nov 1950</span></button>
+    <button data-panel="account"><canvas></canvas><span id="money">200 M</span></button>
+  </header>
+  <main>
+    <canvas id="world" aria-label="Werk Blechstadt"></canvas>
+    <canvas id="payments" aria-hidden="true" hidden></canvas>
+    <aside id="tools" aria-label="Bauleiste"></aside>
+    <div id="toolcard" hidden></div>
+    <div id="tip" hidden></div>
+    <div id="windows"></div>
+    <div class="zoom">
+      <button id="plus" title="Vergrößern">+</button>
+      <button id="center" title="Zum Werk">⌂</button>
+      <button id="minus" title="Verkleinern">−</button>
+    </div>
+  </main>
+  <footer>
+    <button data-panel="order" id="counter"></button>
+    <span id="notice"></span>
+    <label class="language">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" fill="#6dd3c3"/>
+        <ellipse cx="12" cy="12" rx="4.6" ry="10"/>
+        <path d="M2 12h20M4 6.5Q12 10 20 6.5M4 17.5Q12 14 20 17.5"/>
+      </svg>
+      <span id="languageName" aria-hidden="true"></span>
+      <select id="language" aria-label="Sprache"></select>
+    </label>
+    <button id="audio" aria-pressed="false">Ton aus</button>
+    <button data-panel="help" title="Hilfe">?</button>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,352 @@
+'use strict'
+
+// Prices are expressed in the game's fictional Mark. The calendar has twelve equal months.
+const MONTH = 30
+const dates = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez']
+const cents=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})
+const unitMark=n=>cents.format(n)+' M'
+const mark = n => Math.round(n).toLocaleString('de-DE')+' M'
+const year = s => 1950+Math.floor((10+s.month)/12)
+const dateAt = month => dates[(10+month)%12]+' '+(1950+Math.floor((10+month)/12))
+const products = [
+  {name:'Blechdosen',material:'Weißblech',price:3,cost:1.25,skill:0},
+  {name:'Werkzeugkästen',material:'Stahlblech',price:4,cost:1.6,skill:1},
+  {name:'Schmuckdosen',material:'Lackblech',price:6,cost:2,skill:2,exhaust:true},
+  {name:'Isolierkannen',material:'Kunststoff',price:8,cost:3,skill:3,exhaust:true},
+  {name:'Tischventilatoren',material:'Kleinmotoren',price:13,cost:5,skill:4},
+  {name:'Radiowecker',material:'Bauelemente',price:21,cost:9,skill:5},
+  {name:'Messgeräte',material:'Sensoren',price:31,cost:13,skill:6},
+  {name:'Energiemessgeräte',material:'Messmodule',price:48,cost:20,skill:7},
+  {name:'Recyclingmodule',material:'Altgeräte',price:72,cost:29,skill:8,exhaust:true}
+]
+const research = [
+  ['Blech pressen',1950,0,0,0],
+  ['Biegen und Fügen',1950,90,2,0],
+  ['Mehrfarblack',1951,230,4,0],
+  ['Kunststofftechnik',1960,440,6,1],
+  ['Elektromontage',1965,620,6,1],
+  ['Elektronik',1980,1200,8,4],
+  ['Präzisionstechnik',1990,1900,10,5],
+  ['Vernetzte Sensoren',2005,2500,12,6],
+  ['Materialrückgewinnung',2020,2900,12,3]
+]
+const customers=['Keksfabrik Krümel','Kaufhaus Funk','Vereinigte Handelskontore','Versandhaus Fix','Blechstädter Großmarkt']
+const vendors=['Meyer & Söhne','Westwerke','Nordhandel']
+function random(s) {
+  s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0
+  return s.seed/4294967296
+}
+
+function company() {
+  return {
+    network:newNetwork(),month:0, seed:112350, revenue:0, expenses:0, totalSales:0, deliveries:0,
+    product:0, stock:products.map(()=>0), autoBuy:true,
+    purchase:{cost:150,qty:120,product:0,vendor:0,arrives:2},
+    contracts:[], job:{name:customers[0],price:3,qty:120,due:8,product:0}, autoOrder:true,
+    sales:[], ledger:[], money:200, accounts:[], debt:0, credit:null, missed:0,
+    demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
+    embargo:-1, shortage:0, crisis:0, deposits:0, research:null, skills:[0],
+    news:[], messages:[], taxes:[], declaration:100, liabilities:0, unpaidSince:null,
+    taxesDue:0, assetValue:700, lastShipment:-100, lastReceipt:-100, lost:false
+  }
+}
+
+function announce(s,text) {
+  s.message=text
+  s.messages.unshift({time:s.time,text})
+  if (s.messages.length>40) s.messages.pop()
+}
+
+// The display observes actual cash movements. Unpaid invoices and production never trigger it.
+const officeDesk=[7.4,1.4,2.9]
+let onPayment
+function book(s,amount,reason,type='expense',point=officeDesk) {
+  recordPosting(s,amount,type)
+  s.money=Math.round((s.money+amount)*100)/100
+  if (type==='expense') {
+    s.expenses-=amount
+    s.costs=(s.costs||0)-amount
+  }
+  if (type==='sale') s.revenue+=amount
+  s.ledger.unshift({amount,reason,month:s.month})
+  if (s.ledger.length>120) s.ledger.pop()
+  if(amount) onPayment?.(s,amount,reason,point)
+}
+
+function wealth(s) {
+  const components=Object.entries(s.components||{}).reduce((sum,[id,n])=>sum+n*products[id].cost,0)
+  const materials=s.stock.reduce((sum,n,i)=>sum+n*products[i].cost,0)
+  const open=s.accounts.reduce((acc,p)=>acc+p.amount,0)
+  const wear=s.objects.reduce((sum,o)=>sum+o.cost-valueOf(s,o),0)
+  const work=s.lines.reduce((sum,l)=>sum+(l.parts+l.packed+(l.transit||0)+(l.remaining?l.qty-l.remaining:0))*products[l.product].cost,0)
+  const queued=(s.freight||[]).reduce((sum,c)=>sum+c.qty*products[c.product].cost,0)
+  return s.money+s.assetValue+networkValue(s)+components-wear+materials+work+queued+(s.purchase?.cost||0)+open-s.debt-s.liabilities-s.taxesDue+
+    (s.job ? (s.presses[0].made+s.presses[1].made)/2*products[s.product].cost : 0)
+}
+
+function creditScore(s) {
+  const rating=80+Math.min(s.money/30,12)-s.missed*16-s.debt/Math.max(1,wealth(s))*24
+  return Math.max(0,Math.min(100,Math.round(rating)))
+}
+
+function loanRate(s) {
+  return s.baseRate+Math.max(1,Math.ceil((100-creditScore(s))/10))
+}
+
+function loanLimit(s) {
+  return Math.max(0,Math.floor((wealth(s)*.8+100)*creditScore(s)/100/50)*50)
+}
+
+function borrow(s,amount,fixed) {
+  if (s.debt||amount>loanLimit(s)||amount<=0) return
+  s.credit={fixed,rate:loanRate(s),installment:Math.ceil(amount/36),next:s.month+1}
+  s.debt=amount
+  book(s,amount,'Kredit erhalten','capital')
+  announce(s,'Die Bank hat '+mark(amount)+' ausgezahlt.')
+}
+
+function settleDebt(s,amount) {
+  const pay=Math.min(amount,s.debt)
+  if (pay<=0||s.money<pay) return
+  book(s,-pay,'Sondertilgung','capital')
+  s.debt-=pay
+  if (!s.debt) s.credit=null
+}
+
+function chargeCredit(s) {
+  if (!s.credit) return
+  const c=s.credit
+  if (!c.fixed && s.month%3===0) c.rate=loanRate(s)
+  const interest=interestFor(s.debt,c.rate)
+  const pay=Math.min(s.debt,c.installment)
+  book(s,-interest,'Kreditzinsen')
+  if (s.money<pay) {
+    s.missed++
+    announce(s,'Rate ausgefallen. Die Bank prüft deine Bonität.')
+    return
+  }
+  book(s,-pay,'Tilgung','capital')
+  s.debt-=pay
+  c.next++
+  if (!s.debt) s.credit=null
+}
+
+function refreshMarket(s) {
+  s.trend=.25*Math.sin(s.month/8)+.12*Math.cos(s.month/3)
+  s.demand=(1+s.trend)*(s.crisis>0?.56:1)
+  s.baseRate=Math.max(1,Math.round(4+3*Math.sin(s.month/11)+s.trend*4))
+  // A separate stream keeps the original staff, incidents and first nine quotes reproducible.
+  const expansion={seed:(s.month+1)*19471}
+  for(let i=0;i<products.length;i++) {
+    const p=products[i]
+    const holiday=i===0&&[9,10,11].includes((10+s.month)%12)
+    const cycle=.11*Math.sin(s.month/3+i*2)
+    s.prices[i]=Math.round(p.price*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
+    s.materials[i]=Math.round(p.cost*(1+.08*Math.sin(i+s.month*.7))*(s.shortage>0?1.52:1)*100)/100
+    s.available[i]=s.shortage>0?18:72+Math.round(random(i<classicCount?s:expansion)*90)
+  }
+  s.contracts=products.map((p,i)=>{
+    const qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
+    return {name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price:Math.round(s.prices[i]*115)/100,
+      qty,product:i,due:s.month+Math.ceil(qty*cycleTime(i)/20)+2}
+  })
+  s.sales.unshift({month:s.month,prices:[...s.prices],costs:[...s.materials]})
+  if (s.sales.length>12) s.sales.pop()
+}
+
+function offer(s,id=s.product) {
+  return s.materials[id]*[1,1.08,1.19][s.vendor]
+}
+
+function orderMaterials(s,qty,product=s.product) {
+  const n=Math.min(qty,s.available[product],storage(s).free)
+  if (s.purchase||n<=0||s.embargo===s.vendor) return false
+  const cost=Math.ceil(offer(s,product)*n)
+  if (cost>s.money) return false
+  const dock=activeDock(s,'Eingang')
+  book(s,-cost,products[product].material+' × '+n,'expense',receivingBay(dock?.x))
+  s.purchase={cost,qty:n,product,arrives:s.time+[9,6,3][s.vendor]-(dock?1:0),vendor:s.vendor,dock:dock?.x}
+  s.available[product]-=n
+  return true
+}
+
+function startJob(s,job) {
+  if (s.job || !s.skills.includes(job.product)) return
+  s.product=job.product
+  s.job={...job}
+  s.delivered=0
+  for(const p of s.presses) p.made=0
+  announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.')
+}
+
+function dispatch(s) {
+  const j=s.job
+  if(j.internal) return storeBatch(s,j)
+  const penalty=!j.spot&&s.month>j.due?.8:1
+  const income=Math.round(j.qty*j.price*penalty)
+  customerResult(s,j,penalty<1)
+  s.deliveries++
+  s.totalSales+=s.delivered
+  s.lastShipment=s.time
+  const due=s.month+(s.crisis?2:1)
+  if(j.spot) book(s,income,j.name,'sale',shippingBay(s))
+  else {
+    book(s,-3,'Fracht','expense',shippingBay(s))
+    s.accounts.push({amount:income,month:due,name:j.name})
+  }
+  s.lastBill={month:s.month,qty:j.qty,income,name:j.name,due:j.spot?s.month:due,penalty:Math.round(j.qty*j.price)-income,
+    material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
+  s.costs=0
+  s.job=null
+  announce(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'))
+}
+
+function handleMarket(s) {
+  if (s.purchase&&s.time>=s.purchase.arrives&&receiveBlanks(s,s.purchase)) {
+    const p=s.purchase
+    s.lastReceipt=s.time
+    s.unloadAt=p.dock
+    s.purchase=null
+    announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.')
+  }
+  if (!s.job&&s.time-s.lastShipment>5) {
+    if (s.nextOrder) {
+      startJob(s,{...s.nextOrder,due:Math.max(s.month+3,s.nextOrder.due)})
+      s.nextProduct=s.nextOrder=null
+    } else if (s.autoOrder) startJob(s,s.contracts[s.product])
+  }
+  if (!s.job || !s.autoBuy || s.purchase) return
+  const remaining=s.job.qty-Math.max(...s.presses.map(p=>p.made))-s.stock[s.product]-inbound(s,0,s.product)
+  if (remaining>0 && (useJit(s)||s.stock[s.product]<16)) {
+    const affordable=Math.floor(Math.max(0,s.money)/offer(s))
+    orderMaterials(s,Math.min(purchaseLot(s,s.product,remaining),affordable))
+  }
+}
+
+function learn(s,id) {
+  if (!techniques[id]||techIssue(s,id)) return
+  const [name]=techniques[id]
+  const {cost,months}=researchQuote(s,id)
+  s.research={id,remaining:months}
+  const scientist=s.workers.find(w=>w.job==='Forschung'&&w.onDuty&&w.agent&&!w.lineId)
+  book(s,-cost,'Forschung · '+name,'expense',staffPoint(s,scientist))
+}
+
+function taxYear(s) {
+  const net=Math.max(0,s.revenue-s.expenses)
+  const should=Math.round(net*.18)
+  const declared=Math.round(Math.max(0,s.revenue*s.declaration/100-s.expenses)*.18)
+  s.taxes.push({year:year(s)-1,declared,hidden:should-declared})
+  s.taxesDue+=declared
+  s.expenses=s.revenue=0
+}
+
+function monthEnd(s) {
+  s.month++
+  for (const account of s.accounts.filter(a=>a.month<=s.month)) {
+    book(s,account.amount,account.name,'sale')
+  }
+  s.accounts=s.accounts.filter(a=>a.month>s.month)
+  book(s,-payroll(s),'Löhne')
+  book(s,-costOfEnergy(s),'Energie und Unterhalt','expense',powerPoint(s))
+  chargeCredit(s)
+  if(s.liabilities) {
+    book(s,-s.liabilities,'Offene Rechnungen','capital')
+    s.liabilities=0
+  }
+  if (s.taxesDue) {
+    book(s,-s.taxesDue,'Steuern','capital')
+    s.taxesDue=0
+  }
+  if ((10+s.month)%12===0) taxYear(s)
+  if(s.research) {
+    const scientists=s.workers.filter(w=>w.job==='Forschung'&&w.onDuty&&atStation(w.agent)&&!w.lineId)
+    s.research.remaining-=1+Math.min(1,scientists.reduce((n,w)=>n+w.ability*.12,0))
+  }
+  if (s.research&&s.research.remaining<=0) {
+    const product=techProduct(s.research.id)
+    if(product===null) s.network.upgrades.push(s.research.id)
+    else s.skills.push(product)
+    announce(s,techniques[s.research.id][0]+' ist serienreif.')
+    s.research=null
+  }
+  if (s.shortage>0) s.shortage--
+  if (s.crisis>0) s.crisis--
+  if (s.embargo>=0&&s.month%6===0) s.embargo=-1
+  refreshMarket(s)
+  if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.')
+  factoryMonth(s)
+  if (s.money>=0) s.unpaidSince=null
+  else {
+    if (s.unpaidSince===null) s.unpaidSince=s.month
+    if (s.month-s.unpaidSince>=3) s.lost=true
+    announce(s,'Die Kasse ist im Minus. Noch '+(3-s.month+s.unpaidSince)+' Monate bis zur Insolvenz.')
+  }
+}
+
+// Preview uses exactly the same declining balance and rounding as the bank.
+function interestFor(amount,rate) {return Math.round(amount*rate/12)/100}
+function financeCost(amount,rate) {
+  let total=0
+  const installment=Math.ceil(amount/36)
+  for(let outstanding=amount;outstanding>0;outstanding-=installment) total+=interestFor(outstanding,rate)
+  return total
+}
+function refinance(s) {
+  if(!s.credit||s.money<5) return
+  book(s,-5,'Umschuldung')
+  s.credit={fixed:true,rate:loanRate(s),installment:Math.ceil(s.debt/36),next:s.month+1}
+  announce(s,'Die Bank verteilt die Restschuld neu auf 36 Monate.')
+}
+
+function forecastCash(s) {
+  const interest=s.credit?interestFor(s.debt,s.credit.rate):0
+  const installment=s.credit?Math.min(s.credit.installment,s.debt):0
+  const receipts=s.accounts.filter(a=>a.month===s.month+1).reduce((sum,a)=>sum+a.amount,0)
+  const payments=waterCost(s.water.current,year(s))+payroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
+  return {interest,installment,receipts,payments,next:s.money+receipts-payments}
+}
+
+// Cash sales are smaller lots without a deadline or contract premium.
+function marketLot(s,i) {
+  return {name:'Freier Markt',qty:24,price:s.prices[i],due:s.month,product:i,spot:true}
+}
+function selectOrder(s,order) {
+  if(s.nextOrder?.tender||!s.skills.includes(order.product)||s.lost) return
+  if(!s.job) return startJob(s,order)
+  s.nextProduct=order.product
+  s.nextOrder={...order}
+  announce(s,'Vorgemerkt für die nächste Serie · '+products[order.product].name)
+}
+function extendContract(s) {
+  const j=s.job
+  if(!j||j.spot||j.extended) return
+  j.price=Math.round(j.price*92)/100
+  j.extended=true
+  j.due+=3
+  announce(s,j.name+' gibt drei Monate Aufschub gegen acht Prozent Preisnachlass.')
+}
+function orderCost(s,order) {
+  const id=order.product
+  let materials=order.qty*offer(s,id)
+  for(const type of partLists[id]) {
+    const source=componentFor(id,type)
+    const stocked=Math.min(order.qty,stores(s,source))
+    const local=Math.min(order.qty-stocked,s.network.parts[type]||0)
+    const left=order.qty-stocked-local
+    const make=machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&o.operator!==undefined))
+    materials+=stocked*(products[source]?.cost||0)+local*materialRate(type)+left*(make?materialRate(type):purchasePrice(s,id,type))
+  }
+  materials=Math.ceil(materials)
+  const months=Math.max(1,Math.ceil(order.qty*cycleTime(id)/22))
+  const labour=payroll(s)*months/Math.max(1,s.lines.length+1)
+  const profile=waterProfile(id)
+  const volume=profile.volume*order.qty,smoke=profile.smoke*order.qty
+  const pumped=s.water.well?Math.min(volume,s.water.level*2,45*count(s,'well')*months):0
+  const impact={city:volume-pumped,pumped,volume,dirt:profile.load*(volume-.96*Math.min(volume,60*count(s,'treatment')*months)),smoke,filtered:Math.min(smoke,40*count(s,'filter')*months)}
+  const energy=costOfEnergy(s)*months/Math.max(1,s.lines.length+1)+waterCost(impact,year(s))
+  const upkeep=24*order.qty*.16/80
+  const transport=order.spot?0:3
+  const income=order.qty*order.price
+  return {months,materials,labour,energy,upkeep,transport,income,net:income-materials-labour-energy-upkeep-transport}
+}

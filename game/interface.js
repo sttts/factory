@@ -1,0 +1,421 @@
+'use strict'
+
+const $ = selector => document.querySelector(selector)
+const panels=$('#windows')
+function drawIcon(button) {
+  const icon=button.querySelector('canvas')
+  icon.width=132
+  icon.height=110
+  setup(icon.getContext('2d'))
+  ctx.scale(2,2)
+  ctx.translate(33,28)
+  switch(button.dataset.panel) {
+    case 'build':
+      ctx.rotate(.72)
+      rect(-4,-14,8,39,'#b16934',ink,2.4,2)
+      rect(-18,-17,34,11,'#8997a2',ink,2.3,2)
+      rect(-18,-18,7,14,'#b3c2c8',ink,2)
+      break
+    case 'order':
+      ctx.scale(.73,.73)
+      crate(-.25,-.25,0,.8)
+      crate(.49,-.25,0,.65)
+      crate(-.2,.51,0,.64)
+      break
+    case 'crew':
+      ctx.scale(.74,.74)
+      for (let i=0;i<3;i++) local((i-1)*23,50+6*(i%2),()=>person(i,0,0,.42,i===2?-1:1))
+      break
+    case 'bank':
+      rect(-22,14,44,6,'#cb9764',ink,2)
+      for(const x of [-18,-7,4,15]) {
+        rect(x,-9,6,23,'#fff9d8',ink,2)
+        rect(x-1,10,8,4,'#ead6a9')
+      }
+      poly([-24,-9,0,-23,24,-9,24,-6,-24,-6],'#f4e3bb',ink,2.4)
+      dot(0,-13,3.2,'#d39234')
+      break
+    case 'market':
+      rect(-18,-3,36,23,'#f3d996',ink,2)
+      rect(-12,1,24,12,'#91c9ce',ink,2)
+      for(let i=0;i<5;i++) {
+        const x=-25+10*i,c=i%2?'#fff5ce':'#ea4934'
+        poly([x,-4,x+10,-4,(x+10)*.8,-19,x*.8,-19],c)
+        rect(x,-5,10,7,c,ink,1.35,3)
+      }
+      break
+    case 'lab':
+      poly([-6,-20,6,-20,6,-5,19,15,17,20,-17,20,-19,15,-6,-5],'#d4f3ec',ink,2.3)
+      poly([-9,3,9,3,16,15,15,17,-15,17,-16,15],'#29a994',null)
+      rect(-9,-22,18,5,'#adaf99',ink,2,2)
+      for(let i=0;i<4;i++) dot((i%2)*7-4,11-i*6,2.4,'#ffe071',ink,1)
+      break
+    case 'paper':
+      ctx.rotate(.12)
+      rect(-23,-17,45,35,'#f1e7c9',ink,2.2,3)
+      rect(-18,-13,36,6,ink,null)
+      rect(-18,-3,13,12,'#8a999d')
+      for(let i=0;i<5;i++) line([i===4?-18:0,-3+i*4,17,-3+i*4],ink,1.7)
+      break
+    case 'clock':
+      rect(-18,-16,36,33,'#f9f2cf',ink,2,4)
+      rect(-18,-16,36,10,'#7eb2b4',ink,2,2)
+      for(const x of [-10,9]) rect(x,-21,3,10,'#bbd5ce',ink,2,2)
+      for(let i=0;i<8;i++) rect(-13+7*(i%4),-1+Math.floor(i/4)*8,4,4,ink,null)
+      break
+    case 'account':
+      for(let j=0;j<2;j++) for(let i=0;i<6-4*j;i++) {
+        const x=-9+j*20,y=9+j*6-i*4
+        oval(x,y,13,6,'#efa818')
+        oval(x,y-2,13,6,'#ffde49')
+        oval(x,y-2,8,3,null,'#d08b13',1.2)
+      }
+  }
+}
+
+function openPanel(id) {
+  if(id==='worker') {
+    personSerial=state.workers[personIndex]?.serial
+    fireSerial=null
+  }
+  if(id==='hire') readingPost.add(state)
+  if (id==='paper') {
+    issue=state.month
+    rustle()
+  }
+  let win=document.getElementById('win-'+id)
+  if (!win) {
+    win=document.createElement('section')
+    win.id='win-'+id
+    win.dataset.kind=id
+    win.className='window '+id
+    win.innerHTML='<div class="title"><span></span><button aria-label="Schließen" data-action="close">×</button></div><div class="content"></div>'
+    win.querySelector('.title span').textContent=titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
+    translateTree(win.querySelector('.title'),true)
+    titleArt(win,id)
+    panels.append(win)
+    const area=world.parentElement
+    const title=win.querySelector('.title')
+    title.onpointerdown=e=>{
+      if (e.target.closest('button')) return
+      const x=e.clientX-win.offsetLeft, y=e.clientY-win.offsetTop
+      title.setPointerCapture(e.pointerId)
+      title.onpointermove=event=>{
+        win.style.left=Math.max(0,Math.min(area.clientWidth-win.offsetWidth,event.clientX-x))+'px'
+        win.style.top=Math.max(0,Math.min(area.clientHeight-win.offsetHeight,event.clientY-y))+'px'
+        win.style.bottom=win.style.right='auto'
+      }
+      title.onlostpointercapture=()=>title.onpointermove=null
+    }
+    win.onpointerdown=e=>{
+      if(!e.target.closest('button')&&panels.lastElementChild!==win) panels.append(win)
+    }
+  } else {
+    panels.append(win)
+    win.querySelector('.content').scrollTop=0
+  }
+  arrangeDesk()
+  refreshPanel(win)
+}
+
+function act(win,action) {
+  const [command,arg]=action.split(":")
+  const n=Number(arg),s=state
+  const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(networkAction(s,command,arg,win)) return updateUI(true)
+  switch(command) {
+    case 'close': win.remove(); break
+    case 'service': service(state,p); break
+    case 'panel': openPanel(arg); break
+    case 'tradePress': tradePress(s,p); if(id.startsWith('trade'))win.remove(); break
+    case 'threshold': p.threshold=n; break
+    case 'care': p.auto=!p.auto; break
+    case 'older': issue--; break
+    case 'newer': issue++; break
+    case 'today': issue=s.month; break
+    case 'research': learn(s,n); break
+    case 'fixed': case 'variable': borrow(s,n,command==='fixed'); break
+    case 'pay': settleDebt(s,n); break
+    case 'marketItem': marketIndex=n; break
+    case 'buy': orderMaterials(s,n,marketIndex??s.product); break
+    case 'stock': {
+      const sale=freeStock(s,0,n)
+      if(!sale) return announce(s,'Die Ware ist bereits für die Produktion reserviert.')
+      book(s,Math.round(sale*s.materials[n]*.86),'Lagerverkauf','sale',[-3.1,4,1.4])
+      s.stock[n]-=sale
+      break
+    }
+    case 'vendor': s.vendor=n; break
+    case 'accept': selectOrder(s,s.contracts[n]); break
+    case 'spot': selectOrder(s,marketLot(s,n)); break
+    case 'extend': extendContract(s); break
+    case 'refinance': refinance(s); break
+    case 'focusWorker': {
+      const w=s.workers.find(a=>a.serial===personSerial)
+      if(!w) break
+      const a=w.post===2?s.cart:w.post===7?liftPosition(s):w.agent
+      if(a) {
+        const [u,v]=iso(a.x+.5,a.y+.5,.8)
+        Object.assign(camera,{u,v,zoom:1.75})
+      }
+      break
+    }
+    case 'focusBoss':
+      following=null
+      Object.assign(camera,{u:252,v:79,zoom:2.55})
+      break
+    case 'focusCar': {
+      following=null
+      const {x,y,w,d}=directorParking(s)
+      const [u,v]=iso(x+w/2,y+d/2,.55)
+      Object.assign(camera,{u:u+68,v,zoom:2.65})
+      break
+    }
+    case 'autoBuy': case 'autoOrder': s[command]=!s[command]; break
+    case 'wage': if(n>=(activePact(s)?.wage||0)) s.wage=n; break
+    case 'hours': s.hours=n; break
+    case 'smoking': s.smoking=arg; break
+    case 'declare': s.declaration=n; break
+    case 'worker': personIndex=n; openPanel('worker'); break
+    case 'assign': {
+      const worker=s.workers.find(w=>w.serial===personSerial)
+      if(worker) {worker.job=arg;s.revision++}
+      break
+    }
+    case 'training': train(s,s.workers.find(w=>w.serial===personSerial)); break
+    case 'counter': negotiatePay(s,n); break
+    case 'replacement': s.replacement=!s.replacement; break
+    case 'fire': fireSerial=personSerial; break
+    case 'cancelDismiss': fireSerial=null; break
+    case 'dismiss': {
+      const i=s.workers.findIndex(w=>w.serial===n)
+      if(i<0||personSerial!==n||fireSerial!==n||s.workers.length<=1) break
+      announce(s,s.workers[i].name+' verlässt den Betrieb.')
+      s.workers.splice(i,1)
+      s.revision++
+      win.remove()
+      break
+    }
+    case 'staffJob': staffJob=arg==='Alle'?'':arg;staffPage=0;break
+    case 'staffSort': staffSort=arg;staffPage=0;break
+    case 'firstStaff': staffPage=0;break
+    case 'lastStaff': staffPage=s.workers.length;break
+    case 'nextStaff': staffPage++; break
+    case 'prevStaff': staffPage--; break
+    case 'hire': hire(s,n); break
+    case 'groupHire':
+      for(let i=0;i<n&&s.workers.length<staffLimit(s);i++) {
+        s.applicants.push(candidate(s))
+        hire(s,s.applicants.length-1)
+      }
+      break
+    case 'dock': selected.mode=arg; break
+    case 'rack': assignRack(s,selected,arg); break
+    case 'productionMode':
+      if(Object.hasOwn(productionModes,arg)&&(arg!=='jit'||hasTech(s,jitTech))) s.productionMode=arg
+      break
+    case 'pace':
+      if(arg==='auto') delete s.paceStation
+      else if(stageKeys.includes(arg)) s.paceStation=arg
+      break
+    case 'focusStage': {
+      const [x,y]=stages[arg].at
+      const [u,v]=iso(x+.5,y+.5,.8)
+      following=null
+      Object.assign(camera,{u:u+120,v,zoom:1.55})
+      break
+    }
+    case 'commission': commission(s,selected); break
+    case 'retire': retireLine(s,selected.lineId);break
+    case 'lineMaintain': service(s,s.lines.find(l=>l.id===selected.lineId));break
+    case 'lineProduct': {
+      const l=s.lines.find(l=>l.id===selected.lineId)
+      if(s.skills.includes(n)) l.nextProduct=n
+      break
+    }
+    case 'lineBoost': {
+      const l=s.lines.find(l=>l.id===selected.lineId)
+      l.speed=l.speed===1?1.6:1
+      break
+    }
+    case 'reject': s.applicants.splice(n,1); break
+    case 'pact': bargain(s,arg); break
+    case 'repair': respondToIncident(s); break
+    case 'overlay': overlay=arg;win.remove();break
+    case 'construct':
+      if(['catalog','component','water','parts'].includes(id)&&!inDistrictView(6,5,0)) showSite(0)
+      beginConstruction(arg)
+      win.remove()
+      break
+    case 'sellPlot': sellPlot(s,n); break
+    case 'sell': sellBuilding(s,selected); win.remove(); break
+    case 'autosave': case 'save': case 'load': case 'import': case 'export': manageSave(command); break
+    case 'boost': p.speed=p.speed===1?1.6:1; break
+    case 'talks': state.talks=!state.talks; break
+    case 'find':
+      Object.assign(camera,{u:-20,v:250,zoom:1.55})
+      openPanel('cart')
+      break
+    case 'reset':
+      state=startShift()
+      staffPage=savedMonth=0
+      selected=marketIndex=null
+      overlay='Keine'
+      Object.assign(camera,{u:0,v:204,zoom:1})
+      layers.clear()
+      panels.replaceChildren()
+      building=false
+      setSpeed(1)
+      break
+  }
+  updateUI(true)
+}
+
+let nextUpdate=0
+function updateUI(force=false) {
+  const [u,v]=screenToMap(pointer.x,pointer.y)
+  pointer.over=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h)
+  const tip=$('#tip')
+  tip.hidden=!pointer.over || !!drag || pointer.x<0 || !!building&&building!=='door'
+  world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
+  if (state.lost && !document.getElementById('win-lost')) {
+    setSpeed(0)
+    openPanel('lost')
+  }
+  if (state.month!==savedMonth&&!state.lost) {
+    savedMonth=state.month
+    if (state.month>0) saveLocal('autosave')
+  }
+  if (!force && performance.now()<nextUpdate) return
+  nextUpdate=performance.now()+95
+  updateTools()
+  updateAlarm(state)
+  arrangeDesk()
+  if(!$('#win-hire')) readingPost.delete(state)
+  if($('#win-worker')) personIndex=state.workers.findIndex(w=>w.serial===personSerial)
+  if (!tip.hidden) {
+    tip.textContent=tr(pointer.over.summary)+'\n'+tr(pointer.over.detail)
+    tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-6,pointer.x+14)+'px'
+    tip.style.top=Math.min(window.innerHeight-tip.offsetHeight-6,pointer.y+world.getBoundingClientRect().top+18)+'px'
+  }
+  $('#date').textContent=tr(dateAt(state.month))
+  $('#money').textContent=tr(mark(state.money))
+  const emergency=state.incident?state.incident.kind+' · Soforthilfe am oberen Bildschirmrand':state.strike?'Streik · Verhandeln unter Belegschaft → Schicht & Lohn':''
+  $('#notice').textContent=tr(building?buildHint():emergency||state.message)
+  $('#notice').title=$('#notice').textContent
+  $('#counter').textContent=state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt')
+  $('#counter').style.setProperty('--progress',(state.job?state.delivered/state.job.qty*100:100)+'%')
+  for (const win of panels.children) refreshPanel(win)
+}
+
+function setSpeed(n) {
+  speed=n
+  for(const el of document.querySelectorAll('[data-speed]')) el.classList.toggle('active',+el.dataset.speed===speed)
+}
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('button')
+  if (!btn) return
+  if (btn.id==='audio') return toggleSound()
+  note(6,5,630,290,.06,.025,'triangle')
+  if (btn.dataset.speed) setSpeed(+btn.dataset.speed)
+  if (btn.dataset.panel) openPanel(btn.dataset.panel)
+  if (btn.dataset.action) act(btn.closest('.window'),btn.dataset.action)
+})
+let drag=null
+world.onpointerdown=e=>{
+  following=null
+  world.setPointerCapture(e.pointerId)
+  pointer.x=e.offsetX
+  pointer.y=e.offsetY
+  const start=e.button===0&&strokes.includes(building)?tileUnderPointer():null
+  drag={x:e.clientX,y:e.clientY,u:camera.u,v:camera.v,start}
+}
+world.onpointermove=e=>{
+  pointer.x=e.offsetX
+  pointer.y=e.offsetY
+  if (!drag||drag.start) return
+  camera.u=drag.u-(e.clientX-drag.x)/camera.scale
+  camera.v=drag.v-(e.clientY-drag.y)/camera.scale
+  clampCamera()
+}
+world.onpointerleave=()=>{pointer.x=pointer.y=-1}
+world.onpointercancel=()=>drag=null
+world.onpointerup=e=>{
+  if (!drag) return
+  const moved=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)
+  pointer.x=e.offsetX
+  pointer.y=e.offsetY
+  const single=moved<=5&&e.button===0
+  const build=building&&(drag.start||single)
+  const plan=build&&building!=='plot'&&building!=='door'?proposal():null
+  drag=null
+  updateUI(true)
+  if (build) { place(plan);return }
+  if(!single) return
+  if(regionClick(pointer.over?.id)) return
+  if (!pointer.over) return
+  const id=pointer.over.id
+  if (id.startsWith('worker:')) {personIndex=+id.slice(7);openPanel('worker')}
+  else if (id.startsWith('obj:')) {selected=state.objects[+id.slice(4)];openPanel('object')}
+  else openPanel(id)
+}
+function zoom(factor,x=camera.width/2,y=camera.height/2) {
+  const old=camera.zoom
+  camera.zoom=Math.max(.32,Math.min(3.2,old*factor))
+  camera.u+=(x-camera.width/2)/camera.scale*(1-old/camera.zoom)
+  camera.v+=(y-camera.height/2)/camera.scale*(1-old/camera.zoom)
+  clampCamera()
+}
+world.onwheel=e=>{
+  following=null
+  e.preventDefault()
+  zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)
+}
+$('#plus').onclick=()=>zoom(1.25)
+$('#minus').onclick=()=>zoom(.8)
+$('#center').onclick=()=>{
+  following=null
+  Object.assign(camera,{u:0,v:204,zoom:1})
+}
+const keys=new Set()
+function scrollMap(dt) {
+  if(drag||!dt) return
+  const edge=pointer.x>0&&pointer.y>0&&!building
+  const x=Number(keys.has('ArrowRight')||edge&&pointer.x>=camera.width-8)-Number(keys.has('ArrowLeft')||edge&&pointer.x<8)
+  const y=Number(keys.has('ArrowDown')||edge&&pointer.y>=camera.height-8)-Number(keys.has('ArrowUp')||edge&&pointer.y<8)
+  if(following&&(x||y||!state.network.trips.includes(following))) following=null
+  if(following) {
+    const pos=tripPose(following)
+    const [u,v]=iso(pos.x,pos.y)
+    camera.u=u+145
+    camera.v=v-80
+    return
+  }
+  if(!x&&!y) return
+  camera.u+=x*dt*510/camera.scale
+  camera.v+=y*dt*510/camera.scale
+  clampCamera()
+}
+window.addEventListener('keyup',e=>keys.delete(e.key))
+window.addEventListener('blur',()=>keys.clear())
+world.oncontextmenu=e=>e.preventDefault()
+window.addEventListener('keydown',e=>{
+  if(e.target===document.getElementById('language')) return
+  if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
+  if (e.key.toLowerCase()==='r') state.rot=1-state.rot
+  if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
+  if(e.key==='Escape') {
+    if(building) building=false
+    else panels.lastElementChild?.remove()
+  }
+})
+window.addEventListener('resize',fit)
+for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon.parentElement)
+installTools()
+installLanguages()
+fit()
+if(readSlot('autosave')||readSlot('manual')) {
+  setSpeed(0)
+  openPanel('welcome')
+}
+requestAnimationFrame(frame)

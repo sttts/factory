@@ -1,0 +1,12 @@
+# Built by tools/pack.mjs
+/dist/
+
+# Historical CView archives are local reference material.
+/cview.tar.gz
+/cview.tgz
+
+.DS_Store
+__pycache__/
+.venv/
+.env
+*.local.json

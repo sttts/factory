@@ -1,0 +1,398 @@
+'use strict'
+
+// A works address is also its loading point on one of the two public roads.
+const sites=[
+  {name:'Stammwerk',town:'Blechstadt',gate:[4.75,14],color:'#237c73'},
+  {name:'Kroll & Söhne',town:'Westhafen',gate:[-14,13.4],material:0,base:480,lot:24,fee:4,color:'#236d87',owner:'Frieda Kroll',look:0,
+    greeting:'Mein Großvater hat hier das erste Blech gewalzt. Die Delle im Tor ist von mir.'},
+  {name:'Farben Fink',town:'Ostpark',gate:[26,13.4],material:2,base:1150,lot:20,fee:6,color:'#ad443b',owner:'Rudi Fink',look:1,
+    greeting:'Über den Preis können wir reden. Über das Rot am Eingang nicht. Das hat meine Frau ausgesucht.'},
+  {name:'Motoren Blitz',town:'Südbahnhof',gate:[14.2,26],material:4,base:2700,lot:16,fee:12,color:'#995219',owner:'Hedwig Blitz',look:4,
+    greeting:'Bei uns läuft jeder Motor Probe. Die Nachbarn kennen die Seriennummern am Geräusch.'},
+  {name:'Sägewerk Stamm',town:'Tannengrund',gate:[-27,13.4],material:9,product:9,base:760,lot:24,fee:8,color:'#a25629',owner:'Hans Stamm',look:1,
+    greeting:'Wir sägen nur geradeaus. Für krumme Geschäfte fehlt uns die Maschine.'},
+  {name:'Möbel Lehne',town:'Buchenau',gate:[-41,13.4],material:10,product:10,base:1350,lot:18,fee:12,color:'#227665',owner:'Leni Lehne',look:4,
+    greeting:'Nehmen Sie Platz. Ach, den haben wir gerade verkauft.'},
+  {name:'Motorradwerk Kurve',town:'Passhöhe',gate:[39,13.4],material:11,product:11,base:3650,lot:7,fee:26,color:'#a33330',owner:'Otto Kurve',look:2,
+    greeting:'Probefahrten kosten nichts. Nur das Grinsen müssen Sie selbst wieder loswerden.'},
+  {name:'Autowerk Kolben',town:'Ringstadt',gate:[53,13.4],material:12,product:12,base:7100,lot:5,fee:45,color:'#225b86',owner:'Inge Kolben',look:3,
+    greeting:'Unsere Wagen springen sofort an. Beim Preis lässt sich auch noch etwas drehen.'},
+  {name:'Flugzeugwerft Feder',town:'Windfeld',gate:[67,13.4],material:13,product:13,base:15500,lot:3,fee:72,color:'#196675',owner:'Emil Feder',look:6,
+    greeting:'Der Propeller ist für den Vortrieb. Den Auftrieb besorgt unsere Preisliste.'},
+  {name:'Anker & Kiel',town:'Kai Süd',gate:[-10,19.5],material:14,product:14,base:12400,lot:3,fee:65,color:'#2a5268',owner:'Käthe Anker',look:7,
+    greeting:'Vom Stapel gelassen haben wir schon vieles. Darunter auch Schiffe.'}
+]
+function newNetwork() {
+  const plants=sites.slice(1).map((site,i)=>({
+    id:i+1,stock:products.map((p,j)=>j===site.material?site.lot:0),level:1,open:true,owned:false,
+    ask:site.base,offer:null,counter:0,wholesale:true,net:0,output:0,produced:0,
+    ...(site.product!==undefined?{finished:0,sourceLocal:true,work:0,started:false,sold:0,nextSales:site.lot,completed:0}:{})
+  }))
+  return {plants,trips:[],routes:[],mileage:0,lastMonth:0,reputation:40,clients:{},holiday:'offen',upgrades:[],parts:{},buyParts:true}
+}
+
+function plantAt(s,id) {
+  return s.network.plants[id-1]
+}
+
+// The roof and the loading gate are distinct places on the neighbourhood map.
+function worksOrigin(id) {
+  const [x,y]=sites[id].gate
+  if(id===9) return [-12.6,19.2]
+  if(sites[id].product!==undefined) return [x-5.3,y-9.2]
+  return id===3?[x-7.5,y-2.5]:[x-2.6,y-5.7]
+}
+function plantPoint(id) {
+  const [x,y]=worksOrigin(id)
+  if(id>=4&&id<=8) return [x+5,y+4,2.4]
+  return [x+2.6,y+2,2.4]
+}
+
+function depot(s,id) {
+  return id===0?s:plantAt(s,id)
+}
+
+function siteOwned(s,id) {
+  return id===0||!!plantAt(s,id)?.owned
+}
+
+function inbound(s,to,material) {
+  let total=to===0?railInbound(s,material):0
+  for(const trip of s.network.trips) {
+    if(!trip.returning&&trip.to===to&&(material==null||trip.material===material)) total+=trip.qty
+  }
+  return total
+}
+
+function depotSpace(s,id) {
+  if(!id) return storage(s).free
+  const p=plantAt(s,id)
+  return 90*p.level-(p.finished||0)-(p.started?1:0)-p.stock.reduce((sum,n)=>sum+n,0)-inbound(s,id)
+}
+
+// Keep the stock on the truck in the balance sheet until somebody unloads it.
+function inventoryValue(stock) {
+  return stock.reduce((sum,n,i)=>sum+n*products[i].cost,0)
+}
+
+function networkValue(s) {
+  const n=s.network
+  if(!n) return 0
+  let value=railValue(s)
+  for(const [type,qty] of Object.entries(n.parts)) value+=materialRate(type)*qty
+  for(const p of n.plants) if(p.owned) {
+    value+=inventoryValue(p.stock)
+    const site=sites[p.id]
+    if(site.product!==undefined) {
+      // Sawn timber keeps its inventory value when it leaves the mill for the furniture shop.
+      value+=p.finished*products[site.product===9?10:site.product].cost
+      if(p.started) value+=products[site.material].cost
+    }
+  }
+  for(const t of n.trips) if(!t.returning) value+=t.qty*products[t.material].cost
+  return value
+}
+
+function bidForPlant(s,id,amount) {
+  const p=plantAt(s,id)
+  if(!p||p.owned||p.offer||!Number.isInteger(amount)||amount<=0||s.money<amount||s.lost) return false
+  const limit=p.counter||Math.ceil(p.ask*(.978-s.network.reputation/1000))
+  p.offer={amount,limit,reply:s.time+4}
+  p.counter=0
+  announce(s,sites[id].owner+' prüft dein Angebot über '+mark(amount)+'.')
+  return true
+}
+
+function answerOffer(s,p) {
+  const {amount,limit}=p.offer,site=sites[p.id]
+  p.offer=null
+  if(amount<limit) {
+    p.counter=limit
+    announce(s,site.owner+' bietet dir '+site.name+' für '+mark(limit)+' an.')
+    return
+  }
+  if(s.money<amount) {
+    p.counter=limit
+    return announce(s,'Übernahme gescheitert. Für '+site.name+' fehlen '+mark(amount-s.money)+'.')
+  }
+  p.owned=true
+  p.paid=amount
+  p.bought=s.month
+  p.net=p.produced=0
+  s.assetValue+=site.base-inventoryValue(p.stock)
+  book(s,-amount,'Übernahme · '+site.name,'capital',plantPoint(p.id))
+  announce(s,site.name+' gehört uns. '+site.owner+' übergibt die Schlüssel. Jetzt Werksverkehr einrichten.')
+}
+
+function enlargePlant(s,p) {
+  if(!p?.owned||p.level>=3) return
+  const cost=sites[p.id].base*p.level
+  if(s.money<cost) return
+  book(s,-cost,'Neue Halle · '+sites[p.id].name,'capital',plantPoint(p.id))
+  s.assetValue+=cost
+  p.level++
+  announce(s,sites[p.id].name+' eröffnet Halle '+p.level+'.')
+}
+
+function sellDepot(s,id,m,qty) {
+  const p=plantAt(s,id)
+  if(!p?.owned||!Number.isInteger(qty)||qty<1||!products[m]||p.stock[m]<qty) return
+  const revenue=Math.floor(qty*s.materials[m]*.88)
+  p.stock[m]-=qty
+  p.net+=revenue
+  book(s,revenue,sites[id].name+' · '+products[m].material,'sale',sites[id].gate)
+}
+
+// Local workshops come with their own tooling. Owning one does not unlock research at headquarters.
+function plantUnitFee(id) {
+  return Math.round(partLists[id].reduce((sum,type)=>sum+materialRate(type),0)*100)/100
+}
+function plantSale(s,p) {
+  const product=sites[p.id].product
+  const qty=Math.min(p.finished,p.nextSales)
+  return {qty,revenue:Math.round(s.prices[product]*qty*100)/100}
+}
+function sellFinished(s,p) {
+  if(!p?.owned||!p.finished||!p.nextSales||s.lost) return
+  const site=sites[p.id],{qty,revenue}=plantSale(s,p)
+  p.finished-=qty
+  p.sold+=qty
+  p.nextSales-=qty
+  p.net+=revenue
+  book(s,revenue,site.name+' · '+products[site.product].name+' × '+qty,'sale',site.gate)
+}
+
+function startWorkshop(s,p,site) {
+  const m=site.material
+  const local=!p.stock[m]
+  if(local&&(!p.sourceLocal||depotSpace(s,p.id)<=0||s.available[m]<1)) return false
+  const cost=Math.round(((local?s.materials[m]:0)+plantUnitFee(site.product))*100)/100
+  if(s.money<cost) return false
+  if(local) s.available[m]--
+  else p.stock[m]--
+  if(cost) book(s,-cost,site.name+' · '+(local?'Material und Bearbeitung':'Bearbeitung'),'expense',plantPoint(p.id))
+  p.net-=cost
+  p.started=true
+  return true
+}
+
+function runWorkshop(s,p,site,dt) {
+  if(!p.open) return
+  if(!p.started&&!startWorkshop(s,p,site)) return
+  p.work+=dt*site.lot*p.level/MONTH
+  if(p.work<1-1e-9) return
+  p.work=Math.max(0,p.work-1)
+  p.started=false
+  p.finished++
+  p.completed++
+  p.produced++
+  recordWaste(s,site.product,1)
+}
+
+// First reserve the goods for the company's trucks. Only remaining stock goes to market.
+function closeWorkshop(s,p,site) {
+  p.output=p.completed
+  p.completed=0
+  p.nextSales=Math.ceil(site.lot*p.level*s.demand)
+  if(p.wholesale) sellFinished(s,p)
+  const fee=p.open?site.fee*p.level:1
+  p.net-=fee
+  book(s,-fee,site.name+' · Fixkosten','expense',plantPoint(p.id))
+}
+
+// Each branch can buy feedstock on the local market or use blanks sent from another site.
+function operatePlant(s,p) {
+  const site=sites[p.id],m=site.material
+  if(!p.owned) {
+    if(!p.counter&&!p.offer) p.ask=10*Math.round(site.base*(.86+s.demand*.14+.06*Math.sin(s.month/5+p.id))/10)
+    p.stock[m]=Math.round(site.lot*(1.15+.45*Math.sin(s.month/2+p.id)))
+    return
+  }
+  if(site.product!==undefined) return
+  const fee=p.open?site.fee*p.level:1
+  const capacity=p.open?site.lot*p.level:0
+  let qty=Math.min(capacity,depotSpace(s,p.id)+(m?Math.min(capacity,p.stock[0]):0))
+  const metal=m?Math.min(qty,p.stock[0]):0
+  const price=Math.max(.4,products[m].cost*.56)
+  const costs=Math.ceil(qty*price-metal*.92)
+  if(s.money<costs+fee) qty=0
+  p.output=qty
+  p.produced+=qty
+  if(qty) {
+    recordWaste(s,m,qty)
+    p.stock[0]-=metal
+    p.stock[m]+=qty
+  }
+  const charge=fee+(qty?costs:0)
+  book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id))
+  p.net-=charge
+  if(p.wholesale&&p.stock[m]>site.lot) sellDepot(s,p.id,m,p.stock[m]-site.lot)
+}
+
+function freeStock(s,from,m) {
+  if(from) {
+    const p=plantAt(s,from)
+    return p.stock[m]+(sites[from].product===9&&m===10?p.finished:0)
+  }
+  const reserved=s.feeder?.product===m?s.feeder.qty:0
+  return Math.max(0,availableBlanks(s,m)-reserved)
+}
+
+const vehicles=[
+  {name:'Kombi',lot:6,speed:3.3,cost:1},
+  {name:'Lastwagen',lot:24,speed:2.1,cost:3}
+]
+
+// Doors meet the street at right angles. Loaded and returning vehicles change lanes.
+function itinerary(from,to) {
+  const [x,y]=sites[from].gate,[a,b]=sites[to].gate
+  if(from===3) return [[x,y],[18.18,y],[18.18,a>17?17.15:15.82],[a,a>17?17.15:15.82],[a,b]]
+  const lane=(to===3?16.8:a)>x?17.15:15.82
+  if(to===3) return [[x,y],[x,lane],[16.8,lane],[16.8,b],[a,b]]
+  return [[x,y],[x,lane],[a,lane],[a,b]]
+}
+
+function tripPrice(s,type) {
+  return Math.max(0,vehicles[type].cost-(hasTech(s,12)?1:0))
+}
+
+function dispatchTrip(s,from,to,material,type) {
+  const v=vehicles[type],n=s.network
+  if(!v||from===to||!siteOwned(s,from)||!siteOwned(s,to)||!products[material]||s.lost) return false
+  const fee=tripPrice(s,type)
+  const qty=Math.min(v.lot,freeStock(s,from,material),depotSpace(s,to))
+  if(qty<=0||s.money<fee||n.trips.some(t=>t.from===from&&t.to===to)) return false
+  const source=depot(s,from)
+  const boards=sites[from].product===9&&material===10?Math.min(qty,source.finished):0
+  if(boards) source.finished-=boards
+  source.stock[material]-=qty-boards
+  if(fee) book(s,-fee,v.name+' · '+sites[from].town+' nach '+sites[to].town,'expense',sites[from].gate)
+  n.trips.push({from,to,material,qty,type,leg:0,offset:0,wait:1,returning:false})
+  announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+sites[to].town+'.')
+  return true
+}
+
+function tripPose(t) {
+  const points=t.returning?itinerary(t.to,t.from):itinerary(t.from,t.to)
+  const [x,y]=points[t.leg],[a,b]=points[t.leg+1]
+  const vx=Math.sign(a-x),vy=Math.sign(b-y)
+  return {x:x+vx*t.offset,y:y+vy*t.offset,vx,vy,length:Math.abs(a-x)+Math.abs(b-y),end:t.leg===points.length-2}
+}
+
+function drive(s,t,dt) {
+  if(t.wait>0) {
+    t.wait-=dt
+    return
+  }
+  const pose=tripPose(t)
+  const distance=Math.min(pose.length-t.offset,vehicles[t.type].speed*dt)
+  if(t.offset+distance<pose.length-1e-8) {
+    t.offset+=distance
+    return
+  }
+  t.offset=0
+  if(!pose.end) {
+    t.leg++
+    return
+  }
+  if(t.returning) {
+    s.network.trips.splice(s.network.trips.indexOf(t),1)
+    return
+  }
+  depot(s,t.to).stock[t.material]+=t.qty
+  s.network.mileage++
+  t.returning=true
+  t.leg=0
+  t.wait=1.5
+  announce(s,sites[t.to].name+' hat '+t.qty+' × '+products[t.material].material+' erhalten.')
+}
+
+function toggleRoute(s,from,to,material,type) {
+  if(from===to||!siteOwned(s,from)||!siteOwned(s,to)||!vehicles[type]||!products[material]) return
+  const routes=s.network.routes
+  const i=routes.findIndex(r=>r.from===from&&r.to===to)
+  if(i>=0) routes.splice(i,1)
+  else {
+    routes.push({from,to,material,type})
+    dispatchTrip(s,from,to,material,type)
+  }
+}
+
+// The first 24 tins are a Christmas instalment. The entire order is still invoiced once.
+function holidayDelivery(s) {
+  const n=s.network
+  if(n.holiday!=='offen') return
+  if(s.month>=2) {
+    n.holiday='verpasst'
+    announce(s,'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
+  } else if(s.delivered>=24) {
+    n.holiday='geliefert'
+    n.reputation+=5
+    book(s,32,'Weihnachtsprämie · Keksfabrik Krümel','sale',shippingBay(s))
+    announce(s,'24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.')
+  }
+}
+
+function customerResult(s,j,late) {
+  const n=s.network
+  if(j.spot) return
+  const client=n.clients[j.name]??={orders:0,late:0}
+  client.orders++
+  if(late) client.late++
+  n.reputation=Math.max(0,Math.min(100,n.reputation+(late?-7:2)))
+}
+
+// A tender competes against a local bid. Loyal customers put a premium on reliability.
+function tenderFor(s) {
+  const n=s.network
+  const round=Math.floor(s.month/3)
+  const m=s.skills[round%s.skills.length]
+  const name=customers[(round+1)%customers.length]
+  const qty=96+24*(round%3)
+  const price=Math.round(s.prices[m]*1.31*100)/100
+  return {round,name,qty,price,product:m,due:s.month+Math.ceil(qty/20)+2,tender:true}
+}
+
+function submitTender(s,discount) {
+  const n=s.network,t=tenderFor(s)
+  if(n.round===t.round||s.nextOrder||s.lost) return
+  n.round=t.round
+  const partner=n.clients[t.name]
+  const rivals=n.plants.filter(p=>!p.owned)
+  const opponent=rivals[t.round%rivals.length]
+  const score=n.reputation+Math.min(12,(partner?.orders||0)*2)+discount*3
+  const threshold=opponent?52+Math.round(Math.sin(t.round*4)*12):35
+  if(score<threshold) {
+    n.decision='Zuschlag an '+(opponent?sites[opponent.id].name:'einen auswärtigen Anbieter')+'.'
+  } else {
+    t.price=Math.round(t.price*(100-discount))/100
+    selectOrder(s,t)
+    n.decision=t.name+' nimmt unser Angebot über '+unitMark(t.price)+' je Stück an.'
+  }
+  announce(s,n.decision)
+}
+
+function advanceNetwork(s,dt) {
+  const n=s.network
+  if(n.holiday==='offen') holidayDelivery(s)
+  for(const p of n.plants) {
+    if(p.offer&&p.offer.reply<=s.time) answerOffer(s,p)
+    const site=sites[p.id]
+    if(p.owned&&site.product!==undefined) runWorkshop(s,p,site,dt)
+  }
+  if(n.lastMonth!==s.month) {
+    n.lastMonth=s.month
+    for(const p of n.plants) operatePlant(s,p)
+    for(const r of n.routes) dispatchTrip(s,r.from,r.to,r.material,r.type)
+    for(const p of n.plants) {
+      const site=sites[p.id]
+      if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site)
+    }
+  }
+  for(let i=n.trips.length-1;i>=0;i--) drive(s,n.trips[i],dt)
+
+}
+function hasTech(s,id) {
+  const product=techProduct(id)
+  return product===null?s.network.upgrades.includes(id):s.skills.includes(product)
+}
