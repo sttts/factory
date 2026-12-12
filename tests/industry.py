@@ -55,6 +55,7 @@ def play(engine):
         assert js("state.research.id===19")
         js("monthEnd(state);monthEnd(state);updateUI(true)")
         assert js("state.skills.includes(9)&&!hasTech(state,9)")
+        page.locator('#win-patents .title [data-action="close"]').click()
         click('ownBatch:9')
         assert js("state.orderQueue[0].internal&&state.orderQueue[0].qty===12")
 
@@ -102,6 +103,7 @@ def play(engine):
         click('research:18')
         js("for(let i=0;i<4;i++)monthEnd(state);state.available[0]=100;updateUI(true)")
         assert js("hasTech(state,18)&&!state.skills.includes(18)")
+        page.locator('#win-patents .title [data-action="close"]').click()
         click('panel:rail')
         click('railBuild')
         click('railOrder')
