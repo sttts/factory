@@ -85,18 +85,26 @@ function restore(text) {
     announce(state,saveError(error))
     return
   }
-  if(gameId&&!hasControl) return
+  if(!replaceGame(game.state,game.session,0)) return
+  offerRegistration()
+  announce(state,'Spielstand geladen. Leertaste zum Fortsetzen.')
+}
+
+// Replacing the current slot is distinct from founding an independent company.
+function replaceGame(next,session,tempo) {
+  if(gameId&&!hasControl) return false
   if(protectedSlot) {
     try {
       localStorage.setItem(slotKey('recovery'),readSlot(protectedSlot))
       protectedSlot=null
-    } catch { return announce(state,noStorage) }
+    } catch {
+      announce(state,noStorage)
+      return false
+    }
   }
   if(registry.open) closeRegistry()
-  enterGame(game.state,game.session,0)
-  saveLocal('resume')
-  offerRegistration()
-  announce(state,'Spielstand geladen. Leertaste zum Fortsetzen.')
+  enterGame(next,session,tempo)
+  return saveLocal('resume')
 }
 
 function resumeGame() {
