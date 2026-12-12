@@ -56,6 +56,7 @@ jobs:
         run: |
           python tests/volumes.py
           python tests/holdings.py
+          python tests/works.py
           python tests/land.py
           python tests/mayor.py
           python tests/estate.py

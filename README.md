@@ -194,6 +194,10 @@ Bei einem Termin geht der Chef [vom Büro zum Auto](art/03-spiel/besuch-treppe.p
 
 ### Eine Beteiligung kaufen
 
+Klicke beim **Betriebsbesuch** auf eine nummerierte Maschine. Im Autowerk Kolben liefert die Walzstraße zwei Profile, eines für den Stahlbau und eines für den Motorenbau. Die Pfeile und die Tasten unter **Weiterverarbeitung** zeigen dir die nächsten Stationen. Mit **Werk zeigen** kommst du zur Gesamtansicht zurück.
+
+Ab 51 % kannst du die Maschinen einzeln **anhalten** und **einschalten**. Die Übernahme erhält die Zwischenlager und laufenden Arbeiten. Hältst du den Motorenbau an, können die anderen Stationen ihren Teil noch fertigstellen. Das Auto kommt erst aufs Montageband, wenn auch der Motorblock bereitliegt.
+
 Im **Betriebsbesuch** steht die Beteiligung unter den Gesprächsangeboten. Für 25 % an Kroll & Söhne zahlst du im November 1950 zunächst 120 M. Mit 50 % kannst du noch keine Lastwagen losschicken. Die Taste **→ 51 %** zeigt, was dich der Schritt zur Mehrheit jetzt kostet. Hast du schon 50 %, zahlst du nur einen weiteren Prozentpunkt.
 
 - **Bis 50 %** kannst du deine Anteile zum aktuellen Kurs verkaufen. Bei Gewinn schüttet das Werk jeden Monat die Hälfte aus. Mit 25 % gehören dir bei 80 M Gewinn also 10 M. In Verlustmonaten gibt es keine Dividende.

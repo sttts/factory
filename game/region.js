@@ -308,11 +308,13 @@ function worksGround(x,y,id,season,enqueue) {
   tile(x+4.3,y+8,.01,2,15-y-8,'#8a8b8c','#fff0bd',2)
 
   // A staggered tree line sits behind the roofs. Planting varies between neighbouring works.
-  for(const [a,b,size] of [[-.94,1,190],[1.3,-1.7,136],[5.3,-2.5,199],[9.2,-1.4,162],[11.45,-1.13,142]]) {
+  const back=worksPlan(sites[id]).d
+  for(const [a,offset,size] of [[-.94,1,190],[1.3,-1.7,136],[5.3,-2.5,199],[9.2,-1.4,162],[11.45,-1.13,142]]) {
+    const b=offset<0?offset-back:offset
     const w=size+Math.sin(id*a)*28
     if(!inDistrictView(x+a,y+b,w)) continue
     at(x+a,y+b,0,()=>oval(18,6,w*.34,w*.14,'#48382e36',null))
-    enqueue(x+y-2,()=>districtTree(x+a,y+b,w,season))
+    enqueue(x+y-2-back,()=>districtTree(x+a,y+b,w,season))
   }
 }
 
@@ -391,6 +393,7 @@ function drawRegion(s,enqueue,sky) {
   const project=upcomingWorks(s)
   if(project) {
     const [x,y]=worksOrigin(project.id)
+    enqueueMachineHall(s,project.site,project.id,x,y,enqueue,null,project.progress)
     if(inDistrictView(x+5,y+4,550)) {
       worksGround(x,y,project.id,sky.season,enqueue)
       enqueue(x+y+13,()=>drawConstruction(s,project,x,y))
@@ -399,6 +402,7 @@ function drawRegion(s,enqueue,sky) {
   for(const p of s.network.plants) {
     const [x,y]=worksOrigin(p.id)
     if(sites[p.id].product!==undefined) {
+      enqueueMachineHall(s,sites[p.id],p.id,x,y,enqueue,p)
       if(!inDistrictView(x+5,y+4,550)) continue
       if(p.id===9) {
         tile(x-.35,18,.005,5.75,5.98,'#d7c8aa','#a59074',2)
@@ -498,7 +502,21 @@ function routeTrail(s) {
 }
 
 // A cutaway lets visitors see the actual product, tooling and crew behind each offer.
-function worksShell(site,level) {
+function worksSign(site,level) {
+  for(let i=0;i<level;i++) roofEquipment(i,true,1)
+  block(3.64,-.02,2.81,.1,.1,.89,darkSteel)
+  block(9.32,-.02,2.81,.1,.1,.89,darkSteel)
+  face(3.35,.14,3.98,1,()=>{
+    rect(0,0,306,45,site.color,ink,2.4,3)
+    rect(4,4,298,37,null,'#ffe294',1.8,2)
+    ctx.textAlign='center'
+    ctx.font='900 25px Trebuchet MS,sans-serif'
+    ctx.fillStyle='#fffbdf'
+    ctx.fillText(tr(site.name),153,31,282)
+  })
+}
+
+function worksShell(site,level,plan) {
   const timber=site.product<11
   const trim=timber?wood:darkSteel
   shade(.1,0,9.95,8.1)
@@ -523,26 +541,20 @@ function worksShell(site,level) {
   shade(.42,3,.6,1.91)
   shade(6.96,.6,2.25,1.18)
   wall(0,0,8,-1,2.7)
-  wall(.2,0,9.8,1,2.7)
-  for(const i of [1.4,4.4,7.4]) {
-    block(i,.22,0,.15,.13,2.75,trim)
-    pipe([...iso(i+.06,.31,2.72),...iso(i+.06,.81,2.72),...iso(i+.06,.81,2.52)],2)
-    lamp(i+.06,.81,2.32)
+  if(!plan?.joined) {
+    wall(.2,0,9.8,1,2.7)
+    for(const i of [1.4,4.4,7.4]) {
+      block(i,.22,0,.15,.13,2.75,trim)
+      pipe([...iso(i+.06,.31,2.72),...iso(i+.06,.81,2.72),...iso(i+.06,.81,2.52)],2)
+      lamp(i+.06,.81,2.32)
+    }
+    block(0,-.08,2.74,10,.79,.11,trim)
+    worksSign(site,level)
   }
   for(const j of [1.3,4.3,7.4]) block(.21,j,0,.13,.15,2.78,trim)
-  block(0,-.08,2.74,10,.79,.11,trim)
-  block(-.08,.7,2.74,.79,7.3,.11,trim)
-  for(let i=0;i<level;i++) roofEquipment(i,true,1)
-  block(3.64,-.02,2.81,.1,.1,.89,darkSteel)
-  block(9.32,-.02,2.81,.1,.1,.89,darkSteel)
-  face(3.35,.14,3.98,1,()=>{
-    rect(0,0,306,45,site.color,ink,2.4,3)
-    rect(4,4,298,37,null,'#ffe294',1.8,2)
-    ctx.textAlign='center'
-    ctx.font='900 25px Trebuchet MS,sans-serif'
-    ctx.fillStyle='#fffbdf'
-    ctx.fillText(tr(site.name),153,31,282)
-  })
+  const inset=plan?.joined?0:.7
+  block(-.08,inset,2.74,.79,8-inset,.11,trim)
+
   // The receiving and finishing bays are marked independently of the assembly lane.
   for(const [x,y,w,d] of [[.77,1.12,2.2,1.7],[.68,5.87,2.9,1.62],[6.76,5.22,2.9,2.3]]) {
     tile(x,y,.012,w,d,null,'#fffada',6)
@@ -567,6 +579,7 @@ function worksShell(site,level) {
   block(2.44,2.55,.34,5.78,2.17,.16,steel)
   tile(2.55,2.67,.51,5.57,1.93,'#5b635e')
   for(const y of [2.55,4.58]) block(2.46,y,.48,5.76,.14,.12,gold)
+  if(plan) return
   block(3.3,1.01,0,1.12,.93,1.15,green)
   block(3.21,.92,1.14,1.31,1.08,.1,steel)
   block(3.34,1,1.24,1.07,.2,1.42,green)
@@ -792,7 +805,7 @@ function futureAssembly(id,x,y,z,t) {
     }
   })
 }
-function productOnBench(p,site,progress,t,busy) {
+function productOnBench(site,progress,t,busy,visible) {
   const x=4.22+progress*2.35
   const y=3.63,z=.585
   // The conveyors move only with the working line. Material, tool and moving clamp share a cycle.
@@ -800,7 +813,7 @@ function productOnBench(p,site,progress,t,busy) {
     const a=2.57+i*.302+(progress*12%1)*.302
     block(a,2.7,.51,.19,1.83,.055,steel,ink,.68)
   }
-  if(!busy&&!p.started) return
+  if(!visible) return
   if(site.product===9) {
     timberRoll(x-1.6,y-.33,z)
     timberRoll(x-1.6,y+.09,z)
@@ -823,15 +836,17 @@ function productOnBench(p,site,progress,t,busy) {
 
 function drawWorkshop(s,p,x,y) {
   const site=siteFor(p)
-  const busy=p.open&&(!p.owned||p.started)
-  const t=busy?motionTime(s):0
-  const progress=p.owned?p.work:(t*site.lot/MONTH+.19*p.id)%1
+  const plan=sites[p.id]?worksPlan(site):null
+  const progress=plan?p.shop?.assembly||0:p.work
+  const visible=plan?progress>0:p.started
+  const busy=p.open&&visible
+  const t=p.open&&p.started?motionTime(s):0
   const color=['#9ce5df',site.color,'#264c4d']
   at(x,y,0,()=>{
     const level=activeHalls(s,p)
-    cached('workshop-'+p.id+'-'+level,-352,-176,810,678,()=>worksShell(site,level),1.25)
-    if(p.buildUntil>s.time) roofCrew(s,p,true)
-    sprite('werkbank',7.9,1.12,147,.73)
+    cached('workshop-'+p.id+'-'+site.product+'-'+level,-352,-176,810,678,()=>worksShell(site,level,plan),1.25)
+    if(p.buildUntil>s.time&&!plan?.joined) roofCrew(s,p,true)
+    if(plan?.stations.length!==2) sprite('werkbank',7.9,1.12,147,.73)
     const feed=p.stock[site.material]
     if(site.product===9) {
       for(let i=0;i<Math.min(8,feed);i++) timberRoll(.98,1.18+(i%3)*.51,.02+Math.floor(i/3)*.44)
@@ -841,8 +856,15 @@ function drawWorkshop(s,p,x,y) {
       for(let i=0;i<Math.min(6,feed);i++) crate(.82+i%2*.9,1.28,Math.floor(i/2)*.78,.82)
     }
     const stroke=(1+Math.sin(t*5))/2
-    block(3.73,1.43,1.29+stroke*.28,.23,.25,.49,darkSteel)
-    person(site.look,3.8,2.33,t,-1,busy?'work':'idle',0,stroke)
+    if(!plan) {
+      block(3.73,1.43,1.29+stroke*.28,.23,.25,.49,darkSteel)
+      person(site.look,3.8,2.33,t,-1,busy?'work':'idle',0,stroke)
+    } else if(!plan.rows) {
+      for(const tool of plan.stations) worksTool(s,p,tool,tool.x,tool.y)
+    } else {
+      person(site.look,6.91,1.83,t,-1,busy?'work':'notes',0,stroke)
+    }
+
     // Trolley on the overhead rail brings a fixture to the moving workpiece.
     const hook=4.3+2.35*progress
     cached('gantry',30,-24,277,311,()=>{
@@ -854,7 +876,7 @@ function drawWorkshop(s,p,x,y) {
     const drop=site.product===13?2.45:1.75+stroke*.59
     line([...iso(hook,2.48,2.79),...iso(hook,2.48,drop)],ink,2.7)
     block(hook-.11,2.36,drop-.12,.29,.26,.23,gold)
-    productOnBench(p,site,progress,t,busy)
+    productOnBench(site,progress,t,busy,visible)
     // Dial, status light and the near operator stand in front of the conveyor.
     block(2.49,4.76,.02,.66,.55,1.18,color)
     block(2.42,4.71,1.15,.8,.67,.24,steel)
@@ -886,7 +908,8 @@ function drawWorkshop(s,p,x,y) {
   })
   const info=p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(remainingPrice(p))
   hitBox('site:'+p.id,x+5.25,y+4.4,-3.3,677,484,site.name,info)
-  siteLabel(p,x+4,y+1.15,4.8,info)
+  if(plan&&!plan.rows) worksHits(s,p,plan,x,y)
+  siteLabel(p,x+4,y+1.15-(plan?.d||0),4.8,info)
 }
 
 function timberBench(t) {
@@ -898,7 +921,7 @@ function timberBench(t) {
 // The quay keeps its apron on the road side. Nothing projects onto the water south of row 24.
 function drawShipyard(s,p,x,y) {
   const site=sites[p.id]
-  const running=p.open&&(!p.owned||p.started)
+  const running=p.open&&p.started
   const t=running?motionTime(s):0
   at(x,y,0,()=>{
     const level=activeHalls(s,p)

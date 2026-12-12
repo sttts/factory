@@ -24,7 +24,7 @@ function toolMark(key) {
 
 const areaTitles={land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
-let siteIndex=1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0,activeGroup=''
+let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0,activeGroup=''
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
 function networkPanel(id,s) {
   if(id==='land') return landPanel(s)
@@ -201,15 +201,17 @@ function showDistrict(land=false) {
 }
 function showSite(id) {
   following=null
+  if(sites[id]?.product!==undefined) return frameWorks(id,sites[id])
   const [x,y]=addresses[id].frontage||addresses[id].gate
   const [u,v]=!sites[id]?iso(x,y+5.5):id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
   focusMap(u,v-(id?80:0),id?1.18:1,!!id)
 }
-function visitSite(id) {
+function visitSite(id,index=-1) {
   const p=plantAt(state,id)
   if(!p) return
   delete p.handover
   siteIndex=id
+  siteTool=index
   offerValue=p.counter||remainingPrice(p)
   openPanel('plant')
 }
@@ -238,7 +240,8 @@ function regionClick(id) {
     return true
   }
   if(id?.startsWith('site:')) {
-    visitSite(+id.split(':')[1])
+    const [,site,tool=-1]=id.split(':')
+    visitSite(+site,+tool)
     return true
   }
   return !!toolView
@@ -312,18 +315,48 @@ function regionPanel(s) {
     }).join('')+group(link('Werksverkehr','fleet'),link('Ausschreibungen','tender'))
 }
 
+function worksToolButton(station) {
+  const {name,index}=station
+  return button(String(index+1).padStart(2,'0')+' · '+name,'worksFocus:'+index)
+}
+
+function stationPanel(s,p,site,stations) {
+  const station=stations[siteTool]
+  if(!station) return row('Halle · '+worksSize(site),'Maschinen · '+stations.length)
+  const tool=p.shop?.tools[siteTool]
+  const next=stations.filter(other=>other.input===siteTool).map(worksToolButton)
+  if(partLists[site.product].includes(station.type)) next.push(button('Endmontage','locate:'+p.id))
+  const input=station.input<0?products[site.material].material:worksToolButton(stations[station.input])
+  const progress=Math.floor((tool?.progress||0)*100)
+  return '<div class="siteLine" style="border-color:'+site.color+'">'+
+    row(worksToolButton(station),worksStatus(s,p,station)+' · '+progress+' %')+meter(progress)+
+    row('Eingang',input)+row('Ausgabe',station.item+' × '+station.count)+
+    row('Zwischenlager',tool?.stock||0)+row('Weiterverarbeitung',next.join(' '))+
+    group(p.owned?button(tool?.paused?'Einschalten':'Anhalten','worksPause:'+siteTool):'',
+      button('Werk zeigen','locate:'+p.id))+'</div>'
+}
+
+function worksChain(s,p,site,stations) {
+  return stations.map(station=>{
+    const tool=p.shop?.tools[station.index]
+    return row(worksToolButton(station),station.item+'<br><small>'+worksStatus(s,p,station)+
+      ' · '+Math.floor((tool?.progress||0)*100)+' %</small>')
+  }).join('')+row('Endmontage',products[site.product].name+' · '+Math.floor((p.shop?.assembly||0)*100)+' %')
+}
+
 function plantPanel(s,p) {
   const site=siteFor(p),m=site.material
+  const final=site.product!==undefined
+  const stations=final&&sites[p.id]?worksPlan(site).stations:null
   const intro=!sites[p.id]?'<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
-    row('Betriebsrendite p. a.',returnLabel(s,p)):speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
+    row('Betriebsrendite p. a.',returnLabel(s,p)):(stations?stationPanel(s,p,site,stations):'')+
+    speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
     p.owned?'Die Schlüssel hängen beim Pförtner. Die Bücher habe ich Ihnen hier hingelegt.':
     p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
     p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)+visitLinks(s,p.id)+stakePanel(s,p)
-  const final=site.product!==undefined
-  const machines=final?toolChains[site.product]:[]
   const chain=final?'<div class="siteLine" style="border-color:'+site.color+'">'+row('Rohstoff',products[m].material)+
-    machines.map(type=>row(departments[type][0],departments[type][3])).join('')+
-    row('Endmontage',products[m].name)+button('Produkt im Labor','catalog:'+site.product)+'</div>':''
+    (stations?worksChain(s,p,site,stations):toolChains[site.product].map(type=>row(departments[type][0],departments[type][3])).join('')+
+    row('Endmontage',products[m].name))+button('Produkt im Labor','catalog:'+site.product)+'</div>':''
   const expansion=p.buildUntil>s.time?row('Halle '+p.level,workDetails(s,p)):
     p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.')
   const info=row('Produkt',final?products[m].name:products[m].material)+row('Monatliche Kapazität',site.lot*activeHalls(s,p)+' Stück')+
@@ -334,7 +367,9 @@ function plantPanel(s,p) {
     const partner=product=>allPlants(s).find(other=>other.owned&&siteFor(other).product===product)?.id
     const supply=m===10?partner(9)||0:0
     const furniture=m===9?partner(10):null
-    const status=!p.open?'Ruhend':p.started?'Fertigung läuft':depotSpace(s,p.id)<=0&&!p.stock[m]?'Ziellager voll':
+    const stopped=p.shop?.tools.findIndex(tool=>tool.paused&&tool.progress<1)??-1
+    const status=!p.open?'Ruhend':stopped>=0?worksToolButton(stations[stopped])+' · Ausgeschaltet':
+      p.started?'Fertigung läuft':depotSpace(s,p.id)<=0&&!p.stock[m]?'Ziellager voll':
       !p.stock[m]&&(!p.sourceLocal||!s.available[m])?'Material fehlt':s.money<plantUnitFee(m)+(p.stock[m]?0:s.materials[m])?'Geld fehlt':'Bereit'
     return intro+row(status,Math.floor(p.work*100)+' %')+meter(p.work*100)+
       row(products[m].material,p.stock[m]+' · '+inbound(s,p.id,m)+' unterwegs')+
@@ -516,7 +551,23 @@ function networkAction(s,command,arg,win) {
       break
     }
     case 'wide': showDistrict();win.remove();break
-    case 'locate': showSite(i);break
+    case 'locate':
+      siteTool=-1
+      showSite(i)
+      if(camera.width<=760) win.remove()
+      break
+    case 'worksFocus':
+      if(sites[p?.id]?.product===undefined||!worksPlan(sites[p.id]).stations[i]) break
+      siteTool=i
+      focusWorksTool(p,i)
+      win.querySelector('.content').scrollTop=0
+      break
+    case 'worksPause': {
+      if(!p?.owned||sites[p.id]?.product===undefined||i!==siteTool) break
+      const tool=plantShop(p).tools[i]
+      if(tool) tool.paused=!tool.paused
+      break
+    }
     case 'visit':
       win.remove()
       showSite(i)

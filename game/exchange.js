@@ -7,7 +7,7 @@ function updateVolumes(s) {
   const local={},outside={}
   for(const p of s.network.plants) {
     const id=sites[p.id].product
-    if(!p.owned&&id!==undefined) local[id]=(local[id]||0)+independentOutput(s,p)
+    if(!p.owned&&id!==undefined) local[id]=(local[id]||0)+(p.shop?p.output:independentOutput(s,p))
   }
   for(const [id] of products.entries()) {
     if(research[id][1]>year(s)) continue
