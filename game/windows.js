@@ -2,7 +2,7 @@
 
 const titles = {
   production:'Materialfluss · Stammwerk',
-  visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
+  exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',clock:'Kalender und Spielstand',crew:'Belegschaft',
   press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   market:'Einkauf und Absatz',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
@@ -66,6 +66,7 @@ function bankPanel(s) {
     c?'Für Zinsen bekommen Sie von uns jeden Monat eine Quittung. Für Vertrauen leider keinen Rabatt.':
     'Die Kasse ist gut gefüllt. Ich nehme Ihnen gern ein wenig von der Sorge ab.'
   return speech(official('bank',score>=75),'Bankdirektor Zinsfuß',quote)+
+    group(link('Börse · '+(s.listing?'Aufsichtsrat':'Börsengang'),'exchange'))+
     row('Bonität',score+' / 100')+meter(score)+
     row('Marktzins + Aufschlag',s.baseRate+' % + '+(rate-s.baseRate)+' Punkte')+
     row('Neuer Jahreszins',rate+' %')+
@@ -368,6 +369,7 @@ function panelText(id,s) {
       (products.map((p,i)=>s.stock[i]?row(p.material+' · '+s.stock[i],button('Verkaufen · '+freeStock(s,0,i),'stock:'+i,!freeStock(s,0,i))):'').join('')||
       'Der Materialvorrat ist aufgebraucht.')
     case 'product': return productPanel(s)
+    case 'exchange': return exchangePanel(s)
     case 'bank': return bankPanel(s)
     case 'paper': return paperPanel(s)
     case 'archive': return s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||'Noch keine Meldungen.'
@@ -416,7 +418,7 @@ function panelText(id,s) {
         reservation(s)+orderExtras(s)+group(link('Kalkulation','estimate'),link('Angebote','product'),link('Material','market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
     case 'account':
       return row('Verfügbar',unitMark(s.money))+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
-        group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
+        group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
         s.accounts.map(a=>row('Eingang '+dateAt(a.month),unitMark(a.amount))).join('')+
         s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,flowAmount(a.amount,true))).join('')
     case 'estate': return estatePanel(s)
@@ -430,7 +432,7 @@ function panelText(id,s) {
         (!next?paragraph('Im Tresor ist kein Platz mehr.'):next>capital?row('Ab '+mark(next),officeRewards[tier+1]):'')+
         row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+
         (stakes?row('Beteiligung',unitMark(stakes)):'')+row('Aufträge',s.deliveries)+
-        row('Schulden',mark(s.debt))+tributePanel(s,gift)+group(link('Kasse','account'),link('Bank','bank'),link('Forschung','lab'))
+        row('Schulden',mark(s.debt))+tributePanel(s,gift)+group(link('Kasse','account'),link('Bank','bank'),link('Börse','exchange'),link('Forschung','lab'))
     }
     case 'welcome': return paragraph(saveWarning)+paragraph('Das Original bleibt bis zur Auswahl geschützt.')+
       group(button('Original exportieren','recover'),button('Import','import'),
@@ -442,7 +444,11 @@ function panelText(id,s) {
         group(button('Speichern','save',!!protectedSlot||saveWarning===otherTab),button('Laden','load'),button('Letzte Automatik','autosave'),
           button('Export','export'),button('Import','import'),protectedSlot||readSlot('recovery')?button('Original exportieren','recover'):'',
           link('Neue Firma','restart'))
-    case 'lost': return paragraph('Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.')+button('Neu beginnen','reset')
+    case 'lost': return (s.listing?.dismissed?
+      speech(official('bank',false),'Aufsichtsrat','Der Aufsichtsrat entlässt den Chef.')+
+        row('Vertrauen','0 / 100')+row('Quartalsergebnis',unitMark(s.listing.last)):
+      paragraph('Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.'))+
+      group(button('Neu beginnen','reset'),link('Kalender und Spielstand','clock'))
     case 'restart': return paragraph('Diese Firma aufgeben und von vorn anfangen?')+button('Neu beginnen','reset')
     default:
       return paragraph('Dein Ziel ist, stinkreich zu werden. Die erste Lieferung geht an die Keksfabrik. Karl braucht freie Bahn zum Packtisch. Baue einen zweiten Durchgang oder versetze die Pausen.')+
@@ -488,7 +494,7 @@ function arrangeDesk() {
 function titleArt(win,id) {
   const keys={
     production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
-    visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
+    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
     trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',
     help:'paper',archive:'paper',restart:'clock',lost:'account',object:'build',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
   }

@@ -129,7 +129,8 @@ function loanRate(s) {
 }
 
 function loanLimit(s) {
-  return Math.max(0,Math.floor((wealth(s)*.8+100)*creditScore(s)/100/50)*50)
+  const limit=(wealth(s)*.8+100)*creditScore(s)/100
+  return Math.max(0,Math.floor(limit*boardRules(s.listing?.outside||0).limit/100/50)*50)
 }
 
 function borrow(s,amount,fixed) {
@@ -320,6 +321,7 @@ function monthEnd(s) {
   openIndustries(s)
   if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.')
   factoryMonth(s,completed)
+  boardMonth(s)
   if (s.money>=0) s.unpaidSince=null
   else {
     if (s.unpaidSince===null) s.unpaidSince=s.month

@@ -111,6 +111,7 @@ function readTechnology(id) {
 }
 
 function openPanel(id) {
+  if(state.lost&&!['lost','clock','restart','welcome'].includes(id)) return
   // A new dialog must be visible even when the small screen was cleared for construction.
   if(building&&touchLayout.matches) {
     building=false
@@ -132,7 +133,7 @@ function openPanel(id) {
     win.dataset.kind=id
     win.className='window '+id
     win.innerHTML='<div class="title"><span></span><button aria-label="Schließen" data-action="close">×</button></div><div class="content"></div>'
-    win.querySelector('.title span').textContent=titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
+    win.querySelector('.title span').textContent=id==='lost'&&state.listing?.dismissed?'Abberufung':titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
     translateTree(win.querySelector('.title'),true)
     titleArt(win,id)
     panels.append(win)
@@ -164,6 +165,11 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(s.lost&&!['lost','clock','restart','welcome'].includes(id)) return
+  if(command==='equity') {
+    exchangeAction(s,arg)
+    return updateUI(true)
+  }
   if(visitAction(s,action)) {
     if(s.visit&&win.dataset.kind!=='visit') win.remove()
     updateVisitDesk(s)
@@ -369,7 +375,11 @@ function updateUI(force=false) {
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   if (state.lost && !document.getElementById('win-lost')) {
     setSpeed(0)
+    building=false
+    activeGroup=''
+    panels.replaceChildren()
     openPanel('lost')
+    saveLocal('resume')
   }
   if (state.month!==savedMonth&&!state.lost) {
     savedMonth=state.month
@@ -406,7 +416,7 @@ function updateUI(force=false) {
 function setSpeed(n) {
   sceneDirty=true
   sampleStart=nextPaint=0
-  speed=n
+  speed=state.lost?0:n
   for(const el of document.querySelectorAll('[data-speed]')) el.classList.toggle('active',+el.dataset.speed===speed)
 }
 document.addEventListener('click',e=>{
@@ -484,7 +494,7 @@ world.onlostpointercapture=e=>{
   if(fingers.has(e.pointerId)||drag?.id===e.pointerId) releasePointer(e)
 }
 world.onpointerup=e=>{
-  if(pinch||drag?.id!==e.pointerId) return releasePointer(e)
+  if(state.lost||pinch||drag?.id!==e.pointerId) return releasePointer(e)
   fingers.delete(e.pointerId)
   const moved=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)
   pointer.x=e.offsetX
@@ -552,6 +562,7 @@ window.addEventListener('keydown',e=>{
   if(e.target===document.getElementById('language')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
+  if(state.lost&&panels.lastElementChild?.id==='win-lost') return
   if (e.key.toLowerCase()==='r') state.rot=1-state.rot
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
   if(e.key==='Escape') {

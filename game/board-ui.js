@@ -1,0 +1,63 @@
+'use strict'
+
+// Requote on a new month. An old confirmation cannot execute a different price.
+const tradeTickets=new WeakMap()
+function exchangeAction(s,arg) {
+  const ticket=tradeTickets.get(s)
+  tradeTickets.delete(s)
+  if(arg==='confirm') {
+    if(ticket?.month===s.month) tradeEquity(s,ticket.points,ticket.price)
+  } else if(arg!=='cancel') {
+    const points=+arg
+    const {price,issue}=equityQuote(s,points)
+    if(!issue) tradeTickets.set(s,{month:s.month,points,price})
+  }
+}
+
+function boardTerms(outside) {
+  if(!outside) return paragraph('Alle Aktien zurück. Der Aufsichtsrat geht nach Hause.')
+  const r=boardRules(outside)
+  return row('Kreditrahmen',r.limit+' %')+row('Dividende · Gewinnanteil',shareText(outside*r.distribution/100))+
+    row('Verlustquartal','−'+r.penalty)+row('Bestechung aufgeflogen','−20')
+}
+
+function exchangeDesk(s,outside,ticket) {
+  if(ticket) {
+    const {points}=ticket
+    const {amount,after,issue}=equityQuote(s,points,ticket.price)
+    const action=s.listing?points>0?'Aktienausgabe':'Aktienrückkauf':'Börsengang'
+    return '<div class="share-ticket"><b>'+action+' · '+Math.abs(points)+' %</b>'+
+      row('Streubesitz',outside+' % → '+after+' %')+row('Firmenkasse',flowAmount(amount,true))+
+      boardTerms(after)+group(button(issue||'Bestätigen','equity:confirm',!!issue),button('Abbrechen','equity:cancel'))+'</div>'
+  }
+  if(s.listing?.traded===s.month) return paragraph('Nächster Handel im Folgemonat')
+  const options=(label,points)=>'<strong>'+label+'</strong>'+group(...[...new Set(points)].map(n=>{
+    const {amount,issue}=equityQuote(s,n)
+    return button(Math.abs(n)+' %<small>'+flowAmount(amount,true)+'</small>','equity:'+n,!!issue)
+  }))
+  const sell=[1,10,25,51-outside,100-outside].filter(n=>n>0&&n+outside<=100)
+  const buy=[-1,-10,-25,-outside].filter(n=>n+outside>=0)
+  return '<div class="stock-orders">'+(outside?
+    (outside<100?options('Aktienausgabe',sell):'')+options('Aktienrückkauf',buy):
+    options('Börsengang',[10,25,51]))+'</div>'
+}
+
+function exchangePanel(s) {
+  const b=s.listing
+  const outside=b?.outside||0
+  const ticket=tradeTickets.get(s)?.month===s.month?tradeTickets.get(s):null
+  const price=ticket?.price??b?.price??stockPrice(s)
+  const warning=b&&b.trust<=boardRules(outside).penalty
+  const review=b?s.month+3-(s.month-b.since)%3:null
+  return '<div class="share-cert"><b>FACTORY AG</b>'+row('Kurs je 1 %',unitMark(price))+
+    row('Eigenanteil',100-outside+' %')+row('Streubesitz',outside+' %')+
+    '<div class="market-split"><i class="slice-0" style="width:'+(100-outside)+'%"></i><i class="slice-2" style="flex:1"></i></div></div>'+
+    (b?'<div class="board-vote'+(warning?' critical':'')+'">'+row('Vertrauen',b.trust+' / 100')+meter(b.trust)+
+      (warning?paragraph('Letzte Warnung des Aufsichtsrats'):'')+row('Aufsichtsrat',dateAt(review))+
+      row('Quartalsergebnis',unitMark(b.result))+'</div>':
+      speech(official('bank',true),'Bankdirektor Zinsfuß','Wir besorgen das Geld. Die Aktionäre bringen ihre Meinung gleich mit.'))+
+    exchangeDesk(s,outside,ticket)+'<small>Ein Handel im Monat. 2 % Gebühr enthalten.</small>'+
+    paragraph('Gewinn bringt 15 Punkte. Bei null Vertrauen endet das Spiel.')+
+    (b?boardTerms(outside)+row('Aktionärsdividende',unitMark(b.dividend)):'')+
+    group(link('Bank','bank'),link('Statistik','stats'),link('Werke','region'))
+}

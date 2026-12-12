@@ -119,6 +119,7 @@ function validateState(s,fail) {
   validateVolumes(s,fail)
   validatePatents(s,fail)
   if(!validateVisits(s)) fail()
+  validateBoard(s,fail)
   validateRail(s,fail)
   validateWater(s,fail)
   const measured=o=>o&&typeof o==='object'&&[o.usage??0,o.observed??0].every(Number.isFinite)&&

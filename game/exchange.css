@@ -16,3 +16,15 @@
 .magnate .row { font-weight:900; margin-top:0 }
 .magnate .meter { height:11px; margin-bottom:5px }
 .magnate small { display:block }
+
+.window.exchange { width:min(394px,96vw) }
+.share-cert { background:repeating-linear-gradient(45deg,#10734d0b 0 2px,transparent 2px 6px),#f6ffe9; padding:7px 12px; color:#184837; border:4px double #387458 }
+.share-cert>b { display:block; font:bold 21px Georgia,serif; text-align:center; letter-spacing:3px }
+.share-cert .market-split { margin-bottom:2px; height:15px }
+.stock-orders button { flex:1 1 77px; flex-direction:column; padding:5px 3px }
+.stock-orders small { font-size:12px }
+.share-ticket,.board-vote { padding:7px 10px; margin:9px 0; background:#fffbe8; border:1px solid #bc9753 }
+.share-ticket button:first-child { background:linear-gradient(#a6e9cc,#60cabb) }
+.board-vote.critical { color:#932818; background:#ffe5cb }
+.board-vote.critical .meter i { background:#bc3f20 }
+#win-lost .title button { display:none }

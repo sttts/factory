@@ -43,7 +43,7 @@ function installTools() {
   toolbar.innerHTML=toolList.map(([key,label])=>'<button type="button" data-tool="'+key+'" title="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>').join('')
   toolbar.onclick=e=>{
     const key=e.target.closest('button')?.dataset.tool
-    if(!key) return
+    if(!key||state.lost) return
     sceneDirty=true
     building=false
     if(toolGroups[key]) {
@@ -60,7 +60,7 @@ function installTools() {
   }
   $('#toolcard').onclick=e=>{
     const choice=e.target.closest('button')?.dataset.choice
-    if(!choice) return
+    if(!choice||state.lost) return
     activeGroup=''
     if(choice.startsWith('catalog:')) showCatalog(+choice.slice(8))
     else if(choice==='water') {openPanel(choice);focusHarbor()}

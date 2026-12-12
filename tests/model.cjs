@@ -1,7 +1,7 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const vm=require('node:vm')
-const files=['economy','catalog','company','water','rail','dialogues','network','holdings','exchange','visits','technology','patents','lines','logistics','production','navigation','simulation','save','sprites/people','draw']
+const files=['economy','catalog','company','water','rail','dialogues','network','holdings','exchange','board','visits','technology','patents','lines','logistics','production','navigation','simulation','save','sprites/people','draw']
 module.exports=function run(code) {
   const source=files.map(file=>fs.readFileSync(path.resolve(__dirname,'../game/'+file+'.js'),'utf8')).join('\n')
   return vm.runInNewContext(source+'\n{\n'+code+'\n}',{console})
