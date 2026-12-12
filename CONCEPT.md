@@ -483,16 +483,31 @@ Störungen haben einen Ort, eine Ursache und Handlungsmöglichkeiten. Ein Ereign
 
 | Ereignis | Was du bemerkst | Was du tun kannst |
 |---|---|---|
-| Feuer | An der Lackieranlage steigt Rauch auf. Die Belegschaft drängt zu den Ausgängen, die Feuerwehr fährt auf den Hof. | Halle räumen lassen, nach dem Brand Ersatzplätze einrichten und beschädigte Anlagen erneuern. |
+| Feuer | An der Presse schlagen Flammen hoch. Die Stadtfeuerwehr fährt mit Blaulicht auf den Hof. Eine einsatzbereite Werkfeuerwehr löscht sofort. | Feuerlöscher in der Nähe aufstellen, eine Brandschutzfachkraft ausbilden und die Bereitschaft finanzieren. |
 | Wasserschaden | Pfützen breiten sich aus, ein Lagergang fällt aus. | Ware umlagern, Wege umleiten, Reparatur beauftragen. |
 | Stromausfall | Die Halle verstummt. Nur das Radio im Büro läuft auf Batterie weiter. | Notstrom zuteilen, wichtige Aufträge vorziehen, Anlagen gestaffelt anfahren. |
-| Beinaheunfall oder Arbeitsunfall | An einer unübersichtlichen Kreuzung häufen sich Vollbremsungen. | Verkehrsströme trennen, Übergang verlegen, Tempo senken. |
+| Staplerunfall | Ein Fußgänger kreuzt die Staplerspur. Auf Beinaheunfälle kann ein Zusammenstoß folgen. | Drei zusammenhängende Zaunfelder trennen die Wege. |
+| Verbrennung oder Kreislaufzusammenbruch | Auf dem Hof trifft der Krankenwagen ein. Hitze, Abgase und lange Schichten verschärfen das Risiko. | Maschinen warten, Abgase abführen und Schichten verkürzen. |
+| Herzstillstand | Der Rettungsdienst rückt automatisch aus. | Ab 2001 verkürzt ein erreichbarer Defibrillator den Ausfall im Spiel. |
+| Hexenschuss, Ausrutscher oder Schnittverletzung | Die Halle steht kurz still. Die Öllache ist aktenkundig, das Formular rutscht noch durch die Abteilungen. | Mannschaft unterweisen, Ersthelfer ausbilden und Verbandskästen an kurzen Wegen platzieren. |
 | Arbeitskampf | Erst kommt eine Petition, später stehen die Leute vor dem Werkstor. | Verhandeln, Bedingungen ändern, Liefertermine neu vereinbaren. |
 | Lieferantenpleite | Das Walzwerk schließt. Alle noch offenen Blechlieferungen fallen aus. | Ersatzlieferanten suchen, Restbestände auf wichtige Aufträge verteilen. |
 | Lieferengpass | Mehrere Anbieter liefern nur Teilmengen. Die Preise für sofort verfügbares Blech steigen. | Teuer zukaufen, einen späteren Liefertermin aushandeln oder vorübergehend andere Produkte fertigen. |
 | Wirtschaftskrise | Bestellungen brechen weg, Rechnungen bleiben länger offen. | Produktmix ändern, Bestände abbauen, Finanzierung sichern. |
 
 Beim Feuer benutzen alle dieselben Wege wie im Alltag. Die zweite Tür, die im November den Dosenauftrag gerettet hat, kann sich Jahre später noch einmal bezahlt machen.
+
+### Arbeitsschutz in der Schicht
+
+Unter **Schutz → Arbeitsschutz** zeigt der Betrieb die aktuelle Gefährdung, die verfügbaren Helfer und den letzten Unfall. Jeder Monat bringt ein eigenes Unfallrisiko mit sich, unabhängig von Prüfungen und Wirtschaftskrisen. In einer laufenden, ungeschulten Startfabrik ist etwa ein Vorfall pro Jahr zu erwarten. Die ersten beiden Monate bleiben zum Einrichten. Nach einem Unfall bleibt Zeit zum Nachbessern.
+
+Die **Sicherheitsunterweisung** kostet 3 M pro Person. Nach vier Spieltagen wirkt sie für die geschulten Mitarbeiter. Neue Kollegen lernen in der nächsten Runde mit. Einzelne Personen schickst du über ihre Personalakte zu einem Kurs. Qualifikationen gehen beim Ausscheiden verloren.
+
+Der **Erste-Hilfe-Kurs** kostet 18 M und dauert sechs Tage. Ein anderer geschulter Kollege muss in der Schicht verfügbar sein. Der blaue Bereich beim Aufstellen der Geräte zeigt die Reichweite über begehbare Felder. Türen, Trennwände und schnelle Fußwege verändern sie. Der Rettungsdienst fährt bei ernsten Fällen automatisch los, auch bei leerer Kasse. Eine bezahlte Freigabe verkürzt nur den Stillstand. Krankgeschriebene kommen später wieder.
+
+Die **Brandschutzfachkraft** braucht zehn Tage Ausbildung für 35 M. Sie begrenzt den Schaden auch ohne eigene Feuerwehr. Für 4 M pro Monat kannst du zusätzlich die **Werkfeuerwehr** in Bereitschaft halten. Ist die Fachkraft im Dienst, beginnt der Löscheinsatz direkt an der Presse. Sonst übernimmt die Stadtfeuerwehr.
+
+Der [ASB berichtete im April 2001 über Defibrillationskurse für Laien](https://www.presseportal.de/pm/6532/237518). Daran orientiert sich die Freischaltung des betrieblichen Geräts. Alle Wirkungen und Zeiten sind Spielregeln.
 
 ## Das Blechstädter Tageblatt
 

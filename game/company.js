@@ -162,6 +162,7 @@ const buildables = {
   fan:['Absaugung',55,1,1],duct:['Luftleitung',6,1,1],stack:['Schornstein',75,1,1],
   tree:['Baum',6,1,1],pane:['Fenster',10,1,1],gate:['Tür',15,1,1],
   wall:['Trennwand',8,1,1],hall:['Hallenboden',9,1,1],store:['Materiallager',65,2,1],bench:['Packtisch',70,2,1],
+  kit:['Verbandskasten',14,1,1],extinguisher:['Feuerlöscher',20,1,1],aed:['Defibrillator',65,1,1],
   gen:['Notstrom',85,1,1],seat:['Pausenbank',12,2,1],buffer:['Zwischenlager',45,1,1]
 }
 const plots=[
@@ -307,6 +308,7 @@ function buyPlot(s,index) {
   announce(s,'Neues Grundstück. Jetzt kannst du die Halle erweitern.')
 }
 function buildingIssue(s,o,ignore) {
+  if(o.type==='aed'&&year(s)<aedYear) return 'Ab '+aedYear
   const [name]=buildables[o.type]
   const parking=ignore?directorParking({...s,objects:s.objects.filter(it=>it!==ignore)}):directorParking(s)
   if(s.money<o.cost) return 'Zu wenig Geld'
@@ -475,8 +477,13 @@ function audit(s,authority) {
   else changeFavor(s,3)
 }
 
-const disasters = ['Wasserschaden','Stromausfall','Feuer','Lieferantenpleite','Lieferengpass','Wirtschaftskrise','Arbeitsunfall']
+const disasters = ['Wasserschaden','Stromausfall','Feuer','Lieferantenpleite','Lieferengpass','Wirtschaftskrise']
 function disaster(s,kind) {
+  if(kind==='Arbeitsunfall'||kind==='Staplerunfall') {
+    if(protection(s)<3) workplaceAccident(s,'Staplerunfall',s.workers.find(w=>w.serial===s.endangered))
+    return
+  }
+  if(Object.hasOwn(injuries,kind)) return workplaceAccident(s,kind,s.workers.find(fitForDuty))
   if(kind==='Lieferantenpleite') {
     s.embargo=s.vendor
     if(s.purchase?.vendor===s.embargo) s.purchase=null
@@ -485,17 +492,11 @@ function disaster(s,kind) {
     s.available.fill(18)
   } else if(kind==='Wirtschaftskrise') s.crisis=8
   else {
-    if(kind==='Arbeitsunfall') {
-      const victim=s.workers.find(w=>w.serial===s.endangered)
-      if(!victim||protection(s)>=3) return audit(s,'Gewerbeaufsicht')
-      victim.sick=2
-      s.mood=Math.max(0,s.mood-8)
-      announce(s,victim.name+' fällt nach einem Zusammenstoß mit dem Stapler zwei Monate aus.','warning','overlays')
-    }
+    if(s.incident) return
     if(kind==='Stromausfall'&&count(s,'gen')) return announce(s,'Stromausfall. Das Notstromaggregat springt an.')
     s.revision++
-    s.incident={kind,until:s.time+24,cost:kind==='Feuer'?55:22}
-    if(kind==='Feuer'&&!s.presses[0].removed) s.presses[0].health=Math.max(0,s.presses[0].health-17)
+    if(kind==='Feuer') startFire(s)
+    else s.incident={kind,until:s.time+24,cost:22}
   }
   const panel=kind==='Lieferengpass'?'market':kind==='Wirtschaftskrise'?'paper':null
   announce(s,kind+'! Einzelheiten in der Zeitung.',s.incident?.kind===kind?'critical':'warning',panel)
@@ -505,6 +506,7 @@ function factoryMonth(s,completed) {
   const leaks=uncovered(s).length
   s.fumes=Math.min(100,Math.max(0,s.fumes+(leaks?23*leaks:-30)))
   const machines=[...s.presses,...s.lines,...s.objects.filter(o=>departments[o.type])]
+  const worked=machines.some(p=>p.worked)
   const hot=machines.filter(p=>p.worked&&p.speed>1)
   s.heat=Math.min(100,Math.max(0,(s.heat||0)+leaks*18+hot.length*6-7-ventilation(s)*9))
   for(const p of machines) p.worked=false
@@ -519,19 +521,18 @@ function factoryMonth(s,completed) {
     }
   }
   s.checks=s.checks.filter(c=>c.due>s.month)
-  const exposure=(s.closeCalls||0)*Math.max(1,s.hours/8)*(3-Math.min(3,protection(s)))
-  if(exposure>0&&random(s)<Math.min(.4,exposure*.018)) {
-    disaster(s,'Arbeitsunfall')
-  } else if (s.month>=s.nextIncident) {
-    const which=Math.floor(random(s)*11)
-    if(which<7) disaster(s,disasters[which])
-    else audit(s,['Gewerbeaufsicht','Umweltamt','Qualitätsaudit','Finanzamt'][which-7])
+  accidentMonth(s,worked,hot.length)
+  if(!s.incident&&s.month>=s.nextIncident) {
+    const which=Math.floor(random(s)*(disasters.length+4))
+    if(which<disasters.length) disaster(s,disasters[which])
+    else audit(s,['Gewerbeaufsicht','Umweltamt','Qualitätsaudit','Finanzamt'][which-disasters.length])
     s.nextIncident=s.month+5+Math.floor(random(s)*8)
   }
   waterMonth(s)
   mayorMonth(s)
   s.closeCalls=0
   s.endangered=null
+  delete s.crossingPoint
   publish(s,completed)
 }
 function publish(s,completed) {

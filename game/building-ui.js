@@ -5,6 +5,7 @@ function buildTech(type) {
   return (departments[type]||devices[type])?.[2]
 }
 function listedForConstruction(s,type) {
+  if(type==='aed') return year(s)>=aedYear
   const tech=buildTech(type)
   return tech===undefined||hasTech(s,tech)||techniques[tech][1]<=year(s)
 }
@@ -89,4 +90,8 @@ function drawBuildSites(s) {
     openTiles={state:s,key,tiles}
   }
   for(const [x,y] of openTiles.tiles) tile(x+.055,y+.055,.025,.89,.89,'#53dfaa93','#227b65',1.8)
+  if(rescueGear.includes(building)&&pointer.x>=0) {
+    const [x,y]=tileUnderPointer()
+    if(openTiles.tiles.some(([i,j])=>i===x&&j===y)) drawSafetyRange(s,x,y)
+  }
 }

@@ -377,6 +377,7 @@ function monthEnd(s) {
   s.accounts=s.accounts.filter(a=>a.month>s.month)
   const wages=payroll(s),energy=costOfEnergy(s)
   book(s,-wages,'Löhne')
+  if(s.brigade) book(s,-brigadeFee,'Werkfeuerwehr')
   book(s,-energy,'Energie und Unterhalt','expense',powerPoint(s))
   announce(s,'Löhne · '+unitMark(wages)+' · Energie und Unterhalt · '+unitMark(energy),'info','account','overhead')
   chargeCredit(s)
@@ -439,7 +440,7 @@ function forecastCash(s) {
   const interest=s.credit?interestFor(s.debt,s.credit.rate):0
   const installment=s.credit?Math.min(s.credit.installment,s.debt):0
   const receipts=s.accounts.filter(a=>a.month===s.month+1).reduce((sum,a)=>sum+a.amount,0)
-  const payments=waterCost(s.water.current,year(s))+payroll(s)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
+  const payments=waterCost(s.water.current,year(s))+payroll(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
   return {interest,installment,receipts,payments,next:s.money+receipts-payments}
 }
 

@@ -145,6 +145,41 @@ function perspiration(cycle) {
   }
 }
 
+// On-site crews can work at the press before a municipal engine could reach the gate.
+function plantFirefighters(s,x,y) {
+  const t=motionTime(s)
+  person(8,x,y,t,-1,'care',0,0,0,1,true)
+  at(x+.22,y+.4,0,()=>{
+    ctx.scale(.68,.68)
+    drawSafetyGear('extinguisher')
+  })
+  const a=iso(x,y,.76),b=iso(s.presses[0].x+1,s.presses[0].y+1,1.5)
+  for(let i=0;i<32;i++) {
+    const f=(t*1.8+i/32)%1
+    dot(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f+f*10*Math.sin(i),1+f*5,'#fff6e8aa',null)
+  }
+}
+
+function firstResponse(s,event) {
+  const {x,y,look,name,kind}=event,t=motionTime(s)
+  person(look,x,y,t,1,'wait',0,0,0,0,year(s)>=1985)
+  const arrived=s.rescue&&gateTime(s,'rescue',s.rescue.start)>=5
+  if(arrived||event.helper) {
+    person(7,x+.48,y-.36,t,-1,'care',0,0,0,4,true)
+    at(x+.62,y+.17,0,()=>{
+      ctx.scale(.38,.38)
+      drawSafetyGear('kit')
+    })
+  }
+  at(x,y,1.8,()=>{
+    const r=11+Math.sin(t*5)
+    dot(0,0,r,'#c73b26')
+    line([-6,0,6,0],'#fff9e2',4)
+    line([0,-6,0,6],'#fff9e2',4)
+  })
+  hitBox('safety',x,y,0,80,106,kind,name)
+}
+
 // Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
 function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir) {
   const [, ,base,hat,scarf]=crew[id]

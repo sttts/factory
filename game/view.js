@@ -12,7 +12,7 @@ let state = startShift()
 const assets={}
 for (const name of ['linde','laster','limousine','busch','schuppen','pritsche','werkswagen','motorrad','sportflugzeug',
                     'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank',
-                    'kleinlaster','werklaster','spedition','strassenverkehr','abbiegen',
+                    'kleinlaster','werklaster','spedition','strassenverkehr','abbiegen','rettungsdienst',
                     ...tributes.map(g=>g.art)]) {
   const img = new Image()
   img.src = 'game/sprites/'+name+'.png'
@@ -277,6 +277,7 @@ function drawYard(s,enqueue,sky) {
     drawBuildSites(s)
     plotPreview(s)
   }
+  if(rescueGear.includes(selected?.type)&&document.getElementById('win-object')&&!building) drawSafetyRange(s,selected.x,selected.y)
   if(document.getElementById('win-worker')) {
     for(const [x,y] of plannedWalk(s,s.workers[personIndex])) {
       at(x+.5,y+.5,.04,()=>dot(0,0,5,'#4de5c7','#0d6457',1.8))
@@ -323,6 +324,8 @@ function drawYard(s,enqueue,sky) {
   }
   for(const [index,w] of s.workers.entries()) {
     const a=w.agent
+    if(s.incident?.victim===w.serial) continue
+
     // Resting drivers step off the vehicle and can be inspected like everyone else.
     if(!a&&w.pastime&&w.onDuty&&!evacuation(s)) {
       const byCart=w.post===2&&!s.cart.next&&!s.cart.stopped
@@ -415,9 +418,22 @@ function drawYard(s,enqueue,sky) {
     if(inDistrictView(pose.x+o.w/2,pose.y+o.d/2,232)) enqueue(depthAt(pose.x,pose.y)+(o.w+o.d)/2,()=>equipment(s,i,pose))
   }
   if(s.incident?.kind==='Feuer') {
-    const age=gateTime(s,'fire',s.incident.until-24)
-    const body=fireBody(age)
-    enqueue(body.x+body.y,()=>fireEngine(s,age,body))
+    if(s.incident.brigade) {
+      const [x,y]=stationPoints(s)[0]
+      enqueue(depthAt(x+.5,y+.5),()=>plantFirefighters(s,x+.5,y+.5))
+    } else {
+      const age=fireAge(s)
+      const body=fireBody(age)
+      enqueue(body.x+body.y,()=>fireEngine(s,age,body))
+    }
+  }
+  if(s.rescue) {
+    const age=gateTime(s,'rescue',s.rescue.start),body=ambulanceBody(age)
+    enqueue(body.x+body.y,()=>ambulance(s,age,body))
+  }
+  if(s.incident?.victim!==undefined) {
+    const {x,y}=s.incident
+    enqueue(depthAt(x,y),()=>firstResponse(s,s.incident))
   }
 }
 

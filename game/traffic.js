@@ -112,6 +112,12 @@ function deliveryBody(pose) {return roadBody(pose.x,pose.y,true,4.3,1.92)}
 function shipmentBody(pose) {return roadBody(pose.x,pose.y,true,3.98,2.1)}
 function pickupBody(pose) {return roadBody(pose.x,pose.y,false,3.98,1.82)}
 function fireBody(age) {return roadBody(9.48+Math.max(0,5-age)**2*.66,12.35,false,3.68,1.45)}
+function fireStart(s) {return s.incident.start??s.incident.until-24}
+function fireAge(s) {return gateTime(s,'fire',fireStart(s))}
+function ambulanceBody(age) {
+  // Reverse out along the same driveway after the handover.
+  return fireBody(Math.min(age,19-age))
+}
 function directorBody(s,elapsed) {
   const {x,y,vx,vy}=visitWhere(s,elapsed).car
   const vertical=Math.abs(vy)>Math.abs(vx),length=s.visit.car<2?2.52:3.18
@@ -132,7 +138,8 @@ function roadOccupants(s,skip) {
   if(skip!=='shipment') bodies.push(shipmentBody(shippingPosition(s)))
   const pickup=pickupPosition(s)
   if(pickup&&skip!=='pickup') bodies.push(pickupBody(pickup))
-  if(s.incident?.kind==='Feuer'&&skip!=='fire') bodies.push(fireBody(gateTime(s,'fire',s.incident.until-24)))
+  if(s.incident?.kind==='Feuer'&&!s.incident.brigade&&skip!=='fire') bodies.push(fireBody(fireAge(s)))
+  if(s.rescue&&skip!=='rescue') bodies.push(ambulanceBody(gateTime(s,'rescue',s.rescue.start)))
   if(s.visit&&typeof visitWhere==='function'&&skip!=='visit') bodies.push(directorBody(s))
   return bodies
 }
@@ -186,9 +193,14 @@ function advanceGates(s,dt) {
   }
   const truck=shippingPosition(s)
   if(truck.departure<5&&gateBlocked(s,'shipment',shipmentBody(truck))) hold('shipment',s.lastShipment)
-  if(s.incident?.kind==='Feuer') {
-    const event=s.incident.until-24,age=gateTime(s,'fire',event)
-    if(age<5&&gateBlocked(s,'fire',fireBody(age))) hold('fire',event)
+  if(s.incident?.kind==='Feuer'&&!s.incident.brigade) {
+    const age=fireAge(s)
+    if(age<5&&gateBlocked(s,'fire',fireBody(age))) hold('fire',fireStart(s))
+  }
+  if(s.rescue) {
+    const age=gateTime(s,'rescue',s.rescue.start)
+    if(age>=19) delete s.rescue
+    else if((age<5||age>14)&&gateBlocked(s,'rescue',ambulanceBody(age))) hold('rescue',s.rescue.start)
   }
 }
 

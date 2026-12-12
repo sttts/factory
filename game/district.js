@@ -16,7 +16,7 @@ const toolGroups={
   machines:['press','bench',...Object.keys(departments),'control'],
   ways:['path','wall','road','door','fence'],
   cargo:['buffer','dock','store','conveyor','crane'],
-  safe:['fence','fan','duct','stack','filter','well','treatment','gen','seat']
+  safe:['fence',...rescueGear,'fan','duct','stack','filter','well','treatment','gen','seat']
 }
 function toolMark(key) {
   return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolList.find(i=>i[0]===key)[2]+'</svg>'
@@ -137,7 +137,7 @@ function installTools() {
     if(choice==='close') leaveTool()
     else if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
     else if(choice==='water') {openPanel(choice);focusHarbor()}
-    else if(['lab','production','rail','catalog'].includes(choice)) openPanel(choice)
+    else if(['lab','production','rail','catalog','safety'].includes(choice)) openPanel(choice)
     else {
       // Removing the palette frees up the whole canvas. Respect any manual pan or zoom.
       if(toolView&&Object.entries(toolView.framed).every(([k,v])=>camera[k]===v)) {
@@ -182,7 +182,7 @@ function updateTools() {
     '<div class="build-tip">Erst beim Platzieren bezahlst du. Grün zeigt freie Bauplätze.</div>'+
     (activeGroup==='cargo'?'<button data-choice="production">Materialfluss &amp; Engpässe</button><button data-choice="rail">Gleisanschluss</button><button data-choice="water">Hafen &amp; Umwelt</button>':'')+
     (activeGroup==='machines'?'<button data-choice="catalog">Produktkatalog</button>':'')+
-    (activeGroup==='safe'?'<button data-choice="water">Hafen &amp; Umwelt</button>':'')+tools.join('')
+    (activeGroup==='safe'?'<button data-choice="safety">Arbeitsschutz</button><button data-choice="water">Hafen &amp; Umwelt</button>':'')+tools.join('')
   if(card.lastHTML!==html) {
     card.innerHTML=html
     translateTree(card)

@@ -7,7 +7,7 @@ const titles = {
   table0:'Packtisch',table1:'Packtisch',press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   market:'Einkauf und Absatz',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
-  overlays:'Betriebsansichten',product:'Produkte',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
+  safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Produkte',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
 }
 
 // Keep player-supplied names out of the translation dictionary and markup.
@@ -76,7 +76,7 @@ function machineRemedy(s,status,product) {
   if(status==='Betriebsmittel fehlen'||status==='Zulieferer wartet auf Geld'||
      (status==='Wartung nötig'||status==='Defekt')&&s.money<SERVICE_COST) return link('Hausbank','bank')
   if(s.incident&&[s.incident.kind,'Stillstand'].includes(status))
-    return button('Soforthilfe · '+mark(s.incident.cost),'repair',s.money<s.incident.cost)
+    return s.incident.victim!==undefined?link('Erste Hilfe','safety'):button('Soforthilfe · '+mark(s.incident.cost),'repair',s.money<s.incident.cost)
   if(s.strike&&(status==='Streik'||status==='Stillstand')) return link('Schicht & Lohn','shift')
   if(status==='Abgase'||status==='Stillstand'&&s.fumes>90) return button('Abluft','followGoal:air')
   return ''
@@ -422,7 +422,7 @@ function staffPanel(s) {
   const pager=pages===1?'':'<div class="pager">'+button('«','firstStaff',!first)+button('‹ Zurück','prevStaff',!first)+
     '<span>'+(staffPage+1)+' / '+pages+'</span>'+button('Weiter ›','nextStaff',staffPage+1===pages)+button('»','lastStaff',staffPage+1===pages)+'</div>'
   return row(s.workers.length+' Beschäftigte · '+(s.shiftSize??s.workers.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
-    group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),chatButton(s))+
+    group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),link('Arbeitsschutz','safety'),chatButton(s))+
     (s.vacancies?'<div class="dismiss"><b>Hier steht die Arbeit</b><br>'+s.vacancies+'<br>Öffne eine Akte und ändere den Arbeitsplatz.</div>':'')+
     '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
     choices(['Eintritt','Name','Können','Wartezeit'],staffSort,'staffSort')+
@@ -481,6 +481,7 @@ function workerPanel(s) {
     group(button('In der Halle zeigen','focusWorker',w.onDuty===false),chatButton(s,w),link('Verkehr','overlays'))+
     row('Arbeitsplatz',w.job)+choices(jobs,department(w),'assign')+
     button('Lehrgang · 1 Monat · 16 M','training',w.ability>=5||w.training||s.money<16)+
+    workerSafety(s,w)+
     (fireSerial===w.serial?'<div class="dismiss">'+paragraph(w.name+' wirklich entlassen? Der Arbeitsplatz muss neu besetzt werden.')+
       group(button('Ja, entlassen','dismiss:'+w.serial,s.workers.length<=1),button('Abbrechen','cancelDismiss'))+'</div>':
       button('Kündigung prüfen','fire',s.workers.length<=1))
@@ -514,6 +515,7 @@ function objectPanel(s,o) {
   return (!department&&o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+details+
     (o.type==='dock'?choices(['Eingang','Versand','Beides'],o.mode,'dock')+
       paragraph(dockReady(s,o)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
+    (rescueGear.includes(o.type)?paragraph(actionHelp('construct',o.type))+link('Arbeitsschutz','safety'):'')+
     (o.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
     lineInfo(s,o)+equipmentDetails(s,o)+machineUpgrades(s,o)+(department?machineLinks(o.type):'')+
     '<hr>'+group(movable(o)&&!accessBlocked?button('Versetzen','relocate',!!s.remodel):'',
@@ -542,6 +544,7 @@ function panelText(id,s) {
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
     case 'production': return productionPanel(s)
+    case 'safety': return safetyPanel(s)
     case 'overlays': return viewsPanel(s)
     case 'object': return objectPanel(s,selected)
     case 'lab': return labPanel(s)
@@ -707,7 +710,7 @@ function panelIcon(id) {
     chats:'crew',guide:'order',mayor:'bank',production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
     trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',land:'build',
-    help:'paper',archive:'paper',lost:'account',object:'build',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
+    help:'paper',archive:'paper',lost:'account',object:'build',safety:'crew',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
   }
   const source=document.querySelector('header [data-panel="'+(keys[id]||id)+'"] canvas')
   if(!source) return
@@ -752,6 +755,14 @@ function refreshPanel(win) {
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
   if(win.id==='win-build'||content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
+  if(win.id==='win-safety') {
+    const prior=ctx
+    setup(content.querySelector('.brigade-head canvas').getContext('2d'))
+    ctx.translate(64,123)
+    ctx.scale(1.95,1.95)
+    drawSafetyGear('helmet')
+    setup(prior)
+  }
   win.lastText=text
   if(focus) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
 }

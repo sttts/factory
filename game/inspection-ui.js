@@ -150,7 +150,7 @@ function viewsPanel(s) {
   return top+(main?paragraph('Wähle eine Ansicht. Die Karte markiert die Stellen, an denen du eingreifen kannst.'):'')+
     '<section class="finding"><div class="finding-head"><strong>'+(main?'Empfehlung · ':'')+mode+'</strong>'+
       inspectionButton('Auf der Karte zeigen','show')+'</div>'+
-    viewAdvice(s,mode)+'</section>'+group(link('Materialfluss & Engpässe','production'),link('Hafen & Umwelt','water'),link('Prüfbericht','audit'))
+    viewAdvice(s,mode)+'</section>'+group(link('Arbeitsschutz','safety'),link('Materialfluss & Engpässe','production'),link('Hafen & Umwelt','water'),link('Prüfbericht','audit'))
 }
 
 function focusInspection(s,mode,keepPanel=false) {

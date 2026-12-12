@@ -128,10 +128,11 @@ function streetSounds(s,elapsed) {
   }
 
   // The crew turns off the two-tone horn as soon as the engine reaches the fire.
-  if(s.incident?.kind==='Feuer') {
-    const age=gateTime(s,'fire',s.incident.until-24)
-    const {x,y}=fireBody(age)
-    sustain('fire','diesel',[x,y,1],age<5?.19:.075,age<5?1.19:.85)
+  if(s.rescue||s.incident?.kind==='Feuer'&&!s.incident.brigade) {
+    const age=s.rescue?gateTime(s,'rescue',s.rescue.start):fireAge(s)
+    const {x,y}=s.rescue?ambulanceBody(age):fireBody(age)
+    const moving=age<5||s.rescue&&age>14
+    sustain('fire','diesel',[x,y,1],moving?.19:.075,moving?1.19:.85)
     if(age<5) sustain('siren','siren',[x,y,1.6],.52)
   }
 }

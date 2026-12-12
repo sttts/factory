@@ -285,6 +285,7 @@ function tick(s, dt = step) {
   const before=s.time,seconds=motionSeconds(dt)
   s.time+=dt
   finishWork(s)
+  if(s.drill&&s.time>=s.drill.until) finishDrill(s)
   if (s.time>=(s.month+1)*MONTH) monthEnd(s)
   if (s.incident&&s.incident.until<=s.time) {
     s.incident=null

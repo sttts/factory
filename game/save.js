@@ -152,6 +152,7 @@ function validateState(s,fail) {
   for(const name of quoteFields) if(s[name].length!==products.length) fail()
   validateComponents(s,fail)
   validateTalk(s,fail)
+  validateSafety(s,fail)
   if(s.jobAds!==undefined&&(!Array.isArray(s.jobAds)||!s.jobAds.every(job=>jobs.includes(job))||
      new Set(s.jobAds).size!==s.jobAds.length)) fail()
   for(const w of [...s.workers,...s.applicants]) {

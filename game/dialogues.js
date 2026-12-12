@@ -108,9 +108,10 @@ function respondToIncident(s) {
   if(!s.incident||s.money<s.incident.cost) return
   const {kind,cost}=s.incident
   const point=kind==='Feuer'?equipmentPoint(s.presses[0]):kind==='Wasserschaden'?[4,7,.2]:
-    kind==='Arbeitsunfall'?staffPoint(s,employee(s,7)):powerPoint(s)
+    s.incident.victim!==undefined?[s.incident.x,s.incident.y,1]:powerPoint(s)
   book(s,-cost,'Soforthilfe · '+kind,'expense',point)
-  announce(s,s.incident.kind+' behoben. Die Produktion läuft wieder an.','success')
+  if(s.incident.victim!==undefined) announce(s,'Die Störung ist behoben. Die Produktion läuft wieder an.','success','safety')
+  else announce(s,s.incident.kind+' behoben. Die Produktion läuft wieder an.','success')
   s.incident=null
   s.revision++
 }
@@ -232,6 +233,7 @@ function frontPage(s,completed=null) {
   const extra=!!(urgent||special||regionStory||breakthrough||feature)
   const headline=(urgent&&report)||special||regionStory||breakthrough||feature?.[0]||report||leads[s.month%leads.length]
   const lead=headline===feature?.[0]?feature[1]:s.strike?people+' führt die Verhandlungen. Der Betrieb ruht, bis die Schichtfrage geklärt ist.':
+    s.incident?.victim!==undefined?injuries[s.incident.kind].story:
     s.incident?people+' meldet Stillstand. Die Löhne laufen weiter.':
     alert==='Defizit'?cashWarning(s):
     s.cart.stopped?people+' wartet im Durchgang. Eine zweite Tür oder versetzte Pausen könnten helfen.':
