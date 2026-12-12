@@ -11,7 +11,7 @@ let state = startShift()
 // Every bitmap is an isolated prop. All other elements are drawn by their own sprite functions.
 const assets={}
 for (const name of ['linde','laster','limousine','busch','schuppen','pritsche','werkswagen','motorrad','sportflugzeug',
-                    'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank']) {
+                    'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank',...tributes.map(g=>g.art)]) {
   const img = new Image()
   img.src = 'game/sprites/'+name+'.png'
   assets[name] = img
@@ -268,12 +268,12 @@ function drawFactory(s) {
     })
   }
   enqueue(13,()=>rack(s))
-  const capital=wealth(s)
+  const {capital,gift,tier}=officeStatus(s)
   parkDirectorCar(s,capital,sky,enqueue)
-  const tier=officeTier(capital)
-  if(tier>=16) enqueue(14.5,()=>monument(t,tier))
+  const place=tributeLocation(s)
+  enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
   enqueue(11.9,()=>{
-    office(t,capital,year(s))
+    office(t,tier,year(s))
     hitBox('office',7.4,1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(capital)+' Firmenvermögen')
   })
   for(let i=0;i<2;i++) {

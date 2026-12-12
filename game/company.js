@@ -185,6 +185,49 @@ function directorParking(s) {
   return occupied?{x:19,y:10,w,d}:staffParking
 }
 
+// The same thresholds drive the office panel and the in-world rewards. Debt reduces the tier.
+const officeThresholds=[350,800,1250,1800,2600,3800,5500,8000,12000,18000,27000,40000,60000,90000,150000,250000,500000,1000000]
+const officeRewards=['Klapptisch','Schreibtisch','Polsterstuhl','Gummibaum','Perserteppich','Ledersessel','Maßanzug','Monokel','Goldkette','Tresor','Goldbarren','Diamantring','Zylinder','Tigerfell','Zweiter Diamantring','Butler','Blumenkranz','Goldstatue','Brunnen mit Goldregen']
+
+// The staff remembers earlier gifts. Only a new material calls for a collection and an unveiling.
+const tributes=[
+  {at:officeThresholds[8],art:'chef-stein',width:64,name:'Steinbüste',
+    headline:'Belegschaft stiftet dem Chef eine Büste',
+    quote:'Für den ganzen Chef hat die Sammlung noch nicht gereicht. Die Nase ist aber schon lebensgroß.'},
+  {at:officeThresholds[13],art:'chef-kupfer',width:93,name:'Kupferstatue',
+    headline:'Der Chef hat jetzt auch Beine',
+    quote:'Alle haben für den Chef aus Kupfer zusammengelegt. Den Spazierstock hat die Dreherei spendiert.'},
+  {at:officeThresholds[16],art:'chef-gold',width:129,name:'Goldstatue',
+    headline:'Belegschaft vergoldet den Chef mitsamt der ersten Dose',
+    quote:'Die Dose in seiner Hand ist aus purem Gold. Laut Buchhaltung war das unsere teuerste Verpackung.'}
+]
+const tributeMood=60
+const tributeSquare={x:0,y:12}
+function tributeLocation(s) {
+  // Keep old player buildings and roads in place. The alternative is on the public green.
+  const {x,y}=tributeSquare
+  return s.objects.some(o=>onMap(o,x,y))?{x:-2.5,y:19.5}:{x:x+.5,y:y+.5}
+}
+function officeStatus(s) {
+  const capital=wealth(s)
+  const tier=officeThresholds.findLastIndex(n=>capital>=n)+1
+  const gift=tributes.findLast(item=>capital>=item.at&&s.milestones?.includes(item.art))
+
+  // The wreath needs a statue, the fountain needs the gold statue.
+  const ceiling=!gift?15:gift===tributes.at(-1)?tier:16
+  return {capital,gift,tier:Math.min(tier,ceiling)}
+}
+function staffGift(s) {
+  if(s.strike||s.mood<tributeMood||s.money<0) return
+
+  // Even after a windfall the staff unveils just one new sculpture per month.
+  const gift=tributes.find(item=>!s.milestones.includes(item.art))
+  if(gift&&wealth(s)>=gift.at) {
+    s.milestones.push(gift.art)
+    return gift
+  }
+}
+
 // Like the director's rings, the car follows net worth without a separate purchase or saved balance.
 const directorCars=[
   {at:0,name:'Alter VW Käfer',quote:'Wenn er morgens anspringt, bekommt er den ganzen Tag frei.'},
@@ -239,6 +282,7 @@ function buildingIssue(s,o) {
   for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
     if(!owned(s,x,y)) return 'Grundstück kaufen'
     if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
+    if(x===tributeSquare.x&&y===tributeSquare.y) return 'Ehrenplatz am Werkstor'
     const indoor=x>=0&&x<13&&y>=0&&y<10
     const resident=s.objects.filter(it=>onMap(it,x,y))
     const floor=resident.some(it=>it.type==='hall')
@@ -413,7 +457,15 @@ function factoryMonth(s) {
 }
 function publish(s) {
   closePlantMonth(s)
+  s.milestones??=[]
   const issue=frontPage(s)
+  const gift=staffGift(s)
+  if(gift) {
+    issue.tribute=gift.art
+    issue.headline=gift.headline
+    issue.lead=gift.quote
+    announce(s,gift.headline)
+  }
   const recent=s.messages.filter(a=>a.time>=(s.month-1)*MONTH&&!a.text.includes('Einheiten')&&a.text!==issue.headline)
   s.news.unshift({...issue,stories:recent.slice(0,3).map(m=>m.text)})
 }
@@ -488,7 +540,6 @@ function anniversary(s) {
     [s.totalSales>=10000,'Export','Zehntausend Stück verlassen das Werk'],
     [s.workers.length>=2000,'Belegschaft','Werk Nummer eins in Blechstadt beschäftigt 2.000 Menschen']
   ]
-  s.milestones??=[]
   const event=firsts.find(([condition,key])=>condition&&!s.milestones.includes(key))
   if(!event) return ''
   s.milestones.push(event[1])

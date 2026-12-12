@@ -188,14 +188,6 @@ function cartonRack(collecting) {
   for(const x of posts) block(x,1.22,0,.09,.09,2.18,darkSteel)
 }
 
-// The same thresholds drive the office panel and the in-world rewards. Debt reduces the tier.
-const officeThresholds=[350,800,1250,1800,2600,3800,5500,8000,12000,18000,27000,40000,60000,90000,150000,250000,500000,1000000]
-const officeRewards=['Klapptisch','Schreibtisch','Polsterstuhl','Gummibaum','Perserteppich','Ledersessel','Maßanzug','Monokel','Goldkette','Tresor','Goldbarren','Diamantring','Zylinder','Tigerfell','Zweiter Diamantring','Butler','Denkmal','Vergoldetes Denkmal','Brunnen mit Goldregen']
-function officeTier(money) {
-  const next=officeThresholds.findIndex(n=>money<n)
-  return next<0?officeThresholds.length:next
-}
-
 function jewel(x,y,t) {
   local(x,y,()=>{
     dot(0,1,4.4,'#db9430','#7e4f20',1)
@@ -206,8 +198,7 @@ function jewel(x,y,t) {
   })
 }
 
-function office(t,money,period) {
-  const tier=officeTier(money)
+function office(t,tier,period) {
   for(const x of [6,8.85]) for(const y of [.25,2.65]) {
     block(x,y,0,.14,.14,2,darkSteel)
     block(x-.04,y-.04,0,.22,.22,.12,steel)
@@ -425,31 +416,6 @@ function tooling(p,product,t) {
       limb([22,-4,40,-27,a+19,b,a+14,b+23],'#f1a32e',8)
       for(const [x,y] of [[22,-4],[40,-27],[a+19,b]]) dot(x,y,5,'#677780')
       line([a+9,b+31,a+9,b+23,a+19,b+23,a+19,b+31],ink,3)
-    }
-  })
-}
-
-// An increasingly impractical monument to the founder, just inside the front gate.
-function monument(t,tier) {
-  const alloy=tier>=17?gold:steel
-  at(.07,13.27,0,()=>{
-    oval(0,4,43,19,'#302d403a',null)
-    oval(0,0,39,19,alloy[2])
-    oval(0,-6,39,18,alloy[0])
-    if(tier===18) oval(0,-6,34,14,'#5fcad1')
-    block(-.34,-.34,.08,.68,.68,.73,darkSteel)
-    rect(-8,-28,16,11,alloy[0],ink,1,1)
-    oval(0,-49,19,16,alloy[1])
-    oval(0,-68,14,13,alloy[1])
-    oval(-12,-66,4,2.5,alloy[1])
-    dot(-6,-70,2,ink)
-    line([-11,-61,-6,-60,2,-64],ink,2)
-    rect(-12,-97,24,17,alloy[1],ink,2,3)
-    oval(0,-82,20,5,alloy[0])
-    line([-9,-93,2,-93],alloy[0],2.5)
-    if(tier===18) for(let i=0;i<18;i++) {
-      const f=(t*1.1+i/18)%1
-      oval((i%2?-1:1)*(11+f*16),-54+f*49-122*f*(1-f),3,1+Math.abs(Math.cos(f*8))*1.6,gold[0],'#b8792a',1)
     }
   })
 }

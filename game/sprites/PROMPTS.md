@@ -97,3 +97,29 @@ One lovingly detailed vintage factory mechanic workbench full of neatly arranged
 ```text
 One elegant vintage 1950s German dining chair, bentwood carved curved back with two rails, shapely tapered legs, honey colored oak wood grain, plump smooth red upholstered cushion with piping. Seat front to LOWER RIGHT, back to upper left, 3/4 isometric view from above. Just one chair, no other furniture.
 ```
+
+# Ehrenplatz am Werkstor
+
+Mit dem integrierten Bildwerkzeug Imagegen als einzelne freigestellte Spielgrafiken generiert. Für jedes Motiv wurde der gemeinsame Prompt mit dem jeweiligen Zusatz verwendet. Inschrift, Kranz, Goldregen und Konfetti fügt das Spiel hinzu.
+
+```text
+One completely isolated, beautiful hand-illustrated transparent game sprite for a 1950s isometric European factory simulation. Portrait aspect. A hilariously vain but lovable factory director immortalized by his workers in a commemorative statue. He is a balding, portly middle-aged gentleman with an extremely round face, prominent round nose, small side tufts of hair, a self-satisfied broad CLOSED smile, completely clean shaven, single round monocle with a chain, a tall cylindrical top hat with a band, formal three-piece suit, round belly, cravat and watch chain. Classic Belgian comic album style with expressive tapered dark navy ink outlines, delicious painterly material highlights and strong readable silhouette at 100 px. True orthographic isometric three quarter view, looking down at the statue from about 30 degrees, visible top surfaces, he faces toward the LOWER LEFT. Bright sunlight from upper left. This is a sculpted monument, no human skin or colored clothes, the man is entirely one material. Include his own short circular moulded pedestal with a small EMPTY polished brass oval plaque on front, facing the viewer. Entire object in frame with tiny transparent margin around all edges. TRUE fully transparent alpha background, absolutely NO surroundings, floor, base tile, cast shadow outside the sculpture, people, letters, text, watermarks or interface.
+```
+
+## [chef-stein](chef-stein.png)
+
+```text
+The modest first monument is ONLY a little BUST of the director, from the chest up, very wide shoulders tapering into a short classical round plinth. All carved out of pale warm grey mottled limestone with chiselled tool marks and a few fine chips, creamy white highlights, cool slate shadows, cheerful and humble. A very compact figurine, no arms or legs. The bust and hat take up the upper 75 percent of the sprite.
+```
+
+## [chef-kupfer](chef-kupfer.png)
+
+```text
+The second monument is a standing FULL BODY gentleman from top hat to shoes on a squat round stepped brown stone pedestal. Both hands resting on top of a slender cane in front of his waistcoat. Statue made of beautiful burnished warm reddish metallic COPPER with gleaming salmon and russet highlights, a few streaks of turquoise verdigris in recessed folds. The entire man, hat and cane are copper. Stately, stout and funny, feet apart, compact round proportions.
+```
+
+## [chef-gold](chef-gold.png)
+
+```text
+The biggest monument. A triumphantly posing FULL BODY businessman from top hat to shoes made entirely of lustrous yellow GOLD, on a round dark polished green-black marble pedestal with ornate sculpted gold laurel leaves and gilt stepped rims, oval brass plaque blank. His right arm is raised, holding up a tiny simple cylindrical tin can with ridged lid as proudly as a trophy. His other hand is tucked in his bulging waistcoat, chest out, big round belly. BOTH feet planted. Rich orange shadows and sparkling warm bright pale yellow light streaks on the very polished metallic gold. Ostentatious yet endearing. No glow outside object.
+```

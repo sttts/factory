@@ -86,6 +86,7 @@ function validateState(s,fail) {
   for(const l of s.lines) {
     if(!product(l.product)||!['press','bench'].every(type=>s.objects.some(o=>o.type===type&&o.lineId===l.id))) fail()
   }
+  if(s.milestones!==undefined&&(!Array.isArray(s.milestones)||s.milestones.some(key=>typeof key!=='string'))) fail()
   if(!s.news.every(n=>Array.isArray(n.stories)&&Number.isInteger(n.month))) fail()
   for(const o of [s.job,s.nextOrder,s.purchase,...s.contracts]) if(o&&!product(o.product)) fail()
   const extra=count(s,'buffer')*rackSize

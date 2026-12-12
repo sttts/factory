@@ -30,6 +30,8 @@ function mapOf(s) {
   block(10,8,3,1)
   block(9,10,1,1)
   block(11,3,1,1)
+  const place=tributeLocation(s)
+  block(Math.floor(place.x),Math.floor(place.y),1,1)
   const parking=directorParking(s)
   block(parking.x,parking.y,parking.w,parking.d)
   if(s.incident?.kind==='Wasserschaden') block(4,7,1,2)

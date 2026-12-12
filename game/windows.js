@@ -173,7 +173,8 @@ function paperPanel(s) {
   return '<h2>Blechstädter Tageblatt</h2><div class="folio">'+dateAt(n.month)+' · Morgenausgabe · Nr. '+(n.month+1)+'</div>'+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+'</div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
-    paragraph(n.lead||n.ticker||n.forecast)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
+    paragraph(n.lead||n.ticker||n.forecast)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
+    (n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
     '<h4>Lokales</h4>'+paragraph(n.humor)+'</article>'+
     '<article><h4>Geld & Handel</h4>'+official('bank',n.rate<5)+paragraph(n.forecast)+
@@ -257,6 +258,17 @@ function workerPanel(s) {
     (fireSerial===w.serial?'<div class="dismiss">'+paragraph(w.name+' wirklich entlassen? Der Arbeitsplatz muss neu besetzt werden.')+
       group(button('Ja, entlassen','dismiss:'+w.serial,s.workers.length<=1),button('Abbrechen','cancelDismiss'))+'</div>':
       button('Kündigung prüfen','fire',s.workers.length<=1))
+}
+
+// Show the workers' dedication with the same portrait as the one standing outside.
+function tributePanel(s,gift) {
+  const next=tributes[tributes.indexOf(gift)+1]
+  const plate=gift?'<div class="dedication"><img data-tribute="'+gift.art+'" alt=""><div><b>'+gift.name+'</b>'+
+    '<small>Gestiftet von der Belegschaft</small><p>„'+gift.quote+'“</p>'+button('Denkmal zeigen','focusTribute')+'</div></div>':''
+  const goal=next?row(next.name,'Ab '+mark(next.at))+
+    (s.milestones?.includes(next.art)?'':row('Stimmung',s.mood+' %')+
+      '<small>Zum Monatsende ab '+tributeMood+' % Stimmung, ohne Streik und bei gedecktem Konto.</small>'):''
+  return '<hr><strong>Ehrenplatz am Werkstor</strong>'+plate+goal
 }
 
 function panelText(id,s) {
@@ -356,15 +368,15 @@ function panelText(id,s) {
         s.accounts.map(a=>row('Eingang '+dateAt(a.month),mark(a.amount))).join('')+
         s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,mark(a.amount))).join('')
     case 'office': {
-      const capital=wealth(s),tier=officeTier(capital),next=officeThresholds[tier]
+      const {capital,gift,tier}=officeStatus(s),next=officeThresholds[tier]
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
       return speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),upgrade.name):'')+
         group(button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss'))+'<hr>'+
         row('Direktion',officeRewards[tier])+
-        (next?row('Ab '+mark(next),officeRewards[tier+1]):paragraph('Im Tresor ist kein Platz mehr.'))+
+        (!next?paragraph('Im Tresor ist kein Platz mehr.'):next>capital?row('Ab '+mark(next),officeRewards[tier+1]):'')+
         row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+row('Aufträge',s.deliveries)+
-        row('Schulden',mark(s.debt))+group(link('Kasse','account'),link('Bank','bank'),link('Forschung','lab'))
+        row('Schulden',mark(s.debt))+tributePanel(s,gift)+group(link('Kasse','account'),link('Bank','bank'),link('Forschung','lab'))
     }
     case 'welcome': return paragraph(saveWarning)+paragraph('Das Original bleibt bis zur Auswahl geschützt.')+
       group(button('Original exportieren','recover'),button('Import','import'),
@@ -471,6 +483,8 @@ function refreshPanel(win) {
   const content=win.querySelector('.content')
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   content.innerHTML=text
+  const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
+  if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
   win.lastText=text
   if(focus) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})

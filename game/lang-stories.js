@@ -172,3 +172,20 @@ Dieser Spielstand braucht eine neuere Version von Factory.|This save requires a 
 Das Original bleibt bis zur Auswahl geschützt.|The original is protected until you choose a game.|L’original est protégé jusqu’à ton choix.|L’originale è protetto fino alla tua scelta.|El original está protegido hasta que elijas una partida.|選択するまで元のデータは保護されます。|在你做出选择之前，原存档将受到保护。
 Original exportieren|Export original|Exporter l’original|Esporta originale|Exportar original|元データを書き出す|导出原存档
 `)
+
+registerLocale(`
+Ehrenplatz am Werkstor|Place of honour at the gate|Place d’honneur au portail|Posto d’onore al cancello|Lugar de honor a la entrada|正門前の記念広場|厂门口的荣誉广场
+Steinbüste|Stone bust|Buste en pierre|Busto di pietra|Busto de piedra|石の胸像|石雕胸像
+Kupferstatue|Copper statue|Statue en cuivre|Statua di rame|Estatua de cobre|銅像|铜像
+Goldstatue|Gold statue|Statue en or|Statua d’oro|Estatua de oro|黄金像|金像
+Blumenkranz|Flower wreath|Couronne de fleurs|Ghirlanda di fiori|Corona de flores|花輪|花环
+Denkmal zeigen|Show statue|Voir la statue|Mostra statua|Ver estatua|像を見る|查看雕像
+Gestiftet von der Belegschaft|Donated by the workforce|Offert par le personnel|Dono del personale|Donación de la plantilla|従業員一同より寄贈|全体员工敬赠
+Zum Monatsende ab {0} % Stimmung, ohne Streik und bei gedecktem Konto.|At month end with at least {0}% morale, no strike and a non-negative balance.|En fin de mois avec au moins {0} % de moral, sans grève ni découvert.|A fine mese con morale almeno al {0} %, senza scioperi né debiti di cassa.|A fin de mes con ánimo mínimo del {0} %, sin huelga ni saldo negativo.|月末の士気が{0}％以上で、ストなし、現金残高がゼロ以上なら寄贈。|月末士气达到{0}%，无罢工且账户余额非负时赠送。
+Belegschaft stiftet dem Chef eine Büste|Workers chip in for a bust of the boss|Le personnel offre un buste au patron|Un busto per il capo dai dipendenti|La plantilla regala un busto al jefe|従業員一同、社長の胸像を寄贈|员工集资为老板立胸像
+Für den ganzen Chef hat die Sammlung noch nicht gereicht. Die Nase ist aber schon lebensgroß.|We couldn’t afford the whole boss yet. His nose is already life-size.|La collecte n’a pas suffi pour le patron entier. Mais le nez est déjà grandeur nature.|I soldi non bastavano per il capo intero. Il naso però è già a grandezza naturale.|La colecta no dio para el jefe entero. La nariz ya es de tamaño natural.|全身分の寄付はまだ集まりませんでした。鼻だけはもう実物大です。|捐款还不够给老板塑个全身像。不过鼻子已经是原寸了。
+Der Chef hat jetzt auch Beine|The boss finally has legs|Le patron a enfin des jambes|Ora il capo ha anche le gambe|El jefe ya tiene piernas|社長についに脚がつく|老板终于有腿了
+Alle haben für den Chef aus Kupfer zusammengelegt. Den Spazierstock hat die Dreherei spendiert.|Everyone chipped in for the copper boss. The lathe shop threw in the cane.|Tout le monde a cotisé pour le patron en cuivre. L’atelier de tournage a offert la canne.|Tutti hanno contribuito al capo in rame. La torneria ha regalato il bastone.|Todos aportamos para el jefe de cobre. El taller de torneado regaló el bastón.|銅の社長はみんなの寄付で。杖は旋盤工場からのおまけです。|大家凑钱铸了个铜老板。拐杖是车工车间送的。
+Belegschaft vergoldet den Chef mitsamt der ersten Dose|Staff cast the boss and his first tin in gold|Le personnel offre un patron en or avec sa première boîte|Capo e prima lattina in oro grazie al personale|La plantilla inmortaliza en oro al jefe y su primera lata|社員の寄付で社長と最初の缶が黄金像に|员工为老板和第一个罐头铸金像
+Die Dose in seiner Hand ist aus purem Gold. Laut Buchhaltung war das unsere teuerste Verpackung.|The tin in his hand is solid gold. Accounts say it’s our most expensive packaging ever.|La boîte dans sa main est en or massif. D’après la compta, c’est notre emballage le plus cher.|La lattina che tiene in mano è d’oro puro. Per la contabilità è il nostro imballaggio più costoso.|La lata que lleva en la mano es de oro puro. Según contabilidad es nuestro envase más caro.|手にした缶は純金です。経理によると当社史上最高額の包装だそうです。|他手里的罐头是纯金的。财务说这是厂里有史以来最贵的包装。
+`)

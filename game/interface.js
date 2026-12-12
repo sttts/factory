@@ -164,6 +164,13 @@ function act(win,action) {
       following=null
       Object.assign(camera,{u:252,v:79,zoom:2.55})
       break
+    case 'focusTribute': {
+      following=null
+      const place=tributeLocation(s)
+      const [u,v]=iso(place.x,place.y,1.24)
+      Object.assign(camera,{u:u+85,v,zoom:2.6})
+      break
+    }
     case 'focusCar': {
       following=null
       const {x,y,w,d}=directorParking(s)
