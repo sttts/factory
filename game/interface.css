@@ -130,7 +130,9 @@ header canvas { width:clamp(26px,3.33vw,60px) }
 .flow-period:has(b:not(:empty)) span { display:none }
 .balance,.cashflow { display:flex; align-items:center; justify-content:center; min-width:0; gap:5px; padding-inline:4px }
 .balance { font:900 clamp(14px,1.35vw,24px)/1 "Trebuchet MS",sans-serif }
-.balance canvas { width:auto; height:98%; flex:none }
+
+/* Give the coin art a layout width so its full sprite does not squeeze the graph in Safari and Firefox. */
+.balance canvas { width:clamp(25px,2.6vw,45px); height:98%; object-fit:contain; flex:none }
 #money.long { font-size:.84em; letter-spacing:-.04em }
 .cashflow { background:#e9dfc2; color:#374755; box-shadow:inset 0 1px #14283b45; font:800 clamp(12px,1.02vw,17px)/1 "Trebuchet MS",sans-serif; font-variant-numeric:tabular-nums }
 .cashflow[data-sign=plus],.flow-report[data-sign=plus] .row:first-child b { color:#075a30; background:#b4edaf }

@@ -32,10 +32,13 @@ function closePlantMonth(s) {
 
     // The payroll and invoices posted today already belong to the next 30-day window.
     const trend=cashTrend(s,true)
+    const end=s.month*MONTH
+    const days=Math.min(MONTH,end-(s.cashflow?.since??end))
+    const dailyCash=days>0&&Math.floor(s.time)===end?trend.series.slice(MONTH-days,-1):undefined
     const cash=trend.partial?undefined:trend.series.at(-2)
-    s.history.unshift({month:s.month-1,cash,units,profit:m.income-m.expenses,down:m.down,
+    s.history.unshift({month:s.month-1,cash,dailyCash,units,profit:m.income-m.expenses,down:m.down,
       unitCost:units?m.expenses/units:null,productivity:units/staff})
-    s.history.length=Math.min(24,s.history.length)
+    s.history.length=Math.min(statementMonths,s.history.length)
   }
   s.lastPacked=packed
   delete s.runningMonth

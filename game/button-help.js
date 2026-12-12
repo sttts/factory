@@ -84,6 +84,13 @@ function unavailableReason(btn) {
   return buildables[type]?.[1]>state.money?'Zu wenig Geld':'Nicht verfügbar'
 }
 
+// Refresh immediately when the value under the pointer changes, keeping only one timer alive.
+function refreshButtonHelp(button) {
+  if(hint?.button!==button||hint.mode!=='mouse'||!helpBubble.isConnected) return
+  clearTimeout(hint.timer)
+  showButtonHelp()
+}
+
 // A running production line can replace the hovered button between entering and showing the hint.
 function showButtonHelp() {
   const {button,mode,x,y}=hint

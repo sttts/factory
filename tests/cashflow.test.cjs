@@ -93,9 +93,61 @@ test('the 24-month curve excludes borrowing but still records purchases, repayme
     }
     const copy=deserialize(serialize(s))
     const points=flowHistory(copy,cashTrend(copy,true))
-    ;[raw.current,adjusted.current,initial.length,points.length,points[0].month,points[0].cash,points.at(-1).month,points.at(-1).cash]
+    ;[raw.current,adjusted.current,initial.length,points.length,points[0].day,points[0].cash,
+      points.find(p=>p.day===4*MONTH-1).cash,points.at(-1).month,points.at(-1).cash]
   `)
-  assert.deepEqual([...result],[65,-35,1,24,3,175,26,2475])
+  assert.deepEqual([...result],[65,-35,1,720,61,75,175,26,2475])
+})
+
+test('daily rolling values survive the first close, later payments and two years of statement rotation',()=>{
+  const result=model(`
+    let s=startShift()
+    const daily=[],samples=[]
+    for(let day=0;day<=785;day++) {
+      s.time=day
+      s.month=Math.floor(day/MONTH)
+      const net=day%7===0?1325:day%3===0?-443:0
+      daily.push(net)
+      if(net) book(s,net/100,'Zahlung')
+      if(day%MONTH===0) closePlantMonth(s)
+      if([29,30,31,44,59,60,61,89,720,785].includes(day)) {
+        s=deserialize(serialize(s))
+        const points=flowHistory(s,cashTrend(s,true))
+        for(const [i,p] of points.entries()) {
+          if(p.day!==day-points.length+1+i||p.month!==Math.floor(p.day/MONTH)) throw Error('missing day '+p.day)
+          const sum=daily.slice(Math.max(0,p.day-29),p.day+1).reduce((a,b)=>a+b,0)
+          if(p.cash!==sum) throw Error('incorrect sum on day '+p.day)
+        }
+        samples.push(points.length)
+      }
+    }
+    samples
+  `)
+  assert.deepEqual([...result],[30,31,32,45,60,61,62,90,720,720])
+})
+
+test('old month-end totals keep their dates alongside the remaining daily data',()=>{
+  const result=model(`
+    const s=startShift()
+    s.month=4
+    s.time=130
+    s.history=[{month:3,cash:2200},{month:2,cash:-500},{month:1,cash:3500},{month:0,profit:80}]
+    s.cashflow.days=[{day:80,net:-500},{day:100,net:2200}]
+    const copy=deserialize(serialize(s))
+    const points=flowHistory(copy,cashTrend(copy,true))
+    ;[points.length,...points.slice(0,3).flatMap(p=>[p.day,p.cash]),points.at(-1).cash]
+  `)
+  assert.deepEqual([...result],[33,59,3500,89,-500,100,1700,0])
+})
+
+test('invalid archived cash values and oversized daily statements are rejected',()=>{
+  for(const daily of ['[0.5]','[null]','Array(31).fill(0)']) {
+    assert.throws(()=>model(`
+      const s=startShift()
+      s.history=[{month:0,dailyCash:${daily}}]
+      deserialize(serialize(s))
+    `),/Dateiformat/)
+  }
 })
 
 test('old profit history cannot become cash history and a loan remains excluded after reloading',()=>{

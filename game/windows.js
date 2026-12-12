@@ -113,24 +113,26 @@ function flowSign(value) {
 function flowPeriod(partial) {
   return partial?'Seit Beginn der Aufzeichnung':'Letzte 30 Tage'
 }
-function flowX(i,count) {
-  return count===1?120:Math.round(6+228*i/(count-1))
+function flowX(day,points) {
+  const first=points[0].day,span=points.at(-1).day-first
+  return span?6+Math.round(2280*(day-first)/span)/10:120
 }
 
-// A shared zero line splits the filled curve even where it crosses between two months.
+// Keep both ends of a flat stretch. No need to draw hundreds of identical daily balances.
 function flowChart(points,compact=false) {
   const values=points.map(p=>p.cash),lo=Math.min(0,...values),hi=Math.max(0,...values)
   const y=n=>hi===lo?36:Math.round(7+58*(hi-n)/(hi-lo))
   const zero=y(0),gradient=compact?'flowColors':'reportColors'
   const color='url(#'+gradient+')'
-  const path='M'+values.map((n,i)=>flowX(i,values.length)+' '+y(n)).join('L')
-  const last=flowX(values.length-1,values.length)
+  const path='M'+points.filter(({cash},i)=>cash!==values[i-1]||cash!==values[i+1])
+    .map(p=>flowX(p.day,points)+' '+y(p.cash)).join('L')
+  const last=flowX(points.at(-1).day,points)
   return '<svg class="flow-chart" viewBox="0 0 240 72" preserveAspectRatio="none" aria-hidden="true">'+
     '<defs><linearGradient id="'+gradient+'" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="72">'+
     '<stop offset="'+zero/72+'" stop-color="#087548"/><stop offset="'+zero/72+'" stop-color="#be3826"/></linearGradient></defs>'+
     '<path d="M63 0V72M120 0V72M177 0V72" stroke="#cfbf9e" stroke-dasharray="3 4"/>'+
     '<path d="M0 '+zero+'H240" stroke="#877a66"/>'+
-    '<path d="'+path+'V'+zero+'H6Z" fill="'+color+'" opacity=".36"/>'+
+    '<path d="'+path+'V'+zero+'H'+flowX(points[0].day,points)+'Z" fill="'+color+'" opacity=".36"/>'+
     '<path '+(compact?'id="flowLine" ':'')+'d="'+path+'" stroke="'+color+'" fill="none" stroke-width="2" stroke-linejoin="round"/>'+
     '<circle cx="'+last+'" cy="'+y(values.at(-1))+'" r="4" fill="'+(values.at(-1)?color:'#635946')+'"/>'+
     '<path class="flow-marker" stroke="#182d42" stroke-dasharray="3 2"/></svg>'

@@ -41,6 +41,18 @@ def check(engine):
         found_company(page)
         js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
 
+        # Moving along the graph must refresh the existing tooltip without leaving the account.
+        js("""book(state,37,'Eingang','sale');state.time=MONTH;state.month=1
+              book(state,-6,'Ausgabe');closePlantMonth(state);updateUI(true)""")
+        graph = page.locator('#flowGraph svg').bounding_box()
+        assert graph['width'] >= 80, graph
+        page.mouse.move(graph['x'] + 1, graph['y'] + 8)
+        bubble.wait_for()
+        assert 'Nov 1950 · Tag 1 · +37,00' in bubble.inner_text()
+        page.mouse.move(graph['x'] + graph['width'] - 1, graph['y'] + 8)
+        assert 'Dez 1950 · Tag 1 · −6,00' in bubble.inner_text()
+        js('state=startShift(state.identity);updateUI(true)')
+
         # Render the actual menus, including disabled buttons, the toolbar and every construction tool.
         missing = js("""()=>{
             const missing=new Set()

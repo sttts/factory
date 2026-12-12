@@ -2,6 +2,7 @@
 
 // Prices are expressed in the game's fictional Mark. The calendar has twelve equal months.
 const MONTH = 30
+const statementMonths=24
 
 // The saved calendar is in days. Walking, driving and animation use seconds at the selected speed.
 const secondsPerDay=60/MONTH
@@ -112,17 +113,23 @@ function cashTrend(s,excludeLoans=false) {
   return {current:net/100,previous,partial:observed<MONTH,series}
 }
 
-// Use the last day of each completed month, then today's rolling 30 days. Older editions only stored profits.
+// Merge closed months with the live 30-day sums. A legacy monthly total belongs only to its closing day.
 function flowHistory(s,trend) {
-  const points=(s.history||[]).slice(0,23).reverse().filter(m=>Number.isSafeInteger(m.cash))
-  // Until a first monthly close is available, show only the days actually observed.
-  if(!points.length) {
-    const today=Math.floor(s.time)
-    for(let d=Math.min(MONTH,today-(s.cashflow?.since??today));d>0;d--) {
-      points.push({month:Math.floor((today-d)/MONTH),cash:trend.series[MONTH-d]})
+  const today=Math.floor(s.time)
+  const first=today-statementMonths*MONTH+1
+  const live=Math.max(today-MONTH,s.cashflow?.since??today)
+  const points=[]
+  for(const record of (s.history||[]).slice().reverse()) {
+    const values=record.dailyCash??[record.cash]
+    const end=(record.month+1)*MONTH
+    for(let i=0;i<values.length;i++) {
+      const day=end-values.length+i
+      if(day>=first&&day<live&&Number.isSafeInteger(values[i])) points.push({day,month:record.month,cash:values[i]})
     }
   }
-  points.push({month:s.month,cash:trend.series.at(-1)})
+  for(let day=live;day<=today;day++) {
+    points.push({day,month:Math.floor(day/MONTH),cash:trend.series[MONTH+day-today]})
+  }
   return points
 }
 

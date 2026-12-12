@@ -24,6 +24,7 @@ Vorherige 30 Tage|Previous 30 days|30 jours précédents|30 giorni precedenti|30
 Ohne Kreditauszahlungen|Excludes new loans|Hors emprunts reçus|Esclusi i prestiti ricevuti|Sin préstamos recibidos|借入金の入金を除く|不含新增贷款
 Mit Kreditauszahlungen|Including new loans|Emprunts reçus compris|Inclusi i prestiti ricevuti|Con préstamos recibidos|借入金の入金を含む|含新增贷款
 Monatsverlauf|Monthly trend|Évolution mensuelle|Andamento mensile|Evolución mensual|月ごとの推移|月度趋势
+Tag {0}|Day {0}|Jour {0}|Giorno {0}|Día {0}|{0}日目|第{0}天
 Seit Beginn der Aufzeichnung|Since tracking began|Depuis le début du relevé|Dall’inizio del registro|Desde el inicio del registro|記録開始から|自记录开始
 Alle Ein- und Auszahlungen einschließlich Investitionen und Krediten.|All cash received and paid, including investments and loans.|Toutes les entrées et sorties, investissements et emprunts compris.|Tutti gli incassi e i pagamenti, inclusi investimenti e prestiti.|Todos los cobros y pagos, incluidas las inversiones y los préstamos.|投資と借入を含むすべての入出金。|包含投资和贷款在内的全部现金收支。
 Werk Blechstadt|Blechstadt works|Usine de Blechstadt|Fabbrica di Blechstadt|Fábrica de Blechstadt|ブレヒシュタット工場|布莱希施塔特工厂

@@ -115,6 +115,16 @@ function validateState(s,fail) {
       last=entry.day
     }
   }
+
+  // Old month-end statements contain only a single reading or just profit.
+  if(s.history!==undefined) {
+    if(!Array.isArray(s.history)||s.history.length>statementMonths) fail()
+    for(const entry of s.history) {
+      if(!Number.isSafeInteger(entry?.month)||entry.month<0) fail()
+      const daily=entry.dailyCash
+      if(daily!==undefined&&(!Array.isArray(daily)||daily.length>MONTH||!daily.every(Number.isSafeInteger))) fail()
+    }
+  }
   const lists=['presses','doors','workers','applicants','objects','lines','news','messages','ledger','accounts','stock',
     'prices','materials','available','contracts','parcels','skills','checks','taxes','sales']
   if (lists.some(k=>!Array.isArray(s[k]))||s.presses.length!==2||!s.news.length||

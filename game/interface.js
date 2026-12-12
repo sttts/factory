@@ -406,22 +406,32 @@ function updateAccount(s,force) {
   account.setAttribute('aria-label',label+'\n'+tr('Ohne Kreditauszahlungen'))
 }
 
-// Inspect the same monthly samples on the desktop strip or by tapping the larger cash report.
+// Refresh an open tooltip as the mouse moves between days inside the same button.
+function describeFlow(text) {
+  const account=$('#account')
+  if(account.getAttribute('aria-description')===text) return
+  if(text) account.setAttribute('aria-description',text)
+  else account.removeAttribute('aria-description')
+  refreshButtonHelp(account)
+}
+
+// Snap to the closest recorded day, including sparse monthly readings from older games.
 function inspectFlow(e) {
   const graph=e.target.closest('.flow-chart')
   if(!graph) return
   const points=flowHistory(state,cashTrend(state,true)),bounds=graph.getBoundingClientRect()
   const fraction=Math.max(0,Math.min(1,((e.clientX-bounds.left)/bounds.width*240-6)/228))
-  const i=Math.round(fraction*(points.length-1)),p=points[i]
-  const text=tr(dateAt(p.month))+' · '+tr(flowAmount(p.cash/100,true))
-  graph.querySelector('.flow-marker').setAttribute('d','M'+flowX(i,points.length)+' 0V72')
+  const day=points[0].day+fraction*(points.at(-1).day-points[0].day)
+  const p=points.reduce((best,next)=>Math.abs(next.day-day)<Math.abs(best.day-day)?next:best)
+  const text=tr(dateAt(p.month))+' · '+tr('Tag '+(p.day%MONTH+1))+' · '+tr(flowAmount(p.cash/100,true))
+  graph.querySelector('.flow-marker').setAttribute('d','M'+flowX(p.day,points)+' 0V72')
   const report=graph.closest('.flow-report')
   if(report) setLabel(report.querySelector('.flow-period b'),text)
-  else $('#account').setAttribute('aria-description',tr('Monatsverlauf')+' · '+text+'\n'+tr('Ohne Kreditauszahlungen'))
+  else describeFlow(tr('Monatsverlauf')+' · '+text+'\n'+tr('Ohne Kreditauszahlungen'))
 }
 $('#flowGraph').onpointermove=inspectFlow
 $('#flowGraph').onpointerleave=()=>{
-  $('#account').removeAttribute('aria-description')
+  describeFlow(null)
   $('#flowGraph .flow-marker')?.removeAttribute('d')
 }
 panels.addEventListener('pointermove',inspectFlow)
