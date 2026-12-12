@@ -141,10 +141,14 @@ function openPanel(id,upgradeGoal) {
     translateTree(win.querySelector('.title'),true)
     titleArt(win,id)
     panels.append(win)
+    panels.layoutKey=null
     const area=world.parentElement
     const title=win.querySelector('.title')
     title.onpointerdown=e=>{
       if (win.parentElement!==panels||e.target.closest('button')) return
+
+      // Reading or scrolling the other window must not swap the views.
+      if(panels.lastElementChild!==win) panels.append(win)
       const x=e.clientX-win.offsetLeft, y=e.clientY-win.offsetTop
       title.setPointerCapture(e.pointerId)
       title.onpointermove=event=>{
@@ -153,9 +157,6 @@ function openPanel(id,upgradeGoal) {
         win.style.bottom=win.style.right='auto'
       }
       title.onlostpointercapture=()=>title.onpointermove=null
-    }
-    win.onpointerdown=e=>{
-      if(win.parentElement===panels&&!e.target.closest('button')&&panels.lastElementChild!==win) panels.append(win)
     }
   } else {
     panels.append(win)
@@ -170,7 +171,12 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
-  if(command==='close'&&(win.parentElement===decisionDesk||id==='lost')) return
+  if(['close','back','closeAll'].includes(command)) {
+    if(win.parentElement!==panels||id==='lost') return
+    if(command==='closeAll') panels.replaceChildren()
+    else win.remove()
+    return updateUI(true)
+  }
   if(s.lost&&!['lost','welcome'].includes(id)) return
   if(command==='blueprint') return startPlanner()
   if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)
@@ -191,7 +197,6 @@ function act(win,action) {
   if(guideAction(s,command,arg,win)||inspectionAction(s,command,arg,win)) return updateUI(true)
   if(townAction(s,command,arg,win)||patentAction(s,command,arg,win)||networkAction(s,command,arg,win)) return updateUI(true)
   switch(command) {
-    case 'close': win.remove(); break
     case 'service': service(state,p); break
     case 'panel': openPanel(arg); break
     case 'tradePress': tradePress(s,p); if(id.startsWith('trade'))win.remove(); break
@@ -229,28 +234,28 @@ function act(win,action) {
       const a=w.post===2?s.cart:w.post===7?liftPosition(s):w.agent
       if(a) {
         const [u,v]=iso(a.x+.5,a.y+.5,.8)
-        Object.assign(camera,{u,v,zoom:1.75})
+        focusMap(u,v,1.75)
       }
       break
     }
     case 'focusBoss': {
       following=null
       const [x,y]=iso(s.fittings[0].x-6,s.fittings[0].y)
-      Object.assign(camera,{u:x+252,v:y+79,zoom:2.55})
+      focusMap(x+252,y+79,2.55)
       break
     }
     case 'focusTribute': {
       following=null
       const place=tributeLocation(s)
       const [u,v]=iso(place.x,place.y,1.24)
-      Object.assign(camera,{u:u+85,v,zoom:2.6})
+      focusMap(u,v,2.6)
       break
     }
     case 'focusCar': {
       following=null
       const {x,y,w,d}=directorParking(s)
       const [u,v]=iso(x+w/2,y+d/2,.55)
-      Object.assign(camera,{u:u+68,v,zoom:2.65})
+      focusMap(u,v,2.65)
       break
     }
     case 'autoBuy': case 'autoOrder': s[command]=!s[command]; break
@@ -310,7 +315,7 @@ function act(win,action) {
       const [x,y]=stages[arg].at
       const [u,v]=iso(x+.5,y+.5,.8)
       following=null
-      Object.assign(camera,{u:u+120,v,zoom:1.55})
+      focusMap(u,v,1.55)
       break
     }
     case 'commission': commission(s,selected); break
@@ -343,7 +348,7 @@ function act(win,action) {
     case 'find': {
       const [u,v]=iso(s.cart.x+.5,s.cart.y+.5,.8)
       following=null
-      Object.assign(camera,{u:u+(camera.width>800?130:0),v,zoom:1.55})
+      focusMap(u,v,1.55)
       openPanel('cart')
       break
     }
@@ -418,8 +423,10 @@ function updateUI(force=false) {
   const tip=$('#tip')
   tip.hidden=pointer.touch||!pointer.over || !!drag || pointer.x<0 || !!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
-  const notice=$('#notice')
-  notice.disabled=!!(floorPlan||building||saveWarning||state.incident)
+  const notice=$('#notice'),counter=$('#counter')
+  const locked=!!(floorPlan||state.lost)
+  if(counter.disabled!==locked) counter.disabled=$('#guide').disabled=locked
+  notice.disabled=!!(locked||building||saveWarning||state.incident)
   if(floorPlan) {
     tip.hidden=true
     updateTools()
@@ -461,12 +468,14 @@ function updateUI(force=false) {
   const emergency=state.incident?state.incident.kind+' · Soforthilfe am oberen Bildschirmrand':state.strike?'Streik · Verhandeln unter Belegschaft → Schicht & Lohn':''
   const jam=state.cart.stopped&&!notice.disabled&&!emergency
   const destination=state.strike?'shift':jam||!state.messages.length?'guide':'archive'
+  const caption=tr(destination==='shift'?'Schicht & Lohn':destination==='guide'?'Hilfe':'Chronik')
   notice.classList.toggle('jam',jam)
   if(notice.dataset.panel!==destination) notice.dataset.panel=destination
+  if(notice.dataset.caption!==caption) notice.dataset.caption=caption
   setLabel(notice,tr(saveWarning||(building?buildHint():emergency||(jam?'Durchgang blockiert · Hilfe →':state.message))))
-  if(notice.title!==notice.textContent) notice.title=notice.textContent
-  setLabel($('#counter'),state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt'))
-  $('#counter').style.setProperty('--progress',(state.job?state.delivered/state.job.qty*100:100)+'%')
+  counter.classList.toggle('complete',!state.job)
+  setLabel(counter,state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt'))
+  counter.style.setProperty('--progress',(state.job?state.delivered/state.job.qty*100:100)+'%')
   updateGuide(state)
   for (const win of panels.children) refreshPanel(win)
 }
@@ -629,8 +638,7 @@ function scrollMap(dt) {
   if(following) {
     const pos=tripPose(following)
     const [u,v]=iso(pos.x,pos.y)
-    camera.u=u+145
-    camera.v=v-80
+    focusMap(u,v-80,camera.zoom)
     return
   }
   if(!x&&!y) return
@@ -657,9 +665,9 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
-  if(e.key==='Escape') {
+  if(e.key==='Escape'&&!e.repeat) {
     if(building) {building=false;project=null;updateUI(true)}
-    else panels.lastElementChild?.remove()
+    else if(panels.lastElementChild) act(panels.lastElementChild,'close')
   }
 })
 window.addEventListener('resize',fit)

@@ -1,7 +1,7 @@
 #planToggle[hidden] { display:none }
 #planToggle { width:auto; padding-inline:10px; font-size:14px; background:linear-gradient(#fff0a5,#ffc457) }
 body.planning header { filter:saturate(.6) }
-.planning :is(#windows,#deskTray,#alarmBand,#tools,#toolcard,#tip) { display:none }
+.planning :is(#windows,#alarmBand,#tools,#toolcard,#tip) { display:none }
 .planning footer button:not(#audio) { pointer-events:none; opacity:.65 }
 #catalogue,#planner {
   position:absolute; z-index:6; top:9px; max-height:calc(100% - 70px); overflow:auto;

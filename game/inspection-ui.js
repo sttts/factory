@@ -163,8 +163,7 @@ function focusInspection(s,mode,keepPanel=false) {
   const at=mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[s.presses[0].x+1,s.presses[0].y+1,.9]:
     peak||(source?[source.x+1,source.y+1,.8]:[6,5,.9])
   const [u,v]=iso(...at)
-  const offset=keepPanel&&camera.width>800?140:0
-  Object.assign(camera,{u:u+offset,v,zoom:mode==='Gefahren'?1.48:1.14})
+  focusMap(u,v,mode==='Gefahren'?1.48:1.14,keepPanel)
 }
 
 // Choosing a remedy acknowledges the deadline but never removes the actual finding.

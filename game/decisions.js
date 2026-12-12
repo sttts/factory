@@ -31,6 +31,7 @@ function updateDecision(s) {
     drag=pinch=null
     waitingFor=request
     win.classList.remove('stowed')
+    win.querySelector('.desk-nav')?.remove()
     win.querySelector('.content').scrollTop=0
     const title=win.querySelector('.title')
     title.id=id+'DecisionTitle'

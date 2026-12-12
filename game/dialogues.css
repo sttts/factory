@@ -14,7 +14,7 @@
   box-shadow: inset 0 2px #fff8, inset 0 -2px #197a7140;
 }
 .window .title canvas { height: 28px; width: 34px; flex: none }
-.window .title span { flex: 1; text-shadow: 0 1px #fffead99 }
+.window .title span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-shadow: 0 1px #fffead99 }
 .window .title button { flex: none }
 .window .content { padding: 11px 13px; overscroll-behavior: contain; scrollbar-color: #9c8058 #f3deaf; scrollbar-width: thin }
 .window .row { padding-block: 1px }
@@ -25,7 +25,14 @@
 .window .content button:is([data-action^="hire:"],[data-action="service"],[data-action^="accept:"],[data-action^="pact:raise"]):enabled:hover { background:#ffc662 }
 .window .meter { height: 13px; background: #e3cda5; border-radius: 3px; box-shadow: inset 0 2px #7f5a2444 }
 .window .meter i { background: repeating-linear-gradient(90deg,transparent 0 14px,#70522255 14px 15px),linear-gradient(#ffe676,#eea10c) }
+@media (min-width:761px) and (min-height:501px) {
+  #windows .window { bottom:58px; max-height:calc(100% - 68px) }
+}
 .window.stowed { visibility: hidden; pointer-events: none }
+.desk-nav { display:flex; flex:none; gap:5px; padding:4px 6px; background:#eddcb2; border-bottom:1px solid #aa8f68 }
+.desk-nav button { flex:none; padding:4px 7px; font-size:13px }
+.desk-nav button:first-child { flex:1; min-width:0; justify-content:flex-start; color:#155f56 }
+.desk-nav span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .window:is(.crew,.worker,.hire,.bank,.product,.office,.stats) { width: min(394px,96vw) }
 
 /* Illustrated order slips with a stamped monthly estimate and an amber guide marker. */
@@ -53,21 +60,13 @@
 .offer-slip .row b { flex:none; max-width:67% }
 .offer-slip .group { margin-bottom:0 }
 .offer-dock { border-top:1px dotted #b49666; padding-top:5px; font-size:13px }
-#deskTray,#alarmBand {
+#alarmBand {
   position: absolute;
   z-index: 7;
   top: 5px;
-  right: 10px;
   display: flex;
-  gap: 5px;
-  max-width: calc(100% - 90px);
   overflow-x: auto;
-}
-#deskTray button { white-space: nowrap; background:#fff1c8 }
-#deskTray button:hover { background:#ffd05c }
-#alarmBand {
   left: 50%;
-  right: auto;
   transform: translateX(-50%);
   width: max-content;
   max-width: 95%;
@@ -85,10 +84,7 @@
 #alarmBand button:disabled { opacity: .8 }
 #alarmBand strong { font-weight: 900 }
 #alarmBand span { font-size: .9em }
-#windows.crowded .window { max-height: calc(100% - 56px) }
 #windows.has-alert .window { max-height: calc(100% - 66px) }
-#windows.has-alert.crowded .window { max-height: calc(100% - 102px) }
-#windows.has-alert ~ #deskTray { top: 54px }
 
 /* Personnel photos, rolled paper and ruled ledger cards. */
 .speech {

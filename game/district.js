@@ -114,14 +114,13 @@ function showDistrict(land=false) {
   following=null
   const base=baseScale()
   const zoom=Math.max(.32,Math.min(land?.78:.49,(camera.width-480)/(base*(land?2180:2380))))
-  const offset=camera.width<760?0:145/(base*zoom)
-  Object.assign(camera,{u:(land?150:-140)+offset,v:land?-35:318,zoom})
+  focusMap(land?150:-140,land?-35:318,zoom)
 }
 function showSite(id) {
   following=null
   const [x,y]=addresses[id].frontage||addresses[id].gate
   const [u,v]=!sites[id]?iso(x,y+5.5):id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
-  Object.assign(camera,{u:u+(id&&camera.width>=760?145:0),v:v-(id?80:0),zoom:id?1.18:1})
+  focusMap(u,v-(id?80:0),id?1.18:1,!!id)
 }
 function visitSite(id) {
   const p=plantAt(state,id)
@@ -367,7 +366,7 @@ function networkAction(s,command,arg,win) {
       const [u,v]=iso(...estateSpot)
       following=null
       const zoom=Math.min(1.48,camera.height/(baseScale()*670),camera.width/(baseScale()*860))
-      Object.assign(camera,{u:u+(camera.width>760?143:0),v:v-30,zoom})
+      focusMap(u,v-30,zoom)
       win.remove()
       if(camera.width>760) openPanel('estate')
       break
@@ -439,7 +438,7 @@ function networkAction(s,command,arg,win) {
       if(t) {
         following=t
         const {x,y}=tripPose(t),[u,v]=iso(x,y)
-        Object.assign(camera,{u:u+145,v:v-80,zoom:1.15})
+        focusMap(u,v-80,1.15)
       }
       break
     }

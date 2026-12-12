@@ -64,7 +64,7 @@ function showTown() {
   following=null
   const [u,v]=iso(...townDesk)
   const zoom=Math.min(1.7,camera.height/(baseScale()*765),camera.width/(baseScale()*760))
-  Object.assign(camera,{u:u+(camera.width>760?143:0),v:v-44,zoom})
+  focusMap(u,v-44,zoom)
   sceneDirty=true
 }
 function townAction(s,command,arg,win) {

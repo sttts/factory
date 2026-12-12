@@ -550,7 +550,7 @@ Das Grundraster zieht sich vom Nachbargrundstück über die Straße bis unter de
 
 Aus den ursprünglichen Bildvorlagen übernehmen wir die klaren Silhouetten, farbigen Ladungen und gut erkennbaren Fahrzeuge. Im Werk gibt es aus der Nähe viel zu entdecken. Unter der Presse liegen Blechreste, am Tor hängen Ketten, auf der Fensterbank steht eine krumme Topfpflanze. Abgenutzte Laufspuren zeigen, wo die halbe Belegschaft entlanggeht.
 
-Vordere Wände und hohe Einbauten blenden sich aus, wenn sie den ausgewählten Arbeitsplatz verdecken. Im Betrieb bleiben die einzelnen Felder deutlich erkennbar. Beim Bauen hebt die Vorschau zusätzlich die beanspruchten Felder hervor. Von weit weg liest du Verkehrsströme und Füllstände, aus der Nähe Gesichter und kleine Geschichten.
+Vordere Wände und hohe Einbauten blenden sich aus, wenn sie den ausgewählten Arbeitsplatz verdecken. Im Betrieb bleiben die einzelnen Felder deutlich erkennbar. Beim Bauen hebt die Vorschau zusätzlich die beanspruchten Felder hervor. Beim Platzieren und Versetzen drehen Rechtsklick, Leertaste, R oder die Taste ↻ das Bauteil. Esc bricht den aktuellen Schritt ab. Von weit weg liest du Verkehrsströme und Füllstände, aus der Nähe Gesichter und kleine Geschichten.
 
 ### Wuselfaktor
 
@@ -566,9 +566,9 @@ Die Bedienung orientiert sich an den kompakten Wirtschaftssimulationen der 90er.
 
 Factory übernimmt die erste unterstützte Sprache aus den Browsereinstellungen. Über die Weltkugel in der Fußleiste wechseln Spieler zwischen Deutsch, Englisch, Französisch, Italienisch, Spanisch, Japanisch und vereinfachtem Chinesisch. Das funktioniert auch mitten in einer Schicht. Die Belegschaft behält ihre Namen, die Zeitung ihre damaligen Nachrichten und die Firma ihre Mark. Auch Bewerbungen, Witze und Gespräche in der Halle erscheinen in der gewählten Sprache.
 
-- **Navigieren.** Mit der Maus die Karte ziehen, am Rand scrollen oder Pfeiltasten benutzen. Das Mausrad zoomt zum Zeiger. Pause und Zeitraffer sind jederzeit erreichbar. Auch bei angehaltener Uhr kannst du bauen und disponieren.
+- **Navigieren.** Mit der Maus oder dem Finger die Karte ziehen oder Pfeiltasten benutzen. An den Bildschirmrändern bleibt die Kamera stehen. Das Mausrad zoomt zum Zeiger. Pause und Zeitraffer sind jederzeit erreichbar. Auch bei angehaltener Uhr kannst du bauen und disponieren.
 - **Nachsehen.** Schon beim Überfahren erscheinen Name, Tätigkeit, Wartungszustand und der konkrete Grund für einen Stillstand.
-- **Einstellen.** Jedes Objekt vom Lkw bis zum Ventilator hat ein verschiebbares Eigenschaftsfenster. Du kannst mehrere Fenster nebeneinander offen halten, während die Fabrik weiterläuft. Von der Presse springst du zum fehlenden Teil, zum zuständigen Transport und zur blockierten Tür.
+- **Einstellen.** Jedes Objekt vom Lkw bis zum Ventilator hat ein verschiebbares Eigenschaftsfenster. Auf dem Rechner öffnen sich Fenster links neben der Spielfläche, direkt an der Bauleiste. Mehrere Fenster stehen zum Vergleichen nebeneinander. Bei Platzmangel zeigt „Zurück“ den Namen des vorherigen Fensters an, „Alle schließen“ führt direkt zur Fabrik. Von der Presse springst du zum fehlenden Teil, zum zuständigen Transport und zur blockierten Tür.
 - **Vergleichen.** Zuschaltbare Ansichten zeigen Stau, Wartungsbedarf, Gefahrenstellen, Hitze und Abluft. Symbole und Text ergänzen die Farben.
 
 So wenig braucht es für den ersten Blick auf eine Maschine.

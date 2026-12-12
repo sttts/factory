@@ -176,7 +176,7 @@ function labLinks(s) {
 function focusHarbor() {
   following=null
   const [u,v]=iso(-7,26,1)
-  Object.assign(camera,{u:u+165,v,zoom:1.02})
+  focusMap(u,v,1.02)
 }
 function waterPanel(s) {
   const w=s.water,m=w.current,y=year(s),limit=waterLimits(y)

@@ -25,7 +25,7 @@
   border-radius:7px; font-weight:700; font-size:14px; padding:7px 10px; text-align:center;
   width:max-content; max-width:calc(100% - 326px);
 }
-main:has(#buildActions:not([hidden])) :is(#windows:not(:has(.lost)),#deskTray) { display:none }
+main:has(#buildActions:not([hidden])) #windows:not(:has(.lost)) { display:none }
 #buildInstructions.issue { background:#853823; border-color:#ffa95b }
 @media (max-width:760px) {
   #toolcard { width:min(296px,100% - 63px) }

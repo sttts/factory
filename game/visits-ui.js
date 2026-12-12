@@ -11,9 +11,7 @@ let lastVisit,visitStage
 function centerVisit(s) {
   const pos=visitWhere(s)
   const [u,v]=iso(pos.x,pos.y,pos.z+.7)
-  const narrow=camera.width<=760
-  camera.u=u+(narrow?0:145)
-  camera.v=v+(narrow?66:0)
+  focusMap(u,v+(camera.width<=760?66:0),camera.zoom)
 }
 function updateVisitDesk(s) {
   const trip=s.visit

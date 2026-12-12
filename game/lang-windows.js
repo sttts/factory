@@ -1,6 +1,8 @@
 'use strict'
 
 registerLocale(`
+Zurück|Back|Retour|Indietro|Volver|戻る|返回
+Alle schließen|Close all|Tout fermer|Chiudi tutto|Cerrar todo|すべて閉じる|全部关闭
 Materialfluss|Material flow|Flux de matières|Flusso dei materiali|Flujo de materiales|資材の流れ|物料流向
 Stammwerk|Main plant|Usine principale|Stabilimento principale|Fábrica principal|本工場|总厂
 Betriebsstatistik|Factory stats|Statistiques de l’usine|Statistiche di fabbrica|Estadísticas de fábrica|操業統計|经营统计

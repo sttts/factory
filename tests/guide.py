@@ -19,6 +19,53 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     found_company(page)
     js = page.evaluate
     js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();render(state);updateUI(true)')
+
+    # A comparison stays side by side until it no longer fits. Follow the same path back on a phone.
+    page.locator('#account').click()
+    page.locator('#win-account [data-action="panel:bank"]').click()
+    assert page.locator('#windows .window:visible').count() == 2
+    assert not page.locator('.desk-nav').count()
+    assert js("""()=>{
+        const rect=id=>$(id).getBoundingClientRect()
+        const bank=rect('#win-bank')
+        return bank.left>rect('#tools').right && bank.left<120 && bank.bottom<rect('.zoom').top &&
+            rect('#win-account').left>bank.right
+    }""")
+    page.locator('#win-account .title + .content').click(position={'x': 6, 'y': 6})
+    assert js("panels.lastElementChild.id==='win-bank'")
+    page.set_viewport_size({'width': 320, 'height': 480})
+    back = page.locator('.desk-nav [data-action=back]')
+    back.wait_for()
+    assert 'Firmenkasse' in back.inner_text()
+    page.locator('#win-bank [data-action="panel:exchange"]').click()
+    for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+        page.select_option('#language', lang)
+        assert page.locator('#windows .window:visible').count() == 1
+        assert js("""()=>{
+            const nav=$('#win-exchange .desk-nav')
+            return nav.scrollWidth<=nav.clientWidth && nav.innerText.includes(tr('Hausbank Blechstadt')) &&
+              [...nav.children].every(b=>buttonHelp(b)&&b.offsetHeight>=38)
+        }"""), lang
+    back.click()
+    assert page.locator('#win-bank').is_visible() and 'Firmenkasse' in back.inner_text()
+    page.keyboard.press('Escape')
+    assert page.locator('#win-account').is_visible() and not back.count()
+    page.locator('#win-account [data-action="panel:bank"]').click()
+    page.locator('.desk-nav [data-action=closeAll]').click()
+    assert not page.locator('#windows .window').count() and js('state.money===200')
+
+    # A missing middle window must never uncover an unrelated one. A mandatory visitor has no close shortcuts.
+    page.set_viewport_size({'width': 990, 'height': 768})
+    js("openPanel('guide');openPanel('paper');openPanel('bank');updateUI(true)")
+    assert page.locator('#windows .window:visible').count() == 1
+    assert 'Morgenausgabe' in back.inner_text()
+    js("audit(state,'Gewerbeaufsicht');updateUI(true)")
+    page.keyboard.press('Escape')
+    assert js("decisionDesk.open && !decisionDesk.querySelector('.desk-nav')")
+    page.locator('#decisionDesk [data-action="inspection:accept"]').click()
+    assert page.locator('#win-bank').is_visible() and back.is_visible()
+    js("panels.replaceChildren();state=startShift(state.identity);updateUI(true)")
+
     flag = page.locator('#guide')
     panel = page.locator('#win-guide')
     primary = panel.locator('.group button').first
@@ -39,6 +86,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                 const footer=$('footer'),content=$('#win-guide .content')
                 return footer.scrollWidth<=footer.clientWidth && content.scrollWidth<=content.clientWidth+1 &&
                   $('#guide').getBoundingClientRect().width>=40 && $('#counter').getBoundingClientRect().width>=80 &&
+                  $('#counter').dataset.caption===tr('Auftrag') && $('#guide').dataset.caption===tr('Nächstes Ziel') &&
+                  $('#notice').dataset.caption===tr('Hilfe') &&
                   content.querySelector('.group button').getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom &&
                   $('#guide').getAttribute('aria-label').includes(tr('Weihnachtsprämie'))
             }"""), (width, height, lang)
@@ -118,6 +167,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert page.locator('#win-order [data-action="followGoal:door"]').is_visible()
     js("for(let i=0;i<60*15;i++)tick(state);updateUI(true)")
     assert not js('state.cart.stopped') and 'rollt wieder' in notice.inner_text()
+    assert notice.get_attribute('data-caption') == 'Chronik'
     assert not page.locator('#win-order .work-problem').count()
     assert page.locator('#win-order .order-steps b').all_text_contents() == js("""[
         Math.min(...state.presses.map(p=>p.made)),

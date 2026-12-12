@@ -140,6 +140,8 @@ function updateLanguage() {
   selector.title=tr('Sprache')
   selector.setAttribute('aria-label',selector.title)
   $('#languageName').textContent=languageNames[language]
+  $('#counter').dataset.caption=tr('Auftrag')
+  $('#guide').dataset.caption=tr('Nächstes Ziel')
   if(registry.open) labelRegistry()
 
   // Rebuild visible labels in place without pausing, reloading or touching any save slot.

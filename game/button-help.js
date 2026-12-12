@@ -24,7 +24,6 @@ function buttonHelp(btn) {
     if(arg==='service0'||arg==='service1') return actionHelp('service')
   }
   if(action) return actionHelp(command,arg,btn)
-  if(btn.closest('#deskTray')) return actionHelp('tray')
   if(btn.closest('#alarmBand')) {
     if(state.incident) return actionHelp('repair')
     return actionHelp('panel',state.strike?'shift':state.checks.some(c=>problems(state)[c.authority])?'audit':'crew')
@@ -79,11 +78,12 @@ function showButtonHelp() {
   const message=buttonHelp(current)
   if(!message) return dismissButtonHelp()
   if(mode==='touch') held=true
-  const details=current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
+  const notice=current.id==='notice'
+  const details=notice?current.textContent:current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
   const type=current.dataset.plan
   const space=type?'\n'+tr('Freie Fläche')+' · '+sizeLabel(type)+(['press','bench'].includes(type)?' · '+tr('Gelb zeigt die Bedienplätze.'):''):''
   const prefix=current.disabled?tr(unavailableReason(current))+' · ':''
-  const text=prefix+message+space+(details?'\n'+details:'')
+  const text=notice&&current.disabled?details:prefix+message+space+(details?'\n'+details:'')
   if(helpBubble.textContent!==text) helpBubble.textContent=text
   if(!helpBubble.isConnected) (current.closest('dialog')||document.body).append(helpBubble)
   current.setAttribute('aria-describedby',helpBubble.id)

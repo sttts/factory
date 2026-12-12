@@ -545,42 +545,43 @@ function panelText(id,s) {
         paragraph('Dein Ziel ist, stinkreich zu werden. Karl braucht freie Bahn zum Packtisch. Baue einen zweiten Durchgang oder versetze die Pausen.')+
         paragraph('Links findest du die Bauleiste. Unter Werke siehst du die Nachbarn. Mit einer Übernahme kannst du im Fuhrpark eigene Transporte einrichten.')+
         paragraph('Ziehe die Karte oder benutze die Pfeiltasten. Das Mausrad zoomt. Klicke Pressen, Wagen, Lkw oder Büro an.')+
-        paragraph('Die Leertaste pausiert. Esc beendet den Bau oder schließt freie Fenster. Wartet jemand auf deine Antwort, bleibt die Uhr stehen.')+
+        paragraph('Beim Bauen dreht die Leertaste, sonst pausiert sie. Esc beendet den Bau oder schließt freie Fenster. Wartet jemand auf deine Antwort, bleibt die Uhr stehen.')+
         group(link('Finanzen','account'),link('Forschung','lab'),link('Ansichten','overlays'),link('Werke','region'),link('Vorfertigung','parts'))
   }
 }
 
-// A wide window pushes older windows into a reachable strip instead of burying their title bars.
+// Compare adjacent windows while they fit. Never skip a wide one to reveal an unrelated older one.
 function arrangeDesk() {
   const wins=[...panels.children],area=world.parentElement
   const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight
   if(panels.layoutKey===key) return
   panels.layoutKey=key
-  let tray=$('#deskTray')
-  if(!tray) {
-    tray=document.createElement('nav')
-    tray.id='deskTray'
-    area.append(tray)
-  }
-  tray.replaceChildren()
-  let right=10
+  panels.querySelector('.desk-nav')?.remove()
+  // Keep the construction tools accessible to the left of the newest window.
+  const tools=$('#tools')
+  let left=tools.offsetLeft+tools.offsetWidth+8,hidden=false
   for(const win of wins.reverse()) {
-    const hidden=right>10&&right+win.offsetWidth+98>area.clientWidth
+    hidden||=win!==wins[0]&&left+win.offsetWidth+8>area.clientWidth
     win.classList.toggle('stowed',hidden)
-    if(hidden) {
-      const tab=document.createElement('button')
-      tab.textContent=win.querySelector('.title span').textContent
-      tab.onclick=()=>{panels.append(win);arrangeDesk();refreshPanel(win)}
-      tray.append(tab)
-    } else {
-      if(win.style.left) {
-        win.style.left=Math.max(0,Math.min(area.clientWidth-win.offsetWidth,win.offsetLeft))+'px'
-        win.style.top=Math.max(0,Math.min(area.clientHeight-win.offsetHeight,win.offsetTop))+'px'
-      } else win.style.right=(area.clientWidth<=650?(area.clientWidth-win.offsetWidth)/2:right)+'px'
-      right+=win.offsetWidth+9
-    }
+    if(hidden) continue
+    const room=area.clientWidth-win.offsetWidth
+    if(win.style.top) {
+      win.style.left=Math.max(0,Math.min(room,win.offsetLeft))+'px'
+      win.style.top=Math.max(0,Math.min(area.clientHeight-win.offsetHeight,win.offsetTop))+'px'
+    } else win.style.left=(room>=left+8?left:Math.max(0,room/2))+'px'
+    left=win.offsetLeft+win.offsetWidth+9
   }
-  panels.classList.toggle('crowded',!!tray.children.length)
+  if(!hidden) return
+
+  // Keep the way back in the current window, above the scrolling content.
+  const [current,previous]=wins
+  const destination=previous.querySelector('.title span').textContent
+  const nav=document.createElement('nav')
+  nav.className='desk-nav'
+  nav.innerHTML=button('<span></span>','back')+button(tr('Alle schließen'),'closeAll')
+  nav.querySelector('span').textContent='← '+tr('Zurück')+' · '+destination
+  nav.firstElementChild.setAttribute('aria-description',destination)
+  current.querySelector('.title').after(nav)
 }
 function titleArt(win,id) {
   const keys={

@@ -90,6 +90,12 @@ function baseScale() {
   const {width,height}=camera
   return Math.max(Math.min(width/1580,height/813),Math.min(width/730,height/610,.61))
 }
+
+// Focus a destination in the open part of the map beside the docked windows.
+function focusMap(u,v,zoom,beside=true) {
+  const offset=beside&&!floorPlan&&camera.width>760?Math.min(184,camera.width*.24)/(baseScale()*zoom):0
+  Object.assign(camera,{u:u-offset,v,zoom})
+}
 function projectCamera() {
   const c=camera
   c.scale=baseScale()*c.zoom

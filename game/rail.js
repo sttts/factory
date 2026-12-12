@@ -140,7 +140,7 @@ function railPanel(s) {
 function focusRail() {
   following=null
   const [u,v]=iso(2,railY,1)
-  Object.assign(camera,{u:u+165,v,zoom:.93})
+  focusMap(u,v,.93)
 }
 
 function railAction(s,command,arg,win) {

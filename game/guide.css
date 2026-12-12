@@ -4,6 +4,13 @@
 #guide span { overflow:hidden; text-overflow:ellipsis }
 #guide:is(:hover,:focus-visible) { background:#ffdf86 }
 #guide:active { background:var(--teal) }
+@media (min-width:1100px) {
+  #guide svg { order:-1 }
+  #guide:enabled::before,#counter:enabled:not(.complete)::before {
+    content:attr(data-caption); flex:none; color:#644422; font-size:12px; font-weight:800;
+  }
+  #counter:enabled::before { margin-right:6px }
+}
 @media (max-width:760px) {
   #guide { min-width:42px; padding:3px }
   #guide span { display:none }
@@ -39,6 +46,10 @@
 
 /* Make the live traffic warning a shortcut to its remedy, even on the two-row phone footer. */
 #notice { display:block; min-height:0; border:0; box-shadow:none; background:none; text-align:left; font-weight:650; padding-block:0 }
+#notice:enabled:not(.jam)::before {
+  content:attr(data-caption) " ↗"; margin-right:6px; padding:2px 5px;
+  color:#fffbee; background:#185b55; border-radius:4px; font-size:12px; font-weight:800;
+}
 #notice:disabled { opacity:1; cursor:default; filter:none }
 #notice:enabled:is(.jam,:hover) { background:#fed483 }
 #guide.urgent { background:linear-gradient(#ffdd96,#ff996a) }
