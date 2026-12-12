@@ -110,10 +110,11 @@ function assemblyPanel(s,id) {
   const issue=techIssue(s,tech),job=s.contracts[id]
   const parents=requirements(tech).map(t=>techLink(t,(hasTech(s,t)?'✓ ':'')+techniques[t][0]))
   const internal=ready&&downstream[id].length
-  const blocked=dockMissing(s,id)&&!s.job
-  const actions=ready&&!blocked?group(button('Annehmen · '+orderLabel(job),'accept:'+id,!!s.nextOrder?.tender),
-    button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id,!!s.nextOrder?.tender),
-    internal?button('12 × Eigenbedarf','ownBatch:'+id,!!s.nextOrder?.tender||!batchFits(s,id)):'',
+  const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
+  const taken=quoteTaken(s,job)
+  const actions=ready&&!blocked?group(button((taken?'Angenommen':'Annehmen')+' · '+orderLabel(job),'accept:'+id,taken),
+    button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id),
+    internal?button('12 × Eigenbedarf','ownBatch:'+id,!batchFits(s,id)):'',
     link('Auftrag','order')):''
   const order=ready?actions+reservation(s)+componentStock(s,id):
     group(button(s.research?.id===tech?'Noch '+Math.ceil(s.research.remaining)+' Mon.':'Erforschen · '+mark(cost)+' · '+months+' Mon.','research:'+tech,!!issue),

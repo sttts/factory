@@ -32,7 +32,7 @@ def check_deals(page):
     }""") == [['17:00', '94.5%'], ['4:15', '94.5%'], ['17:00', '94.5%']]
     page.locator('[data-deal="offers"]').click()
     assert page.locator('#win-product').is_visible()
-    assert js('state.job.qty===120 && !state.nextOrder')
+    assert js('state.job.qty===120 && !state.orderQueue.length')
 
     # On a phone a new auction comes into view. The bid button returns to the actual plot.
     page.set_viewport_size({'width': 320, 'height': 480})
@@ -59,6 +59,70 @@ def check_deals(page):
     page.wait_for_function(in_view, arg='auction')
     js("state.time=39;advanceAuction(state);updateUI(true)")
     assert not auction.count() and js('state.money===720')
+
+
+def check_order_menu(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity)
+        state.skills.push(1);showOffer(1);updateUI(true)""")
+    book = page.locator('#win-product')
+    menu = page.locator('#orderMenu')
+    counter = page.locator('#counter')
+    queued = menu.locator('[data-stage=queued]')
+    book.locator('[data-action="accept:1"]').click()
+    book.locator('[data-action="spot:0"]').click()
+    book.locator('[data-action="spot:0"]').click()
+    js('submitTender(state,10);updateUI(true)')
+    assert js('state.job.product===0 && state.orderQueue.length===4')
+    assert '1 aktiv · 4 vorgemerkt' in counter.inner_text()
+    assert not page.locator('#deals [data-deal="next"],#deals [data-deal^="line:"]').count()
+
+    # The only clock outside the menu follows the nearest deadline, even when it is queued.
+    counter.click()
+    assert counter.get_attribute('aria-expanded') == 'true' and queued.count() == 4
+    assert counter.locator('b').inner_text() == queued.first.locator('b').inner_text()
+    assert 'Vorgemerkt' in queued.first.inner_text() and 'Verbindlich' in queued.last.inner_text()
+    assert not queued.last.locator('[data-queue=remove]').count()
+    assert menu.evaluate('m=>[...m.querySelectorAll("button")].every(b=>buttonHelp(b))')
+    queued.first.locator('[data-queue=down]').click()
+    assert js('state.orderQueue[0].spot && state.orderQueue[1].product===1')
+    queued.last.locator('[data-queue=up]').click()
+    queued.first.locator('[data-queue=remove]').click()
+    assert js('state.orderQueue[0].product===1 && state.orderQueue[1].tender && state.orderQueue[2].spot')
+    assert '1 aktiv · 3 vorgemerkt' in counter.inner_text()
+    page.keyboard.press('Escape')
+    assert menu.is_hidden() and book.is_visible() and counter.evaluate('b=>document.activeElement===b')
+    book.locator('[data-action=orderList]').click()
+    assert menu.is_visible()
+    page.locator('header [data-panel=order]').click()
+    assert menu.is_hidden() and page.locator('#win-order').is_visible()
+
+    # Finishing a shipment cannot lose a contract, change the next price or close the list.
+    counter.click()
+    js('state.delivered=state.job.qty;dispatch(state);updateUI(true)')
+    assert '0 aktiv · 3 vorgemerkt' in counter.inner_text()
+    js('state.time+=6;handleMarket(state);updateUI(true)')
+    assert queued.count() == 2 and 'Werkzeugkästen' in menu.locator('[data-stage=active]').inner_text()
+    assert js("state.job.product===1 && state.orderQueue[0].tender")
+    menu.locator('[data-stage=active] button').click()
+    assert menu.is_hidden() and 'Werkzeugkästen' in page.locator('#win-order').inner_text()
+
+    # Everything remains reachable on a small phone, including two identical lots in a long list.
+    js("""panels.replaceChildren();for(let i=0;i<9;i++)selectOrder(state,marketLot(state,0));updateUI(true)""")
+    page.set_viewport_size({'width': 320, 'height': 480})
+    page.wait_for_function("$('#counter').clientWidth>200")
+    counter.click()
+    assert queued.count() == 11
+    assert menu.evaluate("""m=>{
+        const r=m.getBoundingClientRect(),list=m.querySelector('#orderRows')
+        return r.top>=0 && r.bottom<=$('#business').getBoundingClientRect().top &&
+               r.left>=0 && r.right<=innerWidth && list.clientWidth>=list.scrollWidth && list.scrollHeight>list.clientHeight
+    }""")
+    queued.last.locator('[data-queue=remove]').click()
+    assert queued.count() == 10
+    menu.locator('[data-queue=offers]').click()
+    assert book.is_visible() and menu.is_hidden()
 
 
 def check(engine):
@@ -93,13 +157,13 @@ def check(engine):
         assert 'Geschätzter Gewinn' in book.inner_text()
         capture('first')
         click('accept:1')
-        assert js('state.nextOrder.product===1 && state.job.product===0')
+        assert js('state.orderQueue[0].product===1 && state.job.product===0')
         assert book.locator('[data-action="accept:1"]').is_disabled()
         click('spot:0')
-        assert js('state.nextOrder.spot && state.nextOrder.qty===24 && state.job.qty===120')
+        assert js('state.orderQueue[0].product===1 && state.orderQueue[1].spot && state.orderQueue[1].qty===24 && state.job.qty===120')
 
         # Six cards per page keep the complete catalogue usable in the end game.
-        js("""state.skills=products.map((p,i)=>i);state.nextOrder=null;showOffer()""")
+        js("""state.skills=products.map((p,i)=>i);state.orderQueue=[];showOffer()""")
         cards = book.locator('.offer-slip')
         ids = "()=>[...document.querySelectorAll('#win-product [data-offer]')].map(e=>+e.dataset.offer)"
         assert js(ids) == js("""state.contracts.map((o,id)=>{
@@ -132,8 +196,8 @@ def check(engine):
         page.locator('#win-catalog [data-action="reviewOffer:14"]').click()
         assert js(ids)[0] == 14
         click('accept:14')
-        assert js('state.nextOrder.product===14 && state.job.product===0')
-        js('state.job=null;state.nextOrder=null;updateUI(true)')
+        assert js('state.orderQueue[0].product===14 && state.job.product===0')
+        js('state.job=null;state.orderQueue=[];updateUI(true)')
         assert not book.locator('[data-action="accept:14"],[data-action="spot:14"]').count()
         assert 'Baudock fehlt' in cards.first.inner_text()
         for width, height in [(360, 740), (320, 480)]:
@@ -153,6 +217,7 @@ def check(engine):
         page.locator('#win-catalog [data-action="accept:14"]').click()
         assert js('state.job.product===14 && state.money===0')
         check_deals(page)
+        check_order_menu(page)
         assert not errors, errors[:2]
         print(engine.name, 'offers OK')
 

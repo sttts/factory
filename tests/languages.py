@@ -37,6 +37,8 @@ def run(engine):
         original = js('serialize(state)')
         assert js("saveLocal('manual')")
 
+        page.locator('#counter').click()
+
         # Redraw the same open newspaper without mutating its saved articles or losing time.
         for code, tag, build, cans, title in locales:
             js("""tag=>{
@@ -45,7 +47,9 @@ def run(engine):
             }""", tag)
             assert js("document.documentElement.lang") == ('zh-Hans' if code == 'zh' else code)
             assert page.locator('header [data-panel=build]').text_content() == build
-            assert cans in page.locator('#counter').text_content()
+            assert cans in page.locator('#orderRows').text_content()
+            assert cans not in page.locator('#counter').text_content()
+            assert page.locator('#counter strong').text_content() == js("tr('Aufträge')")
             assert page.locator('#win-paper h2').text_content() == title
             assert 'Erna Kroll' in page.locator('#win-paper').text_content()
             assert js('document.documentElement.scrollWidth<=innerWidth')

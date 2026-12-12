@@ -52,7 +52,7 @@ function canAddDoor(s) {
 function guideGoal(s,count=controlledPlants(s),problem=workProblem(s)) {
   const firstJam=problem?.action==='find'&&!s.deliveries&&s.network.holiday==='offen'
   if(problem&&!firstJam) return problem.title
-  if(!s.job&&!s.nextOrder&&!s.autoOrder) return 'Aufträge'
+  if(!s.job&&!s.orderQueue.length&&!s.autoOrder) return 'Aufträge'
   if(count>=magnateGoal) return 'Industriemagnat'
   if(count) return 'Nächste Mehrheit'
   if(!s.deliveries&&s.job) return s.network.holiday==='offen'?'Weihnachtsprämie':'Erste Lieferung'

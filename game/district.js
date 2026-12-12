@@ -322,8 +322,8 @@ function tenderPanel(s) {
   return row('Firmenruf',n.reputation+' / 100')+
     (n.round===t.round?paragraph(n.decision+' Nächste Ausschreibung im '+dateAt(3*(t.round+1))+'.'):
       '<div class="letter"><b>'+t.name+'</b>'+paragraph('Wir benötigen '+t.qty+' '+products[t.product].name+' bis '+dateAt(t.due)+'. Wer uns pünktlich beliefert, ist auch bei der nächsten Vergabe gern gesehen.')+
-      row('Preis pro Stück',unitMark(t.price))+group(...[0,5,10].map(v=>button(v?v+' % Nachlass':'Voller Preis','tenderBid:'+v,!!s.nextOrder)))+'</div>'+
-      paragraph(s.nextOrder?'Der nächste Produktionsplatz ist bereits vergeben.':'Lokale Mitbieter konkurrieren um den Auftrag. Bei Zuschlag ist das Angebot verbindlich.'))+
+      row('Preis pro Stück',unitMark(t.price))+group(...[0,5,10].map(v=>button(v?v+' % Nachlass':'Voller Preis','tenderBid:'+v)))+'</div>'+
+      paragraph('Lokale Mitbieter konkurrieren um den Auftrag. Bei Zuschlag ist das Angebot verbindlich.'))+
     '<hr><b>Kundenkartei</b>'+(clients.join('')||paragraph('Noch keine Aufträge abgerechnet.'))+link('Zum Auftragsbuch','order')
 }
 

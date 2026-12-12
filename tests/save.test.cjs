@@ -10,11 +10,40 @@ test('the first release migrates without rerolling the market, workers, position
   const text=model(`serialize(deserialize(${JSON.stringify(first)}))`)
   const copy=JSON.parse(text)
   assert.equal(copy.format,'factory')
-  assert.equal(copy.version,2)
-  assert.deepEqual(copy.state,JSON.parse(first).state)
+  assert.equal(copy.version,3)
+  assert.deepEqual(copy.state,{...JSON.parse(first).state,orderQueue:[]})
   assert.equal(copy.state.debt,100)
   assert.deepEqual(copy.state.doors,[5,6])
   assert.equal(model(`serialize(deserialize(${JSON.stringify(text)}))`),text)
+})
+
+test('version two upgrades its signed reservation in place with its original price and deadline',()=>{
+  const result=model(`
+    const save=JSON.parse(serialize(startShift()))
+    save.version=2
+    const s=save.state
+    delete s.orderQueue
+    s.nextProduct=0
+    s.nextOrder={...s.contracts[0],price:5.43,tender:true}
+    const copy=deserialize(JSON.stringify(save))
+    selectOrder(copy,marketLot(copy,0))
+    const again=deserialize(serialize(copy))
+    ;[again.orderQueue.length,JSON.stringify(again.orderQueue[0])===JSON.stringify(s.nextOrder),
+      again.orderQueue[1].spot,!('nextOrder' in again),!('nextProduct' in again)]
+  `)
+  assert.deepEqual([...result],[2,true,true,true,true])
+})
+
+test('a malformed or unlearned future order cannot enter a loaded game',()=>{
+  for(const change of ['delete s.orderQueue','s.orderQueue={}','o.qty=-2','o.product=7','o.price=-1',
+    'o.due=null','o.spot="yes"','o.tender=true;o.spot=true','o.internal=true']) {
+    assert.throws(()=>model(`
+      const s=startShift(),o={...s.contracts[0]}
+      s.orderQueue.push(o)
+      ${change}
+      deserialize(serialize(s))
+    `),/Dateiformat/)
+  }
 })
 
 test('paused sessions preserve their camera, overlay and in-progress simulation',()=>{

@@ -1,7 +1,7 @@
 'use strict'
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
-const saveVersion=2
+const saveVersion=3
 const quoteFields=['stock','prices','materials','available','contracts']
 const mapModes=['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze']
 
@@ -47,7 +47,13 @@ function migrateFirstEdition(s,fail) {
   s.posts??=Array.from({length:9},(_,i)=>i)
   s.replacement??=true
 }
-const migrations={1:migrateFirstEdition}
+function migrateSecondEdition(s) {
+  // The old nextProduct field only mirrored the signed offer. Keep its original terms.
+  s.orderQueue=s.nextOrder==null?[]:[s.nextOrder]
+  delete s.nextOrder
+  delete s.nextProduct
+}
+const migrations={1:migrateFirstEdition,2:migrateSecondEdition}
 
 function deserialize(text) {
   return decodeSave(text).state
@@ -114,6 +120,14 @@ function validateState(s,fail) {
   if (lists.some(k=>!Array.isArray(s[k]))||s.presses.length!==2||!s.news.length||
       !s.workers.length||s.workers.length>2000||s.objects.length>800||s.lines.length>160) fail()
   if (!s.doors.every(n=>doors.includes(n))||!s.doors.includes(5)||!s.skills.every(product)) fail()
+  if(!Array.isArray(s.orderQueue)) fail()
+  for(const order of s.orderQueue) {
+    if(!order||!s.skills.includes(order.product)||!Number.isSafeInteger(order.qty)||order.qty<1||
+       !Number.isFinite(order.price)||order.price<0||!Number.isSafeInteger(order.due)||order.due<0||
+       typeof order.name!=='string'||!order.name||order.since!=null&&(!Number.isFinite(order.since)||order.since<0)) fail()
+    for(const key of ['internal','spot','tender']) if(order[key]!==undefined&&typeof order[key]!=='boolean') fail()
+    if(order.internal&&(!order.spot||order.price!==0)||order.spot&&order.tender) fail()
+  }
   if(s.foundingProduct!==undefined&&(!Object.hasOwn(startingIndustries,s.foundingProduct)||!s.skills.includes(s.foundingProduct))) fail()
   // Older deadlines have no acknowledgement. Present them on the next visit.
   for(const c of s.checks) {
@@ -150,7 +164,7 @@ function validateState(s,fail) {
     if(n.project!=null&&!technique(n.project)||n.completed!=null&&!technique(n.completed)) fail()
     if(n.idea!=null&&n.idea!==-1&&!product(n.idea)) fail()
   }
-  for(const o of [s.job,s.nextOrder,s.purchase,...s.contracts]) if(o&&!product(o.product)) fail()
+  for(const o of [s.job,s.purchase,...s.contracts]) if(o&&!product(o.product)) fail()
   s.fittings??=originalFurniture()
   if(Array.isArray(s.fittings)&&s.fittings.length===5) s.fittings.push(...originalFurniture().slice(5))
   const extra=count(s,'buffer')*rackSize

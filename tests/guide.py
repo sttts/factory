@@ -182,7 +182,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert primary.get_attribute('data-action') == 'followGoal:compare'
     primary.click()
     assert page.locator('#win-product [data-action="offerSort:profit"]').get_attribute('aria-pressed') == 'true'
-    assert js('state.money') == before and not js('state.nextOrder')
+    assert js('state.money') == before and not js('state.orderQueue.length')
 
     # A missing dock overrides growth advice. All entry points lead to the same remedy.
     js("""panels.replaceChildren();state.skills.push(14);state.job=state.contracts[14];

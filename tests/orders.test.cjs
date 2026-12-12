@@ -23,7 +23,7 @@ test('purchase quotes, automation and the invoice agree at whole-mark boundaries
   assert.deepEqual([...result],[7,7,10,.8,0,50,50,55,0])
 })
 
-test('a reservation replaced in the five-second changeover never queues a phantom job',()=>{
+test('accepting during changeover preserves the queue and activates each order only once',()=>{
   const result=model(`
     const trials=[]
     for(const tender of [false,true]) {
@@ -35,11 +35,88 @@ test('a reservation replaced in the five-second changeover never queues a phanto
       selectOrder(s,marketLot(s,2))
       s.time+=6
       handleMarket(s)
-      trials.push(s.job.product,s.nextOrder,s.nextProduct)
+      trials.push(s.job.product,s.orderQueue.length,s.orderQueue[0].product)
+      s.delivered=s.job.qty
+      dispatch(s)
+      s.time+=6
+      handleMarket(s)
+      trials.push(s.job.product,s.orderQueue.length)
     }
     trials
   `)
-  assert.deepEqual([...result],[2,null,null,1,null,null])
+  assert.deepEqual([...result],[1,1,2,2,0,1,1,2,2,0])
+})
+
+test('monthly quotes are unique, spot lots repeat and binding jobs can move but cannot be dropped',()=>{
+  const result=model(`
+    let s=startShift()
+    s.skills.push(1)
+    const quote=s.contracts[1]
+    selectOrder(s,quote)
+    selectOrder(s,{...quote})
+    submitTender(s,10)
+    selectOrder(s,marketLot(s,0))
+    selectOrder(s,marketLot(s,0))
+    const [regular,binding,spot,other]=s.orderQueue
+    editOrder(s,binding,'remove')
+    editOrder(s,binding,'up')
+    editOrder(s,regular,'down')
+    editOrder(s,spot,'remove')
+    editOrder(s,spot,'remove')
+    const position=s.orderQueue[2]===other
+    s=deserialize(serialize(s))
+    const queued=s.orderQueue.map(o=>o.tender?'bid':o.spot?'spot':'quote')
+    s.autoOrder=false
+    s.month=12
+    s.time=s.month*MONTH
+    const steps=[]
+    while(s.job) {
+      s.delivered=s.job.qty
+      dispatch(s)
+      s.time+=6
+      handleMarket(s)
+      steps.push(s.job?.name||'idle')
+      if(s.job?.name===quote.name&&(s.job.price!==quote.price||s.job.due!==quote.due)) throw Error('terms changed')
+    }
+    ;[position,queued.join(','),steps.join(','),[binding.name,quote.name,other.name,'idle'].join(','),s.orderQueue.length]
+  `)
+  const [position,queue,delivered,expected,remaining]=result
+  assert.ok(position)
+  assert.equal(queue,'bid,quote,spot')
+  assert.equal(delivered,expected)
+  assert.equal(remaining,0)
+})
+
+test('a live shift finishes the queue across a product switch with automation off',()=>{
+  const result=model(`
+    let s=startShift()
+    buildDoor(s,6)
+    s.skills.push(1)
+    s.autoOrder=false
+    selectOrder(s,marketLot(s,0))
+    selectOrder(s,marketLot(s,1))
+    const receipts=[]
+    for(let i=0;i<60*360&&!s.lost;i++) {
+      tick(s)
+      if(s.deliveries===receipts.length) continue
+      receipts.push(s.product+'/'+s.lastBill.qty)
+      if(s.deliveries===1) s=deserialize(serialize(s))
+    }
+    ;[receipts.join(','),s.totalSales,s.job,s.orderQueue.length,s.lost]
+  `)
+  assert.deepEqual([...result],['0/120,0/24,1/24',168,null,0,false])
+})
+
+test('internal capacity is reserved across the full queue and released on cancellation',()=>{
+  const result=model(`
+    const s=startShift()
+    s.skills.push(20)
+    for(let i=0;i<4;i++) companyOrder(s,20)
+    const count=s.orderQueue.length,full=!batchFits(s,20)
+    editOrder(s,s.orderQueue[1],'remove')
+    ;[count,full,batchFits(s,20),deserialize(serialize(s)).orderQueue.length]
+  `)
+  assert.deepEqual([...result],[3,true,true,2])
 })
 
 test('reserved shipbuilding waits for the dock without buying materials or winning further tenders',()=>{

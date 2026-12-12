@@ -176,7 +176,7 @@
   <footer>
     <nav id="business">
       <button id="earlierDeals" hidden>‹</button>
-      <div id="deals"><button id="counter" data-deal="order"></button></div>
+      <div id="deals"><button id="counter" data-deal="order" aria-haspopup="dialog" aria-controls="orderMenu" aria-expanded="false"></button></div>
       <button id="laterDeals" hidden>›</button>
     </nav>
     <button id="guide" data-panel="guide" aria-label="Nächstes Ziel"></button>
@@ -192,6 +192,11 @@
     <button id="audio" aria-pressed="false">Ton aus</button>
     <button data-panel="help" aria-label="Hilfe">?</button>
   </footer>
+  <section id="orderMenu" hidden role="dialog" aria-labelledby="orderMenuTitle">
+    <div class="title"><span id="orderMenuTitle"></span><button data-queue="close">×</button></div>
+    <div id="orderRows"></div>
+    <div class="order-links"><button data-queue="book"></button><button data-queue="offers"></button></div>
+  </section>
   <dialog id="decisionDesk"></dialog>
   <dialog id="games" aria-labelledby="gamesTitle">
     <div class="title"><strong id="gamesTitle"></strong><button id="leaveGames">×</button></div>

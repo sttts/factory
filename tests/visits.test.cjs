@@ -59,10 +59,9 @@ test('a counteroffer creates a binding job and market sales wait for actual deli
     const first=signVisit(s,15),counter=s.visit.counter
     const terms=visitTerms(s)
     const second=signVisit(s,counter),again=signVisit(s,counter)
-    const j=s.nextOrder
+    const j=s.orderQueue.shift()
     const before=marketShare(s,0).own
     s.job=j
-    s.nextOrder=null
     s.delivered=j.qty
     dispatch(s)
     ;[first,counter>0,second,again,j.tender,j.price>terms.price,j.name===sites[1].name,before,marketShare(s,0).own,s.accounts[0].amount===Math.round(j.price*j.qty)]
@@ -179,7 +178,7 @@ test('blocked stairs keep the director at home and a second rejected bid ends th
     advanceVisits(s,30)
     signVisit(s,15)
     signVisit(s,15)
-    ;[blocked,s.visit.result.type,signVisit(s,0),bribeContact(s),!!s.nextOrder,validateVisits(s)]
+    ;[blocked,s.visit.result.type,signVisit(s,0),bribeContact(s),!!s.orderQueue.length,validateVisits(s)]
   `)
   assert.deepEqual([...values],[true,'refused',false,false,false,true])
 })

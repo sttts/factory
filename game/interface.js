@@ -230,6 +230,7 @@ function act(win,action) {
       break
     }
     case 'vendor': s.vendor=n; break
+    case 'orderList': showOrders(); break
     case 'accept': selectOrder(s,s.contracts[n]); break
     case 'spot': selectOrder(s,marketLot(s,n)); break
     case 'extend': extendContract(s); break
@@ -431,6 +432,7 @@ function updateUI(force=false) {
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   const notice=$('#notice')
   const locked=!!(floorPlan||state.lost)
+  if(locked) closeOrders()
   if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=locked
   notice.disabled=!!(locked||building||saveWarning||state.incident)
   if(floorPlan) {
@@ -669,6 +671,7 @@ window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(registry.open||games.open||decisionDesk.open||e.target===document.getElementById('language')) return
+  if(orderKeys(e)) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return

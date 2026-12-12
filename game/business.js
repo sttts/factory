@@ -22,27 +22,48 @@ function deliveryClock(trip) {
   return {left,duration:loadingSeconds+distance/vehicles[type].speed}
 }
 
+function dealTiming(s,end,start) {
+  if(end==null) return {left:null,duration:null}
+  const left=motionSeconds(Math.max(0,end-s.time))
+  return {left,duration:Math.max(left,motionSeconds(end-start))}
+}
+
+// Each line has one entry from acceptance through pickup, including a loaded truck at the side gate.
+function orderEntries(s) {
+  const entries=[]
+  const add=(order,stage,done,line)=>{
+    const end=order.spot||order.due==null?null:(order.due+1)*MONTH
+    entries.push({order,stage,done,line,...dealTiming(s,end,orderSince(order))})
+  }
+  if(s.job) add(s.job,'active',s.delivered)
+  for(const l of s.lines) if(l.remaining) add(l,'active',l.qty-l.remaining,l.id)
+  for(const c of s.freight||[]) add(c,'pickup',c.qty,c.line)
+  for(const order of s.orderQueue) add(order,'queued',0)
+  return entries
+}
+
+// The strip shows the closest contractual deadline, including work still waiting for a free line.
+function orderSummary(s,entries) {
+  let first=null
+  for(const entry of entries) if(entry.left!==null&&(!first||entry.left<first.left)) first=entry
+  const queued=s.orderQueue.length
+  return {key:'order',title:'Aufträge',panel:'order',left:first?.left??null,duration:first?.duration??null,
+    detail:(entries.length-queued)+' aktiv · '+queued+' vorgemerkt'}
+}
+
 // Only the interface applies the player's game speed to the remaining seconds.
-function businessItems(s) {
-  const items=[]
+function businessItems(s,entries=orderEntries(s)) {
+  const items=[orderSummary(s,entries)]
   const timed=(key,title,detail,panel,left,duration,id)=>{
     items.push({key,title,detail,panel,left,duration,id})
   }
   const add=(key,title,detail,panel,end=null,start=null,id)=>{
-    const left=end===null?null:motionSeconds(Math.max(0,end-s.time))
-    const duration=start===null?null:Math.max(left,motionSeconds(end-start))
+    const {left,duration}=dealTiming(s,end,start)
     timed(key,title,detail,panel,left,duration,id)
-  }
-
-  // Dispatch is on time through the last day of the promised month. Spot sales and in-house batches have no deadline.
-  const order=(key,title,detail,job,id)=>{
-    const end=job.spot?null:(job.due+1)*MONTH
-    add(key,title,detail,id?'object':'order',end,job.spot?null:orderSince(job),id)
   }
   const product=job=>job.qty+' × '+products[job.product].name
   const material=(qty,id)=>qty+' × '+products[id].material
-  const n=s.network,a=n.auction,v=s.visit,j=s.job,q=s.nextOrder
-  if(j) order('order','Auftrag',s.delivered+' / '+j.qty+' '+products[j.product].name+' · '+j.name,j)
+  const n=s.network,a=n.auction,v=s.visit
 
   // Keep active negotiations ahead of standing offers. A seller's counteroffer has no expiry.
   if(a) add('auction','Bieterrennen',(a.leader?'Überboten':'Führend')+' · '+mark(a.price)+' · '+addresses[a.id].town,
@@ -59,25 +80,13 @@ function businessItems(s) {
     else if(p.counter) add('plant:'+p.id,'Gegenangebot',mark(p.counter)+' · '+sites[p.id].name,'plant',null,null,p.id)
   }
   if(n.holiday==='offen') add('holiday','Weihnachtsprämie',Math.min(s.delivered,24)+' / 24 · +32 M','order',2*MONTH,0)
-  if(q) order('next','Vorgemerkt',product(q)+' · '+q.name,q)
 
-  // Only surface bids the player can still act on. Market quotes change monthly, tender rounds every third month.
-  if(!q?.tender) {
-    const offer=s.contracts[s.skills[0]]
-    const detail=s.skills.length===1?product(offer)+' · '+offer.name:s.skills.length+' Produkte'
-    add('offers','Angebote',detail,'product',(s.month+1)*MONTH,s.month*MONTH)
-  }
-  if(!q) {
-    const t=tenderFor(s)
-    if(n.round!==t.round) add('tender','Ausschreibungen',product(t)+' · '+t.name,'tender',(t.round+1)*3*MONTH,t.round*3*MONTH)
-  }
-  for(const line of s.lines) if(line.remaining) {
-    const detail=(line.qty-line.remaining)+' / '+line.qty+' '+products[line.product].name+' · '+line.customer
-    order('line:'+line.id,'Linie '+line.id,detail,line,line.id)
-  }
-  for(const cargo of s.freight||[]) {
-    order('line:'+cargo.line,'Seitentor','Linie '+cargo.line+' · '+product(cargo),cargo)
-  }
+  // Offers remain available even with binding orders on the books.
+  const offer=s.contracts[s.skills[0]]
+  const detail=s.skills.length===1?product(offer)+' · '+offer.name:s.skills.length+' Produkte'
+  add('offers','Angebote',detail,'product',(s.month+1)*MONTH,s.month*MONTH)
+  const tender=tenderFor(s)
+  if(n.round!==tender.round) add('tender','Ausschreibungen',product(tender)+' · '+tender.name,'tender',(tender.round+1)*3*MONTH,tender.round*3*MONTH)
 
   // Keep the cash calendar reachable until outstanding sales are actually paid.
   if(s.accounts.length) {

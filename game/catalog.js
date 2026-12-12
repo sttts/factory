@@ -105,9 +105,16 @@ function componentFor(id,type) {
   return part
 }
 function stores(s,id) {return s.components?.[id]||0}
+function reservedComponents(s) {
+  const amounts=new Map()
+  for(const order of [s.job,...s.orderQueue]) if(order?.internal) {
+    const id=order.product
+    amounts.set(id,(amounts.get(id)||0)+order.qty)
+  }
+  return amounts
+}
 function batchFits(s,id) {
-  const running=s.job?.internal&&s.job.product===id?s.job.qty:0
-  return stores(s,id)+running+12<=partCapacity
+  return stores(s,id)+(reservedComponents(s).get(id)||0)+12<=partCapacity
 }
 function validateComponents(s,fail) {
   if(s.components!==undefined) {
@@ -116,11 +123,10 @@ function validateComponents(s,fail) {
       if(!Number.isInteger(+id)||String(+id)!==id||!downstream[id]?.length||!Number.isInteger(n)||n<0||n>partCapacity) fail()
     }
   }
-  for(const order of [s.job,s.nextOrder]) if(order?.internal) {
+  for(const order of [s.job,...s.orderQueue]) if(order?.internal) {
     if(order.qty!==12||!downstream[order.product]?.length||!s.skills.includes(order.product)) fail()
-    const reserve=order===s.nextOrder&&s.job?.internal&&s.job.product===order.product?12:0
-    if(stores(s,order.product)+order.qty+reserve>partCapacity) fail()
   }
+  for(const [id,n] of reservedComponents(s)) if(stores(s,id)+n>partCapacity) fail()
 }
 function companyOrder(s,id) {
   if(!s.skills.includes(id)||!downstream[id].length||!batchFits(s,id)) return

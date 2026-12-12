@@ -6,11 +6,11 @@
 #business > button:disabled { filter:none; opacity:1; color:#ac9164 }
 #deals { overflow:auto hidden; scrollbar-width:none; scroll-snap-type:x mandatory; overscroll-behavior-x:contain }
 #deals::-webkit-scrollbar { display:none }
+#deals button,.order-slip { --bar:#168977; --label:#155951; position:relative; font-variant-numeric:tabular-nums }
 #deals button {
-  position:relative; flex:0 0 calc(100% / var(--visible,1)); min-width:0; padding:3px 8px 9px;
+  flex:0 0 calc(100% / var(--visible,1)); min-width:0; padding:3px 8px 9px;
   border:0; border-right:1px solid #aa8558; gap:5px; scroll-snap-align:start; container-type:inline-size;
-  font-variant-numeric:tabular-nums; white-space:nowrap; line-height:1.15;
-  --bar:#168977; --label:#155951;
+  white-space:nowrap; line-height:1.15;
 }
 #deals button:last-child { border:0 }
 #deals button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
@@ -20,13 +20,13 @@
 #deals strong { font-size:14px }
 #deals small { margin-top:2px; font-size:12px; font-weight:650; color:#4e412e }
 #deals b { float:right; margin-left:3px; font-size:13px; color:var(--label) }
-#deals i {
+#deals i,.order-slip i {
   position:absolute; bottom:4px; left:7px; right:7px; height:5px; border-radius:3px;
   background:linear-gradient(to right,var(--bar) var(--left),#d4c199 var(--left)); box-shadow:inset 0 1px #452f2440;
 }
-#deals [data-tone=soon] { --bar:#df8508; --label:#934d00 }
-#deals [data-tone=late] { --bar:#cc3923; --label:#a62718 }
-#deals [data-tone=open] i { display:none }
+:is(#deals,#orderRows) [data-tone=soon] { --bar:#df8508; --label:#934d00 }
+:is(#deals,#orderRows) [data-tone=late] { --bar:#cc3923; --label:#a62718 }
+:is(#deals,#orderRows) [data-tone=open] i { display:none }
 #deals [data-tone=open] { padding-bottom:3px }
 @container (max-width:198px) {
   #deals :is(canvas,svg) { width:24px; height:22px }
@@ -58,4 +58,53 @@
   #deals i { bottom:2px; height:4px }
   #deals small { margin-top:0 }
   #deals :is(canvas,svg) { width:24px; height:22px }
+}
+
+/* A compact stack of illustrated order slips above the clocks. */
+#counter strong::after { content:" ▴"; color:#136459 }
+#counter[aria-expanded=true] { background:linear-gradient(#a7ecdb,#52caba) }
+#counter[aria-expanded=true] strong::after { content:" ▾" }
+#orderMenu:not([hidden]) {
+  display:flex; flex-direction:column; position:fixed; z-index:20; width:min(440px,100vw - 10px);
+  border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:var(--paper);
+  box-shadow:3px 4px #172b3b73,0 6px 13px #322c222b; font-size:14px;
+}
+#orderMenu .title { flex:none; cursor:default; gap:7px; padding:4px 6px; font-size:18px }
+#orderMenu .title span { flex:1 }
+#orderMenu .title canvas { width:32px; height:27px }
+#orderMenu .title button { width:30px; min-height:28px }
+#orderMenu button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
+#orderRows {
+  max-height:56dvh; overflow:auto; overscroll-behavior:contain; padding:6px; scrollbar-width:thin;
+  background:linear-gradient(105deg,#ffedc8,#efd5a2); text-align:center
+}
+#orderRows article {
+  display:flex; background:#fffbee; border:1px solid #99754c; border-left:4px solid #137268;
+  border-radius:4px; box-shadow:1px 2px #8c684c3d; overflow:hidden
+}
+#orderRows article + article { margin-top:5px }
+#orderRows [data-stage=queued] { border-left:4px double #936130 }
+.order-slip {
+  flex:1; text-align:left; gap:7px; padding:5px 6px 12px; line-height:1.2; min-width:0;
+  background:transparent; border:0; border-radius:0; box-shadow:none; overflow-wrap:anywhere
+}
+.order-slip img { width:40px; height:40px; object-fit:contain; flex:none }
+.order-slip span { flex:1; min-width:0 }
+.order-slip small { display:block; font-size:12px; font-weight:600; color:#64462e; margin-top:2px }
+.order-slip small:last-child { color:#126459 }
+.order-slip b { font-size:13px; color:var(--label); align-self:flex-start; max-width:32% }
+.order-slip[data-tone=open] { padding-bottom:6px }
+.order-controls { display:grid; grid-template-columns:repeat(2,34px); gap:3px; padding:4px; align-self:center }
+.order-controls button { font:900 20px/1 system-ui; padding:0; min-height:32px }
+.order-controls [data-queue=remove] { grid-column:1/-1; color:#a12512; font-size:19px }
+.order-links { display:flex; flex:none; gap:6px; padding:6px; border-top:1px solid #aa8558 }
+.order-links button { flex:1; min-width:0; overflow-wrap:anywhere; min-height:34px }
+.order-links [data-queue=offers]:not(:hover) { background:linear-gradient(#a7ecdb,#52caba) }
+.window button.reserved { width:100%; justify-content:space-between; text-align:left; font-weight:600 }
+.window button.reserved:hover { background:#ffda84 }
+@media (max-width:400px) {
+  .order-slip { gap:3px; font-size:13px; display:grid; grid-template-columns:30px 1fr; padding-inline:4px }
+  .order-slip img { width:30px; height:32px }
+  .order-slip b { grid-column:2; max-width:none }
+  .order-slip b:empty { display:none }
 }

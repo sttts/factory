@@ -79,10 +79,10 @@ test('an internal order cannot exceed its shelf capacity including in-flight ord
     companyOrder(s,20)
     companyOrder(s,20)
     const normal=deserialize(serialize(s))
-    s.nextOrder={...s.job}
+    s.orderQueue.push({...s.job})
     let invalid=false
     try {deserialize(serialize(s))} catch {invalid=true}
-    ;[normal.job.internal,!normal.nextOrder,invalid]
+    ;[normal.job.internal,!normal.orderQueue.length,invalid]
   `)
   assert.deepEqual([...restored],[true,true,true])
 })

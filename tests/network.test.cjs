@@ -138,12 +138,12 @@ test('Christmas premium, tender and reputation depend on actual deliveries and p
     }
     submitTender(a,0)
     submitTender(b,10)
-    const name=b.nextOrder.name
+    const name=b.orderQueue[0].name
     selectOrder(b,marketLot(b,0))
     ;[a.network.holiday,b.network.holiday,b.ledger.filter(l=>l.reason.includes('Weihnachtsprämie')).length,
-      !!a.nextOrder,b.nextOrder.tender,b.nextOrder.name===name]
+      !!a.orderQueue.length,b.orderQueue[0].tender,b.orderQueue[0].name===name,b.orderQueue[1].spot]
   `)
-  assert.deepEqual([...r],['verpasst','geliefert',1,false,true,true])
+  assert.deepEqual([...r],['verpasst','geliefert',1,false,true,true,true])
 })
 
 test('a land sale may not isolate the second row, invalid trips are rejected and older saves migrate',()=>{

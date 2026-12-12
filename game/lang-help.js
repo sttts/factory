@@ -1,6 +1,14 @@
 'use strict'
 
 registerLocale(`
+Angenommen|Accepted|Acceptée|Accettato|Aceptado|受注済み|已接受
+{0} aktiv|{0} active|{0} en cours|{0} in corso|{0} en curso|進行中 {0}|进行中 {0}
+{0} vorgemerkt|{0} queued|{0} en attente|{0} in coda|{0} en cola|予約 {0}|待生产 {0}
+In Produktion|In production|En production|In produzione|En producción|生産中|生产中
+Verbindlich|Binding|Ferme|Vincolante|En firme|確定済み|已签约
+Keine Aufträge|No orders|Aucune commande|Nessun ordine|Sin pedidos|注文なし|暂无订单
+Überfällig|Overdue|En retard|In ritardo|Con retraso|期限切れ|已逾期
+Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.|New orders go to the end of the list. The delivery clock starts when you accept.|Les nouvelles commandes vont en fin de liste. Le délai court dès l’acceptation.|I nuovi ordini vanno in fondo alla lista. Il tempo decorre dall’accettazione.|Los pedidos nuevos van al final de la lista. El plazo empieza al aceptarlos.|新しい注文は列の最後に加わります。納期は受注時から数えます。|新订单排在队尾。交货期限从接单时开始计算。
 Restzeit|Time left|Temps restant|Tempo rimasto|Tiempo restante|残り時間|剩余时间
 Auktion|Auction|Enchères|Asta|Subasta|競売|竞拍
 Prämie|Bonus|Prime|Premio|Prima|ボーナス|奖金
@@ -13,6 +21,10 @@ Spiel pausiert|Game paused|Jeu en pause|Gioco in pausa|Juego en pausa|一時停�
 `)
 
 registerDialogHelp(`
+orderList|Zeigt alle Aufträge und ihre Reihenfolge. Die Uhr zeigt die nächste Lieferfrist.|View all orders and adjust their sequence. The clock shows the nearest deadline.|Consulte et réorganise les commandes. Le compteur indique la prochaine échéance.|Consulta e riordina gli ordini. Il timer indica la scadenza più vicina.|Consulta y ordena los pedidos. El reloj marca la próxima entrega.|注文一覧で順番を変更できます。時計は直近の納期を示します。|查看全部订单并调整顺序。时钟显示最近的交货期限。
+queue:up|Verschiebt den Auftrag um einen Platz nach vorn.|Move the order up one place.|Avance la commande d’une place.|Anticipa l’ordine di una posizione.|Adelanta el pedido un puesto.|注文を1つ前に移動します。|将订单前移一位。
+queue:down|Verschiebt den Auftrag um einen Platz nach hinten.|Move the order down one place.|Recule la commande d’une place.|Posticipa l’ordine di una posizione.|Retrasa el pedido un puesto.|注文を1つ後ろに移動します。|将订单后移一位。
+queue:remove|Entfernt diese Vormerkung aus der Liste.|Remove this order from the queue.|Retire cette commande de la file.|Rimuovi questo ordine dalla coda.|Quita este pedido de la cola.|この予約を取り消します。|取消这项预订。
 earlierDeals|Blättere nach links zu den vorherigen Geschäften.|Scroll left to the previous deals.|Afficher les affaires précédentes à gauche.|Scorri a sinistra per le operazioni precedenti.|Desplázate a la izquierda para ver las operaciones anteriores.|左にスクロールして前の取引を表示します。|向左翻看前面的交易。
 laterDeals|Blättere nach rechts zu weiteren Geschäften.|Scroll right for more deals.|Afficher les affaires suivantes à droite.|Scorri a destra per altre operazioni.|Desplázate a la derecha para ver más operaciones.|右にスクロールして次の取引を表示します。|向右翻看更多交易。
 panel:plant|Prüfe das Gebot und das Gegenangebot des Nachbarwerks.|Review the bid and the other factory’s counteroffer.|Vérifie l’offre et la contre-offre de l’usine voisine.|Controlla l’offerta e la controfferta della fabbrica vicina.|Revisa la oferta y la contraoferta de la fábrica vecina.|近隣工場への買収提案と対案を確認します。|查看收购报价和邻厂的还价。

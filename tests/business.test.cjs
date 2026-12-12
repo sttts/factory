@@ -22,27 +22,29 @@ test('the first order lasts through its due month and older saves keep the same 
   assert.deepEqual([...result],['order:1076','holiday:236','offers:116','tender:356','purchase:4',1080,120,480,0])
 })
 
-test('a reservation hides blocked bids and is replaced by the live order after pickup',()=>{
+test('one summary tracks the nearest deadline while bids and spot lots remain available',()=>{
   const result=model(`
     let s=startShift()
     s.time=15
     selectOrder(s,marketLot(s,0))
     const spot=businessItems(s)
-    s.nextOrder=null
     submitTender(s,10)
     s=deserialize(serialize(s))
     const booked=businessItems(s)
+    const contracts=orderEntries(s)
     s.delivered=s.job.qty
     dispatch(s)
     s.time+=6
     handleMarket(s)
     const active=businessItems(s)
     const receipt=active.find(t=>t.key==='cash')
-    ;[spot.find(t=>t.key==='next').left,spot.some(t=>t.key==='tender'),spot.some(t=>t.key==='offers'),
-      booked.find(t=>t.key==='next').duration,booked.some(t=>t.key==='offers'),active[0].key,active[0].duration,
-      active.some(t=>t.key==='next'),receipt.left,receipt.duration,receipt.panel]
+    ;[contracts[1].left,spot.some(t=>t.key==='tender'),spot.some(t=>t.key==='offers'),
+      booked[0].duration,booked.some(t=>t.key==='offers'),active[0].key,active[0].duration,
+      active.some(t=>t.key==='next'),receipt.left,receipt.duration,receipt.panel,
+      booked[0].detail,active[0].detail,s.job.spot,s.orderQueue[0].tender,booked.some(t=>t.key==='next')]
   `)
-  assert.deepEqual([...result],[null,false,true,900,false,'order',900,false,36,60,'account'])
+  assert.deepEqual([...result],[null,true,true,900,true,'order',900,false,36,60,'account',
+    '1 aktiv · 2 vorgemerkt','1 aktiv · 1 vorgemerkt',true,true,false])
 })
 
 test('a side line stays on the same contract until pickup and a waiting supplier loses its arrival timer',()=>{
@@ -51,15 +53,16 @@ test('a side line stays on the same contract until pickup and a waiting supplier
     s.time=10
     const lot={product:0,customer:customers[0],qty:24,due:3,since:4}
     s.lines.push({...lot,id:2,remaining:9})
-    const line=businessItems(s).find(t=>t.key==='line:2')
+    const line=orderEntries(s).find(t=>t.line===2)
     s.lines[0].remaining=0
     s.freight=[{...lot,line:2,elapsed:0}]
     const items=businessItems(s)
-    const gate=items.find(t=>t.key==='line:2'),truck=items.find(t=>t.key==='purchase')
-    ;[line.panel,line.id,line.detail.startsWith('15 / 24'),gate.panel,gate.left,gate.duration,
-      line.duration===gate.duration,truck.title,truck.left]
+    const gate=orderEntries(s).find(t=>t.line===2),truck=items.find(t=>t.key==='purchase')
+    ;[line.stage,line.line,line.done,gate.stage,gate.left,gate.duration,
+      line.duration===gate.duration,truck.title,truck.left,items[0].detail,items[0].left,
+      items.some(t=>t.key.startsWith('line:'))]
   `)
-  assert.deepEqual([...result],['object',2,true,'order',440,464,true,'Wareneingang',null])
+  assert.deepEqual([...result],['active',2,15,'pickup',440,464,true,'Wareneingang',null,'2 aktiv · 0 vorgemerkt',440,false])
 })
 
 test('auction extensions, counteroffers and appointments keep their own targets and clocks',()=>{

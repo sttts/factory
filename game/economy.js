@@ -62,7 +62,7 @@ function company(product=0) {
     network:newNetwork(),month:0, seed:112350, revenue:0, expenses:0, totalSales:0, deliveries:0,
     product, foundingProduct:product, stock:products.map(()=>0), autoBuy:true,
     purchase:{cost:Math.ceil(cost*qty),qty,product,vendor:0,arrives:2},
-    contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, autoOrder:true,
+    contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, orderQueue:[], autoOrder:true,
     sales:[], ledger:[], money:200, accounts:[], debt:0, credit:null, missed:0,
     cashflow:{since:0,days:[]},
     demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
@@ -275,9 +275,6 @@ function orderMaterials(s,qty,product=s.product) {
 
 function startJob(s,job) {
   if (s.job || !s.skills.includes(job.product)) return
-
-  // Starting during the loading break also replaces the old reservation.
-  s.nextProduct=s.nextOrder=null
   s.product=job.product
   s.job={since:s.time,...job}
   s.delivered=0
@@ -317,8 +314,8 @@ function handleMarket(s) {
     announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.')
   }
   if (!s.job&&s.time-s.lastShipment>5) {
-    if (s.nextOrder) startJob(s,{...s.nextOrder,due:Math.max(s.month+3,s.nextOrder.due)})
-    else if (s.autoOrder&&!dockMissing(s,s.product)) startJob(s,s.contracts[s.product])
+    if (s.orderQueue.length) startJob(s,s.orderQueue.shift())
+    else if (s.autoOrder&&!dockMissing(s,s.product)) startJob(s,automaticOrder(s,s.product))
   }
   if (s.job&&(useJit(s)||s.stock[s.product]<16)) {
     replenish(s,s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)))
@@ -421,12 +418,39 @@ function forecastCash(s) {
 function marketLot(s,i) {
   return {name:'Freier Markt',qty:24,price:s.prices[i],due:s.month,product:i,spot:true}
 }
+
+// A monthly quote belongs to one line. Spot lots and separate negotiations can repeat.
+function quoteTaken(s,quote) {
+  const same=j=>j&&!j.spot&&!j.tender&&j.product===quote.product&&j.name===quote.name&&
+    j.qty===quote.qty&&j.due-(j.extended?3:0)===quote.due
+  return same(s.job)||s.orderQueue.some(same)||
+    s.lines.some(l=>!l.spot&&l.product===quote.product&&l.accepted===s.month)
+}
+function automaticOrder(s,id) {
+  const quote=s.contracts[id]
+  return quoteTaken(s,quote)?marketLot(s,id):quote
+}
+
 function selectOrder(s,order) {
-  if(s.nextOrder?.tender||!s.skills.includes(order.product)||s.lost) return
-  if(!s.job) return startJob(s,order)
-  s.nextProduct=order.product
-  s.nextOrder={...order,since:s.time}
-  announce(s,'Vorgemerkt für die nächste Serie · '+products[order.product].name)
+  if(!order||s.lost||!s.skills.includes(order.product)) return
+  if(!order.spot&&!order.tender&&quoteTaken(s,order)) return
+  if(!s.job&&!s.orderQueue.length) return startJob(s,order)
+
+  // Keep the agreed price and deadline even across a market refresh or a loading break.
+  s.orderQueue.push({...order,since:s.time})
+  announce(s,'Vorgemerkt · '+products[order.product].name+' · '+s.orderQueue.length)
+}
+
+// Use the original order, not a row number that may have changed during dispatch.
+function editOrder(s,order,action) {
+  const queue=s.orderQueue,i=queue.indexOf(order)
+  if(s.lost||i<0) return
+  if(action==='remove') {
+    if(!order.tender) queue.splice(i,1)
+    return
+  }
+  const to=action==='up'?i-1:action==='down'?i+1:i
+  if(queue[to]) [queue[i],queue[to]]=[queue[to],order]
 }
 function extendContract(s) {
   const j=s.job

@@ -381,7 +381,7 @@ function tenderFor(s) {
 
 function submitTender(s,discount) {
   const n=s.network,t=tenderFor(s)
-  if(n.round===t.round||s.nextOrder||s.lost) return
+  if(n.round===t.round||s.lost) return
   n.round=t.round
   const partner=n.clients[t.name]
   const rivals=n.plants.filter(p=>!p.owned)

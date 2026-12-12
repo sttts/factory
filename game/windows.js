@@ -209,8 +209,10 @@ function orderLabel(o) {
   return o.qty+' × '+unitMark(o.price)+' · '+(o.spot?'Sofortverkauf':dateAt(o.due))
 }
 function reservation(s) {
-  const o=s.nextOrder
-  return o?'<div class="reserved"><b>Vorgemerkt · '+products[o.product].name+'</b><br>'+o.name+'<br>'+orderLabel(o)+'</div>':''
+  const [o]=s.orderQueue
+  if(!o) return ''
+  return '<button class="reserved" data-action="orderList"><span><b>Vorgemerkt · '+s.orderQueue.length+
+    '</b><br>'+products[o.product].name+' · '+o.name+'<br>'+orderLabel(o)+'</span><b>▴</b></button>'
 }
 
 // Rank the monthly circular once. A delivery or a change in wages must not move a button under the pointer.
@@ -244,17 +246,15 @@ function offerQuote(s,id) {
 }
 function offerCard(s,id,picked) {
   const {order,net,months,rate}=offerQuote(s,id)
-  const next=s.nextOrder,committed=next?.tender
-  const same=next&&!next.spot&&next.product===id&&next.price===order.price&&next.name===order.name&&next.qty===order.qty&&next.due===order.due
-  const spot=next?.spot&&next.product===id&&next.price===s.prices[id]
-  const action=committed?'Belegt':same?'Vorgemerkt':next?'Ersetzen':s.job?'Vormerken':'Annehmen'
-  const blocked=dockMissing(s,id)&&!s.job
-  const badge=picked?' picked':same||spot?' queued':''
+  const taken=quoteTaken(s,order)
+  const action=taken?'Angenommen':s.job||s.orderQueue.length?'Vormerken':'Annehmen'
+  const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
+  const badge=taken?' queued':picked?' picked':''
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
     row(order.name,orderLabel(order))+
     row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')+dockAdvice(s,id)+
-    (blocked?'':group(button(action,'accept:'+id,committed||same),button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id,committed||spot)))+
+    (blocked?'':group(button(action,'accept:'+id,taken),button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)))+
     '</article>'
 }
 function offerHeader(s,book) {
@@ -275,8 +275,7 @@ function productPanel(s) {
   const sort=list.length<2?'':'<div class="offer-sort">'+[['all','Alle'],['profit','Gewinn / Monat'],['quick','Kurze Laufzeit']].map(([key,label])=>
     '<button data-action="offerSort:'+key+'" aria-pressed="'+(mode===key&&pick==null)+'">'+label+'</button>').join('')+'</div>'
   const pager=pages<2?'':group(button('‹ Zurück','offerPage:-1',!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:1',page+1>=pages))
-  const note=s.nextOrder?.tender?'Der Zuschlag aus der Ausschreibung ist verbindlich.':s.nextOrder?'Ein neues Angebot ersetzt die Vormerkung.':
-    s.job?'Der laufende Auftrag hat Vorrang. Wähle schon jetzt den Folgeauftrag.':'Wähle ein freigeschaltetes Produkt.'
+  const note=s.job||s.orderQueue.length?'Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.':'Wähle ein freigeschaltetes Produkt.'
   return '<div class="offer-book">'+reservation(s)+offerHeader(s,book)+paragraph(note)+sort+pager+
     list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id)).join('')+pager+
     paragraph('Sofortverkauf liefert 24 Stück zum Marktpreis. Zahlung bei Abholung.')+
@@ -490,7 +489,7 @@ function panelText(id,s) {
         group(link('Kasse','account'),link('Bank','bank'))
     }
     case 'estimate': {
-      const o=j||s.nextOrder||s.contracts[s.product]
+      const o=j||s.orderQueue[0]||s.contracts[s.product]
       const e=orderCost(s,o)
       const b=s.lastBill
       return row(o.name,o.qty+' × '+products[o.product].name)+

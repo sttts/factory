@@ -112,7 +112,7 @@ test('new quotes never replace the displayed reservation at the turn of the mont
     s.contracts[0]={...s.contracts[0],qty:72,price:4.59}
     productPanel(s)
   `)
-  assert.match(text,/Vorgemerkt[^]*84 × 4,43[^]*Marktangebote[^]*72 × 4,59[^]*Ersetzen/)
+  assert.match(text,/Vorgemerkt[^]*84 × 4,43[^]*Marktangebote[^]*72 × 4,59[^]*Vormerken/)
 })
 test('retirement cannot silently switch the open personnel record to the replacement',()=>{
   const text=model(windows+`
@@ -132,7 +132,7 @@ test('the product catalogue cannot replace a binding tender',()=>{
     selectOrder(s,{...s.contracts[0],tender:true})
     productPanel(s)
   `)
-  assert.match(text,/Zuschlag[^]*verbindlich/)
-  assert.match(text,/data-action="accept:0" disabled/)
-  assert.match(text,/data-action="spot:0" disabled/)
+  assert.match(text,/Vorgemerkt · 1/)
+  assert.match(text,/data-action="accept:0" >Vormerken/)
+  assert.match(text,/data-action="spot:0" >Tagespreis/)
 })

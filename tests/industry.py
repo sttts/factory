@@ -56,7 +56,7 @@ def play(engine):
         js("monthEnd(state);monthEnd(state);updateUI(true)")
         assert js("state.skills.includes(9)&&!hasTech(state,9)")
         click('ownBatch:9')
-        assert js("state.nextOrder.internal&&state.nextOrder.qty===12")
+        assert js("state.orderQueue[0].internal&&state.orderQueue[0].qty===12")
 
         # Switch languages with a graph and all manufacturing branches open.
         reset()

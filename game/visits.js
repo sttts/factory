@@ -104,7 +104,7 @@ function visitTerms(s,v=s.visit) {
   if(available) return {type:'goods',product,options,qty:Math.min(size,available),price:s.prices[product],issue:''}
   const qty=Math.max(12,12*Math.floor(size/12/cycleTime(product)))
   const due=s.month+contractMonths(qty,product)
-  return {type:'order',product,qty,options,due,price:s.prices[product]*1.15,issue:s.nextOrder?'Der nächste Produktionsplatz ist bereits vergeben.':''}
+  return {type:'order',product,qty,options,due,price:s.prices[product]*1.15,issue:''}
 }
 
 function visitPrice(terms,rate) {

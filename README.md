@@ -35,7 +35,7 @@ Beim Start mit **Verpackung** hat die Keksfabrik 120 Blechdosen bestellt. Das er
 2. Tippe auf **Durchgang blockiert** und dann auf **Wagen zeigen**. Mit **Zweiten Durchgang bauen** im Ratgeber bekommt Karl für 25 M eine Abkürzung. Im Auftragsbuch siehst du, wie viele Dosen schon gepresst, verpackt und verladen sind.
 3. Probiere bei einem Neustart stattdessen **Belegschaft → Schicht & Lohn → Pausen versetzen**. Vergleiche Wartezeiten, Stimmung und Auslieferung.
 4. Unter **Auftrag → Kalkulation** findest du die Vorkalkulation und nach der Lieferung die Abrechnung. Auf der Uhr tickt schon die nächste Lohnzahlung. Ein Klick auf die Münzen führt zum Zahlungskalender.
-5. Über **Forschung** kannst du für 90 M das Biegen und Fügen erlernen. Unter **Auftrag → Angebote** vergleichst du den geschätzten **Gewinn / Monat** oder sortierst nach **Kurze Laufzeit**. Mit **Vormerken** reservierst du den nächsten Auftrag. Lass für den Einkauf und die Löhne noch Geld in der Kasse.
+5. Über **Forschung** kannst du für 90 M das Biegen und Fügen erlernen. Unter **Auftrag → Angebote** vergleichst du den geschätzten **Gewinn / Monat** oder sortierst nach **Kurze Laufzeit**. Mit **Vormerken** kannst du mehrere Aufträge nacheinander annehmen. Lass für den Einkauf und die Löhne noch Geld in der Kasse.
 
 Bei 1× dauert ein Monat zwei Minuten, ein Jahr 24 Minuten. Bei 2× dauert der Monat eine Minute und bei 4× noch 30 Sekunden. Bei Normaltempo legt ein Arbeiter rund zwei Felder pro Sekunde zurück. Eine freie Staplerrunde dauert neun Sekunden. Die Pressen brauchen vier Hübe für ein Teil. Am Packtisch lädt der Fahrer den Wagen paarweise ab.
 
@@ -76,9 +76,13 @@ Unter **Ansichten** siehst du die dringenden Stellen auf der Karte. **Gefahren**
 
 ### Geschäfte und Fristen
 
-Unten siehst du laufende Aufträge, Vormerkungen, Angebote, Ausschreibungen und Auktionen. Dazu kommen Verhandlungen, Übernahmen, Lieferungen, Zahlungseingänge und Kreditraten. Klicke einen Eintrag an, um zum passenden Fenster zu springen. Bei einer **Auktion** landest du direkt auf dem umkämpften Grundstück und kannst nachbieten. Auf kleinen Bildschirmen kannst du seitwärts wischen oder mit **‹** und **›** blättern.
+**Aufträge** zeigt unten die Anzahl der laufenden und vorgemerkten Aufträge. Die Uhr zählt bis zur nächsten Lieferfrist, auch wenn dieser Auftrag noch wartet. Klicke oder tippe auf den Eintrag, um alle Lose mit Produktbild, Kunde, Stückpreis und Liefertermin zu sehen. Über **+ Angebote** kannst du weitere Aufträge annehmen.
 
-Die Stückzahlen zeigen, wie viel du schon geliefert hast. Der Balken darunter zeigt, wie viel **Zeit** bleibt. Bei einem Viertel der Laufzeit wechselt er von Türkis auf Gelb, beim letzten Zehntel auf Rot. Die Uhr daneben zeigt Minuten und Sekunden bei deinem aktuellen Tempo. In der Pause steht sie still und zeigt die Restzeit bei Normaltempo. Ein Geschäft ohne Frist hat keinen Zeitbalken.
+Die Hauptlinie arbeitet die Liste von oben nach unten ab. Mit **↑** und **↓** verschiebst du Vormerkungen, mit **×** streichst du sie. Zusagen aus Ausschreibungen und Verhandlungen sind verbindlich und lassen sich nur verschieben. Preise und Fristen gelten ab Annahme. Sobald die Liste leer ist, greift wieder die Einstellung **Folgeaufträge automatisch**. Zusatzlinien laufen parallel und erscheinen ebenfalls im Menü.
+
+Die übrigen Felder zeigen Angebote, Ausschreibungen, Auktionen, Verhandlungen, Übernahmen, Lieferungen, Zahlungseingänge und Kreditraten. Klicke einen Eintrag an, um zum passenden Fenster zu springen. Bei einer **Auktion** landest du direkt auf dem umkämpften Grundstück und kannst nachbieten. Auf kleinen Bildschirmen kannst du seitwärts wischen oder mit **‹** und **›** blättern.
+
+Im Auftragsmenü zeigen die Stückzahlen den Fortschritt pro Linie. Der Balken darunter zeigt, wie viel **Zeit** bleibt. Bei einem Viertel der Laufzeit wechselt er von Türkis auf Gelb, beim letzten Zehntel auf Rot. Die Uhr daneben zeigt Minuten und Sekunden bei deinem aktuellen Tempo. In der Pause steht sie still und zeigt die Restzeit bei Normaltempo. Ein Geschäft ohne Frist hat keinen Zeitbalken.
 
 ### Meldungen
 

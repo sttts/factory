@@ -125,10 +125,7 @@ function operateLines(s,dt) {
     if(dockMissing(s,l.product)) {l.state='Baudock fehlt';continue}
     if(!l.remaining) {
       // One contract per buyer and month. Surplus lines sell smaller lots on the spot market.
-      const quote=s.contracts[l.product]
-      const claimed=[s.job,s.nextOrder].some(j=>j&&j.product===l.product&&j.name===quote.name&&j.due===quote.due)
-        ||s.lines.some(other=>other.product===l.product&&other.accepted===s.month)
-      const bid=claimed?marketLot(s,l.product):quote
+      const bid=automaticOrder(s,l.product)
       l.accepted=s.month
       l.since=s.time
       l.remaining=bid.qty
