@@ -57,6 +57,11 @@ function hullReflection(t,length,beam) {
     line([u-12,v,u,v+2*Math.sin(t*2+i),u+6,v],'#e9fff99c',1.8)
   }
 }
+
+// The sound sources move with the vessels.
+const mooring=[-11.15,25.79]
+const tugX=t=>-23+21.7*Math.sin(t*.046+.58)
+
 function harborFreighter(t) {
   hullReflection(t,169,66)
   sprite('kuestenfrachter',0,0,357,.63)
@@ -239,7 +244,7 @@ function drawHarbor(s,enqueue,season) {
   harborSurface(s)
 
   // The tug also visits the open part of the channel well beyond the shipyard.
-  const pos=-23+21.7*Math.sin(t*.046+.58)
+  const pos=tugX(t)
   if(inDistrictView(pos,30.75,240)) enqueue(pos+30.75,()=>harborTug(t,pos,30.75,Math.cos(t*.046+.58)>=0?1:-1))
   if(!inDistrictView(-7,26,810)) return
 
@@ -267,7 +272,7 @@ function drawHarbor(s,enqueue,season) {
   // Mooring lines and the freighter share the heave of the hull.
   const bob=.06+.054*Math.sin(t*1.48)
   enqueue(14.55,()=>{
-    at(-11.15,25.79,bob,()=>harborFreighter(t))
+    at(...mooring,bob,()=>harborFreighter(t))
     for(const [a,b] of [[-13.87,-13.36],[-8.75,-9.36]]) {
       line([...iso(a,25.09,1.11+bob),...iso((a+b)/2,24.47,.65),...iso(b,23.76,.7)],'#543820',2.4)
     }

@@ -528,6 +528,12 @@ Keine Klotzgrafik im Spiel. Schon aus der Entfernung verraten die geschwungene H
 
 Die drei Achsen des Rasters stehen jeweils 120° zueinander. Eine gedachte Linie durch die Radnaben verläuft auf gerader Strecke parallel zur Straße und zur Fahrtrichtung. So bleibt der Wagen auch beim Heranzoomen in seiner Spur. Wo die Laster an den nördlichen Werkstoren die Kurve schneiden, sieht man sie kurz genau von der Seite oder von hinten. Reifen, Schatten und Ladung folgen dem Fahrzeug. Die [einzelnen Ansichten](game/sprites/PROMPTS.md#werksverkehr-und-lieferwagen) lassen sich im Spiel unabhängig von Fahrbahn, Bäumen und Ampeln zeichnen.
 
+### Wie die Fabrik klingt
+
+In der Übersicht hörst du das Industriegebiet gedämpft. Wenn du zur Bodenpresse zoomst, kannst du ihren Schlag vom Takt der Deckelpresse unterscheiden. Beginnt sie bei jedem Hub zu quietschen, lohnt sich ein Blick auf den Wartungszustand. Beim Wegschieben der Karte wandern die Geräusche mit ihrer Quelle nach links oder rechts. Wenn die Arbeit ruht, verstummt auch die Maschine.
+
+Am Wareneingang geht der Diesel in den Leerlauf. Die Bremse zischt, dann scheppern die Blechrollen auf dem Lagerplatz. Der Stapler fährt die fertigen Kartons zur Rampe. Bei einem Verkauf auf Rechnung hörst du die Registrierkasse erst, wenn der Kunde bezahlt. Am Kai tutet gelegentlich ein sichtbares Schiff. Die Feuerwehr gibt sich auf der Anfahrt mit einem Martinshorn zu erkennen. Die [Aufnahmen und ihre Herkunft](game/audio/SOURCES.md) gehören zum Spiel.
+
 ### Die laufende Fabrik
 
 ![Ein Gespräch im Türrahmen legt die Presse lahm](art/03-spiel/engpass.png)

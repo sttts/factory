@@ -454,6 +454,7 @@ function frame(now) {
     const running=active&&speed&&!floorPlan
     if(active) scrollMap(elapsed)
     if(running) advanceClock(elapsed)
+    else stopScene()
 
     // Pausing stops the expensive world pass. Receipts still animate on their own canvas.
     const changed=sceneDirty||!running&&(u!==camera.u||v!==camera.v)

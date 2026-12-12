@@ -4,9 +4,10 @@
 const paymentCanvas=document.getElementById('payments')
 const reducedPayments=matchMedia('(prefers-reduced-motion: reduce)')
 const receipts=new WeakMap()
-onPayment=(s,amount,reason,point)=>{
+onPayment=(s,amount,reason,point,type)=>{
   const cents=Math.round(amount*100)
   if(!cents) return
+  if(cents>0&&type==='sale') cashSound(s)
   const [u,v]=iso(...point)
   if(!receipts.has(s)) receipts.set(s,[])
   const list=receipts.get(s)

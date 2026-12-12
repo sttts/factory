@@ -1,0 +1,2 @@
+# The offline audio bank contains only Base64-encoded MP3 data.
+game/audio/recordings.js -diff

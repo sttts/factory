@@ -1,88 +1,192 @@
 'use strict'
 
-// Synthesise short sounds on actual state transitions. Silence is the default until the user opts in.
+// One mixer per tab. Instantiating and decoding only on a gesture keeps a silent game inexpensive.
 let audio=null
 let audible=false
-let previousSound=null
+let soundReady
+let master
+let distanceFilter
+let soundScene=null
+const soundBuffers=new Map()
+const effects=new Set()
+const lastCue=new Map()
+
+async function loadSounds() {
+  const Audio=window.AudioContext||window.webkitAudioContext
+  audio=new Audio()
+  master=audio.createDynamicsCompressor()
+  master.threshold.value=-16
+  master.knee.value=12
+  master.ratio.value=5
+  master.attack.value=.005
+  master.release.value=.19
+  master.connect(audio.destination)
+
+  // Only sounds in the landscape lose treble at district scale. The till stays at the player's desk.
+  distanceFilter=audio.createBiquadFilter()
+  distanceFilter.type='lowpass'
+  distanceFilter.Q.value=-2
+  distanceFilter.connect(master)
+
+  // Local files and the single-page build use the very same MP3 data, with no network requests.
+  await Promise.all(Object.entries(recordings).map(async ([name,encoded])=>{
+    try {
+      const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+      soundBuffers.set(name,await audio.decodeAudioData(bytes.buffer))
+    } catch(error) {
+      console.warn('Cannot decode '+name,error)
+    }
+  }))
+  if(!soundBuffers.size) announce(state,'Dieser Browser unterstützt keine Tonausgabe.')
+}
 
 function toggleSound() {
-  const Audio=window.AudioContext||window.webkitAudioContext
-  if(!Audio) return announce(state,'Dieser Browser unterstützt keine Tonausgabe.')
-  if(!audio) audio=new Audio()
+  if(!window.AudioContext&&!window.webkitAudioContext) return announce(state,'Dieser Browser unterstützt keine Tonausgabe.')
+  soundReady??=loadSounds()
   audible=!audible
-  if(audible) audio.resume()
-  else audio.suspend()
+  if(audible) {
+    audio.resume()
+    soundReady.then(buttonSound)
+  } else {
+    stopSounds()
+    audio.suspend()
+  }
   const button=document.querySelector('#audio')
   button.textContent=tr(audible?'Ton an':'Ton aus')
   button.setAttribute('aria-pressed',String(audible))
   button.classList.toggle('active',audible)
-  if(audible) note(7,4,650,510,.09,.04)
 }
 
-function note(x,y,frequency,end,duration,level,shape='sine',delay=0) {
-  if(!audible||document.hidden) return
-  const [u,v]=iso(x,y)
-  const distance=Math.hypot(u-camera.u,v-camera.v)
-  const volume=level*Math.min(1,camera.zoom)/(1+(distance*camera.zoom/480)**2)
-  if(volume<.001) return
-  const at=audio.currentTime+delay
-  const osc=audio.createOscillator()
-  const gain=audio.createGain()
-  const pan=audio.createStereoPanner()
-  osc.type=shape
-  osc.frequency.setValueAtTime(frequency,at)
-  osc.frequency.exponentialRampToValueAtTime(end,at+duration)
-  gain.gain.setValueAtTime(.0001,at)
-  gain.gain.exponentialRampToValueAtTime(volume,at+.005)
-  gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
-  pan.pan.value=Math.max(-1,Math.min(1,(u-camera.u)*camera.scale*1.6/camera.width))
-  osc.connect(gain).connect(pan).connect(audio.destination)
-  osc.start(at)
-  osc.stop(at+duration+.01)
-}
-
-function soundFrame(s) {
-  if(!audible||!speed) return
-  const previous=previousSound
-  const time=motionTime(s),phases=s.presses.map(p=>motionPhase(p.phase))
-  previousSound={time,phases,lift:s.lift.load,receipt:s.lastReceipt,ship:s.lastShipment,news:s.month}
-  if(!previous||time<=previous.time||time-previous.time>1) return
-  if(s.incident?.kind==='Stromausfall') {
-    if(Math.floor(previous.time)<Math.floor(time)) note(3,0,1210,680,.075,.09,'triangle')
-    return
+// Some decoders retain MP3 padding. Crossfade just inside the recorded interval once per loop.
+const loopBounds=new WeakMap()
+function loopRegion(buffer) {
+  if(loopBounds.has(buffer)) return loopBounds.get(buffer)
+  const data=buffer.getChannelData(0),rate=buffer.sampleRate
+  const start=Math.round(.05*rate),end=data.length-start
+  const size=Math.round(.045*rate)
+  for(let i=0;i<size;i++) {
+    const f=i/size
+    data[end-size+i]=data[end-size+i]*(1-f)+data[start+i]*f
   }
-  for(const [i,p] of s.presses.entries()) {
-    if(previous.phases[i]<.5&&phases[i]>=.5&&p.state==='Läuft') {
-      note(p.x,p.y,139-i*23,36,.24,.14,'triangle')
-      note(p.x,p.y,910+i*120,360,.11,.036,'square',.012)
-      if(p.health<40) note(p.x,p.y,1343,616,.17,.028,'sawtooth',.09)
+  const bounds={loopStart:(start+size)/rate,loopEnd:end/rate}
+  loopBounds.set(buffer,bounds)
+  return bounds
+}
+
+function playClip(name,level,pan,rate,kind) {
+  const loop=kind==='loop',world=kind!=='ui'
+  const source=audio.createBufferSource(),gain=audio.createGain(),stereo=audio.createStereoPanner()
+  const buffer=soundBuffers.get(name)
+  source.buffer=buffer
+  source.playbackRate.value=rate
+  stereo.pan.value=pan
+  gain.gain.value=loop?0:level
+  source.connect(gain).connect(stereo).connect(world?distanceFilter:master)
+  const voice={name,world,source,gain:gain.gain,pan:stereo.pan,rate:source.playbackRate}
+  if(loop) {
+    Object.assign(source,loopRegion(buffer))
+    source.loop=true
+
+    // Nearby motors must not run in phase. The fire engine always starts on the low horn.
+    const offset=name==='siren'?0:Math.random()*(source.loopEnd-source.loopStart)
+    source.start(0,source.loopStart+offset)
+  } else {
+    effects.add(voice)
+    source.onended=()=>effects.delete(voice)
+    source.start()
+  }
+  return voice
+}
+
+// Bundle simultaneous receipts and throttle impacts at fast-forward speed.
+function cue(name,level,pan=0,rate=1,interval=.08,world=false) {
+  if(!audible||document.hidden||!focused||!soundBuffers.has(name)||level<.004) return
+  const now=audio.currentTime
+  if(now-lastCue.get(name)<interval||world&&effects.size>=10) return
+  lastCue.set(name,now)
+  return playClip(name,level,pan,rate,world?'impact':'ui')
+}
+
+function buttonSound() {cue('click',.17,0,.98+Math.random()*.06)}
+function rustle() {cue('paper',.56,0,1.08,.38)}
+function cashSound(s) {
+  if(s===state&&hasControl) cue('register',.73,0,1,.75)
+}
+
+function fadeVoice(voice) {
+  voice.gain.setTargetAtTime(0,audio.currentTime,.028)
+  voice.source.stop(audio.currentTime+.14)
+}
+
+// Paused games may still turn a page or make a sale. Background tabs must be silent.
+function stopScene() {
+  if(!soundScene) return
+  for(const voice of soundScene.loops.values()) fadeVoice(voice)
+  for(const voice of effects) if(voice.world) fadeVoice(voice)
+  soundScene=null
+}
+
+function stopSounds() {
+  if(soundScene) for(const voice of soundScene.loops.values()) voice.source.stop()
+  soundScene=null
+  for(const voice of effects) voice.source.stop()
+  effects.clear()
+  lastCue.clear()
+}
+window.addEventListener('blur',stopSounds)
+window.addEventListener('pagehide',stopSounds)
+document.addEventListener('visibilitychange',()=>{if(document.hidden) stopSounds()})
+
+// Project each emitter through the actual camera. The outer edge fades out as the player scrolls.
+function soundAt([x,y,z=0]) {
+  const [u,v]=iso(x,y,z)
+  const left=(u-camera.u)*camera.scale*2/camera.width
+  const down=(v-camera.v)*camera.scale*2/camera.height
+  const edge=Math.max(Math.abs(left),Math.abs(down))
+  const zoom=Math.min(1.13,.09+.64*camera.zoom)
+  const gain=zoom*Math.max(0,Math.min(1,(1.18-edge)*3))/(1+.77*(left*left+down*down))
+  return {gain,pan:Math.max(-.94,Math.min(.94,left*.83)),visible:edge<=1}
+}
+
+function impact(name,point,level,rate=1,interval=.08) {
+  const {gain,pan}=soundAt(point)
+  return cue(name,level*gain,pan,rate,interval,true)
+}
+
+function sustain(key,name,point,level,rate=1) {
+  const {gain,pan}=soundAt(point)
+  if(gain*level<.007||!soundBuffers.has(name)) return
+  soundScene.sources.push({key,name,level:gain*level,pan,rate})
+}
+
+// Follow moving emitters without restarting a sample. Prefer existing voices in a close tie.
+function mixScene(scene) {
+  const {sources,loops}=scene
+  const now=audio.currentTime
+  if(scene.zoom!==camera.zoom) {
+    scene.zoom=camera.zoom
+    distanceFilter.frequency.setTargetAtTime(Math.min(18000,750+4300*scene.zoom**2),now,.09)
+  }
+
+  const priority=v=>v.level*(loops.has(v.key)?1.12:1)
+  sources.sort((a,b)=>priority(b)-priority(a))
+  sources.length=Math.min(sources.length,compactGraphics?8:12)
+  for(const [key,voice] of loops) {
+    if(!sources.some(v=>v.key===key&&v.name===voice.name)) {
+      fadeVoice(voice)
+      loops.delete(key)
     }
   }
-  if(s.lift.load&&!previous.lift) note(10,10,208,513,.36,.044,'triangle')
-  if(s.lastReceipt!==previous.receipt||s.lastShipment!==previous.ship) {
-    for(const f of [350,440]) note(2,12,f,f*.985,.36,.043,'square')
-  }
-  if(s.month!==previous.news) {
-    note(7,2,740,740,.35,.046)
-    note(7,2,970,970,.4,.04,'sine',.085)
-  }
-}
+  for(const target of sources) {
+    const {key,name,level,pan,rate}=target
+    if(!loops.has(key)) loops.set(key,playClip(name,level,pan,rate,'loop'))
+    const voice=loops.get(key)
 
-// Three short, high-passed noise envelopes mimic the rustling of newsprint.
-function rustle() {
-  if(!audible) return
-  const noise=audio.createBuffer(1,Math.floor(audio.sampleRate*.32),audio.sampleRate)
-  const data=noise.getChannelData(0)
-  for(let i=0;i<data.length;i++) {
-    const t=i/data.length
-    const amplitude=(.6+.4*Math.sin(t*18))*Math.sin(t*Math.PI)
-    data[i]=(Math.random()*2-1)*amplitude*.055
+    // Stationary sources should not schedule redundant automation at every repaint.
+    if(voice.target?.level!==level) voice.gain.setTargetAtTime(level,now,.047)
+    if(voice.target?.pan!==pan) voice.pan.setTargetAtTime(pan,now,.06)
+    if(voice.target?.rate!==rate) voice.rate.setTargetAtTime(rate,now,.11)
+    voice.target=target
   }
-  const page=audio.createBufferSource()
-  const tone=audio.createBiquadFilter()
-  tone.type='highpass'
-  tone.frequency.value=1630
-  page.buffer=noise
-  page.connect(tone).connect(audio.destination)
-  page.start()
+  sources.length=0
 }

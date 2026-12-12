@@ -554,7 +554,7 @@ document.addEventListener('click',e=>{
   const btn=e.target.closest('button')
   if (!btn) return
   if (btn.id==='audio') return toggleSound()
-  note(6,5,630,290,.06,.025,'triangle')
+  buttonSound()
   if (btn.dataset.speed) setSpeed(+btn.dataset.speed)
   if (btn.dataset.panel==='help'&&(building||floorPlan)) return updateHints(state,true)
   if (btn.dataset.panel) openPanel(btn.dataset.panel)

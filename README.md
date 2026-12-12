@@ -69,7 +69,7 @@ Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach b
 | Abbrechen | Esc beendet den Bau oder schließt ein normales Fenster. Ein angefangener Entwurf bleibt bis zum ausdrücklichen Verwerfen erhalten. Bei einer Pflichtentscheidung wartet das Spiel auf deine Antwort. |
 | Werkgespräche | Auf eine Sprechblase tippen oder unter **Belegschaft → Werkgespräche** die letzten zwölf Gespräche nachlesen. Ein Porträt öffnet die zugehörige Personalakte. |
 | Personal | In die Akte klicken, um Rolle, Lehrgang und Laufweg zu sehen. Bei geöffneter Akte zeigen Punkte den Weg zum Ziel. |
-| Klang | Unten rechts mit **Ton aus** einschalten. Maschinen, Lkw, Zeitung und Uhr haben eigene Geräusche. |
+| Klang | Unten rechts auf **Ton aus** klicken. Beim Heranzoomen hörst du den Arbeitstakt und den Zustand der Maschinen. Die Registrierkasse klingelt beim Zahlungseingang. |
 | Speichern | Im Spielmenü beim Datum wählst du eine Firma oder gründest eine neue. Factory speichert automatisch. |
 
 ### Was tun, wenn der Prüfer kommt?
@@ -113,6 +113,12 @@ Tippe auf die [Firmenkasse](art/03-spiel/firmenkasse.png), um beide Beträge und
 In der [Telefonansicht](art/03-spiel/telefon.png) startet die Kamera näher an den Pressen. Auf dem [Tablet im Querformat](art/03-spiel/tablet.png) siehst du die ganze Halle. Ziehe die Karte mit einem Finger und tippe auf eine Maschine oder eine Person, um ihre Akte zu öffnen. Mit zwei Fingern kannst du gleichzeitig schieben und zoomen. **⌂** bringt dich zurück ins Stammwerk.
 
 Wähle links ein Werkzeug. Im Querformat kannst du in der Leiste scrollen. Tippe auf die gewünschte Kachel oder ziehe einen Weg oder Zaun. Mit **↻** drehst du das Bauteil, mit **×** beendest du den Bau. Setzt du beim Ziehen einen zweiten Finger auf die Karte, verwirft das Spiel die angefangene Strecke ohne Kosten und du kannst den Ausschnitt verschieben.
+
+## Hinhören
+
+Fahr zum Wareneingang und hör auf die Druckluftbremse. Beim Absetzen scheppert das Weißblech, eine Holzkiste poltert. In der Halle unterscheiden sich Pressenhub, Sägeschnitt, Nähmaschine und Drehbank. Eine verschlissene Presse quietscht beim Schlag. Fahrzeuge wandern im Stereo-Panorama mit, an der Ampel fällt die Motordrehzahl. Die Feuerwehr schaltet das Martinshorn bei der Ankunft ab. Bleibst du am Hafen, hörst du zwischen den Hornstößen das Wasser am Kai.
+
+Ein Lkw kann bereits voll beladen vom Hof fahren, während der Kunde noch auf Rechnung kauft. Die Kasse klingelt erst, wenn der Verkaufserlös eingeht. Beim Pausieren verstummen die Betriebe, beim Wechsel in einen anderen Tab auch die Bediengeräusche. Die [23 CC0-Geräusche](game/audio/SOURCES.md) sind in beiden Spielversionen offline enthalten.
 
 ## Speichern und weiterspielen
 
@@ -271,6 +277,7 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 
 - `node tools/pack.mjs` baut die portable Datei `dist/Factory.html` aus den aktuellen Quellen. Wenn `cwebp` verfügbar ist, werden die Einzelgrafiken für diese Datei passend zu ihrer Größe im Spiel verkleinert und mit Alphakanal komprimiert. Andernfalls werden die PNGs direkt eingebettet.
 - `node --test tests/*.test.cjs` prüft unter anderem die Materialbilanz, Puffer vor verschiedenen Stationen, Just-in-Time, Leerlauf, Türstaus, Abluft, Streiks, Kredit und Steuerprüfung sowie Langzeitpartien einschließlich der Entwicklung und des Verkaufs aller 62 Produkte mit 200 M Startgeld.
+- `python3 tests/sound.py --all` prüft das Audiosignal, die Position im Stereobild, die Zuordnung zu den Spielereignissen und das Verstummen in der Pause. Mit `--source` läuft derselbe Test direkt gegen `index.html`.
 - `python3 tests/browser.py` benötigt Python mit Pillow für den Pixelvergleich sowie Playwright und dessen lokale Chromium-, WebKit- und Firefox-Browser. Der Test bedient die Oberfläche, baut per Maus, lädt Spielstände, prüft verschiedene Belegschaften, vergleicht auf beiden Straßen die Überdeckung der Pkw durch Baumkronen und schreibt Prüfbilder nach `/private/tmp`. Für die Einzeldatei lautet der Aufruf `python3 tests/browser.py portable --packed`.
 - `python3 tests/district.py --all --packed` spielt eine Übernahme inklusive Gegenangebot, Transport, Grundstückskauf, Maschinenbau, Forschung und den Bau eines Zwischenlagers in der Einzeldatei durch.
 - `python3 tests/mayor.py --all` besucht das Rathaus, prüft die Bestechungsstrafe, lädt den Spielstand und verfolgt die Berichterstattung und Bewährung bis zur nächsten Spende.
