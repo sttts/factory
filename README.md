@@ -2,7 +2,7 @@
 
 **[Factory im Browser spielen](https://sttts.github.io/factory/)** · [Quellfassung](index.html) · [21 Sekunden aus dem laufenden Spiel](art/03-spiel/erste-schicht.mp4) · [Spielkonzept](CONCEPT.md)
 
-Öffne das Spiel im Desktop-Browser. Für die lokale Fassung öffnest du `index.html` im Projektordner zusammen mit den Dateien unter `game/`. Mit `node tools/pack.mjs` erhältst du zusätzlich die portable Offline-Datei `dist/Factory.html`. Alle Preise sind in fiktiven Mark.
+Factory läuft im Browser auf dem Rechner, Tablet und Smartphone. Für Geräte mit wenig Speicher empfiehlt sich die mit `cwebp` gepackte Fassung. Mit `node tools/pack.mjs` baust du die portable Offline-Datei `dist/Factory.html`. Für die Entwicklung kannst du `index.html` mit dem Ordner `game/` öffnen. Diese Fassung lädt die großen Originalgrafiken. Alle Preise sind in fiktiven Mark.
 
 **Sprache wechseln** kannst du jederzeit über die Weltkugel unten rechts neben dem Ton. Zur Wahl stehen Deutsch, English, Français, Italiano, Español, 日本語 und 简体中文 (vereinfachtes Chinesisch). In der Voreinstellung übernimmt Factory die erste unterstützte Sprache deiner Browserliste. Falls keine passt, startet es auf Englisch.
 
@@ -35,6 +35,12 @@ Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 f
 | Personal | In die Akte klicken, um Rolle, Lehrgang und Laufweg zu sehen. Bei geöffneter Akte zeigen Punkte den Weg zum Ziel. |
 | Klang | Unten rechts mit **Ton aus** einschalten. Maschinen, Lkw, Zeitung und Uhr haben eigene Geräusche. |
 | Speichern | Datum anklicken. Manueller und monatlicher automatischer Stand sind getrennt. Export und Import übertragen eine Partie als JSON-Datei. |
+
+### Auf dem Telefon und Tablet
+
+In der [Telefonansicht](art/03-spiel/telefon.png) startet die Kamera näher an den Pressen. Auf dem [Tablet im Querformat](art/03-spiel/tablet.png) siehst du die ganze Halle. Ziehe die Karte mit einem Finger und tippe auf eine Maschine oder eine Person, um ihre Akte zu öffnen. Mit zwei Fingern kannst du gleichzeitig schieben und zoomen. **⌂** bringt dich zurück ins Stammwerk.
+
+Wähle links ein Werkzeug. Im Querformat kannst du in der Leiste scrollen. Tippe auf die gewünschte Kachel oder ziehe einen Weg oder Zaun. Mit **↻** drehst du das Bauteil, mit **×** beendest du den Bau. Setzt du beim Ziehen einen zweiten Finger auf die Karte, verwirft das Spiel die angefangene Strecke ohne Kosten und du kannst den Ausschnitt verschieben.
 
 ## Speichern und weiterspielen
 
@@ -140,17 +146,21 @@ Die Welt entsteht in jedem Bild aus einzelnen Objekten. In [draw.js](game/draw.j
 
 [Menschen](game/sprites/people.js), [Pressen und Büro](game/sprites/press.js), [Waren](game/sprites/cargo.js), [Fahrzeuge](game/sprites/vehicles.js) und [Gebäudeteile](game/sprites/site.js) werden aus separat beweglichen Teilen gezeichnet. Der Pressenhub folgt der Produktionsphase. Beine, Hände und Wagenräder folgen den zurückgelegten Wegen. Hinzu kommen [17 freigestellte PNGs und die Bildprompts](game/sprites/PROMPTS.md). Die Bilder aus den ersten Stilversuchen werden vom Spiel nicht geladen.
 
+Die [Darstellung](game/view.js) passt Auflösung und Bildrate an die gemessene Last an. Die Zielwerte sind 60, 30 oder 20 Bilder pro Sekunde. Auf Touchgeräten und schwächeren Rechnern startet das Spiel mit 30. Die Zahl der Simulationsschritte bleibt unabhängig davon. In der Pause zeichnet das Spiel die Halle nur bei Änderungen neu. Münzen können dabei weiterfliegen. Der Grafikcache hält die zuletzt verwendeten Flächen für Gebäude, Gelände und Figuren. Sein Limit entspricht bei vier Byte pro Pixel 48 oder 64 MiB. Die sichtbare Zeichenfläche und geladene Bilddateien kommen hinzu.
+
 Der [Werkverbund](game/network.js) führt Fahrtaufträge und Übernahmen aus. [Beteiligungen](game/holdings.js) verbinden Branchenwandel, Kurse, Dividenden und den Wohlstand der Nachbarn. Der [Katalog](game/catalog.js) enthält die Rezepte, die Kalkulation und die Maschinenketten. [Bahn](game/rail.js) und [Umweltbilanz](game/water.js) berücksichtigen die tatsächlichen Lieferungen und Produktionsmengen. [Vorfertigung und Technik](game/technology.js) teilen sich den Maschinenkatalog. Die [Simulation](game/simulation.js) läuft mit 60 festen Schritten pro Spielsekunde. Die [Wegsuche](game/navigation.js) teilt Distanzfelder gleicher Ziele. [Zusatzlinien](game/lines.js), [Betrieb und Belegschaft](game/company.js), [Wirtschaft](game/economy.js) und [Spielstände](game/save.js) lassen sich ohne Browser testen.
 
 Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der Texte aus alten Spielständen. Neue Texte gehören in den passenden Katalog für [Grundspiel](game/lang-core.js), [Fenster](game/lang-windows.js), [Werke und Produktion](game/lang-district.js) oder [Dialoge und Zeitung](game/lang-stories.js). Eigene Kataloge gibt es für [Produkte](game/lang-products.js), [Fertigung](game/lang-industry.js), [Zweigwerke](game/lang-plants.js), [Bahn](game/lang-rail.js) und [Umwelt](game/lang-water.js). Jede Zeile enthält die sieben Sprachfassungen in der Reihenfolge `de|en|fr|it|es|ja|zh`. Platzhalter wie `{0}` und `{1}` können je nach Sprache ihre Position wechseln.
 
 ## Prüfen
 
-- `node tools/pack.mjs` baut die portable Datei `dist/Factory.html` aus den aktuellen Quellen. Wenn `cwebp` verfügbar ist, werden die Einzelgrafiken für diese Datei mit Alphakanal komprimiert. Andernfalls werden die PNGs direkt eingebettet.
+- `node tools/pack.mjs` baut die portable Datei `dist/Factory.html` aus den aktuellen Quellen. Wenn `cwebp` verfügbar ist, werden die Einzelgrafiken für diese Datei passend zu ihrer Größe im Spiel verkleinert und mit Alphakanal komprimiert. Andernfalls werden die PNGs direkt eingebettet.
 - `node --test tests/*.test.cjs` prüft unter anderem die Materialbilanz, Puffer vor verschiedenen Stationen, Just-in-Time, Leerlauf, Türstaus, Abluft, Streiks, Kredit und Steuerprüfung sowie Langzeitpartien einschließlich der Entwicklung und des Verkaufs aller 62 Produkte mit 200 M Startgeld.
 - `python3 tests/browser.py` benötigt Python mit Pillow für den Pixelvergleich sowie Playwright und dessen lokale Chromium-, WebKit- und Firefox-Browser. Der Test bedient die Oberfläche, baut per Maus, lädt Spielstände, prüft verschiedene Belegschaften, vergleicht auf beiden Straßen die Überdeckung der Pkw durch Baumkronen und schreibt Prüfbilder nach `/private/tmp`. Für die Einzeldatei lautet der Aufruf `python3 tests/browser.py portable --packed`.
 - `python3 tests/district.py --all --packed` spielt eine Übernahme inklusive Gegenangebot, Transport, Grundstückskauf, Maschinenbau, Forschung und den Bau eines Zwischenlagers in der Einzeldatei durch.
 - `python3 tests/industry.py --all --packed` prüft den Produktgraphen, die Eigenbedarfsserie, den Bau von Dock und Kläranlage, die Verschmutzung und das Laden mitten in der Zugentladung.
+- `python3 tests/touch.py --all` prüft die mit `cwebp` gepackte Fassung in Chromium und WebKit mit emulierten Telefon- und Tabletgrößen von 320 × 480 bis 1024 × 768. Der Test wechselt alle sieben Sprachen, dreht Bauteile und kontrolliert den Leerlauf in der Pause. Chromium prüft außerdem Zweifingergesten und den Zaunbau. Mit `--capture` entstehen Bildschirmfotos der Telefon- und Tabletansicht.
+- `python3 tests/performance.py --slowdown 4` drosselt die CPU für die gepackte Fassung in Chromium. Mit `--device phone` oder `--device tablet` lassen sich dieselben Szenen auf einer emulierten Touchanzeige messen. Für Stammwerk, Übersicht und eine Firma mit 2.000 Beschäftigten erfasst der Test die gezeichneten Bilder pro Sekunde und das erreichte Spieltempo in Prozent. Er prüft außerdem die automatische Anpassung der Auflösung und den Grafikcache bei einem Rundgang durch zwölf Werke über vier Jahreszeiten. Die Messwerte hängen vom Testrechner ab.
 - `python3 tests/persistence.py --all` prüft die gepackte Fassung an einer lokalen HTTP-Adresse. Der Test wechselt die Spielversion, schließt und öffnet die Seite, prüft Pause, Tempo, Kamera, konkurrierende Tabs und die Wiederherstellung.
 - `python3 tests/languages.py --all --packed` prüft die sieben Sprachen, den Wechsel im laufenden Spiel und das Laden eines Spielstands mit einer anderen Sprache.
 - `python3 tests/newspaper.py --all` prüft die Sonderausgaben, Forschungslinks, Ruhezeiten, Markierungen und die Wahl der automatischen Zustellung. Mit `--capture` wird die Januarausgabe 1951 als Bildschirmfoto gespeichert.
@@ -161,7 +171,7 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 
 ## Veröffentlichung
 
-Der [Pages-Workflow](.github/workflows/pages.yml) testet die Simulation einschließlich alter Spielstände, baut die portable HTML-Datei und prüft das Fortsetzen in Chromium. Nach einem erfolgreichen Lauf auf `main` veröffentlicht GitHub Pages die gepackte Datei als `index.html`. Der Pfad bleibt bei Updates gleich. Pull Requests durchlaufen die Tests ohne Veröffentlichung.
+Der [Pages-Workflow](.github/workflows/pages.yml) testet die Simulation einschließlich alter Spielstände, baut die portable HTML-Datei und prüft das Fortsetzen und die Touchbedienung in Chromium. Nach einem erfolgreichen Lauf auf `main` veröffentlicht GitHub Pages die gepackte Datei als `index.html`. Der Pfad bleibt bei Updates gleich. Pull Requests durchlaufen die Tests ohne Veröffentlichung.
 
 ## Umfang dieser Fassung
 
