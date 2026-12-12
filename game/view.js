@@ -236,12 +236,13 @@ function drawFactory(s) {
   drawHarbor(s,enqueue,sky.season)
   surroundings(s)
   drawEstate(s,enqueue,sky)
-  traffic(s.time,year(s),enqueue)
+  traffic(s.time,year(s),enqueue,s)
   for(const [x,y,w] of trees) {
     if(inDistrictView(x,y,w)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
   }
   const onsite=near(1300,-850,1120)
   if(onsite) drawYard(s,enqueue,sky)
+  if(s.visit) drawVisit(s,enqueue,sky)
   items.sort((a,b)=>a.depth-b.depth)
   for(const item of items) item.draw()
   if(onsite) incidents(s)
@@ -346,7 +347,7 @@ function drawYard(s,enqueue,sky) {
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
   if(inDistrictView(7.4,1.4,240)) enqueue(11.9,()=>{
-    office(t,tier,year(s))
+    office(t,tier,year(s),s)
     hitBox('office',7.4,1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(capital)+' Firmenvermögen')
   })
   for(let i=0;i<2;i++) {

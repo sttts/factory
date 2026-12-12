@@ -1,0 +1,242 @@
+'use strict'
+
+// The appointment is with the other firm's purchasing office, sales desk or director.
+const visitRoles={buy:'Einkauf',sell:'Vertrieb',boss:'Geschäftsleitung'}
+const visitRates=[0,7,15]
+const visitResults=['order','goods','materials','stake','transfer','run','pause','stock','market','refused','caught']
+function newVisits() {return {bans:{},trust:{},scandals:0}}
+
+// A funded bid counts as an introduction. A token bid cannot buy an audience.
+function visitAccess(s,p) {
+  const capital=wealth(s),stake=holding(p)
+  const bid=p.offer&&p.offer.amount<=s.money&&p.offer.amount>=p.offer.limit*.9?p.offer.amount:0
+  const required=Math.max(0,Math.ceil(.78*p.ask-stakeValue(p,stake)*1.6-bid))
+  const carpet=p.owned||capital>=1.8*p.ask||stake>=40||bid>=p.ask*.9
+  const banned=s.visits?.bans[p.id]||0
+  return {required,carpet,accepted:p.owned||capital>=required,banned:banned>s.month?banned:0}
+}
+
+// Pin the route and car at departure. A promotion or a new car park need not teleport the passenger.
+function beginVisit(s,id,kind) {
+  if(s.lost||s.visit||!Number.isInteger(id)||!Object.hasOwn(visitRoles,kind)) return false
+  const p=plantAt(s,id)
+  if(!p) return false
+  const access=visitAccess(s,p)
+  if(access.banned||kind==='boss'&&!access.accepted) {
+    announce(s,sites[id].name+' · '+(access.banned?'Hausverbot bis '+dateAt(access.banned):'Der Chef hat leider keine Zeit für Sie.'))
+    return false
+  }
+  const trip=typeof visitTrip==='function'?visitTrip(s,id):{toCar:4,road:7,toDoor:1.75,total:12.75}
+  if(!trip) {
+    announce(s,'Durchgang blockiert')
+    return false
+  }
+  const car=directorCars.indexOf(directorCar(wealth(s)))
+  s.visits??=newVisits()
+  s.visit={id,kind,stage:'out',elapsed:0,trip,car,carpet:access.carpet,counter:0,bribe:0,result:null}
+  announce(s,'Geschäftsbesuch · '+sites[id].name+' · '+visitRoles[kind])
+  return true
+}
+
+function advanceVisits(s,dt) {
+  const v=s.visit
+  if(!v||v.stage==='meeting'||s.lost) return null
+  v.elapsed=Math.min(v.trip.total,v.elapsed+dt)
+  if(v.elapsed<v.trip.total) return null
+  if(v.stage==='back') {
+    s.visit=null
+    announce(s,'Der Chef ist zurück im Büro.')
+    return 'home'
+  }
+  v.stage='meeting'
+  announce(s,sites[v.id].name+' · '+(v.carpet?'Empfang auf dem roten Teppich':'Ihr Termin beginnt.'))
+  return 'meeting'
+}
+
+function returnFromVisit(s) {
+  const v=s.visit
+  if(!v||v.stage!=='meeting') return false
+  v.stage='back'
+  v.elapsed=0
+  announce(s,'Rückfahrt · '+sites[v.id].name+' → Stammwerk')
+  return true
+}
+
+// Sell a matching subassembly first. Packaging and workshop supplies make useful first jobs.
+function visitProducts(s,id) {
+  const m=sites[id].product
+  const parts=m===undefined?[]:partLists[m].map(type=>componentFor(m,type))
+  const offers=[...new Set([...parts,1,2,4,0])].filter(item=>item!==null&&s.skills.includes(item))
+  return offers.sort((a,b)=>Number(!!stores(s,b))-Number(!!stores(s,a)))
+}
+
+// A controlling stake turns both sales desks into internal freight offices.
+function visitTerms(s,v=s.visit) {
+  const p=plantAt(s,v.id),site=sites[v.id],held=holding(p)
+  if(v.kind==='boss') {
+    if(p.owned) return {type:'control'}
+    const options=[...new Set([10,51-held,100-held])].sort((a,b)=>a-b)
+    const qty=options.includes(v.choice)?v.choice:51-held
+    return {type:'stake',qty,options,price:p.ask/100,issue:p.offer?'Prüft Gebot':''}
+  }
+  const sales=v.kind==='sell'
+  const material=site.product===9?10:site.material
+  if(p.owned) {
+    const from=sales?v.id:0,to=sales?0:v.id
+    const product=sales?material:site.product===undefined?0:site.material
+    const qty=Math.min(vehicles[1].lot,freeStock(s,from,product),depotSpace(s,to))
+    const issue=s.network.trips.some(t=>t.from===from&&t.to===to)?'Unterwegs':
+      depotSpace(s,to)<=0?'Ziellager voll':!qty?'Keine freie Ware':s.money<tripPrice(s,1)?'Geld fehlt':''
+    return {type:'transfer',from,to,product,qty,issue}
+  }
+  if(sales) {
+    // At the sawmill an input log becomes a board. Other workshops release spare raw stock.
+    const product=material
+    const qty=Math.min(site.lot,p.stock[site.material],s.available[product],storage(s).free)
+    const issue=s.purchase?'Wareneingang belegt':!storage(s).free?'Ziellager voll':!qty?'Keine freie Ware':''
+    return {type:'materials',product,qty,issue,price:s.materials[product]}
+  }
+  const options=visitProducts(s,v.id)
+  const product=options.includes(v.choice)?v.choice:options[0]
+  const available=stores(s,product)
+  const size=Math.max(1,Math.min(3,Math.round(site.lot*plantOutlook(s,p)*s.demand/12)))*24
+  if(available) return {type:'goods',product,options,qty:Math.min(size,available),price:s.prices[product],issue:''}
+  const qty=Math.max(12,12*Math.floor(size/12/cycleTime(product)))
+  const due=s.month+Math.ceil(qty*cycleTime(product)/20)+2
+  return {type:'order',product,qty,options,due,price:s.prices[product]*1.15,issue:s.nextOrder?'Der nächste Produktionsplatz ist bereits vergeben.':''}
+}
+
+function visitPrice(terms,rate) {
+  const sale=terms.type==='order'||terms.type==='goods'
+  const unit=Math.round(terms.price*(100+(sale?rate:-rate)))/100
+  const cents=terms.type==='stake'?Math.round(terms.price*terms.qty*(100-rate)):Math.round(unit*terms.qty*100)
+
+  // Dispatch settles finished orders to the nearest Mark. Cash deals settle to the Pfennig.
+  return {unit,total:terms.type==='order'?Math.round(unit*terms.qty):cents/100,sale}
+}
+
+function visitLimit(s,v) {
+  if(v.bribe) return 15
+  const p=plantAt(s,v.id),trust=s.visits.trust[v.id]||0
+  const past=s.network.clients[sites[v.id].name]
+  const reliability=past?Math.max(-3,Math.min(3,past.orders-past.late*3)):0
+  return Math.min(15,Math.max(1,3+Math.floor(s.network.reputation/15)+Math.floor(holding(p)/10)+trust+
+    reliability+(v.carpet?2:0)))
+}
+
+function bribeTerms(s,terms) {
+  const cost=Math.max(2,Math.ceil(terms.price*terms.qty*.02))
+  return {cost,fine:25+cost*8,risk:Math.min(85,28+9*s.visits.scandals)}
+}
+
+function bribeContact(s) {
+  const v=s.visit
+  if(s.lost||v?.stage!=='meeting'||v.result||v.bribe) return false
+  const terms=visitTerms(s)
+  if(terms.issue||!terms.price) return false
+  const {cost,fine,risk}=bribeTerms(s,terms)
+  if(s.money<cost) return false
+  v.bribe=cost
+  book(s,-cost,'Bestechung · '+sites[v.id].name,'capital',plantPoint(v.id))
+  if(random(s)*100<risk) {
+    s.visits.scandals++
+    s.visits.bans[v.id]=s.month+6
+    s.visits.trust[v.id]=0
+    s.network.reputation=Math.max(0,s.network.reputation-16)
+    book(s,-fine,'Geldstrafe · '+sites[v.id].name,'capital',plantPoint(v.id))
+    v.result={type:'caught',amount:fine}
+    announce(s,sites[v.id].name+' · Bestechung aufgeflogen · '+mark(fine))
+  }
+  return true
+}
+
+// One binding agreement per visit. Never overwrite another shipment or a queued contract.
+function signVisit(s,rate) {
+  const v=s.visit
+  if(s.lost||v?.stage!=='meeting'||v.result||!visitRates.includes(rate)&&rate!==v.counter) return false
+  const p=plantAt(s,v.id),site=sites[v.id],terms=visitTerms(s)
+  const {type,product,qty,issue}=terms
+  if(issue||!terms.price) return false
+  const {unit,total,sale}=visitPrice(terms,rate)
+  if(!sale&&s.money<total) return false
+  const limit=visitLimit(s,v)
+  if(rate>limit) {
+    if(v.counter) v.result={type:'refused'}
+    else v.counter=limit
+    return false
+  }
+  if(type==='stake') {
+    takeShares(s,p,qty,total)
+  } else if(type==='order') {
+    selectOrder(s,{name:site.name,price:unit,product,qty,due:terms.due,tender:true})
+  } else if(type==='goods') {
+    s.components[product]-=qty
+    s.totalSales+=qty
+    recordSales(s,product,qty)
+    book(s,total,site.name+' · '+products[product].name+' × '+qty,'sale',shippingBay(s))
+  } else {
+    const dock=activeDock(s,'Eingang')
+    p.stock[site.material]-=qty
+    s.available[product]-=qty
+    book(s,-total,site.name+' · '+products[product].material+' × '+qty,'expense',receivingBay(dock?.x))
+    s.purchase={cost:total,qty,product,arrives:s.time+(dock?3:4),vendor:s.vendor,dock:dock?.x}
+  }
+  v.result={type,amount:total,qty,product}
+  if(!v.bribe) s.visits.trust[v.id]=Math.min(4,(s.visits.trust[v.id]||0)+1)
+  announce(s,site.name+' · Vertrag unterzeichnet · '+unitMark(total))
+  return true
+}
+
+function directVisit(s,command) {
+  const v=s.visit
+  if(s.lost||v?.stage!=='meeting'||v.result) return false
+  const p=plantAt(s,v.id)
+  if(!p.owned) return false
+  const terms=visitTerms(s)
+  if(terms.type==='transfer') {
+    if(command!=='transfer'||terms.issue||!dispatchTrip(s,terms.from,terms.to,terms.product,1)) return false
+    v.result={type:'transfer',qty:terms.qty,product:terms.product}
+  } else {
+    if(command==='pause') p.open=false
+    else if(command==='run') p.open=true
+    else if(command==='stock'||command==='market') {
+      p.open=true
+      p.wholesale=command==='market'
+    } else return false
+    v.result={type:command}
+    announce(s,sites[v.id].name+' · Weisung erteilt')
+  }
+  return true
+}
+
+// Legacy saves carry no travel record. Validate new route geometry before camera or sprite code sees it.
+function validateVisits(s) {
+  if(s.visits===undefined) return s.visit==null
+  const data=s.visits,v=s.visit
+  const natural=n=>Number.isSafeInteger(n)&&n>=0
+  const validId=n=>natural(n)&&!!plantAt(s,n)
+  const table=(o,max)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([key,n])=>
+    String(+key)===key&&validId(+key)&&natural(n)&&n<=max)
+  if(!data||!natural(data.scandals)||!table(data.trust,4)||!table(data.bans,s.month+6)) return false
+  if(v==null) return true
+  const t=v.trip
+  if(!validId(v.id)||typeof v.kind!=='string'||!Object.hasOwn(visitRoles,v.kind)||!['out','meeting','back'].includes(v.stage)||
+    !natural(v.car)||!directorCars[v.car]||typeof v.carpet!=='boolean'||!natural(v.counter)||v.counter>15||
+    !natural(v.bribe)||v.choice!==undefined&&(!natural(v.choice)||v.choice>100)) return false
+  if(!t||![t.toCar,t.road,t.toDoor,t.total].every(n=>Number.isFinite(n)&&n>0&&n<3600)||
+    Math.abs(t.total-t.toCar-t.road-t.toDoor)>1e-5||!Number.isFinite(v.elapsed)||v.elapsed<0||v.elapsed>t.total||
+    v.stage==='meeting'&&v.elapsed!==t.total) return false
+  const point=(a,size)=>Array.isArray(a)&&a.length===size&&a.every(n=>Number.isFinite(n)&&Math.abs(n)<500)
+  if(t.bay!==undefined&&!point(t.bay,2)||t.walk!==undefined&&(!Array.isArray(t.walk)||t.walk.length<2||
+    t.walk.length>256||!t.walk.every(q=>point(q,3)))) return false
+  const r=v.result
+  if(v.stage==='out'&&(r!==null||v.counter||v.bribe)) return false
+  if(r===null) return true
+  if(!r||!visitResults.includes(r.type)) return false
+  const goods=['order','goods','materials','transfer'].includes(r.type)
+  const money=goods&&r.type!=='transfer'||r.type==='stake'||r.type==='caught'
+  if(money?!Number.isFinite(r.amount)||r.amount<0:r.amount!==undefined) return false
+  if((goods||r.type==='stake')&&(!natural(r.qty)||!r.qty||r.qty>100)) return false
+  if(goods?!natural(r.product)||!products[r.product]:r.product!==undefined) return false
+  return true
+}

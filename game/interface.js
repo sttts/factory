@@ -91,7 +91,7 @@ function readPaper(month) {
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
-  const busy=!speed||state.patents?.popup||document.hidden||building||drag||panels.childElementCount||keys.size
+  const busy=!speed||state.patents?.popup||state.visit||document.hidden||building||drag||panels.childElementCount||keys.size
   bookmarkPaper(n.month)
   if(!automaticPaper||busy||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
   openPanel('paper')
@@ -164,6 +164,11 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(visitAction(s,action)) {
+    if(s.visit&&win.dataset.kind!=='visit') win.remove()
+    updateVisitDesk(s)
+    return updateUI(true)
+  }
   if(command==='volumes') {
     volumeProduct=n
     openPanel('volumes')
@@ -373,6 +378,7 @@ function updateUI(force=false) {
       deliverPaper()
     }
   }
+  updateVisitDesk(state)
   patentPopup(state)
   if (!tip.hidden) {
     setLabel(tip,tr(pointer.over.summary)+'\n'+tr(pointer.over.detail))
@@ -525,7 +531,8 @@ function scrollMap(dt) {
   const edge=!pointer.touch&&pointer.x>0&&pointer.y>0&&!building
   const x=Number(keys.has('ArrowRight')||edge&&pointer.x>=camera.width-8)-Number(keys.has('ArrowLeft')||edge&&pointer.x<8)
   const y=Number(keys.has('ArrowDown')||edge&&pointer.y>=camera.height-8)-Number(keys.has('ArrowUp')||edge&&pointer.y<8)
-  if(following&&(x||y||!state.network.trips.includes(following))) following=null
+  if(following&&(x||y||following!==state.visit&&!state.network.trips.includes(following))) following=null
+  if(following&&following===state.visit) return centerVisit(state)
   if(following) {
     const pos=tripPose(following)
     const [u,v]=iso(pos.x,pos.y)

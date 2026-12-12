@@ -2,7 +2,7 @@
 
 const titles = {
   production:'Materialfluss · Stammwerk',
-  patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
+  visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',clock:'Kalender und Spielstand',crew:'Belegschaft',
   press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   market:'Einkauf und Absatz',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
@@ -359,6 +359,7 @@ function panelText(id,s) {
       lineInfo(s,selected)+equipmentDetails(s,selected)+paragraph('Der Verkauf entfernt die Funktion für alle folgenden Aufträge.')+button('Verkaufen · '+mark(valueOf(s,selected)),'sell',selected.type==='buffer'&&rackLoad(s,selected)>0)
     case 'lab': return labPanel(s)
     case 'patents': return patentPanel(s)
+    case 'visit': return visitPanel(s)
     case 'market': return marketPanel(s)
     case 'volumes': return volumesPanel(s)
     case 'storage': return row('Lagerbelegung',storage(s).used+' / '+storage(s).capacity)+
@@ -424,7 +425,7 @@ function panelText(id,s) {
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
       return speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),upgrade.name):'')+
-        group(button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss'),button('Anwesen','focusEstate'))+magnateProgress(s)+'<hr>'+
+        group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'))+magnateProgress(s)+'<hr>'+
         row('Direktion',officeRewards[tier])+row('Werkszaun',fences[fenceGrade(capital)])+
         (!next?paragraph('Im Tresor ist kein Platz mehr.'):next>capital?row('Ab '+mark(next),officeRewards[tier+1]):'')+
         row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+
@@ -487,7 +488,7 @@ function arrangeDesk() {
 function titleArt(win,id) {
   const keys={
     production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
-    patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
+    visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
     trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',
     help:'paper',archive:'paper',restart:'clock',lost:'account',object:'build',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
   }

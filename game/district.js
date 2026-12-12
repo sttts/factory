@@ -192,7 +192,7 @@ function stakePanel(s,p) {
 }
 function regionPanel(s) {
   return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
-    magnateProgress(s)+group(button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
+    (s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
     s.network.plants.map(p=>{
       const site=sites[p.id]
       return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
@@ -207,7 +207,7 @@ function plantPanel(s,p) {
   const intro=speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
     p.owned?'Die Schlüssel hängen beim Pförtner. Die Bücher habe ich Ihnen hier hingelegt.':
     p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
-    p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)+stakePanel(s,p)
+    p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)+visitLinks(s,p.id)+stakePanel(s,p)
   const final=site.product!==undefined
   const machines=final?toolChains[site.product]:[]
   const chain=final?'<div class="siteLine" style="border-color:'+site.color+'">'+row('Rohstoff',products[m].material)+

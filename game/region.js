@@ -117,7 +117,7 @@ function drawPlant(s,p,x,y) {
   }
   const qty=p.stock[site.material]
   for(let i=0;i<Math.min(9,Math.ceil(qty/9));i++) crate(x+.15+(i%3)*.65,y+4.08,Math.floor(i/3)*.57,.61)
-  if(p.open) {
+  if(p.open&&!receivingDirector(s,p.id)) {
     const phase=s.time*2+p.id
     person(site.look,x+3.83+.58*Math.sin(phase*.47),y+4.22,s.time,Math.cos(phase*.47)>0?1:-1,'walk',phase*2)
   }
@@ -711,8 +711,11 @@ function drawWorkshop(s,p,x,y) {
     if(site.product===9) timberBench(t)
     else for(let j=0;j<3;j++) crate(.93+.77*j,6.18,0,.73)
     const a=Math.sin(t*.73+p.id)
-    person(5,5+a*1.35,6.65,t,Math.cos(t*.73+p.id)>0?1:-1,busy?'walk':'idle',t*6,0,0,0,false,busy?'boxes':null)
-    person(7,5.87,8.08,t,1,busy?'notes':'idle')
+    if(receivingDirector(s,p.id)) person(5,3.45,6.65,t,1,'notes')
+    else {
+      person(5,5+a*1.35,6.65,t,Math.cos(t*.73+p.id)>0?1:-1,busy?'walk':'idle',t*6,0,0,0,false,busy?'boxes':null)
+      person(7,5.87,8.08,t,1,busy?'notes':'idle')
+    }
   })
   const info=p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(remainingPrice(p))
   hitBox('site:'+p.id,x+5.25,y+4.4,-3.3,677,484,site.name,info)

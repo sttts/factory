@@ -201,7 +201,24 @@ function jewel(x,y,t) {
   })
 }
 
-function office(t,tier,period) {
+// The walking and seated director share his hair, monocle and hat.
+function directorHead(tier) {
+  oval(0,0,14,13,'#feb47a',ink,2)
+  oval(9,-4,6,6,'#583628')
+  oval(-13,2,5,3.5,'#ef935c')
+  dot(-6,-2,1.9,ink,null)
+  line([-11,6,-5,tier?7:4,1,6],ink,1.6)
+  line([-8,-7,-4,-6],ink,2)
+  if (tier>=7) oval(-6,-1,5,4,null,'#bb8513',1.35)
+  if (tier>=12) {
+    rect(-12,-27,24,17,'#243047',ink,2,2)
+    oval(0,-12,18,4,'#203246')
+    line([-11,-17,11,-17],'#f4c655',2.2)
+  }
+}
+
+function office(t,tier,period,s) {
+  const away=s?.visit
   for(const x of [6,8.85]) for(const y of [.25,2.65]) {
     block(x,y,0,.14,.14,2,darkSteel)
     block(x-.04,y-.04,0,.22,.22,.12,steel)
@@ -279,6 +296,7 @@ function office(t,tier,period) {
       rect(-19,-62,41,57,tier>=5?'#923928':'#895633',ink,2.4,11)
       rect(-17,-57,37,44,tier>=5?'#b45038':'#be895d',ink,1.3,11)
     }
+    if(away) return
     const breathe=Math.sin(t*2)
     oval(0,-26,20+Math.min(5,tier/2),24+breathe,tier>=12?'#581a37':tier>=6?'#242b3f':tier>=2?'#645141':'#b49167')
     poly([-11,-50,8,-49,3,-25],tier===0?'#c6b59b':'#fff4cd')
@@ -293,20 +311,14 @@ function office(t,tier,period) {
     line([1,-44,3,-33],'#bc261e',4)
     local(0,-56+breathe,() => {
       ctx.rotate(Math.sin(t*2.5)*.08)
-      oval(0,0,14,13,'#feb47a',ink,2)
-      oval(9,-4,6,6,'#583628')
-      oval(-13,2,5,3.5,'#ef935c')
-      dot(-6,-2,1.9,ink,null)
-      line([-11,6,-5,tier?7:4,1,6],ink,1.6)
-      line([-8,-7,-4,-6],ink,2)
-      if (tier>=7) oval(-6,-1,5,4,null,'#bb8513',1.35)
-      if (tier>=12) {
-        rect(-12,-27,24,17,'#243047',ink,2,2)
-        oval(0,-12,18,4,'#203246')
-        line([-11,-17,11,-17],'#f4c655',2.2)
-      }
+      directorHead(tier)
     })
   })
+  if(away) {
+    // The safe stays behind the director while the desk and its lamp cover his shoes.
+    const pose=visitWhere(s)
+    if(atDirectorDesk(pose)) visitDirector(s,pose,visitGeometry(s,away),tier)
+  }
   if(tier) block(6.55,1.65,2.21,1.9,.85,.66,['#e2a35a','#ab6333','#723820'])
   else for(const y of [1.73,2.41]) {
     for(const i of [0,1]) limb([...iso(6.7+i*1.52,y,2.22),...iso(8.22-i*1.52,y,2.87)],'#91999b',3)
@@ -324,7 +336,7 @@ function office(t,tier,period) {
   floor(7.3,1.85,2.95,()=>{
     for(let i=0;i<3;i++) line([3,i*4,25,i*4],'#8a7973',.9)
   })
-  at(7.7,1.94,2.98,() => {
+  if(!away) at(7.7,1.94,2.98,() => {
     const pen=-18+Math.sin(t*9)*3
     limb([2,-4,pen,-10],tier>=6?'#273748':'#866648',8)
     oval(pen,-9,6,4,'#ffbc81')
@@ -375,10 +387,10 @@ function office(t,tier,period) {
   block(6,2.7,4.4,.51,.07,.07,darkSteel)
   block(8.9,.2,4.4,.07,1.3,.07,darkSteel)
   block(6,2.73,2.18,3,.04,2.2,['#84dce233','#a4eeee15','#b2f6ff36'],'#317d8844',.9)
-  block(8.9,.2,2.18,.04,2.57,2.2,['#84dce233','#a4eeee15','#b2f6ff14'],'#317d8844',.9)
+  block(8.9,away?1.39:.2,2.18,.04,away?1.38:2.57,2.2,['#84dce233','#a4eeee15','#b2f6ff14'],'#317d8844',.9)
   block(8.9,2.69,2.18,.08,.08,.66,darkSteel)
   block(6,2.7,2.23,3,.07,.06,darkSteel)
-  block(8.9,.2,2.23,.07,2.6,.06,darkSteel)
+  block(8.9,away?1.39:.2,2.23,.07,away?1.41:2.6,.06,darkSteel)
   for(const x of [6.18,6.34]) line([...iso(x,2.81,3.51),...iso(x+.29,2.81,4.17)],'#fff9e289',2.2)
   for(let i=0;i<9;i++) block(9.06,.4+i*.35,0,.95,.35,2.18-i*.234,steel)
   for(const x of [9.06,10]) {

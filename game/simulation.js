@@ -233,6 +233,7 @@ function tick(s, dt = step) {
   }
   advanceRail(s,dt)
   advanceNetwork(s,dt)
+  if(s.visit) advanceVisits(s,dt)
   advanceStaff(s,dt)
   if(s.departments) runDepartments(s,dt)
   if (s.time>=(s.nextCheck||0)) {

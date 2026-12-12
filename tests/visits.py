@@ -1,0 +1,69 @@
+"""Walk out of the office, save on the road, negotiate and return along the proper lane."""
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright
+
+
+root = Path(__file__).resolve().parents[1]
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(locale='de-DE', viewport={'width': 1366, 'height': 820})
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.set_default_timeout(6500)
+        page.goto((root / 'dist/Factory.html').as_uri(), timeout=30000)
+        page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
+        js = page.evaluate
+
+        def click(action):
+            page.locator('[data-action="appointment:'+action+'"]').last.click()
+
+        def run(seconds):
+            js("""seconds=>{
+                for(let i=0;i<Math.ceil(seconds*60);i++)tick(state)
+                scrollMap(.016)
+                render(state)
+                updateUI(true)
+            }""", seconds)
+            page.wait_for_function('!sceneDirty')
+
+        def capture(name):
+            if '--capture' in sys.argv and engine.name == 'chromium':
+                page.screenshot(path=root / ('art/03-spiel/besuch-'+name+'.png'))
+
+        js('setSpeed(0);state=startShift();visitSite(8);updateUI(true)')
+        click('boss:8')
+        assert js("!state.visit && state.message.includes('keine Zeit')")
+        js('visitSite(1)')
+        click('boss:1')
+        assert js("state.visit.stage==='out' && state.visit.carpet && following===state.visit")
+        run(1.3)
+        assert js("visitWhere(state).stage==='toCar' && hits.some(h=>h.id==='visit')")
+        capture('treppe')
+        run(js('state.visit.trip.toCar+state.visit.trip.road*.52-state.visit.elapsed'))
+        assert js("visitWhere(state).stage==='road'")
+        capture('fahrt')
+        js('saveLocal("resume")')
+        page.reload(timeout=30000)
+        page.wait_for_function("typeof state!=='undefined' && state.visit?.stage==='out'")
+        assert js("!speed && visitWhere(state).stage==='road'")
+        run(js('state.visit.trip.total-state.visit.elapsed+.2'))
+        assert js("state.visit.stage==='meeting' && receivingDirector(state,1)")
+        capture('empfang')
+        click('pick:10')
+        click('sign:0')
+        assert js("holding(plantAt(state,1))===10 && state.visit.result.type==='stake'")
+        click('return')
+        run(js('state.visit.trip.total+.3'))
+        assert js("!state.visit && !document.getElementById('win-visit')")
+        assert not errors, errors[:2]
+        print(engine.name, 'visits OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)
+        check(pw.firefox)

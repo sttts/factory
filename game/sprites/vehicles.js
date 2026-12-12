@@ -156,7 +156,7 @@ function motor(period,colors,spin) {
 }
 
 // Repeat traffic beyond the viewport so a car never jumps between the ends of a road on screen.
-function traffic(t,period,enqueue) {
+function traffic(t,period,enqueue,s) {
   const interval=33/2.35
   function lane(fixed,alongY,offset,speed,spacing,paint) {
     const center=camera.u/dx*(alongY?-1:1)+fixed
@@ -166,6 +166,7 @@ function traffic(t,period,enqueue) {
     for(let p=position+first*spacing;p<=center+radius;p+=spacing) {
       const x=alongY?fixed:p,y=alongY?p:fixed
       if(Math.abs((x+y)*dy-camera.v)>camera.height/(2*camera.scale)+112) continue
+      if(s?.visit&&!visitLaneClear(s,x,y)) continue
       enqueue(x+y,()=>at(x,y,0,()=>{
         if(alongY) ctx.scale(-1,1)
         paint(p)
