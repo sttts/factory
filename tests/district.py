@@ -69,7 +69,12 @@ def play(engine):
         run(seconds=3)
         assert js('state.network.trips.length===1 && state.network.plants[0].stock[0]===18')
         shot('drive')
-        run(seconds=8)
+
+        # Watch the handover itself. Signals and traffic change the arrival time.
+        for _ in range(30):
+            if js('state.network.mileage'):
+                break
+            run(seconds=1)
         assert js('state.network.mileage===1&&state.network.trips[0].returning')
         click('shuttle')
         assert js('state.network.routes.length===1')
