@@ -1,0 +1,349 @@
+'use strict'
+
+// Progress belongs to one company. Existing factories start with contextual tips and can replay the tour.
+const coach=document.getElementById('coach')
+const tour=[
+  ['#counter','Aufträge','Das erste Material ist bezahlt. Hier siehst du, wie viel schon verladen ist und wann du liefern musst.',0],
+  ['.speeds','Zeitsteuerung','Mit Ⅱ hältst du die Schicht an. Zieh die Karte und tippe Menschen oder Maschinen an. Mit ▶ geht’s weiter.',2],
+  ['#account','Firmenkasse','Die Kasse klingelt beim Bezahlen. Rot heißt, dass mehr Geld rausgeht als reinkommt. Öffne die Kurve für die Abrechnung.',6],
+  ['#tools [data-tool=machines]','Maschinen','Wähle links eine Maschine. Grün zeigt freie Plätze. Mit Rechtsklick oder Leertaste drehst du die Vorschau.',1],
+  ['header [data-panel=crew]','Belegschaft','Wer fehlt an der Presse? Hier besetzt du Stellen. Sprich auch mal mit uns in der Halle, wir kennen die Engpässe.',3],
+  ['header [data-panel=lab]','Forschung','Gelbe Felder kannst du erforschen. Folge den Linien zu den Voraussetzungen. Geld und Zeit stehen am Projekt.',0],
+  ['#guide','Nächstes Ziel','Von der kleinen Halle zum Industrieimperium! Die Fahne zeigt, was als Nächstes ansteht und wie du es schaffst.',2]
+]
+function newHints(step=0) {
+  return {step,seen:[],after:0,off:false}
+}
+
+// Reading a hint must never change a simulation snapshot or an older manual checkpoint.
+let hintBook=newHints()
+function storeHints() {
+  if(!hasControl||!gameId) return
+  try { localStorage.setItem(slotKey('hints'),JSON.stringify(hintBook)) }
+  catch { /* Without storage keep tips for the current page. */ }
+}
+function loadHints(founding) {
+  hideHint()
+  try {
+    const book=JSON.parse(readSlot('hints'))
+    if(!founding&&book&&Number.isSafeInteger(book.step)&&book.step>=0&&typeof book.off==='boolean'&&
+       Number.isFinite(book.after)&&Array.isArray(book.seen)&&book.seen.every(id=>typeof id==='string')) {
+      hintBook=book
+      return
+    }
+  } catch { /* A damaged preference does not affect the save. */ }
+  hintBook=newHints(founding?0:tour.length)
+  storeHints()
+}
+
+function hideHint() {
+  if(coach.hidden&&!coach.tip) return
+  coach.anchor?.classList.remove('hint-target')
+  coach.anchor=coach.tip=coach.game=null
+  coach.hidden=true
+  if(coach.parentNode!==document.body) document.body.append(coach)
+}
+
+function setHints(action) {
+  hintBook.off=action==='off'
+  if(action==='reset'||action==='tour') {
+    panels.replaceChildren()
+    if(action==='reset') hintBook=newHints()
+    else hintBook.step=0
+  }
+  hideHint()
+  storeHints()
+}
+
+// Keep a reading break between unsolicited tips. Opening a new tool always gets its own explanation.
+function nextHint(skip=false) {
+  if(coach.game!==state||!hasControl) return
+  if(!hintBook.off) {
+    if(coach.tip.tour) hintBook.step=skip?tour.length:hintBook.step+1
+    hintBook.after=state.time+4*Math.max(1,speed)
+    storeHints()
+  }
+  hideHint()
+  sceneDirty=true
+}
+
+// A new window, construction tool or inspection takes precedence over the background tour.
+function panelAdvice(id,s) {
+  switch(id) {
+    case 'guide': return goalHelp()
+    case 'object': return selected?.type?constructionHelp(selected.type):actionHelp('panel','object')
+    case 'worker': return actionHelp('worker')+' '+actionHelp('training')
+    case 'chats': return tr('Hör mal, worüber wir in der Pause reden. Tippe auf ein Porträt und frag nach, wo es im Werk hakt.')
+    case 'volumes': return actionHelp('volumes')
+    case 'component': return actionHelp('component')
+    case 'patents': return actionHelp('patentOffice')+' '+actionHelp('patentFile')
+    case 'plant': return plantAt(s,siteIndex)?.owned?actionHelp('panel','fleet'):actionHelp('visit')+' '+actionHelp('buyStake')
+    case 'estate': return actionHelp('focusEstate')
+    case 'table0': case 'table1': return tr('Der Packtisch braucht beide Teile und jemanden zum Verpacken. Prüfe bei Stillstand zuerst den Weg des Wagens.')
+    case 'cart': return s.cart.stopped?tr('Der Wagen steht im Stau. Ein zweiter Durchgang oder versetzte Pausen können helfen.'):actionHelp('overlay','Verkehr')
+    case 'press0': case 'press1': return tr('Der obere Balken zeigt den Zustand, der blaue die Auslastung. Wartung kostet Zeit, ein Ausfall meist mehr.')
+    case 'product': return tr('Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.')
+    case 'lab': return actionHelp('panel','lab')+' '+tr('Der Balken füllt sich, während wir forschen. Ein Klick zeigt das laufende Projekt.')
+    case 'welcome': return tr('Das Original bleibt bis zur Auswahl geschützt.')
+    case 'lost': return actionHelp('reset')
+    default: return actionHelp('panel',id)
+  }
+}
+
+function windowHint(win,s) {
+  const id=win.dataset.kind
+  const variant=id==='object'?selected?.type:id==='overlays'?overlay:id==='audit'?waitingFor?.authority:
+    id==='visit'?s.visit?.stage:id==='plant'&&plantAt(s,siteIndex)?.owned?'owned':null
+  const key='panel:'+id+(variant?':'+variant:'')
+  const text=id==='overlays'&&overlay!=='Keine'?actionHelp('overlay',overlay):panelAdvice(id,s)
+  return {key,host:win,text,who:['crew','hire','worker','shift'].includes(id)?3:0}
+}
+
+function surfaceHint(s) {
+  if(decisionDesk.open) return windowHint(decisionDesk.querySelector('.window'),s)
+  if(activeMenu) {
+    const key=activeMenu===orderMenu?'orderList':'supplierList'
+    return {key,host:activeMenu,text:actionHelp(key),who:key==='orderList'?6:8}
+  }
+  if(activeGroup) return {key:'tools:'+activeGroup,host:$('#toolcard'),text:actionHelp('tool',activeGroup),who:1}
+  if(floorPlan&&!project) {
+    if(floorPlan.confirmExit) return
+    const mode=floorPlan.target?'move':floorPlan.mode
+    const text=building?constructionHelp(building):mode==='select'?actionHelp('planToggle'):actionHelp('edit',mode)
+    return {key:'plan:'+(building||mode),host:$('#planner'),text,who:1}
+  }
+  if(building) {
+    const anchor=floorPlan?$('#project'):$('#tools button.active')||$('#tools')
+    return {key:'build:'+building,anchor,title:tr(buildables[building][0]),text:constructionHelp(building),who:1}
+  }
+  if(panels.lastElementChild) return windowHint(panels.lastElementChild,s)
+  if(coach.tip?.replay) return replayEvent(s,coach.tip.key)
+  if(hintBook.off||s.lost) return
+  const part=tour[hintBook.step]
+  if(part) {
+    const [selector,title,text,who]=part
+    const first=hintBook.step===0&&s.job&&!s.deliveries
+    const caption=first?s.job.qty+' × '+tr(products[s.job.product].name):tr(title)
+    return {key:'tour:'+hintBook.step,anchor:$(selector),title:caption,text:tr(text),who,tour:true}
+  }
+  if(coach.tip?.event||s.time>=hintBook.after) return eventHint(s)
+}
+
+// Give the current problem priority. Never press a paid emergency or purchasing button on the player's behalf.
+function eventHint(s) {
+  return availableEvents(s,key=>coach.tip?.key===key||!hintBook.seen.includes(key)).next().value
+}
+
+// Recheck the underlying condition so old advice disappears when the problem is solved.
+function replayEvent(s,id) {
+  const tip=availableEvents(s,key=>key===id).next().value
+  if(tip) tip.replay=true
+  return tip
+}
+
+function eventButtons(s) {
+  const seen=hintBook.seen
+  const buttons=[]
+  for(const tip of availableEvents(s,key=>seen.includes(key))) {
+    buttons.push(button('? '+properName(tip.title),'recall:'+seen.indexOf(tip.key)))
+  }
+  return buttons.length?group(...buttons):''
+}
+
+function* availableEvents(s,include) {
+  const fresh=key=>include('event:'+key)
+  const tip=(id,anchor,title,text,who=2)=>({key:'event:'+id,event:true,anchor,title:tr(title),text,who})
+  const band=$('#alarmBand')
+  if(band) {
+    const title=band.querySelector('strong').textContent
+    const id=s.incident?.kind||(s.strike?'strike':s.vacancies?'vacancy':'audit')
+    if(fresh(id)) yield tip(id,band,title,buttonHelp(band.querySelector('button')))
+  }
+  if(s.money<0&&fresh('debit')) yield tip('debit',$('header [data-panel=bank]'),'Hausbank',
+    tr('Prüfe die nächsten Zahlungseingänge und deinen Kreditrahmen.'),6)
+  if(s.cart.stopped&&fresh('jam')) yield tip('jam',$('#guide'),'Durchgang blockiert',panelAdvice('cart',s))
+  if(s.embargo===s.vendor&&fresh('embargo')) yield tip('embargo',$('[data-deal=purchase]'),'Lieferant gesperrt',
+    tr('Wechsle zu einem anderen Lieferanten.'),8)
+  if(s.completedResearch!=null&&fresh('invention')) yield tip('invention',$('[data-deal=lab]'),'Serienreif',
+    tr('Der grüne Haken führt direkt zum neuen Produkt, zur Bauvorschau oder zum verbesserten Verfahren.'),0)
+  if(s.lastBill&&fresh('invoice')) yield tip('invoice',$('#account'),'Letzte Lieferung',
+    tr('Die Ware ist raus. Viele Kunden zahlen erst später. Hier siehst du, wann das Geld kommt.'),6)
+  if(s.orderQueue.length&&fresh('queue')) yield tip('queue',$('#counter'),'Vorgemerkt',
+    tr('Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.'),6)
+  if(s.reorderProduct!=null&&fresh('receipt')) yield tip('receipt',$('[data-deal=purchase]'),'Anlieferung',
+    tr('Das Material ist da! Vergleiche hier Preis und Lieferzeit. Erst wenn du eine Menge wählst, kaufst du ein.'),8)
+  if(s.research&&fresh('research')) yield tip('research',$('[data-deal=lab]'),'Forschung',
+    tr('Der Balken füllt sich, während wir forschen. Ein Klick zeigt das laufende Projekt.'),0)
+  if(s.presses.some(p=>p.service>0)&&fresh('service')) yield tip('service',$('#guide'),'Wartung',panelAdvice('press0',s),1)
+  if(s.air) {
+    if(fresh('smog')&&s.workers.some(w=>workerAir(s,w)[0]>=coughLevel))
+      yield tip('smog',$('[data-tool=overlays]'),'Abgase',actionHelp('overlay','Abluft'),1)
+    if(fresh('heat')&&s.workers.some(w=>workerAir(s,w)[1]>=sweatLevel))
+      yield tip('heat',$('[data-tool=overlays]'),'Hitze',actionHelp('overlay','Hitze'),1)
+  }
+  if(s.water.pollution>0&&fresh('water')) yield tip('water',$('[data-tool=safe]'),'Abwasser',actionHelp('panel','water'),1)
+  if(s.taxesDue&&fresh('tax')) yield tip('tax',$('#account'),'Steuern',actionHelp('panel','tax'),6)
+  if(s.listing&&fresh('board')) yield tip('board',$('#account'),'Aufsichtsrat',actionHelp('panel','exchange'),6)
+  if(s.patents&&Object.keys(s.patents.cases).length&&fresh('patent'))
+    yield tip('patent',$('header [data-panel=lab]'),'Patentbüro',actionHelp('patentCase'),0)
+  if(s.estate?.level&&fresh('estate')) yield tip('estate',$('[data-tool=region]'),'Anwesen',actionHelp('panel','office'),6)
+  if(s.parcels.length&&fresh('plot')) yield tip('plot',$('[data-tool=hall]'),'Halle',actionHelp('construct','hall'),1)
+  if(s.remodel&&fresh('remodel')) yield tip('remodel',$('#planToggle'),'Umbau',actionHelp('edit','order'),1)
+  if(s.applicants.length&&fresh('hire')) yield tip('hire',$('header [data-panel=crew]'),'Bewerbungspost',actionHelp('panel','hire'),3)
+  if(s.union&&fresh('union')) yield tip('union',$('header [data-panel=crew]'),'Gewerkschaft',actionHelp('panel','shift'),3)
+  if(s.crisis&&fresh('crisis')) yield tip('crisis',$('header [data-panel=paper]'),'Wirtschaftskrise',actionHelp('panel','paper'),6)
+  if(s.shortage&&fresh('shortage')) yield tip('shortage',$('header [data-panel=market]'),'Lieferengpass',actionHelp('supplierList'),8)
+
+  // A new kind of business or a changed decision gets one introduction, independent of company and route IDs.
+  for(const btn of $('#deals').children) {
+    const item=btn.deal
+    if(!item||['order','purchase','lab','cash'].includes(item.key)) continue
+    const type=item.key.split(':')[0]
+    const key=type+':'+item.title
+    if(!fresh(key)) continue
+    const text=type==='holiday'?tr('24 Stück bis Ende Dezember bringen 32 M extra.'):buttonHelp(btn)
+    yield tip(key,btn,item.title,text,6)
+  }
+}
+
+// A fixed bubble follows the highlighted control. Use the paging arrow for an off-screen deal.
+function placeHint() {
+  if(!coach.isConnected) return
+  const tip=coach.tip
+  if(tip?.host) {
+    const help=tip.host.querySelector('[data-hint=recall]').getBoundingClientRect()
+    coach.style.setProperty('--point',help.left+help.width/2-coach.getBoundingClientRect().left+'px')
+    return
+  }
+  if(!tip?.anchor) return
+  let anchor=tip.anchor
+  let box=anchor.getBoundingClientRect()
+  if(anchor.dataset.deal) {
+    const strip=$('#deals').getBoundingClientRect()
+    if(box.left<strip.left-1) anchor=$('#earlierDeals')
+    if(box.right>strip.right+1) anchor=$('#laterDeals')
+    box=anchor.getBoundingClientRect()
+  }
+  coach.anchor?.classList.remove('hint-target')
+  coach.anchor=anchor
+  anchor.classList.add('hint-target')
+  const side=anchor.closest('#tools')
+  const below=box.top<innerHeight/2
+  const width=coach.offsetWidth,height=coach.offsetHeight
+  const clamp=(n,min,max)=>Math.max(min,Math.min(n,max))
+  const x=box.left+box.width/2,y=box.top+box.height/2
+  const zoom=$('.zoom').getBoundingClientRect()
+  const start=anchor.dataset.deal&&innerWidth>760?Math.min(box.right-24,zoom.right+4):6
+  const left=clamp(side?box.right+17:x-width/2,Math.max(6,start),innerWidth-width-6)
+  const limit=left<zoom.right?zoom.top:innerHeight
+  const top=clamp(side?y-height/2:below?box.bottom+16:box.top-height-16,6,limit-height-6)
+  coach.dataset.edge=side?'left':below?'top':'bottom'
+  coach.classList.toggle('corner',!side&&!below&&x<left)
+  coach.style.left=left+'px'
+  coach.style.top=top+'px'
+  coach.style.setProperty('--point',clamp(side?y-top:x-left,24,(side?height:width)-24)+'px')
+}
+
+function showHint(s,tip) {
+  hideHint()
+  coach.game=s
+  coach.tip=tip
+  coach.lang=language
+  coach.dataset.topic=tip.key
+  delete coach.dataset.edge
+  coach.className=tip.host?'inline':''
+  if(tip.host) {
+    // The goal card already contains advice. Wrap that paragraph so the action stays in view.
+    const paragraph=tip.host.id==='win-guide'&&tip.host.querySelector('.content > p')
+    const head=paragraph||tip.host.querySelector('.title,.plan-head')
+    if(!head) return hideHint()
+    if(paragraph) tip.text=paragraph.textContent
+    head.after(coach)
+  }
+  const who=tip.who??1
+  coach.querySelector('img').src=portrait(who,who)
+  setLabel(coach.querySelector('small'),crew[who][0]+(tip.tour?' · '+(hintBook.step+1)+' / '+tour.length:''))
+  setLabel($('#coachTitle'),tip.title||'')
+  setLabel(coach.querySelector('p'),tip.text)
+  const dismiss=coach.querySelector('.dismiss')
+  dismiss.dataset.hint=tip.tour?'skip':'close'
+  dismiss.setAttribute('aria-label',tr(tip.tour?'Einführung überspringen':'Schließen'))
+  setLabel(coach.querySelector('[data-hint=off]'),tr('Tipps aus'))
+  setLabel(coach.querySelector('[data-hint=next]'),tr(tip.tour&&hintBook.step+1<tour.length?'Weiter':'Alles klar'))
+  coach.hidden=false
+  placeHint()
+  if(!tip.tour&&!hintBook.off&&!hintBook.seen.includes(tip.key)) {
+    hintBook.seen.push(tip.key)
+    storeHints()
+  }
+}
+
+function updateHints(s,manual=false) {
+  if(coach.game&&coach.game!==s) hideHint()
+  if(!hasControl||games.open||registry.open||protectedSlot||document.hidden) return hideHint()
+  if(!manual&&hintBook.off&&!coach.tip) return
+  const tip=surfaceHint(s)
+  if(!tip?.text||tip.anchor?.hidden) return hideHint()
+  if(!manual) {
+    const current=coach.tip
+    if(current?.key===tip.key) {
+      if(coach.isConnected&&current.host===tip.host&&current.anchor===tip.anchor&&coach.lang===language) return
+    } else if(hintBook.off||hintBook.seen.includes(tip.key)) return hideHint()
+  }
+  showHint(s,tip)
+}
+
+function hintKeys(e) {
+  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey) {
+    e.preventDefault()
+    if(!e.repeat) {
+      if(activeMenu||panels.childElementCount||decisionDesk.open||building||activeGroup||floorPlan) updateHints(state,true)
+      else openPanel('help')
+    }
+    return true
+  }
+  if(e.code==='Space'&&(coach.contains(e.target)||e.target.dataset?.hint)) return true
+  if(coach.hidden) return false
+  if(e.key!=='Escape'||e.repeat||coach.tip.host||building) return false
+  nextHint(true)
+  return true
+}
+
+// Replay works even on an older save or when automatic tips are switched off.
+function addHintButton(head) {
+  const button=document.createElement('button')
+  button.type='button'
+  button.dataset.hint='recall'
+  button.textContent='?'
+  button.setAttribute('aria-label',tr('Tipp anzeigen'))
+  button.onclick=e=>{
+    e.stopPropagation()
+    const win=head.closest('.window')
+    if(win?.parentElement===panels) {
+      panels.append(win)
+      activeGroup=''
+      arrangeDesk()
+    }
+    updateHints(state,true)
+  }
+  head.append(button)
+}
+
+function installHints() {
+  for(const menu of [orderMenu,supplierMenu]) addHintButton(menu.querySelector('.title'))
+  coach.onclick=e=>{
+    e.stopPropagation()
+    const action=e.target.closest('button')?.dataset.hint
+    if(!action||!hasControl||coach.game!==state) return
+    if(action==='off') setHints('off')
+    else nextHint(action==='skip')
+    updateUI(true)
+  }
+  document.addEventListener('click',e=>{
+    if(coach.anchor?.contains(e.target)&&coach.anchor===coach.tip.anchor) nextHint()
+  },true)
+  $('#deals').addEventListener('scroll',placeHint)
+  $('#tools').addEventListener('scroll',placeHint)
+  new ResizeObserver(placeHint).observe(coach)
+  window.addEventListener('resize',placeHint)
+}

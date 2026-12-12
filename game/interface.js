@@ -146,6 +146,7 @@ function openPanel(id,upgradeGoal) {
     win.querySelector('.title span').textContent=id==='lost'&&state.listing?.dismissed?'Abberufung':titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
     translateTree(win.querySelector('.title'),true)
     titleArt(win,id)
+    addHintButton(win.querySelector('.title'))
     panels.append(win)
     panels.layoutKey=null
     const area=world.parentElement
@@ -441,6 +442,7 @@ function updateUI(force=false) {
     notice.hidden=!placementError
     alertLevel(notice,placementError?'warning':'info')
     if(placementError) setLabel(notice.querySelector('span'),tr(placementError))
+    updateHints(state)
     return
   }
   if (state.lost && !document.getElementById('win-lost')) {
@@ -498,6 +500,7 @@ function updateUI(force=false) {
   updateDeals(state)
   updateGuide(state)
   for (const win of panels.children) refreshPanel(win)
+  updateHints(state)
 }
 
 function setSpeed(n) {
@@ -513,6 +516,7 @@ document.addEventListener('click',e=>{
   if (btn.id==='audio') return toggleSound()
   note(6,5,630,290,.06,.025,'triangle')
   if (btn.dataset.speed) setSpeed(+btn.dataset.speed)
+  if (btn.dataset.panel==='help'&&(building||floorPlan)) return updateHints(state,true)
   if (btn.dataset.panel) openPanel(btn.dataset.panel)
   if (btn.dataset.action) act(btn.closest('.window'),btn.dataset.action)
 })
@@ -670,8 +674,8 @@ window.addEventListener('keyup',e=>keys.delete(e.key))
 window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
-  if(registry.open||games.open||decisionDesk.open||e.target===document.getElementById('language')) return
-  if(dealMenuKeys(e)) return
+  if(registry.open||games.open||e.target===document.getElementById('language')) return
+  if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
@@ -698,6 +702,7 @@ installTools()
 installDeals()
 installPlanner()
 installButtonHelp()
+installHints()
 installLanguages()
 fit()
 installPersistence()

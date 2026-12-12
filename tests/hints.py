@@ -1,0 +1,155 @@
+"""First-use speech bubbles follow the active company, window and device."""
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+game = Path(__file__).resolve().parents[1] / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='de-DE')
+        page.set_default_timeout(5500)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(error.stack))
+        page.goto(game.as_uri(), timeout=30000)
+        js = page.evaluate
+        bubble = page.locator('#coach')
+        recall = '[data-hint=recall]'
+
+        def topic(key):
+            page.locator(f'#coach[data-topic="{key}"]:visible').wait_for()
+            assert js("""()=>{
+                const r=coach.getBoundingClientRect()
+                return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1 &&
+                  coach.querySelector('p').textContent && getComputedStyle(coach,'::before').clipPath!=='none' &&
+                  [...coach.querySelectorAll('button')].every(b=>buttonHelp(b))
+            }"""), key
+
+        def help_action(action):
+            page.locator('footer [data-panel=help]').click()
+            page.locator(f'#win-help [data-action="hints:{action}"]').click()
+
+        def close_panel(panel):
+            page.locator(f'#win-{panel} [data-action=close]').first.click()
+
+        found_company(page)
+        js('setSpeed(0);updateUI(true)')
+        topic('tour:0')
+        assert 'Blechdosen' in bubble.inner_text()
+        assert js("coach.anchor===$('#counter') && tour.length>=7")
+        first = js('gameId')
+        snapshot = js('snapshot()')
+
+        # Interactive controls still work, and closing an opened menu resumes the tour.
+        page.locator('#counter').click()
+        topic('orderList')
+        page.keyboard.press('Escape')
+        topic('tour:1')
+        page.locator('#coach [data-hint=next]').click()
+        topic('tour:2')
+        assert js("snapshot()") == snapshot
+        js("saveLocal('resume')")
+        page.reload(timeout=30000)
+        topic('tour:2')
+        page.locator('#coach .dismiss').click()
+        assert bubble.is_hidden()
+
+        # Each panel has its own recall button. Muting tips never disables deliberate help.
+        lab = page.locator('header [data-panel=lab]')
+        lab.click()
+        topic('panel:lab')
+        close_panel('lab')
+        lab.click()
+        assert bubble.is_hidden()
+        page.locator('#win-lab '+recall).click()
+        topic('panel:lab')
+        page.locator('#coach .dismiss').click()
+        assert bubble.is_hidden() and page.locator('#win-lab').is_visible()
+        page.keyboard.press('?')
+        topic('panel:lab')
+        close_panel('lab')
+        help_action('off')
+        page.locator('#account').click()
+        assert bubble.is_hidden() and js('hintBook.off')
+        page.locator('#win-account '+recall).click()
+        topic('panel:account')
+        close_panel('account')
+        help_action('on')
+        assert not js('hintBook.off')
+
+        # First events point to the real action without placing orders or accepting terms.
+        js('state.time=10;state.purchase=null;state.reorderProduct=0;updateUI(true)')
+        topic('event:receipt')
+        assert js("coach.anchor.dataset.deal==='purchase' && state.money===200")
+        page.locator('#coach [data-hint=next]').click()
+        js("state.time+=5;updateUI(true)")
+        assert js("coach.dataset.topic!=='event:receipt' && !state.purchase")
+        js("state.cart.stopped=true;updateUI(true)")
+        topic('event:jam')
+        assert js("coach.anchor===$('#guide')")
+        page.locator('#coach .dismiss').click()
+        page.locator('footer [data-panel=help]').click()
+        jam = page.locator('#win-help [data-action^="recall:"]').filter(has_text="Durchgang blockiert")
+        jam.click()
+        topic('event:jam')
+        js("state.cart.stopped=false;state.time+=5;updateUI(true)")
+        page.locator('footer [data-panel=help]').click()
+        assert jam.count() == 0
+        close_panel('help')
+        js("state.completedResearch=1;state.skills.push(1);updateUI(true)")
+        topic('event:invention')
+        assert js("coach.anchor.dataset.deal==='lab'")
+        js('delete state.completedResearch;updateUI(true)')
+
+        # Recalling the placement tip must not drop the preview or purchase a machine.
+        page.locator('[data-tool=machines]').click()
+        page.locator('[data-choice=bench]').click()
+        topic('build:bench')
+        page.locator('#coach .dismiss').click()
+        page.locator('footer [data-panel=help]').click()
+        topic('build:bench')
+        assert js("building==='bench' && state.money===200")
+        page.locator('#cancelBuild').click()
+
+        # Check the explanation catalogue in every language and the whole tour on a narrow phone.
+        page.set_viewport_size({'width': 320, 'height': 480})
+        help_action('reset')
+        for i in range(js('tour.length')):
+            topic(f'tour:{i}')
+            page.locator('#coach [data-hint=next]').click()
+        assert bubble.is_hidden()
+        lab.click()
+        topic('panel:lab')
+        for language in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
+            page.select_option('#language', language)
+            assert js("""Object.keys(titles).every(k=>panelAdvice(k,state)) &&
+              Object.keys(toolGroups).every(k=>actionHelp('tool',k)) &&
+              Object.keys(buildables).every(constructionHelp) &&
+              coach.querySelector('p').textContent===panelAdvice('lab',state)"""), language
+        close_panel('lab')
+        help_action('tour')
+        topic('tour:0')
+        assert js("hintBook.seen.includes('panel:lab')")
+        page.locator('#coach [data-hint=off]').click()
+        page.locator('header [data-panel=clock]').click()
+        page.locator('#newCompany').click()
+        found_company(page, 'Ida Kurz', 'Idas Fabrik')
+        topic('tour:0')
+        assert js("!hintBook.off && !hintBook.seen.includes('panel:lab')")
+        js("id=>selectGame(id)", first)
+        page.wait_for_function('hasControl && hintBook.off')
+        assert bubble.is_hidden() and js("hintBook.seen.includes('panel:lab')")
+        assert not errors, errors[:2]
+        print(engine.name, 'first-use hints OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)
+        check(pw.firefox)

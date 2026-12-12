@@ -219,6 +219,8 @@ function planBoard() {
   const html=planContents()
   if(panel.lastHTML!==html) {
     panel.innerHTML=html
+    const head=panel.querySelector('.plan-head')
+    if(head) addHintButton(head)
     panel.lastHTML=html
   }
 }

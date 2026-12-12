@@ -104,6 +104,7 @@ function updateTools() {
   if(card.lastHTML!==html) {
     card.innerHTML=html
     translateTree(card)
+    addHintButton(card.querySelector('.title'))
     drawBuildSamples(card,state)
     card.lastHTML=html
   }

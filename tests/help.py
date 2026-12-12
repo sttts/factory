@@ -104,7 +104,8 @@ def check(engine):
         page.keyboard.press('Escape')
         page.mouse.click(15, 15)
         assert page.locator('#decisionDesk').is_visible()
-        assert not page.locator('#win-audit .title button').is_visible()
+        assert not page.locator('#win-audit .title [data-action=close]').is_visible()
+        assert page.locator('#win-audit .title button:visible').evaluate("b=>b.dataset.hint==='recall'")
         hover('[data-action="inspection:accept"]', 'Bußgeld')
         face = page.locator('#win-audit .cheeks')
         colors = face.evaluate("""el=>{

@@ -11,6 +11,8 @@ function buttonHelp(btn) {
   const {panel,tool,choice,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(command==='recall'||panel==='help'&&(building||floorPlan)) return actionHelp('hints','recall')
+  if(btn.dataset.hint) return actionHelp('hints',btn.dataset.hint)
   if(btn.id==='counter') return btn.deal?.ready?actionHelp('panel','product'):actionHelp('orderList')
   if(btn.dataset.deal==='purchase') return actionHelp('supplierList')
   if(btn.dataset.supply) {

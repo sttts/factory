@@ -541,7 +541,10 @@ function panelText(id,s) {
       paragraph('Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.'))+
       group(button('Neu beginnen','reset'),link('Spielstände','clock'))
     default:
-      return group(link('Nächstes Ziel','guide'))+
+      const enabled=!hintBook.off
+      return group(link('Nächstes Ziel','guide'),button('Einführung starten','hints:tour'),
+        button(enabled?'Tipps aus':'Tipps an',enabled?'hints:off':'hints:on'),button('Alle Tipps zurücksetzen','hints:reset'))+
+        eventButtons(s)+
         paragraph('Maus über einem Knopf lassen oder ihn auf dem Touchscreen gedrückt halten, um seine Wirkung zu sehen.')+
         paragraph('Dein Ziel ist, stinkreich zu werden. Karl braucht freie Bahn zum Packtisch. Baue einen zweiten Durchgang oder versetze die Pausen.')+
         paragraph('Links findest du die Bauleiste. Unter Werke siehst du die Nachbarn. Mit einer Übernahme kannst du im Fuhrpark eigene Transporte einrichten.')+

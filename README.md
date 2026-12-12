@@ -27,6 +27,10 @@ Jede zusätzliche Maschine hat schon eine Bedienkraft. Lieferst du bis Ende Deze
 
 ## Die ersten drei Minuten
 
+Beim Gründen erklären dir Erna, Karl und die anderen in sieben kurzen Sprechblasen das Werk. Das Dreieck zeigt auf den passenden Knopf. **Weiter** führt zum nächsten Schritt. Mit **×** überspringst du den Rundgang. Neue Fenster, Werkzeuge und Ereignisse wie der erste Stau bekommen weiterhin eigene Tipps.
+
+Das **? im Fenster** zeigt den zugehörigen Tipp erneut. Die Taste **?** macht dasselbe. Beim Bauen holt **? unten rechts** den Bautipp zurück, ohne die Vorschau zu beenden. Im normalen Spiel öffnest du dort die Hilfe. Sie zeigt bereits gelesene Tipps zu laufenden Ereignissen. Hier startest du auch den Rundgang erneut, schaltest automatische Tipps aus oder setzt alle Tipps dieser Firma zurück. Auch bei ausgeschalteten Tipps funktioniert die Hilfe im Fenster. Der Browser merkt sich die gelesenen Tipps pro Firma, unabhängig von den Sicherungspunkten. Bestehende Firmen überspringen beim Update den Rundgang.
+
 Die **Fahne unten neben dem Auftrag** zeigt dir das nächste Ziel. Öffne sie für einen konkreten Vorschlag. Am Anfang kannst du für 25 M einen zweiten Durchgang bauen. Später zeigt sie dir die nächste Forschung oder das Werk, in dem dir der Weg zu 51 % am wenigsten kostet. Du kannst jederzeit andere Pläne verfolgen.
 
 Beim Start mit **Verpackung** hat die Keksfabrik 120 Blechdosen bestellt. Das erste Blech ist schon bezahlt. Der grüne Lkw bringt es gerade, der rote wartet auf seine Dosen. Die beiden Pressen produzieren je ein Teil pro Dose. Sind bis Ende Dezember die ersten 24 Dosen verladen, zahlt die Keksfabrik 32 M extra. Die Rechnung über alle 120 Dosen folgt beim Versand.
@@ -282,6 +286,7 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 - `python3 tests/newspaper.py --all` prüft die Sonderausgaben, Forschungslinks, Ruhezeiten, Markierungen und die Wahl der automatischen Zustellung. Mit `--capture` wird die Januarausgabe 1951 als Bildschirmfoto gespeichert.
 - `python3 tests/holdings.py --all` kauft in zwei Schritten 50 %, lädt den Browser neu, übernimmt die Mehrheit und prüft die Statussymbole zweier Werke. Mit `--capture` entstehen die Aufnahmen aus dem Walzwerk und dem Solarwerk.
 - `python3 tests/volumes.py --capture` verfolgt die ersten 120 Dosen bis zur Abholung und prüft den Marktbericht. `python3 tests/estate.py` prüft alle sechs Ausbaustufen und den Titel.
+- `python3 tests/hints.py --all --packed` prüft die Einführung, erste Ereignisse, die Fragezeichen und getrennte Einstellungen für mehrere Firmen.
 - `python3 tests/help.py --all` prüft die Hilfen, einen langen Fingerdruck ohne Kauf und das Speichern einer ausstehenden Entscheidung. `python3 tests/inspection.py --packed --all` prüft Auflagen und Maßnahmen. `python3 tests/guide.py --packed` spielt die ersten Etappen und den Weg zur siebten Mehrheit durch.
 - `python3 tests/visits.py --all` lädt die Partie während der Autofahrt, schließt einen Anteilskauf ab und fährt zurück. `python3 tests/board.py --all` prüft den Börsengang, die letzte Warnung und die Abberufung.
 - `python3 tests/patents.py --all --packed` prüft die Vorlaufforschung, die Anmeldung mit Anwalt und das Ende der Schutzfrist.

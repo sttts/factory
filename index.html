@@ -103,6 +103,7 @@
   <script defer src="game/mayor-ui.js"></script>
   <script defer src="game/inspection-ui.js"></script>
   <script defer src="game/guide.js"></script>
+  <script defer src="game/hints.js"></script>
   <script defer src="game/action-help.js"></script>
   <script defer src="game/button-help.js"></script>
   <script defer src="game/building-ui.js"></script>
@@ -195,6 +196,14 @@
     <button id="audio" aria-pressed="false">Ton aus</button>
     <button data-panel="help" aria-label="Hilfe">?</button>
   </footer>
+  <aside id="coach" hidden aria-labelledby="coachTitle">
+    <div class="advice" aria-live="polite" aria-atomic="true">
+      <img alt="">
+      <div><small></small><strong id="coachTitle"></strong><p></p></div>
+    </div>
+    <button class="dismiss" data-hint="close">×</button>
+    <div class="hint-actions"><button data-hint="off"></button><button data-hint="next"></button></div>
+  </aside>
   <section id="orderMenu" class="deal-menu" hidden role="dialog" aria-labelledby="orderMenuTitle">
     <div class="title"><span id="orderMenuTitle"></span><button data-queue="close">×</button></div>
     <div id="orderRows" class="deal-rows"></div>

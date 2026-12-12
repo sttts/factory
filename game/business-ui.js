@@ -144,6 +144,7 @@ function closeDealMenu(restore=false) {
   if(!activeMenu) return
   const menu=activeMenu
   activeMenu=null
+  sceneDirty=true
   menu.hidden=true
   menu.game=null
   if(menu===orderMenu) $('#orderRows').replaceChildren()

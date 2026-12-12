@@ -40,3 +40,87 @@
 .window .work-problem .group { margin-bottom:0 }
 .window .work-problem button:first-child { background:linear-gradient(#b3f2d5,#60ccba) }
 .window .work-problem .group button:hover { background:#ffdf86 }
+
+/* A cream speech bubble shares the machine windows' ink, paper and turquoise enamel. */
+#coach {
+  --point:50%; --fill:#fff6d8;
+  position:fixed; z-index:12; width:min(340px,100vw - 12px); padding:11px 12px 9px;
+  color:var(--ink); background:var(--fill); border:2px solid; border-radius:15px;
+  box-shadow:inset 0 0 0 2px #fffff2,0 3px #14283b99,0 6px 12px #23190940;
+  font:600 14px/1.26 "Trebuchet MS",system-ui,sans-serif; text-align:left; overflow-wrap:anywhere;
+  animation:hint-in .16s ease-out;
+}
+#coach[hidden] { display:none }
+#coach::before,#coach::after {
+  content:""; position:absolute; width:30px; height:17px; background:var(--ink);
+  clip-path:polygon(0 0,100% 0,50% 100%); left:calc(var(--point) - 15px); top:100%;
+}
+#coach::after { background:var(--fill); transform:translateY(-3px) scaleX(.86) }
+#coach.corner::before,#coach.corner::after { clip-path:polygon(0 0,100% 0,0 100%) }
+#coach[data-edge=top]::before,#coach[data-edge=top]::after { top:auto; bottom:100%; rotate:180deg }
+#coach[data-edge=left]::before,#coach[data-edge=left]::after {
+  top:calc(var(--point) - 8px); left:-31px; rotate:90deg;
+}
+#coach .advice { display:flex; align-items:flex-start; gap:10px }
+#coach img {
+  flex:none; width:56px; height:63px; object-fit:cover; background:repeating-linear-gradient(130deg,#b6ede2 0 4px,#98ddcd 4px 7px);
+  border:2px solid var(--ink); border-radius:50% 50% 10px 10px; box-shadow:0 2px #d6ad66;
+}
+#coach small,#coach strong { display:block; padding-right:25px }
+#coach small { color:#136359; font:800 12px/1.35 "Trebuchet MS",system-ui,sans-serif }
+#coach strong { font-size:17px; margin:2px 0 4px }
+#coach strong:empty { display:none }
+#coach p { margin:2px 0 0; padding:0; color:inherit; font:inherit }
+#coach .hint-actions { display:flex; justify-content:space-between; gap:7px; margin-top:9px }
+#coach button { font-size:13px; min-height:32px; padding:4px 10px }
+#coach .dismiss {
+  position:absolute; right:6px; top:5px; width:28px; min-height:27px; padding:0; font:900 20px/1 Arial;
+  color:#733016; background:none; border:none; box-shadow:none;
+}
+#coach [data-hint=off] { border:none; box-shadow:none; background:none; color:#72502d }
+#coach [data-hint=next] { min-width:105px; background:linear-gradient(#a0f1dc,#48c9b9) }
+#coach [data-hint=next]::after { content:" ›"; margin-left:6px }
+#coach button:hover { background:#ffd279 }
+.hint-target { outline:3px solid #fe9d08; outline-offset:-4px }
+#coach.inline {
+  position:relative; flex:none; inset:auto!important; width:auto; margin:12px 7px 5px;
+  padding:7px 8px; border-radius:10px; box-shadow:0 2px #bf9a6b80; font-size:13px;
+}
+#coach.inline::before,#coach.inline::after { left:clamp(7px,var(--point) - 13px,100% - 29px); top:auto; bottom:100%; width:22px; height:12px; rotate:180deg }
+#coach.inline .hint-actions,#coach[data-topic^="build:"] .hint-actions { display:none }
+#coach[data-topic^="build:"],#coach[data-edge=left] { width:min(322px,100vw - 79px) }
+#coach.inline .advice { gap:7px }
+#coach.inline img { width:37px; height:41px }
+#coach.inline .advice div { flex:1 }
+#coach.inline p { padding-right:18px }
+.title button[data-hint=recall],#planner [data-hint=recall],#decisionDesk .title [data-hint=recall],#win-lost .title [data-hint=recall] {
+  flex:none; display:flex; margin-left:auto; background:#fff0ac; color:var(--ink); font:bold 17px/1 Arial;
+  padding:0; min-width:26px; min-height:26px;
+}
+.title button:not([data-hint]),.plan-head [data-edit=fold] { order:1 }
+#toolcard .title { gap:6px }
+@keyframes hint-in { from { opacity:.2; transform:translateY(3px) } }
+@media (max-width:480px),(max-height:490px) {
+  #coach { font-size:13px; padding:8px }
+  #coach img { width:43px; height:49px }
+  #coach strong { font-size:15px }
+  #coach.inline { font-size:12px; margin:10px 4px 4px; padding:5px 6px; max-height:27dvh }
+  #coach.inline img { display:none }
+  #coach.inline p { max-height:calc(27dvh - 34px); overflow:auto }
+}
+@media (prefers-reduced-motion:reduce) { #coach { animation:none } }
+
+/* On the goal card use the existing advice in place, keeping its action above the fold. */
+#win-guide p:has(+ #coach.inline) { display:none }
+#win-guide .content #coach.inline { margin:9px 0 6px }
+@media (max-height:420px),(max-width:519px) and (max-height:560px) {
+  #win-guide .content #coach.inline { margin:6px 0 3px; padding:3px 4px; border-width:1px }
+  #win-guide .content #coach.inline small { display:none }
+  #win-guide .content #coach.inline p { margin:0; max-height:none; padding-right:23px }
+  #win-guide .content #coach.inline .dismiss { top:0; right:0 }
+  #win-guide .content #coach.inline::before,#win-guide .content #coach.inline::after { height:7px; width:15px }
+}
+@media (max-width:519px) and (min-height:680px) {
+  /* Keep the works and land shortcuts reachable above a window with a first-use tip. */
+  #windows .window:has(> #coach.inline) { max-height:calc(100% - 112px) }
+}

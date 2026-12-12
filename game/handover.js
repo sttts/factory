@@ -64,6 +64,7 @@ function requestGame() {
     if(stored&&readSlot('control')!==ticket) return
     syncGame()
     hasControl=true
+    loadHints(registry.starting)
     if(registry.starting) {
       registry.starting=false
       registry.close()

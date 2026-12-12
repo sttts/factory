@@ -166,6 +166,19 @@ function takeoverReserve(after) {
 }
 
 function guideAction(s,command,arg,win) {
+  if(command==='recall') {
+    const tip=replayEvent(s,hintBook.seen[+arg])
+    if(tip) {
+      panels.replaceChildren()
+      showHint(s,tip)
+    }
+    return true
+  }
+  if(command==='hints') {
+    win.remove()
+    setHints(arg)
+    return true
+  }
   if(command!=='followGoal') return false
   if(arg==='door') {
     const jam=s.cart.stopped&&s.chatting

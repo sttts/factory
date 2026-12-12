@@ -156,6 +156,7 @@ function updateLanguage() {
     translateTree(win.querySelector('.title'),true)
     win.lastText=null
   }
+  for(const btn of document.querySelectorAll('[data-hint=recall]')) btn.setAttribute('aria-label',tr('Tipp anzeigen'))
   layers.clear()
   updateUI(true)
 }
