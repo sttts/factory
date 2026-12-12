@@ -203,19 +203,177 @@ function jewel(x,y,t) {
 }
 
 // The walking and seated director share his hair, monocle and hat.
-function directorHead(tier) {
-  oval(0,0,14,13,'#feb47a',ink,2)
-  oval(9,-4,6,6,'#583628')
-  oval(-13,2,5,3.5,'#ef935c')
-  dot(-6,-2,1.9,ink,null)
-  line([-11,6,-5,tier?7:4,1,6],ink,1.6)
-  line([-8,-7,-4,-6],ink,2)
-  if (tier>=7) oval(-6,-1,5,4,null,'#bb8513',1.35)
-  if (tier>=12) {
-    rect(-12,-27,24,17,'#243047',ink,2,2)
-    oval(0,-12,18,4,'#203246')
-    line([-11,-17,11,-17],'#f4c655',2.2)
+function directorHead(tier,blink=false) {
+  const style=tier>=12?'hat':tier>=7?'monocle':tier?'plain':'worried'
+  cached('director-'+style+'-'+blink,-23,-34,47,53,()=>{
+    const hair='#603120'
+    const skin=gradient(-7,-12,6,14,'#fff0bd','#ffbb81','#e77e54')
+
+    // A round jaw, receding hairline and a stray curl over the forehead.
+    ctx.beginPath()
+    ctx.moveTo(-14,-1)
+    ctx.bezierCurveTo(-14,-19,14,-20,15,-2)
+    ctx.bezierCurveTo(16,12,4,16,-6,14)
+    ctx.bezierCurveTo(-17,12,-16,5,-14,-1)
+    paint(skin,ink,1.8)
+    oval(-5,-10,3.8,1.1,'#fff6d8',null)
+    ctx.beginPath()
+    ctx.moveTo(2,-13)
+    ctx.bezierCurveTo(10,-16,19,-9,14,3)
+    ctx.lineTo(8,5)
+    ctx.bezierCurveTo(10,-1,5,0,8,-7)
+    ctx.quadraticCurveTo(8,-11,2,-13)
+    paint(hair,ink,1.5)
+    line([10,-9,12,-7,13,-4],'#bf7240',1.2)
+    oval(12,2,4.2,5.1,skin,ink,1.4)
+    line([13.5,2,12.5,.5,11,2.5],'#aa4936',1.1)
+    oval(2,4,5,3,'#ec70588c',null)
+
+    // His gaze follows the ledger. The brow stays visible under the brim.
+    if(blink) line([-10,1,-7,2,-4,1],ink,1.5)
+    else {
+      oval(-7,0,3.5,4,'#fff8df',ink,1.1)
+      dot(-8,1,2.1,ink,null)
+      dot(-7.3,.3,.65,'white',null)
+    }
+    line([-10,-5,-7,-6,-3,-5],hair,2.3)
+    if(tier>=7) {
+      line([-1,1,8,-1],'#a96218',1.7)
+      dot(-7,0,5.3,'#99f7ff33','#99581a',2.2)
+      dot(-7,0,5.3,null,'#ffdb54',1.2)
+      line([-5,-3,-3,-1],'#fff8db',1.3)
+    }
+
+    // Swept moustache, smile and a shiny nose.
+    line(tier?[-10,9,-7,10,-4,9,-2,7]:[-11,10,-8,9,-5,10],'#752e20',1.3)
+    ctx.beginPath()
+    ctx.moveTo(-12,5)
+    ctx.bezierCurveTo(-8,1,-6,9,0,5)
+    ctx.quadraticCurveTo(-2,10,-11,7)
+    ctx.quadraticCurveTo(-17,10,-19,6)
+    ctx.quadraticCurveTo(-16,7,-12,5)
+    paint(hair,ink,1)
+    oval(-13,3,5.8,3.8,gradient(-14,0,-13,6,'#ffbc83','#f47d59'),ink,1.4)
+    oval(-15,2,1.9,.85,'#fff2c2',null)
+    if(tier<12) return
+
+    // Satin top hat and brass ribbon.
+    oval(0,-12,19,3.7,'#243047')
+    ctx.beginPath()
+    ctx.moveTo(-12,-12)
+    ctx.lineTo(-14,-29)
+    ctx.quadraticCurveTo(0,-33,14,-29)
+    ctx.lineTo(12,-12)
+    ctx.quadraticCurveTo(0,-9,-12,-12)
+    paint(gradient(-13,0,13,0,'#1c2438','#55627a','#19263b','#2d4056'),ink,1.6)
+    line([-11,-16,-3,-15,4,-15,11,-16],'#eaa43a',3)
+    line([-10,-17,-3,-16],'#fff4a8',1.2)
+  },3.5)
+}
+
+function directorSuit(tier) {
+  if(tier>=12) return ['#9e4054','#661c39','#39162d']
+  if(tier>=6) return ['#53677a','#273850','#131e32']
+  if(tier>=2) return ['#9c7353','#694633','#422a23']
+  return ['#d5af79','#a87e54','#775237']
+}
+
+function seatedDirector(t,tier,suit,breathe) {
+  const glance=Math.max(0,Math.cos(t*2*Math.PI/5))**8
+  local(0,breathe,()=>{
+    // Tailored jacket, notched lapels and a red silk tie.
+    oval(0,-26,20+Math.min(5,tier/2),24,gradient(-16,-41,18,-20,...suit),ink,2)
+    poly([-15,-46,8,-47,-4,-19],tier?'#fff9e0':'#e2cbab',ink,1.1)
+    poly([-10,-42,-3,-43,-5,-38,-2,-27,-5,-22,-9,-29,-7,-38],'#cc3220',ink,1)
+    line([-8,-41,-5,-41],'#ff9b53',1)
+    for(const side of [-1,1]) local(-4,-43,()=>{
+      ctx.scale(side,1)
+      poly([11,-3,17,5,12,5,15,8,0,24],suit[0],ink,1.2)
+      line([12,9,5,17],'#fff0bc7a',1)
+    })
+    if(tier>=8) {
+      line([-13,-34,-10,-29,-5,-28,3,-32],'#efa025',2)
+      dot(-7,-28,1.7,'#fff190','#b67121',.9)
+    }
+
+    // He occasionally lifts his chin from the books and blinks.
+    local(-4,-56-2*glance,()=>{
+      ctx.rotate(-.16+.26*glance+.025*Math.sin(t*4))
+      directorHead(tier,t%3.7>3.56)
+    })
+  })
+}
+
+// The ink trail and pen follow the same strokes in the plane of the ledger.
+function directorSignature(t) {
+  const phase=(t*.4+.1)%1
+  const lift=Math.max(0,(phase-.8)*5)
+  const progress=Math.min(1,phase/.8)
+  const points=[]
+  for(let i=0;i<=Math.ceil(progress*32);i++) {
+    const f=Math.min(i/32,progress)
+    points.push(9+15*f,18-2*Math.sin(10*Math.PI*f)-Math.sin(4*Math.PI*f))
   }
+  line(points,'#37577b',1.2)
+  return [points.at(-2)-15*lift,points.at(-1),5*Math.sin(Math.PI*lift)]
+}
+
+function directorHands(t,tier,suit,breathe,[tipX,tipY]) {
+  // The far arm holds the paper steady, or lifts to show off the second ring.
+  const wave=tier>=14?Math.max(0,Math.cos(t*2))**3*12:0
+  ctx.beginPath()
+  ctx.moveTo(-14,-42+breathe)
+  ctx.quadraticCurveTo(-22,-42,-31,-27-wave)
+  ctx.lineTo(-24,-23-wave)
+  ctx.quadraticCurveTo(-18,-31,-12,-32+breathe)
+  paint(gradient(-23,-38,-17,-28,...suit),ink,1.5)
+  local(-29,-24-wave,()=>{
+    line([0,-4,5,0],'#fff2c9',3)
+    oval(-1,0,5.2,4.2,gradient(0,-4,0,4,'#ffda99','#f28e5a'),ink,1.4)
+    for(const x of [-3,0]) line([x,0,x+1,2],'#b35b37',1)
+    if(tier>=14) jewel(-1,-1,t+1)
+  })
+
+  // Keep the elbow planted on the desk as the wrist turns.
+  const elbowX=11,elbowY=-11
+  const wristX=tipX+11,wristY=tipY-6
+  const angle=Math.atan2(elbowY-wristY,elbowX-wristX)
+  const length=Math.hypot(wristX-elbowX,wristY-elbowY)
+  line([wristX,wristY+5,elbowX,elbowY+4],'#672d2636',10)
+
+  // A single outline joins the rounded shoulder, elbow and sleeve over the desk edge.
+  const top=-36+breathe
+  ctx.beginPath()
+  ctx.moveTo(7,top+2)
+  ctx.bezierCurveTo(5,top-10,20,top-10,21,top+3)
+  ctx.quadraticCurveTo(22,-6,elbowX,-5)
+  ctx.lineTo(6,-12)
+  ctx.quadraticCurveTo(10,-22,7,top+2)
+  paint(gradient(7,-34,21,-24,...suit),ink,1.7)
+  line([11,top-3,15,top-3,17,top],suit[0],2.2)
+  local(elbowX,elbowY,()=>{
+    ctx.rotate(angle)
+    ctx.beginPath()
+    ctx.moveTo(5,-4)
+    ctx.quadraticCurveTo(-1,-9,-length,-5)
+    ctx.lineTo(-length,4.8)
+    ctx.quadraticCurveTo(3,10,6,2)
+    paint(gradient(0,-6,0,6,...suit),ink,1.6)
+    line([-length+3,-3,-5,-4],suit[0],1.3)
+    rect(-length-3,-5,4.5,10,'#fff4cf',ink,1.2,1.5)
+    dot(-length,1,1.1,tier>=6?'#ffd554':suit[1],null)
+  })
+
+  // The nib, fingers and barrel share the same moving contact point.
+  local(tipX,tipY,()=>{
+    oval(5,-6,6.1,4.7,gradient(4,-11,7,-2,'#ffda99','#f28e5a'),ink,1.4)
+    poly([0,0,.4,-5,3,-4],'#ffc34a',ink,.85)
+    limb([1.7,-4,6,-18],'#163654',1.95)
+    line([4,-15,6.2,-14.3],'#ffe289',1.5)
+    oval(4,-7,3.4,1.9,'#ffc386','#9a472f',1)
+    line([4,-4,7,-4],'#bb5937',.9)
+    if(tier>=11) jewel(7,-8,t)
+  })
 }
 
 function office(t,tier,period,s) {
@@ -292,28 +450,19 @@ function office(t,tier,period,s) {
     oval(-20,-38+bob,10,6,'#dbe9f0')
     dot(-20,-45+bob,2,'#fec447')
   })
-  at(7.43,1.29,2.22,() => {
-    if (tier>=2) {
-      rect(-19,-62,41,57,tier>=5?'#923928':'#895633',ink,2.4,11)
-      rect(-17,-57,37,44,tier>=5?'#b45038':'#be895d',ink,1.3,11)
+
+  // The desk hides his torso. Both sleeves use the same seat and breathing motion.
+  const seat=[7.43,1.29,2.22],sheet=[7.28,1.73,2.94]
+  const breathe=Math.sin(t*2)*.7
+  const suit=directorSuit(tier)
+  at(...seat,()=>{
+    if(tier>=2) {
+      const leather=tier>=5?['#ee9260','#a53929','#65231f']:['#ecb576','#b77644','#79452b']
+      rect(-19,-64,43,59,gradient(-15,-62,21,-40,...leather),ink,2.1,13)
+      rect(-16,-60,37,48,leather[1],leather[2],1.3,11)
+      for(let y=-51;y<-20;y+=8) dot(21,y,1.2,'#ffdb83',leather[2],.6)
     }
-    if(away) return
-    const breathe=Math.sin(t*2)
-    oval(0,-26,20+Math.min(5,tier/2),24+breathe,tier>=12?'#581a37':tier>=6?'#242b3f':tier>=2?'#645141':'#b49167')
-    poly([-11,-50,8,-49,3,-25],tier===0?'#c6b59b':'#fff4cd')
-    if (tier>=8) {
-      line([-15,-38,-6,-27,-9,-24,0,-13],'#daa842',1.6)
-      dot(-1,-14,2,'#ffed86')
-    }
-    if(tier>=6) {
-      poly([-11,-49,-20,-39,-12,-39,-16,-36,-3,-26],'#435468',ink,1)
-      poly([9,-49,17,-39,10,-39,13,-36,3,-26],'#435468',ink,1)
-    }
-    line([1,-44,3,-33],'#bc261e',4)
-    local(0,-56+breathe,() => {
-      ctx.rotate(Math.sin(t*2.5)*.08)
-      directorHead(tier)
-    })
+    if(!away) seatedDirector(t,tier,suit,breathe)
   })
   if(away) {
     // The safe stays behind the director while the desk and its lamp cover his shoes.
@@ -333,23 +482,18 @@ function office(t,tier,period,s) {
       line([x+9,13,x+19,13],'#edaf44',2)
     }
   })
-  tile(7.28,1.73,2.94,.76,.51,'#fffde0')
-  floor(7.3,1.85,2.95,()=>{
-    for(let i=0;i<3;i++) line([3,i*4,25,i*4],'#8a7973',.9)
+
+  // Convert the nib's paper coordinates into screen offsets from his chair.
+  tile(...sheet,.76,.51,'#fffde0')
+  let nib
+  floor(...sheet,()=>{
+    for(let i=0;i<3;i++) line([4,5+i*4,30,5+i*4],'#8a7973',.9)
+    if(!away) nib=directorSignature(t)
   })
-  if(!away) at(7.7,1.94,2.98,() => {
-    const pen=-18+Math.sin(t*9)*3
-    limb([2,-4,pen,-10],tier>=6?'#273748':'#866648',8)
-    oval(pen,-9,6,4,'#ffbc81')
-    line([pen,0,pen+5,-16],'#293345',2.5)
-    if(tier>=11) jewel(pen,-10,t)
-    if(tier>=14) {
-      const wave=Math.max(0,Math.cos(t*2))**3*12
-      limb([6,-16,16,-14-wave],'#4c1b33',8)
-      oval(16,-14-wave,6,5,'#ffbd77')
-      jewel(16,-14-wave,t+1)
-    }
-  })
+  if(!away) {
+    const tip=iso(...sheet.map((v,i)=>v-seat[i]+nib[i]/unit))
+    at(...seat,()=>directorHands(t,tier,suit,breathe,tip))
+  }
   at(8.27,2.2,2.96,()=>{
     oval(4,-5,5,4,null,ink,2)
     rect(-6,-11,11,11,'#fffada',ink,1.3,3)
@@ -371,12 +515,12 @@ function office(t,tier,period,s) {
     })
   }
   if(period>=2000) {
-    block(6.68,1.95,2.96,.6,.36,.04,steel)
-    block(6.68,2.21,3,.6,.05,.33,darkSteel)
-    face(6.68,2.26,3.31,1,()=>rect(2,1,25,11,'#385671'))
+    block(6.58,2.05,2.96,.6,.36,.04,steel)
+    block(6.58,2.31,3,.6,.05,.33,darkSteel)
+    face(6.58,2.36,3.31,1,()=>rect(2,1,25,11,'#385671'))
   } else if (period>=1980) {
-    block(6.69,1.77,2.96,.5,.56,.45,steel)
-    face(6.69,2.33,3.41,1,()=>rect(2,2,19,15,'#395d69'))
+    block(6.56,1.92,2.96,.5,.56,.45,steel)
+    face(6.56,2.48,3.41,1,()=>rect(2,2,19,15,'#395d69'))
   } else at(6.95,2.12,2.96,() => {
     oval(0,0,8,4,'#c69938')
     line([0,0,0,-17],'#8c6620',3)
@@ -387,8 +531,14 @@ function office(t,tier,period,s) {
   for(const [x,y] of [[6,2.7],[8.9,.2]]) block(x,y,2.18,.07,.07,2.25,darkSteel)
   block(6,2.7,4.4,.51,.07,.07,darkSteel)
   block(8.9,.2,4.4,.07,1.3,.07,darkSteel)
-  block(6,2.73,2.18,3,.04,2.2,['#84dce233','#a4eeee15','#b2f6ff36'],'#317d8844',.9)
-  block(8.9,away?1.39:.2,2.18,.04,away?1.38:2.57,2.2,['#84dce233','#a4eeee15','#b2f6ff14'],'#317d8844',.9)
+
+  // The tinted glass fades out at the cutaway instead of drawing a post through the desk.
+  for(const [x,y,side,span] of [[6,2.77,1,3],[8.94,away?1.39:.2,-1,away?1.38:2.57]]) {
+    face(x,y,4.38,side,()=>{
+      ctx.scale(side,1)
+      rect(0,0,span*unit,2.2*unit,gradient(0,0,span*unit,0,'#72d5e243','#a4eeee00'),null)
+    })
+  }
   block(8.9,2.69,2.18,.08,.08,.66,darkSteel)
   block(6,2.7,2.23,3,.07,.06,darkSteel)
   block(8.9,away?1.39:.2,2.23,.07,away?1.41:2.6,.06,darkSteel)
