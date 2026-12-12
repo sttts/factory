@@ -75,6 +75,11 @@ function decodeSave(text) {
   for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
   validateState(data.state,fail)
 
+  // Restore paid work before a paused neighbour can be inspected or acquired.
+  for(const p of data.state.network.plants) {
+    if(sites[p.id].product!==undefined&&p.started&&!p.shop) plantShop(p)
+  }
+
   const session=data.session
   if(session!==undefined) {
     if(!session||![0,1,2,4].includes(session.speed)||!mapModes.includes(session.overlay)||
@@ -213,6 +218,25 @@ function validateState(s,fail) {
   s.doors=new Set(s.doors)
 }
 
+// A kit can be in a machine, in its output bin, or consumed downstream, never in two places.
+function validateShop(p,fail) {
+  const recipe=worksRecipes[sites[p.id]?.product]
+  if(!recipe||!p.shop) fail()
+  const {tools,assembly}=p.shop
+  if(!Array.isArray(tools)||tools.length!==recipe.stages.length||
+     !Number.isFinite(assembly)||assembly<0||assembly>=1||!p.started&&assembly) fail()
+  const expected=[]
+  for(const [i,{type,count,input}] of recipe.stages.entries()) {
+    const tool=tools[i]
+    if(tool?.type!==type||typeof tool.paused!=='boolean'||!Number.isFinite(tool.progress)||
+       tool.progress<0||tool.progress>1||!p.started&&tool.progress) fail()
+    expected.push(tool.progress===1?count:0)
+    if(tool.progress&&input>=0) expected[input]-=count
+  }
+  if(assembly) for(const i of recipe.kit) expected[i]--
+  if(expected.some((qty,i)=>qty<0||qty!==tools[i].stock)) fail()
+}
+
 // Validate route endpoints, remaining cargo and motion before the first frame after import.
 function validateDistrict(s,fail) {
   const n=s.network
@@ -239,9 +263,12 @@ function validateDistrict(s,fail) {
   for(const [key,qty] of Object.entries(n.parts)) {
     if(!Object.hasOwn(departments,key)||!natural(qty)||qty>partCapacity+count(s,'buffer')*rackSize) fail()
   }
+  if(n.worksElapsed!==undefined&&(!Number.isFinite(n.worksElapsed)||n.worksElapsed<0||n.worksElapsed>=.125)) fail()
+  if(n.worksDays!==undefined&&(!Number.isFinite(n.worksDays)||n.worksDays<0)) fail()
   validateLand(s,fail)
   for(const [i,p] of allPlants(s).entries()) {
     if(i<n.plants.length&&p.id!==i+1) fail()
+    if(p.shop!==undefined) validateShop(p,fail)
     if(!stock(p.stock)||![1,2,3].includes(p.level)||!natural(p.ask)||!p.ask||typeof p.owned!=='boolean'||!natural(p.counter)) fail()
     if(sites[p.id]&&p.id>foundingWorks&&year(s)<openingYear(sites[p.id])) fail()
     if(p.shares!==undefined&&(!natural(p.shares)||p.shares>100||p.owned!==(p.shares>=51))) fail()

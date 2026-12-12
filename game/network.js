@@ -182,7 +182,88 @@ function startWorkshop(s,p,site) {
   return true
 }
 
+// A legacy save already paid for its current kit. Replay only the elapsed processing time.
+function plantShop(p) {
+  if(p.shop) return p.shop
+  const recipe=worksRecipes[sites[p.id].product]
+  p.shop={assembly:0,tools:recipe.stages.map(({type})=>({type,stock:0,progress:0,paused:false}))}
+  if(p.started&&p.work) processKit(p,recipe,p.work)
+  return p.shop
+}
+
+// Parallel paths have their own clocks. Only time left after an input arrives can be spent on its consumer.
+function processKit(p,recipe,amount) {
+  const {stages,kit,duration}=recipe
+  const {tools}=p.shop
+  const elapsed=amount*duration
+  const left=[]
+  let progress=0
+  for(let i=0;i<stages.length;i++) {
+    const {input,count,depth}=stages[i],tool=tools[i]
+    const available=input<0||tool.progress||tools[input].stock>=count
+    const time=input<0?elapsed:left[input]
+    let spare=tool.progress===1?elapsed:0
+    if(!tool.paused&&tool.progress<1&&available&&time>0) {
+      if(!tool.progress&&input>=0) tools[input].stock-=count
+      tool.progress+=time
+      if(tool.progress>=1-1e-9) {
+        spare=Math.max(0,tool.progress-1)
+        tool.progress=1
+        tool.stock=count
+      }
+    }
+    left.push(spare)
+    if(tool.progress) progress=Math.max(progress,depth+tool.progress)
+  }
+
+  // The final line accepts complete kits only. Half-fitted parts stay on the line during a takeover.
+  let time=elapsed
+  for(const i of kit) time=p.shop.assembly||tools[i].stock?Math.min(time,left[i]):0
+  if(time>0) {
+    if(!p.shop.assembly) for(const i of kit) tools[i].stock--
+    p.shop.assembly+=time
+    progress=duration-1+p.shop.assembly
+  }
+  if(p.shop.assembly<1-1e-9) {
+    p.work=Math.round(progress/duration*1e12)/1e12
+    return
+  }
+  const surplus=Math.max(0,(p.shop.assembly-1)/duration)
+  p.work=0
+  p.shop.assembly=0
+  for(const tool of tools) tool.progress=0
+  return surplus
+}
+
+function runNeighbour(s,p,site,dt) {
+  if(!p.open) return
+  const rate=p.owned?site.lot*activeHalls(s,p):independentOutput(s,p)
+  if(!rate) return
+  plantShop(p)
+  let amount=dt*rate/MONTH
+  while(amount>1e-10) {
+    if(!p.started) {
+      if(p.owned) {
+        if(!startWorkshop(s,p,site)) return
+      } else {
+        if(!p.stock[site.material]) return
+        p.stock[site.material]--
+        p.started=true
+      }
+      amount+=p.work
+    }
+    amount=processKit(p,worksRecipes[site.product],amount)
+    if(amount===undefined) return
+    p.started=false
+    p.finished++
+    p.completed++
+    p.produced++
+    if(p.owned) recordWaste(s,site.product,1)
+  }
+}
+
 function runWorkshop(s,p,site,dt) {
+  if(sites[p.id]) return runNeighbour(s,p,site,dt)
   if(!p.open) return
   if(!p.started&&!startWorkshop(s,p,site)) return
   p.work+=dt*site.lot*activeHalls(s,p)/MONTH
@@ -210,10 +291,14 @@ function closeWorkshop(s,p,site) {
 function operatePlant(s,p) {
   const site=siteFor(p),m=site.material
   if(!p.owned) {
-    const qty=independentOutput(s,p)
+    if(site.product===undefined) {
+      p.output=independentOutput(s,p)
+      p.produced+=p.output
+    } else {
+      p.output=p.completed
+      p.completed=p.finished=0
+    }
     p.stock[m]=Math.round(site.lot*(1.15+.45*Math.sin(s.month/2+p.id)))
-    p.output=qty
-    p.produced+=qty
     return
   }
   if(site.product!==undefined) return
@@ -437,22 +522,31 @@ function advanceNetwork(s,dt) {
   if(n.holiday==='offen') holidayDelivery(s)
   if(n.auction) advanceAuction(s)
   const plants=allPlants(s)
+
+  // Run independent works in short batches, even when they are outside the camera.
+  const closing=n.lastMonth!==s.month
+  n.worksElapsed=(n.worksElapsed||0)+dt
+  const batch=closing?Math.max(0,MONTH-(n.worksDays||0)):n.worksElapsed>=.125?n.worksElapsed:0
+  if(batch||closing) {
+    n.worksDays=closing?0:(n.worksDays||0)+batch
+    n.worksElapsed=0
+  }
   for(const p of plants) {
     if(p.offer&&p.offer.reply<=s.time) answerOffer(s,p)
     const site=siteFor(p)
     if(p.owned) {
       p.opening??=p.net+plantInventory(p)
       if(site.product!==undefined) runWorkshop(s,p,site,dt)
-    }
+    } else if(batch&&site.product!==undefined) runNeighbour(s,p,site,batch)
   }
-  if(n.lastMonth!==s.month) {
+  if(closing) {
     n.lastMonth=s.month
     for(const p of plants) operatePlant(s,p)
     for(const r of n.routes) dispatchTrip(s,r.from,r.to,r.material,r.type)
     for(const p of plants) {
       const site=siteFor(p)
       if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site)
-      settleInvestment(s,p)
+      settleInvestment(s,p,p.output)
     }
     if(n.land) openBranches(s)
     updateVolumes(s)

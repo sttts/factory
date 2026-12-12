@@ -64,6 +64,10 @@ Die erste Halle bleibt Teil des Werks. Vielleicht steht dort nach fünfzig Jahre
 
 ### Die Nachbarn von Blechstadt
 
+Die Halle wächst mit der Zahl der Arbeitsschritte. Das Sägewerk kommt mit 10 × 8 Feldern aus. Das Autowerk Kolben braucht 10 × 20 Felder für sieben Maschinen und die Endmontage. Bei Stromer & Co. stehen elf Maschinen auf 10 × 24 Feldern. Anker & Kiel fertigt die Baugruppen in einer eigenen Halle am Kai.
+
+Schon als Besucher kann man verfolgen, wie ein Werk einen vollständigen Satz Teile zusammenstellt. Die Walzstraße bedient mehrere Abteilungen. Wenn die Spiegel fehlen, liegen Reifen und Motorblock auf ihren Paletten, bis die Endmontage alle Teile zusammen hat. Wer die Mehrheit erwirbt, übernimmt die Maschinen, Zwischenbestände und angefangenen Produkte genau in diesem Zustand.
+
 Westhafen, Ostpark und Südbahnhof liegen im selben Ausschnitt wie das Stammwerk, wenn du weit genug herauszoomst. Auf den Schildern stehen die Namen der Nachbarn und ihre Preisvorstellungen. Ein Klick öffnet die Firmenakte. Dort lassen sich Anteile handeln, Gebote abgeben und persönliche Termine anfragen. Wer die Hausbank bemüht, sollte auch die nächste Lohnzahlung im Blick behalten.
 
 Jedes eigene Werk bekommt einen Lagerbestand und eine Produktion. Alle greifen auf dieselbe Firmenkasse zu. Die erste Entscheidung nach einer Übernahme ist, welche Waren vor Ort verkauft werden und was der eigene Kombi abholen soll. Der kleine Kombi fährt schneller, der Lastwagen trägt viermal so viel. Fahrzeuge fahren beladen über die öffentlichen Straßen zum Ziel und kehren leer zurück. Regelmäßige Lieferungen können unabhängig von den Bestellungen am Markt eingerichtet werden.

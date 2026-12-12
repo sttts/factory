@@ -115,9 +115,8 @@ function tradeShares(s,p,points) {
 }
 
 // Independent plants sell a local batch each month. They use the district's input and sales prices.
-function outsideResult(s,p) {
+function outsideResult(s,p,qty=independentOutput(s,p)) {
   const site=siteFor(p),m=site.material
-  const qty=independentOutput(s,p)
   if(site.product===undefined) return depotProceeds(s,m,qty)-Math.ceil(qty*products[m].cost*.56)-site.fee
   return Math.round((qty*(s.prices[m]-s.materials[m]-plantUnitFee(m))-site.fee)*100)/100
 }
@@ -138,14 +137,14 @@ function plantStatus(s,p) {
   const gift=rank<2?null:tributes[Math.min(2,rank-2)]
   return {rank,car,gift,grade:Math.min(3,rank),tier:13+rank}
 }
-function settleInvestment(s,p) {
+function settleInvestment(s,p,output) {
   const site=siteFor(p),points=holding(p)
   const balance=p.owned?p.net+plantInventory(p):0
   let result
   if(p.owned) {
     result=balance-(p.opening??balance)+(p.transfers||0)
     p.transfers=0
-  } else result=outsideResult(s,p)
+  } else result=outsideResult(s,p,output)
   p.profit=Math.round(result*100)/100
 
   // Smooth local operating profits so a single lorry does not turn a wooden fence to gold.

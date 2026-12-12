@@ -1,6 +1,8 @@
 'use strict'
 
 registerLocale(`
+Fertig|Done|Terminé|Completato|Terminado|完了|完成
+Wartet auf Material|Waiting for input|Attente de matière|Attesa materiale|Espera material|材料待ち|等待来料
 {0} von {1} Betrieben übernommen|{0} of {1} plants acquired|{0} usines sur {1} acquises|{0} stabilimenti acquisiti su {1}|{0} de {1} fábricas adquiridas|全{1}工場のうち{0}工場を買収済み|已收购{0}家，共{1}家工厂
 Sägewerk Stamm|Stamm Sawmill|Scierie Stamm|Segheria Stamm|Aserradero Stamm|シュタム製材所|施塔姆锯木厂
 Tannengrund|Fir Valley|Val des Sapins|Valle degli Abeti|Valle de los Abetos|モミの谷|冷杉谷
