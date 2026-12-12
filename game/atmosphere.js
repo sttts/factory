@@ -60,7 +60,7 @@ function paintWeather(s,sky) {
   if(night&&s.incident?.kind!=='Stromausfall') {
     for(const a of [2.05,5.98,9.78]) warmLight(.77,a,2.39,86,night*.78)
     for(const a of [3.99,10.05]) warmLight(a,.75,2.48,94,night*.78)
-    for(const a of [3.6,7.53]) if(!s.doors.has(Math.floor(a))) warmLight(5.33,a,1.52,90,night*.7)
+    for(const a of [3.6,7.53]) if(!s.doors.has(Math.floor(a))&&!s.gaps?.includes(Math.floor(a))) warmLight(5.33,a,1.52,90,night*.7)
     for(const a of [0,6,8,12]) warmLight(a+.22,14.36,1.52,50,night*.96)
     for(const a of [2,5,8]) warmLight(15.49,a+.22,1.52,49,night*.96)
     warmLight(7.5,1.76,3.54,140,.67*night)

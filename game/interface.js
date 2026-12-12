@@ -110,6 +110,7 @@ function readTechnology(id) {
 }
 
 function openPanel(id) {
+  if(floorPlan) return
   if(state.lost&&!['lost','clock','restart','welcome'].includes(id)) return
   // Return the desktop to normal even when placing a machine ended build mode before this call.
   if(building||activeGroup||!$('#buildActions').hidden) {
@@ -168,6 +169,8 @@ function act(win,action) {
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
   if(command==='close'&&(win.parentElement===decisionDesk||id==='lost')) return
   if(s.lost&&!['lost','clock','restart','welcome'].includes(id)) return
+  if(command==='blueprint') return startPlanner()
+  if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)
   if(command==='equity') {
     exchangeAction(s,arg)
     return updateUI(true)
@@ -226,10 +229,12 @@ function act(win,action) {
       }
       break
     }
-    case 'focusBoss':
+    case 'focusBoss': {
       following=null
-      Object.assign(camera,{u:252,v:79,zoom:2.55})
+      const [x,y]=iso(s.fittings[0].x-6,s.fittings[0].y)
+      Object.assign(camera,{u:x+252,v:y+79,zoom:2.55})
       break
+    }
     case 'focusTribute': {
       following=null
       const place=tributeLocation(s)
@@ -376,6 +381,12 @@ function updateUI(force=false) {
   const tip=$('#tip')
   tip.hidden=pointer.touch||!pointer.over || !!drag || pointer.x<0 || !!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
+  if(floorPlan) {
+    tip.hidden=true
+    updateTools()
+    setLabel($('#notice'),tr(placementError||'Bis zur Bestätigung ist der Plan kostenlos.'))
+    return
+  }
   if (state.lost && !document.getElementById('win-lost')) {
     setSpeed(0)
     building=false
@@ -441,7 +452,7 @@ function trackPointer(e) {
   pointer.touch=e.pointerType==='touch'
   pointer.x=e.offsetX
   pointer.y=e.offsetY
-  if(!speed) sceneDirty=true
+  if(!speed||floorPlan) sceneDirty=true
   if(pointer.touch) fingers.set(e.pointerId,[pointer.x,pointer.y])
 }
 function fingerSpan() {
@@ -516,6 +527,7 @@ world.onpointerup=e=>{
     return
   }
   if(!single) return
+  if(floorPlan) return planClick()
   if(regionClick(pointer.over?.id)) return
   if (!pointer.over) return
   const id=pointer.over.id
@@ -543,8 +555,8 @@ $('#revisePlan').onclick=()=>{
   projectStep()
   updateUI(true)
 }
-$('#turnPiece').onclick=()=>{state.rot=1-state.rot}
-$('#cancelBuild').onclick=()=>{building=false;project=null;updateUI(true)}
+$('#turnPiece').onclick=()=>{worksite().rot=1-worksite().rot;updateUI(true)}
+$('#cancelBuild').onclick=()=>{clearPlanTool();updateUI(true)}
 $('#plus').onclick=()=>zoom(1.25)
 $('#minus').onclick=()=>zoom(.8)
 $('#center').onclick=()=>{
@@ -578,7 +590,15 @@ window.addEventListener('keydown',e=>{
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
-  if (e.key.toLowerCase()==='r') state.rot=1-state.rot
+  if(e.key.toLowerCase()==='r') $('#turnPiece').click()
+  if(floorPlan) {
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z') {e.preventDefault();plannerAction('undo')}
+    if(e.key==='Escape') {
+      if(building||floorPlan.selection) {clearPlanTool();updateUI(true)}
+      else closePlanner(false)
+    }
+    return
+  }
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
   if(e.key==='Escape') {
     if(building) {building=false;project=null;updateUI(true)}
@@ -589,6 +609,7 @@ window.addEventListener('resize',fit)
 new ResizeObserver(fit).observe(world)
 for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon.closest('button'))
 installTools()
+installPlanner()
 installButtonHelp()
 installLanguages()
 fit()

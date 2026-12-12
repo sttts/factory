@@ -55,7 +55,7 @@ function assignLines(s,m) {
     delete w.station
     delete w.lineId
   }
-  const reserved=new Set(stations.map(([x,y])=>cell(x,y)))
+  const reserved=new Set(stationPoints(s).map(([x,y])=>cell(x,y)))
   for(const l of s.lines) {
     const press=s.objects.find(o=>o.lineId===l.id&&o.type==='press')
     const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
@@ -89,6 +89,7 @@ function operateLines(s,dt) {
   const employees=new Map(s.workers.filter(w=>w.lineId).map(w=>[w.serial,w]))
   for(const l of s.lines) {
     const press=s.objects.find(o=>o.type==='press'&&o.lineId===l.id)
+    if(l.buildUntil>s.time) {l.state='Umbau';continue}
     sampleUsage(press,l.state==='Läuft'&&!l.service,dt)
     if (l.auto&&press.health<20&&!l.service) service(s,l)
     if (l.service>0) {

@@ -21,13 +21,13 @@ function mapOf(s) {
   block(-2,14,3,1)
   block(0,0,13,1)
   block(5,0,1,9)
-  for(const y of s.doors) costs[cell(5,y)]=10
+  for(const k of s.openings||[]) costs[k]=10
+  for(const y of [...s.doors,...(s.gaps||[])]) costs[cell(5,y)]=10
   for(const p of s.presses) block(p.x,p.y,2,2)
-  block(9,1,1,3)
-  block(10,1,3,1)
-  block(7,5,2,1)
-  block(10,5,2,1)
-  block(10,8,3,1)
+  for(const o of s.fittings) {
+    if(o.type==='office') block(o.x+3,o.y,1,4)
+    else block(o.x,o.y,o.w,o.d)
+  }
   block(9,10,1,1)
   block(11,3,1,1)
   const place=tributeLocation(s)
@@ -40,11 +40,11 @@ function mapOf(s) {
   block(-3,1,1,1)
   block(-2,6,2,4)
   block(-5,6,1,4)
-  block(13,-1,1,1)
-  block(13,-4,1,1)
+  for(const [x,y] of [[13,-1],[13,-4]]) if(!s.felled?.includes(cell(x,y))) block(x,y,1,1)
   for(const o of s.objects) {
     if (o.type==='hall'||o.raised) continue
-    if (o.type==='path') costs[cell(o.x,o.y)]=5
+    if (o.type==='gate') costs[cell(o.x,o.y)]=10
+    else if (o.type==='path') costs[cell(o.x,o.y)]=5
     else if (o.type==='road') costs[cell(o.x,o.y)]=14
     else block(o.x,o.y,o.w,o.d)
   }
@@ -88,6 +88,9 @@ function nearGoal(m,pos) {
 }
 
 const stations=[[3,4],[3,7],[4,5],[8,6],[10,6],[3,5],[9,6],[5,11],[-3,8]]
+function stationPoints(s) {
+  return stations.map((p,i)=>s.presses[i]?.access||(i===3||i===4?s.fittings[i-2].access:i===6?s.fittings[2].drop:null)||p)
+}
 function evacuation(s) {
   return s.incident?.kind==='Feuer'||s.strike>0
 }
@@ -130,17 +133,17 @@ function staffGoal(s,w,m) {
   }
   if(!w.lineId&&w.job==='Instandhaltung') {
     const p=s.presses.find(p=>p.service>0)
-    if(p) return target(3,p.y,'Wartet die Presse','work',-1)
+    if(p) return target(...(p.access||[3,p.y]),'Wartet die Presse','work',-1)
   }
   if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
   if (serial===8) return taskGoal(receivingGoal(s))
   if (serial===5) return taskGoal(warehouseGoal(s))
   if (serial===6) return taskGoal(dispatchGoal(s))
-  if (serial<2) return target(3,4+serial*3,s.presses[serial].state==='Läuft'?'Bedient die Presse':s.presses[serial].state,'press',-1)
+  if (serial<2) return target(...(s.presses[serial].access||stations[serial]),s.presses[serial].state==='Läuft'?'Bedient die Presse':s.presses[serial].state,'press',-1)
   if (serial===3||serial===4) {
-    if (serial===4&&s.boxes<8&&!s.bringBoxes) return target(11,2,'Kisten holen','cartons')
+    if (serial===4&&s.boxes<8&&!s.bringBoxes) return target(...cartonPoint(s),'Kisten holen','cartons')
     const cargo=serial===4&&s.bringBoxes?'boxes':undefined
-    return taskGoal([serial===3?8:10,6,products[s.product].name+' verpacken','pack',cargo])
+    return taskGoal([...(s.fittings[serial-2].access||stations[serial]),products[s.product].name+' verpacken','pack',cargo])
   }
   if (w.lineId) {
     const job=lineGoal(s,w)
@@ -176,7 +179,7 @@ function setTask(s,w,m) {
 
 function initAgent(s,w,m) {
   const exit=w.post===2?[Math.round(s.cart.x),Math.round(s.cart.y)]:w.post===7?[6,11]:null
-  const [x,y]=exit||stations[w.post]||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
+  const [x,y]=exit||s.presses[w.post]?.access||stations[w.post]||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
   w.agent={x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
   setTask(s,w,m)
 }
@@ -297,6 +300,7 @@ function advanceStaff(s,dt) {
     if(!w.agent) initAgent(s,w,m)
     if(plan) setTask(s,w,m)
     const a=w.agent
+    if(plan&&!m.costs[cell(a.x+a.dx,a.y+a.dy)]) a.dx=a.dy=a.frac=0
     m.busy[cell(a.x,a.y)]++
     if (a.dx||a.dy) m.busy[cell(a.x+a.dx,a.y+a.dy)]++
   }

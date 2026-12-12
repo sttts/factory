@@ -30,9 +30,17 @@ function startShift(identity) {
   return s
 }
 
-// The trolley stays inside its marked aisle. Use the same walls, paths and queues as pedestrians.
+// When a press moves away from the shared loading point the trolley calls at both stops.
+function cartStops(s) {
+  const [a,b]=s.presses.map(p=>p.access||home)
+  return a===b?[a]:[a,b]
+}
+function cartTarget(s) {
+  return s.cart.load?deliveryPoint(s):cartStops(s)[s.cart.pickup||0]
+}
 function route(s, start, end) {
   const m=mapOf(s)
+  const flexible=s.remodeled||s.presses.some(p=>p.access)||s.objects.some(o=>o.type==='wall')
   const queue = [[...start, [],0]]
   const best = new Map([[cell(...start),0]])
   while(queue.length) {
@@ -41,7 +49,7 @@ function route(s, start, end) {
     if(cost>best.get(cell(x,y))) continue
     for (const [dx,dy] of cardinal) {
       const a=x+dx,b=y+dy,i=cell(a,b)
-      if(a<4||a>7||b<1||b>8||!m.costs[i]) continue
+      if(!flexible&&(a<4||a>7||b<1||b>8)||!m.costs[i]) continue
       if(a===wallX&&b===5&&s.chatting) continue
       const next=cost+m.costs[i]+m.busy[i]*12
       if(next>=(best.get(i)??Infinity)) continue
@@ -54,7 +62,7 @@ function route(s, start, end) {
 }
 
 function buildDoor(s, y) {
-  if (s.lost || !doors.includes(y) || s.doors.has(y) || s.money < DOOR_COST) return false
+  if (s.lost || !doors.includes(y) || s.doors.has(y) || s.gaps?.includes(y) || s.money < DOOR_COST) return false
   s.doors.add(y)
   s.revision++
   book(s,-DOOR_COST,"Durchgang","capital",[wallX+.2,y+.5,1])
@@ -82,6 +90,7 @@ function service(s, p) {
 
 function runPress(s, p, dt) {
   if(p.removed) return
+  if(p.buildUntil>s.time) {p.state='Umbau';return}
   if(evacuation(s)||s.incident) {
     p.state=s.strike?'Streik':s.incident.kind
     return
@@ -136,7 +145,7 @@ function transport(s, dt) {
   const c = s.cart
   if (!s.job||s.strike||s.incident||s.posts[2]===null) return
   if (!c.next) {
-    const target = c.load ? delivery : home
+    const target = cartTarget(s)
     if (c.x === target[0] && c.y === target[1]) {
       if (c.load) {
         const unload=Math.max(0,Math.min(c.load,bufferLimit(s,'pack')-s.waiting))
@@ -147,15 +156,19 @@ function transport(s, dt) {
         const batch = Math.min(6,...s.presses.map(p => p.buffer))
         if (batch < (useJit(s)?3:4) && s.presses.some(p => p.made < s.job.qty)) return
         if (!batch) return
-        c.load = batch
-        for (const p of s.presses) p.buffer -= batch
+        if(!c.pickup&&cartStops(s).length>1) c.pickup=1
+        else {
+          c.pickup=0
+          c.load = batch
+          for (const p of s.presses) p.buffer -= batch
+        }
       }
     }
-    if(c.stopped&&s.chatting&&s.doors.size===1) {
+    if(c.stopped&&s.chatting&&s.doors.size===1&&!s.gaps?.length&&!s.remodeled) {
       c.waits+=dt
       return
     }
-    c.next = route(s,[c.x,c.y],c.load ? delivery : home)[0]??null
+    c.next = route(s,[c.x,c.y],cartTarget(s))[0]??null
     if (!c.next) {
       if(!c.stopped) announce(s,s.chatting?'Zwei Kollegen plaudern im Durchgang. '+employee(s,2).name+' steckt fest.':'Transportweg zum Packtisch blockiert.')
       c.stopped = true
@@ -221,7 +234,7 @@ function updateSpeed(s) {
   s.travel=(fast?1.5:1)*Math.max(.5,morale)
   const packers=[3,4].filter(i=>{
     const a=employee(s,i)?.agent
-    return a?.activity==='pack'&&atStation(a)
+    return !(s.fittings[i-2].buildUntil>s.time)&&a?.activity==='pack'&&atStation(a)
   })
   const helpers=mapOf(s).roster.filter(w=>atWork(w,'assist')).length
   s.packSpeed=morale*(packers.length+Math.min(2,helpers)*.45)/2*(s.boxes?1:.6)
@@ -234,6 +247,14 @@ function updateSpeed(s) {
 function tick(s, dt = step) {
   if (s.lost) return
   s.time+=dt
+  if(s.remodel&&s.time>=s.remodel.until) {
+    for(const o of [...s.presses,...s.lines,...s.objects,...s.fittings]) {
+      delete o.buildUntil
+      delete o.buildFrom
+    }
+    delete s.remodel
+    announce(s,'Umbau abgeschlossen.')
+  }
   if (s.time>=(s.month+1)*MONTH) monthEnd(s)
   if (s.incident&&s.incident.until<=s.time) {
     s.incident=null
@@ -267,7 +288,7 @@ function pressResale(p) {
   return Math.round(160*.85*(p.health/100))
 }
 function tradePress(s,p) {
-  if(s.lost||p.service>0) return
+  if(s.lost||p.service>0||p.buildUntil>s.time) return
   if(p.removed) {
     if(s.money<160) return
     book(s,-160,'Ersatz · '+p.name,'capital',equipmentPoint(p))

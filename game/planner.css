@@ -1,0 +1,53 @@
+#planToggle[hidden] { display:none }
+#planToggle { width:auto; padding-inline:10px; font-size:14px; background:linear-gradient(#fff0a5,#ffc457) }
+body.planning header { filter:saturate(.6) }
+.planning :is(#windows,#deskTray,#alarmBand,#tools,#toolcard,#tip) { display:none }
+.planning footer button:not(#audio) { pointer-events:none; opacity:.65 }
+#catalogue,#planner {
+  position:absolute; z-index:6; top:9px; max-height:calc(100% - 70px); overflow:auto;
+  color:var(--ink); background:#fff0c8; border:2px solid; border-radius:11px; scrollbar-width:thin;
+  padding:7px; box-shadow:inset 0 0 0 2px #fff9dc,2px 4px #071d3370; font-size:14px;
+}
+#catalogue { left:9px; width:298px; z-index:7 }
+#catalogue.folded { width:auto; padding:0 }
+#catalogue button,#planner button { padding:5px 6px; min-height:34px; font-size:13px; border-radius:7px; overflow-wrap:anywhere }
+#catalogue [data-edit=matrix],.plan-head { width:100%; background:linear-gradient(#95efdc,#47c6b3); font-size:16px }
+.matrix { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding-top:6px }
+.matrix button { flex-direction:column; min-width:0; justify-content:space-between; gap:2px; padding:2px!important }
+.matrix button span { line-height:1.04; font-size:11px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.matrix button small { font-size:10px; color:#743716 }
+.matrix canvas { width:66px; height:52px; max-width:100% }
+#planner { right:9px; width:min(287px,100% - 24px) }
+.plan-head { display:flex; gap:5px; justify-content:space-between; align-items:center; width:auto; margin:-7px -7px 5px; padding:3px 6px 3px 10px; border-bottom:2px solid }
+#planner [data-edit=fold] { min-width:32px; min-height:28px; padding:1px }
+#planner p { margin:5px 0; font-size:14px }
+.plan-buttons,.plan-cost { display:flex; align-items:stretch; gap:4px; margin-top:5px; flex-wrap:wrap }
+.plan-buttons button,.plan-cost span { flex:auto }
+.plan-cost span { font-size:12px; text-align:center; border-radius:5px; background:#e9d8b8; padding:3px }
+.plan-cost b { font-size:14px; display:block }
+#planner [data-edit=order] { width:100%; padding:8px; margin-top:6px; background:linear-gradient(#83ead1,#2fbeaa); font-size:14px }
+#planner [data-edit=move] { background:#ffc756 }
+#planner [data-edit=cut],#planner [data-edit=discard] { color:#983021 }
+.plan-error { font-weight:700; color:#992f23 }
+.projection { display:grid; grid-template-columns:1.15fr 1fr 1fr; gap:3px; font-size:12px; margin-top:7px; padding:5px; background:#f7dca8; border-radius:4px }
+.projection b { text-align:right; overflow-wrap:anywhere }
+@media(max-width:1050px) {
+  #catalogue:not(.folded) { width:179px }
+  .matrix { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #planner { width:240px }
+}
+@media(max-width:800px),(max-height:510px) {
+  #planner { top:auto; bottom:58px; width:min(340px,100% - 16px); right:6px; max-height:46% }
+  #catalogue:not(.folded) { width:min(304px,100% - 16px) }
+  .matrix { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #planner button,#catalogue button { min-height:38px }
+  #planner p,.plan-buttons { margin:3px 0 }
+  .plan-cost span { padding:0 }
+  .plan-cost b { display:inline; margin-left:3px }
+  #planner [data-edit=order] { margin-top:0 }
+}
+@media(max-height:510px) {
+  #planner { top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
+  #catalogue:not(.folded) { width:175px }
+  .matrix { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

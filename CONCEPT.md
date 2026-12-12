@@ -115,6 +115,18 @@ Im Baumenü erscheinen Maschinen ihres Jahrgangs und vorzeitig erforschte Anlage
 - **Schutz.** Zäune trennen Menschen von Staplern, beweglichen Maschinenteilen und heißen Bereichen. Übergänge bündeln den Verkehr. Ein Zaun ohne Durchgang kann den Weg zur Stechuhr beträchtlich verlängern.
 - **Abluft.** Manche Maschinen erzeugen Abgase, manche stoßen sie glühend heiß aus. Du setzt Hauben, ziehst Leitungen und führst sie über Ventilatoren zum Schornstein. Bei zu wenig Leistung stauen sich Hitze und Abgase in der Halle. Beschäftigte ermüden schneller, die ersten öffnen demonstrativ die Fenster. Eine stärkere Anlage kostet Platz, Strom und Wartung.
 
+### Konstruktionsmodus
+
+Im Werk und auf dem Hof zeigt der Plan die echten Sprites in isometrischen Drahtquadern. Die hellen Kanten zeigen Platzbedarf und Höhe. Gelbe Griffe kennzeichnen das markierte Objekt. Personen und Fahrzeuge geben beim Planen die Sicht frei. Die Uhr steht. Ziehen mit Maus oder Finger verschiebt die Karte, beim Zeichnen eines Weges oder einer Wand bestimmt es den Verlauf. Der Fensterrand bewegt die Kamera nie.
+
+Links öffnet **Bauteile** die Bildmatrix mit Preisen und Maßen. Ein Tipp auf einen Packtisch markiert ihn. **Versetzen** startet die Standortwahl, auch direkt aus dem Eigenschaftsfenster. Beide ursprünglichen Pressen und Packtische, die Direktion samt Treppe, Regale, Trennwände und Hofwege lassen sich umstellen. Fenster und Türen ersetzen Wandstücke. Einen Baum kann man fällen oder neu pflanzen. Ortsfeste Verkehrsflächen bleiben als schraffierte Flächen erkennbar.
+
+Die alte Position bleibt im Plan sichtbar. Zwei Pressen können die Plätze tauschen, auch wenn sie nach dem ersten Schritt übereinanderstehen. Das Werk prüft den Endzustand auf Platz, Anschlüsse und erreichbare Arbeitsplätze. Der Entwurf fasst Anschaffungen, Verkaufserlöse und Umbaukosten zusammen. Mehrfaches Verschieben derselben Maschine kostet nur den letzten Transport. Jede Änderung lässt sich einzeln zurücknehmen.
+
+Der **Probelauf** vergleicht zwei Kopien des Betriebs über einen Spielmonat, mit Leitstand über drei Monate. Die Rechnung zeigt die Stückzahl, die Wegstrecke und Wartezeit des Wagens, den Personalbedarf, den Engpass und den Monatsgewinn. Sie simuliert den eingespielten Zustand ohne einmalige Umbaukosten. Die Ergebnisse hängen vom laufenden Auftrag ab.
+
+**Umbau beauftragen** löst die Zahlung aus. Monteure sperren die Baustelle ab und rücken die Anlagen um. Während der Arbeiten ruhen betroffene Stationen. Laufende Bauarbeiten werden mit der Partie gespeichert. Der unbestätigte Entwurf ist flüchtig.
+
 ### Die Leute finden ihren eigenen Weg
 
 Jede Person hat einen Namen, eine Schicht, einen aktuellen Auftrag und ein Ziel. Wer Material holen soll, sucht einen begehbaren Weg zum Lager, nimmt die Ware auf und bringt sie tatsächlich zur Maschine. Ein Wagen braucht mehr Platz als eine Person. Ein Stapler kann durch ein Hallentor fahren, durch die Tür zur Buchhaltung passt er zum Glück nicht.

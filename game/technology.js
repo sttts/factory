@@ -98,7 +98,7 @@ function assignDepartments(s,m) {
   for(const w of s.workers) delete w.department
   if(!machines.length) return
   const pool=s.workers.filter(w=>w.onDuty&&w.post<0&&!w.lineId&&!['Forschung','Instandhaltung'].includes(w.job))
-  const reserved=new Set(stations.map(a=>cell(...a)))
+  const reserved=new Set(stationPoints(s).map(a=>cell(...a)))
   for(const line of s.lines) for(const spot of line.points) if(spot) reserved.add(cell(...spot))
   for(const o of machines) {
     delete o.operator
@@ -121,6 +121,7 @@ function runDepartments(s,dt) {
   const parts=s.network.parts
   for(const o of s.objects) {
     if(!departments[o.type]) continue
+    if(o.buildUntil>s.time) {o.status='Umbau';continue}
     sampleUsage(o,o.status==='Läuft'&&o.operator!==undefined,dt)
     if(o.operator===undefined) continue
     const w=s.workers.find(a=>a.serial===o.operator)
@@ -148,7 +149,7 @@ function runDepartments(s,dt) {
 }
 
 function applyUpgrades(s) {
-  if(s.objects.some(o=>o.type==='conveyor'&&o.y>=4&&o.y<=7&&o.x>=7&&o.x<=12)) s.packSpeed*=1.3
+  if(s.objects.some(o=>o.type==='conveyor'&&closeToTable(s,o))) s.packSpeed*=1.3
   if(s.objects.some(o=>o.type==='crane'&&o.y>=11&&o.y<=12)) s.liftSpeed*=1.25
   if(hasTech(s,14)) s.travel*=1.15
   if(hasTech(s,16)) s.packSpeed*=1.25

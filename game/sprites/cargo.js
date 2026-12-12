@@ -46,7 +46,8 @@ function goods(id,x,y,z,t=0) {
 }
 
 // A pair of bare stampings becomes a finished item on the last third of a packing stroke.
-function packingBench(s,i,x) {
+function packingBench(s,i) {
+  const x=0
   const waiting=Math.ceil((Math.min(stages.pack.base,s.waiting)-i)/2)
   const ready=Math.ceil((s.packed-(s.atLift||0)-(s.toLift||0)-i)/2)
   const stroke=waiting&&i===0?Math.max(0,(s.packing-.65)/.35):0
@@ -85,7 +86,7 @@ function packingBench(s,i,x) {
     line([-4,-3,6,-5],'#966745',1)
     line([-2,-1,9,-3],'#966745',1)
   })
-  hitBox('order',x+1,5.5,-.36,122,98,'Packtisch '+(i+1),waiting+' ungepackt · '+ready+' zur Abholung')
+
 }
 
 function materialLot(id) {

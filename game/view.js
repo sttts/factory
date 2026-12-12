@@ -43,6 +43,7 @@ function treeLocations() {
 const trees=treeLocations()
 
 function plotClear(s,x,y) {
+  if(s.felled?.includes(cell(Math.floor(x),Math.floor(y)))) return false
   if(estateBounds(x,y)) return false
   if(x<5&&y>=22.5||x<=-6&&y>18||x>31&&y>3&&y<15) return false
   if(x>=-17&&x<=-11&&y>=7&&y<=15) return false
@@ -221,6 +222,7 @@ function paintWorker(s,w,index,x,y) {
 
 // Keep the depth queue shared, but do not build a whole factory behind a distant camera.
 function drawFactory(s) {
+  if(floorPlan) return drawBlueprint(worksite())
   const items=[]
   const enqueue=(depth,draw)=>items.push({depth,draw})
   const sky=factoryWeather(s)
@@ -252,7 +254,7 @@ function drawFactory(s) {
     incidents(s)
   }
   paintWeather(s,sky)
-  if(onsite&&building!=='buffer') conversation(s)
+  if(onsite&&!building) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
 }
@@ -285,11 +287,13 @@ function drawYard(s,enqueue,sky) {
   enqueue(-1,()=>{
     ctx.save()
     if(building||s.parcels.length&&camera.v<20) ctx.globalAlpha=.42
-    cached('hall',-440,-170,1024,630,()=>{boundary();brightWindows()})
+    if(s.openings?.length) boundary(s)
+    else cached('hall',-440,-170,1024,630,()=>{boundary(s);brightWindows()})
     workshopDetails(s)
     ctx.restore()
   })
-  for (const [i,p] of s.presses.entries()) {
+  for (const [i,press] of s.presses.entries()) {
+    const p=constructionPose(s,press)
     if(!inDistrictView(p.x+1,p.y+1,185)) continue
     shade(p.x,p.y,2,2)
     enqueue(p.x+p.y+2.6,()=>{
@@ -303,7 +307,7 @@ function drawYard(s,enqueue,sky) {
         hitBox('press'+i,p.x+1,p.y+1,-.77,100,81,'Fundament · '+p.name,'Ersatz kaufen')
         return
       }
-      drawPress(p,t,!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=5),year(s),s.product)
+      drawPress(p,t,!p.access&&!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=5),year(s),s.product)
       tooling(p,s.product,t)
       machineGauges(s,p,p.x+1,p.y+1,2.95)
       pressHit(s,p,i)
@@ -336,9 +340,10 @@ function drawYard(s,enqueue,sky) {
 
   // Each wall segment occludes only people on its far side.
   for(let y=0;y<9;) {
+    if(s.gaps?.includes(y)) {y++;continue}
     const first=y, opening=s.doors.has(y)
     y++
-    if (!opening) while(y<9&&!s.doors.has(y)) y++
+    if (!opening) while(y<9&&!s.doors.has(y)&&!s.gaps?.includes(y)) y++
     const end=y
     enqueue(5.1+(first+end)/2,()=>{
       const [u,v]=iso(5.14,end)
@@ -352,24 +357,12 @@ function drawYard(s,enqueue,sky) {
       ctx.restore()
     })
   }
-  enqueue(13,()=>rack(s))
+  drawFittings(s,enqueue,tier)
   parkDirectorCar(s,capital,sky,enqueue)
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
-  if(inDistrictView(7.4,1.4,240)) enqueue(11.9,()=>{
-    office(t,tier,year(s),s)
-    hitBox('office',7.4,1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(capital)+' Firmenvermögen')
-  })
-  for(let i=0;i<2;i++) {
-    const x=7+i*3
-    if(!inDistrictView(x+1,5,158)) continue
-    enqueue(x+6.5,()=>{
-      bench(x,5)
-      packingBench(s,i,x)
-    })
-  }
   enqueue(19.99,()=>loadingCart(s))
-  for(let i=0;i<3;i++) enqueue(19+i,()=>crate(10+i,8))
+  if(s.remodel) drawWorksite(s,enqueue)
 
   const pickup=s.freight?.[0]
   if(pickup) {
@@ -403,7 +396,8 @@ function drawYard(s,enqueue,sky) {
     hitBox('order',lift.x,lift.y,-.35,130,110,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',s.lift.load+' Stück auf der Gabel')
   })
   for(const [i,o] of s.objects.entries()) {
-    if(inDistrictView(o.x+o.w/2,o.y+o.d/2,232)) enqueue(depthAt(o.x,o.y)+(o.w+o.d)/2,()=>equipment(s,i,o))
+    const pose=constructionPose(s,o)
+    if(inDistrictView(pose.x+o.w/2,pose.y+o.d/2,232)) enqueue(depthAt(pose.x,pose.y)+(o.w+o.d)/2,()=>equipment(s,i,pose))
   }
   if(s.incident?.kind==='Feuer') {
     const age=t-s.incident.until+24
@@ -413,7 +407,7 @@ function drawYard(s,enqueue,sky) {
 
 function drawDoorSites(s) {
   for(const y of doors) {
-    if(s.doors.has(y)) continue
+    if(s.doors.has(y)||s.gaps?.includes(y)) continue
     block(4.97,y,.02,.28,1,1.81,['#d0fffa','#36d6c9bf','#48fdd1bd'],'#075453',2.4)
     at(5.3,y+.5,.8,() => {
       dot(0,0,11,'#fffae7')
@@ -446,7 +440,7 @@ function frame(now) {
     const start=performance.now()
     const {u,v}=camera
     // A visitor can wait without using up the player's deadline or changing the selected speed.
-    const running=speed&&!decisionDesk.open
+    const running=speed&&!decisionDesk.open&&!floorPlan
     if(!decisionDesk.open) scrollMap(elapsed)
     if(running) remaining+=elapsed*speed
     while(running&&remaining>=step) {

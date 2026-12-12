@@ -31,6 +31,12 @@ function buttonHelp(btn) {
   }
   if(btn.id==='registrySecondary') return actionHelp(registry.mode==='first'?'import':registry.mode==='legacy'?'later':'cancelForm')
   if(btn.id==='register') return actionHelp(registry.founding?'found':'renameNow')
+  if(btn.closest('#catalogue')&&btn.dataset.plan) {
+    const type=btn.dataset.plan
+    return tr(buildables[type][0])+' · '+sizeLabel(type)+' · '+constructionHelp(type)
+  }
+  if(btn.dataset.edit) return actionHelp('edit',btn.dataset.edit)
+  if(floorPlan&&btn.id==='orderPlan') return actionHelp('edit','add')
   if(btn.id==='audio') return actionHelp(audible?'mute':'unmute')
   return actionHelp(btn.id)
 }

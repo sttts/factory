@@ -105,6 +105,7 @@ function book(s,amount,reason,type='expense',point=officeDesk) {
   if (type==='sale') s.revenue+=amount
   s.ledger.unshift({amount,reason,month:s.month})
   if (s.ledger.length>120) s.ledger.pop()
+  if(point===officeDesk&&s.fittings) point=[s.fittings[0].x+1.4,s.fittings[0].y+1.4,2.9]
   if(amount) onPayment?.(s,amount,reason,point)
 }
 

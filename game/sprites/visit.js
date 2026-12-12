@@ -7,7 +7,11 @@ function visitWalk(s,bay) {
   for(let i=1;i<9;i++) stairs.push([9.54,.59+.35*i,2.18-i*.234])
   stairs.push([9.54,3.69,0],[9.5,4.5,0])
   const walk=[]
-  let x=9,y=4
+  let [x,y]=officeExit(s)
+  for(const step of stairs) {
+    step[0]+=x-9
+    step[1]+=y-4
+  }
   if(!m.costs[cell(x,y)]) return null
 
   // Approach the driver's door around the bonnet, clear of the parking sign at the rear.

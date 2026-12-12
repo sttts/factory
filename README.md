@@ -47,7 +47,9 @@ Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 f
 | Zeit anhalten und fortsetzen | Leertaste oder Zeitschalter. In der Pause kannst du bauen und disponieren. |
 | Knopfhilfe | Mit der Maus kurz auf einem Knopf bleiben oder mit Tab dorthin wechseln. Auf dem Touchscreen eine halbe Sekunde gedrückt halten. Zum Ausführen nochmals kurz tippen. |
 | Nachsehen | Maus über ein Objekt bewegen und für die Details klicken. Fenster an der Titelleiste verschieben. |
-| Bauen | Werkzeug auswählen, auf eine Kachel klicken. Für Wege, Straßen, Zaun, Luftleitung und Hallenboden ziehen. R dreht. |
+| Bauen | Werkzeug auswählen und auf eine Kachel klicken. Für Wege, Straßen, Zäune, Wände und Hallenboden ziehen. R dreht. |
+| Konstruktion | Unten links **Konstruktion** öffnen. Objekt markieren, **Versetzen** wählen und den neuen Standort anklicken. Die Teilematrix öffnet sich über **Bauteile**. |
+| Entwurf prüfen | **Rückgängig** oder Strg+Z bzw. ⌘Z nimmt einen Schritt zurück. **Probelauf** vergleicht zwei Kopien der Fabrik. **Umbau beauftragen** bezahlt den gesamten Auftrag. |
 | Abbrechen | Esc beendet den Bau oder schließt ein normales Fenster. Bei einer Pflichtentscheidung wartet das Spiel auf deine Antwort. |
 | Personal | In die Akte klicken, um Rolle, Lehrgang und Laufweg zu sehen. Bei geöffneter Akte zeigen Punkte den Weg zum Ziel. |
 | Klang | Unten rechts mit **Ton aus** einschalten. Maschinen, Lkw, Zeitung und Uhr haben eigene Geräusche. |

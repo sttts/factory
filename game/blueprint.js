@@ -1,0 +1,247 @@
+'use strict'
+
+// Reuse the painted furniture at its new anchor, including cartons, the boss and the staircase.
+function drawTable(o,s) {
+  at(o.x,o.y,0,()=>{
+    if(o.rot) ctx.scale(-1,1)
+    bench(0,0)
+    if(s) local(...iso(0,-5),()=>packingBench(s,o.fixture-1))
+  })
+}
+function paintFitting(s,o,tier) {
+  const {x,y,type}=o
+  if(type==='office') local(...iso(x-6,y),()=>office(s.time,tier,year(s),s))
+  else if(type==='bench') drawTable(o,s)
+  else if(type==='cartons') local(...iso(x-10,y-1),()=>rack(s))
+  else for(let i=0;i<3;i++) crate(x+i,y)
+}
+function drawFittings(s,enqueue,tier) {
+  for(const fixture of s.fittings) {
+    const o=constructionPose(s,fixture)
+    const {x,y,w,d,type}=o
+    if(!inDistrictView(x+w/2,y+d/2,300)) continue
+    enqueue(depthAt(x,y)+(w+d)/2+(type==='office'?1.9:0),()=>{
+      paintFitting(s,o,tier)
+      if(type==='office') hitBox('office',x+1.4,y+1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(wealth(s))+' Firmenvermögen')
+      if(type==='bench') hitBox('table'+(o.fixture-1),x+w/2,y+d/2,-.36,122,98,'Packtisch '+o.fixture,s.waiting+' ungepackt')
+    })
+  }
+}
+function drawOpening(o) {
+  const {x,y,rot}=o
+  const side=rot?-1:1
+  if(o.type==='pane') {
+    wall(x,y,1,side,2.1,false)
+    face(x+(rot?.22:0),y+(rot?1:.22),1.9,side,()=>{
+      rect(4,0,40,58,gradient(0,0,0,58,'#78bbd1','#fff6bd'),ink,3)
+      for(const i of [16,30]) line([i,0,i,58],ink,2)
+      for(const i of [20,39]) line([4,i,44,i],ink,2)
+      rect(2,58,44,4,'#f3d9b3')
+    })
+  } else {
+    for(const n of [0,.9]) block(x+(rot?0:n),y+(rot?n:0),0,rot?.21:.1,rot?.1:.21,1.8,darkSteel)
+    block(x,y,1.8,rot?.21:1,rot?1:.21,.24,green)
+    tile(x,y,.02,1,1,'#ffec9f77','#d49c25')
+  }
+}
+function partName(o) {
+  return tr(o.name||({office:'Direktion',cartons:'Kartonlager',crates:'Versandlager'}[o.type]||buildables[o.type][0]))+(o.fixture===1||o.fixture===2?' '+o.fixture:'')
+}
+function planHeight(o) {
+  if(!o.type||o.type==='press') return 2.82
+  return ({office:4.54,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,dock:2.13,tree:2.75,wall:1.9,
+    gate:2.06,pane:2.18,duct:.45,fence:.87,stack:2.58,buffer:1.6,fan:1.16,seat:.87})[o.type]||1.7
+}
+
+// Hit test the same projected faces used for painting. No worker or truck is in this list.
+function blueprintPick() {
+  if(pointer.x<0||!floorPlan.parts) return null
+  const [u,v]=screenToMap(pointer.x,pointer.y)
+  const [x,y]=unproject(u,v)
+  const inside=o=>x<o.x+(o.w||2)&&y<o.y+(o.d||2)&&x>=o.x&&y>=o.y
+  const conflict=floorPlan.parts.filter(o=>inside(o)&&movable(o))
+  if(conflict.length===1) return conflict[0]
+  if(conflict.length>1) return conflict.find(o=>!floorPlan.result.moves.some(m=>m.after===o))||conflict[0]
+  const floor=floorPlan.parts.findLast(inside)
+  if(floor) return floor
+  return floorPlan.parts.findLast(o=>{
+    const z=planHeight(o)
+    return Math.max(0,o.x-x,o.y-y)<=Math.min(z,o.x+(o.w||2)-x,o.y+(o.d||2)-y)
+  })
+}
+function buildParts(s) {
+  const parts=[...s.presses,...s.fittings,...s.objects]
+  for(let y=0;y<10;y++) for(let x=0;x<13;x++) {
+    if(fixedWall(s,x,y)) parts.push({...footprint('wall',x,y,+(y>0)),fixed:true})
+  }
+  for(const [a,b] of trees) {
+    const x=Math.floor(a),y=Math.floor(b)
+    if(owned(s,x,y)&&plotClear(s,a,b)) parts.push({...footprint('tree',x,y,0),wild:true})
+  }
+  const depth=o=>['road','path','hall'].includes(o.type)?-100:o.x+o.y+((o.w||2)+(o.d||2))/2
+  return parts.sort((a,b)=>depth(a)-depth(b))
+}
+function planLabel(o,text,fill='#143b52',h=planHeight(o)) {
+  at(o.x+(o.w||2)/2,o.y+(o.d||2)/2,h,()=>{
+    const k=1/camera.scale
+    ctx.scale(k,k)
+    ctx.font='bold 12px Trebuchet MS, sans-serif'
+    const width=Math.min(152,ctx.measureText(text).width+14)
+    rect(-width/2,-10,width,20,fill,'#fbf8dc',1.4,6)
+    ctx.fillStyle='#fffbdf'
+    ctx.textAlign='center'
+    ctx.fillText(text,0,4,width-9)
+  })
+}
+// Transparent cuboids keep the actual factory art visible. Only hidden rear edges are dashed.
+function wireBox(o,color,hot=false) {
+  const {x,y,w=2,d=2}=o,h=planHeight(o)
+  const bottom=[[x,y],[x+w,y],[x+w,y+d],[x,y+d]]
+  ctx.save()
+  const weight=(hot?2.45:1.15)/camera.scale
+  ctx.setLineDash([4,5])
+  line(bottom.slice(0,2).flatMap(p=>iso(...p)),color,weight)
+  line([...iso(x,y),...iso(x,y+d)],color,weight)
+  line([...iso(x,y),...iso(x,y,h)],color,weight)
+  ctx.setLineDash([])
+  for(const [a,b] of bottom.slice(1)) line([...iso(a,b),...iso(a,b,h)],color,weight)
+  line(bottom.slice(1).flatMap(p=>iso(...p)),color,weight)
+  tile(x,y,h,w,d,hot?'#ffeb5f21':'#6befff09',color,weight)
+  if(hot) for(const [a,b] of bottom) for(const z of [0,h]) {
+    const [u,v]=iso(a,b,z)
+    dot(u,v,4/camera.scale,color,'#15384e',1.5)
+  }
+  ctx.restore()
+}
+function blueprintPiece(o,hot,ghost=false) {
+  const {x,y,w=2,d=2}=o,s=worksite()
+  ctx.save()
+  if(ghost) ctx.globalAlpha=.68
+  tile(x,y,.02,w,d,hot?'#fdcd586e':'#8afaff26',hot?'#ffdc6b':'#92eff4bb',hot?3:1)
+  if(o.fixed) {
+    const side=o.rot?-1:1
+    if(x===0||y===0) drawOpening({...o,type:'pane'})
+    else wall(x,y,1,side,1.88,false)
+  } else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
+  else if(!o.type) {
+    drawPress(o,s.time,false,year(s),s.product)
+    tooling(o,s.product,s.time)
+  } else if(o.type==='tree') districtTree(x+.5,y+.5,132,factoryWeather(s).season)
+  else if(o.type==='dock') {
+    block(x,y,0,w,d,.18,steel)
+    for(const i of [0,1.9]) block(x+i,y,0,.1,.1,1.88,darkSteel)
+    block(x,y,1.88,2,.15,.25,green)
+  } else paintBuildSample(s,o)
+  ctx.restore()
+  if(!hot) wireBox(o,ghost?'#a7ffd8':'#8af0faab')
+}
+function drawBlueprint(s) {
+  const {result:q,selection,target}=floorPlan
+  const hover=building?null:blueprintPick()
+  ctx.save()
+  regionTerrain()
+  cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
+  const season=factoryWeather(s).season
+  for(const [x,y,size] of trees) if(!owned(s,Math.floor(x),Math.floor(y))&&plotClear(s,x,y)&&inDistrictView(x,y,size)) districtTree(x,y,size,season)
+  const context=[]
+  const enqueue=(depth,draw)=>context.push({depth,draw})
+  drawRail(s,enqueue,season)
+  drawHarbor(s,enqueue,season)
+  for(const item of context.sort((a,b)=>a.depth-b.depth)) item.draw()
+  ctx.fillStyle='#071f3cdf'
+  ctx.fillRect(camera.u-camera.width/camera.scale,camera.v-camera.height/camera.scale,2*camera.width/camera.scale,2*camera.height/camera.scale)
+  for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
+    if(!owned(s,x,y)) continue
+    const indoor=hallTile(s,x,y)
+    const col=indoor?['#2b5975','#305f7b']:['#1b454f','#1f4a54']
+    tile(x,y,0,1,1,col[(x+y)&1],indoor?'#6797a9':'#336a72',1)
+  }
+  for(const y of s.doors) tile(5,y,.02,1,1,'#87dacf','#14736c',2)
+  for(const [x,y,w,d] of [[-6,-1,22,16],...s.parcels.map(i=>plots[i])]) tile(x,y,.01,w,d,null,'#fcdb77',3)
+  for(const [x,y] of [home,deliveryPoint(s),[9,9],officeExit(s)]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
+  if(building==='plot') plotPreview(s)
+  if(building==='door') for(const y of doors) if(fixedWall(s,5,y)) tile(5,y,.04,1,1,'#96edb9','#137558',2)
+  for(const [x,y,w,d] of [[-5,3,4,2],[-2,6,2,4],[2,10,2,4],[13,3,2,4]]) {
+    tile(x,y,.04,w,d,'#081d33a6','#9dc6cb',1.25)
+    for(let i=.25;i<w+d;i+=.45) {
+      line([...iso(x+Math.max(0,i-d),y+Math.min(i,d)),...iso(x+Math.min(i,w),y+Math.max(0,i-w))],'#bfebee36',2)
+    }
+  }
+  ctx.save()
+  ctx.globalAlpha=.69
+  sprite('schuppen',-3.1,4,440,.76)
+  chimney(s.time,year(s),false)
+  ctx.restore()
+  for(const {before:o} of [...q.sales,...q.moves]) {
+    tile(o.x,o.y,.04,o.w||2,o.d||2,'#ee765fa8','#aa3428',2)
+    ctx.setLineDash([6,4])
+    tile(o.x,o.y,planHeight(o),o.w||2,o.d||2,null,'#c14330',2)
+    ctx.setLineDash([])
+  }
+  for(const o of floorPlan.parts) {
+    const hot=hover===o||selection===o||target===o
+    const ghost=q.added.includes(o)||q.moves.some(m=>m.after===o)||o===target
+    blueprintPiece(o,hot,ghost)
+  }
+  installedPipes(s)
+  for(const o of new Set([selection,hover,target])) if(o) {
+    const remove=floorPlan.mode==='remove'
+    wireBox(o,remove?'#ff855f':'#ffe276',true)
+    planLabel(o,partName(o),remove?'#a6412b':'#126950',planHeight(o)+.35)
+  }
+  if(q.problem) {
+    const o=q.problem
+    tile(o.x,o.y,.06,o.w||1,o.d||1,'#ff4b3b73','#ac321e',3)
+    planLabel({...o,w:o.w||1,d:o.d||1},'! '+tr(q.issue),'#a02e24',1.26)
+  }
+  if(project) drawProject(s)
+  else if(building&&building!=='plot'&&pointer.x>=0) {
+    const {cells,issue}=proposal()
+    for(const o of cells) {
+      blueprintPiece(o,true,true)
+      wireBox(o,issue?'#ef754b':'#ffea70',true)
+      tile(o.x,o.y,.06,o.w||2,o.d||2,null,issue?'#f36640':'#16765b',3)
+      if(o.type==='buffer'&&o.station) drawRackLink(s,o,queueMap(s).queues[o.station])
+    }
+  }
+  ctx.restore()
+}
+
+// Separate floor tape, warning lights and fitters use the normal isometric depth queue.
+function constructionPose(s,o) {
+  if(!o.buildFrom||!s.remodel||o.type==='office'||o.type==='buffer'||strokes.includes(o.type)) return o
+  const {start,until}=s.remodel
+  const t=Math.max(0,Math.min(1,((s.time-start)/(until-start)-.12)/.65))
+  const f=t*t*(3-2*t)
+  const [x,y]=o.buildFrom
+  return {...o,x:x+(o.x-x)*f,y:y+(o.y-y)*f}
+}
+
+function drawWorksite(s,enqueue) {
+  const {start,until,jobs}=s.remodel
+  const t=s.time-start,f=t/(until-start)
+  let crews=0
+  for(const [i,o] of jobs.entries()) {
+    const {x,y,w,d}=o
+    if(!inDistrictView(x,y,250)) continue
+    tile(x,y,.04,w,d,'#ffb84277','#c26d24',2)
+    if(crews++>6&&!o.from) continue
+    enqueue(depthAt(x+w,y+d)+.18,()=>{
+      for(let j=0;j<2;j++) {
+        const a=x+.1+j*(w-.2)
+        block(a,y+d,.02,.08,.08,.5,darkSteel)
+        at(a,y+d,.56,()=>dot(0,0,4,Math.sin(t*7+i)>0?'#fff39a':'#ed7733'))
+      }
+      for(let j=0;j<8;j++) block(x+w*j/8,y+d,.27,w/8,.075,.15,j%2?darkSteel:gold,ink,.5)
+      const u=x+w*.5,v=y+d+.32
+      person(7,u,v,s.time,-1,'repair',t*7,0,.5+.48*Math.sin(t*8))
+      if(Math.sin(t*8)>.7) at(u-.23,v-.15,.6,()=>{
+        for(let j=-2;j<3;j++) line([0,0,j*6,-15+Math.abs(j)*3],'#fff4a8',2)
+      })
+      at(u,v,1.43,()=>{
+        rect(-29,-5,58,10,'#24394a',ink,1.6,4)
+        rect(-27,-3,f*54,6,'#ffd04b',null,0,3)
+      })
+    })
+  }
+}

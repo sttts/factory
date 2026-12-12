@@ -101,7 +101,7 @@ function inspectionPanel(s) {
 }
 
 function nextPassage(s) {
-  return [6,4,...doors].find(y=>!s.doors.has(y))
+  return [6,4,...doors].find(y=>!s.doors.has(y)&&!s.gaps?.includes(y))
 }
 function hotMachines(s) {
   return [...s.presses,...s.lines].filter(p=>!p.removed&&p.speed>1)
@@ -152,7 +152,7 @@ function focusInspection(s,mode,keepPanel=false) {
   overlay=mode
   following=null
   const source=mode==='Abluft'&&uncovered(s)[0]
-  const at=mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[2,5.5,.9]:
+  const at=mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[s.presses[0].x+1,s.presses[0].y+1,.9]:
     source?[source.x+1,source.y+1,.8]:[6,5,.9]
   const [u,v]=iso(...at)
   const offset=keepPanel&&camera.width>800?140:0

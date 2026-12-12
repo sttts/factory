@@ -15,7 +15,7 @@ def check(engine):
         page = browser.new_page(viewport={'width': 1320, 'height': 820}, locale='de-DE')
         page.set_default_timeout(6500)
         errors = []
-        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.on('pageerror', lambda error: errors.append(str(error.stack)))
         page.goto((root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')).as_uri(), timeout=30000)
         found_company(page)
         js = page.evaluate
@@ -103,6 +103,43 @@ def check(engine):
         page.locator('#orderPlan').click()
         assert js("state.money===434 && state.lines.length===1")
         page.locator('#win-object [data-action=close]').click()
+        # The original tables are real, selectable fixtures, even before buying another line.
+        js("state=startShift(state.identity);setSpeed(1);updateUI(true)")
+        page.locator('#planToggle').click()
+        frozen = js("state.time")
+        page.wait_for_function('floorPlan?.parts?.length && !sceneDirty')
+        assert page.locator('.matrix [data-plan=tree]').count() == 1
+        assert not page.locator('.matrix [data-plan=sensor]').count()
+        page.mouse.click(*point(7, 5))
+        capture('blueprint')
+        assert js("floorPlan.selection?.fixture===1"), js("floorPlan.selection")
+        page.locator('[data-edit=move]').click()
+        page.mouse.click(*point(7, 7))
+        assert js("worksite().fittings[1].y===7 && state.fittings[1].y===5")
+        page.locator('[data-edit=undo]').click()
+        assert js("worksite().fittings[1].y===5 && !floorPlan.history.length")
+        assert not errors, errors[:2]
+        page.mouse.click(*point(7, 5))
+        page.locator('[data-edit=move]').click()
+        page.mouse.click(*point(7, 7))
+        assert js("state.time") == frozen
+        page.locator('[data-edit=compare]').click()
+        page.locator('.projection').wait_for(timeout=15000)
+        capture('comparison')
+        assert js("state.money===200")
+        page.locator('[data-edit=order]').click()
+        assert js("state.fittings[1].y===7 && state.money===193 && state.remodel && !floorPlan")
+        page.wait_for_function('state.time>state.remodel.start+.3')
+        capture('works')
+        js('setSpeed(4)')
+        page.wait_for_function('!state.remodel')
+        js('setSpeed(0)')
+        page.locator('#planToggle').click()
+        page.locator('.matrix [data-plan=tree]').click()
+        page.mouse.click(*point(2, 1))
+        assert js('floorPlan.result.issue && state.money===193')
+        page.locator('[data-edit=discard]').click()
+        assert js("!floorPlan && !state.objects.length")
         assert not errors, errors[:2]
         print(engine.name, 'construction OK')
 

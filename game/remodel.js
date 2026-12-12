@@ -1,0 +1,349 @@
+'use strict'
+
+// A draft owns only the changing floor plan. The clock, workers and ledger stay on the live game.
+function newRemodel(s) {
+  const draft={...s,money:Infinity,objects:s.objects.map((o,lot)=>({...o,lot})),presses:s.presses.map(p=>({...p})),fittings:s.fittings.map(o=>({...o}))}
+  return {base:s,draft,history:[]}
+}
+function movable(o) {
+  return o&&!o.removed&&!o.raised&&!['tree','hall','duct'].includes(o.type)
+}
+function shiftPart(o,x,y,rot) {
+  if(!o.type||o.fixture!==undefined&&o.type!=='bench') return {...o,x,y}
+  const {w,d}=footprint(o.type,x,y,rot)
+  return {...o,x,y,w,d,rot}
+}
+function changedPlace(a,b) {
+  return a.x!==b.x||a.y!==b.y||a.w!==b.w||a.d!==b.d||a.type==='wall'&&a.rot!==b.rot
+}
+
+// Copy only the edited items so an undo does not copy up to 2,000 employee records.
+function editRemodel(plan,edit) {
+  const old=plan.draft
+  const d={...old,revision:old.revision+1,objects:[...old.objects],presses:[...old.presses],fittings:[...old.fittings]}
+  const {target,kind}=edit
+  const gap=(x,y)=>{
+    if(outerWall(x,y)) d.openings=[...(d.openings||[]),cell(x,y)]
+    else d.gaps=[...(d.gaps||[]),y]
+  }
+  const add=o=>d.objects.push({...o,age:d.month,health:100})
+  if(kind==='wallMove') {
+    gap(target.x,target.y)
+    add(footprint('wall',edit.x,edit.y,edit.rot))
+  } else if(kind==='cut') {
+    d.felled=[...(d.felled||[]),cell(edit.x,edit.y)]
+  } else if(kind==='move') {
+    const list=target.fixture!==undefined?d.fittings:target.type?d.objects:d.presses
+    if(!movable(target)||!list.includes(target)) return 'Maschine wählen'
+    list[list.indexOf(target)]=shiftPart(target,edit.x,edit.y,edit.rot)
+  } else if(kind==='remove') {
+    if(!d.objects.includes(target)) return 'Bauteil wählen'
+    d.objects.splice(d.objects.indexOf(target),1)
+    if(target.lineId) {
+      d.lines=d.lines.filter(l=>l.id!==target.lineId)
+      d.objects=d.objects.map(o=>o.lineId===target.lineId?{...o,lineId:undefined}:o)
+    }
+  } else if(kind==='outer') {
+    if(!outerWall(edit.x,edit.y)||wallGap(d,edit.x,edit.y)) return 'Feld belegt'
+    d.openings=[...(d.openings||[]),cell(edit.x,edit.y)]
+  } else if(kind==='gap') {
+    if(edit.y<1||edit.y>8||d.doors.has(edit.y)||d.gaps?.includes(edit.y)) return 'Nur in der Trennwand'
+    d.gaps=[...(d.gaps||[]),edit.y]
+  } else if(kind==='door') {
+    if(!doors.includes(edit.y)||d.doors.has(edit.y)||d.gaps?.includes(edit.y)) return 'Nur in der Trennwand'
+    d.doors=new Set([...d.doors,edit.y])
+  } else if(kind==='plot') {
+    if(!plots[edit.i]||d.parcels.includes(edit.i)||!bordersWorks(d,edit.i)) return 'Kein Anschluss'
+    d.parcels=[...d.parcels,edit.i]
+    d.plots++
+  } else if(kind==='rail') {
+    if(d.rail||!hasTech(d,railTech)) return 'Nicht verfügbar'
+    d.rail={product:d.product,cars:2,auto:false,train:null,received:0}
+  } else if(kind==='harbor') {
+    if(hasDock(d)||!d.skills.includes(14)) return 'Nicht verfügbar'
+    d.water={...d.water,dock:true}
+  } else if(kind==='pair') {
+    const q=edit.quote
+    if(q.issue||!q.path&&!q.points) return q.issue||'Kein Anschluss'
+    const parts=new Map()
+    for(const o of q.items) {
+      add(o)
+      parts.set(o,d.objects.at(-1))
+    }
+    if(q.press) {
+      d.lines=[...d.lines]
+      const pair=[q.press,q.bench].map(o=>{
+        if(parts.has(o)) return parts.get(o)
+        const copy={...o}
+        d.objects[d.objects.indexOf(o)]=copy
+        return copy
+      })
+      commission(d,...pair)
+    }
+  } else if(kind==='add') {
+    for(const o of edit.cells) {
+      if(['wall','pane','gate'].includes(o.type)) {
+        const {x,y}=o
+        if(fixedWall(d,x,y)) gap(x,y)
+        d.objects=d.objects.filter(b=>b.x!==x||b.y!==y||!['wall','pane','gate'].includes(b.type))
+      }
+      add(o)
+
+      // Include the route to the street, reusing existing pavement.
+      if(o.type==='dock') for(let y=o.y+1;y<15;y++) {
+        if(!d.objects.some(r=>r.type==='road'&&r.x===o.x&&r.y===y)) add(footprint('road',o.x,y,1))
+      }
+    }
+  } else return 'Nicht verfügbar'
+  plan.history.push(old)
+  plan.draft=d
+  return ''
+}
+
+function undoRemodel(plan) {
+  if(plan.history.length) plan.draft=plan.history.pop()
+}
+function remodelingChanges(plan) {
+  const {base:s,draft:d}=plan
+  const placed=new Map(d.objects.map(o=>[o.lot,o]))
+  const moves=[],sales=[],added=d.objects.filter(o=>o.lot===undefined)
+  const doorsAdded=[...d.doors].filter(y=>!s.doors.has(y))
+  const gaps=(d.gaps||[]).slice(s.gaps?.length||0)
+  const land=d.parcels.slice(s.parcels.length)
+  const rail=d.rail&&!s.rail,harbor=hasDock(d)&&!hasDock(s)
+  const lines=d.lines.filter(l=>l.id>s.lineSerial)
+  const move=(before,after,i)=>{
+    if(!after) sales.push({before,i})
+    else if(changedPlace(before,after)) moves.push({before,after,i,fee:Math.max(3,Math.round((before.cost||160)*.1))})
+  }
+  s.fittings.forEach((o,i)=>move(o,d.fittings[i],i))
+  s.objects.forEach((o,i)=>move(o,placed.get(i),i))
+  s.presses.forEach((p,i)=>move(p,d.presses[i],i))
+  const purchase=added.reduce((n,o)=>n+o.cost,0)+doorsAdded.length*DOOR_COST+
+    land.reduce((n,id,i)=>n+plotPrice(s)+30*i,0)+(rail?railCost:0)+(harbor?dockCost:0)
+  const resale=sales.reduce((n,{before})=>n+valueOf(s,before),0)
+  const openings=(d.openings||[]).slice(s.openings?.length||0)
+  const felled=(d.felled||[]).slice(s.felled?.length||0)
+  const fees=felled.length*2+moves.reduce((n,m)=>n+m.fee,0)+(gaps.length+openings.length)*4
+  const cost=purchase+fees-resale
+  const duration=Math.min(28,4+3*moves.length+Math.ceil((sales.length+added.length+doorsAdded.length+gaps.length)/2)+(rail||harbor?10:0))
+  const empty=!purchase&&!fees&&!sales.length&&!lines.length
+  return {felled,openings,moves,sales,added,doorsAdded,gaps,land,rail,harbor,lines,purchase,fees,resale,cost,duration,empty}
+}
+
+// Check completed geometry. Temporary overlaps allow two machines to exchange places in two clicks.
+function reviewRemodel(plan) {
+  const {base:s,draft:d}=plan
+  const q=remodelingChanges(plan)
+  const fail=(issue,o)=>({...q,issue,problem:o})
+  if(q.empty) return fail('')
+  if(s.lost||s.remodel||d.objects.length>800) return fail('Nicht verfügbar')
+  for(const {before:o} of q.sales) {
+    if(o.type==='buffer'&&rackLoad(s,o)) return fail('Erst das Zwischenlager leeren.',o)
+    if(o.type==='hall'&&[...d.objects,...d.fittings,...d.presses].some(it=>!it.raised&&it.type!=='hall'&&o.x>=it.x&&o.x<it.x+(it.w||2)&&o.y>=it.y&&o.y<it.y+(it.d||2))) return fail('Erst die Einrichtung verkaufen.',o)
+  }
+  if(storage(d).capacity<storage(d).used&&count(d,'store')<count(s,'store')) return fail('Zuerst das Lager leeren.')
+  for(const o of [...q.added,...q.moves.map(m=>m.after)]) {
+    if(o.fixture!==undefined) {
+      const issue=fittingsIssue(d,o)
+      if(issue) return fail(issue,o)
+      continue
+    }
+    if(o.raised) continue
+    const piece=o.type?o:footprint('press',o.x,o.y,0)
+    const issue=buildingIssue(d,piece,o)
+    if(issue) return fail(issue,o)
+    if(o.type==='fan'&&!hallTile(d,o.x,o.y)) return fail('Die Absaugung gehört in die Halle.',o)
+    if(o.type==='stack'&&hallTile(d,o.x,o.y)) return fail('Der Schornstein gehört ins Freie.',o)
+  }
+  const m=mapOf(d),field=flow(m,cell(...home))
+  const clear=pos=>m.costs[cell(...pos)]&&field[cell(...pos)]<65535
+  const reserved=new Set([home,[3,5],[1,9],[9,9],officeExit(d)].map(p=>cell(...p)))
+  const access=[]
+  for(const [i,p] of d.presses.entries()) {
+    const preferred=p.access||stations[i]
+    const spots=workSpots(m,{...p,w:2,d:2},reserved).filter(clear)
+    const point=spots.find(a=>cell(...a)===cell(...preferred))||spots[0]
+    if(!point) return fail('Zugang fehlt',p)
+    reserved.add(cell(...point))
+    access.push(point)
+  }
+  const furnitureAccess=[]
+  for(const [i,o] of d.fittings.entries()) {
+    if(!i||i===4) continue
+    const spots=workSpots(m,o,reserved).filter(clear)
+    if(i===2&&clear([o.x-1,o.y+1])&&!reserved.has(cell(o.x-1,o.y+1))) spots.push([o.x-1,o.y+1])
+    const take=preferred=>{
+      const j=spots.findIndex(a=>cell(...a)===cell(...preferred))
+      const spot=spots.splice(Math.max(0,j),1)[0]
+      if(spot) reserved.add(cell(...spot))
+      return spot
+    }
+    const a=take(i===3?[o.x+1,o.y+1]:o.rot?[o.x+1,o.y]:[o.x+(i===1?1:0),o.y+1])
+    const drop=i===3?null:take(i===1?[o.x,o.y+1]:[o.x-1,o.y+1])
+    if(!a||i!==3&&!drop) return fail('Zugang fehlt',o)
+    furnitureAccess[i]={access:a,drop}
+  }
+  for(const [x,y] of [home,[3,5],[1,9],[9,9],officeExit(d)]) {
+    if(!clear([x,y])) return fail('Transportweg zum Packtisch blockiert.',{x,y})
+  }
+  for(const l of d.lines) {
+    const [press,bench]=['press','bench'].map(type=>d.objects.find(o=>o.lineId===l.id&&o.type===type))
+    if(!lineWorkplaces(m,press,bench,reserved).every(pos=>pos&&clear(pos))) return fail('Zwei freie Bedienfelder nötig',press)
+  }
+  const fans=connectedFans(d),oldFans=connectedFans(s)
+  for(const o of d.objects) {
+    if(departments[o.type]) {
+      const spot=workSpots(m,o,reserved).find(clear)
+      if(!spot) return fail('Zugang fehlt',o)
+      reserved.add(cell(...spot))
+    }
+    const original=s.objects[o.lot]
+    if(o.type==='fan'&&!fans.includes(o)&&(!original||oldFans.includes(original))) return fail('Kein Weg zum Schornstein.',o)
+    if(o.type==='dock'&&!dockReady(d,o)&&(!original||dockReady(s,original))) return fail('Kein Anschluss',o)
+  }
+  if(d.objects.some(o=>o.type==='duct'&&o.raised&&onMap(d.fittings[0],o.x,o.y))) return fail('Feld belegt',d.fittings[0])
+  if(q.cost>s.money) return fail('Zu wenig Geld')
+  return {...q,access,furnitureAccess,issue:''}
+}
+
+// Called only after a full review, on the live factory or an isolated forecast copy.
+function applyRemodel(s,d,q,site=true) {
+  const until=s.time+q.duration
+  const jobs=[]
+  const originals=[...s.objects]
+  const byDraft=new Map(d.objects.map(o=>[o,originals[o.lot]]))
+  const job=(o,from)=>{
+    const {x,y,w=2,d=2,type='press'}=o
+    jobs.push({x,y,w,d,type})
+    if(site) {
+      o.buildUntil=until
+      if(from) o.buildFrom=from
+      if(o.lineId) s.lines.find(l=>l.id===o.lineId).buildUntil=until
+    }
+  }
+  for(const {i,before} of q.sales) {
+    releaseBuilding(s,originals[i])
+    jobs.push({x:before.x,y:before.y,w:before.w,d:before.d,type:before.type,removed:true})
+  }
+  for(const i of q.land) buyPlot(s,i)
+  if(q.rail) buildRail(s)
+  if(q.harbor) buildDock(s)
+  for(const y of q.doorsAdded) {
+    buildDoor(s,y)
+    jobs.push({x:5,y,w:1,d:1,type:'door'})
+  }
+  for(const k of q.felled) {
+    const x=Math.floor(k/64)-14,y=k%64-14
+    s.felled??=[]
+    s.felled.push(k)
+    book(s,-2,'Baum fällen','expense',[x,y,1])
+    jobs.push({x,y,w:1,d:1,type:'tree',removed:true})
+  }
+  for(const k of q.openings) {
+    const x=Math.floor(k/64)-14,y=k%64-14
+    s.openings??=[]
+    s.openings.push(k)
+    book(s,-4,'Umbau','expense',[x,y,1])
+    jobs.push({x,y,w:1,d:1,type:'wall',removed:true})
+  }
+  for(const y of q.gaps) {
+    s.gaps??=[]
+    s.gaps.push(y)
+    book(s,-4,'Umbau','expense',[5,y,1])
+    jobs.push({x:5,y,w:1,d:1,type:'wall',removed:true})
+  }
+  for(const {before,after,i,fee} of q.moves) {
+    const o=before.fixture!==undefined?s.fittings[i]:before.type?originals[i]:s.presses[i]
+    const from=[o.x,o.y]
+    Object.assign(o,after.type?{x:after.x,y:after.y,w:after.w,d:after.d,rot:after.rot}:{x:after.x,y:after.y})
+    job(o,from)
+    book(s,-fee,'Umbau','expense',equipmentPoint(o))
+  }
+  for(const [i,p] of s.presses.entries()) {
+    const a=q.access[i]
+    if(a[0]===stations[i][0]&&a[1]===stations[i][1]&&p.x===1&&p.y===3+3*i) delete p.access
+    else p.access=a
+  }
+  for(const [i,points] of q.furnitureAccess.entries()) if(points) Object.assign(s.fittings[i],points)
+  if(q.moves.some(m=>m.before.fixture!==undefined||!m.before.type)||q.gaps.length||q.openings.length) s.remodeled=true
+  s.cart.pickup=0
+  for(const o of q.added) {
+    const item={...o}
+    delete item.lineId
+    installBuilding(s,item,equipmentPoint(o))
+    const placed=s.objects.at(-1)
+    byDraft.set(o,placed)
+    job(placed)
+  }
+  for(const l of q.lines) {
+    const pair=['press','bench'].map(type=>byDraft.get(d.objects.find(o=>o.type===type&&o.lineId===l.id)))
+    commission(s,...pair)
+    if(site) s.lines.at(-1).buildUntil=until
+  }
+  s.revision++
+  if(site&&jobs.length) s.remodel={start:s.time,until,jobs}
+}
+function orderRemodel(s,plan) {
+  if(s!==plan.base) return false
+  const q=reviewRemodel(plan)
+  if(q.issue||q.empty) return false
+  applyRemodel(s,plan.draft,q)
+  return true
+}
+
+function validRemodel(s) {
+  const point=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isInteger)&&owned(s,...a)
+  if(!Array.isArray(s.fittings)||s.fittings.length!==5||originalFurniture().some((o,i)=>{
+    const b=s.fittings[i]
+    return !b||b.type!==o.type||b.fixture!==i||!point([b.x,b.y])||b.access&&!point(b.access)||b.drop&&!point(b.drop)||
+      b.w!==(b.rot?o.d:o.w)||b.d!==(b.rot?o.w:o.d)
+  })) return false
+  if(s.felled!==undefined&&(!Array.isArray(s.felled)||s.felled.some(k=>!Number.isInteger(k)))) return false
+  if(s.openings!==undefined&&(!Array.isArray(s.openings)||s.openings.some(k=>!Number.isInteger(k)||!outerWall(Math.floor(k/64)-14,k%64-14)))) return false
+  if(s.gaps!==undefined&&(!Array.isArray(s.gaps)||s.gaps.some(y=>!Number.isInteger(y)||y<1||y>8||s.doors.includes(y)))) return false
+  if(s.presses.some(p=>p.access&&!point(p.access))) return false
+  if(s.cart.pickup&&!(s.cart.pickup===1&&cartStops(s).length===2)) return false
+  if([...s.objects,...s.presses,...s.fittings].some(o=>o.buildFrom&&!point(o.buildFrom))) return false
+  const site=s.remodel
+  if(!site) return true
+  return Number.isFinite(site.start)&&site.start<=s.time&&Number.isFinite(site.until)&&site.until>site.start&&
+    Array.isArray(site.jobs)&&site.jobs.length<=1700&&site.jobs.every(o=>point([o.x,o.y])&&
+      (Object.hasOwn(buildables,o.type)||['office','cartons','crates'].includes(o.type))&&[o.w,o.d].every(n=>Number.isInteger(n)&&n>=1&&n<=6))
+}
+
+// The original furniture predates the catalogue. Give it real footprints without charging old saves.
+function originalFurniture() {
+  return [
+    {type:'office',x:6,y:0,w:4,d:4,cost:300},
+    footprint('bench',7,5,0),footprint('bench',10,5,0),
+    {type:'cartons',x:10,y:1,w:3,d:1,cost:50},
+    {type:'crates',x:10,y:8,w:3,d:1,cost:30}
+  ].map((o,fixture)=>({...o,fixture}))
+}
+function mainTables(s) {return s.fittings.slice(1,3)}
+function deliveryPoint(s) {return s.fittings[1].drop||delivery}
+function cartonPoint(s) {return s.fittings[3].access||[11,2]}
+function officeExit(s) {
+  const {x,y}=s.fittings[0]
+  return [x+3,y+4]
+}
+function closeToTable(s,o) {
+  return mainTables(s).some(b=>o.x>=b.x-2&&o.x<b.x+b.w+2&&o.y>=b.y-1&&o.y<=b.y+b.d+1)
+}
+function outerWall(x,y) {return x===0&&y>=0&&y<10||y===0&&x>=0&&x<13}
+function wallGap(s,x,y) {return s.openings?.includes(cell(x,y))}
+function fixedWall(s,x,y) {
+  if(outerWall(x,y)) return !wallGap(s,x,y)
+  return x===5&&y>0&&y<9&&!s.doors.has(y)&&!s.gaps?.includes(y)
+}
+function fittingsIssue(s,o) {
+  for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
+    if(!hallTile(s,x,y)) return 'Kein Platz im Werk.'
+    if(fixedWall(s,x,y)&&!(o.type==='office'&&y===0)) return 'Feld belegt'
+    if(s.objects.some(b=>b.type!=='hall'&&(!b.raised||o.type==='office')&&onMap(b,x,y))) return 'Feld belegt'
+    if(s.presses.some(p=>x>=p.x&&x<p.x+2&&y>=p.y&&y<p.y+2)) return 'Feld belegt'
+    if(s.fittings.some(b=>b!==o&&onMap(b,x,y))) return 'Feld belegt'
+  }
+  return ''
+}

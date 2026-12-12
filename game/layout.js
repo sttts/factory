@@ -29,7 +29,7 @@ function pipeRoute(s,fan,stack) {
   for(const p of queue) {
     for(const [a,b] of cardinal) {
       const x=p.x+a,y=p.y+b,k=cell(x,y)
-      if(seen.has(k)||forbidden.has(k)||!owned(s,x,y)||x>=6&&x<10&&y>=0&&y<4) continue
+      if(seen.has(k)||forbidden.has(k)||!owned(s,x,y)||onMap(s.fittings[0],x,y)) continue
       if(x===stack.x&&y===stack.y) {
         const path=[stack]
         for(let point=p;point!==fan;point=point.previous) {
@@ -73,7 +73,7 @@ function projectQuote(s,type,positions) {
     }
   } else {
     const m=mapOf(preview)
-    const reserved=new Set(stations.map(a=>cell(...a)))
+    const reserved=new Set(stationPoints(s).map(a=>cell(...a)))
     for(const l of s.lines) {
       const parts=preview.objects.filter(o=>o.lineId===l.id)
       lineWorkplaces(m,parts.find(o=>o.type==='press'),parts.find(o=>o.type==='bench'),reserved)

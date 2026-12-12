@@ -142,7 +142,8 @@ const buildables = {
   path:['Fußweg',2,1,1],road:['Straße',5,1,1],fence:['Schutzzaun',3,1,1],
   door:['Durchgang',25,1,1],dock:['Laderampe',60,2,1],press:['Zusatzpresse',160,2,2],
   fan:['Absaugung',55,1,1],duct:['Luftleitung',6,1,1],stack:['Schornstein',75,1,1],
-  hall:['Hallenboden',9,1,1],store:['Materiallager',65,2,1],bench:['Packtisch',70,2,1],
+  tree:['Baum',6,1,1],pane:['Fenster',10,1,1],gate:['Tür',15,1,1],
+  wall:['Trennwand',8,1,1],hall:['Hallenboden',9,1,1],store:['Materiallager',65,2,1],bench:['Packtisch',70,2,1],
   gen:['Notstrom',85,1,1],seat:['Pausenbank',12,2,1],buffer:['Zwischenlager',45,1,1]
 }
 const plots=[
@@ -150,7 +151,7 @@ const plots=[
   [0,-11,6,5],[6,-11,6,5],[12,-11,4,5],[-6,-11,6,5]
 ]
 function workshopState() {
-  return {water:waterState(),lines:[],lineSerial:0,objects:[],parcels:[],plots:0,fumes:0,rot:0,revision:0,incident:null,nextIncident:3,
+  return {water:waterState(),fittings:originalFurniture(),lines:[],lineSerial:0,objects:[],parcels:[],plots:0,fumes:0,rot:0,revision:0,incident:null,nextIncident:3,
     checks:[],lastAudit:null,pressure:0}
 }
 function plotAt(x,y) {
@@ -269,42 +270,45 @@ function buyPlot(s,index) {
   book(s,-cost,'Grundstück','capital',plotCenter(index))
   announce(s,'Neues Grundstück. Jetzt kannst du die Halle erweitern.')
 }
-function buildingIssue(s,o) {
+function buildingIssue(s,o,ignore) {
   const [name]=buildables[o.type]
-  const parking=directorParking(s)
+  const parking=ignore?directorParking({...s,objects:s.objects.filter(it=>it!==ignore)}):directorParking(s)
   if(s.money<o.cost) return 'Zu wenig Geld'
   const machine=departments[o.type]||devices[o.type]
   if(machine&&!hasTech(s,machine[2])) return 'Erst '+techniques[machine[2]][0]+' erforschen'
   if(o.type==='crane'&&(o.y<11||o.y>12)) return 'Am Staplerweg in Reihe 11 oder 12'
-  if(o.type==='conveyor'&&(o.y<4||o.y>7||o.x<7||o.x>12)) return 'Neben den Packtischen platzieren'
+  if(o.type==='conveyor'&&!closeToTable(s,o)) return 'Neben den Packtischen platzieren'
   if(o.type==='dock'&&(o.rot||o.y!==10||o.x<6||o.x>13)) return 'Rampe quer am südlichen Hallenrand, Reihe 10'
-  if(['press','bench'].includes(o.type)) {
-    const reserved=new Set(stations.map(a=>cell(...a)))
+  if(!ignore&&['press','bench'].includes(o.type)) {
+    const reserved=new Set(stationPoints(s).map(a=>cell(...a)))
     if(workSpots(mapOf(s),o,reserved).length<2) return 'Zwei freie Bedienfelder nötig'
   }
-  if(o.type==='door') return o.x===5&&doors.includes(o.y)&&!s.doors.has(o.y)?'':'Nur in der Trennwand'
+  if(o.type==='door') return o.x===5&&doors.includes(o.y)&&!s.doors.has(o.y)&&!s.gaps?.includes(o.y)?'':'Nur in der Trennwand'
   for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
     if(!owned(s,x,y)) return 'Grundstück kaufen'
     if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
     if(x===tributeSquare.x&&y===tributeSquare.y) return 'Ehrenplatz am Werkstor'
     const indoor=x>=0&&x<13&&y>=0&&y<10
-    const resident=s.objects.filter(it=>!it.raised&&onMap(it,x,y))
+    const resident=s.objects.filter(it=>it!==ignore&&!it.raised&&onMap(it,x,y))
     const floor=resident.some(it=>it.type==='hall')
-    if(resident.some(it=>it.type!=='hall'||o.type==='hall')) return 'Feld belegt'
+    if(o.type==='hall'?resident.some(it=>!ignore||it.type==='hall'):resident.some(it=>it.type!=='hall')) return 'Feld belegt'
+    if(s.presses.some(p=>p!==ignore&&x>=p.x&&x<p.x+2&&y>=p.y&&y<p.y+2)&&o.type!=='hall') return 'Feld belegt'
+    if(o.type==='tree'&&(indoor||floor)) return 'Kein Platz im Werk.'
+    if(['wall','pane','gate'].includes(o.type)&&!indoor&&!floor) return name+' braucht Hallenboden'
     if(o.type==='hall'&&indoor) return 'Hier ist schon eine Halle'
     if(o.type==='road'&&(indoor||floor)) return 'Straßen gehören auf den Hof'
     if((departments[o.type]||['press','bench','buffer'].includes(o.type))&&!indoor&&!floor) return name+' braucht Hallenboden'
-    if(o.type==='buffer'&&[...stations,[9,9],[1,9],[11,2]].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
-    if((x===11&&y===3)||o.type!=='path'&&(x===1&&y===9||y===6&&(x===8||x===9))) return 'Feld belegt'
+    if(!ignore&&o.type==='buffer'&&[...stationPoints(s),[9,9],[1,9],cartonPoint(s)].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
+    if(!ignore&&o.type!=='path'&&stationPoints(s).slice(0,7).some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
+    if(x===11&&y===3||o.type!=='path'&&x===1&&y===9) return 'Feld belegt'
+    if(s.fittings.some(b=>onMap(b,x,y))&&o.type!=='hall') return 'Feld belegt'
     if(y>=6&&x>=-5&&x<=-3&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
     if(y===10&&x>=4&&x<=11&&!['road','path','dock'].includes(o.type)) return 'Staplerweg freihalten'
     if(x>=-2&&x<0&&y>=6&&y<10) return 'Materiallager'
-    if ((x===0&&y>=0&&y<10)||(y===0&&x>=0&&x<13)||(x===5&&y>=0&&y<9)||
-        (x>=6&&x<10&&y>=0&&y<4)||(x>=10&&x<13&&y===1)||
-        (x>=7&&x<=11&&y===5)||(x>=10&&x<=12&&y===8)||
-        (x>=1&&x<4&&y>=3&&y<=7)||(x>=2&&x<=3&&y>=10&&y<=13)||
+    if (fixedWall(s,x,y)||(x===5&&s.doors.has(y)&&o.type!=='path')||
+        (x>=2&&x<=3&&y>=10&&y<=13)||
         (x>=-5&&x< -1&&y>=3&&y<5)||(x===-3&&y===1)) return 'Feld belegt'
-    if(x>=4&&x<=7&&y>=1&&y<=8&&o.type!=='path') return 'Transportweg freihalten'
+    if(!ignore&&x>=4&&x<=7&&y>=1&&y<=8&&!['path','wall'].includes(o.type)) return 'Transportweg freihalten'
   }
   return ''
 }
@@ -325,6 +329,7 @@ function installBuilding(s,o,point) {
   return true
 }
 function valueOf(s,o) {
+  if(o.type==='tree') return 0
   return Math.round(o.cost*.85*Math.max(.35,1-(s.month-o.age)/300)*o.health/100)
 }
 function sellBuilding(s,o) {
@@ -332,6 +337,9 @@ function sellBuilding(s,o) {
   if(o.type==='buffer'&&rackLoad(s,o)) return announce(s,'Erst das Zwischenlager leeren.')
   if(o.type==='hall'&&s.objects.some(it=>it!==o&&onMap(it,o.x,o.y))) return announce(s,'Erst die Einrichtung verkaufen.')
   if(o.type==='store'&&storage(s).free<120) return announce(s,'Zuerst das Lager leeren.')
+  releaseBuilding(s,o)
+}
+function releaseBuilding(s,o) {
   if(o.lineId) retireLine(s,o.lineId)
   book(s,valueOf(s,o),'Verkauf · '+buildables[o.type][0],'capital',equipmentPoint(o))
   s.assetValue-=o.cost
@@ -512,7 +520,7 @@ function publish(s,completed) {
 }
 
 // Build drags are atomic. Roads bend at one right angle and a floor fills the whole rectangle.
-const strokes=['path','road','fence','duct','hall']
+const strokes=['path','road','fence','duct','hall','wall']
 function layout(s,type,start,end) {
   const [x0,y0]=start,[x1,y1]=end
   const cells=[]
@@ -607,7 +615,7 @@ function plotIssue(s,i) {
   if(!s.parcels.includes(i)) return 'Kein Besitz'
   if(s.workers.length>Math.min(2000,12+(s.plots-1)*220)) return 'Zu viele Beschäftigte'
   const [x,y,w,d]=plots[i]
-  if(s.objects.some(o=>o.x<x+w&&o.x+o.w>x&&o.y<y+d&&o.y+o.d>y)) return 'Die Fläche ist bebaut'
+  if([...s.fittings,...s.objects,...s.presses].some(o=>o.x<x+w&&o.x+(o.w||2)>x&&o.y<y+d&&o.y+(o.d||2)>y)) return 'Die Fläche ist bebaut'
   // A sale must leave a connection to the original premises for every remaining parcel.
   const remaining=s.parcels.filter(id=>id!==i)
   const connected={parcels:[]}

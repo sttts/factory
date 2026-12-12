@@ -1,0 +1,230 @@
+'use strict'
+
+let floorPlan=null
+function worksite() { return floorPlan?.draft||state }
+function startPlanner(target) {
+  if(floorPlan||state.lost||state.remodel||decisionDesk.open) return
+  const draft=newRemodel(state)
+  floorPlan={...draft,catalogue:camera.width>=800}
+  following=null
+  panels.replaceChildren()
+  document.body.classList.add('planning')
+  document.querySelector('header').inert=true
+  clearPlanTool()
+  if(target) {
+    const {fittings,objects,presses}=worksite()
+    selectMove(target.fixture!==undefined?fittings[target.fixture]:target.type?objects[state.objects.indexOf(target)]:presses[state.presses.indexOf(target)])
+  }
+  reviewPlan()
+}
+function clearPlanTool() {
+  building=false
+  project=null
+  activeGroup=''
+  placementError=''
+  if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select'})
+}
+function closePlanner(commit) {
+  if(!floorPlan||commit&&(building||!orderRemodel(state,floorPlan))) return
+  floorPlan=null
+  clearPlanTool()
+  selected=null
+  document.body.classList.remove('planning')
+  document.querySelector('header').inert=false
+  updateUI(true)
+  if(commit) saveLocal('resume')
+}
+function reviewPlan() {
+  floorPlan.parts=buildParts(worksite())
+  floorPlan.tier=officeStatus(state).tier
+  floorPlan.result=reviewRemodel(floorPlan)
+  floorPlan.compare=null
+  updateUI(true)
+}
+function queueChange(edit) {
+  const issue=editRemodel(floorPlan,edit)
+  if(issue) {
+    placementError=issue
+    return updateUI(true)
+  }
+  clearPlanTool()
+  reviewPlan()
+}
+function canRotate() {
+  const o=floorPlan.target
+  if(o) return o.type==='bench'||o.fixture===undefined&&!!o.type
+  return !project&&building!=='plot'&&building!=='door'&&building!=='tree'
+}
+function selectMove(target) {
+  if(!movable(target)) {placementError='Maschine wählen';return}
+  floorPlan.target=target
+  worksite().rot=target.rot||0
+  building='relocate'
+  floorPlan.mode='select'
+}
+function moveProposal([x,y]) {
+  const o=shiftPart(floorPlan.target,x,y,worksite().rot)
+  return {cells:[o],issue:!owned(worksite(),x,y)?'Grundstück kaufen':''}
+}
+function removePart(o) {
+  if(o.wild) return {kind:'cut',x:o.x,y:o.y}
+  if(o.fixed) return {kind:o.y===0||o.x===0?'outer':'gap',x:o.x,y:o.y}
+  return {kind:'remove',target:o}
+}
+function planClick() {
+  const target=blueprintPick()
+  if(floorPlan.mode==='remove'&&target) return queueChange(removePart(target))
+  floorPlan.selection=target
+  floorPlan.folded=false
+  updateUI(true)
+}
+function planPlacement(plan) {
+  const [x,y]=tileUnderPointer()
+  const {target}=floorPlan
+  if(target) {
+    if(target.fixed) return queueChange({kind:'wallMove',target,x,y,rot:worksite().rot})
+    return queueChange({kind:'move',target,x,y,rot:worksite().rot})
+  }
+  if(building==='plot') return queueChange({kind:'plot',i:plotAt(x,y)})
+  if(building==='door') return queueChange({kind:'door',y:x===5?y:-1})
+  if(!plan.cells.length) {placementError=plan.issue;return}
+  if(['gate','pane','wall'].includes(building)&&plan.cells.length===1) {
+    const o=plan.cells[0]
+    const b=worksite().objects.find(b=>b.x===x&&b.y===y&&['wall','gate','pane'].includes(b.type))
+    if(b||fixedWall(worksite(),x,y)) o.rot=b?.rot??Number(x===0||x===5&&y>0)
+  }
+  queueChange({kind:'add',cells:plan.cells})
+}
+function plannerAction(action) {
+  if(!floorPlan) return
+  const {selection}=floorPlan
+  if(action==='fold') {floorPlan.folded=!floorPlan.folded;return planBoard()}
+  if(action==='order') return closePlanner(true)
+  if(action==='discard') return closePlanner(false)
+  if(action==='compare') {
+    if(!floorPlan.compare) return comparePlans(floorPlan)
+    floorPlan.compare=null
+    return planBoard()
+  }
+  clearPlanTool()
+  if(action==='undo') {
+    undoRemodel(floorPlan)
+    return reviewPlan()
+  }
+  if(action==='move') selectMove(selection)
+  if(action==='cut') return queueChange(removePart(selection))
+  if(action==='remove') floorPlan.mode='remove'
+  if(action==='plot') {building='plot';showDistrict(true)}
+  if(action==='rail'||action==='harbor') return queueChange({kind:action})
+  if(action==='matrix') floorPlan.catalogue=!floorPlan.catalogue
+  updateUI(true)
+}
+function installPlanner() {
+  $('#planToggle').onclick=()=>startPlanner()
+  $('#planner').onclick=e=>{
+    const action=e.target.closest('button')?.dataset.edit
+    if(action) plannerAction(action)
+  }
+  $('#catalogue').onclick=e=>{
+    const b=e.target.closest('button')
+    if(!b) return
+    if(b.dataset.edit==='matrix') {
+      floorPlan.catalogue=!floorPlan.catalogue
+    } else {
+      if(b.dataset.edit) plannerAction(b.dataset.edit)
+      else if(b.dataset.plan) beginConstruction(b.dataset.plan)
+      if(camera.width<800) floorPlan.catalogue=false
+    }
+    updateUI(true)
+  }
+}
+function planControl(key,label,disabled=false,active=false) {
+  return '<button data-edit="'+key+'"'+(active?' class="active"':'')+(disabled?' disabled':'')+'>'+tr(label)+'</button>'
+}
+function planCatalogue(site) {
+  const box=$('#catalogue')
+  const visible=floorPlan.catalogue
+  box.classList.toggle('folded',!visible)
+  const key=[visible,language,site.plots,!!site.rail,hasDock(site)].join('/')
+  if(box.lastKey!==key) {
+    box.lastKey=key
+    const list=['wall','pane','gate','door','hall','path','road','tree','fence','dock','store','buffer']
+    const types=[...new Set([...list,...Object.keys(buildables)])].filter(t=>listedForConstruction(site,t))
+    const tiles=types.map(type=>{
+      const locked=buildTech(type)!==undefined&&!hasTech(site,buildTech(type))
+      const [name,cost]=buildables[type]
+      return '<button data-plan="'+type+'" '+(locked?'disabled':'')+'><canvas></canvas><span>'+tr(name)+'</span><small>'+
+        (locked?tr('Forschung'):tr(mark(cost))+' · '+sizeLabel(type))+'</small></button>'
+    })
+    box.innerHTML=planControl('matrix','Bauteile')+(visible?'<div class="matrix">'+tiles.join('')+'</div><div class="plan-buttons">'+
+      planControl('plot','Bauland')+(!site.rail&&hasTech(site,railTech)?planControl('rail','Gleisanschluss'):'')+
+      (!hasDock(site)&&site.skills.includes(14)?planControl('harbor','Baudock'):'')+'</div>':'')
+    if(visible) drawBuildSamples(box,site)
+  }
+  for(const b of box.querySelectorAll('[data-plan]')) b.classList.toggle('active',building===b.dataset.plan)
+}
+function planBoard() {
+  const panel=$('#planner'),toggle=$('#planToggle')
+  toggle.hidden=!!floorPlan||!!building
+  toggle.disabled=!!state.remodel||state.lost
+  setLabel(toggle,state.remodel?tr('Umbau')+' · '+Math.ceil(state.remodel.until-state.time)+' s':tr('Konstruktion'))
+  $('#catalogue').hidden=!floorPlan
+  panel.hidden=!floorPlan||!!project
+  if(!floorPlan) return
+  planCatalogue(worksite())
+  if(panel.hidden) return
+  const {result:q,mode,history,compare,folded,target,selection:o}=floorPlan
+  const tip=placementError||(target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
+    mode==='remove'?'Bauteil zum Abreißen wählen':'Objekt markieren oder links ein Bauteil wählen.')
+  const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
+  const title='<div class="plan-head"><strong>'+tr('Konstruktion')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
+  const canOrder=!q.empty&&!q.issue&&!target&&!building
+  const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
+  const name=o||target
+  const details=name?'<b>'+partName(name)+' · '+(name.w||2)+' × '+(name.d||2)+'</b>':''
+  const action=o?(movable(o)?planControl('move','Versetzen'):'')+(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
+    planControl('remove','Abreißen',false,mode==='remove')
+  const html=title+(folded?'':(
+    '<div class="plan-cost">'+totals+'</div><p>'+details+(o?'':(target?' · ':'')+tr(tip))+'</p>'+
+    (reason?'<p class="plan-error">'+reason+'</p>':'')+
+    '<div class="plan-buttons">'+action+planControl('select','Markieren',false,!building&&mode==='select')+planControl('undo','Rückgängig',!history.length)+'</div>'+
+    (compare||'')+
+    '<div class="plan-buttons">'+planControl('compare','Probelauf',!canOrder,!!compare)+planControl('discard','Verwerfen')+'</div>'+
+    planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+q.duration+' s')+'</button>')))
+  if(panel.lastHTML!==html) {
+    panel.innerHTML=html
+    panel.lastHTML=html
+  }
+}
+
+// Simulate two identical copies with the same random stream. Yield between slices on slower devices.
+async function comparePlans(plan) {
+  const {base,draft,result:q}=plan
+  if(q.issue||q.empty) return
+  const months=hasTech(base,14)?3:1
+  const copies=[structuredClone(base),structuredClone(base)]
+  applyRemodel(copies[1],draft,q,false)
+  const metrics=s=>[packedLifetime(s),s.cart.distance,s.cart.waits,(s.runningMonth?.income||0)-(s.runningMonth?.expenses||0)]
+  const start=copies.map(metrics)
+  const frames=months*MONTH/step
+  let next=performance.now()+12
+  for(let i=0;i<frames;i++) {
+    for(const s of copies) tick(s)
+    if(i%10===0&&performance.now()>next) {
+      plan.compare='<small>'+tr('Probelauf')+' · '+Math.round(i/frames*100)+' %</small>'
+      planBoard()
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      if(plan!==floorPlan||plan.draft!==draft||!plan.compare) return
+      next=performance.now()+12
+    }
+  }
+  const numbers=copies.map((s,i)=>{
+    const [units,steps,waits,partial]=metrics(s).map((v,j)=>v-start[i][j])
+    const profit=partial+(s.history||[]).filter(h=>h.month>=base.month).reduce((sum,h)=>sum+h.profit,0)
+    return [Math.round(units/months),Math.round(steps/months),Math.round(waits/months)+' s',9+s.lines.length*3+s.objects.filter(o=>departments[o.type]).length,tr(stages[paceSetter(s)].name),tr(mark(Math.round(profit/months)))]
+  })
+  const labels=['Stück / Monat','Weg des Wagens','Wartezeit','Personalbedarf','Engpass','Gewinn / Monat']
+  plan.compare='<div class="projection"><small>≈ '+months+' × 30 s</small><b>'+tr('Vorher')+'</b><b>'+tr('Nachher')+'</b>'+
+    labels.map((label,i)=>'<span>'+tr(label)+'</span><b>'+numbers[0][i]+'</b><b>'+numbers[1][i]+'</b>').join('')+'</div>'
+  planBoard()
+}

@@ -66,6 +66,8 @@ function queueMap(s) {
     if(!q) continue
     for(const pos of workSpots(m,o,new Set())) q.access.push(cell(...pos))
   }
+  queues.pack.access=[cell(...deliveryPoint(s))]
+  queues.cart.access=cartStops(s).map(pos=>cell(...pos))
   const targets=Object.values(queues).filter(q=>q.access.length),links=new Map()
   for(const rack of s.objects) if(rack.type==='buffer') {
     const options=nearbyQueues(m,rack,targets)

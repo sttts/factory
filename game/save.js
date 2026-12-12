@@ -17,7 +17,10 @@ function validateIdentity(identity,fail) {
 }
 
 function serialize(s,session) {
-  return JSON.stringify({format:'factory',version:saveVersion,state:{...s,doors:Array.from(s.doors)},session})
+  // Original fixtures were implicit in the first two editions.
+  const snapshot={...s,doors:Array.from(s.doors)}
+  if(JSON.stringify(s.fittings)===JSON.stringify(originalFurniture())) delete snapshot.fittings
+  return JSON.stringify({format:'factory',version:saveVersion,state:snapshot,session})
 }
 
 function migrateFirstEdition(s,fail) {
@@ -134,6 +137,8 @@ function validateState(s,fail) {
     if(n.idea!=null&&n.idea!==-1&&!product(n.idea)) fail()
   }
   for(const o of [s.job,s.nextOrder,s.purchase,...s.contracts]) if(o&&!product(o.product)) fail()
+  s.fittings??=originalFurniture()
+  if(!validRemodel(s)) fail()
   const extra=count(s,'buffer')*rackSize
   if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=stages.cart.base+extra)) fail()
   if(!Number.isFinite(s.cart.load)||s.cart.load<0||s.cart.load>6) fail()

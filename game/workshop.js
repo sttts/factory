@@ -25,6 +25,8 @@ function tileUnderPointer() {
   return unproject(...screenToMap(pointer.x,pointer.y)).map(Math.floor)
 }
 function beginConstruction(type) {
+  if(!floorPlan&&['tree','pane','gate','wall'].includes(type)) startPlanner()
+  if(floorPlan) clearPlanTool()
   if(!inDistrictView(6,5,0)&&type!=='hall'&&type!=='road') showSite(0)
   if(type==='duct') type='fan'
   beginProject(type)
@@ -35,10 +37,11 @@ function beginConstruction(type) {
 }
 function proposal() {
   const end=tileUnderPointer()
-  const plan=layout(state,building,drag?.start||end,end)
+  if(floorPlan?.target) return moveProposal(end)
+  const plan=layout(worksite(),building,drag?.start||end,end)
   if(building==='buffer'&&!plan.issue) {
     const rack=plan.cells[0]
-    rack.station=rackDestination(state,rack,rackTarget)?.id
+    rack.station=rackDestination(worksite(),rack,rackTarget)?.id
   }
   return plan
 }
@@ -66,6 +69,7 @@ function buildHint() {
 }
 function place(plan) {
   if(project) return pinProject()
+  if(floorPlan) return planPlacement(plan)
   placementError=plan?.issue||''
   if (building==='door') {
     if (pointer.over?.id.startsWith('door')&&buildDoor(state,+pointer.over.id.slice(4))) building=false
@@ -120,7 +124,7 @@ function plotPreview(s) {
         else tile(o.x,o.y,.09,1,1,'#ffb139cc',ink,2)
       }
       if(!issue&&['press','bench'].includes(o.type)) {
-        const points=workSpots(mapOf(s),o,new Set(stations.map(a=>cell(...a))))
+        const points=workSpots(mapOf(s),o,new Set(stationPoints(s).map(a=>cell(...a))))
         for(const [x,y] of points.slice(0,2)) tile(x,y,.1,1,1,'#ffe045bd','#7a5524',2)
       }
     }
@@ -173,8 +177,7 @@ function equipment(s,i,o) {
         if(l) tooling({...l,x,y},l.product,s.time)
         break
       case 'bench':
-        if(o.rot) block(x,y,0,w,d,.81,wood)
-        else bench(x,y)
+        drawTable(o)
         if(l?.packed) goods(l.product,u,v,.88,s.time)
         break
       case 'store':
@@ -205,6 +208,9 @@ function equipment(s,i,o) {
         block(x+.07,y+.07,2.4,.86,.86,.14,steel)
         tile(x+.17,y+.17,2.54,.66,.66,ink)
         break
+      case 'tree': districtTree(x+.5,y+.5,152,factoryWeather(s).season);break
+      case 'pane': case 'gate': drawOpening(o);break
+      case 'wall': wall(x,y,1,o.rot?-1:1,1.88,false);break
       case 'fence': fence(x,y,o.rot?-1:1);break
       default: departmentSprite(s,o)
     }
@@ -221,7 +227,7 @@ function incidents(s) {
     if(kind==='Stromausfall') rect(-1900,-900,3800,2500,'#1c294987',null)
     if(kind==='Wasserschaden') at(4,7,0,()=>oval(0,0,52+Math.sin(t*5)*6,19,'#729ee0aa','#c3f6ff'))
     if(kind==='Feuer') {
-      at(2,4,1.44,()=>{
+      at(s.presses[0].x+1,s.presses[0].y+1,1.44,()=>{
         for(let i=0;i<18;i++) {
           const f=(t*1.24+i*.137)%1
           oval(21*Math.sin(i*37)+f*16,-f*90,14-f*12,32-f*28,i%2?'#ffcd21da':'#ff4e16bc',null)
@@ -256,7 +262,7 @@ function incidents(s) {
 function floorMarkings(s) {
   if(overlay==='Verkehr') {
     const c=s.cart
-    const path=route(s,c.next||[c.x,c.y],c.load?delivery:home)
+    const path=route(s,c.next||[c.x,c.y],cartTarget(s))
     for(const [x,y] of path) tile(x,y,.06,1,1,'#4bdfc595','#007775')
     for(const w of s.workers) {
       const a=w.agent

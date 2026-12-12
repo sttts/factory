@@ -4,7 +4,7 @@ const titles = {
   guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',clock:'Kalender und Spielstand',crew:'Belegschaft',
-  press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
+  table0:'Packtisch',table1:'Packtisch',press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   market:'Einkauf und Absatz',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   hire:'Bewerbungspost',object:'Eigenschaften',restart:'Neue Firma',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   overlays:'Betriebsansichten',product:'Produkte',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
@@ -51,7 +51,7 @@ function pressPanel(s,index) {
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
       button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'))+
     (p.auto?row('Automatisch warten unter',choices([10,20,40],p.threshold||20,'threshold',' %')):'')+
-    button('Verkauf prüfen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0)
+    button('Versetzen','relocate',!!s.remodel)+button('Verkauf prüfen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0)
 }
 
 // The banker and inspector have their own portraits. Eyebrows and posture reflect the decision.
@@ -343,6 +343,8 @@ function panelText(id,s) {
     return paragraph(press.name+' verkaufen? Der laufende Auftrag benötigt beide Pressen. Das Fundament und vorhandene Teile bleiben erhalten.')+
       button('Jetzt verkaufen · '+mark(pressResale(press)),'tradePress',press.service>0||press.removed)
   }
+  if(id.startsWith('table')) return row('Packtisch',+id.slice(-1)+1)+row('Bedienung',employee(s,3+Number(id.slice(-1)))?.name||'Unbesetzt')+
+    row('Wartet am Packtisch',s.waiting)+group(button('Versetzen','relocate',!!s.remodel),link('Materialfluss','production'))
   if (id.startsWith('press')) return pressPanel(s,+id.slice(-1))
   switch(id) {
     case 'cart':
@@ -360,7 +362,7 @@ function panelText(id,s) {
       (selected.type==='dock'?choices(['Eingang','Versand','Beides'],selected.mode,'dock')+
         paragraph(dockReady(s,selected)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
       (selected.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
-      lineInfo(s,selected)+equipmentDetails(s,selected)+paragraph('Der Verkauf entfernt die Funktion für alle folgenden Aufträge.')+button('Verkaufen · '+mark(valueOf(s,selected)),'sell',selected.type==='buffer'&&rackLoad(s,selected)>0)
+      (movable(selected)?button('Versetzen','relocate',!!s.remodel):'')+lineInfo(s,selected)+equipmentDetails(s,selected)+paragraph('Der Verkauf entfernt die Funktion für alle folgenden Aufträge.')+button('Verkaufen · '+mark(valueOf(s,selected)),'sell',selected.type==='buffer'&&rackLoad(s,selected)>0)
     case 'lab': return labPanel(s)
     case 'patents': return patentPanel(s)
     case 'visit': return visitPanel(s)
@@ -426,7 +428,7 @@ function panelText(id,s) {
     case 'office': {
       const {capital,gift,tier}=officeStatus(s),next=officeThresholds[tier],stakes=minorityValue(s)
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
-      return identityPanel(s)+speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
+      return identityPanel(s)+button('Versetzen','relocate',!!s.remodel||!!s.visit)+speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),upgrade.name):'')+
         group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'),link('Rathaus','mayor'))+magnateProgress(s)+'<hr>'+
         row('Direktion',officeRewards[tier])+row('Werkszaun',fences[fenceGrade(capital)])+

@@ -7,11 +7,11 @@ function beginProject(type) {
 }
 function projectPreview(cursor=false) {
   const pos=project.positions
-  const points=cursor&&pointer.x>=0?[...pos.slice(0,1),[...tileUnderPointer(),state.rot]]:pos
-  const key=[state.revision,project.type,...points.flat()].join('/')
+  const points=cursor&&pointer.x>=0?[...pos.slice(0,1),[...tileUnderPointer(),worksite().rot]]:pos
+  const key=[worksite().revision,project.type,...points.flat()].join('/')
   if(project.key!==key) {
     project.key=key
-    project.quote=projectQuote(state,project.type,points)
+    project.quote=projectQuote(worksite(),project.type,points)
   }
   return project.quote
 }
@@ -23,12 +23,13 @@ function pinProject() {
   const preview=projectPreview(true)
   if(preview.issue) placementError=preview.issue
   else {
-    project.positions[project.positions.length?1:0]=[...tileUnderPointer(),state.rot]
+    project.positions[project.positions.length?1:0]=[...tileUnderPointer(),worksite().rot]
     projectStep()
   }
 }
 function confirmProject() {
   if(!project||!building) return
+  if(floorPlan) return queueChange({kind:'pair',quote:projectPreview()})
   const placed=placeOrder(state,project.type,project.positions)
   if(!placed) return updateUI(true)
   selected=placed
@@ -47,18 +48,18 @@ function projectInstructions() {
     building==='press'?'Presse platzieren':'Packtisch platzieren'
   const items=q.items.reduce((m,o)=>{m[o.type]=(m[o.type]||0)+1;return m},{})
   const labels=Object.entries(items).map(([k,count])=>(count>1?count+' × ':'')+tr(buildables[k][0]))
-  if(q.path&&wallCrossings(state,q.path).length) labels.push(tr('Wanddurchführung'))
+  if(q.path&&wallCrossings(worksite(),q.path).length) labels.push(tr('Wanddurchführung'))
   if(n===2) tip=air?q.source?'Leitung prüfen und bestätigen':'Keine Maschine in Reichweite.':'Verbindung prüfen und bestätigen'
-  const issue=placementError||q.issue||(q.cost>state.money?'Zu wenig Geld':'')
+  const issue=placementError||q.issue||(q.cost>worksite().money?'Zu wenig Geld':'')
   const board=$('#project')
   setLabel(board.querySelector('b'),tr(first)+' · '+Math.min(3,n+1)+'/3')
   setLabel(board.querySelector('span'),tr(issue||tip))
   setLabel(board.querySelector('small'),labels.length?labels.join(' + ')+' · '+tr(mark(q.cost)):tr('Bis zur Bestätigung ist der Plan kostenlos.'))
   board.classList.toggle('issue',!!issue)
   $('#revisePlan').disabled=!n
-  $('#orderPlan').disabled=n!==2||!!q.issue||q.cost>state.money
+  $('#orderPlan').disabled=n!==2||!!q.issue||q.cost>worksite().money
   setLabel($('#revisePlan'),tr('Schritt zurück'))
-  setLabel($('#orderPlan'),tr('Auftrag erteilen'))
+  setLabel($('#orderPlan'),tr(floorPlan?'In den Plan':'Auftrag erteilen'))
 }
 
 function projectSites(s) {
@@ -119,7 +120,8 @@ function drawProject(s) {
     tile(o.x,o.y,.08,o.w,o.d,'#45eabd9c','#11483f',2)
     ctx.save()
     ctx.globalAlpha=.76
-    paintBuildSample(s,o)
+    if(floorPlan) blueprintPiece(o,false,true)
+    else paintBuildSample(s,o)
     ctx.restore()
   }
   if(q.points?.every(Boolean)) {

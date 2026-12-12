@@ -54,7 +54,7 @@ function warehouseGoal(s) {
 
 function dispatchGoal(s) {
   if(s.toLift) return [9,9,'Palette zum Stapler bringen','stage','goods']
-  return [9,6,'Verpackte Ware abholen','collect']
+  return [...(s.fittings[2].drop||[9,6]),'Verpackte Ware abholen','collect']
 }
 
 // Transfer only on arrival, including after breaks, shift changes and an interrupted journey.

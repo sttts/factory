@@ -27,7 +27,7 @@ function buildOption(s,type,sidebar=false) {
 }
 function buildPanel(s) {
   const list=Object.keys(buildables).filter(type=>listedForConstruction(s,type))
-  return paragraph('Erst beim Platzieren bezahlst du. Grün zeigt freie Bauplätze.')+
+  return button('Konstruktionsmodus','blueprint',!!s.remodel)+paragraph('Erst beim Platzieren bezahlst du. Grün zeigt freie Bauplätze.')+
     group(link('Grundstücke','district'),link('Ansichten','overlays'),link('Vorfertigung','parts'),link('Produktkatalog','catalog'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
     '<div class="build-list">'+list.map(type=>buildOption(s,type)).join('')+'</div>'
 }
@@ -64,7 +64,7 @@ function buildInstructions() {
   const bar=$('#buildInstructions')
   $('#project').hidden=!building||!project
   if(!$('#project').hidden) projectInstructions()
-  bar.hidden=!building||building==='plot'||!!project
+  bar.hidden=!!floorPlan||!building||building==='plot'||!!project
   if(bar.hidden) return
   const [name,price]=buildables[building]
   const instruction=placementError||(building==='door'?'Freien Durchgang anklicken':strokes.includes(building)?'Zum Bauen über die Karte ziehen':'Grünes Feld wählen')

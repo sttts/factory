@@ -1,6 +1,11 @@
 'use strict'
 
 registerLocale(`
+Trennwand|Partition|Cloison|Parete divisoria|Tabique|間仕切り|隔墙
+Umbau|Refit|Travaux|Ristrutturazione|Reforma|改装|改造
+Umbau abgeschlossen.|Refit complete.|Travaux terminés.|Lavori terminati.|Reforma terminada.|改装が完了しました。|改造完成。
+Maschine wählen|Choose a machine|Choisir une machine|Scegli una macchina|Elige una máquina|機械を選択|选择机器
+Bauteil wählen|Select a component|Choisir un élément|Seleziona un elemento|Elige un componente|部品を選択|选择部件
 Abluftanlage planen|Plan exhaust system|Planifier l’extraction|Progetta l’aspirazione|Planificar extracción|排気設備を計画|规划排气系统
 Fertigungslinie planen|Plan production line|Planifier la ligne|Progetta la linea|Planificar línea|生産ラインを計画|规划生产线
 Planen|Plan|Planifier|Progetta|Planificar|計画|规划
@@ -23,6 +28,7 @@ Auftrag erteilen|Place order|Commander|Ordina|Encargar|発注する|确认下单
 `)
 
 registerDialogHelp(`
+construct:wall|Ziehe eine Trennwand. Lass eine Lücke für den Durchgang.|Drag to build a partition. Leave a gap to walk through.|Trace une cloison en laissant un passage.|Traccia una parete lasciando un passaggio.|Traza un tabique dejando un paso.|ドラッグで壁を作り、通路を空けます。|拖动建造隔墙，记得留出通道。
 revisePlan|Nimmt die letzte Platzierung aus dem Entwurf.|Remove the last item from the draft.|Retire le dernier élément du plan.|Rimuovi l’ultimo elemento dal progetto.|Quita el último elemento del plano.|直前の配置を取り消します。|撤回上一次放置。
 orderPlan|Kauft und verbindet alle geplanten Teile zum Gesamtpreis.|Buy and connect the complete system at the total price shown.|Achète et relie tous les éléments au prix total indiqué.|Acquista e collega tutti i pezzi al prezzo totale indicato.|Compra y conecta todas las piezas al precio total indicado.|表示された合計金額で全部品を購入し接続します。|按所示总价购买并连接所有部件。
 `)

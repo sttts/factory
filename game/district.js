@@ -12,9 +12,9 @@ const toolList=[
   ['overlays','Ansichten','<path fill="#75b991" d="M2 25L24 15L46 25L24 37Z"/><path fill="#e7ae4c" d="M2 18L24 8L46 18L24 30Z"/><path fill="#9cd8d7" d="M2 12L24 2L46 12L24 24Z"/><path d="M13 13L20 9L27 14L36 10" fill="none" stroke-width="3"/>']
 ]
 const toolGroups={
-  hall:['hall','door','store','seat','gen','spares'],
+  hall:['hall','wall','door','store','seat','gen','spares'],
   machines:['press','bench',...Object.keys(departments),'control'],
-  ways:['path','road','door','fence'],
+  ways:['path','wall','road','door','fence'],
   cargo:['buffer','dock','store','conveyor','crane'],
   safe:['fence','fan','duct','stack','filter','well','treatment','gen','seat']
 }
@@ -80,16 +80,21 @@ function installTools() {
   world.oncontextmenu=e=>{
     e.preventDefault()
     sceneDirty=true
-    activeGroup=''
-    building=false
+    clearPlanTool()
+    updateUI(true)
   }
 }
 
 function updateTools() {
   if(!building) project=null
+  planBoard()
   buildInstructions()
   $('#buildActions').hidden=!building
   $('#turnPiece').hidden=!building||project&&(project.positions.length===2||['fan','stack'].includes(building))||building==='plot'||building==='door'
+  if(floorPlan) {
+    $('#turnPiece').hidden=!building||!canRotate()
+    return
+  }
   const key=activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
   const card=$('#toolcard')
   for(const b of $('#tools').children) {

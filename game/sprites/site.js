@@ -103,7 +103,14 @@ function lamp(x,y,z) {
   })
 }
 
-function boundary() {
+function boundary(s) {
+  if(s.openings?.length) {
+    for(let i=0;i<13;i++) {
+      if(i<10&&!wallGap(s,0,i)) wall(0,i,1,-1,3,false)
+      if(!wallGap(s,i,0)) wall(i,0,1,1,3,false)
+    }
+    return
+  }
   wall(0,0,10,-1)
   wall(.2,0,12.8,1)
   for(const y of [2.05,5.98,9.78]) {
@@ -306,7 +313,7 @@ function workshopDetails(s) {
     poly([22,40,33,40,33,28+Math.sin(t*5)*3],'#fff5d3','#a47742',1)
   })
   // A low feed stand shows actual material left before the next warehouse trip.
-  if(s.feeder?.qty) {
+  if(s.feeder?.qty&&!s.presses[0].access) {
     const x=1.55,y=2.19
     block(x,y,0,.98,.58,.21,steel)
     const n=Math.ceil(s.feeder.qty/4)
