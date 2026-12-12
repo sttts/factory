@@ -361,9 +361,9 @@ function customerResult(s,j,late) {
 
 // A tender competes against a local bid. Loyal customers put a premium on reliability.
 function tenderFor(s) {
-  const n=s.network
   const round=Math.floor(s.month/3)
-  const m=s.skills[round%s.skills.length]
+  const eligible=s.skills.filter(id=>!dockMissing(s,id))
+  const m=eligible[round%eligible.length]??0
   const name=customers[(round+1)%customers.length]
   const qty=96+24*(round%3)
   const price=Math.round(s.prices[m]*1.31*100)/100

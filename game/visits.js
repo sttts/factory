@@ -66,7 +66,8 @@ function returnFromVisit(s) {
 function visitProducts(s,id) {
   const m=sites[id].product
   const parts=m===undefined?[]:partLists[m].map(type=>componentFor(m,type))
-  const offers=[...new Set([...parts,1,2,4,0])].filter(item=>item!==null&&s.skills.includes(item))
+  const offers=[...new Set([...parts,1,2,4,0])].filter(item=>
+    item!==null&&s.skills.includes(item)&&(!dockMissing(s,item)||stores(s,item)))
   return offers.sort((a,b)=>Number(!!stores(s,b))-Number(!!stores(s,a)))
 }
 
@@ -185,7 +186,9 @@ function signVisit(s,rate) {
     p.stock[site.material]-=qty
     s.available[product]-=qty
     book(s,-total,site.name+' · '+products[product].material+' × '+qty,'expense',receivingBay(dock?.x))
-    s.purchase={cost:total,qty,product,arrives:s.time+(dock?3:4),vendor:s.vendor,dock:dock?.x}
+
+    // The local works ships its own truck, independent of the selected market supplier.
+    s.purchase={cost:total,qty,product,arrives:s.time+(dock?3:4),vendor:null,dock:dock?.x}
   }
   v.result={type,amount:total,qty,product}
   if(!v.bribe) s.visits.trust[v.id]=Math.min(4,(s.visits.trust[v.id]||0)+1)

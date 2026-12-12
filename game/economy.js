@@ -195,10 +195,33 @@ function offer(s,id=s.product) {
   return s.materials[id]*[1,1.08,1.19][s.vendor]
 }
 
+// Combine two-decimal material prices and percentage surcharges before rounding the invoice.
+function blankRate(s,id) {
+  return Math.round(offer(s,id)*10000)
+}
+function blankCost(s,id,qty,percent=100) {
+  return Math.ceil(qty*blankRate(s,id)*percent/1000000)
+}
+function affordableBlanks(s,id=s.product) {
+  if(s.lost||s.purchase||s.embargo===s.vendor) return 0
+  const budget=Math.floor(Math.max(0,s.money))*10000
+  return Math.min(s.available[id],storage(s).free,Math.floor(budget/blankRate(s,id)))
+}
+
+// Both lines use the same supplier and may already have freight on the way by rail or road.
+function replenish(s,id,needed,onHand=s.stock[id]) {
+  if(!s.autoBuy||s.purchase||dockMissing(s,id)) return
+  const missing=needed-onHand-inbound(s,0,id)
+  if(missing<=0) return
+  const lot=purchaseLot(s,id,missing,onHand)
+  if(lot>0) orderMaterials(s,Math.min(lot,affordableBlanks(s,id)),id)
+}
+
 function orderMaterials(s,qty,product=s.product) {
+  if(s.lost||s.purchase||s.embargo===s.vendor||!products[product]||!Number.isInteger(qty)||qty<1) return false
   const n=Math.min(qty,s.available[product],storage(s).free)
-  if (s.purchase||n<=0||s.embargo===s.vendor) return false
-  const cost=Math.ceil(offer(s,product)*n)
+  if(n<=0) return false
+  const cost=blankCost(s,product,n)
   if (cost>s.money) return false
   const dock=activeDock(s,'Eingang')
   book(s,-cost,products[product].material+' × '+n,'expense',receivingBay(dock?.x))
@@ -209,6 +232,9 @@ function orderMaterials(s,qty,product=s.product) {
 
 function startJob(s,job) {
   if (s.job || !s.skills.includes(job.product)) return
+
+  // Starting during the loading break also replaces the old reservation.
+  s.nextProduct=s.nextOrder=null
   s.product=job.product
   s.job={...job}
   s.delivered=0
@@ -248,16 +274,11 @@ function handleMarket(s) {
     announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.')
   }
   if (!s.job&&s.time-s.lastShipment>5) {
-    if (s.nextOrder) {
-      startJob(s,{...s.nextOrder,due:Math.max(s.month+3,s.nextOrder.due)})
-      s.nextProduct=s.nextOrder=null
-    } else if (s.autoOrder) startJob(s,s.contracts[s.product])
+    if (s.nextOrder) startJob(s,{...s.nextOrder,due:Math.max(s.month+3,s.nextOrder.due)})
+    else if (s.autoOrder&&!dockMissing(s,s.product)) startJob(s,s.contracts[s.product])
   }
-  if (!s.job || !s.autoBuy || s.purchase) return
-  const remaining=s.job.qty-Math.max(...s.presses.map(p=>p.made))-s.stock[s.product]-inbound(s,0,s.product)
-  if (remaining>0 && (useJit(s)||s.stock[s.product]<16)) {
-    const affordable=Math.floor(Math.max(0,s.money)/offer(s))
-    orderMaterials(s,Math.min(purchaseLot(s,s.product,remaining),affordable))
+  if (s.job&&(useJit(s)||s.stock[s.product]<16)) {
+    replenish(s,s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)))
   }
 }
 

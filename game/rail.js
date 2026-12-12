@@ -29,8 +29,8 @@ function buildRail(s) {
 function railQuote(s) {
   const {product,cars}=s.rail
   const qty=cars*railLoad
-  const full=Math.ceil(offer(s,product)*qty)
-  const cost=Math.ceil(offer(s,product)*qty*.8)+railFare
+  const full=blankCost(s,product,qty)
+  const cost=blankCost(s,product,qty,80)+railFare
   const issue=s.rail.train?'Gleis belegt':s.embargo===s.vendor?'Lieferant gesperrt':
     s.available[product]<qty?'Liefermenge zu klein':storage(s).free<qty?'Zu wenig Lagerplatz':
     s.money<cost?'Zu wenig Geld':''
@@ -67,7 +67,7 @@ function advanceRail(s,dt) {
   if(!r||s.lost) return
   const t=r.train
   if(!t) {
-    if(!r.auto||s.time<(r.checkAt||0)) return
+    if(!r.auto||s.time<(r.checkAt||0)||dockMissing(s,r.product)) return
     r.checkAt=s.time+1
     const ordered=s.purchase?.product===r.product?s.purchase.qty:0
     if(s.stock[r.product]+ordered+inbound(s,0,r.product)<=railLoad) orderRail(s)

@@ -101,7 +101,8 @@ function operateLines(s,dt) {
     if(!l.points?.every(Boolean)) {l.state='Zugang fehlt';continue}
     const people=l.crew.map(n=>employees.get(n))
     if (people.length<3||people.some(w=>!w)) {l.state='Personal fehlt'; continue}
-    if (s.incident||s.strike||s.fumes>90) {l.state='Stillstand';continue}
+    if (s.incident||s.strike) {l.state='Stillstand';continue}
+    if (s.fumes>90) {l.state='Abgase';continue}
     const [operator,packer,runner]=people
     if(!l.remaining) {
       if(s.freight?.some(load=>load.line===l.id)) {l.state='Lkw unterwegs';continue}
@@ -110,6 +111,11 @@ function operateLines(s,dt) {
         l.product=l.nextProduct
         delete l.nextProduct
       }
+    }
+
+    // Wait before taking on a new contract so the player can still choose another product.
+    if(dockMissing(s,l.product)) {l.state='Baudock fehlt';continue}
+    if(!l.remaining) {
       // One contract per buyer and month. Surplus lines sell smaller lots on the spot market.
       const quote=s.contracts[l.product]
       const claimed=[s.job,s.nextOrder].some(j=>j&&j.product===l.product&&j.name===quote.name&&j.due===quote.due)
@@ -124,14 +130,13 @@ function operateLines(s,dt) {
       l.spot=!!bid.spot
     }
     const stock=freeStock(s,0,l.product)
-    if((stock<=0||useJit(s))&&s.autoBuy&&!s.purchase&&s.money>=offer(s,l.product)) {
+    const inProcess=l.parts+(l.transit||0)+l.packed
+    if(stock<=0||useJit(s)) {
       const unloading=s.receipt?.product===l.product?s.receipt.qty:0
-      const shortfall=l.remaining-l.parts-l.packed-(l.transit||0)-inbound(s,0,l.product)-unloading-stock
-      if(shortfall>0) orderMaterials(s,Math.min(purchaseLot(s,l.product,shortfall,stock+unloading),Math.floor(s.money/offer(s,l.product))),l.product)
+      replenish(s,l.product,l.remaining-inProcess,stock+unloading)
     }
     const onSite=w=>atStation(w.agent)&&w.agent.activity!=='smoke'
     const limit=bufferLimit(s,'line-'+l.id)
-    const inProcess=l.parts+(l.transit||0)+l.packed
     if(press.health<=0) l.state='Defekt'
     else if(!onSite(operator)) l.state='Bedienung fehlt'
     else if(l.parts>=6||inProcess>=l.remaining) l.state='Ausgabe voll'
@@ -210,5 +215,6 @@ function lineInfo(s,o) {
     group(...s.skills.map(i=>button(products[i].name,'lineProduct:'+i,i===(l.nextProduct??l.product))))+
     group(button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
       button(l.speed===1?'Beschleunigen':'Normaltempo','lineBoost'),button('Linie trennen','retire'))+
+    (dockMissing(s,l.nextProduct??l.product)?link('Baudock fehlt','water'):'')+
     (l.state==='Personal fehlt'?link('Drei zusätzliche Kräfte nötig','hire'):'')
 }

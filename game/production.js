@@ -115,6 +115,19 @@ function assignRack(s,rack,id) {
   s.revision++
 }
 
+// A train or a works truck unloads directly. A supplier's lorry needs the receiving clerk.
+function supplyIssue(s) {
+  const id=s.product
+  if(availableBlanks(s,id)>0) return s.posts[5]===null?'Lager · unbesetzt':'Nachschub aus dem Lager fehlt'
+  if(inbound(s,0,id)) return ''
+  if(s.posts[8]===null) return 'Anlieferung · unbesetzt'
+  if(s.purchase?.product===id||s.receipt?.product===id) return ''
+  if(s.embargo===s.vendor) return 'Lieferant gesperrt'
+  if(!storage(s).free) return 'Zu wenig Lagerplatz'
+  if(!s.available[id]) return 'Liefermenge zu klein'
+  return s.money<blankCost(s,id,1)?'Zu wenig Geld':'Rohmaterial fehlt'
+}
+
 // A shortage or failure takes precedence over a historical high duty cycle.
 function stoppage(s) {
   if(!s.job) return null
@@ -124,12 +137,17 @@ function stoppage(s) {
   if(s.posts[6]===null||s.posts[7]===null) return ['lift','Versand unbesetzt']
   for(const [i,p] of s.presses.entries()) {
     if(p.made>=s.job.qty) continue
+    if(p.buildUntil>s.time) return ['feed',p.name+' · Umbau']
     if(p.removed||p.health<=0||p.service||s.posts[i]===null)
       return ['feed',p.name+' · '+(p.removed?'verkauft':p.service?'Wartung':p.health<=0?'defekt':'unbesetzt')]
+    if(dockMissing(s,s.product)) return ['feed','Baudock fehlt']
+    if(s.fumes>90) return ['feed','Abgase']
     if(p.state.startsWith('Fehlt · ')||p.state==='Zulieferer wartet auf Geld') return ['feed',p.state]
   }
-  if(!s.feeder.qty&&s.presses.some(p=>p.state==='Material fehlt'||p.state==='Wartet auf Lager'))
-    return ['feed',s.stock[s.product]?'Nachschub aus dem Lager fehlt':'Rohmaterial fehlt']
+  if(!s.feeder.qty&&s.presses.some(p=>p.made<s.job.qty&&(p.state==='Material fehlt'||p.state==='Wartet auf Lager'))) {
+    const issue=supplyIssue(s)
+    if(issue) return ['feed',issue]
+  }
   return null
 }
 

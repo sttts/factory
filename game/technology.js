@@ -73,8 +73,11 @@ function missingParts(s,id) {
 function partsCost(s,id) {
   return Math.round(missingParts(s,id).reduce((sum,type)=>sum+purchasePrice(s,id,type),0)*100)/100
 }
+function dockMissing(s,id) {
+  return products[id].sector==='sea'&&!hasDock(s)
+}
 function processReady(s,p,needsStock,id=s.product) {
-  if(products[id].sector==='sea'&&!hasDock(s)) {p.state='Baudock fehlt';return false}
+  if(dockMissing(s,id)) {p.state='Baudock fehlt';return false}
   if(!id||!needsStock||p.made!==undefined&&(!s.job||p.made>=s.job.qty)) return true
   const cost=partsCost(s,id)
   if(!cost||s.network.buyParts&&s.money>=cost) return true

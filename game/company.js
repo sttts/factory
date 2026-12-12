@@ -437,7 +437,7 @@ const disasters = ['Wasserschaden','Stromausfall','Feuer','Lieferantenpleite','L
 function disaster(s,kind) {
   if(kind==='Lieferantenpleite') {
     s.embargo=s.vendor
-    s.purchase=null
+    if(s.purchase?.vendor===s.embargo) s.purchase=null
   } else if(kind==='Lieferengpass') {
     s.shortage=4
     s.available.fill(18)
