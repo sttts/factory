@@ -140,6 +140,16 @@ def check(engine):
         assert js('floorPlan.result.issue && state.money===193')
         page.locator('[data-edit=discard]').click()
         assert js("!floorPlan && !state.objects.length")
+
+        # A first-hand observation should lead to the relevant machine or the plan.
+        js("personIndex=0;openPanel('worker')")
+        click('interview:work')
+        assert 'Bodenpresse' in page.locator('#win-worker blockquote').inner_text()
+        capture('feedback')
+        click('interview:idea')
+        page.locator('#win-worker [data-action=blueprint]').click()
+        assert js('!!floorPlan')
+        page.locator('[data-edit=discard]').click()
         assert not errors, errors[:2]
         print(engine.name, 'construction OK')
 

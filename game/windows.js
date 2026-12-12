@@ -314,6 +314,7 @@ function workerPanel(s) {
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
   return '<div class="letter dossier">'+personnelFace(w)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
     paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+'</div>'+
+    feedbackPanel(s,w)+
     (w.pastime?row(activityName(w),Math.floor(s.time-w.idleSince)+' s Leerlauf'):
       w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor(w.agent.totalWait)+' s'):paragraph(w.sick?'Krankgeschrieben':w.training?'Im Lehrgang':w.onDuty===false?'Schichtfrei':w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':''))+
     group(button('In der Halle zeigen','focusWorker',w.onDuty===false),link('Verkehr','overlays'))+

@@ -155,6 +155,12 @@ Du teilst die Leute für Maschinenbedienung, Transport, Instandhaltung oder Fors
 
 Du regelst Löhne, Schichten, Pausen, Besetzung und Überstunden. Beschäftigte achten auf Bezahlung, Erholung, Sicherheit und den Umgang mit Beschwerden. Eine zusätzliche Schicht kann den Weihnachtstermin retten. Nach Wochen am Limit häufen sich Fehler, Krankmeldungen und Kündigungen. Wer gut bezahlt und ausbildet, muss die höheren Fixkosten auch bei leerem Auftragsbuch tragen.
 
+### Ein Wort unter vier Augen
+
+Aus der Personalakte heraus kannst du fragen, was die Arbeit aufhält, wie es der Person geht oder was sie ändern würde. Erna erkennt am Klang ihrer Presse, wann die Wartung fällig ist. Karl kennt jeden Stau am Durchgang. Eine Person mit wenig Vertrauen hält sich bedeckt. Bei guter Stimmung bekommst du konkrete Vorschläge und kannst direkt zum betroffenen Arbeitsplatz oder zur Konstruktion springen.
+
+Jede Person merkt sich ein Anliegen. Kümmerst du dich darum, wächst ihr Vertrauen. Bleibt es drei Monate offen, sinkt es. Wer dieselbe Frage zehnmal stellt, gewinnt dadurch keine Sympathiepunkte.
+
 ### Wenn die Belegschaft sich organisiert
 
 Gespräche können sich von der letzten Fußballpartie auf Lohnunterschiede, schlechte Luft oder den Beinaheunfall am Tor verlagern. Aus gemeinsamen Beschwerden kann eine Gewerkschaft entstehen. Sie stellt Forderungen und verhandelt. Du kannst Zugeständnisse machen, einen Umbau zusagen oder Zeit schinden. Hältst du Zusagen ein, wächst Vertrauen. Scheitern Verhandlungen, drohen Warnstreik und schließlich ein stillstehendes Werk.

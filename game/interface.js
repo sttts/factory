@@ -120,6 +120,7 @@ function openPanel(id) {
     updateTools()
   }
   if(id==='worker') {
+    personReply=null
     personSerial=state.workers[personIndex]?.serial
     fireSerial=null
   }
@@ -254,6 +255,11 @@ function act(win,action) {
     case 'hours': s.hours=n; break
     case 'smoking': s.smoking=arg; break
     case 'declare': s.declaration=n; break
+    case 'interview': {
+      const w=s.workers.find(a=>a.serial===personSerial)
+      if(w) personReply=askWorker(s,w,arg)
+      break
+    }
     case 'worker': personIndex=n; openPanel('worker'); break
     case 'assign': {
       const worker=s.workers.find(w=>w.serial===personSerial)

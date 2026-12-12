@@ -220,3 +220,7 @@ header [data-panel=paper].unread::after {
 .quotations .down { color:#8d2616 }
 .paper-order { clear:both; border-block:1px solid; margin:9px 0; padding:8px 0 }
 .paper-order .group { margin-bottom:0 }
+
+.feedback { padding:7px; background:#f3dfb2; border-radius:7px; margin:7px 0 }
+.feedback .row { margin:0 }
+.feedback blockquote { margin:6px 0; padding:8px; border-left:4px solid #228d80; background:#fff8df; font:italic 16px/1.3 Georgia,serif }

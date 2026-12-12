@@ -114,6 +114,8 @@ function validateState(s,fail) {
   for(const w of [...s.workers,...s.applicants]) {
     if(!Number.isInteger(w.serial)||!crew[w.look]||!Number.isInteger(w.look)||typeof w.name!=='string'||!Number.isFinite(w.wage)) fail()
     if(w.agent&&![w.agent.x,w.agent.y,w.agent.frac,w.agent.dx,w.agent.dy].every(Number.isFinite)) fail()
+    if(w.request&&(!Object.hasOwn(concerns,w.request.key)||!Number.isInteger(w.request.month))) fail()
+    if(w.goodwill!==undefined&&!Number.isFinite(w.goodwill)) fail()
     if(w.pastime&&(!Object.hasOwn(idleTasks,w.pastime)||!Number.isFinite(w.idleSince))) fail()
   }
   for(const o of s.objects) {

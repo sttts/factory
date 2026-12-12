@@ -104,6 +104,7 @@ function labourMonth(s) {
   }
   if(s.mood<30&&s.workers.length>1) announce(s,s.workers.pop().name+' hat gekündigt.')
   for(const w of [...s.workers]) {
+    followUp(s,w)
     if(w.training) {
       w.ability=Math.min(5,w.ability+1)
       w.training=0
