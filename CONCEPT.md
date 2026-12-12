@@ -335,6 +335,12 @@ Beim Feuer benutzen alle dieselben Wege wie im Alltag. Die zweite Tür, die im N
 
 Zum Schichtbeginn liegt die aktuelle Ausgabe der Tageszeitung auf dem Schreibtisch. Beim Öffnen raschelt Papier. Unter dem Zeitungskopf stehen Datum, Ausgabe und eine Schlagzeile aus der laufenden Partie. Ungelesene Ausgaben wandern ins Archiv. Die wichtigsten Meldungen laufen unten durch die Statusleiste. So kannst du auch bei einem Spielmonat in 30 Sekunden in Ruhe Zeitung lesen, wenn du die Uhr anhältst.
 
+**Wie die Redaktion auswählt.** Im Januar meldet die Industriemesse alle neuen Produkte und Verfahren des Jahres. Auch eine Firma ohne eigene Dreherei kann lesen, was andere gerade erfinden. Die Rubrik **Forschungsidee** prüft dagegen, welche Voraussetzungen das eigene Werk bereits erfüllt. Die Redaktion nennt die geschätzte Dauer und die Kosten unter Berücksichtigung vorhandener Maschinen. Für Produkte druckt sie auch die Anfrage eines Käufers ab. Sobald das Labor belegt ist, berichtet sie stattdessen vom Fortschritt. Die alten Ausgaben behalten ihre damaligen Preise und Schätzungen.
+
+**Wann der Zeitungsjunge hereinkommt.** Große Erfindungen, abgeschlossene Forschung, Übernahmen, Firmenjubiläen und die Einweihung einer Chefstatue sind eine [Sonderausgabe](art/03-spiel/sonderausgabe.png) wert. Auch über Streiks, Stillstände, Lieferprobleme, Wirtschaftskrisen, beanstandete Prüfungen und den ersten Monat im Minus berichtet das Blatt. Bleibt dieselbe Krise mehrere Monate auf dem Titel, klingelt der Zeitungsjunge nur bei ihrem Ausbruch.
+
+Nach dem Öffnen einer Zeitung lässt er der Direktion mindestens sechs Spielmonate und mindestens 90 echte Sekunden Ruhe. Beim Bauen, Kartenverschieben, in der Pause und bei geöffneten Fenstern markiert ein rotes Ausrufezeichen die jüngste verpasste Sonderausgabe. Es gibt keine Warteschlange, die sich nach dem Schließen eines Fensters entlädt. Die Uhr läuft im gewählten Tempo weiter. Wer lieber selbst nachsieht, wählt im Zeitungskopf **Sonderausgaben nur markieren**.
+
 > **BLECHSTÄDTER TAGEBLATT · Morgenausgabe**
 >
 > **Wirtschaft · Walzwerk streicht die Nachtschicht**<br>
