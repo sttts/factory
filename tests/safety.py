@@ -33,6 +33,38 @@ def check(engine):
         js("disaster(state,'Feuer');updateUI(true);render(state)")
         assert 'Werkfeuerwehr im Einsatz' in panel.inner_text()
         assert js("state.incident.brigade && roadOccupants(state).length===roadOccupants(state,'fire').length")
+        # Compare actual pixels, including pause and the last second of steam. Leave the live game untouched.
+        js("""()=>{
+            const s=deserialize(serialize(state))
+            const target=ctx,canvas=document.createElement('canvas')
+            canvas.width=300
+            canvas.height=340
+            setup(canvas.getContext('2d'))
+            const frame=seconds=>{
+                s.time=s.incident.start+seconds/secondsPerDay
+                const fire=pressFire(s)
+                ctx.resetTransform()
+                ctx.clearRect(0,0,300,340)
+                ctx.translate(140-fire.point[0],285-fire.point[1])
+                drawPressFire(fire)
+                return canvas.toDataURL()
+            }
+            const blaze=frame(1.3)
+            if(blaze!==frame(1.3)||blaze===frame(1.45)) throw Error('Paused or moving fire')
+            frame(motionSeconds(s.incident.until-s.incident.start)-.8)
+            const end=pressFire(s)
+            if(end.heat!==0||end.steam<=0||end.tail<=0) throw Error('Extinguishing sequence')
+            const before=end.point
+            s.presses[0].x+=2
+            const moved=pressFire(s).point
+            if(Math.abs(moved[0]-before[0]-2*dx)>1e-6||moved[1]-before[1]!==2*dy) throw Error('Fire anchor')
+            s.incident.brigade=false
+            frame(5)
+            if(pressFire(s).front>0) throw Error('Water before the crew reaches the yard')
+            frame(11)
+            if(pressFire(s).front!==1||!pressFire(s).steam) throw Error('Missing water jet')
+            setup(target)
+        }""")
         panel.locator('[data-action=repair]').click()
         panel.locator('[data-action=close]').click()
 

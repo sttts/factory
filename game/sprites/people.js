@@ -146,10 +146,9 @@ function perspiration(cycle) {
 }
 
 // On-site crews can work at the press before a municipal engine could reach the gate.
-function plantFirefighters(s,x,y) {
+function plantFirefighters(s,x,y,fire) {
   const t=motionTime(s)
-  const p=s.presses[0],b=iso(p.x+1,p.y+1,1.5)
-  const [u,v]=iso(x,y),face=b[0]>u?1:-1
+  const [u,v]=iso(x,y),face=fire.point[0]>u?1:-1
   person(8,x,y,t,face,'work',0,.76,0,1,true)
   local(u,v,()=>{
     ctx.scale(face,1)
@@ -161,11 +160,7 @@ function plantFirefighters(s,x,y) {
     line([22,-38,29,-43],'#283942',5)
     line([22,-39,28,-43],'#a0cdd4',1.8)
   })
-  const a=[u+face*29,v-43]
-  for(let i=0;i<32;i++) {
-    const f=(t*1.8+i/32)%1
-    dot(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f+f*10*Math.sin(i),1+f*5,'#fff6e8aa',null)
-  }
+  suppressionJet(fire,u+face*29,v-43)
 }
 
 function firstResponse(s,event) {

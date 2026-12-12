@@ -432,7 +432,8 @@ function emergencyLights(frame,age,body) {
 }
 
 // The emergency crew arrives through the side gate with a rotating beacon and a ladder.
-function fireEngine(s,age,body) {
+function fireEngine(s,fire,body) {
+  const {age,walk:progress}=fire
   const x=body.x-1.83,y=body.y-.7
   shade(x,y,3.8,1.52)
   at(body.x,body.y,0,()=>{
@@ -441,18 +442,10 @@ function fireEngine(s,age,body) {
     emergencyLights(frame,age,body)
   })
   if(age>5) {
-    const progress=Math.min(1,(age-5)*.24)
     const fx=7.65-2*progress
     person(8,fx,12,motionTime(s),-1,progress<1?'walk':'work',progress*23,.65,0,0,true)
     const start=iso(fx,12,.87)
     line([...iso(x+1.4,y+1.48,.3),...iso(fx+1,12.3,.04),...start],'#af451e',4)
-    if(progress===1) {
-      const end=iso(s.presses[0].x+1,s.presses[0].y+1,1.5)
-      for(let i=0;i<48;i++) {
-        const a=(age*1.6+i/48)%1
-        const rise=4*a*(1-a)
-        dot(start[0]+a*(end[0]-start[0])+4*Math.sin(i),start[1]+a*(end[1]-start[1])-150*rise,2.5,'#bde5f4bc',null)
-      }
-    }
+    suppressionJet(fire,...start)
   }
 }

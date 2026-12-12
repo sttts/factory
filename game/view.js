@@ -252,7 +252,8 @@ function drawFactory(s) {
     if(inDistrictView(x,y,w)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
   }
   const onsite=near(1300,-850,1120)
-  if(onsite) drawYard(s,enqueue,sky)
+  const fire=onsite&&s.incident?.kind==='Feuer'?pressFire(s):null
+  if(onsite) drawYard(s,enqueue,sky,fire)
   if(s.visit) drawVisit(s,enqueue,sky)
   items.sort((a,b)=>a.depth-b.depth)
   for(const item of items) item.draw()
@@ -262,6 +263,7 @@ function drawFactory(s) {
     incidents(s)
   }
   paintWeather(s,sky)
+  if(fire&&sky.night&&fire.heat>0) warmLight(fire.x,fire.y,fire.z+.82,104,sky.night*fire.heat*.86)
   if(onsite&&!building&&!drawMachineFlow(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
@@ -269,7 +271,7 @@ function drawFactory(s) {
 
 // Only sprites behind the factory's back walls belong to the rear layer.
 function depthAt(x,y) {return x+y-((x<0||y<0)&&x<16&&y<15?34:0)}
-function drawYard(s,enqueue,sky) {
+function drawYard(s,enqueue,sky,fire) {
   const t=motionTime(s)
   infrastructure(s)
   floorMarkings(s)
@@ -319,7 +321,7 @@ function drawYard(s,enqueue,sky) {
       }
       drawPress(p,t,!p.access&&!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=5),year(s),s.product)
       tooling(p,s.product,t)
-      machineGauges(s,p,p.x+1,p.y+1,2.95)
+      local(fire&&i===0?-56:0,0,()=>machineGauges(s,p,p.x+1,p.y+1,2.95))
       pressHit(s,p,i)
     })
   }
@@ -418,14 +420,17 @@ function drawYard(s,enqueue,sky) {
     const pose=constructionPose(s,o)
     if(inDistrictView(pose.x+o.w/2,pose.y+o.d/2,232)) enqueue(depthAt(pose.x,pose.y)+(o.w+o.d)/2,()=>equipment(s,i,pose))
   }
-  if(s.incident?.kind==='Feuer') {
-    if(s.incident.brigade) {
+  if(fire) {
+    enqueue(fire.x+fire.y+.32,()=>{
+      drawPressFire(fire)
+      hitBox('paper',fire.x,fire.y,fire.z,78,115,'Feuer','Soforthilfe am oberen Bildschirmrand')
+    })
+    if(fire.localCrew) {
       const [x,y]=stationPoints(s)[0]
-      enqueue(depthAt(x+.5,y+.5),()=>plantFirefighters(s,x+.5,y+.5))
+      enqueue(depthAt(x+.5,y+.5),()=>plantFirefighters(s,x+.5,y+.5,fire))
     } else {
-      const age=fireAge(s)
-      const body=fireBody(age)
-      enqueue(body.x+body.y,()=>fireEngine(s,age,body))
+      const body=fireBody(fire.age)
+      enqueue(body.x+body.y,()=>fireEngine(s,fire,body))
     }
   }
   if(s.rescue) {
