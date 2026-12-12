@@ -175,7 +175,14 @@ def run(engine):
         tab('lab')
         act('research:1')
         close()
-        page.evaluate("for(let i=0;i<60*180;i++) tick(state); render(state); updateUI(true)")
+
+        # Allow the forklift to finish its last trip within the first order's delivery window.
+        page.evaluate("""() => {
+            const remaining=Math.ceil((state.job.due*MONTH-state.time)/step)
+            for(let i=0;i<remaining&&!state.deliveries;i++) tick(state)
+            render(state)
+            updateUI(true)
+        }""")
         assert page.evaluate('state.skills.includes(1) && state.deliveries>=1')
         tab('market')
         page.locator('#win-market svg').wait_for()
