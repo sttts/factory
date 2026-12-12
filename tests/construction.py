@@ -146,6 +146,19 @@ def check(engine):
         page.mouse.click(*point(7, 7))
         assert js("state.time") == frozen
 
+        # The parts tab must not cover the quote. The order stays reachable without scrolling.
+        page.locator('[data-edit=matrix]').click()
+        for width, height in [(320, 480), (568, 320), (390, 844)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            assert js("""() => {
+                const tab=$('#catalogue').getBoundingClientRect(), quote=$('#planner').getBoundingClientRect()
+                const order=$('[data-edit=order]'), r=order.getBoundingClientRect()
+                return (tab.right<=quote.left||tab.bottom<=quote.top) &&
+                    document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===order
+            }"""), (width, height)
+        page.set_viewport_size({'width': 1320, 'height': 820})
+        page.locator('[data-edit=matrix]').click()
+
         # Undo a connector pin before touching previous edits. Escape protects the unfinished refit.
         page.locator('.matrix [data-plan=fan]').click()
         page.mouse.click(*point(1, 2))

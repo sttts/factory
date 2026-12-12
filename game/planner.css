@@ -40,18 +40,19 @@ body.planning header { filter:saturate(.6) }
   #planner { width:240px }
 }
 @media(max-width:800px),(max-height:510px) {
-  #planner { top:auto; bottom:58px; width:min(340px,100% - 16px); right:6px; max-height:46% }
+  #planner { top:auto; bottom:58px; width:min(340px,100% - 16px); right:6px; max-height:46%; scroll-padding-bottom:50px }
   #catalogue:not(.folded) { width:min(304px,100% - 16px) }
   .matrix { grid-template-columns:repeat(3,minmax(0,1fr)) }
   #planner button,#catalogue button { min-height:38px }
   #planner p,.plan-buttons { margin:3px 0 }
   .plan-cost span { padding:0 }
   .plan-cost b { display:inline; margin-left:3px }
-  #planner { scroll-padding-bottom:50px }
   #planner [data-edit=order] { margin-top:0 }
   #planner [data-edit=order]:enabled { position:sticky; bottom:0; box-shadow:0 6px 0 4px #fff0c8 }
 }
-@media(max-height:510px) {
+
+/* The two side panels need room for the 175 px catalogue and the 230 px quote. */
+@media(max-height:510px) and (min-width:430px) {
   #planner { top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
   #catalogue:not(.folded) { width:175px }
   .matrix { grid-template-columns:repeat(2,minmax(0,1fr)) }
