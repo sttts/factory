@@ -84,8 +84,7 @@ function place(plan) {
     }
   } else if(!plan.issue) {
     // A continuous build stroke gets one price at the end of the drag.
-    const point=equipmentPoint(plan.cells.at(-1))
-    for(const o of plan.cells) addBuilding(state,o,point)
+    buildRow(state,plan.cells)
     if(!strokes.includes(building)) {
       building=false
       selected=state.objects.at(-1)
@@ -142,28 +141,40 @@ function infrastructure(s) {
   for(const [i,o] of s.objects.entries()) {
     const {x,y,w,d,type}=o
     if(!['path','road','hall','dock'].includes(type)||!inDistrictView(x+w/2,y+d/2,145)) continue
-    tile(x,y,.005,w,d,{path:'#f1ba52',road:'#636574',hall:'#fae9bb',dock:'#7c8f99'}[type])
-    if(type==='dock') {
-      block(x,y,0,w,d,.18,steel)
-      for(let j=0;j<10;j++) tile(x+j*.2,y+.8,.19,.2,.2,j%2?'#fabe24':ink,null)
-      for(const i of [0,1.9]) block(x+i,y,0,.1,.1,1.88,darkSteel)
-      block(x,y,1.88,2,.15,.25,green)
-      at(x+1,y,2,()=>dot(0,0,6,dockReady(s,o)?'#88db42':'#ef4927'))
-    }
-    if(type==='road') tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
-    if(type==='hall') {
-      if(!connected(x-1,y)) wall(x,y,1,-1,1.52,false)
-      if(!connected(x,y-1)) wall(x,y,1,1,1.52,false)
-    }
-    hitBox('obj:'+i,x+w/2,y+d/2,-.4,65,41,buildables[type][0],'Verkauf · '+mark(valueOf(s,o)))
+    const busy=o.buildUntil>s.time
+    if(busy) assemblePart(type==='hall'?{...o,height:1.52}:o,assemblyProgress(s,o),()=>paintPaving(s,o,connected))
+    else paintPaving(s,o,connected)
+    hitBox('obj:'+i,x+w/2,y+d/2,-.4,65,41,buildables[type][0],busy?workDetails(s,o):'Verkauf · '+mark(valueOf(s,o)))
+  }
+}
+
+function paintPaving(s,o,connected) {
+  const {x,y,w,d,type}=o
+  tile(x,y,.005,w,d,{path:'#f1ba52',road:'#636574',hall:'#fae9bb',dock:'#7c8f99'}[type])
+  if(type==='dock') {
+    block(x,y,0,w,d,.18,steel)
+    for(let j=0;j<10;j++) tile(x+j*.2,y+.8,.19,.2,.2,j%2?'#fabe24':ink,null)
+    for(const i of [0,1.9]) block(x+i,y,0,.1,.1,1.88,darkSteel)
+    block(x,y,1.88,2,.15,.25,green)
+    at(x+1,y,2,()=>dot(0,0,6,dockReady(s,o)?'#88db42':'#ef4927'))
+  }
+  if(type==='road') tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
+  if(type==='hall') {
+    if(!connected(x-1,y)) wall(x,y,1,-1,1.52,false)
+    if(!connected(x,y-1)) wall(x,y,1,1,1.52,false)
   }
 }
 
 function equipment(s,i,o) {
     const {x,y,w,d,type}=o
     if (o.raised||['path','road','hall','dock'].includes(type)) return
-    shade(x,y,w,d)
     const u=x+w/2, v=y+d/2
+    if(i>=0&&o.buildUntil>s.time&&o===s.objects[i]) {
+      assemblePart(o,assemblyProgress(s,o),()=>equipment(s,-1,o))
+      hitBox('obj:'+i,u,v,-.3,Math.max(70,(w+d)*34),planHeight(o)*unit+38,buildables[type][0],workDetails(s,o))
+      return
+    }
+    shade(x,y,w,d)
     const l=o.lineId&&s.lines.find(it=>it.id===o.lineId)
     switch(type) {
       case 'buffer': {
@@ -199,7 +210,7 @@ function equipment(s,i,o) {
         block(x,y,0,1,1,1.14,steel)
         face(x+.5,y+1,.63,1,()=>{
           dot(0,0,19,ink)
-          ctx.rotate(s.time*6)
+          if(!(o.buildUntil>s.time)) ctx.rotate(s.time*6)
           for(let j=0;j<4;j++) {
             oval(2,9,5,8,'#d7e8df')
             ctx.rotate(Math.PI/2)

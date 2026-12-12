@@ -102,7 +102,21 @@ def check(engine):
         page.mouse.click(*point(8, 8))
         page.locator('#orderPlan').click()
         assert js("state.money===434 && state.lines.length===1")
+        assert 'Im Bau' in page.locator('#win-object').inner_text()
+        assert js("state.time===0 && state.lines[0].buildUntil>0 && !connectedFans(state,true).length")
         page.locator('#win-object [data-action=close]').click()
+
+        # Inspect the painted press while it is half assembled, then check the handover after a reload.
+        js("for(let i=0;i<300;i++)tick(state);render(state)")
+        assert js("""()=>{
+            const i=state.objects.findIndex(o=>o.type==='press')
+            const hit=hits.find(h=>h.id==='obj:'+i)
+            return hit?.detail.includes('Im Bau')&&hit.detail.includes('45 %')&&state.lines[0].state==='Umbau'
+        }""")
+        capture('assembly')
+        js("state=deserialize(serialize(state));for(let i=0;i<400;i++)tick(state);render(state)")
+        assert js("!state.nextWork && !state.lines[0].buildUntil && connectedFans(state,true).length===1")
+        assert js("!hits.some(h=>h.id.startsWith('obj:')&&h.detail?.includes('Im Bau'))")
 
         # A new draft reflects the current year and research, even with no change in land holdings.
         js("state=startShift(state.identity);updateUI(true)")

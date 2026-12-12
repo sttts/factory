@@ -151,12 +151,12 @@ function validateState(s,fail) {
   for(const o of [s.job,s.nextOrder,s.purchase,...s.contracts]) if(o&&!product(o.product)) fail()
   s.fittings??=originalFurniture()
   if(Array.isArray(s.fittings)&&s.fittings.length===5) s.fittings.push(...originalFurniture().slice(5))
-  if(!validRemodel(s)) fail()
   const extra=count(s,'buffer')*rackSize
   if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=stages.cart.base+extra)) fail()
   if(!Number.isFinite(s.cart.load)||s.cart.load<0||s.cart.load>6) fail()
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
+  if(!validRemodel(s)) fail()
   validateVolumes(s,fail)
   validatePatents(s,fail)
   if(!validateVisits(s)) fail()

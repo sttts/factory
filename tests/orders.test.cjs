@@ -95,6 +95,8 @@ test('an auxiliary line can switch away from shipbuilding and afford a smaller b
     const line=s.lines[0]
     line.nextProduct=14
     tick(s)
+    if(line.state!=='Umbau'||s.purchase) throw Error('ordering during assembly')
+    for(let i=0;i<60*12&&line.buildUntil>s.time;i++) tick(s)
     const before=[line.state,line.remaining,!s.purchase]
     s.money=10.80
     s.materials[0]=1.33

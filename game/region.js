@@ -83,12 +83,7 @@ function worksBuilding(site,level) {
     block(0,y,2.8,5,1.14,.28,steel)
     for(let i=0;i<5;i++) tile(i+.055,y+.1,3.09,.89,.91,k===1?'#99d6df':'#acc1c5','#476171',1)
   }
-  for(let i=0;i<level;i++) {
-    const x=4.2-i*.94
-    block(x,.18,2.8,.56,.63,2.35,brick)
-    for(const z of [3.7,4.6,5.14]) block(x-.04,.14,z,.64,.71,.12,darkSteel)
-    tile(x+.07,.25,5.28,.4,.45,ink)
-  }
+  for(let i=0;i<level;i++) roofEquipment(i,false,1)
   const lift=site.product===14?.84:0
   for(const x of [.3,4.7]) block(x,3.35,3.1,.07,.07,1.05+lift,darkSteel)
   face(.02,3.54,4.04+lift,1,()=>{
@@ -101,12 +96,39 @@ function worksBuilding(site,level) {
   })
 }
 
+// Only the new chimney or rooftop ventilator grows. The previous halls continue working.
+function roofEquipment(i,vent,f) {
+  const x=vent?1.1+i*.76:4.2-i*.94
+  if(vent) {
+    block(x,-.04,2.83,.56,.58,.54*f,steel)
+    for(let k=0;k<4&&f>.2+k*.2;k++) block(x+.05,.54,2.92+k*.1,.46,.04,.034,darkSteel)
+  } else {
+    block(x,.18,2.8,.56,.63,2.35*f,brick)
+    for(const z of [3.7,4.6,5.14]) if(z<=2.81+2.35*f) block(x-.04,.14,z,.64,.71,.12,darkSteel)
+    if(f===1) tile(x+.07,.25,5.28,.4,.45,ink)
+  }
+  return x
+}
+function roofCrew(s,p,vent) {
+  const f=assemblyProgress(s,p)
+  const x=roofEquipment(p.level-1,vent,f)
+  if(vent) {
+    for(const a of [x-.6,x+.63]) block(a,.88,0,.06,.06,2.72,darkSteel)
+    block(x-.68,.45,2.54,1.56,.64,.1,wood)
+  }
+  craftsperson(s.time,x-.26,.85,vent?2.65:3.1,1,vent)
+  workSign(x,.5,vent?4.5:5.76,f,tr('Halle')+' '+p.level)
+}
 function drawPlant(s,p,x,y) {
   const site=sites[p.id]
-  at(x,y,0,()=>cached('works-'+p.id+'-'+p.level,-188,-184,440,440,()=>worksBuilding(site,p.level)))
+  const level=activeHalls(s,p)
+  at(x,y,0,()=>{
+    cached('works-'+p.id+'-'+level,-188,-184,440,440,()=>worksBuilding(site,level))
+    if(p.buildUntil>s.time) roofCrew(s,p,false)
+  })
   if(p.id===3) worksAnnex(s,p,x,y)
   else at(x,y,0,()=>cached('roof-'+p.id,-112,-221,258,245,()=>worksAnnex(s,p,0,0)))
-  if(p.open) for(let j=0;j<p.level;j++) {
+  if(p.open) for(let j=0;j<level;j++) {
     at(x+4.49-j*.94,y+.5,5.3,()=>{
       for(let i=0;i<8;i++) {
         const f=(i/8+s.time*.47+p.id*.13)%1
@@ -444,11 +466,7 @@ function worksShell(site,level) {
   for(const j of [1.3,4.3,7.4]) block(.21,j,0,.13,.15,2.78,trim)
   block(0,-.08,2.74,10,.79,.11,trim)
   block(-.08,.7,2.74,.79,7.3,.11,trim)
-  for(let i=0;i<level;i++) {
-    const x=1.1+i*.76
-    block(x,-.04,2.83,.56,.58,.54,steel)
-    for(let k=0;k<4;k++) block(x+.05,.54,2.92+k*.1,.46,.04,.034,darkSteel)
-  }
+  for(let i=0;i<level;i++) roofEquipment(i,true,1)
   block(3.64,-.02,2.81,.1,.1,.89,darkSteel)
   block(9.32,-.02,2.81,.1,.1,.89,darkSteel)
   face(3.35,.14,3.98,1,()=>{
@@ -744,7 +762,9 @@ function drawWorkshop(s,p,x,y) {
   const progress=p.owned?p.work:(t*site.lot/MONTH+.19*p.id)%1
   const color=['#9ce5df',site.color,'#264c4d']
   at(x,y,0,()=>{
-    cached('workshop-'+p.id+'-'+p.level,-352,-176,810,678,()=>worksShell(site,p.level),1.25)
+    const level=activeHalls(s,p)
+    cached('workshop-'+p.id+'-'+level,-352,-176,810,678,()=>worksShell(site,level),1.25)
+    if(p.buildUntil>s.time) roofCrew(s,p,true)
     sprite('werkbank',7.9,1.12,147,.73)
     const feed=p.stock[site.material]
     if(site.product===9) {
@@ -815,8 +835,9 @@ function drawShipyard(s,p,x,y) {
   const running=p.open&&(!p.owned||p.started)
   const t=running?s.time:0
   at(x,y,0,()=>{
-    cached('yard-office-'+p.level,-193,-214,436,467,()=>{
-      worksBuilding(site,p.level)
+    const level=activeHalls(s,p)
+    cached('yard-office-'+level,-193,-214,436,467,()=>{
+      worksBuilding(site,level)
       face(1.48,3.82,1.91,1,()=>{
         rect(0,0,33,40,site.color,ink,1.7,3)
         dot(17,9,4,null,'#fff8dd',2.6)
@@ -825,6 +846,7 @@ function drawShipyard(s,p,x,y) {
         line([8,15,25,15],'#fff8dd',2.6)
       })
     })
+    if(p.buildUntil>s.time) roofCrew(s,p,false)
     for(let i=0;i<3;i++) block(.22,4.01,.12*i,1.48,.61,.12,steel)
     person(2,1.95,4.21,t,-1,running?'repair':'idle',0,.5+.48*Math.cos(t*7))
     if(running&&Math.sin(t*4)>0) hotRivets(1.63,4.38,.46,t)

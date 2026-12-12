@@ -268,7 +268,7 @@ function drawYard(s,enqueue,sky) {
 
   stockPile(s,enqueue,depthAt)
   const {capital,gift,tier}=officeStatus(s)
-  yardEdges(enqueue,fenceGrade(capital),t)
+  yardEdges(s,enqueue,fenceGrade(capital))
   enqueue(-1,()=>{
     ctx.save()
     if(building||s.parcels.length&&camera.v<20) ctx.globalAlpha=.42
@@ -290,6 +290,12 @@ function drawYard(s,enqueue,sky) {
           line([0,-9,0,9],ink,3)
         })
         hitBox('press'+i,p.x+1,p.y+1,-.77,100,81,'Fundament · '+p.name,'Ersatz kaufen')
+        return
+      }
+      if(p.buildUntil>t&&!p.buildFrom) {
+        const f=assemblyProgress(s,p)
+        assemblePart(p,f,()=>drawPress(p,t,false,year(s),s.product))
+        hitBox('press'+i,p.x+1,p.y+1,-.82,134,204,p.name,workDetails(s,p))
         return
       }
       drawPress(p,t,!p.access&&!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=5),year(s),s.product)
@@ -338,7 +344,10 @@ function drawYard(s,enqueue,sky) {
       ctx.save()
       const behind=s.cart.x<5&&s.cart.x>3&&s.cart.y>=first-1&&s.cart.y<end
       if (onWall||building||behind&&!opening) ctx.globalAlpha=.35
-      cached('wall'+first+'-'+end+'-'+opening,u-18,v-128-(end-first)*dy,length+51,175+(end-first)*dy,()=>partition(first,end,opening))
+      const paint=()=>cached('wall'+first+'-'+end+'-'+opening,u-18,v-128-(end-first)*dy,length+51,175+(end-first)*dy,()=>partition(first,end,opening))
+      const door=opening&&s.doorWork?.find(o=>o.y===first)
+      if(door) assemblePart({x:5,y:first,w:1,d:1,type:'door'},assemblyProgress(s,door),paint)
+      else paint()
       ctx.restore()
     })
   }
@@ -347,7 +356,7 @@ function drawYard(s,enqueue,sky) {
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
   enqueue(19.99,()=>loadingCart(s))
-  if(s.remodel) drawWorksite(s,enqueue)
+  if(s.remodel||s.nextWork) drawWorksite(s,enqueue)
 
   const pickup=s.freight?.[0]
   if(pickup) {

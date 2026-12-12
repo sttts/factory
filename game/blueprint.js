@@ -25,7 +25,8 @@ function drawFittings(s,enqueue,tier) {
     const {x,y,w,d,type}=o
     if(!inDistrictView(x+w/2,y+d/2,300)) continue
     enqueue(depthAt(x,y)+(w+d)/2+(type==='office'?1.9:0),()=>{
-      paintFitting(s,o,tier)
+      if(o.buildUntil>s.time&&o===fixture) assemblePart(o,assemblyProgress(s,o),()=>paintFitting(s,o,tier))
+      else paintFitting(s,o,tier)
       if(type==='shed') hitBox('storage',x+1.9,y+1,-.68,217,134,'Lagerschuppen',s.stock[s.product]+' × '+products[s.product].material)
       if(type==='office') hitBox('office',x+1.4,y+1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(wealth(s))+' Firmenvermögen')
       if(type==='bench') hitBox('table'+(o.fixture-1),x+w/2,y+d/2,-.36,122,98,'Packtisch '+o.fixture,s.waiting+' ungepackt')
@@ -54,7 +55,7 @@ function partName(o) {
 }
 function planHeight(o) {
   if(!o.type||o.type==='press') return 2.82
-  return ({office:4.54,shed:3.3,boiler:2.7,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,dock:2.13,tree:2.75,wall:1.9,
+  return ({office:4.54,shed:3.3,boiler:2.7,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,door:1.9,dock:2.13,tree:2.75,wall:1.9,
     gate:2.06,pane:2.18,duct:.45,fence:.87,stack:2.58,buffer:1.6,fan:1.16,seat:.87})[o.type]||1.7
 }
 
@@ -216,33 +217,4 @@ function constructionPose(s,o) {
   const f=t*t*(3-2*t)
   const [x,y]=o.buildFrom
   return {...o,x:x+(o.x-x)*f,y:y+(o.y-y)*f}
-}
-
-function drawWorksite(s,enqueue) {
-  const {start,until,jobs}=s.remodel
-  const t=s.time-start,f=t/(until-start)
-  let crews=0
-  for(const [i,o] of jobs.entries()) {
-    const {x,y,w,d}=o
-    if(!inDistrictView(x,y,250)) continue
-    tile(x,y,.04,w,d,'#ffb84277','#c26d24',2)
-    if(crews++>6&&!o.from) continue
-    enqueue(depthAt(x+w,y+d)+.18,()=>{
-      for(let j=0;j<2;j++) {
-        const a=x+.1+j*(w-.2)
-        block(a,y+d,.02,.08,.08,.5,darkSteel)
-        at(a,y+d,.56,()=>dot(0,0,4,Math.sin(t*7+i)>0?'#fff39a':'#ed7733'))
-      }
-      for(let j=0;j<8;j++) block(x+w*j/8,y+d,.27,w/8,.075,.15,j%2?darkSteel:gold,ink,.5)
-      const u=x+w*.5,v=y+d+.32
-      person(7,u,v,s.time,-1,'repair',t*7,0,.5+.48*Math.sin(t*8))
-      if(Math.sin(t*8)>.7) at(u-.23,v-.15,.6,()=>{
-        for(let j=-2;j<3;j++) line([0,0,j*6,-15+Math.abs(j)*3],'#fff4a8',2)
-      })
-      at(u,v,1.43,()=>{
-        rect(-29,-5,58,10,'#24394a',ink,1.6,4)
-        rect(-27,-3,f*54,6,'#ffd04b',null,0,3)
-      })
-    })
-  }
 }

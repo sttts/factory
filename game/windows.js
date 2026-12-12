@@ -39,7 +39,7 @@ let selected=null, issue=0, personIndex=0, staffPage=0
 function pressPanel(s,index) {
   const p=s.presses[index]
   if(p.removed) return paragraph('Der Auftrag wartet auf eine neue Presse.')+button('Neue Presse · 160 M','tradePress',s.money<160)
-  return row(p.state,p.made+' / '+(s.job?.qty||p.made))+
+  return (p.buildUntil>s.time?paragraph(workDetails(s,p)):'')+row(p.state,p.made+' / '+(s.job?.qty||p.made))+
     row('Zustand',Math.ceil(p.health)+' %')+meter(p.health)+row('Auslastung',utilization(p)+' %')+
     row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+link('Materialfluss','production')+
     row('Ausschuss',p.scrap||0)+row('Bedienung',employee(s,index)?.name||'Unbesetzt')+
@@ -417,7 +417,7 @@ function panelText(id,s) {
     case 'production': return productionPanel(s)
     case 'overlays': return viewsPanel(s)
     case 'object': return !selected||!s.objects.includes(selected)?'Objekt verkauft.':
-      row(buildables[selected.type][0],dateAt(selected.age))+row('Zustand',Math.ceil(selected.health)+' %')+
+      (selected.buildUntil>s.time?paragraph(workDetails(s,selected)):'')+row(buildables[selected.type][0],dateAt(selected.age))+row('Zustand',Math.ceil(selected.health)+' %')+
       (selected.type==='press'||departments[selected.type]?row('Auslastung',utilization(selected)+' %')+link('Materialfluss','production'):'')+
       (selected.type==='dock'?choices(['Eingang','Versand','Beides'],selected.mode,'dock')+
         paragraph(dockReady(s,selected)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+

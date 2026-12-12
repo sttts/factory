@@ -232,8 +232,12 @@ function drawRail(s,enqueue,season) {
     })
     return
   }
-  for(let a=-112;a<8;a+=4) if(inDistrictView(a+2,y,211)) {
-    at(a,y,0,()=>cached('rail-track',-54,-37,278,178,trackSection,1.25))
+  const f=assemblyProgress(s,r)
+  const end=-12+20*Math.min(1,f*1.75)
+  for(let a=-112;a<end;a+=4) if(inDistrictView(a+2,y,211)) {
+    const track=()=>at(a,y,0,()=>cached('rail-track',-54,-37,278,178,trackSection,1.25))
+    if(a+4<=end) track()
+    else assemblePart({x:a,y:y-1.2,w:4,d:2.4,type:'road'},(end-a)/4,track)
   }
   const t=r.train
   if(t) {
@@ -256,7 +260,9 @@ function drawRail(s,enqueue,season) {
     at(a,y-b,0,()=>oval(16,6,w*.34,w*.12,'#42362e38',null))
     enqueue(depth-18,()=>districtTree(a,y-b,w,season))
   }
-  at(-10,y,0,()=>cached('rail-platform',-190,-60,1240,780,railPlatform,1.2))
+  const platform=()=>at(-10,y,0,()=>cached('rail-platform',-190,-60,1240,780,railPlatform,1.2))
+  if(f<.6) assemblePart({x:-10,y:y-2,w:25,d:6.5,type:'road'},f/.6,platform)
+  else platform()
   for(const a of [-.55,.55]) block(7.7,y+a-.08,.15,.23,.16,.71,darkSteel)
   block(7.71,y-.89,.77,.23,1.78,.21,red)
   enqueue(depth-13,()=>railSignal(-11,y-1.5,!t||t.elapsed<railRun))
@@ -267,11 +273,24 @@ function drawRail(s,enqueue,season) {
     const x=railStop-(i+1)*railPitch+2.25*Math.max(0,age-.45)
     if(x<11.63) enqueue(depth+x+2.35,()=>railPallet(x,y+2.35,.62,t.product))
   }
-  railHoist(t,enqueue,depth)
+  if(f<1) {
+    // Bridge assembly follows the track gang. Each leg retains its normal depth relative to the train.
+    const bridge={x:-.7,y:y-1.7,w:3.4,d:5.5,height:4}
+    railHoist(t,(z,paint)=>enqueue(z,()=>assemblePart(bridge,Math.max(0,2*f-1),paint)),depth)
+  } else railHoist(t,enqueue,depth)
+  if(f<1) enqueue(depth+end+.7,()=>craftsperson(s.time,end-.23,y+.93,.14,1,false))
   enqueue(depth+15,()=>{
-    at(10.4,y+1.28,0,()=>cached('freight-office',-156,-171,390,373,freightOffice))
-    const phase=s.time*1.5
-    person(7,6.8+2.21*Math.sin(phase*.51),y+3.82,s.time,Math.cos(phase*.51)<0?-1:1,'walk',phase*4,0,.32)
+    const office=()=>at(10.4,y+1.28,0,()=>cached('freight-office',-156,-171,390,373,freightOffice))
+    if(f<1) {
+      assemblePart({x:10.4,y:y+1.28,w:4.4,d:2.54,height:4.2},f,office)
+      craftsperson(s.time,10.48,y+3.8,.32,1,true,2)
+      craftsperson(s.time,1.6,y+3.96,.32,-1,true,1)
+      workSign(2,y+2,4.35,f,tr('Güterbahnhof'))
+    } else {
+      office()
+      const phase=s.time*1.5
+      person(7,6.8+2.21*Math.sin(phase*.51),y+3.82,s.time,Math.cos(phase*.51)<0?-1:1,'walk',phase*4,0,.32)
+    }
     hitBox('rail',12.5,y+2.5,-1,292,229,'Güterbahnhof',railStage(s,t))
     hitBox('rail',-2,y+2,-.25,369,141,'Gleisanschluss',railStage(s,t))
   })

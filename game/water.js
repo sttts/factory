@@ -12,9 +12,10 @@ function waterState() {
   return {well:false,dock:false,level:100,pollution:0,current:waterCounts(),last:waterCounts(),bill:0}
 }
 function hasDock(s) {return s.water.dock||siteOwned(s,9)}
-function buildDock(s) {
+function buildDock(s,seconds=16) {
   if(hasDock(s)||s.lost||s.money<dockCost||!s.skills.includes(14)) return false
   s.water.dock=true
+  startAssembly(s,s.water,seconds)
   s.assetValue+=dockCost
   book(s,-dockCost,'Baudock','capital',dockPoint)
   return true

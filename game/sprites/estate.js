@@ -2,13 +2,8 @@
 
 // A private garden fills the unbuildable corner between the western and northern plots.
 const estateSpot=[-9.75,-4,1.3]
-const estateThresholds=[1800,5500,18000,60000,250000]
 const estateStone=['#fff9de','#f6e2b6','#c7aa83']
 const estateSlate=['#8eb2ba','#426984','#25425b']
-function estateStage(s) {
-  const capital=wealth(s)
-  return estateThresholds.findLastIndex(amount=>capital>=amount)+1
-}
 function estateBounds(x,y) {
   return x>=-13.6&&x<=-6&&y>=-8&&y<=.2
 }
@@ -226,7 +221,7 @@ function estateRoses(x,y,w,d,seed) {
   }
 }
 
-function estateGarden(n,plan,winter) {
+function estateGarden(n,plan,winter,building=false) {
   const rand=randomStream(149)
   tile(0,0,.001,6.5,7,winter?'#dcebf1':'#9ab94b','#676438',1.8)
   for(let i=0;i<13;i++) tile(i*.5,0,.005,.5,7,i%2?'#f0fcda29':'#2e6a3a0c',null)
@@ -244,7 +239,7 @@ function estateGarden(n,plan,winter) {
     tile(x,y,.014,width,.334,n?'#f7d8ab':'#b0a18a',n?'#ab8669':'#836a52',.86)
     if(n>=2) tile(x+.11,y,.015,width-.22,.33,'#f8eaca',null)
   }
-  estateBuilding(n,plan)
+  if(!building) estateBuilding(n,plan)
   if(n<3) {
     for(let i=0;i<3;i++) {
       const x=.68+.56*i
@@ -344,14 +339,25 @@ function drawEstate(s,enqueue,sky) {
   const [x,y]=estateSpot
   if(!inDistrictView(x,y,344)) return
   const n=estateStage(s),plan=estatePlan(n),winter=sky.season===0,t=s.time
-  const key='estate-'+n+'-'+winter
+  const building=s.estate?.level===n&&s.estate.buildUntil>t
+  const key='estate-'+n+'-'+winter+'-'+building
   if(estateLayer!==key) {
     layers.delete(estateLayer)
     estateLayer=key
   }
   enqueue(depthAt(x,y),()=>{
     at(x-3.25,y-3.5,0,()=>{
-      cached(key,-302,-263,588,604,()=>estateGarden(n,plan,winter),1.6)
+      cached(key,-302,-263,588,604,()=>estateGarden(n,plan,winter,building),1.6)
+      if(building) {
+        const f=assemblyProgress(s,s.estate)
+        const {x,back,width,front,ridge}=plan
+        assemblePart({x,y:back,w:width,d:front-back,height:ridge},f,()=>estateBuilding(n,plan))
+        siteBarrier(2.6,front+.5,1.3,t)
+        craftsperson(t,x+.42,front+.18,0,1,false)
+        craftsperson(t,x+width-.19,front+.18,0,-1,false,2)
+        workSign(3.25,(front+back)/2,ridge+.42,f,tr('Anwesen'))
+        return
+      }
       const [u,v,h]=estateChimney(plan)
       at(u,v,h,()=>local(n?0:7,0,()=>engineSmoke(t,26,66,winter?.72:.36)))
       if(n<3) estateLaundry(t)

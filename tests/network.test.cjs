@@ -95,6 +95,8 @@ test('intermediate work requires staff and supplies a downstream machine before 
     for(let i=0;i<60*61;i++)tick(s)
     addBuilding(s,stamp);addBuilding(s,join)
     tick(s)
+    if(!s.objects.every(o=>o.status==='Umbau')) throw Error('missing assembly')
+    for(let i=0;i<60*12;i++) tick(s)
     const idle=s.objects.every(o=>o.status==='Personal fehlt')
     for(let i=0;i<2;i++){s.applicants[0].job='Fertigung';hire(s,0)}
     s.network.buyParts=false

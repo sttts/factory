@@ -183,8 +183,7 @@ function inspectionAction(s,command,arg,win) {
   } else if(arg==='fence') {
     const plan=safetyFence(s)
     if(!plan||s.money<plan.cost||protection(s)>=3) return true
-    const point=equipmentPoint(plan.cells.at(-1))
-    for(const o of plan.cells) addBuilding(s,o,point)
+    buildRow(s,plan.cells)
     focusInspection(s,'Gefahren',win.isConnected)
     announce(s,'Die Staplerspur ist gesichert.')
   } else if(arg==='area'||['fan','duct','stack','treatment'].includes(arg)) {

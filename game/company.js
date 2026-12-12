@@ -203,6 +203,23 @@ const tributes=[
     headline:'Belegschaft vergoldet den Chef mitsamt der ersten Dose',
     quote:'Die Dose in seiner Hand ist aus purem Gold. Laut Buchhaltung war das unsere teuerste Verpackung.'}
 ]
+const estateThresholds=[1800,5500,18000,60000,250000]
+function estateStage(s,capital=wealth(s)) {
+  return estateThresholds.findLastIndex(amount=>capital>=amount)+1
+}
+
+// Completed extensions can reappear after a loss without a second construction ceremony.
+function checkLandmarks(s) {
+  const capital=wealth(s)
+  function upgrade(key,level) {
+    if(!s[key]) s[key]={level}
+    if(level<=s[key].level) return
+    s[key]={level}
+    startAssembly(s,s[key],16)
+  }
+  upgrade('estate',estateStage(s,capital))
+  upgrade('perimeter',fenceGrade(capital))
+}
 const tributeMood=60
 const tributeSquare={x:0,y:12}
 function tributeLocation(s) {
@@ -315,10 +332,16 @@ function buildingIssue(s,o,ignore) {
   return ''
 }
 
-function addBuilding(s,o,point=equipmentPoint(o)) {
+function addBuilding(s,o,point=equipmentPoint(o),delay=0) {
   if(buildingIssue(s,o)) return false
   if(o.type==='door') return buildDoor(s,o.y)
-  return installBuilding(s,o,point)
+  orderBuilding(s,o,point,delay)
+  return true
+}
+function orderBuilding(s,o,point,delay) {
+  const placed=installBuilding(s,o,point)
+  startAssembly(s,placed,delay+buildSeconds(o),delay)
+  return placed
 }
 function installBuilding(s,o,point) {
   book(s,-o.cost,buildables[o.type][0],'capital',point)
@@ -326,9 +349,10 @@ function installBuilding(s,o,point) {
   if(o.type==='dock') o.mode='Eingang'
   if(o.type==='well') s.water.well=true
   if(o.type==='buffer') o.station=rackDestination(s,o,o.station)?.id
-  s.objects.push({...o,age:s.month,health:100})
+  const placed={...o,age:s.month,health:100}
+  s.objects.push(placed)
   s.revision++
-  return true
+  return placed
 }
 function valueOf(s,o) {
   if(o.type==='tree') return 0

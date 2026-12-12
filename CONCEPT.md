@@ -132,6 +132,10 @@ Der **Probelauf** vergleicht zwei Kopien des Betriebs über einen Spielmonat, mi
 
 **Umbau beauftragen** löst die Zahlung aus. Monteure sperren die Baustelle ab und rücken die Anlagen um. Während der Arbeiten ruhen betroffene Stationen. Laufende Bauarbeiten werden mit der Partie gespeichert. Der unbestätigte Entwurf ist flüchtig.
 
+Auch ein einzelner Kauf hinterlässt eine sichtbare **Baustelle**. Der Umriss zeigt, was dort entsteht. Bei einer Presse montieren zwei Mechaniker erst den Sockel, dann das Gehäuse und das Schwungrad. Bei Wegen und Zäunen rückt die Kolonne Feld für Feld vor. Am Hafen wachsen die Stege ins Wasser, am Bahnhof werden die Gleise verlegt. Auch beim Ausbau einer weiteren Fabrik, am Chefhaus und vor der Enthüllung einer Statue ist der Bautrupp zu sehen.
+
+Das Bauschild zeigt Ziel und Fortschritt. In der Objektansicht stehen Prozent und Restzeit. Bei normalem Tempo dauert ein Wegfeld vier Sekunden, eine Presse elf. Mit der Spieluhr pausieren die Arbeiten. Der Kaufpreis wird einmal bei Auftragserteilung gebucht und der Platz sofort reserviert. Neue Fertigungsmaschinen, Linien und Absaugungen gehen nach der Montage in Betrieb. Wege, Lagerplätze und Sicherheitsmaßnahmen zählen ab der Bestellung.
+
 ### Die Leute finden ihren eigenen Weg
 
 Jede Person hat einen Namen, eine Schicht, einen aktuellen Auftrag und ein Ziel. Wer Material holen soll, sucht einen begehbaren Weg zum Lager, nimmt die Ware auf und bringt sie tatsächlich zur Maschine. Ein Wagen braucht mehr Platz als eine Person. Ein Stapler kann durch ein Hallentor fahren, durch die Tür zur Buchhaltung passt er zum Glück nicht.

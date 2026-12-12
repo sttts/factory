@@ -49,6 +49,7 @@ Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 f
 | Nachsehen | Maus über ein Objekt bewegen und für die Details klicken. Fenster an der Titelleiste verschieben. |
 | Bauen | Werkzeug auswählen und auf eine Kachel klicken. Für Wege, Straßen, Zäune, Wände und Hallenboden ziehen. R dreht. |
 | Konstruktion | Unten links **Konstruktion** öffnen. Objekt markieren, **Versetzen** wählen und den neuen Standort anklicken. Die Teilematrix öffnet sich über **Bauteile**. |
+| Baustellen | Die gelben Balken zeigen den Baufortschritt. Klicke eine Maschine an, um die Restzeit zu sehen. Bei Pause ruhen auch die Bauarbeiten. |
 | Entwurf prüfen | **Rückgängig** oder Strg+Z bzw. ⌘Z nimmt einen Schritt zurück. **Problem zeigen** springt zur betroffenen Stelle. **Probelauf** vergleicht zwei Kopien der Fabrik. **Umbau beauftragen** bezahlt den gesamten Auftrag. |
 | Abbrechen | Esc beendet den Bau oder schließt ein normales Fenster. Ein angefangener Entwurf bleibt bis zum ausdrücklichen Verwerfen erhalten. Bei einer Pflichtentscheidung wartet das Spiel auf deine Antwort. |
 | Werkgespräche | Auf eine Sprechblase tippen oder unter **Belegschaft → Werkgespräche** die letzten zwölf Gespräche nachlesen. Ein Porträt öffnet die zugehörige Personalakte. |

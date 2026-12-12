@@ -1,5 +1,59 @@
 'use strict'
 
+// All assembly times are in simulation seconds, including the stagger along a painted row.
+function buildSeconds(o) {
+  if(o.raised) return 4
+  if(strokes.includes(o.type)) return ['path','road'].includes(o.type)?4:6
+  if(!o.type||departments[o.type]||o.type==='press'||o.type==='stack') return 11
+  return 7
+}
+function startAssembly(s,o,duration,delay=0) {
+  if(!duration) return
+  o.buildStart=s.time+delay
+  o.buildUntil=s.time+duration
+  s.nextWork=Math.min(s.nextWork??Infinity,o.buildUntil)
+}
+function assemblyProgress(s,o) {
+  if(!(o.buildUntil>s.time)) return 1
+  const start=o.buildStart??s.remodel?.start??s.time
+  return Math.max(0,(s.time-start)/(o.buildUntil-start))
+}
+
+// Each team lays a short stretch in order. Longer rows get several teams in parallel.
+function buildRow(s,cells) {
+  const point=equipmentPoint(cells.at(-1))
+  for(const [i,o] of cells.entries()) addBuilding(s,o,point,i%8)
+}
+
+function constructionParts(s) {
+  return [...s.presses,...s.lines,...s.objects,...s.fittings,...(s.doorWork||[]),...allPlants(s),s.water,s.rail,s.estate,s.perimeter].filter(Boolean)
+}
+
+// Only visit the site list on a handover, preserving overlapping orders and older saves.
+function finishWork(s) {
+  const remodel=s.remodel&&s.time>=s.remodel.until
+  if(!remodel&&!(s.time>=s.nextWork)) return
+  delete s.nextWork
+  for(const o of constructionParts(s)) {
+    if(o.buildUntil>s.time) s.nextWork=Math.min(s.nextWork??Infinity,o.buildUntil)
+    else if(o.buildUntil!==undefined) {
+      // Reassign operators at delivery without invalidating the cached walking routes.
+      if(departments[o.type]) delete mapOf(s).shift
+      delete o.buildStart
+      delete o.buildUntil
+      delete o.buildFrom
+    }
+  }
+  if(s.doorWork) {
+    s.doorWork=s.doorWork.filter(o=>o.buildUntil)
+    if(!s.doorWork.length) delete s.doorWork
+  }
+  if(remodel) {
+    delete s.remodel
+    announce(s,'Umbau abgeschlossen.')
+  }
+}
+
 // A draft owns only the changing floor plan. The clock, workers and ledger stay on the live game.
 function newRemodel(s) {
   const draft={...s,design:true,money:Infinity,objects:s.objects.map((o,lot)=>({...o,lot})),presses:s.presses.map(p=>({...p})),fittings:s.fittings.map(o=>({...o}))}
@@ -130,7 +184,8 @@ function remodelingChanges(plan) {
   const felled=(d.felled||[]).slice(s.felled?.length||0)
   const fees=felled.length*2+moves.reduce((n,m)=>n+m.fee,0)+(gaps.length+openings.length)*4
   const cost=purchase+fees-resale
-  const duration=Math.min(28,4+3*moves.length+Math.ceil((sales.length+added.length+doorsAdded.length+gaps.length)/2)+(rail||harbor?10:0))
+  const work=4+3*moves.length+Math.ceil((sales.length+added.length+doorsAdded.length+gaps.length)/2)
+  const duration=Math.max(...added.map(buildSeconds),Math.min(28,work+(rail||harbor?12:0)))
   const empty=!purchase&&!fees&&!sales.length&&!lines.length
   return {felled,openings,moves,sales,added,doorsAdded,gaps,land,rail,harbor,lines,purchase,fees,resale,cost,duration,empty}
 }
@@ -218,13 +273,13 @@ function applyRemodel(s,d,q,site=true) {
   const jobs=[]
   const originals=[...s.objects]
   const byDraft=new Map(d.objects.map(o=>[o,originals[o.lot]]))
-  const job=(o,from)=>{
+  const job=(o,from,delay=0)=>{
     const {x,y,w=2,d=2,type='press'}=o
     jobs.push({x,y,w,d,type})
     if(site) {
-      o.buildUntil=until
+      startAssembly(s,o,q.duration,delay)
       if(from) o.buildFrom=from
-      if(o.lineId) s.lines.find(l=>l.id===o.lineId).buildUntil=until
+      if(o.lineId) holdLine(s.lines.find(l=>l.id===o.lineId),until)
     }
   }
   for(const {i,before} of q.sales) {
@@ -232,10 +287,11 @@ function applyRemodel(s,d,q,site=true) {
     jobs.push({x:before.x,y:before.y,w:before.w,d:before.d,type:before.type,removed:true})
   }
   for(const i of q.land) buyPlot(s,i)
-  if(q.rail) buildRail(s)
-  if(q.harbor) buildDock(s)
+  const duration=site?q.duration:0
+  if(q.rail) buildRail(s,Math.min(duration,railRun))
+  if(q.harbor) buildDock(s,duration)
   for(const y of q.doorsAdded) {
-    buildDoor(s,y)
+    buildDoor(s,y,duration)
     jobs.push({x:5,y,w:1,d:1,type:'door'})
   }
   for(const k of q.felled) {
@@ -273,18 +329,20 @@ function applyRemodel(s,d,q,site=true) {
   for(const [i,points] of q.furnitureAccess.entries()) if(points) Object.assign(s.fittings[i],points)
   if(q.moves.some(m=>m.before.fixture!==undefined||!m.before.type)||q.gaps.length||q.openings.length) s.remodeled=true
   s.cart.pickup=0
+  let run=0,last
   for(const o of q.added) {
     const item={...o}
     delete item.lineId
-    installBuilding(s,item,equipmentPoint(o))
-    const placed=s.objects.at(-1)
+    const placed=installBuilding(s,item,equipmentPoint(o))
     byDraft.set(o,placed)
-    job(placed)
+    run=strokes.includes(o.type)&&o.type===last?(run+1)%8:0
+    last=o.type
+    job(placed,null,run*q.duration/14)
   }
   for(const l of q.lines) {
     const pair=['press','bench'].map(type=>byDraft.get(d.objects.find(o=>o.type===type&&o.lineId===l.id)))
     commission(s,...pair)
-    if(site) s.lines.at(-1).buildUntil=until
+    if(site) holdLine(s.lines.at(-1),until)
   }
   s.revision++
   if(site&&jobs.length) s.remodel={start:s.time,until,jobs}
@@ -313,6 +371,16 @@ function validRemodel(s) {
   if(s.presses.some(p=>p.access&&!point(p.access))) return false
   if(s.cart.pickup&&!(s.cart.pickup===1&&cartStops(s).length===2)) return false
   if([...s.objects,...s.presses,...s.fittings].some(o=>o.buildFrom&&!point(o.buildFrom))) return false
+  if(s.doorWork!==undefined&&(!Array.isArray(s.doorWork)||s.doorWork.length>doors.length||
+      s.doorWork.some(o=>!o||!s.doors.includes(o.y)||!Number.isFinite(o.buildUntil)))) return false
+  if(s.nextWork!==undefined&&!Number.isFinite(s.nextWork)) return false
+  for(const [o,max] of [[s.estate,estateThresholds.length],[s.perimeter,fences.length-1]]) {
+    if(o!==undefined&&(!Number.isInteger(o?.level)||o.level<0||o.level>max)) return false
+  }
+  for(const o of constructionParts(s)) {
+    if(o.buildUntil!==undefined&&!Number.isFinite(o.buildUntil)) return false
+    if(o.buildStart!==undefined&&(!Number.isFinite(o.buildStart)||!(o.buildUntil>o.buildStart))) return false
+  }
   const site=s.remodel
   if(!site) return true
   return Number.isFinite(site.start)&&site.start<=s.time&&Number.isFinite(site.until)&&site.until>site.start&&

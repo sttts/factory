@@ -133,18 +133,24 @@ function dockConstruction(s) {
       ctx.fillText((hasDock(s)?'':'＋ ')+text,0,5)
     })
   } else {
+    const f=assemblyProgress(s,s.water)
+    const length=.59+3.74*Math.min(1,f*1.65)
     for(const x of [-6.25,-3.69]) {
-      block(x,24,0,.55,4.33,.49,wood)
-      for(let i=0;i<18;i++) tile(x,24.06+i*.23,.51,.55,.21,'#e2af6e','#875032',.85)
-      for(const y of [24.42,26.4,28.03]) block(x+.15,y,0,.21,.21,.85,darkSteel)
+      block(x,24,0,.55,length,.49,wood)
+      for(let i=0;i<18&&.27+i*.23<=length;i++) tile(x,24.06+i*.23,.51,.55,.21,'#e2af6e','#875032',.85)
+      for(const y of [24.42,26.4,28.03]) if(y<24+length) block(x+.15,y,0,.21,.21,.85,darkSteel)
     }
-    block(-4.85,24.23,.25,.23,3.84,.24,red)
-    for(let i=0;i<7;i++) {
+    if(f<1) {
+      craftsperson(t,-5.98,23.76+length,.53,1,false)
+      craftsperson(t,-3.42,23.76+length,.53,-1,true,2)
+      workSign(-4.7,25.9,2.4,f,tr('Baudock'))
+    }
+    if(f>.6) block(-4.85,24.23,.25,.23,3.84,.24,red)
+    for(let i=0;i<7&&f>.6+i*.055;i++) {
       const y=24.36+i*.56,w=.55+.3*Math.sin(i*.62)
       limb([...iso(-4.74-w,y,1.58),...iso(-4.74-.64*w,y,.61),...iso(-4.74,y,.45),...iso(-4.74+.64*w,y,.61),...iso(-4.74+w,y,1.58)],'#ac6446',4.4)
     }
-    person(7,-3.43,26.38,t,-1,'repair',0,.52+.43*Math.cos(t*7),.53)
-    if(Math.cos(t*3)>.15) hotRivets(-3.85,26.36,1.13,t)
+    if(f===1) craftsperson(t,-3.43,26.38,.53,-1,true)
   }
   hitBox('water',-4.68,26.23,-1.45,180,167,'Baudock','Hafen & Umwelt')
 }

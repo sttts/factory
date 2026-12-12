@@ -16,7 +16,7 @@ function startShift(identity) {
   }))
   const s = {
     ...company(), ...newStaff(), ...workshopState(),
-    time: 0, presses, doors: new Set([5]), chatting: false,
+    time: 0, estate:{level:0}, perimeter:{level:0}, presses, doors: new Set([5]), chatting: false,
     cart: {x: 4, y: 5, next: null, load: 0, distance: 0, waits: 0, stopped: false, heading: 1},
     waiting: 0, packing: 0, packed: 0, delivered: 0, lift: {load: 0, progress: 0},
     atLift:0, toLift:0, boxes:18, feeder:{product:0,qty:0},
@@ -61,9 +61,15 @@ function route(s, start, end) {
   return []
 }
 
-function buildDoor(s, y) {
+function buildDoor(s,y,seconds=6) {
   if (s.lost || !doors.includes(y) || s.doors.has(y) || s.gaps?.includes(y) || s.money < DOOR_COST) return false
   s.doors.add(y)
+  if(seconds) {
+    const door={y}
+    startAssembly(s,door,seconds)
+    s.doorWork??=[]
+    s.doorWork.push(door)
+  }
   s.revision++
   book(s,-DOOR_COST,"Durchgang","capital",[wallX+.2,y+.5,1])
   s.assetValue+=DOOR_COST
@@ -256,14 +262,7 @@ function tick(s, dt = step) {
   if (s.lost) return
   const before=s.time
   s.time+=dt
-  if(s.remodel&&s.time>=s.remodel.until) {
-    for(const o of [...s.presses,...s.lines,...s.objects,...s.fittings]) {
-      delete o.buildUntil
-      delete o.buildFrom
-    }
-    delete s.remodel
-    announce(s,'Umbau abgeschlossen.')
-  }
+  finishWork(s)
   if (s.time>=(s.month+1)*MONTH) monthEnd(s)
   if (s.incident&&s.incident.until<=s.time) {
     s.incident=null
@@ -291,6 +290,7 @@ function tick(s, dt = step) {
   ship(s,dt)
   sampleProduction(s,dt)
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)
+  if(Math.floor(s.time)!==Math.floor(before)) checkLandmarks(s)
 }
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.
@@ -305,7 +305,8 @@ function tradePress(s,p) {
     s.assetValue+=160
     p.health=100
     p.removed=false
-    p.state='Bereit'
+    startAssembly(s,p,buildSeconds(p))
+    p.state='Umbau'
   } else {
     book(s,pressResale(p),'Verkauf · '+p.name,'capital',equipmentPoint(p))
     s.assetValue-=160

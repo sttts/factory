@@ -73,12 +73,22 @@ function monument(s,gift,x,y,tier,target='office',scale=1) {
   if(!img.naturalWidth) return
   const h=width*img.naturalHeight/img.naturalWidth
   const r=width*.44+(tier>=16?7:0)+(tier===18?10:0)
+  const age=s.time-s.month*MONTH
+  const newGift=target==='office'&&s.news[0].tribute===art&&age>=0
+  const building=newGift&&age<8
   at(x,y,0,()=>{
     ctx.scale(scale,scale)
     cached('plinth-'+art+'-'+Math.max(15,tier),-r-3,-r*.55-12,2*r+28,r*1.15+24,
       ()=>pedestal(r,tier>=16,tier===18),2.5)
     oval(0,-7,width*.365,width*.15,'#2c232581',null)
-    local(0,-8,()=>sprite(art,0,0,width,.91))
+    const show=()=>local(0,-8,()=>sprite(art,0,0,width,.91))
+    if(building) {
+      assemblePart({x:-.5,y:-.5,w:1,d:1,height:h/unit},age/8,show)
+      craftsperson(s.time,.4,.91,0,1,false)
+      workSign(0,0,h/unit+.3,age/8,tr(gift.name))
+      return
+    }
+    show()
 
     // Fine engraving follows the brass oval on each individual artwork.
     const [u,v]=art==='chef-stein'?[-.1,0]:art==='chef-kupfer'?[-.105,-.011]:[-.045,-.019]
@@ -90,8 +100,7 @@ function monument(s,gift,x,y,tier,target='office',scale=1) {
     if(art==='chef-gold') glint(-width*.322,-8-h*.872,s.time+1.6)
     if(tier===18) coinFountain(s.time,r)
 
-    const age=s.time-s.month*MONTH
-    if(target==='office'&&s.news[0].tribute===art&&age>=0&&age<6.5) unveiling(age,h)
+    if(newGift&&age<14.5) unveiling(age-8,h)
   })
   hitBox(target,x,y,-r*.45*scale/unit,width*.73*scale,(h*.93+r*.45+8)*scale,gift.name,'Gestiftet von der Belegschaft')
 }

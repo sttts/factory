@@ -106,6 +106,7 @@ function assignDepartments(s,m) {
   for(const line of s.lines) for(const spot of line.points) if(spot) reserved.add(cell(...spot))
   for(const o of machines) {
     delete o.operator
+    if(o.buildUntil>s.time) continue
     if(o.stopped) {o.status='Ausgeschaltet';continue}
     const spot=workSpots(m,o,reserved)[0]
     if(!spot) {o.status='Zugang fehlt';continue}
@@ -153,8 +154,8 @@ function runDepartments(s,dt) {
 }
 
 function applyUpgrades(s) {
-  if(s.objects.some(o=>o.type==='conveyor'&&closeToTable(s,o))) s.packSpeed*=1.3
-  if(s.objects.some(o=>o.type==='crane'&&o.y>=11&&o.y<=12)) s.liftSpeed*=1.25
+  if(s.objects.some(o=>o.type==='conveyor'&&!(o.buildUntil>s.time)&&closeToTable(s,o))) s.packSpeed*=1.3
+  if(s.objects.some(o=>o.type==='crane'&&!(o.buildUntil>s.time)&&o.y>=11&&o.y<=12)) s.liftSpeed*=1.25
   if(hasTech(s,14)) s.travel*=1.15
   if(hasTech(s,16)) s.packSpeed*=1.25
   applyPatentSpeeds(s)

@@ -17,12 +17,13 @@ function railValue(s) {
   return t?railInbound(s)*products[t.product].cost:0
 }
 
-function buildRail(s) {
+function buildRail(s,seconds=14) {
   if(s.rail||s.lost||!hasTech(s,railTech)||s.money<railCost) return false
   s.rail={product:s.product,cars:2,auto:false,train:null,received:0}
+  startAssembly(s,s.rail,seconds)
   s.assetValue+=railCost
   book(s,-railCost,'Gleisanschluss','capital',railDesk)
-  announce(s,'Der Güterbahnhof ist eröffnet. Der erste Zug kann bestellt werden.')
+  announce(s,'Güterbahnhof · Im Bau')
   return true
 }
 
@@ -125,7 +126,7 @@ function railPanel(s) {
     row('Gleis frei in',Math.ceil(railDuration(t)-t.elapsed)+' s'):''
   const {qty,cost,saving,issue}=railQuote(s)
   const choices=s.skills.map(i=>button(products[i].material,'railMaterial:'+i,r.product===i))
-  return row('Güterbahnhof',railStage(s,t))+details+view+'<hr>'+
+  return row('Güterbahnhof',r.buildUntil>s.time?workDetails(s,r):railStage(s,t))+details+view+'<hr>'+
     row(vendors[s.vendor],s.available[r.product]+' × '+products[r.product].material)+
     group(...choices)+row('Freie Lagerplätze',stock.free+' / '+stock.capacity)+
     group(...[1,2,3].map(n=>button(n+' × '+railLoad,'railCars:'+n,r.cars===n)))+

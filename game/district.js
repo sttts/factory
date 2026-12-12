@@ -239,8 +239,10 @@ function plantPanel(s,p) {
   const chain=final?'<div class="siteLine" style="border-color:'+site.color+'">'+row('Rohstoff',products[m].material)+
     machines.map(type=>row(departments[type][0],departments[type][3])).join('')+
     row('Endmontage',products[m].name)+button('Produkt im Labor','catalog:'+site.product)+'</div>':''
-  const info=row('Produkt',final?products[m].name:products[m].material)+row('Monatliche Kapazität',site.lot*p.level+' Stück')+
-    row('Fixkosten',mark(p.open?site.fee*p.level:1)+' / Monat')
+  const expansion=p.buildUntil>s.time?row('Halle '+p.level,workDetails(s,p)):
+    p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.')
+  const info=row('Produkt',final?products[m].name:products[m].material)+row('Monatliche Kapazität',site.lot*activeHalls(s,p)+' Stück')+
+    row('Fixkosten',mark(p.open?site.fee*activeHalls(s,p):1)+' / Monat')
   const inventory=p.stock.map((qty,i)=>qty?row(products[i].material+' × '+qty,button('Verkaufen · '+mark(depotProceeds(s,i,qty)),'depotSale:'+i)):'').join('')
   if(p.owned&&final) {
     const sale=plantSale(s,p)
@@ -259,13 +261,13 @@ function plantPanel(s,p) {
       paragraph('Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.')+
       info+row('Zukauf je Stück',unitMark(s.materials[m]))+row('Bearbeitung',unitMark(plantUnitFee(m)))+
       row('Zuletzt gefertigt',p.output)+row('Verkaufte Stücke',p.sold)+row(sites[p.id]?'Seit Übernahme':'Seit Eröffnung',unitMark(p.net))+
-      (p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.'))+
+      expansion+
       chain+group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))+inventory
   }
   if(p.owned) return intro+info+row('Zuletzt gefertigt',p.output)+row('Seit Übernahme',mark(p.net))+
     group(button('Transport planen','shipFrom:'+p.id),button(p.open?'Stilllegen':'Anfahren','runPlant'),button((p.wholesale?'✓ ':'')+'Überschüsse verkaufen','wholesale'))+
     paragraph('Automatik verkauft den Bestand über '+site.lot+' Stück. '+(m?'Angeliefertes Weißblech spart je 0,92 M.':''))+
-    (inventory||paragraph('Das Lager ist leer.'))+(p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.'))+
+    (inventory||paragraph('Das Lager ist leer.'))+expansion+
     group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
   return intro+info+chain+row(holding(p)?'Restanteile':'Richtpreis',mark(remainingPrice(p)))+
     row('Materialkosten pro Stück',unitMark(final?s.materials[m]:products[m].cost*.56))+

@@ -200,7 +200,7 @@ function waterPanel(s) {
     row('Rauch gefiltert',m.filtered+' / '+m.smoke)+
     row('Laufende Kosten',unitMark(waterCost(m,y)))+row('Vormonat',unitMark(w.bill))+
     group(...buttons)+'<small>'+law+' · '+waterNews[law]+'</small>'+
-    '<hr>'+row('Baudock',hasDock(s)?'Vorhanden':mark(dockCost))+
+    '<hr>'+row('Baudock',w.buildUntil>s.time?workDetails(s,w):hasDock(s)?'Vorhanden':mark(dockCost))+
     group(hasDock(s)?'':s.skills.includes(14)?button('Baudock bauen','buildDock',s.money<dockCost):button('Küstenfrachter · Labor','catalog:14'),
       button('Anker & Kiel','visit:9'),button('Schifffahrt','sector:sea'))
 }

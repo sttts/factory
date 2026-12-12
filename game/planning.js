@@ -141,16 +141,27 @@ function installedPipes(s) {
   const grid=new Map(parts.map(o=>[cell(o.x,o.y),o]))
   const {serving}=exhaustMap(s,climateSources(s))
   for(const o of parts) {
-    if(o.type==='fan') {
+    const progress=assemblyProgress(s,o)
+    if(o.type==='fan'&&progress>.83) {
       const source=serving.get(o)||intakeSource(s,o)
       if(source) intakeHose(o,source)
       pipe([...joint(o,1.05),...joint(o)],5)
     }
     for(const [a,b] of [[1,0],[0,1]]) {
       const next=grid.get(cell(o.x+a,o.y+b))
-      if(next&&(o.raised||next.raised||o.type==='fan'||next.type==='fan')) drawConnection(s,[o,next],false)
+      if(!next||!(o.raised||next.raised||o.type==='fan'||next.type==='fan')) continue
+      const length=Math.min(1,1.35*Math.min(progress,assemblyProgress(s,next)))
+      if(length===1) drawConnection(s,[o,next],false)
+      else {
+        const [u,v]=joint(o),[x,y]=joint(next)
+        ctx.save()
+        ctx.setLineDash([5,4])
+        line([u,v,x,y],'#ffbc47',3)
+        ctx.restore()
+        if(length) pipe([u,v,u+(x-u)*length,v+(y-v)*length],5)
+      }
     }
-    if(o.raised) {
+    if(o.raised&&progress>.65) {
       const [u,v]=joint(o)
       oval(u,v,6,5,'#bbd6dc',ink,1.3)
       hitBox('obj:'+s.objects.indexOf(o),o.x+.5,o.y+.5,1.82,24,24,buildables.duct[0],tr('Abluft'))

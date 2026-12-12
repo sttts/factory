@@ -79,7 +79,7 @@ function inbound(s,to,material) {
 function depotSpace(s,id) {
   if(!id) return storage(s).free
   const p=plantAt(s,id)
-  return 90*p.level-(p.finished||0)-(p.started?1:0)-p.stock.reduce((sum,n)=>sum+n,0)-inbound(s,id)
+  return 90*activeHalls(s,p)-(p.finished||0)-(p.started?1:0)-p.stock.reduce((sum,n)=>sum+n,0)-inbound(s,id)
 }
 
 // Keep the stock on the truck in the balance sheet until somebody unloads it.
@@ -123,14 +123,18 @@ function answerOffer(s,p) {
   announce(s,site.name+' gehört uns. '+site.owner+' übergibt die Schlüssel. Jetzt Werksverkehr einrichten.')
 }
 
+function activeHalls(s,p) {
+  return p.level-Number(p.buildUntil>s.time)
+}
 function enlargePlant(s,p) {
-  if(!p?.owned||p.level>=3) return
+  if(!p?.owned||p.level>=3||p.buildUntil>s.time) return
   const cost=siteFor(p).base*p.level
   if(s.money<cost) return
   book(s,-cost,'Neue Halle · '+siteFor(p).name,'capital',plantPoint(p.id))
   s.assetValue+=cost
   p.level++
-  announce(s,siteFor(p).name+' eröffnet Halle '+p.level+'.')
+  startAssembly(s,p,16)
+  announce(s,siteFor(p).name+' · Im Bau')
 }
 
 function sellDepot(s,id,m,qty) {
@@ -179,7 +183,7 @@ function startWorkshop(s,p,site) {
 function runWorkshop(s,p,site,dt) {
   if(!p.open) return
   if(!p.started&&!startWorkshop(s,p,site)) return
-  p.work+=dt*site.lot*p.level/MONTH
+  p.work+=dt*site.lot*activeHalls(s,p)/MONTH
   if(p.work<1-1e-9) return
   p.work=Math.max(0,p.work-1)
   p.started=false
@@ -195,7 +199,7 @@ function closeWorkshop(s,p,site) {
   p.completed=0
   p.nextSales=plantDemand(s,p)
   if(p.wholesale) sellFinished(s,p)
-  const fee=p.open?site.fee*p.level:1
+  const fee=p.open?site.fee*activeHalls(s,p):1
   p.net-=fee
   book(s,-fee,site.name+' · Fixkosten','expense',plantPoint(p.id))
 }
@@ -211,8 +215,8 @@ function operatePlant(s,p) {
     return
   }
   if(site.product!==undefined) return
-  const fee=p.open?site.fee*p.level:1
-  const capacity=p.open?site.lot*p.level:0
+  const fee=p.open?site.fee*activeHalls(s,p):1
+  const capacity=p.open?site.lot*activeHalls(s,p):0
   let qty=Math.min(capacity,depotSpace(s,p.id)+(m?Math.min(capacity,p.stock[0]):0))
   const metal=m?Math.min(qty,p.stock[0]):0
   const price=Math.max(.4,products[m].cost*.56)

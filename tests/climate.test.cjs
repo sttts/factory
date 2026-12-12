@@ -48,10 +48,14 @@ test('only a working hood clears the air, residual heat and smog survive saving 
     s.money=5000
     placeOrder(s,'fan',[[1,2,0],[-1,2,0]])
     const duct=s.objects.find(o=>o.type==='duct')
+    if(connectedFans(s,true).length) throw Error('fan runs during installation')
     duct.buildUntil=15
+    s.time=12
+    finishWork(s)
     for(let i=0;i<15;i++) advanceClimate(s)
     const before=airAt(s,2,4)[0]
-    delete duct.buildUntil
+    s.time=15
+    finishWork(s)
     advanceClimate(s)
     const save=serialize(s)
     const restored=deserialize(save)
@@ -73,6 +77,8 @@ test('a stopped line no longer emits, even when it still appears in the monthly 
     addBuilding(s,footprint('press',8,8,0))
     addBuilding(s,footprint('bench',9,7,0))
     commission(s,s.objects[0])
+    s.time=s.lines[0].buildUntil
+    finishWork(s)
     Object.assign(s.lines[0],{product:2,remaining:50,worked:true,state:'Läuft'})
     advanceClimate(s)
     const peak=airAt(s,8,8)[0]
@@ -89,6 +95,8 @@ test('a shared hood follows a running paint shop when the lacquer press is idle'
     s.product=2
     s.money=5000
     const fan=placeOrder(s,'fan',[[1,2,0],[-1,2,0]])
+    s.time=Math.max(...s.objects.map(o=>o.buildUntil))
+    finishWork(s)
     const coat={...footprint('coat',3,2,0),status:'Läuft'}
     s.objects.push(coat)
     advanceClimate(s)

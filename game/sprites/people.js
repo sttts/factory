@@ -49,6 +49,11 @@ function heldProp(action,cargo,cycle,work) {
     rect(3,-4,7,6,'#ac8c63','#694f33',.7)
     for(let i=0;i<5;i++) line([-10,-5+i*2.6,-3,-3+i*2.6],'#836642',1)
     line([3,5,edge-5,3],'#836642',1.1)
+  } else if(action==='hammer') {
+    ctx.rotate(work*1.38+.14)
+    limb([0,5,0,-18],'#ce7531',3.3)
+    rect(-8,-21,17,7,'#708b97',ink,1.7,1.5)
+    line([-6,-19,7,-19],'#edf2e8',1.6)
   } else if(action==='repair'||action==='care') {
     ctx.rotate(1.3*work-.25)
     limb([0,5,2,-14],'#c4cbd0',3)
@@ -150,7 +155,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
   const cycle=t+id*1.73+variant*.84
   const walking=action==='walk'||action==='push'
   const reach=action==='care'?.65+.34*Math.sin(cycle*5):
-    action==='wipe'?.65+.34*Math.sin(cycle*7):action==='work'||action==='repair'||action==='pack'?work:0
+    action==='wipe'?.65+.34*Math.sin(cycle*7):action==='work'||action==='repair'||action==='hammer'||action==='pack'?work:0
   const anxious=action==='alarm'
   const hot=air[1]>=sweatLevel
   const choking=air[0]>=coughLevel
@@ -191,13 +196,13 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
       const pointing=talk ? Math.sin(cycle*5)*5-14 : 0
       const elbow=action==='push'||action==='drive'
       const holding=cargo||action==='notes'||action==='receive'||action==='picket'||action==='read'
-      const handX=cough&&freeHand?9:wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:3+reach*15-walk*10
+      const handX=cough&&freeHand?9:wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:action==='hammer'?16+reach*2:3+reach*15-walk*10
       const handY=cough&&freeHand?-25:wipe?-34:anxious?-21:action==='read'?-13:holding?-8:action==='push'?-6:action==='pack'?-20-reach*7:
-        elbow?-12:talk?pointing:salute?-24+Math.sin(cycle)*4:-1-reach*9
+        elbow?-12:action==='hammer'?-10+reach*13:talk?pointing:salute?-24+Math.sin(cycle)*4:-1-reach*9
       const nearArm=() => {
         limb([-5,-16,-4+handX*.44,-5+handY*.24,handX,handY],skin,5.1)
         limb([-5,-16,-4+handX*.25,-10+handY*.14],light,7.3)
-        if(holding||action==='repair'||action==='wipe'||action==='care') local(handX,handY,()=>{
+        if(holding||action==='hammer'||action==='repair'||action==='wipe'||action==='care') local(handX,handY,()=>{
           if(action==='picket') ctx.scale(facing,1)
           heldProp(action,cargo,cycle,reach)
         })

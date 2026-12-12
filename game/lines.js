@@ -10,10 +10,18 @@ function commission(s,press,partner) {
   const id=++s.lineSerial
   const line={id,product:s.product,remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
     service:0,auto:true,speed:1,state:'Bereit',crew:[],next:0,goal:1}
+  const until=Math.max(press.buildUntil||0,table.buildUntil||0)
+  if(until>s.time) holdLine(line,until)
   s.lines.push(line)
   table.lineId=press.lineId=id
   s.revision++
   return true
+}
+
+// A reused bench may still be under installation when the press is moved.
+function holdLine(line,until) {
+  line.buildUntil=Math.max(until,line.buildUntil||0)
+  line.state='Umbau'
 }
 
 function retireLine(s,id) {

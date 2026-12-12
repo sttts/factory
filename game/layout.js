@@ -93,9 +93,10 @@ function placeOrder(s,type,positions) {
 
   // The exact same placements were validated together, including any pieces reused for free.
   const installed=new Map()
+  let section=0
   for(const o of plan.items) {
-    installBuilding(s,o,equipmentPoint(o))
-    installed.set(o,s.objects.at(-1))
+    const delay=o.raised?3+section++%6:0
+    installed.set(o,orderBuilding(s,o,equipmentPoint(o),delay))
   }
   const get=o=>installed.get(o)||o
   if(plan.press) commission(s,get(plan.press),get(plan.bench))
