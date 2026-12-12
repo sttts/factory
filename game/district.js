@@ -212,7 +212,7 @@ function constructionPanel(s) {
 
 function regionPanel(s) {
   return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
-    landLink(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
+    landLink(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(link('Rathaus','mayor'),button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
     constructionPanel(s)+allPlants(s).map(p=>{
       const site=siteFor(p)
       const town=sites[p.id]?' · '+site.town:''

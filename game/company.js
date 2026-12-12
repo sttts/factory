@@ -404,9 +404,13 @@ function audit(s,authority) {
     book(s,-bill,'Nachzahlung und Strafe','capital')
     announce(s,'Finanzamt fordert '+mark(bill)+' nach. Der Chef legt den Füller weg.')
   } else if(fault) {
-    s.checks.push({authority,due:s.month+2})
-    announce(s,authority+' setzt eine Frist von zwei Monaten. '+fault)
+    const months=localOffices.includes(authority)?mayorMood(s).deadline:2
+    const due=s.month+months
+    s.checks.push({authority,due})
+    announce(s,authority+' · Frist bis '+dateAt(due)+' · '+fault)
   } else announce(s,authority+' hat nichts zu beanstanden.')
+  if(fault) civicFault(s,tax?15:6)
+  else changeFavor(s,3)
 }
 
 const disasters = ['Wasserschaden','Stromausfall','Feuer','Lieferantenpleite','Lieferengpass','Wirtschaftskrise','Arbeitsunfall']
@@ -442,7 +446,10 @@ function factoryMonth(s,completed) {
   s.heat=Math.min(100,Math.max(0,(s.heat||0)+leaks*18+hot.length*6-7-ventilation(s)*9))
   for(const p of machines) p.worked=false
   for(const c of s.checks.filter(c=>c.due===s.month)) {
-    if(problems(s)[c.authority]) book(s,-25,'Bußgeld · '+c.authority)
+    if(problems(s)[c.authority]) {
+      book(s,-25,'Bußgeld · '+c.authority)
+      civicFault(s,8)
+    } else changeFavor(s,5)
   }
   s.checks=s.checks.filter(c=>c.due>s.month)
   const exposure=(s.closeCalls||0)*Math.max(1,s.hours/8)*(3-Math.min(3,protection(s)))
@@ -455,6 +462,7 @@ function factoryMonth(s,completed) {
     s.nextIncident=s.month+5+Math.floor(random(s)*8)
   }
   waterMonth(s)
+  mayorMonth(s)
   s.closeCalls=0
   s.endangered=null
   publish(s,completed)
@@ -464,6 +472,7 @@ function publish(s,completed) {
   boardMonth(s)
   s.milestones??=[]
   const issue=frontPage(s,completed)
+  townStory(s,issue)
   if(s.identity) issue.identity=s.identity
   issue.finance=financialReport(s)
   if(s.listing?.since===s.month-1||issue.finance.warning&&!s.news[0]?.finance?.warning) issue.extra=true

@@ -68,7 +68,7 @@ An der Landstraße liegen sechs eigenständige Bauplätze. 1950 kosten Weitblick
 - Es läuft jeweils eine Auktion. Nach jedem Gebot bleiben 20 Spielsekunden. Bei einem Gegenangebot kann die Direktion erhöhen oder aussteigen. Das Geld bleibt bis zum Zuschlag verfügbar. Fehlt es dann, erhält der letzte Mitbieter das Grundstück zu seinem eigenen Gebot. Ohne zahlungsfähigen Bieter bleibt die Wiese frei.
 - Gewinnt ein Nachbar, stehen bald Kisten und Stapelholz auf seinem Lagerplatz. Die Fläche bleibt für uns gesperrt. Wer später mindestens 51 % des Nachbarn hält, kann dort selbst bauen. Ein selbst erworbener, unbebauter Platz lässt sich für 85 % des Kaufpreises wieder abgeben.
 
-**Vom Schild zur ersten Lieferung.** Die Direktion wählt aus den serienreifen Produkten. Für den Schiffbau fehlt an der Landstraße der Hafen. Vor der Investition stehen Stückmarge, Kapazität, Fixkosten und Eröffnungstermin fest. Der Kran schwenkt über der Baustelle, bis am zweiten Monatswechsel das [Zweigwerk](art/03-spiel/zweigwerk.png) öffnet. Grundstück und Bau binden Firmenkapital.
+**Vom Schild zur ersten Lieferung.** Die Direktion wählt aus den serienreifen Produkten. Für den Schiffbau fehlt an der Landstraße der Hafen. Vor der Investition stehen Stückmarge, Kapazität, Fixkosten und Eröffnungstermin fest. Der Kran schwenkt über der Baustelle, bis das [Zweigwerk](art/03-spiel/zweigwerk.png) zum bewilligten Termin öffnet. Je nach Laune im Rathaus dauert das einen bis drei Monatswechsel. Grundstück und Bau binden Firmenkapital.
 
 Wie bei einem übernommenen Montagewerk ist die Linie auf ein Produkt ausgelegt. Die Direktion entscheidet über Zukauf, Anlieferung, Verkauf, Stilllegung und Ausbau auf bis zu drei Hallen. Ein neuer Betrieb beginnt mit leerem Lager. Wer das Sägewerk in Birkenhof und die Stuhlfabrik in Weitblick errichtet, kann den Verkauf von Schnittholz abschalten und die Bretter selbst zur Möbelfabrik fahren lassen. Die verkauften Stühle zählen zum Marktanteil. Für den Titel Industriemagnat zählen weiterhin die Mehrheiten an den Nachbarfirmen.
 
@@ -373,6 +373,28 @@ Das Tageblatt kündigt die Änderungen an. Im Umweltfenster lassen sich Verbrauc
 Bei Normaltempo dauert ein Jahr **6 Minuten**, ein Monat **30 Sekunden** und ein Jahrzehnt eine Stunde. Pausen zählen nicht mit. Wer 1950 anfängt, erlebt 2025 nach rund 7,5 Stunden und spielt danach im selben Werk weiter.
 
 Der Kalender bestimmt Marktpreise, Lohntermine, Zinsen und Forschung. Wie viel Zeit eine sichtbare Schicht einnimmt, testen wir am Dosenauftrag. Erna soll in Ruhe einen Wagen durch die Halle schieben können. Größere Mengen stellen wir als Stapel mit ausgewiesener Stückzahl dar. Geliefert wird genau die Menge, die auf dem Lkw landet.
+
+## Sprechstunde bei Bürgermeister Bruno Stempel
+
+„Willkommen in Blechstadt. Für einen Kaffee brauchen Sie keine Genehmigung. Für die Kanne schon.“
+
+Der Bürgermeister steht mit goldener Amtskette vor dem [Rathaus](art/03-spiel/rathaus.png). An guten Tagen winkt er den Passanten zu. Im Gespräch verraten die Augenbrauen hinter der Brille, was er von der Direktion hält. Über **Werke**, **Direktion** oder den **Prüfbericht** erreicht man die Sprechstunde.
+
+**Sympathie, Laune und Firmenruf** haben verschiedene Folgen. Bruno beginnt bei 50 von 100 Sympathiepunkten. Pünktliche Aufträge, bestandene Prüfungen und rechtzeitig behobene Mängel verbessern die Beziehung. Verspätungen, verpasste Fristen, Steuervergehen und Bestechungsskandale bei den Nachbarn belasten sie. Die aktuelle Laune schwankt zusätzlich mit dem Monat und sinkt bei Streiks und Störungen. Der öffentliche Firmenruf wirkt sich auf Ausschreibungen und Verhandlungen aus.
+
+| Brunos Laune | Neue Auflagen der örtlichen Behörden | Eröffnung eines neuen Zweigwerks |
+|---|---|---|
+| Unter 30 | Ein Monat Zeit | Dritter Monatswechsel |
+| 30 bis 69 | Zwei Monate Zeit | Zweiter Monatswechsel |
+| Ab 70 | Drei Monate Zeit | Nächster Monatswechsel |
+
+Stichtag ist die Prüfung oder der Baubeginn. Ein späteres Geschenk verschiebt keine laufende Frist. Die Regel gilt für Gewerbeaufsicht, Umweltamt und ab 1970 die Wasserbehörde. Für das Finanzamt und die Qualitätsprüfer gelten eigene Regeln.
+
+**Alle drei Monate** kann der Chef eine Aufmerksamkeit überreichen. Die Pralinen für 12 M bringen sieben Sympathiepunkte. Eine Feuerwehrspende von 40 M bringt fünf Punkte und drei Punkte Firmenruf. Das Tageblatt berichtet, dass der neue Schlauch erstmals bis zum Brand reicht.
+
+**Der Umschlag** kostet 50 M und bringt bei Erfolg 28 Sympathiepunkte. Das Entdeckungsrisiko beginnt bei 35 %. Jeder bekannt gewordene Bestechungsfall erhöht das Risiko um zehn Prozentpunkte bis maximal 90 % und die Geldstrafe von anfangs 300 M um weitere 100 M. Die Vorgeschichte aus Geschäftsbesuchen zählt mit.
+
+**Nach dem [Skandal](art/03-spiel/rathausskandal.png)** bleibt Bruno bei null Sympathie, vom Firmenruf bleibt ein abgerundetes Zehntel. Das Tageblatt bringt eine Sonderausgabe. Bei einer börsennotierten Firma zieht der Aufsichtsrat bei seiner nächsten Quartalsentscheidung 20 Vertrauenspunkte ab. Zur Bewährung braucht es zwölf Monatsabschlüsse ohne neue oder offene Beanstandungen. Jeder solche Monat bringt zwei Sympathiepunkte und einen Punkt Firmenruf. Nur Spenden bleiben erlaubt. Sie verkürzen die Bewährungszeit nicht.
 
 ## Unangemeldeter Besuch
 

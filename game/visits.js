@@ -129,6 +129,12 @@ function bribeTerms(s,terms) {
   return {cost,fine:25+cost*8,risk:Math.min(85,28+9*s.visits.scandals)}
 }
 
+function recordScandal(s,damage) {
+  s.visits??=newVisits()
+  s.visits.scandals++
+  changeReputation(s,-damage)
+}
+
 function bribeContact(s) {
   const v=s.visit
   if(s.lost||v?.stage!=='meeting'||v.result||v.bribe) return false
@@ -139,10 +145,10 @@ function bribeContact(s) {
   v.bribe=cost
   book(s,-cost,'Bestechung · '+sites[v.id].name,'capital',plantPoint(v.id))
   if(random(s)*100<risk) {
-    s.visits.scandals++
+    recordScandal(s,16)
+    civicFault(s,12)
     s.visits.bans[v.id]=s.month+6
     s.visits.trust[v.id]=0
-    s.network.reputation=Math.max(0,s.network.reputation-16)
     book(s,-fine,'Geldstrafe · '+sites[v.id].name,'capital',plantPoint(v.id))
     v.result={type:'caught',amount:fine}
     announce(s,sites[v.id].name+' · Bestechung aufgeflogen · '+mark(fine))

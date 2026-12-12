@@ -339,10 +339,14 @@ function holidayDelivery(s) {
     announce(s,'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
   } else if(s.delivered>=24) {
     n.holiday='geliefert'
-    n.reputation+=5
+    changeReputation(s,5)
     book(s,32,'Weihnachtsprämie · Keksfabrik Krümel','sale',shippingBay(s))
     announce(s,'24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.')
   }
+}
+
+function changeReputation(s,amount) {
+  s.network.reputation=Math.max(0,Math.min(100,s.network.reputation+amount))
 }
 
 function customerResult(s,j,late) {
@@ -351,7 +355,8 @@ function customerResult(s,j,late) {
   const client=n.clients[j.name]??={orders:0,late:0}
   client.orders++
   if(late) client.late++
-  n.reputation=Math.max(0,Math.min(100,n.reputation+(late?-7:2)))
+  changeReputation(s,late?-7:2)
+  changeFavor(s,late?-3:1)
 }
 
 // A tender competes against a local bid. Loyal customers put a premium on reliability.

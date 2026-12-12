@@ -1,7 +1,7 @@
 'use strict'
 
 const titles = {
-  production:'Materialfluss · Stammwerk',
+  mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',clock:'Kalender und Spielstand',crew:'Belegschaft',
   press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
@@ -241,7 +241,7 @@ function paperPanel(s) {
     exhibitionColumn(n)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
     (n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
-    '<h4>Lokales</h4>'+paragraph(n.humor)+financialColumn(s,n)+'</article>'+
+    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+financialColumn(s,n)+'</article>'+
     '<article>'+labColumn(n)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n)+
     row('Marktzins',n.rate+' %')+row('Nachfrage',n.demand+' %')+group(link('Markt','market'),link('Hausbank','bank'))+
     (n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
@@ -392,11 +392,12 @@ function panelText(id,s) {
       row('Steuer bei vollen Angaben',mark(Math.max(0,s.revenue-s.expenses)*.18))+
       row('Laut Erklärung',mark(Math.max(0,s.revenue*s.declaration/100-s.expenses)*.18))+
       s.taxes.slice(-5).reverse().map(t=>row(t.year,mark(t.declared)+' · offen '+mark(t.hidden))).join('')
+    case 'mayor': return mayorPanel(s)
     case 'audit':
       return speech(official('audit',!s.lastAudit?.fault),'Prüfer Ernst Recht',s.checks.some(c=>problems(s)[c.authority])?'Ihre Frist läuft. Der Kalender kennt keine Überstunden.':'Ich sehe mir die Halle an. Die Schnittchen können warten.')+
         (s.lastAudit?paragraph(s.lastAudit.authority+' · '+(s.lastAudit.fault||'Ohne Beanstandung.')):'Noch keine Prüfung.')+
         s.checks.map(c=>paragraph('Frist bis '+dateAt(c.due)+' · '+(problems(s)[c.authority]||'Behoben'))).join('')+'<hr>'+
-        Object.entries(problems(s)).map(([k,v])=>row(k,v||'In Ordnung')).join('')+group(link('Steuererklärung','tax'),link('Sicherheit','overlays'),link('Hafen & Umwelt','water'),link('Bauen','build'))
+        Object.entries(problems(s)).map(([k,v])=>row(k,v||'In Ordnung')).join('')+group(link('Rathaus','mayor'),link('Steuererklärung','tax'),link('Sicherheit','overlays'),link('Hafen & Umwelt','water'),link('Bauen','build'))
     case 'crew': return staffPanel(s)
     case 'shift': return shiftPanel(s)
     case 'hire': return mailPanel(s)
@@ -441,7 +442,7 @@ function panelText(id,s) {
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
       return identityPanel(s)+speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),upgrade.name):'')+
-        group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'))+magnateProgress(s)+'<hr>'+
+        group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'),link('Rathaus','mayor'))+magnateProgress(s)+'<hr>'+
         row('Direktion',officeRewards[tier])+row('Werkszaun',fences[fenceGrade(capital)])+
         (!next?paragraph('Im Tresor ist kein Platz mehr.'):next>capital?row('Ab '+mark(next),officeRewards[tier+1]):'')+
         row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+
@@ -507,7 +508,7 @@ function arrangeDesk() {
 }
 function titleArt(win,id) {
   const keys={
-    production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
+    mayor:'bank',production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
     trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',land:'build',
     help:'paper',archive:'paper',restart:'clock',lost:'account',object:'build',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'

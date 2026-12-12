@@ -120,7 +120,15 @@ Die obere Skala an einer Maschine zeigt ihren Zustand. Unter 20 % blinkt ein rot
 
 In Lindenau wollen auch Farben Fink und das Motorradwerk Kurve die Wiese. **Verbindlich bieten** startet das [Bieterrennen](art/03-spiel/bieterrennen.png). Jedes Gebot lässt die Uhr wieder bei 20 Spielsekunden beginnen. Nach einem Gegenangebot kannst du um 10, 30 oder 100 M erhöhen oder aussteigen. Nur der Gewinner zahlt. Solange die Auktion läuft, führt dich das orange markierte **Bauland** zurück zum aktuellen Preis.
 
-Nach dem Kauf wählst du ein erforschtes Produkt und bestätigst **Werk bauen**. Bis dahin kannst du selbst gekauftes Land für 85 % des Kaufpreises zurückgeben. Beim zweiten Monatswechsel öffnet das [Zweigwerk](art/03-spiel/zweigwerk.png). Es kauft zunächst vor Ort ein und verkauft zum Monatsende. Unter **Werke → Verwalten** kannst du beides ändern. Eine eigene Sägerei kann zum Beispiel per **Fuhrpark** Schnittholz an eine zweite Fabrik für Holzstühle liefern.
+Nach dem Kauf wählst du ein erforschtes Produkt und bestätigst **Werk bauen**. Bis dahin kannst du selbst gekauftes Land für 85 % des Kaufpreises zurückgeben. Das [Zweigwerk](art/03-spiel/zweigwerk.png) öffnet je nach Laune des Bürgermeisters nach einem bis drei Monatswechseln. Den Termin siehst du vor Baubeginn. Es kauft zunächst vor Ort ein und verkauft zum Monatsende. Unter **Werke → Verwalten** kannst du beides ändern. Eine eigene Sägerei kann zum Beispiel per **Fuhrpark** Schnittholz an eine zweite Fabrik für Holzstühle liefern.
+
+### Sprechstunde bei Bruno Stempel
+
+Unter **Werke → Rathaus** oder per Klick auf den [Uhrturm](art/03-spiel/rathaus.png) siehst du, wie der Bürgermeister zu dir steht. Die **Sympathie** gilt dir persönlich. Seine **Laune** schwankt von Monat zu Monat. Bei einem Streik oder einer Betriebsstörung wird Bruno besonders einsilbig. Je besser er gelaunt ist, desto schneller öffnen neue Zweigwerke und desto länger hast du für neue Auflagen der örtlichen Aufsicht Zeit. Schon gesetzte Fristen bleiben bestehen.
+
+Alle drei Spielmonate kannst du eine Aufmerksamkeit mitbringen. Mit einer Schachtel Pralinen für 12 M gewinnst du Bruno für dich. Eine Spende von 40 M an die Feuerwehr verbessert zusätzlich den öffentlichen **Firmenruf**. Der Umschlag für 50 M ist riskant. Anfänglich fliegt er mit 35 % Wahrscheinlichkeit auf und kostet dann weitere 300 M. Vorbelastungen aus anderen Geschäftsbesuchen zählen mit.
+
+Nach einem [Skandal](art/03-spiel/rathausskandal.png) fällt die Sympathie auf null und du behältst nur ein Zehntel deines Firmenrufs. Die Zeitung berichtet, der Aufsichtsrat reagiert bei der nächsten Quartalsprüfung. **Liefere pünktlich und behebe beanstandete Mängel.** In zwölf Monaten ohne offene Beanstandungen gewinnst du Schritt für Schritt Vertrauen zurück. Während dieser Zeit nimmt Bruno nur Feuerwehrspenden an.
 
 ### Zum Gespräch ins Nachbarwerk
 
@@ -215,6 +223,7 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 - `node --test tests/*.test.cjs` prüft unter anderem die Materialbilanz, Puffer vor verschiedenen Stationen, Just-in-Time, Leerlauf, Türstaus, Abluft, Streiks, Kredit und Steuerprüfung sowie Langzeitpartien einschließlich der Entwicklung und des Verkaufs aller 62 Produkte mit 200 M Startgeld.
 - `python3 tests/browser.py` benötigt Python mit Pillow für den Pixelvergleich sowie Playwright und dessen lokale Chromium-, WebKit- und Firefox-Browser. Der Test bedient die Oberfläche, baut per Maus, lädt Spielstände, prüft verschiedene Belegschaften, vergleicht auf beiden Straßen die Überdeckung der Pkw durch Baumkronen und schreibt Prüfbilder nach `/private/tmp`. Für die Einzeldatei lautet der Aufruf `python3 tests/browser.py portable --packed`.
 - `python3 tests/district.py --all --packed` spielt eine Übernahme inklusive Gegenangebot, Transport, Grundstückskauf, Maschinenbau, Forschung und den Bau eines Zwischenlagers in der Einzeldatei durch.
+- `python3 tests/mayor.py --all` besucht das Rathaus, prüft die Bestechungsstrafe, lädt den Spielstand und verfolgt die Berichterstattung und Bewährung bis zur nächsten Spende.
 - `python3 tests/land.py --all` prüft das Bieterrennen, den Spielstand nach dem ersten Gegengebot, den Baustart, die ersten Verkäufe und den Direktkauf auf einem schmalen Bildschirm.
 - `python3 tests/industry.py --all --packed` prüft den Produktgraphen, die Eigenbedarfsserie, den Bau von Dock und Kläranlage, die Verschmutzung und das Laden mitten in der Zugentladung.
 - `python3 tests/touch.py --all` prüft die mit `cwebp` gepackte Fassung in Chromium und WebKit mit emulierten Telefon- und Tabletgrößen von 320 × 480 bis 1024 × 768. Der Test wechselt alle sieben Sprachen, dreht Bauteile und kontrolliert den Leerlauf in der Pause. Chromium prüft außerdem Zweifingergesten und den Zaunbau. Mit `--capture` entstehen Bildschirmfotos der Telefon- und Tabletansicht.

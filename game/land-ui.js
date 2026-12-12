@@ -39,7 +39,7 @@ function branchPlan(s,lot) {
   return row('Produkt',products[id].name)+
     '<div class="branchChoices">'+group(...list.map(i=>button(products[i].name,'lotProduct:'+i,i===id)))+'</div>'+
     row('Monatliche Kapazität',site.lot+' Stück')+row('Marge je Stück',unitMark(margin))+
-    row('Fixkosten',mark(site.fee)+' / Monat')+row('Eröffnung',dateAt(s.month+buildingMonths))+
+    row('Fixkosten',mark(site.fee)+' / Monat')+row('Eröffnung',dateAt(s.month+mayorMood(s).build))+
     group(button('Werk bauen · '+mark(site.base),'buildBranch:'+id,s.money<site.base),link('Forschung','lab'))+
     paragraph('Die Halle wird für ein Produkt eingerichtet. Schiffbau braucht einen Hafen.')
 }
@@ -81,7 +81,7 @@ function landPanel(s) {
   }
   return group(button('Alle Bauplätze','lot:0'),button('Zeigen','locate:'+lot.id))+
     '<div class="maphead">'+toolMark('district')+'<b>'+lot.town+'</b></div>'+detail+
-    group(link('Hausbank','bank'),link('Werkskarte','region'))
+    group(link('Rathaus','mayor'),link('Hausbank','bank'),link('Werkskarte','region'))
 }
 function landAction(s,command,arg,win) {
   const n=Number(arg)

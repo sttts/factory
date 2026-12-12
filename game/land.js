@@ -6,7 +6,6 @@ const industrialLots=[
   [103,'Eichenried',73,140],[104,'Birkenhof',87,120],[105,'Weitblick',101,100]
 ].map(([id,town,x,price])=>({id,town,name:'Zweigwerk · '+town,frontage:[x,19.5],gate:[x,30.5],price,color:'#197a72',look:id%5}))
 const addresses={...sites,...Object.fromEntries(industrialLots.map(lot=>[lot.id,lot]))}
-const buildingMonths=2
 const raises=[10,30,100]
 const bidStep=raises[0]
 const bidWindow=20
@@ -135,7 +134,7 @@ function buildBranch(s,id,product) {
   if(s.money<site.base) return false
   book(s,-site.base,site.name+' · '+products[product].name,'capital',plantPoint(id))
   s.assetValue+=site.base
-  title.plan={product,start:s.time,opening:s.month+buildingMonths}
+  title.plan={product,start:s.time,opening:s.month+mayorMood(s).build}
   announce(s,site.name+' · Im Bau · '+dateAt(title.plan.opening))
   return true
 }
@@ -169,7 +168,7 @@ function validateLand(s,fail) {
     const plan=title.plan
     if(plan!==undefined&&(!plan||!siteOwned(s,title.owner)||!branchProducts(s).includes(plan.product)||
        !Number.isFinite(plan.start)||plan.start<0||plan.start>s.time||!Number.isSafeInteger(plan.opening)||
-       plan.opening<=s.month||plan.opening>s.month+buildingMonths)) fail()
+       plan.opening<=s.month||plan.opening>s.month+3)) fail()
   }
   for(const p of branches) {
     if(!validLot(p?.id)||seen.has(p.id)||!land[p.id]||land[p.id].plan||!siteOwned(s,land[p.id].owner)||

@@ -180,7 +180,7 @@ function act(win,action) {
     openPanel('volumes')
     return
   }
-  if(patentAction(s,command,arg,win)||networkAction(s,command,arg,win)) return updateUI(true)
+  if(townAction(s,command,arg,win)||patentAction(s,command,arg,win)||networkAction(s,command,arg,win)) return updateUI(true)
   switch(command) {
     case 'close': win.remove(); break
     case 'service': service(state,p); break

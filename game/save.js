@@ -120,6 +120,7 @@ function validateState(s,fail) {
   const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length
   for(const n of s.news) {
     validateIdentity(n.identity,fail)
+    if(n.town!==undefined&&typeof n.town!=='string') fail()
     if(!Array.isArray(n.stories)||!Number.isInteger(n.month)) fail()
     if(n.finance!==undefined) validateReport(n.finance,fail)
     if(n.inventions!==undefined&&(!Array.isArray(n.inventions)||!n.inventions.every(technique))) fail()
@@ -136,6 +137,7 @@ function validateState(s,fail) {
   validatePatents(s,fail)
   if(!validateVisits(s)) fail()
   validateBoard(s,fail)
+  validateMayor(s,fail)
   validateRail(s,fail)
   validateWater(s,fail)
   const measured=o=>o&&typeof o==='object'&&[o.usage??0,o.observed??0].every(Number.isFinite)&&
