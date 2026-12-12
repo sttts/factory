@@ -70,51 +70,63 @@ function modernTruck(flat,period) {
 // The lift travels along a tile row. The carriage rises just before the pallet reaches the deck.
 function forklift(s) {
   const {x,y,d}=liftPosition(s)
-  const z=.14+.46*(1-d)**8+.12*d**10
+  const z=.14+.46*(1-d)**8+.13*d**10
   shade(x-.83,y-.52,1.58,1.08)
-  block(x-.95,y-.48,.21,1.62,1,.43,gold)
-  block(x+.27,y-.46,.64,.41,.98,.32,gold)
+
+  // The forks point down the negative X axis, away from the viewer even when reversing.
+  for(const v of [-.28,.13]) block(x-1.81,y+v,z,.87,.1,.07,darkSteel)
+  pallet(x-1.78,y-.41,z+.07,s.lift.load,s.product,s.time)
+  block(x-1.01,y-.36,z,.07,.75,.49,steel)
+  for(const v of [-.38,.29]) block(x-.94,y+v,.12,.087,.1,1.94,darkSteel)
+  pipe([...iso(x-.91,y,.23),...iso(x-.91,y,1.89)],2)
+
+  // Both the chassis and the far side of the cab are closer than the mast.
+  block(x-.85,y-.48,.21,1.52,1,.43,gold)
   block(x-.49,y-.39,.64,.78,.85,.1,darkSteel)
-  block(x+.18,y-.39,.64,.12,.8,.54,darkSteel)
+  block(x+.29,y-.46,.64,.39,.98,.32,gold)
+  const roof=2.29
+  const cabPosts=v=>{
+    block(x-.59,y+v,.64,.055,.07,roof-.64,darkSteel)
+    block(x+.59,y+v,.96,.055,.07,roof-.96,darkSteel)
+  }
+  cabPosts(-.44)
   face(x+.68,y+.52,.84,-1,()=>{
     rect(2,1,39,15,'#f88d17',ink,1,3)
     for(let i=4;i<15;i+=4) line([7,i,36,i],ink,1.8)
     for(const i of [4,39]) rect(i,19,7,5,'#ff4328')
   })
-  for(const u of [-.65,.39]) wheel(x+u,y+.54,.25,13,d*20)
+  for(const u of [-.6,.39]) wheel(x+u,y+.54,.25,13,d*20)
   face(x-.86,y+.53,.64,1,()=>{
     rect(0,1,65,13,gradient(0,0,0,15,'#ffdc50','#ec811c'),ink,1.6,2)
     for(let i=0;i<4;i++) poly([19+7*i,11,23+7*i,3,26+7*i,3,22+7*i,11],ink,null)
     rect(41,15,12,3,'#696a64',ink,1)
   })
-  for(const v of [-.38,.29]) pipe([...iso(x-.64,y+v,.62),...iso(x-.8,y+v,1.25)],1.8)
-  const driver=employee(s,7)
-  const reversing=s.lift.progress>0&&s.lift.progress<.47
-  if(driver&&!evacuation(s)&&!(driver.pastime&&!s.lift.progress))
-    person(driver.look,x-.03,y,s.time,-1,'drive',0,0,.62,0,year(s)>=1985,null,false,reversing)
-  at(x-.49,y+.06,1.31,()=>{
+  pipe([...iso(x-.74,y+.05,.62),...iso(x-.59,y+.05,.9)],1.8)
+  at(x-.59,y+.05,.9,()=>{
     oval(0,0,9,4,null,ink,2)
     line([-7,-1,7,1],ink,1.8)
   })
-  for(const i of [-.59,.23]) {
-    block(x+i,y+.39,.64,.055,.07,1.41,darkSteel)
-    block(x+i,y-.44,.64,.055,.07,1.41,darkSteel)
+
+  // The driver sits between the two rows of cab posts, in front of the steering wheel.
+  const driver=employee(s,7)
+  const reversing=s.lift.progress>0&&s.lift.progress<.47
+  if(driver&&!evacuation(s)&&!(driver.pastime&&!s.lift.progress)) {
+    at(x-.15,y,.74,()=>{
+      limb([-2,1,-14,-2,-18,4],crew[driver.look][2],7)
+      oval(-20,5,5,2.7,'#65412e',ink,1.5)
+    })
+    person(driver.look,x-.15,y,s.time,-1,'drive',0,0,.315,0,year(s)>=1985,null,false,reversing)
   }
-  block(x-.69,y-.51,2.01,1.13,1.08,.085,gold)
-  for(let i=0;i<3;i++) tile(x-.5,y-.4+.3*i,2.102,.78,.13,'#c18220',ink,.8)
-  at(x+.15,y,2.14,() => {
+  block(x+.18,y-.39,.64,.12,.8,.54,darkSteel)
+  cabPosts(.37)
+  block(x-.69,y-.51,roof,1.36,1.08,.085,gold)
+  for(let i=0;i<3;i++) tile(x-.5,y-.4+.3*i,roof+.09,.96,.13,'#c18220',ink,.8)
+  at(x+.15,y,roof+.13,() => {
     const on=s.lift.progress&&Math.sin(s.time*9)>.3
     if(on) dot(0,-5,13,'#ffd44b80',null)
     rect(-5,-9,10,9,on?'#fff5b4':'#ed7119',ink,1.7,4)
     rect(-6,-2,12,3,'#344552',ink,1)
   })
-  for(const v of [-.38,.29]) {
-    block(x-.99,y+v,.12,.087,.1,1.94,darkSteel)
-    block(x-1.81,y+v,z,.89,.1,.07,darkSteel)
-  }
-  block(x-1.04,y-.36,z,.09,.75,.49,steel)
-  pipe([...iso(x-.97,y,.23),...iso(x-.97,y,1.89)],2)
-  pallet(x-1.78,y-.41,z+.08,s.lift.load,s.product,s.time)
 }
 
 // Local origin is halfway between the axles, on the road. Both eras share the same tyre tracks.

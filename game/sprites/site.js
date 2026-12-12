@@ -334,12 +334,14 @@ function workshopDetails(s) {
 // Pallets slide directly onto the raised fork tines at the end of their return journey.
 function pallet(x,y,z,n,id,t) {
   if(!n) return
+  for(const a of [.015,.335,.655]) block(x,y+a,z-.07,.77,.1,.07,wood)
   block(x,y,z,.77,.77,.083,wood)
-  for(const a of [.04,.59]) block(x+a,y,z-.07,.095,.77,.07,wood)
   if(n>4||id>=3) {
     crate(x+.025,y+.025,z+.087,.72)
-    tile(x+.18,y+.23,z+.737,.26,.31,'#fffada')
-    at(x+.34,y+.36,z+.742,()=>{
+
+    // Keep the quantity on the half of the lid that remains visible past the lift mast.
+    tile(x+.105,y+.34,z+.737,.28,.31,'#fffada')
+    at(x+.245,y+.495,z+.742,()=>{
       ctx.textAlign='center'
       ctx.font='bold 9px sans-serif'
       ctx.fillStyle=ink

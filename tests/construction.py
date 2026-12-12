@@ -34,6 +34,40 @@ def check(engine):
             page.locator(f'[data-action="{action}"]:visible').first.click()
 
         js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
+
+        # Pallets change the far side of the lift. The cab and near mast stay in front at every height.
+        assert js("""()=>{
+            const canvas=document.createElement('canvas'),s=startShift()
+            canvas.width=200
+            canvas.height=192
+            const paint=canvas.getContext('2d',{willReadFrequently:true})
+            function pixels(load) {
+                s.lift.load=load
+                paint.resetTransform()
+                paint.clearRect(0,0,200,192)
+                const {x,y}=liftPosition(s),[u,v]=iso(x,y)
+                paint.translate(122-u,142-v)
+                forklift(s)
+                return paint.getImageData(0,0,200,192).data
+            }
+            const previous=ctx
+            setup(paint)
+            try {
+                for(const progress of [.5,.75,.98]) {
+                    s.lift.progress=progress
+                    const empty=pixels(0),full=pixels(12)
+                    let changes=0
+                    for(let i=0;i<empty.length;i++) if(empty[i]!==full[i]) {
+                        const x=Math.floor(i/4)%200-122,y=Math.floor(i/800)-142
+                        if(x>=-25||x>=-53&&x<=-50&&y>=-99&&y<=-25) return false
+                        changes++
+                    }
+                    if(!changes) return false
+                }
+                return true
+            } finally {setup(previous)}
+        }""")
+
         # Open the machine on the map. Inspecting its prerequisites must never place a paid order.
         js('render(state)')
         page.mouse.click(*js("""()=>{
