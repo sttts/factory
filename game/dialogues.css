@@ -25,6 +25,47 @@
 .window .content button:is([data-action^="hire:"],[data-action="service"],[data-action^="accept:"],[data-action^="pact:raise"]):enabled:hover { background:#ffc662 }
 .window .meter { height: 13px; background: #e3cda5; border-radius: 3px; box-shadow: inset 0 2px #7f5a2444 }
 .window .meter i { background: repeating-linear-gradient(90deg,transparent 0 14px,#70522255 14px 15px),linear-gradient(#ffe676,#eea10c) }
+
+/* Put the operating state and the next action above the longer upgrade list. */
+.window.object { width:min(408px,96vw) }
+.machine-sheet {
+  margin-bottom:8px; padding:0 10px 7px; background:#fffbed;
+  border:1.5px solid #244651; border-radius:7px; font-size:14px; overflow-wrap:anywhere;
+}
+.machine-head {
+  display:flex; align-items:center; gap:9px; margin:0 -10px 6px; padding:4px 10px;
+  background:linear-gradient(100deg,#fff8df,var(--wash)); border-radius:6px 6px 0 0; border-bottom:1px solid #bda170;
+}
+.machine-head canvas { display:block; width:70px; height:56px }
+.machine-head strong { display:block; font-size:18px }
+.machine-head b { color:var(--signal) }
+.machine-sheet .row { flex-wrap:wrap; row-gap:3px }
+.machine-gauges { display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; font-weight:700 }
+.machine-gauges .meter { height:9px; margin:3px 0 }
+.machine-gauges .critical i { background:#e13c23 }
+.machine-gauges div:last-child i { background:linear-gradient(#72d4ff,#2a81b8) }
+.machine-sheet :is(button,b) { max-width:100%; overflow-wrap:anywhere }
+.machine-sheet .row button { font-size:13px }
+.machine-sheet .part-route { margin-top:9px; padding-top:7px; border-top:1px dashed #ad915c }
+.part-route strong,.part-route small { display:block }
+.part-route small { margin-top:4px; font-size:13px }
+.part-route .group { margin-bottom:0 }
+.window .content button[data-action^="partSale:"] {
+  width:100%; margin-block:5px; background:linear-gradient(#b1f5de,#56cbb4); color:#093630;
+}
+.window .content button[data-action^="partSale:"]:enabled:hover { background:#7ce6c6 }
+
+/* A sale of equipment always needs an explicit second click. Stock uses the turquoise button above. */
+.window .content button:is([data-action="reviewSale"],[data-action="sell"],[data-action^="panel:trade"]),
+.window:is(.trade0,.trade1) button[data-action="tradePress"] {
+  color:#fff; background:linear-gradient(#ce412e,#a02018); border-color:#66180e;
+  box-shadow:inset 0 2px #ff9280,inset 0 -2px #781f19;
+}
+.window .content button:is([data-action="reviewSale"],[data-action="sell"],[data-action^="panel:trade"]):enabled:hover,
+.window:is(.trade0,.trade1) button[data-action="tradePress"]:enabled:hover { background:#b02314 }
+.sale-review { padding:10px; background:#fff8e9; border:2px solid #aa3022; border-radius:6px }
+.sale-review strong { color:#8f2216; font-size:17px }
+.sale-review .group { justify-content:space-between; margin-bottom:0 }
 @media (min-width:761px) and (min-height:501px) {
   #windows .window { bottom:58px; max-height:calc(100% - 68px) }
 }
@@ -142,6 +183,7 @@
 .window .letter:nth-child(odd) img { transform: rotate(-3deg) }
 .window .letter .row { clear: both }
 .window .letter .group { margin-bottom: 0 }
+.window.hire .letter:focus { outline:3px solid #006999; outline-offset:1px }
 .window .letter.dossier { margin-top: 5px; background: #eddaaa; border-left: 10px solid #b7844a }
 .dossier h3 { margin: 5px 0 0; font-size: 1.35em }
 .dossier small { font: 700 12px monospace; color: #995030 }

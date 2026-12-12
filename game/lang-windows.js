@@ -1,6 +1,17 @@
 'use strict'
 
 registerLocale(`
+Die Maschine verlässt das Werk. Fertige Teile bleiben im Lager.|The machine leaves the factory. Finished parts stay in stock.|La machine quitte l’usine. Les pièces finies restent en stock.|La macchina lascia la fabbrica. I pezzi finiti restano in magazzino.|La máquina sale de la fábrica. Las piezas terminadas se quedan en el almacén.|機械は工場から撤去されます。完成した部品は倉庫に残ります。|机器将移出工厂，已生产的零件仍留在仓库。
+{0} × {1} verkaufen|Sell {0} × {1}|Vendre {0} × {1}|Vendi {0} × {1}|Vender {0} × {1}|{1} × {0} を売却|出售 {0} × {1}
+{0} verkaufen|Sell {0}|Vendre {0}|Vendi {0}|Vender {0}|{0}を売却|出售{0}
+{0} wirklich verkaufen?|Really sell {0}?|Vendre vraiment {0} ?|Vendere davvero {0}?|¿Vender {0} de verdad?|{0}を売却しますか？|确定出售{0}吗？
+Die Produktionslinie wird getrennt.|This disconnects the production line.|La ligne de production sera dissociée.|La linea di produzione verrà scollegata.|Se desconectará la línea de producción.|生産ラインの接続が解除されます。|这将断开生产线。
+Verkauf oder Weiterverarbeitung schafft Platz.|Sell the parts or process them to free up space.|Vendez ou transformez les pièces pour libérer de la place.|Vendi o lavora i pezzi per fare spazio.|Vende o procesa las piezas para hacer sitio.|部品を売却するか次の工程で使うと空きができます。|出售或加工零件以腾出空间。
+Für {0} wird dieses Teil nicht benötigt.|{0} do not use this part.|La fabrication de {0} ne nécessite pas cette pièce.|Questo pezzo non serve per produrre {0}.|Esta pieza no se usa para fabricar {0}.|{0}の生産にこの部品は不要です。|生产{0}用不到这个零件。
+Stelle ausschreiben|Advertise job|Publier une offre|Pubblica annuncio|Publicar vacante|求人を出す|发布招聘
+Stelle ausgeschrieben|Job advertised|Offre publiée|Annuncio pubblicato|Vacante publicada|求人掲載中|招聘已发布
+Bewerbung ansehen|View application|Voir la candidature|Vedi candidatura|Ver candidatura|応募書類を見る|查看申请
+Neue Bewerbung|New application|Nouvelle candidature|Nuova candidatura|Nueva candidatura|新しい応募|新申请
 Zurück|Back|Retour|Indietro|Volver|戻る|返回
 Alle schließen|Close all|Tout fermer|Chiudi tutto|Cerrar todo|すべて閉じる|全部关闭
 Materialfluss|Material flow|Flux de matières|Flusso dei materiali|Flujo de materiales|資材の流れ|物料流向

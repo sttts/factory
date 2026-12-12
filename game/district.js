@@ -334,6 +334,55 @@ function tenderPanel(s) {
     '<hr><b>Kundenkartei</b>'+(clients.join('')||paragraph('Noch keine Aufträge abgerechnet.'))+link('Zum Auftragsbuch','order')
 }
 
+// Offer the next real step, whether a neighbouring machine exists, is still locked or needs building.
+function processStep(s,type) {
+  const [name,cost,tech]=departments[type]
+  if(count(s,type)) return button(name+' ↗','showMachine:'+type)
+  if(!hasTech(s,tech)) return button('Forschung · '+techniques[tech][0],'upgradePath:'+tech)
+  return button('Bauen · '+name+' · '+mark(cost),'construct:'+type,cost>s.money)+
+    (cost>s.money?link('Hausbank','bank'):'')
+}
+
+// Trace the selected part towards a current customer, then a queued or researchable product.
+function partDestination(s,type) {
+  const options=machineProducts[type]
+  if(!options.length) return ''
+  const active=[s.job,...s.lines].find(order=>order&&options.includes(order.product))
+  const queued=s.orderQueue.find(order=>options.includes(order.product))
+  const id=active?.product??queued?.product??options.find(i=>s.skills.includes(i))??techProduct(nextRecipe(s,type))
+  const tech=productTech(id),ready=hasTech(s,tech)
+  const path=partLists[id].map(machineChain).find(chain=>chain.includes(type))
+  const steps=path.slice(path.indexOf(type)+1)
+  const route=[departments[type][3],...steps.map(key=>departments[key][0]),products[id].name]
+  const action=ready?button('Auftrag · '+products[id].name,'reviewOffer:'+id):
+    button('Forschung · '+techniques[tech][0],'upgradePath:'+tech)
+  return '<div class="part-route"><strong>'+route.join(' → ')+'</strong>'+
+    (!active&&s.job?'<small>Für '+products[s.product].name+' wird dieses Teil nicht benötigt.</small>':'')+
+    group(action,ready&&steps.length?processStep(s,steps[0]):'',active||queued?link('Auftragsbuch','order'):'')+'</div>'
+}
+
+function departmentSheet(s,o) {
+  const [name,,,part,fee,input]=departments[o.type]
+  const worker=s.workers.findIndex(w=>w.serial===o.operator)
+  const status=departmentStatus(s,o,s.workers[worker])
+  const qty=s.network.parts[o.type]||0
+  const waiting=status==='Fach voll'||status==='Wartet auf Abruf'
+  const reason=waiting?paragraph(status==='Fach voll'?'Verkauf oder Weiterverarbeitung schafft Platz.':'Just-in-Time · Wartet auf Abruf'):''
+  const operator=worker<0?'':button(s.workers[worker].name,'worker:'+worker)
+  const power=button(o.stopped?'Einschalten':'Anhalten','machinePower')
+  const service=button('Warten · '+mark(SERVICE_COST),'machineCare',o.health>=99||s.money<SERVICE_COST)
+  return '<section class="machine-sheet">'+machineHeading(o,name,status)+
+    (o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+
+    (status==='Personal fehlt'?staffingAction(s,'Fertigung','Bedienung'):operator?row('Bedienung',operator):'')+
+    (o.stopped?power:status==='Wartung nötig'?service:'')+machineRemedy(s,status,s.product)+
+    (input?row('Eingang · '+departments[input][3]+' × '+(s.network.parts[input]||0),processStep(s,input)):'')+
+    row('Ausgabe · '+part,qty+' / '+partsTarget(s,o.type))+reason+partInventory(s,o.type,true)+
+    partDestination(s,o.type)+'</section>'+
+    group(o.stopped?'':power,status==='Wartung nötig'?'':service,
+      link('Materialfluss','production'),link('Vorfertigung','parts'))+
+    row('Materialkosten',unitMark(fee)+' / Stück')
+}
+
 function equipmentDetails(s,o) {
   if(o.type==='transformer') return paragraph(devices.transformer[3])+paragraph(serviceSummary(s,'power'))
   if(o.type==='buffer') return bufferChoices(s,o)
@@ -341,13 +390,7 @@ function equipmentDetails(s,o) {
     const info=o.type==='fan'?row('Abluft',connectedFans(s).includes(o)?'Angeschlossen':'Anschluss fehlt'):''
     return info+group(button('Abluftanlage planen','construct:fan'),link('Ansichten','overlays'))
   }
-  const d=departments[o.type]
-  if(!d) return devices[o.type]?paragraph(devices[o.type][3])+(ecoAssets[o.type]?link('Hafen & Umwelt','water'):''):''
-  const w=s.workers.find(a=>a.serial===o.operator)
-  return row(o.status||'Einrichtung',w?.name||'Freie Kraft benötigt')+row('Materialkosten',unitMark(d[4])+' / Stück')+
-    (d[5]?row('Eingang',departments[d[5]][3]+' · '+(s.network.parts[d[5]]||0)):'')+
-    row('Ausgabe',d[3]+' · '+(s.network.parts[o.type]||0)+' / '+partsTarget(s,o.type))+
-    machineLinks(s,o.type)+group(button(o.stopped?'Einschalten':'Anhalten','machinePower'),button('Warten · 12 M','machineCare',o.health>=99||s.money<12),link('Vorfertigung','parts'),link('Personal','hire'))
+  return devices[o.type]?paragraph(devices[o.type][3])+(ecoAssets[o.type]?link('Hafen & Umwelt','water'):''):''
 }
 
 function partsPanel(s) {
@@ -457,11 +500,24 @@ function networkAction(s,command,arg,win) {
       break
     case 'tenderBid': submitTender(s,i);break
     case 'buyParts': s.network.buyParts=!s.network.buyParts;break
-    case 'machinePower': selected.stopped=!selected.stopped;s.revision++;break
+    case 'showMachine': {
+      const machine=s.objects.find(o=>o.type===arg)
+      if(!machine) break
+      selected=machine
+      following=null
+      focusMap(...iso(...equipmentPoint(machine)),1.55)
+      openPanel('object')
+      break
+    }
+    case 'machinePower':
+      selected.stopped=!selected.stopped
+      s.revision++
+      roster(s,mapOf(s))
+      break
     case 'machineCare':
-      if(s.money>=12&&selected.health<99) {
+      if(s.money>=SERVICE_COST&&selected.health<99) {
         selected.health=100
-        book(s,-12,'Wartung · '+buildables[selected.type][0],'expense',equipmentPoint(selected))
+        book(s,-SERVICE_COST,'Wartung · '+buildables[selected.type][0],'expense',equipmentPoint(selected))
       }
       break
     default: return false

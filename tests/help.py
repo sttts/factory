@@ -41,6 +41,69 @@ def check(engine):
         found_company(page)
         js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
 
+        # A vacant stamping machine leads to the right letter, even across a save and an open inbox.
+        js("""() => {
+            addBuilding(state,footprint('stamp',8,8,0))
+            for(let i=0;i<60*13;i++) tick(state)
+            for(const w of state.applicants) w.job='Forschung'
+            selected=state.objects.find(o=>o.type==='stamp')
+            openPanel('object')
+            updateUI(true)
+        }""")
+        advertise = '#win-object [data-action="advertiseJob:Fertigung"]'
+        hover(advertise, 'Monatswechsel')
+        page.locator(advertise).click()
+        assert 'Stelle ausgeschrieben' in page.locator('#win-object').inner_text()
+        js("""() => {
+            state=deserialize(serialize(state))
+            selected=state.objects.find(o=>o.type==='stamp')
+            openPanel('hire')
+            for(let i=0;state.month===0&&i<2000;i++) tick(state)
+            updateUI(true)
+        }""")
+        assert js("state.applicants.length===4 && !state.jobAds && state.applicants[3].job==='Fertigung'")
+        page.locator('#win-object [data-action^="showApplicant:"]').click()
+        page.locator('#win-hire .letter:focus [data-action="hire:3"]').click()
+        assert js("selected.operator===state.workers.at(-1).serial")
+        assert not page.locator(advertise).count()
+        page.locator('#win-hire [data-action="close"]').click()
+
+        # A full bin points to a compatible recipe. Selling its contents must keep the machine.
+        js("""() => {
+            for(let i=0;i<60*15&&!state.network.parts.stamp;i++) tick(state)
+            if(!state.network.parts.stamp) throw Error('Machine did not start')
+            state.network.parts.stamp=partsTarget(state,'stamp')
+            updateUI(true)
+        }""")
+        machine = page.locator('#win-object')
+        assert 'Fach voll' in machine.inner_text()
+        assert 'Gehäuse → Schweißerei → Werkzeugkästen' in machine.inner_text()
+        machine.locator('[data-action="upgradePath:1"]').click()
+        assert 'Biegen und Fügen' in page.locator('#win-lab .upgrade-route').inner_text()
+        assert js('!state.research')
+        page.locator('#win-lab [data-action="close"]').click()
+        goods = machine.locator('[data-action="partSale:stamp"]')
+        assert '36 × Gehäuse verkaufen' in goods.inner_text()
+        cash = js('state.money')
+        goods.click()
+        assert js('!state.network.parts.stamp && state.objects.includes(selected) && state.money') > cash
+        assert 'Fach voll' not in machine.inner_text()
+
+        # A known recipe opens its own offer. Equipment requires a separate, reversible review.
+        js('state.skills.push(1);updateUI(true)')
+        assert machine.locator('[data-action="construct:join"]').is_visible()
+        machine.locator('[data-action="reviewOffer:1"]').click()
+        assert page.locator('#win-product [data-offer]').first.get_attribute('data-offer') == '1'
+        page.locator('#win-product [data-action="close"]').click()
+        machine.locator('[data-action="reviewSale"]').click()
+        assert js('state.objects.includes(selected)')
+        machine.locator('[data-action="cancelSale"]').click()
+        assert js('state.objects.includes(selected)')
+        machine.locator('[data-action="reviewSale"]').click()
+        machine.locator('[data-action="sell"]').click()
+        assert js('!state.objects.includes(selected)')
+        js('panels.replaceChildren();state=startShift(state.identity);updateUI(true)')
+
         # Moving along the graph must refresh the existing tooltip without leaving the account.
         js("""book(state,37,'Eingang','sale');state.time=MONTH;state.month=1
               book(state,-6,'Ausgabe');closePlantMonth(state);updateUI(true)""")

@@ -52,14 +52,14 @@ function industryAction(s,command,arg,win) {
   return true
 }
 
-function partInventory(s,type) {
+function partInventory(s,type,showEmpty=false) {
   const qty=s.network.parts[type]||0
-  if(!qty) return ''
-  return row(departments[type][3]+' × '+qty,button('Verkaufen · '+unitMark(partProceeds(s,type)),'partSale:'+type))
+  if(!qty&&!showEmpty) return ''
+  return button(qty+' × '+departments[type][3]+' verkaufen · '+unitMark(partProceeds(s,type)),'partSale:'+type,!qty)
 }
-function machineLinks(s,type) {
+function machineLinks(type) {
   const clients=machineProducts[type].map(id=>button(products[id].name,'catalog:'+id))
-  return partInventory(s,type)+'<b>Verwendet für</b>'+group(...clients)
+  return '<b>Verwendet für</b>'+group(...clients)
 }
 function componentLink(type) {
   return button(departments[type][3],'component:'+type)
@@ -72,7 +72,7 @@ function componentPanel(s) {
   return row('<strong>'+item+'</strong>',s.network.parts[type]||0)+
     (source?row('Eingang',componentLink(source)):'')+row('Materialkosten',unitMark(fee)+' / Stück')+
     row('Maschinen',link)+(users.length?group(...users.map(componentLink)):'')+
-    patentLink(s,'m'+type)+machineLinks(s,type)+group(button('Vorfertigung','panel:parts'),button('Personal','panel:hire'))
+    patentLink(s,'m'+type)+partInventory(s,type)+machineLinks(type)+group(button('Vorfertigung','panel:parts'),button('Personal','panel:hire'))
 }
 function productChip(id,label=products[id].name) {
   return '<button data-action="catalog:'+id+'">'+researchSample(productTech(id))+'<span>'+label+'</span></button>'

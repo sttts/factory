@@ -223,6 +223,5 @@ function lineInfo(s,o) {
     group(...s.skills.map(i=>button(products[i].name,'lineProduct:'+i,i===(l.nextProduct??l.product))))+
     group(button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
       button(l.speed===1?'Beschleunigen':'Normaltempo','lineBoost'),button('Linie trennen','retire'))+
-    (dockMissing(s,l.nextProduct??l.product)?link('Baudock fehlt','water'):'')+
-    (l.state==='Personal fehlt'?link('Drei zusätzliche Kräfte nötig','hire'):'')
+    (dockMissing(s,l.nextProduct??l.product)?link('Baudock fehlt','water'):'')
 }

@@ -36,23 +36,79 @@ function choices(list,current,key,suffix='') {
 }
 
 let selected=null, issue=0, personIndex=0, staffPage=0
+
+function advertStatus(s,job) {
+  return row('Stelle ausgeschrieben · '+job,dateAt(s.month+1))
+}
+
+// Offer a specific letter first, otherwise show the advert and its next delivery date.
+function staffingAction(s,job,label='Personal fehlt') {
+  if(s.workers.length>=staffLimit(s)) return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+
+    group(link('Zur Belegschaft','crew'),link('Grundstücke','district'))
+  const applicant=s.applicants.find(w=>w.job===job)
+  if(applicant) return row(label,button('Bewerbung ansehen · '+applicant.name,'showApplicant:'+applicant.serial))
+  if(s.jobAds?.includes(job)) return advertStatus(s,job)
+  return row(label,button('Stelle ausschreiben · '+job,'advertiseJob:'+job))
+}
+
+function stationStaff(s,index,label='Bedienung') {
+  const worker=employee(s,index)
+  return worker?row(label,worker.name):staffingAction(s,duties[index],label+' · Unbesetzt')
+}
+
+function machineHeading(o,name,status,type=o.type||'press') {
+  const level=status==='Läuft'?'success':status==='Defekt'||status==='Wartung nötig'?'critical':'warning'
+  const health=Math.ceil(o.health),usage=utilization(o)
+  return '<div class="machine-head" data-level="'+level+'"><span data-plan="'+type+'"><canvas aria-hidden="true"></canvas></span>'+
+    '<div><strong>'+name+'</strong><b>'+status+'</b></div></div>'+
+    '<div class="machine-gauges"><div class="'+(health<20?'critical':'')+'">Zustand · '+health+' %'+meter(health)+'</div>'+
+    '<div>Auslastung · '+usage+' %'+meter(usage)+'</div></div>'
+}
+
+// Keep the remedy next to the reason, including on an auxiliary line using a different material.
+function machineRemedy(s,status,product) {
+  if(status==='Zugang fehlt') return button('Versetzen','relocate',!!s.remodel)
+  if(status==='Kein Auftrag') return button('Aufträge · '+products[product].name,'reviewOffer:'+product)
+  if(status==='Material fehlt') return button('Zum Einkauf · '+products[product].material,'supplyFor:'+product)
+  if(status==='Baudock fehlt') return button('Baudock','followGoal:dock')
+  if(status==='Wartet auf Lager'&&!employee(s,5)) return stationStaff(s,5,'Lager')
+  if(status==='Ausgabe voll'||status==='Wartet auf Freigabe') return link('Materialfluss & Engpässe','production')
+  if(status==='Betriebsmittel fehlen'||status==='Zulieferer wartet auf Geld'||
+     (status==='Wartung nötig'||status==='Defekt')&&s.money<SERVICE_COST) return link('Hausbank','bank')
+  if(s.incident&&[s.incident.kind,'Stillstand'].includes(status))
+    return button('Soforthilfe · '+mark(s.incident.cost),'repair',s.money<s.incident.cost)
+  if(s.strike&&(status==='Streik'||status==='Stillstand')) return link('Schicht & Lohn','shift')
+  if(status==='Abgase'||status==='Stillstand'&&s.fumes>90) return button('Abluft','followGoal:air')
+  return ''
+}
+
+function lineSheet(s,o,line) {
+  const press=s.objects.find(it=>it.lineId===line.id&&it.type==='press')
+  const job=line.state==='Personal fehlt'&&lineJobs[line.crew.length]
+  return '<section class="machine-sheet">'+machineHeading(press,'Linie '+line.id+' · '+buildables[o.type][0],line.state,o.type)+
+    (job?staffingAction(s,job):'')+machineRemedy(s,line.state,line.product)+
+    (line.state.startsWith('Fehlt · ')?link('Vorfertigung','parts'):'')+
+    row('Produkt',button(products[line.product].name,'catalog:'+line.product))+'</section>'
+}
+
 function pressPanel(s,index) {
   const p=s.presses[index]
   if(p.removed) return paragraph('Der Auftrag wartet auf eine neue Presse.')+button('Neue Presse · 160 M','tradePress',s.money<160)
-  return (p.buildUntil>s.time?paragraph(workDetails(s,p)):'')+row(p.state,p.made+' / '+(s.job?.qty||p.made))+
-    row('Zustand',Math.ceil(p.health)+' %')+meter(p.health)+row('Auslastung',utilization(p)+' %')+
+  return '<section class="machine-sheet">'+machineHeading(p,p.name,p.state)+
+    (p.buildUntil>s.time?paragraph(workDetails(s,p)):'')+stationStaff(s,index)+machineRemedy(s,p.state,s.product)+
+    (s.job?row(products[s.product].name+' · '+p.made+' / '+s.job.qty,link('Auftragsbuch','order')):'')+'</section>'+
     row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
-    row('Ausschuss',p.scrap||0)+row('Bedienung',employee(s,index)?.name||'Unbesetzt')+
+    row('Ausschuss',p.scrap||0)+
     (s.product?link('Vorfertigung · '+unitMark(partsCost(s,s.product))+' Zukauf je Stück','parts'):'')+
     (p.state==='Wartet auf Personal'?link('Zur Belegschaft','crew'):'')+
     (s.cart.stopped?paragraph((employee(s,2)?.name||'Der Transport')+' kommt nicht durch die Tür.'): '')+
-    (p.state==='Material fehlt'?button('Zum Einkauf','followGoal:market'):'')+
     group(button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
-      button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'),link('Materialfluss','production'))+
+      button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'),
+      p.state==='Ausgabe voll'||p.state==='Wartet auf Freigabe'?'':link('Materialfluss','production'))+
     machineUpgrades(s,p)+
     (p.auto?row('Automatisch warten unter',choices([10,20,40],p.threshold||20,'threshold',' %')):'')+
-    group(button('Versetzen','relocate',!!s.remodel),button('Verkauf prüfen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0))
+    group(button('Versetzen','relocate',!!s.remodel),button('Presse verkaufen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0))
 }
 
 // The banker and inspector have their own portraits. Eyebrows and posture reflect the decision.
@@ -383,6 +439,7 @@ function shiftPanel(s) {
 function mailPanel(s) {
   const seen=new Set()
   return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+
+    (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+
     (s.mailReply?speech(personnelFace(s.mailReply),s.mailReply.name,s.mailReply.text):'')+
     (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
     (s.plots?group(button('Gruppe einstellen · 10','groupHire:10'),button('Gruppe einstellen · 50','groupHire:50')):'')+
@@ -424,6 +481,29 @@ function tributePanel(s,gift) {
   return '<hr><strong>Ehrenplatz am Werkstor</strong>'+plate+goal
 }
 
+// Selling the machine is a separate decision from selling its current output.
+function saleReview(s,o) {
+  return '<section class="sale-review"><strong>'+buildables[o.type][0]+' wirklich verkaufen?</strong>'+
+    paragraph(departments[o.type]?'Die Maschine verlässt das Werk. Fertige Teile bleiben im Lager.':'Der Verkauf entfernt die Funktion für alle folgenden Aufträge.')+
+    (o.lineId?paragraph('Die Produktionslinie wird getrennt.'):'')+
+    group(button('Abbrechen','cancelSale'),button('Jetzt verkaufen · '+mark(valueOf(s,o)),'sell'))+'</section>'
+}
+
+function objectPanel(s,o) {
+  if(!o||!s.objects.includes(o)) return 'Objekt verkauft.'
+  const department=departments[o.type],line=o.lineId&&s.lines.find(l=>l.id===o.lineId)
+  const details=department?departmentSheet(s,o):line?lineSheet(s,o,line):
+    row(buildables[o.type][0],dateAt(o.age))+row('Zustand',Math.ceil(o.health)+' %')
+  const accessBlocked=(line?.state||o.status)==='Zugang fehlt'
+  return (!department&&o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+details+
+    (o.type==='dock'?choices(['Eingang','Versand','Beides'],o.mode,'dock')+
+      paragraph(dockReady(s,o)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
+    (o.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
+    lineInfo(s,o)+equipmentDetails(s,o)+machineUpgrades(s,o)+(department?machineLinks(o.type):'')+
+    '<hr>'+group(movable(o)&&!accessBlocked?button('Versetzen','relocate',!!s.remodel):'',
+      button(buildables[o.type][0]+' verkaufen · '+mark(valueOf(s,o)),'reviewSale',o.type==='buffer'&&rackLoad(s,o)>0))
+}
+
 function panelText(id,s) {
   if(isNetworkPanel(id)) return networkPanel(id,s)
   const j=s.job, p=products[s.product]
@@ -432,13 +512,13 @@ function panelText(id,s) {
     return paragraph(press.name+' verkaufen? Der laufende Auftrag benötigt beide Pressen. Das Fundament und vorhandene Teile bleiben erhalten.')+
       button('Jetzt verkaufen · '+mark(pressResale(press)),'tradePress',press.service>0||press.removed)
   }
-  if(id.startsWith('table')) return row('Packtisch',+id.slice(-1)+1)+row('Bedienung',employee(s,3+Number(id.slice(-1)))?.name||'Unbesetzt')+
+  if(id.startsWith('table')) return row('Packtisch',+id.slice(-1)+1)+stationStaff(s,3+Number(id.slice(-1)))+
     row('Wartet am Packtisch',s.waiting)+machineUpgrades(s,mainTables(s)[+id.slice(-1)])+
     group(button('Versetzen','relocate',!!s.remodel),link('Materialfluss','production'))
   if (id.startsWith('press')) return pressPanel(s,+id.slice(-1))
   switch(id) {
     case 'cart':
-      return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+row('Transport',employee(s,2)?.name||'Unbesetzt')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
+      return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+stationStaff(s,2,'Transport')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
         paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
         group(button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))+
         machineUpgrades(s,{type:'cart'})
@@ -447,14 +527,7 @@ function panelText(id,s) {
     case 'stats': return statsPanel(s)
     case 'production': return productionPanel(s)
     case 'overlays': return viewsPanel(s)
-    case 'object': return !selected||!s.objects.includes(selected)?'Objekt verkauft.':
-      (selected.buildUntil>s.time?paragraph(workDetails(s,selected)):'')+row(buildables[selected.type][0],dateAt(selected.age))+row('Zustand',Math.ceil(selected.health)+' %')+
-      (selected.type==='press'||departments[selected.type]?row('Auslastung',utilization(selected)+' %')+link('Materialfluss','production'):'')+
-      machineUpgrades(s,selected)+
-      (selected.type==='dock'?choices(['Eingang','Versand','Beides'],selected.mode,'dock')+
-        paragraph(dockReady(s,selected)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
-      (selected.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
-      (movable(selected)?button('Versetzen','relocate',!!s.remodel):'')+lineInfo(s,selected)+equipmentDetails(s,selected)+paragraph('Der Verkauf entfernt die Funktion für alle folgenden Aufträge.')+button('Verkaufen · '+mark(valueOf(s,selected)),'sell',selected.type==='buffer'&&rackLoad(s,selected)>0)
+    case 'object': return objectPanel(s,selected)
     case 'lab': return labPanel(s)
     case 'patents': return patentPanel(s)
     case 'visit': return visitPanel(s)
@@ -505,7 +578,8 @@ function panelText(id,s) {
           row('Betriebsausgaben seit voriger Lieferung',mark(b.costs)):'')+link('Zahlungskalender','cash')
     }
     case 'order':
-      return (j?row(j.name,j.qty+' × '+p.name)+orderSteps(s)+problemCard(s)+
+      return (employee(s,7)?'':stationStaff(s,7,'Stapler'))+
+        (j?row(j.name,j.qty+' × '+p.name)+orderSteps(s)+problemCard(s)+
         row('Auftragswert',mark(j.qty*j.price))+row('Liefertermin',j.spot?'Offen':dateAt(j.due))+
         (j.internal?'':paragraph(j.spot?'Zahlung bei Abholung.':s.crisis?'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'))+
         group(link('Angebote','product'),link('Kalkulation','estimate'),j.spot||j.extended?'':button('Frist +3 Monate · Preis −8 %','extend'))+
@@ -661,7 +735,8 @@ function updateAlarm(s) {
 function refreshPanel(win) {
   if(win.classList.contains('stowed')||win===pressedPanel) return
   const route=win.upgradeGoal===undefined?'':upgradePath(state,win.upgradeGoal)
-  const text=route+panelText(win.dataset.kind,state)
+  const reviewing=win.saleTarget&&win.saleTarget===selected&&state.objects.includes(selected)
+  const text=reviewing?saleReview(state,selected):route+panelText(win.dataset.kind,state)
   if(text===win.lastText) return
   const content=win.querySelector('.content')
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null

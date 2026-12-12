@@ -170,6 +170,7 @@ function openPanel(id,upgradeGoal) {
     win.querySelector('.content').scrollTop=0
   }
   if(id==='lab') win.upgradeGoal=upgradeGoal
+  if(id==='object') delete win.saleTarget
 
   // Even while paused, a floating hint must yield before the new window can receive clicks.
   if(coach.tip?.anchor) hideHint()
@@ -226,6 +227,7 @@ function act(win,action) {
     case 'fixed': case 'variable': borrow(s,n,command==='fixed'); break
     case 'pay': settleDebt(s,n); break
     case 'marketItem': marketIndex=n; break
+    case 'supplyFor': marketIndex=n;openPanel('market');break
     case 'buy': orderMaterials(s,n,marketIndex??s.product); break
     case 'stock': {
       const sale=freeStock(s,0,n)
@@ -307,7 +309,24 @@ function act(win,action) {
     case 'lastStaff': staffPage=s.workers.length;break
     case 'nextStaff': staffPage++; break
     case 'prevStaff': staffPage--; break
-    case 'hire': hire(s,n); break
+    case 'advertiseJob': advertiseJob(s,arg); break
+    case 'showApplicant': {
+      // The inbox may have changed since the machine window was drawn. Follow the person by serial.
+      const index=s.applicants.findIndex(w=>w.serial===n)
+      if(index<0) break
+      openPanel('hire')
+      const letter=$('#win-hire [data-action="hire:'+index+'"]')?.closest('.letter')
+      if(letter) {
+        letter.tabIndex=-1
+        letter.focus({preventScroll:true})
+        letter.scrollIntoView({block:'center',inline:'nearest'})
+      }
+      break
+    }
+    case 'hire':
+      hire(s,n)
+      roster(s,mapOf(s))
+      break
     case 'groupHire':
       for(let i=0;i<n&&s.workers.length<staffLimit(s);i++) {
         s.applicants.push(candidate(s))
@@ -353,7 +372,14 @@ function act(win,action) {
       win.remove()
       break
     case 'sellPlot': sellPlot(s,n); break
-    case 'sell': sellBuilding(s,selected); win.remove(); break
+    case 'reviewSale': win.saleTarget=selected;break
+    case 'cancelSale': delete win.saleTarget;break
+    case 'sell':
+      if(win.saleTarget!==selected) break
+      sellBuilding(s,selected)
+      delete win.saleTarget
+      if(!s.objects.includes(selected)) win.remove()
+      break
     case 'autosave': case 'load': restore(readSlot(command==='load'?'manual':'autosave')); break
     case 'boost': p.speed=p.speed===1?1.6:1; break
     case 'talks': state.talks=!state.talks; break

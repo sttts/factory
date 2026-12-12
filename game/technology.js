@@ -141,6 +141,21 @@ function departmentGoal(s,w) {
   const {spot:[x,y],type}=w.department
   return {x,y,task:departments[type][3]+' fertigen',action:'work',face:-1}
 }
+
+// Use the same reason in the window and the simulation, including after a sale while paused.
+function departmentStatus(s,o,w) {
+  const [,,,,fee,input]=departments[o.type]
+  if(o.buildUntil>s.time) return 'Umbau'
+  if(o.stopped) return 'Ausgeschaltet'
+  if(o.operator===undefined) return o.status||'Einrichtung'
+  if(!atWork(w,'work')) return 'Bedienung unterwegs'
+  if(s.incident||s.strike||s.fumes>90) return 'Stillstand'
+  if((s.network.parts[o.type]||0)>=partsTarget(s,o.type)) return useJit(s)?'Wartet auf Abruf':'Fach voll'
+  if(input&&!s.network.parts[input]) return 'Fehlt · '+departments[input][3]
+  if(s.money<fee) return 'Betriebsmittel fehlen'
+  return o.health<=0?'Wartung nötig':'Läuft'
+}
+
 function runDepartments(s,dt) {
   const parts=s.network.parts
   for(const o of s.objects) {
@@ -150,14 +165,8 @@ function runDepartments(s,dt) {
     if(o.operator===undefined) continue
     const w=s.workers.find(a=>a.serial===o.operator)
     const [, , ,name,fee,input]=departments[o.type]
-    if(!w||!atWork(w,'work')) o.status='Bedienung unterwegs'
-    else if(s.incident||s.strike||s.fumes>90) o.status='Stillstand'
-    else if((parts[o.type]||0)>=partsTarget(s,o.type)) o.status=useJit(s)?'Wartet auf Abruf':'Fach voll'
-    else if(input&&!parts[input]) o.status='Fehlt · '+departments[input][3]
-    else if(s.money<fee) o.status='Betriebsmittel fehlen'
-    else if(o.health<=0) o.status='Wartung nötig'
-    else {
-      o.status='Läuft'
+    o.status=departmentStatus(s,o,w)
+    if(o.status==='Läuft') {
       o.progress=(o.progress||0)+dt*airPace(s,w)*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
       if(o.progress>=1) {
         recordWaste(s,techProduct(departments[o.type][2]),1,o.type)

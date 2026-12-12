@@ -53,6 +53,15 @@ function payroll(s) {
 function staffLimit(s) {
   return Math.min(2000,12+s.plots*220)
 }
+
+// One advert per trade covers all machines looking for the same qualification.
+function advertiseJob(s,job) {
+  if(!jobs.includes(job)||s.jobAds?.includes(job)||s.applicants.some(w=>w.job===job)) return
+  s.jobAds??=[]
+  s.jobAds.push(job)
+  announce(s,'Stelle ausgeschrieben · '+job+' · '+dateAt(s.month+1))
+}
+
 function counterOffer(s,index) {
   const w=s.applicants[index]
   if (!w||w.negotiated) return
@@ -88,6 +97,13 @@ function labourMonth(s) {
   if(!readingPost.has(s)||!s.applicants.length) {
     s.applicants=next
     delete s.mailReply
+  }
+
+  // Append replies so the letter under the player's pointer keeps its index.
+  if(s.jobAds) {
+    for(const job of s.jobAds) s.applicants.push({...candidate(s),job})
+    announce(s,'Neue Bewerbung · '+s.jobAds.join(', '))
+    delete s.jobAds
   }
   const pact=activePact(s)
   const smokers=s.workers.filter(w=>w.trait===2).length

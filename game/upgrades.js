@@ -38,8 +38,12 @@ function machineOptions(s,o) {
   if(o.type==='bench'&&o.fixture!==undefined) return processOptions.table
   if(departments[o.type]) {
     const options=[15,jitTech]
-    const recipe=nextRecipe(s,o.type)
-    if(recipe!==undefined) options.unshift(recipe)
+
+    // The first recipe already has a direct research link beside the output bin.
+    if(machineProducts[o.type].some(id=>s.skills.includes(id))) {
+      const recipe=nextRecipe(s,o.type)
+      if(recipe!==undefined) options.unshift(recipe)
+    }
     if(waterProfile(techProduct(departments[o.type][2]),o.type).smoke) options.push('filter')
     return options
   }
