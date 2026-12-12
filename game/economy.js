@@ -141,7 +141,7 @@ function refreshMarket(s) {
     const p=products[i]
     const holiday=i===0&&[9,10,11].includes((10+s.month)%12)
     const cycle=.11*Math.sin(s.month/3+i*2)
-    s.prices[i]=Math.round(p.price*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
+    s.prices[i]=Math.round(p.price*sectorOutlook(s,i)*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
     s.materials[i]=Math.round(p.cost*(1+.08*Math.sin(i+s.month*.7))*(s.shortage>0?1.52:1)*100)/100
     s.available[i]=s.shortage>0?18:72+Math.round(random(i<classicCount?s:expansion)*90)
   }
@@ -279,6 +279,7 @@ function monthEnd(s) {
   if (s.crisis>0) s.crisis--
   if (s.embargo>=0&&s.month%6===0) s.embargo=-1
   refreshMarket(s)
+  openIndustries(s)
   if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.')
   factoryMonth(s,completed)
   if (s.money>=0) s.unpaidSince=null

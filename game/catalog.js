@@ -152,7 +152,7 @@ function cycleTime(id) {
 }
 function demandFor(s,id) {
   const wave=Math.sin(s.month/5+id*1.72)
-  return Math.max(1,Math.round((62+14*wave)*s.demand/cycleTime(id)))
+  return Math.max(1,Math.round((62+14*wave)*s.demand*sectorOutlook(s,id)/cycleTime(id)))
 }
 
 // Existing machines shorten the first run, shared by every recipe that uses that machine.

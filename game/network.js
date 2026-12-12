@@ -20,14 +20,26 @@ const sites=[
   {name:'Flugzeugwerft Feder',town:'Windfeld',gate:[67,13.4],material:13,product:13,base:15500,lot:3,fee:72,color:'#196675',owner:'Emil Feder',look:6,
     greeting:'Der Propeller ist für den Vortrieb. Den Auftrieb besorgt unsere Preisliste.'},
   {name:'Anker & Kiel',town:'Kai Süd',gate:[-10,19.5],material:14,product:14,base:12400,lot:3,fee:65,color:'#2a5268',owner:'Käthe Anker',look:7,
-    greeting:'Vom Stapel gelassen haben wir schon vieles. Darunter auch Schiffe.'}
+    greeting:'Vom Stapel gelassen haben wir schon vieles. Darunter auch Schiffe.'},
+  {name:'Leiterwerk Funke',town:'Silbertal',gate:[-55,13.4],material:40,product:40,base:7600,lot:16,fee:38,color:'#157b68',owner:'Mina Funke',look:3,
+    greeting:'Die Leiterbahnen sind jetzt dünner als der Bleistiftstrich auf dem Schaltplan.'},
+  {name:'Solarwerk Mittag',town:'Sonnenhang',gate:[-69,13.4],material:49,product:49,base:13300,lot:11,fee:54,color:'#3158ae',owner:'Theo Mittag',look:2,
+    greeting:'Seit die Module auf dem Dach liegen, freut sich sogar die Buchhaltung über Sonnenschein.'},
+  {name:'Stromer & Co.',town:'Neustadt',gate:[80,13.4],material:53,product:53,base:22600,lot:6,fee:95,color:'#16899e',owner:'Ilse Stromer',look:4,
+    greeting:'Unser erster Wagen war so leise, dass wir die Hupe gleich zweimal verkauft haben.'}
 ]
-function newNetwork() {
-  const plants=sites.slice(1).map((site,i)=>({
-    id:i+1,stock:products.map((p,j)=>j===site.material?site.lot:0),level:1,open:true,owned:false,
+
+// The original nine works keep their addresses in old saves. Later arrivals join in catalogue order.
+const foundingWorks=9
+function newPlant(id) {
+  const site=sites[id]
+  return {id,stock:products.map((p,j)=>j===site.material?site.lot:0),level:1,open:true,owned:false,
     ask:site.base,offer:null,counter:0,wholesale:true,net:0,output:0,produced:0,
     ...(site.product!==undefined?{finished:0,sourceLocal:true,work:0,started:false,sold:0,nextSales:site.lot,completed:0}:{})
-  }))
+  }
+}
+function newNetwork() {
+  const plants=Array.from({length:foundingWorks},(_,i)=>newPlant(i+1))
   return {plants,trips:[],routes:[],mileage:0,lastMonth:0,reputation:40,clients:{},holiday:'offen',upgrades:[],parts:{},buyParts:true}
 }
 
@@ -44,7 +56,7 @@ function worksOrigin(id) {
 }
 function plantPoint(id) {
   const [x,y]=worksOrigin(id)
-  if(id>=4&&id<=8) return [x+5,y+4,2.4]
+  if(id>=4&&id!==9) return [x+5,y+4,2.4]
   return [x+2.6,y+2,2.4]
 }
 
@@ -78,17 +90,9 @@ function inventoryValue(stock) {
 function networkValue(s) {
   const n=s.network
   if(!n) return 0
-  let value=railValue(s)
+  let value=railValue(s)+minorityValue(s)
   for(const [type,qty] of Object.entries(n.parts)) value+=materialRate(type)*qty
-  for(const p of n.plants) if(p.owned) {
-    value+=inventoryValue(p.stock)
-    const site=sites[p.id]
-    if(site.product!==undefined) {
-      // Sawn timber keeps its inventory value when it leaves the mill for the furniture shop.
-      value+=p.finished*products[site.product===9?10:site.product].cost
-      if(p.started) value+=products[site.material].cost
-    }
-  }
+  for(const p of n.plants) if(p.owned) value+=plantInventory(p)
   for(const t of n.trips) if(!t.returning) value+=t.qty*products[t.material].cost
   return value
 }
@@ -96,7 +100,7 @@ function networkValue(s) {
 function bidForPlant(s,id,amount) {
   const p=plantAt(s,id)
   if(!p||p.owned||p.offer||!Number.isInteger(amount)||amount<=0||s.money<amount||s.lost) return false
-  const limit=p.counter||Math.ceil(p.ask*(.978-s.network.reputation/1000))
+  const limit=p.counter||Math.max(1,Math.ceil(remainingPrice(p)*(.978-s.network.reputation/1000)))
   p.offer={amount,limit,reply:s.time+4}
   p.counter=0
   announce(s,sites[id].owner+' prüft dein Angebot über '+mark(amount)+'.')
@@ -115,12 +119,7 @@ function answerOffer(s,p) {
     p.counter=limit
     return announce(s,'Übernahme gescheitert. Für '+site.name+' fehlen '+mark(amount-s.money)+'.')
   }
-  p.owned=true
-  p.paid=amount
-  p.bought=s.month
-  p.net=p.produced=0
-  s.assetValue+=site.base-inventoryValue(p.stock)
-  book(s,-amount,'Übernahme · '+site.name,'capital',plantPoint(p.id))
+  takeShares(s,p,100-holding(p),amount)
   announce(s,site.name+' gehört uns. '+site.owner+' übergibt die Schlüssel. Jetzt Werksverkehr einrichten.')
 }
 
@@ -137,7 +136,7 @@ function enlargePlant(s,p) {
 function sellDepot(s,id,m,qty) {
   const p=plantAt(s,id)
   if(!p?.owned||!Number.isInteger(qty)||qty<1||!products[m]||p.stock[m]<qty) return
-  const revenue=Math.floor(qty*s.materials[m]*.88)
+  const revenue=depotProceeds(s,m,qty)
   p.stock[m]-=qty
   p.net+=revenue
   book(s,revenue,sites[id].name+' · '+products[m].material,'sale',sites[id].gate)
@@ -193,7 +192,7 @@ function runWorkshop(s,p,site,dt) {
 function closeWorkshop(s,p,site) {
   p.output=p.completed
   p.completed=0
-  p.nextSales=Math.ceil(site.lot*p.level*s.demand)
+  p.nextSales=plantDemand(s,p)
   if(p.wholesale) sellFinished(s,p)
   const fee=p.open?site.fee*p.level:1
   p.net-=fee
@@ -204,8 +203,10 @@ function closeWorkshop(s,p,site) {
 function operatePlant(s,p) {
   const site=sites[p.id],m=site.material
   if(!p.owned) {
-    if(!p.counter&&!p.offer) p.ask=10*Math.round(site.base*(.86+s.demand*.14+.06*Math.sin(s.month/5+p.id))/10)
+    const qty=independentOutput(s,p)
     p.stock[m]=Math.round(site.lot*(1.15+.45*Math.sin(s.month/2+p.id)))
+    p.output=qty
+    p.produced+=qty
     return
   }
   if(site.product!==undefined) return
@@ -266,6 +267,9 @@ function dispatchTrip(s,from,to,material,type) {
   const boards=sites[from].product===9&&material===10?Math.min(qty,source.finished):0
   if(boards) source.finished-=boards
   source.stock[material]-=qty-boards
+
+  // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
+  if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+sites[from].town+' nach '+sites[to].town,'expense',sites[from].gate)
   n.trips.push({from,to,material,qty,type,leg:0,offset:0,wait:1,returning:false})
   announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+sites[to].town+'.')
@@ -299,7 +303,9 @@ function drive(s,t,dt) {
     s.network.trips.splice(s.network.trips.indexOf(t),1)
     return
   }
-  depot(s,t.to).stock[t.material]+=t.qty
+  const destination=depot(s,t.to)
+  destination.stock[t.material]+=t.qty
+  if(t.to) destination.transfers=(destination.transfers||0)-t.qty*products[t.material].cost
   s.network.mileage++
   t.returning=true
   t.leg=0
@@ -378,7 +384,10 @@ function advanceNetwork(s,dt) {
   for(const p of n.plants) {
     if(p.offer&&p.offer.reply<=s.time) answerOffer(s,p)
     const site=sites[p.id]
-    if(p.owned&&site.product!==undefined) runWorkshop(s,p,site,dt)
+    if(p.owned) {
+      p.opening??=p.net+plantInventory(p)
+      if(site.product!==undefined) runWorkshop(s,p,site,dt)
+    }
   }
   if(n.lastMonth!==s.month) {
     n.lastMonth=s.month
@@ -387,6 +396,7 @@ function advanceNetwork(s,dt) {
     for(const p of n.plants) {
       const site=sites[p.id]
       if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site)
+      settleInvestment(s,p)
     }
   }
   for(let i=n.trips.length-1;i>=0;i--) drive(s,n.trips[i],dt)

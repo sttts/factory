@@ -124,7 +124,7 @@ function validateDistrict(s,fail) {
   const n=s.network
   const natural=x=>Number.isSafeInteger(x)&&x>=0
   const stock=a=>Array.isArray(a)&&a.length===products.length&&a.every(natural)
-  if(!stock(s.stock)||!Array.isArray(n.plants)||n.plants.length!==sites.length-1||!n.parts||!n.clients||
+  if(!stock(s.stock)||!Array.isArray(n.plants)||n.plants.length<foundingWorks||n.plants.length>=sites.length||!n.parts||!n.clients||
      !Array.isArray(n.routes)||!Array.isArray(n.trips)||!Array.isArray(n.upgrades)||!Number.isFinite(n.reputation)) fail()
   if(!n.upgrades.every(i=>natural(i)&&techProduct(i)===null&&techniques[i])) fail()
   if(!s.parcels.every(i=>natural(i)&&plots[i])||s.plots!==s.parcels.length||new Set(s.parcels).size!==s.plots) fail()
@@ -132,7 +132,10 @@ function validateDistrict(s,fail) {
     if(!Object.hasOwn(departments,key)||!natural(qty)||qty>partCapacity+count(s,'buffer')*rackSize) fail()
   }
   for(const [i,p] of n.plants.entries()) {
-    if(p.id!==i+1||!stock(p.stock)||![1,2,3].includes(p.level)||!natural(p.ask)||!natural(p.counter)) fail()
+    if(p.id!==i+1||!stock(p.stock)||![1,2,3].includes(p.level)||!natural(p.ask)||!p.ask||typeof p.owned!=='boolean'||!natural(p.counter)) fail()
+    if(p.id>foundingWorks&&year(s)<openingYear(sites[p.id])) fail()
+    if(p.shares!==undefined&&(!natural(p.shares)||p.shares>100||p.owned!==(p.shares>=51))) fail()
+    if(![p.paid,p.opening,p.earnings,p.transfers,p.profit,p.dividend].every(v=>v===undefined||Number.isFinite(v))) fail()
     if(sites[p.id].product!==undefined&&(![p.finished,p.sold,p.completed,p.nextSales].every(natural)||
        !Number.isFinite(p.work)||p.work<0||p.work>=1||typeof p.sourceLocal!=='boolean'||typeof p.started!=='boolean')) fail()
     if(p.offer&&(p.owned||!natural(p.offer.amount)||!natural(p.offer.limit)||!Number.isFinite(p.offer.reply))) fail()

@@ -236,6 +236,10 @@ const directorCars=[
   {at:27000,name:'Direktionslimousine',quote:'Zum ersten Mal hat der Chef hinten mehr Platz als vorn im Büro.'},
   {at:90000,name:'Rolls-Royce',quote:'Der Aschenbecher ist voll. Der Chef lässt schon mal einen neuen Wagen kommen.'}
 ]
+const fences=['Bretterzaun','Eisenzaun','Schmiedezaun','Goldzaun']
+function fenceGrade(capital) {
+  return capital>=90000?3:capital>=12000?2:capital>=2600?1:0
+}
 function directorCar(capital) {
   return directorCars.findLast(car=>capital>=car.at)||directorCars[0]
 }
