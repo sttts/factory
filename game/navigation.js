@@ -36,11 +36,9 @@ function mapOf(s) {
   block(parking.x,parking.y,parking.w,parking.d)
   if(s.incident?.kind==='Wasserschaden') block(4,7,1,2)
   block(2,10,2,4)
-  block(-5,3,4,2)
-  block(-3,1,1,1)
   block(-2,6,2,4)
   block(-5,6,1,4)
-  for(const [x,y] of [[13,-1],[13,-4]]) if(!s.felled?.includes(cell(x,y))) block(x,y,1,1)
+  for(const k of [...originalTrunks,...(s.trunks||[])]) if(!s.felled?.includes(k)) costs[k]=0
   for(const o of s.objects) {
     if (o.type==='hall'||o.raised) continue
     if (o.type==='gate') costs[cell(o.x,o.y)]=10

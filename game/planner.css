@@ -12,6 +12,8 @@ body.planning header { filter:saturate(.6) }
 #catalogue.folded { width:auto; padding:0 }
 #catalogue button,#planner button { padding:5px 6px; min-height:34px; font-size:13px; border-radius:7px; overflow-wrap:anywhere }
 #catalogue [data-edit=matrix],.plan-head { width:100%; background:linear-gradient(#95efdc,#47c6b3); font-size:16px }
+#catalogue [data-edit=matrix]::after { content:'‹'; margin-left:8px }
+#catalogue.folded [data-edit=matrix]::after { content:'›' }
 .matrix { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding-top:6px }
 .matrix button { flex-direction:column; min-width:0; justify-content:space-between; gap:2px; padding:2px!important }
 .matrix button span { line-height:1.04; font-size:11px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }

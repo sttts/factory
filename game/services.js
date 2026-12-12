@@ -31,7 +31,7 @@ function serviceSummary(s,layer) {
 function supplyLinks(s,layer) {
   const sourceType={power:'transformer',water:'well',drain:'treatment'}[layer]
   const points=s.objects.filter(o=>o.type===sourceType&&(layer!=='water'||s.water.well)).map(o=>equipmentPoint(o).slice(0,2))
-  const origin=layer==='power'?[-3.2,1.42]:layer==='water'?[-5.5,12.5]:[-1.52,24.53]
+  const origin=layer==='power'?equipmentPoint(s.fittings[6]).slice(0,2):layer==='water'?[-5.5,12.5]:[-1.52,24.53]
   const links=[]
   const connect=(a,b)=>links.push(layer==='drain'?[b,[a[0],b[1]],a]:[a,[a[0],b[1]],b])
   for(const p of points) connect(origin,p)

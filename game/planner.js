@@ -53,7 +53,8 @@ function queueChange(edit) {
 function canRotate() {
   const o=floorPlan.target
   if(o) return o.type==='bench'||o.fixture===undefined&&!!o.type
-  return !project&&building!=='plot'&&building!=='door'&&building!=='tree'
+  if(project) return project.positions.length<2&&!['fan','stack'].includes(building)
+  return !['plot','door','tree'].includes(building)
 }
 function selectMove(target) {
   if(!movable(target)) {placementError='Maschine wählen';return}
@@ -192,7 +193,8 @@ function planBoard() {
   const details=name?'<b>'+partName(name)+' · '+(name.w||2)+' × '+(name.d||2)+'</b>':''
   const action=o?(movable(o)?planControl('move','Versetzen'):'')+(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
     planControl('remove','Abreißen',false,mode==='remove')
-  const html=title+(folded?'':(
+  const compact=!!building&&(camera.width<800||camera.height<460)
+  const html=title+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
     '<div class="plan-cost">'+totals+'</div><p>'+details+(o?'':(target?' · ':'')+tr(tip))+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>':'')+
     '<div class="plan-buttons">'+action+planControl('select','Markieren',false,!building&&mode==='select')+planControl('undo','Rückgängig',!history.length)+'</div>'+

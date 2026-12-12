@@ -58,7 +58,7 @@ function projectQuote(s,type,positions) {
   }
   for(const [i,pos] of positions.entries()) {
     const o=projectPart(s,i?projectPairs[type]:type,pos)
-    plan.issue=projectIssue(preview,o)
+    plan.issue=s.design?'':projectIssue(preview,o)
     if(plan.issue) return plan
     add(o)
   }
@@ -79,7 +79,7 @@ function projectQuote(s,type,positions) {
       lineWorkplaces(m,parts.find(o=>o.type==='press'),parts.find(o=>o.type==='bench'),reserved)
     }
     plan.points=lineWorkplaces(m,plan.press,plan.bench,reserved)
-    if(!plan.points.every(Boolean)||flow(m,cell(...plan.points[2]))[cell(...plan.points[3])]===65535)
+    if(!s.design&&(!plan.points.every(Boolean)||flow(m,cell(...plan.points[2]))[cell(...plan.points[3])]===65535))
       plan.issue='Zwei freie Bedienfelder nötig'
   }
   if(preview.objects.length>800) plan.issue='Kein Platz im Werk.'
@@ -100,4 +100,24 @@ function placeOrder(s,type,positions) {
   const get=o=>installed.get(o)||o
   if(plan.press) commission(s,get(plan.press),get(plan.bench))
   return get(plan.press||plan.fan)
+}
+
+// Keep shared duct sections, price only new bends and return obsolete raised sections to the quote.
+function rerouteDucts(s) {
+  const stacks=s.objects.filter(o=>o.type==='stack')
+  const used=new Set()
+  for(const fan of s.objects.filter(o=>o.type==='fan')) {
+    const paths=stacks.map(stack=>pipeRoute(s,fan,stack)).filter(Boolean)
+    const best=paths.sort((a,b)=>a.length-b.length)[0]
+    if(!best) continue
+    for(const o of best) if(o.raised) {
+      if(!s.objects.includes(o)) {
+        o.age=s.month
+        o.health=100
+        s.objects.push(o)
+      }
+      used.add(o)
+    }
+  }
+  s.objects=s.objects.filter(o=>!o.raised||used.has(o))
 }

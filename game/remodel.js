@@ -2,7 +2,7 @@
 
 // A draft owns only the changing floor plan. The clock, workers and ledger stay on the live game.
 function newRemodel(s) {
-  const draft={...s,money:Infinity,objects:s.objects.map((o,lot)=>({...o,lot})),presses:s.presses.map(p=>({...p})),fittings:s.fittings.map(o=>({...o}))}
+  const draft={...s,design:true,money:Infinity,objects:s.objects.map((o,lot)=>({...o,lot})),presses:s.presses.map(p=>({...p})),fittings:s.fittings.map(o=>({...o}))}
   return {base:s,draft,history:[]}
 }
 function movable(o) {
@@ -14,7 +14,7 @@ function shiftPart(o,x,y,rot) {
   return {...o,x,y,w,d,rot}
 }
 function changedPlace(a,b) {
-  return a.x!==b.x||a.y!==b.y||a.w!==b.w||a.d!==b.d||a.type==='wall'&&a.rot!==b.rot
+  return a.x!==b.x||a.y!==b.y||a.w!==b.w||a.d!==b.d||['wall','pane','gate','road','fence'].includes(a.type)&&a.rot!==b.rot
 }
 
 // Copy only the edited items so an undo does not copy up to 2,000 employee records.
@@ -31,6 +31,7 @@ function editRemodel(plan,edit) {
     gap(target.x,target.y)
     add(footprint('wall',edit.x,edit.y,edit.rot))
   } else if(kind==='cut') {
+    if(!owned(d,edit.x,edit.y)||!standingTree(d,edit.x,edit.y)) return 'Bauteil wählen'
     d.felled=[...(d.felled||[]),cell(edit.x,edit.y)]
   } else if(kind==='move') {
     const list=target.fixture!==undefined?d.fittings:target.type?d.objects:d.presses
@@ -54,6 +55,7 @@ function editRemodel(plan,edit) {
     d.doors=new Set([...d.doors,edit.y])
   } else if(kind==='plot') {
     if(!plots[edit.i]||d.parcels.includes(edit.i)||!bordersWorks(d,edit.i)) return 'Kein Anschluss'
+    keepTrees(d,edit.i)
     d.parcels=[...d.parcels,edit.i]
     d.plots++
   } else if(kind==='rail') {
@@ -96,6 +98,7 @@ function editRemodel(plan,edit) {
     }
   } else return 'Nicht verfügbar'
   if(count(d,'well')!==count(old,'well')) d.water={...d.water,well:!!count(d,'well')}
+  if(['stack','fan','office'].includes(target?.type)) rerouteDucts(d)
   plan.history.push(old)
   plan.draft=d
   return ''
@@ -171,7 +174,7 @@ function reviewRemodel(plan) {
   }
   const furnitureAccess=[]
   for(const [i,o] of d.fittings.entries()) {
-    if(!i||i===4) continue
+    if(!i||i>=4) continue
     const spots=workSpots(m,o,reserved).filter(clear)
     if(i===2&&clear([o.x-1,o.y+1])&&!reserved.has(cell(o.x-1,o.y+1))) spots.push([o.x-1,o.y+1])
     const take=preferred=>{
@@ -200,6 +203,7 @@ function reviewRemodel(plan) {
       reserved.add(cell(...spot))
     }
     const original=s.objects[o.lot]
+    if(o.type==='fan'&&!intakeSource(d,o)&&(!original||intakeSource(s,original))) return fail('Keine Maschine in Reichweite.',o)
     if(o.type==='fan'&&!fans.includes(o)&&(!original||oldFans.includes(original))) return fail('Kein Weg zum Schornstein.',o)
     if(o.type==='dock'&&!dockReady(d,o)&&(!original||dockReady(s,original))) return fail('Kein Anschluss',o)
   }
@@ -295,12 +299,15 @@ function orderRemodel(s,plan) {
 
 function validRemodel(s) {
   const point=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isInteger)&&owned(s,...a)
-  if(!Array.isArray(s.fittings)||s.fittings.length!==5||originalFurniture().some((o,i)=>{
+  const original=originalFurniture()
+  if(!Array.isArray(s.fittings)||s.fittings.length!==original.length||original.some((o,i)=>{
     const b=s.fittings[i]
     return !b||b.type!==o.type||b.fixture!==i||!point([b.x,b.y])||b.access&&!point(b.access)||b.drop&&!point(b.drop)||
       b.w!==(b.rot?o.d:o.w)||b.d!==(b.rot?o.w:o.d)
   })) return false
-  if(s.felled!==undefined&&(!Array.isArray(s.felled)||s.felled.some(k=>!Number.isInteger(k)))) return false
+  for(const list of [s.trunks,s.felled]) {
+    if(list!==undefined&&(!Array.isArray(list)||list.length>trees.length||list.some(k=>!Number.isInteger(k)||k<0||k>=4096))) return false
+  }
   if(s.openings!==undefined&&(!Array.isArray(s.openings)||s.openings.some(k=>!Number.isInteger(k)||!outerWall(Math.floor(k/64)-14,k%64-14)))) return false
   if(s.gaps!==undefined&&(!Array.isArray(s.gaps)||s.gaps.some(y=>!Number.isInteger(y)||y<1||y>8||s.doors.includes(y)))) return false
   if(s.presses.some(p=>p.access&&!point(p.access))) return false
@@ -310,7 +317,7 @@ function validRemodel(s) {
   if(!site) return true
   return Number.isFinite(site.start)&&site.start<=s.time&&Number.isFinite(site.until)&&site.until>site.start&&
     Array.isArray(site.jobs)&&site.jobs.length<=1700&&site.jobs.every(o=>point([o.x,o.y])&&
-      (Object.hasOwn(buildables,o.type)||['office','cartons','crates'].includes(o.type))&&[o.w,o.d].every(n=>Number.isInteger(n)&&n>=1&&n<=6))
+      (Object.hasOwn(buildables,o.type)||original.some(b=>b.type===o.type))&&[o.w,o.d].every(n=>Number.isInteger(n)&&n>=1&&n<=6))
 }
 
 // The original furniture predates the catalogue. Give it real footprints without charging old saves.
@@ -319,7 +326,9 @@ function originalFurniture() {
     {type:'office',x:6,y:0,w:4,d:4,cost:300},
     footprint('bench',7,5,0),footprint('bench',10,5,0),
     {type:'cartons',x:10,y:1,w:3,d:1,cost:50},
-    {type:'crates',x:10,y:8,w:3,d:1,cost:30}
+    {type:'crates',x:10,y:8,w:3,d:1,cost:30},
+    {type:'shed',x:-5,y:3,w:4,d:2,cost:140},
+    {type:'boiler',x:-3,y:1,w:1,d:1,cost:110}
   ].map((o,fixture)=>({...o,fixture}))
 }
 function mainTables(s) {return s.fittings.slice(1,3)}
@@ -339,6 +348,13 @@ function fixedWall(s,x,y) {
   return x===5&&y>0&&y<9&&!s.doors.has(y)&&!s.gaps?.includes(y)
 }
 function fittingsIssue(s,o) {
+  if(o.type==='shed'||o.type==='boiler') {
+    for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
+      if(hallTile(s,x,y)) return 'Kein Platz im Werk.'
+    }
+    const view={...s,fittings:s.fittings.filter(b=>b!==o)}
+    return buildingIssue(view,{...o,type:'store'},o)
+  }
   for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
     if(!hallTile(s,x,y)) return 'Kein Platz im Werk.'
     if(fixedWall(s,x,y)&&!(o.type==='office'&&y===0)) return 'Feld belegt'

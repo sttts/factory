@@ -11,6 +11,10 @@ function drawTable(o,s) {
 function paintFitting(s,o,tier) {
   const {x,y,type}=o
   if(type==='office') local(...iso(x-6,y),()=>office(s.time,tier,year(s),s))
+  else if(type==='shed') {
+    shade(x,y,4,2)
+    sprite('schuppen',x+1.9,y+1,440,.76)
+  } else if(type==='boiler') local(...iso(x+3.7,y-.92),()=>chimney(s.time,year(s),!floorPlan&&s.presses.some(p=>p.state==='Läuft')))
   else if(type==='bench') drawTable(o,s)
   else if(type==='cartons') local(...iso(x-10,y-1),()=>rack(s))
   else for(let i=0;i<3;i++) crate(x+i,y)
@@ -22,6 +26,7 @@ function drawFittings(s,enqueue,tier) {
     if(!inDistrictView(x+w/2,y+d/2,300)) continue
     enqueue(depthAt(x,y)+(w+d)/2+(type==='office'?1.9:0),()=>{
       paintFitting(s,o,tier)
+      if(type==='shed') hitBox('storage',x+1.9,y+1,-.68,217,134,'Lagerschuppen',s.stock[s.product]+' × '+products[s.product].material)
       if(type==='office') hitBox('office',x+1.4,y+1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(wealth(s))+' Firmenvermögen')
       if(type==='bench') hitBox('table'+(o.fixture-1),x+w/2,y+d/2,-.36,122,98,'Packtisch '+o.fixture,s.waiting+' ungepackt')
     })
@@ -45,11 +50,11 @@ function drawOpening(o) {
   }
 }
 function partName(o) {
-  return tr(o.name||({office:'Direktion',cartons:'Kartonlager',crates:'Versandlager'}[o.type]||buildables[o.type][0]))+(o.fixture===1||o.fixture===2?' '+o.fixture:'')
+  return tr(o.name||({office:'Direktion',shed:'Lagerschuppen',boiler:'Schornstein',cartons:'Kartonlager',crates:'Versandlager'}[o.type]||buildables[o.type][0]))+(o.fixture===1||o.fixture===2?' '+o.fixture:'')
 }
 function planHeight(o) {
   if(!o.type||o.type==='press') return 2.82
-  return ({office:4.54,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,dock:2.13,tree:2.75,wall:1.9,
+  return ({office:4.54,shed:3.3,boiler:2.7,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,dock:2.13,tree:2.75,wall:1.9,
     gate:2.06,pane:2.18,duct:.45,fence:.87,stack:2.58,buffer:1.6,fan:1.16,seat:.87})[o.type]||1.7
 }
 
@@ -161,17 +166,12 @@ function drawBlueprint(s) {
   for(const [x,y] of [home,deliveryPoint(s),[9,9],officeExit(s)]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
   if(building==='plot') plotPreview(s)
   if(building==='door') for(const y of doors) if(fixedWall(s,5,y)) tile(5,y,.04,1,1,'#96edb9','#137558',2)
-  for(const [x,y,w,d] of [[-5,3,4,2],[-2,6,2,4],[2,10,2,4],[13,3,2,4]]) {
+  for(const [x,y,w,d] of [[-2,6,2,4],[2,10,2,4],[13,3,2,4]]) {
     tile(x,y,.04,w,d,'#081d33a6','#9dc6cb',1.25)
     for(let i=.25;i<w+d;i+=.45) {
       line([...iso(x+Math.max(0,i-d),y+Math.min(i,d)),...iso(x+Math.min(i,w),y+Math.max(0,i-w))],'#bfebee36',2)
     }
   }
-  ctx.save()
-  ctx.globalAlpha=.69
-  sprite('schuppen',-3.1,4,440,.76)
-  chimney(s.time,year(s),false)
-  ctx.restore()
   for(const {before:o} of [...q.sales,...q.moves]) {
     tile(o.x,o.y,.04,o.w||2,o.d||2,'#ee765fa8','#aa3428',2)
     ctx.setLineDash([6,4])
@@ -210,7 +210,7 @@ function drawBlueprint(s) {
 
 // Separate floor tape, warning lights and fitters use the normal isometric depth queue.
 function constructionPose(s,o) {
-  if(!o.buildFrom||!s.remodel||o.type==='office'||o.type==='buffer'||strokes.includes(o.type)) return o
+  if(!o.buildFrom||!s.remodel||o.type==='office'||o.type==='shed'||o.type==='buffer'||strokes.includes(o.type)) return o
   const {start,until}=s.remodel
   const t=Math.max(0,Math.min(1,((s.time-start)/(until-start)-.12)/.65))
   const f=t*t*(3-2*t)

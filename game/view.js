@@ -27,27 +27,13 @@ function sprite(name,x,y,width,base=1) {
   })
 }
 
-// Keep the trees in world coordinates. Buying a plot must not move any of the other trees.
-function treeLocations() {
-  const trees=[[-5,6,194],[-5,9,142],[2,-6.5,215],[8,-6,196],[13,-4,207],[13,-1,155],[0,19,154],[4,20,167],[20,5,199]]
-  for(const [x,y] of [[6,20],[3,23],[2,26],[4,28],[6,30],[11,31],[15,32],[22,20],[24,18.75],[27,19],[32,14],[32,11],[30,6],[24,6],[22,7],[-19,12],[-19,10],[-18,6],[-15,5],[-11,13],[-10,19],[-6,21]]) {
-    trees.push([x,y,125+Math.abs(11*x+17*y)%51])
-  }
-  const random=randomStream(172)
-  for(let i=0;i<55;i++) {
-    const x=random()*36-17,y=random()*35-17
-    if ((x<-6.8||y<-5||x>20||y>19) && (x<15||x>20) && (y<14||y>19)) trees.push([x,y,130+random()*84])
-  }
-  return trees
-}
-const trees=treeLocations()
-
 function plotClear(s,x,y) {
   if(s.felled?.includes(cell(Math.floor(x),Math.floor(y)))) return false
   if(estateBounds(x,y)) return false
   if(x<5&&y>=22.5||x<=-6&&y>18||x>31&&y>3&&y<15) return false
   if(x>=-17&&x<=-11&&y>=7&&y<=15) return false
-  return !s.parcels.includes(plotAt(Math.floor(x),Math.floor(y)))
+  const a=Math.floor(x),b=Math.floor(y)
+  return !s.parcels.includes(plotAt(a,b))||standingTree(s,a,b)
 }
 
 function districtTree(x,y,w,season) {
@@ -278,12 +264,6 @@ function drawYard(s,enqueue,sky) {
   stockPile(s,enqueue,depthAt)
   const {capital,gift,tier}=officeStatus(s)
   yardEdges(enqueue,fenceGrade(capital),t)
-  if(inDistrictView(-3.1,4,270)) enqueue(-33,()=>{
-    shade(-5,3,4,2)
-    sprite('schuppen',-3.1,4,440,.76)
-    hitBox('storage',-3.1,4,-.68,217,134,'Lagerschuppen',s.stock[s.product]+' × '+products[s.product].material)
-  })
-  if(inDistrictView(-2,1,388)) enqueue(-31,()=>chimney(t,year(s),s.presses.some(p=>p.state==='Läuft')))
   enqueue(-1,()=>{
     ctx.save()
     if(building||s.parcels.length&&camera.v<20) ctx.globalAlpha=.42

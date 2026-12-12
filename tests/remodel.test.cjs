@@ -121,3 +121,33 @@ test('the office, stairs and door to the yard are reachable after moving the dir
   `)
   assert.deepEqual([...result],[true,9,5,true,170])
 })
+
+test('new land keeps its trees until a felling order, and planted trees cannot be moved',()=>{
+  const results=model(`
+    const s=startShift(),plan=newRemodel(s)
+    s.money=800
+    editRemodel(plan,{kind:'plot',i:2})
+    const before=standingTree(plan.draft,13,-4)
+    editRemodel(plan,{kind:'add',cells:[footprint('hall',13,-4,0)]})
+    const issue=reviewRemodel(plan).issue
+    editRemodel(plan,{kind:'cut',x:13,y:-4})
+    const ok=orderRemodel(s,plan),c=deserialize(serialize(s))
+    ;[before,issue,ok,!standingTree(c,13,-4),c.money,c.objects[0].type,movable(footprint('tree',13,-4,0))]
+  `)
+  assert.deepEqual([...results],[true,'Baum fällen',true,true,649,'hall',false])
+})
+
+test('relocating a chimney reroutes the duct and preserves installed equipment until confirmation',()=>{
+  const results=model(`
+    const s=startShift()
+    s.money=1000
+    placeOrder(s,'fan',[[1,2,0],[-1,2,0]])
+    const p=newRemodel(s),old=serialize(s)
+    editRemodel(p,{kind:'move',target:p.draft.objects.find(o=>o.type==='stack'),x:-1,y:5,rot:0})
+    const quote=reviewRemodel(p)
+    const unchanged=serialize(s)===old
+    const ok=orderRemodel(s,p)
+    ;[unchanged,quote.issue,ok,s.money===864-quote.cost,ventilation(s),count(s,'duct')]
+  `)
+  assert.deepEqual([...results],[true,'',true,true,1,4])
+})

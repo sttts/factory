@@ -170,7 +170,7 @@ function equipmentPoint(o) {
 }
 function powerPoint(s) {
   const generator=s.objects.find(o=>o.type==='gen')
-  return generator?equipmentPoint(generator):[-3.2,1.42,1.7]
+  return generator?equipmentPoint(generator):equipmentPoint(s.fittings[6])
 }
 function owned(s,x,y) {
   return x>=-6&&x<16&&y>=-1&&y<15||s.parcels.includes(plotAt(x,y))
@@ -264,6 +264,7 @@ function buyPlot(s,index) {
   if(s.money<cost) return announce(s,'Zum Grundstückskauf fehlen '+mark(cost-s.money)+'.')
   s.parcelCost??={}
   s.parcelCost[index]=cost
+  keepTrees(s,index)
   s.parcels.push(index)
   s.plots++
   s.assetValue+=cost
@@ -287,6 +288,7 @@ function buildingIssue(s,o,ignore) {
   if(o.type==='door') return o.x===5&&doors.includes(o.y)&&!s.doors.has(o.y)&&!s.gaps?.includes(o.y)?'':'Nur in der Trennwand'
   for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
     if(!owned(s,x,y)) return 'Grundstück kaufen'
+    if(standingTree(s,x,y)) return 'Baum fällen'
     if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
     if(x===tributeSquare.x&&y===tributeSquare.y) return 'Ehrenplatz am Werkstor'
     const indoor=x>=0&&x<13&&y>=0&&y<10
@@ -307,8 +309,7 @@ function buildingIssue(s,o,ignore) {
     if(y===10&&x>=4&&x<=11&&!['road','path','dock'].includes(o.type)) return 'Staplerweg freihalten'
     if(x>=-2&&x<0&&y>=6&&y<10) return 'Materiallager'
     if (fixedWall(s,x,y)||(x===5&&s.doors.has(y)&&o.type!=='path')||
-        (x>=2&&x<=3&&y>=10&&y<=13)||
-        (x>=-5&&x< -1&&y>=3&&y<5)||(x===-3&&y===1)) return 'Feld belegt'
+        (x>=2&&x<=3&&y>=10&&y<=13)) return 'Feld belegt'
     if(!ignore&&x>=4&&x<=7&&y>=1&&y<=8&&!['path','wall'].includes(o.type)) return 'Transportweg freihalten'
   }
   return ''
