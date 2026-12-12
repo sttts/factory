@@ -52,7 +52,7 @@ function landPanel(s) {
       paragraph('Ohne Anlieger gilt der Festpreis. Sonst können die Nachbarn dich überbieten.')+
       industrialLots.map(lot=>{
         const [label,price]=lotSummary(s,lot)
-        return row('<strong>'+lot.town+'</strong><br><small>'+label+' · '+mark(price)+'</small>',button('Zeigen','lot:'+lot.id))
+        return '<div data-map="'+lot.id+'">'+row('<strong>'+lot.town+'</strong><br><small>'+label+' · '+mark(price)+'</small>',button('Zeigen','lot:'+lot.id))+'</div>'
       }).join('')+group(link('Stammwerk','district'),link('Werkskarte','region'))
   }
 

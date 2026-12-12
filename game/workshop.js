@@ -96,9 +96,11 @@ function place(plan) {
 function plotPreview(s) {
   if(project) return
   if (building==='plot') {
+    const hover=pointer.x>=0?plotAt(...tileUnderPointer()):-1
     plots.forEach(([x,y,w,d],i)=>{
       if(s.parcels.includes(i)) return
-      tile(x,y,.02,w,d,plotAt(...tileUnderPointer())===i?'#fff5679c':'#56ebbc6a','#ffe581',3)
+      tile(x,y,.02,w,d,hover===i?'#fff5679c':'#56ebbc6a','#ffe581',3)
+      if(hover===i&&!pointer.touch&&!drag) neonPlot(x,y,w,d)
       if(floorPlan) parcelLabel(s,i)
     })
   } else {

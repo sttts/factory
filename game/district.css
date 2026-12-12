@@ -205,6 +205,11 @@
 /* The map and the active palette stay usable together. */
 main[aria-modal] #tools button.active { background:linear-gradient(#83efcc,#37baa9); box-shadow:inset 0 0 0 2px #116b68 }
 main[aria-modal] .lot.chosen { background:#ffdf8d; box-shadow:0 0 0 3px #ffdf8d }
+main[aria-modal] [data-map].lit {
+  position:relative; border-radius:5px; outline:2px solid #08797b;
+  box-shadow:inset 0 0 0 2px #52fff1,0 0 9px #0ae4dc; background:#ccfff1;
+}
+main[aria-modal] .lot.chosen.lit { background:#ffdf8d }
 body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.87) }
 @media (max-width:760px) {
   main[aria-modal] #windows .window,main[aria-modal] #toolcard {

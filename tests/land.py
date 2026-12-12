@@ -40,11 +40,11 @@ def check_tools(page):
     page.locator('#win-bank [data-action=close]').click()
     js("overlay='Keine';focusMap(0,0,1,false);render(state)")
     original = js(view)
-    point = js("""() => {
-        const [u,v]=iso(...plotCenter(2)),b=world.getBoundingClientRect()
+    plot_point = """i => {
+        const [u,v]=iso(...plotCenter(i)),b=world.getBoundingClientRect()
         return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
-    }""")
-    page.mouse.click(*point)
+    }"""
+    page.mouse.click(*js(plot_point, 2))
     page.locator('#win-district .lot.chosen').wait_for()
     assert page.locator('.lot.chosen b').inner_text() == 'B 3'
     page.wait_for_function('!sceneDirty')
@@ -55,6 +55,27 @@ def check_tools(page):
         const alpha=(a,b)=>flowShade.getContext('2d').getImageData(a,b,1,1).data[3]
         return alpha(x,y)===0 && alpha(0,0)>100
     }""")
+
+    # While paused, hover works both ways without selecting or buying a different parcel.
+    glow = """i => {
+        const [x,y,w]=plots[i],[u,v]=iso(x+w/2,y),r=world.width/camera.width
+        const a=(camera.x+u*camera.scale)*r,b=(camera.y+v*camera.scale)*r
+        const data=world.getContext('2d').getImageData(a-7,b-7,15,15).data
+        let cyan=0
+        for(let k=0;k<data.length;k+=4) if(data[k]<110&&data[k+1]>195&&data[k+2]>170) cyan++
+        return cyan>8
+    }"""
+    page.locator('#win-district .lot').nth(6).hover()
+    page.wait_for_function('!sceneDirty && toolView.hover===6')
+    assert js(glow, 6)
+    page.mouse.move(*js(plot_point, 0))
+    page.wait_for_function('!sceneDirty && toolView.hover===0')
+    assert page.locator('.lot.lit b').inner_text() == 'B 1'
+    assert js(glow, 0) and not js(glow, 6)
+    page.mouse.move(5, 5)
+    page.wait_for_function('!sceneDirty && toolView.hover===null')
+    assert not page.locator('.lot.lit').count() and not js(glow, 0)
+    assert page.locator('.lot.chosen b').inner_text() == 'B 3'
     js('zoom(1.8);render(state)')
     assert js("hits.filter(h=>h.id.startsWith('parcel:')).length===plots.length")
     page.keyboard.press('Escape')
@@ -97,6 +118,8 @@ def check(engine):
         page.locator('[data-tool=district]').click()
         click('panel:land')
         assert page.locator('#win-land').inner_text().count('Direktkauf') == 2
+        page.locator('[data-action="lot:103"]').hover()
+        page.wait_for_function('!sceneDirty && toolView.hover===103')
         click('lot:100')
         click('buyLot:100')
         advance(4)

@@ -94,6 +94,19 @@ function toolHighlights(shade,s,mode) {
   }
 }
 
+// Stroke one projected path at screen-space widths so the core stays crisp at every zoom.
+function neonPlot(x,y,w,d) {
+  const scale=1/camera.scale
+  ctx.save()
+  ctx.shadowColor='#00ffe3'
+  ctx.shadowBlur=10*world.width/camera.width
+  tile(x,y,0,w,d,null,'#004353dd',7*scale)
+  paint(null,'#00ffe3',4.6*scale)
+  ctx.shadowBlur=0
+  paint(null,'#efffff',1.8*scale)
+  ctx.restore()
+}
+
 function parcelOutline(s,i,enqueue) {
   const [x,y,w,d]=plots[i]
   const mine=s.parcels.includes(i)
@@ -106,6 +119,7 @@ function parcelOutline(s,i,enqueue) {
     chosen?'#db7420':mine?'#277566':'#fffad8',chosen?6:3)
   ctx.restore()
   if(survey||building==='plot'&&!mine) enqueue(201,()=>parcelLabel(s,i,chosen))
+  if(survey&&toolView.hover===i) enqueue(200.5,()=>neonPlot(x,y,w,d))
 }
 
 // Keep the names above the treetops and in sync with the rows of the parcel register.
@@ -303,12 +317,18 @@ function plantGate(s,p,x,y,sky,enqueue) {
   }
 }
 
+// Paint the border with the yard, underneath the buildings and moving vehicles.
+function worksPad(id,x,y,z,w,d,back=0) {
+  tile(x,y,z,w,d,'#d7c8aa','#a59074',2)
+  if(toolView?.key==='region'&&toolView.hover===id) neonPlot(x,y-back,w,d+back)
+}
+
 function worksGround(x,y,id,season,enqueue) {
-  tile(x-.3,y-.3,0,10.7,15.3-y,'#d7c8aa','#a59074',2)
+  const back=worksPlan(sites[id]).d
+  worksPad(id,x-.3,y-.3,0,10.7,15.3-y,back)
   tile(x+4.3,y+8,.01,2,15-y-8,'#8a8b8c','#fff0bd',2)
 
   // A staggered tree line sits behind the roofs. Planting varies between neighbouring works.
-  const back=worksPlan(sites[id]).d
   for(const [a,offset,size] of [[-.94,1,190],[1.3,-1.7,136],[5.3,-2.5,199],[9.2,-1.4,162],[11.45,-1.13,142]]) {
     const b=offset<0?offset-back:offset
     const w=size+Math.sin(id*a)*28
@@ -405,7 +425,7 @@ function drawRegion(s,enqueue,sky) {
       enqueueMachineHall(s,sites[p.id],p.id,x,y,enqueue,p)
       if(!inDistrictView(x+5,y+4,550)) continue
       if(p.id===9) {
-        tile(x-.35,18,.005,5.75,5.98,'#d7c8aa','#a59074',2)
+        worksPad(p.id,x-.35,18,.005,5.75,5.98)
         tile(x+1.6,18,.01,2,1.2,'#8a8b8c','#fff0bd',2)
         if(inDistrictView(x+2.6,y+2,300)) enqueue(x+y+5,()=>drawShipyard(s,p,x,y))
       } else {
@@ -416,7 +436,7 @@ function drawRegion(s,enqueue,sky) {
       continue
     }
     if(!inDistrictView(x+2,y+2,380)) continue
-    tile(x-.48,y-.4,0,p.id===3?9.8:6.25,p.id===3?6.5:15.4-y,'#d7c8aa','#a59074',2)
+    worksPad(p.id,x-.48,y-.4,0,p.id===3?9.8:6.25,p.id===3?6.5:15.4-y)
     if(p.id===3) tile(x+5,y+1.5,.01,4.7,2,'#8a8b8c','#fff0bd',2)
     else tile(x+1.62,y+3.8,.01,2,15-y-3.8,'#8a8b8c','#fff0bd',2)
     enqueue(x+y+4.8,()=>drawPlant(s,p,x,y))
@@ -985,6 +1005,7 @@ function drawIndustrialLots(s,enqueue,sky) {
       ctx.restore()
       enqueue(depth,()=>drawLotSign(s,lot,x,y,yard))
     }
+    if(toolView?.hover===lot.id) neonPlot(x,y,10,10)
   }
 }
 

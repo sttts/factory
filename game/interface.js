@@ -490,6 +490,7 @@ function updateUI(force=false) {
   if(force) sceneDirty=true
   const [u,v]=screenToMap(pointer.x,pointer.y)
   pointer.over=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h)
+  if(toolView&&!building) updateMapHover()
   const tip=$('#tip')
   tip.hidden=pointer.touch||!pointer.over||pointer.over.flow||!!drag||pointer.x<0||!!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'

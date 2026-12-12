@@ -120,6 +120,15 @@ function frameTool(dialog) {
 
 function installTools() {
   const toolbar=$('#tools')
+
+  // Repaint even when paused, but only when crossing a register row boundary.
+  for(const event of ['pointerover','pointerout']) panels.addEventListener(event,e=>{
+    if(!toolView||e.pointerType==='touch') return
+    const row=e.target.closest('[data-map]')
+    if(!row||row.contains(e.relatedTarget)) return
+    toolView.hoverRow=event==='pointerover'?row:null
+    sceneDirty=true
+  })
   window.addEventListener('resize',()=>{
     if(!toolView||toolView.placing) return
     const dialog=activeGroup?$('#toolcard'):$('#win-'+toolView.key)
@@ -216,9 +225,32 @@ function visitSite(id,index=-1) {
   openPanel('plant')
 }
 
+function pointedParcel(id) {
+  return id?.startsWith('parcel:')?Number(id.slice(7)):plotAt(...tileUnderPointer())
+}
+
+// Match the map and its register without changing the selection or moving the scroll bar.
+function updateMapHover() {
+  const view=toolView
+  if(!['district','land','region'].includes(view.key)) return
+  let id=null
+  if(pointer.x>=0&&!pointer.touch&&!drag) {
+    const target=pointer.over?.id
+    if(view.key==='district') id=pointedParcel(target)
+    else if(/^(site|lot|construction):/.test(target)) id=Number(target.split(':')[1])
+  } else if(view.hoverRow?.isConnected) id=Number(view.hoverRow.dataset.map)
+  if(id<0||view.key==='land'&&sites[id]) id=null
+  if(view.hover===id&&(!view.lit||view.lit.isConnected)) return
+  view.lit?.classList.remove('lit')
+  view.lit=id==null?null:panels.querySelector('[data-map="'+id+'"]')
+  view.lit?.classList.add('lit')
+  view.hover=id
+  sceneDirty=true
+}
+
 function regionClick(id) {
   // A map click may pick a parcel or a neighbouring works, never a worker behind the palette.
-  const parcel=id?.startsWith('parcel:')?Number(id.slice(7)):plotAt(...tileUnderPointer())
+  const parcel=pointedParcel(id)
   if(toolView?.key==='district'&&parcel>=0) {
     toolView.parcel=parcel
     updateUI(true)
@@ -251,7 +283,7 @@ function districtPanel(s) {
   const available=plots.map(([x,y,w,h],i)=>{
     const mine=s.parcels.includes(i),access=bordersWorks(s,i)
     const chosen=toolView?.parcel===i?' chosen':''
-    return '<div class="lot '+(mine?'mine':'')+chosen+'"><b>B '+(i+1)+'</b><small>'+w+' × '+h+' Felder</small>'+
+    return '<div data-map="'+i+'" class="lot '+(mine?'mine':'')+chosen+'"><b>B '+(i+1)+'</b><small>'+w+' × '+h+' Felder</small>'+
       (mine?button(plotIssue(s,i)||'Verkaufen · '+mark(Math.floor(.85*s.parcelCost[i])),'sellPlot:'+i,!!plotIssue(s,i)):
         button(access?'Kaufen · '+mark(plotPrice(s)):'Kein Anschluss','land:'+i,!access||s.money<plotPrice(s)))+'</div>'
   })
@@ -297,7 +329,7 @@ function constructionPanel(s) {
   const project=upcomingWorks(s)
   if(!project) return ''
   const {id,site,opening,progress}=project
-  return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
+  return '<div data-map="'+id+'" class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
     row('Im Bau',products[site.product].name)+meter(progress*100)+row('Eröffnung',dateAt(opening))+
     group(button('Baustelle','locate:'+id),button('Produktkatalog','catalog:'+site.product))+'</div>'
 }
@@ -308,7 +340,7 @@ function regionPanel(s) {
     constructionPanel(s)+allPlants(s).map(p=>{
       const site=siteFor(p)
       const town=sites[p.id]?' · '+site.town:''
-      return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b>'+town+
+      return '<div data-map="'+p.id+'" class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b>'+town+
         row(site.product!==undefined?products[site.product].name:products[site.material].material,p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+
         row('Betriebsrendite p. a.',returnLabel(s,p))+ (holding(p)?row('Beteiligung',holding(p)+' %'):'')+
         group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id))+'</div>'
