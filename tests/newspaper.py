@@ -66,8 +66,9 @@ def check(engine):
 
         # Keep the issue being read in place. Only the newest missed edition gets a bookmark.
         js('state.research={id:1,remaining:1};nextIssue()')
-        assert js('issue===2 && unreadExtra===3')
+        assert js('issue===2 && unreadExtra===3 && state.patents.popup==="p1"')
         page.keyboard.press('Escape')
+        page.locator('#win-patents [data-action=close]').first.click()
         js('state.crisis=8;nextIssue()')
         assert not paper.count() and js('unreadExtra===4')
         js('nextIssue()')
@@ -81,7 +82,9 @@ def check(engine):
         # Test both clocks separately, then protect construction, a drag and an open dossier.
         js("""()=>{
             window.alertIssue=()=>{
-                state.research={id:state.skills.length,remaining:1}
+                // Alternate two real alerts. Research now opens a patent file with its own quiet period.
+                state.crisis=state.crisis?0:4
+                state.shortage=state.crisis?0:4
                 nextIssue()
             }
             nextPaperTime=0

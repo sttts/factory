@@ -176,7 +176,7 @@ function refreshMarket(s) {
     const p=products[i]
     const holiday=i===0&&[9,10,11].includes((10+s.month)%12)
     const cycle=.11*Math.sin(s.month/3+i*2)
-    s.prices[i]=Math.round(p.price*sectorOutlook(s,i)*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
+    s.prices[i]=Math.round(p.price*sectorOutlook(s,i)*patentPremium(s,i)*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
     s.materials[i]=Math.round(p.cost*(1+.08*Math.sin(i+s.month*.7))*(s.shortage>0?1.52:1)*100)/100
     s.available[i]=s.shortage>0?18:72+Math.round(random(i<classicCount?s:expansion)*90)
   }
@@ -302,6 +302,7 @@ function monthEnd(s) {
   if(s.research) {
     const scientists=s.workers.filter(w=>w.job==='Forschung'&&w.onDuty&&atStation(w.agent)&&!w.lineId)
     s.research.remaining-=1+Math.min(1,scientists.reduce((n,w)=>n+w.ability*.12,0))
+    researchBreakthrough(s,scientists)
   }
   const completed=s.research&&s.research.remaining<=0?s.research.id:null
   if (completed!==null) {
@@ -314,6 +315,7 @@ function monthEnd(s) {
   if (s.shortage>0) s.shortage--
   if (s.crisis>0) s.crisis--
   if (s.embargo>=0&&s.month%6===0) s.embargo=-1
+  patentMonth(s,completed)
   refreshMarket(s)
   openIndustries(s)
   if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.')
@@ -345,7 +347,7 @@ function forecastCash(s) {
   const interest=s.credit?interestFor(s.debt,s.credit.rate):0
   const installment=s.credit?Math.min(s.credit.installment,s.debt):0
   const receipts=s.accounts.filter(a=>a.month===s.month+1).reduce((sum,a)=>sum+a.amount,0)
-  const payments=waterCost(s.water.current,year(s))+payroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
+  const payments=waterCost(s.water.current,year(s))+payroll(s)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
   return {interest,installment,receipts,payments,next:s.money+receipts-payments}
 }
 

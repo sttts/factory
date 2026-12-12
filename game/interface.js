@@ -91,7 +91,7 @@ function readPaper(month) {
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
-  const busy=!speed||document.hidden||building||drag||panels.childElementCount||keys.size
+  const busy=!speed||state.patents?.popup||document.hidden||building||drag||panels.childElementCount||keys.size
   bookmarkPaper(n.month)
   if(!automaticPaper||busy||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
   openPanel('paper')
@@ -169,7 +169,7 @@ function act(win,action) {
     openPanel('volumes')
     return
   }
-  if(networkAction(s,command,arg,win)) return updateUI(true)
+  if(patentAction(s,command,arg,win)||networkAction(s,command,arg,win)) return updateUI(true)
   switch(command) {
     case 'close': win.remove(); break
     case 'service': service(state,p); break
@@ -373,6 +373,7 @@ function updateUI(force=false) {
       deliverPaper()
     }
   }
+  patentPopup(state)
   if (!tip.hidden) {
     setLabel(tip,tr(pointer.over.summary)+'\n'+tr(pointer.over.detail))
     tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-6,pointer.x+14)+'px'

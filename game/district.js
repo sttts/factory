@@ -463,7 +463,9 @@ const researchGrid=[[1,0],[1,1],[0,1],[0,2],[1,2],[1,3],[1,4],[1,5],[1,6],[2,1],
 function techTree(s) {
   const edges=[],cards=[]
   for(const [id,[c,r]] of researchGrid.entries()) {
-    const [label,year,cost,months,,effect]=techniques[id]
+    const [label,,,,,effect]=techniques[id]
+    const {cost,months}=researchQuote(s,id)
+    const year=researchYear(s,id)
     const ready=hasTech(s,id),inWork=s.research?.id===id
     const issue=techIssue(s,id)
     for(const k of requirements(id)) {

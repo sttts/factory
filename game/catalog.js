@@ -161,10 +161,13 @@ function plantTools(id) {
   return [...new Set(partLists[id].flatMap(machineChain))]
 }
 function researchQuote(s,tech) {
-  const [, ,cost,months]=techniques[tech],id=techProduct(tech)
+  const [,debut,cost,months]=techniques[tech],id=techProduct(tech)
   const shared=id!=null&&id>=classicCount?toolChains[id].filter(type=>s.objects.some(o=>o.type===type)).length:0
   const factor=1-Math.min(.45,shared*.12)
-  return {cost:Math.round(cost*factor),months:Math.ceil(months*factor),shared}
+  const early=Math.max(0,debut-Math.max(year(s),researchYear(s,tech)))
+  const base=Math.round(cost*(1+early*.2))
+  const total=Math.round(base*factor)
+  return {cost:total,months:Math.ceil(months*factor),shared,early,saving:base-total}
 }
 function purchasePrice(s,id,type) {
   const component=componentFor(id,type)

@@ -117,6 +117,7 @@ function validateState(s,fail) {
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
   validateVolumes(s,fail)
+  validatePatents(s,fail)
   validateRail(s,fail)
   validateWater(s,fail)
   const measured=o=>o&&typeof o==='object'&&[o.usage??0,o.observed??0].every(Number.isFinite)&&

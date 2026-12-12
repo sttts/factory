@@ -58,7 +58,7 @@ function componentPanel(s) {
   return row('<strong>'+item+'</strong>',s.network.parts[type]||0)+
     (source?row('Eingang',componentLink(source)):'')+row('Materialkosten',unitMark(fee)+' / Stück')+
     row('Maschinen',link)+(users.length?group(...users.map(componentLink)):'')+
-    machineLinks(s,type)+group(button('Vorfertigung','panel:parts'),button('Personal','panel:hire'))
+    patentLink(s,'m'+type)+machineLinks(s,type)+group(button('Vorfertigung','panel:parts'),button('Personal','panel:hire'))
 }
 function productChip(id,label=products[id].name) {
   return '<button data-action="catalog:'+id+'">'+researchSample(productTech(id))+'<span>'+label+'</span></button>'
@@ -83,7 +83,7 @@ function componentStock(s,i) {
 }
 function assemblyPanel(s,id) {
   const tech=productTech(id),ready=s.skills.includes(id)
-  const {cost,months,shared}=researchQuote(s,tech)
+  const {cost,months,early,saving}=researchQuote(s,tech)
   const issue=techIssue(s,tech),job=s.contracts[id]
   const parents=requirements(tech).map(t=>techLink(t,(hasTech(s,t)?'✓ ':'')+techniques[t][0]))
   const internal=ready&&downstream[id].length
@@ -92,10 +92,11 @@ function assemblyPanel(s,id) {
     internal?button('12 × Eigenbedarf','ownBatch:'+id,!!s.nextOrder?.tender||!batchFits(s,id)):'',
     link('Auftrag','order'))+reservation(s)+componentStock(s,id):
     group(button(s.research?.id===tech?'Noch '+Math.ceil(s.research.remaining)+' Mon.':'Erforschen · '+mark(cost)+' · '+months+' Mon.','research:'+tech,!!issue),
-      link('Forschung','lab'))+(issue?'<small>'+issue+'</small>':'')+(shared?row('Maschinenbonus',mark(research[id][2]-cost)):'')
+      link('Forschung','lab'))+(issue?'<small>'+issue+'</small>':'')+(saving?row('Maschinenbonus',mark(saving)):'')+
+      (early?row('Vorlaufforschung','+'+(early*20)+' %'):'')
   const site=sites.findIndex(site=>site.product===id)
   return '<div class="catalogSheet"><strong>Entwicklung & Absatz</strong>'+
-    (parents.length?group(...parents):'')+order+
+    (parents.length?group(...parents):'')+order+patentLink(s,'p'+id)+
     (site>0&&plantAt(s,site)?button(sites[site].name+' · Werk ansehen','visit:'+site):'')+
     (products[id].sector==='sea'?group(link(hasDock(s)?'Baudock':'Baudock fehlt','water')):'')+'</div>'
 }
@@ -141,10 +142,10 @@ function catalogPanel(s) {
 
 function labLinks(s) {
   const tech=railTech,ready=hasTech(s,tech)
-  return '<div class="labLinks">'+link('Produktkatalog · '+products.length,'catalog')+
+  return researchOptions(s)+'<div class="labLinks">'+link('Produktkatalog · '+products.length,'catalog')+
     '<span>Hebetechnik</span> → '+(ready?link('Gleisanschluss','rail'):
       '<button data-action="research:'+tech+'" title="'+(techIssue(s,tech)||'Gleisanschluss')+'" '+(techIssue(s,tech)?'disabled':'')+'>'+
-      (s.research?.id===tech?'Noch '+Math.ceil(s.research.remaining)+' Mon.':'Gleisanschluss · 1960 · '+mark(techniques[tech][2]))+'</button>')+'</div>'
+      (s.research?.id===tech?'Noch '+Math.ceil(s.research.remaining)+' Mon.':'Gleisanschluss · '+researchYear(s,tech)+' · '+mark(researchQuote(s,tech).cost))+'</button>')+'</div>'
 }
 
 function focusHarbor() {

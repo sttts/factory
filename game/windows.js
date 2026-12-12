@@ -2,7 +2,7 @@
 
 const titles = {
   production:'Materialfluss · Stammwerk',
-  estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
+  patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',clock:'Kalender und Spielstand',crew:'Belegschaft',
   press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   market:'Einkauf und Absatz',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
@@ -358,6 +358,7 @@ function panelText(id,s) {
       (selected.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
       lineInfo(s,selected)+equipmentDetails(s,selected)+paragraph('Der Verkauf entfernt die Funktion für alle folgenden Aufträge.')+button('Verkaufen · '+mark(valueOf(s,selected)),'sell',selected.type==='buffer'&&rackLoad(s,selected)>0)
     case 'lab': return labPanel(s)
+    case 'patents': return patentPanel(s)
     case 'market': return marketPanel(s)
     case 'volumes': return volumesPanel(s)
     case 'storage': return row('Lagerbelegung',storage(s).used+' / '+storage(s).capacity)+
@@ -386,7 +387,7 @@ function panelText(id,s) {
     case 'cash': {
       const c=forecastCash(s)
       return row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
-        row('Zahlungseingänge',mark(c.receipts))+row('Löhne',mark(-payroll(s)))+
+        row('Zahlungseingänge',mark(c.receipts))+row('Löhne',mark(-payroll(s)))+(patentPayroll(s)?row('Patentanwälte',mark(-patentPayroll(s))):'')+
         row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',mark(-c.interest))+
         row('Tilgung',mark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+
         '<hr>'+row('Voraussichtlich verfügbar',mark(c.next))+paragraph('Vor weiteren Einkäufen und laufenden Aufträgen.')+
@@ -486,7 +487,7 @@ function arrangeDesk() {
 function titleArt(win,id) {
   const keys={
     production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
-    estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
+    patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
     trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',
     help:'paper',archive:'paper',restart:'clock',lost:'account',object:'build',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
   }

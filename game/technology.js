@@ -24,7 +24,7 @@ function requirements(id) {
 }
 
 function techIssue(s,id) {
-  const [,when]=techniques[id]
+  const when=researchYear(s,id)
   const {cost}=researchQuote(s,id)
   if(hasTech(s,id)) return 'Serienreif'
   if(s.research?.id===id) return 'In Arbeit'
@@ -133,7 +133,7 @@ function runDepartments(s,dt) {
     else if(o.health<=0) o.status='Wartung nötig'
     else {
       o.status='Läuft'
-      o.progress=(o.progress||0)+dt*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)
+      o.progress=(o.progress||0)+dt*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
       if(o.progress>=1) {
         recordWaste(s,techProduct(departments[o.type][2]),1,o.type)
         o.worked=true
@@ -152,6 +152,7 @@ function applyUpgrades(s) {
   if(s.objects.some(o=>o.type==='crane'&&o.y>=11&&o.y<=12)) s.liftSpeed*=1.25
   if(hasTech(s,14)) s.travel*=1.15
   if(hasTech(s,16)) s.packSpeed*=1.25
+  applyPatentSpeeds(s)
 }
 
 // One catalogue drives construction, saved footprints and the palette.

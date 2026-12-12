@@ -1,0 +1,47 @@
+/* Blue drafting paper and a ruled application sit on the same desk as the research cards. */
+.window.patents { width:min(418px,96vw) }
+.window.patents .content { font-size:14px; background:#e9d2a8 }
+.invention {
+  background:repeating-linear-gradient(#fffdf1 0 20px,#9fc1ba45 20px 21px),#fffdf1;
+  border:1px solid #957957;
+  border-left:5px double #b05435;
+  padding:10px 12px;
+  box-shadow:2px 3px #89623244;
+}
+.invention .patentHeading,.invention .inventor { display:flex; align-items:center; gap:10px }
+.patentHeading>div:first-child {
+  background:linear-gradient(90deg,#ffffff21 1px,transparent 1px),linear-gradient(#ffffff21 1px,transparent 1px),#376981;
+  background-size:9px 9px;
+  border:2px solid #fff;
+  outline:1px solid #355262;
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:70px;
+  height:64px;
+  transform:rotate(-3deg);
+}
+.patentHeading :is(img,svg) { width:92%; height:92%; object-fit:contain; min-height:0 }
+.invention h3 { margin:2px 0; font:900 23px/1.1 Georgia,serif; overflow-wrap:anywhere }
+.invention small { text-transform:uppercase; font-weight:900; letter-spacing:.05em; color:#91451f }
+.patents .invention.active small { display:inline-block; transform:rotate(-2deg); padding:2px 5px; border:3px double; color:#12634c }
+.invention.pending small { color:#11557b }
+.invention .inventor { border-top:1px solid #bca987; padding-top:7px; margin-top:10px }
+.invention .inventor p { margin:0; font:italic 15px/1.18 Georgia,serif }
+.invention .inventor .mug { width:49px; flex:none; background:#c7e4dc; border:1px solid }
+.invention p { margin:11px 0 9px; text-wrap:pretty }
+.invention .caseMore { display:flex; justify-content:flex-end; margin-top:4px }
+.invention .caseMore button { padding:2px 0; font-size:13px; color:#155f61; text-decoration:underline; background:none; border:none; box-shadow:none }
+.invention .lawIssue { color:#9b321f }
+.patents .lawyerDesk { border-block:3px double #ab8753; margin:11px 0; padding:2px 0 7px }
+.patents .lawyerDesk small { display:block; line-height:1.24 }
+.patents .patentRegister button { padding:4px; font-size:13px }
+.patents .patentRegister button:disabled { background:#275751; color:#fff9dd; opacity:1 }
+.window .content button:is([data-action^="patentFile:"],[data-action="lawyers:1"],[data-action="patentOffice"]):enabled { background:linear-gradient(#aff1d5,#60c9b5) }
+.window .content button:is([data-action^="patentFile:"],[data-action="lawyers:1"],[data-action="patentOffice"]):enabled:hover { background:#ffcb6b }
+.earlyLab,.patentLink { display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin:4px 0 8px }
+.earlyLab>div { flex:1; min-width:144px; line-height:1.12 }
+.earlyLab b,.earlyLab small { display:block }
+.earlyLab b { font-size:14px }
+.earlyLab small,.patents small { font-size:13px }
+.patentLink .row { flex:auto }

@@ -1,0 +1,117 @@
+'use strict'
+
+// Keep the selected file on this desk only. Saved games store the applications, not the view.
+const patentSelection=new WeakMap()
+const patentLabels={idea:'Patentvorschlag',pending:'In Prüfung',active:'Patent erteilt',expired:'Abgelaufen'}
+const stageTitles={press:'Pressen',travel:'Transportwagen',pack:'Packtisch',lift:'Stapler',parts:'Vorfertigung'}
+
+function patentPopup(s) {
+  if(!s.patents?.popup||s.lost||document.hidden||building||drag||$('#win-welcome')||$('#win-paper')||$('#win-visit')) return
+  patentSelection.set(s,s.patents.popup)
+  delete s.patents.popup
+  openPanel('patents')
+}
+function patentAction(s,command,arg,win) {
+  switch(command) {
+    case 'earlyLab':
+      if(!s.lost) patentOffice(s).ahead=!s.patents?.ahead
+      break
+    case 'patentCase':
+      if(s.patents?.cases[arg]) patentSelection.set(s,arg)
+      openPanel('patents')
+      break
+    case 'patentOffice':
+      patentSelection.delete(s)
+      openPanel('patents')
+      break
+    case 'patentFile':filePatent(s,arg);break
+    case 'lawyers':changeLawyers(s,Number(arg));break
+    default:return false
+  }
+  return true
+}
+
+function researchOptions(s) {
+  const count=Object.values(s.patents?.cases||{}).filter(c=>patentState(s,c)==='idea').length
+  return '<div class="earlyLab">'+
+    button((s.patents?.ahead?'✓ ':'')+'Vorlaufforschung','earlyLab')+
+    '<div><b>Bis zu '+researchLead(s)+' Jahre früher</b><small>Je Jahr 20 % Aufpreis. Fachkräfte erhöhen den Vorsprung.</small></div>'+
+    button('Patentbüro'+(count?' · '+count:''),'patentOffice')+'</div>'
+}
+
+function patentLink(s,key) {
+  const c=s.patents?.cases[key]
+  let text=c?button(patentLabels[patentState(s,c)],'patentCase:'+key):''
+  if(key[0]==='p') {
+    const id=Number(key.slice(1))
+    if(year(s)<research[id][1]) {
+      if(!s.skills.includes(id)) text+=button((s.patents?.ahead?'✓ ':'')+'Vorlaufforschung','earlyLab')
+      else if(!patentActive(s,key)) text+=row('Forschungsvorsprung','+8 %')
+    }
+  }
+  return text?'<div class="patentLink">'+text+'</div>':''
+}
+
+function patentEffect(key) {
+  if(key[0]==='p') return 'Zehn Jahre Alleinvertrieb. Der Marktpreis steigt um 12 %.'
+  const stage=Object.keys(patentStages).find(k=>patentStages[k].includes(Number(key.slice(1))))
+  const name=key[0]==='m'?patentTitle(key):stageTitles[stage]
+  return name+' · Zehn Jahre 15 % schneller. Die Konkurrenz muss auf langsamere Verfahren ausweichen.'
+}
+
+function patentApplication(s,key,c) {
+  const cost=patentCost(key),busy=patentWorkload(s)>=(s.patents?.lawyers||0)
+  const issue=busy?'Kein Anwalt frei':cost>s.money?'Es fehlen '+mark(cost-s.money):''
+  return row('Anmeldefrist',dateAt(c.created+patentWindow-1))+
+    row('Prüfdauer',patentReview+' Monate')+
+    group(button('Patent anmelden · '+mark(cost),'patentFile:'+key,!!issue),button('Später','close'))+
+    (issue?'<strong class="lawIssue">'+issue+'</strong>':'')
+}
+
+function patentFile(s,key) {
+  const c=s.patents.cases[key],state=patentState(s,c)
+  const tech=key[0]==='t'?+key.slice(1):productTech(+key.slice(1))
+  const kind={p:'Produktpatent',m:'Maschinenpatent',t:'Verfahrenspatent'}[key[0]]
+  const subject=key[0]==='m'?toolMark('machines'):researchSample(tech)
+  const label=c.research&&state==='idea'?c.author?'Forschungsdurchbruch':'Forschung abgeschlossen':patentLabels[state]
+  const since=c.filed+patentReview
+  const story=c.author?'<div class="inventor">'+personnelFace(c.author)+'<div><b>'+c.author.name+'</b>'+
+    paragraph('„'+(c.research?'Der Versuch war ein voller Erfolg. Diesmal sogar beim ersten Mal.':key[0]==='m'?
+      'Ein Hebel ersetzt drei Handgriffe. Den vierten hat noch nie jemand gebraucht.':
+      'Die neue Ausführung passt in dieselbe Kiste. Nur das Preisschild braucht mehr Platz.')+'“')+'</div></div>':''
+  const timeline=state==='idea'?patentApplication(s,key,c):
+    row('Antrag eingereicht',dateAt(c.filed))+
+    (state==='pending'?meter((s.month-c.filed)*100/patentReview)+row('Entscheidung',dateAt(since)):
+      row('Patent erteilt',dateAt(since)))+
+    row('Schutz endet',dateAt(since+patentTerm))
+  const more=key[0]==='p'?button('Produktkatalog','catalog:'+key.slice(1)):key[0]==='t'?link('Forschung','lab'):
+    departments[key.slice(1)]?button('Vorfertigung','component:'+key.slice(1)):link('Materialfluss','production')
+  return '<section class="invention '+state+'"><div class="patentHeading"><div>'+subject+'</div><div><small>'+label+
+    '</small><h3>'+patentTitle(key)+'</h3><span>'+kind+' · '+dateAt(c.created)+'</span></div></div>'+
+    story+(state==='expired'?'':paragraph(patentEffect(key)))+timeline+'<div class="caseMore">'+more+'</div></section>'
+}
+
+function lawyerDesk(s) {
+  const hired=s.patents?.lawyers||0,busy=patentWorkload(s)
+  const hire=hired<lawyers.length?button('Einstellen · '+mark(lawyerFee),'lawyers:1',s.money<lawyerFee):''
+  return '<div class="lawyerDesk">'+row('<strong>Patentanwälte</strong>',patentPayroll(s)+' M / Monat')+
+    lawyers.slice(0,hired).map((name,i)=>row(name,i<busy?'In Prüfung':'Mandat frei')).join('')+
+    (hired<lawyers.length?row('Bewerbungen · '+lawyers[hired],mark(lawyerWage)+' / Monat'):'')+
+    group(hire,hired?button('Vertrag beenden','lawyers:-1',busy>=hired):'')+
+    '<small>Ein Antrag je Anwalt. Das Gehalt läuft nach der Prüfung weiter.</small></div>'
+}
+
+function patentPanel(s) {
+  const cases=s.patents?.cases||{}
+  const list=Object.keys(cases).sort((a,b)=>cases[b].created-cases[a].created)
+  const selected=patentSelection.get(s)
+  const key=list.includes(selected)?selected:list[0]
+  const details=key?patentFile(s,key):'<section class="invention"><h3>Patentbüro</h3>'+
+    paragraph('Nach jeder Entwicklung kannst du ein Patent anmelden. Auch die Belegschaft reicht Entwürfe ein.')+'</section>'
+  const register=Object.keys(patentLabels).map(stage=>{
+    const items=list.filter(id=>patentState(s,cases[id])===stage)
+    return items.length?'<b>'+patentLabels[stage]+'</b>'+group(...items.map(id=>button(patentTitle(id),'patentCase:'+id,key===id))):''
+  }).join('')
+  return details+lawyerDesk(s)+(list.length>1?'<div class="patentRegister">'+register+'</div>':'')+
+    group(key?.startsWith('t')?'':link('Forschung','lab'),key?.startsWith('p')?'':link('Produktkatalog','catalog'))
+}

@@ -24,7 +24,9 @@ function plantDemand(s,p) {
   return Math.ceil(sites[p.id].lot*p.level*s.demand*plantOutlook(s,p))
 }
 function independentOutput(s,p) {
-  return Math.min(sites[p.id].lot,plantDemand(s,p))
+  const {lot,product}=sites[p.id]
+  const efficiency=product===undefined?1:rivalEfficiency(s,product)
+  return Math.floor(Math.min(lot,plantDemand(s,p))*efficiency)
 }
 function depotProceeds(s,m,qty) {
   return Math.floor(qty*s.materials[m]*.88*supplierOutlook(s,m))

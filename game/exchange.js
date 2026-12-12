@@ -11,7 +11,7 @@ function updateVolumes(s) {
   }
   for(const [id] of products.entries()) {
     if(research[id][1]>year(s)) continue
-    const demand=demandFor(s,id)
+    const demand=Math.round(demandFor(s,id)*rivalEfficiency(s,id))
     outside[id]=Math.max(0,demand-(local[id]||0))
   }
   history.unshift({month:s.month,main:{},branches:{},local,outside})
