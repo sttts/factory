@@ -34,6 +34,11 @@ def check(engine):
             page.locator(f'[data-action="{action}"]:visible').first.click()
 
         js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
+        # A pointer near the edge must never move a paused factory.
+        origin = js('[camera.u,camera.v]')
+        page.mouse.move(1319, 400)
+        js('scrollMap(.25)')
+        assert js('[camera.u,camera.v]') == origin
         page.locator('[data-tool=machines]').click()
         stamp = page.locator('[data-choice=stamp]')
         assert '2 × 1' in stamp.inner_text() and '95 M' in stamp.inner_text()

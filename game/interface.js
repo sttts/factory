@@ -554,9 +554,8 @@ $('#center').onclick=()=>{
 const keys=new Set()
 function scrollMap(dt) {
   if(drag||pinch||!dt) return
-  const edge=!pointer.touch&&pointer.x>0&&pointer.y>0&&!building
-  const x=Number(keys.has('ArrowRight')||edge&&pointer.x>=camera.width-8)-Number(keys.has('ArrowLeft')||edge&&pointer.x<8)
-  const y=Number(keys.has('ArrowDown')||edge&&pointer.y>=camera.height-8)-Number(keys.has('ArrowUp')||edge&&pointer.y<8)
+  const x=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
+  const y=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'))
   if(following&&(x||y||following!==state.visit&&!state.network.trips.includes(following))) following=null
   if(following&&following===state.visit) return centerVisit(state)
   if(following) {

@@ -42,7 +42,7 @@ Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 f
 
 | Aktion | Bedienung |
 |---|---|
-| Karte bewegen | Maus ziehen, an den Rand fahren oder Pfeiltasten drücken |
+| Karte bewegen | Mit Maus oder Finger ziehen oder Pfeiltasten drücken |
 | Ausschnitt wählen | Mausrad zum Zeiger, plus und minus unten links, Haus für die Startansicht |
 | Zeit anhalten und fortsetzen | Leertaste oder Zeitschalter. In der Pause kannst du bauen und disponieren. |
 | Knopfhilfe | Mit der Maus kurz auf einem Knopf bleiben oder mit Tab dorthin wechseln. Auf dem Touchscreen eine halbe Sekunde gedrückt halten. Zum Ausführen nochmals kurz tippen. |
