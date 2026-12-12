@@ -149,40 +149,21 @@ function drawPlant(s,p,x,y) {
   siteLabel(p,x+2.3,y+1.9,5.15,site.town+' · Werk ansehen')
 }
 
-// The local x axis follows the street. Reverse the bonnet, never the projected vertical.
+// Keep labels upright when a vehicle turns, and include the full body in its click target.
 function freightCar(s,t,pose) {
-  const truck=t.type===1
-  const direction=pose.vx||pose.vy
-  const length=truck?3.2:2.38
-  const a=-length/2,b=-.57
-  const palette=truck?gold:['#aeebe4','#25877e','#166060']
+  const frame=freightFrame(t,pose),{top}=frame
   at(pose.x,pose.y,0,()=>{
-    if(pose.vy) ctx.scale(-1,1)
-    shade(a,b,length,1.13)
-    block(a,b,.21,length,1.14,.31,darkSteel)
-    block(a,b,.45,length,1.14,.25,palette)
-    const cab=direction>0?length/2-1.11:a+.19
-    block(cab,b+.02,.68,.94,1.1,.66,palette)
-    block(cab+.07,b,.88,.8,1.14,.39,['#c3edf1','#addce5','#76a1bd'])
-    block(cab-.05,b-.02,1.32,1.05,1.18,.08,palette)
-    const left=direction>0?a+.04:cab+1.03
-    const width=length-1.25
-    block(left,b+.03,.68,width,1.07,truck?.24:.42,palette)
-    if(!t.returning) for(let i=0;i<(truck?2:1);i++) crate(left+.12+i*.79,b+.14,truck?.94:1.1,.73)
-    for(const n of [a+.4,-a-.4]) wheel(n,.59,.28,13.4,t.offset*direction*4)
-    block(direction>0?-a-.05:a,b+.79,.51,.08,.23,.12,gold)
-    local(0,-95,()=>{
-      const label=tr(t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material)
-      ctx.font='bold 16px sans-serif'
-      const w=ctx.measureText(label).width+16
-      rect(-w/2,-18,w,23,'#fff6d7',ink,2,4)
-      if(pose.vy) ctx.scale(-1,1)
-      ctx.textAlign='center'
-      ctx.fillStyle=ink
-      ctx.fillText(label,0,-1)
-    })
+    local(0,0,()=>worksTruck(t,pose,frame))
+    const label=tr(t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material)
+    ctx.font='bold 15px sans-serif'
+    const w=ctx.measureText(label).width+16
+    rect(-w/2,-top-19,w,22,'#fff6d7',ink,2,4)
+    ctx.textAlign='center'
+    ctx.fillStyle=ink
+    ctx.fillText(label,0,-top-3)
   })
-  hitBox('fleet',pose.x,pose.y,-.75,144,135,vehicles[t.type].name,addresses[t.from].town+' ↔ '+addresses[t.to].town)
+  const bottom=frame.bottom??36
+  hitBox('fleet',pose.x,pose.y,-bottom/unit,frame.width??(t.type?180:140),top+bottom+19,vehicles[t.type].name,addresses[t.from].town+' ↔ '+addresses[t.to].town)
 }
 
 // The sign quotes the cost of the shares still for sale.

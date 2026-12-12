@@ -296,18 +296,26 @@ function tripPose(t) {
   const [x,y]=points[t.leg],[a,b]=points[t.leg+1]
   const vx=Math.sign(a-x),vy=Math.sign(b-y)
   const length=Math.abs(a-x)+Math.abs(b-y)
-  let py=y+vy*t.offset
+  let py=y+vy*t.offset,turn=0
 
-  // Round the short right turn into a northern driveway. The tail stays on its own side of the road.
+  // Cut the northern corners at 45° in world space. The tail stays out of the opposing lane.
+  // Keep the original leg lengths and offsets so a saved journey still resumes on the same road.
+  const cut=1.1
   if(vx<0&&y===15.82) {
-    if(points[t.leg-1][1]<y) py-=1.1*Math.max(0,1-t.offset/2)**2
-    if(points[t.leg+2][1]<y) py-=1.1*Math.max(0,1-(length-t.offset)/2)**2
-  } else if(vy&&Math.max(y,b)===15.82) py-=1.1*(py-Math.min(y,b))/length
+    if(points[t.leg-1][1]<y&&t.offset<cut) {
+      turn=1
+      py-=cut-t.offset
+    } else if(points[t.leg+2][1]<y&&length-t.offset<cut) {
+      turn=-1
+      py-=cut-(length-t.offset)
+    }
+  } else if(vy&&Math.max(y,b)===15.82) py-=cut*(py-Math.min(y,b))/length
+
   // A single-lane driveway belongs to one truck until the rear axle is clear of the gate.
   let gate
   if(!t.leg||t.leg===1&&t.offset<2.6) gate=t.returning?t.to:t.from
   if(t.leg===points.length-2||t.leg===points.length-3&&length-t.offset<=turnDistance) gate=t.returning?t.from:t.to
-  return {x:x+vx*t.offset,y:py,vx,vy,length,end:t.leg===points.length-2,gate}
+  return {x:x+vx*t.offset,y:py,vx,vy,turn,length,end:t.leg===points.length-2,gate}
 }
 
 function drive(s,t,dt,road) {

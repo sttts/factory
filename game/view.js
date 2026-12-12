@@ -11,7 +11,9 @@ let state = startShift()
 // Every bitmap is an isolated prop. All other elements are drawn by their own sprite functions.
 const assets={}
 for (const name of ['linde','laster','limousine','busch','schuppen','pritsche','werkswagen','motorrad','sportflugzeug',
-                    'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank',...tributes.map(g=>g.art)]) {
+                    'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank',
+                    'kleinlaster','werklaster','spedition','strassenverkehr','abbiegen',
+                    ...tributes.map(g=>g.art)]) {
   const img = new Image()
   img.src = 'game/sprites/'+name+'.png'
   assets[name] = img

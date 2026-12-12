@@ -123,3 +123,67 @@ The second monument is a standing FULL BODY gentleman from top hat to shoes on a
 ```text
 The biggest monument. A triumphantly posing FULL BODY businessman from top hat to shoes made entirely of lustrous yellow GOLD, on a round dark polished green-black marble pedestal with ornate sculpted gold laurel leaves and gilt stepped rims, oval brass plaque blank. His right arm is raised, holding up a tiny simple cylindrical tin can with ridged lid as proudly as a trophy. His other hand is tucked in his bulging waistcoat, chest out, big round belly. BOTH feet planted. Rich orange shadows and sparkling warm bright pale yellow light streaks on the very polished metallic gold. Ostentatious yet endearing. No glow outside object.
 ```
+
+# Werksverkehr und Lieferwagen
+
+Diese fünf freigestellten Bildbögen entstanden mit dem integrierten Bildwerkzeug Imagegen. Jeder Prompt steht für sich. Für die Abbiegeansichten dienten der gelbe Werklaster und der türkise Kleinlaster als Vorlagen. Die Zuordnung zu Fahrtrichtung, Beladung und Baujahr sowie die Ausrichtung an den Radnaben stehen in [vehicles.js](vehicles.js).
+
+## [werklaster](werklaster.png)
+
+```text
+Use case: stylized-concept. A single professional transparent PNG game sprite sheet, 2 by 2 equal cells, four isolated drawings of ONE AND THE SAME medium golden yellow vintage flatbed lorry for a meticulously illustrated 1950s isometric German factory simulation. Wide landscape sheet. Every cell contains ONE complete truck only, with the same model, size, colors, camera elevation, length and proportions. Generous transparent padding between drawings. No lines between cells, no type, text, letters, labels, logos or borders. No environment, no surface, no scenery, no cast shadow, no tile, no base, no backdrop. True transparent background alpha.
+MODEL: A handsome and unmistakably round-nosed 1950s German 2 axle medium freight lorry. Rich buttercup yellow lacquer. Bulbous rounded cab and hood, cream roof, dark ochre curved fenders, glossy black rubber tyres with polished silver hubcaps, circular headlights, distinctive chrome radiator grille, chrome bumper, blue reflective windows with friendly tiny driver in blue cap visible inside cabin. An open rear flatbed with low varnished wood drop sides on mustard yellow metal framing, steel latches. Red circular tail lights. Detailed professional hand inked European ligne claire comic book illustration with dark warm fine contours, expressive shapes, sun glints, varied hand-painted shading, charming industrial realism. Readable at 180px. Not a boxy truck. NOT low poly, no voxel, no vector blocks, no flat icons. Soft sunshine from above left.
+LAYOUT MUST BE EXACT: orthographic isometric from ABOVE looking down, high camera elevation 35 degrees. All four trucks are aligned on the same axis diagonally from TOP LEFT to BOTTOM RIGHT of each cell. The axles sit on 30 degree isometric roads. LEFT COLUMN: front three quarter view, nose pointing towards LOWER RIGHT corner, rear towards upper left. RIGHT COLUMN: REAR three quarter view from above, tailgate nearest the viewer, rear bumper and red tail lights towards LOWER RIGHT, nose pointing away towards UPPER LEFT. Show the BACK of the cab and the rear of the truck in this right column.
+TOP ROW: truck is carrying two large strapped wooden shipping crates in the rear bed. Top left seen from front and top right seen from rear.
+BOTTOM ROW: SAME truck now EMPTY, no cargo whatsoever, empty open wooden plank bed and low drop sides. Bottom left seen from front and bottom right seen from rear. The trucks must fit completely inside their own quadrants.
+```
+
+## [kleinlaster](kleinlaster.png)
+
+```text
+Create ONE production-ready transparent PNG SPRITE SHEET for an isometric European factory management game. EXACT 2x2 grid of four isolated sprites, centered one per quadrant with generous fully transparent gutters, all same zoom, no drawn grid, no ground or shadows, no lettering. Each is the SAME beautiful little 1950s petrol-turquoise German light drop-side pickup truck. Cheery compact bulbous single cab with ivory roof, curved split windshield, a driver in a peaked cap, chrome trim, round headlights, curved wheel arches, dark rubber tires with polished hubs, short open flatbed with low turquoise ribbed sides and planked wood floor. Lovingly hand-inked European ligne claire comic with varied fine dark ink contours, vivid turquoise enamel, warm sunlight and crisp painterly glints, distinct readable silhouette at 150 pixels wide. True orthographic isometric bird's-eye view, 30-degree diagonal road. ALL FOUR trucks lie on the SAME diagonal running from upper left to lower right.
+TOP LEFT: loaded front three-quarter view. Nose and headlights point DOWN RIGHT (southeast), bed upper left with ONE large square braced wooden shipping crate.
+TOP RIGHT: loaded REAR three-quarter view, turned 180 degrees in world. Nose points UP LEFT (northwest), visible tailgate and red tail lights at lower right, same ONE large wooden crate in bed.
+BOTTOM LEFT: precise duplicate of top left, nose DOWN RIGHT, but EMPTY open wooden bed.
+BOTTOM RIGHT: precise duplicate of top right, nose UP LEFT, but EMPTY open wooden bed.
+Bottom row has NO crates. Both right sprites show the REAR of the vehicle. Nothing outside these four entire vehicles. Transparent alpha around and between each. No text, numbers, logos or borders.
+```
+
+## [abbiegen](abbiegen.png)
+
+```text
+Use case: stylized-concept. A NEW transparent vehicle sprite sheet for the intermediate steering directions of a retro European isometric tycoon game. The two attached images are reference models ONLY. Match the exact TWO trucks from these sources in design, cargo, detailed linework, glossy paint and color, but CHANGE THE VIEWING ANGLES completely. This time NO DIAGONAL views! Each vehicle is perfectly aligned to either the horizontal or vertical axis of the page, still seen from an ELEVATED camera that looks down at the ROOFS and cargo at about 35 degrees altitude. Orthographic video game art, no perspective, no shadows outside the vehicle, no scenery. Genuine transparent alpha spaces. No labels, grid, letters, logos, border, background or other marks.
+Exactly 8 complete separate sprites in TWO COLUMNS and FOUR ROWS on a tall rectangular canvas. Equal height rows. Generous transparent padding between vehicles. The left column is wider. The right column consists of narrow trucks viewed from directly BEHIND. No overlaps.
+LEFT COLUMN (all four): STRICT SIDE ELEVATION with roofs visible from above, driver looking directly LEFT, see the driver's side door flat on, front and rear wheels at EXACTLY THE SAME HEIGHT, load bed edges perfectly horizontal, truck goes exactly left like a horizontal arrow, no visible grille or tailgate. You can see roof and top of the crates and bed, from high above.
+RIGHT COLUMN (all four): STRAIGHT REAR VIEW from above. Facing exactly UP the page, away from the viewer, rear bumper and taillights closest to viewer, tailgate horizontal, visible cargo bed runs VERTICALLY up the page, cream cab roof visible at far top. SYMMETRIC. No sides visible, NO front views.
+ROW ONE: the big golden yellow German vintage truck from reference 1 with wooden sides and TWO strapped wooden crates, in these two new angles, side going left and rear going up.
+ROW TWO: exactly the same golden yellow truck in the same two angles with EMPTY planked bed. No crates.
+ROW THREE: the little turquoise pickup from reference 2 with ONE braced wooden crate, in these two new angles, side going left and rear going up.
+ROW FOUR: exactly the same turquoise pickup in the same two angles with EMPTY open bed. No crates.
+Make all these recognizable as beautiful meticulous hand drawn pen-and-paint truck sprites, like in the reference. Strict page-axis orientations only.
+```
+
+## [spedition](spedition.png)
+
+```text
+Use case: stylized-concept. A single professional transparent PNG game sprite sheet, 2 by 2 equal cells, FOUR isolated individual European delivery lorries for a beautifully illustrated isometric industrial tycoon game. Landscape sheet, no grid marks. Each lorry fits entirely within one quadrant with transparent padding. ALL FOUR point exactly in the SAME direction: cab and front bumper towards BOTTOM LEFT, rear at TOP RIGHT. Parallel to a road angled 30 degrees upward to the right. Bird's eye orthographic isometric camera from ABOVE, 35 degrees elevation. Show the roof and the grille and the truck's side. All the same scale, realistic proportions. Two axles, one driver visible behind windshield, side mirrors, rubber tires with detailed rims and bolts. No branding, no letters or markings or numbers. Soft sunshine from upper left.
+TOP LEFT: one cherry RED 1980s cab-over medium European truck, cream stripe below the wide windshield and a closed buff TAN canvas tarpaulin stretched over the entire cargo area, tie downs, folds, red side rails.
+TOP RIGHT: one forest GREEN version of that 1980s cab-over truck with an EMPTY open timber flatbed, deck of wooden planks with low green dropsides. The deck is empty, nothing at all in the back.
+BOTTOM LEFT: 2020s electric medium truck, aerodynamic pearl white sculpted cab with a bold turquoise swoosh, cool blue wrap-around windows, turquoise details, sleek mirrors and LED headlamps, and a silver-white CLOSED cargo body with gently rounded roof, turquoise stripe along the side and detailed hardware.
+BOTTOM RIGHT: 2020s electric truck with the same pearl white cab and teal trim, with EMPTY open silver metal flatbed and low teal sides. No cargo whatsoever.
+Beautifully hand inked European ligne claire comic book illustration with dark warm fine contours, expressive shapes, glossy paint and nuanced shading, little sun glints, panel seams, handles, split windshields, wipers, detailed front grilles, curving fenders. Charming industrial realism readable at 220px. No flat icons, no voxel or low poly, no people outside vehicles. True transparent background alpha. NO cast shadows around vehicles, no ground or scenery, no base, no frame, no backdrop. Four isolated highly detailed sprites.
+```
+
+## [strassenverkehr](strassenverkehr.png)
+
+```text
+Use case: stylized-concept. A cohesive professional transparent game sprite sheet with exactly 6 separate beautiful hand-illustrated vehicle sprites in a precise 2-COLUMN BY 3-ROW grid on transparent alpha. Square format. No visible grid, no shadows outside vehicles, no floor, no decoration, no text, no marks, no logos or labels. Exactly one vehicle per cell, generous TRANSPARENT gaps between each. Each vehicle fits fully within its own cell.
+Camera: ALL VEHICLES align along parallel roads running from the upper left to the lower right, 30 DEGREES. True isometric orthographic camera from ABOVE, 35 degrees elevation. Show roof of every vehicle. Each vehicle fills most of the width of one cell.
+TOP LEFT: classic teal turquoise 1980s compact European family sedan, driver's face visible through windshield. Nose points DOWN RIGHT, front grille nearest viewer.
+TOP RIGHT: classic ruby red early 1980s European hatchback. Nose points DOWN RIGHT, front grille nearest viewer. Driver behind glass.
+MIDDLE LEFT: handsome contemporary metallic ocean blue electric sedan with glass roof, LED running lights. Nose points DOWN RIGHT, front grille nearest viewer. Driver behind glass.
+MIDDLE RIGHT: sporty coral red modern compact car with dark panoramic glass roof and LED headlights. Nose points DOWN RIGHT. Driver behind glass.
+BOTTOM LEFT: classic red 1950s European fire engine truck with a rounded cab, a wooden ladder running along roof, blue beacon, fire hose reels at rear. REAR THREE QUARTER VIEW FROM ABOVE. Its nose points AWAY to UPPER LEFT, rear bumper is at LOWER RIGHT nearest the viewer, red taillights and hoses.
+BOTTOM RIGHT: contemporary red European fire engine truck with roof ladder, blue emergency lights and silver storage shutters. REAR THREE QUARTER VIEW FROM ABOVE. Its nose points AWAY to UPPER LEFT, rear bumper is at LOWER RIGHT nearest viewer.
+Lovingly hand-inked European ligne claire comic book illustration for a retro industrial management simulation. Dark warm fine varied contours, rich saturated colors, glossy paint, polished chrome, small highlights, detailed rubber tyres with silver rims, visible wipers, mirrors, curved glass. Strong clean readable silhouettes at 150 pixels wide. Soft sunny daylight from above left. Never boxy or low-poly. The result should be clean transparent individual game sprites, no scenes, no frame.
+```

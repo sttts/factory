@@ -133,9 +133,8 @@ function stockPile(s,enqueue,depthAt) {
 function flatbed() {
   const img=assets.pritsche
   if(!img.naturalWidth) return
-  cached('flatbed',-120,-137,240,184,()=>{
-    ctx.translate(-118,-177*.76)
-    ctx.scale(236/1448,236/1448)
+  cached('flatbed',-120,-185,240,246,()=>{
+    alignVehicle(classicFlatbed,236/1448,.7)
     poly([431,241,1000,3,1401,228,861,559],'#92502a',ink,12)
     poly([431,241,1000,3,1000,154,440,393],'#ba7128',ink,9)
     poly([1000,3,1401,228,1401,380,1000,154],'#d5882c',ink,9)
@@ -177,9 +176,12 @@ function receiving(s,enqueue,depthAt) {
   const progress=atWork(employee(s,8),'receive')?Math.min(1,Math.max(0,1-left/1.48)):0
   const f=progress*progress*(3-2*progress)
   const lift=Math.sin(progress*Math.PI)
-  const a=x+.03+((dock?x+1.2:-1.44)-x-.03)*f
-  const b=y-.94+((dock?y-1.9:9.31)-y+.94)*f
-  const z=1.13-1.03*f+.97*lift
+
+  // The receiving beds differ in cab length and deck height. The hoist always lands at the same stockpile.
+  const vintage=year(s)<1980,bedX=x-(vintage?.44:.11),bedY=y-.94
+  const a=bedX+((dock?x+1.2:-1.44)-bedX)*f
+  const b=bedY+((dock?y-1.9:9.31)-bedY)*f
+  const z=.1+(vintage?1.76:1.51)*(1-f)+.97*lift
   enqueue(depthAt(x,y)+.48,()=>{
     const [u,v]=iso(a,b,z)
     if(lift>.01) {

@@ -7,6 +7,7 @@ const root=new URL('../',import.meta.url)
 const read=file=>readFileSync(new URL(file,root),'utf8')
 // Keep enough detail for a close-up without decoding a megapixel for every small prop.
 const widths={schuppen:1344,kuestenfrachter:1152,laster:960,rangierlok:800,sportflugzeug:800,
+  werklaster:1152,kleinlaster:896,spedition:1344,strassenverkehr:1152,abbiegen:768,
   pritsche:640,werkswagen:640,schlepper:576,busch:320,holzstuhl:288,motorrad:416}
 const art={}
 for(const file of readdirSync(new URL('game/sprites/',root))) {

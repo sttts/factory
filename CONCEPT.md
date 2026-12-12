@@ -522,6 +522,12 @@ Die Redaktion bleibt an ihren Geschichten dran. Geht das Walzwerk später pleite
 
 ## Bild, Bewegung und Bedienung
 
+### Fahrzeuge und Perspektive
+
+Keine Klotzgrafik im Spiel. Schon aus der Entfernung verraten die geschwungene Haube, das helle Dach und die hölzernen Bordwände, welcher Laster gerade um die Ecke kommt. Auf dem Hinweg sitzen zwei festgezurrte Kisten auf der Pritsche, auf dem Rückweg sieht man die Holzplanken. Beim kleinen türkisfarbenen Transporter genügt eine Kiste. An der Rampe wechseln die Lieferwagen mit den Jahrzehnten vom Haubenlaster über den Frontlenker zum Elektro-Lkw.
+
+Die drei Achsen des Rasters stehen jeweils 120° zueinander. Eine gedachte Linie durch die Radnaben verläuft auf gerader Strecke parallel zur Straße und zur Fahrtrichtung. So bleibt der Wagen auch beim Heranzoomen in seiner Spur. Wo die Laster an den nördlichen Werkstoren die Kurve schneiden, sieht man sie kurz genau von der Seite oder von hinten. Reifen, Schatten und Ladung folgen dem Fahrzeug. Die [einzelnen Ansichten](game/sprites/PROMPTS.md#werksverkehr-und-lieferwagen) lassen sich im Spiel unabhängig von Fahrbahn, Bäumen und Ampeln zeichnen.
+
 ### Die laufende Fabrik
 
 ![Ein Gespräch im Türrahmen legt die Presse lahm](art/03-spiel/engpass.png)
