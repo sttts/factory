@@ -126,6 +126,8 @@ function paymentLabel(b,t) {
 function paymentPositions(list,c) {
   const top=world.getBoundingClientRect().top
   const covers=[...document.querySelectorAll('.window:not(.stowed),#tools,#toolcard:not([hidden])')].map(el=>el.getBoundingClientRect())
+  const alerts=[...document.querySelectorAll('main #notice:not([hidden]),#alarmBand')].map(el=>el.getBoundingClientRect())
+  const obstacles=covers.concat(alerts)
   const used=[]
   for(const b of list) {
     let x=c.x+b.u*c.scale,y=c.y+b.v*c.scale
@@ -137,12 +139,13 @@ function paymentPositions(list,c) {
       y=105
     }
 
-    // Off-screen dividends and payroll should leave the open windows legible.
+    // Keep the whole rising label below a notice, even at the off-screen fallback under the balance.
     x=Math.max(90,Math.min(c.width-90,x))
+    for(const r of alerts) if(x>r.left-90&&x<r.right+90) y=Math.max(y,r.bottom-top+130)
     y=Math.max(100,Math.min(c.height-12,y))
-    const clear=(u,v)=>!covers.some(r=>u>r.left-90&&u<r.right+90&&v+top>r.top-30&&v+top<r.bottom+130)
+    const clear=(u,v)=>!obstacles.some(r=>u>r.left-90&&u<r.right+90&&v+top>r.top-30&&v+top<r.bottom+130)
     if(!clear(x,y)) {
-      const edges=covers.flatMap(r=>[r.left-107,r.right+107])
+      const edges=obstacles.flatMap(r=>[r.left-107,r.right+107])
       x=edges.filter(u=>u>=90&&u<=c.width-90&&clear(u,y)).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]??x
     }
     const same=used.find(p=>p.start===b.start&&Math.sign(p.cents)===Math.sign(b.cents)&&p.anchorX===x&&p.anchorY===y)

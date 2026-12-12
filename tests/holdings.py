@@ -81,7 +81,10 @@ def check(engine):
                 assert js("""()=>{
                     const box=document.querySelector('#win-plant').getBoundingClientRect()
                     const [u,v]=iso(...plantPoint(11))
-                    return paymentPositions([{u,v,cents:100}],camera)[0].x+90<box.left
+                    const receipt=paymentPositions([{u,v,cents:100}],camera)[0]
+                    const band=document.querySelector('main #notice:not([hidden]),#alarmBand')
+                    return box.left<innerWidth/2 && receipt.x-90>box.right && receipt.x+90<=camera.width &&
+                      (!band || receipt.y+world.getBoundingClientRect().top-105>band.getBoundingClientRect().bottom)
                 }""")
             if '--capture' in sys.argv and engine.name == 'chromium':
                 if site == 1:
