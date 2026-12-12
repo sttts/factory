@@ -177,28 +177,43 @@ function signalGlow(x,y,r,color,alpha) {
   dot(x,y,r,g,null)
 }
 
+// Project one short curved visor along the lane normal, using the same profile on both faces.
+function signalVisors(side,h,color) {
+  const rim=[],base=[],reach=side*7.5
+  for(let i=0;i<=16;i++) {
+    const angle=(i-8)*Math.PI/16,u=8*Math.sin(angle),crown=Math.cos(angle)
+    const v=-4.5-4.8*crown-u*.5
+    base.push((u+side*2.6)*dx/unit,v+side*1.3)
+    rim.unshift((u+side*2.6+reach)*dx/unit,v+side*1.3+reach*.29-1.3)
+  }
+  for(const y of [-16,0,16]) local(0,y,()=>{
+    const enamel=gradient(0,-10,0,3,'#859da5','#405966','#263d49')
+    if(side>0) poly([...base.slice(16),...rim.slice(0,18)],'#1b303a',ink,.95)
+    poly([...base,...rim],enamel,ink,1.15)
+    line(rim,'#132631',1.1)
+    if(y===h) line(rim.slice(10),color,1.15)
+    line(base.slice(8,20),'#a6bac0',.85)
+  })
+}
+
 function signalHead(signal,rear) {
   const color=lightColors[signal],h=signal==='red'?-16:signal==='green'?16:0
 
   // From behind, the beam leaves the hoods towards approaching drivers. The back plate stays opaque.
   if(rear) {
-    local(-13,h-2,()=>{
+    local(-8,h-1,()=>{
       ctx.rotate(.43)
       ctx.scale(1,.62)
       signalGlow(-15,0,45,color,'ef')
     })
-    for(const y of [-16,0,16]) {
-      const lit=h===y
-      poly([-12,y-8,-22,y-12,-26,y-10,-26,y-3,-14,y+3],lit?color:'#314654',ink,1.35)
-      line([-26,y-10,-21,y-13,-13,y-9],'#536776',2)
-    }
+    signalVisors(-1,h,color)
   }
 
   // Enamel top, shaded side and a brass seam around the cast housing.
-  poly([-16,-24,5,-36,16,-30,-5,-18],'#75909b',ink,1.6)
-  poly([-16,-24,-5,-18,-5,36,-16,30],gradient(-16,0,-5,0,'#3e5964','#253743'),ink,1.6)
-  line([-14,-20,-14,28,-7,32],rear?color:'#b9c9b8',1.25)
-  local(5,3,()=>{
+  poly([-12.65,-22.3,8.15,-34.3,12.65,-31.7,-8.15,-19.7],'#75909b',ink,1.6)
+  poly([-12.65,-22.3,-8.15,-19.7,-8.15,34.3,-12.65,31.7],'#344f5b',ink,1.6)
+  line([-11,-20,-11,31],'#879da6',1)
+  local(2.25,1.3,()=>{
     ctx.transform(dx/unit,-.5,0,1,0,0)
     rect(-12,-27,24,54,rear?'#405b63':'#ffce70',ink,1.8,4)
     rect(-9.5,-24.5,19,49,rear?'#324950':'#20313a',ink,1.2,3)
@@ -217,14 +232,10 @@ function signalHead(signal,rear) {
         dot(0,y,4.6,gradient(0,y-5,0,y+6,'#ffffce',color),null)
         dot(-1.5,y-2,1.9,'#ffffff',null)
       }
-      poly([-7,y-4,-5,y-8,5,y-8,9,y-4,8,y-2,4,y-5,-4,y-5],'#486069','#0d2029',1)
-      line([-5,y-7,4,y-7,8,y-4],'#9fb5b9',1)
     }
   })
-  if(rear) {
-    signalGlow(-20,h-5,21,color,'e0')
-    line([-24,h-8,-24,h-4,-20,h-2],'#fffcc9',1.5)
-  }
+  if(rear) signalGlow(-15,h-4,18,color,'f2')
+  else signalVisors(1,h,color)
 }
 
 function junctionLights(t,enqueue) {
@@ -236,13 +247,6 @@ function junctionLights(t,enqueue) {
     if(vertical) tile(side<0?16.1:17.56,stop,.02,1.31,.1,'#fff2ca',null)
     else tile(stop,side<0?16.54:15.09,.02,.1,side<0?1.92:1.33,'#fff2ca',null)
 
-    // The light reflected on the asphalt belongs below the vehicles and follows the stop bar.
-    const lane=vertical?17.5+side*.73:16.5-side*.73
-    at(vertical?lane:stop,vertical?stop:lane,.03,()=>{
-      ctx.scale(1,.51)
-      ctx.globalAlpha*=.55
-      signalGlow(0,0,32,lightColors[signal],'bb')
-    })
     enqueue(x+y,()=>at(x,y,0,()=>{
       oval(0,0,12,5,'#18243155',null)
       oval(0,-2,7,3.8,'#46555c',ink,1.4)

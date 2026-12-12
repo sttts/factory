@@ -59,6 +59,7 @@ jobs:
           python tests/mayor.py
           python tests/estate.py
           python tests/visits.py
+          python tests/signals.py
           python tests/board.py
           python tests/patents.py --packed
           python tests/newspaper.py
