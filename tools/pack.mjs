@@ -5,10 +5,16 @@ import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 
 const root=new URL('../',import.meta.url)
 const read=file=>readFileSync(new URL(file,root),'utf8')
-// Keep enough detail for a close-up without decoding a megapixel for every small prop.
-const widths={schuppen:1344,kuestenfrachter:1152,laster:960,rangierlok:800,sportflugzeug:800,
-  werklaster:1152,kleinlaster:896,spedition:1344,strassenverkehr:1152,abbiegen:768,
-  pritsche:640,werkswagen:640,schlepper:576,busch:320,holzstuhl:288,motorrad:416}
+
+// Match the on-screen size of each prop, allowing for zoom and multiple views per vehicle sheet.
+// Keep the full set below seven million decoded pixels on phones (tests/touch.py).
+const widths={
+  werklaster:984,kleinlaster:736,abbiegen:576,spedition:1128,strassenverkehr:928,
+  laster:736,pritsche:608,limousine:448,werkswagen:480,motorrad:320,
+  kuestenfrachter:896,rangierlok:624,sportflugzeug:608,schlepper:448,
+  schuppen:1088,busch:224,holzstuhl:208,werkbank:384,
+  'chef-stein':192,'chef-kupfer':256,'chef-gold':352
+}
 const art={}
 for(const file of readdirSync(new URL('game/sprites/',root))) {
   if(!file.endsWith('.png')) continue
