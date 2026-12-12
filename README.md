@@ -22,6 +22,14 @@ Im November 1950 hast du 200 M in der Kasse. Die Keksfabrik hat 120 Blechdosen b
 
 Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach beliebig lange weiterspielen. Die erste Million bringt dich auf die Titelseite. Die Firma wird zahlungsunfähig, wenn du nach drei Monaten im Minus die Kasse nicht wieder ausgleichen kannst.
 
+## Vom Dosenfabrikanten zum Industriemagnaten
+
+Übernimm in **sieben Nachbarwerken jeweils mindestens 51 %**. Damit erhältst du den Titel Industriemagnat und kannst weiterspielen. **Werke** zeigt den Fortschritt. Über **Direktion → Anwesen** siehst du, wie sich die [Chefhütte](art/03-spiel/anwesen-0.png) in sechs Stufen bis zum [Schloss mit Park](art/03-spiel/anwesen-5.png) entwickelt. Maßgeblich ist das Firmenvermögen einschließlich gebundener Werte und abzüglich der Schulden.
+
+**Markt → Marktanteile** zeigt deinen Absatz je Produkt für bis zu zwölf Monate. Den Bericht erreichst du auch im Produktkatalog oder aus der Zeitung. Die erste Lieferung an Krümel geht in die Statistik ein, sobald der Lkw mit dem ganzen Auftrag abfährt. Die Zahlung kann später eintreffen. Zum eigenen Absatz zählen auch beherrschte Zweigwerke. Fahrten zwischen eigenen Werken bleiben außen vor. Auswärtige Verkäufe sind geschätzt.
+
+![Nach dem ersten Auftrag entfallen 120 von 673 verkauften Blechdosen auf das Stammwerk](art/03-spiel/marktanteile.png)
+
 ## Bedienung
 
 | Aktion | Bedienung |
@@ -100,9 +108,19 @@ Die obere Skala an einer Maschine zeigt ihren Zustand. Unter 20 % blinkt ein rot
 4. **Fuhrpark** verbindet beliebige eigene Standorte. Wähle Abfahrt, Ziel, Material und Kombi für bis zu sechs oder Lastwagen für bis zu 24 Einheiten. **Jetzt losschicken** löst eine Fahrt aus. **Monatlich fahren** richtet eine Linie ein, die bei fehlender Ware, belegtem Fahrzeug oder vollem Ziel wartet. Die Ladung verschwindet am Start aus dem Lager, reserviert Platz am Ziel und steht erst nach der Ankunft zur Verfügung. Mit **Mitfahren** folgt die Kamera dem Wagen. Ziehen oder Zoomen beendet die Verfolgung.
 5. Unter **Auftrag → Ausschreibungen** trittst du gegen lokale Anbieter an. Pünktliche Lieferungen stärken den Ruf und die Kundenbeziehung. Ein Nachlass kann den Zuschlag bringen. Danach ist der nächste Produktionsplatz belegt.
 
+### Zum Gespräch ins Nachbarwerk
+
+Öffne **Werke → Verhandeln**. Unter **Geschäftsbesuch** wählst du den Gesprächspartner.
+
+- Beim **Einkauf** des Nachbarn bietest du eigene Ware an. Ist das Lager leer, kannst du einen Lieferauftrag vereinbaren.
+- Beim **Vertrieb** kaufst du Material für deine Produktion.
+- Bei der **Direktion** verhandelst du über Anteile. Bei einer Absage helfen ein höherer Firmenwert, eine Beteiligung oder ein gutes, bezahlbares Gebot. Wer das Werk schon kontrolliert, kann vor Ort die Produktion umstellen.
+
+Bei einem Termin geht der Chef [vom Büro zum Auto](art/03-spiel/besuch-treppe.png). Du kannst [mitfahren](art/03-spiel/besuch-fahrt.png) oder die Karte selbst bewegen. Nach dem [Empfang](art/03-spiel/besuch-empfang.png) verhandelst du und wählst anschließend **Rückfahrt**. Ein Angebot kann ein Gegenangebot auslösen. Bei einer aufgeflogenen Bestechung verlierst du Geld und Ansehen und bekommst sechs Monate Hausverbot.
+
 ### Eine Beteiligung kaufen
 
-Im **Betriebsbesuch** steht die Beteiligung direkt unter dem Porträt. Für 25 % an Kroll & Söhne zahlst du im November 1950 zunächst 120 M. Mit 50 % kannst du noch keine Lastwagen losschicken. Die Taste **→ 51 %** zeigt, was dich der Schritt zur Mehrheit jetzt kostet. Hast du schon 50 %, zahlst du nur einen weiteren Prozentpunkt.
+Im **Betriebsbesuch** steht die Beteiligung unter den Gesprächsangeboten. Für 25 % an Kroll & Söhne zahlst du im November 1950 zunächst 120 M. Mit 50 % kannst du noch keine Lastwagen losschicken. Die Taste **→ 51 %** zeigt, was dich der Schritt zur Mehrheit jetzt kostet. Hast du schon 50 %, zahlst du nur einen weiteren Prozentpunkt.
 
 - **Bis 50 %** kannst du deine Anteile zum aktuellen Kurs verkaufen. Bei Gewinn schüttet das Werk jeden Monat die Hälfte aus. Mit 25 % gehören dir bei 80 M Gewinn also 10 M. In Verlustmonaten gibt es keine Dividende.
 - **Ab 51 %** übernimmst du das Werk dauerhaft. Produktion, Ausbau, Lager und Werksverkehr liegen bei dir. Die übrigen Eigentümer bekommen ihren Anteil am positiven Monatsergebnis. Bei 51 % und 80 M Gewinn gehen 39,20 M an sie. Du kannst bis 100 % aufstocken.
@@ -112,11 +130,23 @@ Im **Betriebsbesuch** steht die Beteiligung direkt unter dem Porträt. Für 25 %
 
 Am [Walzwerk im Westhafen](art/03-spiel/walzwerk.png) siehst du im selben Monat, wie es bei Verlusten aussieht. Achte beim Vorbeifahren auf Auto, Zaun und Denkmal. Das eigene Werk beginnt mit einem Bretterzaun. Bei 2.600 M Firmenvermögen gibt es Eisen, bei 12.000 M Schmiedearbeit und bei 90.000 M Gold. Bei den Nachbarn entscheidet die Betriebsrendite. Ab 1980 kommen Leiterplatten, ab 1994 Solarmodule und ab 2008 Elektroautos aus neuen Werken.
 
+Zwei Jahre vor jeder Neueröffnung siehst du unter **Werke** die [Baustelle](art/03-spiel/baustelle.png). Klicke auf den Rohbau, um im Produktkatalog nachzusehen, welche Teile du dem künftigen Werk anbieten könntest.
+
+### Die eigene Firma an die Börse bringen
+
+Unter **Bank → Börse** kannst du beim [Börsengang](art/03-spiel/boerse.png) 10, 25 oder 51 % verkaufen. Prüfe vor dem Bestätigen den Erlös, den verbleibenden Kreditrahmen und die Dividende. Danach ist ein Handel im Monat möglich. Ein vollständiger Rückkauf beendet die Börsennotierung.
+
+Der Aufsichtsrat bewertet jedes Quartal. Gewinne bringen 15 Vertrauenspunkte, Verluste kosten je nach Streubesitz 12, 20 oder 30 Punkte. Aufgeflogene Bestechungen kosten jeweils weitere 20. Bei null Vertrauen wirst du entlassen und die Partie endet. Die [Regeln im Detail](CONCEPT.md#die-eigene-firma-an-der-börse) enthalten ein Rechenbeispiel.
+
 ## Forschen und vorfertigen
 
 Über **Forschung** erreichst du 62 Produkte und zehn technische Verbesserungen. Die [Stammansicht](art/03-spiel/forschungsbaum.png) zeigt 18 Grundlagen. Die Schaltflächen darüber führen zu den weiteren Produktzweigen und zum Gleisanschluss. Gelbe Karten sind verfügbar, grüne bereits erforscht. Kunststofftechnik braucht Mehrfarblack und Biegen und Fügen. Angestellte im Labor verkürzen die Entwicklungszeit. Auch ohne neues Produkt lohnen sich Verbesserungen wie Rollenbahnen, Hebetechnik oder Tourenplanung.
 
 Für Werkzeugkästen kannst du bei **Maschinen** eine Stanzerei und eine Schweißerei bauen. Lass pro Abteilung ein Bedienfeld frei und stelle zusätzliches Personal ein. Die Stanzerei liefert Gehäuse, die Schweißerei macht daraus Rahmen. **Auftrag → Vorfertigung** zeigt die Bestände. Ein Stern kennzeichnet die Teile, die gerade gebraucht werden. Bei fehlenden Teilen bezahlt die Einkaufsabteilung automatisch den Zulieferer. Schalte den Zukauf ab, um ausschließlich eigene Teile zu verwenden. Das Grundmaterial aus dem Markt brauchst du weiterhin.
+
+Mit **Forschung → Vorlaufforschung** kannst du Projekte zwei bis fünf Jahre früher beginnen. Wie weit du voraus bist, hängt vom Team im Labor ab. Jedes Jahr Vorsprung kostet 20 % extra. Die nötigen Vorarbeiten zeigt der Forschungsbaum.
+
+Nach einem Abschluss erscheint die Patentakte. Weitere Ideen der Beschäftigten findest du unter **Forschung → Patentbüro**. Stelle einen Anwalt ein und melde die Idee innerhalb eines Spieljahrs an. Jeder Anwalt kann einen Antrag gleichzeitig betreuen. Nach zwölf Monaten Prüfung gilt der Schutz zehn Jahre. Ein Produktpatent bringt Alleinvertrieb und 12 % Preisaufschlag. Eine patentierte Maschine oder ein geschütztes Verfahren beschleunigt den betreffenden Arbeitsschritt um 15 %.
 
 ### Vom Zulieferer zum Autowerk
 
@@ -142,7 +172,8 @@ Für Werkzeugkästen kannst du bei **Maschinen** eine Stanzerei und eine Schwei�
 - **Leute.** Die ersten neun haben feste Aufgaben. Unter **Belegschaft** findest du Bewerbungen, Lohnverhandlungen, Arbeitszeiten, Raucherregeln und die Nachbesetzung bei Renteneintritt. Eine erreichbare Pausenbank verlegt den Treffpunkt. Im Streik sind Lohnzuwachs, warmes Mittagessen oder Aufschub verhandelbar. Ein Abschluss gilt sechs Monate. Bei zu hoher Belastung riskierst du Ausfälle, Kündigungen und Streik. Bis zu 2.000 Personen stehen auf der Lohnliste. Bei Platzmangel teilt das Spiel die zusätzlichen Kräfte in wechselnde Schichten ein.
 - **Finanzen.** Kredite gibt es mit festem oder variablem Zins. Für die Bonität zählen Rücklagen, Verschuldung und ausgefallene Raten. Die Kasse zeigt die Liquidität. Im Büro zählen auch Anlagewerte, Material und Forderungen abzüglich Schulden. Unter **Firmenkasse → Steuern** legst du den gemeldeten Umsatzanteil fest. Die Steuerprüfung berücksichtigt auch frühere Jahre.
 - **Zeitung.** Das Tageblatt erscheint monatlich. Die Januarausgabe stellt die neuen Erfindungen des Jahres vor. **Forschungsidee** zeigt ein Projekt, dessen Voraussetzungen deine Firma erfüllt, mit Kosten und Dauer. **Zum Labor** zeigt den passenden Eintrag im Forschungsbaum oder im Produktkatalog. Erst dort gibst du die Forschung in Auftrag.
-- **[Sonderausgaben](art/03-spiel/sonderausgabe.png)** öffnen sich bei wichtigen Ereignissen wie einem Forschungsdurchbruch, einem Streik oder einem Brand. Nach dem Lesen bleiben mindestens sechs Spielmonate und 90 echte Sekunden Ruhe. Das Spieltempo ändert sich nicht. Bei einer offenen Zeitung, einem anderen Fenster, beim Bauen, Ziehen oder in der Pause erscheint nur ein rotes **!**. Ein Klick auf **Zeitung** führt zur jüngsten markierten Ausgabe, **Heute** zum aktuellen Blatt. Über die Schaltfläche **Sonderausgaben automatisch öffnen** kannst du dauerhaft auf **Nur markieren** wechseln. Bei Störungen bleibt die Soforthilfe am oberen Bildschirmrand erreichbar.
+- **Börsenblatt** im Tageblatt zeigt Kursbewegungen bei Lieferanten, Abnehmern und Konkurrenten. Klicke einen Firmennamen an, um das Werk zu besuchen. **Geld & Handel** zeigt deinen möglichen Kreditzins und die Marge des aktuellen Angebots. Die gedruckten Zahlen bleiben im Archiv erhalten.
+- **[Sonderausgaben](art/03-spiel/sonderausgabe.png)** öffnen sich bei wichtigen Ereignissen wie einem Forschungsdurchbruch, einem Streik oder einem Brand. Nach dem Lesen bleiben mindestens sechs Spielmonate und 90 echte Sekunden Ruhe. Das Spieltempo ändert sich nicht. Bei einer offenen Zeitung, einem anderen Fenster, auf Geschäftsreise, beim Bauen, Ziehen oder in der Pause erscheint nur ein rotes **!**. Ein Klick auf **Zeitung** führt zur jüngsten markierten Ausgabe, **Heute** zum aktuellen Blatt. Über die Schaltfläche **Sonderausgaben automatisch öffnen** kannst du dauerhaft auf **Nur markieren** wechseln. Bei Störungen bleibt die Soforthilfe am oberen Bildschirmrand erreichbar.
 
 In der **Firmenkasse → Statistik** siehst du die letzten 24 Monate. Der Überschuss in der Statistik berücksichtigt Verkaufserlöse und laufende Ausgaben. Kapitalbewegungen wie Kredite und Maschinenkäufe siehst du im Cashflow. Die Mengen beruhen auf verpackten Produkten im Stammwerk einschließlich der dortigen Zusatzlinien. Die Direktion zeigt die aktuelle und die nächste von 19 Wohlstandsstufen bis zur Million. Eine Kreditaufnahme allein macht das Büro nicht luxuriöser.
 
@@ -177,13 +208,16 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 - `python3 tests/languages.py --all --packed` prüft die sieben Sprachen, den Wechsel im laufenden Spiel und das Laden eines Spielstands mit einer anderen Sprache.
 - `python3 tests/newspaper.py --all` prüft die Sonderausgaben, Forschungslinks, Ruhezeiten, Markierungen und die Wahl der automatischen Zustellung. Mit `--capture` wird die Januarausgabe 1951 als Bildschirmfoto gespeichert.
 - `python3 tests/holdings.py --all` kauft in zwei Schritten 50 %, lädt den Browser neu, übernimmt die Mehrheit und prüft die Statussymbole zweier Werke. Mit `--capture` entstehen die Aufnahmen aus dem Walzwerk und dem Solarwerk.
+- `python3 tests/volumes.py --capture` verfolgt die ersten 120 Dosen bis zur Abholung und prüft den Marktbericht. `python3 tests/estate.py` prüft alle sechs Ausbaustufen und den Titel.
+- `python3 tests/visits.py --all` lädt die Partie während der Autofahrt, schließt einen Anteilskauf ab und fährt zurück. `python3 tests/board.py --all` prüft den Börsengang, die letzte Warnung und die Abberufung.
+- `python3 tests/patents.py --all --packed` prüft die Vorlaufforschung, die Anmeldung mit Anwalt und das Ende der Schutzfrist.
 - `python3 tests/monument.py --all` prüft alle drei Statuen, ihre Zeitungsartikel, den Sprachwechsel und den Ersatzstandort bei alten Spielständen. `python3 tests/capture_monument.py` filmt die Enthüllungen mit Chromium und FFmpeg.
 - `python3 tests/capture_industry.py` nimmt den Rundgang durch das Industriegebiet aus der gepackten Fassung mit Chromium und FFmpeg auf.
 - `python3 tests/capture.py` erzeugt mit Chromium und FFmpeg die 21-sekündige Vorschau und zwei Standbilder unter `art/03-spiel/`. Pro aufgenommenem Bild laufen zwei echte Simulationsschritte.
 
 ## Veröffentlichung
 
-Der [Pages-Workflow](.github/workflows/pages.yml) testet die Simulation einschließlich alter Spielstände, baut die portable HTML-Datei und prüft das Fortsetzen und die Touchbedienung in Chromium. Nach einem erfolgreichen Lauf auf `main` veröffentlicht GitHub Pages die gepackte Datei als `index.html`. Der Pfad bleibt bei Updates gleich. Pull Requests durchlaufen die Tests ohne Veröffentlichung.
+Der [Pages-Workflow](.github/workflows/pages.yml) testet die Simulation einschließlich alter Spielstände, baut die portable HTML-Datei und prüft in Chromium das Fortsetzen, die Touchbedienung, Marktanteile, Übernahmen, Chefbesuche, Anwesen, Börsengang, Patente und Zeitung. Nach einem erfolgreichen Lauf auf `main` veröffentlicht GitHub Pages die gepackte Datei als `index.html`. Der Pfad bleibt bei Updates gleich. Pull Requests durchlaufen die Tests ohne Veröffentlichung.
 
 ## Umfang dieser Fassung
 

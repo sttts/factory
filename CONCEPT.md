@@ -8,11 +8,13 @@ Factory ist eine isometrische Wirtschaftssimulation für den **Browser**. Du bau
 
 Über der Halle thront das gläserne Büro des Chefs. Unten wird gerade diskutiert, ob das Geld für eine zweite Tür reicht. Oben probiert er einen größeren Diamantring an.
 
-## Das Ziel ist, stinkreich zu werden
+## Stinkreich werden und als Industriemagnat die Stadt prägen
 
 Du fängst 1950 mit einer kleinen Blechdosenfabrik und einer Handvoll Leuten an. Aus dem Schuppen kann über Jahrzehnte ein Werk mit bis zu **2.000 Beschäftigten** werden. Wie groß du dafür bauen musst, hängt davon ab, womit du dein Geld verdienst. Auch eine kleine Fabrik mit einer glänzenden Geschäftsidee kann den Chef in Gold schwimmen lassen.
 
-Factory ist ein **Endlosspiel**. Der erste Goldbarren, die erste Million und das 75-jährige Firmenjubiläum sind Anlässe für die Zeitung. Am nächsten Morgen steht der nächste Lkw vor dem Tor. Solange die Firma zahlungsfähig bleibt, kannst du weiterspielen, auch über die Gegenwart hinaus.
+Den Titel **Industriemagnat** bekommst du, sobald dir in sieben der zwölf möglichen Nachbarwerke mindestens 51 % gehören. Das Stammwerk zählt dabei nicht mit. Die Direktion und der Industrieatlas zeigen, wie viele Mehrheiten noch fehlen. Wer alle sieben früh übernimmt, kann den Titel schon vor der Eröffnung des zehnten Nachbarwerks holen.
+
+Factory ist ein **Endlosspiel**. Der erste Goldbarren, die erste Million und das 75-jährige Firmenjubiläum sind Anlässe für die Zeitung. Am nächsten Morgen steht der nächste Lkw vor dem Tor. Auch über die Gegenwart hinaus kannst du weiterspielen. Die Partie endet bei Insolvenz oder wenn dich nach einem Börsengang der Aufsichtsrat entlässt.
 
 ## Die erste Schicht
 
@@ -44,11 +46,19 @@ Die erste Halle bleibt Teil des Werks. Vielleicht steht dort nach fünfzig Jahre
 
 ### Die Nachbarn von Blechstadt
 
-Westhafen, Ostpark und Südbahnhof liegen im selben Ausschnitt wie das Stammwerk, wenn du weit genug herauszoomst. Auf den Schildern stehen die Namen der Nachbarn und ihre Preisvorstellungen. Ein Klick holt die Inhaberin oder den Inhaber an den Verhandlungstisch. Wer die Hausbank bemüht, sollte auch die nächste Lohnzahlung im Blick behalten.
+Westhafen, Ostpark und Südbahnhof liegen im selben Ausschnitt wie das Stammwerk, wenn du weit genug herauszoomst. Auf den Schildern stehen die Namen der Nachbarn und ihre Preisvorstellungen. Ein Klick öffnet die Firmenakte. Dort lassen sich Anteile handeln, Gebote abgeben und persönliche Termine anfragen. Wer die Hausbank bemüht, sollte auch die nächste Lohnzahlung im Blick behalten.
 
 Jedes eigene Werk bekommt einen Lagerbestand und eine Produktion. Alle greifen auf dieselbe Firmenkasse zu. Die erste Entscheidung nach einer Übernahme ist, welche Waren vor Ort verkauft werden und was der eigene Kombi abholen soll. Der kleine Kombi fährt schneller, der Lastwagen trägt viermal so viel. Fahrzeuge fahren beladen über die öffentlichen Straßen zum Ziel und kehren leer zurück. Regelmäßige Lieferungen können unabhängig von den Bestellungen am Markt eingerichtet werden.
 
 Die linke Bauleiste verbindet die Werksübersicht mit Bauland, Hallen, Maschinen, Wegen, Logistik, Schutz, Fuhrpark und Ansichten. Flurstücke tragen feste Nummern. Die Preise angrenzender Grundstücke stehen auf der Karte. Niemand kann den einzigen Zugang zu einem bereits erworbenen Grundstück verkaufen.
+
+### „Der Chef hat leider keine Zeit für Sie.“
+
+Wer bei Kroll & Söhne anruft, kann dem **Einkauf** eigene Ware anbieten oder beim **Vertrieb** Weißblech bestellen. Die **Direktion** entscheidet selbst, ob sie den Besucher empfängt. Sie vergleicht den Firmenwert mit dem eigenen und berücksichtigt Beteiligungen und finanzierbare Übernahmeangebote. Ein gutes Gebot kann die Tür öffnen. Für besonders vermögende Besucher, große Anteilseigner und die neue Konzernleitung kommt der [rote Teppich](art/03-spiel/besuch-empfang.png) zum Einsatz.
+
+Bei Zusage steht der Chef auf, läuft [die Treppe hinunter](art/03-spiel/besuch-treppe.png), steigt in den [Dienstwagen](art/03-spiel/besuch-fahrt.png) und fährt zum Werk. Die Kamera kann mitfahren. Beim Gespräch zählt der Ruf aus früheren Aufträgen. Wer zu viel verlangt, erhält ein Gegenangebot. Wer erneut überzieht, fährt mit leeren Händen heim. Pro Besuch ist ein Abschluss möglich. Ab 51 % kannst du der Direktion Weisungen geben und Transporte vereinbaren.
+
+Unter dem Tisch ist Platz für einen Umschlag. Der kann die Gegenseite zu 15 % Preisnachlass oder Aufschlag bewegen. Fliegt die Bestechung auf, folgen Geldstrafe, Rufverlust und sechs Monate Hausverbot. Die nächste Affäre wird wahrscheinlicher. Bei einer börsennotierten Firma landet der Fall zudem auf der Tagesordnung des Aufsichtsrats.
 
 ### Wem gehört die Fabrik gegenüber?
 
@@ -59,6 +69,8 @@ Frieda Kroll fährt wieder Käfer. Wo letztes Jahr die Büste ihres Großvaters 
 **Einsteigen oder übernehmen.** Schon ein Prozent gibt einen Anspruch auf Dividende. Unabhängige Werke schütten die Hälfte ihres positiven Monatsergebnisses aus. Minderheitsanteile lassen sich zum laufenden Kurs verkaufen. Wer sich bei 50 % noch umentscheidet, kann aussteigen. Mit **51 %** gehen die Schlüssel dauerhaft an den Spieler. Das Werk produziert jetzt für die gemeinsame Kasse, und die übrigen Eigentümer erhalten ihren Anteil am Gewinn. Bestehende Anteile werden beim Zukauf angerechnet. Angebote und Gegenangebote beziehen sich auf die Restanteile. Eine Fahrt zwischen eigenen Werken verschiebt den Warenwert und bringt keinen Gewinn.
 
 **Wandel über Jahrzehnte.** Im Spiel geraten Stahl, Motoren und Container von 1973 bis 2001 zunehmend unter Druck. Auch klassische Fahrzeuge, Schiffe und die ersten Holzbetriebe verlieren Marktanteile. 1980 eröffnet das Leiterwerk Funke. 1994 folgt das [Solarwerk Mittag](art/03-spiel/beteiligung.png), 2008 steigt Stromer & Co. in den Elektroautobau ein. Bei der Einführung neuer Technologien steigen Preis und Nachfrage für die betreffenden Produkte um bis zu 45 %. Dieser Vorteil nimmt über 25 Jahre ab. Konjunktur, Materialpreise und Engpässe wirken weiterhin. Wer Weißblech für die eigene Dosenfertigung braucht, findet im [angeschlagenen Walzwerk](art/03-spiel/walzwerk.png) vielleicht eine günstige Gelegenheit zur Übernahme.
+
+Zwei Jahre vor den drei Eröffnungen berichtet die Zeitung vom Baubeginn. Auf der [Baustelle](art/03-spiel/baustelle.png) wächst die Halle in vier Schritten. Der Kran bewegt die Lasten, am Gerüst werden Rohre verschweißt. Ein Klick zeigt im Produktkatalog, welche Teile das neue Werk brauchen wird. Bis zur Eröffnung bleibt Zeit für einen Forschungsvorsprung.
 
 ### Das Industriegebiet wächst bis ans Wasser
 
@@ -146,6 +158,12 @@ Saison, technische Veränderungen und Konjunktur verschieben den Markt. Im Herbs
 
 Der Marktbericht zeigt Preisverläufe, verfügbare Mengen, offene Aufträge und eine unsichere Prognose. Von einem angebotenen Produkt kommst du direkt zu den erforderlichen Verfahren und zur Kalkulation mit deinen aktuellen Kosten.
 
+### Welchen Teil des Marktes beliefern wir?
+
+Die [Marktanteile](art/03-spiel/marktanteile.png) vergleichen je Produkt die ausgelieferten Stückzahlen im laufenden Monat und den elf Monaten davor. Bei einer jungen Firma oder einem älteren Spielstand beginnt die Auswertung mit der ersten vorhandenen Aufzeichnung. Der Balken trennt Stammwerk, eigene Zweigwerke, andere Werke am Ort und auswärtige Anbieter.
+
+Der eigene Absatz umfasst Lieferungen an Kunden, direkt verkaufte Vorprodukte und Verkäufe beherrschter Werke. Schon produzierte Lagerware und Transporte innerhalb der Firma zählen nicht. Eine spätere Übernahme lässt frühere Monatszahlen unverändert. Für unabhängige Werke am Ort gilt der simulierte Monatsabsatz. Was von der Nachfrage dann noch offen ist, gilt als geschätzter Absatz auswärtiger Anbieter. Hat im betrachteten Zeitraum niemand etwas verkauft, bleibt der Prozentwert offen.
+
 ### Gewinn ist noch kein Geld auf dem Konto
 
 **Maschinen verdienen kein Geld.** Wenn die Presse zuschlägt, fällt ein Deckel heraus. Erst wenn der Kunde zahlt, fallen die Münzen. Beim Barverkauf landen sie am Lkw, beim Begleichen einer Rechnung auf dem Schreibtisch des Chefs. Ein grünes Plus zeigt den Eingang. Bei Ausgaben springen die Münzen mit einem roten Minus auseinander, direkt an der Baustelle, der gewarteten Maschine oder dem betroffenen Werk. [Wartung und Weihnachtsprämie im Spiel ansehen](art/03-spiel/muenzen.mp4)
@@ -190,6 +208,20 @@ Die monatlichen Zinsen fallen auf die Restschuld an. Tilgung kommt hinzu und sen
 
 Eine verpasste Rate schadet der Bonität und verteuert die nächste Finanzierung. Bevor die Bank den Hahn zudreht, kannst du über eine Umschuldung verhandeln, Lagerbestände verramschen oder Maschinen verkaufen. Wenn auch dann fällige Zahlungen nicht mehr zu leisten sind, droht die Insolvenz.
 
+### Die eigene Firma an der Börse
+
+Der [Börsengang](art/03-spiel/boerse.png) bringt Geld für die nächste Halle oder eine Übernahme. Du gibst zunächst 10, 25 oder 51 % ab. Danach kannst du einmal im Monat weitere Aktien verkaufen oder zurückkaufen. Die Bank behält je Handel 2 % ein. Der Kurs folgt Firmenvermögen, jüngsten Ergebnissen, Konjunktur, Marktzins und Vertrauen. Frisches Kapital aus der Aktienausgabe hebt den nächsten Kurs nicht von selbst.
+
+Der Aufsichtsrat beginnt mit 75 von 100 Vertrauenspunkten. Alle drei Spielmonate zieht er Bilanz. Ein Gewinnquartal bringt 15 Punkte, ein ausgeglichenes Ergebnis verändert das Vertrauen nicht. Jede aufgedeckte Bestechung kostet weitere 20 Punkte. Kredite und Aktienausgaben zählen beim Quartalsergebnis nicht als Umsatz.
+
+| Streubesitz | Anteil des Gewinns zur Verteilung | Limit für neue Kredite | Vertrauensverlust je Verlustquartal |
+|---|---:|---:|---:|
+| 1 bis 24 % | 25 % | 100 % | 12 Punkte |
+| 25 bis 50 % | 50 % | 70 % | 20 Punkte |
+| 51 bis 100 % | 75 % | 40 % | 30 Punkte |
+
+Die außenstehenden Aktionäre erhalten ihren Anteil am ausgeschütteten Gewinn. Bei 40 % Streubesitz und 300 M Quartalsgewinn gehen 60 M aus der Kasse. Droht beim nächsten Verlust die Entlassung, warnt der Aufsichtsrat. Bei null Vertrauen räumt der Chef das Büro, selbst wenn noch Geld im Tresor liegt. Ein vollständiger Rückkauf beendet die Börsennotierung.
+
 ### Steuererklärung mit Gewissensfrage
 
 Zum Jahresabschluss legt die Buchhaltung dem Chef die Steuererklärung vor. Du kannst alle Einnahmen angeben oder einen Teil verschweigen. Das Fenster zeigt, wie viel Steuern du bei vollständigen Angaben zahlen würdest und wie viel Geld durch den **Steuerbetrug** vorerst in der Kasse bliebe. Der Chef schaut abwechselnd auf den Füller und auf den Kostenvoranschlag für die neue Presse.
@@ -199,6 +231,8 @@ Mit der Unterschrift ist die Sache für dich erst einmal erledigt. Das Spiel mer
 ## Das Büro über der Halle
 
 Am Büro erkennst du auf einen Blick, wie reich die Firma ist. Die Einrichtung und die Garderobe des Chefs verändern sich automatisch. Für Teppiche und Diamantringe gibt es weder ein Privatkonto noch einen eigenen Einkauf.
+
+Neben der Fabrik steht zu Beginn eine [Chefhütte](art/03-spiel/anwesen-0.png). Das Firmenvermögen bestimmt, ob dort ein Einfamilienhaus ab 1.800 M, ein Landhaus ab 5.500 M, eine Villa ab 18.000 M, ein Herrenhaus ab 60.000 M oder ein [Schloss mit Park](art/03-spiel/anwesen-5.png) ab 250.000 M steht. Bei Verlusten schrumpft auch das Anwesen. Ein Klick zeigt die nächste Schwelle und den Weg zum Industriemagnaten.
 
 Am Zaun steht auf einem viel zu großen Parkplatz ein rostiger VW Käfer. Das Schild „CHEF“ ist schon vergoldet. Ab **2.600 M** Firmenvermögen bekommt der Käfer eine Zweifarblackierung und Weißwandreifen. Bei **8.000 M** folgt eine rote Ponton-Limousine, bei **27.000 M** die blaue Direktionslimousine. Ab **90.000 M** flattert der Werkswimpel am schwarz-goldenen **Rolls-Royce**. Sinkt das Vermögen, geht es die ganze Reihe wieder zurück. Das Schild bleibt.
 
@@ -229,7 +263,7 @@ Bei Verlusten holt der Hausmeister die kleinere Figur wieder hervor. Die bereits
 
 ## Von 1950 bis heute
 
-Der **Forschungsbaum wächst mit den Jahren**. Ein neues Verfahren wird in der Welt bekannt, dann kann dein Betrieb es entwickeln oder lizenzieren. Entwicklung bindet Geld, Personal und Zeit. Für die Serienfertigung brauchst du außerdem passende Anlagen, geschulte Leute und einen funktionierenden Materialfluss.
+Der **Forschungsbaum wächst mit den Jahren**. Das Einführungsjahr zeigt, wann ein Verfahren allgemein bekannt wird. Das eigene Labor kann es früher entwickeln. Entwicklung bindet Geld, Personal und Zeit. Für die Serienfertigung brauchst du außerdem passende Anlagen, geschulte Leute und einen funktionierenden Materialfluss.
 
 Ein Beispiel für verzweigte Fähigkeiten und Produkte, mit groben Spielzeiträumen.
 
@@ -243,6 +277,14 @@ Ein Beispiel für verzweigte Fähigkeiten und Produkte, mit groben Spielzeiträu
 Die Dosenpresse kann später Gehäuse liefern. Mit Elektromontage und zugekauften Motoren entsteht daraus ein neues Geschäft. Oder du bleibst Dosenspezialist, kaufst eine Lackieranlage und verkaufst hochwertige Geschenkverpackungen. Dann braucht die Halle plötzlich mehr Abluft.
 
 Die Jahrzehnte sollen im Werk sichtbar werden. Lkw, Arbeitskleidung, Maschinen, Anzeigen und Bürotechnik verändern sich. Eine alte Presse darf 2020 noch zwischen Robotern stehen. Wer sie seit 1950 am Laufen gehalten hat, soll sie wiedererkennen.
+
+### Der Wettlauf zum Patentamt
+
+Mit **Vorlaufforschung** kann das Labor zwei Jahre vor dem regulären Termin anfangen. Fachkräfte vergrößern den Vorsprung auf bis zu fünf Jahre. Jedes vorgezogene Jahr erhöht die Kosten um 20 %. Bereits vorhandene Maschinen können die Rechnung senken. Die Abhängigkeiten des Forschungsbaums bleiben bestehen. Vor dem allgemeinen Marktstart bringt ein fertiges Produkt 8 % Preisvorteil.
+
+Nach einem Forschungsabschluss öffnet sich die Patentakte. Auch Beschäftigte aus der Produktion reichen eigene Vorschläge zu Produkten und Maschinen ein. Im Patentbüro steht, wer die Idee hatte und wann die Anmeldefrist endet. Pro laufendem Antrag braucht die Firma einen Patentanwalt. Bis zu drei lassen sich für je 10 M einstellen, dazu kommen je 3 M im Monat und die Anmeldegebühr.
+
+Für die Anmeldung bleibt ein Jahr. Nach einem weiteren Jahr Prüfung beginnt der zehnjährige Schutz. Beim **Produktpatent** dürfen nur eigene Werke diesen Artikel verkaufen. Der Marktpreis steigt um 12 %. Beim **Maschinen- oder Verfahrenspatent** bleibt die Verbesserung der eigenen Firma vorbehalten. Sie arbeitet im betroffenen Schritt 15 % schneller, Konkurrenten weichen auf ältere Technik aus. Nach Ablauf bleibt die Fähigkeit im Betrieb. Der exklusive Vorteil endet.
 
 ### Vom Brett zum Stuhl, vom Reifen zum Auto
 
@@ -276,7 +318,7 @@ Der Katalog teilt den Kaufpreis der noch fehlenden Maschinen durch die Ersparnis
 
 ### Was im Laufe der Jahrzehnte hinzukommt
 
-Die 62 Produkte sind nach ihrem frühesten Forschungsjahr im Spiel gruppiert. Geld, Vorwissen und Zeit im Labor bestimmen, wann die erste Serie wirklich vom Band läuft.
+Die 62 Produkte sind nach ihrem regulären Einführungsjahr im Spiel gruppiert. Geld, Vorwissen und Zeit im Labor bestimmen, wann die erste Serie wirklich vom Band läuft.
 
 | Jahrzehnt | Neu | Produkte |
 |---|---:|---|
@@ -349,9 +391,11 @@ Zum Schichtbeginn liegt die aktuelle Ausgabe der Tageszeitung auf dem Schreibtis
 
 **Wie die Redaktion auswählt.** Im Januar meldet die Industriemesse alle neuen Produkte und Verfahren des Jahres. Auch eine Firma ohne eigene Dreherei kann lesen, was andere gerade erfinden. Die Rubrik **Forschungsidee** prüft dagegen, welche Voraussetzungen das eigene Werk bereits erfüllt. Die Redaktion nennt die geschätzte Dauer und die Kosten unter Berücksichtigung vorhandener Maschinen. Für Produkte druckt sie auch die Anfrage eines Käufers ab. Sobald das Labor belegt ist, berichtet sie stattdessen vom Fortschritt. Die alten Ausgaben behalten ihre damaligen Preise und Schätzungen.
 
+**Börsenblatt und Kreditspalte.** Wer Spiegel fertigt, liest, was ein Autowerk als möglicher Abnehmer heute wert ist. Wer Blechdosen presst, sieht den Kurs des Walzwerks. Daneben stehen auffällige Gewinne und Verluste der Nachbarfirmen und nach dem Börsengang der eigene Kurs je Prozentpunkt. Die Prozentwerte zeigen die Veränderung zum Vormonat. Unter **Geld & Handel** stehen der persönliche Kreditzins und die kalkulierte Marge des aktuellen Marktangebots. Bei einer Krise mahnt die Redaktion, die längere Zahlungsfrist einzuplanen. Die Werte der alten Ausgaben bleiben erhalten.
+
 **Wann der Zeitungsjunge hereinkommt.** Große Erfindungen, abgeschlossene Forschung, Übernahmen, Firmenjubiläen und die Einweihung einer Chefstatue sind eine [Sonderausgabe](art/03-spiel/sonderausgabe.png) wert. Auch über Streiks, Stillstände, Lieferprobleme, Wirtschaftskrisen, beanstandete Prüfungen und den ersten Monat im Minus berichtet das Blatt. Bleibt dieselbe Krise mehrere Monate auf dem Titel, klingelt der Zeitungsjunge nur bei ihrem Ausbruch.
 
-Nach dem Öffnen einer Zeitung lässt er der Direktion mindestens sechs Spielmonate und mindestens 90 echte Sekunden Ruhe. Beim Bauen, Kartenverschieben, in der Pause und bei geöffneten Fenstern markiert ein rotes Ausrufezeichen die jüngste verpasste Sonderausgabe. Es gibt keine Warteschlange, die sich nach dem Schließen eines Fensters entlädt. Die Uhr läuft im gewählten Tempo weiter. Wer lieber selbst nachsieht, wählt im Zeitungskopf **Sonderausgaben nur markieren**.
+Nach dem Öffnen einer Zeitung lässt er der Direktion mindestens sechs Spielmonate und mindestens 90 echte Sekunden Ruhe. Beim Bauen, auf Geschäftsbesuch, beim Kartenverschieben, in der Pause und bei geöffneten Fenstern markiert ein rotes Ausrufezeichen die jüngste verpasste Sonderausgabe. Es gibt keine Warteschlange, die sich nach dem Schließen eines Fensters entlädt. Die Uhr läuft im gewählten Tempo weiter. Wer lieber selbst nachsieht, wählt im Zeitungskopf **Sonderausgaben nur markieren**.
 
 > **BLECHSTÄDTER TAGEBLATT · Morgenausgabe**
 >
@@ -448,13 +492,13 @@ In `cview.tgz` und `cview.tar.gz` steckt die damalige C++-Fensterbibliothek für
 - Im [Hochformat auf dem Telefon](art/03-spiel/telefon.png) zeigt die Kamera beim Start die Pressen und Packtische. Mit einem Finger verschiebt man die Karte oder baut mit dem gewählten Werkzeug. Tippen öffnet die Details. Zwei Finger bewegen und zoomen die Karte auch während des Bauens. Eine noch nicht abgeschlossene Strecke wird dabei kostenlos verworfen. Drehen und Abbrechen haben eigene Tasten.
 - Das Spiel passt die Zeichenauflösung und die Bildrate an die gemessene Last an. Die Simulation berechnet weiterhin die Wege aller Beschäftigten und die Bewegung aller Waren, auch außerhalb des Blickfelds. Häufig gezeichnete Teile wie eine Kiste oder eine Baumkrone bekommen einen Platz im begrenzten Grafikcache. Bei Platzbedarf weichen zuerst die am längsten ungenutzten Bilder.
 - Die Simulation berechnet Arbeit, Wege, Waren und Geld in festen Zeitschritten. Die Darstellung animiert dazwischen flüssig. Ein langsamer Rechner darf keine zusätzlichen Löhne oder Zinsen verursachen.
-- Der Spielstand enthält auch laufende Transporte, Reservierungen, Verträge, Restschulden, Steuererklärungen, offene Auflagen und das Zeitungsarchiv. Die laufende Sitzung wird im Browser alle fünf Sekunden und beim Verlassen gesichert. Nach der Rückkehr steht die Kamera wieder am selben Platz und der Stapler setzt seine Fahrt fort. War das Spiel pausiert, bleibt es pausiert. Beim Tabwechsel ruht die Simulation. Die Zeit außerhalb des Spiels zählt nicht als Schicht.
+- Der Spielstand enthält auch laufende Transporte, Reservierungen, Verträge, Restschulden, Steuererklärungen, offene Auflagen, Marktanteile, Börsennotierung, Geschäftsfahrten, Patentakten und das Zeitungsarchiv. Die laufende Sitzung wird im Browser alle fünf Sekunden und beim Verlassen gesichert. Nach der Rückkehr steht die Kamera wieder am selben Platz und der Stapler setzt seine Fahrt fort. War das Spiel pausiert, bleibt es pausiert. Beim Tabwechsel ruht die Simulation. Die Zeit außerhalb des Spiels zählt nicht als Schicht.
 - Monatsanfang und manuelle Sicherung bleiben unabhängige Rücksprungpunkte. Über den Kalender lässt sich die Partie als JSON-Datei mitnehmen. Das Format hat eine eigene Versionsnummer. Beim Laden älterer Spielstände werden neue Felder schrittweise ergänzt. Der [Test mit einem früheren Spielstand](tests/save.test.cjs) prüft, dass dabei laufende Aufträge, Konten und Positionen erhalten bleiben. Eine ältere Spielversion darf neuere Daten niemals automatisch überschreiben.
 - Wir testen das Wachstum im Browser von der ersten Handvoll Leute über 200 bis zu 2.000 Beschäftigten. Besonders aufschlussreich ist der Schichtwechsel an einem vollen Werkstor. Auch dann sollen Wegsuche, Scrollen und offene Maschinenfenster flüssig funktionieren. Die Wahl zwischen gezeichneten Sprites, vorgerenderten Ansichten und orthografischem Echtzeit-3D fällt anhand derselben Testszene.
 
 ## Stand der Browserfassung
 
-Die Browserfassung beginnt im November 1950 mit angenommenem Auftrag, vorausbezahltem Weißblech und neun Beschäftigten. Die Zeit bis zur Anlieferung reicht für einen Blick über den Hof. Die Preise und Beträge in den Rechenbeispielen oben sind Entwurfswerte. Im Spiel zählen die laufenden Buchungen. Für 24 bis Weihnachten verladene Dosen gibt es 32 M zusätzlich. Der Forschungsbaum verbindet 62 Produkte und zehn Verbesserungen. Vorprodukte lassen sich zukaufen oder in 31 eigenen Abteilungen herstellen. Zu Beginn rechnen neun Nachbarwerke monatlich ab, später zwölf. Auf dem Gelände des Stammwerks werden einzelne Arbeitsplätze simuliert. Die [Spielanleitung](README.md) beschreibt die Bedienung und die Vereinfachungen der aktuellen Fassung.
+Die Browserfassung beginnt im November 1950 mit angenommenem Auftrag, vorausbezahltem Weißblech und neun Beschäftigten. Die Zeit bis zur Anlieferung reicht für einen Blick über den Hof. Die Beträge in den Rechenbeispielen dienen zur Orientierung. Im Spiel zählen die laufenden Buchungen. Für 24 bis Weihnachten verladene Dosen gibt es 32 M zusätzlich. Der Forschungsbaum verbindet 62 Produkte und zehn Verbesserungen. Vorprodukte lassen sich zukaufen oder in 31 eigenen Abteilungen herstellen. Zu Beginn rechnen neun Nachbarwerke monatlich ab, später zwölf. Auf dem Gelände des Stammwerks werden einzelne Arbeitsplätze simuliert. Die [Spielanleitung](README.md) beschreibt die Bedienung und die Vereinfachungen der aktuellen Fassung.
 
 ### Kriterien für den ersten Spieltest
 
