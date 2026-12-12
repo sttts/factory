@@ -78,6 +78,8 @@ def check(engine):
         machine = page.locator('#win-object')
         assert 'Fach voll' in machine.inner_text()
         assert 'Gehäuse → Schweißerei → Werkzeugkästen' in machine.inner_text()
+        hover('#win-object [data-action="flowFit"]', 'Produktionskette')
+        assert js("hits.some(h=>h.flow && h.detail.includes('Kein Abnehmer im Werk') && h.detail.includes('Fach voll'))")
         machine.locator('[data-action="upgradePath:1"]').click()
         assert 'Biegen und Fügen' in page.locator('#win-lab .upgrade-route').inner_text()
         assert js('!state.research')
@@ -88,6 +90,7 @@ def check(engine):
         goods.click()
         assert js('!state.network.parts.stamp && state.objects.includes(selected) && state.money') > cash
         assert 'Fach voll' not in machine.inner_text()
+        page.wait_for_function("hits.some(h=>h.flow && h.detail.includes('0 / 36') && !h.detail.includes('Fach voll'))")
 
         # A known recipe opens its own offer. Equipment requires a separate, reversible review.
         js('state.skills.push(1);updateUI(true)')
@@ -103,6 +106,19 @@ def check(engine):
         machine.locator('[data-action="sell"]').click()
         assert js('!state.objects.includes(selected)')
         js('panels.replaceChildren();state=startShift(state.identity);updateUI(true)')
+
+        # Inspect a connected station via its on-map label. Closing the windows restores the original view.
+        original = js("cameraPosition()")
+        js("openPanel('press0');render(state)")
+        page.mouse.click(*js("""()=>{
+            const h=hits.find(item=>item.flow && item.id==='table0'),r=world.getBoundingClientRect()
+            return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
+        }"""))
+        page.locator('#win-table0 .flow-key').wait_for()
+        page.keyboard.press('Escape')
+        page.keyboard.press('Escape')
+        page.wait_for_function("!hits.some(h=>h.flow)")
+        assert js("cameraPosition()") == original
 
         # Moving along the graph must refresh the existing tooltip without leaving the account.
         js("""book(state,37,'Eingang','sale');state.time=MONTH;state.month=1

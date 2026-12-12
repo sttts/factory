@@ -171,6 +171,11 @@ function openPanel(id,upgradeGoal) {
   }
   if(id==='lab') win.upgradeGoal=upgradeGoal
   if(id==='object') delete win.saleTarget
+  const inspect=!!inspectedMachine(state,win)
+  if(inspect!==win.classList.contains('flow-view')) {
+    win.classList.toggle('flow-view',inspect)
+    panels.layoutKey=null
+  }
 
   // Even while paused, a floating hint must yield before the new window can receive clicks.
   if(coach.tip?.anchor) hideHint()
@@ -190,6 +195,7 @@ function act(win,action) {
     return updateUI(true)
   }
   if(s.lost&&!['lost','welcome'].includes(id)) return
+  if(command==='flowFit') return frameMachine(s,true)
   if(command==='blueprint') return startPlanner()
   if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)
   if(command==='equity') {
@@ -469,7 +475,7 @@ function updateUI(force=false) {
   const [u,v]=screenToMap(pointer.x,pointer.y)
   pointer.over=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h)
   const tip=$('#tip')
-  tip.hidden=pointer.touch||!pointer.over || !!drag || pointer.x<0 || !!building&&building!=='door'
+  tip.hidden=pointer.touch||!pointer.over||pointer.over.flow||!!drag||pointer.x<0||!!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   const notice=$('#notice')
   const locked=!!(floorPlan||state.lost)

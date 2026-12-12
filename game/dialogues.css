@@ -28,6 +28,20 @@
 
 /* Put the operating state and the next action above the longer upgrade list. */
 .window.object { width:min(408px,96vw) }
+.flow-key {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:5px 8px; margin-bottom:8px;
+  color:#58d8ff; background:#142f40; font-weight:bold; font-size:12px; border-radius:6px;
+}
+.flow-key span:nth-child(2) { color:#68f6b3 }
+.flow-key span:nth-child(3) { color:#ff977c }
+.flow-key span::before { content:"▶ " }
+.flow-key span:nth-child(3)::before { content:"! " }
+main:has(.flow-view:last-child) #payments { opacity:.22 }
+.window .flow-key button { margin-left:auto; padding:3px 6px; font-size:12px }
+@media (max-width:760px) {
+  #windows .flow-view:last-child { max-height:44% }
+  .flow-key { gap:3px 6px }
+}
 .machine-sheet {
   margin-bottom:8px; padding:0 10px 7px; background:#fffbed;
   border:1.5px solid #244651; border-radius:7px; font-size:14px; overflow-wrap:anywhere;

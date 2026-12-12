@@ -1,0 +1,357 @@
+'use strict'
+
+// A machine inspection is a temporary map layer. It never changes production or the saved overlay.
+function inspectedMachine(s,win) {
+  const kind=win?.dataset.kind
+  if(kind==='object'&&selected&&s.objects.includes(selected)&&!win.saleTarget&&
+      (departments[selected.type]||['press','bench'].includes(selected.type))) return selected
+  if(kind==='cart') return s.cart
+  if(kind==='press0'||kind==='press1') return s.presses[+kind.at(-1)]
+  if(kind==='table0'||kind==='table1') return s.fittings[1+Number(kind.at(-1))]
+}
+
+const flowColors={input:'#58d8ff',output:'#68f6b3',selected:'#ffd35a',blocked:'#ff8065'}
+const normalFlowStates=new Set(['Läuft','Los fertig','Bereit','Bedienung unterwegs','Wartet auf Abruf',
+  'Wartet auf Freigabe','Lkw unterwegs','Wartet auf Abholung','Unterwegs'])
+function flowKey() {
+  return '<div class="flow-key"><span>Eingang</span><span>Ausgabe</span>'+
+    '<span>Störung</span>'+button('Übersicht','flowFit')+'</div>'
+}
+
+// Only installed stages and current consumers belong on the map. A future recipe is shown in the window.
+function machineFlow(s,target) {
+  const nodes=[],links=[],byType=new Map(),queues=new Set()
+  const upstream=new Set(),downstream=new Set()
+  const add=(id,point,name,status='',level='output')=>{
+    const node={id,point,name,status,level}
+    nodes.push(node)
+    return node
+  }
+  const station=(o,id,name,status,level)=>{
+    const pose=constructionPose(s,o)
+    const n=add(id,equipmentPoint(pose),name,status,o===target?'selected':level)
+    n.pose=pose
+    return n
+  }
+  const connect=(from,to,via=[])=>{
+    from.hasConsumer=true
+    links.push({from,to,via})
+  }
+  const obj=o=>'obj:'+s.objects.indexOf(o)
+  const part=departments[target.type]
+  const main=s.presses.includes(target)||target===s.cart||target.fixture!==undefined
+  const root=target.type
+  for(const o of s.objects) if(departments[o.type]) {
+    if(!byType.has(o.type)) byType.set(o.type,[])
+    byType.get(o.type).push(o)
+  }
+
+  // Shared bins permit several producers and branches. Never infer a connection through a missing stage.
+  function sources(key) {
+    if(!byType.has(key)||upstream.has(key)) return
+    upstream.add(key)
+    sources(departments[key][5])
+  }
+  function consumers(key) {
+    downstream.add(key)
+    for(const k of byType.keys()) if(departments[k][5]===key&&!downstream.has(k)) consumers(k)
+  }
+  if(part) {
+    sources(part[5])
+    consumers(root)
+  }
+  const uses=(id,key)=>partLists[id].includes(key)&&!stores(s,componentFor(id,key))
+  const needs=id=>[...downstream].some(key=>uses(id,key))
+  const showMain=main||part&&s.job&&needs(s.product)
+  const lines=s.lines.filter(l=>target.lineId===l.id||part&&needs(l.product))
+  const productsInUse=lines.map(l=>l.product)
+  if(showMain&&s.job) productsInUse.push(s.product)
+  for(const id of productsInUse) for(const key of partLists[id]) if(uses(id,key)&&!downstream.has(key)) sources(key)
+  const staff=new Map()
+  if(upstream.size||downstream.size) for(const w of s.workers) staff.set(w.serial,w)
+  const parts=new Map()
+  for(const key of new Set([...upstream,...downstream])) {
+    const [name,,,item,,input]=departments[key]
+    const qty=s.network.parts[key]||0,limit=partsTarget(s,key)
+    queues.add('part-'+key)
+    const batch=byType.get(key).map(o=>{
+      const n=station(o,obj(o),name,departmentStatus(s,o,staff.get(o.operator)),upstream.has(key)?'input':'output')
+      n.detail=item+' · '+qty+' / '+limit
+      if(!input&&o===target) n.source=['Ohne Vorstufe']
+      if(input&&!byType.has(input)) n.source=[(s.network.parts[input]?'Lager':'Fehlt')+' · '+departments[input][3]]
+      return n
+    })
+    parts.set(key,batch)
+  }
+
+  // The press takes stocked assemblies before buying missing parts. A purchased part has no local machine.
+  function supply(product,presses,available) {
+    const external=[]
+    for(const key of partLists[product]) {
+      const component=componentFor(product,key)
+      if(stores(s,component)) external.push('Lager · '+products[component].name)
+      else {
+        for(const n of parts.get(key)||[]) for(const p of presses) connect(n,p)
+        const stocked=s.network.parts[key]>0
+        if(!byType.has(key)||!stocked&&s.network.buyParts) {
+          const mode=stocked?'Lager':s.network.buyParts?'Zukauf':'Fehlt'
+          external.push(mode+' · '+departments[key][3])
+        }
+      }
+    }
+    const stock=add('storage',[-1,8.4,.7],products[product].material,
+      available>0?'':s.purchase?.product===product?'Unterwegs':'Material fehlt','input')
+    stock.detail=String(available)
+    for(const p of presses) connect(stock,p)
+    if(external.length) (presses.find(p=>p.level==='selected')||presses[0]).source=external
+  }
+  for(const [key,batch] of parts) {
+    for(const producer of parts.get(departments[key][5])||[]) for(const n of batch) connect(producer,n)
+  }
+
+  // Both press halves meet at the trolley. Follow its real route through the partition to the tables.
+  if(showMain) {
+    for(const key of stageKeys) queues.add(key)
+    const packing=target.fixture!==undefined
+    const presses=s.presses.map((p,i)=>station(p,'press'+i,p.name,
+      p.removed?'Verkauft':!employee(s,i)?'Personal fehlt':p.state,main?'input':'output'))
+    if(s.job) supply(s.product,presses,availableBlanks(s,s.product))
+    const stops=cartStops(s),end=deliveryPoint(s)
+    const center=([x,y])=>[x+.5,y+.5,.25]
+    const cart=add('cart',center(stops[0]),'Teilewagen',employee(s,2)?'':'Fahrer fehlt',
+      target===s.cart?'selected':packing?'input':'output')
+    const drop=add('cart',center(end),'','',packing?'input':'output')
+    const pickups=[cart]
+    if(stops.length>1) pickups.push(add('cart',center(stops[1]),'','',cart.level))
+    for(const [i,p] of presses.entries()) connect(p,pickups[i]||cart)
+    for(const [i,from] of pickups.entries()) {
+      const start=stops[i],dest=stops[i+1]||end
+      const path=route(s,start,dest)
+      if(!path.length&&cell(...start)!==cell(...dest)) {
+        cart.status='Durchgang blockiert'
+        cart.breakAt=center(s.chatting?[wallX,5]:start)
+      } else connect(from,pickups[i+1]||drop,path.slice(0,-1).map(center))
+    }
+    if(s.cart.stopped) cart.status='Durchgang blockiert'
+    const lift=add('order',[9.5,9.5,.4],'Stapler',!employee(s,6)||!employee(s,7)?'Versand unbesetzt':'')
+    for(const [i,t] of mainTables(s).entries()) {
+      const table=station(t,'table'+i,'Packtisch '+(i+1),t.buildUntil>s.time?'Umbau':employee(s,3+i)?'':'Personal fehlt','output')
+      connect(drop,table)
+      connect(table,lift)
+    }
+    const ship=add(s.job?.internal?'storage':'order',s.job?.internal?equipmentPoint(s.fittings[4]):shippingBay(s),
+      s.job?.internal?'Lager':'Versand',s.job?'':'Kein Auftrag')
+    ship.detail=products[s.product].name
+    connect(lift,ship)
+  }
+
+  // Independent lines have their own runner, workbench and side gate.
+  for(const l of lines) {
+    const press=s.objects.find(o=>o.lineId===l.id&&o.type==='press')
+    const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
+    const a=station(press,obj(press),'Linie '+l.id+' · '+buildables.press[0],l.state,target===bench?'input':'output')
+    const b=station(bench,obj(bench),'Packtisch',l.crew.length<2?'Personal fehlt':'','output')
+    queues.add('line-'+l.id)
+    supply(l.product,[a],freeStock(s,0,l.product))
+    connect(a,b)
+    const gate=add('order',sideGate,'Abholung')
+    gate.detail=products[l.product].name
+    connect(b,gate)
+  }
+  if(!part&&!main&&!lines.length) station(target,obj(target),buildables[root][0],'Anschluss fehlt','selected')
+  for(const n of nodes) {
+    if(n.pose&&departments[n.pose.type]&&!n.hasConsumer) n.exit='Kein Abnehmer im Werk'
+    n.blocked=!!(n.status&&!normalFlowStates.has(n.status)||n.source?.some(text=>text.startsWith('Fehlt')))
+  }
+  return {nodes,links,queues}
+}
+
+// Frame the chain once, leaving the player free to pan and zoom afterwards.
+function flowRoom(win) {
+  const {width,height}=camera
+  const tools=$('#tools')
+  const room={left:tools.offsetLeft+tools.offsetWidth+6,right:width-8,top:height>=430?60:8,bottom:height-8}
+  if(width<=760) {
+    if(win.offsetTop>height/3) room.bottom=win.offsetTop-5
+    else room.top=win.offsetTop+win.offsetHeight+5
+  } else if(win.offsetLeft+win.offsetWidth/2>width/2) room.right=win.offsetLeft-8
+  else room.left=win.offsetLeft+win.offsetWidth+8
+  return room
+}
+function cameraPosition() {
+  const {u,v,zoom}=camera
+  return {u,v,zoom}
+}
+
+// A build tool, a different window or a restored session can all dismiss an inspection without a close click.
+let flowFrame
+function frameMachine(s,force=false) {
+  const win=panels.lastElementChild
+  const target=floorPlan||building?undefined:inspectedMachine(s,win)
+  if(!force&&flowFrame?.target===target&&(!target||flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
+  if(flowFrame&&Object.entries(flowFrame.framed).every(([key,value])=>camera[key]===value)) {
+    Object.assign(camera,flowFrame.before)
+  }
+  flowFrame=null
+  if(!target) return
+  const data=machineFlow(s,target)
+  const {left,right,top,bottom}=flowRoom(win)
+  const points=data.nodes.map(n=>iso(...n.point))
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+  const a=Math.min(...xs)-85,b=Math.max(...xs)+85,c=Math.min(...ys)-100,d=Math.max(...ys)+80
+  const scale=Math.min((right-left-52)/(b-a),(bottom-top-64)/(d-c),Math.max(baseScale()*camera.zoom,1.25))
+  const before=cameraPosition()
+  camera.zoom=Math.max(.32,Math.min(3.2,scale/baseScale()))
+  camera.u=(a+b)/2+(camera.width-left-right)/2/(baseScale()*camera.zoom)
+  camera.v=(c+d)/2+(camera.height-top-bottom)/2/(baseScale()*camera.zoom)
+  following=null
+  flowFrame={target,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
+    revision:s.revision,next:motionTime(s)+.125}
+}
+
+// A small alpha mask softens the rest of the factory without filtering or redrawing any sprites.
+let flowShade
+function shadeFlow(nodes) {
+  flowShade??=document.createElement('canvas')
+  const w=Math.ceil(camera.width/3),h=Math.ceil(camera.height/3)
+  if(flowShade.width!==w||flowShade.height!==h) {
+    flowShade.width=w
+    flowShade.height=h
+  }
+  const shade=flowShade.getContext('2d')
+  shade.save()
+  shade.clearRect(0,0,w,h)
+  shade.fillStyle='#102236b5'
+  shade.fillRect(0,0,w,h)
+  shade.globalCompositeOperation='destination-out'
+  for(const n of nodes) {
+    const x=n.x/3,y=n.y/3,r=Math.max(15,camera.scale*(n.pose?38:29))
+    const light=shade.createRadialGradient(x,y,r*.47,x,y,r)
+    light.addColorStop(0,'black')
+    light.addColorStop(1,'transparent')
+    shade.fillStyle=light
+    shade.fillRect(x-r,y-r,r*2,r*2)
+  }
+  shade.restore()
+  ctx.drawImage(flowShade,0,0,camera.width,camera.height)
+}
+
+function flowArrow(points,color,time,blocked) {
+  const distance=points.slice(1).map(([x,y],i)=>Math.hypot(x-points[i][0],y-points[i][1]))
+  const total=distance.reduce((a,b)=>a+b,0)
+  if(total<8) return
+  const flat=points.flat()
+  line(flat,ink,6)
+  line(flat,color,3)
+  const count=Math.max(1,Math.floor(total/58))
+  for(let i=0;i<count;i++) {
+    let at=(i+(blocked?.5:time%1))*total/count
+    let j=0
+    while(at>distance[j]) at-=distance[j++]
+    const [x,y]=points[j],[a,b]=points[j+1]
+    local(x,y,()=>{
+      ctx.rotate(Math.atan2(b-y,a-x))
+      ctx.translate(at,0)
+      poly([-6,-6,6,0,-6,6,-3,0],color,ink,1.7)
+    })
+  }
+}
+
+// Move crowded labels around their anchors, prioritising the selected machine and interruptions.
+function flowBadge(n,room,taken) {
+  if(!n.name) return
+  const selected=n.level==='selected',color=flowColors[n.blocked?'blocked':n.level]
+  const rows=[tr(n.name)]
+  if(n.detail) rows.push(tr(n.detail))
+  if(n.status&&(n.blocked||selected||n.status==='Unterwegs')) rows.push((n.blocked?'! ':'')+tr(n.status))
+  for(const source of n.source||[]) if(source!==n.status) rows.push('↳ '+tr(source))
+  if(n.exit) rows.push('→ '+tr(n.exit))
+  const size=camera.width<760?11:13
+  ctx.font='bold '+size+'px "Trebuchet MS",sans-serif'
+  const width=Math.min(210,room.right-room.left,Math.ceil(Math.max(...rows.map(row=>ctx.measureText(row).width)))+20)
+  const height=rows.length*(size+3)+8
+  const near=(a,b)=>a.x<b.x+b.w+4&&a.x+a.w+4>b.x&&a.y<b.y+b.h+4&&a.y+a.h+4>b.y
+  let box
+  const pad=Math.min(100,Math.max(28,camera.scale*(n.pose?55:38)))
+  for(const [x,y] of [[0,-pad-height],[0,pad],[pad,-height/2],[-pad-width,-height/2],[0,-pad-height-40],[0,pad+40]]) {
+    const u=n.x+x-(x?0:width/2),v=n.y+y
+    const test={x:Math.round(Math.max(room.left,Math.min(u,room.right-width))),
+      y:Math.round(Math.max(room.top,Math.min(v,room.bottom-height))),w:width,h:height}
+    if(!taken.some(b=>near(b,test))) {box=test;break}
+  }
+  if(!box) return
+  taken.push(box)
+  const {x,y,w,h}=box
+  const a=Math.max(x,Math.min(x+w,n.x)),b=Math.max(y,Math.min(y+h,n.y))
+  line([n.x,n.y,a,b],ink,4)
+  line([n.x,n.y,a,b],color,2)
+  dot(n.x,n.y,selected?6:4,selected?flowColors.selected:color,ink,2)
+  rect(x-1,y-1,w+2,h+2,ink,ink,2,6)
+  rect(x,y,w,h,'#122a39',selected?flowColors.selected:color,selected?2.5:1.5,5)
+  ctx.textAlign='center'
+  for(const [i,row] of rows.entries()) {
+    const warning=row.startsWith('!')||row.startsWith('→')
+    ctx.fillStyle=i===0?(selected?flowColors.selected:color):warning?'#ff9e80':'#fff5d6'
+    ctx.fillText(row,x+w/2,y+size+3+i*(size+3),w-10)
+  }
+  const [u,v]=screenToMap(x,y)
+  hits.push({id:n.id,u,v,w:w/camera.scale,h:h/camera.scale,summary:n.name,detail:rows.slice(1).join(' · '),flow:true})
+}
+
+function drawMachineFlow(s) {
+  const win=panels.lastElementChild
+  const target=flowFrame?.target
+  if(!target) return false
+  // Path finding runs at most eight times a second. Paused edits and moving worksites stay immediate.
+  const now=motionTime(s)
+  if(!speed||s.remodel||flowFrame.revision!==s.revision||now>=flowFrame.next) {
+    flowFrame.data=machineFlow(s,target)
+    flowFrame.next=now+.125
+    flowFrame.revision=s.revision
+  }
+  const {nodes,links,queues}=flowFrame.data
+  const screen=point=>{
+    const [u,v]=iso(...point)
+    return [camera.x+u*camera.scale,camera.y+v*camera.scale]
+  }
+  for(const n of nodes) [n.x,n.y]=screen(n.point)
+  const room=flowRoom(win)
+  const visible=n=>n.x>=room.left-12&&n.x<room.right+12&&n.y>=room.top-12&&n.y<=room.bottom+12
+  if(room.right-room.left<72||room.bottom-room.top<44||!nodes.some(visible)) return false
+  ctx.save()
+  ctx.translate(-camera.x/camera.scale,-camera.y/camera.scale)
+  ctx.scale(1/camera.scale,1/camera.scale)
+  shadeFlow(nodes)
+  for(const {from,to,via} of links) {
+    const color=flowColors[from.blocked?'blocked':from.level==='input'?'input':'output']
+    flowArrow([[from.x,from.y],...via.map(screen),[to.x,to.y]],color,now,from.blocked||to.blocked)
+  }
+  ctx.restore()
+  for(const [rack,{queue}] of queueMap(s).links) if(queue&&queues.has(queue.id)) drawRackLink(s,rack,queue)
+  for(const n of nodes) if(n.pose) {
+    const {x,y,w=2,d=2}=n.pose
+    const ring=n.level==='selected'
+    tile(x,y,.035,w,d,null,ink,(ring?6:4)/camera.scale)
+    tile(x,y,.035,w,d,null,flowColors[ring?n.level:n.blocked?'blocked':n.level],(ring?3:2)/camera.scale)
+  }
+  ctx.save()
+  ctx.translate(-camera.x/camera.scale,-camera.y/camera.scale)
+  ctx.scale(1/camera.scale,1/camera.scale)
+  const priority=n=>n.level==='selected'?2:n.blocked?1:0
+
+  // An inspection or a delivery notice can appear after the view was framed.
+  const taken=[]
+  for(const el of [$('#notice'),$('#alarmBand')]) if(el&&!el.hidden) {
+    taken.push({x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight})
+  }
+  for(const n of nodes) if(n.breakAt) {
+    const [x,y]=screen(n.breakAt)
+    taken.push({x:x-11,y:y-11,w:22,h:22})
+    dot(x,y,11,'#bd2b1c','#fff0bc',2)
+    line([x-4,y-4,x+4,y+4],'white',3)
+    line([x-4,y+4,x+4,y-4],'white',3)
+  }
+  for(const n of nodes.filter(visible).sort((a,b)=>priority(b)-priority(a))) flowBadge(n,room,taken)
+  ctx.restore()
+  return true
+}

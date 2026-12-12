@@ -504,8 +504,6 @@ function networkAction(s,command,arg,win) {
       const machine=s.objects.find(o=>o.type===arg)
       if(!machine) break
       selected=machine
-      following=null
-      focusMap(...iso(...equipmentPoint(machine)),1.55)
       openPanel('object')
       break
     }

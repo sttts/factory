@@ -1,6 +1,9 @@
 'use strict'
 
 registerLocale(`
+Ohne Vorstufe|No prior step|Sans étape préalable|Nessuna fase precedente|Sin etapa previa|前工程なし|无需前道工序
+Kein Abnehmer im Werk|No user in this plant|Aucun débouché dans l’usine|Nessun utilizzo in fabbrica|Sin uso en esta fábrica|工場内に供給先なし|厂内无下游工序
+Störung|Fault|Panne|Guasto|Fallo|異常|故障
 Die Maschine verlässt das Werk. Fertige Teile bleiben im Lager.|The machine leaves the factory. Finished parts stay in stock.|La machine quitte l’usine. Les pièces finies restent en stock.|La macchina lascia la fabbrica. I pezzi finiti restano in magazzino.|La máquina sale de la fábrica. Las piezas terminadas se quedan en el almacén.|機械は工場から撤去されます。完成した部品は倉庫に残ります。|机器将移出工厂，已生产的零件仍留在仓库。
 {0} × {1} verkaufen|Sell {0} × {1}|Vendre {0} × {1}|Vendi {0} × {1}|Vender {0} × {1}|{1} × {0} を売却|出售 {0} × {1}
 {0} verkaufen|Sell {0}|Vendre {0}|Vendi {0}|Vender {0}|{0}を売却|出售{0}
