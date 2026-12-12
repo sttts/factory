@@ -50,6 +50,16 @@ Jedes eigene Werk bekommt einen Lagerbestand und eine Produktion. Alle greifen a
 
 Die linke Bauleiste verbindet die Werksübersicht mit Bauland, Hallen, Maschinen, Wegen, Logistik, Schutz, Fuhrpark und Ansichten. Flurstücke tragen feste Nummern. Die Preise angrenzender Grundstücke stehen auf der Karte. Niemand kann den einzigen Zugang zu einem bereits erworbenen Grundstück verkaufen.
 
+### Wem gehört die Fabrik gegenüber?
+
+Frieda Kroll fährt wieder Käfer. Wo letztes Jahr die Büste ihres Großvaters stand, blühen Geranien. Im Westhafen walzen sie noch Blech, aber am Tor hat jemand die vergoldeten Spitzen abgeschraubt. Auf der anderen Seite der Stadt wird gerade der zweite Sockel für Theo Mittag gegossen. Der erste hat die Goldstatue nicht ausgehalten.
+
+**Die Geschäftslage ist auf der Karte sichtbar.** Jedes Nachbarwerk hat einen eigenen Vorplatz. Dienstwagen, Bretter-, Eisen-, Schmiede- oder Goldzaun und eine Statue aus Stein, Kupfer oder Gold erzählen von den letzten Monaten. Die reichsten Direktoren lassen Münzen aus dem Brunnen springen. Für die Betriebsrendite zählen mehrere Monatsabschlüsse. Ein einzelner guter Auftrag reicht selten für einen Rolls-Royce. Am Stammwerk richtet sich der Zaun nach dem Firmenvermögen. Das Denkmal bleibt ein Geschenk der Belegschaft.
+
+**Einsteigen oder übernehmen.** Schon ein Prozent gibt einen Anspruch auf Dividende. Unabhängige Werke schütten die Hälfte ihres positiven Monatsergebnisses aus. Minderheitsanteile lassen sich zum laufenden Kurs verkaufen. Wer sich bei 50 % noch umentscheidet, kann aussteigen. Mit **51 %** gehen die Schlüssel dauerhaft an den Spieler. Das Werk produziert jetzt für die gemeinsame Kasse, und die übrigen Eigentümer erhalten ihren Anteil am Gewinn. Bestehende Anteile werden beim Zukauf angerechnet. Angebote und Gegenangebote beziehen sich auf die Restanteile. Eine Fahrt zwischen eigenen Werken verschiebt den Warenwert und bringt keinen Gewinn.
+
+**Wandel über Jahrzehnte.** Im Spiel geraten Stahl, Motoren und Container von 1973 bis 2001 zunehmend unter Druck. Auch klassische Fahrzeuge, Schiffe und die ersten Holzbetriebe verlieren Marktanteile. 1980 eröffnet das Leiterwerk Funke. 1994 folgt das [Solarwerk Mittag](art/03-spiel/beteiligung.png), 2008 steigt Stromer & Co. in den Elektroautobau ein. Bei der Einführung neuer Technologien steigen Preis und Nachfrage für die betreffenden Produkte um bis zu 45 %. Dieser Vorteil nimmt über 25 Jahre ab. Konjunktur, Materialpreise und Engpässe wirken weiterhin. Wer Weißblech für die eigene Dosenfertigung braucht, findet im [angeschlagenen Walzwerk](art/03-spiel/walzwerk.png) vielleicht eine günstige Gelegenheit zur Übernahme.
+
 ### Das Industriegebiet wächst bis ans Wasser
 
 Vom Sägewerk kommt das Schnittholz für die Stuhlfabrik. Nebenan brummen Motorräder auf dem Prüfstand, Autos rollen aus der Montage und vor der Flugzeughalle dreht sich ein Propeller. Am Kai schweißt die Werft Anker & Kiel einen Küstenfrachter zusammen. Die sechs Betriebe ergänzen Walzwerk, Lackwerk und Motorenlieferant. Wer sie besucht, sieht, was sie bauen, wie die Teile entstehen und was eine Übernahme kosten würde. Die Betriebe verkaufen Fertigwaren vor Ort. Beim Einkauf kann der neue Eigentümer zwischen Zulieferern und eigenem Werksverkehr wählen.
@@ -440,7 +450,7 @@ In `cview.tgz` und `cview.tar.gz` steckt die damalige C++-Fensterbibliothek für
 
 ## Stand der Browserfassung
 
-Die Browserfassung beginnt im November 1950 mit angenommenem Auftrag, vorausbezahltem Weißblech und neun Beschäftigten. Die Zeit bis zur Anlieferung reicht für einen Blick über den Hof. Die Preise und Beträge in den Rechenbeispielen oben sind Entwurfswerte. Im Spiel zählen die laufenden Buchungen. Für 24 bis Weihnachten verladene Dosen gibt es 32 M zusätzlich. Der Forschungsbaum verbindet 62 Produkte und zehn Verbesserungen. Vorprodukte lassen sich zukaufen oder in 31 eigenen Abteilungen herstellen. Die neun Nachbarwerke rechnen monatlich ab. Auf dem Gelände des Stammwerks werden einzelne Arbeitsplätze simuliert. Die [Spielanleitung](README.md) beschreibt die Bedienung und die Vereinfachungen der aktuellen Fassung.
+Die Browserfassung beginnt im November 1950 mit angenommenem Auftrag, vorausbezahltem Weißblech und neun Beschäftigten. Die Zeit bis zur Anlieferung reicht für einen Blick über den Hof. Die Preise und Beträge in den Rechenbeispielen oben sind Entwurfswerte. Im Spiel zählen die laufenden Buchungen. Für 24 bis Weihnachten verladene Dosen gibt es 32 M zusätzlich. Der Forschungsbaum verbindet 62 Produkte und zehn Verbesserungen. Vorprodukte lassen sich zukaufen oder in 31 eigenen Abteilungen herstellen. Zu Beginn rechnen neun Nachbarwerke monatlich ab, später zwölf. Auf dem Gelände des Stammwerks werden einzelne Arbeitsplätze simuliert. Die [Spielanleitung](README.md) beschreibt die Bedienung und die Vereinfachungen der aktuellen Fassung.
 
 ### Kriterien für den ersten Spieltest
 
