@@ -423,13 +423,13 @@ Die Betriebe teilen sich eine Umweltbilanz. Jeder Brunnen schafft 45 m³ pro Mon
 
 Das Tageblatt kündigt die Änderungen an. Im Umweltfenster lassen sich Verbrauch, Quellen, tatsächliche Belastung, letzte Gebühren und die Wirkung der Anlagen prüfen. Der Finanzbericht führt die Beträge als laufende Kosten. Stillstand verursacht keinen fiktiven Verbrauch.
 
-### 75 Jahre in 30 Stunden
+### 75 Jahre in 15 Stunden
 
-Bei Normaltempo dauert ein Monat **2 Minuten** und ein Jahr **24 Minuten**. Bei doppeltem Tempo dauert der Monat eine Minute, bei vierfachem Tempo 30 Sekunden. Von 1950 bis 2025 vergehen damit je nach Tempo 30, 15 oder 7,5 Stunden. Danach geht es im selben Werk weiter. Pausen und die Zeit im Hintergrund zählen nicht mit.
+Bei Normaltempo dauert ein Monat **eine Minute** und ein Jahr **zwölf Minuten**. Bei doppeltem Tempo dauert der Monat 30 Sekunden, bei vierfachem Tempo 15 Sekunden. Von 1950 bis 2025 vergehen damit je nach Tempo 15, 7½ oder 3¾ Stunden. Danach geht es im selben Werk weiter. Pausen und die Zeit im Hintergrund zählen nicht mit.
 
-Der Kalender bestimmt Marktpreise, Lohntermine, Zinsen, Forschung und Produktionsmengen. Für Wege und Animationen zählt die verstrichene Spielzeit in Sekunden. Bei 1× dauert ein Kalendertag vier Sekunden. In dieser Zeit läuft Erna etwa acht Felder weit. Wählt man 2× oder 4×, beschleunigt sich auch das Treiben auf dem Werksgelände. Eine Pause hält beides an.
+Der Kalender bestimmt Marktpreise, Lohntermine, Zinsen, Forschung und Produktionsmengen. Für Wege und Animationen zählt die verstrichene Spielzeit in Sekunden. Bei 1× dauert ein Kalendertag zwei Sekunden. In dieser Zeit läuft Erna etwa vier Felder weit. Wählt man 2× oder 4×, beschleunigt sich auch das Treiben auf dem Werksgelände. Eine Pause hält beides an.
 
-Die Bodenpresse formt einen Rohling in vier hörbaren Hüben. Erst beim Auswurf landet das Teil im Puffer. Am Packtisch lädt der Fahrer Boden und Deckel paarweise ab. Ein kurzer Transportweg lohnt sich, und ein voller Packtisch hält den Wagen weiterhin auf. Geliefert wird genau die Menge, die auf dem Lkw landet.
+Die Bodenpresse formt einen Rohling in zwei hörbaren Hüben. Erst beim Auswurf landet das Teil im Puffer. Am Packtisch lädt der Fahrer Boden und Deckel paarweise ab. Ein kurzer Transportweg lohnt sich, und ein voller Packtisch hält den Wagen weiterhin auf. Geliefert wird genau die Menge, die auf dem Lkw landet.
 
 ## Sprechstunde bei Bürgermeister Bruno Stempel
 
@@ -490,7 +490,7 @@ Beim Feuer benutzen alle dieselben Wege wie im Alltag. Die zweite Tür, die im N
 
 ## Das Blechstädter Tageblatt
 
-Zum Schichtbeginn liegt die aktuelle Ausgabe der Tageszeitung auf dem Schreibtisch. Beim Öffnen raschelt Papier. Unter dem Zeitungskopf stehen Datum, Ausgabe und eine Schlagzeile aus der laufenden Partie. Ungelesene Ausgaben wandern ins Archiv. Die wichtigsten Meldungen laufen unten durch die Statusleiste. So kannst du auch bei einem Spielmonat in 30 Sekunden in Ruhe Zeitung lesen, wenn du die Uhr anhältst.
+Zum Schichtbeginn liegt die aktuelle Ausgabe der Tageszeitung auf dem Schreibtisch. Beim Öffnen raschelt Papier. Unter dem Zeitungskopf stehen Datum, Ausgabe und eine Schlagzeile aus der laufenden Partie. Ungelesene Ausgaben wandern ins Archiv. Die wichtigsten Meldungen laufen unten durch die Statusleiste. So kannst du auch bei einem Spielmonat in 15 Sekunden in Ruhe Zeitung lesen, wenn du die Uhr anhältst.
 
 **Wie die Redaktion auswählt.** Im Januar meldet die Industriemesse alle neuen Produkte und Verfahren des Jahres. Auch eine Firma ohne eigene Dreherei kann lesen, was andere gerade erfinden. Die Rubrik **Forschungsidee** prüft dagegen, welche Voraussetzungen das eigene Werk bereits erfüllt. Die Redaktion nennt die geschätzte Dauer und die Kosten unter Berücksichtigung vorhandener Maschinen. Für Produkte druckt sie auch die Anfrage eines Käufers ab. Sobald das Labor belegt ist, berichtet sie stattdessen vom Fortschritt. Die alten Ausgaben behalten ihre damaligen Preise und Schätzungen.
 
@@ -623,7 +623,7 @@ Der längere Spieltest umfasst mehrere Monate, konkurrierende Aufträge, Bewerbu
 
 | Frage | Erster Versuch |
 |---|---|
-| Wie lang fühlt sich eine Schicht an? | Bei zwei Minuten pro Monat prüfen wir, ob man einen Engpass beobachten und beheben kann, bevor der Auftrag platzt. |
+| Wie lang fühlt sich eine Schicht an? | Bei einer Minute pro Monat prüfen wir, ob man einen Engpass beobachten und beheben kann, bevor der Auftrag platzt. |
 | Wie schnell verändert sich das Büro? | Eine neue Halle kaufen, einen Kredit aufnehmen und eine alte Presse verkaufen. Prüfen, ob die Reaktion des Chefs zum Vermögen der Firma passt. |
 | Wo spielt Factory? | Eine erfundene deutschsprachige Industriestadt mit eigener Lokalzeitung, Hausbank und wiederkehrenden Kunden. |
 | Wie bewegt sich die gezeichnete Fabrik? | Die erste bewegte Szene zeigt eine laufende Presse und einen Wagen, der am Türrahmen stecken bleibt. |

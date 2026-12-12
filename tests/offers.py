@@ -17,7 +17,7 @@ def check_deals(page):
     page.set_viewport_size({'width': 1366, 'height': 768})
     js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity);updateUI(true)""")
     assert not page.locator('footer #notice,footer #alarmBand').count()
-    assert page.locator('#counter b').inner_text() == '18:00'
+    assert page.locator('#counter b').inner_text() == '9:00'
     assert js("Array.from($('#deals').children).every(btn=>buttonHelp(btn))")
 
     # Speed affects the countdown, never the portion of the contract already used.
@@ -29,7 +29,7 @@ def check_deals(page):
             samples.push([order.querySelector('b').textContent,order.style.getPropertyValue('--left')])
         }
         return samples
-    }""") == [['17:00', '94.5%'], ['4:15', '94.5%'], ['17:00', '94.5%']]
+    }""") == [['8:30', '94.5%'], ['2:08', '94.5%'], ['8:30', '94.5%']]
     page.locator('[data-deal="offers"]').click()
     assert page.locator('#win-product').is_visible()
     assert js('state.job.qty===120 && !state.orderQueue.length')
@@ -47,11 +47,11 @@ def check_deals(page):
     }"""
     page.wait_for_function(in_view, arg='auction')
     assert auction.get_attribute('data-tone') == 'soon'
-    assert 'Überboten' in auction.inner_text() and auction.locator('b').inner_text() == '0:16'
+    assert 'Überboten' in auction.inner_text() and auction.locator('b').inner_text() == '0:08'
     auction.click()
     assert js("selectedLot===100 && $('#win-land').innerText.includes('Lindenau')")
     page.locator('#win-land [data-action="raiseLot:100"]').click()
-    assert 'Führend' in auction.inner_text() and auction.locator('b').inner_text() == '1:20'
+    assert 'Führend' in auction.inner_text() and auction.locator('b').inner_text() == '0:40'
     assert js('state.money===1000 && state.network.auction.price===280')
     for key in ['lab', 'purchase', 'order']:
         page.locator('#earlierDeals').click()
@@ -135,13 +135,13 @@ def check_suppliers(page):
     supply = page.locator('[data-deal=purchase]')
     menu = page.locator('#supplierMenu')
     vendors = menu.locator('[data-supply=vendor]')
-    assert supply.locator('b').inner_text() == '0:04'
+    assert supply.locator('b').inner_text() == '0:02'
     assert supply.evaluate("b=>b.style.getPropertyValue('--left')") == '50%'
     page.locator('#counter').click()
     supply.click()
     assert page.locator('#orderMenu').is_hidden() and menu.is_visible()
     assert vendors.count() == 3 and vendors.nth(1).is_disabled()
-    assert vendors.locator('b').all_inner_texts() == ['0:36', '—', '0:12']
+    assert vendors.locator('b').all_inner_texts() == ['0:18', '—', '0:06']
     vendors.last.click()
     assert js("state.vendor===2 && state.purchase.vendor===0 && state.money===200")
     assert 'Meyer & Söhne' in menu.locator('#inbound').inner_text()
@@ -165,7 +165,7 @@ def check_suppliers(page):
     cost = js('blankCost(state,1,12)')
     menu.locator('[data-supply=buy]').first.click()
     assert js('[state.purchase.product,state.purchase.vendor,state.purchase.qty,state.money]') == [1, 2, 12, 200-cost]
-    assert supply.locator('b').inner_text() == '0:12'
+    assert supply.locator('b').inner_text() == '0:06'
     assert menu.locator('#purchaseLots').is_hidden()
     menu.locator('[data-supply=market]').click()
     assert menu.is_hidden() and js("marketIndex===1 && !!$('#win-market')")

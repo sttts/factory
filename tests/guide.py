@@ -214,14 +214,14 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     flag.click()
     primary.click()
     assert js("overlay==='Abluft' && state.money===0.80") and page.locator('#win-overlays').is_visible()
-    # One real second moves the trolley and the lift at full speed, even at four seconds per day.
+    # One real second moves the trolley and the lift at full speed, at two seconds per day.
     assert js("""()=>{
       state=startShift(state.identity);remaining=0;setSpeed(1)
       state.cart.load=2
       state.atLift=state.packed=6
       for(let i=0;i<60;i++) advanceClock(step)
       const {time,cart,lift}=state
-      if(Math.abs(time-.25)>1e-6||cart.distance<1.8||cart.distance>2||Math.abs(lift.progress-1/9)>1e-6) return false
+      if(Math.abs(time-.5)>1e-6||cart.distance<1.8||cart.distance>2||Math.abs(lift.progress-1/9)>1e-6) return false
       setSpeed(0)
       const frozen=motionTime(state)
       advanceClock(1)
@@ -229,15 +229,15 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     }""")
 
     # Drive the real frame clock up to both sides of the first calendar boundary.
-    for tempo, seconds in [(1, 120), (2, 60), (4, 30)]:
+    for tempo, seconds in [(1, 60), (2, 30), (4, 15)]:
         assert js("""([tempo,seconds])=>{
           state=startShift(state.identity);remaining=0;setSpeed(tempo)
           const eta=countdown(MONTH)
           for(let i=0;i<seconds*10-1;i++) advanceClock(.1)
           const before=state.month
-          advanceClock(.2)
+          advanceClock(.1+2*step/tempo)
           setSpeed(0)
-          return eta===seconds && before===0 && state.month===1 && Math.abs(state.time-MONTH)<.12
+          return eta===seconds && before===0 && state.month===1 && Math.abs(state.time-MONTH)<.03
         }""", [tempo, seconds]), tempo
 
     assert not errors, errors

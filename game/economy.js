@@ -4,7 +4,7 @@
 const MONTH = 30
 
 // The saved calendar is in days. Walking, driving and animation use seconds at the selected speed.
-const secondsPerDay=120/MONTH
+const secondsPerDay=60/MONTH
 const motionSeconds=days=>days*secondsPerDay
 const motionTime=s=>motionSeconds(s.time)
 const secondsLeft=seconds=>Math.ceil(Math.max(0,seconds)/(speed||1))

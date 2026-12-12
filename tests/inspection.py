@@ -123,10 +123,13 @@ def check(engine):
             s.presses[1].speed=1.6
             s.money=1000
 
-            // Keep both presses supplied and the trolley moving so a jam cannot cool the hall.
+            // Catch the first hot production run before a full output buffer lets the press cool.
             s.feeder={product:2,qty:feederTarget(s)}
             buildDoor(s,6)
-            for(let i=0;i<60*motionSeconds(15);i++) tick(s,step/secondsPerDay)
+            for(let i=0;i<60*motionSeconds(MONTH);i++) {
+              tick(s,step/secondsPerDay)
+              if(workerAir(s,s.workers[0])[0]>=coughLevel&&workerAir(s,s.workers[1])[1]>=sweatLevel) break
+            }
             focusInspection(s,'Abluft')
             render(s)
             personIndex=0

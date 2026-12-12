@@ -19,7 +19,7 @@ test('the first order lasts through its due month and older saves keep the same 
     copy.time=(copy.job.due+1)*MONTH
     ;[...items.map(t=>t.key+':'+t.left),items[0].duration,remaining,extension,businessItems(copy)[0].left]
   `)
-  assert.deepEqual([...result],['order:1076','purchase:4','lab:null','holiday:236','offers:116','tender:356',1080,120,480,0])
+  assert.deepEqual([...result],['order:538','purchase:2','lab:null','holiday:118','offers:58','tender:178',540,60,240,0])
 })
 
 test('one summary tracks the nearest deadline while bids and spot lots remain available',()=>{
@@ -43,7 +43,7 @@ test('one summary tracks the nearest deadline while bids and spot lots remain av
       active.some(t=>t.key==='next'),receipt.left,receipt.duration,receipt.panel,
       booked[0].detail,active[0].detail,s.job.spot,s.orderQueue[0].tender,booked.some(t=>t.key==='next')]
   `)
-  assert.deepEqual([...result],[null,true,true,900,true,'order',900,false,36,60,'account',
+  assert.deepEqual([...result],[null,true,true,450,true,'order',450,false,18,30,'account',
     '1 aktiv · 2 vorgemerkt','1 aktiv · 1 vorgemerkt',true,true,false])
 })
 
@@ -62,7 +62,7 @@ test('a side line stays on the same contract until pickup and a waiting supplier
       line.duration===gate.duration,truck.title,truck.detail,truck.waiting,truck.left,items[0].detail,items[0].left,
       items.some(t=>t.key.startsWith('line:'))]
   `)
-  assert.deepEqual([...result],['active',2,15,'pickup',440,464,true,'Lieferanten','Anlieferung prüfen',true,null,'2 aktiv · 0 vorgemerkt',440,false])
+  assert.deepEqual([...result],['active',2,15,'pickup',220,232,true,'Lieferanten','Anlieferung prüfen',true,null,'2 aktiv · 0 vorgemerkt',220,false])
 })
 
 test('auction extensions, counteroffers and appointments keep their own targets and clocks',()=>{
@@ -85,7 +85,7 @@ test('auction extensions, counteroffers and appointments keep their own targets 
     ;[bid.panel,bid.id,bid.left,bid.detail.startsWith('Überboten'),offer.panel,offer.id,offer.left,
       counter.title,counter.duration,counter.ready,visit.panel,visit.left,meeting.left,meeting.ready,item('visit').left]
   `)
-  assert.deepEqual([...result],['land',100,80,true,'plant',1,4,'Gegenangebot',null,true,'visit',9.75,null,true,12.75])
+  assert.deepEqual([...result],['land',100,40,true,'plant',1,2,'Gegenangebot',null,true,'visit',9.75,null,true,12.75])
 })
 
 test('cargo clocks track individual routes and drop off after delivery, including rail unloading',()=>{
@@ -109,7 +109,7 @@ test('cargo clocks track individual routes and drop off after delivery, includin
   assert.deepEqual([...result],['trip:1:0','trip:1:2',2,4,false])
 })
 
-test('train, car and truck each move for two seconds while only half a day passes',()=>{
+test('train, car and truck each move for two seconds while one day passes',()=>{
   const result=model(`
     const s=startShift()
     s.money=3000
@@ -124,7 +124,7 @@ test('train, car and truck each move for two seconds while only half a day passe
     const losses=['order','offers','trip:1:0','visit','rail'].map(k=>Math.round((before[k]-after[k])*100)/100)
     ;[Math.round(s.time*100),Math.round(s.visit.elapsed*100),Math.round(s.rail.train.elapsed*100),...losses]
   `)
-  assert.deepEqual([...result],[50,200,200,2,2,2,2,2])
+  assert.deepEqual([...result],[100,200,200,2,2,2,2,2])
 })
 
 test('supplier quotes never reprice a truck and arrival offers to reorder the same material',()=>{
@@ -149,7 +149,7 @@ test('supplier quotes never reprice a truck and arrival offers to reorder the sa
     ;[blocked,fixed,compare,before.left,before.duration,received.ready,stock,s.vendor,s.purchase.vendor,
       balance-s.money===cost,after.duration,after.filling,s.reorderProduct]
   `)
-  assert.deepEqual([...result],[0,true,true,8,8,true,0,2,2,true,12,true,undefined])
+  assert.deepEqual([...result],[0,true,true,4,4,true,0,2,2,true,6,true,undefined])
 })
 
 test('research interpolates from the signing day, resumes older projects and remembers the result',()=>{

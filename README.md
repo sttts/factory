@@ -41,7 +41,7 @@ Beim Start mit **Verpackung** hat die Keksfabrik 120 Blechdosen bestellt. Das er
 4. Unter **Auftrag → Kalkulation** findest du die Vorkalkulation und nach der Lieferung die Abrechnung. Auf der Uhr tickt schon die nächste Lohnzahlung. Ein Klick auf die Münzen führt zum Zahlungskalender.
 5. Über **Forschung** kannst du für 90 M das Biegen und Fügen erlernen. Unter **Auftrag → Angebote** vergleichst du den geschätzten **Gewinn / Monat** oder sortierst nach **Kurze Laufzeit**. Mit **Vormerken** kannst du mehrere Aufträge nacheinander annehmen. Lass für den Einkauf und die Löhne noch Geld in der Kasse.
 
-Bei 1× dauert ein Monat zwei Minuten, ein Jahr 24 Minuten. Bei 2× dauert der Monat eine Minute und bei 4× noch 30 Sekunden. Bei Normaltempo legt ein Arbeiter rund zwei Felder pro Sekunde zurück. Eine freie Staplerrunde dauert neun Sekunden. Die Pressen brauchen vier Hübe für ein Teil. Am Packtisch lädt der Fahrer den Wagen paarweise ab.
+Bei 1× dauert ein Monat eine Minute, ein Jahr zwölf Minuten und ein Jahrzehnt zwei Stunden. Bei 2× dauert der Monat 30 Sekunden und bei 4× noch 15 Sekunden. Bei Normaltempo legt ein Arbeiter rund zwei Felder pro Sekunde zurück. Eine freie Staplerrunde dauert neun Sekunden. Die Pressen brauchen zwei Hübe für ein Teil. Am Packtisch lädt der Fahrer den Wagen paarweise ab.
 
 Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach beliebig lange weiterspielen. Die erste Million bringt dich auf die Titelseite. Die Firma wird zahlungsunfähig, wenn du nach drei Monaten im Minus die Kasse nicht wieder ausgleichen kannst.
 

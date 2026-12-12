@@ -125,7 +125,9 @@ function planBreak(s,m) {
     s.meeting=null
     s.nextMeeting=now+12+Math.floor((now*71+a.serial*13+b.serial*19)%17)
   }
-  if(now<(s.nextMeeting??4)||s.toLift||s.restock||s.packed>s.atLift+4||s.job&&s.feeder.qty<12) return
+
+  // Meet after the first delivery, before the loaded trolley reaches the doorway.
+  if(now<(s.nextMeeting??3)||s.toLift||s.restock||s.packed>s.atLift+4||s.job&&s.feeder.qty<12) return
 
   // Use only pairs of walkable seats both colleagues can actually reach.
   const eligible=spot=>m.costs[cell(...spot)]&&[a,b].every(w=>{
