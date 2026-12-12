@@ -164,6 +164,11 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(command==='volumes') {
+    volumeProduct=n
+    openPanel('volumes')
+    return
+  }
   if(networkAction(s,command,arg,win)) return updateUI(true)
   switch(command) {
     case 'close': win.remove(); break

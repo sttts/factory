@@ -185,6 +185,7 @@ function handlePickups(s,dt) {
   }
   s.deliveries++
   s.totalSales+=cargo.qty
+  recordSales(s,cargo.product,cargo.qty)
   s.freight.shift()
   if(!cargo.spot) book(s,-3,'Fracht · Linie '+cargo.line,'expense',sideGate)
   announce(s,'Linie '+cargo.line+' hat '+cargo.qty+' Stück ausgeliefert.'+(late?' 20 % Abzug wegen Verspätung.':''))

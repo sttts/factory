@@ -222,6 +222,7 @@ function dispatch(s) {
   customerResult(s,j,penalty<1)
   s.deliveries++
   s.totalSales+=s.delivered
+  recordSales(s,j.product,j.qty)
   s.lastShipment=s.time
   const due=s.month+(s.crisis?2:1)
   if(j.spot) book(s,income,j.name,'sale',shippingBay(s))

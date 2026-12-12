@@ -136,7 +136,7 @@ function catalogPanel(s) {
   return '<div class="sectors">'+family.join('')+'</div><div class="models">'+items.map(i=>
     '<button data-action="catalog:'+i+'" class="'+(id===i?'current':'')+'">'+researchSample(productTech(i))+
     '<span>'+products[i].name+'</span><small>'+(s.skills.includes(i)?'✓ ':'')+research[i][1]+'</small></button>').join('')+'</div>'+
-    graphPanel(s,id)+'<div class="sheets">'+marginPanel(s,id)+assemblyPanel(s,id)+'</div>'+toolPanel(s,id)
+    marketPanelLink(s,id)+graphPanel(s,id)+'<div class="sheets">'+marginPanel(s,id)+assemblyPanel(s,id)+'</div>'+toolPanel(s,id)
 }
 
 function labLinks(s) {

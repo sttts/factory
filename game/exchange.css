@@ -1,0 +1,14 @@
+.window.volumes { width:min(394px,96vw) }
+.report-heading { display:flex; align-items:center; justify-content:space-between; gap:9px; background:#fffce6; color:#152e43; border:1px solid #b19157; border-left:5px solid #036a60; padding:8px 10px; font-size:17px }
+.report-heading strong { font-size:20px; color:#00655a; white-space:nowrap }
+.market-split { display:flex; height:21px; border:2px solid var(--ink); margin:6px 0 11px; background:#ebdcbc; border-radius:4px; overflow:hidden }
+.market-split i { background-image:linear-gradient(#fff4,transparent 55%,#0002) }
+.volumes .key { display:inline-block; width:12px; height:12px; margin-right:6px; border:1px solid var(--ink) }
+.slice-0 { background-color:#159b88 }
+.slice-1 { background-color:#84c753 }
+.slice-2 { background-color:#dd784b }
+.slice-3 { background-color:#b3b8c5 }
+.volume-list { display:grid; gap:4px }
+.volume-list button { justify-content:space-between; text-align:left }
+.volume-list button b { white-space:nowrap }
+.volume-list button:disabled { background:#98decb; color:var(--ink); opacity:1; filter:none }

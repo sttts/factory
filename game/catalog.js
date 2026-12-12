@@ -138,6 +138,7 @@ function sellComponents(s,id) {
   if(!n||s.lost) return
   s.components[id]=0
   s.totalSales+=n
+  recordSales(s,id,n)
   book(s,Math.round(n*s.prices[id]*100)/100,products[id].name+' × '+n,'sale',shippingBay(s))
 }
 
@@ -203,5 +204,6 @@ function sellParts(s,type) {
   const qty=s.network.parts[type]
   book(s,partProceeds(s,type),departments[type][3]+' × '+qty,'sale',shippingBay(s))
   s.totalSales+=qty
+  if(componentSource[type]!==undefined) recordSales(s,componentSource[type],qty)
   s.network.parts[type]=0
 }

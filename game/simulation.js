@@ -22,6 +22,7 @@ function startShift() {
     message: 'Keksfabrik Krümel · 120 Dosen. Die ersten 24 bis Weihnachten bringen 32 M extra!'
   }
   refreshMarket(s)
+  updateVolumes(s)
   labourMonth(s)
   publish(s)
   return s

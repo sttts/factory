@@ -156,6 +156,7 @@ function sellFinished(s,p) {
   const site=sites[p.id],{qty,revenue}=plantSale(s,p)
   p.finished-=qty
   p.sold+=qty
+  recordSales(s,site.product,qty,p.id)
   p.nextSales-=qty
   p.net+=revenue
   book(s,revenue,site.name+' · '+products[site.product].name+' × '+qty,'sale',site.gate)
@@ -398,6 +399,7 @@ function advanceNetwork(s,dt) {
       if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site)
       settleInvestment(s,p)
     }
+    updateVolumes(s)
   }
   for(let i=n.trips.length-1;i>=0;i--) drive(s,n.trips[i],dt)
 
