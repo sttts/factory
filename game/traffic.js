@@ -173,6 +173,12 @@ function advanceGates(s,dt) {
     if(traffic[key]?.event!==event) traffic[key]={event,delay:0}
     traffic[key].delay+=dt
   }
+
+  // Reserve the entire manoeuvre before admitting another truck to the same drive.
+  if(traffic.shipment?.event!==s.lastShipment&&motionSeconds(s.time-s.lastShipment)<5) {
+    traffic.shipment={event:s.lastShipment,delay:0,dock:shippingDock(s)}
+  }
+  if(s.purchase&&sharedLane(s.purchase.dock,shippingDock(s))) s.purchase.arrives+=dt/secondsPerDay
   const delivery=receivingPosition(s)
   if(delivery&&delivery.y>13&&gateBlocked(s,'receipt',deliveryBody(delivery))) {
     if(s.purchase) s.purchase.arrives+=dt/secondsPerDay

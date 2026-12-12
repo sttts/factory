@@ -225,6 +225,8 @@ function validateDistrict(s,fail) {
       if(!car||!natural(car.lane)||!streetLanes[car.lane]||!Number.isFinite(car.p)||Math.abs(car.p)>130||
          !Number.isFinite(car.speed)||car.speed<0||car.speed>streetLanes[car.lane].speed) fail()
     }
+    const dock=road.shipment?.dock
+    if(dock!==undefined&&(!natural(dock)||dock<6||dock>13)) fail()
     for(const key of ['receipt','shipment','fire']) {
       const hold=road[key]
       if(hold!==undefined&&(!hold||!Number.isFinite(hold.event)||!Number.isFinite(hold.delay)||hold.delay<0)) fail()

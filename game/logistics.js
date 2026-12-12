@@ -2,12 +2,28 @@
 
 // Trucks and the corresponding cash payments share the same loading points.
 const sideGate=[13.72,10.3,1.3]
-function shippingBay(s) { return [s.lift.dock?s.lift.dock+.9:2.94,11.94,1.4] }
+function sharedLane(a,b) { return a&&b&&Math.abs(a-b)<=2 }
+function shippingDock(s) {
+  // Keep the lane of a moving truck, even if a purchase is made while it is backing out.
+  const trip=s.network.traffic?.shipment
+  if(trip?.event===s.lastShipment&&gateTime(s,'shipment',s.lastShipment)<5) return trip.dock
+
+  // The original bay remains available when the new dock is needed for unloading or side pickup.
+  const dock=s.lift.dock
+  if(!dock||s.freight?.length&&dock>=10) return
+  const incoming=s.purchase?s.purchase.dock:gateTime(s,'receipt',s.lastReceipt)<=4?s.unloadAt:null
+  if(!sharedLane(dock,incoming)) return dock
+}
+function shippingBay(s) {
+  const dock=shippingDock(s)
+  return [dock?dock+.9:2.94,11.94,1.4]
+}
 function receivingBay(dock) { return dock?[dock+.9,12.4,1.3]:[-3.48,8.7,1.3] }
 
 // The street and the renderer must agree on the trucks' positions, including reversing at the dock.
 function receivingPosition(s) {
   const order=s.purchase
+  if(order&&sharedLane(order.dock,shippingDock(s))) return
   const left=order?motionSeconds(order.arrives-s.time):0
   const since=gateTime(s,'receipt',s.lastReceipt)
   if(!order&&since>4) return
@@ -15,7 +31,10 @@ function receivingPosition(s) {
   if(travel>3.9) return
   const dock=order?order.dock:s.unloadAt
   const [x,bayY]=receivingBay(dock)
-  return {x,y:bayY+travel*3.2,dock,left}
+
+  // Express deliveries have only four seconds at a ramp. Start beyond the cycle lane even then.
+  const approach=order?.vendor===2&&dock?4.6:3.2
+  return {x,y:bayY+travel*approach,dock,left}
 }
 function shippingPosition(s) {
   const departure=gateTime(s,'shipment',s.lastShipment)
@@ -211,7 +230,7 @@ function encounters(s,workers) {
 // The drawing and collision checks use the same forklift position.
 function liftPosition(s) {
   const d=(1-Math.cos(2*Math.PI*s.lift.progress))*.5
-  const ramp=s.lift.dock?s.lift.dock+1.4:5.52
+  const dock=shippingDock(s),ramp=dock?dock+1.4:5.52
   return {x:ramp+d*(10.77-ramp),y:10.73,d}
 }
 
