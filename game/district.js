@@ -63,7 +63,7 @@ function installTools() {
     const choice=e.target.closest('button')?.dataset.choice
     if(!choice||state.lost) return
     activeGroup=''
-    if(choice.startsWith('catalog:')) showCatalog(+choice.slice(8))
+    if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
     else if(choice==='water') {openPanel(choice);focusHarbor()}
     else if(['lab','production','rail','catalog'].includes(choice)) openPanel(choice)
     else if(choice!=='close') beginConstruction(choice)
@@ -86,6 +86,7 @@ function installTools() {
 }
 
 function updateTools() {
+  buildInstructions()
   $('#buildActions').hidden=!building
   $('#turnPiece').hidden=!building||building==='plot'||building==='door'
   const key=activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
@@ -97,20 +98,16 @@ function updateTools() {
   card.hidden=!activeGroup
   if(!activeGroup) return
   const label=toolList.find(t=>t[0]===activeGroup)[1]
-  const tools=toolGroups[activeGroup].map(k=>{
-    const [name,price]=buildables[k],tech=(departments[k]||devices[k])?.[2]
-    const lock=tech!==undefined&&!hasTech(state,tech)
-    const choice=lock?(tech>railTech?'catalog:'+techProduct(tech):'lab'):k
-    return '<button data-choice="'+choice+'" '+(!lock&&state.money<price?'disabled':'')+'><span>'+name+'</span><b>'+
-      (lock?'Labor · '+techniques[tech][1]:mark(price))+'</b></button>'
-  })
+  const tools=toolGroups[activeGroup].filter(type=>listedForConstruction(state,type)).map(type=>buildOption(state,type,true))
   const html='<div class="title">'+label+'<button data-choice="close">×</button></div>'+
+    '<div class="build-tip">Erst beim Platzieren bezahlst du. Grün zeigt freie Bauplätze.</div>'+
     (activeGroup==='cargo'?'<button data-choice="production">Materialfluss &amp; Engpässe</button><button data-choice="rail">Gleisanschluss</button><button data-choice="water">Hafen &amp; Umwelt</button>':'')+
     (activeGroup==='machines'?'<button data-choice="catalog">Produktkatalog</button>':'')+
     (activeGroup==='safe'?'<button data-choice="water">Hafen &amp; Umwelt</button>':'')+tools.join('')
   if(card.lastHTML!==html) {
     card.innerHTML=html
     translateTree(card)
+    drawBuildSamples(card,state)
     card.lastHTML=html
   }
 }
@@ -348,7 +345,7 @@ function partsPanel(s) {
   return row('Aktiv',products[s.product].name)+
     paragraph(needs.length?'Je Stück wird ein Teil jeder genannten Sorte gebraucht. Fehlende Teile liefert der Großhandel, solange der Zukauf an ist.':'Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.')+
     row('Zukauf je Stück',unitMark(partsCost(s,s.product)))+button((n.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts')+
-    button('Produktkatalog','catalog:'+s.product)+Object.entries(departments)
+    button('Produktkatalog','catalog:'+s.product)+Object.entries(departments).filter(([type])=>listedForConstruction(s,type))
       .sort(([a],[b])=>Number(needs.includes(b))-Number(needs.includes(a)))
       .map(([type,[name,cost,skill,item,fee,source]])=>'<hr>'+row(button((needs.includes(type)?'★ ':'')+item+' · '+(n.parts[type]||0),'component:'+type),
         hasTech(s,skill)?button(name+' · '+mark(cost),'construct:'+type,cost>s.money):techLink(skill,'Labor · '+techniques[skill][1]))+

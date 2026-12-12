@@ -7,10 +7,7 @@
   header { min-height:44px }
   .speeds button { min-width:34px; height:100%; padding:0 3px }
   .zoom { bottom:7px; left:6px; z-index:2 }
-  .zoom button,#buildActions button { width:44px; height:44px; font-size:24px; padding:0 }
-  #buildActions:not([hidden]) { display:flex; position:absolute; bottom:7px; right:6px; gap:5px; z-index:3 }
-  #cancelBuild { background:#b73628; color:#fff }
-  #turnPiece { background:#72ddc4 }
+  .zoom button { width:44px; height:44px; font-size:24px; padding:0 }
   #tools button,#toolcard button[data-choice] { min-height:42px }
   #tools,#toolcard,#deskTray { overscroll-behavior:contain }
   #toolcard { max-width:calc(100% - 65px); padding-bottom:7px }
@@ -25,7 +22,6 @@
   footer { height:41px }
   footer button,.language { min-width:42px }
   #counter { min-width:0 }
-  main:has(#buildActions:not([hidden])) :is(#windows:not(:has(.lost)),#deskTray) { display:none }
 }
 
 /* Keep the seven illustrated buttons in order. The clock, cash and speed keys share a second line in portrait. */

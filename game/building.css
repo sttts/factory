@@ -1,0 +1,35 @@
+/* Show the footprint next to the in-game sprite even on touch screens. */
+#toolcard { width:min(304px,100% - 104px) }
+#toolcard .title { position:sticky; top:0; z-index:1 }
+#toolcard .build-option,.window .content .build-option {
+  display:flex; text-align:left; gap:7px; padding:4px 6px; justify-content:space-between;
+  align-items:center; width:100%; line-height:1.15;
+}
+.build-tip { margin:5px 3px 7px; font-size:13px }
+.build-option canvas { width:62px; height:50px; flex:none }
+.build-option span { flex:1; min-width:0; overflow-wrap:anywhere }
+.build-option strong,.build-option small { display:block }
+.build-option small { margin-top:4px; color:#704424; font-size:13px }
+.build-option em { font-style:normal; font-size:12px; color:#14584d }
+.build-option.locked em { color:#7e4c17 }
+.build-option.locked { background:#ebd4ad }
+.build-list { display:grid; gap:5px; margin-top:9px }
+.window.build { width:min(410px,96vw) }
+#buildActions:not([hidden]) { display:flex; position:absolute; bottom:7px; right:6px; gap:5px; z-index:7 }
+#buildActions button { justify-content:center; width:44px; height:44px; font-size:24px }
+#cancelBuild { background:#b73628; color:#fff }
+#turnPiece { background:#72ddc4 }
+#buildInstructions {
+  position:absolute; bottom:7px; left:50%; transform:translateX(-50%); pointer-events:none; z-index:4;
+  color:#fff8df; background:#123c40f5; box-shadow:2px 3px #16233463; border:2px solid #6fdfc5;
+  border-radius:7px; font-weight:700; font-size:14px; padding:7px 10px; text-align:center;
+  width:max-content; max-width:calc(100% - 326px);
+}
+main:has(#buildActions:not([hidden])) :is(#windows:not(:has(.lost)),#deskTray) { display:none }
+#buildInstructions.issue { background:#853823; border-color:#ffa95b }
+@media (max-width:760px) {
+  #toolcard { width:min(296px,100% - 63px) }
+  #buildInstructions { bottom:58px; left:auto; right:6px; max-width:calc(100% - 68px); font-size:13px; transform:none }
+  .build-option canvas { width:50px; height:40px }
+  .build-option em { max-width:30%; overflow-wrap:anywhere }
+}

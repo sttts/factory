@@ -250,7 +250,7 @@ function drawFactory(s) {
   paintWeather(s,sky)
   if(onsite&&building!=='buffer') conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
-  if(building) plotPreview(s)
+  if(building==='door') drawDoorSites(s)
 }
 
 // Only sprites behind the factory's back walls belong to the rear layer.
@@ -258,6 +258,11 @@ function depthAt(x,y) {return x+y-((x<0||y<0)&&x<16&&y<15?34:0)}
 function drawYard(s,enqueue,sky) {
   const t=s.time
   infrastructure(s)
+  floorMarkings(s)
+  if(building&&building!=='door') {
+    drawBuildSites(s)
+    plotPreview(s)
+  }
   if(document.getElementById('win-worker')) {
     for(const [x,y] of plannedWalk(s,s.workers[personIndex])) {
       at(x+.5,y+.5,.04,()=>dot(0,0,5,'#4de5c7','#0d6457',1.8))

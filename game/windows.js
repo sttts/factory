@@ -349,13 +349,7 @@ function panelText(id,s) {
       return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+row('Transport',employee(s,2)?.name||'Unbesetzt')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor(s.cart.waits)+' s')+
         paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
         group(button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))
-    case 'build':
-      return group(link('Grundstücke','district'),link('Ansichten','overlays'),link('Vorfertigung','parts'),link('Produktkatalog','catalog'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
-        '<hr><div class="palette">'+Object.entries(buildables).map(([k,[name,cost]])=>{
-          const tech=(departments[k]||devices[k])?.[2]
-          return tech!=null&&!hasTech(s,tech)?techLink(tech,name+' · Labor'):button(name+' · '+cost,'construct:'+k,s.money<cost)
-        }).join('')+'</div>'+
-        paragraph('Ziehe Wege, Zäune, Leitungen und Hallenflächen mit der Maus. R dreht. Esc beendet den Bau. Zum Verkauf auf das Objekt klicken.')
+    case 'build': return buildPanel(s)
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
     case 'production': return productionPanel(s)
@@ -556,6 +550,7 @@ function refreshPanel(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
+  if(win.id==='win-build') drawBuildSamples(content,state)
   win.lastText=text
   if(focus) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
 }

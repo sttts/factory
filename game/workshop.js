@@ -25,6 +25,9 @@ function tileUnderPointer() {
   return unproject(...screenToMap(pointer.x,pointer.y)).map(Math.floor)
 }
 function beginConstruction(type) {
+  if(!inDistrictView(6,5,0)&&type!=='hall'&&type!=='road') showSite(0)
+  activeGroup=''
+  placementError=''
   building=type
   if(type==='buffer') rackTarget=paceSetter(state)
 }
@@ -38,7 +41,7 @@ function proposal() {
   return plan
 }
 function buildHint() {
-  if(touchLayout.matches&&pointer.x<0) {
+  if(pointer.x<0) {
     if(building==='plot') return 'Grundstück anklicken · Kaufpreis '+mark(plotPrice(state))
     if(building==='door') return 'Durchgang bauen'
     const [label,price]=buildables[building]
@@ -56,6 +59,7 @@ function buildHint() {
     (strokes.includes(building)?' · Ziehen zum Bauen':' · R dreht')+' · Esc beendet'
 }
 function place(plan) {
+  placementError=plan?.issue||''
   if (building==='door') {
     if (pointer.over?.id.startsWith('door')&&buildDoor(state,+pointer.over.id.slice(4))) building=false
   } else if (building==='plot') {
@@ -68,6 +72,11 @@ function place(plan) {
     // A continuous build stroke gets one price at the end of the drag.
     const point=equipmentPoint(plan.cells.at(-1))
     for(const o of plan.cells) addBuilding(state,o,point)
+    if(!strokes.includes(building)) {
+      building=false
+      selected=state.objects.at(-1)
+      openPanel('object')
+    }
   }
 }
 
@@ -86,13 +95,17 @@ function plotPreview(s) {
         ctx.fillText('B '+(i+1)+(accessible?' · '+tr(mark(plotPrice(s))):''),0,4)
       })
     })
-  } else if (building==='door') drawDoorSites(s)
-  else {
-    if(building==='buffer') drawRackSites(s,rackTarget)
-    if(touchLayout.matches&&pointer.x<0) return
+  } else {
+    if(pointer.x<0) return
     const {cells,issue}=proposal()
     for(const o of cells) {
       tile(o.x,o.y,.08,o.w,o.d,issue?'#ff473fb0':'#44efc8b0',ink,2)
+      if(!issue&&!strokes.includes(o.type)) {
+        ctx.save()
+        ctx.globalAlpha=.72
+        paintBuildSample(s,o)
+        ctx.restore()
+      }
       if(!issue&&o.type==='buffer') {
         const target=queueMap(s).queues[o.station]
         if(target) drawRackLink(s,o,target)
@@ -140,6 +153,7 @@ function equipment(s,i,o) {
     switch(type) {
       case 'buffer': {
         rackSprite(s,o)
+        if(i<0) return
         const q=queueMap(s).links.get(o)?.queue
         hitBox('obj:'+i,u,v,-.3,76,108,'Zwischenlager · '+rackLoad(s,o)+' / '+rackSize,
           q?'Vor '+q.name+' · insgesamt '+queueStock(s,q.id)+' / '+q.limit:'Anschluss fehlt')
@@ -186,6 +200,7 @@ function equipment(s,i,o) {
       case 'fence': fence(x,y,o.rot?-1:1);break
       default: departmentSprite(s,o)
     }
+    if(i<0) return
     const machine=type==='press'||departments[type]
     if(machine) machineGauges(s,o,u,v,type==='press'?2.95:2.24)
     hitBox('obj:'+i,u,v,-.3,machine?120:70,type==='press'?176:machine?142:72,buildables[type][0]+
@@ -227,6 +242,10 @@ function incidents(s) {
       ctx.fillText(tr('STREIK'),0,7,114)
     })
   }
+}
+
+// Floor markings are part of the ground, below vehicles, machinery and staff.
+function floorMarkings(s) {
   if(overlay==='Verkehr') {
     const c=s.cart
     const path=route(s,c.next||[c.x,c.y],c.load?delivery:home)

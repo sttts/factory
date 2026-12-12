@@ -2,7 +2,6 @@
 
 const $ = selector => document.querySelector(selector)
 const panels=$('#windows')
-const touchLayout=matchMedia('(pointer:coarse), (max-width:760px)')
 function drawIcon(button) {
   const icon=button.querySelector('canvas')
   icon.width=132
@@ -112,8 +111,9 @@ function readTechnology(id) {
 
 function openPanel(id) {
   if(state.lost&&!['lost','clock','restart','welcome'].includes(id)) return
-  // A new dialog must be visible even when the small screen was cleared for construction.
-  if(building&&touchLayout.matches) {
+  // Return the desktop to normal even when placing a machine ended build mode before this call.
+  if(building||activeGroup||!$('#buildActions').hidden) {
+    activeGroup=''
     building=false
     updateTools()
   }
@@ -313,6 +313,7 @@ function act(win,action) {
     case 'reject': s.applicants.splice(n,1); break
     case 'pact': bargain(s,arg); break
     case 'repair': respondToIncident(s); break
+    case 'unlock': readTechnology(n);break
     case 'construct':
       if(['catalog','component','water','parts'].includes(id)&&!inDistrictView(6,5,0)) showSite(0)
       beginConstruction(arg)
@@ -435,6 +436,7 @@ document.addEventListener('click',e=>{
 let drag=null,pinch=null
 const fingers=new Map()
 function trackPointer(e) {
+  placementError=''
   pointer.touch=e.pointerType==='touch'
   pointer.x=e.offsetX
   pointer.y=e.offsetY
@@ -507,7 +509,11 @@ world.onpointerup=e=>{
   const plan=build&&building!=='plot'&&building!=='door'?proposal():null
   drag=null
   updateUI(true)
-  if (build) { place(plan);return }
+  if (build) {
+    place(plan)
+    updateUI(true)
+    return
+  }
   if(!single) return
   if(regionClick(pointer.over?.id)) return
   if (!pointer.over) return

@@ -15,7 +15,7 @@ function buttonHelp(btn) {
   if(command==='followGoal') return goalHelp(arg)
   if(choice==='close'||command==='close') return actionHelp('close')
   if(command==='construct'||choice&&Object.hasOwn(buildables,choice)) return constructionHelp(choice||arg)
-  if(choice==='lab'||choice?.startsWith('catalog:')) return actionHelp('unlock')
+  if(command==='unlock'||choice?.startsWith('unlock:')) return actionHelp('unlock')+' · '+tr(techniques[buildTech(btn.dataset.plan)][0])
   if(tool&&toolGroups[tool]) return actionHelp('tool',tool)
   if(panel||choice||tool) return actionHelp('panel',panel||choice||tool)
   if(speed) return actionHelp('speed',speed)
@@ -71,8 +71,10 @@ function showButtonHelp() {
   if(!message) return dismissButtonHelp()
   if(mode==='touch') held=true
   const details=current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
+  const type=current.dataset.plan
+  const space=type?'\n'+tr('Freie Fläche')+' · '+sizeLabel(type)+(['press','bench'].includes(type)?' · '+tr('Gelb zeigt die Bedienplätze.'):''):''
   const prefix=current.disabled?tr(unavailableReason(current))+' · ':''
-  const text=prefix+message+(details?'\n'+details:'')
+  const text=prefix+message+space+(details?'\n'+details:'')
   if(helpBubble.textContent!==text) helpBubble.textContent=text
   if(!helpBubble.isConnected) (current.closest('dialog')||document.body).append(helpBubble)
   current.setAttribute('aria-describedby',helpBubble.id)

@@ -1,0 +1,74 @@
+"""Exercise the construction menu and placement on the actual isometric map."""
+import sys
+from pathlib import Path
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+from founding import found_company
+
+
+root = Path(__file__).resolve().parents[1]
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1320, 'height': 820}, locale='de-DE')
+        page.set_default_timeout(6500)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto((root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')).as_uri(), timeout=30000)
+        found_company(page)
+        js = page.evaluate
+
+        def point(x, y):
+            return page.evaluate("""([x,y])=>{
+                const [u,v]=iso(x+.5,y+.5),r=world.getBoundingClientRect()
+                return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+            }""", [x, y])
+
+        def capture(name):
+            if '--capture' in sys.argv and engine.name == 'chromium':
+                page.screenshot(path=Path(gettempdir()) / f'factory-build-{name}.png')
+
+        def click(action):
+            page.locator(f'[data-action="{action}"]:visible').first.click()
+
+        js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
+        page.locator('[data-tool=machines]').click()
+        stamp = page.locator('[data-choice=stamp]')
+        assert '2 × 1' in stamp.inner_text() and '95 M' in stamp.inner_text()
+        assert not page.locator('[data-plan=coat],[data-plan=sensor]').count()
+        assert page.locator('[data-plan=join]').count() == 1
+        assert stamp.locator('canvas').evaluate("""c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x)""")
+        stamp.hover()
+        page.get_by_role('tooltip').wait_for()
+        assert '2 × 1' in page.get_by_role('tooltip').inner_text()
+        capture('menu')
+        stamp.click()
+        assert js("building==='stamp' && state.money===200")
+        page.mouse.click(*point(1, 3))
+        assert js("state.money===200 && !state.objects.length && building==='stamp'")
+        page.mouse.move(*point(8, 8))
+        page.wait_for_function('!sceneDirty')
+        capture('plan')
+        page.mouse.click(*point(8, 8))
+        assert js("!building && state.money===105 && selected.type==='stamp' && selected.x===8")
+        page.locator('#win-object [data-action=close]').click()
+        page.locator('header [data-panel=build]').click()
+        assert not page.locator('#win-build [data-plan=coat]').count()
+        js('state.month=2;updateUI(true)')
+        assert page.locator('#win-build [data-plan=coat]').count()
+        js('state.month=0;state.skills.push(2);updateUI(true)')
+        assert page.locator('#win-build [data-action="construct:coat"]').count()
+        js('state.month=900;updateUI(true)')
+        assert js("document.querySelectorAll('#win-build [data-plan]').length===Object.keys(buildables).length")
+        page.locator('#win-build [data-action=close]').click()
+        assert not errors, errors[:2]
+        print(engine.name, 'construction OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)
+        check(pw.firefox)
