@@ -201,6 +201,20 @@ Bei Verlusten kommen die Möbelpacker wieder. Die hellen Rechtecke an der Wand v
 
 **Vorschlag für die Bewertung.** Für das Büro zählt das Firmenvermögen. Zum Guthaben kommen der aktuelle Wert von Grundstücken, Gebäuden, Maschinen und Vorräten sowie offene Kundenforderungen. Davon gehen Schulden und ausstehende Zahlungen ab. Diese Rechnung läuft im Hintergrund. Ein Kredit macht den Chef also ebenso wenig reicher, wie ihn der Bau einer werthaltigen Halle plötzlich zum Bettler macht.
 
+### Gestiftet von der Belegschaft
+
+Am Werkstor steht ein kleines Blumenbeet. Eines Morgens liegt Konfetti auf dem Hof und aus den Blumen schaut der Chef. Im *Blechstädter Tageblatt* erklärt die Belegschaft, wie das [Denkmal](art/03-spiel/chefstatue.mp4) zustande kam.
+
+| Firmenvermögen ab | Auf dem Ehrenplatz | Aus der Widmung |
+|---|---|---|
+| 12.000 M | Kleine Büste aus Kalkstein | „Für den ganzen Chef hat die Sammlung noch nicht gereicht. Die Nase ist aber schon lebensgroß.“ |
+| 90.000 M | Kupferfigur in voller Größe, mit Monokel und Stock | „Den Spazierstock hat die Dreherei spendiert.“ |
+| 500.000 M | Großes goldenes Standbild. Der Chef hält die erste Blechdose wie einen Pokal hoch. | „Die Dose in seiner Hand ist aus purem Gold. Laut Buchhaltung war das unsere teuerste Verpackung.“ |
+
+Die Belegschaft sammelt zum Monatsende, wenn die Stimmung mindestens 60 % beträgt, niemand streikt und das Konto gedeckt ist. Auch nach einem großen Gewinn wird pro Monat höchstens eine Stufe enthüllt. Löhne und Firmenkasse bleiben unberührt. Ab 250.000 M liegt ein Blumenkranz um den Sockel. Ab einer Million sprudeln goldene Münzen in den Brunnen der [Goldstatue](art/03-spiel/chefstatue.png).
+
+Bei Verlusten holt der Hausmeister die kleinere Figur wieder hervor. Die bereits gestifteten Statuen bleiben im Spielstand erhalten. Wenn das Geschäft wieder läuft, braucht es für dieselbe Statue keine neue Sammlung.
+
 ## Von 1950 bis heute
 
 Der **Forschungsbaum wächst mit den Jahren**. Ein neues Verfahren wird in der Welt bekannt, dann kann dein Betrieb es entwickeln oder lizenzieren. Entwicklung bindet Geld, Personal und Zeit. Für die Serienfertigung brauchst du außerdem passende Anlagen, geschulte Leute und einen funktionierenden Materialfluss.
