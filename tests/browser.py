@@ -2,7 +2,6 @@
 import sys
 from io import BytesIO
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -155,7 +154,7 @@ def run(engine):
         assert page.evaluate('state.doors.has(6) && state.money===163')
         close()
 
-        # Bank terms, job applications, production and a manual save, all through regular controls.
+        # Bank terms, job applications, production and the company list through regular controls.
         tab('account')
         act('panel:bank')
         act('fixed:100')
@@ -170,9 +169,9 @@ def run(engine):
         close()
         close()
         tab('clock')
-        act('save')
-        assert page.evaluate("localStorage.getItem('factory-manual')!==null")
-        close()
+        assert page.locator('#gameList [aria-current=true]').is_visible()
+        page.locator('#leaveGames').click()
+        assert page.evaluate("saveLocal('manual') && readSlot('manual')!==null")
         tab('lab')
         act('research:1')
         close()
@@ -184,8 +183,7 @@ def run(engine):
         tab('paper')
         shot('-news')
         close()
-        tab('clock')
-        act('load')
+        page.evaluate("restore(readSlot('manual'))")
         assert page.evaluate('state.month===0 && state.doors.has(6) && speed===0 && !state.skills.includes(1)')
 
         # Mouse drags, audio from a gesture, a second production line and a large workforce.
@@ -250,7 +248,7 @@ def run(engine):
             assert timing[0]==n and 0<timing[1]<=n
             shot('-staff-'+str(n))
             close()
-        page.evaluate("restore(localStorage.getItem('factory-manual'))")
+        page.evaluate("restore(readSlot('manual'))")
         # Check each era, the fire sequence and the company office at different wealth levels.
         page.evaluate("""() => {
             const s=state
@@ -279,7 +277,7 @@ def run(engine):
             updateUI(true)
         }""")
         shot('-fire')
-        page.evaluate("restore(localStorage.getItem('factory-manual'))")
+        page.evaluate("restore(readSlot('manual'))")
         assert page.evaluate("state.month===0&&!state.incident")
         # Render the whole catalogue and check every management panel for exceptions.
         page.evaluate("""() => {
@@ -312,22 +310,19 @@ def run(engine):
         page.wait_for_function('typeof speed !== "undefined" && speed===0')
         assert page.evaluate("snapshot()") == saved
         assert page.locator('#win-welcome').count() == 0
-        tab('clock')
-        act('load')
+        page.evaluate("restore(readSlot('manual'))")
         assert page.evaluate("state.doors.has(6)&&state.month===0&&state.workers.length===10")
 
-        # A file round-trip must also restore an order and positions while local state is changed.
-        with TemporaryDirectory() as work:
-            tab('clock')
-            with page.expect_download() as downloaded:
-                act('export')
-            path=Path(work)/'spielstand.json'
-            downloaded.value.save_as(path)
-            page.evaluate("state.money=11;state.doors.clear()")
-            with page.expect_file_chooser() as picker:
-                act('import')
-            picker.value.set_files(path)
-            page.wait_for_function('state.doors.has(6)&&state.money===263&&speed===0')
+        # A round-trip through the company list restores the order, people and layout.
+        tab('clock')
+        current = page.evaluate('gameId')
+        page.locator('#newCompany').click()
+        found_company(page, 'Klara', 'Zweites Werk')
+        assert page.evaluate('!state.doors.has(6) && state.workers.length===9')
+        tab('clock')
+        page.locator(f'#gameList [data-game="{current}"]').click()
+        page.wait_for_function('hasControl && state.doors.has(6) && state.money===263 && speed===0')
+        assert page.evaluate('state.workers.length===10 && state.job.qty===120')
         assert not errors, errors[:3]
         # Select the actual car in the yard. Keep the same panel open while wealth changes.
         point = page.evaluate("""() => {

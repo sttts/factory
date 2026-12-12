@@ -434,8 +434,9 @@ function frame(now) {
     const start=performance.now()
     const {u,v}=camera
     // A visitor can wait without using up the player's deadline or changing the selected speed.
-    const running=speed&&!decisionDesk.open&&!floorPlan
-    if(!decisionDesk.open) scrollMap(elapsed)
+    const active=hasControl&&!games.open&&!registry.open&&!decisionDesk.open
+    const running=active&&speed&&!floorPlan
+    if(active) scrollMap(elapsed)
     if(running) remaining+=elapsed*speed
     while(running&&remaining>=step) {
       tick(state)
@@ -450,7 +451,7 @@ function frame(now) {
       const interval=1000/displayModes[mode].fps
       nextPaint=(!changed&&now-nextPaint<interval?nextPaint:now)+interval
       render(state,now)
-      soundFrame(state)
+      if(running) soundFrame(state)
       updateUI()
       if(running) measurePaint(now,performance.now()-start)
     } else if(!running&&!paymentCanvas.hidden) drawPayments(state,now)

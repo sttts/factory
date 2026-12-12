@@ -112,6 +112,8 @@
   <script defer src="game/worksites.js"></script>
   <script defer src="game/decisions.js"></script>
   <script defer src="game/save.js"></script>
+  <script defer src="game/games.js"></script>
+  <script defer src="game/handover.js"></script>
   <script defer src="game/session.js"></script>
   <script defer src="game/registry.js"></script>
   <script defer src="game/sound.js"></script>
@@ -132,7 +134,7 @@
       <button data-speed="2" aria-label="Doppeltes Tempo">▶▶</button>
       <button data-speed="4" aria-label="Vierfaches Tempo">▶▶▶</button>
     </div>
-    <button data-panel="clock" aria-label="Schicht"><canvas></canvas><span id="date">Nov 1950</span></button>
+    <button data-panel="clock" aria-label="Spielmenü"><canvas></canvas><span class="game-menu"><small>☰ Spielmenü</small><span id="date">Nov 1950</span></span></button>
     <button data-panel="account" id="account">
       <span class="balance"><canvas></canvas><span id="money">200 M</span></span>
       <span id="cashflow" class="cashflow">
@@ -184,6 +186,11 @@
     <button data-panel="help" aria-label="Hilfe">?</button>
   </footer>
   <dialog id="decisionDesk"></dialog>
+  <dialog id="games" aria-labelledby="gamesTitle">
+    <div class="title"><strong id="gamesTitle"></strong><button id="leaveGames">×</button></div>
+    <div id="gameList"></div>
+    <button id="newCompany"></button>
+  </dialog>
   <dialog id="registry" aria-labelledby="registryHeading">
     <form id="registryForm" novalidate>
       <div class="title">

@@ -111,7 +111,8 @@ function readTechnology(id) {
 
 function openPanel(id,upgradeGoal) {
   if(floorPlan) return
-  if(state.lost&&!['lost','clock','restart','welcome'].includes(id)) return
+  if(id==='clock') return showGames()
+  if(state.lost&&!['lost','welcome'].includes(id)) return
   // Return the desktop to normal even when placing a machine ended build mode before this call.
   if(building||activeGroup||!$('#buildActions').hidden) {
     activeGroup=''
@@ -170,7 +171,7 @@ function act(win,action) {
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
   if(command==='close'&&(win.parentElement===decisionDesk||id==='lost')) return
-  if(s.lost&&!['lost','clock','restart','welcome'].includes(id)) return
+  if(s.lost&&!['lost','welcome'].includes(id)) return
   if(command==='blueprint') return startPlanner()
   if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)
   if(command==='equity') {
@@ -336,7 +337,7 @@ function act(win,action) {
       break
     case 'sellPlot': sellPlot(s,n); break
     case 'sell': sellBuilding(s,selected); win.remove(); break
-    case 'autosave': case 'save': case 'load': case 'import': case 'export': case 'recover': manageSave(command); break
+    case 'autosave': case 'load': restore(readSlot(command==='load'?'manual':'autosave')); break
     case 'boost': p.speed=p.speed===1?1.6:1; break
     case 'talks': state.talks=!state.talks; break
     case 'find': {
@@ -604,7 +605,7 @@ window.addEventListener('keyup',e=>keys.delete(e.key))
 window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
-  if(registry.open||decisionDesk.open||e.target===document.getElementById('language')) return
+  if(registry.open||games.open||decisionDesk.open||e.target===document.getElementById('language')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return

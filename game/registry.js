@@ -13,6 +13,7 @@ function updateCompanyTitle() {
 function labelRegistry() {
   const picker=$('#registryLanguage'),selector=$('#language')
   picker.replaceChildren(...Array.from(selector.options,o=>o.cloneNode(true)))
+  picker.options[0].textContent=tr('Automatik')
   picker.value=selector.value
   picker.setAttribute('aria-label',tr('Sprache'))
   $('#registryTitle').textContent=tr('Firmenregister')
@@ -20,10 +21,11 @@ function labelRegistry() {
   $('#registryDate').textContent=tr('Blechstadt · '+dateAt(registry.founding?0:state.month))
   $('#directorLabel').textContent=tr('Dein Name')
   $('#companyLabel').textContent=tr('Firmenname')
-  $('#registryHint').textContent=tr(registry.founding||!state.identity?'Beide Namen kannst du später in der Direktion ändern.':
+  $('#registryHint').textContent=tr(registry.mode==='restart'?'Die bisherige Firma bleibt unter Spielstände erhalten.':registry.founding||!state.identity?'Beide Namen kannst du später in der Direktion ändern.':
     'Die bisherigen Zeitungsausgaben behalten die alten Namen.')
   $('#register').textContent=tr(registry.founding?'Firma gründen':'Speichern')
-  $('#registrySecondary').textContent=tr(registry.mode==='first'?'Import':registry.mode==='legacy'?'Später':'Abbrechen')
+  $('#registrySecondary').textContent=tr(registry.mode==='legacy'?'Später':'Abbrechen')
+  $('#registrySecondary').hidden=registry.mode==='first'
   registryError(registry.message)
 }
 
@@ -38,7 +40,7 @@ function openRegistry(mode) {
   // A reload during an edit resumes the intact firm at its previous speed.
   if(mode==='edit'||mode==='restart') saveLocal('resume')
   registry.mode=mode
-  registry.founding=mode==='first'||mode==='restart'
+  registry.founding=mode==='first'||mode==='restart'||mode==='create'
   registry.tempo=speed
   setSpeed(0)
   keys.clear()
@@ -56,7 +58,7 @@ function openRegistry(mode) {
 function closeRegistry() {
   registry.close()
   last=performance.now()
-  setSpeed(saveWarning===otherTab?0:registry.tempo)
+  setSpeed(registry.tempo)
 }
 
 function offerRegistration() {
@@ -67,10 +69,7 @@ registry.oncancel=e=>{
   e.preventDefault()
   if(registry.mode!=='first') closeRegistry()
 }
-registryForm.querySelector('#registrySecondary').onclick=()=>{
-  if(registry.mode==='first') manageSave('import')
-  else closeRegistry()
-}
+registryForm.querySelector('#registrySecondary').onclick=closeRegistry
 registryForm.querySelector('select').onchange=e=>{
   const selector=$('#language')
   selector.value=e.target.value
@@ -82,7 +81,7 @@ registryForm.oninput=e=>{
 }
 registryForm.onsubmit=e=>{
   e.preventDefault()
-  if(saveWarning===otherTab) return registryError(otherTab)
+  if(gameId&&!hasControl) return
   const identity={}
   for(const input of nameInputs) {
     const value=input.value.trim()
@@ -95,9 +94,9 @@ registryForm.onsubmit=e=>{
   }
 
   // Commit a new company only after confirmation. A rename never replaces the simulation.
-  closeRegistry()
-  if(registry.founding) replaceGame(startShift(identity),null,1)
+  if(registry.founding) foundCompany(identity)
   else {
+    closeRegistry()
     state.identity=identity
     updateCompanyTitle()
     saveLocal('resume')

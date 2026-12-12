@@ -5,14 +5,15 @@ let savedMonth=0
 let lastResume=null
 let protectedSlot=null
 let saveWarning=''
-const otherTab='Eine andere Registerkarte hat gespeichert. Zum Fortsetzen neu laden.'
-const noStorage='Kein lokaler Speicher verfügbar. Nutze den Export.'
+const noStorage='Im Browser ist kein Speicherplatz verfügbar.'
 const unreadable='Der Spielstand ist nicht lesbar.'
 const newerFormat='Dieser Spielstand braucht eine neuere Version von Factory.'
 
-function readSlot(key) {
+const startingView={u:0,v:204,zoom:1,overlay:'Keine',unreadExtra:null,nextPaperMonth:0,nextPaperTime:0}
+
+function readSlot(key,id=gameId) {
   try {
-    return localStorage.getItem('factory-'+key)
+    return localStorage.getItem(slotKey(key,id))
   } catch {
     return null
   }
@@ -23,23 +24,23 @@ function snapshot() {
   return serialize(state,{speed,u,v,zoom,overlay,unreadExtra,nextPaperMonth,nextPaperTime})
 }
 
-function storageChanged() {
-  if(saveWarning===otherTab) return
-  setSpeed(0)
-  saveWarning=otherTab
+function storeResume(id,text) {
+  localStorage.setItem(slotKey('resume',id),text)
+  try {
+    localStorage.setItem(slotKey('saved',id),Date.now())
+  } catch { /* The game was saved even if the timestamp did not fit. */ }
 }
 
 function saveLocal(key) {
-  if(registry.open||protectedSlot||saveWarning===otherTab) return false
+  if(!hasControl||protectedSlot||registry.open&&!(registry.mode==='legacy'&&lastResume===null)) return false
   try {
-    // A background tab must never replace a newer session when it finally closes.
-    if(localStorage.getItem('factory-resume')!==lastResume) {
-      storageChanged()
-      return false
-    }
-    const text=key==='resume'?snapshot():serialize(state)
-    if(key!=='resume'||text!==lastResume) localStorage.setItem('factory-'+key,text)
-    if(key==='resume') lastResume=text
+    // Older builds can still be open. Never write an outdated copy over their newer save.
+    if(localStorage.getItem(slotKey('resume'))!==lastResume) return false
+    if(key==='resume') {
+      const text=snapshot()
+      if(text!==lastResume) storeResume(gameId,text)
+      lastResume=text
+    } else localStorage.setItem(slotKey(key),serialize(state))
     saveWarning=''
     return true
   } catch {
@@ -52,9 +53,9 @@ function saveLocal(key) {
 function enterGame(next,session,tempo) {
   state=next
   updateCompanyTitle()
-  building=false
-  project=null
-  overlay=session?.overlay??'Keine'
+  clearPlanTool()
+  const view=session??startingView
+  overlay=view.overlay
   staffPage=0
   fingers.clear()
   selected=marketIndex=following=drag=pinch=null
@@ -65,7 +66,7 @@ function enterGame(next,session,tempo) {
   nextPaperTime=session?.nextPaperTime??0
   remaining=0
   last=performance.now()
-  Object.assign(camera,session?{u:session.u,v:session.v,zoom:session.zoom}:{u:0,v:204,zoom:1})
+  Object.assign(camera,{u:view.u,v:view.v,zoom:view.zoom})
   closeDecision()
   panels.replaceChildren()
   setSpeed(state.lost?0:tempo)
@@ -73,21 +74,6 @@ function enterGame(next,session,tempo) {
 
 function saveError(error) {
   return error.message==='Neueres Speicherformat'?newerFormat:unreadable
-}
-
-// Only an explicit load, import or restart may replace a protected session.
-function replaceGame(next,session,tempo) {
-  if(protectedSlot) {
-    try {
-      localStorage.setItem('factory-recovery',readSlot(protectedSlot))
-      protectedSlot=null
-      saveWarning=''
-    } catch {
-      saveWarning=noStorage
-    }
-  }
-  enterGame(next,session,tempo)
-  saveLocal('resume')
 }
 
 function restore(text) {
@@ -99,8 +85,16 @@ function restore(text) {
     announce(state,saveError(error))
     return
   }
+  if(gameId&&!hasControl) return
+  if(protectedSlot) {
+    try {
+      localStorage.setItem(slotKey('recovery'),readSlot(protectedSlot))
+      protectedSlot=null
+    } catch { return announce(state,noStorage) }
+  }
   if(registry.open) closeRegistry()
-  replaceGame(game.state,game.session,0)
+  enterGame(game.state,game.session,0)
+  saveLocal('resume')
   offerRegistration()
   announce(state,'Spielstand geladen. Leertaste zum Fortsetzen.')
 }
@@ -131,56 +125,19 @@ function resumeGame() {
   if(protectedSlot) {
     setSpeed(0)
     openPanel('welcome')
-  } else if(best) {
-    saveLocal('resume')
-    offerRegistration()
-  } else openRegistry('first')
+  } else if(best) offerRegistration()
+  else openRegistry('first')
 }
 
 function installPersistence() {
-  resumeGame()
-  const flush=()=>saveLocal('resume')
-  window.addEventListener('pagehide',flush)
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden) flush()
-    else last=performance.now()
-  })
-  window.addEventListener('storage',e=>{
-    if((e.key===null||e.key==='factory-resume')&&readSlot('resume')!==lastResume) storageChanged()
-  })
-  setInterval(()=>{if(!document.hidden) flush()},5000)
-}
-
-function manageSave(action) {
-  if(action==='save'&&saveLocal('manual')) announce(state,'Spielstand gespeichert.')
-  if(action==='load'||action==='autosave') {
-    const text=readSlot(action==='load'?'manual':'autosave')
-    if(!text) return announce(state,'Kein Spielstand in diesem Speicherplatz.')
-    restore(text)
-  }
-  if(action==='export'||action==='recover') {
-    const original=action==='recover'
-    const text=original?readSlot(protectedSlot||'recovery'):snapshot()
-    if(!text) return
-    const a=document.createElement('a')
-    a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}))
-    a.download=original?'Factory-original.json':'Factory-'+state.month+'.json'
-    a.click()
-    setTimeout(()=>URL.revokeObjectURL(a.href),3000)
-  }
-  if(action==='import') {
-    const input=document.createElement('input')
-    input.type='file'
-    input.accept='.json'
-    input.onchange=async()=>{
-      if(!input.files[0]) return
-      try {
-        restore(await input.files[0].text())
-      } catch {
-        if(registry.open) registryError(unreadable)
-        else announce(state,unreadable)
-      }
-    }
-    input.click()
-  }
+  installHandover()
+  const entries=gameEntries()
+  const remembered=rememberedGame()
+  const current=entries.find(e=>e.id===remembered)
+  const legacy=entries.find(e=>e.id==='main'&&readSlot('saved','main')===null)
+  if(current||legacy) selectGame((current||legacy).id)
+  else if(entries.length) showGames()
+  else openRegistry('first')
+  setInterval(()=>{if(hasControl) saveLocal('resume')},5000)
+  setInterval(()=>{if(games.open) listGames()},30000)
 }

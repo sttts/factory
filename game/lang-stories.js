@@ -114,7 +114,7 @@ Radiowecker für {0}|Clock radios for {0}|Radios-réveils pour {0}|Radiosveglie 
 Messgeräte für {0}|Meters for {0}|Instruments de mesure pour {0}|Strumenti di misura per {0}|Medidores para {0}|{0}向け計測器|为{0}供应测量仪器
 Energiemessgeräte für {0}|Energy meters for {0}|Compteurs d’énergie pour {0}|Contatori di energia per {0}|Medidores de energía para {0}|{0}向け電力量計|为{0}供应电能表
 Recyclingmodule für {0}|Recycling modules for {0}|Modules de recyclage pour {0}|Moduli di riciclo per {0}|Módulos de reciclaje para {0}|{0}向け再資源化ユニット|为{0}供应回收模块
-Kein lokaler Speicher verfügbar. Nutze den Export.|Local storage is unavailable. Export your game instead.|Stockage local indisponible. Exporte ta partie.|Memoria locale non disponibile. Esporta la partita.|No hay almacenamiento local disponible. Exporta la partida.|ローカル保存ができません。ゲームをエクスポートしてください。|本地存储不可用。请导出存档。
+Im Browser ist kein Speicherplatz verfügbar.|No browser storage available.|Aucun espace de stockage disponible dans le navigateur.|Spazio di archiviazione del browser non disponibile.|No hay espacio disponible en el navegador.|ブラウザーの保存領域がありません。|浏览器存储空间不足。
 Spielstand geladen. Leertaste zum Fortsetzen.|Game loaded. Press Space to resume.|Partie chargée. Appuie sur Espace pour reprendre.|Partita caricata. Premi la barra spaziatrice per riprendere.|Partida cargada. Pulsa la barra espaciadora para continuar.|セーブデータを読み込みました。スペースキーで再開します。|存档已读取。按空格键继续。
 Der Spielstand ist nicht lesbar.|Can’t read this saved game.|Impossible de lire cette sauvegarde.|Impossibile leggere il salvataggio.|No se puede leer esta partida guardada.|セーブデータを読み込めません。|无法读取此存档。
 Spielstand gespeichert.|Game saved.|Partie sauvegardée.|Partita salvata.|Partida guardada.|セーブしました。|游戏已保存。
@@ -155,10 +155,8 @@ Der Großhandel räumt seine Lager.|Wholesalers are clearing their warehouses.|L
 
 registerLocale(`
 Automatisch alle fünf Sekunden und beim Verlassen.|Saves every five seconds and when you leave.|Sauvegarde toutes les cinq secondes et à la fermeture.|Salvataggio ogni cinque secondi e all’uscita.|Se guarda cada cinco segundos y al salir.|5秒ごとと終了時に自動保存します。|每五秒及离开时自动保存。
-Eine andere Registerkarte hat gespeichert. Zum Fortsetzen neu laden.|Another tab saved this game. Reload to continue.|Un autre onglet a sauvegardé la partie. Recharge pour continuer.|Un’altra scheda ha salvato la partita. Ricarica per continuare.|Otra pestaña ha guardado la partida. Recarga para continuar.|別のタブで保存されました。再読み込みして続行してください。|另一个标签页已保存游戏。请重新加载后继续。
 Dieser Spielstand braucht eine neuere Version von Factory.|This save requires a newer version of Factory.|Cette sauvegarde nécessite une version plus récente de Factory.|Questo salvataggio richiede una versione più recente di Factory.|Esta partida requiere una versión más reciente de Factory.|このセーブには新しいバージョンのFactoryが必要です。|此存档需要较新版本的 Factory。
 Das Original bleibt bis zur Auswahl geschützt.|The original is protected until you choose a game.|L’original est protégé jusqu’à ton choix.|L’originale è protetto fino alla tua scelta.|El original está protegido hasta que elijas una partida.|選択するまで元のデータは保護されます。|在你做出选择之前，原存档将受到保护。
-Original exportieren|Export original|Exporter l’original|Esporta originale|Exportar original|元データを書き出す|导出原存档
 `)
 
 registerLocale(`

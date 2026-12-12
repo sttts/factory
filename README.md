@@ -12,7 +12,7 @@ Der Browser merkt sich deine Auswahl unabhängig vom Spielstand. Die erste Optio
 
 ## Deine Firma gründen
 
-Im [Firmenregister](art/03-spiel/gruendung.png) trägst du zuerst deinen Namen und den Firmennamen ein. Mit **Firma gründen** beginnt die erste Schicht. Hast du schon einen exportierten Spielstand, kannst du ihn direkt über **Import** öffnen.
+Im [Firmenregister](art/03-spiel/gruendung.png) trägst du zuerst deinen Namen und den Firmennamen ein. Mit **Firma gründen** beginnt die erste Schicht. Deine Firmen findest du anschließend über **Spielmenü** beim Datum.
 
 Über **Direktion → Namen ändern** oder **Datum → Namen ändern** kannst du beide Einträge jederzeit bearbeiten. Das [Schild am Chefbüro](art/03-spiel/firmenschild.png), der Browsertitel und die Aktienurkunde zeigen den aktuellen Firmennamen. In der Zeitung bleiben die Namen vom Tag des Drucks stehen. Bei älteren Spielständen kannst du die Angaben nachholen oder mit **Später** weiterspielen.
 
@@ -55,7 +55,7 @@ Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 f
 | Werkgespräche | Auf eine Sprechblase tippen oder unter **Belegschaft → Werkgespräche** die letzten zwölf Gespräche nachlesen. Ein Porträt öffnet die zugehörige Personalakte. |
 | Personal | In die Akte klicken, um Rolle, Lehrgang und Laufweg zu sehen. Bei geöffneter Akte zeigen Punkte den Weg zum Ziel. |
 | Klang | Unten rechts mit **Ton aus** einschalten. Maschinen, Lkw, Zeitung und Uhr haben eigene Geräusche. |
-| Speichern | Datum anklicken. Manueller und monatlicher automatischer Stand sind getrennt. Export und Import übertragen eine Partie als JSON-Datei. |
+| Speichern | Im Spielmenü beim Datum wählst du eine Firma oder gründest eine neue. Factory speichert automatisch. |
 
 ### Was tun, wenn der Prüfer kommt?
 
@@ -83,17 +83,17 @@ Wähle links ein Werkzeug. Im Querformat kannst du in der Leiste scrollen. Tippe
 
 ## Speichern und weiterspielen
 
-Factory speichert alle fünf Sekunden sowie beim Ausblenden und Verlassen der Seite. Öffne dieselbe Seite im selben Browserprofil, um direkt weiterzuspielen. Spieltempo, Pause, Kartenausschnitt, Zoom und eingeblendete Betriebsansicht bleiben erhalten. Während deiner Abwesenheit vergeht keine Spielzeit. Wenn ein zweiter Tab speichert, pausiert der bisherige Tab und schützt den neueren Stand.
+Über **Spielmenü** erreichst du alle Firmen des Browserprofils. Zuletzt gespeicherte Partien stehen oben. Eine neue Seite bietet diese Auswahl direkt an. Beim Neuladen öffnet sich die bisherige Firma. Unter **Neue Firma** kannst du ein weiteres Werk gründen. **Abbrechen** oder **Esc** lässt die bisherige Firma unverändert.
 
-Klicke auf das Datum, um einen manuellen Stand anzulegen, zum letzten Monatsbeginn zurückzukehren oder eine JSON-Datei zu exportieren. Manuell geladene und importierte Partien öffnen pausiert. Die Leertaste setzt die Schicht fort.
+Nur die aktive Seite simuliert und speichert. Beim Wechsel sichert Factory den Stand, bevor die andere Seite die Steuerung übernimmt. Bei Fokusverlust pausiert das Spiel, bei der Rückkehr gilt wieder das gewählte Tempo. Eine manuelle Pause bleibt bestehen. Im Hintergrund vergeht keine Spielzeit.
 
-**Von der lokalen Datei zur Website wechseln** geht über **Datum → Export** in der bisherigen Partie und **Datum → Import** auf der Website. Spiele auf verschiedenen Geräten, in anderen Browserprofilen oder unter einer anderen Webadresse haben getrennte Speicher. Vor dem Löschen von Browserdaten oder dem Schließen eines privaten Fensters empfiehlt sich ein Export.
+Die Spielstände liegen im Browserprofil. Auf anderen Geräten, unter einer anderen Webadresse oder in einem privaten Fenster hat das Spiel einen eigenen Speicher. Beim Löschen der Websitedaten gehen die lokalen Spielstände verloren.
 
 ### Spielstände über mehrere Versionen
 
-Das [Speicherformat](game/save.js) verwendet JSON mit `format: "factory"` und einer eigenen ganzzahligen `version`. Die [Browsersitzung](game/session.js) liegt in `factory-resume`. Monatsstand und manueller Stand bleiben unabhängig in `factory-autosave` und `factory-manual`. Beim ersten Start nach einem Update von `factory-1` übernimmt Factory den weiter fortgeschrittenen alten Stand pausiert. Der ursprüngliche Speicherplatz bleibt bei der Übernahme erhalten. Ungültige oder zu neue Sitzungen sind vor automatischem Überschreiben geschützt. Das Wiederherstellungsfenster bietet den Export des Originals an.
+Das [Speicherformat](game/save.js) verwendet JSON mit `format: "factory"` und einer eigenen ganzzahligen `version`. Bestehende Partien öffnen sich beim ersten Update direkt. Die [Browsersitzung](game/session.js) bleibt in `factory-resume`, der Monatsstand in `factory-autosave` und die manuelle Sicherung in `factory-manual`. Neue Firmen bekommen eigene Speicherplätze mit einer eindeutigen Kennung. Automatisch gespeichert wird alle fünf Sekunden und beim Verlassen. Bei alten Spielständen ohne Zeitstempel steht bis zur nächsten Speicherung „Älterer Spielstand“. Beim ersten Start nach einem Update von `factory-1` übernimmt Factory den weiter fortgeschrittenen alten Stand pausiert. Der ursprüngliche Speicherplatz bleibt bei der Übernahme erhalten. Ungültige oder zu neue Sitzungen sind vor automatischem Überschreiben geschützt. Das Wiederherstellungsfenster bietet vorhandene frühere Sicherungen an.
 
-Bei einer inkompatiblen Änderung zuerst einen echten Export der bisherigen Fassung als Testdatei ablegen. Dann die Versionsnummer erhöhen, den nächsten Migrationsschritt ergänzen und mit den [Migrationstests](tests/save.test.cjs) alle Vorgänger prüfen. Produkt-, Forschungs- und Werknummern bleiben stabil. Ein reines Grafik- oder Textupdate benötigt keine neue Formatversion.
+Bei einer inkompatiblen Änderung zuerst einen gespeicherten Stand der bisherigen Fassung als Testdatei ablegen. Dann die Versionsnummer erhöhen, den nächsten Migrationsschritt ergänzen und mit den [Migrationstests](tests/save.test.cjs) alle Vorgänger prüfen. Produkt-, Forschungs- und Werknummern bleiben stabil. Ein reines Grafik- oder Textupdate benötigt keine neue Formatversion.
 
 ## Wo lohnt sich ein Zwischenlager?
 
@@ -247,7 +247,7 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 - `python3 tests/industry.py --all --packed` prüft den Produktgraphen, die Eigenbedarfsserie, den Bau von Dock und Kläranlage, die Verschmutzung und das Laden mitten in der Zugentladung.
 - `python3 tests/touch.py --all` prüft die mit `cwebp` gepackte Fassung in Chromium und WebKit mit emulierten Telefon- und Tabletgrößen von 320 × 480 bis 1024 × 768. Der Test wechselt alle sieben Sprachen, dreht Bauteile und kontrolliert den Leerlauf in der Pause. Chromium prüft außerdem Zweifingergesten und den Zaunbau. Mit `--capture` entstehen Bildschirmfotos der Telefon- und Tabletansicht.
 - `python3 tests/performance.py --slowdown 4` drosselt die CPU für die gepackte Fassung in Chromium. Mit `--device phone` oder `--device tablet` lassen sich dieselben Szenen auf einer emulierten Touchanzeige messen. Für Stammwerk, Übersicht und eine Firma mit 2.000 Beschäftigten erfasst der Test die gezeichneten Bilder pro Sekunde und das erreichte Spieltempo in Prozent. Er prüft außerdem die automatische Anpassung der Auflösung und den Grafikcache bei einem Rundgang durch zwölf Werke über vier Jahreszeiten. Die Messwerte hängen vom Testrechner ab.
-- `python3 tests/identity.py --all` prüft das Firmenregister, die Umbenennung, gespeicherte Namen und den Import einer früheren Partie.
+- `python3 tests/identity.py --all` prüft das Firmenregister, die Umbenennung, gespeicherte Namen und die Übernahme einer früheren Partie.
 - `python3 tests/persistence.py --all` prüft die gepackte Fassung an einer lokalen HTTP-Adresse. Der Test wechselt die Spielversion, schließt und öffnet die Seite, prüft Pause, Tempo, Kamera, konkurrierende Tabs und die Wiederherstellung.
 - `python3 tests/languages.py --all --packed` prüft die sieben Sprachen, den Wechsel im laufenden Spiel und das Laden eines Spielstands mit einer anderen Sprache.
 - `python3 tests/newspaper.py --all` prüft die Sonderausgaben, Forschungslinks, Ruhezeiten, Markierungen und die Wahl der automatischen Zustellung. Mit `--capture` wird die Januarausgabe 1951 als Bildschirmfoto gespeichert.

@@ -1,12 +1,12 @@
 /* A bound certificate with the director’s car and two writing fields. */
-#registry {
+#registry,#games {
   width:min(440px,96vw); max-width:none; max-height:96dvh; padding:0;
   color:var(--ink); background:var(--paper); border:2px solid; border-radius:9px;
   box-shadow:inset 0 0 0 2px #fffceb,4px 5px #172b3b73,0 10px 24px #25180752;
   overscroll-behavior:contain;
 }
-#registry::backdrop { background:#12233869 }
-#registry .title { background:linear-gradient(#8ce8ce,#48caba 54%,#37bdaf); cursor:auto; gap:5px; padding:7px 10px }
+#registry::backdrop,#games::backdrop { background:#12233869 }
+#registry .title,#games .title { background:linear-gradient(#8ce8ce,#48caba 54%,#37bdaf); cursor:auto; gap:5px; padding:7px 10px }
 #registryTitle { font-size:18px; min-width:0; overflow-wrap:anywhere }
 #registryLanguage { font:600 14px system-ui; max-width:42%; padding:5px; border:1px solid; border-radius:4px; background:#fff3d4; color:inherit }
 .deed {
@@ -55,4 +55,26 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
   .letterhead span { font-size:14px }
   .letterhead>div { display:flex; justify-content:space-between; align-items:center; width:100% }
   .registry-actions { margin-top:7px }
+}
+
+/* The calendar is also the route back to other companies. */
+.game-menu { display:grid; line-height:1.04; gap:2px; min-width:0 }
+.game-menu small { color:#185854; font:800 clamp(10px,1vw,15px)/1 system-ui }
+#newCompany { min-height:42px; background:linear-gradient(#acf4da,#55c9b3) }
+#games { width:min(486px,96vw) }
+#leaveGames[hidden],#registrySecondary[hidden] { display:none }
+#gameList { display:grid; gap:8px; padding:12px; max-height:60dvh; overflow:auto }
+#gameList button {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; padding:11px 12px; text-align:left;
+  min-height:64px; background:linear-gradient(#fffdf1,#ffedc5); overflow-wrap:anywhere
+}
+#gameList button:is(:hover,:focus-visible) { background:#ffdf89 }
+#gameList button[aria-current=true] { border-color:#11705f; background:#ccf6de }
+#gameList strong { font:700 19px/1.1 Georgia,serif }
+#gameList time { font-size:13px; color:#7e3a18 }
+#gameList span { grid-column:1/-1; font-size:14px; font-weight:500 }
+#newCompany { width:calc(100% - 24px); margin:0 12px 12px }
+@media (max-width:440px) {
+  #gameList button { grid-template-columns:1fr }
+  #gameList time { grid-row:3 }
 }

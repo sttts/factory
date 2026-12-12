@@ -3,10 +3,10 @@
 const titles = {
   chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
-  trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',clock:'Kalender und Spielstand',crew:'Belegschaft',
+  trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   table0:'Packtisch',table1:'Packtisch',press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   market:'Einkauf und Absatz',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
-  hire:'Bewerbungspost',object:'Eigenschaften',restart:'Neue Firma',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
+  hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   overlays:'Betriebsansichten',product:'Produkte',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
 }
 
@@ -507,21 +507,13 @@ function panelText(id,s) {
         row('Schulden',mark(s.debt))+tributePanel(s,gift)+group(link('Kasse','account'),link('Bank','bank'),link('Börse','exchange'),link('Forschung','lab'))
     }
     case 'welcome': return paragraph(saveWarning)+paragraph('Das Original bleibt bis zur Auswahl geschützt.')+
-      group(button('Original exportieren','recover'),button('Import','import'),
-        button('Letzte Automatik','autosave',!readSlot('autosave')),button('Manueller Stand','load',!readSlot('manual')),
-        link('Neue Firma','restart'))
-    case 'clock':
-      return identityPanel(s)+row('Spielzeit',dateAt(s.month))+row('Tempo',speed+'×')+paragraph('Ein Spieljahr dauert bei Normaltempo sechs Minuten.')+
-        paragraph(saveWarning||'Automatisch alle fünf Sekunden und beim Verlassen.')+
-        group(button('Speichern','save',!!protectedSlot||saveWarning===otherTab),button('Laden','load'),button('Letzte Automatik','autosave'),
-          button('Export','export'),button('Import','import'),protectedSlot||readSlot('recovery')?button('Original exportieren','recover'):'',
-          link('Neue Firma','restart'))
+      group(button('Letzte Automatik','autosave',!readSlot('autosave')),button('Manueller Stand','load',!readSlot('manual')),
+        link('Spielstände','clock'),button('Neue Firma','reset'))
     case 'lost': return (s.listing?.dismissed?
       speech(official('bank',false),'Aufsichtsrat','Der Aufsichtsrat entlässt den Chef.')+
         row('Vertrauen','0 / 100')+row('Quartalsergebnis',unitMark(s.listing.last)):
       paragraph('Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.'))+
-      group(button('Neu beginnen','reset'),link('Kalender und Spielstand','clock'))
-    case 'restart': return paragraph('Diese Firma aufgeben und von vorn anfangen?')+button('Neu beginnen','reset')
+      group(button('Neu beginnen','reset'),link('Spielstände','clock'))
     default:
       return group(link('Nächstes Ziel','guide'))+
         paragraph('Maus über einem Knopf lassen oder ihn auf dem Touchscreen gedrückt halten, um seine Wirkung zu sehen.')+
@@ -570,7 +562,7 @@ function titleArt(win,id) {
     chats:'crew',guide:'order',mayor:'bank',production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
     trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',land:'build',
-    help:'paper',archive:'paper',restart:'clock',lost:'account',object:'build',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
+    help:'paper',archive:'paper',lost:'account',object:'build',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
   }
   const source=document.querySelector('header [data-panel="'+(keys[id]||id)+'"] canvas')
   if(!source) return

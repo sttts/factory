@@ -29,7 +29,10 @@ function buttonHelp(btn) {
     if(state.incident) return actionHelp('repair')
     return actionHelp('panel',state.strike?'shift':state.checks.some(c=>problems(state)[c.authority])?'audit':'crew')
   }
-  if(btn.id==='registrySecondary') return actionHelp(registry.mode==='first'?'import':registry.mode==='legacy'?'later':'cancelForm')
+  if(btn.dataset.game) return actionHelp('chooseGame')
+  if(btn.id==='leaveGames') return actionHelp('close')
+  if(btn.id==='newCompany') return actionHelp('reset')
+  if(btn.id==='registrySecondary') return actionHelp(registry.mode==='legacy'?'later':'cancelForm')
   if(btn.id==='register') return actionHelp(registry.founding?'found':'renameNow')
   if(btn.closest('#catalogue')&&btn.dataset.plan) {
     const type=btn.dataset.plan

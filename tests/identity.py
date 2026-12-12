@@ -73,12 +73,12 @@ def check(engine):
         page.reload(timeout=30000)
         assert not dialog.is_visible()
         assert js('state.identity.companyName==="Blechdosen" && state.money===321 && !speed')
-        page.locator('header [data-panel=clock]').click()
-        page.locator('#win-clock [data-action=rename]').click()
+        js('openPanel("office")')
+        office.locator('[data-action=rename]').click()
         assert page.locator('#directorName').input_value() == '花子'
         page.locator('#registrySecondary').click()
-        page.locator('[data-action="panel:restart"]').click()
-        page.locator('[data-action=reset]').click()
+        page.locator('header [data-panel=clock]').click()
+        page.locator('#newCompany').click()
         assert page.locator('#companyName').input_value() == ''
         page.keyboard.press('Escape')
         assert js('state.money===321 && state.identity.directorName==="花子"')
@@ -92,15 +92,15 @@ def check(engine):
         assert js('state.identity.directorName==="花子" && state.money===430 && speed===2')
         assert not errors, errors[:2]
 
-        # A small touch viewport can complete the form or import an older save directly.
+        # A small touch viewport resumes an existing legacy save without asking for a file.
         phone = browser.new_page(viewport={'width': 320, 'height': 480}, has_touch=True, locale='ja-JP')
         phone.set_default_timeout(6500)
         phone.goto(url, timeout=30000)
         assert phone.locator('#directorLabel').inner_text() == 'あなたの名前'
         assert phone.locator('#registry').evaluate('el=>el.scrollWidth<=el.clientWidth')
-        with phone.expect_file_chooser() as picker:
-            phone.locator('#registrySecondary').tap()
-        picker.value.set_files(root / 'tests/fixtures/factory-1.json')
+        assert not phone.locator('#registrySecondary').is_visible()
+        phone.evaluate("value=>localStorage.setItem('factory-autosave',value)", (root / 'tests/fixtures/factory-1.json').read_text())
+        phone.reload(timeout=30000)
         phone.wait_for_function('state.debt===100 && registry.open')
         found_company(phone, '山田 太郎', '青空工業')
         assert phone.evaluate('state.debt===100 && !speed && state.identity.companyName==="青空工業"')

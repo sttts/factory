@@ -11,7 +11,6 @@ Werk ausbauen|Expand plant|Agrandir l’usine|Amplia la fabbrica|Ampliar la fáb
 Auftragsbuch|Order book|Carnet de commandes|Registro ordini|Libro de pedidos|受注台帳|订单簿
 Firmenkasse|Company funds|Caisse de l’entreprise|Cassa aziendale|Caja de la empresa|会社の金庫|公司账房
 Zurück im Werk|Back at the factory|Retour à l’usine|Di nuovo in fabbrica|De vuelta en la fábrica|工場へおかえり|重返工厂
-Kalender und Spielstand|Calendar & saves|Calendrier et sauvegardes|Calendario e salvataggi|Calendario y partidas|カレンダーとセーブ|日历与存档
 Bodenpresse|Base press|Presse à fonds|Pressa per fondi|Prensa de fondos|底板プレス機|罐底冲床
 Deckelpresse|Lid press|Presse à couvercles|Pressa per coperchi|Prensa de tapas|ふたプレス機|罐盖冲床
 Personalakte|Staff file|Dossier du personnel|Scheda personale|Ficha de personal|人事記録|人事档案
@@ -24,6 +23,12 @@ Steuererklärung|Tax return|Déclaration fiscale|Dichiarazione dei redditi|Decla
 Betriebsprüfung|Inspection|Contrôle de l’usine|Ispezione|Inspección|工場検査|工厂检查
 Bewerbungspost|Applications inbox|Courrier des candidats|Posta dei candidati|Buzón de candidatos|応募書類|求职信箱
 Eigenschaften|Properties|Propriétés|Proprietà|Propiedades|詳細|属性
+Spielmenü|Game menu|Menu|Menù|Menú|メニュー|游戏菜单
+☰ Spielmenü|☰ Game menu|☰ Menu|☰ Menù|☰ Menú|☰ メニュー|☰ 游戏菜单
+Spielstände|Saved games|Parties sauvegardées|Partite salvate|Partidas guardadas|セーブデータ|游戏存档
+Gerade eben|Just now|À l’instant|Adesso|Ahora mismo|たった今|刚刚
+Älterer Spielstand|Older save|Ancienne sauvegarde|Vecchio salvataggio|Partida anterior|以前のセーブ|旧存档
+Die bisherige Firma bleibt unter Spielstände erhalten.|Your current company stays in Saved games.|Ton entreprise reste dans les parties sauvegardées.|La tua azienda rimane nelle partite salvate.|Tu empresa se conserva en las partidas guardadas.|今の会社はセーブデータに残ります。|当前公司会保留在游戏存档中。
 Neue Firma|New company|Nouvelle société|Nuova impresa|Nueva empresa|新会社を設立|新建公司
 Insolvenz|Bankruptcy|Faillite|Fallimento|Quiebra|倒産|破产
 Direktion|Boss’s office|Direction|Direzione|Dirección|社長室|老板办公室
@@ -356,11 +361,8 @@ Tempo|Speed|Vitesse|Velocità|Velocidad|速度|速度
 Ein Spieljahr dauert bei Normaltempo sechs Minuten.|At normal speed, a game year lasts six minutes.|À vitesse normale, une année de jeu dure six minutes.|A velocità normale un anno di gioco dura sei minuti.|A velocidad normal, un año de juego dura seis minutos.|通常速度では6分でゲーム内の1年が経過します。|正常速度下，游戏里的一年为六分钟。
 Speichern|Save|Sauvegarder|Salva|Guardar|セーブ|保存
 Laden|Load|Charger|Carica|Cargar|ロード|读取
-Export|Export|Exporter|Esporta|Exportar|書き出し|导出
-Import|Import|Importer|Importa|Importar|読み込み|导入
 Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.|Three months in the red. Your creditors have taken over the plant.|Trois mois dans le rouge. Les créanciers ont repris l’usine.|Tre mesi in rosso. I creditori hanno rilevato la fabbrica.|Tres meses en números rojos. Los acreedores se han quedado con la fábrica.|3か月連続の資金不足で、債権者に工場を接収されました。|连续三个月余额为负。债权人接管了工厂。
 Neu beginnen|Start over|Recommencer|Ricomincia|Empezar de nuevo|やり直す|重新开始
-Diese Firma aufgeben und von vorn anfangen?|Give up this company and start over?|Abandonner cette entreprise et repartir de zéro ?|Lasciare questa azienda e ricominciare da zero?|¿Abandonar esta empresa y empezar de cero?|この会社を手放して最初からやり直しますか？|放弃这家公司，从头开始吗？
 Dein Ziel ist, stinkreich zu werden. Die erste Lieferung geht an die Keksfabrik. Karl braucht freie Bahn zum Packtisch. Baue einen zweiten Durchgang oder versetze die Pausen.|Your goal is to get filthy rich. The first shipment goes to the biscuit factory. Karl needs a clear path to the packing table. Build a second doorway or stagger breaks.|Ton but est de devenir riche à millions. La première livraison va à la biscuiterie. Karl doit pouvoir rejoindre la table d’emballage. Ouvre un second passage ou décale les pauses.|Il tuo obiettivo è diventare ricco sfondato. La prima consegna va al biscottificio. Karl ha bisogno di strada libera fino al banco d’imballaggio. Apri un secondo passaggio o scagliona le pause.|Tu objetivo es forrarte. La primera entrega va a la fábrica de galletas. Karl necesita paso libre hasta la mesa de embalaje. Abre otro paso o escalona las pausas.|目標は大金持ちになること。最初の納品先はビスケット工場です。カールが梱包台に行けるよう、出入口をもう一つ作るか、休憩時間をずらしましょう。|你的目标是富得流油。第一批货要送到饼干厂。给卡尔留条通往包装台的路吧。再开一道门，或让大家错峰休息。
 Links findest du die Bauleiste. Unter Werke siehst du die Nachbarn. Mit einer Übernahme kannst du im Fuhrpark eigene Transporte einrichten.|The build toolbar is on the left. Open Plants to see your neighbors. Buy a plant, then set up your own routes under Fleet.|La barre de construction est à gauche. Ouvre Usines pour voir tes voisins. Après un rachat, organise tes transports dans Flotte.|La barra di costruzione è a sinistra. Apri Stabilimenti per vedere i vicini. Dopo un’acquisizione puoi organizzare i trasporti in Flotta.|La barra de construcción está a la izquierda. En Fábricas verás a los vecinos. Tras comprar una fábrica, podrás organizar transportes en Flota.|左に建設ツールがあります。「工場」で近隣の工場を確認できます。買収したら「車両」で自社輸送を設定しましょう。|左侧是建造栏。打开“工厂”查看邻居。收购工厂后，可在“车队”中安排自己的运输路线。
 Ziehe die Karte oder benutze die Pfeiltasten. Das Mausrad zoomt. Klicke Pressen, Wagen, Lkw oder Büro an.|Drag the map or use the arrow keys. Zoom with the mouse wheel. Click a press, cart, truck or office.|Fais glisser la carte ou utilise les flèches. Zoome avec la molette. Clique sur une presse, un chariot, un camion ou le bureau.|Trascina la mappa o usa le frecce. La rotella regola lo zoom. Clicca su presse, carrelli, camion o ufficio.|Arrastra el mapa o usa las flechas. La rueda controla el zoom. Pulsa una prensa, una carretilla, un camión o la oficina.|地図をドラッグするか、矢印キーで移動します。ホイールで拡大縮小。プレス機、台車、トラック、社長室をクリックしてみましょう。|拖动地图或使用方向键来移动视角。滚轮可以缩放。试试点击冲床、手推车、卡车或办公室。

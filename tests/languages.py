@@ -62,9 +62,10 @@ def run(engine):
         assert js('serialize(state)') == original
         assert picker.input_value() == 'it'
         page.locator('header [data-panel=clock]').click()
-        assert page.locator('#win-clock .title span').text_content() == 'Calendario e salvataggi'
+        assert page.locator('#gamesTitle').text_content() == 'Partite salvate'
+        page.locator('#gameList [aria-current=true]').click()
         picker.select_option('ja')
-        page.locator('#win-clock [data-action=load]').click()
+        js("restore(readSlot('manual'))")
         assert js("language==='ja' && state.job.qty===120 && state.workers.length===9")
         assert js("readSlot('manual')") == original
         page.locator('[data-tool=cargo]').click()
