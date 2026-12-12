@@ -169,7 +169,7 @@ function freightCar(s,t,pose) {
     const width=length-1.25
     block(left,b+.03,.68,width,1.07,truck?.24:.42,palette)
     if(!t.returning) for(let i=0;i<(truck?2:1);i++) crate(left+.12+i*.79,b+.14,truck?.94:1.1,.73)
-    for(const n of [a+.4,-a-.4]) wheel(n,.59,.28,13.4,motionTime(s)*direction*8)
+    for(const n of [a+.4,-a-.4]) wheel(n,.59,.28,13.4,t.offset*direction*4)
     block(direction>0?-a-.05:a,b+.79,.51,.08,.23,.12,gold)
     local(0,-95,()=>{
       const label=tr(t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material)
@@ -365,6 +365,7 @@ function drawRegion(s,enqueue,sky) {
   }
   routeTrail(s)
   for(const t of s.network.trips) {
+    if(t.queued) continue
     const pose=tripPose(t)
     if(inDistrictView(pose.x,pose.y,180)) enqueue(pose.x+pose.y,()=>freightCar(s,t,pose))
   }

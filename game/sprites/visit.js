@@ -48,10 +48,12 @@ function visitWalk(s,bay) {
 // The shipyard receives visitors on the narrow quay. The southern plant faces the other street.
 function visitGate(id) {
   const [a,b]=sites[id].gate
-  if(id===9) return {bay:[a-9.68,19.86],door:[a-8.74,19.86,0],meet:[a-8.74,22.55,0],host:[a-9.89,22.55],vx:0,vy:1}
-  if(id===3) return {bay:[a+.05,b-.44],door:[a+.05,b+.52,0],meet:[a-2.08,b+.52,0],host:[a-1.95,b-.83],vx:-1,vy:0}
+  if(id===9) return {bay:[a-9.68,20.36],door:[a-8.74,20.36,0],meet:[a-8.74,22.55,0],host:[a-9.89,22.55],vx:0,vy:1}
+  if(id===3) return {bay:[a+.05,b-2.45],door:[a+.05,b-1.49,0],meet:[a-2.08,b-1.49,0],host:[a-1.95,b-2.84],vx:-1,vy:0}
   const end=id<=2?b-1.42:b-2.15
-  return {bay:[a-.43,b+.32],door:[a+.47,b+.32,0],meet:[a+.47,end,0],host:[a-.67,end+.11],vx:0,vy:-1}
+
+  // Keep the visitors' parking space next to the loading bay free for the duration of a meeting.
+  return {bay:[a+4.1,b-.3],door:[a+3.2,b-.3,0],meet:[a+3.2,end,0],host:[a+2.06,end+.11],vx:0,vy:-1}
 }
 
 // Follow the public roads, changing lanes on the return trip. Drive through the actual side gate.
@@ -155,12 +157,12 @@ function visitEase(f) {
   return (f<a?f*f/(2*a):f-a*.5)/(1-a)
 }
 
-function visitWhere(s) {
+function visitWhere(s,time=s.visit?.elapsed) {
   const v=s.visit
   if(!v) return null
   const g=visitGeometry(s,v),back=v.stage==='back'
   const {toCar,road,toDoor,total}=v.trip
-  const elapsed=v.stage==='meeting'?total:back?total-v.elapsed:v.elapsed
+  const elapsed=v.stage==='meeting'?total:back?total-time:time
   const home=elapsed<toCar
   if(!home&&elapsed<toCar+road) {
     const f=(elapsed-toCar)/road
@@ -192,18 +194,6 @@ function visitWhere(s) {
   pos.x+=(car.x-pos.x)*slide
   pos.y+=(car.y-pos.y)*slide
   return {...pos,car,stage,seat}
-}
-
-function visitLaneClear(s,x,y) {
-  const v=s.visit
-  if(!v) return true
-  const g=visitGeometry(s,v)
-  if(g.elapsed!==v.elapsed||g.stage!==v.stage) {
-    g.elapsed=v.elapsed
-    g.stage=v.stage
-    g.car=visitWhere(s).car
-  }
-  return Math.hypot(x-g.car.x,y-g.car.y)>2.47
 }
 
 // In the opposite view the same mudguards, glass and tyres carry a boot, red lights and a rear plate.

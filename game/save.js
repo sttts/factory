@@ -218,6 +218,18 @@ function validateDistrict(s,fail) {
   const stock=a=>Array.isArray(a)&&a.length===products.length&&a.every(natural)
   if(!stock(s.stock)||!Array.isArray(n.plants)||n.plants.length<foundingWorks||n.plants.length>=sites.length||!n.parts||!n.clients||
      !Array.isArray(n.routes)||!Array.isArray(n.trips)||!Array.isArray(n.upgrades)||!Number.isFinite(n.reputation)) fail()
+  if(n.traffic!==undefined) {
+    const road=n.traffic
+    if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>256) fail()
+    for(const car of road.cars) {
+      if(!car||!natural(car.lane)||!streetLanes[car.lane]||!Number.isFinite(car.p)||Math.abs(car.p)>130||
+         !Number.isFinite(car.speed)||car.speed<0||car.speed>streetLanes[car.lane].speed) fail()
+    }
+    for(const key of ['receipt','shipment','fire']) {
+      const hold=road[key]
+      if(hold!==undefined&&(!hold||!Number.isFinite(hold.event)||!Number.isFinite(hold.delay)||hold.delay<0)) fail()
+    }
+  }
   if(!n.upgrades.every(i=>natural(i)&&techProduct(i)===null&&techniques[i])) fail()
   if(!s.parcels.every(i=>natural(i)&&plots[i])||s.plots!==s.parcels.length||new Set(s.parcels).size!==s.plots) fail()
   for(const [key,qty] of Object.entries(n.parts)) {
@@ -244,8 +256,19 @@ function validateDistrict(s,fail) {
       if(list===n.trips) {
         const path=t.returning?itinerary(t.to,t.from):itinerary(t.from,t.to)
         if(!natural(t.qty)||t.qty<1||t.qty>vehicles[t.type].lot||!natural(t.leg)||t.leg>=path.length-1||
-           !Number.isFinite(t.offset)||t.offset<0||t.offset>tripPose(t).length||!Number.isFinite(t.wait)) fail()
+           !Number.isFinite(t.offset)||t.offset<0||t.offset>tripPose(t).length||!Number.isFinite(t.wait)||
+           t.queued!==undefined&&typeof t.queued!=='boolean') fail()
       }
+    }
+  }
+
+  // Old snapshots could have several trucks on the very same spot. Preserve each load and route.
+  if(!n.traffic&&n.trips.length>1) {
+    const placed=[]
+    for(const t of n.trips) if(!t.queued) {
+      const body=fleetBody(t)
+      if(placed.some(other=>roadOverlap(body,other,.1))) t.queued=true
+      else placed.push(body)
     }
   }
 }

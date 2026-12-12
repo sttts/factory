@@ -161,15 +161,10 @@ function flatbed() {
 
 // Unload by hoist. The suspended load arrives at the stockpile when its stock entry is booked.
 function receiving(s,enqueue,depthAt) {
+  const pose=receivingPosition(s)
+  if(!pose) return
   const order=s.purchase
-  const left=order?motionSeconds(order.arrives-s.time):0
-  const since=motionSeconds(s.time-s.lastReceipt)
-  if(!order&&since>4) return
-  const travel=order?Math.max(0,left-1.6):Math.max(0,since-.88)
-  if(travel>3.9) return
-  const dock=order?order.dock:s.unloadAt
-  const [x,bayY]=receivingBay(dock)
-  const y=bayY+travel*3.2
+  const {x,y,dock,left}=pose
   enqueue(depthAt(x,y),()=>{
     shade(x-.9,y-1.5,1.7,3.8)
     at(x,y,0,()=>{

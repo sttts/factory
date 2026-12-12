@@ -367,8 +367,7 @@ function drawYard(s,enqueue,sky) {
 
   const pickup=s.freight?.[0]
   if(pickup) {
-    const [gateX,y]=sideGate
-    const x=gateX+Math.max(0,3-pickup.elapsed,pickup.elapsed-6)**2*.91
+    const {x,y}=pickupPosition(s)
     enqueue(x+y,()=>{
       shade(x-1.6,y-.78,3.8,1.66)
       at(x,y,0,()=>{
@@ -378,9 +377,7 @@ function drawYard(s,enqueue,sky) {
       hitBox('order',x,y,-1,185,136,'Linie '+pickup.line,pickup.qty+' Stück · '+pickup.customer)
     })
   }
-  const departure=motionSeconds(s.time-s.lastShipment)
-  const [truckX,bayY]=shippingBay(s)
-  const truckY=bayY+(departure<5?Math.min(departure,5-departure)**2*1.9:0)
+  const {x:truckX,y:truckY,departure}=shippingPosition(s)
   receiving(s,enqueue,depthAt)
   enqueue(truckX+truckY,()=>{
     shade(truckX-.94,truckY-1.6,1.7,3.65)
@@ -401,8 +398,9 @@ function drawYard(s,enqueue,sky) {
     if(inDistrictView(pose.x+o.w/2,pose.y+o.d/2,232)) enqueue(depthAt(pose.x,pose.y)+(o.w+o.d)/2,()=>equipment(s,i,pose))
   }
   if(s.incident?.kind==='Feuer') {
-    const age=motionSeconds(s.time-s.incident.until+24)
-    enqueue(20+Math.max(0,5-age)**2*.66,()=>fireEngine(s,age))
+    const age=gateTime(s,'fire',s.incident.until-24)
+    const body=fireBody(age)
+    enqueue(body.x+body.y,()=>fireEngine(s,age,body))
   }
 }
 

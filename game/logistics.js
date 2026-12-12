@@ -5,6 +5,31 @@ const sideGate=[13.72,10.3,1.3]
 function shippingBay(s) { return [s.lift.dock?s.lift.dock+.9:2.94,11.94,1.4] }
 function receivingBay(dock) { return dock?[dock+.9,12.4,1.3]:[-3.48,8.7,1.3] }
 
+// The street and the renderer must agree on the trucks' positions, including reversing at the dock.
+function receivingPosition(s) {
+  const order=s.purchase
+  const left=order?motionSeconds(order.arrives-s.time):0
+  const since=gateTime(s,'receipt',s.lastReceipt)
+  if(!order&&since>4) return
+  const travel=order?Math.max(0,left-1.6):Math.max(0,since-.88)
+  if(travel>3.9) return
+  const dock=order?order.dock:s.unloadAt
+  const [x,bayY]=receivingBay(dock)
+  return {x,y:bayY+travel*3.2,dock,left}
+}
+function shippingPosition(s) {
+  const departure=gateTime(s,'shipment',s.lastShipment)
+  const [x,y]=shippingBay(s)
+  return {x,y:y+(departure<5?Math.min(departure,5-departure)**2*1.9:0),departure}
+}
+function pickupPosition(s,dt=0) {
+  const pickup=s.freight?.[0]
+  if(!pickup) return
+  const [x,y]=sideGate
+  const elapsed=pickup.elapsed+dt
+  return {x:x+Math.max(0,3-elapsed,elapsed-6)**2*.91,y}
+}
+
 function staffPoint(s,w) {
   if(!w) return officeDesk
   if(w.post===7) {

@@ -308,7 +308,12 @@ function fleetPanel(s) {
     group(button(busy?'Unterwegs':'Jetzt losschicken','drive',!!busy||!qty||s.money<price),
       button(route?'Linie einstellen':'Monatlich fahren','shuttle'))+
     (route?paragraph('Jeden Monat per '+vehicles[route.type].name+' bis zu '+vehicles[route.type].lot+' × '+products[route.material].material+', solange Vorrat und Platz reichen.'):'')+
-    n.trips.map((t,i)=>row(addresses[t.from].town+' → '+addresses[t.to].town+'<br><small>'+(t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material)+'</small>',button(following===t?'Folge Fahrt':'Mitfahren','track:'+i))).join('')+
+    n.trips.map((t,i)=>{
+      const cargo=t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material
+      const status=t.queued?cargo+' · '+tr('Wartet auf freien Weg'):cargo
+      return row(addresses[t.from].town+' → '+addresses[t.to].town+'<br><small>'+status+'</small>',
+        button(following===t?'Folge Fahrt':'Mitfahren','track:'+i))
+    }).join('')+
     group(link('Alle Werke','region'),button('Übersicht','wide'))
 }
 

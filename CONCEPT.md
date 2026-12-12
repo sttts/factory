@@ -106,6 +106,8 @@ Zwei Jahre vor den drei Eröffnungen berichtet die Zeitung vom Baubeginn. Auf de
 
 ### Das Industriegebiet wächst bis ans Wasser
 
+Auf den Straßen teilen sich Lieferwagen, Chefauto, Pkw und Fahrräder den Platz. Am Werkstor warten sie auf eine Lücke, an der Kreuzung auf Grün und eine freie Ausfahrt. Zwischen den Grünphasen lässt eine kurze Rotphase die Kreuzung frei werden. Mehrere Abfahrten ab demselben Tor warten im Werk aufeinander. Wer eine Fahrt verfolgt, sieht den Stau und kann die Verzögerung bis zum Empfänger nachvollziehen. Beim Laden eines Spielstands bleiben die Positionen und Ampelphasen erhalten.
+
 Vom Sägewerk kommt das Schnittholz für die Stuhlfabrik. Nebenan brummen Motorräder auf dem Prüfstand, Autos rollen aus der Montage und vor der Flugzeughalle dreht sich ein Propeller. Am Kai schweißt die Werft Anker & Kiel einen Küstenfrachter zusammen. Die sechs Betriebe ergänzen Walzwerk, Lackwerk und Motorenlieferant. Wer sie besucht, sieht, was sie bauen, wie die Teile entstehen und was eine Übernahme kosten würde. Die Betriebe verkaufen Fertigwaren vor Ort. Beim Einkauf kann der neue Eigentümer zwischen Zulieferern und eigenem Werksverkehr wählen.
 
 Ab 1960 kann die Bahn nach der Hebetechnik erforscht werden. Das Werk investiert in ein eigenes Ladegleis nördlich des Grundstücks. Der Güterzug kauft große Mengen günstiger ein und belegt dabei wertvollen Lagerplatz. Die Bestellung bindet Geld und reserviert Platz bis zum Entladen. Während die Lok rangiert, kann die Produktion noch stehen. Der Lkw bleibt für kleine Lose und kurze Fristen interessant.

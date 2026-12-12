@@ -284,7 +284,9 @@ function dispatchTrip(s,from,to,material,type) {
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate)
-  n.trips.push({from,to,material,qty,type,leg:0,offset:0,wait:loadingSeconds,returning:false})
+  const trip={from,to,material,qty,type,leg:0,offset:0,wait:loadingSeconds,returning:false}
+  if(!fleetSpace(s,trip)) trip.queued=true
+  n.trips.push(trip)
   announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.')
   return true
 }
@@ -293,16 +295,37 @@ function tripPose(t) {
   const points=t.returning?itinerary(t.to,t.from):itinerary(t.from,t.to)
   const [x,y]=points[t.leg],[a,b]=points[t.leg+1]
   const vx=Math.sign(a-x),vy=Math.sign(b-y)
-  return {x:x+vx*t.offset,y:y+vy*t.offset,vx,vy,length:Math.abs(a-x)+Math.abs(b-y),end:t.leg===points.length-2}
+  const length=Math.abs(a-x)+Math.abs(b-y)
+  let py=y+vy*t.offset
+
+  // Round the short right turn into a northern driveway. The tail stays on its own side of the road.
+  if(vx<0&&y===15.82) {
+    if(points[t.leg-1][1]<y) py-=1.1*Math.max(0,1-t.offset/2)**2
+    if(points[t.leg+2][1]<y) py-=1.1*Math.max(0,1-(length-t.offset)/2)**2
+  } else if(vy&&Math.max(y,b)===15.82) py-=1.1*(py-Math.min(y,b))/length
+  // A single-lane driveway belongs to one truck until the rear axle is clear of the gate.
+  let gate
+  if(!t.leg||t.leg===1&&t.offset<2.6) gate=t.returning?t.to:t.from
+  if(t.leg===points.length-2||t.leg===points.length-3&&length-t.offset<=turnDistance) gate=t.returning?t.from:t.to
+  return {x:x+vx*t.offset,y:py,vx,vy,length,end:t.leg===points.length-2,gate}
 }
 
-function drive(s,t,dt) {
+function drive(s,t,dt,road) {
+  if(t.queued) {
+    if(!fleetSpace(s,t)) return
+    delete t.queued
+    if(road) return
+  }
   if(t.wait>0) {
     t.wait-=dt
     return
   }
   const pose=tripPose(t)
-  const distance=Math.min(pose.length-t.offset,vehicles[t.type].speed*dt)
+  let distance=Math.min(pose.length-t.offset,vehicles[t.type].speed*dt)
+  if(road) {
+    distance=freeRoute(t,pose,distance,road)
+    if(!distance&&pose.length>t.offset) return
+  }
   if(t.offset+distance<pose.length-1e-8) {
     t.offset+=distance
     return
@@ -323,6 +346,7 @@ function drive(s,t,dt) {
   t.returning=true
   t.leg=0
   t.wait=1.5
+  if(road&&!fleetSpace(s,t)) t.queued=true
   announce(s,addresses[t.to].name+' hat '+t.qty+' × '+products[t.material].material+' erhalten.')
 }
 
@@ -429,8 +453,7 @@ function advanceNetwork(s,dt) {
     const issue=s.news[0]
     if(issue.month===s.month&&issue.finance) issue.finance.quotes=regionalQuotes(s)
   }
-  const seconds=motionSeconds(dt)
-  for(let i=n.trips.length-1;i>=0;i--) drive(s,n.trips[i],seconds)
+  advanceRoads(s,motionSeconds(dt))
 }
 function hasTech(s,id) {
   const product=techProduct(id)

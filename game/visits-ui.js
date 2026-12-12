@@ -129,7 +129,7 @@ function visitPanel(s) {
     const step=v.elapsed<start?'Zum Wagen':v.elapsed<start+road?directorCars[v.car].name:back?'Zum Büro':'Zum Empfang'
     return row(back?'Rückfahrt':'Hinfahrt',step)+meter(v.elapsed/total*100)+
       paragraph(back?site.name+' → Stammwerk':'Stammwerk → '+site.name)+
-      row(visitRoles[v.kind],secondsLeft(total-v.elapsed)+' s')+
+      row(visitRoles[v.kind],v.waiting?'Wartet auf freien Weg':secondsLeft(total-v.elapsed)+' s')+
       group(speed?'':button('Normaltempo','appointment:resume'),following===v?'':button('Mitfahren','appointment:follow'))
   }
   const terms=visitTerms(s)

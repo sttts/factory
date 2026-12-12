@@ -191,6 +191,7 @@ function operateLines(s,dt) {
 function handlePickups(s,dt) {
   const cargo=s.freight?.[0]
   if(!cargo||s.incident||s.strike) return
+  if((cargo.elapsed<3||cargo.elapsed+dt>6)&&gateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)))) return
   cargo.elapsed+=dt
   if(cargo.elapsed<9) return
   const late=!cargo.spot&&s.month>cargo.due

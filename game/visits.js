@@ -41,7 +41,16 @@ function beginVisit(s,id,kind) {
 function advanceVisits(s,dt) {
   const v=s.visit
   if(!v||v.stage==='meeting'||s.lost) return null
-  v.elapsed=Math.min(v.trip.total,v.elapsed+dt)
+  const elapsed=Math.min(v.trip.total,v.elapsed+dt)
+  if(s.network.traffic&&typeof visitWhere==='function') {
+    const car=directorBody(s),next=directorBody(s,elapsed)
+    if((next.x!==car.x||next.y!==car.y)&&gateBlocked(s,'visit',next,car)) {
+      v.waiting=true
+      return null
+    }
+    if(v.waiting) delete v.waiting
+  }
+  v.elapsed=elapsed
   if(v.elapsed<v.trip.total) return null
   if(v.stage==='back') {
     s.visit=null

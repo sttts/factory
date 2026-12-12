@@ -58,6 +58,10 @@ def check(engine):
         page.wait_for_function("typeof state!=='undefined' && state.visit?.stage==='out'")
         assert js("!speed && visitWhere(state).stage==='road'")
         run(js('state.visit.trip.total-state.visit.elapsed+.2'))
+        for _ in range(25):
+            if js("state.visit.stage==='meeting'"):
+                break
+            run(1)
         assert js("state.visit.stage==='meeting' && receivingDirector(state,1)")
         page.keyboard.press('Escape')
         assert js("decisionDesk.open && decisionDesk.classList.contains('waiting')")
@@ -69,7 +73,16 @@ def check(engine):
         assert js("decisionDesk.open && !decisionDesk.classList.contains('waiting')")
         click('return')
         assert js('!decisionDesk.open')
-        run(js('state.visit.trip.total+.3'))
+        # A red light freezes travel progress. The dialog must explain the wait and the return must finish.
+        waited = False
+        for _ in range(50):
+            run(1)
+            if not js("!!state.visit"):
+                break
+            if js("state.visit.waiting"):
+                assert js("document.getElementById('win-visit').innerText.includes('Wartet auf freien Weg')")
+                waited = True
+        assert waited
         assert js("!state.visit && !document.getElementById('win-visit')")
         assert not errors, errors[:2]
         print(engine.name, 'visits OK')

@@ -1,0 +1,255 @@
+'use strict'
+
+// Public roads run from -130 to +130. Keep moving vehicles in world coordinates even off camera.
+const streetLanes=[
+  {fixed:17.25,vertical:false,start:.28,speed:2.35,spacing:33},
+  {fixed:16.75,vertical:true,start:-2.72,speed:2.35,spacing:33},
+  {fixed:18.19,vertical:false,start:-7,speed:1.72,spacing:48}
+]
+const turnDistance=3.65
+const crossroads={x:17.5,y:16.72,w:2.52,d:2.88}
+
+// Each direction gets five seconds of green, one of amber and two for clearing the junction.
+function signalAt(seconds,vertical) {
+  const phase=(seconds+1+(vertical?8:0))%16
+  return phase<5?'green':phase<6?'amber':'red'
+}
+
+// Half-extents follow the long axis. Keep the clearance between lanes smaller than the lane divider.
+function roadBody(x,y,vertical,length,width) {
+  return {x,y,w:(vertical?width:length)/2,d:(vertical?length:width)/2}
+}
+function roadOverlap(a,b,gap=0) {
+  return Math.abs(a.x-b.x)<a.w+b.w+gap&&Math.abs(a.y-b.y)<a.d+b.d+gap
+}
+function streetBody(car,modern) {
+  const {fixed,vertical}=streetLanes[car.lane]
+  const bike=car.lane===2
+  return roadBody(vertical?fixed:car.p,vertical?car.p:fixed,vertical,bike?1.8:modern?2.88:2.52,bike?.46:1.2)
+}
+function fleetBody(t,pose=tripPose(t)) {
+  const body=roadBody(pose.x,pose.y,!!pose.vy,t.type?3.28:2.46,1.18)
+  body.trip=t
+  body.gate=pose.gate
+  return body
+}
+
+// Keep the full swing of a turning lorry free until its rear wheels have cleared the stop line.
+function cornerSpace(t) {
+  const pose=tripPose(t),left=pose.length-t.offset
+  if(pose.end||left>turnDistance) return
+  const corner=fleetBody(t,tripPose({...t,leg:t.leg+1,offset:0}))
+  corner.turn=true
+  if(roadOverlap(corner,crossroads)&&!roadOverlap(fleetBody(t,pose),crossroads,-.00001)) return
+  return corner
+}
+
+// Stop at the near edge, and let a vehicle already inside leave even after its light changes.
+function stopDistance(body,vx,vy,seconds,others) {
+  const vertical=!!vy
+  const gap=vertical?(crossroads.y-body.y)*vy-crossroads.d-body.d:
+    (crossroads.x-body.x)*vx-crossroads.w-body.w
+  if(gap<-.00001||gap>4||Math.abs(vertical?body.x-crossroads.x:body.y-crossroads.y)>2) return Infinity
+  if(signalAt(seconds,vertical)!=='green') return Math.max(0,gap)
+
+  // Don't enter on green when the tail of the queue would leave us blocking the crossing.
+  const exit=vertical?{...body,y:crossroads.y+vy*(crossroads.d+body.d)}:
+    {...body,x:crossroads.x+vx*(crossroads.w+body.w)}
+  for(const other of others) {
+    if(other===body) continue
+    if(roadOverlap(exit,other,.1)||!other.turn&&roadOverlap(other,crossroads,-.001)&&(other.d>other.w)!==vertical) return Math.max(0,gap)
+  }
+  return Infinity
+}
+
+// Older saves had decorative traffic only. Seed those same road positions once, without consuming market randomness.
+function initialTraffic(seconds,modern,others=[]) {
+  const cars=[]
+  for(const [lane,route] of streetLanes.entries()) {
+    const start=route.start+seconds*route.speed
+    const first=start-Math.floor((start+126)/route.spacing)*route.spacing
+    for(let p=first;p<126;p+=route.spacing) {
+      const car={lane,p,speed:route.speed}
+      const body=streetBody(car,modern)
+      if(others.some(other=>roadOverlap(body,other,.14))) continue
+      if(roadOverlap(body,crossroads)&&others.some(other=>roadOverlap(other,crossroads))) continue
+      cars.push(car)
+      others.push(body)
+    }
+  }
+  return {seconds,cars}
+}
+
+function sameGate(body,other) {
+  return !other.turn&&body.gate!==undefined&&body.gate===other.gate
+}
+
+// A loading vehicle occupies its bay before it starts moving. A second departure queues inside the depot.
+function fleetSpace(s,t) {
+  const body=fleetBody(t),turn=cornerSpace(t)
+  const blocked=b=>sameGate(body,b)||roadOverlap(body,b,.1)||turn&&roadOverlap(turn,b,.1)
+  return !roadUsers(s).some(b=>b.trip!==t&&blocked(b))
+}
+
+// Check the footprint on both sides of a turn, including the first leg of the empty return.
+function freeRoute(t,pose,distance,road) {
+  const {bodies,seconds}=road
+  const body=bodies.find(b=>b.trip===t)
+  distance=Math.min(distance,stopDistance(body,pose.vx,pose.vy,seconds,bodies))
+  const proposed={...t,offset:t.offset+distance}
+  const next=fleetBody(proposed),corner=cornerSpace(proposed)
+  for(const other of bodies) {
+    if(other.trip===t) continue
+    if(sameGate(next,other)||corner&&roadOverlap(corner,other,.04)) return 0
+    if(!roadOverlap(next,other,.1)) continue
+    if(!roadOverlap(body,other,.1)||(other.x-body.x)*pose.vx+(other.y-body.y)*pose.vy>=0) return 0
+  }
+  return distance
+}
+
+// Use the very same poses for collision checks and painting, including vehicles reversing out of a bay.
+function deliveryBody(pose) {return roadBody(pose.x,pose.y,true,4.3,1.92)}
+function shipmentBody(pose) {return roadBody(pose.x,pose.y,true,3.98,2.1)}
+function pickupBody(pose) {return roadBody(pose.x,pose.y,false,3.98,1.82)}
+function fireBody(age) {return roadBody(9.48+Math.max(0,5-age)**2*.66,12.35,false,3.68,1.45)}
+function directorBody(s,elapsed) {
+  const {x,y,vx,vy}=visitWhere(s,elapsed).car
+  const vertical=Math.abs(vy)>Math.abs(vx),length=s.visit.car<2?2.52:3.18
+  const body=roadBody(x,y,vertical,length,1.23)
+
+  // A visitor crosses both lanes at the far driveway. Keep the whole turn clear until the car is parked.
+  const [a,b]=visitGate(s.visit.id).bay
+  if(s.visit.id!==3&&Math.abs(x-a)<1.9&&Math.abs(y-b)>.001) {
+    body.corner={x:a,y:16.7,w:2.45,d:2.14,turn:true}
+  }
+  return body
+}
+function roadOccupants(s,skip) {
+  const bodies=[]
+  for(const t of s.network.trips) if(!t.queued) bodies.push(fleetBody(t))
+  const delivery=receivingPosition(s)
+  if(delivery&&skip!=='receipt') bodies.push(deliveryBody(delivery))
+  if(skip!=='shipment') bodies.push(shipmentBody(shippingPosition(s)))
+  const pickup=pickupPosition(s)
+  if(pickup&&skip!=='pickup') bodies.push(pickupBody(pickup))
+  if(s.incident?.kind==='Feuer'&&skip!=='fire') bodies.push(fireBody(gateTime(s,'fire',s.incident.until-24)))
+  if(s.visit&&typeof visitWhere==='function'&&skip!=='visit') bodies.push(directorBody(s))
+  return bodies
+}
+
+// Traffic can delay a manoeuvre without rewriting a completed sale, receipt or incident.
+function gateTime(s,key,event) {
+  const hold=s.network.traffic?.[key]
+  return motionSeconds(s.time-event)-(hold?.event===event?hold.delay:0)
+}
+function roadUsers(s,key,includeCars=true) {
+  const others=roadOccupants(s,key)
+  for(let i=others.length-1;i>=0;i--) {
+    const body=others[i],corner=body.trip?cornerSpace(body.trip):body.corner
+    if(corner) others.push(corner)
+  }
+  if(includeCars) for(const car of s.network.traffic?.cars||[]) others.push(streetBody(car,year(s)>=1980))
+  return others
+}
+function gateBlocked(s,key,next,current) {
+  const traffic=s.network.traffic
+  if(!traffic) return false
+  const others=roadUsers(s,key)
+  if(current) {
+    const dx=next.x-current.x,dy=next.y-current.y
+    const vertical=Math.abs(dy)>Math.abs(dx)
+    const stop=stopDistance(current,vertical?0:Math.sign(dx),vertical?Math.sign(dy):0,traffic.seconds,others)
+    if(Math.max(Math.abs(dx),Math.abs(dy))>stop) return true
+  }
+
+  // Leave extra room when crossing a road from the yard, so through traffic can still pass.
+  const clearance=current?next:next.d>next.w?{...next,d:next.d+.16}:{...next,w:next.w+.16}
+  return others.some(body=>roadOverlap(body,clearance,.06)||next.corner&&roadOverlap(body,next.corner,.06))
+}
+
+function advanceGates(s,dt) {
+  const traffic=s.network.traffic
+  function hold(key,event) {
+    if(traffic[key]?.event!==event) traffic[key]={event,delay:0}
+    traffic[key].delay+=dt
+  }
+  const delivery=receivingPosition(s)
+  if(delivery&&delivery.y>13&&gateBlocked(s,'receipt',deliveryBody(delivery))) {
+    if(s.purchase) s.purchase.arrives+=dt/secondsPerDay
+    else hold('receipt',s.lastReceipt)
+  }
+  const truck=shippingPosition(s)
+  if(truck.departure<5&&gateBlocked(s,'shipment',shipmentBody(truck))) hold('shipment',s.lastShipment)
+  if(s.incident?.kind==='Feuer') {
+    const event=s.incident.until-24,age=gateTime(s,'fire',event)
+    if(age<5&&gateBlocked(s,'fire',fireBody(age))) hold('fire',event)
+  }
+}
+
+function streetGap(body,vertical,seconds,bodies,count,leader) {
+  let gap=stopDistance(body,vertical?0:1,vertical?1:0,seconds,bodies)
+
+  // On the long straight runs only the next car on this lane can slow us down.
+  if(leader) gap=Math.min(gap,vertical?leader.y-body.y-2*body.d-.42:leader.x-body.x-2*body.w-.42)
+  for(let i=0;i<count;i++) {
+    const other=bodies[i]
+    const dx=other.x-body.x,dy=other.y-body.y
+    if(vertical) {
+      if(dy<=0||dy>9||Math.abs(dx)>=other.w+body.w+.08) continue
+      gap=Math.min(gap,dy-body.d-other.d-.42)
+    } else {
+      if(dx<=0||dx>9||Math.abs(dy)>=other.d+body.d+.08) continue
+      gap=Math.min(gap,dx-body.w-other.w-.42)
+    }
+  }
+  return Math.max(0,gap)
+}
+
+function moveStreetCars(traffic,bodies,dt,modern) {
+  const {cars,seconds}=traffic
+  const first=bodies.length
+  for(const car of cars) bodies.push(streetBody(car,modern))
+  const leaders=[]
+  for(let i=cars.length-1;i>=0;i--) {
+    const car=cars[i],route=streetLanes[car.lane],body=bodies[first+i]
+    const space=streetGap(body,route.vertical,seconds,bodies,first,leaders[car.lane])
+    leaders[car.lane]=body
+    const limit=Math.min(route.speed,Math.sqrt(4*space))
+    car.speed=Math.min(limit,car.speed+dt*1.65)
+    const distance=Math.min(space,car.speed*dt)
+    car.p+=distance
+    if(route.vertical) body.y=car.p
+    else body.x=car.p
+  }
+
+  // Spawn and retire at the map boundary, never at the edge of the viewport.
+  for(let i=cars.length-1;i>=0;i--) if(cars[i].p>126) cars.splice(i,1)
+  for(let lane=0;lane<streetLanes.length;lane++) {
+    const route=streetLanes[lane]
+    const lead=cars.find(c=>c.lane===lane)
+    if(!lead||lead.p>=route.spacing-126) cars.unshift({lane,p:lead?lead.p-route.spacing:-126,speed:route.speed})
+  }
+}
+
+function advanceRoads(s,dt) {
+  const n=s.network,seconds=motionTime(s),modern=year(s)>=1980
+  if(n.traffic) advanceGates(s,dt)
+  const bodies=roadUsers(s,undefined,false)
+  const traffic=n.traffic??=initialTraffic(seconds-dt,modern,bodies.slice())
+  traffic.seconds=seconds
+  moveStreetCars(traffic,bodies,dt,modern)
+  if(!n.trips.length) return
+
+  // Earliest dispatch gets the first free slot. Later drivers see its new position in the same tick.
+  const road={bodies,seconds}
+  for(const t of n.trips.slice()) {
+    const body=bodies.find(b=>b.trip===t)
+    drive(s,t,dt,road)
+    if(!t.queued&&n.trips.includes(t)) {
+      if(body) Object.assign(body,fleetBody(t))
+      else bodies.push(fleetBody(t))
+      const corner=cornerSpace(t)
+      if(corner) bodies.push(corner)
+    }
+  }
+}

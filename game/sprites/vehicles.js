@@ -167,29 +167,118 @@ function motor(period,colors,spin) {
   })
 }
 
-// Repeat traffic beyond the viewport so a car never jumps between the ends of a road on screen.
-function traffic(t,period,enqueue,s) {
-  const interval=33/2.35
-  function lane(fixed,alongY,offset,speed,spacing,paint) {
-    const center=camera.u/dx*(alongY?-1:1)+fixed
-    const radius=(camera.width/(2*camera.scale)+112)/dx
-    const position=offset+(t*speed)%spacing
-    const first=Math.ceil((center-radius-position)/spacing)
-    for(let p=position+first*spacing;p<=center+radius;p+=spacing) {
-      const x=alongY?fixed:p,y=alongY?p:fixed
-      if(Math.abs((x+y)*dy-camera.v)>camera.height/(2*camera.scale)+112) continue
-      if(s?.visit&&!visitLaneClear(s,x,y)) continue
-      enqueue(x+y,()=>at(x,y,0,()=>{
-        if(alongY) ctx.scale(-1,1)
-        paint(p)
-      }))
+// The long side of each housing is perpendicular to its lane. Mirror the whole assembly on the other road.
+const lightColors={red:'#ff3925',amber:'#ffb500',green:'#00f68b'}
+function signalGlow(x,y,r,color,alpha) {
+  const g=ctx.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,color+alpha)
+  g.addColorStop(.42,color+'64')
+  g.addColorStop(1,color+'00')
+  dot(x,y,r,g,null)
+}
+
+function signalHead(signal,rear) {
+  const color=lightColors[signal],h=signal==='red'?-16:signal==='green'?16:0
+
+  // From behind, the beam leaves the hoods towards approaching drivers. The back plate stays opaque.
+  if(rear) {
+    local(-13,h-2,()=>{
+      ctx.rotate(.43)
+      ctx.scale(1,.62)
+      signalGlow(-15,0,45,color,'ef')
+    })
+    for(const y of [-16,0,16]) {
+      const lit=h===y
+      poly([-12,y-8,-22,y-12,-26,y-10,-26,y-3,-14,y+3],lit?color:'#314654',ink,1.35)
+      line([-26,y-10,-21,y-13,-13,y-9],'#536776',2)
     }
   }
 
-  // The two lanes are offset in time at the intersection. Mirror only the local vehicle.
-  lane(17.25,false,.28,2.35,33,p=>motor(period,['#a0d4da','#418995','#296176'],p*unit/14))
-  lane(16.75,true,-2.72,2.35,33,p=>motor(period,['#f4af84','#b3392c','#812627'],p*unit/14))
-  lane(15.46,false,-7,1.72,2*interval*1.72,cyclist)
+  // Enamel top, shaded side and a brass seam around the cast housing.
+  poly([-16,-24,5,-36,16,-30,-5,-18],'#75909b',ink,1.6)
+  poly([-16,-24,-5,-18,-5,36,-16,30],gradient(-16,0,-5,0,'#3e5964','#253743'),ink,1.6)
+  line([-14,-20,-14,28,-7,32],rear?color:'#b9c9b8',1.25)
+  local(5,3,()=>{
+    ctx.transform(dx/unit,-.5,0,1,0,0)
+    rect(-12,-27,24,54,rear?'#405b63':'#ffce70',ink,1.8,4)
+    rect(-9.5,-24.5,19,49,rear?'#324950':'#20313a',ink,1.2,3)
+    if(rear) {
+      for(const y of [-21,21]) for(const x of [-6.5,6.5]) dot(x,y,1.15,'#afc0bb',ink,.65)
+      for(const y of [-14,-10,-6,6,10,14]) line([-5,y,5,y],'#1b303a',2)
+      rect(-6,-2,12,4,'#e5af55',ink,.75,1)
+      return
+    }
+    for(const [y,tint] of [[-16,'#632d34'],[0,'#614a24'],[16,'#154b45']]) {
+      const lit=y===h
+      dot(0,y,7.5,'#10252c',ink,1.2)
+      dot(0,y,6.1,lit?color:gradient(-4,y-4,2,y+5,tint,'#13232b'),null)
+      if(lit) {
+        signalGlow(0,y,17,color,'be')
+        dot(0,y,4.6,gradient(0,y-5,0,y+6,'#ffffce',color),null)
+        dot(-1.5,y-2,1.9,'#ffffff',null)
+      }
+      poly([-7,y-4,-5,y-8,5,y-8,9,y-4,8,y-2,4,y-5,-4,y-5],'#486069','#0d2029',1)
+      line([-5,y-7,4,y-7,8,y-4],'#9fb5b9',1)
+    }
+  })
+  if(rear) {
+    signalGlow(-20,h-5,21,color,'e0')
+    line([-24,h-8,-24,h-4,-20,h-2],'#fffcc9',1.5)
+  }
+}
+
+function junctionLights(t,enqueue) {
+  if(!inDistrictView(crossroads.x,crossroads.y,350)) return
+  for(const [x,y,vertical] of [[15.69,18.79,false],[19.31,14.68,false],[15.69,14.68,true],[19.31,18.79,true]]) {
+    const signal=signalAt(t,vertical)
+    const side=vertical?Math.sign(y-crossroads.y):Math.sign(x-crossroads.x)
+    const stop=vertical?crossroads.y+side*crossroads.d:crossroads.x+side*crossroads.w
+    if(vertical) tile(side<0?16.1:17.56,stop,.02,1.31,.1,'#fff2ca',null)
+    else tile(stop,side<0?16.54:15.09,.02,.1,side<0?1.92:1.33,'#fff2ca',null)
+
+    // The light reflected on the asphalt belongs below the vehicles and follows the stop bar.
+    const lane=vertical?17.5+side*.73:16.5-side*.73
+    at(vertical?lane:stop,vertical?stop:lane,.03,()=>{
+      ctx.scale(1,.51)
+      ctx.globalAlpha*=.55
+      signalGlow(0,0,32,lightColors[signal],'bb')
+    })
+    enqueue(x+y,()=>at(x,y,0,()=>{
+      oval(0,0,12,5,'#18243155',null)
+      oval(0,-2,7,3.8,'#46555c',ink,1.4)
+      line([0,-3,0,-66],ink,5)
+      line([-1,-5,-1,-64],'#a2b3ad',2)
+      rect(-5,-19,10,15,'#364551',ink,1,2)
+      line([-4,-16,4,-16],'#ffd464',3)
+      line([-4,-10,4,-10],'#ffd464',3)
+      if(vertical) ctx.scale(-1,1)
+      local(0,-77,()=>cached('signal-'+side+'-'+signal,-80,-70,116,132,()=>signalHead(signal,side<0),2))
+    }))
+  }
+}
+
+// The cycle lane continues across the junction. Leave the cross street's markings visible between dashes.
+function cycleLane() {
+  const y=streetLanes[2].fixed-.29
+  tile(-130,y,.012,146,.58,'#b87656','#f3d9a6',1.3)
+  tile(19,y,.012,111,.58,'#b87656','#f3d9a6',1.3)
+  for(let i=0;i<6;i++) tile(16.06+i*.5,y,.012,.34,.58,'#c781639f',null)
+}
+
+function traffic(t,period,enqueue,s) {
+  cycleLane()
+  junctionLights(t,enqueue)
+  const saved=s.network.traffic
+  const road=saved?.seconds===t?saved:initialTraffic(t,period>=1980,roadOccupants(s))
+  for(const car of road.cars) {
+    const {x,y}=streetBody(car,period>=1980)
+    if(!inDistrictView(x,y,112)) continue
+    enqueue(x+y,()=>at(x,y,0,()=>{
+      if(car.lane===2) return cyclist(car.p)
+      if(car.lane===1) ctx.scale(-1,1)
+      motor(period,car.lane===1?['#f4af84','#b3392c','#812627']:['#a0d4da','#418995','#296176'],car.p*unit/14)
+    }))
+  }
 }
 
 // Pedals, knees and spokes move together, so the cyclist coasts through the gate.
@@ -221,9 +310,8 @@ function cyclist(x) {
 }
 
 // The emergency crew arrives through the side gate with a rotating beacon and a ladder.
-function fireEngine(s,age) {
-  const x=7.65+Math.max(0,5-age)**2*.66
-  const y=10.88
+function fireEngine(s,age,body) {
+  const x=body.x-1.83,y=body.y-.7
   shade(x,y,3.8,1.52)
   block(x,y,.23,3.65,1.4,.51,red)
   block(x+.15,y+.06,.74,1.14,1.26,.62,['#dbf3ee','#6194a0','#46828f'])

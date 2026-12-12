@@ -1,0 +1,103 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+
+// Check actual occupied ground at every tick, independently of sprite order or the camera.
+const checkRoad=`
+  function checkRoad(s) {
+    const bodies=roadOccupants(s)
+    for(const car of s.network.traffic.cars) bodies.push(streetBody(car,year(s)>=1980))
+    for(let i=0;i<bodies.length;i++) for(let j=0;j<i;j++) {
+      const a=bodies[i],b=bodies[j]
+      if(roadOverlap(a,b)) throw Error('Collision at '+motionTime(s)+' '+JSON.stringify([a,b]))
+    }
+  }
+`
+const fleet=`
+  s.money=100000
+  for(const p of s.network.plants) {
+    p.owned=true
+    p.stock.fill(0)
+    p.stock[0]=40
+    p.open=false
+  }
+  s.stock[0]=40
+  for(const [a,b,type] of [[1,0,0],[1,2,1],[2,1,1],[0,2,1],[3,0,0],[0,3,1],[3,2,1],[5,6,1],[4,2,0]]) {
+    if(!dispatchTrip(s,a,b,0,type)) throw Error('Dispatch failed')
+  }
+`
+
+test('red and amber hold traffic at the line, green requires a clear junction and exit',()=>{
+  const results=model(`
+    const car=streetBody({lane:0,p:0},false)
+    car.x=crossroads.x-crossroads.w-car.w
+    const cross=streetBody({lane:1,p:16},false),blocked=streetBody({lane:0,p:21},false)
+    const stop=(sec,others=[])=>stopDistance(car,1,0,sec,others)<.001
+    const held=[stop(4),stop(7),stop(1,[cross]),stop(1,[blocked]),stop(1)]
+    car.x+=.1
+    ;[...held,stop(7),signalAt(6,false),signalAt(6,true),signalAt(8,true)]
+  `)
+  assert.deepEqual([...results],[true,true,true,true,false,false,'red','red','green'])
+})
+
+test('queued departures, turning trucks and a director visit share space and all return',()=>{
+  const results=model(checkRoad+`
+    let s=startShift()
+    ${fleet}
+    const queued=s.network.trips.filter(t=>t.queued).length
+    beginVisit(s,1,'buy')
+    let met=false
+    const passed=[0,0,0]
+    for(let i=0;i<60*180;i++) {
+      tick(s,step/secondsPerDay)
+      if(s.visit?.stage==='meeting') met=returnFromVisit(s)
+      if(i===540) s=deserialize(serialize(s))
+      checkRoad(s)
+      for(const car of s.network.traffic.cars) {
+        if(car.p>=20&&car.p-20<car.speed*step) passed[car.lane]++
+      }
+    }
+    ;[queued>0,met,!s.visit,s.network.mileage,s.network.trips.length,passed.every(n=>n>1)]
+  `,['sprites/visit'])
+  assert.deepEqual([...results],[true,true,true,9,0,true])
+})
+
+test('loading bay manoeuvres and ordinary traffic yield to one another over a full game year',()=>{
+  const results=model(checkRoad+`
+    const s=startShift()
+    s.money=100000
+    buildDoor(s,6)
+    for(let i=0;i<60*730;i++) {
+      tick(s,step/secondsPerDay)
+      checkRoad(s)
+    }
+    ;[s.month>=12,s.lastReceipt>0,s.lastShipment>0]
+  `)
+  assert.deepEqual([...results],[true,true,true])
+})
+
+test('older overlapping loads keep their goods, and a modern traffic queue resumes identically',()=>{
+  const results=model(checkRoad+`
+    let s=startShift()
+    s.time=12000
+    s.month=400
+    s.purchase=null
+    ${fleet}
+    for(const t of s.network.trips) delete t.queued
+    s=deserialize(serialize(s))
+    const deferred=s.network.trips.some(t=>t.queued)
+    for(let i=0;i<60*6;i++) tick(s,step/secondsPerDay)
+    const copy=deserialize(serialize(s))
+    for(let i=0;i<60*175;i++) {
+      tick(s,step/secondsPerDay)
+      if(i<300) tick(copy,step/secondsPerDay)
+      if(i===299&&serialize(s)!==serialize(copy)) throw Error('Traffic diverged on reload')
+      checkRoad(s)
+    }
+    copy.network.traffic.cars[0].lane=9
+    let invalid=false
+    try {deserialize(serialize(copy))} catch {invalid=true}
+    ;[deferred,s.network.mileage,s.network.trips.length,invalid]
+  `)
+  assert.deepEqual([...results],[true,9,0,true])
+})
