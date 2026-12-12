@@ -53,6 +53,11 @@ def check_deals(page):
     page.locator('#win-land [data-action="raiseLot:100"]').click()
     assert 'Führend' in auction.inner_text() and auction.locator('b').inner_text() == '0:40'
     assert js('state.money===1000 && state.network.auction.price===280')
+
+    # The land tool owns the map until the player returns to the business strip.
+    assert js("$('footer').inert")
+    page.locator('#win-land [data-action=close]').click()
+    assert not js("$('footer').inert")
     for key in ['lab', 'purchase', 'order']:
         page.locator('#earlierDeals').click()
         page.wait_for_function(in_view, arg=key)
