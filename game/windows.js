@@ -641,7 +641,7 @@ function arrangeDesk() {
   const tools=$('#tools')
   let left=tools.offsetLeft+tools.offsetWidth+8,hidden=false
   for(const win of wins.reverse()) {
-    hidden||=win!==wins[0]&&left+win.offsetWidth+8>area.clientWidth
+    hidden||=win!==wins[0]&&(wins[0].classList.contains('flow-view')||left+win.offsetWidth+8>area.clientWidth)
     win.classList.toggle('stowed',hidden)
     if(hidden) continue
     const room=area.clientWidth-win.offsetWidth
@@ -736,7 +736,8 @@ function refreshPanel(win) {
   if(win.classList.contains('stowed')||win===pressedPanel) return
   const route=win.upgradeGoal===undefined?'':upgradePath(state,win.upgradeGoal)
   const reviewing=win.saleTarget&&win.saleTarget===selected&&state.objects.includes(selected)
-  const text=reviewing?saleReview(state,selected):route+panelText(win.dataset.kind,state)
+  const key=win===panels.lastElementChild&&inspectedMachine(state,win)?flowKey():''
+  const text=reviewing?saleReview(state,selected):key+route+panelText(win.dataset.kind,state)
   if(text===win.lastText) return
   const content=win.querySelector('.content')
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null

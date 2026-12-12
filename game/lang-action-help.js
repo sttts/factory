@@ -15,6 +15,7 @@ function registerDialogHelp(rows) {
 }
 
 registerDialogHelp(`
+flowFit|Zeigt die Produktionskette in der Halle. Klicke ein Schild an, um die Station zu öffnen.|Fit the chain in the hall. Select a label to inspect the station.|Cadre la chaîne dans l’usine. Sélectionne une étiquette pour ouvrir le poste.|Inquadra la filiera. Seleziona un’etichetta per aprire la postazione.|Encuadra la cadena en la fábrica. Pulsa una etiqueta para abrir su estación.|工場全体の生産の流れを表示します。ラベルを選ぶとその工程を開きます。|在厂房中查看生产流程。点击标签可打开对应工位。
 showMachine|Öffnet die Maschine für diesen Arbeitsschritt und zeigt ihren Standort.|Show the machine for this step and its location.|Ouvre la machine de cette étape et montre son emplacement.|Apri la macchina per questa fase e mostra dove si trova.|Abre la máquina de este paso y muestra dónde está.|この工程の機械とその場所を表示します。|打开该工序的机器并显示位置。
 supplyFor|Öffnet den Einkauf für das Material dieser Linie.|Open purchasing for this line’s material.|Ouvre les achats de matière pour cette ligne.|Apri gli acquisti del materiale per questa linea.|Abre las compras del material de esta línea.|このラインの材料の仕入れ画面を開きます。|打开该生产线的原料采购页面。
 reviewSale|Zeigt den Restwert. Erst die Bestätigung entfernt das Objekt aus dem Werk.|Check the resale value. Only confirmation removes the object.|Vérifiez la valeur de revente. Seule la confirmation retire cet objet.|Verifica il valore di rivendita. Solo la conferma rimuove l’oggetto.|Consulta el valor de reventa. Solo se retira el objeto cuando confirmas.|売却額を表示します。確定すると工場から撤去されます。|查看残值，确认后才移除该设施。

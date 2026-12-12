@@ -253,7 +253,7 @@ function drawFactory(s) {
     incidents(s)
   }
   paintWeather(s,sky)
-  if(onsite&&!building) conversation(s)
+  if(onsite&&!building&&!drawMachineFlow(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
 }
@@ -423,6 +423,7 @@ function drawDoorSites(s) {
 let speed=1, last=0, remaining=0
 function render(s,now=performance.now()) {
   const c=camera
+  frameMachine(s)
   projectCamera()
   const ratio=world.width/c.width
   setup(world.getContext('2d',{alpha:false}))
