@@ -103,6 +103,20 @@ def check(engine):
         page.locator('#orderPlan').click()
         assert js("state.money===434 && state.lines.length===1")
         page.locator('#win-object [data-action=close]').click()
+
+        # A new draft reflects the current year and research, even with no change in land holdings.
+        js("state=startShift(state.identity);updateUI(true)")
+        page.locator('#planToggle').click()
+        join = page.locator('.matrix [data-plan=join]')
+        assert join.is_disabled() and 'Biegen und Fügen' in join.inner_text()
+        assert not page.locator('.matrix [data-plan=coat]').count()
+        page.keyboard.press('Escape')
+        js('state.month=2;state.skills.push(1);updateUI(true)')
+        page.locator('#planToggle').click()
+        assert join.is_enabled() and page.locator('.matrix [data-plan=coat]').is_disabled()
+        page.keyboard.press('Escape')
+        assert not js('floorPlan')
+
         # The original tables are real, selectable fixtures, even before buying another line.
         js("state=startShift(state.identity);setSpeed(1);updateUI(true)")
         page.locator('#planToggle').click()
@@ -131,6 +145,21 @@ def check(engine):
         page.locator('[data-edit=move]').click()
         page.mouse.click(*point(7, 7))
         assert js("state.time") == frozen
+
+        # Undo a connector pin before touching previous edits. Escape protects the unfinished refit.
+        page.locator('.matrix [data-plan=fan]').click()
+        page.mouse.click(*point(1, 2))
+        assert js("project.positions.length===1")
+        page.keyboard.press('Control+z')
+        assert js("!project.positions.length && worksite().fittings[1].y===7")
+        page.keyboard.press('Escape')
+        assert js("!building && floorPlan.history.length===1")
+        page.locator('[data-edit=remove]').click()
+        page.keyboard.press('Escape')
+        assert js("floorPlan.mode==='select' && !floorPlan.confirmExit")
+        page.keyboard.press('Escape')
+        page.locator('[data-edit=resume]').click()
+        assert js("worksite().fittings[1].y===7 && state.fittings[1].y===5")
         page.locator('[data-edit=compare]').click()
         page.locator('.projection').wait_for(timeout=15000)
         capture('comparison')
@@ -146,6 +175,16 @@ def check(engine):
         page.locator('.matrix [data-plan=tree]').click()
         page.mouse.click(*point(2, 1))
         assert js('floorPlan.result.issue && state.money===193')
+
+        # Locate a conflict after panning away. Both the affected tile and the order remain unchanged.
+        js("camera.u=1400;camera.v=700;render(state)")
+        page.locator('[data-edit=problem]').click()
+        page.wait_for_function('!sceneDirty')
+        assert js("floorPlan.result.problem.x===2 && floorPlan.result.problem.y===1")
+        assert js("([x,y])=>document.elementFromPoint(x,y)===world", point(2, 1))
+        assert page.locator('[data-edit=order]').is_disabled()
+        page.keyboard.press('Escape')
+        assert page.locator('[data-edit=resume]').is_visible()
         page.locator('[data-edit=discard]').click()
         assert js("!floorPlan && !state.objects.length")
 

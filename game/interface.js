@@ -599,10 +599,7 @@ window.addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='r') $('#turnPiece').click()
   if(floorPlan) {
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z') {e.preventDefault();plannerAction('undo')}
-    if(e.key==='Escape') {
-      if(building||floorPlan.selection) {clearPlanTool();updateUI(true)}
-      else closePlanner(false)
-    }
+    if(e.key==='Escape'&&!e.repeat) escapePlanner()
     return
   }
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}

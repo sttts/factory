@@ -22,7 +22,7 @@ function clearPlanTool() {
   project=null
   activeGroup=''
   placementError=''
-  if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select'})
+  if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false})
 }
 function closePlanner(commit) {
   if(!floorPlan||commit&&(building||!orderRemodel(state,floorPlan))) return
@@ -75,6 +75,7 @@ function removePart(o) {
 function planClick() {
   const target=blueprintPick()
   if(floorPlan.mode==='remove'&&target) return queueChange(removePart(target))
+  floorPlan.confirmExit=false
   floorPlan.selection=target
   floorPlan.folded=false
   updateUI(true)
@@ -96,9 +97,38 @@ function planPlacement(plan) {
   }
   queueChange({kind:'add',cells:plan.cells})
 }
+
+// Step out of the current tool before leaving a draft. Only an explicit discard loses edits.
+function escapePlanner() {
+  if(project?.positions.length) return $('#revisePlan').click()
+  if(building||floorPlan.selection||floorPlan.mode==='remove') clearPlanTool()
+  else if(floorPlan.compare) floorPlan.compare=null
+  else if(floorPlan.result.empty) return closePlanner(false)
+  else {
+    floorPlan.confirmExit=!floorPlan.confirmExit
+    floorPlan.folded=false
+  }
+  updateUI(true)
+}
+function showPlanProblem() {
+  const o=floorPlan.result.problem
+  if(!o) return
+  clearPlanTool()
+  const [u,v]=iso(o.x+(o.w||1)/2,o.y+(o.d||1)/2,.65)
+  Object.assign(camera,{u,v,zoom:Math.max(1.35,Math.min(1.8,camera.zoom))})
+
+  // On a phone the quote covers the lower half of the hall. Tapping the part reopens it.
+  if(camera.width<=800||camera.height<=510) {
+    floorPlan.catalogue=false
+    floorPlan.folded=true
+  }
+  updateUI(true)
+}
 function plannerAction(action) {
   if(!floorPlan) return
   const {selection}=floorPlan
+  if(action==='undo'&&(project||floorPlan.confirmExit)) return escapePlanner()
+  if(action==='problem') return showPlanProblem()
   if(Object.hasOwn(serviceLayers,action)) {
     floorPlan.layer=floorPlan.layer===action?null:action
     return updateUI(true)
@@ -125,7 +155,6 @@ function plannerAction(action) {
     else focusHarbor()
     return queueChange({kind:action})
   }
-  if(action==='matrix') floorPlan.catalogue=!floorPlan.catalogue
   updateUI(true)
 }
 function installPlanner() {
@@ -155,15 +184,19 @@ function planCatalogue(site) {
   const visible=floorPlan.catalogue
   box.classList.toggle('folded',!visible)
   const key=[visible,language,site.plots,!!site.rail,hasDock(site)].join('/')
-  if(box.lastKey!==key) {
-    box.lastKey=key
+
+  // Time and research are frozen for one draft, but may have changed since the previous one.
+  if(floorPlan.catalogueKey!==key) {
+    floorPlan.catalogueKey=key
     const list=['wall','pane','gate','door','hall','path','road','tree','fence','dock','store','buffer']
     const types=[...new Set([...list,...Object.keys(buildables)])].filter(t=>listedForConstruction(site,t))
     const tiles=types.map(type=>{
-      const locked=buildTech(type)!==undefined&&!hasTech(site,buildTech(type))
+      const tech=buildTech(type)
+      const locked=tech!==undefined&&!hasTech(site,tech)
       const [name,cost]=buildables[type]
-      return '<button data-plan="'+type+'" '+(locked?'disabled':'')+'><canvas></canvas><span>'+tr(name)+'</span><small>'+
-        (locked?tr('Forschung'):tr(mark(cost))+' · '+sizeLabel(type))+'</small></button>'
+      const need=locked?tr('Forschung')+' · '+tr(techniques[tech][0]):''
+      return '<button data-plan="'+type+'" '+(locked?'disabled aria-description="'+need+'"':'')+'><canvas></canvas><span>'+tr(name)+'</span><small>'+
+        (need||tr(mark(cost))+' · '+sizeLabel(type))+'</small></button>'
     })
     box.innerHTML=planControl('matrix','Bauteile')+(visible?'<div class="matrix">'+tiles.join('')+'</div><div class="plan-buttons">'+
       planControl('plot','Bauland')+(!site.rail&&hasTech(site,railTech)?planControl('rail','Gleisanschluss'):'')+
@@ -177,11 +210,20 @@ function planBoard() {
   toggle.hidden=!!floorPlan||!!building
   toggle.disabled=!!state.remodel||state.lost
   setLabel(toggle,state.remodel?tr('Umbau')+' · '+Math.ceil(state.remodel.until-state.time)+' s':tr('Konstruktion'))
-  $('#catalogue').hidden=!floorPlan
+  $('#catalogue').hidden=!floorPlan||floorPlan.confirmExit
   panel.hidden=!floorPlan||!!project
   if(!floorPlan) return
   planCatalogue(worksite())
   if(panel.hidden) return
+  const html=planContents()
+  if(panel.lastHTML!==html) {
+    panel.innerHTML=html
+    panel.lastHTML=html
+  }
+}
+function planContents() {
+  if(floorPlan.confirmExit) return '<strong>'+tr('Entwurf verwerfen?')+'</strong><div class="plan-buttons">'+
+    planControl('resume','Weiterplanen')+planControl('discard','Verwerfen')+'</div>'
   const {result:q,mode,history,compare,folded,target,selection:o}=floorPlan
   const tip=placementError||(target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
     mode==='remove'?'Bauteil zum Abreißen wählen':'Objekt markieren oder links ein Bauteil wählen.')
@@ -194,17 +236,13 @@ function planBoard() {
   const action=o?(movable(o)?planControl('move','Versetzen'):'')+(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
     planControl('remove','Abreißen',false,mode==='remove')
   const compact=!!building&&(camera.width<800||camera.height<460)
-  const html=title+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
+  return title+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
     '<div class="plan-cost">'+totals+'</div><p>'+details+(o?'':(target?' · ':'')+tr(tip))+'</p>'+
-    (reason?'<p class="plan-error">'+reason+'</p>':'')+
+    (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('select','Markieren',false,!building&&mode==='select')+planControl('undo','Rückgängig',!history.length)+'</div>'+
     servicePanel(worksite())+(compare||'')+
     '<div class="plan-buttons">'+planControl('compare','Probelauf',!canOrder,!!compare)+planControl('discard','Verwerfen')+'</div>'+
     planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+q.duration+' s')+'</button>')))
-  if(panel.lastHTML!==html) {
-    panel.innerHTML=html
-    panel.lastHTML=html
-  }
 }
 
 // Simulate two identical copies with the same random stream. Yield between slices on slower devices.

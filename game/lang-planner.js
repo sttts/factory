@@ -15,6 +15,9 @@ Abreißen|Demolish|Démolir|Demolisci|Demoler|撤去|拆除
 Markieren|Select|Sélectionner|Seleziona|Seleccionar|選択|选择
 Probelauf|Test run|Essai|Simula|Simular|試運転|试运行
 Verwerfen|Discard|Abandonner|Scarta|Descartar|破棄|放弃
+Entwurf verwerfen?|Discard this draft?|Abandonner ce plan ?|Scartare il progetto?|¿Descartar este plano?|この設計を破棄しますか？|放弃此方案？
+Weiterplanen|Keep planning|Continuer le plan|Continua a progettare|Seguir diseñando|設計を続ける|继续规划
+Problem zeigen|Show problem|Voir le problème|Mostra problema|Ver problema|問題箇所を表示|查看问题位置
 Rückgängig|Undo|Annuler|Annulla|Deshacer|元に戻す|撤销
 Umbau beauftragen|Order refit|Lancer les travaux|Avvia lavori|Encargar reforma|改装を発注|确认改造
 In den Plan|Add to plan|Ajouter au plan|Aggiungi al piano|Añadir al plano|設計に追加|加入方案
@@ -38,6 +41,8 @@ relocate edit:move|Wähle den neuen Standort auf dem Raster. Auch ein vorüberge
 edit:select|Markiere ein Objekt im Bauplan. Ziehen bewegt die Karte.|Select an object. Drag to pan the map.|Sélectionne un objet. Glisse pour déplacer la carte.|Seleziona un oggetto. Trascina per muovere la mappa.|Selecciona un objeto. Arrastra para mover el mapa.|対象を選択。ドラッグで地図移動。|选择物体，拖动平移地图。
 edit:cut edit:remove|Entferne ein Teil aus dem Plan. Der Erlös steht in der Kalkulation.|Remove a part. The quote shows any resale value.|Retire un élément. Le devis indique la valeur de revente.|Rimuovi un pezzo. Il preventivo indica il ricavo.|Retira una pieza. El presupuesto indica el ingreso.|部品を撤去。売却額は見積もりに表示されます。|移除构件，报价中显示回收金额。
 edit:undo|Macht den letzten Bauschritt rückgängig.|Undo the last construction step.|Annule la dernière modification.|Annulla l’ultima modifica.|Deshaz el último cambio.|直前の操作を取り消します。|撤销上一步操作。
+edit:resume|Behalte alle Änderungen und arbeite am Entwurf weiter.|Keep all changes and continue editing this draft.|Garde tes modifications et poursuis le plan.|Conserva tutte le modifiche e continua il progetto.|Conserva los cambios y sigue editando el plano.|変更をすべて残して設計を続けます。|保留所有改动并继续规划。
+edit:problem|Zentriert die Karte auf der rot markierten Stelle im Entwurf.|Centre the map on the spot marked in red in your draft.|Centre la carte sur la zone en rouge du plan.|Centra la mappa sul punto rosso del progetto.|Centra el mapa en el punto rojo del plano.|設計図で赤く表示された箇所を画面中央に移します。|将方案中红色标记的位置移到地图中央。
 edit:order|Prüft das gesamte Werk, bucht die Kosten und schickt die Handwerker los.|Check the whole site, pay and dispatch the builders.|Vérifie tout le site, paie et envoie les ouvriers.|Verifica il sito, paga e avvia i lavori.|Revisa todo, paga y envía a los operarios.|工場全体を確認し、支払いと工事を開始します。|检查整个厂区，付款并派出施工队。
 edit:discard|Verlasse den Entwurf ohne Kosten und ohne Umbau.|Leave without changing the factory or paying.|Quitte sans travaux ni frais.|Esci senza lavori né costi.|Sal sin obras ni gastos.|費用も変更もなく終了します。|退出，不扣款也不改造。
 edit:compare|Simuliert vor und nach dem Umbau getrennt. Mit Leitstand über drei Monate.|Simulate both layouts, for three months with a control room.|Compare les plans sur trois mois avec le poste de contrôle.|Simula i layout, per tre mesi con la sala controllo.|Simula ambos diseños, tres meses con centro de control.|改装前後を比較。制御室があれば3か月分です。|比较改造前后。拥有控制室可模拟三个月。

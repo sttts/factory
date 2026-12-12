@@ -29,6 +29,7 @@ body.planning header { filter:saturate(.6) }
 .plan-cost b { font-size:14px; display:block }
 #planner [data-edit=order] { width:100%; padding:8px; margin-top:6px; background:linear-gradient(#83ead1,#2fbeaa); font-size:14px }
 #planner [data-edit=move] { background:#ffc756 }
+#planner :is([data-edit=problem],[data-edit=resume]) { background:linear-gradient(#a6f2da,#40c5ab) }
 #planner [data-edit=cut],#planner [data-edit=discard] { color:#983021 }
 .plan-error { font-weight:700; color:#992f23 }
 .projection { display:grid; grid-template-columns:1.15fr 1fr 1fr; gap:3px; font-size:12px; margin-top:7px; padding:5px; background:#f7dca8; border-radius:4px }
@@ -46,7 +47,9 @@ body.planning header { filter:saturate(.6) }
   #planner p,.plan-buttons { margin:3px 0 }
   .plan-cost span { padding:0 }
   .plan-cost b { display:inline; margin-left:3px }
+  #planner { scroll-padding-bottom:50px }
   #planner [data-edit=order] { margin-top:0 }
+  #planner [data-edit=order]:enabled { position:sticky; bottom:0; box-shadow:0 6px 0 4px #fff0c8 }
 }
 @media(max-height:510px) {
   #planner { top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
