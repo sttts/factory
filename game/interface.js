@@ -170,6 +170,10 @@ function openPanel(id,upgradeGoal) {
     win.querySelector('.content').scrollTop=0
   }
   if(id==='lab') win.upgradeGoal=upgradeGoal
+
+  // Even while paused, a floating hint must yield before the new window can receive clicks.
+  if(coach.tip?.anchor) hideHint()
+  sceneDirty=true
   arrangeDesk()
   refreshPanel(win)
 }

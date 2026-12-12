@@ -188,7 +188,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js("""panels.replaceChildren();state.skills.push(14);state.job=state.contracts[14];
           state.product=14;state.purchase=null;state.money=1200;updateUI(true)""")
     for kind in ('order', 'production', 'guide'):
-        js("openPanel('" + kind + "')")
+        assert js("id=>{openPanel(id);return coach.hidden||!coach.tip.anchor}", kind)
         assert page.locator('#win-' + kind + ' [data-action="followGoal:dock"]').count() == 1
     primary.click()
     assert page.locator('#win-water [data-action="buildDock"]').is_enabled() and js('state.money===1200')
