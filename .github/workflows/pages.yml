@@ -41,6 +41,15 @@ jobs:
           python -m playwright install --with-deps chromium --only-shell
           python tests/persistence.py
           python tests/touch.py
+      - name: Check ownership, market reports, visits and patents in the packaged game
+        run: |
+          python tests/volumes.py
+          python tests/holdings.py
+          python tests/estate.py
+          python tests/visits.py
+          python tests/board.py
+          python tests/patents.py --packed
+          python tests/newspaper.py
       - name: Stage only the self-contained game
         run: |
           mkdir _site
