@@ -68,9 +68,9 @@ function company(product=0) {
   }
 }
 
-function announce(s,text) {
+function announce(s,text,level) {
   s.message=text
-  s.messages.unshift({time:s.time,text})
+  s.messages.unshift({time:s.time,text,level})
   if (s.messages.length>40) s.messages.pop()
 }
 
@@ -191,7 +191,7 @@ function chargeCredit(s) {
   book(s,-interest,'Kreditzinsen')
   if (s.money<pay) {
     s.missed++
-    announce(s,'Rate ausgefallen. Die Bank prüft deine Bonität.')
+    announce(s,'Rate ausgefallen. Die Bank prüft deine Bonität.','warning')
     return
   }
   book(s,-pay,'Tilgung','capital')
@@ -294,7 +294,7 @@ function dispatch(s) {
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
   s.costs=0
   s.job=null
-  announce(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'))
+  announce(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),'success')
 }
 
 function handleMarket(s) {
@@ -364,7 +364,7 @@ function monthEnd(s) {
     const product=techProduct(completed)
     if(product===null) s.network.upgrades.push(completed)
     else s.skills.push(product)
-    announce(s,techniques[completed][0]+' ist serienreif.')
+    announce(s,techniques[completed][0]+' ist serienreif.','success')
     s.research=null
   }
   if (s.shortage>0) s.shortage--
@@ -379,7 +379,7 @@ function monthEnd(s) {
   else {
     if (s.unpaidSince===null) s.unpaidSince=s.month
     if (s.month-s.unpaidSince>=3) s.lost=true
-    announce(s,cashWarning(s))
+    announce(s,cashWarning(s),'critical')
   }
 }
 

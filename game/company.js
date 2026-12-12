@@ -446,13 +446,13 @@ function audit(s,authority) {
     const bill=s.taxes.reduce((sum,a)=>sum+a.hidden*2,0)
     for(const a of s.taxes) a.hidden=0
     book(s,-bill,'Nachzahlung und Strafe','capital')
-    announce(s,'Finanzamt fordert '+mark(bill)+' nach. Der Chef legt den Füller weg.')
+    announce(s,'Finanzamt fordert '+mark(bill)+' nach. Der Chef legt den Füller weg.','warning')
   } else if(fault) {
     const months=localOffices.includes(authority)?mayorMood(s).deadline:2
     const due=s.month+months
     s.checks.push({authority,due})
-    announce(s,authority+' · Frist bis '+dateAt(due)+' · '+fault)
-  } else announce(s,authority+' hat nichts zu beanstanden.')
+    announce(s,authority+' · Frist bis '+dateAt(due)+' · '+fault,'warning')
+  } else announce(s,authority+' hat nichts zu beanstanden.','success')
   if(fault) civicFault(s,tax?15:6)
   else changeFavor(s,3)
 }
@@ -479,7 +479,7 @@ function disaster(s,kind) {
     s.incident={kind,until:s.time+24,cost:kind==='Feuer'?55:22}
     if(kind==='Feuer'&&!s.presses[0].removed) s.presses[0].health=Math.max(0,s.presses[0].health-17)
   }
-  announce(s,kind+'! Einzelheiten in der Zeitung.')
+  announce(s,kind+'! Einzelheiten in der Zeitung.',s.incident?'critical':'warning')
 }
 function factoryMonth(s,completed) {
   labourMonth(s)

@@ -598,6 +598,21 @@ function titleArt(win,id) {
   icon.getContext('2d').drawImage(source,0,0)
   win.querySelector('.title').prepend(icon)
 }
+// Shape and colour each carry the urgency, including when a player cannot distinguish red from green.
+const alertIcons={
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/>',
+  success:'<circle cx="12" cy="12" r="10"/><path d="M7 12l3.5 4 7-8"/>',
+  warning:'<path d="M10 4Q12 1 14 4L23 19Q24 22 21 22H3Q0 22 1 19Z"/><path d="M12 9v5M12 18h.01"/>',
+  critical:'<path d="M8 1h8l7 7v8l-7 7H8l-7-7V8Z"/><path d="M12 6v8M12 18h.01"/>'
+}
+function alertLevel(el,level) {
+  if(!Object.hasOwn(alertIcons,level)) level='info'
+  if(el.dataset.level===level) return
+  el.dataset.level=level
+  el.querySelector('svg')?.remove()
+  el.insertAdjacentHTML('afterbegin','<svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true">'+alertIcons[level]+'</svg>')
+}
+
 function updateAlarm(s) {
   let band=$('#alarmBand')
   const event=s.incident
@@ -612,22 +627,26 @@ function updateAlarm(s) {
     band=document.createElement('aside')
     band.id='alarmBand'
     band.setAttribute('role','status')
-    band.innerHTML='<strong></strong><span></span><button></button>'
+    band.innerHTML='<div><strong></strong><span></span></div><button></button>'
     world.parentElement.append(band)
   }
   panels.classList.add('has-alert')
-  band.querySelector('strong').textContent=event?event.kind+(event.kind==='Feuer'?' · Bodenpresse':''):s.strike?'Streik':openCheck?.authority||'Personal fehlt'
-  band.querySelector('span').textContent=event?'Stillstand · noch '+countdown(event.until-s.time)+' s':s.strike?spokesperson(s).name+' wartet':openCheck?'Frist bis '+dateAt(openCheck.due):vacancies
+  alertLevel(band,event||s.strike||openCheck?.due<=s.month+1?'critical':openCheck?'warning':'info')
+  const title=event?event.kind+(event.kind==='Feuer'?' · Bodenpresse':''):s.strike?'Streik':openCheck?.authority||'Personal fehlt'
+  const detail=event?'Stillstand · noch '+countdown(event.until-s.time)+' s':s.strike?spokesperson(s).name+' wartet':openCheck?'Frist bis '+dateAt(openCheck.due):vacancies
+  setLabel(band.querySelector('strong'),tr(title))
+  setLabel(band.querySelector('span'),tr(detail))
   const action=band.querySelector('button')
   action.disabled=!!event&&s.money<event.cost
-  action.textContent=event?'Soforthilfe · '+mark(event.cost):s.strike?'Verhandeln':openCheck?'Prüfbericht':'Belegschaft'
-  translateTree(band)
+  setLabel(action,tr(event?'Soforthilfe · '+mark(event.cost):s.strike?'Verhandeln':openCheck?'Prüfbericht':'Belegschaft'))
+  action.setAttribute('aria-description',tr(title)+' · '+tr(detail))
   action.onclick=()=>{
     if(event&&event===s.incident) respondToIncident(s)
     else if(!event) openPanel(s.strike?'shift':openCheck?'audit':'crew')
     updateUI(true)
   }
 }
+
 function refreshPanel(win) {
   if(win.classList.contains('stowed')||win===pressedPanel) return
   const route=win.upgradeGoal===undefined?'':upgradePath(state,win.upgradeGoal)

@@ -72,6 +72,10 @@ Bei einer neuen Auflage hält die Uhr an. Ernst Recht wird beim Warten rot, doch
 
 Unter **Ansichten** siehst du die dringenden Stellen auf der Karte. **Gefahren** zeigt den Staplerweg in Orange. Für den Zaun brauchst du drei Felder nebeneinander auf demselben grünen Streifen. **Zaun fertigstellen** kauft nur die fehlenden Felder. Bei **Wartung** kannst du die betroffene Presse direkt in Auftrag geben.
 
+### Meldungen
+
+Oben rechts zeigt eine kurze Meldung die wichtigste offene Aufgabe und die passende Aktion. Das rote Stoppschild steht für einen Stillstand oder eine unmittelbar fällige Auflage. Ein gelbes Dreieck warnt vor Fristen oder einem Stau. Das blaue Infosymbol zeigt Hinweise, der grüne Haken einen Erfolg. Die Fußleiste zeigt höchstens zwei Zeilen. Halte den Mauszeiger über die Meldung oder drücke länger darauf, um den vollständigen Text zu lesen.
+
 ### Kassenstand und Cashflow
 
 Oben rechts siehst du dein verfügbares Geld. Darunter steht der **Cashflow der letzten 30 Spieltage**. Die Anzeige wird bei jeder Zahlung aktualisiert. Grün mit Plus bedeutet, dass mehr Geld hereinkam als hinausging. Rot mit Minus zeigt einen Abfluss. Bei null ist die Zeile neutral.

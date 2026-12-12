@@ -50,7 +50,7 @@ function finishWork(s) {
   }
   if(remodel) {
     delete s.remodel
-    announce(s,'Umbau abgeschlossen.')
+    announce(s,'Umbau abgeschlossen.','success')
   }
 }
 

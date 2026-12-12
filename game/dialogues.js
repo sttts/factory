@@ -107,7 +107,7 @@ function respondToIncident(s) {
   const point=kind==='Feuer'?equipmentPoint(s.presses[0]):kind==='Wasserschaden'?[4,7,.2]:
     kind==='Arbeitsunfall'?staffPoint(s,employee(s,7)):powerPoint(s)
   book(s,-cost,'Soforthilfe · '+kind,'expense',point)
-  announce(s,s.incident.kind+' behoben. Die Produktion läuft wieder an.')
+  announce(s,s.incident.kind+' behoben. Die Produktion läuft wieder an.','success')
   s.incident=null
   s.revision++
 }

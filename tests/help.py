@@ -143,8 +143,31 @@ def check(engine):
             capture('touch')
             buy.tap()
             assert js('state.money===191 && protection(state)===3')
+
+        # Incident cards stay within two lines and keep the remedy clickable beside a small screen's tools.
+        page.set_viewport_size({'width': 320, 'height': 480})
+        js("""panels.replaceChildren();state=startShift(state.identity);state.vacancies='Lager, Versand, Fertigung'
+              updateUI(true)""")
+        band = page.locator('#alarmBand')
+        assert band.get_attribute('data-level') == 'info'
+        js("state.checks=[{authority:'Gewerbeaufsicht',due:2,answered:true}];updateUI(true)")
+        assert band.get_attribute('data-level') == 'warning'
+        js("disaster(state,'Feuer');updateUI(true)")
+        for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+            page.select_option('#language', lang)
+            assert js("""()=>{
+                const card=$('#alarmBand'),button=card.querySelector('button'),note=$('#notice span')
+                const box=card.getBoundingClientRect()
+                return card.dataset.level==='critical' && card.querySelectorAll('.alert-icon').length===1 &&
+                  box.height<=50 && box.left>$('#tools').getBoundingClientRect().right && box.right<=innerWidth &&
+                  button.scrollWidth<=button.clientWidth+1 && button.offsetHeight<=37 && button.innerText.includes('55') &&
+                  note.clientHeight<=2*parseFloat(getComputedStyle(note).lineHeight)+1
+            }"""), lang
+        band.locator('button').click()
+        assert js("!state.incident && state.money===145 && $('#notice').dataset.level==='success'")
+        assert band.get_attribute('data-level') == 'warning'
         assert not errors, errors[:2]
-        print(engine.name, 'button help and waiting visitor OK')
+        print(engine.name, 'button help, compact alerts and waiting visitor OK')
 
 
 with sync_playwright() as pw:

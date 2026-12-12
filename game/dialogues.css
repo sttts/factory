@@ -60,31 +60,34 @@
 .offer-slip .row b { flex:none; max-width:67% }
 .offer-slip .group { margin-bottom:0 }
 .offer-dock { border-top:1px dotted #b49666; padding-top:5px; font-size:13px }
+/* Keep the action beside two short lines. The full message is available in its button help. */
+[data-level=info] { --signal:#13616a; --wash:#d5f3ee }
+[data-level=success] { --signal:#12673b; --wash:#dcf4c9 }
+[data-level=warning] { --signal:#8b4a08; --wash:#ffe099 }
+[data-level=critical] { --signal:#a12720; --wash:#ffd0bc }
+.alert-icon { flex:none; width:24px; height:24px; fill:var(--signal) }
+.alert-icon :last-child { fill:none; stroke:#fffbe8; stroke-width:2.9; stroke-linecap:round; stroke-linejoin:round }
 #alarmBand {
-  position: absolute;
-  z-index: 7;
-  top: 5px;
-  display: flex;
-  overflow-x: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 95%;
-  align-items: center;
-  padding: 3px 5px 3px 12px;
-  border: 2px solid #442920;
-  border-radius: 6px;
-  box-shadow: 2px 3px #4c231b70;
-  background: #9c2c1d;
-  color: #fff3d4;
-  gap: 12px;
+  position:absolute; z-index:7; top:7px; right:8px; width:min(308px,100% - 70px);
+  display:flex; align-items:center; gap:6px; padding:4px 5px;
+  background:linear-gradient(#fffdf0,var(--wash)); border:2px solid var(--signal); border-radius:7px;
+  box-shadow:inset 0 0 0 1px #fffef1,2px 3px #16233445; font-size:12px; line-height:1.2;
 }
-#alarmBand button { background: #ffdf71 }
-#alarmBand button:hover { background:#fff4b8 }
-#alarmBand button:disabled { opacity: .8 }
-#alarmBand strong { font-weight: 900 }
-#alarmBand span { font-size: .9em }
-#windows.has-alert .window { max-height: calc(100% - 66px) }
+#alarmBand div { min-width:0; flex:1 }
+#alarmBand :is(strong,span) { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+#alarmBand strong { font-size:14px; color:var(--signal) }
+#alarmBand button {
+  min-height:34px; padding:3px 6px; max-width:42%; font-size:12px; line-height:1.1;
+  background:var(--signal); color:white; box-shadow:inset 0 1px #fff6; border-width:1px;
+}
+#alarmBand button:enabled:hover { filter:brightness(1.25) }
+#alarmBand button:disabled { opacity:.8 }
+@media (max-width:1080px), (max-height:500px) {
+  #windows.has-alert .window { max-height:calc(100% - 70px) }
+}
+@media (min-width:761px) and (max-width:1080px) and (min-height:501px) {
+  #windows.has-alert .window { max-height:calc(100% - 120px) }
+}
 
 /* Personnel photos, rolled paper and ruled ledger cards. */
 .speech {
@@ -160,8 +163,6 @@
 @media (max-width: 640px) {
   .paper .news-columns { display: block }
   .news-columns article,.news-columns article + article { border: 0; padding: 8px 0 }
-  #alarmBand { font-size: 12px; gap: 5px }
-  #alarmBand button { font-size: 12px; padding: 4px }
   .window .title { font-size: 17px }
   .window .content { padding-inline: 9px }
   .window .content button { font-size: 12px }

@@ -568,6 +568,7 @@ Factory übernimmt die erste unterstützte Sprache aus den Browsereinstellungen.
 
 - **Navigieren.** Mit der Maus oder dem Finger die Karte ziehen oder Pfeiltasten benutzen. An den Bildschirmrändern bleibt die Kamera stehen. Das Mausrad zoomt zum Zeiger. Pause und Zeitraffer sind jederzeit erreichbar. Auch bei angehaltener Uhr kannst du bauen und disponieren.
 - **Nachsehen.** Schon beim Überfahren erscheinen Name, Tätigkeit, Wartungszustand und der konkrete Grund für einen Stillstand.
+- **Meldungen.** Eine schmale Karte oben rechts zeigt auf höchstens zwei Zeilen die wichtigste offene Aufgabe und die passende Aktion. Rot mit Stoppschild steht für Stillstand oder eine dringende Frist, Gelb mit Warndreieck für Handlungsbedarf, Blau mit Infosymbol für Hinweise und Grün mit Haken für Erfolge. Die Chronik bewahrt den vollen Wortlaut der Ereignisse.
 - **Einstellen.** Jedes Objekt vom Lkw bis zum Ventilator hat ein verschiebbares Eigenschaftsfenster. Auf dem Rechner öffnen sich Fenster links neben der Spielfläche, direkt an der Bauleiste. Mehrere Fenster stehen zum Vergleichen nebeneinander. Bei Platzmangel zeigt „Zurück“ den Namen des vorherigen Fensters an, „Alle schließen“ führt direkt zur Fabrik. Von der Presse springst du zum fehlenden Teil, zum zuständigen Transport und zur blockierten Tür.
 - **Vergleichen.** Zuschaltbare Ansichten zeigen Stau, Wartungsbedarf, Gefahrenstellen, Hitze und Abluft. Symbole und Text ergänzen die Farben.
 

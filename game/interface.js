@@ -436,7 +436,8 @@ function updateUI(force=false) {
   if(floorPlan) {
     tip.hidden=true
     updateTools()
-    setLabel(notice,tr(placementError||'Bis zur Bestätigung ist der Plan kostenlos.'))
+    alertLevel(notice,placementError?'warning':'info')
+    setLabel(notice.querySelector('span'),tr(placementError||'Bis zur Bestätigung ist der Plan kostenlos.'))
     return
   }
   if (state.lost && !document.getElementById('win-lost')) {
@@ -475,10 +476,14 @@ function updateUI(force=false) {
   const jam=state.cart.stopped&&!notice.disabled&&!emergency
   const destination=state.strike?'shift':jam||!state.messages.length?'guide':'archive'
   const caption=tr(destination==='shift'?'Schicht & Lohn':destination==='guide'?'Hilfe':'Chronik')
+  const latest=state.messages[0]
+  const level=saveWarning||emergency?'critical':jam||placementError?'warning':
+    !building&&latest?.text===state.message?latest?.level:'info'
+  alertLevel(notice,level)
   notice.classList.toggle('jam',jam)
   if(notice.dataset.panel!==destination) notice.dataset.panel=destination
   if(notice.dataset.caption!==caption) notice.dataset.caption=caption
-  setLabel(notice,tr(saveWarning||(building?buildHint():emergency||(jam?'Durchgang blockiert · Hilfe →':state.message))))
+  setLabel(notice.querySelector('span'),tr(saveWarning||(building?buildHint():emergency||(jam?'Durchgang blockiert · Hilfe →':state.message))))
   counter.classList.toggle('complete',!state.job)
   setLabel(counter,state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt'))
   counter.style.setProperty('--progress',(state.job?state.delivered/state.job.qty*100:100)+'%')

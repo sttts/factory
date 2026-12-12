@@ -249,7 +249,7 @@ function incidents(s) {
         }
       })
     }
-    hitBox('paper',2,4,0,114,129,kind,'Soforthilfe in der Zeitung')
+    hitBox('paper',2,4,0,114,129,kind,'Soforthilfe am oberen Bildschirmrand')
   }
   if (s.lastAudit && t-s.lastAudit.time<19) {
     const a=t-s.lastAudit.time

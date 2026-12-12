@@ -348,7 +348,7 @@ function holidayDelivery(s) {
     const buyer=customers[startingIndustries[s.foundingProduct??0].buyer]
     book(s,32,'Weihnachtsprämie · '+buyer,'sale',shippingBay(s))
     announce(s,s.foundingProduct?buyer+' · 24 × '+products[s.foundingProduct].name+' · Weihnachtsprämie · +32 M':
-      '24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.')
+      '24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.','success')
   }
 }
 
