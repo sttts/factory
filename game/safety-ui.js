@@ -28,7 +28,7 @@ function accidentReport(s,event) {
   return '<section class="finding'+(active?' urgent':'')+'">'+
     '<div class="finding-head"><strong>'+kind+'</strong>'+button('Auf der Karte zeigen','accidentSite')+'</div>'+
     row(properName(event.name),status)+paragraph(injuries[kind].story)+
-    (help?paragraph(help):'')+row('Erste Hilfe',aided.join(' · ')||'—')+
+    (help?paragraph(help):'')+(aided.length?paragraph('✓ '+aided.join(' · ')):row('Erste Hilfe','—'))+
     (absence?row('Krankgeschrieben',absence===1?'1 Monat':absence+' Monate'):'')+
     (active?button('Halle freigeben · '+mark(event.cost),'releaseFloor',s.money<event.cost):'')+'</section>'
 }
@@ -38,10 +38,11 @@ function safetyPanel(s) {
   const risk=safetyRisk(s,staff)
   const gear=rescueGear.filter(type=>listedForConstruction(s,type))
   const fire=s.incident?.kind==='Feuer'?s.incident:null
-  const protection=fire&&[fire.brigade&&'Werkfeuerwehr',fire.expert&&'Brandschutzfachkraft',fire.extinguisher&&'Feuerlöscher'].filter(Boolean)
+  const protection=fire&&[fire.expert&&'Brandschutzfachkraft',fire.extinguisher&&'Feuerlöscher'].filter(Boolean)
   const brigade=s.brigade?(brigadeAvailable(s)?'Bereit':'Schichtfrei'):'—'
   return (fire?'<section class="finding urgent">'+row('Feuer',fire.brigade?'Werkfeuerwehr im Einsatz':'Stadtfeuerwehr')+
-      row('Brandschutz',protection.join(' · ')||'—')+button('Soforthilfe · '+mark(fire.cost),'repair',s.money<fire.cost)+'</section>':
+      (protection.length?paragraph('✓ '+protection.join(' · ')):'')+
+      button('Soforthilfe · '+mark(fire.cost),'repair',s.money<fire.cost)+'</section>':
     s.lastAccident?accidentReport(s,s.lastAccident):'')+
     row('Unfallrisiko',risk>1.3?'Erhöht':risk<.7?'Gering':'Normal')+
     paragraph('Lange Schichten, Hitze, Abgase und verschlissene Pressen erhöhen das Risiko.')+

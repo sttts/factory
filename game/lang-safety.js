@@ -27,7 +27,6 @@ Ersthelfer im Dienst|First aiders on shift|Secouristes de garde|Soccorritori in 
 Im Einsatz|Responding|En intervention|In azione|En servicio|出動中|出勤中
 Abgeschlossen|Completed|Terminé|Concluso|Terminado|完了|已完成
 Halle freigeben|Reopen floor|Rouvrir l’atelier|Riapri reparto|Reabrir nave|工場再開|恢复车间
-Brandschutz|Fire protection|Protection incendie|Antincendio|Protección contra incendios|防火|消防
 Unfallrisiko|Accident risk|Risque d’accident|Rischio di incidenti|Riesgo de accidente|事故リスク|事故风险
 Erhöht|High|Élevé|Alto|Alto|高い|较高
 Gering|Low|Faible|Basso|Bajo|低い|低

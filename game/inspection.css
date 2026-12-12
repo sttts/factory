@@ -1,5 +1,6 @@
 .window:is(.audit,.overlays,.safety) { width:min(418px,96vw) }
 .window.safety .content p { margin:5px 0; line-height:1.22 }
+.window.safety .finding.urgent p:last-of-type { overflow-wrap:anywhere }
 .window.safety .group button { flex:auto; white-space:normal }
 .window.safety .finding-head strong { overflow-wrap:anywhere; min-width:0 }
 .window.safety .finding .row b { flex:0 1 auto; overflow-wrap:anywhere }

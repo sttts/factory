@@ -148,12 +148,20 @@ function perspiration(cycle) {
 // On-site crews can work at the press before a municipal engine could reach the gate.
 function plantFirefighters(s,x,y) {
   const t=motionTime(s)
-  person(8,x,y,t,-1,'care',0,0,0,1,true)
-  at(x+.22,y+.4,0,()=>{
-    ctx.scale(.68,.68)
-    drawSafetyGear('extinguisher')
+  const p=s.presses[0],b=iso(p.x+1,p.y+1,1.5)
+  const [u,v]=iso(x,y),face=b[0]>u?1:-1
+  person(8,x,y,t,face,'work',0,.76,0,1,true)
+  local(u,v,()=>{
+    ctx.scale(face,1)
+    local(17,0,()=>{
+      ctx.scale(.55,.55)
+      drawSafetyGear('extinguisher')
+    })
+    line([18,-23,14,-30,18,-36,25,-40],ink,3)
+    line([22,-38,29,-43],'#283942',5)
+    line([22,-39,28,-43],'#a0cdd4',1.8)
   })
-  const a=iso(x,y,.76),b=iso(s.presses[0].x+1,s.presses[0].y+1,1.5)
+  const a=[u+face*29,v-43]
   for(let i=0;i<32;i++) {
     const f=(t*1.8+i/32)%1
     dot(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f+f*10*Math.sin(i),1+f*5,'#fff6e8aa',null)
@@ -165,7 +173,7 @@ function firstResponse(s,event) {
   person(look,x,y,t,1,'wait',0,0,0,0,year(s)>=1985)
   const arrived=s.rescue&&gateTime(s,'rescue',s.rescue.start)>=5
   if(arrived||event.helper) {
-    person(7,x+.48,y-.36,t,-1,'care',0,0,0,4,true)
+    person(7,x+.48,y-.36,t,-1,'work',0,.65+.34*Math.sin(t*5),0,4,true)
     at(x+.62,y+.17,0,()=>{
       ctx.scale(.38,.38)
       drawSafetyGear('kit')
