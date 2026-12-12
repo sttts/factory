@@ -109,7 +109,7 @@ function readTechnology(id) {
   card.scrollIntoView({block:'center',inline:'nearest'})
 }
 
-function openPanel(id) {
+function openPanel(id,upgradeGoal) {
   if(floorPlan) return
   if(state.lost&&!['lost','clock','restart','welcome'].includes(id)) return
   // Return the desktop to normal even when placing a machine ended build mode before this call.
@@ -160,6 +160,7 @@ function openPanel(id) {
     panels.append(win)
     win.querySelector('.content').scrollTop=0
   }
+  if(id==='lab') win.upgradeGoal=upgradeGoal
   arrangeDesk()
   refreshPanel(win)
 }
@@ -199,6 +200,7 @@ function act(win,action) {
     case 'newer': readPaper(issue+1); break
     case 'today': readPaper(s.month); break
     case 'readTech': readTechnology(n); break
+    case 'upgradePath': openPanel('lab',n); break
     case 'paperMode':
       automaticPaper=!automaticPaper
       try {localStorage.setItem('factory-paper-auto',automaticPaper?'on':'off')} catch { /* Session only. */ }

@@ -1,0 +1,126 @@
+'use strict'
+
+// Match the scope of the simulation. The main and auxiliary lines have different bottlenecks.
+const upgradeEffects={
+  spares:'Wartung in 3,5 statt 6 Sekunden',
+  control:'Kein Ausschuss im Schnelllauf',
+  conveyor:'30 % schneller verpacken',
+  crane:'20 % kürzere Staplerfahrt',
+  gen:'Überbrückt Stromausfälle'
+}
+const processOptions={
+  mainPress:['spares','control',jitTech],
+  press:['spares',jitTech],
+  table:['conveyor',16,jitTech],
+  bench:[jitTech],
+  cart:[14,jitTech],
+  buffer:[jitTech],
+  dock:['crane',14],
+  store:[jitTech,railTech],
+  conveyor:[16,jitTech],
+  crane:[14,jitTech],
+  spares:['control'],
+  control:['spares'],
+  fan:['filter'],duct:['filter'],stack:['filter'],
+  well:['treatment'],treatment:['well'],filter:['treatment'],
+  transformer:['gen'],gen:['transformer']
+}
+
+// Prefer a recipe the lab can start now, then the earliest one that uses this machine.
+function nextRecipe(s,type) {
+  const unknown=machineProducts[type].map(productTech).filter(tech=>!hasTech(s,tech))
+  if(unknown.includes(s.research?.id)) return s.research.id
+  unknown.sort((a,b)=>techniques[a][1]-techniques[b][1])
+  return unknown.find(tech=>!techIssue(s,tech))??unknown[0]
+}
+function machineOptions(s,o) {
+  if(s.presses.includes(o)) return processOptions.mainPress
+  if(o.type==='bench'&&o.fixture!==undefined) return processOptions.table
+  if(departments[o.type]) {
+    const options=[15,jitTech]
+    const recipe=nextRecipe(s,o.type)
+    if(recipe!==undefined) options.unshift(recipe)
+    if(waterProfile(techProduct(departments[o.type][2]),o.type).smoke) options.push('filter')
+    return options
+  }
+  return processOptions[o.type]||[]
+}
+
+function researchStatus(s,tech) {
+  if(s.research?.id===tech) return researchTerms(s,tech)
+  const when=researchYear(s,tech)
+  if(when>year(s)) return 'Ab '+when
+  if(requirements(tech).some(id=>!hasTech(s,id))) return 'Vorstufen fehlen'
+  return techIssue(s,tech)||'Bereit'
+}
+
+function upgradeRow(s,option) {
+  const device=typeof option==='string'?option:null
+  const tech=device?buildTech(device)??0:option
+  const product=device?null:techProduct(tech)
+  const name=device?buildables[device][0]:product!==null?products[product].name:techniques[tech][0]
+  let effect
+  if(device) effect=upgradeEffects[device]||devices[device][3]
+  else if(product===null) effect=techniques[tech][5]
+  else {
+    const {saving}=researchQuote(s,tech)
+    effect=hasTech(s,tech)?'✓ Serienreif':saving?'Maschinenbonus · '+mark(saving):'Neues Produkt'
+  }
+  const icon=device?'<span data-plan="'+device+'"><canvas aria-hidden="true"></canvas></span>':researchSample(tech)
+  const action=upgradeAction(s,device,tech,name)
+  return '<div class="upgrade">'+icon+'<div><b>'+name+'</b><small>'+effect+'</small></div><div>'+action+'</div></div>'
+}
+
+function upgradeAction(s,device,tech,name) {
+  if(!hasTech(s,tech)) {
+    const label=techniques[tech][0]===name?'Zum Labor':techniques[tech][0]
+    return button('<b>'+label+'</b><small>'+researchStatus(s,tech)+'</small>','upgradePath:'+tech)
+  }
+  if(device&&!deviceActive(s,device)) {
+    const pending=s.objects.find(o=>o.type===device&&o.buildUntil>s.time&&servesProcess(s,o))
+    const price=buildables[device][1]
+    return pending?'<small>'+workDetails(s,pending)+'</small>':
+      button('<b>Platzieren</b><small>'+mark(price)+'</small>','construct:'+device,s.money<price)
+  }
+  if(!device&&techProduct(tech)!==null) return button('Produktkatalog','catalog:'+techProduct(tech))
+  if(tech===jitTech&&!useJit(s)) return link('Materialfluss','production')
+  if(tech===railTech&&(!s.rail||s.rail.buildUntil>s.time)) return link(s.rail?'Im Bau':'Güterbahnhof','rail')
+  return '<strong>✓ Aktiv</strong>'
+}
+
+function machinePatents(s,type) {
+  const stage=departments[type]?'parts':({press:'press',bench:'pack',cart:'travel',crane:'lift'})[type]
+  if(!stage||!s.patents) return ''
+  const links=[]
+  for(const key of ['m'+type,...patentStages[stage].map(id=>'t'+id)]) {
+    const file=s.patents.cases[key]
+    if(!file) continue
+    const status=patentState(s,file)
+    if(['idea','pending','active'].includes(status)) links.push(button(patentTitle(key)+' · '+patentLabels[status],'patentCase:'+key))
+  }
+  if(!links.length) return ''
+  return '<div class="upgrade-patent">'+row('Patentbüro',patentSpeed(s,stage,type)>1?'✓ +15 %':'')+group(...links)+'</div>'
+}
+
+function machineUpgrades(s,o) {
+  const options=machineOptions(s,o)
+  if(!options.length) return ''
+  return '<section class="upgrades"><h4>Ausbau &amp; Forschung</h4>'+
+    options.map(option=>upgradeRow(s,option)).join('')+machinePatents(s,o.type||'press')+'</section>'
+}
+
+// Opening this sheet is free. Only the explicit research order goes through learn().
+function upgradePath(s,goal) {
+  const {steps,next}=researchPath(s,goal)
+  const title='<h4>Forschungsweg · '+techniques[goal][0]+'</h4>'
+  if(next===undefined) {
+    const device=Object.keys(devices).find(key=>buildTech(key)===goal)
+    return '<section class="upgrade-route">'+title+upgradeRow(s,device??goal)+'</section>'
+  }
+  const issue=techIssue(s,next)
+  const route=steps.map(id=>'<button data-action="readTech:'+id+'" class="'+(id===next?'next':'')+'">'+
+    '<b>'+techniques[id][0]+'</b><small>'+researchTerms(s,id)+'</small></button>').join('')
+  const order=issue||button('Erforschen · '+mark(researchQuote(s,next).cost),'research:'+next)
+  return '<section class="upgrade-route">'+title+'<div class="upgrade-steps'+(issue?'':' ready')+'">'+route+'</div>'+
+    row('Nächster Schritt · '+techniques[next][0],order)+'</section>'
+}

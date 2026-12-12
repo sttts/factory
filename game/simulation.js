@@ -86,7 +86,7 @@ function serviceIssue(s,p) {
 }
 function service(s, p) {
   if (serviceIssue(s,p)) return
-  p.service = s.objects.some(o=>o.type==='spares')?3.5:6
+  p.service = deviceActive(s,'spares')?3.5:6
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
   p.state = 'Wartung'
   const machine=p.x===undefined?s.objects.find(o=>o.type==='press'&&o.lineId===p.id):p
@@ -135,7 +135,7 @@ function runPress(s, p, dt) {
       s.stock[s.product]--
       consumeParts(s,s.product,p)
       s.feeder.qty--
-      if(p.speed>1&&!count(s,'control')&&random(s)<.016+(100-p.health)/1250) {
+      if(p.speed>1&&!deviceActive(s,'control')&&random(s)<.016+(100-p.health)/1250) {
         p.scrap=(p.scrap||0)+1
         p.state='Ausschuss'
         p.health=Math.max(0,p.health-.36)

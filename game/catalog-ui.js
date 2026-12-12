@@ -58,7 +58,7 @@ function partInventory(s,type) {
   return row(departments[type][3]+' × '+qty,button('Verkaufen · '+unitMark(partProceeds(s,type)),'partSale:'+type))
 }
 function machineLinks(s,type) {
-  const clients=toolChains.flatMap((tools,id)=>tools.includes(type)?[button(products[id].name,'catalog:'+id)]:[])
+  const clients=machineProducts[type].map(id=>button(products[id].name,'catalog:'+id))
   return partInventory(s,type)+'<b>Verwendet für</b>'+group(...clients)
 }
 function componentLink(type) {

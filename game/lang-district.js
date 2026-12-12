@@ -148,6 +148,16 @@ Braucht Biegen und Fügen|Needs Bending & joining|Requiert Pliage et assemblage|
 Braucht {0}|Needs {0}|Requiert {0}|Richiede {0}|Requiere {0}|{0}が必要|需要{0}
 Labor belegt|Lab busy|Labo occupé|Laboratorio occupato|Laboratorio ocupado|研究所は使用中|实验室忙碌
 Es fehlen {0}|Short by {0}|Il manque {0}|Mancano {0}|Faltan {0}|{0}不足|还差 {0}
+Ausbau & Forschung|Upgrades & research|Améliorations et recherche|Migliorie e ricerca|Mejoras e investigación|改良と研究|升级与研究
+Neues Produkt|New product|Nouveau produit|Nuovo prodotto|Nuevo producto|新製品|新产品
+Vorstufen fehlen|Prerequisites needed|Prérequis manquants|Requisiti mancanti|Faltan requisitos|前提未達成|缺少前置研究
+Forschungsweg|Research path|Parcours de recherche|Percorso di ricerca|Ruta de investigación|研究ルート|研究路线
+Nächster Schritt|Next step|Prochaine étape|Prossimo passo|Siguiente paso|次のステップ|下一步
+Wartung in 3,5 statt 6 Sekunden|Service takes 3.5 s instead of 6 s|Entretien en 3,5 s au lieu de 6 s|Manutenzione in 3,5 s anziché 6 s|Mantenimiento en 3,5 s en vez de 6 s|整備時間を6秒から3.5秒に短縮|维护时间从6秒缩短至3.5秒
+Kein Ausschuss im Schnelllauf|No scrap at high speed|Aucun rebut à grande vitesse|Niente scarti ad alta velocità|Sin defectos a alta velocidad|高速運転時の不良を解消|高速运行时无废品
+30 % schneller verpacken|Packing speed +30%|Emballage 30 % plus rapide|Imballaggio più veloce del 30%|Embalaje un 30 % más rápido|梱包速度が30%上昇|包装速度提高30%
+20 % kürzere Staplerfahrt|Forklift trips take 20% less time|Trajets du chariot 20 % plus courts|Tempi del carrello ridotti del 20%|El montacargas tarda un 20 % menos|フォークリフトの移動時間を20%短縮|叉车行驶时间缩短20%
+Überbrückt Stromausfälle|Keeps machines running during outages|Prend le relais en cas de panne|Interviene in caso di blackout|Cubre los cortes de luz|停電中も稼働を維持|停电时继续供电
 Rollenbahnen|Roller conveyors|Convoyeurs à rouleaux|Rulliere|Transportadores de rodillos|ローラー搬送|滚筒输送
 Förderbänder am Packtisch|Packing conveyors|Tapis d’emballage|Nastri all’imballaggio|Cintas de embalaje|梱包台にベルトコンベア|包装台输送带
 Hebetechnik|Lifting systems|Levage|Sollevamento|Elevación|昇降技術|起重技术

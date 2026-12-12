@@ -334,6 +334,8 @@ Bei Verlusten holt der Hausmeister die kleinere Figur wieder hervor. Die bereits
 
 Der **Forschungsbaum wächst mit den Jahren**. Das Einführungsjahr zeigt, wann ein Verfahren allgemein bekannt wird. Das eigene Labor kann es früher entwickeln. Entwicklung bindet Geld, Personal und Zeit. Für die Serienfertigung brauchst du außerdem passende Anlagen, geschulte Leute und einen funktionierenden Materialfluss.
 
+**Von der Maschine ins Labor.** Wer dem Packtisch beim Arbeiten zusieht und die Warteschlange verkürzen will, findet direkt am Tisch die passenden Verbesserungen. Ein Förderband beschleunigt das Verpacken um 30 %. Dafür musst du erst Rollenbahnen erforschen und dann das Band neben den Tisch bauen. Robotik bringt später weitere 25 % und wirkt gleich nach Abschluss der Forschung. Das Maschinenfenster zeigt den Nutzen und den aktuellen Stand. Ein Klick öffnet den Forschungsweg mit allen fehlenden Vorarbeiten, Kosten und Zeiten. In der Vorfertigung siehst du außerdem, welche Produktentwicklung von vorhandenen Maschinen profitiert.
+
 Ein Beispiel für verzweigte Fähigkeiten und Produkte, mit groben Spielzeiträumen.
 
 | Zeitraum | Was hinzukommt | Was sich damit herstellen lässt |

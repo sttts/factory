@@ -34,6 +34,39 @@ def check(engine):
             page.locator(f'[data-action="{action}"]:visible').first.click()
 
         js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
+        # Open the machine on the map. Inspecting its prerequisites must never place a paid order.
+        js('render(state)')
+        page.mouse.click(*js("""()=>{
+            const h=hits.find(item=>item.id==='press0'),r=world.getBoundingClientRect()
+            return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
+        }"""))
+        press = page.locator('#win-press0 .upgrades')
+        assert '3,5 statt 6 Sekunden' in press.inner_text()
+        press.locator('[data-action="upgradePath:11"]').click()
+        route = page.locator('#win-lab .upgrade-route')
+        assert route.locator('.upgrade-steps button').count() == 4
+        assert 'Biegen und Fügen' in route.locator('.next').inner_text()
+        assert js('state.money===200 && !state.research')
+        route.locator('[data-action="research:1"]').click()
+        assert js('state.money===110 && state.research.id===1')
+        assert 'Noch 2 Mon.' in route.inner_text()
+
+        # With the technology ready, place the upgrade and see when the service bonus starts.
+        js("""panels.replaceChildren();state=startShift(state.identity);state.money=800;
+              state.network.upgrades.push(11);openPanel('press0');render(state);updateUI(true)""")
+        press.locator('[data-action="construct:spares"]').click()
+        assert js("building==='spares' && state.money===800")
+        page.mouse.click(*point(8, 8))
+        assert js("!building && state.money===620 && selected.type==='spares'")
+        js("panels.replaceChildren();openPanel('press0')")
+        assert 'Im Bau' in press.inner_text()
+        js("state.time=state.objects[0].buildUntil;updateUI(true)")
+        assert '✓ Aktiv' in press.inner_text()
+        assert js("Object.keys(departments).every(type=>machineUpgrades(state,{type}).includes('Feinmechanik'))")
+        assert 'Robotik' in js("machineUpgrades(state,state.fittings[1])")
+        assert 'Robotik' not in js("machineUpgrades(state,{type:'bench'})")
+        js("panels.replaceChildren();state=startShift(state.identity);render(state);updateUI(true)")
+
         # A pointer near the edge must never move a paused factory.
         origin = js('[camera.u,camera.v]')
         page.mouse.move(1319, 400)

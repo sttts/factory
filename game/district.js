@@ -502,12 +502,17 @@ function researchSample(id) {
 
 // Columns denote the three disciplines. Each edge represents a real prerequisite in learn().
 const researchGrid=[[1,0],[1,1],[0,1],[0,2],[1,2],[1,3],[1,4],[1,5],[1,6],[2,1],[2,2],[0,3],[2,3],[0,4],[2,4],[0,5],[2,6],[2,5]]
+function researchTerms(s,id) {
+  if(s.research?.id===id) return 'Noch '+Math.ceil(s.research.remaining)+' Mon.'
+  if(hasTech(s,id)) return '✓ Serienreif'
+  const {cost,months}=researchQuote(s,id)
+  return researchYear(s,id)+' · '+mark(cost)+' · '+months+' Mon.'
+}
+
 function techTree(s) {
   const edges=[],cards=[]
   for(const [id,[c,r]] of researchGrid.entries()) {
     const [label,,,,,effect]=techniques[id]
-    const {cost,months}=researchQuote(s,id)
-    const year=researchYear(s,id)
     const ready=hasTech(s,id),inWork=s.research?.id===id
     const issue=techIssue(s,id)
     for(const k of requirements(id)) {
@@ -517,7 +522,7 @@ function techTree(s) {
       edges.push('<path d="'+d+'" stroke="'+(hasTech(s,k)?'#247663':'#a7885b')+'" />')
     }
     const detail=effect||products[id].name
-    const status=inWork?'Noch '+Math.ceil(s.research.remaining)+' Mon.':ready?'✓ Serienreif':year+' · '+mark(cost)+' · '+months+' Mon.'
+    const status=researchTerms(s,id)
     const title=(issue?issue+' · ':'Erforschen · ')+detail
     cards.push('<button class="tech '+(ready?'ready':inWork?'studying':!issue?'possible':'')+'" style="grid-area:'+(r+1)+'/'+(c+1)+'" aria-description="'+title+'" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+researchSample(id)+'<strong>'+label+'</strong><span>'+detail+'</span><b>'+status+'</b></button>')
   }

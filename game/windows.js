@@ -41,7 +41,7 @@ function pressPanel(s,index) {
   if(p.removed) return paragraph('Der Auftrag wartet auf eine neue Presse.')+button('Neue Presse · 160 M','tradePress',s.money<160)
   return (p.buildUntil>s.time?paragraph(workDetails(s,p)):'')+row(p.state,p.made+' / '+(s.job?.qty||p.made))+
     row('Zustand',Math.ceil(p.health)+' %')+meter(p.health)+row('Auslastung',utilization(p)+' %')+
-    row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+link('Materialfluss','production')+
+    row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
     row('Ausschuss',p.scrap||0)+row('Bedienung',employee(s,index)?.name||'Unbesetzt')+
     (s.product?link('Vorfertigung · '+unitMark(partsCost(s,s.product))+' Zukauf je Stück','parts'):'')+
     (p.state==='Wartet auf Personal'?link('Zur Belegschaft','crew'):'')+
@@ -49,9 +49,10 @@ function pressPanel(s,index) {
     (p.state==='Material fehlt'?button('Zum Einkauf','followGoal:market'):'')+
     group(button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
-      button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'))+
+      button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'),link('Materialfluss','production'))+
+    machineUpgrades(s,p)+
     (p.auto?row('Automatisch warten unter',choices([10,20,40],p.threshold||20,'threshold',' %')):'')+
-    button('Versetzen','relocate',!!s.remodel)+button('Verkauf prüfen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0)
+    group(button('Versetzen','relocate',!!s.remodel),button('Verkauf prüfen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0))
 }
 
 // The banker and inspector have their own portraits. Eyebrows and posture reflect the decision.
@@ -404,13 +405,15 @@ function panelText(id,s) {
       button('Jetzt verkaufen · '+mark(pressResale(press)),'tradePress',press.service>0||press.removed)
   }
   if(id.startsWith('table')) return row('Packtisch',+id.slice(-1)+1)+row('Bedienung',employee(s,3+Number(id.slice(-1)))?.name||'Unbesetzt')+
-    row('Wartet am Packtisch',s.waiting)+group(button('Versetzen','relocate',!!s.remodel),link('Materialfluss','production'))
+    row('Wartet am Packtisch',s.waiting)+machineUpgrades(s,mainTables(s)[+id.slice(-1)])+
+    group(button('Versetzen','relocate',!!s.remodel),link('Materialfluss','production'))
   if (id.startsWith('press')) return pressPanel(s,+id.slice(-1))
   switch(id) {
     case 'cart':
       return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+row('Transport',employee(s,2)?.name||'Unbesetzt')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor(s.cart.waits)+' s')+
         paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
-        group(button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))
+        group(button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))+
+        machineUpgrades(s,{type:'cart'})
     case 'build': return buildPanel(s)
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
@@ -419,6 +422,7 @@ function panelText(id,s) {
     case 'object': return !selected||!s.objects.includes(selected)?'Objekt verkauft.':
       (selected.buildUntil>s.time?paragraph(workDetails(s,selected)):'')+row(buildables[selected.type][0],dateAt(selected.age))+row('Zustand',Math.ceil(selected.health)+' %')+
       (selected.type==='press'||departments[selected.type]?row('Auslastung',utilization(selected)+' %')+link('Materialfluss','production'):'')+
+      machineUpgrades(s,selected)+
       (selected.type==='dock'?choices(['Eingang','Versand','Beides'],selected.mode,'dock')+
         paragraph(dockReady(s,selected)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
       (selected.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
@@ -608,7 +612,8 @@ function updateAlarm(s) {
 }
 function refreshPanel(win) {
   if(win.classList.contains('stowed')||win.querySelector('button:active')) return
-  const text=panelText(win.dataset.kind,state)
+  const route=win.upgradeGoal===undefined?'':upgradePath(state,win.upgradeGoal)
+  const text=route+panelText(win.dataset.kind,state)
   if(text===win.lastText) return
   const content=win.querySelector('.content')
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
@@ -617,7 +622,7 @@ function refreshPanel(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
-  if(win.id==='win-build') drawBuildSamples(content,state)
+  if(win.id==='win-build'||content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   win.lastText=text
   if(focus) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
 }

@@ -36,6 +36,22 @@ function techIssue(s,id) {
   return ''
 }
 
+// Walk the same prerequisite graph as learn(). Shared branches appear just once.
+function researchPath(s,goal) {
+  const missing=new Set()
+  function visit(id) {
+    if(hasTech(s,id)||missing.has(id)) return
+    for(const parent of requirements(id)) visit(parent)
+    missing.add(id)
+  }
+  visit(goal)
+
+  // Each project debuts at or after its parents. Keep the prerequisite order for ties.
+  const steps=[...missing].sort((a,b)=>techniques[a][1]-techniques[b][1])
+  const next=missing.has(s.research?.id)?s.research.id:steps.find(id=>!techIssue(s,id))??steps[0]
+  return {steps,next}
+}
+
 // Parts move from one department to the next. With outsourcing enabled a missing part is bought at the press.
 const departments={
   stamp:['Stanzerei',95,0,'Gehäuse',.08],
@@ -52,6 +68,9 @@ const departments={
 for(const [type,[name,cost,skill,...rest]] of Object.entries(machines)) departments[type]=[name,cost,productTech(skill),...rest]
 const partLists=[[],['join'],['coat'],['mould','stamp'],['wire','stamp'],['circuit','mould'],['optics'],['sensor'],['recover','circuit'],...products.slice(classicCount).map(p=>p.parts)]
 const toolChains=products.map((p,id)=>plantTools(id))
+const machineProducts=Object.fromEntries(Object.keys(departments).map(type=>[
+  type,toolChains.flatMap((tools,id)=>tools.includes(type)?[id]:[])
+]))
 const ingredients=products.map((p,id)=>partLists[id].map(type=>componentFor(id,type)).filter(n=>n!==null))
 const downstream=products.map((p,id)=>ingredients.flatMap((list,i)=>list.includes(id)?[i]:[]))
 const devices={
@@ -153,9 +172,18 @@ function runDepartments(s,dt) {
   }
 }
 
+// Placement and assembly decide whether an installed device already helps the process.
+function servesProcess(s,o) {
+  if(o.type==='conveyor') return closeToTable(s,o)
+  if(o.type==='crane') return o.y>=11&&o.y<=12
+  return true
+}
+function deviceActive(s,type) {
+  return s.objects.some(o=>o.type===type&&!(o.buildUntil>s.time)&&servesProcess(s,o))
+}
 function applyUpgrades(s) {
-  if(s.objects.some(o=>o.type==='conveyor'&&!(o.buildUntil>s.time)&&closeToTable(s,o))) s.packSpeed*=1.3
-  if(s.objects.some(o=>o.type==='crane'&&!(o.buildUntil>s.time)&&o.y>=11&&o.y<=12)) s.liftSpeed*=1.25
+  if(deviceActive(s,'conveyor')) s.packSpeed*=1.3
+  if(deviceActive(s,'crane')) s.liftSpeed*=1.25
   if(hasTech(s,14)) s.travel*=1.15
   if(hasTech(s,16)) s.packSpeed*=1.25
   applyPatentSpeeds(s)

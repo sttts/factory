@@ -295,8 +295,8 @@ function buildingIssue(s,o,ignore) {
   if(s.money<o.cost) return 'Zu wenig Geld'
   const machine=departments[o.type]||devices[o.type]
   if(machine&&!hasTech(s,machine[2])) return 'Erst '+techniques[machine[2]][0]+' erforschen'
-  if(o.type==='crane'&&(o.y<11||o.y>12)) return 'Am Staplerweg in Reihe 11 oder 12'
-  if(o.type==='conveyor'&&!closeToTable(s,o)) return 'Neben den Packtischen platzieren'
+  if(o.type==='crane'&&!servesProcess(s,o)) return 'Am Staplerweg in Reihe 11 oder 12'
+  if(o.type==='conveyor'&&!servesProcess(s,o)) return 'Neben den Packtischen platzieren'
   if(o.type==='dock'&&(o.rot||o.y!==10||o.x<6||o.x>13)) return 'Rampe quer am südlichen Hallenrand, Reihe 10'
   if(!ignore&&['press','bench'].includes(o.type)) {
     const reserved=new Set(stationPoints(s).map(a=>cell(...a)))
