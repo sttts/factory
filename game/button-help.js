@@ -1,0 +1,154 @@
+'use strict'
+
+// Buttons in live windows, tool palettes and alert ribbons all use the same help catalogue.
+function constructionHelp(type) {
+  const part=departments[type],device=devices[type]
+  if(part) return tr('Fertigt im eigenen Werk')+' · '+tr(part[3])
+  if(device) return tr('Im Werk platzieren')+' · '+tr(device[3])
+  return actionHelp('construct',type)
+}
+function buttonHelp(btn) {
+  const {panel,tool,choice,speed,action}=btn.dataset
+  const [command,...args]=(action||'').split(':')
+  const arg=args.join(':')
+  if(panel==='guide'||action==='panel:guide') return goalHelp()
+  if(command==='followGoal') return goalHelp(arg)
+  if(choice==='close'||command==='close') return actionHelp('close')
+  if(command==='construct'||choice&&Object.hasOwn(buildables,choice)) return constructionHelp(choice||arg)
+  if(choice==='lab'||choice?.startsWith('catalog:')) return actionHelp('unlock')
+  if(tool&&toolGroups[tool]) return actionHelp('tool',tool)
+  if(panel||choice||tool) return actionHelp('panel',panel||choice||tool)
+  if(speed) return actionHelp('speed',speed)
+  if(command==='inspection') {
+    if(['fan','duct','stack','treatment'].includes(arg)) return constructionHelp(arg)
+    if(arg==='service0'||arg==='service1') return actionHelp('service')
+  }
+  if(action) return actionHelp(command,arg,btn)
+  if(btn.closest('#deskTray')) return actionHelp('tray')
+  if(btn.closest('#alarmBand')) {
+    if(state.incident) return actionHelp('repair')
+    return actionHelp('panel',state.strike?'shift':state.checks.some(c=>problems(state)[c.authority])?'audit':'crew')
+  }
+  if(btn.id==='registrySecondary') return actionHelp(registry.mode==='first'?'import':registry.mode==='legacy'?'later':'cancelForm')
+  if(btn.id==='register') return actionHelp(registry.founding?'found':'renameNow')
+  if(btn.id==='audio') return actionHelp(audible?'mute':'unmute')
+  return actionHelp(btn.id)
+}
+
+const helpBubble=document.createElement('aside')
+helpBubble.id='buttonHelp'
+helpBubble.setAttribute('role','tooltip')
+let hint=null,held=false
+function dismissButtonHelp() {
+  if(!hint) return
+  clearTimeout(hint.timer)
+  hint.button.removeAttribute('aria-describedby')
+  helpBubble.remove()
+  hint=null
+}
+
+function unavailableReason(btn) {
+  const {action,choice}=btn.dataset
+  const [command,arg]=(action||'').split(':')
+  if(command==='inspection') {
+    if(arg==='service0'||arg==='service1') return serviceIssue(state,state.presses[+arg.slice(-1)])
+    return 'Zu wenig Geld'
+  }
+  if(command==='service') return serviceIssue(state,state.presses[+btn.closest('.window').dataset.kind.slice(-1)])
+  const type=command==='construct'?arg:choice
+  return buildables[type]?.[1]>state.money?'Zu wenig Geld':'Nicht verfügbar'
+}
+
+// A running production line can replace the hovered button between entering and showing the hint.
+function showButtonHelp() {
+  const {button,mode,x,y}=hint
+  const current=mode==='focus'?document.activeElement:document.elementFromPoint(x,y)?.closest('button')
+  if(current!==button) {
+    if(button.isConnected||!current||!button.dataset.action||button.dataset.action!==current.dataset.action) return dismissButtonHelp()
+    hint.button=current
+  }
+  const message=buttonHelp(current)
+  if(!message) return dismissButtonHelp()
+  if(mode==='touch') held=true
+  const details=current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
+  const prefix=current.disabled?tr(unavailableReason(current))+' · ':''
+  const text=prefix+message+(details?'\n'+details:'')
+  if(helpBubble.textContent!==text) helpBubble.textContent=text
+  if(!helpBubble.isConnected) (current.closest('dialog')||document.body).append(helpBubble)
+  current.setAttribute('aria-describedby',helpBubble.id)
+
+  // Keep the entire note on screen, also above the bottom bar on a phone.
+  const box=current.getBoundingClientRect()
+  const w=helpBubble.offsetWidth,h=helpBubble.offsetHeight
+  const above=box.top-h-8,below=box.bottom+8
+  const top=(mode==='touch'&&above>=5||below+h>innerHeight-5)?above:below
+  helpBubble.style.left=Math.max(5,Math.min(innerWidth-w-5,box.left+(box.width-w)/2))+'px'
+  helpBubble.style.top=Math.max(5,Math.min(innerHeight-h-5,top))+'px'
+  hint.timer=setTimeout(showButtonHelp,300)
+}
+function queueButtonHelp(event,mode,delay) {
+  const button=event.target.closest('button')
+  if(hint?.mode===mode) {
+    if(hint.button===button) return
+    if(!hint.button.isConnected&&button?.dataset.action&&button.dataset.action===hint.button.dataset.action) {
+      hint.button=button
+      if(helpBubble.isConnected) button.setAttribute('aria-describedby',helpBubble.id)
+      return
+    }
+  }
+  dismissButtonHelp()
+  if(!button) return
+  hint={button,mode,x:event.clientX,y:event.clientY,timer:setTimeout(showButtonHelp,delay)}
+}
+
+function installButtonHelp() {
+  document.addEventListener('pointerover',e=>{
+    if(e.pointerType!=='touch'&&!e.buttons&&hint?.mode!=='touch') queueButtonHelp(e,'mouse',300)
+  },true)
+  document.addEventListener('pointerout',e=>{
+    if(hint?.mode==='mouse'&&e.target.isConnected&&!hint.button.contains(e.relatedTarget)) dismissButtonHelp()
+  },true)
+  document.addEventListener('focusin',e=>{
+    if(e.target.matches('button:focus-visible')) queueButtonHelp(e,'focus',160)
+  })
+  document.addEventListener('focusout',()=>{
+    if(hint?.mode==='focus') dismissButtonHelp()
+  })
+
+  // Long presses explain a button without triggering a purchase on release.
+  document.addEventListener('pointerdown',e=>{
+    held=false
+    dismissButtonHelp()
+    if(e.pointerType==='touch') queueButtonHelp(e,'touch',500)
+  },true)
+  document.addEventListener('pointermove',e=>{
+    if(!hint) return
+    if(hint.mode==='touch'&&e.pointerType!=='touch') {
+      if(held&&Math.hypot(e.movementX,e.movementY)>0) queueButtonHelp(e,'mouse',300)
+      return
+    }
+    if(hint.mode==='mouse') {
+      hint.x=e.clientX
+      hint.y=e.clientY
+    } else if(hint.mode==='touch'&&Math.hypot(e.clientX-hint.x,e.clientY-hint.y)>10) dismissButtonHelp()
+  },true)
+  document.addEventListener('pointerup',()=>{
+    if(hint?.mode!=='touch') return
+    if(!held) dismissButtonHelp()
+  },true)
+  document.addEventListener('click',e=>{
+    if(held&&e.detail) {
+      held=false
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    } else dismissButtonHelp()
+  },true)
+  document.addEventListener('contextmenu',e=>{
+    if(hint?.mode==='touch') e.preventDefault()
+  },true)
+  document.addEventListener('keydown',dismissButtonHelp,true)
+  document.addEventListener('pointercancel',dismissButtonHelp,true)
+  document.addEventListener('scroll',dismissButtonHelp,true)
+  window.addEventListener('blur',dismissButtonHelp)
+  window.addEventListener('resize',dismissButtonHelp)
+}

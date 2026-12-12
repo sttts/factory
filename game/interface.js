@@ -91,7 +91,7 @@ function readPaper(month) {
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
-  const busy=!speed||state.patents?.popup||state.visit||document.hidden||building||drag||panels.childElementCount||keys.size
+  const busy=!speed||pendingInspection(state)||state.patents?.popup||state.visit||document.hidden||building||drag||panels.childElementCount||keys.size
   bookmarkPaper(n.month)
   if(!automaticPaper||busy||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
   openPanel('paper')
@@ -140,7 +140,7 @@ function openPanel(id) {
     const area=world.parentElement
     const title=win.querySelector('.title')
     title.onpointerdown=e=>{
-      if (e.target.closest('button')) return
+      if (win.parentElement!==panels||e.target.closest('button')) return
       const x=e.clientX-win.offsetLeft, y=e.clientY-win.offsetTop
       title.setPointerCapture(e.pointerId)
       title.onpointermove=event=>{
@@ -151,7 +151,7 @@ function openPanel(id) {
       title.onlostpointercapture=()=>title.onpointermove=null
     }
     win.onpointerdown=e=>{
-      if(!e.target.closest('button')&&panels.lastElementChild!==win) panels.append(win)
+      if(win.parentElement===panels&&!e.target.closest('button')&&panels.lastElementChild!==win) panels.append(win)
     }
   } else {
     panels.append(win)
@@ -165,6 +165,7 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(command==='close'&&(win.parentElement===decisionDesk||id==='lost')) return
   if(s.lost&&!['lost','clock','restart','welcome'].includes(id)) return
   if(command==='equity') {
     exchangeAction(s,arg)
@@ -180,6 +181,7 @@ function act(win,action) {
     openPanel('volumes')
     return
   }
+  if(guideAction(s,command,arg,win)||inspectionAction(s,command,arg,win)) return updateUI(true)
   if(townAction(s,command,arg,win)||patentAction(s,command,arg,win)||networkAction(s,command,arg,win)) return updateUI(true)
   switch(command) {
     case 'close': win.remove(); break
@@ -311,7 +313,6 @@ function act(win,action) {
     case 'reject': s.applicants.splice(n,1); break
     case 'pact': bargain(s,arg); break
     case 'repair': respondToIncident(s); break
-    case 'overlay': overlay=arg;win.remove();break
     case 'construct':
       if(['catalog','component','water','parts'].includes(id)&&!inDistrictView(6,5,0)) showSite(0)
       beginConstruction(arg)
@@ -362,7 +363,6 @@ function updateAccount(s,force) {
   const label=tr('Firmenkasse')+' · '+tr(unitMark(s.money))+'\n'+tr('Cashflow')+' · '+tr(flowPeriod(partial))+' '+tr(flowAmount(current,true))+
     '\n'+tr('Vorherige 30 Tage')+' '+(previous===null?'—':tr(flowAmount(previous,true)))
   const account=$('#account')
-  account.title=label
   account.setAttribute('aria-label',label)
 }
 
@@ -390,7 +390,8 @@ function updateUI(force=false) {
     }
   }
   updateVisitDesk(state)
-  patentPopup(state)
+  updateDecision(state)
+  if(!decisionDesk.open) patentPopup(state)
   if (!tip.hidden) {
     setLabel(tip,tr(pointer.over.summary)+'\n'+tr(pointer.over.detail))
     tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-6,pointer.x+14)+'px'
@@ -411,6 +412,7 @@ function updateUI(force=false) {
   if(notice.title!==notice.textContent) notice.title=notice.textContent
   setLabel($('#counter'),state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt'))
   $('#counter').style.setProperty('--progress',(state.job?state.delivered/state.job.qty*100:100)+'%')
+  updateGuide(state)
   for (const win of panels.children) refreshPanel(win)
 }
 
@@ -560,7 +562,7 @@ window.addEventListener('keyup',e=>keys.delete(e.key))
 window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
-  if(registry.open||e.target===document.getElementById('language')) return
+  if(registry.open||decisionDesk.open||e.target===document.getElementById('language')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
@@ -575,6 +577,7 @@ window.addEventListener('resize',fit)
 new ResizeObserver(fit).observe(world)
 for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon.closest('button'))
 installTools()
+installButtonHelp()
 installLanguages()
 fit()
 installPersistence()

@@ -65,6 +65,7 @@ function enterGame(next,session,tempo) {
   remaining=0
   last=performance.now()
   Object.assign(camera,session?{u:session.u,v:session.v,zoom:session.zoom}:{u:0,v:204,zoom:1})
+  closeDecision()
   panels.replaceChildren()
   setSpeed(state.lost?0:tempo)
 }

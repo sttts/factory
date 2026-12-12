@@ -18,6 +18,8 @@ Im [Firmenregister](art/03-spiel/gruendung.png) trägst du zuerst deinen Namen u
 
 ## Die ersten drei Minuten
 
+Die **Fahne unten neben dem Auftrag** zeigt dir das nächste Ziel. Öffne sie für einen konkreten Vorschlag. Am Anfang kannst du für 25 M einen zweiten Durchgang bauen. Später zeigt sie dir die nächste Forschung oder das Werk, in dem dir der Weg zu 51 % am wenigsten kostet. Du kannst jederzeit andere Pläne verfolgen.
+
 Im November 1950 hast du 200 M in der Kasse. Die Keksfabrik hat 120 Blechdosen bestellt. Das erste Blech ist schon bezahlt. Der grüne Lkw bringt es gerade, der rote wartet auf seine Dosen. Die beiden Pressen produzieren je ein Teil pro Dose. Sind bis Ende Dezember die ersten 24 Dosen verladen, zahlt die Keksfabrik 32 M extra. Die Rechnung über alle 120 Dosen folgt beim Versand.
 
 1. Beobachte den Durchgang. Willi und Emil treffen sich dort zum Plaudern. Karl steht mit dem Wagen hinter ihnen. Wenn sich sechs Teile an der Presse stapeln, hält sie an.
@@ -43,12 +45,19 @@ Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 f
 | Karte bewegen | Maus ziehen, an den Rand fahren oder Pfeiltasten drücken |
 | Ausschnitt wählen | Mausrad zum Zeiger, plus und minus unten links, Haus für die Startansicht |
 | Zeit anhalten und fortsetzen | Leertaste oder Zeitschalter. In der Pause kannst du bauen und disponieren. |
+| Knopfhilfe | Mit der Maus kurz auf einem Knopf bleiben oder mit Tab dorthin wechseln. Auf dem Touchscreen eine halbe Sekunde gedrückt halten. Zum Ausführen nochmals kurz tippen. |
 | Nachsehen | Maus über ein Objekt bewegen und für die Details klicken. Fenster an der Titelleiste verschieben. |
 | Bauen | Werkzeug auswählen, auf eine Kachel klicken. Für Wege, Straßen, Zaun, Luftleitung und Hallenboden ziehen. R dreht. |
-| Abbrechen | Esc beendet den Bau oder schließt das vorderste Fenster. |
+| Abbrechen | Esc beendet den Bau oder schließt ein normales Fenster. Bei einer Pflichtentscheidung wartet das Spiel auf deine Antwort. |
 | Personal | In die Akte klicken, um Rolle, Lehrgang und Laufweg zu sehen. Bei geöffneter Akte zeigen Punkte den Weg zum Ziel. |
 | Klang | Unten rechts mit **Ton aus** einschalten. Maschinen, Lkw, Zeitung und Uhr haben eigene Geräusche. |
 | Speichern | Datum anklicken. Manueller und monatlicher automatischer Stand sind getrennt. Export und Import übertragen eine Partie als JSON-Datei. |
+
+### Was tun, wenn der Prüfer kommt?
+
+Bei einer neuen Auflage hält die Uhr an. Ernst Recht wird beim Warten rot, doch es entstehen keine Kosten für die Bedenkzeit. Wähle eine Maßnahme oder **Frist annehmen**. Das Spiel merkt sich deine Antwort und das bisherige Tempo. Im Prüfbericht kannst du den Mangel später beheben. Auch im Gespräch beim Nachbarwerk wartet die Uhr bis zur **Rückfahrt**.
+
+Unter **Ansichten** siehst du die dringenden Stellen auf der Karte. **Gefahren** zeigt den Staplerweg in Orange. Für den Zaun brauchst du drei Felder nebeneinander auf demselben grünen Streifen. **Zaun fertigstellen** kauft nur die fehlenden Felder. Bei **Wartung** kannst du die betroffene Presse direkt in Auftrag geben.
 
 ### Kassenstand und Cashflow
 
@@ -234,6 +243,7 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 - `python3 tests/newspaper.py --all` prüft die Sonderausgaben, Forschungslinks, Ruhezeiten, Markierungen und die Wahl der automatischen Zustellung. Mit `--capture` wird die Januarausgabe 1951 als Bildschirmfoto gespeichert.
 - `python3 tests/holdings.py --all` kauft in zwei Schritten 50 %, lädt den Browser neu, übernimmt die Mehrheit und prüft die Statussymbole zweier Werke. Mit `--capture` entstehen die Aufnahmen aus dem Walzwerk und dem Solarwerk.
 - `python3 tests/volumes.py --capture` verfolgt die ersten 120 Dosen bis zur Abholung und prüft den Marktbericht. `python3 tests/estate.py` prüft alle sechs Ausbaustufen und den Titel.
+- `python3 tests/help.py --all` prüft die Hilfen, einen langen Fingerdruck ohne Kauf und das Speichern einer ausstehenden Entscheidung. `python3 tests/inspection.py --packed --all` prüft Auflagen und Maßnahmen. `python3 tests/guide.py --packed` spielt die ersten Etappen und den Weg zur siebten Mehrheit durch.
 - `python3 tests/visits.py --all` lädt die Partie während der Autofahrt, schließt einen Anteilskauf ab und fährt zurück. `python3 tests/board.py --all` prüft den Börsengang, die letzte Warnung und die Abberufung.
 - `python3 tests/patents.py --all --packed` prüft die Vorlaufforschung, die Anmeldung mit Anwalt und das Ende der Schutzfrist.
 - `python3 tests/monument.py --all` prüft alle drei Statuen, ihre Zeitungsartikel, den Sprachwechsel und den Ersatzstandort bei alten Spielständen. `python3 tests/capture_monument.py` filmt die Enthüllungen mit Chromium und FFmpeg.

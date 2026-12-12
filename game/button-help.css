@@ -1,0 +1,44 @@
+/* A decision preserves the selected game speed, even when it came up during fast forward. */
+#decisionDesk {
+  background: transparent; padding: 0; border: 0; overflow: visible;
+  max-width: 98vw; max-height: 96dvh; color: var(--ink);
+}
+#decisionDesk::backdrop { background: #102a3b65 }
+#decisionDesk .window { position: static; max-height: 96dvh }
+#decisionDesk .title { cursor: auto; outline: none; background: linear-gradient(#8ce8ce,#48caba 54%,#37bdaf) }
+#decisionDesk .title button { display: none }
+#decisionDesk .title::after {
+  content: "Ⅱ  " attr(data-prompt); color: #fff7db; font-size: 12px; line-height: 1.15;
+  background: var(--ink); padding: 4px 7px; border-radius: 4px; max-width: 35%;
+}
+#decisionDesk.waiting .cheeks { animation: hot-face 20s linear both }
+#decisionDesk.waiting .brows { animation: frown 20s linear both }
+#decisionDesk.waiting .manager { animation: blush 20s linear both }
+@keyframes hot-face {
+  0%,15% { fill: #ffc493 }
+  50% { fill: #ff916a }
+  100% { fill: #f54132 }
+}
+@keyframes frown {
+  0%,15% { stroke-width: 3 }
+  100% { d: path("M19 26L31 34M45 34L56 26"); stroke-width: 4 }
+}
+@keyframes blush {
+  0%,15% { filter: none }
+  100% { filter: sepia(.6) saturate(3.2) hue-rotate(-43deg) }
+}
+
+/* The note lives in the same top layer as its trigger, including the registration form. */
+button { -webkit-touch-callout:none }
+#buttonHelp {
+  position:fixed; z-index:200; pointer-events:none; width:max-content;
+  max-width:min(320px,100vw - 10px); text-align:left; white-space:pre-line;
+  color:var(--ink); background:linear-gradient(#fffde9,#ffedb9); padding:7px 10px 7px 33px;
+  border:2px solid; border-radius:7px; box-shadow:inset 0 0 0 2px #fff9e4,3px 4px #172b3b66;
+  font:600 14px/1.32 "Trebuchet MS",system-ui,sans-serif;
+}
+#buttonHelp::before {
+  content:"?"; position:absolute; left:7px; top:7px; width:17px; height:17px;
+  background:var(--teal); border:1.5px solid; border-radius:50%;
+  font:bold 15px/17px Arial; text-align:center;
+}

@@ -42,6 +42,11 @@ jobs:
           python tests/identity.py
           python tests/persistence.py
           python tests/touch.py
+      - name: Check button help, inspections and progression in the packaged game
+        run: |
+          python tests/help.py
+          python tests/inspection.py --packed
+          python tests/guide.py --packed
       - name: Check ownership, market reports, visits and patents in the packaged game
         run: |
           python tests/volumes.py

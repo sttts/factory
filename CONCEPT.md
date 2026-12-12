@@ -38,6 +38,14 @@ Vier Vorbilder geben die Richtung vor. Von *Transport Tycoon* kommt die Freude a
 
 Die Blechdosen sind gesetzt. Stückzahlen, Preise und Kosten des ersten Auftrags probieren wir im Spieltest aus.
 
+### Von der ersten Prämie zur siebten Mehrheit
+
+Die Fahne am unteren Rand beantwortet immer dieselbe Frage. Was könnte ich jetzt tun, damit meine Firma wächst? Bei Krümel stehen zuerst die 24 Dosen und 32 M Weihnachtsprämie im Vordergrund. Ein zweiter Durchgang bringt den Wagen am Kaffeeklatsch vorbei. Nach dem Versand sieht man, wann das Geld kommt und wie daraus eine zweite Produktlinie werden kann. Stockt die Produktion wegen fehlenden Materials, führt der kürzeste Weg zum Einkauf.
+
+Später zeigt die Fahne den günstigsten Weg zur nächsten Mehrheit. Wer schon 10 % besitzt, sieht den Preis für die fehlenden 41 %. Vor einem Kauf kann man das Werk besichtigen und die Rendite prüfen. Mit der siebten Mehrheit ist der Titel erreicht. Ab jetzt lädt die Fahne zum Vergleich der Marktanteile und zum Besuch des eigenen Anwesens ein. Kein Schritt sperrt andere Vorhaben.
+
+Alle Knöpfe erklären die Wirkung vor dem Klick. Die Hilfe erscheint beim Verweilen mit der Maus, per Tab oder durch langes Drücken auf dem Touchscreen. Ein langer Druck darf keinen Kauf auslösen. In den Betriebsansichten gehören der Messwert, seine Bedeutung auf der Karte und die passende Maßnahme zusammen.
+
 ## Vom Werkstor bis zum Chefbüro
 
 Das Gelände bleibt beim Bauen und beim Beobachten dieselbe zusammenhängende Ansicht. Draußen siehst du Zufahrt, wartende Lkw, Rangierflächen, Rampen, Lagerplätze und Schornsteine. Durch die aufgeschnittene Halle hindurch kannst du bis ins Büro auf der Galerie schauen. Ein Klick holt den Chef für die feinen Details ganz nah heran.
@@ -407,6 +415,10 @@ Der Pförtner ruft an. Zwei Herren mit Aktentaschen möchten zur Direktion. Wäh
 | Wasserbehörde | Schmutzfracht und Grundwasserpegel | Frist zur Nachbesserung, danach Bußgeld bei fortdauerndem Verstoß |
 | Umweltamt | Abgase, Absaugung und Schornsteine | Auflagen für die Abluftanlage oder gedrosselte Produktion |
 | Großkunde beim Qualitätsaudit | Ausschuss, Materialqualität und Prüfung der fertigen Ware | Folgeauftrag oder Verlust des Kunden |
+
+Eine neue Auflage verlangt eine Antwort. Der Prüfer legt den konkreten Mangel, den Termin und das drohende Bußgeld vor. Beim Warten wird er rot und zieht die Brauen zusammen. Die Uhr steht, bis du reagierst. Bei einer Lücke im Schutzzaun kannst du die fehlenden Felder direkt bezahlen, selbst bauen oder erst einmal die Frist annehmen. Die letzte Wahl bleibt auch bei leerer Kasse möglich. Die Zusage übersteht einen Neustart. Das Bußgeld hängt vom tatsächlichen Zustand am Stichtag ab.
+
+Der freiwillig geöffnete Prüfbericht bleibt schließbar. Bei einem Geschäftsbesuch im Nachbarwerk hält die Uhr erst am Verhandlungstisch an. Wer kein Geschäft abschließen möchte, wählt die Rückfahrt.
 
 Der Prüfbericht nennt jeden Befund und die Frist zur Behebung. Ein Klick zeigt die entsprechende Stelle in der Halle oder den beanstandeten Abschluss. Wenn die Prüfer zur Nachkontrolle kommen, sehen sie sich genau diese Punkte wieder an. Ist alles in Ordnung, bleibt dem Chef nur die Rechnung für vier Stück Torte.
 

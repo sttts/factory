@@ -1,7 +1,7 @@
 'use strict'
 
 const titles = {
-  mayor:'Rathaus',production:'Materialfluss · Stammwerk',
+  guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',clock:'Kalender und Spielstand',crew:'Belegschaft',
   press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
@@ -47,7 +47,7 @@ function pressPanel(s,index) {
     (p.state==='Wartet auf Personal'?link('Zur Belegschaft','crew'):'')+
     (s.cart.stopped?paragraph((employee(s,2)?.name||'Der Transport')+' kommt nicht durch die Tür.'): '')+
     (p.state==='Material fehlt'?link('Zum Einkauf','market'):'')+
-    group(button('Wartung · 12 M','service',p.service>0||p.health>=99||s.money<12),
+    group(button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
       button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'))+
     (p.auto?row('Automatisch warten unter',choices([10,20,40],p.threshold||20,'threshold',' %')):'')+
@@ -61,8 +61,8 @@ function official(role,pleased) {
     '<path fill="#55716a" d="M14 21Q10 10 19 8L57 4Q68 10 59 20L57 25L16 25Z"/><path fill="#344346" d="M17 20Q46 16 67 21Q65 26 58 26L17 24Z"/><circle fill="#ffc94c" cx="39" cy="13" r="4"/>'
   return '<svg class="official" viewBox="0 0 76 82" aria-hidden="true" stroke="#1b3042" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+
     '<path fill="'+(bank?'#283f57':'#677f69')+'" d="M2 85Q4 62 25 61H51Q72 64 74 85Z"/><path fill="#fff5da" d="M23 60L37 82L55 60"/><path fill="#c75536" d="M30 67L36 74L33 84H43L40 74L46 67Z"/>'+
-    '<path fill="#ffc493" d="M17 26Q8 23 10 37L15 41Q10 58 30 65Q51 72 61 54L59 42Q68 39 64 30L59 31L57 17L21 16Z"/>'+
-    '<path d="M19 30L31 '+(pleased?27:33)+'M45 '+(pleased?27:33)+'L56 30" stroke-width="3"/>'+
+    '<path class="cheeks" fill="#ffc493" d="M17 26Q8 23 10 37L15 41Q10 58 30 65Q51 72 61 54L59 42Q68 39 64 30L59 31L57 17L21 16Z"/>'+
+    '<path class="brows" d="M19 30L31 '+(pleased?27:33)+'M45 '+(pleased?27:33)+'L56 30" stroke-width="3"/>'+
     '<path fill="#fff7de" d="M18 34H33V39Q26 47 19 39ZM43 34H58L57 39Q50 47 43 39Z"/><path d="M33 36H43"/>'+
     '<path d="M27 35V38M49 35V38" stroke-width="3"/><path d="M37 37Q48 46 36 45" fill="#ed9676"/>'+
     (bank?'<path fill="#785337" d="M37 46Q30 42 21 51Q31 54 37 49Q47 55 55 51Q46 43 37 46Z"/>':'')+
@@ -348,7 +348,7 @@ function panelText(id,s) {
     case 'cart':
       return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+row('Transport',employee(s,2)?.name||'Unbesetzt')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor(s.cart.waits)+' s')+
         paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
-        group(button('Durchgang · 25 M','construct:door',s.money<25||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))
+        group(button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))
     case 'build':
       return group(link('Grundstücke','district'),link('Ansichten','overlays'),link('Vorfertigung','parts'),link('Produktkatalog','catalog'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
         '<hr><div class="palette">'+Object.entries(buildables).map(([k,[name,cost]])=>{
@@ -359,12 +359,7 @@ function panelText(id,s) {
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
     case 'production': return productionPanel(s)
-    case 'overlays': return group(...mapModes.map(mode=>button(mode,'overlay:'+mode)))+
-      group(link('Materialfluss & Engpässe','production'),link('Hafen & Umwelt','water'))+paragraph('Oben am Gerät steht der Zustand, unter 20 % rot. Der blaue Balken zeigt die zuletzt gemessene Auslastung.')+
-      row('Abgase',s.fumes+' %')+row('Hitze',(s.heat||0)+' %')+row('Angeschlossene Absaugungen',ventilation(s))+
-      row('Ohne Abzug',uncovered(s).length)+row('Zaunfelder in einer Reihe',protection(s)+' / 3')+
-      paragraph('Mindestens drei zusammenhängende Zaunfelder entlang der markierten Staplerspur bauen.')+
-      paragraph('Pro Abgasquelle eine Absaugung im Umkreis von fünf Feldern. Leitungen müssen bis zum Schornstein reichen.')
+    case 'overlays': return viewsPanel(s)
     case 'object': return !selected||!s.objects.includes(selected)?'Objekt verkauft.':
       row(buildables[selected.type][0],dateAt(selected.age))+row('Zustand',Math.ceil(selected.health)+' %')+
       (selected.type==='press'||departments[selected.type]?row('Auslastung',utilization(selected)+' %')+link('Materialfluss','production'):'')+
@@ -392,12 +387,9 @@ function panelText(id,s) {
       row('Steuer bei vollen Angaben',mark(Math.max(0,s.revenue-s.expenses)*.18))+
       row('Laut Erklärung',mark(Math.max(0,s.revenue*s.declaration/100-s.expenses)*.18))+
       s.taxes.slice(-5).reverse().map(t=>row(t.year,mark(t.declared)+' · offen '+mark(t.hidden))).join('')
+    case 'guide': return guidePanel(s)
     case 'mayor': return mayorPanel(s)
-    case 'audit':
-      return speech(official('audit',!s.lastAudit?.fault),'Prüfer Ernst Recht',s.checks.some(c=>problems(s)[c.authority])?'Ihre Frist läuft. Der Kalender kennt keine Überstunden.':'Ich sehe mir die Halle an. Die Schnittchen können warten.')+
-        (s.lastAudit?paragraph(s.lastAudit.authority+' · '+(s.lastAudit.fault||'Ohne Beanstandung.')):'Noch keine Prüfung.')+
-        s.checks.map(c=>paragraph('Frist bis '+dateAt(c.due)+' · '+(problems(s)[c.authority]||'Behoben'))).join('')+'<hr>'+
-        Object.entries(problems(s)).map(([k,v])=>row(k,v||'In Ordnung')).join('')+group(link('Rathaus','mayor'),link('Steuererklärung','tax'),link('Sicherheit','overlays'),link('Hafen & Umwelt','water'),link('Bauen','build'))
+    case 'audit': return inspectionPanel(s)
     case 'crew': return staffPanel(s)
     case 'shift': return shiftPanel(s)
     case 'hire': return mailPanel(s)
@@ -466,10 +458,12 @@ function panelText(id,s) {
       group(button('Neu beginnen','reset'),link('Kalender und Spielstand','clock'))
     case 'restart': return paragraph('Diese Firma aufgeben und von vorn anfangen?')+button('Neu beginnen','reset')
     default:
-      return paragraph('Dein Ziel ist, stinkreich zu werden. Die erste Lieferung geht an die Keksfabrik. Karl braucht freie Bahn zum Packtisch. Baue einen zweiten Durchgang oder versetze die Pausen.')+
+      return group(link('Nächstes Ziel','guide'))+
+        paragraph('Maus über einem Knopf lassen oder ihn auf dem Touchscreen gedrückt halten, um seine Wirkung zu sehen.')+
+        paragraph('Dein Ziel ist, stinkreich zu werden. Die erste Lieferung geht an die Keksfabrik. Karl braucht freie Bahn zum Packtisch. Baue einen zweiten Durchgang oder versetze die Pausen.')+
         paragraph('Links findest du die Bauleiste. Unter Werke siehst du die Nachbarn. Mit einer Übernahme kannst du im Fuhrpark eigene Transporte einrichten.')+
-        paragraph('Ziehe die Karte, benutze die Pfeiltasten oder scrolle am Rand. Das Mausrad zoomt. Klicke Pressen, Wagen, Lkw oder Büro an. Jedes Fenster ist verschiebbar.')+
-        paragraph('Leertaste pausiert. Esc schließt Fenster oder beendet den Bau. Der Kalender enthält die Spielstände.')+
+        paragraph('Ziehe die Karte, benutze die Pfeiltasten oder scrolle am Rand. Das Mausrad zoomt. Klicke Pressen, Wagen, Lkw oder Büro an.')+
+        paragraph('Die Leertaste pausiert. Esc beendet den Bau oder schließt freie Fenster. Wartet jemand auf deine Antwort, bleibt die Uhr stehen.')+
         group(link('Finanzen','account'),link('Forschung','lab'),link('Ansichten','overlays'),link('Werke','region'),link('Vorfertigung','parts'))
   }
 }
@@ -508,7 +502,7 @@ function arrangeDesk() {
 }
 function titleArt(win,id) {
   const keys={
-    mayor:'bank',production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
+    guide:'order',mayor:'bank',production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
     trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',land:'build',
     help:'paper',archive:'paper',restart:'clock',lost:'account',object:'build',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'

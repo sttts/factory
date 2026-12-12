@@ -1,0 +1,59 @@
+.window:is(.audit,.overlays) { width:min(418px,96vw) }
+.window:is(.audit,.overlays) .group { gap:5px; margin:7px 0 0 }
+.window:is(.audit,.overlays) .group button { flex:auto; justify-content:center }
+.window:is(.audit,.overlays) .content p { margin:6px 0 7px }
+.window.audit .speech { margin:0 0 8px; padding:0 0 8px }
+.window.audit .speech p { margin:3px 0 }
+.window.audit .passed .row { font-size:14px; margin:3px 0 }
+.window.audit .passed b { color:#176750 }
+
+.finding {
+  margin:8px 0; padding:8px 9px;
+  background:#fff9e7;
+  border:1px solid #aa8d60;
+  border-left:4px solid #28796e;
+  border-radius:4px;
+  box-shadow:1px 2px #b388492d;
+}
+.finding.urgent { border-left-color:#be4521 }
+.finding .row { margin:3px 0 }
+.finding .row b { flex:none }
+.finding-head, .press-check {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px;
+}
+.finding-head { margin:0 0 7px }
+.finding-head strong { font-size:16px }
+.finding-head b {
+  color:#225553;
+  background:#d0f0df;
+  border-radius:3px;
+  padding:2px 6px;
+  font-size:13px;
+}
+.urgent .finding-head b { color:#8a2918; background:#ffe3b0 }
+.finding-due { border-top:1px dashed #aa8d60; margin-top:8px; padding-top:3px; font-size:14px }
+.finding-due b { color:#9c321c }
+.finding-due button { width:100%; justify-content:center; margin-top:3px }
+.press-check { border-top:1px dotted #b3996b; padding:6px 0 2px; font-size:14px }
+.press-check strong { color:#6b391c }
+
+/* Match the selected layer to its painted overlay, keeping direct actions in mint green. */
+.map-modes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px }
+.window .content .map-modes button { justify-content:center; padding-inline:3px; min-height:32px }
+.window .map-modes button[aria-pressed=true] {
+  background:#21645e; color:#fff9df;
+  box-shadow:inset 1px 2px #163c37;
+}
+.window .finding button[data-action^="inspection:"]:not([data-action="inspection:accept"],[data-action="inspection:area"]):enabled {
+  background:linear-gradient(#b3f2d5,#60ccba)
+}
+.window .finding button[data-action^="inspection:"]:enabled:hover { background:#ffc662 }
+@media (max-width:390px) {
+  .map-modes { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .window.audit .official { width:62px }
+  .window.audit .speech p, .finding { font-size:14px }
+}

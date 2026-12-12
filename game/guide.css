@@ -1,0 +1,38 @@
+/* Keep the order and the optional guide separate. The flag is the touch shortcut. */
+#guide { gap:.36em; padding-inline:8px; border-left:0; background:linear-gradient(#fff4c0,#ffc75f); white-space:nowrap; max-width:32vw }
+#guide svg { flex:none; width:24px; height:24px }
+#guide span { overflow:hidden; text-overflow:ellipsis }
+#guide:is(:hover,:focus-visible) { background:#ffdf86 }
+#guide:active { background:var(--teal) }
+@media (max-width:760px) {
+  #guide { min-width:42px; padding:3px }
+  #guide span { display:none }
+}
+@media (max-width:650px) {
+  footer { grid-template-columns:minmax(0,1fr) 42px 44px auto 42px }
+  #guide { grid-row:2 }
+}
+
+.guide-head { display:flex; align-items:center; gap:11px; font-size:1.28em; line-height:1.1; margin-bottom:9px }
+.guide-head svg { flex:none; width:50px }
+.window.guide { width:min(392px,96vw) }
+.window.guide .title { font-size:clamp(16px,4vw,19px) }
+.window.guide .content { overflow-wrap:anywhere }
+.window.guide .row b { flex:none }
+.window.guide .meter { height:11px }
+.window.guide .group { gap:6px; margin-bottom:13px }
+.window.guide .group button { flex:auto; min-height:38px; padding-inline:8px }
+.window.guide .group button:first-child { background:linear-gradient(#a6f2da,#40c5ab) }
+.window.guide .group button:first-child:hover { background:#84e8c9 }
+.window.guide .magnate { border-radius:5px; margin-bottom:0; border-top:3px double #b69855 }
+.window.guide .magnate i { background:#48c5ab }
+
+/* Keep the main action in view on a phone in landscape. */
+@media (min-width:520px) and (max-height:420px) {
+  .window.guide { width:min(514px,96vw) }
+  .window.guide .content { font-size:14px; padding:5px 10px }
+  .guide-head { margin:0; font-size:1.13em }
+  .guide-head svg { width:32px }
+  .window.guide .row { margin:2px 0 }
+  .window.guide p,.window.guide .meter { margin:3px 0 5px }
+}

@@ -1,0 +1,136 @@
+"""Exercise audit decisions and the factory map from the player's desk."""
+import sys
+from pathlib import Path
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+root = Path(__file__).resolve().parents[1]
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1400, 'height': 850}, locale='de-DE')
+        page.set_default_timeout(6000)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto((root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')).as_uri(), timeout=30000)
+        found_company(page)
+        js = page.evaluate
+        audit = page.locator('#win-audit')
+        views = page.locator('#win-overlays')
+
+        def click(panel, action):
+            panel.locator(f'[data-action="{action}"]').click()
+
+        def capture(panel, name):
+            if '--capture' in sys.argv:
+                page.mouse.move(10, 10)
+                panel.screenshot(path=Path(gettempdir()) / f'factory-inspection-{name}.png')
+
+        # Fill a gap rather than buying an unnecessary new line of fence.
+        js("""setSpeed(0);state=startShift(state.identity);state.money=3000;
+            addBuilding(state,footprint('fence',7,11,0))
+            addBuilding(state,footprint('fence',9,11,0))
+            audit(state,'Gewerbeaufsicht');updateUI(true)""")
+        assert js('safetyFence(state).cells.length===1 && safetyFence(state).cells[0].x===8')
+        page.keyboard.press('Escape')
+        assert audit.is_visible() and 'Frist annehmen' in audit.inner_text()
+        capture(audit, 'citation')
+        click(audit, 'inspection:fence')
+        assert js('protection(state)===3 && state.money===3000-3*buildables.fence[1]')
+        assert js('state.checks[0].answered && !pendingInspection(state) && !decisionDesk.open')
+
+        # Accept a deadline without paying, then use the optional report to take action.
+        js("state.presses[0].health=18;audit(state,'Qualitätsaudit');updateUI(true)")
+        before = js('state.money')
+        click(audit, 'inspection:accept')
+        assert js('!pendingInspection(state) && !decisionDesk.open') and js('state.money') == before
+        js("openPanel('audit')")
+        capture(audit, 'report')
+        click(audit, 'inspection:service0')
+        assert js('state.presses[0].service>0') and js('state.money') == before - 12
+        click(audit, 'close')
+
+        # The map stays interactive while comparing layers, with an explicit full-map action.
+        js("state=startShift(state.identity);state.money=3000;overlay='Keine';updateUI(true)")
+        page.locator('[data-tool=overlays]').click()
+        capture(views, 'map')
+        click(views, 'overlay:Verkehr')
+        click(views, 'inspection:door')
+        assert js("overlay==='Verkehr' && state.doors.has(6) && state.money===3000-DOOR_COST")
+        click(views, 'overlay:Wartung')
+        click(views, 'inspection:service1')
+        assert js("overlay==='Wartung' && state.presses[1].service>0")
+        click(views, 'overlay:Gefahren')
+        click(views, 'inspection:area')
+        assert js("overlay==='Gefahren' && building==='fence' && state.rot===0") and not views.is_visible()
+
+        # A manual fix must work directly at the highlighted location.
+        points = js("""()=>{
+            render(state)
+            const r=world.getBoundingClientRect()
+            return [5,7].map(x=>{
+                const [u,v]=iso(x+.5,11.5)
+                return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+            })
+        }""")
+        page.mouse.move(*points[0])
+        page.mouse.down()
+        page.mouse.move(*points[1], steps=5)
+        page.mouse.up()
+        assert js("protection(state)===3")
+        js("building=false;state.presses[0].speed=1.6;openPanel('overlays')")
+        click(views, 'overlay:Hitze')
+        click(views, 'inspection:slow')
+        assert js("state.presses[0].speed===1")
+        click(views, 'overlay:Abluft')
+        click(views, 'inspection:show')
+        assert not views.is_visible() and js("overlay==='Abluft'")
+
+        # Two simultaneous inspections require separate answers. The report retains both deadlines.
+        js("""state.month=500;state.water.last.pumped=8;state.water.level=10;state.water.well=true
+            state.fumes=26;audit(state,'Wasserbehörde');audit(state,'Umweltamt');updateUI(true)""")
+        click(audit, 'inspection:well')
+        assert js("!state.water.well && pendingInspection(state).authority==='Umweltamt'")
+        click(audit, 'inspection:fan')
+        assert js("!pendingInspection(state) && state.checks.length===2 && building==='fan'")
+        js("building=false;openPanel('audit')")
+        assert audit.locator('.finding.urgent').count() == 2
+        assert 'Brunnen aus' in audit.inner_text()
+        click(audit, 'inspection:water')
+        assert page.locator('#win-water').is_visible()
+
+        # An inspection of a past tax return settles the bill without asking for an impossible repair.
+        js("""panels.replaceChildren();state=startShift(state.identity);state.taxes=[{year:1949,hidden:12,declared:0}]
+            openPanel('audit')""")
+        click(audit, 'inspection:tax')
+        assert page.locator('#win-tax').is_visible()
+        before = js('state.money')
+        js("audit(state,'Finanzamt');updateUI(true)")
+        assert js('!pendingInspection(state) && !decisionDesk.open') and js('state.money') == before - 24
+
+        # Insufficient funds must never trap the player. Check narrow layouts in every language.
+        page.set_viewport_size({'width': 360, 'height': 740})
+        for language in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+            page.locator('#language').select_option(language)
+            js("""panels.replaceChildren();state=startShift(state.identity);state.money=0
+                audit(state,'Gewerbeaufsicht');updateUI(true)""")
+            assert audit.locator('[data-action="inspection:fence"]').is_disabled()
+            assert audit.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth')
+            click(audit, 'inspection:accept')
+            js("overlay='Keine';openPanel('overlays')")
+            assert views.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth')
+        assert not errors, errors[:2]
+        print(engine.name, 'inspection OK')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as playwright:
+        check(playwright.chromium)
+        if '--all' in sys.argv:
+            check(playwright.firefox)
+            check(playwright.webkit)

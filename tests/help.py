@@ -1,0 +1,154 @@
+"""Check real button explanations, waiting visitors and long-press purchases in the packed game."""
+import sys
+from pathlib import Path
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+root = Path(__file__).resolve().parents[1]
+url = (root / 'dist/Factory.html').as_uri()
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1280, 'height': 800}, locale='de-DE', has_touch=engine.name == 'chromium')
+        page.set_default_timeout(4500)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(url, timeout=30000)
+        js = page.evaluate
+        bubble = page.get_by_role('tooltip')
+
+        def hover(selector, expected):
+            target = page.locator(selector).first
+            target.hover()
+            bubble.wait_for()
+            assert expected in bubble.inner_text(), (selector, bubble.inner_text())
+            assert target.get_attribute('aria-describedby') == 'buttonHelp'
+            assert bubble.evaluate("""el=>{
+                const r=el.getBoundingClientRect()
+                return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight
+            }""")
+
+        def capture(name):
+            if '--capture' in sys.argv and engine.name == 'chromium':
+                page.screenshot(path=Path(gettempdir()) / f'factory-help-{name}.png')
+
+        hover('#register', 'erste Schicht')
+        found_company(page)
+        js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
+
+        # Render the actual menus, including disabled buttons, the toolbar and every construction tool.
+        missing = js("""()=>{
+            const missing=new Set()
+            const scan=root=>{
+              for(const b of root.querySelectorAll('button')) {
+                if(!buttonHelp(b)) missing.add(b.dataset.action||b.dataset.choice||b.id||b.outerHTML.slice(0,100))
+              }
+            }
+            scan(document)
+            const panel=document.createElement('section')
+            panel.className='window'
+            for(const id of Object.keys(titles)) {
+              panel.dataset.kind=id
+              panel.innerHTML=panelText(id,state)
+              scan(panel)
+            }
+            for(const type of Object.keys(buildables)) if(!constructionHelp(type)) missing.add(type)
+            for(const name of mapModes) {
+              overlay=name
+              panel.innerHTML=viewsPanel(state)
+              scan(panel)
+            }
+            overlay='Keine'
+            for(const key of Object.keys(toolGroups)) {
+              activeGroup=key
+              updateTools()
+              scan(document.getElementById('toolcard'))
+            }
+            activeGroup=''
+            updateTools()
+            return [...missing]
+        }""")
+        assert not missing, missing
+
+        # A localized hint explains the effect, even on an unavailable action.
+        for code, text in [('en', 'Compare rates'), ('fr', 'taux'), ('it', 'tassi'), ('es', 'tipos'),
+                           ('ja', '利率'), ('zh', '利率'), ('de', 'Zinsen')]:
+            page.locator('#language').select_option(code)
+            page.mouse.move(350, 370)
+            hover('header [data-panel=bank]', text)
+        page.keyboard.press('Escape')
+        bubble.wait_for(state='hidden')
+        page.locator('#audio').focus()
+        page.keyboard.press('Tab')
+        bubble.wait_for()
+        assert 'Spielziel' in bubble.inner_text()
+        page.keyboard.press('Escape')
+        js("state.money=0;openPanel('overlays')")
+        hover('[data-action="inspection:fence"]', 'Zu wenig Geld')
+        capture('disabled')
+        page.locator('[data-action="overlay:Wartung"]').click()
+        hover('[data-action="inspection:service0"]', 'Wartet die Anlage')
+        js("state.presses[0].health-=1;updateUI(true)")
+        page.wait_for_timeout(550)
+        assert bubble.is_visible()
+        page.locator('#win-overlays [data-action=close]').click()
+
+        # Only a response dismisses the visitor. Paused simulation time is separate from the portrait clock.
+        js("""setSpeed(4);audit(state,'Gewerbeaufsicht');updateUI(true)""")
+        frozen = js('state.time')
+        page.keyboard.press('Escape')
+        page.mouse.click(15, 15)
+        assert page.locator('#decisionDesk').is_visible()
+        assert not page.locator('#win-audit .title button').is_visible()
+        hover('[data-action="inspection:accept"]', 'Bußgeld')
+        face = page.locator('#win-audit .cheeks')
+        colors = face.evaluate("""el=>{
+            const animation=el.getAnimations()[0]
+            animation.pause()
+            return [0,10000,20000].map(time=>{animation.currentTime=time;return getComputedStyle(el).fill})
+        }""")
+        assert len(set(colors)) == 3 and colors[-1] == 'rgb(245, 65, 50)', colors
+        assert js('state.time') == frozen
+        capture('waiting')
+        js("saveLocal('resume')")
+        page.reload(timeout=30000)
+        page.locator('#decisionDesk[open]').wait_for()
+        page.locator('[data-action="inspection:accept"]').click()
+        page.wait_for_function('t=>state.time>t', arg=frozen)
+        assert js('speed===4 && state.checks[0].answered')
+        js("setSpeed(0);saveLocal('resume')")
+        page.reload(timeout=30000)
+        page.locator('#alarmBand button').wait_for()
+        assert not page.locator('#decisionDesk').is_visible()
+
+        # Use a physical touch sequence in Chromium. A held purchase never spends money.
+        if engine.name == 'chromium':
+            page.set_viewport_size({'width': 390, 'height': 844})
+            js("state.money=200;openPanel('overlays')")
+            page.locator('[data-action="overlay:Gefahren"]').tap()
+            buy = page.locator('[data-action="inspection:fence"]')
+            pos = buy.bounding_box()
+            point = {'x': pos['x'] + pos['width']/2, 'y': pos['y'] + pos['height']/2}
+            session = page.context.new_cdp_session(page)
+            session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [point]})
+            bubble.wait_for()
+            session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            page.wait_for_timeout(400)
+            assert js('state.money===200 && !protection(state)') and bubble.is_visible()
+            capture('touch')
+            buy.tap()
+            assert js('state.money===191 && protection(state)===3')
+        assert not errors, errors[:2]
+        print(engine.name, 'button help and waiting visitor OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)
+        check(pw.firefox)

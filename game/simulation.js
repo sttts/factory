@@ -2,6 +2,7 @@
 
 // Coordinates are measured in tiles. The transport trolley needs a clear path through the partition.
 const DOOR_COST = 25
+const SERVICE_COST = 12
 const wallX = 5
 const doors = [2, 4, 5, 6, 8]
 const home = [4, 5]
@@ -62,13 +63,20 @@ function buildDoor(s, y) {
   return true
 }
 
+// Use the same rule for the machine, the inspection report and automatic maintenance.
+function serviceIssue(s,p) {
+  if(s.lost||p.removed) return 'Nicht verfügbar'
+  if(p.service>0) return 'Wartung läuft'
+  if(p.health>=99) return 'Keine Wartung nötig'
+  return s.money<SERVICE_COST?'Zu wenig Geld':''
+}
 function service(s, p) {
-  if (s.lost || p.removed || p.service > 0 || p.health >= 99 || s.money < 12) return
+  if (serviceIssue(s,p)) return
   p.service = s.objects.some(o=>o.type==='spares')?3.5:6
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
   p.state = 'Wartung'
   const machine=p.x===undefined?s.objects.find(o=>o.type==='press'&&o.lineId===p.id):p
-  book(s,-12,"Wartung","expense",equipmentPoint(machine))
+  book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(machine))
   s.message = (p.name||'Linie '+p.id) + ' wird gewartet. Kosten 12 M.'
 }
 
@@ -242,7 +250,7 @@ function tick(s, dt = step) {
     updateSpeed(s)
     s.nextCheck=s.time+.2
     for (const p of s.presses) {
-      if (!s.incident&&!s.strike&&p.auto && p.health<(p.threshold||20) && !p.service && s.money>=12) service(s,p)
+      if (!s.incident&&!s.strike&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p)
     }
   }
 

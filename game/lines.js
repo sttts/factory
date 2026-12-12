@@ -86,7 +86,7 @@ function operateLines(s,dt) {
   for(const l of s.lines) {
     const press=s.objects.find(o=>o.type==='press'&&o.lineId===l.id)
     sampleUsage(press,l.state==='Läuft'&&!l.service,dt)
-    if (l.auto&&press.health<20&&!l.service&&s.money>=12) service(s,l)
+    if (l.auto&&press.health<20&&!l.service) service(s,l)
     if (l.service>0) {
       l.state='Wartung'
       l.service=Math.max(0,l.service-dt)
@@ -203,7 +203,7 @@ function lineInfo(s,o) {
     row(products[l.product].name,l.done+' gefertigt')+meter(press.health)+
     row('Nächstes Los',products[l.nextProduct??l.product].name)+
     group(...s.skills.map(i=>button(products[i].name,'lineProduct:'+i,i===(l.nextProduct??l.product))))+
-    group(button('Wartung · 12 M','lineMaintain',l.service>0||s.money<12),
+    group(button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
       button(l.speed===1?'Beschleunigen':'Normaltempo','lineBoost'),button('Linie trennen','retire'))+
     (l.state==='Personal fehlt'?link('Drei zusätzliche Kräfte nötig','hire'):'')
 }

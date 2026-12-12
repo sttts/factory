@@ -11,7 +11,10 @@
   <link rel="stylesheet" href="game/patents.css">
   <link rel="stylesheet" href="game/visits.css">
   <link rel="stylesheet" href="game/mayor.css">
+  <link rel="stylesheet" href="game/inspection.css">
   <link rel="stylesheet" href="game/touch.css">
+  <link rel="stylesheet" href="game/guide.css">
+  <link rel="stylesheet" href="game/button-help.css">
   <link rel="stylesheet" href="game/registry.css">
   <script defer src="game/i18n.js"></script>
   <script defer src="game/lang-core.js"></script>
@@ -29,6 +32,10 @@
   <script defer src="game/lang-visits.js"></script>
   <script defer src="game/lang-land.js"></script>
   <script defer src="game/lang-mayor.js"></script>
+  <script defer src="game/lang-inspection.js"></script>
+  <script defer src="game/lang-guide.js"></script>
+  <script defer src="game/lang-action-help.js"></script>
+  <script defer src="game/lang-help.js"></script>
   <script defer src="game/economy.js"></script>
   <script defer src="game/catalog.js"></script>
   <script defer src="game/water.js"></script>
@@ -79,6 +86,11 @@
   <script defer src="game/patents-ui.js"></script>
   <script defer src="game/visits-ui.js"></script>
   <script defer src="game/mayor-ui.js"></script>
+  <script defer src="game/inspection-ui.js"></script>
+  <script defer src="game/guide.js"></script>
+  <script defer src="game/action-help.js"></script>
+  <script defer src="game/button-help.js"></script>
+  <script defer src="game/decisions.js"></script>
   <script defer src="game/save.js"></script>
   <script defer src="game/session.js"></script>
   <script defer src="game/registry.js"></script>
@@ -95,12 +107,12 @@
     <button data-panel="lab"><canvas></canvas>Forschung</button>
     <button data-panel="paper"><canvas></canvas>Zeitung</button>
     <div class="speeds" aria-label="Zeitsteuerung">
-      <button data-speed="0" aria-label="Pause" title="Pause (Leertaste)">Ⅱ</button>
+      <button data-speed="0" aria-label="Pause">Ⅱ</button>
       <button data-speed="1" class="active" aria-label="Normaltempo">▶</button>
       <button data-speed="2" aria-label="Doppeltes Tempo">▶▶</button>
       <button data-speed="4" aria-label="Vierfaches Tempo">▶▶▶</button>
     </div>
-    <button data-panel="clock" title="Schicht"><canvas></canvas><span id="date">Nov 1950</span></button>
+    <button data-panel="clock" aria-label="Schicht"><canvas></canvas><span id="date">Nov 1950</span></button>
     <button data-panel="account" id="account">
       <span class="balance"><canvas></canvas><span id="money">200 M</span></span>
       <span id="cashflow" class="cashflow">
@@ -118,17 +130,18 @@
     <div id="tip" hidden></div>
     <div id="windows"></div>
     <div id="buildActions" hidden>
-      <button id="turnPiece" title="Drehen" aria-label="Drehen">↻</button>
-      <button id="cancelBuild" title="Abbrechen" aria-label="Abbrechen">×</button>
+      <button id="turnPiece" aria-label="Drehen">↻</button>
+      <button id="cancelBuild" aria-label="Abbrechen">×</button>
     </div>
     <div class="zoom">
-      <button id="plus" title="Vergrößern">+</button>
-      <button id="center" title="Zum Werk">⌂</button>
-      <button id="minus" title="Verkleinern">−</button>
+      <button id="plus" aria-label="Vergrößern">+</button>
+      <button id="center" aria-label="Zum Werk">⌂</button>
+      <button id="minus" aria-label="Verkleinern">−</button>
     </div>
   </main>
   <footer>
     <button data-panel="order" id="counter"></button>
+    <button id="guide" data-panel="guide" aria-label="Nächstes Ziel"></button>
     <span id="notice"></span>
     <label class="language">
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -140,8 +153,9 @@
       <select id="language" aria-label="Sprache"></select>
     </label>
     <button id="audio" aria-pressed="false">Ton aus</button>
-    <button data-panel="help" title="Hilfe">?</button>
+    <button data-panel="help" aria-label="Hilfe">?</button>
   </footer>
+  <dialog id="decisionDesk"></dialog>
   <dialog id="registry" aria-labelledby="registryHeading">
     <form id="registryForm" novalidate>
       <div class="title">

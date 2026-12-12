@@ -120,8 +120,8 @@ function translateTree(root,remember=false) {
     if(remember) node.originalText??=node.data
     node.data=tr(node.originalText??node.data)
   }
-  for(const el of [root,...root.querySelectorAll('[title],[aria-label]')]) {
-    for(const attr of ['title','aria-label']) if(el.hasAttribute(attr)) {
+  for(const el of [root,...root.querySelectorAll('[title],[aria-label],[aria-description]')]) {
+    for(const attr of ['title','aria-label','aria-description']) if(el.hasAttribute(attr)) {
       if(remember) el.originalLabels??={}
       if(remember) el.originalLabels[attr]??=el.getAttribute(attr)
       el.setAttribute(attr,tr(el.originalLabels?.[attr]??el.getAttribute(attr)))
@@ -147,7 +147,8 @@ function updateLanguage() {
   $('#audio').textContent=tr(audible?'Ton an':'Ton aus')
   $('#toolcard').lastHTML=null
   panels.layoutKey=null
-  for(const win of panels.children) {
+  dismissButtonHelp()
+  for(const win of document.querySelectorAll('.window')) {
     translateTree(win.querySelector('.title'),true)
     win.lastText=null
   }

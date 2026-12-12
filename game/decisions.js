@@ -1,0 +1,48 @@
+'use strict'
+
+// Keep the real window and its actions in the top layer. The rest of the desk stays inert.
+const decisionDesk=document.getElementById('decisionDesk')
+decisionDesk.oncancel=event=>event.preventDefault()
+let waitingFor=null
+function closeDecision() {
+  if(!waitingFor) return
+  dismissButtonHelp()
+  decisionDesk.close()
+  decisionDesk.replaceChildren()
+  waitingFor=null
+  last=performance.now()
+  sceneDirty=true
+}
+
+function updateDecision(s) {
+  const meeting=!s.lost&&s.visit?.stage==='meeting'
+  const request=meeting?s.visit:pendingInspection(s)
+  if(request!==waitingFor) {
+    closeDecision()
+    if(!request||registry.open) return
+
+    // A window may have been open behind other windows when the visitor arrived.
+    const id=meeting?'visit':'audit'
+    if(!$('#win-'+id)) openPanel(id)
+    const win=$('#win-'+id)
+    dismissButtonHelp()
+    keys.clear()
+    fingers.clear()
+    drag=pinch=null
+    waitingFor=request
+    win.classList.remove('stowed')
+    win.querySelector('.content').scrollTop=0
+    const title=win.querySelector('.title')
+    title.id=id+'DecisionTitle'
+    title.tabIndex=-1
+    decisionDesk.setAttribute('aria-labelledby',title.id)
+    decisionDesk.append(win)
+    decisionDesk.showModal()
+    title.focus({preventScroll:true})
+  }
+  if(!request) return
+  const win=decisionDesk.querySelector('.window')
+  win.querySelector('.title').dataset.prompt=tr('Spiel pausiert')
+  decisionDesk.classList.toggle('waiting',!request.result)
+  refreshPanel(win)
+}

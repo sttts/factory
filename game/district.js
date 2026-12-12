@@ -41,7 +41,7 @@ function networkPanel(id,s) {
 
 function installTools() {
   const toolbar=$('#tools')
-  toolbar.innerHTML=toolList.map(([key,label])=>'<button type="button" data-tool="'+key+'" title="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>').join('')
+  toolbar.innerHTML=toolList.map(([key,label])=>'<button type="button" data-tool="'+key+'" aria-label="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>').join('')
   toolbar.onclick=e=>{
     const key=e.target.closest('button')?.dataset.tool
     if(!key||state.lost) return
@@ -70,7 +70,7 @@ function installTools() {
     updateUI(true)
   }
   document.addEventListener('keydown',e=>{
-    if(!registry.open&&e.key==='Escape'&&activeGroup&&e.target!==$('#language')) {
+    if(!registry.open&&!decisionDesk.open&&e.key==='Escape'&&activeGroup&&e.target!==$('#language')) {
       e.stopImmediatePropagation()
       activeGroup=''
       updateTools()
@@ -508,7 +508,7 @@ function techTree(s) {
     const detail=effect||products[id].name
     const status=inWork?'Noch '+Math.ceil(s.research.remaining)+' Mon.':ready?'✓ Serienreif':year+' · '+mark(cost)+' · '+months+' Mon.'
     const title=(issue?issue+' · ':'Erforschen · ')+detail
-    cards.push('<button class="tech '+(ready?'ready':inWork?'studying':!issue?'possible':'')+'" style="grid-area:'+(r+1)+'/'+(c+1)+'" title="'+title+'" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+researchSample(id)+'<strong>'+label+'</strong><span>'+detail+'</span><b>'+status+'</b></button>')
+    cards.push('<button class="tech '+(ready?'ready':inWork?'studying':!issue?'possible':'')+'" style="grid-area:'+(r+1)+'/'+(c+1)+'" aria-description="'+title+'" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+researchSample(id)+'<strong>'+label+'</strong><span>'+detail+'</span><b>'+status+'</b></button>')
   }
   return '<div class="treeIntro"><b>Entwicklungsbüro · '+year(s)+'</b><br>'+
     (s.research?techniques[s.research.id][0]+' in Arbeit · noch '+Math.ceil(s.research.remaining)+' Monate':'Gelb markierte Verfahren können jetzt erforscht werden. Alle Verbindungen von oben müssen grün sein.')+

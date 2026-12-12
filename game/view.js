@@ -436,16 +436,18 @@ function frame(now) {
   if(!document.hidden) {
     const start=performance.now()
     const {u,v}=camera
-    scrollMap(elapsed)
-    remaining+=elapsed*speed
-    while(remaining>=step) {
+    // A visitor can wait without using up the player's deadline or changing the selected speed.
+    const running=speed&&!decisionDesk.open
+    if(!decisionDesk.open) scrollMap(elapsed)
+    if(running) remaining+=elapsed*speed
+    while(running&&remaining>=step) {
       tick(state)
       remaining-=step
     }
 
     // Pausing stops the expensive world pass. Receipts still animate on their own canvas.
-    const changed=sceneDirty||!speed&&(u!==camera.u||v!==camera.v)
-    if(changed||speed&&now>=nextPaint-1) {
+    const changed=sceneDirty||!running&&(u!==camera.u||v!==camera.v)
+    if(changed||running&&now>=nextPaint-1) {
       if(resizePending) sizeCanvas()
       sceneDirty=false
       const interval=1000/displayModes[mode].fps
@@ -453,8 +455,8 @@ function frame(now) {
       render(state,now)
       soundFrame(state)
       updateUI()
-      if(speed) measurePaint(now,performance.now()-start)
-    } else if(!speed&&!paymentCanvas.hidden) drawPayments(state,now)
+      if(running) measurePaint(now,performance.now()-start)
+    } else if(!running&&!paymentCanvas.hidden) drawPayments(state,now)
   }
   requestAnimationFrame(frame)
 }

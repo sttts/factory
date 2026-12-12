@@ -144,7 +144,7 @@ function labLinks(s) {
   const tech=railTech,ready=hasTech(s,tech)
   return researchOptions(s)+'<div class="labLinks">'+link('Produktkatalog · '+products.length,'catalog')+
     '<span>Hebetechnik</span> → '+(ready?link('Gleisanschluss','rail'):
-      '<button data-action="research:'+tech+'" title="'+(techIssue(s,tech)||'Gleisanschluss')+'" '+(techIssue(s,tech)?'disabled':'')+'>'+
+      '<button data-action="research:'+tech+'" aria-description="'+(techIssue(s,tech)||'Gleisanschluss')+'" '+(techIssue(s,tech)?'disabled':'')+'>'+
       (s.research?.id===tech?'Noch '+Math.ceil(s.research.remaining)+' Mon.':'Gleisanschluss · '+researchYear(s,tech)+' · '+mark(researchQuote(s,tech).cost))+'</button>')+'</div>'
 }
 

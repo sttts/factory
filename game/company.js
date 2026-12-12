@@ -385,6 +385,7 @@ function costOfEnergy(s) {
   return 3+count(s,'press')*2+count(s,'fan')+count(s,'gen')
 }
 
+const inspectionFine=25
 function problems(s) {
   return {
     'Gewerbeaufsicht':protection(s)<3?'Drei zusammenhängende Zaunfelder längs der markierten Staplerspur bauen.':'',
@@ -394,6 +395,20 @@ function problems(s) {
     'Finanzamt':s.taxes.some(a=>a.hidden>0)?'Nicht deklarierte Einnahmen.':''
   }
 }
+
+// The director can accept a deadline without solving the entire problem at the desk.
+function pendingInspection(s) {
+  if(s.lost||!s.checks.length) return null
+  return s.checks.find(c=>!c.answered&&c.due>s.month&&problems(s)[c.authority])||null
+}
+function acceptInspection(s) {
+  const check=pendingInspection(s)
+  if(!check) return false
+  check.answered=true
+  announce(s,check.authority+' · Frist bis '+dateAt(check.due))
+  return true
+}
+
 function audit(s,authority) {
   const fault=problems(s)[authority]
   const tax=authority==='Finanzamt'
@@ -447,7 +462,7 @@ function factoryMonth(s,completed) {
   for(const p of machines) p.worked=false
   for(const c of s.checks.filter(c=>c.due===s.month)) {
     if(problems(s)[c.authority]) {
-      book(s,-25,'Bußgeld · '+c.authority)
+      book(s,-inspectionFine,'Bußgeld · '+c.authority)
       civicFault(s,8)
     } else changeFavor(s,5)
   }
