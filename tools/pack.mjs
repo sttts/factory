@@ -5,13 +5,17 @@ import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 
 const root=new URL('../',import.meta.url)
 const read=file=>readFileSync(new URL(file,root),'utf8')
+// Keep enough detail for a close-up without decoding a megapixel for every small prop.
+const widths={schuppen:1344,kuestenfrachter:1152,laster:960,rangierlok:800,sportflugzeug:800,
+  pritsche:640,werkswagen:640,schlepper:576,busch:320,holzstuhl:288,motorrad:416}
 const art={}
 for(const file of readdirSync(new URL('game/sprites/',root))) {
   if(!file.endsWith('.png')) continue
   const path='game/sprites/'+file
   // Embed a smaller WebP copy when the native encoder is available. Preserve the full alpha channel.
   const source=new URL(path,root)
-  const encoded=spawnSync('cwebp',['-quiet','-q','92','-alpha_q','100',fileURLToPath(source),'-o','-'],{maxBuffer:8000000})
+  const width=widths[file.slice(0,-4)]??512
+  const encoded=spawnSync('cwebp',['-quiet','-q','92','-alpha_q','100','-resize',String(width),'0',fileURLToPath(source),'-o','-'],{maxBuffer:8000000})
   if(encoded.error&&encoded.error.code!=='ENOENT') throw encoded.error
   if(encoded.status>0) throw Error(encoded.stderr.toString())
   const webp=encoded.status===0
