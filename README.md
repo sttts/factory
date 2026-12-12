@@ -72,9 +72,15 @@ Bei einer neuen Auflage hält die Uhr an. Ernst Recht wird beim Warten rot, doch
 
 Unter **Ansichten** siehst du die dringenden Stellen auf der Karte. **Gefahren** zeigt den Staplerweg in Orange. Für den Zaun brauchst du drei Felder nebeneinander auf demselben grünen Streifen. **Zaun fertigstellen** kauft nur die fehlenden Felder. Bei **Wartung** kannst du die betroffene Presse direkt in Auftrag geben.
 
+### Geschäfte und Fristen
+
+Unten siehst du laufende Aufträge, Vormerkungen, Angebote, Ausschreibungen und Auktionen. Dazu kommen Verhandlungen, Übernahmen, Lieferungen, Zahlungseingänge und Kreditraten. Klicke einen Eintrag an, um zum passenden Fenster zu springen. Bei einer **Auktion** landest du direkt auf dem umkämpften Grundstück und kannst nachbieten. Auf kleinen Bildschirmen kannst du seitwärts wischen oder mit **‹** und **›** blättern.
+
+Die Stückzahlen zeigen, wie viel du schon geliefert hast. Der Balken darunter zeigt, wie viel **Zeit** bleibt. Bei einem Viertel der Laufzeit wechselt er von Türkis auf Gelb, beim letzten Zehntel auf Rot. Die Uhr daneben zeigt Minuten und Sekunden bei deinem aktuellen Tempo. In der Pause steht sie still und zeigt die Restzeit bei Normaltempo. Ein Geschäft ohne Frist hat keinen Zeitbalken.
+
 ### Meldungen
 
-Oben rechts zeigt eine kurze Meldung die wichtigste offene Aufgabe und die passende Aktion. Das rote Stoppschild steht für einen Stillstand oder eine unmittelbar fällige Auflage. Ein gelbes Dreieck warnt vor Fristen oder einem Stau. Das blaue Infosymbol zeigt Hinweise, der grüne Haken einen Erfolg. Die Fußleiste zeigt höchstens zwei Zeilen. Halte den Mauszeiger über die Meldung oder drücke länger darauf, um den vollständigen Text zu lesen.
+Oben rechts zeigt eine kurze Meldung die wichtigste offene Aufgabe und die passende Aktion. Das rote Stoppschild steht für einen Stillstand oder eine unmittelbar fällige Auflage. Ein gelbes Dreieck warnt vor Fristen oder einem Stau. Das blaue Infosymbol zeigt Hinweise, der grüne Haken einen Erfolg. Die Meldung umfasst höchstens zwei Zeilen. Frühere Ereignisse findest du unter **Zeitung → Chronik**. Halte den Mauszeiger über die Meldung oder drücke länger darauf, um den vollständigen Text zu lesen.
 
 ### Kassenstand und Cashflow
 

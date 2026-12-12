@@ -11,6 +11,7 @@ function buttonHelp(btn) {
   const {panel,tool,choice,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(btn.deal) return actionHelp('panel',btn.deal.panel)
   if(panel==='guide'||action==='panel:guide') return goalHelp()
   if(command==='followGoal') return goalHelp(arg)
   if(choice==='close'||command==='close') return actionHelp('close')

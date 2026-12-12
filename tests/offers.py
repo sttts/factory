@@ -12,6 +12,55 @@ root = Path(__file__).resolve().parents[1]
 game = root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
 
 
+def check_deals(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity);updateUI(true)""")
+    assert not page.locator('footer #notice,footer #alarmBand').count()
+    assert page.locator('#counter b').inner_text() == '18:00'
+    assert js("Array.from($('#deals').children).every(btn=>buttonHelp(btn))")
+
+    # Speed affects the countdown, never the portion of the contract already used.
+    assert js("""()=>{
+        const order=$('#counter'),samples=[]
+        state.time=15
+        for(const rate of [1,4,0]) {
+            setSpeed(rate);updateUI(true)
+            samples.push([order.querySelector('b').textContent,order.style.getPropertyValue('--left')])
+        }
+        return samples
+    }""") == [['17:00', '94.5%'], ['4:15', '94.5%'], ['17:00', '94.5%']]
+    page.locator('[data-deal="offers"]').click()
+    assert page.locator('#win-product').is_visible()
+    assert js('state.job.qty===120 && !state.nextOrder')
+
+    # On a phone a new auction comes into view. The bid button returns to the actual plot.
+    page.set_viewport_size({'width': 320, 'height': 480})
+    page.wait_for_function("$('#laterDeals').offsetWidth && $('#counter').offsetWidth===$('#deals').clientWidth")
+    js("""panels.replaceChildren();state=startShift(state.identity);state.money=1000
+          bidForLand(state,100);state.time=3;advanceAuction(state);state.time=19;updateUI(true)""")
+    auction = page.locator('[data-deal="auction"]')
+    in_view = """key=>{
+        const box=$('#deals').getBoundingClientRect()
+        const rect=document.querySelector('[data-deal="'+key+'"]').getBoundingClientRect()
+        return rect.left>=box.left-1 && rect.right<=box.right+1
+    }"""
+    page.wait_for_function(in_view, arg='auction')
+    assert auction.get_attribute('data-tone') == 'soon'
+    assert 'Überboten' in auction.inner_text() and auction.locator('b').inner_text() == '0:16'
+    auction.click()
+    assert js("selectedLot===100 && $('#win-land').innerText.includes('Lindenau')")
+    page.locator('#win-land [data-action="raiseLot:100"]').click()
+    assert 'Führend' in auction.inner_text() and auction.locator('b').inner_text() == '1:20'
+    assert js('state.money===1000 && state.network.auction.price===280')
+    page.locator('#earlierDeals').click()
+    page.wait_for_function(in_view, arg='order')
+    page.locator('#laterDeals').click()
+    page.wait_for_function(in_view, arg='auction')
+    js("state.time=39;advanceAuction(state);updateUI(true)")
+    assert not auction.count() and js('state.money===720')
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1360, 'height': 850}, locale='de-DE')
@@ -103,6 +152,7 @@ def check(engine):
         js('state.money=dockCost;buildDock(state);updateUI(true)')
         page.locator('#win-catalog [data-action="accept:14"]').click()
         assert js('state.job.product===14 && state.money===0')
+        check_deals(page)
         assert not errors, errors[:2]
         print(engine.name, 'offers OK')
 

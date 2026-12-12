@@ -583,7 +583,7 @@ function arrangeDesk() {
   nav.firstElementChild.setAttribute('aria-description',destination)
   current.querySelector('.title').after(nav)
 }
-function titleArt(win,id) {
+function panelIcon(id) {
   const keys={
     chats:'crew',guide:'order',mayor:'bank',production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
@@ -596,8 +596,13 @@ function titleArt(win,id) {
   icon.width=source.width
   icon.height=source.height
   icon.getContext('2d').drawImage(source,0,0)
-  win.querySelector('.title').prepend(icon)
+  return icon
 }
+function titleArt(win,id) {
+  const icon=panelIcon(id)
+  if(icon) win.querySelector('.title').prepend(icon)
+}
+
 // Shape and colour each carry the urgency, including when a player cannot distinguish red from green.
 const alertIcons={
   info:'<circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/>',

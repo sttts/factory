@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="game/inspection.css">
   <link rel="stylesheet" href="game/touch.css">
   <link rel="stylesheet" href="game/guide.css">
+  <link rel="stylesheet" href="game/business.css">
   <link rel="stylesheet" href="game/button-help.css">
   <link rel="stylesheet" href="game/building.css">
   <link rel="stylesheet" href="game/planner.css">
@@ -117,6 +118,8 @@
   <script defer src="game/session.js"></script>
   <script defer src="game/registry.js"></script>
   <script defer src="game/sound.js"></script>
+  <script defer src="game/business.js"></script>
+  <script defer src="game/business-ui.js"></script>
   <script defer src="game/interface.js"></script>
 </head>
 <body>
@@ -150,6 +153,7 @@
     <aside id="tools" aria-label="Bauleiste"></aside>
     <div id="toolcard" hidden></div>
     <div id="tip" hidden></div>
+    <button id="notice" data-panel="archive" hidden><span></span></button>
     <div id="windows"></div>
     <aside id="catalogue" hidden></aside>
     <section id="planner" hidden></section>
@@ -170,9 +174,12 @@
     </div>
   </main>
   <footer>
-    <button data-panel="order" id="counter"></button>
+    <nav id="business">
+      <button id="earlierDeals" hidden>‹</button>
+      <div id="deals"><button id="counter" data-deal="order"></button></div>
+      <button id="laterDeals" hidden>›</button>
+    </nav>
     <button id="guide" data-panel="guide" aria-label="Nächstes Ziel"></button>
-    <button id="notice" data-panel="archive"><span></span></button>
     <label class="language">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="10" fill="#6dd3c3"/>

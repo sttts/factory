@@ -429,15 +429,16 @@ function updateUI(force=false) {
   const tip=$('#tip')
   tip.hidden=pointer.touch||!pointer.over || !!drag || pointer.x<0 || !!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
-  const notice=$('#notice'),counter=$('#counter')
+  const notice=$('#notice')
   const locked=!!(floorPlan||state.lost)
-  if(counter.disabled!==locked) counter.disabled=$('#guide').disabled=locked
+  if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=locked
   notice.disabled=!!(locked||building||saveWarning||state.incident)
   if(floorPlan) {
     tip.hidden=true
     updateTools()
+    notice.hidden=!placementError
     alertLevel(notice,placementError?'warning':'info')
-    setLabel(notice.querySelector('span'),tr(placementError||'Bis zur Bestätigung ist der Plan kostenlos.'))
+    if(placementError) setLabel(notice.querySelector('span'),tr(placementError))
     return
   }
   if (state.lost && !document.getElementById('win-lost')) {
@@ -472,21 +473,27 @@ function updateUI(force=false) {
   if($('#win-worker')) personIndex=state.workers.findIndex(w=>w.serial===personSerial)
   setLabel($('#date'),tr(dateAt(state.month)))
   updateAccount(state,force)
-  const emergency=state.incident?state.incident.kind+' · Soforthilfe am oberen Bildschirmrand':state.strike?'Streik · Verhandeln unter Belegschaft → Schicht & Lohn':''
-  const jam=state.cart.stopped&&!notice.disabled&&!emergency
-  const destination=state.strike?'shift':jam||!state.messages.length?'guide':'archive'
-  const caption=tr(destination==='shift'?'Schicht & Lohn':destination==='guide'?'Hilfe':'Chronik')
+
+  // A transient update yields to an actionable alarm. Only blockages and build instructions stay visible.
+  const jam=state.cart.stopped&&!notice.disabled
+  const destination=jam||!state.messages.length?'guide':'archive'
+  const caption=tr(destination==='guide'?'Hilfe':'Chronik')
   const latest=state.messages[0]
-  const level=saveWarning||emergency?'critical':jam||placementError?'warning':
+  const level=saveWarning?'critical':jam||placementError?'warning':
     !building&&latest?.text===state.message?latest?.level:'info'
   alertLevel(notice,level)
   notice.classList.toggle('jam',jam)
   if(notice.dataset.panel!==destination) notice.dataset.panel=destination
   if(notice.dataset.caption!==caption) notice.dataset.caption=caption
-  setLabel(notice.querySelector('span'),tr(saveWarning||(building?buildHint():emergency||(jam?'Durchgang blockiert · Hilfe →':state.message))))
-  counter.classList.toggle('complete',!state.job)
-  setLabel(counter,state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt'))
-  counter.style.setProperty('--progress',(state.job?state.delivered/state.job.qty*100:100)+'%')
+  const message=saveWarning||(building?buildHint():jam?'Durchgang blockiert · Hilfe →':state.message)
+  if(notice.message!==message) {
+    notice.message=message
+    notice.until=performance.now()+7000
+  }
+  setLabel(notice.querySelector('span'),tr(message))
+  notice.hidden=!saveWarning&&(panels.classList.contains('has-alert')||
+    !building&&!jam&&performance.now()>notice.until&&!notice.matches(':hover,:focus-visible'))
+  updateDeals(state)
   updateGuide(state)
   for (const win of panels.children) refreshPanel(win)
 }
@@ -685,6 +692,7 @@ window.addEventListener('resize',fit)
 new ResizeObserver(fit).observe(world)
 for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon.closest('button'))
 installTools()
+installDeals()
 installPlanner()
 installButtonHelp()
 installLanguages()

@@ -1,12 +1,22 @@
 'use strict'
 
 registerLocale(`
+Restzeit|Time left|Temps restant|Tempo rimasto|Tiempo restante|残り時間|剩余时间
+Auktion|Auction|Enchères|Asta|Subasta|競売|竞拍
+Prämie|Bonus|Prime|Premio|Prima|ボーナス|奖金
+Ausschreibung|Tender|Appel d’offres|Gara|Licitación|入札|招标
+Zahlungen|Payments|Paiements|Pagamenti|Pagos|入金|收款
+Laufende Geschäfte|Active deals|Affaires en cours|Operazioni in corso|Operaciones en curso|進行中の取引|进行中的交易
 Fertigt im eigenen Werk|Produce in-house|Produire sur place|Produci in proprio|Fabricar en la planta|自社で製造|自行生产
 Im Werk platzieren|Place in the factory|Placer à l’usine|Piazza in fabbrica|Colocar en la fábrica|工場に配置|放置在厂区
 Spiel pausiert|Game paused|Jeu en pause|Gioco in pausa|Juego en pausa|一時停止中|游戏已暂停
 `)
 
 registerDialogHelp(`
+earlierDeals|Blättere nach links zu den vorherigen Geschäften.|Scroll left to the previous deals.|Afficher les affaires précédentes à gauche.|Scorri a sinistra per le operazioni precedenti.|Desplázate a la izquierda para ver las operaciones anteriores.|左にスクロールして前の取引を表示します。|向左翻看前面的交易。
+laterDeals|Blättere nach rechts zu weiteren Geschäften.|Scroll right for more deals.|Afficher les affaires suivantes à droite.|Scorri a destra per altre operazioni.|Desplázate a la derecha para ver más operaciones.|右にスクロールして次の取引を表示します。|向右翻看更多交易。
+panel:plant|Prüfe das Gebot und das Gegenangebot des Nachbarwerks.|Review the bid and the other factory’s counteroffer.|Vérifie l’offre et la contre-offre de l’usine voisine.|Controlla l’offerta e la controfferta della fabbrica vicina.|Revisa la oferta y la contraoferta de la fábrica vecina.|近隣工場への買収提案と対案を確認します。|查看收购报价和邻厂的还价。
+panel:object|Öffne die Presse dieser Fertigungslinie.|Open this line’s press.|Ouvrir la presse de cette ligne.|Apri la pressa della linea.|Abre la prensa de esta línea.|このラインのプレス機を開きます。|打开该生产线的冲压机。
 panel:build|Wähle Maschinen, Wege oder Anbauten und platziere sie im Werk.|Pick machines, paths or extensions to place in your plant.|Choisis des machines, chemins ou extensions à placer dans l’usine.|Scegli macchine, percorsi o ampliamenti da piazzare in fabbrica.|Elige máquinas, caminos o ampliaciones para tu fábrica.|機械や通路、増築設備を選んで工場に配置します。|选择机器、道路或扩建设施，放置在厂区内。
 panel:crew|Sieh nach, wer fehlt, besetze Stellen und verteile Aufgaben.|Check vacancies, hire staff and assign jobs.|Vérifie les postes vacants, recrute et répartis les tâches.|Controlla i posti vacanti, assumi e assegna ruoli.|Consulta las vacantes, contrata y reparte tareas.|空きのある持ち場を調べ、採用や配置を行います。|查看空缺、招聘员工并分配工作。
 panel:order|Prüfe, wie viel noch bis zur Auslieferung fehlt.|Check what is still needed for delivery.|Vérifie ce qui manque pour livrer la commande.|Controlla cosa manca per la consegna.|Comprueba qué falta para la entrega.|納品まであとどれだけ必要か確認します。|查看交货还差多少。

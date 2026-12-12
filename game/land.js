@@ -62,7 +62,7 @@ function awardLand(s,lot,owner,price) {
     book(s,-price,'Bauland · '+lot.town,'capital',plantPoint(lot.id))
     s.assetValue+=price
   }
-  announce(s,lot.town+' · Zuschlag · '+addresses[owner].name+' · '+mark(price))
+  announce(s,lot.town+' · Zuschlag · '+addresses[owner].name+' · '+mark(price),owner?'warning':'success')
 }
 function setLandBid(s,a,leader,price) {
   a.leader=leader
@@ -89,6 +89,7 @@ function raiseLandBid(s,increment) {
   const a=s.network.auction
   if(!a?.leader||s.lost||s.time>=a.ends||!raises.includes(increment)||s.money<a.price+increment) return false
   setLandBid(s,a,0,a.price+increment)
+  announce(s,addresses[a.id].town+' · Führend · '+mark(a.price))
   return true
 }
 
@@ -111,7 +112,7 @@ function advanceAuction(s,pass=false) {
     }
     next.bid=a.price+bidStep
     setLandBid(s,a,next.id,next.bid)
-    if(!pass) announce(s,lot.town+' · Überboten · '+sites[next.id].name+' · '+mark(a.price))
+    if(!pass) announce(s,lot.town+' · Überboten · '+sites[next.id].name+' · '+mark(a.price),'warning')
   }
   if(!pass&&s.time<a.ends) return
 
@@ -120,7 +121,7 @@ function advanceAuction(s,pass=false) {
     const backup=rivals.sort((l,r)=>r.bid-l.bid)[0]
     if(!backup?.bid) {
       delete s.network.auction
-      return announce(s,lot.town+' · Geld fehlt · Auktion aufgehoben')
+      return announce(s,lot.town+' · Geld fehlt · Auktion aufgehoben','warning')
     }
     return awardLand(s,lot,backup.id,backup.bid)
   }

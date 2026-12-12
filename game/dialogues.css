@@ -67,12 +67,28 @@
 [data-level=critical] { --signal:#a12720; --wash:#ffd0bc }
 .alert-icon { flex:none; width:24px; height:24px; fill:var(--signal) }
 .alert-icon :last-child { fill:none; stroke:#fffbe8; stroke-width:2.9; stroke-linecap:round; stroke-linejoin:round }
-#alarmBand {
+#notice,#alarmBand {
   position:absolute; z-index:7; top:7px; right:8px; width:min(308px,100% - 70px);
   display:flex; align-items:center; gap:6px; padding:4px 5px;
   background:linear-gradient(#fffdf0,var(--wash)); border:2px solid var(--signal); border-radius:7px;
   box-shadow:inset 0 0 0 1px #fffef1,2px 3px #16233445; font-size:12px; line-height:1.2;
 }
+#notice[hidden] { display:none }
+#notice:not([hidden]):has(~ #alarmBand) { top:64px }
+#notice {
+  z-index:3; overflow:hidden; min-height:40px; padding:5px 7px; text-align:left;
+  font-size:13px; font-weight:700; line-height:1.16;
+}
+#notice span {
+  flex:1; min-width:0; overflow:hidden; overflow-wrap:anywhere; display:-webkit-box;
+  -webkit-box-orient:vertical; -webkit-line-clamp:2;
+}
+#notice:enabled:not(.jam)::after {
+  content:attr(data-caption) " ↗"; padding:3px 5px;
+  color:#fffbee; background:var(--signal); border-radius:4px; font-size:12px;
+}
+#notice:disabled { opacity:1; cursor:default; filter:none }
+#notice:enabled:hover { box-shadow:inset 0 0 0 1px var(--signal),2px 3px #16233445 }
 #alarmBand div { min-width:0; flex:1 }
 #alarmBand :is(strong,span) { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
 #alarmBand strong { font-size:14px; color:var(--signal) }

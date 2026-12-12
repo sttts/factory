@@ -72,10 +72,11 @@ function updateGuide(s) {
   el.classList.toggle('urgent',!!problem)
   const score=goal==='Weihnachtsprämie'?s.delivered+' / 24':
     goal==='Erste Mehrheit'||goal==='Nächste Mehrheit'?count+' / '+magnateGoal:''
-  const label=tr(goal)+(score?' · '+score:'')
-  if(el.lastElementChild.textContent===label) return
-  setLabel(el.lastElementChild,label)
-  el.setAttribute('aria-label',tr('Nächstes Ziel')+' · '+label)
+  const label=tr('Nächstes Ziel')+' · '+tr(goal)+(score?' · '+score:'')
+  if(el.getAttribute('aria-label')===label) return
+  el.dataset.score=score
+  setLabel(el.lastElementChild,tr(goal))
+  el.setAttribute('aria-label',label)
 }
 
 // Quote only the missing shares. A pending bid blocks trading at that plant.
