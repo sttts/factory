@@ -70,11 +70,23 @@ function unloadSound(product,point) {
   else impact('wood',point,.59,.79)
 }
 
-function yardSounds(s,previous) {
+// Measure displacement along the reverse direction, not the journey's return flag.
+// A repaint of the same simulation tick should keep an existing pulse in phase.
+function reverseAlarm(key,point,distance,rate) {
+  const id='reverse:'+key
+  const repaint=distance===0&&soundScene.previous?.time===motionTime(soundScene.game)
+  if(distance>1e-6||repaint&&soundScene.loops.has(id)) sustain(id,'reverse',point,.12,rate)
+}
+
+function yardSounds(s,previous,frame) {
   const lift=liftPosition(s),point=[lift.x,lift.y,1]
+  frame.liftX=lift.x
   if(s.lift.progress&&!s.incident&&!s.strike) {
     const travel=Math.abs(Math.sin(s.lift.progress*2*Math.PI))
     sustain(s.lift,'forklift',point,.17,.75+.38*travel)
+
+    // The forks always face -X, including when a new ramp is beyond the pickup point.
+    if(s.posts[7]!==null) reverseAlarm('lift',point,lift.x-previous?.liftX,1.12)
   }
   if(previous&&s.lift.load!==previous.load) {
     impact('wood',point,.4,s.lift.load?1.13:.83)
@@ -84,8 +96,11 @@ function yardSounds(s,previous) {
   // Parked fleet vehicles idle, but the permanent display truck at the dispatch bay has its engine off.
   const inbound=receivingPosition(s)
   if(inbound) {
+    frame.left=inbound.left
     const parked=inbound.left<=1.6&&s.purchase
-    sustain('inbound','diesel',[inbound.x,inbound.y,1],parked?.075:.19,parked?.82:1.17)
+    const bay=[inbound.x,inbound.y,1]
+    sustain('inbound','diesel',bay,parked?.075:.19,parked?.82:1.17)
+    if(s.purchase&&!parked) reverseAlarm('inbound',bay,previous?.left-inbound.left,.94)
     if(previous?.left>1.6&&parked) impact('air',[inbound.x,inbound.y],.17,.79)
   }
   if(previous&&previous.receipt!==s.lastReceipt) {
@@ -93,17 +108,29 @@ function yardSounds(s,previous) {
     unloadSound(s.receipt?.product??previous.product,[x,y-1,.55])
   }
   const outbound=shippingPosition(s)
-  if(outbound.departure<5) sustain('outbound','diesel',[outbound.x,outbound.y,1],.2,1.18)
+  if(outbound.departure<5) {
+    frame.shippingY=outbound.y
+    const bay=[outbound.x,outbound.y,1]
+    sustain('outbound','diesel',bay,.2,1.18)
+    reverseAlarm('outbound',bay,previous?.shippingY-outbound.y,.89)
+  }
   const pickup=pickupPosition(s)
-  if(pickup) sustain('pickup','diesel',[pickup.x,pickup.y,1],.14,pickup.x>sideGate[0]?1.1:.85)
+  if(pickup) {
+    frame.pickupX=pickup.x
+    const bay=[pickup.x,pickup.y,1]
+    sustain('pickup','diesel',bay,.14,pickup.x>sideGate[0]?1.1:.85)
+    if(pickup.x>sideGate[0]) reverseAlarm('pickup',bay,previous?.pickupX-pickup.x,1.01)
+  }
   const train=s.rail?.train
   if(train) {
     const x=railPosition(train)
-    sustain(train,'diesel',[x,railY,1],.26,x<railStop?.83:.64)
+    frame.trainX=x
+    const engine=[x,railY,1]
+    sustain(train,'diesel',engine,.26,x<railStop?.83:.64)
+    reverseAlarm('train',engine,previous?.trainX-x,.77)
     if(x<railStop) sustain('tracks','tool',[x-railPitch,railY,1],.17,.73)
     if(train.unloaded>(previous?.unloaded??train.unloaded)) unloadSound(train.product,[x-railPitch*train.unloaded,railY])
   }
-  return inbound
 }
 
 // Engine revs rise out of idle as the individual vehicle clears the lights, and fall on approach.
@@ -115,7 +142,8 @@ function engineSound(key,pose,diesel,elapsed) {
   sustain(key,diesel?'diesel':'car',[x,y,.75],(diesel?.084:.057)*(1+pace),.79+.41*pace)
 }
 
-function streetSounds(s,elapsed) {
+function streetSounds(s,previous,frame) {
+  const elapsed=previous?frame.time-previous.time:0
   for(const car of s.network.traffic?.cars||[]) {
     if(car.lane===2) continue
     const pos=streetBody(car,year(s)>=1980)
@@ -124,7 +152,9 @@ function streetSounds(s,elapsed) {
   for(const t of s.network.trips) if(!t.queued) engineSound(t,tripPose(t),!!t.type,elapsed)
   if(s.visit) {
     const visit=visitWhere(s)
+    frame.visitElapsed=s.visit.elapsed
     if(visit.stage==='road') engineSound(s.visit,visit.car,false,elapsed)
+    if(visit.reverse&&!s.visit.waiting) reverseAlarm('visit',[visit.x,visit.y,.75],s.visit.elapsed-previous?.visitElapsed,1.19)
   }
 
   // The crew turns off the two-tone horn as soon as the engine reaches the fire.
@@ -132,8 +162,13 @@ function streetSounds(s,elapsed) {
     const age=s.rescue?gateTime(s,'rescue',s.rescue.start):fireAge(s)
     const {x,y}=s.rescue?ambulanceBody(age):fireBody(age)
     const moving=age<5||s.rescue&&age>14
-    sustain('fire','diesel',[x,y,1],moving?.19:.075,moving?1.19:.85)
+    const point=[x,y,1]
+    sustain('fire','diesel',point,moving?.19:.075,moving?1.19:.85)
     if(age<5) sustain('siren','siren',[x,y,1.6],.52)
+    if(s.rescue) {
+      frame.rescueX=x
+      reverseAlarm('rescue',point,x-previous?.rescueX,.98)
+    }
   }
 }
 
@@ -166,7 +201,9 @@ function soundFrame(s) {
     stopScene()
     soundScene={game:s,loops:new Map(),sources:[],phases:new WeakMap(),positions:new WeakMap()}
   }
-  const previous=soundScene.previous,time=motionTime(s)
+  const previous=soundScene.previous
+  const frame={time:motionTime(s),month:s.month,incident:s.incident,packing:s.packing,load:s.lift.load,
+    receipt:s.lastReceipt,product:s.purchase?.product,unloaded:s.rail?.train?.unloaded}
 
   // An interruption in this hall must not stop traffic or the neighbours' workshops.
   if(previous&&previous.month!==s.month) impact('clock',equipmentPoint(s.fittings[0]),.24)
@@ -174,10 +211,9 @@ function soundFrame(s) {
     impact('shutdown',powerPoint(s),.52)
   }
   if(!s.incident&&!s.strike) workshopSounds(s,previous)
-  const incoming=yardSounds(s,previous)
-  streetSounds(s,previous?time-previous.time:0)
+  yardSounds(s,previous,frame)
+  streetSounds(s,previous,frame)
   districtSounds(s)
   mixScene(soundScene)
-  soundScene.previous={time,month:s.month,incident:s.incident,packing:s.packing,load:s.lift.load,receipt:s.lastReceipt,
-    product:s.purchase?.product,left:incoming?.left,unloaded:s.rail?.train?.unloaded}
+  soundScene.previous=frame
 }

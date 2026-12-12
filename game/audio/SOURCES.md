@@ -1,6 +1,6 @@
 # Geräusche für Factory
 
-Die 23 Spielgeräusche stammen aus unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) freigegebenen Aufnahmen. Alle Ausschnitte sind in [recordings.js](recordings.js) als Base64-kodierte Mono-MP3s abgelegt. Dadurch funktionieren die lokale `index.html` und die gepackte Offline-Datei ohne Webserver oder Verbindung zu den Tonarchiven. Der Browser dekodiert die Aufnahmen erst beim Einschalten des Tons.
+Die 23 Aufnahmen sind unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) freigegeben. Alle Ausschnitte sind in [recordings.js](recordings.js) als Base64-kodierte Mono-MP3s abgelegt. Dadurch funktionieren die lokale `index.html` und die gepackte Offline-Datei ohne Webserver oder Verbindung zu den Tonarchiven. Der Browser dekodiert die Aufnahmen erst beim Einschalten des Tons.
 
 [Die Tonmischung](../sound.js) regelt Lautstärke, Stereoposition und Höhenanteil. [Die Spielereignisse](../soundscape.js) bestimmen, welche Aufnahme erklingt. Von der Kamera unabhängige Geräusche wie die Registrierkasse werden direkt in der Tonmischung ausgelöst.
 
@@ -19,6 +19,8 @@ Alle Aufnahmen sind unter [CC0 1.0](https://creativecommons.org/publicdomain/zer
 Die Metall- und Holzaufnahmen von rubberduck stammen aus [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx).
 
 ### Straßenverkehr und Stapler
+
+Den Rückfahrwarner erzeugt [sound.js](../sound.js) direkt im Browser aus einem Grundton und zwei Obertönen. Der Ton setzt weich ein und klingt nach einem kurzen Impuls ab. Stapler, Lkw, Chefwagen, Rettungswagen und Rangierlok unterscheiden sich in Tonhöhe und Takt. Das Spieltempo ändert den Takt nicht.
 
 Die drei Motorschleifen beruhen auf den HQ-Vorschauen von Freesound. Alle vier Originalaufnahmen sind unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) freigegeben. Die Ausschnitte wurden gefiltert, an möglichst übereinstimmenden Motorzyklen über 160 ms überblendet und als Mono-MP3 mit 32 kHz, 80 kbit/s und rund −3 dBFS Spitzenpegel gespeichert.
 

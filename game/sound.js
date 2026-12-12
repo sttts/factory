@@ -11,6 +11,22 @@ const soundBuffers=new Map()
 const effects=new Set()
 const lastCue=new Map()
 
+// A piezo sounder settles onto its pitch after a short attack. Include the quiet
+// part of the cycle so the audio clock keeps the cadence even at low frame rates.
+function reversingSignal() {
+  const rate=audio.sampleRate
+  const buffer=audio.createBuffer(1,Math.round(rate*.86),rate)
+  const data=buffer.getChannelData(0)
+  for(let i=0;i<rate*.35;i++) {
+    const t=i/rate
+    const phase=2*Math.PI*(990*t+.72*(1-Math.exp(-t*45)))
+    const envelope=(1-Math.exp(-t*380))*Math.exp(-Math.max(0,t-.26)*82)
+    data[i]=envelope*(.58*Math.sin(phase)+.12*Math.sin(2*phase)+.06*Math.sin(3*phase))
+  }
+  loopBounds.set(buffer,{loopStart:0,loopEnd:buffer.duration})
+  return buffer
+}
+
 async function loadSounds() {
   const Audio=window.AudioContext||window.webkitAudioContext
   audio=new Audio()
@@ -38,6 +54,7 @@ async function loadSounds() {
     }
   }))
   if(!soundBuffers.size) announce(state,'Dieser Browser unterstützt keine Tonausgabe.')
+  soundBuffers.set('reverse',reversingSignal())
 }
 
 function toggleSound() {
@@ -87,8 +104,8 @@ function playClip(name,level,pan,rate,kind) {
     Object.assign(source,loopRegion(buffer))
     source.loop=true
 
-    // Nearby motors must not run in phase. The fire engine always starts on the low horn.
-    const offset=name==='siren'?0:Math.random()*(source.loopEnd-source.loopStart)
+    // Motors start out of phase. Warning signals always begin with the first note.
+    const offset=name==='siren'||name==='reverse'?0:Math.random()*(source.loopEnd-source.loopStart)
     source.start(0,source.loopStart+offset)
   } else {
     effects.add(voice)

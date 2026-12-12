@@ -24,7 +24,8 @@ def check(engine):
         assert js("!audio&&!audible")
         page.locator('#audio').click()
         js("async()=>{await soundReady}")
-        assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length&&
+        assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length+1&&
+                     Object.keys(recordings).every(k=>soundBuffers.has(k))&&soundBuffers.has('reverse')&&
                      [...soundBuffers.values()].every(b=>b.duration>.12&&b.getChannelData(0).some(v=>Math.abs(v)>.1))""")
 
         # Keep the samples and their actual graph connected. Observe the source nodes as they start.
@@ -128,6 +129,117 @@ def check(engine):
             soundFrame(s)
             if(!listenFor('forklift')||soundScene.loops.has(car)) throw Error('Yard traffic')
             s.lift.progress=0
+        }""")
+
+        # Backing alarms follow displacement. A stationary truck, a held gate and a forward
+        # trip with an empty load all need to be quiet. Repainting must not restart the pulse.
+        js("""()=>{
+            const s=startShift(state.identity),signal=soundBuffers.get('reverse')
+            const pcm=signal.getChannelData(0)
+            if(signal.duration<.7||signal.duration>1||!pcm.slice(0,signal.sampleRate*.05).some(x=>Math.abs(x)>.3)
+               ||pcm.slice(signal.sampleRate*.4).some(x=>x)) throw Error('Warning cadence')
+            const check=(name,expected)=>{
+                soundFrame(s)
+                const voice=soundScene.loops.get('reverse:'+name)
+                if(!!voice!==expected) throw Error(name+' should be '+(expected?'beeping':'quiet'))
+                if(voice&&(!voice.source.loop||voice.source.buffer!==signal)) throw Error('Wrong alarm source')
+                return voice
+            }
+            const stepSound=(name,expected)=>{
+                s.time+=.1/secondsPerDay
+                return check(name,expected)
+            }
+            s.purchase=null
+            look(7,10.73)
+            check('lift',false)
+            s.lift.progress=.12
+            const first=stepSound('lift',true)
+            if(first!==check('lift',true)) throw Error('Repaint restarted alarm')
+            stepSound('lift',false)
+            s.lift.progress=.23
+            stepSound('lift',true)
+            s.lift.progress=.25
+            look(-70,4)
+            stepSound('lift',false)
+            look(8,10.73)
+            s.lift.progress=.65
+            soundFrame(s)
+            s.lift.progress=.7
+            stepSound('lift',false)
+
+            // Put the loading ramp beyond the pallet shelf. Now the loaded leg is backwards.
+            s.lift.dock=11
+            s.lift.load=6
+            look(11,10.73)
+            soundFrame(s)
+            s.lift.progress=.8
+            stepSound('lift',true)
+            s.lift.progress=s.lift.load=0
+            delete s.lift.dock
+            check('lift',false)
+
+            s.purchase={arrives:s.time+2.4/secondsPerDay,product:0,vendor:0}
+            look(-3.48,10)
+            soundFrame(s)
+            stepSound('inbound',true)
+            s.purchase.arrives+=.1/secondsPerDay
+            stepSound('inbound',false)
+            s.time=s.purchase.arrives-1/secondsPerDay
+            check('inbound',false)
+            s.purchase=null
+            s.lastShipment=s.time-1/secondsPerDay
+            look(3,14)
+            soundFrame(s)
+            stepSound('outbound',false)
+            s.time=s.lastShipment+4/secondsPerDay
+            soundFrame(s)
+            stepSound('outbound',true)
+            s.time=s.lastShipment+5/secondsPerDay
+            check('outbound',false)
+
+            look(...sideGate)
+            s.freight=[{elapsed:1}]
+            soundFrame(s)
+            s.freight[0].elapsed=2
+            stepSound('pickup',true)
+            s.freight[0].elapsed=4
+            stepSound('pickup',false)
+            s.freight[0].elapsed=7
+            stepSound('pickup',false)
+            s.freight=[]
+
+            look(railStop,railY)
+            const train={cars:1,elapsed:railRun-1,unloaded:0}
+            s.rail={train}
+            soundFrame(s)
+            train.elapsed=railRun
+            stepSound('train',false)
+            train.elapsed=railDuration(train)-railRun+1
+            stepSound('train',true)
+            delete s.rail
+
+            look(10,12)
+            s.rescue={start:s.time-13.9/secondsPerDay}
+            check('rescue',false)
+            s.time+=.4/secondsPerDay
+            check('rescue',true)
+            if(listenFor('siren')) throw Error('Siren on return')
+            delete s.rescue
+            if(!beginVisit(s,1,'buy')) throw Error('No appointment')
+            const v=s.visit
+            v.stage='back'
+            v.elapsed=v.trip.toDoor+.04
+            const pose=visitWhere(s)
+            look(pose.x,pose.y)
+            soundFrame(s)
+            v.elapsed+=.1
+            stepSound('visit',true)
+            v.waiting=true
+            stepSound('visit',false)
+            delete v.waiting
+            v.elapsed=v.trip.toDoor+v.trip.road/2
+            stepSound('visit',false)
+            stopScene()
         }""")
 
         # Only a visible vessel can sound its horn. Test the cooldown and the arriving emergency crew.
