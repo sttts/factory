@@ -12,7 +12,7 @@ const widths={
   werklaster:984,kleinlaster:736,abbiegen:576,spedition:1128,strassenverkehr:928,
   laster:736,pritsche:608,limousine:448,werkswagen:480,motorrad:320,
   kuestenfrachter:896,rangierlok:624,sportflugzeug:608,schlepper:448,
-  schuppen:1088,busch:224,holzstuhl:208,werkbank:384,
+  rettungsdienst:504,schuppen:992,busch:224,holzstuhl:208,werkbank:384,
   'chef-stein':192,'chef-kupfer':256,'chef-gold':352
 }
 const art={}

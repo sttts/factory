@@ -393,6 +393,44 @@ function cyclist(x) {
   rect(-32,-37,17,9,'#e1a557',ink,1.6,2)
 }
 
+// Use the original illustration coordinates for both the full sprites and the portable WebP.
+const safetyFrames={
+  extinguisher:[50,580,260,434,34],kit:[370,605,292,400,43],aed:[730,640,324,358,44],helmet:[1119,600,400,410,58]
+}
+function drawSafetyGear(type,rot) {
+  const img=assets.rettungsdienst
+  if(!img.naturalWidth) return
+  const [x,y,w,h,span]=safetyFrames[type],scale=span/w
+  if(rot) ctx.scale(-1,1)
+  ctx.drawImage(img,x*img.width/1536,y*img.height/1024,w*img.width/1536,h*img.height/1024,-span/2,-h*scale+3,span,h*scale)
+}
+
+const ambulanceFrames=[
+  {center:389,axles:[[102,242],[377,439]],radius:66,cross:.23,beacons:[[448,66]]},
+  {center:366,axles:[[60,296],[326,488]],radius:65,cross:.34,beacons:[[332,54],[444,30],[487,191],[655,151]]}
+]
+function ambulance(s,age,body) {
+  const img=assets.rettungsdienst
+  if(!img.naturalWidth) return
+  const {x,y,w,d}=body,modern=Number(year(s)>=1980),frame=ambulanceFrames[modern]
+  shade(x-w,y-d,w*2,d*2)
+  at(x,y,0,()=>{
+    alignVehicle(frame,196/768,.55)
+    vehicleFrame(img,modern,768,1024,[[0,0],[768,0]],[[0,570],[768,570]])
+    emergencyLights(frame,age,body)
+  })
+  hitBox('safety',x,y,-.6,190,154,'Rettungsdienst',s.lastAccident.kind)
+}
+function emergencyLights(frame,age,body) {
+  hubBolts(frame,body.x*3)
+  for(const [i,[u,v]] of frame.beacons.entries()) {
+    if(Math.sin(age*15+i*Math.PI)>.1) {
+      signalGlow(u,v,60,'#4eaeff','eb')
+      dot(u,v,10,'#edffff',null)
+    }
+  }
+}
+
 // The emergency crew arrives through the side gate with a rotating beacon and a ladder.
 function fireEngine(s,age,body) {
   const x=body.x-1.83,y=body.y-.7
@@ -400,13 +438,7 @@ function fireEngine(s,age,body) {
   at(body.x,body.y,0,()=>{
     const frame=streetVehicle(2,Number(year(s)>=1980),230,.63)
     if(!frame) return
-    hubBolts(frame,body.x*3)
-    for(const [i,[u,v]] of frame.beacons.entries()) {
-      if(Math.sin(age*15+i*Math.PI)>.1) {
-        signalGlow(u,v,60,'#4eaeff','eb')
-        dot(u,v,10,'#edffff',null)
-      }
-    }
+    emergencyLights(frame,age,body)
   })
   if(age>5) {
     const progress=Math.min(1,(age-5)*.24)
@@ -415,7 +447,7 @@ function fireEngine(s,age,body) {
     const start=iso(fx,12,.87)
     line([...iso(x+1.4,y+1.48,.3),...iso(fx+1,12.3,.04),...start],'#af451e',4)
     if(progress===1) {
-      const end=iso(2,4,1.5)
+      const end=iso(s.presses[0].x+1,s.presses[0].y+1,1.5)
       for(let i=0;i<48;i++) {
         const a=(age*1.6+i/48)%1
         const rise=4*a*(1-a)

@@ -297,6 +297,20 @@ function act(win,action) {
       if(worker) {worker.job=arg;s.revision++}
       break
     }
+    case 'drill': startDrill(s,arg,id==='worker'?personSerial:undefined); break
+    case 'brigade':
+      if(s.brigade||brigadeAvailable(s)) s.brigade=!s.brigade
+      break
+    case 'accidentSite':
+      if(s.lastAccident) {
+        following=null
+        const {x,y}=s.lastAccident
+        focusMap(...iso(x,y,.8),1.85)
+      }
+      break
+    case 'releaseFloor':
+      if(s.incident?.victim!==undefined) respondToIncident(s)
+      break
     case 'training': train(s,s.workers.find(w=>w.serial===personSerial)); break
     case 'counter': negotiatePay(s,n); break
     case 'replacement': s.replacement=!s.replacement; break

@@ -190,6 +190,9 @@ function equipment(s,i,o) {
         block(x,y,0,w,d,1,wood)
         crate(x+.05,y+.04,1,.68)
         break
+      case 'kit': case 'aed': case 'extinguisher':
+        at(u,v,0,()=>drawSafetyGear(type,o.rot))
+        break
       case 'seat':
         block(x,y,0,w,d,.38,wood)
         if(o.rot) block(x,y,.38,.12,d,.49,wood)
@@ -241,7 +244,7 @@ function incidents(s) {
         }
       })
     }
-    hitBox('paper',2,4,0,114,129,kind,'Soforthilfe am oberen Bildschirmrand')
+    if(s.incident.victim===undefined) hitBox('paper',2,4,0,114,129,kind,'Soforthilfe am oberen Bildschirmrand')
   }
   if (s.lastAudit && s.time-s.lastAudit.time<19) {
     const a=motionSeconds(s.time-s.lastAudit.time)

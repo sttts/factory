@@ -7,7 +7,7 @@ const nextNotice=document.getElementById('nextNotice')
 const noticeLifetime={info:30000,success:45000,warning:60000,critical:60000}
 const noticeRank={critical:3,warning:2,success:1,info:1}
 const noticeCaptions={
-  guide:'Hilfe',archive:'Chronik',account:'Kasse',cash:'Kasse',bank:'Bank',hire:'Bewerbungen',market:'Einkauf',
+  safety:'Arbeitsschutz',guide:'Hilfe',archive:'Chronik',account:'Kasse',cash:'Kasse',bank:'Bank',hire:'Bewerbungen',market:'Einkauf',
   region:'Werke',land:'Bauland',overlays:'Ansichten',order:'Auftrag',shift:'Belegschaft',press0:'Wartung',
   press1:'Wartung',tax:'Steuern',water:'Hafen & Umwelt',audit:'Prüfbericht',fleet:'Fuhrpark',rail:'Gleisanschluss'
 }
@@ -32,7 +32,9 @@ function outstandingNotices(s) {
   const actions=[]
   const add=(key,level,title,detail,panel,caption)=>actions.push({key,level,title,detail,panel,caption})
   const event=s.incident
-  if(event) {
+  if(event?.victim!==undefined) {
+    add('accident','critical',event.kind+' · '+event.name,'Stillstand · noch '+countdown(event.until-s.time)+' s','safety','Erste Hilfe')
+  } else if(event) {
     add('incident','critical',event.kind+(event.kind==='Feuer'?' · Bodenpresse':''),
       'Stillstand · noch '+countdown(event.until-s.time)+' s',null,'Soforthilfe · '+mark(event.cost))
   }

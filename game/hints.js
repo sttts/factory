@@ -157,9 +157,9 @@ function* availableEvents(s,include) {
   // Production, finance and suppliers already have advice anchored to their own controls.
   for(const band of notificationShelf.querySelectorAll('.alarm')) {
     const event=band.dataset.event.split(':')[0]
-    if(!['incident','strike','vacancy','audit'].includes(event)) continue
+    if(!['incident','accident','strike','vacancy','audit'].includes(event)) continue
     const title=band.querySelector('strong').textContent
-    const id=event==='incident'?s.incident.kind:event
+    const id=event==='incident'||event==='accident'?s.incident.kind:event
     if(fresh(id)) yield tip(id,band,title,buttonHelp(band.querySelector('button')))
   }
   if(s.money<0&&fresh('debit')) yield tip('debit',$('header [data-panel=bank]'),'Hausbank',
