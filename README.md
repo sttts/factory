@@ -44,10 +44,10 @@ Bei 1× dauert ein Monat zwei Minuten, ein Jahr 24 Minuten. Bei 2× dauert der M
 |---|---|
 | Karte bewegen | Mit Maus oder Finger ziehen oder Pfeiltasten drücken |
 | Ausschnitt wählen | Mausrad zum Zeiger, plus und minus unten links, Haus für die Startansicht |
-| Zeit anhalten und fortsetzen | Leertaste oder Zeitschalter. In der Pause kannst du bauen und disponieren. |
+| Zeit anhalten und fortsetzen | Leertaste außerhalb des Baumodus oder Zeitschalter. In der Pause kannst du bauen und disponieren. |
 | Knopfhilfe | Mit der Maus kurz auf einem Knopf bleiben oder mit Tab dorthin wechseln. Auf dem Touchscreen eine halbe Sekunde gedrückt halten. Zum Ausführen nochmals kurz tippen. |
 | Nachsehen | Maus über ein Objekt bewegen und für die Details klicken. Fenster an der Titelleiste verschieben. |
-| Bauen | Werkzeug auswählen und auf eine Kachel klicken. Für Wege, Straßen, Zäune, Wände und Hallenboden ziehen. R dreht. |
+| Bauen | Werkzeug auswählen und auf eine Kachel klicken. Für Wege, Straßen, Zäune, Wände und Hallenboden ziehen. Drehe die Vorschau mit Rechtsklick, Leertaste, R oder ↻. Das geht auch beim Versetzen. |
 | Konstruktion | Unten links **Konstruktion** öffnen. Objekt markieren, **Versetzen** wählen und den neuen Standort anklicken. Die Teilematrix öffnet sich über **Bauteile**. |
 | Baustellen | Die gelben Balken zeigen den Baufortschritt. Klicke eine Maschine an, um die Restzeit zu sehen. Bei Pause ruhen auch die Bauarbeiten. |
 | Entwurf prüfen | **Rückgängig** oder Strg+Z bzw. ⌘Z nimmt einen Schritt zurück. **Problem zeigen** springt zur betroffenen Stelle. **Probelauf** vergleicht zwei Kopien der Fabrik. **Umbau beauftragen** bezahlt den gesamten Auftrag. |

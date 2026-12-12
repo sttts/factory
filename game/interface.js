@@ -534,6 +534,12 @@ world.onpointerup=e=>{
   const moved=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)
   pointer.x=e.offsetX
   pointer.y=e.offsetY
+
+  // Turn once on release so a drag with the right button still pans the map.
+  if(e.button===2&&moved<=5) {
+    drag=null
+    return turnPiece()
+  }
   const single=moved<=(pointer.touch?10:5)&&e.button===0
   const build=building&&(drag.start||single)
   const plan=build&&!project&&building!=='plot'&&building!=='door'?proposal():null
@@ -574,7 +580,14 @@ $('#revisePlan').onclick=()=>{
   projectStep()
   updateUI(true)
 }
-$('#turnPiece').onclick=()=>{worksite().rot=1-worksite().rot;updateUI(true)}
+function turnPiece() {
+  if(!canRotate()) return
+  const site=worksite()
+  site.rot=1-site.rot
+  placementError=''
+  updateUI(true)
+}
+$('#turnPiece').onclick=turnPiece
 $('#cancelBuild').onclick=()=>{clearPlanTool();updateUI(true)}
 $('#plus').onclick=()=>zoom(1.25)
 $('#minus').onclick=()=>zoom(.8)
@@ -609,7 +622,11 @@ window.addEventListener('keydown',e=>{
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
-  if(e.key.toLowerCase()==='r') $('#turnPiece').click()
+  if(building&&(e.code==='Space'||e.key.toLowerCase()==='r')&&!e.metaKey&&!e.ctrlKey) {
+    e.preventDefault()
+    if(!e.repeat) turnPiece()
+    return
+  }
   if(floorPlan) {
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z') {e.preventDefault();plannerAction('undo')}
     if(e.key==='Escape'&&!e.repeat) escapePlanner()

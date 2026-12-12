@@ -77,12 +77,6 @@ function installTools() {
     }
   },true)
   world.addEventListener('pointerdown',()=>{activeGroup=''})
-  world.oncontextmenu=e=>{
-    e.preventDefault()
-    sceneDirty=true
-    clearPlanTool()
-    updateUI(true)
-  }
 }
 
 function updateTools() {
@@ -90,11 +84,8 @@ function updateTools() {
   planBoard()
   buildInstructions()
   $('#buildActions').hidden=!building
-  $('#turnPiece').hidden=!building||project&&(project.positions.length===2||['fan','stack'].includes(building))||building==='plot'||building==='door'
-  if(floorPlan) {
-    $('#turnPiece').hidden=!building||!canRotate()
-    return
-  }
+  $('#turnPiece').hidden=!canRotate()
+  if(floorPlan) return
   const key=activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
   const card=$('#toolcard')
   for(const b of $('#tools').children) {

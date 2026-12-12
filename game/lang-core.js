@@ -165,7 +165,7 @@ Vor {0}|Before {0}|En amont de {0}|A monte di {0}|Antes de {0}|{0}の手前|{0}�
 Kein Anschluss in vier Schritten|No station within four steps|Aucun poste à quatre pas|Nessuna postazione entro quattro passi|Sin conexión a cuatro pasos|4歩以内に接続先なし|四步内无连接点
 Grün für {0}|Green for {0}|Vert pour {0}|Verde per {0}|Verde para {0}|緑は{0}用|绿色适用于{0}
 Ziehen zum Bauen|Drag to build|Faire glisser pour construire|Trascina per costruire|Arrastra para construir|ドラッグで建設|拖动建造
-R dreht|R to rotate|R pour pivoter|R per ruotare|R para girar|Rで回転|按 R 旋转
+Drehen mit Rechtsklick, R oder Leertaste|Rotate with right-click, R or Space|Pivoter avec clic droit, R ou Espace|Ruota con clic destro, R o Spazio|Gira con clic derecho, R o Espacio|右クリック・R・スペースで回転|右键、R 或空格键旋转
 insgesamt {0}|total {0}|total {0}|totale {0}|total {0}|合計 {0}|总计 {0}
 Anschluss fehlt|Disconnected|Déconnecté|Scollegato|Sin conexión|未接続|未连接
 Frei|Free|Libre|Libero|Libre|空き|空闲

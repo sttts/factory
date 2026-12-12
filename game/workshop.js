@@ -68,7 +68,7 @@ function buildHint() {
     return 'Zwischenlager · '+mark(cost)+' · '+hint+' · Grün für '+stages[rackTarget].name
   }
   return buildables[building][0]+' × '+cells.length+' · '+(issue||mark(cost))+
-    (strokes.includes(building)?' · Ziehen zum Bauen':' · R dreht')+' · Esc beendet'
+    (strokes.includes(building)?' · Ziehen zum Bauen':' · Drehen mit Rechtsklick, R oder Leertaste')+' · Esc beendet'
 }
 function place(plan) {
   if(project) return pinProject()

@@ -51,7 +51,8 @@ function queueChange(edit) {
   reviewPlan()
 }
 function canRotate() {
-  const o=floorPlan.target
+  if(!building) return false
+  const o=floorPlan?.target
   if(o) return o.type==='bench'||o.fixture===undefined&&!!o.type
   if(project) return project.positions.length<2&&!['fan','stack'].includes(building)
   return !['plot','door','tree'].includes(building)
