@@ -135,7 +135,7 @@ function runDepartments(s,dt) {
     else if(o.health<=0) o.status='Wartung nötig'
     else {
       o.status='Läuft'
-      o.progress=(o.progress||0)+dt*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
+      o.progress=(o.progress||0)+dt*airPace(s,w)*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
       if(o.progress>=1) {
         recordWaste(s,techProduct(departments[o.type][2]),1,o.type)
         o.worked=true

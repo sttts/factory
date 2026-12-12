@@ -42,11 +42,18 @@ function pressAdvice(s,urgent=false) {
       inspectionButton(label,'service'+i,!!serviceIssue(s,p))+'</div>'
   }).join('')
 }
+function climateReport(s,hot) {
+  const i=hot?1:0
+  const {peak}=airPeak(s,i)
+  const affected=s.workers.filter(w=>workerAir(s,w)[i]>=(hot?sweatLevel:coughLevel)).length
+  return row(hot?'Heißeste Stelle':'Dichtester Smog',hot?degrees(peak)+' °C':smogPercent(peak)+' %')+
+    row(hot?'Beschäftigte, die schwitzen':'Beschäftigte mit Husten',affected)
+}
 function exhaustAdvice(s) {
   const leaks=uncovered(s).length
   const hint=!leaks&&s.fumes>15?'Ohne neue Abgase sinkt die Belastung jeden Monat um 30 Prozentpunkte.':
     'Pro Abgasquelle eine Absaugung im Umkreis von fünf Feldern. Leitungen müssen bis zum Schornstein reichen.'
-  return row('Abgase',s.fumes+' %')+row('Ohne Abzug',leaks)+row('Angeschlossene Absaugungen',ventilation(s))+
+  return climateReport(s,false)+row('Abgase im Monatsbericht',s.fumes+' %')+row('Ohne Abzug',leaks)+row('Angeschlossene Absaugungen',ventilation(s))+
     paragraph(hint)+group(inspectionButton('Abluftanlage planen','fan'))
 }
 function inspectionRemedy(s,authority) {
@@ -117,9 +124,9 @@ function viewAdvice(s,mode) {
       group(nextPassage(s)===undefined?'':inspectionButton('Durchgang bauen · '+mark(DOOR_COST),'door',s.money<DOOR_COST),
         link('Pausen regeln','shift'))
     case 'Abluft': return exhaustAdvice(s)
-    case 'Hitze': return row('Hitze',(s.heat||0)+' %')+meter(s.heat||0)+
+    case 'Hitze': return climateReport(s,true)+
       paragraph('Hohe Drehzahl und Abgase heizen die Halle auf. Angeschlossene Absaugungen kühlen sie.')+
-      group(hotMachines(s).length?inspectionButton('Alle auf Normaltempo','slow'):'',inspectionBuild(s,'fan'))
+      group(hotMachines(s).length?inspectionButton('Alle auf Normaltempo','slow'):'',inspectionButton('Abluftanlage planen','fan'))
   }
 }
 function suggestedView(s) {
@@ -130,8 +137,8 @@ function suggestedView(s) {
   if(s.cart.stopped) return 'Verkehr'
   if(faults.Qualitätsaudit) return 'Wartung'
   if(uncovered(s).length||faults.Umweltamt) return 'Abluft'
+  if(s.heat>30||airPeak(s,1).peak>=sweatLevel) return 'Hitze'
   if(faults.Gewerbeaufsicht) return 'Gefahren'
-  if(s.heat>30) return 'Hitze'
   return s.presses.some(p=>!p.removed&&p.health<40)?'Wartung':'Verkehr'
 }
 function viewsPanel(s) {
@@ -151,9 +158,10 @@ function focusInspection(s,mode,keepPanel=false) {
   building=false
   overlay=mode
   following=null
+  const peak=mode==='Hitze'||mode==='Abluft'?airPeak(s,mode==='Hitze'?1:0).point:null
   const source=mode==='Abluft'&&uncovered(s)[0]
   const at=mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[s.presses[0].x+1,s.presses[0].y+1,.9]:
-    source?[source.x+1,source.y+1,.8]:[6,5,.9]
+    peak||(source?[source.x+1,source.y+1,.8]:[6,5,.9])
   const [u,v]=iso(...at)
   const offset=keepPanel&&camera.width>800?140:0
   Object.assign(camera,{u:u+offset,v,zoom:mode==='Gefahren'?1.48:1.14})
@@ -163,6 +171,7 @@ function focusInspection(s,mode,keepPanel=false) {
 function inspectionAction(s,command,arg,win) {
   if(command==='overlay'&&mapModes.includes(arg)) {
     focusInspection(s,arg,true)
+    if(win.dataset.kind==='worker') openPanel('overlays')
     return true
   }
   if(command!=='inspection') return false

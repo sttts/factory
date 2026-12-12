@@ -113,8 +113,35 @@ function fieldBed(t,cloth,cap,skin,facing) {
   })
 }
 
+// A double cough bends the worker forward. Little bursts escape past the crook of the arm.
+function coughBurst(f) {
+  local(14+f*22,-24-f*12,()=>{
+    ctx.globalAlpha*=Math.sin(Math.PI*f)
+    ctx.scale(.55+f*.7,.55+f*.7)
+    poly([-11,2,-3,-1,-5,-9,1,-5,6,-13,7,-5,14,-5,10,1,16,5,7,5,4,11,-1,6,-6,9,-4,4],'#fff4c9',ink,1.4)
+    line([0,2,4,0,3,-4],'#ba4c29',2)
+    dot(18,-7,2.1,'#fff2c3',ink,1)
+  })
+}
+
+function perspiration(cycle) {
+  for(let i=0;i<2;i++) {
+    const f=(cycle*1.14+i*.47)%1
+    local(-12-f*(i?8:15),-35+f*f*19-10*Math.sin(f*Math.PI),()=>{
+      ctx.globalAlpha*=Math.min(1,f*7,(1-f)*5)
+      ctx.rotate(i?.33:.79)
+      ctx.beginPath()
+      ctx.moveTo(0,-7)
+      ctx.bezierCurveTo(-2,-3,-6,4,0,5)
+      ctx.bezierCurveTo(6,4,2,-3,0,-7)
+      paint('#4fd6ff','#134259',1.45)
+      dot(-1,1,1.3,'white',null)
+    })
+  }
+}
+
 // Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
-function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false) {
+function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir) {
   const [, ,base,hat,scarf]=crew[id]
   const cloth=variant?['#32898b','#b4442a','#82683b','#3c6b97','#386055'][variant%5]:base
   const cap=modern?['#f5ba31','#fff4c2','#f8783a'][(id+variant)%3]:hat
@@ -125,7 +152,13 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
   const reach=action==='care'?.65+.34*Math.sin(cycle*5):
     action==='wipe'?.65+.34*Math.sin(cycle*7):action==='work'||action==='repair'||action==='pack'?work:0
   const anxious=action==='alarm'
-  const wipe=(action==='work'||action==='pack')&&!cargo&&cycle%11>9.7
+  const hot=air[1]>=sweatLevel
+  const choking=air[0]>=coughLevel
+  const fit=cycle%4.5
+  const cough=choking&&fit<1.1&&!back&&action!=='doze'
+  const bend=cough?Math.sin(fit*Math.PI/.55)**2:0
+  const freeHand=!cargo&&['work','pack','idle','talk','walk','wait'].includes(action)
+  const wipe=hot&&freeHand&&!back&&fit>3.32
   const profile=(id+variant)%5
   const walk=walking ? Math.sin(stride) : 0
   const talk=action==='talk'
@@ -152,14 +185,14 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
 
     // An idle breath, glance and blink are dephased across the crew.
     local(0,hip,() => {
-      ctx.rotate(.04*Math.sin(cycle*2)+(wipe?-.08:reach*.24)+(action==='push'?.18:cargo?-.09:0))
+      ctx.rotate(.04*Math.sin(cycle*2)+(cough?.13+.32*bend:wipe?-.08:reach*.24)+(action==='push'?.18:cargo?-.09:0))
       const neck=-22+Math.cos(cycle*2.7)*.7
       const salute=action==='wait'||action==='smoke'
       const pointing=talk ? Math.sin(cycle*5)*5-14 : 0
       const elbow=action==='push'||action==='drive'
       const holding=cargo||action==='notes'||action==='receive'||action==='picket'||action==='read'
-      const handX=wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:3+reach*15-walk*10
-      const handY=wipe?-34:anxious?-21:action==='read'?-13:holding?-8:action==='push'?-6:action==='pack'?-20-reach*7:
+      const handX=cough&&freeHand?9:wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:3+reach*15-walk*10
+      const handY=cough&&freeHand?-25:wipe?-34:anxious?-21:action==='read'?-13:holding?-8:action==='push'?-6:action==='pack'?-20-reach*7:
         elbow?-12:talk?pointing:salute?-24+Math.sin(cycle)*4:-1-reach*9
       const nearArm=() => {
         limb([-5,-16,-4+handX*.44,-5+handY*.24,handX,handY],skin,5.1)
@@ -171,7 +204,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         dot(handX,handY,3.65,skin,ink,1.1)
         if(wipe) {
           line([handX-2,handY-2,handX+3,handY-5],'#e8f5fc',3)
-          dot(-12,-34+(cycle%11-9.7)*11,1.6,'#76cbe9','#23546a',.6)
+          line([handX-3,handY+2,handX+3,handY-2],'#f4fcff',4)
         }
         if (action==='smoke') {
           line([handX+1,handY-2,handX+10,handY-4],ink,3)
@@ -204,11 +237,13 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         oval(2,1,9.7,10.6,skin,ink,1.45)
         dot(-6,2,3.1,skin,ink,1.2)
         oval(11,2,2.3+profile*.44,1.9+(profile%3)*.5,skin,ink,1.1)
-        dot(4,4,2.5,'#f39868',null)
-        const blink=action==='doze'||cycle%3.7<.14
+        if(hot) oval(2,1,9.3,10.1,'#f2382170',null)
+        dot(4,4,hot?3.5:2.5,hot?'#de4428':'#f39868',null)
+        const blink=cough||wipe||action==='doze'||cycle%3.7<.14
         oval(7,-1,1.15,blink?.3:2,ink,null)
         line([5,-5,9,-4],ink,1.1)
-        if (talk) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
+        if(cough) oval(8,6,2.6,1.5+bend,'#782722',ink,1)
+        else if (talk) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
         else line([5,6,7,anxious?4:7,9,6],ink,1)
         if(profile===2&&!scarf) line([-3,6,1,10,7,10],hair,3)
         if(back) {
@@ -245,6 +280,8 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         limb([-7,-17,-10,-10,-10-walk*6,-2],skin,5)
         limb([-7,-17,-10,-11],light,7)
       } else nearArm()
+      if(hot) perspiration(cycle)
+      if(cough) coughBurst((fit%.55)/.55)
     })
     if (action==='wait') {
       const offset=2*Math.sin(t*6)
@@ -259,7 +296,7 @@ function trolley(s) {
   const action=c.stopped?'wait':c.next?'push':'idle'
   const driver=employee(s,2)
   if(driver&&!evacuation(s)&&!(action==='idle'&&driver.pastime))
-    person(driver.look,x-c.heading*.57,y+c.heading*.57,s.time,c.heading,action,c.distance*5.6,0,0,0,year(s)>=1985)
+    person(driver.look,x-c.heading*.57,y+c.heading*.57,s.time,c.heading,action,c.distance*5.6,0,0,0,year(s)>=1985,null,false,false,workerAir(s,driver))
   at(x,y,0,() => {
     ctx.scale(c.heading,1)
     for(const u of [-14,12]) {

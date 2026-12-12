@@ -3,9 +3,24 @@
 // A tiny enamel plate on each machine. The upper scale is wear, the lower one actual working time.
 function machineGauges(s,o,x,y,height) {
   const critical=o.health<20
+  const [smog,heat]=airAt(s,x,y)
   at(x,y,height,()=>{
+    // Give each machine one rising column and keep the gauges legible in front of it.
+    const t=s.time+x*.81+y*.47
+    if(heat>280) local(-38,38,()=>heatShimmer(t,(heat-280)/800))
+    if(smog>120) local(14,3,()=>smogDrift(t,(smog-120)/910))
     const k=Math.max(.78,Math.min(1.35,camera.scale))/camera.scale
     ctx.scale(k,k)
+    if(overlay==='Hitze'||overlay==='Abluft') {
+      const hot=overlay==='Hitze'
+      const warning=hot?heat>=sweatLevel:smog>=coughLevel
+      rect(-29,-11,58,22,warning?'#a23222':'#135856','#fff4cc',1.8,5)
+      ctx.textAlign='center'
+      ctx.font='bold 14px Trebuchet MS,sans-serif'
+      ctx.fillStyle='#fffbda'
+      ctx.fillText(hot?degrees(heat)+' °C':smogPercent(smog)+' %',0,5)
+      return
+    }
     rect(-32,-12,64,23,'#193043',critical?'#fb5744':'#fff3c9',1.45,4)
     line([-27,-3,-22,-8,-20,-8,-21,-6,-23,-6],'#ffedbc',1.9)
     for(let i=0;i<3;i++) rect(-28+i*3,7-i*2,2,2+i*2,'#90eef7',null)

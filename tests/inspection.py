@@ -113,6 +113,42 @@ def check(engine):
         js("audit(state,'Finanzamt');updateUI(true)")
         assert js('!pendingInspection(state) && !decisionDesk.open') and js('state.money') == before - 24
 
+        # Production, the portrait and both remedies must agree about the same two workplaces.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            s.skills.push(1,2)
+            s.product=s.job.product=2
+            s.stock[2]=120
+            s.feeder={product:2,qty:12}
+            s.presses[1].speed=1.6
+            s.money=1000
+            for(let i=0;i<60*15;i++) tick(s)
+            focusInspection(s,'Abluft')
+            render(s)
+            personIndex=0
+            openPanel('worker')
+        }""")
+        worker = page.locator('#win-worker')
+        assert js("hits.find(h=>h.id==='worker:0').detail.includes('Hustet')")
+        assert 'Smog' in worker.inner_text()
+        click(worker, 'interview:work')
+        click(worker, 'overlay:Abluft')
+        assert 'Dichtester Smog' in views.inner_text()
+        assert js("overlay==='Abluft' && layers.has('smog')")
+        capture(views, 'smog')
+        click(views, 'close')
+        js("personIndex=1;openPanel('worker')")
+        assert 'Schwitzt' in worker.inner_text()
+        click(worker, 'interview:mood')
+        click(worker, 'overlay:Hitze')
+        assert '°C' in views.inner_text() and js("overlay==='Hitze' && layers.has('hot-air')")
+        capture(views, 'heat')
+        click(views, 'inspection:slow')
+        click(views, 'inspection:fan')
+        assert js("building==='fan' && state.presses[1].speed===1")
+        js("building=false;project=null;overlay='Keine';updateUI(true)")
+
         # Insufficient funds must never trap the player. Check narrow layouts in every language.
         page.set_viewport_size({'width': 360, 'height': 740})
         for language in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):

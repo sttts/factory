@@ -350,8 +350,8 @@ function releaseBuilding(s,o) {
   s.revision++
 }
 
-function connectedFans(s) {
-  const vents=s.objects.filter(o=>['stack','fan','duct'].includes(o.type))
+function connectedFans(s,live=false) {
+  const vents=s.objects.filter(o=>(!live||!(o.buildUntil>s.time))&&['stack','fan','duct'].includes(o.type))
   const queue=vents.filter(o=>o.type==='stack')
   const seen=new Set(queue)
   for(const a of queue) for(const b of vents) {
@@ -363,25 +363,12 @@ function connectedFans(s) {
   return queue.filter(o=>o.type==='fan')
 }
 function ventilation(s) { return connectedFans(s).length }
-function exhaustSources(s) {
-  const sources=[]
-
-  // Only an active production run emits fumes. A finished lot can stay selected for months.
-  const active=(line,product)=>products[product].exhaust&&(line.worked||line.state==='Läuft')
-  if(s.job&&!s.presses[0].removed&&active(s.presses[0],s.product)) sources.push(s.presses[0])
-  for(const l of s.lines) {
-    if(l.remaining&&active(l,l.product)) sources.push(s.objects.find(o=>o.type==='press'&&o.lineId===l.id))
-  }
-  for(const o of s.objects) {
-    if(departments[o.type]&&waterProfile(techProduct(departments[o.type][2]),o.type).smoke&&(o.worked||o.status==='Läuft')) sources.push(o)
-  }
-  return sources
-}
 function fanDistance(f,p) {
   return Math.hypot(f.x+.5-p.x-(p.w??2)/2,f.y+.5-p.y-(p.d??2)/2)
 }
-function exhaustMap(s) {
-  const fans=connectedFans(s)
+function exhaustMap(s,active) {
+  const sources=(active||climateSources(s,true)).filter(a=>a.dirty).map(a=>a.p)
+  const fans=connectedFans(s,!!active)
   const serving=new Map()
 
   // Reassign a shared fan when another source has no other fan in reach.
@@ -395,8 +382,8 @@ function exhaustMap(s) {
     }
     return false
   }
-  const leaks=exhaustSources(s).filter(p=>!connect(p,new Set()))
-  return {leaks,serving}
+  const leaks=sources.filter(p=>!connect(p,new Set()))
+  return {sources,leaks,serving,fans}
 }
 function uncovered(s) { return exhaustMap(s).leaks }
 function costOfEnergy(s) {

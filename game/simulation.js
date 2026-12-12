@@ -106,12 +106,13 @@ function runPress(s, p, dt) {
     }
     return
   }
-  const other=s.presses[0]===p?s.presses[1]:s.presses[0]
+  const first=s.presses[0]===p
+  const other=s.presses[first?1:0]
   const needsStock=p.made>=other.made
   if(!processReady(s,p,needsStock))return
   if (!s.job) p.state='Kein Auftrag'
   else if (p.made >= s.job.qty) p.state = 'Los fertig'
-  else if (!s.operators[s.presses.indexOf(p)]) p.state='Wartet auf Personal'
+  else if (!s.operators[first?0:1]) p.state='Wartet auf Personal'
   else if (s.fumes>90) p.state='Abgase'
   else if (needsStock&&s.stock[s.product]<=0) p.state='Material fehlt'
   else if (needsStock&&!s.feeder.qty) p.state='Wartet auf Lager'
@@ -120,7 +121,8 @@ function runPress(s, p, dt) {
   else if (needsStock&&holdRelease(s)) p.state='Wartet auf Freigabe'
   else p.state = 'Läuft'
   if (p.state !== 'Läuft') return
-  p.phase += dt * p.speed * s.output / cycleTime(s.product) * (p === s.presses[0] ? 1.22 : 1.13)
+  const pace=s.air?airPace(s,employee(s,first?0:1)):1
+  p.phase += dt * p.speed * s.output * pace / cycleTime(s.product) * (first?1.22:1.13)
   if (p.phase >= 1) {
     p.phase -= 1
     if (needsStock) {
@@ -232,12 +234,13 @@ function updateSpeed(s) {
   s.output=staffed*(.92+skill*.04)*morale*(s.hours/8)
   const fast=mapOf(s).costs[cell(Math.floor(s.cart.x),Math.floor(s.cart.y))]===5
   s.travel=(fast?1.5:1)*Math.max(.5,morale)
-  const packers=[3,4].filter(i=>{
-    const a=employee(s,i)?.agent
-    return !(s.fittings[i-2].buildUntil>s.time)&&a?.activity==='pack'&&atStation(a)
-  })
+  const packers=[3,4].reduce((sum,i)=>{
+    const w=employee(s,i)
+    if(s.fittings[i-2].buildUntil>s.time||!atWork(w,'pack')) return sum
+    return sum+airPace(s,w)
+  },0)
   const helpers=mapOf(s).roster.filter(w=>atWork(w,'assist')).length
-  s.packSpeed=morale*(packers.length+Math.min(2,helpers)*.45)/2*(s.boxes?1:.6)
+  s.packSpeed=morale*(packers+Math.min(2,helpers)*.45)/2*(s.boxes?1:.6)
   const dock=activeDock(s,'Versand')
   if(!s.lift.progress) s.lift.dock=dock?.x
   s.liftSpeed=s.lift.dock?1.5:1
@@ -246,6 +249,7 @@ function updateSpeed(s) {
 
 function tick(s, dt = step) {
   if (s.lost) return
+  const before=s.time
   s.time+=dt
   if(s.remodel&&s.time>=s.remodel.until) {
     for(const o of [...s.presses,...s.lines,...s.objects,...s.fittings]) {
@@ -281,6 +285,7 @@ function tick(s, dt = step) {
   transport(s,dt)
   ship(s,dt)
   sampleProduction(s,dt)
+  if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)
 }
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.

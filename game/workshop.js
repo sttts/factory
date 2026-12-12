@@ -279,13 +279,12 @@ function floorMarkings(s) {
     tile(4,10,.05,8,1,'#ffb12270','#ff5811',3)
     for(const row of [9,11]) tile(4,row,.06,8,1,'#45e88e38','#1a9968',2)
   }
-  if(overlay==='Hitze') tile(0,0,.05,13,10,'rgba(249,85,0,'+((s.heat||0)/130+.1)+')','#bb4215',2)
+  if(overlay==='Hitze'||overlay==='Abluft') airOverlay(s,overlay==='Hitze')
   if(overlay==='Abluft'||building==='fan'||building==='duct'||building==='stack') {
-    const leaks=uncovered(s)
-    for(const p of exhaustSources(s)) tile(p.x,p.y,.1,2,2,null,leaks.includes(p)?'#d84126':'#5adc42',5)
-    for(const f of connectedFans(s)) tile(f.x,f.y,.1,1,1,null,'#5adc42',4)
+    const {sources,leaks,fans}=exhaustMap(s)
+    for(const p of sources) tile(p.x,p.y,.1,p.w??2,p.d??2,null,leaks.includes(p)?'#d84126':'#5adc42',5)
+    for(const f of fans) tile(f.x,f.y,.1,1,1,null,'#5adc42',4)
   }
-  if(overlay==='Abluft') tile(0,0,.05,13,10,s.fumes>15?'#e8664270':'#49beb348','#329ea8',3)
 }
 
 // Individual machinery remains identifiable at normal zoom. Its visible stroke comes from real production.

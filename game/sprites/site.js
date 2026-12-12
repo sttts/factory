@@ -320,14 +320,6 @@ function workshopDetails(s) {
     for(let i=0;i<Math.min(n,8);i++) block(x+.04,y+.03,.21+i*.059,.88,.51,.048,steel,ink,.68)
     hitBox('storage',x+.5,y+.2,-.18,62,54,'Vorrat an den Pressen',s.feeder.qty+' × '+products[s.feeder.product].material)
   }
-  if(s.fumes>15) {
-    for(let i=0;i<13;i++) {
-      const a=(t*.11+i/13)%1
-      at(2.2+i*.55,4+Math.sin(i*17),1.5+a*2,()=>{
-        oval(30*a,0,39+a*25,22+a*9,'rgba(149,120,67,'+s.fumes/480*(1-a)+')',null)
-      })
-    }
-  }
 }
 
 // Pallets slide directly onto the raised fork tines at the end of their return journey.

@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Heute gibt’s Spiegelei auf der Presse. Können wir das Tempo drosseln oder die heiße Luft absaugen?|Fried eggs on the press today. Could we slow it down or vent the hot air?|Aujourd’hui, œufs au plat sur la presse. On peut ralentir ou évacuer l’air chaud ?|Oggi uova al tegamino sulla pressa. Possiamo rallentare o aspirare l’aria calda?|Hoy toca freír huevos en la prensa. ¿Podemos bajar el ritmo o extraer el aire caliente?|今日はプレス機で目玉焼きが作れそうです。速度を落とすか、熱気を逃がせませんか？|今天可以在冲床上煎蛋了。能不能降点速度，或者把热气抽出去？
 Wo hakt es?|What’s slowing us down?|Qu’est-ce qui coince ?|Cosa ci rallenta?|¿Dónde nos atascamos?|どこが滞っていますか？|哪里不顺利？
 Wie geht’s dir?|How are you doing?|Comment ça va ?|Come stai?|¿Cómo estás?|調子はどうですか？|最近怎么样？
 Was würdest du ändern?|What would you change?|Que changerais-tu ?|Cosa cambieresti?|¿Qué cambiarías?|何を変えたいですか？|你想改进什么？

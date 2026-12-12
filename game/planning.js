@@ -139,7 +139,7 @@ function installedPipes(s) {
   if(!s.objects.some(o=>o.raised||o.type==='fan')) return
   const parts=s.objects.filter(o=>['fan','stack','duct'].includes(o.type))
   const grid=new Map(parts.map(o=>[cell(o.x,o.y),o]))
-  const {serving}=exhaustMap(s)
+  const {serving}=exhaustMap(s,climateSources(s))
   for(const o of parts) {
     if(o.type==='fan') {
       const source=serving.get(o)||intakeSource(s,o)

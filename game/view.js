@@ -179,8 +179,10 @@ function paintWorker(s,w,index,x,y) {
   const stride=a.distance*(5.2+w.serial%5*.19)
   const cargo=evacuation(s)?null:a.cargo
   const back=task==='walk'&&a.dx+a.dy<0
-  if(s.workers.length<=60||cargo||w.post>=0) person(w.look,x+offset,y,s.time,a.face,pose,stride,reach,0,variant,modern,cargo,back)
-  else {
+  const air=workerAir(s,w)
+  if(s.workers.length<=60||cargo||w.post>=0||air[0]>=coughLevel||air[1]>=sweatLevel) {
+    person(w.look,x+offset,y,s.time,a.face,pose,stride,reach,0,variant,modern,cargo,back,false,air)
+  } else {
     // At large headcounts cache the character's gait rather than painting each limb thousands of times.
     const phase=pose==='idle'?Math.floor(s.time*3)%3*4:Math.floor((pose==='walk'?stride:s.time*3)*6/Math.PI)%12
     const mirror=pose==='idle'||pose==='walk'
@@ -202,8 +204,10 @@ function paintWorker(s,w,index,x,y) {
         ()=>person(w.look,0,0,angle/3,facing,pose,angle,.5+.46*Math.sin(angle),0,variant,modern,null,back),1)
     })
   }
+  const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
+  const signs=airSymptoms(air)
   hitBox('worker:'+index,x+offset,y,pose==='cot'?-.29:-.04,pose==='cot'?67:34,pose==='cot'?60:72,w.name,
-    atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task)
+    signs?activity+'\n'+signs+' · '+airReading(air):activity)
 }
 
 // Keep the depth queue shared, but do not build a whole factory behind a distant camera.
@@ -251,6 +255,7 @@ function drawYard(s,enqueue,sky) {
   const t=s.time
   infrastructure(s)
   floorMarkings(s)
+  hallAtmosphere(s,enqueue)
   if(building&&building!=='door') {
     drawBuildSites(s)
     plotPreview(s)
@@ -302,7 +307,7 @@ function drawYard(s,enqueue,sky) {
       const {x,y}=byCart?{x:s.cart.x+.85,y:s.cart.y+1.6}:liftPosition(s)
       const u=byCart?x:x+1.25
       enqueue(u+y,()=>{
-        person(w.look,u,y,s.time,byCart?1:-1,w.pastime,0,0,0,0,year(s)>=1985)
+        person(w.look,u,y,s.time,byCart?1:-1,w.pastime,0,0,0,0,year(s)>=1985,null,false,false,workerAir(s,w))
         hitBox('worker:'+index,u,y,-.25,56,74,w.name,activityName(w))
       })
     }

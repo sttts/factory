@@ -139,7 +139,7 @@ function operateLines(s,dt) {
     else if(stock<=0) l.state='Material fehlt'
     else if(processReady(s,l,true,l.product)) {
       l.state='Läuft'
-      l.phase+=dt*l.speed*patentSpeed(s,'press','press')/cycleTime(l.product)*(.84+operator.ability*.07)
+      l.phase+=dt*l.speed*airPace(s,operator)*patentSpeed(s,'press','press')/cycleTime(l.product)*(.84+operator.ability*.07)
       if(l.phase>=1) {
         l.phase--
         s.stock[l.product]--
@@ -159,7 +159,7 @@ function operateLines(s,dt) {
       }
     }
     if(l.packed&&onSite(packer)) {
-      l.packing+=dt*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
+      l.packing+=dt*airPace(s,packer)*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
       if (l.packing>=1) {
         l.packing--
         l.packed--

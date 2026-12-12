@@ -89,6 +89,15 @@ function validateState(s,fail) {
   if (!Number.isFinite(s.money)||!Number.isFinite(s.time)||
       !Number.isInteger(s.month)||s.month<0||s.time<0||!product(s.product)||!s.cart||!s.lift) fail()
 
+  // A pre-climate save starts with fresh air. The sparse local field otherwise resumes mid-plume.
+  if(s.air!==undefined) {
+    if(!s.air||typeof s.air!=='object'||Array.isArray(s.air)) fail()
+    for(const [k,pair] of Object.entries(s.air)) {
+      if(!Number.isInteger(+k)||String(+k)!==k||+k<0||+k>=4096||!Array.isArray(pair)||pair.length!==2||
+          !pair.every(n=>Number.isInteger(n)&&n>=0&&n<=1000)) fail()
+    }
+  }
+
   // Older saves lack daily cash records. Keep them intact until the first new payment.
   if(s.cashflow!==undefined) {
     const {since,days}=s.cashflow||{}

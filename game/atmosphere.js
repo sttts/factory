@@ -95,3 +95,92 @@ function engineSmoke(t,drift,height,opacity) {
     dot(x-2,y-radius*.31,radius*.84,'#fff9e7',null)
   }
 }
+
+// Pen outlines and warm reflected light on the upper lobes of the plume.
+function smogPuff() {
+  ctx.beginPath()
+  ctx.moveTo(-26,8)
+  ctx.bezierCurveTo(-43,6,-41,-11,-26,-11)
+  ctx.bezierCurveTo(-24,-23,-10,-24,-4,-18)
+  ctx.bezierCurveTo(8,-30,26,-22,25,-10)
+  ctx.bezierCurveTo(41,-10,42,10,26,10)
+  ctx.bezierCurveTo(20,19,9,16,5,14)
+  ctx.bezierCurveTo(-6,22,-23,18,-26,8)
+  paint(gradient(0,-24,0,17,'#e4d695','#aca56e','#717052','#484d43'),'#43483b',1.45)
+  ctx.beginPath()
+  ctx.moveTo(-33,-6)
+  ctx.quadraticCurveTo(-29,-10,-23,-8)
+  ctx.bezierCurveTo(-20,-20,-11,-20,-5,-14)
+  ctx.bezierCurveTo(3,-23,18,-22,21,-12)
+  paint(null,'#fff4bf',2.4)
+  oval(-14,-6,9,6,'#ffe7a04d',null)
+  oval(19,5,11,6,'#383d3538',null)
+}
+
+function smogDrift(t,density) {
+  // Overlap rising curls with a long, slower bank of haze. The plume fades in and out at both ends.
+  for(let i=0;i<5;i++) {
+    const f=(t*.22+i/5)%1
+    const scale=.55+1.28*f
+    local(72*f+Math.sin(7*f)*15,-48*f+4*Math.sin(10*f),()=>{
+      ctx.globalAlpha*=density*.9*Math.sin(Math.PI*f)
+      ctx.scale(scale,scale*(.95-f*.36))
+      cached('smog',-42,-27,84,49,smogPuff,2)
+    })
+    const speck=(f*3)%1
+    local(-12+Math.sin(i*42+speck*3)*26,-speck*63,()=>{
+      ctx.globalAlpha*=density*Math.sin(Math.PI*speck)
+      dot(0,0,i%2?1.7:1.2,'#645a39','#ffe28c',.55)
+    })
+  }
+}
+
+// Raise short, wavering bands across a copper glow. No full-frame pixel reads on phones.
+function heatShimmer(t,power) {
+  ctx.globalAlpha*=power
+  cached('hot-air',-62,-68,124,124,()=>{
+    const g=ctx.createRadialGradient(0,-6,0,0,-6,62)
+    g.addColorStop(0,'#ffb22caf')
+    g.addColorStop(.45,'#ff631881')
+    g.addColorStop(1,'#ff320000')
+    rect(-62,-68,124,124,g,null)
+  },1)
+  for(let i=-1;i<=1;i++) {
+    const f=(t*.75+i*.28+1)%1
+    const bend=4*Math.sin(f*7+i)
+    local(i*12,-f*44,()=>{
+      ctx.globalAlpha*=Math.sin(f*Math.PI)
+      ctx.beginPath()
+      ctx.moveTo(bend,8)
+      ctx.bezierCurveTo(9,-3,-10,-11,bend,-24)
+      paint(null,'#ca4618',4.4)
+      paint(null,'#fff4a8',2.3)
+    })
+  }
+}
+
+function hallAtmosphere(s,enqueue) {
+  if(!s.air) return
+
+  // Keep the spreading haze at head height, behind workers and walls closer to the camera.
+  for(const {x,y,k} of airPassages(s)) {
+    const smog=s.air[k]?.[0]
+    if(!smog||smog<60||!inDistrictView(x,y,160)) continue
+    const phase=s.time+k*.618
+    enqueue(x+y+1.6,()=>at(x+.5,y+.5,1.48,()=>{
+      ctx.translate(Math.sin(phase)*10,Math.cos(phase*.75)*6)
+      ctx.globalAlpha*=Math.min(.24,smog*.00046)
+      ctx.scale(1.38,.69)
+      cached('smog',-42,-27,84,49,smogPuff,2)
+    }))
+  }
+}
+
+function airOverlay(s,hot) {
+  for(const {x,y,k} of airPassages(s)) {
+    const level=(s.air?.[k]||clearAir)[hot?1:0]
+    const hue=hot?Math.max(3,51-level*.14):Math.max(16,164-level*.46)
+    const opacity=.22+.58*Math.min(1,level/440)
+    tile(x,y,.05,1,1,'hsla('+hue+',90%,49%,'+opacity+')','#73492540',.8)
+  }
+}

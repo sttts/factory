@@ -1,6 +1,14 @@
 'use strict'
 
 registerLocale(`
+Hustet|Coughing|Tousse|Tossisce|Tose|せき込んでいる|咳嗽中
+Schwitzt|Sweating|Transpire|Suda|Suda|汗をかいている|出汗中
+Smog {0} %|Smog {0}%|Smog {0} %|Smog {0}%|Esmog {0} %|スモッグ {0}%|烟雾 {0}%
+Heißeste Stelle|Hottest spot|Point le plus chaud|Punto più caldo|Punto más caliente|最高温度|最高温度
+Dichtester Smog|Peak smog|Pic de smog|Picco di smog|Pico de esmog|最大スモッグ濃度|最高烟雾浓度
+Beschäftigte, die schwitzen|Workers sweating|Personnes en sueur|Persone che sudano|Personas sudando|汗をかいている人数|出汗人数
+Beschäftigte mit Husten|Workers coughing|Personnes qui toussent|Persone che tossiscono|Personas con tos|せき込む人数|咳嗽人数
+Abgase im Monatsbericht|Monthly fumes report|Fumées du mois|Fumi del mese|Gases del mes|月報の排ガス値|月报废气指数
 Die Staplerspur ist gesichert.|The forklift lane is secure.|La voie du chariot est sécurisée.|La corsia del muletto è protetta.|La vía de la carretilla ya está protegida.|フォークリフト通路の安全を確保しました。|叉车通道已设好防护。
 Setze drei Zaunfelder nebeneinander auf einen grünen Streifen am orangefarbenen Staplerweg.|Place three fence sections in a row on either green strip along the orange forklift lane.|Pose trois barrières côte à côte sur une bande verte le long de la voie orange du chariot.|Metti tre barriere di fila su una striscia verde lungo la corsia arancione del muletto.|Coloca tres vallas seguidas sobre una franja verde junto al carril naranja de la carretilla.|オレンジ色のフォークリフト通路に沿って、緑の帯の上に柵を3マス連続で設置します。|沿橙色叉车道，在同一条绿色带上连续铺设三格护栏。
 Kein Platz für drei Felder. Räume einen grünen Streifen frei.|No room for three sections. Clear a green strip first.|Il manque trois cases libres. Dégage une bande verte.|Manca lo spazio per tre barriere. Libera una striscia verde.|No caben tres vallas. Despeja una franja verde.|3マス分の空きがありません。緑の帯を空けてください。|没有连续三格的空间。请先清空一条绿色带。

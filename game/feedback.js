@@ -5,7 +5,8 @@ const concerns={
   hours:{open:s=>s.hours>8,panel:'shift',text:'Nach acht Stunden sehe ich jede Dose doppelt. Verkaufen können wir sie trotzdem nur einmal.'},
   wage:{open:s=>s.wage<100,panel:'shift',text:'Die Miete steigt. Mein Lohn übt noch den Aufstieg.'},
   smoke:{open:(s,w)=>w.trait===2&&s.smoking==='Verbot',panel:'shift',text:'Die Presse darf qualmen. Ich hätte gern wenigstens den Hof.'},
-  air:{open:s=>s.fumes>15||uncovered(s).length>0,panel:'overlays',text:'An der Uhr erkenne ich die Schicht. Wenn ich sie sehe. Wir brauchen eine Absaugung.'},
+  air:{open:s=>s.fumes>15||uncovered(s).length>0||airPeak(s,0).peak>=coughLevel,panel:'overlays',view:'Abluft',text:'An der Uhr erkenne ich die Schicht. Wenn ich sie sehe. Wir brauchen eine Absaugung.'},
+  heat:{open:s=>airPeak(s,1).peak>=sweatLevel,panel:'overlays',view:'Hitze',text:'Heute gibt’s Spiegelei auf der Presse. Können wir das Tempo drosseln oder die heiße Luft absaugen?'},
   crossing:{open:s=>protection(s)<3,panel:'blueprint',text:'Der Stapler hat Vorfahrt. Meine Zehen hätten gern drei Zaunfelder am Stück.'},
   traffic:{open:s=>s.doors.size===1&&!s.gaps?.length&&s.talks,panel:'blueprint',text:'Am Durchgang höre ich jede Pointe zweimal. Eine zweite Tür oder versetzte Pausen würden helfen.'},
   first:{open:s=>s.presses[0].health<40,panel:'press0',text:'Die Bodenpresse klappert im Takt. Noch. Ich würde sie heute warten.'},
@@ -15,7 +16,9 @@ const concerns={
 }
 function rapport(s,w) {
   const score=n=>Math.max(0,Math.min(100,Math.round(n)))
-  const mood=score(s.mood+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-(concerns.smoke.open(s,w)?22:0)-(w.sick?12:0))
+  const [smog,heat]=workerAir(s,w)
+  const exposure=(smog>=coughLevel?8:0)+(heat>=sweatLevel?6:0)
+  const mood=score(s.mood-exposure+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-(concerns.smoke.open(s,w)?22:0)-(w.sick?12:0))
   const trust=score(38+Math.min(22,(s.month-w.joined)*2)+(w.trait===1?10:0)+(w.goodwill||0)+(mood-50)*.5)
   return {mood,trust}
 }
@@ -39,12 +42,15 @@ function askWorker(s,w,topic) {
   const personal=[['first'],['second'],['traffic'],['stock'],['stock'],['stock'],['traffic'],['crossing'],['stock']]
   const shop=[...(personal[w.post??s.posts.indexOf(w.serial)]||[]),'stock','air','first','second','traffic','crossing']
   const topics=topic==='mood'?privateLife:topic==='idea'?['crossing','traffic','rest',...shop]:shop
+  const [smog,heat]=workerAir(s,w)
+  if(heat>=sweatLevel) topics.unshift('heat')
+  if(smog>=coughLevel) topics.unshift('air')
   const key=topics.find(k=>concerns[k].open(s,w))
   if(!key) return reply(topic==='mood'?workerRemark(s,w):'Heute läuft’s. Schauen Sie beim nächsten Auftrag, wo sich die Kisten zuerst stapeln.','production')
   if(trust<40||mood<35) return reply(topic==='mood'?'Fragen Sie mich nach Feierabend. Falls der heute noch kommt.':'Gehen Sie mal eine Runde durch die Halle. Am besten zu Fuß.',topic==='mood'?'shift':'overlays')
   if(!w.request&&w.answerMonth!==s.month) w.request={key,month:s.month}
-  const {text,panel}=concerns[key]
-  return reply(text,panel)
+  const {text,panel,view}=concerns[key]
+  return {text,panel,topic,view}
 }
 
 let personReply=null
@@ -53,7 +59,11 @@ function feedbackPanel(s,w) {
   const questions=[['work','Wo hakt es?'],['mood','Wie geht’s dir?'],['idea','Was würdest du ändern?']]
   const controls=questions.map(([key,label])=>button(label,'interview:'+key))
   const r=personReply
-  const action=r?.panel==='blueprint'?button('Konstruktionsmodus','blueprint',!!s.remodel):r?.panel?link(titles[r.panel],r.panel):''
+  let action=''
+  if(r?.view) action=button(r.view,'overlay:'+r.view)
+  else if(r?.panel==='blueprint') action=button('Konstruktionsmodus','blueprint',!!s.remodel)
+  else if(r?.panel) action=link(titles[r.panel],r.panel)
+  const air=workerAir(s,w),signs=airSymptoms(air)
   return '<section class="feedback">'+row('Vertrauen',trust+' %')+row('Stimmung',mood+' %')+
-    group(...controls)+(r?'<blockquote>„'+r.text+'“</blockquote>'+action:'')+'</section>'
+    (signs?row(signs,airReading(air)):'')+group(...controls)+(r?'<blockquote>„'+r.text+'“</blockquote>'+action:'')+'</section>'
 }
