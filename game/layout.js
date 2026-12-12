@@ -1,0 +1,103 @@
+'use strict'
+
+// A quote is disposable. Only the final order touches the ledger, the floor and the staff roster.
+const projectPairs={fan:'stack',stack:'fan',press:'bench',bench:'press'}
+function hallTile(s,x,y) {
+  return x>=0&&x<13&&y>=0&&y<10||s.objects.some(o=>o.type==='hall'&&o.x===x&&o.y===y)
+}
+function projectPart(s,type,[x,y,rot]) {
+  const installed=s.objects.find(o=>o.type===type&&!o.lineId&&onMap(o,x,y))
+  return installed||footprint(type,x,y,rot)
+}
+function projectIssue(s,o) {
+  if(s.objects.includes(o)) return ''
+  const indoor=hallTile(s,o.x,o.y)
+  if(o.type==='fan'&&!indoor) return 'Die Absaugung gehört in die Halle.'
+  if(o.type==='fan'&&!intakeSource(s,o)) return 'Keine Maschine in Reichweite.'
+  if(o.type==='stack'&&indoor) return 'Der Schornstein gehört ins Freie.'
+  return buildingIssue(s,o)
+}
+function intakeSource(s,fan) {
+  const candidates=[...s.presses.filter(p=>!p.removed),...s.objects.filter(o=>o.type==='press'||departments[o.type])]
+  return candidates.filter(p=>fanDistance(fan,p)<=5).sort((a,b)=>fanDistance(fan,a)-fanDistance(fan,b))[0]
+}
+
+// Pipes run above the floor, across walls but around the glazed director's office.
+function pipeRoute(s,fan,stack) {
+  const queue=[fan],seen=new Set([cell(fan.x,fan.y)])
+  const forbidden=new Set(s.objects.filter(o=>o!==fan&&o!==stack&&['fan','stack'].includes(o.type)).map(o=>cell(o.x,o.y)))
+  for(const p of queue) {
+    for(const [a,b] of cardinal) {
+      const x=p.x+a,y=p.y+b,k=cell(x,y)
+      if(seen.has(k)||forbidden.has(k)||!owned(s,x,y)||x>=6&&x<10&&y>=0&&y<4) continue
+      if(x===stack.x&&y===stack.y) {
+        const path=[stack]
+        for(let point=p;point!==fan;point=point.previous) {
+          const duct=s.objects.find(o=>o.type==='duct'&&o.x===point.x&&o.y===point.y)
+          path.push(duct||{...footprint('duct',point.x,point.y,0),raised:true})
+        }
+        return [...path,fan].reverse()
+      }
+      seen.add(k)
+      queue.push({x,y,previous:p})
+    }
+  }
+  return null
+}
+
+function projectQuote(s,type,positions) {
+  const plan={items:[],cost:0,issue:''}
+  const preview={...s,objects:[...s.objects],money:Infinity}
+  const add=o=>{
+    if(!s.objects.includes(o)) {
+      plan.items.push(o)
+      preview.objects.push(o)
+      plan.cost+=o.cost
+    }
+    plan[o.type]=o
+  }
+  for(const [i,pos] of positions.entries()) {
+    const o=projectPart(s,i?projectPairs[type]:type,pos)
+    plan.issue=projectIssue(preview,o)
+    if(plan.issue) return plan
+    add(o)
+  }
+  if(plan.fan) plan.source=intakeSource(s,plan.fan)
+  if(positions.length<2) return plan
+  if(plan.fan) {
+    plan.path=pipeRoute(s,plan.fan,plan.stack)
+    if(!plan.path) plan.issue='Kein Weg zum Schornstein.'
+    else {
+      for(const o of plan.path) if(o.type==='duct') add(o)
+      plan.source=exhaustMap(preview).serving.get(plan.fan)||plan.source
+    }
+  } else {
+    const m=mapOf(preview)
+    const reserved=new Set(stations.map(a=>cell(...a)))
+    for(const l of s.lines) {
+      const parts=preview.objects.filter(o=>o.lineId===l.id)
+      lineWorkplaces(m,parts.find(o=>o.type==='press'),parts.find(o=>o.type==='bench'),reserved)
+    }
+    plan.points=lineWorkplaces(m,plan.press,plan.bench,reserved)
+    if(!plan.points.every(Boolean)||flow(m,cell(...plan.points[2]))[cell(...plan.points[3])]===65535)
+      plan.issue='Zwei freie Bedienfelder nötig'
+  }
+  if(preview.objects.length>800) plan.issue='Kein Platz im Werk.'
+  return plan
+}
+
+function placeOrder(s,type,positions) {
+  if(s.lost||!Object.hasOwn(projectPairs,type)||positions.length!==2) return
+  const plan=projectQuote(s,type,positions)
+  if(plan.issue||plan.cost>s.money) return
+
+  // The exact same placements were validated together, including any pieces reused for free.
+  const installed=new Map()
+  for(const o of plan.items) {
+    installBuilding(s,o,equipmentPoint(o))
+    installed.set(o,s.objects.at(-1))
+  }
+  const get=o=>installed.get(o)||o
+  if(plan.press) commission(s,get(plan.press),get(plan.bench))
+  return get(plan.press||plan.fan)
+}

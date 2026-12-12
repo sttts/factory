@@ -246,7 +246,11 @@ function drawFactory(s) {
   if(s.visit) drawVisit(s,enqueue,sky)
   items.sort((a,b)=>a.depth-b.depth)
   for(const item of items) item.draw()
-  if(onsite) incidents(s)
+  if(onsite) {
+    installedPipes(s)
+    if(building&&project) drawProject(s)
+    incidents(s)
+  }
   paintWeather(s,sky)
   if(onsite&&building!=='buffer') conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
@@ -299,7 +303,7 @@ function drawYard(s,enqueue,sky) {
         hitBox('press'+i,p.x+1,p.y+1,-.77,100,81,'Fundament · '+p.name,'Ersatz kaufen')
         return
       }
-      drawPress(p,t,true,year(s),s.product)
+      drawPress(p,t,!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=5),year(s),s.product)
       tooling(p,s.product,t)
       machineGauges(s,p,p.x+1,p.y+1,2.95)
       pressHit(s,p,i)

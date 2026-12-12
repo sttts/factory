@@ -17,12 +17,13 @@ function sizeLabel(type,rot=0) {
 function buildOption(s,type,sidebar=false) {
   const [name,price]=buildables[type]
   const tech=buildTech(type)
+  const staged=projectPairs[type]||type==='duct'
   const locked=tech!==undefined&&!hasTech(s,tech)
   const pick=locked?'unlock:'+tech:type
   const attr=sidebar?'data-choice="'+pick+'"':'data-action="'+(locked?pick:'construct:'+type)+'"'
-  return '<button class="build-option'+(locked?' locked':'')+'" '+attr+' data-plan="'+type+'" '+(!locked&&s.money<price?'disabled':'')+'>'+
+  return '<button class="build-option'+(locked?' locked':'')+'" '+attr+' data-plan="'+type+'" '+(!locked&&!staged&&s.money<price?'disabled':'')+'>'+
     '<canvas aria-hidden="true"></canvas><span><strong>'+name+'</strong><small>'+sizeLabel(type)+' · '+(locked?'Forschung':mark(price))+'</small></span>'+
-    '<em>'+(locked?'Labor':'Platzieren')+'</em></button>'
+    '<em>'+(locked?'Labor':staged?'Planen':'Platzieren')+'</em></button>'
 }
 function buildPanel(s) {
   const list=Object.keys(buildables).filter(type=>listedForConstruction(s,type))
@@ -61,7 +62,9 @@ function drawBuildSamples(root,s) {
 let placementError=''
 function buildInstructions() {
   const bar=$('#buildInstructions')
-  bar.hidden=!building||building==='plot'
+  $('#project').hidden=!building||!project
+  if(!$('#project').hidden) projectInstructions()
+  bar.hidden=!building||building==='plot'||!!project
   if(bar.hidden) return
   const [name,price]=buildables[building]
   const instruction=placementError||(building==='door'?'Freien Durchgang anklicken':strokes.includes(building)?'Zum Bauen über die Karte ziehen':'Grünes Feld wählen')
@@ -72,6 +75,7 @@ function buildInstructions() {
 // Reuse the game's placement checks for the green anchor squares. Camera movement costs no new search.
 let openTiles
 function drawBuildSites(s) {
+  if(project) return projectSites(s)
   if(!building||building==='plot'||building==='door'||strokes.includes(building)) return
   if(building==='buffer') return drawRackSites(s,rackTarget)
   const key=[building,s.rot,s.revision,s.money>=buildables[building][1]].join('/')

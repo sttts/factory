@@ -115,6 +115,7 @@ function openPanel(id) {
   if(building||activeGroup||!$('#buildActions').hidden) {
     activeGroup=''
     building=false
+    project=null
     updateTools()
   }
   if(id==='worker') {
@@ -506,7 +507,7 @@ world.onpointerup=e=>{
   pointer.y=e.offsetY
   const single=moved<=(pointer.touch?10:5)&&e.button===0
   const build=building&&(drag.start||single)
-  const plan=build&&building!=='plot'&&building!=='door'?proposal():null
+  const plan=build&&!project&&building!=='plot'&&building!=='door'?proposal():null
   drag=null
   updateUI(true)
   if (build) {
@@ -536,8 +537,14 @@ world.onwheel=e=>{
   e.preventDefault()
   zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)
 }
+$('#orderPlan').onclick=confirmProject
+$('#revisePlan').onclick=()=>{
+  project.positions.pop()
+  projectStep()
+  updateUI(true)
+}
 $('#turnPiece').onclick=()=>{state.rot=1-state.rot}
-$('#cancelBuild').onclick=()=>{building=false;updateUI(true)}
+$('#cancelBuild').onclick=()=>{building=false;project=null;updateUI(true)}
 $('#plus').onclick=()=>zoom(1.25)
 $('#minus').onclick=()=>zoom(.8)
 $('#center').onclick=()=>{
@@ -575,7 +582,7 @@ window.addEventListener('keydown',e=>{
   if (e.key.toLowerCase()==='r') state.rot=1-state.rot
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
   if(e.key==='Escape') {
-    if(building) building=false
+    if(building) {building=false;project=null;updateUI(true)}
     else panels.lastElementChild?.remove()
   }
 })

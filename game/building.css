@@ -33,3 +33,22 @@ main:has(#buildActions:not([hidden])) :is(#windows:not(:has(.lost)),#deskTray) {
   .build-option canvas { width:50px; height:40px }
   .build-option em { max-width:30%; overflow-wrap:anywhere }
 }
+
+#project {
+  position:absolute; right:10px; bottom:62px; z-index:6; width:min(342px,100% - 72px);
+  border:2px solid var(--ink); border-radius:8px; background:#fff1ca; padding:8px;
+  box-shadow:2px 3px #16233463,inset 0 0 0 2px #fffce9; font-size:14px;
+}
+#project b,#project span,#project small { display:block }
+#project b { margin:-8px -8px 7px; background:linear-gradient(#8ce8ce,#48caba); border-radius:6px 6px 0 0; border-bottom:2px solid; padding:5px 8px }
+#project span { font-weight:700 }
+#project small { font-size:13px; margin:4px 0 7px }
+#project.issue span { color:#983519 }
+#project div { display:flex; gap:5px }
+#project button { flex:auto; justify-content:center; padding:5px; font-size:13px; min-height:36px }
+#orderPlan:enabled { background:linear-gradient(#a6f2da,#40c5ab) }
+@media (max-height:520px) {
+  #project { bottom:5px; right:106px; width:min(280px,100% - 270px); padding:4px; font-size:12px }
+  #project b { margin:-4px -4px 4px }
+  #project small { margin:2px 0 3px }
+}

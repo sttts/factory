@@ -86,9 +86,10 @@ function installTools() {
 }
 
 function updateTools() {
+  if(!building) project=null
   buildInstructions()
   $('#buildActions').hidden=!building
-  $('#turnPiece').hidden=!building||building==='plot'||building==='door'
+  $('#turnPiece').hidden=!building||project&&(project.positions.length===2||['fan','stack'].includes(building))||building==='plot'||building==='door'
   const key=activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
   const card=$('#toolcard')
   for(const b of $('#tools').children) {
@@ -330,6 +331,10 @@ function tenderPanel(s) {
 
 function equipmentDetails(s,o) {
   if(o.type==='buffer') return bufferChoices(s,o)
+  if(['fan','duct','stack'].includes(o.type)) {
+    const info=o.type==='fan'?row('Abluft',connectedFans(s).includes(o)?'Angeschlossen':'Anschluss fehlt'):''
+    return info+group(button('Abluftanlage planen','construct:fan'),link('Ansichten','overlays'))
+  }
   const d=departments[o.type]
   if(!d) return devices[o.type]?paragraph(devices[o.type][3])+(ecoAssets[o.type]?link('Hafen & Umwelt','water'):''):''
   const w=s.workers.find(a=>a.serial===o.operator)

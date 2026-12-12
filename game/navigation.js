@@ -43,7 +43,7 @@ function mapOf(s) {
   block(13,-1,1,1)
   block(13,-4,1,1)
   for(const o of s.objects) {
-    if (o.type==='hall') continue
+    if (o.type==='hall'||o.raised) continue
     if (o.type==='path') costs[cell(o.x,o.y)]=5
     else if (o.type==='road') costs[cell(o.x,o.y)]=14
     else block(o.x,o.y,o.w,o.d)

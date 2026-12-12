@@ -38,6 +38,7 @@
   <script defer src="game/lang-action-help.js"></script>
   <script defer src="game/lang-help.js"></script>
   <script defer src="game/lang-building.js"></script>
+  <script defer src="game/lang-layout.js"></script>
   <script defer src="game/economy.js"></script>
   <script defer src="game/catalog.js"></script>
   <script defer src="game/water.js"></script>
@@ -57,6 +58,7 @@
   <script defer src="game/logistics.js"></script>
   <script defer src="game/production.js"></script>
   <script defer src="game/navigation.js"></script>
+  <script defer src="game/layout.js"></script>
   <script defer src="game/simulation.js"></script>
   <script defer src="game/draw.js"></script>
   <script defer src="game/sprites/site.js"></script>
@@ -93,6 +95,7 @@
   <script defer src="game/action-help.js"></script>
   <script defer src="game/button-help.js"></script>
   <script defer src="game/building-ui.js"></script>
+  <script defer src="game/planning.js"></script>
   <script defer src="game/decisions.js"></script>
   <script defer src="game/save.js"></script>
   <script defer src="game/session.js"></script>
@@ -132,6 +135,10 @@
     <div id="toolcard" hidden></div>
     <div id="tip" hidden></div>
     <div id="windows"></div>
+    <section id="project" hidden>
+      <b></b><span></span><small></small>
+      <div><button id="revisePlan"></button><button id="orderPlan"></button></div>
+    </section>
     <div id="buildInstructions" hidden></div>
     <div id="buildActions" hidden>
       <button id="turnPiece" aria-label="Drehen">↻</button>

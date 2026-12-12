@@ -2,10 +2,10 @@
 
 // A second production cell pairs one press and a bench. Its operators and runner are ordinary staff.
 const lineJobs=['Fertigung','Verpackung','Transport']
-function commission(s,press) {
+function commission(s,press,partner) {
   const desks=s.objects.filter(o=>o.type==='bench'&&!o.lineId)
   const dist=o=>Math.abs(o.x-press.x)+Math.abs(o.y-press.y)
-  const table=desks.sort((a,b)=>dist(a)-dist(b))[0]
+  const table=partner&&desks.includes(partner)?partner:desks.sort((a,b)=>dist(a)-dist(b))[0]
   if (press?.type!=='press'||!table||press.lineId) return false
   const id=++s.lineSerial
   const line={id,product:s.product,remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
@@ -37,6 +37,18 @@ function workSpots(m,o,reserved) {
   for(let i=0;i<o.d;i++) points.push([o.x+o.w,o.y+i],[o.x-1,o.y+i])
   return points.filter(([x,y])=>m.costs[cell(x,y)]&&!reserved.has(cell(x,y)))
 }
+function lineWorkplaces(m,press,bench,reserved) {
+  const intake=workSpots(m,press,reserved)
+  const desk=new Set(workSpots(m,bench,reserved).map(p=>cell(...p)))
+
+  // Keep shared corners free for a table with fewer approaches.
+  intake.sort((a,b)=>Number(desk.has(cell(...a)))-Number(desk.has(cell(...b))))
+  for(const [x,y] of intake.slice(0,2)) reserved.add(cell(x,y))
+  const out=workSpots(m,bench,reserved)
+  for(const [x,y] of out.slice(0,2)) reserved.add(cell(x,y))
+  return [intake[0],out[0],intake[1],out[1]]
+}
+
 function assignLines(s,m) {
   const pool=s.workers.filter(w=>w.post===-1&&w.onDuty!==false)
   for(const w of s.workers) {
@@ -47,15 +59,7 @@ function assignLines(s,m) {
   for(const l of s.lines) {
     const press=s.objects.find(o=>o.lineId===l.id&&o.type==='press')
     const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
-    const intake=workSpots(m,press,reserved)
-    const desk=new Set(workSpots(m,bench,reserved).map(p=>cell(...p)))
-
-    // Keep shared corners free for a table with fewer approaches.
-    intake.sort((a,b)=>Number(desk.has(cell(...a)))-Number(desk.has(cell(...b))))
-    for (const [x,y] of intake.slice(0,2)) reserved.add(cell(x,y))
-    const out=workSpots(m,bench,reserved)
-    for (const [x,y] of out.slice(0,2)) reserved.add(cell(x,y))
-    l.points=[intake[0],out[0],intake[1],out[1]]
+    l.points=lineWorkplaces(m,press,bench,reserved)
     l.crew=[]
     if(!l.points.every(Boolean)) continue
     for(const job of lineJobs) {

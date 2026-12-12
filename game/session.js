@@ -53,6 +53,7 @@ function enterGame(next,session,tempo) {
   state=next
   updateCompanyTitle()
   building=false
+  project=null
   overlay=session?.overlay??'Keine'
   staffPage=0
   fingers.clear()

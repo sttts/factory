@@ -26,6 +26,8 @@ function tileUnderPointer() {
 }
 function beginConstruction(type) {
   if(!inDistrictView(6,5,0)&&type!=='hall'&&type!=='road') showSite(0)
+  if(type==='duct') type='fan'
+  beginProject(type)
   activeGroup=''
   placementError=''
   building=type
@@ -41,6 +43,10 @@ function proposal() {
   return plan
 }
 function buildHint() {
+  if(project) {
+    const quote=projectPreview(project.positions.length<2)
+    return quote.issue||buildables[building][0]+' · '+sizeLabel(building,state.rot)+' · '+mark(quote.cost)
+  }
   if(pointer.x<0) {
     if(building==='plot') return 'Grundstück anklicken · Kaufpreis '+mark(plotPrice(state))
     if(building==='door') return 'Durchgang bauen'
@@ -59,6 +65,7 @@ function buildHint() {
     (strokes.includes(building)?' · Ziehen zum Bauen':' · R dreht')+' · Esc beendet'
 }
 function place(plan) {
+  if(project) return pinProject()
   placementError=plan?.issue||''
   if (building==='door') {
     if (pointer.over?.id.startsWith('door')&&buildDoor(state,+pointer.over.id.slice(4))) building=false
@@ -81,6 +88,7 @@ function place(plan) {
 }
 
 function plotPreview(s) {
+  if(project) return
   if (building==='plot') {
     plots.forEach(([x,y,w,d],i)=>{
       if(s.parcels.includes(i)) return
@@ -146,7 +154,7 @@ function infrastructure(s) {
 
 function equipment(s,i,o) {
     const {x,y,w,d,type}=o
-    if (['path','road','hall','dock'].includes(type)) return
+    if (o.raised||['path','road','hall','dock'].includes(type)) return
     shade(x,y,w,d)
     const u=x+w/2, v=y+d/2
     const l=o.lineId&&s.lines.find(it=>it.id===o.lineId)

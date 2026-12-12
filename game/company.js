@@ -288,7 +288,7 @@ function buildingIssue(s,o) {
     if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
     if(x===tributeSquare.x&&y===tributeSquare.y) return 'Ehrenplatz am Werkstor'
     const indoor=x>=0&&x<13&&y>=0&&y<10
-    const resident=s.objects.filter(it=>onMap(it,x,y))
+    const resident=s.objects.filter(it=>!it.raised&&onMap(it,x,y))
     const floor=resident.some(it=>it.type==='hall')
     if(resident.some(it=>it.type!=='hall'||o.type==='hall')) return 'Feld belegt'
     if(o.type==='hall'&&indoor) return 'Hier ist schon eine Halle'
@@ -312,6 +312,9 @@ function buildingIssue(s,o) {
 function addBuilding(s,o,point=equipmentPoint(o)) {
   if(buildingIssue(s,o)) return false
   if(o.type==='door') return buildDoor(s,o.y)
+  return installBuilding(s,o,point)
+}
+function installBuilding(s,o,point) {
   book(s,-o.cost,buildables[o.type][0],'capital',point)
   s.assetValue+=o.cost
   if(o.type==='dock') o.mode='Eingang'
@@ -364,14 +367,17 @@ function exhaustSources(s) {
   }
   return sources
 }
-function uncovered(s) {
+function fanDistance(f,p) {
+  return Math.hypot(f.x+.5-p.x-(p.w??2)/2,f.y+.5-p.y-(p.d??2)/2)
+}
+function exhaustMap(s) {
   const fans=connectedFans(s)
   const serving=new Map()
 
   // Reassign a shared fan when another source has no other fan in reach.
   function connect(p,seen) {
     for(const f of fans) {
-      if(seen.has(f)||Math.hypot(f.x-p.x-.5,f.y-p.y-.5)>5) continue
+      if(seen.has(f)||fanDistance(f,p)>5) continue
       seen.add(f)
       if(serving.has(f)&&!connect(serving.get(f),seen)) continue
       serving.set(f,p)
@@ -379,8 +385,10 @@ function uncovered(s) {
     }
     return false
   }
-  return exhaustSources(s).filter(p=>!connect(p,new Set()))
+  const leaks=exhaustSources(s).filter(p=>!connect(p,new Set()))
+  return {leaks,serving}
 }
+function uncovered(s) { return exhaustMap(s).leaks }
 function costOfEnergy(s) {
   return 3+count(s,'press')*2+count(s,'fan')+count(s,'gen')
 }

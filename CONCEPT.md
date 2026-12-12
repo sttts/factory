@@ -108,6 +108,8 @@ Ab 1960 kann die Bahn nach der Hebetechnik erforscht werden. Das Werk investiert
 
 ### Bauen auf dem Raster
 
+Im Baumenü erscheinen Maschinen ihres Jahrgangs und vorzeitig erforschte Anlagen. Jede Karte trägt das Maschinenbild, die Grundfläche und die nächste Aktion. Einzelmaschinen werden erst mit der Platzierung gekauft. Zusammenhängende Anlagen bekommen einen Entwurf. Eine zweite Fertigungslinie verbindet genau die geplante Presse mit dem gewählten Tisch. Für die Abluft führt ein Schlauch von der Maschine zur Absaugung und eine Leitung durch die Wand zum Schornstein im Freien. Die Vorschau zeigt Anschlussstellen und den Preis für die fehlenden Teile. Erst der bestätigte Auftrag löst die Zahlung aus.
+
 - **Halle.** Auf dem isometrischen Bodenraster platzierst und drehst du Maschinen, Lager, Arbeitsplätze und Packtische. Die Vorschau zeigt Grundfläche, Ein- und Ausgabe, Bedienplatz und Wartungszugang. Passt die Maschine hin, kommt aber niemand an die Rückseite, erfährst du das schon beim Bauen.
 - **Verkehr.** Wege und Straßen ziehst du mit der Maus. Türen, Tore und Laderampen setzt du an die Hallenwand. Du weist den Rampen Wareneingang, Versand oder beides zu. Ein gemeinsames Tor spart Platz, bis Anlieferung und Abholung gleichzeitig eintreffen.
 - **Schutz.** Zäune trennen Menschen von Staplern, beweglichen Maschinenteilen und heißen Bereichen. Übergänge bündeln den Verkehr. Ein Zaun ohne Durchgang kann den Weg zur Stechuhr beträchtlich verlängern.

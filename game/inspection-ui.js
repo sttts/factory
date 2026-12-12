@@ -20,7 +20,7 @@ function inspectionButton(label,key,disabled=false) {
 }
 function inspectionBuild(s,type) {
   const [name,price]=buildables[type]
-  return inspectionButton(name+' · '+mark(price),type,s.money<price)
+  return inspectionButton(name+' · '+mark(price),type,!projectPairs[type]&&s.money<price)
 }
 
 function fenceAdvice(s) {
@@ -47,7 +47,7 @@ function exhaustAdvice(s) {
   const hint=!leaks&&s.fumes>15?'Ohne neue Abgase sinkt die Belastung jeden Monat um 30 Prozentpunkte.':
     'Pro Abgasquelle eine Absaugung im Umkreis von fünf Feldern. Leitungen müssen bis zum Schornstein reichen.'
   return row('Abgase',s.fumes+' %')+row('Ohne Abzug',leaks)+row('Angeschlossene Absaugungen',ventilation(s))+
-    paragraph(hint)+group(...['fan','duct','stack'].map(type=>inspectionBuild(s,type)))
+    paragraph(hint)+group(inspectionButton('Abluftanlage planen','fan'))
 }
 function inspectionRemedy(s,authority) {
   switch(authority) {
