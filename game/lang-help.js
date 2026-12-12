@@ -1,6 +1,9 @@
 'use strict'
 
 registerLocale(`
+{0} neue Bewerbungen|{0} new applications|{0} nouvelles candidatures|{0} nuove candidature|{0} solicitudes nuevas|新しい応募が{0}件|{0}份新申请
+Bau abgeschlossen|Construction complete|Travaux terminés|Lavori terminati|Obra terminada|工事完了|施工完成
+Betriebsmeldungen|Factory notifications|Notifications de l’usine|Notifiche della fabbrica|Avisos de la fábrica|工場のお知らせ|工厂通知
 Angenommen|Accepted|Acceptée|Accettato|Aceptado|受注済み|已接受
 {0} aktiv|{0} active|{0} en cours|{0} in corso|{0} en curso|進行中 {0}|进行中 {0}
 {0} vorgemerkt|{0} queued|{0} en attente|{0} in coda|{0} en cola|予約 {0}|待生产 {0}
@@ -27,6 +30,8 @@ Spiel pausiert|Game paused|Jeu en pause|Gioco in pausa|Juego en pausa|一時停�
 `)
 
 registerDialogHelp(`
+clearNotice|Blendet diese Meldung aus.|Dismiss this notification.|Masquer cette notification.|Nascondi questo avviso.|Oculta este aviso.|この通知を閉じます。|关闭此通知。
+nextNotice|Zeigt die nächste Meldung.|Show the next notification.|Voir la notification suivante.|Mostra il prossimo avviso.|Muestra el siguiente aviso.|次の通知を表示します。|查看下一条通知。
 supplierList|Vergleiche Stückpreise und Lieferzeiten. Hier wählst du den Lieferanten und bestellst Material.|Compare unit prices and delivery times, pick a supplier and order materials.|Compare les prix unitaires et les délais, choisis un fournisseur et commande des matières premières.|Confronta prezzi unitari e tempi di consegna, scegli un fornitore e ordina i materiali.|Compara precios unitarios y plazos, elige proveedor y pide materiales.|単価と納期を比較して仕入先を選び、資材を発注します。|比较单价和交货时间，选择供应商并订购原料。
 orderList|Zeigt alle Aufträge und ihre Reihenfolge. Die Uhr zeigt die nächste Lieferfrist.|View all orders and adjust their sequence. The clock shows the nearest deadline.|Consulte et réorganise les commandes. Le compteur indique la prochaine échéance.|Consulta e riordina gli ordini. Il timer indica la scadenza più vicina.|Consulta y ordena los pedidos. El reloj marca la próxima entrega.|注文一覧で順番を変更できます。時計は直近の納期を示します。|查看全部订单并调整顺序。时钟显示最近的交货期限。
 queue:up|Verschiebt den Auftrag um einen Platz nach vorn.|Move the order up one place.|Avance la commande d’une place.|Anticipa l’ordine di una posizione.|Adelanta el pedido un puesto.|注文を1つ前に移動します。|将订单前移一位。

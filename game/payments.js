@@ -127,7 +127,7 @@ function paymentLabel(b,t) {
 function paymentPositions(list,c) {
   const top=world.getBoundingClientRect().top
   const covers=[...document.querySelectorAll('.window:not(.stowed),#tools,#toolcard:not([hidden])')].map(el=>el.getBoundingClientRect())
-  const alerts=[...document.querySelectorAll('main #notice:not([hidden]),#alarmBand')].map(el=>el.getBoundingClientRect())
+  const alerts=[...document.querySelectorAll('#notifications:not([hidden])')].map(el=>el.getBoundingClientRect())
   const obstacles=covers.concat(alerts)
   const used=[]
   for(const b of list) {

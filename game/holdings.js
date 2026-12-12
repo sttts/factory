@@ -49,7 +49,7 @@ function openIndustries(s) {
     const id=plants.length+1,site=sites[id]
     if(year(s)<openingYear(site)) break
     plants.push(newPlant(id))
-    announce(s,site.name+' eröffnet ein Werk in '+site.town+'.')
+    announce(s,site.name+' eröffnet ein Werk in '+site.town+'.','info','region')
   }
 }
 
@@ -110,7 +110,7 @@ function tradeShares(s,p,points) {
     p.dividend=0
     book(s,proceeds,'Anteilsverkauf · '+name,'capital',plantPoint(p.id))
   }
-  announce(s,name+' · '+after+' % · '+(p.owned?'Mehrheit':'Beteiligung'))
+  announce(s,name+' · '+after+' % · '+(p.owned?'Mehrheit':'Beteiligung'),'success','exchange')
   return true
 }
 

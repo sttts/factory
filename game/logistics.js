@@ -247,7 +247,7 @@ function crossing(s) {
       s.lift.crossing=w.serial
       s.endangered=w.serial
       s.closeCalls=(s.closeCalls||0)+1
-      if(s.closeCalls===1&&protection(s)<3) announce(s,'Beinaheunfall · '+w.name+' kreuzt die Staplerspur. Schutzzaun bauen!')
+      if(s.closeCalls===1&&protection(s)<3) announce(s,'Beinaheunfall · '+w.name+' kreuzt die Staplerspur. Schutzzaun bauen!','warning','overlays')
     }
     return true
   }

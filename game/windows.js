@@ -630,31 +630,52 @@ function panelText(id,s) {
   }
 }
 
+// On narrow displays keep a single scrollable row above the open window.
+function deskWidth() {
+  return notificationShelf.hidden||notificationShelf.classList.contains('compact')?
+    world.parentElement.clientWidth:notificationShelf.offsetLeft-6
+}
+function deskTop() {
+  return notificationShelf.classList.contains('compact')?notificationShelf.offsetHeight+10:0
+}
+
 // Compare adjacent windows while they fit. Never skip a wide one to reveal an unrelated older one.
 function arrangeDesk() {
   const wins=[...panels.children],area=world.parentElement
-  const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight
+  const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight+':'+notificationShelf.hidden
   if(panels.layoutKey===key) return
   panels.layoutKey=key
   panels.querySelector('.desk-nav')?.remove()
+
   // Keep the construction tools accessible to the left of the newest window.
   const tools=$('#tools')
   let left=tools.offsetLeft+tools.offsetWidth+8,hidden=false
-  for(const win of wins.reverse()) {
-    hidden||=win!==wins[0]&&(wins[0].classList.contains('flow-view')||left+win.offsetWidth+8>area.clientWidth)
+  for(const win of wins) win.style.maxWidth=''
+  const [current,previous]=wins.reverse()
+  const compact=!!current&&!notificationShelf.hidden&&left+current.offsetWidth+8>notificationShelf.offsetLeft
+  notificationShelf.classList.toggle('compact',compact)
+  panels.classList.toggle('under-notices',compact)
+  const width=deskWidth()
+
+  // Give a wide catalogue or newspaper some flexibility before putting a comparison away.
+  if(previous&&width<area.clientWidth&&current.offsetWidth>=580&&!current.style.top) {
+    const available=width-left-previous.offsetWidth-17
+    if(available>=current.offsetWidth*.88) current.style.maxWidth=available+'px'
+  }
+  for(const win of wins) {
+    hidden||=win!==current&&(current.classList.contains('flow-view')||left+win.offsetWidth+8>width)
     win.classList.toggle('stowed',hidden)
     if(hidden) continue
-    const room=area.clientWidth-win.offsetWidth
+    const room=width-win.offsetWidth
     if(win.style.top) {
       win.style.left=Math.max(0,Math.min(room,win.offsetLeft))+'px'
-      win.style.top=Math.max(0,Math.min(area.clientHeight-win.offsetHeight,win.offsetTop))+'px'
+      win.style.top=Math.max(deskTop(),Math.min(area.clientHeight-win.offsetHeight,win.offsetTop))+'px'
     } else win.style.left=(room>=left+8?left:Math.max(0,room/2))+'px'
     left=win.offsetLeft+win.offsetWidth+9
   }
   if(!hidden) return
 
   // Keep the way back in the current window, above the scrolling content.
-  const [current,previous]=wins
   const destination=previous.querySelector('.title span').textContent
   const nav=document.createElement('nav')
   nav.className='desk-nav'
@@ -696,40 +717,6 @@ function alertLevel(el,level) {
   el.dataset.level=level
   el.querySelector('svg')?.remove()
   el.insertAdjacentHTML('afterbegin','<svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true">'+alertIcons[level]+'</svg>')
-}
-
-function updateAlarm(s) {
-  let band=$('#alarmBand')
-  const event=s.incident
-  const vacancies=s.vacancies
-  const openCheck=s.checks.find(c=>problems(s)[c.authority])
-  if(!event&&!s.strike&&!openCheck&&!vacancies) {
-    band?.remove()
-    panels.classList.remove('has-alert')
-    return
-  }
-  if(!band) {
-    band=document.createElement('aside')
-    band.id='alarmBand'
-    band.setAttribute('role','status')
-    band.innerHTML='<div><strong></strong><span></span></div><button></button>'
-    world.parentElement.append(band)
-  }
-  panels.classList.add('has-alert')
-  alertLevel(band,event||s.strike||openCheck?.due<=s.month+1?'critical':openCheck?'warning':'info')
-  const title=event?event.kind+(event.kind==='Feuer'?' · Bodenpresse':''):s.strike?'Streik':openCheck?.authority||'Personal fehlt'
-  const detail=event?'Stillstand · noch '+countdown(event.until-s.time)+' s':s.strike?spokesperson(s).name+' wartet':openCheck?'Frist bis '+dateAt(openCheck.due):vacancies
-  setLabel(band.querySelector('strong'),tr(title))
-  setLabel(band.querySelector('span'),tr(detail))
-  const action=band.querySelector('button')
-  action.disabled=!!event&&s.money<event.cost
-  setLabel(action,tr(event?'Soforthilfe · '+mark(event.cost):s.strike?'Verhandeln':openCheck?'Prüfbericht':'Belegschaft'))
-  action.setAttribute('aria-description',tr(title)+' · '+tr(detail))
-  action.onclick=()=>{
-    if(event&&event===s.incident) respondToIncident(s)
-    else if(!event) openPanel(s.strike?'shift':openCheck?'audit':'crew')
-    updateUI(true)
-  }
 }
 
 function refreshPanel(win) {

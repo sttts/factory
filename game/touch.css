@@ -57,10 +57,10 @@
   #audio { min-width:74px }
   .language { height:100%; justify-content:center }
   .window { bottom:5px; max-height:calc(100% - 10px) }
-  #alarmBand { gap:4px; top:5px; right:5px }
-  #alarmBand strong { font-size:13px }
-  #alarmBand button { min-height:36px; max-width:48%; padding-inline:4px; font-size:11px }
-  #alarmBand .alert-icon { width:20px; height:20px }
+  .alarm,.notice { gap:4px }
+  .alarm strong { font-size:13px }
+  .alarm button { min-height:36px; max-width:48%; padding-inline:4px; font-size:11px }
+  .alarm .alert-icon,.notice .alert-icon { width:20px; height:20px }
   .window .content .group button { max-width:100% }
   .window .content .tree { min-width:0; grid-template-rows:repeat(7,96px); height:828px; gap:26px 2.7%; padding:0 2.4% }
   .window .content button.tech { padding:3px; gap:2px; min-width:0; overflow-wrap:anywhere; hyphens:auto }

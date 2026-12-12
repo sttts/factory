@@ -104,7 +104,7 @@ function bidForPlant(s,id,amount) {
   const limit=p.counter||Math.max(1,Math.ceil(remainingPrice(p)*(.978-s.network.reputation/1000)))
   p.offer={amount,limit,reply:s.time+plantReviewDays}
   p.counter=0
-  announce(s,sites[id].owner+' prüft dein Angebot über '+mark(amount)+'.')
+  announce(s,sites[id].owner+' prüft dein Angebot über '+mark(amount)+'.','info','region')
   return true
 }
 
@@ -113,16 +113,16 @@ function answerOffer(s,p) {
   p.offer=null
   if(amount<limit) {
     p.counter=limit
-    announce(s,site.owner+' bietet dir '+site.name+' für '+mark(limit)+' an.')
+    announce(s,site.owner+' bietet dir '+site.name+' für '+mark(limit)+' an.','info','region')
     return
   }
   if(s.money<amount) {
     p.counter=limit
-    return announce(s,'Übernahme gescheitert. Für '+site.name+' fehlen '+mark(amount-s.money)+'.')
+    return announce(s,'Übernahme gescheitert. Für '+site.name+' fehlen '+mark(amount-s.money)+'.','warning','region')
   }
   takeShares(s,p,100-holding(p),amount)
   p.handover=true
-  announce(s,site.name+' gehört uns. '+site.owner+' übergibt die Schlüssel. Jetzt Werksverkehr einrichten.')
+  announce(s,site.name+' gehört uns. '+site.owner+' übergibt die Schlüssel. Jetzt Werksverkehr einrichten.','success','fleet')
 }
 
 function activeHalls(s,p) {
@@ -136,7 +136,7 @@ function enlargePlant(s,p) {
   s.assetValue+=cost
   p.level++
   startAssembly(s,p,16)
-  announce(s,siteFor(p).name+' · Im Bau')
+  announce(s,siteFor(p).name+' · Im Bau','info','region')
 }
 
 function sellDepot(s,id,m,qty) {
@@ -287,7 +287,7 @@ function dispatchTrip(s,from,to,material,type) {
   const trip={from,to,material,qty,type,leg:0,offset:0,wait:loadingSeconds,returning:false}
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)
-  announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.')
+  announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.','info','fleet','freight-out')
   return true
 }
 
@@ -355,7 +355,7 @@ function drive(s,t,dt,road) {
   t.leg=0
   t.wait=1.5
   if(road&&!fleetSpace(s,t)) t.queued=true
-  announce(s,addresses[t.to].name+' hat '+t.qty+' × '+products[t.material].material+' erhalten.')
+  announce(s,addresses[t.to].name+' hat '+t.qty+' × '+products[t.material].material+' erhalten.','info','fleet','freight-in')
 }
 
 function toggleRoute(s,from,to,material,type) {
@@ -428,7 +428,7 @@ function submitTender(s,discount) {
     selectOrder(s,t)
     n.decision=t.name+' nimmt unser Angebot über '+unitMark(t.price)+' je Stück an.'
   }
-  announce(s,n.decision)
+  announce(s,n.decision,score<threshold?'warning':'success','tender')
 }
 
 // Workshop output is budgeted per month. Freight runs at the vehicle's speed in tiles per second.

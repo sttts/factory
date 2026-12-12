@@ -57,13 +57,13 @@ function meetMayor(s,action) {
       mayor.remaining=recoveryMonths
       recordScandal(s,Math.ceil(s.network.reputation*.9))
       book(s,-fine,'Geldstrafe · Rathaus','capital',townDesk)
-      announce(s,'Rathaus · Bestechung aufgeflogen · '+mark(fine))
+      announce(s,'Rathaus · Bestechung aufgeflogen · '+mark(fine),'warning','mayor')
       return true
     }
   }
   changeFavor(s,offer.favor)
   changeReputation(s,offer.reputation)
-  announce(s,'Rathaus · '+(action==='bribe'?'Unter vier Augen':offer.name)+' · '+mark(offer.cost))
+  announce(s,'Rathaus · '+(action==='bribe'?'Unter vier Augen':offer.name)+' · '+mark(offer.cost),'info','mayor')
   return true
 }
 
@@ -80,7 +80,7 @@ function mayorMonth(s) {
   mayor.remaining--
   changeFavor(s,2)
   changeReputation(s,1)
-  if(!mayor.remaining) announce(s,'Rathaus · Bewährungszeit beendet')
+  if(!mayor.remaining) announce(s,'Rathaus · Bewährungszeit beendet','success','mayor')
 }
 
 // Archive the story with the issue. Later donations cannot erase an old scandal.

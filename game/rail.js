@@ -23,7 +23,7 @@ function buildRail(s,seconds=14) {
   startAssembly(s,s.rail,seconds)
   s.assetValue+=railCost
   book(s,-railCost,'Gleisanschluss','capital',railDesk)
-  announce(s,'Güterbahnhof · Im Bau')
+  announce(s,'Güterbahnhof · Im Bau','info','rail')
   return true
 }
 
@@ -48,7 +48,7 @@ function orderRail(s) {
   s.available[r.product]-=qty
   r.train={product:r.product,cars:r.cars,elapsed:0,unloaded:0}
   book(s,-cost,'Bahnfracht · '+products[r.product].material+' × '+qty,'expense',railDesk)
-  announce(s,'Güterzug unterwegs · '+qty+' × '+products[r.product].material)
+  announce(s,'Güterzug unterwegs · '+qty+' × '+products[r.product].material,'info','rail','train')
   return true
 }
 
@@ -83,7 +83,7 @@ function advanceRail(s,dt) {
     t.unloaded++
     s.stock[t.product]+=railLoad
     r.received+=railLoad
-    if(t.unloaded===t.cars) announce(s,'Güterzug entladen · '+t.cars*railLoad+' × '+products[t.product].material)
+    if(t.unloaded===t.cars) announce(s,'Güterzug entladen · '+t.cars*railLoad+' × '+products[t.product].material,'success','rail','train')
   }
   if(t.elapsed>=railDuration(t)) r.train=null
 }

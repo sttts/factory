@@ -86,7 +86,7 @@ function bargain(s,choice) {
     s.delayUntil=s.month+1
     s.strike=0
     s.mood=Math.max(0,s.mood-8)
-    announce(s,name+' gewährt einen Monat Aufschub. Dann beginnt der Streik.')
+    announce(s,name+' gewährt einen Monat Aufschub. Dann beginnt der Streik.','warning','shift')
     return
   }
   if(choice!=='meal'&&choice!=='raise') return
@@ -99,7 +99,7 @@ function bargain(s,choice) {
   s.mood=Math.min(100,s.mood+(offer.meal?22:14))
   s.revision++
   delete s.delayUntil
-  announce(s,name+' unterschreibt. Sechs Monate Tarifbindung'+(offer.meal?' mit warmem Mittagessen.':'.'))
+  announce(s,name+' unterschreibt. Sechs Monate Tarifbindung'+(offer.meal?' mit warmem Mittagessen.':'.'),'success','shift')
 }
 function spokesperson(s) {
   return s.workers.find(w=>w.trait===1)||s.workers[0]

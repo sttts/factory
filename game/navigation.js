@@ -273,7 +273,7 @@ function roster(s,m) {
   const missing=[8,5,0,1,2,6,7].filter(i=>s.posts[i]===null)
   if(s.posts[3]===null&&s.posts[4]===null) missing.push(3)
   const vacancies=[...new Set(missing.map(i=>duties[i]))].join(', ')
-  if(vacancies&&vacancies!==s.vacancies) announce(s,'Posten unbesetzt · '+vacancies+'. Bitte im Personalbüro nachbesetzen.')
+  if(vacancies&&vacancies!==s.vacancies) announce(s,'Posten unbesetzt · '+vacancies+'. Bitte im Personalbüro nachbesetzen.','info',null)
   s.vacancies=vacancies
 }
 

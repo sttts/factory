@@ -73,10 +73,13 @@ function company(product=0) {
   }
 }
 
-function announce(s,text,level) {
+// The journal survives a reload. Only live announcements belong on the current desktop.
+let onAnnouncement
+function announce(s,text,level='info',panel='archive',group) {
   s.message=text
   s.messages.unshift({time:s.time,text,level})
   if (s.messages.length>40) s.messages.pop()
+  if(panel) onAnnouncement?.(s,text,level,panel,group)
 }
 
 // Keep two months in cents even when the journal rolls over.
@@ -182,7 +185,7 @@ function borrow(s,amount,fixed) {
   s.credit={fixed,rate:loanRate(s),installment:Math.ceil(amount/36),next:s.month+1}
   s.debt=amount
   book(s,amount,'Kredit erhalten','loan')
-  announce(s,'Die Bank hat '+mark(amount)+' ausgezahlt.')
+  announce(s,'Die Bank hat '+mark(amount)+' ausgezahlt.','info','bank')
 }
 
 function settleDebt(s,amount) {
@@ -202,7 +205,7 @@ function chargeCredit(s) {
   book(s,-interest,'Kreditzinsen')
   if (s.money<pay) {
     s.missed++
-    announce(s,'Rate ausgefallen. Die Bank prüft deine Bonität.','warning')
+    announce(s,'Rate ausgefallen. Die Bank prüft deine Bonität.','warning','bank')
     return
   }
   book(s,-pay,'Tilgung','capital')
@@ -298,7 +301,7 @@ function startJob(s,job) {
   s.job={since:s.time,...job}
   s.delivered=0
   for(const p of s.presses) p.made=0
-  announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.')
+  announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
 }
 
 function dispatch(s) {
@@ -321,7 +324,7 @@ function dispatch(s) {
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
   s.costs=0
   s.job=null
-  announce(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),'success')
+  announce(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),'success','cash','shipment')
 }
 
 function handleMarket(s) {
@@ -331,7 +334,7 @@ function handleMarket(s) {
     s.reorderProduct=p.product
     s.unloadAt=p.dock
     s.purchase=null
-    announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.')
+    announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.','info','market','receipt:'+p.product)
   }
   if (!s.job&&s.time-s.lastShipment>5) {
     if (s.orderQueue.length) startJob(s,s.orderQueue.shift())
@@ -371,8 +374,10 @@ function monthEnd(s) {
     book(s,account.amount,account.name,'sale')
   }
   s.accounts=s.accounts.filter(a=>a.month>s.month)
-  book(s,-payroll(s),'Löhne')
-  book(s,-costOfEnergy(s),'Energie und Unterhalt','expense',powerPoint(s))
+  const wages=payroll(s),energy=costOfEnergy(s)
+  book(s,-wages,'Löhne')
+  book(s,-energy,'Energie und Unterhalt','expense',powerPoint(s))
+  announce(s,'Löhne · '+unitMark(wages)+' · Energie und Unterhalt · '+unitMark(energy),'info','account','overhead')
   chargeCredit(s)
   if(s.liabilities) {
     book(s,-s.liabilities,'Offene Rechnungen','capital')
@@ -380,6 +385,7 @@ function monthEnd(s) {
   }
   if (s.taxesDue) {
     book(s,-s.taxesDue,'Steuern','capital')
+    announce(s,'Steuern · '+unitMark(s.taxesDue),'info','tax')
     s.taxesDue=0
   }
   if ((10+s.month)%12===0) taxYear(s)
@@ -393,7 +399,7 @@ function monthEnd(s) {
     const product=techProduct(completed)
     if(product===null) s.network.upgrades.push(completed)
     else s.skills.push(product)
-    announce(s,techniques[completed][0]+' ist serienreif.','success')
+    announce(s,techniques[completed][0]+' ist serienreif.','success','lab')
     s.completedResearch=completed
     s.research=null
   }
@@ -403,13 +409,13 @@ function monthEnd(s) {
   patentMonth(s,completed)
   refreshMarket(s)
   openIndustries(s)
-  if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.')
+  if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
   factoryMonth(s,completed)
   if (s.money>=0) s.unpaidSince=null
   else {
     if (s.unpaidSince===null) s.unpaidSince=s.month
     if (s.month-s.unpaidSince>=3) s.lost=true
-    announce(s,cashWarning(s),'critical')
+    announce(s,cashWarning(s),'critical',null)
   }
 }
 
@@ -425,7 +431,7 @@ function refinance(s) {
   if(!s.credit||s.money<5) return
   book(s,-5,'Umschuldung')
   s.credit={fixed:true,rate:loanRate(s),installment:Math.ceil(s.debt/36),next:s.month+1}
-  announce(s,'Die Bank verteilt die Restschuld neu auf 36 Monate.')
+  announce(s,'Die Bank verteilt die Restschuld neu auf 36 Monate.','info','bank')
 }
 
 function forecastCash(s) {
@@ -460,7 +466,7 @@ function selectOrder(s,order) {
 
   // Keep the agreed price and deadline even across a market refresh or a loading break.
   s.orderQueue.push({...order,since:s.time})
-  announce(s,'Vorgemerkt · '+products[order.product].name+' · '+s.orderQueue.length)
+  announce(s,'Vorgemerkt · '+products[order.product].name+' · '+s.orderQueue.length,'info','order','queue')
 }
 
 // Use the original order, not a row number that may have changed during dispatch.

@@ -341,9 +341,8 @@ function drawMachineFlow(s) {
 
   // An inspection or a delivery notice can appear after the view was framed.
   const taken=[]
-  for(const el of [$('#notice'),$('#alarmBand')]) if(el&&!el.hidden) {
-    taken.push({x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight})
-  }
+  const shelf=notificationShelf
+  if(!shelf.hidden) taken.push({x:shelf.offsetLeft,y:shelf.offsetTop,w:shelf.offsetWidth,h:shelf.offsetHeight})
   for(const n of nodes) if(n.breakAt) {
     const [x,y]=screen(n.breakAt)
     taken.push({x:x-11,y:y-11,w:22,h:22})

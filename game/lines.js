@@ -103,7 +103,10 @@ function operateLines(s,dt) {
     if (l.service>0) {
       l.state='Wartung'
       l.service=Math.max(0,l.service-dt)
-      if(!l.service) press.health=100
+      if(!l.service) {
+        press.health=100
+        announce(s,'Linie '+l.id+' ist wieder einsatzbereit.','success','overlays','Linie '+l.id)
+      }
       continue
     }
     if(!l.points?.every(Boolean)) {l.state='Zugang fehlt';continue}
@@ -180,7 +183,7 @@ function operateLines(s,dt) {
           s.freight??=[]
           s.freight.push({line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
             since:l.since,due:l.due,spot:l.spot,elapsed:0})
-          announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.')
+          announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
         }
       }
     }
@@ -206,7 +209,7 @@ function handlePickups(s,dt) {
   recordSales(s,cargo.product,cargo.qty)
   s.freight.shift()
   if(!cargo.spot) book(s,-3,'Fracht · Linie '+cargo.line,'expense',sideGate)
-  announce(s,'Linie '+cargo.line+' hat '+cargo.qty+' Stück ausgeliefert.'+(late?' 20 % Abzug wegen Verspätung.':''))
+  announce(s,'Linie '+cargo.line+' hat '+cargo.qty+' Stück ausgeliefert.'+(late?' 20 % Abzug wegen Verspätung.':''),late?'warning':'success','cash','line:'+cargo.line)
 }
 
 function lineInfo(s,o) {

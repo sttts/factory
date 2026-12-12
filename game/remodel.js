@@ -34,11 +34,13 @@ function finishWork(s) {
   const remodel=s.remodel&&s.time>=s.remodel.until
   if(!remodel&&!(s.time>=s.nextWork)) return
   delete s.nextWork
+  const ready=new Set()
   for(const o of constructionParts(s)) {
     if(o.buildUntil>s.time) s.nextWork=Math.min(s.nextWork??Infinity,o.buildUntil)
     else if(o.buildUntil!==undefined) {
       // Reassign operators at delivery without invalidating the cached walking routes.
       if(departments[o.type]) delete mapOf(s).shift
+      if(!s.remodel&&buildables[o.type]&&!strokes.includes(o.type)) ready.add(buildables[o.type][0])
       delete o.buildStart
       delete o.buildUntil
       delete o.buildFrom
@@ -51,7 +53,7 @@ function finishWork(s) {
   if(remodel) {
     delete s.remodel
     announce(s,'Umbau abgeschlossen.','success')
-  }
+  } else if(ready.size) announce(s,'Bau abgeschlossen · '+[...ready].join(', '),'success')
 }
 
 // A draft owns only the changing floor plan. The clock, workers and ledger stay on the live game.

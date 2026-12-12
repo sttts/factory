@@ -30,6 +30,8 @@ function buttonHelp(btn) {
   if(btn.deal) return actionHelp('panel',btn.deal.panel)
   if(panel==='guide'||action==='panel:guide') return goalHelp()
   if(command==='followGoal') return goalHelp(arg)
+  if(btn.classList.contains('clear-notice')) return actionHelp('clearNotice')
+  if(btn.classList.contains('notice')&&btn.disabled) return btn.textContent
   if(choice==='close'||command==='close') return actionHelp('close')
   if(command==='construct'||choice&&Object.hasOwn(buildables,choice)) return constructionHelp(choice||arg)
   if(command==='unlock'||choice?.startsWith('unlock:')) return actionHelp('unlock')+' · '+tr(techniques[buildTech(btn.dataset.plan)][0])
@@ -41,10 +43,7 @@ function buttonHelp(btn) {
     if(arg==='service0'||arg==='service1') return actionHelp('service')
   }
   if(action) return actionHelp(command,arg,btn)
-  if(btn.closest('#alarmBand')) {
-    if(state.incident) return actionHelp('repair')
-    return actionHelp('panel',state.strike?'shift':state.checks.some(c=>problems(state)[c.authority])?'audit':'crew')
-  }
+  if(btn.closest('.alarm')) return actionHelp('repair')
   if(btn.dataset.game) return actionHelp('chooseGame')
   if(btn.id==='leaveGames') return actionHelp('close')
   if(btn.id==='newCompany') return actionHelp('reset')
@@ -102,7 +101,7 @@ function showButtonHelp() {
   const message=buttonHelp(current)
   if(!message) return dismissButtonHelp()
   if(mode==='touch') held=true
-  const notice=current.id==='notice'
+  const notice=current.classList.contains('notice')
   const details=notice?current.textContent:current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
   const type=current.dataset.plan
   const space=type?'\n'+tr('Freie Fläche')+' · '+sizeLabel(type)+(['press','bench'].includes(type)?' · '+tr('Gelb zeigt die Bedienplätze.'):''):''

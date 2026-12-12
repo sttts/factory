@@ -1,0 +1,231 @@
+'use strict'
+
+// A tab only displays events it witnessed. Changing companies never replays the saved journal.
+const inboxes=new WeakMap()
+const notificationShelf=document.getElementById('notifications')
+const nextNotice=document.getElementById('nextNotice')
+const noticeLifetime={info:30000,success:45000,warning:60000,critical:60000}
+const noticeRank={critical:3,warning:2,success:1,info:1}
+const noticeCaptions={
+  guide:'Hilfe',archive:'Chronik',account:'Kasse',cash:'Kasse',bank:'Bank',hire:'Bewerbungen',market:'Einkauf',
+  region:'Werke',land:'Bauland',overlays:'Ansichten',order:'Auftrag',shift:'Belegschaft',press0:'Wartung',
+  press1:'Wartung',tax:'Steuern',water:'Hafen & Umwelt',audit:'Prüfbericht',fleet:'Fuhrpark',rail:'Gleisanschluss'
+}
+let noticeTimer,noticeDeadline
+
+function inbox(s) {
+  if(!inboxes.has(s)) inboxes.set(s,{notes:new Map(),deadlines:new Map()})
+  return inboxes.get(s)
+}
+
+// Each auction, delivery stream or repair gets one updated card. Its original entries stay in the log.
+onAnnouncement=(s,text,level,panel,key=text)=>{
+  const items=inbox(s).notes
+  items.delete(key)
+  items.set(key,{text,level,panel,key,until:performance.now()+noticeLifetime[level]})
+  if(items.size>40) items.delete(items.keys().next().value)
+}
+
+// Rebuild outstanding actions from the simulation, including after loading an older save.
+// Opening a window is never in itself a resolution.
+function outstandingNotices(s) {
+  const actions=[]
+  const add=(key,level,title,detail,panel,caption)=>actions.push({key,level,title,detail,panel,caption})
+  const event=s.incident
+  if(event) {
+    add('incident','critical',event.kind+(event.kind==='Feuer'?' · Bodenpresse':''),
+      'Stillstand · noch '+countdown(event.until-s.time)+' s',null,'Soforthilfe · '+mark(event.cost))
+  }
+  if(s.strike) add('strike','critical','Streik',spokesperson(s).name+' wartet','shift','Verhandeln')
+  if(s.money<0) add('debit','critical','Kasse · '+unitMark(s.money),cashWarning(s),'bank','Bank')
+  if(s.embargo===s.vendor) add('supplier','critical','Lieferant gesperrt',vendors[s.vendor],'market','Einkauf')
+  if(s.listing&&s.listing.trust<=boardRules(s.listing.outside).penalty) {
+    add('board','critical','Letzte Warnung des Aufsichtsrats','Vertrauen · '+s.listing.trust+' %','exchange','Börse')
+  }
+
+  // Distinct authorities can have different deadlines. Show the earliest active one for each.
+  if(s.checks.length) {
+    const faults=problems(s),seen=new Set()
+    for(const {authority,due} of [...s.checks].sort((a,b)=>a.due-b.due)) {
+      if(!faults[authority]||seen.has(authority)) continue
+      seen.add(authority)
+      add('audit:'+authority,due<=s.month+1?'critical':'warning',authority,'Frist bis '+dateAt(due),'audit','Prüfbericht')
+    }
+  }
+
+  // Share the guide's rules for blocked production. Do not duplicate its cart and staff reports.
+  const problem=workProblem(s)
+  if(problem&&problem.action!=='find'&&problem.action!=='panel:crew'&&
+     !(problem.action==='panel:bank'&&s.money<0)&&!(problem.action==='followGoal:market'&&s.embargo===s.vendor)) {
+    const [command,target]=problem.action.split(':')
+    const panel=command==='panel'||target==='market'?target:'guide'
+    add('production','critical',problem.title,problem.tip,panel,panel==='guide'?'Hilfe':problem.label)
+  }
+  if(s.vacancies) add('vacancy','info','Personal fehlt',s.vacancies,'crew','Belegschaft')
+  return actions
+}
+
+function alarmCard() {
+  const card=document.createElement('aside')
+  card.className='alarm'
+  card.innerHTML='<div><strong></strong><span></span></div><button></button>'
+  return card
+}
+
+function showAlarm(card,item,s) {
+  const {title,detail,panel,caption,level}=item
+  const action=card.querySelector('button')
+  alertLevel(card,level)
+  setLabel(card.querySelector('strong'),tr(title))
+  setLabel(card.querySelector('span'),tr(detail))
+  setLabel(action,tr(caption))
+  const description=tr(title)+' · '+tr(detail)
+  if(action.getAttribute('aria-description')!==description) action.setAttribute('aria-description',description)
+  if(panel) {
+    if(action.dataset.panel!==panel) action.dataset.panel=panel
+    return
+  }
+
+  // A stale gesture must not pay for a different emergency.
+  const event=s.incident
+  const disabled=s.money<event.cost
+  if(action.disabled!==disabled) action.disabled=disabled
+  if(card.event===event) return
+  card.event=event
+  action.onclick=()=>{
+    if(s===state&&s.incident===event) respondToIncident(s)
+    updateUI(true)
+  }
+}
+
+function noticeCard() {
+  const card=document.createElement('div')
+  card.className='memo'
+  card.innerHTML='<button class="notice"><span></span></button><button class="clear-notice">×</button>'
+  return card
+}
+
+function showNotice(card,item) {
+  if(card.language===language&&card.item?.text===item.text&&card.item.level===item.level&&card.item.panel===item.panel) return
+  card.language=language
+  const {text,level,panel,until}=item
+  const button=card.firstElementChild,close=card.lastElementChild
+  button.disabled=!panel
+  button.dataset.panel=panel||''
+  button.dataset.caption=tr(noticeCaptions[panel]||titles[panel]||'Chronik')
+  button.classList.toggle('jam',item.jam===true)
+  alertLevel(button,level)
+  setLabel(button.querySelector('span'),tr(text))
+  close.hidden=!until
+  close.setAttribute('aria-label',tr('Schließen')+' · '+tr(text))
+  card.item=item
+}
+
+notificationShelf.addEventListener('click',e=>{
+  const button=e.target.closest('button')
+  if(!button) return
+  const item=button.closest('.memo')?.item
+  const panel=button.dataset.panel
+  if(panel==='land'&&state.network.auction) selectedLot=state.network.auction.id
+  if(panel==='market') marketIndex=state.product
+  if(item?.until) {
+    inbox(state).notes.delete(item.key)
+    updateUI(true)
+  }
+})
+
+// A single row leaves room for the open window on phones. A tap cycles through the same scrollable list.
+nextNotice.onclick=()=>{
+  const shelf=notificationShelf
+  const next=[...shelf.children].find(card=>card.offsetTop>shelf.scrollTop+shelf.clientHeight/2)
+  shelf.scrollTop=next?.offsetTop||0
+}
+
+// One wall-clock wakeup also expires cards while paused. Fast forward never shortens reading time.
+function scheduleNotices(next,now) {
+  if(next===noticeDeadline) return
+  clearTimeout(noticeTimer)
+  noticeDeadline=next
+  if(Number.isFinite(next)) noticeTimer=setTimeout(()=>{
+    noticeDeadline=null
+    updateUI(true)
+  },Math.ceil(next-now))
+}
+
+function updateNotices(s) {
+  if(!inboxes.has(s)&&!s.messages.length&&s.time<2) {
+    onAnnouncement(s,'24 Stück bis Ende Dezember bringen 32 M extra.','info','guide','intro')
+  }
+  const {notes:items,deadlines}=inbox(s)
+  const now=performance.now()
+  let next=Infinity
+  for(const [key,item] of items) {
+    if(item.until<=now) items.delete(key)
+    else next=Math.min(next,item.until)
+  }
+  const cards=[]
+  if(floorPlan||building) {
+    if(!floorPlan||placementError) cards.push({key:'build',text:floorPlan?placementError:buildHint(),level:placementError?'warning':'info'})
+  }
+  if(!floorPlan&&!s.lost) {
+    // An early audit reminder can time out. The same case returns in red as its deadline approaches.
+    const open=outstandingNotices(s)
+    for(const key of deadlines.keys()) if(!open.some(a=>a.key===key)) deadlines.delete(key)
+    for(const action of open) {
+      if(action.level!=='critical') {
+        const until=deadlines.get(action.key)??now+noticeLifetime[action.level]
+        deadlines.set(action.key,until)
+        if(until<=now) continue
+        next=Math.min(next,until)
+      }
+      cards.push(action)
+    }
+    if(saveWarning) cards.push({key:'save',level:'critical',text:saveWarning})
+    if(!building&&s.cart.stopped) {
+      items.delete('cart')
+      cards.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert · Hilfe →',panel:'guide'})
+    }
+    if(!building) cards.push(...[...items.values()].reverse())
+  }
+  scheduleNotices(next,now)
+  cards.sort((a,b)=>noticeRank[b.level]-noticeRank[a.level])
+  renderNotices(s,cards)
+}
+
+// Keep the actual controls under the pointer stable across countdown, zoom and language changes.
+function renderNotices(s,cards) {
+  const shelf=notificationShelf
+  const old=new Map([...shelf.children].map(card=>[card.key,card]))
+  let firstAlarm='alarmBand',firstNotice='notice'
+  for(const [index,item] of cards.entries()) {
+    const alarm=!!item.title
+    const key=alarm?'alarm:'+item.key:'note:'+item.key
+    const card=old.get(key)||(alarm?alarmCard():noticeCard())
+    old.delete(key)
+    card.key=key
+    const before=shelf.children[index]
+    if(card!==before) shelf.insertBefore(card,before||null)
+    if(alarm) {
+      if(card.id!==firstAlarm) card.id=firstAlarm
+      firstAlarm=''
+      if(card.dataset.event!==item.key) card.dataset.event=item.key
+      showAlarm(card,item,s)
+    } else {
+      const button=card.firstElementChild
+      if(button.id!==firstNotice) button.id=firstNotice
+      firstNotice=''
+      showNotice(card,item)
+    }
+  }
+  for(const card of old.values()) card.remove()
+  if(shelf.hidden!==!cards.length) shelf.hidden=!cards.length
+  if(shelf.language!==language) {
+    shelf.language=language
+    shelf.setAttribute('aria-label',tr('Betriebsmeldungen'))
+    nextNotice.setAttribute('aria-label',actionHelp('nextNotice'))
+  }
+  if(cards.length>1) setLabel(nextNotice,'+'+(cards.length-1))
+  const urgent=cards[0]?.level==='critical'?cards[0].key:null
+  if(urgent&&shelf.urgent!==urgent) shelf.scrollTop=0
+  shelf.urgent=urgent
+}

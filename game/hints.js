@@ -153,10 +153,12 @@ function eventButtons(s) {
 function* availableEvents(s,include) {
   const fresh=key=>include('event:'+key)
   const tip=(id,anchor,title,text,who=2)=>({key:'event:'+id,event:true,anchor,title:tr(title),text,who})
-  const band=$('#alarmBand')
-  if(band) {
+  // Production, finance and suppliers already have advice anchored to their own controls.
+  for(const band of notificationShelf.querySelectorAll('.alarm')) {
+    const event=band.dataset.event.split(':')[0]
+    if(!['incident','strike','vacancy','audit'].includes(event)) continue
     const title=band.querySelector('strong').textContent
-    const id=s.incident?.kind||(s.strike?'strike':s.vacancies?'vacancy':'audit')
+    const id=event==='incident'?s.incident.kind:event
     if(fresh(id)) yield tip(id,band,title,buttonHelp(band.querySelector('button')))
   }
   if(s.money<0&&fresh('debit')) yield tip('debit',$('header [data-panel=bank]'),'Hausbank',

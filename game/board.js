@@ -38,7 +38,7 @@ function tradeEquity(s,points,openingPrice) {
   b.traded=s.month
   book(s,amount,action,'capital')
   if(!after) delete s.listing
-  announce(s,action+' · '+Math.abs(points)+' % · '+unitMark(Math.abs(amount)))
+  announce(s,action+' · '+Math.abs(points)+' % · '+unitMark(Math.abs(amount)),'info','exchange')
   return true
 }
 
@@ -64,7 +64,7 @@ function boardMonth(s) {
       b.dismissed=true
       announce(s,'Der Aufsichtsrat entlässt den Chef.')
     } else if(b.trust<=rules.penalty) {
-      announce(s,'Letzte Warnung des Aufsichtsrats')
+      announce(s,'Letzte Warnung des Aufsichtsrats','critical',null)
     }
   }
   b.price=stockPrice(s)

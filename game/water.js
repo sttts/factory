@@ -84,8 +84,8 @@ function waterMonth(s) {
   const old=w.pollution
   w.pollution=Math.max(0,Math.min(100,w.pollution+m.dirt*.56-6))
   w.current=waterCounts()
-  if(old<45&&w.pollution>=45) announce(s,'Fischsterben am Kai! Die Möwen bestellen jetzt auswärts.')
-  if(y!==period&&waterNews[y]) announce(s,waterNews[y])
+  if(old<45&&w.pollution>=45) announce(s,'Fischsterben am Kai! Die Möwen bestellen jetzt auswärts.','warning','water')
+  if(y!==period&&waterNews[y]) announce(s,waterNews[y],'info','water')
 
   // Unannounced sampling also happens between the general factory inspections.
   if(y>=1970&&!s.checks.some(c=>c.authority==='Wasserbehörde')&&random(s)<.12) audit(s,'Wasserbehörde')

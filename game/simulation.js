@@ -81,7 +81,7 @@ function buildDoor(s,y,seconds=6) {
   s.revision++
   book(s,-DOOR_COST,"Durchgang","capital",[wallX+.2,y+.5,1])
   s.assetValue+=DOOR_COST
-  s.message='Neuer Durchgang für '+DOOR_COST+' M. Der Transportweg wird neu berechnet.'
+  announce(s,'Neuer Durchgang für '+DOOR_COST+' M. Der Transportweg wird neu berechnet.','info','cart')
   return true
 }
 
@@ -99,7 +99,8 @@ function service(s, p) {
   p.state = 'Wartung'
   const machine=p.x===undefined?s.objects.find(o=>o.type==='press'&&o.lineId===p.id):p
   book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(machine))
-  s.message = (p.name||'Linie '+p.id) + ' wird gewartet. Kosten 12 M.'
+  const name=p.name||'Linie '+p.id
+  announce(s,name+' wird gewartet. Kosten 12 M.','info',p.name?'press'+s.presses.indexOf(p):'overlays',name)
 }
 
 function runPress(s, p, dt) {
@@ -116,7 +117,7 @@ function runPress(s, p, dt) {
     p.service = Math.max(0, p.service-dt*(fixing?1.9:1))
     if (!p.service) {
       p.health = 100
-      s.message = p.name + ' ist wieder einsatzbereit.'
+      announce(s,p.name+' ist wieder einsatzbereit.','success','press'+s.presses.indexOf(p),p.name)
     }
     return
   }
@@ -194,16 +195,13 @@ function transport(s, dt) {
     }
     c.next = route(s,[c.x,c.y],cartTarget(s))[0]??null
     if (!c.next) {
-      if(!c.stopped) announce(s,s.chatting?'Zwei Kollegen plaudern im Durchgang. '+employee(s,2).name+' steckt fest.':'Transportweg zum Packtisch blockiert.')
+      if(!c.stopped) announce(s,s.chatting?'Zwei Kollegen plaudern im Durchgang. '+employee(s,2).name+' steckt fest.':'Transportweg zum Packtisch blockiert.','warning',null)
       c.stopped = true
       c.waits += dt
       return
     }
 
-    // Keep a more recent alert if the foreman has already reported something else.
-    if(c.stopped&&(s.message?.endsWith(' steckt fest.')||s.message==='Transportweg zum Packtisch blockiert.')) {
-      announce(s,'Der Wagen rollt wieder.')
-    }
+    if(c.stopped) announce(s,'Der Wagen rollt wieder.','success','archive','cart')
     c.stopped = false
   }
   const dx = c.next[0]-c.x, dy = c.next[1]-c.y
@@ -242,10 +240,13 @@ function ship(s, dt) {
     s.packed -= lift.load
   }
   if (lift.progress >= 1) {
-    s.delivered += lift.load
+    const lifted=lift.load
+    s.delivered += lifted
     lift.load = lift.progress = 0
     if (s.delivered === s.job.qty) dispatch(s)
-    else s.message = s.delivered+' von '+s.job.qty+' '+products[s.product].name+' verladen.'
+    else if(s.delivered-lifted<s.job.qty/2&&s.delivered>=s.job.qty/2) {
+      announce(s,s.delivered+' von '+s.job.qty+' '+products[s.product].name+' verladen.','info','order','shipment')
+    }
   }
 }
 
@@ -283,7 +284,7 @@ function tick(s, dt = step) {
   if (s.incident&&s.incident.until<=s.time) {
     s.incident=null
     s.revision++
-    announce(s,'Die Störung ist behoben. Die Produktion läuft wieder an.')
+    announce(s,'Die Störung ist behoben. Die Produktion läuft wieder an.','success')
   }
   advanceRail(s,seconds)
   advanceNetwork(s,dt)

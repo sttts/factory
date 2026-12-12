@@ -159,8 +159,8 @@ function openPanel(id,upgradeGoal) {
       const x=e.clientX-win.offsetLeft, y=e.clientY-win.offsetTop
       title.setPointerCapture(e.pointerId)
       title.onpointermove=event=>{
-        win.style.left=Math.max(0,Math.min(area.clientWidth-win.offsetWidth,event.clientX-x))+'px'
-        win.style.top=Math.max(0,Math.min(area.clientHeight-win.offsetHeight,event.clientY-y))+'px'
+        win.style.left=Math.max(0,Math.min(deskWidth()-win.offsetWidth,event.clientX-x))+'px'
+        win.style.top=Math.max(deskTop(),Math.min(area.clientHeight-win.offsetHeight,event.clientY-y))+'px'
         win.style.bottom=win.style.right='auto'
       }
       title.onlostpointercapture=()=>title.onpointermove=null
@@ -477,17 +477,13 @@ function updateUI(force=false) {
   const tip=$('#tip')
   tip.hidden=pointer.touch||!pointer.over||pointer.over.flow||!!drag||pointer.x<0||!!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
-  const notice=$('#notice')
   const locked=!!(floorPlan||state.lost)
   if(locked) closeDealMenu()
   if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=locked
-  notice.disabled=!!(locked||building||saveWarning||state.incident)
   if(floorPlan) {
     tip.hidden=true
     updateTools()
-    notice.hidden=!placementError
-    alertLevel(notice,placementError?'warning':'info')
-    if(placementError) setLabel(notice.querySelector('span'),tr(placementError))
+    updateNotices(state)
     updateHints(state)
     return
   }
@@ -517,32 +513,13 @@ function updateUI(force=false) {
   if(!force&&speed&&performance.now()<nextUpdate) return
   nextUpdate=performance.now()+(compactGraphics?160:95)
   updateTools()
-  updateAlarm(state)
+  updateNotices(state)
   arrangeDesk()
   if(!$('#win-hire')) readingPost.delete(state)
   if($('#win-worker')) personIndex=state.workers.findIndex(w=>w.serial===personSerial)
   setLabel($('#date'),tr(dateAt(state.month)))
   updateAccount(state,force)
 
-  // A transient update yields to an actionable alarm. Only blockages and build instructions stay visible.
-  const jam=state.cart.stopped&&!notice.disabled
-  const destination=jam||!state.messages.length?'guide':'archive'
-  const caption=tr(destination==='guide'?'Hilfe':'Chronik')
-  const latest=state.messages[0]
-  const level=saveWarning?'critical':jam||placementError?'warning':
-    !building&&latest?.text===state.message?latest?.level:'info'
-  alertLevel(notice,level)
-  notice.classList.toggle('jam',jam)
-  if(notice.dataset.panel!==destination) notice.dataset.panel=destination
-  if(notice.dataset.caption!==caption) notice.dataset.caption=caption
-  const message=saveWarning||(building?buildHint():jam?'Durchgang blockiert · Hilfe →':state.message)
-  if(notice.message!==message) {
-    notice.message=message
-    notice.until=performance.now()+7000
-  }
-  setLabel(notice.querySelector('span'),tr(message))
-  notice.hidden=!saveWarning&&(panels.classList.contains('has-alert')||
-    !building&&!jam&&performance.now()>notice.until&&!notice.matches(':hover,:focus-visible'))
   updateDeals(state)
   updateGuide(state)
   for (const win of panels.children) refreshPanel(win)

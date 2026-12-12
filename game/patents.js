@@ -24,7 +24,7 @@ function researchBreakthrough(s,scientists) {
   if(random(office)>=chance) return
   const inventor=scientists[Math.floor(random(office)*scientists.length)]
   work.remaining-=2
-  announce(s,'Forschungsdurchbruch · '+inventor.name+' · '+techniques[work.id][0])
+  announce(s,'Forschungsdurchbruch · '+inventor.name+' · '+techniques[work.id][0],'success','lab')
 
   // Remember the inventor when the accounting code clears the completed research slot.
   office.discovery={id:work.id,author:patentAuthor(inventor)}
@@ -77,7 +77,7 @@ function filePatent(s,key) {
   c.filed=s.month
   if(office.popup===key) delete office.popup
   book(s,-fee,'Patentanmeldung · '+patentTitle(key))
-  announce(s,'Antrag eingereicht · '+patentTitle(key)+' · '+dateAt(s.month+patentReview))
+  announce(s,'Antrag eingereicht · '+patentTitle(key)+' · '+dateAt(s.month+patentReview),'info','patents')
   return true
 }
 
@@ -135,7 +135,7 @@ function patentSuggestion(s) {
   const key=pick(options),author=patentAuthor(pick(staff))
   office.machine=key[0]==='m'
   office.cases[key]={created:s.month,author}
-  announce(s,'Patentvorschlag · '+author.name+' · '+patentTitle(key))
+  announce(s,'Patentvorschlag · '+author.name+' · '+patentTitle(key),'info','patents')
 }
 
 function patentMonth(s,completed) {
@@ -147,8 +147,8 @@ function patentMonth(s,completed) {
       delete office.cases[key]
       if(office.popup===key) delete office.popup
     } else if(c.filed!==undefined) {
-      if(s.month===c.filed+patentReview) announce(s,'Patent erteilt · '+patentTitle(key))
-      if(s.month===c.filed+patentReview+patentTerm) announce(s,'Patentschutz abgelaufen · '+patentTitle(key))
+      if(s.month===c.filed+patentReview) announce(s,'Patent erteilt · '+patentTitle(key),'success','patents')
+      if(s.month===c.filed+patentReview+patentTerm) announce(s,'Patentschutz abgelaufen · '+patentTitle(key),'warning','patents')
     }
   }
   if(completed!=null) {

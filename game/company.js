@@ -59,7 +59,7 @@ function advertiseJob(s,job) {
   if(!jobs.includes(job)||s.jobAds?.includes(job)||s.applicants.some(w=>w.job===job)) return
   s.jobAds??=[]
   s.jobAds.push(job)
-  announce(s,'Stelle ausgeschrieben · '+job+' · '+dateAt(s.month+1))
+  announce(s,'Stelle ausgeschrieben · '+job+' · '+dateAt(s.month+1),'info','hire')
 }
 
 function counterOffer(s,index) {
@@ -68,10 +68,10 @@ function counterOffer(s,index) {
   w.negotiated=true
   if (random(s)>.36) {
     w.wage-=.5
-    announce(s,w.name+' akzeptiert den niedrigeren Lohn.')
+    announce(s,w.name+' akzeptiert den niedrigeren Lohn.','success','hire')
   } else {
     s.applicants.splice(index,1)
-    announce(s,w.name+' hat das Gegenangebot abgelehnt und die Bewerbung zurückgezogen.')
+    announce(s,w.name+' hat das Gegenangebot abgelehnt und die Bewerbung zurückgezogen.','warning','hire')
   }
 }
 
@@ -88,7 +88,7 @@ function hire(s,index) {
   p.joined=s.month
   s.workers.push(p)
   s.revision++
-  announce(s,p.name+' fängt heute an.')
+  announce(s,p.name+' fängt heute an.','success','crew')
 }
 
 function labourMonth(s) {
@@ -97,12 +97,13 @@ function labourMonth(s) {
   if(!readingPost.has(s)||!s.applicants.length) {
     s.applicants=next
     delete s.mailReply
+    if(s.month&&!s.jobAds) announce(s,next.length+' neue Bewerbungen','info','hire','applicants')
   }
 
   // Append replies so the letter under the player's pointer keeps its index.
   if(s.jobAds) {
     for(const job of s.jobAds) s.applicants.push({...candidate(s),job})
-    announce(s,'Neue Bewerbung · '+s.jobAds.join(', '))
+    announce(s,'Neue Bewerbung · '+s.jobAds.join(', '),'info','hire','applicants')
     delete s.jobAds
   }
   const pact=activePact(s)
@@ -113,19 +114,19 @@ function labourMonth(s) {
   if(s.strike>0) s.strike--
   if(s.mood<46&&!s.union) {
     s.union=true
-    announce(s,'Die Belegschaft hat eine Gewerkschaft gegründet. Sie fordert höhere Löhne.')
+    announce(s,'Die Belegschaft hat eine Gewerkschaft gegründet. Sie fordert höhere Löhne.','warning','shift')
   } else if(s.union&&!pact&&(s.mood<36||s.delayUntil===s.month)&&s.strike===0) {
     s.strike=1
-    announce(s,'Warnstreik am Werkstor. Die Gewerkschaft erwartet ein Angebot.')
+    announce(s,'Warnstreik am Werkstor. Die Gewerkschaft erwartet ein Angebot.','critical',null)
   }
-  if(s.mood<30&&s.workers.length>1) announce(s,s.workers.pop().name+' hat gekündigt.')
+  if(s.mood<30&&s.workers.length>1) announce(s,s.workers.pop().name+' hat gekündigt.','warning','crew')
   for(const w of [...s.workers]) {
     followUp(s,w)
     if(w.training) {
       w.ability=Math.min(5,w.ability+1)
       w.training=0
       s.revision++
-      announce(s,w.name+' hat den Lehrgang abgeschlossen.')
+      announce(s,w.name+' hat den Lehrgang abgeschlossen.','success','crew')
     }
     if(w.sick) {
       w.sick--
@@ -133,7 +134,7 @@ function labourMonth(s) {
     } else if(s.hours>=10&&s.mood<60&&random(s)<.03) {
       w.sick=1
       s.revision++
-      announce(s,w.name+' fällt vor Erschöpfung aus.')
+      announce(s,w.name+' fällt vor Erschöpfung aus.','warning','shift')
     }
     if(s.month-w.joined>=420+w.serial%120) {
       const i=s.workers.indexOf(w)
@@ -148,7 +149,7 @@ function labourMonth(s) {
         message+=' '+successor.name+' übernimmt.'
       }
       s.revision++
-      announce(s,message)
+      announce(s,message,'info','crew')
     }
     if(s.month>w.joined&&(s.month-w.joined)%24===0) w.ability=Math.min(5,w.ability+1)
   }
@@ -450,7 +451,7 @@ function acceptInspection(s) {
   const check=pendingInspection(s)
   if(!check) return false
   check.answered=true
-  announce(s,check.authority+' · Frist bis '+dateAt(check.due))
+  announce(s,check.authority+' · Frist bis '+dateAt(check.due),'warning',null)
   return true
 }
 
@@ -462,13 +463,13 @@ function audit(s,authority) {
     const bill=s.taxes.reduce((sum,a)=>sum+a.hidden*2,0)
     for(const a of s.taxes) a.hidden=0
     book(s,-bill,'Nachzahlung und Strafe','capital')
-    announce(s,'Finanzamt fordert '+mark(bill)+' nach. Der Chef legt den Füller weg.','warning')
+    announce(s,'Finanzamt fordert '+mark(bill)+' nach. Der Chef legt den Füller weg.','warning','tax')
   } else if(fault) {
     const months=localOffices.includes(authority)?mayorMood(s).deadline:2
     const due=s.month+months
     s.checks.push({authority,due})
-    announce(s,authority+' · Frist bis '+dateAt(due)+' · '+fault,'warning')
-  } else announce(s,authority+' hat nichts zu beanstanden.','success')
+    announce(s,authority+' · Frist bis '+dateAt(due)+' · '+fault,'warning',null)
+  } else announce(s,authority+' hat nichts zu beanstanden.','success','audit')
   if(fault) civicFault(s,tax?15:6)
   else changeFavor(s,3)
 }
@@ -488,14 +489,15 @@ function disaster(s,kind) {
       if(!victim||protection(s)>=3) return audit(s,'Gewerbeaufsicht')
       victim.sick=2
       s.mood=Math.max(0,s.mood-8)
-      announce(s,victim.name+' fällt nach einem Zusammenstoß mit dem Stapler zwei Monate aus.')
+      announce(s,victim.name+' fällt nach einem Zusammenstoß mit dem Stapler zwei Monate aus.','warning','overlays')
     }
     if(kind==='Stromausfall'&&count(s,'gen')) return announce(s,'Stromausfall. Das Notstromaggregat springt an.')
     s.revision++
     s.incident={kind,until:s.time+24,cost:kind==='Feuer'?55:22}
     if(kind==='Feuer'&&!s.presses[0].removed) s.presses[0].health=Math.max(0,s.presses[0].health-17)
   }
-  announce(s,kind+'! Einzelheiten in der Zeitung.',s.incident?'critical':'warning')
+  const panel=kind==='Lieferengpass'?'market':kind==='Wirtschaftskrise'?'paper':null
+  announce(s,kind+'! Einzelheiten in der Zeitung.',s.incident?.kind===kind?'critical':'warning',panel)
 }
 function factoryMonth(s,completed) {
   labourMonth(s)
@@ -508,8 +510,12 @@ function factoryMonth(s,completed) {
   for(const c of s.checks.filter(c=>c.due===s.month)) {
     if(problems(s)[c.authority]) {
       book(s,-inspectionFine,'Bußgeld · '+c.authority)
+      announce(s,c.authority+' · Bußgeld · '+mark(inspectionFine),'warning','audit')
       civicFault(s,8)
-    } else changeFavor(s,5)
+    } else {
+      announce(s,c.authority+' hat nichts zu beanstanden.','success','audit')
+      changeFavor(s,5)
+    }
   }
   s.checks=s.checks.filter(c=>c.due>s.month)
   const exposure=(s.closeCalls||0)*Math.max(1,s.hours/8)*(3-Math.min(3,protection(s)))
@@ -542,7 +548,7 @@ function publish(s,completed) {
     issue.tribute=gift.art
     issue.headline=gift.headline
     issue.lead=gift.quote
-    announce(s,gift.headline)
+    announce(s,gift.headline,'success','office')
   }
   const recent=s.messages.filter(a=>a.time>=(s.month-1)*MONTH&&!a.text.includes('Einheiten')&&a.text!==issue.headline)
   s.news.unshift({...issue,stories:recent.slice(0,3).map(m=>m.text)})

@@ -45,6 +45,7 @@ jobs:
       - name: Check button help, inspections and progression in the packaged game
         run: |
           python tests/help.py
+          python tests/notifications.py
           python tests/hints.py --packed
           python tests/inspection.py --packed
           python tests/construction.py --packed
