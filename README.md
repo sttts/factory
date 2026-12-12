@@ -1,8 +1,8 @@
 # Factory · Blechstadt
 
-**[Spiel öffnen](dist/Factory.html)** · [Quellfassung](index.html) · [21 Sekunden aus dem laufenden Spiel](art/03-spiel/erste-schicht.mp4) · [Spielkonzept](CONCEPT.md)
+**[Factory im Browser spielen](https://sttts.github.io/factory/)** · [Quellfassung](index.html) · [21 Sekunden aus dem laufenden Spiel](art/03-spiel/erste-schicht.mp4) · [Spielkonzept](CONCEPT.md)
 
-Zum Spielen genügt die einzelne Datei `dist/Factory.html` in einem Desktop-Browser. Wer am Spiel arbeitet, öffnet `index.html` im Projektordner. Die Dateien unter `game/` gehören dazu. Du kannst direkt lokal spielen, auch offline. Für die Spielfassung brauchst du weder Installation noch Build-Schritt. Alle Preise sind in fiktiven Mark.
+Öffne das Spiel im Desktop-Browser. Für die lokale Fassung öffnest du `index.html` im Projektordner zusammen mit den Dateien unter `game/`. Mit `node tools/pack.mjs` erhältst du zusätzlich die portable Offline-Datei `dist/Factory.html`. Alle Preise sind in fiktiven Mark.
 
 **Sprache wechseln** kannst du jederzeit über die Weltkugel unten rechts neben dem Ton. Zur Wahl stehen Deutsch, English, Français, Italiano, Español, 日本語 und 简体中文 (vereinfachtes Chinesisch). In der Voreinstellung übernimmt Factory die erste unterstützte Sprache deiner Browserliste. Falls keine passt, startet es auf Englisch.
 
@@ -140,6 +140,10 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 - `python3 tests/languages.py --all --packed` prüft die sieben Sprachen, den Wechsel im laufenden Spiel und das Laden eines Spielstands mit einer anderen Sprache.
 - `python3 tests/capture_industry.py` nimmt den Rundgang durch das Industriegebiet aus der gepackten Fassung mit Chromium und FFmpeg auf.
 - `python3 tests/capture.py` erzeugt mit Chromium und FFmpeg die 21-sekündige Vorschau und zwei Standbilder unter `art/03-spiel/`. Pro aufgenommenem Bild laufen zwei echte Simulationsschritte.
+
+## Veröffentlichung
+
+Der [Pages-Workflow](.github/workflows/pages.yml) testet die Simulation einschließlich alter Spielstände, baut die portable HTML-Datei und prüft das Fortsetzen in Chromium. Nach einem erfolgreichen Lauf auf `main` veröffentlicht GitHub Pages die gepackte Datei als `index.html`. Der Pfad bleibt bei Updates gleich. Pull Requests durchlaufen die Tests ohne Veröffentlichung.
 
 ## Umfang dieser Fassung
 

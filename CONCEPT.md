@@ -411,7 +411,7 @@ In `cview.tgz` und `cview.tar.gz` steckt die damalige C++-Fensterbibliothek für
 
 ## Im Browser spielen
 
-Factory soll sich über einen Link öffnen lassen. Als erstes Ziel bietet sich ein Desktop-Browser mit Maus und Tastatur an. Die Fabrik läuft lokal. Für eine Einzelspielerpartie brauchen wir weder Konto noch laufenden Spielserver.
+[Factory läuft auf GitHub Pages](https://sttts.github.io/factory/). Für die Bedienung empfiehlt sich ein Desktop-Browser mit Maus und Tastatur. Die Fabrik läuft lokal. Für eine Einzelspielerpartie brauchen wir weder Konto noch laufenden Spielserver.
 
 - Die Simulation berechnet Arbeit, Wege, Waren und Geld in festen Zeitschritten. Die Darstellung animiert dazwischen flüssig. Ein langsamer Rechner darf keine zusätzlichen Löhne oder Zinsen verursachen.
 - Der Spielstand enthält auch laufende Transporte, Reservierungen, Verträge, Restschulden, Steuererklärungen, offene Auflagen und das Zeitungsarchiv. Die laufende Sitzung wird im Browser alle fünf Sekunden und beim Verlassen gesichert. Nach der Rückkehr steht die Kamera wieder am selben Platz und der Stapler setzt seine Fahrt fort. War das Spiel pausiert, bleibt es pausiert. Beim Tabwechsel ruht die Simulation. Die Zeit außerhalb des Spiels zählt nicht als Schicht.
