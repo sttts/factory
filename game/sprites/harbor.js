@@ -79,24 +79,24 @@ function harborTug(t,x,y,dir) {
   hitBox('water',x,y,-.92,191,191,'Hafenschlepper','Hafen & Umwelt')
 }
 
-// The hook traverses a triangulated boom from the quay out over the freighter.
-function shipyardCrane(t) {
+// The same lattice crane serves the shipyard and new industrial sites.
+function latticeCrane(t,x0,y0,quay=false) {
   const z=4.3
-  const a=[-5.77,22.64],b=[-10.43,26.24]
+  const a=[x0+1.17,y0-1.05],b=[x0-3.49,y0+2.55]
   const station=f=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]
-  const foot=[-6.94,23.69]
+  const foot=[x0,y0]
   const yellow=(x,y,w)=>{
     line([...x,...y],ink,w+2.9)
     line([...x,...y],'#f4af26',w)
   }
-  for(const x of [-7.55,-6.4]) for(const y of [23.07,24.17]) {
+  for(const x of [x0-.61,x0+.54]) for(const y of [y0-.62,y0+.48]) {
     block(x-.19,y-.19,0,.39,.39,.62,darkSteel)
     yellow(iso(x,y,.61),iso(...foot,z-.2),7)
   }
-  block(-7.38,23.28,2.41,.84,.83,1.27,gold)
-  for(let i=0;i<4;i++) block(-7.33,24.13,2.54+.27*i,.75,.03,.07,darkSteel,ink,.8)
-  block(-7.51,23.1,z-.84,1.18,1.09,.74,gold)
-  block(-7.4,23.14,z-.64,1,.98,.44,['#bce3ed','#61abba','#356884'])
+  block(x0-.44,y0-.41,2.41,.84,.83,1.27,gold)
+  for(let i=0;i<4;i++) block(x0-.39,y0+.44,2.54+.27*i,.75,.03,.07,darkSteel,ink,.8)
+  block(x0-.57,y0-.59,z-.84,1.18,1.09,.74,gold)
+  block(x0-.46,y0-.55,z-.64,1,.98,.44,['#bce3ed','#61abba','#356884'])
   for(const lift of [0,.5]) yellow(iso(...a,z+lift),iso(...b,z+lift),5)
   for(let i=0;i<10;i++) yellow(iso(...station(i/10),z+i%2*.5),iso(...station((i+1)/10),z+(i+1)%2*.5),3.7)
   const tip=iso(...foot,z+1.03)
@@ -110,6 +110,7 @@ function shipyardCrane(t) {
   line([...iso(x,y,z),...iso(x,y,h+.5)],ink,2.5)
   for(const side of [-.46,.46]) line([...iso(x,y,h+.5),...iso(x+side,y,h)],ink,1.8)
   crate(x-.43,y-.43,h-.79,.86)
+  if(!quay) return
   hitBox('water',...foot,-.4,133,296,'Werftkran','Anker & Kiel')
   hitBox('water',...station(.5),z-.14,345,40,'Werftkran','Anker & Kiel')
   hitBox('water',x,y,h-.91,92,124,'Werftkran','Anker & Kiel')
@@ -266,7 +267,7 @@ function drawHarbor(s,enqueue,season) {
     }
     hitBox('water',-11.13,25.79,-2.14,345,306,'Küstenfrachter','Anker & Kiel')
   })
-  enqueue(16.3,()=>shipyardCrane(t))
+  enqueue(16.3,()=>latticeCrane(t,-6.94,23.69,true))
   enqueue(21.86,()=>dockConstruction(s))
   enqueue(23.1,()=>effluent(s))
 }

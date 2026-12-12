@@ -109,3 +109,25 @@ test('old ownership flags still mean 100 percent, inconsistent share data is rej
   `)
   assert.deepEqual([...results],[100,0,true,true,true,true])
 })
+
+test('each new industry has a two-year building site and cannot be bought before opening',()=>{
+  const results=model(`
+    const s=startShift(),checks=[]
+    for(let id=foundingWorks+1;id<sites.length;id++) {
+      const opening=(openingYear(sites[id])-1950)*12-10
+      s.month=opening-25
+      checks.push(!upcomingWorks(s))
+      s.month++
+      checks.push(upcomingWorks(s).id===id,!plantAt(s,id),upcomingWorks(s).progress===0)
+      const n=frontPage(s)
+      checks.push(n.extra,n.headline.includes('Baubeginn'))
+      s.month=opening-1
+      checks.push(upcomingWorks(s).left===1)
+      s.month++
+      openIndustries(s)
+      checks.push(!upcomingWorks(s),!!plantAt(s,id))
+    }
+    ;checks
+  `)
+  assert.ok(results.every(Boolean))
+})

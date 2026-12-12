@@ -208,9 +208,12 @@ function frontPage(s,completed=null) {
   ]
   const acquisition=s.network.plants.find(p=>p.bought===s.month-1)
   const opening=(s.month+10)%12===0&&s.network.plants.find(p=>p.id>foundingWorks&&openingYear(sites[p.id])===year(s))
+  const project=upcomingWorks(s)
+  const construction=project?.left===constructionMonths?
+    'Baubeginn · '+project.site.name+' · '+products[project.site.product].name+' · Eröffnung · '+dateAt(project.opening):''
   const regionStory=acquisition?(holding(acquisition)<100?'Mehrheit · '+sites[acquisition.id].name+' · '+holding(acquisition)+' %':
     sites[acquisition.id].name+' wechselt für '+mark(acquisition.paid)+' den Besitzer'):
-    opening?sites[opening.id].name+' eröffnet ein Werk in '+sites[opening.id].town+'.':''
+    opening?sites[opening.id].name+' eröffnet ein Werk in '+sites[opening.id].town+'.':construction
   const science=scienceDesk(s,completed)
   const debut=science.inventions[0]
   const feature=debut===undefined?null:exhibition[techniques[debut][0]]

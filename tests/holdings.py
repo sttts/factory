@@ -94,6 +94,32 @@ def check(engine):
             assert 'Branchenindex' not in certificate.inner_text()
             assert 'Goldzaun' not in certificate.inner_text()
             assert certificate.evaluate('el=>el.scrollWidth<=el.clientWidth')
+        # A construction site leads to the future product, then becomes a trading partner.
+        page.locator('#language').select_option('de')
+        js("""()=>{
+            replaceGame(startShift(),null,0)
+            state.month=(1980-1950)*12-10-9
+            state.time=state.month*MONTH+7
+            openPanel('region')
+            updateUI(true)
+        }""")
+        page.locator('#win-region [data-action="locate:10"]').click()
+        page.wait_for_function("hits.some(h=>h.id==='construction:10')")
+        assert 'Jan 1980' in page.locator('#win-region').inner_text()
+        assert not page.locator('[data-action="visit:10"]').count()
+        if '--site' in sys.argv and engine.name == 'chromium':
+            page.mouse.move(900, 88)
+            page.screenshot(path=root / 'art/03-spiel/baustelle.png')
+        point = js("""()=>{
+            const h=hits.find(item=>item.id==='construction:10')
+            const b=world.getBoundingClientRect()
+            return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale]
+        }""")
+        page.mouse.click(*point)
+        assert js('catalogId===40')
+        js('state.month+=9;openIndustries(state);updateUI(true)')
+        page.wait_for_function("hits.some(h=>h.id==='site:10')")
+        assert page.locator('#win-region [data-action="visit:10"]').count() == 1
         assert not errors, errors[:2]
         print(engine.name, 'holdings OK')
 

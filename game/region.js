@@ -239,8 +239,82 @@ function worksGround(x,y,id,season,enqueue) {
   }
 }
 
+// The site develops over two years, with the same footprint and loading road as the finished works.
+function drawConstruction(s,project,x,y) {
+  const {id,site,opening,progress}=project
+  const stage=Math.floor(progress*4)
+  const t=s.time
+  at(x,y,0,()=>{
+    cached('new-works-'+stage,-359,-180,818,703,()=>{
+      shade(.1,0,9.95,8.1)
+      for(let i=0;i<10;i++) for(let j=0;j<8;j++) {
+        const poured=i+j<=stage*4+5
+        tile(i,j,.01,1,1,poured?'#f3e7c7':'#d2ad78',poured?'#bea787':'#c7a171',1)
+      }
+      const h=[.33,1.12,2.13,2.7][stage]
+      wall(0,0,8,-1,h,stage===3)
+      wall(.2,0,9.8,1,h,stage===3)
+
+      // Scaffold with diagonal braces and planks alongside the rear wall.
+      for(let i=0;i<6;i++) {
+        const u=.55+i*1.78
+        block(u,.9,0,.085,.085,2.94,darkSteel)
+        if(i===5) break
+        const rise=i%2===0
+        line([...iso(u,.95,rise?.02:2.7),...iso(u+1.78,.95,rise?2.7:.02)],ink,2.6)
+      }
+      for(const z of [.94,1.94]) block(.41,.37,z,9.28,.6,.08,wood)
+      // Steel pipes on two sleepers at the welding station.
+      shade(.75,2.63,2,1.08)
+      shade(1.05,5.76,1.7,.86)
+      shade(7.7,7.5,1.9,1.08)
+      shade(7.14,2.13,1.52,1.34)
+      for(const u of [.99,2.22]) block(u,2.62,.02,.22,1.15,.22,wood)
+      for(let j=0;j<3;j++) for(let i=0;i<3-j;i++) {
+        const v=2.78+(i+.5*j)*.35,z=.4+j*.31
+        pipe([...iso(.79,v,z),...iso(2.62,v,z)],7.2)
+        face(2.62,v,z,-1,()=>dot(0,0,6,'#29394a','#9da7a1',2))
+      }
+      for(let i=0;i<4;i++) {
+        crate(1.05+i%2*.9,5.76,.02+Math.floor(i/2)*.79,.82)
+        fence(.12+i,9.7,1,0)
+        fence(6.32+i,9.7,1,0)
+      }
+      for(const u of [4,6.21]) {
+        block(u,9.84,0,.17,.17,1.06,gold)
+        for(let i=0;i<3;i++) block(u-.01,9.83,.12+i*.32,.19,.19,.12,darkSteel)
+      }
+    })
+    person(7,2.97,3.04,t,-1,'repair',0,.52+.43*Math.cos(t*7),.53)
+    if(Math.sin(t*2)>.12) hotRivets(2.58,3.16,1.02,t)
+    latticeCrane(t,7.92,2.9)
+    const phase=t*.94
+    person(5,5.43+2.32*Math.sin(phase),6.74,t,Math.cos(phase)>0?1:-1,'walk',t*6,0,0,0,false,'boxes')
+    plankPile(7.7,7.5,0,4)
+    for(const a of [1.32,3.86]) block(a,9.81,0,.1,.1,1.94,wood)
+    face(1.09,9.98,2.02,1,()=>{
+      rect(0,0,150,44,site.color,ink,2,2)
+      ctx.textAlign='center'
+      ctx.fillStyle='#fffbdf'
+      ctx.font='bold 17px Trebuchet MS,sans-serif'
+      ctx.fillText(tr(site.name),75,19,136)
+      ctx.font='bold 14px Trebuchet MS,sans-serif'
+      ctx.fillText(tr('Eröffnung · '+dateAt(opening)),75,36,136)
+    })
+  })
+  hitBox('construction:'+id,x+5.25,y+4.4,-3.3,677,484,site.name+' · Im Bau',products[site.product].name+' · '+dateAt(opening))
+}
+
 function drawRegion(s,enqueue,sky) {
   for(let i=0;i<plots.length;i++) parcelOutline(s,i,enqueue)
+  const project=upcomingWorks(s)
+  if(project) {
+    const [x,y]=worksOrigin(project.id)
+    if(inDistrictView(x+5,y+4,550)) {
+      worksGround(x,y,project.id,sky.season,enqueue)
+      enqueue(x+y+13,()=>drawConstruction(s,project,x,y))
+    }
+  }
   for(const p of s.network.plants) {
     const [x,y]=worksOrigin(p.id)
     if(sites[p.id].product!==undefined) {

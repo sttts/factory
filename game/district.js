@@ -135,6 +135,10 @@ function visitSite(id) {
 }
 
 function regionClick(id) {
+  if(id?.startsWith('construction:')) {
+    showCatalog(sites[+id.split(':')[1]].product)
+    return true
+  }
   if(id?.startsWith('site:')) {
     visitSite(+id.split(':')[1])
     return true
@@ -190,10 +194,19 @@ function stakePanel(s,p) {
     (trades.length?'<div class="trade-title">Anteile kaufen</div><div class="share-orders">'+trades.join('')+'</div><small>'+note+'</small>':'')+
     (sale?group(sale):'')+'</section>'
 }
+function constructionPanel(s) {
+  const project=upcomingWorks(s)
+  if(!project) return ''
+  const {id,site,opening,progress}=project
+  return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
+    row('Im Bau',products[site.product].name)+meter(progress*100)+row('Eröffnung',dateAt(opening))+
+    group(button('Baustelle','locate:'+id),button('Produktkatalog','catalog:'+site.product))+'</div>'
+}
+
 function regionPanel(s) {
   return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
     (s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
-    s.network.plants.map(p=>{
+    constructionPanel(s)+s.network.plants.map(p=>{
       const site=sites[p.id]
       return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
         row(site.product!==undefined?products[site.product].name:products[site.material].material,p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+

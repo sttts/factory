@@ -33,6 +33,16 @@ function depotProceeds(s,m,qty) {
 }
 
 function openingYear(site) {return research[site.product][1]}
+const constructionMonths=24
+function upcomingWorks(s) {
+  const id=s.network.plants.length+1,site=sites[id]
+  if(!site) return null
+  const opening=(openingYear(site)-1950)*12-10
+  const left=opening-s.month
+  if(left<=0||left>constructionMonths) return null
+  return {id,site,opening,left,progress:1-left/constructionMonths}
+}
+
 function openIndustries(s) {
   const plants=s.network.plants
   while(plants.length<sites.length-1) {
