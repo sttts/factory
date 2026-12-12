@@ -99,7 +99,7 @@ test('old nine-product saves expand with contracted prices, original technologie
     s.network.plants.length=3
     for(const p of s.network.plants)p.stock.length=9
     delete s.water
-    const restored=deserialize(serialize(s))
+    const restored=deserialize(JSON.stringify({format:'factory-1',state:{...s,doors:[...s.doors]}}))
     ;[restored.seed===seed,restored.stock.length,restored.contracts[8].price===s.contracts[8].price,
       restored.network.plants.length,restored.network.trips[0].qty,hasTech(restored,17),
       hasTech(restored,productTech(17)),restored.water.pollution,serialize(restored)===serialize(deserialize(serialize(restored)))]

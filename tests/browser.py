@@ -296,10 +296,20 @@ def run(engine):
         assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
         assert not errors, errors[:3]
 
-        # A reload must ask which game to continue, and keep the manual snapshot intact.
+        # Replace the artificial gallery layout with a playable game, then resume a later moment.
+        page.evaluate("""() => {
+            restore(readSlot('manual'))
+            for(let i=0;i<120;i++)tick(state)
+            state.money=189
+            Object.assign(camera,{u:75,v:153,zoom:1.75})
+            overlay='Wartung'
+        }""")
+        saved = page.evaluate('snapshot()')
         page.reload()
-        page.locator('#win-welcome').wait_for()
-        assert page.evaluate("speed===0")
+        page.wait_for_function('typeof speed !== "undefined" && speed===0')
+        assert page.evaluate("snapshot()") == saved
+        assert page.locator('#win-welcome').count() == 0
+        tab('clock')
         act('load')
         assert page.evaluate("state.doors.has(6)&&state.month===0&&state.workers.length===10")
 

@@ -249,24 +249,14 @@ function act(win,action) {
       break
     case 'sellPlot': sellPlot(s,n); break
     case 'sell': sellBuilding(s,selected); win.remove(); break
-    case 'autosave': case 'save': case 'load': case 'import': case 'export': manageSave(command); break
+    case 'autosave': case 'save': case 'load': case 'import': case 'export': case 'recover': manageSave(command); break
     case 'boost': p.speed=p.speed===1?1.6:1; break
     case 'talks': state.talks=!state.talks; break
     case 'find':
       Object.assign(camera,{u:-20,v:250,zoom:1.55})
       openPanel('cart')
       break
-    case 'reset':
-      state=startShift()
-      staffPage=savedMonth=0
-      selected=marketIndex=null
-      overlay='Keine'
-      Object.assign(camera,{u:0,v:204,zoom:1})
-      layers.clear()
-      panels.replaceChildren()
-      building=false
-      setSpeed(1)
-      break
+    case 'reset': replaceGame(startShift(),null,1); break
   }
   updateUI(true)
 }
@@ -301,7 +291,7 @@ function updateUI(force=false) {
   $('#date').textContent=tr(dateAt(state.month))
   $('#money').textContent=tr(mark(state.money))
   const emergency=state.incident?state.incident.kind+' · Soforthilfe am oberen Bildschirmrand':state.strike?'Streik · Verhandeln unter Belegschaft → Schicht & Lohn':''
-  $('#notice').textContent=tr(building?buildHint():emergency||state.message)
+  $('#notice').textContent=tr(saveWarning||(building?buildHint():emergency||state.message))
   $('#notice').title=$('#notice').textContent
   $('#counter').textContent=state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt')
   $('#counter').style.setProperty('--progress',(state.job?state.delivered/state.job.qty*100:100)+'%')
@@ -414,8 +404,5 @@ for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon.pare
 installTools()
 installLanguages()
 fit()
-if(readSlot('autosave')||readSlot('manual')) {
-  setSpeed(0)
-  openPanel('welcome')
-}
+installPersistence()
 requestAnimationFrame(frame)

@@ -283,7 +283,7 @@ function panelText(id,s) {
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
     case 'production': return productionPanel(s)
-    case 'overlays': return group(...['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze'].map(mode=>button(mode,'overlay:'+mode)))+
+    case 'overlays': return group(...mapModes.map(mode=>button(mode,'overlay:'+mode)))+
       group(link('Materialfluss & Engpässe','production'),link('Hafen & Umwelt','water'))+paragraph('Oben am Gerät steht der Zustand, unter 20 % rot. Der blaue Balken zeigt die zuletzt gemessene Auslastung.')+
       row('Abgase',s.fumes+' %')+row('Hitze',(s.heat||0)+' %')+row('Angeschlossene Absaugungen',ventilation(s))+
       row('Ohne Abzug',uncovered(s).length)+row('Zaunfelder in einer Reihe',protection(s)+' / 3')+
@@ -366,12 +366,16 @@ function panelText(id,s) {
         row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+row('Aufträge',s.deliveries)+
         row('Schulden',mark(s.debt))+group(link('Kasse','account'),link('Bank','bank'),link('Forschung','lab'))
     }
-    case 'welcome': return paragraph('Ein früherer Spielstand liegt bereit.')+
-      group(button('Letzte Automatik','autosave',!readSlot('autosave')),button('Manueller Stand','load',!readSlot('manual')),
-        button('Neue Firma','reset'))
+    case 'welcome': return paragraph(saveWarning)+paragraph('Das Original bleibt bis zur Auswahl geschützt.')+
+      group(button('Original exportieren','recover'),button('Import','import'),
+        button('Letzte Automatik','autosave',!readSlot('autosave')),button('Manueller Stand','load',!readSlot('manual')),
+        link('Neue Firma','restart'))
     case 'clock':
       return row('Spielzeit',dateAt(s.month))+row('Tempo',speed+'×')+paragraph('Ein Spieljahr dauert bei Normaltempo sechs Minuten.')+
-        group(button('Speichern','save'),button('Laden','load'),button('Letzte Automatik','autosave'),button('Export','export'),button('Import','import'),link('Neue Firma','restart'))
+        paragraph(saveWarning||'Automatisch alle fünf Sekunden und beim Verlassen.')+
+        group(button('Speichern','save',!!protectedSlot||saveWarning===otherTab),button('Laden','load'),button('Letzte Automatik','autosave'),
+          button('Export','export'),button('Import','import'),protectedSlot||readSlot('recovery')?button('Original exportieren','recover'):'',
+          link('Neue Firma','restart'))
     case 'lost': return paragraph('Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.')+button('Neu beginnen','reset')
     case 'restart': return paragraph('Diese Firma aufgeben und von vorn anfangen?')+button('Neu beginnen','reset')
     default:

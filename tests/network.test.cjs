@@ -156,7 +156,7 @@ test('a land sale may not isolate the second row, invalid trips are rejected and
     let rejected=false
     try{deserialize(serialize(s))} catch {rejected=true}
     delete s.network
-    const migrated=deserialize(serialize(s))
+    const migrated=deserialize(JSON.stringify({format:'factory-1',state:{...s,doors:[...s.doors]}}))
     ;[count,owned,rejected,migrated.network.plants.length]
   `)
   assert.deepEqual([...r],[0,2,true,9])

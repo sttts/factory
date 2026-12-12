@@ -1,44 +1,19 @@
 'use strict'
 
-let savedMonth=0
-function serialize(s) {
-  return JSON.stringify({format:'factory-1',state:{...s,doors:Array.from(s.doors)}})
+// A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
+const saveVersion=2
+const quoteFields=['stock','prices','materials','available','contracts']
+const mapModes=['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze']
+function serialize(s,session) {
+  return JSON.stringify({format:'factory',version:saveVersion,state:{...s,doors:Array.from(s.doors)},session})
 }
 
-function saveLocal(key) {
-  try {
-    localStorage.setItem('factory-'+key,serialize(state))
-    return true
-  } catch {
-    announce(state,'Kein lokaler Speicher verfügbar. Nutze den Export.')
-    return false
-  }
-}
-
-// Only load records with known object kinds, bounded indices and plain text for the UI.
-function deserialize(text) {
-  const fail=()=>{throw Error('Dateiformat')}
-  if(typeof text!=='string'||text.length>16000000) fail()
-  const data=JSON.parse(text,(key,v)=>{
-    if (typeof v==='string' && /[<>"']/.test(v)||key==='__proto__'||key==='constructor') fail()
-    if(typeof v==='number'&&!Number.isFinite(v)) fail()
-    return v
-  })
-  const s=data.state
-  const product=i=>Number.isInteger(i)&&i>=0&&i<products.length
-  if (data.format!=='factory-1'||!s||!Number.isFinite(s.money)||!Number.isFinite(s.time)||
-      !Number.isInteger(s.month)||s.month<0||s.time<0||!product(s.product)||!s.cart||!s.lift) fail()
-  const lists=['presses','doors','workers','applicants','objects','lines','news','messages','ledger','accounts','stock',
-    'prices','materials','available','contracts','parcels','skills','checks','taxes','sales']
-  if (lists.some(k=>!Array.isArray(s[k]))||s.presses.length!==2||!s.news.length||
-      !s.workers.length||s.workers.length>2000||s.objects.length>800||s.lines.length>160) fail()
-  if (!s.doors.every(n=>doors.includes(n))||!s.doors.includes(5)||!s.skills.every(product)) fail()
-  const quotes=['stock','prices','materials','available','contracts']
-  if(quotes.every(k=>s[k].length===classicCount)) {
+function migrateFirstEdition(s,fail) {
+  if(quoteFields.every(k=>Array.isArray(s[k])&&s[k].length===classicCount)) {
     // Preserve the actual prices, contracts and random sequence in first-edition saves.
     const extra={...s,sales:[],stock:products.map(()=>0),prices:[],materials:[],available:[]}
     refreshMarket(extra)
-    for(const key of quotes) s[key].push(...extra[key].slice(classicCount))
+    for(const key of quoteFields) s[key].push(...extra[key].slice(classicCount))
     if(s.network) {
       if(!Array.isArray(s.network.plants)||s.network.plants.length!==3) fail()
       for(const plant of s.network.plants) {
@@ -48,7 +23,55 @@ function deserialize(text) {
       s.network.plants.push(...newNetwork().plants.slice(3))
     }
   }
-  for(const name of quotes) if(s[name].length!==products.length) fail()
+  if(!s.network) {
+    s.network=newNetwork()
+    s.network.lastMonth=s.month
+    if(s.month>=2) s.network.holiday='verpasst'
+  }
+  s.water??=waterState()
+  s.posts??=Array.from({length:9},(_,i)=>i)
+  s.replacement??=true
+}
+const migrations={1:migrateFirstEdition}
+
+function deserialize(text) {
+  return decodeSave(text).state
+}
+
+// The state and optional viewport must both pass validation before replacing a live game.
+function decodeSave(text) {
+  const fail=()=>{throw Error('Dateiformat')}
+  if(typeof text!=='string'||text.length>16000000) fail()
+  const data=JSON.parse(text,(key,v)=>{
+    if (typeof v==='string' && /[<>"']/.test(v)||key==='__proto__'||key==='constructor') fail()
+    if(typeof v==='number'&&!Number.isFinite(v)) fail()
+    return v
+  })
+  const version=data?.format==='factory-1'?1:data?.format==='factory'?data.version:null
+  if(!Number.isSafeInteger(version)||version<1||!data.state||typeof data.state!=='object') fail()
+  if(version>saveVersion) throw Error('Neueres Speicherformat')
+  for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
+  validateState(data.state,fail)
+
+  const session=data.session
+  if(session!==undefined) {
+    if(!session||![0,1,2,4].includes(session.speed)||!mapModes.includes(session.overlay)||
+       ![session.u,session.v,session.zoom].every(Number.isFinite)||session.zoom<.32||session.zoom>3.2||
+       Math.max(Math.abs(session.u),Math.abs(session.v))>10000) fail()
+  }
+  return {state:data.state,session}
+}
+
+function validateState(s,fail) {
+  const product=i=>Number.isInteger(i)&&i>=0&&i<products.length
+  if (!Number.isFinite(s.money)||!Number.isFinite(s.time)||
+      !Number.isInteger(s.month)||s.month<0||s.time<0||!product(s.product)||!s.cart||!s.lift) fail()
+  const lists=['presses','doors','workers','applicants','objects','lines','news','messages','ledger','accounts','stock',
+    'prices','materials','available','contracts','parcels','skills','checks','taxes','sales']
+  if (lists.some(k=>!Array.isArray(s[k]))||s.presses.length!==2||!s.news.length||
+      !s.workers.length||s.workers.length>2000||s.objects.length>800||s.lines.length>160) fail()
+  if (!s.doors.every(n=>doors.includes(n))||!s.doors.includes(5)||!s.skills.every(product)) fail()
+  for(const name of quoteFields) if(s[name].length!==products.length) fail()
   validateComponents(s,fail)
   for(const w of [...s.workers,...s.applicants]) {
     if(!Number.isInteger(w.serial)||!crew[w.look]||!Number.isInteger(w.look)||typeof w.name!=='string'||!Number.isFinite(w.wage)) fail()
@@ -68,14 +91,9 @@ function deserialize(text) {
   const extra=count(s,'buffer')*rackSize
   if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=stages.cart.base+extra)) fail()
   if(!Number.isFinite(s.cart.load)||s.cart.load<0||s.cart.load>6) fail()
-  if(!s.network) {
-    s.network=newNetwork()
-    s.network.lastMonth=s.month
-    if(s.month>=2) s.network.holiday='verpasst'
-  }
+  if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
   validateRail(s,fail)
-  s.water??=waterState()
   validateWater(s,fail)
   const measured=o=>o&&typeof o==='object'&&[o.usage??0,o.observed??0].every(Number.isFinite)&&
     (o.usage??0)>=0&&(o.usage??0)<=1&&(o.observed??0)>=0&&(o.observed??0)<=12
@@ -86,59 +104,7 @@ function deserialize(text) {
       !stageKeys.includes(rack.station)&&!/^line-\d+$/.test(rack.station)&&
       !(rack.station.startsWith('part-')&&Object.hasOwn(departments,rack.station.slice(5)))) fail()
   if(s.research&&(!Number.isInteger(s.research.id)||!techniques[s.research.id]||!Number.isFinite(s.research.remaining))) fail()
-  s.posts??=Array.from({length:9},(_,i)=>i)
-  s.replacement??=true
   s.doors=new Set(s.doors)
-  return s
-}
-
-function restore(text) {
-  try {
-    const next=deserialize(text)
-    state=next
-    building=false
-    overlay='Keine'
-    staffPage=0
-    selected=marketIndex=null
-    layers.clear()
-    savedMonth=state.month
-    setSpeed(0)
-    panels.replaceChildren()
-    announce(state,'Spielstand geladen. Leertaste zum Fortsetzen.')
-  } catch {
-    announce(state,'Der Spielstand ist nicht lesbar.')
-  }
-}
-
-function readSlot(key) {
-  try {
-    return localStorage.getItem('factory-'+key)
-  } catch {
-    return null
-  }
-}
-
-function manageSave(action) {
-  if(action==='save'&&saveLocal('manual')) announce(state,'Spielstand gespeichert.')
-  if(action==='load'||action==='autosave') {
-    const text=readSlot(action==='load'?'manual':'autosave')
-    if(!text) return announce(state,'Kein Spielstand in diesem Speicherplatz.')
-    restore(text)
-  }
-  if(action==='export') {
-    const a=document.createElement('a')
-    a.href=URL.createObjectURL(new Blob([serialize(state)],{type:'application/json'}))
-    a.download='Factory-'+state.month+'.json'
-    a.click()
-    setTimeout(()=>URL.revokeObjectURL(a.href),3000)
-  }
-  if(action==='import') {
-    const input=document.createElement('input')
-    input.type='file'
-    input.accept='.json'
-    input.onchange=async()=>{if(input.files[0]) restore(await input.files[0].text())}
-    input.click()
-  }
 }
 
 // Validate route endpoints, remaining cargo and motion before the first frame after import.

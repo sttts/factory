@@ -164,3 +164,11 @@ Der Großhandel räumt seine Lager.|Wholesalers are clearing their warehouses.|L
 {0} kostet {1} je Einheit. {2}|{0} costs {1} per unit. {2}|Le prix unitaire de {0} est de {1}. {2}|Il prezzo unitario di {0} è di {1}. {2}|El precio de {0} es de {1} por unidad. {2}|{0}は1単位あたり{1}。{2}|{0}每单位售价{1}。{2}
 {0} kostet {1} je Einheit. {2} sucht {3} Stück für {4} pro Stück. {5}|{0} costs {1} per unit. {2} wants {3} units at {4} each. {5}|Le prix unitaire de {0} est de {1}. {2} recherche {3} unités à {4} pièce. {5}|Il prezzo unitario di {0} è di {1}. {2} cerca {3} pezzi a {4} l’uno. {5}|El precio de {0} es de {1} por unidad. {2} busca {3} unidades a {4} cada una. {5}|{0}は1単位あたり{1}。{2}が単価{4}で{3}個を求めている。{5}|{0}每单位售价{1}。{2}求购{3}件，单价{4}。{5}
 `)
+
+registerLocale(`
+Automatisch alle fünf Sekunden und beim Verlassen.|Saves every five seconds and when you leave.|Sauvegarde toutes les cinq secondes et à la fermeture.|Salvataggio ogni cinque secondi e all’uscita.|Se guarda cada cinco segundos y al salir.|5秒ごとと終了時に自動保存します。|每五秒及离开时自动保存。
+Eine andere Registerkarte hat gespeichert. Zum Fortsetzen neu laden.|Another tab saved this game. Reload to continue.|Un autre onglet a sauvegardé la partie. Recharge pour continuer.|Un’altra scheda ha salvato la partita. Ricarica per continuare.|Otra pestaña ha guardado la partida. Recarga para continuar.|別のタブで保存されました。再読み込みして続行してください。|另一个标签页已保存游戏。请重新加载后继续。
+Dieser Spielstand braucht eine neuere Version von Factory.|This save requires a newer version of Factory.|Cette sauvegarde nécessite une version plus récente de Factory.|Questo salvataggio richiede una versione più recente di Factory.|Esta partida requiere una versión más reciente de Factory.|このセーブには新しいバージョンのFactoryが必要です。|此存档需要较新版本的 Factory。
+Das Original bleibt bis zur Auswahl geschützt.|The original is protected until you choose a game.|L’original est protégé jusqu’à ton choix.|L’originale è protetto fino alla tua scelta.|El original está protegido hasta que elijas una partida.|選択するまで元のデータは保護されます。|在你做出选择之前，原存档将受到保护。
+Original exportieren|Export original|Exporter l’original|Esporta originale|Exportar original|元データを書き出す|导出原存档
+`)

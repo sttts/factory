@@ -36,7 +36,19 @@ Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 f
 | Klang | Unten rechts mit **Ton aus** einschalten. Maschinen, Lkw, Zeitung und Uhr haben eigene Geräusche. |
 | Speichern | Datum anklicken. Manueller und monatlicher automatischer Stand sind getrennt. Export und Import übertragen eine Partie als JSON-Datei. |
 
-Beim Tabwechsel ruht die Fabrik. Spielstände liegen im jeweiligen Browser. Wer die Dateien verschiebt, das Browserprofil wechselt oder die lokalen Daten löscht, sollte vorher exportieren. Die Vorschauaufnahme ist stumm.
+## Speichern und weiterspielen
+
+Factory speichert alle fünf Sekunden sowie beim Ausblenden und Verlassen der Seite. Öffne dieselbe Seite im selben Browserprofil, um direkt weiterzuspielen. Spieltempo, Pause, Kartenausschnitt, Zoom und eingeblendete Betriebsansicht bleiben erhalten. Während deiner Abwesenheit vergeht keine Spielzeit. Wenn ein zweiter Tab speichert, pausiert der bisherige Tab und schützt den neueren Stand.
+
+Klicke auf das Datum, um einen manuellen Stand anzulegen, zum letzten Monatsbeginn zurückzukehren oder eine JSON-Datei zu exportieren. Manuell geladene und importierte Partien öffnen pausiert. Die Leertaste setzt die Schicht fort.
+
+**Von der lokalen Datei zur Website wechseln** geht über **Datum → Export** in der bisherigen Partie und **Datum → Import** auf der Website. Spiele auf verschiedenen Geräten, in anderen Browserprofilen oder unter einer anderen Webadresse haben getrennte Speicher. Vor dem Löschen von Browserdaten oder dem Schließen eines privaten Fensters empfiehlt sich ein Export.
+
+### Spielstände über mehrere Versionen
+
+Das [Speicherformat](game/save.js) verwendet JSON mit `format: "factory"` und einer eigenen ganzzahligen `version`. Die [Browsersitzung](game/session.js) liegt in `factory-resume`. Monatsstand und manueller Stand bleiben unabhängig in `factory-autosave` und `factory-manual`. Beim ersten Start nach einem Update von `factory-1` übernimmt Factory den weiter fortgeschrittenen alten Stand pausiert. Der ursprüngliche Speicherplatz bleibt bei der Übernahme erhalten. Ungültige oder zu neue Sitzungen sind vor automatischem Überschreiben geschützt. Das Wiederherstellungsfenster bietet den Export des Originals an.
+
+Bei einer inkompatiblen Änderung zuerst einen echten Export der bisherigen Fassung als Testdatei ablegen. Dann die Versionsnummer erhöhen, den nächsten Migrationsschritt ergänzen und mit den [Migrationstests](tests/save.test.cjs) alle Vorgänger prüfen. Produkt-, Forschungs- und Werknummern bleiben stabil. Ein reines Grafik- oder Textupdate benötigt keine neue Formatversion.
 
 ## Wo lohnt sich ein Zwischenlager?
 
@@ -124,6 +136,7 @@ Die [Sprachsteuerung](game/i18n.js) übersetzt die Anzeige, einschließlich der 
 - `python3 tests/browser.py` benötigt Python mit Pillow für den Pixelvergleich sowie Playwright und dessen lokale Chromium-, WebKit- und Firefox-Browser. Der Test bedient die Oberfläche, baut per Maus, lädt Spielstände, prüft verschiedene Belegschaften, vergleicht auf beiden Straßen die Überdeckung der Pkw durch Baumkronen und schreibt Prüfbilder nach `/private/tmp`. Für die Einzeldatei lautet der Aufruf `python3 tests/browser.py portable --packed`.
 - `python3 tests/district.py --all --packed` spielt eine Übernahme inklusive Gegenangebot, Transport, Grundstückskauf, Maschinenbau, Forschung und den Bau eines Zwischenlagers in der Einzeldatei durch.
 - `python3 tests/industry.py --all --packed` prüft den Produktgraphen, die Eigenbedarfsserie, den Bau von Dock und Kläranlage, die Verschmutzung und das Laden mitten in der Zugentladung.
+- `python3 tests/persistence.py --all` prüft die gepackte Fassung an einer lokalen HTTP-Adresse. Der Test wechselt die Spielversion, schließt und öffnet die Seite, prüft Pause, Tempo, Kamera, konkurrierende Tabs und die Wiederherstellung.
 - `python3 tests/languages.py --all --packed` prüft die sieben Sprachen, den Wechsel im laufenden Spiel und das Laden eines Spielstands mit einer anderen Sprache.
 - `python3 tests/capture_industry.py` nimmt den Rundgang durch das Industriegebiet aus der gepackten Fassung mit Chromium und FFmpeg auf.
 - `python3 tests/capture.py` erzeugt mit Chromium und FFmpeg die 21-sekündige Vorschau und zwei Standbilder unter `art/03-spiel/`. Pro aufgenommenem Bild laufen zwei echte Simulationsschritte.

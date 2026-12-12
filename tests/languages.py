@@ -55,11 +55,13 @@ def run(engine):
             window.dispatchEvent(new Event('languagechange'))""")
         assert js("language==='it' && speed===0 && localStorage.getItem('factory-language')==='it'")
         page.reload(timeout=20000)
-        page.locator('#win-welcome').wait_for()
+        page.wait_for_function('typeof speed !== "undefined" && speed===0')
+        assert js('serialize(state)') == original
         assert picker.input_value() == 'it'
-        assert page.locator('#win-welcome .title span').text_content() == 'Di nuovo in fabbrica'
+        page.locator('header [data-panel=clock]').click()
+        assert page.locator('#win-clock .title span').text_content() == 'Calendario e salvataggi'
         picker.select_option('ja')
-        page.locator('#win-welcome [data-action=load]').click()
+        page.locator('#win-clock [data-action=load]').click()
         assert js("language==='ja' && state.job.qty===120 && state.workers.length===9")
         assert js("readSlot('manual')") == original
         page.locator('[data-tool=cargo]').click()
