@@ -2,6 +2,12 @@
 
 // Prices are expressed in the game's fictional Mark. The calendar has twelve equal months.
 const MONTH = 30
+
+// Retain the saved calendar in game days. Only the wall clock and countdowns use seconds.
+const secondsPerDay=120/MONTH
+function countdown(days) {
+  return Math.ceil(Math.max(0,days)*secondsPerDay/(speed||1))
+}
 const dates = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez']
 const cents=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})
 const unitMark=n=>cents.format(n)+' M'
@@ -58,7 +64,7 @@ function announce(s,text) {
   if (s.messages.length>40) s.messages.pop()
 }
 
-// One simulation second is a game day. Keep two months in cents even when the journal rolls over.
+// Keep two months in cents even when the journal rolls over.
 function recordCash(s,change) {
   const day=Math.floor(s.time)
   const {days}=s.cashflow??={since:day,days:[]}

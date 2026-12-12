@@ -23,10 +23,10 @@ function lotSummary(s,lot) {
 }
 function auctionPanel(s,a) {
   const leader=a.leader?sites[a.leader].name:companyLabel(s.identity)
-  const left=Math.max(0,Math.ceil(a.ends-s.time))
+  const left=Math.max(0,a.ends-s.time)
   const offers=raises.map(n=>button('+'+mark(n),'raiseLot:'+n,s.money<a.price+n))
   return '<div class="bid">'+row(a.leader?'Überboten':'Führend',leader)+
-    row('Höchstgebot',mark(a.price))+row('Zuschlag in',left+' s')+meter(left*100/bidWindow)+
+    row('Höchstgebot',mark(a.price))+row('Zuschlag in',countdown(left)+' s')+meter(left*100/bidWindow)+
     (speed?'':button('Auktion fortsetzen','resumeLot'))+
     (a.leader?group(...offers,button('Aussteigen','passLot')):s.money<a.price?row('Geld fehlt',mark(a.price-s.money)):'')+
     paragraph('Jedes Gebot startet die Uhr neu. Erst beim Zuschlag wird bezahlt.')+'</div>'

@@ -120,7 +120,7 @@ function viewAdvice(s,mode) {
     case 'Gefahren': return fenceAdvice(s)
     case 'Wartung': return paragraph('Rot umrandete Pressen liegen unter 40 %. Unter 25 % droht eine Beanstandung.')+pressAdvice(s)
     case 'Verkehr': return paragraph('Türkis zeigt den Weg des Wagens. Wo Menschen warten, wird der Boden orange oder rot.')+
-      row('Wartezeit',Math.floor(s.cart.waits)+' s')+
+      row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
       group(nextPassage(s)===undefined?'':inspectionButton('Durchgang bauen · '+mark(DOOR_COST),'door',s.money<DOOR_COST),
         link('Pausen regeln','shift'))
     case 'Abluft': return exhaustAdvice(s)

@@ -41,7 +41,7 @@ def check(engine):
             return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
         }"""))
         press = page.locator('#win-press0 .upgrades')
-        assert '3,5 statt 6 Sekunden' in press.inner_text()
+        assert '14 statt 24 Sekunden' in press.inner_text()
         press.locator('[data-action="upgradePath:11"]').click()
         route = page.locator('#win-lab .upgrade-route')
         assert route.locator('.upgrade-steps button').count() == 4
@@ -229,7 +229,7 @@ def check(engine):
         page.wait_for_function('state.time>state.remodel.start+.3')
         capture('works')
         js('setSpeed(4)')
-        page.wait_for_function('!state.remodel')
+        page.wait_for_function('!state.remodel', timeout=15000)
         js('setSpeed(0)')
         page.locator('#planToggle').click()
         page.locator('.matrix [data-plan=tree]').click()

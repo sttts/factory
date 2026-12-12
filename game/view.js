@@ -427,6 +427,15 @@ function render(s,now=performance.now()) {
   drawPayments(s,now)
 }
 
+// Keep 60 motion updates per second at normal speed while advancing the saved calendar.
+function advanceClock(elapsed) {
+  remaining+=elapsed*speed
+  while(remaining>=step) {
+    tick(state,step/secondsPerDay)
+    remaining-=step
+  }
+}
+
 function frame(now) {
   const elapsed=Math.max(0,Math.min(.25,(now-last)/1000))
   last=now
@@ -437,11 +446,7 @@ function frame(now) {
     const active=hasControl&&!games.open&&!registry.open&&!decisionDesk.open
     const running=active&&speed&&!floorPlan
     if(active) scrollMap(elapsed)
-    if(running) remaining+=elapsed*speed
-    while(running&&remaining>=step) {
-      tick(state)
-      remaining-=step
-    }
+    if(running) advanceClock(elapsed)
 
     // Pausing stops the expensive world pass. Receipts still animate on their own canvas.
     const changed=sceneDirty||!running&&(u!==camera.u||v!==camera.v)

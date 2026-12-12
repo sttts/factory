@@ -134,7 +134,7 @@ Der **Probelauf** vergleicht zwei Kopien des Betriebs über einen Spielmonat, mi
 
 Auch ein einzelner Kauf hinterlässt eine sichtbare **Baustelle**. Der Umriss zeigt, was dort entsteht. Bei einer Presse montieren zwei Mechaniker erst den Sockel, dann das Gehäuse und das Schwungrad. Bei Wegen und Zäunen rückt die Kolonne Feld für Feld vor. Am Hafen wachsen die Stege ins Wasser, am Bahnhof werden die Gleise verlegt. Auch beim Ausbau einer weiteren Fabrik, am Chefhaus und vor der Enthüllung einer Statue ist der Bautrupp zu sehen.
 
-Das Bauschild zeigt Ziel und Fortschritt. In der Objektansicht stehen Prozent und Restzeit. Bei normalem Tempo dauert ein Wegfeld vier Sekunden, eine Presse elf. Mit der Spieluhr pausieren die Arbeiten. Der Kaufpreis wird einmal bei Auftragserteilung gebucht und der Platz sofort reserviert. Neue Fertigungsmaschinen, Linien und Absaugungen gehen nach der Montage in Betrieb. Wege, Lagerplätze und Sicherheitsmaßnahmen zählen ab der Bestellung.
+Das Bauschild zeigt Ziel und Fortschritt. In der Objektansicht stehen Prozent und Restzeit. Bei normalem Tempo dauert ein Wegfeld 16 Sekunden, eine Presse 44. Mit der Spieluhr pausieren die Arbeiten. Der Kaufpreis wird einmal bei Auftragserteilung gebucht und der Platz sofort reserviert. Neue Fertigungsmaschinen, Linien und Absaugungen gehen nach der Montage in Betrieb. Wege, Lagerplätze und Sicherheitsmaßnahmen zählen ab der Bestellung.
 
 ### Die Leute finden ihren eigenen Weg
 
@@ -419,9 +419,9 @@ Die Betriebe teilen sich eine Umweltbilanz. Jeder Brunnen schafft 45 m³ pro Mon
 
 Das Tageblatt kündigt die Änderungen an. Im Umweltfenster lassen sich Verbrauch, Quellen, tatsächliche Belastung, letzte Gebühren und die Wirkung der Anlagen prüfen. Der Finanzbericht führt die Beträge als laufende Kosten. Stillstand verursacht keinen fiktiven Verbrauch.
 
-### 75 Jahre in rund 7,5 Stunden
+### 75 Jahre in 30 Stunden
 
-Bei Normaltempo dauert ein Jahr **6 Minuten**, ein Monat **30 Sekunden** und ein Jahrzehnt eine Stunde. Pausen zählen nicht mit. Wer 1950 anfängt, erlebt 2025 nach rund 7,5 Stunden und spielt danach im selben Werk weiter.
+Bei Normaltempo dauert ein Monat **2 Minuten** und ein Jahr **24 Minuten**. Bei doppeltem Tempo dauert der Monat eine Minute, bei vierfachem Tempo 30 Sekunden. Von 1950 bis 2025 vergehen damit je nach Tempo 30, 15 oder 7,5 Stunden. Danach geht es im selben Werk weiter. Pausen und die Zeit im Hintergrund zählen nicht mit.
 
 Der Kalender bestimmt Marktpreise, Lohntermine, Zinsen und Forschung. Wie viel Zeit eine sichtbare Schicht einnimmt, testen wir am Dosenauftrag. Erna soll in Ruhe einen Wagen durch die Halle schieben können. Größere Mengen stellen wir als Stapel mit ausgewiesener Stückzahl dar. Geliefert wird genau die Menge, die auf dem Lkw landet.
 
@@ -614,7 +614,7 @@ Der längere Spieltest umfasst mehrere Monate, konkurrierende Aufträge, Bewerbu
 
 | Frage | Erster Versuch |
 |---|---|
-| Wie lang fühlt sich eine Schicht an? | Bei 30 Sekunden pro Monat prüfen wir, ob man einen Engpass beobachten und beheben kann, bevor der Auftrag platzt. |
+| Wie lang fühlt sich eine Schicht an? | Bei zwei Minuten pro Monat prüfen wir, ob man einen Engpass beobachten und beheben kann, bevor der Auftrag platzt. |
 | Wie schnell verändert sich das Büro? | Eine neue Halle kaufen, einen Kredit aufnehmen und eine alte Presse verkaufen. Prüfen, ob die Reaktion des Chefs zum Vermögen der Firma passt. |
 | Wo spielt Factory? | Eine erfundene deutschsprachige Industriestadt mit eigener Lokalzeitung, Hausbank und wiederkehrenden Kunden. |
 | Wie bewegt sich die gezeichnete Fabrik? | Die erste bewegte Szene zeigt eine laufende Presse und einen Wagen, der am Türrahmen stecken bleibt. |

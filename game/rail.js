@@ -123,7 +123,7 @@ function railPanel(s) {
   const stock=storage(s)
   const details=t?row(products[t.product].material,railInbound(s)+' im Zug')+
     row('Entladen',t.unloaded+' / '+t.cars)+meter(t.elapsed/railDuration(t)*100)+
-    row('Gleis frei in',Math.ceil(railDuration(t)-t.elapsed)+' s'):''
+    row('Gleis frei in',countdown(railDuration(t)-t.elapsed)+' s'):''
   const {qty,cost,saving,issue}=railQuote(s)
   const choices=s.skills.map(i=>button(products[i].material,'railMaterial:'+i,r.product===i))
   return row('Güterbahnhof',r.buildUntil>s.time?workDetails(s,r):railStage(s,t))+details+view+'<hr>'+

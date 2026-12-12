@@ -164,5 +164,17 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     flag.click()
     primary.click()
     assert js("overlay==='Abluft' && state.money===0.80") and page.locator('#win-overlays').is_visible()
+    # Drive the real frame clock up to both sides of the first calendar boundary.
+    for tempo, seconds in [(1, 120), (2, 60), (4, 30)]:
+        assert js("""([tempo,seconds])=>{
+          state=startShift(state.identity);remaining=0;setSpeed(tempo)
+          const eta=countdown(MONTH)
+          for(let i=0;i<seconds*10-1;i++) advanceClock(.1)
+          const before=state.month
+          advanceClock(.2)
+          setSpeed(0)
+          return eta===seconds && before===0 && state.month===1 && Math.abs(state.time-MONTH)<.12
+        }""", [tempo, seconds]), tempo
+
     assert not errors, errors
     print('Guide passed with seven languages, five viewports, delivery, lab, takeovers and production stops.')

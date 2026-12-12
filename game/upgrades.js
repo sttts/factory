@@ -2,7 +2,7 @@
 
 // Match the scope of the simulation. The main and auxiliary lines have different bottlenecks.
 const upgradeEffects={
-  spares:'Wartung in 3,5 statt 6 Sekunden',
+  spares:'Wartung in 14 statt 24 Sekunden bei 1×',
   control:'Kein Ausschuss im Schnelllauf',
   conveyor:'30 % schneller verpacken',
   crane:'20 % kürzere Staplerfahrt',

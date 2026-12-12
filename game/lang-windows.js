@@ -358,7 +358,6 @@ Letzte Automatik|Last autosave|Dernière sauvegarde auto|Ultimo salvataggio auto
 Manueller Stand|Manual save|Sauvegarde manuelle|Salvataggio manuale|Guardado manual|手動セーブ|手动存档
 Spielzeit|Game date|Date de jeu|Data di gioco|Fecha de juego|ゲーム内の日付|游戏日期
 Tempo|Speed|Vitesse|Velocità|Velocidad|速度|速度
-Ein Spieljahr dauert bei Normaltempo sechs Minuten.|At normal speed, a game year lasts six minutes.|À vitesse normale, une année de jeu dure six minutes.|A velocità normale un anno di gioco dura sei minuti.|A velocidad normal, un año de juego dura seis minutos.|通常速度では6分でゲーム内の1年が経過します。|正常速度下，游戏里的一年为六分钟。
 Speichern|Save|Sauvegarder|Salva|Guardar|セーブ|保存
 Laden|Load|Charger|Carica|Cargar|ロード|读取
 Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.|Three months in the red. Your creditors have taken over the plant.|Trois mois dans le rouge. Les créanciers ont repris l’usine.|Tre mesi in rosso. I creditori hanno rilevato la fabbrica.|Tres meses en números rojos. Los acreedores se han quedado con la fábrica.|3か月連続の資金不足で、債権者に工場を接収されました。|连续三个月余额为负。债权人接管了工厂。

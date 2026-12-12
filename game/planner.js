@@ -209,7 +209,7 @@ function planBoard() {
   const panel=$('#planner'),toggle=$('#planToggle')
   toggle.hidden=!!floorPlan||!!building
   toggle.disabled=!!state.remodel||state.lost
-  setLabel(toggle,state.remodel?tr('Umbau')+' · '+Math.ceil(state.remodel.until-state.time)+' s':tr('Konstruktion'))
+  setLabel(toggle,state.remodel?tr('Umbau')+' · '+countdown(state.remodel.until-state.time)+' s':tr('Konstruktion'))
   $('#catalogue').hidden=!floorPlan||floorPlan.confirmExit
   panel.hidden=!floorPlan||!!project
   if(!floorPlan) return
@@ -242,7 +242,7 @@ function planContents() {
     '<div class="plan-buttons">'+action+planControl('select','Markieren',false,!building&&mode==='select')+planControl('undo','Rückgängig',!history.length)+'</div>'+
     servicePanel(worksite())+(compare||'')+
     '<div class="plan-buttons">'+planControl('compare','Probelauf',!canOrder,!!compare)+planControl('discard','Verwerfen')+'</div>'+
-    planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+q.duration+' s')+'</button>')))
+    planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+countdown(q.duration)+' s')+'</button>')))
 }
 
 // Simulate two identical copies with the same random stream. Yield between slices on slower devices.
@@ -269,10 +269,10 @@ async function comparePlans(plan) {
   const numbers=copies.map((s,i)=>{
     const [units,steps,waits,partial]=metrics(s).map((v,j)=>v-start[i][j])
     const profit=partial+(s.history||[]).filter(h=>h.month>=base.month).reduce((sum,h)=>sum+h.profit,0)
-    return [Math.round(units/months),Math.round(steps/months),Math.round(waits/months)+' s',9+s.lines.length*3+s.objects.filter(o=>departments[o.type]).length,tr(stages[paceSetter(s)].name),tr(mark(Math.round(profit/months)))]
+    return [Math.round(units/months),Math.round(steps/months),Math.round(waits*secondsPerDay/months)+' s',9+s.lines.length*3+s.objects.filter(o=>departments[o.type]).length,tr(stages[paceSetter(s)].name),tr(mark(Math.round(profit/months)))]
   })
   const labels=['Stück / Monat','Weg des Wagens','Wartezeit','Personalbedarf','Engpass','Gewinn / Monat']
-  plan.compare='<div class="projection"><small>≈ '+months+' × 30 s</small><b>'+tr('Vorher')+'</b><b>'+tr('Nachher')+'</b>'+
+  plan.compare='<div class="projection"><small>≈ '+months+' × '+(MONTH*secondsPerDay)+' s</small><b>'+tr('Vorher')+'</b><b>'+tr('Nachher')+'</b>'+
     labels.map((label,i)=>'<span>'+tr(label)+'</span><b>'+numbers[0][i]+'</b><b>'+numbers[1][i]+'</b>').join('')+'</div>'
   planBoard()
 }

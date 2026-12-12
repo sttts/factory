@@ -1,7 +1,7 @@
 'use strict'
 
 function workDetails(s,o) {
-  return tr('Im Bau')+' · '+Math.floor(assemblyProgress(s,o)*100)+' % · '+Math.ceil(o.buildUntil-s.time)+' s'
+  return tr('Im Bau')+' · '+Math.floor(assemblyProgress(s,o)*100)+' % · '+countdown(o.buildUntil-s.time)+' s'
 }
 
 // Reveal the actual sprite from its footing upward. The translucent remainder shows the order.

@@ -138,7 +138,7 @@ function statsPanel(s) {
   }
   return row('Monatsabschlüsse',(list.length>1?dateAt(history[0].month)+' – ':'')+dateAt(list[0].month))+
     chart('profit','Gewinn vor Steuern',unitMark)+chart('unitCost','Ausgaben je Stück',unitMark)+
-    chart('productivity','Stück je Beschäftigten',n=>cents.format(n))+chart('down','Stillstand der Hauptlinie',n=>cents.format(n)+' s')+
+    chart('productivity','Stück je Beschäftigten',n=>cents.format(n))+chart('down','Stillstand der Hauptlinie',n=>cents.format(n*secondsPerDay)+' s')+
     row('Zuletzt verpackt',list[0].units+' Stück')+
     paragraph('Verbuchte Einnahmen minus Ausgaben. Stückkosten beziehen sich auf die im Monat verpackte Menge. Vorkäufe und spätere Zahlungen verschieben das Ergebnis.')+
     paragraph('Stillstand zählt pro Sekunde einmal, wenn eine benötigte Presse wartet, ausfällt oder gewartet wird.')+link('Zur Kasse','account')
@@ -171,7 +171,7 @@ function marketPanel(s) {
     row('Stückpreis',unitMark(unitPrice))+row('Lieferant',vendors[s.vendor])+
     group(...vendors.map((v,k)=>button(v+(k===s.embargo?' · pleite':''),'vendor:'+k,k===s.embargo||k===s.vendor)))+
     (s.purchase?paragraph(s.purchase.qty+' × '+products[s.purchase.product].material+
-      (s.purchase.arrives>s.time?' unterwegs. Lieferung in '+Math.ceil(s.purchase.arrives-s.time)+' s.':' wartet an der Rampe.'))+
+      (s.purchase.arrives>s.time?' unterwegs. Lieferung in '+countdown(s.purchase.arrives-s.time)+' s.':' wartet an der Rampe.'))+
       (s.purchase.arrives<=s.time?link('Anlieferung prüfen','crew'):''):
     group(...quantities.map(n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n,n>limit))))+
     group(button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy'),link('Lager','storage'))+
@@ -328,7 +328,7 @@ function staffPanel(s) {
     choices(['Eintritt','Name','Können','Wartezeit'],staffSort,'staffSort')+
     pager+
     (list.slice(first,first+10).map(({w,i})=>row(personnelFace(w)+'<b>'+w.name+'</b><br><small>'+w.job+' · '+traits[w.trait]+' · '+w.ability+'/5'+
-      (staffSort==='Wartezeit'?' · '+Math.floor(w.agent?.totalWait||0)+' s':'')+'</small>',button('Akte','worker:'+i))).join('')||paragraph('In dieser Abteilung arbeitet noch niemand.'))
+      (staffSort==='Wartezeit'?' · '+Math.floor((w.agent?.totalWait||0)*secondsPerDay)+' s':'')+'</small>',button('Akte','worker:'+i))).join('')||paragraph('In dieser Abteilung arbeitet noch niemand.'))
 }
 function bargainingPanel(s) {
   if(!s.union) return ''
@@ -375,8 +375,8 @@ function workerPanel(s) {
   return '<div class="letter dossier">'+personnelFace(w)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
     paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+'</div>'+
     feedbackPanel(s,w)+
-    (w.pastime?row(activityName(w),Math.floor(s.time-w.idleSince)+' s Leerlauf'):
-      w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor(w.agent.totalWait)+' s'):paragraph(w.sick?'Krankgeschrieben':w.training?'Im Lehrgang':w.onDuty===false?'Schichtfrei':w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':''))+
+    (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
+      w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(w.sick?'Krankgeschrieben':w.training?'Im Lehrgang':w.onDuty===false?'Schichtfrei':w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':''))+
     group(button('In der Halle zeigen','focusWorker',w.onDuty===false),chatButton(s,w),link('Verkehr','overlays'))+
     row('Arbeitsplatz',w.job)+choices(jobs,department(w),'assign')+
     button('Lehrgang · 1 Monat · 16 M','training',w.ability>=5||w.training||s.money<16)+
@@ -410,7 +410,7 @@ function panelText(id,s) {
   if (id.startsWith('press')) return pressPanel(s,+id.slice(-1))
   switch(id) {
     case 'cart':
-      return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+row('Transport',employee(s,2)?.name||'Unbesetzt')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor(s.cart.waits)+' s')+
+      return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+row('Transport',employee(s,2)?.name||'Unbesetzt')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
         paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
         group(button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))+
         machineUpgrades(s,{type:'cart'})
@@ -591,7 +591,7 @@ function updateAlarm(s) {
   }
   panels.classList.add('has-alert')
   band.querySelector('strong').textContent=event?event.kind+(event.kind==='Feuer'?' · Bodenpresse':''):s.strike?'Streik':openCheck?.authority||'Personal fehlt'
-  band.querySelector('span').textContent=event?'Stillstand · noch '+Math.ceil(event.until-s.time)+' s':s.strike?spokesperson(s).name+' wartet':openCheck?'Frist bis '+dateAt(openCheck.due):vacancies
+  band.querySelector('span').textContent=event?'Stillstand · noch '+countdown(event.until-s.time)+' s':s.strike?spokesperson(s).name+' wartet':openCheck?'Frist bis '+dateAt(openCheck.due):vacancies
   const action=band.querySelector('button')
   action.disabled=!!event&&s.money<event.cost
   action.textContent=event?'Soforthilfe · '+mark(event.cost):s.strike?'Verhandeln':openCheck?'Prüfbericht':'Belegschaft'

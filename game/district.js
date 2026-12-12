@@ -272,7 +272,7 @@ function plantPanel(s,p) {
   return intro+info+chain+row(holding(p)?'Restanteile':'Richtpreis',mark(remainingPrice(p)))+
     row('Materialkosten pro Stück',unitMark(final?s.materials[m]:products[m].cost*.56))+
     (final?row('Bearbeitung',unitMark(plantUnitFee(m)))+row('Verkaufspreis',unitMark(s.prices[m])):'')+
-    (p.offer?row('Angebot liegt vor',mark(p.offer.amount)+' · '+Math.ceil(p.offer.reply-s.time)+' s'):
+    (p.offer?row('Angebot liegt vor',mark(p.offer.amount)+' · '+countdown(p.offer.reply-s.time)+' s'):
       '<div class="bid">'+row('Dein Angebot',mark(offerValue))+
       group(...[-50,-10,10,50].map(n=>button((n<0?'−':'+')+Math.abs(n),'adjust:'+n,offerValue+n<10)),button('Richtpreis','ask'))+
       (p.counter?button('Gegenangebot annehmen · '+mark(p.counter),'counterBid',s.money<p.counter):'')+

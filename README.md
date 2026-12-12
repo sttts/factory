@@ -28,7 +28,7 @@ Im November 1950 hast du 200 M in der Kasse. Die Keksfabrik hat 120 Blechdosen b
 4. Unter **Auftrag → Kalkulation** findest du die Vorkalkulation und nach der Lieferung die Abrechnung. Auf der Uhr tickt schon die nächste Lohnzahlung. Ein Klick auf die Münzen führt zum Zahlungskalender.
 5. Über **Forschung** kannst du für 90 M das Biegen und Fügen erlernen. Unter **Auftrag → Angebote** vergleichst du den geschätzten **Gewinn / Monat** oder sortierst nach **Kurze Laufzeit**. Mit **Vormerken** reservierst du den nächsten Auftrag. Lass für den Einkauf und die Löhne noch Geld in der Kasse.
 
-Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach beliebig lange weiterspielen. Die erste Million bringt dich auf die Titelseite. Die Firma wird zahlungsunfähig, wenn du nach drei Monaten im Minus die Kasse nicht wieder ausgleichen kannst.
+Bei 1× dauert ein Monat zwei Minuten, ein Jahr 24 Minuten. Bei 2× dauert der Monat eine Minute und bei 4× noch 30 Sekunden. Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach beliebig lange weiterspielen. Die erste Million bringt dich auf die Titelseite. Die Firma wird zahlungsunfähig, wenn du nach drei Monaten im Minus die Kasse nicht wieder ausgleichen kannst.
 
 ## Vom Dosenfabrikanten zum Industriemagnaten
 
@@ -177,7 +177,7 @@ Der Aufsichtsrat bewertet jedes Quartal. Gewinne bringen 15 Vertrauenspunkte, Ve
 
 Über **Forschung** erreichst du 62 Produkte und zehn technische Verbesserungen. Die [Stammansicht](art/03-spiel/forschungsbaum.png) zeigt 18 Grundlagen. Die Schaltflächen darüber führen zu den weiteren Produktzweigen und zum Gleisanschluss. Gelbe Karten sind verfügbar, grüne bereits erforscht. Kunststofftechnik braucht Mehrfarblack und Biegen und Fügen. Angestellte im Labor verkürzen die Entwicklungszeit. Auch ohne neues Produkt lohnen sich Verbesserungen wie Rollenbahnen, Hebetechnik oder Tourenplanung.
 
-Klicke auf eine Maschine und öffne unter **Ausbau & Forschung** den passenden Forschungsweg. Bei der Bodenpresse führt **Werkzeugbau** zum Ersatzteillager. Das Labor zeigt die fehlenden Schritte mit frühestem Startjahr, Preis und Dauer. Erst **Erforschen** bezahlt den nächsten Schritt. Nach der Forschung kannst du das Lager direkt aus dem Maschinenfenster platzieren. Sobald es fertig ist, dauert eine neue Wartung 3,5 statt 6 Sekunden.
+Klicke auf eine Maschine und öffne unter **Ausbau & Forschung** den passenden Forschungsweg. Bei der Bodenpresse führt **Werkzeugbau** zum Ersatzteillager. Das Labor zeigt die fehlenden Schritte mit frühestem Startjahr, Preis und Dauer. Erst **Erforschen** bezahlt den nächsten Schritt. Nach der Forschung kannst du das Lager direkt aus dem Maschinenfenster platzieren. Sobald es fertig ist, dauert eine neue Wartung bei Normaltempo 14 statt 24 Sekunden.
 
 Für Werkzeugkästen kannst du bei **Maschinen** eine Stanzerei und eine Schweißerei bauen. Lass pro Abteilung ein Bedienfeld frei und stelle zusätzliches Personal ein. Die Stanzerei liefert Gehäuse, die Schweißerei macht daraus Rahmen. **Auftrag → Vorfertigung** zeigt die Bestände. Ein Stern kennzeichnet die Teile, die gerade gebraucht werden. Bei fehlenden Teilen bezahlt die Einkaufsabteilung automatisch den Zulieferer. Schalte den Zukauf ab, um ausschließlich eigene Teile zu verwenden. Das Grundmaterial aus dem Markt brauchst du weiterhin.
 
