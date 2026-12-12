@@ -142,7 +142,7 @@ function updateLanguage() {
   $('#languageName').textContent=languageNames[language]
 
   // Rebuild visible labels in place without pausing, reloading or touching any save slot.
-  for(const element of document.querySelectorAll('header,#tools,.zoom,#world,footer [data-panel=help]')) translateTree(element,true)
+  for(const element of document.querySelectorAll('header,#tools,.zoom,#buildActions,#world,footer [data-panel=help]')) translateTree(element,true)
   $('#audio').textContent=tr(audible?'Ton an':'Ton aus')
   $('#toolcard').lastHTML=null
   panels.layoutKey=null

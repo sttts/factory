@@ -44,6 +44,7 @@ function installTools() {
   toolbar.onclick=e=>{
     const key=e.target.closest('button')?.dataset.tool
     if(!key) return
+    sceneDirty=true
     building=false
     if(toolGroups[key]) {
       activeGroup=key===activeGroup?'':key
@@ -77,12 +78,15 @@ function installTools() {
   world.addEventListener('pointerdown',()=>{activeGroup=''})
   world.oncontextmenu=e=>{
     e.preventDefault()
+    sceneDirty=true
     activeGroup=''
     building=false
   }
 }
 
 function updateTools() {
+  $('#buildActions').hidden=!building
+  $('#turnPiece').hidden=!building||building==='plot'||building==='door'
   const key=activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
   const card=$('#toolcard')
   for(const b of $('#tools').children) {
@@ -112,15 +116,16 @@ function updateTools() {
 let following=null
 function showDistrict(land=false) {
   following=null
-  const base=Math.min(camera.width/1580,camera.height/813)
+  const base=baseScale()
   const zoom=Math.max(.32,Math.min(land?.78:.49,(camera.width-480)/(base*(land?2180:2380))))
-  Object.assign(camera,{u:(land?150:-140)+145/(base*zoom),v:land?-35:318,zoom})
+  const offset=camera.width<760?0:145/(base*zoom)
+  Object.assign(camera,{u:(land?150:-140)+offset,v:land?-35:318,zoom})
 }
 function showSite(id) {
   following=null
   const [x,y]=sites[id].gate
   const [u,v]=id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
-  Object.assign(camera,{u:u+(id?145:0),v:v-(id?80:0),zoom:id?1.18:1})
+  Object.assign(camera,{u:u+(id&&camera.width>=760?145:0),v:v-(id?80:0),zoom:id?1.18:1})
 }
 function visitSite(id) {
   siteIndex=id

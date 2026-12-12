@@ -2,6 +2,7 @@
 
 const $ = selector => document.querySelector(selector)
 const panels=$('#windows')
+const touchLayout=matchMedia('(pointer:coarse), (max-width:760px)')
 function drawIcon(button) {
   const icon=button.querySelector('canvas')
   icon.width=132
@@ -110,6 +111,11 @@ function readTechnology(id) {
 }
 
 function openPanel(id) {
+  // A new dialog must be visible even when the small screen was cleared for construction.
+  if(building&&touchLayout.matches) {
+    building=false
+    updateTools()
+  }
   if(id==='worker') {
     personSerial=state.workers[personIndex]?.serial
     fireSerial=null
@@ -309,12 +315,18 @@ function act(win,action) {
   updateUI(true)
 }
 
+// Avoid invalidating the layout for a clock or balance that has not changed.
+function setLabel(node,text) {
+  if(node.textContent!==text) node.textContent=text
+}
+
 let nextUpdate=0
 function updateUI(force=false) {
+  if(force) sceneDirty=true
   const [u,v]=screenToMap(pointer.x,pointer.y)
   pointer.over=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h)
   const tip=$('#tip')
-  tip.hidden=!pointer.over || !!drag || pointer.x<0 || !!building&&building!=='door'
+  tip.hidden=pointer.touch||!pointer.over || !!drag || pointer.x<0 || !!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   if (state.lost && !document.getElementById('win-lost')) {
     setSpeed(0)
@@ -327,33 +339,37 @@ function updateUI(force=false) {
       deliverPaper()
     }
   }
-  if (!force && performance.now()<nextUpdate) return
-  nextUpdate=performance.now()+95
+  if (!tip.hidden) {
+    setLabel(tip,tr(pointer.over.summary)+'\n'+tr(pointer.over.detail))
+    tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-6,pointer.x+14)+'px'
+    tip.style.top=Math.min(window.innerHeight-tip.offsetHeight-6,pointer.y+world.getBoundingClientRect().top+18)+'px'
+  }
+  if(!force&&speed&&performance.now()<nextUpdate) return
+  nextUpdate=performance.now()+(compactGraphics?160:95)
   updateTools()
   updateAlarm(state)
   arrangeDesk()
   if(!$('#win-hire')) readingPost.delete(state)
   if($('#win-worker')) personIndex=state.workers.findIndex(w=>w.serial===personSerial)
-  if (!tip.hidden) {
-    tip.textContent=tr(pointer.over.summary)+'\n'+tr(pointer.over.detail)
-    tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-6,pointer.x+14)+'px'
-    tip.style.top=Math.min(window.innerHeight-tip.offsetHeight-6,pointer.y+world.getBoundingClientRect().top+18)+'px'
-  }
-  $('#date').textContent=tr(dateAt(state.month))
-  $('#money').textContent=tr(mark(state.money))
+  setLabel($('#date'),tr(dateAt(state.month)))
+  setLabel($('#money'),tr(mark(state.money)))
   const emergency=state.incident?state.incident.kind+' · Soforthilfe am oberen Bildschirmrand':state.strike?'Streik · Verhandeln unter Belegschaft → Schicht & Lohn':''
-  $('#notice').textContent=tr(saveWarning||(building?buildHint():emergency||state.message))
-  $('#notice').title=$('#notice').textContent
-  $('#counter').textContent=state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt')
+  const notice=$('#notice')
+  setLabel(notice,tr(saveWarning||(building?buildHint():emergency||state.message)))
+  if(notice.title!==notice.textContent) notice.title=notice.textContent
+  setLabel($('#counter'),state.job?state.delivered+' / '+state.job.qty+' '+tr(products[state.product].name):tr('Auftrag erfüllt'))
   $('#counter').style.setProperty('--progress',(state.job?state.delivered/state.job.qty*100:100)+'%')
   for (const win of panels.children) refreshPanel(win)
 }
 
 function setSpeed(n) {
+  sceneDirty=true
+  sampleStart=nextPaint=0
   speed=n
   for(const el of document.querySelectorAll('[data-speed]')) el.classList.toggle('active',+el.dataset.speed===speed)
 }
 document.addEventListener('click',e=>{
+  sceneDirty=true
   const btn=e.target.closest('button')
   if (!btn) return
   if (btn.id==='audio') return toggleSound()
@@ -362,31 +378,77 @@ document.addEventListener('click',e=>{
   if (btn.dataset.panel) openPanel(btn.dataset.panel)
   if (btn.dataset.action) act(btn.closest('.window'),btn.dataset.action)
 })
-let drag=null
+let drag=null,pinch=null
+const fingers=new Map()
+function trackPointer(e) {
+  pointer.touch=e.pointerType==='touch'
+  pointer.x=e.offsetX
+  pointer.y=e.offsetY
+  if(!speed) sceneDirty=true
+  if(pointer.touch) fingers.set(e.pointerId,[pointer.x,pointer.y])
+}
+function fingerSpan() {
+  const [[a,b],[x,y]]=fingers.values()
+  return {x:(x+a)/2,y:(y+b)/2,distance:Math.max(1,Math.hypot(x-a,y-b))}
+}
+function releasePointer(e) {
+  fingers.delete(e.pointerId)
+  if(e.pointerType==='touch') pointer.x=pointer.y=-1
+  if(!fingers.size) pinch=null
+  drag=null
+  sceneDirty=true
+}
 world.onpointerdown=e=>{
   following=null
   world.setPointerCapture(e.pointerId)
-  pointer.x=e.offsetX
-  pointer.y=e.offsetY
+  trackPointer(e)
+
+  // A second finger cancels the build stroke. Neither finger may place a tile on release.
+  if(fingers.size>1) {
+    drag=null
+    const {x,y,distance}=fingerSpan()
+    const [u,v]=screenToMap(x,y)
+    pinch={u,v,distance,zoom:camera.zoom}
+    return
+  }
   const start=e.button===0&&strokes.includes(building)?tileUnderPointer():null
-  drag={x:e.clientX,y:e.clientY,u:camera.u,v:camera.v,start}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,u:camera.u,v:camera.v,start}
 }
 world.onpointermove=e=>{
-  pointer.x=e.offsetX
-  pointer.y=e.offsetY
-  if (!drag||drag.start) return
-  camera.u=drag.u-(e.clientX-drag.x)/camera.scale
-  camera.v=drag.v-(e.clientY-drag.y)/camera.scale
+  if(e.pointerType==='touch'&&!fingers.has(e.pointerId)) return
+  trackPointer(e)
+  if(pinch) {
+    if(fingers.size!==2) return
+    const {x,y,distance}=fingerSpan()
+    camera.zoom=Math.max(.32,Math.min(3.2,pinch.zoom*distance/pinch.distance))
+    const scale=baseScale()*camera.zoom
+    camera.u=pinch.u-(x-camera.width/2)/scale
+    camera.v=pinch.v-(y-camera.height/2)/scale
+  } else {
+    if(!drag||drag.id!==e.pointerId||drag.start) return
+    camera.u=drag.u-(e.clientX-drag.x)/camera.scale
+    camera.v=drag.v-(e.clientY-drag.y)/camera.scale
+  }
   clampCamera()
+  projectCamera()
 }
-world.onpointerleave=()=>{pointer.x=pointer.y=-1}
-world.onpointercancel=()=>drag=null
+world.onpointerleave=()=>{
+  if(!fingers.size) {
+    pointer.x=pointer.y=-1
+    sceneDirty=true
+  }
+}
+world.onpointercancel=releasePointer
+world.onlostpointercapture=e=>{
+  if(fingers.has(e.pointerId)||drag?.id===e.pointerId) releasePointer(e)
+}
 world.onpointerup=e=>{
-  if (!drag) return
+  if(pinch||drag?.id!==e.pointerId) return releasePointer(e)
+  fingers.delete(e.pointerId)
   const moved=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)
   pointer.x=e.offsetX
   pointer.y=e.offsetY
-  const single=moved<=5&&e.button===0
+  const single=moved<=(pointer.touch?10:5)&&e.button===0
   const build=building&&(drag.start||single)
   const plan=build&&building!=='plot'&&building!=='door'?proposal():null
   drag=null
@@ -401,17 +463,21 @@ world.onpointerup=e=>{
   else openPanel(id)
 }
 function zoom(factor,x=camera.width/2,y=camera.height/2) {
+  sceneDirty=true
   const old=camera.zoom
   camera.zoom=Math.max(.32,Math.min(3.2,old*factor))
   camera.u+=(x-camera.width/2)/camera.scale*(1-old/camera.zoom)
   camera.v+=(y-camera.height/2)/camera.scale*(1-old/camera.zoom)
   clampCamera()
+  projectCamera()
 }
 world.onwheel=e=>{
   following=null
   e.preventDefault()
   zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)
 }
+$('#turnPiece').onclick=()=>{state.rot=1-state.rot}
+$('#cancelBuild').onclick=()=>{building=false;updateUI(true)}
 $('#plus').onclick=()=>zoom(1.25)
 $('#minus').onclick=()=>zoom(.8)
 $('#center').onclick=()=>{
@@ -420,8 +486,8 @@ $('#center').onclick=()=>{
 }
 const keys=new Set()
 function scrollMap(dt) {
-  if(drag||!dt) return
-  const edge=pointer.x>0&&pointer.y>0&&!building
+  if(drag||pinch||!dt) return
+  const edge=!pointer.touch&&pointer.x>0&&pointer.y>0&&!building
   const x=Number(keys.has('ArrowRight')||edge&&pointer.x>=camera.width-8)-Number(keys.has('ArrowLeft')||edge&&pointer.x<8)
   const y=Number(keys.has('ArrowDown')||edge&&pointer.y>=camera.height-8)-Number(keys.has('ArrowUp')||edge&&pointer.y<8)
   if(following&&(x||y||!state.network.trips.includes(following))) following=null
@@ -442,6 +508,7 @@ window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(e.target===document.getElementById('language')) return
+  sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if (e.key.toLowerCase()==='r') state.rot=1-state.rot
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
@@ -451,6 +518,7 @@ window.addEventListener('keydown',e=>{
   }
 })
 window.addEventListener('resize',fit)
+new ResizeObserver(fit).observe(world)
 for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon.parentElement)
 installTools()
 installLanguages()

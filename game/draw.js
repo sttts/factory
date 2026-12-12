@@ -114,12 +114,46 @@ function randomStream(seed) {
   }
 }
 
-// Cache only a single object's fixed paint. Animated parts and movable objects are drawn separately.
-const layers = new Map()
+// Visiting every factory must leave room for the current view. Count the pixels of the cached canvases.
+const compactGraphics=typeof window!=='undefined'&&(matchMedia('(pointer:coarse)').matches||
+  navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4)
+class SpriteCache extends Map {
+  pixels=0
+  limit=(compactGraphics?12:16)*1024*1024
+
+  get(key) {
+    const canvas=super.get(key)
+    if(canvas) {
+      super.delete(key)
+      super.set(key,canvas)
+    }
+    return canvas
+  }
+  set(key,canvas) {
+    const size=canvas.width*canvas.height
+    if(size>this.limit) return this
+    if(this.has(key)) this.delete(key)
+    while(this.pixels+size>this.limit) this.delete(this.keys().next().value)
+    this.pixels+=size
+    return super.set(key,canvas)
+  }
+  delete(key) {
+    const canvas=super.get(key)
+    if(!canvas) return false
+    this.pixels-=canvas.width*canvas.height
+    canvas.width=0
+    return super.delete(key)
+  }
+  clear() {
+    for(const key of this.keys()) this.delete(key)
+  }
+}
+const layers=new SpriteCache()
 function cached(id,left,top,w,h,draw,scale=1.5) {
   let img = layers.get(id)
   if (!img) {
     const target = ctx
+    if(compactGraphics&&w*h>120000) scale=Math.min(1,scale)
     img = document.createElement('canvas')
     img.width = Math.ceil(w*scale)
     img.height = Math.ceil(h*scale)

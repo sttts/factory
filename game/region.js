@@ -1,13 +1,16 @@
 'use strict'
 
 // The wider district shares the yard's projection and the two public roads.
-function regionTerrain(s) {
+const groundWidth=1200,groundTop=-576,groundBottom=960
+function regionTerrain() {
   const u=camera.u-camera.width/(2*camera.scale)
   const v=camera.v-camera.height/(2*camera.scale)
   const endU=2*camera.u-u,endV=2*camera.v-v
-  if(u> -1740&&endU<1740&&v> -705&&endV<1400) return
+  const margin=1/camera.scale
+  if(u> -groundWidth+margin&&endU<groundWidth-margin&&v>groundTop+margin&&endV<groundBottom-margin) return
   const w=dx*10,h=dy*10
   for(let i=Math.floor(u/w);i*w<endU;i++) for(let j=Math.floor(v/h);j*h<endV;j++) {
+    if(i*w> -groundWidth+margin&&(i+1)*w<groundWidth-margin&&j*h>groundTop+margin&&(j+1)*h<groundBottom-margin) continue
     local(i*w,j*h,()=>cached('field',0,0,w+.8,h+.8,()=>{
       const random=randomStream(4711)
       rect(0,0,w+1,h+1,'#aac94f',null)
@@ -24,8 +27,8 @@ function regionTerrain(s) {
   tile(-130,15,0,260,3,'#757783','#ded6ad',4)
   tile(16,-130,0,3,260,'#757783','#ded6ad',4)
   for(let i=-120;i<=120;i+=2) {
-    tile(i,16.45,.01,1,.1,'#fff4cb',null)
-    tile(17.45,i,.01,.1,1,'#fff4cb',null)
+    if(inDistrictView(i,16.45,64)) tile(i,16.45,.01,1,.1,'#fff4cb',null)
+    if(inDistrictView(17.45,i,64)) tile(17.45,i,.01,.1,1,'#fff4cb',null)
   }
 }
 
@@ -101,7 +104,8 @@ function worksBuilding(site,level) {
 function drawPlant(s,p,x,y) {
   const site=sites[p.id]
   at(x,y,0,()=>cached('works-'+p.id+'-'+p.level,-188,-184,440,440,()=>worksBuilding(site,p.level)))
-  worksAnnex(s,p,x,y)
+  if(p.id===3) worksAnnex(s,p,x,y)
+  else at(x,y,0,()=>cached('roof-'+p.id,-112,-221,258,245,()=>worksAnnex(s,p,0,0)))
   if(p.open) for(let j=0;j<p.level;j++) {
     at(x+4.49-j*.94,y+.5,5.3,()=>{
       for(let i=0;i<8;i++) {
@@ -189,6 +193,7 @@ function plantGate(s,p,x,y,sky,enqueue) {
   const target='site:'+p.id
   for(const point of [left,right]) {
     const u=x+point[0],v=y+point[1],garden=point===left
+    if(!inDistrictView(u,v,186)) continue
     const depth=length===3&&p.id!==9?Math.max(u+v,x+y+13.05):u+v
     const start=u-length/2,end=v+length*.49
     tile(start,v-length*.5,0,length,length,'#dbc9a0','#866242',1.8)
@@ -228,6 +233,7 @@ function worksGround(x,y,id,season,enqueue) {
   // A staggered tree line sits behind the roofs. Planting varies between neighbouring works.
   for(const [a,b,size] of [[-.94,1,190],[1.3,-1.7,136],[5.3,-2.5,199],[9.2,-1.4,162],[11.45,-1.13,142]]) {
     const w=size+Math.sin(id*a)*28
+    if(!inDistrictView(x+a,y+b,w)) continue
     at(x+a,y+b,0,()=>oval(18,6,w*.34,w*.14,'#48382e36',null))
     enqueue(x+y-2,()=>districtTree(x+a,y+b,w,season))
   }
@@ -242,10 +248,10 @@ function drawRegion(s,enqueue,sky) {
       if(p.id===9) {
         tile(x-.35,18,.005,5.75,5.98,'#d7c8aa','#a59074',2)
         tile(x+1.6,18,.01,2,1.2,'#8a8b8c','#fff0bd',2)
-        enqueue(x+y+5,()=>drawShipyard(s,p,x,y))
+        if(inDistrictView(x+2.6,y+2,300)) enqueue(x+y+5,()=>drawShipyard(s,p,x,y))
       } else {
         worksGround(x,y,p.id,sky.season,enqueue)
-        enqueue(x+y+13,()=>drawWorkshop(s,p,x,y))
+        if(inDistrictView(x+5,y+4,430)) enqueue(x+y+13,()=>drawWorkshop(s,p,x,y))
       }
       plantGate(s,p,x,y,sky,enqueue)
       continue
@@ -260,7 +266,7 @@ function drawRegion(s,enqueue,sky) {
   routeTrail(s)
   for(const t of s.network.trips) {
     const pose=tripPose(t)
-    enqueue(pose.x+pose.y,()=>freightCar(s,t,pose))
+    if(inDistrictView(pose.x,pose.y,180)) enqueue(pose.x+pose.y,()=>freightCar(s,t,pose))
   }
 }
 
@@ -672,9 +678,11 @@ function drawWorkshop(s,p,x,y) {
     person(site.look,3.8,2.33,t,-1,busy?'work':'idle',0,stroke)
     // Trolley on the overhead rail brings a fixture to the moving workpiece.
     const hook=4.3+2.35*progress
-    for(const a of [3.64,8.43]) block(a,2.22,0,.18,.18,2.94,darkSteel)
-    block(3.44,2.15,2.86,5.55,.34,.2,gold)
-    for(let i=0;i<12;i++) block(3.49+i*.46,2.49,2.88,.18,.025,.16,darkSteel,ink,.6)
+    cached('gantry',30,-24,277,311,()=>{
+      for(const a of [3.64,8.43]) block(a,2.22,0,.18,.18,2.94,darkSteel)
+      block(3.44,2.15,2.86,5.55,.34,.2,gold)
+      for(let i=0;i<12;i++) block(3.49+i*.46,2.49,2.88,.18,.025,.16,darkSteel,ink,.6)
+    })
     block(hook-.15,2.075,2.79,.49,.5,.38,color)
     const drop=site.product===13?2.45:1.75+stroke*.59
     line([...iso(hook,2.48,2.79),...iso(hook,2.48,drop)],ink,2.7)

@@ -455,7 +455,7 @@ function arrangeDesk() {
       if(win.style.left) {
         win.style.left=Math.max(0,Math.min(area.clientWidth-win.offsetWidth,win.offsetLeft))+'px'
         win.style.top=Math.max(0,Math.min(area.clientHeight-win.offsetHeight,win.offsetTop))+'px'
-      } else win.style.right=right+'px'
+      } else win.style.right=(area.clientWidth<=650?(area.clientWidth-win.offsetWidth)/2:right)+'px'
       right+=win.offsetWidth+9
     }
   }

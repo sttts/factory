@@ -5,9 +5,9 @@ function terrain() {
   const grass = ['#a4c852','#b7d85d','#aac947','#a8ca55']
   const pavement = ['#e3cfad','#e8d7ba','#e3d2bc','#e1ceb3']
   const hall = ['#f7e9ca','#f9e9cc','#f7edd6','#f9edd8']
-  for(let x=-32;x<44;x++) for(let y=-32;y<44;y++) {
+  for(let x=-28;x<36;x++) for(let y=-28;y<36;y++) {
     const [u,v] = iso(x,y)
-    if (Math.abs(u)>1920 || v < -850 || v>1560) continue
+    if (Math.abs(u)>groundWidth+dx || v<groundTop-unit || v>groundBottom) continue
     const road = (y>=15 && y<18) || (x>=16 && x<19)
     const indoor = x>=0 && x<13 && y>=0 && y<10
     const yard = x>=-6 && x<16 && y>=-1 && y<15
@@ -158,6 +158,9 @@ function partition(first,end,opening) {
 }
 
 function crate(x,y,z=0,size=.94) {
+  at(x,y,z,()=>cached('crate-'+size,-43,-45,86,94,()=>crateBody(0,0,0,size),2))
+}
+function crateBody(x,y,z,size) {
   block(x,y,z,size,size,size*.89,wood)
   const a=size*48
   for(const side of [1,-1]) face(side===1?x:x+size,y+size,z+size*.89,side,() => {

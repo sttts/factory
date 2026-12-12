@@ -21,6 +21,8 @@ Schicht|Shift|Service|Turno|Turno|シフト|班次
 Werk Blechstadt|Blechstadt works|Usine de Blechstadt|Fabbrica di Blechstadt|Fábrica de Blechstadt|ブレヒシュタット工場|布莱希施塔特工厂
 Bauleiste|Building tools|Barre de construction|Strumenti di costruzione|Herramientas de construcción|建設ツール|建造工具栏
 Vergrößern|Zoom in|Zoom avant|Ingrandisci|Acercar|拡大|放大
+Zum Bauen antippen|Tap to build|Toucher pour construire|Tocca per costruire|Toca para construir|タップで建設|轻触建造
+Drehen|Rotate|Tourner|Ruota|Girar|回転|旋转
 Zum Werk|Center on factory|Centrer sur l’usine|Centra sulla fabbrica|Centrar en la fábrica|工場に戻る|回到工厂
 Verkleinern|Zoom out|Zoom arrière|Riduci|Alejar|縮小|缩小
 Ton aus|Sound off|Son coupé|Audio spento|Sin sonido|サウンド オフ|声音关

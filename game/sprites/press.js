@@ -154,6 +154,9 @@ function tin(x,y,z,painted=true,r=13) {
 }
 
 function bench(x,y) {
+  at(x,y,0,()=>cached('packing-table',-53,-44,154,133,()=>tableBody(0,0),2))
+}
+function tableBody(x,y) {
   shade(x,y,2,1)
   for(const u of [.1,1.76]) for(const v of [.05,.82]) block(x+u,y+v,0,.14,.14,.74,wood)
   block(x,y,.72,2,1,.13,wood)

@@ -15,7 +15,7 @@ for (const name of ['linde','laster','limousine','busch','schuppen','pritsche','
   const img = new Image()
   img.src = 'game/sprites/'+name+'.png'
   assets[name] = img
-  img.onload=()=>layers.delete('surroundings')
+  img.onload=()=>{sceneDirty=true}
 }
 function sprite(name,x,y,width,base=1) {
   const img=assets[name]
@@ -59,7 +59,7 @@ function districtTree(x,y,w,season) {
 // Ground shadows stay underneath the traffic. Each crown is drawn at the depth of its trunk.
 function surroundings(s) {
   for(const [x,y,w] of trees) {
-    if(!plotClear(s,x,y)) continue
+    if(!inDistrictView(x,y,w*.4)||!plotClear(s,x,y)) continue
     at(x,y,0,()=>{
       oval(18,9,w*.31,w*.14,'#41372537',null)
       oval(1,2,w*.15,w*.055,'#42362e52',null)
@@ -72,18 +72,74 @@ function surroundings(s) {
   }
 
   for(const [x,y,size] of [[-5.3,6.6,94],[-5.58,8,66],[-4.8,9.43,108],[14,1,71],[14,2,88],[13,-1,88],[3,-4,111]]) {
-    if(plotClear(s,x,y)) sprite('busch',x,y,size,.91)
+    if(inDistrictView(x,y,size)&&plotClear(s,x,y)) sprite('busch',x,y,size,.91)
   }
 }
 
-// Scale the scene in CSS pixels. Device resolution changes neither the camera nor simulation time.
+// The canvas budget affects paint only. Hit testing and the camera stay in CSS pixels.
+const displayModes=[
+  {fps:60,ratio:2,pixels:3200000},
+  {fps:30,ratio:1.75,pixels:1650000},
+  {fps:20,ratio:1.25,pixels:610000}
+]
+const bestMode=compactGraphics?1:0
+let mode=bestMode,sceneDirty=true,resizePending=false
+let nextPaint=0,lastPaint=0,paintTime=0,samples=0,sampleStart=0
+function sizeCanvas() {
+  const {width,height}=camera
+  const limit=displayModes[mode]
+  const ratio=Math.min(window.devicePixelRatio||1,limit.ratio,Math.sqrt(limit.pixels/(width*height)),4096/width,4096/height)
+  const w=Math.max(1,Math.floor(width*ratio)),h=Math.max(1,Math.floor(height*ratio))
+  if(world.width!==w||world.height!==h) {
+    world.width=w
+    world.height=h
+  }
+  resizePending=false
+  sceneDirty=true
+}
+function baseScale() {
+  // A portrait phone opens on the production floor. Pinching out still reaches the whole district.
+  const {width,height}=camera
+  return Math.max(Math.min(width/1580,height/813),Math.min(width/730,height/610,.61))
+}
+function projectCamera() {
+  const c=camera
+  c.scale=baseScale()*c.zoom
+  c.x=c.width/2-c.u*c.scale
+  c.y=c.height/2-c.v*c.scale
+}
 function fit() {
-  const bounds = world.getBoundingClientRect()
-  const ratio = Math.min(2,window.devicePixelRatio || 1)
+  const bounds=world.getBoundingClientRect()
+  if(!bounds.width||!bounds.height) return
   camera.width=bounds.width
   camera.height=bounds.height
-  world.width=Math.round(camera.width*ratio)
-  world.height=Math.round(camera.height*ratio)
+  projectCamera()
+  sizeCanvas()
+}
+
+// Average several seconds of real presentation intervals as well as work on the main thread.
+function measurePaint(now,cost) {
+  if(!sampleStart||now-lastPaint>500) {
+    sampleStart=now
+    samples=paintTime=0
+  } else {
+    samples++
+    paintTime+=cost
+  }
+  lastPaint=now
+  const span=now-sampleStart
+  if(span<1800) return
+  const budget=1000/displayModes[mode].fps
+  const costPerFrame=paintTime/samples
+  const slow=span/samples>budget*1.3||costPerFrame>budget*.9
+
+  // Step down quickly. Before increasing resolution, allow time and headroom for the extra work.
+  if(!slow&&mode>bestMode&&span<6500) return
+  sampleStart=0
+  if(slow&&mode<displayModes.length-1) mode++
+  else if(!slow&&mode>bestMode&&costPerFrame<.42*(1000/displayModes[mode-1].fps)) mode--
+  else return
+  resizePending=true
 }
 function screenToMap(u,v) {
   const {x,y,scale}=camera
@@ -108,7 +164,6 @@ function pressHit(s,p,i) {
     p.state+' · Ausgabe '+p.buffer+'/'+capacity+(p.buffer===capacity&&s.cart.stopped?' · Durchgang blockiert':''))
 }
 
-// Keep independent sprites in a single depth queue. Taller objects are sorted by their footprint.
 function paintWorker(s,w,index,x,y) {
   const a=w.agent
   const task=atStation(a)?a.activity:a.wait?'wait':'walk'
@@ -139,41 +194,65 @@ function paintWorker(s,w,index,x,y) {
   if(s.workers.length<=60||cargo||w.post>=0) person(w.look,x+offset,y,s.time,a.face,pose,stride,reach,0,variant,modern,cargo,back)
   else {
     // At large headcounts cache the character's gait rather than painting each limb thousands of times.
-    const phase=Math.floor((pose==='walk'?stride:s.time*3)*6/Math.PI)%12
-    const key=['actor',w.look,a.face,pose,phase,variant,modern].join('-')
+    const phase=pose==='idle'?Math.floor(s.time*3)%3*4:Math.floor((pose==='walk'?stride:s.time*3)*6/Math.PI)%12
+    const mirror=pose==='idle'||pose==='walk'
+    const facing=mirror?1:a.face
+    const key=['actor',w.look,facing,pose,phase,variant,modern,back].join('-')
+
     // Keep a bounded set across shifts, decades and changes of uniform.
     actorFrames.delete(key)
     actorFrames.add(key)
-    if(actorFrames.size>1024) {
+    if(actorFrames.size>(compactGraphics?224:384)) {
       const oldest=actorFrames.values().next().value
       actorFrames.delete(oldest)
       layers.delete(oldest)
     }
     const angle=phase*Math.PI/6
-    at(x+offset,y,0,()=>cached(key,-38,-106,82,120,
-      ()=>person(w.look,0,0,angle/3,a.face,pose,angle,.5+.46*Math.sin(angle),0,variant,modern),1))
+    at(x+offset,y,0,()=>{
+      if(mirror) ctx.scale(a.face,1)
+      cached(key,-38,-106,82,120,
+        ()=>person(w.look,0,0,angle/3,facing,pose,angle,.5+.46*Math.sin(angle),0,variant,modern,null,back),1)
+    })
   }
   hitBox('worker:'+index,x+offset,y,pose==='cot'?-.29:-.04,pose==='cot'?67:34,pose==='cot'?60:72,w.name,
     atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task)
 }
 
-let scenery=-1
+// Keep the depth queue shared, but do not build a whole factory behind a distant camera.
 function drawFactory(s) {
-  const t=s.time
   const items=[]
   const enqueue=(depth,draw)=>items.push({depth,draw})
   const sky=factoryWeather(s)
-  regionTerrain(s)
-  cached('ground',-1860,-800,3720,2300,terrain,1)
+  const halfW=camera.width/(2*camera.scale),halfH=camera.height/(2*camera.scale)
+  const near=(width,top,bottom)=>Math.abs(camera.u)<=halfW+width&&camera.v>=top-halfH&&camera.v<=bottom+halfH
+  regionTerrain()
+  if(near(groundWidth,groundTop,groundBottom)) {
+    cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
+  }
   seasonalGround(sky)
   drawRegion(s,enqueue,sky)
   drawRail(s,enqueue,sky.season)
   drawHarbor(s,enqueue,sky.season)
-  if(scenery!==s.revision) {
-    layers.delete('surroundings')
-    scenery=s.revision
+  surroundings(s)
+  traffic(s.time,year(s),enqueue)
+  for(const [x,y,w] of trees) {
+    if(inDistrictView(x,y,w)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
   }
-  cached('surroundings',-1850,-780,3700,2280,()=>surroundings(s),1)
+  const onsite=near(1300,-850,1120)
+  if(onsite) drawYard(s,enqueue,sky)
+  items.sort((a,b)=>a.depth-b.depth)
+  for(const item of items) item.draw()
+  if(onsite) incidents(s)
+  paintWeather(s,sky)
+  if(onsite&&building!=='buffer') conversation(s)
+  if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
+  if(building) plotPreview(s)
+}
+
+// Only sprites behind the factory's back walls belong to the rear layer.
+function depthAt(x,y) {return x+y-((x<0||y<0)&&x<16&&y<15?34:0)}
+function drawYard(s,enqueue,sky) {
+  const t=s.time
   infrastructure(s)
   if(document.getElementById('win-worker')) {
     for(const [x,y] of plannedWalk(s,s.workers[personIndex])) {
@@ -181,24 +260,15 @@ function drawFactory(s) {
     }
   }
 
-  // Only sprites behind the factory's back walls belong to the rear layer.
-  const depthAt=(x,y)=>x+y-((x<0||y<0)&&x<16&&y<15?34:0)
   stockPile(s,enqueue,depthAt)
-  if(assets.linde.naturalWidth) for(const [x,y,w] of trees) {
-    if(!plotClear(s,x,y)) continue
-    const [u,v]=iso(x,y)
-    if(Math.abs(u-camera.u)>camera.width/(2*camera.scale)+w/2||Math.abs(v-camera.v)>camera.height/(2*camera.scale)+w) continue
-    enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
-  }
   const {capital,gift,tier}=officeStatus(s)
   yardEdges(enqueue,fenceGrade(capital),t)
-  traffic(t,year(s),enqueue)
-  enqueue(-33,()=>{
+  if(inDistrictView(-3.1,4,270)) enqueue(-33,()=>{
     shade(-5,3,4,2)
     sprite('schuppen',-3.1,4,440,.76)
     hitBox('storage',-3.1,4,-.68,217,134,'Lagerschuppen',s.stock[s.product]+' × '+products[s.product].material)
   })
-  enqueue(-31,()=>chimney(t,year(s),s.presses.some(p=>p.state==='Läuft')))
+  if(inDistrictView(-2,1,388)) enqueue(-31,()=>chimney(t,year(s),s.presses.some(p=>p.state==='Läuft')))
   enqueue(-1,()=>{
     ctx.save()
     if(building||s.parcels.length&&camera.v<20) ctx.globalAlpha=.42
@@ -207,6 +277,7 @@ function drawFactory(s) {
     ctx.restore()
   })
   for (const [i,p] of s.presses.entries()) {
+    if(!inDistrictView(p.x+1,p.y+1,185)) continue
     shade(p.x,p.y,2,2)
     enqueue(p.x+p.y+2.6,()=>{
       if(p.removed) {
@@ -272,12 +343,13 @@ function drawFactory(s) {
   parkDirectorCar(s,capital,sky,enqueue)
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
-  enqueue(11.9,()=>{
+  if(inDistrictView(7.4,1.4,240)) enqueue(11.9,()=>{
     office(t,tier,year(s))
     hitBox('office',7.4,1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(capital)+' Firmenvermögen')
   })
   for(let i=0;i<2;i++) {
     const x=7+i*3
+    if(!inDistrictView(x+1,5,158)) continue
     enqueue(x+6.5,()=>{
       bench(x,5)
       packingBench(s,i,x)
@@ -318,19 +390,12 @@ function drawFactory(s) {
     hitBox('order',lift.x,lift.y,-.35,130,110,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',s.lift.load+' Stück auf der Gabel')
   })
   for(const [i,o] of s.objects.entries()) {
-    enqueue(depthAt(o.x,o.y)+(o.w+o.d)/2,()=>equipment(s,i,o))
+    if(inDistrictView(o.x+o.w/2,o.y+o.d/2,232)) enqueue(depthAt(o.x,o.y)+(o.w+o.d)/2,()=>equipment(s,i,o))
   }
   if(s.incident?.kind==='Feuer') {
     const age=t-s.incident.until+24
     enqueue(20+Math.max(0,5-age)**2*.66,()=>fireEngine(s))
   }
-  items.sort((a,b)=>a.depth-b.depth)
-  for(const item of items) item.draw()
-  incidents(s)
-  paintWeather(s,sky)
-  if(building!=='buffer') conversation(s)
-  if(selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
-  if (building) plotPreview(s)
 }
 
 function drawDoorSites(s) {
@@ -350,11 +415,9 @@ function drawDoorSites(s) {
 let speed=1, last=0, remaining=0
 function render(s,now=performance.now()) {
   const c=camera
-  c.scale=Math.min(c.width/1580,c.height/813)*c.zoom
-  c.x=c.width/2-c.u*c.scale
-  c.y=c.height/2-c.v*c.scale
+  projectCamera()
   const ratio=world.width/c.width
-  setup(world.getContext('2d'))
+  setup(world.getContext('2d',{alpha:false}))
   ctx.setTransform(1,0,0,1,0,0)
   ctx.clearRect(0,0,world.width,world.height)
   ctx.setTransform(c.scale*ratio,0,0,c.scale*ratio,c.x*ratio,c.y*ratio)
@@ -364,18 +427,30 @@ function render(s,now=performance.now()) {
 }
 
 function frame(now) {
-  const elapsed=Math.min(.25,(now-last)/1000)
+  const elapsed=Math.max(0,Math.min(.25,(now-last)/1000))
   last=now
-  if (!document.hidden) {
+  if(!document.hidden) {
+    const start=performance.now()
+    const {u,v}=camera
     scrollMap(elapsed)
     remaining+=elapsed*speed
-    while (remaining>=step) {
+    while(remaining>=step) {
       tick(state)
       remaining-=step
     }
-    render(state,now)
-    soundFrame(state)
-    updateUI()
+
+    // Pausing stops the expensive world pass. Receipts still animate on their own canvas.
+    const changed=sceneDirty||!speed&&(u!==camera.u||v!==camera.v)
+    if(changed||speed&&now>=nextPaint-1) {
+      if(resizePending) sizeCanvas()
+      sceneDirty=false
+      const interval=1000/displayModes[mode].fps
+      nextPaint=(!changed&&now-nextPaint<interval?nextPaint:now)+interval
+      render(state,now)
+      soundFrame(state)
+      updateUI()
+      if(speed) measurePaint(now,performance.now()-start)
+    } else if(!speed&&!paymentCanvas.hidden) drawPayments(state,now)
   }
   requestAnimationFrame(frame)
 }

@@ -38,6 +38,12 @@ function proposal() {
   return plan
 }
 function buildHint() {
+  if(touchLayout.matches&&pointer.x<0) {
+    if(building==='plot') return 'Grundstück anklicken · Kaufpreis '+mark(plotPrice(state))
+    if(building==='door') return 'Durchgang bauen'
+    const [label,price]=buildables[building]
+    return label+' · '+mark(price)+' · '+(strokes.includes(building)?'Ziehen zum Bauen':'Zum Bauen antippen')
+  }
   if (building==='plot') return 'Grundstück anklicken · Kaufpreis '+mark(plotPrice(state))+' · Esc beendet'
   if (building==='door') return 'Freien Durchgang anklicken · Esc beendet'
   const {cost,cells,issue}=proposal()
@@ -82,8 +88,9 @@ function plotPreview(s) {
     })
   } else if (building==='door') drawDoorSites(s)
   else {
-    const {cells,issue}=proposal()
     if(building==='buffer') drawRackSites(s,rackTarget)
+    if(touchLayout.matches&&pointer.x<0) return
+    const {cells,issue}=proposal()
     for(const o of cells) {
       tile(o.x,o.y,.08,o.w,o.d,issue?'#ff473fb0':'#44efc8b0',ink,2)
       if(!issue&&o.type==='buffer') {
@@ -100,9 +107,13 @@ function plotPreview(s) {
 }
 
 function infrastructure(s) {
+  // Adjacent hall tiles share a wall. Index them once instead of searching the whole yard per edge.
+  const hall=new Set()
+  for(const o of s.objects) if(o.type==='hall') hall.add(cell(o.x,o.y))
+  const connected=(x,y)=>x>=0&&x<13&&y>=0&&y<10||hall.has(cell(x,y))
   for(const [i,o] of s.objects.entries()) {
     const {x,y,w,d,type}=o
-    if(!['path','road','hall','dock'].includes(type)) continue
+    if(!['path','road','hall','dock'].includes(type)||!inDistrictView(x+w/2,y+d/2,145)) continue
     tile(x,y,.005,w,d,{path:'#f1ba52',road:'#636574',hall:'#fae9bb',dock:'#7c8f99'}[type])
     if(type==='dock') {
       block(x,y,0,w,d,.18,steel)
@@ -113,7 +124,6 @@ function infrastructure(s) {
     }
     if(type==='road') tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
     if(type==='hall') {
-      const connected=(a,b)=>a>=0&&a<13&&b>=0&&b<10||s.objects.some(p=>p.type==='hall'&&onMap(p,a,b))
       if(!connected(x-1,y)) wall(x,y,1,-1,1.52,false)
       if(!connected(x,y-1)) wall(x,y,1,1,1.52,false)
     }

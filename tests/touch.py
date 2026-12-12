@@ -1,0 +1,117 @@
+"""Exercise the packed game at phone and tablet sizes, including actual two-finger input in Chromium."""
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+
+root = Path(__file__).resolve().parents[1]
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
+                                device_scale_factor=3, locale='de-DE')
+        page.set_default_timeout(7000)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto((root / 'dist/Factory.html').as_uri(), timeout=30000)
+        page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
+        js = page.evaluate
+
+        def tap(selector):
+            page.locator(selector).tap()
+
+        tap('[data-speed="0"]')
+        js('state=startShift();for(let i=0;i<600;i++)tick(state);render(state);updateUI(true)')
+        page.wait_for_function('!sceneDirty')
+        assert js('speed===0 && camera.scale>.46 && world.width*world.height<=1650000')
+        assert js('layers.pixels<=layers.limit && layers.limit===12*1024*1024')
+        assert js("Object.values(assets).reduce((n,a)=>n+a.naturalWidth*a.naturalHeight,0)<7000000")
+
+        def resize(w, h):
+            page.set_viewport_size({'width': w, 'height': h})
+            page.wait_for_function('camera.width===innerWidth && camera.height===world.getBoundingClientRect().height && !sceneDirty')
+
+        # Count actual world draws, independently of the animation loop and coin canvas.
+        js("""window.paints=0
+              const originalPaint=drawFactory
+              drawFactory=s=>{paints++;originalPaint(s)};void 0""")
+        page.wait_for_timeout(300)
+        assert js('paints===0'), js('paints')
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            page.screenshot(path=root / 'art/03-spiel/telefon.png', scale='css')
+            resize(1024, 768)
+            page.screenshot(path=root / 'art/03-spiel/tablet.png', scale='css')
+            resize(390, 844)
+        tap('header [data-panel=lab]')
+        assert js("""()=>{
+            const tree=document.querySelector('.tree').getBoundingClientRect()
+            return tree.left>=0 && tree.right<=innerWidth
+        }""")
+        tap('#win-lab [data-action=close]')
+        tap('[data-tool=machines]')
+        tap('[data-choice=bench]')
+        tap('#turnPiece')
+        assert js("building==='bench' && state.rot===1")
+        tap('#cancelBuild')
+        assert js('!building && !state.objects.length')
+        tap('[data-tool=ways]')
+        tap('[data-choice=fence]')
+
+        # Use browser touch dispatch so real capture, cancellation and synthetic mouse events run.
+        if engine.name == 'chromium':
+            cdp = page.context.new_cdp_session(page)
+
+            def touch(event, points):
+                cdp.send('Input.dispatchTouchEvent', {
+                    'type': event, 'touchPoints': [dict(x=x, y=y, id=i+1) for i, (x, y) in enumerate(points)]
+                })
+
+            touch('touchStart', [(130, 430)])
+            touch('touchStart', [(130, 430), (250, 430)])
+            touch('touchMove', [(88, 440), (328, 440)])
+            touch('touchEnd', [])
+            page.wait_for_function('fingers.size===0 && !sceneDirty')
+            assert js("Math.abs(camera.zoom-2)<.05 && !state.objects.length && !drag && !pinch")
+            assert js("Math.abs(screenToMap(208,440-world.getBoundingClientRect().top)[0]+5/baseScale())<2")
+            tap('#center')
+            page.wait_for_function('camera.zoom===1 && !sceneDirty')
+            positions = js("""()=>[[5.5,9.5],[7.5,9.5]].map(([x,y])=>{
+                const [u,v]=iso(x,y),r=world.getBoundingClientRect()
+                return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+            })""")
+            touch('touchStart', positions[:1])
+            touch('touchMove', positions[1:])
+            touch('touchEnd', [])
+            assert js("count(state,'fence')===3 && state.money===191"), js('[state.money,state.objects]')
+        tap('#cancelBuild')
+
+        # Check both orientations, including the smallest phone, with every translation.
+        for w, h in [(320, 480), (320, 568), (568, 320), (844, 390), (768, 1024), (1024, 768), (390, 844)]:
+            resize(w, h)
+            for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+                page.locator('#language').select_option(code)
+                assert js("""()=>{
+                    const bar=document.querySelector('header')
+                    const footer=document.querySelector('footer')
+                    const keys=[...bar.querySelectorAll('button')]
+                    return bar.scrollWidth<=innerWidth+1&&footer.scrollWidth<=innerWidth+1&&
+                      keys.every(k=>{
+                        const r=k.getBoundingClientRect()
+                        return r.left>=-1&&r.right<=innerWidth+1&&r.height>=32&&r.width>=30&&
+                          document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('button')===k
+                      })
+                }"""), (engine.name, w, code)
+            tap('header [data-panel=crew]')
+            tap('#win-crew [data-action=close]')
+            tap('[data-speed="2"]')
+            assert js('speed===2')
+            tap('[data-speed="0"]')
+        assert not errors, errors[:2]
+        print(engine.name, 'touch OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)

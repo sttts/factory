@@ -54,7 +54,8 @@ function enterGame(next,session,tempo) {
   building=false
   overlay=session?.overlay??'Keine'
   staffPage=0
-  selected=marketIndex=following=drag=null
+  fingers.clear()
+  selected=marketIndex=following=drag=pinch=null
   layers.clear()
   savedMonth=state.month
   bookmarkPaper(session?.unreadExtra??null)

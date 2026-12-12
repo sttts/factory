@@ -227,7 +227,8 @@ function drawHarbor(s,enqueue,season) {
   const t=s.time
   const [x,y]=unproject(camera.u,camera.v)
   const span=(camera.width/dx+camera.height/dy)/(4*camera.scale)
-  if(x-span>7||y+span<20||y-span>39) return
+  // The eastern end of the quay is at (4, 23.61). Skip the water, reflections and cranes together.
+  if(x-span>7||y+span<20||y-span>39||camera.u-camera.width/(2*camera.scale)>-19.3*dx) return
   harborSurface(s)
 
   // The tug also visits the open part of the channel well beyond the shipyard.
