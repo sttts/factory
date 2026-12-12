@@ -2,6 +2,12 @@
 
 const $ = selector => document.querySelector(selector)
 const panels=$('#windows')
+
+// Touch browsers keep :active after a tap. Only protect the button until the pointer is released.
+let pressedPanel=null
+panels.addEventListener('pointerdown',e=>{pressedPanel=e.target.closest('.window button')?.closest('.window')},true)
+for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,()=>{pressedPanel=null})
+
 function drawIcon(button) {
   const icon=button.querySelector('canvas')
   icon.width=132

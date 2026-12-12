@@ -629,7 +629,7 @@ function updateAlarm(s) {
   }
 }
 function refreshPanel(win) {
-  if(win.classList.contains('stowed')||win.querySelector('button:active')) return
+  if(win.classList.contains('stowed')||win===pressedPanel) return
   const route=win.upgradeGoal===undefined?'':upgradePath(state,win.upgradeGoal)
   const text=route+panelText(win.dataset.kind,state)
   if(text===win.lastText) return
