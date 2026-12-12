@@ -106,6 +106,9 @@ function businessItems(s,entries=orderEntries(s)) {
     const {left,duration}=dealTiming(s,end,start)
     timed(key,title,detail,panel,left,duration,id)
   }
+  const next=(key,title,detail,panel,id)=>{
+    items.push({key,title,detail,panel,id,left:null,duration:null,ready:true})
+  }
   const product=job=>job.qty+' × '+products[job.product].name
   const material=(qty,id)=>qty+' × '+products[id].material
   const n=s.network,a=n.auction,v=s.visit
@@ -113,16 +116,29 @@ function businessItems(s,entries=orderEntries(s)) {
   // Keep active negotiations ahead of standing offers. A seller's counteroffer has no expiry.
   if(a) add('auction','Bieterrennen',(a.leader?'Überboten':'Führend')+' · '+mark(a.price)+' · '+addresses[a.id].town,
     'land',a.ends,a.ends-bidWindow,a.id)
-  if(v) {
-    const title=v.stage==='back'?'Rückfahrt':v.stage==='meeting'&&!v.result?'Verhandeln':'Geschäftsbesuch'
-    const detail=visitRoles[v.kind]+' · '+sites[v.id].name
-    if(v.stage==='meeting') add('visit',title,detail,'visit')
-    else timed('visit',title,detail,'visit',v.trip.total-v.elapsed,v.trip.total)
+
+  // Keep the plot accessible through the award and construction, then hand over the operating plant.
+  for(const [key,title] of Object.entries(n.land||{})) {
+    const id=Number(key),town=addresses[id].town
+    if(title.plan) {
+      const {start,opening}=title.plan
+      items.push({key:'lot:'+id,id,panel:'land',title:'Im Bau',detail:town,filling:true,...dealTiming(s,opening*MONTH,start)})
+    } else if(title.showResult) {
+      const owned=siteOwned(s,title.owner)
+      next('lot:'+id,owned?'Werk bauen':'Zuschlag',owned?town:town+' · '+sites[title.owner].name,'land',id)
+    }
   }
-  for(const p of n.plants) {
-    const bid=p.offer
-    if(bid) add('plant:'+p.id,'Übernahme',mark(bid.amount)+' · '+sites[p.id].name,'plant',bid.reply,bid.reply-plantReviewDays,p.id)
-    else if(p.counter) add('plant:'+p.id,'Gegenangebot',mark(p.counter)+' · '+sites[p.id].name,'plant',null,null,p.id)
+  if(v) {
+    const detail=visitRoles[v.kind]+' · '+sites[v.id].name
+    if(v.stage==='meeting') next('visit',v.result?'Rückfahrt':'Verhandeln',detail,'visit')
+    else timed('visit',v.stage==='back'?'Rückfahrt':'Geschäftsbesuch',detail,'visit',v.trip.total-v.elapsed,v.trip.total)
+  }
+  for(const p of allPlants(s)) {
+    if(!p.offer&&!p.counter&&!p.handover) continue
+    const name=siteFor(p).name,key='plant:'+p.id,bid=p.offer
+    if(bid) add(key,'Übernahme',mark(bid.amount)+' · '+name,'plant',bid.reply,bid.reply-plantReviewDays,p.id)
+    else if(p.counter) next(key,'Gegenangebot',mark(p.counter)+' · '+name,'plant',p.id)
+    else next(key,'Verwalten',name,'plant',p.id)
   }
   if(n.holiday==='offen') add('holiday','Weihnachtsprämie',Math.min(s.delivered,24)+' / 24 · +32 M','order',2*MONTH,0)
 

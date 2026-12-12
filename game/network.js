@@ -121,6 +121,7 @@ function answerOffer(s,p) {
     return announce(s,'Übernahme gescheitert. Für '+site.name+' fehlen '+mark(amount-s.money)+'.')
   }
   takeShares(s,p,100-holding(p),amount)
+  p.handover=true
   announce(s,site.name+' gehört uns. '+site.owner+' übergibt die Schlüssel. Jetzt Werksverkehr einrichten.')
 }
 

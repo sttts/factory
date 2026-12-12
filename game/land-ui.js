@@ -8,6 +8,7 @@ function landLink(s) {
   return '<div class="landLink">'+link(label,'land')+'</div>'
 }
 function showLot(id) {
+  delete state.network.land?.[id]?.showResult
   selectedLot=id
   branchProduct=state.product
   if(id) showSite(id)

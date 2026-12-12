@@ -83,9 +83,9 @@ test('auction extensions, counteroffers and appointments keep their own targets 
     const meeting=item('visit'),counter=item('plant:1')
     returnFromVisit(s)
     ;[bid.panel,bid.id,bid.left,bid.detail.startsWith('Überboten'),offer.panel,offer.id,offer.left,
-      counter.title,counter.duration,visit.panel,visit.left,meeting.left,item('visit').left]
+      counter.title,counter.duration,counter.ready,visit.panel,visit.left,meeting.left,meeting.ready,item('visit').left]
   `)
-  assert.deepEqual([...result],['land',100,80,true,'plant',1,4,'Gegenangebot',null,'visit',9.75,null,12.75])
+  assert.deepEqual([...result],['land',100,80,true,'plant',1,4,'Gegenangebot',null,true,'visit',9.75,null,true,12.75])
 })
 
 test('cargo clocks track individual routes and drop off after delivery, including rail unloading',()=>{
@@ -196,4 +196,18 @@ test('completed work points to offers, construction or the appropriate operating
     ;[next.ready,...targets]
   `)
   assert.deepEqual([...result],[true,'conveyor','crane','spares','fleet','control','fleet','parts','production','production','rail','product'])
+})
+
+test('a successful bid keeps the correct factory reachable after the reply and reload',()=>{
+  const result=model(`
+    const s=startShift()
+    s.money=10000
+    bidForPlant(s,1,1000)
+    s.time=plantAt(s,1).offer.reply
+    advanceNetwork(s,0)
+    const copy=deserialize(serialize(s))
+    const [item]=businessItems(copy).filter(t=>t.key==='plant:1')
+    ;[plantAt(copy,1).owned,item.panel,item.id,item.ready,item.title,item.left]
+  `)
+  assert.deepEqual([...result],[true,'plant',1,true,'Verwalten',null])
 })

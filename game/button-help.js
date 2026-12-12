@@ -17,6 +17,7 @@ function buttonHelp(btn) {
     const key=btn.dataset.supply
     return key==='vendor'||key==='buy'?actionHelp(key):actionHelp('panel',key)
   }
+  if(btn.deal?.panel==='plant'&&btn.deal.ready) return actionHelp('visit')
   if(btn.deal?.device) return constructionHelp(btn.deal.device)
   if(btn.deal?.target) return actionHelp('panel',btn.deal.target)
   if(btn.dataset.queue) {

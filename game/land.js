@@ -57,6 +57,9 @@ function landResale(title) {
 function awardLand(s,lot,owner,price) {
   const land=s.network.land??={}
   land[lot.id]={owner,price}
+
+  // Only delayed bids need a link back to the outcome. A direct sale already shows the building choices.
+  if(s.network.auction) land[lot.id].showResult=true
   delete s.network.auction
   if(!owner) {
     book(s,-price,'Bauland · '+lot.town,'capital',plantPoint(lot.id))
@@ -135,6 +138,7 @@ function buildBranch(s,id,product) {
   if(s.money<site.base) return false
   book(s,-site.base,site.name+' · '+products[product].name,'capital',plantPoint(id))
   s.assetValue+=site.base
+  delete title.showResult
   title.plan={product,start:s.time,opening:s.month+mayorMood(s).build}
   announce(s,site.name+' · Im Bau · '+dateAt(title.plan.opening))
   return true
@@ -148,7 +152,7 @@ function openBranches(s) {
     const id=Number(key),product=title.plan.product,site=branchSpec(id,product)
     const p=newPlant(id,site)
     p.stock.fill(0)
-    Object.assign(p,{product,owned:true,shares:100,paid:site.base,bought:s.month,opening:0})
+    Object.assign(p,{product,owned:true,shares:100,paid:site.base,bought:s.month,opening:0,handover:true})
     const branches=s.network.branches??=[]
     branches.push(p)
     delete title.plan

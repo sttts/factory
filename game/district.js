@@ -125,6 +125,7 @@ function showSite(id) {
 function visitSite(id) {
   const p=plantAt(state,id)
   if(!p) return
+  delete p.handover
   siteIndex=id
   offerValue=p.counter||remainingPrice(p)
   openPanel('plant')
