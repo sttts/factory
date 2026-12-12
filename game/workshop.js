@@ -238,15 +238,7 @@ function incidents(s) {
     const kind=s.incident.kind
     if(kind==='Stromausfall') rect(-1900,-900,3800,2500,'#1c294987',null)
     if(kind==='Wasserschaden') at(4,7,0,()=>oval(0,0,52+Math.sin(t*5)*6,19,'#729ee0aa','#c3f6ff'))
-    if(kind==='Feuer') {
-      at(s.presses[0].x+1,s.presses[0].y+1,1.44,()=>{
-        for(let i=0;i<18;i++) {
-          const f=(t*1.24+i*.137)%1
-          oval(21*Math.sin(i*37)+f*16,-f*90,14-f*12,32-f*28,i%2?'#ffcd21da':'#ff4e16bc',null)
-        }
-      })
-    }
-    if(s.incident.victim===undefined) hitBox('paper',2,4,0,114,129,kind,'Soforthilfe am oberen Bildschirmrand')
+    if(kind!=='Feuer'&&s.incident.victim===undefined) hitBox('paper',2,4,0,114,129,kind,'Soforthilfe am oberen Bildschirmrand')
   }
   if (s.lastAudit && s.time-s.lastAudit.time<19) {
     const a=motionSeconds(s.time-s.lastAudit.time)
