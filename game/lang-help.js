@@ -10,6 +10,9 @@ Angenommen|Accepted|Acceptée|Accettato|Aceptado|受注済み|已接受
 In Produktion|In production|En production|In produzione|En producción|生産中|生产中
 Verbindlich|Binding|Ferme|Vincolante|En firme|確定済み|已签约
 Lieferanten|Suppliers|Fournisseurs|Fornitori|Proveedores|仕入先|供应商
+{0} auf Lager|{0} in stock|{0} en stock|{0} in scorta|{0} en stock|在庫 {0}|库存 {0}
+Lieferlücke|Supply gap|Rupture de stock|Mancanza di scorte|Falta de suministro|在庫切れの時間|缺料时间
+Zeitpuffer|Time to spare|Marge de temps|Margine di tempo|Margen de tiempo|余裕時間|缓冲时间
 Nachbestellen|Reorder|Recommander|Riordina|Volver a pedir|再発注|再次订购
 Projekt wählen|Choose a project|Choisir un projet|Scegli un progetto|Elegir proyecto|研究を選択|选择项目
 Nachbarwerk|Nearby factory|Usine voisine|Fabbrica vicina|Fábrica vecina|近隣工場|邻近工厂
@@ -32,6 +35,7 @@ Spiel pausiert|Game paused|Jeu en pause|Gioco in pausa|Juego en pausa|一時停�
 registerDialogHelp(`
 clearNotice|Blendet diese Meldung aus.|Dismiss this notification.|Masquer cette notification.|Nascondi questo avviso.|Oculta este aviso.|この通知を閉じます。|关闭此通知。
 nextNotice|Zeigt die nächste Meldung.|Show the next notification.|Voir la notification suivante.|Mostra il prossimo avviso.|Muestra el siguiente aviso.|次の通知を表示します。|查看下一条通知。
+stockClock|Der Balken zeigt, wie lange der Vorrat bei laufenden Maschinen reicht. Der blaue Strich zeigt die Ankunft. Rot schraffiert ist die Zeit ohne Material.|The bar estimates how long stock will last with machines running. The blue mark shows arrival. Red stripes show time without material.|La barre estime la durée du stock si les machines tournent. Le trait bleu indique la livraison. Les hachures rouges signalent une rupture.|La barra stima quanto durano le scorte a macchine in funzione. La tacca blu indica l’arrivo. Le strisce rosse indicano il tempo senza materiale.|La barra estima cuánto durarán las existencias con las máquinas en marcha. La marca azul indica la llegada. Las rayas rojas muestran el tiempo sin material.|機械の稼働中に在庫がもつ時間を棒で示します。青い線は到着時刻、赤い斜線は原料が切れる時間です。|横条表示机器运转时库存预计可用多久。蓝线表示到货时间，红色斜纹表示缺料时段。
 supplierList|Vergleiche Stückpreise und Lieferzeiten. Hier wählst du den Lieferanten und bestellst Material.|Compare unit prices and delivery times, pick a supplier and order materials.|Compare les prix unitaires et les délais, choisis un fournisseur et commande des matières premières.|Confronta prezzi unitari e tempi di consegna, scegli un fornitore e ordina i materiali.|Compara precios unitarios y plazos, elige proveedor y pide materiales.|単価と納期を比較して仕入先を選び、資材を発注します。|比较单价和交货时间，选择供应商并订购原料。
 orderList|Zeigt alle Aufträge und ihre Reihenfolge. Die Uhr zeigt die nächste Lieferfrist.|View all orders and adjust their sequence. The clock shows the nearest deadline.|Consulte et réorganise les commandes. Le compteur indique la prochaine échéance.|Consulta e riordina gli ordini. Il timer indica la scadenza più vicina.|Consulta y ordena los pedidos. El reloj marca la próxima entrega.|注文一覧で順番を変更できます。時計は直近の納期を示します。|查看全部订单并调整顺序。时钟显示最近的交货期限。
 queue:up|Verschiebt den Auftrag um einen Platz nach vorn.|Move the order up one place.|Avance la commande d’une place.|Anticipa l’ordine di una posizione.|Adelanta el pedido un puesto.|注文を1つ前に移動します。|将订单前移一位。

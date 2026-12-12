@@ -63,6 +63,38 @@
   #deals :is(canvas,svg) { width:24px; height:22px }
 }
 
+/* Stock runs down towards the blue truck marker. A striped gap also reads without colour. */
+#deals [data-supply-tone] {
+  --bar:#168977; --label:#155951; padding-bottom:9px; background:linear-gradient(#fffdf1,#ffedc5)
+}
+#deals [data-supply-tone] b { font-size:13px; color:#155887 }
+#deals [data-supply-tone] small { display:flex; align-items:center; gap:4px }
+#deals [data-supply-tone] em { font-style:normal; overflow:hidden; text-overflow:ellipsis }
+#deals [data-supply-tone] time { margin-left:auto; color:var(--label); font-weight:800 }
+#deals [data-supply-tone] mark { flex:none; border-radius:4px; background:var(--label); padding:1px 4px; color:white; font-weight:800 }
+#deals [data-supply-tone] mark:empty { display:none }
+#deals [data-supply-tone] i {
+  display:block; background:linear-gradient(to right,var(--bar) var(--stock),#d4c199 var(--stock))
+}
+#deals [data-supply-tone=transit] { --bar:#287baf; --label:#155887 }
+#deals [data-supply-tone=transit] i { --stock:var(--left) }
+#deals [data-supply-tone=safe] { --bar:#229251; --label:#116334 }
+#deals :is([data-supply-tone=soon],[data-supply-tone=low]) { --bar:#df8508; --label:#924800 }
+#deals :is([data-supply-tone=late],[data-supply-tone=blocked]) { --bar:#cf432e; --label:#a62718 }
+#deals :is([data-supply-tone=blocked],[data-supply-tone=low]) :is(strong,b) { color:var(--label) }
+#deals [data-supply-tone=late] i::before {
+  content:""; position:absolute; inset:0 calc(100% - var(--arrival)) 0 var(--stock);
+  background:repeating-linear-gradient(-50deg,#ffdac2 0 3px,#c23721 3px 6px)
+}
+#deals :is([data-supply-tone=late],[data-supply-tone=soon],[data-supply-tone=safe]) i::after {
+  content:""; position:absolute; left:var(--arrival); top:-2px; width:3px; height:calc(100% + 4px);
+  transform:translateX(-50%); background:#155887; box-shadow:0 0 0 1px #fff9db; border-radius:1px
+}
+@container (max-width:180px) {
+  #deals [data-supply-tone] small { font-size:11px; gap:2px }
+  #deals [data-supply-tone] mark { padding-inline:2px }
+}
+
 /* A compact stack of illustrated order slips above the clocks. */
 #deals [aria-haspopup=dialog] strong::after { content:" ▴"; color:#136459 }
 #deals [aria-expanded=true] { background:linear-gradient(#a7ecdb,#52caba) }

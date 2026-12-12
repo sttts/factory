@@ -103,6 +103,12 @@ function service(s, p) {
   announce(s,name+' wird gewartet. Kosten 12 M.','info',p.name?'press'+s.presses.indexOf(p):'overlays',name)
 }
 
+// Use the same stroke length for actual production and the stock forecast.
+function pressAdvance(s,p,first,dt=1) {
+  const pace=s.air?airPace(s,employee(s,first?0:1)):1
+  return dt*p.speed*(s.output??1)*pace/cycleTime(s.product)*(first?1.22:1.13)
+}
+
 function runPress(s, p, dt) {
   if(p.removed) return
   if(p.buildUntil>s.time) {p.state='Umbau';return}
@@ -136,8 +142,7 @@ function runPress(s, p, dt) {
   else if (needsStock&&holdRelease(s)) p.state='Wartet auf Freigabe'
   else p.state = 'Läuft'
   if (p.state !== 'Läuft') return
-  const pace=s.air?airPace(s,employee(s,first?0:1)):1
-  p.phase += dt * p.speed * s.output * pace / cycleTime(s.product) * (first?1.22:1.13)
+  p.phase+=pressAdvance(s,p,first,dt)
   if (p.phase >= 1) {
     p.phase -= 1
     if (needsStock) {

@@ -92,6 +92,11 @@ function lineGoal(s,w) {
   return {x,y,task,action:i===2?'idle':'work',cargo:carrying?'goods':undefined,face:1}
 }
 
+// Each additional press draws its own blanks at its operator's pace.
+function lineAdvance(s,l,operator,dt=1) {
+  return dt*l.speed*airPace(s,operator)*patentSpeed(s,'press','press')/cycleTime(l.product)*(.84+operator.ability*.07)
+}
+
 function operateLines(s,dt) {
   handlePickups(s,motionSeconds(dt))
   if(!s.lines.length) return
@@ -159,7 +164,7 @@ function operateLines(s,dt) {
     else if(!readyQty(blanks)) l.state='Wartet auf Lager'
     else if(processReady(s,l,true,l.product,l.id)) {
       l.state='Läuft'
-      l.phase+=dt*l.speed*airPace(s,operator)*patentSpeed(s,'press','press')/cycleTime(l.product)*(.84+operator.ability*.07)
+      l.phase+=lineAdvance(s,l,operator,dt)
       if(l.phase>=1) {
         l.phase--
         s.stock[l.product]--

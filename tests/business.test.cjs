@@ -127,6 +127,81 @@ test('train, car and truck each move for two seconds while one day passes',()=>{
   assert.deepEqual([...result],[100,200,200,2,2,2,2,2])
 })
 
+test('stock coverage follows the leading press and only lines using the incoming material',()=>{
+  const result=model(`
+    const s=startShift()
+    const stock=()=>purchaseSummary(s).stock
+    const initial=stock()
+    s.lastReceipt=0
+    s.stock[0]=6
+    s.purchase={qty:24,product:0,vendor:0,arrives:9}
+    const before=serialize(s)
+    const single=stock()
+    if(serialize(s)!==before) throw Error('forecast changed the order')
+    s.presses[1].speed=2
+    const faster=stock()
+    const l={id:1,product:1,remaining:12,qty:24,parts:0,packed:0,crew:[0],phase:0,speed:1}
+    s.lines.push(l)
+    const other=stock()
+    l.product=0
+    const shared=stock()
+    l.packed=l.remaining
+    s.presses[1].phase=.5
+    const last=stock()
+    s.purchase.product=1
+    s.stock[1]=7
+    const idle=stock()
+    ;[initial.qty,initial.cover,single.qty,single.cover,faster.cover,other.cover,shared.cover,last.cover,
+      idle.id,idle.qty,idle.cover]
+  `)
+  assert.deepEqual([...result],[0,null,6,12/1.22,12/2.26,12/2.26,12/(2.26+.98),11/2.26,1,7,null])
+})
+
+test('only the next load of the same material can bridge a gap before a supplier arrives',()=>{
+  const result=model(`
+    const s=startShift()
+    s.lastReceipt=0
+    s.purchase={qty:24,product:0,vendor:0,arrives:9}
+    s.rail={received:0,train:{product:0,cars:2,unloaded:0,elapsed:12}}
+    const wagon=purchaseSummary(s)
+    const trip={from:1,to:0,material:0,qty:6,type:0,leg:0,offset:0,wait:0}
+    s.network.trips.push(trip)
+    for(let i=0;i<3600&&deliveryClock(trip).left>2;i++) drive(s,trip,step)
+    const truck=purchaseSummary(s)
+    trip.returning=true
+    advanceRail(s,7)
+    const second=purchaseSummary(s)
+    s.rail.train.product=1
+    const vendor=purchaseSummary(s)
+    ;[wagon.source,wagon.incoming,wagon.stock.qty,truck.source,Math.round(truck.left),
+      second.source,second.stock.qty,Math.round(second.left),vendor.source,vendor.left]
+  `)
+  assert.deepEqual([...result],['Güterzug',24,0,'Werksverkehr',2,'Güterzug',24,5,'Lieferant',18])
+})
+
+test('the order warning considers supplier lead time and disappears once the remaining job is covered',()=>{
+  const result=model(`
+    const s=startShift()
+    s.purchase=null
+    s.autoOrder=false
+    s.stock[0]=6
+    const warning=()=>purchaseSummary(s).stock.orderLead
+    const slow=warning()
+    chooseVendor(s,2)
+    const fast=warning()
+    s.stock[0]=0
+    const empty=warning()
+    s.stock[0]=2
+    for(const p of s.presses) p.made=s.job.qty-2
+    const covered=warning()
+    s.orderQueue.push({product:0})
+    const more=warning()
+    for(const p of s.presses) p.made=s.job.qty
+    ;[slow,fast,empty,covered,more,purchaseSummary(s).stock.cover]
+  `)
+  assert.deepEqual([...result],[18,undefined,6,undefined,6,null])
+})
+
 test('supplier quotes never reprice a truck and arrival offers to reorder the same material',()=>{
   const result=model(`
     let s=startShift()

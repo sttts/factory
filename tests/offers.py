@@ -176,6 +176,51 @@ def check_suppliers(page):
     assert menu.is_hidden() and js("marketIndex===1 && !!$('#win-market')")
 
 
+def check_supply_clocks(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity);updateUI(true)""")
+    supply = page.locator('[data-deal=purchase]')
+    assert supply.get_attribute('data-supply-tone') == 'transit'
+    assert '0 auf Lager' in supply.inner_text() and not supply.locator('mark').inner_text()
+
+    # The lorry is not part of stock. Both clocks, the difference and the marker agree at every speed.
+    js("""state.lastReceipt=0;state.purchase={qty:24,product:0,vendor:0,arrives:9}
+          state.stock[0]=6;updateUI(true)""")
+    assert supply.get_attribute('data-supply-tone') == 'late'
+    assert 'Lieferlücke 0:08' in supply.get_attribute('aria-description')
+    assert supply.evaluate("b=>buttonHelp(b).includes('schraffiert')")
+    assert supply.evaluate("""b=>parseFloat(b.style.getPropertyValue('--stock'))<
+                                parseFloat(b.style.getPropertyValue('--arrival'))""")
+    assert js("""()=>{
+        const samples=[],b=document.querySelector('[data-deal=purchase]')
+        for(const rate of [1,4,0]) {
+            setSpeed(rate);updateUI(true)
+            samples.push(['b','em','time','mark'].map(tag=>b.querySelector(tag).textContent))
+        }
+        return samples
+    }""") == [['0:18', '6 auf Lager', '≈0:10', '−0:08'], ['0:05', '6 auf Lager', '≈0:03', '−0:02'],
+              ['0:18', '6 auf Lager', '≈0:10', '−0:08']]
+    js("state.stock[0]=11;updateUI(true)")
+    assert supply.get_attribute('data-supply-tone') == 'soon'
+    js("state.stock[0]=18;updateUI(true)")
+    assert supply.get_attribute('data-supply-tone') == 'safe'
+    assert 'Zeitpuffer 0:12' in supply.get_attribute('aria-description')
+    js("state.time=9;updateUI(true)")
+    assert supply.get_attribute('data-supply-tone') == 'blocked'
+    assert 'Anlieferung prüfen' in supply.inner_text() and not supply.locator('mark').inner_text()
+
+    # After receipt the stock level continues to fall even with the supplier menu closed.
+    js("""state=startShift(state.identity)
+        for(let i=0;i<1200&&state.purchase;i++) tick(state,step/secondsPerDay)
+        updateUI(true)""")
+    before = js('state.stock[0]')
+    js("for(let i=0;i<600;i++) tick(state,step/secondsPerDay);updateUI(true)")
+    assert 0 < js('state.stock[0]') < before
+    assert supply.locator('em').inner_text() == str(js('state.stock[0]'))+' Weißblech'
+    assert supply.evaluate("b=>parseFloat(b.style.getPropertyValue('--stock'))<100")
+
+
 def check_research(page):
     js = page.evaluate
     page.set_viewport_size({'width': 1366, 'height': 768})
@@ -305,6 +350,7 @@ def check(engine):
         check_deals(page)
         check_order_menu(page)
         check_suppliers(page)
+        check_supply_clocks(page)
         check_research(page)
         assert not errors, errors[:2]
         print(engine.name, 'offers OK')

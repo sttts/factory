@@ -25,9 +25,10 @@ function openDeal(item) {
 }
 
 function dealClock(left) {
-  if(left===null) return ''
-  if(!left) return '0:00'
-  const seconds=secondsLeft(left)
+  return left===null?'':clockText(secondsLeft(left))
+}
+
+function clockText(seconds) {
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 }
 
@@ -37,6 +38,7 @@ function initDeal(btn,item) {
   const tool={market:'fleet',land:'district',plant:'hall',fleet:'fleet',object:'machines',visit:'region',rail:'cargo'}[item.panel]
   if(tool) btn.insertAdjacentHTML('afterbegin',toolMark(tool))
   else btn.prepend(panelIcon({offers:'market',holiday:'account'}[item.key]||item.panel))
+  if(item.stock) btn.querySelector('small').innerHTML='<em></em><time></time><mark></mark>'
   btn.onclick=()=>openDeal(btn.deal)
 }
 
@@ -53,10 +55,54 @@ function dealProgress(btn,{left,duration,progress,filling,ready,waiting}) {
   if(btn.style.getPropertyValue('--left')!==width) btn.style.setProperty('--left',width)
 }
 
-function renderDeal(btn,item) {
+// Keep both clocks on the same axis. Without consumption, show the ordinary trip progress.
+function supplyBar(btn,{stock:{qty,lot,cover,orderLead},left,duration,waiting}) {
+  let tone=waiting?'blocked':orderLead?'low':'idle'
+  let fill=Math.min(1,qty/lot),marker=0
+  if(left!==null) {
+    if(cover===null) tone='transit'
+    else {
+      const span=Math.max(duration,cover+duration-left)
+      fill=cover/span
+      marker=left/span
+      tone=cover<left?'late':cover-left<motionSeconds(1)?'soon':'safe'
+    }
+  }
+  if(btn.dataset.supplyTone!==tone) btn.dataset.supplyTone=tone
+  for(const [key,value] of [['--stock',fill],['--arrival',marker]]) {
+    const width=Math.round(value*1000)/10+'%'
+    if(btn.style.getPropertyValue(key)!==width) btn.style.setProperty(key,width)
+  }
+}
+
+function renderSupply(btn,item,clock) {
+  const {stock:{id,qty,cover,orderLead},incoming,left,waiting}=item
+  const material=tr(products[id].material)
+  const estimate=cover===null?'':'≈'+dealClock(cover)
+  const summary=[tr('Vorrat')+' · '+qty+' × '+material,estimate]
+  if(incoming) summary.push(tr(item.source)+' +'+incoming)
+  if(left!==null||orderLead) summary.push(tr('Lieferzeit')+' '+(orderLead?dealClock(orderLead):clock))
+  else summary.push(tr(item.detail))
+
+  // Subtract the displayed clocks so rounding never adds an extra second to a gap.
+  let delta=''
+  if(left!==null&&cover!==null) {
+    const margin=secondsLeft(cover)-secondsLeft(left)
+    const gap=clockText(Math.abs(margin))
+    delta=(margin===0?'±':margin<0?'−':'+')+gap
+    summary.push(tr(cover<left?'Lieferlücke':'Zeitpuffer')+' '+gap)
+  }
+  const title=waiting?tr(item.detail):orderLead?tr('Bestellen'):incoming?'+'+incoming+' '+material:tr(item.title)
+  setLabel(btn.querySelector('strong'),title)
+  setLabel(btn.querySelector('em'),incoming&&!waiting?tr(qty+' auf Lager'):qty+' '+material)
+  setLabel(btn.querySelector('time'),estimate||(!waiting&&incoming?tr('Unterwegs'):''))
+  setLabel(btn.querySelector('mark'),delta)
+  supplyBar(btn,item)
+  return summary.filter(Boolean).join(' · ')
+}
+
+function renderDealLabel(btn,item,clock) {
   const {key,title,detail,left}=item
-  const clock=item.ready?'✓':item.waiting?'!':item.progress!=null?Math.floor(item.progress*100)+' %':dealClock(left)
-  dealProgress(btn,item)
 
   // Dates and descriptions change less often than the timer. Keep their full text in the help.
   if(!btn.deal||btn.deal.title!==title||btn.deal.detail!==detail||btn.deal.ready!==item.ready||btn.lang!==language) {
@@ -67,9 +113,15 @@ function renderDeal(btn,item) {
     setLabel(btn.querySelector('strong'),tr(label))
     setLabel(btn.querySelector('small'),(item.ready?'→ ':'')+tr(brief))
   }
-  setLabel(btn.querySelector('b'),clock)
   const timing=left===null?clock:left?tr('Restzeit')+' '+clock:tr('Abgelaufen')
-  const summary=tr(title)+' · '+tr(detail)+(timing?' · '+timing:'')
+  return tr(title)+' · '+tr(detail)+(timing?' · '+timing:'')
+}
+
+function renderDeal(btn,item) {
+  const clock=item.waiting||item.stock?.orderLead?'!':item.ready?'✓':item.progress!=null?Math.floor(item.progress*100)+' %':dealClock(item.left)
+  dealProgress(btn,item)
+  setLabel(btn.querySelector('b'),clock)
+  const summary=item.stock?renderSupply(btn,item,clock):renderDealLabel(btn,item,clock)
   if(btn.getAttribute('aria-description')!==summary) btn.setAttribute('aria-description',summary)
   btn.deal=item
 }
@@ -164,7 +216,7 @@ function showDealMenu(menu) {
   if(menu===orderMenu) refreshOrders(orderEntries(state))
   else {
     $('#supplyProduct').replaceChildren()
-    menu.product=state.purchase?.product??state.reorderProduct??state.product
+    menu.product=menu.trigger.deal.stock.id
     delete state.reorderProduct
     refreshSuppliers(state)
   }

@@ -53,17 +53,78 @@ function orderSummary(s,entries) {
     detail:(entries.length-queued)+' aktiv · '+queued+' vorgemerkt'}
 }
 
+// The two main presses share a blank. Only the leading half of a pair draws fresh material.
+function stockForecast(s,id) {
+  const qty=s.stock[id]
+  let rate=0,phase=0,lot=0,needed=0
+  if(s.job?.product===id) {
+    const made=Math.max(...s.presses.map(p=>p.made))
+    for(const [i,p] of s.presses.entries()) {
+      if(p.removed||p.health<=0||made>=s.job.qty) continue
+      rate=Math.max(rate,pressAdvance(s,p,i===0))
+      if(p.made===made) phase=Math.max(phase,p.phase)
+    }
+    lot=s.job.qty
+    needed=lot-made
+  }
+
+  // Only unfinished work that uses this material competes for the same stock.
+  for(const l of s.lines) {
+    if(l.product!==id||!l.remaining) continue
+    const blanks=l.remaining-l.parts-(l.transit||0)-l.packed
+    if(blanks<=0) continue
+    const operator=s.workers.find(w=>w.serial===l.crew[0])
+    if(!operator) continue
+    rate+=lineAdvance(s,l,operator)
+    phase+=l.phase
+    lot+=l.qty
+    needed+=blanks
+  }
+
+  // The first lorry supplies the start-up pallet. Production cannot draw on it before delivery.
+  const starting=s.lastReceipt<0&&s.purchase&&qty===0
+  const cover=rate>0&&!starting?motionSeconds(Math.max(0,qty-phase)/rate):null
+  return {id,qty,cover,needed,lot:lot||storage(s).capacity}
+}
+
+// A works vehicle or the next individual wagon can beat the supplier to the same warehouse.
+function nextSupply(s,id) {
+  const p=s.purchase,t=s.rail?.train
+  let next=null
+  if(p) {
+    const start=Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
+    next={incoming:p.qty,source:'Lieferant',...dealTiming(s,p.arrives,start)}
+  }
+  if(t?.product===id&&t.unloaded<t.cars&&!railPaused(s,t)) {
+    const duration=railRun+(t.unloaded+railDrop)*railCycle
+    const left=duration-t.elapsed
+    if(!next||left<next.left) next={incoming:railLoad,source:'Güterzug',left,duration}
+  }
+  for(const trip of s.network.trips) {
+    if(trip.returning||trip.to!==0||trip.material!==id) continue
+    const clock=deliveryClock(trip)
+    if(!next||clock.left<next.left) next={incoming:trip.qty,source:'Werksverkehr',...clock}
+  }
+  return next
+}
+
 // A change of supplier applies to the next shipment. The lorry on the road keeps its original quote.
 function purchaseSummary(s) {
-  const item={key:'purchase',title:'Lieferanten',panel:'market',left:null}
   const p=s.purchase
-  if(p) {
-    item.detail=p.qty+' × '+products[p.product].material
-    if(p.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
-    const start=Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
-    return {...item,...dealTiming(s,p.arrives,start),filling:true}
-  }
+  const id=p?.product??s.reorderProduct??s.product
+  const stock=stockForecast(s,id)
+  const item={key:'purchase',title:'Lieferanten',panel:'market',left:null,stock}
+  if(p?.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
+  const next=nextSupply(s,id)
+  if(next) return {...item,...next,detail:next.incoming+' × '+products[id].material,filling:true}
   if(s.embargo===s.vendor) return {...item,waiting:true,detail:'Lieferant gesperrt'}
+
+  // Leave one day to order, including when a follow-up will consume the same material.
+  const follow=s.orderQueue[0]?.product===id||(!s.orderQueue.length&&s.autoOrder&&s.product===id&&!s.job?.internal)
+  if(stock.cover!==null&&(stock.qty<stock.needed||follow)) {
+    const lead=motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang')))
+    if(stock.cover<=lead+motionSeconds(1)) stock.orderLead=lead
+  }
   if(s.reorderProduct!=null) return {...item,ready:true,detail:'Nachbestellen · '+products[s.reorderProduct].material}
   return {...item,detail:vendors[s.vendor]}
 }
