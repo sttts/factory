@@ -18,8 +18,8 @@
 .window.guide .magnate { border-radius:5px; margin-bottom:0; border-top:3px double #b69855 }
 .window.guide .magnate i { background:#48c5ab }
 
-/* Keep the main action in view on a phone in landscape. */
-@media (min-width:520px) and (max-height:420px) {
+/* Leave room for the first action below the translated hint, even with a two-row footer. */
+@media (max-height:420px), (max-width:519px) and (max-height:560px) {
   .window.guide { width:min(514px,96vw) }
   .window.guide .content { font-size:14px; padding:5px 10px }
   .guide-head { margin:0; font-size:1.13em }
