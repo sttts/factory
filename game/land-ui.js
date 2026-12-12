@@ -11,8 +11,9 @@ function showLot(id) {
   delete state.network.land?.[id]?.showResult
   selectedLot=id
   branchProduct=state.product
-  if(id) showSite(id)
+  if(toolView?.key!=='land') return openTool('land')
   openPanel('land')
+  frameTool($('#win-land'))
 }
 function lotSummary(s,lot) {
   const {land,auction}=s.network,title=land?.[lot.id]

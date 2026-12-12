@@ -201,3 +201,16 @@
   .upgrade>:first-child { display:none }
   .upgrade-steps { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
+
+/* The map and the active palette stay usable together. */
+main[aria-modal] #tools button.active { background:linear-gradient(#83efcc,#37baa9); box-shadow:inset 0 0 0 2px #116b68 }
+main[aria-modal] .lot.chosen { background:#ffdf8d; box-shadow:0 0 0 3px #ffdf8d }
+body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.87) }
+@media (max-width:760px) {
+  main[aria-modal] #windows .window,main[aria-modal] #toolcard {
+    left:60px !important; right:6px; top:auto !important; bottom:54px !important;
+    width:auto; max-width:none; max-height:46% !important;
+  }
+  main[aria-modal] .lot { grid-template-columns:37px 1fr 1.65fr }
+  main[aria-modal] #toolcard { padding-inline:6px }
+}

@@ -37,24 +37,95 @@ function inDistrictView(x,y,radius) {
   return Math.abs(u-camera.u)<camera.width/(2*camera.scale)+radius&&Math.abs(v-camera.v)<camera.height/(2*camera.scale)+radius
 }
 
+// Open clearings for the relevant floor tiles and the actual bounds of signs and vehicles.
+function toolHighlights(shade,s,mode) {
+  shade.translate(camera.x,camera.y)
+  shade.scale(camera.scale,camera.scale)
+  function area(x,y,w=1,d=1) {
+    shade.beginPath()
+    shade.moveTo(...iso(x,y))
+    shade.lineTo(...iso(x+w,y))
+    shade.lineTo(...iso(x+w,y+d))
+    shade.lineTo(...iso(x,y+d))
+    shade.fill()
+  }
+
+  // Follow the same projected bounds as the clickable machines, signs and moving vehicles.
+  function highlight(pattern,objects=[]) {
+    for(const {id,u,v,w,h} of hits) {
+      if(!pattern.test(id)&&!(id.startsWith('obj:')&&objects.includes(s.objects[+id.slice(4)]?.type))) continue
+      spotlight(shade,u+w/2,v+h/2,w*.88+14,h*.88+14,.61)
+    }
+  }
+  if(mode==='district') {
+    for(const plot of plots) area(...plot)
+  } else if(mode==='land') {
+    highlight(/^lot:/)
+    for(const lot of industrialLots) area(...worksOrigin(lot.id),10,10)
+  } else if(mode==='region') {
+    highlight(/^(site:|construction:|lot:)/)
+    area(-6,-1,22,16)
+  } else if(mode==='fleet') {
+    highlight(/^(fleet|order|cart)$/)
+    area(-32,14.7,148,4)
+    for(const id of [fromSite,toSite]) {
+      if(siteOwned(s,id)) spotlight(shade,...iso(...addresses[id].gate),130,110)
+    }
+  } else if(mode==='hall') {
+    area(-6,-1,22,16)
+    for(const i of s.parcels) area(...plots[i])
+  } else if(mode==='Wartung') {
+    highlight(/^(press|table)/,toolGroups.machines)
+  } else if(mode==='Verkehr') {
+    highlight(/^(cart|door|order)/,toolGroups.ways)
+    for(const [x,y] of cartTrail) area(x,y)
+    for(const y of s.doors) area(4,y,3,1)
+    for(const w of s.workers) if(w.agent?.wait) area(w.agent.x,w.agent.y)
+  } else if(mode==='cargo') {
+    highlight(/^(storage|cart|order|table)/,toolGroups.cargo)
+    for(const [x,y] of queueMap(s).queues[paceSetter(s)].sites||[]) area(x,y)
+  } else if(mode==='Gefahren') {
+    area(4,9,8,3)
+    highlight(/^order$/,toolGroups.safe)
+  } else {
+    area(0,0,13,10)
+    for(const o of s.objects) if(o.type==='hall') area(o.x,o.y)
+    highlight(/^press/,['fan','duct','stack','filter',...toolGroups.machines])
+  }
+}
+
 function parcelOutline(s,i,enqueue) {
   const [x,y,w,d]=plots[i]
   const mine=s.parcels.includes(i)
-  if(!mine&&camera.zoom>.91&&building!=='plot') return
+  const survey=toolView?.key==='district'&&!building
+  if(!mine&&!survey&&building!=='plot') return
+  const chosen=survey&&toolView.parcel===i
   ctx.save()
-  ctx.setLineDash([14,8])
-  tile(x+.05,y+.05,.012,w-.1,d-.1,mine?'#aaf4b92b':'#f9d88233',mine?'#277566':'#fffad8',3)
+  if(!chosen) ctx.setLineDash([14,8])
+  tile(x+.05,y+.05,.012,w-.1,d-.1,chosen?'#ffe56a96':mine?'#aaf4b92b':'#f9d88233',
+    chosen?'#db7420':mine?'#277566':'#fffad8',chosen?6:3)
   ctx.restore()
-  if(mine||building==='plot'||camera.zoom>.86) return
-  enqueue(200,()=>at(x+w/2,y+d/2,.01,()=>{
-    ctx.scale(1/Math.max(.45,camera.scale),1/Math.max(.45,camera.scale))
-    const active=bordersWorks(s,i)
-    rect(-39,-10,78,20,active?'#fff5cd':'#ddd8b9',ink,2.4,6)
+  if(survey||building==='plot'&&!mine) enqueue(201,()=>parcelLabel(s,i,chosen))
+}
+
+// Keep the names above the treetops and in sync with the rows of the parcel register.
+function parcelLabel(s,i,chosen=false) {
+  const [x,y]=plotCenter(i)
+  const mine=s.parcels.includes(i)
+  at(x,y,0,()=>{
+    const size=1/Math.max(.27,camera.scale)
+    ctx.scale(size,size)
+    const available=!mine&&bordersWorks(s,i)
+    const price=available&&camera.scale>.37
+    const w=price?82:42
+    if(!building) hitBox('parcel:'+i,x,y,-11*size/unit,w*size,22*size,'B '+(i+1),
+      mine?'Stammwerk':available?mark(plotPrice(s)):'Kein Anschluss')
+    rect(-w/2,-11,w,22,chosen?'#ffcd58':mine?'#8aebc8':available?'#fff5cd':'#ddd8b9',ink,2.1,6)
     ctx.fillStyle=ink
     ctx.textAlign='center'
-    ctx.font='bold 11px Trebuchet MS,sans-serif'
-    ctx.fillText('B '+(i+1)+(active?' · '+tr(mark(plotPrice(s))):''),0,4)
-  }))
+    ctx.font='bold 12px Trebuchet MS,sans-serif'
+    ctx.fillText('B '+(i+1)+(price?' · '+tr(mark(plotPrice(s))):''),0,4,w-6)
+  })
 }
 
 function worksBuilding(site,level) {
@@ -312,6 +383,9 @@ function drawConstruction(s,project,x,y) {
 }
 
 function drawRegion(s,enqueue,sky) {
+  // Shade the scene after the sprites and before the parcel names.
+  const mode=building==='plot'?'district':building?null:overlay!=='Keine'?overlay:toolView?.key
+  if(mode&&mode!=='overlays'&&!flowFrame) enqueue(200,()=>shadeMap(shade=>toolHighlights(shade,s,mode),'#0a1e358a'))
   for(let i=0;i<plots.length;i++) parcelOutline(s,i,enqueue)
   drawIndustrialLots(s,enqueue,sky)
   const project=upcomingWorks(s)
@@ -404,6 +478,14 @@ function worksAnnex(s,p,x,y) {
 function routeTrail(s) {
   if(!document.getElementById('win-fleet')) return
   const routes=s.network.routes.concat(s.network.trips)
+
+  // Preview the selected connection before the first vehicle is dispatched.
+  if(fromSite!==toSite&&siteOwned(s,fromSite)&&siteOwned(s,toSite)&&
+      !routes.some(r=>r.from===fromSite&&r.to===toSite)) {
+    const points=itinerary(fromSite,toSite).flatMap(([x,y])=>iso(x,y,.04))
+    line(points,'#187977',9)
+    line(points,'#84ffe4',5)
+  }
   for(const t of routes) {
     const points=itinerary(t.from,t.to).flatMap(([x,y])=>iso(x,y,.04))
     line(points,'#2833448a',9)

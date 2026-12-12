@@ -10,6 +10,59 @@ root = Path(__file__).resolve().parents[1]
 url = (root / 'dist/Factory.html').as_uri()
 
 
+def check_tools(page):
+    js = page.evaluate
+    view = '[camera.u,camera.v,camera.zoom,overlay]'
+    js("Object.assign(camera,{u:130,v:110,zoom:1.28});overlay='Abluft';openPanel('bank');render(state)")
+    original = js(view)
+
+    # Every palette owns the map until dismissed. Panning and changing modes must be temporary.
+    for i, key in enumerate(js('toolList.map(t=>t[0])')):
+        page.locator(f'[data-tool="{key}"]').click()
+        page.wait_for_function('!sceneDirty')
+        assert js("document.querySelector('main').getAttribute('aria-modal')==='true' && document.querySelector('header').inert")
+        assert not page.locator('#win-bank').is_visible()
+        assert js(view) != original
+        if key == 'overlays':
+            page.locator('[data-action="overlay:Hitze"]').click()
+        js('zoom(1.2,410,220)')
+        assert js('() => {const {u,v,zoom,overlay}=JSON.parse(snapshot()).session;return [u,v,zoom,overlay]}') == original
+        if i % 2:
+            page.locator('[data-choice=close]:visible, #windows [data-action=close]:visible').first.click()
+        else:
+            page.keyboard.press('Escape')
+        page.wait_for_function('!sceneDirty')
+        assert js(view) == original, key
+        assert page.locator('#win-bank').is_visible()
+        assert js("!document.querySelector('header').inert && !document.querySelector('main').hasAttribute('aria-modal')")
+
+    # Open from the grass at normal zoom. Even close up, all labels stay bound to the dialog.
+    page.locator('#win-bank [data-action=close]').click()
+    js("overlay='Keine';focusMap(0,0,1,false);render(state)")
+    original = js(view)
+    point = js("""() => {
+        const [u,v]=iso(...plotCenter(2)),b=world.getBoundingClientRect()
+        return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+    }""")
+    page.mouse.click(*point)
+    page.locator('#win-district .lot.chosen').wait_for()
+    assert page.locator('.lot.chosen b').inner_text() == 'B 3'
+    page.wait_for_function('!sceneDirty')
+    assert js("""() => {
+        const [u,v]=iso(...plotCenter(2))
+        const x=(camera.x+u*camera.scale)*flowShade.width/camera.width
+        const y=(camera.y+v*camera.scale)*flowShade.height/camera.height
+        const alpha=(a,b)=>flowShade.getContext('2d').getImageData(a,b,1,1).data[3]
+        return alpha(x,y)===0 && alpha(0,0)>100
+    }""")
+    js('zoom(1.8);render(state)')
+    assert js("hits.filter(h=>h.id.startsWith('parcel:')).length===plots.length")
+    page.keyboard.press('Escape')
+    page.wait_for_function('!sceneDirty')
+    assert js(view) == original
+    assert js("!hits.some(h=>h.id.startsWith('parcel:')) && !state.parcels.length")
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1500, 'height': 914}, locale='de-DE')
@@ -40,6 +93,7 @@ def check(engine):
             js('panels.replaceChildren();setSpeed(0);render(state);updateUI(true)')
 
         js('setSpeed(0);state=startShift(state.identity);state.money=3000;updateUI(true)')
+        check_tools(page)
         page.locator('[data-tool=district]').click()
         click('panel:land')
         assert page.locator('#win-land').inner_text().count('Direktkauf') == 2
@@ -58,8 +112,11 @@ def check(engine):
         # Select a second site by clicking its actual sign in the game world.
         click('lot:0')
         click('lot:103')
+        origin = js('toolView.before')
         click('close')
+        assert js('cameraPosition()') == origin
         point = js("""()=>{
+            showSite(103)
             render(state)
             const h=hits.find(item=>item.id==='lot:103')
             const b=world.getBoundingClientRect()

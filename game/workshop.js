@@ -99,15 +99,7 @@ function plotPreview(s) {
     plots.forEach(([x,y,w,d],i)=>{
       if(s.parcels.includes(i)) return
       tile(x,y,.02,w,d,plotAt(...tileUnderPointer())===i?'#fff5679c':'#56ebbc6a','#ffe581',3)
-      at(x+w/2,y+d/2,0,()=>{
-        const accessible=bordersWorks(s,i)
-        ctx.scale(1/Math.max(.5,camera.scale),1/Math.max(.5,camera.scale))
-        rect(-46,-12,92,24,accessible?'#fff6d8':'#d7cdb5',ink,2,5)
-        ctx.textAlign='center'
-        ctx.font='bold 12px sans-serif'
-        ctx.fillStyle=ink
-        ctx.fillText('B '+(i+1)+(accessible?' · '+tr(mark(plotPrice(s))):''),0,4)
-      })
+      if(floorPlan) parcelLabel(s,i)
     })
   } else {
     if(pointer.x<0) return
@@ -273,12 +265,30 @@ function incidents(s) {
   }
 }
 
+// The foreground spotlight uses exactly the route painted under the cart this frame.
+let cartTrail=[]
+
 // Floor markings are part of the ground, below vehicles, machinery and staff.
 function floorMarkings(s) {
+  // The left palettes preview accessible land, busy stations and buffer locations.
+  if(activeGroup==='hall') {
+    for(const [x,y,w,d] of [[-6,-1,22,16],...s.parcels.map(i=>plots[i])]) {
+      tile(x,y,.01,w,d,'#62e3cd25','#116653',4)
+      for(let a=1;a<w;a++) line([...iso(x+a,y),...iso(x+a,y+d)],'#0c735866',1)
+      for(let b=1;b<d;b++) line([...iso(x,y+b),...iso(x+w,y+b)],'#0c735866',1)
+    }
+  }
+  if(overlay==='Wartung') for(const o of s.objects) {
+    if(toolGroups.machines.includes(o.type)) tile(o.x,o.y,.08,o.w,o.d,null,o.health<40?'#e4351f':'#28c46d',5)
+  }
+  if(activeGroup==='cargo') {
+    drawRackSites(s,paceSetter(s))
+    for(const o of s.objects) if(toolGroups.cargo.includes(o.type)) tile(o.x,o.y,.08,o.w,o.d,null,'#007775',5)
+  }
   if(overlay==='Verkehr') {
     const c=s.cart
-    const path=route(s,c.next||[c.x,c.y],cartTarget(s))
-    for(const [x,y] of path) tile(x,y,.06,1,1,'#4bdfc595','#007775')
+    cartTrail=route(s,c.next||[c.x,c.y],cartTarget(s))
+    for(const [x,y] of cartTrail) tile(x,y,.06,1,1,'#4bdfc595','#007775')
     for(const w of s.workers) {
       const a=w.agent
       if(a?.wait) tile(a.x,a.y,.07,1,1,a.wait>.55?'#e737249f':'#e3902f82')

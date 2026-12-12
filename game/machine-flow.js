@@ -211,7 +211,7 @@ function frameMachine(s,force=false) {
 
 // A small alpha mask softens the rest of the factory without filtering or redrawing any sprites.
 let flowShade
-function shadeFlow(nodes) {
+function shadeMap(cutouts,color) {
   flowShade??=document.createElement('canvas')
   const w=Math.ceil(camera.width/3),h=Math.ceil(camera.height/3)
   if(flowShade.width!==w||flowShade.height!==h) {
@@ -221,19 +221,35 @@ function shadeFlow(nodes) {
   const shade=flowShade.getContext('2d')
   shade.save()
   shade.clearRect(0,0,w,h)
-  shade.fillStyle='#102236b5'
+  shade.fillStyle=color
   shade.fillRect(0,0,w,h)
   shade.globalCompositeOperation='destination-out'
-  for(const n of nodes) {
-    const x=n.x/3,y=n.y/3,r=Math.max(15,camera.scale*(n.pose?38:29))
-    const light=shade.createRadialGradient(x,y,r*.47,x,y,r)
-    light.addColorStop(0,'black')
-    light.addColorStop(1,'transparent')
-    shade.fillStyle=light
-    shade.fillRect(x-r,y-r,r*2,r*2)
-  }
+  shade.fillStyle='black'
+  shade.scale(w/camera.width,h/camera.height)
+  cutouts(shade)
   shade.restore()
-  ctx.drawImage(flowShade,0,0,camera.width,camera.height)
+  ctx.save()
+  ctx.resetTransform()
+  ctx.drawImage(flowShade,0,0,world.width,world.height)
+  ctx.restore()
+}
+
+function spotlight(shade,x,y,w,h=w,core=.47) {
+  shade.save()
+  shade.translate(x,y)
+  shade.scale(w,h)
+  const light=shade.createRadialGradient(0,0,core,0,0,1)
+  light.addColorStop(0,'black')
+  light.addColorStop(1,'transparent')
+  shade.fillStyle=light
+  shade.fillRect(-1,-1,2,2)
+  shade.restore()
+}
+
+function shadeFlow(nodes) {
+  shadeMap(shade=>{
+    for(const n of nodes) spotlight(shade,n.x,n.y,Math.max(45,camera.scale*(n.pose?114:87)))
+  },'#102236b5')
 }
 
 function flowArrow(points,color,time,blocked) {

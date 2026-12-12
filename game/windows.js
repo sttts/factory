@@ -665,7 +665,7 @@ function arrangeDesk() {
     if(available>=current.offsetWidth*.88) current.style.maxWidth=available+'px'
   }
   for(const win of wins) {
-    hidden||=win!==current&&(current.classList.contains('flow-view')||left+win.offsetWidth+8>width)
+    hidden||=win!==current&&(!!toolView||current.classList.contains('flow-view')||left+win.offsetWidth+8>width)
     win.classList.toggle('stowed',hidden)
     if(hidden) continue
     const room=width-win.offsetWidth

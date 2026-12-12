@@ -118,6 +118,7 @@ function readTechnology(id) {
 function openPanel(id,upgradeGoal) {
   if(floorPlan) return
   if(id==='clock') return showGames()
+  if((id==='district'||id==='land')&&toolView?.key!==id) return openTool(id)
   if(state.lost&&!['lost','welcome'].includes(id)) return
   // Return the desktop to normal even when placing a machine ended build mode before this call.
   if(building||activeGroup||!$('#buildActions').hidden) {
@@ -190,7 +191,8 @@ function act(win,action) {
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
   if(['close','back','closeAll'].includes(command)) {
     if(win.parentElement!==panels||id==='lost') return
-    if(command==='closeAll') panels.replaceChildren()
+    if(toolView&&(id===toolView.key||command==='closeAll')) leaveTool()
+    else if(command==='closeAll') panels.replaceChildren()
     else win.remove()
     return updateUI(true)
   }
@@ -715,6 +717,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
   if(e.key==='Escape'&&!e.repeat) {
     if(building) {building=false;project=null;updateUI(true)}
+    else if(activeGroup) {leaveTool();updateUI(true)}
     else if(panels.lastElementChild) act(panels.lastElementChild,'close')
   }
 })

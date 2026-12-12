@@ -4,6 +4,7 @@ let floorPlan=null
 function worksite() { return floorPlan?.draft||state }
 function startPlanner(target) {
   if(floorPlan||state.lost||state.remodel||decisionDesk.open) return
+  leaveTool(false)
   const draft=newRemodel(state)
   floorPlan={...draft,catalogue:camera.width>=800}
   following=null

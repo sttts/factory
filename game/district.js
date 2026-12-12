@@ -39,64 +39,146 @@ function networkPanel(id,s) {
   return tenderPanel(s)
 }
 
+// The map and the active tool form one dialog. Keep panning, zoom and tool switching inside it.
+let toolView=null
+function toolModal(button) {
+  const area=world.parentElement
+  for(const el of document.querySelectorAll('header,footer,#planToggle,#notifications,#nextNotice')) el.inert=!!button
+  if(!button) {
+    for(const attr of ['role','aria-modal','aria-label']) area.removeAttribute(attr)
+    return
+  }
+  area.setAttribute('role','dialog')
+  area.setAttribute('aria-modal','true')
+  area.setAttribute('aria-label',button.getAttribute('aria-label'))
+}
+
+// Only an explicit navigation action (such as visiting a plant) keeps the new destination.
+function leaveTool(restore=true) {
+  if(!toolView) return
+  const {before,layer,tracking,windows,button,key}=toolView
+  toolView=null
+  activeGroup=''
+  toolModal()
+  if(restore||key!=='overlays') overlay=layer
+  if(restore) {
+    panels.replaceChildren(...windows)
+    Object.assign(camera,before)
+    following=tracking
+    projectCamera()
+    button.focus({preventScroll:true})
+  }
+  panels.layoutKey=null
+  sceneDirty=true
+}
+
+function openTool(key,parcel=-1) {
+  if(state.lost||floorPlan||decisionDesk.open) return
+  closeDealMenu()
+  clearPlanTool()
+  leaveTool()
+  updateTools()
+  const windows=[...panels.children]
+  const button=$('#tools [data-tool="'+(key==='land'?'district':key)+'"]')
+  toolView={key,button,parcel,windows,before:cameraPosition(),layer:overlay,tracking:following}
+  panels.replaceChildren()
+  panels.layoutKey=null
+  following=null
+  overlay='Keine'
+  toolModal(button)
+
+  // Each palette previews the relevant part of the factory before an item is selected.
+  if(toolGroups[key]) {
+    activeGroup=key
+    overlay={ways:'Verkehr',machines:'Wartung',safe:'Gefahren'}[key]||'Keine'
+  } else {
+    if(key==='overlays') overlay=toolView.layer==='Keine'?suggestedView(state):toolView.layer
+    openPanel(key)
+  }
+  updateUI(true)
+  const dialog=activeGroup?$('#toolcard'):$('#win-'+key)
+  frameTool(dialog)
+  dialog.querySelector('[data-action=close],[data-choice=close]').focus({preventScroll:true})
+  dialog.querySelector('.lot.chosen')?.scrollIntoView({block:'nearest'})
+}
+
+// Fit the map into the space beside the dialog, or above it on a phone.
+function frameTool(dialog) {
+  const {key}=toolView
+  const {left,right,top,bottom}=flowRoom(dialog)
+  let frame=[0,204,1200,820,1.14]
+  if(key==='district') frame=[110,-18,1840,730,.95]
+  if(key==='region'||key==='fleet') frame=[-140,318,2380,1280,.49]
+  if(key==='land') frame=selectedLot?[...iso(...plantPoint(selectedLot)),920,600,1.18]:[1675,2080,3560,2160,.48]
+  const [u,v,w,h,limit]=frame
+  const zoom=Math.max(.32,Math.min(limit,(right-left)/w/baseScale(),(bottom-top)/h/baseScale()))
+  const scale=zoom*baseScale()
+  focusMap(u+(camera.width-left-right)/2/scale,v+(camera.height-top-bottom)/2/scale,zoom,false)
+  projectCamera()
+  toolView.framed=cameraPosition()
+}
+
 function installTools() {
   const toolbar=$('#tools')
-  toolbar.innerHTML=toolList.map(([key,label])=>'<button type="button" data-tool="'+key+'" aria-label="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>').join('')
+  window.addEventListener('resize',()=>{
+    if(!toolView||toolView.placing) return
+    const dialog=activeGroup?$('#toolcard'):$('#win-'+toolView.key)
+    if(dialog) frameTool(dialog)
+  })
+  toolbar.innerHTML=toolList.map(([key,label])=>'<button type="button" data-tool="'+key+'" aria-haspopup="dialog" aria-label="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>').join('')
   toolbar.onclick=e=>{
     const key=e.target.closest('button')?.dataset.tool
-    if(!key||state.lost) return
-    sceneDirty=true
-    building=false
-    if(toolGroups[key]) {
-      activeGroup=key===activeGroup?'':key
-    } else {
-      activeGroup=''
-      if(key==='region'||key==='district'||key==='fleet') {
-        showDistrict(key==='district')
-        for(const win of [...panels.children]) if(['region','plant','district','fleet','land'].includes(win.dataset.kind)) win.remove()
-      }
-      openPanel(key)
-    }
-    updateTools()
+    if(key) openTool(key)
   }
   $('#toolcard').onclick=e=>{
     const choice=e.target.closest('button')?.dataset.choice
     if(!choice||state.lost) return
     activeGroup=''
-    if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
+    if(choice==='close') leaveTool()
+    else if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
     else if(choice==='water') {openPanel(choice);focusHarbor()}
     else if(['lab','production','rail','catalog'].includes(choice)) openPanel(choice)
-    else if(choice!=='close') beginConstruction(choice)
+    else {
+      // Removing the palette frees up the whole canvas. Respect any manual pan or zoom.
+      if(toolView&&Object.entries(toolView.framed).every(([k,v])=>camera[k]===v)) {
+        Object.assign(camera,toolView.before)
+        projectCamera()
+        if(!inDistrictView(6,5,0)) showSite(0)
+      }
+      beginConstruction(choice)
+    }
     updateUI(true)
   }
-  document.addEventListener('keydown',e=>{
-    if(!registry.open&&!decisionDesk.open&&e.key==='Escape'&&activeGroup&&e.target!==$('#language')) {
-      e.stopImmediatePropagation()
-      activeGroup=''
-      updateTools()
-    }
-  },true)
-  world.addEventListener('pointerdown',()=>{activeGroup=''})
 }
 
 function updateTools() {
+  // A placement keeps the return position until the build is finished or cancelled.
+  if(toolView) {
+    if(state.lost) leaveTool(false)
+    else if(building&&!toolView.placing) {
+      toolView.placing=true
+      toolModal()
+    } else if(!building&&!activeGroup&&!$('#win-'+toolView.key)) leaveTool(!!toolView.placing)
+  }
   if(!building) project=null
   planBoard()
   buildInstructions()
   $('#buildActions').hidden=!building
   $('#turnPiece').hidden=!canRotate()
   if(floorPlan) return
-  const key=activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
+  const key=toolView?.button.dataset.tool||activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
   const card=$('#toolcard')
   for(const b of $('#tools').children) {
     if(b.dataset.tool==='district') b.classList.toggle('bidding',!!state.network.auction)
     b.classList.toggle('active',b.dataset.tool===key||building==='plot'&&b.dataset.tool==='district')
+    const expanded=String(b===toolView?.button&&!building)
+    if(b.getAttribute('aria-expanded')!==expanded) b.setAttribute('aria-expanded',expanded)
   }
   card.hidden=!activeGroup
   if(!activeGroup) return
   const label=toolList.find(t=>t[0]===activeGroup)[1]
   const tools=toolGroups[activeGroup].filter(type=>listedForConstruction(state,type)).map(type=>buildOption(state,type,true))
-  const html='<div class="title">'+label+'<button data-choice="close">×</button></div>'+
+  const html='<div class="title">'+label+'<button data-choice="close" aria-label="Schließen">×</button></div>'+
     '<div class="build-tip">Erst beim Platzieren bezahlst du. Grün zeigt freie Bauplätze.</div>'+
     (activeGroup==='cargo'?'<button data-choice="production">Materialfluss &amp; Engpässe</button><button data-choice="rail">Gleisanschluss</button><button data-choice="water">Hafen &amp; Umwelt</button>':'')+
     (activeGroup==='machines'?'<button data-choice="catalog">Produktkatalog</button>':'')+
@@ -133,10 +215,24 @@ function visitSite(id) {
 }
 
 function regionClick(id) {
+  // A map click may pick a parcel or a neighbouring works, never a worker behind the palette.
+  const parcel=id?.startsWith('parcel:')?Number(id.slice(7)):plotAt(...tileUnderPointer())
+  if(toolView?.key==='district'&&parcel>=0) {
+    toolView.parcel=parcel
+    updateUI(true)
+    $('#win-district .lot.chosen')?.scrollIntoView({block:'nearest'})
+    return true
+  }
+  if(!id&&!toolView&&parcel>=0) {
+    openTool('district',parcel)
+    return true
+  }
+  if(toolView&&!['region','fleet','land'].includes(toolView.key)) return true
   if(id?.startsWith('lot:')) {
     showLot(+id.split(':')[1])
     return true
   }
+  if(toolView?.key==='land') return true
   if(id?.startsWith('construction:')) {
     showCatalog(sites[+id.split(':')[1]].product)
     return true
@@ -145,17 +241,14 @@ function regionClick(id) {
     visitSite(+id.split(':')[1])
     return true
   }
-  if(!id&&camera.zoom<=.91&&plotAt(...tileUnderPointer())>=0) {
-    openPanel('district')
-    return true
-  }
-  return false
+  return !!toolView
 }
 
 function districtPanel(s) {
   const available=plots.map(([x,y,w,h],i)=>{
     const mine=s.parcels.includes(i),access=bordersWorks(s,i)
-    return '<div class="lot '+(mine?'mine':'')+'"><b>B '+(i+1)+'</b><small>'+w+' × '+h+' Felder</small>'+
+    const chosen=toolView?.parcel===i?' chosen':''
+    return '<div class="lot '+(mine?'mine':'')+chosen+'"><b>B '+(i+1)+'</b><small>'+w+' × '+h+' Felder</small>'+
       (mine?button(plotIssue(s,i)||'Verkaufen · '+mark(Math.floor(.85*s.parcelCost[i])),'sellPlot:'+i,!!plotIssue(s,i)):
         button(access?'Kaufen · '+mark(plotPrice(s)):'Kein Anschluss','land:'+i,!access||s.money<plotPrice(s)))+'</div>'
   })
@@ -430,9 +523,8 @@ function networkAction(s,command,arg,win) {
       break
     case 'panel':
       if(arg==='region'||arg==='district') {
-        showDistrict(arg==='district')
         win.remove()
-        openPanel(arg)
+        openTool(arg)
         break
       }
       return false
@@ -449,8 +541,7 @@ function networkAction(s,command,arg,win) {
       toSite=command==='plankRoute'?i:p.id
       shippingMaterial=siteFor(plantAt(s,toSite)).material
       win.remove()
-      showDistrict()
-      openPanel('fleet')
+      openTool('fleet')
       break
     case 'depotSale': sellDepot(s,p.id,i,p.stock[i]);break
     case 'wholesale': if(p.owned) p.wholesale=!p.wholesale;break
@@ -461,8 +552,7 @@ function networkAction(s,command,arg,win) {
       fromSite=i
       toSite=0
       shippingMaterial=freightMaterial(s,i)
-      showDistrict()
-      openPanel('fleet')
+      openTool('fleet')
       break
     case 'from': case 'to':
       if(command==='from') {

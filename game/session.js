@@ -20,8 +20,9 @@ function readSlot(key,id=gameId) {
 }
 
 function snapshot() {
-  const {u,v,zoom}=camera
-  return serialize(state,{speed,u,v,zoom,overlay,unreadExtra,nextPaperMonth,nextPaperTime})
+  // A temporary tool view has no open dialog to return to after a reload.
+  const {u,v,zoom}=toolView?.before||camera
+  return serialize(state,{speed,u,v,zoom,overlay:toolView?.layer??overlay,unreadExtra,nextPaperMonth,nextPaperTime})
 }
 
 function storeResume(id,text) {
@@ -51,6 +52,7 @@ function saveLocal(key) {
 
 // Replace simulation and camera together. Keep the simulation clock independent of wall time.
 function enterGame(next,session,tempo) {
+  leaveTool(false)
   state=next
   updateCompanyTitle()
   clearPlanTool()
