@@ -192,7 +192,7 @@ function stakePanel(s,p) {
 }
 function regionPanel(s) {
   return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
-    group(button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
+    magnateProgress(s)+group(button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
     s.network.plants.map(p=>{
       const site=sites[p.id]
       return '<div class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
@@ -330,6 +330,15 @@ function networkAction(s,command,arg,win) {
   const p=plantAt(s,siteIndex)
   const i=+arg
   switch(command) {
+    case 'focusEstate': {
+      const [u,v]=iso(...estateSpot)
+      following=null
+      const zoom=Math.min(1.48,camera.height/(baseScale()*670),camera.width/(baseScale()*860))
+      Object.assign(camera,{u:u+(camera.width>760?143:0),v:v-30,zoom})
+      win.remove()
+      if(camera.width>760) openPanel('estate')
+      break
+    }
     case 'wide': showDistrict();win.remove();break
     case 'locate': showSite(i);break
     case 'visit':

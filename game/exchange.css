@@ -12,3 +12,7 @@
 .volume-list button { justify-content:space-between; text-align:left }
 .volume-list button b { white-space:nowrap }
 .volume-list button:disabled { background:#98decb; color:var(--ink); opacity:1; filter:none }
+.magnate { padding:7px 10px; margin:9px 0; background:#fffbe8; border:1px solid #bc9753 }
+.magnate .row { font-weight:900; margin-top:0 }
+.magnate .meter { height:11px; margin-bottom:5px }
+.magnate small { display:block }

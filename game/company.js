@@ -539,6 +539,7 @@ function activeDock(s,mode) {
 function anniversary(s) {
   const value=wealth(s)
   const firsts=[
+    [controlledPlants(s)>=magnateGoal,'Magnat','Blechstadt hat einen Industriemagnaten'],
     [s.month===900,'Jubiläum','75 Jahre Blechstadt · Der erste Deckel sitzt noch'],
     [value>=1000000,'Million','Eine Million! Direktor bestellt zweiten Tresor'],
     [value>=18000,'Gold','Erster Goldbarren dient als Briefbeschwerer'],

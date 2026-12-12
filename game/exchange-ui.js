@@ -24,3 +24,17 @@ function volumesPanel(s) {
     group(button('Produktkatalog','catalog:'+id),link('Werkskarte','region'))+
     '<div class="volume-list">'+items.map(({i,share})=>button(products[i].name+'<b>'+shareText(share.percent)+'</b>','volumes:'+i,id===i)).join('')+'</div>'
 }
+
+const residences=['Chefhütte','Einfamilienhaus','Landhaus','Villa','Herrenhaus','Schloss mit Park']
+function magnateProgress(s) {
+  const count=controlledPlants(s)
+  const achieved=count>=magnateGoal
+  return '<div class="magnate">'+row(achieved?'Industriemagnat':'Ziel im Spiel · Industriemagnat',count+' / '+magnateGoal)+
+    meter(100*count/magnateGoal)+'<small>'+(achieved?'Der Titel gehört dir. Du kannst weiterspielen.':'Sichere dir mindestens 51 % an sieben Nachbarwerken.')+'</small></div>'
+}
+function estatePanel(s) {
+  const stage=estateStage(s)
+  return '<div class="report-heading"><b>'+residences[stage]+'</b><strong>'+(stage+1)+' / 6</strong></div>'+
+    row('Firmenvermögen',mark(wealth(s)))+residences.map((label,i)=>row((i===stage?'✓ ':'')+label,i?mark(estateThresholds[i-1]):'—')).join('')+
+    magnateProgress(s)+group(link('Werkskarte','region'),link('Direktion','office'),button('Anwesen zeigen','focusEstate'))
+}

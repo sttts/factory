@@ -43,6 +43,7 @@ function treeLocations() {
 const trees=treeLocations()
 
 function plotClear(s,x,y) {
+  if(estateBounds(x,y)) return false
   if(x<5&&y>=22.5||x<=-6&&y>18||x>31&&y>3&&y<15) return false
   if(x>=-17&&x<=-11&&y>=7&&y<=15) return false
   return !s.parcels.includes(plotAt(Math.floor(x),Math.floor(y)))
@@ -234,6 +235,7 @@ function drawFactory(s) {
   drawRail(s,enqueue,sky.season)
   drawHarbor(s,enqueue,sky.season)
   surroundings(s)
+  drawEstate(s,enqueue,sky)
   traffic(s.time,year(s),enqueue)
   for(const [x,y,w] of trees) {
     if(inDistrictView(x,y,w)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))

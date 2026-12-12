@@ -41,6 +41,12 @@ function openIndustries(s) {
   }
 }
 
+// A majority of all twelve possible neighbours earns the title, even before the last plants arrive.
+const magnateGoal=Math.floor((sites.length-1)/2)+1
+function controlledPlants(s) {
+  return s.network.plants.filter(p=>p.owned).length
+}
+
 // Old saves only distinguish independent and wholly owned works.
 function holding(p) {return p.shares??(p.owned?100:0)}
 function stakeValue(p,points) {return p.ask*points/100}
