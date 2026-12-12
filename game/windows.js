@@ -652,8 +652,10 @@ function arrangeDesk() {
   let left=tools.offsetLeft+tools.offsetWidth+8,hidden=false
   for(const win of wins) win.style.maxWidth=''
   const [current,previous]=wins.reverse()
+  const wasCompact=notificationShelf.classList.contains('compact')
   const compact=!!current&&!notificationShelf.hidden&&left+current.offsetWidth+8>notificationShelf.offsetLeft
   notificationShelf.classList.toggle('compact',compact)
+  if(compact&&!wasCompact) notificationShelf.scrollTop=0
   panels.classList.toggle('under-notices',compact)
   const width=deskWidth()
 
