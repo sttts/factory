@@ -166,7 +166,9 @@ Wenn die Rechnung erst im Dezember bezahlt wird, musst du im November trotzdem 2
 
 ### Eine Kasse für alles
 
-**Es gibt genau eine Geldanzeige.** Sie zeigt, wie viel du jetzt ausgeben kannst. Chef und Firma teilen sich die Kasse. Kaufst du eine Presse, ist das Geld in der Maschine gebunden. Mit der Presse kannst du verdienen, die Löhne am Freitag musst du aber vom verbleibenden Guthaben zahlen.
+**Chef und Firma teilen sich eine Kasse.** Oben rechts steht, wie viel du jetzt ausgeben kannst. Kaufst du eine Presse, ist das Geld in der Maschine gebunden. Mit der Presse kannst du verdienen, die Löhne am Freitag musst du aber vom verbleibenden Guthaben zahlen.
+
+Direkt unter dem Guthaben zeigt der **Cashflow** die Summe aller Einzahlungen abzüglich aller Auszahlungen der letzten 30 Spieltage. Ein Überschuss ist grün, ein Abfluss rot. Eine kleine Kurve zeigt den Verlauf. Der Pfeil vergleicht die Summe mit den vorherigen 30 Tagen. Auch ein roter Betrag kann einen Aufwärtspfeil haben, wenn der Betrieb weniger Geld verliert. In der [Firmenkasse](art/03-spiel/firmenkasse.png) lassen sich beide Summen und die jüngsten Buchungen nachlesen.
 
 Das meiste lässt sich wieder verkaufen, etwa Maschinen, Stapler, Lagerbestände und freie Grundstücke. Im Eigenschaftsfenster steht, was ein Verkauf heute einbrächte. Bei einer gebrauchten Maschine zählen Zustand, Alter und Nachfrage. Vor dem Verkauf siehst du auch, welche Aufträge ohne die Maschine ins Stocken geraten würden.
 

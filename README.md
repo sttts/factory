@@ -36,6 +36,18 @@ Bei 1× dauert ein Monat 30 Sekunden, ein Jahr sechs Minuten. Im November 2025 f
 | Klang | Unten rechts mit **Ton aus** einschalten. Maschinen, Lkw, Zeitung und Uhr haben eigene Geräusche. |
 | Speichern | Datum anklicken. Manueller und monatlicher automatischer Stand sind getrennt. Export und Import übertragen eine Partie als JSON-Datei. |
 
+### Kassenstand und Cashflow
+
+Oben rechts siehst du dein verfügbares Geld. Darunter steht der **Cashflow der letzten 30 Spieltage**. Die Anzeige wird bei jeder Zahlung aktualisiert. Grün mit Plus bedeutet, dass mehr Geld hereinkam als hinausging. Rot mit Minus zeigt einen Abfluss. Bei null ist die Zeile neutral.
+
+| Nach der Wartung und der Lohnzahlung | Nach Kreditauszahlung und Sondertilgung |
+| --- | --- |
+| ![Roter Cashflow mit fallendem Pfeil](art/03-spiel/cashflow-minus.png) | ![Grüner Cashflow mit steigendem Pfeil](art/03-spiel/cashflow-plus.png) |
+
+Die Linie zeigt den Verlauf. Der Pfeil vergleicht den aktuellen Cashflow mit dem der 30 Tage davor. Bei einer Verbesserung von −90 M auf −12 M bleibt die Anzeige rot und der Pfeil zeigt nach oben. Auf schmalen Bildschirmen haben Betrag und Pfeil Vorrang.
+
+Tippe auf die [Firmenkasse](art/03-spiel/firmenkasse.png), um beide Beträge und die letzten Buchungen pfenniggenau zu sehen. Auch Maschinenkäufe, Kreditauszahlungen und Tilgungen verändern den Cashflow. Eine offene Rechnung zählt erst bei Zahlung. Bei älteren Spielständen beginnt die tägliche Aufzeichnung mit der nächsten Buchung. Bis beide Zeiträume vorliegen, steht anstelle des Pfeils ein Strich.
+
 ### Auf dem Telefon und Tablet
 
 In der [Telefonansicht](art/03-spiel/telefon.png) startet die Kamera näher an den Pressen. Auf dem [Tablet im Querformat](art/03-spiel/tablet.png) siehst du die ganze Halle. Ziehe die Karte mit einem Finger und tippe auf eine Maschine oder eine Person, um ihre Akte zu öffnen. Mit zwei Fingern kannst du gleichzeitig schieben und zoomen. **⌂** bringt dich zurück ins Stammwerk.
@@ -132,7 +144,7 @@ Für Werkzeugkästen kannst du bei **Maschinen** eine Stanzerei und eine Schwei�
 - **Zeitung.** Das Tageblatt erscheint monatlich. Die Januarausgabe stellt die neuen Erfindungen des Jahres vor. **Forschungsidee** zeigt ein Projekt, dessen Voraussetzungen deine Firma erfüllt, mit Kosten und Dauer. **Zum Labor** zeigt den passenden Eintrag im Forschungsbaum oder im Produktkatalog. Erst dort gibst du die Forschung in Auftrag.
 - **[Sonderausgaben](art/03-spiel/sonderausgabe.png)** öffnen sich bei wichtigen Ereignissen wie einem Forschungsdurchbruch, einem Streik oder einem Brand. Nach dem Lesen bleiben mindestens sechs Spielmonate und 90 echte Sekunden Ruhe. Das Spieltempo ändert sich nicht. Bei einer offenen Zeitung, einem anderen Fenster, beim Bauen, Ziehen oder in der Pause erscheint nur ein rotes **!**. Ein Klick auf **Zeitung** führt zur jüngsten markierten Ausgabe, **Heute** zum aktuellen Blatt. Über die Schaltfläche **Sonderausgaben automatisch öffnen** kannst du dauerhaft auf **Nur markieren** wechseln. Bei Störungen bleibt die Soforthilfe am oberen Bildschirmrand erreichbar.
 
-In der **Firmenkasse → Statistik** siehst du die letzten 24 Monate. Der Zahlungsüberschuss beruht auf Buchungen, die Mengen auf verpackten Produkten im Stammwerk einschließlich der dortigen Zusatzlinien. Die Direktion zeigt die aktuelle und die nächste von 19 Wohlstandsstufen bis zur Million. Eine Kreditaufnahme allein macht das Büro nicht luxuriöser.
+In der **Firmenkasse → Statistik** siehst du die letzten 24 Monate. Der Überschuss in der Statistik berücksichtigt Verkaufserlöse und laufende Ausgaben. Kapitalbewegungen wie Kredite und Maschinenkäufe siehst du im Cashflow. Die Mengen beruhen auf verpackten Produkten im Stammwerk einschließlich der dortigen Zusatzlinien. Die Direktion zeigt die aktuelle und die nächste von 19 Wohlstandsstufen bis zur Million. Eine Kreditaufnahme allein macht das Büro nicht luxuriöser.
 
 Die [Münzanimationen](art/03-spiel/muenzen.mp4) zeigen jede Zahlung am zugehörigen Ort. Bei einem Eingang fallen Münzen zu einem Stapel zusammen, bei einer Ausgabe fliegen sie auseinander. Eine fertige Dose bringt noch kein Geld. Beim Barverkauf erscheint der grüne Betrag am Lkw, beim Verkauf auf Rechnung erst beim Zahlungseingang im Büro. Ist der Ort verdeckt oder außerhalb des Bildes, erscheint der Betrag unter der Firmenkasse. Gleichzeitige Eingänge und Ausgaben am selben Ort werden getrennt zusammengefasst. Die letzten zehn Einzelbuchungen findest du in der Firmenkasse.
 
