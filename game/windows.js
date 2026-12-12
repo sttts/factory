@@ -113,11 +113,36 @@ function flowSign(value) {
 function flowPeriod(partial) {
   return partial?'Seit Beginn der Aufzeichnung':'Letzte 30 Tage'
 }
+function flowX(i,count) {
+  return count===1?120:Math.round(6+228*i/(count-1))
+}
+
+// A shared zero line splits the filled curve even where it crosses between two months.
+function flowChart(points,compact=false) {
+  const values=points.map(p=>p.cash),lo=Math.min(0,...values),hi=Math.max(0,...values)
+  const y=n=>hi===lo?36:Math.round(7+58*(hi-n)/(hi-lo))
+  const zero=y(0),gradient=compact?'flowColors':'reportColors'
+  const color='url(#'+gradient+')'
+  const path='M'+values.map((n,i)=>flowX(i,values.length)+' '+y(n)).join('L')
+  const last=flowX(values.length-1,values.length)
+  return '<svg class="flow-chart" viewBox="0 0 240 72" preserveAspectRatio="none" aria-hidden="true">'+
+    '<defs><linearGradient id="'+gradient+'" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="72">'+
+    '<stop offset="'+zero/72+'" stop-color="#087548"/><stop offset="'+zero/72+'" stop-color="#be3826"/></linearGradient></defs>'+
+    '<path d="M63 0V72M120 0V72M177 0V72" stroke="#cfbf9e" stroke-dasharray="3 4"/>'+
+    '<path d="M0 '+zero+'H240" stroke="#877a66"/>'+
+    '<path d="'+path+'V'+zero+'H6Z" fill="'+color+'" opacity=".36"/>'+
+    '<path '+(compact?'id="flowLine" ':'')+'d="'+path+'" stroke="'+color+'" fill="none" stroke-width="2" stroke-linejoin="round"/>'+
+    '<circle cx="'+last+'" cy="'+y(values.at(-1))+'" r="4" fill="'+(values.at(-1)?color:'#635946')+'"/>'+
+    '<path class="flow-marker" stroke="#182d42" stroke-dasharray="3 2"/></svg>'
+}
 function flowPanel(s) {
-  const {current,previous,partial}=cashTrend(s)
+  const trend=cashTrend(s,true),total=cashTrend(s).current
+  const {current,previous,partial}=trend,points=flowHistory(s,trend)
   return '<div class="flow-report" data-sign="'+flowSign(current)+'">'+row('Cashflow · '+flowPeriod(partial),flowAmount(current,true))+
     row('Vorherige 30 Tage',previous===null?'—':flowAmount(previous,true))+
-    '<small>Alle Ein- und Auszahlungen einschließlich Investitionen und Krediten.</small></div>'
+    '<small>Ohne Kreditauszahlungen</small>'+flowChart(points)+
+    '<small class="flow-period"><span>'+dateAt(points[0].month)+'</span><b></b><span>'+(s.month===points[0].month?'':dateAt(s.month))+'</span></small>'+
+    (total===current?'':row('Mit Kreditauszahlungen',flowAmount(total,true)))+'</div>'
 }
 
 function statsPanel(s) {

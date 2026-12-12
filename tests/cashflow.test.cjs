@@ -74,3 +74,42 @@ test('invalid daily cash records cannot enter a running game',()=>{
     `),/Dateiformat/)
   }
 })
+
+test('the 24-month curve excludes borrowing but still records purchases, repayments and interest',()=>{
+  const result=model(`
+    const s=startShift()
+    borrow(s,100,true)
+    book(s,-15,'Maschine','capital')
+    settleDebt(s,20)
+    const raw=cashTrend(s),adjusted=cashTrend(s,true)
+    const initial=flowHistory(s,adjusted)
+    for(let month=1;month<=26;month++) {
+      s.time=MONTH*month
+      s.month=month
+      book(s,-1.25,'Zinsen')
+      closePlantMonth(s)
+      if(month===1&&s.history[0].cash!==-3500) throw Error('boundary or loan')
+      book(s,month,'Eingang','sale')
+    }
+    const copy=deserialize(serialize(s))
+    const points=flowHistory(copy,cashTrend(copy,true))
+    ;[raw.current,adjusted.current,initial.length,points.length,points[0].month,points[0].cash,points.at(-1).month,points.at(-1).cash]
+  `)
+  assert.deepEqual([...result],[65,-35,1,24,3,175,26,2475])
+})
+
+test('old profit history cannot become cash history and a loan remains excluded after reloading',()=>{
+  const result=model(`
+    const s=startShift()
+    s.time=90
+    s.month=3
+    s.history=[{month:2,profit:555}]
+    delete s.cashflow
+    borrow(s,100,true)
+    book(s,-12,'Wartung')
+    const copy=deserialize(serialize(s))
+    const points=flowHistory(copy,cashTrend(copy,true))
+    ;[copy.money,points.length,points[0].cash,cashTrend(copy).current]
+  `)
+  assert.deepEqual([...result],[288,1,-1200,88])
+})

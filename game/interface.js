@@ -365,7 +365,8 @@ function updateAccount(s,force) {
   if(!force&&lastFlow?.state===s&&lastFlow.day===day&&lastFlow.money===s.money) return
   lastFlow={state:s,day,money:s.money}
 
-  const {current,previous,partial,series}=cashTrend(s)
+  const trend=cashTrend(s,true)
+  const {current,previous,partial}=trend
   const flow=$('#cashflow')
   flow.dataset.sign=flowSign(current)
   const balance=tr(mark(s.money)),amount=tr(flowAmount(current))
@@ -375,16 +376,39 @@ function updateAccount(s,force) {
   flow.classList.toggle('long',amount.length>8)
   setLabel($('#flowTrend'),previous===null?'—':current>previous?'↗':current<previous?'↘':'→')
 
-  // Anchor the line at zero even if a whole month was positive or negative.
-  const lo=Math.min(0,...series),hi=Math.max(0,...series)
-  const y=n=>hi===lo?8:14-12*(n-lo)/(hi-lo)
-  $('#flowLine').setAttribute('d','M'+series.map((v,i)=>(1+i*40/MONTH).toFixed(1)+' '+y(v).toFixed(1)).join('L'))
+  const chart=flowChart(flowHistory(s,trend),true)
+  const graph=$('#flowGraph')
+  if(graph.lastChart!==chart) {
+    graph.innerHTML=chart
+    graph.lastChart=chart
+  }
 
   const label=tr('Firmenkasse')+' · '+tr(unitMark(s.money))+'\n'+tr('Cashflow')+' · '+tr(flowPeriod(partial))+' '+tr(flowAmount(current,true))+
     '\n'+tr('Vorherige 30 Tage')+' '+(previous===null?'—':tr(flowAmount(previous,true)))
   const account=$('#account')
-  account.setAttribute('aria-label',label)
+  account.setAttribute('aria-label',label+'\n'+tr('Ohne Kreditauszahlungen'))
 }
+
+// Inspect the same monthly samples on the desktop strip or by tapping the larger cash report.
+function inspectFlow(e) {
+  const graph=e.target.closest('.flow-chart')
+  if(!graph) return
+  const points=flowHistory(state,cashTrend(state,true)),bounds=graph.getBoundingClientRect()
+  const fraction=Math.max(0,Math.min(1,((e.clientX-bounds.left)/bounds.width*240-6)/228))
+  const i=Math.round(fraction*(points.length-1)),p=points[i]
+  const text=tr(dateAt(p.month))+' · '+tr(flowAmount(p.cash/100,true))
+  graph.querySelector('.flow-marker').setAttribute('d','M'+flowX(i,points.length)+' 0V72')
+  const report=graph.closest('.flow-report')
+  if(report) setLabel(report.querySelector('.flow-period b'),text)
+  else $('#account').setAttribute('aria-description',tr('Monatsverlauf')+' · '+text+'\n'+tr('Ohne Kreditauszahlungen'))
+}
+$('#flowGraph').onpointermove=inspectFlow
+$('#flowGraph').onpointerleave=()=>{
+  $('#account').removeAttribute('aria-description')
+  $('#flowGraph .flow-marker')?.removeAttribute('d')
+}
+panels.addEventListener('pointermove',inspectFlow)
+panels.addEventListener('pointerdown',inspectFlow)
 
 let nextUpdate=0
 function updateUI(force=false) {

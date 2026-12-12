@@ -34,7 +34,11 @@
   .speeds button { flex:1; min-width:0; height:100%; font-size:12px; padding:0 }
   #date,#money { max-width:100%; overflow:hidden; text-overflow:ellipsis }
   .cashflow { gap:3px }
-  .cashflow svg { width:25px }
+  #account { grid-template-columns:minmax(0,1fr) auto }
+  .cashflow,.balance { padding-inline:2px }
+  #flowGraph { padding:0 }
+  #account:has(.long) { grid-template-columns:100% }
+  #account:has(.long) #flowGraph { display:none }
   #flowTrend { margin-left:0 }
   .balance { font-size:14px }
   .cashflow.long,#money.long { font-size:11px; letter-spacing:-.03em }

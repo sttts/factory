@@ -105,6 +105,7 @@ function validateState(s,fail) {
     let last=since-1
     for(const entry of days) {
       if(!Number.isSafeInteger(entry?.day)||entry.day<=last||entry.day>s.time||!Number.isSafeInteger(entry.net)) fail()
+      if(entry.loan!==undefined&&(!Number.isSafeInteger(entry.loan)||entry.loan<0)) fail()
       last=entry.day
     }
   }

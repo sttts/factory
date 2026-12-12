@@ -128,6 +128,26 @@ def check(engine):
         assert js("$('#cashflow').dataset.sign==='plus' && $('#flowTrend').textContent==='↘'")
         assert js("$('#flowAmount').textContent==='+51 M' && $('#flowLine').getAttribute('d').includes('L')")
 
+        # Monthly cash readings share the same scale on the strip and the touch report.
+        js("""state=startShift()
+              for(let i=0;i<24;i++) {
+                  book(state,i%2?25:-12,'Zahlung')
+                  state.time+=MONTH
+                  state.month++
+                  closePlantMonth(state)
+              }
+              borrow(state,100,true)
+              book(state,-15,'Kauf')
+              updateUI(true)""")
+        assert js("$('#flowAmount').textContent==='−15 M' && $('#flowLine').getAttribute('d').split('L').length===24")
+        tap('#account')
+        chart = page.locator('.flow-report .flow-chart')
+        chart.tap(position={'x': 7, 'y': 25})
+        assert 'Dez 1950' in page.locator('.flow-period b').inner_text()
+        assert '+25,00' in page.locator('.flow-period b').inner_text()
+        assert '+85,00' in page.locator('.flow-report').inner_text()
+        tap('#win-account [data-action=close]')
+
         # Check both orientations, including the smallest phone, with every translation.
         js("book(state,-2500000,'Werk','capital');updateUI(true)")
         for w, h in [(320, 480), (320, 568), (568, 320), (844, 390), (768, 1024), (1024, 768), (390, 844)]:

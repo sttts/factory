@@ -29,7 +29,11 @@ function closePlantMonth(s) {
   s.history??=[]
   if(s.month>0&&s.history[0]?.month!==s.month-1) {
     const staff=m.elapsed?m.staffTime/m.elapsed:s.workers.length
-    s.history.unshift({month:s.month-1,units,profit:m.income-m.expenses,down:m.down,
+
+    // The payroll and invoices posted today already belong to the next 30-day window.
+    const trend=cashTrend(s,true)
+    const cash=trend.partial?undefined:trend.series.at(-2)
+    s.history.unshift({month:s.month-1,cash,units,profit:m.income-m.expenses,down:m.down,
       unitCost:units?m.expenses/units:null,productivity:units/staff})
     s.history.length=Math.min(24,s.history.length)
   }

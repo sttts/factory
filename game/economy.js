@@ -65,21 +65,23 @@ function announce(s,text) {
 }
 
 // Keep two months in cents even when the journal rolls over.
-function recordCash(s,change) {
+function recordCash(s,change,loan) {
   const day=Math.floor(s.time)
   const {days}=s.cashflow??={since:day,days:[]}
   while(days.length&&days[0].day<=day-2*MONTH) days.shift()
   if(days.at(-1)?.day!==day) days.push({day,net:0})
-  days.at(-1).net+=change
+  const entry=days.at(-1)
+  entry.net+=change
+  if(loan) entry.loan=(entry.loan||0)+change
 }
 
 // Walk two adjacent windows together. The first and last samples are the comparison and today's flow.
-function cashTrend(s) {
+function cashTrend(s,excludeLoans=false) {
   const today=Math.floor(s.time)
   const first=today-2*MONTH+1
   const amounts=Array(2*MONTH).fill(0)
-  for(const {day,net} of s.cashflow?.days||[]) {
-    if(day>=first&&day<=today) amounts[day-first]=net
+  for(const {day,net,loan=0} of s.cashflow?.days||[]) {
+    if(day>=first&&day<=today) amounts[day-first]=net-(excludeLoans?loan:0)
   }
   let net=0
   for(let i=0;i<MONTH;i++) net+=amounts[i]
@@ -96,13 +98,27 @@ function cashTrend(s) {
   return {current:net/100,previous,partial:observed<MONTH,series}
 }
 
+// Use the last day of each completed month, then today's rolling 30 days. Older editions only stored profits.
+function flowHistory(s,trend) {
+  const points=(s.history||[]).slice(0,23).reverse().filter(m=>Number.isSafeInteger(m.cash))
+  // Until a first monthly close is available, show only the days actually observed.
+  if(!points.length) {
+    const today=Math.floor(s.time)
+    for(let d=Math.min(MONTH,today-(s.cashflow?.since??today));d>0;d--) {
+      points.push({month:Math.floor((today-d)/MONTH),cash:trend.series[MONTH-d]})
+    }
+  }
+  points.push({month:s.month,cash:trend.series.at(-1)})
+  return points
+}
+
 // The display observes actual cash movements. Unpaid invoices and production never trigger it.
 const officeDesk=[7.4,1.4,2.9]
 let onPayment
 function book(s,amount,reason,type='expense',point=officeDesk) {
   recordPosting(s,amount,type)
   const balance=Math.round((s.money+amount)*100)
-  recordCash(s,balance-Math.round(s.money*100))
+  recordCash(s,balance-Math.round(s.money*100),type==='loan')
   s.money=balance/100
   if (type==='expense') {
     s.expenses-=amount
@@ -144,7 +160,7 @@ function borrow(s,amount,fixed) {
   if (s.debt||amount>loanLimit(s)||amount<=0) return
   s.credit={fixed,rate:loanRate(s),installment:Math.ceil(amount/36),next:s.month+1}
   s.debt=amount
-  book(s,amount,'Kredit erhalten','capital')
+  book(s,amount,'Kredit erhalten','loan')
   announce(s,'Die Bank hat '+mark(amount)+' ausgezahlt.')
 }
 
