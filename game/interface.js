@@ -320,6 +320,35 @@ function setLabel(node,text) {
   if(node.textContent!==text) node.textContent=text
 }
 
+// Preserve the chart between postings. A new game day can also move payments out of the window.
+let lastFlow
+function updateAccount(s,force) {
+  const day=Math.floor(s.time)
+  if(!force&&lastFlow?.state===s&&lastFlow.day===day&&lastFlow.money===s.money) return
+  lastFlow={state:s,day,money:s.money}
+
+  const {current,previous,partial,series}=cashTrend(s)
+  const flow=$('#cashflow')
+  flow.dataset.sign=flowSign(current)
+  const balance=tr(mark(s.money)),amount=tr(flowAmount(current))
+  setLabel($('#money'),balance)
+  setLabel($('#flowAmount'),amount)
+  $('#money').classList.toggle('long',balance.length>9)
+  flow.classList.toggle('long',amount.length>8)
+  setLabel($('#flowTrend'),previous===null?'—':current>previous?'↗':current<previous?'↘':'→')
+
+  // Anchor the line at zero even if a whole month was positive or negative.
+  const lo=Math.min(0,...series),hi=Math.max(0,...series)
+  const y=n=>hi===lo?8:14-12*(n-lo)/(hi-lo)
+  $('#flowLine').setAttribute('d','M'+series.map((v,i)=>(1+i*40/MONTH).toFixed(1)+' '+y(v).toFixed(1)).join('L'))
+
+  const label=tr('Firmenkasse')+' · '+tr(unitMark(s.money))+'\n'+tr('Cashflow')+' · '+tr(flowPeriod(partial))+' '+tr(flowAmount(current,true))+
+    '\n'+tr('Vorherige 30 Tage')+' '+(previous===null?'—':tr(flowAmount(previous,true)))
+  const account=$('#account')
+  account.title=label
+  account.setAttribute('aria-label',label)
+}
+
 let nextUpdate=0
 function updateUI(force=false) {
   if(force) sceneDirty=true
@@ -352,7 +381,7 @@ function updateUI(force=false) {
   if(!$('#win-hire')) readingPost.delete(state)
   if($('#win-worker')) personIndex=state.workers.findIndex(w=>w.serial===personSerial)
   setLabel($('#date'),tr(dateAt(state.month)))
-  setLabel($('#money'),tr(mark(state.money)))
+  updateAccount(state,force)
   const emergency=state.incident?state.incident.kind+' · Soforthilfe am oberen Bildschirmrand':state.strike?'Streik · Verhandeln unter Belegschaft → Schicht & Lohn':''
   const notice=$('#notice')
   setLabel(notice,tr(saveWarning||(building?buildHint():emergency||state.message)))
@@ -519,7 +548,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('resize',fit)
 new ResizeObserver(fit).observe(world)
-for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon.parentElement)
+for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon.closest('button'))
 installTools()
 installLanguages()
 fit()

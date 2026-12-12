@@ -74,7 +74,14 @@
       <button data-speed="4" aria-label="Vierfaches Tempo">▶▶▶</button>
     </div>
     <button data-panel="clock" title="Schicht"><canvas></canvas><span id="date">Nov 1950</span></button>
-    <button data-panel="account"><canvas></canvas><span id="money">200 M</span></button>
+    <button data-panel="account" id="account">
+      <span class="balance"><canvas></canvas><span id="money">200 M</span></span>
+      <span id="cashflow" class="cashflow">
+        <span class="flow-label">Cashflow</span>
+        <svg viewBox="0 0 42 16" aria-hidden="true"><path id="flowLine"/></svg>
+        <span id="flowAmount">0 M</span><span id="flowTrend" aria-hidden="true">→</span>
+      </span>
+    </button>
   </header>
   <main>
     <canvas id="world" aria-label="Werk Blechstadt"></canvas>

@@ -120,6 +120,32 @@ header canvas { width:clamp(26px,3.33vw,60px) }
 .paper .content h3 + p { hyphens:auto }
 .paper .content h3:first-of-type + p::first-letter { float:left; font-size:2.55em; line-height:.86; font-weight:800; padding:.04em .09em 0 0 }
 
+/* The upper line is spendable cash. The lower line shows the net movement independently. */
+#account { display:grid; grid-template-rows:55% 45%; gap:0; justify-content:stretch; align-items:stretch; padding:0; overflow:hidden; min-width:0; flex:0 0 clamp(166px,14vw,255px) }
+.balance,.cashflow { display:flex; align-items:center; justify-content:center; min-width:0; gap:5px }
+.balance { font:900 clamp(14px,1.35vw,24px)/1 "Trebuchet MS",sans-serif }
+.balance canvas { width:auto; height:98%; flex:none }
+#money.long { font-size:.84em; letter-spacing:-.04em }
+.cashflow { background:#e9dfc2; color:#374755; box-shadow:inset 0 1px #14283b45; font:800 clamp(12px,1.02vw,17px)/1 "Trebuchet MS",sans-serif; font-variant-numeric:tabular-nums }
+.cashflow[data-sign=plus],.flow-report[data-sign=plus] .row:first-child b { color:#075a30; background:#b4edaf }
+.cashflow[data-sign=minus],.flow-report[data-sign=minus] .row:first-child b { color:#9d2014; background:#ffc9b6 }
+.cashflow svg { width:clamp(24px,2.7vw,50px); height:86%; min-width:0; stroke:currentColor; fill:none; stroke-width:2.4; stroke-linejoin:round }
+.flow-label { font-size:.88em }
+.cashflow.long { gap:3px }
+@media (max-width:960px) {
+  .cashflow.long svg { display:none }
+}
+#flowTrend { font:900 1.16em/1 system-ui,sans-serif; margin-left:-3px }
+.flow-report { margin:9px 0; padding:3px 8px 7px; background:#fffbe8; border:1px solid #b69e6e }
+.flow-report .row:first-child { font-weight:800 }
+.flow-report .row:first-child b { padding:2px 4px; white-space:nowrap; border-radius:3px }
+.flow-report small { display:block }
+@media (max-width:1220px) {
+  #account { flex-basis:138px }
+  .flow-label { display:none }
+  .cashflow svg { width:30px }
+}
+
 /* The native picker keeps keyboard and screen-reader support in every browser. */
 .language {
   display:flex; align-items:center; position:relative; gap:5px; height:100%; padding:0 10px;

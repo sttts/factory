@@ -85,6 +85,26 @@ function bankPanel(s) {
     paragraph('Rücklagen stärken die Bonität. Schulden und verpasste Raten erhöhen den Aufschlag.')+
     group(link('Zahlungskalender','cash'),link('Statistik','stats'))
 }
+
+// Use the same signed values in the header, its tooltip and the cash account.
+function flowAmount(value,exact=false) {
+  const showCents=exact||Math.abs(value)<1000&&!Number.isInteger(value)
+  const format=showCents?unitMark:mark
+  return (value>0?'+':value<0?'−':'')+format(Math.abs(value))
+}
+function flowSign(value) {
+  return value>0?'plus':value<0?'minus':'zero'
+}
+function flowPeriod(partial) {
+  return partial?'Seit Beginn der Aufzeichnung':'Letzte 30 Tage'
+}
+function flowPanel(s) {
+  const {current,previous,partial}=cashTrend(s)
+  return '<div class="flow-report" data-sign="'+flowSign(current)+'">'+row('Cashflow · '+flowPeriod(partial),flowAmount(current,true))+
+    row('Vorherige 30 Tage',previous===null?'—':flowAmount(previous,true))+
+    '<small>Alle Ein- und Auszahlungen einschließlich Investitionen und Krediten.</small></div>'
+}
+
 function statsPanel(s) {
   const list=s.history||[]
   if(!list.length) return paragraph('Der erste Monatsabschluss erscheint im '+dateAt(s.month+1)+'.')+link('Zur Kasse','account')
@@ -392,10 +412,10 @@ function panelText(id,s) {
         (s.freight||[]).map(c=>row('Seitentor · Linie '+c.line,c.qty+' × '+products[c.product].name)).join('')+
         reservation(s)+orderExtras(s)+group(link('Kalkulation','estimate'),link('Angebote','product'),link('Material','market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
     case 'account':
-      return row('Verfügbar',mark(s.money))+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
+      return row('Verfügbar',unitMark(s.money))+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
-        s.accounts.map(a=>row('Eingang '+dateAt(a.month),mark(a.amount))).join('')+
-        s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,mark(a.amount))).join('')
+        s.accounts.map(a=>row('Eingang '+dateAt(a.month),unitMark(a.amount))).join('')+
+        s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,flowAmount(a.amount,true))).join('')
     case 'office': {
       const {capital,gift,tier}=officeStatus(s),next=officeThresholds[tier],stakes=minorityValue(s)
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]

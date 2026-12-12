@@ -84,9 +84,29 @@ def check(engine):
             touch('touchMove', positions[1:])
             touch('touchEnd', [])
             assert js("count(state,'fence')===3 && state.money===191"), js('[state.money,state.objects]')
+            page.wait_for_function("document.querySelector('#flowAmount').textContent==='−9 M'")
+            assert js("$('#cashflow').dataset.sign==='minus' && $('#flowTrend').textContent==='↘'")
         tap('#cancelBuild')
 
+        # A shrinking deficit is still red. A shrinking surplus is still green.
+        js("""state=startShift()
+              book(state,-90,'Reparatur')
+              state.time=MONTH
+              book(state,-12.25,'Wartung')
+              updateUI(true)""")
+        assert js("$('#cashflow').dataset.sign==='minus' && $('#flowTrend').textContent==='↗'")
+        tap('#account')
+        assert '−12,25' in page.locator('#win-account .flow-report').text_content()
+        tap('#win-account [data-action=close]')
+        js("""book(state,110,'Rechnung','sale')
+              state.time+=MONTH
+              book(state,51,'Versand','sale')
+              updateUI(true)""")
+        assert js("$('#cashflow').dataset.sign==='plus' && $('#flowTrend').textContent==='↘'")
+        assert js("$('#flowAmount').textContent==='+51 M' && $('#flowLine').getAttribute('d').includes('L')")
+
         # Check both orientations, including the smallest phone, with every translation.
+        js("book(state,-2500000,'Werk','capital');updateUI(true)")
         for w, h in [(320, 480), (320, 568), (568, 320), (844, 390), (768, 1024), (1024, 768), (390, 844)]:
             resize(w, h)
             for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
@@ -95,7 +115,8 @@ def check(engine):
                     const bar=document.querySelector('header')
                     const footer=document.querySelector('footer')
                     const keys=[...bar.querySelectorAll('button')]
-                    return bar.scrollWidth<=innerWidth+1&&footer.scrollWidth<=innerWidth+1&&
+                    const fits=el=>el.scrollWidth<=el.clientWidth+1
+                    return [$('#money'),$('#cashflow'),$('#account')].every(fits)&&bar.scrollWidth<=innerWidth+1&&footer.scrollWidth<=innerWidth+1&&
                       keys.every(k=>{
                         const r=k.getBoundingClientRect()
                         return r.left>=-1&&r.right<=innerWidth+1&&r.height>=32&&r.width>=30&&

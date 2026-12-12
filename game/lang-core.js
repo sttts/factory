@@ -18,6 +18,11 @@ Normaltempo|Normal speed|Vitesse normale|Velocità normale|Velocidad normal|通�
 Doppeltes Tempo|Double speed|Vitesse double|Velocità doppia|Velocidad doble|2倍速|二倍速
 Vierfaches Tempo|Quadruple speed|Vitesse quadruple|Velocità quadrupla|Velocidad cuádruple|4倍速|四倍速
 Schicht|Shift|Service|Turno|Turno|シフト|班次
+Cashflow|Cash flow|Flux net|Flusso netto|Flujo neto|資金収支|现金流
+Letzte 30 Tage|Last 30 days|30 derniers jours|Ultimi 30 giorni|Últimos 30 días|直近30日間|最近30天
+Vorherige 30 Tage|Previous 30 days|30 jours précédents|30 giorni precedenti|30 días anteriores|その前の30日間|此前30天
+Seit Beginn der Aufzeichnung|Since tracking began|Depuis le début du relevé|Dall’inizio del registro|Desde el inicio del registro|記録開始から|自记录开始
+Alle Ein- und Auszahlungen einschließlich Investitionen und Krediten.|All cash received and paid, including investments and loans.|Toutes les entrées et sorties, investissements et emprunts compris.|Tutti gli incassi e i pagamenti, inclusi investimenti e prestiti.|Todos los cobros y pagos, incluidas las inversiones y los préstamos.|投資と借入を含むすべての入出金。|包含投资和贷款在内的全部现金收支。
 Werk Blechstadt|Blechstadt works|Usine de Blechstadt|Fabbrica di Blechstadt|Fábrica de Blechstadt|ブレヒシュタット工場|布莱希施塔特工厂
 Bauleiste|Building tools|Barre de construction|Strumenti di costruzione|Herramientas de construcción|建設ツール|建造工具栏
 Vergrößern|Zoom in|Zoom avant|Ingrandisci|Acercar|拡大|放大
