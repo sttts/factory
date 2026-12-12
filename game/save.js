@@ -120,6 +120,7 @@ function validateState(s,fail) {
   }
   for(const name of quoteFields) if(s[name].length!==products.length) fail()
   validateComponents(s,fail)
+  validateTalk(s,fail)
   for(const w of [...s.workers,...s.applicants]) {
     if(!Number.isInteger(w.serial)||!crew[w.look]||!Number.isInteger(w.look)||typeof w.name!=='string'||!Number.isFinite(w.wage)) fail()
     if(w.agent&&![w.agent.x,w.agent.y,w.agent.frac,w.agent.dx,w.agent.dy].every(Number.isFinite)) fail()

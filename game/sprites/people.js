@@ -314,28 +314,59 @@ function trolley(s) {
   }
 }
 
+// Wrap at word boundaries, or between characters for Japanese and Chinese.
+function speechLines(text,width) {
+  const words=/^(ja|zh)$/.test(language)?Array.from(text):text.split(/(?<=\s)/)
+  const lines=[]
+  let line=''
+  for(const word of words) {
+    if(line&&ctx.measureText(line+word).width>width) {
+      lines.push(line.trim())
+      line=''
+    }
+    line+=word
+  }
+  lines.push(line.trim())
+  return lines
+}
 
-// Short exchanges stay anchored to the speakers, even if a bench moves the conversation.
+// A bubble follows the actual speaker. A change of task ends it, leaving the exchange in the staff window.
 function conversation(s) {
-  const a=employee(s,5)?.agent
-  const b=employee(s,6)?.agent
-  if(s.strike||s.incident||!atStation(a)||!atStation(b)||a.activity!=='talk'||b.activity!=='talk') return
-  const flip=Math.floor(s.time/3)%2
-  const source=flip?a:b
-  at(source.x+.5,source.y+.5,1.8,()=>{
-    const dy=Math.sin(s.time*5)*1.3
-    ctx.translate(flip?-7:7,dy)
-    const talk=camera.zoom>=1.12||s.cart.stopped&&camera.zoom>=.92
-    const text=tr(shopTalk(s)[flip])
+  const chat=s.conversations?.[0]
+  if(!chat||chat.until<=s.time||!s.talks||s.incident||s.strike||floorPlan||camera.zoom<.65) return
+  const task=chat.place==='pack'||chat.place==='press'?chat.place:'talk'
+  if(task==='talk'&&chat.place!=='floor'&&s.meeting?.talkId!==chat.id) return
+  const pair=chat.people.map(p=>s.workers.find(w=>w.serial===p.serial))
+  if(pair.some(w=>!w||w.pastime||!atWork(w,task))) return
+  const lines=chatLines(chat)
+  const interval=Math.max(1.75,(chat.until-chat.time)/lines.length)
+  const turn=Math.min(lines.length-1,Math.max(0,Math.floor((s.time-chat.time)/interval)))
+  const side=(turn+chat.voice)%2
+  const speaker=pair[side],a=speaker.agent
+  const [u,v]=iso(a.x+.5,a.y+(task==='pack'?.06:.5),1.68)
+  const scale=Math.max(.85,Math.min(2.35,.95/camera.scale))
+  const show=camera.zoom>=.92
+  local(u,v,()=>{
+    ctx.scale(scale,scale)
     ctx.font='bold 14px Trebuchet MS,sans-serif'
-    const half=talk?ctx.measureText(text).width/2+10:17
-    rect(-half,-17,half*2,22,'#fff9df',ink,1.6,8)
-    poly([-3,4,0,10,6,4],'#fff9df',ink,1.35)
-    line([-3,4,5,4],'#fff9df',2)
-    if(talk) {
+    const words=show?speechLines(tr(lines[turn]),210):[]
+    const half=show?Math.max(...words.map(line=>ctx.measureText(line).width))/2+11:19
+    const h=show?words.length*16+11:24
+    const offset=Math.sin(s.time*4)*1.3
+    ctx.translate(0,offset)
+    const fill=side?'#ffe5ac':'#e3f9e4'
+    rect(-half,-h,half*2,h,fill,ink,1.7,9)
+    poly([-5,-1,0,8,6,-1],fill,ink,1.5)
+    line([-5,-1,6,-1],fill,2)
+    if(show) {
       ctx.textAlign='center'
       ctx.fillStyle=ink
-      ctx.fillText(text,0,-1)
-    } else for(let i=0;i<3;i++) dot((i-1)*8,-4-Math.max(0,Math.sin(s.time*8-i))*3,2.1,ink,null)
+      words.forEach((text,i)=>ctx.fillText(text,0,-h+18+i*16))
+    } else for(let i=0;i<3;i++) dot((i-1)*8,-11-Math.max(0,Math.sin(s.time*8-i))*3,2.1,ink,null)
+
+    // Keep the tap target usable even when the district view reduces the bubble to three dots.
+    const height=Math.max(36,h+6)
+    hits.push({id:'chat:'+chat.id,u:u-half*scale,v:v+(offset-h)*scale,w:2*half*scale,h:height*scale,
+      summary:speaker.name,detail:'Mithören'})
   })
 }

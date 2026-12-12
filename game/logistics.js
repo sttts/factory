@@ -111,8 +111,14 @@ function planBreak(s,m) {
   if(s.meeting&&s.meeting.revision!==s.revision) s.meeting=null
   if(s.meeting) {
     const pair=s.meeting
-    if(!pair.until&&atWork(a,'talk')&&atWork(b,'talk')) pair.until=now+pair.duration
     const urgent=s.packed-s.atLift>=10||s.job&&s.delivered+s.packed+s.lift.load===s.job.qty
+    if(!urgent&&atWork(a,'talk')&&atWork(b,'talk')) {
+      pair.until??=now+pair.duration
+      if(!pair.talkId&&now<pair.until) {
+        const place=pair.spots[0][0]===wallX&&pair.spots[0][1]===5?'door':'bench'
+        pair.talkId=recordTalk(s,a,b,pair.until,place).id
+      }
+    }
     if(!urgent&&now<(pair.until||pair.timeout)) return
     s.meeting=null
     s.nextMeeting=now+12+Math.floor((now*71+a.serial*13+b.serial*19)%17)
@@ -163,6 +169,9 @@ function encounters(s,workers) {
         person.chatWith=partner.name.split(' ')[0]
         person.turn=person===w?Math.sign(delta):Math.sign(-delta)
       }
+
+      // Keep at most one side conversation on screen in a crowded hall.
+      if(!(s.conversations?.[0]?.until>s.time)) recordTalk(s,w,friend,until,'floor')
       idle.delete(x+delta)
       break
     }

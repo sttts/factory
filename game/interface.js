@@ -255,9 +255,10 @@ function act(win,action) {
     case 'hours': s.hours=n; break
     case 'smoking': s.smoking=arg; break
     case 'declare': s.declaration=n; break
+    case 'listen': listen(n); break
     case 'interview': {
       const w=s.workers.find(a=>a.serial===personSerial)
-      if(w) personReply=askWorker(s,w,arg)
+      if(w) personReply=askWorker(s,w,arg,personReply)
       break
     }
     case 'worker': personIndex=n; openPanel('worker'); break
@@ -545,6 +546,7 @@ world.onpointerup=e=>{
   if(regionClick(pointer.over?.id)) return
   if (!pointer.over) return
   const id=pointer.over.id
+  if(id.startsWith('chat:')) return listen(+id.slice(5))
   if (id.startsWith('worker:')) {personIndex=+id.slice(7);openPanel('worker')}
   else if (id.startsWith('obj:')) {selected=state.objects[+id.slice(4)];openPanel('object')}
   else openPanel(id)

@@ -288,6 +288,7 @@ function advanceStaff(s,dt) {
     s.planned=s.revision
     planBreak(s,m)
     encounters(s,workers)
+    benchTalk(s,m)
   }
   m.busy.fill(0)
   for(const w of workers) {

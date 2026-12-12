@@ -166,6 +166,14 @@ Aus der Personalakte heraus kannst du fragen, was die Arbeit aufhält, wie es de
 
 Jede Person merkt sich ein Anliegen. Kümmerst du dich darum, wächst ihr Vertrauen. Bleibt es drei Monate offen, sinkt es. Wer dieselbe Frage zehnmal stellt, gewinnt dadurch keine Sympathiepunkte.
 
+### Werkgespräche
+
+Am Durchgang machen Willi und Emil Witze über den Wagen, der hinter ihnen feststeckt. Bei guter Stimmung bringt einer morgen einen dritten Kaffee für den Fahrer mit. Bei schlechter Stimmung fragen sie sich, warum dieselbe Plauderei oben im Büro als Besprechung gilt. Wer schon länger unzufrieden ist, hat vielleicht ein Kündigungsschreiben in der Tasche. Ob es je abgeschickt wird, bleibt in diesem Gespräch offen.
+
+Die Sprechblase wandert von Person zu Person. Auch an benachbarten Packtischen und Pressen können Beschäftigte miteinander reden, solange keine Wand dazwischenliegt. Dabei arbeiten sie weiter. Auf dem Hof und in der Halle entstehen die Geschichten aus der aktuellen Schicht. Lohn, Überstunden, Luft, Lieferungen, die erste eigene Aktie und selbst ein beantworteter Verbesserungsvorschlag liefern Gesprächsstoff. Dazwischen geht es um Fußball und um die Enttäuschung, wenn in der Keksdose nur Knöpfe liegen.
+
+Ein Tipp auf die Sprechblase zeigt den vollständigen Wortwechsel. Die letzten zwölf Gespräche bleiben mit Ort, Monat, Porträts und damaliger Stimmung im Spielstand erhalten. Ein Porträt öffnet die Personalakte. Dort verrät **Wie findest du die Firma?**, was die Person der Direktion sagen möchte. Bei wenig Vertrauen kann die Antwort deutlich vorsichtiger ausfallen als die Bemerkung unter Kollegen.
+
 ### Wenn die Belegschaft sich organisiert
 
 Gespräche können sich von der letzten Fußballpartie auf Lohnunterschiede, schlechte Luft oder den Beinaheunfall am Tor verlagern. Aus gemeinsamen Beschwerden kann eine Gewerkschaft entstehen. Sie stellt Forderungen und verhandelt. Du kannst Zugeständnisse machen, einen Umbau zusagen oder Zeit schinden. Hältst du Zusagen ein, wächst Vertrauen. Scheitern Verhandlungen, drohen Warnstreik und schließlich ein stillstehendes Werk.

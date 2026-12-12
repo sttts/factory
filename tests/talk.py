@@ -1,0 +1,87 @@
+"""Listen in on two colleagues, revisit their exchange and ask a direct question."""
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+root = Path(__file__).resolve().parents[1]
+game = root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1280, 'height': 820}, locale='de-DE', has_touch=True)
+        page.set_default_timeout(6000)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error.stack)))
+        page.goto(game.as_uri(), timeout=30000)
+        found_company(page)
+        js = page.evaluate
+        panel = page.locator('#win-chats')
+
+        def tap_bubble():
+            point = js("""() => {
+                const h=hits.findLast(h=>h.id.startsWith('chat:')), r=world.getBoundingClientRect()
+                return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
+            }""")
+            page.touchscreen.tap(*point)
+            panel.wait_for()
+
+        # The bubble must remain clickable on the map in the middle of the opening traffic jam.
+        js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren();
+              for(let i=0;i<60*11;i++)tick(state);render(state);updateUI(true)""")
+        before = js('serialize(state)')
+        tap_bubble()
+        words = panel.locator('.chat-line span')
+        assert words.count() == 10 and 'Kaffee' in panel.inner_text()
+        assert 'Willi Krause' in panel.inner_text() and 'Emil Koch' in panel.inner_text()
+        assert js('serialize(state)') == before
+        early = words.all_text_contents()
+
+        # The panel remains on the selected scene through another meeting and a change of language.
+        js("""for(let i=0;i<60*55;i++)tick(state);render(state);updateUI(true)""")
+        assert words.all_text_contents() == early and js('state.conversations.length>1')
+        page.set_viewport_size({'width': 320, 'height': 480})
+        for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+            page.select_option('#language', lang)
+            assert (words.all_text_contents() == early) == (lang == 'de')
+            assert panel.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), lang
+            assert panel.evaluate("e=>[...e.querySelectorAll('button')].every(b=>buttonHelp(b))")
+        panel.locator('[data-action="listen:2"]').tap()
+        assert words.all_text_contents() != early
+        panel.locator('[data-action="listen:1"]').tap()
+        assert words.all_text_contents() == early
+
+        # A frustrated worker is frank in private but wary of the director.
+        page.set_viewport_size({'width': 390, 'height': 844})
+        js("""panels.replaceChildren();state=startShift(state.identity);
+              state.wage=75;state.mood=30;state.hours=12;buildDoor(state,6);
+              for(let i=0;i<60*13;i++)tick(state);render(state);updateUI(true)""")
+        tap_bubble()
+        assert 'kündige' in panel.inner_text() and panel.locator('.chat-person.bad').count() == 2
+        panel.locator('[data-action="worker:6"]').tap()
+        assert 'Emil Koch' in page.locator('#win-worker .dossier').inner_text()
+        company = page.locator('#win-worker [data-action="interview:company"]')
+        company.tap()
+        page.locator('#win-worker blockquote', has_text='direkt vor mir').wait_for()
+        assert company.inner_text() == 'Und sonst?'
+        company.tap()
+        page.locator('#win-worker blockquote', has_text='Bleistift').wait_for()
+        page.locator('#win-worker [data-action="listen:1"]').tap()
+        assert 'kündige' in panel.inner_text()
+        js("panels.replaceChildren();state=deserialize(serialize(state));openPanel('crew')")
+        page.locator('#win-crew [data-action="listen:1"]').tap()
+        assert 'kündige' in panel.inner_text()
+        assert not errors, errors[:2]
+        print(engine.name, 'shop conversations OK')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        check(pw.chromium)
+        if '--all' in sys.argv:
+            check(pw.webkit)
+            check(pw.firefox)

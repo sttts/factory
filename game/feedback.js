@@ -32,10 +32,16 @@ function followUp(s,w) {
   w.heard=solved
   delete w.request
 }
-function askWorker(s,w,topic) {
+function askWorker(s,w,topic,last) {
   followUp(s,w)
   const {trust,mood}=rapport(s,w)
   const reply=(text,panel)=>({text,panel,topic})
+  if(topic==='company') {
+    const ideas=staffViews(s,w,{trust,mood})
+    const previous=ideas.indexOf(last?.idea)
+    const idea=ideas[(previous+1)%ideas.length]
+    return {topic,idea}
+  }
   if(w.answerMonth===s.month&&w.heard) return reply('Sie haben sich wirklich darum gekümmert. Das erzähle ich in der Pause.')
   if(trust<30) return reply('Kommt das in meine Akte? Dann läuft alles prima. Ganz prima.')
   const privateLife=['hours','wage','smoke','air','rest']
@@ -56,14 +62,53 @@ function askWorker(s,w,topic) {
 let personReply=null
 function feedbackPanel(s,w) {
   const {trust,mood}=rapport(s,w)
-  const questions=[['work','Wo hakt es?'],['mood','Wie geht’s dir?'],['idea','Was würdest du ändern?']]
-  const controls=questions.map(([key,label])=>button(label,'interview:'+key))
   const r=personReply
+  const questions=[['work','Wo hakt es?'],['mood','Wie geht’s dir?'],['idea','Was würdest du ändern?'],
+    ['company',r?.idea?'Und sonst?':'Wie findest du die Firma?']]
+  const controls=questions.map(([key,label])=>button(label,'interview:'+key))
+  const answer=r?.idea?shopScenes.get(r.idea)[0]:r?.text
   let action=''
   if(r?.view) action=button(r.view,'overlay:'+r.view)
   else if(r?.panel==='blueprint') action=button('Konstruktionsmodus','blueprint',!!s.remodel)
   else if(r?.panel) action=link(titles[r.panel],r.panel)
   const air=workerAir(s,w),signs=airSymptoms(air)
   return '<section class="feedback">'+row('Vertrauen',trust+' %')+row('Stimmung',mood+' %')+
-    (signs?row(signs,airReading(air)):'')+group(...controls)+(r?'<blockquote>„'+r.text+'“</blockquote>'+action:'')+'</section>'
+    (signs?row(signs,airReading(air)):'')+group(...controls)+(r?'<blockquote>„'+answer+'“</blockquote>'+action:'')+'</section>'
+}
+
+// Keep the selected conversation still while the simulation and the other speakers move on.
+let listeningTo=null
+function listen(id) {
+  listeningTo=id
+  openPanel('chats')
+}
+function chatLines(chat) {
+  return shopScenes.get(chat.topic).concat(shopScenes.get(chat.view)||[])
+}
+function chatButton(s,w) {
+  const chat=s.conversations?.find(c=>!w||c.people.some(p=>p.serial===w.serial))
+  return chat?button('Werkgespräche','listen:'+chat.id):''
+}
+function chatPanel(s) {
+  const log=s.conversations
+  if(!log?.length) return link('Zur Belegschaft','crew')
+  const index=Math.max(0,log.findIndex(c=>c.id===listeningTo))
+  const chat=log[index],{people}=chat
+  const peopleBar=people.map(w=>{
+    const tone=w.mood<42?'bad':w.mood<70?'mixed':'good'
+    const i=s.workers.findIndex(p=>p.serial===w.serial)
+    const photo=i<0?personnelFace(w):'<button aria-label="Personalakte" data-action="worker:'+i+'">'+personnelFace(w)+'</button>'
+    return '<div class="chat-person '+tone+'">'+photo+'<div>'+properName(w.name)+
+      '<small>Stimmung · '+w.mood+' %</small></div></div>'
+  }).join('')
+  const lines=chatLines(chat).map((text,i)=>{
+    const side=(i+chat.voice)%2
+    const name=properName(people[side].name.split(' ')[0])
+    return '<div class="chat-line side-'+side+'">'+name+' <span>'+text+'</span></div>'
+  })
+  if(chat.view&&chat.topic!=='jam') lines.splice(shopScenes.get(chat.topic).length,0,'<div class="chat-beat" aria-hidden="true">• • •</div>')
+  const other=(label,c)=>button(label,'listen:'+(c?.id||chat.id),!c)
+  const pager=log.length>1?group(other('Älteres Gespräch',log[index+1]),other('Neueres Gespräch',log[index-1])):''
+  return '<div class="chat-place"><span>'+conversationPlaces[chat.place]+'</span><span>'+dateAt(Math.floor(chat.time/MONTH))+
+    '</span></div><div class="chat-pair">'+peopleBar+'</div>'+lines.join('')+pager
 }

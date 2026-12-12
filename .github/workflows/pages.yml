@@ -48,6 +48,7 @@ jobs:
           python tests/inspection.py --packed
           python tests/construction.py --packed
           python tests/guide.py --packed
+          python tests/talk.py --packed
           python tests/offers.py --packed
       - name: Check ownership, market reports, visits and patents in the packaged game
         run: |

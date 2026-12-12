@@ -262,11 +262,3 @@ function workerRemark(s,w) {
     'Die letzte Inventur hat genau einen Bleistift gekostet. Der fehlt jetzt in der Inventur.',
     'Keine Eile. Ich warte schon mal am Ziel.'][w.trait]
 }
-function shopTalk(s) {
-  if(s.money<0) return ['Wie steht die Firma?','Auf der Kippe.']
-  if(s.fumes>30) return ['Wo ist die Uhr?','Hinter der Luft.']
-  if(s.meeting?.spots[0][0]!==5) return ['Gut, die Bank.','Hier bleib ich.']
-  if(s.doors.size>1) return ['Neue Tür?','Da zieht’s jetzt.']
-  if(s.cart.stopped) return ['Hörst du was?','Karl. Schon wieder.']
-  return ['Nur ganz kurz …','Wie jeden Morgen.']
-}
