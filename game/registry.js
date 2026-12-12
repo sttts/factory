@@ -3,11 +3,34 @@
 // This form stays outside the live windows, which can redraw while a player is typing.
 const registry=document.getElementById('registry')
 const registryForm=registry.querySelector('form')
-const nameInputs=[...registryForm.querySelectorAll('input')]
+const nameInputs=[...registryForm.querySelectorAll('.deed>label input')]
 for(const input of nameInputs) input.maxLength=nameLimits[input.name]
 
 function updateCompanyTitle() {
   document.title='Factory · '+(state.identity?.companyName??tr('Blechstadt'))
+}
+
+// Show the first invoice and the shop that comes with the company before committing.
+function showFirstOrder() {
+  const id=+registryForm.elements.industryProduct.value
+  const {qty}=startingIndustries[id]
+  const {name,material,price}=products[id]
+  const tools=toolChains[id].map(type=>tr(buildables[type][0]))
+  const order=$('#firstOrder')
+  order.innerHTML='<strong>'+tr('Erstauftrag')+' · '+qty+' × '+tr(name)+' · '+tr(mark(price*qty))+'</strong>'+
+    '<span>'+[tr(material),...tools,tr('Pressen')].join(' → ')+'</span>'
+}
+
+function labelIndustries() {
+  $('#industry').hidden=!registry.founding
+  if(!registry.founding) return
+  const selected=registry.open?registryForm.elements.industryProduct.value:'0'
+  $('#industry legend').textContent=tr('Branche')
+  $('#industries').innerHTML=Object.entries(startingIndustries).map(([id,branch])=>
+    '<label><input type="radio" name="industryProduct" value="'+id+'"'+(id===selected?' checked':'')+'>'+
+    researchSample(productTech(+id))+'<span>'+tr(branch.name)+'<small>'+tr(products[id].name)+'</small></span></label>'
+  ).join('')
+  showFirstOrder()
 }
 
 function labelRegistry() {
@@ -21,6 +44,7 @@ function labelRegistry() {
   $('#registryDate').textContent=tr('Blechstadt · '+dateAt(registry.founding?0:state.month))
   $('#directorLabel').textContent=tr('Dein Name')
   $('#companyLabel').textContent=tr('Firmenname')
+  labelIndustries()
   $('#registryHint').textContent=tr(registry.mode==='restart'?'Die bisherige Firma bleibt unter Spielstände erhalten.':registry.founding||!state.identity?'Beide Namen kannst du später in der Direktion ändern.':
     'Die bisherigen Zeitungsausgaben behalten die alten Namen.')
   $('#register').textContent=tr(registry.founding?'Firma gründen':'Speichern')
@@ -77,6 +101,7 @@ registryForm.querySelector('select').onchange=e=>{
 }
 registryForm.oninput=e=>{
   e.target.removeAttribute('aria-invalid')
+  if(e.target.name==='industryProduct') showFirstOrder()
   registryError()
 }
 registryForm.onsubmit=e=>{
@@ -94,7 +119,7 @@ registryForm.onsubmit=e=>{
   }
 
   // Commit a new company only after confirmation. A rename never replaces the simulation.
-  if(registry.founding) foundCompany(identity)
+  if(registry.founding) foundCompany(identity,+registryForm.elements.industryProduct.value)
   else {
     closeRegistry()
     state.identity=identity

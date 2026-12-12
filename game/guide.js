@@ -56,7 +56,7 @@ function guideGoal(s,count=controlledPlants(s),problem=workProblem(s)) {
   if(count>=magnateGoal) return 'Industriemagnat'
   if(count) return 'Nächste Mehrheit'
   if(!s.deliveries&&s.job) return s.network.holiday==='offen'?'Weihnachtsprämie':'Erste Lieferung'
-  if(s.skills.length<2) return 'Zweites Produkt'
+  if(!s.skills.some(id=>id!==0&&id!==s.foundingProduct)) return 'Zweites Produkt'
   return 'Erste Mehrheit'
 }
 
@@ -115,23 +115,23 @@ function guidePanel(s) {
 
   if(goal==='Weihnachtsprämie') {
     const door=canAddDoor(s)
-    const tip=door?'24 Dosen bis Ende Dezember bringen 32 M extra. Mit einer zweiten Tür kommt der Wagen am Kaffeeklatsch vorbei.':
-      '24 Dosen bis Ende Dezember bringen 32 M extra. Folge dem Wagen von den Pressen zum Packtisch.'
+    const tip='24 Stück bis Ende Dezember bringen 32 M extra. '+(door?
+      'Mit einer zweiten Tür kommt der Wagen am Kaffeeklatsch vorbei.':'Folge dem Wagen von den Pressen zum Packtisch.')
     const actions=[button('Wagen zeigen','find')]
     if(door) actions.unshift(extraDoor())
     if(s.cart.stopped) actions.push(link('Pausen regeln','shift'))
     return card('fleet',goal,tip,actions,
-      row('Keksfabrik Krümel',s.delivered+' / 24')+meter(100*s.delivered/24))
+      row(s.job.name+' · '+products[s.product].name,s.delivered+' / 24')+meter(100*s.delivered/24))
   }
   if(goal==='Erste Lieferung') {
     const bonus=s.network.holiday==='geliefert'?row('✓ Weihnachtsprämie','+32 M'):''
-    return card('fleet',goal,'Mit der letzten Dose geht die Rechnung raus. Plane schon den nächsten Auftrag.',
+    return card('fleet',goal,'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.',
       [orders,link('Materialfluss & Engpässe','production')],bonus+row(s.job.name,s.job.qty+' × '+products[s.product].name)+orderSteps(s))
   }
   if(goal==='Zweites Produkt') {
-    const tech=s.research?.id??1
+    const tech=guideResearch(s)
     const tip=s.research?'Während das Labor arbeitet, kannst du den nächsten Auftrag sichern.':
-      'Mit Biegen und Fügen kannst du auch Werkzeugkästen anbieten. Das Labor zeigt dir Kosten und Dauer.'
+      'Als Nächstes kannst du '+products[techProduct(tech)].name+' erforschen. Das Labor zeigt dir Kosten und Dauer.'
     const lab=button('Zum Labor','followGoal:lab')
     const bill=s.accounts[0]
     const receipt=bill?row('Eingang '+dateAt(bill.month),'+'+mark(bill.amount)):''
@@ -152,6 +152,11 @@ function guidePanel(s) {
   return card('region',goal,tip,tight?[compare,visit]:[visit,map],
     row(siteFor(p).name,holding(p)+' % → 51 %')+row('Anteilskauf',unitMark(price))+row('Verfügbar',unitMark(s.money))+
     takeoverReserve(reserve))
+}
+
+// Keep the quoted price and the link to the laboratory on the same research project.
+function guideResearch(s) {
+  return s.research?.id??productTech(startingIndustries[s.foundingProduct??0].next)
 }
 
 // Use the very same known receipts and bills as the cash calendar.
@@ -177,7 +182,7 @@ function guideAction(s,command,arg,win) {
     openPanel('water')
     $('#win-water :is([data-action="buildDock"],[data-action="catalog:14"])')?.scrollIntoView({block:'center'})
   }
-  if(arg==='lab') readTechnology(s.research?.id??1)
+  if(arg==='lab') readTechnology(guideResearch(s))
   if(arg==='market') {
     marketIndex=s.product
     openPanel('market')

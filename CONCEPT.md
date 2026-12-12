@@ -20,13 +20,15 @@ Factory ist ein **Endlosspiel**. Der erste Goldbarren, die erste Million und das
 
 Bevor der erste Lkw vorfährt, fragt das [Firmenregister](art/03-spiel/gruendung.png) nach deinem Namen und dem Namen deiner Firma. Der alte Käfer steht schon bereit. Erst mit der Gründung läuft die Uhr. Der Firmenname steht auf einem Schild am gläsernen Büro und später auf der Aktienurkunde.
 
-Beide Namen gehören zum Spielstand. Die Direktion und der Kalender nehmen Änderungen an, ohne dass dadurch Zeit vergeht. Der Lokalteil der Zeitung nennt die Firma und die Person an ihrer Spitze. Ein Blick in frühere Ausgaben verrät noch Jahrzehnte später, unter welchem Namen das Werk einmal angefangen hat.
+Im Register wählst du den ersten Produktionszweig. Die Verpackungsfabrik erhält einen Auftrag über 120 Blechdosen. Im Metallbau warten 84 Werkzeugkästen auf die Stanzerei und die Schweißerei. Das Sägewerk liefert 72 Einheiten Schnittholz, die Weberei 60 Stoffballen. In jeder kleinen Halle stehen 200 M und das Material für die erste Serie bereit. Die Wahl bestimmt die Ausstattung und den ersten Forschungsvorschlag. Sie bindet dich nicht für den Rest der Partie an die Branche.
 
-## Die erste Schicht
+Beide Namen gehören zum Spielstand. In der Direktion kannst du sie ändern, ohne dass dadurch Zeit vergeht. Der Lokalteil der Zeitung nennt die Firma und die Person an ihrer Spitze. Ein Blick in frühere Ausgaben verrät noch Jahrzehnte später, unter welchem Namen das Werk einmal angefangen hat.
+
+## Die erste Schicht in der Verpackungsfabrik
 
 **November 1950. Die Keksfabrik braucht 120 Blechdosen fürs Weihnachtsgeschäft.** Das ist dein erster Auftrag. Die Kekse macht zum Glück jemand anders.
 
-1. Du nimmst den Auftrag an, bestellst Blech und richtest die Halle ein. Zwei Pressen formen Böden und Deckel. Am Packtisch wird aus je einem Teil eine Dose.
+1. Der Auftrag ist angenommen, das Blech bezahlt und die Halle eingerichtet. Zwei Pressen formen Böden und Deckel. Am Packtisch wird aus je einem Teil eine Dose.
 2. Der erste Lkw setzt rückwärts an die Rampe. Ein Stapler holt die Blechpakete. Du siehst, wie die ersten Böden ineinanderfallen und der Stapel wächst.
 3. Nach kurzer Zeit steht die Bodenpresse. Ihr Ausgabefach ist voll. Am Packtisch fehlen Deckel. Die Deckelpresse läuft tadellos.
 4. Du klickst auf den letzten Stapel Deckel. Er steht auf einem Wagen vor der einzigen Tür zum Packraum. Zwei Kollegen sind auf dem Rückweg von der Raucherpause im Türrahmen ins Gespräch gekommen.

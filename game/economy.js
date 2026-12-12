@@ -43,16 +43,26 @@ function random(s) {
   return s.seed/4294967296
 }
 
-function company() {
+// One choice sets the first contract, prepaid delivery and suggested research.
+const startingIndustries={
+  0:{name:'Verpackung',qty:120,buyer:0,next:1},
+  1:{name:'Metallbau',qty:84,buyer:2,next:15},
+  9:{name:'Holz & Papier',qty:72,buyer:3,next:10},
+  16:{name:'Textilien',qty:60,buyer:1,next:17}
+}
+
+function company(product=0) {
+  const {qty,buyer}=startingIndustries[product]
+  const {price,cost}=products[product]
   return {
     network:newNetwork(),month:0, seed:112350, revenue:0, expenses:0, totalSales:0, deliveries:0,
-    product:0, stock:products.map(()=>0), autoBuy:true,
-    purchase:{cost:150,qty:120,product:0,vendor:0,arrives:2},
-    contracts:[], job:{name:customers[0],price:3,qty:120,due:8,product:0}, autoOrder:true,
+    product, foundingProduct:product, stock:products.map(()=>0), autoBuy:true,
+    purchase:{cost:Math.ceil(cost*qty),qty,product,vendor:0,arrives:2},
+    contracts:[], job:{name:customers[buyer],price,qty,due:8,product}, autoOrder:true,
     sales:[], ledger:[], money:200, accounts:[], debt:0, credit:null, missed:0,
     cashflow:{since:0,days:[]},
     demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
-    embargo:-1, shortage:0, crisis:0, deposits:0, research:null, skills:[0],
+    embargo:-1, shortage:0, crisis:0, deposits:0, research:null, skills:product?[product,0]:[0],
     news:[], messages:[], taxes:[], declaration:100, liabilities:0, unpaidSince:null,
     taxesDue:0, assetValue:700, lastShipment:-100, lastReceipt:-100, lost:false
   }

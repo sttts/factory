@@ -7,7 +7,7 @@ from founding import found_company
 
 
 root = Path(__file__).resolve().parents[1]
-url = (root / 'dist/Factory.html').as_uri()
+url = (root / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')).as_uri()
 
 
 def check(engine):
@@ -34,11 +34,17 @@ def check(engine):
         # Shortcuts, language changes and IME text must not affect the factory.
         page.locator('#directorName').press_sequentially("Rita O'Neil")
         page.locator('#companyName').fill('  Müller & Töchter  ')
+        assert page.locator('#industries img').count() == 4
+        assert page.locator('#industries input:checked').input_value() == '0'
+        page.locator('#industries input[value="9"]').check()
         for language in ('en', 'fr', 'es', 'it', 'zh', 'ja', 'de'):
             page.locator('#registryLanguage').select_option(language)
             assert page.locator('#directorName').input_value() == "Rita O'Neil"
             assert js('!speed && state.time===0 && !state.rot')
             assert ('Dein Name' in dialog.inner_text()) == (language == 'de')
+            assert page.locator('#industries input:checked').input_value() == '9'
+            assert js("$('#firstOrder').innerText.includes(tr('Gattersäge'))")
+        page.locator('#industries input[value="0"]').check()
         if '--capture' in sys.argv and engine.name == 'chromium':
             page.locator('#companyName').blur()
             page.screenshot(path=root / 'art/03-spiel/gruendung.png')
@@ -54,6 +60,7 @@ def check(engine):
             page.mouse.move(150, 73)
             page.screenshot(path=root / 'art/03-spiel/firmenschild.png')
         office.locator('[data-action=rename]').click()
+        assert not page.locator('#industry').is_visible()
         page.locator('#companyName').fill('Vorsicht <b>')
         page.locator('#register').click()
         assert dialog.is_visible()
@@ -80,8 +87,9 @@ def check(engine):
         page.locator('header [data-panel=clock]').click()
         page.locator('#newCompany').click()
         assert page.locator('#companyName').input_value() == ''
+        page.locator('#industries input[value="1"]').check()
         page.keyboard.press('Escape')
-        assert js('state.money===321 && state.identity.directorName==="花子"')
+        assert js('state.money===321 && state.identity.directorName==="花子" && state.product===0')
 
         # An unfinished edit cannot replace the last confirmed name or leave a running game paused.
         js('state.money=430;setSpeed(2);openPanel("office")')
@@ -90,6 +98,22 @@ def check(engine):
         assert js('!speed')
         page.reload(timeout=30000)
         assert js('state.identity.directorName==="花子" && state.money===430 && speed===2')
+
+        # An independent company keeps the selected industry through the first reload and game switch.
+        page.locator('header [data-panel=clock]').click()
+        page.locator('#newCompany').click()
+        assert page.locator('#industries input:checked').input_value() == '0'
+        page.locator('#industries label').last.click()
+        found_company(page, 'Greta', 'Weberei')
+        page.reload(timeout=30000)
+        assert js('state.product===16 && state.foundingProduct===16 && state.objects[0].type==="loom"')
+        page.locator('#guide').click()
+        assert js("$('#win-guide').innerText.includes(tr('Stoffballen'))")
+        assert 'Krümel' not in page.locator('#win-guide').inner_text()
+        page.locator('header [data-panel=clock]').click()
+        assert page.locator('#gameList button').count() == 2
+        page.locator('#gameList button', has_text='Blechdosen').click()
+        page.wait_for_function('state.product===0 && state.money===430')
         assert not errors, errors[:2]
 
         # A small touch viewport resumes an existing legacy save without asking for a file.
@@ -99,9 +123,12 @@ def check(engine):
         assert phone.locator('#directorLabel').inner_text() == 'あなたの名前'
         assert phone.locator('#registry').evaluate('el=>el.scrollWidth<=el.clientWidth')
         assert not phone.locator('#registrySecondary').is_visible()
+        phone.locator('#industries label').nth(1).tap()
+        assert phone.evaluate("$('#firstOrder').innerText.includes(tr('Schweißerei'))")
         phone.evaluate("value=>localStorage.setItem('factory-autosave',value)", (root / 'tests/fixtures/factory-1.json').read_text())
         phone.reload(timeout=30000)
         phone.wait_for_function('state.debt===100 && registry.open')
+        assert not phone.locator('#industry').is_visible()
         found_company(phone, '山田 太郎', '青空工業')
         assert phone.evaluate('state.debt===100 && !speed && state.identity.companyName==="青空工業"')
         print(engine.name, 'names and registration OK')

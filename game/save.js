@@ -114,6 +114,7 @@ function validateState(s,fail) {
   if (lists.some(k=>!Array.isArray(s[k]))||s.presses.length!==2||!s.news.length||
       !s.workers.length||s.workers.length>2000||s.objects.length>800||s.lines.length>160) fail()
   if (!s.doors.every(n=>doors.includes(n))||!s.doors.includes(5)||!s.skills.every(product)) fail()
+  if(s.foundingProduct!==undefined&&(!Object.hasOwn(startingIndustries,s.foundingProduct)||!s.skills.includes(s.foundingProduct))) fail()
   // Older deadlines have no acknowledgement. Present them on the next visit.
   for(const c of s.checks) {
     if(!Number.isSafeInteger(c?.due)||!['Gewerbeaufsicht','Umweltamt','Wasserbehörde','Qualitätsaudit'].includes(c.authority)||

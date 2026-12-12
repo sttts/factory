@@ -5,6 +5,7 @@
   box-shadow:inset 0 0 0 2px #fffceb,4px 5px #172b3b73,0 10px 24px #25180752;
   overscroll-behavior:contain;
 }
+#registry:has(#industry:not([hidden])) { width:min(520px,96vw) }
 #registry::backdrop,#games::backdrop { background:#12233869 }
 #registry .title,#games .title { background:linear-gradient(#8ce8ce,#48caba 54%,#37bdaf); cursor:auto; gap:5px; padding:7px 10px }
 #registryTitle { font-size:18px; min-width:0; overflow-wrap:anywhere }
@@ -18,14 +19,29 @@
 .letterhead span { font:bold 15px Georgia,serif; color:#8d3b20 }
 #registryCar { flex:0 0 29% }
 #registryCar img { display:block; width:100% }
-.deed label { display:block; margin-top:13px; font-weight:800 }
-.deed input {
+.deed>label { display:block; margin-top:13px; font-weight:800 }
+.deed>label input {
   display:block; margin-top:3px; width:100%; min-height:42px; user-select:text; background:#fffef3;
   color:var(--ink); border:2px solid #776645; border-radius:4px; font:18px Georgia,serif; padding:7px 9px;
   box-shadow:inset 2px 2px 3px #7f581e2b;
 }
 .deed input:focus { outline:2px solid #05847b; outline-offset:1px }
 .deed input[aria-invalid=true] { border-color:#af3321; outline-color:#af3321 }
+#industry { border:0; margin:13px 0 0; padding:0; min-width:0 }
+#industry legend { padding:0 0 3px; font-weight:800 }
+#industries { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+#industries label {
+  display:flex; align-items:center; gap:4px; padding:4px 8px 4px 2px; min-height:54px;
+  background:linear-gradient(#fffef2,#ffedc3); border:2px solid #806c48; border-radius:6px;
+  font-weight:800; font-size:15px; line-height:1.15; cursor:pointer; overflow-wrap:anywhere;
+}
+#industries label:hover { background:#ffdf89 }
+#industries label:has(:checked) { border-color:#106a5f; background:linear-gradient(#c0ffe3,#72dac5) }
+#industries input { order:1; margin:0 0 0 auto; accent-color:#075e50; cursor:pointer; flex:none }
+#industries img { width:48px; height:48px }
+#industries small { display:block; font-size:13px; font-weight:550; margin-top:3px }
+#firstOrder { margin-top:8px; padding:6px 9px; background:#fffbe8; border-left:4px solid #b4752d; font-size:14px }
+#firstOrder span { display:block; color:#643f20 }
 #registryHint { margin:12px 0; font-size:14px }
 #registryError:not(:empty) { color:#9c2916; margin-bottom:8px; font-weight:700; font-size:14px }
 .registry-actions { display:flex; justify-content:space-between; gap:7px; flex-wrap:wrap }
@@ -43,18 +59,33 @@
 bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:normal }
 @media (max-width:440px), (max-height:510px) {
   .deed { padding:9px 11px; margin:7px }
-  .deed label { margin-top:8px }
+  .deed>label,#industry { margin-top:8px }
+  #industries label { font-size:13px; padding:3px; gap:2px }
+  #industries img { width:34px; height:34px }
+  #industries small,#firstOrder { font-size:12px }
   .letterhead { gap:6px; padding-bottom:4px }
   .letterhead h1 { font-size:clamp(18px,5.6vw,23px) }
   #registryTitle { font-size:16px }
   #registryHint { font-size:13px; margin:9px 0 }
 }
-@media (max-height:370px) {
+@media (max-width:365px) {
+  #industries label { flex-direction:column; position:relative; text-align:center; justify-content:center }
+  #industries input { position:absolute; right:6px; top:6px }
+}
+@media (max-height:610px) {
+  #registry .title { padding:3px 8px }
+  #registryLanguage { padding:3px }
+  .deed { padding:6px; margin:4px }
+  .deed>label,#industry { font-size:14px; margin-top:5px }
+  .deed>label { display:grid; grid-template-columns:32% auto; gap:4px; align-items:center; overflow-wrap:anywhere }
+  .deed>label input { min-width:0; font-size:16px; padding:4px 7px; min-height:32px; margin-top:1px }
+  #firstOrder { margin:4px 0; padding:2px 6px }
+  .registry-actions button { min-height:36px }
   #registryCar,#registryHint { display:none }
   .letterhead h1 { font-size:17px }
   .letterhead span { font-size:14px }
-  .letterhead>div { display:flex; justify-content:space-between; align-items:center; width:100% }
-  .registry-actions { margin-top:7px }
+  .letterhead>div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; width:100% }
+  .registry-actions { margin-top:5px }
 }
 
 /* The calendar is also the route back to other companies. */

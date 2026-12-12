@@ -12,15 +12,24 @@ Der Browser merkt sich deine Auswahl unabhängig vom Spielstand. Die erste Optio
 
 ## Deine Firma gründen
 
-Im [Firmenregister](art/03-spiel/gruendung.png) trägst du zuerst deinen Namen und den Firmennamen ein. Mit **Firma gründen** beginnt die erste Schicht. Deine Firmen findest du anschließend über **Spielmenü** beim Datum.
+Im Firmenregister gibst du deinen Namen und den Firmennamen an und wählst die Branche. Der erste Auftrag, die Rohstoffe und die Maschinen stehen vor der Gründung fest. Alle vier Betriebe starten im November 1950 mit 200 M, zwei Pressen und vorausbezahltem Material. Deine Firmen findest du anschließend über **Spielmenü** beim Datum.
 
-Über **Direktion → Namen ändern** oder **Datum → Namen ändern** kannst du beide Einträge jederzeit bearbeiten. Das [Schild am Chefbüro](art/03-spiel/firmenschild.png), der Browsertitel und die Aktienurkunde zeigen den aktuellen Firmennamen. In der Zeitung bleiben die Namen vom Tag des Drucks stehen. Bei älteren Spielständen kannst du die Angaben nachholen oder mit **Später** weiterspielen.
+| Branche | Erster Auftrag | Zusätzliche Maschinen | Nächster Forschungsvorschlag |
+|---|---|---|---|
+| Verpackung | 120 Blechdosen | – | Werkzeugkästen |
+| Metallbau | 84 Werkzeugkästen | Stanzerei und Schweißerei | Stahlträger |
+| Holz & Papier | 72 Schnittholz | Gattersäge | Holzstühle |
+| Textilien | 60 Stoffballen | Webstuhl | Hemden |
+
+Jede zusätzliche Maschine hat schon eine Bedienkraft. Lieferst du bis Ende Dezember die ersten 24 Stück, gibt es in jeder Branche 32 M extra. Später kannst du weitere Produktionszweige erschließen.
+
+Über **Direktion → Namen ändern** kannst du beide Einträge jederzeit bearbeiten. Das [Schild am Chefbüro](art/03-spiel/firmenschild.png), der Browsertitel und die Aktienurkunde zeigen den aktuellen Firmennamen. In der Zeitung bleiben die Namen vom Tag des Drucks stehen. Bei älteren Spielständen kannst du die Angaben nachholen oder mit **Später** weiterspielen.
 
 ## Die ersten drei Minuten
 
 Die **Fahne unten neben dem Auftrag** zeigt dir das nächste Ziel. Öffne sie für einen konkreten Vorschlag. Am Anfang kannst du für 25 M einen zweiten Durchgang bauen. Später zeigt sie dir die nächste Forschung oder das Werk, in dem dir der Weg zu 51 % am wenigsten kostet. Du kannst jederzeit andere Pläne verfolgen.
 
-Im November 1950 hast du 200 M in der Kasse. Die Keksfabrik hat 120 Blechdosen bestellt. Das erste Blech ist schon bezahlt. Der grüne Lkw bringt es gerade, der rote wartet auf seine Dosen. Die beiden Pressen produzieren je ein Teil pro Dose. Sind bis Ende Dezember die ersten 24 Dosen verladen, zahlt die Keksfabrik 32 M extra. Die Rechnung über alle 120 Dosen folgt beim Versand.
+Beim Start mit **Verpackung** hat die Keksfabrik 120 Blechdosen bestellt. Das erste Blech ist schon bezahlt. Der grüne Lkw bringt es gerade, der rote wartet auf seine Dosen. Die beiden Pressen produzieren je ein Teil pro Dose. Sind bis Ende Dezember die ersten 24 Dosen verladen, zahlt die Keksfabrik 32 M extra. Die Rechnung über alle 120 Dosen folgt beim Versand.
 
 1. Beobachte den Durchgang. Willi und Emil treffen sich dort zum Plaudern. Karl steht mit dem Wagen hinter ihnen. Wenn sich sechs Teile an der Presse stapeln, hält sie an.
 2. Tippe auf **Durchgang blockiert** und dann auf **Wagen zeigen**. Mit **Zweiten Durchgang bauen** im Ratgeber bekommt Karl für 25 M eine Abkürzung. Im Auftragsbuch siehst du, wie viele Dosen schon gepresst, verpackt und verladen sind.

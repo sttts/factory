@@ -9,20 +9,28 @@ const home = [4, 5]
 const delivery = [7, 6]
 const step = 1 / 60
 
-function startShift(identity) {
+function startShift(identity,product=0) {
   const presses = ['Bodenpresse', 'Deckelpresse'].map((name, i) => ({
     name, x: 1, y: 3 + 3*i, health: i ? 88 : 38, phase: 0, speed: 1,
     service: 0, auto: true, threshold:20, scrap:0, made: 0, buffer: 0, state: 'Läuft'
   }))
   const s = {
-    ...company(), ...newStaff(), ...workshopState(),
+    ...company(product), ...newStaff(), ...workshopState(),
     time: 0, estate:{level:0}, perimeter:{level:0}, presses, doors: new Set([5]), chatting: false,
     cart: {x: 4, y: 5, next: null, load: 0, distance: 0, waits: 0, stopped: false, heading: 1},
     waiting: 0, packing: 0, packed: 0, delivered: 0, lift: {load: 0, progress: 0},
-    atLift:0, toLift:0, boxes:18, feeder:{product:0,qty:0},
-    message: 'Keksfabrik Krümel · 120 Dosen. Die ersten 24 bis Weihnachten bringen 32 M extra!'
+    atLift:0, toLift:0, boxes:18, feeder:{product,qty:0}
   }
   if(identity) s.identity=identity
+  s.message=s.job.name+' · '+s.job.qty+' × '+products[product].name+' · 24 Stück bis Ende Dezember bringen 32 M extra.'
+
+  // The founders bring the machinery and one operator per station. No cash changes hands.
+  for(const [i,type] of toolChains[product].entries()) {
+    const machine=footprint(type,1+2*i,1,0)
+    s.objects.push({...machine,age:0,health:100})
+    s.assetValue+=machine.cost
+    s.workers.push({...candidate(s),job:'Fertigung',wage:2})
+  }
   refreshMarket(s)
   updateVolumes(s)
   labourMonth(s)

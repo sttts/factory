@@ -334,18 +334,21 @@ function toggleRoute(s,from,to,material,type) {
   }
 }
 
-// The first 24 tins are a Christmas instalment. The entire order is still invoiced once.
+// The first 24 units are a Christmas instalment. The entire order is still invoiced once.
 function holidayDelivery(s) {
   const n=s.network
   if(n.holiday!=='offen') return
   if(s.month>=2) {
     n.holiday='verpasst'
-    announce(s,'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
+    announce(s,s.foundingProduct?'Die Weihnachtsprämie ist weg. Der Auftrag bleibt bestehen.':
+      'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
   } else if(s.delivered>=24) {
     n.holiday='geliefert'
     changeReputation(s,5)
-    book(s,32,'Weihnachtsprämie · Keksfabrik Krümel','sale',shippingBay(s))
-    announce(s,'24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.')
+    const buyer=customers[startingIndustries[s.foundingProduct??0].buyer]
+    book(s,32,'Weihnachtsprämie · '+buyer,'sale',shippingBay(s))
+    announce(s,s.foundingProduct?buyer+' · 24 × '+products[s.foundingProduct].name+' · Weihnachtsprämie · +32 M':
+      '24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.')
   }
 }
 

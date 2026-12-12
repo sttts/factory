@@ -617,7 +617,7 @@ function marketStory(s) {
   if(s.shortage) return quote+'Händler liefern vorerst höchstens 18 Einheiten im Monat.'
   if(s.crisis) return quote+'Zahlungsziele verlängern sich. Die Hausbank mahnt zur Vorsicht.'
   if(s.embargo>=0) return quote+'Nach der Pleite von '+vendors[s.embargo]+' buhlen Konkurrenten um dessen Kundschaft.'
-  if(s.sales.length<2) return quote+'Die Keksfabrik braucht 120 Dosen. Der Direktor verspricht, alle persönlich zu kosten.'
+  if(s.sales.length<2&&!s.foundingProduct) return quote+'Die Keksfabrik braucht 120 Dosen. Der Direktor verspricht, alle persönlich zu kosten.'
   const bid=s.contracts[index]
   return quote+bid.name+' sucht '+bid.qty+' Stück für '+unitMark(bid.price)+' pro Stück. '+
     (s.demand>1?'Die Händler rechnen mit steigenden Bestellungen.':'Der Großhandel räumt seine Lager.')
