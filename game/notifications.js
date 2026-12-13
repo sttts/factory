@@ -43,7 +43,7 @@ function emergencyNotices(s) {
 
 // Rebuild outstanding actions from the simulation, including after loading an older save.
 // Opening a window is never in itself a resolution.
-function outstandingNotices(s) {
+function outstandingNotices(s,report) {
   const actions=[]
   const add=(key,level,title,detail,panel,caption)=>actions.push({key,level,title,detail,panel,caption})
   const exceptions=executiveExceptions(s),first=exceptions[0]
@@ -93,7 +93,7 @@ function outstandingNotices(s) {
   }
 
   // Share the guide's rules for blocked production. Do not duplicate its cart and staff reports.
-  const problem=workProblem(s)
+  const problem=workProblem(s,report)
   if(problem&&problem.action!=='find'&&problem.action!=='panel:crew'&&
      !(problem.action==='panel:bank'&&s.money<0)&&!(problem.action==='followGoal:market'&&s.embargo===s.vendor)) {
     const [command,target]=problem.action.split(':')
@@ -220,7 +220,7 @@ function scheduleNotices(next,now) {
   },Math.ceil(next-now))
 }
 
-function updateNotices(s) {
+function updateNotices(s,report) {
   if(hintBook.off&&!inboxes.has(s)&&!s.messages.length&&s.time<2) {
     onAnnouncement(s,'24 Stück bis Ende Dezember bringen 32 M extra.','info','guide','intro')
   }
@@ -237,7 +237,7 @@ function updateNotices(s) {
   }
   if(!floorPlan&&!s.lost) {
     // An early audit reminder can time out. The same case returns in red as its deadline approaches.
-    const open=outstandingNotices(s)
+    const open=outstandingNotices(s,report)
     for(const key of deadlines.keys()) if(!open.some(a=>a.key===key)) deadlines.delete(key)
     for(const action of open) {
       if(action.level!=='critical') {

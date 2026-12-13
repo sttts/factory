@@ -11,8 +11,8 @@ function currentGuideStage(s) {
 }
 
 // The guide follows the same emergency card as the notification shelf, even without an open order.
-function guideProblem(s) {
-  if(!s.incident&&!s.strike) return workProblem(s)
+function guideProblem(s,report) {
+  if(!s.incident&&!s.strike) return workProblem(s,report)
   const alert=emergencyNotices(s)[0]
   const bank=alert.key==='incident'&&s.money<s.incident.cost
   const action=bank?'panel:bank':alert.panel?'panel:'+alert.panel:'repair'

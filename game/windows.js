@@ -776,7 +776,7 @@ function arrangeDesk() {
 
   // An inspection needs the floor for its arrows. Only pinned comparisons may share it.
   let count
-  if(toolView||innerWidth<=990||innerHeight<=500) count=compareWindows([current],left,width)
+  if(toolView||innerWidth<=760||innerHeight<=500) count=compareWindows([current],left,width)
   else if(inspecting&&wins[1]?.pinned) count=compareWindows(wins,left,width)
   else count=cascadeWindows(inspecting?[current]:wins,left,width,area.clientHeight)
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))
