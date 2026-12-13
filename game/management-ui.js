@@ -123,7 +123,7 @@ function proposalText(s,q) {
     action==='expand'?'+'+qty+' / Monat · '+countdown(16)+' s':
     action==='hours'?qty+' h':qty?qty+' Stück':''
   const value=q.margin!=null?unitMark(q.rate)+' · '+Math.floor(q.margin)+' %':
-    q.wage||action==='hours'&&cost?'+'+mark(cost)+' / Monat':cost?unitMark(cost):''
+    q.wage||action==='hours'&&cost?'+'+unitMark(cost)+' / Monat':cost?unitMark(cost):''
   const vendor=q.vendor==null?'':vendors[q.vendor]+' · '+unitMark(q.price)
   return [decisionLabels[action],item,actionText,vendor,value].filter(Boolean).join(' · ')
 }
@@ -180,7 +180,7 @@ function executiveReport(s) {
       const [person]=executiveNames[r.role][r.index]
       return '<div class="siteLine" style="border-color:#268a83"><b>'+siteAt(s,r.id).name+' · '+person+'</b>'+
         row(dateAt(r.month),decisionLabels[r.action]+(r.qty?' · '+r.qty:''))+
-        row(jobs[r.trade]||executiveNames[r.role][0],r.wage?mark(r.wage)+' / Monat':profitLabel(r.amount))+
+        row(jobs[r.trade]||executiveNames[r.role][0],r.wage?unitMark(r.wage)+' / Monat':profitLabel(r.amount))+
         (r.why?'<small>'+r.why+' · '+r.count+' ×</small>':'')+'</div>'
     }).join(''):paragraph('Noch keine Entscheidungen.'))
 }

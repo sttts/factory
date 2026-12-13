@@ -12,11 +12,17 @@ function teamBurden(s,w) {
   if(!peer.notice&&peer.ability<required&&w.ability>peer.ability) return {kind:'mentor',post,peer}
 }
 
-// A negotiated starting rate can fall behind after a promotion or a cut to the general wage.
+// Offer a fixed monthly increase at today's rate, then store a base wage for future shift changes.
 const payOffers={raise:.5,raise2:1,raise3:1.5}
+function raisedWage(s,w,extra) {
+  const rate=monthlyRate(s)
+  return (payslipCents(w,rate)+extra*100)/rate
+}
+
+// A negotiated starting rate can fall behind after a promotion or a cut to the general wage.
 function payGap(s,w) {
   if(s.wage>=100&&s.month-w.joined<6) return 0
-  return Math.max(0,startingWage(w.ability)-w.wage*s.wage/100)
+  return Math.max(0,usualWage(s,w)-monthlyWage(s,w))*100/shiftPercent(s)
 }
 
 function canReport(s,w) {
@@ -68,7 +74,7 @@ function settleDemand(s,v,w,action) {
     const offer=staffOffer(s,t)
     const raise=payOffers[action]
     if(offer.action!==(raise?'raise':action)||offer.disabled) return false
-    if(raise) w.wage+=raise
+    if(raise) w.wage=raisedWage(s,w,raise)
     if(action==='coach') train(s,t.peer)
     if(action==='recruit') hire(s,s.applicants.indexOf(offer.candidate))
     if(action==='advert') advertiseJob(s,t.job)
@@ -203,6 +209,7 @@ function advanceBriefings(s,busy=false) {
 
 const demandResponses={raise:8,raise2:12,raise3:16,coach:9,recruit:10,advert:5,decline:-8}
 const briefingResponses={thanks:4,five:9,twenty:16,dismiss:-8,later:0,...demandResponses}
+const briefingGoodwill=(w,action)=>Math.max(-28,Math.min(40,(w.goodwill||0)+briefingResponses[action]))
 const personalVisit=v=>/^(raise|relief|mentor)-/.test(v.key)
 function answerBriefing(s,action) {
   const b=s.briefings,v=b?.current
@@ -224,7 +231,7 @@ function answerBriefing(s,action) {
     book(s,-bonus,'Prämie · '+w.name)
     b.bonuses++
   }
-  w.goodwill=Math.max(-28,Math.min(40,(w.goodwill||0)+briefingResponses[action]))
+  w.goodwill=briefingGoodwill(w,action)
   if(bonus) s.mood=staffScore(s.mood+1)
 
   // Postponing buys one reminder, all other decisions stand until the fault clears.

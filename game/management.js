@@ -203,7 +203,7 @@ function productionProposal(s,p,rule,careful) {
   const deadline=s.job&&!s.job.spot&&s.job.due-s.month<=rule.lead
   const hours=deadline&&s.mood>=70&&!careful?10:8
   if(s.hours!==hours) {
-    const cost=Math.max(0,payroll({...s,hours})-payroll(s))
+    const cost=Math.max(0,bankAmount(payroll({...s,hours})-payroll(s)))
     return {action:'hours',cost,qty:hours,why:hours>8?'Lieferfrist':'Stimmung'}
   }
 }
@@ -265,7 +265,7 @@ function staffingProposal(s) {
     if(!s.jobAds?.includes(job)&&!s.applicants.some(w=>w.job===job)) return {action:'advert',trade,why:'Personal fehlt'}
     return
   }
-  const cost=payroll({...s,workers:[...s.workers,person]})-payroll(s)
+  const cost=monthlyWage(s,person)
   return {action:'recruit',trade,at:person.serial,wage:person.wage,cost,why:'Personal fehlt'}
 }
 
@@ -445,6 +445,7 @@ function validateManagement(s,fail) {
   const valid=(o,fn)=>dict(o)&&Object.entries(o).every(([k,v])=>fn(k,v))
   const policy=o=>valid(o,(k,v)=>Object.hasOwn(policySteps,k)&&Number.isFinite(v)&&policySteps[k].includes(v))
   const natural=n=>Number.isSafeInteger(n)&&n>=0
+  const money=n=>Number.isFinite(n)&&natural(Math.round(n*100))&&bankAmount(n)===n
   const r=s.routines
   if(r!==undefined) {
     if(!dict(r)||!valid(r.counts,(role,n)=>routineRoles.includes(role)&&natural(n))||
@@ -471,7 +472,7 @@ function validateManagement(s,fail) {
   }
   for(const r of m.reports) {
     if(!r||!decisionReasons.includes(r.why)||!natural(r.id)||!addresses[r.id]||!Object.hasOwn(executiveNames,r.role)||![1,2].includes(r.index)||
-       r.trade!==undefined&&(!natural(r.trade)||!jobs[r.trade])||r.wage!==undefined&&!natural(r.wage)||
+       r.trade!==undefined&&(!natural(r.trade)||!jobs[r.trade])||r.wage!==undefined&&!money(r.wage)||
        !natural(r.month)||!natural(r.qty)||!natural(r.count)||!Number.isFinite(r.amount)||!Object.hasOwn(decisionLabels,r.action)) fail()
   }
 }

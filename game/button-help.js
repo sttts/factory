@@ -25,6 +25,11 @@ function buttonHelp(btn) {
   if(command==='problemMotion') return tr('Blinken und laufende Pfeile auf der Karte umschalten.')
   if(command==='briefing') {
     if(arg==='advice'&&btn.closest('.content')?.querySelector('.invention')) return tr('Zeigt Frist, Kosten und Patentanwälte für diesen Vorschlag.')
+    const visit=state.briefings?.current
+    if(visit?.key.startsWith('raise-')&&(payOffers[arg]||arg==='decline')) {
+      const w=briefingWorker(state,visit)
+      if(w) return payHelp(state,w,arg)
+    }
     const link={terminate:'dismiss',cancel:'cancelDismiss',recruit:'hire',coach:'training',advert:'advertiseJob',fire:'fire'}
     return link[arg]?actionHelp(link[arg]):tr(briefingHelp[payOffers[arg]?'raise':arg])
   }

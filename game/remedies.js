@@ -101,7 +101,7 @@ function staffProposal(s,rows,job,vacant=true) {
   const hire={key:'hire',person:applicant,job,blocked:s.workers.length>=staffLimit(s)?'Kein Platz im Werk.':'',
     note:'Der Lohn fällt auch in ruhigen Monaten an.'}
   if(applicant) {
-    hire.monthly=payroll({...s,workers:s.workers.concat(applicant)})-payroll(s)
+    hire.monthly=monthlyWage(s,applicant)
     rows.push(hire)
   } else rows.push({key:'advert',job,blocked:s.jobAds?.includes(job)?'Stelle ausgeschrieben':hire.blocked,
     note:'Bewerbungen kommen frühestens im nächsten Monat.'})

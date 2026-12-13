@@ -102,9 +102,15 @@ function assignPosts(s) {
   for(const w of s.workers) w.post=posts.indexOf(w.serial)
 }
 
+// Round each payslip before adding it to the bill. A raise changes only that person's share.
+const shiftPercent=s=>100+Math.max(0,s.hours-8)*16
+const monthlyRate=s=>s.wage*shiftPercent(s)/100
+const payslipCents=(w,rate)=>Math.round(w.wage*rate)
+const monthlyWage=(s,w)=>payslipCents(w,monthlyRate(s))/100
+const usualWage=(s,w)=>startingWage(w.ability)*shiftPercent(s)/100
 function payroll(s) {
-  const regular=s.workers.reduce((sum,w)=>sum+w.wage,0)
-  return Math.round(regular*s.wage/100*(1+Math.max(0,s.hours-8)*.16))
+  const rate=monthlyRate(s)
+  return s.workers.reduce((sum,w)=>sum+payslipCents(w,rate),0)/100
 }
 function purchasedPlots(s) {
   return s.plots-(s.extendedHall?deedParcels(s).length:0)
@@ -167,6 +173,7 @@ function hire(s,index,automatic=false) {
 
 // Notice is tied to a person, not a row in the personnel list. At least one employee must stay.
 const noticeMonths=3
+const resignationThreshold=30
 function canGiveNotice(s,w) {
   return !s.lost&&w&&!w.notice&&s.workers.some(other=>other!==w&&!other.notice)
 }
@@ -233,7 +240,7 @@ function labourMonth(s) {
     s.strike=1
     announce(s,'Warnstreik am Werkstor. Die Gewerkschaft erwartet ein Angebot.','critical',null)
   }
-  if(s.mood<30) giveNotice(s,s.workers.findLast(w=>!w.notice)?.serial,true)
+  if(s.mood<resignationThreshold) giveNotice(s,s.workers.findLast(w=>!w.notice)?.serial,true)
   for(const w of [...s.workers]) {
     followUp(s,w)
     advanceSkill(s,w,strike)
