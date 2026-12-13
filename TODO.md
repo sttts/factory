@@ -1,34 +1,3 @@
-# Build up the home workshop before suggesting a stake
-
-- [x] **WH01** Guide the player from the second product to two productive lines in the home factory. A product change, an order, a building site or an empty table is insufficient. Offer a third line as an optional goal.
-- [x] **WH02** Recommend investment in a neighbour only after completing a research project and putting a second line to work. A public standard and the founders' knowledge do not count as research. Keep deliberate transactions, earlier companies and chosen goals available.
-- [x] **WH03** Report neighbours' calls for capital in the paper and works directory. Reserve warnings for a real supply dependency. Check the first 15 minutes again using mouse and touch.
-
-- [x] **WH04** Record two distinct products packed in overlapping, live orders at the home factory. A recipe switch, two identical products and trial runs do not qualify. Persist both products and the date.
-
-# Motivation and the next achievable goal
-
-The [independent review](docs/motivation-audit.md) found ten partially fulfilled items from the [original brief](https://github.com/sttts/factory/blob/8804b4a/TODO.md#L196-L313). The other 32 have supporting evidence. The following items retain their original identifiers.
-
-## Follow one real goal
-
-- [x] **GE01** Show one achievable ambition, progress, benefit and direct action in the star, guide and career card. Save an explicit choice per company across closing, reload and tab handover. Keep direct takeovers and free play possible. Count controlled sites towards the long-term title separately.
-- [x] **GD01** Let the same urgent production cause take priority everywhere. When resolved, restore the player's ambition and its current progress.
-- [x] **GE06** Suggest a meaningful next step after a first takeover and after the magnate title. Compare the benefits of connecting a site, appointing a director and improving market position.
-
-## Help the workshop finance the next product
-
-- [x] **GA05** Keep the first bill, due date and receipt visible during stoppages even when another skill is already known.
-- [x] **GA07** Guide the player from the bonus through the first receipt, tooling, production, shipment and payment for the second product. Offer another order or waiting when the next step is out of reach.
-- [x] **GD02** Show the project, missing equipment, working capital, time and cash low point before committing. Reproduce the 90 M toolbox project with the extra 95 M machine and the early cash shortfall.
-
-## Keep the next step visible and test it
-
-- [x] **GB06** Combine simultaneous celebrations without losing their separate memories, payouts or dates.
-- [x] **GD06** Avoid competing help, patent prompts, notices and conflicting advice on small screens. Keep the first useful action visible on short landscape screens.
-- [x] **GG02** Review the new and existing motivational copy in all seven languages for natural humour, names, dates and number formatting. Record which text received a language review.
-- [x] **GG05** Repeat the 15-minute mouse and touch trials with ordinary starting cash. Cover early and later research, waiting, a repeat customer, changing the selected goal, an interruption, a reload and the next physical sale. Check the visible goal and the result of its primary action at each step.
-
 <!-- factory-machine-upgrades -->
 # Research and upgrade individual machines
 
