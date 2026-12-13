@@ -1,12 +1,60 @@
 'use strict'
 
+// The same two foundations keep their workers, wear and upgrades across orders.
+// Cans need matching halves. These products pass through the stations in sequence.
+const pairedDies=['Bodenpresse','Deckelpresse']
+const finishing={
+  1:{names:['Abkantbank','Nietbank'],tools:['fold','rivet'],item:'Kastenschalen',done:'Vernietet',
+    intro:'Die Abkantbank formt die Schalen. An der Nietbank kommen Griffe und Scharniere dran.'},
+  9:{names:['Besäumsäge','Bündelstation'],tools:['trim','bundle'],item:'Besäumte Bretter',done:'Gebündelt',
+    intro:'Die Gattersäge schneidet Stämme auf. Die Besäumsäge begradigt die Kanten. Dann werden die Bretter gebündelt.'},
+  10:{names:['Holzzuschnitt','Möbelmontage'],tools:['plane','assemble'],item:'Möbelzuschnitte',done:'Montiert'},
+  15:{names:['Profilwalze','Richtbank'],tools:['steel','straighten'],item:'Walzprofile',done:'Gerichtet'},
+  16:{names:['Stoffschau','Wickelmaschine'],tools:['inspect','roll'],item:'Geprüfte Bahnen',done:'Gewickelt',
+    intro:'Vom Webstuhl geht die Bahn zur Stoffschau. Nur geprüfter Stoff wird zu Ballen gewickelt.'},
+  17:{names:['Stoffzuschnitt','Nähplatz'],tools:['inspect','sew'],item:'Nähteile',done:'Genäht'}
+}
+
+// A packaging plant keeps its paired press dies when it takes another contract.
+// A specialist plant has interchangeable sequential tooling and can also mount the original can dies.
+function finishingLine(s,id=s.product) {
+  if(s.foundingProduct) return finishing[id]
+}
+function fitStations(s) {
+  const line=finishingLine(s)
+  const names=line?.names||pairedDies
+  for(const [i,p] of s.presses.entries()) {
+    p.name=names[i]
+    if(line) p.operation=line.tools[i]
+    else delete p.operation
+  }
+  if(line&&s.cart.pickup) s.cart.pickup=0
+}
+
+// Earlier saves counted matched pairs and unpaired halves. Each already paid for one blank.
+function restoreStations(s) {
+  const [a,b]=s.presses
+  if(finishingLine(s)&&!a.operation) {
+    const complete=Math.min(a.buffer,b.buffer)
+    a.buffer=Math.abs(a.buffer-b.buffer)
+    b.buffer=complete
+    if(b.made>a.made) [a.made,b.made]=[b.made,a.made]
+  }
+  fitStations(s)
+}
+
+function cartStock(s) {
+  const [a,b]=s.presses
+  return b.operation?b.buffer:Math.min(a.buffer,b.buffer)
+}
+
 // A rack is a physical extension of a queue. Its contents are already in the material balance.
 const rackSize=12
 const rackReach=4
 const partCapacity=36
 const jitTech=17
 const stages={
-  feed:{name:'Pressen',stock:'Rohlinge',at:[3,5],base:24,lead:12},
+  feed:{name:'Fertigung',stock:'Rohlinge',at:[3,5],base:24,lead:12},
   cart:{name:'Teilewagen',stock:'Pressenteile',at:[4,5],base:6,lead:0},
   pack:{name:'Packtisch',stock:'Unverpackt',at:[7,6],base:8,lead:6},
   lift:{name:'Stapler',stock:'Versandbereit',at:[9,9],base:24,lead:6}
@@ -52,6 +100,11 @@ function queueMap(s) {
     queues[id]={...stage,id,access:[cell(...stage.at)],racks:[],limit:stage.base}
   }
 
+  if(finishingLine(s)) {
+    queues.feed.stock=products[s.product].material
+    queues.cart.stock=products[s.product].name
+  }
+
   // Part stocks are shared by all departments of one type, including after a machine sale.
   for(const [type,info] of Object.entries(departments)) {
     const id='part-'+type
@@ -93,7 +146,7 @@ function bufferLimit(s,id) { return queueMap(s).queues[id].limit }
 function queueStock(s,id) {
   switch(id) {
     case 'feed':return s.feeder?.qty||0
-    case 'cart':return Math.max(...s.presses.map(p=>p.buffer))
+    case 'cart':return finishingLine(s)?cartStock(s):Math.max(...s.presses.map(p=>p.buffer))
     case 'pack':return s.waiting
     case 'lift':return s.atLift+s.toLift
   }
@@ -171,7 +224,7 @@ function paceSetter(s) {
 // Count all upstream work, including loads in transit, but never block the matching half of a pair.
 function upstreamWork(s,id) {
   if(id==='feed') return queueStock(s,'feed')
-  const waiting=queueStock(s,'cart')
+  const waiting=queueStock(s,'cart')+(finishingLine(s)?s.presses[0].buffer:0)
   if(id==='cart') return waiting
   if(id==='pack') return waiting+s.cart.load+s.waiting
   return Math.max(...s.presses.map(p=>p.made))-s.delivered-s.lift.load

@@ -187,10 +187,11 @@ function enterSlot(id,file) {
   requestGame()
 }
 
-function foundCompany(identity,product) {
+function foundCompany(identity,product,layout=0) {
   if(!canLeaveGame()) return
   const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
   const game={state:startShift(identity,product),session:{...startingView,speed:1}}
+  arrangeWorkshop(game.state,layout)
   let resume=serialize(game.state,game.session)
   try {
     storeResume(id,resume)

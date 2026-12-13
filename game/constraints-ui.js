@@ -48,7 +48,7 @@ function pressureActions(s,r) {
   if(r.stage==='lift') return link('Versand','shipping')+link('Belegschaft','crew')
   const index=s.presses.indexOf(r.target)
   if(action) return action
-  return index>=0?link(s.presses[index].name,'press'+index):link('Bodenpresse','press0')+link('Deckelpresse','press1')
+  return index>=0?link(s.presses[index].name,'press'+index):link(s.presses[0].name,'press0')+link(s.presses[1].name,'press1')
 }
 
 function constraintPanel(s) {
@@ -78,7 +78,7 @@ function constraintPanel(s) {
   const loss=impact?.gap?'<div class="pressure-loss">'+row('Entgangene Stückzahl',impact.gap)+
     (impact.profit===null?'':row('Entgangener Gewinn',mark(impact.profit)))+'</div>':''
   const stock=line?row(stages.pack.stock,line.packed+' / '+bufferLimit(s,'line-'+line.id)):
-    r?row(stages[r.stage].stock,queueStock(s,r.stage)+' / '+bufferLimit(s,r.stage)):''
+    r?row(queueMap(s).queues[r.stage].stock,queueStock(s,r.stage)+' / '+bufferLimit(s,r.stage)):''
   const heading=line?'<span>Linie '+line.id+'</span> · <span>Stück pro Monat</span>':'Stammwerk · Stück pro Monat'
   const tip=r?.stage==='pack'&&impact?.gap?'<b>Mehr Pressen füllen nur den Puffer.</b>':''
   const info=line||s.job?'<div class="pressure-stages"><b>'+heading+'</b>'+rates+stock+loss+tip+

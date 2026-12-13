@@ -48,7 +48,8 @@ function stationData(s,o) {
   const drive=line||o
   const name=cart?'Teilewagen':o.name||(line?'Linie '+line.id+' · ':'')+buildables[type][0]+(o.fixture?' '+o.fixture:'')
   const product=part?null:line?.product??(main?s.product:null)
-  const output=part?part[3]:product!=null?products[product].name:''
+  const intermediate=o===s.presses[0]&&finishingLine(s)?.item
+  const output=intermediate||(part?part[3]:product!=null?products[product].name:'')
   const usage=cart?stageUsage(s,'cart'):utilization(o)
   const health=type==='press'||part?press.health:null
   const blocked=main&&s.job&&blockedTransfer(s)
@@ -112,6 +113,9 @@ function explainStation(s,d,blocked) {
   else if(status==='Abgase'||status==='Stillstand'&&s.fumes>90) {
     if(clearingAir(s)) d.wait=motionSeconds((s.month+1)*MONTH-s.time)
     else d.cause='exhaust'
+  } else if(o.operation&&status==='Wartet auf Teile') {
+    d.cause=s.presses[0]
+    d.reason=d.cause.name+' · '+d.cause.state
   } else if(main&&(status==='Ausgabe voll'||d.cart||type==='bench')) {
     if(blocked) {
       const [stage,reason]=blocked
@@ -120,7 +124,8 @@ function explainStation(s,d,blocked) {
       if(d.cause===o) delete d.cause
     } else if(status==='Ausgabe voll') {
       const other=s.presses.find(p=>p!==o)
-      d.cause=other.buffer<Math.min(o.buffer,useJit(s)?3:4)?other:s.cart
+      const needsOther=o.operation?o===s.presses[0]:other.buffer<Math.min(o.buffer,useJit(s)?3:4)
+      d.cause=needsOther?other:s.cart
       d.reason=d.cause===other?other.name+' · '+other.state:'Teilewagen'
     }
   } else if(line&&type==='bench'&&status==='Wartet auf Teile'&&!line.transit&&!line.parts&&line.state!=='Läuft') {

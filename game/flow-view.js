@@ -222,6 +222,8 @@ function flowAdvice(s,id) {
   if(!s.job) return 'Kein Auftrag. Die Belegschaft hätte Zeit für eine zweite Frühstückspause.'
   const fault=stoppage(s)
   if(fault) return fault[1]
+  const line=finishingLine(s)
+  if(line&&(id==='feed'||id==='cart')) return line.intro||line.names.join(' → ')
   if(!s.gauge||s.time<4) return 'Die erste Schicht läuft an. Wir messen, wo sich die Arbeit staut.'
   return {
     feed:'Halte Rohlinge vor beiden Pressen bereit. Die langsamere Presse bestimmt die Zahl der Paare.',
@@ -240,7 +242,7 @@ function productionPanel(s) {
   const reserve=reserveAdvice(s,constraint)
   const problem=problemCard(s)
   const rows=stageKeys.map(id=>{
-    const item=stages[id],qty=queueStock(s,id),max=bufferLimit(s,id)
+    const item=queueMap(s).queues[id],qty=queueStock(s,id),max=bufferLimit(s,id)
     const ratio=Math.min(100,qty*100/max)
     const color=ratio<33?'#e46543':ratio<66?'#ffbf35':'#42bc88'
     return '<button class="flowStep '+(id===drum?'paced':'')+'" data-action="pace:'+id+'">'+
@@ -255,10 +257,10 @@ function productionPanel(s) {
     group(button(s.paceStation?'Automatik':'✓ Automatik','pace:auto'),button(stage.name+' zeigen','focusStage:'+drum))+
     '<hr><b>Auftragsfreigabe</b>'+group(...Object.entries(productionModes).map(([id,name])=>
       button((mode===id?'✓ ':'')+name,'productionMode:'+id,id==='jit'&&!jit)))+
-    (mode==='push'?paragraph('Jede Station arbeitet, bis der nächste Platz voll ist. Im Engpasstakt bestimmt der Taktgeber, wann die Pressen neue Rohlinge anfangen.'):
+    (mode==='push'?paragraph('Jede Station arbeitet, bis der nächste Platz voll ist. Im Engpasstakt bestimmt der Taktgeber, wann die Fertigung neues Material verbraucht.'):
       drum==='feed'?row('Rohlinge am Taktgeber',s.feeder.qty+' / '+feederTarget(s))+paragraph('Das Lager füllt den Vorrat nach Verbrauch wieder auf.'):
       row('Teile bis zum Taktgeber',upstreamWork(s,drum)+' / '+releaseLimit(s,drum))+
-      paragraph((holdRelease(s)?'Freigabe pausiert. ':'')+'Sobald am Taktgeber Platz frei wird, dürfen die Pressen nachlegen.'))+
+      paragraph((holdRelease(s)?'Freigabe pausiert. ':'')+'Sobald am Taktgeber Platz frei wird, geht die Fertigung weiter.'))+
     (!jit?link('Just-in-Time · Labor ab 1990','lab'):mode==='jit'?paragraph('Kleine Lose nach Verbrauch. Die Vorfertigung baut nur benötigte Teile.'+
       (s.autoBuy?' Die Bestellung berücksichtigt die Lieferzeit.':' Die Einkaufsautomatik ist aus.')):'')+
     group(button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]),link('Lager','storage'),link('Auftrag','order'))+

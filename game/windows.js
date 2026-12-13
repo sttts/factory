@@ -4,8 +4,9 @@ const titles = {
   constraints:'Engpässe',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
-  trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
-  table0:'Packtisch',table1:'Packtisch',press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
+  trade0:'Maschine verkaufen',trade1:'Maschine verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
+  get press0(){return state.presses[0].name},get press1(){return state.presses[1].name},
+  table0:'Packtisch',table1:'Packtisch',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   clients:'Kundenkartei',market:'Markt',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
@@ -475,7 +476,7 @@ function panelText(id,s,win) {
   const j=s.job, p=products[s.product]
   if (id.startsWith('trade')) {
     const press=s.presses[+id.slice(-1)]
-    return paragraph(press.name+' verkaufen? Der laufende Auftrag benötigt beide Pressen. Das Fundament und vorhandene Teile bleiben erhalten.')+
+    return paragraph(press.name+' verkaufen? Der laufende Auftrag benötigt beide Maschinen. Das Fundament und vorhandene Teile bleiben erhalten.')+
       button('Jetzt verkaufen · '+mark(pressResale(press)),'tradePress',press.service>0||press.removed)
   }
   switch(id) {
@@ -777,6 +778,7 @@ function refreshPanel(win) {
   updateDialogMarkup(content,text)
   styleDialogActions(content,win.dataset.kind)
   for(const el of content.querySelectorAll('details[data-fold]')) el.open=folds.includes(el.dataset.fold)
+  if(win.id==='win-press0'||win.id==='win-press1') win.querySelector('.title span').textContent=tr(titles[win.dataset.kind])
   if(win.id==='win-paper') win.querySelector('.title span').textContent=tr(content.querySelector('.folio b')?'Sonderausgabe':'Morgenausgabe')
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src

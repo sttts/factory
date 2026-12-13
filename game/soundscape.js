@@ -2,6 +2,7 @@
 
 // The pitch changes with the actual machine setting, never with the player's fast-forward button.
 const machineSounds={
+  assemble:['tool',.15,.84],straighten:['rollers',.22,.85],trim:['saw',.16,1.18],bundle:['rollers',.12,.84],inspect:['sewing',.12,.72],roll:['rollers',.14,1.16],
   saw:['saw',.19],plane:['saw',.15,.74],loom:['sewing',.22,.66],sew:['sewing',.19,1.08],
   turn:['tool',.19],mill:['tool',.19,1.34],rim:['tool',.17,1.53],engine:['tool',.17,.82],
   steel:['rollers',.26,.78],pulp:['rollers',.18],dye:['rollers',.15,.66],
@@ -9,6 +10,7 @@ const machineSounds={
   board:['sewing',.12,1.27],circuit:['sewing',.1,1.14],wire:['sewing',.12,.87]
 }
 const toolHits={
+  fold:'clank',rivet:'press',bundle:'air',
   stamp:'press',rubber:'press',mould:'press',cell:'press',recover:'clank',
   join:'sparks',weld:'sparks',auto:'sparks',wing:'sparks',hull:'sparks',
   coat:'air',mirror:'air',solar:'air'
@@ -35,7 +37,8 @@ function workshopSounds(s,previous) {
     const point=equipmentPoint(p)
     if(p.state==='Läuft') {
       const rate=(p===s.presses[0]?.94:1.04)*(.8+.2*p.speed)
-      machineSound(p,point,p.phase,p.health,['workshop',.135,rate],'press')
+      const drive=machineSounds[p.operation]||['workshop',.135,rate]
+      machineSound(p,point,p.phase,p.health,drive,p.operation?toolHits[p.operation]:'press')
     } else if(p.service>0&&p.mechanic!=null) {
       const mechanic=s.workers.find(w=>w.serial===p.mechanic)
       if(mechanic?.agent?.task==='Wartet die Presse'&&atStation(mechanic.agent)) impact('clank',point,.18,1.32,.82)

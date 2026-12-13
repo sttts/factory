@@ -53,14 +53,14 @@ function orderSummary(s,entries) {
     detail:(entries.length-queued)+' aktiv · '+queued+' vorgemerkt'}
 }
 
-// The two main presses share a blank. Only the leading half of a pair draws fresh material.
+// Serial lines take blanks at the first station. For cans the leading half draws the blank.
 function stockForecast(s,id) {
   const qty=s.stock[id]
   let rate=0,phase=0,lot=0,needed=0
   if(s.job?.product===id) {
     const made=Math.max(...s.presses.map(p=>p.made))
     for(const [i,p] of s.presses.entries()) {
-      if(p.removed||p.health<=0||made>=s.job.qty) continue
+      if(p.removed||p.health<=0||made>=s.job.qty||i&&p.operation) continue
       rate=Math.max(rate,pressAdvance(s,p,i===0))
       if(p.made===made) phase=Math.max(phase,p.phase)
     }

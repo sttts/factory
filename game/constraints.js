@@ -78,7 +78,7 @@ function productionDiagnosis(s) {
     // Normal batch collection, deliberate JIT holds and an idle shift are not faults.
     const queued={
       feed:s.presses.some(p=>p.state==='Läuft'&&utilization(p)>=90),
-      cart:s.presses.some(p=>p.state==='Ausgabe voll')&&s.waiting<2,
+      cart:s.presses.some((p,i)=>(i||!p.operation)&&p.state==='Ausgabe voll')&&s.waiting<2,
       pack:s.waiting>=Math.ceil(bufferLimit(s,'pack')/2)&&s.packSpeed>0,
       lift:s.atLift>=12
     }

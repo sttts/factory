@@ -261,7 +261,13 @@ function orderMaterials(s,qty,product=s.product) {
 function startJob(s,job) {
   if (s.job || !s.skills.includes(job.product)) return
   accountLotTime(s)
-  s.product=job.product
+  if(s.product!==job.product) {
+    s.product=job.product
+    fitStations(s)
+
+    // Retooling changes the pickup point, but the current shift keeps its paths and roster.
+    delete mapOf(s).queues
+  }
   s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
   s.delivered=0
   for(const p of s.presses) p.made=0

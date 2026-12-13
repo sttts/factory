@@ -16,9 +16,52 @@ function showFirstOrder() {
   const {qty}=startingIndustries[id]
   const {name,material,price}=products[id]
   const tools=toolChains[id].map(type=>tr(buildables[type][0]))
+  const stations=finishing[id]?.names||['Pressen']
   const order=$('#firstOrder')
+  showLayouts(id)
   order.innerHTML='<strong>'+tr('Erstauftrag')+' · '+qty+' × '+tr(name)+' · '+tr(mark(price*qty))+'</strong>'+
-    '<span>'+[tr(material),...tools,tr('Pressen')].join(' → ')+'</span>'
+    '<span>'+[tr(material),...tools,...stations.map(name=>tr(name))].join(' → ')+'</span>'
+}
+
+// Draw the actual machines, packing tables, stock and office without touching the live shift.
+function layoutPreview(canvas,s) {
+  const prior=ctx
+  try {
+    setup(canvas.getContext('2d'))
+    ctx.translate(264,54)
+    ctx.scale(.608,.608)
+    for(let x=0;x<13;x++) for(let y=0;y<10;y++) {
+      tile(x,y,0,1,1,(x+y)%2?'#f8e9ca':'#f1dfbf','#b6a384',1.8)
+    }
+    for(const [x,y,w,d] of [[0,0,13,.22],[0,0,.22,10],[5,0,.22,5],[5,6,.22,3]]) {
+      block(x,y,0,w,d,.65,brick)
+      block(x,y,.65,w,d,.1,steel)
+    }
+    const items=[...s.presses,...s.objects,...s.fittings.slice(0,5)]
+    items.sort((a,b)=>a.x+a.y-b.x-b.y)
+    for(const o of items) {
+      if(o.fixture!==undefined) paintFitting(s,o,0)
+      else if(o.type) industryStation(o)
+      else drawPress(o,0,false,s.product)
+    }
+  } finally {
+    ctx=prior
+  }
+}
+
+function showLayouts(product) {
+  const selected=registry.open?+registryForm.elements.hallPlan?.value:0
+  $('#hallChoice legend').textContent=tr('Hallengrundriss')
+  const row=$('#hallLayouts')
+  row.innerHTML=foundingLayouts.map(({name},i)=>
+    '<label><input type="radio" name="hallPlan" value="'+i+'"'+(i===selected?' checked':'')+'>'+
+    '<canvas aria-hidden="true" width="600" height="392"></canvas><span>'+tr(name)+'</span></label>').join('')
+  const initial=startShift(null,product)
+  row.querySelectorAll('canvas').forEach((canvas,i)=>{
+    const preview=structuredClone(initial)
+    arrangeWorkshop(preview,i)
+    layoutPreview(canvas,preview)
+  })
 }
 
 function labelIndustries() {
@@ -119,7 +162,7 @@ registryForm.onsubmit=e=>{
   }
 
   // Commit a new company only after confirmation. A rename never replaces the simulation.
-  if(registry.founding) foundCompany(identity,+registryForm.elements.industryProduct.value)
+  if(registry.founding) foundCompany(identity,+registryForm.elements.industryProduct.value,+registryForm.elements.hallPlan.value)
   else {
     closeRegistry()
     state.identity=identity

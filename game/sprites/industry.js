@@ -861,8 +861,7 @@ function machineEra(o) {
   return shopEra({month:o.age??0})
 }
 
-function industryStation(o) {
-  const [palette,draw]=industryStations[o.type]
+function industryStation(o,[palette,draw]=industryStations[o.type]) {
   const running=o.status==='Läuft'&&!o.stopped
   const progress=o.progress||0
   at(o.x,o.y,0,()=>{
@@ -1538,5 +1537,169 @@ function glassStation(type,p,paint,running) {
     }
   } else {
     for(let i=0;i<3;i++) tile(.23+i*.51,.51,.69,.45,.36,'#316989',ink,.9)
+  }
+}
+
+// The front roller bed takes up the second row of the foundation. Only real stock appears on it.
+const finishingTools={
+  assemble:[wood,joineryBench],straighten:[enamelBlue,straighteningBench],
+  trim:[green,boardEdger],bundle:[enamelBlue,boardBinder],inspect:[enamelMint,clothFrame],
+  roll:[red,clothFrame],fold:[enamelBlue,sheetBrake],rivet:[green,rivetingBench]
+}
+function drawFinishing(p,t,product) {
+  const machine={...p,y:p.y+.25,type:p.operation,status:p.state,progress:p.phase}
+  industryStation(machine,finishingTools[p.operation])
+  machinePatina(machine,t)
+  at(p.x,p.y,0,()=>{
+    cached('outfeed',-82,-20,130,125,()=>{
+      for(const x of [.21,1.72]) {
+        pipe([...iso(x,1.75,.05),...iso(x,1.75,.56)],3.5)
+        turnedDrum(x,1.75,0,6,4,darkSteel)
+      }
+      for(const y of [1.32,1.86]) block(.08,y,.46,1.84,.06,.12,darkSteel)
+      for(let j=0;j<8;j++) {
+        const x=.21+j*.22
+        pipe([...iso(x,1.34,.59),...iso(x,1.85,.59)],3.6)
+        face(x,1.92,.55,1,()=>dot(0,0,2.1,steel[0],ink,.85))
+      }
+    })
+    for(let i=0;i<Math.min(6,p.buffer);i++) at(.5+(i%2)*.94,1.6,.7+Math.floor(i/2)*.3,()=>{
+      ctx.scale(.68,.68)
+      if(p.operation==='fold') return partBundle('stamp',1)
+      if(p.operation==='inspect') return partBundle('loom',1)
+      if(p.operation==='trim') return partBundle('saw',1)
+      goods(product,0,0,0,t)
+    })
+    if(p.service>0) at(1,1.36,1.1,()=>wrenchStroke(t))
+  })
+}
+
+// The vertical cutting band follows the two crowned wheels while a live edge passes under it.
+function boardEdger(type,p,colors,running,progress) {
+  face(.35,.25,2.39,1,()=>{
+    rect(0,0,45,79,gradient(0,0,47,0,...colors),ink,2,17)
+    rect(6,7,32,63,colors[2],ink,1.6,13)
+  })
+  for(const x of [.5,1.1]) pipe([...iso(x,.34,.78),...iso(x,.34,2)],1.9)
+  for(const z of [.86,2]) stationRotor(.8,.36,z,17,p*Math.PI*4,1,'#e99832')
+  const x=.04+.56*progress
+  for(const y of [.39,.67]) {
+    block(x,y,.76,1.38,.22,.11,wood)
+    line([...iso(x+.1,y+.14,.88),...iso(x+.72,y+.09,.88),...iso(x+1.24,y+.13,.88)],'#ad7138',1.25)
+  }
+  pipe([...iso(.79,.34,2),...iso(.79,.7,2),...iso(.79,.7,.87)],1.75)
+  block(.69,.58,1.31,.2,.22,.34,gold)
+  if(running) at(.79,.7,.89,()=>{
+    for(let i=0;i<9;i++) {
+      const a=(p*3+i*.37)%1
+      line([3+23*a,9*a-56*a*(1-a),6+23*a,8*a-56*a*(1-a)],wood[0],2.2-a)
+    }
+  })
+}
+
+// A brass strap reel feeds the arch. The two bands tighten around the stacked boards.
+function boardBinder(type,p,colors) {
+  const angle=p*Math.PI*2
+  stationRotor(.44,.16,1.51,21,angle,1,'#c07a43')
+  for(const x of [.54,1.41]) {
+    pipe([...iso(x,.14,.67),...iso(x,.14,1.88),...iso(x,.91,1.88),...iso(x,.91,.67)],4)
+  }
+  for(let i=0;i<4;i++) {
+    block(.11,.23,.68+i*.126,1.77,.57,.122,wood,ink,1)
+    line([...iso(.21,.81,.74+i*.126),...iso(1.7,.81,.74+i*.126)],'#ab6734',.85)
+  }
+  for(let j=0;j<4;j++) {
+    const y=.3+j*.14
+    line([...iso(.15,y,1.184),...iso(.73,y+.02,1.184),...iso(1.84,y,1.184)],'#b07940',1)
+    face(1.89,.8,1.15-j*.126,-1,()=>oval(14,0,9,1.8,null,'#7c422f',.82))
+  }
+  for(const x of [.54,1.41]) {
+    const z=1.2+.22*(1+Math.cos(angle))
+    limb([...iso(x,.22,z),...iso(x,.82,z),...iso(x,.82,.71)],'#477980',3)
+    face(x,.83,1,1,()=>rect(-3,0,6,4,gold[1],ink,.9,1))
+  }
+}
+
+// A striped web passes over the light table and grows into a roll on the winding spindle.
+function clothFrame(type,p,colors,running,progress) {
+  const test=type==='inspect',z=test?2.16:1.55
+  for(const x of [.28,1.69]) pipe([...iso(x,.27,.68),...iso(x,.27,z)],4.2)
+  pipe([...iso(.16,.27,z),...iso(1.81,.27,z)],6)
+  const point=(x,d)=>iso(x,.27+.44*d,z+.1-(z-.83)*d)
+  const strip=(x,w,c)=>poly([...point(x,0),...point(x+w,0),...point(x+w,1),...point(x,1)],c,null)
+  strip(.36,1.23,test?'#fff5cd':'#edb681')
+  for(let i=0;i<7;i++) strip(.4+i*.18,.047,i%2?red[1]:'#309caa')
+  for(let i=0;i<5;i++) {
+    const u=(progress+i*.2)%1
+    line([...point(.36,u),...point(1.59,u)],'#a33a4155',1.4)
+  }
+  const r=test?5:10+progress*6
+  limb([...iso(.22,.74,.92),...iso(1.72,.74,.92)],test?steel[1]:'#eba467',r*2)
+  face(1.72,.74,.92,-1,()=>{
+    dot(0,0,r,'#fff1c8',ink,1.4)
+    for(let k=4;k<r;k+=3) dot(0,0,k,null,'#b7673c',1)
+    dot(0,0,3,darkSteel[2],ink,1)
+  })
+  stationRotor(1.81,.27,z,10,p*Math.PI*4,-1)
+  if(test) {
+    pipe([...iso(.19,.51,2.29),...iso(1.77,.51,2.29)],5)
+    line([...iso(.25,.51,2.2),...iso(1.7,.51,2.2)],running?'#fffec2':steel[0],4)
+  }
+}
+
+function sheetBrake(type,p,colors) {
+  const fold=(1-Math.cos(p*2*Math.PI))*Math.PI*.25
+  for(const x of [.2,1.73]) turnedDrum(x,.26,.66,7,54,colors,5)
+  block(.12,.22,1.67,1.77,.37,.14,colors)
+  for(const x of [.3,1.68]) pipe([...iso(x,.47,1.7),...iso(x,.47,1.06)],3.5)
+  block(.15,.43,1.04,1.68,.14,.13,gold)
+  block(.08,.15,.71,1.81,.58,.21,darkSteel)
+  tile(.24,.23,.93,1.46,.45,steel[0],ink,1.1)
+  const y=.68+.41*Math.cos(fold),z=.93+.41*Math.sin(fold)
+  poly([...iso(.24,.68,.93),...iso(1.7,.68,.93),...iso(1.7,y,z),...iso(.24,y,z)],steel[1],ink,1.5)
+  pipe([...iso(.18,y,z),...iso(1.78,y,z)],3)
+  stationRotor(1.83,.72,.97,13,fold,-1)
+}
+
+function rivetingBench(type,p,colors) {
+  const stroke=(1-Math.cos(2*Math.PI*p))*.16
+  face(.29,.27,2.22,1,()=>{
+    rect(0,0,22,74,colors[2],ink,2,9)
+    rect(0,0,50,20,gradient(0,0,0,20,...colors),ink,2,8)
+    line([7,60,7,9,38,9],colors[0],2.3)
+  })
+  stationRotor(.5,.31,1.95,15,p*2*Math.PI)
+  at(1.13,.53,.74,()=>sampleToolbox(false))
+  turnedDrum(1.12,.54,1.51-stroke,4,22,steel)
+  turnedDrum(1.12,.54,1.74,9,24,colors)
+  turnedDrum(1.12,.54,2.2,6,8,gold)
+  for(let i=0;i<4;i++) turnedDrum(.26+i*.13,.82,.68,2.6,5,steel)
+}
+
+// Clamping jaws close around the chair while the screw turns.
+function joineryBench(type,p) {
+  const offset=.17*Math.cos(2*Math.PI*p)
+  for(const y of [.24,.76]) pipe([...iso(.05,y,.83),...iso(1.9,y,.83)],3)
+  block(.21+offset,.16,.71,.12,.68,.5,wood)
+  at(.98,.49,.8,()=>{
+    ctx.scale(1.95,1.95)
+    sampleWoodwork(10)
+  })
+  block(1.52-offset,.16,.71,.12,.68,.5,wood)
+  pipe([...iso(1.57-offset,.46,.91),...iso(1.94,.46,.91)],4)
+  stationRotor(1.94,.46,.91,12,p*6.28,-1)
+}
+
+// Opposing steel rollers straighten an I-beam before cutting it to length.
+function straighteningBench(type,p,colors,running,progress) {
+  for(const x of [.38,1.02,1.64]) {
+    block(x-.14,.13,.67,.28,.22,1,colors)
+    for(const z of [.86,1.5]) pipe([...iso(x,.26,z),...iso(x,.81,z)],8)
+  }
+  const x=.35*progress
+  for(const z of [1.01,1.29]) block(x,.35,z,1.65,.39,.066,steel)
+  block(x,.51,1.08,1.65,.06,.21,darkSteel)
+  for(const x of [.38,1.02,1.64]) for(const z of [.86,1.5]) {
+    stationRotor(x,.82,z,9,p*6.28*(z>1?1:-1),1,steel[1])
   }
 }

@@ -5,7 +5,11 @@
   box-shadow:inset 0 0 0 2px #fffceb,4px 5px #172b3b73,0 10px 24px #25180752;
   overscroll-behavior:contain;
 }
-#registry:has(#industry:not([hidden])) { width:min(520px,96vw) }
+#registry:has(#industry:not([hidden])) { width:min(566px,96vw) }
+@media (min-width:500px) {
+  .deed:has(#industry:not([hidden])) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px }
+  .deed:has(#industry:not([hidden]))>:not(label) { grid-column:1/-1 }
+}
 #registry::backdrop,#games::backdrop,#about::backdrop,#imprint::backdrop { background:#12233880 }
 #registryLanguage { font:600 14px system-ui; max-width:42%; height:28px; padding:0 5px; border:1px solid; border-radius:4px; background:#fff3d4; color:inherit }
 .deed {
@@ -28,18 +32,33 @@
 #industry { border:0; margin:13px 0 0; padding:0; min-width:0 }
 #industry legend { padding:0 0 3px; font-weight:800 }
 #industries { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
-#industries label {
+#industries label,#hallLayouts label {
   display:flex; align-items:center; gap:4px; padding:4px 8px 4px 2px; min-height:54px;
   background:linear-gradient(#fffef2,#ffedc3); border:2px solid #806c48; border-radius:6px;
   font-weight:800; font-size:15px; line-height:1.15; cursor:pointer; overflow-wrap:anywhere;
 }
-#industries label:hover { background:#ffdf89 }
-#industries label:has(:checked) { border-color:#106a5f; background:linear-gradient(#c0ffe3,#72dac5) }
+#industries label:hover,#hallLayouts label:hover { background:#ffdf89 }
+#industries label:has(:checked),#hallLayouts label:has(:checked) { border-color:#106a5f; background:linear-gradient(#c0ffe3,#72dac5) }
 #industries input { order:1; margin:0 0 0 auto; accent-color:#075e50; cursor:pointer; flex:none }
 #industries img { width:48px; height:48px }
 #industries small { display:block; font-size:13px; font-weight:550; margin-top:3px }
 #firstOrder { margin-top:8px; padding:6px 9px; background:#fffbe8; border-left:4px solid #b4752d; font-size:14px }
 #firstOrder span { display:block; color:#643f20 }
+#hallChoice { border:0; margin:9px 0 0; padding:0; min-width:0 }
+#hallLayouts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+#hallLayouts label { position:relative; flex-direction:column; padding:3px 3px 6px; gap:0; font-size:14px; text-align:center }
+#hallLayouts input { position:absolute; margin:0; top:5px; left:5px; accent-color:#075e50; cursor:pointer }
+#hallLayouts canvas { width:100%; max-height:92px; object-fit:contain; pointer-events:none }
+@media (max-height:795px) {
+  #registry .deed:has(#industry:not([hidden])) { padding:8px 14px; margin:7px }
+  #registry #industry,#registry #hallChoice,.deed:has(#industry:not([hidden]))>label { margin-top:6px }
+  #registry #hallLayouts canvas { max-height:72px }
+  #registry #registryHint { margin:6px 0 }
+}
+@media (max-width:440px) {
+  #hallLayouts label { font-size:12px }
+  #hallLayouts input { left:2px; top:2px }
+}
 #registryHint { margin:12px 0; font-size:14px }
 #registryError:not(:empty) { color:#9c2916; margin-bottom:8px; font-weight:700; font-size:14px }
 .registry-actions { display:flex; justify-content:space-between; gap:7px; flex-wrap:wrap }

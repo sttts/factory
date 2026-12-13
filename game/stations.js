@@ -27,7 +27,7 @@ function passageAction(s) {
 
 function stationAction(s,d) {
   const {cause,status,product,drive,o,crew,line,part}=d
-  if(o.removed) return button('Neue Presse · 160 M','tradePress',s.money<160)
+  if(o.removed) return button(o.name+' · 160 M','tradePress',s.money<160)
   if(s.incident) return s.incident.victim!==undefined?link('Erste Hilfe','safety'):
     s.money>=s.incident.cost?button('Soforthilfe · '+mark(s.incident.cost),'repair'):''
   if(s.strike) return link('Schicht & Lohn','shift')
@@ -117,7 +117,7 @@ function machineWindow(s,o,win) {
   const d=stationData(s,o)
   const tab=win?.stationTab||'run'
   const head=machineHeading(s,d,win)
-  if(o.removed) return head+paragraph('Der Auftrag wartet auf eine neue Presse.')
+  if(o.removed) return head+paragraph('Der Auftrag wartet auf eine Ersatzmaschine.')
   const tabs=[['run','Betrieb'],['improve','Ausbau'],['staff','Personal']]
   const nav='<nav class="station-tabs">'+tabs.map(([key,label])=>
     '<button data-action="stationTab:'+key+'" aria-pressed="'+(tab===key)+'">'+label+'</button>').join('')+'</nav>'
@@ -143,28 +143,31 @@ function tablePanel(s) {
 function cartPanel(s,d) {
   return comparisonSummary(s)+
     (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+
-    row('Eingang',Math.min(...s.presses.map(p=>p.buffer))+' / '+bufferLimit(s,'cart'))+
+    row('Eingang',cartStock(s)+' / '+bufferLimit(s,'cart'))+
     row('Ladung',s.cart.load+' / 6')+row('Ausgabe',s.waiting+' / '+bufferLimit(s,'pack'))+
     row('Wartezeit',Math.floor(motionSeconds(s.cart.waits))+' s')+
     paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':
-      s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
+      s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zur Fertigung')+
     group(d.status!=='Durchgang blockiert'&&canAddDoor(s)&&s.talks?button('Tür und Pausen vergleichen','compareDoor',!!s.remodel):'',
       button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),
       button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))
 }
 function pressPanel(s,index) {
   const p=s.presses[index]
-  return (s.job?row(products[s.product].name+' · '+p.made+' / '+s.job.qty,link('Auftragsbuch','order')):'')+
-    row('Eingang · '+products[s.product].material,s.feeder.qty+' / '+feederTarget(s))+
-    deliveryRows(s,0)+row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
+  const line=finishingLine(s)
+  const output=line&&!index?line.item:products[s.product].name
+  const input=line&&index?row('Eingang · '+line.item,s.presses[0].buffer+' / '+bufferLimit(s,'cart')):
+    row('Eingang · '+products[s.product].material,s.feeder.qty+' / '+feederTarget(s))+deliveryRows(s,0)
+  return (s.job?row(output+' · '+p.made+' / '+s.job.qty,link('Auftragsbuch','order')):'')+
+    input+row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
     row('Ausschuss',p.scrap||0)+
-    (s.product?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')+
+    (s.product&&!(line&&index)?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')+
     group(p.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
       button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'),
       p.state==='Wartet auf Freigabe'?'':link('Materialfluss','production'))+
     (p.auto?row('Automatisch warten unter',choices([10,20,40],p.threshold||20,'threshold',' %')):'')+
-    group(button('Versetzen','relocate',!!s.remodel),button('Presse verkaufen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0))
+    group(button('Versetzen','relocate',!!s.remodel),button('Maschine verkaufen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0))
 }
 
 // Act on the employee who was displayed. A changed roster must never train a different person.

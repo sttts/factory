@@ -20,7 +20,7 @@ Alle schließen|Close all|Tout fermer|Chiudi tutto|Cerrar todo|すべて閉じ�
 Materialfluss|Material flow|Flux de matières|Flusso dei materiali|Flujo de materiales|資材の流れ|物料流向
 Stammwerk|Main plant|Usine principale|Stabilimento principale|Fábrica principal|本工場|总厂
 Betriebsstatistik|Factory stats|Statistiques de l’usine|Statistiche di fabbrica|Estadísticas de fábrica|操業統計|经营统计
-Presse verkaufen|Sell press|Vendre la presse|Vendi pressa|Vender prensa|プレス機を売却|出售冲床
+Maschine verkaufen|Sell machine|Vendre la machine|Vendi macchina|Vender máquina|機械を売却|出售机器
 Zahlungskalender|Payment calendar|Échéancier|Scadenziario|Calendario de pagos|入出金予定|收支日历
 Kalkulation|Cost estimate|Devis|Preventivo|Presupuesto|原価見積もり|成本估算
 Auftragsbuch|Order book|Carnet de commandes|Registro ordini|Libro de pedidos|受注台帳|订单簿
@@ -51,7 +51,7 @@ Betriebsansichten|Factory views|Vues de l’usine|Viste di fabbrica|Vistas de f�
 Produkte|Products|Produits|Prodotti|Productos|製品|产品
 Grundstücke|Plots|Terrains|Lotti|Parcelas|用地|地块
 Arbeitsbedingungen|Working conditions|Conditions de travail|Condizioni di lavoro|Condiciones laborales|労働条件|工作条件
-Der Auftrag wartet auf eine neue Presse.|The order is on hold until you buy a new press.|La commande attend une nouvelle presse.|L’ordine è fermo in attesa di una nuova pressa.|El pedido espera una prensa nueva.|新しいプレス機が届くまで受注分の生産は中断中。|订单停工了，就等新冲床。
+Der Auftrag wartet auf eine Ersatzmaschine.|The order needs a replacement machine.|La commande attend une machine de remplacement.|L’ordine attende una macchina sostitutiva.|El pedido espera una máquina de repuesto.|代わりの機械が届くまで受注分の生産は中断中。|订单停工了，就等替换设备。
 Neue Presse|New press|Nouvelle presse|Nuova pressa|Prensa nueva|新品のプレス機|新冲床
 Zustand|Condition|État|Stato|Estado|状態|设备状况
 Auslastung|Utilization|Taux d’utilisation|Utilizzo|Uso|稼働率|利用率
@@ -263,14 +263,14 @@ Kündigung prüfen|Review dismissal|Étudier le renvoi|Valuta licenziamento|Revi
 `)
 
 registerLocale(`
-{0} verkaufen? Der laufende Auftrag benötigt beide Pressen. Das Fundament und vorhandene Teile bleiben erhalten.|Sell {0}? The current order needs both presses. You’ll keep the foundation and all existing parts.|Vendre « {0} » ? La commande en cours exige les deux presses. Les fondations et les pièces produites resteront sur place.|Vendere «{0}»? L’ordine in corso richiede entrambe le presse. Restano le fondamenta e i pezzi già prodotti.|¿Vender «{0}»? El pedido actual necesita ambas prensas. Conservarás los cimientos y las piezas existentes.|{0}を売却しますか？現在の注文には両方のプレス機が必要です。土台と加工済みの部品は残ります。|确定出售{0}吗？当前订单需要两台冲床。地基和现有零件将会保留。
+{0} verkaufen? Der laufende Auftrag benötigt beide Maschinen. Das Fundament und vorhandene Teile bleiben erhalten.|Sell {0}? The current order needs both machines. You’ll keep the foundation and all existing parts.|Vendre « {0} » ? La commande en cours exige les deux machines. Les fondations et les pièces produites resteront sur place.|Vendere «{0}»? L’ordine in corso richiede entrambe le macchine. Restano le fondamenta e i pezzi già prodotti.|¿Vender «{0}»? El pedido actual necesita ambas máquinas. Conservarás los cimientos y las piezas existentes.|{0}を売却しますか？現在の注文には両方の機械が必要です。土台と加工済みの部品は残ります。|确定出售{0}吗？当前订单需要两台机器。地基和现有零件将会保留。
 Jetzt verkaufen|Sell now|Vendre|Vendi ora|Vender ahora|今すぐ売却|立即出售
 Ladung|Load|Chargement|Carico|Carga|積み荷|载货
 {0} Paar|{0} pairs|{0} paires|{0} paia|{0} pares|{0}組|{0} 对
 Der Durchgang ist blockiert.|The passage is blocked.|Le passage est bloqué.|Il passaggio è bloccato.|El paso está bloqueado.|通路がふさがっています。|通道堵住了。
 Teile am Packtisch abladen|Unloading parts at the packing table|Déchargement des pièces à la table d’emballage|Scarico dei pezzi al banco d’imballaggio|Descargando piezas en la mesa de embalaje|梱包台に部品を降ろしています|正在包装台卸下零件
 Unterwegs zum Packtisch|Heading to the packing table|Vers la table d’emballage|Verso il banco d’imballaggio|Hacia la mesa de embalaje|梱包台へ移動中|正前往包装台
-Unterwegs zu den Pressen|Heading to the presses|Vers les presses|Verso le presse|Hacia las prensas|プレス機へ移動中|正前往冲床
+Unterwegs zur Fertigung|Heading to production|Vers l’atelier|Verso la produzione|Hacia producción|生産ラインへ移動中|正前往生产区
 Pausen regeln|Set breaks|Régler les pauses|Gestisci pause|Fijar descansos|休憩の設定|安排休息
 Ansichten|Views|Vues|Viste|Vistas|表示|视图
 Labor|Lab|Labo|Laboratorio|Laboratorio|研究所|实验室

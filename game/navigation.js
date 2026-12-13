@@ -146,7 +146,11 @@ function staffGoal(s,w,m) {
   if (serial===8) return taskGoal(receivingGoal(s))
   if (serial===5) return taskGoal(warehouseGoal(s))
   if (serial===6) return taskGoal(dispatchGoal(s))
-  if (serial<2) return target(...(s.presses[serial].access||stations[serial]),s.presses[serial].state==='Läuft'?'Bedient die Presse':s.presses[serial].state,'press',-1)
+  if(serial<2) {
+    const p=s.presses[serial]
+    const task=p.operation?p.name:'Bedient die Presse'
+    return target(...(p.access||stations[serial]),p.state==='Läuft'?task:p.state,'press',-1)
+  }
   if (serial===3||serial===4) {
     if (serial===4&&s.boxes<8&&!s.bringBoxes) return target(...cartonPoint(s),'Kisten holen','cartons')
     const cargo=serial===4&&s.bringBoxes?'boxes':undefined

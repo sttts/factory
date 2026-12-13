@@ -41,6 +41,7 @@ jobs:
           python -m playwright install --with-deps chromium --only-shell
           python tests/icons.py
           python tests/identity.py
+          python tests/industries.py
           python tests/persistence.py
           python tests/bank.py --packed
           python tests/touch.py

@@ -10,7 +10,7 @@ const tour=[
   ['.speeds','Zeitsteuerung','Mit Ⅱ hältst du die Schicht an. Zieh die Karte und tippe Menschen oder Maschinen an. Mit ▶ geht’s weiter.',2],
   ['#account','Firmenkasse','Die Kasse klingelt beim Bezahlen. Rot heißt, dass mehr Geld rausgeht als reinkommt. Öffne die Kurve für die Abrechnung.',6],
   ['#tools [data-tool=machines]','Maschinen','Wähle links eine Maschine. Grün zeigt freie Plätze. Mit Rechtsklick oder Leertaste drehst du die Vorschau.',1],
-  ['header [data-panel=crew]','Belegschaft','Wer fehlt an der Presse? Hier besetzt du Stellen. Sprich auch mal mit uns in der Halle, wir kennen die Engpässe.',3],
+  ['header [data-panel=crew]','Belegschaft','Wer fehlt an der Maschine? Hier besetzt du Stellen. Sprich auch mal mit uns in der Halle, wir kennen die Engpässe.',3],
   ['header [data-panel=lab]','Forschung','Gelbe Felder kannst du erforschen. Folge den Linien zu den Voraussetzungen. Geld und Zeit stehen am Projekt.',0],
   ['#guide','Nächstes Ziel','Von der kleinen Halle zum Industrieimperium! Die Fahne zeigt, was als Nächstes ansteht und wie du es schaffst.',2]
 ]
@@ -130,7 +130,8 @@ function surfaceHint(s) {
     const [selector,title,text,who]=part
     const first=hintBook.step===0&&s.job&&!s.deliveries
     const caption=first?s.job.qty+' × '+tr(products[s.job.product].name):tr(title)
-    return {key:'tour:'+hintBook.step,anchor:$(selector),title:caption,text:tr(text),who,tour:true}
+    const intro=first&&finishingLine(s)?.intro
+    return {key:'tour:'+hintBook.step,anchor:$(selector),title:caption,text:tr(intro||text),who,tour:true}
   }
   if(coach.tip?.event||s.time>=hintBook.after) return eventHint(s)
 }

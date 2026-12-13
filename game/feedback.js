@@ -63,6 +63,9 @@ function askWorker(s,w,topic,last) {
   if(trust<40||mood<35) return reply(topic==='mood'?'Fragen Sie mich nach Feierabend. Falls der heute noch kommt.':'Gehen Sie mal eine Runde durch die Halle. Am besten zu Fuß.',topic==='mood'?'shift':'overlays')
   if(!w.request&&w.answerMonth!==s.month) w.request={key,month:s.month}
   const {text,panel,view}=concerns[key]
+  if(finishingLine(s)&&(key==='first'||key==='second')) {
+    return reply(s.presses[key==='first'?0:1].name+' · Zeit für eine Wartung.',panel)
+  }
   return {text,panel,topic,view}
 }
 
