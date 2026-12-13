@@ -110,11 +110,16 @@ def check(engine):
         }""")
 
         # Open the machine on the map. Inspecting its prerequisites must never place a paid order.
-        js('render(state)')
-        page.mouse.click(*js("""()=>{
+        # A long introduction must leave the first press clickable even with larger browser fonts.
+        large = page.add_style_tag(content='#coach p { font-size: 22px !important }')
+        js('render(state);placeHint()')
+        center = js("""()=>{
             const h=hits.find(item=>item.id==='press0'),r=world.getBoundingClientRect()
             return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
-        }"""))
+        }""")
+        assert js('([x,y])=>!coach.hidden && document.elementFromPoint(x,y)===world', center)
+        page.mouse.click(*center)
+        large.evaluate("el=>el.remove()")
         upgrades = page.locator('#win-press0 [data-action="stationTab:improve"]')
         upgrades.click()
         press = page.locator('#win-press0 .upgrades')

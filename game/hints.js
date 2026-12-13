@@ -350,7 +350,10 @@ function placeHint() {
   const end=innerWidth-width-6
   const start=anchor.id==='guide'?Math.min(end,$('#tools').getBoundingClientRect().right+6):
     anchor.dataset.deal&&innerWidth>760?Math.min(box.right-24,zoom.right+4):6
-  const left=hintClamp(side?box.right+17:x-width/2,Math.max(6,start),end)
+
+  // Point at the right edge of the goal so a tall welcome leaves the starting presses accessible.
+  const preferred=side?box.right+17:tip.tour?box.right-32:x-width/2
+  const left=hintClamp(preferred,Math.max(6,start),end)
   const limit=left<zoom.right?zoom.top:innerHeight
   const top=hintClamp(side?y-height/2:below?edge.bottom+16:edge.top-height-16,6,limit-height-6)
   coach.dataset.edge=side?'left':below?'top':'bottom'
