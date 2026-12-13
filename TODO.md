@@ -49,16 +49,16 @@ Start in `game/sprites/press.js`, `game/sprites/visit.js`, `game/briefing.js`, `
 
 The mechanic Erna Kroll on `game/title.webp` is the reference for expressive character art. See `art/TITELBILD.md`. Hilde gets her own identity alongside Erna and the player-director. Build on `officeSecretary`, `deskPortrait` and `receptionMessage` in `game/sprites/press.js` and `game/satire-ui.js`.
 
-- [ ] **H01** Establish Hilde's voice. She runs the diary, understands the accounts, knows the people and protects the business. She is discreet with visitors, candid with the director and capable of disagreeing without sounding like a tutorial.
-- [ ] **H02** Give her an original, large illustrated portrait with a recognisable profile, glasses, hairstyle, costume and posture. Match the title art's expressive eyes, warm colours, inkwork and material detail. Make her recognisable in the tiny office sprite too.
-- [ ] **H03** Draw distinct expressions for listening, one raised eyebrow, suppressed amusement, satisfaction, concern, icy disapproval and genuine delight. Select them from the conversation and history. Replace the single enlarged 1950 sprite in the dialogue.
-- [ ] **H04** Animate calls, a hand over the receiver, a look above the glasses, sorting an urgent file, pointing someone to a chair and silently holding the inner door. Synchronise gestures with the visitor, current line and end of the call.
-- [ ] **H05** Write 150 distinct remarks. A useful starting split is 25 each for cash and credit, staff and wages, orders and deliveries, rivals and takeovers, research and public affairs, and milestones and remembered decisions. Include praise and specific help.
-- [ ] **H06** Give Hilde a personal memory of requests, assurances, promises kept or broken and familiar callers. Let her tone change with the player's conduct. A successful recovery deserves a different callback from another month of the same trouble.
-- [ ] **H07** Let the player ask what matters today, hear a follow-up, review an earlier message and act on the right invoice, order, person or visit. Preserve the relevant context when returning. Offer a short factual answer when there is no news.
-- [ ] **H08** Test a repeat liquidity crisis with an earlier bank-call excuse. Suggested line — “Your bank is on the line. Shall I tell them you're at the bank again?” The first call needs its own introduction.
-- [ ] **H09** Test the first appearance of the automatic luxury car while wages are actually overdue. Suggested line — “I've had the car parked round the back. The early shift is still waiting for its pay.” Use a different reaction if everyone has been paid.
-- [ ] **H10** After a takeover, let Hilde offer a former rival the chair they once made the player wait in. Only recall the same person and the actual slight. Mention an exact wait or takeover count only if recorded. Give an old ally a warm welcome instead.
+- [x] **H01** Establish Hilde's voice. She runs the diary, understands the accounts, knows the people and protects the business. She is discreet with visitors, candid with the director and capable of disagreeing without sounding like a tutorial.
+- [x] **H02** Give her an original, large illustrated portrait with a recognisable profile, glasses, hairstyle, costume and posture. Match the title art's expressive eyes, warm colours, inkwork and material detail. Make her recognisable in the tiny office sprite too.
+- [x] **H03** Draw distinct expressions for listening, one raised eyebrow, suppressed amusement, satisfaction, concern, icy disapproval and genuine delight. Select them from the conversation and history. Replace the single enlarged 1950 sprite in the dialogue.
+- [x] **H04** Animate calls, a hand over the receiver, a look above the glasses, sorting an urgent file, pointing someone to a chair and silently holding the inner door. Synchronise gestures with the visitor, current line and end of the call.
+- [x] **H05** Write 150 distinct remarks. A useful starting split is 25 each for cash and credit, staff and wages, orders and deliveries, rivals and takeovers, research and public affairs, and milestones and remembered decisions. Include praise and specific help.
+- [x] **H06** Give Hilde a personal memory of requests, assurances, promises kept or broken and familiar callers. Let her tone change with the player's conduct. A successful recovery deserves a different callback from another month of the same trouble.
+- [x] **H07** Let the player ask what matters today, hear a follow-up, review an earlier message and act on the right invoice, order, person or visit. Preserve the relevant context when returning. Offer a short factual answer when there is no news.
+- [x] **H08** Test a repeat liquidity crisis with an earlier bank-call excuse. Suggested line — “Your bank is on the line. Shall I tell them you're at the bank again?” The first call needs its own introduction.
+- [x] **H09** Test the first appearance of the automatic luxury car while wages are actually overdue. Suggested line — “I've had the car parked round the back. The early shift is still waiting for its pay.” Use a different reaction if everyone has been paid.
+- [x] **H10** After a takeover, let Hilde offer a former rival the chair they once made the player wait in. Only recall the same person and the actual slight. Mention an exact wait or takeover count only if recorded. Give an old ally a warm welcome instead.
 
 ## 4. Recognisable product, company and founder parodies
 
@@ -92,10 +92,10 @@ Use `game/dialogues.js`, `game/talk.js`, `game/lang-talk.js`, `game/lang-satire.
 
 ## 6. Canteen, consultants, spies and customers
 
-- [ ] **B01** Expand Gustav Kelle's character and the three existing canteen offers. Show the real price, headcount and morale effect before choosing. Vary his reaction with the meal, the crew's experience and the previous choice.
-- [ ] **B02** Carry the meal into the scene with servings, steam, a queue or neatly returned plates. Let the crew and a later reader's letter react to that specific meal. Reopening the window must never pay or award morale twice.
-- [ ] **B03** Give Dr Folie several ways to present an actual bottleneck. Compare the paid report with the current constraint, show a practical next action and follow up on whether the change helped. Preserve the existing fee and avoid repeat billing for rereading.
-- [ ] **B04** Give the detective a recognisable reporting style. Distinguish reliable evidence, ambiguous observations, failed access and discovery. Keep unknown factory details private even in jokes, descriptions, icons and later newspaper reports.
+- [x] **B01** Expand Gustav Kelle's character and the three existing canteen offers. Show the real price, headcount and morale effect before choosing. Vary his reaction with the meal, the crew's experience and the previous choice.
+- [x] **B02** Carry the meal into the scene with servings, steam, a queue or neatly returned plates. Let the crew and a later reader's letter react to that specific meal. Reopening the window must never pay or award morale twice.
+- [x] **B03** Give Dr Folie several ways to present an actual bottleneck. Compare the paid report with the current constraint, show a practical next action and follow up on whether the change helped. Preserve the existing fee and avoid repeat billing for rereading.
+- [x] **B04** Give the detective a recognisable reporting style. Distinguish reliable evidence, ambiguous observations, failed access and discovery. Keep unknown factory details private even in jokes, descriptions, icons and later newspaper reports.
 - [ ] **B05** Reach 100 customer cases across special requests and complaints. Cover finish, tolerances, packaging, missing parts, promised volume, late delivery and unusual end uses. Link each to an actual product, capability and customer.
 - [ ] **B06** Preserve the same request from quote to delivery. Separate a handwritten aside from a contractual requirement. Show any price, deadline, acceptance test and consequence before commitment. A joke must never silently change the deal.
 - [ ] **B07** Give fulfilled, declined, late and failed orders different follow-ups. Let a satisfied customer return for a larger run or a fussy buyer remember the last shipment. Check that the player can trace the remark to the correct order.
@@ -163,6 +163,12 @@ Use the existing seeded district in `game/district-roll.js`, the registry and th
 - Checked 100 letters and 200 distinct answers. The first staff package passed 62 tests in `node --test tests/{satire,dialogues,languages,talk,street,founding,lottery}.test.cjs` and `python tests/satire.py`, including a delayed meal, a letter and changed break arrangements. The 300-dialogue target remains separate.
 - Exercised 50 diary triggers and both outcomes of each with `node --test tests/chronicles.test.cjs`. Tested identity changes, staff departures, lost bids, stale sites, save round trips and a blank legacy diary. Ran `python tests/chronicles.py --capture` in Chromium at 1280, 768 and 390 CSS pixels in seven languages. No modal dialog is opened by a diary update.
 - The full end-to-end pass, including the remaining packages, is tracked in Q01–Q10.
+
+### Hilde, Gustav and the outside services
+
+- Hilde has nine expressions in a dedicated transparent portrait sheet, six matching room gestures and 150 unique lines in each of seven languages. Staff and invoice references survive reopening, caller identity is checked before invoking a refusal. Verified the excuses, payroll, promotion, car, chair and changed-owner cases. See `art/HILDE.md`.
+- Ran 85 tests together via `node --test tests/{hilde,reception,briefing,satire,visits,save,chronicles,bank,talk,services-desk,insiders}.test.cjs`. Also ran `python tests/hilde.py --capture`, `python tests/satire.py --capture` and `python tests/chronicles.py --capture` in Chromium after merging. The portrait pass covers desktop, tablet and phone in all seven locales. Hilde and satire also passed the isolated Chromium, Firefox and WebKit checks before integration.
+- Gustav records headcount and actual morale gain with each receipt. Existing table service and crew responses now share the missed lunch context. Dr Folie's initial diagnosis survives a changed order, a repair and a reload. Paul Spür distinguishes a lead from verified accounts and stops reporting private figures when access expires.
 
 ## Suggested worktree split for the main thread
 
