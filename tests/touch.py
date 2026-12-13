@@ -85,17 +85,29 @@ def check(engine):
             touch('touchCancel', [])
             page.wait_for_function('!drag && !sceneDirty')
             assert js("floorPlan.selection?.fixture===1 && !floorPlan.history.length && !moveHandle.hidden")
+
+            # Follow the snapped preview from one row to the next before letting go.
             touch('touchStart', start)
+            touch('touchMove', [(start[0][0]+dx/2, start[0][1]+dy/2)])
+            page.wait_for_function('!sceneDirty && handlePreview()?.cells[0].y===6')
             touch('touchMove', end)
+            page.wait_for_function('!sceneDirty && handlePreview()?.cells[0].y===7')
             touch('touchEnd', [])
+            page.wait_for_function('!drag && !sceneDirty')
             assert js("worksite().fittings[1].y===7 && floorPlan.history.length===1 && state.fittings[1].y===5")
             assert js('[state.money,camera.u,camera.v]') == before
+
+            # The first tap on Undo after the drag must reach the button and restore the old location.
             assert js("""()=>{
                 const undo=$('[data-edit=undo]'),r=undo.getBoundingClientRect()
                 return document.elementFromPoint(r.x+r.width/2,r.bottom-4)===undo
             }""")
+            js("""window.undoEvents=[]
+                  for(const type of ['pointerdown','pointerup','click'])
+                      document.addEventListener(type,e=>undoEvents.push([type,e.target.dataset.edit,e.target.id]),
+                          {capture:true,once:true})""")
             tap('[data-edit=undo]')
-            assert js('!floorPlan.history.length && worksite().fittings[1].y===5')
+            assert js('!floorPlan.history.length && worksite().fittings[1].y===5'), js('[undoEvents,held,floorPlan.history.length]')
 
         tap('[data-edit=matrix]')
         tap('.matrix [data-plan=tree]')

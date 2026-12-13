@@ -225,6 +225,9 @@ function switchPlannerTool(key) {
 }
 
 function installPlanner() {
+  // The grip owns the whole gesture. A native fling can swallow the next tap on the quote.
+  moveHandle.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})
+
   // Pointer taps go through the map gesture handler. Keep keyboard activation available.
   moveHandle.onclick=e=>{
     if(!e.detail&&movable(floorPlan?.selection)) plannerAction('move')
