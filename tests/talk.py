@@ -76,6 +76,26 @@ def check_roster(page):
     inbox.locator('[data-action=fileBack]').tap()
     assert applicant.evaluate('el=>el===document.activeElement')
     assert js('serialize(state)') == before
+    inbox.locator('[data-action=close]').tap()
+
+    # The file gives touch users the same progress and previews a change of trade.
+    js("""state=startShift(state.identity)
+          for(let i=0;i<27;i++) { state.month++;labourMonth(state) }
+          updateUI(true)""")
+    lotte = roster.locator('.row:has([data-action="worker:4"])')
+    rating = lotte.locator('.staff-stars')
+    assert rating.locator('svg').count() == 3
+    rating.tap()
+    file = page.locator('#win-worker')
+    assert '9 Monate bis zum nächsten Stern' in file.locator('.dossier').inner_text()
+    switch = file.locator('[data-action="assign:Lager"]')
+    assert '2 ★' in switch.inner_text()
+    switch.tap()
+    assert 'Lager' in file.locator('.job-skill').inner_text()
+    assert '0 Monate' in file.locator('.job-skill').inner_text()
+    file.locator('[data-action="assign:Verpackung"]').tap()
+    assert '9 Monate bis zum nächsten Stern' in file.locator('.dossier').inner_text()
+    file.locator('[data-action=close]').tap()
 
 
 def check(engine):

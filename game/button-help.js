@@ -14,6 +14,11 @@ function buttonHelp(btn) {
   if(btn.closest('#layerMenu')) return layerHelp(btn)
   if(btn.dataset.rating) return staffSkillHelp(btn)
   if(command==='fileBack') return btn.closest('.briefing')?tr(briefingHelp.back):actionHelp('back')
+  if(command==='assign'&&!btn.disabled) {
+    const w=state.workers.find(worker=>worker.serial===personSerial)
+    if(w) return tr(arg)+' · '+tr('Fähigkeit '+practiceLevel(w,jobPractice(state,w,arg))+'/5')+'\n'+
+      tr(w.practice?.[arg]?'Früheres Können bleibt erhalten.':'Die ersten zwei Sterne zählen voll, weitere Fortschritte zur Hälfte.')
+  }
   if(command==='remedy') return remedyHelp(action)
   if(command==='problem') return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
   if(command==='problemList'||tool==='constraints'||btn.dataset.deal==='production') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')
@@ -113,6 +118,32 @@ function refreshButtonHelp(button) {
   showButtonHelp()
 }
 
+function fillHelpBubble(current) {
+  if(current.dataset.action?.startsWith('staffFile:')) {
+    const w=state.workers.find(worker=>worker.serial===Number(current.dataset.action.split(':')[1]))
+    if(!w) return false
+    const card='<b>'+properName(w.name)+'</b>'+skillDetails(state,w,true)+
+      '<div class="skill-effect">'+staffSkillEffect(current)+'</div><strong>Personalakte öffnen</strong>'
+    if(card!==hint.card||language!==hint.language) {
+      helpBubble.innerHTML=card
+      translateTree(helpBubble)
+      hint.card=card
+      hint.language=language
+    }
+    return true
+  }
+  const message=buttonHelp(current)
+  if(!message) return false
+  const notice=current.classList.contains('notice')
+  const details=notice?current.textContent:current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
+  const type=current.dataset.plan
+  const space=type?'\n'+tr('Freie Fläche')+' · '+sizeLabel(type)+(['press','bench'].includes(type)?' · '+tr('Gelb zeigt die Bedienplätze.'):''):''
+  const prefix=current.disabled?tr(unavailableReason(current))+' · ':''
+  const text=notice&&current.disabled?details:prefix+message+space+(details?'\n'+details:'')
+  if(helpBubble.textContent!==text) helpBubble.textContent=text
+  return true
+}
+
 // A running production line can replace the hovered button between entering and showing the hint.
 function showButtonHelp() {
   const {button,mode,x,y}=hint
@@ -121,16 +152,8 @@ function showButtonHelp() {
     if(button.isConnected||!current||!button.dataset.action||button.dataset.action!==current.dataset.action) return dismissButtonHelp()
     hint.button=current
   }
-  const message=buttonHelp(current)
-  if(!message) return dismissButtonHelp()
+  if(!fillHelpBubble(current)) return dismissButtonHelp()
   if(mode==='touch') held=true
-  const notice=current.classList.contains('notice')
-  const details=notice?current.textContent:current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
-  const type=current.dataset.plan
-  const space=type?'\n'+tr('Freie Fläche')+' · '+sizeLabel(type)+(['press','bench'].includes(type)?' · '+tr('Gelb zeigt die Bedienplätze.'):''):''
-  const prefix=current.disabled?tr(unavailableReason(current))+' · ':''
-  const text=notice&&current.disabled?details:prefix+message+space+(details?'\n'+details:'')
-  if(helpBubble.textContent!==text) helpBubble.textContent=text
   if(!helpBubble.isConnected) (current.closest('dialog')||document.body).append(helpBubble)
   current.setAttribute('aria-describedby',helpBubble.id)
 

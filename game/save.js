@@ -219,6 +219,15 @@ function validateState(s,fail) {
   }
   if(s.workers.every(w=>w.notice)||s.applicants.some(w=>w.notice)) fail()
   for(const w of [...s.workers,...s.applicants]) {
+    if(w.practice!==undefined) {
+      if(!w.practice||typeof w.practice!=='object'||Array.isArray(w.practice)) fail()
+      const period=monthsPerStar(w)
+      for(const [job,record] of Object.entries(w.practice)) {
+        if(!jobs.includes(job)||!Number.isSafeInteger(record?.months)||record.months<0||record.months>s.month||
+          !Number.isInteger(record.points)||record.points<period||record.points>5*period||
+          !Number.isInteger(record.courses)||record.courses<0||record.courses>4) fail()
+      }
+    }
     const q=w.interview,letter=w.application,step=w.advancement
     if(step!==undefined&&(!Number.isSafeInteger(step?.month)||step.month<0||step.month>s.month||
        !Number.isInteger(step.level)||step.level<2||step.level>5)) fail()

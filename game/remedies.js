@@ -265,8 +265,7 @@ function enactRemedy(s,cause,ticket) {
     if(!bought) return false
   } else switch(key) {
     case 'assign':
-      person.job=job
-      s.revision++
+      if(!assignJob(s,person,job)) return false
       roster(s,mapOf(s))
       break
     case 'hire':
