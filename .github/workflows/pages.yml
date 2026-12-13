@@ -31,6 +31,10 @@ jobs:
     # Playwright 1.58 ships its Chromium dependencies for Ubuntu 24.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [opening, industry, staff]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,10 +56,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y webp
           node tools/pack.mjs
-      - name: Test automatic resume and touch controls in Chromium
+      - name: Install Chromium
         run: |
           python -m pip install playwright==1.58.0
           python -m playwright install --with-deps chromium --only-shell
+      - name: Test automatic resume and touch controls in Chromium
+        if: matrix.suite == 'opening'
+        run: |
           python tests/icons.py
           python tests/identity.py
           python tests/industries.py
@@ -63,6 +70,7 @@ jobs:
           python tests/bank.py --packed
           python tests/touch.py
       - name: Check characters, visits and the seven localisations
+        if: matrix.suite == 'opening'
         run: |
           python tests/languages.py --packed
           python tests/district-roll.py
@@ -78,6 +86,7 @@ jobs:
           python tests/career-goals.py
           python tests/memories.py
       - name: Check button help, inspections and progression in the packaged game
+        if: matrix.suite == 'opening'
         run: |
           python tests/help.py
           python tests/notifications.py
@@ -95,6 +104,7 @@ jobs:
           python tests/offers.py --packed
           python tests/order-flow.py --packed
       - name: Check ownership, market reports, visits and patents in the packaged game
+        if: matrix.suite == 'industry'
         run: |
           python tests/volumes.py
           python tests/holdings.py
@@ -133,6 +143,7 @@ jobs:
           python tests/newspaper.py
           python tests/lottery.py
       - name: Check staffing, bargaining and the return to work across browsers
+        if: matrix.suite == 'staff'
         run: |
           python -m playwright install --with-deps firefox webkit
           python tests/dialog-routes.py --all --links
@@ -145,7 +156,7 @@ jobs:
           python tests/pay-voices.py
           python tests/staff-workload.py
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: matrix.suite == 'opening' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: dist/site
 
