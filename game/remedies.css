@@ -1,0 +1,21 @@
+/* One visible recommendation, with cost and consequence beside the control on wider sheets. */
+.fix-options { display:grid; gap:5px; margin-top:8px; color:#142d39; min-width:0 }
+.fix-option {
+  background:#fffbee;
+  border:1px solid #ae976d;
+  border-left:4px solid #aa956d;
+  border-radius:5px;
+  padding:6px 8px;
+  font-size:13px;
+  line-height:1.26;
+  overflow-wrap:anywhere
+}
+.fix-option.best { background:#fff1b7; border-color:#a56512 }
+.fix-option strong { display:block; font-size:12px; color:#7f4704; margin:0 0 4px }
+.fix-option button { display:block; min-height:34px; min-width:44px; max-width:100%; margin-bottom:5px; font-size:14px; padding:4px 8px }
+.fix-option :is(small,b,span,em) { display:block }
+.fix-option small { margin:2px 0; font-size:12px; color:#543e26; font-variant-numeric:tabular-nums }
+.fix-option em { color:#9a3016; font-style:normal; font-weight:bold }
+@media (pointer:coarse) {
+  .fix-option button { min-height:44px }
+}

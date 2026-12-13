@@ -33,6 +33,7 @@ function dialogIntent(btn,kind) {
   if(confirmations.has(cmd)||confirmations.has(action)) return 'accept'
   if(refusals.has(cmd)||refusals.has(action)) return 'decline'
   if(riskyActions.has(cmd)||riskyActions.has(action)) return 'danger'
+  if(cmd==='remedy') return arg!=='apply'?'view':['stagger','power','reuse','rope','advert'].includes(rate)?'':'accept'
   if(cmd==='briefing') {
     if(Object.hasOwn(payOffers,arg)||['admit','door','service','coach','recruit','advert'].includes(arg)) return 'accept'
     if(arg==='dismiss'||arg==='decline') return 'decline'
@@ -64,7 +65,6 @@ function dialogIntent(btn,kind) {
 
 // A recommendation belongs to the current task. The same product appears in several different windows.
 const dialogSteps={
-  constraints:'.pressure-head.limited + .group button:enabled',
   guide:'.guide-head ~ p + .group > button:first-child',
   product:'.offer-slip.picked :is([data-intent=accept],[data-action^="reviewTerms:"])',
   prepare:'.preparation .group [data-action^="supplyFor:"]',
@@ -76,6 +76,9 @@ const dialogSteps={
 }
 
 function primaryStep(content,kind) {
+  const fix=content.querySelector('.fix-option.best button:enabled')
+  if(fix) return fix
+
   // A blocked product leads to its dependencies before offering to spend money on materials.
   if(kind==='market') return content.querySelector('.market-next button')
   if(kind==='catalog') {

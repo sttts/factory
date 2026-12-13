@@ -11,6 +11,10 @@ function buttonHelp(btn) {
   const {panel,tool,choice,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(command==='remedy') return remedyHelp(action)
+  if(command==='problem') return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
+  if(command==='problemList'||tool==='constraints'||btn.dataset.deal==='production') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')
+  if(command==='problemMotion') return tr('Blinken und laufende Pfeile auf der Karte umschalten.')
   if(command==='briefing') {
     const link={terminate:'dismiss',cancel:'cancelDismiss',recruit:'hire',coach:'training',advert:'advertiseJob',fire:'fire'}
     return link[arg]?actionHelp(link[arg]):tr(briefingHelp[payOffers[arg]?'raise':arg])

@@ -151,7 +151,16 @@ function machineFlow(s,target,overview=false) {
       if(!path.length&&cell(...start)!==cell(...dest)) {
         cart.status='Durchgang blockiert'
         cart.breakAt=center(s.chatting?[wallX,5]:start)
-        if(overview) connect(from,pickups[i+1]||drop,[cart.breakAt])
+
+        // A conversation can stop both directions of travel. Trace each real approach out of the doorway.
+        if(overview&&s.chatting) {
+          const crossing=[wallX,5]
+          const before=route(s,crossing,start),after=route(s,crossing,dest)
+          if(before.length&&after.length) {
+            const way=[...before.slice(0,-1).reverse(),crossing,...after.slice(0,-1)]
+            connect(from,pickups[i+1]||drop,way.map(center))
+          }
+        }
       } else connect(from,pickups[i+1]||drop,path.slice(0,-1).map(center))
     }
     if(s.cart.stopped) cart.status='Durchgang blockiert'
@@ -202,7 +211,8 @@ function flowRoom(win) {
   const {width,height}=camera
   const tools=$('#tools')
   const room={left:tools.offsetLeft+tools.offsetWidth+6,right:width-8,top:height>=430?60:8,bottom:height-8}
-  if(width<=760) {
+  const beside=win.id==='win-constraints'&&width>=520&&innerHeight<=490
+  if(width<=760&&!beside) {
     if(win.offsetTop>height/3) room.bottom=win.offsetTop-5
     else room.top=win.offsetTop+win.offsetHeight+5
   } else if(win.offsetLeft+win.offsetWidth/2>width/2) room.right=win.offsetLeft-8
@@ -382,19 +392,21 @@ function flowBadge(n,room,taken) {
   hits.push({id:n.id,u,v,w:w/camera.scale,h:h/camera.scale,summary:n.name,detail:rows.slice(1).join(' · '),flow:true})
 }
 
-function drawMachineFlow(s) {
-  const win=panels.lastElementChild
-  const target=flowFrame?.target
-  if(!target) return false
-  // Path finding runs at most eight times a second. Paused edits and moving worksites stay immediate.
-  const now=motionTime(s)
+// The painted floor and machine inspector use the same live topology.
+function refreshMachineFlow(s,now) {
   if(!speed||s.remodel||flowFrame.revision!==s.revision||now>=flowFrame.next) {
     flowFrame.data=flowFrame.graph()
     flowFrame.next=now+.125
     flowFrame.revision=s.revision
   }
-  if(flowFrame.overview) return drawConstraintFlow(s,flowFrame.data,now)
-  const {nodes,links,queues,range}=flowFrame.data
+  return flowFrame.data
+}
+
+function drawMachineFlow(s) {
+  const win=panels.lastElementChild
+  if(!flowFrame) return false
+  const now=motionTime(s)
+  const {nodes,links,queues,range}=refreshMachineFlow(s,now)
   const screen=point=>{
     const [u,v]=iso(...point)
     return [camera.x+u*camera.scale,camera.y+v*camera.scale]

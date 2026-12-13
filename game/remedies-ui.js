@@ -1,0 +1,113 @@
+'use strict'
+
+// Buttons use stable command IDs. Ticket numbers change only when terms or the selected object change.
+const remedyLabels={
+  replace:'Ersatz kaufen',assign:'Personal versetzen',hire:'Einstellen',advert:'Stelle ausschreiben',bench:'Packtisch',conveyor:'Förderband',
+  rope:'Engpasstakt',reuse:'Puffer umwidmen',buffer:'Zwischenlager',service:'Wartung',door:'Durchgang',
+  route:'Weg bearbeiten',stagger:'Pausen versetzen',store:'Materiallager',respond:'Soforthilfe',power:'Einschalten',
+  parts:'Zukauf',watch:'Anlieferung',shift:'Schicht & Lohn',harbor:'Baudock',exhaust:'Abgase'
+}
+function remedyHelp(action) {
+  const [,kind,key='']=action.split(':')
+  if(kind==='plan') return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
+  if(key==='service') return tr('Die Wartung beginnt sofort an der markierten Maschine.')
+  if(key==='power') return tr('Die Maschine braucht eine freie Bedienung.')
+  if(key==='shift') return tr('Schicht und Lohn gemeinsam prüfen.')
+  if(key==='exhaust') return tr('Absaugung und Schornstein gemeinsam planen.')
+  return actionHelp(({watch:'focusStage',replace:'buyPress',reuse:'rack',parts:'buyParts',advert:'advertiseJob',rope:'pace',respond:'repair'})[key]||
+    (key.startsWith('buy')?'buy':key))
+}
+function remedyCard(s,cause,o,first) {
+  if(o.key==='shipbuilding') return '<article class="fix-option">'+button('Küstenfrachter · Labor','catalog:14')+
+    '<div>'+o.note+'</div></article>'
+  const ticket=remedyTicket(s,cause,o)
+  const {key,person,job}=o
+  const planning=o.build||key==='route'
+  const view=['shift','watch','exhaust'].includes(key)
+  const kind=planning?'plan':view?'view':'apply'
+  const command='remedy:'+kind+':'+key+':'+ticket.serial
+  const price=o.cost?' · '+mark(o.cost):''
+  const text=o.vendor!==undefined?'Bestellen':remedyLabels[key]
+  const label=planning&&o.build?'Planen · '+text:text
+  const blocked=o.blocked||o.tech!==undefined
+  const control=o.tech!==undefined?button('Forschung · '+techniques[o.tech][0],'upgradePath:'+o.tech):
+    button(label+(planning?'':price),command,blocked)
+  const details=[]
+  if(person) details.push(properName(person.name)+' → '+tr(job))
+  else if(job) details.push(tr(job))
+  if(o.sacrifice) details.push(tr('Verpackung')+' −'+o.sacrifice+' '+tr('Stück pro Monat'))
+  if(o.station) details.push((o.from?tr(o.from)+' → ':'')+tr(queueMap(s).queues[o.station].name))
+  if(o.drive) details.push(tr(cause.target.name||buildables[cause.target.type][0]))
+  if(o.vendor!==undefined) details.push(tr(o.name)+' · '+o.amount+' × '+tr(products[cause.product].material))
+  if(o.arrival!==undefined) details.push(tr('Lieferzeit')+' '+dealClock(o.arrival))
+  if(o.gain!==undefined) details.push(tr('Schätzung')+' +'+o.gain+' '+tr('Stück pro Monat'))
+  if(o.perUnit) details.push(tr(unitMark(o.perUnit))+' × '+tr(departments[cause.part][3]))
+  const clue=first&&!blocked?'<strong>'+tr('Empfohlene Maßnahme')+'</strong>':''
+  const costs=key==='route'||view?'':tr('Einmalig')+' '+tr(mark(o.cost))+' · '+tr('Monatlich')+' '+tr(mark(o.monthly))
+  return '<article class="fix-option'+(clue?' best':'')+'">'+clue+control+
+    '<div translate="no">'+(details.length?'<b>'+details.join(' · ')+'</b>':'')+
+    (costs?'<small>'+costs+'</small>':'')+'<span>'+tr(o.note)+'</span>'+
+    (o.blocked?'<em>'+tr(o.blocked)+'</em>':'')+'</div></article>'
+}
+function remedyPanel(s,cause) {
+  const offers=remedyOffers(s,cause)
+  const advice=problemAdvice(s,cause,offers[0]?.key)
+  if(!offers.length) return advice
+  const cards=offers.map((o,i)=>remedyCard(s,cause,o,i===0))
+  cards.splice(1,0,advice)
+  return '<section class="fix-options">'+cards.join('')+'</section>'
+}
+
+// The order button uses a fresh diagnosis too. Moving the proposed bench or rack is allowed.
+function remedyPlanIssue(plan) {
+  if(!plan.remedy) return ''
+  const {ticket,cause}=plan.remedy
+  const live=productionDiagnosis(state).ranked.find(r=>r.id===cause.id)
+  const o=checkedRemedy(state,live,ticket)
+  if(!o||plan.base!==state) return 'Vorschlag veraltet. Bitte erneut prüfen.'
+  const q=plan.result
+  if(o.key==='route'||q.empty||q.issue) return ''
+  if(o.key==='harbor') return q.harbor?'':'Baudock fehlt'
+  if(o.key==='door') return q.doorsAdded.length?'':'Nur in der Trennwand'
+  const added=q.added.find(b=>b.type===o.build&&(o.key!=='bench'||reliefTable(b)))
+  if(!added) return 'Vorschlag veraltet. Bitte erneut prüfen.'
+  if(o.key==='buffer'&&queueMap(plan.draft).links.get(added)?.queue?.id!==o.station) return 'Kein Anschluss'
+  return ''
+}
+
+function openRemedyPlan(s,cause,ticket,o) {
+  openTool('plan')
+  if(!floorPlan) return
+  floorPlan.remedy={ticket,cause}
+  floorPlan.catalogue=false
+  if(o.site) {
+    queueChange(o.site)
+    floorPlan.selection=floorPlan.result.added[0]
+  } else beginConstruction('path')
+  const pos=o.key==='harbor'?dockPoint:o.site?[o.site.x+.5,o.site.y+.5,.4]:cause.point
+  focusMap(...iso(...pos),1.6,false)
+  updateUI(true)
+  const panel=$('#planner')
+  if(panel.offsetTop>camera.height/3) camera.v+=(camera.height-panel.offsetTop)/2/(baseScale()*camera.zoom)
+  sceneDirty=true
+}
+
+function remedyAction(s,cause,action) {
+  const [,,key,id]=action.split(':')
+  const ticket=remedyTickets.get(s)?.items.get(key)
+  const live=cause&&productionDiagnosis(s).ranked.find(r=>r.id===cause.id)
+  const o=s===state&&hasControl&&ticket?.serial===Number(id)&&checkedRemedy(s,live,ticket)
+  if(o) {
+    if(o.build||key==='route') return openRemedyPlan(s,live,ticket,o)
+    if(key==='watch') return focusMap(...iso(...live.point),1.55)
+    if(key==='shift') return openPanel('shift')
+    if(key==='exhaust') return inspectExhaust(s)
+    if(enactRemedy(s,live,ticket)) {
+      recordIntervention(s,live,key)
+      saveLocal('resume')
+      return updateUI(true)
+    }
+  }
+  announce(s,'Vorschlag veraltet. Bitte erneut prüfen.','info','constraints')
+  updateUI(true)
+}

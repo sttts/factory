@@ -74,6 +74,7 @@ function nextHint(skip=false) {
 // A new window, construction tool or inspection takes precedence over the background tour.
 function panelAdvice(id,s) {
   switch(id) {
+    case 'constraints': return tr('Wähle einen Eintrag oder eine Markierung in der Halle. Das Ausrufezeichen zeigt die Ursache, die Pfeile zeigen die Folgen.')
     case 'guide': return goalHelp()
     case 'winter': return actionHelp('lotto','winter')
     case 'street': return actionHelp('askStreet','brand')

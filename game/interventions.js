@@ -1,0 +1,227 @@
+'use strict'
+
+// Count finished packs on the affected line, independent of lorry and forklift batch sizes.
+// Keep the rolling baseline out of saves until the player actually commits to a remedy.
+const followupWindow=24
+const followupSamples=new WeakMap()
+const followupBuild=['bench','conveyor','buffer','door','route','store','replace','harbor']
+const followupActions=[...followupBuild,'assign','hire','advert','rope','reuse','service',
+  'buy0','buy1','buy2','stagger','respond','power','parts']
+
+function packedOnLine(s,lot) {
+  return lot===s.job?s.delivered+s.packed+s.lift.load:lot.qty-lot.remaining
+}
+
+function samplePacking(s,samples,lot,second) {
+  const stock=s.stock[lot.product]
+  let sample=samples.get(lot)
+  if(!sample||sample.second!==second-1||stock>sample.stock||s.lastReceipt!==sample.receipt||
+     lot.product!==sample.product||lot.qty!==sample.qty) {
+    sample={counts:[],product:lot.product,qty:lot.qty,receipt:s.lastReceipt}
+    samples.set(lot,sample)
+  }
+  sample.second=second
+  sample.stock=stock
+  sample.counts.push(packedOnLine(s,lot))
+  if(sample.counts.length>followupWindow+1) sample.counts.shift()
+}
+
+function followupQueue(s,f) {
+  if(f.id.startsWith('stock:')) return s.stock[f.product]
+  if(f.id.startsWith('part:')) return s.network.parts[f.id.slice(5)]||0
+  return queueStock(s,f.line?'line-'+f.line:f.stage)
+}
+
+// Keep no object references. A reload must resume the same order and the same machine.
+function recordIntervention(s,cause,action) {
+  if(!cause||!followupActions.includes(action)) return
+  const lot=cause.line||s.job
+  if(!lot?.qty) return
+  const sample=followupSamples.get(s)?.lots.get(lot)
+  const second=problemSecond(s.time)
+  const made=packedOnLine(s,lot)
+  const measured=sample?.second===second&&sample.counts.length>followupWindow/2
+  const f=s.problemFollowup={
+    action,second,id:cause.id,stage:cause.stage,line:cause.line?.id||0,
+    product:lot.product,qty:lot.qty,started:lot.started??lot.since??0,
+    demand:s.demand,receipt:s.lastReceipt,stock:s.stock[lot.product],
+    before:measured?made-sample.counts[0]:null,span:measured?sample.counts.length-1:followupWindow,
+    last:made,elapsed:0,after:0,clear:0,queue:cause.stock
+  }
+  if(followupBuild.includes(action)) {
+    f.until=s.remodel?.until||s.time
+    for(const o of constructionParts(s)) if(o.buildStart>=s.time) f.until=Math.max(f.until,o.buildUntil)
+  }
+  if(action.startsWith('buy')&&s.purchase?.product===f.product) f.expected=s.purchase.qty
+  if(followupPending(s,f)) f.pending=true
+}
+
+function followupPending(s,f) {
+  if(f.until>s.time) return 'Umbau läuft'
+  if(f.expected) return 'Wartet auf Lieferung'
+  if(f.action==='service') {
+    const machine=f.line?s.lines.find(l=>l.id===f.line):s.presses[+f.id.split(':')[1]]
+    if(machine?.service) return 'Wartung läuft'
+  }
+}
+
+function restoreIntervention(s) {
+  const f=s.problemFollowup
+  if(f===undefined) return
+  const count=n=>Number.isSafeInteger(n)&&n>=0
+  const valid=f&&followupActions.includes(f.action)&&stageKeys.includes(f.stage)&&typeof f.id==='string'&&
+    /^[a-zA-Z0-9:-]{1,60}$/.test(f.id)&&count(f.product)&&products[f.product]&&
+    [f.line,f.qty,f.stock,f.queue,f.second,f.last,f.elapsed,f.after,f.clear,f.span,f.before??0,f.expected??0,f.keep??0].every(count)&&
+    f.qty>0&&f.last<=f.qty&&f.after<=f.last&&f.before<=f.qty&&f.second<=problemSecond(s.time)&&
+    f.span>=followupWindow/2&&f.span<=followupWindow&&f.elapsed<=f.span&&f.clear<=f.elapsed&&
+    [f.started,f.receipt,f.demand,f.until??0].every(Number.isFinite)&&f.started<=s.time&&f.receipt<=s.time&&
+    (!f.id.startsWith('part:')||Object.hasOwn(departments,f.id.slice(5)))&&
+    (f.result===undefined||typeof f.result==='string'&&Object.hasOwn(followupResults,f.result))&&
+    (f.result?f.keep>0&&f.keep<=followupWindow:f.keep===undefined)
+  if(!valid) delete s.problemFollowup
+}
+
+function followupRate(f,n) {return Math.round(motionSeconds(MONTH)*n/f.span)}
+function followupName(r) {
+  return r.id.startsWith('stock:')?products[r.product].material:
+    r.id.startsWith('part:')?departments[r.id.slice(5)]?.[0]||stages.feed.name:stages[r.stage].name
+}
+
+function finishFollowup(s,f,result,ranked) {
+  f.keep=followupWindow
+  f.result=result
+  if(result!=='gain') return
+  const next=ranked.find(r=>r.level==='fault')
+  const change=followupRate(f,f.before)+' → '+followupRate(f,f.after)
+  const text=followupName(f)+' · '+change+' · Stück pro Monat'+(next?' · Nächster Engpass · '+followupName(next):'')
+  announce(s,text,'success','constraints','intervention')
+}
+
+// Reject a change of customer lot, an extra receipt, or a demand shock as evidence of a gain.
+// Only a matching supplier order can move directly from waiting for stock into observation.
+function advanceFollowup(s,f,observe) {
+  if(f.result) {
+    if(observe&&--f.keep===0) delete s.problemFollowup
+    return
+  }
+  const lot=f.line?s.lines.find(l=>l.id===f.line):s.job
+  if(!lot||lot.product!==f.product||lot.qty!==f.qty||(lot.started??lot.since??0)!==f.started)
+    return finishFollowup(s,f,'order')
+  const made=packedOnLine(s,lot)
+  if(made<f.last||made>=f.qty) return finishFollowup(s,f,'order')
+  if(s.demand!==f.demand) f.changed=true
+  if(f.expected&&!s.purchase) {
+    if(s.lastReceipt<=f.receipt||s.reorderProduct!==f.product) return finishFollowup(s,f,'changed')
+    delete f.expected
+  } else {
+    if(f.expected&&(s.purchase.product!==f.product||s.purchase.qty!==f.expected||
+      s.purchase.vendor!==Number(f.action.slice(3)))) return finishFollowup(s,f,'changed')
+    if(s.lastReceipt!==f.receipt||s.stock[f.product]>f.stock) f.changed=true
+  }
+  f.receipt=s.lastReceipt
+  f.stock=s.stock[f.product]
+  const delta=made-f.last
+  f.last=made
+  if(!observe) return
+  if(f.pending) {
+    if(!followupPending(s,f)) delete f.pending
+    return
+  }
+
+  // A single trolley unloading is not a recovery. Require a clear run at the end of the window.
+  f.after+=delta
+  f.elapsed++
+  const recent=s.problemHistory
+  const blocked=recent?.rows.some(row=>row[0]===f.id&&row.at(-1)===recent.tick)
+  f.clear=blocked?0:f.clear+1
+  if(f.elapsed<f.span) return
+  if(f.changed) return finishFollowup(s,f,'changed')
+  if(f.before===null) return finishFollowup(s,f,'short')
+  const {ranked}=productionDiagnosis(s)
+  if(f.clear<6||ranked.some(r=>r.id===f.id)) return finishFollowup(s,f,'blocked')
+  const gain=f.action!=='advert'&&f.after>=f.before+2
+  finishFollowup(s,f,gain?'gain':'quiet',ranked)
+}
+
+function observeIntervention(s,observe=true) {
+  if(s.trial) return
+  const second=problemSecond(s.time)
+  let samples=followupSamples.get(s)
+  if(samples?.second===second) return
+  if(!samples) {
+    samples={lots:new WeakMap()}
+    followupSamples.set(s,samples)
+  }
+  samples.second=second
+  if(observe) {
+    if(s.job) samplePacking(s,samples.lots,s.job,second)
+    for(const l of s.lines) if(l.remaining) samplePacking(s,samples.lots,l,second)
+  }
+  const f=s.problemFollowup
+  if(f&&f.second<second) {
+    f.second=second
+    advanceFollowup(s,f,observe)
+  }
+}
+
+// Refresh only the evidence. Navigation, previews and purchases stay in the remedy list.
+const followupResults={
+  gain:'Mehr verpackt',blocked:'Engpass besteht weiter',quiet:'Kein klarer Zuwachs',
+  changed:'Nachfrage oder Lieferung geändert. Kein Vergleich.',order:'Los beendet oder gewechselt. Kein Vergleich.',
+  short:'Für einen Vergleich fehlen frühere Messwerte.'
+}
+function problemFollowup(s,ranked) {
+  const f=s.problemFollowup
+  if(!f) return ''
+  const pending=!f.result&&followupPending(s,f)
+  const name=(f.line?'Linie '+f.line:'Stammwerk')+' · '+followupName(f)
+  const status=followupResults[f.result]||pending||'Durchsatz messen'
+  let evidence=''
+  if(!f.result) {
+    const label=f.id.startsWith('stock:')?'Vorrat':'Teile im Puffer'
+    evidence=label+' · '+f.queue+' → '+followupQueue(s,f)
+    if(!pending) {
+      const current=(ranked||productionDiagnosis(s).ranked).find(r=>r.id===f.id)
+      evidence+=' · Betroffene Personen · '+(current?.workers.size||0)
+    }
+  } else if(f.elapsed===f.span&&!f.changed) {
+    const old=f.before===null?'':followupRate(f,f.before)+' → '
+    evidence='Stück pro Monat · '+old+followupRate(f,f.after)+' · Messdauer '+f.span+' s'
+  }
+  if(pending&&f.until>s.time) evidence+=' · noch '+Math.ceil(motionSeconds(f.until-s.time))+' s'
+  const progress=f.result||pending?'':'<progress aria-label="Durchsatz messen" value="'+f.elapsed+
+    '" max="'+f.span+'"></progress> '+f.elapsed+' / '+f.span+' s'
+  const next=f.result&&(ranked||productionDiagnosis(s).ranked).find(r=>r.id!==f.id&&r.level==='fault')
+  return '<section class="intervention '+(f.result||'')+'"><b>'+name+'</b><div>'+status+'</div>'+
+    (evidence?'<small>'+evidence+'</small>':'')+progress+
+    (next?'<small>Nächster Engpass · '+followupName(next)+'</small>':'')+'</section>'
+}
+
+// Keep a remark stable while the player weighs the options. Vary it on the next incident.
+function problemAdvice(s,r,choice) {
+  if(!r||s.problemFollowup?.id===r.id||r.age<3&&!r.repeats&&r.level!=='risk') return ''
+  const variant=(s.month+r.repeats)%2
+  let face='brow',line
+  if(r.kind==='overload') {
+    face='phone'
+    line=choice==='assign'&&!variant?'Die fehlenden zwei Hände stehen schon auf der Lohnliste. Nur am falschen Platz.':
+      variant?'Für die eine Person am Packtisch habe ich zwei weitere Arme beantragt. Eine Aushilfe käme früher.':
+      'Am Packtisch soll jemand gleichzeitig falten und stapeln. Ich würde die zweite Stelle ausschreiben.'
+  } else if(r.stage==='pack'&&r.kind==='busy'&&!finishingLine(s)) {
+    line=variant?'Noch eine Presse? Dann brauchen wir bald Hausnummern für die Schlange am Packtisch.':
+      'Der Packtisch gibt den Takt vor. Sagen wir es den Pressen, bevor sie den Gang füllen.'
+  } else if(r.kind==='delivery'&&r.incoming?.left>0&&r.incoming.source==='Lieferant'&&!r.stock) {
+    face='listen'
+    line=variant?'Die Lücke bis zur Lieferung wäre noch frei für die Betriebsfeier. Fragen Sie vorher nach dem Lkw.':
+      'Die Lieferung ist unterwegs. Eine zweite Bestellung macht den ersten Lkw nicht schneller.'
+  } else if(r.kind==='wear'&&!r.target?.operation) {
+    face='worry'
+    line=variant?'Die Presse hätte gern einen Wartungstermin. Sonst legt sie ihn selbst fest.':
+      'Ich hätte noch Platz im Kalender. Für die Wartung. Der Ausfall hat nicht angefragt.'
+  } else if(r.stage==='cart'&&r.kind==='road'||r.kind==='traffic') {
+    line=variant?'Den Durchgang freihalten wäre günstiger als eine zweite Schlange.':
+      'Ich würde den Weg freimachen. Für das Warten brauchen wir hier keine Fachkräfte.'
+  }
+  if(!line) return ''
+  return '<aside class="intervention-advice">'+hildePortrait(face)+'<div><b>Hilde Band</b> <i>„'+line+'“</i></div></aside>'
+}

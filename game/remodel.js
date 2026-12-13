@@ -44,7 +44,7 @@ function finishWork(s) {
     if(o.buildUntil>s.time) s.nextWork=Math.min(s.nextWork??Infinity,o.buildUntil)
     else if(o.buildUntil!==undefined) {
       // Reassign operators at delivery without invalidating the cached walking routes.
-      if(departments[o.type]) delete mapOf(s).shift
+      if(departments[o.type]||reliefTable(o)) delete mapOf(s).shift
       if(!s.remodel&&buildables[o.type]&&!strokes.includes(o.type)) ready.add(buildables[o.type][0])
       delete o.row
       delete o.buildStart
@@ -288,7 +288,8 @@ function reviewRemodel(plan) {
   }
   const fans=connectedFans(d),oldFans=connectedFans(s)
   for(const o of d.objects) {
-    if(departments[o.type]) {
+    if(departments[o.type]||reliefTable(o)) {
+      if(reliefTable(o)&&!closeToTable(d,o)) return fail('Neben den Packtischen platzieren',o)
       const spot=workSpots(m,o,reserved).find(clear)
       if(!spot) return fail('Zugang fehlt',o)
       reserved.add(cell(...spot))

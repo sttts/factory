@@ -14,6 +14,11 @@ function paintMarkers() {
   const right=(camera.width-4-camera.x)/scale
   const top=(64-camera.y)/scale+24*k,bottom=(camera.height-16-camera.y)/scale
   const nearby=(a,b)=>Math.abs(a.x-b.x)<((a.width+b.width)/2+4)*k
+
+  // On short landscape screens several pins may need the same column below an alert.
+  const shelf=flowFrame?.overview&&!notificationShelf.hidden?notificationShelf:null
+  const shelfLeft=shelf?(shelf.offsetLeft-camera.x)/scale:Infinity
+  const below=shelf?Math.max(top,(shelf.offsetTop+shelf.offsetHeight-camera.y)/scale+24*k):top
   const placed=[]
   shopMarkers.sort((a,b)=>b.priority-a.priority)
   for(const m of shopMarkers) {
@@ -28,7 +33,8 @@ function paintMarkers() {
     // Let the expanded gauge grow upwards, keeping its lower edge on the same machine.
     const occupied=placed.filter(p=>nearby(p,m))
     const busy=y=>occupied.some(p=>y-p.y<(m.height+1)*k&&p.y-y<(p.height+1)*k)
-    const ceiling=top+(m.height-34)*k
+    const alert=m.x+radius>shelfLeft&&m.kind.startsWith('problem:')
+    const ceiling=(alert?below:top)+(m.height-34)*k
     m.y=Math.max(ceiling,Math.min(bottom,m.v))
     while(busy(m.y)) m.y-=36*k
     if(m.y<ceiling) {

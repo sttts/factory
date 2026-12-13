@@ -1,0 +1,314 @@
+'use strict'
+
+// Reuse legal construction quotes. A recommendation never occupies a tile or touches the ledger.
+const remedySites=new WeakMap()
+const harborSite={kind:'harbor'}
+function remedySite(s,type,station,point) {
+  const [a,b]=point.map(Math.floor)
+  let cache=remedySites.get(s)
+  if(cache?.revision!==s.revision) {
+    cache={revision:s.revision,places:new Map()}
+    remedySites.set(s,cache)
+  }
+  const key=[type,station,a,b].join()
+  if(cache.places.has(key)) return cache.places.get(key)
+  const choices=[]
+  if(type==='door') {
+    for(const y of doors) choices.push({kind:'door',x:wallX,y})
+  } else {
+    for(let x=0;x<13;x++) for(let y=hallBack(s);y<10;y++) {
+      if(type==='bench'&&!closeToTable(s,{x,y})) continue
+      choices.push({kind:'add',x,y})
+    }
+  }
+
+  // Check nearest sites first, trying the short edge across the aisle if needed.
+  const distance=({x,y})=>Math.abs(a-x)+Math.abs(b-y)
+  choices.sort((x,y)=>distance(x)-distance(y))
+  const draft=newRemodel(s)
+  const site=draft.draft
+  for(const choice of choices) for(const rot of type==='bench'||type==='conveyor'?[0,1]:[0]) {
+    const {x,y}=choice
+    if(type!=='door') {
+      const o=footprint(type,x,y,rot)
+      if(buildingIssue(site,o)) continue
+      if(type==='bench') o.relief=true
+      if(type==='buffer') {
+        if(rackDestination(s,o,station)?.id!==station) continue
+        o.station=station
+      }
+      choice.cells=[o]
+    }
+    if(editRemodel(draft,choice)) continue
+    const q=reviewRemodel(draft)
+    if(!q.issue) {
+      cache.places.set(key,choice)
+      return choice
+    }
+    undoRemodel(draft)
+  }
+  cache.places.set(key,null)
+}
+
+// Extra capacity is useful only until the next station or the remaining order becomes binding.
+function packingGain(s,cause,extra) {
+  if(!s.job) return 0
+  const {feed,cart,pack,lift}=cause.capacity
+  const demand=Math.max(0,s.job.qty-s.packed-s.delivered-s.lift.load)
+  const downstream=Math.min(feed,cart,lift,demand)
+  return Math.floor(Math.max(0,Math.min(extra,downstream-pack)))
+}
+
+function packingProposal(s,cause,rows) {
+  const {pack}=cause.capacity
+  const helpers=reservePackers(s)
+  const installed=s.objects.filter(reliefTable).length
+  const staffed=helpers.length>installed
+  const vacant=!employee(s,3)||!employee(s,4)
+  const base=.72*MONTH*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
+  const worker=staffProposal(s,rows,'Verpackung',vacant)
+  worker.gain=packingGain(s,cause,base*(vacant||helpers.length<installed?1:helpers.length<2?.45:0))
+
+  // A helper already contributes 45 percent without a table. Only the difference is new capacity.
+  const belt=deviceActive(s,'conveyor')
+  const tech=devices.conveyor[2]
+  rows.push({key:'bench',build:'bench',note:staffed?'Eine Aushilfe packt am eigenen Tisch.':'Eine freie Packkraft wird zusätzlich gebraucht.',
+    blocked:installed>=2?'Beide Hilfsplätze sind eingerichtet.':'',gain:staffed?packingGain(s,cause,base*.55):0})
+  rows.push({key:'conveyor',build:'conveyor',note:'Das Band beschleunigt besetzte Tische um 30 %.',
+    tech:!hasTech(s,tech)?tech:undefined,blocked:belt?'Bereits eingebaut':'',gain:belt?0:packingGain(s,cause,pack*.3)})
+  if(vacant||!worker.blocked&&worker.key==='assign') return
+  const upgrade=rows.find(o=>o.gain>0&&o.build&&!o.blocked&&o.tech===undefined&&s.money>=buildables[o.build][1])
+  if(upgrade) upgrade.preferred=true
+}
+
+// Never pull a driver from a moving vehicle or take the last worker from an active process.
+function staffProposal(s,rows,job,vacant=true) {
+  const available=s.workers.find(w=>w.job!==job&&w.post<0&&w.onDuty&&!w.lineId&&!w.department&&
+    !(w.job==='Verpackung'&&mapOf(s).relief?.has(w.serial))&&
+    !w.sick&&!w.training&&!w.notice&&!(w.job==='Forschung'&&s.research)&&
+    !(w.job==='Instandhaltung'&&s.presses.some(p=>p.service)))
+  const second=vacant&&job!=='Verpackung'&&employee(s,3)&&employee(s,4)
+  const worker=available||(second&&!second.notice?second:null)
+  const assign={key:'assign',person:worker,job,blocked:worker?'':'Keine freie Kraft',
+    note:available?'Die Reserve hat keinen festen Arbeitsplatz.':worker?'Ein Packplatz bleibt frei.':''}
+  if(!available&&worker) assign.sacrifice=Math.ceil(stageCapacity(s,s.product).pack/2)
+  rows.push(assign)
+  const applicant=s.applicants.find(w=>w.job===job)
+  const hire={key:'hire',person:applicant,job,blocked:s.workers.length>=staffLimit(s)?'Kein Platz im Werk.':'',
+    note:'Der Lohn fällt auch in ruhigen Monaten an.'}
+  if(applicant) {
+    hire.monthly=payroll({...s,workers:s.workers.concat(applicant)})-payroll(s)
+    rows.push(hire)
+  } else rows.push({key:'advert',job,blocked:s.jobAds?.includes(job)?'Stelle ausgeschrieben':hire.blocked,
+    note:'Bewerbungen kommen frühestens im nächsten Monat.'})
+  return worker?assign:rows.at(-1)
+}
+
+function materialProposals(s,cause,rows) {
+  const id=cause.product
+  const {qty,cover,needed}=stockForecast(s,id)
+  const incoming=nextSupply(s,id)
+  const free=storage(s).free
+  const purchase=s.purchase?.product===id?s.purchase.qty:0
+  const missing=Math.max(0,needed-qty-inbound(s,0,id)-purchase)
+  if(!employee(s,8)) staffProposal(s,rows,'Anlieferung')
+  else if(!employee(s,5)) staffProposal(s,rows,'Lager')
+  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:!missing?
+    'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.':
+    qty?'Bis zur Ankunft reicht der Vorrat nicht.':'Unterwegs. Die Produktion wartet auf die Entladung.'})
+  else if(s.receipt?.product===id) rows.push({key:'watch',note:'Material einlagern'})
+  else if(s.purchase) rows.push({key:'watch',note:'Die Rampe ist noch für eine andere Lieferung reserviert.'})
+  if(!missing||s.purchase||s.receipt?.product===id) return
+  if(!free) {
+    rows.push({key:'store',build:'store',note:'Zusätzliche Lagerfläche bindet Kapital.'})
+    return
+  }
+
+  // Cover this lot only. Choose the cheapest timely truck, then the fastest affordable fallback.
+  const dock=activeDock(s,'Eingang')
+  const choices=vendors.map((name,vendor)=>{
+    const amount=Math.max(0,Math.min(missing,s.available[id],free,Math.floor(Math.floor(s.money)*10000/blankRate(s,id,vendor))))
+    const cost=blankCost(s,id,amount,100,vendor)
+    const arrival=motionSeconds(deliveryDays(vendor,dock))
+    const late=arrival>(cover??0)
+    const blocked=s.embargo===vendor?'Lieferant gesperrt':!s.available[id]?'Liefermenge zu klein':!amount?'Zu wenig Geld':''
+    return {key:'buy'+vendor,vendor,name,cost,amount,arrival,late,blocked,rate:blankRate(s,id,vendor),
+      note:late?'Bis zur Ankunft reicht der Vorrat nicht.':'Lieferung vor dem letzten Rohling.'}
+  })
+  choices.sort((a,b)=>!!a.blocked-!!b.blocked||a.late-b.late||(a.late?a.arrival-b.arrival:a.rate-b.rate))
+  if(incoming&&choices[0].arrival<incoming.left&&!choices[0].blocked) choices[0].preferred=true
+  rows.push(...choices)
+}
+
+function bufferProposals(s,cause,rows) {
+  const station=cause.target?.lineId?'line-'+cause.target.lineId:cause.stage
+  const {links,queues}=queueMap(s)
+  if(!queues[station]) return
+  const note='Der Puffer nimmt zwölf Teile auf. Der Maschinentakt bleibt gleich.'
+  for(const [rack,{options,queue}] of links) {
+    if(queue?.id===station||rack.buildUntil>s.time||rackLoad(s,rack)||!options.some(q=>q.id===station)) continue
+    rows.push({key:'reuse',rack,station,from:queue?.name,note})
+    break
+  }
+  rows.push({key:'buffer',station,build:'buffer',note})
+}
+
+function remedyOffers(s,cause) {
+  if(!cause||s.lost) return []
+  const {kind,stage,target,part}=cause
+  const rows=[]
+  if(target==='plant') {
+    if(s.incident) rows.push({key:'respond',cost:s.incident.cost,note:'Die Produktion ruht bis zur Reparatur.'})
+    else rows.push({key:'shift',note:'Schicht und Lohn gemeinsam prüfen.'})
+  } else if(target?.removed&&s.presses.includes(target)) {
+    rows.push({key:'replace',drive:target,cost:buildables.press[1],note:'Die Ersatzpresse läuft erst nach dem Einbau.'})
+  } else if(kind==='wear'||kind==='repair') {
+    const drive=target?.lineId?s.lines.find(l=>l.id===target.lineId):target
+    if(drive&&typeof drive==='object') rows.push({key:'service',drive,cost:SERVICE_COST,blocked:serviceIssue(s,drive),
+      note:part?'Maschine auf 100 % instand setzen.':'Während der Wartung ruht die Presse.'})
+  } else if(kind==='road'||kind==='traffic') {
+    rows.push({key:'door',build:'door',note:'Ein zweiter Durchgang entlastet den Teilewagen.'},
+      {key:'route',note:'Am Hindernis den Weg anpassen. Kosten laut Bauplan.'})
+    if(s.talks) rows.push({key:'stagger',note:'Versetzte Pausen halten den Durchgang frei.'})
+  } else if(cause.reason==='Baudock fehlt') {
+    if(!s.skills.includes(14)) rows.push({key:'shipbuilding',note:'Das Baudock ermöglicht Schiffbau.'})
+    else rows.push({key:'harbor',build:'harbor',cost:dockCost,note:'Das Baudock ermöglicht Schiffbau.'})
+  } else if(cause.reason==='Abgase') {
+    rows.push({key:'exhaust',note:'Absaugung und Schornstein gemeinsam planen.'})
+  } else if(part) {
+    if(target?.stopped) rows.push({key:'power',note:'Die Maschine braucht eine freie Bedienung.'})
+    if(!s.network.buyParts) rows.push({key:'parts',perUnit:purchasePrice(s,cause.product,part),
+      note:'Der Zukauf gilt für alle fehlenden Komponenten.'})
+  } else if(kind==='delivery'||kind==='material') materialProposals(s,cause,rows)
+  else if(stage==='pack'&&!target?.lineId) packingProposal(s,cause,rows)
+  else if(kind==='staff'||kind==='overload') {
+    const line=target?.lineId&&s.lines.find(l=>l.id===target.lineId)
+    const job=line?lineJobs[line.crew.length]||'Fertigung':stage==='lift'&&!employee(s,6)?'Versand':
+      ['lift','cart'].includes(stage)?'Transport':!employee(s,8)?'Anlieferung':!employee(s,5)?'Lager':'Fertigung'
+    staffProposal(s,rows,job)
+  }
+  if(['busy','overload','out'].includes(kind)) {
+    if(!target?.lineId&&stage!=='feed'&&stageKeys.includes(stage)) rows.push({key:'rope',station:stage,
+      preferred:stage==='pack'&&!packingGain(s,cause,1)&&!!employee(s,3)&&!!employee(s,4),
+      blocked:s.productionMode==='rope'&&paceSetter(s)===stage?'Bereits aktiv':'',
+      note:'Weniger Umlaufbestand. Engere Freigabe erhöht den Durchsatz nicht.'})
+    bufferProposals(s,cause,rows)
+  }
+
+  // Use current construction and energy prices. A disabled option must explain its prerequisite.
+  for(const o of rows) {
+    o.cost??=o.build?o.build==='door'?DOOR_COST:buildables[o.build][1]:0
+    o.monthly??=o.build?costOfEnergy({...s,objects:s.objects.concat({type:o.build})})-costOfEnergy(s):0
+    if((o.build||o.key==='route')&&s.remodel) o.blocked='Umbau'
+    if(!o.blocked&&o.cost>s.money) o.blocked='Zu wenig Geld'
+    if(o.build&&o.tech===undefined&&!o.blocked) {
+      const point=o.build==='buffer'?queueMap(s).queues[o.station].at:cause.point
+      o.site=o.build==='harbor'?harborSite:remedySite(s,o.build,o.station,point||cause.point||stages[stage].at)
+      if(!o.site) o.blocked='Kein Platz im Werk.'
+    }
+  }
+  const best=rows.find(o=>o.preferred&&!o.blocked)??rows.find(o=>!o.blocked&&o.tech===undefined)
+  return best?[best,...rows.filter(o=>o!==best)]:rows
+}
+
+// A ticket belongs to a single live company and job. Rebuild the offer before every commitment.
+const remedyTickets=new WeakMap()
+let remedySerial=0
+function sameRemedy(a,b) {
+  return ['key','cost','monthly','drive','person','job','rack','station','amount','rate','perUnit','tech','blocked','site']
+    .every(field=>a[field]===b[field])
+}
+function remedyTicket(s,cause,item) {
+  let menu=remedyTickets.get(s)
+  if(!menu||menu.id!==cause.id||menu.job!==s.job||menu.revision!==s.revision||menu.target!==cause.target) {
+    menu={id:cause.id,job:s.job,revision:s.revision,target:cause.target,items:new Map()}
+    remedyTickets.set(s,menu)
+  }
+  const old=menu.items.get(item.key)
+  if(old&&sameRemedy(old.item,item)) return old
+  const ticket={menu,item,serial:++remedySerial}
+  menu.items.set(item.key,ticket)
+  return ticket
+}
+function checkedRemedy(s,cause,ticket) {
+  if(!ticket||!cause||s.lost) return
+  const {menu,item}=ticket
+  if(remedyTickets.get(s)!==menu||menu.items.get(item.key)!==ticket||s.job!==menu.job||s.revision!==menu.revision||
+    cause.id!==menu.id||cause.target!==menu.target||item.blocked||item.tech!==undefined) return
+  const now=remedyOffers(s,cause).find(o=>o.key===item.key)
+  if(now&&sameRemedy(item,now)) return now
+}
+
+// The same maintenance rule serves the object sheet and the selected problem.
+function careMachine(s,machine) {
+  if(!s.objects.includes(machine)||machine.health>=99||s.money<SERVICE_COST||s.lost) return false
+  machine.grime=machineGrime(machine)
+  machine.repairedAt=s.time
+  machine.health=100
+  book(s,-SERVICE_COST,'Wartung · '+buildables[machine.type][0],'expense',equipmentPoint(machine))
+  return true
+}
+function enactRemedy(s,cause,ticket) {
+  const item=checkedRemedy(s,cause,ticket)
+  if(!item||item.build) return false
+  const {key,person,job,drive,rack,station,vendor}=item
+  if(vendor!==undefined) {
+    const saved=s.vendor
+    chooseVendor(s,vendor)
+    const bought=orderMaterials(s,item.amount,cause.product)
+    s.vendor=saved
+    if(!bought) return false
+  } else switch(key) {
+    case 'assign':
+      person.job=job
+      s.revision++
+      roster(s,mapOf(s))
+      break
+    case 'hire':
+      hire(s,s.applicants.indexOf(person))
+      if(!s.workers.includes(person)) return false
+      roster(s,mapOf(s))
+      break
+    case 'advert':
+      advertiseJob(s,job)
+      if(!s.jobAds?.includes(job)) return false
+      break
+    case 'replace':
+      if(!s.presses.includes(drive)||!drive.removed) return false
+      tradePress(s,drive)
+      if(drive.removed) return false
+      break
+    case 'service':
+      if(s.objects.includes(drive)) {
+        if(!careMachine(s,drive)) return false
+      } else {
+        if(!s.presses.includes(drive)&&!s.lines.includes(drive)) return false
+        service(s,drive)
+        if(!drive.service) return false
+      }
+      break
+    case 'rope':
+      s.productionMode='rope'
+      s.paceStation=station
+      break
+    case 'reuse':
+      assignRack(s,rack,station)
+      if(rack.station!==station) return false
+      break
+    case 'stagger': sharedBreaks(s,false);break
+    case 'parts': s.network.buyParts=true;break
+    case 'power':
+      if(!s.objects.includes(cause.target)) return false
+      cause.target.stopped=false
+      s.revision++
+      roster(s,mapOf(s))
+      break
+    case 'respond':
+      respondToIncident(s)
+      if(s.incident) return false
+      break
+    default: return false
+  }
+  ticket.menu.items.delete(key)
+  return true
+}

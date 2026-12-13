@@ -5,7 +5,7 @@ const toolList=[
   ['machines','Maschinen','<circle fill="#f5b22d" cx="34" cy="13" r="10"/><path d="M6 28L33 26L44 32L19 38L6 35Z" fill="#4c9567"/><path fill="#4b9e77" d="M8 32V10Q8 4 14 4H31Q35 4 35 9V16H20V25H34V32Z"/><path fill="#bbc9c1" d="M23 16H31V21H23ZM20 25H36V29H20Z"/><circle cx="14" cy="11" r="3" fill="#ffdb72"/>'],
   ['cargo','Logistik','<path fill="#ffc141" d="M5 26H35V32H5ZM7 26V9H23L28 26Z"/><path fill="#b3dfec" d="M12 13H20L24 23H12Z"/><path fill="#748a98" d="M30 30V5H33V27H46V30Z"/><path fill="#d78b4b" d="M34 15H45V27H34Z"/><path d="M35 16L44 26M44 16L35 26"/><circle fill="#445267" cx="11" cy="31" r="5"/><circle fill="#445267" cx="27" cy="31" r="5"/>'],
   ['ways','Wege','<path d="M2 27L23 14L15 10L27 3L46 13L13 35Z" fill="#858694"/><path fill="none" stroke="#fff1ba" stroke-width="2.7" stroke-dasharray="6 4" d="M8 31L34 14L21 7"/><path fill="#fcbd32" d="M34 22L39 35H29Z"/><path d="M27 36H42M32 30H36"/>'],
-  ['constraints','Engpässe','<path fill="#edb85e" d="M4 13H14V9L21 16L14 23V19H4ZM34 14H39V10L46 17L39 24V20H34Z"/><path fill="#acdce4" d="M17 5H34Q34 14 27 19Q34 23 34 34H17Q17 23 24 19Q17 14 17 5Z"/><path fill="#ec6438" stroke="none" d="M19 11H32L26 19V25L32 32H19L25 25V19Z"/><path stroke="#fff" d="M20 7L21 12M20 29L22 24"/><path fill="#ac6836" d="M14 2H37V6H14ZM14 33H37V37H14Z"/>'],
+  ['constraints','Engpässe','<path fill="#d6812c" d="M22 4Q24 1 27 5L46 33Q48 38 42 38H6Q1 38 3 33Z"/><path fill="#ffda59" d="M22 3Q24 0 26 3L45 32Q47 35 42 35H5Q1 35 3 32Z"/><path fill="none" stroke="#fff4b6" stroke-width="2.5" d="M8 30L23 7"/><path fill="#46281c" d="M21 13Q24 10 27 13L26 23H22Z"/><circle fill="#45281a" cx="24" cy="29" r="2"/>'],
   ['overlays','Ansichten','<path fill="#75b991" d="M2 25L24 15L46 25L24 37Z"/><path fill="#e7ae4c" d="M2 18L24 8L46 18L24 30Z"/><path fill="#9cd8d7" d="M2 12L24 2L46 12L24 24Z"/><path d="M13 13L20 9L27 14L36 10" fill="none" stroke-width="3"/>'],
   ['hall','Halle','<path fill="#ed9655" d="M4 14L18 6L43 14V30L29 37L4 26Z"/><path fill="#904b37" d="M29 36V19L44 11V29Z"/><path fill="#8caeb7" d="M2 12L17 3L45 11L29 21Z"/><path d="M10 11L21 5M17 14L28 7M24 17L35 10"/><path fill="#4a888e" d="M11 30V19L21 23V34Z"/>'],
   ['safe','Schutz','<path fill="#ffc33a" d="M4 25Q4 7 22 6Q41 6 41 25L46 28Q33 40 4 32L2 29Z"/><path fill="#ffe997" d="M16 20L17 5Q21 2 26 5L27 19"/><path d="M5 26Q24 31 41 25" fill="none"/><path d="M11 13L13 21M34 13L32 21"/>'],
@@ -838,12 +838,7 @@ function networkAction(s,command,arg,win) {
       roster(s,mapOf(s))
       break
     case 'machineCare':
-      if(s.money>=SERVICE_COST&&selected.health<99) {
-        selected.grime=machineGrime(selected)
-        selected.repairedAt=s.time
-        selected.health=100
-        book(s,-SERVICE_COST,'Wartung · '+buildables[selected.type][0],'expense',equipmentPoint(selected))
-      }
+      careMachine(s,selected)
       break
     default: return false
   }

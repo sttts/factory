@@ -1,6 +1,5 @@
 'use strict'
 
-const pressureColors={free:'#56d794',busy:'#ffd449',limit:'#ff594b',waiting:'#50baff',back:'#ff953e'}
 const pressureNames={free:'Reserve',busy:'Knapp',limit:'Engpass',waiting:'Wartet',back:'Rückstau'}
 const pressureHistory=new WeakMap()
 
@@ -18,11 +17,18 @@ function readPressure(s) {
 }
 
 function productionItem(s) {
-  const report=readPressure(s),root=report.primary
+  const report=readPressure(s),root=report.ranked.find(r=>r.level!=='opportunity')
+  const count=report.ranked.filter(r=>r.level!=='opportunity').length
+  const tool=$('#tools [data-tool=constraints]')
+  if(tool) {
+    const label=tr('Engpässe')+' · '+tr('Offene Ursachen')+' '+count
+    if(tool.getAttribute('aria-label')!==label) tool.setAttribute('aria-label',label)
+    if(tool.dataset.count!==String(count)) tool.dataset.count=String(count)
+  }
   let detail=s.job||report.line?'Läuft':'Kein Auftrag'
   if(root) detail=root.kind==='busy'?stages[root.stage].name+' · Engpass':root.reason
   return {key:'production',title:'Produktion',panel:'constraints',detail,left:null,progress:report.ratio,
-    tone:root?root.kind==='busy'?'soon':'late':'normal'}
+    tone:root?root.kind==='busy'||root.level==='risk'?'soon':'late':'normal'}
 }
 
 function pressureActions(s,r) {
@@ -51,44 +57,162 @@ function pressureActions(s,r) {
   return index>=0?link(s.presses[index].name,'press'+index):link(s.presses[0].name,'press0')+link(s.presses[1].name,'press1')
 }
 
-function constraintPanel(s) {
-  const report=pressureHistory.get(s)||readPressure(s)
-  const {primary:r,capacity,line,steps}=report
-  const impact=constraintImpact(s,report)
-  const material=r&&r.key==='stock:'+r.product
-  const name=!r?s.job||line?'Läuft':'Kein Auftrag':material?products[r.product].material:
-    r.part?departments[r.part][0]:r.target?.lineId?'Linie '+r.target.lineId:stages[r.stage].name
-  const reason=r?.kind==='busy'?'Engpass':r?.reason
-  const arrival=r?.incoming
-  const wait=arrival?row(arrival.source,arrival.incoming+' × '+products[r.product].material+' · '+dealClock(arrival.left)):''
-  const effects=r?row('Auswirkungen',r.effects.size)+(r.lines.size>1?row('Betroffene Linien',r.lines.size):''):''
-  const title='<section class="pressure-head '+(r?'limited':'')+'"><strong>'+name+'</strong>'+
-    (reason?'<b>'+reason+'</b>':'')+wait+effects+'</section>'
-  const peak=Math.max(1,...steps.map(id=>capacity[id]))
-  const rates=steps.map(id=>{
-    const key=line?s.objects.find(o=>o.lineId===line.id&&o.type===(id==='feed'?'press':'bench')):
-      id==='feed'?s.presses[0]:id==='pack'?s.fittings[1]:id
-    const usage=line&&key?utilization(key):stageUsage(s,id)
-    const role=r?.stage===id?'limit':r?.effects.get(key)||(usage>80?'busy':'free')
-    const amount=report.rates[id]
-    const fraction=100*amount/peak
-    return '<div class="pressure-row"><span>'+stages[id].name+'</span><i><em style="background:'+pressureColors[role]+
-      ';width:'+fraction+'%"></em></i><b>'+Math.round(amount)+'</b></div>'
-  }).join('')
-  const loss=impact?.gap?'<div class="pressure-loss">'+row('Entgangene Stückzahl',impact.gap)+
-    (impact.profit===null?'':row('Entgangener Gewinn',mark(impact.profit)))+'</div>':''
-  const stock=line?row(stages.pack.stock,line.packed+' / '+bufferLimit(s,'line-'+line.id)):
-    r?row(queueMap(s).queues[r.stage].stock,queueStock(s,r.stage)+' / '+bufferLimit(s,r.stage)):''
-  const heading=line?'<span>Linie '+line.id+'</span> · <span>Stück pro Monat</span>':'Stammwerk · Stück pro Monat'
-  const tip=r?.stage==='pack'&&impact?.gap?'<b>Mehr Pressen füllen nur den Puffer.</b>':''
-  const info=line||s.job?'<div class="pressure-stages"><b>'+heading+'</b>'+rates+stock+loss+tip+
-    '<small>Schätzung bei gleichbleibendem Betrieb. Prozentwert bezogen auf die Pressen.</small></div>':''
+// Keep a selection on the window that owns it. Closing, switching games and returning
+// from construction can all replace that window even while the factory stays visible.
+const problemLabels={fault:'Störungen im Betrieb',risk:'Risiken im Blick',opportunity:'Optimierungspotenzial'}
+const reducedMap=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+let stillMap
+try {
+  const saved=localStorage.getItem('factory-still-map')
+  if(saved!==null) stillMap=saved==='on'
+} catch { /* Honour the system setting when storage is disabled. */ }
+
+function problemReducedMotion() { return stillMap??reducedMap?.matches??false }
+function problemSelection(s) {
+  return s===state&&toolView?.key==='constraints'?toolView.problemId:null
+}
+function problemById(s,id) {
+  return productionDiagnosis(s).ranked.find(r=>r.id===id)
+}
+
+function showProblem(id) {
+  if(floorPlan||decisionDesk.open||state.lost) return
+  if(toolView?.key!=='constraints') openTool('constraints')
+  const win=$('#win-constraints')
+  if(!win||toolView?.key!=='constraints') return
+  const cause=id&&problemById(state,id)
+  const content=win.querySelector('.content')
+  const previous=toolView.problemId
+  if(!previous) win.overviewScroll=content.scrollTop
+  toolView.problemId=cause?.id
+  updateUI(true)
+  content.scrollTop=cause?0:win.overviewScroll||0
+  const next=cause?'problemList':'problem:'+previous
+  content.querySelector('[data-action="'+next+'"]')?.focus({preventScroll:true})
+
+  // Frame once, leaving the camera free to pan or zoom while the readings change.
+  frameMachine(state,true)
+  if(cause) {
+    const room=flowRoom(win)
+    const scale=Math.min(1.7,(room.right-room.left)/320,(room.bottom-room.top)/225)
+    focusInRoom(room,...iso(...cause.point),Math.min(3.2,Math.max(.32,scale/baseScale())))
+  }
+  projectCamera()
+  sceneDirty=true
+}
+
+function toggleProblemMotion() {
+  stillMap=!problemReducedMotion()
+  try { localStorage.setItem('factory-still-map',stillMap?'on':'off') } catch { /* Session only. */ }
+  updateUI(true)
+}
+
+function problemLocation(s,r) {
+  if(r.part) return departments[r.part][0]
+  if(r.id.startsWith('stock:')) return products[r.product].material
+  const name=s.presses.includes(r.target)?r.target.name:stages[r.stage].name
+  return r.line?'Linie '+r.line.id+' · '+name:name
+}
+
+function problemName(s,r) {
+  const location=tr(problemLocation(s,r))
+  const reason=tr(r.kind==='overload'?'Personal am Limit':r.kind==='busy'?'Engpass':r.reason)
+  return reason===location||reason.startsWith(location+' · ')?reason:location+' · '+reason
+}
+
+function problemCounts(r) {
   const counts={waiting:0,back:0}
-  if(r) for(const role of r.effects.values()) counts[role]++
-  const legend=Object.entries(pressureColors).map(([id,color])=>'<span><i style="background:'+color+'"></i>'+
-    (counts[id]?'<b>'+counts[id]+'</b>':'')+'<span>'+pressureNames[id]+'</span></span>').join('')
-  return title+group(pressureActions(s,r))+info+'<div class="pressure-key">'+legend+'</div>'+
-    group(button('Übersicht','flowFit'),link('Engpasstakt','production'))
+  for(const role of r.effects.values()) counts[role]++
+  return counts
+}
+
+function problemSummary(s,r) {
+  const parts=[]
+  if(r.id.startsWith('stock:')) {
+    parts.push(tr('Vorrat')+' '+r.stock+(r.cover!=null?' · '+tr('Leer in')+' '+dealClock(r.cover):''))
+    if(r.incoming) parts.push(tr(r.incoming.source)+' '+dealClock(r.incoming.left))
+  }
+  else if(r.target?.health!=null&&['repair','wear'].includes(r.kind)) parts.push(tr('Zustand')+' '+Math.round(r.target.health)+' %')
+  else if(r.kind==='traffic'||r.kind==='road') parts.push(tr('Wartezeit')+' '+clockText(Math.floor(r.age)))
+  else if(r.target?.observed||s.gauge?.[r.stage]?.observed||r.usage) parts.push(tr('Auslastung')+' '+r.usage+' %')
+  else if(r.limit) parts.push(tr(stages[r.stage].stock)+' '+r.stock+' / '+r.limit)
+  const counts=problemCounts(r)
+  if(counts.back) parts.push(tr('Rückstau')+' '+counts.back)
+  if(counts.waiting) parts.push(tr('Wartet')+' '+counts.waiting)
+  if(r.affected) parts.push(tr('Betroffen')+' '+r.affected)
+  return parts.join(' · ')
+}
+
+function problemRow(s,r) {
+  const priority=r.level==='risk'?'△':r.level==='opportunity'?'↗':'!'
+  return '<button class="problem-row '+r.level+'" data-action="problem:'+r.id+'" data-intent="view">'+
+    '<i aria-hidden="true">'+priority+'</i><span><b>'+problemName(s,r)+'</b><small>'+problemSummary(s,r)+'</small></span>'+
+    '<strong aria-hidden="true">›</strong></button>'
+}
+
+function problemList(s,ranked) {
+  let html=''
+  if(!ranked.some(r=>r.level==='fault')) html='<div class="problem-clear">✓ '+tr('Kein akuter Engpass')+'</div>'
+  for(const [level,title] of Object.entries(problemLabels)) {
+    const rows=ranked.filter(r=>r.level===level)
+    if(!rows.length) continue
+    html+='<h4 class="problem-heading">'+tr(title)+'<b>'+rows.length+'</b></h4>'+rows.map(r=>problemRow(s,r)).join('')
+  }
+  return html
+}
+
+// Distinguish a measured queue from the possible monthly loss at constant demand.
+function problemEvidence(s,r) {
+  const {capacity,stock,limit,stage,impact,incoming}=r
+  const packing=stage==='pack'&&capacity?.feed>capacity?.pack&&capacity.pack>0
+  const bottleneck=packing?'<p>'+tr('Fertigung schafft '+Math.round(capacity.feed)+', Verpackung nur '+
+    Math.round(capacity.pack)+' Stück im Monat.')+' <b>'+tr('Mehr Pressen füllen nur den Puffer.')+'</b></p>':''
+  const loss=impact?.gap?'<div class="pressure-loss"><small>Verlustrisiko pro Monat</small>'+
+    row('Entgangene Stückzahl','≈ '+impact.gap)+(impact.profit>0?row('Beitrag in Gefahr','≈ '+mark(impact.profit)):'')+'</div>':''
+  const arrival=incoming?row(incoming.source,incoming.incoming+' × '+products[r.product].material+' · '+dealClock(incoming.left)):''
+  const peak=Math.max(1,...Object.values(capacity||{}))
+  const rates=(r.steps||[]).map(id=>'<div class="pressure-row"><span>'+stages[id].name+'</span><i><em style="background:'+
+    (stage===id?'#ed8263':'#4fc4b1')+';width:'+Math.round(100*capacity[id]/peak)+'%"></em></i><b>'+
+    Math.round(capacity[id])+'</b></div>').join('')
+  const detail=row('Betroffene Stationen',r.stations.size)+row('Personal',r.workers.size)+row('Betroffene Linien',r.lines.size)+
+    row('Aufträge',r.orders.size)+(r.deadline!=null?row('Liefertermin',dealClock(r.deadline)):'')+
+    row('Seit Beginn der Störung',clockText(Math.floor(r.age)))+row('Zeit im Stillstand',Math.round(r.waitingShare*100)+' %')+
+    row('Wiederholungen',r.repeats)
+  return '<div class="pressure-stages">'+arrival+bottleneck+(limit?row(r.id.startsWith('stock:')?'Vorrat':stages[stage].stock,stock+' / '+limit):'')+loss+
+    '<details data-fold="measure-'+r.id+'"><summary>Messwerte und Verlauf</summary>'+detail+
+    (rates?'<small>Stück pro Monat</small>'+rates:'')+'</details></div>'
+}
+
+function problemLegend() {
+  const roles={limit:'Engpass',back:'Rückstau',waiting:'Wartet',staff:'Personal am Limit',risk:'Drohender Stillstand',free:'Reserve'}
+  const symbols={limit:'!',back:'»',waiting:'Ⅱ',staff:'♟',risk:'△',free:'·'}
+  const key=Object.entries(roles).map(([id,label])=>'<span><i style="background:'+problemColors[id]+'">'+symbols[id]+
+    '</i><span>'+label+'</span></span>').join('')
+  return '<div class="pressure-key" role="group" aria-label="Kartenzeichen">'+key+'</div>'+
+    '<div class="group problem-controls"><button data-action="problemMotion" data-intent="filter" aria-pressed="'+
+    problemReducedMotion()+'">Ruhige Karte</button>'+button('Übersicht','flowFit')+link('Engpasstakt','production')+'</div>'
+}
+
+function constraintPanel(s,win) {
+  const {ranked,capacity}=pressureHistory.get(s)||readPressure(s)
+  const selected=ranked.find(r=>r.id===problemSelection(s))
+  const lead=selected||ranked[0]
+  if(win) win.leadId=lead?.id
+  if(!selected&&toolView?.problemId) delete toolView.problemId
+  const head=selected?'<div class="problem-back">'+button('← '+tr('Zur Ursachenliste'),'problemList')+
+    '<strong>'+problemName(s,lead)+'</strong><small>'+problemSummary(s,lead)+'</small></div>':problemList(s,ranked)
+  let body
+  if(lead) {
+    const compare=lead.reason==='Durchgang blockiert'&&s.chatting?group(passageAction(s)):''
+    body=problemEvidence(s,lead)+remedyPanel(s,lead)+compare
+  } else {
+    const next=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
+    body='<h4 class="problem-heading">Optimierungspotenzial</h4>'+
+      paragraph(s.job?flowAdvice(s,next):'Der nächste Auftrag zeigt, wo Zeit verloren geht.')+
+      group(pressureActions(s))
+  }
+  const guide='<details class="problem-guide" data-fold="problem-guide"><summary>Kartenzeichen</summary>'+problemLegend()+'</details>'
+  return problemFollowup(s,ranked)+head+guide+body
 }
 
 // The same graph supplies both station inspections and the full, coloured factory view.
@@ -111,56 +235,4 @@ function pressureRole(s,n,r) {
   if(n.status==='Material fehlt'||n.status?.startsWith('Fehlt · ')) return 'waiting'
   const usage=n.machine?utilization(n.machine):stageKeys.includes(stage)?stageUsage(s,stage):0
   return usage>=80?'busy':'free'
-}
-
-function drawConstraintFlow(s,data,now) {
-  const root=pressureHistory.get(s)?.primary
-  const {nodes,links}=data
-  const scale=camera.scale
-  const pulse=reduceEffects?.5:(1+Math.sin(now*4))*.5
-  ctx.save()
-  ctx.translate(-camera.x/scale,-camera.y/scale)
-  ctx.scale(1/scale,1/scale)
-  const screen=p=>{
-    const [u,v]=iso(...p)
-    return [camera.x+u*scale,camera.y+v*scale]
-  }
-
-  // Desaturate only the playfield, without applying an expensive filter to individual sprites.
-  ctx.save()
-  ctx.globalCompositeOperation='saturation'
-  ctx.fillStyle='rgba(104,104,104,.55)'
-  ctx.fillRect(0,0,camera.width,camera.height)
-  ctx.restore()
-  for(const n of nodes) {
-    n.role=pressureRole(s,n,root)
-    n.xy=screen(n.point)
-  }
-  for(const {from,to,via} of links) {
-    const role=from.role==='back'?'back':to.role==='waiting'?'waiting':to.role==='limit'?'limit':from.role
-    flowArrow([from.xy,...via.map(screen),to.xy],pressureColors[role],reduceEffects?0:now*.64,false)
-  }
-  ctx.restore()
-
-  // Use the real machine footprint after a remodel. A blocked crossing gets a single beacon.
-  let marked=false
-  for(const n of nodes) {
-    const limit=n.role==='limit'
-    const color=pressureColors[n.role]
-    if(n.pose) {
-      const {x,y,w=2,d=2}=n.pose
-      tile(x,y,.045,w,d,null,ink,(limit?8:5)/scale)
-      tile(x,y,.045,w,d,null,color,(limit?3+3*pulse:2.6)/scale)
-    }
-    if(!limit||marked) continue
-    marked=true
-    const [x,y,z=0]=n.breakAt||n.point
-    at(x,y,z,()=>{
-      ctx.scale(1/scale,1/scale)
-      oval(0,0,29+pulse*9,16+pulse*5,null,'#fff6d5',5)
-      oval(0,0,29+pulse*9,16+pulse*5,null,color,3.3)
-    })
-    pressureMarker(x,y,z+.84,root.kind,1,true)
-  }
-  return true
 }

@@ -88,6 +88,10 @@ function decodeSave(text) {
   restoreHilde(data.state)
   restoreRivalOffices(data.state)
   restoreStations(data.state)
+  const history=restoreProblemHistory(data.state.problemHistory,data.state.time)
+  if(history) data.state.problemHistory=history
+  else delete data.state.problemHistory
+  restoreIntervention(data.state)
   adoptStandards(data.state)
 
   // Before public records, only the last audience and an open collection carried evidence of a gift.
