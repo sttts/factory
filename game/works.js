@@ -105,7 +105,8 @@ function worksTool(s,p,station,x,y) {
   shade(x,y,w,d)
   if(role) tile(x-.1,y-.1,.03,w+.2,d+.2,flowColors[role]+'73',flowColors[role],4)
   const tool=p.shop?.tools[index]
-  departmentSprite(remoteFloor,{...station,x,y,status,progress:busy?phase:tool?.progress||0,health:100,
+  const age=p.builtMonth??(p.id<=foundingWorks?0:Math.max(0,releaseMonth(openingYear(siteFor(p)))))
+  departmentSprite(remoteFloor,{...station,x,y,age,status,progress:busy?phase:tool?.progress||0,health:100,
     stopped:!p.open||tool?.paused})
 
   // Operators at the assembly belt stand beside the gantry posts, clear of the vertical beams.

@@ -185,6 +185,7 @@ function openBranches(s) {
     const id=Number(key),{product,founder}=title.plan,site=branchSpec(id,product,founder)
     const p=newPlant(id,site)
     p.product=product
+    p.builtMonth=title.plan.opening
     if(founder) {
       delete title.showResult
       p.founder=founder
