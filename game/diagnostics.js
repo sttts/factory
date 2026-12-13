@@ -20,11 +20,12 @@ function operatorSlot(s,o,line) {
   const station=o.type==='bench'?1:0
   const post=o===s.cart?2:o.fixture!==undefined?o.fixture+2:s.presses.indexOf(o)
   const job=post>=0?duties[post]:lineJobs[station]
-  const serial=post>=0?s.posts[post]:part?o.operator:line?.crew[station]
+  const helper=reliefTable(o)&&reliefOperator(s,o)
+  const serial=post>=0?s.posts[post]:part?o.operator:helper?helper.worker.serial:line?.crew[station]
   const worker=s.workers.find(w=>w.serial===serial)
   const former=!worker&&s.workers.find(w=>(w.training||w.sick)&&
     (post>=0?(w.absentPost===post||w.serial===post&&w.job===crew[post][1]):w.lastStation===cell(o.x,o.y)))
-  const point=post>=0?stationPoints(s)[post]:part?worker?.department?.spot:line?.points?.[station]
+  const point=post>=0?stationPoints(s)[post]:part?worker?.department?.spot:helper?helper.spot:line?.points?.[station]
   const spot=point||workSpots(mapOf(s),o,new Set())[0]||[o.x,o.y+o.d]
   const map=mapOf(s),at=cell(...spot)
   const blocked=!map.costs[at]||flow(map,cell(...home))[at]===65535||
@@ -42,7 +43,7 @@ function stationData(s,o) {
   const cart=o===s.cart,part=departments[o.type]
   const type=cart?'cart':o.type||'press'
   const line=o.lineId&&s.lines.find(l=>l.id===o.lineId)
-  const main=!o.type||o.fixture!==undefined
+  const main=!o.type||o.fixture!==undefined||reliefTable(o)
   const crew=operatorSlot(s,o,line)
   const press=line?s.objects.find(b=>b.lineId===line.id&&b.type==='press'):o
   const drive=line||o
@@ -65,8 +66,8 @@ function stationData(s,o) {
   else if(['Bedienung fehlt','Wartet auf Personal'].includes(status)) status='Bedienung unterwegs'
   else if(health!==null&&health<=0) status=part?'Wartung nötig':'Defekt'
   else if(cart) status=blocked?.[1]||(o.next||o.handoff?'Unterwegs':'Bereit')
-  else if(o.fixture) status=blocked?.[0]==='lift'?blocked[1]:!s.waiting?'Wartet auf Teile':
-    atWork(crew.worker,'pack')?'Läuft':'Bedienung unterwegs'
+  else if(o.fixture||reliefTable(o)) status=blocked?.[0]==='lift'?blocked[1]:!s.waiting?'Wartet auf Teile':
+    atWork(crew.worker,o.fixture?'pack':'assist')?'Läuft':'Bedienung unterwegs'
   else if(line&&type==='bench'&&line.remaining&&line.crew.length===3&&line.points?.every(Boolean))
     status=line.packed?'Läuft':'Wartet auf Teile'
 

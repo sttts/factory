@@ -176,6 +176,11 @@ function staffGoal(s,w,m) {
   if(w.agent&&s.talks&&w.chatUntil>t) {
     return target(w.agent.x,w.agent.y,'Plaudert mit '+w.chatWith,'talk',w.turn)
   }
+
+  // A staffed relief table stays with the main lot. Its operator walks to an actual free side.
+  const table=m.relief?.get(w.serial)
+  if(table&&s.waiting) return target(...table.spot,'Hilft beim Packen','assist')
+
   // Reserve staff report to a relevant department until a vacancy or a new line needs them.
   const posts=reliefPosts[w.job]||reliefPosts.Fertigung
   const visit=Math.floor((t+serial*3)/17)
@@ -357,6 +362,7 @@ function roster(s,m) {
   }
   assignLines(s,m)
   assignDepartments(s,m)
+  assignReliefTables(s,m)
   s.shiftSize=m.roster.length
 
   // A missing receiver, storekeeper or dispatcher can halt the line like an absent driver.

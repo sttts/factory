@@ -300,8 +300,14 @@ function updateSpeed(s) {
     if(s.fittings[i-2].buildUntil>s.time||!atWork(w,'pack')) return sum
     return sum+airPace(s,w)
   },0)
-  const helpers=mapOf(s).roster.filter(w=>atWork(w,'assist')).length
-  s.packSpeed=morale*(packers+Math.min(2,helpers)*.45)/2*(s.boxes?1:.6)
+  const m=mapOf(s)
+  let helpers=0,staffedTables=0
+  for(const w of m.roster) if(atWork(w,'assist')) {
+    helpers++
+    const point=m.relief?.get(w.serial)?.spot
+    if(point&&point[0]===w.agent.x&&point[1]===w.agent.y) staffedTables++
+  }
+  s.packSpeed=morale*(packers+Math.min(2,helpers)*.45+staffedTables*.55)/2*(s.boxes?1:.6)
   const dock=activeDock(s,'Versand')
   if(!s.lift.progress) s.lift.dock=dock?.x
   s.liftSpeed=s.lift.dock?1.5:1
