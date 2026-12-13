@@ -245,27 +245,165 @@ function limousine(model) {
   })
 }
 
-// Cache the paintwork once per model. The same sprite appears on the director's calling card.
-function directorSprite(car) {
+// The views share tyre contacts with the animated wheels on a visit. Seen from behind,
+// the hatch takes the place of the bonnet and the windscreen slopes the other way.
+const tourLength=[51,51,59,67,75]
+const tourAxle=[34,34,39,47,55]
+const tourWidth=[27,27,28,31,31]
+function touringCar(model,era,rear) {
+  const hatch=model<2,sport=model===1,luxury=model===4
+  const length=tourLength[model],axle=tourAxle[model],side=tourWidth[model]
+  const [trim,mid,dark]=visitPaint[model]
+  const chrome=luxury?'#ffde81':'#e5f4fa'
+  const sharp=era===1,led=era===3
+  const glass=gradient(0,-77,0,-12,'#192639','#437083','#a1d9e3','#4f758b')
+  const p=(a,b,h)=>[a+b,(b-a)*carSlope-h]
+  const cut=(a,b,sign,draw)=>local(...p(a,b,0),()=>{
+    ctx.transform(1,sign*carSlope,0,1,0,0)
+    draw()
+  })
+  for(const a of [-axle,axle]) carTyre(a,6-side,false)
+
+  // A continuous shoulder sweeps from the front wing along the doors to the boot.
+  const radius=sharp?4:era===2?14:11
+  const nose=sharp||rear||luxury?34:29
+  const hood=hatch?27:24,boot=hatch?44:length-17
+  const front=rear?-boot:-hood,back=rear?hood:boot
+  coachwork(`M${p(-length,-side+6,nose)} Q${p(-length,-side,nose)} ${p(radius-length,-side,33)}
+    L${p(length-radius,-side,34)} Q${p(length+2,-side,33)} ${p(length,7-side,32)}
+    L${p(length,side-9,32)} Q${p(length,side,32)} ${p(length-radius,side,34)}
+    L${p(8-length,side,32)} Q${p(-length,side,nose)} ${p(-length,side-6,nose)}Z`,
+    gradient(...p(-length,0,nose),...p(length,0,35),mid,trim,mid,trim,mid))
+  line([...p(back,side-6,36),...p(length-7,side-6,34)],chrome,1.1)
+  cut(0,side,-1,()=>{
+    coachwork(`M${-length} -22 Q${-length} ${-nose} ${-length+radius} ${-nose} Q-6 -38 ${length-radius} -35 Q${length} -35 ${length} -24
+      L${length} -15 Q${length} -9 ${length-7} -9 H${7-length} Q${-length} -9 ${-length} -16Z`,
+      gradient(0,-35,0,-9,trim,mid,mid,dark,mid))
+    coachwork(`M${7-length} ${3-nose} Q-3 -33 ${length-5} -31`,null,chrome,1.2)
+    for(const i of [-1,1]) {
+      const x=(length-6)*i,tail=(i===1)!==rear
+      line([x-3*i,-28,x+4*i,-25],ink,4)
+      line([x-3*i,-28,x+4*i,-25],tail?'#ed3c30':'#fff7ca',2.4)
+      dot(x,-27,1.2,'#ffb937',null)
+    }
+    line([5-length,-17,length-4,-17],sharp?ink:dark,sharp?3.5:1.6)
+    for(const a of [-axle,axle]) local(a,0,()=>{
+      coachwork('M-15 -9 Q-15 -28 0 -28 Q15 -28 15 -9Z','#151827',ink,1)
+      coachwork('M-16 -11 Q-15 -29 0 -29 Q15 -29 16 -11',null,sharp?ink:trim,sharp?2.3:1.3)
+    })
+    for(const a of [-axle+16,axle-16,...(hatch?[]:[4])]) line([a,-34,a,-12],dark,1.2)
+    for(const a of hatch?[rear?-15:6]:[-11,14]) rect(a,-29,8,2.7,chrome,ink,.9,1.2)
+    if(sport) line([-length+7,-14,length-7,-14],'#ff4a26',2)
+    if(!model) for(const [x,y] of [[-8,-21],[-6,-22],[14,-14]]) dot(x,y,1.6,'#a3542f',null)
+  })
+  for(const a of [-axle,axle]) {
+    carTyre(a,side,false)
+    if(!sharp||sport) local(...p(a,side,12),()=>{
+      ctx.transform(dx/unit,-.5,0,1,0,0)
+      dot(0,0,7.6,carChrome(),ink,1)
+      for(let j=0;j<7;j++) {
+        ctx.rotate(Math.PI*2/7)
+        poly([-1,2,-1.7,6,1.6,6,.45,2],ink,null)
+      }
+      dot(0,0,2.4,luxury?gold[0]:steel[1],ink,.85)
+    })
+  }
+
+  // Early cars have upright glazing. The later roof flows into a steeply raked screen.
+  const slope=sharp?12:led?22:17,post=hatch?(sharp?7:13):16
+  const a=front+(rear?post:slope),b=back-(rear?slope:post)
+  const high=hatch?59:luxury?61:56
+  const A=p(a,-20,high),B=p(a,20,high),C=p(b,20,high),D=p(b,-20,high)
+  const left=p(front,-24,36),right=p(front,24,36),end=p(back,24,36)
+  const roof=luxury?trim:led?dark:mid
+  const curve=sharp?1:7
+  for(const i of [-1,1]) {
+    coachwork(`M${p(-length+4,i*15,nose)} Q${p((front-length)/2,i*15,36)} ${p(front,i*21,36)}`,null,chrome,1.3)
+  }
+  if(!rear) poly([...p(-length+7,-13,nose),...p(front-1,-14,36),...p(front-2,-7,36)],'#fff9e963',null)
+  coachwork(`M${left} Q${A[0]-curve} ${A[1]+1} ${A} L${B} Q${B[0]-curve} ${B[1]+6} ${right} Q${front-4} ${-front*carSlope-35} ${left}Z`,glass)
+  if(!rear) cabin(front,-24,.9,luxury?'#bc8657':'#4c4648')
+  for(const i of [-17,9]) line([...p(front+2,i,38),...p(a,i+3,high-1)],'#e4faff80',3)
+  if(rear) {
+    for(let i=1;i<=3;i++) {
+      const t=i/4,u=front+(a-front)*t
+      line([...p(u,-20,36+(high-36)*t),...p(u,20,36+(high-36)*t)],'#d9b795a6',.8)
+    }
+  } else line([...p(front,-16,37),...p(front,3,39),...p(front,21,38)],ink,1.5)
+  coachwork(`M${right} Q${B[0]-curve} ${B[1]+6} ${B} Q${C[0]-curve} ${C[1]-4} ${C} Q${end[0]-2} ${end[1]-curve} ${end}Z`,trim)
+  coachwork(`M${p(front+5,24,38)} Q${p(a-curve*.8,21,high-3)} ${p(a+4,21,high-3)}
+    L${p(b-4,21,high-3)} Q${p(b+2,21,high-3)} ${p(back-6,24,39)}Z`,glass,ink,1.3)
+  const pillar=(a+b)/2
+  line([...p(pillar,21,high-2),...p(pillar,24,37)],ink,3.8)
+  for(const u of [a+5,b-10]) line([...p(u,21,high-4),...p(u-3,24,39)],'#c4e6f97d',2.2)
+  coachwork(`M${A} Q${D[0]-curve} ${D[1]-curve} ${D} Q${p(b+curve/2,1,high)} ${C}
+    Q${C[0]-curve} ${C[1]-4} ${B} Q${p(a-curve/2,1,high)} ${A}Z`,gradient(...D,...B,roof,luxury?'#fff5d5':trim,roof))
+  line([...p(a+2,-17,high),...p(b-3,-17,high+.8)],chrome,1.3)
+  if(led||sport) poly([...p(a+3,-16,high+.5),...p(b-4,-16,high+.5),...p(b-4,16,high+.5),...p(a+3,16,high+.5)],glass,ink,1)
+  if(sport) line([...p(rear?a:b,-23,high+1),...p(rear?a:b,23,high+1)],ink,4.2)
+  const mirror=rear?back-4:front+4
+  line([...p(mirror,24,37),...p(mirror,31,40)],ink,2)
+  oval(...p(mirror,32,41),4.6,3.1,trim,ink,1.4)
+
+  // Round lamps and rubber bumpers give way to integrated lights, slim LEDs and a sculpted nose.
+  cut(-length,0,1,()=>{
+    coachwork(`M${-side} -20 Q${-side} ${-nose} ${8-side} ${-nose} Q0 ${-nose-3} ${side-8} ${-nose}
+      Q${side+1} ${-nose+2} ${side} -18 Q${side} -9 ${side-8} -9 H${8-side} Q${-side} -9 ${-side} -20Z`,
+      gradient(0,-nose,0,-9,mid,trim,mid,dark),ink,1.5)
+    rect(-side+1,-17,side*2-2,6,sharp?ink:dark,ink,1,2.8)
+    line([-side+5,-15,side-4,-15],chrome,1.1)
+    if(!rear) {
+      const grille=luxury?13:sharp?side-3:12
+      rect(-grille,luxury?-37:-nose+2,grille*2,luxury?21:nose-21,'#202938',luxury?chrome:ink,1.3,sharp?1:3)
+      if(luxury) for(let x=-10;x<12;x+=3) line([x,-35,x,-18],chrome,1.3)
+      else for(let h=4-nose;h<-21;h+=3) line([2-grille,h,grille-2,h],'#77848e',1)
+      if(sport) line([-grille,3-nose,grille,3-nose],'#f84230',1.8)
+    }
+    for(const i of [-1,1]) local(i*(side-8),nose===29?-24:-26,()=>{
+      if(sharp&&!rear&&hatch) {
+        dot(0,0,5.7,carChrome(),ink,1)
+        dot(0,0,4,'#fff4c2','#4a4b41',.8)
+      } else {
+        ctx.scale(i,1)
+        const light=rear?'#fd3a33':led?'#bce3f9':'#ffe6aa'
+        coachwork(led?'M-6 -2 L6 -5 L5 1 L-3 3Z':'M-6 -4 H4 Q7 -4 6 3 L-6 4Z',light,ink,1.4)
+        line([-4,-1,4,led?-3:-1],rear?'#ffc989':'#fff',1.7)
+      }
+    })
+    for(const i of [-1,1]) dot(i*(side-7),-14,2.3,rear?'#ee4129':'#fff9c6',ink,1)
+    if(rear&&led) line([10-side,-26,side-10,-26],'#ed2533',2.1)
+    if(luxury&&!rear) {
+      line([0,-36,0,-46],chrome,2)
+      poly([-6,-48,0,-45,6,-48,0,-41],gold[1],ink,1)
+    }
+  })
+  numberPlate(...p(-length,0,rear?21:12))
+}
+
+// The same vehicle appears in the yard, on visits and on the director's calling card.
+function directorSprite(car,era=0,rear=false) {
   const model=directorCars.indexOf(car)
-  cached('director-car-'+model,-114,-98,228,160,()=>{
+  cached(['director-car',model,era,rear].join('-'),-114,-98,228,160,()=>{
+    if(era) return touringCar(model,era,rear)
     if(model<2) beetle(model===1)
     else limousine(model)
+    if(rear) visitTail(model)
   },3)
 }
 
 const carPortraits=new Map()
-function carPortrait(car) {
-  if(!carPortraits.has(car)) {
+function carPortrait(car,era=0) {
+  const key=era*directorCars.length+directorCars.indexOf(car)
+  if(!carPortraits.has(key)) {
     const canvas=document.createElement('canvas'),previous=ctx
     canvas.width=228
     canvas.height=160
     setup(canvas.getContext('2d'))
-    local(114,98,()=>directorSprite(car))
+    local(114,98,()=>directorSprite(car,era))
     setup(previous)
-    carPortraits.set(car,canvas.toDataURL())
+    carPortraits.set(key,canvas.toDataURL())
   }
-  return '<img width="112" alt="" src="'+carPortraits.get(car)+'">'
+  return '<img width="112" alt="" src="'+carPortraits.get(key)+'">'
 }
 
 function parkingSign() {
@@ -294,16 +432,15 @@ function directorPennant(t) {
 
 // A visiting director and a parked one use the same wheelbase and body in every yard.
 const directorScale=.9
-function drawDirectorBody(model,t,rear) {
-  directorSprite(directorCars[model])
-  if(rear) cached('tail-'+model,-114,-98,228,160,()=>visitTail(model),2)
+function drawDirectorBody(model,t,rear,era) {
+  directorSprite(directorCars[model],era,rear)
   if(model===4) {
     if(rear) local(167,-59,()=>directorPennant(-t))
     else directorPennant(t)
   }
 }
 
-function parkedCar(car,t,sky,vx,vy) {
+function parkedCar(car,t,sky,vx,vy,era) {
   const model=directorCars.indexOf(car)
   ctx.scale(vx?-directorScale:directorScale,directorScale)
   const length=model<2?2.36:2.22+model*.24
@@ -311,12 +448,12 @@ function parkedCar(car,t,sky,vx,vy) {
     ctx.scale(1/directorScale,1/directorScale)
     rect(-31,-length*24,69,length*48+7,'#29212a33',null,0,16)
     rect(-29,-length*24,58,length*48,'#29212a59',null,0,14)
-    if(!model) {
+    if(!model&&era<3) {
       oval(-5,-63,9,5,'#654830ad',null)
       dot(-14,-67,2.5,'#654830ad',null)
     }
   })
-  drawDirectorBody(model,t,vy<0)
+  drawDirectorBody(model,t,vy<0,era)
 
   // An occasional glint on polished trim pauses with the simulation and fades in bad weather.
   if(model>0) {
@@ -333,8 +470,9 @@ function parkedCar(car,t,sky,vx,vy) {
 function parkedDirector(s,car,sky,enqueue,a,b,vx,vy,target,detail) {
   const model=directorCars.indexOf(car)
   enqueue(a+b,()=>{
-    at(a,b,0,()=>parkedCar(car,motionTime(s),sky,vx,vy))
-    const info='Dienstwagen · '+car.name
+    const era=directorEra(s)
+    at(a,b,0,()=>parkedCar(car,motionTime(s),sky,vx,vy,era))
+    const info='Dienstwagen · '+directorBadge(car,era).name
     for(const offset of [0,-.8,.8]) {
       hitBox(target,a+vx*offset,b+vy*offset,-.39,model<2?70:84,84,info,detail)
     }
@@ -349,7 +487,7 @@ function parkDirectorCar(s,capital,sky,enqueue) {
   if(bay!==staffParking) tile(x,y,0,w,d,'#d7c6a9','#a79681')
   tile(x+.1,y+.1,0,w-.2,d-.2,'#765d4b14','#fffad4',4)
   tile(x+.1,y+.1,0,w-.2,d-.2,null,'#d8a32b',1.8)
-  const info='Dienstwagen · '+car.name
+  const info='Dienstwagen · '+directorBadge(car,directorEra(s,s.visit)).name
   enqueue(x+y+w-.1,()=>{
     at(x+w-.28,y+.18,0,parkingSign)
     hitBox('office',x+w-.28,y+.18,.9,53,32,info,'Zur Direktion')

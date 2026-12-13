@@ -252,55 +252,108 @@ function visitWheel(u,v,angle) {
   })
 }
 
-// Crossing a bend brings either the flank or the entire grille into view for a few frames.
-function visitBend(model,x,y,spin) {
-  const [trim,mid,dark]=visitPaint[model],beetle=model<2
-  const long=[55,55,67,77,86][model]
-  const gloss=gradient(0,-40,0,-7,trim,mid,dark)
-  const glass=gradient(0,-59,0,-36,'#233348','#9ad6dc')
-  const side=x*y<0
-  oval(0,0,side?long:41,side?13:long*.57,'#1c1a2955',null)
+// Halfway through a bend the roof remains visible. Project the same axles and body onto
+// the horizontal or vertical road diagonal instead of rotating a flat profile on screen.
+function visitBend(model,x,y,spin,era) {
+  const [trim,mid,dark]=visitPaint[model],hatch=model<2,beetle=!era&&hatch
+  const side=x*y<0,front=x>0
+  const long=tourLength[model]*(side?Math.SQRT2:Math.SQRT2*carSlope)
+  const half=tourWidth[model]*(side?Math.SQRT2*carSlope:Math.SQRT2)
+  const glass=gradient(0,-68,0,2,'#203853','#518195','#bcf4f3')
+  const paint=gradient(0,-63,0,13,mid,trim,mid,dark,mid)
+  const chrome=model===4?gold[0]:'#e1eded'
+  const high=hatch?58:56
+  const radius=beetle?22:era===1?6:13
+  oval(0,0,side?long:half,side?half+3:long,'#1c1a2955',null)
   if(side) {
-    if(x<0) ctx.scale(-1,1)
-    rect(-long,-36,2*long,27,gloss,ink,1.8,beetle?15:5)
-    coachwork('M-45 -34 Q-22 -80 19 -54 L38 -34Z',trim)
-    poly([-33,-37,-20,-53,13,-53,30,-37],glass)
-    line([-6,-53,-6,-37],trim,3.8)
-    line([-long+4,-28,long-4,-28],trim,1.6)
-    for(const a of [-1,1]) local(a*(long-19),-12,()=>{
-      dot(0,0,12,'#292629')
-      dot(0,0,8,model?'#fff5cd':'#514c4c',ink,1)
-      dot(0,0,6,carChrome(),ink,1)
+    if(!front) ctx.scale(-1,1)
+    const l=long,w=half,axle=tourAxle[model]*Math.SQRT2
+    const rear=hatch?-57:-l+24
+    const roof=hatch?-43:rear+23,post=era===3?4:14
+    coachwork(`M${-l} -5 V${-w-19} Q${-l} ${-w-34} ${12-l} ${-w-34}
+      H${l-14} Q${l} ${-w-34} ${l} ${-w-19} V-3 Z`,paint)
+    line([35,-w-28,l-10,-w-28,l-3,-19],chrome,1.5)
+    line([41,-19,l-7,-19],chrome,1.2)
+    if(!hatch) line([rear-1,-50,17-l,-50,17-l,-16,rear-1,-16],dark,1.3)
+    if(model===1&&era) rect(4-l,-52,5,39,dark,ink,1,2)
+    coachwork(`M${-l} 2 Q${-l} -14 ${radius-l} -14 H${l-radius} Q${l} -14 ${l} -1
+      V7 Q${l} 13 ${l-8} 13 H${8-l} Q${-l} 13 ${-l} 4Z`,gradient(0,-14,0,14,trim,mid,dark,mid))
+    coachwork(`M${rear} -14 Q${roof-9} -43 ${roof} -43 L${post} -43 L40 -14Z`,trim)
+    coachwork(`M${rear+8} -17 Q${roof-3} -39 ${roof+5} -39 H${post-3} L32 -17Z`,glass)
+    line([-9,-39,-9,-17],ink,3.8)
+    line([-5,-16,-5,9],ink,1)
+    rect(-2,-9,10,2.4,chrome,ink,1,1)
+    oval(4,-20,7,3.8,'#465263',ink,1)
+    local(5,-27,()=>{ctx.scale(-.4,.4);directorHead(0)})
+    line([13,-19,20,-21,23,-17],ink,1.9)
+    line([roof+14,-37,roof+6,-20],'#f4fcff83',3.3)
+    coachwork(`M${roof} -43 L${roof} -64 Q${roof} -74 ${roof+10} -74 H${post-7}
+      Q${post} -74 ${post} -68 V-43Z`,gradient(0,-74,0,-43,mid,trim,era===3?dark:mid))
+    if(era===3||model===1&&era) rect(roof+5,-70,post-roof-9,24,glass,ink,1,5)
+    line([roof+6,-71,post-5,-71],chrome,1.3)
+    coachwork(`M${post} -43 V-68 Q${post+16} -67 40 -51 V-14Z`,glass)
+    line([post+4,-64,36,-49,36,-28],'#e8ffff9c',2)
+    line([6-l,-5,l-5,-5],chrome,1.3)
+    oval(27,-15,6,3,trim,ink,1.3)
+    line([-axle+16,7,axle-16,7],chrome,1.4)
+    for(const a of [-1,1]) local(a*axle,w-12,()=>{
+      dot(0,-1.7,14,'#2e2e37',ink,2)
+      dot(0,0,10,era?'#55555b':'#ffeece',ink,1.4)
+      dot(0,0,8,carChrome(),ink,1)
       ctx.rotate(spin)
-      line([-3,0,3,0],ink,1)
+      for(let j=0;j<6;j++) {
+        dot(0,5,1.4,ink,null)
+        ctx.rotate(Math.PI/3)
+      }
     })
-    dot(long-4,-22,4,'#fff4bd')
-    rect(-long-1,-27,6,11,'#f43b3b',ink,1,2)
+    for(const i of [-1,1]) {
+      rect(i*(l-6)-4,-8,8,7,i>0?'#fffbd8':'#fb4038',ink,1.2,3)
+      rect(i*(l-6)-6,4,12,4,carChrome(),ink,1,2)
+    }
     return
   }
-  const front=x>0
-  for(const a of [-1,1]) rect(a*27-5,long*.52-22,10,22,'#2b2b32',ink,1,3)
-  rect(-35,-long*.58-28,70,long*.99,gloss,ink,1.7,beetle?24:7)
-  rect(-31,-long*.48-35,62,long*.59,trim,ink,1.5,beetle?20:5)
-  rect(-28,-42,56,28,glass,ink,1.4,6)
-  line([-18,-20,-6,-39],'#d2f3f777',3.3)
-  const h=long*.48
-  rect(-35,-13,70,h+2,gloss,ink,1.8,beetle?12:5)
-  for(const a of [-1,1]) dot(a*25,h-24,6,front?'#fff4aa':'#e83b32')
-  if(front) {
-    rect(-13,h-32,26,17,steel[1],ink,1,2)
-    for(let a=-10;a<11;a+=4) line([a,h-30,a,h-18],ink,1.1)
+
+  // At the end-on view separate the far deck, cabin, near glass and curved bumper.
+  const w=half,l=long
+  for(const a of [-1,1]) rect(a*(w-8)-7,l-37,14,31,'#292931',ink,1.7,5)
+  rect(-w,-l-34,w*2,2*l+19,paint,ink,1.7,radius)
+  rect(4-w,-l-32,2*w-8,2*l-6,gradient(-w,0,w,0,mid,trim,mid),ink,1.3,radius)
+  coachwork(`M${4-w} -14 Q${7-w} -77 ${19-w} -77 H${w-19} Q${w-7} -77 ${w-4} -14Z`,trim)
+  rect(11-w,-74,2*w-22,high-26,era===3?glass:paint,ink,1.4,radius*.55)
+  coachwork(`M${10-w} -42 Q0 -47 ${w-10} -42 L${w-6} -15 Q0 -11 ${6-w} -15Z`,glass)
+  for(const i of [-1,1]) {
+    oval(i*13,-22,9,7,'#59453b',ink,1.3)
+    oval(i*w,-18,6,3,trim,ink,1.3)
+    line([i*(w-15),-11,i*(w-18),l-33],chrome,1.4)
   }
-  rect(-36,h-16,72,5,carChrome(),ink,1.2,2)
+  if(front) local(12,-25,()=>{ctx.scale(.49,.49);directorHead(0)})
+  line([-7,-40,-18,-17],'#f4fcff83',3)
+  local(0,l-25,()=>{
+    rect(-w,-10,2*w,23,gradient(0,-11,0,13,trim,mid,dark),ink,1.6,radius*.54)
+    if(front) {
+      rect(-14,-9,28,16,steel[1],ink,1.3,3)
+      for(let a=-10;a<11;a+=4) line([a,-7,a,5],ink,1.4)
+    }
+    for(const a of [-1,1]) {
+      const light=front?'#fff4aa':'#e83b32'
+      if(era>=2) rect(a*(w-13)-8,-5,16,era===3?5:9,light,ink,1.5,2)
+      else dot(a*(w-12),-1,6,light)
+    }
+    if(!front) line([6-w,-5,w-6,-5],era===3?'#eb2442':chrome,1.7)
+    rect(-w,7,w*2,6,carChrome(),ink,1.2,3)
+    rect(-11,5,22,9,'#fff5ce',ink,1.1,1)
+    line([-7,9,7,9],ink,1.3)
+  })
 }
 
-function visitCar(s,pose,sky,model=s.visit.car) {
+function visitCar(s,pose,sky,trip=s.visit) {
+  const model=trip.car,era=directorEra(s,trip)
   const {x,y,vx,vy,distance}=pose.car
   const moving=pose.stage==='road'
   const spin=moving?distance*4.44*(pose.reverse?-1:1):0
   at(x,y,0,()=>{
     ctx.scale(directorScale,directorScale)
-    if(Math.min(Math.abs(vx),Math.abs(vy))>.42) return visitBend(model,vx,vy,spin)
+    if(Math.min(Math.abs(vx),Math.abs(vy))>.42) return visitBend(model,vx,vy,spin,era)
     if(Math.abs(vx)>Math.abs(vy)) ctx.scale(-1,1)
     const rear=vx+vy<0
     const length=[2.36,2.36,2.7,2.94,3.18][model]
@@ -308,17 +361,17 @@ function visitCar(s,pose,sky,model=s.visit.car) {
       rect(-34,-length*26,74,length*52+7,'#29212a33',null,0,16)
       rect(-32,-length*26,64,length*52,'#29212a59',null,0,14)
     })
-    drawDirectorBody(model,motionTime(s),rear)
+    drawDirectorBody(model,motionTime(s),rear,era)
     if(moving) {
-      const axle=[34,34,39,47,55][model],b=[27,27,28,31,31][model]
-      for(const a of [model<2?-31:-axle,axle]) visitWheel(a+b,(b-a)*carSlope-12,spin)
+      const axle=tourAxle[model],b=tourWidth[model]
+      for(const a of [!era&&model<2?-31:-axle,axle]) visitWheel(a+b,(b-a)*carSlope-12,spin)
       if(!rear) local(model<2?-11:-10,model<2?-34:-39,()=>{
         ctx.scale(.43,.43)
         directorHead(0)
         line([-11,5,5,9],'#cef5ff61',2.8)
       })
       if(sky.night>.1&&!rear) {
-        const a=[51,51,59,67,75][model]
+        const a=tourLength[model]
         for(const i of [-1,1]) local(-a+i*21,(a+i*21)*carSlope-24,()=>{
           ctx.globalAlpha=sky.night*.6
           dot(0,0,10,'#fff6a774',null)
@@ -483,7 +536,7 @@ function drawVisit(s,enqueue,sky) {
   if(receivingDirector(s,v.id)) visitReception(s,g,enqueue)
   if(inDistrictView(car.x,car.y,156)) enqueue(car.x+car.y+.03,()=>{
     visitCar(s,pose,sky)
-    hitBox('visit',car.x,car.y,-.63,116,112,info,'Dienstwagen · '+directorCars[v.car].name)
+    hitBox('visit',car.x,car.y,-.63,116,112,info,'Dienstwagen · '+directorBadge(directorCars[v.car],directorEra(s,v)).name)
   })
   if(pose.stage==='road'||!inDistrictView(pose.x,pose.y,134)) return
   const {x,y,z}=pose

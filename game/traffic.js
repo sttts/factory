@@ -65,10 +65,11 @@ function stopDistance(body,vx,vy,seconds,others) {
 
 // November 1950 is month zero. The first hatchback reached dealers in May 1974.
 const releaseMonth=(year,month=1)=>(year-1950)*12+month-11
+const compactDebuts=[releaseMonth(1974,5),releaseMonth(1991,9),releaseMonth(2012,11)]
 const carReleases=[
-  ['classic',0],['beetle',0],['fins',releaseMonth(1960)],['compact1',releaseMonth(1974,5)],
-  ['saloon',releaseMonth(1980)],['compact2',releaseMonth(1983,9)],['compact3',releaseMonth(1991,9)],
-  ['compact4',releaseMonth(1997,10)],['compact5',releaseMonth(2003,10)],['compact7',releaseMonth(2012,11)],
+  ['classic',0],['beetle',0],['fins',releaseMonth(1960)],['compact1',compactDebuts[0]],
+  ['saloon',releaseMonth(1980)],['compact2',releaseMonth(1983,9)],['compact3',compactDebuts[1]],
+  ['compact4',releaseMonth(1997,10)],['compact5',releaseMonth(2003,10)],['compact7',compactDebuts[2]],
   ['sport',releaseMonth(2015)],['electric',releaseMonth(2020)]
 ]
 

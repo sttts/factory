@@ -285,6 +285,22 @@ function fenceGrade(capital) {
 function directorCar(capital) {
   return directorCars.findLast(car=>capital>=car.at)||directorCars[0]
 }
+
+// Wealth determines the class. The same class is available in successive model years.
+function directorEra(s,trip) {
+  const month=trip?.departure??s.month
+  return compactDebuts.findLastIndex(start=>month>=start)+1
+}
+
+function directorBadge(car,era) {
+  if(!era) return car
+  const rank=directorCars.indexOf(car)
+  if(rank===0) return {name:'Kompaktwagen',quote:car.quote}
+  if(rank===1) return {name:'Sportkompakter',quote:'Die Buchhaltung fragt, ob der Heckspoiler als Werbung zählt.'}
+  if(rank===2) return {name:'Mittelklasse-Limousine',quote:car.quote}
+  return car
+}
+
 function count(s,type) { return s.objects.filter(o=>o.type===type).length }
 function footprint(type,x,y,rotate) {
   const [,cost,w,h]=buildables[type]

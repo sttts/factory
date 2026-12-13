@@ -301,6 +301,16 @@ def check(engine):
                     unique([1,5,12].map(n=>frame(()=>printedCarton(2,n))))
                     unique([true,false].map(last=>frame(()=>printedCarton(2,7,last))))
                     // Replace only the drawing at the model change. Time and camera stay fixed.
+                    const years=[0,...compactDebuts]
+                    for(const [car,body] of directorCars.entries()) {
+                        unique(years.map((month,era)=>carPortrait(body,era)))
+                        const bends=[[.707,.707],[-.707,-.707],[.707,-.707],[-.707,.707]]
+                        unique(bends.map(([vx,vy])=>frame(()=>visitBend(car,vx,vy,5,3))))
+                        for(const [vx,vy] of [[1,0],[0,-1]]) {
+                            const pose={stage:'road',car:{x:0,y:0,distance:5,vx,vy}}
+                            unique(years.map(month=>frame(()=>visitCar({month,time:10},pose,{night:0},{car}))))
+                        }
+                    }
                     const pair=[{month:0,time:10},{month:releaseMonth(2020),time:10}]
                     unique(pair.map(s=>frame(()=>worksMotorbike(s,0,0,0,0))))
                     unique(pair.map(s=>frame(()=>worksAutomobile(s,0,0,0,true,0))))

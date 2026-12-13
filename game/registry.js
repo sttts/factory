@@ -73,7 +73,7 @@ function openRegistry(mode) {
     input.value=registry.founding?'':state.identity?.[input.name]??''
     input.removeAttribute('aria-invalid')
   }
-  $('#registryCar').innerHTML=carPortrait(directorCar(registry.founding?0:wealth(state)))
+  $('#registryCar').innerHTML=carPortrait(directorCar(registry.founding?0:wealth(state)),registry.founding?0:directorEra(state))
   registry.message=''
   labelRegistry()
   registry.showModal()

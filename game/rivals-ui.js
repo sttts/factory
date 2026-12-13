@@ -101,7 +101,7 @@ function drawRivalEvents(s,enqueue,sky) {
     if(inDistrictView(x,y,190)) {
       const route=sites[t.from].owner+(t.returning&&t.wait<=0?' ← ':' → ')+sites[t.to].owner
       const car={...pose,vy:pose.turn||pose.vy,distance:t.offset}
-      enqueue(x+y+.03,()=>visitCar(s,{stage:t.wait>0?'meeting':'road',car},sky,t.car))
+      enqueue(x+y+.03,()=>visitCar(s,{stage:t.wait>0?'meeting':'road',car},sky,t))
       enqueue(205,()=>at(x,y,1.52,()=>{
         ctx.font='bold 14px Trebuchet MS,sans-serif'
         const w=ctx.measureText(route).width+18

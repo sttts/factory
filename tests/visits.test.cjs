@@ -182,3 +182,23 @@ test('blocked stairs keep the director at home and a second rejected bid ends th
   `)
   assert.deepEqual([...values],[true,'refused',false,false,false,true])
 })
+
+test('a visit keeps its car across a model change while the new generation costs nothing',()=>{
+  const results=model(`
+    const s=startShift()
+    s.month=releaseMonth(1974,4)
+    s.time=s.month*MONTH
+    const cash=s.money
+    if(!beginVisit(s,1,'sell')) throw Error('Visit refused')
+    s.month++
+    s.time=s.month*MONTH
+    const copy=deserialize(serialize(s)),badge=car=>directorBadge(car,directorEra(copy)).name
+    const pinned=directorEra(copy,copy.visit)
+    delete copy.visit.departure
+    const legacy=deserialize(serialize(copy))
+    ;[pinned,directorEra(legacy,legacy.visit),copy.money===cash,...directorCars.map(badge),
+      ...[1973,1975,1995,2018].map(y=>directorEra({month:releaseMonth(y)}))]
+  `)
+  assert.deepEqual([...results],[0,1,true,'Kompaktwagen','Sportkompakter','Mittelklasse-Limousine',
+    'Direktionslimousine','Rolls-Royce',0,1,2,3])
+})

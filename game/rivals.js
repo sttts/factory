@@ -424,7 +424,7 @@ function companyTrip(s,from,to,kind) {
   if(s.network.meeting||!from||!to||from===to||from.owned||to.owned||!from.open||
      !sites[from.id]||!sites[to.id]||from.parent||to.parent) return false
   const car=directorCars.indexOf(plantStatus(s,from).car)
-  s.network.meeting={from:from.id,to:to.id,kind,car,type:0,leg:0,offset:0,wait:1,returning:false,queued:true}
+  s.network.meeting={from:from.id,to:to.id,kind,car,departure:s.month,type:0,leg:0,offset:0,wait:1,returning:false,queued:true}
   return true
 }
 function finishTalks(s,t) {
@@ -644,7 +644,8 @@ function validateCompetition(s,fail) {
   if(n.competition!==undefined&&!natural(n.competition?.seed)) fail()
   if(n.boycott!==undefined&&(!n.boycott||!plantAt(s,n.boycott.id)||!product(n.boycott.product)||!natural(n.boycott.until))) fail()
   if(n.meeting!==undefined&&(!t||!peer(t.from)||!peer(t.to)||t.from===t.to||!['merger','alliance'].includes(t.kind)||
-     t.type!==0||!natural(t.car)||!directorCars[t.car]||typeof t.returning!=='boolean'||!natural(t.leg)||
+     t.type!==0||t.departure!==undefined&&!natural(t.departure)||
+     !natural(t.car)||!directorCars[t.car]||typeof t.returning!=='boolean'||!natural(t.leg)||
      t.leg>=itinerary(t.from,t.to,t.from).length-1||!Number.isFinite(t.offset)||t.offset<0||t.offset>tripPose(t).length||
      !Number.isFinite(t.wait)||t.queued!==undefined&&typeof t.queued!=='boolean')) fail()
   for(const p of allPlants(s)) {

@@ -33,7 +33,7 @@ function beginVisit(s,id,kind) {
   }
   const car=directorCars.indexOf(directorCar(wealth(s)))
   s.visits??=newVisits()
-  s.visit={id,kind,stage:'out',elapsed:0,trip,car,carpet:access.carpet,counter:0,bribe:0,result:null}
+  s.visit={id,kind,stage:'out',elapsed:0,trip,car,departure:s.month,carpet:access.carpet,counter:0,bribe:0,result:null}
   announce(s,'Geschäftsbesuch · '+sites[id].name+' · '+visitRoles[kind])
   return true
 }
@@ -241,6 +241,7 @@ function validateVisits(s) {
   if(v==null) return true
   const t=v.trip
   if(!validId(v.id)||typeof v.kind!=='string'||!Object.hasOwn(visitRoles,v.kind)||!['out','meeting','back'].includes(v.stage)||
+    v.departure!==undefined&&!natural(v.departure)||
     !natural(v.car)||!directorCars[v.car]||typeof v.carpet!=='boolean'||!natural(v.counter)||v.counter>15||
     !natural(v.bribe)||v.choice!==undefined&&(!natural(v.choice)||v.choice>100)) return false
   if(!t||![t.toCar,t.road,t.toDoor,t.total].every(n=>Number.isFinite(n)&&n>0&&n<3600)||

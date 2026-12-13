@@ -127,7 +127,7 @@ function visitPanel(s) {
     const back=v.stage==='back'
     const {total,toDoor,toCar,road}=v.trip
     const start=back?toDoor:toCar
-    const step=v.elapsed<start?'Zum Wagen':v.elapsed<start+road?directorCars[v.car].name:back?'Zum Büro':'Zum Empfang'
+    const step=v.elapsed<start?'Zum Wagen':v.elapsed<start+road?directorBadge(directorCars[v.car],directorEra(s,v)).name:back?'Zum Büro':'Zum Empfang'
     return row(back?'Rückfahrt':'Hinfahrt',step)+meter(v.elapsed/total*100)+
       paragraph(back?site.name+' → Stammwerk':'Stammwerk → '+site.name)+
       row(visitRoles[v.kind],v.waiting?'Wartet auf freien Weg':secondsLeft(total-v.elapsed)+' s')+

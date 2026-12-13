@@ -311,6 +311,10 @@ Ausfahrt prüfen|Checking exit|Vérifie la sortie|Controlla l’uscita|Revisa la
 // What the director can afford this year.
 registerLocale(`
 Zur Direktion|To the office|Voir la direction|Vai in direzione|Ir a dirección|社長室へ|前往厂长室
+Kompaktwagen|Compact car|Compacte|Compatta|Compacto|コンパクトカー|紧凑型轿车
+Sportkompakter|Hot hatch|Compacte sportive|Compatta sportiva|Compacto deportivo|スポーツコンパクト|运动型小钢炮
+Mittelklasse-Limousine|Midsize saloon|Berline familiale|Berlina media|Berlina mediana|ミドルクラスセダン|中型轿车
+Die Buchhaltung fragt, ob der Heckspoiler als Werbung zählt.|Accounting wants to know if the spoiler counts as advertising.|La compta demande si le becquet passe en frais de publicité.|La contabilità chiede se lo spoiler rientra nelle spese pubblicitarie.|Contabilidad pregunta si el alerón cuenta como publicidad.|経理から、リアスポイラーは広告費で落ちるかと聞かれた。|财务想知道尾翼能不能算广告费。
 Alter VW Käfer|Old VW Beetle|Vieille Coccinelle VW|Vecchio Maggiolino VW|Viejo Escarabajo VW|年季の入ったVWビートル|老式大众甲壳虫
 Käfer de Luxe|Beetle de Luxe|Coccinelle de luxe|Maggiolino de Luxe|Escarabajo de lujo|ビートル・デラックス|豪华版甲壳虫
 Ponton-Limousine|Ponton sedan|Berline Ponton|Berlina Ponton|Berlina Ponton|ポントンセダン|庞通轿车

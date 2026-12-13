@@ -413,6 +413,8 @@ Neben der Fabrik steht zu Beginn eine [Chefhütte](art/03-spiel/anwesen-0.png). 
 
 Am Zaun steht auf einem viel zu großen Parkplatz ein rostiger VW Käfer. Das Schild „CHEF“ ist schon vergoldet. Ab **2.600 M** Firmenvermögen bekommt der Käfer eine Zweifarblackierung und Weißwandreifen. Bei **8.000 M** folgt eine rote Ponton-Limousine, bei **27.000 M** die blaue Direktionslimousine. Ab **90.000 M** flattert der Werkswimpel am schwarz-goldenen **Rolls-Royce**. Sinkt das Vermögen, geht es die ganze Reihe wieder zurück. Das Schild bleibt.
 
+**Gleiches Vermögen, neuer Jahrgang.** Ab Mai 1974 tritt ein Kompaktwagen an die Stelle des Käfers. Eine Stufe höher steht der Sportkompakte mit Heckspoiler. Die rote Limousine, der blaue Direktionswagen und der schwarz-goldene Rolls behalten ihre Erkennungsfarben. Ab 1991 werden die Karosserien runder, ab 2012 fallen die schmalen Scheinwerfer und Glasdächer auf. Das gilt auch auf den Parkplätzen der Konkurrenz. Zu einem Geschäftsbesuch fährt der Chef mit demselben Wagen hin und zurück, selbst wenn dazwischen ein Modellwechsel liegt.
+
 | Lage | Auf der Galerie | Beim Hineinzoomen |
 |---|---|---|
 | Klamm | Klapptisch, nackte Glühbirne, leerer Safe | Der Chef dreht die abgewetzten Manschetten um. |

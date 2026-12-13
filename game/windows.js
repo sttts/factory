@@ -569,8 +569,9 @@ function panelText(id,s,win) {
     case 'office': {
       const {capital,gift,tier}=officeStatus(s),next=officeThresholds[tier],stakes=minorityValue(s)
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
-      return identityPanel(s)+button('Versetzen','relocate',!!s.remodel||!!s.visit)+speech(carPortrait(car),'Dienstwagen · '+car.name,car.quote)+
-        (upgrade?row('Ab '+mark(upgrade.at),upgrade.name):'')+
+      const era=directorEra(s),badge=directorBadge(car,era)
+      return identityPanel(s)+button('Versetzen','relocate',!!s.remodel||!!s.visit)+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
+        (upgrade?row('Ab '+mark(upgrade.at),directorBadge(upgrade,era).name):'')+
         group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'),link('Rathaus','mayor'))+magnateProgress(s)+'<hr>'+
         row('Direktion',officeRewards[tier])+row('Werkszaun',fences[fenceGrade(capital)])+
         (!next?paragraph('Im Tresor ist kein Platz mehr.'):next>capital?row('Ab '+mark(next),officeRewards[tier+1]):'')+
