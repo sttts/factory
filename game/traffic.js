@@ -154,7 +154,10 @@ function gateTime(s,key,event) {
 }
 function roadUsers(s,key,includeCars=true) {
   const others=roadOccupants(s,key)
-  if(key!=='shipment'&&s.lift.progress) others.push(liftBody(liftPosition(s)))
+  if(key!=='shipment'&&s.lift.progress) {
+    const forklift=liftPosition(s)
+    others.push({...liftBody(forklift),forklift})
+  }
   for(let i=others.length-1;i>=0;i--) {
     const body=others[i],corner=body.trip?cornerSpace(body.trip):body.corner
     if(corner) others.push(corner)
@@ -175,7 +178,9 @@ function gateBlocked(s,key,next,current) {
 
   // Leave extra room when crossing a road from the yard, so through traffic can still pass.
   const clearance=current?next:next.d>next.w?{...next,d:next.d+.16}:{...next,w:next.w+.16}
-  return others.some(body=>roadOverlap(body,clearance,.06)||next.corner&&roadOverlap(body,next.corner,.06))
+  // At the pallet turn the empty corners of the forklift's bounding box must not trap a departing ambulance.
+  const occupied=(body,area)=>body.forklift?liftOverlap(body.forklift,area,.06):roadOverlap(body,area,.06)
+  return others.some(body=>occupied(body,clearance)||next.corner&&occupied(body,next.corner))
 }
 
 function advanceGates(s,dt) {

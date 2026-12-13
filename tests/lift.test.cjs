@@ -187,3 +187,23 @@ test('a new order cannot move the ramp during a trip and malformed saved paths a
   `)
   assert.deepEqual([...result],[12,true])
 })
+
+test('an ambulance can reverse past the clear corner of a loaded forklift after a handover',()=>{
+  const result=model(yard+`
+    s.time=20
+    s.rescue={start:s.time-16.5/secondsPerDay}
+    s.network.traffic=initialTraffic(motionTime(s),false)
+    s.lift={progress:186/270,load:12,handling:true,targetDock:0,blocked:true}
+    s.packed=s.atLift=0
+    const ambulance=()=>ambulanceBody(gateTime(s,'rescue',s.rescue.start))
+    const corner=roadOverlap(liftBody(liftPosition(s)),ambulance(),.06)
+    for(let i=0;i<1200&&!s.delivered;i++) {
+      s.time+=dt
+      advanceRoads(s,step)
+      ship(s,dt)
+      if(s.rescue&&liftOverlap(liftPosition(s),ambulance())) throw Error('Collision')
+    }
+    ;[corner,!s.rescue,s.delivered,!!s.lift.blocked]
+  `)
+  assert.deepEqual([...result],[true,true,12,false])
+})
