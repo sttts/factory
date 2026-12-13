@@ -113,13 +113,7 @@ function showButtonHelp() {
   if(!helpBubble.isConnected) (current.closest('dialog')||document.body).append(helpBubble)
   current.setAttribute('aria-describedby',helpBubble.id)
 
-  // Keep the entire note on screen, also above the bottom bar on a phone.
-  const box=current.getBoundingClientRect()
-  const w=helpBubble.offsetWidth,h=helpBubble.offsetHeight
-  const above=box.top-h-8,below=box.bottom+8
-  const top=(mode==='touch'&&above>=5||below+h>innerHeight-5)?above:below
-  helpBubble.style.left=Math.max(5,Math.min(innerWidth-w-5,box.left+(box.width-w)/2))+'px'
-  helpBubble.style.top=Math.max(5,Math.min(innerHeight-h-5,top))+'px'
+  placeTooltip(helpBubble,current.getBoundingClientRect(),current,mode==='touch')
   hint.timer=setTimeout(showButtonHelp,300)
 }
 function queueButtonHelp(event,mode,delay) {

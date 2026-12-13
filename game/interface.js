@@ -159,6 +159,7 @@ function openPanel(id,subject) {
         win.classList.remove('cascade')
         win.style.bottom=win.style.right='auto'
         moveWindow(win,event.clientX-x,event.clientY-y)
+        if(coach.tip?.host===win) placeHint()
       }
       title.onlostpointercapture=()=>title.onpointermove=null
     }
@@ -548,8 +549,8 @@ function updateUI(force=false) {
   if(!decisionDesk.open) patentPopup(state)
   if (!tip.hidden) {
     setLabel(tip,tr(pointer.over.summary)+'\n'+tr(pointer.over.detail))
-    tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-6,pointer.x+14)+'px'
-    tip.style.top=Math.min(window.innerHeight-tip.offsetHeight-6,pointer.y+world.getBoundingClientRect().top+18)+'px'
+    const y=pointer.y+world.getBoundingClientRect().top
+    placeTooltip(tip,new DOMRect(pointer.x,y,0,0))
   }
   if(!force&&speed&&performance.now()<nextUpdate) return
   nextUpdate=performance.now()+(compactGraphics?160:95)

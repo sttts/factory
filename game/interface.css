@@ -129,7 +129,7 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
   #account { flex-basis:176px }
 }
 
-#tip { max-width:min(420px,95vw); overflow-wrap:anywhere }
+#tip { width:max-content; max-width:min(420px,95vw); overflow-wrap:anywhere }
 .window .row>* { min-width:0; overflow-wrap:anywhere }
 :lang(ja) .paper .content,:lang(zh) .paper .content { line-height:1.48 }
 :is(html:lang(ja),html:lang(zh)) .paper .content h3:first-of-type + p::first-letter { float:none; padding:0; font-size:1em }

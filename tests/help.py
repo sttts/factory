@@ -215,6 +215,10 @@ def check(engine):
         assert page.locator('#win-audit .primary-action').get_attribute('data-action') == 'inspection:accept'
         assert page.locator('#win-audit .title button:visible').evaluate("b=>b.dataset.hint==='recall'")
         hover('[data-action="inspection:accept"]', 'Bußgeld')
+        assert js("""()=>{
+            const note=helpBubble.getBoundingClientRect(),dialog=decisionDesk.getBoundingClientRect()
+            return decisionDesk.contains(helpBubble)&&(note.left>=dialog.right||note.right<=dialog.left)
+        }""")
         face = page.locator('#win-audit .cheeks')
         colors = face.evaluate("""el=>{
             const animation=el.getAnimations()[0]

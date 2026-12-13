@@ -37,6 +37,19 @@ def check(engine):
         def close_panel(panel):
             page.locator(f'#win-{panel} [data-action=close]').first.click()
 
+        def beside_dialog():
+            page.wait_for_function("""()=>{
+                const host=coach.tip.host.getBoundingClientRect()
+                const r=coach.getBoundingClientRect()
+                const clear=el=>{
+                    const b=el.getBoundingClientRect()
+                    return !b.width||b.left>=r.right||b.right<=r.left||b.top>=r.bottom||b.bottom<=r.top
+                }
+                return (r.left>=host.right||r.right<=host.left)&&
+                  [...document.querySelectorAll('.window:not(.stowed),#notifications,#buttonHelp')].every(clear)&&
+                  coach.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+            }""")
+
         found_company(page)
         js('setSpeed(0);updateUI(true)')
         topic('tour:0')
@@ -48,6 +61,7 @@ def check(engine):
         # Interactive controls still work, and closing an opened menu resumes the tour.
         page.locator('#counter').click()
         topic('orderList')
+        beside_dialog()
         page.keyboard.press('Escape')
         topic('tour:1')
         page.locator('#coach [data-hint=next]').click()
@@ -63,6 +77,15 @@ def check(engine):
         lab = page.locator('header [data-panel=lab]')
         lab.click()
         topic('panel:lab')
+        beside_dialog()
+        for selector in ('#win-lab button.tech', 'header [data-panel=bank]'):
+            page.locator(selector).first.hover()
+            page.locator(selector+'[aria-describedby=buttonHelp]').wait_for()
+            beside_dialog()
+            assert js("""()=>{
+                const r=helpBubble.getBoundingClientRect(),lab=$('#win-lab').getBoundingClientRect()
+                return r.left>=lab.right||r.right<=lab.left
+            }""")
         close_panel('lab')
         lab.click()
         assert bubble.is_hidden()
@@ -73,11 +96,26 @@ def check(engine):
         page.keyboard.press('?')
         topic('panel:lab')
         close_panel('lab')
+
+        # Older steps of a stack must not force a tip back into the active window.
+        page.locator('header [data-panel=bank]').click()
+        page.locator('header [data-panel=crew]').click()
+        topic('panel:crew')
+        beside_dialog()
+        close_panel('crew')
+        close_panel('bank')
         help_action('off')
         page.locator('#account').click()
         assert bubble.is_hidden() and js('hintBook.off')
         page.locator('#win-account '+recall).click()
         topic('panel:account')
+        beside_dialog()
+        title = page.locator('#win-account .title span').bounding_box()
+        page.mouse.move(title['x'] + 10, title['y'] + 10)
+        page.mouse.down()
+        page.mouse.move(580, 150, steps=5)
+        page.mouse.up()
+        beside_dialog()
         close_panel('account')
         help_action('on')
         assert not js('hintBook.off')
@@ -125,6 +163,8 @@ def check(engine):
         assert bubble.is_hidden()
         lab.click()
         topic('panel:lab')
+        assert js("""coach.classList.contains('inline')&&
+          coach.getBoundingClientRect().bottom<=$('#win-lab .content').getBoundingClientRect().top""")
         for language in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
             select_language(page, language)
             assert js("""Object.keys(titles).every(k=>panelAdvice(k,state)) &&

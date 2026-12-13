@@ -2,6 +2,7 @@
 
 // Progress belongs to one company. Existing factories start with contextual tips and can replay the tour.
 const coach=document.getElementById('coach')
+const hintLayout=new ResizeObserver(placeHint)
 const tour=[
   ['#counter','Aufträge','Das erste Material ist bezahlt. Hier siehst du, wie viel schon verladen ist und wann du liefern musst.',0],
   ['.speeds','Zeitsteuerung','Mit Ⅱ hältst du die Schicht an. Zieh die Karte und tippe Menschen oder Maschinen an. Mit ▶ geht’s weiter.',2],
@@ -38,6 +39,7 @@ function loadHints(founding) {
 
 function hideHint() {
   if(coach.hidden&&!coach.tip) return
+  if(coach.tip?.host) hintLayout.unobserve(coach.tip.host)
   coach.anchor?.classList.remove('hint-target')
   coach.anchor=coach.tip=coach.game=null
   coach.hidden=true
@@ -208,12 +210,100 @@ function* availableEvents(s,include) {
   }
 }
 
+function hintClamp(n,min,max) {
+  return Math.max(min,Math.min(n,max))
+}
+
+// Map and toolbar tips normally stay near the pointer. Yield to a window in their path.
+function placeTooltip(note,anchor,button,touch) {
+  note.style.maxWidth=''
+  const w=note.offsetWidth,h=note.offsetHeight
+  const above=anchor.top-h-8,below=anchor.bottom+8
+  const x=button?anchor.left+(anchor.width-w)/2:anchor.left+14
+  const y=button?(touch&&above>=5||below+h>innerHeight-5?above:below):anchor.top+18
+  const left=hintClamp(x,5,innerWidth-w-5),top=hintClamp(y,5,innerHeight-h-5)
+  let host=button?.closest('.window,.deal-menu,dialog,#toolcard,#planner,#catalogue')
+  if(!host&&(activeMenu||panels.childElementCount)) {
+    host=[activeMenu,...panels.children].find(el=>{
+      if(!el||el.classList.contains('stowed')) return false
+      const r=el.getBoundingClientRect()
+      return left<r.right&&left+w>r.left&&top<r.bottom&&top+h>r.top
+    })
+  }
+  if(host&&placeByPanel(note,host,anchor)) return
+  note.style.left=left+'px'
+  note.style.top=top+'px'
+}
+
+// Both first-use tips and hover help can use the space alongside the active window.
+function placeByPanel(note,host,anchor) {
+  const modal=host.closest('dialog')
+  const area=modal?{top:0,bottom:innerHeight}:$('main').getBoundingClientRect()
+  const box=host.getBoundingClientRect(),gap=note===coach?18:9
+  const x=anchor.left+anchor.width/2,y=anchor.top+anchor.height/2
+  const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#toolcard,#notifications,#planner,#catalogue,.zoom,#coach'
+  const blocks=[]
+  let west=box.left,east=box.right
+  for(const el of (modal||document).querySelectorAll(obstacles)) {
+    if(el===note||el===host) continue
+    const r=el.getBoundingClientRect()
+    if(!r.width||!r.height) continue
+    blocks.push(r)
+
+    // Include the visible steps of a stack, leaving both older titles and pinned comparisons clear.
+    if(el.matches('.window')&&r.left<box.right&&r.right>box.left&&r.bottom>box.top&&r.top<box.bottom) {
+      west=Math.min(west,r.left)
+      east=Math.max(east,r.right)
+    }
+  }
+
+  // Try the closest side first. A narrow gutter can still fit a wrapped explanation.
+  const sides=x-west<east-x?['right','left']:['left','right']
+  for(const edge of [...sides,'top','bottom']) {
+    const side=edge==='left'||edge==='right'
+    const room=edge==='left'?innerWidth-east-gap:edge==='right'?west-gap:innerWidth
+    if(room<216) continue
+    note.style.maxWidth=Math.min(320,Math.floor(room)-6)+'px'
+    const w=note.offsetWidth,h=note.offsetHeight
+    const left=edge==='left'?east+gap:edge==='right'?west-w-gap:hintClamp(x-w/2,6,innerWidth-w-6)
+    const top=edge==='top'?box.bottom+gap:edge==='bottom'?box.top-h-gap:hintClamp(y-h/2,area.top+6,area.bottom-h-6)
+
+    // Slide past a notice or a second window without covering its controls.
+    const offsets=[0]
+    for(const r of blocks) {
+      if(side) offsets.push(r.bottom+7-top,r.top-7-h-top)
+      else offsets.push(r.right+7-left,r.left-7-w-left)
+    }
+    for(const shift of offsets.sort((a,b)=>Math.abs(a)-Math.abs(b))) {
+      const u=side?left:left+shift,v=side?top+shift:top
+      if(u<6||u+w>innerWidth-6||v<area.top+6||v+h>area.bottom-6) continue
+      if(side?v>box.bottom-18||v+h<box.top+18:u>box.right-18||u+w<box.left+18) continue
+      if(blocks.some(r=>u<r.right+6&&u+w>r.left-6&&v<r.bottom+6&&v+h>r.top-6)) continue
+      note.style.left=u+'px'
+      note.style.top=v+'px'
+      if(note===coach) {
+        note.dataset.edge=edge
+        note.style.setProperty('--point',hintClamp(side?y-v:x-u,22,(side?h:w)-22)+'px')
+      }
+      return true
+    }
+  }
+  note.style.maxWidth=''
+  delete note.dataset.edge
+  return false
+}
+
 // A fixed bubble follows the highlighted control. Use the paging arrow for an off-screen deal.
 function placeHint() {
-  if(!coach.isConnected) return
+  if(!coach.isConnected||coach.hidden) return
   const tip=coach.tip
   if(tip?.host) {
+    coach.classList.remove('inline')
     const help=tip.host.querySelector('[data-hint=recall]').getBoundingClientRect()
+    if(placeByPanel(coach,tip.host,help)) return
+
+    // On a full-width phone keep the tip in the layout so it never covers an action.
+    coach.classList.add('inline')
     coach.style.setProperty('--point',help.left+help.width/2-coach.getBoundingClientRect().left+'px')
     return
   }
@@ -232,18 +322,17 @@ function placeHint() {
   const side=anchor.closest('#tools')
   const below=box.top<innerHeight/2
   const width=coach.offsetWidth,height=coach.offsetHeight
-  const clamp=(n,min,max)=>Math.max(min,Math.min(n,max))
   const x=box.left+box.width/2,y=box.top+box.height/2
   const zoom=$('.zoom').getBoundingClientRect()
   const start=anchor.dataset.deal&&innerWidth>760?Math.min(box.right-24,zoom.right+4):6
-  const left=clamp(side?box.right+17:x-width/2,Math.max(6,start),innerWidth-width-6)
+  const left=hintClamp(side?box.right+17:x-width/2,Math.max(6,start),innerWidth-width-6)
   const limit=left<zoom.right?zoom.top:innerHeight
-  const top=clamp(side?y-height/2:below?box.bottom+16:box.top-height-16,6,limit-height-6)
+  const top=hintClamp(side?y-height/2:below?box.bottom+16:box.top-height-16,6,limit-height-6)
   coach.dataset.edge=side?'left':below?'top':'bottom'
   coach.classList.toggle('corner',!side&&!below&&x<left)
   coach.style.left=left+'px'
   coach.style.top=top+'px'
-  coach.style.setProperty('--point',clamp(side?y-top:x-left,24,(side?height:width)-24)+'px')
+  coach.style.setProperty('--point',hintClamp(side?y-top:x-left,24,(side?height:width)-24)+'px')
 }
 
 function showHint(s,tip) {
@@ -253,7 +342,8 @@ function showHint(s,tip) {
   coach.lang=language
   coach.dataset.topic=tip.key
   delete coach.dataset.edge
-  coach.className=tip.host?'inline':''
+  coach.style.maxWidth=''
+  coach.className=tip.host?'panel-hint':''
   if(tip.host) {
     // The goal card already contains advice. Wrap that paragraph so the action stays in view.
     const paragraph=tip.host.id==='win-guide'&&tip.host.querySelector('.content > p')
@@ -261,6 +351,7 @@ function showHint(s,tip) {
     if(!head) return hideHint()
     if(paragraph) tip.text=paragraph.textContent
     head.after(coach)
+    hintLayout.observe(tip.host)
   }
   const who=tip.who??1
   coach.querySelector('img').src=portrait(who,who)
@@ -349,6 +440,7 @@ function installHints() {
   },true)
   $('#deals').addEventListener('scroll',placeHint)
   $('#tools').addEventListener('scroll',placeHint)
-  new ResizeObserver(placeHint).observe(coach)
+  hintLayout.observe(coach)
+  hintLayout.observe(notificationShelf)
   window.addEventListener('resize',placeHint)
 }
