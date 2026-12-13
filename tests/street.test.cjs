@@ -19,13 +19,30 @@ test('walkers wait for their own signal, finish crossing and give reversing truc
         if(past>0&&past<=step*footSpeed&&!walkSignal(road.seconds,vertical)) throw Error('Started on red')
         if(dir*(w.p-end)>0&&dir*(w.p-end)<=step*footSpeed) crossed.add(w.lane)
         const [x,y]=footPosition(w)
-        if(bodies.some(b=>roadOverlap(b,{x,y,w:.14,d:.14}))) throw Error('Walker inside vehicle '+JSON.stringify(w))
+        const radius=past>0&&dir*(w.p-end)<0?.24:.14
+        if(bodies.some(b=>roadOverlap(b,{x,y,w:radius,d:radius}))) throw Error('Walker inside vehicle '+JSON.stringify(w))
       }
       if(i===400) s=deserialize(serialize(s))
     }
     ;[waited.size,crossed.size]
   `)
   assert.deepEqual([...results],[4,4])
+})
+
+test('the last walker on green clears the stripes before cross traffic gets its green',()=>{
+  const results=run(`
+    walkingLanes.map(({vertical,dir,start,end},lane)=>{
+      const w={lane,p:start,serial:1,waiting:true}
+      const road={walkers:[w],seconds:vertical?10.49:2.49}
+      if(!walkSignal(road.seconds,vertical)) throw Error('Expected last green tick')
+      do {
+        advanceWalkers(road,[],step)
+        road.seconds+=step
+      } while(signalAt(road.seconds,!vertical)!=='green')
+      return dir*(w.p-end)>0
+    })
+  `)
+  assert.deepEqual([...results],[true,true,true,true])
 })
 
 test('old saves populate pavements and passengers without rerolling on a wait or a reload',()=>{

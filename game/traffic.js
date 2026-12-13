@@ -21,10 +21,10 @@ function signalAt(seconds,vertical) {
 }
 
 // Foot traffic uses the north pavement and the west pavement. Keep the two
-// directions apart, even when both groups leave a kerb together.
+// directions apart and stop short of the posts so waiting faces remain visible.
 const footways=[
-  {fixed:14.82,from:15.36,to:19.58},
-  {fixed:15.81,from:14.34,to:18.94}
+  {fixed:14.82,from:14.65,to:20.1},
+  {fixed:15.65,from:13.64,to:19.68}
 ]
 const footSpeed=1.48,footSpacing=21,walkerLimit=160
 const walkingLanes=[0,1,2,3].map(i=>{
