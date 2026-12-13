@@ -18,6 +18,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js = page.evaluate
     js("setSpeed(0);state=startShift();openPanel('office');updateUI(true)")
     page.locator('#win-office [data-action=focusEstate]').click()
+    assert page.locator('#win-office').is_visible()
     for stage, balance in enumerate((200, 2000, 6200, 19000, 64000, 280000)):
         assert js("""money=>{
             state.money=money

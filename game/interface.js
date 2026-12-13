@@ -278,7 +278,6 @@ function act(win,action) {
     return updateUI(true)
   }
   if(visitAction(s,action)) {
-    if(s.visit&&win.dataset.kind!=='visit') win.remove()
     updateVisitDesk(s)
     return updateUI(true)
   }
@@ -336,29 +335,25 @@ function act(win,action) {
       const a=w.post===2?s.cart:w.post===7?liftPosition(s):w.agent
       if(a) {
         const [u,v]=iso(a.x+.5,a.y+.5,.8)
-        focusMap(u,v,1.75)
+        focusLocation(win,u,v,1.75)
       }
       break
     }
     case 'focusBoss': {
-      following=null
       const {x,y}=s.fittings[0]
-      focusMap(...iso(x+2,y+2,officePlan.level),2.55)
+      focusLocation(win,...iso(x+2,y+2,officePlan.level),2.55)
       break
     }
     case 'focusTribute': {
-      following=null
       const place=tributeLocation(s)
-      const [u,v]=iso(place.x,place.y,1.24)
-      focusMap(u,v,2.6)
+      focusLocation(win,...iso(place.x,place.y,1.24),2.6)
       break
     }
     case 'focusCar': {
-      following=null
       const {x,y,w,d}=directorParking(s)
       const court=homeMotorCourt(s)
       const [u,v]=iso(x+w/2,court?3.5:y+d/2,.55)
-      focusMap(u,v,court?1.86:2.65)
+      focusLocation(win,u,v,court?1.86:2.65)
       break
     }
     case 'autoBuy': case 'autoOrder': s[command]=!s[command]; break
@@ -391,9 +386,8 @@ function act(win,action) {
       break
     case 'accidentSite':
       if(s.lastAccident) {
-        following=null
         const {x,y}=s.lastAccident
-        focusMap(...iso(x,y,.8),1.85)
+        focusLocation(win,...iso(x,y,.8),1.85)
       }
       break
     case 'releaseFloor':
@@ -449,9 +443,7 @@ function act(win,action) {
       break
     case 'focusStage': {
       const [x,y]=stages[arg].at
-      const [u,v]=iso(x+.5,y+.5,.8)
-      following=null
-      focusMap(u,v,1.55)
+      focusLocation(win,...iso(x+.5,y+.5,.8),1.55)
       break
     }
     case 'commission': commission(s,selected); break
@@ -495,9 +487,8 @@ function act(win,action) {
     case 'talks': startComparison(s); sharedBreaks(s,!s.talks); break
     case 'find': {
       const [u,v]=iso(s.cart.x+.5,s.cart.y+.5,.8)
-      following=null
-      focusMap(u,v,1.55)
       openPanel('cart')
+      focusLocation($('#win-cart'),u,v,1.55)
       break
     }
     case 'reset': openRegistry('restart'); break
@@ -668,6 +659,11 @@ document.addEventListener('click',e=>{
     const win=btn.closest('.window')
     const entry=win&&productNavigation(win,btn.dataset.action)
     act(win,btn.dataset.action)
+
+    // On a phone the map shares the screen with a shorter version of the same panel.
+    if(camera.width<=760&&btn.isConnected&&win?.matches('.map-preview:last-child')) {
+      btn.scrollIntoView({block:'nearest',inline:'nearest'})
+    }
     if(entry) setProductReturn(panels.lastElementChild,entry)
   }
 })

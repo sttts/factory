@@ -153,14 +153,33 @@ def check(engine):
         assert 'Rettet den Badeteich!' in panel.inner_text()
         panel.locator('.appeal summary').click()
         assert panel.locator('.appeal details .row').count() == 10
-        panel.locator('[data-action=pondFocus]').click()
+
+        # A map preview must leave the same scrolled appeal open before any click on the pond.
+        button = panel.locator('.appeal [data-action=pondFocus]')
+        assert button.get_attribute('data-intent') == 'view'
+        original = panel.element_handle()
+        original.evaluate('w=>w.querySelector(".content").scrollTop=60')
+        button.scroll_into_view_if_needed()
+        position = 'w=>[w.offsetLeft,w.offsetTop,w.querySelector(".content").scrollTop]'
+        before = original.evaluate(position)
+        assert before[2] > 0
+        button.click()
         page.wait_for_function('!sceneDirty && hits.some(h=>h.summary==="Fischsterben")')
-        box = page.locator('#world').bounding_box()
-        page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
+        assert original.is_visible() and original.evaluate(position) == before
+        assert panel.locator('.appeal details[open]').count() == 1
+        assert js('state.money===200 && !state.mayor.appeal.answer')
+        point = js("""()=>{
+            const b=world.getBoundingClientRect(),[u,v]=iso(...bathingPond)
+            return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+        }""")
+        assert js('([x,y])=>document.elementFromPoint(x,y)===world', point)
+        panel.locator('[data-action=close]').click()
+        page.mouse.click(*point)
         assert panel.is_visible()
         page.set_viewport_size({'width': 390, 'height': 844})
         panel.locator('[data-action="appealCover:8"]').click()
         assert js("state.money===160 && !outstandingNotices(state).some(a=>a.panel==='mayor')")
+        assert panel.is_visible() and not panel.locator('[data-action^="appealCover:"]').count()
         assert js("saveLocal('resume')!==false")
         page.reload()
         page.wait_for_function('typeof speed !== "undefined" && state.mayor?.appeal?.answer===40')

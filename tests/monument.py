@@ -24,6 +24,18 @@ def check(engine):
         office = page.locator('#win-office')
         paper = page.locator('#win-paper')
 
+        # Check the expected monument site against the unobstructed map beside the office.
+        def check_tribute(x, y):
+            page.wait_for_function('!sceneDirty')
+            assert office.is_visible()
+            assert js("""([x,y])=>{
+                const b=world.getBoundingClientRect(),dock=document.querySelector('#win-office').getBoundingClientRect()
+                const [u,v]=iso(x,y,1.24)
+                const left=b.left+camera.x+u*camera.scale,top=b.top+camera.y+v*camera.scale
+                return camera.zoom>2 && Math.abs(left-(dock.right+b.right)/2)<4 &&
+                    Math.abs(top-(b.top+b.bottom)/2)<4 && document.elementFromPoint(left,top)===world
+            }""", [x, y])
+
         # A player starting out sees neither a wreath at the gate nor a preview of the surprise.
         js("render(state);openPanel('office')")
         assert not js("hits.some(item=>item.summary==='Ehrenplatz am Werkstor')")
@@ -50,7 +62,7 @@ def check(engine):
             assert office.locator('.dedication b').inner_text() == name
             assert js("document.querySelector('.dedication img').src===assets[state.news[0].tribute].src")
             office.locator('[data-action=focusTribute]').click()
-            assert js('camera.zoom>2 && Math.abs(camera.u-iso(.5,12.5)[0])<100')
+            check_tribute(.5, 12.5)
             page.keyboard.press('Escape')
             js('showSite(0)')
             page.locator('header [data-panel=paper]').click()
@@ -66,7 +78,7 @@ def check(engine):
               state=deserialize(serialize(state))
               openPanel('office')""")
         office.locator('[data-action=focusTribute]').click()
-        assert js('Math.abs(camera.u-iso(-2.5,19.5)[0])<100')
+        check_tribute(-2.5, 19.5)
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh'):
             select_language(page, code)
             assert 'Goldstatue' not in office.inner_text()

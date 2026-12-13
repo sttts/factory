@@ -230,7 +230,8 @@ main[aria-modal] :is(#toolcard,#windows) button.lit {
 }
 body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.87) }
 @media (max-width:760px) {
-  main[aria-modal] #windows .window,main[aria-modal] #toolcard {
+  main[aria-modal] #windows .window,main[aria-modal] #toolcard,
+  #windows .window.plant:last-child, #windows .window.map-preview:last-child {
     left:60px !important; right:6px; top:auto !important; bottom:54px !important;
     width:auto; max-width:none; max-height:46% !important;
   }

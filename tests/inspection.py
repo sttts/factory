@@ -77,7 +77,7 @@ def check(engine):
         assert page.locator('#win-press0').is_visible()
         js("panels.replaceChildren()")
 
-        # The map stays interactive while comparing layers, with an explicit full-map action.
+        # The map remains interactive while comparing layers and locating the marked area.
         js("state=startShift(state.identity);state.money=3000;overlay='Keine';updateUI(true)")
         page.locator('[data-tool=overlays]').click()
         capture(views, 'map')
@@ -114,13 +114,23 @@ def check(engine):
         assert js("state.presses[0].speed===1")
         click(views, 'overlay:Abluft')
         click(views, 'inspection:show')
-        assert not views.is_visible() and js("overlay==='Abluft'")
+        assert views.is_visible() and js("overlay==='Abluft'")
+        assert views.locator('[aria-pressed=true][data-action="overlay:Abluft"]').count() == 1
+        click(views, 'close')
 
         # Two simultaneous inspections require separate answers. The report retains both deadlines.
         js("""state.month=500;state.water.last.pumped=8;state.water.level=10;state.water.well=true
             state.fumes=26;audit(state,'Wasserbehörde');audit(state,'Umweltamt');updateUI(true)""")
+        click(audit, 'inspection:water')
+        assert audit.locator('.inspection-preview .waterGauge').is_visible()
+        assert js("decisionDesk.open && pendingInspection(state).authority==='Wasserbehörde' && state.water.well")
+        click(audit, 'inspection:water')
+        assert not audit.locator('.inspection-preview').count()
         click(audit, 'inspection:well')
         assert js("!state.water.well && pendingInspection(state).authority==='Umweltamt'")
+        click(audit, 'inspection:trace')
+        assert audit.locator('.inspection-preview').is_visible()
+        assert js("decisionDesk.open && pendingInspection(state).authority==='Umweltamt' && !building")
         click(audit, 'inspection:fan')
         assert js("!pendingInspection(state) && state.checks.length===2 && building==='fan'")
         js("building=false;openPanel('audit')")

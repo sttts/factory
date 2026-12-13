@@ -90,7 +90,6 @@ function landAction(s,command,arg,win) {
   switch(command) {
     case 'panel':
       if(arg!=='land') return false
-      win.remove()
       showLot(s.network.auction?.id||0)
       break
     case 'lot': showLot(n);break

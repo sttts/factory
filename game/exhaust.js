@@ -100,10 +100,10 @@ function planDucts(s,win) {
   updateUI(true)
 }
 
-function ductPanel(s,win) {
+function ductPanel(s,win,readOnly=false) {
   const q=traceExhaust(s,win?.exhaustSource)
   const manual=button('Abluftanlage planen','construct:fan',!!s.remodel)
-  if(!q) return manual
+  if(!q) return readOnly?climateReport(s,false):manual
   const {source,fan,stack,path,items,issue,cost}=q
   const until=path&&Math.max(...path.map(o=>o.buildUntil||0))
   const coords=o=>(o.x+1)+' / '+(o.y+1)
@@ -113,11 +113,12 @@ function ductPanel(s,win) {
   const sourceCard=source?row(stationData(s,source).name,airReading(machineAir(s,source))):''
   const range=source&&fan?row('Abstand / Reichweite',cents.format(fanDistance(fan,source))+' / '+fanReach):''
   const parts=path?row('Luftleitung',path.filter(o=>o.type==='duct').length)+row('Wanddurchführung',wallCrossings(s,path).length):''
+  const summary='<b>'+status+'</b>'+sourceCard+range+(fan?location(fan):'')+parts+(stack?location(stack):'')
+  if(readOnly) return summary+items.map(location).join('')
   const fix=items.length&&!issue?'<section class="finding urgent"><strong>Fehlt</strong>'+items.map(location).join('')+
     group(button('In den Plan · '+mark(cost),'ductQuote',!!s.remodel))+paragraph('Bis zur Bestätigung ist der Plan kostenlos.')+'</section>':''
   const back=win?.returnTo?.isConnected?button('← Zurück','stationBack'):''
-  return '<b>'+status+'</b>'+sourceCard+range+(fan?location(fan):'')+parts+(stack?location(stack):'')+
-    fix+group(back,button('Übersicht','flowFit'),issue?manual:'')+paragraph(rule)+
+  return summary+fix+group(back,button('Übersicht','flowFit'),issue?manual:'')+paragraph(rule)+
     climateReport(s,false)+row('Heißeste Stelle',degrees(airPeak(s,1).peak)+' °C')+
     group(hotMachines(s).length?inspectionButton('Alle auf Normaltempo','slow'):'',link('Ansichten','overlays'))
 }

@@ -214,11 +214,31 @@ function flowRoom(win) {
   }
   return room
 }
-function focusFlow(win,u,v,zoom) {
-  const {left,right,top,bottom}=flowRoom(win)
-  camera.zoom=zoom
-  camera.u=u+(camera.width-left-right)/2/(baseScale()*zoom)
-  camera.v=v+(camera.height-top-bottom)/2/(baseScale()*zoom)
+
+// Use the actual window bounds for a one-off map preview, including a manually moved window.
+function focusLocation(win,u,v,zoom,w=0,h=0) {
+  sceneDirty=true
+  const preview=win?.isConnected
+  if(preview) win.classList.add('map-preview')
+  const room=preview?flowRoom(win):{left:0,right:camera.width,top:0,bottom:camera.height}
+  if(preview&&camera.width>760) {
+    room.top=deskTop()
+    room.bottom=camera.height
+
+    // A previous window can extend beyond the active one in a cascade.
+    for(const other of panels.children) {
+      if(other===win||other.classList.contains('stowed')) continue
+      if(other.offsetLeft<=room.left) room.left=Math.max(room.left,other.offsetLeft+other.offsetWidth+8)
+    }
+  }
+  if(w&&h) zoom=Math.max(.32,Math.min(zoom,(room.right-room.left)/(w*baseScale()),(room.bottom-room.top)/(h*baseScale())))
+  if(preview) return focusInRoom(room,u,v,zoom)
+  following=null
+  focusMap(u,v,zoom)
+}
+function focusInRoom({left,right,top,bottom},u,v,zoom) {
+  const scale=baseScale()*zoom
+  focusMap(u+(camera.width-left-right)/2/scale,v+(camera.height-top-bottom)/2/scale,zoom,false)
   following=null
 }
 function cameraPosition() {
@@ -241,7 +261,8 @@ function frameMachine(s,force=false) {
   if(!target) return
   const graph=()=>air?ductFlow(s,target):machineFlow(s,overview?s.cart:target,overview)
   const data=graph()
-  const {left,right,top,bottom}=flowRoom(win)
+  const room=flowRoom(win)
+  const {left,right,top,bottom}=room
   const points=data.nodes.map(n=>iso(...n.point))
   if(data.range) for(const p of data.range) points.push(iso(...p))
   const spot=data.nodes.find(n=>n.workplace)?.workplace
@@ -250,7 +271,7 @@ function frameMachine(s,force=false) {
   const a=Math.min(...xs)-85,b=Math.max(...xs)+85,c=Math.min(...ys)-100,d=Math.max(...ys)+80
   const scale=Math.min((right-left-52)/(b-a),(bottom-top-64)/(d-c),Math.max(baseScale()*camera.zoom,1.25))
   const before=cameraPosition()
-  focusFlow(win,(a+b)/2,(c+d)/2,Math.max(.32,Math.min(3.2,scale/baseScale())))
+  focusInRoom(room,(a+b)/2,(c+d)/2,Math.max(.32,Math.min(3.2,scale/baseScale())))
   flowFrame={target,air,overview,graph,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
     revision:s.revision,next:motionTime(s)+.125}
 }

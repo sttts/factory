@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[1]
 
 def check(engine):
     with engine.launch() as browser:
-        page = browser.new_page(viewport={'width': 1500, 'height': 914}, locale='de-DE')
+        page = browser.new_page(viewport={'width': 1500, 'height': 914}, locale='de-DE', has_touch=True)
         page.set_default_timeout(6500)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
@@ -41,15 +41,17 @@ def check(engine):
         assert js('state.mayor.favor===57 && state.money===2988')
         assert not mayor.locator('[data-action="civic:donate"]').count()
         click('townFocus')
+        assert mayor.is_visible()
+        mayor.locator('[data-action=close]').click()
 
         # Open the mayor through the town hall's own map hitbox.
         point = js("""()=>{
             render(state)
-            const h=hits.find(item=>item.id==='mayor')
+            const h=hits.find(item=>item.id==='mayor'&&item.summary.startsWith('Rathaus ·'))
             const b=world.getBoundingClientRect()
             return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale]
         }""")
-        page.mouse.click(*point)
+        page.touchscreen.tap(*point)
         assert mayor.is_visible()
         js('state.month=3;state.time=90;state.seed=1;render(state);updateUI(true)')
         click('civic:bribe')
@@ -78,10 +80,21 @@ def check(engine):
         # On a phone, locate the shelter, tap its door and fund the next quarter during probation.
         js('state.month=9;state.time=270;updateUI(true)')
         assert 'Animal shelter' in mayor.inner_text()
-        click('shelterFocus')
+        mayor.locator('[data-action=shelterFocus]').tap()
         page.wait_for_function('!sceneDirty && hits.some(h=>h.summary==="Tierheim")')
-        box = page.locator('#world').bounding_box()
-        page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
+        assert mayor.is_visible()
+        point = js("""()=>{
+            const b=world.getBoundingClientRect(),[u,v]=iso(...shelterDoor)
+            return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+        }""")
+        assert js('([x,y])=>document.elementFromPoint(x,y)===world', point)
+
+        # Back from the town hall restores the original newspaper, even on a narrow phone.
+        mayor.locator('[data-action=close]').tap()
+        paper = page.locator('#win-paper')
+        assert paper.is_visible() and 'Envelope at town hall' in paper.inner_text()
+        paper.locator('[data-action=close]').tap()
+        page.touchscreen.tap(*point)
         assert mayor.is_visible()
         assert 'Donate food' in mayor.inner_text()
         before = js('state.money')
@@ -102,7 +115,9 @@ def check(engine):
 
         # Reopen the same address each quarter. Both additions and the tower must be clickable.
         for level, title in enumerate(['Cat conservatory', 'Veterinary clinic', 'Small animal ward', 'Dovecote'], 1):
-            page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
+            assert mayor.is_visible()
+            mayor.locator('[data-action=close]').click()
+            page.touchscreen.tap(*point)
             assert mayor.is_visible()
             assert title in mayor.inner_text()
             assert js('state.mayor.shelterLevel') == level
@@ -160,7 +175,7 @@ def check(engine):
             const b=world.getBoundingClientRect()
             return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale]
         }""")
-        page.mouse.click(*point)
+        page.touchscreen.tap(*point)
         fund.locator('summary').click()
         assert fund.locator('details[open]').is_visible()
         assert js("""()=>{

@@ -44,7 +44,7 @@ function mayorQuote(s,m,standing) {
 }
 
 // The list records who received the letter at the time, including directors who later sold their firm.
-function appealPanel(s,m) {
+function appealPanel(s,m,location) {
   const a=m.appeal
   const effects=(m.schoolUntil>s.month?row(townCauses.school.title,'Bis '+dateAt(m.schoolUntil)):'')+
     (m.roadUntil>s.month?row(townCauses.road.title,'Bis '+dateAt(m.roadUntil)):'')+
@@ -60,8 +60,8 @@ function appealPanel(s,m) {
   const offer=button('Spenden · '+mark(cause.cost),'appealGive:'+a.opened,s.money<cause.cost)
   const cover=gap>cause.cost?button('Fehlbetrag übernehmen · '+mark(gap),'appealCover:'+a.opened,s.money<gap):''
   const reward='Sympathie · +'+appealFavor+(a.kind==='election'?'':' · Firmenruf · +'+appealReputation+' · Nachfrage · +'+donationPercent+' %')
-  const choice=a.answer?'':'<small>'+reward+'<br>Absage oder keine Antwort · Sympathie · −'+appealPenalty(m)+'</small>'+
-    group(offer,button('Absagen','appealNo:'+a.opened),cover)+(s.money<cause.cost?'<small>Geld fehlt</small>':'')
+  const choice=a.answer?location:'<small>'+reward+'<br>Absage oder keine Antwort · Sympathie · −'+appealPenalty(m)+'</small>'+
+    group(offer,button('Absagen','appealNo:'+a.opened),cover,location)+(s.money<cause.cost?'<small>Geld fehlt</small>':'')
   return '<div class="town-docket appeal">'+row(cause.title,mark(raised)+' / '+mark(target))+
     meter(100*raised/target)+deadline+row('Persönlich an',director)+choice+
     '<details data-fold="appeal"><summary>Antworten der Firmenchefs · '+(a.replies.length+1)+'</summary>'+
@@ -103,6 +103,9 @@ function mayorPanel(s) {
       (a.reputation?'<small>Firmenruf · +'+a.reputation+'</small>':'')+
       (a.donation?'<small>Nachfrage · +'+donationPercent+' %</small>':''),'civic:'+key,!canMeetMayor(s,key))
   }
+
+  // Keep the map link beside the decision while the mayor is collecting for the pond.
+  const pond=button('Teich zeigen','pondFocus'),pondAppeal=m.appeal?.kind==='pond'
   const donations=next>s.month?row('Nächste Sprechstunde',dateAt(next)):
     '<div class="visit-contacts">'+offer('donate')+offer('shelter')+'</div>'+
     (s.money<civicActions.shelter.cost?'<small>Geld fehlt</small>':'')
@@ -110,12 +113,12 @@ function mayorPanel(s) {
     (m.remaining?'':'<div class="visit-risk">'+offer('bribe')+'<div>'+row('Entdeckungsrisiko',risk+' %')+row('Geldstrafe',mark(fine))+'</div></div>'+
       '<small>Bei Entdeckung leiden Firmenruf und Sympathie. Der Aufsichtsrat erfährt davon.</small>')
   return speech(mayorPortrait(standing,m.successor),mayorName(s),mayorQuote(s,m,standing))+
-    appealPanel(s,m)+hallPanel(s,status)+donations+localDemandRow(s)+
+    appealPanel(s,m,pondAppeal?pond:'')+hallPanel(s,status)+donations+localDemandRow(s)+
     '<div class="town-docket">'+row('Tierheim',level+' / '+shelterProjects.length)+
     (level?row('Ausbau',shelterProjects[level-1]):'')+
     (shelterProjects[level]?row('Nächste Spende',shelterProjects[level]):'<small>Voll ausgebaut.</small>')+
     (shelterStocked(s)?row('Futter reicht bis',dateAt(next-1)):'<div><small>Futter für drei Monate</small></div>')+'</div>'+
-    group(button('Rathaus zeigen','townFocus'),button('Tierheim zeigen','shelterFocus'),button('Teich zeigen','pondFocus'))+
+    group(button('Rathaus zeigen','townFocus'),button('Tierheim zeigen','shelterFocus'),pondAppeal?'':pond)+
     (m.action==='caught'&&m.met===s.month?'<div class="probation">'+row('Bestechung aufgeflogen',mark(-m.fine))+'</div>':'')+
     '<div class="civic-ratings">'+row('Sympathie',m.favor+' / 100')+meter(m.favor)+
     row('Firmenruf',s.network.reputation+' / 100')+meter(s.network.reputation)+'</div>'+
@@ -126,33 +129,24 @@ function mayorPanel(s) {
       meter(100*(1-m.remaining/recoveryMonths))+'<small>Monate ohne offene Mängel zählen. Liefere pünktlich. Bis dahin sind nur Spenden möglich.</small></div>':'')+
     privateOffers+rivalReports(s)+inspectionNotes(s,['Rathaus'])+group(link('Prüfbericht','audit'),link('Bauland','district'))
 }
-function showTown() {
-  following=null
+function showTown(win) {
   const [u,v]=iso(...townDesk)
-  const zoom=Math.min(1.7,camera.height/(baseScale()*765),camera.width/(baseScale()*760))
-  focusMap(u,v-44,zoom)
-  sceneDirty=true
+  focusLocation(win,u,v-44,1.7,760,765)
 }
 function townAction(s,command,arg,win) {
   if(command==='panel'&&arg==='mayor') {
-    win.remove()
-    showTown()
     openPanel('mayor')
+    showTown($('#win-mayor'))
   } else if(command==='pondFocus'||command==='shelterFocus') {
-    following=null
     const spot=command==='pondFocus'?bathingPond:shelterDoor
     const [u,v]=iso(...spot)
     const high=spot===shelterDoor&&s.mayor?.shelterLevel>=3
-    focusMap(u,high?v-57:v,Math.min(2.1,camera.width/(630*baseScale()),camera.height/((high?754:640)*baseScale())),false)
-    sceneDirty=true
-    win.remove()
+    focusLocation(win,u,high?v-57:v,2.1,630,high?754:640)
   } else if(command==='appealGive') answerAppeal(s,+arg,'give')
   else if(command==='appealCover') answerAppeal(s,+arg,'cover')
   else if(command==='appealNo') answerAppeal(s,+arg,'decline')
-  else if(command==='townFocus') {
-    showTown()
-    win.remove()
-  } else if(command==='civic') meetMayor(s,arg)
+  else if(command==='townFocus') showTown(win)
+  else if(command==='civic') meetMayor(s,arg)
   else return false
   return true
 }

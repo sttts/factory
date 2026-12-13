@@ -124,8 +124,8 @@ function surfaceHint(s) {
     if(building==='plot') return {key:'build:plot',anchor,title:tr('Bauland'),text:actionHelp('mapLots'),who:1}
     return {key:'build:'+building,anchor,title:tr(buildables[building][0]),text:constructionHelp(building),who:1}
   }
-  if(panels.lastElementChild) return windowHint(panels.lastElementChild,s)
   if(coach.tip?.replay) return replayEvent(s,coach.tip.key)
+  if(panels.lastElementChild) return windowHint(panels.lastElementChild,s)
   if(hintBook.off||s.lost) return
   const part=tour[hintBook.step]
   if(part) {

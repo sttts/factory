@@ -13,12 +13,12 @@ const riskyActions=new Set([
   'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
-  'askApplicant','staffLetter','hilde',
+  'askApplicant','staffLetter','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',
   'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
   'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause',
   'stationSpot','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
-  'townFocus','pondFocus','shelterFocus','waterFocus','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guideView',
+  'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guideView',
   'boardOpen','boardPage','boardList','boardClear','offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
   'older','newer','today','diplomacy','compareDoor','stationTalk','sector','groupView',
   'inspection:show','inspection:heat','inspection:area','inspection:water','inspection:tax','inspection:trace','appointment:follow'
@@ -34,10 +34,10 @@ function dialogIntent(btn,kind) {
   if(refusals.has(cmd)||refusals.has(action)) return 'decline'
   if(riskyActions.has(cmd)||riskyActions.has(action)) return 'danger'
   if(cmd==='briefing') {
-    if(Object.hasOwn(payOffers,arg)||['admit','advice','door','service','open','back','coach','recruit','advert'].includes(arg)) return 'accept'
+    if(Object.hasOwn(payOffers,arg)||['admit','door','service','coach','recruit','advert'].includes(arg)) return 'accept'
     if(arg==='dismiss'||arg==='decline') return 'decline'
     if(arg==='fire'||arg==='terminate') return 'danger'
-    if(arg==='show'||arg==='bank') return 'view'
+    if(['show','bank','advice','open','back'].includes(arg)) return 'view'
   }
   if(cmd==='followGoal') return arg==='door'?'':'view'
   if(cmd==='tradePress') return kind.startsWith('trade')?'danger':''
