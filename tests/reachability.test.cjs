@@ -16,7 +16,7 @@ function shipTarget(s,id) {
   }
   for(let i=0;i<2000&&s.job;i++) {
     // At a fumes stoppage the player can commission extraction at the active cell.
-    if(s.fumes>90&&!ventilation(s)) ventilate(s)
+    if(s.fumes>90&&!ventilation(s)&&activeStations(s).some(p=>p.made<order.qty)) ventilate(s)
     advance(s)
   }
   onPayment=undefined
@@ -41,6 +41,8 @@ function shipTarget(s,id) {
   // The added machine must also be removable after shipment without losing the founding line.
   const tool=activeFinisher(s)
   if(tool) {
+    // The last pallet can reach the customer while the extraction crew is still on site.
+    for(let i=0;i<600&&s.remodel;i++) advance(s)
     const plan=newRemodel(s)
 
     // Dismantle the dedicated hood with its source so no unsupported intake remains.
