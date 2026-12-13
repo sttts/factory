@@ -1,7 +1,7 @@
 'use strict'
 
 let diplomacyId=0
-const mishaps={fire:'Feuer',water:'Wasserschaden',accident:'Arbeitsunfall'}
+const mishaps={fire:'Feuer',water:'Wasserschaden',accident:'Arbeitsunfall',sabotage:'Sabotage'}
 function rivalStatus(p) {
   const r=p.rival
   if(r?.incident) return mishaps[r.incident.kind]
@@ -50,7 +50,7 @@ function rivalPanel(s,p) {
   const contact=t&&(t.from===p.id||t.to===p.id)?row('Geschäftsbesuch',sites[t.from].owner+' → '+sites[t.to].owner):''
   const parent=p.parent?row('Mutterfirma',button(sites[p.parent].name,'visit:'+p.parent)):''
   const children=groupLinks.length?row('Tochterwerke',group(...groupLinks.map(q=>button(siteFor(q).name,'visit:'+q.id)))):''
-  const header=stop+contact+parent+children+rescuePanel(s,p)+
+  const header=stop+contact+parent+children+rescuePanel(s,p)+insiderLink(s,p)+
     (r.loan?row('Rückzahlung · '+dateAt(r.loan.due),mark(Math.ceil(r.loan.amount*1.08))):'')+
     (s.network.boycott?.id===p.id&&s.network.boycott.until>s.month?row('Lieferboykott',dateAt(s.network.boycott.until)):'')+
     group(button('<span>'+(diplomacyId===p.id?'▴':'▾')+'</span> Diplomatie','diplomacy'),row('Vertrauen',(r.trust||0)+' / 10'))

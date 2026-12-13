@@ -107,11 +107,14 @@ function worksTool(s,p,station,x,y) {
   const tool=p.shop?.tools[index]
   departmentSprite(remoteFloor,{...station,x,y,status,progress:busy?phase:tool?.progress||0,health:100,
     stopped:!p.open||tool?.paused})
+
+  // Operators at the assembly belt stand beside the gantry posts, clear of the vertical beams.
   const arm=.5+.46*Math.cos(phase*Math.PI*4)
-  person((index+siteFor(p).look)%crew.length,x+.65,y+d+.42,t,-1,busy?'work':'idle',0,arm)
+  const bay=worksPlan(siteFor(p)).rows
+  worksHand(p,index,x+(bay ? .65 : .12),y+d+.42,t,bay?-1:1,busy?'work':'idle',0,arm)
 
   // A downstream hold leaves real parts on the delivery pallet beside their producer.
-  if(tool?.stock&&worksPlan(siteFor(p)).rows) {
+  if(tool?.stock&&bay) {
     const u=x+1.98,v=y+d+.32
     for(let i=0;i<3;i++) block(u-.41,v-.38+i*.29,0,.82,.22,.11,wood,ink,1)
     const product=componentSource[station.type]??(station.type==='steel'?15:null)
@@ -232,14 +235,14 @@ function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
       // Finishing teams share the plant's production cycle and stock.
       const working=worksBusy(s,p,site)
       const phase=working?t:0
-      for(let j=1.8;j<w-1.6;j+=3.5) {
+      for(let j=1.8,slot=40+5*(i-1);j<w-1.6;j+=3.5,slot++) {
         sprite('werkbank',a+j,b+1.6,144,.73)
-        person(Math.floor(j+i)%crew.length,a+j+.6,b+2.35,phase,-1,working?'work':'idle',0,.5+.47*Math.sin(phase*6+j))
+        worksHand(p,slot,a+j+.6,b+2.35,phase,-1,working?'work':'idle',0,.5+.47*Math.sin(phase*6+j))
       }
       const qty=p.finished??p.stock[site.material]
       for(let j=0;j<Math.min(5,qty);j++) crate(a+w-1.6,b+1+j%2*.78,Math.floor(j/2)*.7,.76)
       const k=phase*.67+i
-      person(site.look,a+w/2+(w/2-1.5)*Math.sin(k),b+d-.62,phase,Math.cos(k)>0?1:-1,
+      worksHand(p,44+5*(i-1),a+w/2+(w/2-1.5)*Math.sin(k),b+d-.62,phase,Math.cos(k)>0?1:-1,
         working?'walk':'idle',phase*6,0,0,0,false,working?'boxes':null)
     }
     hitBox('site:'+p.id,a+w/2,b+d/2,-1.7,w*dx,210,title,f<1?'Im Bau':site.product===undefined?products[site.material].material:products[site.product].name)
@@ -290,7 +293,7 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
         if(inDistrictView(x+tool.x+1,y+tool.y+.5,155)) worksTool(s,p,tool,x+tool.x,y+tool.y)
       }
       const phase=t*.62+i*2.7+id,u=a+w/2+(w/2-1.28)*Math.sin(phase),v=b+(i+1)*pitch-.79
-      if(inDistrictView(u,v,115)) person((i+site.look+3)%crew.length,u,v,t,Math.cos(phase)>0?1:-1,
+      if(inDistrictView(u,v,115)) worksHand(p,20+i,u,v,t,Math.cos(phase)>0?1:-1,
         busy?'walk':'idle',t*6,0,0,0,false,busy?'boxes':null)
     }
     const output=site.product===undefined?products[site.material].material:products[site.product].name

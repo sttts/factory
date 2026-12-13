@@ -29,6 +29,49 @@ def check(engine):
             if '--capture' in sys.argv and engine.name == 'chromium':
                 page.screenshot(path=Path(gettempdir()) / f'factory-rivals-{name}.png')
 
+        def meet_hand(site, slot):
+            point = js("""([site, slot])=>{
+                panels.replaceChildren()
+                showSite(site)
+                render(state)
+                const h=hits.find(item=>item.id==='insider:'+site+':'+slot)
+                const b=world.getBoundingClientRect()
+                return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h-47)*camera.scale]
+            }""", [site, slot])
+            page.mouse.click(*point)
+            assert js('[siteIndex, privateTalk?.slot]') == [site, slot], (point, js('pointer.over?.id'))
+
+        # A paid informant survives a reload. Buying plans leads to the right product, with prerequisites intact.
+        js("""setSpeed(0)
+            setHints('off')
+            state=startShift(state.identity)
+            state.network.competition={seed:1000}
+            state.money=4000
+            updateUI(true)""")
+        meet_hand(5, 1)
+        assert not page.locator('[data-action="confide:recruit"]').count()
+        meet_hand(5, 0)
+        capture('hand')
+        click('confide:tip')
+        assert page.locator('[data-action^="insideBid:"]').count()
+        click('confide:recruit')
+        js('state=deserialize(serialize(state)); visitSite(5); updateUI(true)')
+        click('meetHand:0')
+        capture('paid')
+        click('steal:10')
+        assert js('state.network.dossiers.includes(10) && !state.skills.includes(10)')
+        click('catalog:10')
+        assert page.locator('#win-catalog [data-action="research:20"]').is_disabled()
+        assert 'Fremde Pläne' in page.locator('#win-catalog').inner_text()
+
+        # The group of machine and workplace targets must not cover the supplier's operator.
+        meet_hand(1, 0)
+        js('state.network.competition={seed:1000}')
+        click('confide:recruit')
+        click('confide:stop')
+        assert js("!plantAt(state,1).open && plantAt(state,1).rival.incident.kind==='sabotage'")
+        capture('sabotage')
+
         # Render the whole journey, including bends, from the same world pose used for collision checks.
         js("""setSpeed(0)
             setHints('off')

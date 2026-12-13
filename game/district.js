@@ -226,12 +226,13 @@ function showSite(id) {
   const [u,v]=!sites[id]?iso(x,y+5.5):id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
   focusMap(u,v-(id?80:0),id?1.18:1,!!id)
 }
-function visitSite(id,index=-1) {
+function visitSite(id,index=-1,slot=null) {
   const p=plantAt(state,id)
   if(!p) return
   delete p.handover
   siteIndex=id
   diplomacyId=0
+  privateTalk=slot===null?null:{p,slot}
   siteTool=index
   offerValue=p.counter||remainingPrice(p)
   openPanel('plant')
@@ -282,7 +283,7 @@ function mapTarget(view,hit) {
     const [gx,gy]=addresses[0].gate
     if(Math.abs(x-gx)<1&&Math.abs(y-gy)<1) return 0
   }
-  if(/^(site|lot|construction):/.test(id)) {
+  if(/^(site|insider|lot|construction):/.test(id)) {
     const index=Number(id.split(':')[1])
     if(view.key!=='land'||!sites[index]) return index
   }
@@ -333,6 +334,11 @@ function regionClick(id) {
     return true
   }
   if(toolView?.key==='land') return true
+  if(id?.startsWith('insider:')) {
+    const [,site,slot]=id.split(':')
+    visitSite(+site,-1,+slot)
+    return true
+  }
   if(id?.startsWith('construction:')) {
     showCatalog(sites[+id.split(':')[1]].product)
     return true
@@ -482,6 +488,7 @@ function plantIntro(s,p,site) {
 }
 
 function plantPanel(s,p) {
+  if(privateTalk?.p===p&&!p.owned) return insiderPanel(s,p,privateTalk)
   const site=siteFor(p),m=site.material
   const final=site.product!==undefined
   const stations=worksPlan(site).stations
@@ -679,6 +686,13 @@ function networkAction(s,command,arg,win) {
   const p=plantAt(s,siteIndex)
   const i=+arg
   switch(command) {
+    case 'meetHand':visitSite(p.id,-1,i);break
+    case 'confide':case 'steal':
+      if(privateTalk?.p===p) insiderAction(s,privateTalk,command,arg)
+      break
+    case 'insideBid':
+      if(p.rival?.intelUntil>s.month&&bidForPlant(s,p.id,i)) visitSite(p.id)
+      break
     case 'diplomacy': diplomacyId=diplomacyId===p.id?0:p.id;break
     case 'aid': if(helpRival(s,p,arg)) offerValue=remainingPrice(p);break
     case 'accord': negotiatePact(s,p,arg);break

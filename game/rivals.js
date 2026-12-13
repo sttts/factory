@@ -18,6 +18,8 @@ const directors=[
 ].map(entry=>entry&&({fields:entry[0],risk:entry[1],guile:entry[2],bio:entry[3]}))
 
 const rivalStories={
+  sabotage:'Sabotage im Werk. Die Auftragsbücher sind verschwunden. Zwei Monate Stillstand, bis alle Durchschläge wieder da sind.',
+  spy:'Industriespionage aufgeflogen. Der Umschlag trug ausgerechnet unseren Firmenstempel.',
   build:'Die Baukräne drehen sich. Der Pförtner verhandelt schon über einen zweiten Schlüssel.',
   open:'Das neue Werk liefert aus. Der Bürgermeister hat das Band zweimal durchgeschnitten, einmal für jede Zeitung.',
   split:'Die alte Direktion kauft ihr Werk zurück. Das neue Firmenschild lag noch auf dem Dachboden.',
@@ -207,6 +209,8 @@ function takeGroup(s,p,amount) {
     delete r.loan
     delete r.deal
     delete r.accord
+    delete r.source
+    delete r.intelUntil
     disband(s,p)
     delete r.liquidation
     if(!r.incident) p.open=true
@@ -235,11 +239,11 @@ function takeGroup(s,p,amount) {
 function rivalIncident(s,p,kind) {
   const r=rivalAccount(p)
   if(p.owned||!p.open||r.incident) return
-  const cost=Math.ceil(siteFor(p).base*({fire:.23,accident:.055,water:.09}[kind]))
+  const cost=Math.ceil(siteFor(p).base*({fire:.23,accident:.055,water:.09,sabotage:.04}[kind]))
   r.cash-=cost
   if(kind==='accident') r.violation=s.month+5
   r.rumor=s.month+5
-  r.incident={kind,until:s.month+(kind==='fire'?3:1)}
+  r.incident={kind,until:s.month+(kind==='fire'?3:kind==='sabotage'?2:1)}
   p.open=false
   rivalNews(s,p,kind,0,cost)
 }
@@ -392,7 +396,7 @@ function influenceRival(s,p,kind) {
 function inspectRival(s,p) {
   const r=p.rival
   if(!r?.audit||r.audit.due>s.month) return
-  const fault=r.influence>s.month||r.ally?.until>s.month||r.violation>s.month
+  const fault=rivalViolation(s,p)
   if(fault) {
     disband(s,p)
     const fine=Math.max(60,Math.ceil(p.ask*.04))
@@ -618,6 +622,8 @@ function validateCompetition(s,fail) {
   const natural=x=>Number.isSafeInteger(x)&&x>=0
   const peer=id=>natural(id)&&id>0&&id<=n.plants.length
   const product=id=>natural(id)&&!!products[id]
+  if(n.dossiers!==undefined&&(!Array.isArray(n.dossiers)||!n.dossiers.every(product)||
+     new Set(n.dossiers).size!==n.dossiers.length)) fail()
   for(const key of ['reportAfter','lastChange','nextEstate']) if(n[key]!==undefined&&!natural(n[key])) fail()
   if(n.competition!==undefined&&!natural(n.competition?.seed)) fail()
   if(n.boycott!==undefined&&(!n.boycott||!plantAt(s,n.boycott.id)||!product(n.boycott.product)||!natural(n.boycott.until))) fail()
@@ -634,9 +640,10 @@ function validateCompetition(s,fail) {
     if(!r||!fields||!Number.isFinite(r.cash)||![r.age,r.debt,r.losses].every(natural)||
        !Number.isInteger(r.trust)||Math.abs(r.trust)>10||!Array.isArray(r.known)||r.known.length>fields.length||
        !r.known.every(id=>fields.includes(id))) fail()
-    for(const key of ['contact','influence','violation','rumor','grace','bought','liquidation']) if(r[key]!==undefined&&!natural(r[key])) fail()
+    for(const key of ['contact','influence','violation','rumor','grace','bought','liquidation','intelUntil','quietUntil']) if(r[key]!==undefined&&!natural(r[key])) fail()
+    if(r.source!==undefined&&(!natural(r.source?.slot)||r.source.slot>=50||!natural(r.source.until)||p.owned)) fail()
     for(const key of ['incident','study','ally','deal','accord']) if(r[key]!==undefined&&!natural(r[key]?.until)) fail()
-    if(r.incident&&!['fire','accident','water'].includes(r.incident.kind)||r.study&&!fields.includes(r.study.product)||
+    if(r.incident&&!['fire','accident','water','sabotage'].includes(r.incident.kind)||r.study&&!fields.includes(r.study.product)||
        r.ally&&(!peer(r.ally.id)||r.ally.id===p.id)||r.accord&&r.accord.product!==null&&r.accord.product!==siteFor(p).product||
        r.audit!==undefined&&(!natural(r.audit?.due)||typeof r.audit.tip!=='boolean')||
        r.loan!==undefined&&(!natural(r.loan?.due)||!natural(r.loan.amount))) fail()

@@ -100,6 +100,21 @@ Die linke Bauleiste verbindet die Werksübersicht mit Bauland, Hallen, Maschinen
 
 **Feuer, Rohrbrüche und Arbeitsunfälle** kosten Geld und legen die Produktion für ein bis drei Monate still. Wer mitten in der Krise kauft, übernimmt auch den Stillstand. Der Schaden, die Arbeiten am Werk und der voraussichtliche Wiederanlauf bleiben sichtbar.
 
+### „Sie haben das nicht von mir.“
+
+Am Band von Möbel Lehne winkt Friedel Winkel. „Die Prämie fiel dieses Jahr klein aus. Ein Händedruck. Links, weil rechts die Kaffeetasse war.“
+
+Klicke in einem fremden Werk einen Menschen an. **Orange Sprechblasen** zeigen, wer reden würde. Zufriedene Leute verweisen dich schon mal an den Werkschutz. Wer gerade Verluste, Geldnot, gefährliche Arbeitsbedingungen oder Umbauchaos miterlebt, ist eher gesprächsbereit. Über die Werksakte erreichst du die Leute auch auf dem Telefon.
+
+Für **12 M** erfährst du drei Monate lang, wie lange die Vorräte reichen, wie hoch die Schulden sind und welches Übernahmegebot die Direktion gerade akzeptieren würde. Du kannst direkt bieten. Gibt es Hinweise auf Bestechung, Kartellbildung oder Arbeitsschutzverstöße, kannst du im selben Gespräch das Rathaus einschalten.
+
+Für **30 M** lässt sich jemand auf einen Auftrag innerhalb von sechs Monaten ein. Ein grünes Häkchen kennzeichnet diese Person. Der Auftrag kostet extra. Preis und Entdeckungsrisiko stehen schon vor der Bestechung im Fenster.
+
+- **Sabotage** lässt die Auftragsbücher verschwinden. Bis zum übernächsten Monatswechsel ruht die Fertigung. Wer das Werk jetzt übernimmt, kauft den Stillstand mit.
+- **Industriespionage** verschafft dir Kopien abgeschlossener Entwicklungen oder der hier gefertigten Produkte. Die Pläne verkürzen die verbleibende Laborzeit auf ein Viertel, auf volle Monate aufgerundet. Für neue Projekte zahlst du nur ein Viertel der Forschungskosten. Voraussetzungen, Maschinen und bereits bezahlte Rechnungen bleiben bestehen.
+
+Fliegt die Sache auf, steht sie in der Zeitung. Du verlierst 150 M, Ansehen und Vertrauen im Rathaus und bei der Konkurrenz. Mit jedem Skandal steigt das Risiko. Nach einem Auftrag oder einer Enttarnung herrscht dort sechs Monate Funkstille.
+
 ### „Was will denn Fink mit unserer Wiese?“
 
 „Seine Fässer abstellen. Wenn Sie mich fragen, Herr Direktor, zu dem Preis kann er sie auch im Hotel einquartieren.“

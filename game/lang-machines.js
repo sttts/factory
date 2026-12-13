@@ -34,7 +34,6 @@ Mehr Hitze belastet das Personal. Der Engpass begrenzt den Gewinn.|Extra heat st
 Eignung|Suitability|Aptitude|Idoneità|Aptitud|適性|适配度
 Belastung|Workload|Charge|Carico|Carga|負担|工作负荷
 Überstunden|Overtime|Heures supplémentaires|Straordinari|Horas extra|残業|加班
-Gespräch|Talk|Discuter|Colloquio|Hablar|面談|交谈
 Schulen|Train|Former|Forma|Capacitar|研修|培训
 Anheften|Pin window|Épingler la fenêtre|Fissa finestra|Fijar ventana|ウィンドウを固定|固定窗口
 Schnellzugriff|Shortcuts|Raccourcis|Scorciatoie|Accesos rápidos|ショートカット|快捷方式

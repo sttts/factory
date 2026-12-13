@@ -101,10 +101,13 @@ function networkValue(s) {
 }
 
 const plantReviewDays=4
+function plantBidLimit(s,p) {
+  return p.counter||Math.max(1,Math.ceil(remainingPrice(p)*(.978-s.network.reputation/1000)))
+}
 function bidForPlant(s,id,amount) {
   const p=plantAt(s,id)
   if(!p||p.owned||p.offer||!Number.isInteger(amount)||amount<=0||s.money<amount||s.lost) return false
-  const limit=p.counter||Math.max(1,Math.ceil(remainingPrice(p)*(.978-s.network.reputation/1000)))
+  const limit=plantBidLimit(s,p)
   p.offer={amount,limit,reply:s.time+plantReviewDays}
   p.counter=0
   announce(s,siteFor(p).owner+' prüft dein Angebot über '+mark(amount)+'.','info','region')
