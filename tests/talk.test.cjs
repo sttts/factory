@@ -88,3 +88,51 @@ test('corrupt speakers and unknown story IDs are rejected on import',()=>{
     `),/Dateiformat/)
   }
 })
+
+test('a late truck costs receiving lunch, then the same pair discuss the letter and thank the director',()=>{
+  const results=model(`
+    let s=startShift()
+    serveDinner(s,1)
+    s.purchase.arrives+=1
+    s=deserialize(serialize(s))
+    for(let i=0;i<60*20;i++) tick(s)
+    const chat=s.conversations[0]
+    const first=chat.people[chat.voice].serial
+    const a=askWorker(s,employee(s,8),'work')
+    s.time=MONTH
+    monthEnd(s)
+    s=deserialize(serialize(s))
+    const page=s.news[0]
+    const meet=()=>recordTalk(s,employee(s,6),employee(s,5),s.time+10,'door')
+    const letter=meet()
+    sharedBreaks(s,false)
+    const reply=askWorker(s,employee(s,5),'work')
+    s=deserialize(serialize(s))
+    sharedBreaks(s,true)
+    const thanks=meet()
+    const quiet=meet()
+    ;[chat.topic,a.panel,page.postcard,letter.topic,letter.people[letter.voice].serial===first,
+      reply.text.includes('warm'),thanks.topic,thanks.people[thanks.voice].serial===first,
+      !['coldPlate','gateLetter','plateSaved'].includes(quiet.topic),localMailbox(page).includes(asides.paper_gateLetter)]
+  `,['i18n','lang-action-help','lang-satire','windows','satire-ui'])
+  assert.deepEqual([...results],['coldPlate','shift','gateLetter','gateLetter',true,true,'plateSaved',true,true,true])
+})
+
+test('there is no missed meal if the truck is punctual, breaks are staggered or there was no lunch',()=>{
+  const results=model(`
+    const outcomes=[]
+    for(const mode of ['punctual','staggered','noLunch','noWitnesses']) {
+      const s=startShift()
+      if(mode==='staggered') sharedBreaks(s,false)
+      if(mode!=='noLunch') serveDinner(s,0)
+      if(mode!=='punctual') s.purchase.arrives+=1
+      if(mode==='noWitnesses') s.nextMeeting=100
+      for(let i=0;i<60*18;i++) tick(s)
+      s.time=MONTH
+      monthEnd(s)
+      outcomes.push(s.news[0].postcard!=='gateLetter'&&(!s.missedMeal||mode==='noWitnesses'))
+    }
+    outcomes
+  `)
+  assert.deepEqual([...results],[true,true,true,true])
+})

@@ -3,10 +3,35 @@
 // Once a break starts, its topic, speakers and their feelings belong to that moment in the shift.
 const conversationLimit=12
 const conversationPlaces={door:'Am Durchgang',bench:'Auf der Pausenbank',pack:'An den Packtischen',press:'An den Pressen',floor:'In der Halle'}
+
+// Keep the complaint within earshot of the same shift. The paper cannot invent the missed meal.
+function sharedBreaks(s,shared) {
+  s.talks=shared
+  if(!shared&&s.missedMeal&&s.month-s.missedMeal.month<=3) s.missedMeal.resolved??=s.month
+}
+function lunchWitness(s,w) {
+  const miss=s.missedMeal
+  return miss&&s.month-miss.month<=3&&(w.serial===miss.receiver||miss.speakers?.includes(w.serial))
+}
+function gateStory(s,{pair}) {
+  const miss=s.missedMeal
+  if(!miss||s.month-miss.month>3) return
+  if(!miss.speakers) {
+    if(miss.resolved===undefined&&pair.some(w=>w.serial===s.posts[5])) return 'coldPlate'
+    return
+  }
+  if(!pair.every(w=>miss.speakers.includes(w.serial))) return
+  if(miss.resolved!==undefined&&miss.reported!==undefined&&!miss.thanked) return 'plateSaved'
+  if(miss.resolved===undefined&&s.news[0]?.postcard==='gateLetter'&&!miss.read) return 'gateLetter'
+}
+
 // These conversations have their own endings. The paper can continue the story next month.
 const staffStories={
   ...Object.fromEntries(staffLetters.map(key=>[key,s=>s.news[0]?.postcard===key])),
-  ...Object.fromEntries(staffDinners.map(({topic},tier)=>[topic,s=>s.dinner?.month===s.month&&s.dinner.tier===tier])),
+  coldPlate:(s,c)=>gateStory(s,c)==='coldPlate',
+  plateSaved:(s,c)=>gateStory(s,c)==='plateSaved',
+  gateLetter:(s,c)=>gateStory(s,c)==='gateLetter',
+  ...Object.fromEntries(staffDinners.map(({topic},tier)=>[topic,s=>s.dinner?.month===s.month&&s.dinner.tier===tier&&s.missedMeal?.month!==s.month])),
   slides:s=>s.advisorMonth===s.month,
   noTime:s=>s.visits?.refusals&&s.network.plants.some(p=>s.visits.refusals[p.id]!==undefined&&
     p.rival?.deal?.kind==='help'&&!p.rival.deal.declined),
@@ -91,12 +116,20 @@ function recordTalk(s,a,b,until,place) {
   // Make room for lunch and football even if a large works always has news.
   const start=(a.serial+b.trait+id)%smallTalk.length
   const everyday=smallTalk.slice(start).concat(smallTalk.slice(0,start))
-  const topic=freshStory(log,'topic',id%4===0?everyday.concat(topics):topics.concat(everyday))
+  const topic=gateStory(s,context)||freshStory(log,'topic',id%4===0?everyday.concat(topics):topics.concat(everyday))
   const first=people[0].mood===people[1].mood?id%2:Number(people[1].mood<people[0].mood)
   let voice=first,view=null
 
   // Some stories have their own ending. Otherwise let a colleague change the subject.
-  if(topic==='jam') view=people[first].mood>=65?'jamGood':'jamBad'
+  if(topic==='coldPlate') {
+    voice=pair.findIndex(w=>w.serial===s.posts[5])
+    s.missedMeal.speakers=[pair[voice].serial,pair[1-voice].serial]
+    s.missedMeal.reported=s.month
+  } else if(topic==='plateSaved'||topic==='gateLetter') {
+    voice=pair.findIndex(w=>w.serial===s.missedMeal.speakers[0])
+    if(topic==='plateSaved') s.missedMeal.thanked=true
+    else s.missedMeal.read=true
+  } else if(topic==='jam') view=people[first].mood>=65?'jamGood':'jamBad'
   else if(topic==='suggestion') voice=heard
   else if(topic!=='quit'&&topic!=='loyal'&&!Object.hasOwn(staffStories,topic)) {
     const views=pair.map((w,i)=>staffViews(s,w,people[i],true))

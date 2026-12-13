@@ -474,7 +474,7 @@ function act(win,action) {
     case 'autosave': case 'load': restore(readSlot(command==='load'?'manual':'autosave')); break
     case 'boost': p.speed=p.speed===1?1.6:1; break
     case 'compareDoor': compareDoor(); break
-    case 'talks': startComparison(s); s.talks=!s.talks; break
+    case 'talks': startComparison(s); sharedBreaks(s,!s.talks); break
     case 'find': {
       const [u,v]=iso(s.cart.x+.5,s.cart.y+.5,.8)
       following=null

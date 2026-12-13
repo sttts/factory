@@ -49,6 +49,10 @@ function askWorker(s,w,topic,last) {
     const idea=ideas[(previous+1)%ideas.length]
     return {topic,idea}
   }
+  if(topic==='work'&&lunchWitness(s,w)&&trust>=40) {
+    if(s.missedMeal.resolved!==undefined) return reply('Seit die Pausen versetzt sind, löst das Lager die Rampe ab. Der Teller kommt warm an.')
+    return reply('Der Lkw kam nach Küchenschluss. Versetzen Sie die Pausen, dann kann das Lager die Rampe ablösen.','shift')
+  }
   if(w.answerMonth===s.month&&w.heard) return reply('Sie haben sich wirklich darum gekümmert. Das erzähle ich in der Pause.')
   if(trust<30) return reply('Kommt das in meine Akte? Dann läuft alles prima. Ganz prima.')
   const privateLife=['hours','wage','smoke','air','rest']

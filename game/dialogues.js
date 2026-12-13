@@ -139,7 +139,7 @@ const staffDinners=[
   {name:'Hausmannskost',cost:.6,mood:5,topic:'eggs',letter:'yolk'},
   {name:'Direktionsmenü',cost:1.5,mood:9,topic:'linen',letter:'laundry'}
 ]
-const staffLetters=[...staffDinners.map(meal=>meal.letter),'overhead']
+const staffLetters=[...staffDinners.map(meal=>meal.letter),'overhead','gateLetter']
 function dinnerPrice(s,tier) {
   return Math.ceil(staffDinners[tier].cost*s.workers.length)
 }
@@ -150,6 +150,9 @@ function serveDinner(s,tier) {
   book(s,-price,'Werksessen · '+meal.name)
   const serving=s.dinner?.tier===tier?((s.dinner.serving||0)+1)%4:0
   s.dinner={month:s.month,tier,serving}
+
+  // The receiving shift plans lunch around this particular truck's promised arrival.
+  if(s.talks&&s.purchase?.arrives>s.time) s.purchase.lunchDue=s.purchase.arrives
   s.mood=Math.min(100,s.mood+meal.mood)
   return true
 }
@@ -209,7 +212,8 @@ function respondToIncident(s) {
 function staffPostcard(s) {
   const recent=s.news.slice(0,12)
   const candidates=[]
-  if(s.dinner?.month===s.month-1) candidates.push(staffDinners[s.dinner.tier].letter)
+  if(s.missedMeal?.reported===s.month-1&&s.missedMeal.resolved===undefined) candidates.push('gateLetter')
+  if(s.dinner?.month===s.month-1&&s.missedMeal?.month!==s.month-1) candidates.push(staffDinners[s.dinner.tier].letter)
   if(s.advisorMonth===s.month-1) candidates.push('overhead')
   return candidates.find(key=>!recent.some(n=>n.postcard===key))
 }

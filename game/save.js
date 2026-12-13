@@ -251,6 +251,17 @@ function validateState(s,fail) {
   if(s.advisorMonth!==undefined&&!pastMonth(s.advisorMonth)) fail()
   if(s.dinner!==undefined&&(!pastMonth(s.dinner?.month)||!Number.isInteger(s.dinner.tier)||!staffDinners[s.dinner.tier])) fail()
   if(s.dinner?.serving!==undefined&&![0,1,2,3].includes(s.dinner.serving)) fail()
+  if(s.purchase?.lunchDue!==undefined&&!Number.isFinite(s.purchase.lunchDue)) fail()
+  if(s.missedMeal!==undefined) {
+    const m=s.missedMeal
+    const serial=n=>Number.isSafeInteger(n)&&n>=0&&n<s.serial
+    if(!pastMonth(m?.month)||!serial(m.receiver)||
+        m.resolved!==undefined&&!pastMonth(m.resolved)||
+        m.speakers!==undefined&&(!Array.isArray(m.speakers)||m.speakers.length!==2||
+          !m.speakers.every(serial)||m.speakers[0]===m.speakers[1]||!pastMonth(m.reported))||
+        m.reported!==undefined&&!m.speakers||
+        [m.read,m.thanked].some(flag=>flag!==undefined&&flag!==true)) fail()
+  }
   validateBoard(s,fail)
   validateMayor(s,fail)
   validateRail(s,fail)
