@@ -255,6 +255,24 @@ def check(engine):
                 assert 'Thailand' in wire.inner_text()
             assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
 
+        # A reply opens the original printed issue, preserving its figures and heading.
+        js("""()=>{
+          state=startShift(state.identity)
+          for(let m=1;m<=65;m++) {
+            state.month=m
+            state.time=m*MONTH
+            publish(state)
+          }
+          readPaper(state.news.find(n=>n.column?.source!=null).month)
+          updateUI(true)
+        }""")
+        source = paper.locator('[data-action^="deskSource:"]')
+        assert source.evaluate('b=>!!buttonHelp(b)')
+        origin = int(source.get_attribute('data-action').split(':')[1])
+        source.click()
+        assert js('issue') == origin
+        assert paper.locator('[data-column]').get_attribute('data-column') == js('state.news.find(n=>n.month===issue).column.id')
+
         check_trends(page)
         check_applications(page)
         assert not errors, errors[:2]

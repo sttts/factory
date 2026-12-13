@@ -228,6 +228,7 @@ function validateState(s,fail) {
   for(const n of s.news) {
     if(n.postcard!==undefined&&!staffLetters.includes(n.postcard)) fail()
     validateIdentity(n.identity,fail)
+    validateColumn(n,fail)
     validateDraw(n.draw,n.month,fail)
     if(n.town!==undefined&&typeof n.town!=='string') fail()
     if(!Array.isArray(n.stories)||!Number.isInteger(n.month)) fail()

@@ -285,6 +285,9 @@ function act(win,action) {
     case 'tradePress': tradePress(s,p); if(id.startsWith('trade'))win.remove(); break
     case 'threshold': p.threshold=n; break
     case 'care': p.auto=!p.auto; break
+    case 'deskSource':
+      if(s.news.some(item=>item.month===issue&&item.column?.source===n)&&s.news.some(item=>item.month===n)) readPaper(n)
+      break
     case 'older': readPaper(issue-1); break
     case 'newer': readPaper(issue+1); break
     case 'today': readPaper(s.month); break

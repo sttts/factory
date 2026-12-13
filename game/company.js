@@ -589,6 +589,8 @@ function publish(s,completed) {
   boardMonth(s)
   s.milestones??=[]
   const issue=frontPage(s,completed)
+  const column=pressColumn(s)
+  if(column) issue.column=column
   townStory(s,issue)
   lotteryMonth(s,issue)
   appealStory(s,issue)
