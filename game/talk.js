@@ -51,7 +51,7 @@ const breakTopics={
   heat:(s,c)=>c.air.some(a=>a[1]>=sweatLevel),
   safety:(s,c)=>s.closeCalls&&protection(s)<3&&c.pair.some(w=>w.serial===s.endangered),
   press:s=>!finishingLine(s)&&wornPress(s)>=0,
-  money:s=>s.money<0,
+  money:s=>s.money<0&&(s.accounts.length||s.job&&!s.job.spot&&!s.job.internal),
   crisis:s=>s.crisis,
   win:s=>s.month<5&&s.network.holiday==='geliefert',
   deadline:s=>s.network.holiday==='offen',
@@ -347,7 +347,7 @@ employeeStory('noticePin answeredNote noSignature','Employee whose request was m
 employeeStory('carbonCopy thirdMonth','Employee whose request was ignored and colleague',(w,s)=>recentReview(w,s,false))
 employeeStory('firstStep newBadge apprenticeBook proudLetter','Newly promoted employee and colleague',(w,s)=>s.month-w.advancement?.month<3)
 payScene('motion quorum chalkVote minuteBook',s=>s.union)
-payScene('redColumn shortPencil',breakTopics.money)
+payScene('redColumn shortPencil',s=>s.money<0)
 payScene('chairCount shareholderTea',breakTopics.shares)
 payScene('newLetterhead twoGates',breakTopics.expansion)
 employeeStory('trialDay samePhoto freshStart','Former applicant and colleague',w=>!!w.application)

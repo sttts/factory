@@ -18,7 +18,10 @@ test('each person has three lines and each independent exchange has at least two
     else assert.ok(row.lines.length>=4&&row.lines.length%2===0,row.id)
     for(const text of row.lines) assert.ok(text.length===7&&text.every(line=>line.trim()),row.id)
   }
-  for(let i=0;i<7;i++) assert.equal(new Set(talks.map(r=>r.lines.map(text=>text[i]).join('|'))).size,talks.length)
+  for(let i=0;i<7;i++) {
+    for(const line of [0,-1]) assert.equal(new Set(talks.map(r=>r.lines.at(line)[i])).size,talks.length)
+    assert.equal(new Set(talks.map(r=>r.lines.map(text=>text[i]).join('|'))).size,talks.length)
+  }
 })
 
 test('the same people recognise a repair after a reload and the original witness answers direct questions',()=>{
