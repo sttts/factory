@@ -99,6 +99,47 @@ def check(engine):
             meadowAnimals=animals
         }""")
 
+        # Watch the new wildlife in the real world queue. Each group has its own time and parcel.
+        js("""()=>{
+            const s=state=startShift(state.identity),seed=s.seed
+            const original=[redDeer,woollySheep,hillShepherd,yardProwler,hedgehog,swallows]
+            let seen
+            const record=i=>(...args)=>{
+                const key=i===0?(args[3]?'stag':args[4]?'fawn':'doe'):
+                    i===3?(args[3]?'marten':'cat'):['','sheep','shepherd','','hedgehog','birds'][i]
+                if(i!==5||args[3]&&inDistrictView(args[0],args[1],575)) {
+                    const {e,f}=ctx.getTransform()
+                    ;(seen[key]??=[]).push([e,f])
+                }
+                original[i](...args)
+            }
+            ;[redDeer,woollySheep,hillShepherd,yardProwler,hedgehog,swallows]=original.map((_,i)=>record(i))
+            function watch(i,t) {
+                const [x,y,w,d]=plots[i]
+                focusMap(...iso(x+w/2,y+d/2,.7),2.6,false)
+                seen={}
+                s.time=t/secondsPerDay
+                render(s)
+                return seen
+            }
+            try {
+                for(const [i,t,kind] of [[7,8,'stag'],[7,8,'fawn'],[7,8,'doe'],[4,4,'sheep'],[4,4,'shepherd'],
+                                         [0,1,'cat'],[3,56,'hedgehog'],[8,57,'marten']]) {
+                    const before=watch(i,t)[kind],after=watch(i,t+.7)[kind]
+                    if(!before||!after||String(before)===String(after)) throw Error('Stationary or absent '+kind)
+                    if(String(watch(i,t)[kind])!==String(before)) throw Error('Wildlife moved while paused')
+                }
+                if(!watch(0,1).birds||watch(0,60).birds||watch(4,60).shepherd||watch(3,1).hedgehog||watch(8,1).marten)
+                    throw Error('Wrong shift')
+                if(meadowDepth(-8,3)>=depthAt(-5,6)) throw Error('Sheep on top of lime tree')
+                s.parcels.push(4)
+                if(watch(4,1).shepherd) throw Error('Shepherd still grazing on purchased land')
+                if(s.seed!==seed) throw Error('Wildlife changed the economic random stream')
+            } finally {
+                ;[redDeer,woollySheep,hillShepherd,yardProwler,hedgehog,swallows]=original
+            }
+        }""")
+
         # An appeal opens from the notification and also from the closed pond itself.
         js("""()=>{
             const s=state=startShift(state.identity)

@@ -169,6 +169,11 @@ function wildBoar(t,pace,young) {
   })
 }
 
+// Western pastures and the two lime trees in front of them share the factory's rear layer.
+function meadowDepth(x,y) {
+  return x< -6&&plotAt(x,y)!==-1?depthAt(-6,y)+x+6:depthAt(x,y)
+}
+
 // Move in tile space, including each animal's depth and ground shadow. A pause freezes the whole family.
 function meadowAnimals(x,y,t,boars,enqueue) {
   if(!inDistrictView(x,y,193)||camera.scale<.29) return
@@ -183,7 +188,7 @@ function meadowAnimals(x,y,t,boars,enqueue) {
     const a=x+dir*(travel-.5)*(boars&&i?1.67:2.65)
     const b=y+(i===1?.67:i===2?-.74:0)+.15*dir*Math.sin(travel*Math.PI)
     const size=boars?(i?.57:.94):i?.72:.88
-    enqueue(depthAt(a,b),()=>at(a,b,0,()=>{
+    enqueue(meadowDepth(a,b),()=>at(a,b,0,()=>{
       oval(1,1,size*(boars?25:13),size*(boars?9:5),'#36232a55',null)
       if(!boars) ctx.translate(0,-leap*13)
       ctx.scale(dir*size,size)
@@ -199,6 +204,9 @@ function drawCountryside(s,enqueue,sky) {
   const t=motionTime(s),season=sky.season
   const lots=activeLots(s),clear=natureClearings(s,lots)
   if(inDistrictView(...bathingPond,345)) drawBathingPond(s,...bathingPond,t,sky,enqueue)
+  const day=Math.max(0,Math.min(1,(.5-sky.night)*4,(.66-sky.shower)*6))
+  swallows(2.4,-1.7,t,day,enqueue)
+  swallows(...bathingPond,t+8,day,enqueue)
 
   // Each parcel keeps its existing harvestable trees. Wildflowers and animals give way at purchase.
   const survey=building==='plot'||toolView?.key==='district'
@@ -207,6 +215,8 @@ function drawCountryside(s,enqueue,sky) {
     if(s.parcels.includes(i)||!inDistrictView(x+w/2,y+d/2,240)) continue
     meadowTuft(x+1.35,y+1.48,season,i%3)
     meadowTuft(x+w-1.42,y+d-1.33,season,(i+1)%3)
+    const visit=fieldVisitors[i]
+    if(visit) meadowVisitors(x+w/2+(visit.dx||0),y+d/2+(visit.dy||0),t+3*i,visit.kind,sky,enqueue)
     if(i===1||i===5||i===6||i===9) meadowAnimals(x+w/2,y+d*(i===1?.33:.5),t+3*i,i===1||i===9,enqueue)
   }
   for(const lot of lots) {
@@ -236,5 +246,6 @@ function drawCountryside(s,enqueue,sky) {
     if(!inDistrictView(a,b,187)||!openMeadow(clear,a,b,2.38)) continue
     meadowTuft(a-.86,b+1.12,season,n%3)
     if(n%2===0) meadowAnimals(a,b,t+random()*31,n>=5,enqueue)
+    else meadowVisitors(a,b,t+random()*31,groveVisitors[(n-1)/2],sky,enqueue)
   }
 }
