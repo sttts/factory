@@ -185,9 +185,12 @@ function railPallet(x,y,z,id) {
   })
 }
 
+// Use the same timestamp on both sides of the transfer. Reconstructing it from the
+// fractional animation phase can duplicate or lose the pallet for a single frame.
+const railPickupTime=i=>railRun+(i+.3)*railCycle
+
 function railWagon(t,x,i,era) {
-  const loaded=i>=t.unloaded&&!(i===t.unloaded&&t.elapsed>=railRun+(i+.3)*railCycle)
-  const load=loaded?t.product:null
+  const load=t.elapsed<railPickupTime(i)?t.product:null
   at(x,railY,0,()=>{
     wagonRunningGear((x-railStop)/.225)
     cached('rail-car-'+[era,i,load].join('-'),-125,-135,250,202,()=>wagonBody(era,i,load),2)
@@ -295,7 +298,7 @@ function railHoist(t,enqueue,depth,era) {
   const x=railStop-railPitch*(1+(i?i-1+ease(0,.22):0)*(1-home))
   const travel=2.35*(ease(.46,.64)-ease(.9,1))
   const z=2.05-1.25*(ease(.2,.3)-ease(.3,.46))-1.43*(ease(.64,railDrop)-ease(railDrop,.9))
-  const carrying=t&&p>=.3&&p<railDrop
+  const carrying=t&&t.unloaded===i&&t.elapsed>=railPickupTime(i)
   const rig=era>=2?['#a4f3e8','#39a9b0','#256b77']:gold
   const height=t&&t.product>2?.91:.66
 

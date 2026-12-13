@@ -1,0 +1,95 @@
+"""Check period sprites and cargo handovers in the packed game at two zoom levels."""
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(locale='de-DE')
+        page.goto(game.as_uri())
+        found_company(page)
+        page.evaluate("setSpeed(0);setHints('off')")
+        page.wait_for_function('Object.values(assets).every(img=>img.naturalWidth)')
+        page.evaluate("""() => {
+            const previous=ctx,pallet=railPallet,s=startShift()
+            const canvas=document.createElement('canvas')
+            canvas.width=700
+            canvas.height=510
+            setup(canvas.getContext('2d'))
+            const t={elapsed:1,unloaded:0,cars:3,product:0}
+            try {
+                // A sealed batch changes hands exactly once, including on an exact tick boundary.
+                for(let i=0;i<t.cars;i++) {
+                    const pickup=railRun+(i+.3)*railCycle
+                    const drop=railRun+(i+railDrop)*railCycle
+                    for(const elapsed of [pickup-.01,pickup,drop-.01,drop]) {
+                        const owners=[]
+                        layers.clear()
+                        Object.assign(t,{elapsed,unloaded:elapsed<drop?i:i+1})
+                        railPallet=()=>owners.push('wagon')
+                        railWagon(t,0,i,0)
+                        railPallet=()=>owners.push('hoist')
+                        railHoist(t,(_,paint)=>paint(),0,0)
+                        if(t.unloaded>i) owners.push('platform')
+                        if(owners.length!==1) throw Error('Batch '+i+' at '+elapsed+' held by '+owners)
+                    }
+                }
+                railPallet=pallet
+                Object.assign(t,{elapsed:1,unloaded:0})
+                s.water.dock=true
+                for(const zoom of [.6,1.7]) {
+                    const frame=draw=>{
+                        ctx.resetTransform()
+                        ctx.clearRect(0,0,canvas.width,canvas.height)
+                        ctx.translate(350,348)
+                        ctx.scale(zoom,zoom)
+                        draw()
+                        return canvas.toDataURL()
+                    }
+                    const unique=(label,frames)=>{
+                        if(new Set(frames).size!==frames.length) throw Error('Duplicate '+label+' at '+zoom)
+                    }
+                    const years=[1955,1977,1998,2025]
+                    const captures={}
+                    const wagon=()=>at(0,-railY,0,()=>railWagon(t,0,0,shopEra(s)))
+                    for(const year of years) {
+                        s.month=releaseMonth(year)
+                        const cart=(angle,load)=>{
+                            s.lift.load=load
+                            return frame(()=>forklift(s,{x:0,y:0,d:1,angle,gear:load?1:-1,reach:.24,steer:.12}))
+                        }
+                        const views=[0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4)
+                        unique('forklift and cargo',views.flatMap(a=>[cart(a,0),cart(a,5)]))
+                        const samples={
+                            wagon:frame(wagon),
+                            forklift:cart(0,5),
+                            port:frame(()=>{ctx.scale(.7,.7);latticeCrane(2,0,0,false,shopEra(s))}),
+                            dock:frame(()=>at(4.7,-26,0,()=>dockConstruction(s))),
+                            cyclist:frame(()=>cyclist(1,year))
+                        }
+                        for(const [key,value] of Object.entries(samples)) (captures[key]??=[]).push(value)
+                    }
+                    for(const [label,images] of Object.entries(captures)) unique(label,images)
+                    unique('wagon contents',[0,2,3,4].map(product=>{
+                        t.product=product
+                        return frame(wagon)
+                    }))
+                    t.product=0
+                }
+            } finally {railPallet=pallet;setup(previous)}
+        }""")
+        print(engine.name, 'transport eras, turning forklift and cargo transfer OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)
+        check(pw.firefox)
