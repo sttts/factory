@@ -19,7 +19,8 @@ body.planning header { filter:saturate(.6) }
 #catalogue .categories { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding-top:5px }
 #catalogue .categories button { min-width:0; flex-direction:column; gap:1px; min-height:46px; font-size:11px; line-height:1.04; padding:3px 1px }
 #catalogue .categories svg { height:26px; width:32px }
-#catalogue .categories span { max-width:100%; hyphens:auto }
+#catalogue .categories span { max-width:100%; hyphens:auto; text-wrap:balance }
+html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spacing:-.25px }
 #catalogue .categories [aria-pressed=true] { background:#98d7fd; box-shadow:inset 0 0 0 2px #1468ac,inset 0 4px 5px #2475aa73 }
 #catalogue button:focus-visible,#planner button:focus-visible { outline:3px solid #04686a; outline-offset:0 }
 #catalogue [data-prerequisite] { background:linear-gradient(#dbf5ff,#92cdfb) }
@@ -94,8 +95,10 @@ body.planning header { filter:saturate(.6) }
 .networks button:nth-child(2) { border-bottom-color:#287eaa }
 .networks button:nth-child(3) { border-bottom-color:#46824e }
 
-@media(max-width:520px) {
+@media(max-width:354px) {
   #catalogue .categories span { display:none }
+}
+@media(max-width:520px) {
   #catalogue .categories button { min-height:42px }
   #catalogue:not(.folded) { max-height:calc(54% - 71px) }
   .planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { max-height:calc(100% - 122px) }

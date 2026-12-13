@@ -32,6 +32,7 @@ function dialogIntent(btn,kind) {
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
   if(cmd==='shares'&&+arg<0) return 'danger'
+  if(cmd==='overlay'&&kind!=='overlays') return 'view'
   if(confirmations.has(cmd)||confirmations.has(action)) return 'accept'
   if(refusals.has(cmd)||refusals.has(action)) return 'decline'
   if(riskyActions.has(cmd)||riskyActions.has(action)) return 'danger'

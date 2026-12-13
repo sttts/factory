@@ -30,6 +30,7 @@ function validateIdentity(identity,fail) {
 function serialize(s,session) {
   // Original fixtures were implicit in the first two editions.
   const snapshot={...s,doors:Array.from(s.doors)}
+  recordEarlierFirsts(snapshot)
   if(JSON.stringify(s.fittings)===JSON.stringify(originalFurniture(s.eastGate))) delete snapshot.fittings
   return JSON.stringify({format:'factory',version:saveVersion,state:snapshot,session})
 }

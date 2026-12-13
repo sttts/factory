@@ -56,7 +56,7 @@
   box-shadow:2px 3px #14283b66,inset 0 0 0 1px #fffaf1;
 }
 #layerMenu .title { position:sticky; top:0; z-index:1; margin:0 -6px 5px }
-#layerMenu .title button { width:36px; min-height:32px }
+#layerMenu .title button { width:36px; min-height:32px; font-size:20px }
 #layerMenu .layer-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px }
 #layerMenu [data-filters] { margin-top:5px; padding-top:5px; border-top:1px solid #aa8d60 }
 #layerMenu [data-filters=conditions] { grid-template-columns:repeat(3,minmax(0,1fr)) }

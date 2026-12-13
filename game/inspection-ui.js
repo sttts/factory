@@ -181,7 +181,8 @@ function viewAdvice(s,mode) {
   }
 }
 function suggestedView(s) {
-  const modes={'Gewerbeaufsicht':'Gefahren','Qualitätsaudit':'Wartung','Umweltamt':'Abluft'}
+  const modes={'Gewerbeaufsicht':'Gefahren','Qualitätsaudit':'Wartung','Umweltamt':'Abluft',
+    'Wasserbehörde':s.water.last.dirt>waterLimits(year(s)).dirt?'drain':'water'}
   const faults=problems(s)
   const urgent=s.checks.find(c=>modes[c.authority]&&faults[c.authority])
   if(urgent) return modes[urgent.authority]
@@ -226,7 +227,7 @@ function focusInspection(s,mode,keepPanel=false) {
 // Choosing a remedy acknowledges the deadline but never removes the actual finding.
 function inspectionAction(s,command,arg,win) {
   if(command==='overlay'&&mapModes.includes(arg)) {
-    if(win.dataset.kind==='worker') {
+    if(win.dataset.kind!=='overlays') {
       overlay=arg
       openPanel('overlays')
       focusInspection(s,arg,true)

@@ -336,16 +336,16 @@ function installPlanner() {
     if(!b) return
     const {edit,category,plan,prerequisite,tech}=b.dataset
     if(prerequisite) return visitFromPlan(prerequisite,tech)
-    if(category) return showCategory(category)
+    if(category) return showCategory(category,e.detail>0)
     if(edit==='palette') floorPlan.catalogue=!floorPlan.catalogue
-    else if(edit==='matrix') return showCategory('all')
+    else if(edit==='matrix') return showCategory('all',e.detail>0)
     else if(edit) planFixed(edit)
     else if(plan) beginConstruction(plan)
     updateUI(true)
   }
 }
 
-function showCategory(category) {
+function showCategory(category,pointer) {
   floorPlan.catalogue=true
   floorPlan.category=category
   if(camera.width<800&&camera.height>camera.width) floorPlan.folded=true
@@ -353,6 +353,13 @@ function showCategory(category) {
   const box=$('#catalogue')
   box.scrollTop=0
   box.querySelector(category==='all'?'[data-edit=matrix]':'[data-category="'+category+'"]').focus({preventScroll:true})
+
+  // Keep the first row of parts in reach on a short phone. Keyboard users keep their category in view.
+  const tile=box.querySelector('.matrix button')
+  const header=box.querySelector('[data-edit=palette]')
+  if(pointer&&tile&&tile.offsetTop+tile.offsetHeight>box.clientHeight) {
+    box.scrollTop=tile.offsetTop-header.offsetHeight-8
+  }
 }
 
 // A valid quote and a repair prompt are mutually exclusive in the planner.
@@ -397,7 +404,7 @@ function planCatalogue(site) {
   const {catalogue:visible,category,result}=floorPlan
   const budget=state.money-result.cost
   box.classList.toggle('folded',!visible)
-  const key=[visible,language,category,budget,!!site.rail,hasDock(site)].join('/')
+  const key=[visible,language,category,budget,!!site.rail,hasDock(site),camera.height<460].join('/')
 
   // Time and research are frozen for one draft, but may have changed since the previous one.
   if(floorPlan.catalogueKey!==key) {
@@ -409,7 +416,8 @@ function planCatalogue(site) {
       '<button data-edit="matrix" aria-label="'+tr('Alle Teile')+'" aria-pressed="'+(category==='all')+'">'+toolMark('plan')+'<span>'+tr('Alle Teile')+'</span></button></div>':''
     const tiles=visible?types.filter(type=>listedForConstruction(site,type)).map(type=>planTile(site,type,budget)):[]
     const scroll=box.scrollTop
-    box.innerHTML=planControl('palette','Bauteile')+title+(visible?planShortcuts(site,category):'')+
+    const heading=visible&&camera.height<460&&categoryLabels[category]||'Bauteile'
+    box.innerHTML=planControl('palette',heading)+title+(visible?planShortcuts(site,category):'')+
       (tiles.length?'<div class="matrix">'+tiles.join('')+'</div>':'')
     box.querySelector('[data-edit=palette]').setAttribute('aria-expanded',visible)
     if(tiles.length) drawBuildSamples(box,site)
