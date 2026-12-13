@@ -4,9 +4,24 @@ The most useful decision in the first two minutes is still what to do about the 
 
 ## Finding a plant
 
-Open **Surroundings → Group overview → Plants**. The first entry is the main plant. **Locate plant** keeps the report visible. Open **Acquisition targets** and select **Negotiate** to go straight to the amount. Return to the same map, list and scroll position. A Market search for “Blech” stayed intact underneath the atlas in the desktop and phone playthroughs.
+Open **Surroundings** to locate headquarters or scroll down to owned plants and neighbours. Select **Group overview** for the **Plants** tab. Its first entry is the main plant. **Locate plant** keeps the report visible. Open **Acquisition targets** and select **Negotiate** to go straight to the amount. Return to the same map, list and scroll position. A Market search for “Blech” stayed intact underneath the atlas in the desktop and phone playthroughs.
 
 [Group overview](../art/03-spiel/plants.webp) · [Bid](../art/03-spiel/bid.webp)
+
+### What a returning player can reach
+
+The route check opened all 70 registered windows in the packaged game in Chromium, Firefox and touch-enabled WebKit. It reached 65 through controls or map objects and exercised six event variants, including an inspection that can also be opened from Accounts. The event checks prepared the conditions for winter, an inspection, a boycott, a briefing, a lost company and recovery of a newer save. The game menu, founding register, about screen, imprint and mandatory decision dialog were exercised separately.
+
+The extra Chromium pass followed 169 distinct links by activating enabled buttons in prepared parent windows. This catches stale destinations. The map and touch trials separately check what a player can actually hit. Reproduce both checks with `python tests/dialog-routes.py --all --links` after packaging.
+
+| Player intent | What we observed |
+| --- | --- |
+| Find a plant and make an offer | The atlas preserves the search behind it. The group report now has 129 px of space on a 568 × 320 screen, up from 16 px. Its first plant action is visible. Players looking for a single Plants button may miss the atlas entry. |
+| Find a bench and try a layout | Searching for “Pausenbank” opens an unpaid construction plan. Backing out restores the query and balance. |
+| Inspect the first press | The welcome leaves the press reachable on desktop with larger text. On a short landscape phone dismiss the introduction to see the whole line. Leaving the workshop for a map destination defers the automatic welcome. |
+| Return from a map action | A parked sports car opens the collection. A trip through construction and the atlas returns to the research window. |
+
+Two details remain easy to miss. The star in the header leads to the current goal, while the star beside zoom leads to favourites. The crate in the orders strip opens shortcuts and the rest of the same tile opens the order list.
 
 ## The first fifteen minutes
 
