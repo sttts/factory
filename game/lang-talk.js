@@ -13,12 +13,12 @@ Hat er sich vorgestellt?|Did it introduce itself?|Il s’est présenté ?|Si è 
 Hinten steht „Bitte durchlassen“.|Says “Let me through” on the back.|Derrière, y a écrit « Laissez passer ».|Dietro dice « Fatemi passare ».|Detrás pone «Dejen pasar».|後ろに「通して」って。|后面写着“请让路”。
 Vorne steht einer mit rotem Kopf.|And a red face up front.|Et devant, une tête toute rouge.|E davanti c’è una faccia paonazza.|Y delante hay una cara colorada.|前の人、顔が真っ赤だよ。|前面那位脸都红了。
 Hier müsste eine zweite Tür hin.|We need another door right here.|Faudrait une deuxième porte ici.|Qui ci vorrebbe un’altra porta.|Aquí hace falta otra puerta.|ここにもう一つ扉が欲しいね。|这儿该再开道门。
-Oder wir gehen mal beiseite.|Or we could move over.|Ou on pourrait se pousser.|O potremmo spostarci noi.|O podríamos apartarnos.|僕らがどけば？|要不咱俩先让让？
+Oder wir gehen mal beiseite.|Or we could move over.|Ou on pourrait se pousser.|O potremmo spostarci noi.|O podríamos apartarnos.|こっちがどけばいいんじゃない？|要不咱俩先让让？
 `)
 
 shopScene('deadline',`
 Was kriegen wir zu Weihnachten?|What are we getting for Christmas?|On aura quoi à Noël ?|Cosa ci danno a Natale?|¿Qué nos dan por Navidad?|クリスマス、何がもらえる？|圣诞节咱能拿到啥？
-Krümel zahlt für die ersten 24 extra.|Krümel pays extra for the first 24.|Krümel paie un bonus pour les 24 premières.|Krümel paga un extra per le prime 24.|Krümel paga un extra por las primeras 24.|最初の24個にクルーメルからおまけが出る。|克吕梅尔给头24件加钱。
+Krümel zahlt für die ersten 24 extra.|Krümel pays extra for the first 24.|Krümel paie un bonus pour les 24 premières.|Krümel paga un extra per le prime 24.|Krümel paga un extra por las primeras 24.|最初の24個にはクリューメルからおまけが出る。|克吕梅尔给头24件加钱。
 Und wenn die auf dem Tisch liegen?|Even if they’re on the table?|Même si elles restent sur la table ?|Anche se restano sul tavolo?|¿Aunque sigan en la mesa?|作業台の上でも？|在桌上也算？
 Im Laster! Bis Ende Dezember!|On the truck! By the end of December!|Dans le camion ! Avant fin décembre !|Sul camion! Entro dicembre!|¡En el camión! ¡Antes de fin de año!|トラックに積んで年内だよ！|得在十二月底前装上车！
 `)
@@ -38,21 +38,21 @@ Der tägliche Sprachkurs?|Your daily language lesson?|Ton cours de langue quotid
 `)
 
 shopScene('seat',`
-Rutsch mal. Das hier ist mein Platz.|Budge up. That’s my seat.|Pousse-toi, c’est ma place.|Spostati, è il mio posto.|Haz sitio, ese es mi asiento.|詰めて。そこ、僕の席。|挪挪，这是我的座。
+Rutsch mal. Das hier ist mein Platz.|Budge up. That’s my seat.|Pousse-toi, c’est ma place.|Spostati, è il mio posto.|Haz sitio, ese es mi asiento.|ちょっと詰めて。そこ、私の席。|挪挪，这是我的座。
 Steht dein Name drauf?|Got your name on it?|Y a ton nom dessus ?|C’è scritto il tuo nome?|¿Lleva tu nombre?|名前でも書いてある？|写你名字了？
 Noch nicht. Hast du einen Nagel?|Not yet. Got a nail?|Pas encore. T’as un clou ?|Non ancora. Hai un chiodo?|Aún no. ¿Tienes un clavo?|まだ。釘持ってる？|还没。你有钉子吗？
 Kaum haben wir ’ne Bank …|We’ve only just got the bench…|On vient à peine d’avoir un banc…|Abbiamo appena avuto una panca…|Si acabamos de estrenar el banco…|せっかくベンチができたのに…|这长椅才刚装上啊……
 `)
 
 shopScene('stool',`
-Wo ist mein Stuhl hin?|Where did my chair go?|Où est passée ma chaise ?|Dov’è finita la mia sedia?|¿Y mi silla?|僕の椅子は？|我的椅子呢？
+Wo ist mein Stuhl hin?|Where did my chair go?|Où est passée ma chaise ?|Dov’è finita la mia sedia?|¿Y mi silla?|私の椅子、どこ行った？|我的椅子呢？
 Mit der Spedition nach Bremen.|Shipped out to Bremen.|Partie par camion à Brême.|Sul camion per Brema.|Rumbo a Bremen en camión.|トラックでブレーメンへ。|运到不来梅去了。
-Ich saß doch nur auf der Kiste!|I was only sitting on that crate!|Je m’étais juste assis sur la caisse !|Mi ero solo seduto sulla cassa!|¡Solo me senté en esa caja!|あの箱に座ってただけだよ！|我就坐了会儿那只箱子！
+Ich saß doch nur auf der Kiste!|I was only sitting on that crate!|Mais je me servais juste de cette caisse pour m’asseoir !|Ma quella cassa mi serviva solo per sedermi!|¡Solo me senté en esa caja!|あの箱に座ってただけだよ！|我就坐了会儿那只箱子！
 Beantrag eine Bank. Ohne Adresse.|Ask for a bench. No shipping label.|Demande un banc. Sans adresse.|Chiedi una panca. Senza indirizzo.|Pide un banco. Sin dirección.|ベンチを頼みな。宛先なしで。|申请条长椅吧。别写收件人。
 `)
 
 shopScene('overtime',`
-Meine Kleine sagt jetzt Sie zu mir.|My little girl calls me sir now.|Ma petite me dit vous, maintenant.|Mia figlia mi dà del Lei, ormai.|Mi niña ya me trata de usted.|うちの子が僕に敬語を使うんだ。|闺女现在管我叫“您”了。
+Meine Kleine sagt jetzt Sie zu mir.|My little girl greets me like a visitor now.|Ma petite me dit vous, maintenant.|Mia figlia mi dà del Lei, ormai.|Mi niña ya me trata de usted.|うちの娘、最近は家でも敬語で話しかけてくるんだ。|闺女现在管我叫“您”了。
 Wie kommt’s denn dazu?|How come?|Comment ça se fait ?|Come mai?|¿Y eso?|どうして？|怎么回事？
 Ich komm immer nach dem Sandmann.|I get home well past bedtime.|Je rentre après son coucher.|Rientro quando dorme già.|Llego cuando ya está dormida.|帰る頃には寝てるからね。|我到家时她早睡了。
 Dann komm ich mit zum Meister.|I’ll come see the foreman with you.|Je viens voir le chef d’équipe avec toi.|Vengo con te dal caporeparto.|Te acompaño a hablar con el encargado.|一緒に班長に話そう。|我陪你去找班长。
@@ -91,7 +91,7 @@ Die Absaugung muss an den Kamin.|Hook the extractor to the chimney.|Faut relier 
 `)
 
 shopScene('heat',`
-Fass mal mein Pausenbrot an.|Feel my sandwich.|Touche un peu mon casse-croûte.|Tocca il mio panino.|Toca mi bocadillo.|僕のパン、触ってみて。|摸摸我的三明治。
+Fass mal mein Pausenbrot an.|Feel my sandwich.|Touche un peu mon casse-croûte.|Tocca il mio panino.|Toca mi bocadillo.|このパン、ちょっと触ってみて。|摸摸我的三明治。
 Schön knusprig.|Nice and crisp.|Bien croustillant.|Bello croccante.|Bien crujiente.|カリカリだ。|真脆。
 Heute früh war das Butter.|That was butter this morning.|Ce matin, c’était du beurre.|Stamattina era burro.|Esta mañana era mantequilla.|朝はバターだったんだ。|早上那还是黄油。
 Dreh das Tempo runter, bitte.|Slow the machines down, please.|Ralentis les machines, s’il te plaît.|Rallenta le macchine, per favore.|Baja el ritmo, por favor.|機械の速度、落としてくれ。|求你把机器调慢点吧。
@@ -99,7 +99,7 @@ Dreh das Tempo runter, bitte.|Slow the machines down, please.|Ralentis les machi
 
 shopScene('safety',`
 Siehst du die Spur auf meinem Schuh?|See that mark on my shoe?|Tu vois la trace sur ma chaussure ?|Vedi il segno sulla mia scarpa?|¿Ves la marca en mi zapato?|靴のこの跡、見える？|看见我鞋上这道印了吗？
-Vom Stapler?!|The forklift?!|Le chariot élévateur ?!|Il muletto?!|¿De la carretilla?!|フォークリフトかい？！|叉车压的？！
+Vom Stapler?!|The forklift?!|Le chariot élévateur ?!|Il muletto?!|¡¿De la carretilla?!|フォークリフトかい？！|叉车压的？！
 Vom Absatz beim Zurückspringen.|My heel, jumping out of the way.|Mon talon quand j’ai sauté en arrière.|Il tacco, saltando indietro.|Del tacón al saltar hacia atrás.|飛びのいた時のかかとさ。|往后跳时自己鞋跟蹭的。
 Drei Zaunfelder am Stück. Bitte.|Three fence sections in a row. Please.|Trois barrières d’affilée. Pitié.|Tre tratti di recinzione di fila. Vi prego.|Tres tramos de valla seguidos. Por favor.|柵を三つつなげてくれよ。|拜托，连着装三段护栏吧。
 `)
@@ -110,14 +110,14 @@ Wozu denn das?|What for?|Pour quoi faire ?|A che serve?|¿Para qué?|なんで�
 Die Presse antwortet.|The press answers back.|La presse répond.|La pressa risponde.|La prensa contesta.|プレス機が返事するよ。|冲床会答话。
 Die müsste mal gewartet werden.|It could use a service.|Faudrait la réviser.|Ci vuole una revisione.|Le hace falta una revisión.|そろそろ整備だね。|真该检修了。
 Warte. Da kommt noch was.|Wait. There’s more.|Attends. Elle continue.|Aspetta. C’è dell’altro.|Espera. Hay más.|待って。まだ続きが。|等会儿，还有话呢。
-Das war meine Brotdose.|That was my lunch tin.|Ça, c’était ma gamelle.|Era la mia gavetta.|Era mi fiambrera.|今のは僕の弁当箱だよ。|那是我的饭盒。
+Das war meine Brotdose.|That was my lunch tin.|Ça, c’était ma gamelle.|Era la mia gavetta.|Era mi fiambrera.|今のはこっちの弁当箱だよ。|那是我的饭盒。
 `)
 
 shopScene('money',`
 Die Kasse ist im Minus.|We’re in the red.|La caisse est dans le rouge.|Siamo in rosso.|Estamos en números rojos.|金庫が赤字だって。|账上是负数了。
 Und der Kunde?|What about the customer?|Et le client ?|E il cliente?|¿Y el cliente?|お客さんは？|客户呢？
 Der hat ein Zahlungsziel.|He gets time to pay.|Il a un délai de paiement.|Ha una scadenza per pagare.|Tiene un plazo para pagar.|支払いに猶予がある。|人家有账期。
-Ich auch. Die Miete. Montag.|So do I. Rent. Monday.|Moi aussi. Le loyer. Lundi.|Anch’io. Affitto. Lunedì.|Yo también. Alquiler. Lunes.|僕にもある。家賃。月曜だ。|我也有。房租。周一交。
+Ich auch. Die Miete. Montag.|So do I. Rent. Monday.|Moi aussi. Le loyer. Lundi.|Anch’io. Affitto. Lunedì.|Yo también. Alquiler. Lunes.|こっちにもある。月曜に家賃だ。|我也有。房租。周一交。
 `)
 
 shopScene('crisis',`
@@ -152,8 +152,8 @@ Deshalb wird er immer wilder.|That’s why he’s getting so frantic.|D’où to
 
 shopScene('lab',`
 Im Labor wird wieder geforscht.|The lab’s at it again.|Le labo cherche encore.|Al laboratorio si studia di nuovo.|El laboratorio investiga otra vez.|研究室がまた動き出した。|实验室又开始搞研究了。
-Diesmal mit uns oder über uns?|With us this time, or on us?|Avec nous ou sur nous ?|Con noi o su di noi?|¿Con nosotros o sobre nosotros?|一緒に？ それとも僕らを？|这次是跟咱们研究，还是研究咱们？
-Sie wollen meinen alten Handschuh.|They want my old glove.|Ils veulent mon vieux gant.|Vogliono il mio vecchio guanto.|Quieren mi guante viejo.|僕の古い手袋が欲しいって。|他们要我那只旧手套。
+Diesmal mit uns oder über uns?|With us this time, or on us?|Avec nous ou sur nous ?|Con noi o su di noi?|¿Con nosotros o sobre nosotros?|一緒に研究するの？　それとも私たちが研究対象？|这次是跟咱们研究，还是研究咱们？
+Sie wollen meinen alten Handschuh.|They want my old glove.|Ils veulent mon vieux gant.|Vogliono il mio vecchio guanto.|Quieren mi guante viejo.|私の古い手袋が欲しいんだって。|他们要我那只旧手套。
 Gib ihnen den mit den fünf Fingern.|Give them the one with five fingers.|Donne-leur celui à cinq doigts.|Dagli quello con cinque dita.|Dales el de cinco dedos.|指が五本ある方を渡しな。|把五根指头都在的那只给他们。
 `)
 
@@ -166,7 +166,7 @@ Dann fang mit dem Pausenplan an.|Start with the break rota.|Commence par le plan
 
 shopScene('expansion',`
 Jetzt gehört uns noch ein Werk.|We own another factory now.|On a une autre usine, maintenant.|Adesso abbiamo un’altra fabbrica.|Ahora tenemos otra fábrica.|うちに工場が増えたよ。|咱们又多了家厂。
-Uns beiden?|You and me?|À nous deux ?|Noi due?|¿Tú y yo?|僕ら二人の？|咱俩的？
+Uns beiden?|You and me?|À nous deux ?|Noi due?|¿Tú y yo?|私たち二人の工場？|咱俩的？
 Na, der Firma.|Well, the company.|Enfin, à la boîte.|Beh, la ditta.|Bueno, la empresa.|いや、会社の。|呃，公司的。
 Schade. Ich hatte schon Pläne.|Shame. I had plans.|Dommage. J’avais des projets.|Peccato. Avevo dei progetti.|Qué pena. Ya tenía planes.|残念。もう計画立てたのに。|可惜。我都想好怎么用了。
 `)
@@ -196,12 +196,12 @@ shopScene('missing',`
 Auf dem Dienstplan ist ein Loch.|There’s a hole in the rota.|Y a un trou dans le planning.|C’è un buco nei turni.|Hay un hueco en el cuadrante.|シフト表に穴があるよ。|排班表上有个空。
 Da steht doch „Vertretung“.|It says “cover” right there.|C’est écrit « remplaçant ».|C’è scritto « sostituto ».|Ahí pone «suplente».|「代役」って書いてある。|那儿写着“替班”啊。
 Wie heißt die mit Vornamen?|What’s Cover’s first name?|Et son prénom, c’est quoi ?|E di nome come fa?|¿Y cómo se llama de pila?|代役さんの下の名前は？|替班姓什么？
-Meistens so wie ich.|Usually the same as mine.|En général, le mien.|Di solito come me.|Normalmente, igual que yo.|だいたい僕と同じ。|一般跟我一个姓。
+Meistens so wie ich.|Usually the same as mine.|En général, le mien.|Di solito come me.|Normalmente, igual que yo.|だいたい私と同じ。|一般跟我一个姓。
 `)
 
 shopScene('driver',`
 Wann kommt die Lieferung?|When’s the delivery due?|Elle arrive quand, la livraison ?|Quando arriva la consegna?|¿Cuándo viene la entrega?|荷物、いつ着く？|货什么时候到？
-Sowie ich mich hinsetze.|As soon as I sit down.|Dès que je m’assois.|Appena mi siedo.|En cuanto me siente.|僕が座った途端さ。|我一坐下就到。
+Sowie ich mich hinsetze.|As soon as I sit down.|Dès que je m’assois.|Appena mi siedo.|En cuanto me siente.|こっちが座った途端にね。|我一坐下就到。
 Dann setz dich doch.|Well, sit down then.|Ben assieds-toi.|Allora siediti.|Pues siéntate.|じゃあ座ってよ。|那你快坐下呀。
 Erst lass ich den Kaffee abkühlen.|Let me cool my coffee first.|Je laisse d’abord refroidir le café.|Prima lascio raffreddare il caffè.|Primero dejo enfriar el café.|先にコーヒー冷まさせて。|先让我把咖啡晾凉。
 `)
@@ -217,9 +217,9 @@ Die Frau gehört in den Verkauf.|Get that woman a job in sales.|Embauchez-la à 
 
 shopScene('football',`
 Wie ging das Spiel aus?|What was the score?|Le match, ça a donné quoi ?|Com’è finita la partita?|¿Cómo quedó el partido?|試合どうだった？|比赛结果呢？
-Eins zu null. Mein Tor.|One nil. My goal.|Un à zéro. Mon but.|Uno a zero. Gol mio.|Uno a cero. Gol mío.|一対ゼロ。僕のゴール。|一比零。我进的球。
+Eins zu null. Mein Tor.|One nil. My goal.|Un à zéro. Mon but.|Uno a zero. Gol mio.|Uno a cero. Gol mío.|一対ゼロ。私のゴールだよ。|一比零。我进的球。
 Du spielst doch im Tor.|But you’re the goalie.|Mais tu joues gardien.|Ma tu sei in porta.|Pero tú eres el portero.|君、キーパーだろ。|你不是守门员吗？
-Ich sagte ja, mein Tor.|That’s what I said. My goal.|C’est ce que je dis. Mon but.|Appunto. La mia porta.|Eso digo. Mi portería.|だから僕のゴールにさ。|是呀，进了我守的门。
+Ich sagte ja, mein Tor.|That’s what I said. My goal.|C’est ce que je dis. Mon but.|Appunto. La mia porta.|Eso digo. Mi portería.|だから、私のゴールにさ。|是呀，进了我守的门。
 `)
 
 shopScene('thermos',`
@@ -246,7 +246,7 @@ Heute spielt die Werkskapelle.|It’s the factory band today.|C’est la fanfare
 `)
 
 shopScene('pencils',`
-Wer klaut immer meine Stifte?|Who keeps pinching my pencils?|Qui pique mes crayons ?|Chi mi frega le matite?|¿Quién me roba los lápices?|僕の鉛筆、誰が取ってるの？|谁老拿我铅笔？
+Wer klaut immer meine Stifte?|Who keeps pinching my pencils?|Qui pique mes crayons ?|Chi mi frega le matite?|¿Quién me roba los lápices?|私の鉛筆、いつも誰が持っていくの？|谁老拿我铅笔？
 Hinterm Ohr.|Behind your ear.|Derrière ton oreille.|Dietro l’orecchio.|Detrás de la oreja.|耳の後ろ。|耳朵后面。
 Da ist nur einer.|That’s only one.|Y en a qu’un.|Ce n’è solo una.|Solo hay uno.|一本しかないよ。|只有一支啊。
 Dreh mal den Kopf.|Turn your head.|Tourne la tête.|Gira la testa.|Gira la cabeza.|顔を回してみな。|你把头转过来。
@@ -289,7 +289,7 @@ Alles bestens. So schreiben Sie’s bitte auf.|All wonderful. Please write exact
 
 shopScene('heard',`
 Hier hat sich wirklich was getan, seit ich den Mund aufgemacht hab.|Something actually changed here when I spoke up.|Ici, ça a vraiment bougé quand j’ai ouvert la bouche.|Qui è cambiato davvero qualcosa da quando ho parlato.|Aquí algo cambió de verdad cuando hablé.|声を上げたら、本当にここが変わったよ。|我提了意见，厂里还真改了。
-Dann trau ich mich vielleicht auch.|Maybe I’ll speak up too.|Alors j’oserai peut-être aussi.|Allora forse ci provo anch’io.|Entonces igual me animo yo.|じゃあ僕も言ってみようかな。|那我也敢说了。
+Dann trau ich mich vielleicht auch.|Maybe I’ll speak up too.|Alors j’oserai peut-être aussi.|Allora forse ci provo anch’io.|Entonces igual me animo yo.|それなら私も言ってみようかな。|那我也敢说了。
 `)
 
 shopScene('ignored',`
@@ -305,7 +305,7 @@ Den Kaffee dürfen wir noch mit rausnehmen.|We can still take coffee out.|On peu
 shopScene('rent',`
 Für den Lohn hier kann ich mir die Wohnung bald sparen.|On our wages I’ll soon have to give up my flat.|Avec cette paie, je vais devoir rendre les clés.|Con questa paga dovrò lasciare casa.|Con este sueldo pronto tendré que dejar el piso.|ここの給料じゃ、もうすぐ家賃が払えない。|靠厂里这点工资，快租不起房了。
 Weiß man das oben?|Do they know upstairs?|Ils savent ça, là-haut ?|Di sopra lo sanno?|¿Lo saben arriba?|上の人は知ってる？|楼上知道吗？
-Die kennen meinen Lohn auf den Pfennig.|They know my wages to the penny.|Ils connaissent ma paie au centime près.|Sanno la mia paga al centesimo.|Conocen mi sueldo al céntimo.|僕の給料は一銭まで知ってる。|我挣多少，他们一分不差都知道。
+Die kennen meinen Lohn auf den Pfennig.|They know my wages to the penny.|Ils connaissent ma paie au centime près.|Sanno la mia paga al centesimo.|Conocen mi sueldo al céntimo.|こっちの給料は一銭まで知ってる。|我挣多少，他们一分不差都知道。
 Meine Miete bring ich denen mal mit.|I’ll show them my rent bill.|J’apporte ma quittance, alors.|Porterò la ricevuta dell’affitto.|Les llevaré el recibo del alquiler.|うちの家賃の明細も持っていこう。|我得把房租单给他们看看。
 `)
 
@@ -327,7 +327,7 @@ Seit den versetzten Pausen esse ich allein. Fehlt mir was.|I eat alone on stagge
 
 shopScene('suspicion',`
 Wenn die da oben fragen, sag ich nur noch „läuft“.|When the suits ask, I just say “fine” now.|Quand la direction demande, je dis juste « ça va ».|Se me lo chiedono di sopra, rispondo solo « bene ».|Si preguntan los de arriba, ya solo digo «bien».|上に聞かれたら「順調」としか言わないよ。|楼上的人问起来，我只说“挺好”。
-Und wenn ich frage?|And if I ask?|Et si c’est moi ?|E se chiedo io?|¿Y si pregunto yo?|僕が聞いたら？|那我问呢？
+Und wenn ich frage?|And if I ask?|Et si c’est moi ?|E se chiedo io?|¿Y si pregunto yo?|じゃあ、私が聞いたら？|那我问呢？
 Wie viel Zeit hast du?|How long have you got?|T’as combien de temps ?|Quanto tempo hai?|¿Cuánto tiempo tienes?|時間ある？|你有多少时间？
 Ich hol die große Kanne.|I’ll get the big coffee pot.|Je vais chercher la grande cafetière.|Prendo la caffettiera grande.|Traigo la cafetera grande.|大きなポット持ってくる。|我去提壶茶来。
 `)
@@ -361,7 +361,7 @@ Schreib’s auf. In dreifacher Ausfertigung.|Put it in writing. In triplicate.|M
 
 shopScene('fair',`
 Oben sollten sie mal eine Schicht mitlaufen.|The suits should try a shift down here.|La direction devrait faire un service avec nous.|I dirigenti dovrebbero farsi un turno qui.|Los de arriba deberían hacer un turno aquí.|上の人も一度ここで働いてみればいい。|楼上那几位该下来跟一天班。
-Mit meinen Schuhen. Die drücken.|In my shoes. They pinch.|Avec mes chaussures. Elles serrent.|Con le mie scarpe. Stringono.|Con mis zapatos. Aprietan.|僕の靴でね。きついよ。|穿我的鞋。夹脚。
+Mit meinen Schuhen. Die drücken.|In my shoes. They pinch.|Avec mes chaussures. Elles serrent.|Con le mie scarpe. Stringono.|Con mis zapatos. Aprietan.|私の靴でね。きついよ。|穿我的鞋。夹脚。
 `)
 
 shopScene('team',`
@@ -390,12 +390,12 @@ Na, das nenn ich Mut.|Now that takes guts.|Ça, c’est du courage.|Questo sì c
 
 shopScene('home',`
 Ich komm gern her. Hier merkt einer, wenn ich fehle.|I like coming in. Someone here notices if I’m missing.|J’aime venir ici. On remarque quand je manque.|Vengo volentieri. Qui si accorgono se manco.|Me gusta venir. Aquí se nota si falto.|ここが好きだよ。休むと誰かが気づいてくれる。|我喜欢来这儿。哪天没来，总有人惦记。
-Mir fällt’s schon am Tor auf.|I notice right at the gate.|Moi, je le vois dès le portail.|Io me ne accorgo già al cancello.|Yo lo noto ya en la entrada.|僕は門で気づくよ。|我一到厂门就知道了。
+Mir fällt’s schon am Tor auf.|I notice right at the gate.|Moi, je le vois dès le portail.|Io me ne accorgo già al cancello.|Yo lo noto ya en la entrada.|私は門で気づくよ。|我一到厂门就知道了。
 `)
 
 shopScene('friends',`
 Bei uns erklärt dir einer die Arbeit auch ein drittes Mal.|People here will show you how even a third time.|Ici, on t’explique le travail même une troisième fois.|Qui ti spiegano il lavoro anche una terza volta.|Aquí te explican el trabajo hasta por tercera vez.|ここでは三回目でも教えてくれる。|在这儿问第三遍也有人教。
-Gut, dass du beim vierten Mal zu mir kamst.|Good thing you asked me the fourth time.|Heureusement qu’à la quatrième tu m’as demandé.|Per fortuna la quarta volta hai chiesto a me.|Menos mal que a la cuarta me preguntaste a mí.|四回目は僕のところに来たね。|好在第四回你来问我了。
+Gut, dass du beim vierten Mal zu mir kamst.|Good thing you asked me the fourth time.|Heureusement qu’à la quatrième tu m’as demandé.|Per fortuna la quarta volta hai chiesto a me.|Menos mal que a la cuarta me preguntaste a mí.|四回目にこっちへ来てくれてよかったよ。|好在第四回你来问我了。
 `)
 
 shopScene('quality',`
@@ -407,7 +407,7 @@ Das schreib ich dem Verkauf.|I’ll tell sales.|Je le dis aux commerciaux.|Lo di
 
 shopScene('craft',`
 Ich mag’s, wenn am Abend was dasteht, das morgens noch Blech war.|I like seeing something finished that was sheet metal this morning.|J’aime voir le soir ce qui n’était que tôle le matin.|Mi piace vedere la sera cosa è diventata la lamiera del mattino.|Me gusta ver por la tarde lo que era chapa esta mañana.|朝は鉄板だった物が夕方には形になる。いいね。|早上还是铁皮，晚上就成了东西。我喜欢这点。
-Bei mir ist es meistens der leere Brotkasten.|For me it’s usually an empty lunch box.|Pour moi, c’est souvent la gamelle vide.|Per me di solito è la gavetta vuota.|Para mí suele ser la fiambrera vacía.|僕のはたいてい空の弁当箱だ。|我眼前通常只剩个空饭盒。
+Bei mir ist es meistens der leere Brotkasten.|For me it’s usually an empty lunch box.|Pour moi, c’est souvent la gamelle vide.|Per me di solito è la gavetta vuota.|Para mí suele ser la fiambrera vacía.|私のはたいてい空の弁当箱だよ。|我眼前通常只剩个空饭盒。
 `)
 
 shopScene('laugh',`
@@ -422,7 +422,7 @@ Diesmal weißt du, wo der Besen steht.|This time you know where the broom is.|Ce
 
 shopScene('gate',`
 Wenn ich morgens das Werkstor sehe, geht’s mir gleich besser.|I feel better as soon as I see the factory gate in the morning.|Le matin, rien que voir le portail me fait du bien.|Al mattino sto già meglio quando vedo il cancello.|Por la mañana me anima ver la entrada de la fábrica.|朝、工場の門を見ると元気が出る。|早晨一看见厂门，我就精神了。
-Mir abends auch.|Same here in the evening.|Moi aussi, le soir.|Anche a me, la sera.|A mí también, por la tarde.|僕は夕方にね。|我也是，不过是下班时。
+Mir abends auch.|Same here in the evening.|Moi aussi, le soir.|Anche a me, la sera.|A mí también, por la tarde.|私は夕方にもね。|我也是，不过是下班时。
 `)
 
 shopScene('ideas',`
@@ -432,7 +432,7 @@ Mal unter dem kurzen Tischbein nachsehen?|Checked under the short table leg?|T�
 
 shopScene('listen',`
 Ein Morgen hier unten würde der Direktion guttun.|A morning down here would do management good.|Une matinée ici ferait du bien à la direction.|Una mattina qui farebbe bene alla direzione.|Una mañana aquí le iría bien a la dirección.|経営陣も半日ここで過ごすといい。|管理层该来车间待一上午。
-Gib ihnen meinen Wecker.|Lend them my alarm clock.|Prête-leur mon réveil.|Prestagli la mia sveglia.|Préstales mi despertador.|僕の目覚ましを貸してあげて。|我的闹钟借给他们。
+Gib ihnen meinen Wecker.|Lend them my alarm clock.|Prête-leur mon réveil.|Prestagli la mia sveglia.|Préstales mi despertador.|うちの目覚ましを貸してあげて。|我的闹钟借给他们。
 `)
 
 shopScene('rain',`
@@ -455,7 +455,7 @@ Auf der Pausenbank|On the break bench|Sur le banc de pause|Sulla panchina|En el 
 An den Pressen|By the presses|Aux presses|Alle presse|En las prensas|プレス機のそば|在冲床旁
 An den Packtischen|At the packing tables|À l’emballage|Ai tavoli d’imballaggio|En las mesas de embalaje|梱包台で|在包装台旁
 In der Halle|On the shop floor|Dans l’atelier|In reparto|En la nave|工場内|在车间里
-Und sonst?|What else?|Et sinon ?|E poi?|¿Y qué más?|ほかには？|还有呢？
+Und sonst?|What else?|Et sinon ?|E per il resto?|¿Y qué más?|ほかには？|还有呢？
 Wie findest du die Firma?|How do you like it here?|Que penses-tu de la boîte ?|Come ti trovi in ditta?|¿Qué te parece la empresa?|この会社をどう思う？|你觉得公司怎么样？
 Älteres Gespräch|Older chat|Plus ancien|Precedente|Charla anterior|前の会話|上一段
 Neueres Gespräch|Newer chat|Plus récent|Successivo|Charla siguiente|次の会話|下一段
@@ -485,7 +485,7 @@ Drüben suchen sie Leute.|They’re hiring next door.|À côté, ils embauchent.
 Und du sagst mir das erst jetzt?|And you’re only telling me now?|Et tu me le dis que maintenant ?|E me lo dici solo ora?|¿Y me lo dices ahora?|今頃教えてくれるの？|你怎么才告诉我？
 Du würdest gehen?|You’d leave?|Tu partirais ?|Te ne andresti?|¿Te irías?|辞めるの？|你想走？
 Nein. Ich will wissen, was sie zahlen.|No. I want to know what they pay.|Non. Je veux savoir combien ils paient.|No. Voglio sapere quanto pagano.|No. Quiero saber cuánto pagan.|いや。給料を知りたいんだ。|不走。想知道他们给多少。
-Für die nächste Lohnrunde?|For the next pay talks?|Pour négocier la prochaine hausse ?|Per il prossimo aumento?|¿Para la próxima negociación?|次の賃上げ交渉に？|下回谈工资用？
+Für die nächste Lohnrunde?|For the next pay talks?|Pour négocier la prochaine hausse ?|Per il prossimo aumento?|¿Para la próxima negociación salarial?|次の賃上げ交渉に？|下回谈工资用？
 Für meinen Vater. Der fragt jeden Sonntag.|For Dad. He asks every Sunday.|Pour mon père. Il demande tous les dimanches.|Per mio padre. Me lo chiede ogni domenica.|Para mi padre. Me lo pregunta cada domingo.|親父にさ。毎週日曜に聞くんだ。|给我爸个答复。他每周日都问。
 Sag ihm doch, was dich hier hält.|Tell him what keeps you here.|Dis-lui ce qui te retient ici.|Digli cosa ti trattiene qui.|Dile por qué te quedas aquí.|ここに残る理由を言えば？|你跟他说说为啥愿意留在这儿呗。
 Mach ich. Du bist zum Essen eingeladen.|I will. You’re invited to dinner.|C’est prévu. Tu viens dîner chez nous.|Lo farò. Vieni a cena da noi.|Lo haré. Te esperamos para cenar.|そうするよ。君も夕飯においで。|行。周日来我家吃饭吧。
@@ -507,7 +507,7 @@ Weißt du noch, was ich oben gemeldet hab?|Remember what I reported upstairs?|Tu
 Hat jemand zugehört?|Did anyone listen?|Quelqu’un t’a écouté ?|Ti hanno dato retta?|¿Te hicieron caso?|聞いてくれた？|有人听吗？
 Schon erledigt. Einfach so.|Already sorted. Just like that.|Déjà réglé. Comme ça.|Già sistemato. Così, senza storie.|Ya está resuelto. Así de fácil.|もう解決したよ。あっさりと。|都办好了。就这么快。
 Und ich hab dir noch abgeraten.|And I told you not to bother.|Et moi qui te le déconseillais.|E io ti avevo detto di lasciar perdere.|Y yo te dije que ni lo intentaras.|言っても無駄って言ったのに。|亏我还劝你别提。
-Ich war dreimal an der Treppe.|I got as far as the stairs three times.|J’ai fait trois allers-retours à l’escalier.|Sono arrivato tre volte alle scale.|Llegué tres veces a la escalera.|階段まで三回行ったよ。|我走到楼梯口三回。
+Ich war dreimal an der Treppe.|I got as far as the stairs three times.|J’ai fait trois allers-retours à l’escalier.|Tre volte ho fatto la strada fino alle scale.|Llegué tres veces a la escalera.|階段まで三回行ったよ。|我走到楼梯口三回。
 Was war beim vierten Mal anders?|What changed the fourth time?|Et la quatrième fois ?|E la quarta volta?|¿Qué cambió a la cuarta?|四回目はどうしたの？|第四回怎么就上去了？
 Die Direktion kam runter.|Management came down.|La direction est descendue.|La direzione è scesa.|La dirección bajó.|向こうが下りてきた。|领导自己下来了。
 Das sollten die öfter machen.|They should do that more often.|Ils devraient faire ça plus souvent.|Dovrebbero farlo più spesso.|Deberían hacerlo más a menudo.|もっと来てほしいね。|应该常下来走走。
@@ -528,7 +528,7 @@ Du sitzt ja noch hier.|You’re still here.|Tu es encore là ?|Sei ancora qui?|�
 Zum ersten Mal seit Wochen ist die ganze Schicht am Tisch.|First time in weeks we’ve all sat down together.|Ça fait des semaines qu’on n’a pas mangé tous ensemble.|Era da settimane che non mangiavamo tutti insieme.|Hacía semanas que no comíamos juntos.|班全員で食べるのは何週間ぶりだろう。|好几个星期没全班一起吃饭了。
 Sonst seh ich die vom Lager nur im Vorbeigehen.|Usually I only see the warehouse crew in passing.|D’habitude je ne fais que croiser ceux du dépôt.|Di solito quelli del magazzino li vedo solo di sfuggita.|A los del almacén solo los veo de pasada.|いつも倉庫の人とはすれ違うだけだし。|平时跟仓库的人都只能打个照面。
 Jetzt weiß ich wenigstens, warum die unsere Kisten zurückschicken.|Now I know why they send our crates back.|Au moins je sais pourquoi ils renvoient nos caisses.|Ora so perché ci rimandano le casse.|Al menos ya sé por qué devuelven las cajas.|やっと箱を返される理由が分かった。|现在总算知道他们为什么把箱子退回来了。
-Warum denn?|Why’s that?|Pourquoi donc ?|Per quale motivo?|¿Por qué será?|どうして？|为什么啊？
+Warum denn?|Why’s that?|Pourquoi donc ?|Per quale motivo?|¿Por qué será?|なんでまた？|为什么啊？
 Wir schreiben die Nummer auf die Seite, die an der Wand steht.|We put the number on the side facing the wall.|On écrit le numéro du côté du mur.|Scriviamo il numero sul lato contro il muro.|Ponemos el número en el lado que da a la pared.|番号を書いた面が壁に向いてるんだ。|咱们把编号写在了靠墙那面。
 `)
 
@@ -972,7 +972,7 @@ Aber kein Taxi dafür.|Won’t buy a cab ride.|Pas de quoi payer un taxi.|Non ba
 
 shopScene('soupKeys',`
 Zu Hause steht mein Essen bereit.|My dinner’s waiting at home.|Mon dîner m’attend chez moi.|La cena mi aspetta a casa.|Mi cena me espera en casa.|家で夕飯が待ってる。|晚饭在家等我。
-Wie nett von ihnen.|That’s kind of them.|C’est gentil.|Che gentili.|Qué detalle.|優しいね。|真体贴。
+Wie nett von ihnen.|That’s kind of them.|C’est gentil de leur part.|Che gentili.|Qué detalle.|優しいね。|真体贴。
 Direkt neben dem Frühstück.|Right next to breakfast.|Juste à côté du petit déjeuner.|Proprio accanto alla colazione.|Al lado del desayuno.|朝食の隣にね。|就在早饭旁边。
 Zeit für kürzere Schichten.|Time for shorter shifts.|Il faut raccourcir les journées.|Servono turni più corti.|Toca acortar turnos.|勤務を短くしよう。|该缩短工时了。
 `)
@@ -995,8 +995,8 @@ Morgen bist du dran. Elternabend.|Your turn tomorrow. Parents’ evening.|À toi
 
 shopScene('inkSleeve',`
 Die Stechuhr geht nach.|Time clock’s slow.|La pointeuse retarde.|L’orologio del cartellino ritarda.|El reloj de fichar atrasa.|タイムカードの時計、遅いよ。|打卡钟慢了。
-Woran merkst du das?|How can you tell?|Comment tu le sais ?|Da cosa lo capisci?|¿Cómo lo sabes?|なぜわかる？|怎么看的？
-An meinem Ärmel steht schon Feierabend.|My sleeve says quitting time.|Ma manche dit sortie.|Sulla manica c’è già l’uscita.|Mi manga ya marca la salida.|袖には退勤の印が。|袖子上都印下班了。
+Woran merkst du das?|What gave it away?|Comment tu le sais ?|Da cosa lo capisci?|¿En qué lo notas?|どこで気づいたの？|你从哪儿看出来的？
+An meinem Ärmel steht schon Feierabend.|My sleeve says quitting time.|Sur ma manche, c’est déjà l’heure de la sortie.|Sulla manica c’è già l’uscita.|Mi manga ya marca la salida.|袖には退勤の印が。|袖子上都印下班了。
 Das ist der Abdruck von gestern.|That’s yesterday’s stamp.|C’est le tampon d’hier.|È il timbro di ieri.|Es el sello de ayer.|それは昨日の。|那是昨天的章。
 `)
 
@@ -1242,7 +1242,7 @@ Mit dem kürzeren Dienst?|On the shorter shift?|Avec la journée réduite ?|Col 
 Ich muss mir den Weg neu merken.|I have to learn the way again.|Je dois réapprendre le chemin.|Devo imparare di nuovo la strada.|Tendré que reaprender el camino.|道を覚え直さなきゃ。|得重新认路了。
 Nimm die Straße mit den Kindern.|Take the street with the kids.|Prends la rue des enfants.|Prendi quella dei bambini.|Ve por la calle de los niños.|子どものいる道を通って。|走孩子们玩的那条街。
 Da ist meine auch dabei.|My daughter plays there too.|Ma fille y joue aussi.|Ci gioca anche mia figlia.|Mi hija también juega allí.|娘もそこで遊んでるよ。|我女儿也在那儿玩。
-Eben.|Exactly.|Justement.|Appunto.|Por eso.|だからさ。|对呀。
+Eben.|That’s the point.|Justement.|Appunto.|Por eso.|だからさ。|对呀。
 `)
 
 shopScene('freshShirt',`
@@ -1318,7 +1318,7 @@ Ein Herz. Mit Kreide.|A chalk heart.|Un cœur à la craie.|Un cuore col gesso.|U
 Für wen ist die andere Hälfte?|Who’s the other half for?|L’autre moitié est pour qui ?|Per chi è l’altra metà?|¿Para quién es la otra mitad?|半分は誰の？|另一半给谁？
 Noch frei.|Still vacant.|Encore libre.|Ancora libera.|Aún libre.|まだ空き。|还空着。
 Die Kreide auch?|Can I borrow the chalk?|La craie aussi ?|Anche il gesso?|¿Y la tiza?|チョーク借りていい？|粉笔也空着吗？
-Hier.|Here.|Tiens.|Tieni.|Toma.|どうぞ。|给。
+Hier.|Here you go.|Tiens.|Tieni.|Toma.|どうぞ。|给。
 `)
 
 shopScene('crumbTrail',`
@@ -1360,7 +1360,7 @@ Ich ruf lieber an.|I’d better call.|Je vais appeler.|Meglio telefonare.|Mejor 
 
 shopScene('raincoat',`
 Du hast meinen Mantel an.|You’re wearing my coat.|Tu portes mon manteau.|Hai il mio cappotto.|Llevas mi abrigo.|それ私のコートだ。|你穿着我的大衣。
-Woran siehst du das?|How can you tell that?|Tu le reconnais à quoi ?|Da cosa lo vedi?|¿En qué lo notas?|どこでわかる？|凭什么说？
+Woran siehst du das?|How can you tell that?|Tu le reconnais à quoi ?|Da cosa lo vedi?|¿Por qué dices que es el tuyo?|どこでわかる？|凭什么说？
 Meiner hat innen eine Tasche.|Mine has an inside pocket.|Une poche intérieure.|Una tasca interna.|Tiene bolsillo interior.|内ポケットがある。|里面有个兜。
 Und fünf Mark drin?|With five marks in it?|Avec cinq marks ?|Con cinque marchi?|¿Con cinco marcos?|五マルク入り？|还有五马克？
 Jetzt weiß ich’s genau.|Now I’m sure.|Maintenant plus de doute.|Ora è certo.|Ya no hay duda.|これで確実。|这下确定了。
@@ -1398,9 +1398,9 @@ Stimmen einen Tag. Namen frag ich heute noch.|Voices a day. I still ask names.|L
 `)
 
 shopScene('wrongName',`
-Ich sag immer noch Sie.|I keep calling everyone sir.|Je vouvoie encore tout le monde.|Do ancora del lei a tutti.|A todos les digo usted.|まだ皆さんに敬語で。|我还是管大家叫您。
+Ich sag immer noch Sie.|I still call everyone by their last name.|Je vouvoie encore tout le monde.|Do ancora del Lei a tutti.|A todos les digo usted.|まだ皆さんに敬語で。|我还是管大家叫您。
 Das legt sich.|You’ll stop.|Ça passera.|Passerà.|Ya se te pasará.|そのうち慣れる。|慢慢就改了。
-Wann war das bei dir?|When did you?|Quand pour toi ?|A te quando?|¿Cuándo se te pasó a ti?|いつ慣れたの？|你什么时候改的？
+Wann war das bei dir?|When did you?|Et toi, ça t’est passé quand ?|E a te quando è passato?|¿Cuándo se te pasó a ti?|いつ慣れたの？|你什么时候改的？
 Als mir der Meister auf den Fuß trat.|When the foreman trod on my foot.|Quand le chef m’a marché sur le pied.|Quando il capo mi ha pestato il piede.|Cuando el encargado me pisó.|職長に足を踏まれた時。|工长踩我脚时。
 Was hast du gesagt?|What did you call him?|Tu lui as dit quoi ?|Che gli hai detto?|¿Qué le dijiste?|何て言ったの？|你怎么叫他的？
 Das heben wir uns für später auf.|We’ll save that for later.|On verra ça plus tard.|Questo lo teniamo per dopo.|Eso lo dejamos para luego.|それはまた今度。|以后再说。
@@ -1490,8 +1490,8 @@ Das tu ich morgen auch.|I will tomorrow too.|Demain aussi.|Anche domani.|Mañana
 `)
 
 shopScene('braveFace',`
-Wenn der Chef fragt, sag ich wieder „gut“.|If the boss asks I’ll say fine again.|Au patron je dirai encore que ça va.|Al capo dirò ancora che va bene.|Al jefe le volveré a decir que bien.|社長にはまた順調ですって言う。|老板问我还说挺好。
-Und wenn ich nachfrage?|And if I ask?|Et si c’est moi ?|E se chiedo io?|¿Y si pregunto yo?|私が聞いたら？|我问呢？
+Wenn der Chef fragt, sag ich wieder „gut“.|If the boss asks, I’ll say “fine” again.|Au patron je dirai encore que ça va.|Al capo dirò ancora che va bene.|Al jefe le volveré a decir que bien.|社長にはまた順調ですって言う。|老板要是问起来，我还是说“挺好”。
+Und wenn ich nachfrage?|What if I ask how you really are?|Et si je te demande comment tu vas vraiment ?|E se ti chiedo come stai davvero?|¿Y si te pregunto cómo estás de verdad?|私が聞いたら？|我问呢？
 Setz dich. Das dauert.|Sit down. It’s a long story.|Assieds-toi. Ça va être long.|Siediti. Ci vuole tempo.|Siéntate. Va para largo.|座って。長くなる。|坐下吧。说来话长。
 Ich höre zu.|I’m listening.|Je t’écoute.|Ti ascolto.|Te escucho.|聞くよ。|我听着。
 `)
@@ -1527,11 +1527,11 @@ Du lächelst schon an der Ecke.|You start smiling at the corner.|Toi, tu souris 
 `)
 
 shopScene('secretPlan',`
-Ich hab meine Schwester hier empfohlen.|I told my sister to apply here.|J’ai conseillé cet atelier à ma sœur.|Ho suggerito a mia sorella di venire qui.|Recomendé a mi hermana que viniera.|姉にここを勧めた。|我推荐我姐来这儿。
-Weiß sie von unseren Pausen?|Does she know about our breaks?|Elle sait pour nos pauses ?|Sa delle pause?|¿Sabe lo de las pausas?|休憩の話した？|她知道休息的事？
-Die waren der Grund.|That was the selling point.|C’était l’argument.|Era l’argomento migliore.|Esa fue la razón.|それが決め手。|这就是卖点。
+Ich hab meiner Schwester von der Arbeit hier vorgeschwärmt.|I’ve been singing this place’s praises to my sister.|J’ai vanté cet atelier à ma sœur.|Ho parlato benissimo di questa fabbrica a mia sorella.|Le he hablado maravillas de la fábrica a mi hermana.|姉にここの仕事がいかにいいか話したんだ。|我在姐姐面前把厂里这份活夸了个遍。
+Weiß sie von unseren Pausen?|Does she know about our breaks?|Elle sait pour nos pauses ?|Sa delle pause?|¿Sabe lo de las pausas?|休憩の話もしたの？|她知道咱们的休息时间吗？
+Die waren der Grund.|That was the selling point.|C’était mon meilleur argument.|Era l’argomento migliore.|Era mi mejor argumento.|それが決め手。|那可是我夸得最起劲的地方。
 Und die Arbeit?|And the work?|Et le travail ?|E il lavoro?|¿Y el trabajo?|仕事は？|工作呢？
-Hab ich auch erwähnt.|I mentioned it.|Je l’ai mentionné.|L’ho menzionato.|Lo mencioné.|触れたよ。|也提了。
+Hab ich auch erwähnt.|I mentioned it.|J’en ai parlé aussi.|L’ho menzionato.|También lo mencioné.|一応話したよ。|也提了一句。
 Kleingedruckt?|In small print?|En petits caractères ?|In piccolo?|¿En letra pequeña?|小さい字で？|小字写的？
 `)
 
@@ -1620,7 +1620,7 @@ Dann reden wir über ganze Mark.|Let’s talk whole marks.|Parlons en marks enti
 
 shopScene('passbook',`
 Ich lege jeden Monat was zurück.|I put something away every month.|Je mets de côté tous les mois.|Metto da parte qualcosa ogni mese.|Guardo algo cada mes.|毎月何か残してる。|每月都存点。
-Wie viel denn?|How much?|Quelle somme ?|Quanto?|¿Cuánto?|いくら？|存多少？
+Wie viel denn?|How much do you save?|Combien de côté ?|Quanto metti via?|¿Cuánto guardas?|毎月いくら？|存多少？
 Den Lohnzettel.|The payslip.|La fiche de paie.|Il cedolino.|La nómina.|給与明細を。|工资条。
 Für die nächste Verhandlung?|For the next negotiation?|Pour les prochaines négociations ?|Per la prossima trattativa?|¿Para la próxima negociación?|次の交渉用？|留着下次谈判？
 `)
@@ -1636,7 +1636,7 @@ shopScene('noticePin',`
 Meine Bitte ist erledigt.|They dealt with my request.|Ma demande est réglée.|Hanno risolto la mia richiesta.|Atendieron mi petición.|頼んだこと、解決したよ。|我提的事解决了。
 Dann kann der Zettel weg.|Take the note down then.|Tu peux retirer la note.|Puoi staccare il foglio.|Quita la nota entonces.|メモは外せるね。|那把纸条摘了吧。
 Ich lass ihn noch hängen.|I’ll leave it up.|Je la laisse affichée.|Lo lascio ancora.|La dejaré puesta.|まだ貼っておく。|再贴几天。
-Warum denn noch?|What for?|Encore pourquoi ?|Per che cosa?|¿Para qué más?|何のために？|还贴干吗？
+Warum denn noch?|Why leave it up?|Pourquoi le laisser ?|Per che cosa?|¿Para qué más?|何のために？|还贴干吗？
 Ich schreib das Datum dazu.|I’ll put the date on it.|J’ajoute la date.|Aggiungo la data.|Añadiré la fecha.|日付を書くよ。|我添个日期。
 Damit man sieht, dass Fragen was bringt.|So they see it pays to ask.|Pour montrer que demander sert.|Così si vede che chiedere serve.|Así se ve que sirve pedir.|頼む意味があると伝わるね。|让大家看到提意见管用。
 `)
@@ -1666,7 +1666,7 @@ shopScene('thirdMonth',`
 Drei Monate seit meiner Frage.|Three months since I asked.|Trois mois depuis ma question.|Tre mesi dalla mia domanda.|Tres meses desde que pregunté.|質問して三か月。|提问三个月了。
 Wer zählt denn mit?|Who’s counting?|Qui compte ?|Chi li conta?|¿Quién los cuenta?|誰が数えてる？|谁在数？
 Ich.|I am.|Moi.|Io.|Yo.|私だよ。|我。
-Sonst niemand?|Nobody else?|Personne d’autre ?|Nessun altro?|¿Nadie más?|ほかには？|没别人？
+Sonst niemand?|Nobody else?|Personne d’autre ?|Nessun altro?|¿Nadie más?|ほかに誰もいないの？|没别人？
 Das Problem hat inzwischen Geburtstag.|The problem’s having a birthday.|Le problème fête son anniversaire.|Il problema festeggia il compleanno.|El problema ya celebra su cumpleaños.|問題が誕生日を迎えそう。|问题都要过生日了。
 Ich geh diesmal mit dir hoch.|I’ll come upstairs with you this time.|Cette fois je monte avec toi.|Stavolta salgo con te.|Esta vez subo contigo.|今度は一緒に上へ行くよ。|这次我陪你上楼。
 `)
@@ -1758,7 +1758,7 @@ Dann lass die Zeitung nicht liegen.|Don’t leave the paper lying around.|Ne lai
 
 shopScene('shareholderTea',`
 Eine Aktie müsste reichen.|One share should do it.|Une action devrait suffire.|Basterebbe un’azione.|Con una acción bastaría.|一株でいい。|一股就够。
-Wofür denn?|Enough for what?|Pour faire quoi ?|Per che cosa esattamente?|¿Para qué?|何のため？|够干什么？
+Wofür denn?|Enough for what?|Pour faire quoi ?|Per che cosa esattamente?|¿Para qué te basta?|何のため？|够干什么？
 Damit ich auf der Versammlung reden darf.|To speak at the general meeting.|Parler à l’assemblée générale.|Per parlare in assemblea.|Para hablar en la junta.|総会で発言する。|去股东会上发言。
 In der Halle redest du ständig.|You talk all day here.|Tu parles déjà toute la journée.|Qui parli sempre.|Aquí hablas todo el día.|ここでも一日話してる。|你在这儿说一整天。
 Da muss mir keiner antworten.|Here nobody has to answer.|Ici personne ne doit répondre.|Qui nessuno deve rispondere.|Aquí nadie tiene que contestar.|誰も答えなくていいでしょ。|这儿没人非得答我。
@@ -2346,9 +2346,9 @@ Ich bring die gute Nachricht rüber.|I’ll break the good news.|Je vais annonce
 
 shopScene('drawerKey',`
 Im Ersatzteillager ist jedes Fach beschriftet.|Every spares drawer is labelled.|Chaque tiroir des pièces est étiqueté.|Ogni cassetto dei ricambi ha l’etichetta.|Cada cajón de repuestos tiene etiqueta.|部品の引出し全部に札。|备件抽屉都有标签。
-Wie lange sucht ihr jetzt?|Still searching?|Vous cherchez encore ?|Cercate ancora?|¿Aún buscáis?|まだ探してる？|还找吗？
+Was sucht ihr dann noch?|What are you still looking for?|Alors, qu’est-ce que vous cherchez encore ?|Allora cosa cercate ancora?|Entonces, ¿qué seguís buscando?|じゃあ、まだ何を探してるの？|那你们还在找什么？
 Nur noch den Schlüssel.|Only for the key.|Juste la clé.|Solo la chiave.|Solo la llave.|鍵だけ。|只找钥匙。
-Und wo ist der?|Where’s that?|Elle est où ?|E dov’è?|¿Y dónde está?|どこにある？|钥匙在哪儿？
+Und wo ist der?|Where’s that?|Et elle est où, cette clé ?|E dov’è?|¿Y dónde está?|どこにある？|钥匙在哪儿？
 In einem beschrifteten Fach.|In a labelled drawer.|Dans un tiroir étiqueté.|In un cassetto etichettato.|En un cajón etiquetado.|札付きの引出し。|贴标签的抽屉里。
 Das ist gründlich.|Thorough.|Méticuleux.|Scrupoloso.|Qué rigor.|徹底してる。|真周到。
 `)
@@ -2387,7 +2387,7 @@ shopScene('dayTrip',`
 Sonntag fahren wir mit dem Omnibus raus.|Taking the bus out on Sunday.|Dimanche on sort en autocar.|Domenica gita in corriera.|El domingo salimos en autocar.|日曜はバスで遠出。|周日坐大巴郊游。
 Wohin geht’s?|Where to?|Où allez-vous ?|Dove andate?|¿Adónde vais?|行き先は？|去哪儿？
 Bis die Fahrkarte nicht mehr gilt.|End of our ticket.|Jusqu’au bout du billet.|Fin dove vale il biglietto.|Hasta donde vale el billete.|切符で行ける所まで。|车票能到的最远处。
-Was macht ihr dort?|What then?|Et là ?|E lì?|¿Y allí?|それから？|然后呢？
+Was macht ihr dort?|And what will you do there?|Et vous faites quoi là-bas ?|E lì cosa fate?|¿Y qué vais a hacer allí?|そこで何するの？|到那儿干吗？
 Picknick neben dem Haltestellenschild.|Picnic by the bus stop sign.|Pique-nique à l’arrêt.|Picnic alla fermata.|Merendamos junto a la parada.|停留所の看板でピクニック。|车站牌旁野餐。
 Dann findet ihr den Rückweg.|You’ll find the way back.|Vous retrouverez le retour.|Così ritrovate la via.|Sabréis volver.|帰り道はわかるね。|回程不会迷路了。
 `)
@@ -2421,7 +2421,7 @@ Wer sitzt vorne?|Who sits up front?|Qui s’assied devant ?|Chi sta davanti?|¿Q
 Die Person mit dem Stadtplan.|Whoever holds the map.|La personne avec le plan.|Chi ha la cartina.|Quien lleva el mapa.|地図係。|拿地图的。
 Und hinten?|And in back?|Et derrière ?|E dietro?|¿Y detrás?|後ろは？|后面呢？
 Die wissen den Weg.|Those who know the way.|Ceux qui connaissent le chemin.|Chi conosce la strada.|Los que saben el camino.|道を知ってる人。|认路的。
-Natürlich.|Of course.|Évidemment.|Certo.|Claro.|やっぱり。|果然。
+Natürlich.|Of course.|Évidemment.|Certo.|Claro.|そりゃそうだ。|果然。
 `)
 
 shopScene('cassette',`
@@ -2499,8 +2499,8 @@ Sogar der Pförtner schickt Torten.|Even the gatekeeper sends cakes.|Même le ga
 
 shopScene('scooterPark',`
 Mein Roller meldet, ich hätte falsch geparkt.|My scooter says I parked wrong.|Ma trottinette signale un mauvais stationnement.|Il monopattino dice che ho parcheggiato male.|Mi patinete dice que aparqué mal.|電動キックボードから駐車違反の通知。|电动滑板车说我停错了。
-Wo steht er?|Where is it?|Elle est où ?|Dove sta?|¿Dónde está?|どこに置いた？|停哪儿了？
-Im Fahrradständer.|In the bicycle rack.|Au garage à vélos.|Nella rastrelliera.|En el aparcabicis.|駐輪場。|自行车架里。
+Wo steht er?|Where is it?|Tu l’as garée où ?|Dove sta?|¿Dónde está?|どこに置いた？|停哪儿了？
+Im Fahrradständer.|In the bicycle rack.|Dans le râtelier à vélos.|Nella rastrelliera.|En el aparcabicis.|自転車用のラック。|自行车架里。
 Und dein Rad?|And your bike?|Et ton vélo ?|E la bici?|¿Y tu bici?|自転車は？|你的自行车呢？
 Daneben.|Next to it.|À côté.|Accanto.|Al lado.|隣。|旁边。
 Das meldet sich wenigstens nicht.|At least that won’t complain.|Lui ne dira rien.|Almeno lei non protesta.|Al menos ella no protesta.|そっちは文句言わないね。|至少它不会投诉。
