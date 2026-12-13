@@ -24,6 +24,7 @@ def check(engine):
         assert js("!audio&&!audible")
         toggle_audio(page)
         js("async()=>{await soundReady}")
+        page.wait_for_function("audio.state==='running'")
         assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length+3&&soundBuffers.has('forkHorn')&&soundBuffers.has('knock')&&
                      Object.keys(recordings).every(k=>soundBuffers.has(k))&&soundBuffers.has('reverse')&&
                      [...soundBuffers.values()].every(b=>b.duration>.12&&b.getChannelData(0).some(v=>Math.abs(v)>.1))""")
