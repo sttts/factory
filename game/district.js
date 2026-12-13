@@ -116,15 +116,15 @@ function openTool(key,parcel=-1) {
 // Fit the map into the space beside the dialog, or above it on a phone.
 function frameTool(dialog) {
   const {key}=toolView
-  const {left,right,top,bottom}=flowRoom(dialog)
+  const room=flowRoom(dialog)
+  const {left,right,top,bottom}=room
   let frame=[0,204,1200,820,1.14]
   if(key==='district') frame=[110,-18,1840,730,.95]
   if(key==='region'||key==='fleet') frame=[-140,318,2380,1280,.49]
   if(key==='land') frame=selectedLot?[...iso(...plantPoint(selectedLot)),920,600,1.18]:[1675,2080,3560,2160,.48]
   const [u,v,w,h,limit]=frame
   const zoom=Math.max(.32,Math.min(limit,(right-left)/w/baseScale(),(bottom-top)/h/baseScale()))
-  const scale=zoom*baseScale()
-  focusMap(u+(camera.width-left-right)/2/scale,v+(camera.height-top-bottom)/2/scale,zoom,false)
+  focusInRoom(room,u,v,zoom)
   projectCamera()
   toolView.framed=cameraPosition()
 }
@@ -218,19 +218,21 @@ function updateTools() {
 }
 
 let following=null
-function showDistrict(land=false) {
+function showDistrict(land=false,win) {
+  if(win) return focusLocation(win,-140,318,.49,2380,1280)
   following=null
   const base=baseScale()
   const zoom=Math.max(.32,Math.min(land?.78:.49,(camera.width-480)/(base*(land?2180:2380))))
   focusMap(land?150:-140,land?-35:318,zoom)
 }
-function showSite(id) {
+function showSite(id,win) {
   following=null
   const p=plantAt(state,id)
-  if(p||sites[id]?.product!==undefined) return frameWorks(id,p?siteFor(p):incomingSite(state,id)||sites[id])
+  if(p||sites[id]?.product!==undefined) return frameWorks(id,p?siteFor(p):incomingSite(state,id)||sites[id],win)
   const [x,y]=addresses[id].frontage||addresses[id].gate
   const [u,v]=!sites[id]?iso(x,y+5.5):id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
-  focusMap(u,v-(id?80:0),id?1.18:1,!!id)
+  if(win) focusLocation(win,u,v-(id?80:0),id?1.18:1)
+  else focusMap(u,v-(id?80:0),id?1.18:1,!!id)
 }
 function visitSite(id,index=-1,slot=null) {
   const p=plantAt(state,id)
@@ -337,6 +339,9 @@ function regionClick(id) {
     return true
   }
   if(toolView?.key==='constraints') return !/^(press[01]|table[01]|cart|order|storage|obj:\d+|worker:\d+)$/.test(id)
+
+  // The regional register also links to the town hall and its two public sites.
+  if(toolView?.key==='region'&&id==='mayor') return false
   if(toolView&&!['region','fleet','land'].includes(toolView.key)) return true
   if(id?.startsWith('lot:')) {
     showLot(+id.split(':')[1])
@@ -733,18 +738,15 @@ function networkAction(s,command,arg,win) {
     case 'requestAudit': influenceRival(s,plantAt(s,i),'report');break
     case 'focusEstate': {
       const [u,v]=iso(...estateSpot)
-      following=null
-      const zoom=Math.min(1.48,camera.height/(baseScale()*670),camera.width/(baseScale()*860))
-      focusMap(u,v-30,zoom)
-      win.remove()
       if(camera.width>760) openPanel('estate')
+      focusLocation(panels.lastElementChild,u,v-30,1.48,860,670)
       break
     }
-    case 'wide': showDistrict();win.remove();break
+    case 'wide': showDistrict(false,win);break
     case 'locate':
       siteTool=-1
-      switchWorks(s,i)
-      if(camera.width<=760) win.remove()
+      if(toolView) showSite(i,win)
+      else switchWorks(s,i,win)
       break
     case 'worksFocus':
       if(!p||!canSeeWorks(s,p)||!worksPlan(siteFor(p)).stations[i]) break
@@ -759,13 +761,11 @@ function networkAction(s,command,arg,win) {
       break
     }
     case 'visit':
-      win.remove()
       switchWorks(s,i)
       visitSite(i)
       break
     case 'panel':
       if(arg==='region'||arg==='district') {
-        win.remove()
         openTool(arg)
         break
       }
@@ -782,7 +782,6 @@ function networkAction(s,command,arg,win) {
       fromSite=command==='plankRoute'?p.id:i
       toSite=command==='plankRoute'?i:p.id
       shippingMaterial=siteFor(plantAt(s,toSite)).material
-      win.remove()
       openTool('fleet')
       break
     case 'depotSale': sellDepot(s,p.id,i,p.stock[i]);break
@@ -794,7 +793,6 @@ function networkAction(s,command,arg,win) {
     case 'runPlant': if(p.owned&&!p.rival?.incident) p.open=!p.open;break
     case 'enlarge': enlargePlant(s,p);break
     case 'shipFrom':
-      win.remove()
       fromSite=i
       toSite=0
       shippingMaterial=freightMaterial(s,i)

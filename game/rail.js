@@ -138,16 +138,14 @@ function railPanel(s) {
     row('Per Bahn geliefert',r.received)+group(link('Markt','market'),link('Lager','storage'))
 }
 
-function focusRail() {
-  following=null
-  const [u,v]=iso(2,railY,1)
-  focusMap(u,v,.93)
+function focusRail(win) {
+  focusLocation(win,...iso(2,railY,1),.93)
 }
 
 function railAction(s,command,arg,win) {
   const r=s.rail,n=Number(arg)
   switch(command) {
-    case 'railFocus': focusRail();break
+    case 'railFocus': focusRail(win);break
     case 'railBuild':
       if(buildRail(s)&&typeof camera!=='undefined') focusRail()
       break

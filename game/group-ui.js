@@ -2,7 +2,7 @@
 
 // A district map is a temporary view. Store the player's actual zoom and position before opening it.
 const siteViews=new WeakMap()
-function switchWorks(s,id) {
+function switchWorks(s,id,win) {
   const view=siteViews.get(s)||{current:0,sites:new Map()}
   siteViews.set(s,view)
   const before=toolView?.before||cameraPosition()
@@ -13,7 +13,7 @@ function switchWorks(s,id) {
     following=null
     Object.assign(camera,pos)
     projectCamera()
-  } else showSite(id)
+  } else showSite(id,win)
   view.current=id
 }
 

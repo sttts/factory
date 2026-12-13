@@ -200,14 +200,10 @@ function takeoverReserve(after) {
 function guideAction(s,command,arg,win) {
   if(command==='recall') {
     const tip=replayEvent(s,hintBook.seen[+arg])
-    if(tip) {
-      panels.replaceChildren()
-      showHint(s,tip)
-    }
+    if(tip) showHint(s,tip)
     return true
   }
   if(command==='hints') {
-    win.remove()
     setHints(arg)
     return true
   }
@@ -218,7 +214,6 @@ function guideAction(s,command,arg,win) {
     if((jam||guideGoal(s)==='Weihnachtsprämie')&&canAddDoor(s)&&buildDoor(s,6)) showSite(0)
     return true
   }
-  win.remove()
   if(arg==='compare') showOffer()
   if(arg==='air') {
     focusInspection(s,'Abluft',true)

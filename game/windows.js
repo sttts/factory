@@ -587,7 +587,7 @@ function panelText(id,s,win) {
       s.taxes.slice(-5).reverse().map(t=>row(t.year,mark(t.declared)+' · offen '+mark(t.hidden))).join('')
     case 'guide': return guidePanel(s,win)
     case 'mayor': return mayorPanel(s)
-    case 'audit': return inspectionPanel(s)
+    case 'audit': return inspectionPanel(s,win)
     case 'chats': return chatPanel(s)
     case 'crew': return staffPanel(s)
     case 'reception': return receptionPanel(s,win)

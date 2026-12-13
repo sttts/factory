@@ -92,9 +92,7 @@ function lotteryAction(s,win,command,arg) {
   if(command!=='lotto') return false
   switch(arg) {
     case 'locate':
-      following=null
-      focusMap(...iso(...kioskDoor),2.1,camera.width>760)
-      win.remove()
+      focusLocation(win,...iso(...kioskDoor),2.1,340,330)
       break
     case 'quick': win.tip=lottoNumbers();break
     case 'clear': win.tip=[];break

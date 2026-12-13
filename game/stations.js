@@ -187,7 +187,7 @@ function stationCommand(s,win,command,arg) {
   } else if(command==='stationSpot') {
     const [x,y]=d.crew.spot
     frameMachine(s,true)
-    focusFlow(win,...iso(x+.5,y+.5,.4),1.7)
+    focusInRoom(flowRoom(win),...iso(x+.5,y+.5,.4),1.7)
   } else if(command==='stationCause') {
     const target=d.cause
     if(target==='dispatch') {

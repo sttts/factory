@@ -39,6 +39,10 @@ def check(engine):
             kiosk.locator(f'[data-action="pickBall:{n}"]').click()
         assert js('state.money') == before and js('!state.lottery')
         js('state.network.district.seed=1234')
+
+        # Looking at the kiosk must keep the unsubmitted ticket intact.
+        kiosk.locator('[data-action="lotto:locate"]').click()
+        assert kiosk.is_visible() and kiosk.evaluate('el=>el.tip') == numbers
         assert kiosk.locator('.lotto-grid button:disabled').count() == 43
         assert kiosk.locator('[data-action]').evaluate_all('buttons=>buttons.every(b=>buttonHelp(b))')
         kiosk.locator('[data-action="lotto:subscribe"]').click()

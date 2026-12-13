@@ -119,15 +119,20 @@ function inspectionCard(s,authority,check,required) {
     (check?'<div class="finding-due">'+row('Bußgeld bei verpasster Frist',mark(inspectionFine))+
       (required?inspectionButton('Frist annehmen','accept'):'')+'</div>':'')+'</section>'
 }
-function inspectionPanel(s) {
+function inspectionPanel(s,win) {
   const pending=pendingInspection(s)
   const faults=problems(s)
   const inspector=(good,text)=>speech(official('audit',good),'Prüfer Ernst Recht',text)
 
   // A summons asks for one decision. Other warnings belong in the ordinary report.
-  if(pending) return authorityGreeting(s,pending.authority)+
-    '<strong>Sofort anpacken oder die Frist annehmen? Ich brauche Ihre Antwort.</strong>'+
-    inspectionCard(s,pending.authority,pending,true)
+  if(pending) {
+    const preview=win?.inspectionPreview
+    const details=preview==='water'?waterGauge(s):preview==='trace'?ductPanel(s,win,true):''
+    return authorityGreeting(s,pending.authority)+
+      '<strong>Sofort anpacken oder die Frist annehmen? Ich brauche Ihre Antwort.</strong>'+
+      inspectionCard(s,pending.authority,pending,true)+
+      (details?'<section class="finding inspection-preview">'+details+'</section>':'')
+  }
 
   const authorities=Object.keys(faults)
   const open=authorities.filter(a=>faults[a])
@@ -202,7 +207,9 @@ function focusInspection(s,mode,keepPanel=false) {
   const at=mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[s.presses[0].x+1,s.presses[0].y+1,.9]:
     peak||(source?[source.x+1,source.y+1,.8]:[6,5,.9])
   const [u,v]=iso(...at)
-  focusMap(u,v,mode==='Gefahren'?1.48:1.14,keepPanel)
+  const zoom=mode==='Gefahren'?1.48:1.14
+  if(keepPanel) focusLocation(panels.lastElementChild,u,v,zoom)
+  else focusMap(u,v,zoom,false)
 }
 
 // Choosing a remedy acknowledges the deadline but never removes the actual finding.
@@ -213,17 +220,30 @@ function inspectionAction(s,command,arg,win) {
     return true
   }
   if(command!=='inspection') return false
-  if(win.dataset.kind==='audit'&&acceptInspection(s)) win.remove()
+
+  // Check a live quote before it can count as a binding response to the inspector.
+  const plan=arg==='fence'&&safetyFence(s)
+  if(arg==='fence'&&(!plan||s.money<plan.cost||protection(s)>=3)) return true
+  if((arg==='service0'||arg==='service1')&&serviceIssue(s,s.presses[+arg.slice(-1)])) return true
+
+  // A required answer stays on the desk while the player checks the supporting measurements.
+  if(win.dataset.kind==='audit'&&pendingInspection(s)) {
+    if(arg==='trace'||arg==='water') {
+      win.inspectionPreview=win.inspectionPreview===arg?null:arg
+      refreshPanel(win)
+      win.querySelector('.inspection-preview')?.scrollIntoView({block:'nearest'})
+      return true
+    }
+    if(!['accept','fence','area','service0','service1','fan','treatment','well'].includes(arg)) return true
+    if(acceptInspection(s)) win.remove()
+  }
   if(arg==='accept') return true
   if(arg==='trace'||arg==='heat') {
     const source=arg==='heat'?climateSources(s,true).find(o=>o.fast)?.p:null
     inspectExhaust(s,source)
   } else if(arg==='show') {
-    focusInspection(s,overlay==='Keine'?suggestedView(s):overlay)
-    win.remove()
+    focusInspection(s,overlay==='Keine'?suggestedView(s):overlay,true)
   } else if(arg==='fence') {
-    const plan=safetyFence(s)
-    if(!plan||s.money<plan.cost||protection(s)>=3) return true
     buildRow(s,plan.cells)
     focusInspection(s,'Gefahren',win.isConnected)
     announce(s,'Die Staplerspur ist gesichert.')
@@ -234,9 +254,8 @@ function inspectionAction(s,command,arg,win) {
     beginConstruction(type)
     win.remove()
   } else if(arg==='water'||arg==='tax') {
-    win.remove()
-    if(arg==='water') focusHarbor()
     openPanel(arg)
+    if(arg==='water') focusHarbor($('#win-water'))
   } else if(arg==='well') s.water.well=false
   else if(arg==='door') {
     buildDoor(s,nextPassage(s))

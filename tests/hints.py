@@ -119,6 +119,8 @@ def check(engine):
         close_panel('account')
         help_action('on')
         assert not js('hintBook.off')
+        assert page.locator('#win-help [data-action="hints:off"]').is_visible()
+        close_panel('help')
 
         # First events point to the real action without placing orders or accepting terms.
         js('state.time=10;state.purchase=null;state.reorderProduct=0;updateUI(true)')
@@ -135,6 +137,7 @@ def check(engine):
         jam = page.locator('#win-help [data-action^="recall:"]').filter(has_text="Durchgang blockiert")
         jam.click()
         topic('event:jam')
+        assert jam.is_visible()
         js("state.cart.stopped=false;state.time+=5;updateUI(true)")
         page.locator('footer [data-panel=help]').click()
         assert jam.count() == 0

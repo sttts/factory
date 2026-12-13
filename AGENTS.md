@@ -2,6 +2,14 @@
 
 - Write all project documentation in English.
 
+# Dialogs and buttons in Factory
+
+- The button colour communicates intent. Use light blue for navigation and map focus, cream for ordinary actions, yellow for the recommended next step, green for agreement or purchase, light red for declining or cancelling and dark red for risky or destructive actions. Filters use rounded, visibly pressed switches. Use the existing symbols and text so colour is never the only cue.
+- A heavy rim identifies the primary action. Keep its intent colour on navigation and confirmation buttons. Give equally valid alternatives equal emphasis. Classify actions by stable command IDs in `game/dialog-actions.js` before translating their labels.
+- Window lifetime follows the task. Only an explicit close or back action, or a successful decision that completes a one-off prompt, may dismiss it. Never infer dismissal from colour or emphasis. A failed action leaves its context intact. A choice inside a persistent window updates the affected section while the window stays open.
+- Showing a location only moves the camera. Keep the same window, position, scroll, expanded details, selections and unsubmitted input. Frame the target beside the window or above it on narrow displays. Opening a detail view preserves the source on the stack. A construction tool may temporarily make room for the map and must provide a way back.
+- Exercise navigation in the packaged game with mouse and touch. Check that the original window and its state survive immediately after the click, that the target is unobstructed, and that the player can complete the next action without reopening the window.
+
 # Graphics in Factory
 
 - Never use blocky graphics, even as placeholders. Give every vehicle, machine and other game object a distinctive silhouette, recognizable materials and carefully drawn details in the illustrated retro style. In construction mode, draw the wireframe around the actual object.

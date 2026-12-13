@@ -49,7 +49,6 @@ function industryAction(s,command,arg,win) {
       break
     }
     case 'catalog':
-      if(['plant','lab','component'].includes(win.dataset.kind)) win.remove()
       showCatalog(id)
       updateSearch(document.querySelector('#win-catalog input[type=search]'),'')
       break
@@ -58,12 +57,11 @@ function industryAction(s,command,arg,win) {
     case 'ownBatch':companyOrder(s,id);openPanel('order');break
     case 'componentSale':sellComponents(s,id);break
     case 'partSale':sellParts(s,arg);break
-    case 'waterFocus':focusHarbor();break
+    case 'waterFocus':focusHarbor(win);break
     case 'wellUse':if(count(s,'well')) s.water.well=!s.water.well;break
     case 'buildDock':if(buildDock(s)) focusHarbor();break
     case 'panel':
       if(!['water','rail','catalog'].includes(arg)) return false
-      if(['plant','lab','catalog','region','fleet','market'].includes(win.dataset.kind)) win.remove()
       openPanel(arg)
       if(arg==='water') focusHarbor()
       if(arg==='rail') focusRail()
@@ -176,10 +174,17 @@ function labLinks(s) {
       'Gleisanschluss · '+researchTerms(s,tech)+standardHint(s,tech)+'</button>')+'</div>'
 }
 
-function focusHarbor() {
-  following=null
-  const [u,v]=iso(-7,26,1)
-  focusMap(u,v,1.02)
+function focusHarbor(win) {
+  focusLocation(win,...iso(-7,26,1),1.02)
+}
+
+// Share the measured values with the inspector without embedding purchasing controls.
+function waterGauge(s,controls='') {
+  const w=s.water,y=year(s),limit=waterLimits(y)
+  return '<div class="waterGauge">'+row('Grundwasser',Math.round(w.level)+' %')+meter(w.level)+
+    '<div class="polluted">'+row('Gewässerbelastung',Math.round(w.pollution)+' %')+meter(w.pollution)+'</div>'+
+    row('Wasserbehörde',y<1970?'Ab 1970':waterProblem(s)||'In Ordnung')+
+    (y>=1970?row('Grenzwerte','≤ '+limit.dirt+' · ≥ '+limit.level+' %'):'')+controls+'</div>'
 }
 function waterPanel(s) {
   const w=s.water,m=w.current,y=year(s),limit=waterLimits(y)
@@ -188,13 +193,8 @@ function waterPanel(s) {
     return button(label+' · '+mark(cost),'construct:'+type,cost>s.money)
   })
   const law=y<1970?1970:y<1980?1980:2000
-  const issue=waterProblem(s)
   const n=x=>(Math.round(x*10)/10).toLocaleString('de-DE')
-  return '<div class="waterGauge">'+row('Grundwasser',Math.round(w.level)+' %')+meter(w.level)+
-    '<div class="polluted">'+row('Gewässerbelastung',Math.round(w.pollution)+' %')+meter(w.pollution)+'</div>'+
-    row('Wasserbehörde',y<1970?'Ab 1970':issue||'In Ordnung')+
-    (y>=1970?row('Grenzwerte','≤ '+limit.dirt+' · ≥ '+limit.level+' %'):'')+
-    group(button('Kai zeigen','waterFocus'),button('Stammwerk','locate:0'),link('Prüfbericht','audit'))+'</div>'+
+  return waterGauge(s,group(button('Kai zeigen','waterFocus'),button('Stammwerk','locate:0'),link('Prüfbericht','audit')))+
     row('<b>'+dateAt(s.month)+'</b>',n(m.volume)+' m³')+
     row('Leitungswasser',n(m.city)+' m³')+row('Grundwasser',n(m.pumped)+' m³')+
     (count(s,'well')?button(w.well?'Brunnen abstellen':'Brunnen einschalten','wellUse'):'')+
