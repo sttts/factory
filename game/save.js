@@ -88,6 +88,7 @@ function decodeSave(text) {
   restoreHilde(data.state)
   restoreRivalOffices(data.state)
   restoreStations(data.state)
+  restoreCycleLanes(data.state)
   const history=restoreProblemHistory(data.state.problemHistory,data.state.time)
   if(history) data.state.problemHistory=history
   else delete data.state.problemHistory

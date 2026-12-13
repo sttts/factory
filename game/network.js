@@ -82,7 +82,7 @@ function worksOrigin(id) {
   if(!sites[id]) return [x-5.3,y-(addresses[id].north?11.4:9.4)]
   if(id===9) return [-12.6,19.2]
   if(sites[id].product!==undefined) return [x-5.3,y-11.4]
-  return id===3?[6.15,18.35]:[id===1?-21.5:20.55,2.52]
+  return id===3?[6.15,19.24]:[id===1?-21.5:20.55,2.52]
 }
 function plantPoint(id) {
   const [x,y]=worksOrigin(id)

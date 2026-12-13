@@ -77,6 +77,39 @@ def check(engine):
                     }
                     const years=[1955,1977,1998,2025]
                     const captures={}
+
+                    // Measure both projected wheel hubs in the real traffic queue and compare
+                    // them to forward motion. A mirrored front view cannot stand in for a back.
+                    const hubs=[],views=[],rider=riderSprite
+                    try {
+                        cycleWheel=(axle,...args)=>{
+                            hubs.push(ctx.getTransform().transformPoint({x:axle,y:-cycleRadius}))
+                            wheel(axle,...args)
+                        }
+                        riderSprite=(img,id)=>{
+                            views.push(img)
+                            rider(img,id)
+                        }
+                        for(const lane of [2,3,4,5]) {
+                            const car=streetCar(lane,0,0,0)
+                            const pos=p=>{
+                                const {x,y}=streetBody({...car,p},false)
+                                return iso(x,y)
+                            }
+                            const [u,v]=pos(0),[a,b]=pos(1)
+                            focusMap(u,v,zoom,false)
+                            projectCamera()
+                            const road={cars:[car],walkers:[],seconds:0}
+                            const scene={network:{traffic:road},month:0}
+                            frame(()=>local(-u,-v,()=>traffic(0,1950,(_,paint)=>paint(),scene)))
+                            const [rear,front]=hubs.splice(0)
+                            const k=(cycleAxles[1]-cycleAxles[0])*zoom/unit
+                            if(Math.hypot(front.x-rear.x-k*(a-u),front.y-rear.y-k*(b-v))>.001)
+                                throw Error('Cycle wheels not following lane '+lane)
+                            if(views.pop()!==(b>v?assets.radfahrer:assets['radfahrer-ruecken']))
+                                throw Error('Rider facing backwards on lane '+lane)
+                        }
+                    } finally {cycleWheel=wheel;riderSprite=rider}
                     const wagon=()=>at(0,-railY,0,()=>railWagon(t,0,0,shopEra(s)))
                     for(const year of years) {
                         s.month=releaseMonth(year)

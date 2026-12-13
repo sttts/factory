@@ -88,7 +88,7 @@ def check(engine, touch=False):
                 }
                 const road=state.network.traffic
                 const nearest=items=>items.sort((a,b)=>Math.abs(a.p-14)-Math.abs(b.p-14))[0]
-                const car=nearest(road.cars.filter(c=>c.lane===(route===7?2:route)&&(route!==7||c.scooter===1)))
+                const car=route===3?null:nearest(road.cars.filter(c=>c.lane===(route===7?2:route)&&(route!==7||c.scooter===1)))
                 const walker=nearest(road.walkers.filter(w=>w.lane===route-3))
                 const {x,y}=car?streetBody(car,true):{x:walker.p,y:walkingLanes[walker.lane].fixed}
                 focusMap(...iso(x,y,1),1.55,false)

@@ -18,7 +18,7 @@ function drawPavement(axis) {
 }
 
 function pavementStrip(axis,crossing) {
-  const lo=axis?15:16,hi=axis?18.5:19
+  const lo=axis?15:16,hi=lo+4
   const slab=(a,b)=>{
     rect(a*unit,-20,(b-a)*unit,37,'#d7c6a9','#a58b73',1)
     rect(a*unit,11,(b-a)*unit,8,'#faf1ce','#918b7f',1)
@@ -41,7 +41,7 @@ function pavementStrip(axis,crossing) {
   slab(hi,24)
 
   // Painted stripes have a worn edge. The bicycle lane remains visible between them.
-  const n=axis?8:7
+  const n=9
   for(let i=0;i<n;i++) {
     const x=unit*(lo+(i+.5)*(hi-lo)/n)
     rect(x-5,-16,10,33,'#fff6d8d9',null,0,1.1)
