@@ -33,6 +33,7 @@ function mayorQuote(s,m,standing) {
     caught:'Im Tageblatt steht, ich sei unbestechlich. Hoffentlich liest meine Frau nur die Überschrift.',
     bribe:'Da ist wohl etwas zwischen die Akten gerutscht. Ihre liegt jetzt ganz oben.',
     gift:'Mit Nougat! Die kommen in die Schublade für dringende Angelegenheiten.',
+    shelter:'Sie hätten den Dackel sehen sollen. Zum ersten Mal hat er den Lieferwagen ins Tor gewinkt.',
     donate:'Die Feuerwehr bestellt einen längeren Schlauch. Bislang mussten wir das Feuer näher ans Gerätehaus bitten.'
   }[m.action]
   if(m.remaining) return 'Den guten Namen müssen Sie sich wieder verdienen. Ich nehme Sie beim Wort und die Aufsicht nimmt Sie unter die Lupe.'
@@ -84,6 +85,11 @@ function mayorPanel(s) {
     (m.remaining?'':'<div class="visit-risk">'+offer('bribe')+'<div>'+row('Entdeckungsrisiko',risk+' %')+row('Geldstrafe',mark(fine))+'</div></div>'+
       '<small>Bei Entdeckung leiden Firmenruf und Sympathie. Der Aufsichtsrat erfährt davon.</small>')
   return speech(mayorPortrait(standing,m.successor),mayorName(s),mayorQuote(s,m,standing))+
+    '<div class="town-docket">'+row('Tierheim','Futter für drei Monate')+
+    '<div class="visit-contacts">'+button('Tierheim zeigen','shelterFocus')+
+    (next>s.month?'':offer('shelter'))+'</div>'+
+    (shelterStocked(s)?row('Futter reicht bis',dateAt(next-1)):'')+
+    (next<=s.month&&s.money<civicActions.shelter.cost?'<small>Geld fehlt</small>':'')+'</div>'+
     appealPanel(s,m)+
     (m.action==='caught'&&m.met===s.month?'<div class="probation">'+row('Bestechung aufgeflogen',mark(-m.fine))+'</div>':'')+
     '<div class="civic-ratings">'+row('Sympathie',m.favor+' / 100')+meter(m.favor)+
@@ -107,9 +113,10 @@ function townAction(s,command,arg,win) {
     win.remove()
     showTown()
     openPanel('mayor')
-  } else if(command==='pondFocus') {
+  } else if(command==='pondFocus'||command==='shelterFocus') {
     following=null
-    focusMap(...iso(...bathingPond),Math.min(2.1,camera.width/(630*baseScale())),false)
+    const spot=command==='pondFocus'?bathingPond:shelterDoor
+    focusMap(...iso(...spot),Math.min(2.1,camera.width/(630*baseScale()),camera.height/(640*baseScale())),false)
     sceneDirty=true
     win.remove()
   } else if(command==='appealGive') answerAppeal(s,+arg,'give')

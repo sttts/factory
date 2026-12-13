@@ -2,8 +2,9 @@
 
 // Keep the scenery out of vehicle lanes, yards and extensions, including halls still under construction.
 function natureClearings(s,lots) {
+  const [u,v]=shelterDoor
   const clear=[
-    [-16,-17,16,15],[19,-6,28,2],[-Infinity,railY-2,15,railY+4.5],
+    [-16,-17,16,15],[19,-6,28,2],[19,v-3.2,u+4.3,v+3.3],[-Infinity,railY-2,15,railY+4.5],
     [-17,18,4,24],[5,18,16,31]
   ]
   function reserve(id,site,level=1) {

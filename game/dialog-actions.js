@@ -3,7 +3,7 @@
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const confirmations=new Set([
   'fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
-  'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch'
+  'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch','civic:shelter'
 ])
 const refusals=new Set(['appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
 const riskyActions=new Set([
@@ -15,7 +15,7 @@ const viewCommands=new Set([
   'orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
   'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause',
   'stationSpot','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
-  'townFocus','pondFocus','waterFocus','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guideView',
+  'townFocus','pondFocus','shelterFocus','waterFocus','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guideView',
   'boardOpen','boardPage','boardList','boardClear','offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
   'older','newer','today','diplomacy','compareDoor','stationTalk','sector','groupView',
   'inspection:show','inspection:heat','inspection:area','inspection:water','inspection:tax','inspection:trace','appointment:follow'

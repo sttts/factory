@@ -74,6 +74,29 @@ def check(engine):
         assert not mayor.locator('[data-action="civic:bribe"]').count()
         click('civic:donate')
         assert js('state.mayor.favor===7 && state.network.reputation===8')
+
+        # On a phone, locate the shelter, tap its door and fund the next quarter during probation.
+        js('state.month=9;state.time=270;updateUI(true)')
+        assert 'Animal shelter' in mayor.inner_text()
+        click('shelterFocus')
+        page.wait_for_function('!sceneDirty && hits.some(h=>h.summary==="Tierheim")')
+        box = page.locator('#world').bounding_box()
+        page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
+        assert mayor.is_visible()
+        assert 'Donate food' in mayor.inner_text()
+        before = js('state.money')
+        click('civic:shelter')
+        assert js('state.money') == before-25
+        assert js('shelterStocked(state) && state.mayor.favor===12 && state.network.reputation===9')
+        assert 'dachshund' in mayor.inner_text()
+        assert not mayor.locator('[data-action="civic:shelter"]').count()
+        assert js("saveLocal('resume')!==false")
+        page.reload(timeout=30000)
+        page.wait_for_function(ready)
+        assert js('shelterStocked(state) && state.mayor.remaining && !canMeetMayor(state,"shelter")')
+        js('setSpeed(0);setHints("off");panels.replaceChildren();openPanel("mayor")')
+        click('shelterFocus')
+        page.wait_for_function('!sceneDirty && hits.some(h=>h.summary==="Tierheim"&&h.detail.includes("Futter reicht bis"))')
         assert not errors, errors[:2]
         print(engine.name, 'mayor OK')
 

@@ -23,6 +23,29 @@ test('a visit costs real cash, gifts stay private and donations reach the local 
   assert.deepEqual([...results],[50,40,148,43,62,true,true])
 })
 
+test('food reaches the shelter for one quarter and the mayor remembers the donor',()=>{
+  const result=model(`
+    let s=startShift()
+    s.money=24
+    if(meetMayor(s,'shelter')||s.mayor||s.money!==24) throw Error('unfunded pledge')
+    s.money=200
+    let paid
+    onPayment=(_,amount,reason,spot)=>{paid=spot===shelterDoor&&amount===-25&&reason.includes('Tierheim')}
+    if(!meetMayor(s,'shelter')||meetMayor(s,'shelter')||meetMayor(s,'gift')) throw Error('audience')
+    s=deserialize(serialize(s))
+    const after=[s.money,s.mayor.favor,s.network.reputation,mayorMood(s).mood,shelterStocked(s)]
+    s.month=1
+    publish(s)
+    if(!s.news[0].town.includes('Kater Kalle')) throw Error('local paper')
+    s.month=2
+    publish(s)
+    if(s.news[0].town||canMeetMayor(s,'shelter')||!shelterStocked(s)) throw Error('second donation')
+    s.month=3
+    ;[paid,...after,shelterStocked(s),meetMayor(s,'shelter'),s.money]
+  `)
+  assert.deepEqual([...result],[true,175,55,41,55,true,false,true,150])
+})
+
 test('personal mood fluctuates without consuming random numbers or changing public opinion',()=>{
   const result=model(`
     const s=startShift(),seed=s.seed

@@ -121,6 +121,7 @@ function greetTown(t,standing,successor) {
 
 // The clock turns with the district day. Both dials show the same time.
 function drawTown(s,enqueue,sky) {
+  drawShelter(s,enqueue,sky)
   const [x,y]=townDesk
   if(!inDistrictView(x,y,476)) return
   const t=motionTime(s),winter=sky.season===0
@@ -152,5 +153,152 @@ function drawTown(s,enqueue,sky) {
     cached('council-lights',-260,67,190,255,townLights)
     if(sky.night) for(const u of [1.73,4.76]) warmLight(u,7.05,2.1,58,sky.night)
     hitBox('mayor',x,y,-2.05,472,535,'Rathaus · '+mayorName(s),'Sympathie · '+(s.mayor?.favor??50)+' / 100')
+  }))
+}
+
+// A timber kennel, tiled infirmary and enclosed exercise yard behind the town hall.
+const shelterPlan={x:.94,back:.48,width:4.62,front:3.1,eaves:2.38,ridge:3.45}
+function pawPrint(x,y,r,color) {
+  local(x,y,()=>{
+    ctx.scale(r,r)
+    coachwork('M-.57 .3 Q0 -.8 .57 .3 Q.87 .96 0 .72 Q-.87 .96 -.57 .3Z',color,null)
+    for(const i of [-3,-1,1,3]) oval(i*.24,-.78+Math.abs(i)*.18,.19,.28,color,null)
+  })
+}
+
+function shelterGround(winter) {
+  tile(-.9,0,0,8.35,6.36,winter?'#e1edee':'#a3c95e','#7c9737')
+  const road=19-shelterDoor[0]+3.25
+  for(let i=0;i<5;i++) {
+    tile(road,3.48+i*.34,.01,3.88-road,.34,i%2?'#e5c494':'#eed2a3','#b69575',.8)
+    tile(2.58,4.18+i*.43,.01,1.34,.43,'#ead2b1','#b69575',.9)
+  }
+  for(const a of [-.42,6.74]) for(const b of [1.06,2.28]) estateTree(a,b,88+b*6,winter)
+  estateBuilding(1,shelterPlan)
+  estateRoses(.97,3.16,1.26,.5,59)
+  estateRoses(4.32,3.16,1.14,.5,16)
+
+  // A small weatherboard kennel with an arched opening and a bone over the lintel.
+  const x=5.84,y=3.12
+  shade(x,y,1.18,1.35)
+  block(x,y,0,1.14,1.36,.95,wood)
+  face(x,y+1.36,0,1,()=>{
+    for(let i=-43;i<0;i+=8) line([1,i,53,i],'#773513',.93)
+    coachwork('M11 0 V-18 A16 16 0 0 1 43 -18 V0Z','#3c2730','#ffe2a8',3)
+    poly([-5,-44,27,-73,60,-44],'#e9b46b')
+    line([18,-51,37,-51],'#fff4d8',4.8)
+    for(const u of [18,37]) for(const v of [-53,-49]) dot(u,v,2.8,'#fff4d8',null)
+  })
+  for(const dir of [-1,1]) {
+    const roof=(u,v)=>iso(x+.57+dir*u,y+v,1.57-u*.95)
+    poly([...roof(0,-.08),...roof(.74,-.08),...roof(.74,1.52),...roof(0,1.52)],dir===1?'#bd4227':'#f59947')
+    for(let j=1;j<=4;j++) line([...roof(0,j*.32),...roof(.74,j*.32)],'#943428',1)
+    line([...roof(0,1.52),...roof(.74,1.52)],'#fff0bc',3.3)
+  }
+  for(const [x,y] of [[-.31,5.63],[6.79,5.68]]) estateRoses(x,y,.59,.63,84)
+}
+
+function shelterGate() {
+  for(const side of [1,-1]) face(side===1?-.86:7.39,6.37,0,side,()=>{
+    const pickets=side===1?32:21
+    for(const y of [-20,-7]) {
+      line([0,y,(pickets-1)*12,y],ink,5)
+      line([0,y,(pickets-1)*12,y],'#965638',3)
+    }
+    for(let i=0;i<pickets;i++) {
+      const door=side===1&&i>=13&&i<=18
+      const u=i*12
+      poly([u-4,0,u-4,-28,u,-33,u+4,-28,u+4,0],door?'#287c79':'#fff3cf',ink,1.2)
+      line([u-3,-26,u-3,-1],door?'#6fc4a9':'#ac784d',1.25)
+      dot(u,-20,1,ink,null)
+    }
+  })
+}
+
+// The little dachshund chases a ball, then looks up with its ears still swinging.
+function shelterHound(t) {
+  const phase=t*10,pace=Math.min(1,Math.abs(Math.cos(t*.95))*2)
+  const coat='#ac4f22'
+  animalLegs(phase,pace,14,10,5,coat,3.45)
+  local(0,pace*Math.sin(phase*2),()=>{
+    local(-16,-13,()=>{
+      ctx.rotate(.4*Math.sin(t*12))
+      coachwork('M1 1 Q-11 -3 -12 -15',null,ink,4.4)
+      coachwork('M1 1 Q-11 -3 -12 -15',null,coat,2.65)
+    })
+    coachwork('M-19 -9 Q-21 -23 -9 -20 L13 -20 Q18 -23 20 -15 L17 -7 Q-4 -4 -19 -9Z',
+      gradient(0,-20,0,-6,'#ef9951',coat,'#753518'))
+    local(17,-23,()=>{
+      ctx.rotate(.16*Math.sin(phase)*pace-.37*(1-pace))
+      line([-7,6,6,8],'#1f9694',4.5)
+      dot(4,10,2.5,gold[1],ink,.85)
+      coachwork('M-5 3 Q-8 -14 5 -11 Q12 -10 12 -5 L21 -4 Q25 7 11 7 L0 7Z','#c46b2d')
+      oval(15,2,6,3,'#ffb972',null)
+      dot(21,-3,3,ink,null)
+      brightEye(7,-5,2.25)
+      dot(6,-8,1.54,'#ffd392',null)
+      line([9,3,13,4,17,3],ink,1.1)
+      if(pace<.6) oval(12,6,2.1,3.8,'#f57872',ink,.8)
+      local(-3,-8,()=>{
+        ctx.rotate(.27+pace*Math.sin(phase)*.6)
+        coachwork('M-3 -1 Q-10 4 -8 12 Q-6 22 1 16 Q7 9 2 0 Q1 -2 -3 -1Z','#682f21',ink,1.3)
+      })
+    })
+  })
+}
+
+function shelterKitchen(t) {
+  for(const u of [1.17,1.74]) at(u,4.36,0,()=>{
+    oval(0,0,13,5,'#482b2055',null)
+    coachwork('M-10 -25 L-9 -34 L8 -34 L7 -27 Q16 -5 9 -2 Q0 2 -10 -2 Q-15 -6 -10 -25Z','#ffde91')
+    line([-9,-30,7,-30],'#b94b2c',3)
+    pawPrint(0,-15,7,'#ad3d35')
+  })
+  for(const u of [4.78,5.34]) at(u,4.34,0,()=>{
+    oval(0,0,12,4,'#aaa38d',ink,1.2)
+    oval(0,-4,10,4.5,'#a3412b',ink,1.1)
+    for(let i=-2;i<=2;i++) dot(i*3,-8+Math.abs(i),2.6,i%2?'#e3a34b':'#9b652e',ink,.85)
+  })
+  at(3.2,3.8,1,()=>{
+    const rise=(t*.52)%1
+    ctx.globalAlpha=Math.sin(rise*Math.PI)
+    ctx.translate(9*Math.sin(rise*6),-34*rise)
+    coachwork('M0 7 C-22 -8 -5 -18 0 -9 C5 -18 22 -8 0 7Z','#f33e49','#fff1d2',1.5)
+  })
+}
+
+function drawShelter(s,enqueue,sky) {
+  const [x,y]=shelterDoor
+  if(!inDistrictView(x,y,383)) return
+  const t=motionTime(s),winter=sky.season===0,stock=shelterStocked(s)
+  enqueue(depthAt(x,y),()=>at(x-3.25,y-3.1,0,()=>{
+    cached('shelter-'+winter,-384,-177,712,540,()=>shelterGround(winter))
+    face(1.76,3.22,2.44,1,()=>{
+      rect(0,0,143,26,'#1b6661','#ffd378',2,5)
+      for(const u of [13,130]) pawPrint(u,13,9,'#ffdf8a')
+      ctx.fillStyle='#fff5cd'
+      ctx.font='bold 18px Trebuchet MS,sans-serif'
+      ctx.textAlign='center'
+      ctx.fillText(tr('Tierheim'),72,19,91)
+    })
+    if(stock) shelterKitchen(t)
+    at(3.29+Math.sin(t*.68)*.83,4.22,0,()=>{
+      oval(0,0,13,5,'#38232954',null)
+      ctx.scale(Math.cos(t*.68)>0?.8:-.8,.8)
+      yardProwler(t,Math.abs(Math.cos(t*.68)),t*5,false,true)
+    })
+    const run=t*.95
+    at(3.25+2.01*Math.sin(run),5.41,0,()=>{
+      oval(0,0,17,6,'#38232954',null)
+      ctx.scale(Math.cos(run)>0?.94:-.94,.94)
+      shelterHound(t)
+    })
+    at(3.25+2.53*Math.sin(run+.47),5.71,0,()=>{
+      oval(0,0,6,2.5,'#38232954',null)
+      dot(0,-7-9*Math.abs(Math.sin(t*4)),6,'#f34029','#8a362e',1)
+    })
+    cached('shelter-fence',-312,31,636,310,shelterGate)
+    if(sky.night) warmLight(3.25,3.2,1.44,66,sky.night)
+    if(!building) hitBox('mayor',x,y,-2.31,381,321,'Tierheim',stock?'Futter reicht bis · '+dateAt(nextAudience(s.mayor)-1):'Futterspende · '+mark(civicActions.shelter.cost))
   }))
 }

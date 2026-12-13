@@ -3,6 +3,13 @@
 registerLocale(`
 Rathaus|Town hall|Mairie|Municipio|Ayuntamiento|市役所|市政厅
 Bürgermeister Bruno Stempel|Mayor Bruno Stempel|Maire Bruno Stempel|Sindaco Bruno Stempel|Alcalde Bruno Stempel|ブルーノ・シュテンペル市長|布鲁诺·施滕佩尔市长
+Tierheim|Animal shelter|Refuge animalier|Rifugio per animali|Refugio de animales|動物保護施設|动物收容所
+Tierheim zeigen|Show shelter|Voir le refuge|Mostra rifugio|Ver refugio|保護施設を表示|查看收容所
+Futterspende|Donate food|Don de nourriture|Dona cibo|Donar comida|餌を寄付|捐赠饲料
+Futter für drei Monate|Three months of food|Trois mois de nourriture|Cibo per tre mesi|Comida para tres meses|3か月分の餌|三个月的饲料
+Futter reicht bis|Food through|Nourriture jusqu’en|Cibo fino a|Comida hasta|餌の期限|饲料够用至
+Sie hätten den Dackel sehen sollen. Zum ersten Mal hat er den Lieferwagen ins Tor gewinkt.|You should have seen the dachshund. For once he waved the delivery van in.|Il fallait voir le teckel. Pour une fois, il a fait signe au livreur d’entrer.|Doveva vedere il bassotto. Per una volta ha fatto cenno al furgone di entrare.|Tenía que haber visto al perro salchicha. Por una vez le hizo señas al repartidor para que entrara.|あのダックスフント、初めて配達の車に入っていいと合図したんですよ。|您真该看看那只腊肠犬。它头一次招呼送货车开进门来。
+Drei Monate Futter für das Tierheim. Kater Kalle hat die Lieferung geprüft und den Karton behalten.|Three months of food for the shelter. Kalle the cat inspected the delivery and kept the box.|Trois mois de nourriture pour le refuge. Kalle le chat a inspecté la livraison et gardé le carton.|Tre mesi di cibo per il rifugio. Il gatto Kalle ha controllato la consegna e tenuto lo scatolone.|Tres meses de comida para el refugio. El gato Kalle inspeccionó la entrega y se quedó con la caja.|保護施設に3か月分の餌が届いた。検品役の猫のカレは箱をもらって帰った。|收容所收到了三个月的饲料。猫咪卡勒验完货，留下了纸箱。
 Pralinen|Chocolates|Chocolats|Cioccolatini|Bombones|チョコレート|巧克力礼盒
 Feuerwehrspende|Fire brigade donation|Don aux pompiers|Dono ai pompieri|Donar a los bomberos|消防団への寄付|捐赠消防队
 Unter vier Augen|Behind closed doors|En tête-à-tête|A tu per tu|A puerta cerrada|内々の話|私下会谈
