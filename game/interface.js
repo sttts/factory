@@ -725,10 +725,10 @@ function trackPointer(e) {
   if(!speed||floorPlan) sceneDirty=true
   if(pointer.touch&&e.type!=='pointerup') fingers.set(e.pointerId,[pointer.x,pointer.y])
 
-  // Once the grip moves, clear the planning tip before hit-testing a drop, even within a single frame.
+  // Clear the tip as soon as a grip or build stroke moves, before hit-testing its destination.
   if(drag&&drag.id===e.pointerId&&!drag.moved&&Math.hypot(pointer.x-drag.x,pointer.y-drag.y)>(pointer.touch?10:5)) {
     drag.moved=true
-    if(drag.handle) hideHint()
+    if(drag.handle||drag.start) hideHint()
   }
 }
 function fingerSpan() {
@@ -751,6 +751,9 @@ world.onpointerdown=moveHandle.onpointerdown=e=>{
   // A second finger cancels the build stroke. Neither finger may place a tile on release.
   if(fingers.size>1) {
     drag=null
+
+    // Keep the next stroke reachable even when the construction tip wraps across the map.
+    if(floorPlan&&building) hideHint()
     const {x,y,distance}=fingerSpan()
     pinch={anchor:screenToMap(x,y),distance,zoom:camera.zoom}
     return

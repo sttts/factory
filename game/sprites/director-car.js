@@ -492,8 +492,9 @@ function parkDirectorCar(s,capital,sky,enqueue) {
   const bay=directorParking(s),{x,y,w,d}=bay
   const a=x+w/2,b=y+d/2
   if(bay!==staffParking) tile(x,y,0,w,d,'#d7c6a9','#a79681')
-  tile(x+.1,y+.1,0,w-.2,d-.2,'#765d4b14','#fffad4',4)
-  tile(x+.1,y+.1,0,w-.2,d-.2,null,'#d8a32b',1.8)
+  const width=bay===staffParking?w-.5:w-.2
+  tile(x+.1,y+.1,0,width,d-.2,'#765d4b14','#fffad4',4)
+  tile(x+.1,y+.1,0,width,d-.2,null,'#d8a32b',1.8)
   const info='Dienstwagen · '+directorBadge(car,directorEra(s,s.visit)).name
   const signX=homeMotorCourt(s,capital)?x+.11:x+w-.54
   enqueue(signX+y+.18,()=>{

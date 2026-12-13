@@ -29,15 +29,20 @@ test('only repeat shipments and a closed operating profit qualify, including aft
   `,[false,false,false,1,120,270,150,true,2,"O'Brien & Co."])
 })
 
+// Use the same physical layout for both the handover and the long career.
+const installLine=`
+  s.money=1000
+  buildDoor(s,6)
+  grantTechnology(s,9)
+  const item=remedySite(s,'conveyor','pack',[9,7]).cells[0]
+  const built=addBuilding(s,item)
+  setHouseMark(s,0)
+`
+
 test('the installed belt earns the first automated load and a real shipment launches the labelled model',()=>{
   check(`
     let s=startShift({companyName:'Erste AG',directorName:'Petra Zinn'})
-    s.money=1000
-    buildDoor(s,6)
-    grantTechnology(s,9)
-    const item=remedySite(s,'conveyor','pack',[9,7]).cells[0]
-    const built=addBuilding(s,item)
-    setHouseMark(s,0)
+    ${installLine}
     const ready=!!packingMachine(s)
     for(let i=0;i<60*90&&(s.job?.autoPacks||0)<11;i++) tick(s)
     const partial=!s.achievements.automatic&&s.job.autoPacks===11
@@ -97,6 +102,60 @@ test('a direct majority earns no minority, operating directors keep their first 
       Number.isFinite(profit),!!plantAt(s,1).firstDecision?.qty,!plantAt(s,1).director,
       a.magnate.qty===magnateGoal,!s.lost]
   `,[true,51,1,false,1,1,true,true,true,true,true,true])
+})
+
+test('one company keeps its original witnesses and receipts across retirement, recovery and majority control',()=>{
+  check(`
+    let s=startShift({companyName:'Nordblech',directorName:'Alma Berg'})
+    const month=m=>{s.month=m;s.time=m*MONTH;patentMonth(s);updateVolumes(s)}
+    const capital=n=>{s.money+=n-wealth(s);checkLandmarks(s)}
+    const reload=()=>{s=deserialize(serialize(s))}
+
+    // Let the founding team ship a marked order with an actual belt.
+    ${installLine}
+    for(let i=0;i<60*450&&!s.deliveries;i++) tick(s,step/secondsPerDay)
+    const first=s.achievements
+    month(12)
+    capital(2700)
+    const original=s.wealthGoals.first.car1
+    const car=directorCar(wealth(s)).name
+    month(24)
+    capital(2300)
+    const poorer=directorCar(wealth(s)).name!==car
+    reload()
+    month(36)
+    capital(2700)
+    const recovered=directorCar(wealth(s)).name===car&&s.wealthGoals.first.car1===original
+
+    // Restore the old photograph with the later trading name and a new payroll.
+    month(240)
+    rememberWorkshop(s)
+    const witness=s.achievements.anniversary
+    const attended=s.workers.some(w=>w.serial===witness.serial&&w.name===witness.name)
+    s.identity.companyName='Berg Werke'
+    setHouseMark(s,0)
+    s.replacement=true
+    month(540)
+    labourMonth(s)
+    reload()
+    const retired=s.workers.every(w=>w.serial!==witness.serial)
+
+    // Ship enough to lead, then let that volume expire before acquiring the district.
+    recordSales(s,0,10000)
+    const leader=marketRace(s,0).lead
+    for(let m=541;m<=552;m++) month(m)
+    const slipped=!marketRace(s,0).lead
+    capital(100000)
+    for(let id=1;id<=magnateGoal;id++) tradeShares(s,plantAt(s,id),51)
+    setPlantDirector(s,plantAt(s,1),true)
+    month(553)
+    advanceNetwork(s,step)
+    reload()
+    const a=s.achievements
+    ;[first.automatic.qty,poorer,recovered,attended,retired,witness.memory,
+      a.anniversary.name===witness.name,a.brand.companyName,s.houseMark.companyName,leader,slipped,
+      a.lead.month<=540,a.control.companyName,a.magnate.qty===magnateGoal,!!plantAt(s,1).firstDecision,!s.lost]
+  `,[12,true,true,true,true,'door',true,'Nordblech','Berg Werke',true,true,true,'Berg Werke',true,true,true])
 })
 
 test('legacy evidence blocks a repeat ceremony without assigning fictitious dates',()=>{

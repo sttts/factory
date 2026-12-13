@@ -290,7 +290,13 @@ def check_research(page):
     js("""panels.replaceChildren();state.network.upgrades.push(9);state.completedResearch=9;updateUI(true)""")
     lab.click()
     assert js('[building,state.money]') == ['conveyor', before]
+
+    # Escape cancels the ghost first. Leave the empty plan before using the business strip.
     page.keyboard.press('Escape')
+    assert js("!!floorPlan && !building && floorPlan.result.empty && !floorPlan.history.length")
+    page.keyboard.press('Escape')
+    assert js("!floorPlan && !state.remodel && !document.querySelector('footer').inert")
+    assert js("state.money") == before
     js("state.delivered=state.job.qty;dispatch(state);updateUI(true)")
     page.locator('#counter').click()
     assert page.locator('#win-product').is_visible() and js('!state.job && !state.orderQueue.length')

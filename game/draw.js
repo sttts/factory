@@ -152,8 +152,9 @@ const layers=new SpriteCache()
 function cached(id,left,top,w,h,draw,scale=1.5) {
   // Keep the visible set in memory when the first neighbouring halls enter the frame.
   // Stable resolution bands let adjacent zoom steps reuse the same canvases.
-  if(ctx.canvas===world&&camera.zoom<1.2&&w*h*scale*scale>85000) {
-    const limit=camera.zoom<.65?.75:compactGraphics?1:1.25
+  if(ctx.canvas===world&&camera.zoom<1.8&&w*h*scale*scale>85000) {
+    const wide=camera.zoom<.65||camera.zoom<1.15&&(compactGraphics||reduceEffects)
+    const limit=wide?.75:compactGraphics||camera.zoom<1.15?1:1.25
     if(scale>limit) {
       id=limit+':'+id
       scale=limit

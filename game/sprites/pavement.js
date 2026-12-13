@@ -1,13 +1,19 @@
 'use strict'
 
-// Cracks repeat every three tiles, drains every eight. Only the central strip has a crossing.
-function drawPavement(axis) {
-  const {fixed}=footways[axis]
+// Cross from the kerb beside the first cycle lane to the kerb beyond the opposite one.
+function crossingBounds(vertical) {
+  const axis=vertical?0:1
+  return [footways[axis].fixed+pathWidth/2,footways[axis+2].fixed-pathWidth/2]
+}
+
+// Cracks repeat every three tiles, drains every eight. Mirror the kerbs toward the road.
+function drawPavement({vertical:axis,fixed,side}) {
   const {x0,y0,x1,y1}=camera.tiles
   if(fixed<(axis?x0:y0)||fixed>(axis?x1:y1)) return
   const begin=24*Math.floor((axis?y0:x0)/24),end=axis?y1:x1
   floor(axis?fixed:0,axis?0:fixed,0,()=>{
     if(axis) ctx.transform(0,1,1,0,0,0)
+    ctx.scale(1,-side*pathWidth*unit/40)
     for(let i=begin;i<end;i+=24) {
       const [u,v]=axis?iso(fixed,i+12):iso(i+12,fixed)
       if(!projectedInView(u,v,12*dx+24,12*dy+14)) continue
@@ -18,7 +24,7 @@ function drawPavement(axis) {
 }
 
 function pavementStrip(axis,crossing) {
-  const lo=axis?15:16,hi=lo+4
+  const [lo,hi]=crossingBounds(axis)
   const slab=(a,b)=>{
     rect(a*unit,-20,(b-a)*unit,37,'#d7c6a9','#a58b73',1)
     rect(a*unit,11,(b-a)*unit,8,'#faf1ce','#918b7f',1)
@@ -53,28 +59,58 @@ function pavementStrip(axis,crossing) {
   }
 }
 
-// A two-aspect box faces the approach. The red figure stands with arms out, the green one strides.
-function crossingLight(x,y,side,walk) {
+// The front plane lies across the zebra crossing. On the far face only the
+// hood rims and their light are visible beyond the opaque maintenance cover.
+function crossingHead(rear,walk) {
+  const color=walk?'#57ffad':'#ff5840',level=walk?9:-9
+  if(rear) {
+    local(0,level,()=>{
+      ctx.rotate(Math.PI/6)
+      ctx.scale(1,.63)
+      signalGlow(-16,0,24,color,'cc')
+    })
+    signalVisors(-1,level,color,[-9,9])
+  }
+  poly([-11,-15,6.5,-25,11,-22.4,-6.5,-12.4],'#839ca4',ink,1.4)
+  poly([-11,-15,-6.5,-12.4,-6.5,25,-11,22.4],'#344f5b',ink,1.4)
+  line([-9,-12,-9,21],'#91aaae',.95)
+  local(2.25,1.3,()=>{
+    ctx.transform(dx/unit,-.5,0,1,0,0)
+    rect(-10,-18.7,20,37.4,rear?'#405b63':'#28454e',ink,1.6,3)
+    if(rear) {
+      rect(-7.6,-16.3,15.2,32.6,'#324950',ink,1,2)
+      for(const x of [-5,5]) for(const y of [-13,13]) dot(x,y,1,'#bcc9bd',ink,.5)
+      for(const y of [-7,-4,4,7]) line([-4,y,4,y],ink,1.6)
+      rect(-4,-1,8,2,'#efbb5b',null)
+      return
+    }
+    for(const green of [false,true]) local(0,green?9:-9,()=>{
+      const active=green===walk,c=active?color:'#35464a'
+      dot(0,0,7.8,'#0a1a23','#657883',.9)
+      if(active) signalGlow(0,0,14,color,'85')
+      dot(0,-4,1.5,c,null)
+      line([0,-1.7,0,1],c,2.6)
+      line(green?[-4,1,0,-1,4,-.6]:[-4,-1,4,-1],c,1.9)
+      line(green?[-3.3,4.7,0,1,3.3,4.3]:[-1,5,-1,1,1,1,1,5],c,1.9)
+    })
+  })
+  if(rear) signalGlow(-13,level-4,10,color,'bc')
+  else signalVisors(1,level,color,[-9,9])
+}
+
+// Each head looks across its own crossing at the people waiting on the opposite kerb.
+function crossingLight(x,y,t) {
   at(x,y,0,()=>{
-    ctx.scale(side,1)
-    line([1,-31,20,-31,20,-40],ink,4)
-    line([1,-32,19,-32],'#91abab',1.5)
-    rect(-3,-27,6,9,'#ffb631',ink,1,1)
-    dot(.4,-24,1.3,'#ffe7bc',ink,.65)
-    ctx.translate(22,12)
-    const shade=gradient(-13,-69,11,-40,'#6c8186','#22383f','#10212b')
-    coachwork('M-10 -66 L-4 -70 L9 -68 Q13 -67 13 -63 L12 -40 L8 -36 L-8 -39Z',shade,ink,1.5)
-    rect(-11,-67,19,32,'#25424b',ink,1.5,4)
-    for(const green of [false,true]) local(-1.5,green?-44:-58,()=>{
-      const active=green===walk,tint=green?'#57ffad':'#ff5840'
-      dot(0,0,6.8,'#0a1a23','#657883',.8)
-      if(active) signalGlow(0,0,13,tint,'85')
-      const c=active?tint:'#35464a'
-      dot(0,-3.5,1.24,c,null)
-      line([0,-1.7,0,1],c,2.4)
-      line(green?[-3,1,0,-1,3,-.6]:[-3.4,-1,3.4,-1],c,1.6)
-      line(green?[-2.8,4,0,1,2.8,3.5]:[-1,4,-1,1,1,1,1,4],c,1.5)
-      coachwork('M-7 -3 Q-3 -11 6 -5 L8 -3 Q1 -6 -7 -1Z','#445d65',ink,.8)
+    const side=x<crossroads.x?1:-1
+    line([-22,-35,-22,-29,22,-29,22,-35],ink,4)
+    line([-21,-30,21,-30],'#91abab',1.5)
+    rect(-3,-23,6,9,'#ffb631',ink,1,1)
+    dot(.4,-20,1.3,'#ffe7bc',ink,.65)
+    for(const vertical of [false,true]) local((vertical?-side:side)*22,-38,()=>{
+      const rear=vertical?y>crossroads.y:x>crossroads.x
+      const walk=walkSignal(t,vertical)
+      if(vertical) ctx.scale(-1,1)
+      cached('crossing-head-'+rear+'-'+walk,-44,-38,70,72,()=>crossingHead(rear,walk),2)
     })
   })
 }
@@ -89,7 +125,7 @@ function streetLampSites() {
     if(west>footways[0].to||west<footways[0].from) rows[0].push(west)
   }
   return rows.flatMap((row,axis)=>row.map(a=>{
-    const curb=footways[axis].fixed+.32
+    const curb=footways[axis].fixed+.2
     const [u,v]=axis?iso(curb,a):iso(a,curb)
     return {u,v,depth:a+curb,side:axis?1:-1}
   }))
@@ -155,20 +191,18 @@ function drawStreetLamps(s,enqueue,night) {
 }
 
 function pavementScene(t,road,enqueue) {
-  drawPavement(0)
-  drawPavement(1)
+  for(const path of footways) drawPavement(path)
 
-  // Both walk signals at the near corner share one post, on opposite brackets.
+  // Each corner carries the signals for the two adjoining crossings.
   if(inDistrictView(crossroads.x,crossroads.y,350)) {
     for(const [x,y] of junctionPosts) {
-      if(y<crossroads.y) enqueue(x+y+.01,()=>crossingLight(x,y,x<crossroads.x?1:-1,walkSignal(t,false)))
-      if(x<crossroads.x) enqueue(x+y+.01,()=>crossingLight(x,y,y<crossroads.y?-1:1,walkSignal(t,true)))
+      enqueue(x+y+.01,()=>crossingLight(x,y,t))
     }
   }
   for(const w of road.walkers||initialWalkers(t)) {
     const [x,y]=footPosition(w)
     if(!inDistrictView(x,y,94)) continue
-    const citizen=streetResident(w.serial,3+w.lane)
+    const citizen=streetResident(w.lane<4?w.serial:-walkerLimit-w.serial,3+w.lane%4)
     const {dir,vertical}=walkingLanes[w.lane]
     enqueue(x+y,()=>{
       at(x,y,0,()=>pedestrian(citizen,t,w.waiting?0:w.p*dir*5.4,dir,vertical,w.waiting))

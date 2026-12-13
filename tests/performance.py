@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_workshop
 
 
 root = Path(__file__).resolve().parents[1]
@@ -20,7 +20,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto((root / 'dist/Factory.html').as_uri())
-    found_company(page)
+    found_workshop(page)
     page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
     js = page.evaluate
 
@@ -67,22 +67,38 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
             draw(s)
             paintedFrames.push([performance.now(),s.time])
         }
-        state=startShift()
         for(let i=0;i<600;i++)tick(state)
+
+        // Keep the office appointment outside the benchmark so no modal pauses the measured clock.
+        state.briefings={next:state.time+120,count:0,bonuses:0,heard:[]}
     }""")
     protocol = page.context.new_cdp_session(page)
     protocol.send('Emulation.setCPUThrottlingRate', {'rate': args.slowdown})
-    for scene in ('factory', 'neighbours', 'district', 'crowd'):
+    for scene in ('factory', 'neighbours', 'district', 'group', 'crowd', 'diagnosis'):
         js("""scene=>{
             if(scene==='neighbours') {
                 // At the intermediate zoom a cache eviction loop used to rebuild the whole floor every frame.
-                focusMap(0,204,.68,false)
-                render(state)
-                const ground=Map.prototype.get.call(layers,'ground')
-                render(state)
-                if(!ground||layers.get('ground')!==ground) throw Error('Factory floor cache churn')
+                for(const zoom of [1.2,.68]) {
+                    focusMap(0,204,zoom,false)
+                    render(state)
+                    const key=layers.has('0.75:ground')?'0.75:ground':'ground'
+                    const ground=Map.prototype.get.call(layers,key)
+                    render(state)
+                    if(!ground||layers.get(key)!==ground) throw Error('Factory floor cache churn at '+zoom)
+                }
             }
             if(scene==='district') showDistrict()
+
+            // Repeat the same map with four real operating mandates.
+            if(scene==='group') {
+                state.money=1000000
+                for(const id of [1,4,5,7]) {
+                    const p=plantAt(state,id)
+                    tradeShares(state,p,51)
+                    setPlantDirector(state,p,true)
+                    if(!p.owned||!p.director) throw Error('Missing operating mandate')
+                }
+            }
             if(scene==='crowd') {
                 showSite(0)
                 state.money=1000000
@@ -91,6 +107,12 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                 state.revision++
                 for(let i=0;i<120;i++)tick(state)
                 openPanel('crew')
+            }
+
+            // Diagnose the same busy hall that just had its personnel window open.
+            if(scene==='diagnosis') {
+                panels.replaceChildren()
+                document.querySelector('#tools [data-tool=constraints]').click()
             }
             paintedFrames=[]
             setSpeed(1)
@@ -109,8 +131,11 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         }""")
         print(args.device, scene, stats, flush=True)
         assert stats['fps'] > 0 and stats['speed'] > 0, stats
-        if scene == 'crowd':
+        if scene in ('crowd', 'diagnosis'):
             assert js('state.workers.length===2000') and stats['onShift'] >= 200, stats
+        if scene == 'diagnosis':
+            assert js('!!flowFrame?.overview')
+            page.locator('#tools [data-tool=constraints]').click()
 
     # Visit every plant over several seasons. Canvas accounting must match the real allocated sizes.
     protocol.send('Emulation.setCPUThrottlingRate', {'rate': 1})
