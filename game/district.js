@@ -413,9 +413,13 @@ function constructionPanel(s) {
 // camera on the detail window so that returning does not reconstruct a different view.
 function atlasPage(selected) {
   const view=toolView,win=panels.lastElementChild
-  if(!['region','land','district','fleet'].includes(view?.key)||win?.dataset.kind!==view.key) return
+  if(!['region','land','district','fleet'].includes(view?.key)) return
+
+  // The takeover report can be open above the atlas when the player starts a negotiation.
+  if(win?.dataset.kind!==view.key&&win?.dataset.kind!=='groupDesk') return
   if(selected!=null) view.chosen=selected
-  return {view,win,top:win.querySelector('.content').scrollTop,position:cameraPosition(),tracking:following,
+  const stack=new Map([...panels.children].map(w=>[w,w.querySelector('.content').scrollTop]))
+  return {view,win,stack,position:cameraPosition(),tracking:following,
     selectedLot,branchProduct,route:freightTerms(),focus:document.activeElement?.dataset.action}
 }
 function atlasDestination(page) {
@@ -444,14 +448,14 @@ function returnAtlas(win) {
   branchProduct=page.branchProduct
   overlay='Keine'
   following=page.tracking
-  panels.replaceChildren(page.win)
+  panels.replaceChildren(...page.stack.keys())
   toolModal(toolView.button)
   panels.layoutKey=null
   Object.assign(camera,page.position)
   projectCamera()
   sceneDirty=true
   updateUI(true)
-  page.win.querySelector('.content').scrollTop=page.top
+  for(const [panel,top] of page.stack) panel.querySelector('.content').scrollTop=top
   const item=[...page.win.querySelectorAll('button')].find(btn=>btn.dataset.action===page.focus)
   ;(item||page.win.querySelector('[data-action=close]')).focus({preventScroll:true})
 }
@@ -766,9 +770,13 @@ function networkAction(s,command,arg,win) {
     case 'visit':case 'stakeAt': {
       const page=atlasPage(i)
       switchWorks(s,i)
+
+      // The atlas still owns the original desk. Do not offer its windows as the visit's back button.
+      if(page) panels.replaceChildren()
       visitSite(i)
       atlasDestination(page)
       if(command==='stakeAt') $('#win-plant .share-sheet')?.scrollIntoView({block:'start'})
+      else if(win.dataset.kind==='groupDesk') $('#win-plant .bid')?.scrollIntoView({block:'start'})
       break
     }
     case 'panel':
