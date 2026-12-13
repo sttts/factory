@@ -172,14 +172,38 @@ test('a personal pay request reaches reception and offers three permanent raises
     const result=[v.key==='raise-'+v.serial,answerBriefing(s,'raise'),answerBriefing(s,'admit'),answerBriefing(s,'advice')]
     for(const action of ['raise','raise2','raise3','decline']) {
       const copy=deserialize(serialize(s)),w=briefingWorker(copy,v),money=copy.money
-      result.push(answerBriefing(copy,action),w.wage,w.goodwill,copy.money===money,copy.briefings.bonuses,
+      result.push(answerBriefing(copy,action),monthlyWage(copy,w),payroll(copy),w.goodwill,copy.money===money,copy.briefings.bonuses,
         copy.workers.every(other=>other===w||other.wage===2),answerBriefing(copy,'raise'),!!staffDemand(copy))
     }
     result
   `)
   assert.deepEqual([...flags],[true,false,true,false,
-    true,2.5,8,true,0,true,false,false,true,3,12,true,0,true,false,false,
-    true,3.5,16,true,0,true,false,false,true,2,-8,true,0,true,false,false])
+    true,2,14,8,true,0,true,false,false,true,2.5,14.5,12,true,0,true,false,false,
+    true,3,15,16,true,0,true,false,false,true,1.5,13.5,-8,true,0,true,false,false])
+})
+
+test('personal raises match the payslip and the next ledger entry after saving, including overtime',()=>{
+  const flags=model(hall+`
+    s.talks=false
+    s.wage=75
+    const v=runTo('knock',50)
+    answerBriefing(s,'admit')
+    const result=[]
+    for(const [rate,hours] of [[75,8],[100,8],[104.25,10],[125,9],[125,8]]) {
+      const copy=deserialize(serialize(s)),w=briefingWorker(copy,v)
+      copy.wage=rate
+      copy.hours=hours
+      w.joined=copy.month-6
+      const total=payroll(copy)
+      const accepted=answerBriefing(copy,'raise')
+      const loaded=deserialize(serialize(copy)),paid=briefingWorker(loaded,v)
+      result.push(accepted,monthlyWage(loaded,paid),usualWage(loaded,paid))
+      monthEnd(loaded)
+      result.push(bankAmount(-loaded.ledger.find(e=>e.reason==='Löhne').amount-total))
+    }
+    result
+  `)
+  assert.deepEqual([...flags],[true,2,3,.5,true,2.5,3,.5,true,3.25,3.96,.5,true,3.4,3.48,.5,true,3,3,.5])
 })
 
 test('a lone packer requests a second pair of hands and can advertise or hire by trade',()=>{

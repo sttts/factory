@@ -15,7 +15,11 @@
 #win-briefing .staff-stars svg { width:13px; height:13px }
 #win-briefing .raise-title { display:block; font-size:15px; margin-top:9px }
 #win-briefing .raise-title+.group { margin-top:4px }
-#win-briefing .raise-title+.group button { flex:1; font-size:13px; padding:5px; line-height:1.35 }
+#win-briefing .raise-title+.group button {
+  flex:1; display:grid; justify-items:center; gap:1px;
+  font-size:clamp(11px,3.3vw,14px); padding:5px 2px; line-height:1.3;
+}
+#win-briefing .raise-title+.group small { font-size:.92em; font-weight:500 }
 #win-crew .notice-date { color:#a32e19 }
 #decisionDesk .briefing-speaker>div:first-of-type { flex:1; container-type:inline-size }
 #win-briefing .briefing-mood {
@@ -78,6 +82,10 @@ body.planning #briefingShelf .group:has([data-action="briefing:open"]) { display
   #win-briefing .row { font-size:13px }
   #briefingShelf #win-briefing .briefing-mood span:first-child { display:none }
   #briefingShelf #win-briefing .group { flex-basis:100% }
+}
+@media (max-width:365px) {
+  #win-briefing .raise-title+.group { gap:3px }
+  #win-briefing .raise-title+.group button { word-spacing:-1px; letter-spacing:-.2px }
 }
 @media (prefers-reduced-motion:no-preference) {
   #win-briefing .briefing-knock { animation:office-knock .69s ease-out }

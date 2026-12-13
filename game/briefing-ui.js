@@ -52,7 +52,7 @@ function briefingPose(s) {
 }
 
 const briefingHelp={
-  raise:'Erhöht nur den Grundlohn dieser Person dauerhaft. Das Lohnniveau gilt weiterhin.',
+  raise:'100 % entsprechen dem üblichen Monatslohn bei gleicher Qualifikation und Schichtlänge.',
   decline:'Die Forderung ablehnen. Das kostet Vertrauen.',
   admit:'Den Bericht anhören. Das Spiel bleibt pausiert.',later:'Bei anhaltendem Problem noch einmal anklopfen lassen.',
   dismiss:'Fortschicken. Das kostet Vertrauen.',show:'Den Engpass in der Halle zeigen.',back:'Zurück zum Gespräch.',
@@ -139,14 +139,30 @@ function briefingHeader(s,v,w,mood) {
     '<div>'+w.job+' · '+traits[w.trait]+'</div><div class="briefing-mood"><span>Stimmung</span>'+moodMeter(mood)+mood+' %</div></div>'+controls+'</div>'
 }
 
+// Preview this decision without changing the visitor or the team's resignation rules.
+function payHelp(s,w,action) {
+  const extra=payOffers[action]
+  const wage=extra?raisedWage(s,w,extra):w.wage
+  const before=rapport(s,w),after=rapport(s,{...w,wage,goodwill:briefingGoodwill(w,action)})
+  const change=key=>before[key]+' % → '+after[key]+' %'
+  return tr(extra?briefingHelp.raise:briefingHelp.decline)+'\n'+
+    tr('Stimmung')+' '+change('mood')+'\n'+tr('Vertrauen')+' '+change('trust')+'\n'+
+    tr('Kündigungsrisiko unverändert. Teamstimmung '+s.mood+' %, kritisch unter '+resignationThreshold+' %.')
+}
+
 function demandPanel(s,t,w) {
   const {action,candidate,disabled}=staffOffer(s,t)
   const decline=officeChoice('Forderung ablehnen','decline')
   if(action==='raise') {
-    const choices=Object.entries(payOffers).map(([id,extra])=>
-      officeChoice('+'+unitMark(extra)+' → '+unitMark(w.wage+extra),id))
-    return '<div class="briefing-facts">'+row('Grundlohn pro Monat',unitMark(w.wage))+row('Lohnniveau',s.wage+' %')+
-      '</div><strong class="raise-title">Grundlohn erhöhen</strong>'+group(...choices)+group(decline)
+    const current=monthlyWage(s,w),usual=usualWage(s,w)
+    const level=amount=>Math.round(amount*100/usual)+' %'
+    const choices=Object.entries(payOffers).map(([id,extra])=>{
+      const amount=current+extra
+      return officeChoice('<span>+'+unitMark(extra)+' → '+level(amount)+'</span><small>'+unitMark(amount)+' / Monat</small>',id)
+    })
+    return '<div class="briefing-facts">'+row('Aktueller Monatslohn',unitMark(current)+' · '+level(current))+
+      row('Üblicher Monatslohn',unitMark(usual)+' · 100 %')+
+      '</div><strong class="raise-title">Monatslohn erhöhen</strong>'+group(...choices)+group(decline)
   }
   let label,facts
   if(action==='coach') {
