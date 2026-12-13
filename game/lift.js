@@ -65,9 +65,9 @@ function liftYard(s) {
   return m.yard={blocks,routes:new Map()}
 }
 
-function liftClear(p,blocks) {
+function liftClear(p,blocks,margin=.025) {
   if(p.y<8||p.y>13.45||p.x<3.6||p.x>15) return false
-  for(const b of blocks) if(liftOverlap(p,b,.025)) return false
+  for(const b of blocks) if(liftOverlap(p,b,margin)) return false
   return true
 }
 
@@ -105,7 +105,9 @@ function liftEdge(node,move,loaded,blocks,points) {
     const {angle,t}=sample
     const x=node.x+sample.x+liftAxle*Math.cos(angle)
     const y=node.y+sample.y+liftAxle*Math.sin(angle)
-    if(!points&&!liftClear({x,y,angle,loaded},blocks)) return false
+
+    // Leave room for the corners swinging between two successive samples.
+    if(!points&&!liftClear({x,y,angle,loaded},blocks,.04)) return false
     if(points) points.push([x,y,angle,node.travel+t,move.gear])
   }
   return true

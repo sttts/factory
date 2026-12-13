@@ -41,6 +41,24 @@ test('forks, load and swinging counterweight clear the post in both directions i
   assert.deepEqual([...results],[true,true,12,12,0,false])
 })
 
+test('a building placed in the middle of a turn forces the driver around the other side',()=>{
+  const result=model(yard+`
+    addBuilding(s,post())
+    drive(90)
+    if(!s.lift.route||!addBuilding(s,footprint('extinguisher',8,12,0))) throw Error('Missing second obstacle')
+    let detour=false
+    for(let i=0;i<2200&&!s.delivered;i++) {
+      const last=liftPosition(s)
+      ship(s,dt)
+      const p=liftPosition(s)
+      if(Math.hypot(p.x-last.x,p.y-last.y)>.06||!liftClear(p,liftYard(s).blocks)) throw Error('Discontinuous detour')
+      if(p.y<liftLane-.5) detour=true
+    }
+    ;[detour,s.delivered]
+  `)
+  assert.deepEqual([...result],[true,12])
+})
+
 test('a late obstruction makes the loaded driver wait, then resume after demolition',()=>{
   const result=model(yard+`
     drive(270)
