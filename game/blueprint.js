@@ -4,7 +4,7 @@
 function drawTable(o,s) {
   at(o.x,o.y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
-    bench(0,0)
+    bench(machineEra(o))
     if(s) local(...iso(0,-5),()=>packingBench(s,o.fixture-1))
   })
 }
@@ -53,18 +53,14 @@ function drawOpening(o) {
   const {x,y,rot}=o
   const side=rot?-1:1
   if(o.type==='pane') {
-    wall(x,y,1,side,2.1,false)
+    wall(x,y,1,side,2.1,false,machineEra(o))
     face(x+(rot?.22:0),y+(rot?1:.22),1.9,side,()=>{
       rect(4,0,40,58,gradient(0,0,0,58,'#78bbd1','#fff6bd'),ink,3)
       for(const i of [16,30]) line([i,0,i,58],ink,2)
       for(const i of [20,39]) line([4,i,44,i],ink,2)
       rect(2,58,44,4,'#f3d9b3')
     })
-  } else {
-    for(const n of [0,.9]) block(x+(rot?0:n),y+(rot?n:0),0,rot?.21:.1,rot?.1:.21,1.8,darkSteel)
-    block(x,y,1.8,rot?.21:1,rot?1:.21,.24,green)
-    tile(x,y,.02,1,1,'#ffec9f77','#d49c25')
-  }
+  } else passageFrame(x,y,rot,machineEra(o),true)
 }
 function partName(o) {
   return tr(o.name||({office:'Direktion',shed:'Lagerschuppen',boiler:'Schornstein',cartons:'Kartonlager',crates:'Versandlager'}[o.type]||buildables[o.type][0]))+(o.fixture===1||o.fixture===2?' '+o.fixture:'')
@@ -153,11 +149,7 @@ function blueprintPiece(o,hot,ghost=false) {
     drawPress(o,t,false,s.product)
     tooling(o,s.product,t)
   } else if(o.type==='tree') districtTree(x+.5,y+.5,132,factoryWeather(s).season)
-  else if(o.type==='dock') {
-    block(x,y,0,w,d,.18,steel)
-    for(const i of [0,1.9]) block(x+i,y,0,.1,.1,1.88,darkSteel)
-    block(x,y,1.88,2,.15,.25,green)
-  } else paintBuildSample(s,o)
+  else paintBuildSample(s,o)
   ctx.restore()
   if(!hot) wireBox(o,ghost?'#a7ffd8':'#8af0faab')
 }

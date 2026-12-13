@@ -144,22 +144,77 @@ function infrastructure(s) {
   }
 }
 
+// Ribbed steel leveler, rubber buffers and a raised shutter keep the bay open to reversing trucks.
+function loadingBay(o,ready) {
+  const era=machineEra(o)
+  const c=[wood,green,enamelBlue,enamelMint][era]
+  at(o.x,o.y,0,()=>{
+    if(o.rot) ctx.scale(-1,1)
+    block(0,0,0,2,1,.17,darkSteel)
+    floor(0,0,.18,()=>{
+      rect(1,1,94,46,gradient(0,0,80,40,...steel),ink,1.2,1.5)
+      rect(15,9,66,33,darkSteel[1],ink,1.3,1)
+      for(let i=0;i<11;i++) line([18+i*6,11,18+i*6,40],steel[1],1.9)
+      warningStripes(0,40,16)
+    })
+    for(const u of [.06,1.83]) {
+      block(u,.94,0,.12,.1,.24,darkSteel,ink,1.4)
+      block(u,0,.16,.12,.18,1.73,c,ink,1.3)
+      face(u,.18,1.85,1,()=>{
+        for(let i=0;i<3;i++) line([0,75-i*8,5,70-i*8],gold[0],3.1)
+        for(const y of [7,24,41,79]) dot(2.7,y,1.15,steel[0],ink,.8)
+      })
+    }
+    pipe([...iso(.07,.1,1.98),...iso(1.95,.1,1.98)],6)
+    face(.02,.23,2.1,1,()=>{
+      rect(0,0,94,12,gradient(0,0,0,12,...c),ink,1.25,3)
+      for(const v of [14,17,20]) line([7,v,87,v],steel[2],2)
+      for(const x of [12,74]) {
+        rect(x,2,10,8,darkSteel[2],ink,1.2,3)
+        dot(x+5,6,3,ready?'#a7fb5a':'#ff6238',ink,.85)
+        dot(x+4,5,1,'#fffae1',null)
+      }
+      warningStripes(28,2,6)
+    })
+  })
+}
+
 function paintPaving(s,o,connected) {
   const {x,y,w,d,type}=o
-  tile(x,y,.005,w,d,{path:'#f1ba52',road:'#636574',hall:'#fae9bb',dock:'#7c8f99'}[type])
-  if(type==='dock') {
-    block(x,y,0,w,d,.18,steel)
-    for(let j=0;j<10;j++) tile(x+j*.2,y+.8,.19,.2,.2,j%2?'#fabe24':ink,null)
-    for(const i of [0,1.9]) block(x+i,y,0,.1,.1,1.88,darkSteel)
-    block(x,y,1.88,2,.15,.25,green)
-    at(x+1,y,2,()=>dot(0,0,6,dockReady(s,o)?'#88db42':'#ef4927'))
+  if(type==='dock') return loadingBay(o,dockReady(s,o))
+  if(type==='path') {
+    tile(x,y,.005,w,d,'#e1a34b','#ad7139',.9)
+    for(const i of [0,1]) for(const j of [0,1]) tile(x+.5*i+.025,y+.5*j+.025,.01,.45,.45,'#ffd484',null)
   }
-  if(type==='road') tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
+  if(type==='road') {
+    tile(x,y,.005,w,d,'#666977','#505465',.8)
+    tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
+  }
   if(type==='hall') {
-    const era=shopEra({month:o.age??0})
+    tile(x,y,.005,w,d,'#fae9bb','#b99b6f',1.25)
+    for(const a of [.08,.92]) for(const b of [.08,.92]) at(x+a,y+b,.01,()=>oval(0,0,1.5,.9,'#a99269',null))
+    const era=machineEra(o)
     if(!connected(x-1,y)) wall(x,y,1,-1,1.52,false,era)
     if(!connected(x,y-1)) wall(x,y,1,1,1.52,false,era)
   }
+}
+
+// Open rails keep people visible on the far side of the forklift lane.
+function safetyRail(x,y,side,era) {
+  if(!era) return fence(x,y,side)
+  const c=era===1?red:gold
+  face(side===1?x:x+.5,side===1?y+.5:y+1,.8,side,()=>{
+    for(const u of [3,45]) {
+      rect(u-2,1,4,37,gradient(u-2,0,u+2,0,...steel),ink,1,2)
+      rect(u-3,33,6,6,darkSteel[1],ink,1,1)
+    }
+    if(era>=2) for(const u of [9,15,21,27,33,39]) line([u,9,u,24],darkSteel[1],1.2)
+    for(const v of [4,23]) {
+      rect(0,v,48,6,gradient(0,v,0,v+6,...c),ink,1,2)
+      for(const u of [10,23,36]) line([u,v+5,u+3,v+1],era===1?steel[0]:ink,2.4)
+    }
+    if(era===3) for(const u of [3,45]) dot(u,1,2.55,red[0],ink,.85)
+  })
 }
 
 function equipment(s,i,o) {
@@ -203,8 +258,8 @@ function equipment(s,i,o) {
         break
       case 'tree': districtTree(x+.5,y+.5,152,factoryWeather(s).season);break
       case 'pane': case 'gate': drawOpening(o);break
-      case 'wall': wall(x,y,1,o.rot?-1:1,1.88,false);break
-      case 'fence': fence(x,y+railOffset(o),o.rot?-1:1);break
+      case 'wall': wall(x,y,1,o.rot?-1:1,1.88,false,machineEra(o));break
+      case 'fence': safetyRail(x,y+railOffset(o),o.rot?-1:1,machineEra(o));break
       default:
         departmentSprite(s,o)
         if(departments[type]) machinePatina(o,motionTime(s))
@@ -677,7 +732,7 @@ function rollerBelt(s,o,era) {
   }
 }
 
-function craneStripes(x,y,count) {
+function warningStripes(x,y,count) {
   rect(x,y,count*6+2,7,gold[1],ink,1,1)
   for(let i=0;i<count;i++) {
     const u=x+i*6
@@ -717,7 +772,7 @@ function gantryFrame(era,color) {
         for(const u of [-d,d]) dot(u,h,2.1,steel[1],ink,.85)
       }
       poly([-r-2,-83,-r-5,-101,r+5,-101,r+2,-83],frame[1],ink,1.2)
-      craneStripes(-7,-99,2)
+      warningStripes(-7,-99,2)
       for(const u of [-4,4]) dot(u,-87,1.4,steel[0],ink,.85)
     })
   }
@@ -725,7 +780,7 @@ function gantryFrame(era,color) {
     if(enclosed) {
       rect(0,-2,94,15,gradient(0,-2,0,13,color[0],color[1],color[2]),ink,1.4,2)
       line([4,1,87,1],color[0],1.1)
-      for(const x of [3,65]) craneStripes(x,3,4)
+      for(const x of [3,65]) warningStripes(x,3,4)
       for(const x of [30,39,48,57]) dot(x,7,1.4,steel[0],ink,.85)
     } else for(let j=0;j<7;j++) {
       const x=1+j*13
@@ -777,7 +832,7 @@ function portalCrane(s,era) {
       rect(-8,-3,16,15,color[1],ink,1.25,4)
       dot(0,2,5,steel[1],ink,1.1)
       dot(0,2,2,ink,null)
-      craneStripes(-7,5,2)
+      warningStripes(-7,5,2)
       ctx.beginPath()
       ctx.moveTo(0,12)
       ctx.lineTo(0,15)

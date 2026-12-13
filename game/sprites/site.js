@@ -237,10 +237,48 @@ function hallWalls(s,era) {
   })
 }
 
+// The same frame marks an actual opening in the wall and its construction preview.
+function passageFrame(x,y,rot,era,door) {
+  const c=[wood,green,enamelBlue,enamelMint][era]
+  at(x,y,0,()=>{
+    if(rot) ctx.scale(-1,1)
+    tile(.04,0,.01,.92,.3,steel[1],ink,1)
+    for(const i of [0,.9]) {
+      block(i,0,0,.1,.21,1.77,era?darkSteel:wood,ink,1.1)
+      face(i,.21,1.76,1,()=>{
+        line([2,4,2,77],era?steel[1]:wood[0],1.3)
+        for(const y of [8,42,76]) dot(2.4,y,1.2,steel[0],ink,.6)
+        for(let j=0;j<3;j++) line([0,72-j*6,4,68-j*6],gold[1],2.65)
+      })
+    }
+    block(-.02,-.01,1.73,1.04,.24,.18,c,ink,1.4)
+    face(0,.23,1.9,1,()=>{
+      rect(8,0,32,8,gradient(0,0,0,8,...c),ink,1,2)
+      if(door) {
+        line([13,5,20,5,20,2,13,2],steel[0],1.35)
+        line([27,2,35,2,35,5,27,5],steel[0],1.35)
+      } else {
+        for(const x of [18,25]) line([x,1.5,x+4,4,x,6.5],enamelIvory[0],1.55)
+      }
+    })
+    if(!door) return
+
+    // Leave the opening clear. The glazed leaf is folded against the side of the jamb.
+    face(.09,.75,1.68,-1,()=>{
+      rect(0,0,29,79,gradient(0,0,29,65,...c),ink,1.5,2)
+      rect(3,5,23,29,gradient(0,0,23,27,'#c7ffff','#447d9e'),ink,1.1,3)
+      if(era<2) line([3,18,26,18,15,18,15,5,15,34],ink,1.3)
+      line([5,14,10,8],steel[0],1.3)
+      rect(4,51,21,23,null,c[2],1.5,1.7)
+      dot(6,42,3,gold[1],ink,1)
+      line([6,42,14,42],steel[0],1.8)
+    })
+  })
+}
+
 function partition(first,end,opening,era) {
   if(opening) {
-    block(5,first,1.74,.22,1,.16,steel)
-    for (const edge of [first,first+.94]) block(5,edge,0,.2,.06,1.74,darkSteel)
+    passageFrame(5,first,true,era,false)
   } else {
     wall(5,first,end-first,-1,1.89,false,era)
     for (const y of [3.6,7.53]) if (first<=y&&end>y) lamp(5.33,y,1.52,era)

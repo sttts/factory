@@ -28,16 +28,16 @@ function buildOption(s,type,sidebar=false) {
 }
 
 function paintBuildSample(s,o) {
-  const {type,x,y,w,d}=o
-  if(['path','hall','road','dock'].includes(type)) {
-    block(x,y,0,w,d,.12,type==='road'?darkSteel:type==='dock'?steel:wood)
-    if(type==='road') tile(x+.1,y+.44,.13,.8,.12,'#fff2cd')
-    if(type==='dock') for(let i=0;i<10;i++) tile(x+i*.2,y+.8,.13,.2,.2,i%2?ink:'#ffbf31')
-  } else if(type==='door') {
-    for(const n of [0,.9]) block(x+.4,y+n,0,.22,.1,1.56,steel)
-    block(x+.4,y,1.56,.22,1,.17,green)
-  } else equipment(s,-1,o)
+  // New purchases use today's catalogue. A moved piece keeps its original date.
+  if(o.age==null) o={...o,age:s.month}
+  if(yardSurfaces.includes(o.type)) return paintPaving(s,o,()=>true)
+  if(o.type==='door') return passageFrame(o.x+.38,o.y,true,machineEra(o),false)
+  equipment(s,-1,o)
 }
+
+// Reserve headroom for tall tooling while keeping the foot of a short bench in frame.
+const sampleHeights={press:126,stack:132,tree:148,crane:116,store:108,spares:108,seat:56,gen:77,
+  path:10,hall:10,road:10,duct:44,conveyor:42,bench:64}
 function drawBuildSamples(root,s) {
   const previous=ctx
   for(const canvas of root.querySelectorAll('[data-plan] canvas')) {
@@ -45,8 +45,9 @@ function drawBuildSamples(root,s) {
     canvas.width=160
     canvas.height=128
     setup(canvas.getContext('2d'))
-    const scale=Math.min(1.45,146/((o.w+o.d)*dx),118/((o.w+o.d)*dy+100))
-    ctx.translate(80-(o.w-o.d)*dx*scale/2,120-(o.w+o.d)*dy*scale)
+    const height=sampleHeights[o.type]||100
+    const scale=Math.min(1.45,144/((o.w+o.d)*dx),108/((o.w+o.d)*dy+height))
+    ctx.translate(80-(o.w-o.d)*dx*scale/2,64+(height-(o.w+o.d)*dy)*scale/2)
     ctx.scale(scale,scale)
     for(let i=0;i<o.w;i++) for(let j=0;j<o.d;j++) tile(i,j,0,1,1,'#93d8bc','#226459',2)
     paintBuildSample(s,o)

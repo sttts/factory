@@ -269,8 +269,8 @@ function tin(x,y,z,painted=true,r=13) {
   })
 }
 
-function bench(x,y) {
-  at(x,y,0,()=>cached('packing-table',-53,-44,154,133,()=>tableBody(0,0),2))
+function bench(era) {
+  cached('packing-table-'+era,-53,-44,154,133,()=>tableBody(0,0,era),2)
 }
 
 // The gap between the two front legs lets a click reach the person sleeping underneath.
@@ -280,20 +280,27 @@ function underBench(o,u,v) {
   return along>-.58&&along<.8&&v>top+(along+2)*dy-.72*unit+1
 }
 
-function tableBody(x,y) {
+function tableBody(x,y,era) {
+  const legs=[wood,green,enamelBlue,enamelMint][era]
   shade(x,y,2,1)
 
   // Reinforced trestles leave the front open for the employee sleeping underneath.
   for(const u of [.1,1.76]) {
     for(const v of [.05,.82]) {
-      block(x+u,y+v,0,.14,.14,.74,wood)
+      block(x+u,y+v,0,.14,.14,.74,legs)
       block(x+u-.01,y+v-.01,0,.16,.16,.09,darkSteel)
     }
-    block(x+u,y+.18,.22,.11,.64,.08,wood)
+    block(x+u,y+.18,.22,.11,.64,.08,legs)
   }
-  block(x+.15,y+.84,.61,1.69,.09,.13,wood)
-  block(x,y,.72,2,1,.13,wood)
+  block(x+.15,y+.84,.61,1.69,.09,.13,legs)
+  block(x,y,.72,2,1,.13,era>=2?steel:wood)
   floor(x,y,.85,()=>{
+    if(era>=2) {
+      rect(0,0,96,48,gradient(0,5,85,35,...steel),ink,1.5,2)
+      rect(5,4,86,35,era===2?'#e1d7bc':'#c7e9d8',steel[2],.85,2)
+      for(let i=0;i<=40;i++) line([8+2*i,47,8+2*i,i%5?45:42],ink,1)
+      return
+    }
     for(let i=0;i<5;i++) {
       const v=9.6*i
       rect(.5,v,95,9.5,gradient(0,v,0,v+9.5,'#fff0b0','#f8c679','#fddc95'),'#9c552d',.8)
