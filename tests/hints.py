@@ -56,6 +56,18 @@ def check(engine):
         assert all(text in bubble.inner_text() for text in js("""[state.job.name,products[state.product].name,
             modelCards.get(state.job.modelKey).model,products[state.product].material,state.presses[0].name,'24','32 M']"""))
         assert js("coach.anchor===$('#guide') && !coach.innerText.includes(' / 7')")
+
+        # The introductory bubble leaves both rows of controls usable on a phone.
+        size = page.viewport_size
+        for w, h in [(390, 844), (520, 320), (320, 480)]:
+            page.set_viewport_size({'width': w, 'height': h})
+            page.wait_for_function("""()=>{
+                const r=coach.getBoundingClientRect()
+                const point=parseFloat(getComputedStyle(coach,'::before').height)
+                return r.top-point+2>=$('header').getBoundingClientRect().bottom &&
+                    r.left>=$('#tools').getBoundingClientRect().right && r.bottom<=$('.zoom').getBoundingClientRect().top
+            }""")
+        page.set_viewport_size(size)
         first = js('gameId')
         snapshot = js('snapshot()')
 

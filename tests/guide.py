@@ -90,30 +90,35 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert not page.locator('#notifications [data-panel=guide]').count()
     js("setHints('off');state=startShift(state.identity);updateUI(true)")
 
-    flag = page.locator('#guide')
+    goal = page.locator('#guide')
     panel = page.locator('#win-guide')
     primary = panel.locator('.primary-action')
-    flag.hover()
+    goal.hover()
     page.locator('#buttonHelp').wait_for()
     assert page.locator('#buttonHelp').inner_text() == js('goalHelp()')
     help_texts = "() => ['','truck','market','lab','site-1'].map(key=>goalHelp(key))"
     german = js(help_texts)
     assert all(german) and len(set(german)) == 5
-    flag.click()
+    goal.click()
 
-    # Each locale and form factor must leave the order counter and other footer controls reachable.
+    # The goal stays between News and the clock. Research and Help remain in the business strip.
     for width, height in [(1366, 768), (768, 1024), (576, 320), (390, 844), (320, 480)]:
         page.set_viewport_size({'width': width, 'height': height})
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
             assert js("""() => {
-                const footer=$('footer'),content=$('#win-guide .content')
-                return footer.scrollWidth<=footer.clientWidth && content.scrollWidth<=content.clientWidth+1 &&
-                  $('#guide').getBoundingClientRect().width>=40 && $('#counter').getBoundingClientRect().width>=80 &&
+                const header=$('header'),footer=$('footer'),content=$('#win-guide .content')
+                const star=header.querySelector('#guide'),r=star.getBoundingClientRect()
+                return header.scrollWidth<=header.clientWidth+1 && footer.scrollWidth<=footer.clientWidth &&
+                  star.previousElementSibling.dataset.panel==='paper' && star.nextElementSibling.matches('.speeds') &&
+                  star.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)) &&
+                  r.height>=40 && content.scrollWidth<=content.clientWidth+1 &&
+                  r.width>=40 && $('#counter').getBoundingClientRect().width>=80 &&
                   $('#counter').dataset.caption===tr('Auftrag') && $('#guide').dataset.caption===tr('Nächstes Ziel') &&
                   footer.querySelector('[data-panel=help]').getAttribute('aria-label')===tr('Hilfe') &&
                   content.querySelector('.group button').getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom &&
-                  $('#guide').getAttribute('aria-label').includes(tr('Weihnachtsprämie'))
+                  star.dataset.score==='0 / 24' && star.lastElementChild.textContent===tr('Weihnachtsprämie') &&
+                  star.getAttribute('aria-label').includes(tr('Weihnachtsprämie'))
             }"""), (width, height, lang)
             assert primary.inner_text() == js("tr('Anlieferung')"), (width, lang)
             translated = js(help_texts)
@@ -135,25 +140,33 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     # When supplies run out, both the guide and the market must point at the running product.
     js("""window.guidePurchase=state.purchase;state.purchase=null;
           state.presses[0].state='Material fehlt';marketIndex=2;updateUI(true)""")
-    assert 'Material fehlt' in flag.get_attribute('aria-label')
+    assert 'Material fehlt' in goal.get_attribute('aria-label')
     primary.click()
     assert page.locator('#win-market').is_visible() and js('marketIndex===state.product')
     js("state.presses[0].state='Läuft';state.purchase=window.guidePurchase;updateUI(true)")
-    flag.click()
+    goal.click()
     js("state.network.holiday='verpasst';updateUI(true)")
     assert 'Erste Lieferung' in panel.inner_text() and '32 M' not in panel.inner_text()
 
     # Follow the normal delivery and deferred payment without fabricating a sale.
-    js("""state.network.holiday='offen';
-          for(let i=0;i<60*60&&state.network.holiday==='offen';i++) tick(state);
-          updateUI(true)""")
-    flag.click()
+    assert js("""()=>{
+        state.network.holiday='offen'
+        for(let i=0;i<60*60&&state.network.holiday==='offen';i++) tick(state)
+        updateUI(true)
+        const star=$('#guide svg')
+        const animations=star.getAnimations()
+        if(animations.length!==1) return false
+        animations[0].cancel()
+        updateUI(true)
+        return !star.getAnimations().length
+    }""")
+    goal.click()
     assert '✓ Weihnachtsprämie' in panel.inner_text() and '+32 M' in panel.inner_text()
     js("for(let i=0;i<60*200&&!state.deliveries;i++) tick(state);updateUI(true)")
-    flag.click()
+    goal.click()
     assert 'Eingang' in panel.inner_text() and '+360 M' in panel.inner_text()
     js("for(let i=0;i<60*30&&state.accounts.length;i++) tick(state);updateUI(true)")
-    flag.click()
+    goal.click()
     assert 'Zahlung erhalten' in panel.inner_text() and '+360 M' in panel.inner_text()
     assert primary.get_attribute('data-action') == 'followGoal:lab'
     before = js('state.money')
@@ -168,7 +181,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     # A pending bid is unavailable. A minority stake discounts the bidder's next majority.
     js("""state.money=10000;tradeShares(state,plantAt(state,1),10);
           plantAt(state,1).offer={amount:200,reply:30};updateUI(true)""")
-    flag.click()
+    goal.click()
     assert js('guidePlant(state).p.id!==1')
     js("plantAt(state,1).offer=null;updateUI(true)")
     assert js('guidePlant(state).price===stakeValue(plantAt(state,1),41)')
@@ -177,7 +190,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     primary.click()
     assert js('state.money') == before and panel.count() == 1
     page.locator('#win-plant [data-action="shares:41"]').click()
-    flag.click()
+    goal.click()
     assert 'Nächste Mehrheit' in panel.inner_text() and '1 / 7' in panel.inner_text()
     js("""state.money=100000;
           for(let id=2;id<=magnateGoal;id++) tradeShares(state,plantAt(state,id),51);
@@ -219,7 +232,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     # The next majority is affordable today, but payroll would take us into the red.
     js("""panels.replaceChildren();state=startShift(state.identity);
           state.skills.push(1);state.deliveries=1;state.money=guidePlant(state).price+1;updateUI(true)""")
-    flag.click()
+    goal.click()
     before = js('state.money')
     assert panel.locator('.loss').count() == 1
     assert primary.get_attribute('data-action') == 'followGoal:compare'
@@ -241,7 +254,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     # Buying the last affordable units must work at the displayed price.
     js("""panels.replaceChildren();state=startShift(state.identity);state.purchase=null;
           state.money=10.80;state.materials[0]=1.33;state.presses[0].state='Material fehlt';updateUI(true)""")
-    flag.click()
+    goal.click()
     primary.click()
     buy = page.locator('#win-market [data-action="buy:7"]')
     assert '10 M' in buy.inner_text() and buy.is_enabled()
@@ -250,13 +263,13 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # Navigate to the faulty press or the smog source, without paying for a repair.
     js("""panels.replaceChildren();state.presses[0].health=0;updateUI(true)""")
-    flag.click()
+    goal.click()
     assert primary.get_attribute('data-action') == 'panel:press0'
     assert primary.evaluate("e=>!!buttonHelp(e)")
     primary.click()
     assert page.locator('#win-press0').is_visible()
     js("state.presses[0].health=100;state.fumes=91;updateUI(true)")
-    flag.click()
+    goal.click()
     primary.click()
     assert js("overlay==='Abluft' && state.money===0.80") and page.locator('#win-overlays').is_visible()
     # One real second moves the trolley and the lift at full speed, at two seconds per day.
