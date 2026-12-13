@@ -197,13 +197,13 @@ function supplyAdvice(s,id) {
   const lots=purchaseLots(limit)
   if(suggested&&!lots.includes(suggested)) lots.unshift(suggested)
   const lead=motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang')))
-  const arrival=next?.left??(!p&&limit&&need?lead:null)
+  const arrival=waiting&&next?.source==='Lieferant'?null:next?.left??(suggested?lead:null)
   const cover=stock.cover
   const gap=cover===null||arrival===null||stock.needed<=stock.qty?null:secondsLeft(cover)-secondsLeft(arrival)
   const times=[cover===null?'':tr('Vorratsdauer')+' ≈ '+dealClock(cover),
-    arrival===null?'':tr(next?'Unterwegs':'Lieferzeit')+' '+dealClock(arrival),
-    gap===null?'':tr(gap<0?'Lieferlücke':'Zeitpuffer')+' '+clockText(Math.abs(gap))]
-  return {stock,next,limit,waiting,issue,suggested,lots,gap,timing:times.filter(Boolean).join(' · ')}
+    arrival===null?'':tr(next?'Unterwegs':'Lieferzeit')+' '+dealClock(arrival)]
+  const balance=gap===null?'':'\n'+tr(gap<0?'Lieferlücke':'Zeitpuffer')+' '+clockText(Math.abs(gap))
+  return {stock,next,limit,waiting,issue,suggested,lots,gap,timing:times.filter(Boolean).join(' · ')+balance}
 }
 
 function marketPanel(s) {
@@ -555,7 +555,8 @@ function staffPanel(s) {
   return row(team.length+' Beschäftigte · '+(s.shiftSize??team.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
     (alert?'<div class="desk-focus staff-warning">'+alert+
       (s.vacancies?'<small>Öffne eine Akte und ändere den Arbeitsplatz.</small>':'')+'</div>':'')+
-    group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),link('Arbeitsschutz','safety'),link('Werkskantine','canteen'))+
+    '<div class="staff-links">'+link('Bewerbungen','hire')+link('Schicht & Lohn','shift')+
+      link('Arbeitsschutz','safety')+link('Werkskantine','canteen')+'</div>'+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
     panelFold('staff-filters','Filtern und sortieren · '+(staffJob||'Alle')+' · '+staffSort,filters)+
     pager+
@@ -1031,6 +1032,7 @@ function refreshPanel(win) {
     win.objectTarget=selected
   }
   updateWindowControls(state,win)
+  if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)
   if(win.id==='win-order'&&win.lastText) return refreshOrders(win,state)
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)

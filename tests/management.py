@@ -19,6 +19,7 @@ def routine_checks(page, width, action):
     js("""panels.replaceChildren(); state=startShift(state.identity); state.money=10000
         state.purchase=null;state.autoBuy=false;marketIndex=0;openPanel('market');updateUI(true)""")
     market = page.locator('#win-market')
+    assert market.locator('.title > span').inner_text() == 'Einkauf'
     assert market.locator('[data-action=autoBuy]').is_hidden()
     assert market.locator('.supply-action button').get_attribute('data-action') == 'buy:72'
     assert 'Lieferzeit' in market.locator('.desk-focus').inner_text()
