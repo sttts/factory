@@ -133,7 +133,8 @@ def play(engine):
         assert js("!toolView && !document.querySelector('footer').inert")
         page.locator('#business [data-deal=lab]').click()
         # The lab shows a branch at a time. Every edge leads to the same project in either direction.
-        assert js('labIndex.length===72 && labIndex.every(t=>requirements(t.id).every(k=>labIndex[k].next.includes(t.id)))')
+        assert js("""labIndex.length===73 && labIndex[72].name==='Hydraulik' &&
+            labIndex.every(t=>requirements(t.id).every(k=>labIndex[k].next.includes(t.id)))""")
         assert js('labIndex.slice(0,18).reduce((sum,t)=>sum+requirements(t.id).length,0)===20')
         page.locator('.lab-tools input').fill('Just-in-Time')
         click('labPick:17')
