@@ -363,6 +363,10 @@ function cellBlocker(s,o) {
 }
 
 function runMainLine(s,dt) {
+  const run=s.finishRun
+  const machine=activeFinisher(s)
+  let blocked=run&&cellBlocker(s,machine)
+
   // A mechanic can finish maintenance even if the contract changed meanwhile.
   if(s.finisherService&&!s.incident&&!s.strike) {
     s.finisherService=false
@@ -371,19 +375,14 @@ function runMainLine(s,dt) {
       if(o.service>0) s.finisherService=true
     }
   }
-  const run=s.finishRun
+
+  // The final tick of a repair belongs to maintenance, even when it finishes this frame.
   if(!run&&!s.setup) {
     for(const p of s.presses) runPress(s,p,dt)
     return
   }
   const pair=activeStations(s)
-  const machine=activeFinisher(s)
-  const owner=machine||s.presses[0]
-  let blocked
-  if(run) {
-    for(const p of s.presses) if(p.service>0) runPress(s,p,dt)
-    blocked=cellBlocker(s,machine)
-  }
+  if(run) for(const p of s.presses) if(p.service>0) runPress(s,p,dt)
   if(!blocked&&s.setup) {
     if(!run&&s.presses.some(p=>p.service>0)) {
       for(const p of s.presses) servicePending(s,p,dt)
@@ -393,6 +392,7 @@ function runMainLine(s,dt) {
       if(!s.incident&&!s.strike&&s.operators?.every(Boolean)&&!pair.some(p=>p.removed||p.buildUntil>s.time)) {
         s.setup.remaining-=motionSeconds(dt)
         if(s.setup.remaining<=0) {
+          const owner=machine||s.presses[0]
           owner.tooling=s.product
           delete s.setup
         }
@@ -417,8 +417,6 @@ function runMainLine(s,dt) {
     sampleUsage(machine,busy,dt)
   }
 }
-
-
 
 function tick(s, dt = step, observe=true) {
   if (s.lost) return
