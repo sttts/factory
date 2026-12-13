@@ -38,12 +38,17 @@ def check(engine):
                     s.month=releaseMonth(2025)
                     if(start!==stamp(type,0)) throw Error(type+' changed with the calendar')
                     if(start===stamp(type,s.month)) throw Error(type+' has no new equipment in 2025')
-                    if(type==='press') continue
-                    if(start===stamp(type,0,.17,1)) throw Error(type+' ignored rotation')
+                    if(type!=='press'&&start===stamp(type,0,.17,1)) throw Error(type+' ignored rotation')
+                    if(type==='crane') {
+                        s.lift.progress=.4
+                        if(start===stamp(type,0)) throw Error('Stationary trolley and chain')
+                    }
                     if(departments[type]||type==='control') {
                         if(start===stamp(type,0,.39)) throw Error(type+' does not move while running')
+                    }
+                    if(departments[type]||['control','seat','store','gen','crane','spares'].includes(type)) {
                         const eras=[1950,1970,1985,2005].map(y=>stamp(type,releaseMonth(y,11)))
-                        if(new Set(eras).size!==4) throw Error(type+' shared controls across eras')
+                        if(new Set(eras).size!==4) throw Error(type+' has identical artwork in different eras')
                     }
                 }
             } finally {
