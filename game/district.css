@@ -48,6 +48,44 @@ main { --tools-width:94px; --tools-edge:calc(var(--tools-width) + 16px) }
 .director-head strong { color:#186151 }
 .manager { width:62px; border:1.5px solid var(--ink); background:#c0e0df }
 .window:is(.plant,.region,.fleet,.district,.parts) { width:min(386px,96vw) }
+
+/* Each assembly input owns a path from the first process to the finished part. */
+.window:is(.parts,.component) .content,.make-quote { overflow-wrap:anywhere }
+.part-chain { margin:9px 0; border:1px solid #aa8558; border-radius:6px; background:#fffbee; padding:8px }
+.part-chain.part-focus { border:2px solid #0b7268; box-shadow:0 2px #0e4b4733 }
+.part-output,.part-tool,.part-note { display:flex; align-items:center; gap:9px }
+.part-output { justify-content:space-between; color:#075952; padding-bottom:6px; border-bottom:1px dashed #aa8558 }
+.part-output small { text-align:right }
+.part-note { margin:6px 0; font:italic 600 14px/1.26 Georgia,serif }
+.part-note .mug { width:48px; height:51px; flex:none; object-fit:contain; background:#d2ede6; border:1px solid #6f9c95; border-radius:7px }
+.part-stage .part-tool small { color:#a23520 }
+.part-stage:has(.part-installed) .part-tool small { color:#126459 }
+.make-quote { margin:6px 0 9px; background:#fff4d5; border-left:4px solid #b98c3f; padding:5px 9px; font-size:14px }
+.make-quote .row { margin:3px 0 }
+.make-quote .desk-fold { margin-top:4px; padding:0 }
+.make-quote small { display:block; font-size:13px }
+.part-stage { padding:6px 3px 2px; font-size:14px }
+.part-stage .row { margin:4px 0 }
+.part-tool canvas { display:block; width:80px; height:64px }
+.part-tool small,.part-installed small { display:block; font-size:13px; font-weight:bold; color:#67411d }
+.part-tool > div { min-width:0 }
+.part-stage .group { margin-block:4px }
+.part-stage .group button,.part-next button { flex:auto }
+.part-next button { width:100% }
+.part-installed { border-top:1px dotted #ac936e; padding-top:2px }
+.part-join { text-align:center; font:bold 21px/1 system-ui; color:#0a665f; background:linear-gradient(#af9366,#af9366) left center/44% 1px no-repeat,linear-gradient(#af9366,#af9366) right center/44% 1px no-repeat }
+
+/* Keep the first installation in view and avoid rewrapping the whole sheet on a map preview. */
+@media (max-width:479px) {
+  #windows .window.parts.map-preview:last-child { left:8px !important; right:7px; max-height:50% !important }
+  .part-chain.part-focus { margin-top:0 }
+  .part-note { font-size:13px; line-height:1.2; margin-block:3px; gap:6px }
+  .part-note .mug { width:40px; height:42px }
+  .part-chain .desk-fold { margin-top:3px; padding-block:2px }
+  .part-stage { padding:2px 1px }
+  .part-tool canvas { width:65px; height:52px }
+}
+
 .treeIntro { padding:6px 9px; margin-bottom:9px; border-left:4px solid #238a78; background:#fff6da; font-size:14px }
 @media(max-width:750px){
   #tools {width:50px;left:4px;top:5px}

@@ -226,7 +226,7 @@ def check(engine):
         visible_visitor()
         click('admit')
         text = office.inner_text()
-        for word in ('Schweißerei', 'Gehäuse', '36 / 36', 'Schweißrahmen', '0 / 36', 'Weg'):
+        for word in ('Großhandel', 'Schweißerei', 'Gehäuse', '36 / 36', 'Schweißrahmen', '0 / 36', 'Weg'):
             assert word in text, text
         assert office.locator('[data-action="briefing:advice"]').evaluate('b=>b.getBoundingClientRect().bottom<=innerHeight')
         visible_site()

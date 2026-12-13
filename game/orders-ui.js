@@ -59,7 +59,7 @@ function productNavigation(win,action) {
     if(!['catalog','product','order','prepare','component','market','lab','clients'].includes(win.dataset.kind)) return
   } else if(!routes.includes(command)) return
   const content=win.querySelector('.content'),book=offerBooks.get(state)
-  const goal=win.classList.contains('overview')?{...win.board}:win.upgradeGoal
+  const goal=win.classList.contains('overview')?{...win.board}:win.partAdvice||win.upgradeGoal
   return {kind:win.dataset.kind,goal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
     lab:win.lab&&{book:{...win.lab},sheet:content.querySelector('.lab-sheet').scrollTop,list:content.querySelector('.lab-stack').scrollTop},
     query:content.querySelector('.catalog-search input')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},

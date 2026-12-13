@@ -1,6 +1,17 @@
 'use strict'
 
 registerLocale(`
+Eigenfertigung vergleichen|Compare making in-house|Comparer la fabrication interne|Confronta produzione interna|Comparar fabricación propia|内製と比較|比较自产成本
+Ersparnis je Stück|Savings per unit|Économie par unité|Risparmio per pezzo|Ahorro por unidad|1個あたりの節約額|每件节省
+Mehrkosten je Stück|Extra cost per unit|Surcoût par unité|Costo aggiuntivo per pezzo|Sobrecoste por unidad|1個あたりの追加費用|每件增加
+Offener Bedarf|Still needed|Besoin restant|Fabbisogno residuo|Faltan|残りの必要数|尚需数量
+Die Investition braucht Folgeaufträge.|This investment needs repeat orders to pay off.|Il faudra d’autres commandes pour amortir cet achat.|Servono altri ordini per recuperare la spesa.|Hacen falta más pedidos para amortizar la inversión.|投資の回収には追加の受注が必要です。|需要后续订单才能收回投资。
+Stückkosten geschätzt. Die Amortisation berücksichtigt Auslastung und Ausschuss.|Unit costs are estimates. Payback includes workload and scrap.|Coûts unitaires estimés. Le calcul du seuil tient compte de la charge et des rebuts.|Costi unitari stimati. Il calcolo del rientro considera il carico e gli scarti.|Costes unitarios estimados. El plazo de recuperación incluye la carga y las mermas.|単価は概算です。投資回収には稼働状況と不良品を考慮しています。|单位成本为估算值。回本计算包含设备负荷和废品损耗。
+Bau planen|Plan installation|Planifier l’installation|Pianifica installazione|Planificar instalación|設置を計画|规划安装
+Weitere Maschine planen|Plan another machine|Prévoir une machine de plus|Pianifica un’altra macchina|Planificar otra máquina|追加の機械を計画|规划增设机器
+Kapazität erweitern|Expand capacity|Augmenter la capacité|Aumenta la capacità|Ampliar capacidad|生産能力を拡大|扩大产能
+Andere Teile|Other parts|Autres pièces|Altri componenti|Otras piezas|ほかの部品|其他零件
+Details|Details|Détails|Dettagli|Detalles|詳細|详情
 Produktkatalog|Product catalog|Catalogue|Catalogo prodotti|Catálogo|製品カタログ|产品目录
 Gleisanschluss|Rail connection|Raccordement ferroviaire|Raccordo ferroviario|Conexión ferroviaria|鉄道引き込み線|铁路专用线
 Grundsortiment|Core products|Gamme initiale|Gamma base|Gama básica|基本製品|基础产品

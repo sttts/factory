@@ -167,6 +167,7 @@ def check(engine, touch=False):
             expect(name)
             if name == 'help':
                 action('panel:parts', 'parts')
+                click('#win-parts [data-fold=other-parts] > summary')
                 action('component:stamp', 'component')
             elif name == 'guide':
                 action('panel:career', 'career')

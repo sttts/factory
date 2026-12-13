@@ -43,21 +43,20 @@ function competingRuns(s,id,chain) {
   return [...busy]
 }
 
-// Reserved loads for another line are unavailable. A part already at this order's feeder counts once.
-function openComponents(s,id,type,order) {
-  const raw=componentFor(id,type)
-  const bin=order===s.job?inputLoad(s,0,type):null
-  return Math.min(order.qty,freeKits(s,raw)+freeParts(s,type)+(bin?.qty||0))
-}
-
 function payback(s,id,type,order=s.contracts[id]) {
   const chain=machineChain(type)
   const quote=machineQuote(s,type)
   const {investment,missing}=quote
   const {energy}=buildEstimate(s,missing.map(type=>({type})))
   const buying=purchasePrice(s,id,type)
-  const stocked=openComponents(s,id,type,order)
-  const lot=order.qty-stocked
+
+  // Let the dispatch queue reserve kits and incoming loads before quoting a running order.
+  const current=order===s.job||s.lines.includes(order)
+  const unstarted=order===s.job?order.qty-Math.max(...activeStations(s).map(p=>p.made)):
+    current?order.remaining-order.parts-(order.transit||0)-order.packed:order.qty
+  const lot=current?partCommitments(s,type).orders.find(entry=>entry.lot===order)?.qty||0:
+    Math.max(0,order.qty-partAvailability(s,id,type))
+  const stocked=Math.max(0,unstarted-lot)
   const demand=Math.max(0,Math.min(lot,demandFor(s,id)))
   const rate=Math.min(22,demand)
   const competing=competingRuns(s,id,chain)

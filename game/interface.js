@@ -228,6 +228,7 @@ function openPanel(id,subject) {
     win.orderQuery=''
     if(subject==='queued') win.expandedOrder=null
   }
+  if(id==='parts') win.partAdvice=subject
   if(id==='lab') {
     win.upgradeGoal=subject
     if(subject!==undefined) win.lab={...labBook(subject),detail:true,locate:true}
