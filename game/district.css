@@ -271,3 +271,17 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 .work-totals {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:6px}
 .work-totals div {padding:5px 3px; background:#e9efdb; text-align:center; font-size:12px; overflow-wrap:anywhere; border-radius:4px}
 .work-totals b {display:block; font-size:14px; font-variant-numeric:tabular-nums}
+
+/* Freight slips keep the load and the consequence of a delay together. */
+.shipment { padding:7px 9px; background:#fff9dd; border-left:5px solid #276264; margin-bottom:5px }
+.shipment.picked { border-color:#bf6d12; background:#ffed9f }
+.shipment small,.route-links small { display:block; font-size:12px; margin-top:3px }
+.shipment .row { margin:3px 0; font-size:14px; font-variant-numeric:tabular-nums }
+.shipment .group { margin-bottom:0 }
+.window .content .freight-risk { color:#9b2717 }
+.window.fleet details { border-block:1px solid #ac925a; margin:7px 0; padding:4px 0 }
+.window.fleet summary { cursor:pointer; padding:6px 0; font-weight:bold }
+.window.fleet .maphead { margin:4px 0 9px }
+.window.fleet .content,.window.fleet .content button { overflow-wrap:anywhere }
+.window.fleet .route-links button { flex:auto; display:block; text-align:left }
+.window.fleet .group .build-option { width:100% }

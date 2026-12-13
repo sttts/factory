@@ -886,7 +886,12 @@ function scrollMap(dt) {
   if(following) {
     const pos=tripPose(following)
     const [u,v]=iso(pos.x,pos.y)
-    focusMap(u,v-80,camera.zoom)
+    const win=$('#win-fleet')
+    if(win&&!win.classList.contains('stowed')) {
+      const vehicle=following
+      focusLocation(win,u,v-80,camera.zoom)
+      following=vehicle
+    } else focusMap(u,v-80,camera.zoom)
     return
   }
   if(!x&&!y) return

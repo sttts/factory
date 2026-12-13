@@ -169,7 +169,7 @@ function problemEvidence(s,r) {
     Math.round(capacity.pack)+' Stück im Monat.')+' <b>'+tr('Mehr Pressen füllen nur den Puffer.')+'</b></p>':''
   const loss=impact?.gap?'<div class="pressure-loss"><small>Verlustrisiko pro Monat</small>'+
     row('Entgangene Stückzahl','≈ '+impact.gap)+(impact.profit>0?row('Beitrag in Gefahr','≈ '+mark(impact.profit)):'')+'</div>':''
-  const arrival=incoming?row(incoming.source,incoming.incoming+' × '+products[r.product].material+' · '+dealClock(incoming.left)):''
+  const arrival=incoming?row(button(incoming.source,'supplyTrip:'+r.product),incoming.incoming+' × '+products[r.product].material+' · '+dealClock(incoming.left)):''
   const peak=Math.max(1,...Object.values(capacity||{}))
   const rates=(r.steps||[]).map(id=>'<div class="pressure-row"><span>'+stages[id].name+'</span><i><em style="background:'+
     (stage===id?'#ed8263':'#4fc4b1')+';width:'+Math.round(100*capacity[id]/peak)+'%"></em></i><b>'+

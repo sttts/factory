@@ -2,7 +2,7 @@
 
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const confirmations=new Set([
-  'dinner','advisor','hilde:promise','aid:pay',
+  'drive','saveRoute','buyLot','bid','land','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch','civic:shelter'
@@ -13,7 +13,7 @@ const riskyActions=new Set([
   'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
-  'wealthShow','wealthReturn',
+  'editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',
   'askApplicant','staffLetter','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',
   'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
@@ -26,7 +26,7 @@ const viewCommands=new Set([
 ])
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
-const choiceFilters=new Set(['bankPage','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
+const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
 const viewFilters=new Set(['wealthPick','overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab'])
 function dialogIntent(btn,kind) {
   const action=btn.dataset.action
@@ -34,6 +34,7 @@ function dialogIntent(btn,kind) {
   if(confirmations.has(cmd)||confirmations.has(action)) return 'accept'
   if(refusals.has(cmd)||refusals.has(action)) return 'decline'
   if(riskyActions.has(cmd)||riskyActions.has(action)) return 'danger'
+  if(cmd==='shuttle') return selectedRoute(state)?'decline':'accept'
   if(cmd==='remedy') return arg!=='apply'?'view':['stagger','power','reuse','rope','advert'].includes(rate)?'':'accept'
   if(cmd==='briefing') {
     if(Object.hasOwn(payOffers,arg)||['admit','door','service','coach','recruit','advert'].includes(arg)) return 'accept'

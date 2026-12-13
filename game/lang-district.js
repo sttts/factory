@@ -436,3 +436,20 @@ Handschlag zählt|A handshake counts|Sur parole|Sulla parola|De palabra|約束�
 Auf Expansionskurs|Keen to expand|En expansion|In espansione|En expansión|拡大志向|积极扩张
 Familienerbe|Family heir|Héritage familial|Eredità di famiglia|Herencia familiar|家業を継承|家业传承
 `)
+
+// Freight planning and the industrial register.
+registerLocale(`
+Fahrplan|Schedule|Horaire|Orario|Horario|運行予定|班次表
+Liefermöglichkeiten|Suggested routes|Liaisons possibles|Tratte suggerite|Rutas sugeridas|輸送の候補|建议路线
+Alle zwei Monate|Every two months|Tous les deux mois|Ogni due mesi|Cada dos meses|2か月ごと|每两个月
+Vierteljährlich|Quarterly|Tous les trois mois|Ogni tre mesi|Cada trimestre|3か月ごと|每季度
+Ladegrenze|Load limit|Chargement maximal|Limite di carico|Carga máxima|積載上限|载量上限
+Vorrang|Priority|Prioritaire|Prioritario|Prioritaria|優先|优先
+Automatische Wahl|Automatic choice|Choix automatique|Scelta automatica|Elección automática|自動選択|自动选择
+Fahrplan ändern|Update schedule|Modifier l’horaire|Modifica orario|Actualizar horario|運行予定を変更|更新班次
+Nächste Fahrt|Next departure|Prochain départ|Prossima partenza|Próxima salida|次回の出発|下次发车
+Linie einrichten|Schedule service|Créer la liaison|Attiva tratta|Crear ruta|定期便を設定|开通线路
+Jetzt starten|Start now|Démarrer|Avvia ora|Iniciar ahora|今すぐ開始|立即启动
+Werk nicht erreichbar|Plant unavailable|Usine inaccessible|Stabilimento irraggiungibile|Fábrica inaccesible|工場に到達できません|无法到达工厂
+Anschluss verpasst|Missed departure|Départ manqué|Partenza persa|Salida perdida|出発に遅れました|错过发车
+`)

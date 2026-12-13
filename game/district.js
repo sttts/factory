@@ -26,7 +26,7 @@ function toolMark(key) {
   return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolIcons.find(i=>i[0]===key)[2]+'</svg>'
 }
 
-const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
+const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Transport',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
 let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0,activeGroup=''
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
@@ -41,7 +41,7 @@ function networkPanel(id,s,win) {
   if(id==='catalog') return catalogPanel(s)
   if(id==='region') return regionPanel(s)
   if(id==='plant') return plantPanel(s,plantAt(s,siteIndex))
-  if(id==='fleet') return fleetPanel(s)
+  if(id==='fleet') return fleetPanel(s,win)
   if(id==='parts') return partsPanel(s)
   return tenderPanel(s)
 }
@@ -361,6 +361,10 @@ function regionClick(id) {
   // The regional register also links to the town hall and its two public sites.
   if(toolView?.key==='region'&&id==='mayor') return false
   if(toolView&&!['region','fleet','land'].includes(toolView.key)) return true
+  if(id==='fleet'&&pointer.over?.trip) {
+    openFreight(pointer.over.trip,routeKey(pointer.over.trip))
+    return true
+  }
   if(id?.startsWith('lot:')) {
     showLot(+id.split(':')[1])
     return true
@@ -601,55 +605,6 @@ function plantBidPanel(s,p,site) {
     group(link('Bank','bank'),button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
 }
 
-// A sawmill's finished boards can travel as raw material for a furniture factory.
-function freightMaterial(s,from) {
-  if(!from) return s.product
-  const site=siteFor(plantAt(s,from))
-  return site.product===9?10:site.material
-}
-
-// Preview and commit use the same swap when one end of the journey is already selected.
-function fleetPair(field,id) {
-  return field==='from'?[id,id===toSite?fromSite:toSite]:[id===fromSite?toSite:fromSite,id]
-}
-function fleetPanel(s) {
-  const n=s.network
-  const ownedSites=[0,...allPlants(s).filter(p=>p.owned).map(p=>p.id)]
-  const connections=group(link('Gleisanschluss','rail'),link('Hafen & Umwelt','water'))
-  if(ownedSites.length===1) return connections+'<div class="maphead">'+toolMark('fleet')+'<b>Fahrbereitschaft</b></div>'+
-    paragraph('Der Kombi ist vollgetankt. Jetzt fehlt uns nur noch ein zweites Werk. Das Walzwerk im Westhafen liefert Weißblech für die Dosen.')+
-    group(button(siteAt(s,1).name+' besuchen','visit:1',false,1),link('Alle Werke','region'))
-  if(!siteOwned(s,fromSite)||!siteOwned(s,toSite)) {
-    fromSite=ownedSites[1]
-    toSite=0
-    shippingMaterial=freightMaterial(s,fromSite)
-  }
-  const route=n.routes.find(r=>r.from===fromSite&&r.to===toSite)
-  const busy=n.trips.find(t=>t.from===fromSite&&t.to===toSite)
-  const stock=depot(s,fromSite).stock
-  const chooser=(field,current)=>group(...ownedSites.map(i=>button(addresses[i].town,field+':'+i,i===current,i)))
-  const main=freightMaterial(s,fromSite)
-  const goods=stock.map((qty,m)=>qty||m===shippingMaterial||m===main?button(products[m].material+' · '+freeStock(s,fromSite,m),'goods:'+m,m===shippingMaterial):'')
-  const qty=Math.min(vehicles[vehicleIndex].lot,freeStock(s,fromSite,shippingMaterial),depotSpace(s,toSite))
-  const price=tripPrice(s,vehicleIndex)
-  const load=qty?qty+' × '+products[shippingMaterial].material:depotSpace(s,toSite)<=0?'Ziellager voll':'Keine freie Ware'
-  return connections+'<div class="maphead">'+toolMark('fleet')+'<div><b>'+siteAt(s,fromSite).name+' → '+siteAt(s,toSite).name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
-    '<b>Abfahrt</b>'+chooser('from',fromSite)+'<b>Ziel</b>'+chooser('to',toSite)+
-    '<b>Freier Bestand</b>'+group(...goods)+
-    group(...vehicles.map((v,i)=>button(v.name+' · max. '+v.lot,'vehicle:'+i,i===vehicleIndex)))+
-    row(load,mark(price)+' je Fahrt')+
-    group(button(busy?'Unterwegs':'Jetzt losschicken','drive',!!busy||!qty||s.money<price),
-      button(route?'Linie einstellen':'Monatlich fahren','shuttle'))+
-    (route?paragraph('Jeden Monat per '+vehicles[route.type].name+' bis zu '+vehicles[route.type].lot+' × '+products[route.material].material+', solange Vorrat und Platz reichen.'):'')+
-    n.trips.map((t,i)=>{
-      const cargo=t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material
-      const status=t.queued?cargo+' · '+tr('Wartet auf freien Weg'):cargo
-      return row(addresses[t.from].town+' → '+addresses[t.to].town+'<br><small>'+status+'</small>',
-        button(following===t?'Folge Fahrt':'Mitfahren','track:'+i,false,'trip:'+i))
-    }).join('')+
-    group(link('Alle Werke','region'),button('Übersicht','wide'))
-}
-
 function orderExtras(s) {
   const n=s.network
   const progress=n.holiday==='offen'?Math.min(s.delivered,24)+' / 24 bis Dezember · +32 M':n.holiday
@@ -741,7 +696,7 @@ function networkAction(s,command,arg,win) {
     boycottAction(s,win,command,arg)
     return true
   }
-  if(groupAction(s,command,arg,win)||managementAction(s,command,arg,win)) return true
+  if(fleetAction(s,command,arg,win)||groupAction(s,command,arg,win)||managementAction(s,command,arg,win)) return true
   if(landAction(s,command,arg)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
   const p=plantAt(s,siteIndex)
   const i=+arg
@@ -800,12 +755,11 @@ function networkAction(s,command,arg,win) {
     case 'bid': case 'counterBid': bidForPlant(s,p.id,command==='bid'?offerValue:p.counter);break
     case 'finishedSale': sellFinished(s,p);break
     case 'sourceLocal': if(p.owned) p.sourceLocal=!p.sourceLocal;break
-    case 'feedPlant': case 'plankRoute':
-      fromSite=command==='plankRoute'?p.id:i
-      toSite=command==='plankRoute'?i:p.id
-      shippingMaterial=siteFor(plantAt(s,toSite)).material
-      openTool('fleet')
+    case 'feedPlant': case 'plankRoute': {
+      const from=command==='plankRoute'?p.id:i,to=command==='plankRoute'?i:p.id
+      openFreight({from,to,material:siteFor(plantAt(s,to)).material})
       break
+    }
     case 'depotSale': sellDepot(s,p.id,i,p.stock[i]);break
     case 'wholesale': if(p.owned) p.wholesale=!p.wholesale;break
     case 'invest': investmentAction(s,arg);break
@@ -814,34 +768,7 @@ function networkAction(s,command,arg,win) {
       break
     case 'runPlant': if(p.owned&&!p.rival?.incident) p.open=!p.open;break
     case 'enlarge': enlargePlant(s,p);break
-    case 'shipFrom':
-      fromSite=i
-      toSite=0
-      shippingMaterial=freightMaterial(s,i)
-      openTool('fleet')
-      break
-    case 'from': case 'to':
-      [fromSite,toSite]=fleetPair(command,i)
-      shippingMaterial=freightMaterial(s,fromSite)
-      break
-    case 'goods': shippingMaterial=i;break
-    case 'vehicle': vehicleIndex=i;break
-    case 'drive':
-      if(dispatchTrip(s,fromSite,toSite,shippingMaterial,vehicleIndex)) {
-        showDistrict()
-      }
-      break
-    case 'shuttle': toggleRoute(s,fromSite,toSite,shippingMaterial,vehicleIndex);break
-    case 'track': {
-      const t=s.network.trips[i]
-      if(t===following) {following=null;break}
-      if(t) {
-        following=t
-        const {x,y}=tripPose(t),[u,v]=iso(x,y)
-        focusMap(u,v-80,1.15)
-      }
-      break
-    }
+    case 'shipFrom': openFreight({from:i,to:0});break
     case 'land': buyPlot(s,i);break
     case 'mapLots':
       showDistrict(true)
