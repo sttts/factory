@@ -207,10 +207,12 @@ function deskKeys(e) {
     e.preventDefault()
     const entries=[...deskMenu.querySelectorAll('button:not([hidden])')]
     const i=entries.indexOf(document.activeElement)
-    if(e.key==='Home') entries[0].focus()
-    if(e.key==='End') entries.at(-1).focus()
-    if(e.key==='ArrowUp') entries[i<=0?entries.length-1:i-1].focus()
-    if(e.key==='ArrowDown') entries[(i+1)%entries.length].focus()
+    const target=e.key==='Home'?entries[0]:e.key==='End'?entries.at(-1):
+      e.key==='ArrowUp'?entries[i<=0?entries.length-1:i-1]:entries[(i+1)%entries.length]
+    target.focus()
+
+    // WebKit on touch screens can omit :focus-visible for a keyboard move within a menu.
+    queueButtonHelp({target},'focus',160)
   }
   return true
 }
