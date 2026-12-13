@@ -37,6 +37,9 @@ function reliefOperator(s,o) {
 function lineMachine(s,id) {
   return s.objects.find(o=>o.lineId===id&&o.type!=='bench')
 }
+function lineBench(s,id) {
+  return s.objects.find(o=>o.lineId===id&&o.type==='bench')
+}
 function lineSupports(o,id) {
   const recipe=productionRecipe(id)
   return recipe?.delivery==='truck'&&(o.type==='press'?recipe.paired:o.type===finishType(id))
@@ -50,15 +53,15 @@ function availableForLine(s,o) {
 
 // A dedicated station and its own packing table cannot also feed the main trolley.
 const lineJobs=['Fertigung','Verpackung','Transport']
-function commission(s,press,partner) {
+function commission(s,press,partner,product=s.product) {
   if(!press||!availableForLine(s,press)) return false
   const desks=s.objects.filter(looseTable)
   const dist=o=>Math.abs(o.x-press.x)+Math.abs(o.y-press.y)
-  const table=partner&&desks.includes(partner)?partner:desks.sort((a,b)=>dist(a)-dist(b))[0]
-  if(!table) return false
+  const table=partner||desks.sort((a,b)=>dist(a)-dist(b))[0]
+  if(!desks.includes(table)) return false
   const options=lineProducts(s,press)
   const id=++s.lineSerial
-  const line={id,product:options.includes(s.product)?s.product:options[0],remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
+  const line={id,product:options.includes(product)?product:options[0],remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
     service:0,auto:true,speed:1,state:'Bereit',crew:[],next:0,goal:1}
   const until=Math.max(press.buildUntil||0,table.buildUntil||0)
   if(until>s.time) holdLine(line,until)
@@ -113,8 +116,22 @@ function lineWorkplaces(m,press,bench,reserved) {
   return [intake[0],out[0],intake[1],out[1]]
 }
 
+// Keep existing crews and reserve eligible hands for the shops supplying both lines.
+function lineStaff(s) {
+  let shops=s.objects.filter(o=>departments[o.type]&&!o.stopped&&!(o.buildUntil>s.time)).length
+  return s.workers.filter(w=>{
+    if(s.posts.includes(w.serial)||w.onDuty===false||w.sick||w.training) return false
+    if(!shops||!departmentWorker(w)) return true
+    shops--
+    return false
+  })
+}
+function freeLineStaff(s) {
+  return Math.max(0,lineStaff(s).length-s.lines.length*lineJobs.length)
+}
+
 function assignLines(s,m) {
-  const pool=s.workers.filter(w=>w.post===-1&&w.onDuty!==false)
+  const pool=s.lines.length?lineStaff(s):[]
   for(const w of s.workers) {
     delete w.station
     delete w.lineId
@@ -122,7 +139,7 @@ function assignLines(s,m) {
   const reserved=new Set(stationPoints(s).map(([x,y])=>cell(x,y)))
   for(const l of s.lines) {
     const press=lineMachine(s,l.id)
-    const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
+    const bench=lineBench(s,l.id)
     l.points=lineWorkplaces(m,press,bench,reserved)
     l.crew=[]
     if(!l.points.every(Boolean)) continue
@@ -266,7 +283,7 @@ function operateLines(s,dt) {
         l.parts-=l.transit
       }
     }
-    const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
+    const bench=lineBench(s,l.id)
     sampleUsage(bench,l.packed&&onSite(packer),dt)
     if(l.packed&&onSite(packer)) {
       l.packing+=dt*linePackingRate(s,packer)
