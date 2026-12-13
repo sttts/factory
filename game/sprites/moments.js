@@ -65,9 +65,12 @@ function beginVisuals(s) {
     v={time:0,last:s.time,next:2,recent:new Map(),random:randomStream(613+s.month)}
     visualSessions.set(s,v)
   }
+
+  // A blur can land between a tick and its paint. Consume that tick without moving the actor.
+  const tempo=hasControl?speed:0
   const elapsed=motionSeconds(s.time-v.last)
   v.last=s.time
-  if(elapsed>0&&speed) v.time+=Math.min(.25,elapsed/speed)
+  if(elapsed>0&&tempo) v.time+=Math.min(.25,elapsed/tempo)
   const blocked=s.lost||s.incident||s.strike||s.remodel||s.visit||floorPlan||building||activeGroup||
     s.briefings?.current||camera.scale<.52||s.nextWork>s.time
   if(blocked||v.active&&v.time>=v.active.end) {
@@ -76,7 +79,7 @@ function beginVisuals(s) {
   }
   v.candidate=null
   v.seen=false
-  visualFrame=!blocked&&(v.active||speed&&v.time>=v.next)?v:null
+  visualFrame=!blocked&&(v.active||tempo&&v.time>=v.next)?v:null
 }
 
 function endVisuals() {

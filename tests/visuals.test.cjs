@@ -5,7 +5,7 @@ const inventory=require('./visual-inventory.cjs')
 
 const moments=['sprites/moments','sprites/hand-props']
 const setup=`
-  Object.assign(globalThis,{floorPlan:null,building:false,activeGroup:false,speed:1,
+  Object.assign(globalThis,{floorPlan:null,building:false,activeGroup:false,speed:1,hasControl:true,
     camera:{scale:1,x:300,y:300,width:600,height:600}})
   const s=startShift()
   const actor={}
@@ -86,6 +86,25 @@ test('pausing and speed changes preserve the gesture, interventions and leaving 
     deltas
   `,moments)
   assert.deepEqual([...result],[0,100,100,100])
+})
+
+test('a final redraw after losing control cannot advance a gesture or start one',()=>{
+  const result=model(setup+`
+    for(let i=0;i<30;i++) frame()
+    const first=frame(),before=v.time
+    hasControl=false
+    const frozen=frame()
+    if(frozen.time!==first.time||before!==v.time) throw Error('Gesture advanced after blur')
+    hasControl=true
+    const resumed=frame()
+    if(resumed.time<=first.time||Math.abs(v.time-before-.1)>1e-6) throw Error('Unexpected catch-up')
+    hasControl=false
+    v.active=null
+    v.next=v.time
+    frame()
+    !v.active
+  `,moments)
+  assert.equal(result,true)
 })
 
 test('a long break never repeats within 95 seconds or schedules an invisible performer',()=>{

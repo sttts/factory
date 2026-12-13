@@ -134,13 +134,19 @@ def check(engine):
             return history
         }""")
         assert len(sampled) >= 2, sampled
-        # Losing focus freezes the current actor even when the page is still visible.
+
+        # Lose focus between a simulation tick and its paint. The last redraw must freeze the actor.
         js("state=startShift(state.identity);setSpeed(1)")
         page.wait_for_function("!!visualSessions.get(state)?.active", timeout=12000)
-        js("window.dispatchEvent(new Event('blur'))")
-        stopped = js("[state.time,visualSessions.get(state).time]")
+        stopped = js("""()=>{
+            tick(state,step/secondsPerDay)
+            window.dispatchEvent(new Event('blur'))
+            return [state.time,visualSessions.get(state).time]
+        }""")
+        page.wait_for_function("!sceneDirty")
         page.wait_for_timeout(400)
-        assert js("!hasControl&&[state.time,visualSessions.get(state).time]") == stopped
+        frozen = js("!hasControl&&[state.time,visualSessions.get(state).time]")
+        assert frozen == stopped, (stopped, frozen)
         js("window.dispatchEvent(new Event('focus'))")
         page.wait_for_function("t=>hasControl&&state.time>t", arg=stopped[0])
         assert js("visualSessions.get(state).time") < stopped[1] + .5
