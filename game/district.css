@@ -4,7 +4,7 @@
   overflow:auto; scrollbar-width:thin; max-height:calc(100% - 66px);
 }
 #tools { display:flex; flex-direction:column; padding:3px; gap:2px; width:78px; z-index:2 }
-#tools button { padding:1px; border-width:1.6px; border-radius:4px; display:flex; flex-direction:column; flex:1 0 auto; gap:1px; height:clamp(42px,11vh,64px); font:800 11.5px/1 'Trebuchet MS',system-ui,sans-serif }
+#tools button { padding:1px; border-width:1.6px; border-radius:4px; display:flex; flex-direction:column; flex:1 0 auto; gap:1px; height:clamp(42px,11vh,64px); font:800 11.5px/1 'Trebuchet MS',Arial,sans-serif }
 #tools button svg { width:42px; max-height:calc(100% - 13px); filter:drop-shadow(1px 1px 0px #774e2938) }
 #tools #planToggle:disabled span { font-size:10px; white-space:nowrap; letter-spacing:-.25px }
 #tools button:active { background:#ffdf8d }
@@ -187,7 +187,11 @@
 #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { padding-right:22px }
 #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] span { display:none }
 #tools button:focus-visible { outline:3px solid #036373; outline-offset:-4px }
-html:is([lang=en],[lang=it]) #tools [data-tool=region] span { font-size:10px }
+
+/* Keep the long atlas and transport labels inside their buttons with wider fallback fonts. */
+#tools button span { letter-spacing:-.35px }
+#tools [data-tool=region] span { font-size:10.5px }
+html[lang=en] #tools :is([data-tool=region],[data-tool=constraints]) span { font-size:10px; letter-spacing:-.6px }
 @media (max-width:950px) {
   #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { padding:0; margin-bottom:40px }
   #tools #auctionShortcut { width:calc(100% - 6px); height:38px }

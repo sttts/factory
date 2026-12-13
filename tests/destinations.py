@@ -57,6 +57,14 @@ def verify(browser):
         assert js("!floorPlan && !speed")
         assert not errors, errors[:2]
 
+    # A wider system fallback must still leave all five labels readable without side scrolling.
+    page.set_viewport_size(dict(width=1366, height=820))
+    wide = page.add_style_tag(content='#tools button { font-family: Verdana, "DejaVu Sans", sans-serif !important }')
+    for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
+        select_language(page, lang)
+        assert visible_controls() == [True]*5, lang
+    wide.evaluate("el=>el.remove()")
+
     select_language(page, 'de')
     for width, height in sizes:
         page.set_viewport_size(dict(width=width, height=height))
