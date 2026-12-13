@@ -382,19 +382,21 @@ function flowBadge(n,room,taken) {
   hits.push({id:n.id,u,v,w:w/camera.scale,h:h/camera.scale,summary:n.name,detail:rows.slice(1).join(' · '),flow:true})
 }
 
-function drawMachineFlow(s) {
-  const win=panels.lastElementChild
-  const target=flowFrame?.target
-  if(!target) return false
-  // Path finding runs at most eight times a second. Paused edits and moving worksites stay immediate.
-  const now=motionTime(s)
+// The painted floor and machine inspector use the same live topology.
+function refreshMachineFlow(s,now) {
   if(!speed||s.remodel||flowFrame.revision!==s.revision||now>=flowFrame.next) {
     flowFrame.data=flowFrame.graph()
     flowFrame.next=now+.125
     flowFrame.revision=s.revision
   }
-  if(flowFrame.overview) return drawConstraintFlow(s,flowFrame.data,now)
-  const {nodes,links,queues,range}=flowFrame.data
+  return flowFrame.data
+}
+
+function drawMachineFlow(s) {
+  const win=panels.lastElementChild
+  if(!flowFrame) return false
+  const now=motionTime(s)
+  const {nodes,links,queues,range}=refreshMachineFlow(s,now)
   const screen=point=>{
     const [u,v]=iso(...point)
     return [camera.x+u*camera.scale,camera.y+v*camera.scale]
