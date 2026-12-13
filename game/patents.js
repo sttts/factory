@@ -100,12 +100,12 @@ function rivalEfficiency(s,id) {
   if(excludesRivals(s,id)) return 0
   if(!s.patents) return 1
   const protectedTool=patentActive(s,'mpress')||patentActive(s,'mbench')||toolChains[id].some(type=>patentActive(s,'m'+type))
-  const protectedProcess=improvements.some((t,k)=>patentActive(s,'t'+(classicCount+k)))
+  const protectedProcess=processTechIds.some(id=>patentActive(s,'t'+id))
   return protectedTool||protectedProcess ? .85 : 1
 }
 
 // Variants for the same stage do not stack. The original process remains usable after expiry.
-const patentStages={pack:[9,16],lift:[10,18],press:[11,13],travel:[12,14,17],parts:[15]}
+const patentStages={pack:[9,16],lift:[10,18],press:[11,13,hydraulicTech],travel:[12,14,17],parts:[15]}
 function patentSpeed(s,stage,type) {
   if(!s.patents) return 1
   if(type&&patentActive(s,'m'+type)||patentStages[stage].some(id=>patentActive(s,'t'+id))) return 1.15

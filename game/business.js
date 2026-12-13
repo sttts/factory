@@ -176,7 +176,7 @@ function researchSummary(s) {
   if(device) return {...item,id,ready:true,device,detail:devices[device][0]}
 
   // Route planning and dispatch affect the fleet, precision engineering speeds up parts.
-  const target=id===railTech?'rail':[12,14].includes(id)?'fleet':id===15?'parts':'production'
+  const target=id===hydraulicTech?'labMachines':id===railTech?'rail':[12,14].includes(id)?'fleet':id===15?'parts':'production'
   return {...item,id,ready:true,target,detail:techniques[id][0]}
 }
 

@@ -928,12 +928,11 @@ function networkAction(s,command,arg,win) {
 
 // The catalogue shows the same products that leave the factory.
 const prototypes=new Map()
+const processIcons={9:'ways',10:'cargo',11:'machines',12:'fleet',13:'safe',14:'region',15:'machines',16:'cargo',
+  17:'cargo',[railTech]:'fleet',[hydraulicTech]:'machines'}
 function researchSample(id) {
   const product=techProduct(id)
-  if(product===null) {
-    const key=['ways','cargo','machines','fleet','safe','region','machines','cargo','cargo','fleet'][id-classicCount]
-    return toolMark(key)
-  }
+  if(product===null) return toolMark(processIcons[id])
   return sampleImage(product,false)
 }
 

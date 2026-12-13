@@ -209,8 +209,10 @@ function noticeCard() {
 
 function showNotice(card,item) {
   const prior=card.item
-  if(card.language===language&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel&&
+  const unlocked=item.key==='standards'&&item.retrofits&&machineOfferCount(state,item.retrofits)
+  if(card.unlocked===unlocked&&card.language===language&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel&&
      prior.events===item.events) return
+  card.unlocked=unlocked
   card.language=language
   const {text,level,panel}=item
   const button=card.firstElementChild,close=card.querySelector('.clear-notice')
@@ -233,6 +235,11 @@ function showNotice(card,item) {
     button.innerHTML=sampleImage(id,false)+'<span></span>'
     setLabel(button.querySelector('span'),tr('Serienreif')+' · '+tr(products[id].name))
   }
+  if(unlocked) {
+    button.dataset.panel='labMachines'
+    button.dataset.caption=tr('Maschinen')+' ('+unlocked+')'
+    button.setAttribute('aria-description',tr('Aufrüstbare Maschinen anzeigen ('+unlocked+')'))
+  } else button.removeAttribute('aria-description')
   card.item=item
 }
 
@@ -247,6 +254,11 @@ notificationShelf.addEventListener('click',e=>{
     else if(item.events) state.noticeBoard=state.noticeBoard.filter(n=>!item.events.includes(n))
     else dismissNotice(state,item.key)
     return updateUI(true)
+  }
+  if(panel==='labMachines'&&item?.retrofits) {
+    e.stopPropagation()
+    buttonSound()
+    return openPanel('labMachines',item.retrofits)
   }
   if(item?.plantId) {
     e.stopPropagation()

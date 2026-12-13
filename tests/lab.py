@@ -12,6 +12,91 @@ from outlook import check_goal
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 
 
+def check_machine_list(page, engine):
+    js = page.evaluate
+    lab = page.locator('#win-lab')
+    sheet = lab.locator('.lab-sheet')
+    machines = page.locator('#win-labMachines')
+    js("""()=>{
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        state.nextIncident=1e6
+        readTechnology(hydraulicTech)
+    }""")
+    use = sheet.locator('[data-fold="lab-retrofits-72"]')
+    use.locator('summary').click()
+    assert use.locator('.lab-use').count() == 2
+    assert all(t in use.inner_text() for t in ('1963', '220 M', '105 M', '12 s', '24 M', '55 M'))
+    assert js('state.money===200&&!state.research&&machineInvitation(state)===""')
+
+    # Paid research brings up the existing patent decision with an optional, non-spending invitation.
+    js('readTechnology(1)')
+    sheet.locator('[data-action="research:1"]').click()
+    js("monthEnd(state);monthEnd(state);updateUI(true)")
+    invite = page.locator('#win-patents [data-action="labMachines:p1"]')
+    assert '(2)' in invite.inner_text()
+    money = js('state.money')
+    invite.press('Enter')
+    assert machines.locator('.lab-machine').count() == 2
+    assert js("!state.presses.some(p=>p.retrofit||p.fitting)&&state.patents.cases.p1.research")
+    if '--capture' in sys.argv and engine.name == 'chromium':
+        page.screenshot(path=Path(gettempdir()) / 'factory-lab-machines.png')
+    machines.locator('[data-action="labMachineFilter:ready"]').click()
+    machines.locator('[data-action="labLocate:a2"]').click()
+    assert js("""()=>{
+        render(state)
+        const r=world.getBoundingClientRect(),[u,v]=iso(...equipmentPoint(state.presses[1]))
+        const x=r.x+camera.x+u*camera.scale,y=r.y+camera.y+v*camera.scale
+        return document.elementFromPoint(x,y)===world
+    }""")
+    machines.locator('[data-action="inspectRetrofit:a2"]').click()
+    assert js('state.money') == money
+    press = page.locator('#win-press1')
+    press.locator('[data-action^="orderRetrofit:"]').click()
+    press.locator('[data-action="stationBack"]').click()
+    assert machines.locator('[data-action="labMachineFilter:ready"]').get_attribute('aria-pressed') == 'true'
+    assert machines.locator('.lab-machine').count() == 1
+    assert js('state.money') == money - 24 and js('state.presses[1].fitting && !state.presses[0].fitting')
+
+    # A company that never funded a project can inspect the same list through the release card.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity)
+        s.nextIncident=1e6
+        s.month=releaseMonth(1957)-1
+        s.time=s.month*MONTH
+        adoptStandards(s)
+        if(!orderRetrofit(s,retrofitQuote(s,s.presses[0],true).token)) throw Error('Missing drive')
+        advanceRetrofits(s,6)
+        monthEnd(s)
+        updateUI(true)
+    }""")
+    page.set_viewport_size({'width': 390, 'height': 844})
+    notice = page.locator('#notifications [data-panel=labMachines]')
+    assert notice.count() == 1 and '(3)' in notice.get_attribute('data-caption')
+    money = js('state.money')
+    notice.tap()
+    assert machines.locator('.lab-machine').count() == 3
+    assert 'Das Wissen ist kostenlos' in machines.inner_text()
+    for lang in ('fr', 'es', 'it', 'en', 'ja', 'zh', 'de'):
+        select_language(page, lang)
+        assert machines.evaluate("""el=>{
+            const body=el.querySelector('.content')
+            return body.scrollWidth<=body.clientWidth+1&&[...el.querySelectorAll('button')].every(b=>buttonHelp(b))&&
+              [...el.querySelectorAll('.lab-machine')].every(r=>r.querySelector('bdi').textContent===
+                retrofitHeading(retrofitQuote(state,machineByKey(state,r.dataset.key),true)))
+        }"""), lang
+        assert ('Das Wissen ist kostenlos' in machines.inner_text()) == (lang == 'de')
+    if '--capture' in sys.argv and engine.name == 'chromium':
+        page.screenshot(path=Path(gettempdir()) / 'factory-lab-standard.png')
+    machines.locator('[data-action="labMachineFilter:installed"]').tap()
+    machines.locator('[data-action="labLocate:a1"]').tap()
+    machines.locator('[data-action="inspectRetrofit:a1"]').tap()
+    page.locator('#win-press0 [data-action="stationBack"]').tap()
+    assert machines.locator('[data-action="labMachineFilter:installed"]').get_attribute('aria-pressed') == 'true'
+    assert js('state.money') == money and js('!state.firstResearch&&!state.presses.some(p=>p.fitting)&&!state.research')
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(locale='de-DE', viewport={'width': 1366, 'height': 850}, has_touch=True)
@@ -45,7 +130,7 @@ def check(engine):
             if next_page.is_disabled():
                 break
             next_page.click()
-        assert sorted(ids) == list(range(72)), ids
+        assert sorted(ids) == list(range(73)), ids
 
         # Independently derive both ends of each arrow from the prerequisites the lab enforces.
         assert js("""()=>{
@@ -156,8 +241,9 @@ def check(engine):
         assert act(sheet, 'research:19').is_disabled()
         assert lab.locator('.treeIntro .meter').is_visible()
         check_goal(page)
+        check_machine_list(page, engine)
         assert not errors, errors[:2]
-        print(engine.name, 'all 72 research projects, dependencies, pinning and translated touch navigation OK')
+        print(engine.name, 'all 73 research projects, dependencies, pinning and translated touch navigation OK')
 
 
 with sync_playwright() as pw:
