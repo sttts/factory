@@ -87,30 +87,41 @@ function secondProduct(s) {
   return s.skills.find(id=>id!==0&&id!==s.foundingProduct)
 }
 
-// Read the same milestones as the simulation, including on an old save. Nothing here gates play.
-function guideGoal(s,count=controlledPlants(s),problem=guideProblem(s)) {
-  const firstJam=problem?.action==='find'&&!s.deliveries&&s.job
-  if(problem&&!firstJam) return problem.title
-  if(!s.job&&!s.orderQueue.length&&!s.autoOrder) return 'Aufträge'
-  if(firstJam||!count&&!s.deliveries&&s.job) return s.network.holiday==='offen'?'Weihnachtsprämie':'Erste Lieferung'
-  if(count>=magnateGoal) return 'Industriemagnat'
-  if(count) return 'Nächste Mehrheit'
-  if(secondProduct(s)===undefined) return 'Zweites Produkt'
-  return 'Erste Mehrheit'
+// The same immutable recommendation drives the star, the guide and the career card.
+// Production emergencies borrow the space without changing the saved ambition.
+function nextGuideGoal(s,problem=guideProblem(s),choices) {
+  const holiday=s.network.holiday==='offen'
+  const first=!s.deliveries&&s.job
+  const loaded=s.job?s.delivered+' / '+(first&&holiday?24:s.job.qty):''
+  if(problem) return {key:'problem',title:problem.title,score:loaded,problem}
+  if(s.ambition) {
+    choices??=careerOptions(s)
+    if(choices.has(s.ambition)) return choices.get(s.ambition)
+  }
+  if(!controlledPlants(s)) {
+    if(first) return {key:holiday?'premium':'delivery',title:holiday?'Weihnachtsprämie':'Erste Lieferung',score:loaded}
+    if(secondProduct(s)===undefined) {
+      if(!s.deliveries&&!s.job&&!s.orderQueue.length&&!s.autoOrder) return {key:'orders',title:'Aufträge',score:''}
+      const progress=s.research&&techProduct(s.research.id)!=null?Math.floor(100*researchProgress(s))+' %':'1 / 2'
+      return {key:'research',title:'Zweites Produkt',score:progress}
+    }
+  }
+  return (choices||careerOptions(s)).values().next().value
+}
+function guideGoal(s) {
+  return nextGuideGoal(s).title
 }
 
 function updateGuide(s,report) {
   const el=$('#guide')
   if(!el.firstElementChild) el.innerHTML=skillStar+'<span></span>'
-  const count=controlledPlants(s),problem=guideProblem(s,report),goal=guideGoal(s,count,problem)
-  el.classList.toggle('urgent',!!problem)
-  const score=goal==='Weihnachtsprämie'?s.delivered+' / 24':
-    goal==='Erste Lieferung'?s.delivered+' / '+s.job.qty:
-    goal==='Erste Mehrheit'||goal==='Nächste Mehrheit'?count+' / '+magnateGoal:''
+  const goal=nextGuideGoal(s,guideProblem(s,report))
+  el.classList.toggle('urgent',!!goal.problem)
 
   // Only celebrate gains in this live company. A changed suggestion or locale earns no star.
-  const progress=Number(s.network.holiday==='geliefert')+Number(!!s.deliveries)+
-    Number(secondProduct(s)!==undefined)+Math.min(count,magnateGoal)
+  const progress=Number(s.network.holiday==='geliefert')+Number(!!s.deliveries)+Number(secondProduct(s)!==undefined)+
+    Number(!!s.runNotes?.paid)+Math.min(controlledPlants(s),magnateGoal)+
+    Object.keys(careerTitles).filter(key=>careerDone(s,key)).length
   if(el.company===s&&progress>el.progress&&hasControl&&focused&&!document.hidden&&!reducedPayments.matches) {
     el.firstElementChild.animate([
       {transform:'scale(1)'},{transform:'scale(1.25) rotate(12deg)',filter:'brightness(1.4)'},
@@ -120,11 +131,20 @@ function updateGuide(s,report) {
   el.company=s
   el.progress=progress
 
-  const label=tr('Nächstes Ziel')+' · '+tr(goal)+(score?' · '+score:'')
-  if(el.getAttribute('aria-label')===label) return
+  const score=tr(goal.score)
+  const label=tr('Nächstes Ziel')+' · '+tr(goal.title)+(score?' · '+score:'')
+  if(el.getAttribute('aria-label')===label&&el.dataset.goal===goal.key) return
+  el.dataset.goal=goal.key
   el.dataset.score=score
-  setLabel(el.lastElementChild,tr(goal))
+  setLabel(el.lastElementChild,tr(goal.title))
   el.setAttribute('aria-label',label)
+}
+
+function goalAttributes(goal) {
+  return 'data-goal="'+goal.key+'" data-score="'+tr(goal.score)+'"'
+}
+function goalScore(goal) {
+  return goal.score?'<small class="goal-score">'+goal.score+'</small>':''
 }
 
 // Quote only the missing shares. A pending bid blocks trading at that plant.
@@ -139,16 +159,26 @@ function guidePlant(s) {
 }
 
 function guidePanel(s,win) {
-  const problem=guideProblem(s)
-  const goal=guideGoal(s,controlledPlants(s),problem)
-  const orders=link('Angebote','product')
-  const map=link('Werkskarte','region')
-  const card=(icon,headline,tip,actions,details='',more='')=>
-    '<div class="guide-head">'+toolMark(icon)+'<b>'+headline+'</b></div>'+
-    details+paragraph(tip)+group(...actions)+more+guidePages(s,win,problem)+magnateProgress(s)
+  const goal=nextGuideGoal(s)
+  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>
+    '<div class="guide-head" '+goalAttributes(goal)+'>'+toolMark(icon)+'<b>'+headline+'</b>'+goalScore(goal)+'</div>'+
+    details+paragraph(tip)+group(...actions)+more+goalExtras(s,goal)+guidePages(s,win,goal.problem)+magnateProgress(s))
+}
 
-  // A stopped line takes precedence over suggesting an investment.
-  if(problem&&goal===problem.title) {
+// The first bill stays visible if an interruption or a personal goal replaces the investment card.
+function goalExtras(s,goal) {
+  const invoice=s.deliveries===1&&s.achievements?.invoice&&!['series','research','orders'].includes(goal.key)
+  return (invoice?openingPayment(s):'')+groupAlternatives(s,goal)
+}
+
+function guideAdvice(s,goal,card) {
+  const {key,title,problem}=goal
+
+  // Keep the first jam's comparison and route, including the names on this shift.
+  if(key==='premium'||key==='delivery'||problem?.action==='find'&&!s.deliveries&&s.job) {
+    return openingGuide(s,title,card)
+  }
+  if(problem) {
     const actions=[button(problem.label,problem.action)]
     if(problem.action==='find') {
       if(openingJam(s)&&openingChoice(s)) actions.unshift(button('Tür und Pausen vergleichen','compareDoor'))
@@ -158,39 +188,21 @@ function guidePanel(s,win) {
     actions.push(guideView(s,problem))
     const status=s.job?row(products[s.product].name,s.delivered+' / '+s.job.qty):''
     const next=s.deliveries===1&&s.achievements?.invoice&&secondProduct(s)===undefined?openingInvestment(s):null
-    return card('overlays',goal,problem.tip,actions,status,next?openingPayment(s)+group(...next.actions):'')
+    const investment=next?group(...next.actions)+panelFold('next-investment','Zweites Produkt',next.details):''
+    return card('overlays',title,problem.tip,actions,status,investment)
   }
-  if(goal==='Industriemagnat') {
-    const race=marketChallenge(s)
-    return card('hall',companyLabel(s.identity),'Dein Imperium steht. Wie viel vom Markt gehört dir?',
-      [button('Marktanteile','volumes:'+race.product),button('Anwesen zeigen','focusEstate')],raceRows(race))
+  if(key==='orders') {
+    return card('cargo',title,'Die Halle wartet. Such dir einen Auftrag aus oder verkaufe 24 Stück zum Tagespreis.',
+      [link('Angebote','product')],openingPayment(s))
   }
-  if(goal==='Aufträge') {
-    return card('cargo',goal,'Die Halle wartet. Such dir einen Auftrag aus oder verkaufe 24 Stück zum Tagespreis.',[orders],openingPayment(s))
-  }
-
-  if(goal==='Weihnachtsprämie'||goal==='Erste Lieferung') return openingGuide(s,goal,card)
-  if(goal==='Zweites Produkt') {
+  if(key==='research') {
     const next=openingInvestment(s)
     const tip=s.research?'Während das Labor arbeitet, kannst du den nächsten Auftrag sichern.':
       'Vergleiche eine weitere Serie mit dem nächsten Forschungsprojekt.'
-    return card('machines',goal,tip,next.actions,openingPayment(s),next.details)
+    return card('machines',title,next.tip||tip,next.actions,openingPayment(s),next.details)
   }
-
-  // Offer a comparison, never a one-click takeover. Profitability is visible before a purchase.
-  const offer=controlledPlants(s)?linkedPlant(s):guidePlant(s)
-  if(!offer) return card('region',goal,'Besuche deine Werke und halte Ausschau nach neuen Nachbarn.',[map,orders])
-  const {p,price}=offer
-  const visit=button('Werk ansehen','followGoal:site-'+p.id)
-  const reserve=forecastCash(s).next-price
-  const tight=price>s.money||reserve<0
-  const compare=button('Angebote vergleichen','followGoal:compare')
-  const tip=tight?'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.':
-    controlledPlants(s)?'Ab 51 % entscheidest du über Produktion, Personal und Lieferungen.':
-      'Hier kostet die Mehrheit am wenigsten. Prüfe die Rendite und behalte Geld für die Löhne.'
-  return card('region',goal,tip,tight?[compare,visit]:[visit,map],
-    row(siteFor(p).name,holding(p)+' % → 51 %')+row('Anteilskauf',unitMark(price))+row('Verfügbar',unitMark(s.money))+
-    takeoverReserve(reserve)+plantContribution(s,p))
+  if(key==='series') return seriesGuide(s,goal,card)
+  return careerAdvice(s,goal,card)
 }
 
 // Favour the founding trade. An alternative starter product can be cheaper or available sooner.
@@ -266,5 +278,11 @@ function goalHelp(arg='') {
   if(arg==='lab') return tr('Zeigt das Projekt im Labor. Du entscheidest dort, ob du es finanzierst.')
   if(arg==='market') return tr('Zeigt die Lieferangebote für das fehlende Material.')
   if(arg.startsWith('site-')) return tr('Zeigt Rendite und Kaufpreise dieses Werks. Du kaufst noch keine Anteile.')
-  return tr('Zeigt dein nächstes Ziel und wie du es erreichst. Du kannst jederzeit anders weiterspielen.')
+
+  // The star explains the benefit and the same first action that its window offers.
+  return guideAdvice(state,nextGuideGoal(state),(icon,title,tip,actions)=>{
+    const preview=document.createElement('template')
+    preview.innerHTML=actions.find(Boolean)
+    return tr(title)+' · '+tr(preview.content.textContent)+'\n'+tr(tip)
+  })
 }
