@@ -39,12 +39,13 @@ function drawFittings(s,enqueue,tier) {
       shippingCrates(o,enqueue)
       continue
     }
-    enqueue(depthAt(x,y)+(w+d)/2+(type==='office'?1.9:0),()=>{
+    const depth=type==='bench'?benchDepth(o):depthAt(x,y)+(w+d)/2+(type==='office'?1.9:0)
+    enqueue(depth,()=>{
       if(assembling) assemblePart(o,assemblyProgress(s,o),()=>paintFitting(s,o,tier))
       else paintFitting(s,o,tier)
       if(type==='shed') hitBox('storage',x+1.9,y+1,-.68,217,134,'Lagerschuppen',s.stock[s.product]+' × '+products[s.product].material)
       if(type==='office') hitBox('office',x+1.4,y+1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(wealth(s))+' Firmenvermögen')
-      if(type==='bench') hitBox('table'+(o.fixture-1),x+w/2,y+d/2,-.36,122,98,'Packtisch '+o.fixture,s.waiting+' ungepackt')
+      if(type==='bench') hitBox('table'+(o.fixture-1),x+w/2,y+d/2,-.36,122,98,'Packtisch '+o.fixture,s.waiting+' ungepackt').bench=o
     })
   }
 }

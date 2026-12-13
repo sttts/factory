@@ -264,6 +264,14 @@ function tin(x,y,z,painted=true,r=13) {
 function bench(x,y) {
   at(x,y,0,()=>cached('packing-table',-53,-44,154,133,()=>tableBody(0,0),2))
 }
+
+// The gap between the two front legs lets a click reach the person sleeping underneath.
+function underBench(o,u,v) {
+  const [left,top]=iso(o.x,o.y)
+  const along=(u-left)/dx*(o.rot?-1:1)
+  return along>-.58&&along<.8&&v>top+(along+2)*dy-.72*unit+1
+}
+
 function tableBody(x,y) {
   shade(x,y,2,1)
   for(const u of [.1,1.76]) for(const v of [.05,.82]) block(x+u,y+v,0,.14,.14,.74,wood)

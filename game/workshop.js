@@ -237,8 +237,26 @@ function equipment(s,i,o) {
     const machine=type==='press'||departments[type]
     const hit=hitBox('obj:'+i,u,v,-.3,machine?120:70,type==='press'?176:machine?142:72,buildables[type][0]+
       (machine?' · Zustand '+Math.ceil(o.health)+' % · Auslastung '+utilization(o)+' %':''),l?l.state:o.status||'Verkauf · '+mark(valueOf(s,o)))
+    if(type==='bench') hit.bench=o
     if(machine) machineGauges(s,o,u,v,type==='press'?2.95:2.24,hit)
 }
+
+// The inspector, briefcase and click target travel together through the furniture.
+function visitingInspector(s,enqueue,benches) {
+  if(!s.lastAudit||s.time-s.lastAudit.time>=19) return
+  const age=motionSeconds(s.time-s.lastAudit.time)
+  const x=6.6,y=Math.max(3,13-age)
+  enqueue(walkingDepth(x,y,benches),()=>{
+    person(8,x,y,motionTime(s),1,age<10?'walk':'talk',age*6)
+    at(x,y,.42,()=>{
+      rect(-13,-3,19,14,'#75462e',ink,1.6,2)
+      line([-7,-3,-7,-6,0,-6,0,-3],ink,1.6)
+      rect(-5,0,4,4,'#ffca4b',ink,1)
+    })
+    hitBox('audit',x,y,0,42,68,s.lastAudit.authority,'Prüfbericht lesen')
+  })
+}
+
 function incidents(s) {
   const t=motionTime(s)
   if (s.incident) {
@@ -246,17 +264,6 @@ function incidents(s) {
     if(kind==='Stromausfall') rect(-1900,-900,3800,2500,'#1c294987',null)
     if(kind==='Wasserschaden') at(4,7,0,()=>oval(0,0,52+Math.sin(t*5)*6,19,'#729ee0aa','#c3f6ff'))
     if(kind!=='Feuer'&&s.incident.victim===undefined) hitBox('paper',2,4,0,114,129,kind,'Soforthilfe am oberen Bildschirmrand')
-  }
-  if (s.lastAudit && s.time-s.lastAudit.time<19) {
-    const a=motionSeconds(s.time-s.lastAudit.time)
-    const y=Math.max(3,13-a)
-    person(8,6.6,y,t,1,a<10?'walk':'talk',a*6)
-    at(6.6,y,.42,()=>{
-      rect(-13,-3,19,14,'#75462e',ink,1.6,2)
-      line([-7,-3,-7,-6,0,-6,0,-3],ink,1.6)
-      rect(-5,0,4,4,'#ffca4b',ink,1)
-    })
-    hitBox('audit',6.6,Math.max(3,13-a),0,42,68,s.lastAudit.authority,'Prüfbericht lesen')
   }
   if (s.strike) {
     at(7.5,14,1.9,()=>{

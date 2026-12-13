@@ -512,6 +512,7 @@ function updateUI(force=false) {
   // Moving workers must not steal the hover from a machine in its construction palette.
   const previous=pointer.over
   pointer.over=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h&&
+    (activeGroup||!h.bench||!underBench(h.bench,u,v))&&
     (!activeGroup||paletteObject(state,h.id)))
   if(!speed&&!pointer.touch&&(previous?.id!==pointer.over?.id||previous?.trip!==pointer.over?.trip)) sceneDirty=true
   if(toolView&&!building) updateMapHover()

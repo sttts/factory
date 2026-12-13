@@ -231,7 +231,7 @@ function breakPose(s,w,task) {
 
 // Keep the gauge in the worker's depth layer, clear of hats, signs and the forklift roof.
 const moodColors={bad:'#ff483a',mixed:'#ffbf31',good:'#7de769'}
-const moodHeight={idle:84,drive:150,wait:93,picket:112,cot:75,doze:108}
+const moodHeight={idle:84,drive:150,wait:93,picket:112,cot:75,tucked:125,doze:108}
 function moodBar(x,y,pose,mood,tone) {
   if(ctx.canvas!==world||camera.zoom<.65||camera.scale<.46||building) return
   const [u,v]=iso(x,y)
@@ -288,7 +288,7 @@ function cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,upset) {
   })
 }
 
-function paintWorker(s,w,index,x,y) {
+function paintWorker(s,w,index,x,y,bed) {
   const a=w.agent
   const task=atStation(a)?a.activity:a.wait?'wait':'walk'
   const press=task==='press'?s.presses[w.post]:null
@@ -301,11 +301,11 @@ function paintWorker(s,w,index,x,y) {
   if(w.job==='Forschung'&&pose==='work') pose='notes'
   if(task==='receive'&&!s.purchase) pose='idle'
   if(task==='collect'&&s.packed>s.atLift) pose='notes'
-  if(w.pastime&&atStation(a)&&!a.cargo&&!press?.service) pose=w.pastime
+  if(w.pastime&&atStation(a)&&!a.cargo&&!press?.service) pose=bed?'tucked':w.pastime
   if(evacuation(s)&&atStation(a)) pose=s.strike?'picket':'alarm'
   if(task==='wait'&&s.workers.length>60&&w.serial%9) pose='idle'
   const offset=task==='talk'?.12*a.face:task==='press'?-.36:0
-  if(task==='pack') y-=.44
+  if(task==='pack'&&!bed) y-=.44
   if(press&&!press.removed&&!w.pastime) at(x+offset,y,0,()=>{
     const u=-4-reach*16
     limb([-22,-21,u,-32],'#818e88',3)
@@ -325,13 +325,15 @@ function paintWorker(s,w,index,x,y) {
     crewSprite(s,w,x-u*.38,y-v*.38,a.face,'push',{stride,variant,back:away,air})
     if(!away) cart()
   } else {
-    const cache=!cargo&&w.post<0&&air[0]<coughLevel&&air[1]<sweatLevel&&!focusIDs.has('worker:'+index)&&
+    const cache=!bed&&!cargo&&w.post<0&&air[0]<coughLevel&&air[1]<sweatLevel&&!focusIDs.has('worker:'+index)&&
       (s.workers.length>60||reducedDetail())
-    crewSprite(s,w,x+offset,y,a.face,pose,{stride,reach,variant,cargo,back,air,cache})
+    const face=bed?(bed.rot?-1:1):a.face
+    crewSprite(s,w,x+offset,y,face,pose,{stride,reach,variant,cargo,back,air,cache})
   }
   const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
   const signs=airSymptoms(air)
-  hitBox('worker:'+index,x+offset,y,pose==='cot'?-.29:-.04,pose==='cot'?67:load?78:34,pose==='cot'?60:72,w.name,
+  const lying=bed||pose==='cot'
+  hitBox('worker:'+index,x+offset,y,lying?-.29:-.04,lying?67:load?78:34,lying?60:72,w.name,
     signs?activity+'\n'+signs+' · '+airReading(air):activity)
 }
 
@@ -386,6 +388,36 @@ function depthAt(x,y) {
   const behind=(x<0||y<0)&&x>=-6&&y>=-2&&x<16&&y<15
   return behind?x+y-34:x+y
 }
+
+function benchDepth(o) {
+  return depthAt(o.x+o.w/2,o.y+o.d/2)
+}
+
+// At either end of a long bench the feet can pass its centre before clearing its corner.
+function walkingDepth(x,y,benches) {
+  const depth=depthAt(x,y)
+  for(const o of benches) {
+    const u=x-o.x,v=y-o.y
+    if(u<-.7||v<-.7||u>o.w+.7||v>o.d+.7) continue
+    const middle=benchDepth(o)
+    if(Math.abs(depth-middle)>.5) continue
+
+    // Compare the feet with the nearest point of the footprint on both isometric axes.
+    const side=u+v-Math.max(0,Math.min(o.w,u))-Math.max(0,Math.min(o.d,v))
+    if(side<0&&depth>=middle) return middle-.02
+    if(side>0&&depth<=middle) return middle+.02
+  }
+  return depth
+}
+
+// Only the packer at this bench can sleep under it. A runner or a passer-by keeps their own spot.
+function sleepingBench(s,w,benches) {
+  const a=w.agent
+  if(w.pastime!=='cot'||!atStation(a)||a.cargo||evacuation(s)) return
+  if(a.activity==='pack') return benches.find(o=>o.fixture===w.post-2&&!(o.buildUntil>s.time))
+  if(w.lineId&&w.station===1&&a.activity==='work') return benches.find(o=>o.lineId===w.lineId&&!(o.buildUntil>s.time))
+}
+
 function drawYard(s,enqueue,sky,fire) {
   const t=motionTime(s)
   infrastructure(s)
@@ -442,6 +474,8 @@ function drawYard(s,enqueue,sky,fire) {
       machineGauges(s,p,p.x+1,p.y+1,2.95,pressHit(s,p,i),fire&&i===0?-56:0)
     })
   }
+  const benches=mainTables(s).concat(s.objects.filter(o=>o.type==='bench')).map(o=>constructionPose(s,o))
+  visitingInspector(s,enqueue,benches)
   for(const [index,w] of s.workers.entries()) {
     const a=w.agent||w.leaving
     if(s.incident?.victim===w.serial) continue
@@ -452,19 +486,24 @@ function drawYard(s,enqueue,sky,fire) {
       if(!byCart&&!(w.post===7&&!s.lift.progress)) continue
       const {x,y}=byCart?{x:s.cart.x+.85,y:s.cart.y+1.6}:liftPosition(s)
       const u=byCart?x:x+1.25
-      enqueue(u+y,()=>{
+      enqueue(walkingDepth(u,y,benches),()=>{
         crewSprite(s,w,u,y,byCart?1:-1,w.pastime)
         hitBox('worker:'+index,u,y,-.25,56,74,w.name,activityName(w))
       })
     }
     if(!a) continue
-    const x=a.x+.5+a.dx*a.frac, y=a.y+.5+a.dy*a.frac
+
+    // Slip the head end beneath the long edge and leave the feet sticking out into the aisle.
+    const bed=sleepingBench(s,w,benches)
+    const x=bed?bed.x+(bed.rot?1.3:1):a.x+.5+a.dx*a.frac
+    const y=bed?bed.y+(bed.rot?1:1.3):a.y+.5+a.dy*a.frac
     const [u,v]=iso(x,y)
     if(Math.abs(u-camera.u)>camera.width/(2*camera.scale)+60||Math.abs(v-camera.v)>camera.height/(2*camera.scale)+115) continue
+    const depth=bed?benchDepth(bed)-.01:walkingDepth(x,y,benches)
     if(w.leaving) {
       const pose=s.time<a.start?'wipe':a.wait?'wait':'walk'
-      enqueue(depthAt(x,y),()=>crewSprite(s,w,x,y,a.face,pose,{stride:a.distance*5.4,variant:w.serial%6,back:a.dx+a.dy<0,cache:true}))
-    } else enqueue(depthAt(x,y),()=>paintWorker(s,w,index,x,y))
+      enqueue(depth,()=>crewSprite(s,w,x,y,a.face,pose,{stride:a.distance*5.4,variant:w.serial%6,back:a.dx+a.dy<0,cache:true}))
+    } else enqueue(depth,()=>paintWorker(s,w,index,x,y,bed))
   }
   enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{
     trolley(s)

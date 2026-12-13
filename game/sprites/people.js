@@ -110,7 +110,7 @@ function snore(t) {
 }
 
 // Folding legs, a canvas sling and a blanket that rises with the sleeper's breathing.
-function fieldBed(t,cloth,cap,skin,facing) {
+function fieldBed(t,cloth,cap,skin,facing,tucked) {
   ctx.scale(facing,1)
   poly([-32,6,-13,17,36,-10,16,-22],'#211b393f',null)
   for(const [x,y] of [[-25,0],[12,-21]]) {
@@ -133,7 +133,7 @@ function fieldBed(t,cloth,cap,skin,facing) {
   for(const d of [0,5]) line([-4+d,-25-d*.56+breath,9+d,-17-d*.56+breath,12+d,-11-d*.56],'#f7cf71',2)
   oval(-25,-10,5,7,'#65412e')
   oval(-17,-6,5,7,'#65412e')
-  local(15,-40,()=>{
+  local(15,tucked?-90:-40,()=>{
     ctx.scale(facing,1)
     snore(t)
   })
@@ -231,8 +231,8 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
   const talk=action==='talk'
   const pant=cloth
   at(x,y,z,() => {
-    if(action==='cot') {
-      fieldBed(cycle,cloth,cap,face,facing)
+    if(action==='cot'||action==='tucked') {
+      fieldBed(cycle,cloth,cap,face,facing,action==='tucked')
       return
     }
     if(action==='doze') local(5,-72,()=>snore(cycle))

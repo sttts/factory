@@ -10,6 +10,89 @@ from founding import found_company
 game = Path(__file__).resolve().parents[1] / "dist/Factory.html"
 
 
+def check_benches(page):
+    # Sample both ends of a real tabletop, then approach the corner from either side.
+    points = page.evaluate("""()=>{
+        const s=state=startShift(state.identity),table=s.fittings[1],w=employee(s,3)
+        assignPosts(s)
+        s.time=50
+        const pose=(x,y)=>({x,y,targetX:x,targetY:y,frac:0,dx:0,dy:0,face:1,distance:0,activity:'pack'})
+        const order=(actor,behind,desk='table0')=>{
+            const i=hits.findIndex(h=>h.id===actor),j=hits.findIndex(h=>h.id===desk)
+            if(i<0||j<0||(i<j)!==behind) throw Error('Wrong layer for '+actor+' at '+desk)
+        }
+        const pixel=(x,y)=>{
+            const [u,v]=iso(table.x+x,table.y+y,.85)
+            const p=ctx.getTransform().transformPoint({x:u,y:v})
+            return ctx.getImageData(Math.round(p.x)-1,Math.round(p.y)-1,3,3).data
+        }
+        const unchanged=(a,b)=>a.every((c,i)=>Math.abs(c-b[i])<=1)
+        const [u,v]=iso(8,5.5,.5)
+        for(const zoom of [1.1,2.4]) {
+            Object.assign(camera,{u,v,zoom})
+            delete w.agent
+            s.lastAudit=null
+            render(s)
+            const left=pixel(.12,.83),right=pixel(1.73,.91),centre=pixel(1.35,.91)
+            s.lastAudit={time:s.time-(13-5.55)/secondsPerDay,authority:'Gewerbeaufsicht'}
+            w.agent=pose(8,6)
+            w.pastime='cot'
+            render(s)
+            order('audit',true)
+            order('worker:3',true)
+            if(!unchanged(left,pixel(.12,.83))||!unchanged(right,pixel(1.73,.91))) throw Error('Paint over tabletop')
+
+            // A packer standing in front must cover the wood again after waking.
+            delete w.pastime
+            s.lastAudit.time=s.time-(13-6.65)/secondsPerDay
+            render(s)
+            order('audit',false)
+            order('worker:3',false)
+            if(unchanged(centre,pixel(1.35,.91))) throw Error('Packer behind the desk')
+        }
+
+        // A walker can share the depth of the centre while still being behind the far edge.
+        for(const rot of [0,1]) {
+            Object.assign(table,footprint('bench',7,5,rot))
+            for(const [x,y,behind] of [[2.2,-.5,true],[-.2,1.5,false]]) {
+                const step=Math.floor(x-.5)
+                const start=rot?pose(7+y-.5,5+step):pose(7+step,5+y-.5)
+                w.agent={...start,dx:rot?0:1,dy:rot?1:0,frac:x-.5-step}
+                render(s)
+                order('worker:3',behind)
+            }
+        }
+
+        // An extra packing line uses a purchased bench and a shift worker without a fixed post.
+        s.lastAudit=null
+        const extra=installBuilding(s,footprint('bench',7,8,1))
+        commission(s,installBuilding(s,footprint('press',8,8,0)),extra)
+        const hand={...candidate(s),post:-1,station:1,lineId:extra.lineId,pastime:'cot',
+            agent:{...pose(8,8),activity:'work'}}
+        const index=s.workers.push(hand)-1
+        render(s)
+        order('worker:'+index,true,'obj:'+s.objects.indexOf(extra))
+
+        // Leave the rotated main bench in view for pointer checks.
+        w.agent=pose(8,5)
+        w.pastime='cot'
+        render(s)
+        order('worker:3',true)
+        const bounds=world.getBoundingClientRect(),[x,y]=iso(table.x,table.y)
+        return [[13,42],[-21,-4]].map(([a,b])=>[bounds.x+camera.x+(x+a)*camera.scale,
+            bounds.y+camera.y+(y+b)*camera.scale])
+    }""")
+
+    # Clicking through the gap selects the sleeper. The wooden surface still selects the bench.
+    for (x, y), panel in zip(points, ("worker", "table0")):
+        page.mouse.click(x, y)
+        page.locator('#win-' + panel).wait_for()
+        if panel == "worker":
+            assert page.evaluate("personIndex===3")
+        page.keyboard.press("Escape")
+    page.wait_for_function("!flowFrame&&!sceneDirty")
+
+
 def dense_floor(browser, engine, viewport, touch, errors):
     mobile = touch and engine.name != "firefox"
     page = browser.new_page(viewport=viewport, has_touch=touch, is_mobile=mobile, locale="de-DE",
@@ -216,6 +299,8 @@ def check(engine):
                 }
             } finally {ctx.restore();camera.scale=old}
         }""")
+
+        check_benches(page)
 
         # The rollers and a queued pallet must both stay behind the adjacent wooden crate.
         js("""()=>{
