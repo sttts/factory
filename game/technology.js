@@ -31,6 +31,12 @@ function standardYear(id) {
 function standardTechnology(s,id) {
   return year(s)>=standardYear(id)
 }
+
+// The same public date appears in the lab, on the market and at the machine.
+function standardLabel(s,id) {
+  return (standardTechnology(s,id)?'Standard seit ':'Kostenlos ab ')+standardYear(id)
+}
+
 function standardsIn(yr) {
   const ids=[]
   for(let id=1;id<techniques.length;id++) if(standardYear(id)===yr) ids.push(id)
@@ -62,7 +68,7 @@ function waitForStandard(s,id) {
 function techIssue(s,id) {
   if(hasTech(s,id)) return 'Serienreif'
   if(s.research?.id===id) return 'In Arbeit'
-  if(waitForStandard(s,id)) return 'Kostenlos ab '+standardYear(id)
+  if(waitForStandard(s,id)) return standardLabel(s,id)
   const missing=requirements(id).filter(k=>!hasTech(s,k)).map(k=>techniques[k][0])
   if(missing.length) return 'Braucht '+missing.join(' und ')
   const when=researchYear(s,id)

@@ -31,10 +31,6 @@ function patentAction(s,command,arg,win) {
   return true
 }
 
-// The same public date appears in the lab, on the market and at the machine.
-function standardLabel(s,id) {
-  return (standardTechnology(s,id)?'Standard seit ':'Kostenlos ab ')+standardYear(id)
-}
 function standardHint(s,id) {
   return !hasTech(s,id)&&!waitForStandard(s,id)?'<small class="standard-date">'+standardLabel(s,id)+'</small>':''
 }

@@ -110,6 +110,7 @@ test('the catalogue lists copied plans separately from machine savings and still
     s.network.dossiers=[10]
     researchSummaryCard(s,10)
   `)
+  assert.match(text,/Marktstart · 1950[^]*Kostenlos ab 1955/)
   assert.match(text,/Vorstufen fehlen[^]*Schnittholz/)
   assert.match(text,/Maschinenbonus[^]*0 M · 0 Mon\.[^]*Fremde Pläne[^]*−75 %/)
   assert.match(text,/data-action="research:20" disabled>Erforschen · 31 M · 1 Mon\./)
