@@ -510,6 +510,9 @@ function installSuppliers() {
 function refreshSuppliers(s) {
   const id=supplierMenu.product,product=$('#supplyProduct'),dock=activeDock(s,'Eingang')
   const free=storage(s).free
+  const {timing,gap,lots:qty,suggested,limit,issue}=supplyAdvice(s,id)
+  setLabel($('#supplyTiming'),timing)
+  $('#supplyTiming').classList.toggle('loss',gap<0)
   setLabel($('#supplierTitle'),tr('Lieferanten'))
   product.setAttribute('aria-label',tr('Einkauf'))
   if(product.options.length!==s.skills.length||product.lang!==language) {
@@ -544,8 +547,6 @@ function refreshSuppliers(s) {
     inbound.firstElementChild.dataset.supply=waiting?'crew':'fleet'
     return
   }
-  const limit=affordableBlanks(s,id),qty=purchaseLots(limit)
-  const issue=s.embargo===s.vendor?'Lieferant gesperrt':!free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
   setLabel(inbound,limit?tr('Bestellen')+' · '+vendors[s.vendor]:tr(issue))
   if(lots.childElementCount!==qty.length) {
     lots.replaceChildren(...qty.map(()=>{
@@ -558,7 +559,8 @@ function refreshSuppliers(s) {
     const btn=lots.children[i]
     btn.value=n
     btn.disabled=n>limit
-    setLabel(btn,tr(n+' für '+mark(blankCost(s,id,n))))
+    btn.classList.toggle('primary-action',n===suggested)
+    setLabel(btn,(n===suggested?'★ ':'')+tr(n+' für '+mark(blankCost(s,id,n))))
   }
 }
 

@@ -156,13 +156,19 @@ def check(engine):
         page.wait_for_function('t=>!games.open && state.time>t', arg=clock)
         js('setSpeed(0);state.money=321;openPanel("office");updateUI(true)')
         office = page.locator('#win-office')
+        def rename():
+            administration = office.locator('[data-fold=administration]')
+            if not administration.evaluate('el=>el.open'):
+                administration.locator('summary').click()
+            office.locator('[data-action=rename]').click()
+
         assert "Rita O'Neil" in office.locator('.identity').inner_text()
         if '--capture' in sys.argv and engine.name == 'chromium':
             office.locator('[data-action=focusBoss]').click()
             page.wait_for_function('!sceneDirty')
             page.mouse.move(150, 73)
             page.screenshot(path=root / 'art/03-spiel/firmenschild.png')
-        office.locator('[data-action=rename]').click()
+        rename()
         assert not page.locator('#industry').is_visible()
         page.locator('#companyName').fill('Vorsicht <b>')
         page.locator('#register').click()
@@ -171,7 +177,7 @@ def check(engine):
         assert js('state.identity.companyName==="Müller & Töchter" && !speed')
 
         # Use a dictionary key as a proper name. Printed names must remain literal and historical.
-        office.locator('[data-action=rename]').click()
+        rename()
         found_company(page, '花子', 'Blechdosen')
         assert js('!speed && state.money===321')
         select_language(page, 'en')
@@ -184,7 +190,7 @@ def check(engine):
         assert not dialog.is_visible()
         assert js('state.identity.companyName==="Blechdosen" && state.money===321 && !speed')
         js('openPanel("office")')
-        office.locator('[data-action=rename]').click()
+        rename()
         assert page.locator('#directorName').input_value() == '花子'
         page.locator('#registrySecondary').click()
         page.locator('header [data-panel=clock]').click()
@@ -196,7 +202,7 @@ def check(engine):
 
         # An unfinished edit cannot replace the last confirmed name or leave a running game paused.
         js('state.money=430;setSpeed(2);openPanel("office")')
-        office.locator('[data-action=rename]').click()
+        rename()
         page.locator('#directorName').fill('Unfinished')
         assert js('!speed')
         page.reload(timeout=30000)

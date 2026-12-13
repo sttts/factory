@@ -70,7 +70,6 @@
 }
 .identity>div { min-width:0 }
 .identity strong { color:#13574f; font:bold 18px Georgia,serif }
-.identity button { flex-shrink:0; max-width:48% }
 .imprint { margin-top:7px; font-weight:bold; font-variant:small-caps }
 bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:normal }
 @media (max-width:440px), (max-height:510px) {

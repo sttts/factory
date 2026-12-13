@@ -75,6 +75,13 @@ def check(browser, width, height):
     choose('[data-tool=fleet]')
     click('supplyRoute:4')
     assert js('fromSite===4&&toSite===5&&shippingMaterial===10&&vehicleIndex===1')
+    # Reopening the same proposal should show the route, even in the short map preview.
+    click('supplyRoute:4')
+    assert js("""()=>{
+        const win=$('#win-fleet')
+        return Math.abs(win.querySelector('.route-head').getBoundingClientRect().top-
+            win.querySelector('.content').getBoundingClientRect().top)<2
+    }""")
     click('vehicle:auto')
     choose('#win-fleet [data-fold=service] summary')
     click('interval:2')

@@ -69,7 +69,21 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .desk-nav span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .window:is(.crew,.worker,.hire,.bank,.product,.office,.stats) { width: min(394px,96vw) }
 
+/* Keep the current decision visible above optional details. */
+.desk-fold { margin-top:7px; border-top:1px dashed #aa8558; padding:3px 0 }
+.window .desk-fold > summary { cursor:pointer; padding:7px 2px; color:#145b4e; font-weight:750; line-height:1.2 }
+.desk-fold > summary:hover { background:#ffe9ad }
+.desk-focus { padding:7px 9px; background:#fffbee; border:1px solid #aa8558; border-left:4px solid #137268; border-radius:5px }
+.desk-focus small,#supplyTiming { display:block; white-space:pre-line; font-size:13px; font-weight:bold; margin-top:6px; color:#126459 }
+.desk-focus small.loss,#supplyTiming.loss { color:#a62718 }
+.vendor-options { display:grid; gap:4px }
+.vendor-options button { justify-content:space-between; gap:5px }
+.vendor-options b { white-space:nowrap; font-size:13px }
+.staff-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; margin-block:7px }
+.desk-focus.staff-warning { border-left-color:#b55716; background:#fff0d5 }
+
 /* Illustrated order slips with a stamped monthly estimate and an amber guide marker. */
+.offer-slip > .desk-fold > summary { font-size:13px }
 .offer-book { font-size:14px; overflow-wrap:anywhere }
 .offer-book > .row { font-weight:800; font-size:16px; margin-block:0 }
 .offer-sort,.offer-book > .group,.offer-heading { display:flex; align-items:center; gap:5px }

@@ -20,6 +20,7 @@ def check_roster(page):
           state.mood=63;state.smoking='Verbot';updateUI(true)""")
     department(page, 'crew')
     roster = page.locator('#win-crew')
+    assert 'Unzufrieden' in roster.locator('.staff-warning').inner_text()
     smoker = roster.locator('.row:has([data-action="worker:0"]) [role=meter]')
     assert smoker.get_attribute('aria-valuenow') == '41'
     assert roster.locator('.staff-portrait [role=meter]').count() == js('state.workers.length')
@@ -35,6 +36,8 @@ def check_roster(page):
 
     # Up to five earned stars end at the same right edge after a live update and sort.
     js("state.mood=100;state.workers[1].ability=5;updateUI(true)")
+    assert roster.locator('[data-action="staffSort:Können"]').is_hidden()
+    roster.locator('[data-fold=staff-filters] > summary').tap()
     roster.locator('[data-action="staffSort:Können"]').tap()
     stars = roster.locator('.staff-stars')
     assert stars.first.get_attribute('title') == 'Fähigkeit 5/5'

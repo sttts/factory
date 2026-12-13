@@ -14,7 +14,7 @@ function actionHelp(command,arg='',button) {
   else if(command==='equity'&&!['cancel','confirm'].includes(sub)) key=Number(sub)>0?'issueShares':'repurchase'
   else if(command==='shares') key=Number(sub)>0?'buyStake':'sellStake'
   else if(command==='buyLot') key=helpLabelStartsWith(button,'Direktkauf')?'directLot':'openAuction'
-  else if(command==='shuttle') key=helpLabelStartsWith(button,'Linie einstellen')?'cancelRoute':'monthlyRoute'
+  else if(command==='shuttle') key=helpLabelStartsWith(button,'Linie beenden')?'cancelRoute':'monthlyRoute'
   else if(command==='lawyers') key=Number(sub)>0?'addLawyer':'dropLawyer'
   else if(command==='declare') key=Number(sub)===100?'declareAll':'understate'
   else if(command==='talks') key=helpLabelStartsWith(button,'Pausen versetzen')?'stagger':'together'
