@@ -97,6 +97,8 @@ jobs:
           python tests/machine-art.py --packed
           python tests/architecture.py
           python tests/machines.py
+          python tests/problem-map.py
+          python tests/problem-play.py
           python tests/investment.py
           python tests/rivals.py
           python tests/land.py
