@@ -237,3 +237,11 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
   main[aria-modal] .lot { grid-template-columns:37px 1fr 1.65fr }
   main[aria-modal] #toolcard { padding-inline:6px }
 }
+
+.window.management,.window.invest { width:min(450px,96vw) }
+.policy-line { display:grid; grid-template-columns:1fr 32px minmax(64px,auto) 32px 32px; gap:4px; align-items:center; padding:4px 0; font-size:14px }
+.policy-line span { overflow-wrap:anywhere }
+.policy-line b { text-align:center }
+.window .policy-line button { min-width:30px; padding:4px }
+.window.management .content button[data-action^="authorize:"] { background:linear-gradient(#adf2d2,#55c9b4) }
+.window.management .content button { max-width:100%; overflow-wrap:anywhere }

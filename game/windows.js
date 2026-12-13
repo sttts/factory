@@ -573,7 +573,7 @@ function panelText(id,s) {
     case 'audit': return inspectionPanel(s)
     case 'chats': return chatPanel(s)
     case 'crew': return staffPanel(s)
-    case 'shift': return shiftPanel(s)
+    case 'shift': return managementLink()+shiftPanel(s)
     case 'hire': return mailPanel(s)
     case 'worker': return workerPanel(s)
     case 'cash': {

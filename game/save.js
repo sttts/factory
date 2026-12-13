@@ -271,6 +271,7 @@ function validateDistrict(s,fail) {
   if(n.worksElapsed!==undefined&&(!Number.isFinite(n.worksElapsed)||n.worksElapsed<0||n.worksElapsed>=.125)) fail()
   if(n.worksDays!==undefined&&(!Number.isFinite(n.worksDays)||n.worksDays<0)) fail()
   validateLand(s,fail)
+  validateManagement(s,fail)
   validateCompetition(s,fail)
   for(const [i,p] of allPlants(s).entries()) {
     if(i<n.plants.length&&p.id!==i+1) fail()

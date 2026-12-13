@@ -65,6 +65,7 @@ function trialCopies({base,draft,result:q}) {
   applyRemodel(copies[1],draft,q)
   for(const s of copies) {
     s.autoOrder=false
+    s.trial=true
     for(const l of s.lines) l.next=Infinity
   }
   if(doorOnly) copies[2].talks=false

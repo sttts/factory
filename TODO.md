@@ -131,15 +131,15 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 4.2 Führungskräfte mit eigener Handschrift
 
-- [ ] Bewerbungen für Führungskräfte mit Porträt, Gehaltsforderung, Erfahrung, Stärken, Schwächen und einer kurzen persönlichen Marotte verfassen. Vor der Einstellung erkennen lassen, wie die Person Entscheidungen trifft.
-- [ ] **Produktionsleitung** – Schichten, Reihenfolge freigegebener Aufträge und Puffer am Engpass betreuen. Für jede Änderung erklären, welchen Stillstand oder Lieferverzug sie vermeiden soll.
-- [ ] **Einkaufsleitung** – Lieferanten, Mindestbestände, Preisgrenzen und Alternativen bei Engpässen betreuen. Ein vorsichtiger Einkäufer hält beispielsweise mehr Reserve und bindet dadurch mehr Kapital.
+- [x] Bewerbungen für Führungskräfte mit Porträt, Gehaltsforderung, Erfahrung, Stärken, Schwächen und einer kurzen persönlichen Marotte verfassen. Vor der Einstellung erkennen lassen, wie die Person Entscheidungen trifft.
+- [x] **Produktionsleitung** – Schichten, Reihenfolge freigegebener Aufträge und Puffer am Engpass betreuen. Für jede Änderung erklären, welchen Stillstand oder Lieferverzug sie vermeiden soll.
+- [x] **Einkaufsleitung** – Lieferanten, Mindestbestände, Preisgrenzen und Alternativen bei Engpässen betreuen. Ein vorsichtiger Einkäufer hält beispielsweise mehr Reserve und bindet dadurch mehr Kapital.
 - [ ] **Vertriebsleitung** – Aufträge nach Mindestmarge, freier Kapazität und Zuverlässigkeit gegenüber Stammkunden auswählen. Ein ehrgeiziger Vertrieb darf innerhalb des gesetzten Risikorahmens mehr Eilaufträge annehmen.
-- [ ] **Technische Direktion** – Wartung, Sicherheitsmängel, Umweltauflagen und Investitionsvorschläge betreuen. Den erwarteten Nutzen einer Maßnahme und die erforderliche Stillstandszeit erklären.
-- [ ] Pro Werk und Aufgabe die Stufen **Selbst entscheiden**, **Vorschläge erhalten** und **Innerhalb der Vorgaben ausführen** anbieten. Manuelle Eingriffe bleiben jederzeit möglich.
-- [ ] Budgets, Mindestbestände, Mindestmargen und Lieferziele zentral vorgeben und je Werk übersteuern. Bei einer Überschreitung mit Kosten, Auswirkung und Handlungsalternativen Rücksprache halten.
-- [ ] Bereits eingerichtete Automatiken mit der Delegation abstimmen. Doppelbestellungen, doppelte Wartung und einander widersprechende Weisungen verhindern.
-- [ ] Entscheidungen in einem kurzen Werksbericht mit Verantwortlichem, Anlass, Kosten und Ergebnis festhalten. Beim Wechsel der Führungskraft zeigen, welche Aufgaben offen bleiben.
+- [x] **Technische Direktion** – Wartung, Sicherheitsmängel, Umweltauflagen und Investitionsvorschläge betreuen. Den erwarteten Nutzen einer Maßnahme und die erforderliche Stillstandszeit erklären.
+- [x] Pro Werk und Aufgabe die Stufen **Selbst entscheiden**, **Vorschläge erhalten** und **Innerhalb der Vorgaben ausführen** anbieten. Manuelle Eingriffe bleiben jederzeit möglich.
+- [x] Budgets, Mindestbestände, Mindestmargen und Lieferziele zentral vorgeben und je Werk übersteuern. Bei einer Überschreitung mit Kosten, Auswirkung und Handlungsalternativen Rücksprache halten.
+- [x] Bereits eingerichtete Automatiken mit der Delegation abstimmen. Doppelbestellungen, doppelte Wartung und einander widersprechende Weisungen verhindern.
+- [x] Entscheidungen in einem kurzen Werksbericht mit Verantwortlichem, Anlass, Kosten und Ergebnis festhalten. Beim Wechsel der Führungskraft zeigen, welche Aufgaben offen bleiben.
 
 ### 4.3 Konzernübersicht und Meldungen
 
@@ -151,8 +151,8 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 **Spielprobe**
 
-- [ ] Während einer Übernahmeverhandlung mehrere Werke selbstständig nachbestellen und Aufträge abwickeln lassen. Nur eine echte Ausnahme unterbricht die Verhandlung.
-- [ ] Die Einkaufsgrenze eines Werks absichtlich knapp setzen. Prüfen, ob die Leitung eine begründete Rückfrage stellt, eine einmalige Ausnahme respektiert und danach wieder die ursprüngliche Grenze einhält.
+- [x] Während einer Übernahmeverhandlung mehrere Werke selbstständig nachbestellen und Aufträge abwickeln lassen. Nur eine echte Ausnahme unterbricht die Verhandlung.
+- [x] Die Einkaufsgrenze eines Werks absichtlich knapp setzen. Prüfen, ob die Leitung eine begründete Rückfrage stellt, eine einmalige Ausnahme respektiert und danach wieder die ursprüngliche Grenze einhält.
 
 ## 5. Die Fabrik lebendiger und lesbarer machen
 

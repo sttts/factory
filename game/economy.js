@@ -267,7 +267,7 @@ function affordableBlanks(s,id=s.product) {
 
 // Both lines use the same supplier and may already have freight on the way by rail or road.
 function replenish(s,id,needed,onHand=s.stock[id]) {
-  if(!s.autoBuy||s.purchase||dockMissing(s,id)) return
+  if(!s.autoBuy||s.purchase||supervision(s,0,'buying')||dockMissing(s,id)) return
   const missing=needed-onHand-inbound(s,0,id)
   if(missing<=0) return
   const lot=purchaseLot(s,id,missing,onHand)
@@ -341,7 +341,7 @@ function handleMarket(s) {
   }
   if (!s.job&&s.time-s.lastShipment>5) {
     if (s.orderQueue.length) startJob(s,s.orderQueue.shift())
-    else if (s.autoOrder&&!dockMissing(s,s.product)) startJob(s,automaticOrder(s,s.product))
+    else if (s.autoOrder&&!supervision(s,0,'sales')&&!dockMissing(s,s.product)) startJob(s,automaticOrder(s,s.product))
   }
   if (s.job) {
     const stock=unassigned(s,'blank',s.product,s.stock[s.product])
@@ -380,6 +380,7 @@ function monthEnd(s) {
   s.accounts=s.accounts.filter(a=>a.month>s.month)
   const wages=payroll(s),energy=costOfEnergy(s)
   book(s,-wages,'Löhne')
+  if(s.management&&managementSalary(s)) book(s,-managementSalary(s),'Geschäftsführung')
   if(s.brigade) book(s,-brigadeFee,'Werkfeuerwehr')
   book(s,-energy,'Energie und Unterhalt','expense',powerPoint(s))
   announce(s,'Löhne · '+unitMark(wages)+' · Energie und Unterhalt · '+unitMark(energy),'info','account','overhead')
@@ -443,7 +444,7 @@ function forecastCash(s) {
   const interest=s.credit?interestFor(s.debt,s.credit.rate):0
   const installment=s.credit?Math.min(s.credit.installment,s.debt):0
   const receipts=s.accounts.filter(a=>a.month===s.month+1).reduce((sum,a)=>sum+a.amount,0)
-  const payments=waterCost(s.water.current,year(s))+payroll(s)+directorPayroll(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
+  const payments=waterCost(s.water.current,year(s))+payroll(s)+directorPayroll(s)+managementSalary(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
   return {interest,installment,receipts,payments,next:s.money+receipts-payments}
 }
 

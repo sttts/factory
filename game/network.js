@@ -194,7 +194,7 @@ function directorPlan(s,p,site) {
   const margin=supplier?s.materials[m]*.88*supplierOutlook(s,m)-supplierUnitCost(m):
     s.prices[m]-plantUnitFee(m)-(p.stock[m]?0:s.materials[m])
   const loss=p.wholesale&&margin<=0
-  const target=internal+(loss?0:demand)
+  const target=internal+(loss?0:supervision(s,p.id,'production')?s.management.units[p.id].target??demand:demand)
   let hold=''
   if(!p.open) hold='Ruhend'
   else if(p.shop?.tools.some(t=>t.paused)) hold='Ausgeschaltet'
@@ -219,7 +219,7 @@ function settleDirector(s,p,site) {
   }
   const qty=Math.min(express,freeStock(s,p.id,material)-reserve)
   if(qty>0&&!dispatchTrip(s,p.id,0,material,qty<=vehicles[0].lot?0:1,qty)) reserve+=qty
-  if(site.product===undefined&&p.wholesale) {
+  if(site.product===undefined&&p.wholesale&&!supervision(s,p.id,'sales')) {
     const surplus=Math.min(plantDemand(s,p),p.stock[material]-reserve)
     if(surplus>0&&depotProceeds(s,material,surplus)>0) sellDepot(s,p.id,material,surplus)
   }
@@ -248,10 +248,10 @@ function sellFinished(s,p,reserve=0) {
 }
 
 function startWorkshop(s,p,site) {
-  if(p.director&&directorPlan(s,p,site).hold) return false
+  if((p.director||supervision(s,p.id,'production'))&&directorPlan(s,p,site).hold) return false
   const m=site.material
   const local=!p.stock[m]
-  if(local&&(!p.sourceLocal||depotSpace(s,p.id)<=0||s.available[m]<1)) return false
+  if(local&&(supervision(s,p.id,'buying')||!p.sourceLocal||depotSpace(s,p.id)<=0||s.available[m]<1)) return false
   const cost=Math.round(((local?s.materials[m]:0)+plantUnitFee(site.product))*100)/100
   if(s.money<cost) return false
   if(local) s.available[m]--
@@ -364,7 +364,7 @@ function closeWorkshop(s,p,site,reserve=0) {
   p.output=p.completed
   p.completed=0
   p.nextSales=plantDemand(s,p)
-  if(p.wholesale) sellFinished(s,p,reserve)
+  if(p.wholesale&&!supervision(s,p.id,'sales')) sellFinished(s,p,reserve)
   const fee=p.open?site.fee*activeHalls(s,p):1
   p.net-=fee
   book(s,-fee,site.name+' · Fixkosten','expense',plantPoint(p.id))
@@ -392,12 +392,13 @@ function operatePlant(s,p) {
   const fee=p.open?site.fee*activeHalls(s,p):1
   const capacity=p.open?site.lot*activeHalls(s,p):0
   let qty=Math.min(capacity,depotSpace(s,p.id)+(m?Math.min(capacity,p.stock[0]):0))
-  if(p.director) {
+  if(p.director||supervision(s,p.id,'production')) {
     const {target,stock}=directorPlan(s,p,site)
     qty=Math.min(qty,Math.max(0,target-stock))
   }
-  const metal=m?Math.min(qty,p.stock[0]):0
   const price=supplierUnitCost(m)
+  qty=releaseBatch(s,p,qty,price,fee)
+  const metal=m?Math.min(qty,p.stock[0]):0
   const costs=Math.ceil(qty*price-metal*.92)
   if(s.money<costs+fee) qty=0
   p.output=qty
@@ -410,7 +411,7 @@ function operatePlant(s,p) {
   const charge=fee+(qty?costs:0)
   book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id))
   p.net-=charge
-  if(!p.director&&p.wholesale&&p.stock[m]>site.lot) sellDepot(s,p.id,m,p.stock[m]-site.lot)
+  if(!p.director&&p.wholesale&&!supervision(s,p.id,'sales')&&p.stock[m]>site.lot) sellDepot(s,p.id,m,p.stock[m]-site.lot)
 }
 
 function freeStock(s,from,m) {

@@ -310,7 +310,7 @@ function tick(s, dt = step) {
     updateSpeed(s)
     s.nextCheck=s.time+.2
     for (const p of s.presses) {
-      if (!s.incident&&!s.strike&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p)
+      if (!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p)
     }
   }
 
@@ -323,6 +323,7 @@ function tick(s, dt = step) {
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)
   if(Math.floor(s.time)!==Math.floor(before)) {
     measureLine(s)
+    if(s.management) runExecutives(s)
     checkLandmarks(s)
   }
 }
