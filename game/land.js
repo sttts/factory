@@ -205,8 +205,11 @@ function validateLand(s,fail) {
   const rival=id=>Number.isSafeInteger(id)&&id>0&&id<=s.network.plants.length
   const price=n=>Number.isSafeInteger(n)&&n>0
   if(!land||typeof land!=='object'||Array.isArray(land)||!Array.isArray(branches)||branches.length>activeLots(s).length) fail()
-  const validProduct=(o,founder)=>founder===undefined?branchProducts(s).includes(o.product):
-    rival(founder)&&directors[founder].fields.includes(o.product)&&products[o.product].sector!=='sea'
+  const validProduct=({product},founder)=>{
+    if(founder===undefined) return branchProducts(s).includes(product)
+    if(!rival(founder)||!products[product]||products[product].sector==='sea') return false
+    return directors[founder].fields.includes(product)||plantAt(s,founder).rival?.known.includes(product)
+  }
   const seen=new Set()
   for(const [key,title] of Object.entries(land)) {
     if(String(+key)!==key||!validLot(+key)||!price(title?.price)||title.owner!==0&&!rival(title.owner)) fail()

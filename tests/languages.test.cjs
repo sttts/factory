@@ -93,7 +93,7 @@ test('all rival biographies, newspaper reports and diplomacy actions have transl
     const labels=[...directors.slice(1).map(profile=>profile.bio),...Object.values(rivalStories)]
     const actions=['diplomacy','gesture:gift','gesture:bribe','requestAudit','accord:pact','accord:ring','accord:break',
       'aid:loan','aid:haggle','aid:invest','aid:control','aid:buy','aid:decline','aid:pay',
-      'meetHand','confide:tip','confide:recruit','confide:stop','steal','insideBid']
+      'meetHand','confide:tip','confide:recruit','confide:stop','steal','insideBid','retain','refuseOffer']
     labels.concat(actions.map(id=>dialogHelp.get(id))).filter(label=>!messages.has(label))
   `)
   assert.deepEqual([...missing],[])

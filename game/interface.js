@@ -307,6 +307,7 @@ function act(win,action) {
       break
     }
     case 'worker': personIndex=n; openPanel('worker'); break
+    case 'retain': case 'refuseOffer': keepEmployee(s,n,command==='retain'); break
     case 'assign': {
       const worker=s.workers.find(w=>w.serial===personSerial)
       if(worker) {worker.job=arg;s.revision++}

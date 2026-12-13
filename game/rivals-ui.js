@@ -51,6 +51,8 @@ function rivalPanel(s,p) {
   const parent=p.parent?row('Mutterfirma',button(sites[p.parent].name,'visit:'+p.parent)):''
   const children=groupLinks.length?row('Tochterwerke',group(...groupLinks.map(q=>button(siteFor(q).name,'visit:'+q.id)))):''
   const header=stop+contact+parent+children+rescuePanel(s,p)+insiderLink(s,p)+
+    (r.insight>s.month?row('Verhandlungslimit · 1 %',dateAt(r.insight)):'')+
+    (r.study?.copied?row('Fremde Pläne',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
     (r.loan?row('Rückzahlung · '+dateAt(r.loan.due),mark(Math.ceil(r.loan.amount*1.08))):'')+
     (s.network.boycott?.id===p.id&&s.network.boycott.until>s.month?row('Lieferboykott',dateAt(s.network.boycott.until)):'')+
     group(button('<span>'+(diplomacyId===p.id?'▴':'▾')+'</span> Diplomatie','diplomacy'),row('Vertrauen',(r.trust||0)+' / 10'))

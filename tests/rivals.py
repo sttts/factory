@@ -41,6 +41,50 @@ def check(engine):
             page.mouse.click(*point)
             assert js('[siteIndex, privateTalk?.slot]') == [site, slot], (point, js('pointer.over?.id'))
 
+        # Both the envelope and the saved warning open the right employee's file.
+        point = js("""()=>{
+            setSpeed(0)
+            setHints('off')
+            panels.replaceChildren()
+            state=startShift(state.identity)
+            tick(state)
+            state.mood=23
+            startApproach(state,plantAt(state,2),state.workers[0],'stop')
+            state=deserialize(serialize(state))
+            focusMap(...iso(...staffPoint(state,state.workers[0])),1.35)
+            render(state)
+            updateUI(true)
+            const h=hits.find(item=>item.detail==='Fragwürdiges Angebot')
+            const b=world.getBoundingClientRect()
+            return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale]
+        }""")
+        page.mouse.click(*point)
+        assert page.locator('#win-worker [data-action="retain:0"]').is_visible(), (point, js('pointer.over?.id'))
+        js('panels.replaceChildren()')
+        page.locator('#notifications [data-event="approach"] button').click()
+        assert 'Auftragsbuch' in page.locator('#win-worker').inner_text()
+        capture('counterspy')
+        click('retain:0')
+        assert js('!state.network.approach && state.money===182')
+        assert not page.locator('#notifications [data-event="approach"]').count()
+
+        # Ignoring the offer stops the line. The emergency payment is available from the alert itself.
+        js("""()=>{
+            panels.replaceChildren()
+            state=startShift(state.identity)
+            state.network.competition={seed:1000}
+            state.mood=23
+            startApproach(state,plantAt(state,2),state.workers[0],'stop')
+            state.month=2
+            state.time=2*MONTH
+            publish(state)
+            approachMonth(state,state.network.plants)
+            updateUI(true)
+        }""")
+        assert js("state.incident.kind==='Sabotage'")
+        page.locator('#notifications [data-event="incident"] button').click()
+        assert js('!state.incident && state.money===152')
+
         # A paid informant survives a reload. Buying plans leads to the right product, with prerequisites intact.
         js("""setSpeed(0)
             setHints('off')

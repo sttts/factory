@@ -128,6 +128,7 @@ function visitPrice(terms,rate) {
 function visitLimit(s,v) {
   if(v.bribe) return 15
   const p=plantAt(s,v.id),trust=s.visits.trust[v.id]||0
+  if(p.rival?.insight>s.month) return 1
   const past=s.network.clients[sites[v.id].name]
   const reliability=past?Math.max(-3,Math.min(3,past.orders-past.late*3)):0
   return Math.min(15,Math.max(1,3+Math.floor(s.network.reputation/15)+Math.floor(holding(p)/10)+trust+

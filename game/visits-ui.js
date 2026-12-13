@@ -104,6 +104,7 @@ function visitOffer(s,v,terms) {
   }
   const rates=v.counter?[v.counter,15]:visitRates
   return '<section class="visit-sheet"><b>'+visitOutcomes[terms.type]+'</b>'+
+    (!v.bribe&&plantAt(s,v.id).rival?.insight>s.month?row('Verhandlungslimit · 1 %','Interna'):'')+
     (terms.options?.length>1?group(...terms.options.map(k=>button(option(k),'appointment:pick:'+k,
       k===(stake?terms.qty:terms.product)||!!v.counter||!!v.bribe))):'')+
     (stake?row('Beteiligung',holding(plantAt(s,v.id))+' % '+option(terms.qty)):

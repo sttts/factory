@@ -30,6 +30,7 @@ function worksHand(p,slot,x,y,...motion) {
 
 // Register faces after the big machine targets. Keep the wide regional view free of speech bubbles.
 function drawHandContacts(s) {
+  if(s.network.approach&&!building&&!toolView) drawEnvelope(s)
   for(const {p,slot,x,y} of visitingHands) {
     const status=insiderStatus(s,p,slot)
     const paid=status==='paid',selected=privateTalk?.p===p&&privateTalk.slot===slot&&document.getElementById('win-plant')
@@ -143,4 +144,41 @@ function insiderAction(s,talk,command,arg) {
   const point=hits.find(h=>h.id==='insider:'+p.id+':'+slot)?.point
   const result=payInsider(s,p,slot,command==='steal'?'copy':arg,+arg,point)
   if(result) Object.assign(talk,{result,product:result==='copied'?+arg:null})
+}
+
+// Use the very same projected target as the person, even while walking or changing shifts.
+function drawEnvelope(s) {
+  const index=s.workers.findIndex(w=>w.serial===s.network.approach.serial)
+  const hit=hits.find(h=>h.id==='worker:'+index)
+  if(!hit) return
+  const u=hit.u+hit.w/2,v=hit.v-20+Math.sin(motionTime(s)*4)*2
+  local(u,v,()=>{
+    rect(-18,-11,36,23,'#ffe9b2',ink,2,3)
+    line([-16,10,0,-1,16,10],'#b17f4b',1.6)
+    poly([-17,-9,17,-9,0,3],'#fff9de',ink,1.6)
+    dot(0,2,5,'#c93825',ink,1.2)
+    dot(-1,1,1.7,'#ffb35a',null)
+  })
+  hits.push({...hit,u:u-20,v:v-13,w:40,h:28,detail:'Fragwürdiges Angebot'})
+}
+
+function approachPanel(s,person) {
+  const a=s.network.approach,w=approachedWorker(s)
+  if(!w||person&&person!==w) return ''
+  const site=sites[a.buyer]
+  const quote=a.kind==='tip'?'Man wollte unseren letzten Einkaufspreis wissen. Sogar für die Antwort gab es ein Angebot.':
+    a.kind==='stop'?'Für zwei Monate ohne Auftragsbuch zahlen die mehr als wir für zwei Monate mit.':
+    'Die Konkurrenz möchte meine Zeichnungen. Sie hat extra betont, wie gut ihr Kopierer zahlt.'
+  const subject=leakLabels[a.kind]+(a.product===null?'':' · '+products[a.product].name)
+  const risk={tip:'Drei Monate höchstens 1 % Verhandlungsspielraum. Eine Prüfung droht.',
+    stop:'Zwei Monate Stillstand. Soforthilfe kostet 48 M.',
+    copy:'Mit den Plänen spart das fremde Labor bis zu 75 % der Forschungszeit.'}
+  const willing=openToOffer(s,w)
+  const response=willing?button('Treueprämie · '+mark(retentionBonus),'retain:'+w.serial,s.money<retentionBonus):
+    button('Angebot ablehnen','refuseOffer:'+w.serial)
+  return '<section class="siteLine">'+row('Fragwürdiges Angebot',site.name)+
+    (person?paragraph('„'+quote+'“'):row(w.name,button('Akte','worker:'+s.workers.indexOf(w))))+
+    row(subject,'Frist bis '+dateAt(a.due))+
+    (willing?paragraph(risk[a.kind])+paragraph('Stimmung auf 45 % oder Vertrauen auf 50 % bringen, eine Bitte erfüllen oder die Treueprämie zahlen.'):'')+
+    group(response,link('Schicht & Lohn','shift'),button('Werk ansehen','visit:'+a.buyer))+'</section>'
 }

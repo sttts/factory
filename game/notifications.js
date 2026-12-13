@@ -54,6 +54,12 @@ function outstandingNotices(s) {
       effect+' · '+unitMark(first.cost),'management','Werksbericht')
   }
   if(s.incident||s.strike) actions.push(...emergencyNotices(s))
+  const contact=approachedWorker(s)
+  if(contact) {
+    const a=s.network.approach
+    add('approach',a.due<=s.month+1?'critical':'warning','Fragwürdiges Angebot',
+      contact.name+' · '+dateAt(a.due),'worker','Akte')
+  }
   if(s.money<0) add('debit','critical','Kasse · '+unitMark(s.money),cashWarning(s),'bank','Bank')
   if(s.embargo===s.vendor) add('supplier','critical','Lieferant gesperrt',vendors[s.vendor],'market','Einkauf')
   if(s.listing&&s.listing.trust<=boardRules(s.listing.outside).penalty) {
@@ -99,6 +105,7 @@ function showAlarm(card,item,s) {
   const description=tr(title)+' · '+tr(detail)
   if(action.getAttribute('aria-description')!==description) action.setAttribute('aria-description',description)
   if(panel) {
+    if(item.key==='approach'&&!action.onclick) action.onclick=()=>{personIndex=state.workers.indexOf(approachedWorker(state))}
     if(action.dataset.panel!==panel) action.dataset.panel=panel
     return
   }

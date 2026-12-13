@@ -134,6 +134,20 @@ Für **30 M** lässt sich jemand auf einen Auftrag innerhalb von sechs Monaten e
 
 Fliegt die Sache auf, steht sie in der Zeitung. Du verlierst 150 M, Ansehen und Vertrauen im Rathaus und bei der Konkurrenz. Mit jedem Skandal steigt das Risiko. Nach einem Auftrag oder einer Enttarnung herrscht dort sechs Monate Funkstille.
 
+### „Was hat denn Erna da für einen Umschlag?“
+
+„Für zwei Monate ohne Auftragsbuch zahlen die mehr als wir für zwei Monate mit.“
+
+Auch die Konkurrenz kann deine Leute bestechen. Erst wenn die **persönliche Stimmung unter 45 % und das Vertrauen unter 50 %** liegen, kommt ein Angebot infrage. Lohn, Schichtlänge, Luft, Hitze, Rauchverbot und der Umgang mit früheren Bitten spielen mit hinein. Befreundete Firmen und Vertragspartner halten sich zurück. Die erste Anfrage kommt frühestens nach sechs Monaten. Zwischen zwei Angeboten liegen mindestens 14 Monate.
+
+Ein versiegelter Umschlag über der Person und eine Warnung öffnen ihre Personalakte. Du siehst Auftraggeber, Frist und mögliche Folgen. Bis zum übernächsten Monatswechsel kannst du die Arbeitsbedingungen verbessern, eine offene Bitte erfüllen oder einmalig **18 M Treueprämie** zahlen. Wer wieder genug Vertrauen hat oder zufrieden ist, lehnt kostenlos ab. Nach der Absage hast du vier Monate Zeit, im Rathaus eine Prüfung zu beantragen.
+
+- **Interna** kosten den Konkurrenten 12 M. Er kennt drei Monate lang deine Schmerzgrenze und lässt höchstens 1 % Verhandlungsspielraum. Bei tatsächlichen Mängeln kann er dir die Aufsicht ins Haus schicken.
+- **Sabotage** kostet ihn 30 M Vorschuss und 60 M bei Übergabe. Deine Auftragsbücher verschwinden für zwei Monate. Für 48 M Soforthilfe läuft die Fertigung sofort wieder.
+- **Industriespionage** kostet ebenfalls 30 M Vorschuss, dazu kommt der Preis der Zeichnungen. Ein fertiger Entwurf verkürzt die verbleibende Forschungszeit auf ein Viertel, aufgerundet auf volle Monate. Deine Entwicklung bleibt dir erhalten. Patente und der Zeitvorsprung vor der Markteinführung schützen dich.
+
+Die Konkurrenz finanziert das aus ihrer eigenen Kasse. Fliegt eine Sabotage oder Industriespionage auf, zahlt sie weitere 150 M und der Plan scheitert. Die Zeitung berichtet auch über gescheiterte Versuche.
+
 ### „Was will denn Fink mit unserer Wiese?“
 
 „Seine Fässer abstellen. Wenn Sie mich fragen, Herr Direktor, zu dem Preis kann er sie auch im Hotel einquartieren.“

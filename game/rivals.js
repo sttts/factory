@@ -18,6 +18,10 @@ const directors=[
 ].map(entry=>entry&&({fields:entry[0],risk:entry[1],guile:entry[2],bio:entry[3]}))
 
 const rivalStories={
+  leaked:'Unser Kalkulationsbuch ging auf Wanderschaft. Drei Monate lang kennt die Konkurrenz unsere Schmerzgrenze.',
+  stolen:'Die Konkurrenz hat unsere Zeichnungen gekauft. Sogar der Kaffeefleck ging in Serie.',
+  missing:'Unsere Auftragsbücher sind verschwunden. Ein Konkurrent hat für zwei Monate Stillstand bezahlt.',
+  foiled:'Bestechungsversuch aufgeflogen. Der Werkschutz bedankt sich für den unterschriebenen Umschlag.',
   sabotage:'Sabotage im Werk. Die Auftragsbücher sind verschwunden. Zwei Monate Stillstand, bis alle Durchschläge wieder da sind.',
   spy:'Industriespionage aufgeflogen. Der Umschlag trug ausgerechnet unseren Firmenstempel.',
   build:'Die Baukräne drehen sich. Der Pförtner verhandelt schon über einen zweiten Schlüssel.',
@@ -201,6 +205,7 @@ function disband(s,p) {
 }
 
 function takeGroup(s,p,amount) {
+  if(s.network.approach?.buyer===p.id) delete s.network.approach
   const r=p.rival
   if(r) {
     // Loan receivables become internal balances at control. A takeover never creates free cash.
@@ -211,6 +216,7 @@ function takeGroup(s,p,amount) {
     delete r.accord
     delete r.source
     delete r.intelUntil
+    delete r.insight
     disband(s,p)
     delete r.liquidation
     if(!r.incident) p.open=true
@@ -402,6 +408,7 @@ function inspectRival(s,p) {
     const fine=Math.max(60,Math.ceil(p.ask*.04))
     r.cash-=fine
     delete r.influence
+    delete r.bribery
     delete r.violation
     changeFavor(s,5)
     rivalNews(s,p,'audit',0,fine)
@@ -508,7 +515,7 @@ function developRival(s,p) {
       r.known.push(r.study.product)
       delete r.study
     }
-  } else {
+  } else if(s.network.approach?.buyer!==p.id||s.network.approach.kind!=='copy') {
     const id=profile.fields.findLast(i=>research[i][1]<=year(s)&&!r.known.includes(i)&&!excludesRivals(s,i))
     if(id!==undefined) {
       const cost=Math.ceil(research[id][2]*.08)
@@ -595,6 +602,7 @@ function rivalMonth(s) {
     settleRival(s,p)
     inspectRival(s,p)
   }
+  approachMonth(s,peers)
   for(const p of peers) developRival(s,p)
   developLand(s)
   regionalInvestment(s)
@@ -605,7 +613,7 @@ function rivalMonth(s) {
     rivalIncident(s,p,['fire','accident','water'][Math.floor(random(rng)*3)])
   }
   if(s.month%5===0) {
-    const hostile=open.filter(p=>!activeAccord(s,p)&&p.rival.trust<2&&directors[p.id].guile>=3)
+    const hostile=open.filter(p=>hostileBuyer(s,p))
     if(hostile.length) {
       const p=hostile[Math.floor(random(rng)*hostile.length)]
       // Give a young business time to learn the ropes before the first hostile inspection.
@@ -622,6 +630,14 @@ function validateCompetition(s,fail) {
   const natural=x=>Number.isSafeInteger(x)&&x>=0
   const peer=id=>natural(id)&&id>0&&id<=n.plants.length
   const product=id=>natural(id)&&!!products[id]
+  const a=n.approach
+  if(n.nextApproach!==undefined&&(!natural(n.nextApproach)||n.nextApproach>s.month+14)) fail()
+  if(a!==undefined) {
+    if(!a||!peer(a.buyer)||!plantAt(s,a.buyer).rival||!natural(a.serial)||!Object.hasOwn(leakLabels,a.kind)||
+       !natural(a.due)||a.due>s.month+2||a.due<=s.month||n.nextApproach!==a.due+12) fail()
+    if(a.kind==='copy' ? !product(a.product)||!s.skills.includes(a.product)||!a.product : a.product!==null) fail()
+  }
+  if(s.incident?.kind==='Sabotage'&&(s.incident.cost!==48||!natural(s.incident.until))) fail()
   if(n.dossiers!==undefined&&(!Array.isArray(n.dossiers)||!n.dossiers.every(product)||
      new Set(n.dossiers).size!==n.dossiers.length)) fail()
   for(const key of ['reportAfter','lastChange','nextEstate']) if(n[key]!==undefined&&!natural(n[key])) fail()
@@ -637,13 +653,17 @@ function validateCompetition(s,fail) {
     const r=p.rival
     if(r===undefined) continue
     const fields=directors[ownerId(p)]?.fields
+    const available=id=>fields.includes(id)||id>0&&s.skills.includes(id)&&products[id]?.sector!=='sea'
     if(!r||!fields||!Number.isFinite(r.cash)||![r.age,r.debt,r.losses].every(natural)||
-       !Number.isInteger(r.trust)||Math.abs(r.trust)>10||!Array.isArray(r.known)||r.known.length>fields.length||
-       !r.known.every(id=>fields.includes(id))) fail()
-    for(const key of ['contact','influence','violation','rumor','grace','bought','liquidation','intelUntil','quietUntil']) if(r[key]!==undefined&&!natural(r[key])) fail()
+       !Number.isInteger(r.trust)||Math.abs(r.trust)>10||!Array.isArray(r.known)||r.known.length>products.length||
+       !r.known.every(available)||new Set(r.known).size!==r.known.length) fail()
+    for(const key of ['contact','influence','violation','rumor','grace','bought','liquidation','intelUntil','quietUntil','insight','bribery']) {
+      if(r[key]!==undefined&&!natural(r[key])) fail()
+    }
     if(r.source!==undefined&&(!natural(r.source?.slot)||r.source.slot>=50||!natural(r.source.until)||p.owned)) fail()
+    if(r.study?.copied!==undefined&&(r.study.copied!==true||!s.skills.includes(r.study.product))) fail()
     for(const key of ['incident','study','ally','deal','accord']) if(r[key]!==undefined&&!natural(r[key]?.until)) fail()
-    if(r.incident&&!['fire','accident','water','sabotage'].includes(r.incident.kind)||r.study&&!fields.includes(r.study.product)||
+    if(r.incident&&!['fire','accident','water','sabotage'].includes(r.incident.kind)||r.study&&!available(r.study.product)||
        r.ally&&(!peer(r.ally.id)||r.ally.id===p.id)||r.accord&&r.accord.product!==null&&r.accord.product!==siteFor(p).product||
        r.audit!==undefined&&(!natural(r.audit?.due)||typeof r.audit.tip!=='boolean')||
        r.loan!==undefined&&(!natural(r.loan?.due)||!natural(r.loan.amount))) fail()
