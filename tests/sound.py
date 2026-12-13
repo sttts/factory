@@ -24,7 +24,7 @@ def check(engine):
         assert js("!audio&&!audible")
         toggle_audio(page)
         js("async()=>{await soundReady}")
-        assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length+2&&soundBuffers.has('forkHorn')&&
+        assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length+3&&soundBuffers.has('forkHorn')&&soundBuffers.has('knock')&&
                      Object.keys(recordings).every(k=>soundBuffers.has(k))&&soundBuffers.has('reverse')&&
                      [...soundBuffers.values()].every(b=>b.duration>.12&&b.getChannelData(0).some(v=>Math.abs(v)>.1))""")
 
@@ -37,6 +37,13 @@ def check(engine):
                 played.push(voice.name)
                 return voice
             }
+            openPanel('paper')
+            if(played.filter(n=>n==='paper').length!==2) throw Error('Newspaper did not unfold')
+            lastCue.delete('paper')
+            readPaper(issue+1)
+            readPaper(issue)
+            if(played.filter(n=>n==='paper').length!==3) throw Error('Expected one page turn')
+            panels.replaceChildren()
             window.look=(x,y,zoom=2)=>{
                 const [u,v]=iso(x,y,1)
                 Object.assign(camera,{u,v,zoom})

@@ -80,7 +80,8 @@ function bookmarkPaper(month) {
   unreadExtra=month
   $('header [data-panel=paper]').classList.toggle('unread',month!==null)
 }
-function readPaper(month) {
+function readPaper(month,opening=false) {
+  if(opening||month!==issue) rustle(opening?0:Math.sign(month-issue))
   issue=month
   if(month===unreadExtra) bookmarkPaper(null)
   nextPaperMonth=state.month+paperInterval
@@ -126,10 +127,7 @@ function openPanel(id,subject) {
     fireSerial=null
   }
   if(id==='hire') readingPost.add(state)
-  if (id==='paper') {
-    readPaper(unreadExtra??state.month)
-    rustle()
-  }
+  if(id==='paper') readPaper(unreadExtra??state.month,true)
   const previous=panels.lastElementChild
   let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
   if (!win) {

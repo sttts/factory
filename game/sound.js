@@ -43,6 +43,24 @@ function forkliftHorn() {
   return buffer
 }
 
+// Three knuckles on a hollow panel. The sharp attack fades before the wood stops ringing.
+function doorKnock() {
+  const hz=audio.sampleRate,noise=randomStream(421)
+  const buffer=audio.createBuffer(1,Math.ceil(hz*.72),hz)
+  const data=buffer.getChannelData(0)
+  for(const [start,gain,pitch] of [[0,.82,1],[.178,.97,.96],[.405,.78,1.04]]) {
+    let tap=0
+    for(let i=0;i<.3*hz;i++) {
+      const t=i/hz,p=2*Math.PI*pitch*t
+      tap+=.35*(2*noise()-1-tap)
+      const oak=.46*Math.sin(165*p)*Math.exp(-24*t)+.32*Math.sin(357*p)*Math.exp(-38*t)
+      const skin=.22*Math.sin(817*p)*Math.exp(-76*t)+tap*Math.exp(-105*t)
+      data[Math.floor(hz*start)+i]+=gain*(1-Math.exp(-1800*t))*(oak+skin)
+    }
+  }
+  return buffer
+}
+
 async function loadSounds() {
   const Audio=window.AudioContext||window.webkitAudioContext
   audio=new Audio()
@@ -72,6 +90,7 @@ async function loadSounds() {
   if(!soundBuffers.size) announce(state,'Dieser Browser unterstützt keine Tonausgabe.')
   soundBuffers.set('reverse',reversingSignal())
   soundBuffers.set('forkHorn',forkliftHorn())
+  soundBuffers.set('knock',doorKnock())
 }
 
 function toggleSound() {
@@ -145,7 +164,11 @@ function cue(name,level,pan=0,rate=1,interval=.08,world=false) {
 }
 
 function buttonSound() {cue('click',.17,0,.98+Math.random()*.06)}
-function rustle() {cue('paper',.56,0,1.08,.38)}
+function rustle(turn=0) {
+  // A broadsheet opens with both hands. A single leaf turns faster, towards the binding.
+  if(turn) cue('paper',.68,turn*.22,1.24,.09)
+  else if(cue('paper',.85,-.22,.84,.18)) cue('paper',.46,.28,1.12,0)
+}
 function cashSound(s) {
   if(s===state&&hasControl) cue('register',.73,0,1,.75)
 }
