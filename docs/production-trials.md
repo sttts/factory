@@ -66,3 +66,9 @@ The `delegation` trial prepares a profitable 30-aircraft offer with an authorise
 Pairs show advice / delegated. The switch trial appoints directors at two subsidiaries. [The shortage trial](../tests/staff-workload.py) uses one subsidiary. No critical or warning card reappeared during any of its six runs. At 500 staff, 176 people worked that shift. Six units reached packing but still awaited dispatch. Delegation reduced paperwork while the route remained congested.
 
 After `node tools/pack.mjs`, run `python tests/staff-workload.py` and `python tests/performance.py --slowdown 1`. During concurrent local tests the 2,000-person desktop case had 258 on shift, 20 FPS, a 56.2 ms 95th-percentile frame time and full simulation speed. Diagnosis measured 19.2 FPS. These measurements depend on host load. Refreshing the desk menu 120 times on one day read zero indexed employee entries and the next day read at most 500.
+
+With Chromium's fourfold CPU slowdown on that same crowd, desktop, emulated phone and emulated tablet measured 9.3, 9.9 and 6.2 FPS. Simulation speed was 97%, 100% and 100% respectively. The diagnosis view measured 7.4, 9.2 and 5.8 FPS. The simulation kept time, but these low frame rates visibly reduce smoothness. The touch results are emulations on a desktop computer.
+
+## Integrated run
+
+The [published production build](https://github.com/sttts/factory/actions/runs/49167861099) passed all 15 test jobs and the Pages deployment. The short [62-product smoke test](../tests/product-smoke.test.cjs) took 6.7 seconds of Node time. It starts with knowledge and capital and pays for the actual machines, supplies and transport. The separate [reachability run](production-routes-playtest.md) completed 744 paid lots across 12 starting workshops. The [single-company campaign](production-report.md) exercises the path from 200 M to all 62 products without those smoke test allowances.
