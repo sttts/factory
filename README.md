@@ -61,7 +61,7 @@ In November 2025 the plant celebrates its 75th anniversary. You can keep playing
 
 ## From tin cans to industrial tycoon
 
-Secure **at least 51% of each of seven neighboring plants** to earn the title of industrial tycoon. You can keep playing. Track progress under **Plants**. In **Boss’s office → Estate**, watch the [boss’s cabin](art/03-spiel/anwesen-0.png) grow through six stages into a [palace with parkland](art/03-spiel/anwesen-5.png). Company wealth includes capital tied up in assets and deducts outstanding debt.
+Secure **at least 51% of each of seven neighboring plants** to earn the title of industrial tycoon. You can keep playing. Track progress under **Surroundings**. In **Boss’s office → Estate**, watch the [boss’s cabin](art/03-spiel/anwesen-0.png) grow through six stages into a [palace with parkland](art/03-spiel/anwesen-5.png). Company wealth includes capital tied up in assets and deducts outstanding debt.
 
 Open **Market → On sale** and click **Margin** to see the most profitable offers first. Click again to reverse the order. **Ready** lists products you’ve researched. **Upcoming** shows future opportunities. Search for “mirror coating” to find both rear-view mirrors and cars.
 
@@ -173,7 +173,7 @@ If one late truck starves three machines, start with the truck. **Bottlenecks** 
 |---|---|
 | What should I fix first? | **Bottlenecks** ranks causes. **Readings and history** shows the affected stations, people and time lost. Estimated lost units and contribution at risk help you prioritize repairs. They don’t affect your account balance. |
 | What does this machine need? | Select the machine to trace its inputs and outputs, even when everything is running. Hover to check condition, utilization, heat and exhaust. |
-| Where should I keep a buffer? | **Logistics → Material flow & bottlenecks** lets you set the pace of the line and place buffers. |
+| Where should I keep a buffer? | **Orders → Material flow · Main plant** lets you set the pace of the line and place buffers. |
 
 Open **Map key** to distinguish the cause (!) from a backlog (»), waiting stations (Ⅱ), overstretched staff (♟) and risks (△). **Still map** stops the pulses and moving arrows while production continues. See the [phone layout](art/03-spiel/engpass-mobil.png).
 
@@ -187,7 +187,7 @@ Once work resumes, compare output before and after the change. The comparison us
 
 ## Where should I put a buffer?
 
-Open **Logistics → Material flow & bottlenecks** on the left. A diamond marks the likely bottleneck on the main line. Each game day the automatic setting checks for stoppages first, then compares recent utilization. Click a row to choose which station sets the pace. **Automatic** hands the choice back to the game.
+Click the crate in **Orders** on the bottom bar, then **Material flow · Main plant**. A diamond marks the likely bottleneck on the main line. Each game day the automatic setting checks for stoppages first, then compares recent utilization. Click a row to choose which station sets the pace. **Automatic** hands the choice back to the game.
 
 1. Select **Packing table**, then **Buffer rack**. Green crosses in the [building preview](art/03-spiel/zwischenlager.png) mark suitable tiles for your chosen station. A yellow line traces the walkable route. Check the station name at the bottom. Orange means the connection is missing.
 2. A rack costs 45 M, takes one indoor tile and adds twelve slots to a handoff point within four walking steps. It fills when the station’s regular storage is full. In a refit, confirm **Order refit** and wait for construction to finish. Click an empty rack to reassign it to another station within reach or sell it.
@@ -211,23 +211,23 @@ This **[20-second tour of the industrial district](art/03-spiel/industrie.mp4)**
 
 ![An estate car delivers tinplate from West Harbour to the main plant](art/03-spiel/werksverkehr.png)
 
-1. **Land** on the left shows ten plots around the main plant and access to six more sites. The first meadow costs 140 M. Each additional plot raises the price by 30 M. Buy in the window or on the map. Second-row plots must touch land you own. Then drag out the extension under **Workshop → Factory floor**.
-2. **Plants** shows your neighbors and what they produce. Click a plant or choose **Negotiate**. Bids are binding. After four seconds of running game time, expect acceptance or a counteroffer. You must still have the purchase price in cash when the seller accepts.
+1. **Surroundings → Land** shows ten plots around the main plant and access to six more sites. The first meadow costs 140 M. Each additional plot raises the price by 30 M. Buy in the window or on the map. Second-row plots must touch land you own. Then drag out the extension under **Build → Buildings → Factory floor**.
+2. **Surroundings** shows your neighbors and what they produce. Click a plant or choose **Negotiate**. Bids are binding. After four seconds of running game time, expect acceptance or a counteroffer. You must still have the purchase price in cash when the seller accepts.
 3. **Manage** shows output, fixed costs and inventory for a branch you own. You can suspend operations, add two halls and stop selling surplus stock. Send materials from one plant to another to cut purchases. Appoint a **Plant manager** to delegate day-to-day decisions. Wages and materials come out of the same company account.
-4. **Fleet** connects any two sites you own. Choose an origin, a destination, a material and either an estate car for up to six units or a truck for up to 24. **Dispatch now** sends one load. **Run monthly** sets up a route that waits for stock, a free vehicle or room at the destination. A shipment leaves the origin’s inventory and reserves space at the destination. You can use it once it arrives. **Ride along** follows the vehicle until you pan or zoom.
+4. **Transport** connects any two sites you own. Choose an origin, a destination, a material and either an estate car for up to six units or a truck for up to 24. **Dispatch now** sends one load. **Run monthly** sets up a route that waits for stock, a free vehicle or room at the destination. A shipment leaves the origin’s inventory and reserves space at the destination. You can use it once it arrives. **Ride along** follows the vehicle until you pan or zoom.
 5. Compete against local bidders under **Orders → Tenders**. On-time delivery strengthens your reputation and customer relationship. A discount may win the bid, reserving your next production slot.
 
 ### Building a plant from scratch
 
-Open **Land → Start a branch plant**. Choose **Locate** to jump to the sale sign. In 1950 you can buy Weitblick for 100 M and Birkenhof for 120 M outright. Budget for construction too. A can factory with capacity for 24 units a month costs 920 M up front and 12 M a month in fixed costs.
+Open **Surroundings → Start a branch plant**. Choose **Locate** to jump to the sale sign. In 1950 you can buy Weitblick for 100 M and Birkenhof for 120 M outright. Budget for construction too. A can factory with capacity for 24 units a month costs 920 M up front and 12 M a month in fixed costs.
 
 Nearby companies can bid against you for a plot such as the meadow in Lindenau. **Place binding bid** starts the [auction](art/03-spiel/bieterrennen.png). Each bid resets the clock to 20 game seconds. When someone outbids you, raise by 10, 30 or 100 M or drop out. Only the winner pays. The orange **Land** button takes you back to the current price while bidding continues.
 
-After buying the land, choose a product you’ve researched and confirm **Build plant**. Until then you can sell the land back for 85% of its purchase price. Depending on the mayor’s mood, your [branch plant](art/03-spiel/zweigwerk.png) opens in one to three monthly turns. You’ll see the date before building starts. Initially it buys locally and sells at month-end. Change both under **Plants → Manage**. For instance, use **Fleet** to deliver sawn timber from your sawmill to a second factory making wooden chairs.
+After buying the land, choose a product you’ve researched and confirm **Build plant**. Until then you can sell the land back for 85% of its purchase price. Depending on the mayor’s mood, your [branch plant](art/03-spiel/zweigwerk.png) opens in one to three monthly turns. You’ll see the date before building starts. Initially it buys locally and sells at month-end. Change both under **Surroundings → Manage**. For instance, use **Transport** to deliver sawn timber from your sawmill to a second factory making wooden chairs.
 
 ### Office hours with Bruno Stempel
 
-Open **Plants → Town hall** or click the [clock tower](art/03-spiel/rathaus.png) to see where you stand with the mayor. **Personal favour** measures how much he likes you. His **Mood** changes each month. Strikes and breakdowns make Bruno particularly terse. A cheerful mayor opens new branches sooner and gives you longer to meet new local requirements. Existing deadlines stand.
+Open **Surroundings → Town hall** or click the [clock tower](art/03-spiel/rathaus.png) to see where you stand with the mayor. **Personal favour** measures how much he likes you. His **Mood** changes each month. Strikes and breakdowns make Bruno particularly terse. A cheerful mayor opens new branches sooner and gives you longer to meet new local requirements. Existing deadlines stand.
 
 You can bring a gift every three game months. A 12 M box of chocolates wins Bruno over. A 40 M donation to the fire brigade also improves your public **Reputation**. A 50 M envelope is risky. Initially there’s a 35% chance of getting caught, costing another 300 M. Misconduct on previous business visits counts too.
 
@@ -237,7 +237,7 @@ Watch for calls to help the town, from donating food to the animal shelter to re
 
 ### Visiting a neighboring plant
 
-Open **Plants → Negotiate**. Choose whom to meet under **Business visit**.
+Open **Surroundings → Negotiate**. Choose whom to meet under **Business visit**.
 
 - Sell your goods to the neighbor’s **Purchases** department. If you have no stock, you can agree on a delivery contract.
 - Buy production materials from **Sales**.
@@ -249,7 +249,7 @@ Rivals can also demand money. Check which material is at stake before you pay or
 
 ### A look inside the gates
 
-Under **Plants**, the sign tells you what each company offers. Tap the picture next to its name in the list. The coil opens tinplate purchasing and the car opens the car market comparison. Both work without a tour.
+Under **Surroundings**, the sign tells you what each company offers. Tap the picture next to its name in the list. The coil opens tinplate purchasing and the car opens the car market comparison. Both work without a tour.
 
 At dusk the street lamps come on. Lit windows and yard lamps give you a hint about which plants are running. From 2005, LED lamps replace the old street lights. For a closer look inside a neighboring plant you have two options.
 
@@ -272,7 +272,7 @@ During a **Plant visit**, find your holding below the meeting options. Compare t
 
 Compare the [West Harbour rolling mill](art/03-spiel/walzwerk.png) in the same example to see the effects of a loss. Watch the car, fence and statue as you pass. Your own plant starts with a wooden fence. It changes to iron at 2,600 M of company wealth, wrought iron at 12,000 M and gold at 90,000 M. At other plants, operating return determines the fence. Later arrivals can bring circuit boards, solar modules and electric cars to the district.
 
-Two years before each opening, **Plants** shows the [construction site](art/03-spiel/baustelle.png). Click the unfinished building to see which components you could supply in the product catalog.
+Two years before each opening, **Surroundings** shows the [construction site](art/03-spiel/baustelle.png). Click the unfinished building to see which components you could supply in the product catalog.
 
 ### Taking your company public
 
@@ -309,15 +309,15 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 
 ### Freight trains and the shipyard
 
-* **Logistics → Rail connection** shows the [freight station](art/03-spiel/gueterbahnhof.png). Research roller conveyors and lifting equipment. From 1960, rail research costs 480 M and normally takes four months. The station costs 540 M. Order one to three wagons of 24 units each. You get a 20% volume discount and pay 6 M freight per train. Warehouse space stays reserved until unloading.
-* **Safety → Harbour & environment** takes you to the [quay](art/03-spiel/werft.png). Shipbuilding requires the relevant research and either the Hull & Seal shipyard or a dock of your own. Developing the coastal freighter lets you build a dock for 950 M.
+* **Transport → Rail connection** shows the [freight station](art/03-spiel/gueterbahnhof.png). Research roller conveyors and lifting equipment. From 1960, rail research costs 480 M and normally takes four months. The station costs 540 M. Order one to three wagons of 24 units each. You get a 20% volume discount and pay 6 M freight per train. Warehouse space stays reserved until unloading.
+* **Transport → Harbour & environment** takes you to the [quay](art/03-spiel/werft.png). Shipbuilding requires the relevant research and either the Hull & Seal shipyard or a dock of your own. Developing the coastal freighter lets you build a dock for 950 M.
 * Build a well, treatment plant and smoke filter in the same window. Watch the water level, pollution load and monthly fees. Inspections begin in 1970 and environmental charges in 1980. Blechstadt tightens the rules in 2000. A stack filter still needs an extraction system inside the hall.
 
 ## Expand the plant
 
-- **Buy a machine.** **Machines** shows current technology and your own early inventions. **Place** shows the footprint and available tiles. Rotate with right-click, Space, R or ↻. Direct placement buys a single machine on a valid tile. For several changes together, use **Build** and review the total before **Order refit**.
+- **Buy a machine.** **Build → Machines** shows current technology and your own early inventions. Select a machine to preview its footprint and available tiles. Rotate with right-click, Space, R or ↻. Click a tile to add the machine to your plan. You can still move it or undo the placement. Review the total and select **Order refit** to pay and start construction.
 - **Start an independent line.** Plan an extra press and packing table in either order. Leave two operating tiles free at each. You can select an existing partner that’s available. **Place order** buys the missing pieces and connects the line. Three extra workers handle manufacturing, transport and packing. The line runs independently. Set the next product, speed and maintenance at the machine. Completed batches await pickup at the side gate.
-- **Floor space and storage.** Buy adjoining plots under **Land**. Drag out new factory flooring for machines. The storage shed holds 180 units including orders. An extra warehouse adds 120. Sell surplus material through **Market → Warehouse**. You can sell empty plots, fixtures and both starting presses.
+- **Floor space and storage.** Buy adjoining plots under **Surroundings → Land**. Drag out new factory flooring for machines. The storage shed holds 180 units including orders. An extra warehouse adds 120. Sell surplus material through **Market → Warehouse**. You can sell empty plots, fixtures and both starting presses.
 - **Move receiving.** Select any of the six **Inbound pallets** spaces to move or rotate the whole group. Leave a route to the hall. Once the refit is complete the forklift uses the new location.
 - **Safety.** Three consecutive fence sections along the marked forklift route reduce accidents. Each polluting paint, plastics or recycling line needs a connected extractor within five tiles. Under **Build → Utilities → Extractor**, place the hood indoors and the stack outdoors. The preview shows the duct, wall opening and total price. **Back one step** changes the last point. Review the complete draft before paying for the new parts. Opening **Views** keeps the draft intact.
 - **Second loading bay.** Use the placement preview to find a suitable spot along the hall edge. Run a road from the left bay tile to the property line. Assign receiving or dispatch to shorten deliveries. The original bay remains available.

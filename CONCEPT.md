@@ -84,11 +84,11 @@ Each plant has its own inventory and production. They share the company account.
 
 The main plant is your first factory. Once you own at least 51% of another plant, its former boss can stay on as plant manager for a monthly salary. If you start a new branch yourself, a local candidate applies for the job. Managers plan for demand, account for goods in transit and decline unprofitable new batches. Suppliers and sawmills cover shortages at the main plant without duplicating existing routes. Your orders on purchasing, selling and machine stops remain in force. You can take over at any time.
 
-The left toolbar connects the plant overview with land, halls, machinery, paths, logistics, safety, fleet and views. Plots have permanent numbers. The map shows prices for adjoining land. Nobody can sell the only access to a plot you already own.
+The five tools on the left are **Build**, **Bottlenecks**, **Views**, **Transport** and **Surroundings**. Open **Surroundings** to return to the main plant, visit a neighbor or bid for land. Plots have permanent numbers. The map shows prices for adjoining land. Nobody can sell the only access to a plot you already own.
 
 ### “Ms. Vorrat, why are there five crates here?”
 
-**Plants → Group overview** puts profit and cash flow for the same month side by side. A hall purchase can explain a large cash outflow in a profitable month. Cash flow excludes new loans. Central costs fall to the main plant. The overview also shows utilization, bottlenecks, deadlines and expansion. Returning to a factory restores its previous map view.
+**Surroundings → Group overview** puts profit and cash flow for the same month side by side. A hall purchase can explain a large cash outflow in a profitable month. Cash flow excludes new loans. Central costs fall to the main plant. The overview also shows utilization, bottlenecks, deadlines and expansion. Returning to a factory restores its previous map view.
 
 **Acquisition targets** lists the price of reaching 51%, operating return and cash left after month-end. Only insiders see spare capacity. Before buying a sawmill you can already see whether it could supply boards to your chair factory. After purchase you can prepare the trip. Freight is charged at dispatch. **Industries** combines unit sales across an industry into a market share. A ten-year estimate shows how structural changes would affect today’s range. Patent expiry dates appear alongside it.
 
@@ -192,13 +192,15 @@ Two years before each of those three openings, the newspaper announces construct
 
 Vans, company cars, passenger cars and bicycles share the streets. They wait for gaps at factory gates and for both a green light and a clear exit at the junction. A short all-red interval lets the crossing clear. Vehicles departing from the same gate queue inside the plant. Follow a trip to see congestion delay a delivery all the way to its destination. Saved games preserve positions and signal phases.
 
+A cycle lane and an outer pavement run along each side of the road. Each corner has a slim pole clear of both paths. Short curved brackets hold one three-lens vehicle signal and two shorter pedestrian signals level at the top. Each pedestrian signal faces the waiting area across its own crossing. From behind, the hood casts a colored glow beyond the dark cover.
+
 The sawmill supplies the chair factory. Next door motorcycles hum on the test stand, cars roll off the assembly line and a propeller spins outside the aircraft hangar. At the quay, Hull & Seal welds a coastal freighter together. These six plants join the rolling mill, paint works and motor supplier. Visit to see their products, how parts take shape and the asking price. They sell finished goods locally. A new owner can buy from suppliers or arrange deliveries from other plants.
 
 From 1960, rail research follows lifting equipment. A siding north of the property lets you buy large quantities cheaply at the cost of valuable warehouse space. An order ties up cash and reserves space until unloading. The line can still stand idle while the locomotive shunts. Trucks remain attractive for small batches and tight deadlines.
 
 ### Building on the grid
 
-The build menu shows machinery available in the current year and equipment you’ve researched early. Each card shows an image, footprint and next action. Placing a single machine buys it. Connected installations get a plan. A second line connects the exact press and table you selected. A hose joins an emitting machine to an extractor and a duct passes through the wall to an outdoor stack. The preview shows connections and the cost of missing parts. Confirm the order to pay.
+The build menu shows machinery available in the current year and equipment you’ve researched early. Each card shows an image, footprint and next action. Even a single machine starts as an editable plan. Move it, rotate it or try the layout before ordering. A second line connects the exact press and table you selected. A hose joins an emitting machine to an extractor and a duct passes through the wall to an outdoor stack. The preview shows connections and the cost of missing parts. Choose **Order refit** to pay and start construction.
 
 - **Hall.** Place and rotate machines, storage, workstations and packing tables on the isometric grid. The preview shows footprint, input, output, operator position and maintenance access. If the machine fits but nobody can reach the back, you find out while building.
 - **Traffic.** Drag out paths and roads. Place doors, gates and loading bays along walls. Assign bays to receiving, dispatch or both. A shared gate saves space until two trucks arrive at once.
@@ -623,7 +625,7 @@ During a fire everyone uses the same routes as on ordinary days. The second door
 
 ### Safety on shift
 
-**Safety → Workplace safety** shows current risk, available responders and the latest accident. Every month carries a risk of accidents independent of inspections and economic crises. A new factory operating with untrained staff can expect about one incident per year. You get the first two months to set up. After an accident there’s time to make improvements.
+**Staff → Workplace safety** shows current risk, available responders and the latest accident. Every month carries a risk of accidents independent of inspections and economic crises. A new factory operating with untrained staff can expect about one incident per year. You get the first two months to set up. After an accident there’s time to make improvements.
 
 The **Safety briefing** costs 3 M per person. It takes effect for participants after four game days. New colleagues join the next round. Send individuals to courses through their personnel files. When they leave, their qualifications go with them.
 
