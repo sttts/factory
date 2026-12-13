@@ -106,3 +106,49 @@ test('all founding plans have walkable loading and operator positions and the sa
   `)
   assert.deepEqual([...results],['7,6 7,6 7,6 7,6','6,5 6,5 6,5 6,5','6,6 6,6 6,6 6,6'])
 })
+
+test('every new workshop has space for a second working line without buying land',()=>{
+  const sizes=model(`
+    foundingLayouts.flatMap((layout,i)=>Object.keys(startingIndustries).map(id=>{
+      const s=startShift(null,+id)
+      arrangeWorkshop(s,i)
+      const spaces=[]
+      for(let x=1;x<13;x++) for(let y=hallBack(s)+1;y<10;y++) {
+        if(!buildingIssue(s,footprint('buffer',x,y,0))) spaces.push([x,y])
+      }
+
+      // Finance the machines only. Reserve four walkable handover positions in the extension.
+      borrow(s,100,true)
+      const pair=[[2,-5,0],[6,-4,0]]
+      const quote=projectQuote(s,'press',pair)
+      if(!placeOrder(s,'press',pair)) throw Error(layout.name+' '+id+' '+quote.issue)
+      const copy=deserialize(serialize(s)),field=flow(mapOf(copy),cell(...home))
+      if(copy.money!==70||!copy.nextWork||copy.lines.length!==1||copy.objects.filter(o=>o.lineId).length!==2||
+          quote.points.some(p=>field[cell(...p)]===65535)) throw Error('Ausbau '+layout.name)
+      return spaces.length
+    }))
+  `)
+  assert.ok(Math.min(...sizes)>=100,String(sizes))
+})
+
+test('the rear wall, staff capacity and price of the next plot follow the original deed',()=>{
+  const checks=model(`
+    const old=startShift()
+    buyPlot(old,0)
+    const legacy=deserialize(serialize(old))
+    if(hallTile(legacy,2,-3)||!fixedWall(legacy,2,0)||plotPrice(legacy)!==170||plotIssue(legacy,0)) throw Error('Altbau')
+
+    const s=startShift()
+    arrangeWorkshop(s,0)
+    if(!fixedWall(s,2,-6)||fixedWall(s,2,0)||!airPassages(s).some(p=>p.x===2&&p.y===-5)) throw Error('Rückwand')
+    for(const i of foundingParcels) sellPlot(s,i)
+    const before=[s.money,staffLimit(s),plotPrice(s),s.parcels.length]
+    buyPlot(s,6)
+    const plan=newRemodel(s)
+    editRemodel(plan,{kind:'outer',x:2,y:-6})
+    if(!orderRemodel(s,plan)) throw Error('Öffnung')
+    const copy=deserialize(serialize(s))
+    ;[...before,copy.parcelCost[6],plotPrice(copy),fixedWall(copy,2,-6),!!mapOf(copy).costs[cell(2,-6)]]
+  `)
+  assert.deepEqual([...checks],[200,24,140,3,140,170,false,true])
+})

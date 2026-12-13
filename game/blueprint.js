@@ -92,8 +92,8 @@ function blueprintPick() {
 }
 function buildParts(s) {
   const parts=[...s.presses,...s.fittings,...s.objects]
-  for(let y=0;y<10;y++) for(let x=0;x<13;x++) {
-    if(fixedWall(s,x,y)) parts.push({...footprint('wall',x,y,+(y>0)),fixed:true})
+  for(let y=hallBack(s);y<10;y++) for(let x=0;x<13;x++) {
+    if(fixedWall(s,x,y)) parts.push({...footprint('wall',x,y,+(y!==hallBack(s))),fixed:true})
   }
   for(const [a,b] of trees) {
     const x=Math.floor(a),y=Math.floor(b)
@@ -141,7 +141,7 @@ function blueprintPiece(o,hot,ghost=false) {
   tile(x,y,.02,w,d,hot?'#fdcd586e':'#8afaff26',hot?'#ffdc6b':'#92eff4bb',hot?3:1)
   if(o.fixed) {
     const side=o.rot?-1:1
-    if(x===0||y===0) drawOpening({...o,type:'pane'})
+    if(outerWall(s,x,y)) drawOpening({...o,type:'pane'})
     else wall(x,y,1,side,1.88,false)
   } else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
   else if(!o.type) {
@@ -159,7 +159,7 @@ function drawBlueprint(s) {
   const hover=building||moving||pointer.touch?null:blueprintPick()
   ctx.save()
   regionTerrain()
-  cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
+  factoryGround(s)
   cycleLane()
   const season=factoryWeather(s).season
   for(const [x,y,size] of trees) if(!owned(s,Math.floor(x),Math.floor(y))&&plotClear(s,x,y)&&inDistrictView(x,y,size)) districtTree(x,y,size,season)

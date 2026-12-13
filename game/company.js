@@ -51,8 +51,15 @@ function payroll(s) {
   const regular=s.workers.reduce((sum,w)=>sum+w.wage,0)
   return Math.round(regular*s.wage/100*(1+Math.max(0,s.hours-8)*.16))
 }
-function staffLimit(s) {
-  return Math.min(2000,12+s.plots*220)
+function purchasedPlots(s) {
+  return s.plots-(s.extendedHall?foundingParcels.length:0)
+}
+function staffLimit(s,selling=0) {
+  const count=purchasedPlots(s)-selling
+  if(!s.extendedHall) return Math.min(2000,12+count*220)
+
+  // Keep the 2,000-person ceiling reachable with the seven remaining plots.
+  return 24+Math.floor((2000-24)*count/(plots.length-foundingParcels.length))
 }
 
 // One advert per trade covers all machines looking for the same qualification.
@@ -310,7 +317,7 @@ function footprint(type,x,y,rotate) {
   const [,cost,w,h]=buildables[type]
   return {type,x,y,w:rotate?h:w,d:rotate?w:h,cost,rot:rotate}
 }
-function plotPrice(s) {return 140+30*s.plots}
+function plotPrice(s) {return 140+30*purchasedPlots(s)}
 function bordersWorks(s,index) {
   const [x,y,w,d]=plots[index]
   for(let i=0;i<w;i++) if(owned(s,x+i,y-1)||owned(s,x+i,y+d)) return true
@@ -352,7 +359,7 @@ function buildingIssue(s,o,ignore) {
     if(standingTree(s,x,y)) return 'Baum fällen'
     if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
     if(x===tributeSquare.x&&y===tributeSquare.y) return 'Ehrenplatz am Werkstor'
-    const indoor=x>=0&&x<13&&y>=0&&y<10
+    const indoor=originalHall(s,x,y)
     const resident=s.objects.filter(it=>it!==ignore&&!it.raised&&onMap(it,x,y))
     const floor=resident.some(it=>it.type==='hall')
     if(o.type==='hall'?resident.some(it=>!ignore||it.type==='hall'):resident.some(it=>it.type!=='hall')) return 'Feld belegt'
@@ -681,7 +688,8 @@ function marketStory(s) {
 // Return the last free parcel without removing the ground below equipment or staff.
 function plotIssue(s,i) {
   if(!s.parcels.includes(i)) return 'Kein Besitz'
-  if(s.workers.length>Math.min(2000,12+(s.plots-1)*220)) return 'Zu viele Beschäftigte'
+  if(foundingPlot(s,i)) return 'Die Fläche ist bebaut'
+  if(s.workers.length>staffLimit(s,1)) return 'Zu viele Beschäftigte'
   const [x,y,w,d]=plots[i]
   if([...s.fittings,...s.objects,...s.presses].some(o=>o.x<x+w&&o.x+(o.w||2)>x&&o.y<y+d&&o.y+(o.d||2)>y)) return 'Die Fläche ist bebaut'
   // A sale must leave a connection to the original premises for every remaining parcel.
@@ -697,7 +705,7 @@ function plotIssue(s,i) {
 
 function sellPlot(s,i) {
   if(plotIssue(s,i)) return
-  const price=s.parcelCost?.[i]??(140+30*(s.plots-1))
+  const price=s.parcelCost?.[i]??(plotPrice(s)-30)
   s.assetValue-=price
   s.parcels.splice(s.parcels.indexOf(i),1)
   s.plots--

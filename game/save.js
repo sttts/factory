@@ -298,6 +298,7 @@ function validateDistrict(s,fail) {
     }
   }
   if(!n.upgrades.every(i=>natural(i)&&techProduct(i)===null&&techniques[i])) fail()
+  if(s.extendedHall!==undefined&&(s.extendedHall!==true||!foundingParcels.every(i=>s.parcels.includes(i)))) fail()
   if(!s.parcels.every(i=>natural(i)&&plots[i])||s.plots!==s.parcels.length||new Set(s.parcels).size!==s.plots) fail()
   for(const [key,qty] of Object.entries(n.parts)) {
     if(!Object.hasOwn(departments,key)||!natural(qty)||qty>partCapacity+count(s,'buffer')*rackSize) fail()

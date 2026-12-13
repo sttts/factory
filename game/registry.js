@@ -28,12 +28,13 @@ function layoutPreview(canvas,s) {
   const prior=ctx
   try {
     setup(canvas.getContext('2d'))
-    ctx.translate(264,54)
-    ctx.scale(.608,.608)
-    for(let x=0;x<13;x++) for(let y=0;y<10;y++) {
+    const back=hallBack(s)
+    ctx.translate(214,108)
+    ctx.scale(.47,.47)
+    for(let x=0;x<13;x++) for(let y=back;y<10;y++) {
       tile(x,y,0,1,1,(x+y)%2?'#f8e9ca':'#f1dfbf','#b6a384',1.8)
     }
-    for(const [x,y,w,d] of [[0,0,13,.22],[0,0,.22,10],[5,0,.22,5],[5,6,.22,3]]) {
+    for(const [x,y,w,d] of [[0,back,13,.22],[0,back,.22,10-back],[5,0,.22,5],[5,6,.22,3]]) {
       block(x,y,0,w,d,.65,brick)
       block(x,y,.65,w,d,.1,steel)
     }

@@ -192,6 +192,9 @@ function foundCompany(identity,product,layout=0) {
   const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
   const game={state:startShift(identity,product),session:{...startingView,speed:1}}
   arrangeWorkshop(game.state,layout)
+
+  // Include the new rear workshop in the first view without changing saved cameras.
+  Object.assign(game.session,{u:114,v:157,zoom:.8})
   let resume=serialize(game.state,game.session)
   try {
     storeResume(id,resume)

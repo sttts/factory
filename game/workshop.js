@@ -133,7 +133,7 @@ function infrastructure(s) {
   // Adjacent hall tiles share a wall. Index them once instead of searching the whole yard per edge.
   const hall=new Set()
   for(const o of s.objects) if(o.type==='hall') hall.add(cell(o.x,o.y))
-  const connected=(x,y)=>x>=0&&x<13&&y>=0&&y<10||hall.has(cell(x,y))
+  const connected=(x,y)=>originalHall(s,x,y)||hall.has(cell(x,y))
   for(const [i,o] of s.objects.entries()) {
     const {x,y,w,d,type}=o
     if(!yardSurfaces.includes(type)||!inDistrictView(x+w/2,y+d/2,145)) continue

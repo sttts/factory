@@ -397,8 +397,8 @@ function leafDrift(t) {
   }
 }
 
-function brightWindows() {
-  for(let i=0;i<4;i++) {
+function brightWindows(back=0) {
+  for(let i=Math.ceil(back/2);i<4;i++) {
     floor(.38,1.17+i*2.08,.015,()=>{
       ctx.transform(1,.17,0,1,0,0)
       for(let j=0;j<4;j++) for(let k=0;k<4;k++) {
