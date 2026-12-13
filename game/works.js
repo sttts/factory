@@ -1,17 +1,24 @@
 'use strict'
 
-// The original neighbours keep their public gates. Larger workshops extend away from the road.
+// Branch trucks use the lane behind the main assembly hall before returning to the road.
+const branchBayStart=12.85
 const worksPlans=new WeakMap()
+const supplyShops={
+  0:{tools:['steel','stamp'],w:9,pitch:4},
+  2:{tools:['stamp','coat'],w:9,pitch:4},
+  4:{tools:['turn','wire','engine'],w:6,pitch:5}
+}
 function worksPlan(site) {
   if(worksPlans.has(site)) return worksPlans.get(site)
   const product=site.product
-  const {stages}=worksRecipes[product]
-  const quay=site===sites[9]
+  const supplier=product===undefined?supplyShops[site.material]:null
+  const stages=supplier?supplier.tools.map((type,i)=>({type,input:i-1,count:1})):worksRecipes[product].stages
+  const quay=site===sites[9],branch=site.id>=100
   const columns=quay?4:3
-  const rows=stages.length>2?Math.ceil(stages.length/columns):0
-  const pitch=quay||products[product].sector==='air'?5:4
-  const w=quay?13:10,d=rows*pitch
-  const x=quay?-21.8:0,y=quay?-.75:-d
+  const rows=supplier||stages.length>2?Math.ceil(stages.length/columns):0
+  const pitch=supplier?.pitch??(quay||products[product].sector==='air'?5:4)
+  const w=supplier?.w??(quay?13:10),d=rows*pitch
+  const x=quay?-21.8:0,y=supplier?3.92:quay?-.75:branch&&rows?branchBayStart:-d
   const stations=stages.map(({type,input,count},i)=>{
     const row=Math.floor(i/columns)
     const slots=Math.min(columns,stages.length-row*columns)
@@ -20,20 +27,25 @@ function worksPlan(site) {
     const [name,,,item]=departments[type]
     return {...footprint(type,u,v,0),name,item,index:i,input,count}
   })
-  const plan={x,y,w,d,rows,pitch,stations,joined:rows>0&&!quay,quay}
+  const plan={x,y,w,d,rows,pitch,stations,joined:rows>0&&!quay&&!supplier&&!branch,quay}
   worksPlans.set(site,plan)
   return plan
 }
 
-function worksSize(site) {
-  const {w,d,quay}=worksPlan(site)
-  return w+' × '+(quay?d:8+d)+' Felder'
+function worksSize(site,halls=1) {
+  const {w,d,quay,pitch}=worksPlan(site)
+  const depth=d+(site.product===undefined||quay?0:8)
+  if(quay) return w*halls+' × '+d+' Felder'
+  if(halls>1&&extraBay(site,1)[2]!==w) return w+' × '+d+' + '+extraBay(site,1)[2]+' × '+(halls-1)*pitch+' Felder'
+  return w+' × '+(depth+(halls-1)*pitch)+' Felder'
 }
 
 function worksStatus(s,p,station) {
   const tool=p.shop?.tools[station.index]
   if(tool?.paused) return 'Ausgeschaltet'
   if(!p.open||!p.owned&&!independentOutput(s,p)) return 'Ruht'
+  if(siteFor(p).product===undefined) return p.owned&&depotSpace(s,p.id)<=0?'Ziellager voll':'Läuft'
+  if(!sites[p.id]) return p.started?'Läuft':'Bereit'
   if(tool?.progress===1) return 'Fertig'
   if(!p.started) return !p.stock[sites[p.id].material]&&(!p.owned||!p.sourceLocal)?'Material fehlt':'Bereit'
   if(station.input>=0&&p.shop?.tools[station.input].progress!==1) return 'Wartet auf Material'
@@ -58,8 +70,11 @@ function frameWorks(id,site) {
   function area(a,b,w,d) {
     for(const i of [a,a+w]) for(const j of [b,b+d]) corners.push(iso(x+i,y+j))
   }
-  area(0,0,10,plan.quay?6:13)
+  if(site.product===undefined) area(0,0,id===3?10:11,12.5)
+  else area(0,0,10,plan.quay?6:13)
   if(plan.d) area(plan.x,plan.y,plan.w,plan.d)
+  const plant=plantAt(state,id)
+  for(let i=1;i<plant?.level;i++) area(...extraBay(site,i))
   const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1])
   const left=Math.min(...xs)-35,right=Math.max(...xs)+35
   const top=Math.min(...ys)-185,bottom=Math.max(...ys)+30
@@ -72,7 +87,7 @@ function frameWorks(id,site) {
 
 function inspectedStation(p) {
   if(siteTool<0||siteIndex!==p.id||panels.lastElementChild?.id!=='win-plant') return
-  return worksPlan(sites[p.id]).stations[siteTool]
+  return worksPlan(siteFor(p)).stations[siteTool]
 }
 
 // The shared cabinet renderer normally shows stock from headquarters. Here the stock sits on separate pallets.
@@ -122,7 +137,7 @@ function worksHits(s,p,plan,x,y) {
 
   // Match the material-flow view in the main plant. Only direct production links light up.
   const selected=inspectedStation(p)
-  if(!selected) return
+  if(!selected||sites[p.id]?.product===undefined) return
   const port=tool=>iso(x+tool.x+1.6,y+tool.y+tool.d+.1,.42)
   function connect(from,to,role) {
     const stopped=!p.open||p.shop?.tools[from.index].paused||to&&p.shop?.tools[to.index].paused
@@ -174,8 +189,63 @@ function machineBay(w,d,first,buildingStage) {
   }
 }
 
+function bayFloor(x,y,w,d,first,stage) {
+  at(x,y,0,()=>{
+    const key=['machine-bay',w,d,first,stage].join('-')
+    cached(key,-d*dx-24,-152,(w+d)*dx+50,(w+d)*dy+184,()=>machineBay(w,d,first,stage),1.25)
+  })
+}
+
+// Grow away from the public road. The shipyard follows the bank, southern sites leave their driveways free.
+function extraBay(site,i) {
+  const {x,y,w,d,pitch,quay}=worksPlan(site)
+  if(quay) return [x-i*w,y,w,pitch]
+  if(site===sites[1]) return [x,-i*pitch,w,pitch]
+  if(site===sites[2]) return [7.85,y-i*pitch,5,pitch]
+  if(site===sites[3]) return [x,12.4+(i-1)*pitch,w,pitch]
+  if(site.id>=100) return [x,branchBayStart+d+(i-1)*pitch,w,pitch]
+  return [x,y-i*pitch,w,pitch]
+}
+
+function worksBusy(s,p,site) {
+  if(site.product!==undefined) return p.open&&p.started
+  return worksStatus(s,p,worksPlan(site).stations[0])==='Läuft'
+}
+
+function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
+  const [u,v,w,d]=extraBay(site,i),a=x+u,b=y+v
+  if(!inDistrictView(a+w/2,b+d/2,(w+d)*dx/2+142)) return
+  const f=i>=activeHalls(s,p)?assemblyProgress(s,p):1
+  const title=site.name+' · '+tr('Halle')+' '+(i+1)
+  tile(a-.29,b-.29,0,w+.58,d+.58,'#c4b391','#927659',2)
+  enqueue(a+b+5,()=>{
+    bayFloor(a,b,w,d,true,f<1?Math.floor(f*4):-1)
+    const t=motionTime(s)
+    if(f<1) {
+      crate(a+w-2,b+1,0,1.1)
+      craftsperson(t,a+2,b+d-.82,0,1,true)
+      workSign(a+w/2,b+d-.5,1.6,f,title)
+    } else {
+      // Finishing teams share the plant's production cycle and stock.
+      const working=worksBusy(s,p,site)
+      const phase=working?t:0
+      for(let j=1.8;j<w-1.6;j+=3.5) {
+        sprite('werkbank',a+j,b+1.6,144,.73)
+        person(Math.floor(j+i)%crew.length,a+j+.6,b+2.35,phase,-1,working?'work':'idle',0,.5+.47*Math.sin(phase*6+j))
+      }
+      const qty=p.finished??p.stock[site.material]
+      for(let j=0;j<Math.min(5,qty);j++) crate(a+w-1.6,b+1+j%2*.78,Math.floor(j/2)*.7,.76)
+      const k=phase*.67+i
+      person(site.look,a+w/2+(w/2-1.5)*Math.sin(k),b+d-.62,phase,Math.cos(k)>0?1:-1,
+        working?'walk':'idle',phase*6,0,0,0,false,working?'boxes':null)
+    }
+    hitBox('site:'+p.id,a+w/2,b+d/2,-1.7,w*dx,210,title,f<1?'Im Bau':site.product===undefined?products[site.material].material:products[site.product].name)
+  })
+}
+
 function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
   const plan=worksPlan(site)
+  for(let i=1;i<p?.level;i++) enqueueExtraHall(s,site,p,x,y,enqueue,i)
   if(!plan.rows) return
   const {w,d,pitch,joined,quay}=plan
   const a=x+plan.x,b=y+plan.y
@@ -188,18 +258,14 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
     for(let i=0;i<plan.rows;i++) {
       const v=b+i*pitch
       if(!inDistrictView(a+w/2,v+pitch/2,495)) continue
-      at(a,v,0,()=>{
-        const key=['machine-bay',w,pitch,i===0,stage].join('-')
-        cached(key,-pitch*dx-24,-152,(w+pitch)*dx+50,(w+pitch)*dy+184,
-          ()=>machineBay(w,pitch,i===0,stage),1.25)
-      })
+      bayFloor(a,v,w,pitch,i===0,stage)
     }
     if(!p) {
       for(const station of plan.stations) {
         const {x:u,y:v,index}=station
         const f=Math.max(0,Math.min(1,progress*3-1.5-index*.04))
         if(f) assemblePart({...station,x:x+u,y:y+v},f,()=>{
-          worksTool(s,{id,open:false},station,x+u,y+v)
+          worksTool(s,{id,product:site.product,open:false},station,x+u,y+v)
         })
         else crate(x+u,y+v,0,.9)
       }
@@ -213,7 +279,8 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
     })
 
     // Workers carry the painted products along the clear cross aisles between machine rows.
-    const busy=p.open&&p.started,t=busy?motionTime(s):0
+    const busy=worksBusy(s,p,site)
+    const t=busy?motionTime(s):0
     for(let i=0;i<plan.rows;i++) {
       for(const tool of plan.stations) {
         if(Math.floor((tool.y-plan.y)/pitch)!==i) continue
@@ -223,9 +290,10 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
       if(inDistrictView(u,v,115)) person((i+site.look+3)%crew.length,u,v,t,Math.cos(phase)>0?1:-1,
         busy?'walk':'idle',t*6,0,0,0,false,busy?'boxes':null)
     }
-    hitBox('site:'+id,a+w/2,b+d/2,-1.7,w*dx,220,site.name,products[site.product].name)
+    const output=site.product===undefined?products[site.material].material:products[site.product].name
+    hitBox('site:'+id,a+w/2,b+d/2,-1.7,w*dx,220,site.name,output)
   })
 
   // Register these precise targets after the broad hit box of the assembly hall in front.
-  if(p) enqueue(x+y+13.01,()=>worksHits(s,p,plan,x,y))
+  if(p) enqueue(Math.max(depth,x+y+13)+.01,()=>worksHits(s,p,plan,x,y))
 }

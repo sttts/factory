@@ -211,7 +211,8 @@ function showDistrict(land=false) {
 }
 function showSite(id) {
   following=null
-  if(sites[id]?.product!==undefined) return frameWorks(id,sites[id])
+  const p=plantAt(state,id)
+  if(p||sites[id]?.product!==undefined) return frameWorks(id,p?siteFor(p):sites[id])
   const [x,y]=addresses[id].frontage||addresses[id].gate
   const [u,v]=!sites[id]?iso(x,y+5.5):id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
   focusMap(u,v-(id?80:0),id?1.18:1,!!id)
@@ -409,7 +410,9 @@ function worksToolButton(station) {
 
 function stationPanel(s,p,site,stations) {
   const station=stations[siteTool]
-  if(!station) return row('Halle · '+worksSize(site),'Maschinen · '+stations.length)
+  if(!station) return row('Halle · '+worksSize(site,activeHalls(s,p)),'Maschinen · '+stations.length)
+  if(sites[p.id]?.product===undefined) return row(worksToolButton(station),worksStatus(s,p,station))+
+    button('Werk zeigen','locate:'+p.id)
   const tool=p.shop?.tools[siteTool]
   const next=stations.filter(other=>other.input===siteTool).map(worksToolButton)
   if(partLists[site.product].includes(station.type)) next.push(button('Endmontage','locate:'+p.id))
@@ -434,16 +437,18 @@ function worksChain(s,p,site,stations) {
 function plantPanel(s,p) {
   const site=siteFor(p),m=site.material
   const final=site.product!==undefined
-  const stations=final&&sites[p.id]?worksPlan(site).stations:null
-  const intro=!sites[p.id]?'<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
-    row('Betriebsrendite p. a.',returnLabel(s,p)):(stations?stationPanel(s,p,site,stations):'')+
+  const stations=worksPlan(site).stations
+  const intro=stationPanel(s,p,site,stations)+(!sites[p.id]?'<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
+    row('Betriebsrendite p. a.',returnLabel(s,p)):
     speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
     p.owned?'Die Schlüssel hängen beim Pförtner. Die Bücher habe ich Ihnen hier hingelegt.':
     p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
-    p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)+visitLinks(s,p.id)+stakePanel(s,p)
-  const chain=final?'<div class="siteLine" style="border-color:'+site.color+'">'+row('Rohstoff',products[m].material)+
-    (stations?worksChain(s,p,site,stations):toolChains[site.product].map(type=>row(departments[type][0],departments[type][3])).join('')+
-    row('Endmontage',products[m].name))+button('Produkt im Labor','catalog:'+site.product)+'</div>':''
+    p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)+visitLinks(s,p.id)+stakePanel(s,p))
+  const chain='<div class="siteLine" style="border-color:'+site.color+'">'+
+    (final?row('Rohstoff',products[m].material):'')+
+    (final&&sites[p.id]?worksChain(s,p,site,stations):
+      stations.map(tool=>row(worksToolButton(tool),worksStatus(s,p,tool))).join(''))+
+    (final?button('Produkt im Labor','catalog:'+site.product):'')+'</div>'
   const expansion=p.buildUntil>s.time?row('Halle '+p.level,workDetails(s,p)):
     p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.')
   const info=row('Produkt',final?products[m].name:products[m].material)+row('Monatliche Kapazität',site.lot*activeHalls(s,p)+' Stück')+
@@ -474,7 +479,7 @@ function plantPanel(s,p) {
   if(p.owned) return intro+info+row('Zuletzt gefertigt',p.output)+row('Seit Übernahme',mark(p.net))+
     group(button('Transport planen','shipFrom:'+p.id),button(p.open?'Stilllegen':'Anfahren','runPlant'),button((p.wholesale?'✓ ':'')+'Überschüsse verkaufen','wholesale'))+
     paragraph('Automatik verkauft den Bestand über '+site.lot+' Stück. '+(m?'Angeliefertes Weißblech spart je 0,92 M.':''))+
-    (inventory||paragraph('Das Lager ist leer.'))+expansion+
+    (inventory||paragraph('Das Lager ist leer.'))+expansion+chain+
     group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
   return intro+info+chain+row(holding(p)?'Restanteile':'Richtpreis',mark(remainingPrice(p)))+
     row('Materialkosten pro Stück',unitMark(final?s.materials[m]:products[m].cost*.56))+
@@ -649,7 +654,7 @@ function networkAction(s,command,arg,win) {
       if(camera.width<=760) win.remove()
       break
     case 'worksFocus':
-      if(sites[p?.id]?.product===undefined||!worksPlan(sites[p.id]).stations[i]) break
+      if(!p||!worksPlan(siteFor(p)).stations[i]) break
       siteTool=i
       focusWorksTool(p,i)
       win.querySelector('.content').scrollTop=0

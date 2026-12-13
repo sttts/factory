@@ -23,6 +23,29 @@ test('every manufacturing neighbour has a physical station per required tool and
   assert.deepEqual([...result],[1,2,4,7,4,4,2,2,11,'10 × 8 Felder','10 × 20 Felder','10 × 24 Felder'])
 })
 
+test('supplier lines and branch bays leave room for both roads and both expansions',()=>{
+  const sizes=model(`
+    const sizes=[]
+    for(const [id,site] of [...sites.entries(),[100,branchSpec(100,12)]]) {
+      if(!id) continue
+      const {x,y,w,d,stations}=worksPlan(site)
+      if(id<4||id===100) sizes.push(stations.length)
+      const [a,b]=worksOrigin(id)
+      const bays=[extraBay(site,1),extraBay(site,2)]
+      if(d) bays.push([x,y,w,d])
+      for(const [i,[u,v,width,depth]] of bays.entries()) {
+        if(a+u<19&&a+u+width>16||b+v<18&&b+v+depth>15) throw Error('road '+id)
+        for(const [l,t,r,h] of bays.slice(i+1)) {
+          if(u<l+r-1e-8&&u+width>l+1e-8&&v<t+h-1e-8&&v+depth>t+1e-8) throw Error('overlap '+id)
+        }
+      }
+      if(worksSize(site,1)===worksSize(site,2)) throw Error('size '+id)
+    }
+    sizes
+  `,['works'])
+  assert.deepEqual([...sizes],[2,2,3,7])
+})
+
 test('two steel blanks feed different machines, survive a majority purchase and block final assembly independently',()=>{
   const result=model(`
     const s=startShift(),p=plantAt(s,7),site=sites[7]

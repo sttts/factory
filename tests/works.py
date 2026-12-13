@@ -79,7 +79,7 @@ def check(engine):
 
         # A hall behind another hall must still receive the clicks on its cabinet doors.
         plant = page.locator('#win-plant')
-        for site in [4, 5, 6, 8, 9, 10, 11, 12, 7]:
+        for site in [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 7]:
             points = js("""id=>{
                 panels.replaceChildren()
                 showSite(id)

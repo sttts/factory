@@ -66,6 +66,8 @@ Die erste Halle bleibt Teil des Werks. Vielleicht steht dort nach fünfzig Jahre
 
 Die Halle wächst mit der Zahl der Arbeitsschritte. Das Sägewerk kommt mit 10 × 8 Feldern aus. Das Autowerk Kolben braucht 10 × 20 Felder für sieben Maschinen und die Endmontage. Bei Stromer & Co. stehen elf Maschinen auf 10 × 24 Feldern. Anker & Kiel fertigt die Baugruppen in einer eigenen Halle am Kai.
 
+Am Tor hat jeder Chefwagen einen eigenen Stellplatz mit freier Ausfahrt. Die Wagen haben im ganzen Viertel denselben Maßstab. Auch die kleinen Lieferanten zeigen ihre Fertigung. Bei Kroll läuft das Blech durch die Walzstraße, bei Fink durch die Lackiererei. Bei Motoren Blitz stehen Dreherei, Elektromontage und Motorenbau nebeneinander. Weitere Hallen entstehen sichtbar mit Baukolonne und zusätzlichen Arbeitsplätzen. Zweigwerke bekommen die Maschinen ihres Produkts und lassen Platz für die Rückfahrt der Lastwagen.
+
 Schon als Besucher kann man verfolgen, wie ein Werk einen vollständigen Satz Teile zusammenstellt. Die Walzstraße bedient mehrere Abteilungen. Wenn die Spiegel fehlen, liegen Reifen und Motorblock auf ihren Paletten, bis die Endmontage alle Teile zusammen hat. Wer die Mehrheit erwirbt, übernimmt die Maschinen, Zwischenbestände und angefangenen Produkte genau in diesem Zustand.
 
 Westhafen, Ostpark und Südbahnhof liegen im selben Ausschnitt wie das Stammwerk, wenn du weit genug herauszoomst. Auf den Schildern stehen die Namen der Nachbarn und ihre Preisvorstellungen. Ein Klick öffnet die Firmenakte. Dort lassen sich Anteile handeln, Gebote abgeben und persönliche Termine anfragen. Wer die Hausbank bemüht, sollte auch die nächste Lohnzahlung im Blick behalten.
