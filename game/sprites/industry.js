@@ -638,6 +638,7 @@ function componentTray(id,x,y,z) {
 
 function industryLot(id) {
   const sector=products[id].sector
+  if(id===10) return industryProduct(9,0)
   if(sector==='wood') {
     for(let i=0;i<4;i++) local((i%2)*14-9,-10*Math.floor(i/2),()=>{
       poly([-7,0,9,-12,22,-14,7,0],wood[1],ink,1.3)
@@ -704,6 +705,7 @@ function industryStation(s,o) {
 
     // Tooling repeats its stroke while the workpiece advances exactly once per cycle.
     draw(o.type,motionPhase(progress),palette,running,progress)
+    if(o.output) at(1.6,.68,.73,()=>partBundle(o.type,o.output))
 
     // The flywheels and arms retain their last position when a part or an operator is missing.
     face(.14,.92,.53,1,()=>{

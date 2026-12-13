@@ -19,18 +19,18 @@ function limb(points,color,width) {
 
 // These small props pivot with the wrist. The same hand carries stock on the outbound walk.
 function heldProp(action,cargo,cycle,work) {
-  if(cargo==='material') {
-    for(let i=0;i<5;i++) oval(4,-i*2,12,4,i===4?'#e7ebd8':'#abb9bf',ink,1)
+  if(cargo?.id!=null) {
+    ctx.translate(4,-5)
+    ctx.scale(.57,.57)
+    if(cargo.raw) materialLot(cargo.id)
+    else if(cargo.parts) {
+      for(let i=0;i<Math.min(cargo.n,5);i++) blankPair(cargo.id,0,0,i*.085,13)
+    } else printedCarton(cargo.id,cargo.n,cargo.last)
   } else if(cargo) {
-    const color=cargo==='boxes'?'#dca566':'#bb783d'
-    rect(-8,-18,24,20,color,ink,1.6,2)
+    rect(-8,-18,24,20,'#dca566',ink,1.6,2)
     poly([-8,-18,-3,-23,18,-23,16,-18],'#ffda8a',ink,1.1)
     rect(-1,-18,5,20,'#ffecb6','#b67539',.7)
-    if(cargo==='boxes') for(let i=0;i<4;i++) line([-7,-15+i*4,15,-15+i*4],'#824b28',.9)
-    else {
-      rect(6,-14,8,7,'#fff8cd',ink,.8)
-      line([1,-16,1,1],'#a55627',1.2)
-    }
+    for(let i=0;i<4;i++) line([-7,-15+i*4,15,-15+i*4],'#824b28',.9)
   } else if(action==='wipe') {
     ctx.rotate(.55*Math.cos(cycle*6))
     poly([-5,-5,9,-7,14,2,9,13,2,9,-6,10],'#98eddb')
@@ -339,21 +339,16 @@ function trolley(s) {
   const driver=evacuation(s)?null:employee(s,2)
   const handoff=driver?c.handoff||0:0
   const action=c.stopped?'wait':c.next?'push':handoff?'pack':'idle'
-  if(driver&&!(action==='idle'&&driver.pastime)) {
+  const away=!!c.away
+  const sign=away?-1:1
+  const a=(sign+c.heading)/2,b=(sign-c.heading)/2
+  const driverPose=()=>{
+    if(!driver||action==='idle'&&driver.pastime) return
     const reach=Math.sin(handoff*Math.PI*2)**2
-    person(driver.look,x-c.heading*.57,y+c.heading*.57,motionTime(s),c.heading,action,c.distance*5.6,reach,0,0,year(s)>=1985,null,false,false,workerAir(s,driver))
+    person(driver.look,x-a*.82,y-b*.82,motionTime(s),c.heading,action,c.distance*5.6,reach,0,0,year(s)>=1985,null,away,false,workerAir(s,driver))
   }
-  at(x,y,0,() => {
-    ctx.scale(c.heading,1)
-    for(const u of [-14,12]) {
-      dot(u,-3,4,'#364053')
-      dot(u,-3,1.5,'#efe8c1',null)
-      const spin=c.distance*9*c.heading
-      dot(u+2.5*Math.cos(spin),-3+2.5*Math.sin(spin),.85,'#d7c58e',null)
-    }
-    limb([-22,-7,-24,-27,-29,-29],'#b4d2d2',2)
-    rect(-22,-12,44,6,'#da9e48',ink,1.4,2)
-  })
+  if(!away) driverPose()
+  partsCart({face:c.heading,distance:c.distance},null,x,y,away)
   const large=s.product>=classicCount
   for(let i=0;i<c.load;i++) {
     let u=x,v=y,z=.29+i*(large?.09:.073),f=0
@@ -369,10 +364,11 @@ function trolley(s) {
     if(large) componentTray(s.product,u,v,z)
     else {
       const offset=.12*(1-f)
-      tin(u-offset,v+offset,z,false,9)
-      tin(u+offset,v-offset,z+.061*f,false,9)
+      blankPair(s.product,u-offset,v+offset,z,9)
+      blankPair(s.product,u+offset,v-offset,z+.061*f,9)
     }
   }
+  if(away) driverPose()
 }
 
 // Wrap at word boundaries, or between characters for Japanese and Chinese.

@@ -72,7 +72,7 @@ function pressBody() {
 }
 
 function drawPress(p,t,vent=true,period=1950,product=0) {
-  const blank=(x,y,z,r)=>product>=classicCount?componentTray(product,x,y,z):tin(x,y,z,false,r)
+  const blank=(x,y,z,r)=>blankPair(product,x,y,z,r)
   const running=p.state==='Läuft'
   const angle=motionPhase(p.phase)*Math.PI*2
   const down=(1-Math.cos(angle))*.5
@@ -570,7 +570,7 @@ function tooling(p,product,t) {
       rect(-13,-12,28,12,'#63757e',ink,2,2)
       line([-7,-7,7,-7],'#ffe7a4',2)
     } else if(products[product].exhaust) {
-      const color=product===2?'#e3422f':product===3?'#3ca2bf':'#2b906b'
+      const color=product===2?lacquer[1]:product===3?'#3ca2bf':'#2b906b'
       for(const x of [-10,10]) {
         rect(x-7,-23,14,25,color,ink,1.5,2)
         oval(x,-22,7,3,'#ecede2')
