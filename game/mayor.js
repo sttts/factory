@@ -36,13 +36,17 @@ function mayorTerms(s) {
 function nextAudience(mayor) {
   return mayor?.met>=0?mayor.met+3:0
 }
+
 // Older saves report past food gifts in the local paper. The current month hasn't been printed yet.
 function restoreShelter(s) {
   const m=s.mayor
   if(!m||m.met<0||m.shelterLevel!==undefined) return
-  const printed=s.news.filter(issue=>issue.town?.startsWith(shelterStory)).length
+  const printed=s.news.filter(issue=>issue.town?.startsWith(shelterStory))
+  if(printed.length&&m.giving?.shelter===undefined) {
+    rememberContribution(s,'shelter',Math.min(m.met,Math.max(0,printed[0].month-1)))
+  }
   const latest=m.action==='shelter'
-  const gifts=printed+(latest&&(m.met===s.month||!printed)?1:0)
+  const gifts=printed.length+(latest&&(m.met===s.month||!printed.length)?1:0)
   if(gifts) m.shelterLevel=Math.min(shelterProjects.length,gifts)
 }
 function shelterStocked(s) {
@@ -60,7 +64,7 @@ function meetMayor(s,action) {
   const offer=civicActions[action]
   mayor.met=s.month
   mayor.action=action
-  if(offer.donation) rememberContribution(s,action)
+  if(offer.donation) publicDonation(s,action)
   delete mayor.fine
   const place=action==='shelter'?'Tierheim':'Rathaus'
   const level=mayor.shelterLevel||0
@@ -153,7 +157,7 @@ function answerAppeal(s,opened,choice) {
     book(s,-amount,'Rathaus · '+cause.title,'capital',townDesk)
     changeFavor(s,appealFavor)
     if(a.kind!=='election') changeReputation(s,appealReputation)
-    rememberContribution(s,a.kind)
+    publicDonation(s,a.kind)
     m.refusals=0
     a.answer=amount
   }
@@ -164,6 +168,30 @@ function answerAppeal(s,opened,choice) {
 function rememberContribution(s,kind,month=s.month) {
   const record=s.mayor.giving??={}
   record[kind]=month
+}
+
+// The same public record drives street interviews and the extra demand. Campaign funding
+// is remembered but does not advertise our products. Overlapping collections renew the quarter.
+const donationPercent=10
+function donationUntil(s) {
+  const gifts=s.mayor?.giving
+  let until=0
+  if(gifts) for(const cause in gifts) if(cause!=='election') until=Math.max(until,gifts[cause]+3)
+  return until
+}
+
+function publicDonation(s,kind) {
+  const active=donationUntil(s)>s.month
+  rememberContribution(s,kind)
+  if(active||kind==='election') return
+
+  // Keep the accepted quantities, signed prices and sales already made by each workshop.
+  for(const order of s.contracts) {
+    if(order&&!quoteTaken(s,order)) s.contracts[order.product]=localOffer(s,order)
+  }
+  for(const p of allPlants(s)) {
+    if(p.owned&&p.nextSales!=null) p.nextSales+=donationUnits(s,basePlantDemand(s,p))
+  }
 }
 
 function appealMonth(s) {

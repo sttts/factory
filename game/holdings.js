@@ -20,8 +20,12 @@ function plantOutlook(s,p) {
   const site=siteFor(p)
   return site.product===undefined?supplierOutlook(s,site.material):sectorOutlook(s,site.product)
 }
-function plantDemand(s,p) {
+function basePlantDemand(s,p) {
   return Math.ceil(siteFor(p).lot*p.level*s.demand*plantOutlook(s,p))
+}
+function plantDemand(s,p) {
+  const qty=basePlantDemand(s,p)
+  return p.owned?qty+donationUnits(s,qty):qty
 }
 function independentOutput(s,p) {
   const {lot,product}=siteFor(p)

@@ -69,6 +69,7 @@ test('old gifts are recovered once from the archive and the unprinted month',()=
     let s=startShift()
     function legacy() {
       delete s.mayor.shelterLevel
+      delete s.mayor.giving
       s=deserialize(serialize(s))
       return s.mayor.shelterLevel
     }
@@ -84,9 +85,9 @@ test('old gifts are recovered once from the archive and the unprinted month',()=
     publish(s)
     s.month=6
     meetMayor(s,'donate')
-    ;[paid,printed,both,legacy(),deserialize(serialize(s)).mayor.shelterLevel]
+    ;[paid,printed,both,legacy(),deserialize(serialize(s)).mayor.shelterLevel,s.mayor.giving.shelter]
   `)
-  assert.deepEqual([...result],[1,1,2,2,2])
+  assert.deepEqual([...result],[1,1,2,2,2,3])
   for(const level of [0,-1,1.5,5,'2']) {
     assert.throws(()=>model(`
       const s=startShift()

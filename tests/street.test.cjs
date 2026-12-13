@@ -101,6 +101,76 @@ test('a public donation is remembered after later visits and the end of an appea
   assert.deepEqual([...results],['none','none','donate','shelter','pond','school','road','election','none'])
 })
 
+test('a public donation increases sales enquiries but leaves signed orders and other firms alone',()=>{
+  const results=run(`
+    let s=startShift()
+    s.skills.push(1)
+    s.money=1000
+    const signed=s.contracts[1]
+    selectOrder(s,signed)
+    const q=s.contracts[0],locked=s.contracts[2],seed=s.seed
+    const other=plantAt(s,5),own=plantAt(s,4)
+    own.owned=true
+    const rival=plantDemand(s,other),base=plantDemand(s,own)
+    own.nextSales=base-3
+    if(!meetMayor(s,'shelter')) throw Error('donation')
+    const o=s.contracts[0],bonus=donationUnits(s,base)
+    if(s.seed!==seed||s.contracts[2]!==locked||plantDemand(s,other)!==rival) throw Error('global effect')
+    if(s.contracts[1]!==signed||s.orderQueue[0].qty!==signed.qty||!quoteTaken(s,signed)) throw Error('changed queue')
+    if(plantDemand(s,own)!==base+bonus||own.nextSales!==base-3+bonus) throw Error('branch sales')
+    if(o.qty<=q.qty||o.price!==q.price||o.name!==q.name||o.due<q.due||o.extraDemand!==o.qty-q.qty) throw Error('quote')
+    s.month=1
+    openAppeal(s,'school')
+    if(!answerAppeal(s,1,'give')||s.contracts[0]!==o||own.nextSales!==base-3+bonus) throw Error('stacked')
+    s.month=3
+    refreshMarket(s)
+    const renewed=s.contracts[0].extraDemand>0
+    s.month=4
+    refreshMarket(s)
+    ;[s.network.reputation,donationUntil(s),renewed,!s.contracts[0].extraDemand]
+  `)
+  assert.deepEqual([...results],[43,4,true,true])
+})
+
+test('the same donation draws new buyers and raises demand without fabricating a single vote or sale',()=>{
+  const result=run(`
+    let s=startShift()
+    const people=Array.from({length:100},(_,voice)=>({voice,key:voice}))
+    const answers=()=>people.map(p=>streetOpinion(s,p,0,'goods'))
+    recordSales(s,0,6)
+    s.prices[0]=products[0].price*.8
+    const before=answers()
+    const shopper=people[before.findIndex(a=>a.line==='unseen')]
+    askResident(s,{id:0,person:shopper},'goods')
+    meetMayor(s,'shelter')
+    const {qty,extraDemand}=s.contracts[0]
+    s=deserialize(serialize(s))
+    const after=answers()
+    if(s.contracts[0].qty!==qty||!extraDemand||s.streetPoll[0].goods.yes) throw Error('changed history')
+    const topic=t=>streetOpinion(s,shopper,0,t).line
+    const extra=after.filter(a=>a.yes).length-before.filter(a=>a.yes).length
+    const purchase=topic('goods')
+    askResident(s,{id:0,person:shopper},'goods')
+    s.prices[0]=products[0].price*2
+    const price=topic('goods')
+    s.prices[0]=products[0].price*.8
+    s.month=3
+    ;[extra,purchase,price,topic('goods'),topic('town'),s.streetPoll.length,s.streetPoll[0].goods.yes,marketShare(s,0).own]
+  `)
+  assert.deepEqual([...result],[10,'support','price','unseen','shelter',1,true,6])
+})
+
+test('private gifts and campaign contributions do not advertise the company’s products',()=>{
+  const results=run(`
+    const s=startShift(),order=s.contracts[0]
+    meetMayor(s,'gift')
+    openAppeal(s,'election')
+    answerAppeal(s,s.month,'give')
+    ;[donationUntil(s),s.network.reputation,s.contracts[0]===order]
+  `)
+  assert.deepEqual([...results],[0,40,true])
+})
+
 test('reputation, sales, price and the canal change answers without changing market share or cash',()=>{
   const results=run(`
     const s=startShift(),money=s.money,seed=s.seed

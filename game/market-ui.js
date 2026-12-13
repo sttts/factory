@@ -53,7 +53,7 @@ function boardMatches(s,id,match) {
 
 // Keep the order stable within a month while updating live costs on the visible page.
 function boardRanking(s,b) {
-  const key=JSON.stringify([s.month,s.skills,language,b.sort,b.direction,b.sector,b.filter,b.query])
+  const key=JSON.stringify([s.month,s.skills,donationUntil(s),language,b.sort,b.direction,b.sector,b.filter,b.query])
   if(b.ranking?.key===key) return b.ranking
   const match=b.query.trim()?productMatcher(b.query):null
   const counts={all:0,now:0,ready:0,future:0}
@@ -171,7 +171,7 @@ function boardDetails(s,item) {
   if(quote) {
     const {job,estimate,profit,margin}=quote
     const share=marketShare(s,id)
-    numbers='<div class="goods-quote">'+row(job.name,job.qty+' × '+unitMark(job.price))+
+    numbers='<div class="goods-quote">'+row(job.name,job.qty+' × '+unitMark(job.price))+donationUnitsRow(job)+
       row('Ausgaben je Stück',unitMark((estimate.income-estimate.net)/job.qty))+
       (estimate.plan.penalty?row('Verzugsabzug',flowAmount(-estimate.plan.penalty/job.qty,true)):'')+
       row('Marge je Stück','<span class="'+flowSign(profit)+'">'+flowAmount(profit,true)+' · '+margin+' %</span>')+

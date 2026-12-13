@@ -130,10 +130,13 @@ function priceTrend(s,id) {
   const previous=s.sales[1]?.prices[id]??s.prices[id]
   return previous===s.prices[id]?'→':previous>s.prices[id]?'↘':'↗'
 }
+function donationUnitsRow(job) {
+  return Number.isSafeInteger(job.extraDemand)?row('Nachfrage durch Spenden','+'+job.extraDemand+' Stück'):''
+}
 function productMargin(s,id) {
   const {job,estimate:e,profit,margin}=marketQuote(s,id)
   return '<div class="catalogSheet"><strong>Auftragskalkulation · Schätzung</strong>'+
-    industryIndex(sectorOutlook(s,id))+row('Nachfrage',job.qty+' Stück')+
+    industryIndex(sectorOutlook(s,id))+row('Nachfrage',job.qty+' Stück')+donationUnitsRow(job)+
     row('Verkaufspreis',unitMark(job.price)+' '+priceTrend(s,id))+
     '<details data-fold="margin"><summary><span class="margin '+(profit<0?'negative':'')+'">'+
     row('Marge',unitMark(profit)+' · '+margin+' %')+'</span></summary>'+
@@ -238,7 +241,7 @@ function orderDates(s,o,e) {
   const extended=o.spot||bindingOrder(o)||o.extended?null:settlement(s,extendedOrder(o),plan.load)
   const day=d=>dateAt(Math.floor(d/MONTH))+' · Tag '+(1+Math.floor(d%MONTH))
   const load=plan.range?plan.range.map(day).join(' – '):day(plan.load)
-  return (plan.issue?row('Termin offen',plan.issue):
+  return donationUnitsRow(o)+(plan.issue?row('Termin offen',plan.issue):
     row('Produktionsbeginn',day(plan.start))+row('Fertigstellung',day(plan.finish))+
     row('Verladung',load)+row('Zahlungseingang',o.spot?day(plan.load):dateAt(plan.payment)))+
     (o.spot?'':row('Lieferfrist',dateAt(o.due)))+

@@ -5,6 +5,7 @@ Rathaus|Town hall|Mairie|Municipio|Ayuntamiento|市役所|市政厅
 Bürgermeister Bruno Stempel|Mayor Bruno Stempel|Maire Bruno Stempel|Sindaco Bruno Stempel|Alcalde Bruno Stempel|ブルーノ・シュテンペル市長|布鲁诺·施滕佩尔市长
 Tierheim|Animal shelter|Refuge animalier|Rifugio per animali|Refugio de animales|動物保護施設|动物收容所
 Tierheim zeigen|Show shelter|Voir le refuge|Mostra rifugio|Ver refugio|保護施設を表示|查看收容所
+Nachfrage durch Spenden|Demand from donations|Demande liée aux dons|Domanda dalle donazioni|Demanda por donaciones|寄付による需要増|捐赠带来的需求
 Nächste Spende|Next donation|Prochain don|Prossima donazione|Próxima donación|次の寄付|下次捐赠
 Katzenwintergarten|Cat conservatory|Véranda des chats|Veranda dei gatti|Invernadero para gatos|猫のサンルーム|猫咪阳光房
 Tierarztpraxis|Veterinary clinic|Cabinet vétérinaire|Ambulatorio veterinario|Clínica veterinaria|動物病院|兽医诊所

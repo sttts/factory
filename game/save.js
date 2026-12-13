@@ -235,6 +235,9 @@ function validateState(s,fail) {
     if(n.idea!=null&&n.idea!==-1&&!product(n.idea)) fail()
   }
   for(const o of [s.job,s.purchase,...s.contracts]) if(o&&!product(o.product)) fail()
+  for(const o of s.contracts) {
+    if(o?.extraDemand!==undefined&&(!Number.isSafeInteger(o.extraDemand)||o.extraDemand<1||o.extraDemand>=o.qty)) fail()
+  }
   s.fittings??=originalFurniture()
   if(Array.isArray(s.fittings)&&s.fittings.length===5) s.fittings.push(...originalFurniture().slice(5))
   const extra=count(s,'buffer')*rackSize

@@ -57,7 +57,8 @@ function streetResult(s,id) {
   if(!rows.length) return id===s.product?'<small><b>Straßenumfrage</b> · <span>Klicke auf einen Passanten, ein Fahrrad oder ein Auto.</span></small>':''
   return '<section class="street-report"><b>Straßenumfrage</b> · <span>'+products[id].name+'</span>'+
     rows.map(({topic,count,yes})=>row(streetQuestions[topic][1],yes+' / '+count)).join('')+
-    '<small>Ja-Stimmen pro Frage · Letzte 12 Monate · Bis zu 48 Interviews</small></section>'
+    '<small>Ja-Stimmen pro Frage · Letzte 12 Monate · Bis zu 48 Interviews</small>'+
+    (s.skills.includes(id)?localDemandRow(s):'')+'</section>'
 }
 
 function streetPanel(s,win) {

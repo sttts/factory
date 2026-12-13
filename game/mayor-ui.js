@@ -60,7 +60,7 @@ function appealPanel(s,m) {
   const deadline=result?'':row('Frist bis '+dateAt(due-1),gap?'Fehlbetrag · '+mark(gap):'Finanziert')
   const offer=button('Spenden · '+mark(cause.cost),'appealGive:'+a.opened,s.money<cause.cost)
   const cover=gap>cause.cost?button('Fehlbetrag übernehmen · '+mark(gap),'appealCover:'+a.opened,s.money<gap):''
-  const reward='Sympathie · +'+appealFavor+(a.kind==='election'?'':' · Firmenruf · +'+appealReputation)
+  const reward='Sympathie · +'+appealFavor+(a.kind==='election'?'':' · Firmenruf · +'+appealReputation+' · Nachfrage · +'+donationPercent+' %')
   const choice=a.answer?'':'<small>'+reward+'<br>Absage oder keine Antwort · Sympathie · −'+appealPenalty(m)+'</small>'+
     group(offer,button('Absagen','appealNo:'+a.opened),cover)+(s.money<cause.cost?'<small>Geld fehlt</small>':'')
   return '<div class="town-docket appeal">'+row(cause.title,mark(raised)+' / '+mark(target))+
@@ -70,6 +70,10 @@ function appealPanel(s,m) {
     (result?paragraph(gap?cause.failure:cause.success):'<small>Bei Erfolg · '+cause.success+'</small>')+'</div>'+effects+group(pond)
 }
 
+function localDemandRow(s) {
+  const until=donationUntil(s)
+  return until>s.month?row('Nachfrage durch Spenden','+'+donationPercent+' % · Bis '+dateAt(until-1)):''
+}
 function mayorPanel(s) {
   const m=s.mayor||newMayor(),{standing,mood,deadline,build}=mayorMood(s)
   const {risk,fine}=mayorTerms(s)
@@ -78,7 +82,8 @@ function mayorPanel(s) {
   const offer=key=>{
     const a=civicActions[key]
     return button(a.name+' · '+mark(a.cost)+'<small>Sympathie · +'+a.favor+'</small>'+
-      (a.reputation?'<small>Firmenruf · +'+a.reputation+'</small>':''),'civic:'+key,!canMeetMayor(s,key))
+      (a.reputation?'<small>Firmenruf · +'+a.reputation+'</small>':'')+
+      (a.donation?'<small>Nachfrage · +'+donationPercent+' %</small>':''),'civic:'+key,!canMeetMayor(s,key))
   }
   const hearing=next>s.month?row('Nächste Sprechstunde',dateAt(next)):
     '<div class="visit-contacts">'+offer('gift')+offer('donate')+'</div>'+
@@ -93,7 +98,7 @@ function mayorPanel(s) {
     (next>s.month?'':offer('shelter'))+'</div>'+
     (shelterStocked(s)?row('Futter reicht bis',dateAt(next-1)):'')+
     (next<=s.month&&s.money<civicActions.shelter.cost?'<small>Geld fehlt</small>':'')+'</div>'+
-    appealPanel(s,m)+
+    localDemandRow(s)+appealPanel(s,m)+
     (m.action==='caught'&&m.met===s.month?'<div class="probation">'+row('Bestechung aufgeflogen',mark(-m.fine))+'</div>':'')+
     '<div class="civic-ratings">'+row('Sympathie',m.favor+' / 100')+meter(m.favor)+
     row('Firmenruf',s.network.reputation+' / 100')+meter(s.network.reputation)+'</div>'+

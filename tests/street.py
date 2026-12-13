@@ -94,6 +94,7 @@ def check(engine, touch=False):
                 assert js("meetMayor(state,'donate')")
                 panel.locator('[data-action="askStreet:town"]').click()
                 assert 'Feuerwehr' in panel.locator('blockquote').inner_text()
+                assert 'Nachfrage durch Spenden' in panel.locator('.street-report').inner_text()
                 if '--capture' in sys.argv and not touch:
                     page.mouse.move(150, 200)
                     page.screenshot(path='/private/tmp/factory-ped-survey.png')

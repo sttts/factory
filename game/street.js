@@ -35,7 +35,9 @@ function streetOpinion(s,person,id,topic) {
   const {voice}=person,kind=streetMemory(s,person)
   if(topic==='town') return {yes:!!kind,line:kind||'none',variant:voice%3}
   const share=marketShare(s,id)
-  const seen=share.own>0&&voice%100<Math.min(96,20+(share.percent||0)*1.3+Math.log2(share.own)*3)
+  const reach=share.own?Math.min(96,20+(share.percent||0)*1.3+Math.log2(share.own)*3):0
+  const seen=voice%100<reach
+  const supporter=!seen&&share.own>0&&donationUntil(s)>s.month&&voice%100<reach+donationPercent
   const reputation=s.network.reputation
   const variant=Math.floor(voice/100)%3
   if(topic==='brand') {
@@ -45,8 +47,9 @@ function streetOpinion(s,person,id,topic) {
     return {yes:!!knows,line,variant}
   }
   const expensive=s.prices[id]>products[id].price*(.93+(voice%24)/100)
-  const line=!share.own?'missing':!seen?'unseen':expensive?'price':reputation<30?'doubt':'buy'
-  return {yes:line==='buy',line,variant}
+  const line=!share.own?'missing':!seen&&!supporter?'unseen':expensive?'price':
+    reputation<30?'doubt':supporter?'support':'buy'
+  return {yes:line==='buy'||line==='support',line,variant}
 }
 
 const pollTopics=['brand','goods','town']

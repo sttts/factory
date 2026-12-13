@@ -177,6 +177,20 @@ function wealth(s) {
 function contractMonths(qty,product) {
   return Math.ceil(qty*cycleTime(product)/20)+2
 }
+
+// A larger request comes with the normal lead time for the lot. The market price stays put.
+function donationUnits(s,qty) {
+  return qty>0&&donationUntil(s)>s.month?Math.max(1,Math.round(qty*donationPercent/100)):0
+}
+function localOffer(s,order) {
+  if(order.extraDemand||!s.skills.includes(order.product)) return order
+  const extraDemand=donationUnits(s,order.qty)
+  if(!extraDemand) return order
+  const qty=order.qty+extraDemand
+  const due=Math.max(order.due,s.month+contractMonths(qty,order.product))
+  return {...order,qty,due,extraDemand}
+}
+
 function refreshMarket(s) {
   s.trend=.25*Math.sin(s.month/8)+.12*Math.cos(s.month/3)
   s.demand=(1+s.trend)*(s.crisis>0?.56:1)
@@ -196,8 +210,8 @@ function refreshMarket(s) {
   s.contracts=products.map((p,i)=>{
     let qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
     if(priceRing(s,i)) qty=Math.max(1,Math.floor(qty*.8))
-    return {name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price:Math.round(s.prices[i]*115)/100,
-      qty,product:i,due:s.month+contractMonths(qty,i)}
+    return localOffer(s,{name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price:Math.round(s.prices[i]*115)/100,
+      qty,product:i,due:s.month+contractMonths(qty,i)})
   })
   s.sales.unshift({month:s.month,prices:[...s.prices],costs:[...s.materials]})
   if (s.sales.length>12) s.sales.pop()

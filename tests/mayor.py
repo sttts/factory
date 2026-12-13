@@ -89,6 +89,7 @@ def check(engine):
         assert js('state.money') == before-25
         assert js('shelterStocked(state) && state.mayor.favor===12 && state.network.reputation===9')
         assert 'dachshund' in mayor.inner_text()
+        assert 'Demand from donations' in mayor.inner_text() and '+10 %' in mayor.inner_text()
         assert not mayor.locator('[data-action="civic:shelter"]').count()
         assert js("saveLocal('resume')!==false")
         page.reload(timeout=30000)
@@ -118,6 +119,12 @@ def check(engine):
             const top=iso(shelterDoor[0],shelterDoor[1]-1.26,8.15)[1]
             return visible&&camera.y+top*camera.scale>=0&&layers.pixels<=layers.limit
         }""")
+        # The market reports real extra units for the player's goods, even on a narrow phone.
+        page.locator('header [data-panel=market]').click()
+        click('boardPick:0')
+        actual = page.locator('#win-market .goods-quote').inner_text()
+        extra = js('state.contracts[0].extraDemand')
+        assert extra > 0 and 'Demand from donations' in actual and f'+{extra}' in actual, actual
         assert not errors, errors[:2]
         print(engine.name, 'mayor OK')
 

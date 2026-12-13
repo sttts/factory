@@ -199,7 +199,7 @@ function marketPanel(s) {
       (s.purchase.arrives<=s.time?link('Anlieferung prüfen','crew'):''):
     group(...purchaseLots(limit).map(n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n,n>limit))))+
     group(button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy'),link('Lager','storage'))+
-    '<hr>'+row('Nachfrage',Math.round(s.demand*100)+' %')+row('Tagespreis',unitMark(s.prices[i]))+
+    '<hr>'+row('Nachfrage',Math.round(s.demand*100)+' %')+localDemandRow(s)+row('Tagespreis',unitMark(s.prices[i]))+
     priceChart(s,i)+link('Auftragsbuch','order')
 }
 
