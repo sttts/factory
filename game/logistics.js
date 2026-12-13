@@ -27,11 +27,15 @@ function receivingBay(dock,s) {
   return s?.eastGate?[14.24,-3.42,1.3]:[-3.48,8.7,1.3]
 }
 function eastLane(x,y) {return x>=13&&x<16&&y>=-17&&y< -1}
-const eastStorageRows=[-5,-3,-1]
-function stockSquare(s,x,y) {
-  return s.eastGate?x===12&&eastStorageRows.includes(y):x>=-2&&x<0&&y>=6&&y<10
+
+// The original east yard stacks pairs of pallets between two working aisles.
+function stockArea(s) {return s.fittings[7]}
+function stockPoint(s) {return stockArea(s).access||(s.eastGate?[12,-4]:[1,9])}
+function stockDrop(s) {return stockArea(s).drop||(s.eastGate?[12,-4]:[-1,10])}
+function stockPallet(o,i) {
+  if(o.w===1) return [o.x+.5,o.y+.5+2*(i%3),i>=3?.98:0]
+  return [o.x+.5+Math.floor(i/o.d),o.y+o.d-.5-i%o.d,0]
 }
-function stockPoint(s) {return s.eastGate?[12,-4]:[1,9]}
 
 // The street and the renderer must agree on the trucks' positions, including reversing at the dock.
 function receivingPosition(s) {
@@ -103,7 +107,7 @@ function receiveBlanks(s,p) {
 }
 
 function receivingGoal(s) {
-  if(s.receipt) return [...(s.eastGate?stockPoint(s):[-1,10]),'Material einlagern','unload','material']
+  if(s.receipt) return [...stockDrop(s),'Material einlagern','unload','material']
   if(s.purchase?.dock!=null) return [s.purchase.dock,11,'Lkw an der Rampe annehmen','receive']
   return [...stationPoint(s,8),s.purchase?'Lieferschein prüfen':'Wareneingang prüfen','receive']
 }
@@ -130,9 +134,10 @@ function handovers(s) {
     s.feeder={product:s.product,qty:0}
     s.restock=false
   }
-  if(atWork(employee(s,8),'unload')) s.receipt=null
+  const open=!(stockArea(s).buildUntil>s.time)
+  if(open&&atWork(employee(s,8),'unload')) s.receipt=null
   const warehouse=employee(s,5)
-  if(atWork(warehouse,'fetch')) s.restock=true
+  if(open&&atWork(warehouse,'fetch')) s.restock=true
   if(atWork(warehouse,'supply')&&s.restock) {
     s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(s.feeder.qty,feederTarget(s)),s.feeder.qty+24)
     s.restock=false

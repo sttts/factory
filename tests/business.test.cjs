@@ -88,6 +88,41 @@ test('auction extensions, counteroffers and appointments keep their own targets 
   assert.deepEqual([...result],['land',100,40,true,'plant',1,2,'Gegenangebot',null,true,'visit',9.75,null,true,12.75])
 })
 
+test('decisions precede timed work, with open offers last and a single card for the pond',()=>{
+  const result=model(`
+    const s=startShift()
+    s.money=1000
+    s.month=8
+    s.time=MONTH*8+1
+    s.network.holiday='verpasst'
+    s.accounts.push({month:9,since:s.time,amount:50})
+    openAppeal(s,'pond')
+    bidForLand(s,100)
+    bidForPlant(s,1,100)
+    beginVisit(s,2,'sell')
+    s.debt=20
+    s.time+=3
+    advanceAuction(s)
+    advanceVisits(s,3)
+    const before=businessItems(s).map(i=>i.key).join(',')
+    answerAppeal(s,8,'give')
+    const first=pondDeal(s)
+    answerAppeal(s,8,'give',20)
+    const after=businessItems(s)
+    if(after.filter(i=>i.key==='pond').length!==1) throw Error('Duplicate card')
+    const work=pondDeal(s)
+    s.time+=aerationDays
+    checkPond(s)
+    const done=pondDeal(s)
+    s.time+=4
+    ;[before,first.left,first.detail,first.progress,after.map(i=>i.key).join(','),work.left,work.atPond,done.ready,!pondDeal(s)]
+  `)
+  assert.deepEqual([...result],[
+    'order,purchase,lab,auction,pond,plant:1,visit,cash,credit,offers,tender',112,'Fehlbetrag · 20 M',5/6,
+    'order,purchase,lab,auction,plant:1,visit,pond,cash,credit,offers,tender',20,true,true,true
+  ])
+})
+
 test('cargo clocks track individual routes and drop off after delivery, including rail unloading',()=>{
   const result=model(`
     const s=startShift()

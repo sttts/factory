@@ -156,14 +156,18 @@ def check(engine):
             assert js('[games.open,menuClicks]') == [False, 2]
             assert js('[camera.u,camera.v,camera.zoom]') == before
 
-        # Wait for the quote to fold and hit-test the bench against the current canvas layout.
-        def tap_bench():
+        # Wait for the quote to fold and hit-test against the current canvas layout.
+        def part_position(x, y, z):
             page.wait_for_function('!sceneDirty')
-            pos = js("""()=>{
-                const [u,v]=iso(8,5.5,.75)
+            pos = js("""([x,y,z])=>{
+                const [u,v]=iso(x,y,z)
                 return {x:camera.x+u*camera.scale,y:camera.y+v*camera.scale}
-            }""")
+            }""", [x, y, z])
             assert js("({x,y})=>document.elementFromPoint(x,y+world.getBoundingClientRect().top)===world", pos)
+            return pos
+
+        def tap_bench():
+            pos = part_position(8, 5.5, .75)
             assert js("!building && !drag && !pinch && !fingers.size && floorPlan.mode==='select'")
             page.locator('#world').tap(position=pos)
             assert not errors, errors[:2]
@@ -227,6 +231,20 @@ def check(engine):
         tap('#cancelBuild')
         tap('[data-edit=discard]')
         assert js('!floorPlan && !state.remodel')
+
+        # The estimate must leave the receiving handle reachable until a destination is chosen.
+        origin = js('[camera.u,camera.v,camera.zoom]')
+        js('focusMap(...iso(-1,8.5,.4),1.65,false)')
+        tap('#planToggle')
+
+        page.locator('#world').tap(position=part_position(-.5, 8.5, .35))
+        assert js('floorPlan.folded && floorPlan.selection===stockArea(worksite())')
+        tap('#moveHandle')
+        page.locator('#world').tap(position=part_position(-1.5, 10.5, 0))
+        assert js('!floorPlan.folded && stockArea(worksite()).y===10 && !floorPlan.result.issue')
+        tap('[data-edit=discard]')
+        assert js('stockArea(state).y===7 && !floorPlan')
+        js('([u,v,zoom])=>focusMap(u,v,zoom,false)', origin)
 
         tap('header [data-panel=lab]')
         assert js("""()=>{

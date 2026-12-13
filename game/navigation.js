@@ -27,7 +27,9 @@ function mapOf(s) {
   for(const p of s.presses) block(p.x,p.y,2,2)
   for(const o of s.fittings) {
     if(o.type==='office') block(o.x+officePlan.flight,o.y+1,1,officePlan.depth-1)
-    else block(o.x,o.y,o.w,o.d)
+    else if(o.type==='receiving'&&o.w===1) {
+      for(let i=0;i<3;i++) block(o.x,o.y+2*i,1,1)
+    } else block(o.x,o.y,o.w,o.d)
   }
   block(9,10,1,1)
   block(...trolleyStand,1,1)
@@ -45,9 +47,6 @@ function mapOf(s) {
   if(motorCourt) block(13,0,2,3)
   if(s.incident?.kind==='Wasserschaden') block(4,7,1,2)
   block(2,10,2,4)
-  if(s.eastGate) {
-    for(const y of eastStorageRows) block(12,y,1,1)
-  } else block(-2,6,2,4)
   block(-5,6,1,4)
   for(const k of [...originalTrunks,...(s.trunks||[])]) if(!s.felled?.includes(k)) costs[k]=0
   for(const o of s.objects) {

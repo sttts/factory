@@ -279,11 +279,89 @@ function pondSkater(t,redCoat) {
   })
 }
 
+// A brass nozzle on a striped float, fed from the pump at the end of the pier.
+function pondAerator(t) {
+  pondRipple(0,1,t*.74,37)
+  local(0,Math.sin(t*4)*1.3,()=>{
+    oval(0,4,19,7,'#112e4561',null)
+    oval(0,0,17,7,gradient(0,-6,0,7,'#ffe97f','#ff6b20','#ad3921'))
+    oval(0,-3,16,6,'#ffb835',ink,1.3)
+    for(const k of [-1,1]) {
+      line([k*10,-6,k*13,-2,k*13,2],'#fff4cd',3)
+      dot(k*6,-1,1,ink,null)
+    }
+    oval(0,-4,9,4,'#224c5c')
+    rect(-4,-13,8,10,gradient(-4,0,4,0,'#a85b25','#ffef9f','#ba7138'),ink,1.25,2)
+    oval(0,-13,6,2.4,'#ffde87',ink,1.1)
+
+    // Each droplet follows the same arc as the jet below it.
+    const jets=reducedDetail()?4:10
+    for(let i=0;i<jets;i++) {
+      const side=i%2?1:-1,r=side*(15+13*Math.sin(i*2.7+t*.7))
+      const h=21+5*Math.sin(i*5+t*4),u=(t*1.35+i*.21)%1
+      const y=f=>-13+13*f-4*h*f*(1-f)
+      line([0,-13,r*.12,y(.12),r*.24,y(.24)],i%3?'#98eff5':'#fff',1.8)
+      dot(u*r,y(u),1.6,'#fbfff7','#49c0d0',.6)
+      if(u>.84) oval(r,1,5*(u-.8)*6,1.4,null,'#fffada',1.2)
+    }
+  })
+}
+
+// Two lengths of weighted hose run back to the mechanic and the inspector on the jetty.
+function pondCrew(t) {
+  for(const [x,y] of [[-66,-36],[31,22]]) {
+    const hose='M92 -38 Q67 -12 '+x+' '+y
+    coachwork(hose,null,'#123e4bc4',4.6)
+    coachwork(hose,null,'#4e8d8c',1.55)
+    local(x,y,()=>pondAerator(t+x+100))
+  }
+  local(156,-67,()=>{
+    person(8,0,-.32,t,-1,'notes',0,0,.25,1)
+    person(6,0,.7,t,-1,'repair',0,.5+.48*Math.sin(t*5),.25,2,true)
+    at(0,1.53,.25,()=>{
+      oval(1,1,17,6,'#553b295e',null)
+      limb([-11,-1,-11,-13,-6,-17,9,-17,13,-13,13,0],'#dca437',2.4)
+      oval(3,-7,11,8,gradient(0,-16,0,1,'#aedfcc','#397069'))
+      dot(-6,-6,6,'#ca4d29')
+      dot(-6,-6,2.4,'#ffda79',ink,1)
+      for(let i=0;i<3;i++) line([3+i*2,-10,3+i*2,-4],ink,1.2)
+    })
+  })
+}
+
+// Reuse the silhouette and spray on the business strip at icon scale.
+function pondIcon() {
+  const icon=document.createElement('canvas'),original=ctx
+  icon.width=93
+  icon.height=81
+  setup(icon.getContext('2d'))
+  try {
+    local(46,57,()=>{
+      ctx.scale(.19,.19)
+      coachwork(pondEdge,gradient(0,-88,0,90,'#16718d','#85dfc7'),ink,9)
+      ctx.scale(7,7)
+      pondAerator(.35)
+    })
+  } finally {setup(original)}
+  return icon
+}
+
 function drawBathingPond(s,x,y,t,sky,enqueue) {
   const winter=sky.season===0,closed=s.mayor?.pondUntil>s.month
-  if(!building) hitBox('mayor',x,y,-1.55,330,146,closed?'Teich gesperrt':winter?'Eisbahn':'Badeteich','Rathaus')
+  const cleaning=closed&&s.mayor.appeal?.aeration!==undefined
+  const progress=cleaning?pondProgress(s):0
+  const title=cleaning?'Teichsanierung · '+Math.floor(progress*100)+' %':closed?'Teich gesperrt':winter?'Eisbahn':'Badeteich'
+  if(!building) hitBox('mayor',x,y,-1.55,330,146,title,'Rathaus')
   at(x,y,0,()=>{
-    cached('pond-'+winter+'-'+closed,-245,-128,490,253,()=>pondShallows(winter,closed),2)
+    // Blend two cached shores. Never create a new bitmap per percentage point.
+    const shore=dirty=>cached('pond-'+winter+'-'+dirty,-245,-128,490,253,()=>pondShallows(winter,dirty),2)
+    shore(closed)
+    if(cleaning) {
+      ctx.save()
+      ctx.globalAlpha*=progress
+      shore(false)
+      ctx.restore()
+    }
     if(winter||reducedDetail()) return
     for(let i=0;i<41;i++) {
       const a=i*13.7+t*.96,r=Math.sqrt(i/41)
@@ -297,7 +375,9 @@ function drawBathingPond(s,x,y,t,sky,enqueue) {
   const day=sky.night<.43&&sky.shower<.55
   if(closed) {
     enqueue(x+y-3.1,()=>harborWarning(x-3.3,y+.38,'mayor'))
+    if(cleaning) enqueue(x+y+.6,()=>at(x,y,0,()=>pondCrew(t)))
     if(!winter) for(const i of [1,2,4,5,7]) {
+      if(progress>=i/8) continue
       const a=x+Math.sin(i*3.6)*1.46,b=y+Math.cos(i*3.6)*1.72
       enqueue(a+b,()=>floatingDebris(s,a,b,i,'mayor'))
     }

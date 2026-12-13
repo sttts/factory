@@ -12,6 +12,9 @@
   border:0; border-right:1px solid #aa8558; gap:5px; scroll-snap-align:start; container-type:inline-size;
   white-space:nowrap; line-height:1.15;
 }
+#deals [data-deal=lab] { border-right:2px solid #735731 }
+#deals [data-deal=pond][data-tone=soon] { background:linear-gradient(#fff9da,#ffdf94) }
+#deals [data-deal=pond][data-tone=normal] { --bar:#168499; background:linear-gradient(#f4fff4,#b2edeb) }
 #deals button:last-child { border:0 }
 #deals button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
 #deals :is(canvas,svg) { flex:none; width:31px; height:27px }

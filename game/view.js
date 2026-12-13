@@ -500,7 +500,6 @@ function drawYard(s,enqueue,sky,fire) {
     }
   }
 
-  stockPile(s,enqueue,depthAt)
   const {capital,gift,tier}=officeStatus(s)
   yardEdges(s,enqueue,fenceGrade(capital))
   enqueue(hallBack(s)-1,()=>{

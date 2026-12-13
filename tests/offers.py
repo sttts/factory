@@ -58,10 +58,10 @@ def check_deals(page):
     assert js("$('footer').inert")
     page.locator('#win-land [data-action=close]').click()
     assert not js("$('footer').inert")
-    for key in ['production', 'lab', 'purchase', 'order']:
+    for key in ['lab', 'production', 'purchase', 'order']:
         page.locator('#earlierDeals').click()
         page.wait_for_function(in_view, arg=key)
-    for key in ['purchase', 'lab', 'production', 'auction']:
+    for key in ['purchase', 'production', 'lab', 'auction']:
         page.locator('#laterDeals').click()
         page.wait_for_function(in_view, arg=key)
     js("state.time=39;advanceAuction(state);updateUI(true)")

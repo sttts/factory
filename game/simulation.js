@@ -315,6 +315,7 @@ function tick(s, dt = step) {
   finishWork(s)
   if(s.drill&&s.time>=s.drill.until) finishDrill(s)
   if (s.time>=(s.month+1)*MONTH) monthEnd(s)
+  if(s.mayor?.pondUntil) checkPond(s)
   if (s.incident&&s.incident.until<=s.time) {
     s.incident=null
     s.revision++

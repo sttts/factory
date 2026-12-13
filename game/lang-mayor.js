@@ -80,6 +80,16 @@ Ihr Beitrag ist angekommen. Ich streiche Sie von der Liste der Leute, die ich no
 Schon wieder eine Lücke auf meiner Liste. Ich merke mir, wer hilft.|Another blank on my list. I remember who helps.|Encore un blanc sur ma liste. Je retiens qui nous aide.|Un altro vuoto sulla mia lista. Mi ricordo di chi aiuta.|Otro hueco en mi lista. Recuerdo quién ayuda.|また名簿に空欄です。協力者のことは覚えておきますよ。|名单上又空了一栏。我会记住谁出了力。
 Teich zeigen|Show pond|Voir l’étang|Mostra laghetto|Ver estanque|池を表示|查看池塘
 Teich gesperrt|Pond closed|Étang fermé|Laghetto chiuso|Estanque cerrado|池は立入禁止|池塘已封闭
+Ihre Spende ist da. Für die Pumpen fehlt noch Geld. Die Karpfen haben leider nur Kleingeld.|Your donation came through. We’re still short on the pumps. The carp could only spare a few pennies.|Votre don est arrivé. Il manque encore de quoi payer les pompes. Les carpes n’avaient que de la monnaie.|La donazione è arrivata. Per le pompe manca ancora qualcosa. Le carpe avevano solo spiccioli.|Hemos recibido su donación. Aún falta dinero para las bombas. Las carpas solo tenían calderilla.|ご寄付、確かに受け取りました。ポンプ代にはまだ足りません。コイたちの寄付は小銭ばかりでして。|捐款收到了。买水泵的钱还没凑够，鲤鱼们只捐了几个钢镚儿。
+Die Pumpen laufen. Der Bademeister steht schon mit der Badehose im Rathaus.|The pumps are running. The lifeguard’s already at town hall in his swimming trunks.|Les pompes tournent. Le maître-nageur est déjà à la mairie en maillot de bain.|Le pompe sono in funzione. Il bagnino è già in municipio in costume da bagno.|Las bombas están en marcha. El socorrista ya se ha presentado en el ayuntamiento en bañador.|ポンプが動き始めました。監視員はもう水着で市役所に来ていますよ。|水泵开动了。救生员已经穿着泳裤来市政厅报到了。
+Der Bademeister ist wieder im Dienst. Die Karpfen übrigens auch.|The lifeguard’s back on duty. So are the carp.|Le maître-nageur a repris son poste. Les carpes aussi.|Il bagnino è tornato in servizio. Anche le carpe.|El socorrista ha vuelto al trabajo. Las carpas también.|監視員が仕事に戻りました。コイたちもです。|救生员复工了。鲤鱼也是。
+Teichsanierung|Pond cleanup|Nettoyage de l’étang|Bonifica del laghetto|Limpieza del estanque|池の浄化|池塘治理
+Belüftung|Aeration|Aération|Ossigenazione|Aireación|曝気|增氧
+Wieder offen|Open again|Rouvert|Riaperto|Abierto de nuevo|遊泳再開|恢复开放
+Dein Beitrag|Your share|Votre don|Il tuo contributo|Tu donación|あなたの寄付額|你的捐款
+Nachspenden|Donate again|Compléter le don|Dona ancora|Donar más|追加で寄付|追加捐款
+Die Sanierung beginnt, sobald das Spendenziel erreicht ist.|Work starts as soon as the donations reach the target.|Les travaux commencent dès que les dons atteignent l’objectif.|I lavori iniziano appena si raggiunge la cifra prevista.|Las obras comenzarán en cuanto se alcance la meta de recaudación.|目標額に達し次第、池の浄化を始めます。|募捐达到目标后，立即开始治理。
+Die Belüfter laufen. Sobald das Wasser klar ist, darf wieder gebadet werden.|The aerators are running. Swimming resumes once the water clears.|Les aérateurs tournent. La baignade reprendra dès que l’eau sera claire.|Gli aeratori sono in funzione. Appena l’acqua sarà limpida si potrà tornare a nuotare.|Los aireadores están en marcha. En cuanto se aclare el agua, se podrá volver a nadar.|曝気装置が稼働中です。水が澄んだらまた泳げます。|增氧机正在运行。等水变清，就能重新下水游泳了。
 Badeteich|Swimming pond|Étang de baignade|Laghetto balneabile|Estanque de baño|水泳池|游泳池塘
 Eisbahn|Ice rink|Patinoire|Pista di pattinaggio|Pista de hielo|スケート場|溜冰场
 Abgesagt|Declined|Refusé|Rifiutato|Rechazado|辞退|已婉拒

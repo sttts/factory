@@ -226,6 +226,86 @@ test('each independent director receives one request and pays out of their own c
   assert.deepEqual([...results],['pond',true,56,42,true,0])
 })
 
+test('pond instalments survive a reload, credit the exact amount and only reward the first receipt',()=>{
+  const results=model(`
+    let s=startShift()
+    s.month=8
+    s.time=8*MONTH+1
+    openAppeal(s,'pond')
+    for(const r of s.mayor.appeal.replies) r.paid=false
+    const initial=s.money,gap=appealBalance(s.mayor.appeal).gap
+    if(!answerAppeal(s,8,'give')) throw Error('first pledge')
+    const until=donationUntil(s)
+    s=deserialize(serialize(s))
+    s.month=9
+    s.time=9*MONTH+1
+    if(answerAppeal(s,8,'give')||answerAppeal(s,8,'decline',20)) throw Error('stale or cancelled receipt')
+    if(!answerAppeal(s,8,'give',20)||answerAppeal(s,8,'give',20)) throw Error('duplicate receipt')
+    s=deserialize(serialize(s))
+    if(s.mayor.appeal.answer!==40||s.mayor.appeal.aeration!==undefined) throw Error('early start')
+    if(answerAppeal(s,8,'cover',20)||!answerAppeal(s,8,'cover',40)) throw Error('remaining balance')
+    if(answerAppeal(s,8,'give',gap)) throw Error('paid twice')
+    const a=s.mayor.appeal
+    if(a.aeration!==s.time||a.answer!==gap||s.money!==initial-gap) throw Error('receipt')
+    s.time+=aerationDays/2
+    s=deserialize(serialize(s))
+    const half=pondProgress(s)
+    s.time+=aerationDays/2
+    checkPond(s)
+    checkPond(s)
+    ;[half,!s.mayor.pondUntil,s.mayor.favor,s.network.reputation,townStatus(s).balance===gap,
+      donationUntil(s)===until,s.messages.filter(m=>m.text===townCauses.pond.success).length]
+  `)
+  assert.deepEqual([...results],[.5,true,56,42,true,true,1])
+})
+
+test('a pond fully funded by neighbours requires no payment or refusal from the player',()=>{
+  const results=model(`
+    let s=startShift()
+    openAppeal(s,'pond')
+    const m=s.mayor,a=m.appeal
+    for(const r of a.replies) r.paid=true
+    startAeration(s)
+    if(collectingDonations(s)||answerAppeal(s,0,'give')) throw Error('unnecessary payment')
+    s.time=2*MONTH
+    s.month=2
+    mayorMonth(s)
+    s=deserialize(serialize(s))
+    ;[s.money,s.mayor.favor,s.mayor.appeal.answer,!s.mayor.pondUntil]
+  `)
+  assert.deepEqual([...results],[200,50,0,true])
+})
+
+test('old funded ponds start at load and a late pledge cannot reopen the pond before the crew is done',()=>{
+  const result=model(`
+    let s=startShift()
+    s.month=9
+    s.time=10*MONTH-1
+    openAppeal(s,'pond')
+    const a=s.mayor.appeal
+    a.opened=8
+    if(!answerAppeal(s,8,'cover')) throw Error('last day')
+    delete a.aeration
+    const balance=s.money
+    s=deserialize(serialize(s))
+    if(s.money!==balance||s.mayor.appeal.aeration!==s.time) throw Error('old receipt')
+    s.time=10*MONTH
+    s.month=10
+    mayorMonth(s)
+    const issue={}
+    appealStory(s,issue)
+    if(!s.mayor.pondUntil||issue.town||answerAppeal(s,8,'cover')) throw Error('premature success')
+    s.time+=aerationDays
+    tick(s)
+    if(s.mayor.pondUntil) throw Error('closed')
+    s.month=11
+    s.time=11*MONTH
+    appealStory(s,issue)
+    issue.town.includes(townCauses.pond.success)
+  `)
+  assert.equal(result,true)
+})
+
 test('the pond closes, contributions survive a reload and the paper records both outcomes',()=>{
   for(const pay of [false,true]) {
     const results=model(`

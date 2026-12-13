@@ -257,6 +257,32 @@ def check(engine):
         page.keyboard.press('Escape')
         assert not js('floorPlan')
 
+        # Every bay, including the ones behind the cutaway wall, selects the same movable area.
+        origin = js('[camera.u,camera.v,camera.zoom]')
+        js('''()=>{
+            state=startShift(state.identity)
+            focusMap(...iso(-1,8.5,.4),1.65,false)
+            updateUI(true)
+        }''')
+        page.locator('#planToggle').click()
+        page.wait_for_function('floorPlan?.parts?.length && !sceneDirty')
+        for x in (-2, -1):
+            for y in (7, 8, 9):
+                page.mouse.click(*point(x, y, .3))
+                assert js('floorPlan.selection===stockArea(worksite())'), (x, y)
+        assert 'Materialanlieferung' in page.locator('#planner').inner_text()
+        capture('receiving')
+        page.locator('#moveHandle').click()
+        page.keyboard.press('Space')
+        page.mouse.click(*point(-2, 10))
+        assert js('stockArea(worksite()).w===3 && stockArea(state).y===7 && !floorPlan.result.issue')
+        page.locator('[data-edit=order]').click()
+        assert js('state.remodel && stockArea(state).y===10 && !floorPlan')
+        js('''()=>{for(let i=0;i<60*15;i++)tick(state);updateUI(true);render(state)}''')
+        assert js('!state.remodel && !state.receipt && state.stock[0]>0 && stockDrop(state)[1]===9')
+        assert not errors, errors[:2]
+        js('([u,v,zoom])=>focusMap(u,v,zoom,false)', origin)
+
         # The original tables are real, selectable fixtures, even before buying another line.
         js("state=startShift(state.identity);setSpeed(1);updateUI(true)")
         page.locator('#planToggle').click()
