@@ -321,8 +321,16 @@ function act(win,action) {
     case 'service': service(state,p); break
     case 'panel': openPanel(arg); break
     case 'tradePress': tradePress(s,p); if(id.startsWith('trade'))win.remove(); break
-    case 'threshold': p.threshold=n; break
-    case 'care': p.auto=!p.auto; break
+    case 'threshold':case 'care': {
+      const drive=id==='object'?s.lines.find(l=>l.id===selected.lineId):p
+      if(!drive) break
+      if(command==='care') drive.auto=drive.auto===false
+      else if([10,20,40].includes(n)) {
+        drive.threshold=n
+        drive.thresholdOverride=true
+      }
+      break
+    }
     case 'deskSource':
       if(s.news.some(item=>item.month===issue&&item.column?.source===n)&&s.news.some(item=>item.month===n)) readPaper(n)
       break
@@ -385,7 +393,9 @@ function act(win,action) {
       focusLocation(win,u,v,court?1.86:2.65)
       break
     }
-    case 'autoBuy': case 'autoOrder': s[command]=!s[command]; break
+    case 'autoBuy': case 'autoOrder':
+      if(!supervision(s,0,command==='autoBuy'?'buying':'sales')) s[command]=!s[command]
+      break
     case 'wage': if(n>=(activePact(s)?.wage||0)) s.wage=n; break
     case 'hours': s.hours=n; break
     case 'smoking': s.smoking=arg; break
@@ -467,7 +477,10 @@ function act(win,action) {
     case 'dock': selected.mode=arg; break
     case 'rack': assignRack(s,selected,arg); break
     case 'productionMode':
-      if(Object.hasOwn(productionModes,arg)&&(arg!=='jit'||hasTech(s,jitTech))) s.productionMode=arg
+      if(Object.hasOwn(productionModes,arg)&&(arg!=='jit'||hasTech(s,jitTech))&&arg!==(s.productionMode||'push')) {
+        s.productionMode=arg
+        manualRoutine(s,'production')
+      }
       break
     case 'pace':
       if(arg==='auto') delete s.paceStation

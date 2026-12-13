@@ -253,10 +253,16 @@ function settleDirector(s,p,site) {
     reserve+=Math.max(0,vehicles[r.type].lot-(trip?.qty||0))
   }
   const qty=Math.min(express,freeStock(s,p.id,material)-reserve)
-  if(qty>0&&!dispatchTrip(s,p.id,0,material,qty<=vehicles[0].lot?0:1,qty)) reserve+=qty
+  if(qty>0) {
+    if(dispatchTrip(s,p.id,0,material,qty<=vehicles[0].lot?0:1,qty)) directorWork(s,p,'dispatch',qty)
+    else reserve+=qty
+  }
   if(site.product===undefined&&p.wholesale&&!supervision(s,p.id,'sales')) {
     const surplus=Math.min(plantDemand(s,p),p.stock[material]-reserve)
-    if(surplus>0&&depotProceeds(s,material,surplus)>0) sellDepot(s,p.id,material,surplus)
+    if(surplus>0&&depotProceeds(s,material,surplus)>0) {
+      sellDepot(s,p.id,material,surplus)
+      directorWork(s,p,'sales',surplus)
+    }
   }
   return reserve
 }
@@ -294,6 +300,7 @@ function startWorkshop(s,p,site) {
   if(cost) book(s,-cost,site.name+' · '+(local?'Material und Bearbeitung':'Bearbeitung'),'expense',plantPoint(p.id),p.id)
   p.net-=cost
   p.started=true
+  if(!supervision(s,p.id,'production')) directorWork(s,p,'production',1)
   return true
 }
 
@@ -399,7 +406,11 @@ function closeWorkshop(s,p,site,reserve=0) {
   p.output=p.completed
   p.completed=0
   p.nextSales=plantDemand(s,p)
-  if(p.wholesale&&!supervision(s,p.id,'sales')) sellFinished(s,p,reserve)
+  if(p.wholesale&&!supervision(s,p.id,'sales')) {
+    const before=p.sold
+    sellFinished(s,p,reserve)
+    directorWork(s,p,'sales',p.sold-before)
+  }
   const fee=p.open?site.fee*activeHalls(s,p):1
   p.net-=fee
   book(s,-fee,site.name+' · Fixkosten','expense',plantPoint(p.id),p.id)
@@ -442,6 +453,7 @@ function operatePlant(s,p) {
     recordWaste(s,m,qty)
     p.stock[0]-=metal
     p.stock[m]+=qty
+    if(!supervision(s,p.id,'production')) directorWork(s,p,'production',qty)
   }
   const charge=fee+(qty?costs:0)
   book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id),p.id)
@@ -707,7 +719,7 @@ function advanceNetwork(s,dt) {
     for(const r of n.routes) dispatchTrip(s,r.from,r.to,r.material,r.type)
     for(const p of plants) {
       const site=siteFor(p)
-      const reserve=p.director?settleDirector(s,p,site):0
+      const reserve=p.owned&&p.director?settleDirector(s,p,site):0
       if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site,reserve)
       settleInvestment(s,p,p.output)
     }

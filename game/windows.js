@@ -198,7 +198,7 @@ function marketPanel(s) {
       (s.purchase.arrives>s.time?' unterwegs. Lieferung in '+countdown(s.purchase.arrives-s.time)+' s.':' wartet an der Rampe.'))+
       (s.purchase.arrives<=s.time?link('Anlieferung prüfen','crew'):''):
     group(...purchaseLots(limit).map(n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n,n>limit))))+
-    group(button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy'),link('Lager','storage'))+
+    reorderPanel(s,i)+
     '<hr>'+row('Nachfrage',Math.round(s.demand*100)+' %')+localDemandRow(s)+row('Tagespreis',unitMark(s.prices[i]))+
     priceChart(s,i)+link('Auftragsbuch','order')
 }
@@ -283,7 +283,9 @@ function productPanel(s) {
   return '<div class="offer-book">'+productSearch()+reservation(s)+offerHeader(s,book)+(note?paragraph(note):'')+sort+pager+
     list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id)).join('')+pager+
     paragraph('Tagespreis · 24 Stück · Zahlung bei Abholung.')+link(tradeCopy.mail,'clients')+
-    group(button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+'</div>'
+    group(supervision(s,0,'sales')?button('Vertriebsleitung','routineDesk:sales'):
+      button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+
+    routineOffer(s,'sales')+'</div>'
 }
 function labPanel(s) { return labLinks(s)+techTree(s) }
 
@@ -417,7 +419,7 @@ function staffPanel(s) {
   const pager=pages===1?'':'<div class="pager">'+button('«','firstStaff',!first)+button('‹ Zurück','prevStaff',!first)+
     '<span>'+(staffPage+1)+' / '+pages+'</span>'+button('Weiter ›','nextStaff',staffPage+1===pages)+button('»','lastStaff',staffPage+1===pages)+'</div>'
   return row(s.workers.length+' Beschäftigte · '+(s.shiftSize??s.workers.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
-    (s.network.approach?approachPanel(s):'')+
+    (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
     group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),link('Arbeitsschutz','safety'),chatButton(s))+
     (s.vacancies?'<div class="dismiss"><b>Hier steht die Arbeit</b><br>'+s.vacancies+'<br>Öffne eine Akte und ändere den Arbeitsplatz.</div>':'')+
     '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
@@ -463,7 +465,7 @@ function applicationNote(w) {
 
 function mailPanel(s) {
   const seen=new Set()
-  return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+
+  return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+routineOffer(s,'staff')+
     (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+
     (s.mailReply?speech(personnelFace(s.mailReply),s.mailReply.name,s.mailReply.text):'')+
     (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
@@ -631,7 +633,7 @@ function panelText(id,s,win) {
         (j?row('Stückpreis',unitMark(j.price))+row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
         row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load):'')+
         (s.freight||[]).map(c=>row('Seitentor · Linie '+c.line,c.qty+' × '+products[c.product].name)).join('')+
-        reservation(s)+firstDelivery(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
+        reservation(s)+routineOffer(s,'sales')+firstDelivery(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
     case 'account':
       return row('Verfügbar',unitMark(s.money))+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+

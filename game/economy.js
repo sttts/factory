@@ -248,7 +248,11 @@ function replenish(s,id,needed,onHand=s.stock[id]) {
   const missing=needed-onHand-inbound(s,0,id)
   if(missing<=0) return
   const lot=purchaseLot(s,id,missing,onHand)
-  if(lot>0) orderMaterials(s,Math.min(lot,affordableBlanks(s,id)),id)
+  if(lot<=0||reorderIssue(s,id)) return
+  const {available,left}=reorderLimits(s)
+  const room=Math.floor(available)*10000
+  const qty=Math.min(lot,affordableBlanks(s,id),Math.floor(room/blankRate(s,id)))
+  if(qty&&orderMaterials(s,qty,id,true)&&Number.isFinite(left)) reserveBudget(s,0,s.purchase.cost)
 }
 
 // A direct purchase at a neighbour has no outside vendor. A dedicated dock saves a day either way.
@@ -263,7 +267,7 @@ function scheduleDelivery(s,dock,order) {
   s.available[order.product]-=order.qty
 }
 
-function orderMaterials(s,qty,product=s.product) {
+function orderMaterials(s,qty,product=s.product,automatic=false) {
   if(s.lost||s.purchase||s.embargo===s.vendor||!products[product]||!Number.isInteger(qty)||qty<1) return false
   const n=Math.min(qty,s.available[product],storage(s).free)
   if(n<=0) return false
@@ -272,10 +276,11 @@ function orderMaterials(s,qty,product=s.product) {
   const dock=activeDock(s,'Eingang')
   book(s,-cost,products[product].material+' × '+n,'expense',receivingBay(dock?.x,s))
   scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor})
+  if(!automatic) manualRoutine(s,'buying')
   return true
 }
 
-function startJob(s,job) {
+function startJob(s,job,quiet=false) {
   if (s.job || !s.skills.includes(job.product)) return
   accountLotTime(s)
   if(s.product!==job.product) {
@@ -288,7 +293,7 @@ function startJob(s,job) {
   s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
   s.delivered=0
   for(const p of s.presses) p.made=0
-  announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
+  if(!quiet) announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
 }
 
 function dispatch(s) {
@@ -455,10 +460,11 @@ function bindingOrder(o) {
   return !!(o.tender||o.standing)
 }
 
-function selectOrder(s,order) {
+function selectOrder(s,order,automatic=false) {
   if(!order||order.declined||s.lost||!s.skills.includes(order.product)) return
   if(!order.spot&&!bindingOrder(order)&&quoteTaken(s,order)) return
-  if(!s.job&&!s.orderQueue.length) return startJob(s,order)
+  if(!automatic&&!order.internal&&!bindingOrder(order)) manualRoutine(s,'sales')
+  if(!s.job&&!s.orderQueue.length) return startJob(s,order,automatic)
 
   // Keep the agreed price and deadline even across a market refresh or a loading break.
   s.orderQueue.push(signedOrder(s,order))

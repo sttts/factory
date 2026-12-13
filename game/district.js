@@ -434,7 +434,7 @@ function constructionPanel(s) {
 function regionPanel(s) {
   return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
     landLink(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(link('Rathaus','mayor'),button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
-    group(link('Konzernübersicht','groupDesk'),managementLink())+constructionPanel(s)+allPlants(s).map(p=>{
+    group(link('Konzernübersicht','groupDesk'),managementLink())+routineOffer(s,'director')+constructionPanel(s)+allPlants(s).map(p=>{
       const site=siteFor(p)
       const town=sites[p.id]?' · '+site.town:''
       return '<div data-map="'+p.id+'" class="siteLine" style="border-color:'+site.color+'">'+siteHeading(site)+town+
@@ -502,7 +502,7 @@ function directorPanel(s,p,site) {
 }
 
 function plantIntro(s,p,site) {
-  const director=p.owned?directorPanel(s,p,site)+managementLink(p.id):''
+  const director=p.owned?takeoverSummary(s,p)+directorPanel(s,p,site)+managementLink(p.id):''
   if(!sites[p.id]&&!p.founder) return '<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
     director+row('Betriebsrendite p. a.',returnLabel(s,p))
   const greeting=p.owned?director:
@@ -777,7 +777,12 @@ function networkAction(s,command,arg,win) {
       if(tradeShares(s,p,i)) offerValue=remainingPrice(p)
       break
     case 'bid': case 'counterBid': bidForPlant(s,p.id,command==='bid'?offerValue:p.counter);break
-    case 'finishedSale': sellFinished(s,p);break
+    case 'finishedSale': {
+      const sold=p.sold
+      sellFinished(s,p)
+      if(p.sold>sold) manualRoutine(s,'director')
+      break
+    }
     case 'sourceLocal': if(p.owned) p.sourceLocal=!p.sourceLocal;break
     case 'feedPlant': case 'plankRoute':
       fromSite=command==='plankRoute'?p.id:i
@@ -785,7 +790,12 @@ function networkAction(s,command,arg,win) {
       shippingMaterial=siteFor(plantAt(s,toSite)).material
       openTool('fleet')
       break
-    case 'depotSale': sellDepot(s,p.id,i,p.stock[i]);break
+    case 'depotSale':
+      if(p.owned&&p.stock[i]) {
+        sellDepot(s,p.id,i,p.stock[i])
+        manualRoutine(s,'director')
+      }
+      break
     case 'wholesale': if(p.owned) p.wholesale=!p.wholesale;break
     case 'invest': investmentAction(s,arg);break
     case 'managePlant':

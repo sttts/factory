@@ -7,6 +7,70 @@ function managementLink(id=0) {
   return button('Geschäftsführung','manageSite:'+id)
 }
 
+// Contextual suggestions never interrupt play. The offer opens the relevant mandate for inspection.
+const routineDescriptions={
+  buying:'Bei knappem Vorrat Angebote vergleichen und fehlendes Material bestellen.',
+  sales:'Freie Kapazität mit rentablen Folgeaufträgen füllen.',
+  technical:'Pressen vor dem Ausfall warten. Über Umbauten entscheidest du.',
+  production:'Termine, Pausen und Schichten planen. Einstellungen brauchen eine eigene Freigabe.',
+  staff:'Die Produktionsleitung besetzt offene Stellen. Gespräche und Kündigungen bleiben bei dir.',
+  director:'Die Werksleitung deckt zuerst den Eigenbedarf und verkauft Überschüsse.'
+}
+function routineOffer(s,role) {
+  if(!routineSuggested(s,role)) return ''
+  const director=role==='director'
+  const p=director&&plantAt(s,s.routines.takeover.id)
+  const team=role==='staff'?'production':role
+  const wage=director?directorSalary(p):executive(s,team)?.[3]??Math.min(mandates[team][1][3],mandates[team][2][3])
+  const pay=(director||executive(s,team)?'':'Ab ')+mark(wage)+' / Monat'
+  const label=director?siteFor(p).name:executiveNames[role][0]
+  const count=director?'Übernahme':s.routines.counts[role]+' × · Selbst entschieden'
+  const action=director?'visit:'+p.id:'routineDesk:'+role
+  return '<div class="treeIntro"><small>'+count+'</small>'+paragraph(routineDescriptions[role])+
+    group(button(label+' · '+pay,action),button('Nicht mehr vorschlagen','muteRoutine:'+role))+'</div>'
+}
+
+function takeoverSummary(s,p) {
+  const t=s.routines?.takeover
+  if(!p?.owned||t?.id!==p.id) return ''
+  const site=siteFor(p),f=t.first
+  const product=site.product===undefined?products[site.material].material:products[site.product].name
+  const labels={dispatch:'Nachschub fürs Stammwerk',sales:'Verkauf',production:'Fertigung'}
+  const elapsed=s.time-t.at
+  return '<div class="treeIntro">'+row('Übernahme · '+site.name,product)+
+    row('Eigene Routineentscheidungen',t.before+' → '+t.after)+
+    '<small>30 Tage vor und nach der Übernahme</small>'+
+    (elapsed<MONTH?' · <small>'+countdown(MONTH-elapsed)+' s</small>':'')+
+    (f?row('Erste Entscheidung · '+directorName(site),labels[f.action]+' · '+f.qty+' Stück'):'')+'</div>'
+}
+
+// Only a user-defined cap constrains the workshop's built-in reorder function.
+function reorderPanel(s,id) {
+  const {cover}=stockForecast(s,id)
+  const mode=supervision(s,0,'buying')
+  const {price,available}=reorderLimits(s)
+  const issue=reorderIssue(s,id)
+  const toggle=button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy')
+  const controls=mode?button('Einkaufsleitung · '+mandateModes[mode],'routineDesk:buying'):
+    toggle+button('Vorgaben','routineDesk:limits')
+  return row('Vorratsdauer · 1×',cover==null?'—':'≈ '+Math.ceil(cover)+' s')+
+    (mode?'':row('Zahlungsgrenze',unitMark(available))+
+      row('Preisgrenze',Number.isFinite(price)?unitMark(price):'—')+
+      (issue?'<b class="loss">'+issue+'</b>':''))+
+    group(controls,link('Lager','storage'))+routineOffer(s,'buying')
+}
+
+function maintenanceControls(s,drive) {
+  const mode=supervision(s,0,'technical'),active=drive.auto!==false
+  const threshold=serviceThreshold(s,drive)
+  const issue=active&&serviceMachine(s,drive)?.health<threshold?
+    serviceIssue(s,drive)||(mode===2?limitIssue(s,0,{cost:SERVICE_COST}):''):''
+  return row('Wartung · '+mark(SERVICE_COST),button((active?'✓ ':'')+'Automatik','care'))+
+    (active?row('Automatisch warten unter',choices([10,20,40],threshold,'threshold',' %')):'')+
+    (mode?button('Technische Direktion · '+mandateModes[mode]+(active?' · '+threshold+' %':''),'routineDesk:technical'):'')+
+    (issue?paragraph(issue):'')+routineOffer(s,'technical')
+}
+
 function officerCard(s,role,index) {
   const [name,look,years,wage,story]=mandates[role][index]
   const current=s.management?.team[role]===index
@@ -35,13 +99,31 @@ function limitPanel(s,id) {
     }).join('')+'</div>'
 }
 
+function policyCopies(s,to,ids) {
+  if(ids.length<2) return ''
+  const unit=s.management?.units[to]
+  return '<details data-fold="limits-'+to+'"><summary>Vorgaben übernehmen</summary>'+
+    paragraph('Eigene Werte und Vollmachten bleiben erhalten.')+
+    ids.filter(id=>id!==to).map(id=>{
+      const policy=managementPolicy(s,id)
+      const fields=Object.entries(policySteps).filter(([key])=>!Object.hasOwn(unit?.policy||{},key))
+      const terms=fields.map(([key,[label]])=>label+' · '+policyValue(key,policy[key])).join('<br>')
+      return '<div class="siteLine"><small>'+terms+'</small>'+
+        group(button('Vorgaben übernehmen · '+siteAt(s,id).name,'copyLimits:'+id+'-'+to,!terms))+'</div>'
+    }).join('')+
+    (unit?.template?button('Konzernvorgaben','clearTemplate:'+to):'')+'</details>'
+}
+
 function proposalText(s,q) {
   const {action,product,qty,at,cost}=q
   const item=product===undefined?'':products[product][['buy','restock','raw'].includes(action)?'material':'name']
-  const actionText=action==='service'?s.presses[at].name+' · '+countdown(deviceActive(s,'spares')?3.5:6)+' s':
+  const actionText=action==='service'?(q.line?'Linie '+at:s.presses[at].name)+' · '+countdown(serviceDuration(deviceActive(s,'spares')))+' s':
+    action==='recruit'?jobs[q.trade]+' · '+s.applicants.find(w=>w.serial===at).name:
+    action==='advert'?jobs[q.trade]:
     action==='expand'?'+'+qty+' / Monat · '+countdown(16)+' s':
     action==='hours'?qty+' h':qty?qty+' Stück':''
-  const value=q.margin!=null?Math.floor(q.margin)+' %':cost?unitMark(cost):''
+  const value=q.margin!=null?unitMark(q.rate)+' · '+Math.floor(q.margin)+' %':
+    q.wage||action==='hours'&&cost?'+'+mark(cost)+' / Monat':cost?unitMark(cost):''
   const vendor=q.vendor==null?'':vendors[q.vendor]+' · '+unitMark(q.price)
   return [decisionLabels[action],item,actionText,vendor,value].filter(Boolean).join(' · ')
 }
@@ -53,6 +135,7 @@ function executiveDecision(s,q) {
   const approve=buttons[action]||button('Einmal freigeben','authorize:'+decisionKey(q),q.cost>s.money)
   const rule=managementPolicy(s,id)
   const comparison=issue==='Preisgrenze'?unitMark(q.price)+' > '+unitMark(rule.price):
+    issue==='Lohn je Neubesetzung'?unitMark(q.wage)+' > '+mark(rule.wage):
     issue==='Mindestmarge'?Math.floor(q.margin)+' % < '+rule.margin+' %':
     issue==='Monatsbudget'?unitMark(policyRemaining(s,id)):unitMark(s.money)
   const info=issue?row('<span class="loss">'+issue+'</span>',comparison):''
@@ -60,7 +143,7 @@ function executiveDecision(s,q) {
     action==='spares'?'Wartung · '+countdown(6)+' s → '+countdown(3.5)+' s':
     role==='production'?'Weniger Wartezeit am Engpass.':role==='sales'?'Lieferzusagen haben Vorrang.':
     role==='buying'?'Ohne Nachschub droht Stillstand.':q.why
-  return '<div class="treeIntro"><b>'+siteAt(s,id).name+' · '+mandates[role][0]+'</b>'+
+  return '<div class="treeIntro"><b>'+siteAt(s,id).name+' · '+executiveNames[role][0]+'</b>'+
     paragraph(proposalText(s,q))+info+'<small>'+[q.why,detail].filter((v,i,a)=>a.indexOf(v)===i).join(' · ')+'</small>'+
     group(approve,button('Vorgaben','manageLimits:'+id))+'</div>'
 }
@@ -76,18 +159,28 @@ function executiveExceptions(s) {
       if(q?.issue&&!q.advice) list.push(q)
     }
   }
-  return list
+
+  // A stopped main line comes before a supplier's next batch or a missed sales margin.
+  const rank=q=>q.action==='service'&&serviceMachine(s,q.line?s.lines.find(l=>l.id===q.at):s.presses[q.at]).health<=0?0:
+    !q.id&&q.action==='buy'&&!s.stock[q.product]||q.role==='staff'?1:q.role==='sales'?4:q.id?3:2
+  return list.sort((a,b)=>rank(a)-rank(b)||a.id-b.id)
 }
 
 function executiveReport(s) {
   const blocked=executiveExceptions(s)
   const reports=s.management?.reports||[]
+  const month=reports.filter(r=>r.month===s.month)
+  const count=month.reduce((n,r)=>n+r.count,0)
+  const total=month.reduce((n,r)=>n+r.amount,0)
+  const takeover=s.routines?.takeover
   return blocked.map(q=>executiveDecision(s,q)).join('')+
+    (takeover?takeoverSummary(s,plantAt(s,takeover.id)):'')+
+    (count?row('Diesen Monat · '+count+' ×',profitLabel(total)):'')+
     (reports.length?reports.slice(0,20).map(r=>{
-      const [person]=mandates[r.role][r.index]
+      const [person]=executiveNames[r.role][r.index]
       return '<div class="siteLine" style="border-color:#268a83"><b>'+siteAt(s,r.id).name+' · '+person+'</b>'+
         row(dateAt(r.month),decisionLabels[r.action]+(r.qty?' · '+r.qty:''))+
-        row(mandates[r.role][0],profitLabel(r.amount))+
+        row(jobs[r.trade]||executiveNames[r.role][0],r.wage?mark(r.wage)+' / Monat':profitLabel(r.amount))+
         (r.why?'<small>'+r.why+' · '+r.count+' ×</small>':'')+'</div>'
     }).join(''):paragraph('Noch keine Entscheidungen.'))
 }
@@ -95,24 +188,55 @@ function executiveReport(s) {
 function managementPanel(s,win) {
   const ids=managementSites(s)
   if(!ids.includes(deskUnit)) deskUnit=0
+  if(deskUnit&&deskRole==='staff') deskRole='production'
   const source=win?.decisionSource
   const back=source?.isConnected?titles[source.dataset.kind]:s.visit?'Geschäftsbesuch':''
-  const tabs=(back?button('← '+back,'resumeDesk'):'')+group(...Object.entries(mandates).map(([role,[name]])=>button(name,'manageTab:'+role,role===deskRole)),
+  const tabs=(back?button('← '+back,'resumeDesk'):'')+group(...Object.entries(deskUnit?mandates:executiveNames).map(([role,[name]])=>button(name,'manageTab:'+role,role===deskRole)),
     button('Vorgaben','manageTab:limits',deskRole==='limits'),button('Werksbericht','manageTab:report',deskRole==='report'))
   if(deskRole==='report') return tabs+executiveReport(s)
   const select=group(...ids.map(id=>button(siteAt(s,id).name,'manageSite:'+id,id===deskUnit)))
   const head=tabs+select
-  if(deskRole==='limits') return head+limitPanel(s,deskUnit)+limitPanel(s,-1)
-  const active=executive(s,deskRole)
+  if(deskRole==='limits') return head+limitPanel(s,deskUnit)+policyCopies(s,deskUnit,ids)+limitPanel(s,-1)
+  const team=deskRole==='staff'?'production':deskRole
+  const active=executive(s,team)
+  const policy=managementPolicy(s,deskUnit)
+  const limits={buying:['price','stock'],sales:['margin','lead'],staff:['wage'],production:['stock','lead'],technical:[]}[deskRole]
+  const terms=deskRole==='technical'&&!deskUnit?'Wartung · '+mark(SERVICE_COST)+' · '+countdown(serviceDuration(deviceActive(s,'spares')))+' s':
+    limits.map(key=>policySteps[key][0]+' · '+policyValue(key,policy[key])).join(' · ')
+  const scope=deskUnit?{production:'Lagerziel',buying:'Vor Ort zukaufen',sales:'Überschüsse verkaufen',technical:'Ausbau · Vorschläge'}[deskRole]:
+    routineDescriptions[deskRole]
   const mode=supervision(s,deskUnit,deskRole)
   const order=active?group(...mandateModes.map((label,i)=>button(label,'mandate:'+i,mode===i)))+
     executiveDecision(s,executiveProposal(s,deskUnit,deskRole)):''
-  return head+order+row('Konzernvorgaben',mandates[deskRole][0])+
-    officerCard(s,deskRole,1)+officerCard(s,deskRole,2)
+  return head+paragraph(scope)+row('Monatsbudget',mark(policyRemaining(s,deskUnit))+' / '+mark(policy.budget))+
+    '<small>'+terms+'</small>'+group(button('Vorgaben','manageLimits:'+deskUnit))+
+    (active?row(active[0],mark(active[3])+' / Monat'):'')+
+    order+(deskRole==='staff'&&readingPost.has(s)?paragraph('Während du Bewerbungen liest, wartet die Leitung.'):'')+
+    paragraph('Über Kosten außerhalb der Vorgaben entscheidest du.')+
+    row('Konzernvorgaben',mandates[team][0])+
+    officerCard(s,team,1)+officerCard(s,team,2)
 }
 
 function managementAction(s,command,arg,win) {
   switch(command) {
+    case 'muteRoutine':
+      if(routineSuggested(s,arg)) s.routines.declined.push(arg)
+      break
+    case 'routineDesk':
+      if(Object.hasOwn(executiveNames,arg)||arg==='limits') {
+        deskRole=arg
+        deskUnit=0
+        openPanel('management')
+      }
+      break
+    case 'copyLimits': {
+      const [from,to]=arg.split('-').map(Number)
+      if(to===deskUnit) copyLimits(s,from,to)
+      break
+    }
+    case 'clearTemplate':
+      if(+arg===deskUnit&&siteOwned(s,deskUnit)) delete managementUnit(s,deskUnit).template
+      break
     case 'manageSite':
       if(!siteOwned(s,+arg)) return true
       deskUnit=+arg
@@ -125,20 +249,21 @@ function managementAction(s,command,arg,win) {
       win.querySelector('.content').scrollTop=0
       break
     case 'manageTab':
-      if(Object.hasOwn(mandates,arg)||['limits','report'].includes(arg)) deskRole=arg
+      if(Object.hasOwn(executiveNames,arg)||['limits','report'].includes(arg)) deskRole=arg
       win.querySelector('.content').scrollTop=0
       break
     case 'officer': {
       const [role,index]=arg.split('-')
+      const staff=deskRole==='staff'&&role==='production'&&+index>0
       appointExecutive(s,deskUnit,role,+index)
+      if(staff) {
+        setMandate(s,0,'production',0)
+        setMandate(s,0,'staff',1)
+      }
       break
     }
     case 'mandate':
-      if(executive(s,deskRole)&&[0,1,2].includes(+arg)) {
-        const unit=managementUnit(s,deskUnit)
-        unit.modes[deskRole]=+arg
-        if(deskRole==='buying'&&!+arg) delete unit.batch
-      }
+      setMandate(s,deskUnit,deskRole,+arg)
       break
     case 'limitReset':case 'limitDown':case 'limitUp': {
       const [key,scope]=arg.split('-')
@@ -148,7 +273,7 @@ function managementAction(s,command,arg,win) {
     case 'authorize': {
       const [role,key]=arg.split('-')
       const q=executiveProposal(s,+key,role)
-      if(q&&decisionKey(q)===arg) executeProposal(s,q,true)
+      if(q&&decisionKey(q)===arg) commitProposal(s,q,true)
       break
     }
     default:return false
