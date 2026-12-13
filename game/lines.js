@@ -135,6 +135,8 @@ function operateLines(s,dt) {
     if(!l.remaining) {
       // One contract per buyer and month. Surplus lines sell smaller lots on the spot market.
       const bid=automaticOrder(s,l.product)
+      l.actual=0
+      l.estimate=signedOrder(s,bid).estimate
       l.accepted=s.month
       l.since=s.time
       l.remaining=bid.qty
@@ -194,7 +196,7 @@ function operateLines(s,dt) {
         if (!l.remaining) {
           s.freight??=[]
           s.freight.push({line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
-            since:l.since,due:l.due,spot:l.spot,elapsed:0})
+            since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,estimate:l.estimate})
           announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
         }
       }
@@ -209,13 +211,13 @@ function handlePickups(s,dt) {
   if((cargo.elapsed<3||cargo.elapsed+dt>6)&&gateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)))) return
   cargo.elapsed+=dt
   if(cargo.elapsed<9) return
-  const late=!cargo.spot&&s.month>cargo.due
-  const amount=Math.round(cargo.price*cargo.qty*(late?.8:1))
+  const {late,income:amount,payment:due,penalty}=settlement(s,cargo,s.month*MONTH)
   if(cargo.spot) book(s,amount,cargo.customer,'sale',sideGate)
   else {
-    customerResult(s,{name:cargo.customer},late)
-    s.accounts.push({amount,name:cargo.customer,month:s.month+(s.crisis?2:1),since:s.time})
+    customerResult(s,{...cargo,name:cargo.customer},late)
+    s.accounts.push({amount,name:cargo.customer,month:due,since:s.time})
   }
+  recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})
   s.deliveries++
   s.totalSales+=cargo.qty
   recordSales(s,cargo.product,cargo.qty)

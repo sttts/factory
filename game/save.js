@@ -152,6 +152,10 @@ function validateState(s,fail) {
       c.answered!==undefined&&typeof c.answered!=='boolean') fail()
   }
   for(const name of quoteFields) if(s[name].length!==products.length) fail()
+  if(s.rates!==undefined&&(!s.rates||Object.entries(s.rates).some(([id,values])=>!product(+id)||
+    !Array.isArray(values)||values.length>6||!values.every(n=>Number.isFinite(n)&&n>0)))) fail()
+  if(s.stockPrices!==undefined&&(!s.stockPrices||Object.entries(s.stockPrices).some(([id,value])=>
+    !product(+id)||!Number.isFinite(value)||value<0))) fail()
   validateComponents(s,fail)
   validateTalk(s,fail)
   validateSafety(s,fail)

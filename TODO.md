@@ -8,28 +8,28 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 1.1 Ein Weg zu allen Aufträgen
 
-- [ ] In der oberen Leiste **Aufträge** eindeutig als Einstieg kennzeichnen. Im vorhandenen Auftragsmenü **Angebote**, **In Produktion** und **Warteliste** direkt anwählbar machen. Die Anzahl offener Aufträge und die nächste gefährdete Frist zeigen.
-- [ ] Die Bezeichnungen vereinheitlichen. **Angebote** sind verfügbare Kundenaufträge, **Auftragsbuch** zeigt angenommene Aufträge, **Einkauf** führt zu Rohstoffen und Zulieferern. **Tagespreis** kennzeichnet den Verkauf ohne festen Kundenauftrag.
-- [ ] Die Produktauswahl von **Markt** nach **Angebote** übernehmen. Wer Lackblech für Schmuckdosen betrachtet, soll mit einem Klick zu den Schmuckdosenaufträgen gelangen. Dafür die vorhandene Funktion zum Hervorheben eines Produktangebots nutzen.
+- [x] In der oberen Leiste **Aufträge** eindeutig als Einstieg kennzeichnen. Im vorhandenen Auftragsmenü **Angebote**, **In Produktion** und **Warteliste** direkt anwählbar machen. Die Anzahl offener Aufträge und die nächste gefährdete Frist zeigen.
+- [x] Die Bezeichnungen vereinheitlichen. **Angebote** sind verfügbare Kundenaufträge, **Auftragsbuch** zeigt angenommene Aufträge, **Einkauf** führt zu Rohstoffen und Zulieferern. **Tagespreis** kennzeichnet den Verkauf ohne festen Kundenauftrag.
+- [x] Die Produktauswahl von **Markt** nach **Angebote** übernehmen. Wer Lackblech für Schmuckdosen betrachtet, soll mit einem Klick zu den Schmuckdosenaufträgen gelangen. Dafür die vorhandene Funktion zum Hervorheben eines Produktangebots nutzen.
 - [ ] Von einer Presse, einem Lagerplatz, dem Forschungsergebnis und einem Zeitungsartikel zum jeweils gemeinten Produkt springen. Bei der Rückkehr Auswahl, Filter, Listenposition und Kartenausschnitt wiederherstellen.
-- [ ] Beim Monatswechsel Preise und Verfügbarkeit aktualisieren. Ein Angebot unter dem Mauszeiger darf sich dabei nicht unbemerkt in einen anderen Auftrag verwandeln. Geänderte Konditionen vor der Annahme neu anzeigen.
+- [x] Beim Monatswechsel Preise und Verfügbarkeit aktualisieren. Ein Angebot unter dem Mauszeiger darf sich dabei nicht unbemerkt in einen anderen Auftrag verwandeln. Geänderte Konditionen vor der Annahme neu anzeigen.
 
 ### 1.2 Gemeinsame Suche und Produktfenster
 
-- [ ] Produkte, Zwischenprodukte, Maschinen und Forschungsprojekte mit einer Suche finden. Wortteile und lokale Begriffe berücksichtigen. Bei „Lack“ gehören Mehrfarblack, Lackblech, Lackhülsen und Lackiererei in getrennt beschriftete Treffergruppen.
-- [ ] Noch gesperrte Produkte im Katalog auffindbar machen. Den frühesten Forschungsbeginn, fehlende Vorstufen und den möglichen Zeitgewinn durch Vorlaufforschung zeigen. Die Bauleiste zeigt weiterhin nur zeitlich verfügbare oder bereits erforschte Maschinen.
-- [ ] Oben im Produktfenster Bild, Name, Forschungsstand, Nachfrage, Verkaufspreis, geschätzte Stückmarge und Trend zusammenfassen. Die Berechnung der Marge aufklappbar machen.
-- [ ] Darunter die Produktionskette vom Rohstoff über Zwischenprodukte bis zu den Abnehmern zeigen. Jede Stufe öffnet den passenden Bestand, Zulieferer, Maschinenplatz oder Forschungsweg.
-- [ ] Für jede benötigte Maschine unterscheiden, ob sie frei, ausgelastet, im Bau, defekt oder noch nicht vorhanden ist. Bei mehreren passenden Maschinen freie Kapazität und Standort zeigen.
-- [ ] Pflichtanschaffungen und mögliche Eigenfertigung getrennt ausweisen. Bei zukaufbaren Teilen den Preis des Zulieferers, den eigenen Bestand und die Kosten einer eigenen Produktionsstufe gegenüberstellen.
-- [ ] Vor dem Forschen die voraussichtlichen Entwicklungskosten, Dauer, Maschinenboni und nötigen Investitionen zeigen. Künftige Preise und Erträge als Schätzung kennzeichnen.
-- [ ] Passende Angebote direkt im Produktfenster anzeigen. Fehlt ein Angebot, den konkreten Grund nennen und je nach Lage **Forschung öffnen**, **Filter zurücksetzen**, **Warteliste zeigen** oder **Zum Tagespreis verkaufen** anbieten.
+- [x] Produkte, Zwischenprodukte, Maschinen und Forschungsprojekte mit einer Suche finden. Wortteile und lokale Begriffe berücksichtigen. Bei „Lack“ gehören Mehrfarblack, Lackblech, Lackhülsen und Lackiererei in getrennt beschriftete Treffergruppen.
+- [x] Noch gesperrte Produkte im Katalog auffindbar machen. Den frühesten Forschungsbeginn, fehlende Vorstufen und den möglichen Zeitgewinn durch Vorlaufforschung zeigen. Die Bauleiste zeigt weiterhin nur zeitlich verfügbare oder bereits erforschte Maschinen.
+- [x] Oben im Produktfenster Bild, Name, Forschungsstand, Nachfrage, Verkaufspreis, geschätzte Stückmarge und Trend zusammenfassen. Die Berechnung der Marge aufklappbar machen.
+- [x] Darunter die Produktionskette vom Rohstoff über Zwischenprodukte bis zu den Abnehmern zeigen. Jede Stufe öffnet den passenden Bestand, Zulieferer, Maschinenplatz oder Forschungsweg.
+- [x] Für jede benötigte Maschine unterscheiden, ob sie frei, ausgelastet, im Bau, defekt oder noch nicht vorhanden ist. Bei mehreren passenden Maschinen freie Kapazität und Standort zeigen.
+- [x] Pflichtanschaffungen und mögliche Eigenfertigung getrennt ausweisen. Bei zukaufbaren Teilen den Preis des Zulieferers, den eigenen Bestand und die Kosten einer eigenen Produktionsstufe gegenüberstellen.
+- [x] Vor dem Forschen die voraussichtlichen Entwicklungskosten, Dauer, Maschinenboni und nötigen Investitionen zeigen. Künftige Preise und Erträge als Schätzung kennzeichnen.
+- [x] Passende Angebote direkt im Produktfenster anzeigen. Fehlt ein Angebot, den konkreten Grund nennen und je nach Lage **Forschung öffnen**, **Filter zurücksetzen**, **Warteliste zeigen** oder **Zum Tagespreis verkaufen** anbieten.
 
 ### 1.3 Durchgängiges Beispiel mit Schmuckdosen
 
-- [ ] Im Katalog führt **Schmuckdosen → Forschungsweg** zu **Mehrfarblack**. Ohne Vorlaufforschung gelten als Ausgangswerte 1951, 230 M und vier Monate. Den tatsächlichen Preis und die Dauer mit dem aktuellen Laborpersonal berechnen.
-- [ ] Beim Abschluss eine einmalige Meldung mit Produktbild und passenden Aktionen zeigen. Bei geschlossenem Fenster bleibt der Hinweis über die Forschung oder die Zeitung erreichbar. Laufende Produktion und Bauplanung bleiben ungestört.
-- [ ] Für den Meldungstext die Zahl der echten Angebote, den Zustand der Pressen und die vorhandene Abluft prüfen. Eine mögliche Fassung für ein passendes Angebot und eine fehlende Absaugung lautet
+- [x] Im Katalog führt **Schmuckdosen → Forschungsweg** zu **Mehrfarblack**. Ohne Vorlaufforschung gelten als Ausgangswerte 1951, 230 M und vier Monate. Den tatsächlichen Preis und die Dauer mit dem aktuellen Laborpersonal berechnen.
+- [x] Beim Abschluss eine einmalige Meldung mit Produktbild und passenden Aktionen zeigen. Bei geschlossenem Fenster bleibt der Hinweis über die Forschung oder die Zeitung erreichbar. Laufende Produktion und Bauplanung bleiben ungestört.
+- [x] Für den Meldungstext die Zahl der echten Angebote, den Zustand der Pressen und die vorhandene Abluft prüfen. Eine mögliche Fassung für ein passendes Angebot und eine fehlende Absaugung lautet
 
   > **Hurra! Wir können Schmuckdosen herstellen!**
   >
@@ -37,17 +37,17 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
   >
   > **[Angebot ansehen]** · **[Produktion vorbereiten]**
 
-- [ ] **Angebot ansehen** öffnet die passende Angebotskarte mit Kunde, Stückzahl, Stückpreis, Lieferfrist, geschätztem Gewinn, möglichem Liefertermin und Zahlungseingang. Bei mehreren Treffern führt die Aktion zur gefilterten Liste.
-- [ ] **Produktion vorbereiten** prüft Lackblech, Lackhülsen, Pressen, Packplätze, Personal und Abluft. Jede offene Position bekommt eine konkrete Aktion. Ein fehlender optionaler Ausbau darf die Auftragsannahme nicht blockieren.
-- [ ] Für Lackhülsen **Zukaufen** und **Selbst herstellen** vergleichen. Für die Eigenfertigung die Kette Stanzerei → Gehäuse → Lackiererei → Lackhülsen mit den bereits vorhandenen Stationen zeigen.
+- [x] **Angebot ansehen** öffnet die passende Angebotskarte mit Kunde, Stückzahl, Stückpreis, Lieferfrist, geschätztem Gewinn, möglichem Liefertermin und Zahlungseingang. Bei mehreren Treffern führt die Aktion zur gefilterten Liste.
+- [x] **Produktion vorbereiten** prüft Lackblech, Lackhülsen, Pressen, Packplätze, Personal und Abluft. Jede offene Position bekommt eine konkrete Aktion. Ein fehlender optionaler Ausbau darf die Auftragsannahme nicht blockieren.
+- [x] Für Lackhülsen **Zukaufen** und **Selbst herstellen** vergleichen. Für die Eigenfertigung die Kette Stanzerei → Gehäuse → Lackiererei → Lackhülsen mit den bereits vorhandenen Stationen zeigen.
 - [ ] Bei mangelhafter Abluft die betroffene Maschine markieren und die Planung von Absaugung, Wanddurchführung, Leitung und Schornstein öffnen. Den Gesamtpreis vor der Beauftragung nennen.
-- [ ] Wenn die Blechdosen noch laufen, **In Warteliste aufnehmen** mit Startprognose und Frist anbieten. Bei freier Linie **Jetzt annehmen** zeigen. Das Öffnen eines Angebots löst weder Bestellung noch Zahlung aus.
+- [x] Wenn die Blechdosen noch laufen, **In Warteliste aufnehmen** mit Startprognose und Frist anbieten. Bei freier Linie **Jetzt annehmen** zeigen. Das Öffnen eines Angebots löst weder Bestellung noch Zahlung aus.
 - [ ] Bei der ersten Lieferung von Schmuckdosen die Vorkalkulation mit dem Ergebnis vergleichen. Erlös, Kosten, Abzüge und tatsächlichen oder ausstehenden Zahlungseingang getrennt zeigen.
 
 **Spielprobe**
 
-- [ ] Mit einer frischen Dosenfabrik ohne Kenntnis der Menüs Schmuckdosen finden, erforschen, die Produktion vorbereiten und den ersten Kunden beliefern.
-- [ ] Den Ablauf mit bereits erforschtem Mehrfarblack, mit belegtem Labor, ohne Geld, mit deaktiviertem Zukauf und bei laufendem Erstauftrag wiederholen. In jedem Fall ist der nächste sinnvolle Schritt erkennbar.
+- [x] Mit einer frischen Dosenfabrik ohne Kenntnis der Menüs Schmuckdosen finden, erforschen, die Produktion vorbereiten und den ersten Kunden beliefern.
+- [x] Den Ablauf mit bereits erforschtem Mehrfarblack, mit belegtem Labor, ohne Geld, mit deaktiviertem Zukauf und bei laufendem Erstauftrag wiederholen. In jedem Fall ist der nächste sinnvolle Schritt erkennbar.
 
 ## 2. Produktionsprobleme erkennen und lösen
 
@@ -83,15 +83,15 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 3.1 Realistische Liefertermine
 
-- [ ] Pro Angebot frühestmöglichen Produktionsbeginn, erwartete Fertigstellung, Verladung, vertragliche Frist und Zahlungseingang getrennt anzeigen.
-- [ ] Die Laufzeit aus Restmenge des laufenden Auftrags, Reihenfolge der Warteliste und gemessenem Durchsatz des Engpasses schätzen. Parallel arbeitende Linien nur einbeziehen, wenn sie den Auftrag tatsächlich übernehmen können.
-- [ ] Fehlende Rohstoffe, Lieferzeiten, laufende Bauarbeiten, geplante Wartungen, Personal und verfügbare Transportkapazität berücksichtigen. Bei einem dauerhaften Stillstand „Termin offen“ samt Ursache anzeigen.
-- [ ] Für neue Produkte ohne Messwerte mit dem theoretischen Takt beginnen. Sobald reale Daten vorliegen, die Schätzung aktualisieren. Bei schwankendem Durchsatz eine Zeitspanne angeben.
-- [ ] Vor dem Vormerken klar anzeigen, dass die Frist bereits bei der Annahme läuft. Bei einer drohenden Verspätung den Abzug in M und den verbleibenden Gewinn direkt auf der Angebotskarte zeigen.
-- [ ] Bei normalen Kundenaufträgen die bestehenden Konditionen vergleichen. Verspätung kostet 20 % des Erlöses. Die einmalige Verlängerung des laufenden Auftrags bringt drei Monate für 8 % Preisnachlass. Tagesverkäufe und verbindliche Ausschreibungen nach ihren eigenen Regeln behandeln.
-- [ ] Die Erlösprognose an einem Beispiel mit 100 Schmuckdosen zu je 6 M prüfen. Ohne Abzug erhält das Werk 600 M, bei verspäteter Lieferung 480 M und bei Lieferung innerhalb der verlängerten Frist 552 M. Davon die jeweiligen Produktionskosten abziehen, bevor ein Gewinn ausgewiesen wird.
-- [ ] Beim Umsortieren der Warteliste vorab zeigen, welche anderen Kunden dadurch ihre Ware später erhalten. Verbindliche Zusagen markieren. Vereinbarte Preise und Fristen auch nach Monatswechsel und Neuladen erhalten.
-- [ ] **Gewinn pro Monat** und **Kurze Laufzeit** auf dieselben Daten stützen wie die Detailkalkulation. Wartezeit und reine Produktionszeit getrennt ausweisen. Die Reihenfolge während der Bedienung stabil halten.
+- [x] Pro Angebot frühestmöglichen Produktionsbeginn, erwartete Fertigstellung, Verladung, vertragliche Frist und Zahlungseingang getrennt anzeigen.
+- [x] Die Laufzeit aus Restmenge des laufenden Auftrags, Reihenfolge der Warteliste und gemessenem Durchsatz des Engpasses schätzen. Parallel arbeitende Linien nur einbeziehen, wenn sie den Auftrag tatsächlich übernehmen können.
+- [x] Fehlende Rohstoffe, Lieferzeiten, laufende Bauarbeiten, geplante Wartungen, Personal und verfügbare Transportkapazität berücksichtigen. Bei einem dauerhaften Stillstand „Termin offen“ samt Ursache anzeigen.
+- [x] Für neue Produkte ohne Messwerte mit dem theoretischen Takt beginnen. Sobald reale Daten vorliegen, die Schätzung aktualisieren. Bei schwankendem Durchsatz eine Zeitspanne angeben.
+- [x] Vor dem Vormerken klar anzeigen, dass die Frist bereits bei der Annahme läuft. Bei einer drohenden Verspätung den Abzug in M und den verbleibenden Gewinn direkt auf der Angebotskarte zeigen.
+- [x] Bei normalen Kundenaufträgen die bestehenden Konditionen vergleichen. Verspätung kostet 20 % des Erlöses. Die einmalige Verlängerung des laufenden Auftrags bringt drei Monate für 8 % Preisnachlass. Tagesverkäufe und verbindliche Ausschreibungen nach ihren eigenen Regeln behandeln.
+- [x] Die Erlösprognose an einem Beispiel mit 100 Schmuckdosen zu je 6 M prüfen. Ohne Abzug erhält das Werk 600 M, bei verspäteter Lieferung 480 M und bei Lieferung innerhalb der verlängerten Frist 552 M. Davon die jeweiligen Produktionskosten abziehen, bevor ein Gewinn ausgewiesen wird.
+- [x] Beim Umsortieren der Warteliste vorab zeigen, welche anderen Kunden dadurch ihre Ware später erhalten. Verbindliche Zusagen markieren. Vereinbarte Preise und Fristen auch nach Monatswechsel und Neuladen erhalten.
+- [x] **Gewinn pro Monat** und **Kurze Laufzeit** auf dieselben Daten stützen wie die Detailkalkulation. Wartezeit und reine Produktionszeit getrennt ausweisen. Die Reihenfolge während der Bedienung stabil halten.
 
 ### 3.2 Zukaufen, selbst fertigen oder investieren
 
@@ -114,7 +114,7 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 **Spielprobe**
 
-- [ ] Einen Eilauftrag hinter zwei laufenden Zusagen kalkulieren. Vor der Annahme erkennen, ob die Frist hält, wer bei einer Umreihung warten müsste und welcher Gewinn nach Abzügen bleibt.
+- [x] Einen Eilauftrag hinter zwei laufenden Zusagen kalkulieren. Vor der Annahme erkennen, ob die Frist hält, wer bei einer Umreihung warten müsste und welcher Gewinn nach Abzügen bleibt.
 - [x] Ein Ersatzteillager, eine weitere Presse und einen zusätzlichen Packtisch unter denselben Bedingungen vergleichen. Der Vorschlag reagiert darauf, ob Wartung, Pressen oder Verpackung den Durchsatz begrenzen.
 - [x] Für einen kostspieligen Spezialbetrieb kleine und große Serien kalkulieren. Prüfen, ob ein Wechsel zwischen Zukauf und Eigenfertigung an der ausgewiesenen Mindeststückzahl nachvollziehbar wird.
 

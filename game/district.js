@@ -842,10 +842,9 @@ function researchSample(id) {
 // Columns denote the three disciplines. Each edge represents a real prerequisite in learn().
 const researchGrid=[[1,0],[1,1],[0,1],[0,2],[1,2],[1,3],[1,4],[1,5],[1,6],[2,1],[2,2],[0,3],[2,3],[0,4],[2,4],[0,5],[2,6],[2,5]]
 function researchTerms(s,id) {
-  if(s.research?.id===id) return 'Noch '+Math.ceil(s.research.remaining)+' Mon.'
+  if(s.research?.id===id) return 'Noch '+labDuration(s,id)+' Mon.'
   if(hasTech(s,id)) return '✓ Serienreif'
-  const {cost,months}=researchQuote(s,id)
-  return researchYear(s,id)+' · '+mark(cost)+' · '+months+' Mon.'
+  return researchYear(s,id)+' · '+mark(researchQuote(s,id).cost)+' · '+labDuration(s,id)+' Mon.'
 }
 
 function techTree(s) {

@@ -183,6 +183,10 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(command==='back'&&win.previousProduct) {
+    returnToProduct(win)
+    return updateUI(true)
+  }
   if(['close','back','closeAll'].includes(command)) {
     if(win.parentElement!==panels||id==='lost') return
     if(toolView&&(id===toolView.key||command==='closeAll')) leaveTool()
@@ -239,9 +243,9 @@ function act(win,action) {
       break
     }
     case 'vendor': chooseVendor(s,n); break
-    case 'orderList': showDealMenu(orderMenu); break
-    case 'accept': selectOrder(s,s.contracts[n]); break
-    case 'spot': selectOrder(s,marketLot(s,n)); break
+    case 'orderList': showDealMenu(orderMenu,arg); break
+    case 'accept': if(currentTerms(s,n)) selectOrder(s,s.contracts[n]); break
+    case 'spot': if(currentTerms(s,n)) selectOrder(s,marketLot(s,n)); break
     case 'extend': extendContract(s); break
     case 'refinance': refinance(s); break
     case 'focusWorker': {
@@ -556,7 +560,12 @@ document.addEventListener('click',e=>{
   if (btn.dataset.speed) setSpeed(+btn.dataset.speed)
   if (btn.dataset.panel==='help'&&(building||floorPlan)) return updateHints(state,true)
   if (btn.dataset.panel) openPanel(btn.dataset.panel)
-  if (btn.dataset.action) act(btn.closest('.window'),btn.dataset.action)
+  if (btn.dataset.action) {
+    const win=btn.closest('.window')
+    const entry=win&&productNavigation(win,btn.dataset.action)
+    act(win,btn.dataset.action)
+    if(entry) setProductReturn(panels.lastElementChild,entry)
+  }
 })
 let drag=null,pinch=null
 const fingers=new Map()
@@ -713,6 +722,13 @@ window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(registry.open||games.open||e.target===document.getElementById('language')) return
+  if(e.target.matches('.catalog-search input')) {
+    if(e.key==='Enter') {
+      const first=e.target.closest('.window').querySelector('.catalog-results button')
+      if(first) {e.target.blur();first.click()}
+    }
+    return
+  }
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
