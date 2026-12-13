@@ -199,6 +199,45 @@ function frontPageAlert(s) {
   return ['','']
 }
 
+// Keep the familiar clockmaker alongside the rotating local classifieds.
+const localAdverts=[
+  'Bei uns steht die Zeit still! Uhren-Reparatur Kurz, Bahnhofstraße.',
+  'Schlüssel verloren? Schlüsseldienst Dietrich. Wir sind schon drin.',
+  'Bäckerei Krume • Brot von gestern zum halben Preis. Heute ausverkauft. Versuchen Sie’s morgen mit dem von heute.',
+  'Druckerei Patzer • Fehlerfreie Prospeckte seit 1928.',
+  'Musikschule Takt • Ihr Kind möchte Schlagzeug lernen? Wir üben beim Nachbarn.',
+  'Pension Zur Schraube • Betten mit Linksgewinde.',
+  'Detektei Spür • Sie brauchen uns Ihre Anschrift nicht zu nennen. Der Prospekt ist schon unterwegs.',
+  'Gasthaus Zur Post • Für Eilige empfehlen wir das Tagesgericht von gestern.',
+  'Fahrschule Rückert • Wir holen Sie zu Hause ab. Zurück bitte mit der Bahn.',
+  'Schneiderei Knopf • Der Anzug sitzt wie angegossen. Bitte stehen Sie nicht auf.',
+  'Gebrauchter Bumerang abzugeben. Habe jetzt drei. Bitte keine Rücksendung.',
+  'Reisebüro Fernweh • Urlaub ohne Kollegen. Wir gleichen die Buchungslisten ab.',
+  'Foto Blitz • Passbilder in fünf Minuten. Ähnlichkeit nur auf ausdrücklichen Wunsch.',
+  'Verkaufe Wecker. Geht tadellos. Grund des Verkaufs siehe vorigen Satz.',
+  'Bürobedarf Locher • Ab sofort auch Blattgold. Für die Gehaltsabrechnung der Direktion.',
+  'Tausche dünne Trennwand gegen leisen Trompeter. Ach, Herr Brömmel, Sie lesen das auch?',
+  'Schirmhandlung Trocken • Lebenslange Garantie. Erlischt bei Regen.',
+  'Wäscherei Weiß • Wir haben die zweite Socke. Gegen genaue Beschreibung abzuholen.',
+  'Optik Scharf • Können Sie das Kleingedruckte lesen? Dann haben wir die Anzeige zu groß bestellt.',
+  'Klavier zu verschenken. Vierter Stock. Der Herr im Erdgeschoss zahlt den Transport.',
+  'Ausreden aller Art. Auch für Montagmorgen. Bitte bis Freitag bestellen.',
+  'Fundsache am Werkstor • Ein Gebiss. Der Eigentümer wird gebeten, sich schriftlich zu melden.',
+  'Tanzschule Schritt • Wir führen auch Direktoren. Diskreter Hintereingang.',
+  'Bettenhaus Feder • Probeliegen täglich von eins bis drei. Bitte wecken Sie den Verkäufer.',
+  'Stenograf sucht Stelle. Schreibe schneller, als der Chef denkt. Zeugnis vom letzten Chef leider keines.',
+  'Gesucht • Der Herr, der mir im Mai seine Leiter geliehen hat. Ich möchte endlich vom Dach.'
+]
+
+// Index by issue number so the newspaper never consumes a simulation random draw.
+const newspaperAds=[
+  'Gute Dosen sucht die Keksfabrik. Inhalt besorgen wir selbst.',
+  'Meyer & Söhne • Blech in Bestform, auf Wunsch auch flach.',
+  ...localAdverts,
+  'Friseur am Werkstor • Wir kürzen alles außer der Pause.',
+  'Nordhandel • Wir liefern auch an Hintertüren.'
+]
+
 function frontPage(s,completed=null) {
   const witness=s.strike?spokesperson(s):s.incident?.kind==='Feuer'?employee(s,0):s.cart.stopped?employee(s,2):null
   const w=witness||s.workers[(s.month*7+Math.floor(s.month/16))%s.workers.length]
@@ -242,10 +281,7 @@ function frontPage(s,completed=null) {
     s.month%12===10?'Im Lager liegen '+s.stock[s.product]+' Einheiten '+goods.material+'. Noch '+storage(s).free+' Plätze sind frei.':''
   const forecast=s.baseRate>=5?'Die Wirtschaftsweisen warnen vor hohen Zinsen. Vor einem Kredit lohne ein Blick auf die nächste Rate.':
     s.demand<1?'Die Händler bauen Vorräte ab. Kleine Lose binden weniger Kapital.':'Die Hausbank erwartet günstige Investitionsbedingungen.'
-  const ads=['Gute Dosen sucht die Keksfabrik. Inhalt besorgen wir selbst.','Meyer & Söhne • Blech in Bestform, auf Wunsch auch flach.',
-    'Bei uns steht die Zeit still! Uhren-Reparatur Kurz, Bahnhofstraße.','Pension Zur Schraube • Betten mit Linksgewinde.',
-    'Friseur am Werkstor • Wir kürzen alles außer der Pause.','Nordhandel • Wir liefern auch an Hintertüren.']
-  return {month:s.month,headline,lead,forecast,alert,extra,...science,humor:localColumn(s,w),ad:ads[s.month%ads.length],
+  return {month:s.month,headline,lead,forecast,alert,extra,...science,humor:localColumn(s,w),ad:newspaperAds[s.month%newspaperAds.length],
     author:{name:people,look:w.look,serial:w.serial,job:w.job,wage:w.wage},ticker:marketStory(s),
     demand:Math.round(s.demand*100),rate:s.baseRate}
 }

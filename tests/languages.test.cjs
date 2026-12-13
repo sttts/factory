@@ -37,6 +37,30 @@ test('the world desk prints a single dated story, with current events taking pri
   assert.match(wire,/Strichcode/)
 })
 
+test('the classified box rotates local ads, translates the jokes and preserves the printed copy',()=>{
+  const results=run(`
+    const s=startShift()
+    for(const ad of localAdverts) {
+      if(!messages.has(ad)) throw Error(ad)
+      for(const code of Object.keys(languageNames)) {
+        setLanguage(code)
+        if(code!=='de'&&tr(ad)===ad) throw Error(code+' · '+ad)
+      }
+    }
+    const original=s.news[0].ad
+    while(s.month<29) {
+      s.month++
+      s.time=s.month*MONTH
+      publish(s)
+    }
+    const ads=s.news.map(issue=>issue.ad)
+    const saved=deserialize(serialize(s))
+    ;[new Set(ads).size,ads.some(text=>text.includes('Uhren-Reparatur Kurz')),saved.news.at(-1).ad===original,
+      saved.news[0].ad===s.news[0].ad]
+  `)
+  assert.deepEqual([...results],[30,true,true,true])
+})
+
 test('the sports desk covers every tournament once, including winter finals and the opening retrospective',()=>{
   const results=run(`
     const winners=[]
