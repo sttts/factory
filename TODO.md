@@ -102,10 +102,10 @@ Use `game/dialogues.js`, `game/talk.js`, `game/lang-talk.js`, `game/lang-satire.
 
 ## 7. Newspaper, inspections and public life
 
-- [ ] **N01** Reach 200 original items across reporting, trade and finance, inventions and period news, classifieds, advertisements and letters. Vary length and voice. Include local effects on small firms as well as headlines about the industrial empire.
+- [x] **N01** Reach 200 original items across reporting, trade and finance, inventions and period news, classifieds, advertisements and letters. Vary length and voice. Include local effects on small firms as well as headlines about the industrial empire.
 - [ ] **N02** Use the actual year, technology, rates, input prices, rivals and player decisions. Distinguish period background, predictions and confirmed events. Check historical references before publication and avoid future knowledge.
-- [ ] **N03** Let a columnist revisit a prediction, a reader reply to a story and an advert reappear as a used-equipment listing years later. Keep the earlier issue available. Preserve its date, author, company, figures and model when the live state changes.
-- [ ] **N04** Mix comedy with useful business information. Surface a relevant contract, market, research item or authority when actionable. Respect existing newspaper cooldowns. Ordinary jokes stay in the issue and do not trigger pop-ups.
+- [x] **N03** Let a columnist revisit a prediction, a reader reply to a story and an advert reappear as a used-equipment listing years later. Keep the earlier issue available. Preserve its date, author, company, figures and model when the live state changes.
+- [x] **N04** Mix comedy with useful business information. Surface a relevant contract, market, research item or authority when actionable. Respect existing newspaper cooldowns. Ordinary jokes stay in the issue and do not trigger pop-ups.
 - [ ] **N05** Reach 80 distinct public-authority and inspection cases covering tax, workplace safety, environmental protection, quality and municipal dealings. Give inspectors different habits, concerns and ways to recognise a well-run factory.
 - [ ] **N06** Attach each case to evidence from the simulated plant and rules in force that year. Show the finding, responsible official, required change, cost or deadline when applicable, and a direct route to the relevant place or action.
 - [ ] **N07** Let inspectors remember previous warnings and a promised repair. Show increasing impatience only during genuine unresolved encounters. Close the case and acknowledge correction when the evidence changes.
@@ -135,12 +135,12 @@ Use the existing seeded district in `game/district-roll.js`, the registry and th
 
 ## 10. Visual comedy and animation
 
-- [ ] **V01** Reach 50 visually distinct, short, readable sequences. Suggested sets are reception, shop floor, canteen and breaks, deliveries and customers, and inspectors and rivals. Review existing effects against the same standard.
-- [ ] **V02** Give each sequence a situation, a visible change, a reaction and a return to normal activity. Examples include Hilde silently sliding the correct file under an inspector's searching hand, or a worker folding away a camp bed as a long-awaited delivery arrives.
-- [ ] **V03** Connect props to the correct period and state. A dusty prize is earned, a file pile reflects work and a sleeping worker actually has idle time. Avoid decorative scenes that falsely suggest faults, injuries or missing goods.
-- [ ] **V04** Make rare appearances feel occasional. Use cooldowns, activity priorities and visibility checks. End or defer a gag when work resumes, a safety event occurs, a visit starts or construction changes the space.
-- [ ] **V05** Draw expressive silhouettes, gestures, clothing, faces and materials in the illustrated retro style. Maintain contact points, shadows and occlusion at desks, machines, doors, railings and vehicles. Keep construction overlays and hit targets usable.
-- [ ] **V06** Check animation speed at all simulation speeds, after pausing and after focus changes. Avoid updating invisible decorative actors every frame. Verify busy scenes on a phone-sized viewport and a slower device.
+- [x] **V01** Reach 50 visually distinct, short, readable sequences. Suggested sets are reception, shop floor, canteen and breaks, deliveries and customers, and inspectors and rivals. Review existing effects against the same standard.
+- [x] **V02** Give each sequence a situation, a visible change, a reaction and a return to normal activity. Examples include Hilde silently sliding the correct file under an inspector's searching hand, or a worker folding away a camp bed as a long-awaited delivery arrives.
+- [x] **V03** Connect props to the correct period and state. A dusty prize is earned, a file pile reflects work and a sleeping worker actually has idle time. Avoid decorative scenes that falsely suggest faults, injuries or missing goods.
+- [x] **V04** Make rare appearances feel occasional. Use cooldowns, activity priorities and visibility checks. End or defer a gag when work resumes, a safety event occurs, a visit starts or construction changes the space.
+- [x] **V05** Draw expressive silhouettes, gestures, clothing, faces and materials in the illustrated retro style. Maintain contact points, shadows and occlusion at desks, machines, doors, railings and vehicles. Keep construction overlays and hit targets usable.
+- [x] **V06** Check animation speed at all simulation speeds, after pausing and after focus changes. Avoid updating invisible decorative actors every frame. Verify busy scenes on a phone-sized viewport and a slower device.
 
 ## 11. Translation, delivery and acceptance
 
@@ -169,6 +169,12 @@ Use the existing seeded district in `game/district-roll.js`, the registry and th
 - Hilde has nine expressions in a dedicated transparent portrait sheet, six matching room gestures and 150 unique lines in each of seven languages. Staff and invoice references survive reopening, caller identity is checked before invoking a refusal. Verified the excuses, payroll, promotion, car, chair and changed-owner cases. See `art/HILDE.md`.
 - Ran 85 tests together via `node --test tests/{hilde,reception,briefing,satire,visits,save,chronicles,bank,talk,services-desk,insiders}.test.cjs`. Also ran `python tests/hilde.py --capture`, `python tests/satire.py --capture` and `python tests/chronicles.py --capture` in Chromium after merging. The portrait pass covers desktop, tablet and phone in all seven locales. Hilde and satire also passed the isolated Chromium, Firefox and WebKit checks before integration.
 - Gustav records headcount and actual morale gain with each receipt. Existing table service and crew responses now share the missed lunch context. Dr Folie's initial diagnosis survives a changed order, a repair and a reload. Paul Spür distinguishes a lead from verified accounts and stops reporting private figures when access expires.
+
+### Shop-floor sequences, newspaper and long campaign regression
+
+- Fifty sequences, each with a separate situation and three sampled states in the live drawing layer. Ran 44 integration tests with `node --test tests/{visuals,hilde,reception,briefing,talk,insiders}.test.cjs` plus `python tests/visuals.py`, `python tests/graphics.py` and `python tests/reception.py`. The throttled phone probe measured 17 fps on the factory floor, 13 in the district and 10 with 2,000 employees. The last case has limited visual smoothness.
+- Inventoried 207 items in seven languages including 33 new columns, forecasts, readers' replies and machinery classifieds. All 65 tests in `node --test tests/{newsdesk,newspaper,dialogues,hilde,satire,save,talk,languages}.test.cjs` passed. Verified direct navigation to dated clippings via `python tests/newspaper.py`, then `python tests/hints.py --packed` and `python tests/help.py`.
+- At 16145fd the full catalogue run stalled in 1982 with 40 of 62 products sold. A returning visitor needed 0.10 tiles to move alongside a car despite having reserved only 0.04 tiles at the turn. Replayed that exact checkpoint and the same campaign after the clearance correction. All 62 products sold. Added a collision regression and realigned the receipt test with the director's new desk. The final combined suite remains part of Q05.
 
 ## Suggested worktree split for the main thread
 
