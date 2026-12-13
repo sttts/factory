@@ -87,7 +87,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert page.locator('#win-bank').is_visible() and back.is_visible()
     # The coach and a duplicate notice should never compete. With tips off, the compact reminder takes over.
     js("panels.replaceChildren();state=startShift(state.identity);updateUI(true)")
-    assert not page.locator('#notice[data-panel=guide]').count()
+    assert not page.locator('#notifications [data-panel=guide]').count()
     js("setHints('off');state=startShift(state.identity);updateUI(true)")
 
     flag = page.locator('#guide')
@@ -111,7 +111,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                 return footer.scrollWidth<=footer.clientWidth && content.scrollWidth<=content.clientWidth+1 &&
                   $('#guide').getBoundingClientRect().width>=40 && $('#counter').getBoundingClientRect().width>=80 &&
                   $('#counter').dataset.caption===tr('Auftrag') && $('#guide').dataset.caption===tr('Nächstes Ziel') &&
-                  $('#notice').dataset.caption===tr('Hilfe') &&
+                  footer.querySelector('[data-panel=help]').getAttribute('aria-label')===tr('Hilfe') &&
                   content.querySelector('.group button').getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom &&
                   $('#guide').getAttribute('aria-label').includes(tr('Weihnachtsprämie'))
             }"""), (width, height, lang)
@@ -187,18 +187,20 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert page.locator('#win-volumes').is_visible()
     # A real jam must go away as soon as the cart moves again.
     page.set_viewport_size({'width': 390, 'height': 844})
-    notice = page.locator('#notice')
+    notice = page.locator('#notifications [data-panel=guide]').first
     js("""panels.replaceChildren();state=startShift(state.identity);
           for(let i=0;i<60*12;i++) tick(state);updateUI(true)""")
     assert js('state.cart.stopped') and 'Hilfe' in notice.inner_text()
     notice.click()
     assert primary.get_attribute('data-action') == 'compareDoor'
     assert all(w in panel.inner_text() for w in js('[employee(state,5).name,employee(state,6).name]'))
-    js("openPanel('order')")
+    page.locator('#counter').click()
+    page.locator('#win-order .order-slip').click()
     assert page.locator('#win-order [data-action=compareDoor]').is_visible()
     js("for(let i=0;i<60*15;i++)tick(state);updateUI(true)")
-    assert not js('state.cart.stopped') and 'rollt wieder' in notice.inner_text()
-    assert notice.get_attribute('data-caption') == 'Chronik'
+    receipt = page.locator('#notifications [data-panel=archive]').filter(has_text='rollt wieder')
+    assert not js('state.cart.stopped') and receipt.is_visible()
+    assert receipt.get_attribute('data-caption') == 'Chronik'
     assert not page.locator('#win-order .work-problem').count()
     assert page.locator('#win-order .order-steps b').all_text_contents() == js("""[
         Math.min(...state.presses.map(p=>p.made)),
@@ -230,6 +232,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           state.product=14;state.purchase=null;state.money=1200;updateUI(true)""")
     for kind in ('order', 'production', 'guide'):
         assert js("id=>{openPanel(id);return coach.hidden||!coach.tip.anchor}", kind)
+        if kind == 'order':
+            page.locator('#win-order .order-slip').click()
         assert page.locator('#win-' + kind + ' [data-action="followGoal:dock"]').count() == 1
     primary.click()
     assert page.locator('#win-water [data-action="buildDock"]').is_enabled() and js('state.money===1200')
