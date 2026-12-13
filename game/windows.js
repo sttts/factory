@@ -340,6 +340,23 @@ function exhibitionColumn(n) {
   return '<section class="fair"><h4>Neu auf der Industriemesse</h4>'+
     group(...n.inventions.map(id=>button(techniques[id][0],'readTech:'+id)))+'</section>'
 }
+
+// A small engraved globe separates the foreign desk from the local dispatches.
+function worldColumn(month) {
+  const report=worldDispatch(month)
+  if(!report) return ''
+  const {printed,years,text}=report
+  const heading=years?'Vor '+years+' Jahren':'Aus aller Welt'
+  return '<section class="world-wire"><div><strong>'+heading+'</strong><time>'+dateAt(printed)+'</time></div>'+
+    '<svg viewBox="0 0 52 51" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">'+
+    '<path d="M11 5A23 23 0 0 0 37 43M22 43L20 48M27 44L29 48M14 49H35" stroke-width="2"/>'+
+    '<g transform="rotate(-23 26 22)"><circle cx="26" cy="22" r="19"/><ellipse cx="26" cy="22" rx="10" ry="19"/>'+
+    '<path d="M7 22H45M26 3V41M10 12Q26 18 42 12M10 32Q26 26 42 32" stroke-width=".8"/>'+
+    '<path fill="currentColor" stroke="none" d="M12 12L19 7L24 9L20 15L17 14L14 18L15 21L11 19ZM18 21L25 25L21 30L21 36L17 32L14 24Z'+
+    'M27 14L32 10L37 10L43 17L38 19L37 24L33 18L29 19ZM27 20L33 20L36 24L33 31L29 32L28 26L25 25ZM37 30L41 28L39 33L36 33Z"/></g></svg>'+
+    paragraph(text)+'</section>'
+}
+
 function paperPanel(s) {
   const n=s.news.find(n=>n.month===issue)||s.news[0]
   const edition=n.extra?'<b>Sonderausgabe</b>':'Morgenausgabe'
@@ -349,7 +366,7 @@ function paperPanel(s) {
       (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     paragraph(n.lead||n.ticker||n.forecast)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
-    exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
+    exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+worldColumn(n.month)+
     (n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
     '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+financialColumn(s,n)+'</article>'+

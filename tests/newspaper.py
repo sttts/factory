@@ -43,6 +43,8 @@ def check(engine):
         assert not paper.count() and js('unreadExtra===null')
         js('nextIssue()')
         assert paper.locator('h3').inner_text() == 'Die Dose lernt Farbe'
+        wire = paper.locator('.world-wire')
+        assert 'Genf' in wire.inner_text() and wire.locator('time').inner_text() == 'Jan 1951'
         assert js('speed===4 && issue===2')
         assert paper.locator('.fair button').count() == 5
         assert 'Mehrfarblack' in paper.locator('.lab-column').inner_text()
@@ -69,13 +71,24 @@ def check(engine):
             assert ('Die Dose lernt Farbe' in paper.inner_text()) == (code == 'de')
             assert ('Forschungsidee' in paper.inner_text()) == (code == 'de')
             assert ('Börsenblatt' in paper.inner_text()) == (code == 'de')
+            assert ('Aus aller Welt' in wire.inner_text()) == (code == 'de')
+            assert ('Flüchtlingshilfswerk' in wire.inner_text()) == (code == 'de')
             assert ('Sonderausgabe' in paper.inner_text()) == (code == 'de')
 
         js("document.activeElement.blur()")
 
+        # Back issues use the printed month, including the first issue of a pre-existing game.
+        paper.locator('[data-action=older]').click()
+        assert 'Stockholm' in wire.inner_text()
+        paper.locator('[data-action=older]').click()
+        assert 'Menschenrechtskonvention' in wire.inner_text()
+        paper.locator('[data-action=today]').click()
+        assert 'Genf' in wire.inner_text()
+
         # Keep the issue being read in place. Only the newest missed edition gets a bookmark.
         js('state.research={id:1,remaining:1};nextIssue()')
         assert js('issue===2 && unreadExtra===3 && state.patents.popup==="p1"')
+        assert 'Genf' in wire.inner_text()
         page.keyboard.press('Escape')
         page.locator('#win-patents [data-action=close]').first.click()
         js('state.crisis=8;nextIssue()')
@@ -121,7 +134,7 @@ def check(engine):
         page.reload(timeout=30000)
         assert not paper.count() and js('!automaticPaper && speed===0 && state.month===12 && unreadExtra===12')
         tab.click()
-        assert js('issue===12')
+        assert js('issue===12') and not wire.count()
 
         # A normal restore keeps both deadlines but does not reopen a paper just read.
         deadlines = js('[nextPaperMonth,nextPaperTime]')
@@ -129,6 +142,13 @@ def check(engine):
         page.reload(timeout=30000)
         assert not paper.count() and js('unreadExtra===null')
         assert js('[nextPaperMonth,nextPaperTime]') == deadlines
+
+        # The mobile layout distinguishes a dated anniversary from the current issue.
+        page.set_viewport_size({'width': 390, 'height': 844})
+        js('state.month=releaseMonth(2044,7);state.time=state.month*MONTH;publish(state);updateUI(true)')
+        tab.click()
+        assert 'Vor 75 Jahren' in wire.inner_text() and wire.locator('time').inner_text() == 'Jul 1969'
+        assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
         assert not errors, errors[:2]
         print(engine.name, 'newspaper OK')
 

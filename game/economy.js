@@ -17,6 +17,9 @@ const dates = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov
 const cents=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})
 const unitMark=n=>cents.format(n)+' M'
 const mark = n => Math.round(n).toLocaleString('de-DE')+' M'
+
+// November 1950 is month zero for the simulation, vehicle releases and newspaper archive.
+const releaseMonth=(year,month=1)=>(year-1950)*12+month-11
 const year = s => 1950+Math.floor((10+s.month)/12)
 const dateAt = month => dates[(10+month)%12]+' '+(1950+Math.floor((10+month)/12))
 const products = [

@@ -252,6 +252,12 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .paper .news-columns h4 { border-block: 1px solid; font: bold 18px Georgia,serif; padding: 4px 0; margin: 0 0 7px }
 .news-columns .official,.news-columns .mug { float: right; width: 58px; margin: 1px 0 3px 8px; filter: grayscale(1) sepia(.35); mix-blend-mode: multiply }
 .news-columns aside { display: flow-root; border-top: 1px solid; padding-block: 5px }
+.world-wire { display:flow-root; margin:11px 0; border-block:3px double; padding:5px 0 7px }
+.world-wire div { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:3px; margin-bottom:5px }
+.world-wire strong { font:bold 17px Georgia,serif; font-variant:small-caps; letter-spacing:.04em }
+.world-wire time { font:italic 14px Georgia,serif }
+.world-wire svg { float:left; width:44px; margin:1px 8px 0 0 }
+.world-wire p { margin:0 }
 .news-columns .advert { margin: 14px 0 8px; border: 4px double; padding: 6px; text-align: center; font-weight: bold; font-style: italic }
 .advert small { display: block; letter-spacing: .2em; font: 10px system-ui; margin-bottom: 4px }
 .paper .content button { font: 700 14px Georgia,serif; border-width: 1px; border-radius: 2px; padding-inline: 8px; min-height: 26px }
