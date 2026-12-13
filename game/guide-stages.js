@@ -129,7 +129,8 @@ function guidePages(s,win,problem) {
   const page=[workshopGuide,changeoverGuide,industryGuide,siteGuide,empireGuide][step]
   const auto=win?.guideStep===undefined
   const tabs=guideStages.map((title,i)=>'<button data-action="guideStep:'+i+'" aria-pressed="'+(step===i)+'">'+title+'</button>')
-  return otherStops(s,problem)+'<section class="guide-page"><h4>'+guideStages[step]+'</h4>'+page(s)+
+  return otherStops(s,problem)+group(careerLink(),controlledPlants(s)?careerHome():'')+
+    '<section class="guide-page"><h4>'+guideStages[step]+'</h4>'+page(s)+
     '<nav>'+tabs.join('')+button('Automatik','guideStep:auto',auto)+'</nav></section>'
 }
 

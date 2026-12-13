@@ -154,6 +154,7 @@ function recordTalk(s,a,b,until,place) {
     voice=context.air[0][index]>=context.air[1][index]?0:1
   }
   const entry={id,time:s.time,until,place,people,topic,view,voice}
+  recallRun(s,entry)
 
   // Keep the entire rotation and unresolved questions once, even after the corresponding transcript expires.
   const next=followUpFor.get(topic)

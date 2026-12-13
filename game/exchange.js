@@ -4,18 +4,24 @@
 function updateVolumes(s) {
   const history=s.volumes??=[]
   if(history[0]?.month===s.month) return history[0]
-  const local={},outside={}
+  const local={},outside={},sources={}
   for(const p of allPlants(s)) {
     const id=siteFor(p).product
-    if(!p.owned&&id!==undefined) local[id]=(local[id]||0)+(p.shop?p.output:independentOutput(s,p))
+    if(!p.owned&&id!==undefined) {
+      const units=p.shop?p.output:independentOutput(s,p)
+      local[id]=(local[id]||0)+units
+      const book=sources[id]??={}
+      book[p.id]=units
+    }
   }
   for(const [id] of products.entries()) {
     if(research[id][1]>year(s)) continue
     const demand=Math.round(demandFor(s,id)*rivalEfficiency(s,id))
     outside[id]=Math.max(0,demand-(local[id]||0))
   }
-  history.unshift({month:s.month,main:{},branches:{},local,outside})
+  history.unshift({month:s.month,main:{},branches:{},local,outside,sources})
   history.length=Math.min(12,history.length)
+  if(history.length===12) checkRollingLead(s)
   return history[0]
 }
 
@@ -25,6 +31,7 @@ function recordSales(s,id,qty,plant=0) {
   const report=updateVolumes(s)
   const book=plant?report.branches:report.main
   book[id]=(book[id]||0)+qty
+  checkLead(s,id,plant)
 }
 
 function marketShare(s,id) {
@@ -51,6 +58,18 @@ function validateVolumes(s,fail) {
   for(const entry of s.volumes) {
     if(!Number.isSafeInteger(entry?.month)||entry.month<0||entry.month>=newer) fail()
     newer=entry.month
+    if(entry.sources!==undefined) {
+      if(!entry.sources||typeof entry.sources!=='object'||Array.isArray(entry.sources)) fail()
+      for(const [product,book] of Object.entries(entry.sources)) {
+        if(!products[product]||!book||typeof book!=='object'||Array.isArray(book)) fail()
+        let total=0
+        for(const [id,n] of Object.entries(book)) {
+          if(id!==String(+id)||!addresses[id]||!Number.isSafeInteger(n)||n<0) fail()
+          total+=n
+        }
+        if(total!==entry.local?.[product]) fail()
+      }
+    }
     for(const key of ['main','branches','local','outside']) {
       const row=entry[key]
       if(!row||typeof row!=='object'||Array.isArray(row)) fail()

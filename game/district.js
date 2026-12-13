@@ -399,7 +399,7 @@ function stakePanel(s,p) {
   const trades=choices.map(points=>{
     const price=stakeValue(p,points)
     return button((points+held===target?'→ '+target:'+'+points)+' %'+
-      '<small>'+unitMark(price)+'</small>','shares:'+points,s.money<price||p.offer)
+      '<small>'+unitMark(price)+'</small><small>'+unitMark(s.money-price)+' · Kasse</small>','shares:'+points,s.money<price||p.offer)
   })
   const sale=held&&!p.owned?button('Verkaufen · '+unitMark(stakeValue(p,held)),'shares:'+(-held),!!p.offer):''
   const note=p.owned?'Mehrheit bleibt gebunden. Die übrigen Eigentümer erhalten ihren Gewinnanteil.':
@@ -438,7 +438,7 @@ function constructionPanel(s) {
 function regionPanel(s) {
   return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
     landLink(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(link('Rathaus','mayor'),button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
-    group(link('Konzernübersicht','groupDesk'),managementLink())+constructionPanel(s)+allPlants(s).map(p=>{
+    group(link('Konzernübersicht','groupDesk'),managementLink())+routineOffer(s,'director')+constructionPanel(s)+allPlants(s).map(p=>{
       const site=siteFor(p)
       const town=sites[p.id]?' · '+site.town:''
       return '<div data-map="'+p.id+'" class="siteLine" style="border-color:'+site.color+'">'+siteHeading(site)+town+
@@ -481,12 +481,6 @@ function worksChain(s,p,site,stations) {
   }).join('')+row('Endmontage',products[site.product].name+' · '+Math.floor((p.shop?.assembly||0)*100)+' %')
 }
 
-// The previous owner can stay on. Newly founded branches have a local candidate of their own.
-function directorName(site) {
-  return site.owner||['Eva Schicht','Paul Bolz','Hanna Werk','Fritz Hebel','Ida Kern','Leo Stahl',
-    'Rita Niete','Jan Winkel','Rosa Dorn','Gerd Draht','Anni Kurbel','Ben Bach','Clara Kern'][site.id-100]
-}
-
 function directorPanel(s,p,site) {
   const name=directorName(site)
   const salary=mark(directorSalary(p))+' / Monat'
@@ -502,18 +496,18 @@ function directorPanel(s,p,site) {
     '<br><strong>'+status+'</strong></div></div>'+
     row('Lagerziel',stock+' / '+target)+
     (express?row('Nachschub fürs Stammwerk',express+' Stück'):'')+
-    row(button('Selbst leiten','managePlant:off'),salary)+'</section>'
+    directorReceipt(p)+row(button('Selbst leiten','managePlant:off'),salary)+'</section>'
 }
 
 function plantIntro(s,p,site) {
-  const director=p.owned?directorPanel(s,p,site)+managementLink(p.id):''
+  const director=p.owned?takeoverSummary(s,p,false)+directorPanel(s,p,site)+plantContribution(s,p)+group(managementLink(p.id),careerHome()):''
   if(!sites[p.id]&&!p.founder) return '<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
     director+row('Betriebsrendite p. a.',returnLabel(s,p))
   const greeting=p.owned?director:
     speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
       p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
       p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)
-  return greeting+producerLine(s,p)+rivalPanel(s,p)+(sites[p.id]?visitLinks(s,p.id):'')+stakePanel(s,p)
+  return acquisitionNote(s,p)+greeting+producerLine(s,p)+rivalPanel(s,p)+(sites[p.id]?visitLinks(s,p.id):'')+stakePanel(s,p)
 }
 
 function plantPanel(s,p) {
@@ -781,7 +775,12 @@ function networkAction(s,command,arg,win) {
       if(tradeShares(s,p,i)) offerValue=remainingPrice(p)
       break
     case 'bid': case 'counterBid': bidForPlant(s,p.id,command==='bid'?offerValue:p.counter);break
-    case 'finishedSale': sellFinished(s,p);break
+    case 'finishedSale': {
+      const sold=p.sold
+      sellFinished(s,p)
+      if(p.sold>sold) manualRoutine(s,'director')
+      break
+    }
     case 'sourceLocal': if(p.owned) p.sourceLocal=!p.sourceLocal;break
     case 'feedPlant': case 'plankRoute':
       fromSite=command==='plankRoute'?p.id:i
@@ -789,7 +788,12 @@ function networkAction(s,command,arg,win) {
       shippingMaterial=siteFor(plantAt(s,toSite)).material
       openTool('fleet')
       break
-    case 'depotSale': sellDepot(s,p.id,i,p.stock[i]);break
+    case 'depotSale':
+      if(p.owned&&p.stock[i]) {
+        sellDepot(s,p.id,i,p.stock[i])
+        manualRoutine(s,'director')
+      }
+      break
     case 'wholesale': if(p.owned) p.wholesale=!p.wholesale;break
     case 'invest': investmentAction(s,arg);break
     case 'managePlant':

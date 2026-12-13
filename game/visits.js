@@ -148,7 +148,7 @@ function visitTerms(s,v=s.visit) {
     return {type:'stake',qty,options,price:p.ask/100,issue:p.offer?'Prüft Gebot':''}
   }
   const sales=v.kind==='sell'
-  const material=site.product===9?10:site.material
+  const material=pactMaterial(p)
   if(p.owned) {
     const from=sales?v.id:0,to=sales?0:v.id
     const product=sales?material:site.product===undefined?0:site.material
@@ -250,7 +250,7 @@ function signVisit(s,rate) {
   } else if(type==='goods') {
     rivalDelivery(s,p,false,rescueWindow(s,p))
     s.components[product]-=qty
-    s.totalSales+=qty
+    soldAtHome(s,qty,product,{name:site.name})
     recordSales(s,product,qty)
     book(s,total,site.name+' · '+products[product].name+' × '+qty,'sale',shippingBay(s))
   } else {

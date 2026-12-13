@@ -7,24 +7,60 @@ const mandates={
   sales:['Vertriebsleitung',['Leni Treu',0,14,5,'Stammkunden zuerst. Dafür lasse ich manchen Eilauftrag liegen.'],['Karl Blitz',6,8,4,'Ich nehme auch knappe Aufträge. Meine Visitenkarte ist eine Stoppuhr.']],
   technical:['Technische Direktion',['Emil Öl',5,24,6,'Ich warte früh. Das kostet Maschinenzeit. Mein Sonntagsanzug hat eine Öltasche.'],['Ida Funke',7,11,4,'Ich nutze die Laufzeit aus. Dafür brauche ich manchmal nachts den Schlosser.']]
 }
+const executiveNames={...mandates,staff:['Personal',...mandates.production.slice(1)]}
 const policySteps={
   budget:['Monatsbudget',0,10,25,50,100,250,500,1000,5000,25000],
   stock:['Mindestbestand',0,6,12,24,48,96],
   margin:['Mindestmarge',0,5,10,15,20,30,40,50],
   price:['Preisgrenze',1,2,5,10,20,50,100,500,1000],
-  lead:['Lieferpuffer',0,1,2,3,6]
+  lead:['Lieferpuffer',0,1,2,3,6],
+  wage:['Lohn je Neubesetzung',2,3,4,5,6,8,10]
 }
-const defaultPolicy={budget:250,stock:12,margin:5,price:100,lead:1}
+const defaultPolicy={budget:250,stock:12,margin:5,price:100,lead:1,wage:4}
+
+// Count successful owner decisions, never view changes, proposed work or automatic deliveries.
+const routineRoles=[...Object.keys(executiveNames),'director']
+function routines(s) {
+  return s.routines??={counts:{},declined:[],days:[]}
+}
+function manualRoutine(s,role) {
+  if(s.lost||s.trial) return
+  const r=routines(s),day=Math.floor(s.time)
+  r.counts[role]=(r.counts[role]||0)+1
+  if(r.days.at(-1)?.day!==day) {
+    r.days=r.days.filter(d=>d.day>day-MONTH)
+    r.days.push({day,count:0})
+  }
+  r.days.at(-1).count++
+  if(r.takeover&&s.time<r.takeover.at+MONTH) r.takeover.after++
+}
+
+function takeoverWork(s,p) {
+  const r=routines(s)
+  const before=r.days.reduce((n,d)=>n+(d.day>Math.floor(s.time)-MONTH?d.count:0),0)
+  r.takeover={id:p.id,at:s.time,before,after:0}
+}
+
+function routineSuggested(s,role) {
+  if(!s.routines||s.lost||!routineRoles.includes(role)||s.routines.declined.includes(role)) return false
+  if(role==='director') {
+    if(!s.routines.takeover) return false
+    const p=plantAt(s,s.routines.takeover.id)
+    return !!p?.owned&&!p.director
+  }
+  return s.routines.counts[role]>=2&&!supervision(s,0,role)
+}
+
 function executive(s,role) {
-  const index=s.management?.team[role]
-  if(index) return mandates[role][index]
+  const index=s.management?.team[role==='staff'?'production':role]
+  if(index) return executiveNames[role][index]
 }
 function managementSalary(s) {
   return Object.entries(s.management?.team||{}).reduce((sum,[role,i])=>sum+mandates[role][i][3],0)
 }
 function managementPolicy(s,id) {
   const m=s.management
-  return {...defaultPolicy,...m?.policy,...m?.units[id]?.policy}
+  return {...defaultPolicy,...m?.policy,...m?.units[id]?.template,...m?.units[id]?.policy}
 }
 function supervision(s,id,role) {
   return executive(s,role)?s.management.units[id]?.modes[role]||0:0
@@ -37,15 +73,40 @@ function appointExecutive(s,id,role,index) {
   if(s.lost||!Object.hasOwn(mandates,role)||!siteOwned(s,id)||!Number.isInteger(index)||index<0||index>2) return
   const unit=managementUnit(s,id)
   if(index) {
+    // A replacement may advise first. The predecessor's authority does not transfer.
+    if(executive(s,role)&&s.management.team[role]!==index) appointExecutive(s,id,role,0)
     s.management.team[role]=index
     unit.modes[role]||=1
   } else {
     delete s.management.team[role]
     for(const entry of Object.values(s.management.units)) {
       delete entry.modes[role]
+      if(role==='production') {
+        delete entry.modes.staff
+        delete entry.target
+      }
       if(role==='buying') delete entry.batch
     }
   }
+}
+
+function setMandate(s,id,role,mode) {
+  if(s.lost||!siteOwned(s,id)||![0,1,2].includes(mode)||role==='staff'&&id!==0||
+     !executive(s,role)) return false
+  const unit=managementUnit(s,id)
+  unit.modes[role]=mode
+  if(mode!==2) {
+    if(role==='buying') delete unit.batch
+    if(role==='production') delete unit.target
+  }
+  return true
+}
+
+// Copy limits only. Local entries remain editable and no roles or costs are transferred.
+function copyLimits(s,from,to) {
+  if(s.lost||from===to||!siteOwned(s,from)||!siteOwned(s,to)) return false
+  managementUnit(s,to).template=managementPolicy(s,from)
+  return true
 }
 
 function policyRemaining(s,id) {
@@ -60,6 +121,18 @@ function changeLimit(s,id,key,delta) {
   const steps=policySteps[key]
   const next=steps.indexOf(managementPolicy(s,id)[key])+delta
   if(next>0&&next<steps.length) policy[key]=steps[next]
+}
+
+// A workshop without a buyer keeps its existing cash-only rule until the owner sets a limit.
+function reorderLimits(s) {
+  const m=s.management,u=m?.units[0]
+  const {price,budget}={...m?.policy,...u?.template,...u?.policy}
+  const left=budget===undefined?Infinity:budget-(u?.month===s.month?u.spent:0)
+  return {price:price??Infinity,left,available:Math.max(0,Math.min(s.money,left))}
+}
+function reorderIssue(s,id) {
+  const {price,left}=reorderLimits(s)
+  return offer(s,id)>price?'Preisgrenze':blankCost(s,id,1)>left?'Monatsbudget':''
 }
 
 // Proposals are computed from the current save and never mutate it. The screen and daily run share them.
@@ -90,8 +163,12 @@ function buyingProposal(s,id,plant,rule,careful) {
     if(!plant.sourceLocal||!s.available[m]) return
     const stock=plant.stock[m]+inbound(s,id,m)
     const limit=Math.min(site.lot*activeHalls(s,plant),rule.stock+(careful?6:0))
-    const qty=Math.min(Math.max(1,limit)-stock,depotSpace(s,id),s.available[m])
-    if(qty<=0||plant.finished>=plantDemand(s,plant)) return
+
+    // Buy one batch for outstanding demand. A completed sale need not trigger a new single kit.
+    const {booked,express}=directorOrders(s,plant,site)
+    const remaining=plant.wholesale?plant.nextSales+booked+express-plant.finished-Number(plant.started):Infinity
+    const qty=Math.min(Math.min(Math.max(1,limit),remaining)-stock,depotSpace(s,id),s.available[m])
+    if(qty<=0) return
     const price=s.materials[m]
     if(plant.wholesale&&s.prices[m]<=price+plantUnitFee(m)) return
     return {action:'restock',product:m,qty,cost:Math.round(qty*price*100)/100,price,why:'Material fehlt'}
@@ -125,7 +202,10 @@ function productionProposal(s,p,rule,careful) {
   if(s.job&&(s.productionMode||'push')==='push') return {action:'pace',why:stages[paceSetter(s)].name}
   const deadline=s.job&&!s.job.spot&&s.job.due-s.month<=rule.lead
   const hours=deadline&&s.mood>=70&&!careful?10:8
-  if(s.hours!==hours) return {action:'hours',qty:hours,why:hours>8?'Lieferfrist':'Stimmung'}
+  if(s.hours!==hours) {
+    const cost=Math.max(0,payroll({...s,hours})-payroll(s))
+    return {action:'hours',cost,qty:hours,why:hours>8?'Lieferfrist':'Stimmung'}
+  }
 }
 function salesProposal(s,p,rule,careful) {
   if(p) {
@@ -138,14 +218,14 @@ function salesProposal(s,p,rule,careful) {
     const {booked,express}=directorOrders(s,p,site)
     const reserve=booked+express+(careful?rule.stock:0)
     const qty=Math.min((supply?p.stock[m]:p.finished)-reserve,supply?plantDemand(s,p):p.nextSales)
-    if(qty>0) return {action:'sell',qty,product:m,reserve,margin,why:'Verkauf'}
+    if(qty>0) return {action:'sell',qty,product:m,reserve,rate:price,margin,why:'Verkauf'}
     return
   }
   if(s.job||s.orderQueue.length||s.time-s.lastShipment<=5) return
   let best
   for(const product of s.skills) {
     const order=s.contracts[product]
-    if(quoteTaken(s,order)||dockMissing(s,product)||!s.available[product]&&!s.stock[product]) continue
+    if(order.declined||quoteTaken(s,order)||dockMissing(s,product)||!s.available[product]&&!s.stock[product]) continue
     const q=orderCost(s,order)
     if(q.plan?.risk||q.plan?.issue||q.plan?.late||q.net<=0) continue
     const slack=order.due-(q.plan?Math.floor(q.plan.load/MONTH):s.month+q.months)
@@ -153,11 +233,49 @@ function salesProposal(s,p,rule,careful) {
     const margin=q.net/q.income*100
     const repeat=s.network.clients[order.name]?.contract
     const score=q.net/Math.max(1,q.months)*(repeat&&careful?1.5:1)
-    if(!best||score>best.score) best={action:'contract',product,qty:order.qty,margin,score,why:'Lieferfrist'}
+    if(!best||score>best.score) best={action:'contract',product,qty:order.qty,rate:order.price,due:order.due,margin,score,why:'Lieferfrist'}
   }
   return best
 }
-function technicalProposal(s,p,rule,careful) {
+
+// Match permanent posts before adding people. A sick or training colleague still owns their place.
+function openTrade(s) {
+  const pool=s.workers.map(w=>w.serial<9&&w.job===crew[w.serial][1]?duties[w.serial]:w.job)
+  for(const job of duties) {
+    const index=pool.indexOf(job)
+    if(index<0) return job
+    pool.splice(index,1)
+  }
+
+  // Extra lines can use any spare hand. Never recruit for an inaccessible machine or a shift change.
+  const places=s.lines.filter(l=>l.points?.every(Boolean)).length*lineJobs.length
+  if(pool.length<places) return lineJobs[pool.length%lineJobs.length]
+  const operators=s.objects.filter(o=>departments[o.type]&&!o.stopped&&!(o.buildUntil>s.time)).length
+  if(operators>pool.filter(job=>job==='Fertigung').length&&pool.length<places+operators) return 'Fertigung'
+}
+
+function staffingProposal(s) {
+  if(readingPost.has(s)||s.workers.length>=staffLimit(s)) return
+  const job=openTrade(s)
+  if(!job) return
+  const candidates=s.applicants.filter(w=>w.job===job&&!w.interview)
+  const person=candidates.sort((a,b)=>a.wage-b.wage||b.ability-a.ability)[0]
+  const trade=jobs.indexOf(job)
+  if(!person) {
+    if(!s.jobAds?.includes(job)&&!s.applicants.some(w=>w.job===job)) return {action:'advert',trade,why:'Personal fehlt'}
+    return
+  }
+  const cost=payroll({...s,workers:[...s.workers,person]})-payroll(s)
+  return {action:'recruit',trade,at:person.serial,wage:person.wage,cost,why:'Personal fehlt'}
+}
+
+function serviceThreshold(s,drive) {
+  const threshold=drive.threshold||20
+  if(drive.thresholdOverride||threshold!==20||!supervision(s,0,'technical')) return threshold
+  return s.management.team.technical===1?Math.max(38,threshold):threshold
+}
+
+function technicalProposal(s,p) {
   if(p) {
     if(!p.open||p.level>=3||p.buildUntil>s.time) return
     const site=siteFor(p),capacity=site.lot*p.level
@@ -166,17 +284,23 @@ function technicalProposal(s,p,rule,careful) {
     }
     return
   }
-  const index=s.presses.findIndex(p=>!p.removed&&!p.service&&p.health<(careful?38:20))
-  if(index!==-1&&!s.strike&&!s.incident) return {action:'service',at:index,cost:SERVICE_COST,why:'Wartung'}
+  if(!s.strike&&!s.incident) {
+    for(const drive of [...s.presses,...s.lines]) {
+      if(drive.auto===false||drive.service||drive.removed||drive.buildUntil>s.time) continue
+      if(serviceMachine(s,drive)?.health<serviceThreshold(s,drive)) {
+        return {action:'service',at:drive.id??s.presses.indexOf(drive),line:!!drive.id,cost:SERVICE_COST,why:'Wartung'}
+      }
+    }
+  }
   if(protection(s)<3) return {action:'fence',advice:true,cost:3*buildables.fence[1],why:'Gewerbeaufsicht'}
   if(uncovered(s).length||waterProblem(s)) return {action:'air',advice:true,why:'Umweltamt'}
   if(!deviceActive(s,'spares')&&hasTech(s,11)) return {action:'spares',advice:true,cost:devices.spares[1],why:'Wartung'}
 }
 
-const decisionLabels={restock:'Zukauf',raw:'Rohstoff',sell:'Verkauf',buy:'Einkauf',service:'Wartung',
+const decisionLabels={advert:'Stelle ausschreiben',recruit:'Einstellen',restock:'Zukauf',raw:'Rohstoff',sell:'Verkauf',buy:'Einkauf',service:'Wartung',
   buffer:'Lagerziel',contract:'Auftrag',sort:'Warteliste',hours:'Schichtlänge',stagger:'Pausen versetzen',
   pace:'Engpasstakt',expand:'Halle',spares:'Ersatzteillager',air:'Hafen & Umwelt',fence:'Arbeitsschutz'}
-const executiveActions={production:productionProposal,sales:salesProposal,technical:technicalProposal}
+const executiveActions={staff:staffingProposal,production:productionProposal,sales:salesProposal,technical:technicalProposal}
 function executiveProposal(s,id,role) {
   const mode=supervision(s,id,role)
   if(!mode||!siteOwned(s,id)||s.lost) return
@@ -184,51 +308,70 @@ function executiveProposal(s,id,role) {
   const proposal=role==='buying'?buyingProposal(s,id,p,rule,careful):executiveActions[role](s,p,rule,careful)
   if(!proposal) return
   const issue=limitIssue(s,id,proposal,rule)
-  return {cost:0,...proposal,issue,mode,id,role}
+  const index=s.management.team[role==='staff'?'production':role]
+  return {cost:0,...proposal,issue,mode,id,role,index}
 }
 
-function limitIssue(s,id,{price=0,cost=0,margin=100},rule=managementPolicy(s,id)) {
+function limitIssue(s,id,{price=0,cost=0,margin=100,wage=0},rule=managementPolicy(s,id)) {
+  if(wage>rule.wage) return 'Lohn je Neubesetzung'
   return cost>s.money?'Zu wenig Geld':cost>policyRemaining(s,id)?'Monatsbudget':
     price>rule.price?'Preisgrenze':margin<rule.margin?'Mindestmarge':''
 }
 
 function decisionKey(q) {
-  return [q.role,q.id,q.action,q.product,q.at,q.qty,q.vendor,Math.round(q.cost*100)].join('-')
+  return [q.role,q.id,q.action,q.index,q.mode,q.product,q.at,q.line,q.qty,q.vendor,q.price,q.rate,q.due,q.trade,
+    q.reserve,q.wage,Math.round(q.cost*100)].join('-')
 }
 
-const decisionReasons=['Material fehlt','Mindestbestand','Lieferfrist','Stimmung','Verkauf','Engpass','Wartung',
-  'Gewerbeaufsicht','Umweltamt','Pressen','Teilewagen','Packtisch','Stapler']
+const decisionReasons=['Personal fehlt','Material fehlt','Mindestbestand','Lieferfrist','Stimmung','Verkauf','Engpass','Wartung',
+  'Gewerbeaufsicht','Umweltamt','Pressen','Fertigung','Teilewagen','Packtisch','Stapler']
 
-// Log actual commitments only. A single approval spends no more than the displayed amount.
-function reportDecision(s,q,amount) {
-  const {id,role,action,qty=0}=q,unit=managementUnit(s,id)
+function reserveBudget(s,id,cost) {
+  const unit=managementUnit(s,id)
   if(unit.month!==s.month) {unit.month=s.month;unit.spent=0}
-  if(amount<0) unit.spent-=amount
+  unit.spent=Math.round((unit.spent+cost)*100)/100
+}
+
+// A new monthly wage reserves budget on appointment. Payroll remains the only cash entry.
+function reportDecision(s,q,amount) {
+  const {id,role,action,qty=0}=q
+  const wage=['recruit','hours'].includes(action)?q.cost:0
+  reserveBudget(s,id,wage||Math.max(0,-amount))
   const log=s.management.reports
-  const index=s.management.team[role]
+  const index=q.index||s.management.team[role]
   const why=q.why||'Material fehlt'
   const last=log[0]
-  if(last&&last.month===s.month&&last.id===id&&last.action===action&&last.why===why&&last.index===index&&last.role===role) {
+  if(last&&last.month===s.month&&last.id===id&&last.action===action&&last.why===why&&
+     last.index===index&&last.role===role&&!wage&&!last.wage&&q.trade===undefined) {
     last.qty+=qty
     last.amount+=amount
     last.count++
-  } else log.unshift({month:s.month,id,role,index,action,qty,amount,count:1,why})
+  } else log.unshift({month:s.month,id,role,index,action,qty,amount,count:1,why,trade:q.trade,wage})
   if(log.length>60) log.pop()
 }
 
 function executeProposal(s,q,once=false) {
+  if(!q) return false
+  const live=executiveProposal(s,q.id,q.role)
+  if(!live||decisionKey(live)!==decisionKey(q)) return false
+  return commitProposal(s,live,once)
+}
+
+function commitProposal(s,q,once=false) {
   if(!q||s.lost||q.cost>s.money||!once&&(q.issue||q.mode!==2||q.advice)) return false
-  if(once) {
-    const current=executiveProposal(s,q.id,q.role)
-    if(!current||decisionKey(current)!==decisionKey(q)) return false
-  }
   const {id,product,qty,action}=q
   const p=plantAt(s,id),cash=s.money,unit=managementUnit(s,id)
   switch(action) {
+    case 'advert':advertiseJob(s,jobs[q.trade],true);break
+    case 'recruit': {
+      const i=s.applicants.findIndex(w=>w.serial===q.at)
+      if(!hire(s,i,true)) return false
+      break
+    }
     case 'buy': {
       const current=s.vendor
       chooseVendor(s,q.vendor)
-      const ordered=orderMaterials(s,qty,product)
+      const ordered=orderMaterials(s,qty,product,true)
       s.vendor=current
       if(!ordered) return false
       break
@@ -240,25 +383,29 @@ function executeProposal(s,q,once=false) {
       book(s,-q.cost,siteFor(p).name+' · Einkauf','expense',plantPoint(id),id)
       break
     case 'raw':
+      if(once) manualRoutine(s,'director')
       unit.batch={month:s.month+1,qty,cost:q.cost}
       return true
     case 'sell':
       if(siteFor(p).product===undefined) sellDepot(s,id,product,qty)
       else sellFinished(s,p,q.reserve)
       break
-    case 'contract':selectOrder(s,s.contracts[product]);break
+    case 'contract':selectOrder(s,s.contracts[product],true);break
     case 'buffer':unit.target=qty;break
     case 'sort':s.orderQueue.unshift(...s.orderQueue.splice(q.at,1));break
     case 'pace':s.productionMode='rope';break
     case 'stagger':sharedBreaks(s,false);break
     case 'hours':s.hours=qty;break
-    case 'service':
-      if(serviceIssue(s,s.presses[q.at])) return false
-      service(s,s.presses[q.at])
+    case 'service': {
+      const drive=q.line?s.lines.find(l=>l.id===q.at):s.presses[q.at]
+      if(!drive||serviceIssue(s,drive)) return false
+      service(s,drive,true)
       break
+    }
     case 'expand':enlargePlant(s,p);break
     default:return false
   }
+  if(once) manualRoutine(s,id?'director':q.role)
   reportDecision(s,q,Math.round((s.money-cash)*100)/100)
   return true
 }
@@ -287,28 +434,41 @@ function runExecutives(s) {
     const id=Number(key)
     for(const role of Object.keys(unit.modes)) {
       if(unit.modes[role]!==2||s.trial&&role==='sales'&&id===0) continue
-      executeProposal(s,executiveProposal(s,id,role))
+      commitProposal(s,executiveProposal(s,id,role))
     }
   }
 }
 
 function validateManagement(s,fail) {
   const m=s.management
-  if(m===undefined) return
   const dict=x=>x&&typeof x==='object'&&!Array.isArray(x)
   const valid=(o,fn)=>dict(o)&&Object.entries(o).every(([k,v])=>fn(k,v))
   const policy=o=>valid(o,(k,v)=>Object.hasOwn(policySteps,k)&&Number.isFinite(v)&&policySteps[k].includes(v))
   const natural=n=>Number.isSafeInteger(n)&&n>=0
+  const r=s.routines
+  if(r!==undefined) {
+    if(!dict(r)||!valid(r.counts,(role,n)=>routineRoles.includes(role)&&natural(n))||
+       !Array.isArray(r.declined)||r.declined.length>routineRoles.length||!r.declined.every(role=>routineRoles.includes(role))||
+       !Array.isArray(r.days)||r.days.length>MONTH||r.days.some(d=>!natural(d?.day)||!natural(d.count))) fail()
+    const t=r.takeover,f=t?.first
+    if(t!==undefined&&(!natural(t?.id)||!siteOwned(s,t.id)||!Number.isFinite(t.at)||t.at<0||t.at>s.time||
+       !natural(t.before)||!natural(t.after))) fail()
+    if(f!==undefined&&(!['production','sales','dispatch'].includes(f?.action)||!natural(f.qty)||!natural(f.month))) fail()
+  }
+  if(m===undefined) return
   if(!dict(m)||!policy(m.policy)||!dict(m.units)||!Array.isArray(m.reports)||m.reports.length>60||
     !valid(m.team,(k,v)=>Object.hasOwn(mandates,k)&&[1,2].includes(v))) fail()
   for(const [key,u] of Object.entries(m.units)) {
     if(String(+key)!==key||!siteOwned(s,+key)||!dict(u)||!policy(u.policy)||!natural(u.month)||
-      !Number.isFinite(u.spent)||u.spent<0||!valid(u.modes,(k,v)=>Object.hasOwn(m.team,k)&&[0,1,2].includes(v))) fail()
+      !Number.isFinite(u.spent)||u.spent<0||!valid(u.modes,(k,v)=>
+        (k==='staff'?key==='0'&&m.team.production:Object.hasOwn(m.team,k))&&[0,1,2].includes(v))) fail()
+    if(u.template!==undefined&&!policy(u.template)) fail()
     if(u.target!==undefined&&!natural(u.target)) fail()
     if(u.batch!==undefined&&(!natural(u.batch?.qty)||!natural(u.batch.cost)||u.batch.month!==s.month+1)) fail()
   }
   for(const r of m.reports) {
-    if(!r||!decisionReasons.includes(r.why)||!natural(r.id)||!addresses[r.id]||!Object.hasOwn(mandates,r.role)||![1,2].includes(r.index)||
+    if(!r||!decisionReasons.includes(r.why)||!natural(r.id)||!addresses[r.id]||!Object.hasOwn(executiveNames,r.role)||![1,2].includes(r.index)||
+       r.trade!==undefined&&(!natural(r.trade)||!jobs[r.trade])||r.wage!==undefined&&!natural(r.wage)||
        !natural(r.month)||!natural(r.qty)||!natural(r.count)||!Number.isFinite(r.amount)||!Object.hasOwn(decisionLabels,r.action)) fail()
   }
 }

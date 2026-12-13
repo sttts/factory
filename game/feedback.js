@@ -191,5 +191,5 @@ function chatPanel(s) {
   const month=Math.floor(chat.time/MONTH)
   const letter=staffLetters.includes(chat.topic)?button('Leserbrief lesen','staffLetter:'+month):''
   return '<div class="chat-place"><span>'+conversationPlaces[chat.place]+'</span><span>'+dateAt(month)+
-    '</span></div><div class="chat-pair">'+peopleBar+'</div>'+lines.join('')+letter+pager
+    '</span></div><div class="chat-pair">'+peopleBar+'</div>'+lines.join('')+chatMemory(chat)+letter+pager
 }
