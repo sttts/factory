@@ -92,3 +92,35 @@ test('incomplete or invalid names are rejected in current and archived records',
   assert.throws(()=>model(`const s=startShift();s.identity={companyName:'Test'};deserialize(serialize(s))`),/Dateiformat/)
   assert.throws(()=>model(`const s=startShift();s.message='Unexpected "quote"';deserialize(serialize(s))`),/Dateiformat/)
 })
+
+test('one save preserves the queued price, laboratory, construction site and delegated purchasing together',()=>{
+  const results=model(`
+    const s=startShift()
+    s.money=100000
+    for(let i=0;i<60*61;i++) tick(s)
+    learn(s,2)
+    const p=plantAt(s,7)
+    tradeShares(s,p,51)
+    setPlantDirector(s,p,true)
+    appointExecutive(s,7,'buying',1)
+    const unit=managementUnit(s,7)
+    unit.modes.buying=2
+    unit.policy.price=20
+    p.stock.fill(0)
+    selectOrder(s,s.contracts[0])
+    const plan=newRemodel(s)
+    editRemodel(plan,{kind:'move',target:plan.draft.presses[1],x:1,y:1,rot:0})
+    const started=orderRemodel(s,plan)
+    tick(s)
+    const snapshot=serialize(s)
+    const loaded=deserialize(snapshot)
+    const signed=loaded.orderQueue[0]
+    const pending=executiveProposal(loaded,7,'buying')
+    const exact=snapshot===serialize(loaded)&&!!loaded.remodel&&plantAt(loaded,7).director
+    for(let i=0;i<60*32;i++) {tick(s);tick(loaded)}
+    ;[started,exact,loaded.research.id,!loaded.remodel,pending.issue,managementPolicy(loaded,7).price,
+      executive(loaded,'buying')[0],signed.price===s.orderQueue[0].price,signed.due===s.orderQueue[0].due,
+      serialize(s)===serialize(loaded)]
+  `)
+  assert.deepEqual([...results],[true,true,2,true,'Preisgrenze',20,'Rosa Vorrat',true,true,true])
+})

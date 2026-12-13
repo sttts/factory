@@ -191,6 +191,6 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 - [ ] Die zentralen Abläufe mit Maus, Touch und Tastatur prüfen. Für neue Schaltflächen kurze Hilfen zum Zweck, zu den Kosten und zum Grund einer Sperre vorsehen.
 - [ ] Texte, Zahlen und Maße in Deutsch, Englisch, Französisch, Italienisch, Spanisch, Japanisch und Chinesisch prüfen. Lange Beschriftungen dürfen die wichtigsten Aktionen nicht verdecken.
-- [ ] Prognosen, Kataloge und Marktvergleiche ohne Änderung an Konto, Beständen, Aufträgen oder Zufallsfolge öffnen können. Nach einer Bestätigung genau einmal buchen.
-- [ ] Alte Spielstände laden und neue Partien während Warteliste, Forschung, Umbau und delegierten Aufträgen speichern und fortsetzen. Preise, Fristen, Budgets und Verantwortlichkeiten bleiben erhalten.
+- [x] Prognosen, Kataloge und Marktvergleiche ohne Änderung an Konto, Beständen, Aufträgen oder Zufallsfolge öffnen können. Nach einer Bestätigung genau einmal buchen.
+- [x] Alte Spielstände laden und neue Partien während Warteliste, Forschung, Umbau und delegierten Aufträgen speichern und fortsetzen. Preise, Fristen, Budgets und Verantwortlichkeiten bleiben erhalten.
 - [ ] Die Spielproben um automatisierte Tests für Berechnungen, Zustandswechsel und Browserbedienung ergänzen. Die bestehenden Tests für Lieferungen, Wirtschaft, Forschung und Spielstände weiter ausführen.
