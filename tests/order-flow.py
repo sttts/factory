@@ -91,7 +91,7 @@ def check_rush(page, click):
     assert js('orderCost(state,state.contracts[2]).income===480 && state.orderQueue.length===1')
     expected = js('flowAmount(orderCost(state,state.contracts[2]).net,true)')
     assert expected in offer.inner_text()
-    offer.locator('summary').click()
+    offer.locator('[data-fold=dates-2] > summary').click()
     assert 'Wartezeit' in offer.inner_text() and 'Produktionszeit' in offer.inner_text()
     click('product', 'accept:2')
     click('product', 'orderList:queued')
@@ -156,6 +156,56 @@ def check_contract(page, click):
         missing = card.evaluate('e=>[...e.querySelectorAll("button")].filter(b=>!buttonHelp(b)).map(b=>b.dataset.action)')
         assert not missing, missing
     assert before == js('serialize(state)')
+
+
+def check_commissioning(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1200, 'height': 850})
+    js("""panels.replaceChildren();state=startShift(state.identity,9);state.skills.push(24,13)
+          state.money=6000;showOffer(24);updateUI(true)""")
+    window = page.locator('#win-product')
+    slip = window.locator('[data-offer="24"] .finish-plan')
+    assert js("finishBudget(state,24)>0 && !finishPlan(state,24).issue")
+    assert js('mark(finishBudget(state,24))') in slip.inner_text()
+    assert slip.locator('canvas').evaluate('e=>e.width===160 && e.height===128')
+    slip.locator('summary').click()
+    for label in ('Materialkosten', 'Fracht und Wartung', 'Lieferweg', 'Energieanteil', 'Engpass', 'Bauzeit'):
+        assert label in slip.inner_text(), label
+
+    # A rejected quote stays editable. Leaving it restores the exact offer and the player's fold.
+    button = slip.locator('[data-action="finishPlan:24"]')
+    button.scroll_into_view_if_needed()
+    before = js("serialize(state)")
+    js("window.offerSource=$('#win-product')")
+    button.click()
+    assert js('floorPlan.forProduct===24 && floorPlan.selection.type===finishType(24)')
+    confirm = page.locator('#planner [data-edit=order]')
+    assert confirm.is_enabled() and js('serialize(state)') == before
+    js('state.money=0')
+    confirm.click()
+    assert js("floorPlan.result.issue==='Zu wenig Geld' && !installedFinish(state,24)")
+    js('state.money=6000')
+    page.locator('#planner [data-edit=discard]').click()
+    assert js("offerSource===$('#win-product') && !floorPlan && serialize(state)") == before
+    assert slip.locator('details[open]').count() == 1
+
+    # Commissioning is not an implicit acceptance, even on touch screens.
+    page.set_viewport_size({'width': 360, 'height': 780})
+    for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        select_language(page, code)
+        assert js("tr('Anlauf und Kosten')") in slip.inner_text(), code
+        assert window.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), code
+    assert js('serialize(state)') == before
+    button.tap()
+    payment = js("floorPlan.result.cost")
+    confirm.tap()
+    assert js("!floorPlan && !!installedFinish(state,24) && state.job.product===9 && !state.orderQueue.length")
+    assert js('state.money') == 6000 - payment
+    assert js("offerSource===$('#win-product')")
+    js("showOffer(13);updateUI(true)")
+    aircraft = window.locator('[data-offer="13"] .finish-plan')
+    aircraft.locator('summary').tap()
+    assert 'Flugfeld' in aircraft.inner_text() and js('sizeLabel(finishType(13))') in aircraft.inner_text()
 
 
 def check(engine):
@@ -340,6 +390,7 @@ def check(engine):
         assert js('catalogId===10')
         js('showCatalog(24);updateUI(true)')
         assert 'Furnierholz' in chain.inner_text() and 'Scharniere und Griffe' in chain.inner_text()
+        check_commissioning(page)
         assert not errors, errors[:2]
         print(engine.name, 'decorated tin workflow OK')
 

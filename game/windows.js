@@ -294,7 +294,7 @@ function offerCard(s,id,picked,compact=false) {
   const full=picked||!compact
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
-    row(order.name,orderLabel(order))+facts+finishAdvice(s,id)+dockAdvice(s,id)+
+    row(order.name,orderLabel(order))+facts+finishAdvice(s,order,e,!full)+dockAdvice(s,id)+
     (!full&&warning?'<div class="loss">⚠ '+warning+'</div>':'')+standingImpact(s,plan,id)+
     (full?details:'')+(actions.main||'')+
     (full?(actions.more||''):panelFold('offer-'+id,'Kalkulation und Alternativen',details+(actions.more||'')))+'</article>'

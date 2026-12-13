@@ -39,3 +39,12 @@
 .agreement { padding:7px; background:#f4e3ba; margin:5px 0 }
 .agreement-risk { color:#8a2016; padding:6px; border-left:4px solid; background:#fff2cd }
 .standing-impact { border-top:1px dashed #99754c; font-size:13px }
+
+/* A compact commissioning slip, with the same machine drawing as the editable plan. */
+.finish-plan { background:#fff8df; border:1px solid #aa8558; border-left:4px solid #16766c; border-radius:5px; padding:5px 8px; margin:5px 0; font-size:14px; overflow-wrap:anywhere }
+.finish-line { display:grid; grid-template-columns:58px minmax(0,1fr); align-items:center; gap:7px }
+.finish-line canvas { display:block; width:58px; height:auto }
+.window .finish-plan .row { font-size:13px; margin:2px 0 }
+.finish-plan summary { font-weight:bold; color:#155951; cursor:pointer; padding:5px 0 }
+.finish-plan small { display:block; line-height:1.24 }
+.finish-plan .group { margin:5px 0 0 }
