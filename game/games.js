@@ -194,9 +194,6 @@ function foundCompany(identity,product,layout=0) {
   // Only a new save slot draws a district. Loading, switching tabs and previewing saves never reroll it.
   const game={state:startShift(identity,product,parseInt(id.slice(0,8),16)),session:{...startingView,speed:1}}
   arrangeWorkshop(game.state,layout)
-
-  // Include the new rear workshop in the first view without changing saved cameras.
-  Object.assign(game.session,{u:114,v:157,zoom:.8})
   let resume=serialize(game.state,game.session)
   try {
     storeResume(id,resume)

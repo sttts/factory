@@ -438,9 +438,10 @@ function arrangeWorkshop(s,index) {
   s.plots=s.parcels.length
   s.revision++
   if(!layout.fixtures) return
-  if(s.eastGate) {
-    s.felled=[cell(13,-1)]
 
+  // Keep the side entrance and the corner office stairs clear of the old roadside tree.
+  if(s.eastGate||layout.corner) s.felled=[cell(13,-1)]
+  if(s.eastGate) {
     // Feed the first tool directly from the east stockroom, then work towards the aisle.
     for(const [i,o] of s.objects.entries()) Object.assign(o,{x:10-2*i,y:-3})
   }
