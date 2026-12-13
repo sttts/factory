@@ -5,10 +5,95 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import department, found_company
 
 
 root = Path(__file__).resolve().parents[1]
+
+
+def check_rescue(page, touch):
+    js = page.evaluate
+    hit = 'tap' if touch else 'click'
+    page.set_viewport_size({'width': 390, 'height': 844} if touch else {'width': 1330, 'height': 820})
+    notice = page.locator('#notifications .notice[data-panel=plant]')
+    plant = page.locator('#win-plant')
+    atlas = page.locator('#win-region')
+    paper = page.locator('#win-paper')
+
+    def choose(target):
+        getattr(target, hit)()
+
+    # Two unrelated firms ask for help in the same issue. Neither interrupts the first order.
+    js("""()=>{
+        setHints('off')
+        setSpeed(0)
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        for(const p of state.network.plants.slice(0,2)) {
+            rivalAccount(p).cash=-10
+            rescueCall(state,p)
+        }
+        updateUI(true)
+    }""")
+    assert not page.locator('#deals [data-deal^="rival:"], #notifications [data-level=warning]').count()
+    assert js('!decisionDesk.open && !state.noticeBoard?.length')
+    department(page, 'paper', touch=touch)
+    assert paper.inner_text().count('Kapital gesucht') == 2
+    article = paper.locator('aside:has([data-action="visit:1"])')
+    assert '49 M · Frist bis Feb 1951' in article.inner_text()
+    assert article.locator('img.manager').count() == 1
+    choose(article.locator('[data-action="visit:1"]'))
+    assert js('siteIndex===1 && state.money===200')
+    assert 'Kapital gesucht' in plant.inner_text()
+    choose(plant.locator('[data-action=close]'))
+    choose(paper.locator('[data-action=close]'))
+
+    # The atlas preserves the offer and its deadline. A deliberate early share purchase stays possible.
+    choose(page.locator('[data-tool=region]'))
+    entry = atlas.locator('[data-map="1"]')
+    assert 'Kapital gesucht' in entry.inner_text() and '49 M · Frist bis Feb 1951' in entry.inner_text()
+    choose(entry.locator('[data-action="visit:1"]'))
+    choose(plant.locator('[data-action="aid:haggle"]'))
+    assert js('plantAt(state,1).rival.deal.counter && state.money===200')
+    choose(plant.locator('[data-action=returnAtlas]'))
+    assert js("toolView.chosen===1")
+    choose(entry.locator('[data-action="stakeAt:1"]'))
+    choose(plant.locator('[data-action="shares:1"]'))
+    assert js('holding(plantAt(state,1))===1 && state.money===195.2')
+    assert 'Beteiligung · 1 %' in notice.inner_text()
+    choose(plant.locator('[data-action="shares:-1"]'))
+    assert not notice.count()
+
+    # A signed delivery creates a live alert. Reload also removes the old unspecific card for the other firm.
+    assert js("""()=>{
+        panels.replaceChildren()
+        state.purchase=null
+        beginVisit(state,2,'sell')
+        advanceVisits(state,state.visit.trip.total)
+        if(!signVisit(state,0)) return false
+        returnFromVisit(state)
+        advanceVisits(state,state.visit.trip.total)
+        onAnnouncement(state,'Kroll & Söhne · Kapital gesucht','warning','region','rival-help')
+        return state.purchase.source===2 && saveLocal('resume')
+    }""")
+    page.reload(timeout=30000)
+    notice.wait_for()
+    assert not page.locator('#notifications [data-panel=region]').count()
+    assert notice.count() == 1 and 'Schön & Färber' in notice.inner_text()
+    for lang in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        js('code=>{languageChoice=code;updateLanguage()}', lang)
+        assert js("tr('Geldnot · Dein Lieferant')") in notice.inner_text()
+        assert ('Geldnot' in notice.inner_text()) == (lang == 'de')
+        assert notice.locator('span').evaluate('el=>el.scrollWidth<=el.clientWidth'), lang
+    choose(notice)
+    assert js('siteIndex===2 && !decisionDesk.open && !speed')
+    assert '102 M · Frist bis Feb 1951' in plant.inner_text()
+    page.wait_for_function("""()=>{
+        const [u,v]=iso(...plantPoint(2)),map=world.getBoundingClientRect()
+        return document.elementFromPoint(map.left+camera.x+u*camera.scale,map.top+camera.y+v*camera.scale)===world
+    }""")
+    choose(plant.locator('[data-action="aid:decline"]'))
+    assert not notice.count() and js('plantAt(state,2).rival.deal.declined && state.purchase.source===2')
 
 
 def check_boycott(page):
@@ -111,6 +196,8 @@ def check(engine):
             }""", [site, slot])
             page.mouse.click(*point)
             assert js('[siteIndex, privateTalk?.slot]') == [site, slot], (point, js('pointer.over?.id'))
+
+        check_rescue(page, False)
 
         # Both the envelope and the saved warning open the right employee's file.
         point = js("""()=>{
@@ -313,6 +400,7 @@ def check(engine):
         touch_page.goto(page.url)
         touch_page.set_default_timeout(5000)
         found_company(touch_page)
+        check_rescue(touch_page, True)
         check_boycott(touch_page)
         assert not errors, errors[:2]
         print(engine.name, 'rival diplomacy, takeovers and director visits OK')

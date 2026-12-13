@@ -68,8 +68,16 @@ function outstandingNotices(s,report) {
     add('appeal:'+s.month,'warning',cause.title,mark(cause.cost)+' · Frist bis '+dateAt(appeal.opened+appealDuration-1),'mayor','Rathaus')
   }
 
-  // Threats and actual restrictions are different events. Resolve them from the live company, also on reload.
-  for(const p of s.network.plants) {
+  // A new contract can start or end while the neighbour still needs capital.
+  for(const p of allPlants(s)) {
+    const risk=rescueRisk(s,p)
+    if(risk) {
+      const key='rescue:'+p.id+':'+p.rival.deal.until
+      const text='Geldnot · '+risk+'\n'+siteFor(p).name
+      actions.push({key,level:'warning',text,panel:'plant',plantId:p.id})
+    }
+
+    // Threats and actual restrictions are different events. Resolve both from the live company.
     const d=boycottAt(s,p)
     if(!d||p===pendingBoycott(s)) continue
     const key='boycott:'+p.id+':'+d.until
@@ -193,7 +201,7 @@ notificationShelf.addEventListener('click',e=>{
   if(item?.plantId) {
     e.stopPropagation()
     buttonSound()
-    showBoycott(item.plantId)
+    showRival(item.plantId)
     return
   }
   if(panel==='worker'&&String(item?.key).startsWith('notice:')) {

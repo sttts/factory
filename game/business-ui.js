@@ -30,7 +30,7 @@ function openDeal(item) {
     if(trip) openFreight(trip,routeKey(trip))
     return
   }
-  if(panel==='plant'&&key.startsWith('rival:')&&boycottAt(state,plantAt(state,id))) return showBoycott(id)
+  if(panel==='plant'&&key.startsWith('rival:')&&boycottAt(state,plantAt(state,id))) return showRival(id)
   if(panel==='plant') return visitSite(id)
   if(panel==='object') {
     selected=state.objects.find(o=>o.type==='press'&&o.lineId===id)

@@ -408,7 +408,7 @@ function siteLabel(s,p) {
   const scale=Math.max(.35,camera.scale)
   const status=p.owned?(p.open?'Eigenes Werk':'Ruht'):mark(remainingPrice(p))
   const stake=holding(p)?holding(p)+' % · ':''
-  const name=tr(site.name+' · '+stake+(rivalStatus(p)||status))
+  const name=tr(site.name+' · '+stake+(rivalStatus(s,p)||status))
   const model=modelFor(s,site.product)
   const output=siteOutput(site)+(model?' · '+modelLabel(model):'')
   const selected=toolView?.hover===p.id||toolView?.chosen===p.id

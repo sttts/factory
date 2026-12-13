@@ -213,13 +213,32 @@ function boycottHeadline(d) {
 }
 
 // Count signed business only. A past invoice, an unsigned quote or an old tenant is not a customer.
-function boycottTrade(s,p) {
+function rivalTrade(s,p) {
   const name=siteFor(p).name
   const matches=order=>order?.name===name&&(!order.office||order.office===rivalOffice(p))
   const buyer=matches(s.job)||s.orderQueue.some(matches)||s.network.clients[name]?.contract?.end>s.month||
     s.lines.some(l=>l.remaining&&l.customer===name)||s.freight?.some(f=>f.customer===name)
   if(s.purchase?.source===p.id) return buyer?'Kunde und Lieferant':'Dein Lieferant'
-  return buyer?'Dein Kunde':'Kein Handel'
+  return buyer?'Dein Kunde':''
+}
+function boycottTrade(s,p) {
+  return rivalTrade(s,p)||'Kein Handel'
+}
+
+const rescueMonths=4
+function rescueWindow(s,p) {
+  const deal=p.rival?.deal
+  return deal?.kind==='help'&&!deal.declined&&deal.until>s.month?deal.until:0
+}
+
+// A neighbour's call for funds matters here only while our own business is exposed.
+function rescueRisk(s,p) {
+  if(!rescueWindow(s,p)) return
+  const trade=rivalTrade(s,p)
+  if(trade) return trade
+  if(p.rival.loan?.due>s.month) return 'Kredit · '+mark(p.rival.loan.amount)
+  if(holding(p)) return 'Beteiligung · '+holding(p)+' %'
+  if(activeAccord(s,p)?.product===null) return 'Lieferpakt'
 }
 
 function startBoycott(s,p) {
@@ -330,9 +349,8 @@ function smear(s,p,kind) {
 function rescueCall(s,p) {
   const r=rivalAccount(p)
   if(!p.open||r.deal||p.offer||r.grace>s.month||p.parent||r.incident) return
-  r.deal={kind:'help',until:s.month+4}
+  r.deal={kind:'help',until:s.month+rescueMonths}
   rivalNews(s,p,'help',0,rivalTerms(s,p).need)
-  announce(s,siteFor(p).name+' · Kapital gesucht','warning','region','rival-help')
 }
 
 function closeRival(s,p) {
@@ -678,6 +696,9 @@ function rivalMonth(s) {
 
 // Older saves have none of these records. Validate references before resuming any trip or agreement.
 function validateCompetition(s,fail) {
+  // Retire the old catch-all card. The journal and newspaper keep their historical entries.
+  dismissNotice(s,'rival-help')
+
   const n=s.network,t=n.meeting
   const natural=x=>Number.isSafeInteger(x)&&x>=0
   const peer=id=>natural(id)&&id>0&&id<=n.plants.length
