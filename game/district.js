@@ -802,6 +802,8 @@ function networkAction(s,command,arg,win) {
       break
     case 'machineCare':
       if(s.money>=SERVICE_COST&&selected.health<99) {
+        selected.grime=machineGrime(selected)
+        selected.repairedAt=s.time
         selected.health=100
         book(s,-SERVICE_COST,'Wartung · '+buildables[selected.type][0],'expense',equipmentPoint(selected))
       }

@@ -22,7 +22,12 @@ function assemblyProgress(s,o) {
 // Each team lays a short stretch in order. Longer rows get several teams in parallel.
 function buildRow(s,cells) {
   const point=equipmentPoint(cells.at(-1))
-  for(const [i,o] of cells.entries()) addBuilding(s,o,point,i%8)
+  const first=cell(cells[0].x,cells[0].y)
+  for(const [i,o] of cells.entries()) {
+    if(addBuilding(s,o,point,i%8)&&cells.length>1&&strokes.includes(o.type)) {
+      s.objects.at(-1).row={start:s.time,first}
+    }
+  }
 }
 
 function constructionParts(s) {
@@ -41,6 +46,7 @@ function finishWork(s) {
       // Reassign operators at delivery without invalidating the cached walking routes.
       if(departments[o.type]) delete mapOf(s).shift
       if(!s.remodel&&buildables[o.type]&&!strokes.includes(o.type)) ready.add(buildables[o.type][0])
+      delete o.row
       delete o.buildStart
       delete o.buildUntil
       delete o.buildFrom
@@ -387,6 +393,7 @@ function validRemodel(s) {
   }
   for(const o of constructionParts(s)) {
     if(o.buildUntil!==undefined&&!Number.isFinite(o.buildUntil)) return false
+    if(o.row!==undefined&&(!Number.isFinite(o.row?.start)||!(o.row.start<=o.buildStart)||!Number.isInteger(o.row.first))) return false
     if(o.buildStart!==undefined&&(!Number.isFinite(o.buildStart)||!(o.buildUntil>o.buildStart))) return false
   }
   const site=s.remodel

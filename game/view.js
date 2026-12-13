@@ -163,6 +163,18 @@ function pressHit(s,p,i) {
     p.state+' · Ausgabe '+p.buffer+'/'+capacity+(p.buffer===capacity&&s.cart.stopped?' · Durchgang blockiert':''))
 }
 
+// A relaxed crew talks for longer. On a busy floor the drink comes out only for a short sip.
+function breakPose(s,w,task) {
+  if(task!=='talk'&&task!=='smoke'||!atStation(w.agent)) return task
+  const until=task==='smoke'?w.breakEnd:w.chatUntil>s.time?w.chatUntil:s.meeting?.until
+  if(!(until>s.time)||evacuation(s)) return task
+  const duty=Math.max(...s.presses.map(utilization),stageUsage(s,'pack'))
+  const duration=Math.max(.6,1.8+(s.mood-duty)*.013)
+  const time=motionSeconds(until-s.time)
+  if((time+w.serial*1.35)%(4+duty*.02)>duration) return task
+  return (w.serial+Math.floor(until))%2?'coffee':'lunch'
+}
+
 function paintWorker(s,w,index,x,y) {
   const a=w.agent
   const task=atStation(a)?a.activity:a.wait?'wait':'walk'
@@ -171,12 +183,12 @@ function paintWorker(s,w,index,x,y) {
   let reach=.45+.4*Math.sin(t*4+w.serial)
   if(press) reach=press.state==='Läuft'?Math.cos(motionPhase(press.phase)*Math.PI)**4:press.service>0?reach:0
   if(task==='pack') reach=s.waiting?.5+.48*Math.sin(motionPhase(s.packing)*6.28):.12
-  let pose=press?'work':task==='assist'?'pack':task
-  if(task==='work'&&a.task==='Wartet die Presse') pose='repair'
+  let pose=press?'work':task==='assist'?'pack':breakPose(s,w,task)
+  if(press?.service||task==='work'&&a.task==='Wartet die Presse') pose='repair'
   if(w.job==='Forschung'&&pose==='work') pose='notes'
   if(task==='receive'&&!s.purchase) pose='idle'
   if(task==='collect'&&s.packed>s.atLift) pose='notes'
-  if(w.pastime&&atStation(a)&&!a.cargo) pose=w.pastime
+  if(w.pastime&&atStation(a)&&!a.cargo&&!press?.service) pose=w.pastime
   if(evacuation(s)&&atStation(a)) pose=s.strike?'picket':'alarm'
   if(task==='wait'&&s.workers.length>60&&w.serial%9) pose='idle'
   const offset=task==='talk'?.12*a.face:task==='press'?-.36:0
@@ -187,7 +199,7 @@ function paintWorker(s,w,index,x,y) {
     dot(u,-32,4,'#e44723')
   })
   const variant=w.serial<9?0:1+w.serial%6
-  const modern=year(s)>=1985
+  const modern=shopEra(s)
   const stride=a.distance*(5.2+w.serial%5*.19)
   const cargo=evacuation(s)?null:carriedLot(s,w)
   const back=task==='walk'&&a.dx+a.dy<0
@@ -296,7 +308,7 @@ function drawYard(s,enqueue,sky,fire) {
     ctx.save()
     if(building||s.parcels.length&&camera.v<20) ctx.globalAlpha=.42
     if(s.openings?.length) boundary(s)
-    else cached('hall',-440,-170,1024,630,()=>{boundary(s);brightWindows()})
+    else cached('hall-'+shopEra(s),-458,-192,1060,670,()=>{boundary(s);brightWindows()})
     workshopDetails(s)
     ctx.restore()
   })
@@ -328,7 +340,7 @@ function drawYard(s,enqueue,sky,fire) {
     })
   }
   for(const [index,w] of s.workers.entries()) {
-    const a=w.agent
+    const a=w.agent||w.leaving
     if(s.incident?.victim===w.serial) continue
 
     // Resting drivers step off the vehicle and can be inspected like everyone else.
@@ -338,7 +350,7 @@ function drawYard(s,enqueue,sky,fire) {
       const {x,y}=byCart?{x:s.cart.x+.85,y:s.cart.y+1.6}:liftPosition(s)
       const u=byCart?x:x+1.25
       enqueue(u+y,()=>{
-        person(w.look,u,y,t,byCart?1:-1,w.pastime,0,0,0,0,year(s)>=1985,null,false,false,workerAir(s,w))
+        person(w.look,u,y,t,byCart?1:-1,w.pastime,0,0,0,0,shopEra(s),null,false,false,workerAir(s,w))
         hitBox('worker:'+index,u,y,-.25,56,74,w.name,activityName(w))
       })
     }
@@ -346,7 +358,10 @@ function drawYard(s,enqueue,sky,fire) {
     const x=a.x+.5+a.dx*a.frac, y=a.y+.5+a.dy*a.frac
     const [u,v]=iso(x,y)
     if(Math.abs(u-camera.u)>camera.width/(2*camera.scale)+60||Math.abs(v-camera.v)>camera.height/(2*camera.scale)+115) continue
-    enqueue(depthAt(x,y),()=>paintWorker(s,w,index,x,y))
+    if(w.leaving) {
+      const pose=s.time<a.start?'wipe':a.wait?'wait':'walk'
+      enqueue(depthAt(x,y),()=>person(w.look,x,y,t,a.face,pose,a.distance*5.4,0,0,w.serial%6,shopEra(s),null,a.dx+a.dy<0))
+    } else enqueue(depthAt(x,y),()=>paintWorker(s,w,index,x,y))
   }
   enqueue(s.cart.x+s.cart.y+1,()=>{
     trolley(s)
@@ -415,7 +430,7 @@ function drawYard(s,enqueue,sky,fire) {
     hitBox('order',truckX,truckY,-1.3,210,177,'Lkw · '+(s.job?.name||'Versand'),load.n+' Stück verladen'+(load.n?' · '+products[load.id].name:''))
   })
   if(departure>=5&&!evacuation(s)) enqueue(truckX+truckY+1.6,()=>{
-    person(8,truckX+1.15,truckY+.52,t,-1,'receive',0,0,0,1,year(s)>=1985)
+    person(8,truckX+1.15,truckY+.52,t,-1,'receive',0,0,0,1,shopEra(s))
   })
   const lift=liftPosition(s)
   enqueue(lift.x+lift.y,()=>{

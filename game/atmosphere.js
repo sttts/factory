@@ -37,14 +37,14 @@ function seasonalGround(sky) {
 }
 
 // Reuse the same small radial brush for the gate lamps, windows and work lights.
-function warmLight(x,y,z,r,power) {
+function warmLight(x,y,z,r,power,cool=false) {
   at(x,y,z,()=>{
     ctx.globalAlpha=power
     ctx.scale(r/60,r/72)
-    cached('light',-60,-60,120,120,()=>{
+    cached(cool?'coolLight':'light',-60,-60,120,120,()=>{
       const g=ctx.createRadialGradient(0,0,0,0,0,60)
-      g.addColorStop(0,'#ffffb0cb')
-      g.addColorStop(.4,'#ffb63456')
+      g.addColorStop(0,cool?'#e7fffbda':'#ffffb0cb')
+      g.addColorStop(.4,cool?'#92edff59':'#ffb63456')
       g.addColorStop(1,'#ffa93300')
       rect(-60,-60,120,120,g,null)
     },1)
@@ -59,8 +59,9 @@ function paintWeather(s,sky) {
   if(dusk) rect(x,y,width,height,'rgba(255,131,49,'+dusk*.14+')',null)
   if(night||shower) rect(x,y,width,height,'rgba(19,31,75,'+(night*.34+shower*.08)+')',null)
   if(night&&s.incident?.kind!=='Stromausfall') {
-    for(const a of [2.05,5.98,9.78]) warmLight(.77,a,2.39,86,night*.78)
-    for(const a of [3.99,10.05]) warmLight(a,.75,2.48,94,night*.78)
+    const cool=shopEra(s)>=2
+    for(const a of [2.05,5.98,9.78]) warmLight(.77,a,2.39,86,night*.78,cool)
+    for(const a of [3.99,10.05]) warmLight(a,.75,2.48,94,night*.78,cool)
     for(const a of [3.6,7.53]) if(!s.doors.has(Math.floor(a))&&!s.gaps?.includes(Math.floor(a))) warmLight(5.33,a,1.52,90,night*.7)
     for(const a of [0,6,8,12]) warmLight(a+.22,14.36,1.52,50,night*.96)
     for(const a of [2,5,8]) warmLight(15.49,a+.22,1.52,49,night*.96)

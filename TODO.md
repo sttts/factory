@@ -161,31 +161,31 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 - [x] Rohstoffe, Zwischenprodukte und Fertigwaren auf Wagen, Förderbändern, Paletten und Lkw mit wiedererkennbaren Silhouetten darstellen. Eine Übergabe zeigt dieselbe Ware auf beiden Seiten.
 - [x] Für jede Produktfamilie passende Verpackungen, Beschriftungen und Farben entwerfen. Bei Schmuckdosen sollen lackierte Deckel und bedruckte Kartons schon beim Herauszoomen von einfachen Blechdosen zu unterscheiden sein.
 - [x] Fahrzeugbeladung und Stapelhöhe an die tatsächliche Ladung koppeln. Leere Rückfahrten, Teillieferungen und die letzte Palette eines Auftrags sichtbar unterscheiden.
-- [ ] Bei Baustellen die vorhandene Montage durch sichtbare Anlieferungen ergänzen. Sockel, Antrieb und Gehäuse einer Presse kommen auf Paletten an, werden abgeladen und in derselben Reihenfolge eingebaut.
-- [ ] Werkzeuge, Funken, Staub und Gerüste an den jeweiligen Arbeitsschritt binden. Monteure stehen auf freien Flächen und verschwinden bei der Übergabe. Nach dem Laden setzt die Szene in der richtigen Phase fort.
+- [x] Bei Baustellen die vorhandene Montage durch sichtbare Anlieferungen ergänzen. Sockel, Antrieb und Gehäuse einer Presse kommen auf Paletten an, werden abgeladen und in derselben Reihenfolge eingebaut.
+- [x] Werkzeuge, Funken, Staub und Gerüste an den jeweiligen Arbeitsschritt binden. Monteure stehen auf freien Flächen und verschwinden bei der Übergabe. Nach dem Laden setzt die Szene in der richtigen Phase fort.
 
 ### 5.2 Zustand, Alltag und Epochen
 
-- [ ] Wartungszustände durch Ölspuren, stumpfen Lack, Rost, Schmutz und sichtbare Behelfsreparaturen unterscheiden. Die Art des Verschleißes zum Gerät passend gestalten.
-- [ ] Reinigung entfernt Schmutz, Wartung behebt technische Mängel. Beides in der Animation unterscheidbar machen. Eine kritische Maschine zusätzlich mit Symbol und Zustandsanzeige kennzeichnen.
-- [ ] Schichtwechsel sichtbar machen. Die ablösende Kraft kommt zum Arbeitsplatz, die bisherige räumt auf und geht zum Ausgang. Feierabendgruppen nutzen die vorhandenen Wege.
-- [ ] Bei Pausen Brotdosen, Kaffee, Gespräche und kleine Gesten variieren. Häufigkeit und Dauer an die tatsächlichen Pausen, Stimmung und Auslastung koppeln.
-- [ ] Fassaden, Fenster, Hallenbeleuchtung, Dächer, Arbeitskleidung und Maschinenbedienung über die Jahrzehnte weiterentwickeln. Ältere Anlagen dürfen neben modernen Erweiterungen erkennbar bleiben.
-- [ ] Den illustrierten Retro-Stil mit individuellen Formen und Materialien beibehalten. Die drei isometrischen Achsen stehen jeweils 120° zueinander. Bewegung, Bodenkontakt und Schatten folgen derselben Projektion.
+- [x] Wartungszustände durch Ölspuren, stumpfen Lack, Rost, Schmutz und sichtbare Behelfsreparaturen unterscheiden. Die Art des Verschleißes zum Gerät passend gestalten.
+- [x] Reinigung entfernt Schmutz, Wartung behebt technische Mängel. Beides in der Animation unterscheidbar machen. Eine kritische Maschine zusätzlich mit Symbol und Zustandsanzeige kennzeichnen.
+- [x] Schichtwechsel sichtbar machen. Die ablösende Kraft kommt zum Arbeitsplatz, die bisherige räumt auf und geht zum Ausgang. Feierabendgruppen nutzen die vorhandenen Wege.
+- [x] Bei Pausen Brotdosen, Kaffee, Gespräche und kleine Gesten variieren. Häufigkeit und Dauer an die tatsächlichen Pausen, Stimmung und Auslastung koppeln.
+- [x] Fassaden, Fenster, Hallenbeleuchtung, Dächer, Arbeitskleidung und Maschinenbedienung über die Jahrzehnte weiterentwickeln. Ältere Anlagen dürfen neben modernen Erweiterungen erkennbar bleiben.
+- [x] Den illustrierten Retro-Stil mit individuellen Formen und Materialien beibehalten. Die drei isometrischen Achsen stehen jeweils 120° zueinander. Bewegung, Bodenkontakt und Schatten folgen derselben Projektion.
 
 ### 5.3 Lesbarkeit und Leistung
 
 - [ ] In der normalen Ansicht dauerhaft schwebende Texte auf ausgewählte Objekte, neue Baustellen und wichtige Störungen begrenzen. Informationen bei Mausberührung, Antippen oder über die passende Betriebsansicht einblenden.
-- [ ] Bei mehreren Baustellen in einer Reihe einen gemeinsamen Fortschritt anzeigen. Beim Auswählen eines einzelnen Abschnitts bleiben genaue Restzeit und Arbeitsphase zugänglich.
+- [x] Bei mehreren Baustellen in einer Reihe einen gemeinsamen Fortschritt anzeigen. Beim Auswählen eines einzelnen Abschnitts bleiben genaue Restzeit und Arbeitsphase zugänglich.
 - [ ] Bei großer Entfernung zusammengehörige Hinweise bündeln. Beim Heranzoomen Produktdetails, Werkzeuge, Gesichtsausdrücke und kleine Bewegungen ergänzen. Gefahren bleiben auf jeder Zoomstufe erkennbar.
 - [ ] Fahrzeuge, Menschen, Bäume, Mauern und hohe Maschinen nach ihrem Bodenkontakt sortieren. Bodenmarkierungen liegen unter den Fahrzeugen. Bei verdeckten Objekten hilft eine gezielte Hervorhebung.
 - [ ] Auf schwachen Geräten zuerst entfernte Effekte und dekorative Animationen reduzieren. Simulationstempo, Eingabereaktion und wichtige Warnungen erhalten.
 
 **Spielprobe**
 
-- [ ] Eine Lieferung Schmuckdosen vom Packtisch bis zur Abholung verfolgen und eine verschlissene Presse ohne geöffnetes Eigenschaftenfenster erkennen.
+- [x] Eine Lieferung Schmuckdosen vom Packtisch bis zur Abholung verfolgen und eine verschlissene Presse ohne geöffnetes Eigenschaftenfenster erkennen.
 - [ ] Eine dichte Halle mit mehreren Baustellen auf Desktop, Telefon und Tablet prüfen. An Kreuzungen, hinter Bäumen und beim Abbiegen auf schwebende Fahrzeuge, falsche Überdeckungen und unlesbare Schilder achten.
-- [ ] Dieselbe Fabrik in früher und später Epoche vergleichen. Die technische Entwicklung ist auch ohne Blick auf die Jahreszahl erkennbar.
+- [x] Dieselbe Fabrik in früher und später Epoche vergleichen. Die technische Entwicklung ist auch ohne Blick auf die Jahreszahl erkennbar.
 
 ## Gemeinsame Abnahme
 
