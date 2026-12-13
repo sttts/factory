@@ -2,7 +2,7 @@
 
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const confirmations=new Set([
-  'accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
+  'fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch'
 ])
 const refusals=new Set(['reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
@@ -11,7 +11,7 @@ const riskyActions=new Set([
   'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
-  'panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',
+  'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',
   'orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
   'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause',
   'stationSpot','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
@@ -22,7 +22,7 @@ const viewCommands=new Set([
 ])
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
-const choiceFilters=new Set(['staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
+const choiceFilters=new Set(['bankPage','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
 const viewFilters=new Set(['overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab'])
 function dialogIntent(btn,kind) {
   const action=btn.dataset.action

@@ -223,9 +223,8 @@ function businessItems(s,entries=orderEntries(s)) {
     const amount=due.reduce((sum,b)=>sum+b.amount,0)
     add('cash','Zahlungseingänge','+'+mark(amount)+' · '+dateAt(month),'account',month*MONTH,since)
   }
-  if(s.credit) {
-    const c=s.credit
-    const bill=Math.min(c.installment,s.debt)+interestFor(s.debt,c.rate)
+  if(s.debt) {
+    const bill=bankBill(s).total
     add('credit','Bank','−'+unitMark(bill)+' · Rate im '+dateAt(s.month+1),'bank',(s.month+1)*MONTH,s.month*MONTH)
   }
 

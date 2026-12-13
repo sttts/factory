@@ -67,7 +67,7 @@ function company(product=0) {
     product, foundingProduct:product, stock:products.map(()=>0), autoBuy:true,
     purchase:{cost:Math.ceil(cost*qty),qty,product,vendor:0,arrives:2},
     contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, orderQueue:[], autoOrder:true,
-    sales:[], ledger:[], money:200, accounts:[], debt:0, credit:null, missed:0,
+    sales:[], ledger:[], money:200, accounts:[], debt:0, loans:[], lastLoan:0, overdraft:{limit:0,used:0}, missed:0,
     cashflow:{since:0,days:[]},
     demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
     embargo:-1, shortage:0, crisis:0, deposits:0, research:null, skills:product?[product,0]:[0],
@@ -158,6 +158,9 @@ function book(s,amount,reason,type='expense',point=officeDesk,site=0) {
   if (s.ledger.length>120) s.ledger.pop()
   if(point===officeDesk&&s.fittings) point=[s.fittings[0].x+1.4,s.fittings[0].y+1.4,2.9]
   if(amount) onPayment?.(s,amount,reason,point,type)
+
+  // A draw brings the account to zero or exhausts the line. Receipts repay it first.
+  if(s.overdraft.limit) balanceOverdraft(s)
 }
 
 function wealth(s) {
@@ -169,54 +172,6 @@ function wealth(s) {
   const queued=(s.freight||[]).reduce((sum,c)=>sum+c.qty*products[c.product].cost,0)
   return s.money+s.assetValue+networkValue(s)+components-wear+materials+work+queued+(s.purchase?.cost||0)+open-s.debt-s.liabilities-s.taxesDue+
     (s.job ? (s.presses[0].made+s.presses[1].made)/2*products[s.product].cost : 0)
-}
-
-function creditScore(s) {
-  const rating=80+Math.min(s.money/30,12)-s.missed*16-s.debt/Math.max(1,wealth(s))*24
-  return Math.max(0,Math.min(100,Math.round(rating)))
-}
-
-function loanRate(s) {
-  return s.baseRate+Math.max(1,Math.ceil((100-creditScore(s))/10))
-}
-
-function loanLimit(s) {
-  const limit=(wealth(s)*.8+100)*creditScore(s)/100
-  return Math.max(0,Math.floor(limit*boardRules(s.listing?.outside||0).limit/100/50)*50)
-}
-
-function borrow(s,amount,fixed) {
-  if (s.debt||amount>loanLimit(s)||amount<=0) return
-  s.credit={fixed,rate:loanRate(s),installment:Math.ceil(amount/36),next:s.month+1}
-  s.debt=amount
-  book(s,amount,'Kredit erhalten','loan')
-  announce(s,'Die Bank hat '+mark(amount)+' ausgezahlt.','info','bank')
-}
-
-function settleDebt(s,amount) {
-  const pay=Math.min(amount,s.debt)
-  if (pay<=0||s.money<pay) return
-  book(s,-pay,'Sondertilgung','capital')
-  s.debt-=pay
-  if (!s.debt) s.credit=null
-}
-
-function chargeCredit(s) {
-  if (!s.credit) return
-  const c=s.credit
-  if (!c.fixed && s.month%3===0) c.rate=loanRate(s)
-  const interest=interestFor(s.debt,c.rate)
-  const pay=Math.min(s.debt,c.installment)
-  book(s,-interest,'Kreditzinsen')
-  if (s.money<pay) {
-    s.missed++
-    announce(s,'Rate ausgefallen. Die Bank prüft deine Bonität.','warning','bank')
-    return
-  }
-  book(s,-pay,'Tilgung','capital')
-  s.debt-=pay
-  c.next++
-  if (!s.debt) s.credit=null
 }
 
 function contractMonths(qty,product) {
@@ -382,6 +337,8 @@ function cashWarning(s) {
 }
 
 function monthEnd(s) {
+  // Lock the closing balances before new receipts or payroll change the revolving line.
+  const creditDue=bankBill(s)
   s.month++
   for (const account of s.accounts.filter(a=>a.month<=s.month)) {
     book(s,account.amount,account.name,'sale')
@@ -394,7 +351,7 @@ function monthEnd(s) {
   if(s.brigade) book(s,-brigadeFee,'Werkfeuerwehr')
   book(s,-energy,'Energie und Unterhalt','expense',powerPoint(s))
   announce(s,'Löhne · '+unitMark(wages)+' · Energie und Unterhalt · '+unitMark(energy),'info','account','overhead')
-  chargeCredit(s)
+  chargeCredit(s,creditDue)
   if(s.liabilities) {
     book(s,-s.liabilities,'Offene Rechnungen','capital')
     s.liabilities=0
@@ -431,7 +388,7 @@ function monthEnd(s) {
   refreshMarket(s)
   standingMonth(s)
   openIndustries(s)
-  if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
+  if((s.month+1)%3===0&&s.loans.some(c=>!c.fixed)) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
   factoryMonth(s,completed)
   if (s.money>=0) s.unpaidSince=null
   else {
@@ -441,27 +398,13 @@ function monthEnd(s) {
   }
 }
 
-// Preview uses exactly the same declining balance and rounding as the bank.
-function interestFor(amount,rate) {return Math.round(amount*rate/12)/100}
-function financeCost(amount,rate) {
-  let total=0
-  const installment=Math.ceil(amount/36)
-  for(let outstanding=amount;outstanding>0;outstanding-=installment) total+=interestFor(outstanding,rate)
-  return total
-}
-function refinance(s) {
-  if(!s.credit||s.money<5) return
-  book(s,-5,'Umschuldung')
-  s.credit={fixed:true,rate:loanRate(s),installment:Math.ceil(s.debt/36),next:s.month+1}
-  announce(s,'Die Bank verteilt die Restschuld neu auf 36 Monate.','info','bank')
-}
-
 function forecastCash(s) {
-  const interest=s.credit?interestFor(s.debt,s.credit.rate):0
-  const installment=s.credit?Math.min(s.credit.installment,s.debt):0
+  const {interest,installment}=bankBill(s)
   const receipts=s.accounts.filter(a=>a.month===s.month+1).reduce((sum,a)=>sum+a.amount,0)
   const payments=waterCost(s.water.current,year(s))+payroll(s)+directorPayroll(s)+managementSalary(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
-  return {interest,installment,receipts,payments,next:s.money+receipts-payments}
+  const cash=s.money+receipts-payments
+  const movement=overdraftMovement(cash,s.overdraft)
+  return {interest,installment,receipts,payments,movement,next:bankAmount(cash+movement)}
 }
 
 // Cash sales are smaller lots without a deadline or contract premium.

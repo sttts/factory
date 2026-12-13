@@ -1,7 +1,7 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const vm=require('node:vm')
-const files=['economy','catalog','investment','company','water','rail','dialogues','talk','network','management','traffic','holdings','rivals','insiders','land','exchange','board','visits','mayor','technology','patents','lines','logistics','lift','transfers','production','diagnostics','exhaust','navigation','layout','remodel','trials','services','climate','feedback','safety','simulation','save','sprites/people','draw','trees','orders','standing','business','constraints']
+const files=['economy','bank','catalog','investment','company','water','rail','dialogues','talk','network','management','traffic','holdings','rivals','insiders','land','exchange','board','visits','mayor','technology','patents','lines','logistics','lift','transfers','production','diagnostics','exhaust','navigation','layout','remodel','trials','services','climate','feedback','safety','simulation','save','sprites/people','draw','trees','orders','standing','business','constraints']
 module.exports=function run(code,extra=[]) {
   const source=files.concat(extra).map(file=>fs.readFileSync(path.resolve(__dirname,'../game/'+file+'.js'),'utf8')).join('\n')
   return vm.runInNewContext(source+'\n{\n'+code+'\n}',{console,structuredClone})

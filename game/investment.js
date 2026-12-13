@@ -83,20 +83,31 @@ function runway(s,order,cost) {
   const due=cost.plan?cost.plan.payment:s.month+cost.months+(order.spot?0:s.crisis?2:1)
   if(due===null||!Number.isFinite(due)) return null
   const months=Math.max(0,due-s.month)
-  let cash=s.money-cost.materials-cost.transport-cost.upkeep
-  let minimum=cash,debt=s.debt
+
+  // Project next quarter's rating from the declining balances without posting to any live ledger.
+  const projected={...s,loans:s.loans.map(c=>({...c})),overdraft:{...s.overdraft}}
+  function projectBalance(amount) {
+    const cash=bankAmount(projected.money+amount)
+    const draw=overdraftMovement(cash,projected.overdraft)
+    projected.money=bankAmount(cash+draw)
+    projected.overdraft.used=bankAmount(projected.overdraft.used+draw)
+    updateDebt(projected)
+    return projected.money
+  }
+  let minimum=projectBalance(-cost.materials-cost.transport-cost.upkeep)
   const fixed=forecastCash(s)
   const monthly=fixed.payments-fixed.interest-fixed.installment-s.taxesDue-(s.liabilities||0)
   for(let m=s.month+1;m<=due;m++) {
-    cash-=monthly
-    if(m===s.month+1) cash-=s.taxesDue+(s.liabilities||0)
-    if(s.credit&&m>=s.credit.next&&debt>0) {
-      const paid=Math.min(debt,s.credit.installment)
-      cash-=paid+interestFor(debt,s.credit.rate)
-      debt-=paid
+    const payment=bankBill(projected,m)
+    for(const {c,apr,pay} of payment.items) {
+      c.balance=bankAmount(c.balance-pay)
+      c.rate=apr
     }
-    for(const bill of s.accounts) if(bill.month===m) cash+=bill.amount
-    minimum=Math.min(minimum,cash)
+    let net=-monthly-payment.total-projected.taxesDue-(projected.liabilities||0)
+    projected.taxesDue=projected.liabilities=0
+    for(const bill of projected.accounts) if(bill.month===m) net+=bill.amount
+    projected.accounts=projected.accounts.filter(b=>b.month>m)
+    minimum=Math.min(minimum,projectBalance(net))
   }
   return {months,due,minimum}
 }

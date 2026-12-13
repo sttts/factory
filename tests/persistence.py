@@ -206,9 +206,13 @@ def check(engine, origin):
         page.goto(origin + '/factory/')
         page.wait_for_function('hasControl')
         assert js('speed===0 && state.debt===100 && state.doors.has(6)')
-        assert js('JSON.parse(readSlot("resume")).version') == 3
+        assert js('JSON.parse(readSlot("resume")).version') == 4
         assert js('readSlot("autosave")') == legacy
-        assert js('JSON.parse(serialize(state)).state') == {**json.loads(legacy)['state'], 'orderQueue': []}
+        old = json.loads(legacy)['state']
+        loan = {**old.pop('credit'), 'id': 1, 'balance': old['debt']}
+        assert js('JSON.parse(serialize(state)).state') == {
+            **old, 'orderQueue': [], 'loans': [loan], 'lastLoan': 1, 'overdraft': {'limit': 0, 'used': 0}
+        }
 
         page.locator('#registrySecondary').click()
 
@@ -264,7 +268,7 @@ def check(engine, origin):
             assert js('readSlot("resume")') == broken
             page.locator('#win-welcome [data-action=autosave]').click()
             assert js('readSlot("recovery")') == broken
-            assert js('JSON.parse(readSlot("resume")).version===3')
+            assert js('JSON.parse(readSlot("resume")).version===4')
             page.goto(origin + '/previous')
 
         # A freshly started firm replaces the session, while the named monthly slot survives.

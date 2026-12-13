@@ -180,11 +180,11 @@ test('credit changes liquidity but leaves wealth unchanged; interest follows con
     const wealthBefore=wealth(f)
     borrow(f,100,true);borrow(v,100,false)
     const wealthAfter=wealth(f)
-    const rate=f.credit.rate
+    const rate=f.loans[0].rate
     f.month=v.month=3
     f.baseRate=v.baseRate=10
     chargeCredit(f);chargeCredit(v)
-    ;[wealthBefore,wealthAfter,f.credit.rate,rate,v.credit.rate,f.debt,f.money]
+    ;[wealthBefore,wealthAfter,f.loans[0].rate,rate,v.loans[0].rate,f.debt,f.money]
   `)
   assert.equal(a[0],a[1])
   assert.equal(a[2],a[3])

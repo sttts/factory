@@ -366,3 +366,24 @@ header [data-panel=paper].unread::after {
   .chat-line { padding-right:0 }
   .chat-line.side-1 { padding-left:0 }
 }
+
+/* Keep the available line and the monthly commitment together above all three bank views. */
+.bank-book,.bank-contract {
+  margin-bottom:8px; padding:5px 9px; border:1px solid #aa8f68; border-radius:6px; background:#fffbea;
+}
+.bank-book { color:#fff9db; background:#174655; border:2px solid #0e2d38; box-shadow:inset 0 1px #558692 }
+.bank-book .row:first-child { color:#a0f4ca; font-weight:800; border-bottom:1px solid #558692; padding-bottom:6px }
+.bank-offer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px;
+  padding:6px 0; border-top:1px solid #cfb98e }
+.bank-offer strong { color:#80411e }
+.bank-offer .group { margin:0 }
+.window.bank .group button { max-width:100%; overflow-wrap:anywhere }
+
+/* Keep the compact labels centred and extend the touch area beyond the painted edge. */
+.window.bank .content button[data-intent=filter] {
+  position:relative; min-height:30px; font-size:12px; line-height:14px;
+}
+@media (pointer:coarse), (max-width:760px) {
+  .window.bank .group:has(button[data-intent=filter]) { row-gap:8px }
+  .window.bank button[data-intent=filter]::after { content:""; position:absolute; inset:-5px 0 }
+}

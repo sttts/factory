@@ -91,35 +91,6 @@ function official(role,pleased) {
 function speech(art,name,text) {
   return '<div class="speech">'+art+'<div><b>'+name+'</b><p>„'+text+'“</p></div></div>'
 }
-function bankPanel(s) {
-  const c=s.credit, score=creditScore(s), rate=loanRate(s), limit=loanLimit(s)
-  const bill=c?Math.min(c.installment,s.debt)+interestFor(s.debt,c.rate):0
-  const quote=s.missed?'Die ausgefallenen Raten kosten Sie Punkte. Jede Sondertilgung senkt Ihre Zinslast.':
-    s.money<0?'Erst die Löhne sichern. Dann reden wir über den goldenen Wasserhahn.':
-    c?'Für Zinsen bekommen Sie von uns jeden Monat eine Quittung. Für Vertrauen leider keinen Rabatt.':
-    'Die Kasse ist gut gefüllt. Ich nehme Ihnen gern ein wenig von der Sorge ab.'
-  return speech(official('bank',score>=75),'Bankdirektor Zinsfuß',quote)+
-    group(link('Börse · '+(s.listing?'Aufsichtsrat':'Börsengang'),'exchange'))+
-    row('Bonität',score+' / 100')+meter(score)+
-    row('Marktzins + Aufschlag',s.baseRate+' % + '+(rate-s.baseRate)+' Punkte')+
-    row('Neuer Jahreszins',rate+' %')+
-    (c? '<hr>'+row('Restschuld',mark(s.debt))+row(c.fixed?'Festzins':'Variabler Zins',c.rate+' %')+
-      row('Rate im '+dateAt(s.month+1),unitMark(bill))+row('Davon Zinsen',unitMark(interestFor(s.debt,c.rate)))+
-      row('Ausgefallene Raten',s.missed)+
-      (c.fixed?'':paragraph('Nächste Anpassung im '+dateAt(s.month+3-s.month%3)+'. Die Rate ist bis dahin eine Schätzung.'))+
-      group(...[...new Set([Math.min(50,s.debt),s.debt])].map(n=>button('Tilgen · '+mark(n),'pay:'+n,s.money<n)))+
-      button('Umschulden · '+rate+' % fest · 5 M','refinance',s.money<5)+
-      paragraph('Neuer Tilgungsplan über bis zu 36 Monate. Die Gebühr kann die Bonität verändern.'):
-      row('Verfügbarer Kreditrahmen',mark(limit))+
-      paragraph('Bis zu 36 Monate. Festzins bleibt gleich, variabler Zins ändert sich vierteljährlich.')+
-      [...new Set([100,300,1000,3000,12000,limit].filter(n=>n>0&&n<=Math.max(300,limit)))].sort((a,b)=>a-b).map(n=>
-        row('<strong>'+mark(n)+'</strong><br><small>Erste Rate '+unitMark(Math.ceil(n/36)+interestFor(n,rate))+'<br>Gesamtzins '+unitMark(financeCost(n,rate))+'</small>',
-        group(button('Fest','fixed:'+n,n>limit),button('Variabel','variable:'+n,n>limit)))).join('')+
-      paragraph('Erste Rate im '+dateAt(s.month+1)+'. Alle Beispiele bei gleichbleibendem Zinssatz.'))+
-    paragraph('Rücklagen stärken die Bonität. Schulden und verpasste Raten erhöhen den Aufschlag.')+
-    group(link('Zahlungskalender','cash'),link('Statistik','stats'))
-}
-
 // Use the same signed values in the header, its tooltip and the cash account.
 function flowAmount(value,exact=false) {
   const showCents=exact||Math.abs(value)<1000&&!Number.isInteger(value)
@@ -531,7 +502,7 @@ function panelText(id,s,win) {
     case 'product': return productPanel(s)
     case 'prepare': return preparePanel(s)
     case 'exchange': return exchangePanel(s)
-    case 'bank': return bankPanel(s)
+    case 'bank': return bankPanel(s,win)
     case 'clients': return clientsPanel(s)
     case 'paper': return paperPanel(s)
     case 'archive': return s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||'Noch keine Meldungen.'
@@ -552,9 +523,10 @@ function panelText(id,s,win) {
       const c=forecastCash(s)
       return firstDelivery(s)+row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
         row('Zahlungseingänge',mark(c.receipts))+row('Löhne',mark(-payroll(s)))+(patentPayroll(s)?row('Patentanwälte',mark(-patentPayroll(s))):'')+
-        row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',mark(-c.interest))+
-        row('Tilgung',mark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+
-        '<hr>'+row('Voraussichtlich verfügbar',mark(c.next))+paragraph('Vor weiteren Einkäufen und laufenden Aufträgen.')+
+        row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',unitMark(-c.interest))+
+        row('Tilgung',bankMark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+
+        (c.movement?row(c.movement>0?'Dispo abgerufen':'Dispo getilgt',unitMark(c.movement)):'')+
+        '<hr>'+row('Voraussichtlich verfügbar',bankMark(c.next))+paragraph('Vor weiteren Einkäufen und laufenden Aufträgen.')+
         group(link('Kasse','account'),link('Bank','bank'))
     }
     case 'estimate': {
@@ -599,7 +571,7 @@ function panelText(id,s,win) {
         (!next?paragraph('Im Tresor ist kein Platz mehr.'):next>capital?row('Ab '+mark(next),officeRewards[tier+1]):'')+
         row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+
         (stakes?row('Beteiligung',unitMark(stakes)):'')+row('Aufträge',s.deliveries)+
-        row('Schulden',mark(s.debt))+tributePanel(s,gift)+group(link('Kasse','account'),link('Bank','bank'),link('Börse','exchange'),link('Forschung','lab'))
+        row('Schulden',bankMark(s.debt))+tributePanel(s,gift)+group(link('Kasse','account'),link('Bank','bank'),link('Börse','exchange'),link('Forschung','lab'))
     }
     case 'welcome': return paragraph(saveWarning)+paragraph('Das Original bleibt bis zur Auswahl geschützt.')+
       group(button('Letzte Automatik','autosave',!readSlot('autosave')),button('Manueller Stand','load',!readSlot('manual')),

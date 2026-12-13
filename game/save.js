@@ -1,7 +1,7 @@
 'use strict'
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
-const saveVersion=3
+const saveVersion=4
 const quoteFields=['stock','prices','materials','available','contracts']
 const mapModes=['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze']
 
@@ -53,7 +53,15 @@ function migrateSecondEdition(s) {
   delete s.nextOrder
   delete s.nextProduct
 }
-const migrations={1:migrateFirstEdition,2:migrateSecondEdition}
+function migrateThirdEdition(s,fail) {
+  // Preserve the agreed payment and interest, including the final smaller instalment.
+  if(!!s.debt!==!!s.credit) fail()
+  s.loans=s.credit?[{...s.credit,id:1,balance:s.debt}]:[]
+  s.lastLoan=s.loans.length
+  s.overdraft={limit:0,used:0}
+  delete s.credit
+}
+const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition}
 
 function deserialize(text) {
   return decodeSave(text).state
@@ -97,6 +105,7 @@ function decodeSave(text) {
 
 function validateState(s,fail) {
   validateIdentity(s.identity,fail)
+  validateBank(s,fail)
   const product=i=>Number.isInteger(i)&&i>=0&&i<products.length
   if (!Number.isFinite(s.money)||!Number.isFinite(s.time)||
       !Number.isInteger(s.month)||s.month<0||s.time<0||!product(s.product)||!s.cart||!s.lift) fail()

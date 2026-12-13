@@ -255,8 +255,10 @@ function act(win,action) {
       try {localStorage.setItem('factory-paper-auto',automaticPaper?'on':'off')} catch { /* Session only. */ }
       break
     case 'research': learn(s,n); break
-    case 'fixed': case 'variable': borrow(s,n,command==='fixed'); break
-    case 'pay': settleDebt(s,n); break
+    case 'bankPage': case 'loanTerm': case 'reviewLoan': case 'increaseLoan':
+    case 'fixed': case 'variable': case 'pay': case 'refinance': case 'overdraft':
+      bankAction(s,win,action)
+      break
     case 'marketItem': marketIndex=n; break
     case 'supplyFor': marketIndex=n;openPanel('market');break
     case 'buy': orderMaterials(s,n,marketIndex??s.product); break
@@ -272,7 +274,6 @@ function act(win,action) {
     case 'accept': if(currentTerms(s,n)) selectOrder(s,s.contracts[n]); break
     case 'spot': if(currentTerms(s,n)) selectOrder(s,marketLot(s,n)); break
     case 'extend': extendContract(s); break
-    case 'refinance': refinance(s); break
     case 'focusWorker': {
       const w=s.workers.find(a=>a.serial===personSerial)
       if(!w) break

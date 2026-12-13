@@ -41,6 +41,7 @@ jobs:
           python -m playwright install --with-deps chromium --only-shell
           python tests/identity.py
           python tests/persistence.py
+          python tests/bank.py --packed
           python tests/touch.py
       - name: Check button help, inspections and progression in the packaged game
         run: |

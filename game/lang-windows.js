@@ -387,3 +387,22 @@ noch {0} s|{0} s left|Encore {0} s|Ancora {0} s|Quedan {0} s|残り{0}秒|还剩
 Soforthilfe|Urgent aid|Secours|Soccorsi|Auxilio|緊急対応|紧急救援
 Verhandeln|Negotiate|Négocier|Negozia|Negociar|交渉|谈判
 `)
+
+registerLocale(`
+Neuer Kredit|New loan|Nouveau prêt|Nuovo prestito|Nuevo préstamo|新規借入|新增贷款
+Kredit {0}|Loan {0}|Prêt {0}|Prestito {0}|Préstamo {0}|借入 {0}|贷款 {0}
+Restlaufzeit|Time left|Durée restante|Durata residua|Plazo restante|残り期間|剩余期限
+Aufstocken|Top up|Augmenter|Aumenta|Ampliar|増額|追加贷款
+Der heutige Zins gilt danach für die gesamte Restschuld.|The new rate will apply to the entire balance of this loan.|Le nouveau taux s’appliquera à tout le solde de ce prêt.|Il nuovo tasso si applicherà all’intero debito di questo prestito.|El tipo actual se aplicará a todo el saldo del préstamo.|増額後はこの借入の残額全体に現在の金利が適用されます。|追加后，此笔贷款的全部余额将按当前利率计息。
+Kreditrahmen ausgeschöpft. Tilge Schulden oder erhöhe deine Rücklagen.|No credit left. Repay debt or build up reserves.|Crédit épuisé. Rembourse tes dettes ou renforce tes réserves.|Credito esaurito. Riduci i debiti o aumenta le riserve.|Sin crédito disponible. Amortiza deuda o aumenta las reservas.|融資枠を使い切りました。借入を返済するか、手元資金を増やしましょう。|额度已用完。请偿还债务或增加储备金。
+Keine laufenden Ratenkredite.|No outstanding term loans.|Aucun prêt en cours.|Nessun prestito in corso.|No hay préstamos a plazos.|返済中の分割ローンはありません。|没有未结清的分期贷款。
+Kredite zusammenlegen|Combine loans|Regrouper les prêts|Unisci prestiti|Unificar préstamos|借入を一本化|合并贷款
+Dispo|Overdraft|Découvert|Fido|Descubierto|当座貸越|透支
+Dispo genutzt|Overdraft used|Découvert utilisé|Fido utilizzato|Descubierto utilizado|貸越利用額|已透支
+Dispo abgerufen|Overdraft draw|Tirage sur découvert|Utilizzo del fido|Uso del descubierto|貸越実行|动用透支
+Dispo getilgt|Overdraft repayment|Remboursement du découvert|Rimborso del fido|Pago del descubierto|貸越返済|偿还透支
+Dispo einrichten|Enable overdraft|Activer le découvert|Attiva fido|Activar descubierto|貸越を設定|开通透支
+Dispo schließen|Close overdraft|Clôturer le découvert|Chiudi fido|Cancelar descubierto|貸越を解除|关闭透支
+Der Dispo deckt ein Minus automatisch. Eingänge zahlen ihn zuerst zurück. Zinsen fallen nur auf den genutzten Betrag an.|An overdraft covers a negative balance automatically. Incoming payments repay it first. Only the amount used incurs interest.|Le découvert couvre automatiquement un solde négatif. Les rentrées le remboursent en priorité. Seul le montant utilisé porte intérêt.|Il fido copre automaticamente il saldo negativo. Gli incassi lo rimborsano per primi. Paghi interessi solo sulla somma usata.|El descubierto cubre automáticamente el saldo negativo. Los ingresos lo amortizan primero. Solo pagas intereses por lo utilizado.|口座が赤字になると自動で補い、次の入金から優先して返済します。利息は利用額にのみかかります。|透支会自动弥补负余额。入账时优先偿还，仅对已使用的金额计息。
+Die Bank reserviert den Betrag im Kreditrahmen.|The bank reserves this amount from your credit limit.|La banque réserve ce montant sur ton plafond de crédit.|La banca riserva questo importo dal limite di credito.|El banco reserva este importe de tu límite de crédito.|この金額は融資枠から確保されます。|银行会从授信额度中预留这笔金额。
+`)
