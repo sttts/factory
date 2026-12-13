@@ -754,7 +754,9 @@ function trackPointer(e) {
     pointer.x=e.offsetX
     pointer.y=e.offsetY
   }
-  if(!speed||floorPlan) sceneDirty=true
+
+  // A visit can pause automatic painting while the selected speed stays at 1×.
+  if(!clockRunning()) sceneDirty=true
   if(pointer.touch&&e.type!=='pointerup') fingers.set(e.pointerId,[pointer.x,pointer.y])
 
   // Clear the tip as soon as a grip or build stroke moves, before hit-testing its destination.

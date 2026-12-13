@@ -11,6 +11,56 @@ root = Path(__file__).resolve().parents[1]
 game = root / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')
 
 
+def check_shelf_drag(page, engine):
+    """The visit pauses the clock at normal speed while the parts window stays usable."""
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    js("""()=>{
+        panels.replaceChildren()
+        focusMap(0,204,1,false)
+        setSpeed(1)
+        const s=state=startShift(state.identity)
+        s.skills.push(2)
+        s.job=s.purchase=null
+        selectOrder(s,marketLot(s,2))
+        const topic=briefingTopics(s).find(t=>t.kind==='make')
+        s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:topic.key,phase:'advice',start:s.time,serial:3}}
+        updateUI(true)
+    }""")
+    page.locator('#win-briefing [data-action="briefing:open"]').click()
+    page.locator('#win-parts').wait_for()
+    page.wait_for_function('briefingShelf.firstElementChild && !sceneDirty')
+    assert js('speed===1 && !clockRunning() && !floorPlan')
+    before = js('state.time')
+
+    # Check the transformation actually applied to the world canvas before releasing each drag.
+    def check_frame(x):
+        page.wait_for_function("""expected=>drag?.moved && Math.abs(
+            world.getContext('2d').getTransform().e*camera.width/world.width-expected)<1""", arg=start+x-1100)
+
+    start = js('camera.x')
+    page.mouse.move(1100, 420)
+    page.mouse.down()
+    for x in (1040, 980):
+        page.mouse.move(x, 420)
+        check_frame(x)
+    page.mouse.up()
+
+    if engine.name == 'chromium':
+        cdp = page.context.new_cdp_session(page)
+        cdp.send('Emulation.setTouchEmulationEnabled', {'enabled': True})
+        for kind, x in [('touchStart', 980), ('touchMove', 1040), ('touchMove', 1100)]:
+            cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': 420}]})
+            if kind == 'touchMove':
+                check_frame(x)
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+
+    assert js('state.time') == before
+    page.locator('#briefingShelf [data-action="briefing:thanks"]').click()
+    assert js('clockRunning() && !briefingShelf.firstElementChild')
+    assert page.locator('#win-parts').is_visible()
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='de-DE')
@@ -441,6 +491,7 @@ def check(engine):
             return !state.workers.includes(speaker)&&inbox(state).notes.get('notice:'+speaker.serial).text.includes('verlässt')
         }""")
         assert 'Akte geschlossen' in dossier.inner_text()
+        check_shelf_drag(page, engine)
         assert not errors, errors[:2]
         print(engine.name, 'office visits OK', flush=True)
 
