@@ -124,7 +124,11 @@ def check_contract(page, click):
     click('clients', 'returnProduct')
     click('order', 'panel:product')
     risk = page.locator('#win-product .standing-impact')
-    assert 'Stammkunde gefährdet' in risk.inner_text() and 'Lieferverträge gesichert' in risk.inner_text()
+    for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        page.locator('#language').select_option(code)
+        warning = risk.inner_text()
+        assert js("tr('Stammkunde gefährdet')") in warning and js('tr(customers[0])') in warning, (code, warning)
+        assert js("tr('Lieferverträge gesichert')") in warning, (code, warning)
     click('product', 'panel:clients')
     js("""state=deserialize(serialize(state));state.posts[7]=null;updateUI(true)""")
     if not card.evaluate('e=>e.open'):
@@ -145,7 +149,7 @@ def check_contract(page, click):
         if not card.evaluate('e=>e.open'):
             card.locator('summary').click()
         text = card.inner_text()
-        assert ('Zuverlässigkeit' in text) == (code == 'de'), code
+        assert ('Zuverlässigkeit' in text) == (code == 'de') and js('tr(customers[0])') in text, code
         assert page.locator('#win-clients .content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), code
         missing = card.evaluate('e=>[...e.querySelectorAll("button")].filter(b=>!buttonHelp(b)).map(b=>b.dataset.action)')
         assert not missing, missing
