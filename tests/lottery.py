@@ -16,7 +16,6 @@ def check(engine):
         js = page.evaluate
         page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
         js("""setSpeed(0);setHints('off');panels.replaceChildren()
-            state.lottery.seed=1234
             focusMap(...iso(...kioskDoor),2.1,false)
             updateUI(true);render(state)""")
         kiosk = page.locator('#win-kiosk')
@@ -31,13 +30,15 @@ def check(engine):
         assert kiosk.locator('.lotto-grid button').count() == 49
         assert kiosk.locator('[data-action="lotto:subscribe"]').is_disabled()
         before = js('state.money')
+        assert js('!state.lottery')
         kiosk.locator('[data-action="lotto:quick"]').click()
         assert kiosk.locator('.lotto-grid [aria-pressed=true]').count() == 6
         kiosk.locator('[data-action="lotto:clear"]').click()
         numbers = [10, 15, 17, 36, 38, 41]
         for n in reversed(numbers):
             kiosk.locator(f'[data-action="pickBall:{n}"]').click()
-        assert js('state.money') == before
+        assert js('state.money') == before and js('!state.lottery')
+        js('state.network.district.seed=1234')
         assert kiosk.locator('.lotto-grid button:disabled').count() == 43
         assert kiosk.locator('[data-action]').evaluate_all('buttons=>buttons.every(b=>buttonHelp(b))')
         kiosk.locator('[data-action="lotto:subscribe"]').click()

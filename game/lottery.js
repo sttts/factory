@@ -6,8 +6,8 @@ const lottoPrizes=[0,0,0,0,500,3000,49000]
 const kioskDoor=[-7.5,13.85,1.15]
 const localWinners=['Else Pfennig','Bruno Bimmel','Hilde Kassensturz','Egon Glück','Lotte Zettel','Rudi Rest','Wilma Wette','Otto Groschen','Erna Wechsel','Kurt Klammer','Irene Tüte','Heinz Keks']
 
-// The browser supplies the slot's own seed. Old saves and headless games can start at any month.
-function lottery(s,seed=s.seed) {
+// Start a separate draw stream only when needed. Opening an older save must not change its data.
+function lottery(s,seed=s.network.district?.seed??s.seed) {
   return s.lottery??={seed:seed>>>0,last:s.month,auto:false}
 }
 function winterSale(s) {

@@ -54,9 +54,6 @@ function saveLocal(key) {
 function enterGame(next,session,tempo) {
   leaveTool(false)
   state=next
-
-  // Keep the draw independent of production, even across a move to another tab.
-  lottery(state,parseInt(gameId?.slice(0,8),16)||state.seed)
   updateCompanyTitle()
   clearPlanTool()
   const view=session??startingView
