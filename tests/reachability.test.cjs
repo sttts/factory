@@ -1,6 +1,7 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const journey=require('./production-journey.cjs')
+const campaign=require('./campaign.cjs')
 
 function shipTarget(s,id) {
   const order=startTarget(s,id)
@@ -13,7 +14,11 @@ function shipTarget(s,id) {
       count++
     }
   }
-  for(let i=0;i<2000&&s.job;i++) advance(s)
+  for(let i=0;i<2000&&s.job;i++) {
+    // At a fumes stoppage the player can commission extraction at the active cell.
+    if(s.fumes>90&&!ventilation(s)) ventilate(s)
+    advance(s)
+  }
   onPayment=undefined
   const bill=s.lastBill
   const route=productionRecipe(id).delivery
@@ -37,9 +42,13 @@ function shipTarget(s,id) {
   const tool=activeFinisher(s)
   if(tool) {
     const plan=newRemodel(s)
+
+    // Dismantle the dedicated hood with its source so no unsupported intake remains.
+    const fan=plan.draft.objects.find(o=>o.type==='fan')
+    if(fan) editRemodel(plan,{kind:'remove',target:fan})
     const target=plan.draft.objects.find(o=>o.assetId===tool.assetId)
     const issue=editRemodel(plan,{kind:'remove',target})
-    if(issue||!orderRemodel(s,plan)||installedFinish(s,id)||!equipmentRequired(s,id)) throw Error('Cannot retire cell · '+issue)
+    if(issue||!orderRemodel(s,plan)||installedFinish(s,id)||!equipmentRequired(s,id)) throw Error('Cannot retire cell · '+(issue||reviewRemodel(plan).issue))
   }
 }
 
@@ -63,7 +72,7 @@ function reach(founder,seeds) {
 const districts={0:[1,21,55],1:[35,35,35],9:[60,1,55],16:[5,8,10]}
 for(const [founder,seeds] of Object.entries(districts)) {
   test('founder '+founder+' can fund, place, staff, supply, deliver and collect for every product on every layout',()=>{
-    const checks=journey(shipTarget,reach,'reach('+founder+','+JSON.stringify(seeds)+')')
+    const checks=journey(campaign,shipTarget,reach,'reach('+founder+','+JSON.stringify(seeds)+')')
     assert.equal(checks,3*62)
   })
 }
