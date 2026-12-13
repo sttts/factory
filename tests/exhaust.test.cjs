@@ -22,13 +22,19 @@ test('a disconnected route reuses the installed bends even when a new route woul
   assert.deepEqual([...results],[4,6,0,true,true])
 })
 
+// Switch the whole job. A can label on a different product is an invalid signed order.
+const exhaustSource=`
+  const s=startShift()
+  s.money=900
+  s.skills.push(2)
+  s.product=2
+  s.job=labelOrder(s,{...s.contracts[s.product],since:s.time})
+`
+
 test('an unventilated source receives an editable legal quote and stays flagged until handover',()=>{
   const results=model(`
-    const s=startShift()
-    s.money=900
+    ${exhaustSource}
     s.fumes=26
-    s.skills.push(2)
-    s.job.product=s.product=2
     const q=traceExhaust(s,s.presses[0])
     const plan=newRemodel(s)
     editRemodel(plan,{kind:'pair',quote:q})
@@ -49,11 +55,8 @@ test('an unventilated source receives an editable legal quote and stays flagged 
 
 test('a fan in another room does not clear an unserved source during a fumes stoppage',()=>{
   const results=model(`
-    const s=startShift()
-    s.money=900
+    ${exhaustSource}
     s.fumes=95
-    s.skills.push(2)
-    s.job.product=s.product=2
     s.presses[0].state='Abgase'
     s.objects.push(footprint('fan',12,8,0),footprint('stack',13,8,0))
     const q=traceExhaust(s,s.presses[0])
