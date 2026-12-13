@@ -77,7 +77,7 @@ const smallTalk=['football','thermos','photo','radio','pencils','bread','clock',
 function staffViews(s,w,{mood,trust}=rapport(s,w),privateTalk=false) {
   if(!privateTalk&&trust<35) return ['careful','notes','fine']
   const choices=[]
-  if(s.month-w.answerMonth<=3) choices.push(w.heard?'heard':'ignored')
+  if(recentReview(w,s,w.heard)) choices.push(w.heard?'heard':'ignored')
   const [smog,heat]=workerAir(s,w)
   if(smog>=coughLevel||heat>=sweatLevel) choices.push('breath')
   if(w.trait===2&&s.smoking==='Verbot') choices.push('ban')
@@ -109,7 +109,7 @@ function recordTalk(s,a,b,until,place) {
   const id=(log[0]?.id||0)+1
   const pair=[a,b]
   const people=pair.map(w=>({serial:w.serial,name:w.name,look:w.look,...rapport(s,w)}))
-  const heard=pair.findIndex(w=>w.heard&&s.month-w.answerMonth<=3)
+  const heard=pair.findIndex(w=>recentReview(w,s,true))
   const context={people,pair,place,heard,air:pair.map(w=>workerAir(s,w))}
   const history=log[0]?.history||log.map(c=>c.topic)
   const topics=eligibleScripts(s,context,log)
@@ -119,7 +119,8 @@ function recordTalk(s,a,b,until,place) {
   const everyday=smallTalk.slice(start).concat(smallTalk.slice(0,start))
   const rotation=id%4===0?everyday.concat(topics):topics.concat(everyday)
   const followUp=topics.find(key=>scriptRules.get(key)?.followUp&&!log.some(c=>c.topic===key))
-  const topic=gateStory(s,context)||followUp||topics.find(key=>Object.hasOwn(staffStories,key)&&!log.some(c=>c.topic===key))||
+  const personal=topics.find(key=>(key==='suggestion'||Object.hasOwn(staffStories,key))&&!log.some(c=>c.topic===key))
+  const topic=gateStory(s,context)||personal||followUp||
     rotation.find(key=>!history.includes(key))||
     rotation.reduce((a,b)=>history.indexOf(a)>history.indexOf(b)?a:b)
   const first=people[0].mood===people[1].mood?id%2:Number(people[1].mood<people[0].mood)
@@ -149,8 +150,17 @@ function recordTalk(s,a,b,until,place) {
     voice=context.air[0][index]>=context.air[1][index]?0:1
   }
   const entry={id,time:s.time,until,place,people,topic,view,voice}
-  // Keep the entire rotation once, even though only twelve transcripts remain in the player’s notebook.
-  if(log[0]) delete log[0].history
+
+  // Keep the entire rotation and unresolved questions once, even after the corresponding transcript expires.
+  const next=followUpFor.get(topic)
+  const pending=context.notes.filter(q=>(q.key!==topic&&q.key!==next)||!pair.every(w=>q.speakers.includes(w.serial)))
+  if(next) pending.unshift({key:next,month:s.month,speakers:[pair[voice].serial,pair[1-voice].serial],
+    ...(next==='fullBin'?{product:s.product}:{})})
+  if(pending.length) entry.notes=pending.slice(0,32)
+  if(log[0]) {
+    delete log[0].history
+    delete log[0].notes
+  }
   entry.history=[topic,...history.filter(key=>key!==topic)]
   log.unshift(entry)
   if(log.length>conversationLimit) log.pop()
@@ -187,6 +197,11 @@ function validateTalk(s,fail) {
         !Object.hasOwn(breakTopics,entry.topic)&&!smallTalk.includes(entry.topic)||
         entry.view!==null&&typeof entry.view!=='string'||![0,1].includes(entry.voice)||
         !Array.isArray(entry.people)||entry.people.length!==2) fail()
+    if(entry.notes!==undefined&&(entry!==s.conversations[0]||!Array.isArray(entry.notes)||entry.notes.length>32||
+       entry.notes.some(q=>!scriptRules.get(q?.key)?.followUp||!Number.isSafeInteger(q.month)||q.month<0||q.month>s.month||
+         q.product!==undefined&&(!Number.isInteger(q.product)||!products[q.product])||
+         !Array.isArray(q.speakers)||q.speakers.length!==2||q.speakers[0]===q.speakers[1]||
+         q.speakers.some(id=>!Number.isSafeInteger(id)||id<0||id>=s.serial)))) fail()
     if(entry.history!==undefined&&(!Array.isArray(entry.history)||entry!==s.conversations[0]||
        entry.history[0]!==entry.topic||new Set(entry.history).size!==entry.history.length||
        entry.history.some(key=>typeof key!=='string'||!Object.hasOwn(breakTopics,key)&&!smallTalk.includes(key)))) fail()
@@ -221,6 +236,7 @@ function eligibleScripts(s,context,log) {
   const topics=coreSubjects.filter(key=>breakTopics[key](s,context))
   const extra=[],resolved=[]
   context.prior=log.filter(chat=>sameCrew(chat,context.pair))
+  context.notes=(log[0]?.notes||[]).filter(q=>s.month-q.month<=6&&(q.product===undefined||q.product===s.product))
 
   // Evaluate shared conditions once per group. Do not mix the end of one scene with another.
   for(const rule of scriptGroups) {
@@ -234,18 +250,14 @@ function eligibleScripts(s,context,log) {
 }
 
 // A fix belongs to the colleagues who raised the issue. Stop thanking management after the first time.
-function recall(context,source,result) {
-  const entry=context.prior.find(c=>source.includes(c.topic)||c.topic===result)
-  return entry&&entry.topic!==result?entry:null
-}
+const followUpFor=new Map()
 function afterRepair(section,name,names,fixed) {
   const source=names.split(' ')
-  exchangeGroup(section,name,(s,c)=>recall(c,source,name)&&fixed(s,c),{
+  for(const key of source) followUpFor.set(key,name)
+  const note=c=>c.notes.find(q=>q.key===name&&c.pair.every(w=>q.speakers.includes(w.serial)))
+  exchangeGroup(section,name,(s,c)=>note(c)&&fixed(s,c),{
     followUp:source,
-    speaker:(s,c)=>{
-      const previous=recall(c,source,name)
-      return c.pair.findIndex(w=>w.serial===previous.people[previous.voice].serial)
-    }
+    speaker:(s,c)=>c.pair.findIndex(w=>w.serial===note(c).speakers[0])
   })
 }
 
@@ -319,3 +331,26 @@ breakScene('braveFace',(_,c)=>c.people.some(p=>p.trust<40),
   {speaker:(_,c)=>c.people.findIndex(p=>p.trust<40),roles:'Wary employee and confidant'})
 breakScene('newTune picnic cookBook halfway',(_,c)=>c.people.every(p=>p.mood>=70))
 breakScene('secretPlan keepsake',(_,c)=>c.people.every(p=>p.trust>=65))
+
+// The person with the experience speaks first, independent of which portrait is on the left.
+const payScene=(...args)=>exchangeGroup('pay',...args)
+const recentReview=(w,s,heard)=>w.heard===heard&&s.month-w.answerMonth<=3&&
+  (!w.answerKey||Boolean(concerns[w.answerKey].open(s,w))!==heard)
+function employeeStory(names,roles,qualifies) {
+  payScene(names,(s,c)=>c.pair.some(w=>qualifies(w,s)),{roles,
+    speaker:(s,c)=>c.pair.findIndex(w=>qualifies(w,s))})
+}
+payScene('rentBook cheeseScale shoeShop payWindow tramTicket',breakTopics.wages,{issue:'wage'})
+payScene('pianoLesson redEnvelope savingsBox cinema',breakTopics.raise)
+payScene('roundSum passbook coins',s=>s.wage===100)
+employeeStory('noticePin answeredNote noSignature','Employee whose request was met and colleague',(w,s)=>recentReview(w,s,true))
+employeeStory('carbonCopy thirdMonth','Employee whose request was ignored and colleague',(w,s)=>recentReview(w,s,false))
+employeeStory('firstStep newBadge apprenticeBook proudLetter','Newly promoted employee and colleague',(w,s)=>s.month-w.advancement?.month<3)
+payScene('motion quorum chalkVote minuteBook',s=>s.union)
+payScene('redColumn shortPencil',breakTopics.money)
+payScene('chairCount shareholderTea',breakTopics.shares)
+payScene('newLetterhead twoGates',breakTopics.expansion)
+employeeStory('trialDay samePhoto freshStart','Former applicant and colleague',w=>!!w.application)
+payScene('opinionBox openDoor straightTalk',(_,c)=>c.people.some(p=>p.trust>=65)&&c.people.some(p=>p.trust<45),
+  {speaker:(_,c)=>c.people.findIndex(p=>p.trust>=65),roles:'Confident employee and sceptic'})
+afterRepair('pay','fairRaise','wages rentBook cheeseScale shoeShop payWindow tramTicket',s=>s.wage>=100)

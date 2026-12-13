@@ -136,6 +136,9 @@ function labourMonth(s) {
     followUp(s,w)
     if(w.training) {
       w.ability=Math.min(5,w.ability+1)
+
+      // Record the first advancement by course even after a later transfer or further training.
+      w.advancement??={month:s.month,level:w.ability}
       w.training=0
       delete w.absentPost
       delete w.lastStation

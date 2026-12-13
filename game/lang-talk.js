@@ -1541,3 +1541,299 @@ Es hängt doch nur einmal da.|It’s the only one.|Il n’y en a qu’une.|Ne ab
 Für den Fotografen. Zum Abziehen.|To the photographer. For copies.|Chez le photographe. Pour des copies.|La porto dal fotografo per le copie.|Al fotógrafo. Para hacer copias.|写真屋で焼き増すよ。|拿去照相馆加印。
 Dann bestell mir eins mit.|Order one for me too.|Commandes-en une pour moi.|Ordinane una anche per me.|Pídeme una también.|私の分もお願い。|替我也洗一张。
 `)
+
+shopScene('rentBook',`
+Mein Vermieter hat für uns gerechnet.|My landlord did the sums.|Mon propriétaire a fait le calcul.|Il padrone di casa ha fatto i conti.|Mi casero hizo las cuentas.|大家が計算してくれた。|房东帮我们算了账。
+Auch den Lohn?|Pay too?|Du salaire aussi ?|Anche la paga?|¿También del sueldo?|給料も？|工资也算了？
+Nein, nur seinen Teil.|No, just his share.|Non, juste sa part.|No, solo la sua parte.|No, solo su parte.|自分の取り分だけ。|只算他那份。
+Und unser Teil?|What about ours?|Et la nôtre ?|E la nostra?|¿Y la nuestra?|こっちの分は？|我们的呢？
+Das ist der Platz am Rand.|That’s the margin here.|C’est la marge ici.|È questo margine qui.|Es este margen de aquí.|この余白。|这里的页边。
+Da passt kein Frühstück drauf.|Not enough room for breakfast.|Pas de place pour le petit déjeuner.|Non ci sta la colazione.|No cabe el desayuno.|朝食も入らない。|连早餐都放不下。
+`)
+
+shopScene('cheeseScale',`
+Der Käse ist dünner geworden.|Cheese got thinner.|Le fromage est plus fin.|Il formaggio è più sottile.|El queso es más fino.|チーズが薄くなった。|奶酪薄了。
+Beim selben Händler?|Same shop?|Même boutique ?|Stesso negozio?|¿Misma tienda?|同じ店で？|同一家店？
+Beim kleineren Lohn.|Smaller pay packet.|Paye plus légère.|Paga più piccola.|Sueldo menor.|給料が軽くて。|工资少了。
+Nimm eine Scheibe von mir.|Have a slice of mine.|Prends une de mes tranches.|Prendi una fetta da me.|Toma una loncha mía.|私のを一枚どうぞ。|分你一片。
+`)
+
+shopScene('shoeShop',`
+Unsere Löhne reichen für einen Schuh.|Our wages buy one shoe.|La paye suffit pour une chaussure.|La paga basta per una scarpa.|La paga alcanza para un zapato.|今の給料だと靴が片方。|工资够买一只鞋。
+Den linken?|Left one?|La gauche ?|La sinistra?|¿El izquierdo?|左足？|左脚的？
+Den rechten kauf ich nächsten Monat.|I’ll buy the right next month.|La droite le mois prochain.|La destra il mese prossimo.|El derecho el mes que viene.|右は来月買うよ。|右脚的下月买。
+So lange geh ich neben dir.|I’ll walk beside you till then.|Je marcherai à côté de toi en attendant.|Intanto cammino con te.|Hasta entonces camino contigo.|それまで隣を歩くよ。|那我先陪你走。
+`)
+
+shopScene('payWindow',`
+Am Lohnfenster hängt ein Schild.|There’s a sign at payroll.|Un écriteau à la paie.|Un cartello alle paghe.|Hay un letrero en nóminas.|給与窓口に貼り紙が。|工资窗口有牌子。
+„Bitte passend“?|“Exact change”?|« Faire l’appoint » ?|«Soldi contati»?|¿«Importe exacto»?|「お釣りなし」？|“请备零钱”？
+„Reklamationen sofort“.|“Report errors immediately.”|« Réclamations immédiates ».|«Reclami immediati».|«Reclame al momento».|「苦情はすぐに」。|“有意见当场提”。
+Und hast du reklamiert?|Did you complain?|Tu as réclamé ?|Hai reclamato?|¿Reclamaste?|言った？|你提了？
+Ja. Die Summe stimmt.|Yes. The sum’s right.|Oui. Le compte est bon.|Sì. Il conto torna.|Sí. La suma es correcta.|うん。計算は合ってるって。|提了。账算得没错。
+Genau das ist die Reklamation.|That’s the complaint.|C’est bien ça le problème.|È proprio questo il reclamo.|Esa es la queja.|それが苦情だよ。|这就是意见。
+`)
+
+shopScene('tramTicket',`
+Warum kommst du jetzt zu Fuß?|Why walk in now?|Pourquoi venir à pied ?|Perché vieni a piedi?|¿Por qué vienes andando?|歩いて来るようになったね。|怎么改走路了？
+Mein Fahrgeld steckt in der Miete.|My fare goes on rent.|Le billet passe dans le loyer.|Il biglietto finisce nell’affitto.|El billete se va en alquiler.|運賃は家賃に消える。|车钱交房租了。
+Ich hab eine Wochenkarte.|I’ve got a weekly pass.|J’ai un abonnement.|Ho la tessera settimanale.|Tengo abono semanal.|一週間の定期があるよ。|我有周票。
+Gilt die auch für zwei?|Good for two?|Valable pour deux ?|Vale per due?|¿Sirve para dos?|二人使える？|能用两个人？
+Nein. Ich geh mit dir.|No. I’ll walk with you.|Non. Je marcherai avec toi.|No. Vengo a piedi con te.|No. Caminaré contigo.|ううん。一緒に歩く。|不能。我陪你走。
+Dann bleibt sie nächste Woche liegen.|Leave it home next week.|Laisse-le à la maison la semaine prochaine.|Lasciala a casa la settimana prossima.|Déjalo en casa la semana que viene.|来週は家に置いといて。|下周就别带票了。
+`)
+
+shopScene('pianoLesson',`
+Der Zuschlag reicht für Klavierstunden.|Extra pay covers piano lessons.|Le supplément paie les cours de piano.|Il supplemento paga le lezioni di piano.|El plus cubre clases de piano.|上乗せ分でピアノの月謝が払える。|多发的够上钢琴课了。
+Spielst du selber?|Do you play?|Tu joues toi-même ?|Suoni tu?|¿Tocas tú?|自分で弾く？|你弹吗？
+Meine Tochter.|My daughter does.|Ma fille.|Mia figlia.|Mi hija.|娘がね。|我女儿。
+Dann kriegst du Musik fürs Geld.|Music for your money.|De la musique pour ton argent.|Musica per i tuoi soldi.|Música a cambio de dinero.|お金が音楽になるね。|花钱就有音乐听了。
+`)
+
+shopScene('redEnvelope',`
+Meine Mutter hat den Lohnzettel aufgehoben.|Mum kept my pay slip.|Maman a gardé ma fiche de paie.|Mamma ha tenuto la busta paga.|Mamá guardó mi nómina.|母が給与明細を取っておいた。|妈妈留着我的工资条。
+Wegen dem Plus?|Because of the raise?|Pour la hausse ?|Per l’aumento?|¿Por la subida?|昇給したから？|因为涨薪？
+Ja. Früher hatte sie viel weniger.|Yes. She made much less once.|Oui. Elle gagnait bien moins avant.|Sì. Una volta guadagnava molto meno.|Sí. Antes ganaba mucho menos.|昔はもっと給料が少なかった。|嗯，她以前挣得少多了。
+Verrat ihr bloß die Preise von heute nicht.|Don’t tell her today’s prices.|Ne lui dis pas les prix actuels.|Non dirle i prezzi di oggi.|No le cuentes los precios de hoy.|今の物価は内緒だね。|别告诉她现在的物价。
+`)
+
+shopScene('savingsBox',`
+Im Sparschwein klappert es wieder.|Piggy bank’s rattling again.|La tirelire fait du bruit.|Il salvadanaio tintinna di nuovo.|La hucha vuelve a sonar.|貯金箱がまた鳴った。|存钱罐又响了。
+Mehr Lohn, mehr Münzen.|Higher pay, more coins.|Plus de paye, plus de pièces.|Più paga, più monete.|Más paga, más monedas.|給料も小銭も増えた。|工资高了，硬币多了。
+Ich hab die erste einzeln eingeworfen.|I put the first in separately.|J’ai mis la première à part.|Ho messo la prima da sola.|Eché la primera sola.|一枚目は別に入れたよ。|第一枚单独投的。
+Damit du’s länger hörst?|To hear it longer?|Pour mieux en profiter ?|Per sentirla più a lungo?|¿Para oírla más rato?|音を長く聞くため？|为了多听一会儿？
+`)
+
+shopScene('cinema',`
+Mit dem neuen Lohn gehen wir ins Kino.|With this pay we’re going to the cinema.|Avec cette paye, on va au cinéma.|Con questa paga andiamo al cinema.|Con este sueldo vamos al cine.|今の給料なら映画に行ける。|这工资够看电影了。
+Welcher Film läuft?|What’s showing?|Quel film passe ?|Che film danno?|¿Qué ponen?|何を上映中？|放什么片？
+Egal. Zwei Stunden mit meiner Frau.|Doesn’t matter. Two hours with my wife.|Peu importe. Deux heures avec ma femme.|Non importa. Due ore con mia moglie.|Da igual. Dos horas con mi mujer.|何でもいい。妻と二時間。|无所谓。能跟太太待两小时。
+Dann nehmt die hintere Reihe.|Take the back row.|Prenez le dernier rang.|Ultima fila allora.|Coged la última fila.|最後列を取ろう。|那就坐最后一排。
+`)
+
+shopScene('roundSum',`
+Mein Lohn ist auf den Pfennig genau.|Pay’s exact to the penny.|La paie est juste au centime.|Paga precisa al centesimo.|La paga cuadra al céntimo.|給料は一銭までぴったり。|工资精确到一分。
+Ist das gut?|Is that good?|C’est bien ?|È un bene?|¿Eso es bueno?|いいこと？|好事吗？
+Es passt kein Pfennig mehr dazwischen.|No room for another penny.|Pas de place pour un centime de plus.|Non ci sta un centesimo in più.|No cabe un céntimo más.|一銭も入る余地なし。|一分都添不下。
+Dann reden wir über ganze Mark.|Let’s talk whole marks.|Parlons en marks entiers.|Parliamo di marchi interi.|Hablemos de marcos enteros.|マルク単位で交渉しよう。|那咱们谈整马克。
+`)
+
+shopScene('passbook',`
+Ich lege jeden Monat was zurück.|I put something away every month.|Je mets de côté tous les mois.|Metto da parte qualcosa ogni mese.|Guardo algo cada mes.|毎月何か残してる。|每月都存点。
+Wie viel denn?|How much?|Quelle somme ?|Quanto?|¿Cuánto?|いくら？|存多少？
+Den Lohnzettel.|The payslip.|La fiche de paie.|Il cedolino.|La nómina.|給与明細を。|工资条。
+Für die nächste Verhandlung?|For the next negotiation?|Pour les prochaines négociations ?|Per la prossima trattativa?|¿Para la próxima negociación?|次の交渉用？|留着下次谈判？
+`)
+
+shopScene('coins',`
+Wer rundet unsere Löhne?|Who rounds our pay?|Qui arrondit nos salaires ?|Chi arrotonda le paghe?|¿Quién redondea las pagas?|給料の端数は誰が処理？|谁给工资取整？
+Das Büro.|The office.|Le bureau.|L’ufficio.|La oficina.|事務所だよ。|办公室。
+Auf oder ab?|Up or down?|Vers le haut ou le bas ?|Per eccesso o difetto?|¿Hacia arriba o abajo?|切り上げ？切り捨て？|往上还是往下？
+Das frag ich lieber vor dem Unterschreiben.|I’ll ask before I sign.|Je demande avant de signer.|Lo chiedo prima di firmare.|Preguntaré antes de firmar.|署名する前に聞こう。|签字前我先问问。
+`)
+
+shopScene('noticePin',`
+Meine Bitte ist erledigt.|They dealt with my request.|Ma demande est réglée.|Hanno risolto la mia richiesta.|Atendieron mi petición.|頼んだこと、解決したよ。|我提的事解决了。
+Dann kann der Zettel weg.|Take the note down then.|Tu peux retirer la note.|Puoi staccare il foglio.|Quita la nota entonces.|メモは外せるね。|那把纸条摘了吧。
+Ich lass ihn noch hängen.|I’ll leave it up.|Je la laisse affichée.|Lo lascio ancora.|La dejaré puesta.|まだ貼っておく。|再贴几天。
+Warum denn noch?|What for?|Encore pourquoi ?|Per che cosa?|¿Para qué más?|何のために？|还贴干吗？
+Ich schreib das Datum dazu.|I’ll put the date on it.|J’ajoute la date.|Aggiungo la data.|Añadiré la fecha.|日付を書くよ。|我添个日期。
+Damit man sieht, dass Fragen was bringt.|So they see it pays to ask.|Pour montrer que demander sert.|Così si vede che chiedere serve.|Así se ve que sirve pedir.|頼む意味があると伝わるね。|让大家看到提意见管用。
+`)
+
+shopScene('answeredNote',`
+Ich muss was zurücknehmen.|I owe someone a retraction.|Je retire quelque chose.|Devo rimangiarmi una cosa.|Tengo que retirar algo.|撤回しないと。|我得收回一句话。
+Deinen Vorschlag?|Your suggestion?|Ta proposition ?|La proposta?|¿Tu propuesta?|提案を？|你的建议？
+Den Spruch, dass oben keiner zuhört.|My crack about nobody upstairs listening.|Ma blague sur les sourds de la direction.|La battuta che sopra non ascoltano.|Lo de que arriba nadie escucha.|上は聞く耳がないって言葉。|说楼上没人肯听那句。
+Den nehm ich auch zurück.|I take it back too.|Moi aussi je la retire.|La ritiro anch’io.|Yo también lo retiro.|私も撤回だ。|我也收回。
+`)
+
+shopScene('noSignature',`
+Die Sache von neulich läuft jetzt.|That problem’s sorted now.|Ça marche maintenant.|Quella faccenda ora va.|Lo del otro día ya funciona.|例の件、うまくいってる。|上回那事办妥了。
+Hat der Chef was gesagt?|Did the boss say anything?|Le patron a dit quelque chose ?|Il capo ha detto qualcosa?|¿Dijo algo el jefe?|社長は何か言った？|老板说什么了？
+Kein Wort. Hat’s einfach geändert.|Not a word. Just fixed it.|Pas un mot. Il a réglé ça.|Nemmeno una parola. L’ha sistemata.|Ni una palabra. Lo arregló.|一言も。直してくれた。|一句没说。直接改了。
+So gefällt mir die Ansprache.|My kind of speech.|J’aime ce genre de discours.|Mi piace questo discorso.|Ese discurso sí me gusta.|いい演説だね。|这种讲话我喜欢。
+`)
+
+shopScene('carbonCopy',`
+Beim nächsten Mal nehme ich Durchschlagpapier.|Next time I’ll use carbon paper.|La prochaine fois, papier carbone.|Prossima volta carta carbone.|La próxima vez usaré papel carbón.|次はカーボン紙を使う。|下次我要用复写纸。
+Die erste Bitte ist weg?|First request gone?|La demande a disparu ?|Richiesta sparita?|¿Se perdió la primera petición?|頼みが消えた？|头一份意见丢了？
+Sie ist noch da. Das Problem auch.|Still there. So’s the problem.|Elle est là. Le problème aussi.|È ancora lì. Anche il problema.|Ahí sigue. Y el problema también.|残ってる。問題も。|还在。问题也在。
+Dann bring ich meinen Stift mit.|I’ll bring my pen then.|J’apporte mon stylo.|Porto la penna allora.|Llevaré mi bolígrafo.|じゃペンを持ってくる。|那我带笔来。
+`)
+
+shopScene('thirdMonth',`
+Drei Monate seit meiner Frage.|Three months since I asked.|Trois mois depuis ma question.|Tre mesi dalla mia domanda.|Tres meses desde que pregunté.|質問して三か月。|提问三个月了。
+Wer zählt denn mit?|Who’s counting?|Qui compte ?|Chi li conta?|¿Quién los cuenta?|誰が数えてる？|谁在数？
+Ich.|I am.|Moi.|Io.|Yo.|私だよ。|我。
+Sonst niemand?|Nobody else?|Personne d’autre ?|Nessun altro?|¿Nadie más?|ほかには？|没别人？
+Das Problem hat inzwischen Geburtstag.|The problem’s having a birthday.|Le problème fête son anniversaire.|Il problema festeggia il compleanno.|El problema ya celebra su cumpleaños.|問題が誕生日を迎えそう。|问题都要过生日了。
+Ich geh diesmal mit dir hoch.|I’ll come upstairs with you this time.|Cette fois je monte avec toi.|Stavolta salgo con te.|Esta vez subo contigo.|今度は一緒に上へ行くよ。|这次我陪你上楼。
+`)
+
+shopScene('firstStep',`
+Meine erste Beförderung ist eingetragen.|My first promotion’s on file.|Ma première promotion est au dossier.|La mia prima promozione è agli atti.|Mi primer ascenso consta en el expediente.|初めての昇級が記録された。|第一次晋级记进档案了。
+Nach dem Lehrgang?|After the course?|Après la formation ?|Dopo il corso?|¿Tras el curso?|研修の後？|培训以后？
+Mit Datum und Stufe.|Date and grade.|Date et échelon.|Data e livello.|Fecha y grado.|日付と等級入り。|日期等级都有。
+Und du schaust immer noch nach?|Still checking?|Tu regardes encore ?|Controlli ancora?|¿Sigues mirando?|まだ見てるの？|还在看？
+Als Kind stand hinter meinem Namen „muss üben“.|At school my name came with “needs practice”.|À l’école c’était « doit s’exercer ».|A scuola scrivevano «deve esercitarsi».|En la escuela ponían «necesita practicar».|学校では「練習が必要」って。|上学时名字后总写“还需练习”。
+Hat offenbar geholfen.|Seems to have worked.|Ça a marché.|Ha funzionato.|Parece que funcionó.|練習が効いたね。|看来练习有用。
+`)
+
+shopScene('newBadge',`
+Eine Stufe höher.|One grade higher.|Un échelon de plus.|Un livello in più.|Un grado más.|一段上がった。|升了一级。
+Fühlt sich das anders an?|Does it feel different?|Ça change quelque chose ?|Come ci si sente?|¿Se nota distinto?|違いは感じる？|感觉不同吗？
+Gestern musste ich fragen.|Yesterday I had to ask.|Hier je devais demander.|Ieri chiedevo io.|Ayer preguntaba yo.|昨日までは質問する側。|昨天我问别人。
+Und heute?|What about today?|Et aujourd’hui ?|E oggi?|¿Y hoy?|今日は？|今天呢？
+Heute fragen sie mich.|Today they ask me.|Aujourd’hui on me demande.|Oggi chiedono a me.|Hoy me preguntan a mí.|質問される側。|别人问我。
+Das ist die schwierigere Hälfte.|That’s the harder half.|C’est la partie difficile.|La parte difficile.|Esa es la parte difícil.|そっちの方が難しいね。|这才是难的部分。
+`)
+
+shopScene('apprenticeBook',`
+Willst du mein Heft vom Kurs?|Want my course notes?|Tu veux mes notes de cours ?|Vuoi i miei appunti del corso?|¿Quieres mis apuntes del curso?|研修ノート、使う？|要我的培训笔记吗？
+Brauchst du’s nicht mehr?|Finished with them?|Tu n’en as plus besoin ?|Non ti servono più?|¿Ya no los necesitas?|もういいの？|你不用了？
+Ich zeig dir die wichtigen Seiten.|I’ll show you the key pages.|Je te montre les pages importantes.|Ti mostro le pagine importanti.|Te enseño lo importante.|大事なページを見せる。|给你看重要的页。
+Wo die Ecken umgeknickt sind?|Folded corners?|Les coins pliés ?|Gli angoli piegati?|¿Las esquinas dobladas?|角が折れた所？|折角的？
+Wo daneben „falsch“ steht.|The ones marked “wrong”.|Celles marquées « faux ».|Quelle con scritto «sbagliato».|Donde pone «mal».|「不正解」ってある所。|旁边写“错”的。
+Dann lerne ich die zuerst.|I’ll study those first.|Je commence par elles.|Imparo prima quelle.|Empiezo por ahí.|そこから学ぼう。|先学那些。
+`)
+
+shopScene('proudLetter',`
+Ich schreibe die neue Stufe nach Hause.|I’m writing home about my new grade.|J’écris chez moi pour mon avancement.|Scrivo a casa del nuovo livello.|Escribo a casa sobre mi ascenso.|昇級を家に知らせる。|我要写信回家说晋级了。
+Mit einer Postkarte?|Postcard?|Une carte postale ?|Cartolina?|¿En postal?|はがきで？|明信片？
+Ja. Der Briefträger war mein Lehrer.|Yes. The postman was my teacher.|Oui. Le facteur était mon instituteur.|Sì. Il postino era il mio maestro.|Sí. El cartero fue mi maestro.|うん。配達の人は恩師だ。|嗯。邮递员是我以前的老师。
+Dann schreib besonders deutlich.|Use your best handwriting.|Applique-toi bien.|Allora scrivi bene.|Entonces con buena letra.|丁寧な字でね。|那字写工整点。
+`)
+
+shopScene('motion',`
+Wer stellt den Antrag bei der Gewerkschaft?|Who puts the motion to the union?|Qui présente la motion au syndicat ?|Chi presenta la mozione al sindacato?|¿Quién presenta la moción al sindicato?|組合に提案するのは誰？|谁向工会提议？
+Ich dachte, wir zusammen.|I thought we both would.|Nous deux, je pensais.|Pensavo insieme.|Pensé que los dos.|二人でしょ。|咱俩一起。
+Ich red nicht gern vor Leuten.|I hate public speaking.|Je déteste parler en public.|Non amo parlare in pubblico.|No me gusta hablar en público.|人前で話すのが苦手。|我怕当众讲话。
+Dann lese ich vor und du hältst das Blatt.|I’ll read. You hold the page.|Je lis et tu tiens la feuille.|Leggo io e tu tieni il foglio.|Yo leo y tú sujetas la hoja.|私が読んで、君が紙を持つ。|我念，你拿纸。
+`)
+
+shopScene('quorum',`
+Der Saal für die Versammlung ist zu klein.|Meeting hall’s too small.|La salle est trop petite.|Sala troppo piccola per l’assemblea.|La sala es pequeña para la asamblea.|集会所が狭い。|会场太小。
+Das ist doch gut.|Good news, surely.|C’est bon signe.|Buon segno.|Buena señal.|いいことだね。|这是好事。
+Wir passen nicht rein.|We don’t fit.|On ne rentre pas.|Non ci stiamo.|No cabemos.|入りきれないよ。|坐不下。
+Früher reichte die Ecke hier.|We used to fit in this corner.|Avant ce coin suffisait.|Prima bastava questo angolo.|Antes bastaba este rincón.|昔はこの隅で足りた。|以前这角落就够了。
+`)
+
+shopScene('chalkVote',`
+Wer hat die Striche gezählt?|Who counted the marks?|Qui a compté les traits ?|Chi ha contato i segni?|¿Quién contó las rayas?|印を数えたのは？|谁数的票？
+Beide Seiten.|Both sides.|Les deux camps.|Entrambe le parti.|Ambas partes.|双方だよ。|两边都数了。
+Gleiches Ergebnis?|Same result?|Même résultat ?|Stesso risultato?|¿Mismo resultado?|結果は同じ？|结果相同？
+Das wäre unser erstes Abkommen.|That would be our first agreement.|Ce serait notre premier accord.|Sarebbe il primo accordo.|Sería nuestro primer acuerdo.|なら初の合意だ。|那就是第一份协议了。
+`)
+
+shopScene('minuteBook',`
+Im Protokoll steht „lebhafte Aussprache“.|Minutes say “lively debate”.|Le compte rendu dit « débat animé ».|Il verbale dice «vivace dibattito».|El acta dice «debate animado».|議事録に「活発な議論」。|纪要写着“讨论热烈”。
+Das klingt freundlich.|Sounds friendly.|C’est gentil.|Suona gentile.|Suena cordial.|穏やかだね。|听着挺和气。
+Ich hatte „Gebrüll“ geschrieben.|I wrote “shouting”.|J’avais écrit « hurlements ».|Avevo scritto «urla».|Yo puse «gritos».|「怒鳴り合い」と書いた。|我写的“吵翻了”。
+Wer hat das geändert?|Who changed it?|Qui a corrigé ?|Chi ha corretto?|¿Quién lo cambió?|誰が直した？|谁改的？
+Alle einstimmig.|Unanimous vote.|Vote unanime.|Voto unanime.|Voto unánime.|全会一致。|全票通过。
+Na immerhin.|That’s something.|C’est déjà ça.|Almeno quello.|Algo es algo.|それは何より。|还算有成果。
+`)
+
+shopScene('redColumn',`
+Die Kasse ist rot, sagen sie.|They say we’re in the red.|On serait dans le rouge.|Dicono che siamo in rosso.|Dicen que estamos en rojo.|赤字だって。|听说账上红了。
+Wie rot?|How red?|Quel rouge ?|Quanto rosso?|¿Qué rojo?|どれくらい赤い？|多红？
+Bis unter den Strich.|Below the bottom line.|Jusque sous le trait.|Fin sotto la riga.|Por debajo de la raya.|線の下まで。|红到横线下面。
+Dann fragen wir nach dem nächsten Zahlungseingang.|Let’s ask when the next payment comes.|Demandons quand arrive le prochain paiement.|Chiediamo quando arriva il prossimo incasso.|Preguntemos cuándo llega el próximo cobro.|次の入金日を聞こう。|问问下笔钱何时到账。
+`)
+
+shopScene('shortPencil',`
+Wegen der leeren Kasse sparen wir Papier.|No cash, so we save paper.|Plus de caisse, on économise le papier.|Cassa vuota, si risparmia carta.|Sin dinero ahorramos papel.|金欠で紙を節約。|没钱了要省纸。
+Wie?|How?|Comment ?|Come?|¿Cómo?|方法は？|怎么省？
+Jede Rechnung nur einmal ausdrucken.|Print every invoice once.|Une impression par facture.|Una sola copia per fattura.|Una sola copia de cada factura.|請求書は一部だけ。|账单只印一份。
+Die Mahnungen kommen von allein.|Reminders arrive by themselves.|Les rappels viennent tout seuls.|I solleciti arrivano da soli.|Los avisos llegan solos.|催促状は勝手に届く。|催款单自己会来。
+`)
+
+shopScene('chairCount',`
+Seit dem Börsengang haben wir mehr Chefs.|More bosses since we listed.|Plus de chefs depuis la cotation.|Più capi dalla quotazione.|Hay más jefes desde que cotizamos.|上場して上司が増えた。|上市后老板多了。
+Wo sitzen die alle?|Where do they all sit?|Ils sont assis où ?|Dove stanno tutti?|¿Dónde caben?|全員どこに座る？|都坐哪儿？
+Im Kurszettel.|On the stock page.|À la page de la bourse.|Nella pagina di borsa.|En la página de bolsa.|株価欄。|股票行情表上。
+Dann lass die Zeitung nicht liegen.|Don’t leave the paper lying around.|Ne laisse pas traîner le journal.|Non lasciare in giro il giornale.|No dejes tirado el periódico.|新聞を置きっぱなしにしないで。|报纸别乱丢。
+`)
+
+shopScene('shareholderTea',`
+Eine Aktie müsste reichen.|One share should do it.|Une action devrait suffire.|Basterebbe un’azione.|Con una acción bastaría.|一株でいい。|一股就够。
+Wofür denn?|Enough for what?|Pour faire quoi ?|Per che cosa esattamente?|¿Para qué?|何のため？|够干什么？
+Damit ich auf der Versammlung reden darf.|To speak at the general meeting.|Parler à l’assemblée générale.|Per parlare in assemblea.|Para hablar en la junta.|総会で発言する。|去股东会上发言。
+In der Halle redest du ständig.|You talk all day here.|Tu parles déjà toute la journée.|Qui parli sempre.|Aquí hablas todo el día.|ここでも一日話してる。|你在这儿说一整天。
+Da muss mir keiner antworten.|Here nobody has to answer.|Ici personne ne doit répondre.|Qui nessuno deve rispondere.|Aquí nadie tiene que contestar.|誰も答えなくていいでしょ。|这儿没人非得答我。
+Gutes Argument.|Good point.|Bien vu.|Giusto.|Buena razón.|なるほど。|有道理。
+`)
+
+shopScene('newLetterhead',`
+Der neue Briefkopf hat zwei Adressen.|Two addresses on the new letterhead.|Deux adresses sur le nouvel en-tête.|Due indirizzi sulla nuova carta.|Dos direcciones en el membrete nuevo.|新しい便箋に住所が二つ。|新信头有两个地址。
+Welche nehme ich?|Which should I use?|J’utilise laquelle ?|Quale uso?|¿Cuál uso?|どちらに送る？|用哪个？
+Kommt auf die Frage an.|Depends on the question.|Ça dépend de la question.|Dipende dalla domanda.|Depende de la petición.|用件は？|看你问什么。
+Urlaub.|Leave.|Les congés.|Ferie.|Vacaciones.|休暇。|休假。
+Beide. Vielleicht antwortet eine schneller.|Both. One might answer sooner.|Les deux. Une répondra plus vite.|Entrambi. Uno risponderà prima.|Ambas. Una responderá antes.|両方。早い方を待とう。|两个都寄，谁先回用谁。
+Oder beide sagen zu.|Or both say yes.|Ou les deux diront oui.|O diranno entrambi sì.|O las dos dirán que sí.|両方通るかも。|说不定都批准。
+`)
+
+shopScene('twoGates',`
+Im anderen Werk grüßen sie jetzt zurück.|The other plant waves back now.|L’autre usine nous salue enfin.|Ora nell’altro stabilimento rispondono al saluto.|Ya nos devuelven el saludo en la otra fábrica.|別の工場も挨拶を返してくれる。|另一个厂的人也回礼了。
+Seit es zu uns gehört?|Since we took over?|Depuis le rachat ?|Dall’acquisto?|¿Desde la compra?|買収してから？|收购以后？
+Seit wir wissen, wie sie heißen.|Since we learnt their names.|Depuis qu’on connaît leurs noms.|Da quando conosciamo i nomi.|Desde que sabemos sus nombres.|名前を覚えてから。|记住名字以后。
+Das hätten wir früher haben können.|Could’ve had that sooner.|On aurait pu commencer avant.|Potevamo farlo prima.|Eso se podía hacer antes.|もっと早くできたね。|这事早就能做。
+`)
+
+shopScene('trialDay',`
+Mein Brief war ein bisschen kurz.|My letter was a little short.|Ma lettre était un peu courte.|La mia lettera era un po’ corta.|Mi carta era algo corta.|応募の手紙、短かった。|求职信短了点。
+Stand alles drin?|Was everything in it?|Tu as tout mis ?|C’era tutto?|¿Estaba todo?|全部書いた？|写全了吗？
+Was aufs Papier passte.|Whatever fitted on paper.|Ce qui tenait sur la feuille.|Quel che stava sul foglio.|Lo que cupo en el papel.|紙に入るだけ。|写了纸上能装下的。
+Fehlt denn noch etwas?|Anything left out?|Il manque quelque chose ?|Manca qualcosa?|¿Falta algo?|何か書き残した？|还有遗漏？
+Ich hätte noch ein paar Geschichten.|I’ve got a few more stories.|J’ai encore des histoires.|Ho ancora qualche storia.|Tengo unas cuantas historias más.|まだ話がいくつか。|我还有些故事。
+Dann hol ich noch Kaffee.|I’ll get more coffee.|Je reprends du café.|Allora prendo altro caffè.|Voy por más café.|コーヒーを足してくる。|那我再倒杯咖啡。
+`)
+
+shopScene('samePhoto',`
+Auf meinem Bewerbungsfoto erkenn ich mich kaum.|I barely recognise my application photo.|Je me reconnais à peine sur ma photo.|Quasi non mi riconosco sulla foto.|Apenas me reconozco en la foto.|応募写真、自分とは思えない。|求职照上我都认不出自己。
+Hat der Fotograf was geändert?|Did the photographer change something?|Le photographe a changé quelque chose ?|Il fotografo ha cambiato qualcosa?|¿Cambió algo el fotógrafo?|写真屋が何か変えたの？|摄影师改了什么？
+Er sagte, ich soll natürlich schauen.|He told me to look natural.|Il a dit de faire naturel.|Ha chiesto naturalezza.|Me pidió naturalidad.|自然な顔でって言われた。|他说自然点。
+Und darüber denkst du immer noch nach.|You’re still thinking about that.|Tu y réfléchis encore.|Ci stai ancora pensando.|Aún estás pensando en ello.|まだそのことを考えてるね。|你还在琢磨这句话。
+`)
+
+shopScene('freshStart',`
+Ich hab noch meinen alten Arbeitskittel.|I still have my old work coat.|J’ai gardé ma vieille blouse.|Ho ancora il vecchio camice.|Conservo mi bata de trabajo.|前の作業着がある。|旧工装还留着。
+Aus der Abteilung auf deiner Bewerbung?|From the department on your letter?|Du service sur ta candidature ?|Dal reparto sulla domanda?|¿De la sección de tu carta?|応募に書いた部署の？|求职信上那个部门的？
+Der passt heute noch.|Still fits.|Elle me va toujours.|Mi va ancora bene.|Todavía me vale.|まだ着られる。|还合身。
+Dann lass uns unser Zeichen draufnähen.|Let’s sew our badge on it.|Cousons notre écusson dessus.|Cuciamoci il nostro stemma.|Cosamos nuestro emblema.|うちの印を縫い付けよう。|缝上咱厂的标志吧。
+`)
+
+shopScene('opinionBox',`
+Ich sag das der Direktion.|I’ll tell management.|Je le dirai à la direction.|Lo dirò alla direzione.|Se lo diré a dirección.|上に話すよ。|我去找领导说。
+Schreib lieber ohne Namen.|Write anonymously.|Écris sans signer.|Scrivi senza firmare.|Mejor escribe sin firmar.|匿名の手紙にしなよ。|匿名写信吧。
+Wie sollen sie dann nachfragen?|How could they ask questions?|Comment poser des questions ?|Come faranno a chiedere?|¿Cómo preguntarán más?|質問があったら？|他们怎么追问？
+Sie sollen nichts fragen. Sie sollen was ändern.|They should fix it, not ask.|Qu’ils agissent d’abord.|Devono agire, non chiedere.|Que hagan algo primero.|質問より先に直してほしい。|别问了，动手改吧。
+Kommst du wenigstens mit?|Will you come along at least?|Tu viens au moins ?|Almeno vieni con me?|¿Al menos vienes?|ついてきてくれる？|至少陪我去？
+Ich warte vor der Tür.|I’ll wait by the door.|J’attendrai devant la porte.|Aspetto alla porta.|Espero en la puerta.|扉の前で待つ。|我在门口等。
+`)
+
+shopScene('openDoor',`
+Die Tür oben steht doch offen.|The office door’s open.|La porte du bureau est ouverte.|La porta sopra è aperta.|La puerta de arriba está abierta.|上の扉、開いてるよ。|办公室门开着呢。
+Solange keiner reingeht.|Until somebody enters.|Tant que personne n’entre.|Finché nessuno entra.|Mientras nadie entre.|誰も入らないうちはね。|没人进去就开着。
+Ich versuch’s mal.|I’ll try it.|Je vais essayer.|Ci provo io.|Voy a probar.|行ってみる。|我去试试。
+Dann sag, du kommst von mir.|Say I sent you.|Dis que tu viens de ma part.|Di’ che ti mando io.|Di que vas de mi parte.|私からって伝えて。|说是我让你去的。
+Mit Namen?|By name?|Avec ton nom ?|Con il tuo nome?|¿Con tu nombre?|名前も？|报名字？
+Nur mit Grüßen.|Just send regards.|Passe juste le bonjour.|Solo saluti.|Solo manda saludos.|挨拶だけ。|问声好就行。
+`)
+
+shopScene('straightTalk',`
+Du kannst doch sagen, was du denkst.|You can say what you think.|Tu peux dire ce que tu penses.|Puoi dire cosa pensi.|Puedes decir lo que piensas.|思った通り言っていいよ。|想什么就说什么。
+Und wer schreibt es mit?|Who’s taking notes?|Qui prend des notes ?|E chi prende nota?|¿Quién toma nota?|誰が記録する？|谁做记录？
+Ich bleib daneben.|I’ll stand beside you.|Je reste à côté.|Ti resto vicino.|Estaré a tu lado.|隣にいるから。|我在旁边。
+Dann sag du es zuerst.|Then you go first.|Alors commence.|Allora comincia tu.|Entonces empieza tú.|じゃ君から先に。|那你先说。
+`)
+
+shopScene('fairRaise',`
+Der Lohn stimmt wieder.|Pay’s right again.|La paie est correcte à nouveau.|La paga è tornata giusta.|El sueldo vuelve a ser justo.|給料が戻った。|工资总算对了。
+Hast du nachgerechnet?|Checked the sums?|Tu as vérifié ?|Hai verificato i conti?|¿Hiciste cuentas?|計算した？|算过了？
+Zweimal. Diesmal aus Freude.|Twice. For pleasure this time.|Deux fois. Par plaisir cette fois.|Due volte. Per piacere stavolta.|Dos veces. Esta vez por gusto.|二回。今回はうれしくて。|两遍。这回是高兴。
+Ich lass es mir einmal reichen.|Once is enough for me.|Une fois me suffit.|A me basta una.|A mí me basta una.|私は一回でいい。|我一遍就好。
+Warum nur einmal?|Why just once?|Pourquoi une seule ?|Perché una sola?|¿Por qué solo una?|なぜ一回？|为什么一遍？
+Den Rest der Pause feiere ich.|I’ll spend the rest of the break celebrating.|Je fête ça le reste de la pause.|Il resto della pausa festeggio.|El resto del descanso lo celebro.|残りの休憩はお祝いだ。|剩下的休息时间用来庆祝。
+`)

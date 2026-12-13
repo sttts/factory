@@ -36,6 +36,7 @@ function followUp(s,w) {
   if(!solved&&s.month<r.month+3) return
   w.goodwill=Math.max(-28,Math.min(40,(w.goodwill||0)+(solved?12:-6)))
   w.answerMonth=s.month
+  w.answerKey=r.key
   w.heard=solved
   delete w.request
 }

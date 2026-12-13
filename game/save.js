@@ -194,7 +194,9 @@ function validateState(s,fail) {
        !history.every(validStory)||new Set(history).size!==history.length)) fail()
   }
   for(const w of [...s.workers,...s.applicants]) {
-    const q=w.interview,letter=w.application
+    const q=w.interview,letter=w.application,step=w.advancement
+    if(step!==undefined&&(!Number.isSafeInteger(step?.month)||step.month<0||step.month>s.month||
+       !Number.isInteger(step.level)||step.level<2||step.level>5)) fail()
     if(letter!==undefined&&(!validStory(letter?.story)||!jobs.includes(letter.job)||
        q&&letter.story!==q.story)) fail()
     if(q!==undefined&&(!validStory(q?.story)||!Array.isArray(q.asked)||!q.asked.length||q.asked.length>2||
@@ -207,6 +209,7 @@ function validateState(s,fail) {
       if(a&&![a.x,a.y,a.frac,a.dx,a.dy].every(Number.isFinite)) fail()
     }
     if(w.request&&(!Object.hasOwn(concerns,w.request.key)||!Number.isInteger(w.request.month))) fail()
+    if(w.answerKey!==undefined&&!Object.hasOwn(concerns,w.answerKey)) fail()
     if(w.goodwill!==undefined&&!Number.isFinite(w.goodwill)) fail()
     if(w.pastime&&(!Object.hasOwn(idleTasks,w.pastime)||!Number.isFinite(w.idleSince))) fail()
   }

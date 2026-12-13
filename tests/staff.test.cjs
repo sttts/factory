@@ -185,3 +185,75 @@ test('newcomers speak first about joining, friends recognise each other, and war
   assert.deepEqual([...results[0]],[])
   assert.deepEqual([...results].slice(1),[false,false,false])
 })
+
+test('only the person who earned the first promotion claims it. Resolved requests replace old grievances',()=>{
+  const results=model(`
+    let s=startShift()
+    hire(s,0)
+    train(s,s.workers.at(-1))
+    s.time=MONTH
+    monthEnd(s)
+    s=deserialize(serialize(s))
+    const worker=s.workers.at(-1),veteran=employee(s,5)
+    const seen=new Set()
+    const meet=()=>{
+      const c=recordTalk(s,veteran,worker,s.time+15,'floor')
+      const script=scriptRules.get(c.topic)
+      if(script?.section==='pay') {
+        if(script.speaker&&!script.followUp&&c.people[c.voice].serial!==worker.serial) throw Error(c.topic)
+        seen.add(c.topic)
+      }
+      return c.topic
+    }
+    worker.goodwill=40
+    veteran.goodwill=-28
+    s.money=-2
+    s.union=true
+    s.listing={}
+    s.network.plants[0].owned=true
+    for(let i=0;i<200;i++) meet()
+    s.wage=80
+    for(let i=0;i<200;i++) {
+      if(meet()!=='wages') continue
+      s.wage=100
+      if(meet()!=='fairRaise') throw Error('missed raise')
+      break
+    }
+    s.wage=80
+    worker.request={key:'wage',month:s.month}
+    s.month+=3
+    followUp(s,worker)
+    for(let i=0;i<200;i++) meet()
+    s.wage=120
+    if(recentReview(worker,s,false)) throw Error('stale complaint')
+    worker.request={key:'wage',month:s.month}
+    followUp(s,worker)
+    for(let i=0;i<200;i++) meet()
+    const missing=[...scriptRules].filter(([key,rule])=>rule.section==='pay'&&!seen.has(key))
+    ;[missing.map(([key])=>key),worker.advancement.month,worker.advancement.level===worker.ability]
+  `)
+  assert.deepEqual([...results[0]],[])
+  assert.deepEqual([...results].slice(1),[1,true])
+})
+
+test('specific repairs outlive the notebook and corrupted personal memories never load',()=>{
+  const results=model(`
+    let s=startShift()
+    const chat=recordTalk(s,employee(s,5),employee(s,6),12,'door')
+    s.presses[0].health=100
+    for(let i=0;i<20;i++) recordTalk(s,employee(s,3),employee(s,4),12,'pack')
+    s=deserialize(serialize(s))
+    const other=recordTalk(s,employee(s,3),employee(s,4),12,'pack')
+    const reply=recordTalk(s,employee(s,5),employee(s,6),12,'door')
+    ;[chat.topic,s.conversations.some(c=>c.id===chat.id),other.topic!=='steadyBeat',reply.topic]
+  `)
+  assert.deepEqual([...results],['press',false,true,'steadyBeat'])
+  for(const damage of ["c.history.push('invented')","c.notes[0].speakers=[5,5]",
+      "c.notes[0].key='missing'","s.workers[4].advancement={month:0,level:6}","s.workers[6].answerKey='lost'"]) {
+    assert.throws(()=>model(`
+      const s=startShift(),c=recordTalk(s,employee(s,5),employee(s,6),12,'door')
+      ${damage}
+      deserialize(serialize(s))
+    `),/Dateiformat/)
+  }
+})
