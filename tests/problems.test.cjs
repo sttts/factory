@@ -150,6 +150,7 @@ test('history follows active simulation seconds across pauses, background playba
     const result=[before.age,before.repeats,before.waitingShare,serialize(s)===data]
     for(let i=10;i<20;i++) sample(i,true,false)
     const copy=deserialize(serialize(s))
+    if(serialize(copy)!==serialize(s)) throw Error('Problem history changed on handover')
     const after=productionDiagnosis(copy).ranked[0]
     result.push(after.age,after.repeats,after.waitingShare,!!restoreProblemHistory(copy.problemHistory,copy.time))
     sample(20,true)

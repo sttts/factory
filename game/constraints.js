@@ -239,7 +239,7 @@ function observeProblems(s,observe=true) {
     return
   }
   const since=Math.max(0,tick-problemWindow+1)
-  const h=prior||{since,rows:[]}
+  const h=prior||{tick,since,rows:[]}
   h.since=Math.max(since,h.since)
   h.tick=tick
 
