@@ -9,7 +9,7 @@ const tour=[
   ['#counter','Aufträge','Das erste Material ist bezahlt. Hier siehst du, wie viel schon verladen ist und wann du liefern musst.',0],
   ['.speeds','Zeitsteuerung','Mit Ⅱ hältst du die Schicht an. Zieh die Karte und tippe Menschen oder Maschinen an. Mit ▶ geht’s weiter.',2],
   ['#account','Firmenkasse','Die Kasse klingelt beim Bezahlen. Rot heißt, dass mehr Geld rausgeht als reinkommt. Öffne die Kurve für die Abrechnung.',6],
-  ['#tools [data-tool=machines]','Maschinen','Wähle links eine Maschine. Grün zeigt freie Plätze. Mit Rechtsklick oder Leertaste drehst du die Vorschau.',1],
+  ['#tools [data-tool=plan]','Maschinen','Wähle links eine Maschine. Grün zeigt freie Plätze. Mit Rechtsklick oder Leertaste drehst du die Vorschau.',1],
   ['header [data-panel=crew]','Belegschaft','Wer fehlt an der Maschine? Hier besetzt du Stellen. Sprich auch mal mit uns in der Halle, wir kennen die Engpässe.',3],
   ['header [data-panel=lab]','Forschung','Gelbe Felder kannst du erforschen. Folge den Linien zu den Voraussetzungen. Geld und Zeit stehen am Projekt.',0],
   ['#guide','Nächstes Ziel','Von der kleinen Halle zum Industrieimperium! Die Fahne zeigt, was als Nächstes ansteht und wie du es schaffst.',2]
@@ -193,13 +193,13 @@ function* availableEvents(s,include) {
     if(fresh('heat')&&s.workers.some(w=>workerAir(s,w)[1]>=sweatLevel))
       yield tip('heat',$('[data-tool=overlays]'),'Hitze',actionHelp('overlay','Hitze'),1)
   }
-  if(s.water.pollution>0&&fresh('water')) yield tip('water',$('[data-tool=safe]'),'Abwasser',actionHelp('panel','water'),1)
+  if(s.water.pollution>0&&fresh('water')) yield tip('water',toolButton('safe'),'Abwasser',actionHelp('panel','water'),1)
   if(s.taxesDue&&fresh('tax')) yield tip('tax',$('#account'),'Steuern',actionHelp('panel','tax'),6)
   if(s.listing&&fresh('board')) yield tip('board',$('#account'),'Aufsichtsrat',actionHelp('panel','exchange'),6)
   if(s.patents&&Object.keys(s.patents.cases).length&&fresh('patent'))
     yield tip('patent',$('header [data-panel=lab]'),'Patentbüro',actionHelp('patentCase'),0)
   if(s.estate?.level&&fresh('estate')) yield tip('estate',$('[data-tool=region]'),'Anwesen',actionHelp('panel','office'),6)
-  if(purchasedPlots(s)&&fresh('plot')) yield tip('plot',$('[data-tool=hall]'),'Halle',actionHelp('construct','hall'),1)
+  if(purchasedPlots(s)&&fresh('plot')) yield tip('plot',toolButton('hall'),'Halle',actionHelp('construct','hall'),1)
   if(s.remodel&&fresh('remodel')) yield tip('remodel',$('#planToggle'),'Umbau',actionHelp('edit','order'),1)
   if(s.applicants.length&&fresh('hire')) yield tip('hire',$('header [data-panel=crew]'),'Bewerbungspost',actionHelp('panel','hire'),3)
   if(s.union&&fresh('union')) yield tip('union',$('header [data-panel=crew]'),'Gewerkschaft',actionHelp('panel','shift'),3)

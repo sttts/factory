@@ -4,7 +4,7 @@
   overflow:auto; scrollbar-width:thin; max-height:calc(100% - 66px);
 }
 #tools { display:flex; flex-direction:column; padding:3px; gap:2px; width:78px; z-index:2 }
-#tools button { padding:1px; border-width:1.6px; border-radius:4px; display:flex; flex-direction:column; flex:1 0 auto; gap:1px; height:clamp(40px,9vh - 19px,64px); font:800 11.5px/1 'Trebuchet MS',system-ui,sans-serif }
+#tools button { padding:1px; border-width:1.6px; border-radius:4px; display:flex; flex-direction:column; flex:1 0 auto; gap:1px; height:clamp(42px,11vh,64px); font:800 11.5px/1 'Trebuchet MS',system-ui,sans-serif }
 #tools button svg { width:42px; max-height:calc(100% - 13px); filter:drop-shadow(1px 1px 0px #774e2938) }
 #tools #planToggle:disabled span { font-size:10px; white-space:nowrap; letter-spacing:-.25px }
 #tools button:active { background:#ffdf8d }
@@ -185,10 +185,24 @@
 .share-sheet .trade-title {font-weight:bold;font-size:13px;margin-top:8px;color:#664731}
 
 /* The property register remains reachable while a bid is pending. */
-#tools button.bidding { position:relative }
-#tools button.bidding::after {
-  content:''; position:absolute; top:2px; right:2px; width:10px; height:10px;
-  background:#ffad28; border:1.5px solid #88330e; border-radius:50%; box-shadow:inset 1px 1px #fff3a7;
+#tools #auctionShortcut {
+  position:absolute; bottom:4px; right:3px; width:29px; height:30px; min-height:0;
+  background:#ffca53; border:2px solid #74430d; border-radius:7px; color:#452610; font-size:21px;
+}
+#tools #auctionShortcut[hidden] { display:none }
+#tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { padding-right:22px }
+#tools:has(#auctionShortcut:not([hidden])) [data-tool=region] span { display:none }
+#tools button:focus-visible { outline:3px solid #036373; outline-offset:-4px }
+html:is([lang=en],[lang=it]) #tools [data-tool=region] span { font-size:10px }
+@media (max-width:950px) {
+  #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { padding:0; margin-bottom:40px }
+  #tools #auctionShortcut { width:calc(100% - 6px); height:38px }
+}
+@media (max-height:430px) {
+  #tools { max-height:calc(100% - 54px); width:51px; left:4px; top:3px }
+  #tools button { height:40px; min-height:40px }
+  #tools button span { display:none }
+  #tools button svg { width:34px; max-height:93% }
 }
 .window.land { width:min(386px,96vw) }
 .landLink { margin:8px 0 }

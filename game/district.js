@@ -1,6 +1,8 @@
 'use strict'
 
-const toolList=[
+// The illustrated catalogue also supplies window and shortcut art outside the five permanent tools.
+const toolList=[['plan','Bauen'],['constraints','Engpässe'],['overlays','Ansichten'],['fleet','Transport'],['region','Umgebung']]
+const toolIcons=[
   ['plan','Bauen','<g transform="translate(24 21) rotate(40)"><path fill="#b66934" d="M-3-7H3L4 18Q4 21 1 21H-1Q-4 21-4 18Z"/><path stroke="#f8be74" d="M-1 0L-1.6 17"/><path fill="#879ca8" d="M-10-13H5Q14-13 18-3L9-6H6L4-3H-4L-6-6H-10Z"/><path fill="#c6d6d9" d="M-14-14H-9V-4H-14Z"/><path stroke="#e1edef" d="M-6-11H5"/></g>'],
   ['machines','Maschinen','<circle fill="#f5b22d" cx="34" cy="13" r="10"/><path d="M6 28L33 26L44 32L19 38L6 35Z" fill="#4c9567"/><path fill="#4b9e77" d="M8 32V10Q8 4 14 4H31Q35 4 35 9V16H20V25H34V32Z"/><path fill="#bbc9c1" d="M23 16H31V21H23ZM20 25H36V29H20Z"/><circle cx="14" cy="11" r="3" fill="#ffdb72"/>'],
   ['cargo','Logistik','<path fill="#ffc141" d="M5 26H35V32H5ZM7 26V9H23L28 26Z"/><path fill="#b3dfec" d="M12 13H20L24 23H12Z"/><path fill="#748a98" d="M30 30V5H33V27H46V30Z"/><path fill="#d78b4b" d="M34 15H45V27H34Z"/><path d="M35 16L44 26M44 16L35 26"/><circle fill="#445267" cx="11" cy="31" r="5"/><circle fill="#445267" cx="27" cy="31" r="5"/>'],
@@ -21,7 +23,7 @@ const toolGroups={
   safe:['fence',...rescueGear,'fan','duct','stack','filter','well','treatment','gen','seat']
 }
 function toolMark(key) {
-  return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolList.find(i=>i[0]===key)[2]+'</svg>'
+  return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolIcons.find(i=>i[0]===key)[2]+'</svg>'
 }
 
 const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
@@ -82,6 +84,10 @@ function leaveTool(restore=true) {
   sceneDirty=true
 }
 
+function toolButton(key) {
+  const parent=key==='land'||key==='district'?'region':toolGroups[key]?'plan':key
+  return $('#tools [data-tool="'+parent+'"]')
+}
 function openTool(key) {
   if(state.lost||floorPlan||decisionDesk.open||key==='plan'&&state.remodel) return
   if(key==='constraints'&&toolView?.key===key) {
@@ -93,7 +99,7 @@ function openTool(key) {
   leaveTool()
   updateTools()
   const windows=[...panels.children]
-  const button=$('#tools [data-tool="'+(key==='land'?'district':key)+'"]')
+  const button=toolButton(key)
   toolView={key,button,windows,before:cameraPosition(),layer:overlay,tracking:following}
   panels.replaceChildren()
   panels.layoutKey=null
@@ -152,7 +158,15 @@ function installTools() {
     const attrs=key==='plan'?'id="planToggle" aria-controls="planner catalogue"':'aria-haspopup="dialog"'
     return '<button type="button" data-tool="'+key+'" '+attrs+' aria-label="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>'
   }).join('')
+  // A live bid has a separate focusable target. The map button always opens the surroundings.
+  toolbar.insertAdjacentHTML('beforeend','<button id="auctionShortcut" data-panel="land" aria-label="Bauland" hidden>⚑</button>')
   toolbar.onclick=e=>{
+    if(e.target.closest('#auctionShortcut')) {
+      e.stopPropagation()
+      if(!state.network.auction) return
+      selectedLot=state.network.auction.id
+      return floorPlan?switchPlannerTool('land'):openTool('land')
+    }
     const key=e.target.closest('button')?.dataset.tool
     if(!key) return
     if(floorPlan) return switchPlannerTool(key)
@@ -195,18 +209,21 @@ function updateTools() {
   buildInstructions()
   $('#buildActions').hidden=!building
   $('#turnPiece').hidden=!canRotate()
-  const key=floorPlan?'plan':building==='plot'?'district':
+  const key=floorPlan?'plan':building==='plot'?'region':
     toolView?.button.dataset.tool||activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
   const card=$('#toolcard')
-  for(const b of $('#tools').children) {
-    if(b.dataset.tool==='district') b.classList.toggle('bidding',!!state.network.auction)
-    b.classList.toggle('active',b.dataset.tool===key)
+  const current=toolButton(key)
+  const bid=$('#auctionShortcut')
+  bid.hidden=!state.network.auction
+  if(!bid.hidden) bid.setAttribute('aria-label',tr('Bauland')+' · '+tr('Auktion'))
+  for(const b of document.querySelectorAll('#tools [data-tool]')) {
+    b.classList.toggle('active',b===current)
     const expanded=String(b.dataset.tool==='plan'?!!floorPlan:b===toolView?.button&&!building)
     if(b.getAttribute('aria-expanded')!==expanded) b.setAttribute('aria-expanded',expanded)
   }
   card.hidden=!activeGroup
   if(!activeGroup) return
-  const label=toolList.find(t=>t[0]===activeGroup)[1]
+  const label=toolIcons.find(t=>t[0]===activeGroup)[1]
   const tools=toolGroups[activeGroup].filter(type=>listedForConstruction(state,type)).map(type=>buildOption(state,type,true))
   const html='<div class="title">'+label+'<button data-choice="close" aria-label="Schließen">×</button></div>'+
     '<div class="build-tip">Erst beim Platzieren bezahlst du. Grün zeigt freie Bauplätze.</div>'+
