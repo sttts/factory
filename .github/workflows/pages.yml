@@ -43,6 +43,12 @@ jobs:
           python-version: '3.12'
       - name: Package the offline game and the Pages site
         run: |
+          # WebP and Playwright use Ubuntu packages. A failed Microsoft feed must not block their signed indexes.
+          for feed in /etc/apt/sources.list.d/*.{list,sources}; do
+            if grep -qs 'packages.microsoft.com/' "$feed"; then
+              sudo mv "$feed" "$RUNNER_TEMP/"
+            fi
+          done
           sudo apt-get update
           sudo apt-get install -y webp
           node tools/pack.mjs
@@ -129,6 +135,7 @@ jobs:
         run: |
           python -m playwright install --with-deps firefox webkit
           python tests/dialog-routes.py --all
+          python tests/short-panels.py --all
           python tests/staff-desk.py --all
           python tests/pay.py
           python tests/raises.py --all
