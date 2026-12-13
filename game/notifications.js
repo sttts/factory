@@ -162,6 +162,7 @@ function showNotice(card,item) {
     const id=Number(item.key.slice(7))
     card.querySelector('.launch-card')?.remove()
     card.insertAdjacentHTML('beforeend',launchCard(state,id))
+    card.lastElementChild.dataset.level=button.dataset.level
     translateTree(card.lastElementChild)
   }
   card.item=item
