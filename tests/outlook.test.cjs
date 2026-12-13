@@ -78,3 +78,64 @@ test('ongoing research reserves the lab, public knowledge and acquired plans rev
   `)
   assert.deepEqual([...results],[19,190,2,0,true,true,true,0,0,undefined])
 })
+
+test('all launches quote the real site bill and assembly time without changing cash, orders or the lab',()=>{
+  const results=model(`
+    const s=startShift()
+    arrangeWorkshop(s,0)
+    s.money=100000
+    for(const id of techniques.keys()) grantTechnology(s,id)
+    const before=serialize(s)
+    const mismatches=[]
+    for(const id of products.keys()) {
+      const q=finishPlan(s,id)
+      const forecast=launchTiming(s,id)
+      if(q.issue||forecast.cost!==q.cost||forecast.build!==(q.empty?0:q.duration))
+        mismatches.push([id,q.issue,forecast.cost,q.cost,forecast.build,q.duration])
+    }
+    const p=processOutlook(s,16)
+    const stationary=p.base.rate===p.withUpgrade.rate&&p.withUpgrade.label===stages.cart.name
+    ;[serialize(s)===before,stationary,p.withUpgrade.capacity.pack/p.base.capacity.pack,JSON.stringify(mismatches)]
+  `)
+  assert.deepEqual([...results],[true,true,1.25,'[]'])
+})
+
+test('the head start is a bounded estimate, not a patent, and expiry follows actual filing',()=>{
+  const results=model(`
+    const s=startShift()
+    const before=serialize(s)
+    const tech=productTech(12)
+    const early=researchGoalPlan(s,tech,true),normal=researchGoalPlan(s,tech,false)
+    const offer=launchOutlook(s,12,early,normal)
+    const patent=patentOutlook(s,tech,early.end)
+    const untouched=before===serialize(s)
+    s.money=5000
+    const legal=patentOffice(s)
+    legal.cases.p12={created:0,research:true}
+    changeLawyers(s,1)
+    const filed=filePatent(s,'p12')
+    const after=patentOutlook(s,tech,early.end)
+    ;[untouched,early.end<normal.end,offer.start>early.end,offer.order.spot,
+      offer.units<=offer.capacity*offer.headStart,offer.units<=offer.demand*offer.headStart,
+      patent.free,patent.cost===patentCost('p12'),filed,after.state,after.free,after.review,after.expiry]
+  `)
+  assert.deepEqual([...results],[true,true,true,true,true,true,0,true,true,'pending',0,12,132])
+})
+
+test('the JIT preview uses the selected supplier, reserved stock, paid value and real delay',()=>{
+  const results=model(`
+    const s=startShift()
+    s.stock[0]=50
+    s.stockPrices={0:1.75}
+    s.partLoads=[{qty:10,type:'blank',product:0,to:1}]
+    s.purchase.arrives=s.time+90
+    s.lastReceipt=0
+    const before=serialize(s)
+    const q=processOutlook(s,jitTech).stock
+    const intact=before===serialize(s)
+    s.vendor=2
+    const faster=jitOutlook(s)
+    ;[intact,q.tied,q.level,q.released,q.value,q.risk,faster.level,faster.delivery===q.delivery]
+  `)
+  assert.deepEqual([...results],[true,87.5,12,22,38.5,true,6,true])
+})
