@@ -368,7 +368,7 @@ function forklift(s,pose=liftPosition(s)) {
       const rail=b+.05
       shell(-.94,b,.12,.087,.1,1.94,darkSteel)
       stripe(-.9,rail,.16,-.9,rail,2.03,'#a4bcc4',1.8)
-      stripe(-.91,rail,reach+.22,-.91,rail,2.04,'#d7e5df',1.2)
+      stripe(-.91,rail,.24,-.91,rail,2.04,'#d7e5df',1.2)
       dot(...point(-.91,rail,2.02),3.7,'#98a4a7',ink,1.2)
     }
     stripe(-.91,-.33,2.03,-.91,.34,2.03,ink,3.8)
@@ -388,7 +388,9 @@ function forklift(s,pose=liftPosition(s)) {
       ctx.rotate(angle)
       rect(-42,-26,79,52,'#16263a48',null,0,11)
       rect(-37,-24,67,48,'#16263a36',null,0,10)
-      if(s.lift.load&&!pose.inserting) rect(-86,-21,43,42,'#16263a35',null,0,5)
+
+      // Keep the contact shadow inside the pallet footprint, clear of the mast.
+      if(s.lift.load&&!pose.inserting) rect(-1.78*unit,-.41*unit,.77*unit,.77*unit,'#16263a35',null,0,5)
     })
     if(!front) forks()
     for(const a of [-.56,.45]) tyre(a,-near)
