@@ -264,9 +264,30 @@ def play(engine):
         js("""()=>{
             const [u,v]=iso(2,7,1)
             Object.assign(camera,{u,v,zoom:1.55})
-            grantTechnology(state,1)
+            overlay='Wartung'
             render(state)
             updateUI(true)
+        }""")
+        page.wait_for_function("hits.some(h=>h.id==='press1'&&h.retrofit==='research')")
+        capture('touch-research')
+        page.touchscreen.tap(*point(badge=True))
+        assert 'Forschung fehlt' in page.locator('#win-press1 .retrofit-offer').inner_text()
+        page.locator('#win-press1 [data-action="close"]').tap()
+        page.wait_for_function('!flowFrame')
+
+        # Render the same control with 12 M and 200 M. Neither a colour change nor another bounce is due.
+        js("overlay='Keine';state.money=12;grantTechnology(state,1);render(state);updateUI(true)")
+        page.wait_for_function("hits.some(h=>h.id==='press1'&&h.retrofit==='ready')&&!sceneDirty")
+        capture('touch-short')
+        assert js("""()=>{
+            const badge=()=>layers.get('retrofit-badge:ready').toDataURL()
+            const short=badge()
+            const light=retrofitLights.get(state.presses[1]).until
+            state.money=200
+            layers.delete('retrofit-badge:ready')
+            render(state)
+            updateUI(true)
+            return short===badge() && light===retrofitLights.get(state.presses[1]).until
         }""")
         capture('touch')
         page.touchscreen.tap(*point(badge=True))
