@@ -776,7 +776,7 @@ function publish(s,completed) {
     issue.tribute=gift.art
     issue.headline=gift.headline
     issue.lead=gift.quote
-    announce(s,gift.name+' · Ehrenplatz am Werkstor','success','office')
+    celebrate(s,gift.name+' · Ehrenplatz am Werkstor','office','tribute:'+gift.art)
   }
 
   // A monument or urgent headline may have displaced a second milestone from the front page.
@@ -867,7 +867,7 @@ function anniversary(s) {
   s.milestones.push(event[1])
   const fact={Magnat:'Industriemagnat',Jubiläum:'75 Jahre',Million:mark(1000000),Gold:'Goldbarren',
     Export:'10.000 Stück',Belegschaft:'Belegschaft · 2.000'}
-  announce(s,'Sonderausgabe · '+fact[event[1]],'success','paper')
+  celebrate(s,'Sonderausgabe · '+fact[event[1]],'paper','extra:'+event[1])
   return event[2]
 }
 

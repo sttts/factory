@@ -78,9 +78,10 @@ function company(product=0) {
 
 // Only blue information is transient. A later update to the same event replaces its card.
 let onInfo
-function onAnnouncement(s,text,level,panel,key=text) {
+function onAnnouncement(s,text,level,panel,key=text,month) {
   if(level==='info') return onInfo?.(s,text,panel,key)
   const note={text,level,panel,key}
+  if(level==='success'&&month!==undefined) Object.assign(note,{time:s.time,month})
   s.noticeBoard=[...(s.noticeBoard||[]).filter(n=>n.key!==key),note]
 }
 
@@ -88,11 +89,16 @@ function dismissNotice(s,key) {
   if(s.noticeBoard?.some(note=>note.key===key)) s.noticeBoard=s.noticeBoard.filter(note=>note.key!==key)
 }
 
-function announce(s,text,level='info',panel='archive',group) {
+function announce(s,text,level='info',panel='archive',group,month) {
   s.message=text
   s.messages.unshift({time:s.time,text,level})
   if (s.messages.length>40) s.messages.pop()
-  if(panel) onAnnouncement(s,text,level,panel,group)
+  if(panel) onAnnouncement(s,text,level,panel,group,month)
+}
+
+// Only celebrations share a card. Profit and packing records can refer to the month just closed.
+function celebrate(s,text,panel,key,month=s.month) {
+  announce(s,text,'success',panel,key,month)
 }
 
 // Keep two months in cents even when the journal rolls over.
@@ -327,7 +333,7 @@ function dispatch(s) {
   recordFirstDelivery(s,j,s.lastBill)
   s.costs=0
   s.job=null
-  announce(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),'success',first?'account':'cash',first?'firsts':'shipment')
+  celebrate(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),first?'account':'cash',first?'invoice':'shipment')
 }
 
 function handleMarket(s) {

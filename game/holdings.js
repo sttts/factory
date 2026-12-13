@@ -129,7 +129,10 @@ function tradeShares(s,p,points) {
     p.dividend=0
     book(s,proceeds,'Anteilsverkauf · '+name,'capital',plantPoint(p.id))
   }
-  announce(s,name+' · '+after+' % · '+(p.owned?'Mehrheit':'Beteiligung'),'success','exchange')
+  const text=name+' · '+after+' % · '+(p.owned?'Mehrheit':'Beteiligung')
+  if(p.owned&&after-points<51) celebrate(s,text,'exchange','takeover:'+p.id)
+  else if(after===points) celebrate(s,text,'exchange','stake:'+p.id)
+  else announce(s,text,'success','exchange')
   return true
 }
 

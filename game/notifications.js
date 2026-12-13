@@ -13,14 +13,60 @@ const noticeCaptions={
 }
 let noticeTimer,noticeDeadline
 
+// Use the simulation tick, independent of speed, pause, redraws or time spent away.
+function celebrationTitle(events) {
+  const keys=events.map(n=>n.key)
+  const takeovers=keys.filter(key=>key.startsWith('takeover:')).length
+  if(takeovers>1) return takeovers+' neue Mehrheiten'
+  if(keys.includes('thousand')&&keys.includes('career:lead')) return 'Stück Nr. 1.000 und Platz eins!'
+  if(keys.includes('invoice')&&keys.includes('receipt')) return 'Geliefert und bezahlt!'
+  if(keys.includes('invoice')&&keys.includes('career:brand')) return 'Erste Lieferung unter eigener Marke'
+  return events.length+' Erfolge auf einmal'
+}
+
+// Keep every original notice in the save. Undated legacy cards and actionable warnings stay separate.
+function* noticeStories(board=[]) {
+  const batches=new Map()
+  for(const n of board) if(n.time!==undefined) {
+    if(!batches.has(n.time)) batches.set(n.time,[])
+    batches.get(n.time).push(n)
+  }
+  for(const n of board) {
+    const events=batches.get(n.time)
+    if(!events||events.length===1) yield n
+    else if(events.at(-1)===n) yield {key:'moment:'+n.time,text:celebrationTitle(events),level:'success',panel:'archive',events}
+  }
+}
+
+// Show the chosen story above the chronicle. A follow-up opens its usual window on the same stack.
+function celebrationPage(item) {
+  if(!item?.events) return ''
+  const {events}=item
+  const destinations=new Set(events.map(n=>n.panel))
+  const links=[...destinations].filter(id=>id!=='archive'&&Object.hasOwn(titles,id))
+  const sameMonth=events.every(n=>n.month===events[0].month)
+  return '<section class="diary-entry celebration"><h3>'+item.text+'</h3>'+
+    (sameMonth?'<small>'+dateAt(events[0].month)+'</small>':'')+
+    events.map(n=>paragraph((sameMonth?'':'<strong>'+dateAt(n.month)+'</strong> · ')+properName(tr(n.text)))).join('')+
+    (links.length?group(...links.map(id=>link(titles[id],id))):'')+'</section>'
+}
+
+// Do not print the selected lines twice. The original journal stays intact when the card is dismissed.
+function noticeArchive(s,item) {
+  const journal=s.messages.filter(m=>!item?.events?.some(n=>n.time===m.time&&n.text===m.text))
+  const empty=!s.messages.length&&!s.chronicle?.length&&!item
+  return celebrationPage(item)+memoryArchive(s)+(s.chronicle?diaryArchive(s):'')+
+    (empty?'Noch keine Meldungen.':journal.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join(''))
+}
+
 function inbox(s) {
   if(!inboxes.has(s)) inboxes.set(s,{notes:new Map(),deadlines:new Map()})
   const box=inboxes.get(s)
 
   // Reconcile on a new issue, acknowledgement or load, never replay the entire journal.
   if(box.board!==s.noticeBoard) {
-    for(const n of box.board||[]) box.notes.delete(n.key)
-    for(const n of s.noticeBoard||[]) box.notes.set(n.key,n)
+    for(const n of box.notes.values()) if(!n.until) box.notes.delete(n.key)
+    for(const n of noticeStories(s.noticeBoard)) box.notes.set(n.key,n)
     box.board=s.noticeBoard
   }
   return box
@@ -154,12 +200,15 @@ function noticeCard() {
 }
 
 function showNotice(card,item) {
-  if(card.language===language&&card.item?.text===item.text&&card.item.level===item.level&&card.item.panel===item.panel) return
+  const prior=card.item
+  if(card.language===language&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel&&
+     prior.events===item.events) return
   card.language=language
   const {text,level,panel}=item
   const button=card.firstElementChild,close=card.querySelector('.clear-notice')
   button.disabled=!panel
   button.dataset.panel=panel||''
+  if(item.events) button.dataset.view=item.key
   button.dataset.caption=tr(noticeCaptions[panel]||titles[panel]||'Chronik')
   button.classList.toggle('jam',item.jam===true)
   alertLevel(button,level)
@@ -187,6 +236,7 @@ notificationShelf.addEventListener('click',e=>{
   if(item&&button.classList.contains('clear-notice')) {
     if(item.plantId) inbox(state).deadlines.set(item.key,0)
     else if(item.until) inbox(state).notes.delete(item.key)
+    else if(item.events) state.noticeBoard=state.noticeBoard.filter(n=>!item.events.includes(n))
     else dismissNotice(state,item.key)
     return updateUI(true)
   }
@@ -276,10 +326,8 @@ function updateNotices(s,report) {
       // The first operator and the guide share a single shelf slot. Every entry remains in the journal.
       const notes=[...items.values()].reverse().filter(n=>n.key!=='union'||!s.strike)
       if(!hintBook.off&&!s.deliveries&&s.month<=2) {
-        const urgent=notes.filter(n=>n.level!=='info')
-        const story=notes.find(n=>n.key==='firsts'||n.key==='intervention')
-        cards.push(...urgent)
-        if(!cards.length&&notes.length) cards.push(story||notes[0])
+        cards.push(...notes.filter(n=>n.level!=='info'))
+        if(!cards.length&&notes.length) cards.push(notes[0])
       } else cards.push(...notes)
     }
   }

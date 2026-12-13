@@ -105,7 +105,7 @@ function finishFollowup(s,f,result,ranked) {
   const next=ranked.find(r=>r.level==='fault')
   const change=followupRate(f,f.before)+' → '+followupRate(f,f.after)
   const text=followupName(f)+' · '+change+' · Stück pro Monat'+(next?' · Nächster Engpass · '+followupName(next):'')
-  announce(s,text,'success','constraints','intervention')
+  celebrate(s,text,'constraints','intervention')
 }
 
 // Reject a change of customer lot, an extra receipt, or a demand shock as evidence of a gain.

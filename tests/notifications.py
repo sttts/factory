@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 game = Path(__file__).resolve().parents[1] / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')
@@ -28,15 +28,131 @@ def check_action_column(stack):
     }""")
 
 
+def check_celebrations(page):
+    js = page.evaluate
+    shelf = page.locator('#notifications')
+    story = shelf.locator('.notice[data-view^="moment:"]')
+    entry = page.locator('#win-archive .celebration')
+
+    # One real shipment earns a lead, the thousandth sale and the first label at the same instant.
+    js("""()=>{
+        setSpeed(0)
+        setHints('off')
+        panels.replaceChildren()
+        state=startShift(state.identity,9)
+        const s=state
+        s.totalSales=995
+        setHouseMark(s,9)
+        careerPack(s,s.job,s.workers[4])
+        openPanel('lab')
+        updateUI(true)
+    }""")
+    search = page.locator('#win-lab input[type=search]')
+    search.fill('Holz')
+    assert js("""()=>{
+        const before=JSON.stringify(camera),focus=document.activeElement,win=panels.lastElementChild
+        const s=state
+        s.delivered=s.job.qty
+        dispatch(s)
+        updateUI(true)
+        return focus===document.activeElement&&focus.value==='Holz'&&win===panels.lastElementChild&&
+            JSON.stringify(camera)===before&&!speed&&s.accounts.length===1&&s.accounts[0].amount===324
+    }""")
+    assert story.count() == 1 and '1.000 und Platz eins' in story.inner_text()
+    assert not shelf.locator('[data-panel=career],[data-panel=cash]').count()
+    js("panels.replaceChildren();state=deserialize(serialize(state));updateUI(true)")
+    story.tap()
+    assert entry.locator('p').count() == 4
+    assert all(t in entry.inner_text() for t in ('Marktführer', 'Verkaufsstück', 'Eigenmarke', '324 M', 'Dez 1950'))
+    for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        select_language(page, code)
+        assert ('Platz eins' in story.inner_text()) == (code == 'de')
+        assert ('Schnittholz' in entry.inner_text()) == (code == 'de')
+        assert story.locator('span').text_content() == entry.locator('h3').text_content()
+
+        # Check the two available lines. Firefox reports ink above a single line for some CJK fonts.
+        assert story.locator('span').evaluate('el=>el.scrollHeight<=2*parseFloat(getComputedStyle(el).lineHeight)+1')
+        assert entry.evaluate('el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll("button")].every(b=>buttonHelp(b))')
+    entry.locator('[data-action="panel:career"]').tap()
+    assert page.locator('#win-career [data-fold=keepsake-brand]').count()
+    page.locator('#win-career [data-action=close]').first.tap()
+    assert entry.is_visible()
+    entry.locator('[data-action="panel:cash"]').tap()
+    assert page.locator('#win-cash').is_visible()
+
+    # Six acquisitions and a title must not hide the rest of the map after closing the desk.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state
+        s.money=100000
+        s.time+=step
+        tradeShares(s,plantAt(s,1),51)
+        s.time+=step
+        for(let i=2;i<=magnateGoal;i++) tradeShares(s,plantAt(s,i),51)
+        state=deserialize(serialize(s))
+        updateUI(true)
+    }""")
+    acquisitions = story.filter(has_text='6 neue Mehrheiten')
+    assert acquisitions.count() == 1 and page.locator('#nextNotice').is_visible()
+    assert shelf.evaluate('el=>el.clientHeight===54')
+    acquisitions.tap()
+    assert 'Industriemagnat' in entry.inner_text()
+    assert all(firm in entry.inner_text() for firm in js('state.network.plants.slice(1,7).map(p=>siteFor(p).name)'))
+    entry.locator('[data-action="panel:exchange"]').tap()
+    assert page.locator('#win-exchange').is_visible()
+
+    # Same month, separate ticks. The earlier bonus, independent offer and alarm all keep their own buttons.
+    page.set_viewport_size({'width': 1366, 'height': 800})
+    js("""()=>{
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        const s=state
+        s.delivered=24
+        holidayDelivery(s)
+        s.time+=step
+        s.job.spot=true
+        s.delivered=s.job.qty
+        dispatch(s)
+        announce(s,'Serienreif','success','lab','launch:1')
+        disaster(s,'Lieferantenpleite')
+        state=deserialize(serialize(s))
+        updateUI(true)
+    }""")
+    bonus = shelf.locator('.notice[data-panel=account]')
+    release = shelf.locator('.notice[data-action="prepare:1"]')
+    assert '32 M' in bonus.inner_text() and 'Geliefert und bezahlt' in story.inner_text()
+    assert js("notificationShelf.firstElementChild.dataset.event==='supplier'")
+    assert release.is_visible()
+    story.click()
+    assert 'Erste Rechnung beglichen' in entry.inner_text() and 'Keksfabrik Krümel' in entry.inner_text()
+    entry.locator('[data-action="panel:account"]').click()
+    assert page.locator('#win-account .scene-receipt').is_visible()
+    story.locator('..').locator('.clear-notice').click()
+    assert not story.count() and bonus.count() == 1 and release.count() == 1
+    assert js("""()=>{
+        const s=deserialize(serialize(state)),a=s.achievements
+        return s.money===592&&a.premium.amount===32&&a.invoice.amount===360&&a.receipt.amount===360&&
+          a.premium.time<a.invoice.time&&a.invoice.time===a.receipt.time&&
+          [32,360].every(amount=>s.ledger.filter(l=>l.amount===amount).length===1)&&
+          s.messages.some(m=>m.text.includes('sofort bezahlt'))&&s.noticeBoard.every(n=>n.key!=='invoice'&&n.key!=='receipt')
+    }""")
+
+
+def game_page(browser, errors, touch=False):
+    viewport = {'width': 390, 'height': 844} if touch else {'width': 1366, 'height': 768}
+    page = browser.new_page(viewport=viewport, locale='de-DE', has_touch=touch)
+    page.set_default_timeout(6500)
+    page.clock.install()
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(game.as_uri(), timeout=30000)
+    found_company(page)
+    return page
+
+
 def check(engine):
     with engine.launch() as browser:
-        page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='de-DE')
-        page.set_default_timeout(6500)
-        page.clock.install()
         errors = []
-        page.on('pageerror', lambda error: errors.append(str(error)))
-        page.goto(game.as_uri(), timeout=30000)
-        found_company(page)
+        page = game_page(browser, errors)
         js = page.evaluate
         js("""()=>{
             setHints('off')
@@ -181,6 +297,8 @@ def check(engine):
         assert not inspection.count()
         js("state=startShift(state.identity);panels.replaceChildren();updateUI(true)")
         assert not stack.locator('.alarm').count() and 'behoben' not in stack.inner_text()
+        page.close()
+        check_celebrations(game_page(browser, errors, touch=True))
         assert not errors, errors[:2]
         print(engine.name, 'notifications OK', flush=True)
 

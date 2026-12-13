@@ -818,7 +818,7 @@ function panelText(id,s,win) {
     case 'paper': return paperPanel(s)
     case 'kiosk': return kioskPanel(s,win)
     case 'winter': return winterSlip(s,true)
-    case 'archive': return memoryArchive(s)+(s.chronicle?diaryArchive(s):'')+(s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||(s.chronicle?.length?'':'Noch keine Meldungen.'))
+    case 'archive': return noticeArchive(s,win?.celebration)
     case 'tax': return row('Automatische Erklärung',dateAt(s.month+12-(10+s.month)%12)+' · '+s.declaration+' %')+
       row('Nächste Abbuchung',bankMark(s.taxesDue))+
       paragraph('Wie viel der Einnahmen meldest du am Jahresende? Falsche Angaben können zu Nachzahlungen und einer Geldstrafe führen.')+
@@ -1002,7 +1002,10 @@ function arrangeDesk() {
     wins.splice(1,wins.length,...wins.slice(1).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)))
   }
   const wasCompact=notificationShelf.classList.contains('compact')
-  const compact=!!current&&!notificationShelf.hidden&&left+current.offsetWidth+8>notificationShelf.offsetLeft
+
+  // Keep the workshop clickable even after closing the last window on a portrait phone.
+  const compact=!notificationShelf.hidden&&(current?left+current.offsetWidth+8>notificationShelf.offsetLeft:
+    area.clientWidth<=760&&innerHeight>560)
   notificationShelf.classList.toggle('compact',compact)
   if(compact&&!wasCompact) notificationShelf.scrollTop=0
   panels.classList.toggle('under-notices',compact)

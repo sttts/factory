@@ -11,7 +11,7 @@ function recordInvoice(s,client,j,late) {
   if(history.length>8) history.pop()
   if(client.orders===2) {
     careerFirst(s,'regular',{product,customer:j.name,qty:client.orders,amount:income,...modelFields(j)})
-    announce(s,'Stammkunde · '+j.name+' · Liefervertrag','success','clients','customer:'+j.name)
+    celebrate(s,'Stammkunde · '+j.name+' · Liefervertrag','clients','customer:'+j.name)
   }
 }
 
