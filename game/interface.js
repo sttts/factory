@@ -243,7 +243,10 @@ function openPanel(id,subject) {
   }
   if(id==='exhaust') win.exhaustSource=subject
   if(id==='groupDesk') win.groupPage=subject
-  if(id==='management'&&previous!==win) win.decisionSource=previous
+  if(id==='management'&&previous!==win) {
+    win.decisionSource=previous
+    win.decisionScroll=previous?.querySelector('.content').scrollTop
+  }
   if(id==='object') {
     if(win.objectTarget!==selected) delete win.stationTab
     win.objectTarget=selected
