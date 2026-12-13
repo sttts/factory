@@ -56,6 +56,9 @@ function worksOrigin(id) {
 }
 function plantPoint(id) {
   const [x,y]=worksOrigin(id)
+
+  // The two northern suppliers now process deliveries in a separate hall aligned with the gate.
+  if(id===1||id===2) return [addresses[id].gate[0],y+5.9,1.3]
   if(id>=4&&id!==9) return [x+5,y+4,2.4]
   return [x+2.6,y+2,2.4]
 }
