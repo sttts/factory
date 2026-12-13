@@ -167,13 +167,17 @@ function recordTalk(s,a,b,until,place) {
   return entry
 }
 
+// Among simultaneous encounters prefer people we have not just heard together.
+function lastExchange(s,a,b) {
+  return s.conversations?.find(chat=>sameCrew(chat,[a,b]))?.id||0
+}
+
 // A chat across two nearby workstations never holds up a job or a delivery.
 function benchTalk(s,m) {
   const last=s.conversations?.[0]
   if(!s.talks||s.incident||s.strike||s.meeting||s.time<(last?last.until+10:MONTH)) return
-  const pairs=[[3,4,'pack'],[0,1,'press']]
-  if(last?.place==='pack') pairs.reverse()
-  for(const [i,j,task] of pairs) {
+  let best
+  for(const [i,j,task] of [[3,4,'pack'],[0,1,'press']]) {
     const a=employee(s,i),b=employee(s,j)
     if(!a||!b||a.pastime||b.pastime||!atWork(a,task)||!atWork(b,task)) continue
     const {x,y}=a.agent,dx=b.agent.x-x,dy=b.agent.y-y
@@ -182,9 +186,11 @@ function benchTalk(s,m) {
     let clear=true
     for(let n=1;n<distance;n++) if(!m.costs[cell(x+n*Math.sign(dx),y+n*Math.sign(dy))]) clear=false
     if(!clear) continue
-    recordTalk(s,a,b,s.time+15,task)
-    return
+    const recent=lastExchange(s,a,b)
+    if(!best||recent<best.recent) best={a,b,task,recent}
+    if(!recent) break
   }
+  if(best) recordTalk(s,best.a,best.b,s.time+15,best.task)
 }
 
 function validateTalk(s,fail) {

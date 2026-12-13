@@ -357,3 +357,35 @@ test('the changing district uses the actual calendar, research lead, patent offi
   assert.equal(results[0],false)
   assert.deepEqual([...results[1]],[])
 })
+
+test('equally near conversations rotate by actual people, without changing who met on the shop floor',()=>{
+  const results=model(`
+    const s=startShift()
+    const m=mapOf(s)
+    assignPosts(s)
+    const here=(x,y,activity)=>({x,y,targetX:x,targetY:y,dx:0,dy:0,frac:0,activity})
+    for(const [id,x,y,task] of [[0,2,2,'press'],[1,2,3,'press'],[3,8,7,'pack'],[4,9,7,'pack']]) {
+      employee(s,id).agent=here(x,y,task)
+    }
+    const lastPair=()=>s.conversations[0].people.map(w=>w.serial).sort((a,b)=>a-b).join(',')
+    const checks=[]
+    for(const time of [30,60,90]) {
+      s.time=time
+      benchTalk(s,m)
+      checks.push(lastPair())
+    }
+    const crew=[...s.workers]
+    for(const [x,y] of [[3,3],[3,4],[8,3],[8,4]]) {
+      crew.push({...candidate(s),job:'Lager',post:-1,trait:1,agent:here(x,y,'idle')})
+    }
+    const ids=crew.slice(-4).map(w=>w.serial)
+    for(const time of [120,165]) {
+      s.time=time
+      encounters(s,crew)
+      if(!crew.slice(-4).every(w=>w.chatUntil>s.time)) throw Error('missed actual encounter')
+      checks.push(lastPair())
+    }
+    ;[...checks.slice(0,3),checks[3]===ids.slice(0,2).join(','),checks[4]===ids.slice(2).join(',')]
+  `)
+  assert.deepEqual([...results],['3,4','0,1','3,4',true,true])
+})

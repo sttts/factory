@@ -229,6 +229,7 @@ function meetingGoal(s,post) {
 function encounters(s,workers) {
   if(!s.talks||s.incident||s.strike||workers.length<11) return
   const idle=new Map()
+  let best
   for(const w of workers) {
     const a=w.agent
     if(w.post>=0||w.lineId||w.department||w.breakEnd>s.time||w.chatAfter>s.time||!a||a.dx||a.dy) continue
@@ -245,13 +246,17 @@ function encounters(s,workers) {
         person.turn=person===w?Math.sign(delta):Math.sign(-delta)
       }
 
-      // Keep at most one side conversation on screen in a crowded hall.
-      if(!(s.conversations?.[0]?.until>s.time)) recordTalk(s,w,friend,until,'floor')
+      // Only select the exchange to display. All the real encounters still take place.
+      if(!(s.conversations?.[0]?.until>s.time)&&best?.recent!==0) {
+        const recent=lastExchange(s,w,friend)
+        if(!best||recent<best.recent) best={w,friend,until,recent}
+      }
       idle.delete(x+delta)
       break
     }
     if(!(w.chatUntil>s.time)) idle.set(x,w)
   }
+  if(best) recordTalk(s,best.w,best.friend,best.until,'floor')
 }
 
 // A crossing worker has priority. Keep the actual near miss for the safety report.
