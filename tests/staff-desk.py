@@ -7,9 +7,9 @@ from playwright.sync_api import sync_playwright
 from founding import department, department_menu, found_workshop
 
 
-def check(engine):
+def check(engine, *, touch):
     with engine.launch() as browser:
-        page = browser.new_page(viewport={'width': 1366, 'height': 820}, locale='de-DE', has_touch=True)
+        page = browser.new_page(viewport={'width': 1366, 'height': 820}, locale='de-DE', has_touch=touch)
         page.set_default_timeout(10000)
         errors = []
         page.on('pageerror', lambda e: errors.append(e.stack))
@@ -24,7 +24,7 @@ def check(engine):
             return menu.locator(f'[data-destination={key}] small').inner_text()
 
         def capture(name):
-            if '--capture' in sys.argv and engine.name == 'chromium':
+            if '--capture' in sys.argv and engine.name == 'chromium' and not touch:
                 page.screenshot(path=Path(gettempdir()) / f'ftd-staff-{name}.png')
 
         # Employment includes sick leave, training and the entire notice period.
@@ -44,7 +44,13 @@ def check(engine):
         }""")
         assert badge('crew') == '10' and badge('hire') == '2'
         crew = menu.locator('[data-destination=crew]')
-        crew.hover()
+        # Firefox touch emulation emits no mouse pointer events. Test keyboard and mouse separately.
+        if touch:
+            press('End')
+            press('Home')
+            assert crew.evaluate('b=>document.activeElement===b')
+        else:
+            crew.hover()
         help_card = page.get_by_role('tooltip')
         help_card.wait_for()
         assert '7 im Dienst' in help_card.inner_text()
@@ -58,12 +64,14 @@ def check(engine):
         press('Escape')
 
         # Both break patterns remain available. A preview is reversible, even above the shift window.
-        department(page, 'crew', 'shift', touch=True)
+        department(page, 'crew', 'shift', touch=touch)
         shift = page.locator('#win-shift')
         assert 'Gemeinsame Pause' in shift.inner_text()
-        shift.locator('[data-action=talks]').tap()
+        breaks = shift.locator('[data-action=talks]')
+        toggle = breaks.tap if touch else breaks.click
+        toggle()
         assert js('!state.talks') and 'Versetzte Pausen' in shift.inner_text()
-        shift.locator('[data-action=talks]').tap()
+        toggle()
         assert js('state.talks')
         shift.locator('[data-panel=pay],[data-action="panel:pay"]').first.click()
         pay = page.locator('#win-pay')
@@ -92,18 +100,18 @@ def check(engine):
         assert badge('union') == '! Streik' and not badge('canteen')
         menu.locator('[data-destination=union]').click()
         capture('terms')
-        page.locator('#win-union [data-action="pact:meal"]').tap()
+        lunch = page.locator('#win-union [data-action="pact:meal"]')
+        (lunch.tap if touch else lunch.click)()
         assert js('!state.strike&&activePact(state)?.meal')
         department_menu(page, 'crew')
         assert badge('union') == '24 Monate' and 'Tarifessen' in badge('canteen')
         capture('peace')
         press('Escape')
         assert not errors, errors[:2]
-        print(engine.name, 'live headcount, breaks, preview, personal raise, lunch and peace OK')
+        print(engine.name, 'touch' if touch else 'mouse', 'live headcount, breaks, preview, personal raise, lunch and peace OK')
 
 
 with sync_playwright() as pw:
-    check(pw.chromium)
-    if '--all' in sys.argv:
-        check(pw.webkit)
-        check(pw.firefox)
+    for engine in ([pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]):
+        check(engine, touch=False)
+        check(engine, touch=True)
