@@ -87,6 +87,59 @@ function migrateFourthEdition(s,fail) {
     o.age??=0
     commissionAsset(s,o)
   }
+  migrateObligations(s,fail)
+  restoreOldWorkshopRoutes(s,fail)
+}
+
+// Old contracts may have been signed before a matching machine could be bought.
+// Honor only those exact lots with temporary tooling. Renewals signed later require a real asset.
+function migrateObligations(s,fail) {
+  function preserve(order) {
+    if(!order) return
+    if(!productionRecipe(order.product)) fail()
+    if(!usesFoundingLine(s,order.product)) order.legacyFinish=true
+  }
+  preserve(s.job)
+  for(const order of s.orderQueue||[]) preserve(order)
+  for(const client of Object.values(s.network?.clients||{})) {
+    preserve(client?.contract)
+    preserve(client?.contract?.renewal)
+  }
+  if(!s.job?.legacyFinish) return
+  const run=s.finishRun=finishingRun(s,true)
+  for(const [i,p] of s.presses.entries()) {
+    const {x,y,access,made,phase,buffer,state}=p
+    Object.assign(run.steps[i],{x,y,access,made,phase,buffer,state})
+    p.made=p.phase=p.buffer=0
+    if(!p.removed&&!p.service) p.state='Kein Auftrag'
+  }
+  if(run.steps[0].operation&&!s.presses[0].operation) restoreSerial(...run.steps)
+  run.pickup=run.steps[1].access||home
+  if(s.cart?.pickup) s.cart.pickup=0
+}
+
+function validateFinishing(s,fail) {
+  const run=s.finishRun
+  const setup=s.setup
+  if(setup!==undefined&&(!setup||!s.job||setup.product!==s.product||
+    setup.duration!==productionRecipe(s.product).setup||
+    !(setup.remaining>0&&setup.remaining<=setup.duration))) fail()
+  if(!run) {
+    if(s.job&&!usesFoundingLine(s,s.product)) fail()
+    return
+  }
+  if(run.product!==s.product||usesFoundingLine(s)||!Array.isArray(run.steps)||run.steps.length!==2||
+    typeof run.legacy!=='boolean'||run.legacy!==!!s.job?.legacyFinish) fail()
+  const machine=activeFinisher(s)
+  if(run.assetId!==undefined&&(run.legacy||machine?.type!==finishType(s.product))) fail()
+  const {paired,operations}=productionRecipe(s.product)
+  const point=pos=>Array.isArray(pos)&&pos.length===2&&pos.every(n=>Number.isSafeInteger(n)&&n>=-14&&n<=16)
+  if(run.pickup!==undefined&&!point(run.pickup)) fail()
+  for(const [i,p] of run.steps.entries()) {
+    if(!p||p.operation!==(paired?undefined:operations[i].key)||!Number.isSafeInteger(p.buffer)||p.buffer<0||
+       p.buffer>stages.cart.base+count(s,'buffer')*rackSize||!Number.isSafeInteger(p.made)||p.made<p.buffer||
+       !(p.health>=0&&p.health<=100)||!Number.isFinite(p.phase)||p.phase<0||p.phase>=1||p.access!==undefined&&!point(p.access)) fail()
+  }
 }
 
 function validateAssetRegister(s,fail) {
@@ -328,6 +381,7 @@ function validateState(s,fail) {
   }
   restoreUnion(s,fail)
   validateAssetRegister(s,fail)
+  validateFinishing(s,fail)
   for(const o of [...s.presses,...s.objects]) {
     if(o.grime!==undefined&&(!Number.isFinite(o.grime)||o.grime<0||o.grime>1)) fail()
     if(o.repairedAt!==undefined&&(!Number.isFinite(o.repairedAt)||o.repairedAt>s.time)) fail()
@@ -424,8 +478,7 @@ function validateState(s,fail) {
 }
 
 // A kit can be in a machine, in its output bin, or consumed downstream, never in two places.
-function validateShop(p,fail) {
-  const recipe=worksRecipes[siteFor(p).product]
+function validateShop(p,fail,recipe=worksRecipes[siteFor(p).product]) {
   if(!recipe||!p.shop) fail()
   const {tools,assembly}=p.shop
   if(!Array.isArray(tools)||tools.length!==recipe.stages.length||

@@ -37,7 +37,7 @@ function standingQuote(s,name,mode='sign') {
 
 function standingLot(contract,release) {
   const {name,product,price,qty,interval}=contract
-  return {name,product,price,qty,release,due:release+interval-1,standing:true}
+  return {name,product,price,qty,release,due:release+interval-1,standing:true,...(contract.legacyFinish?{legacyFinish:true}:{})}
 }
 
 // Future releases occupy the main line only from their agreed month. Never create an order during a preview.

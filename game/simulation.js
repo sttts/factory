@@ -43,6 +43,7 @@ function startShift(identity,product=0,districtSeed) {
 
 // When a press moves away from the shared loading point the trolley calls at both stops.
 function cartStops(s) {
+  if(s.finishRun) return [s.finishRun.pickup||home]
   const [a,b]=s.presses.map(p=>p.access||home)
   if(finishingLine(s)) return [b]
   return a===b?[a]:[a,b]
@@ -52,7 +53,7 @@ function cartTarget(s) {
 }
 function route(s, start, end) {
   const m=mapOf(s)
-  const flexible=s.remodeled||s.presses.some(p=>p.access)||s.objects.some(o=>o.type==='wall')
+  const flexible=s.remodeled||s.finishRun||s.presses.some(p=>p.access)||s.objects.some(o=>o.type==='wall')
   const queue = [[...start, [],0]]
   const best = new Map([[cell(...start),0]])
   while(queue.length) {
@@ -113,15 +114,16 @@ function service(s,p,automatic=false) {
   if (serviceIssue(s,p)) return
   const cause=automatic?null:manualCause(s,'service',p)
   if(!automatic) manualRoutine(s,'technical')
+  if(isFinisher(p.type)) s.finisherService=true
   p.service=serviceDuration(deviceActive(s,'spares'))
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
   p.state = 'Wartung'
   recordIntervention(s,cause,'service')
-  const lot=p.name?s.job:p.remaining?p:null
+  const lot=p.name||p===activeFinisher(s)?s.job:p.remaining?p:null
   if(lot) recordLotCost(lot,'upkeep',SERVICE_COST)
   book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(serviceMachine(s,p)))
-  const name=p.name||'Linie '+p.id
-  if(!automatic||!supervision(s,0,'technical')) announce(s,name+' wird gewartet. Kosten 12 M.','info',p.name?'press'+s.presses.indexOf(p):'overlays',name)
+  const name=p.name||buildables[p.type]?.[0]||'Linie '+p.id
+  if(!automatic||!supervision(s,0,'technical')) announce(s,name+' wird gewartet. Kosten 12 M.','info',machinePanel(s,p),name)
 }
 
 // Use the same stroke length for actual production and the stock forecast.
@@ -132,26 +134,39 @@ function pressAdvance(s,p,first,dt=1) {
 
 function scrapRisk(health) { return .016+(100-health)/1250 }
 function pressWear(speed) { return .16*speed*speed }
-function runPress(s, p, dt) {
+function machinePanel(s,p) {
+  const i=s.presses.indexOf(p)
+  return i>=0?'press'+i:'overlays'
+}
+
+// Advance a service only once per machine, even if both posts are waiting on it.
+function servicePending(s,p,dt) {
+  if(!(p.service>0)) return false
+  p.state='Wartung'
+  p.service=Math.max(0,p.service-dt*serviceRate(s,p))
+  if (!p.service) {
+    p.health=100
+    p.lastService=s.time
+    p.serviceCount=(p.serviceCount||0)+1
+    const name=p.name||buildables[p.type][0]
+    announce(s,name+' ist wieder einsatzbereit.','success',machinePanel(s,p),name)
+  }
+  return true
+}
+
+function runPress(s,p,dt) {
   if(p.removed) return
   if(p.buildUntil>s.time) {p.state='Umbau';return}
   if(evacuation(s)||s.incident) {
     p.state=s.strike?'Streik':s.incident.kind
     return
   }
-  if (p.service > 0) {
-    p.state='Wartung'
-    p.service=Math.max(0,p.service-dt*serviceRate(s,p))
-    if (!p.service) {
-      p.health = 100
-      p.lastService=s.time
-      p.serviceCount=(p.serviceCount||0)+1
-      announce(s,p.name+' ist wieder einsatzbereit.','success','press'+s.presses.indexOf(p),p.name)
-    }
-    return
-  }
-  const first=s.presses[0]===p
-  const other=s.presses[first?1:0]
+  if(servicePending(s,p,dt)) return
+  const pair=activeStations(s)
+  if(p!==pair[0]&&p!==pair[1]) {p.state='Kein Auftrag';return}
+  const first=pair[0]===p
+  const other=pair[first?1:0]
+
   const needsStock=p.operation?first:p.made>=other.made
   if(!processReady(s,p,needsStock,s.product,0))return
   if (!s.job) p.state='Kein Auftrag'
@@ -206,14 +221,14 @@ function transport(s, dt) {
         if(c.load) return
       } else {
         const batch = Math.min(6,cartStock(s))
-        if (batch < (useJit(s)?3:4) && s.presses.some(p => p.made < s.job.qty)) return
+        if (batch < (useJit(s)?3:4) && activeStations(s).some(p => p.made < s.job.qty)) return
         if (!batch) return
         if(!c.pickup&&cartStops(s).length>1) c.pickup=1
         else {
           c.pickup=0
           c.load = batch
-          if(!finishingLine(s)) s.presses[0].buffer-=batch
-          s.presses[1].buffer-=batch
+          if(!finishingLine(s)) activeStations(s)[0].buffer-=batch
+          activeStations(s)[1].buffer-=batch
         }
       }
     }
@@ -301,13 +316,13 @@ function ship(s, dt) {
 function updateSpeed(s) {
   // A packer's progress already affects the tables. Only the press team sets the press pace.
   let pressStars=0
-  s.operators=s.presses.map((p,i)=>{
+  s.operators=activeStations(s).map((p,i)=>{
     const assigned=employee(s,i)
     pressStars+=assigned?.ability??2
     if (!assigned) return false
     return !assigned.agent||assigned.agent.activity==='press'&&atStation(assigned.agent)
   })
-  const skill=pressStars/s.presses.length
+  const skill=pressStars/s.operators.length
   const staffed=Math.min((s.shiftSize||s.workers.length)/9,1)
   const morale=(.78+s.mood/365)*(1-s.fumes*.005)*(1-(s.heat||0)*.003)
   s.output=staffed*(.92+skill*.04)*morale*(s.hours/8)
@@ -332,11 +347,84 @@ function updateSpeed(s) {
   applyUpgrades(s)
 }
 
+// Both workers must reach the same cell. The trolley collects from a third free face.
+function cellBlocker(s,o) {
+  if(!s.job) return 'Kein Auftrag'
+  if(s.finishRun.legacy) return
+  if(dockMissing(s,s.product)) return 'Baudock fehlt'
+  if(productionRecipe(s.product).site==='rail'&&(!s.rail||s.rail.buildUntil>s.time)) return 'Gleisanschluss'
+  if(!o) return 'Fehlt · '+finishFamilies[productionRecipe(s.product).family].name
+  if(o.buildUntil>s.time) return 'Umbau'
+  if(o.stopped) return 'Stillstand'
+  if(o.service>0) return 'Wartung'
+  if(o.health<=0) return 'Defekt'
+  if(!s.finishRun.pickup) return 'Zugang fehlt'
+}
+
+function runMainLine(s,dt) {
+  // A mechanic can finish maintenance even if the contract changed meanwhile.
+  if(s.finisherService&&!s.incident&&!s.strike) {
+    s.finisherService=false
+    for(const o of s.objects) if(o.service>0&&isFinisher(o.type)) {
+      servicePending(s,o,dt)
+      if(o.service>0) s.finisherService=true
+    }
+  }
+  const run=s.finishRun
+  if(!run&&!s.setup) {
+    for(const p of s.presses) runPress(s,p,dt)
+    return
+  }
+  const pair=activeStations(s)
+  const machine=activeFinisher(s)
+  const owner=machine||s.presses[0]
+  let blocked
+  if(run) {
+    for(const p of s.presses) if(p.service>0) runPress(s,p,dt)
+    blocked=cellBlocker(s,machine)
+  }
+  if(!blocked&&s.setup) {
+    if(!run&&s.presses.some(p=>p.service>0)) {
+      for(const p of s.presses) servicePending(s,p,dt)
+      blocked='Wartung'
+    } else {
+      blocked='Umbau'
+      if(!s.incident&&!s.strike&&s.operators?.every(Boolean)&&!pair.some(p=>p.removed||p.buildUntil>s.time)) {
+        s.setup.remaining-=motionSeconds(dt)
+        if(s.setup.remaining<=0) {
+          owner.tooling=s.product
+          delete s.setup
+        }
+      }
+    }
+  }
+  for(const p of pair) {
+    if(blocked) p.state=blocked
+    else {
+      if(machine) {
+        p.health=machine.health
+        p.speed=machine.speed||1
+      }
+      runPress(s,p,dt)
+      if(machine) machine.health=p.health
+    }
+  }
+  if(machine) {
+    for(const p of pair) p.health=machine.health
+    const busy=pair.some(p=>p.state==='Läuft')
+    machine.state=busy?'Läuft':pair[0].state
+    sampleUsage(machine,busy,dt)
+  }
+}
+
+
+
 function tick(s, dt = step, observe=true) {
   if (s.lost) return
   const before=s.time,seconds=motionSeconds(dt)
   s.time+=dt
   finishWork(s)
+  if(s.finishRun&&!s.finishRun.legacy&&s.finishRun.revision!==s.revision) bindFinisher(s)
   if(s.drill&&s.time>=s.drill.until) finishDrill(s)
   if (s.time>=(s.month+1)*MONTH) monthEnd(s)
   if(s.mayor?.pondUntil) checkPond(s)
@@ -354,14 +442,15 @@ function tick(s, dt = step, observe=true) {
     handleMarket(s)
     updateSpeed(s)
     s.nextCheck=s.time+.2
-    for (const p of s.presses) {
+    const machine=activeFinisher(s)
+    for (const p of machine?[machine]:s.presses) {
       if(!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto!==false&&p.health<serviceThreshold(s,p)&&!p.service) service(s,p,true)
     }
   }
 
   operateLines(s,dt)
   samplePlant(s,dt)
-  for (const p of s.presses) runPress(s,p,dt)
+  runMainLine(s,dt)
   transport(s,dt)
   ship(s,dt)
   sampleProduction(s,dt)
