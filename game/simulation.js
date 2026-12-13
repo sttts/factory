@@ -131,7 +131,7 @@ function service(s,p,automatic=false) {
 // Use the same stroke length for actual production and the stock forecast.
 function pressAdvance(s,p,first,dt=1) {
   const pace=s.air?airPace(s,employee(s,first?0:1)):1
-  return dt*p.speed*(s.output??1)*pace/cycleTime(s.product)*(first?1.22:1.13)
+  return dt*(p.speed||1)*(s.output??1)*pace/cycleTime(s.product)*(first?1.22:1.13)
 }
 
 function scrapRisk(health) { return .016+(100-health)/1250 }

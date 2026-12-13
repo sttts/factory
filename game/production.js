@@ -369,12 +369,18 @@ function partsTarget(s,type) {
   if(!useJit(s)) return limit
 
   // Net off finished subassemblies before asking their suppliers for another batch.
-  const demand={},kits={}
+  const demand={},kits={},blanks={}
   const request=(id,n,to)=>{
     for(const part of partLists[id]) {
       const source=componentFor(id,part)
       const b=inputLoad(s,to,part)
-      const needed=Math.max(0,n-(b?.type===null?b.qty:0))
+      let needed=Math.max(0,n-(b?.type===null?b.qty:0))
+      if(substitutesRaw(id,part)) {
+        const paid=blanks[id]??unassigned(s,'blank',id,s.stock[id])+inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+        const covered=Math.min(needed,paid)
+        blanks[id]=paid-covered
+        needed-=covered
+      }
       const available=kits[source]??freeKits(s,source)
       const used=Math.min(needed,available)
       kits[source]=available-used

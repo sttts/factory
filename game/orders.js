@@ -17,12 +17,22 @@ function packingSkill(w) {
   return w?.ability?1+(w.ability-2)*.05:0
 }
 
+// An offer uses its own equipment, even while the floor is busy with an unrelated lot.
+function forecastLine(s,id) {
+  if(usesFoundingLine(s,id)) return {tools:s.presses}
+  const installed=installedFinish(s,id)
+  const type=finishType(id)
+  const machine=installed||{type,name:buildables[type][0],health:100,speed:1}
+  return {tools:[machine,machine],installed}
+}
+
 // Share the transport cycle and press speeds between quotations and the shop floor.
-function stageCapacity(s,id) {
-  const press=Math.min(...activeStations(s).map((p,i)=>pressAdvance(s,p,!i)*cycleTime(s.product)/cycleTime(id)))
+function stageCapacity(s,id,line=forecastLine(s,id)) {
+  const press=Math.min(...line.tools.map((p,i)=>pressAdvance(s,p,!i)*cycleTime(s.product)/cycleTime(id)))
   const packers=packingSkill(employee(s,3))+packingSkill(employee(s,4))
   const pack=.72*packers*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
-  const stops=[...cartStops(s),deliveryPoint(s)]
+  const pickup=line.installed&&finishSpots(s,line.installed)[2]
+  const stops=pickup?[pickup,deliveryPoint(s)]:[...cartStops(s),deliveryPoint(s)]
   let path=0
   for(const [i,[x,y]] of stops.entries()) {
     const [a,b]=stops.at(i-1)
@@ -35,8 +45,8 @@ function stageCapacity(s,id) {
 }
 
 // Extra lines sell independent lots. They cannot work off the main queue.
-function productionPace(s,id) {
-  const capacity=stageCapacity(s,id)
+function productionPace(s,id,line) {
+  const capacity=stageCapacity(s,id,line)
   const {load}=capacity
   const theoretical=Math.max(.1,Math.min(capacity.feed,capacity.cart,capacity.pack||.72*MONTH,capacity.lift))
   const samples=s.rates?.[id]||[]
@@ -45,7 +55,7 @@ function productionPace(s,id) {
   return {rate,load,measured:!!samples.length,fastest,slowest}
 }
 
-function productionIssue(s,id,blanks) {
+function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
   if(s.strike) return 'Streik'
   if(!employee(s,7)||!employee(s,6)) return 'Versand unbesetzt'
   if(!employee(s,3)&&!employee(s,4)) return 'Verpackung unbesetzt'
@@ -54,10 +64,15 @@ function productionIssue(s,id,blanks) {
   if(!blanks) return ''
   if(dockMissing(s,id)&&!(s.water.buildUntil>s.time)) return 'Baudock fehlt'
   if(!employee(s,5)) return 'Lager · unbesetzt'
-  for(const [i,p] of activeStations(s).entries()) {
-    if(p.removed) return p.name+' · Verkauft'
-    if(!employee(s,i)) return p.name+' · Unbesetzt'
-    if(!p.service&&p.health<=0&&(!p.auto||s.money<SERVICE_COST)) return p.name+' · Defekt'
+  if(line.installed) {
+    if(line.installed.stopped) return 'Stillstand'
+    if(finishSpots(s,line.installed).length<3) return 'Zugang fehlt'
+  }
+  for(const [i,p] of line.tools.entries()) {
+    const name=p.name||buildables[p.type][0]
+    if(p.removed) return name+' · Verkauft'
+    if(!employee(s,i)) return name+' · Unbesetzt'
+    if(!p.service&&p.health<=0&&(!p.auto||s.money<SERVICE_COST)) return name+' · Defekt'
   }
   return ''
 }
@@ -109,14 +124,32 @@ function settlement(s,o,load) {
 }
 
 function scheduleLot(s,o,slot) {
-  const {parts,stock,health,service}=slot
+  const {parts,stock,service}=slot
   const id=o.product,active=o===s.job
-  const pace=productionPace(s,id)
+  const line=forecastLine(s,id)
+  const pace=productionPace(s,id,line)
+  const route=productionRecipe(id)
+  const key=route.family
+  const investment=o.legacyFinish||slot.assets.has(key)?0:finishInvestment(s,id)
+  const siteCost=o.legacyFinish||slot.sites.has(route.site)?0:siteInvestment(s,route.site)
+  if(!o.legacyFinish) {
+    slot.assets.add(key)
+    slot.sites.add(route.site)
+  }
+  const machine=line.tools[0]
+  const last=slot.tooling[key]??machine.tooling??(machine===s.presses[0]?s.foundingProduct??0:undefined)
+  const setup=active?s.setup?.remaining||0:!o.legacyFinish&&last!==undefined&&last!==id?route.setup:0
+  if(!o.legacyFinish) slot.tooling[key]=id
+  const health=slot.health[key]??=line.tools.map(p=>p.service?100:p.health)
   const done=active?s.delivered+s.packed+s.lift.load:0
   const remaining=Math.max(0,o.qty-done)
   const blanks=active?o.qty-Math.max(...activeStations(s).map(p=>p.made)):o.qty
   let start=Math.max(slot.next,(o.release||0)*MONTH,active?s.time:s.lastShipment+5,s.incident?.until||0)
-  slot.blocked||=productionIssue(s,id,blanks)
+  if(investment&&equipmentRequired(s,id)) {
+    const lead=buildSeconds(footprint(finishType(id),0,0,0))
+    start=Math.max(start,s.time+lead)
+  }
+  slot.blocked||=productionIssue(s,id,blanks,line)
   const inputs=quoteInputs(s,id,blanks,parts,active?0:undefined)
   slot.blocked||=inputs.issue
   if(o.internal) parts[id]=(parts[id]??freeKits(s,id))+o.qty
@@ -160,9 +193,11 @@ function scheduleLot(s,o,slot) {
     const packAt=Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?table.buildUntil||0:Infinity))
     if(Number.isFinite(packAt)) start=Math.max(start,packAt)
     if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
-    for(const [i,p] of activeStations(s).entries()) {
+    if(route.site==='rail') start=Math.max(start,s.rail?.buildUntil||0)
+    for(const [i,p] of line.tools.entries()) {
+      if(i&&p===machine) continue
       start=Math.max(start,(p.buildUntil||s.time)+(p.service||0))
-      const wear=blanks*pressWear(p.speed)
+      const wear=blanks*pressWear(p.speed||1)*(line.tools[1]===machine?2:1)
       if(p.auto!==false&&supervision(s,0,'technical')!==1&&health[i]-wear<serviceThreshold(s,p)) {
         if(health[i]<serviceThreshold(s,p)) start=Math.max(start,s.time+service)
         else stopped=service
@@ -171,28 +206,29 @@ function scheduleLot(s,o,slot) {
       health[i]-=wear
     }
   }
-  const duration=remaining*MONTH/pace.rate+stopped
+  const duration=remaining*MONTH/pace.rate+stopped+setup/secondsPerDay
   const finish=start+duration
-  const load=finish+pace.load*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
+  const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
+  const load=finish+dispatchTime+(active&&s.outbound?0:pace.load)*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
   const months=Math.max(1,Math.ceil((duration+(active?s.time-(o.started??s.time):0))/MONTH))
   const wait=(start-s.time)/MONTH
-  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load-duration+stopped+remaining*MONTH/n):null
+  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load-duration+stopped+setup/secondsPerDay+remaining*MONTH/n):null
   const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
   slot.next=load+5
-  return {...dates,months,buy,vendor,inputs,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+  return {...dates,months,buy,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
 }
 
 function scheduleOrders(s,queue=s.orderQueue,swaps) {
   const plans=new Map()
-  const health=activeStations(s).map(p=>p.service?100:p.health)
   const service=serviceDuration(deviceActive(s,'spares'))
-  const slot={next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health,service}
+  const slot={next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health:{},tooling:{},assets:new Set(),sites:new Set(),service}
   if(s.job) plans.set(s.job,scheduleLot(s,s.job,slot))
   for(const [index,o] of queue.entries()) {
     // Reuse the prefix. Each pair gets the exact same incoming stock, wear and elapsed time.
     const next=queue[index+1]
     if(swaps&&next) {
-      const trial={...slot,parts:{...slot.parts},stock:{...slot.stock},health:slot.health.slice()}
+      const trial={...slot,parts:{...slot.parts},stock:{...slot.stock},tooling:{...slot.tooling},
+        assets:new Set(slot.assets),sites:new Set(slot.sites),health:Object.fromEntries(Object.entries(slot.health).map(([k,v])=>[k,v.slice()]))}
       scheduleLot(s,next,trial)
       swaps.set(o,scheduleLot(s,o,trial))
     }

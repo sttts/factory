@@ -47,9 +47,11 @@ function finishInvestment(s,id) {
   return installedFinish(s,id)?0:buildables[finishType(id)][1]
 }
 
+function siteInvestment(s,site) {
+  return site==='dock'&&!hasDock(s)?dockCost:site==='rail'&&!s.rail?railCost:0
+}
 function finishBudget(s,id) {
-  const {site}=productionRecipe(id)
-  return finishInvestment(s,id)+(site==='dock'&&!hasDock(s)?dockCost:site==='rail'&&!s.rail?railCost:0)
+  return finishInvestment(s,id)+siteInvestment(s,productionRecipe(id).site)
 }
 
 // Quote the actual plant once. Changing a plan never starts a job or books an expense.
