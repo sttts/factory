@@ -202,6 +202,7 @@ function openPanel(id,subject) {
     panels.layoutKey=null
   }
   if(id==='lab') win.upgradeGoal=subject
+  if(id==='street'&&subject) win.interview={person:subject,id:state.product}
   if(id==='exhaust') win.exhaustSource=subject
   if(id==='groupDesk') win.groupPage=subject
   if(id==='management'&&previous!==win) win.decisionSource=previous
@@ -245,6 +246,10 @@ function act(win,action) {
     selected=win.objectTarget
   }
   if(shortcutAction(s,win,command,arg)||stationCommand(s,win,command,arg)) return updateUI(true)
+  if(command==='askStreet') {
+    askResident(s,win.interview,arg)
+    return updateUI(true)
+  }
   if(command==='briefing') return handleBriefing(s,arg)
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='traceAir') return inspectExhaust(s,win.objectTarget||inspectedMachine(s,win))
@@ -540,16 +545,24 @@ $('#flowGraph').onpointerleave=()=>{
 panels.addEventListener('pointermove',inspectFlow)
 panels.addEventListener('pointerdown',inspectFlow)
 
+// Ignore passing workers and street traffic while picking a machine in construction mode.
+function mapHit(u,v) {
+  const hit=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h&&
+    (activeGroup||!h.bench||!underBench(h.bench,u,v))&&
+    (!activeGroup||paletteObject(state,h.id)))
+  if(!hit?.citizen) return hit
+
+  // Keep the heart of a working lorry selectable as a rider passes in front.
+  return hits.findLast(h=>h.trip&&Math.abs(u-h.u-h.w*.5)<h.w*.18&&Math.abs(v-h.v-h.h*.68)<h.h*.12)??hit
+}
+
 let nextUpdate=0
 function updateUI(force=false) {
   if(force) sceneDirty=true
   const [u,v]=screenToMap(pointer.x,pointer.y)
 
-  // Moving workers must not steal the hover from a machine in its construction palette.
   const previous=pointer.over
-  pointer.over=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h&&
-    (activeGroup||!h.bench||!underBench(h.bench,u,v))&&
-    (!activeGroup||paletteObject(state,h.id)))
+  pointer.over=mapHit(u,v)
   if(!speed&&!pointer.touch&&(previous?.id!==pointer.over?.id||previous?.trip!==pointer.over?.trip)) sceneDirty=true
   if(toolView&&!building) updateMapHover()
   const tip=$('#tip')
@@ -678,7 +691,10 @@ world.onpointerdown=moveHandle.onpointerdown=e=>{
   }
   const start=e.button===0&&strokes.includes(building)?tileUnderPointer():null
   const handle=e.currentTarget===moveHandle&&e.button===0?floorPlan.selection:null
-  drag={id:e.pointerId,x:pointer.x,y:pointer.y,u:camera.u,v:camera.v,start,handle}
+
+  // A moving car may already be elsewhere by the time the finger lifts.
+  const citizen=e.button===0&&!building&&!toolView&&!floorPlan?mapHit(...screenToMap(pointer.x,pointer.y))?.citizen:null
+  drag={id:e.pointerId,x:pointer.x,y:pointer.y,u:camera.u,v:camera.v,start,handle,citizen}
 }
 world.onpointermove=moveHandle.onpointermove=e=>{
   if(e.currentTarget===moveHandle&&!drag&&!pinch) return
@@ -718,6 +734,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
     drag=null
     return turnPiece()
   }
+  const {citizen}=drag
   const single=!drag.moved&&e.button===0
   const build=building&&(drag.start||single)
   const plan=build&&!project&&building!=='plot'&&building!=='door'?proposal():null
@@ -730,7 +747,8 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   }
   if(!single) return
   if(floorPlan) return planClick()
-  if(regionClick(pointer.over?.id)) return
+  if(citizen) return openPanel('street',citizen)
+  if(regionClick(pointer.over?.id)||pointer.over?.citizen) return
   if (!pointer.over) return
   const id=pointer.over.id
   if(id.startsWith('chat:')) return listen(+id.slice(5))

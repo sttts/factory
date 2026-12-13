@@ -1,0 +1,187 @@
+'use strict'
+
+// Reuse the two public road axes. Joint lines, dropped kerbs and drains stay put while panning.
+function drawPavement(axis) {
+  const {fixed,from,to}=footways[axis]
+  const {x0,y0,x1,y1}=camera.tiles
+  if(fixed<(axis?x0:y0)||fixed>(axis?x1:y1)) return
+  const begin=Math.floor(axis?y0:x0),end=Math.ceil(axis?y1:x1)
+  floor(axis?fixed:0,axis?0:fixed,0,()=>{
+    if(axis) ctx.transform(0,1,1,0,0,0)
+    const lo=axis?15:16,hi=axis?18.5:19
+    const slab=(a,b)=>{
+      if(b<=a) return
+      rect(a*unit,-20,(b-a)*unit,37,'#d7c6a9','#a58b73',1)
+      rect(a*unit,11,(b-a)*unit,8,'#faf1ce','#918b7f',1)
+      rect(a*unit,19,(b-a)*unit,2.1,'#656674',null)
+      for(let j=Math.floor(a);j<b;j++) {
+        const x=unit*j
+        if(j>=a) {
+          line([x,-20,x,19],'#998673',1.3)
+          line([x+1.5,-18,x+1.5,10],'#fff4d1',1.1)
+        }
+        if(j%3===0) line([x+17,-6,x+22,-8,x+25,-5],'#ac987b88',1)
+        if((j+3)%8===0) {
+          rect(x+10,9,25,11,'#67737a',ink,1,2)
+          for(let k=13;k<34;k+=4) line([x+k,11,x+k,18],ink,1.8)
+        }
+      }
+    }
+    slab(begin,Math.min(end,lo))
+    slab(Math.max(begin,hi),end)
+    if(end<from||begin>to) return
+
+    // Painted stripes have a worn edge. The bicycle lane remains visible between them.
+    const n=axis?8:7
+    for(let i=0;i<n;i++) {
+      const x=unit*(lo+(i+.5)*(hi-lo)/n)
+      rect(x-5,-16,10,33,'#fff6d8d9',null,0,1.1)
+      if(i%2) line([x-3,7,x-1,4,x+4,3],'#a79c8f99',1.4)
+    }
+    for(const j of [lo-.26,hi+.26]) {
+      rect(j*unit-7,-15,14,30,'#edb552','#bc823c',.85,1.6)
+      for(const a of [-3,2]) for(let b=-10;b<=10;b+=5) dot(j*unit+a,b,1.32,'#fff2bb','#af7627',.56)
+    }
+  })
+}
+
+// A two-aspect box faces the approach. The red figure stands with arms out, the green one strides.
+function crossingLight(x,y,side,walk) {
+  at(x,y,0,()=>{
+    ctx.scale(side,1)
+    line([1,-31,20,-31,20,-40],ink,4)
+    line([1,-32,19,-32],'#91abab',1.5)
+    rect(-3,-27,6,9,'#ffb631',ink,1,1)
+    dot(.4,-24,1.3,'#ffe7bc',ink,.65)
+    ctx.translate(22,12)
+    const shade=gradient(-13,-69,11,-40,'#6c8186','#22383f','#10212b')
+    coachwork('M-10 -66 L-4 -70 L9 -68 Q13 -67 13 -63 L12 -40 L8 -36 L-8 -39Z',shade,ink,1.5)
+    rect(-11,-67,19,32,'#25424b',ink,1.5,4)
+    for(const green of [false,true]) local(-1.5,green?-44:-58,()=>{
+      const active=green===walk,tint=green?'#57ffad':'#ff5840'
+      dot(0,0,6.8,'#0a1a23','#657883',.8)
+      if(active) signalGlow(0,0,13,tint,'85')
+      const c=active?tint:'#35464a'
+      dot(0,-3.5,1.24,c,null)
+      line([0,-1.7,0,1],c,2.4)
+      line(green?[-3,1,0,-1,3,-.6]:[-3.4,-1,3.4,-1],c,1.6)
+      line(green?[-2.8,4,0,1,2.8,3.5]:[-1,4,-1,1,1,1,1,4],c,1.5)
+      coachwork('M-7 -3 Q-3 -11 6 -5 L8 -3 Q1 -6 -7 -1Z','#445d65',ink,.8)
+    })
+  })
+}
+
+function pavementScene(t,road,enqueue) {
+  drawPavement(0)
+  drawPavement(1)
+
+  // Both walk signals at the near corner share one post, on opposite brackets.
+  if(inDistrictView(crossroads.x,crossroads.y,350)) {
+    for(const [x,y] of junctionPosts) {
+      if(y<crossroads.y) enqueue(x+y+.01,()=>crossingLight(x,y,x<crossroads.x?1:-1,walkSignal(t,false)))
+      if(x<crossroads.x) enqueue(x+y+.01,()=>crossingLight(x,y,y<crossroads.y?-1:1,walkSignal(t,true)))
+    }
+  }
+  for(const w of road.walkers||initialWalkers(t)) {
+    const [x,y]=footPosition(w)
+    if(!inDistrictView(x,y,94)) continue
+    const citizen=streetResident(w.serial,3+w.lane)
+    const {dir,vertical}=walkingLanes[w.lane]
+    enqueue(x+y,()=>{
+      at(x,y,0,()=>pedestrian(citizen,t,w.waiting?0:w.p*dir*5.4,dir,vertical,w.waiting))
+      streetTarget(citizen,x,y,0,36,77)
+    })
+  }
+}
+
+// A different coat, face and hat for each neighbour, shared with the interview portrait.
+const townCoats=[
+  ['#f9b344','#bc532d','#30617b'],['#7ecaca','#146372','#c23c31'],['#8e98c1','#424d75','#f9c553'],
+  ['#fa9182','#aa3236','#8acbbf'],['#89b88a','#335c51','#e8af46'],['#cca7cb','#64435e','#e08e3c']
+]
+function pedestrian(c,t,stride,dir,vertical,waiting) {
+  const [light,coat,accent]=townCoats[c.look%townCoats.length]
+  const skin=['#ffc396','#da986c','#9e6142','#f4ac7d'][c.tone]
+  const hair=['#553527','#a95027','#3a2a27','#d6ae6a','#88847d'][c.hair]
+  const hat=c.look%4,back=dir<0
+  const swing=waiting?0:Math.sin(stride),bounce=Math.abs(swing)*1.6
+  const bag=c.look%3,cycle=t+c.look
+  ctx.scale(vertical?-dir:dir,1)
+  oval(1,1,15,5.5,'#21314350',null)
+
+  // The supporting foot stays on the projected ground as the raised knee moves forward.
+  for(const side of [-1,1]) {
+    const step=side*swing,dx=step*9
+    const rise=waiting?0:Math.max(0,side*Math.cos(stride))*6
+    const x=side*3.4+dx,y=dir*dx/Math.sqrt(3)-3-rise
+    limb([side*4,-27+bounce,x*.62+rise*.74,-15+rise*.3,x,y-1],side<0?'#36445a':'#48586c',5.9)
+    local(x,y,()=>{
+      coachwork('M-4 -4 Q0 -5 3 -2 Q10 -1 8 2 Q7 4 -4 3Z','#663f2e',ink,1.45)
+      line([-2,1.7,6,1.7],'#b48a68',1)
+    })
+  }
+  local(0,bounce,()=>{
+    limb([4,-42,10,-32,7+9*swing,-25],coat,6)
+    if(c.female&&hat!==1) coachwork('M-8 -35 Q-9 -24 -15 -17 Q-2 -10 14 -16 L9 -37Z',accent,ink,1.5)
+    coachwork('M-12 -22 L-9 -41 Q-8 -49 -2 -49 Q9 -51 10 -41 L12 -23 Q3 -18 -12 -22Z',
+      gradient(-12,-34,12,-32,coat,light,coat),ink,1.55)
+    if(!back) {
+      poly([-5,-47,3,-37,6,-48],'#fff5cd',ink,1)
+      for(const y of [-34,-29,-24]) dot(5,y,1.05,'#ffe096',ink,.55)
+      line([7,-29,10,-31],ink,1)
+    }
+    if(!bag) {
+      line([6,-47,-10,-27],'#77462e',3.3)
+      rect(-16,-32,15,13,'#a3582d',ink,1.3,3)
+      coachwork('M-16 -31 L-1 -31 L-2 -27 Q-8 -22 -16 -27Z','#d59242',ink,1)
+      rect(-10,-28,3,4,'#f5cb6b',ink,.8,1)
+    }
+    coachwork('M-9 -49 Q-2 -51 8 -48 L9 -44 Q0 -42 -10 -45Z',accent,ink,1.2)
+    if(hat===2) coachwork('M-7 -48 Q-12 -42 -18 -45 L-22 -41 Q-10 -38 -6 -45Z',accent,ink,1.1)
+    const wrist=waiting&&bag===1?10:-3-swing*10
+    limb([-7,-42,-11,-33,wrist,-24],light,6)
+    dot(wrist,-23,3.5,skin,ink,1.1)
+    if(bag===1) local(wrist,-19,()=>{
+      ctx.rotate(swing*.14)
+      oval(1,1,4.7,5,null,ink,1.9)
+      rect(-9,0,20,13,gradient(0,0,0,13,'#da9a56','#8e492c'),ink,1.45,2)
+      line([-8,4,9,4],ink,1)
+      for(const x of [-5,6]) rect(x,3,2,3,'#ffde72',ink,.65)
+    })
+    local(0,-57,()=>{
+      ctx.rotate(.045*Math.sin(cycle*2))
+      oval(-2,-1,11,11,hair,ink,1.6)
+      if(c.female) oval(-10,1,5,6,hair,ink,1.3)
+      if(!back) {
+        oval(3,1,9.7,10.6,skin,ink,1.5)
+        oval(12,2,2.7,2.2,skin,ink,1)
+        dot(-5,2,3.4,skin,ink,1)
+        dot(4,4,2.5,'#db725a91',null)
+        oval(8,-.4,1.25,cycle%4.5<.13?.25:2.1,ink,null)
+        line([5,-4,9,-4.8],hair,1.3)
+        if(hat===0) {
+          dot(8,-.1,4.2,'#acdedf66',ink,1.1)
+          line([-4,-2,4,-1],ink,1.2)
+        }
+        line([6,6,9,6.8,11,5.7],ink,1.2)
+        if(!c.female&&hat===1) oval(10,4.4,4.1,1.6,hair,ink,.7)
+      } else {
+        dot(9,2,2.8,skin,ink,1)
+        line([-7,3,-4,6,1,7],'#ffffff61',1.35)
+      }
+      if(hat===2) {
+        coachwork('M-12 -4 Q-12 -16 2 -13 L12 -7 Q6 0 -7 -6 L-8 1Z',hair,ink,1.4)
+        line([-8,-7,0,-10,5,-8],'#fff6be77',1.2)
+      } else if(hat===1) {
+        coachwork('M-10 -7 L-8 -16 L4 -16 L9 -7Z',coat,ink,1.45)
+        rect(-10,-10,19,4,accent,ink,1,1)
+        oval(1,-6,16,3,light,ink,1.55)
+      } else {
+        oval(-1,-9,12,6,accent,ink,1.45)
+        if(hat===3) dot(-2,-15,3.4,light,ink,1.1)
+        else oval(8,-6,8.5,2.1,accent,ink,1)
+        line([-9,-10,-5,-12,1,-12],'#ffffdaaa',1.45)
+      }
+    })
+  })
+}

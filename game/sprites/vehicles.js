@@ -693,9 +693,10 @@ function signalHead(signal,rear,led=false) {
   else signalVisors(1,h,color)
 }
 
+const junctionPosts=[[15.69,18.79,false],[19.31,14.68,false],[15.69,14.68,true],[19.31,18.79,true]]
 function junctionLights(t,enqueue,led=false) {
   if(!inDistrictView(crossroads.x,crossroads.y,350)) return
-  for(const [x,y,vertical] of [[15.69,18.79,false],[19.31,14.68,false],[15.69,14.68,true],[19.31,18.79,true]]) {
+  for(const [x,y,vertical] of junctionPosts) {
     const signal=signalAt(t,vertical)
     const side=vertical?Math.sign(y-crossroads.y):Math.sign(x-crossroads.x)
     const stop=vertical?crossroads.y+side*crossroads.d:crossroads.x+side*crossroads.w
@@ -731,10 +732,12 @@ function traffic(t,period,enqueue,s) {
   junctionLights(t,enqueue,period>=2005)
   const saved=s.network.traffic
   const road=saved?.seconds===t?saved:initialTraffic(t,period>=1980,roadOccupants(s),s.month)
+  pavementScene(t,road,enqueue)
   for(const car of road.cars) {
     const {x,y}=streetBody(car,period>=1980)
     if(!inDistrictView(x,y,112)) continue
     enqueue(depthAt(x,y),()=>at(x,y,0,()=>{
+      streetPassenger(car,x,y,t)
       if(car.lane===2) return car.scooter?electricScooter(car):cyclist(car.p,period)
       if(car.lane===1) ctx.scale(-1,1)
       motor(car.model??streetModel(s.month,car.lane*2),car.lane,car.p*unit/14)

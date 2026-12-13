@@ -149,10 +149,12 @@ function drawTown(s,enqueue,sky) {
     })
     at(...estateChimney(councilPlan),()=>engineSmoke(t,23,59,winter?.72:.3))
     greetTown(t,mayorMood(s).standing,s.mayor?.successor)
-    person(3,2.4+3.1*Math.sin(t*.44),5.88,t,Math.cos(t*.44)>0?1:-1,'walk',t*6.4)
+    const visitor=streetResident(0,9),u=2.4+3.1*Math.sin(t*.44)
+    at(u,5.88,0,()=>pedestrian(visitor,t,u*5.4,Math.cos(t*.44)>0?1:-1,false,false))
     cached('council-lights',-260,67,190,255,townLights)
     if(sky.night) for(const u of [1.73,4.76]) warmLight(u,7.05,2.1,58,sky.night)
     hitBox('mayor',x,y,-2.05,472,535,'Rathaus · '+mayorName(s),'Sympathie · '+(s.mayor?.favor??50)+' / 100')
+    streetTarget(visitor,x-3.25+u,y+1.88,0,36,77)
   }))
 }
 

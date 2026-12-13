@@ -75,6 +75,7 @@ function nextHint(skip=false) {
 function panelAdvice(id,s) {
   switch(id) {
     case 'guide': return goalHelp()
+    case 'street': return actionHelp('askStreet','brand')
     case 'briefing': return tr('Kurzen Bericht anhören, dann direkt handeln oder eine Prämie geben.')
     case 'object': return selected?.type?constructionHelp(selected.type):actionHelp('panel','object')
     case 'worker': return actionHelp('worker')+' '+actionHelp('training')

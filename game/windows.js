@@ -8,7 +8,7 @@ const titles = {
   get press0(){return state.presses[0].name},get press1(){return state.presses[1].name},
   table0:'Packtisch',table1:'Packtisch',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   clients:'Kundenkartei',market:'Markt',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
-  briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
+  street:'Straßenumfrage',briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
 }
 
@@ -525,6 +525,7 @@ function panelText(id,s,win) {
     case 'shipping': return (win?.returnTo?.isConnected?button('← Zurück','stationBack'):'')+shippingPanel(s)
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
+    case 'street': return streetPanel(s,win)
     case 'briefing': return briefingPanel(s)
     case 'constraints': return constraintPanel(s)
     case 'production': return productionPanel(s)
@@ -766,7 +767,7 @@ function panelIcon(id) {
     clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
-    briefing:'crew',help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'
+    street:'crew',briefing:'crew',help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'
   }
   const key=keys[id]||id
   if(key==='plan') return $('#planToggle svg').cloneNode(true)
@@ -825,6 +826,7 @@ function refreshPanel(win) {
   translateTree(content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
+  if(win.interview) streetPortrait(content.querySelector('.speech canvas'),win.interview.person)
   const portraitCanvas=content.querySelector('.machine-head canvas')
   if(portraitCanvas) stationPortrait(portraitCanvas,state,inspectedMachine(state,win))
   if(win.id==='win-safety') {

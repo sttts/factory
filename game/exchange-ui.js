@@ -21,6 +21,7 @@ function volumesPanel(s) {
     row('Eigener Absatz',report.own+' / '+report.total+' Stück')+'<div class="market-split">'+bars+'</div>'+detail+
     '<small>'+dateAt(first)+' – '+dateAt(s.month)+'</small>'+
     paragraph('Absatz nach Stückzahl. Auswärtige Verkäufe sind geschätzt. Interne Transporte zählen nicht.')+
+    streetResult(s,id)+
     group(button('Marktübersicht','boardOpen:'+id),button('Produktkatalog','catalog:'+id),link('Werkskarte','region'))+
     '<div class="volume-list">'+items.map(({i,share})=>button(products[i].name+'<b>'+shareText(share.percent)+'</b>','volumes:'+i,id===i)).join('')+'</div>'
 }

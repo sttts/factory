@@ -22,13 +22,15 @@ function browserLanguage(preferences) {
 
 // Each row pairs the original German text with the six other languages in this fixed order.
 function registerLocale(rows) {
-  const keys=Object.keys(languageNames)
+  const keys=Object.keys(languageNames),labels=[]
   for(const line of rows.trim().split('\n')) {
     if(!line.trim()) continue
     const values=line.split('|').map(v=>v.trim())
     if(values.length!==keys.length||values.some(v=>!v)||messages.has(values[0])) throw Error('Invalid language row: '+line)
     messages.set(values[0],Object.fromEntries(keys.map((key,i)=>[key,values[i]])))
+    labels.push(values[0])
   }
+  return labels
 }
 
 // A message can contain numbered slots for a name, item, quantity or another message.

@@ -1,0 +1,11 @@
+.window.street { width:min(385px, 95vw); }
+.street .speech canvas { width:76px; height:76px; flex:none; background:linear-gradient(155deg,#bfe2dc,#fff1bc); border:2px solid #142d3c; border-radius:50% 50% 13px 13px; }
+.street .speech b span { font-size:.83em; font-weight:normal; }
+.street .speech small { display:block; font-size:.91em; margin:.2em 0; color:#875225; }
+.street-subject { padding:.3em .6em; background:#ead5a3; border-block:1px solid #ae8646; overflow-wrap:anywhere; }
+.street blockquote { margin:.6em 0; padding:.55em .75em; border-left:4px solid #08786d; border-radius:4px 10px 10px 4px; background:#e1f4dd; }
+.street blockquote.no { border-color:#be652f; background:#ffdfbd; }
+.street blockquote p { margin:.25em 0 0; font:italic 1.04em/1.26 Georgia,serif; }
+.street-report { margin:.65em 0; border-top:2px solid #ab8855; padding-top:.45em; }
+.street-report .row { margin:.18em 0; }
+.street-report small { display:block; line-height:1.28; }

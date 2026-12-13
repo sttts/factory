@@ -1,0 +1,116 @@
+"""Meet real moving residents by mouse and touch in the offline build."""
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
+
+
+def check(engine, touch=False):
+    with engine.launch() as browser:
+        viewport = {'width': 390, 'height': 844} if touch else {'width': 1360, 'height': 850}
+        page = browser.new_page(locale='de-DE', viewport=viewport, has_touch=touch)
+        page.set_default_timeout(5500)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(game.as_uri())
+        found_company(page)
+        js = page.evaluate
+        js("""()=>{
+            setSpeed(0)
+            setHints('off')
+            panels.replaceChildren()
+            state=startShift(state.identity)
+            for(let i=0;i<60*7;i++) tick(state,step/secondsPerDay)
+            focusMap(...iso(17.5,16.9,1),1.7,false)
+            render(state)
+            updateUI(true)
+        }""")
+        if '--capture' in sys.argv and not touch:
+            page.screenshot(path='/private/tmp/factory-ped-check.png')
+
+        # Use the actual hit map and keep the mouse down while the car moves out from under it.
+        for mode, route in [('Im Auto', 0), ('Im Auto', 1), ('Mit dem Rad', 2), ('Zu Fuß', 3), ('Mit dem E-Roller', 7)]:
+            x, y, name, teaser = js("""route=>{
+                panels.replaceChildren()
+                if(route===2) for(let i=0;i<60*4;i++) tick(state,step/secondsPerDay)
+                if(route===7) {
+                    state.month=scooterDebut+12
+                    state.time=state.month*MONTH+16.5
+                    state.network.traffic=initialTraffic(motionTime(state),true,[],state.month)
+                }
+                const road=state.network.traffic
+                const nearest=items=>items.sort((a,b)=>Math.abs(a.p-14)-Math.abs(b.p-14))[0]
+                const car=nearest(road.cars.filter(c=>c.lane===(route===7?2:route)&&(route!==7||c.scooter===1)))
+                const walker=nearest(road.walkers.filter(w=>w.lane===route-3))
+                const {x,y}=car?streetBody(car,true):{x:walker.p,y:walkingLanes[walker.lane].fixed}
+                focusMap(...iso(x,y,1),1.55,false)
+                render(state)
+                updateUI(true)
+                const box=world.getBoundingClientRect()
+                for(const h of hits) {
+                    if(h.citizen?.route!==route) continue
+                    const u=h.u+h.w/2,v=h.v+h.h/2
+                    if(mapHit(u,v)?.citizen!==h.citizen) continue
+                    const left=box.left+camera.x+u*camera.scale,top=box.top+camera.y+v*camera.scale
+                    if(left>innerWidth*.22&&left<innerWidth*.72&&top>180&&top<innerHeight-160)
+                        return [left,top,h.citizen.name,h.detail]
+                }
+                throw Error('No visible target on route '+route)
+            }""", route)
+            if touch:
+                page.touchscreen.tap(x, y)
+            else:
+                page.mouse.move(x, y)
+                tip = page.locator('#tip')
+                tip.wait_for(state='visible')
+                assert all(t in tip.inner_text() for t in (name, mode, teaser)), tip.inner_text()
+                page.mouse.down()
+                if route == 0:
+                    js("""()=>{
+                        for(let i=0;i<120;i++) tick(state,step/secondsPerDay)
+                        render(state)
+                        updateUI(true)
+                    }""")
+                page.mouse.up()
+            panel = page.locator('#win-street')
+            panel.wait_for(state='visible')
+            assert name in panel.inner_text() and mode in panel.inner_text(), panel.inner_text()
+            assert panel.locator('.speech p').inner_text() != teaser
+            for question in ('brand', 'goods', 'town', 'brand'):
+                panel.locator(f'[data-action="askStreet:{question}"]').click()
+                assert panel.locator('blockquote p').inner_text()
+            assert js('state.streetPoll.length') == (route + 1 if route < 7 else 5)
+            if route == 3:
+                assert js("meetMayor(state,'donate')")
+                panel.locator('[data-action="askStreet:town"]').click()
+                assert 'Feuerwehr' in panel.locator('blockquote').inner_text()
+                if '--capture' in sys.argv and not touch:
+                    page.mouse.move(150, 200)
+                    page.screenshot(path='/private/tmp/factory-ped-survey.png')
+                panel.locator('[data-action="volumes:0"]').click()
+                assert '1 / 4' in page.locator('#win-volumes .street-report').inner_text()
+
+        # All seven languages have real stories, questions and replies.
+        assert js("""()=>{
+            for(const code of Object.keys(languageNames)) {
+                if(code==='de') continue
+                setLanguage(code)
+                for(const line of [...streetTales.flat(),...Object.values(streetReplies).flat(),...Object.values(streetQuestions).flat()])
+                    if(tr(line)===line) throw Error(code+' '+line)
+            }
+            setLanguage('de')
+            return deserialize(serialize(state)).streetPoll.length===5
+        }""")
+        assert not errors, errors[:2]
+        print(engine.name, 'touch' if touch else 'mouse', 'street interviews and donations OK')
+
+
+with sync_playwright() as pw:
+    engines = [pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]
+    for engine in engines:
+        check(engine)
+        check(engine, touch=True)
