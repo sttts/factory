@@ -411,7 +411,7 @@ function siteLabel(s,p) {
   const name=tr(site.name+' · '+stake+(rivalStatus(p)||status))
   const model=modelFor(s,site.product)
   const output=siteOutput(site)+(model?' · '+modelLabel(model):'')
-  const selected=toolView?.hover===p.id
+  const selected=toolView?.hover===p.id||toolView?.chosen===p.id
   at(a,b,z,()=>{
     ctx.scale(1/scale,1/scale)
     ctx.textAlign='left'
@@ -1211,7 +1211,7 @@ function drawIndustrialLots(s,enqueue,sky) {
       for(const u of [0,1,2,7,8,9]) enqueue(x+y+u+10,()=>at(x+u,y+9.5,0,()=>fencePanel(1,0)))
       enqueue(depth,()=>drawLotSign(s,lot,x,y,yard))
     }
-    if(toolView?.hover===lot.id) neonPlot(x,y,10,10)
+    if(toolView?.hover===lot.id||toolView?.chosen===lot.id) neonPlot(x,y,10,10)
   }
 }
 
@@ -1257,6 +1257,6 @@ function drawLotSign(s,lot,x,y,yard) {
     })
   })
 
-  // Only an auction sign can open the industrial register from the ordinary map.
-  if(byAuction||toolView?.key==='land') hitBox('lot:'+lot.id,x+5,y+5,-3.3,620,427,lot.town,label+' · '+mark(price))
+  // Outside the two registers only contested lots advertise on the ordinary map.
+  if(byAuction||['land','region'].includes(toolView?.key)) hitBox('lot:'+lot.id,x+5,y+5,-3.3,620,427,lot.town,label+' · '+mark(price))
 }

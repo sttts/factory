@@ -421,7 +421,11 @@ function validateDistrict(s,fail) {
       if(!natural(t.from)||!natural(t.to)||!siteOwned(s,t.from)||!siteOwned(s,t.to)||t.from===t.to||seen.has(pair)||
          !natural(t.material)||!products[t.material]||!natural(t.type)||!vehicles[t.type]) fail()
       seen.add(pair)
-      if(list===n.trips) {
+      if(list===n.routes) {
+        if(!validService(t)||t.next!==undefined&&(!natural(t.next)||t.next>s.month+(t.interval||1))||
+           t.missed!==undefined&&!Object.hasOwn(missedTrips,t.missed)) fail()
+      } else {
+        if(t.fee!==undefined&&(!natural(t.fee)||t.fee>vehicles[t.type].cost)) fail()
         if(t.departure!==undefined&&!natural(t.departure)) fail()
         const path=t.returning?itinerary(t.to,t.from):itinerary(t.from,t.to)
         if(t.cost!==undefined&&(!Number.isFinite(t.cost)||t.cost<0)) fail()

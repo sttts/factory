@@ -215,8 +215,9 @@ function directorOrders(s,p,site) {
   let booked=0,express=0
   if(p.open&&(site.product===undefined||site.product===9)) {
     for(const r of s.network.routes) {
-      if(r.from===p.id&&r.material===material) booked+=vehicles[r.type].lot
+      if(r.from===p.id&&r.material===material) booked+=routeCapacity(r)
     }
+    booked+=routeReserve(s,p.id,material)
 
     // Leave scheduled traffic alone. Cover only real orders after counting all incoming stock.
     if(!s.network.routes.some(r=>r.to===0&&r.material===material)) {
@@ -255,11 +256,11 @@ function settleDirector(s,p,site) {
   if(!p.open) return 0
   if(site.product!==undefined&&site.product!==9) return 0
   const {material,express}=directorOrders(s,p,site)
-  let reserve=0
+  let reserve=routeReserve(s,p.id,material)
   for(const r of s.network.routes) {
     if(r.from!==p.id||r.material!==material) continue
     const trip=s.network.trips.find(t=>t.from===p.id&&t.to===r.to&&!t.returning&&t.material===material)
-    reserve+=Math.max(0,vehicles[r.type].lot-(trip?.qty||0))
+    reserve+=Math.max(0,routeCapacity(r)-(trip?.qty||0))
   }
   const qty=Math.min(express,freeStock(s,p.id,material)-reserve)
   if(qty>0) {
@@ -468,7 +469,8 @@ function operatePlant(s,p) {
   book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id),p.id)
   p.net-=charge
   if(!supervision(s,p.id,'production')) directorResult(s,p,'produce',qty,-charge)
-  if(!p.director&&p.wholesale&&!supervision(s,p.id,'sales')&&p.stock[m]>site.lot) sellDepot(s,p.id,m,p.stock[m]-site.lot)
+  const keep=Math.max(site.lot,routeReserve(s,p.id,m))
+  if(!p.director&&p.wholesale&&!supervision(s,p.id,'sales')&&p.stock[m]>keep) sellDepot(s,p.id,m,p.stock[m]-keep)
 }
 
 function freeStock(s,from,m) {
@@ -532,7 +534,7 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate,from)
-  const trip={from,to,material,qty,type,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
+  const trip={from,to,material,qty,type,fee,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
   if(!to) trip.cost=fee+qty*products[material].cost
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)
@@ -620,15 +622,77 @@ function drive(s,t,dt,road) {
   announce(s,siteAt(s,t.to).name+' hat '+t.qty+' × '+products[t.material].material+' erhalten.','info','fleet','freight-in')
 }
 
-function toggleRoute(s,from,to,material,type) {
-  if(from===to||!siteOwned(s,from)||!siteOwned(s,to)||!vehicles[type]||!products[material]) return
+// An old monthly line has no settings. Keep its vehicle, full load and normal turn in the queue.
+const serviceIntervals=[1,2,3],serviceReserves=[0,6,12,24,48],serviceLimits=[6,12,24]
+const missedTrips={busy:'Anschluss verpasst',stock:'Keine freie Ware',space:'Ziellager voll',
+  cash:'Geld fehlt',closed:'Werk nicht erreichbar'}
+function routeCapacity(r) {
+  return Math.min(vehicles[r.type].lot,r.limit??Infinity)
+}
+function routeReserve(s,from,material) {
+  let floor=0
+  for(const r of s.network.routes) {
+    if(r.from===from&&r.material===material) floor=Math.max(floor,r.reserve||0)
+  }
+  return floor
+}
+function validService({interval=1,limit=24,reserve=0,priority=false,auto=false,type}) {
+  return serviceIntervals.includes(interval)&&serviceLimits.includes(limit)&&serviceReserves.includes(reserve)&&
+    typeof priority==='boolean'&&typeof auto==='boolean'&&(!auto||type===1)
+}
+
+// The same quote drives the preview, a one-off dispatch and a scheduled run.
+// A missed pickup never reserves space or debits a fare. Other lines can use the unused capacity.
+function shipmentQuote(s,r) {
+  const {from,to,material}=r
+  if(!siteOwned(s,from)||!siteOwned(s,to)||from===to||!vehicles[r.type]||!products[material]||
+      from&&!plantAt(s,from).open||to&&!plantAt(s,to).open) return {issue:'closed',qty:0}
+  const space=depotSpace(s,to),stock=freeStock(s,from,material)-(r.reserve||0)
+  const qty=Math.max(0,Math.min(routeCapacity(r),space,stock))
+  const type=r.auto&&qty<=vehicles[0].lot?0:r.type
+  const fee=tripPrice(s,type)
+  const busy=s.network.trips.some(t=>t.from===from&&t.to===to)
+  const issue=busy?'busy':stock<=0?'stock':space<=0?'space':s.money<fee?'cash':''
+  return {type,fee,qty,issue}
+}
+function sendShipment(s,r) {
+  const {type,qty,issue}=shipmentQuote(s,r)
+  if(issue) return issue
+  return dispatchTrip(s,r.from,r.to,r.material,type,qty)?'':'busy'
+}
+function runServices(s) {
+  const due=s.network.routes.filter(r=>(r.next??s.month)<=s.month)
+  due.sort((a,b)=>Number(!!b.priority)-Number(!!a.priority))
+  for(const r of due) {
+    r.next=s.month+(r.interval||1)
+    const issue=sendShipment(s,r)
+    if(issue) r.missed=issue
+    else delete r.missed
+  }
+}
+
+// Editing a service updates future departures only. An existing trip always finishes as booked.
+function setService(s,r) {
+  if(s.lost||r.from===r.to||!siteOwned(s,r.from)||!siteOwned(s,r.to)||!vehicles[r.type]||
+      !products[r.material]||!validService(r)) return false
+  const routes=s.network.routes
+  const existing=routes.find(item=>item.from===r.from&&item.to===r.to)
+  if(existing) {
+    if((existing.interval||1)!==(r.interval||1)) existing.next=s.month+(r.interval||1)
+    Object.assign(existing,r)
+  } else {
+    routes.push({...r,next:s.month+(r.interval||1)})
+    const issue=sendShipment(s,r)
+    if(issue&&issue!=='busy') routes.at(-1).missed=issue
+  }
+  return true
+}
+function toggleRoute(s,from,to,material,type,rules={}) {
+  if(s.lost) return
   const routes=s.network.routes
   const i=routes.findIndex(r=>r.from===from&&r.to===to)
   if(i>=0) routes.splice(i,1)
-  else {
-    routes.push({from,to,material,type})
-    dispatchTrip(s,from,to,material,type)
-  }
+  else setService(s,{...rules,from,to,material,type})
 }
 
 // The first 24 units are a Christmas instalment. The entire order is still invoiced once.
@@ -726,10 +790,10 @@ function advanceNetwork(s,dt) {
   if(closing) {
     n.lastMonth=s.month
     for(const p of plants) operatePlant(s,p)
-    for(const r of n.routes) dispatchTrip(s,r.from,r.to,r.material,r.type)
+    runServices(s)
     for(const p of plants) {
       const site=siteFor(p)
-      const reserve=p.owned&&p.director?settleDirector(s,p,site):0
+      const reserve=p.owned&&p.director?settleDirector(s,p,site):site.product===9?routeReserve(s,p.id,10):0
       if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site,reserve)
       settleInvestment(s,p,p.output)
     }

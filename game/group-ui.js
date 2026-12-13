@@ -24,13 +24,7 @@ function groupAction(s,command,arg,win) {
   } else if(command==='supplyRoute') {
     const p=plantAt(s,+arg)
     const route=p?.owned&&groupSupply(s,p)
-    if(route) {
-      fromSite=route.from
-      toSite=route.to
-      shippingMaterial=route.material
-      vehicleIndex=1
-      openPanel('fleet')
-    }
+    if(route) openFreight({...route,type:1})
   } else if(command==='resumeDesk') {
     win.remove()
     const old=win.decisionSource
@@ -48,10 +42,10 @@ function deliveryDates(s,id) {
     return jobs.length?button(jobs.length+' · '+dateAt(jobs[0].due),'panel:order'):'—'
   }
   const trips=s.network.trips.filter(t=>!t.returning&&(t.from===id||t.to===id))
-  const scheduled=s.network.routes.some(t=>t.from===id||t.to===id)
+  const scheduled=s.network.routes.find(t=>t.from===id||t.to===id)
   const lines=trips.map(t=>t.queued?'Wartet auf freien Weg':'≈ '+Math.ceil(deliveryClock(t).left)+' s')
-  if(scheduled) lines.push(dateAt(s.month+1))
-  return lines.length?button(lines.join(' · '),'panel:fleet'):'—'
+  if(scheduled) lines.push(scheduled.missed?missedTrips[scheduled.missed]:dateAt(scheduled.next??s.month+1))
+  return lines.length?button(lines.join(' · '),'editRoute:'+routeKey(trips[0]||scheduled)):'—'
 }
 
 function worksLimit(s,p) {

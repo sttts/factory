@@ -113,6 +113,8 @@ jobs:
           python tests/visits.py
           python tests/signals.py
           python tests/street.py
+          python tests/surroundings.py
+          python tests/routes.py
           python tests/freight.py
           python tests/transport_art.py
           python tests/sound.py

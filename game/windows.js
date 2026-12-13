@@ -188,7 +188,7 @@ function marketPanel(s) {
   const i=marketIndex??s.product, p=products[i]
   const unitPrice=offer(s,i)
   const limit=affordableBlanks(s,i)
-  return group(button('Marktübersicht','boardOpen:'+i),marketPanelLink(s,i))+
+  return group(button('Marktübersicht','boardOpen:'+i),marketPanelLink(s,i),shipmentLink(s,i))+
     group(button('Angebote · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),button('Produktkatalog','catalog:'+i),link('Gleisanschluss','rail'))+
     buyingChoice(s,i)+
     row('Lagerplätze frei',storage(s).free)+row('Einkauf',p.material)+row('Vorrat',s.stock[i]+' Stück')+row('Angebot',s.available[i]+' Stück')+
