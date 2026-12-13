@@ -668,7 +668,7 @@ function signalHead(signal,rear,led=false) {
   line([-11,-20,-11,31],'#879da6',1)
   local(2.25,1.3,()=>{
     ctx.transform(dx/unit,-.5,0,1,0,0)
-    rect(-12,-27,24,54,led?'#282d38':rear?'#405b63':'#ffce70',ink,1.8,4)
+    rect(-12,-27,24,54,led?'#282d38':rear?'#405b63':'#344e56',ink,1.8,4)
     rect(-9.5,-24.5,19,49,rear?'#324950':'#20313a',ink,1.2,3)
     if(rear) {
       for(const y of [-21,21]) for(const x of [-6.5,6.5]) dot(x,y,1.15,'#afc0bb',ink,.65)
@@ -694,54 +694,86 @@ function signalHead(signal,rear,led=false) {
   else signalVisors(1,h,color)
 }
 
-// Stand just outside both pavements. A cantilever carries the signal over the approaching lane.
-const postOffset=pathWidth/2+.24
-const junctionPosts=[[-1,1,false],[1,-1,false],[-1,-1,true],[1,1,true]].map(([sx,sy,vertical])=>{
-  const x=footways.find(path=>path.vertical&&path.side===sx).fixed+sx*postOffset
-  const y=footways.find(path=>!path.vertical&&path.side===sy).fixed+sy*postOffset
-  return [x,y,vertical]
-})
-const roadHeadHeight=3.72
-function roadHeadSite(x,y,vertical) {
-  const {x:cx,y:cy}=crossroads
-  return vertical?[cx+Math.sign(x-cx)*.75,y]:[x,cy+Math.sign(y-cy)*.75]
+// The pole stands clear of both paths. Turn the whole three-way bracket by a quarter
+// turn at each corner. The two shorter heads face people waiting across the road.
+const signalTop=2.58
+function junctionPost(sx,sy) {
+  const offset=pathWidth/2+.24
+  const x=footways.find(path=>path.vertical&&path.side===sx).fixed+sx*offset
+  const y=footways.find(path=>!path.vertical&&path.side===sy).fixed+sy*offset
+  const vertical=sx===sy,side=vertical?sy:sx
+  function mount(walk,axis,dir,radius,shift=0) {
+    const [u,v]=axis?iso(shift,dir*radius):iso(dir*radius,shift)
+    const scale=walk ? .5 : .68,half=(walk?18.7:27)*scale
+    return {walk,vertical:axis,dir,u,v,scale,half}
+  }
+
+  // The return arm bends around the pole. All three sockets are 0.26 tiles from its centre.
+  const heads=[
+    mount(false,vertical,side,.26),
+    mount(true,vertical,-side,.26),
+    mount(true,!vertical,vertical?-sx:-sy,.21,-side*.15)
+  ]
+  return {x,y,vertical,side,heads:heads.sort((a,b)=>a.v-b.v)}
 }
+const junctionPosts=[junctionPost(-1,1),junctionPost(1,-1),junctionPost(-1,-1),junctionPost(1,1)]
+
+function drawSignalHead(head,t,led) {
+  const {walk,vertical,dir,u,v,scale,half}=head
+  const rear=dir<0
+  local(u,v+half,()=>{
+    ctx.scale(vertical?-scale:scale,scale)
+    if(walk) {
+      const green=walkSignal(t,vertical)
+      cached('crossing-head-'+rear+'-'+green,-44,-38,70,72,()=>crossingHead(rear,green),2)
+    } else {
+      const signal=signalAt(t,vertical)
+      cached('signal-'+dir+'-'+signal+'-'+led,-80,-70,116,132,()=>signalHead(signal,rear,led),2)
+    }
+  })
+}
+
+function signalPost(heads,t,led) {
+  const top=-signalTop*unit
+  oval(0,0,10,4,'#18243155',null)
+  oval(0,-2,6,3.3,'#46555c',ink,1.3)
+  line([0,-3,0,top-9],ink,5.6)
+  line([0,-4,0,top-9],'#758689',3.6)
+  line([-1,-5,-1,top-9],'#d3d9ce',1.25)
+  oval(0,top-9,2.4,1.15,'#afc4bb',ink,.8)
+  rect(-4,-15,8,11,'#364551',ink,1,1)
+  line([-3,-12,3,-12],'#ffd464',2)
+  line([-3,-8,3,-8],'#ffd464',2)
+  rect(-4,-43,8,11,'#ffb631',ink,1.35,2)
+  dot(0,-38,1.75,'#ffe7bc',ink,.85)
+
+  // A pair of short curved steel stays meets each housing at its top and bottom.
+  local(0,top,()=>{
+    for(const {u,v,half} of heads) for(const side of [-1,1]) {
+      const h=side<0?0:half*2
+      const d=side*3.2
+      ctx.beginPath()
+      ctx.moveTo(0,h+d)
+      ctx.lineTo(u*.75,h+d+v*.75)
+      ctx.quadraticCurveTo(u,h+d+v,u,h+v-side*2)
+      ctx.strokeStyle=ink
+      ctx.lineWidth=3.25
+      ctx.stroke()
+      ctx.strokeStyle='#78918f'
+      ctx.lineWidth=1.35
+      ctx.stroke()
+    }
+    for(const head of heads) drawSignalHead(head,t,led)
+  })
+}
+
 function junctionLights(t,enqueue,led=false) {
-  if(!inDistrictView(crossroads.x,crossroads.y,480)) return
-  for(const [x,y,vertical] of junctionPosts) {
-    const signal=signalAt(t,vertical)
-    const side=vertical?Math.sign(y-crossroads.y):Math.sign(x-crossroads.x)
+  if(!inDistrictView(crossroads.x,crossroads.y,350)) return
+  for(const {x,y,vertical,side,heads} of junctionPosts) {
     const stop=vertical?crossroads.y+side*crossroads.d:crossroads.x+side*crossroads.w
     if(vertical) tile(side<0?16.1:17.56,stop,.02,1.31,.1,'#fff2ca',null)
     else tile(stop,side<0?16.56:15.1,.02,.1,1.31,'#fff2ca',null)
-
-    // The pole sorts at the kerb. The overhead arm must clear riders on the near side as well.
-    const [a,b]=roadHeadSite(x,y,vertical)
-    const bracket=23,mastHeight=roadHeadHeight+bracket/unit,top=-mastHeight*unit
-    enqueue(x+y,()=>at(x,y,0,()=>{
-      oval(0,0,12,5,'#18243155',null)
-      oval(0,-2,7,3.8,'#46555c',ink,1.4)
-      line([0,-3,0,top],ink,5.5)
-      line([-1,-5,-1,top],'#a2b3ad',2.4)
-      rect(-5,-19,10,15,'#364551',ink,1,2)
-      line([-4,-16,4,-16],'#ffd464',3)
-      line([-4,-10,4,-10],'#ffd464',3)
-      rect(-4,-41,8,11,'#ffb631',ink,1.4,2)
-      dot(0,-36,1.8,'#ffe7bc',ink,.85)
-    }))
-    enqueue(x+y+.01,()=>crossingLight(x,y,t))
-    enqueue(Math.max(x+y,a+b)+.02,()=>at(x,y,mastHeight,()=>{
-      const [u,v]=iso(a-x,b-y)
-      line([0,24,u*.35,v*.35],ink,3.5)
-      line([0,0,u,v],ink,6)
-      line([0,-1,u,v-1],'#9fb5b8',2.6)
-      rect(-4,-4,8,10,'#698590',ink,1.25,2)
-      dot(0,0,1.45,'#d7e3de',ink,.75)
-      local(u,v+bracket,()=>{
-        if(vertical) ctx.scale(-1,1)
-        cached('signal-'+side+'-'+signal+'-'+led,-80,-70,116,132,()=>signalHead(signal,side<0,led),2)
-      })
-    }))
+    enqueue(x+y,()=>at(x,y,0,()=>signalPost(heads,t,led)))
   }
 }
 
