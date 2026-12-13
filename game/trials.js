@@ -4,6 +4,7 @@
 // at the forklift, so a new order, component sale or external delivery cannot reset the counter.
 function measureLine(s) {
   const log=s.lineLog??={loaded:0,days:[]}
+  if(log.hardware) hardwareReadingDay(s,log)
   const last=log.days.at(-1)
   if(last?.product!==s.product) {
     log.days=[]
@@ -31,6 +32,7 @@ function refitResult(s) {
 }
 function validLineLog(s) {
   if(s.lineLog===undefined) return true
+  if(!validHardwareReading(s)) return false
   const {loaded,days,refit}=s.lineLog||{}
   const reading=entry=>Number.isSafeInteger(entry?.loaded)&&entry.loaded>=0&&entry.loaded<=loaded&&
     Number.isInteger(entry.product)&&!!products[entry.product]&&Number.isFinite(entry.time)&&entry.time>=0&&entry.time<=s.time

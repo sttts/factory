@@ -30,7 +30,7 @@ function researchEvidence(s) {
 
 // The ambition belongs to the company's book. Never persist a translated title, quote or window.
 function knownAmbition(key) {
-  return typeof key==='string'&&(['estate','link','series','parallel','third','invention'].includes(key)||Object.hasOwn(careerTitles,key)&&key!=='magnate')
+  return typeof key==='string'&&(['estate','link','series','parallel','third','invention','retrofit'].includes(key)||Object.hasOwn(careerTitles,key)&&key!=='magnate')
 }
 function chooseAmbition(s,key,product=s.product) {
   if(key!=='auto'&&!knownAmbition(key)) return
@@ -232,7 +232,7 @@ function restoreCareer(s,fail) {
   const key=s.ambition,at=s.ambitionAt
   if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
      key==='lead'&&(!natural(at)||!products[at])||key==='series'&&s.runNotes?.paid||
-     lineGoalMet(s,key)||key==='invention'&&s.firstResearch!=null||
+     lineGoalMet(s,key)||key==='retrofit'&&s.firstRetrofit||key==='invention'&&s.firstResearch!=null||
      ['regular','profit','brand','automatic','duo','stake'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
   if(key!=='estate'&&key!=='lead') delete s.ambitionAt
 }

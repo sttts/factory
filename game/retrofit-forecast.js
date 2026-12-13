@@ -1,0 +1,116 @@
+'use strict'
+
+// Parallel packing stations add up. The paired tools must each supply one part per unit.
+function retrofitLimit(capacity) {
+  const [key,rate]=Object.entries(capacity).reduce((a,b)=>a[1]<=b[1]?a:b)
+  return {name:stages[key]?.name||key,units:Math.max(0,Math.round(rate*10)/10)}
+}
+function retrofitEstimate(capacity,stage,current,replacement,other=Infinity) {
+  const next=stage==='pack'?capacity.pack+replacement-current:Math.min(replacement,other)
+  const before=retrofitLimit(capacity).units
+  const {name,units:after}=retrofitLimit({...capacity,[stage]:next})
+  return {before,after,gain:Math.round((after-before)*10)/10,nextBottleneck:name}
+}
+
+// Use signed lots, actual stock and staffed stations. Never turn hypothetical market demand into a sale.
+function retrofitForecast(s,o,q) {
+  const side=o.lineId&&s.lines.find(l=>l.id===o.lineId)
+  const component=departments[o.type]&&partCommitments(s,o.type)
+  const lot=side||s.job
+  const pack=o.type==='bench'
+  const stage=pack?'pack':'feed'
+  const idle=reason=>({before:0,after:0,nextBottleneck:reason})
+  if(q.reason||!lot||lot.internal) return idle(q.reason||'Kein Auftrag')
+  const id=lot.product
+  const remaining=side?side.remaining:lot.qty-s.delivered-s.lift.load-s.packed
+  if(!remaining) return idle('Kein Auftrag')
+  const main=!side&&forecastLine(s,id)
+  const index=main?main.tools.indexOf(o):-1
+  if(!side&&!component&&!pack&&index<0||!side&&pack&&!o.fixture&&!reliefTable(o)) return idle('Kein Auftrag')
+  if(side?side.crew.length<3:[0,1,2,6,7].some(i=>!employee(s,i))) return idle('Personal')
+  const offline=p=>p.removed||p.health<=0||p.service||p.fitting||p.stopped||p.buildUntil>s.time
+  if(side?offline(lineMachine(s,side.id)):main.tools.some(offline)||s.cart.stopped||s.lift.blocked) return idle('Stillstand')
+  const stock=stockForecast(s,id)
+  const supply=stock.qty+incomingSupplies(s,id).filter(t=>t.left<=motionSeconds(MONTH)).reduce((n,t)=>n+t.incoming,0)
+  const {capacity,steps}=problemRates(s,side,side?null:mainCapacity(s))
+  const limits=Object.fromEntries(steps.map(key=>[key,capacity[key]]))
+  limits['Nachfrage']=Math.min(remaining,lot.spot?demandFor(s,id):Infinity)
+  limits['Material fehlt']=Math.max(0,remaining-stock.needed)+supply
+  for(const type of missingParts(s,id,side?.id||0)) {
+    if(type!==o.type&&!s.network.buyParts) limits[departments[type][3]]=partCommitments(s,type).capacity
+  }
+  let current=capacity[stage],other=Infinity,mate
+  if(component) {
+    const worker=s.workers.find(w=>w.serial===o.operator)
+    if(!worker||!component.orders.some(a=>a.lot===lot)) return idle(worker?'Kein Auftrag':'Personal')
+    if(o.stopped||o.status?.startsWith('Fehlt · ')) return idle(o.status||'Stillstand')
+    current=MONTH*departmentRate(s,o,worker)
+    limits['Vorfertigung']=component.capacity
+    limits['Nachfrage']=Math.min(limits['Nachfrage'],component.needed)
+  } else if(!side&&pack) {
+    const fixed=mainTables(s)
+    const weights=fixed.map(table=>tableCapacity(s,table))
+    const helpers=s.objects.filter(t=>reliefTable(t)&&reliefOperator(s,t))
+    const weight=o.fixture?weights[o.fixture-1]:helpers.includes(o)?MONTH*.55*.72*q.rate:0
+    const sum=weights.reduce((a,b)=>a+b,0)+helpers.reduce((n,t)=>n+MONTH*.55*.72*hardwareRate(s,t),0)
+    current=sum?capacity.pack*weight/sum:0
+  } else if(!side&&main.tools[0]!==main.tools[1]) {
+    current=feedCapacity(s,id,o,index)
+    mate=main.tools[1-index]
+    other=feedCapacity(s,id,mate,1-index)
+  }
+  const upgraded=current*q.nextRate/q.rate
+  const result=component?
+    retrofitEstimate(limits,'Vorfertigung',current,component.capacity+upgraded-current):
+    retrofitEstimate(limits,stage,current,upgraded,other)
+  if(mate) {
+    const peer=retrofitQuote(s,mate,true)
+    if(peer&&['ready','funds'].includes(peer.status)) {
+      const both=retrofitEstimate(limits,stage,current,upgraded,other*peer.nextRate/peer.rate)
+      if(both.gain>result.gain) Object.assign(result,{pairPrice:q.price+peer.price,pairGain:both.gain,pairKey:peer.key})
+    }
+  }
+
+  // Existing drives do not change the connected load. Account for lost cycles, upkeep and the next payroll.
+  const margin=lot.estimate?(lot.estimate.income-lot.estimate.cost)/lot.qty:
+    (lot.price??lot.rate)-products[id].cost-partLists[id].reduce((sum,type)=>sum+materialRate(type),0)
+  const lost=Math.max(0,result.before-retrofitLimit({...limits,[stage]:pack?capacity.pack-current:0}).units)
+  const investment=q.price+lost*q.seconds/motionSeconds(MONTH)*Math.max(0,margin)
+  const wear=pack?0:component ? .12 : pressWear(side?.speed||o.speed||1)
+  const savings=wear*(q.wear-q.nextWear)*result.before*SERVICE_COST/100
+  const profit=result.gain*margin+savings
+  const reserve=forecastCash(s).next-q.price
+  return {...result,local:Math.round(current*10)/10,localAfter:Math.round(upgraded*10)/10,
+    reserve,payback:result.gain>0&&margin>0?investment/profit:null,
+    score:profit/investment-(reserve<0?1:0)}
+}
+
+// Freeze the previous thirty daily buckets at purchase. Start counting again only after handover.
+function startHardwareReading(s,o) {
+  if(o.lineId||!activeMachines(s).includes(o)&&!o.fixture&&!reliefTable(o)) return
+  measureLine(s)
+  const log=s.lineLog,first=log.days[0]
+  const before=log.days.length>MONTH?log.loaded-first.loaded:null
+  log.hardware={key:machineKey(o),product:s.product,before}
+}
+function beginHardwareMonth(s,o) {
+  const h=s.lineLog?.hardware
+  if(h?.key!==machineKey(o)||h.changed) return
+  h.loaded=s.lineLog.loaded
+  h.start=s.time
+}
+function hardwareReadingDay(s,log) {
+  const h=log.hardware
+  if(!h||h.changed||h.after!=null) return
+  if(s.product!==h.product) h.changed=true
+  else if(h.start!=null&&s.time>=h.start+MONTH) h.after=log.loaded-h.loaded
+}
+function validHardwareReading(s) {
+  const h=s.lineLog?.hardware
+  if(h===undefined) return true
+  const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=s.lineLog.loaded
+  return !!h&&typeof h.key==='string'&&/^[af][1-9]\d*$/.test(h.key)&&Number.isInteger(h.product)&&!!products[h.product]&&
+    (h.before===null||count(h.before))&&(h.changed===undefined||h.changed===true)&&
+    (h.start===undefined?h.loaded===undefined&&h.after===undefined:
+      Number.isFinite(h.start)&&h.start>=0&&h.start<=s.time&&count(h.loaded)&&(h.after===undefined||count(h.after)))
+}

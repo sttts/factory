@@ -27,10 +27,16 @@ function forecastLine(s,id) {
 }
 
 // Share the transport cycle and press speeds between quotations and the shop floor.
+function feedCapacity(s,id,p,i,forecast=false) {
+  return MONTH*pressAdvance(s,p,!i,1,forecast)*cycleTime(s.product)/cycleTime(id)
+}
+function tableCapacity(s,o,forecast=false) {
+  const skill=packingSkill(employee(s,o.fixture+2))
+  return MONTH*.72*skill*hardwareRate(s,o,forecast)*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
+}
 function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
-  const press=Math.min(...line.tools.map((p,i)=>pressAdvance(s,p,!i,1,forecast)*cycleTime(s.product)/cycleTime(id)))
-  const packers=mainTables(s).reduce((sum,o,i)=>sum+packingSkill(employee(s,i+3))*hardwareRate(s,o,forecast),0)
-  const pack=.72*packers*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
+  const feed=Math.min(...line.tools.map((p,i)=>feedCapacity(s,id,p,i,forecast)))
+  const pack=mainTables(s).reduce((sum,o)=>sum+tableCapacity(s,o,forecast),0)
   const pickup=line.installed&&finishSpots(s,line.installed)[2]
   const stops=pickup?[pickup,deliveryPoint(s)]:[...cartStops(s),deliveryPoint(s)]
   let path=0
@@ -41,7 +47,7 @@ function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
   const trip=path/(1.94*(s.travel||1)*secondsPerDay)
   const load=9/(s.liftSpeed||1)/secondsPerDay
   const cart=6/(trip+6*.9)
-  return {feed:press*MONTH,cart:cart*MONTH,pack:pack*MONTH,lift:6*MONTH/load,load}
+  return {feed,cart:cart*MONTH,pack,lift:6*MONTH/load,load}
 }
 
 // Extra lines sell independent lots. They cannot work off the main queue.

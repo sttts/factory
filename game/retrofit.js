@@ -68,7 +68,7 @@ const retrofitOwners=new WeakMap()
 let retrofitOwnerId=0
 function retrofitToken(s,key,part) {
   if(!retrofitOwners.has(s)) retrofitOwners.set(s,++retrofitOwnerId)
-  return [key,retrofitOwners.get(s),part.id,part.price,part.rate,part.seconds].join('-')
+  return [key,retrofitOwners.get(s),part.id,part.price,part.rate,part.wear,part.seconds].join('-')
 }
 function retrofitIssue(s,o) {
   if(s.lost||o.removed||o.assetId===undefined&&o.fixture===undefined) return 'Nicht verfügbar'
@@ -96,7 +96,7 @@ function retrofitQuote(s,o,quick=false) {
   Object.assign(q,{status,tech,requirements:target.requirements,missing,reason,next:target.part,
     price:target.price,seconds:target.seconds,nextRate:target.rate,nextWear:target.wear,
     remaining:o.fitting?.remaining,token:retrofitToken(s,key,target)})
-  if(!quick&&typeof retrofitForecast==='function') Object.assign(q,retrofitForecast(s,o,q))
+  if(!quick&&q.status!=='working') Object.assign(q,retrofitForecast(s,o,q))
   return q
 }
 
@@ -119,6 +119,7 @@ function orderRetrofit(s,token) {
   // Keep the paid quote, including the duration, independent of later market changes.
   o.fitting={key:q.key,stage:q.stage+1,id:retrofitPath(s,o)[q.stage].id,price:q.price,
     duration:q.seconds,remaining:q.seconds,start:s.time}
+  startHardwareReading(s,o)
   ;(s.fittingKeys??=[]).push(q.key)
   s.assetValue+=q.price
   book(s,-q.price,q.next,'capital',equipmentPoint(o))
@@ -143,6 +144,7 @@ function advanceRetrofits(s,seconds) {
     const path=retrofitPath(s,o),part=path[work.stage-1],previous=path[work.stage-2]
     o.retrofit={stage:work.stage,id:work.id,cost:retrofitValue(o),months:[...(o.retrofit?.months||[]),s.month]}
     delete o.fitting
+    beginHardwareMonth(s,o)
     keys.splice(i,1)
     if(!keys.length) delete s.fittingKeys
     invalidateRetrofit(s)
@@ -164,6 +166,8 @@ function advanceRetrofits(s,seconds) {
 // Old saves have no hardware records. Reject impossible purchases before they can debit or grant any effect.
 function validateRetrofits(s,fail) {
   const keys=new Set()
+  if(s.fittings.some(o=>o.assetId!==undefined)||s.presses.some(o=>o.fixture!==undefined)||
+    s.objects.some(o=>o.fixture!==undefined)) fail()
   for(const o of [...s.presses,...s.fittings,...s.objects]) {
     const {retrofit:r,fitting:f}=o
     if(r===undefined&&f===undefined) continue
@@ -191,5 +195,6 @@ function validateRetrofits(s,fail) {
   const first=s.firstRetrofit
   if(first!==undefined&&(!Number.isSafeInteger(first?.month)||first.month<0||first.month>s.month||
     typeof first.key!=='string'||!/^([af])[1-9]\d*$/.test(first.key)||
-    !Object.values(retrofitSeries).some(path=>path.slice(1).some(p=>p.id===first.part)))) fail()
+    (first.key.startsWith('a')?Number(first.key.slice(1))>s.assetSerial:!mainTables(s).some(t=>machineKey(t)===first.key))||
+    !Object.values(retrofitSeries).some(path=>path[1].id===first.part))) fail()
 }

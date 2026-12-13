@@ -126,3 +126,65 @@ test('reject corrupt, duplicated or incompatible paid installations',()=>{
   `)
   assert.deepEqual([...result],Array(7).fill(true))
 })
+
+test('a pair is limited by the slower tool, then by packing, even after both motors are bought',()=>{
+  const results=model(`
+    const capacity={feed:100,pack:108,lift:180}
+    const one=retrofitEstimate(capacity,'feed',100,115,100)
+    const both=retrofitEstimate(capacity,'feed',100,115,115)
+    const s=startShift()
+    grantTechnology(s,1)
+    s.stock[0]=114
+    const [a,b]=s.presses
+    const cart=retrofitQuote(s,b)
+    a.speed=b.speed=.5
+    const text=serialize(s)
+    const q=retrofitQuote(s,b)
+    if(serialize(s)!==text) throw Error('A quotation touched the company')
+    orderRetrofit(s,q.token)
+    advanceRetrofits(s,q.seconds)
+    const actual=Math.round(mainCapacity(s).feed*10)/10
+    s.posts[2]=null
+    const vacancy=retrofitQuote(s,a)
+    s.posts[2]=2
+    s.stock[0]=0
+    s.purchase=null
+    const empty=retrofitQuote(s,a)
+    ;[one.after,both.after,both.nextBottleneck,cart.gain,cart.payback,cart.nextBottleneck,
+      q.pairPrice,q.pairGain>q.gain,q.payback>0,q.after===actual,vacancy.gain,empty.gain]
+  `)
+  assert.deepEqual([...results],[100,108,'Packtisch',0,null,'Teilewagen',48,true,true,true,0,0])
+})
+
+test('only handover fulfils the optional workshop goal and a thirty-day reading never creates a receipt',()=>{
+  const results=model(`
+    let s=startShift()
+    s.month=releaseMonth(standardYear(1))
+    s.time=s.month*MONTH
+    adoptStandards(s)
+    chooseAmbition(s,'retrofit')
+    for(let i=0;i<=30;i++) {
+      s.time=s.month*MONTH+i
+      measureLine(s)
+      if(i<30) s.lineLog.loaded++
+    }
+    s.month++
+    orderRetrofit(s,retrofitQuote(s,s.presses[0]).token)
+    s=deserialize(serialize(s))
+    const pin=s.ambition
+    const money=s.money
+    advanceRetrofits(s,6)
+    const h=s.lineLog.hardware
+    s.time+=29
+    s.lineLog.loaded+=18
+    measureLine(s)
+    if(h.after!=null) throw Error('Too early')
+    s.time++
+    measureLine(s)
+    s.lineLog.loaded+=4
+    s.time++
+    measureLine(s)
+    ;[pin,s.ambition,s.firstRetrofit.part,s.firstResearch==null,productiveLines(s),money===s.money,h.before,h.after]
+  `)
+  assert.deepEqual([...results],['retrofit',undefined,'drive',true,0,true,30,18])
+})

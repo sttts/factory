@@ -164,6 +164,7 @@ function careerOptions(s) {
     add('estate',Math.max(0,Math.floor(100*wealth(s)/target))+' %',{title:'Anwesen',stage,target})
   }
   lead()
+  if(!s.firstRetrofit) add('retrofit','0 / 1',{title:'Erste Aufrüstung'})
   return goals
 }
 
@@ -246,6 +247,12 @@ function duoAdvice(s,goal,card) {
 function careerAdvice(s,goal,card) {
   const {key,title,score}=goal
   const compare=button('Angebote vergleichen','followGoal:compare')
+  if(key==='retrofit') {
+    const best=rankedMachines(s)[0]?.q
+    return card('machines',title,'Wähle eine Maschine. Erst der fertige Einbau zählt.',
+      [best?button(best.name,'inspectRetrofit:'+best.key):'',link('Maschinen aufrüsten','labMachines')],
+      best?row(best.next,mark(best.price)+' · '+best.seconds+' s'):'')
+  }
   if(key==='duo') return duoAdvice(s,goal,card)
   if(key==='parallel'||key==='third') return parallelAdvice(s,goal,card)
   if(key==='invention') {

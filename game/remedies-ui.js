@@ -57,8 +57,10 @@ function remedyPanel(s,cause) {
     return paragraph('Ohne neue Abgase sinkt die Belastung jeden Monat um 30 Prozentpunkte.')
   const offers=remedyOffers(s,cause)
   const advice=problemAdvice(s,cause,offers[0]?.key)
-  if(!offers.length) return advice
+  const hardware=retrofitRemedy(s,cause)
+  if(!offers.length&&!hardware) return advice
   const cards=offers.map((o,i)=>remedyCard(s,cause,o,i===0))
+  if(hardware) cards.push(hardware)
   cards.splice(1,0,advice)
   return '<section class="fix-options">'+cards.join('')+'</section>'
 }
