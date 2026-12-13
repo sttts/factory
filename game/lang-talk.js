@@ -515,12 +515,12 @@ Das sollten die öfter machen.|They should do that more often.|Ils devraient fai
 
 // A works dinner often outlives the food. The sequel starts when the local paper arrives.
 shopScene('thinSoup',`
-Hast du noch was Warmes gekriegt?|Did you get a hot meal?|Tu as pu manger chaud ?|Hai trovato qualcosa di caldo?|¿Te quedó algo caliente?|温かいもの食べられた？|吃上热饭了吗？
-Gerade noch. Gustav hat mir einen Teller aufgehoben.|Just. Gus saved me a plate.|De justesse. Gustave m’a gardé une assiette.|Appena in tempo. Gustavo mi ha tenuto un piatto.|Por poco. Gustavo me guardó un plato.|ぎりぎり。グスタフが一皿取ってくれた。|差一点没赶上。古斯塔夫给我留了一份。
-Wir standen noch am Tor. Der Wagen war zu spät.|We were still at the gate. The truck was late.|On était encore au portail. Le camion avait du retard.|Eravamo ancora al cancello. Il camion era in ritardo.|Seguíamos en la puerta. El camión se retrasó.|まだ門にいたよ。トラックが遅れてね。|我们还在门口，车来晚了。
-Sag mir das nächste Mal Bescheid.|Let me know next time.|Préviens-moi la prochaine fois.|Avvisami la prossima volta.|Avísame la próxima vez.|次は声かけて。|下次跟我说一声。
-Du kannst doch nicht für die ganze Schicht anstehen.|You can’t queue for the whole shift.|Tu ne peux pas faire la queue pour toute l’équipe.|Non puoi fare la fila per tutto il turno.|No puedes hacer cola por todo el turno.|全員分並ぶわけにもいかないだろ。|你总不能替整个班排队吧。
-Nein. Aber ich kann mal mit Gustav reden.|No. But I can talk to Gus.|Non. Mais je peux en parler à Gustave.|No. Però posso parlarne con Gustavo.|No. Pero puedo hablar con Gustavo.|うん。でもグスタフに相談できるよ。|是不行，不过我可以跟古斯塔夫商量。
+Die Suppe ist heute dünn.|The soup's thin today.|La soupe est claire aujourd’hui.|Brodo leggero, oggi.|La sopa está aguada hoy.|今日のスープ、薄いね。|今天汤好稀。
+Dafür gibt es Nachschlag.|But we can have seconds.|On peut se resservir.|Però si può fare il bis.|Pero se puede repetir.|でもおかわりできるよ。|可以续碗嘛。
+Wie oft?|How many?|Combien de fois ?|Quante volte?|¿Cuántas veces?|何杯まで？|能续几次？
+Bis einer den Boden sieht.|Until someone sees the bottom.|Jusqu’à ce qu’on voie le fond.|Finché si vede il fondo.|Hasta que se vea el fondo.|誰かが底を見るまで。|直到有人看见碗底。
+Den sehe ich jetzt schon.|I can see it already.|Je le vois déjà.|Lo vedo già.|Ya lo veo.|もう見えるけど。|我已经看见了。
+Dann nehm ich noch ein Brot.|I’ll have more bread, then.|Alors je reprends du pain.|Allora prendo altro pane.|Entonces cojo más pan.|じゃ、パンをもう一つ。|那我再拿块面包。
 `)
 
 shopScene('eggs',`
@@ -554,7 +554,7 @@ Ja. Den hab ich geschrieben.|Yes. I wrote it.|Oui. C’est moi qui l’ai écrit
 Du hättest doch mit dem Meister reden können.|You could have talked to the foreman.|Tu aurais pu en parler au chef.|Potevi parlarne col caporeparto.|Podías haber hablado con el encargado.|職長に話せばよかったのに。|你可以直接跟工头说啊。
 Hab ich. Zweimal.|I did. Twice.|Je l’ai fait. Deux fois.|L’ho fatto. Due volte.|Lo hice. Dos veces.|話したよ。二回。|说过了。两次。
 Und jetzt?|And now?|Et maintenant ?|E adesso?|¿Y ahora?|それで今は？|那现在呢？
-Heute früh wollte er wissen, wann wir Pause machen.|This morning he asked when we take our break.|Ce matin, il m’a demandé à quelle heure on part en pause.|Stamattina mi ha chiesto quando facciamo pausa.|Esta mañana me preguntó cuándo descansamos.|今朝、休憩は何時かって聞かれた。|今天早上他倒来问我们几点休息了。
+Heute hat er gefragt, ob ich lieber Roggenbrot mag.|Today he asked if I prefer rye bread.|Aujourd’hui il m’a demandé si je préférais le pain de seigle.|Oggi mi ha chiesto se preferisco il pane di segale.|Hoy me ha preguntado si prefiero pan de centeno.|今朝はライ麦パンの方が好きかって聞かれたよ。|今天他问我是不是更喜欢黑麦面包。
 `)
 
 shopScene('yolk',`
@@ -598,4 +598,31 @@ Bis sie sich einig sind, ja.|Until they agree, yes.|Oui, le temps qu’ils se me
 Weißt du, wo die heute verhandeln?|Know where they’re meeting today?|Tu sais où ils négocient ?|Sai dove trattano oggi?|¿Sabes dónde negocian hoy?|今日の交渉場所、知ってる？|知道他们今天在哪儿谈吗？
 Wo denn?|Where?|Où ça ?|Dove?|¿Dónde?|どこ？|哪儿？
 Beim Mittagessen. Auf Firmenkosten.|Over lunch. On the company.|Au restaurant. Aux frais de la boîte.|A pranzo. Paga la ditta.|En el almuerzo. Paga la empresa.|昼食会。会社持ち。|饭桌上。公司报销。
+`)
+
+shopScene('coldPlate',`
+Ich hab den Teller von der Rampe zurückgebracht.|I took the plate back from the dock.|J’ai rapporté l’assiette du quai.|Ho riportato il piatto della banchina.|Devolví el plato del muelle.|荷受けの皿を返してきた。|我把收货台的盘子还回去了。
+Schon fertig gegessen?|Finished already?|Déjà fini ?|Già finito?|¿Ya se lo han comido?|もう食べたの？|吃完啦？
+Die Küche war zu. Der Laster kam zu spät.|Kitchen shut. The truck ran late.|Cuisine fermée. Le camion était en retard.|Cucina chiusa. Il camion era in ritardo.|Cerró la cocina. El camión se retrasó.|厨房が閉まってた。トラックが遅れてね。|厨房关门了。货车晚点。
+Dann holen wir das nächste Mal zwei Teller.|Next time we’ll get two plates.|On prendra deux assiettes la prochaine fois.|La prossima volta prendiamo due piatti.|La próxima vez pedimos dos platos.|次は二皿もらっておこう。|那下回领两份。
+Darfst du nicht. Pro Kopf einer.|Can’t. One per head.|Interdit. Une par tête.|Vietato. Uno a testa.|No dejan. Uno por cabeza.|だめ。一人一皿だって。|不许。每人一份。
+Dann löst das Lager ab. Ich schreib das der Zeitung.|Then the warehouse can cover the dock. I’ll write to the paper.|Alors le magasin prendra la relève. J’écris au journal.|Allora il magazzino darà il cambio. Scrivo al giornale.|Que cubra el turno el almacén. Escribiré al periódico.|じゃあ倉庫から交代を出そう。新聞に投書するよ。|那让仓库来替班。我给报社写信。
+`)
+
+shopScene('gateLetter',`
+Dein Leserbrief hängt am Brett.|Your letter’s on the noticeboard.|Ta lettre est affichée.|La tua lettera è in bacheca.|Tu carta está en el tablón.|君の投書、掲示板にあるよ。|你的读者来信上了公告栏。
+Hat ihn die Küche gelesen?|Did the kitchen read it?|La cuisine l’a lue ?|In cucina l’hanno letta?|¿La han leído en cocina?|厨房の人は読んだ？|食堂看了吗？
+Sie hat die Öffnungszeiten druntergeschrieben.|They wrote the opening hours underneath.|Elle a écrit les horaires dessous.|Sotto hanno scritto gli orari.|Han puesto los horarios debajo.|下に営業時間を書き込んでた。|在下面添了营业时间。
+Die kennt der Laster schon.|The truck knows those already.|Le camion les connaît déjà.|Il camion li conosce già.|El camión ya se los sabe.|トラックも知ってるよ、それ。|这连货车都知道了。
+Wir müssen zu verschiedenen Zeiten Pause machen.|We need staggered breaks.|Il faut décaler nos pauses.|Dobbiamo sfalsare le pause.|Hay que escalonar las pausas.|休憩をずらさないとね。|咱们得错开休息。
+Das sag ich der Direktion. Diesmal mündlich.|I’ll tell the boss. In person this time.|Je le dirai à la direction. De vive voix, cette fois.|Lo dico in direzione. Stavolta a voce.|Se lo diré a dirección. Esta vez de viva voz.|今度は直接、社長に言おう。|这次我亲口跟老板说。
+`)
+
+shopScene('plateSaved',`
+Weißt du noch, der leere Teller?|Remember that empty plate?|Tu te souviens de l’assiette vide ?|Ricordi il piatto vuoto?|¿Recuerdas el plato vacío?|空のお皿、覚えてる？|还记得那个空盘子吗？
+Seit dem neuen Pausenplan löst ihr euch ab, oder?|You covered for each other on the new break rota, right?|Avec les nouvelles pauses, vous vous relayez, non ?|Con le pause nuove vi date il cambio, vero?|Con las nuevas pausas os releváis, ¿verdad?|新しい休憩表で交代できたんだね？|换了休息表，能轮班了吧？
+Genau. Jetzt kann die Rampe zum Essen.|Yes. Now the dock crew can get lunch.|Oui. Le quai peut aller manger.|Sì. Alla banchina possono andare a mangiare.|Sí. Ya pueden comer los del muelle.|うん。荷受けも食事に行ける。|嗯。收货的人能去吃饭了。
+Und ich hatte schon den nächsten Brief fertig.|And I’d drafted my next letter.|Et j’avais déjà rédigé ma deuxième lettre.|E io avevo già pronta la seconda lettera.|Y yo con la segunda carta lista.|次の投書も用意したのに。|亏我把第二封信都写好了。
+Lass den Umschlag da. Wir schreiben Danke drauf.|Keep the envelope. We’ll write thank you on it.|Garde l’enveloppe. On écrira merci dessus.|Tieni la busta. Ci scriviamo grazie.|Guarda el sobre. Escribiremos gracias.|封筒は残して。お礼を書こう。|信封留着。写声谢谢。
+Mit beiden Namen.|Both our names this time.|On signe à deux.|Con tutte e due le firme.|Con las dos firmas.|二人の名前でね。|咱俩一起署名。
 `)

@@ -442,6 +442,18 @@ function shiftPanel(s) {
     group(button(s.talks?'Pausen versetzen':'Gemeinsame Pause','talks'),button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
     row('Stimmung',s.mood+' %')+meter(s.mood)+link('Werkskantine','canteen')+paragraph('Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.')
 }
+function applicationRecord(w) {
+  if(!w.application) return ''
+  const {job,story}=w.application
+  const answers=(w.interview?.asked||[]).map(key=>'<b>'+asides[key]+'</b>'+paragraph(asides[key+story]))
+  return '<details data-fold="letter-'+w.serial+'"><summary>'+asides.record+' · '+job+'</summary>'+
+    applicationNote(w)+paragraph(application(w))+answers.join('')+'</details>'
+}
+
+function applicationNote(w) {
+  return w.application?'<br><small>'+asides.earlierTrade+' · '+previousTrades[w.application.story]+'</small>':''
+}
+
 function mailPanel(s) {
   const seen=new Set()
   return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+
@@ -455,7 +467,7 @@ function mailPanel(s) {
       const more='Ich komme aus der Abteilung '+w.job+'. '+['Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.','Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.','Ein trockener Platz im Hof genügt mir als Pausenraum.','Mein Zeugnis ist alphabetisch sortiert.','Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.'][w.trait]
       const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
       seen.add(body)
-      return '<div class="letter">'+personnelFace(w)+'<b>'+w.name+'</b> · '+w.job+'<br>'+traits[w.trait]+' · Erfahrung '+w.ability+'/5'+paragraph(body)+
+      return '<div class="letter">'+personnelFace(w)+'<b>'+w.name+'</b> · '+w.job+'<br>'+traits[w.trait]+' · Erfahrung '+w.ability+'/5'+applicationNote(w)+paragraph(body)+
         row('Grundlohn pro Monat',unitMark(w.wage))+
         interviewPanel(w)+
         group(button('Einstellen','hire:'+i,s.workers.length>=staffLimit(s)),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
@@ -465,7 +477,7 @@ function workerPanel(s) {
   const w=s.workers.find(a=>a.serial===personSerial)
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
   return '<div class="letter dossier">'+personnelFace(w)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
-    paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+'</div>'+
+    paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+applicationRecord(w)+'</div>'+
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
     (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):

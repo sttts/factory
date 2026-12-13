@@ -186,10 +186,14 @@ function validateState(s,fail) {
   if(s.jobAds!==undefined&&(!Array.isArray(s.jobAds)||!s.jobAds.every(job=>jobs.includes(job))||
      new Set(s.jobAds).size!==s.jobAds.length)) fail()
   const validStory=id=>Number.isInteger(id)&&id>=0&&id<interviewCount
-  if(s.interviews!==undefined&&(!Array.isArray(s.interviews)||s.interviews.length>=interviewCount||
-     !s.interviews.every(validStory)||new Set(s.interviews).size!==s.interviews.length)) fail()
+  for(const history of [s.interviews,s.letterHistory]) {
+    if(history!==undefined&&(!Array.isArray(history)||history.length>=interviewCount||
+       !history.every(validStory)||new Set(history).size!==history.length)) fail()
+  }
   for(const w of [...s.workers,...s.applicants]) {
-    const q=w.interview
+    const q=w.interview,letter=w.application
+    if(letter!==undefined&&(!validStory(letter?.story)||!jobs.includes(letter.job)||
+       q&&letter.story!==q.story)) fail()
     if(q!==undefined&&(!validStory(q?.story)||!Array.isArray(q.asked)||!q.asked.length||q.asked.length>2||
        new Set(q.asked).size!==q.asked.length||
        !q.asked.every(key=>key==='how'||key==='why'))) fail()
@@ -248,6 +252,17 @@ function validateState(s,fail) {
   if(s.advisorMonth!==undefined&&!pastMonth(s.advisorMonth)) fail()
   if(s.dinner!==undefined&&(!pastMonth(s.dinner?.month)||!Number.isInteger(s.dinner.tier)||!staffDinners[s.dinner.tier])) fail()
   if(s.dinner?.serving!==undefined&&![0,1,2,3].includes(s.dinner.serving)) fail()
+  if(s.purchase?.lunchDue!==undefined&&!Number.isFinite(s.purchase.lunchDue)) fail()
+  if(s.missedMeal!==undefined) {
+    const m=s.missedMeal
+    const serial=n=>Number.isSafeInteger(n)&&n>=0&&n<s.serial
+    if(!pastMonth(m?.month)||!serial(m.receiver)||
+        m.resolved!==undefined&&!pastMonth(m.resolved)||
+        m.speakers!==undefined&&(!Array.isArray(m.speakers)||m.speakers.length!==2||
+          !m.speakers.every(serial)||m.speakers[0]===m.speakers[1]||!pastMonth(m.reported))||
+        m.reported!==undefined&&!m.speakers||
+        [m.read,m.thanked].some(flag=>flag!==undefined&&flag!==true)) fail()
+  }
   validateBoard(s,fail)
   validateMayor(s,fail)
   validateRail(s,fail)

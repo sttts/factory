@@ -250,7 +250,7 @@ function executeProposal(s,q,once=false) {
     case 'buffer':unit.target=qty;break
     case 'sort':s.orderQueue.unshift(...s.orderQueue.splice(q.at,1));break
     case 'pace':s.productionMode='rope';break
-    case 'stagger':s.talks=false;break
+    case 'stagger':sharedBreaks(s,false);break
     case 'hours':s.hours=qty;break
     case 'service':
       if(serviceIssue(s,s.presses[q.at])) return false

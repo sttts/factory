@@ -87,6 +87,11 @@ function atWork(w,activity) {
 function receiveBlanks(s,p) {
   const receiver=employee(s,8)
   if(s.receipt||s.incident||s.strike||!atWork(receiver,'receive')) return false
+  // Only a delayed truck costs the receiving shift its meal. A slow walk to a punctual truck doesn't.
+  if(s.talks&&s.dinner?.month===s.month&&Number.isFinite(p.lunchDue)&&p.arrives>p.lunchDue+.25&&
+      (!s.missedMeal||s.month-s.missedMeal.month>=12)) {
+    s.missedMeal={receiver:receiver.serial,month:s.month}
+  }
   valueDelivery(s,p)
   s.stock[p.product]+=p.qty
 

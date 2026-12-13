@@ -117,6 +117,7 @@ function labourMonth(s) {
     announce(s,'Neue Bewerbung · '+s.jobAds.join(', '),'info','hire','applicants')
     delete s.jobAds
   }
+  signApplications(s)
   const pact=activePact(s)
   const smokers=s.workers.filter(w=>w.trait===2).length
   const discomfort=s.smoking==='Verbot'?smokers*36/Math.max(1,s.workers.length):0

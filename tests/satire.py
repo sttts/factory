@@ -90,6 +90,27 @@ def run(engine):
           return r.top>=p.top-1 && r.bottom<=p.bottom+1
         }""")
 
+        # A late delivery has specific witnesses, a letter and an actionable follow-up.
+        js("""panels.replaceChildren();state=startShift(state.identity);serveDinner(state,0);
+              state.purchase.arrives+=1
+              for(let i=0;i<60*20;i++) tick(state)
+              listen(state.conversations[0].id);updateUI(true)""")
+        assert 'Laster kam zu spät' in page.locator('#win-chats').inner_text()
+        capture('late-lunch')
+        js("""panels.replaceChildren();state.time=MONTH;monthEnd(state);state=deserialize(serialize(state));
+              listen(recordTalk(state,employee(state,6),employee(state,5),state.time+10,'door').id);updateUI(true)""")
+        click('chats', 'staffLetter:1')
+        assert 'Der Lkw hatte Verspätung' in page.locator('#win-paper').inner_text()
+        capture('gate-letter')
+        js("panels.replaceChildren();personIndex=5;openPanel('worker')")
+        click('worker', 'interview:work')
+        click('worker', 'panel:shift')
+        click('shift', 'talks')
+        js("panels.replaceChildren();openPanel('worker')")
+        click('worker', 'interview:work')
+        assert 'Teller kommt warm' in page.locator('#win-worker').inner_text()
+        capture('warm-plate')
+
         # Inspect the compact layout and the actual translated DOM, including a past newspaper.
         page.set_viewport_size({'width': 390, 'height': 844})
         js("panels.replaceChildren();state=startShift(state.identity);setSpeed(0)")
@@ -109,6 +130,24 @@ def run(engine):
                     assert js("document.getElementById('win-canteen').innerText.includes(tr(asides.dish2))"), lang
                     if lang == 'ja':
                         capture('mobile')
+        # A signed letter follows the new hire to the personnel file, including the answers actually heard.
+        js("panels.replaceChildren();openPanel('hire')")
+        serial = js('state.applicants[0].serial')
+        click('hire', f'askApplicant:{serial}:how')
+        click('hire', 'hire:0')
+        js(f'panels.replaceChildren();state=deserialize(serialize(state));personIndex=state.workers.findIndex(w=>w.serial==={serial})')
+        for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
+            js(f"panels.replaceChildren();setLanguage('{lang}');openPanel('worker');updateUI(true)")
+            dossier = page.locator('#win-worker .dossier')
+            dossier.locator('summary').click()
+            assert dossier.evaluate("""el=>{
+              const w=state.workers.find(a=>a.serial===personSerial)
+              const id=w.application.story
+              return [w.name,asides.record,asides['letter'+id],asides['how'+id]].every(t=>el.innerText.includes(tr(t))) &&
+                !el.innerText.includes(tr(asides['why'+id])) && el.scrollWidth<=el.clientWidth+1
+            }"""), lang
+            if lang == 'de':
+                capture('dossier')
         assert not errors, errors
         print(engine.name, 'interviews, advice, staff dinner, compact layout and language switches OK')
 
