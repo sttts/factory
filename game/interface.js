@@ -365,6 +365,8 @@ function act(win,action) {
       automaticPaper=!automaticPaper
       try {localStorage.setItem('factory-paper-auto',automaticPaper?'on':'off')} catch { /* Session only. */ }
       break
+    case 'researchGoal': setResearchGoal(s,n); break
+    case 'clearResearchGoal': setResearchGoal(s); break
     case 'research': learn(s,n); break
     case 'bankPage': case 'loanTerm': case 'reviewLoan': case 'increaseLoan':
     case 'fixed': case 'variable': case 'pay': case 'refinance': case 'overdraft':
