@@ -95,6 +95,7 @@ def check(engine):
         paper = page.locator('#win-paper')
         assert paper.is_visible() and 'Envelope at town hall' in paper.inner_text()
         paper.locator('[data-action=close]').tap()
+        assert js('([x,y])=>document.elementFromPoint(x,y)===world', point)
         page.touchscreen.tap(*point)
         assert mayor.is_visible()
         assert 'Donate food' in mayor.inner_text()

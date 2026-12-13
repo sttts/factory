@@ -405,8 +405,8 @@ function updateHints(s,manual=false) {
   if(!manual) {
     const current=coach.tip
 
-    // The opening tip can cover the only emergency action under the header. Resume it after the alarm.
-    if(tip.tour&&!hintBook.replay&&notificationShelf.urgent) return hideHint()
+    // Never let the automatic welcome obscure an alarm or the place the player just located.
+    if(tip.tour&&!hintBook.replay&&(notificationShelf.urgent||!inDistrictView(6,5,0))) return hideHint()
 
     // A decision, newspaper or goal already contains its own explanation. Keep ? available.
     const reading=decisionDesk.open||['paper','guide'].includes(tip.host?.dataset.kind)||floorPlan?.compare

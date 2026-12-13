@@ -80,6 +80,12 @@ def check(engine):
         }""")
         large.evaluate("el=>el.remove()")
         page.set_viewport_size(size)
+
+        # A player following the map can tap an off-site building without losing the introduction.
+        js('window.homeView=cameraPosition();focusMap(...iso(...shelterDoor),3,false);updateUI(true)')
+        assert bubble.is_hidden() and js('hintBook.step===0')
+        js('Object.assign(camera,homeView);projectCamera();updateUI(true)')
+        topic('tour:0')
         first = js('gameId')
         snapshot = js('snapshot()')
 
