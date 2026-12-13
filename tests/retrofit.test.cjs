@@ -221,3 +221,37 @@ test('control of a second works gives access only to its own machines, with actu
   `)
   assert.deepEqual([...results],[24,'w4t0','guide',true,true,1,true])
 })
+
+test('unloaded stock, actual demand and margin decide whether a retrofit can repay its price',()=>{
+  const results=model(`
+    const s=startShift()
+    s.money=100000
+    grantTechnology(s,1)
+    for(const press of s.presses) press.speed=.5
+    const truck=retrofitQuote(s,s.presses[1])
+    s.stock[0]=s.purchase.qty
+    s.purchase=null
+    const delivered=retrofitQuote(s,s.presses[1])
+
+    // The branch can sell extra timber only if it can obtain logs and still needs another lot.
+    const p=plantAt(s,4)
+    tradeShares(s,p,51)
+    grantTechnology(s,productTech(10))
+    p.nextSales=40
+    s.demand=1.6
+    const saw=()=>retrofitQuote(s,branchTool(p,0))
+    const profit=saw()
+    p.finished=40
+    const stocked=saw()
+    p.finished=0
+    s.prices[9]=.1
+    const loss=saw()
+    s.available[9]=0
+    p.stock[9]=0
+    const empty=saw()
+    ;[truck.nextBottleneck,truck.gain,truck.payback,delivered.gain>0,
+      profit.gain>0,profit.payback>0,profit.score>0,stocked.gain,stocked.payback,
+      loss.score<0,loss.payback,empty.gain,empty.nextBottleneck,empty.payback]
+  `)
+  assert.deepEqual([...results],['Wartet auf Lieferung',0,null,true,true,true,true,0,null,true,null,0,'Material fehlt',null])
+})

@@ -28,7 +28,7 @@ function retrofitReadings(s,o,q) {
       'Messzeit zu kurz':reading.before+' → '+reading.after
     text+=row('Verladen · 30 Tage vor und nach Einbau',value)
   }
-  if(q.gain===0&&q.nextBottleneck==='Material fehlt') text+=link('Lieferanten','market')
+  if(!q.gain&&['Material fehlt','Wartet auf Lieferung'].includes(q.nextBottleneck)) text+=link('Lieferanten','market')
   if(q.nextBottleneck==='Personal') text+=link('Belegschaft','crew')
   return text+link('Engpässe','constraints')
 }
@@ -36,13 +36,14 @@ function retrofitReadings(s,o,q) {
 // A stronger drive cannot clear a traffic jam or staff an empty workstation.
 function retrofitRemedy(s,cause) {
   if(!cause||!['busy','overload'].includes(cause.kind)||!['feed','pack'].includes(cause.stage)) return ''
-  const candidates=cause.line?[cause.target]:cause.stage==='pack'?mainTables(s):activeMachines(s)
+  const candidates=cause.line?[cause.target]:cause.stage==='pack'?
+    [...mainTables(s),...s.objects.filter(reliefTable)]:activeMachines(s)
   const q=candidates.map(o=>retrofitQuote(s,o)).filter(q=>q?.status==='ready'&&q.gain>0&&q.score>0)
     .sort((a,b)=>b.score-a.score)[0]
   if(!q) return ''
   return '<article class="fix-option">'+button(q.name,'inspectRetrofit:'+q.key)+
     '<div><b>'+q.next+' · '+mark(q.price)+'</b><small>'+retrofitTime(q)+'</small>'+
-    '<span>Schätzung · +'+retrofitUnits(q.gain)+' Stück pro Monat</span></div></article>'
+    '<span>Schätzung · +'+retrofitUnits(q.gain)+' · Stück pro Monat</span></div></article>'
 }
 
 // A remote station has a fixed position in its works. Its floor coordinates are never persisted.

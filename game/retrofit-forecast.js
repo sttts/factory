@@ -38,12 +38,15 @@ function retrofitForecast(s,o,q) {
   }
   const offline=p=>p.removed||p.health<=0||p.service||p.fitting||p.stopped||p.buildUntil>s.time
   if(side?offline(lineMachine(s,side.id)):main.tools.some(offline)||s.cart.stopped||s.lift.blocked) return idle('Stillstand')
-  const stock=stockForecast(s,id)
-  const supply=stock.qty+incomingSupplies(s,id).filter(t=>t.left<=motionSeconds(MONTH)).reduce((n,t)=>n+t.incoming,0)
+
+  // A truck can replenish running production, but a standstill needs its delivery first.
+  const stock=stockForecast(s,id),supplies=incomingSupplies(s,id)
+  const available=Math.max(0,remaining-stock.needed)+stock.qty
+  if(!available&&supplies.length) return idle('Wartet auf Lieferung')
   const {capacity,steps}=problemRates(s,side,side?null:mainCapacity(s))
   const limits=Object.fromEntries(steps.map(key=>[key,capacity[key]]))
   limits['Nachfrage']=Math.min(remaining,lot.spot?demandFor(s,id):Infinity)
-  limits['Material fehlt']=Math.max(0,remaining-stock.needed)+supply
+  limits['Material fehlt']=supplies.reduce((n,t)=>t.left<=motionSeconds(MONTH)?n+t.incoming:n,available)
   for(const type of missingParts(s,id,side?.id||0)) {
     if(type!==o.type&&!s.network.buyParts) limits[departments[type][3]]=partCommitments(s,type).capacity
   }
@@ -80,14 +83,21 @@ function retrofitForecast(s,o,q) {
   // Existing drives do not change the connected load. Account for lost cycles, upkeep and the next payroll.
   const margin=lot.estimate?(lot.estimate.income-lot.estimate.cost)/lot.qty:
     (lot.price??lot.rate)-products[id].cost-partLists[id].reduce((sum,type)=>sum+materialRate(type),0)
-  const lost=Math.max(0,result.before-retrofitLimit({...limits,[stage]:pack?capacity.pack-current:0}).units)
-  const investment=q.price+lost*q.seconds/motionSeconds(MONTH)*Math.max(0,margin)
+  const during=component?component.capacity-current:pack?capacity.pack-current:0
+  const stopped={...limits,[component?'Vorfertigung':stage]:during}
+  const lost=Math.max(0,result.before-retrofitLimit(stopped).units)
   const wear=pack?0:component ? .12 : pressWear(side?.speed||o.speed||1)
   const savings=wear*(q.wear-q.nextWear)*result.before*SERVICE_COST/100
-  const profit=result.gain*margin+savings
-  const reserve=forecastCash(s).next-q.price
   return {...result,local:Math.round(current*10)/10,localAfter:Math.round(upgraded*10)/10,
-    reserve,payback:result.gain>0&&margin>0?investment/profit:null,
+    ...retrofitReturn(s,q,result.gain,margin,lost,savings)}
+}
+
+// The score compares an extra month's contribution to the price and the lost fitting time.
+function retrofitReturn(s,q,gain,margin,lost,savings=0) {
+  const investment=q.price+lost*q.seconds/motionSeconds(MONTH)*Math.max(0,margin)
+  const profit=gain*margin+savings
+  const reserve=forecastCash(s).next-q.price
+  return {reserve,payback:gain>0&&margin>0&&profit>0?investment/profit:null,
     score:profit/investment-(reserve<0?1:0)}
 }
 
@@ -96,17 +106,23 @@ function branchForecast(s,o,q) {
   const site=siteFor(p),base=site.lot*activeHalls(s,p)
   const rate=base*worksPace(p)
   const target=base*worksPace(p,{slot:o.slot,rate:q.nextRate})
-  const online=p.open&&!p.shop?.tools.some(t=>t.paused)&&!p.rival?.incident
-  const sale=stagedWorkshop(p)?Math.min(p.nextSales,plantDemand(s,p)):plantDemand(s,p)
-  const supply=p.sourceLocal||!stagedWorkshop(p)?Infinity:p.stock[site.material]
-  const limits={feed:online?rate:0,'Nachfrage':sale,'Material fehlt':supply}
+  const online=p.open&&!p.shop?.tools.some(t=>t.paused)&&!p.rival?.incident&&!s.strike&&!s.incident
+  const staged=stagedWorkshop(p),m=site.material
+  const demand=plantDemand(s,p)
+  const sale=staged?Math.min(p.nextSales,demand)-p.finished:demand-p.stock[m]
+  const local=p.sourceLocal&&!supervision(s,p.id,'buying')?s.available[m]:0
+  const supply=staged?p.stock[m]+local+Number(!!p.started):depotSpace(s,p.id)+(m?p.stock[0]:0)
+  const limits={feed:online?rate:0,'Nachfrage':Math.max(0,sale),'Material fehlt':supply}
   const result=retrofitEstimate(limits,'feed',rate,online?target:0)
-  return {...result,score:result.gain/q.price,local:Math.round(base*q.rate),localAfter:Math.round(base*q.nextRate)}
+  const margin=staged?s.prices[site.product]-plantUnitFee(site.product)-s.materials[m]:
+    s.materials[m]*.88*supplierOutlook(s,m)-supplierUnitCost(m)
+  return {...result,local:Math.round(base*q.rate),localAfter:Math.round(base*q.nextRate),
+    ...retrofitReturn(s,q,result.gain,margin,result.before)}
 }
 
 // Freeze the previous thirty daily buckets at purchase. Start counting again only after handover.
 function startHardwareReading(s,o) {
-  if(o.lineId||!activeMachines(s).includes(o)&&!o.fixture&&!reliefTable(o)) return
+  if(!feedsMainLine(s,o,s.product)) return
   measureLine(s)
   const log=s.lineLog,first=log.days[0]
   const before=log.days.length>MONTH?log.loaded-first.loaded:null
