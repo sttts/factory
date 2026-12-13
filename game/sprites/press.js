@@ -156,7 +156,8 @@ function drawPress(p,t,vent=true,product=0) {
   const running=p.state==='Läuft'
   const angle=motionPhase(p.phase)*Math.PI*2
   const down=(1-Math.cos(angle))*.5
-  const shake=running ? Math.pow(down,7)*(.6+(1-p.health/100)*1.8) : 0
+  const strain=running&&(p.speed>1||utilization(p)>92)
+  const shake=running?Math.pow(down,7)*(.6+(1-p.health/100)*1.8+(strain?1.6:0)):0
   at(p.x,p.y,0,() => {
     ctx.translate(shake*.6,shake)
     const [u,v]=iso(.78,.72,2.36)
@@ -165,6 +166,13 @@ function drawPress(p,t,vent=true,product=0) {
     if(vent) for (const [x,y] of [[u,v-14],[a+6,b+4]]) {
       oval(x,y,7.3,3,'#9bafae',ink,1)
     }
+    if(strain&&fineDetail()) local(u,v-21,()=>{
+      for(let i=0;i<3;i++) {
+        const age=(t*.9+i/3)%1
+        ctx.globalAlpha=.55*(1-age)
+        oval(age*8+Math.sin(age*7)*4,-age*32,3+age*7,4+age*6,'#fff6d8',null)
+      }
+    })
     flywheel(...iso(1.13,.09,2.04),angle)
     cached('press',-112,-144,228,260,pressBody)
     // Original cast iron keeps its brass plate. Newly installed drives have a guarded control pod.
@@ -206,7 +214,7 @@ function drawPress(p,t,vent=true,product=0) {
     if(running) {
       // Several strokes shape one blank. Only the last stroke releases it into the buffer.
       const eject=Math.max(0,1-motionSeconds(1-p.phase)/.29)
-      blank(1.26+eject*.34,1.08+eject*1.17,.87-eject*eject*.83+eject*Math.min(6,p.buffer)*.082,11)
+      blank(1.26+eject*.34,1.08+eject*1.17,.87-eject*eject*.83+eject*Math.min(6,p.buffer)*.125,11)
       if(down>.89) at(1.28,1.09,.92,()=>{
         for(const a of [-1,1]) line([a*17,2,a*23,6],'#ffd454',2.4)
       })
@@ -242,7 +250,7 @@ function drawPress(p,t,vent=true,product=0) {
       rect(-16,-3,32*(1-p.service/6),6,'#24b1ac',null,0,2)
     })
   })
-  for(let i=0;i<Math.min(6,p.buffer);i++) blank(p.x+1.6,p.y+2.25,.04+i*.082,13)
+  for(let i=0;i<Math.min(6,p.buffer);i++) blank(p.x+1.6,p.y+2.25,.04+i*.125,13)
 }
 
 function tin(x,y,z,painted=true,r=13) {

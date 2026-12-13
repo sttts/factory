@@ -263,11 +263,11 @@ function moodBar(x,y,pose,mood,tone) {
 }
 
 // Store only the expression in the animation cache. The bar follows the current value on every frame.
-function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=0,cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false}={}) {
+function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=0,cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false,rushed=false}={}) {
   const mood=workerMood(s,w,air),tone=moodTone(mood)
   const t=motionTime(s),modern=shopEra(s)
   if(cache) cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,tone==='bad')
-  else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,tone==='bad')
+  else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,tone==='bad',rushed)
   moodBar(x,y,pose,mood,tone)
 }
 
@@ -311,6 +311,11 @@ function paintWorker(s,w,index,x,y,bed) {
   if(task==='receive'&&!s.purchase) pose='idle'
   if(task==='collect'&&s.packed>s.atLift) pose='notes'
   if(w.pastime&&atStation(a)&&!a.cargo&&!press?.service) pose=bed?'tucked':w.pastime
+
+  // Alternate a glance at the watch with a look towards the incoming truck.
+  const shortage=press&&['Material fehlt','Wartet auf Lager'].includes(press.state)&&!availableBlanks(s,s.product)
+  const checking=shortage&&!bed&&!a.cargo&&(t+w.serial*2)%7<3.2
+  if(checking) pose='watch'
   if(evacuation(s)&&atStation(a)) pose=s.strike?'picket':'alarm'
   if(task==='wait'&&s.workers.length>60&&w.serial%9) pose='idle'
   const offset=task==='talk'?.12*a.face:task==='press'?-.36:0
@@ -336,8 +341,11 @@ function paintWorker(s,w,index,x,y,bed) {
   } else {
     const cache=!bed&&!cargo&&w.post<0&&air[0]<coughLevel&&air[1]<sweatLevel&&!focusIDs.has('worker:'+index)&&
       (s.workers.length>60||reducedDetail())
-    const face=bed?(bed.rot?-1:1):a.face
-    crewSprite(s,w,x+offset,y,face,pose,{stride,reach,variant,cargo,back,air,cache})
+    const face=bed?(bed.rot?-1:1):checking?-1:a.face
+    const rushed=press?.state==='Läuft'&&(press.speed>1||utilization(press)>92)||
+      task==='pack'&&s.waiting>=4&&canPack(s)&&s.packSpeed>0
+    if(rushed&&task==='pack') reach=.5+.48*Math.sin(t*9+w.serial)
+    crewSprite(s,w,x+offset,y,face,pose,{stride,reach,variant,cargo,back,air,cache,rushed})
   }
   const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
   const signs=airSymptoms(air)
@@ -385,7 +393,7 @@ function drawFactory(s) {
   paintWeather(s,sky)
   drawHandContacts(s)
   if(fire&&sky.night&&fire.heat>0) warmLight(fire.x,fire.y,fire.z+.82,104,sky.night*fire.heat*.86)
-  if(onsite&&!building&&!drawMachineFlow(s)) conversation(s)
+  if(onsite&&!building&&!drawMachineFlow(s)&&!floorPressure(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
   highlightFocus()

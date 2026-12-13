@@ -1,6 +1,7 @@
 'use strict'
 
 const titles = {
+  constraints:'Engpässe',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
@@ -512,6 +513,7 @@ function panelText(id,s,win) {
     case 'shipping': return (win?.returnTo?.isConnected?button('← Zurück','stationBack'):'')+shippingPanel(s)
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
+    case 'constraints': return constraintPanel(s)
     case 'production': return productionPanel(s)
     case 'safety': return safetyPanel(s)
     case 'overlays': return viewsPanel(s)
@@ -741,6 +743,7 @@ function arrangeDesk() {
   current.querySelector('.title').after(nav)
 }
 function panelIcon(id) {
+  if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
     clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',

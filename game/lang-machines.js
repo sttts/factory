@@ -67,3 +67,36 @@ registerDialogHelp(`
 traceAir panel:exhaust inspection:trace inspection:heat|Verfolge den Weg von der Maschine bis zum Schornstein.|Trace the route from the machine to the chimney.|Suis le trajet de la machine à la cheminée.|Segui il percorso dalla macchina al camino.|Sigue la ruta desde la máquina hasta la chimenea.|機械から煙突までの経路を確認。|追踪从机器到烟囱的管道。
 ductQuote|Übernimm nur die fehlenden Bauteile in den Bauplan. Prüfe den Preis vor der Bestellung.|Add only missing parts to the plan. Check the price before ordering.|Ajoute uniquement les éléments manquants au plan. Vérifie le prix avant de commander.|Aggiungi al piano solo i pezzi mancanti. Verifica il prezzo prima dell’ordine.|Añade al plano solo las piezas que faltan. Revisa el precio antes de pedirlas.|不足分のみを設計図に追加します。発注前に費用を確認してください。|只把缺少的部件加入图纸。下单前请核对价格。
 `)
+
+// The same diagnosis appears in the strip, at the bottleneck and in short shop-floor remarks.
+registerLocale(`
+Engpässe|Bottlenecks|Goulots|Colli di bottiglia|Cuellos de botella|ボトルネック|瓶颈
+Produktion|Production|Production|Produzione|Producción|生産|生产
+Reserve|Spare|Marge|Riserva|Holgura|余裕あり|有余量
+Knapp|Near limit|À la limite|Al limite|Al límite|余裕小|接近上限
+Wartet|Waiting|En attente|In attesa|En espera|待機|等待
+Rückstau|Backlog|Accumulation|Accumulo|Acumulación|滞留|积压
+Auswirkungen|Affected stations|Postes touchés|Postazioni coinvolte|Puestos afectados|影響を受けた工程|受影响工位
+Betroffene Linien|Affected lines|Lignes touchées|Linee coinvolte|Líneas afectadas|影響を受けたライン|受影响产线
+Maschine zeigen|Show machine|Voir la machine|Mostra macchina|Ver máquina|機械を表示|查看机器
+Stück pro Monat|Units per month|Unités par mois|Pezzi al mese|Unidades al mes|月産数|每月件数
+Mehr Pressen füllen nur den Puffer.|Extra presses would only fill the buffer.|Ajouter des presses ne ferait que remplir le stock tampon.|Altre presse riempirebbero solo il buffer.|Más prensas solo llenarían la reserva.|プレスを増やしても仕掛品がたまるだけです。|增加冲床只会让缓冲区堆满。
+Stammwerk · Stück pro Monat|Main plant · units per month|Usine principale · unités par mois|Stabilimento centrale · pezzi al mese|Planta principal · unidades al mes|本工場・月産能力|主厂 · 月产能
+Entgangene Stückzahl|Lost units|Unités perdues|Pezzi persi|Unidades perdidas|生産機会損失（個）|损失产量
+Entgangener Gewinn|Lost profit|Manque à gagner|Mancato guadagno|Beneficio perdido|逸失利益|损失利润
+Schätzung bei gleichbleibendem Betrieb. Prozentwert bezogen auf die Pressen.|Estimated at current rates. Percentage relative to press capacity.|Estimation à cadence constante. Pourcentage de la capacité des presses.|Stima a ritmo costante. Percentuale della capacità delle presse.|Estimación al ritmo actual. Porcentaje de la capacidad de las prensas.|現状の稼働に基づく推定。割合はプレスの能力が基準です。|按当前速度估算。百分比以冲压产能为基准。
+Seit {0} Tagen fehlt {1}!|We've been waiting {0} days for {1}!|On attend depuis {0} jours. Il manque {1} !|Da {0} giorni aspettiamo {1}!|¡Llevamos {0} días esperando {1}!|{1}が来ないまま{0}日目だよ！|等{1}都等了{0}天了！
+Ich sehe das Tor. Wo bleibt {0}?|I can see the gate. Where's the {0}?|Je vois le portail. Ça arrive, {0} ?|Vedo il cancello. E la consegna di {0}?|Veo el portón. ¿Y el envío de {0}?|門は見えるけど、{0}はまだかい？|厂门看得见，{0}在哪儿呢？
+Chef, wir brauchen hier Verstärkung!|Boss, we need a hand here!|Chef, on a besoin de renfort !|Capo, serve una mano qui!|¡Jefe, necesitamos ayuda!|社長、人手が足りません！|老板，这里得加人！
+Der Weg ist zu. Soll ich den Wagen falten?|Road blocked. Shall I fold the cart in half?|C'est bouché. Je plie le chariot en deux ?|Non si passa. Piego il carrello in due?|No hay paso. ¿Doblo el carro por la mitad?|通れないよ。台車を折り畳めって？|路堵了。难道得把车折起来？
+Ich liefere heute im Schritttempo. Rückwärts.|I'm delivering at walking speed today. Backwards.|Aujourd’hui, je livre au pas. En marche arrière.|Oggi consegno a passo d’uomo. In retromarcia.|Hoy reparto a paso de tortuga. Marcha atrás.|今日は歩く速さで配達だよ。しかも後ろ向きにね。|今天送货只能慢慢走。还是倒着走。
+Die Pressen sind schon morgen. Wir packen noch gestern.|The presses are on tomorrow's batch. We're still packing yesterday's.|Les presses en sont déjà à demain. On emballe encore le lot d’hier.|Le presse sono già a domani. Noi imballiamo ancora il lotto di ieri.|Las prensas ya van por mañana. Seguimos embalando lo de ayer.|プレスはもう明日の分。こっちはまだ昨日の分を梱包中だよ。|冲床都在赶明天的货了。咱们还在打包昨天的。
+Die Maschine möchte zum Doktor.|The machine wants a doctor.|La machine réclame un médecin.|La macchina vuole un medico.|La máquina pide un médico.|機械がお医者さんを呼んでるよ。|机器想去看医生了。
+Noch ein Paar, dann packe ich im Stehen auf dem Stapel!|One more pair and I'll be packing from the top of the pile!|Encore une paire et j'emballe du haut de la pile !|Un altro paio e imballo in cima alla pila!|¡Un par más y empaqueto desde lo alto de la pila!|もう一組来たら山の上で梱包するぞ！|再来一对，我就得站在货堆上打包了！
+Die Kartons stapeln sich bis zur Stechuhr!|The boxes are piling up to the time clock!|Les cartons montent jusqu'à la pointeuse !|Gli scatoloni arrivano al timbracartellini!|¡Las cajas ya llegan al reloj de fichar!|段ボールがタイムカードの所まで来たよ！|箱子都堆到打卡机那儿了！
+So schnell kann ich kaum gucken!|I can barely keep up!|Je n'arrive plus à suivre !|Non riesco a starci dietro!|¡Apenas puedo seguir el ritmo!|目が回るよ！|快得眼花了！
+`)
+
+registerDialogHelp(`
+panel:constraints|Zeigt die Ursache in Rot. Blau wartet auf Nachschub, Orange auf Abnahme. Klicke eine Station für Details an.|Red shows the cause. Blue waits for inputs, orange for an outlet. Select a station for details.|Le rouge indique la cause. Le bleu attend des pièces, l’orange attend de livrer. Choisissez un poste.|Il rosso indica la causa. Il blu attende materiali, l’arancione lo scarico. Seleziona una postazione.|El rojo señala la causa. El azul espera piezas y el naranja espera salida. Elige un puesto.|原因は赤。青は材料待ち、オレンジは引き取り待ち。工程を押すと詳細を表示します。|红色表示根源，蓝色等待供料，橙色等待下游接收。点击工位查看详情。
+`)

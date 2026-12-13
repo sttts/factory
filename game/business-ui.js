@@ -43,11 +43,10 @@ function initDeal(btn,item) {
 }
 
 // Deadlines run down. Deliveries and research fill up, then lead to the next action.
-function dealProgress(btn,{left,duration,progress,filling,ready,waiting}) {
+function dealProgress(btn,{left,duration,progress,filling,ready,waiting,tone='normal'}) {
   const fraction=duration?Math.min(1,left/duration):0
   const fill=ready?1:progress??(filling?1-fraction:fraction)
   const width=Math.ceil(fill*1000)/10+'%'
-  let tone='normal'
   if(ready) tone='ready'
   else if(waiting) tone='waiting'
   else if(progress==null&&!filling) tone=left===null?'open':!left||fraction<=.1?'late':fraction<=.25?'soon':'normal'
@@ -156,6 +155,9 @@ function installDeals() {
 // Update existing buttons in place so the clock never interrupts a tap, hover or keyboard focus.
 function updateDeals(s) {
   const list=$('#deals'),entries=orderEntries(s),items=businessItems(s,entries)
+
+  // Production describes the floor, independent of expiring transactions.
+  items.splice(3,0,productionItem(s))
   if(activeMenu) {
     if(activeMenu.game!==s||games.open||registry.open||decisionDesk.open) closeDealMenu()
     else if(activeMenu===orderMenu) refreshOrders(entries)

@@ -111,7 +111,7 @@ function readTechnology(id) {
 function openPanel(id,subject) {
   if(floorPlan) return
   if(id==='clock') return showGames()
-  if((id==='district'||id==='land')&&toolView?.key!==id) return openTool(id)
+  if(['district','land','constraints'].includes(id)&&toolView?.key!==id) return openTool(id)
   if(state.lost&&!['lost','welcome'].includes(id)) return
   // Return the desktop to normal even when placing a machine ended build mode before this call.
   if(building||activeGroup||!$('#buildActions').hidden) {
@@ -184,7 +184,7 @@ function openPanel(id,subject) {
     win.owner=state
     delete win.saleTarget
   }
-  const inspect=id==='exhaust'||!!inspectedMachine(state,win)
+  const inspect=id==='constraints'||id==='exhaust'||!!inspectedMachine(state,win)
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
     panels.layoutKey=null

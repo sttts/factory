@@ -172,9 +172,9 @@ function packingBench(s,i) {
   const ready=Math.ceil((s.packed-(s.atLift||0)-(s.toLift||0)-i)/2)
   const stroke=waiting&&i===0&&!packingBelt(s)?Math.max(0,1-motionSeconds(1-s.packing)/.35):0
   for(let n=0;n<waiting;n++) {
-    const z=.9+.118*(waiting-1-n)
+    const z=.9+.175*(waiting-1-n)
     if(!n&&stroke) goods(s.product,.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),motionTime(s))
-    else for(const h of [0,.061]) blankPair(s.product,.35,5.56,z+h)
+    else for(const h of [0,.086]) blankPair(s.product,.35,5.56,z+h)
   }
   if(ready>1) at(1.47,5.39,.86,()=>printedCarton(s.product,ready-1))
   if(ready>0) goods(s.product,.93,5.65,.91,motionTime(s))
@@ -226,12 +226,18 @@ function materialLot(id) {
 function stockPile(s,enqueue,depthAt) {
   const stored=availableBlanks(s,s.product)-(s.feeder?.qty||0)
   const size=Math.min(6,Math.ceil(stored/16))
-  for(let i=0;i<size;i++) {
+  // The receiving bay keeps the first pallet even after the last coil has gone.
+  for(let i=0;i<Math.max(s.job?1:0,size);i++) {
     const x=-1.85+Math.floor(i/3)*.95,y=8.9-i%3*.96
     shade(x,y,.82,.83)
     enqueue(depthAt(x+.4,y+.4),()=>{
-      block(x,y,0,.82,.83,.09,wood)
-      at(x+.41,y+.41,.1,()=>materialLot(s.product))
+      for(const v of [.04,.38,.72]) block(x,y+v,0,.82,.085,.075,wood,ink,.8)
+      for(let j=0;j<5;j++) {
+        const u=x+j*.17
+        block(u,y,.075,.142,.83,.055,wood,ink,.8)
+        for(const v of [.08,.76]) at(u+.07,y+v,.13,()=>dot(0,0,.95,'#88502a',null))
+      }
+      if(i<size) at(x+.41,y+.41,.13,()=>materialLot(s.product))
     })
   }
 }

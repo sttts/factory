@@ -1,0 +1,25 @@
+/* Follow the floor with the graph visible beside the ledger, even on a narrow phone. */
+#tools [data-tool=constraints] span { font-size:11px; line-height:1 }
+html:is([lang=es],[lang=it]) #tools [data-tool=constraints] span { font-size:10px }
+.window.constraints { width:min(340px,96vw) }
+.window.constraints .content { font-size:14px; padding:9px; background:#fff3d4 }
+.window.constraints .group { gap:5px; margin:6px 0 }
+.window.constraints .group button { flex:auto; font-size:13px; padding:5px 7px }
+.pressure-head { padding:7px 10px; background:#d3f3d9; border-radius:5px; border-left:5px solid #168171 }
+.pressure-head.limited { background:#ffe3bc; border-color:#c63c2b }
+.pressure-head strong { display:block; font-size:18px }
+.pressure-head > b { color:#922e24 }
+.pressure-head .row,.pressure-stages .row { margin:2px 0; font-size:13px }
+.pressure-stages { padding:8px; background:#fffbee; border:solid 1px #b19d75; border-radius:5px }
+.pressure-stages small { display:block; color:#61482e; font-size:12px; margin-top:5px }
+.pressure-row { display:grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1.7fr) 34px; align-items:center; gap:4px; margin:4px 0; font-size:13px }
+.pressure-row i { background:#253f53; border:2px solid #253f53; height:12px; border-radius:3px; overflow:hidden }
+.pressure-row em { display:block; height:100%; min-width:2px; border-radius:2px }
+.pressure-row b { text-align:right }
+.pressure-loss { color:#892d1c; border-top:1px dashed #b19d75; padding-top:2px }
+.pressure-key {display:flex; flex-wrap:wrap; gap:4px 6px; font-size:12px; margin-top:8px}
+.pressure-key > span {display:flex; gap:3px; align-items:center}
+.pressure-key i {width:12px; height:12px; border-radius:50%; border:1.6px solid #14283b}
+#deals [data-deal=production] small { color:var(--label) }
+#deals [data-deal=production][data-tone=late] { background:#ffe0c5 }
+#deals [data-deal=production][data-tone=late] i {background:repeating-linear-gradient(130deg,#cf3820 0 7px,#fbab4a 7px 11px)}

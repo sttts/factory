@@ -55,6 +55,7 @@ function dialogIntent(btn,kind) {
 
 // A recommendation belongs to the current task. The same product appears in several different windows.
 const dialogSteps={
+  constraints:'.pressure-head.limited + .group button:enabled',
   guide:'.guide-head ~ p + .group > button:first-child',
   product:'.offer-slip.picked :is([data-intent=accept],[data-action^="reviewTerms:"])',
   prepare:'.preparation .group [data-action^="supplyFor:"]',

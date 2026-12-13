@@ -41,6 +41,20 @@ def play(engine):
         }""")
         before = js('serialize(state)')
         assert js('state.cart.stopped && state.chatting && state.presses[0].buffer===6')
+        # Both entry points show the same root cause, with blocked presses and starving benches.
+        page.locator('#tools [data-tool=constraints]').click()
+        pressure = page.locator('#win-constraints')
+        page.wait_for_function('flowFrame?.overview && flowFrame.data.nodes.some(n=>n.role)')
+        assert 'Durchgang blockiert' in pressure.inner_text()
+        assert 'Entgangene Stückzahl' in pressure.inner_text()
+        roles = js('flowFrame.data.nodes.map(n=>n.role)')
+        assert {'back', 'waiting', 'limit'}.issubset(roles), roles
+        capture('constraints')
+        page.keyboard.press('Escape')
+        page.locator('[data-deal="production"]').click()
+        assert 'Durchgang blockiert' in pressure.inner_text()
+        act('close', '#win-constraints').click()
+        assert js('serialize(state)') == before
         head = page.locator('#win-press0 .station-summary')
         assert 'Durchgang blockiert' in head.inner_text()
         capture('jam')

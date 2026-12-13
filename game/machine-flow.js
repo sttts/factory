@@ -21,7 +21,7 @@ function flowKey() {
 }
 
 // Only installed stages and current consumers belong on the map. A future recipe is shown in the window.
-function machineFlow(s,target) {
+function machineFlow(s,target,overview=false) {
   const nodes=[],links=[],byType=new Map(),queues=new Set()
   const upstream=new Set(),downstream=new Set()
   const add=(id,point,name,status='',level='output')=>{
@@ -33,6 +33,7 @@ function machineFlow(s,target) {
     const pose=constructionPose(s,o)
     const n=add(id,equipmentPoint(pose),name,status,o===target?'selected':level)
     n.pose=pose
+    n.machine=o
     return n
   }
   const connect=(from,to,via=[])=>{
@@ -68,7 +69,7 @@ function machineFlow(s,target) {
   }
   const needs=(id,to)=>partLists[id].some(key=>downstream.has(key)&&!usesKit(id,key,to))
   const showMain=main||part&&s.job&&needs(s.product,0)
-  const lines=s.lines.filter(l=>target.lineId===l.id||part&&needs(l.product,l.id))
+  const lines=s.lines.filter(l=>overview&&l.remaining||target.lineId===l.id||part&&needs(l.product,l.id))
   const productsInUse=lines.map(l=>[l.product,l.id])
   if(showMain&&s.job) productsInUse.push([s.product,0])
   for(const [id,to] of productsInUse) for(const key of partLists[id]) if(!downstream.has(key)&&!usesKit(id,key,to)) sources(key)
@@ -109,8 +110,9 @@ function machineFlow(s,target) {
         }
       }
     }
-    const stock=add('storage',[-1,8.4,.7],products[product].material,
+    const stock=nodes.find(n=>n.stock===product)||add('storage',[-1.44,9.3,.4],products[product].material,
       available>0?'':s.purchase?.product===product?'Unterwegs':'Material fehlt','input')
+    stock.stock=product
     stock.detail=String(available)
     for(const p of presses) connect(stock,p)
     if(external.length) (presses.find(p=>p.level==='selected')||presses[0]).source=external
@@ -140,6 +142,7 @@ function machineFlow(s,target) {
       if(!path.length&&cell(...start)!==cell(...dest)) {
         cart.status='Durchgang blockiert'
         cart.breakAt=center(s.chatting?[wallX,5]:start)
+        if(overview) connect(from,pickups[i+1]||drop,[cart.breakAt])
       } else connect(from,pickups[i+1]||drop,path.slice(0,-1).map(center))
     }
     if(s.cart.stopped) cart.status='Durchgang blockiert'
@@ -219,14 +222,16 @@ let flowFrame
 function frameMachine(s,force=false) {
   const win=panels.lastElementChild
   const air=win?.dataset.kind==='exhaust'
-  const target=floorPlan||building?undefined:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)
+  const overview=win?.dataset.kind==='constraints'
+  const target=floorPlan||building?undefined:overview?s:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)
   if(!force&&flowFrame?.target===target&&(!target||flowFrame.air===air&&flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
   if(flowFrame&&Object.entries(flowFrame.framed).every(([key,value])=>camera[key]===value)) {
     Object.assign(camera,flowFrame.before)
   }
   flowFrame=null
   if(!target) return
-  const data=air?ductFlow(s,target):machineFlow(s,target)
+  const graph=()=>air?ductFlow(s,target):machineFlow(s,overview?s.cart:target,overview)
+  const data=graph()
   const {left,right,top,bottom}=flowRoom(win)
   const points=data.nodes.map(n=>iso(...n.point))
   if(data.range) for(const p of data.range) points.push(iso(...p))
@@ -237,7 +242,7 @@ function frameMachine(s,force=false) {
   const scale=Math.min((right-left-52)/(b-a),(bottom-top-64)/(d-c),Math.max(baseScale()*camera.zoom,1.25))
   const before=cameraPosition()
   focusFlow(win,(a+b)/2,(c+d)/2,Math.max(.32,Math.min(3.2,scale/baseScale())))
-  flowFrame={target,air,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
+  flowFrame={target,air,overview,graph,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
     revision:s.revision,next:motionTime(s)+.125}
 }
 
@@ -354,10 +359,11 @@ function drawMachineFlow(s) {
   // Path finding runs at most eight times a second. Paused edits and moving worksites stay immediate.
   const now=motionTime(s)
   if(!speed||s.remodel||flowFrame.revision!==s.revision||now>=flowFrame.next) {
-    flowFrame.data=flowFrame.air?ductFlow(s,target):machineFlow(s,target)
+    flowFrame.data=flowFrame.graph()
     flowFrame.next=now+.125
     flowFrame.revision=s.revision
   }
+  if(flowFrame.overview) return drawConstraintFlow(s,flowFrame.data,now)
   const {nodes,links,queues,range}=flowFrame.data
   const screen=point=>{
     const [u,v]=iso(...point)

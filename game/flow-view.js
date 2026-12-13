@@ -229,7 +229,9 @@ function flowAdvice(s,id) {
 }
 
 function productionPanel(s) {
-  const mode=s.productionMode||'push',drum=paceSetter(s),constraint=s.constraint||'feed'
+  const mode=s.productionMode||'push',drum=paceSetter(s)
+  const root=pressureHistory.get(s)?.primary
+  const constraint=root?.lines.has(0)?root.stage:s.constraint||'feed'
   const stage=stages[drum]
   const jit=hasTech(s,jitTech)
   const reserve=reserveAdvice(s,constraint)
@@ -243,7 +245,7 @@ function productionPanel(s) {
       '<span><b>'+qty+' / '+max+'</b><i'+(!qty&&s.job?' style="background:#fcc3a5;border-color:#bf3826"':'')+'><em style="background:'+color+';width:'+ratio+'%"></em></i></span>'+
       '<span><b>'+stageUsage(s,id)+' %</b><i><em style="width:'+stageUsage(s,id)+'%"></em></i></span></button>'
   }).join('')
-  return comparisonSummary(s)+(problem||'<div class="treeIntro"><b>'+(s.job?'◆ Engpass · '+stages[constraint].name:'Kein laufender Auftrag')+
+  return group(link('Engpässe','constraints'))+comparisonSummary(s)+(problem||'<div class="treeIntro"><b>'+(s.job?'◆ Engpass · '+stages[constraint].name:'Kein laufender Auftrag')+
     '</b>'+paragraph(flowAdvice(s,constraint))+'</div>')+
     (reserve&&!problem.includes(reserve)?paragraph(reserve):'')+
     '<div class="flowStep"><small>Taktgeber wählen</small><small>Puffer davor</small><small>Auslastung</small></div>'+rows+

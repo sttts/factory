@@ -205,7 +205,7 @@ function firstResponse(s,event) {
 }
 
 // Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
-function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=false) {
+function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=false,rushed=false) {
   const [, ,base,hat,scarf]=crew[id]
   const cloth=variant?['#32898b','#b4442a','#82683b','#3c6b97','#386055'][variant%5]:base
   const helmet=modern===true||modern>=2
@@ -219,7 +219,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
   const reach=action==='care'?.65+.34*Math.sin(cycle*5):
     action==='wipe'?.65+.34*Math.sin(cycle*7):action==='work'||action==='repair'||action==='hammer'||action==='pack'?work:0
   const anxious=action==='alarm'
-  const hot=air[1]>=sweatLevel
+  const hot=rushed||air[1]>=sweatLevel
   const choking=air[0]>=coughLevel
   const fit=cycle%4.5
   const cough=choking&&fit<1.1&&!back&&action!=='doze'
@@ -254,7 +254,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
     local(0,hip,() => {
       ctx.rotate(.04*Math.sin(cycle*2)+(cough?.13+.32*bend:wipe?-.08:reach*.24)+(action==='push'?.18:cargo?-.09:0))
       const neck=-22+Math.cos(cycle*2.7)*.7
-      const salute=action==='wait'||action==='smoke'
+      const salute=action==='wait'||action==='smoke'||action==='watch'
       const pointing=talk ? (detail?Math.sin(cycle*5)*5:0)-14 : 0
       const elbow=action==='push'||action==='drive'
       const snack=action==='coffee'||action==='lunch'
@@ -270,6 +270,12 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
           heldProp(action,cargo,cycle,reach)
         })
         dot(handX,handY,3.65,skin,ink,1.1)
+        if(action==='watch') {
+          const y=handY+2
+          line([handX-7,y-1,handX-2,y+4],'#813f23',3)
+          dot(handX-4,y,3.8,'#ffeabd',ink,1)
+          line([handX-4,y-2,handX-4,y,handX-2,y],ink,.85)
+        }
         if(wipe) {
           line([handX-2,handY-2,handX+3,handY-5],'#e8f5fc',3)
           line([handX-3,handY+2,handX+3,handY-2],'#f4fcff',4)
