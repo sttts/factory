@@ -1,7 +1,7 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const vm=require('node:vm')
-const files=['economy','catalog','company','water','rail','dialogues','talk','network','traffic','holdings','land','exchange','board','visits','mayor','technology','patents','lines','logistics','transfers','production','navigation','layout','remodel','services','climate','feedback','safety','simulation','save','sprites/people','draw','trees','business']
+const files=['economy','catalog','company','water','rail','dialogues','talk','network','traffic','holdings','land','exchange','board','visits','mayor','technology','patents','lines','logistics','transfers','production','navigation','layout','remodel','services','climate','feedback','safety','simulation','save','sprites/people','draw','trees','orders','business']
 module.exports=function run(code,extra=[]) {
   const source=files.concat(extra).map(file=>fs.readFileSync(path.resolve(__dirname,'../game/'+file+'.js'),'utf8')).join('\n')
   return vm.runInNewContext(source+'\n{\n'+code+'\n}',{console,structuredClone})

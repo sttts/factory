@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="game/building.css">
   <link rel="stylesheet" href="game/planner.css">
   <link rel="stylesheet" href="game/registry.css">
+  <link rel="stylesheet" href="game/orders.css">
   <script defer src="game/i18n.js"></script>
   <script defer src="game/lang-core.js"></script>
   <script defer src="game/lang-district.js"></script>
@@ -44,6 +45,7 @@
   <script defer src="game/lang-layout.js"></script>
   <script defer src="game/lang-planner.js"></script>
   <script defer src="game/lang-feedback.js"></script>
+  <script defer src="game/lang-orders.js"></script>
   <script defer src="game/economy.js"></script>
   <script defer src="game/catalog.js"></script>
   <script defer src="game/water.js"></script>
@@ -94,6 +96,8 @@
   <script defer src="game/atmosphere.js"></script>
   <script defer src="game/works.js"></script>
   <script defer src="game/region.js"></script>
+  <script defer src="game/orders.js"></script>
+  <script defer src="game/business.js"></script>
   <script defer src="game/view.js"></script>
   <script defer src="game/payments.js"></script>
   <script defer src="game/workshop.js"></script>
@@ -103,6 +107,7 @@
   <script defer src="game/district.js"></script>
   <script defer src="game/land-ui.js"></script>
   <script defer src="game/catalog-ui.js"></script>
+  <script defer src="game/orders-ui.js"></script>
   <script defer src="game/exchange-ui.js"></script>
   <script defer src="game/board-ui.js"></script>
   <script defer src="game/patents-ui.js"></script>
@@ -128,7 +133,6 @@
   <script defer src="game/audio/recordings.js"></script>
   <script defer src="game/sound.js"></script>
   <script defer src="game/soundscape.js"></script>
-  <script defer src="game/business.js"></script>
   <script defer src="game/business-ui.js"></script>
   <script defer src="game/safety-ui.js"></script>
   <script defer src="game/notifications.js"></script>
@@ -138,8 +142,8 @@
   <header>
     <button data-panel="build"><canvas></canvas>Bauen</button>
     <button data-panel="crew"><canvas></canvas>Belegschaft</button>
-    <button data-panel="order"><canvas></canvas>Auftrag</button>
-    <button data-panel="market"><canvas></canvas>Markt</button>
+    <button data-panel="order"><canvas></canvas>Aufträge</button>
+    <button data-panel="market"><canvas></canvas>Einkauf</button>
     <button data-panel="bank"><canvas></canvas>Bank</button>
     <button data-panel="lab"><canvas></canvas>Forschung</button>
     <button data-panel="paper"><canvas></canvas>Zeitung</button>
@@ -218,6 +222,7 @@
   </aside>
   <section id="orderMenu" class="deal-menu" hidden role="dialog" aria-labelledby="orderMenuTitle">
     <div class="title"><span id="orderMenuTitle"></span><button data-queue="close">×</button></div>
+    <div class="order-links"><button data-queue="all"></button><button data-queue="active"></button><button data-queue="queued"></button></div>
     <div id="orderRows" class="deal-rows"></div>
     <div class="order-links"><button data-queue="book"></button><button data-queue="offers"></button></div>
   </section>

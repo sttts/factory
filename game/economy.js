@@ -298,7 +298,7 @@ function orderMaterials(s,qty,product=s.product) {
 function startJob(s,job) {
   if (s.job || !s.skills.includes(job.product)) return
   s.product=job.product
-  s.job={since:s.time,...job}
+  s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
   s.delivered=0
   for(const p of s.presses) p.made=0
   announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
@@ -307,21 +307,20 @@ function startJob(s,job) {
 function dispatch(s) {
   const j=s.job
   if(j.internal) return storeBatch(s,j)
-  const penalty=!j.spot&&s.month>j.due?.8:1
-  const income=Math.round(j.qty*j.price*penalty)
-  customerResult(s,j,penalty<1)
+  const {late,income,payment:due,penalty}=settlement(s,j,s.month*MONTH)
+  customerResult(s,j,late)
   s.deliveries++
   s.totalSales+=s.delivered
   recordSales(s,j.product,j.qty)
   s.lastShipment=s.time
-  const due=s.month+(s.crisis?2:1)
   if(j.spot) book(s,income,j.name,'sale',shippingBay(s))
   else {
     book(s,-3,'Fracht','expense',shippingBay(s))
     s.accounts.push({amount:income,month:due,name:j.name,since:s.time})
   }
-  s.lastBill={month:s.month,qty:j.qty,income,name:j.name,due:j.spot?s.month:due,penalty:Math.round(j.qty*j.price)-income,
+  s.lastBill={month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
+  recordFirstDelivery(s,j,s.lastBill)
   s.costs=0
   s.job=null
   announce(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),'success','cash','shipment')
@@ -376,6 +375,8 @@ function monthEnd(s) {
   }
   s.accounts=s.accounts.filter(a=>a.month>s.month)
   const wages=payroll(s),energy=costOfEnergy(s)
+  const lots=[s.job,...s.lines.filter(l=>l.remaining)].filter(Boolean)
+  for(const lot of lots) lot.actual=(lot.actual||0)+(wages+energy)/lots.length
   book(s,-wages,'Löhne')
   if(s.brigade) book(s,-brigadeFee,'Werkfeuerwehr')
   book(s,-energy,'Energie und Unterhalt','expense',powerPoint(s))
@@ -392,8 +393,8 @@ function monthEnd(s) {
   }
   if ((10+s.month)%12===0) taxYear(s)
   if(s.research) {
-    const scientists=s.workers.filter(w=>w.job==='Forschung'&&w.onDuty&&atStation(w.agent)&&!w.lineId)
-    s.research.remaining-=1+Math.min(1,scientists.reduce((n,w)=>n+w.ability*.12,0))
+    const scientists=labTeam(s)
+    s.research.remaining-=labSpeed(scientists)
     researchBreakthrough(s,scientists)
   }
   const completed=s.research&&s.research.remaining<=0?s.research.id:null
@@ -401,7 +402,7 @@ function monthEnd(s) {
     const product=techProduct(completed)
     if(product===null) s.network.upgrades.push(completed)
     else s.skills.push(product)
-    announce(s,techniques[completed][0]+' ist serienreif.','success','lab')
+    announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?undefined:'launch:'+product)
     s.completedResearch=completed
     s.research=null
   }
@@ -467,7 +468,7 @@ function selectOrder(s,order) {
   if(!s.job&&!s.orderQueue.length) return startJob(s,order)
 
   // Keep the agreed price and deadline even across a market refresh or a loading break.
-  s.orderQueue.push({...order,since:s.time})
+  s.orderQueue.push(signedOrder(s,order))
   announce(s,'Vorgemerkt · '+products[order.product].name+' · '+s.orderQueue.length,'info','order','queue')
 }
 
@@ -484,13 +485,11 @@ function editOrder(s,order,action) {
 }
 function extendContract(s) {
   const j=s.job
-  if(!j||j.spot||j.extended) return
-  j.price=Math.round(j.price*92)/100
-  j.extended=true
-  j.due+=3
+  if(!j||j.spot||j.extended||j.tender) return
+  Object.assign(j,extendedOrder(j))
   announce(s,j.name+' gibt drei Monate Aufschub gegen acht Prozent Preisnachlass.')
 }
-function orderCost(s,order) {
+function orderCost(s,order,plan=orderPlan(s,order)) {
   const id=order.product
   let materials=order.qty*offer(s,id)
   for(const type of partLists[id]) {
@@ -503,7 +502,7 @@ function orderCost(s,order) {
     materials+=stocked*(products[source]?.cost||0)+local*materialRate(type)+left*(make?materialRate(type):purchasePrice(s,id,type))
   }
   materials=Math.ceil(materials)
-  const months=Math.max(1,Math.ceil(order.qty*cycleTime(id)/22))
+  const {months,income}=plan
   const labour=payroll(s)*months/Math.max(1,s.lines.length+1)
   const profile=waterProfile(id)
   const volume=profile.volume*order.qty,smoke=profile.smoke*order.qty
@@ -512,6 +511,5 @@ function orderCost(s,order) {
   const energy=costOfEnergy(s)*months/Math.max(1,s.lines.length+1)+waterCost(impact,year(s))
   const upkeep=24*order.qty*.16/80
   const transport=order.spot?0:3
-  const income=order.qty*order.price
-  return {months,materials,labour,energy,upkeep,transport,income,net:income-materials-labour-energy-upkeep-transport}
+  return {plan,months,materials,labour,energy,upkeep,transport,income,net:income-materials-labour-energy-upkeep-transport}
 }

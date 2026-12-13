@@ -73,6 +73,7 @@ function atWork(w,activity) {
 function receiveBlanks(s,p) {
   const receiver=employee(s,8)
   if(s.receipt||s.incident||s.strike||!atWork(receiver,'receive')) return false
+  valueDelivery(s,p)
   s.stock[p.product]+=p.qty
 
   // The first lorry drops a starter pallet directly at the presses.

@@ -204,7 +204,7 @@ function closeDealMenu(restore=false) {
   dismissButtonHelp()
   if(restore) menu.trigger.focus({preventScroll:true})
 }
-function showDealMenu(menu) {
+function showDealMenu(menu,stage='all') {
   if(floorPlan||state.lost) return
   if(activeMenu===menu) return closeDealMenu()
   closeDealMenu()
@@ -213,7 +213,7 @@ function showDealMenu(menu) {
   menu.hidden=false
   menu.trigger.setAttribute('aria-expanded','true')
   menu.querySelector('[data-queue=close]').setAttribute('aria-label',tr('Schließen'))
-  if(menu===orderMenu) refreshOrders(orderEntries(state))
+  if(menu===orderMenu) {menu.stage=stage;refreshOrders(orderEntries(state))}
   else {
     $('#supplyProduct').replaceChildren()
     menu.product=menu.trigger.deal.stock.id
@@ -253,6 +253,11 @@ function installDealMenus() {
     if(!btn||orderMenu.game!==state) return
     const action=btn.dataset.queue
     const entry=btn.closest('article')?.entry
+    if(['all','active','queued'].includes(action)) {
+      orderMenu.stage=action
+      refreshOrders(orderEntries(state))
+      return
+    }
     if(['up','down','remove'].includes(action)) {
       editOrder(state,entry.order,action)
       updateUI(true)
@@ -285,6 +290,9 @@ function orderRow(entry) {
       controls.append(btn)
     }
     row.append(controls)
+    const preview=document.createElement('small')
+    preview.className='order-effect'
+    row.append(preview)
   }
   return row
 }
@@ -309,13 +317,19 @@ function renderOrderRow(row,entry,n) {
   if(queued) {
     row.querySelector('[data-queue=up]').disabled=n===1
     row.querySelector('[data-queue=down]').disabled=n===state.orderQueue.length
-    for(const btn of row.lastElementChild.children) btn.setAttribute('aria-label',actionHelp('queue',btn.dataset.queue)+' '+product)
+    for(const btn of row.querySelector('.order-controls').children) btn.setAttribute('aria-label',actionHelp('queue',btn.dataset.queue)+' '+product)
   }
 }
 
 function refreshOrders(entries) {
   const list=$('#orderRows')
   setLabel($('#orderMenuTitle'),tr('Aufträge')+' · '+entries.length)
+  for(const [stage,text] of [['all','Alle'],['active','In Produktion'],['queued','Warteliste']]) {
+    const btn=orderMenu.querySelector('[data-queue="'+stage+'"]')
+    btn.setAttribute('aria-pressed',String(orderMenu.stage===stage))
+    setLabel(btn,tr(text))
+  }
+  if(orderMenu.stage!=='all') entries=entries.filter(e=>(e.stage==='queued')===(orderMenu.stage==='queued'))
   setLabel(orderMenu.querySelector('.order-links [data-queue=book]'),tr('Auftragsbuch'))
   setLabel(orderMenu.querySelector('[data-queue=offers]'),'+ '+tr('Angebote'))
   if(!entries.length) return setLabel(list,tr('Keine Aufträge'))
@@ -324,12 +338,14 @@ function refreshOrders(entries) {
   // Match by order identity so that two identical lots remain independently selectable.
   const prior=new Map([...list.children].map(row=>[row.entry.order,row]))
   let queued=0
+  const plans=scheduleOrders(state)
   for(const [index,entry] of entries.entries()) {
     const row=prior.get(entry.order)||orderRow(entry)
     prior.delete(entry.order)
     if(list.children[index]!==row) list.insertBefore(row,list.children[index]||null)
     if(entry.stage==='queued') queued++
     renderOrderRow(row,entry,queued)
+    if(entry.stage==='queued') renderQueuePreview(row,queued-1,plans)
   }
   for(const row of prior.values()) row.remove()
 }
@@ -417,4 +433,21 @@ function refreshSuppliers(s) {
     btn.disabled=n>limit
     setLabel(btn,tr(n+' für '+mark(blankCost(s,id,n))))
   }
+}
+
+// Show who waits before either arrow is pressed. The affected neighbour is identified by its agreement.
+function renderQueuePreview(row,index,plans) {
+  const queue=state.orderQueue
+  const describe=o=>tr(o.name)+' · '+tr(products[o.product].name)+(o.tender?' · '+tr('Verbindlich'):'')
+  const changes=[]
+  for(const offset of [-1,1]) {
+    if(!queue[index+offset]) continue
+    const affected=queue[offset<0?index-1:index]
+    const before=plans.get(affected)
+    const added=plans.get(queue[offset<0?index:index+1])
+    const delay=added.issue?tr('Termin offen'):tr(Math.ceil(added.load-added.start+5)+' Tage')
+    const late=!affected.spot&&before.load!=null&&before.load+added.load-added.start+5>=(affected.due+1)*MONTH
+    changes.push((offset<0?'↑ ':'↓ ')+tr('Später')+' · '+describe(affected)+' · +'+delay+(late?' ⚠':''))
+  }
+  setLabel(row.querySelector('.order-effect'),changes.join('\n'))
 }
