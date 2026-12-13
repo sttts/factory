@@ -95,9 +95,10 @@ function sizeCanvas() {
   sceneDirty=true
 }
 function baseScale() {
-  // A portrait phone opens on the production floor. Pinching out still reaches the whole district.
+  // Fit the rear extension at normal zoom while keeping the production floor legible on a phone.
   const {width,height}=camera
-  return Math.max(Math.min(width/1580,height/813),Math.min(width/730,height/610,.61))
+  const fit=Math.min(width/1580,height/813)*(state.extendedHall ? .8 : 1)
+  return Math.max(fit,Math.min(width/730,height/610,.61))
 }
 
 // Focus a destination in the open part of the map beside the docked windows.
@@ -168,7 +169,10 @@ function screenToMap(u,v) {
 
 // Clamp the centre in tile space so the corners of the isometric district stay reachable.
 function clampCamera() {
-  const [x,y]=unproject(camera.u,camera.v).map(a=>Math.max(-85,Math.min(115,a)))
+  // Preserve the exact origin when a drag returns to its starting point.
+  const center=unproject(camera.u,camera.v)
+  if(center.every(a=>a>=-85&&a<=115)) return
+  const [x,y]=center.map(a=>Math.max(-85,Math.min(115,a)))
   const [u,v]=iso(x,y)
   Object.assign(camera,{u,v})
 }
