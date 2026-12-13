@@ -608,8 +608,8 @@ function equipmentDetails(s,o) {
   if(o.type==='transformer') return paragraph(devices.transformer[3])+paragraph(serviceSummary(s,'power'))
   if(o.type==='buffer') return bufferChoices(s,o)
   if(['fan','duct','stack'].includes(o.type)) {
-    const info=o.type==='fan'?row('Abluft',connectedFans(s).includes(o)?'Angeschlossen':'Anschluss fehlt'):''
-    return info+group(button('Abluftanlage planen','construct:fan'),link('Ansichten','overlays'))
+    const info=o.type==='fan'?row('Abluft',connectedFans(s,true).includes(o)?'Angeschlossen':'Anschluss fehlt'):''
+    return info+group(button('Leitung prüfen','traceAir'),button('Abluftanlage planen','construct:fan'),link('Ansichten','overlays'))
   }
   return devices[o.type]?paragraph(devices[o.type][3])+(ecoAssets[o.type]?link('Hafen & Umwelt','water'):''):''
 }

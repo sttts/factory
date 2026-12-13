@@ -148,6 +148,83 @@ def play(engine):
         page.locator('[data-panel="shortcuts"]').click()
         act('jumpFavorite:0').click()
         assert js("panels.lastElementChild.id==='win-production'")
+        # Remove one elevated section. A paid repair must clear the finding at handover, before next month.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            s.money=1200
+            s.skills.push(2)
+            s.job.product=s.product=2
+            s.stock[2]=120
+            s.purchase=null
+            s.talks=false
+            s.network.buyParts=true
+            placeOrder(s,'fan',[[1,2,0],[1,-1,0]])
+            releaseBuilding(s,s.objects.find(o=>o.type==='duct'&&o.y===1))
+            for(let i=0;i<31*secondsPerDay/step;i++) tick(s,step/secondsPerDay)
+            selected=s.objects.find(o=>o.type==='fan')
+            openPanel('object')
+            render(s)
+            updateUI(true)
+        }""")
+        peak = js('airPeak(state,0).peak')
+        balance = js('state.money')
+        assert peak > 0 and js("!!problems(state).Umweltamt")
+        act('traceAir').click()
+        duct = page.locator('#win-exhaust')
+        assert 'Anschluss fehlt' in duct.inner_text() and '2 / 2' in duct.inner_text()
+        assert js("flowFrame.data.nodes.some(n=>n.breakAt&&n.pose.x===1&&n.pose.y===1)")
+        assert js("flowFrame.data.range.length>40 && flowFrame.data.nodes.some(n=>n.pose.type==='stack')")
+        capture('duct')
+        act('stationBack').click()
+        assert js("panels.lastElementChild.id==='win-object'")
+        js("openPanel('press0')")
+        act('traceAir').click()
+        act('ductQuote').click()
+        assert js('state.money') == balance
+        assert js("floorPlan.result.cost===6 && !floorPlan.result.issue && floorPlan.result.added.length===1")
+        assert js("floorPlan.selection.type==='duct' && Math.abs(camera.u-joint(floorPlan.selection)[0])<1")
+        capture('duct-draft')
+        page.locator('[data-edit=order]').click()
+        assert js('state.money') == balance - 6 and 'Im Bau' in duct.inner_text()
+        assert js("!!problems(state).Umweltamt")
+        js("""()=>{
+            enterGame(deserialize(serialize(state)),null,0)
+            openPanel('overlays')
+            updateUI(true)
+        }""")
+        act('overlay:Abluft').click()
+        act('inspection:trace').click()
+        assert 'Im Bau' in duct.inner_text()
+        js("""()=>{
+            while(state.remodel) tick(state,step/secondsPerDay)
+            render(state)
+            updateUI(true)
+        }""")
+        assert 'Angeschlossen' in duct.inner_text() and 'Fehlt' not in duct.inner_text()
+        assert js("!problems(state).Umweltamt && state.fumes>15")
+        assert act('ductQuote').count() == 0
+        js("""()=>{
+            for(let i=0;i<6*secondsPerDay/step;i++) tick(state,step/secondsPerDay)
+            render(state)
+            updateUI(true)
+        }""")
+        low = js('airPeak(state,0).peak')
+        assert low < peak / 2, (peak, low)
+        capture('duct-repaired')
+        print(engine.name, 'exhaust repair OK', peak, low)
+
+        # A fast, clean machine produces heat, even when another line emits the fumes.
+        js("""()=>{
+            state.presses[1].speed=1.6
+            state.presses[1].worked=true
+            openPanel('overlays')
+        }""")
+        act('overlay:Hitze').click()
+        act('inspection:heat').click()
+        assert js("flowFrame.target===state.presses[1]")
+        act('inspection:slow').click()
+        assert js("state.presses.every(p=>p.speed===1)")
         assert not errors, errors[:3]
         print(engine.name, 'machine windows and test run OK', actual)
 

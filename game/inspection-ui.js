@@ -51,11 +51,12 @@ function climateReport(s,hot) {
     row(hot?'Beschäftigte, die schwitzen':'Beschäftigte mit Husten',affected)
 }
 function exhaustAdvice(s) {
-  const leaks=uncovered(s).length
+  const live=liveExhaust(s)
+  const leaks=live.leaks.length
   const hint=!leaks&&s.fumes>15?'Ohne neue Abgase sinkt die Belastung jeden Monat um 30 Prozentpunkte.':
     'Pro Abgasquelle eine Absaugung im Umkreis von fünf Feldern. Leitungen müssen bis zum Schornstein reichen.'
-  return climateReport(s,false)+row('Abgase im Monatsbericht',s.fumes+' %')+row('Ohne Abzug',leaks)+row('Angeschlossene Absaugungen',ventilation(s))+
-    paragraph(hint)+group(inspectionButton('Abluftanlage planen','fan'))
+  return climateReport(s,false)+row('Abgase im Monatsbericht',s.fumes+' %')+row('Ohne Abzug',leaks)+row('Angeschlossene Absaugungen',live.fans.length)+
+    paragraph(hint)+group(inspectionButton('Leitung prüfen','trace'),inspectionButton('Abluftanlage planen','fan'))
 }
 function inspectionRemedy(s,authority) {
   switch(authority) {
@@ -127,7 +128,8 @@ function viewAdvice(s,mode) {
     case 'Abluft': return exhaustAdvice(s)
     case 'Hitze': return climateReport(s,true)+
       paragraph('Hohe Drehzahl und Abgase heizen die Halle auf. Angeschlossene Absaugungen kühlen sie.')+
-      group(hotMachines(s).length?inspectionButton('Alle auf Normaltempo','slow'):'',inspectionButton('Abluftanlage planen','fan'))
+      group(hotMachines(s).length?inspectionButton('Alle auf Normaltempo','slow'):'',
+        inspectionButton('Leitung prüfen','heat'),inspectionButton('Abluftanlage planen','fan'))
   }
 }
 function suggestedView(s) {
@@ -177,7 +179,10 @@ function inspectionAction(s,command,arg,win) {
   if(command!=='inspection') return false
   if(win.dataset.kind==='audit'&&acceptInspection(s)) win.remove()
   if(arg==='accept') return true
-  if(arg==='show') {
+  if(arg==='trace'||arg==='heat') {
+    const source=arg==='heat'?climateSources(s,true).find(o=>o.fast)?.p:null
+    inspectExhaust(s,source)
+  } else if(arg==='show') {
     focusInspection(s,overlay==='Keine'?suggestedView(s):overlay)
     win.remove()
   } else if(arg==='fence') {

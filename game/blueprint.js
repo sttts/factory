@@ -55,6 +55,7 @@ function partName(o) {
 }
 function planHeight(o) {
   if(!o.type||o.type==='press') return 2.82
+  if(o.raised) return 2.18
   return ({office:4.54,shed:3.3,boiler:2.7,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,door:1.9,dock:2.13,tree:2.75,wall:1.9,
     gate:2.06,pane:2.18,duct:.45,fence:.87,stack:2.58,buffer:1.6,fan:1.16,seat:.87})[o.type]||1.7
 }

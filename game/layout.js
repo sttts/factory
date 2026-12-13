@@ -19,28 +19,36 @@ function projectIssue(s,o) {
 }
 function intakeSource(s,fan) {
   const candidates=[...s.presses.filter(p=>!p.removed),...s.objects.filter(o=>o.type==='press'||departments[o.type])]
-  return candidates.filter(p=>fanDistance(fan,p)<=5).sort((a,b)=>fanDistance(fan,a)-fanDistance(fan,b))[0]
+  return candidates.filter(p=>fanDistance(fan,p)<=fanReach).sort((a,b)=>fanDistance(fan,a)-fanDistance(fan,b))[0]
 }
 
-// Pipes run above the floor, across walls but around the glazed director's office.
-function pipeRoute(s,fan,stack) {
-  const queue=[fan],seen=new Set([cell(fan.x,fan.y)])
-  const forbidden=new Set(s.objects.filter(o=>o!==fan&&o!==stack&&['fan','stack'].includes(o.type)).map(o=>cell(o.x,o.y)))
-  for(const p of queue) {
-    for(const [a,b] of cardinal) {
+// During a repair, traverse connected pipework first. Each new section costs one step.
+// For new construction the same search still picks the shortest legal overhead route.
+function pipeRoute(s,fan,stack,repair=false) {
+  const vents=new Map(s.objects.filter(o=>['fan','stack','duct'].includes(o.type)).map(o=>[cell(o.x,o.y),o]))
+  const targets=new Map((Array.isArray(stack)?stack:[stack]).map(o=>[cell(o.x,o.y),o]))
+  const seen=new Set([cell(fan.x,fan.y)])
+  let queue=[fan]
+  while(queue.length) {
+    const next=[]
+    for(const p of queue) for(const [a,b] of cardinal) {
       const x=p.x+a,y=p.y+b,k=cell(x,y)
-      if(seen.has(k)||forbidden.has(k)||!owned(s,x,y)||onMap(s.fittings[0],x,y)) continue
-      if(x===stack.x&&y===stack.y) {
-        const path=[stack]
+      if(seen.has(k)||!owned(s,x,y)||onMap(s.fittings[0],x,y)) continue
+      if(targets.has(k)) {
+        const path=[targets.get(k)]
         for(let point=p;point!==fan;point=point.previous) {
-          const duct=s.objects.find(o=>o.type==='duct'&&o.x===point.x&&o.y===point.y)
-          path.push(duct||{...footprint('duct',point.x,point.y,0),raised:true})
+          const installed=vents.get(cell(point.x,point.y))
+          path.push(installed||{...footprint('duct',point.x,point.y,0),raised:true})
         }
         return [...path,fan].reverse()
       }
       seen.add(k)
-      queue.push({x,y,previous:p})
+      const part=vents.get(k)
+      if(part?.type==='stack'||!repair&&part?.type==='fan') continue
+      const layer=repair&&part?queue:next
+      layer.push({x,y,previous:p})
     }
+    queue=next
   }
   return null
 }

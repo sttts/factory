@@ -108,8 +108,10 @@ function explainStation(s,d,blocked) {
     if(!d.part&&!s.network.buyParts) d.reason='Teilezukauf aus'
     d.cause=source||'parts'
   } else if(status==='Zulieferer wartet auf Geld'||status==='Betriebsmittel fehlen') d.cause='money'
-  else if(status==='Abgase'||status==='Stillstand'&&s.fumes>90) d.cause='exhaust'
-  else if(main&&(status==='Ausgabe voll'||d.cart||type==='bench'||blocked?.[0]==='cart')) {
+  else if(status==='Abgase'||status==='Stillstand'&&s.fumes>90) {
+    if(clearingAir(s)) d.wait=motionSeconds((s.month+1)*MONTH-s.time)
+    else d.cause='exhaust'
+  } else if(main&&(status==='Ausgabe voll'||d.cart||type==='bench'||blocked?.[0]==='cart')) {
     if(blocked) {
       const [stage,reason]=blocked
       d.reason=reason
