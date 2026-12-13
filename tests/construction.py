@@ -397,13 +397,29 @@ def check(engine):
 
         # A first-hand observation should lead to the relevant machine or the plan.
         js("personIndex=0;openPanel('worker')")
+        feedback = page.locator('#win-worker .feedback')
+        assert feedback.locator('[data-action^="interview:"]').count() == 3
+        assert not feedback.locator('[data-action="interview:idea"]').count()
         click('interview:work')
-        assert 'Bodenpresse' in page.locator('#win-worker blockquote').inner_text()
+        problem = feedback.locator('blockquote').inner_text()
+        assert 'Bodenpresse' in problem and 'warten' not in problem
         capture('feedback')
         click('interview:idea')
-        page.locator('#win-worker [data-action=blueprint]').click()
-        assert js('!!floorPlan')
+        assert feedback.locator('blockquote').first.inner_text() == problem
+        assert 'Bodenpresse' in feedback.locator('blockquote').last.inner_text()
+        assert not feedback.locator('[data-action="interview:idea"]').count()
+        feedback.locator('[data-action="panel:press0"]').click()
+        assert page.locator('#win-press0').is_visible()
+
+        # The driver's advice should preselect a door, without spending money or losing the conversation.
+        js("personIndex=2;openPanel('worker')")
+        click('interview:work')
+        click('interview:idea')
+        money = js('state.money')
+        feedback.locator('[data-action="blueprint:door"]').click()
+        assert js("!!floorPlan && building==='door' && !floorPlan.history.length")
         page.locator('[data-edit=discard]').click()
+        assert not js('floorPlan') and js('state.money') == money and feedback.is_visible()
         assert not errors, errors[:2]
         print(engine.name, 'construction OK')
 

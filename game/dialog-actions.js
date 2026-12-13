@@ -69,6 +69,7 @@ const dialogSteps={
   product:'.offer-slip.picked :is([data-intent=accept],[data-action^="reviewTerms:"])',
   prepare:'.preparation .group [data-action^="supplyFor:"]',
   visit:'[data-action="appointment:resume"]',
+  worker:'.worker-answer button:enabled',
   patents:'[data-action^="patentFile:"]:enabled',
   safety:'[data-action="repair"]:enabled, [data-action="releaseFloor"]:enabled',
   exhaust:'[data-action="ductQuote"]'

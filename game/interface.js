@@ -285,7 +285,14 @@ function act(win,action) {
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='traceAir') return inspectExhaust(s,win.objectTarget||inspectedMachine(s,win))
   if(command==='ductQuote') return planDucts(s,win)
-  if(command==='blueprint') return startPlanner()
+  if(command==='blueprint') {
+    if(!arg) return startPlanner()
+
+    // Return to the conversation when the player leaves the plan, without placing or buying anything.
+    openTool('plan')
+    if(floorPlan) beginConstruction(arg)
+    return updateUI(true)
+  }
   if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)
   if(command==='equity') {
     exchangeAction(s,arg)
@@ -384,8 +391,11 @@ function act(win,action) {
       break
     case 'interview': {
       const w=s.workers.find(a=>a.serial===personSerial)
-      if(w) personReply=askWorker(s,w,arg,personReply)
-      break
+      if(!w) break
+      personReply=askWorker(s,w,arg,personReply)
+      updateUI(true)
+      win.querySelector('.worker-answer')?.scrollIntoView({block:'nearest'})
+      return
     }
     case 'worker': personIndex=n; openPanel('worker'); break
     case 'retain': case 'refuseOffer': keepEmployee(s,n,command==='retain'); break

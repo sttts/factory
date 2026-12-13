@@ -99,6 +99,30 @@ def check(engine):
                 panel.locator('[data-action="listen:1"]').tap()
                 assert panel.locator('.chat-line').first.inner_text().startswith('Maximilian')
                 panel.locator('[data-action="listen:2"]').tap()
+        # A packing suggestion is useful only when an idle press can form a new production line.
+        js("""panels.replaceChildren();state=startShift(state.identity);setHints('off');
+              state.money=300;installBuilding(state,footprint('press',1,1,0));
+              personIndex=3;openPanel('worker');updateUI(true)""")
+        feedback = page.locator('#win-worker .feedback')
+        for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
+            select_language(page, lang)
+            feedback.locator('[data-action="interview:work"]').tap()
+            follow = feedback.locator('[data-action="interview:idea"]')
+            assert follow.inner_text() == js("tr('Was schlägst du vor?')")
+            assert 'primary-action' in follow.get_attribute('class')
+            follow.tap()
+            assert feedback.locator('blockquote').all_text_contents() == js("""[
+                tr('„'+concerns.bench.text+'“'),tr('„'+concerns.bench.advice+'“')]"""), lang
+            assert feedback.evaluate("""e=>e.scrollWidth<=e.clientWidth+1&&
+                [...e.querySelectorAll('button')].every(b=>buttonHelp(b))"""), lang
+            plan = feedback.locator('[data-action="blueprint:bench"]')
+            assert plan.inner_text() == js("tr('Packtisch planen')")
+            assert plan.evaluate("""b=>{
+                const a=b.closest('.content').getBoundingClientRect(), r=b.getBoundingClientRect()
+                return r.top>=a.top-1 && r.bottom<=a.bottom+1 && b.classList.contains('primary-action')
+            }"""), lang
+        plan.tap()
+        assert js("!!floorPlan && building==='bench' && !floorPlan.history.length")
         assert not errors, errors[:2]
         print(engine.name, 'shop conversations OK')
 

@@ -2,17 +2,45 @@
 
 // Colleagues remember one concrete request. A second question cannot reset the response deadline.
 const concerns={
-  hours:{open:s=>s.hours>8,panel:'shift',text:'Nach acht Stunden sehe ich jede Dose doppelt. Verkaufen können wir sie trotzdem nur einmal.'},
-  wage:{open:s=>s.wage<100,panel:'shift',text:'Die Miete steigt. Mein Lohn übt noch den Aufstieg.'},
-  smoke:{open:(s,w)=>w.trait===2&&s.smoking==='Verbot',panel:'shift',text:'Die Presse darf qualmen. Ich hätte gern wenigstens den Hof.'},
-  air:{open:s=>s.fumes>15||uncovered(s).length>0||airPeak(s,0).peak>=coughLevel,panel:'overlays',view:'Abluft',text:'An der Uhr erkenne ich die Schicht. Wenn ich sie sehe. Wir brauchen eine Absaugung.'},
-  heat:{open:s=>airPeak(s,1).peak>=sweatLevel,panel:'overlays',view:'Hitze',text:'Heute gibt’s Spiegelei auf der Presse. Können wir das Tempo drosseln oder die heiße Luft absaugen?'},
-  crossing:{open:s=>protection(s)<3,panel:'blueprint',text:'Der Stapler hat Vorfahrt. Meine Zehen hätten gern drei Zaunfelder am Stück.'},
-  traffic:{open:s=>s.doors.size===1&&!s.gaps?.length&&s.talks,panel:'blueprint',text:'Am Durchgang höre ich jede Pointe zweimal. Eine zweite Tür oder versetzte Pausen würden helfen.'},
-  first:{open:s=>!s.presses[0].removed&&s.presses[0].health<40,panel:'press0',text:'Die Bodenpresse klappert im Takt. Noch. Ich würde sie heute warten.'},
-  second:{open:s=>!s.presses[1].removed&&s.presses[1].health<40,panel:'press1',text:'Die Deckelpresse macht ein Geräusch, für das es im Handbuch kein Wort gibt. Zeit für Wartung.'},
-  stock:{open:s=>!!s.job&&!s.stock[s.product]&&s.purchase?.product!==s.product&&!railInbound(s,s.product),panel:'market',text:'Das Lager ist wunderbar aufgeräumt. Wenn jetzt noch jemand Material bestellen würde.'},
-  rest:{open:s=>!count(s,'seat'),panel:'blueprint',text:'Wie wär’s mit einer Pausenbank? Auf der leeren Kiste steht schon „Versand“.'}
+  hours:{open:s=>s.hours>8,panel:'shift',
+    text:'Nach acht Stunden sehe ich jede Dose doppelt. Verkaufen können wir sie trotzdem nur einmal.',
+    advice:'Nach acht Stunden ist Feierabend. Dann kriegen Sie morgen wieder zwei wache Augen von mir.'},
+  wage:{open:s=>s.wage<100,panel:'shift',
+    text:'Die Miete steigt. Mein Lohn übt noch den Aufstieg.',
+    advice:'Heben Sie den Lohn wieder auf den vollen Satz. Mein Vermieter nimmt auch keine 90 Prozent.'},
+  smoke:{open:(s,w)=>w.trait===2&&s.smoking==='Verbot',panel:'shift',
+    text:'Die Presse darf qualmen. Ich werde dafür ermahnt.',
+    advice:'Erlauben Sie das Rauchen im Hof. Dann bleibt der Qualm wenigstens draußen.'},
+  air:{open:s=>s.fumes>15||uncovered(s).length>0||airPeak(s,0).peak>=coughLevel,panel:'overlays',view:'Abluft',
+    text:'An der Uhr erkenne ich die Schicht. Wenn ich sie sehe.',
+    advice:'Wir brauchen eine Absaugung.'},
+  heat:{open:s=>airPeak(s,1).peak>=sweatLevel,panel:'overlays',view:'Hitze',
+    text:'Heute gibt’s Spiegelei auf der Presse.',
+    advice:'Können wir das Tempo drosseln oder die heiße Luft absaugen?'},
+  crossing:{open:s=>protection(s)<3,panel:'blueprint',plan:'fence',label:'Zaun planen',
+    text:'Gestern hat der Stapler meine Stiefel geputzt. Ich stand noch drin.',
+    advice:'Drei Zaunfelder am Stück neben der Staplerspur. Dann behalte ich alle zehn Zehen.'},
+  traffic:{open:s=>s.doors.size===1&&!s.gaps?.length&&s.talks,panel:'blueprint',plan:'door',label:'Durchgang planen',
+    text:'Am Durchgang höre ich jede Pointe zweimal.',
+    advice:'Eine zweite Tür oder versetzte Pausen würden helfen.'},
+  first:{open:s=>!s.presses[0].removed&&s.presses[0].health<40,panel:'press0',
+    text:'Die Bodenpresse klappert im Takt. Noch.',
+    advice:'Warten Sie die Bodenpresse heute noch. Sonst bestimmt sie morgen selbst, wann Pause ist.'},
+  second:{open:s=>!s.presses[1].removed&&s.presses[1].health<40,panel:'press1',
+    text:'Die Deckelpresse macht ein Geräusch, für das es im Handbuch kein Wort gibt.',
+    advice:'Lassen Sie die Deckelpresse jetzt warten. Noch hört man, wo es klappert.'},
+  stock:{open:s=>!!s.job&&!s.stock[s.product]&&s.purchase?.product!==s.product&&!railInbound(s,s.product),panel:'market',
+    text:'Im Lager kann ich jetzt bis zur Rückwand sehen. Das Material ist alle.',
+    advice:'Bestellen Sie das Material für den laufenden Auftrag. Ich würde zuerst auf den Liefertermin schauen.'},
+  rest:{open:s=>!count(s,'seat'),panel:'blueprint',plan:'seat',label:'Pausenbank planen',
+    text:'Meine Sitzgelegenheit hat gerade den Hof verlassen. Auf dem Lkw.',
+    advice:'Eine Pausenbank, bitte. Auf die nächste Kiste setzen wir uns erst nach dem Versandtermin.'},
+  bench:{open:s=>s.objects.some(o=>o.type==='press'&&!o.lineId&&!(o.buildUntil>s.time))&&!s.objects.some(o=>o.type==='bench'&&!o.lineId),panel:'blueprint',plan:'bench',label:'Packtisch planen',
+    text:'Die Zusatzpresse steht bereit. Zum Einpacken fehlt uns der Tisch.',
+    advice:'Stellen Sie einen Packtisch neben die Zusatzpresse. Dann können wir die neue Linie einrichten.'},
+  meal:{open:(s,w)=>lunchWitness(s,w)&&s.missedMeal.resolved===undefined,panel:'shift',
+    text:'Der Lkw kam nach Küchenschluss.',
+    advice:'Versetzen Sie die Pausen, dann kann das Lager die Rampe ablösen.'}
 }
 
 // Conversations, the personnel file and the moving crew all use the same individual score.
@@ -52,6 +80,21 @@ function askWorker(s,w,topic,last) {
   followUp(s,w)
   const {trust,mood}=rapport(s,w)
   const reply=(text,panel)=>({text,panel,topic})
+  const observation=key=>{
+    const {text,panel,view}=concerns[key]
+    const press=key==='first'?s.presses[0]:key==='second'?s.presses[1]:null
+    const problem=press?.operation?press.name+' · Das klingt gar nicht gut.':text
+    return {...reply(problem,panel),key,view,press,serial:w.serial,product:s.product}
+  }
+
+  // Follow the same observation even if a different problem became more urgent in the meantime.
+  if(topic==='idea') {
+    if(!last?.key||last.serial!==w.serial||last.topic==='idea') return
+    const issue=concerns[last.key]
+    if(!issue.open(s,w)||last.key==='stock'&&s.product!==last.product) return reply('Das hat sich inzwischen erledigt.')
+    const advice=last.press?.service?'Wartung läuft':last.press?.operation?'Zeit für eine Wartung.':issue.advice
+    return {...last,topic,problem:last.text,text:advice}
+  }
   if(topic==='company') {
     const ideas=staffViews(s,w,{trust,mood})
     const previous=ideas.indexOf(last?.idea)
@@ -60,14 +103,15 @@ function askWorker(s,w,topic,last) {
   }
   if(topic==='work'&&lunchWitness(s,w)&&trust>=40) {
     if(s.missedMeal.resolved!==undefined) return reply('Seit die Pausen versetzt sind, löst das Lager die Rampe ab. Der Teller kommt warm an.')
-    return reply('Der Lkw kam nach Küchenschluss. Versetzen Sie die Pausen, dann kann das Lager die Rampe ablösen.','shift')
+    return observation('meal')
   }
   if(w.answerMonth===s.month&&w.heard) return reply('Sie haben sich wirklich darum gekümmert. Das erzähle ich in der Pause.')
   if(trust<30) return reply('Kommt das in meine Akte? Dann läuft alles prima. Ganz prima.')
   const privateLife=['hours','wage','smoke','air','rest']
-  const personal=[['first'],['second'],['traffic'],['stock'],['stock'],['stock'],['traffic'],['crossing'],['stock']]
+  const personal=[['first'],['second'],['traffic'],['bench','stock'],['bench','stock'],['stock'],['traffic'],['crossing'],['stock']]
   const shop=[...(personal[w.post??s.posts.indexOf(w.serial)]||[]),'stock','air','first','second','traffic','crossing']
-  const topics=topic==='mood'?privateLife:topic==='idea'?['crossing','traffic','rest',...shop]:shop
+  const topics=topic==='mood'?privateLife:shop
+
   // Ask the person in the transcript to put a name to the problem while it is still happening.
   const chat=s.conversations?.find(c=>c.people.some(p=>p.serial===w.serial))
   if(chat&&s.time-chat.time<=MONTH&&topic==='work') {
@@ -84,28 +128,30 @@ function askWorker(s,w,topic,last) {
   if(!key) return reply(topic==='mood'?workerRemark(s,w):'Heute läuft’s. Schauen Sie beim nächsten Auftrag, wo sich die Kisten zuerst stapeln.','production')
   if(trust<40||mood<35) return reply(topic==='mood'?'Fragen Sie mich nach Feierabend. Falls der heute noch kommt.':'Gehen Sie mal eine Runde durch die Halle. Am besten zu Fuß.',topic==='mood'?'shift':'overlays')
   if(!w.request&&w.answerMonth!==s.month) w.request={key,month:s.month}
-  const {text,panel,view}=concerns[key]
-  if(finishingLine(s)&&(key==='first'||key==='second')) {
-    return reply(s.presses[key==='first'?0:1].name+' · Zeit für eine Wartung.',panel)
-  }
-  return {text,panel,topic,view}
+  return observation(key)
 }
 
 let personReply=null
 function feedbackPanel(s,w) {
   const {trust,mood}=rapport(s,w)
   const r=personReply
-  const questions=[['work','Wo hakt es?'],['mood','Wie geht’s dir?'],['idea','Was würdest du ändern?'],
-    ['company',r?.idea?'Und sonst?':'Wie findest du die Firma?']]
+  const questions=[['work','Wo hakt es?'],['mood','Wie geht’s dir?'],['company',r?.idea?'Und sonst?':'Wie findest du die Firma?']]
   const controls=questions.map(([key,label])=>button(label,'interview:'+key))
   const answer=r?.idea?shopScenes.get(r.idea)[0]:r?.text
+  const issue=concerns[r?.key]
+  const follow='Was schlägst du vor?'
+  const context=r?.problem?'<blockquote>„'+r.problem+'“</blockquote>':''
   let action=''
-  if(r?.view) action=button(r.view,'overlay:'+r.view)
-  else if(r?.panel==='blueprint') action=button('Konstruktionsmodus','blueprint',!!s.remodel)
-  else if(r?.panel) action=link(titles[r.panel],r.panel)
+  if(issue&&r.topic!=='idea') action=button(follow,'interview:idea')
+  else if(r?.view) action=button(r.view,'overlay:'+r.view)
+  else if(issue?.plan) action=button(issue.label,'blueprint:'+issue.plan,!!s.remodel)
+  else if(r?.key==='stock') action=button('Einkauf','supplyFor:'+r.product)
+  else if(r?.panel) action=link((r.press?'Wartung · ':'')+titles[r.panel],r.panel)
+  const response=r?context+'<div class="worker-answer">'+(r.problem?'<b>'+follow+'</b>':'')+
+    '<blockquote>„'+answer+'“</blockquote>'+action+'</div>':''
   const air=workerAir(s,w),signs=airSymptoms(air)
   return '<section class="feedback">'+row('Vertrauen',trust+' %')+row('Stimmung',mood+' %')+
-    (signs?row(signs,airReading(air)):'')+group(...controls)+(r?'<blockquote>„'+answer+'“</blockquote>'+action:'')+'</section>'
+    (signs?row(signs,airReading(air)):'')+group(...controls)+response+'</section>'
 }
 
 // Keep the selected conversation still while the simulation and the other speakers move on.
