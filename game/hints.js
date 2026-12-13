@@ -75,6 +75,7 @@ function nextHint(skip=false) {
 function panelAdvice(id,s) {
   switch(id) {
     case 'guide': return goalHelp()
+    case 'winter': return actionHelp('lotto','winter')
     case 'street': return actionHelp('askStreet','brand')
     case 'briefing': return tr('Kurzen Bericht anhören, dann direkt handeln oder eine Prämie geben.')
     case 'object': return selected?.type?constructionHelp(selected.type):actionHelp('panel','object')
@@ -361,7 +362,7 @@ function showHint(s,tip) {
   }
   const who=tip.who??1
   coach.querySelector('img').src=portrait(who,who)
-  setLabel(coach.querySelector('small'),crew[who][0]+(tip.tour?' · '+(hintBook.step+1)+' / '+tour.length:''))
+  setLabel(coach.querySelector('small'),tr('Hilfe')+' · '+crew[who][0]+(tip.tour?' · '+(hintBook.step+1)+' / '+tour.length:''))
   setLabel($('#coachTitle'),tip.title||'')
   setLabel(coach.querySelector('p'),tip.text)
   const dismiss=coach.querySelector('.dismiss')
