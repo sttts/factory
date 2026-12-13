@@ -387,7 +387,8 @@ function drawYard(s,enqueue,sky,fire) {
   parkDirectorCar(s,capital,sky,enqueue)
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
-  enqueue(19.99,()=>loadingCart(s))
+  const handover=liftTrolley(s.lift.progress)
+  enqueue(handover.x+handover.y-.14,()=>loadingCart(s,handover))
   if(s.remodel||s.nextWork) drawWorksite(s,enqueue)
 
   const pickup=s.freight?.[0]
@@ -418,8 +419,11 @@ function drawYard(s,enqueue,sky,fire) {
   })
   const lift=liftPosition(s)
   enqueue(lift.x+lift.y,()=>{
-    forklift(s)
-    hitBox('order',lift.x,lift.y,-.35,130,110,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',s.lift.load+' Stück auf der Gabel')
+    forklift(s,lift)
+    const c=Math.cos(lift.angle),v=Math.sin(lift.angle)
+    const width=dx*(2.56*Math.abs(c-v)+1.08*Math.abs(c+v))
+    const status=s.lift.blocked?'Wartet auf freien Weg':s.lift.load+' Stück auf der Gabel'
+    hitBox('order',lift.x-.54*c,lift.y-.54*v,-1,width,165,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',status)
   })
   for(const [i,o] of s.objects.entries()) {
     const pose=constructionPose(s,o)

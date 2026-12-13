@@ -342,7 +342,7 @@ function buildingIssue(s,o,ignore) {
     if(x===11&&y===3||o.type!=='path'&&x===1&&y===9) return 'Feld belegt'
     if(s.fittings.some(b=>onMap(b,x,y))&&o.type!=='hall') return 'Feld belegt'
     if(y>=6&&x>=-5&&x<=-3&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
-    if(y===10&&x>=4&&x<=11&&!['road','path','dock'].includes(o.type)) return 'Staplerweg freihalten'
+    if(blocksLift(s,o,x,y)) return 'Staplerweg freihalten'
     if(x>=-2&&x<0&&y>=6&&y<10) return 'Materiallager'
     if (fixedWall(s,x,y)||(x===5&&s.doors.has(y)&&o.type!=='path')||
         (x>=2&&x<=3&&y>=10&&y<=13)) return 'Feld belegt'

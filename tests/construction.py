@@ -68,6 +68,33 @@ def check(engine):
             } finally {setup(previous)}
         }""")
 
+        # Drive through two real turns with the posts and pallet visible at both zoom levels.
+        assert js("""()=>{
+            const s=startShift(),old={...camera}
+            if(!addBuilding(s,footprint('extinguisher',7,10,0))) return false
+            s.atLift=s.packed=12
+            const views=new Set()
+            try {
+                for(let i=0;i<1000&&!s.delivered;i++) {
+                    tick(s,step/secondsPerDay)
+                    const p=liftPosition(s)
+                    if(Math.abs(p.angle)<.35||Math.abs(p.steer)<.3) continue
+                    for(const zoom of [.8,2]) {
+                        const key=[p.loaded,Math.sign(p.steer),zoom].join('/')
+                        if(views.has(key)) continue
+                        const [u,v]=iso(p.x,p.y,1)
+                        Object.assign(camera,{u,v,zoom})
+                        projectCamera()
+                        render(s)
+                        const h=hits.find(item=>item.summary?.endsWith('· Stapler'))
+                        if(!h||u<h.u||u>h.u+h.w||v<h.v||v>h.v+h.h) return false
+                        views.add(key)
+                    }
+                }
+                return views.size===8&&s.delivered===12
+            } finally {Object.assign(camera,old)}
+        }""")
+
         # Open the machine on the map. Inspecting its prerequisites must never place a paid order.
         js('render(state)')
         page.mouse.click(*js("""()=>{

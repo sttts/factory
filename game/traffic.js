@@ -154,6 +154,7 @@ function gateTime(s,key,event) {
 }
 function roadUsers(s,key,includeCars=true) {
   const others=roadOccupants(s,key)
+  if(key!=='shipment'&&s.lift.progress) others.push(liftBody(liftPosition(s)))
   for(let i=others.length-1;i>=0;i--) {
     const body=others[i],corner=body.trip?cornerSpace(body.trip):body.corner
     if(corner) others.push(corner)

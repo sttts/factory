@@ -240,7 +240,7 @@ function ship(s, dt) {
   const lift = s.lift
   if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < s.job.qty) return
   const old = lift.progress
-  lift.progress += motionSeconds(dt) * s.liftSpeed * (crossing(s)?.35:1) / 9
+  lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
     lift.load = Math.min(12,s.atLift)
     s.atLift -= lift.load

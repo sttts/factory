@@ -303,6 +303,12 @@ function floorMarkings(s) {
     tile(4,10,.05,8,1,'#ffb12270','#ff5811',3)
     for(const row of [9,11]) tile(4,row,.06,8,1,'#45e88e38','#1a9968',2)
   }
+  if(overlay==='Verkehr'||overlay==='Gefahren'&&s.lift.route) {
+    const points=s.lift.route?.points||[[liftRamp(s),liftLane],[liftBay,liftLane]]
+    const trail=points.flatMap(([x,y])=>iso(x,y,.06))
+    line(trail,'#52382599',7)
+    line(trail,s.lift.blocked?'#ff6436':'#ffce38',4)
+  }
   if(overlay==='Hitze'||overlay==='Abluft') airOverlay(s,overlay==='Hitze')
   if(overlay==='Abluft'||building==='fan'||building==='duct'||building==='stack') {
     const {sources,leaks,fans}=exhaustMap(s)
