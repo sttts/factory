@@ -87,6 +87,12 @@ def check(engine, touch=False):
             win = page.locator(f'.window[data-kind="{name}"]:visible').last
             win.wait_for()
             assert win.locator('.content').inner_text().strip(), name
+
+            # Back arrows, help, bookmarks and close controls share one square size.
+            sizes = win.locator('.title button:visible').evaluate_all("bs=>bs.map(b=>[b.offsetWidth,b.offsetHeight])")
+            side = 38 if touch else 26
+            assert sizes and all(size == [side, side] for size in sizes), (name, sizes)
+
             assert js("""()=>{const win=decisionDesk.querySelector('.window')||panels.lastElementChild
                 return win?.dataset.kind}""") == name, name
             for target in win.locator('[data-action^="panel:"]').evaluate_all("bs=>bs.map(b=>b.dataset.action.slice(6))"):

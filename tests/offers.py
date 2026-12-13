@@ -201,15 +201,14 @@ def check_suppliers(page):
     # A machine with extra controls and both business menus share the compact title bar.
     def title_size(host):
         return page.locator(host + ' .title').evaluate("""bar=>{
-            const controls=[bar.querySelector('[data-hint=recall]'),bar.querySelector('[data-action=close],[data-queue=close]'),
-                ...bar.querySelectorAll('.bookmark,.return-atlas')]
-            const sizes=controls.map(b=>b.offsetWidth+'x'+b.offsetHeight)
-            return [bar.offsetHeight,getComputedStyle(bar).fontSize,...new Set(sizes)]
+            const size=b=>[b.offsetWidth,b.offsetHeight]
+            return [bar.offsetHeight,getComputedStyle(bar).fontSize,size(bar.querySelector('[data-hint=recall]')),
+                    size(bar.querySelector('[data-action=close],[data-queue=close]'))]
         }""")
 
     js("openPanel('press1')")
     compact = title_size('#win-press1')
-    assert compact == [36, '17px', '26x26']
+    assert compact == [36, '17px', [26, 26], [26, 26]]
     js("openPanel('career')")
     assert title_size('#win-career') == compact
     page.locator('#win-career [data-action=close]').click()
@@ -236,7 +235,7 @@ def check_suppliers(page):
           updateUI(true)""")
     assert supply.get_attribute('data-tone') == 'ready'
     supply.click()
-    assert title_size('#supplierMenu') == [44, '17px', '38x38']
+    assert title_size('#supplierMenu') == [44, '17px', [38, 38], [38, 38]]
     assert menu.evaluate("""m=>{
         const r=m.getBoundingClientRect()
         return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<$('#business').getBoundingClientRect().top
