@@ -267,3 +267,28 @@ test('the full sports collection clears gates, traffic, guest parking, monuments
   `,['sprites/visit'])
   assert.equal(results,true)
 })
+
+test('a returning alliance car clears the junction beside a waiting hatchback without losing lateral clearance',()=>{
+  const results=model(`
+    const s=startShift()
+    s.month=385
+    s.time=s.month*MONTH
+    const t={from:3,to:8,kind:'alliance',car:0,departure:372,type:0,leg:2,offset:0,wait:0,returning:true}
+    s.network.meeting=t
+
+    // Position at the 1982 deadlock in the complete product campaign.
+    const car=streetCar(0,14.695,motionTime(s),s.month)
+    car.speed=0
+    s.network.traffic={seconds:motionTime(s),cars:[car]}
+    const distance=at=>freeRoute(t,tripPose(t),.06,{
+      bodies:[fleetBody(t),streetBody({...car,p:at},true)],seconds:motionTime(s)})
+    const progress=distance(car.p),obstructed=distance(14.79)
+    for(let i=0;i<1200&&s.network.meeting;i++) {
+      s.time+=step/secondsPerDay
+      advanceRoads(s,step)
+      if(s.network.meeting&&roadOverlap(fleetBody(t),streetBody(car,true))) throw Error('overlap')
+    }
+    ;[progress,obstructed,!!s.network.meeting]
+  `)
+  assert.deepEqual([...results],[.06,0,false])
+})
