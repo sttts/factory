@@ -256,6 +256,10 @@ function validateState(s,fail) {
     if(w.request&&(!Object.hasOwn(concerns,w.request.key)||!Number.isInteger(w.request.month))) fail()
     if(w.answerKey!==undefined&&!Object.hasOwn(concerns,w.answerKey)) fail()
     if(w.goodwill!==undefined&&!Number.isFinite(w.goodwill)) fail()
+    const raise=w.lastRaise
+    if(raise!==undefined&&(!Number.isSafeInteger(raise?.month)||raise.month<0||raise.month>s.month||
+       !Object.values(payOffers).includes(raise.extra)||typeof raise.voluntary!=='boolean')) fail()
+    if(w.payRefused!==undefined&&(!Number.isSafeInteger(w.payRefused)||w.payRefused<0||w.payRefused>s.month)) fail()
     if(w.pastime&&(!Object.hasOwn(idleTasks,w.pastime)||!Number.isFinite(w.idleSince))) fail()
   }
   for(const o of [...s.presses,...s.objects]) {

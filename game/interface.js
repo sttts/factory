@@ -221,6 +221,7 @@ function openPanel(id,subject) {
   panels.append(win)
   delete win.returnTo
   delete win.fileView
+  delete win.raiseQuote
   if(id==='market') {
     setProductReturn(win)
     win.classList.toggle('overview',!!subject)
@@ -293,6 +294,9 @@ function act(win,action) {
     return updateUI(true)
   }
   if(lotteryAction(s,win,command,arg)) return updateUI(true)
+  if(command==='offerRaise'||command==='briefing'&&Object.hasOwn(payOffers,arg)||command==='grantRaise'||command==='cancelRaise') {
+    return handleRaise(s,win,command,arg)
+  }
   if(command==='briefing') return handleBriefing(s,arg)
   if(command==='problem') return showProblem(action.slice(8))
   if(command==='problemList') return showProblem(null)
