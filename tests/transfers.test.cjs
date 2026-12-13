@@ -87,11 +87,11 @@ test('reserved components cannot be sold or counted twice and an auxiliary line 
     s.components={9:9}
     s.stock[10]=48
     for(let i=0;i<3;i++)hire(s,0)
-    addBuilding(s,footprint('press',8,8,0))
+    addBuilding(s,footprint(finishType(10),8,8,0))
     addBuilding(s,footprint('bench',9,7,0))
-    commission(s,s.objects[0])
+    if(!commission(s,installedFinish(s,10))) throw Error('Missing auxiliary furniture bench')
     const l=s.lines[0]
-    l.nextProduct=10
+    if(l.product!==10) throw Error('Wrong auxiliary tooling')
     let blanks=false,kit=false
     for(let i=0;i<6000&&!l.done;i++) {
       tick(s)
