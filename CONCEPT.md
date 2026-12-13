@@ -78,6 +78,23 @@ Das Stammwerk ist die erste Fabrik. Ab 51 % kann die bisherige Chefin oder der C
 
 Die linke Bauleiste verbindet die Werksübersicht mit Bauland, Hallen, Maschinen, Wegen, Logistik, Schutz, Fuhrpark und Ansichten. Flurstücke tragen feste Nummern. Die Preise angrenzender Grundstücke stehen auf der Karte. Niemand kann den einzigen Zugang zu einem bereits erworbenen Grundstück verkaufen.
 
+### „Frau Vorrat, warum stehen da fünf Kisten?“
+
+In **Werke → Konzernübersicht** stehen Gewinn und Cashflow für denselben Monat nebeneinander. Der Hallenkauf erklärt den hohen Mittelabfluss bei gutem Betriebsergebnis. Neue Kredite bleiben beim Cashflow außen vor. Zentrale Kosten fallen im Stammwerk an. Dazu kommen Auslastung, Engpass, Liefertermine und Ausbau. Der Wechsel zurück zu einer Fabrik stellt den zuvor gewählten Kartenausschnitt wieder her.
+
+Unter **Übernahmekandidaten** stehen Preis der fehlenden Anteile bis 51 %, Rendite, freie Kapazität und die verbleibende Kasse nach dem Monatswechsel. Die Karte zum Sägewerk zeigt schon vor dem Kauf, ob es Bretter für die eigene Stuhlfabrik liefern könnte. Nach dem Kauf lässt sich die passende Fahrt vorbereiten. Erst beim Versand wird Fracht fällig. **Branchen** fasst die Stückzahlen aller Produkte einer Branche zum Marktanteil zusammen. Die Zehnjahresschätzung beschreibt den Strukturwandel beim heutigen Sortiment. Patentfristen stehen direkt daneben.
+
+Neben der örtlichen Werksleitung kannst du vier Stellen für den gesamten Betrieb besetzen. Für jede Stelle kommen zwei Bewerbungen. Rosa Vorrat bindet lieber etwas mehr Kapital, als einen Kunden warten zu lassen. Theo Pfennig kauft kleine Mengen günstig ein. Wer zu wem passt, hängt vom Werk und seinen Lieferzeiten ab.
+
+| Stelle | Auftrag |
+| --- | --- |
+| Produktionsleitung | Auftragsfolge, Schichtlänge, Pausen und Reserven am Engpass abstimmen |
+| Einkaufsleitung | Bedarf, Lieferzeiten und Preisgrenze vor einer Bestellung prüfen |
+| Vertriebsleitung | Gewinn und freie Zeit gegen die Zusagen an Stammkunden abwägen |
+| Technische Direktion | Wartung veranlassen, auf Gefahren und Abgase hinweisen und Investitionen vorschlagen |
+
+Für jedes Werk stellst du je Aufgabe ein, ob du selbst entscheidest, Vorschläge erhältst oder die Leitung innerhalb der Vorgaben handelt. Ein Werk kann eigene Grenzen für Budget, Einkaufspreis, Bestand, Marge und Lieferpuffer erhalten. Kostet das benötigte Material 33,50 M je Stück bei einer Grenze von 20 M, zeigt der Werksbericht die Rückfrage. **Einmal freigeben** deckt nur die angezeigte Bestellung. Der Zurück-Knopf bringt dich zum offenen Übernahmeangebot mit deinem bisherigen Gebot.
+
 ### Wer mit wem und warum
 
 „Herr Fink hat nur die Reifen abgeholt.“ – „Mit dem Dienstwagen? Und warum ist er dann zum Mittagessen geblieben?“
@@ -243,6 +260,14 @@ Die Maschine verrät ihren Zustand. Erst kommt ein unrunder Schlag, dann vibrier
 
 Zwei kleine Balken bleiben direkt an der Maschine sichtbar. Oben steht der Zustand, unter 20 Prozent mit rotem Warnzeichen. Unten zeigt Blau, wie viel Zeit die Maschine zuletzt tatsächlich gearbeitet hat. Eine gut gewartete Presse mit leerem blauen Balken ist ein Anlass, den Weg des Materials zu verfolgen.
 
+### Warum läuft die Presse nicht?
+
+Das Maschinenbild mit Zustand, Auslastung, Produkt und aktueller Störung bleibt über **Betrieb**, **Ausbau** und **Personal** stehen. Die Nadel hält eine Maschine beim Vergleich offen, der Stern merkt sie im Schnellzugriff vor. Ist die Ausgabe voll, führt **Ursache zeigen** der Ware nach bis zur wartenden Station. Mit dem Probelauf lässt sich prüfen, ob eine zweite Tür oder eine versetzte Pause mehr bringt.
+
+Bei schlechter Luft führt die Spur von der Maschine über die Absaugung bis zum Schornstein. Reichweite, Wanddurchführungen, fehlende Rohrstücke und Kosten sind vor der Bestellung sichtbar. Eine Lücke von einem Feld kostet genau ein Rohrstück, sofern der Rest der Anlage weiterverwendbar ist. Mit der Übergabe endet die Warnung über den fehlenden Anschluss. Der Smog verzieht sich anschließend allmählich.
+
+Bei der Montage einer Presse folgen Sockel, Antrieb und Gehäuse aufeinander. Auf der Palette erkennt man, welches Teil als Nächstes kommt. Mehrere zusammengehörige Baustellen teilen sich aus der Entfernung eine Fortschrittsanzeige. Die Einzelansicht nennt Phase und Restzeit. Rost, Staub und Reparaturspuren erzählen vom Einsatz der Maschine. Eine Reinigung beseitigt Schmutz, eine Wartung verbessert den technischen Zustand. Auch 2015 kann neben einer modernen Presse noch die grüne Maschine von 1950 stehen.
+
 ### Der Engpass bestimmt den Takt
 
 Karl steckt mit dem Teilewagen in der Tür fest. Erna könnte noch sechs Böden pressen. Am Packtisch geht derweil der letzte Deckel durch die Hände. Wo würdest du jetzt ein Regal aufstellen?
@@ -277,6 +302,20 @@ Der Einkauf rechnet Bestände und eintreffende Lieferungen per Bahn und Werksver
 Saison, technische Veränderungen und Konjunktur verschieben den Markt. Im Herbst bestellen alle Dosen, im Januar sitzen drei Konkurrenten auf Restbeständen. In einem Aufschwung steigen womöglich Absatz, Blechpreis und Lohnforderungen gleichzeitig. Eine Krise trifft Betriebe mit großen Lagern und hohen laufenden Verpflichtungen besonders hart.
 
 Der Marktbericht zeigt Preisverläufe, verfügbare Mengen, offene Aufträge und eine unsichere Prognose. Von einem angebotenen Produkt kommst du direkt zu den erforderlichen Verfahren und zur Kalkulation mit deinen aktuellen Kosten.
+
+### Von Blechdosen zu Schmuckdosen
+
+Die Suche nach „Lack“ führt zu Lackblech, Lackhülsen, Lackiererei und Mehrfarblack. Im Katalog steht auch, welche Produkte erst in Zukunft möglich sind. Die Bauleiste zeigt die heute verfügbaren Maschinen. Ohne Vorlauf und Boni kostet Mehrfarblack ab 1951 zunächst 230 M und vier Labormonate. Die konkrete Vorschau berücksichtigt das eigene Labor. Nach dem Abschluss führt eine Meldung zu einem echten Angebot oder zur Vorbereitung der Fertigung.
+
+Die Auftragskarte trennt Wartezeit, Produktionsbeginn, Fertigstellung, Verladung, Frist und Zahlungseingang. Solange Messwerte fehlen, dient der theoretische Takt als Anhaltspunkt. Bei stark schwankendem Durchsatz erscheint eine Zeitspanne. Kann die Linie gar nicht anlaufen, steht dort der Grund. Vor dem Umreihen zeigt die Warteliste, welcher andere Auftrag später fertig würde.
+
+100 Schmuckdosen zu je 6 M bringen regulär 600 M Erlös. Bei Verzug bleiben 480 M. Wer für einen normalen laufenden Auftrag rechtzeitig einmalig drei Monate Aufschub vereinbart und dann liefert, bekommt 552 M. Davon gehen die Produktionskosten ab. Bei der ersten Lieferung von Schmuckdosen kannst du die Vorkalkulation mit den aufgelaufenen Kosten und dem tatsächlichen Zahlungseingang vergleichen. Der Investitionsvergleich zeigt, ab welcher Losgröße sich die eigene Vorfertigung gegenüber dem Zukauf lohnt.
+
+### Vier Lieferungen für einen Stammkunden
+
+Nach zwei abgerechneten Aufträgen kann die **Kundenkartei** einen Liefervertrag anbieten. Sie zeigt Zuverlässigkeit, Reklamationen und die letzten Rechnungen. Erst die Unterschrift verpflichtet zu vier Losen zu je 24 Stück. Preis, Rhythmus, Fristen und ein Monat Zahlungsziel stehen vorher fest. Künftige Lose belegen bereits Kapazität in der Vorschau. Gefährdet ein Eilauftrag die nächste Zusage, erscheint der Name des betroffenen Kunden.
+
+Verzug kostet 20 % des Erlöses und sieben Punkte Firmenruf. Im letzten Lieferintervall kann die Direktion verlängern oder einen neuen Preis aushandeln. Ohne Zustimmung endet der Vertrag wie vereinbart.
 
 ### Welchen Teil des Marktes beliefern wir?
 
