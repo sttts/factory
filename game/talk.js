@@ -354,3 +354,30 @@ employeeStory('trialDay samePhoto freshStart','Former applicant and colleague',w
 payScene('opinionBox openDoor straightTalk',(_,c)=>c.people.some(p=>p.trust>=65)&&c.people.some(p=>p.trust<45),
   {speaker:(_,c)=>c.people.findIndex(p=>p.trust>=65),roles:'Confident employee and sceptic'})
 afterRepair('pay','fairRaise','wages rentBook cheeseScale shoeShop payWindow tramTicket',s=>s.wage>=100)
+
+// Talk about an invoice only while the matching consignment is still recent.
+const customerScene=(...args)=>exchangeGroup('customers',...args)
+const currentInvoice=s=>s.lastBill&&s.lastBill.due>s.lastBill.month&&s.month-s.lastBill.month<=1
+const lateInvoice=s=>currentInvoice(s)&&s.lastBill.penalty>0
+const repeats=s=>Object.values(s.network.clients).some(client=>client.orders>=2)
+customerScene('streetNumber stampPad sampleCase fragile ribbonCut',s=>s.job&&!s.job.internal)
+customerScene('gateBell packingSlip incomingScale loadingSpace',s=>s.purchase?.arrives>s.time)
+customerScene('expressCup fastParcel',s=>s.purchase?.vendor===2)
+customerScene('neighbourReceipt shortJourney',s=>s.purchase?.source&&s.purchase.vendor===null)
+customerScene('halfLot reserveSheet supplierCall',s=>s.shortage>0)
+customerScene('pencilQueue paperChain',s=>s.orderQueue.length)
+customerScene('dateStamp',s=>s.orderQueue.some(o=>o.due<s.orderQueue[0].due))
+customerScene('rushJob',s=>s.orderQueue[0]?.due<=s.month+1)
+customerScene('standingChair regularThursday fourLots',s=>s.job?.standing||s.orderQueue.some(o=>o.standing))
+customerScene('calendarDebt twoLedgers unpaidPostage',s=>s.accounts.length)
+customerScene('shortCheque lateStamp promise',lateInvoice)
+customerScene('untouchedSeal exactTime',s=>currentInvoice(s)&&!s.lastBill.penalty)
+customerScene('fullPrice',s=>currentInvoice(s)&&!s.lastBill.penalty&&s.accounts.some(a=>a.name===s.lastBill.name))
+customerScene('repeatLabel customerChair',repeats)
+customerScene('familiarVoice',s=>s.job&&s.network.clients[s.job.name]?.orders>0)
+customerScene('dockList emptyTruck reversingBell',(s,c)=>s.job&&[5,6].every(i=>c.pair.includes(employee(s,i))),
+  {speaker:(s,c)=>c.pair.indexOf(employee(s,6)),roles:'Dispatch clerk and storekeeper'})
+customerScene('driverKnot rearDoor',(s,c)=>s.job&&['Transport','Verpackung'].every(job=>c.pair.some(w=>w.job===job)),
+  {speaker:(s,c)=>c.pair.findIndex(w=>w.job==='Transport'),roles:'Driver and packer'})
+afterRepair('customers','fullLot','halfLot reserveSheet supplierCall',s=>!s.shortage&&s.lastReceipt>=0&&s.time-s.lastReceipt<=MONTH)
+afterRepair('customers','paidInFull','shortCheque lateStamp promise',s=>currentInvoice(s)&&!s.lastBill.penalty)

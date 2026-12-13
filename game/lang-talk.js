@@ -1837,3 +1837,313 @@ Ich lass es mir einmal reichen.|Once is enough for me.|Une fois me suffit.|A me 
 Warum nur einmal?|Why just once?|Pourquoi une seule ?|Perché una sola?|¿Por qué solo una?|なぜ一回？|为什么一遍？
 Den Rest der Pause feiere ich.|I’ll spend the rest of the break celebrating.|Je fête ça le reste de la pause.|Il resto della pausa festeggio.|El resto del descanso lo celebro.|残りの休憩はお祝いだ。|剩下的休息时间用来庆祝。
 `)
+
+shopScene('streetNumber',`
+Ist das Haus sieben oder siebzehn?|House seven or seventeen?|Numéro sept ou dix-sept ?|Civico sette o diciassette?|¿Número siete o diecisiete?|七番地？十七番地？|门牌七号还是十七号？
+Ruf beim Kunden an.|Call the customer.|Appelle le client.|Chiama il cliente.|Llama al cliente.|お客に電話を。|问客户。
+Der kennt doch seine Nummer.|They know their number.|Il connaît son numéro.|Lui sa il suo numero.|Él sabrá su número.|自分の番地くらい知ってるよ。|他当然知道。
+Wir offenbar nicht.|Clearly we don’t.|Nous, visiblement pas.|Noi a quanto pare no.|Nosotros parece que no.|こっちは知らない。|显然我们不知道。
+`)
+
+shopScene('stampPad',`
+Der Stempel ist spiegelverkehrt.|The stamp’s backwards.|Le tampon est à l’envers.|Il timbro è al contrario.|El sello está al revés.|印が左右逆だ。|印章反了。
+Das muss so sein.|It should be.|C’est normal.|Deve esserlo.|Así debe ser.|それでいいの。|应该反着。
+Auch auf dem Lieferschein?|On the delivery slip too?|Même sur le bon ?|Anche sulla bolla?|¿También en el albarán?|納品書の上でも？|送货单上也反着？
+Gib mir mal das Original.|Let me see the original.|Montre-moi l’original.|Fammi vedere l’originale.|Enséñame el original.|原本を見せて。|给我看看原件。
+`)
+
+shopScene('sampleCase',`
+Der Kunde wollte ein Muster.|Customer wants a sample.|Le client veut un échantillon.|Il cliente vuole un campione.|El cliente pidió una muestra.|客が見本を欲しいって。|客户要样品。
+Eins von ganz oben?|One off the top?|Celui du dessus ?|Uno in cima?|¿Una de arriba?|一番上の？|最上面的？
+Er sagte „ein beliebiges“.|They said “at random”.|Il a dit « au hasard ».|Ha detto «a caso».|Dijo «al azar».|「どれでも」って。|他说随便挑。
+Nimm eins aus der Mitte.|Take one from the middle.|Prends au milieu.|Prendi in mezzo.|Coge una del medio.|真ん中から取って。|抽中间的。
+Das macht mehr Arbeit.|That’s more work.|C’est plus de travail.|Più lavoro.|Da más trabajo.|手間が増えるよ。|更费事。
+Für uns oder für die Reklamationsstelle?|For us or for complaints?|Pour nous ou pour les réclamations ?|Per noi o per i reclami?|¿A nosotros o a reclamaciones?|ここで？苦情係で？|我们费事，还是投诉处费事？
+`)
+
+shopScene('fragile',`
+Oben steht „Vorsicht“.|Top says “Careful”.|Dessus il y a « attention ».|Sopra c’è «attenzione».|Arriba pone «cuidado».|上に「取扱注意」。|上面写“小心”。
+Unten auch?|Bottom too?|Dessous aussi ?|Anche sotto?|¿También debajo?|下にも？|下面呢？
+Warum denn unten?|Why underneath?|Pourquoi dessous ?|Perché sotto?|¿Para qué debajo?|どうして下に？|为什么写下面？
+Falls sie es beim Umdrehen lesen.|In case they read it upside down.|S’ils lisent en retournant la caisse.|Se lo leggono girando la cassa.|Por si lo leen al darle la vuelta.|ひっくり返して読む人用。|万一他们翻过来看。
+`)
+
+shopScene('ribbonCut',`
+Eine rote Schnur für die letzte Kiste.|Red string for the last case.|Un cordon rouge pour la dernière caisse.|Spago rosso per l’ultima cassa.|Cordón rojo para la última caja.|最後の箱に赤いひも。|最后一箱系红绳。
+Feiert der Kunde Geburtstag?|Customer’s birthday?|Anniversaire du client ?|Compleanno del cliente?|¿Cumpleaños del cliente?|お客の誕生日？|客户过生日？
+So sieht er, wann alles da ist.|So they know it’s all there.|Pour savoir que tout est là.|Così sa che c’è tutto.|Así sabe cuándo está todo.|全部届いたとわかる。|让他知道货齐了。
+Dann schick sie bloß zuletzt.|Send it last then.|Envoie-la en dernier alors.|Mandala per ultima allora.|Envíala al final entonces.|最後に送ってね。|那记得最后再发。
+`)
+
+shopScene('gateBell',`
+Die Lieferung ist unterwegs.|Delivery’s on the way.|Livraison en route.|Consegna in viaggio.|El envío está en camino.|配送中だ。|货在路上了。
+Hat der Pförtner Bescheid?|Gatekeeper knows?|Le gardien le sait ?|Lo sa il portiere?|¿Lo sabe el portero?|門番に伝えた？|门卫知道吗？
+Ja. Er hört den Motor vor uns.|Yes. He hears the engine first.|Oui. Il entend le moteur avant nous.|Sì. Sente il motore prima di noi.|Sí. Oye el motor antes que nosotros.|うん。エンジン音で先にわかる。|知道。他先听见发动机。
+Dann sag ihm auch, wohin damit.|Tell him where to send it too.|Dis-lui aussi où l’envoyer.|Digli anche dove mandarla.|Dile también adónde mandarlo.|行き先も伝えて。|也告诉他往哪儿引。
+`)
+
+shopScene('packingSlip',`
+Der Lieferant hat schon die Nummer geschickt.|Supplier sent the number ahead.|Le fournisseur a envoyé le numéro.|Il fornitore ha mandato il numero.|Ya mandaron el número.|納品番号だけ来た。|供应商先发了单号。
+Wo ist die Ware?|Where are the goods?|Et la marchandise ?|E la merce?|¿Y la mercancía?|品物は？|货呢？
+Auf der Straße.|On the road.|Sur la route.|In viaggio.|En carretera.|走行中。|在路上。
+Dann leg ich die Nummer aufs Regal.|I’ll shelve the number then.|Je range le numéro en rayon.|Allora metto il numero sullo scaffale.|Pondré el número en el estante.|番号を棚に置いとこう。|那就先把单号上架。
+`)
+
+shopScene('incomingScale',`
+Wie viel kommt diesmal an?|How much is coming?|On reçoit quelle quantité ?|Quanto arriva stavolta?|¿Cuánto viene esta vez?|今回の納品量は？|这次来多少？
+So viel, wie wir bezahlt haben.|As much as we paid for.|Ce qu’on a payé.|Quanto abbiamo pagato.|Lo que pagamos.|払った分だけ。|付多少来多少。
+Du kennst die Menge nicht?|You don’t know how much?|Tu ignores le nombre ?|Non sai la quantità?|¿No sabes la cantidad?|数は知らない？|你不知道数量？
+Ich vertraue dem Einkauf.|I trust purchasing.|Je fais confiance aux achats.|Mi fido degli acquisti.|Me fío de compras.|購買を信用してる。|我信采购。
+Und der Einkauf?|And purchasing?|Et les achats ?|E gli acquisti?|¿Y compras?|購買の方は？|采购呢？
+Der zählt nach.|They count.|Ils comptent.|Contano.|Lo cuenta.|数えるよ。|他们要数。
+`)
+
+shopScene('loadingSpace',`
+Die Rampe bleibt jetzt frei.|Keep the dock clear now.|Il faut libérer le quai.|Lasciamo libera la banchina.|Dejamos libre el muelle.|荷受け場を空けよう。|收货台得腾空。
+Für den angeforderten Wagen?|For the truck we ordered?|Pour le camion attendu ?|Per il camion atteso?|¿Para el camión que viene?|入荷の車用？|给订的车？
+Genau. Auch die Ecke da.|Yes. That corner too.|Oui. Ce coin aussi.|Sì. Anche quell’angolo.|Sí. Ese rincón también.|そう。その隅も。|对，那个角也要。
+Dann nehm ich meine Tasche.|I’ll move my bag.|J’enlève mon sac.|Sposto la borsa.|Quito mi bolsa.|かばんを移すよ。|我拿走包。
+`)
+
+shopScene('expressCup',`
+Wir haben Express bestellt.|We paid for express.|On a payé l’express.|Abbiamo ordinato espresso.|Pedimos envío urgente.|速達で頼んだ。|订的加急。
+Dann reicht es für einen Kaffee.|Time for coffee then.|Le temps d’un café.|Tempo per un caffè.|Da tiempo a un café.|コーヒー一杯分だね。|够喝杯咖啡。
+Der Wagen ist schnell.|That truck is fast.|Le camion est rapide.|Il camion corre.|El camión es rápido.|車は速いよ。|车来得快。
+Der Kaffee auch. Von gestern.|So’s the coffee. Yesterday’s.|Le café aussi. D’hier.|Anche il caffè. È di ieri.|El café también. De ayer.|コーヒーも早い。昨日のだ。|咖啡也快。昨天的。
+`)
+
+shopScene('fastParcel',`
+Der Eilzuschlag tut weh.|Express costs hurt.|Le supplément express fait mal.|Il supplemento espresso pesa.|Duele el recargo urgente.|特急料金は痛い。|加急费真心疼。
+Was kostet Stillstand?|What does downtime cost?|Combien coûte l’arrêt ?|Quanto costa fermarsi?|¿Cuánto cuesta parar?|止まるといくら？|停工多少钱？
+Mehr als die Lieferung.|More than delivery.|Plus que la livraison.|Più della consegna.|Más que el envío.|配送料以上。|比运费多。
+Dann tut er schon weniger weh.|Hurts less now.|Ça fait déjà moins mal.|Allora pesa già meno.|Ya duele menos.|痛みが引いたね。|没那么心疼了。
+`)
+
+shopScene('neighbourReceipt',`
+Die Lieferung kommt vom Nachbarwerk.|Delivery from the next plant.|Ça vient de l’usine voisine.|Consegna dallo stabilimento vicino.|Entrega de la fábrica vecina.|隣の工場からの納品。|货从邻厂来。
+Müssen wir trotzdem unterschreiben?|Still have to sign?|Il faut signer quand même ?|Firmiamo lo stesso?|¿También firmamos?|それでも署名？|还得签字？
+Gerade deshalb.|Especially then.|Surtout dans ce cas.|A maggior ragione.|Con más razón.|だからこそ。|更要签了。
+Weil man sich wieder begegnet?|Because we’ll meet again?|Parce qu’on va se revoir ?|Perché ci rivedremo?|¿Porque volveremos a vernos?|また顔を合わせるから？|因为抬头不见低头见？
+`)
+
+shopScene('shortJourney',`
+Wir kaufen jetzt hier im Viertel.|We’re buying locally now.|On achète dans le quartier.|Compriamo in zona.|Compramos en el barrio.|地元から買い付けだ。|改在附近采购了。
+Der Fahrer kann heim zum Essen.|Driver can go home for lunch.|Le chauffeur peut déjeuner chez lui.|L’autista può pranzare a casa.|El conductor puede comer en casa.|運転手は家で昼食できるね。|司机能回家吃午饭。
+Wenn wir ihn gleich abladen.|If we unload right away.|Si on décharge tout de suite.|Se scarichiamo subito.|Si descargamos en seguida.|すぐ荷下ろしすれば。|得马上卸货。
+Ich hol schon den Wagen.|I’ll fetch the cart.|Je vais chercher le chariot.|Prendo il carrello.|Voy por el carro.|台車取ってくる。|我去拿推车。
+`)
+
+shopScene('halfLot',`
+Der Lieferant teilt die Ware ein.|Supplier’s rationing stock.|Le fournisseur rationne.|Il fornitore raziona.|El proveedor raciona.|供給が割当制だ。|供应商限量了。
+Jeder kriegt weniger?|Everyone gets less?|Chacun reçoit moins ?|Tutti ricevono meno?|¿Todos reciben menos?|みんな減る？|每家都少拿？
+Jeder kriegt etwas.|Everyone gets some.|Chacun reçoit quelque chose.|Tutti ricevono qualcosa.|Todos reciben algo.|みんな少しはもらえる。|每家都有份。
+So klingt’s schon anders.|That sounds different.|Dit comme ça, ça change.|Suona diverso così.|Así suena distinto.|言い方で違うね。|这听着就不同了。
+`)
+
+shopScene('reserveSheet',`
+Jetzt fehlt das Material am Markt.|Market’s short of material.|La matière manque sur le marché.|Manca materiale sul mercato.|Falta material en el mercado.|市場で材料不足。|市场缺料。
+Haben wir eine Reserve?|Any reserves?|Des réserves ?|Abbiamo riserve?|¿Hay reserva?|予備はある？|有储备吗？
+Ich zähle gerade.|Counting now.|Je compte justement.|Sto contando.|Estoy contando.|数えてる。|正在数。
+Mach zwei Zahlen draus.|Give me two figures.|Donne deux chiffres.|Dammi due cifre.|Dame dos cifras.|数字は二つで。|给我两个数。
+Wozu zwei?|Why two?|Pourquoi deux ?|Perché due?|¿Por qué dos?|どうして二つ？|为什么两个？
+Vorrat und wie lange er reicht.|Stock and how long it’ll last.|Le stock et sa durée.|Scorta e durata.|Existencias y cuánto duran.|在庫と持つ日数。|有多少，够用多久。
+`)
+
+shopScene('supplierCall',`
+Was sagt der Einkauf zum Engpass?|What does purchasing say about the shortage?|Que disent les achats de la pénurie ?|Che dicono gli acquisti della carenza?|¿Qué dice compras de la escasez?|不足について購買は？|采购怎么说缺货的事？
+Er telefoniert noch.|Still on the phone.|Toujours au téléphone.|Ancora al telefono.|Siguen al teléfono.|まだ電話中。|还在打电话。
+Seit heute früh?|Since this morning?|Depuis ce matin ?|Da stamattina?|¿Desde esta mañana?|今朝から？|从早上开始？
+Jetzt kennt er die ganze Vermittlung beim Vornamen.|They’re on first name terms with the switchboard now.|Ils connaissent tous les prénoms du standard.|Conoscono tutti i nomi del centralino.|Ya conocen por nombre a toda la centralita.|交換手全員の名前を覚えたよ。|总机接线员的名字全记住了。
+`)
+
+shopScene('pencilQueue',`
+Der nächste Auftrag steht schon an.|Next job’s queued already.|La prochaine commande attend déjà.|Il prossimo ordine è in coda.|Ya espera el pedido siguiente.|次の注文が待ってる。|下笔订单排着队呢。
+Mit Bleistift oder Tinte?|Pencil or ink?|Crayon ou encre ?|Matita o inchiostro?|¿Lápiz o tinta?|鉛筆？インク？|铅笔写的还是墨水？
+Tinte. Unterschrieben.|Ink. Signed.|Encre. Signée.|Inchiostro. Firmato.|Tinta. Firmado.|インク。署名済み。|墨水。签过字了。
+Dann lassen wir ihm Platz.|Let’s leave room for it.|Faisons-lui de la place.|Facciamo spazio.|Dejemos sitio.|場所を空けよう。|那留点地方。
+`)
+
+shopScene('dateStamp',`
+Wer ist nachher dran?|Who’s up next?|Qui passe ensuite ?|Chi tocca dopo?|¿Quién sigue ahora?|次はどれ？|接下来轮谁？
+Der Auftrag ganz oben.|Job at the top.|La commande en haut.|L’ordine in cima.|El pedido de arriba.|一番上の注文。|最上面那单。
+Da steht der spätere Termin.|That one’s due later.|Elle est pour plus tard.|Quello scade dopo.|Ese vence después.|そっちは納期が後だよ。|那单交期晚。
+Dann frag ich nach der Reihenfolge.|I’ll check the sequence.|Je vérifie l’ordre.|Verifico la sequenza.|Revisaré el orden.|順番を確認しよう。|我再问问顺序。
+`)
+
+shopScene('rushJob',`
+Die nächste Bestellung eilt.|Next order’s urgent.|La suite est urgente.|Il prossimo ordine è urgente.|El siguiente pedido urge.|次の注文は至急。|下单加急。
+Das steht auf jeder.|They all say that.|Elles le sont toutes.|C’è scritto su tutti.|Lo dicen todos.|全部そう書いてある。|每张都这么写。
+Welche hatte zuletzt Zeit?|Which one could wait?|Qu’est-ce qui attendait ?|Quale poteva aspettare?|¿Cuál podía esperar?|急がないのは何？|什么不急？
+Der Kostenvoranschlag für eine zweite Schicht.|The quote for a second shift.|Le devis pour une deuxième équipe.|Il preventivo per un secondo turno.|El presupuesto del segundo turno.|増員の見積もり。|加开一班的预算。
+`)
+
+shopScene('paperChain',`
+Die Auftragsmappe geht nicht mehr zu.|Order folder won’t close.|Le dossier ne ferme plus.|Il registro non si chiude più.|La carpeta ya no cierra.|注文ファイルが閉まらない。|订单夹合不上了。
+Sind die Formulare dicker?|Thicker forms?|Des formulaires plus épais ?|Moduli più spessi?|¿Formularios más gruesos?|用紙が厚いの？|表格变厚了？
+Wir haben Arbeit auf Vorrat.|Work in reserve.|Du travail en réserve.|Lavoro di scorta.|Trabajo de reserva.|仕事がたまってる。|活有储备了。
+Hoffentlich auch Material.|Hope we’ve got materials too.|Et des matières, j’espère.|Spero anche materiale.|Espero que también material.|材料もあるといいね。|希望材料也有。
+`)
+
+shopScene('standingChair',`
+Liefervertrag klingt gemütlich.|A standing order sounds relaxing.|Un contrat régulier, c’est reposant.|Un contratto fisso sembra comodo.|Un contrato fijo suena cómodo.|定期契約なら気楽だね。|长期订单听着省心。
+Wegen der festen Aufträge?|Reliable work?|Du travail assuré ?|Lavoro sicuro?|¿Trabajo seguro?|仕事が安定？|活稳定？
+Ja, man weiß, was kommt.|Yes, you know what’s coming.|Oui, on sait ce qui vient.|Sì, sai cosa arriva.|Sí, sabes qué viene.|うん、次がわかる。|嗯，知道要做什么。
+Der Kunde weiß auch, wann.|Customer knows when, too.|Le client sait quand aussi.|Il cliente sa anche quando.|El cliente sabe también cuándo.|お客は納期も知ってる。|客户还知道哪天要。
+`)
+
+shopScene('regularThursday',`
+Wieder dieselbe Adresse.|Same address again.|Encore la même adresse.|Ancora lo stesso indirizzo.|Otra vez la misma dirección.|また同じ住所。|又是同一地址。
+Zum Glück hab ich das Schild aufgehoben.|Good thing I saved the label.|J’ai gardé l’étiquette.|Ho conservato l’etichetta.|Guardé la etiqueta.|札を取っておいてよかった。|幸好留着标签。
+Und das Datum?|What about the date?|Et la date ?|E la data?|¿Y la fecha?|日付は？|日期呢？
+Das kleb ich neu.|New sticker for that.|Je la recolle.|La riattacco nuova.|Esa la cambio.|貼り直す。|换新的。
+Die Menge auch prüfen.|Check quantity too.|Vérifie aussi la quantité.|Controlla anche la quantità.|Comprueba la cantidad también.|数量も確認。|数量也核对。
+Deshalb steht hier dein Name mit drauf.|That’s why your name’s on here too.|Voilà pourquoi ton nom y figure aussi.|Per questo c’è anche il tuo nome.|Por eso figura tu nombre.|だから君の名前も書いてある。|所以也写了你的名字。
+`)
+
+shopScene('fourLots',`
+Vier Lose im Vertrag.|Four lots in the contract.|Quatre lots au contrat.|Quattro lotti a contratto.|Cuatro lotes por contrato.|契約は四回分。|合同四批。
+Hab schon vier Felder gemalt.|I drew four boxes.|J’ai dessiné quatre cases.|Ho disegnato quattro caselle.|Dibujé cuatro casillas.|四枠描いたよ。|我画了四格。
+Für jedes ein Häkchen?|One tick for each?|Une coche par lot ?|Una spunta per lotto?|¿Una marca por lote?|毎回チェック？|每批打钩？
+Für jede pünktliche Lieferung.|One for each on-time delivery.|Par livraison à temps.|Per ogni consegna puntuale.|Por entrega puntual.|納期を守れたらね。|准时交才打。
+`)
+
+shopScene('calendarDebt',`
+Auf der Rechnung steht ein Datum.|There’s a date on the bill.|Une date sur la facture.|C’è una data sulla fattura.|Hay una fecha en la factura.|請求書に日付が。|发票上有个日期。
+Das ist das Zahlungsziel.|That’s when they owe us.|C’est l’échéance.|È la scadenza.|Es el vencimiento.|支払期限だ。|收款日。
+Ich hab’s rot eingekreist.|I circled it in red.|Entourée en rouge.|L’ho cerchiata in rosso.|La marqué en rojo.|赤丸を付けた。|我画了个红圈。
+Kreis es grün ein, wenn das Geld da ist.|Circle it green when the money arrives.|Entoure-la en vert à l’encaissement.|Usa il verde all’incasso.|Ponla en verde al cobrar.|入金されたら緑で囲んで。|钱到了换绿圈。
+`)
+
+shopScene('twoLedgers',`
+Verkauft steht im einen Buch.|Sold goes in one book.|Vendu dans un registre.|Venduto in un registro.|Vendido en un libro.|片方は販売帳。|一本记卖出。
+Bezahlt steht im anderen.|Paid in the other.|Payé dans l’autre.|Pagato nell’altro.|Cobrado en el otro.|もう片方は入金帳。|另一本记收款。
+Warum ist das zweite dünner?|Why’s the second thinner?|Pourquoi le second est plus mince ?|Perché il secondo è più sottile?|¿Por qué es más fino el segundo?|後のが薄いね。|后一本怎么薄些？
+Die Kunden lesen langsamer.|Customers read more slowly.|Les clients lisent moins vite.|I clienti leggono piano.|Los clientes leen despacio.|お客は読むのが遅い。|客户读得慢。
+`)
+
+shopScene('unpaidPostage',`
+Die Ware ist geliefert, die Rechnung offen.|Goods delivered, bill outstanding.|Marchandise livrée, facture en attente.|Merce consegnata, fattura aperta.|Mercancía entregada, factura pendiente.|納品済み、未入金。|货送了，账还没结。
+Was fehlt noch?|What’s missing now?|Qu’est-ce qui manque encore ?|Cosa manca ancora?|¿Qué falta ahora?|あと何が？|还差什么？
+Eine Überweisung.|A bank transfer.|Un virement.|Un bonifico.|Una transferencia.|振り込み。|一笔转账。
+Das kleinste Teil der ganzen Lieferung.|Smallest part of the whole consignment.|La plus petite pièce du lot.|Il pezzo più piccolo del lotto.|La parte más pequeña del envío.|納品物で一番小さい部品だ。|这批货里最小的零件。
+`)
+
+shopScene('shortCheque',`
+Die letzte Lieferung hat uns Geld gekostet.|Last delivery cost us money.|La dernière livraison a coûté cher.|Ultima consegna costosa.|Costó cara la última entrega.|前回の納品は損した。|上次交货损失不小。
+Fracht?|Freight?|Le transport ?|Trasporto?|¿El porte?|運賃？|运费？
+Verspätung. Ein Fünftel vom Preis.|Late. A fifth off the price.|Retard. Un cinquième du prix.|Ritardo. Un quinto del prezzo.|Retraso. Un quinto del precio.|遅れて二割引き。|迟交扣了两成。
+Den nächsten Termin prüfen wir vor der Unterschrift.|Check the next deadline before signing.|Vérifions la date avant de signer.|Controlliamo la scadenza prima di firmare.|Comprobemos el plazo antes de firmar.|次は署名前に納期を確認。|下回签字前先核对交期。
+`)
+
+shopScene('lateStamp',`
+Der Kunde hat die Verspätung angestrichen.|Customer marked our delay.|Le client a marqué le retard.|Il cliente ha segnato il ritardo.|El cliente marcó el retraso.|遅れに印を付けられた。|客户给迟交做了标记。
+Mit Rotstift?|In red pencil?|Au crayon rouge ?|Con la matita rossa?|¿Con lápiz rojo?|赤鉛筆で？|用红笔？
+Mit einem Abzug auf der Rechnung.|With a deduction on the invoice.|Par une retenue sur la facture.|Con una trattenuta sulla fattura.|Con una deducción en la factura.|請求額から引かれた。|从货款里扣。
+Der hält länger.|That lasts longer.|Ça dure plus longtemps.|Dura di più.|Esa dura más.|そっちが残るね。|这个记得牢。
+`)
+
+shopScene('promise',`
+Wer hat diesen Termin zugesagt?|Who promised that date?|Qui a promis cette date ?|Chi ha promesso quella data?|¿Quién prometió esa fecha?|あの納期を約束したのは？|那交期谁答应的？
+Wir alle. Irgendwie.|All of us, sort of.|Nous tous, un peu.|Tutti noi, più o meno.|Todos, más o menos.|みんなかな。|算是大家吧。
+Ich hab nur genickt.|I just nodded.|J’ai juste hoché la tête.|Ho solo annuito.|Yo solo asentí.|うなずいただけだ。|我只点了点头。
+Als die Leitung fragte, ob du’s verstanden hast?|When they asked if you understood?|Quand on t’a demandé si tu comprenais ?|Quando hanno chiesto se capivi?|¿Cuando preguntaron si entendías?|理解したか聞かれて？|领导问你听懂没有的时候？
+Ja. Verstanden schon.|I understood all right.|Oui, je comprenais bien.|Capivo benissimo.|Entender sí entendía.|理解はした。|听懂了啊。
+Dann sagen wir beim nächsten Mal auch, ob es geht.|Next time let’s say if it’s possible too.|On dira aussi si c’est faisable.|La prossima volta diciamo anche se è fattibile.|La próxima vez diremos si es posible.|次は可能かどうかも言おう。|下次也说说能不能做到。
+`)
+
+shopScene('untouchedSeal',`
+Die letzte Lieferung ging rechtzeitig raus.|Last shipment went out on time.|Dernier envoi à temps.|Ultima spedizione puntuale.|Último envío puntual.|前の出荷は間に合った。|上次准时出货了。
+Ich hatte schon die Entschuldigung fertig.|I’d drafted the apology.|J’avais préparé les excuses.|Avevo preparato le scuse.|Ya tenía la disculpa lista.|お詫び文を書いたのに。|道歉信都写好了。
+Was machst du jetzt damit?|What’ll you do with it?|Qu’en fais-tu maintenant ?|Che ne fai ora?|¿Qué haces con ella?|それはどうする？|现在怎么办？
+Umdrehen. Auf die Rückseite kommt ein Dankeschön.|Turn it over. Write thanks on the back.|Je retourne la feuille pour écrire merci.|Giro il foglio e scrivo grazie.|Le doy la vuelta y escribo gracias.|裏にお礼を書く。|翻过来。背面写谢谢。
+`)
+
+shopScene('exactTime',`
+Pünktlich. Sogar laut Kunde.|On time, even by their reckoning.|À l’heure, même selon le client.|Puntuali anche secondo il cliente.|A tiempo, hasta según el cliente.|先方の計算でも間に合った。|客户也说准时。
+Sonst hat er eine andere Uhr?|Different clock normally?|Une autre montre d’habitude ?|Di solito ha un altro orologio?|¿Normalmente usa otro reloj?|時計が違うの？|平时时钟不同？
+Einen anderen Kalender.|Different calendar.|Un autre calendrier.|Un altro calendario.|Otro calendario.|カレンダーが。|日历不同。
+Dann behalte seinen.|Keep theirs then.|Garde le sien.|Tieni il suo allora.|Guarda el suyo.|先方のを取っておこう。|留着他的日历。
+`)
+
+shopScene('fullPrice',`
+Kein Abzug auf der Rechnung.|No deductions on the bill.|Rien de déduit de la facture.|Nessuna detrazione in fattura.|Ningún descuento en la factura.|請求は減額なし。|这单没扣款。
+Wirklich alles drin?|All of it?|Le montant entier ?|Importo intero?|¿Importe completo?|満額？|全额？
+Ja. Jetzt muss sie nur einer bezahlen.|Yes. Now we need someone to pay it.|Oui. Reste à la payer.|Sì. Ora serve che paghino.|Sí. Solo falta cobrarla.|うん。あとは支払い待ち。|对。就等人付款。
+Dann darfst du wieder strahlen.|Then you can smile again.|Tu pourras sourire encore.|Poi puoi sorridere ancora.|Entonces sonríe otra vez.|入金されたらまた笑えるね。|到账再高兴一回。
+`)
+
+shopScene('repeatLabel',`
+Die Adresse kenn ich auswendig.|I know that address by heart.|Je connais l’adresse par cœur.|So l’indirizzo a memoria.|Sé la dirección de memoria.|住所は覚えた。|地址我都背下来了。
+Ein Stammkunde?|Regular customer?|Un habitué ?|Cliente fisso?|¿Cliente habitual?|常連さん？|老客户？
+Mindestens zweimal bei uns bestellt.|Ordered from us at least twice.|Au moins deux commandes.|Almeno due ordini qui.|Al menos dos pedidos.|二回以上注文してる。|至少订过两次。
+Dann sollten wir auch seinen Namen kennen.|We should know their name too.|On devrait savoir son nom aussi.|Dovremmo sapere anche il nome.|Deberíamos saber también el nombre.|名前も覚えよう。|名字也该记住。
+`)
+
+shopScene('familiarVoice',`
+Am Telefon hieß es nur „wie letztes Mal“.|On the phone they said “same as last time”.|Au téléphone, « comme la dernière fois ».|Al telefono «come l’ultima volta».|Por teléfono dijeron «como la última vez».|電話で「前と同じで」。|电话里只说“照旧”。
+Hat das gereicht?|Was that enough?|Ça suffit ?|È bastato?|¿Bastó?|それで足りた？|够了吗？
+Für ein freundliches Guten Morgen.|For a friendly good morning.|Pour un bonjour amical.|Per un buongiorno cordiale.|Para un saludo cordial.|朝の挨拶には。|够道声早安。
+Und für den Auftrag?|And for the order?|Et la commande ?|E per l’ordine?|¿Y para el pedido?|注文には？|下单呢？
+Da will ich Zahlen.|I want figures.|Je veux des chiffres.|Voglio cifre.|Quiero cifras.|数字が欲しい。|我要数字。
+Ich auch. Auf Papier.|Me too. On paper.|Moi aussi. Par écrit.|Anch’io. Su carta.|Yo también. Por escrito.|私も。書面で。|我也要。白纸黑字。
+`)
+
+shopScene('customerChair',`
+Wir haben jetzt Stammkundschaft.|We’ve got regulars now.|On a des habitués.|Abbiamo clienti abituali.|Tenemos clientela fija.|常連ができた。|有回头客了。
+Siehst du. Die kommen wieder.|See, they come back.|Tu vois, ils reviennent.|Visto che tornano?|¿Ves cómo vuelven?|ほら、戻ってきた。|看，回来了。
+Ich dachte, die Ware kommt wieder.|Thought the goods came back.|Je croyais que c’était la marchandise.|Credevo tornasse la merce.|Pensé que volvía la mercancía.|返品かと思った。|我还以为货回来了。
+Solange es Menschen sind, freut sich der Vertrieb.|Sales prefers returning people.|La vente préfère le retour des gens.|Alle vendite preferiscono le persone.|Ventas prefiere que vuelva la gente.|戻るのがお客なら営業は喜ぶ。|回来的是人，销售就高兴。
+`)
+
+shopScene('dockList',`
+Bei mir im Versand fehlt ein Haken.|Dispatch is missing a check mark.|Il me manque une coche à l’expédition.|Alle spedizioni mi manca una spunta.|En expedición me falta una marca.|発送表にチェックが一つ足りない。|发货单还差个钩。
+Im Lager fehlt noch die Kiste.|Warehouse is missing the crate.|Au magasin il manque la caisse.|In magazzino manca la cassa.|En almacén falta la caja.|倉庫には箱が一つ足りない。|仓库还差个箱。
+Dann wart ich mit dem Haken.|I’ll hold the check mark then.|Alors je coche plus tard.|Aspetto a spuntare.|Esperaré para marcar.|印は後にする。|那我先不打钩。
+So sparen wir uns die Suche.|Saves us both searching.|Ça évitera de chercher.|Ci risparmiamo la ricerca.|Nos ahorramos buscar.|探し回らなくて済むね。|省得到处找。
+`)
+
+shopScene('emptyTruck',`
+Wie viel Platz habt ihr im Lager?|How much warehouse space have you got?|Combien de place au magasin ?|Quanto spazio avete in magazzino?|¿Cuánto sitio hay en almacén?|倉庫の空きは？|仓库有多少空位？
+Für was denn jetzt?|For what now?|Pour quoi encore ?|Per cosa adesso?|¿Para qué ahora?|今度は何用？|这回放什么？
+Leergut vom nächsten Wagen.|Empties on the next truck.|Les caisses vides du prochain camion.|Vuoti del prossimo camion.|Envases vacíos del próximo camión.|次の車の空き箱。|下趟车的空箱。
+So viel, wie du vorher verschickst.|As much as you ship first.|Autant que tu en libères en expédiant.|Quanto ne liberi spedendo.|El que liberes al enviar.|君が先に出荷した分だけ。|你先发多少，就有多少。
+`)
+
+shopScene('reversingBell',`
+Der Versand wartet auf dein Zeichen.|Dispatch is waiting for your signal.|L’expédition attend ton signal.|Le spedizioni aspettano il tuo segnale.|Expedición espera tu señal.|発送係は君の合図待ち。|发货等你信号。
+Ich hebe den Arm, wenn der Weg frei ist.|I raise my arm when it’s clear.|Je lève le bras quand c’est libre.|Alzo il braccio quando è libero.|Levanto el brazo al quedar libre.|空いたら腕を上げる。|路通了我举手。
+Beide Arme?|Both arms?|Les deux bras ?|Entrambe le braccia?|¿Los dos brazos?|両腕なら？|两只手呢？
+Dann trag ich eine Kiste. Dann wartest du.|Then I’m carrying a crate. You wait.|Je porte une caisse. Là tu attends.|Porto una cassa. Tu aspetti.|Llevo una caja. Ahí esperas.|箱を持ってる。待ってて。|那是我搬着箱子。你等等。
+`)
+
+shopScene('driverKnot',`
+Ich fahr deine Kisten lieber.|I prefer hauling your crates.|Je préfère transporter tes caisses.|Preferisco trasportare le tue casse.|Prefiero transportar tus cajas.|君の箱は運びやすい。|我爱运你装的箱子。
+Die anderen sind doch genauso schwer.|The others weigh the same.|Les autres font le même poids.|Le altre pesano uguale.|Las otras pesan lo mismo.|同じ重さだよ。|别人的也一样重。
+Aber deine haben den Griff oben.|Yours have the handle on top.|Mais tes poignées sont en haut.|Le tue hanno la presa sopra.|Las tuyas tienen el asa arriba.|上に取っ手がある。|你的把手在上面。
+Das schreib ich ins Verpackungsbuch.|I’ll put that in the packing notes.|Je le note pour l’emballage.|Lo segno nelle note d’imballaggio.|Lo anoto en embalaje.|包装手順に書いとく。|写进包装手册吧。
+`)
+
+shopScene('rearDoor',`
+Kannst du die Schrift größer machen?|Could you make the writing bigger?|Tu peux écrire plus gros ?|Puoi scrivere più grande?|¿Puedes agrandar la letra?|字を大きくできる？|字能写大点吗？
+Wie groß brauchst du sie?|How big?|Quelle taille ?|Quanto grande?|¿Cuánto necesitas?|どのくらい？|多大？
+Vom Fahrersitz aus lesbar.|Readable from the driver’s seat.|Lisible depuis le siège du conducteur.|Leggibile dal posto di guida.|Que se lea desde el volante.|運転席から読めるくらい。|驾驶座上能看清。
+Ich pack hier die Ware.|I pack the goods here.|J’emballe la marchandise.|Qui imballo la merce.|Yo embalo mercancía.|私は荷造り担当。|我是打包的。
+Ich dachte, ihr schreibt auch drauf.|Thought you label them too.|Je croyais que tu écrivais aussi.|Pensavo scrivessi anche.|Pensé que también ponías etiquetas.|宛名も書くでしょ。|我以为你也写标签。
+Ja. Auf einen Zettel, nicht auf die Halle.|Yes. On a slip, not the building.|Oui. Sur un papier, pas sur l’usine.|Sì. Su un foglio, non sulla fabbrica.|Sí. En papel, no en la nave.|うん。紙にね、工場の壁じゃない。|写在纸上，不是写在厂房上。
+`)
+
+shopScene('fullLot',`
+Nach dem Engpass endlich wieder Nachschub.|Supplies at last after the shortage.|Enfin du ravitaillement après la pénurie.|Finalmente rifornimenti dopo la carenza.|Por fin suministros tras la escasez.|品薄の後、やっと補給。|缺料后终于补货了。
+Ist schon was angekommen?|Anything arrived yet?|Quelque chose est arrivé ?|È già arrivato qualcosa?|¿Ya llegó algo?|もう何か届いた？|有货到了？
+Ja, eben erst.|Yes, just now.|Oui, à l’instant.|Sì, poco fa.|Sí, hace nada.|今届いたよ。|刚到。
+Dann war das Warten wenigstens zu Ende.|At least the wait’s over.|Au moins l’attente est finie.|Almeno l’attesa è finita.|Al menos acabó la espera.|待つのは終わりだね。|总算不用等了。
+`)
+
+shopScene('paidInFull',`
+Diesmal haben wir den Termin gehalten.|We met the deadline this time.|Cette fois le délai est tenu.|Stavolta abbiamo rispettato i tempi.|Esta vez cumplimos el plazo.|今回は納期を守った。|这次按期交货了。
+Kein Abzug mehr?|No deduction?|Pas de retenue ?|Niente trattenute?|¿Sin deducción?|減額なし？|没扣款？
+Keiner. Den Preis kriegen wir ganz.|None. Full price due.|Aucune. Plein tarif.|Nessuna. Prezzo pieno.|Ninguna. Precio íntegro.|なし。満額請求。|没有。应收全额。
+Dann hebe ich beide Rechnungen auf.|I’ll keep both invoices.|Je garde les deux factures.|Tengo entrambe le fatture.|Guardaré ambas facturas.|両方の請求書を取っておく。|两张账单我都留着。
+Für die Buchhaltung?|For accounts?|Pour la compta ?|Per la contabilità?|¿Para contabilidad?|経理用？|会计要？
+Für die nächste Terminbesprechung.|For the next scheduling meeting.|Pour la prochaine réunion de planning.|Per la prossima riunione sulle scadenze.|Para la próxima reunión de plazos.|次の納期会議用。|下次排期会上用。
+`)

@@ -257,3 +257,44 @@ test('specific repairs outlive the notebook and corrupted personal memories neve
     `),/Dateiformat/)
   }
 })
+
+test('customers remember repeated orders, penalty deductions differ from receivables, and only the right job speaks for dispatch',()=>{
+  const results=model(`
+    const seen=new Set(),s=startShift()
+    const meet=(a=employee(s,5),b=employee(s,6))=>{
+      const c=recordTalk(s,a,b,s.time+15,'door')
+      const script=scriptRules.get(c.topic)
+      if(script?.section==='customers') {
+        if(script.speaker&&!script.followUp&&c.people[c.voice].serial!==b.serial) throw Error(c.topic)
+        seen.add(c.topic)
+      }
+      return c.topic
+    }
+    const clean=new Set()
+    for(let i=0;i<200;i++) clean.add(meet())
+    s.shortage=1
+    s.purchase.vendor=2
+    s.orderQueue.push({...s.contracts[1],due:1},{...s.contracts[0],due:0,standing:true})
+    s.network.clients[s.job.name]={orders:3,late:1}
+    s.lastBill={month:0,due:1,penalty:5,name:s.job.name}
+    s.accounts.push({month:1,name:s.job.name})
+    for(let i=0;i<220;i++) meet()
+    s.purchase.vendor=null
+    s.purchase.source=1
+    s.shortage=0
+    s.lastReceipt=0
+    s.lastBill={month:0,due:1,penalty:0,name:s.job.name}
+    const fixed=[meet(),meet()]
+    for(let i=0;i<220;i++) meet()
+    const driver={...candidate(s),job:'Transport'},packer={...candidate(s),job:'Verpackung'}
+    for(let i=0;i<220;i++) meet(packer,driver)
+    s.month=2
+    const late=lateInvoice(s)||currentInvoice(s)
+    const missing=[...scriptRules].filter(([key,rule])=>rule.section==='customers'&&!seen.has(key))
+    ;[missing.map(([key])=>key),fixed.sort(),!!late,
+      ['fourLots','repeatLabel','lateStamp','fastParcel','calendarDebt','dateStamp','fullPrice'].some(k=>clean.has(k))]
+  `)
+  assert.deepEqual([...results[0]],[])
+  assert.deepEqual([...results[1]],['fullLot','paidInFull'])
+  assert.deepEqual([...results].slice(2),[false,false])
+})
