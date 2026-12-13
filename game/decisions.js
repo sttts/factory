@@ -7,6 +7,7 @@ let waitingFor=null
 function closeDecision() {
   if(!waitingFor) return
   dismissButtonHelp()
+  decisionDesk.classList.remove('show-floor')
   decisionDesk.close()
   decisionDesk.replaceChildren()
   waitingFor=null
@@ -16,13 +17,14 @@ function closeDecision() {
 
 function updateDecision(s) {
   const meeting=!s.lost&&s.visit?.stage==='meeting'
-  const request=meeting?s.visit:pendingInspection(s)
+  const visitor=pendingBriefing(s)
+  const request=meeting?s.visit:pendingInspection(s)||visitor
   if(request!==waitingFor) {
     closeDecision()
     if(!request||registry.open) return
 
     // A window may have been open behind other windows when the visitor arrived.
-    const id=meeting?'visit':'audit'
+    const id=meeting?'visit':request===visitor?'briefing':'audit'
     if(!$('#win-'+id)) openPanel(id)
     const win=$('#win-'+id)
     dismissButtonHelp()
@@ -39,6 +41,7 @@ function updateDecision(s) {
     decisionDesk.setAttribute('aria-labelledby',title.id)
     decisionDesk.append(win)
     decisionDesk.showModal()
+    if(id==='briefing'&&request.phase==='knock'&&hasControl) cue('knock',.85)
     title.focus({preventScroll:true})
   }
   if(!request) return

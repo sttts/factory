@@ -109,6 +109,7 @@ function staffGoal(s,w,m) {
     const row=Math.floor(serial/8)%2
     return target(4+serial%8,13-row,s.strike?'Streik':'Sammelplatz','talk',serial%2?1:-1)
   }
+  if(s.briefings?.current?.serial===w.serial) return target(...officeExit(s),'Direktion','report')
   const transfer=partsRun(s,w,m)
   if(transfer) return transfer
   if(s.meeting&&(serial===5||serial===6)) return taskGoal(meetingGoal(s,serial),serial===5?1:-1)

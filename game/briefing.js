@@ -1,0 +1,159 @@
+'use strict'
+
+// Recompute the evidence from the running works. Only the identity of a problem goes in a save.
+function briefingTopics(s) {
+  const topics=[]
+  const report=productionDiagnosis(s),root=report.primary
+  const bill=forecastCash(s)
+  const add=(kind,id='',data={})=>topics.push({kind,key:kind+'-'+id,...data})
+  if(root&&(root.kind!=='stop'||root.reason==='Zulieferer wartet auf Geld')) {
+    const {part,reason,stage,product,kind}=root
+    const purchase=reason==='Zulieferer wartet auf Geld'||reason==='Zu wenig Geld'||
+      part&&root.lines.has(0)&&s.presses.some(p=>p.state==='Zulieferer wartet auf Geld')
+    const blocked=reason==='Wartet auf freien Weg'||reason==='Zugang fehlt'
+    const topic=purchase?'credit':blocked?'road':part?'part':kind==='road'&&s.chatting?'chat':kind
+    const key=[product,part||stage,s.presses.indexOf(root.target)+1].join('-')
+    if(kind!=='busy'&&reason!=='Wartung'&&!root.target?.service) add(topic,key,{report,bill:purchase?bill:null,blocked})
+  }
+  if(topics[0]?.kind!=='credit'&&(s.money<0||bill.next<0&&s.month>0)) add('cash','',{bill})
+  for(const [i,p] of s.presses.entries()) {
+    if(!p.removed&&!p.service&&p.health>0&&p.health<25&&(!p.auto||p.health<=p.threshold)) add('wear',i,{press:p})
+  }
+  if(airPeak(s,0).peak>=coughLevel) add('air')
+  if(airPeak(s,1).peak>=sweatLevel) add('heat')
+  if(s.hours>8||s.wage<100) add('shift')
+  if(root?.kind==='busy') add('busy',root.product+'-'+root.stage,{report})
+  const patent=Object.keys(s.patents?.cases||{}).find(key=>patentState(s,s.patents.cases[key])==='idea')
+  if(patent) add('patent',patent,{patent})
+  if(s.job&&s.network.buyParts) {
+    const type=missingParts(s,s.product,0).find(t=>!s.objects.some(o=>o.type===t)&&purchasePrice(s,s.product,t)>materialRate(t))
+    if(type) add('make',type,{type})
+  }
+  return topics
+}
+
+const briefingPhases=['walk','climb','knock','talk','advice','return']
+const stairDays=1.15
+function briefingWorker(s,v) {
+  return s.workers.find(w=>w.serial===v.serial)
+}
+
+function briefingCandidate(s,b) {
+  const m=mapOf(s),exit=cell(...officeExit(s))
+  if(!m.costs[exit]) return
+  const distance=flow(m,exit)
+  let best,score=-Infinity
+  for(const w of s.workers) {
+    // Never pull a driver, a porter carrying parts, or a special-line operator off the job.
+    const a=w.agent
+    if(!a||!w.onDuty||w.lineId||w.department||w.sick||w.training||w.leaving||a.cargo||
+      [2,5,6,7,8].includes(w.post)||w.post===4&&s.bringBoxes||distance[cell(a.x,a.y)]===65535) continue
+    if(b.deferred===b.watch&&b.last===w.serial) return w
+    const {trust,mood}=rapport(s,w)
+    const rank=trust+Math.min(10,w.ability*2)+(w.post<0?14:w.post>=3?9:0)+(mood-50)*.2-
+      (b.last===w.serial?30:0)+(w.serial*13+b.count*7)%17
+    if(rank>score) {best=w;score=rank}
+  }
+  return best
+}
+
+function endBriefing(s,delay) {
+  const b=s.briefings
+  delete b.current
+  delete b.watch
+  b.next=s.time+delay
+  s.nextPlan=0
+}
+
+// Visits use simulation days, including the walk and the climb. A saved knock stays unanswered.
+function advanceBriefings(s,busy=false) {
+  const b=s.briefings??={next:3,count:0,bonuses:0,heard:[]}
+  const v=b.current
+  if(v) {
+    const w=briefingWorker(s,v),elapsed=s.time-v.start
+    if(!w?.agent||!w.onDuty||s.lost||s.incident||s.strike||s.visit||s.remodel) return endBriefing(s,5)
+    if(v.phase==='return') {
+      if(elapsed>=stairDays) endBriefing(s,v.delay)
+      return
+    }
+    if(v.phase==='walk') {
+      if(elapsed>14) return endBriefing(s,10)
+      if(!atWork(w,'report')) return
+      v.phase='climb'
+      v.start=s.time
+    } else if(v.phase==='climb'&&elapsed>=stairDays&&!busy) {
+      // A late lorry can have arrived while the employee was walking upstairs.
+      if(!briefingTopics(s).some(t=>t.key===v.key)) {
+        Object.assign(v,{phase:'return',start:s.time,delay:5})
+        return
+      }
+      v.phase='knock'
+    }
+    return
+  }
+  if(s.time<b.next||busy||s.lost||s.incident||s.strike||s.visit) return
+  b.next=s.time+1
+  const topics=briefingTopics(s)
+  const stillOpen=key=>topics.some(t=>t.key===key)
+  b.heard=b.heard.filter(stillOpen)
+  if(b.deferred&&!stillOpen(b.deferred)) b.deferred=null
+  const topic=topics.find(t=>t.key===b.deferred)||topics.find(t=>!b.heard.includes(t.key))
+  if(!topic||topic.key!==b.watch) {
+    b.watch=topic?.key
+    b.since=s.time
+    return
+  }
+  const w=briefingCandidate(s,b)
+  if(!w) return
+  const {trust}=rapport(s,w)
+  const urgent=topic.kind==='credit'||topic.kind==='cash'&&s.money<0
+  const shy=Math.max(0,55-trust-Math.min(10,b.bonuses*2))
+  const delay=urgent?3:['busy','make','patent','shift'].includes(topic.kind)?24:8
+  if(s.time-b.since<delay+shy*.3) return
+  b.current={serial:w.serial,key:topic.key,phase:'walk',start:s.time}
+  s.nextPlan=0
+}
+
+const briefingResponses={thanks:4,five:9,twenty:16,duty:-5,out:-14,dismiss:-8,later:0}
+function answerBriefing(s,action) {
+  const b=s.briefings,v=b?.current
+  if(!v||s.lost) return false
+  if(v.phase==='knock'&&action==='admit'||v.phase==='talk'&&action==='advice') {
+    v.phase=action==='admit'?'talk':'advice'
+    return true
+  }
+  if(!Object.hasOwn(briefingResponses,action)) return false
+  const waiting=action==='later'||action==='dismiss'
+  if(waiting?v.phase!=='knock':v.phase!=='advice') return false
+  const w=briefingWorker(s,v)
+  const bonus=action==='five'?5:action==='twenty'?20:0
+  if(!w||bonus&&s.money<bonus||action==='later'&&b.deferred===v.key) return false
+  if(bonus) {
+    book(s,-bonus,'Prämie · '+w.name)
+    b.bonuses++
+  }
+  w.goodwill=Math.max(-28,Math.min(40,(w.goodwill||0)+briefingResponses[action]))
+  if(bonus||action==='out') s.mood=staffScore(s.mood+(bonus?1:-1))
+
+  // Postponing buys one reminder, all other decisions stand until the fault clears.
+  const retry=action==='later'
+  if(!retry) b.heard.push(v.key)
+  b.deferred=retry?v.key:null
+  b.last=w.serial
+  b.count++
+  Object.assign(v,{phase:'return',start:s.time,delay:retry?15:60})
+  return true
+}
+
+function validateBriefings(s,fail) {
+  const b=s.briefings
+  if(b===undefined) return
+  const key=k=>typeof k==='string'&&/^[a-z]+-[a-zA-Z0-9-]{0,60}$/.test(k)
+  const natural=n=>Number.isSafeInteger(n)&&n>=0
+  if(!b||!Number.isFinite(b.next)||!natural(b.count)||!natural(b.bonuses)||b.bonuses>b.count||
+    !Array.isArray(b.heard)||b.heard.length>16||!b.heard.every(key)||b.deferred!=null&&!key(b.deferred)||
+    b.watch!==undefined&&(!key(b.watch)||!Number.isFinite(b.since))) fail()
+  const v=b.current
+  if(v!==undefined&&(!v||!natural(v.serial)||!key(v.key)||!briefingPhases.includes(v.phase)||
+    !Number.isFinite(v.start)||v.start>s.time||v.phase==='return'&&![5,15,60].includes(v.delay))) fail()
+}

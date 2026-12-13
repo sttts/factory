@@ -1,17 +1,29 @@
 'use strict'
 
-// Leave the office through its east door, follow the nine treads, then use the staff's distance field.
-function visitWalk(s,bay) {
-  const m=mapOf(s),main=bay[0]===staffParking.x+staffParking.w/2
+// The director and staff use the same nine treads, even after moving the office.
+function officeStairs(s) {
   const stairs=[[7.43,1.29,2.22],[8.79,1.38,2.22],[9.54,.59,2.18]]
   for(let i=1;i<9;i++) stairs.push([9.54,.59+.35*i,2.18-i*.234])
   stairs.push([9.54,3.69,0],[9.5,4.5,0])
-  const walk=[]
-  let [x,y]=officeExit(s)
+  const [x,y]=officeExit(s)
   for(const step of stairs) {
     step[0]+=x-9
     step[1]+=y-4
   }
+  return stairs
+}
+
+// Paint the near handrail after the person on the stairs.
+function officeHandrail(s) {
+  const {x,y}=s.fittings[0]
+  line([...iso(x+4,y+.4,2.82),...iso(x+4,y+3.2,.948)],ink,4)
+  line([...iso(x+4,y+.4,2.84),...iso(x+4,y+3.2,.968)],'#d9dbcc',1.6)
+}
+
+function visitWalk(s,bay) {
+  const m=mapOf(s),main=bay[0]===staffParking.x+staffParking.w/2
+  const stairs=officeStairs(s),walk=[]
+  let [x,y]=officeExit(s)
   if(!m.costs[cell(x,y)]) return null
 
   // Approach the driver's door around the bonnet, clear of the parking sign at the rear.
@@ -544,11 +556,7 @@ function drawVisit(s,enqueue,sky) {
   const depth=upstairs?12.01:Math.max(destination?receptionDepth(v.id,x,y):x+y,pose.seat?car.x+car.y+.14:-Infinity)
   enqueue(depth+.07,()=>{
     if(!atDirectorDesk(pose)) visitDirector(s,pose,g,officeStatus(s).tier)
-    if(upstairs&&x>9.14) {
-      // Return the near handrail to the foreground after painting the descending figure.
-      line([...iso(10,.4,2.82),...iso(10,3.2,.948)],ink,4)
-      line([...iso(10,.4,2.84),...iso(10,3.2,.968)],'#d9dbcc',1.6)
-    }
+    if(upstairs&&x>9.14) officeHandrail(s)
     if(pose.seat) visitCarDoor(pose,v.car)
     if(pose.seat<.65) hitBox('visit',x,y,z-.12,47,90,info,visitRoles[v.kind])
   })

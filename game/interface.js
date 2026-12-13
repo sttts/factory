@@ -90,7 +90,7 @@ function readPaper(month,opening=false) {
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
-  const busy=!speed||pendingInspection(state)||state.patents?.popup||state.visit||document.hidden||building||drag||panels.childElementCount||keys.size
+  const busy=!speed||decisionDesk.open||pendingBriefing(state)||pendingInspection(state)||state.patents?.popup||state.visit||document.hidden||building||drag||panels.childElementCount||keys.size
   bookmarkPaper(n.month)
   if(!automaticPaper||busy||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
   openPanel('paper')
@@ -139,7 +139,7 @@ function openPanel(id,subject) {
     win.querySelector('.title span').textContent=id==='lost'&&state.listing?.dismissed?'Abberufung':titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
     translateTree(win.querySelector('.title'),true)
     titleArt(win,id)
-    addHintButton(win.querySelector('.title'))
+    if(id!=='briefing') addHintButton(win.querySelector('.title'))
     panels.append(win)
     panels.layoutKey=null
     const title=win.querySelector('.title')
@@ -216,6 +216,7 @@ function act(win,action) {
     selected=win.objectTarget
   }
   if(shortcutAction(s,win,command,arg)||stationCommand(s,win,command,arg)) return updateUI(true)
+  if(command==='briefing') return handleBriefing(s,arg)
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='traceAir') return inspectExhaust(s,win.objectTarget||inspectedMachine(s,win))
   if(command==='ductQuote') return planDucts(s,win)

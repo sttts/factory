@@ -1,0 +1,124 @@
+"""An employee leaves the shop floor, knocks on the door and gets paid only after admission."""
+from pathlib import Path
+from tempfile import gettempdir
+import sys
+
+from playwright.sync_api import sync_playwright
+from founding import found_company, toggle_audio
+
+
+root = Path(__file__).resolve().parents[1]
+game = root / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='de-DE')
+        page.set_default_timeout(6500)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(game.as_uri(), timeout=30000)
+        found_company(page)
+        js = page.evaluate
+        office = page.locator('#decisionDesk #win-briefing')
+
+        def click(action):
+            office.locator(f'[data-action="briefing:{action}"]').click()
+
+        def capture(name):
+            if '--capture' in sys.argv:
+                page.mouse.move(10, 10)
+                page.screenshot(path=Path(gettempdir()) / f'factory-werkbesuch-{name}.png')
+
+        js("setHints('off');setSpeed(0)")
+        toggle_audio(page)
+        js("""async()=>{
+            await soundReady
+            window.knocks=0
+            const play=playClip
+            playClip=(...args)=>{
+                if(args[0]==='knock') knocks++
+                return play(...args)
+            }
+            panels.replaceChildren()
+            state=startShift(state.identity)
+            setSpeed(1)
+            for(let i=0;i<220&&!state.briefings?.current;i++) advanceClock(.2)
+            if(state.briefings?.current?.phase!=='walk') throw Error(JSON.stringify(state.briefings))
+            for(let i=0;i<180&&state.briefings.current?.phase==='walk';i++) advanceClock(.1)
+            if(state.briefings.current?.phase!=='climb') throw Error('No stair climb')
+            advanceClock(1)
+            render(state,performance.now())
+            for(let i=0;i<30&&state.briefings.current?.phase==='climb';i++) advanceClock(.1)
+            updateUI(true)
+        }""")
+        office.wait_for()
+        capture('door')
+        assert js("knocks===1&&speed===1&&decisionDesk.open")
+        before = js('state.time')
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(150)
+        assert js('state.time') == before and js('knocks===1&&decisionDesk.open')
+        assert 'Durchgang' not in office.inner_text()
+        click('admit')
+        assert 'Durchgang' in office.inner_text(), office.inner_text()
+        capture('report')
+        click('show')
+        assert js("decisionDesk.classList.contains('show-floor')&&flowFrame.overview")
+        capture('hall')
+        click('back')
+        click('advice')
+        assert 'zweite Tür' in office.inner_text()
+        capture('advice')
+        assert js("deserialize(serialize(state)).briefings.current.phase==='advice'")
+        js("window.balance=state.money;window.spokespersonAtDoor=briefingWorker(state,state.briefings.current)")
+        click('twenty')
+        assert js("!decisionDesk.open&&knocks===1&&state.money===balance-20&&spokespersonAtDoor.goodwill===16")
+        assert js("state.ledger[0].reason==='Prämie · '+spokespersonAtDoor.name&&speed===1")
+        assert js("!answerBriefing(state,'twenty')&&deserialize(serialize(state)).briefings.bonuses===1")
+        assert js("state.message.includes(spokespersonAtDoor.name)")
+        page.wait_for_timeout(300)
+        assert not errors, errors[:2]
+        page.wait_for_function("!state.briefings.current", timeout=14000)
+
+        # Reproduce the tooling plant with an empty frame bin, a full upstream bin and no cash.
+        page.set_viewport_size({'width': 375, 'height': 667})
+        js("""()=>{
+            setSpeed(0)
+            const s=state=startShift(state.identity,1)
+            for(let i=0;i<150;i++) tick(s,step/secondsPerDay)
+            s.money=-36.52
+            s.network.buyParts=true
+            s.network.parts.stamp=36
+            s.network.parts.join=0
+            s.partLoads=[]
+            s.objects.find(o=>o.type==='join').status='Wartet auf freien Weg'
+            for(const p of s.presses) p.state='Zulieferer wartet auf Geld'
+            const issue=briefingTopics(s)[0]
+            if(issue?.kind!=='credit') throw Error(JSON.stringify(issue))
+            s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:issue.key,phase:'knock',start:s.time,serial:1}}
+            updateUI(true)
+        }""")
+        click('admit')
+        text = office.inner_text()
+        for word in ('Schweißerei', 'Gehäuse', '36 / 36', 'Schweißrahmen', '0 / 36', 'Weg'):
+            assert word in text, text
+        assert office.locator('[data-action="briefing:advice"]').evaluate('b=>b.getBoundingClientRect().bottom<=innerHeight')
+        capture('mobile')
+        click('show')
+        capture('mobile-hall')
+        click('back')
+        click('advice')
+        assert office.locator('[data-action="briefing:five"]').is_disabled()
+        assert 'Bank' in office.inner_text()
+        click('thanks')
+        assert js("!decisionDesk.open&&speed===0&&state.money===-36.52&&knocks===2")
+        assert not errors, errors[:2]
+        print(engine.name, 'office visits OK', flush=True)
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)
+        check(pw.firefox)

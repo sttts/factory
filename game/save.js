@@ -173,6 +173,7 @@ function validateState(s,fail) {
   validateOrderValues(s,fail)
   validateComponents(s,fail)
   validateTalk(s,fail)
+  validateBriefings(s,fail)
   validateSafety(s,fail)
   if(s.jobAds!==undefined&&(!Array.isArray(s.jobAds)||!s.jobAds.every(job=>jobs.includes(job))||
      new Set(s.jobAds).size!==s.jobAds.length)) fail()

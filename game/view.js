@@ -515,6 +515,8 @@ function drawYard(s,enqueue,sky,fire) {
     }
     if(!a) continue
 
+    if(s.briefings?.current?.serial===w.serial&&drawBriefingVisitor(s,w,enqueue)) continue
+
     // Slip the head end beneath the long edge and leave the feet sticking out into the aisle.
     const bed=sleepingBench(s,w,benches)
     const x=bed?bed.x+(bed.rot?1.3:1):a.x+.5+a.dx*a.frac
@@ -675,6 +677,7 @@ function advanceClock(elapsed) {
     tick(state,step/secondsPerDay)
     remaining-=step
   }
+  advanceBriefings(state,briefingBusy(state))
 }
 
 function frame(now) {

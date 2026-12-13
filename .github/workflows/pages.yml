@@ -49,6 +49,7 @@ jobs:
           python tests/notifications.py
           python tests/hints.py --packed
           python tests/inspection.py --packed
+          python tests/briefing.py
           python tests/safety.py
           python tests/construction.py --packed
           python tests/guide.py --packed

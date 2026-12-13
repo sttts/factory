@@ -56,8 +56,14 @@ function productionDiagnosis(s) {
     if(dockMissing(s,s.product)) return station('feed','feed','Baudock fehlt','stop')
     for(const [i,p] of s.presses.entries()) {
       if(p.made>=s.job.qty) continue
-      if(p.state.startsWith('Fehlt · ')) {
-        const part=missingParts(s,s.product,0)[0]
+
+      // An unaffordable purchase can hide a blocked supplier inside our own hall.
+      if(p.state.startsWith('Fehlt · ')||p.state==='Zulieferer wartet auf Geld') {
+        const missing=missingParts(s,s.product,0)
+        const part=p.state.startsWith('Fehlt · ')?missing[0]:missing.find(type=>{
+          const local=s.objects.filter(o=>o.type===type)
+          return local.length&&local.every(o=>o.status&&o.status!=='Läuft')
+        })
         if(part) return partCause(part,s.product)
       }
       const reason=pressStop(s,p,i)
