@@ -440,7 +440,6 @@ function drawFactory(s) {
   endVisuals()
   if(onsite) {
     installedPipes(s)
-    if(building&&project) drawProject(s)
     incidents(s)
   }
   paintWeather(s,sky)
@@ -495,10 +494,6 @@ function drawYard(s,enqueue,sky,fire) {
   infrastructure(s)
   floorMarkings(s)
   hallAtmosphere(s,enqueue)
-  if(building&&building!=='door') {
-    drawBuildSites(s)
-    plotPreview(s)
-  }
   if(rescueGear.includes(selected?.type)&&document.getElementById('win-object')&&!building) drawSafetyRange(s,selected.x,selected.y)
   if(document.getElementById('win-worker')) {
     for(const [x,y] of plannedWalk(s,s.workers[personIndex])) {

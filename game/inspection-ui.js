@@ -209,8 +209,6 @@ function reportMode(s) {
 }
 
 function focusInspection(s,mode,keepPanel=false) {
-  activeGroup=''
-  building=false
   overlay=mode
   following=null
   const peak=mode==='Hitze'||mode==='Abluft'?airPeak(s,mode==='Hitze'?1:0).point:null
@@ -251,7 +249,7 @@ function inspectionAction(s,command,arg,win) {
       return true
     }
     if(!['accept','fence','area','service0','service1','fan','treatment','well'].includes(arg)) return true
-    if(acceptInspection(s)) win.remove()
+    if(acceptInspection(s)) closeDecision()
   }
   if(arg==='accept') return true
   if(arg==='trace'||arg==='heat') {
@@ -260,22 +258,23 @@ function inspectionAction(s,command,arg,win) {
   } else if(arg==='show') {
     focusInspection(s,reportMode(s),true)
   } else if(arg==='fence') {
-    buildRow(s,plan.cells)
-    focusInspection(s,'Gefahren',win.isConnected)
-    announce(s,'Die Staplerspur ist gesichert.')
+    const {x,y}=plan.cells[0]
+    proposeWork({kind:'add',cells:plan.cells},[x+.5,y+.5,.4])
   } else if(arg==='area'||['fan','duct','stack','treatment'].includes(arg)) {
     const type=arg==='area'?'fence':arg
-    focusInspection(s,type==='fence'?'Gefahren':type==='treatment'?'Keine':'Abluft')
-    s.rot=0
     beginConstruction(type)
-    win.remove()
+    if(building===type) {
+      worksite().rot=0
+      if(type==='fence') focusMap(...iso(7.5,10,.5),1.48,false)
+      else if(type==='fan') focusMap(...iso(...equipmentPoint(uncovered(s)[0]||s.presses[0])),1.14,false)
+    }
   } else if(arg==='water'||arg==='tax') {
     openPanel(arg)
     if(arg==='water') focusHarbor($('#win-water'))
   } else if(arg==='well') s.water.well=false
   else if(arg==='door') {
-    buildDoor(s,nextPassage(s))
-    focusInspection(s,'Verkehr',true)
+    const y=nextPassage(s)
+    if(y!==undefined) proposeWork({kind:'door',y},[5.5,y+.5,.4])
   } else if(arg==='slow') {
     for(const p of hotMachines(s)) p.speed=1
   } else if(arg==='service0'||arg==='service1') {

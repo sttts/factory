@@ -21,8 +21,9 @@ function readSlot(key,id=gameId) {
 
 function snapshot() {
   // Store the normal camera. A briefing or tool can frame its own subject again after loading.
-  const {u,v,zoom}=toolView?.before||briefingFocus?.before||camera
-  return serialize(state,{speed,playMode,u,v,zoom,overlay:toolView?.layer??overlay,unreadExtra,nextPaperMonth,nextPaperTime})
+  const tool=toolView?.parent||toolView
+  const {u,v,zoom}=tool?.before||briefingFocus?.before||camera
+  return serialize(state,{speed,playMode,u,v,zoom,overlay:tool?.layer??overlay,unreadExtra,nextPaperMonth,nextPaperTime})
 }
 
 function storeResume(id,text) {

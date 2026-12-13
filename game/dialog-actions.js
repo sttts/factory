@@ -36,10 +36,10 @@ function dialogIntent(btn,kind) {
   if(riskyActions.has(cmd)||riskyActions.has(action)) return 'danger'
   if(cmd==='remedy') return arg!=='apply'?'view':['stagger','power','reuse','rope','advert'].includes(rate)?'':'accept'
   if(cmd==='briefing') {
-    if(Object.hasOwn(payOffers,arg)||['admit','door','service','coach','recruit','advert'].includes(arg)) return 'accept'
+    if(Object.hasOwn(payOffers,arg)||['admit','service','coach','recruit','advert'].includes(arg)) return 'accept'
     if(arg==='dismiss'||arg==='decline') return 'decline'
     if(arg==='fire'||arg==='terminate') return 'danger'
-    if(['show','bank','advice','open','back'].includes(arg)) return 'view'
+    if(['show','bank','advice','open','back','door'].includes(arg)) return 'view'
   }
   if(cmd==='followGoal') return arg==='door'?'':'view'
   if(cmd==='tradePress') return kind.startsWith('trade')?'danger':''

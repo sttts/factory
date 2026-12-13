@@ -147,7 +147,7 @@ function railAction(s,command,arg,win) {
   switch(command) {
     case 'railFocus': focusRail(win);break
     case 'railBuild':
-      if(buildRail(s)&&typeof camera!=='undefined') focusRail()
+      planFixed('rail')
       break
     case 'railMaterial':
       if(r&&s.skills.includes(n)) r.product=n

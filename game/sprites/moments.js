@@ -71,7 +71,7 @@ function beginVisuals(s) {
   const elapsed=motionSeconds(s.time-v.last)
   v.last=s.time
   if(elapsed>0&&tempo) v.time+=Math.min(.25,elapsed/tempo)
-  const blocked=s.lost||s.incident||s.strike||s.remodel||s.visit||floorPlan||building||activeGroup||
+  const blocked=s.lost||s.incident||s.strike||s.remodel||s.visit||floorPlan||building||
     s.briefings?.current||camera.scale<.52||s.nextWork>s.time
   if(blocked||v.active&&v.time>=v.active.end) {
     v.active=null

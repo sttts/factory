@@ -21,6 +21,10 @@ function projectStep() {
 }
 function pinProject() {
   const preview=projectPreview(true)
+
+  // A pickup outside the hall or a stack inside it cannot become a legal endpoint.
+  if(building==='fan'&&!hallTile(worksite(),...tileUnderPointer())) return placementError='Die Absaugung gehört in die Halle.'
+  if(building==='stack'&&hallTile(worksite(),...tileUnderPointer())) return placementError='Der Schornstein gehört ins Freie.'
   if(preview.issue) placementError=preview.issue
   else {
     project.positions[project.positions.length?1:0]=[...tileUnderPointer(),worksite().rot]
@@ -29,14 +33,7 @@ function pinProject() {
 }
 function confirmProject() {
   if(!project||!building) return
-  if(floorPlan) return queueChange({kind:'pair',quote:projectPreview()})
-  const placed=placeOrder(state,project.type,project.positions)
-  if(!placed) return updateUI(true)
-  selected=placed
-  building=false
-  project=null
-  openPanel('object')
-  updateUI(true)
+  queueChange({kind:'pair',quote:projectPreview()})
 }
 
 function projectInstructions() {
@@ -50,16 +47,16 @@ function projectInstructions() {
   const labels=Object.entries(items).map(([k,count])=>(count>1?count+' × ':'')+tr(buildables[k][0]))
   if(q.path&&wallCrossings(worksite(),q.path).length) labels.push(tr('Wanddurchführung'))
   if(n===2) tip=air?q.source?'Leitung prüfen und bestätigen':'Keine Maschine in Reichweite.':'Verbindung prüfen und bestätigen'
-  const issue=placementError||q.issue||(q.cost>worksite().money?'Zu wenig Geld':'')
+  const issue=placementError||q.issue||(q.cost+floorPlan.result.cost>state.money?'Zu wenig Geld':'')
   const board=$('#project')
   setLabel(board.querySelector('b'),tr(first)+' · '+Math.min(3,n+1)+'/3')
   setLabel(board.querySelector('span'),tr(issue||tip))
   setLabel(board.querySelector('small'),labels.length?labels.join(' + ')+' · '+tr(mark(q.cost)):tr('Bis zur Bestätigung ist der Plan kostenlos.'))
   board.classList.toggle('issue',!!issue)
   $('#revisePlan').disabled=!n
-  $('#orderPlan').disabled=n!==2||!!q.issue||q.cost>worksite().money
+  $('#orderPlan').disabled=n!==2||!!q.issue
   setLabel($('#revisePlan'),tr('Schritt zurück'))
-  setLabel($('#orderPlan'),tr(floorPlan?'In den Plan':'Auftrag erteilen'))
+  setLabel($('#orderPlan'),tr('In den Plan'))
 }
 
 function projectSites(s) {
@@ -120,8 +117,7 @@ function drawProject(s) {
     tile(o.x,o.y,.08,o.w,o.d,'#45eabd9c','#11483f',2)
     ctx.save()
     ctx.globalAlpha=.76
-    if(floorPlan) blueprintPiece(o,false,true)
-    else paintBuildSample(s,o)
+    blueprintPiece(o,false,true)
     ctx.restore()
   }
   if(q.points?.every(Boolean)) {

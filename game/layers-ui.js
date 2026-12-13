@@ -4,11 +4,11 @@
 const layerMenu=document.getElementById('layerMenu')
 const layerGroups={
   traffic:['Verkehr','Verkehr','ways'],machines:['Maschinen','Wartung','machines'],
-  conditions:['Arbeitsbedingungen',airFilters.join('+'),'safe'],utilities:['Versorgung','power','overlays']
+  conditions:['Arbeitsbedingungen',airFilters.join('+'),'safe'],utilities:['Versorgung','power','utilities']
 }
 let layerPreview=null,layerMenuOpen=false
 function selectedLayer() {
-  return floorPlan?floorPlan.layer||'Keine':overlay
+  return floorPlan&&!floorPlan.visit?floorPlan.layer||'Keine':overlay
 }
 function visibleLayer() {
   return layerPreview||selectedLayer()
@@ -89,7 +89,7 @@ function installLayerMenu() {
       next=airFilters.filter(key=>layerEnabled(key,current)!==(key===filter)).join('+')||'Keine'
     }
     layerPreview=null
-    if(floorPlan) floorPlan.layer=next==='Keine'?null:next
+    if(floorPlan&&!floorPlan.visit) floorPlan.layer=next==='Keine'?null:next
     else overlay=next
     sceneDirty=true
     updateUI(true)
