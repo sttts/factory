@@ -17,6 +17,43 @@ function shipmentItem(e) {
   return e.part?departments[e.part][3]:products[e.product].name
 }
 
+// Keep one small, language-independent scene per milestone. Never create history from a preview.
+const runColumns=['recovery','arrival','loss','paid']
+const runScenes=['sample','sold','supplier',...runColumns]
+function runScene(s,key,product,facts) {
+  if(s.trial||s.design||s.lost||s.runNotes?.[key]) return
+  const notes=s.runNotes??={}
+  notes[key]={product,month:s.month,time:s.time,...facts}
+}
+
+// The packer witnesses the first new output. A proposed switch or an internal lot earns no byline.
+function rememberSwitch(s,w) {
+  if(s.runNotes?.sample||s.job?.internal||!products[s.lastBill?.product]||s.lastBill.product===s.product) return
+  runScene(s,'sample',s.product,{from:s.lastBill.product,serial:w?.serial,name:w?.name})
+}
+
+function rememberSale(s,order,bill) {
+  const {product,estimate,actual}=order
+  const {income,due}=bill
+  const notes=s.runNotes
+  if(!order.line&&notes?.sample?.product===product&&!notes.sold) {
+    runScene(s,'sold',product,{customer:order.name,qty:order.qty,amount:income,due})
+    if(order.spot) runScene(s,'paid',product)
+  }
+
+  // Compare the signed quote with this lot's cost, never with the whole month's expenses.
+  if(!estimate||!Number.isFinite(actual)) return
+  const margin=Math.round((income-actual-(order.spot?0:3))*100)/100
+  if(margin<=-10&&estimate.income>estimate.cost) runScene(s,'loss',product,{margin})
+  if(margin>0&&notes?.loss?.product===product&&s.time>notes.loss.time) runScene(s,'recovery',product,{margin})
+}
+
+// The first consignment has to arrive at the original works, not merely leave a subsidiary.
+function rememberDelivery(s,t) {
+  const source=s.runNotes?.supplier
+  if(source&&t.from===source.site&&!t.to&&t.material===source.product) runScene(s,'arrival',t.material,{qty:t.qty})
+}
+
 // A legacy save first needs a whole month of observations. Tally completed units at both kinds of packing table.
 function packedForRecord(s,product,w) {
   const book=s.packingBook
@@ -52,6 +89,13 @@ function closePackingBook(s,issue) {
 
 // Reuse a printed record only once, while it is still the best. The first invoice has its own anniversary.
 function workshopAdvert(s,issue) {
+  // Use one actual event from the previous month, at most once per quarter.
+  const notes=s.runNotes
+  if(notes&&!s.news[0]?.runColumn&&!s.news[1]?.runColumn) {
+    const key=runColumns.find(k=>notes[k]?.month===s.month-1)
+    if(key) issue.runColumn=key
+  }
+
   const first=s.achievements?.invoice
   if(first&&first.month+12===s.month) issue.firstAd=true
   else {
@@ -82,7 +126,9 @@ function markAcquisition(s,p) {
   const site=siteFor(p)
   const other=s.network.plants.map(q=>q.changeover).filter(Boolean)
   const first=s.achievements?.invoice
-  const suppliesFirst=first&&worker?.joined<=first.month&&(site.product===undefined||site.product===9)&&first.product===pactMaterial(p)
+  const supplier=site.product===undefined||site.product===9
+  const suppliesFirst=supplier&&first&&worker?.joined<=first.month&&first.product===pactMaterial(p)
+  if(supplier) runScene(s,'supplier',pactMaterial(p),{site:p.id,firm:site.name,owner:site.owner})
   const labour=suppliesFirst?'source':site.product===undefined?'supply':'sign'
   const rival=holding(p)===100?'all':'chair'
   p.changeover={month:s.month,office:rivalOffice(p),shares:holding(p),firm:site.name,
@@ -154,6 +200,26 @@ function validateMemories(s,fail) {
   const serial=n=>n===undefined||count(n)&&n<s.serial
   const record=e=>e&&e.site===0&&count(e.product)&&!!products[e.product]&&month(e.month)&&
     count(e.previous)&&count(e.qty)&&e.qty>e.previous&&serial(e.serial)
+
+  // Allow an older save to omit all scenes. Each callback needs its original dated event.
+  const notes=s.runNotes
+  if(notes!==undefined) {
+    if(!notes||typeof notes!=='object'||Array.isArray(notes)) fail()
+    const follows=(e,before)=>before&&e.product===before.product&&e.time>=before.time
+    for(const [key,e] of Object.entries(notes)) {
+      if(!runScenes.includes(key)||!month(e?.month)||!count(e.product)||!products[e.product]||
+        !Number.isFinite(e.time)||e.time<0||e.time>s.time) fail()
+      if(key==='sample'&&(!count(e.from)||!products[e.from]||e.from===e.product||
+        !serial(e.serial)||e.name!==undefined&&typeof e.name!=='string')) fail()
+      if(key==='sold'&&(!follows(e,notes.sample)||!count(e.amount)||!count(e.due)||e.due<e.month||
+        !count(e.qty)||!e.qty||typeof e.customer!=='string')) fail()
+      if(key==='paid'&&(!follows(e,notes.sold)||e.month<notes.sold.due)) fail()
+      if(key==='loss'&&(!Number.isFinite(e.margin)||e.margin> -10)) fail()
+      if(key==='recovery'&&(!follows(e,notes.loss)||!Number.isFinite(e.margin)||e.margin<=0)) fail()
+      if(key==='supplier'&&(!count(e.site)||!sites[e.site]||!e.site||typeof e.owner!=='string'||typeof e.firm!=='string')) fail()
+      if(key==='arrival'&&(!follows(e,notes.supplier)||!count(e.qty)||!e.qty)) fail()
+    }
+  }
   const b=s.packingBook
   if(b!==undefined) {
     if(!month(b?.month)||b.reported!==undefined&&!month(b.reported)) fail()
@@ -168,6 +234,8 @@ function validateMemories(s,fail) {
   }
   for(const n of s.news) {
     for(const e of [n.packingRecord,n.recordAd]) if(e!==undefined&&!record(e)) fail()
+    if(n.runColumn!==undefined&&(!runColumns.includes(n.runColumn)||
+      notes?.[n.runColumn]?.month!==n.month-1)) fail()
     if(n.firstAd!==undefined&&n.firstAd!==true) fail()
   }
   for(const chat of s.conversations||[]) {

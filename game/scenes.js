@@ -151,7 +151,8 @@ function sceneKeepsake(s,e) {
   }
   if(e.key==='product'||e.key==='pallet') {
     return '<section class="scene-sample">'+sampleImage(e.product,false)+'<div><b>'+firm+'</b> · '+date+
-      '<div>'+lot+'</div>'+brandHint(e.modelKey)+(e.name?properName(e.name):'')+'</div></section>'
+      '<div>'+lot+'</div>'+brandHint(e.modelKey)+(e.name?properName(e.name):'')+
+      (e.key==='product'&&e.name?paragraph('„'+runLines.first+'“'):'')+'</div></section>'
   }
   return ''
 }

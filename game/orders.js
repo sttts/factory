@@ -283,6 +283,7 @@ function consumeOrderInput(s,id,to,fee,water) {
 
 function recordFirstDelivery(s,order,bill) {
   careerSale(s,order,bill.income)
+  rememberSale(s,order,bill)
   if(order.product!==2||s.firstDecorated) return
   const transport=order.spot?0:3
   const actual=Math.round(((order.actual||0)+transport)*100)/100

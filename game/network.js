@@ -605,6 +605,7 @@ function drive(s,t,dt,road) {
   const destination=depot(s,t.to)
   if(!t.to) valueDelivery(s,{product:t.material,qty:t.qty,cost:t.cost})
   destination.stock[t.material]+=t.qty
+  rememberDelivery(s,t)
   if(t.to) destination.transfers=(destination.transfers||0)-t.qty*products[t.material].cost
   s.network.mileage++
   t.returning=true
