@@ -89,6 +89,9 @@ function migrateFourthEdition(s,fail) {
     o.age??=0
     commissionAsset(s,o)
   }
+  // A long queue could exceed the old reader's limit. Keep the leaders, all freight and all business trips.
+  const cars=s.network?.traffic?.cars
+  if(Array.isArray(cars)&&cars.length>streetCarLimit) cars.splice(0,cars.length-streetCarLimit)
   migrateObligations(s,fail)
   restoreOldWorkshopRoutes(s,fail)
 }
@@ -541,7 +544,7 @@ function validateDistrict(s,fail) {
   validateClients(s,n.clients,natural,fail)
   if(n.traffic!==undefined) {
     const road=n.traffic
-    if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>256) fail()
+    if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>streetCarLimit) fail()
     if(road.walkers!==undefined) {
       if(!Array.isArray(road.walkers)||road.walkers.length>walkerLimit) fail()
       for(const w of road.walkers) {
