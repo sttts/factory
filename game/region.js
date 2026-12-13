@@ -928,11 +928,11 @@ function drawWorkshop(s,p,x,y) {
     const stroke=(1+Math.sin(t*5))/2
     if(!plan.stations.length) {
       block(3.73,1.43,1.29+stroke*.28,.23,.25,.49,darkSteel)
-      person(site.look,3.8,2.33,t,-1,busy?'work':'idle',0,stroke)
+      worksHand(p,30,3.8,2.33,t,-1,busy?'work':'idle',0,stroke)
     } else if(!plan.rows) {
       for(const tool of plan.stations) worksTool(s,p,tool,tool.x,tool.y)
     } else {
-      person(site.look,6.91,1.83,t,-1,busy?'work':'notes',0,stroke)
+      worksHand(p,30,6.91,1.83,t,-1,busy?'work':'notes',0,stroke)
     }
 
     // Trolley on the overhead rail brings a fixture to the moving workpiece.
@@ -955,8 +955,8 @@ function drawWorkshop(s,p,x,y) {
       line([0,-6,stroke*10-5,-11],ink,2)
       for(let i=0;i<3;i++) dot(i*7-7,13,2.7,i===0&&busy?'#91fb56':i===1&&!busy?'#f54627':'#ad9448',ink,1)
     })
-    person(0,3.36,5.08,t,-1,busy?'work':'idle',0,1-stroke)
-    person(2,7.88,4.94,t,-1,busy?'repair':'idle',0,stroke)
+    worksHand(p,31,3.36,5.08,t,-1,busy?'work':'idle',0,1-stroke)
+    worksHand(p,32,7.88,4.94,t,-1,busy?'repair':'idle',0,stroke)
     // A display sample stays out even when the last unit has just been picked up.
     if(site.product===9) plankPile(7.23,5.85,0,1+Math.min(6,p.finished))
     if(site.product===10) {
@@ -972,8 +972,8 @@ function drawWorkshop(s,p,x,y) {
     const a=Math.sin(t*.73+p.id)
     if(receivingDirector(s,p.id)) person(5,3.45,6.65,t,1,'notes')
     else {
-      person(5,5+a*1.35,6.65,t,Math.cos(t*.73+p.id)>0?1:-1,busy?'walk':'idle',t*6,0,0,0,false,busy?'boxes':null)
-      person(7,5.87,8.08,t,1,busy?'notes':'idle')
+      worksHand(p,33,5+a*1.35,6.65,t,Math.cos(t*.73+p.id)>0?1:-1,busy?'walk':'idle',t*6,0,0,0,false,busy?'boxes':null)
+      worksHand(p,34,5.87,8.08,t,1,busy?'notes':'idle')
     }
   })
   const info=p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(remainingPrice(p))
@@ -1007,9 +1007,9 @@ function drawShipyard(s,p,x,y) {
     })
     if(p.buildUntil>s.time) roofCrew(s,p,false)
     for(let i=0;i<3;i++) block(.22,4.01,.12*i,1.48,.61,.12,steel)
-    person(2,1.95,4.21,t,-1,running?'repair':'idle',0,.5+.48*Math.cos(t*7))
+    worksHand(p,35,1.95,4.21,t,-1,running?'repair':'idle',0,.5+.48*Math.cos(t*7))
     if(running&&Math.sin(t*4)>0) hotRivets(1.63,4.38,.46,t)
-    person(site.look,3.47+.79*Math.sin(t*.7),4.21,t,Math.cos(t*.7)>0?1:-1,running?'walk':'idle',t*6)
+    worksHand(p,36,3.47+.79*Math.sin(t*.7),4.21,t,Math.cos(t*.7)>0?1:-1,running?'walk':'idle',t*6)
     for(const a of [.28,4.12]) {
       block(a,3.87,0,.19,.19,.66,darkSteel)
       block(a-.05,3.82,.65,.29,.29,.14,gold)
