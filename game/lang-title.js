@@ -1,0 +1,62 @@
+'use strict'
+
+registerLocale(`
+Die erste Million ist schon verplant.|Your first million is already spoken for.|Ton premier million est déjà dépensé.|Il primo milione ha già una destinazione.|Tu primer millón ya está gastado.|最初の100万の使い道はもう決まっている。|第一桶金还没挣到，就想好怎么花了。
+Über das Spiel|About the game|À propos du jeu|Info sul gioco|Acerca del juego|このゲームについて|关于游戏
+30 Jahre nichts getan?|You did nothing for 30 years?|Vous n’avez rien fait pendant 30 ans ?|Non ha fatto niente per 30 anni?|¿30 años sin hacer nada?|30年間、何もせずに？|30年什么都没干？
+Ich hab auf dieses Spiel gewartet!|I was waiting for this game!|J’attendais ce jeu !|Aspettavo questo gioco!|¡Estaba esperando este juego!|このゲームを待ってたんです！|我一直在等这款游戏！
+Ich schreib mal Führungserfahrung.|I’ll put down management experience.|Je note « expérience de direction ».|Scriviamo «esperienza dirigenziale».|Pondré «experiencia en dirección».|では、管理職経験あり、と。|那我就填“有管理经验”吧。
+Ein Spiel von Stefan Schimanski|A game by Stefan Schimanski|Un jeu de Stefan Schimanski|Un gioco di Stefan Schimanski|Un juego de Stefan Schimanski|制作 Stefan Schimanski|游戏作者 Stefan Schimanski
+Quellcode auf GitHub|Source code on GitHub|Code source sur GitHub|Codice sorgente su GitHub|Código fuente en GitHub|GitHub でソースコードを見る|在 GitHub 上查看源代码
+Der Chef|The boss|Le patron|Il capo|El jefe|社長|老板
+Nächste Frage|Next question|Question suivante|Prossima domanda|Siguiente pregunta|次の質問|下一个问题
+`)
+
+registerDialogHelp(`
+showAbout|Zeigt die Spielinfo und das Interview mit dem Chef und Erna.|See the credits and meet the boss and Erna in the local paper.|Découvrez le jeu et l’interview du patron et d’Erna.|Leggi i crediti e l’intervista al capo e a Erna.|Consulta los créditos y la entrevista con el jefe y Erna.|ゲームの情報と、社長とエルナのインタビューを読みます。|查看游戏信息，读一读老板和埃尔娜的专访。
+closeAbout backToMenu|Zurück zum Menü. Die Schicht bleibt angehalten.|Return to the menu. The shift stays on hold.|Retour au menu. La production reste en pause.|Torna al menu. Il turno resta in pausa.|Vuelve al menú. El turno sigue en pausa.|メニューに戻ります。操業は一時停止のままです。|返回菜单，生产仍处于暂停状态。
+nextQuestion|Blättere zur nächsten Frage. Nach der letzten geht es von vorn los.|Read the next question. The interview loops back to the start.|Passez à la question suivante. Après la dernière, on revient au début.|Leggi la domanda successiva. Dopo l’ultima si ricomincia.|Pasa a la siguiente pregunta. Tras la última vuelves al principio.|次の質問へ。最後まで読むと最初に戻ります。|阅读下一问。最后一问之后会回到开头。
+`)
+
+// Each exchange is a question, the official answer and Erna’s correction.
+const pressInterviews=[]
+function interview(lines) {
+  registerLocale(lines)
+  pressInterviews.push(lines.trim().split('\n').map(line=>line.split('|')[0]))
+}
+
+interview(`
+Wie haben Sie das Werk aufgebaut?|How did you build this factory?|Comment avez-vous bâti cette usine ?|Come ha costruito questa fabbrica?|¿Cómo levantó esta fábrica?|この工場をどうやって築いたのですか？|这座工厂是怎么建起来的？
+Mit diesen beiden Händen!|With my own two hands!|De mes deux mains !|Con queste due mani!|¡Con estas dos manos!|この両手で、ですよ！|就靠我这双手！
+Mit der einen hat er auf mich gezeigt. Mit der anderen auf die Presse.|He pointed one at me. The other at the press.|De l’une, il m’a montrée du doigt. De l’autre, il a montré la presse.|Con una ha indicato me. Con l’altra la pressa.|Con una me señaló a mí. Con la otra, a la prensa.|片手で私を指して、もう片方でプレス機を指したのよ。|一只手指着我，另一只指着冲床。
+`)
+
+interview(`
+Was ist Ihr nächster großer Wurf?|What’s your next big idea?|Quelle sera votre prochaine invention ?|Qual è la sua prossima grande idea?|¿Cuál será su próximo gran invento?|次の大発明は何ですか？|下一项重大发明是什么？
+Unsere Dose ist fertig. Die Forschung arbeitet schon am Nachfolgemodell.|Our tin can is finished. Research is already working on its successor.|Notre boîte de conserve est prête. Le labo planche déjà sur la suivante.|La nostra lattina è pronta. La ricerca lavora già al prossimo modello.|Ya tenemos la lata. Investigación está trabajando en el siguiente modelo.|缶は完成しました。研究所ではもう次のモデルを開発中です。|罐头盒已经研制成功。研发部正在开发下一代。
+Mit Deckel.|With a lid.|Avec un couvercle.|Con il coperchio.|Con tapa.|今度はふた付き。|这回带盖。
+`)
+
+interview(`
+Wie stehen Sie zur Lohnforderung?|Your thoughts on the pay claim?|Et les revendications salariales ?|Che ne pensa della richiesta di aumento?|¿Qué opina de la subida salarial que piden?|賃上げの要求については？|您怎么看加薪要求？
+Meine Leute verdienen das Doppelte!|My people deserve twice as much!|Mes employés méritent le double !|I miei dipendenti meritano il doppio!|¡Mi gente se merece el doble!|うちの社員には今の倍の価値があります！|我的员工值得拿双倍工资！
+Das hätten wir jetzt gern noch mal schriftlich.|Could we get that in writing?|On pourrait avoir ça par écrit ?|Ora lo vorremmo per iscritto.|¿Nos lo pone por escrito?|今の、書面でいただけます？|麻烦您把这句话写下来，签个字。
+`)
+
+interview(`
+Und wer bezahlt die Statue?|And who’s paying for the statue?|Et qui paie la statue ?|E chi paga la statua?|¿Y quién paga la estatua?|社長像の費用は誰が？|那雕像的钱谁出？
+Ein freiwilliges Geschenk der Belegschaft.|A voluntary gift from the staff.|Un cadeau spontané du personnel.|Un dono spontaneo del personale.|Un regalo voluntario de la plantilla.|社員一同からの自発的な贈り物ですよ。|全体员工自愿送的礼物。
+Wir durften sogar aussuchen, von welchem Monatslohn.|We even got to pick which month’s pay it came out of.|On a même pu choisir le mois de la retenue sur salaire.|Ci hanno persino lasciato scegliere da quale stipendio scalarla.|Hasta nos dejaron elegir de qué nómina descontarla.|何月の給料から引くかは選ばせてくれたわ。|连从哪个月的工资里扣都让我们自己选。
+`)
+
+interview(`
+Was tun Sie für die Umwelt?|What are you doing for the environment?|Et pour l’environnement ?|Cosa fate per l’ambiente?|¿Qué hacen por el medio ambiente?|環境対策は？|环保方面有什么举措？
+Wir haben die Abwassermenge halbiert.|We’ve cut our wastewater in half.|Nous avons réduit de moitié nos eaux usées.|Abbiamo dimezzato le acque di scarico.|Hemos reducido a la mitad las aguas residuales.|廃水の量を半分にしました。|我们的废水减半了。
+Die andere Hälfte heißt jetzt Werkssee.|The other half is now called the company lake.|L’autre moitié s’appelle désormais le lac de l’usine.|L’altra metà ora si chiama laghetto aziendale.|La otra mitad ahora se llama lago de la empresa.|残り半分は「社内の湖」と呼ぶことになりました。|另一半现在叫厂区景观湖。
+`)
+
+interview(`
+Sind Sie für Ihre Leute erreichbar?|Can your staff reach you?|Êtes-vous à l’écoute de vos employés ?|È disponibile per i suoi dipendenti?|¿Es usted accesible para su plantilla?|社員の相談には乗っていますか？|员工能随时找您谈心吗？
+Meine Tür steht allen offen.|My door is always open.|Ma porte est toujours ouverte.|La mia porta è sempre aperta.|Mi puerta siempre está abierta.|社長室のドアはいつでも開いています。|我的大门永远敞开。
+Seit der Gerichtsvollzieher sie mitgenommen hat.|Ever since the bailiff took it away.|Depuis que l’huissier l’a emportée.|Da quando l’ufficiale giudiziario se l’è portata via.|Desde que se la llevó el agente judicial.|執行官がドアを持っていってからね。|自从法院把门搬走以后。
+`)

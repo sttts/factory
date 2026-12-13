@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Factory · Blechstadt</title>
+  <title>Factory Tycoon Deluxe</title>
   <link rel="stylesheet" href="game/interface.css">
   <link rel="stylesheet" href="game/dialogues.css">
   <link rel="stylesheet" href="game/district.css">
@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="game/planner.css">
   <link rel="stylesheet" href="game/stations.css">
   <link rel="stylesheet" href="game/registry.css">
+  <link rel="stylesheet" href="game/title.css">
   <link rel="stylesheet" href="game/orders.css">
   <link rel="stylesheet" href="game/dialog-actions.css">
   <link rel="stylesheet" href="game/market.css">
@@ -43,6 +44,7 @@
   <script defer src="game/lang-inspection.js"></script>
   <script defer src="game/lang-guide.js"></script>
   <script defer src="game/lang-action-help.js"></script>
+  <script defer src="game/lang-title.js"></script>
   <script defer src="game/lang-rivals.js"></script>
   <script defer src="game/lang-help.js"></script>
   <script defer src="game/lang-safety.js"></script>
@@ -279,7 +281,14 @@
   <dialog id="decisionDesk"></dialog>
   <dialog id="games" aria-labelledby="menuTitle">
     <div class="title"><strong id="menuTitle"></strong><button id="leaveGames">×</button></div>
+    <div id="cover">
+      <div id="boxArt" role="img" aria-label="Factory Tycoon Deluxe" tabindex="-1"></div>
+      <div class="strap"><span id="coverDate"></span><strong id="motto"></strong></div>
+    </div>
+    <strong id="gamesTitle"></strong>
+    <div id="gameList" aria-labelledby="gamesTitle"></div>
     <div class="game-options">
+      <button id="newCompany"></button>
       <button id="audio" aria-pressed="false">
         <svg viewBox="0 0 28 24" aria-hidden="true">
           <path d="M3 8h5l7-6v20l-7-6H3Z" fill="#ffc459"/>
@@ -297,10 +306,37 @@
         <span id="languageName" aria-hidden="true"></span>
         <select id="language" aria-label="Sprache"></select>
       </label>
+      <button id="showAbout" aria-controls="about" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" fill="#ffc459"/>
+          <path d="M10 11h2v6m-2 0h4M12 7v.5" stroke-width="2.5"/>
+        </svg>
+        <span>Über das Spiel</span>
+      </button>
     </div>
-    <strong id="gamesTitle"></strong>
-    <div id="gameList" aria-labelledby="gamesTitle"></div>
-    <button id="newCompany" data-intent="view"></button>
+  </dialog>
+  <dialog id="about" aria-labelledby="aboutTitle">
+    <div class="title"><strong id="aboutTitle">Über das Spiel</strong><button id="closeAbout" aria-label="Schließen">×</button></div>
+    <article>
+      <div class="byline">
+        <h1 translate="no" tabindex="-1">Factory Tycoon Deluxe</h1>
+        <p>„30 Jahre nichts getan?“<br>„Ich hab auf dieses Spiel gewartet!“<br><b>„Ich schreib mal Führungserfahrung.“</b></p>
+        <small>Ein Spiel von Stefan Schimanski</small>
+        <a href="https://github.com/sttts/factory" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a>
+      </div>
+      <section class="interview">
+        <div class="masthead"><b>Blechstädter Tageblatt</b><span>Sonderausgabe</span></div>
+        <div aria-live="polite" aria-atomic="true" translate="no">
+          <h2 id="pressQuestion"></h2>
+          <p class="boss-quote"><b id="pressBoss"></b> <span></span></p>
+          <p class="shop-quote"><b>Erna Kroll</b> <span></span></p>
+        </div>
+      </section>
+    </article>
+    <div class="registry-actions">
+      <button id="backToMenu">Zurück</button>
+      <button id="nextQuestion"><span>Nächste Frage</span><small translate="no"></small> ›</button>
+    </div>
   </dialog>
   <dialog id="registry" aria-labelledby="registryHeading">
     <form id="registryForm" novalidate>

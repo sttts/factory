@@ -10,25 +10,69 @@ root = Path(__file__).resolve().parents[1]
 url = (root / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')).as_uri()
 
 
+def check_title_menu(page):
+    # On a landscape phone the save list leaves less than half the viewport for settings.
+    page.set_viewport_size({'width': 667, 'height': 375})
+    page.goto(url, timeout=30000)
+    page.locator('#gameList button').first.wait_for()
+    assert page.locator('#boxArt').is_visible()
+    for language in ('de', 'en', 'fr', 'it', 'es', 'ja', 'zh'):
+        page.locator('#language').select_option(language)
+        assert page.evaluate("""()=>{
+            const options=document.querySelectorAll('.game-options>*')
+            return games.scrollHeight<=games.clientHeight+1 && [...options].every(el=>{
+                const text=el.querySelector('span')
+                return el.scrollWidth<=el.clientWidth+1 && (!text||text.offsetHeight<26)
+            })
+        }"""), language
+        page.locator('#showAbout').click()
+        assert page.locator('#showAbout span').text_content() == page.locator('#aboutTitle').text_content()
+        assert ('Führungserfahrung' in page.locator('#about').inner_text()) == (language == 'de')
+        assert page.evaluate("""()=>['#backToMenu','#nextQuestion'].every(id=>{
+            const el=$(id),r=el.getBoundingClientRect()
+            return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        })""")
+        page.locator('#closeAbout').click()
+
+    # All six answers are available without starting or overwriting a company.
+    page.locator('#showAbout').click()
+    answers = []
+    for _ in range(6):
+        answers.append(page.locator('.shop-quote span').inner_text())
+        page.locator('#nextQuestion').click()
+    assert len(set(answers)) == 6 and page.locator('.shop-quote span').inner_text() == answers[0]
+    assert page.evaluate('!gameId && !hasControl && gameEntries().length===2')
+    page.close()
+
+
 def check(engine):
     with engine.launch() as browser:
-        page = browser.new_page(locale='de-DE', viewport={'width': 1366, 'height': 820})
+        context = browser.new_context(locale='de-DE', viewport={'width': 1366, 'height': 820})
         errors = []
-        page.on('pageerror', lambda e: errors.append(str(e)))
-        page.set_default_timeout(6500)
+        context.on('page', lambda p: p.on('pageerror', lambda e: errors.append(str(e))))
+        context.set_default_timeout(6500)
+        page = context.new_page()
         page.goto(url, timeout=30000)
         js = page.evaluate
         dialog = page.locator('#registry')
+        assert page.title() == 'Factory Tycoon Deluxe'
+        assert page.locator('#games.splash #boxArt').is_visible()
+        assert js('!gameId && !hasControl && !state.time && !readSlot("resume")')
+        page.keyboard.press('Enter')
         dialog.wait_for()
         page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
         assert js('!speed && state.time===0 && !readSlot("resume")')
         page.keyboard.press('Escape')
+        assert not dialog.is_visible() and page.locator('#newCompany').is_visible()
+        assert js('!gameId && !gameEntries().length')
+        page.locator('#newCompany').click()
         page.locator('#register').click()
         assert dialog.is_visible() and page.locator('#registryError').inner_text()
         page.locator('#directorName').fill('   ')
         page.locator('#register').click()
         assert js('!speed && !state.identity')
         page.reload(timeout=30000)
+        page.locator('#newCompany').click()
         dialog.wait_for()
 
         # Shortcuts, language changes and IME text must not affect the factory.
@@ -51,6 +95,16 @@ def check(engine):
         page.locator('#companyName').press('Enter')
         dialog.wait_for(state='hidden')
         assert js('speed===1 && state.identity.companyName==="Müller & Töchter"')
+        assert page.title() == 'Factory Tycoon Deluxe · Müller & Töchter'
+        page.locator('#gameMenu').click()
+        assert not page.locator('#cover').is_visible()
+        clock = js('state.time')
+        page.locator('#showAbout').click()
+        page.locator('#nextQuestion').click()
+        page.keyboard.press('Escape')
+        assert not page.locator('#about').is_visible() and js('games.open && state.time') == clock
+        page.keyboard.press('Escape')
+        page.wait_for_function('t=>!games.open && state.time>t', arg=clock)
         js('setSpeed(0);state.money=321;openPanel("office");updateUI(true)')
         office = page.locator('#win-office')
         assert "Rita O'Neil" in office.locator('.identity').inner_text()
@@ -114,15 +168,19 @@ def check(engine):
         assert page.locator('#gameList button').count() == 2
         page.locator('#gameList button', has_text='Blechdosen').click()
         page.wait_for_function('state.product===0 && state.money===430')
+        check_title_menu(context.new_page())
         assert not errors, errors[:2]
 
         # A small touch viewport resumes an existing legacy save without asking for a file.
         phone = browser.new_page(viewport={'width': 320, 'height': 480}, has_touch=True, locale='ja-JP')
         phone.set_default_timeout(6500)
         phone.goto(url, timeout=30000)
+        phone.locator('#newCompany').tap()
         assert phone.locator('#directorLabel').inner_text() == 'あなたの名前'
         assert phone.locator('#registry').evaluate('el=>el.scrollWidth<=el.clientWidth')
-        assert not phone.locator('#registrySecondary').is_visible()
+        phone.locator('#registrySecondary').tap()
+        assert phone.locator('#games.splash').is_visible() and not phone.evaluate('gameEntries().length')
+        phone.locator('#newCompany').tap()
         phone.locator('#industries label').nth(1).tap()
         assert phone.evaluate("$('#firstOrder').innerText.includes(tr('Schweißerei'))")
         phone.evaluate("value=>localStorage.setItem('factory-autosave',value)", (root / 'tests/fixtures/factory-1.json').read_text())

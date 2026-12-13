@@ -1,8 +1,12 @@
 'use strict'
 
-// The first factory keeps the exact keys used by earlier releases, including both checkpoints.
+const gameTitle=document.title
 const games=document.getElementById('games')
+const aboutGame=document.getElementById('about')
 let gameId=null
+let questionIndex=0
+
+// The first factory keeps the exact keys used by earlier releases, including both checkpoints.
 function slotKey(slot,id=gameId) {
   return !id||id==='main'||slot==='paper-auto'?'factory-'+slot:'factory-game-'+id+'-'+slot
 }
@@ -61,20 +65,51 @@ function listGames() {
 }
 
 function labelGames() {
-  $('#menuTitle').textContent=tr('Spielmenü')
+  games.classList.toggle('splash',!gameId)
+  $('#menuTitle').textContent=gameId?tr('Spielmenü'):gameTitle
+  if(!gameId) {
+    $('#coverDate').textContent=tr('Blechstadt · '+dateAt(0))
+    $('#motto').textContent=tr('Die erste Million ist schon verplant.')
+  }
   $('#gamesTitle').textContent=tr('Spielstände')
-  $('#newCompany').textContent='+ '+tr('Neue Firma')
+  $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
+  $('#newCompany').classList.toggle('primary-action',!gameId)
+  $('#showAbout span').textContent=tr('Über das Spiel')
   $('#leaveGames').hidden=!gameId
   $('#leaveGames').setAttribute('aria-label',tr('Schließen'))
+  if(aboutGame.open) printInterview()
   listGames()
 }
+
+// Management and the shop floor get equal space in the same edition.
+function printInterview() {
+  const [question,boss,shop]=pressInterviews[questionIndex]
+  translateTree(aboutGame,true)
+  $('#pressQuestion').textContent=tr(question)
+  $('#pressBoss').textContent=tr('Der Chef')
+  $('.boss-quote span').textContent=tr('„'+boss+'“')
+  $('.shop-quote span').textContent=tr('„'+shop+'“')
+  $('#nextQuestion small').textContent=(questionIndex+1)+' / '+pressInterviews.length
+}
+
+games.querySelector('#showAbout').onclick=()=>{
+  printInterview()
+  aboutGame.showModal()
+  aboutGame.querySelector('h1').focus()
+}
+aboutGame.querySelector('#nextQuestion').onclick=()=>{
+  questionIndex=(questionIndex+1)%pressInterviews.length
+  printInterview()
+}
+for(const button of aboutGame.querySelectorAll('#backToMenu,#closeAbout')) button.onclick=()=>aboutGame.close()
 
 function showGames(warning='') {
   if(gameId&&!warning) saveLocal('resume')
   games.warning=warning||saveWarning
   labelGames()
   if(!games.open) games.showModal()
-  $('#gameList button')?.focus({preventScroll:true})
+  const first=$('#gameList button')||$(gameId?'#newCompany':'#boxArt')
+  first.focus({preventScroll:true})
   $('#gameList').scrollTop=0
 }
 
@@ -89,6 +124,12 @@ function canLeaveGame() {
 }
 
 games.oncancel=e=>{if(!gameId) e.preventDefault()}
+games.querySelector('#boxArt').onkeydown=e=>{
+  if(e.key==='Enter'&&!e.repeat) {
+    e.preventDefault()
+    $('#newCompany').click()
+  }
+}
 games.onclose=()=>{last=performance.now()}
 games.querySelector('#leaveGames').onclick=()=>games.close()
 games.querySelector('#newCompany').onclick=()=>{

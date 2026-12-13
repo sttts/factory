@@ -2,6 +2,8 @@
 
 
 def found_company(page, director='Greta Dorn', company='Blech & Co.'):
+    if page.locator('#games.splash[open]').is_visible() and not page.locator('#registry').is_visible():
+        page.locator('#newCompany').click()
     page.locator('#directorName').fill(director)
     page.locator('#companyName').fill(company)
     page.locator('#register').click()

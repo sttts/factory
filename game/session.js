@@ -138,8 +138,7 @@ function installPersistence() {
   const current=entries.find(e=>e.id===remembered)
   const legacy=entries.find(e=>e.id==='main'&&readSlot('saved','main')===null)
   if(current||legacy) selectGame((current||legacy).id)
-  else if(entries.length) showGames()
-  else openRegistry('first')
+  else showGames()
   setInterval(()=>{if(hasControl) saveLocal('resume')},5000)
   setInterval(()=>{if(games.open) listGames()},30000)
 }

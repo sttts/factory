@@ -7,7 +7,7 @@ const nameInputs=[...registryForm.querySelectorAll('.deed>label input')]
 for(const input of nameInputs) input.maxLength=nameLimits[input.name]
 
 function updateCompanyTitle() {
-  document.title='Factory · '+(state.identity?.companyName??tr('Blechstadt'))
+  document.title=gameId?gameTitle+' · '+(state.identity?.companyName??tr('Blechstadt')):gameTitle
 }
 
 // Show the first invoice and the shop that comes with the company before committing.
@@ -49,7 +49,6 @@ function labelRegistry() {
     'Die bisherigen Zeitungsausgaben behalten die alten Namen.')
   $('#register').textContent=tr(registry.founding?'Firma gründen':'Speichern')
   $('#registrySecondary').textContent=tr(registry.mode==='legacy'?'Später':'Abbrechen')
-  $('#registrySecondary').hidden=registry.mode==='first'
   $('#registrySecondary').dataset.intent=registry.mode==='legacy'?'':'decline'
   registryError(registry.message)
 }
@@ -65,7 +64,7 @@ function openRegistry(mode) {
   // A reload during an edit resumes the intact firm at its previous speed.
   if(mode==='edit'||mode==='restart') saveLocal('resume')
   registry.mode=mode
-  registry.founding=mode==='first'||mode==='restart'||mode==='create'
+  registry.founding=mode==='restart'||mode==='create'
   registry.tempo=speed
   setSpeed(0)
   keys.clear()
@@ -92,7 +91,7 @@ function offerRegistration() {
 
 registry.oncancel=e=>{
   e.preventDefault()
-  if(registry.mode!=='first') closeRegistry()
+  closeRegistry()
 }
 registryForm.querySelector('#registrySecondary').onclick=closeRegistry
 registryForm.querySelector('select').onchange=e=>{
