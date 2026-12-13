@@ -23,16 +23,58 @@ function thousandNote(e) {
     row('Stammwerk',properName(e.companyName))+paragraph(detail)+
     paragraph('„Das Band fürs tausendste Stück ist da. Wer hat den Laster schon weggeschickt?“')+'</div>'
 }
+
+// The front desk shows one current line. The chronicle keeps the scene even if the player missed it.
+const runLines={
+  sample:'Das erste Stück ist fertig. Wo liegt der Stempel »Schon immer so gemacht«?',
+  first:'Ich habe vorsichtshalber »Einzelstück« draufgeschrieben. Wie viele kommen noch?',
+  spot:'Noch bevor ich die Rechnung ins Schaufenster stellen konnte, hat der Kunde sie bezahlt.',
+  sold:'Die Rechnung ist ausgestellt. Im Schaufenster hätte ich noch Platz.',
+  paid:'Das Geld ist da. Die Rechnung darf jetzt aus dem Schaufenster.',
+  loss:'Der Gewinn stand mit Bleistift im Angebot. Ich habe ihn gerade wegradiert.',
+  recovery:'Diesmal schreibe ich den Gewinn mit Tinte. Den Radiergummi behalte ich.',
+  supplier:'Sie hätten auch einfach nach Mengenrabatt fragen können.',
+  arrival:'Die erste Lieferung aus dem eigenen Haus. Der Fahrer möchte wissen, wo hier zu Hause ist.'
+}
+const runHeadlines={
+  loss:'Gewinn spurlos verschwunden. Ein Radiergummi wird vernommen.',
+  recovery:'Gewinn wieder da. Der Radiergummi hat ein Alibi.',
+  paid:'Schaufenster wieder frei. Die Bank bestätigt den Umzug.',
+  arrival:'Neuer Konzern meldet kurzen Dienstweg. Der Fahrer beantragt Kilometergeld.'
+}
+function runCard(s,key) {
+  const notes=s.runNotes,e=notes[key]
+  const source=key==='supplier'||key==='arrival'
+  const speaker=key==='sample'?e.name||'Packtisch':key==='supplier'?e.owner:'Hilde Band'
+  let detail=source?products[e.product].material:products[e.product].name
+  if(key==='sample') detail=products[e.from].name+' → '+detail
+  if(source) detail=notes.supplier.firm+' · '+detail
+  if(e.qty) detail+=' · '+e.qty+' Stück'
+  if(e.margin!==undefined) detail+=' · '+unitMark(e.margin)
+  if(key==='sold'||key==='paid') detail+=' · '+notes.sold.customer+' · '+unitMark(notes.sold.amount)
+  const line=key==='paid'&&notes.sold.time===e.time?runLines.spot:runLines[key]
+  return '<div class="diary-entry" data-run="'+key+'">'+row(properName(speaker),dateAt(e.month))+
+    paragraph(detail)+paragraph('„'+line+'“')+'</div>'
+}
+function runArchive(s) {
+  if(!s.runNotes) return ''
+  const keys=Object.keys(s.runNotes).sort((a,b)=>s.runNotes[b].time-s.runNotes[a].time)
+  return '<details data-fold="run"><summary>Aus dem Werk</summary>'+keys.map(k=>runCard(s,k)).join('')+'</details>'
+}
+
 function workerMemory(s,w) {
   const e=s.achievements?.anniversary
-  return e?.serial===w.serial?birthdayNote(s,e):''
+  if(e?.serial===w.serial) return birthdayNote(s,e)
+  return w.serial===s.runNotes?.sample?.serial&&w.serial!==undefined?runCard(s,'sample'):''
 }
 function deskMemory(s) {
   const {thousand,anniversary}=s.achievements||{}
   if(anniversary?.month===s.month&&anniversary.serial===undefined) return birthdayNote(s,anniversary)
   if(thousand?.month===s.month) return '<div class="diary-entry">'+row('Hilde Band',shipmentItem(thousand))+
     paragraph('„Zum tausendsten Stück habe ich eine Null nachbestellt. Für die nächste Rechnung.“')+'</div>'
-  return ''
+  const key=s.runNotes&&['loss','recovery','paid','sold','arrival'].filter(k=>s.runNotes[k]?.month===s.month)
+    .sort((a,b)=>s.runNotes[b].time-s.runNotes[a].time)[0]
+  return key?runCard(s,key):''
 }
 
 // The deal is dated, including the split on the day control passed. A subsequent purchase must not rewrite the quote.
@@ -48,6 +90,7 @@ function acquisitionNote(s,p,archive=false) {
     'Bei der Abstimmung reicht jetzt ein Stuhl. Für die Dividende brauchen Sie noch mehrere.'
   const body=row(properName(e.companyName),dateAt(e.month))+
     row('Übernahme',siteOutput(site))+
+    (s.runNotes?.supplier?.site===p.id&&!archive?runCard(s,'supplier'):'')+
     (e.name&&e.labour?paragraph(properName(e.name)+' · „'+labour+'“'):'')+
     (e.neighbour&&e.rival?paragraph(properName(e.neighbour)+' · „'+rival+'“'):'')
   const title='Übernahme · '+e.firm+' · '+e.shares+' %'
@@ -60,12 +103,14 @@ function memoryArchive(s) {
   const best=Object.values(s.packingBook?.best||{}).filter(e=>e.previous).sort((a,b)=>b.month-a.month)
   const records=best.length?'<details data-fold="packing"><summary>Monatsrekord beim Verpacken</summary>'+
     best.map(e=>paragraph(recordLabel(e))).join('')+'</details>':''
-  return (anniversary?birthdayNote(s,anniversary):'')+(thousand?thousandNote(thousand):'')+records+
+  return (anniversary?birthdayNote(s,anniversary):'')+(thousand?thousandNote(thousand):'')+records+runArchive(s)+
     s.network.plants.map(p=>acquisitionNote(s,p,true)).join('')
 }
-function memoryColumn(n) {
-  if(!n.packingRecord) return ''
-  return '<h4>Monatsrekord beim Verpacken</h4>'+paragraph(recordLabel(n.packingRecord))
+function memoryColumn(n,s) {
+  const event=s?.runNotes?.[n.runColumn]
+  const item=event&&(n.runColumn==='arrival'?s.runNotes.supplier.firm:products[event.product].name)
+  const column=item?'<h4>'+item+'</h4>'+paragraph(runHeadlines[n.runColumn]):''
+  return column+(n.packingRecord?'<h4>Monatsrekord beim Verpacken</h4>'+paragraph(recordLabel(n.packingRecord)):'')
 }
 function memoryAdvert(s,n) {
   const first=n.firstAd&&s.achievements?.invoice,record=n.recordAd

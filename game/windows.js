@@ -442,7 +442,7 @@ function paperPanel(s) {
     (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+worldColumn(n.month)+
     (lucky?'':report)+(n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
-    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n)+(s.chronicle?diaryLetter(s,n):'')+memoryColumn(n)+financialColumn(s,n,previous?.finance)+'</article>'+
+    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n)+(s.chronicle?diaryLetter(s,n):'')+memoryColumn(n,s)+financialColumn(s,n,previous?.finance)+'</article>'+
     '<article>'+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
     row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
     (n.column?printColumn(s,n):'')+brandColumn(n)+(memoryAdvert(s,n)||(n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':''))+

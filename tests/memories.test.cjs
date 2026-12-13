@@ -188,3 +188,93 @@ test('unsafe dates, part IDs, product tables and call histories cannot enter an 
     `),/Dateiformat/)
   }
 })
+
+test('a changeover remembers the packer, invoice and matching deposit at their real times',()=>{
+  const results=model(`
+    let s=startShift(undefined,9)
+    s.autoOrder=false
+    s.money=10000
+    s.skills.push(24)
+    function until(done) {
+      for(let i=0;i<5000&&!done();i++) tick(s,.1,false)
+      if(!done()) throw Error('milestone did not occur')
+    }
+    until(()=>!s.job)
+    const quote=finishPlan(s,24)
+    if(quote.issue||!orderRemodel(s,quote.plan)) throw Error(quote.issue)
+    selectOrder(s,{...s.contracts[24],qty:12})
+    const unearned=!s.runNotes
+    until(()=>s.runNotes?.sample)
+    const {sample}=s.runNotes
+    const before=!s.runNotes.sold&&s.workers.some(w=>w.serial===sample.serial&&w.name===sample.name)
+    s=deserialize(serialize(s))
+    until(()=>!s.job)
+    const {sold}=s.runNotes
+    const account=s.accounts.find(a=>a.product===24)
+    receiptForInvoice(s,{...account,name:'Nicht der Käufer'})
+    const pending=!s.runNotes.paid&&sold.amount===account.amount&&sold.customer===account.name
+    s=deserialize(serialize(s))
+    until(()=>s.runNotes.paid)
+    const {paid}=s.runNotes
+    until(()=>s.month===paid.month+2)
+    s=deserialize(serialize(s))
+    ;[unearned,sample.from,sample.product,before,pending,sample.time<sold.time,sold.time<paid.time,
+      sold.due===paid.month,s.news.filter(n=>n.runColumn==='paid').length]
+  `)
+  assert.deepEqual([...results],[true,9,24,true,true,true,true,true,1])
+})
+
+test('the eraser needs a positive quote, a real loss and a later profit on the same product',()=>{
+  const results=model(`
+    let s=startShift()
+    const sale=(id,cost,price)=>rememberSale(s,{product:id,actual:cost,estimate:{income:price,cost:100}},{income:price})
+    sale(0,160,90)
+    sale(0,120,119)
+    const noStory=!s.runNotes
+    sale(0,150,119)
+    const loss=s.runNotes.loss
+    function next() {
+      s.time=++s.month*MONTH
+      publish(s)
+    }
+    next()
+    sale(2,100,119)
+    const unrelated=!s.runNotes.recovery
+    sale(0,250,119)
+    next()
+    next()
+    s=deserialize(serialize(s))
+    sale(0,92,119)
+    next()
+    sale(0,67,119)
+    next()
+    const copy=deserialize(serialize(s))
+    const invalid=JSON.parse(serialize(s))
+    delete invalid.state.runNotes.loss
+    let rejected=false
+    try {deserialize(JSON.stringify(invalid))} catch {rejected=true}
+    ;[noStory,loss.margin,copy.runNotes.loss.margin,unrelated,copy.runNotes.recovery.margin,
+      copy.news.map(n=>n.runColumn).filter(Boolean).join(),rejected]
+  `)
+  assert.deepEqual([...results],[true,-34,-34,true,24,'recovery,loss',true])
+})
+
+test('a supplier answers only at control and the newspaper waits for a real inbound consignment',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=10000
+    const p=plantAt(s,1)
+    tradeShares(s,p,50)
+    const minority=!s.runNotes
+    tradeShares(s,p,1)
+    const owner=s.runNotes.supplier.owner
+    if(!dispatchTrip(s,1,0,0,0)) throw Error('trip rejected')
+    const waiting=!s.runNotes.arrival
+    s=deserialize(serialize(s))
+    for(let i=0;i<400;i++) tick(s,.1,false)
+    const copy=deserialize(serialize(s))
+    ;[minority,owner===siteFor(p).owner,waiting,copy.runNotes.arrival.qty,
+      copy.news[0].runColumn,copy.runNotes.supplier.firm===p.changeover.firm]
+  `)
+  assert.deepEqual([...results],[true,true,true,6,'arrival',true])
+})

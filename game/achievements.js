@@ -16,6 +16,7 @@ function noteAchievement(s,key,facts={}) {
 
 // Older companies retain their existing shipment history. Never restage a first on load.
 function firstPack(s,worker) {
+  rememberSwitch(s,worker)
   if(s.packed||s.delivered||s.lift.load||s.lineLog?.loaded||s.deliveries||s.totalSales) return
   const table=worker&&s.posts[4]===worker.serial?2:1
   noteAchievement(s,'product',{...modelFields(s.job),qty:1,serial:worker?.serial,name:worker?.name,table})
@@ -39,9 +40,10 @@ function firstPayment(s,invoice) {
     amount:invoice.amount,due:invoice.due,invoiceMonth:invoice.month,line:invoice.line})
 }
 function receiptForInvoice(s,a) {
+  const matches=e=>e&&e.time===a.since&&e.customer===a.name&&e.product===a.product&&e.due===a.month&&e.amount===a.amount
   const invoice=s.achievements?.invoice
-  if(invoice&&invoice.time===a.since&&invoice.customer===a.name&&invoice.product===a.product&&
-    invoice.due===a.month&&invoice.amount===a.amount) firstPayment(s,invoice)
+  if(matches(invoice)) firstPayment(s,invoice)
+  if(matches(s.runNotes?.sold)) runScene(s,'paid',a.product)
 }
 
 // Accept only known, dated events and an optional bounded snapshot from the local canvas.

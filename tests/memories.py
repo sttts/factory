@@ -119,6 +119,40 @@ def run(browser, touch):
     assert js("!pactCaller(state) && !!document.querySelector('#win-reception')")
     assert js("!!activeAccord(state,plantAt(state,3))") != touch
 
+    # A switched product has separate lines for the first piece, sale and paid invoice.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,9)
+        s.autoOrder=false
+        s.money=10000
+        s.skills.push(24)
+        for(let i=0;s.job&&i<5000;i++) tick(s,.1,false)
+        const quote=finishPlan(s,24)
+        if(quote.issue||!orderRemodel(s,quote.plan)) throw Error(quote.issue)
+        selectOrder(s,{...s.contracts[24],qty:12})
+        for(let i=0;!s.news[0].runColumn&&i<5000;i++) tick(s,.1,false)
+        state=deserialize(serialize(s))
+    }""")
+    assert js("state.news[0].runColumn==='paid'")
+    for lang in ('de', 'en', 'fr', 'it', 'es', 'ja', 'zh'):
+        select_language(page, lang)
+        js("panels.replaceChildren();openPanel('archive')")
+        archive = page.locator('#win-archive')
+        heading = archive.locator('details[data-fold=run] summary')
+        if touch:
+            heading.tap()
+        else:
+            heading.press('Enter')
+        for key in ('sample', 'sold', 'paid'):
+            line = js('key=>tr(runLines[key])', key)
+            assert line in archive.locator(f'[data-run="{key}"]').inner_text(), (lang, key)
+        assert archive.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+        assert js("[...Object.values(runLines),...Object.values(runHeadlines)].every(text=>language==='de'||tr(text)!==text)")
+        if lang == 'de':
+            capture('switch')
+        js("panels.replaceChildren();openPanel('paper')")
+        assert js("tr(runHeadlines.paid)") in page.locator('#win-paper').inner_text(), lang
+
     # Compare calendar months, inspect a printed issue, and let an actual founding worker recall the breaks.
     js("""()=>{
         panels.replaceChildren()
@@ -153,7 +187,7 @@ def run(browser, touch):
         js("panels.replaceChildren()")
     assert not errors, errors
     page.close()
-    print(f'{width}px · shipped unit, pennants, sign, supplier meeting, record and 20-year callback in 7 languages OK')
+    print(f'{width}px · shipped unit, pennants, sign, supplier meeting, changeover, record and 20-year callback in 7 languages OK')
 
 
 if __name__ == '__main__':
