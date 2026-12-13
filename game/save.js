@@ -94,6 +94,7 @@ function decodeSave(text) {
   restoreIntervention(data.state)
   restoreAchievements(data.state)
   restoreWealthGoals(data.state)
+  restoreCareer(data.state,fail)
   adoptStandards(data.state)
 
   // Before public records, only the last audience and an open collection carried evidence of a gift.
@@ -269,6 +270,7 @@ function validateState(s,fail) {
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
   validateBrands(s,fail)
+  validateMemories(s,fail)
   validateLoads(s,fail)
   validateLift(s.lift,fail)
   if(!validRemodel(s)) fail()

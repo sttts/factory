@@ -8,7 +8,7 @@ function workProblem(s,report) {
   const root=(report||productionDiagnosis(s)).primary
   if(root?.kind==='delivery'&&root.incoming) {
     // Let routine unloading finish quietly. A persistent delay has one route to the truck.
-    if(root.age<5||root.incoming.left<=0) return
+    if(root.age<5||root.incoming.left<5) return
     return {title:root.reason,tip:products[root.product].material+' · '+dealClock(root.incoming.left),
       label:'Engpässe',action:'problem:'+root.id}
   }
@@ -86,9 +86,9 @@ function guideGoal(s,count=controlledPlants(s),problem=guideProblem(s)) {
   const firstJam=problem?.action==='find'&&!s.deliveries&&s.job
   if(problem&&!firstJam) return problem.title
   if(!s.job&&!s.orderQueue.length&&!s.autoOrder) return 'Aufträge'
+  if(firstJam||!count&&!s.deliveries&&s.job) return s.network.holiday==='offen'?'Weihnachtsprämie':'Erste Lieferung'
   if(count>=magnateGoal) return 'Industriemagnat'
   if(count) return 'Nächste Mehrheit'
-  if(!s.deliveries&&s.job) return s.network.holiday==='offen'?'Weihnachtsprämie':'Erste Lieferung'
   if(secondProduct(s)===undefined) return 'Zweites Produkt'
   return 'Erste Mehrheit'
 }
@@ -136,14 +136,20 @@ function guidePanel(s,win) {
   // A stopped line takes precedence over suggesting an investment.
   if(problem&&goal===problem.title) {
     const actions=[button(problem.label,problem.action)]
-    if(problem.action==='find') actions.push(link('Pausen regeln','shift'))
+    if(problem.action==='find') {
+      if(openingJam(s)&&openingChoice(s)) actions.unshift(button('Tür und Pausen vergleichen','compareDoor'))
+      actions.push(link('Pausen regeln','shift'))
+    }
     else if(s.job) actions.push(link('Auftrag','order'))
     actions.push(guideView(s,problem))
-    return card('overlays',goal,problem.tip,actions,s.job?row(products[s.product].name,s.delivered+' / '+s.job.qty):'')
+    const status=s.job?row(products[s.product].name,s.delivered+' / '+s.job.qty):''
+    const next=s.deliveries===1&&s.achievements?.invoice&&secondProduct(s)===undefined?openingInvestment(s):null
+    return card('overlays',goal,problem.tip,actions,status,next?openingPayment(s)+group(...next.actions):'')
   }
   if(goal==='Industriemagnat') {
+    const race=marketChallenge(s)
     return card('hall',companyLabel(s.identity),'Dein Imperium steht. Wie viel vom Markt gehört dir?',
-      [button('Marktanteile','volumes:'+s.product),button('Anwesen zeigen','focusEstate')])
+      [button('Marktanteile','volumes:'+race.product),button('Anwesen zeigen','focusEstate')],raceRows(race))
   }
   if(goal==='Aufträge') {
     return card('cargo',goal,'Die Halle wartet. Such dir einen Auftrag aus oder verkaufe 24 Stück zum Tagespreis.',[orders],openingPayment(s))
@@ -158,7 +164,7 @@ function guidePanel(s,win) {
   }
 
   // Offer a comparison, never a one-click takeover. Profitability is visible before a purchase.
-  const offer=guidePlant(s)
+  const offer=controlledPlants(s)?linkedPlant(s):guidePlant(s)
   if(!offer) return card('region',goal,'Besuche deine Werke und halte Ausschau nach neuen Nachbarn.',[map,orders])
   const {p,price}=offer
   const visit=button('Werk ansehen','followGoal:site-'+p.id)
@@ -166,10 +172,11 @@ function guidePanel(s,win) {
   const tight=price>s.money||reserve<0
   const compare=button('Angebote vergleichen','followGoal:compare')
   const tip=tight?'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.':
-    'Hier kostet die Mehrheit am wenigsten. Prüfe die Rendite und behalte Geld für die Löhne.'
+    controlledPlants(s)?'Ab 51 % entscheidest du über Produktion, Personal und Lieferungen.':
+      'Hier kostet die Mehrheit am wenigsten. Prüfe die Rendite und behalte Geld für die Löhne.'
   return card('region',goal,tip,tight?[compare,visit]:[visit,map],
     row(siteFor(p).name,holding(p)+' % → 51 %')+row('Anteilskauf',unitMark(price))+row('Verfügbar',unitMark(s.money))+
-    takeoverReserve(reserve))
+    takeoverReserve(reserve)+plantContribution(s,p))
 }
 
 // Favour the founding trade. An alternative starter product can be cheaper or available sooner.

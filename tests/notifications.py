@@ -10,6 +10,24 @@ from founding import found_company
 game = Path(__file__).resolve().parents[1] / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')
 
 
+def check_action_column(stack):
+    # Compare each painted action to a dismissible memo, including the space for its close button.
+    assert stack.evaluate("""shelf=>{
+        const memo=shelf.querySelector('.notice[data-panel=lab]')
+        const card=shelf.querySelector('.launch-card')
+        const face=getComputedStyle(memo),frame=getComputedStyle(card)
+        const height=parseFloat(getComputedStyle(memo,'::after').height)
+        const edge=memo.getBoundingClientRect().right-parseFloat(face.borderRightWidth)-parseFloat(face.paddingRight)
+        const alerts=[...shelf.querySelectorAll('.alarm button')]
+        const extras=card.offsetHeight?[...card.querySelectorAll('button')]:[]
+        const aligned=el=>Math.abs(el.getBoundingClientRect().right-edge)<1
+        return height>0 && height<=28 && alerts.length>=2 && extras.length===(shelf.classList.contains('compact')?0:3) &&
+          ['borderRadius','borderLeftWidth','borderColor','backgroundImage','boxShadow'].every(k=>frame[k]===face[k]) &&
+          [...alerts,...extras].every(el=>el.offsetHeight===height) &&
+          alerts.every(aligned) && (!extras.length||aligned(extras.at(-1)))
+    }""")
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='de-DE')
@@ -40,6 +58,13 @@ def check(engine):
         assert inspection.get_attribute('data-level') == 'warning'
         assert stack.locator('.notice[data-panel=lab]').get_attribute('data-level') == 'success'
         assert 'Löhne' in stack.inner_text() and 'Bewerbungen' in stack.inner_text()
+
+        check_action_column(stack)
+        page.set_viewport_size({'width': 390, 'height': 844})
+        js("openPanel('bank');updateUI(true)")
+        check_action_column(stack)
+        page.set_viewport_size({'width': 1366, 'height': 768})
+        js("panels.replaceChildren();updateUI(true)")
 
         # Several windows must fit to the left of the stack, including a hand-dragged one.
         js("openPanel('account');openPanel('bank');updateUI(true)")

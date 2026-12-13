@@ -42,6 +42,34 @@ def check(engine):
                     y>map.top+32&&y<map.bottom-24&&(x<box.left-22||y<box.top-22)
             }""")
 
+        def visible_visitor():
+            page.wait_for_function('camera.width===innerWidth && !sceneDirty')
+            visible_site()
+
+            # Inspect the real shade and the name drawn above the person, even with Hilde beside them.
+            assert js("""()=>{
+                const {x,y,z,worker}=briefingPose(state)
+                const [u,v]=iso(x,y,z),k=camera.scale
+                const cx=camera.x+u*k,feet=camera.y+v*k
+                const map=world.getBoundingClientRect(),box=decisionDesk.getBoundingClientRect()
+                const alpha=(a,b)=>flowShade.getContext('2d').getImageData(
+                    a*flowShade.width/camera.width,b*flowShade.height/camera.height,1,1).data[3]
+                if(alpha(cx,feet-40*k)>8||alpha(cx-50*k,feet-40*k)<100) return false
+                const paint=world.getContext('2d'),write=paint.fillText
+                let visible=false
+                paint.fillText=function(text,a,b,...args) {
+                    if(text===worker.name) {
+                        const p=this.getTransform().transformPoint({x:a,y:b}),ratio=world.width/camera.width
+                        const half=this.measureText(text).width/2
+                        visible=Math.abs(p.x/ratio-cx)<1&&p.y/ratio>14&&p.y/ratio<feet-76*k&&
+                            (map.left+cx+half<box.left||map.top+feet<box.top)
+                    }
+                    return write.call(this,text,a,b,...args)
+                }
+                try {render(state)} finally {paint.fillText=write}
+                return visible
+            }""")
+
         js("setHints('off');setSpeed(0)")
         toggle_audio(page)
         js("""async()=>{
@@ -65,6 +93,7 @@ def check(engine):
             updateUI(true)
         }""")
         office.wait_for()
+        visible_visitor()
         capture('door')
         assert js("knocks===1&&speed===1&&decisionDesk.open")
         before = js('state.time')
@@ -131,6 +160,11 @@ def check(engine):
             s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:issue.key,phase:'knock',start:s.time,serial:1}}
             updateUI(true)
         }""")
+        page.set_viewport_size({'width': 480, 'height': 320})
+        visible_visitor()
+        capture('knock-landscape')
+        page.set_viewport_size({'width': 375, 'height': 667})
+        visible_visitor()
         click('admit')
         text = office.inner_text()
         for word in ('Schweißerei', 'Gehäuse', '36 / 36', 'Schweißrahmen', '0 / 36', 'Weg'):

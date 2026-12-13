@@ -364,8 +364,10 @@ function syncBriefingSite(s,v) {
   const atOffice=v.phase==='knock'||v.key.startsWith('patent-')||v.phase==='talk'&&(admissions.has(v)||v.key.startsWith('raise-'))
   const phase=atOffice?'knock':v.phase
   if(previous?.visit===v&&previous.phase===phase&&previous.ordered===v.ordered) return
+
+  // Frame the landing and the visitor's head while keeping the desk in view.
   const office=s.fittings[0]
-  const site=atOffice?{office:true,point:[office.x+2,office.y+2,officePlan.level]}:briefingSite(s,v,officeNote(s,v))
+  const site=atOffice?{office:true,point:[office.x+2.25,office.y+1.75,officePlan.level+.75]}:briefingSite(s,v,officeNote(s,v))
   if(!site?.point) return leaveBriefingSite()
   if(!previous) resetDialogPosition(decisionDesk)
   decisionDesk.classList.add('show-site')
@@ -382,7 +384,7 @@ function frameBriefing(now) {
   const {width,height}=camera
   const map=world.getBoundingClientRect(),box=decisionDesk.getBoundingClientRect()
   let left=Math.max(0,$('#tools').getBoundingClientRect().right-map.left)
-  const side=box.left-map.left-left>200
+  const side=box.left-map.left-left>160
   const right=side?box.left-map.left:width
   const bottom=side?height:Math.min(height,box.top-map.top)
 
@@ -395,7 +397,7 @@ function frameBriefing(now) {
   decisionDesk.classList.toggle('tight-site',compact)
   if(!compact) left=edge
   const [u,v]=iso(...f.site.point)
-  const size=f.site.office?348:f.site.door?164:238
+  const size=f.site.office?280:f.site.door?164:238
   const scale=Math.max(.32*baseScale(),Math.min(3.2*baseScale(),(right-left-18)/size,(bottom-20)/size,
     f.ordered?2.12:f.phase==='advice'?1.75:1.39))
   f.before??=cameraPosition()
@@ -413,11 +415,35 @@ function frameBriefing(now) {
   camera.v=mix(f.from.v,v+(height-bottom-12)/(2*scale))
 }
 
+// Light the visitor in place behind the office glass. The name stays legible at phone zoom.
+function drawKnock({x,y,z,worker}) {
+  const [u,v]=iso(x,y,z),{scale}=camera
+  const head=moodHeight.idle*scale
+  const cx=camera.x+u*scale,feet=camera.y+v*scale
+  shadeMap(shade=>spotlight(shade,cx,feet-head/2,36*scale,68*scale,.64),'#0b2035a8')
+
+  // Point at the hat and leave Hilde's face visible next to it.
+  local(u,v,()=>{
+    ctx.scale(1/scale,1/scale)
+    ctx.translate(0,-head-10-10*scale)
+    ctx.font='bold 14px "Trebuchet MS",sans-serif'
+    const half=Math.min(80,Math.ceil(ctx.measureText(worker.name).width/2)+10)
+    const fill='#ffda56'
+    rect(-half,-26,2*half,26,gradient(0,-26,0,0,'#fff2ad',fill),ink,2,8)
+    poly([-8,-1,0,10+6*scale,8,-1],fill,ink,2)
+    line([-8,-1,8,-1],fill,2)
+    ctx.fillStyle=ink
+    ctx.textAlign='center'
+    ctx.fillText(worker.name,0,-8,2*half-16)
+  })
+}
+
 // Keep the real sprites and their depth ordering. Only the proposed cut in the wall is drawn in advance.
 function drawBriefingSite(now) {
   const f=briefingFocus,{point,door,machine,queue}=f.site
   if(f.site.office) {
     if(!f.arrived) sceneDirty=true
+    else if(f.visit.phase==='knock') drawKnock(briefingPose(f.game))
     return
   }
   const [u,v]=iso(...point)

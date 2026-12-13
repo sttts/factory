@@ -147,7 +147,7 @@ function operateLines(s,dt) {
     const press=s.objects.find(o=>o.type==='press'&&o.lineId===l.id)
     if(l.buildUntil>s.time) {l.state='Umbau';continue}
     sampleUsage(press,l.state==='Läuft'&&!l.service,dt)
-    if (l.auto&&press.health<20&&!l.service) service(s,l)
+    if(!s.incident&&!s.strike&&!supervision(s,0,'technical')&&l.auto!==false&&press.health<serviceThreshold(s,l)&&!l.service) service(s,l,true)
     if (l.service>0) {
       l.state='Wartung'
       l.service=Math.max(0,l.service-dt)
@@ -244,11 +244,17 @@ function operateLines(s,dt) {
         if(l.remaining===1) accountLotTime(s)
         l.remaining--
         l.done++
+        careerPack(s,l,packer)
+        packedForRecord(s,l.product,packer)
         recordPatentWork(s,'bench',packer,l.product,l.id)
         if (!l.remaining) {
           s.freight??=[]
           s.freight.push({...modelFields(l),line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
             since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,charges:l.charges,estimate:l.estimate})
+          if(l.imprint) {
+            s.freight.at(-1).imprint=l.imprint
+            delete l.imprint
+          }
           delete l.modelKey
           delete l.requestKey
           announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
@@ -277,7 +283,7 @@ function handlePickups(s,dt) {
   const first=firstInvoice(s,cargo,amount,due)
   recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})
   s.deliveries++
-  s.totalSales+=cargo.qty
+  soldAtHome(s,cargo.qty,cargo.product,cargo)
   recordSales(s,cargo.product,cargo.qty)
   s.freight.shift()
   if(!cargo.spot) book(s,-3,'Fracht · Linie '+cargo.line,'expense',sideGate)
@@ -295,7 +301,7 @@ function lineInfo(s,o) {
   return row('Linie '+l.id,l.state)+row('Besetzung',l.crew.length+' / 3')+
     row('Vor dem Packtisch',queueStock(s,'line-'+l.id)+' / '+bufferLimit(s,'line-'+l.id))+
     row(products[l.product].name,l.done+' gefertigt')+meter(press.health)+
-    row('Nächstes Los',products[l.nextProduct??l.product].name)+
+    maintenanceControls(s,l)+row('Nächstes Los',products[l.nextProduct??l.product].name)+
     group(...s.skills.map(i=>button(products[i].name,'lineProduct:'+i,i===(l.nextProduct??l.product))))+
     group(press.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
       button(l.speed===1?'Beschleunigen':'Normaltempo','lineBoost'),button('Linie trennen','retire'))+

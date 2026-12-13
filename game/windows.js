@@ -2,7 +2,7 @@
 
 const titles = {
   reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Boykottdrohung',
-  constraints:'Engpässe',
+  constraints:'Engpässe',career:'Ziele & Erinnerungen',
   kiosk:'Kiosk an der Hauptstraße',winter:'Jahresendlotterie',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
@@ -198,7 +198,7 @@ function marketPanel(s) {
       (s.purchase.arrives>s.time?' unterwegs. Lieferung in '+countdown(s.purchase.arrives-s.time)+' s.':' wartet an der Rampe.'))+
       (s.purchase.arrives<=s.time?link('Anlieferung prüfen','crew'):''):
     group(...purchaseLots(limit).map(n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n,n>limit))))+
-    group(button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy'),link('Lager','storage'))+
+    reorderPanel(s,i)+
     '<hr>'+row('Nachfrage',Math.round(s.demand*100)+' %')+localDemandRow(s)+row('Tagespreis',unitMark(s.prices[i]))+
     priceChart(s,i)+link('Auftragsbuch','order')
 }
@@ -283,7 +283,9 @@ function productPanel(s) {
   return '<div class="offer-book">'+productSearch()+reservation(s)+offerHeader(s,book)+(note?paragraph(note):'')+sort+pager+
     list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id)).join('')+pager+
     paragraph('Tagespreis · 24 Stück · Zahlung bei Abholung.')+link(tradeCopy.mail,'clients')+
-    group(button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+'</div>'
+    group(supervision(s,0,'sales')?button('Vertriebsleitung','routineDesk:sales'):
+      button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+
+    routineOffer(s,'sales')+'</div>'
 }
 function labPanel(s) { return labLinks(s)+techTree(s) }
 
@@ -403,10 +405,10 @@ function paperPanel(s) {
     (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+worldColumn(n.month)+
     (lucky?'':report)+(n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
-    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n,s.conversations)+(s.chronicle?diaryLetter(s,n):'')+financialColumn(s,n,previous?.finance)+'</article>'+
+    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n,s.conversations)+(s.chronicle?diaryLetter(s,n):'')+memoryColumn(n)+financialColumn(s,n,previous?.finance)+'</article>'+
     '<article>'+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
     row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
-    (n.column?printColumn(s,n):'')+brandColumn(n)+(n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
+    (n.column?printColumn(s,n):'')+brandColumn(n)+(memoryAdvert(s,n)||(n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':''))+
     '</article></div>'+link('Prüfbericht','audit')
 }
 let personSerial=null, staffJob='', staffSort='Eintritt', fireSerial=null
@@ -452,7 +454,7 @@ function staffPanel(s) {
   const pager=pages===1?'':'<div class="pager">'+button('«','firstStaff',!first)+button('‹ Zurück','prevStaff',!first)+
     '<span>'+(staffPage+1)+' / '+pages+'</span>'+button('Weiter ›','nextStaff',staffPage+1===pages)+button('»','lastStaff',staffPage+1===pages)+'</div>'
   return row(s.workers.length+' Beschäftigte · '+(s.shiftSize??s.workers.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
-    (s.network.approach?approachPanel(s):'')+
+    (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
     group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),link('Arbeitsschutz','safety'),chatButton(s))+
     (s.vacancies?'<div class="dismiss"><b>Hier steht die Arbeit</b><br>'+s.vacancies+'<br>Öffne eine Akte und ändere den Arbeitsplatz.</div>':'')+
     '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
@@ -497,7 +499,7 @@ function applicationNote(w) {
 
 function mailPanel(s) {
   const seen=new Set()
-  return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+
+  return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+routineOffer(s,'staff')+
     (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+
     (s.mailReply?speech(personnelFace(s.mailReply),s.mailReply.name,s.mailReply.text):'')+
     (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
@@ -519,7 +521,7 @@ function workerPanel(s) {
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
   return '<div class="letter dossier">'+personnelFace(w,s)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
     paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+applicationRecord(w)+'</div>'+
-    (w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
+    workerMemory(s,w)+(w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
@@ -613,7 +615,7 @@ function panelText(id,s,win) {
     case 'paper': return paperPanel(s)
     case 'kiosk': return kioskPanel(s,win)
     case 'winter': return winterSlip(s,true)
-    case 'archive': return (s.chronicle?diaryArchive(s):'')+(s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||(s.chronicle?.length?'':'Noch keine Meldungen.'))
+    case 'archive': return memoryArchive(s)+(s.chronicle?diaryArchive(s):'')+(s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||(s.chronicle?.length?'':'Noch keine Meldungen.'))
     case 'tax': return row('Automatische Erklärung',dateAt(s.month+12-(10+s.month)%12)+' · '+s.declaration+' %')+
       row('Nächste Abbuchung',bankMark(s.taxesDue))+
       paragraph('Wie viel der Einnahmen meldest du am Jahresende? Falsche Angaben können zu Nachzahlungen und einer Geldstrafe führen.')+
@@ -621,6 +623,7 @@ function panelText(id,s,win) {
       row('Steuer bei vollen Angaben',mark(Math.max(0,s.revenue-s.expenses)*.18))+
       row('Laut Erklärung',mark(Math.max(0,s.revenue*s.declaration/100-s.expenses)*.18))+
       s.taxes.slice(-5).reverse().map(t=>row(t.year,mark(t.declared)+' · offen '+mark(t.hidden))).join('')
+    case 'career': return careerPanel(s,win)
     case 'guide': return guidePanel(s,win)
     case 'mayor': return mayorPanel(s)
     case 'boycott': return boycottDecision(s)
@@ -667,7 +670,7 @@ function panelText(id,s,win) {
         (j?row('Stückpreis',unitMark(j.price))+row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
         row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load):'')+
         (s.freight||[]).map(c=>row('Seitentor · Linie '+c.line,c.qty+' × '+products[c.product].name)).join('')+
-        reservation(s)+firstDelivery(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
+        reservation(s)+routineOffer(s,'sales')+firstDelivery(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Stammwerk · Bisher verkauft',s.totalSales.toLocaleString('de-DE')+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
     case 'account':
       return row('Verfügbar',unitMark(s.money))+sceneLedger(s)+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
@@ -679,7 +682,7 @@ function panelText(id,s,win) {
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
       const era=directorEra(s),badge=directorBadge(car,era)
       const collection=sportsCollection(s,directorCars.indexOf(car))
-      return identityPanel(s)+wealthPanel(s,win)+group(link('Vorzimmer','reception'),link('Chronik','archive'),button('Versetzen','relocate',!!s.remodel||!!s.visit))+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
+      return identityPanel(s)+wealthPanel(s,win)+group(careerLink(),link('Vorzimmer','reception'),link('Chronik','archive'),button('Versetzen','relocate',!!s.remodel||!!s.visit))+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),directorBadge(upgrade,era).name):'')+
         (collection.length?row('Sportwagen',collection.map(c=>c.name).join('<br>')):'')+
         group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'),link('Rathaus','mayor'))+magnateProgress(s)+'<hr>'+
@@ -835,7 +838,7 @@ function arrangeDesk() {
 function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
-    reception:'account',canteen:'crew',boycott:'order',
+    career:'paper',reception:'account',canteen:'crew',boycott:'order',
     clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',

@@ -48,7 +48,7 @@ function outstandingNotices(s,report) {
   const add=(key,level,title,detail,panel,caption)=>actions.push({key,level,title,detail,panel,caption})
   const exceptions=executiveExceptions(s),first=exceptions[0]
   if(first) {
-    const effect=first.role==='buying'?'Ohne Nachschub droht Stillstand.':first.role==='technical'?'Ausfall droht':'Auftrag wartet'
+    const effect=first.role==='staff'?'Personal fehlt':first.role==='buying'?'Ohne Nachschub droht Stillstand.':first.role==='technical'?'Ausfall droht':'Auftrag wartet'
     const extra=exceptions.length>1?' +'+(exceptions.length-1):''
     add('management','warning',siteAt(s,first.id).name+' · '+first.issue+extra,
       effect+' · '+unitMark(first.cost),'management','Werksbericht')
@@ -162,6 +162,7 @@ function showNotice(card,item) {
     const id=Number(item.key.slice(7))
     card.querySelector('.launch-card')?.remove()
     card.insertAdjacentHTML('beforeend',launchCard(state,id))
+    card.lastElementChild.dataset.level=button.dataset.level
     translateTree(card.lastElementChild)
   }
   card.item=item

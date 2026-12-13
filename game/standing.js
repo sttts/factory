@@ -9,7 +9,10 @@ function recordInvoice(s,client,j,late) {
   const history=client.history??=[]
   history.unshift({month:s.month,product,qty,price,income,penalty,late,...modelFields(j)})
   if(history.length>8) history.pop()
-  if(client.orders===2) announce(s,'Stammkunde · '+j.name+' · Liefervertrag','success','clients','customer:'+j.name)
+  if(client.orders===2) {
+    careerFirst(s,'regular',{product,customer:j.name,qty:client.orders,amount:income,...modelFields(j)})
+    announce(s,'Stammkunde · '+j.name+' · Liefervertrag','success','clients','customer:'+j.name)
+  }
 }
 
 function reliability(client) {

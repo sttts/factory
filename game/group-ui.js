@@ -34,8 +34,10 @@ function groupAction(s,command,arg,win) {
   } else if(command==='resumeDesk') {
     win.remove()
     const old=win.decisionSource
-    if(old?.isConnected) panels.append(old)
-    else if(s.visit) openPanel('visit')
+    if(old?.isConnected) {
+      // Moving the current window through the DOM resets its scroll position.
+      if(old!==panels.lastElementChild) panels.append(old)
+    } else if(s.visit) openPanel('visit')
   } else return false
   return true
 }
@@ -128,5 +130,5 @@ function groupPanel(s,page='sites') {
   }
   const report=s.siteBooks?.find(entry=>entry.month===s.month-1)??s.siteBooks?.[0]
   return bar+row('Gewinn · Cashflow',dateAt(report?.month??s.month))+paragraph('Zentrale Kosten im Stammwerk. Cashflow ohne neue Kredite.')+
-    managementSites(s).map(id=>siteResult(s,id,report)).join('')+group(link('Werksverkehr','fleet'),link('Werkskarte','region'))
+    routineOffer(s,'director')+managementSites(s).map(id=>siteResult(s,id,report)).join('')+group(link('Werksverkehr','fleet'),link('Werkskarte','region'))
 }

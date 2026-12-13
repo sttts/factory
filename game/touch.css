@@ -54,7 +54,7 @@
   .window { bottom:5px; max-height:calc(100% - 10px) }
   .alarm,.notice { gap:4px }
   .alarm strong { font-size:13px }
-  .alarm button { min-height:36px; max-width:48%; padding-inline:4px; font-size:11px }
+  .alarm button { padding-inline:4px; font-size:11px }
   .alarm .alert-icon,.notice .alert-icon { width:20px; height:20px }
   .window .content .group button { max-width:100% }
   .window .content .tree { min-width:0; grid-template-rows:repeat(7,116px); height:1004px; gap:32px 2.7%; padding:0 2.4% }
