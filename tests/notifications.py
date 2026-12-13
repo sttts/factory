@@ -51,6 +51,27 @@ def check(engine):
         page.mouse.move(1320, 110)
         page.mouse.up()
         assert js("$('#win-bank').getBoundingClientRect().right<notificationShelf.getBoundingClientRect().left")
+        dragged = page.locator('#win-bank .title').bounding_box()
+        js("openPanel('exchange');openPanel('stats');openPanel('tax')")
+        assert page.locator('#win-bank .title').bounding_box() == dragged
+        assert page.locator('#windows .window:visible').count() == 4
+        assert page.locator('#win-account').is_hidden() and page.locator('#win-tax .desk-nav').is_visible()
+
+        # A compact notice above a tablet stack must not push the active window below the map.
+        page.set_viewport_size({'width': 768, 'height': 650})
+        js("openPanel('crew');updateUI(true)")
+        assert js("""()=>{
+            const rect=selector=>$(selector).getBoundingClientRect()
+            const front=rect('#win-crew')
+            return notificationShelf.classList.contains('compact') && rect('#notifications').bottom<front.top &&
+              front.bottom<rect('.zoom').top && front.left>rect('#tools').right &&
+              [...panels.querySelectorAll('.window:not(.stowed) .title')].every(title=>{
+                const r=title.getBoundingClientRect()
+                return title.contains(document.elementFromPoint(r.left+34,r.top+14))
+              })
+        }""")
+        page.set_viewport_size({'width': 1366, 'height': 768})
+        page.locator('#win-crew [data-action=closeAll]').click()
 
         # A burst of freight updates must never replace a warning or add a card per pallet.
         js("""()=>{

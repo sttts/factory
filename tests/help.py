@@ -62,6 +62,10 @@ def check(engine):
             updateUI(true)
         }""")
         assert js("state.applicants.length===4 && !state.jobAds && state.applicants[3].job==='Fertigung'")
+
+        # Bring the machine forward by its exposed title, leaving the same inbox open underneath.
+        page.locator('#win-object .title span').click()
+        page.wait_for_function("panels.lastElementChild.id==='win-object' && $('#win-hire').classList.contains('stowed')")
         page.locator('#win-object [data-action^="showApplicant:"]').click()
         page.locator('#win-hire .letter:focus [data-action="hire:3"]').click()
         assert js("selected.operator===state.workers.at(-1).serial")

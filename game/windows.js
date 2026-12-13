@@ -610,7 +610,58 @@ function deskTop() {
   return notificationShelf.classList.contains('compact')?notificationShelf.offsetHeight+10:0
 }
 
-// Compare adjacent windows while they fit. Never skip a wide one to reveal an unrelated older one.
+// Center a panel only if it cannot fit beside the toolbar.
+function deskX(left,room,preferred=left) {
+  return room>=left+8?Math.min(preferred,room-8):Math.max(0,room/2)
+}
+
+// Clamp dragged windows to the same pixel bounds when the desktop changes size.
+function moveWindow(win,x,y) {
+  const right=deskWidth()-win.offsetWidth,bottom=world.parentElement.clientHeight-win.offsetHeight
+  win.style.left=Math.max(0,Math.min(right,Math.round(x)))+'px'
+  win.style.top=Math.max(deskTop(),Math.min(bottom,Math.round(y)))+'px'
+}
+
+// The first window leaves three steps free on its left. Older titles stay within reach.
+function cascadeWindows(wins,left,width,height) {
+  const step=44,slots=4,top=deskTop()||10
+  const gaps=[0]
+  let room=height-top-320
+  for(const older of wins.slice(1,slots)) {
+    const gap=older.querySelector('.title').offsetHeight+6
+    if(gap>room||left+gaps.length*step+older.offsetWidth+8>width) break
+    room-=gap
+    gaps.push(gap)
+  }
+
+  // Lay out the visible history oldest first. A wider child can reach further to the left.
+  let x=left+(slots-1)*step,y=top
+  for(let i=gaps.length-1;i>=0;i--) {
+    const win=wins[i]
+    if(!win.style.top) {
+      x=deskX(left,width-win.offsetWidth,x)
+      win.style.left=x+'px'
+      win.style.setProperty('--desk-y',y+'px')
+      win.classList.add('cascade')
+    } else x=win.offsetLeft
+    x=Math.max(left,x-step)
+    y+=gaps[i]
+  }
+  return gaps.length
+}
+
+// Keep machine comparisons beside the production flow, and tool palettes beside the map.
+function compareWindows(wins,left,width) {
+  let count=0
+  for(const win of wins) {
+    if(count&&(!win.pinned||left+win.offsetWidth+148>width)) break
+    if(!win.style.top) win.style.left=deskX(left,width-win.offsetWidth)+'px'
+    left=win.offsetLeft+win.offsetWidth+9
+    count++
+  }
+  return count
+}
+
 function arrangeDesk() {
   const wins=[...panels.children],area=world.parentElement
   const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight+':'+notificationShelf.hidden
@@ -620,10 +671,10 @@ function arrangeDesk() {
 
   // Keep the construction tools accessible to the left of the newest window.
   const tools=$('#tools')
-  let left=tools.offsetLeft+tools.offsetWidth+8,hidden=false
-  for(const win of wins) win.style.maxWidth=''
+  const left=tools.offsetLeft+tools.offsetWidth+8
   const [current,previous]=wins.reverse()
-  if(current?.classList.contains('flow-view')) {
+  const inspecting=current?.classList.contains('flow-view')
+  if(inspecting) {
     wins.splice(1,wins.length,...wins.slice(1).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)))
   }
   const wasCompact=notificationShelf.classList.contains('compact')
@@ -631,26 +682,22 @@ function arrangeDesk() {
   notificationShelf.classList.toggle('compact',compact)
   if(compact&&!wasCompact) notificationShelf.scrollTop=0
   panels.classList.toggle('under-notices',compact)
+  if(!current) return
   const width=deskWidth()
 
-  // Give a wide catalogue or newspaper some flexibility before putting a comparison away.
-  if(previous&&width<area.clientWidth&&current.offsetWidth>=580&&!current.style.top) {
-    const available=width-left-previous.offsetWidth-17
-    if(available>=current.offsetWidth*.88) current.style.maxWidth=available+'px'
-  }
+  // Keep manually placed windows on screen even after resizing or receiving a notice.
   for(const win of wins) {
-    const inspecting=current.classList.contains('flow-view')
-    hidden||=win!==current&&(!!toolView||inspecting&&!win.pinned||left+win.offsetWidth+8+(inspecting?140:0)>width)
-    win.classList.toggle('stowed',hidden)
-    if(hidden) continue
-    const room=width-win.offsetWidth
-    if(win.style.top) {
-      win.style.left=Math.max(0,Math.min(room,win.offsetLeft))+'px'
-      win.style.top=Math.max(deskTop(),Math.min(area.clientHeight-win.offsetHeight,win.offsetTop))+'px'
-    } else win.style.left=(room>=left+8?left:Math.max(0,room/2))+'px'
-    left=win.offsetLeft+win.offsetWidth+9
+    win.classList.remove('cascade')
+    if(win.style.top) moveWindow(win,win.offsetLeft,win.offsetTop)
   }
-  if(!hidden) return
+
+  // An inspection needs the floor for its arrows. Only pinned comparisons may share it.
+  let count
+  if(toolView||innerWidth<=760||innerHeight<=500) count=compareWindows([current],left,width)
+  else if(inspecting&&wins[1]?.pinned) count=compareWindows(wins,left,width)
+  else count=cascadeWindows(inspecting?[current]:wins,left,width,area.clientHeight)
+  wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))
+  if(count===wins.length) return
 
   // Keep the way back in the current window, above the scrolling content.
   const destination=previous.querySelector('.title span').textContent

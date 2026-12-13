@@ -175,6 +175,14 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 @media (min-width:761px) and (min-height:501px) {
   #windows.under-notices .window { max-height:calc(100% - 124px) }
 }
+
+/* The stack already includes the notification row in each title's position. */
+#windows .window.cascade {
+  top:var(--desk-y); bottom:auto; max-height:calc(100% - var(--desk-y) - 58px);
+}
+.cascade:not(:last-child) .content { opacity:.78 }
+.cascade:not(:last-child) .title:hover { background:#a4e0ce }
+
 @media (max-height:420px), (max-width:519px) and (max-height:560px) {
   /* Keep the primary action reachable on short phones. Only urgent tasks interrupt reading. */
   #notifications.compact:not(:has(.alarm,.jam,[data-level=critical])),

@@ -63,7 +63,7 @@ Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach b
 | Ausschnitt wählen | Mausrad zum Zeiger, plus und minus unten links, Haus für die Startansicht |
 | Zeit anhalten und fortsetzen | Leertaste außerhalb des Baumodus oder Zeitschalter. In der Pause kannst du bauen und disponieren. |
 | Knopfhilfe | Mit der Maus kurz auf einem Knopf bleiben oder mit Tab dorthin wechseln. Auf dem Touchscreen eine halbe Sekunde gedrückt halten. Zum Ausführen nochmals kurz tippen. |
-| Nachsehen | Maus über ein Objekt bewegen und für die Details klicken. Fenster öffnen links neben der Bauleiste. Ziehe die Titelleiste zum Verschieben. Bei Platzmangel führen **Zurück** zum vorigen Fenster und **Alle schließen** zur Karte. |
+| Nachsehen | Maus über ein Objekt bewegen und für die Details klicken. Neue Fenster öffnen sich leicht nach links versetzt. Klicke auf eine Titelleiste, um das Fenster nach vorn zu holen, oder ziehe es zum Vergleichen zur Seite. Bei Platzmangel führen **Zurück** zum vorigen Fenster und **Alle schließen** zur Karte. |
 | Bauen | Ganz oben in der linken Leiste öffnet **Bauen** mit dem Hammer den Entwurf. Unter **Bauteile** ein Teil wählen und auf eine Kachel klicken. Für Wege, Straßen, Zäune, Wände und Hallenboden ziehen. Drehe die Vorschau mit Rechtsklick, Leertaste, R oder ↻. Das geht auch beim Versetzen. |
 | Umbauen | Im Entwurf ein Objekt markieren, **Versetzen** wählen und den neuen Standort anklicken. Erst **Umbau beauftragen** gibt den Entwurf frei. |
 | Baustellen | Die gelben Balken zeigen den Baufortschritt. Klicke eine Maschine an, um die Restzeit zu sehen. Bei Pause ruhen auch die Bauarbeiten. |

@@ -145,19 +145,21 @@ function openPanel(id,subject) {
     addHintButton(win.querySelector('.title'))
     panels.append(win)
     panels.layoutKey=null
-    const area=world.parentElement
     const title=win.querySelector('.title')
     title.onpointerdown=e=>{
       if (win.parentElement!==panels||e.target.closest('button')) return
 
-      // Reading or scrolling the other window must not swap the views.
-      if(panels.lastElementChild!==win) panels.append(win)
+      // Raising a title must update the stack even while the clock is paused.
       const x=e.clientX-win.offsetLeft, y=e.clientY-win.offsetTop
+      if(panels.lastElementChild!==win) {
+        panels.append(win)
+        sceneDirty=true
+      }
       title.setPointerCapture(e.pointerId)
       title.onpointermove=event=>{
-        win.style.left=Math.max(0,Math.min(deskWidth()-win.offsetWidth,event.clientX-x))+'px'
-        win.style.top=Math.max(deskTop(),Math.min(area.clientHeight-win.offsetHeight,event.clientY-y))+'px'
+        win.classList.remove('cascade')
         win.style.bottom=win.style.right='auto'
+        moveWindow(win,event.clientX-x,event.clientY-y)
       }
       title.onlostpointercapture=()=>title.onpointermove=null
     }

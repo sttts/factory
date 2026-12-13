@@ -21,19 +21,38 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js = page.evaluate
     js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();render(state);updateUI(true)')
 
-    # A comparison stays side by side until it no longer fits. Follow the same path back on a phone.
+    # New windows step left and down, leaving earlier titles in place and accessible.
     page.locator('#account').click()
+    account = page.locator('#win-account .title')
+    start = account.bounding_box()
     page.locator('#win-account [data-action="panel:bank"]').click()
+    assert account.bounding_box() == start
     assert page.locator('#windows .window:visible').count() == 2
     assert not page.locator('.desk-nav').count()
     assert js("""()=>{
         const rect=id=>$(id).getBoundingClientRect()
-        const bank=rect('#win-bank')
-        return bank.left>rect('#tools').right && bank.left<120 && bank.bottom<rect('.zoom').top &&
-            rect('#win-account').left>bank.right
+        const bank=rect('#win-bank'),account=rect('#win-account .title')
+        return bank.left>rect('#tools').right && bank.left<account.left && bank.bottom<rect('.zoom').top &&
+            account.bottom<bank.top && bank.right>account.left
     }""")
+    bank = page.locator('#win-bank .title').bounding_box()
+    page.locator('#win-bank [data-action="panel:exchange"]').click()
+    assert account.bounding_box() == start and page.locator('#win-bank .title').bounding_box() == bank
+    front = page.locator('#win-exchange').bounding_box()
+    assert front['x'] < bank['x'] and front['y'] > bank['y'] + bank['height']
+    page.keyboard.press('Escape')
+    assert page.locator('#win-bank .title').bounding_box() == bank
+
+    # Drag the bank out for a side-by-side comparison. Reading the other window keeps the order.
+    page.mouse.move(bank['x'] + 60, bank['y'] + 12)
+    page.mouse.down()
+    page.mouse.move(start['x'] + start['width'] + 80, bank['y'] + 12, steps=4)
+    page.mouse.up()
+    assert page.locator('#win-bank').bounding_box()['x'] > start['x'] + start['width']
     page.locator('#win-account .title + .content').click(position={'x': 6, 'y': 6})
     assert js("panels.lastElementChild.id==='win-bank'")
+
+    # Follow the same path back on a phone.
     page.set_viewport_size({'width': 320, 'height': 480})
     back = page.locator('.desk-nav [data-action=back]')
     back.wait_for()
