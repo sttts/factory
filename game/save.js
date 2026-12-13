@@ -270,6 +270,7 @@ function validateState(s,fail) {
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
   validateBrands(s,fail)
+  validateMemories(s,fail)
   validateLoads(s,fail)
   validateLift(s.lift,fail)
   if(!validRemodel(s)) fail()

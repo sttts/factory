@@ -260,6 +260,7 @@ function ship(s, dt) {
       const worker=packingInventor(s)
       firstPack(s,worker)
       careerPack(s,s.job,worker)
+      packedForRecord(s,s.product,worker)
       s.packed++
       recordPatentWork(s,'bench',worker,s.product)
       recordThroughput(s)

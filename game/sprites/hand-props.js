@@ -64,6 +64,7 @@ function visualHand(c,x=15,y=-10) {
   const {id,wind,snap,hold,nod}=c
   switch(id) {
     // Desk-bound objects stay on the furniture. Fingers follow the moving part.
+    case 'thousand': return [15+2*wind,-21+2*wind]
     case 'carriage': return [1+9*wind-5*snap,-24-snap*5]
     case 'in-tray': return [15+2*wind,-21-7*wind]
     case 'stamp-pad': return [14,-27-5*wind]
@@ -86,8 +87,29 @@ function visualHand(c,x=15,y=-10) {
     default: return [x+4+wind*3+hold*2+snap,y-2*wind-4*snap+2*nod]
   }
 }
+
+// The shipment triggers the pennants independently of idle gestures.
+function salesPennant(c) {
+  const {wind}=c
+  ctx.scale(c.show,c.show)
+  ctx.rotate(-.07+c.tilt*.65)
+  line([1,4,1,-45],ink,3.8)
+  line([1,4,1,-45],'#ffda82',1.8)
+  dot(1,-46,2.4,'#ffb928',ink,1)
+  poly([2,-43,46,-43+wind*3,40,-34+wind*3,46,-25+wind*3,2,-25],'#ffcc42',ink,1.6)
+  line([4,-42,41,-42+wind*3],'#fff4be',1.5)
+  local(20,-33,()=>{
+    if(c.reverse) ctx.scale(-1,1)
+    ctx.textAlign='center'
+    ctx.textBaseline='middle'
+    ctx.fillStyle=ink
+    ctx.font='900 13px Trebuchet MS,sans-serif'
+    ctx.fillText(tr('1.000'),0,0,34)
+  })
+}
 function handAction(c) {
   if(!c||!c.show) return
+  if(c.id==='thousand') return salesPennant(c)
   ctx.save()
   ctx.scale(c.show,c.show)
   ctx.rotate(-.07+c.tilt*.65)

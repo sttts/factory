@@ -245,6 +245,7 @@ function operateLines(s,dt) {
         l.remaining--
         l.done++
         careerPack(s,l,packer)
+        packedForRecord(s,l.product,packer)
         recordPatentWork(s,'bench',packer,l.product,l.id)
         if (!l.remaining) {
           s.freight??=[]
@@ -282,7 +283,7 @@ function handlePickups(s,dt) {
   const first=firstInvoice(s,cargo,amount,due)
   recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})
   s.deliveries++
-  s.totalSales+=cargo.qty
+  soldAtHome(s,cargo.qty,cargo.product,cargo)
   recordSales(s,cargo.product,cargo.qty)
   s.freight.shift()
   if(!cargo.spot) book(s,-3,'Fracht · Linie '+cargo.line,'expense',sideGate)

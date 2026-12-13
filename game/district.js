@@ -507,7 +507,7 @@ function plantIntro(s,p,site) {
     speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
       p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
       p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)
-  return greeting+producerLine(s,p)+rivalPanel(s,p)+(sites[p.id]?visitLinks(s,p.id):'')+stakePanel(s,p)
+  return acquisitionNote(s,p)+greeting+producerLine(s,p)+rivalPanel(s,p)+(sites[p.id]?visitLinks(s,p.id):'')+stakePanel(s,p)
 }
 
 function plantPanel(s,p) {

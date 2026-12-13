@@ -638,6 +638,8 @@ function factoryMonth(s,completed) {
   s.closeCalls=0
   s.endangered=null
   delete s.crossingPoint
+  rememberWorkshop(s)
+  inviteOwner(s)
   advanceChronicle(s)
   publish(s,completed)
 }
@@ -648,6 +650,8 @@ function publish(s,completed) {
   const issue=frontPage(s,completed)
   const column=pressColumn(s)
   if(column) issue.column=column
+  closePackingBook(s,issue)
+  workshopAdvert(s,issue)
   printBrands(s,issue)
   townStory(s,issue)
   lotteryMonth(s,issue)

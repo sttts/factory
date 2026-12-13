@@ -308,7 +308,7 @@ function dispatch(s) {
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
   const first=firstInvoice(s,j,income,due)
   s.deliveries++
-  s.totalSales+=s.delivered
+  soldAtHome(s,s.delivered,j.product,j)
   recordFirstDelivery(s,j,s.lastBill)
   s.costs=0
   s.job=null
