@@ -3,7 +3,11 @@
 // Keep the real window and its actions in the top layer. The rest of the desk stays inert.
 const decisionDesk=document.getElementById('decisionDesk')
 const briefingShelf=document.getElementById('briefingShelf')
-decisionDesk.oncancel=event=>event.preventDefault()
+decisionDesk.oncancel=event=>{
+  event.preventDefault()
+  const win=decisionDesk.querySelector('.window')
+  if(win?.fileView) act(win,'fileBack')
+}
 let waitingFor=null
 function closeDecision() {
   if(!waitingFor) return

@@ -40,6 +40,12 @@ def check_roster(page):
     assert stars.first.get_attribute('title') == 'Fähigkeit 5/5'
     assert stars.first.locator('svg').count() == 5
     assert stars.nth(1).locator('svg').count() == 2
+
+    # The first row after sorting refers to the same worker by serial, even on touch.
+    stars.first.tap()
+    assert js('personSerial===state.workers[1].serial')
+    assert page.locator('#win-worker .dossier .staff-stars svg').count() == 5
+    page.locator('#win-worker [data-action=close]').tap()
     assert stars.evaluate_all("""list=>list.every(el=>
         Math.abs(el.getBoundingClientRect().right-list[0].getBoundingClientRect().right)<1)
     """)
@@ -57,6 +63,19 @@ def check_roster(page):
     assert 'Raucher' in page.locator('#win-worker .dossier').inner_text()
     page.locator('#win-worker [data-action=close]').tap()
     roster.locator('[data-action="staffSort:Eintritt"]').tap()
+
+    # Applicants have their own files. Returning leaves the letter, pay and offer untouched.
+    roster.locator('[data-action="panel:hire"]').tap()
+    inbox = page.locator('#win-hire')
+    applicant = inbox.locator('.letter .staff-stars').last
+    js("Object.assign(state.applicants.at(-1),{job:'Forschung',ability:3});updateUI(true)")
+    assert '36 %' in applicant.evaluate('el=>buttonHelp(el)')
+    before = js('serialize(state)')
+    applicant.tap()
+    assert js('state.applicants.at(-1).name') in inbox.locator('.dossier').inner_text()
+    inbox.locator('[data-action=fileBack]').tap()
+    assert applicant.evaluate('el=>el===document.activeElement')
+    assert js('serialize(state)') == before
 
 
 def check(engine):
@@ -112,6 +131,10 @@ def check(engine):
               for(let i=0;i<60*13;i++)tick(state);render(state);updateUI(true)""")
         tap_bubble()
         assert 'kündige' in panel.inner_text() and panel.locator('.chat-person.bad').count() == 2
+        panel.locator('[data-action="staffFile:6"]').tap()
+        assert 'Emil Koch' in page.locator('#win-worker .dossier').inner_text()
+        page.locator('#win-worker [data-action=close]').tap()
+        assert panel.is_visible()
         panel.locator('[data-action="worker:6"]').tap()
         assert 'Emil Koch' in page.locator('#win-worker .dossier').inner_text()
         company = page.locator('#win-worker [data-action="interview:company"]')

@@ -177,7 +177,7 @@ def run(engine):
         assert page.locator('#gameList [aria-current=true]').is_visible()
         page.locator('#leaveGames').click()
         assert page.evaluate("saveLocal('manual') && readSlot('manual')!==null")
-        tab('lab')
+        page.locator('#business [data-deal=lab]').click()
         act('research:1')
         close()
 

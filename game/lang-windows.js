@@ -250,6 +250,11 @@ Absage|Decline|Refuser|Rifiuta|Rechazar|不採用|婉拒
 Akte geschlossen. Diese Person hat den Betrieb verlassen.|File closed. This person has left the company.|Dossier clos. Cette personne a quitté l’entreprise.|Scheda chiusa. La persona ha lasciato l’azienda.|Ficha cerrada. Esta persona ha dejado la empresa.|記録は閉じられました。この人は退職しました。|档案已封存，该员工已离职。
 PERSONALAKTE|STAFF FILE|DOSSIER DU PERSONNEL|SCHEDA PERSONALE|FICHA DE PERSONAL|人事記録|人事档案
 NR. {0}|NO. {0}|N° {0}|N. {0}|N.º {0}|番号 {0}|编号 {0}
+Bewerbungsakte|Application file|Dossier de candidature|Scheda di candidatura|Expediente de candidatura|応募書類|应聘档案
+Personalakte öffnen|Open staff file|Ouvrir le dossier du personnel|Apri la scheda personale|Abrir ficha de personal|人事記録を開く|打开人事档案
+Bewerbungsakte öffnen|Open application file|Ouvrir le dossier de candidature|Apri la scheda di candidatura|Abrir expediente de candidatura|応募書類を開く|打开应聘档案
+Je höher das Können im Team, desto schneller arbeiten die Pressen.|The more skilled the team, the faster the presses run.|Plus l’équipe est qualifiée, plus les presses tournent vite.|Più la squadra è qualificata, più veloci sono le presse.|Cuanto más capacitado esté el equipo, más rápido funcionarán las prensas.|チームの技能が高いほど、プレス機が速く動きます。|团队技能越高，冲压机运转越快。
+Im Labor bis zu {0} % mehr Forschungstempo.|Up to {0}% faster research when working in the lab.|Au laboratoire, la recherche avance jusqu’à {0} % plus vite.|In laboratorio la ricerca accelera fino al {0}%.|En el laboratorio, la investigación avanza hasta un {0} % más rápido.|研究所での勤務中、研究速度が最大{0}%上がります。|在实验室工作时，研究速度最多提升{0}%。
 Fähigkeit {0}/5|Skill {0}/5|Compétence {0}/5|Abilità {0}/5|Habilidad {0}/5|技能 {0}/5|技能 {0}/5
 Grundlohn|Base pay|Salaire de base|Paga base|Sueldo base|基本給|底薪
 {0} s Leerlauf|{0} s idle|{0} s d’inactivité|{0} s di inattività|{0} s de inactividad|手待ち{0}秒|空闲 {0} 秒

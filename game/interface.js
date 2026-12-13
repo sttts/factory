@@ -66,13 +66,16 @@ for(const dialog of deskDialogs) {
   dialog.addEventListener('close',()=>resetDialogPosition(dialog))
 }
 
-function drawIcon(icon) {
+// The same painted symbols serve the top bar, the business strip and window titles.
+const panelCanvases=new Map()
+function drawIcon(icon,key) {
+  panelCanvases.set(key,icon)
   icon.width=132
   icon.height=110
   setup(icon.getContext('2d'))
   ctx.scale(2,2)
   ctx.translate(33,28)
-  switch(icon.closest('button')?.dataset.panel||'clock') {
+  switch(key) {
     case 'order':
       ctx.scale(.73,.73)
       crate(-.25,-.25,0,.8)
@@ -214,6 +217,7 @@ function openPanel(id,subject) {
   } else win.querySelector('.content').scrollTop=0
   panels.append(win)
   delete win.returnTo
+  delete win.fileView
   if(id==='market') {
     setProductReturn(win)
     win.classList.toggle('overview',!!subject)
@@ -254,6 +258,9 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(command==='staffFile'||command==='candidateFile'||command==='fileBack'||command==='back'&&win.fileView) {
+    return inspectStaffFile(s,win,command==='back'?'fileBack':action)
+  }
   if(command==='back'&&win.previousProduct) {
     returnToProduct(win)
     return updateUI(true)
@@ -919,6 +926,7 @@ window.addEventListener('keydown',e=>{
   }
   if(!decisionDesk.open&&layerKeys(e)) return
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
+  if(e.code==='Space'&&e.target.closest('[data-rating],[data-action=fileBack]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
@@ -938,12 +946,13 @@ window.addEventListener('keydown',e=>{
   }
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
   if(e.key==='Escape'&&!e.repeat) {
-    if(panels.lastElementChild) act(panels.lastElementChild,'close')
+    if(panels.lastElementChild) act(panels.lastElementChild,panels.lastElementChild.fileView?'fileBack':'close')
   }
 })
 window.addEventListener('resize',fit)
 new ResizeObserver(fit).observe(world)
-for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon)
+for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon,icon.closest('button')?.dataset.panel||'clock')
+drawIcon(document.createElement('canvas'),'lab')
 installTools()
 installDeals()
 installPlanner()

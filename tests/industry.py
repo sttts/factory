@@ -34,7 +34,7 @@ def play(engine):
 
         page.keyboard.press('Space')
         reset()
-        page.locator('header [data-panel=lab]').click()
+        page.locator('#business [data-deal=lab]').click()
         click('panel:catalog')
         assert js('catalogId===12')
         assert 'Marge' in page.locator('#win-catalog .margin').inner_text()
@@ -105,7 +105,7 @@ def play(engine):
         # Use the actual lab, build the siding, unload one car and resume from a saved train.
         reset()
         js("state.month=110;state.network.upgrades.push(9,10)")
-        page.locator('header [data-panel=lab]').click()
+        page.locator('#business [data-deal=lab]').click()
         click('research:18')
         js("for(let i=0;i<4;i++)monthEnd(state);state.available[0]=100;updateUI(true)")
         assert js("hasTech(state,18)&&!state.skills.includes(18)")

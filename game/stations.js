@@ -103,7 +103,7 @@ function stationStaffSheet(s,d) {
   const air=workerAir(s,w)
   const load=[s.hours>8?'Überstunden':'',airSymptoms(air),d.drive.speed>1?'160 %':''].filter(Boolean)
   const act=(label,key,disabled=false)=>button(label,key+':'+w.serial,disabled)
-  return '<div class="station-person">'+personnelFace(w,s)+'<b>'+w.name+'</b></div>'+role+
+  return '<div class="station-person">'+personnelFace(w,s)+'<b>'+properName(w.name)+' '+staffStars(w)+'</b></div>'+role+
     row('Eignung',w.job+' · '+w.ability+' / 5')+
     (mismatch?row('Fehlt',job):'')+
     row('Stimmung',rapport(s,w).mood+' %')+
