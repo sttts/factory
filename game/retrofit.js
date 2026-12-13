@@ -8,7 +8,7 @@ const retrofitSeries=(()=>{
   const base=part=>retrofitStage('base',part,0,0,1,1)
   const drive=tech=>retrofitStage('drive','Verbesserter Antrieb',24,6,1.15,.96,tech)
   const rollers=retrofitStage('rollers','Automatische Zuführung',55,9,1.3,.92,9)
-  const hydraulic=retrofitStage('ram','Hydraulikantrieb',105,12,1.5,.9,typeof hydraulicTech==='number'?hydraulicTech:72)
+  const hydraulic=retrofitStage('ram','Hydraulikantrieb',105,12,1.5,.9,hydraulicTech)
   const cabinet=retrofitStage('control','Elektronische Steuerung',190,15,1.65,.8,5)
   const robot=retrofitStage('robot','Roboterbeschickung',340,20,1.9,.75,16,productTech(46))
   const industrial=(name,tech)=>[base(name),drive(tech),rollers,hydraulic,cabinet,robot]
