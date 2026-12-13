@@ -85,3 +85,35 @@ test('old workshop reservations unbind only retired slots without losing carried
   `)
   assert.deepEqual([...results],[2,2,0,6,6])
 })
+
+test('a sawmill can dispatch twelve chairs after reload with any mix of equivalent timber',()=>{
+  const results=model(`
+    const rows=[]
+    for(const mode of ['kit','raw','prepared','mixed']) {
+      let s=startShift(null,9)
+      s.autoOrder=s.network.buyParts=s.talks=false
+      s.job=s.purchase=null
+      s.nextIncident=50
+      s.money=10000
+      s.skills.push(10)
+      const quote=finishPlan(s,10)
+      if(!orderRemodel(s,quote.plan)) throw Error(quote.issue)
+      s.components={9:mode==='kit'?12:mode==='mixed'?5:0}
+      s.network.parts.plane=mode==='prepared'?12:mode==='mixed'?3:0
+      s.stock[10]=mode==='raw'?12:mode==='mixed'?4:0
+      selectOrder(s,{...s.contracts[10],qty:12})
+      let reloaded=false
+      for(let i=0;i<60*200&&s.job;i++) {
+        tick(s)
+        if(!reloaded&&activeStations(s)[0].made>1) {
+          s=deserialize(serialize(s))
+          reloaded=true
+        }
+        if(s.purchase?.product===10) throw Error('Duplicated timber purchase '+mode)
+      }
+      rows.push([reloaded,s.totalSales,s.stock[10],s.components[9],s.network.parts.plane,!!s.job])
+    }
+    rows
+  `)
+  for(const row of results) assert.deepEqual([...row],[true,12,0,0,0,false])
+})

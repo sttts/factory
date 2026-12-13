@@ -15,6 +15,9 @@ Zukunftstechnik|New technology|Innovations|Innovazione|Innovación|先端技術|
 Eigenbedarf|Internal use|Usage interne|Uso interno|Uso interno|自社用|自用
 12 × Eigenbedarf|12 for internal use|12 en interne|12 per uso interno|12 para uso interno|自社用に12個|自用 12 件
 Verwendet für|Used in|Applications|Impieghi|Usos|用途|用途
+Ein Satz je Stück|One set per unit|Un jeu par unité|Un kit per unità|Un juego por unidad|製品1個につき1組|每件一套
+wahlweise|or|ou|oppure|o|または|或
+Eigene Sätze ersetzen die Lieferung Stück für Stück.|Each in-house set replaces one purchased unit.|Chaque jeu produit sur place remplace une unité achetée.|Ogni kit interno sostituisce un’unità acquistata.|Cada juego propio sustituye una unidad comprada.|自社製の部材1組ごとに仕入れが1個分減ります。|每套自产部件可替代一件外购物料。
 Vorprodukte|Inputs|Composants|Componenti|Componentes|原料・部品|原料及部件
 Weiterverarbeitung|Goes into|Débouchés|Prodotti derivati|Productos derivados|加工先|后续加工
 Entwicklung & Absatz|Research & sales|Recherche et ventes|Ricerca e vendite|Investigación y ventas|研究・販売|研发与销售

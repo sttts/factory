@@ -317,6 +317,29 @@ def check(engine):
             missing = catalog.evaluate('e=>[...e.querySelectorAll("button")].filter(b=>!buttonHelp(b)).map(b=>b.dataset.action)')
             assert not missing, missing
         assert js('serialize(state)') == before
+        # A chair needs one set from any source. A wardrobe also needs veneer and hardware.
+        js('''()=>{
+            const s=state=startShift(state.identity)
+            s.components={9:8}
+            s.stock[10]=4
+            s.network.parts.plane=3
+            panels.replaceChildren()
+            showCatalog(10)
+            updateUI(true)
+        }''')
+        chain = catalog.locator('.chain')
+        assert '15 /' in catalog.locator('.preparation').inner_text()
+        assert 'wahlweise' in chain.inner_text()
+        assert not catalog.locator('.preparation [data-action=buyParts]').count()
+        chain.locator('[data-action="component:plane"]').tap()
+        click('component', 'returnProduct')
+        assert js('catalogId===10')
+        chain.locator('[data-action="catalog:9"]').tap()
+        assert js('catalogId===9')
+        click('catalog', 'returnProduct')
+        assert js('catalogId===10')
+        js('showCatalog(24);updateUI(true)')
+        assert 'Furnierholz' in chain.inner_text() and 'Scharniere und Griffe' in chain.inner_text()
         assert not errors, errors[:2]
         print(engine.name, 'decorated tin workflow OK')
 
