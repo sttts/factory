@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import gettempdir
 from playwright.sync_api import sync_playwright
-from founding import found_company
+from founding import department, found_company, found_workshop
 
 
 def check(browser, width, height):
@@ -109,8 +109,72 @@ def check(browser, width, height):
     page.close()
 
 
+def check_atlas(browser, width, height):
+    mobile = width < 800
+    page = browser.new_page(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=mobile)
+    page.set_default_timeout(10000)
+    page.goto((Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri(), timeout=30000)
+    found_workshop(page)
+    js = page.evaluate
+    js("setHints('off');updateUI(true)")
+
+    def activate(target):
+        (target.tap if mobile else target.click)()
+
+    def command(panel, action):
+        return page.locator(f'#win-{panel} [data-action="{action}"]').first
+
+    # On a short landscape screen the market fills the entire play area.
+    if height > 500:
+        department(page, 'market', touch=mobile)
+        search = page.locator('#win-market input[type=search]')
+        search.fill('Blech')
+    activate(page.locator('[data-tool=region]'))
+    atlas = page.locator('#win-region').element_handle()
+    activate(command('region', 'panel:groupDesk'))
+    atlas_top = atlas.evaluate("el=>el.querySelector('.content').scrollTop")
+    activate(command('groupDesk', 'groupView:bids'))
+    report = page.locator('#win-groupDesk').element_handle()
+    negotiate = command('groupDesk', 'visit:7')
+    negotiate.scroll_into_view_if_needed()
+    top = report.evaluate("el=>el.querySelector('.content').scrollTop")
+    position = js("cameraPosition()")
+    activate(negotiate)
+    assert not page.locator('#win-plant .desk-nav').count()
+    offer = command('plant', 'adjust:10')
+    assert offer.evaluate("""el=>{
+        const r=el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+    }""")
+    activate(offer)
+    activate(command('plant', 'returnAtlas'))
+    assert report.evaluate("el=>el===panels.lastElementChild && el.groupPage==='bids'")
+    assert top == report.evaluate("el=>el.querySelector('.content').scrollTop")
+    assert js("cameraPosition()") == position
+    activate(command('groupDesk', 'back'))
+    assert atlas.evaluate("el=>el===panels.lastElementChild")
+    assert atlas_top == atlas.evaluate("el=>el.querySelector('.content').scrollTop")
+
+    # Closing a stake preview returns to the same part of the list and keeps other open windows.
+    shares = command('region', 'stakeAt:7')
+    shares.scroll_into_view_if_needed()
+    top = atlas.evaluate("el=>el.querySelector('.content').scrollTop")
+    activate(shares)
+    activate(command('plant', 'close'))
+    assert atlas.evaluate("el=>el===panels.lastElementChild")
+    assert top == atlas.evaluate("el=>el.querySelector('.content').scrollTop")
+    assert js("cameraPosition()") == position
+    activate(command('region', 'close'))
+    if height > 500:
+        assert search.is_visible() and search.input_value() == 'Blech'
+    assert js("state.money===200&&!speed&&!toolView")
+    page.close()
+
+
 with sync_playwright() as pw:
     with pw.chromium.launch() as browser:
         check(browser, 1366, 768)
         check(browser, 390, 844)
+        for width, height in ((1366, 820), (390, 844), (568, 320)):
+            check_atlas(browser, width, height)
         print('Group desk, management interruptions and map views OK')

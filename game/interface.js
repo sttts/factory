@@ -279,7 +279,7 @@ function act(win,action) {
   }
   if(['close','back','closeAll'].includes(command)) {
     if(win.parentElement!==panels||id==='lost') return
-    if(command!=='closeAll'&&win.atlasPage?.win===win.previousElementSibling) return returnAtlas(win)
+    if(command!=='closeAll'&&win.atlasPage&&(id==='plant'||win.atlasPage.win===win.previousElementSibling)) return returnAtlas(win)
     if(toolView&&!floorPlan&&(id===toolView.key||command==='closeAll')) leaveTool()
     else if(command==='closeAll') panels.replaceChildren()
     else win.remove()
