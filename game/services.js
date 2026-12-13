@@ -15,47 +15,81 @@ function gridBalance(s) {
 
 const serviceLayers={power:'Strom',water:'Frischwasser',drain:'Abwasser',flow:'Materialfluss'}
 function sourceLayer(type) {
-  return ({well:'water',treatment:'drain',transformer:'power',gen:'power',conveyor:'flow',crane:'flow',buffer:'flow',dock:'flow'})[type]
+  return ({well:'water',treatment:'drain',transformer:'power',gen:'power',conveyor:'flow',crane:'flow',buffer:'flow',dock:'flow',
+    duct:'exhaust',fan:'exhaust',stack:'exhaust',filter:'exhaust'})[type]
 }
 function serviceSummary(s,layer) {
-  if(layer==='water') return tr('Leitungswasser')+' + '+tr('Grundwasser')+' · '+(s.water.well?count(s,'well')*45:0)+' m³'
-  if(layer==='drain') return tr('Kläranlage')+' · '+count(s,'treatment')*60+' m³ → '+tr('Fluss')
+  const m=s.water.current
+  const water=n=>numberFormat.format(n)+' m³'
+  if(layer==='water') return tr('Leitungswasser')+' '+water(m.city)+' · '+tr('Grundwasser')+' '+
+    numberFormat.format(m.pumped)+' / '+water(s.water.well?count(s,'well')*45:0)
+  if(layer==='drain') return tr('Abwasser')+' '+water(m.volume)+' · '+tr('Abwasser gereinigt')+' '+
+    numberFormat.format(m.treated)+' / '+water(count(s,'treatment')*60)
   if(layer==='power') {
     const {demand,capacity,peak}=gridBalance(s)
-    return demand+' / '+capacity+' kW · '+tr('Spitzenlast')+' '+tr(mark(peak))
+    return tr('Netzanschluss')+' '+demand+' / '+capacity+' kW · '+tr('Spitzenlast')+' '+tr(mark(peak))
+  }
+  if(layer==='exhaust') {
+    const {fans,leaks}=floorPlan?exhaustMap(s):liveExhaust(s)
+    return tr('Angeschlossene Absaugungen')+' '+fans.length+' · '+tr('Ohne Abzug')+' '+leaks.length+' · '+
+      tr('Rauch gefiltert')+' '+m.filtered+' / '+count(s,'filter')*40
   }
   return layer==='flow'?tr('Engpass')+' · '+tr(stages[paceSetter(s)].name):''
 }
 
-// Utility lines run under the floor. Pick a nearby connection on the manifold with a right-angle bend.
-function supplyLinks(s,layer) {
-  const sourceType={power:'transformer',water:'well',drain:'treatment'}[layer]
-  const points=s.objects.filter(o=>o.type===sourceType&&(layer!=='water'||s.water.well)).map(o=>equipmentPoint(o).slice(0,2))
-  const origin=layer==='power'?equipmentPoint(s.fittings[6]).slice(0,2):layer==='water'?[-5.5,12.5]:[-1.52,24.53]
-  const links=[]
-  const connect=(a,b)=>links.push(layer==='drain'?[b,[a[0],b[1]],a]:[a,[a[0],b[1]],b])
-  for(const p of points) connect(origin,p)
-  if(layer==='power') for(const o of s.objects) if(o.type==='gen') connect(equipmentPoint(o),origin)
-  for(const o of [...s.presses,...s.objects]) {
-    const machine=!o.type||o.type==='press'||departments[o.type]
-    if(layer==='power'?!gridLoad(o):!machine||o.removed) continue
-    const to=equipmentPoint(o)
-    const distance=p=>Math.abs(p[0]-to[0])+Math.abs(p[1]-to[1])
-    const source=points.length?points.reduce((a,b)=>distance(a)<=distance(b)?a:b):origin
-    connect(source,to)
+// Only ventilation has a routed network. Power and water equipment share a site-wide capacity.
+function servicePoints(s,layer,draft=false) {
+  const points=[]
+  const add=(o,label,warning=false)=>points.push({o,label,warning})
+  if(layer==='power') add(s.fittings[6],'+100 kW',s.incident?.kind==='Stromausfall')
+  if(layer==='drain') points.push({point:riverOutlet,label:'Fluss',warning:s.water.current.dirt>waterLimits(year(s)).dirt})
+  if(layer==='exhaust') {
+    const {sources,leaks,fans}=draft?exhaustMap(s):liveExhaust(s)
+    for(const o of sources) add(o,leaks.includes(o)?'Ohne Abzug':'Angeschlossen',leaks.includes(o))
+    for(const o of s.objects) {
+      if(o.type==='fan') add(o,fans.includes(o)?'Absaugung':'Anschluss fehlt',!fans.includes(o))
+      if(o.type==='stack'||o.type==='filter') add(o,buildables[o.type][0])
+    }
+    return points
   }
-  return links
+  for(const o of [...s.presses,...s.objects]) {
+    if(o.removed) continue
+    if(layer==='power') {
+      const demand=gridLoad(o)
+      if(demand) add(o,'−'+demand+' kW')
+      if(o.type==='transformer') add(o,'+100 kW')
+      if(o.type==='gen') add(o,'Notstrom')
+    } else if(layer==='water'&&o.type==='well') add(o,s.water.well?'+45 m³':'Ausgeschaltet',!s.water.well)
+    else if(layer==='drain'&&o.type==='treatment') add(o,'60 m³')
+    else if(!o.type||o.type==='press'||departments[o.type]) add(o,serviceLayers[layer])
+  }
+  return points
 }
 
 function servicePanel(s) {
   const layer=floorPlan.layer
   const buttons=Object.entries(serviceLayers).map(([k,label])=>planControl(k,label,false,k===layer)).join('')
-  return '<div class="plan-buttons networks">'+buttons+'</div>'+(layer?'<p>'+serviceSummary(s,layer)+'</p>':'')
+  const summary=layer&&serviceSummary(s,layer)
+  return '<div class="plan-buttons networks">'+buttons+'</div>'+(summary?'<p>'+summary+'</p>':'')
 }
-function serviceLines(s) {
-  const layer=floorPlan.layer
-  if(!layer) return
-  const color={power:'#ffd364',water:'#60edff',drain:'#c5fc77',flow:'#ffad72'}[layer]
+function serviceMarks(s,layer) {
+  const color={power:'#ffd364',water:'#60edff',drain:'#c5fc77',exhaust:'#64ffe4'}[layer]
+  for(const {o,point,label,warning} of servicePoints(s,layer,!!floorPlan)) {
+    const [x,y,z]=point||equipmentPoint(o)
+    const rim=warning?'#fa5d3d':color
+    if(o) tile(o.x,o.y,.08,o.w??2,o.d??2,null,rim,5)
+    if(floorPlan) continue
+    addMarker('utility:'+label,x,y,z+1,104,warning?4:1,null,count=>{
+      rect(-49,-12,98,24,warning?'#8f2922':'#123b4c',rim,2,6)
+      ctx.textAlign='center'
+      ctx.fillStyle='#fffbda'
+      ctx.font='bold 13px Trebuchet MS,sans-serif'
+      ctx.fillText((warning?'! ':'')+tr(label)+(count>1?' ×'+count:''),0,5,92)
+    })
+  }
+}
+function materialRoutes(s) {
+  const color='#ffad72'
   const draw=path=>{
     const points=path.map(([x,y])=>iso(x,y,.23))
     if(points.length<2) return
@@ -71,17 +105,13 @@ function serviceLines(s) {
       })
     }
   }
-  if(layer==='flow') {
-    const stops=[...cartStops(s),deliveryPoint(s)]
-    for(let i=1;i<stops.length;i++) {
-      const start=stops[i-1]
-      draw([start,...route(s,start,stops[i])].map(([x,y])=>[x+.5,y+.5]))
-    }
-    for(const [o,link] of queueMap(s).links) drawRackLink(s,o,link.queue)
-    for(const o of s.objects) if(o.type==='dock') draw([[o.x+.5,15.5],[o.x+.5,o.y+.5]])
-    return
+  const stops=[...cartStops(s),deliveryPoint(s)]
+  for(let i=1;i<stops.length;i++) {
+    const start=stops[i-1]
+    draw([start,...route(s,start,stops[i])].map(([x,y])=>[x+.5,y+.5]))
   }
-  for(const path of supplyLinks(s,layer)) draw(path)
+  for(const [o,link] of queueMap(s).links) drawRackLink(s,o,link.queue)
+  for(const o of s.objects) if(o.type==='dock') draw([[o.x+.5,15.5],[o.x+.5,o.y+.5]])
 }
 
 function transformer(o) {

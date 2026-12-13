@@ -492,7 +492,7 @@ function releaseBuilding(s,o) {
   s.revision++
 }
 
-function connectedFans(s,live=false) {
+function connectedVents(s,live=false) {
   const vents=s.objects.filter(o=>(!live||!(o.buildUntil>s.time))&&['stack','fan','duct'].includes(o.type))
   const queue=vents.filter(o=>o.type==='stack')
   const seen=new Set(queue)
@@ -502,7 +502,10 @@ function connectedFans(s,live=false) {
       queue.push(b)
     }
   }
-  return queue.filter(o=>o.type==='fan')
+  return seen
+}
+function connectedFans(s,live=false) {
+  return [...connectedVents(s,live)].filter(o=>o.type==='fan')
 }
 function ventilation(s) { return connectedFans(s).length }
 const fanReach=5

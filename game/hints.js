@@ -103,7 +103,7 @@ function windowHint(win,s) {
   const variant=id==='object'?selected?.type:id==='overlays'?overlay:id==='audit'?waitingFor?.authority:
     id==='visit'?s.visit?.stage:id==='plant'&&plantAt(s,siteIndex)?.owned?'owned':null
   const key='panel:'+id+(variant?':'+variant:'')
-  const text=id==='overlays'&&overlay!=='Keine'?actionHelp('overlay',overlay):panelAdvice(id,s)
+  const text=id==='overlays'&&overlay!=='Keine'?actionHelp('overlay',overlay.split('+')[0]):panelAdvice(id,s)
   return {key,host:win,text,who:['crew','hire','worker','shift'].includes(id)?3:0}
 }
 
@@ -263,7 +263,7 @@ function placeByPanel(note,host,anchor) {
   const area=modal?{top:0,bottom:innerHeight}:$('main').getBoundingClientRect()
   const box=host.getBoundingClientRect(),gap=note===coach?18:9
   const x=anchor.left+anchor.width/2,y=anchor.top+anchor.height/2
-  const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#notifications,#planner,#catalogue,.zoom,#coach'
+  const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#layerMenu,#notifications,#planner,#catalogue,.zoom,#coach'
   const blocks=[]
   let west=box.left,east=box.right
   for(const el of (modal||document).querySelectorAll(obstacles)) {

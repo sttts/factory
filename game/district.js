@@ -73,11 +73,11 @@ function toolModal(button) {
 // Only an explicit navigation action (such as visiting a plant) keeps the new destination.
 function leaveTool(restore=true) {
   if(!toolView) return
-  const {before,layer,tracking,windows,button,key}=toolView
+  const {before,layer,tracking,windows,button}=toolView
   toolView.lit?.classList.remove('lit')
   toolView=restore?toolView.parent:null
   toolModal(toolView?.button)
-  if(restore||key!=='overlays') overlay=layer
+  overlay=layer
   if(restore) {
     panels.replaceChildren(...windows)
     Object.assign(camera,before)
@@ -94,6 +94,7 @@ function toolButton(key) {
   return $('#tools [data-tool="'+parent+'"]')
 }
 function openTool(key) {
+  if(key==='overlays') return toggleLayerMenu()
   if(toolGroups[key]) {
     if(!floorPlan) openTool('plan')
     if(floorPlan) showCategory(key)
@@ -121,7 +122,6 @@ function openTool(key) {
   toolModal(button)
   if(key==='plan') return initPlan()
 
-  if(key==='overlays') overlay=toolView.layer==='Keine'?suggestedView(state):toolView.layer
   openPanel(key)
   updateUI(true)
   const dialog=$('#win-'+key)
@@ -162,12 +162,14 @@ function installTools() {
     if(dialog) frameTool(dialog)
   })
   toolbar.innerHTML=toolList.map(([key,label])=>{
-    const attrs=key==='plan'?'id="planToggle" aria-controls="planner catalogue"':'aria-haspopup="dialog"'
+    const attrs=key==='plan'?'id="planToggle" aria-controls="planner catalogue"':
+      key==='overlays'?'aria-controls="layerMenu"':'aria-haspopup="dialog"'
     return '<button type="button" data-tool="'+key+'" '+attrs+' aria-label="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>'
   }).join('')
 
   // A live bid has a separate focusable target. The map button always opens the surroundings.
   toolbar.insertAdjacentHTML('beforeend','<button id="auctionShortcut" data-panel="land" aria-label="Bauland" hidden>⚑</button>')
+  installLayerMenu()
   toolbar.onclick=e=>{
     if(e.target.closest('#auctionShortcut')) {
       e.stopPropagation()
@@ -177,6 +179,7 @@ function installTools() {
     }
     const key=e.target.closest('button')?.dataset.tool
     if(!key) return
+    if(key==='overlays') return toggleLayerMenu()
     if(floorPlan) return switchPlannerTool(key)
     openTool(key)
   }
@@ -192,13 +195,16 @@ function updateTools() {
   const key=floorPlan?'plan':toolView?.button.dataset.tool
   const current=toolButton(key)
   const bid=$('#auctionShortcut')
+  updateLayerMenu()
   const auction=state.network.auction
-  if(bid.hidden!==!auction) bid.hidden=!auction
+  const hidden=!auction
+  if(bid.hidden!==hidden) bid.hidden=hidden
   if(!bid.hidden) {
     const title=tr('Auktion fortsetzen')+' · '+addresses[auction.id].town
     if(bid.getAttribute('aria-label')!==title) bid.setAttribute('aria-label',title)
   }
   for(const b of document.querySelectorAll('#tools [data-tool]')) {
+    if(b.dataset.tool==='overlays') continue
     b.classList.toggle('active',b===current)
     const expanded=String(b.dataset.tool==='plan'?!!floorPlan:b===toolView?.button&&!building)
     if(b.getAttribute('aria-expanded')!==expanded) b.setAttribute('aria-expanded',expanded)
@@ -240,12 +246,6 @@ function pointedParcel(id) {
   return id?.startsWith('parcel:')?Number(id.slice(7)):plotAt(...tileUnderPointer())
 }
 
-// Preview a layer without changing the saved layer, the findings or the camera.
-function visibleLayer() {
-  const view=toolView
-  return view?.key==='overlays'&&!building&&mapModes.includes(view.hover)?view.hover:overlay
-}
-
 // The original machines and storeroom predate the build catalogue.
 function paletteType(o) {
   return o.type==='shed'?'store':o.type||'press'
@@ -261,7 +261,6 @@ function mapTarget(view,hit) {
     const o=blueprintPick()
     return o&&buildables[paletteType(o)]?o:null
   }
-  if(view.key==='overlays') return overlay==='Wartung'&&id?.startsWith('press')?id:null
   if(view.key==='fleet') {
     if(hit?.trip) return 'trip:'+state.network.trips.indexOf(hit.trip)
     const [x,y]=unproject(...screenToMap(pointer.x,pointer.y))

@@ -83,14 +83,14 @@ function wallCrossings(s,path) {
   return path.slice(1).filter((o,i)=>hallTile(s,o.x,o.y)!==hallTile(s,path[i].x,path[i].y))
 }
 function joint(o,h=2.06) {return iso(o.x+.5,o.y+.5,h)}
-function drawConnection(s,path,draft) {
+function drawConnection(s,path,draft,connected=true) {
   const points=path.map(o=>joint(o))
   pipe(points.flat(),5)
-  if(draft||visibleLayer()==='Abluft') {
+  if(draft||visibleLayer()==='exhaust') {
     ctx.save()
     ctx.setLineDash([6,7])
-    ctx.lineDashOffset=-motionTime(s)*19
-    line(points.flat(),'#64ffe4',3)
+    if(connected&&!reduceEffects) ctx.lineDashOffset=-motionTime(s)*19
+    line(points.flat(),connected?'#64ffe4':'#ff623f',3)
     ctx.restore()
   }
   for(const o of wallCrossings(s,path)) {
@@ -136,6 +136,7 @@ function installedPipes(s) {
   const parts=s.objects.filter(o=>['fan','stack','duct'].includes(o.type))
   const grid=new Map(parts.map(o=>[cell(o.x,o.y),o]))
   const {serving}=exhaustMap(s,climateSources(s))
+  const connected=visibleLayer()==='exhaust'?connectedVents(s,!floorPlan):null
   for(const o of parts) {
     const progress=assemblyProgress(s,o)
     if(o.type==='fan'&&progress>.83) {
@@ -147,7 +148,7 @@ function installedPipes(s) {
       const next=grid.get(cell(o.x+a,o.y+b))
       if(!next||!(o.raised||next.raised||o.type==='fan'||next.type==='fan')) continue
       const length=Math.min(1,1.35*Math.min(progress,assemblyProgress(s,next)))
-      if(length===1) drawConnection(s,[o,next],false)
+      if(length===1) drawConnection(s,[o,next],false,!connected||connected.has(o)&&connected.has(next))
       else {
         const [u,v]=joint(o),[x,y]=joint(next)
         ctx.save()

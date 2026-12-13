@@ -11,6 +11,7 @@ function buttonHelp(btn) {
   const {panel,tool,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(btn.closest('#layerMenu')) return layerHelp(btn)
   if(command==='remedy') return remedyHelp(action)
   if(command==='problem') return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
   if(command==='problemList'||tool==='constraints'||btn.dataset.deal==='production') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')

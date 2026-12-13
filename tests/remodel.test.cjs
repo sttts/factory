@@ -168,8 +168,8 @@ test('utilities track installed machines, capacity and the actual river outlet',
     const fee=costOfEnergy(s)-base
     installBuilding(s,footprint('transformer',1,12,0),[1,12,1])
     const after=gridBalance(s)
-    const water=supplyLinks(s,'water'),drain=supplyLinks(s,'drain')
-    ;[before.demand,before.capacity,fee,after.capacity,after.peak,water.length,drain[0].at(-1)[1]]
+    const water=servicePoints(s,'water'),drain=servicePoints(s,'drain')
+    ;[before.demand,before.capacity,fee,after.capacity,after.peak,water.length,drain[0].point[1]]
   `)
   assert.deepEqual([...results],[120,100,4,200,0,5,24.53])
 })

@@ -219,6 +219,7 @@ function drawBlueprint(s) {
       line([...iso(x+Math.max(0,i-d),y+Math.min(i,d)),...iso(x+Math.min(i,w),y+Math.max(0,i-w))],'#bfebee36',2)
     }
   }
+  if(visibleLayer()!=='Keine') floorMarkings(s)
   for(const {before:o} of [...q.sales,...q.moves]) {
     tile(o.x,o.y,.04,o.w||2,o.d||2,'#ee765fa8','#aa3428',2)
     ctx.setLineDash([6,4])
@@ -240,7 +241,7 @@ function drawBlueprint(s) {
   }
   if(!building&&toolView) drawToolPreview(s,toolView)
   installedPipes(s)
-  serviceLines(s)
+  if(visibleLayer()==='flow') materialRoutes(s)
   for(const o of new Set([selection,hover,target])) if(o) {
     const remove=floorPlan.mode==='remove',selected=o===selection||o===target
     wireBox(o,remove?'#ff855f':selected?'#ffe276':'#b0faff',true)

@@ -115,18 +115,24 @@ function toolHighlights(shade,s,mode) {
   } else if(mode==='Wartung') {
     highlight(/^(press|table)/,toolGroups.machines)
   } else if(mode==='Verkehr') {
-    highlight(/^(cart|door|order)/,toolGroups.ways)
+    highlight(/^(cart|door|order|fleet)/,toolGroups.ways)
+    area(4,9,10,5)
+    area(-32,14.7,148,4)
     for(const [x,y] of cartTrail) area(x,y)
     for(const y of s.doors) area(4,y,3,1)
-    for(const w of s.workers) if(w.agent?.wait) area(w.agent.x,w.agent.y)
+    area(0,0,13,10)
   } else if(mode==='cargo') {
     highlight(/^(storage|cart|order|table)/,toolGroups.cargo)
     for(const [x,y] of queueMap(s).queues[paceSetter(s)].sites||[]) area(x,y)
   } else if(mode==='Gefahren') {
     area(4,9,8,3)
     highlight(/^order$/,toolGroups.safe)
+  } else if(utilityModes.includes(mode)) {
+    highlight(/^(press|water)/,[...toolGroups.machines,'transformer','gen','fan','stack','duct','well','treatment','filter'])
+    if(mode==='drain') spotlight(shade,...iso(...riverOutlet),90,74)
   } else {
     area(0,0,13,10)
+    if(layerEnabled('Gefahren',mode)) area(4,9,8,3)
     for(const o of s.objects) if(o.type==='hall') area(o.x,o.y)
     highlight(/^press/,['fan','duct','stack','filter',...toolGroups.machines])
   }

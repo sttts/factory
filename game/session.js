@@ -58,6 +58,7 @@ function enterGame(next,session,tempo) {
   updateCompanyTitle()
   clearPlanTool()
   const view=session??startingView
+  closeLayerMenu()
   overlay=view.overlay
   staffPage=0
   fingers.clear()
