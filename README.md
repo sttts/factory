@@ -163,6 +163,8 @@ Saves live in the browser profile. A different device, web address or private wi
 
 The [save format](game/save.js) uses JSON with `format: "factory"` and a separate integer `version`. Existing games open directly on the first update. The [browser session](game/session.js) stays in `factory-resume`, the monthly snapshot in `factory-autosave` and the manual backup in `factory-manual`. Each new company gets unique storage keys. Factory saves every five seconds and on exit. Saves without timestamps show “Older save” until the next write. On the first launch after upgrading from `factory-1`, Factory opens the most advanced old save on pause and preserves the original slot. Automatic saves cannot overwrite invalid sessions or sessions from a newer format. The recovery window lists available backups.
 
+Version 5 repairs the earlier bug where changing products turned sawmill equipment into presses. It uses the founding industry, keeps wear, inventory and real purchases, and supplies temporary tools for old signed orders where necessary. Later orders need the appropriate equipment. You can resume directly in the browser.
+
 Before making an incompatible change, keep a save from the previous release as a test fixture. Increment the version, add the next migration and run the [migration tests](tests/save.test.cjs) against every earlier version. Keep product, research and plant IDs stable. Artwork and text changes alone need no format bump.
 
 ## Find a bottleneck
@@ -284,11 +286,20 @@ The board reviews performance quarterly. Profits add 15 confidence points. Losse
 
 ## Research and component production
 
-**Research** covers 62 products and ten technical improvements. The [main tree](art/03-spiel/forschungsbaum.png) shows 18 foundations. The buttons above it open additional product branches and the rail connection. Yellow cards show available projects and green cards show completed ones. **Plastics** requires both **Color printing** and **Bending & joining**. Lab staff shorten development time. Roller conveyors, lifting equipment and route planning can pay off even without a new product.
+**Research** puts 62 products and ten process improvements in one searchable list. Hover over a project or focus it with the keyboard for a preview. Tap to see the same details on a phone. Choose a distant goal, such as a car, to keep the missing steps, cost and timing together after a reload. The arrows also lead forward to buyers, upgrades and later projects. Compare starting early, waiting for launch and waiting for free public knowledge. A process preview uses the current plant, so a faster machine may leave a slow loading bay as the limiting step.
+
+**Plastics** requires both **Color printing** and **Bending & joining**. Lab staff shorten development time. Roller conveyors, lifting equipment and route planning can pay off even without a new product.
 
 Click a machine and follow its research path under **Upgrades & research**. On the base press, **Toolmaking** leads to the spare parts store. The lab lists missing steps with the earliest start year, price and duration. **Research** pays for the next step. Once research is complete, place the store directly from the machine window. Once built, it cuts new maintenance jobs from 24 to 14 seconds at normal speed.
 
-For toolboxes, build a stamping shop and a welding shop under **Machines**. Leave an operating tile free for each department and hire extra staff. The stamping shop produces casings and the welding shop turns them into frames. **Orders → Components** shows stocks. Stars mark parts needed now. Purchasing automatically pays a supplier for missing parts. Turn off outside purchases to rely on your own components. You’ll still need basic material from the market.
+### Switching from timber to wardrobes
+
+1. Open a wardrobe offer. Check what is missing, how much the first batch needs in cash and when the shipment could leave. Open the cost breakdown to see the difference between paying for a bench once and paying for labour and material on each batch.
+2. Select **Plan production**. Move the proposed furniture bench if needed. Keep space beside it for two people and the cart. The drawing is editable until you confirm construction. Signing a contract and paying for building work are separate decisions.
+3. Watch the fitters finish the bench. Your gang saw, edging saw and bundling station keep their locations and condition. They can return to timber when the next lot starts. A compatible change on the same bench takes setup time. Another identical batch needs no change.
+4. For chairs, use your own prepared timber or buy it. Both cover the same requirement. A wardrobe also needs its distinct materials. Check **Orders → Components** before turning off outside purchases.
+
+The same principle applies to toolboxes. Final shaping and joining need a suitable line. A stamping shop and a welding shop let you supply more of its parts locally. A ship needs both a yard and a dock, and a rail vehicle needs a rail connection. Large shipments take additional time to clear their exit before the invoice appears.
 
 **Research or wait?** Five years after market launch, a technology becomes standard at no charge. This includes products, intermediate steps and processes such as just-in-time production. You still buy the machinery and buildings. The tree and market show both dates. You can commission research only if it’s expected to finish before the free release.
 
