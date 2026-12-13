@@ -49,6 +49,7 @@ function meetMayor(s,action) {
   const offer=civicActions[action]
   mayor.met=s.month
   mayor.action=action
+  if(action==='donate') rememberContribution(s,action)
   delete mayor.fine
   const place=action==='shelter'?'Tierheim':'Rathaus'
   book(s,-offer.cost,offer.name+' · '+place,'capital',action==='shelter'?shelterDoor:townDesk)
@@ -137,10 +138,17 @@ function answerAppeal(s,opened,choice) {
     book(s,-amount,'Rathaus · '+cause.title,'capital',townDesk)
     changeFavor(s,appealFavor)
     if(a.kind!=='election') changeReputation(s,appealReputation)
+    rememberContribution(s,a.kind)
     m.refusals=0
     a.answer=amount
   }
   return true
+}
+
+// Private gifts never appear in the public record. The latest payment per cause is enough.
+function rememberContribution(s,kind,month=s.month) {
+  const record=s.mayor.giving??={}
+  record[kind]=month
 }
 
 function appealMonth(s) {
@@ -224,6 +232,12 @@ function validateMayor(s,fail) {
   if(m.refusals!==undefined&&(!Number.isInteger(m.refusals)||m.refusals<0||m.refusals>3)) fail()
   for(const key of ['pondUntil','schoolUntil','roadUntil']) {
     if(m[key]!==undefined&&(!Number.isSafeInteger(m[key])||m[key]<0||m[key]>s.month+12)) fail()
+  }
+  if(m.giving!==undefined) {
+    if(!m.giving||typeof m.giving!=='object'||Array.isArray(m.giving)) fail()
+    for(const [kind,month] of Object.entries(m.giving)) {
+      if(kind!=='donate'&&!Object.hasOwn(townCauses,kind)||!date(month)||month<0) fail()
+    }
   }
   const a=m.appeal
   if(a===undefined) return

@@ -12,9 +12,91 @@ const turnDistance=3.65
 const crossroads={x:17.5,y:16.72,w:2.52,d:2.88}
 
 // Each direction gets five seconds of green, one of amber and two for clearing the junction.
+function signalPhase(seconds,vertical) {
+  return (seconds+1+(vertical?8:0))%16
+}
 function signalAt(seconds,vertical) {
-  const phase=(seconds+1+(vertical?8:0))%16
+  const phase=signalPhase(seconds,vertical)
   return phase<5?'green':phase<6?'amber':'red'
+}
+
+// Foot traffic uses the north pavement and the west pavement. Keep the two
+// directions apart, even when both groups leave a kerb together.
+const footways=[
+  {fixed:14.82,from:15.36,to:19.58},
+  {fixed:15.81,from:14.34,to:18.94}
+]
+const footSpeed=1.48,footSpacing=21,walkerLimit=160
+const walkingLanes=[0,1,2,3].map(i=>{
+  const vertical=!!(i%2),dir=i<2?1:-1
+  const {fixed,from,to}=footways[i%2]
+  return {vertical,dir,fixed:fixed+dir*(vertical?-.17:.17),start:dir>0?from:to,end:dir>0?to:from}
+})
+
+// Close the walking signal early enough for the last starter to reach the opposite kerb.
+function walkSignal(seconds,vertical) {
+  return signalPhase(seconds,vertical)<3.5
+}
+
+function footPosition(w) {
+  const {vertical,fixed}=walkingLanes[w.lane]
+  return vertical?[fixed,w.p]:[w.p,fixed]
+}
+
+// Seed the pavement independently of the economy. Leave the crossings empty on an old save.
+function initialWalkers(seconds) {
+  const walkers=[]
+  for(const [lane,{dir,start,end}] of walkingLanes.entries()) {
+    const offset=seconds*footSpeed+[12.5,9.7,-8,-4.8][lane]
+    for(let i=Math.ceil((offset-streetLimit)/footSpacing);i<=(offset+streetLimit)/footSpacing;i++) {
+      const p=dir*(offset-footSpacing*i)
+      if(dir*(p-end)>=0||dir*(p-start)<=0) walkers.push({lane,p,serial:i,waiting:false})
+    }
+  }
+  return walkers
+}
+
+function advanceWalkers(road,bodies,dt) {
+  const walkers=road.walkers??=initialWalkers(road.seconds-dt)
+  const tail=[]
+
+  // Only manoeuvring traffic can reach a pavement outside the crossing.
+  const drives=bodies.filter(b=>!b.turn&&(Math.abs(b.y-footways[0].fixed)<b.d+.34||
+    Math.abs(b.x-footways[1].fixed)<b.w+.34))
+  for(let i=0;i<walkers.length;i++) {
+    const w=walkers[i],{dir,vertical,start,end,fixed}=walkingLanes[w.lane]
+    const leader=tail[w.lane]
+    tail[w.lane]=w
+    const toKerb=dir*(start-w.p)
+    let step=Math.min(footSpeed*dt,leader?dir*(leader.p-w.p)-.82:Infinity)
+
+    // Let traffic already on the stripes clear before admitting another group.
+    if(toKerb>=0&&toKerb<step) {
+      const mid=(start+end)/2
+      const strip=roadBody(vertical?fixed:mid,vertical?mid:fixed,vertical,Math.abs(end-start)-.65,.42)
+      if(!walkSignal(road.seconds,vertical)||bodies.some(b=>!b.turn&&roadOverlap(strip,b))) step=toKerb
+    }
+
+    // Wait back from loading bays when a truck is manoeuvring across the pavement.
+    if(Math.abs(w.p)<=gateReach[+vertical]&&(toKerb>1||dir*(w.p-end)>1)) {
+      for(const b of drives) {
+        if(Math.abs((vertical?b.x:b.y)-fixed)>(vertical?b.w:b.d)+.16) continue
+        const gap=dir*((vertical?b.y:b.x)-w.p)-(vertical?b.d:b.w)-.32
+        if(gap>=-1e-8&&gap<step) step=Math.max(0,gap)
+      }
+    }
+    w.waiting=step<=1e-8
+    if(!w.waiting) w.p=step===toKerb?start:w.p+dir*step
+    if(dir*w.p>streetLimit) walkers.splice(i--,1)
+  }
+
+  // The next pedestrian enters beyond the camera, with a different story.
+  for(const [lane,w] of tail.entries()) {
+    if(walkers.length>=walkerLimit) break
+    if(!w) continue
+    const {dir}=walkingLanes[lane]
+    if(dir*w.p>=footSpacing-streetLimit) walkers.push({lane,p:w.p-footSpacing*dir,serial:w.serial+1,waiting:false})
+  }
 }
 
 // Half-extents follow the long axis. Keep the clearance between lanes smaller than the lane divider.
@@ -143,11 +225,16 @@ function sportsBay(s,id,index,capital) {
   return {x:x+offset,y:13.23}
 }
 
+function passengerNumber(car,seconds) {
+  const {speed,spacing}=streetLanes[car.lane]
+  return Math.floor((seconds*speed+streetLimit-car.p)/spacing)
+}
+
 // Pin the artwork at entry so a car waiting at a red light cannot change model at midnight.
 function streetCar(lane,p,seconds,month) {
-  const {speed,spacing}=streetLanes[lane]
-  const car={lane,p,speed}
-  const sequence=Math.floor((seconds*speed+streetLimit-p)/spacing)
+  const car={lane,p,speed:streetLanes[lane].speed}
+  const sequence=passengerNumber(car,seconds)
+  car.passenger=sequence
   if(lane!==2) car.model=streetModel(month,sequence+lane*2)
   else if(month>=scooterDebut&&sequence%3===0) car.scooter=1+sequence%2
   return car
@@ -168,7 +255,7 @@ function initialTraffic(seconds,modern,others=[],month=0) {
       others.push(body)
     }
   }
-  return {seconds,cars}
+  return {seconds,cars,walkers:initialWalkers(seconds)}
 }
 
 function sameGate(body,other) {
@@ -332,6 +419,7 @@ function moveStreetCars(traffic,bodies,dt,modern,month) {
   let next=bodies.length
   for(let i=cars.length-1;i>=0;i--) {
     const car=cars[i],route=streetLanes[car.lane],leader=leaders[car.lane]
+    car.passenger??=passengerNumber(car,seconds-dt)
     const body=nearDriveways(car)?bodies[--next]:null
     leaders[car.lane]=car
     const separation=leader?(streetLength(car,modern)+streetLength(leader,modern))/2:0
@@ -365,6 +453,7 @@ function advanceRoads(s,dt) {
   const traffic=n.traffic??=initialTraffic(seconds-dt,modern,bodies.slice(),s.month)
   traffic.seconds=seconds
   moveStreetCars(traffic,bodies,dt,modern,s.month)
+  advanceWalkers(traffic,bodies,dt)
   if(!n.trips.length&&!n.meeting) return
 
   // Earliest dispatch gets the first free slot. Later drivers see its new position in the same tick.

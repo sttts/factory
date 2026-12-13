@@ -85,6 +85,11 @@ function decodeSave(text) {
   restoreStations(data.state)
   adoptStandards(data.state)
 
+  // Before public records, only the last audience and an open collection carried evidence of a gift.
+  const m=data.state.mayor
+  if(m?.action==='donate') rememberContribution(data.state,'donate',m.met)
+  if(m?.appeal?.answer>0&&m.giving?.[m.appeal.kind]===undefined) rememberContribution(data.state,m.appeal.kind,m.appeal.opened)
+
   // Restore paid work before a paused neighbour can be inspected or acquired.
   for(const p of data.state.network.plants) {
     if(sites[p.id].product!==undefined&&p.started&&!p.shop) plantShop(p)
@@ -282,7 +287,15 @@ function validateDistrict(s,fail) {
   if(n.traffic!==undefined) {
     const road=n.traffic
     if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>256) fail()
+    if(road.walkers!==undefined) {
+      if(!Array.isArray(road.walkers)||road.walkers.length>walkerLimit) fail()
+      for(const w of road.walkers) {
+        if(!w||!natural(w.lane)||!walkingLanes[w.lane]||!Number.isSafeInteger(w.serial)||
+          !Number.isFinite(w.p)||Math.abs(w.p)>streetLimit||typeof w.waiting!=='boolean') fail()
+      }
+    }
     for(const car of road.cars) {
+      if(car?.passenger!==undefined&&!Number.isSafeInteger(car.passenger)) fail()
       if(!car||!natural(car.lane)||!streetLanes[car.lane]||!Number.isFinite(car.p)||Math.abs(car.p)>streetLimit||
          !Number.isFinite(car.speed)||car.speed<0||car.speed>streetLanes[car.lane].speed) fail()
 
@@ -297,6 +310,7 @@ function validateDistrict(s,fail) {
       if(hold!==undefined&&(!hold||!Number.isFinite(hold.event)||!Number.isFinite(hold.delay)||hold.delay<0)) fail()
     }
   }
+  if(s.streetPoll!==undefined) validateStreetPoll(s,fail)
   if(!n.upgrades.every(i=>natural(i)&&techProduct(i)===null&&techniques[i])) fail()
   if(!s.parcels.every(i=>natural(i)&&plots[i])||s.plots!==s.parcels.length||new Set(s.parcels).size!==s.plots) fail()
   for(const [key,qty] of Object.entries(n.parts)) {
