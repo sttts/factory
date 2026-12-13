@@ -77,7 +77,8 @@ def check_traffic(page):
                 state.time=time/secondsPerDay
                 state.month=savedMonth=month
                 const [u,v]=iso(x,y)
-                Object.assign(camera,{u,v:v-(x===0?84:144),zoom:2})
+                // On the eastern road sample the bonnet, clear of the paint works' rooftop sign.
+                Object.assign(camera,{u:x===0?u:u-25,v:v-(x===0?84:145),zoom:2})
                 const b=world.getBoundingClientRect()
                 return {x:Math.round(b.left+b.width/2)-5,y:Math.round(b.top+b.height/2)-5,width:10,height:10}
             }""",[x,y,time,month])
@@ -146,7 +147,7 @@ def run(engine):
         page.locator('#win-press0').wait_for()
         act('service')
         assert page.evaluate('state.presses[0].service===6 && state.money===188')
-        assert page.locator('#win-press0 .title svg').is_visible()
+        assert page.locator('#win-press0 .title > svg').is_visible()
         page.locator('[data-tool=hall]').click()
         shot('-ui')
         page.locator('[data-choice=door]').click()
@@ -286,8 +287,14 @@ def run(engine):
         }""")
         shot('-fire')
 
-        # As in the load action, refresh the alarm buttons before the help panel reads them.
-        page.evaluate("restore(readSlot('manual'));updateUI(true)")
+        # Recall can run between loading and the first repaint. The old alarm must not be replayed.
+        page.evaluate("""() => {
+            const topic='event:'+state.incident.kind
+            if(!replayEvent(state,topic)) throw Error('Missing emergency advice')
+            restore(readSlot('manual'))
+            if(replayEvent(state,topic)) throw Error('Stale emergency advice after loading')
+            updateUI(true)
+        }""")
         assert page.evaluate("state.month===0&&!state.incident&&!document.querySelector('.alarm[data-event=incident]')")
         # Render the whole catalogue and check every management panel for exceptions.
         page.evaluate("""() => {
