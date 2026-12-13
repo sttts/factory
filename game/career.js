@@ -189,12 +189,10 @@ function restoreCareer(s,fail) {
 
   // Older saves have no pin. Ignore an unknown preference without losing the company.
   recordEarlierFirsts(s)
-  const evidence=researchEvidence(s)
-  if(evidence!=null) s.firstResearch=evidence
   const key=s.ambition,at=s.ambitionAt
   if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
      key==='lead'&&(!natural(at)||!products[at])||key==='series'&&s.runNotes?.paid||
-     lineGoalMet(s,key)||key==='invention'&&evidence!==undefined||
+     lineGoalMet(s,key)||key==='invention'&&s.firstResearch!=null||
      ['regular','profit','brand','automatic','stake'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
   if(key!=='estate'&&key!=='lead') delete s.ambitionAt
 }
@@ -202,6 +200,8 @@ function restoreCareer(s,fail) {
 // A checkpoint and its resumed copy need the same undated certificates, including for
 // pre-shareholding works. Put them last so later additions preserve byte-stable snapshots.
 function recordEarlierFirsts(s) {
+  const evidence=researchEvidence(s)
+  if(evidence!=null) s.firstResearch=evidence
   const prior=new Set(Array.isArray(s.earlierFirsts)?s.earlierFirsts:[])
   if(Object.values(s.network.clients).some(c=>c.orders>=2||c.contract)) prior.add('regular')
   if(s.history?.some(m=>Math.round(m.profit*100)>0)) prior.add('profit')
