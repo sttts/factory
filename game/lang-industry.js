@@ -33,6 +33,10 @@ Schätzung pro Satz bei 22 Stück je Kraft und Monat. Bereits vorhandene Maschin
 `)
 
 registerLocale(`
+Hallengrundriss|Factory layout|Plan de l’atelier|Pianta della fabbrica|Plano de la fábrica|工場の配置|厂房布局
+Reihenbau|In line|En rangée|In linea|En fila|直列配置|直线式
+Eckbüro|Corner office|Bureau d’angle|Ufficio d’angolo|Oficina en esquina|角の事務室|转角办公室
+Winkelbau|L-shaped|En L|A elle|En L|L字配置|L 形布局
 Abkantbank|Folding brake|Plieuse|Piegatrice|Plegadora|曲げ機|折弯机
 Nietbank|Riveting bench|Riveteuse|Rivettatrice|Remachadora|リベットかしめ機|铆接台
 Kastenschalen|Box shells|Coques de caisse|Gusci delle cassette|Carcasas de caja|箱本体|箱壳

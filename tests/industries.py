@@ -18,7 +18,7 @@ shops = {
 }
 
 
-def play(browser, branch):
+def play(browser, branch, layout):
     product, material, quantity, first, second = shops[branch]
     page = browser.new_page(locale='de-DE', viewport={'width': 1280, 'height': 800})
     page.set_default_timeout(6000)
@@ -27,7 +27,12 @@ def play(browser, branch):
     js = page.evaluate
     page.goto(url, timeout=30000)
     page.locator('#newCompany').click()
+    assert page.locator('#hallLayouts canvas').count() == 3, errors[:2]
+    page.locator(f'#hallLayouts input[value="{layout}"]').check()
     page.locator(f'#industries input[value="{branch}"]').check()
+    assert page.locator('#hallLayouts input:checked').input_value() == str(layout)
+    if '--capture' in sys.argv and branch == 9:
+        page.screenshot(path=Path(gettempdir()) / f'factory-plans-{layout}.png')
     preview = page.locator('#firstOrder').inner_text()
     assert product in preview and material in preview, preview
     if branch:
@@ -36,6 +41,7 @@ def play(browser, branch):
     js("setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
     assert js('[state.product, state.job.qty, state.purchase.product]') == [branch, quantity, branch]
     assert js('state.presses.map(p=>p.name)') == [first, second]
+    assert js('deliveryPoint(state)') == [[7, 6], [6, 5], [6, 6]][layout]
     assert not errors, errors[:2]
 
     # Take the guide's extra door, then stop automatic repeat orders so we can inspect the first invoice.
@@ -57,12 +63,12 @@ def play(browser, branch):
         updateUI(true)
         render(s)
     }""")
-    snapshot = '[state.time,state.stock[state.product],state.presses.map(p=>[p.name,p.made,p.buffer])]'
+    snapshot = '[state.time,state.stock[state.product],state.presses.map(p=>[p.name,p.made,p.buffer,p.x,p.y]),state.fittings]'
     before = js(snapshot)
     assert all(p[2] > 0 for p in before[2]), before
     if '--capture' in sys.argv:
         page.mouse.move(2, 2)
-        page.screenshot(path=Path(gettempdir()) / f'factory-start-{branch}.png')
+        page.screenshot(path=Path(gettempdir()) / f'factory-start-{branch}-{layout}.png')
     assert js("saveLocal('resume')")
     page.reload(timeout=30000)
     assert js(snapshot) == before
@@ -128,11 +134,12 @@ def play(browser, branch):
     assert sale[:4] == [False, quantity+24, next_product, 24] and sale[4] > 0, sale
     assert not errors, errors[:2]
     follow_up = js('products[state.product].name')
-    print(f'{product}: {quantity} sold, {income} M paid, bonus confirmed, 24 × {follow_up} sold', flush=True)
+    print(f'{layout} {product}: {quantity} sold, {income} M paid, bonus confirmed, 24 × {follow_up} sold', flush=True)
     page.close()
 
 
 with sync_playwright() as pw:
     with pw.chromium.launch() as browser:
-        for branch in shops:
-            play(browser, branch)
+        for layout in range(3):
+            for branch in shops:
+                play(browser, branch, layout)

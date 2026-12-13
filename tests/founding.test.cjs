@@ -87,3 +87,22 @@ test('old sawmills retain shipped pairs, finished pairs and unpaired blanks exac
   `)
   assert.deepEqual([...result],['Besäumsäge',10,8,2,2,6])
 })
+
+test('all founding plans have walkable loading and operator positions and the same paid equipment',()=>{
+  const results=model(`
+    foundingLayouts.map((layout,index)=>Object.keys(startingIndustries).map(Number).map(id=>{
+      const s=startShift(null,id)
+      const value=s.assetValue
+      arrangeWorkshop(s,index)
+      const m=mapOf(s),field=flow(m,cell(...home))
+      const spots=[...stationPoints(s),...cartStops(s),deliveryPoint(s),officeExit(s),cartonPoint(s)]
+      if(spots.some(a=>!m.costs[cell(...a)]||field[cell(...a)]===65535)) throw Error('Zugang '+layout.name+'/'+id)
+      if(s.fittings.slice(0,5).some(o=>fittingsIssue(s,o))) throw Error('Einrichtung '+layout.name)
+      if(s.presses.some(p=>buildingIssue(s,footprint('press',p.x,p.y,0),p))) throw Error('Maschine '+layout.name)
+      if(s.money!==200||s.ledger.length||s.assetValue!==value||s.remodel||s.nextWork) throw Error('Kosten '+layout.name)
+      const copy=deserialize(serialize(s))
+      return deliveryPoint(copy).join(',')
+    }).join(' '))
+  `)
+  assert.deepEqual([...results],['7,6 7,6 7,6 7,6','6,5 6,5 6,5 6,5','6,6 6,6 6,6 6,6'])
+})

@@ -334,12 +334,7 @@ function applyRemodel(s,d,q,site=true) {
     job(o,from)
     book(s,-fee,'Umbau','expense',equipmentPoint(o))
   }
-  for(const [i,p] of s.presses.entries()) {
-    const a=q.access[i]
-    if(a[0]===stations[i][0]&&a[1]===stations[i][1]&&p.x===1&&p.y===3+3*i) delete p.access
-    else p.access=a
-  }
-  for(const [i,points] of q.furnitureAccess.entries()) if(points) Object.assign(s.fittings[i],points)
+  assignWorkplaces(s,q)
   if(q.moves.some(m=>m.before.fixture!==undefined||!m.before.type)||q.gaps.length||q.openings.length) s.remodeled=true
   s.cart.pickup=0
   let run=0,last
@@ -401,6 +396,44 @@ function validRemodel(s) {
   return Number.isFinite(site.start)&&site.start<=s.time&&Number.isFinite(site.until)&&site.until>site.start&&
     Array.isArray(site.jobs)&&site.jobs.length<=1700&&site.jobs.every(o=>point([o.x,o.y])&&
       (Object.hasOwn(buildables,o.type)||original.some(b=>b.type===o.type))&&[o.w,o.d].every(n=>Number.isInteger(n)&&n>=1&&n<=6))
+}
+
+// Founding plans use the same physical access and delivery points as later construction.
+function assignWorkplaces(s,q) {
+  for(const [i,p] of s.presses.entries()) {
+    const a=q.access[i]
+    if(a[0]===stations[i][0]&&a[1]===stations[i][1]&&p.x===1&&p.y===3+3*i) delete p.access
+    else p.access=a
+  }
+  for(const [i,points] of q.furnitureAccess.entries()) if(points) Object.assign(s.fittings[i],points)
+}
+
+// Every plan starts with the same equipment, one passage and the same working capital.
+// Fixture numbers refer to the permanent positions in originalFurniture, not their coordinates.
+const foundingLayouts=[
+  {name:'Reihenbau'},
+  {name:'Eckbüro',machine:[2,6],fixtures:[[0,9,0],[1,6,4],[2,9,5],[3,6,1]]},
+  {name:'Winkelbau',fixtures:[[0,9,3],[1,6,4,1],[2,6,7],[4,9,8]]}
+]
+function arrangeWorkshop(s,index) {
+  const layout=foundingLayouts[index]
+  if(!layout?.fixtures) return
+  const plan=newRemodel(s)
+  const d=plan.draft
+  if(layout.machine) {
+    const [x,y]=layout.machine
+    Object.assign(d.presses[1],{x,y,access:[x+2,y]})
+  }
+  for(const [i,x,y,rot=0] of layout.fixtures) {
+    d.fittings[i]=shiftPart(d.fittings[i],x,y,rot)
+  }
+  const q=reviewRemodel(plan)
+  if(q.issue) throw Error(layout.name+' · '+q.issue)
+  s.presses=d.presses
+  s.fittings=d.fittings
+  assignWorkplaces(s,q)
+  s.remodeled=true
+  s.revision++
 }
 
 // The original furniture predates the catalogue. Give it real footprints without charging old saves.
