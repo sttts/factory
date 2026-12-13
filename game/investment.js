@@ -14,18 +14,20 @@ function estimatedWage(s) {
 
 // Only incremental electricity and grid peaks count. An installed machine is sunk capital.
 function buildEstimate(s,added) {
-  const types=added.map(o=>o.type)
+  const types=added.filter(o=>!reliefTable(o)).map(o=>o.type)
   const missing=new Set()
   const available=type=>types.includes(type)||count(s,type)
   for(const type of types) {
     if(departments[type]) for(const part of machineChain(type)) if(!available(part)) missing.add(part)
-    if(type==='press'&&!types.includes('bench')&&!s.objects.some(o=>o.type==='bench'&&!o.lineId)) missing.add('bench')
+    if(type==='press'&&!types.includes('bench')&&!s.objects.some(looseTable)) missing.add('bench')
     if(type==='bench'&&!types.includes('press')&&!s.objects.some(o=>o.type==='press'&&!o.lineId)) missing.add('press')
   }
   const equipment=[...missing].map(type=>({type,cost:buildables[type][1]}))
   const machines=added.concat(equipment)
-  const cells=Math.max(machines.filter(o=>o.type==='press').length,machines.filter(o=>o.type==='bench').length)
-  const staff=machines.filter(o=>departments[o.type]).length+cells*lineJobs.length
+  const cells=Math.max(machines.filter(o=>o.type==='press').length,machines.filter(o=>o.type==='bench'&&!reliefTable(o)).length)
+  const extra=added.filter(reliefTable).length
+  const helpers=extra?Math.max(0,reservePackers(s).length-s.objects.filter(reliefTable).length):0
+  const staff=machines.filter(o=>departments[o.type]).length+cells*lineJobs.length+Math.max(0,extra-helpers)
   const support=equipment.reduce((n,o)=>n+o.cost,0)
   const energy=costOfEnergy({...s,objects:s.objects.concat(machines)})-costOfEnergy(s)
   return {staff,support,energy,equipment,wages:staff*estimatedWage(s)}

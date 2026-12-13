@@ -1,9 +1,42 @@
 'use strict'
 
+// Extra tables alongside the main packing station give up to two existing helpers their own workstations.
+function reliefTable(o) { return o.type==='bench'&&o.relief===true&&!o.lineId }
+function looseTable(o) { return o.type==='bench'&&!o.lineId&&!o.relief }
+function reservePackers(s) {
+  return s.workers.filter(w=>w.job==='Verpackung'&&w.post<0&&w.onDuty&&!w.lineId&&!w.department)
+}
+function reliefSpot(s,m,bench,reserved) {
+  if(!closeToTable(s,bench)) return
+  const access=flow(m,cell(...home))
+  return workSpots(m,bench,reserved).find(point=>access[cell(...point)]!==65535)
+}
+function assignReliefTables(s,m) {
+  delete m.relief
+  if(!s.objects.some(reliefTable)) return
+  const pool=reservePackers(s).slice(0,2)
+  const reserved=new Set(stationPoints(s).map(point=>cell(...point)))
+  for(const l of s.lines) for(const point of l.points) if(point) reserved.add(cell(...point))
+  for(const w of m.roster) if(w.department) reserved.add(cell(...w.department.spot))
+  m.relief=new Map()
+  for(const bench of s.objects) {
+    if(!pool.length) break
+    if(!reliefTable(bench)||bench.buildUntil>s.time) continue
+    const spot=reliefSpot(s,m,bench,reserved)
+    if(!spot) continue
+    const worker=pool.shift()
+    reserved.add(cell(...spot))
+    m.relief.set(worker.serial,{bench,worker,spot})
+  }
+}
+function reliefOperator(s,o) {
+  for(const item of mapOf(s).relief?.values()||[]) if(item.bench===o) return item
+}
+
 // A second production cell pairs one press and a bench. Its operators and runner are ordinary staff.
 const lineJobs=['Fertigung','Verpackung','Transport']
 function commission(s,press,partner) {
-  const desks=s.objects.filter(o=>o.type==='bench'&&!o.lineId)
+  const desks=s.objects.filter(looseTable)
   const dist=o=>Math.abs(o.x-press.x)+Math.abs(o.y-press.y)
   const table=partner&&desks.includes(partner)?partner:desks.sort((a,b)=>dist(a)-dist(b))[0]
   if (press?.type!=='press'||!table||press.lineId) return false
@@ -251,7 +284,8 @@ function handlePickups(s,dt) {
 function lineInfo(s,o) {
   const l=s.lines.find(l=>l.id===o.lineId)
   if(!l) {
-    if(o.type==='press') return button('Mit freiem Packtisch verbinden','commission',!s.objects.some(it=>it.type==='bench'&&!it.lineId))
+    if(o.type==='press') return button('Mit freiem Packtisch verbinden','commission',!s.objects.some(looseTable))
+    if(reliefTable(o)) return row('Packtisch',reliefOperator(s,o)?.worker.name||'Unbesetzt')
     return o.type==='bench'?paragraph('Ordne die zusätzliche Presse diesem Packtisch zu.'):''
   }
   const press=s.objects.find(it=>it.type==='press'&&it.lineId===l.id)
