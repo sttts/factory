@@ -9,7 +9,7 @@ function showCatalog(id) {
   openPanel('catalog')
 }
 function techLink(tech,label) {
-  return tech>railTech?button(label,'catalog:'+techProduct(tech)):button(label,'readTech:'+tech)
+  return button(label,'readTech:'+tech)
 }
 function industryAction(s,command,arg,win) {
   const id=+arg

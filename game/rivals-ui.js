@@ -102,14 +102,18 @@ function rivalPanel(s,p) {
   const children=groupLinks.length?row('Tochterwerke',group(...groupLinks.map(q=>button(siteFor(q).name,'visit:'+q.id)))):''
   const profile=directorProfile(p)
   const style=profile?.label?row('Verhandlungsstil',profile.label):''
-  const header=stop+contact+parent+children+rescuePanel(s,p)+style+insiderLink(s,p)+
+
+  // The sign is public. A rival's research ledger needs a tour or an insider.
+  const inside=canSeeWorks(s,p)||r.intelUntil>s.month
+  const product=siteFor(p).product
+  const lead=product==null?'':row('Produkt',button(products[product].name,'readTech:'+productTech(product)))
+  const header=stop+lead+contact+parent+children+rescuePanel(s,p)+style+insiderLink(s,p)+
     (r.insight>s.month?row('Verhandlungslimit · 1 %',dateAt(r.insight)):'')+
-    (r.study?.copied?row('Fremde Pläne',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
+    (inside&&r.study?.copied?row('Fremde Pläne',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
     (r.loan?row('Rückzahlung · '+dateAt(r.loan.due),mark(Math.ceil(r.loan.amount*1.08))):'')+
     group(button('<span>'+(diplomacyId===p.id?'▴':'▾')+'</span> Diplomatie','diplomacy'),row('Vertrauen',(r.trust||0)+' / 10'))
   if(diplomacyId!==p.id) return header
   const shared=rivalProduct(s,p),pact=activeAccord(s,p)
-  const inside=canSeeWorks(s,p)||r.intelUntil>s.month
   const blocked=!p.open||!!r.deal||r.trust< -3
   const gift=r.contact>s.month
   const deals=pact?row(pact.product===null?'Lieferpakt':'Preisabsprache · '+products[pact.product].name,dateAt(pact.until))+
@@ -122,7 +126,7 @@ function rivalPanel(s,p) {
     (shared!==null?paragraph('Preisabsprache ab Vertrauen 1 oder 10 % Anteil. Höhere Preise, weniger Nachfrage. Verrat und Geldstrafen drohen.'):'')
   return header+'<div class="siteLine rival-file">'+paragraph(profile.bio)+
     (inside?row('Kasse',mark(r.cash??Math.round(siteFor(p).base*.19)))+row('Kredite',mark(r.debt||0)):'')+
-    (inside&&r.study?row('Forschung',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
+    (inside&&r.study?row('Forschung',button(products[r.study.product].name,'readTech:'+productTech(r.study.product))+' · '+dateAt(r.study.until)):'')+
     (r.ally?.until>s.month?row('Verbündet mit',button(siteAt(s,r.ally.id).name,'visit:'+r.ally.id)):'')+
     (r.bought>s.month?row('Unter vier Augen',dateAt(r.bought)):'')+
     (gift?row('Nächste Einladung',dateAt(r.contact)):'')+

@@ -15,6 +15,7 @@ Frühere Schritte|Earlier steps|Étapes précédentes|Fasi precedenti|Pasos ante
 Direkt danach|Direct successors|Étapes suivantes|Passi successivi|Pasos siguientes|次の研究|直接后续项目
 Später möglich|Further down the line|Possibilités ultérieures|Sviluppi futuri|Posibilidades futuras|将来の研究|后续发展
 Wird gebraucht für|Used for|Sert à fabriquer|Serve per|Se usa para|用途|适用产品
+Anstelle des Rohstoffs|Instead of raw stock|En remplacement de la matière première|In alternativa alla materia prima|En lugar de la materia prima|原材料の代わりに|替代原材料
 Vorfertigung · optional|Optional component work|Préfabrication facultative|Prefabbricazione facoltativa|Prefabricación opcional|部品の内製（任意）|可选预制件
 `)
 
