@@ -66,6 +66,47 @@ function finishBudget(s,id) {
   return finishInvestment(s,id)+siteInvestment(s,productionRecipe(id).site)
 }
 
+// Include flooring laid beyond the original walls. The building check verifies the entire footprint.
+function* finishSites(s,type) {
+  for(const rot of [0,1]) {
+    const shape=footprint(type,0,0,rot)
+    if(rot&&shape.w===shape.d) continue
+    for(let y=hallBack(s)+1;y<10;y++) for(let x=1;x<13;x++) yield {...shape,x,y}
+    for(const o of s.objects) if(o.type==='hall') yield {...shape,x:o.x,y:o.y}
+  }
+}
+
+// Keep the founding trade in production even when the main contract uses different tooling.
+function parallelTool(s) {
+  const product=s.foundingProduct??0
+  return productionRecipe(product).paired?'press':finishType(product)
+}
+function parallelPlan(s) {
+  const plan=newRemodel(s),d=plan.draft,product=s.foundingProduct??0
+  const fail=issue=>({...reviewRemodel(plan),plan,issue})
+  if(s.remodel||s.lost) return fail('Nicht verfügbar')
+  const desks=d.objects.filter(looseTable)
+  if(d.objects.length+(desks.length?1:2)>800) return fail('Kein Platz im Werk.')
+
+  // Use a new machine and, where possible, a spare table. Prefer the open rear hall near receiving.
+  const available=type=>[...finishSites(d,type)].filter(o=>!buildingIssue(d,o))
+  const near=([x,y])=>(a,b)=>Math.abs(a.x-x)+Math.abs(a.y-y)-Math.abs(b.x-x)-Math.abs(b.y-y)
+  const machines=available(parallelTool(s)).sort(near([stockPoint(d)[0],hallBack(d)+2]))
+  const tables=desks.length?desks:available('bench')
+  for(const press of machines) {
+    for(const bench of tables.sort(near(equipmentPoint(press)))) {
+      if(press.x<bench.x+bench.w&&bench.x<press.x+press.w&&press.y<bench.y+bench.d&&bench.y<press.y+press.d) continue
+      const items=desks.length?[press]:[press,bench]
+      const issue=editRemodel(plan,{kind:'pair',quote:{press,bench,items,product}})
+      if(issue) return fail(issue)
+      const q=reviewRemodel(plan)
+      if(!q.issue||q.issue==='Zu wenig Geld') return {...q,plan}
+      undoRemodel(plan)
+    }
+  }
+  return fail('Kein Platz im Werk.')
+}
+
 // Quote the actual plant once. Changing a plan never starts a job or books an expense.
 function finishPlan(s,id) {
   const plan=newRemodel(s)
@@ -94,13 +135,9 @@ function finishPlan(s,id) {
   const layout=plan.draft,spots=[]
   const fans=connectedFans(layout)
   const [dx,dy]=deliveryPoint(layout)
-  for(const rot of [0,1]) {
-    const shape=footprint(type,0,0,rot)
-    for(let y=hallBack(layout)+1;y<=10-shape.d;y++) for(let x=1;x<=13-shape.w;x++) {
-      const o={...shape,x,y}
-      const unvented=products[id].exhaust&&fans.length&&!fans.some(f=>fanDistance(f,o)<=fanReach)
-      spots.push({o,rank:Math.abs(dx-x-o.w/2)+Math.abs(dy-y-o.d/2)+(unvented?25:0)})
-    }
+  for(const o of finishSites(layout,type)) {
+    const unvented=products[id].exhaust&&fans.length&&!fans.some(f=>fanDistance(f,o)<=fanReach)
+    spots.push({o,rank:Math.abs(dx-o.x-o.w/2)+Math.abs(dy-o.y-o.d/2)+(unvented?25:0)})
   }
   for(const {o} of spots.sort((a,b)=>a.rank-b.rank)) {
     if(buildingIssue(layout,o)) continue

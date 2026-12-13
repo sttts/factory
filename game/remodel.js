@@ -144,7 +144,7 @@ function editRemodel(plan,edit) {
     d.water={...d.water,dock:true}
   } else if(kind==='pair') {
     const q=edit.quote
-    if(q.issue||!q.path&&!q.points) return q.issue||'Kein Anschluss'
+    if(q.issue||!q.path&&!(q.press&&q.bench)) return q.issue||'Kein Anschluss'
 
     // Keep a suggested pickup bound to its machine through moves and undo, never in the save.
     if(q.pickup) {
@@ -166,7 +166,7 @@ function editRemodel(plan,edit) {
         d.objects[d.objects.indexOf(o)]=copy
         return copy
       })
-      commission(d,...pair)
+      if(!commission(d,...pair,q.product)) return 'Kein Anschluss'
     }
   } else if(kind==='add') {
     for(const o of edit.cells) {
@@ -311,7 +311,7 @@ function reviewRemodel(plan) {
     if(!clear([x,y])) return fail('Transportweg zum Packtisch blockiert.',{x,y})
   }
   for(const l of d.lines) {
-    const press=lineMachine(d,l.id),bench=d.objects.find(o=>o.lineId===l.id&&o.type==='bench')
+    const press=lineMachine(d,l.id),bench=lineBench(d,l.id)
     if(!lineWorkplaces(m,press,bench,reserved).every(pos=>pos&&clear(pos))) return fail('Zwei freie Bedienfelder nötig',press)
   }
   const fans=connectedFans(d),oldFans=connectedFans(s)
@@ -422,8 +422,7 @@ function applyRemodel(s,d,q,site=true) {
     job(placed,null,run*q.duration/14)
   }
   for(const l of q.lines) {
-    const pair=['press','bench'].map(type=>byDraft.get(d.objects.find(o=>o.type===type&&o.lineId===l.id)))
-    commission(s,...pair)
+    commission(s,byDraft.get(lineMachine(d,l.id)),byDraft.get(lineBench(d,l.id)),l.product)
     if(site) holdLine(s.lines.at(-1),until)
   }
   s.revision++

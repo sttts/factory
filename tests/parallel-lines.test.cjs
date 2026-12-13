@@ -1,0 +1,133 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+
+test('each founder can review, move and undo a complete line before paying in any starting hall',()=>{
+  const prices=model(`
+    foundingLayouts.map((layout,index)=>Object.keys(startingIndustries).map(Number).map(id=>{
+      const s=startShift(null,id,1)
+      arrangeWorkshop(s,index)
+      s.money=0
+      const before=serialize(s)
+      const {plan,issue,cost,added,lines}=parallelPlan(s)
+      const [machine,bench]=added
+      const estimate=buildEstimate(s,added)
+      if(issue!=='Zu wenig Geld'||lines.length!==1||lines[0].product!==id||
+        machine.type!==parallelTool(s)||!lineSupports(machine,id)||bench.type!=='bench'||
+        estimate.staff!==3||estimate.support||orderRemodel(s,plan)) throw Error(layout.name+' '+id)
+
+      // Move onto the machine, then undo the move and the original pair separately.
+      editRemodel(plan,{kind:'move',target:bench,x:machine.x,y:machine.y,rot:0})
+      if(reviewRemodel(plan).issue!=='Feld belegt') throw Error('overlap')
+      undoRemodel(plan)
+      if(lineBench(plan.draft,lines[0].id)!==bench) throw Error('unpaired')
+      undoRemodel(plan)
+      if(!reviewRemodel(plan).empty||plan.draft.lines.length||serialize(s)!==before) throw Error('changed during preview')
+      return machine.type+' '+cost
+    }).join(', '))
+  `)
+  assert.deepEqual([...prices],Array(3).fill('press 230, finish-metal 165, finish-wood 200, finish-textile 185'))
+})
+
+test('two extra crews pack and ship the founding product after reload without stopping upstream shops',()=>{
+  const results=model(`
+    Object.keys(startingIndustries).map(Number).map(id=>{
+      let s=startShift(null,id,1)
+      arrangeWorkshop(s,0)
+      s.money=2000
+      s.autoOrder=false
+      s.network.buyParts=false
+      for(let n=0;n<2;n++) {
+        // Reserve the monthly quote for the main queue. The new crew must sell a separate spot lot.
+        selectOrder(s,s.contracts[id])
+        for(let i=0;i<3;i++) if(!hire(s,0)) throw Error('recruitment')
+        if(freeLineStaff(s)!==3) throw Error('crew count '+id)
+        const q=parallelPlan(s),cash=s.money
+        if(q.issue||!orderRemodel(s,q.plan)||s.money!==cash-q.cost||freeLineStaff(s)) throw Error('purchase '+id)
+        s=deserialize(serialize(s))
+        if(s.lines[n].state!=='Umbau'||s.lines[n].remaining) throw Error('early contract')
+        for(let i=0;i<500&&(s.remodel||!s.month);i++) tick(s,.2,false)
+      }
+
+      const loads=new Set()
+      for(let i=0;i<1800&&(loads.size<2||s.freight?.length);i++) {
+        tick(s,.2,false)
+        for(const cargo of s.freight||[]) if(cargo.product===id&&cargo.spot&&cargo.qty===24) loads.add(cargo.line)
+      }
+      if(s.lost||s.totalSales<48||!s.delivered&&!s.lastBill||s.freight?.length||
+        s.lines.some(l=>l.product!==id||l.crew.length!==3||l.done<24||!loads.has(l.id))) throw Error('shipping '+id)
+      if(s.objects.some(o=>departments[o.type]&&!(o.health<100))) throw Error('idle shop '+id)
+      const saved=deserialize(serialize(s))
+      return saved.lines.map(l=>lineMachine(saved,l.id).type).join('+')
+    })
+  `)
+  assert.deepEqual([...results],['press+press','finish-metal+finish-metal','finish-wood+finish-wood','finish-textile+finish-textile'])
+})
+
+test('only an unassigned extra table can be reused and only the new machine joins it',()=>{
+  const results=model(`
+    const s=startShift(null,9,1)
+    arrangeWorkshop(s,0)
+    s.money=1000
+    addBuilding(s,{...footprint('bench',8,7,0),relief:true})
+    const full=parallelPlan(s)
+    addBuilding(s,footprint('bench',4,-4,0))
+    const bench=s.objects.at(-1),q=parallelPlan(s)
+    const estimate=buildEstimate(s,q.added)
+    if(!orderRemodel(s,q.plan)) throw Error(q.issue)
+    const other=projectQuote(s,'press',[[6,-5,0],[9,-4,0]])
+    ;[full.cost,q.cost,q.added.length,estimate.support,estimate.staff,lineBench(s,1)===bench,
+      s.objects.some(reliefTable),other.issue,other.points.every(Boolean)]
+  `)
+  assert.deepEqual([...results],[200,130,1,0,3,true,true,'',true])
+})
+
+test('an active main cell, a queued internal batch and the founding tools survive the expansion',()=>{
+  const result=model(`
+    const s=startShift(null,9,1)
+    arrangeWorkshop(s,1)
+    s.money=1000
+    s.skills.push(10)
+    s.job=s.purchase=null
+    if(!orderRemodel(s,finishPlan(s,10).plan)) throw Error('chair cell')
+    selectOrder(s,marketLot(s,10))
+    companyOrder(s,9)
+    for(let i=0;i<200&&s.remodel;i++) tick(s,.1,false)
+    const state=t=>JSON.stringify([t.job,t.orderQueue,t.presses,t.finishRun,t.partLoads])
+    const before=state(s),machine=activeFinisher(s)
+    const q=parallelPlan(s)
+    if(!orderRemodel(s,q.plan)) throw Error(q.issue)
+    const copy=deserialize(serialize(s))
+    ;[state(s)===before,activeFinisher(copy).assetId===machine.assetId,copy.orderQueue[0].internal,
+      copy.lines[0].product,lineMachine(copy,1).type,copy.presses[0].kind]
+  `)
+  assert.deepEqual([...result],[true,true,true,9,'finish-wood','trim'])
+})
+
+test('another product on compatible main tools does not redirect the new crew',()=>{
+  const result=model(`
+    const s=startShift(null,1,1)
+    arrangeWorkshop(s,0)
+    s.money=1000
+    s.skills.push(15)
+    s.job=s.purchase=null
+    selectOrder(s,marketLot(s,15))
+    const q=parallelPlan(s)
+    if(!orderRemodel(s,q.plan)) throw Error(q.issue)
+    ;[s.job.product,q.lines[0].product,s.lines[0].product]
+  `)
+  assert.deepEqual([...result],[15,1,1])
+})
+
+test('a crowded legacy hall reports lack of space without leaving a partial purchase',()=>{
+  const result=model(`
+    const s=startShift()
+    delete s.foundingProduct
+    s.money=10000
+    for(let y=1;y<10;y++) for(let x=1;x<13;x++) addBuilding(s,footprint('seat',x,y,0))
+    const before=serialize(s)
+    const q=parallelPlan(s)
+    ;[parallelTool(s),q.issue,q.cost,q.added.length,q.lines.length,orderRemodel(s,q.plan),serialize(s)===before]
+  `)
+  assert.deepEqual([...result],['press','Kein Platz im Werk.',0,0,0,false,true])
+})

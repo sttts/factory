@@ -13,7 +13,7 @@ function hallTile(s,x,y) {
   return originalHall(s,x,y)||s.objects.some(o=>o.type==='hall'&&o.x===x&&o.y===y)
 }
 function projectPart(s,type,[x,y,rot]) {
-  const installed=s.objects.find(o=>o.type===type&&!o.lineId&&onMap(o,x,y))
+  const installed=s.objects.find(o=>o.type===type&&!o.lineId&&!o.relief&&onMap(o,x,y))
   return installed||footprint(type,x,y,rot)
 }
 function projectIssue(s,o) {
@@ -112,8 +112,7 @@ function projectQuote(s,type,positions) {
     const m=mapOf(preview)
     const reserved=new Set(stationPoints(s).map(a=>cell(...a)))
     for(const l of s.lines) {
-      const parts=preview.objects.filter(o=>o.lineId===l.id)
-      lineWorkplaces(m,parts.find(o=>o.type==='press'),parts.find(o=>o.type==='bench'),reserved)
+      lineWorkplaces(m,lineMachine(s,l.id),lineBench(s,l.id),reserved)
     }
     plan.points=lineWorkplaces(m,plan.press,plan.bench,reserved)
     if(!s.design&&(!plan.points.every(Boolean)||flow(m,cell(...plan.points[2]))[cell(...plan.points[3])]===65535))
