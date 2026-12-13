@@ -4,10 +4,24 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import found_company
+from founding import found_company, select_language
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
+
+
+def block_door(js):
+    # Use the actual trolley blockage, the people in the doorway and a full press.
+    js("""()=>{
+        setHints('off')
+        setSpeed(0)
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        for(let i=0;i<5000&&!(state.cart.stopped&&state.presses[0].state==='Ausgabe voll');i++)
+            tick(state,step/secondsPerDay)
+        render(state)
+        updateUI(true)
+    }""")
 
 
 def check(engine):
@@ -20,17 +34,7 @@ def check(engine):
         found_company(page)
         js = page.evaluate
 
-        # Use the actual trolley blockage, the people in the doorway and a full press.
-        js("""()=>{
-            setHints('off')
-            setSpeed(0)
-            panels.replaceChildren()
-            state=startShift(state.identity)
-            for(let i=0;i<5000&&!(state.cart.stopped&&state.presses[0].state==='Ausgabe voll');i++)
-                tick(state,step/secondsPerDay)
-            render(state)
-            updateUI(true)
-        }""")
+        block_door(js)
         page.locator('#tools [data-tool=constraints]').click()
         page.wait_for_function('flowFrame?.overview && !sceneDirty')
         js("""()=>{
@@ -42,6 +46,11 @@ def check(engine):
             }
             const lane=problemPaths.find(p=>p.from.id==='cart'&&p.to.id==='cart')
             if(!lane.points.some(([x,y])=>x===5.5&&y===5.5)) throw Error('Missed real doorway')
+            for(const [i,[x,y]] of lane.points.entries()) {
+                if(!i) continue
+                const [u,v]=lane.points[i-1]
+                if(Math.abs(x-u)+Math.abs(y-v)!==1) throw Error('Cart cutting a corner')
+            }
             const id='problem:'+root.id
             if(!hits.some(h=>h.marker&&h.id===id&&h.detail)) throw Error('Unlabelled pin')
             const [u,v]=iso(5.5,5.5,.035)
@@ -192,8 +201,98 @@ def check(engine):
         print(engine.name, 'isometric floor, routes, badges, zoom, layout change and fade OK')
 
 
+def check_devices(engine):
+    with engine.launch() as browser:
+        for width, height, languages in ((390, 844, ('fr', 'it', 'es', 'zh', 'en', 'ja', 'de')),
+                                         (1024, 768, ('ja',)), (1440, 860, ('en',))):
+            touch = width < 1300
+            page = browser.new_page(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=touch,
+                                    is_mobile=touch, device_scale_factor=2 if touch else 1)
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.set_default_timeout(10000)
+            page.goto(game.as_uri(), timeout=30000)
+            found_company(page)
+            js = page.evaluate
+            block_door(js)
+
+            def activate(selector):
+                control = page.locator(selector)
+                if touch:
+                    control.tap()
+                else:
+                    control.click()
+                page.wait_for_function('!sceneDirty')
+
+            def anchor():
+                return js("""()=>{
+                    const root=pressureHistory.get(state).ranked[0]
+                    const h=hits.find(h=>h.marker&&h.id==='problem:'+root.id)
+                    if(!h||h.w*camera.scale<36) throw Error('Missing or small pin')
+                    const screen=([u,v])=>[camera.x+u*camera.scale,world.getBoundingClientRect().top+camera.y+v*camera.scale]
+                    const badge=screen([h.u+h.w/2,h.v+h.h/2])
+                    const point=screen(iso(...root.point))
+                    if([point,badge].some(p=>document.elementFromPoint(...p)!==world)) throw Error('Obstructed '+[point,badge])
+                    if(mapHit(...iso(...root.point.slice(0,2),.035))?.id!==h.id) throw Error('Missed floor')
+                    const panel=$('#win-constraints')
+                    const clipped=[...panel.querySelectorAll('button,h4,b,small,.problem-back,.problem-row,.content')]
+                        .find(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+1)
+                    if(clipped) throw Error('Clipped '+clipped.textContent)
+                    const bare=[...panel.querySelectorAll('button')].find(n=>!buttonHelp(n))
+                    if(bare) throw Error('Missing help '+bare.dataset.action)
+                    return badge
+                }""")
+
+            for language in languages:
+                select_language(page, language)
+                toolbar = '#tools [data-tool=constraints]'
+                assert js("""sel=>{
+                    const t=document.querySelector(sel)
+                    const b=t.getBoundingClientRect()
+                    return t.dataset.count==='1'&&t.getAttribute('aria-label')?.includes('1')&&b.left<40&&b.width>=36&&b.height>=36
+                }""", toolbar), (width, language)
+                activate(toolbar)
+                page.wait_for_function('flowFrame?.overview && !sceneDirty')
+                pin = anchor()
+                if '--capture' in sys.argv and engine.name == 'chromium':
+                    page.screenshot(path=Path(gettempdir()) / f'factory-problems-{width}-{language}.png', scale='css')
+
+                # Activate the pin itself using a mouse or a finger. Both paths lead to the selected cause.
+                if touch:
+                    page.touchscreen.tap(*pin)
+                else:
+                    page.mouse.move(*pin)
+                    page.locator('#tip').wait_for(state='visible')
+                    wait = js('clockText(Math.floor(pressureHistory.get(state).ranked[0].age))')
+                    assert wait in page.locator('#tip').inner_text()
+                    page.mouse.click(*pin)
+                page.wait_for_function("problemSelection(state)==='cart' && !sceneDirty")
+                anchor()
+                activate('#win-constraints [data-action=problemList]')
+                assert js('!problemSelection(state) && speed===0')
+                activate('.problem-row')
+                assert js("problemSelection(state)==='cart'")
+                anchor()
+                if language == languages[0]:
+                    zoom = js('camera.zoom')
+                    activate('#plus')
+                    assert js('camera.zoom') > zoom
+                    activate('#minus')
+                    anchor()
+                    still = js('problemReducedMotion()')
+                    activate('[data-action=problemMotion]')
+                    assert js('problemReducedMotion()') != still
+                activate('#win-constraints [data-action=close]')
+                assert js('!flowFrame && speed===0')
+                assert not errors, errors[:2]
+            page.close()
+            print(engine.name, width, 'toolbar, floor and pin, framing, translation and touch OK')
+
+
 with sync_playwright() as pw:
     check(pw.chromium)
+    check_devices(pw.chromium)
     if '--all' in sys.argv:
         check(pw.webkit)
+        check_devices(pw.webkit)
         check(pw.firefox)

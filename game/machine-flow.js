@@ -151,7 +151,16 @@ function machineFlow(s,target,overview=false) {
       if(!path.length&&cell(...start)!==cell(...dest)) {
         cart.status='Durchgang blockiert'
         cart.breakAt=center(s.chatting?[wallX,5]:start)
-        if(overview) connect(from,pickups[i+1]||drop,[cart.breakAt])
+
+        // A conversation can stop both directions of travel. Trace each real approach out of the doorway.
+        if(overview&&s.chatting) {
+          const crossing=[wallX,5]
+          const before=route(s,crossing,start),after=route(s,crossing,dest)
+          if(before.length&&after.length) {
+            const way=[...before.slice(0,-1).reverse(),crossing,...after.slice(0,-1)]
+            connect(from,pickups[i+1]||drop,way.map(center))
+          }
+        }
       } else connect(from,pickups[i+1]||drop,path.slice(0,-1).map(center))
     }
     if(s.cart.stopped) cart.status='Durchgang blockiert'
