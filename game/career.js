@@ -147,18 +147,24 @@ function restoreCareer(s,fail) {
       !['express','sell','kit','produce'].includes(item.action))) fail()
   }
 
-  // Keep the older certificates distinct from dated souvenirs. Read only evidence
-  // still present in the save, never infer a minority from a controlling purchase.
+  recordEarlierFirsts(s)
+}
+
+// A checkpoint and its resumed copy need the same undated certificates, including for
+// pre-shareholding works. Put them last so later additions preserve byte-stable snapshots.
+function recordEarlierFirsts(s) {
   const prior=new Set(Array.isArray(s.earlierFirsts)?s.earlierFirsts:[])
   if(Object.values(s.network.clients).some(c=>c.orders>=2||c.contract)) prior.add('regular')
   if(s.history?.some(m=>Math.round(m.profit*100)>0)) prior.add('profit')
-  if(s.milestones?.includes('Magnat')||controlledPlants(s)>=magnateGoal) prior.add('magnate')
+
+  // Control can change just before month-end. Only a title already awarded is historical.
+  if(s.milestones?.includes('Magnat')) prior.add('magnate')
   if(s.network.plants.some(p=>p.owned)) prior.add('control')
   if(allPlants(s).some(p=>p.director)) prior.add('director')
   if(allPlants(s).some(p=>!p.owned&&holding(p))) prior.add('stake')
   if(!s.achievements?.lead&&s.volumes?.some(m=>[m.main,m.branches].some(book=>
     Object.keys(book).some(id=>marketRace(s,+id).lead)))) prior.add('lead')
   const known=Object.keys(careerTitles).filter(key=>prior.has(key)&&!s.achievements?.[key])
+  delete s.earlierFirsts
   if(known.length) s.earlierFirsts=known
-  else delete s.earlierFirsts
 }
