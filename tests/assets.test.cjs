@@ -308,3 +308,23 @@ test('changed, missing and stale references cannot silently redirect an active l
     assert.throws(()=>model(`deserialize(${JSON.stringify(JSON.stringify(data))})`),/Dateiformat/)
   }
 })
+
+test('the old counteroffer, rotated table and signed backlog survive while renewals need equipment',()=>{
+  const save=require('./fixtures/factory-4-negotiation.json')
+  const result=model(`
+    const text=serialize(deserialize(${JSON.stringify(JSON.stringify(save))}))
+    const s=deserialize(text)
+    const exact=serialize(s)===text
+    const name=s.orderQueue[0].name
+    const contract=s.network.clients[name].contract
+    const future=standingJobs(s)
+    const queued=s.orderQueue.map(o=>[o.product,o.qty,o.standing,o.internal,o.legacyFinish])
+    s.month=contract.end-contract.interval
+    const quote=standingQuote(s,name,'renew')
+    if(!acceptStanding(s,name,'renew',standingTerms(quote))) throw Error('renewal')
+    const renewal=standingLot(contract.renewal,contract.renewal.start)
+    ;[exact,s.fittings[1].rot,s.visit.counter,JSON.stringify(queued),future.length,
+      future.every(o=>o.legacyFinish),!!renewal.legacyFinish,equipmentRequired(s,renewal.product)]
+  `)
+  assert.deepEqual([...result],[true,1,7,'[[24,24,true,null,true],[9,12,null,true,true]]',3,true,false,true])
+})
