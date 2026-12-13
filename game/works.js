@@ -44,7 +44,10 @@ function worksStatus(s,p,station) {
   const tool=p.shop?.tools[station.index]
   if(tool?.paused) return 'Ausgeschaltet'
   if(!p.open||!p.owned&&!independentOutput(s,p)) return 'Ruht'
-  if(siteFor(p).product===undefined) return p.owned&&depotSpace(s,p.id)<=0?'Ziellager voll':'Läuft'
+  if(siteFor(p).product===undefined) {
+    if(p.director&&directorPlan(s,p,siteFor(p)).hold) return 'Ruht'
+    return p.owned&&depotSpace(s,p.id)<=0?'Ziellager voll':'Läuft'
+  }
   if(!sites[p.id]) return p.started?'Läuft':'Bereit'
   if(tool?.progress===1) return 'Fertig'
   if(!p.started) return !p.stock[sites[p.id].material]&&(!p.owned||!p.sourceLocal)?'Material fehlt':'Bereit'

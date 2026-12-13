@@ -148,18 +148,94 @@ function sellDepot(s,id,m,qty) {
   book(s,revenue,addresses[id].name+' · '+products[m].material,'sale',addresses[id].gate)
 }
 
+// The head office is always run by the player. A mandate belongs to a single controlled plant.
+function setPlantDirector(s,p,appoint) {
+  if(s.lost||!p?.owned||holding(p)<51||plantAt(s,p.id)!==p) return false
+  if(appoint) p.director=true
+  else delete p.director
+  return true
+}
+function directorSalary(p) {
+  return Math.ceil(siteFor(p).fee/6)
+}
+function directorPayroll(s) {
+  return allPlants(s).reduce((sum,p)=>sum+(p.director?directorSalary(p):0),0)
+}
+
+// Only suppliers and sawmills can send their output as input to another factory.
+function directorOrders(s,p,site) {
+  const material=site.product===9?10:site.material
+  let booked=0,express=0
+  if(p.open&&(site.product===undefined||site.product===9)) {
+    for(const r of s.network.routes) {
+      if(r.from===p.id&&r.material===material) booked+=vehicles[r.type].lot
+    }
+
+    // Leave scheduled traffic alone. Cover only real orders after counting all incoming stock.
+    if(!s.network.routes.some(r=>r.to===0&&r.material===material)) {
+      const {needed,qty}=stockForecast(s,material)
+      const pending=inbound(s,0,material)+(s.purchase?.product===material?s.purchase.qty:0)
+      express=Math.max(0,Math.min(vehicles[1].lot,depotSpace(s,0),needed-qty-pending))
+    }
+  }
+  return {material,booked,express}
+}
+
+// Compare the next kit with remaining demand before committing money or consuming a blank.
+function directorPlan(s,p,site) {
+  const {booked,express}=directorOrders(s,p,site)
+  const internal=booked+express,m=site.material
+  const supplier=site.product===undefined
+  const stock=supplier?p.stock[m]:p.finished
+  const demand=p.wholesale?plantDemand(s,p):site.lot*activeHalls(s,p)
+  const margin=supplier?s.materials[m]*.88*supplierOutlook(s,m)-supplierUnitCost(m):
+    s.prices[m]-plantUnitFee(m)-(p.stock[m]?0:s.materials[m])
+  const loss=p.wholesale&&margin<=0
+  const target=internal+(loss?0:demand)
+  let hold=''
+  if(!p.open) hold='Ruhend'
+  else if(p.shop?.tools.some(t=>t.paused)) hold='Ausgeschaltet'
+  else if(stock>=target) hold=loss?'Marge zu niedrig':'Bedarf gedeckt'
+  else if(!supplier&&!p.stock[m]&&inbound(s,p.id,m)) hold='Wartet auf Lieferung'
+  return {hold,target,express,stock}
+}
+
+// Company trucks have first choice. A failed scheduled pickup keeps its load for the next run.
+function settleDirector(s,p,site) {
+  const wage=directorSalary(p)
+  p.net-=wage
+  book(s,-wage,site.name+' · Werksleitung','expense',plantPoint(p.id))
+  if(!p.open) return 0
+  if(site.product!==undefined&&site.product!==9) return 0
+  const {material,express}=directorOrders(s,p,site)
+  let reserve=0
+  for(const r of s.network.routes) {
+    if(r.from!==p.id||r.material!==material) continue
+    const trip=s.network.trips.find(t=>t.from===p.id&&t.to===r.to&&!t.returning&&t.material===material)
+    reserve+=Math.max(0,vehicles[r.type].lot-(trip?.qty||0))
+  }
+  const qty=Math.min(express,freeStock(s,p.id,material)-reserve)
+  if(qty>0&&!dispatchTrip(s,p.id,0,material,qty<=vehicles[0].lot?0:1,qty)) reserve+=qty
+  if(site.product===undefined&&p.wholesale) {
+    const surplus=Math.min(plantDemand(s,p),p.stock[material]-reserve)
+    if(surplus>0&&depotProceeds(s,material,surplus)>0) sellDepot(s,p.id,material,surplus)
+  }
+  return reserve
+}
+
 // Local workshops come with their own tooling. Owning one does not unlock research at headquarters.
 function plantUnitFee(id) {
   return Math.round(partLists[id].reduce((sum,type)=>sum+materialRate(type),0)*100)/100
 }
-function plantSale(s,p) {
+function plantSale(s,p,reserve=0) {
   const product=siteFor(p).product
-  const qty=Math.min(p.finished,p.nextSales)
+  const qty=Math.max(0,Math.min(p.finished-reserve,p.nextSales))
   return {qty,revenue:Math.round(s.prices[product]*qty*100)/100}
 }
-function sellFinished(s,p) {
+function sellFinished(s,p,reserve=0) {
   if(!p?.owned||!p.finished||!p.nextSales||s.lost) return
-  const site=siteFor(p),{qty,revenue}=plantSale(s,p)
+  const site=siteFor(p),{qty,revenue}=plantSale(s,p,reserve)
+  if(!qty) return
   p.finished-=qty
   p.sold+=qty
   recordSales(s,site.product,qty,p.id)
@@ -169,6 +245,7 @@ function sellFinished(s,p) {
 }
 
 function startWorkshop(s,p,site) {
+  if(p.director&&directorPlan(s,p,site).hold) return false
   const m=site.material
   const local=!p.stock[m]
   if(local&&(!p.sourceLocal||depotSpace(s,p.id)<=0||s.available[m]<1)) return false
@@ -277,14 +354,18 @@ function runWorkshop(s,p,site,dt) {
 }
 
 // First reserve the goods for the company's trucks. Only remaining stock goes to market.
-function closeWorkshop(s,p,site) {
+function closeWorkshop(s,p,site,reserve=0) {
   p.output=p.completed
   p.completed=0
   p.nextSales=plantDemand(s,p)
-  if(p.wholesale) sellFinished(s,p)
+  if(p.wholesale) sellFinished(s,p,reserve)
   const fee=p.open?site.fee*activeHalls(s,p):1
   p.net-=fee
   book(s,-fee,site.name+' · Fixkosten','expense',plantPoint(p.id))
+}
+
+function supplierUnitCost(m) {
+  return Math.max(.4,products[m].cost*.56)
 }
 
 // Each branch can buy feedstock on the local market or use blanks sent from another site.
@@ -305,8 +386,12 @@ function operatePlant(s,p) {
   const fee=p.open?site.fee*activeHalls(s,p):1
   const capacity=p.open?site.lot*activeHalls(s,p):0
   let qty=Math.min(capacity,depotSpace(s,p.id)+(m?Math.min(capacity,p.stock[0]):0))
+  if(p.director) {
+    const {target,stock}=directorPlan(s,p,site)
+    qty=Math.min(qty,Math.max(0,target-stock))
+  }
   const metal=m?Math.min(qty,p.stock[0]):0
-  const price=Math.max(.4,products[m].cost*.56)
+  const price=supplierUnitCost(m)
   const costs=Math.ceil(qty*price-metal*.92)
   if(s.money<costs+fee) qty=0
   p.output=qty
@@ -319,7 +404,7 @@ function operatePlant(s,p) {
   const charge=fee+(qty?costs:0)
   book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id))
   p.net-=charge
-  if(p.wholesale&&p.stock[m]>site.lot) sellDepot(s,p.id,m,p.stock[m]-site.lot)
+  if(!p.director&&p.wholesale&&p.stock[m]>site.lot) sellDepot(s,p.id,m,p.stock[m]-site.lot)
 }
 
 function freeStock(s,from,m) {
@@ -355,12 +440,12 @@ function tripPrice(s,type) {
   return Math.max(0,vehicles[type].cost-(hasTech(s,12)?1:0))
 }
 
-function dispatchTrip(s,from,to,material,type) {
+function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   const v=vehicles[type],n=s.network
   if(!v||from===to||!siteOwned(s,from)||!siteOwned(s,to)||!products[material]||s.lost) return false
   const fee=tripPrice(s,type)
-  const qty=Math.min(v.lot,freeStock(s,from,material),depotSpace(s,to))
-  if(qty<=0||s.money<fee||n.trips.some(t=>t.from===from&&t.to===to)) return false
+  const qty=Math.min(limit,v.lot,freeStock(s,from,material),depotSpace(s,to))
+  if(!Number.isInteger(qty)||qty<=0||s.money<fee||n.trips.some(t=>t.from===from&&t.to===to)) return false
   const source=depot(s,from)
   const boards=from&&siteFor(source).product===9&&material===10?Math.min(qty,source.finished):0
   if(boards) source.finished-=boards
@@ -545,7 +630,8 @@ function advanceNetwork(s,dt) {
     for(const r of n.routes) dispatchTrip(s,r.from,r.to,r.material,r.type)
     for(const p of plants) {
       const site=siteFor(p)
-      if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site)
+      const reserve=p.director?settleDirector(s,p,site):0
+      if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site,reserve)
       settleInvestment(s,p,p.output)
     }
     if(n.land) openBranches(s)

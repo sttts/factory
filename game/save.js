@@ -271,6 +271,7 @@ function validateDistrict(s,fail) {
   for(const [i,p] of allPlants(s).entries()) {
     if(i<n.plants.length&&p.id!==i+1) fail()
     if(p.shop!==undefined) validateShop(p,fail)
+    if(p.director!==undefined&&(p.director!==true||!p.owned)) fail()
     if(!stock(p.stock)||![1,2,3].includes(p.level)||!natural(p.ask)||!p.ask||typeof p.owned!=='boolean'||!natural(p.counter)) fail()
     if(sites[p.id]&&p.id>foundingWorks&&year(s)<openingYear(sites[p.id])) fail()
     if(p.shares!==undefined&&(!natural(p.shares)||p.shares>100||p.owned!==(p.shares>=51))) fail()

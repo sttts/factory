@@ -74,6 +74,8 @@ Westhafen, Ostpark und Südbahnhof liegen im selben Ausschnitt wie das Stammwerk
 
 Jedes eigene Werk bekommt einen Lagerbestand und eine Produktion. Alle greifen auf dieselbe Firmenkasse zu. Die erste Entscheidung nach einer Übernahme ist, welche Waren vor Ort verkauft werden und was der eigene Kombi abholen soll. Der kleine Kombi fährt schneller, der Lastwagen trägt viermal so viel. Fahrzeuge fahren beladen über die öffentlichen Straßen zum Ziel und kehren leer zurück. Regelmäßige Lieferungen können unabhängig von den Bestellungen am Markt eingerichtet werden.
 
+Das Stammwerk ist die erste Fabrik. Ab 51 % kann die bisherige Chefin oder der Chef jedes übernommenen Werks für ein Monatsgehalt die Werksleitung übernehmen. Im selbst gegründeten Zweigwerk bewirbt sich jemand vor Ort. Die Werksleitung plant nach Bedarf, berücksichtigt unterwegs befindliches Material und lässt verlustreiche neue Lose liegen. Zulieferer und Sägewerke füllen offene Lücken im Stammwerk, ohne bestehende Lieferlinien zu verdoppeln. Eigene Weisungen für Einkauf, Verkauf und Maschinenstopps bleiben gültig. Du kannst jederzeit wieder selbst leiten.
+
 Die linke Bauleiste verbindet die Werksübersicht mit Bauland, Hallen, Maschinen, Wegen, Logistik, Schutz, Fuhrpark und Ansichten. Flurstücke tragen feste Nummern. Die Preise angrenzender Grundstücke stehen auf der Karte. Niemand kann den einzigen Zugang zu einem bereits erworbenen Grundstück verkaufen.
 
 ### „Was will denn Fink mit unserer Wiese?“

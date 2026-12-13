@@ -23,6 +23,13 @@
 .siteLine { border-left:5px solid; margin:9px 0 0; background:#fffae9; padding:8px 11px 1px; box-shadow:1px 2px #96734251 }
 .bid { background:#ffe2a3; border:1px solid #b68b53; padding:4px 10px 0 }
 .bid p {font-size:13px;margin-top:8px}
+.plant-director { display:block; margin:4px 0 10px; padding:9px; background:#fff6da; border:1px solid #aa8555; border-radius:6px }
+.plant-director.appointed { background:#e4f7e6; border-color:#358579 }
+.plant-director .speech { margin:0 0 7px; padding-bottom:7px }
+.plant-director .row:last-child { padding-bottom:0 }
+.plant-director > button { width:100%; background:linear-gradient(#adf2d2,#55c9b4) }
+.director-head { display:flex; gap:10px; align-items:center; padding-bottom:6px; border-bottom:1px solid #86b69f }
+.director-head strong { color:#186151 }
 .manager { width:62px; border:1.5px solid var(--ink); background:#c0e0df }
 .window:is(.plant,.region,.fleet,.district,.parts) { width:min(386px,96vw) }
 .window .content button:is([data-action=drive],[data-action=bid],[data-action^="land:"],[data-action^="visit:"]):enabled { background:linear-gradient(#adf2d2,#55c9b4) }

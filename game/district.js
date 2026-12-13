@@ -398,6 +398,7 @@ function regionPanel(s) {
       const town=sites[p.id]?' · '+site.town:''
       return '<div data-map="'+p.id+'" class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b>'+town+
         row(site.product!==undefined?products[site.product].name:products[site.material].material,p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+
+        (p.director?row('Werksleitung',directorName(site)):'')+
         row('Betriebsrendite p. a.',returnLabel(s,p))+ (holding(p)?row('Beteiligung',holding(p)+' %'):'')+
         group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id))+'</div>'
     }).join('')+group(link('Werksverkehr','fleet'),link('Ausschreibungen','tender'))
@@ -434,16 +435,45 @@ function worksChain(s,p,site,stations) {
   }).join('')+row('Endmontage',products[site.product].name+' · '+Math.floor((p.shop?.assembly||0)*100)+' %')
 }
 
+// The previous owner can stay on. Newly founded branches have a local candidate of their own.
+function directorName(site) {
+  return site.owner||['Eva Schicht','Paul Bolz','Hanna Werk','Fritz Hebel','Ida Kern','Leo Stahl'][site.id-100]
+}
+
+function directorPanel(s,p,site) {
+  const name=directorName(site)
+  const salary=mark(directorSalary(p))+' / Monat'
+  const portraitArt='<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">'
+  const head='<section class="plant-director'+(p.director?' appointed':'')+'">'
+  if(!p.director) return head+speech(portraitArt,name+' · '+site.name,
+    'Ich plane Einkauf, Produktion und Verkauf. Ihre Lieferlinien haben Vorrang.')+
+    button('Werksleitung einsetzen · '+salary,'managePlant:on')+'</section>'
+
+  const {hold,target,express,stock}=directorPlan(s,p,site)
+  const status=p.started&&p.open&&hold!=='Ausgeschaltet'?'Fertigung läuft':hold||'Bereit'
+  return head+'<div class="director-head">'+portraitArt+'<div><b>'+site.name+'</b><br>Werksleitung · '+name+
+    '<br><strong>'+status+'</strong></div></div>'+
+    row('Lagerziel',stock+' / '+target)+
+    (express?row('Nachschub fürs Stammwerk',express+' Stück'):'')+
+    row(button('Selbst leiten','managePlant:off'),salary)+'</section>'
+}
+
+function plantIntro(s,p,site) {
+  const director=p.owned?directorPanel(s,p,site):''
+  if(!sites[p.id]) return '<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
+    director+row('Betriebsrendite p. a.',returnLabel(s,p))
+  const greeting=p.owned?director:
+    speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
+      p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
+      p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)
+  return greeting+visitLinks(s,p.id)+stakePanel(s,p)
+}
+
 function plantPanel(s,p) {
   const site=siteFor(p),m=site.material
   const final=site.product!==undefined
   const stations=worksPlan(site).stations
-  const intro=stationPanel(s,p,site,stations)+(!sites[p.id]?'<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
-    row('Betriebsrendite p. a.',returnLabel(s,p)):
-    speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
-    p.owned?'Die Schlüssel hängen beim Pförtner. Die Bücher habe ich Ihnen hier hingelegt.':
-    p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
-    p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)+visitLinks(s,p.id)+stakePanel(s,p))
+  const intro=stationPanel(s,p,site,stations)+plantIntro(s,p,site)
   const chain='<div class="siteLine" style="border-color:'+site.color+'">'+
     (final?row('Rohstoff',products[m].material):'')+
     (final&&sites[p.id]?worksChain(s,p,site,stations):
@@ -460,8 +490,10 @@ function plantPanel(s,p) {
     const supply=m===10?partner(9)||0:0
     const furniture=m===9?partner(10):null
     const stopped=p.shop?.tools.findIndex(tool=>tool.paused&&tool.progress<1)??-1
+    const hold=p.director?directorPlan(s,p,site).hold:''
     const status=!p.open?'Ruhend':stopped>=0?worksToolButton(stations[stopped])+' · Ausgeschaltet':
-      p.started?'Fertigung läuft':depotSpace(s,p.id)<=0&&!p.stock[m]?'Ziellager voll':
+      p.started?'Fertigung läuft':hold?hold:
+      depotSpace(s,p.id)<=0&&!p.stock[m]?'Ziellager voll':
       !p.stock[m]&&(!p.sourceLocal||!s.available[m])?'Material fehlt':s.money<plantUnitFee(m)+(p.stock[m]?0:s.materials[m])?'Geld fehlt':'Bereit'
     return intro+row(status,Math.floor(p.work*100)+' %')+meter(p.work*100)+
       row(products[m].material,p.stock[m]+' · '+inbound(s,p.id,m)+' unterwegs')+
@@ -478,7 +510,8 @@ function plantPanel(s,p) {
   }
   if(p.owned) return intro+info+row('Zuletzt gefertigt',p.output)+row('Seit Übernahme',mark(p.net))+
     group(button('Transport planen','shipFrom:'+p.id),button(p.open?'Stilllegen':'Anfahren','runPlant'),button((p.wholesale?'✓ ':'')+'Überschüsse verkaufen','wholesale'))+
-    paragraph('Automatik verkauft den Bestand über '+site.lot+' Stück. '+(m?'Angeliefertes Weißblech spart je 0,92 M.':''))+
+    (p.director?paragraph('Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.'):
+      paragraph('Automatik verkauft den Bestand über '+site.lot+' Stück. '+(m?'Angeliefertes Weißblech spart je 0,92 M.':'')))+
     (inventory||paragraph('Das Lager ist leer.'))+expansion+chain+
     group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
   return intro+info+chain+row(holding(p)?'Restanteile':'Richtpreis',mark(remainingPrice(p)))+
@@ -694,6 +727,9 @@ function networkAction(s,command,arg,win) {
       break
     case 'depotSale': sellDepot(s,p.id,i,p.stock[i]);break
     case 'wholesale': if(p.owned) p.wholesale=!p.wholesale;break
+    case 'managePlant':
+      if(arg==='on'||arg==='off') setPlantDirector(s,p,arg==='on')
+      break
     case 'runPlant': if(p.owned) p.open=!p.open;break
     case 'enlarge': enlargePlant(s,p);break
     case 'shipFrom':

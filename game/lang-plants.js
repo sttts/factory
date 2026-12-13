@@ -1,6 +1,15 @@
 'use strict'
 
 registerLocale(`
+Werksleitung|Plant manager|Direction de l’usine|Direzione dello stabilimento|Dirección de fábrica|工場長|厂长
+Werksleitung einsetzen|Appoint manager|Nommer à la direction|Nomina direttore|Nombrar gerente|工場長を任命|任命厂长
+Selbst leiten|Manage yourself|Reprendre la direction|Gestisci di persona|Gestionar en persona|自分で経営|亲自管理
+Ich plane Einkauf, Produktion und Verkauf. Ihre Lieferlinien haben Vorrang.|I’ll plan purchasing, production and sales. Your delivery routes come first.|Je m’occupe des achats, de la production et des ventes. Vos lignes de livraison sont prioritaires.|Pianifico acquisti, produzione e vendite. Le sue linee di consegna hanno la precedenza.|Planificaré las compras, la producción y las ventas. Sus rutas de reparto tienen prioridad.|仕入れ、生産、販売の計画はお任せください。ご指定の配送ルートを優先します。|采购、生产和销售交给我。您安排的运输线路优先。
+Lagerziel|Stock target|Stock cible|Scorta obiettivo|Existencias objetivo|目標在庫|目标库存
+Nachschub fürs Stammwerk|Supply to headquarters|Envoi à l’usine mère|Rifornimento alla sede|Envío a la fábrica central|本工場への補給|补给总厂
+Marge zu niedrig|Margin too low|Marge trop faible|Margine troppo basso|Margen insuficiente|利益率が低すぎます|利润过低
+Bedarf gedeckt|Demand covered|Demande couverte|Domanda soddisfatta|Demanda cubierta|必要数を確保|需求已满足
+Wartet auf Lieferung|Waiting for delivery|En attente de livraison|In attesa di consegna|Esperando la entrega|納品待ち|等待到货
 Fertig|Done|Terminé|Completato|Terminado|完了|完成
 Wartet auf Material|Waiting for input|Attente de matière|Attesa materiale|Espera material|材料待ち|等待来料
 {0} von {1} Betrieben übernommen|{0} of {1} plants acquired|{0} usines sur {1} acquises|{0} stabilimenti acquisiti su {1}|{0} de {1} fábricas adquiridas|全{1}工場のうち{0}工場を買収済み|已收购{0}家，共{1}家工厂
