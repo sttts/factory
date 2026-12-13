@@ -66,6 +66,27 @@ test('JIT treats a paid delivery as an alternative to machining the same wood, n
   assert.deepEqual([...results],[4,0,24,0,0])
 })
 
+test('a vehicle line built over the receiving clerk releases the clerk on site and on reload',()=>{
+  const results=model(`
+    const s=startShift(null,9,1)
+    arrangeWorkshop(s,1)
+    tick(s)
+    Object.assign(employee(s,8).agent,{x:6,y:2,dx:0,dy:0,frac:0})
+    s.skills.push(12)
+    s.money=1000
+    const plan=finishPlan(s,12)
+    if(!orderRemodel(s,plan.plan)||mapOf(s).costs[cell(6,2)]) throw Error('expected occupied footprint')
+    ;[s,deserialize(serialize(s))].map(plant=>{
+      tick(plant)
+      const a=employee(plant,8).agent
+      if(!mapOf(plant).costs[cell(a.x,a.y)]) return false
+      for(let i=0;i<1800&&plant.lastReceipt<0;i++) tick(plant)
+      return plant.lastReceipt>0&&plant.stock[9]>0
+    })
+  `)
+  assert.deepEqual([...results],[true,true])
+})
+
 test('a saved battery cell against the yard moves pickup indoors and releases its pallet once',()=>{
   const results=model(`
     const s=startShift()
