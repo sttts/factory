@@ -3,7 +3,7 @@
 const titles = {
   chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
-  trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
+  trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   table0:'Packtisch',table1:'Packtisch',press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   market:'Einkauf und Absatz',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
@@ -542,7 +542,6 @@ function panelText(id,s) {
         paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
         group(button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))+
         machineUpgrades(s,{type:'cart'})
-    case 'build': return buildPanel(s)
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
     case 'production': return productionPanel(s)
@@ -709,12 +708,14 @@ function arrangeDesk() {
 }
 function panelIcon(id) {
   const keys={
-    chats:'crew',guide:'order',mayor:'bank',production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
-    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
-    trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',land:'build',
-    help:'paper',archive:'paper',lost:'account',object:'build',safety:'crew',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
+    chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
+    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'plan',
+    trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
+    help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'
   }
-  const source=document.querySelector('header [data-panel="'+(keys[id]||id)+'"] canvas')
+  const key=keys[id]||id
+  if(key==='plan') return $('#planToggle svg').cloneNode(true)
+  const source=document.querySelector('header [data-panel="'+key+'"] canvas')
   if(!source) return
   const icon=document.createElement('canvas')
   icon.width=source.width
@@ -756,7 +757,7 @@ function refreshPanel(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
-  if(win.id==='win-build'||content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
+  if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   if(win.id==='win-safety') {
     const prior=ctx
     setup(content.querySelector('.brigade-head canvas').getContext('2d'))

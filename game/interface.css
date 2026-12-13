@@ -83,17 +83,17 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 .letter { background:#fffaf0; border: 1px solid #b89a64; margin-bottom:8px; padding: 9px; font: 15px/1.26 Georgia,serif }
 .letter img { float: right; width: 58px; border: 1px solid var(--ink); margin-left:6px; background:#abcccd }
 .letter p { margin-top: 10px }
-header > button:nth-child(-n+7) { text-transform: uppercase }
+header > button:nth-child(-n+6) { text-transform: uppercase }
 header > button, header > .speeds { padding-inline:.42vw; font-size:clamp(11px,1.3vw,24px) }
 @media (max-width: 860px) {
-  header > button:nth-child(-n+7) { flex-direction:column; font-size:10px }
+  header > button:nth-child(-n+6) { flex-direction:column; font-size:10px }
   header canvas { width:21px }
   .speeds button { min-width:17px; padding: 2px }
 }
 @media (max-width: 650px) {
   header { flex-wrap: wrap; height:76px }
-  header > button:nth-child(-n+7) { width:auto; font-size:10px }
-  header > button:nth-child(-n+7) canvas { display:none }
+  header > button:nth-child(-n+6) { width:auto; font-size:10px }
+  header > button:nth-child(-n+6) canvas { display:none }
   header > button, header > .speeds {height:38px; flex-basis:20% }
 }
 
@@ -102,11 +102,11 @@ header canvas { width:clamp(26px,3.33vw,60px) }
 
 /* Wide fallback fonts need more space for labels. Let the icons shrink before the cash chart. */
 @media (min-width:1031px) {
-  header > button:nth-child(-n+7) { font-size-adjust:ch-width .5 }
-  header > button:nth-child(-n+7) canvas { width:0; height:100%; flex:auto; max-width:min(3.33vw,60px); object-fit:contain }
+  header > button:nth-child(-n+6) { font-size-adjust:ch-width .5 }
+  header > button:nth-child(-n+6) canvas { width:0; height:100%; flex:auto; max-width:min(3.33vw,60px); object-fit:contain }
 }
 @media (max-width: 1030px) {
-  header > button:nth-child(-n+7) { flex-direction:column; gap:0; font-size:10px }
+  header > button:nth-child(-n+6) { flex-direction:column; gap:0; font-size:10px }
   header canvas { width:23px }
 }
 @media (max-width: 650px) {

@@ -1,6 +1,7 @@
 'use strict'
 
 const toolList=[
+  ['plan','Bauen','<g transform="translate(24 21) rotate(40)"><path fill="#b66934" d="M-3-7H3L4 18Q4 21 1 21H-1Q-4 21-4 18Z"/><path stroke="#f8be74" d="M-1 0L-1.6 17"/><path fill="#879ca8" d="M-10-13H5Q14-13 18-3L9-6H6L4-3H-4L-6-6H-10Z"/><path fill="#c6d6d9" d="M-14-14H-9V-4H-14Z"/><path stroke="#e1edef" d="M-6-11H5"/></g>'],
   ['region','Werke','<path fill="#82c98c" d="M3 9L17 4L31 9L45 4V31L31 36L17 31L3 36Z"/><path fill="none" d="M17 5V31M31 10V35"/><path fill="#fff3cd" d="M4 23L19 15L33 23L44 14V19L32 29L19 21L4 29Z"/><path fill="#ed6044" d="M22 11A8 8 0 1 1 38 11Q38 16 30 25Q22 16 22 11Z"/><circle fill="#fff2b0" cx="30" cy="11" r="3"/>'],
   ['district','Bauland','<path fill="#92c85c" d="M2 25L22 13L46 25L24 37Z"/><path fill="#c38748" d="M22 30V6H26V30Z"/><path fill="#f3ae47" d="M7 6H42V21H7Z"/><path d="M10 9H39V18H10Z" fill="#ffefb9"/><path d="M15 13H21M25 13H34"/>'],
   ['hall','Halle','<path fill="#ed9655" d="M4 14L18 6L43 14V30L29 37L4 26Z"/><path fill="#904b37" d="M29 36V19L44 11V29Z"/><path fill="#8caeb7" d="M2 12L17 3L45 11L29 21Z"/><path d="M10 11L21 5M17 14L28 7M24 17L35 10"/><path fill="#4a888e" d="M11 30V19L21 23V34Z"/>'],
@@ -9,7 +10,6 @@ const toolList=[
   ['cargo','Logistik','<path fill="#ffc141" d="M5 26H35V32H5ZM7 26V9H23L28 26Z"/><path fill="#b3dfec" d="M12 13H20L24 23H12Z"/><path fill="#748a98" d="M30 30V5H33V27H46V30Z"/><path fill="#d78b4b" d="M34 15H45V27H34Z"/><path d="M35 16L44 26M44 16L35 26"/><circle fill="#445267" cx="11" cy="31" r="5"/><circle fill="#445267" cx="27" cy="31" r="5"/>'],
   ['safe','Schutz','<path fill="#ffc33a" d="M4 25Q4 7 22 6Q41 6 41 25L46 28Q33 40 4 32L2 29Z"/><path fill="#ffe997" d="M16 20L17 5Q21 2 26 5L27 19"/><path d="M5 26Q24 31 41 25" fill="none"/><path d="M11 13L13 21M34 13L32 21"/>'],
   ['fleet','Fuhrpark','<path fill="#e68042" d="M2 8H28V28H2Z"/><path fill="#e1533e" d="M28 13H38L45 22V31H28Z"/><path fill="#a5d6e5" d="M32 16H37L41 22H32Z"/><path fill="#556272" d="M2 28H28V32H2Z"/><circle fill="#678190" cx="11" cy="31" r="5"/><circle fill="#678190" cx="36" cy="31" r="5"/><path d="M8 10V26M22 10V26"/>'],
-  ['plan','Konstruktion','<path fill="#438ac0" d="M3 8L35 3L41 31L8 36Z"/><g fill="none" stroke="#eaffff" stroke-width="1.5"><path d="M9 12L27 9L30 26L12 29ZM10 19L19 17L21 28M24 24L30 23"/></g><path fill="#ffd554" d="M17 29L19 21L37 3Q40 0 44 5L45 8L25 28Z"/><path fill="#ef7961" d="M34 6L37 3Q40 0 44 5L45 8L41 12Z"/><path fill="#ffeac6" d="M17 29L19 21L25 28Z"/><path d="M22 23L36 9M18 28L20 27" fill="none" stroke-width="1.4"/>'],
   ['overlays','Ansichten','<path fill="#75b991" d="M2 25L24 15L46 25L24 37Z"/><path fill="#e7ae4c" d="M2 18L24 8L46 18L24 30Z"/><path fill="#9cd8d7" d="M2 12L24 2L46 12L24 24Z"/><path d="M13 13L20 9L27 14L36 10" fill="none" stroke-width="3"/>']
 ]
 const toolGroups={

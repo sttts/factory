@@ -224,7 +224,7 @@ function planCatalogue(site) {
 function planBoard() {
   const panel=$('#planner'),toggle=$('#planToggle')
   toggle.disabled=!!state.remodel||state.lost
-  const label=state.remodel?tr('Umbau')+' · '+countdown(state.remodel.until-state.time)+' s':tr('Konstruktion')
+  const label=state.remodel?tr('Umbau')+' · '+countdown(state.remodel.until-state.time)+' s':tr('Bauen')
   setLabel(toggle.querySelector('span'),label)
   if(toggle.getAttribute('aria-label')!==label) toggle.setAttribute('aria-label',label)
   $('#catalogue').hidden=!floorPlan||floorPlan.confirmExit
@@ -247,7 +247,7 @@ function planContents() {
   const tip=placementError||(target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
     mode==='remove'?'Bauteil zum Abreißen wählen':'Objekt markieren oder links ein Bauteil wählen.')
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
-  const title='<div class="plan-head"><strong>'+tr('Konstruktion')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
+  const title='<div class="plan-head"><strong>'+tr('Bauen')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
   const canOrder=!q.empty&&!q.issue&&!target&&!building
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
   const name=o||target

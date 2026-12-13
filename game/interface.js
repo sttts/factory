@@ -16,12 +16,6 @@ function drawIcon(button) {
   ctx.scale(2,2)
   ctx.translate(33,28)
   switch(button.dataset.panel) {
-    case 'build':
-      ctx.rotate(.72)
-      rect(-4,-14,8,39,'#b16934',ink,2.4,2)
-      rect(-18,-17,34,11,'#8997a2',ink,2.3,2)
-      rect(-18,-18,7,14,'#b3c2c8',ink,2)
-      break
     case 'order':
       ctx.scale(.73,.73)
       crate(-.25,-.25,0,.8)

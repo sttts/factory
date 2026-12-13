@@ -14,7 +14,7 @@ function sizeLabel(type,rot=0) {
   return w+' × '+d
 }
 
-// The left palette and the main window share prices, dimensions, art and action labels.
+// The left palette and the safety window share prices, dimensions, art and action labels.
 function buildOption(s,type,sidebar=false) {
   const [name,price]=buildables[type]
   const tech=buildTech(type)
@@ -25,12 +25,6 @@ function buildOption(s,type,sidebar=false) {
   return '<button class="build-option'+(locked?' locked':'')+'" '+attr+' data-plan="'+type+'" '+(!locked&&!staged&&s.money<price?'disabled':'')+'>'+
     '<canvas aria-hidden="true"></canvas><span><strong>'+name+'</strong><small>'+sizeLabel(type)+' · '+(locked?'Forschung':mark(price))+'</small></span>'+
     '<em>'+(locked?'Labor':staged?'Planen':'Platzieren')+'</em></button>'
-}
-function buildPanel(s) {
-  const list=Object.keys(buildables).filter(type=>listedForConstruction(s,type))
-  return button('Konstruktionsmodus','blueprint',!!s.remodel)+paragraph('Erst beim Platzieren bezahlst du. Grün zeigt freie Bauplätze.')+
-    group(link('Grundstücke','district'),link('Ansichten','overlays'),link('Vorfertigung','parts'),link('Produktkatalog','catalog'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
-    '<div class="build-list">'+list.map(type=>buildOption(s,type)).join('')+'</div>'
 }
 
 function paintBuildSample(s,o) {
