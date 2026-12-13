@@ -12,8 +12,8 @@
   #tools,#toolcard { overscroll-behavior:contain }
   #toolcard { max-width:calc(100% - 65px); padding-bottom:7px }
   #toolcard .title { position:sticky; top:0; z-index:1 }
-  #toolcard .title button,.window .title button { min-width:38px; min-height:36px }
-  .window .title { min-height:44px }
+  .title :is(button,select) { min-width:38px; min-height:36px }
+  .title { min-height:44px; line-height:18px }
   .window .content { overscroll-behavior:contain; overflow-wrap:anywhere; padding:8px 10px }
   .window .content button,.desk-nav button { min-height:38px }
   .window .content .share-orders { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }

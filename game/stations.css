@@ -1,5 +1,4 @@
-.window.flow-view .title { gap:4px; font-size:17px }
-.window .title .bookmark { min-width:26px; min-height:26px; flex:none; background:#fff0ac; color:#155f56; font-size:17px }
+.window .title .bookmark { background:#fff0ac; color:#155f56; font-size:17px }
 .window .title .bookmark[aria-pressed=true] { background:#ffc05a; box-shadow:inset 0 0 0 2px #ad632f }
 .window .title .bookmark svg { width:20px; height:20px; transform:rotate(25deg) }
 .window .title .bookmark[aria-pressed=true] svg { transform:none }
@@ -8,8 +7,7 @@
 .zoom [data-panel=shortcuts] { background:#ffdf86 }
 .planning .zoom [data-panel=shortcuts],main[aria-modal] .zoom [data-panel=shortcuts] { display:none }
 @media(max-width:420px) {
-  .window .title:has(.bookmark) canvas { display:none }
-  .window .title .bookmark { min-height:36px }
+  .window .title:has(.bookmark) > :is(canvas,svg) { display:none }
   .zoom #planToggle { max-width:calc(100vw - 184px); white-space:normal; overflow-wrap:anywhere; font-size:12px }
 }
 .station-summary .machine-head canvas { width:82px; height:70px }

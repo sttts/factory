@@ -5,17 +5,6 @@
   font-variant-numeric: tabular-nums;
   z-index: 4;
 }
-.window .title {
-  flex: none;
-  padding: 3px 6px;
-  min-height: 34px;
-  gap: 7px;
-  background: linear-gradient(#8ce8ce,#48caba 54%,#37bdaf);
-  box-shadow: inset 0 2px #fff8, inset 0 -2px #197a7140;
-}
-.window .title :is(canvas,svg) { height: 28px; width: 34px; flex: none }
-.window .title span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-shadow: 0 1px #fffead99 }
-.window .title button { flex: none }
 .window .content { padding: 11px 13px; overscroll-behavior: contain; scrollbar-color: #9c8058 #f3deaf; scrollbar-width: thin }
 .window .row { padding-block: 1px }
 .window .row strong { color: #80411e }
@@ -264,7 +253,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 @media (max-width: 640px) {
   .paper .news-columns { display: block }
   .news-columns article,.news-columns article + article { border: 0; padding: 8px 0 }
-  .window .title { font-size: 17px }
   .window .content { padding-inline: 9px }
   .window .content button { font-size: 12px }
 }

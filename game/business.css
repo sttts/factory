@@ -104,10 +104,6 @@
   border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:var(--paper);
   box-shadow:3px 4px #172b3b73,0 6px 13px #322c222b; font-size:14px;
 }
-.deal-menu .title { flex:none; cursor:default; gap:7px; padding:4px 6px; font-size:18px }
-.deal-menu .title span { flex:1 }
-.deal-menu .title :is(canvas,svg) { width:32px; height:27px }
-.deal-menu .title button { width:30px; min-height:28px }
 .deal-menu button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
 .deal-rows {
   max-height:56dvh; overflow:auto; overscroll-behavior:contain; padding:6px; scrollbar-width:thin;

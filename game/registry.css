@@ -7,9 +7,7 @@
 }
 #registry:has(#industry:not([hidden])) { width:min(520px,96vw) }
 #registry::backdrop,#games::backdrop { background:#12233869 }
-#registry .title,#games .title { background:linear-gradient(#8ce8ce,#48caba 54%,#37bdaf); cursor:auto; gap:5px; padding:7px 10px }
-#registryTitle { font-size:18px; min-width:0; overflow-wrap:anywhere }
-#registryLanguage { font:600 14px system-ui; max-width:42%; padding:5px; border:1px solid; border-radius:4px; background:#fff3d4; color:inherit }
+#registryLanguage { font:600 14px system-ui; max-width:42%; height:28px; padding:0 5px; border:1px solid; border-radius:4px; background:#fff3d4; color:inherit }
 .deed {
   margin:12px; padding:12px 19px 16px; border:4px double #a17d45;
   background:repeating-linear-gradient(45deg,#c59b4f0a 0 1px,transparent 1px 5px),linear-gradient(100deg,#fffcdf,#f9edc9);
@@ -64,7 +62,6 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
   #industries small,#firstOrder { font-size:12px }
   .letterhead { gap:6px; padding-bottom:4px }
   .letterhead h1 { font-size:clamp(18px,5.6vw,23px) }
-  #registryTitle { font-size:16px }
   #registryHint { font-size:13px; margin:9px 0 }
 }
 @media (max-width:365px) {
@@ -72,8 +69,6 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
   #industries input { position:absolute; right:6px; top:6px }
 }
 @media (max-height:610px) {
-  #registry .title { padding:3px 8px }
-  #registryLanguage { padding:3px }
   .deed { padding:6px; margin:4px }
   .deed>label,#industry { font-size:14px; margin-top:5px }
   .deed>label { display:grid; grid-template-columns:32% auto; gap:4px; align-items:center; overflow-wrap:anywhere }
@@ -90,8 +85,6 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
 /* Keep settings in reach even with a long list of companies. */
 #games { width:min(486px,96vw) }
 #games[open] { display:flex; flex-direction:column }
-#games .title { font-size:18px }
-#leaveGames { width:34px; min-height:32px }
 .game-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:12px }
 .game-options > * {
   display:flex; align-items:center; justify-content:center; gap:7px; padding:5px;

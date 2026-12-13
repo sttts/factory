@@ -142,9 +142,23 @@ def check_suppliers(page):
     vendors = menu.locator('[data-supply=vendor]')
     assert supply.locator('b').inner_text() == '0:02'
     assert supply.evaluate("b=>b.style.getPropertyValue('--left')") == '50%'
+
+    # A machine with extra controls and both business menus share the compact title bar.
+    def title_size(host):
+        return page.locator(host + ' .title').evaluate("""bar=>{
+            const size=b=>[b.offsetWidth,b.offsetHeight]
+            return [bar.offsetHeight,getComputedStyle(bar).fontSize,size(bar.querySelector('[data-hint=recall]')),
+                    size(bar.querySelector('[data-action=close],[data-queue=close]'))]
+        }""")
+
+    js("openPanel('press1')")
+    compact = title_size('#win-press1')
+    assert compact == [36, '17px', [26, 26], [24, 24]]
     page.locator('#counter').click()
+    assert title_size('#orderMenu') == compact
     supply.click()
     assert page.locator('#orderMenu').is_hidden() and menu.is_visible()
+    assert title_size('#supplierMenu') == compact
     assert vendors.count() == 3 and vendors.nth(1).is_disabled()
     assert vendors.locator('b').all_inner_texts() == ['0:18', '—', '0:06']
     vendors.last.click()
@@ -153,6 +167,7 @@ def check_suppliers(page):
     assert js("Array.from($('#supplierMenu').querySelectorAll('button')).every(b=>buttonHelp(b))")
     page.keyboard.press('Escape')
     assert menu.is_hidden() and supply.evaluate('b=>document.activeElement===b')
+    page.locator('#win-press1 [data-action=close]').click()
 
     # Receive the first lorry and book another material in the narrow layout.
     page.set_viewport_size({'width': 320, 'height': 480})
@@ -161,6 +176,7 @@ def check_suppliers(page):
           updateUI(true)""")
     assert supply.get_attribute('data-tone') == 'ready'
     supply.click()
+    assert title_size('#supplierMenu') == [44, '17px', [38, 36], [38, 36]]
     assert menu.evaluate("""m=>{
         const r=m.getBoundingClientRect()
         return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<$('#business').getBoundingClientRect().top

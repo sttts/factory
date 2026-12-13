@@ -7,7 +7,6 @@
 .guide-head { display:flex; align-items:center; gap:11px; font-size:1.28em; line-height:1.1; margin-bottom:9px }
 .guide-head svg { flex:none; width:50px }
 .window.guide { width:min(392px,96vw) }
-.window.guide .title { font-size:clamp(16px,4vw,19px) }
 .window.guide .content { overflow-wrap:anywhere }
 .window.guide .row b { flex:none }
 .window.guide .meter { height:11px }
@@ -102,8 +101,9 @@
 #coach.panel-hint p { padding-right:18px }
 .title button[data-hint=recall],#planner [data-hint=recall],#decisionDesk .title [data-hint=recall],#win-lost .title [data-hint=recall] {
   flex:none; display:flex; margin-left:auto; background:#fff0ac; color:var(--ink); font:bold 17px/1 Arial;
-  padding:0; min-width:26px; min-height:26px;
+  padding:0;
 }
+#planner [data-hint=recall] { min-width:26px; min-height:26px }
 .title button:not([data-hint]),.plan-head [data-edit=fold] { order:1 }
 
 /* Match the small recall key on the windows with a larger, framed key on the desk. */
@@ -113,7 +113,6 @@ footer [data-panel=help] {
   box-shadow:inset 0 2px #fff9,inset 0 -3px #c7843560; font:900 24px/1 Arial;
 }
 footer [data-panel=help]:hover { background:#ffdf75 }
-#toolcard .title { gap:6px }
 @keyframes hint-in { from { opacity:.2; transform:translateY(3px) } }
 @media (max-width:480px),(max-height:490px) {
   #coach { font-size:13px; padding:8px }
