@@ -301,6 +301,7 @@ function checkLandmarks(s) {
   }
   upgrade('estate',estateStage(s,capital))
   upgrade('perimeter',fenceGrade(capital))
+  updateWealthGoals(s,capital)
 
   // A loss or recovery can remove or restore the plinth without a new donation.
   const map=maps.get(s)
@@ -319,8 +320,7 @@ function tributeLocation(s) {
   const {x,y}=tributeSquare
   return s.objects.some(o=>onMap(o,x,y))?{x:-2.5,y:19.5}:{x:x+.5,y:y+.5}
 }
-function officeStatus(s) {
-  const capital=wealth(s)
+function officeStatus(s,capital=wealth(s)) {
   const tier=officeThresholds.findLastIndex(n=>capital>=n)+1
   const gift=visibleTribute(s,capital)
 
@@ -349,8 +349,9 @@ const directorCars=[
   {at:90000,name:'Rolls-Royce',quote:'Der Aschenbecher ist voll. Der Chef lässt schon mal einen neuen Wagen kommen.'}
 ]
 const fences=['Bretterzaun','Eisenzaun','Schmiedezaun','Goldzaun']
+const fenceThresholds=[2600,12000,90000]
 function fenceGrade(capital) {
-  return capital>=90000?3:capital>=12000?2:capital>=2600?1:0
+  return fenceThresholds.findLastIndex(n=>capital>=n)+1
 }
 function directorCar(capital) {
   return directorCars.findLast(car=>capital>=car.at)||directorCars[0]
