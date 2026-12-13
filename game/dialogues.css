@@ -219,7 +219,18 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .window .letter.dossier img { width: 78px }
 .window .filters { display: grid; grid-template-columns: repeat(3,1fr); gap: 3px }
 .window .filters button { font-size: 12px; padding: 4px 1px; min-height: 25px }
-.crew .mug { float: left; width: 32px; border: 1px solid #7d613d; margin-right: 7px; background:#a1cfc3 }
+
+.crew .filters + .group { gap:3px }
+.crew .filters + .group button { flex:auto; font-size:12px; padding:5px 4px }
+
+/* Fit the personal gauge into the existing two lines beside the photo. */
+.mood-meter { display:block; height:6px; border:1px solid var(--ink); border-radius:8px; overflow:hidden; background:#485a68 }
+.mood-meter.bad { background:#772c30 }
+.mood-meter i { display:block; height:100%; border-radius:6px }
+.crew .staff-portrait { float:left; display:grid; width:32px; gap:1px; margin:-3px 7px -1px 0 }
+.crew .mug { width:32px; border:1px solid #7d613d; background:#a1cfc3 }
+.crew .staff-stars { float:right; display:flex; margin:2px 0 0 4px }
+.crew .staff-stars svg { width:15px; height:15px }
 .crew .row:has(img) { border-top: 1px solid #d5ba89; padding-top: 4px }
 .reserved, .dismiss { margin-block: 8px; padding: 7px; background: #e9f1ce; border-left: 5px solid #177760 }
 .dismiss { background:#ffdfb4; border-color:#a83221 }

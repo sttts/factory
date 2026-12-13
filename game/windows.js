@@ -292,6 +292,13 @@ function personnelFace(w,s,mood) {
   return '<img class="mug" src="'+portrait(w.look,w.serial,appearance)+'" alt="">'
 }
 
+// The roster and office visits use the same scale as the bars on the shop floor.
+function moodMeter(mood) {
+  const tone=moodTone(mood)
+  return '<span class="mood-meter '+tone+'" role="meter" aria-label="'+tr('Stimmung')+'" aria-valuenow="'+mood+
+    '" aria-valuemin="0" aria-valuemax="100"><i style="width:'+mood+'%;background:'+moodColors[tone]+'"></i></span>'
+}
+
 function confirmDismissal(s,w,confirm,cancel) {
   return '<div class="dismiss">'+paragraph(w.name+' wirklich entlassen? Der Arbeitsplatz muss neu besetzt werden.')+
     row('Kündigungsfrist · '+noticeMonths+' Monate',dateAt(s.month+noticeMonths))+
@@ -406,11 +413,39 @@ let personSerial=null, staffJob='', staffSort='Eintritt', fireSerial=null
 function department(w) {
   return w.serial<9&&crew[w.serial][1]===w.job?duties[w.serial]:w.job
 }
+
+function staffAbsence(w) {
+  return w.sick?'Krankgeschrieben':w.training?'Im Lehrgang':w.onDuty===false?'Schichtfrei':''
+}
+
+// Draw the earned stars next to the name and keep the full rating in the tooltip.
+const skillStar='<svg viewBox="0 0 16 16" aria-hidden="true">'+
+  '<path fill="#ffce31" stroke="#66401c" stroke-width="1.25" stroke-linejoin="round" d="M8 1 10.1 5.4 15 6.1 11.5 9.5 12.3 14.5 8 12.1 3.7 14.5 4.5 9.5 1 6.1 5.9 5.4Z"/>'+
+  '<path fill="#fff49c" d="M8 2.6V8L3 6.5 6.3 6Z"/><path fill="#e6871e" d="M8 8 13.4 6.5 10.8 9.2 11.5 13.2 8 11.3Z"/></svg>'
+
+function staffRow(s,{w,i,mood=workerMood(s,w)}) {
+  const trait=traits[w.trait]
+  const face='<span class="staff-portrait" title="Stimmung '+mood+' % · '+trait+'">'+moodMeter(mood)+personnelFace(w,s,mood)+'</span>'
+  const level=Math.max(0,Math.min(5,Math.trunc(w.ability)||0))
+  const skill='Fähigkeit '+level+'/5'
+  const stars='<span class="staff-stars" role="img" aria-label="'+skill+'" title="'+skill+'">'+skillStar.repeat(level)+'</span>'
+  const notice=w.notice?'<br><b class="notice-date">'+noticeLabel(w)+'</b>':''
+  const wait=staffSort==='Wartezeit'?' · '+Math.floor((w.agent?.totalWait||0)*secondsPerDay)+' s':''
+  const role=[w.job,staffAbsence(w)].filter(Boolean).join(' · ')
+  return row(face+stars+'<b title="'+trait+'">'+w.name+'</b>'+notice+'<br><small>'+role+wait+'</small>',button('Akte','worker:'+i))
+}
+
 function staffPanel(s) {
   const list=s.workers.map((w,i)=>({w,i})).filter(({w})=>!staffJob||department(w)===staffJob)
   if(staffSort==='Name') list.sort((a,b)=>a.w.name.localeCompare(b.w.name,'de'))
   if(staffSort==='Können') list.sort((a,b)=>b.w.ability-a.w.ability)
   if(staffSort==='Wartezeit') list.sort((a,b)=>(b.w.agent?.totalWait||0)-(a.w.agent?.totalWait||0))
+
+  // Sample each person once when comparing the entire team, otherwise only the visible page.
+  if(staffSort==='Zufriedenheit') {
+    for(const entry of list) entry.mood=workerMood(s,entry.w)
+    list.sort((a,b)=>a.mood-b.mood)
+  }
   const pages=Math.max(1,Math.ceil(list.length/10))
   staffPage=Math.max(0,Math.min(staffPage,pages-1))
   const first=staffPage*10
@@ -421,10 +456,9 @@ function staffPanel(s) {
     group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),link('Arbeitsschutz','safety'),chatButton(s))+
     (s.vacancies?'<div class="dismiss"><b>Hier steht die Arbeit</b><br>'+s.vacancies+'<br>Öffne eine Akte und ändere den Arbeitsplatz.</div>':'')+
     '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
-    choices(['Eintritt','Name','Können','Wartezeit'],staffSort,'staffSort')+
+    choices(['Eintritt','Name','Können','Wartezeit','Zufriedenheit'],staffSort,'staffSort')+
     pager+
-    (list.slice(first,first+10).map(({w,i})=>row(personnelFace(w,s)+'<b>'+w.name+'</b>'+(w.notice?'<br><b class="notice-date">'+noticeLabel(w)+'</b>':'')+'<br><small>'+w.job+' · '+traits[w.trait]+' · '+w.ability+'/5'+
-      (staffSort==='Wartezeit'?' · '+Math.floor((w.agent?.totalWait||0)*secondsPerDay)+' s':'')+'</small>',button('Akte','worker:'+i))).join('')||paragraph('In dieser Abteilung arbeitet noch niemand.'))
+    (list.slice(first,first+10).map(entry=>staffRow(s,entry)).join('')||paragraph('In dieser Abteilung arbeitet noch niemand.'))
 }
 function bargainingPanel(s) {
   if(!s.union) return ''
@@ -490,7 +524,7 @@ function workerPanel(s) {
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
     (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
-      w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(w.sick?'Krankgeschrieben':w.training?'Im Lehrgang':w.onDuty===false?'Schichtfrei':w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':''))+
+      w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(staffAbsence(w)||(w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':'')))+
     group(button('In der Halle zeigen','focusWorker',w.onDuty===false),chatButton(s,w),link('Verkehr','overlays'))+
     row('Arbeitsplatz',w.job)+choices(jobs,department(w),'assign')+
     button('Lehrgang · 1 Monat · 16 M','training',!canTrain(s,w))+

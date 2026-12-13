@@ -22,11 +22,9 @@
 @container (max-width:145px) {
   #win-briefing .briefing-mood span:first-child { display:none }
 }
-#win-briefing .briefing-meter {
-  width:76px; min-width:32px; height:12px; border:2px solid var(--ink); border-radius:8px;
-  overflow:hidden; background:#485a68; box-shadow:0 1px #fff3c9;
+#win-briefing .mood-meter {
+  width:76px; min-width:32px; height:12px; border-width:2px; box-shadow:0 1px #fff3c9;
 }
-#win-briefing .briefing-meter i { display:block; height:100%; border-radius:6px }
 #win-briefing .briefing-options { display:grid; justify-items:end; gap:5px; margin-left:auto; max-width:32% }
 #win-briefing button[data-action="briefing:fire"] {
   font-size:13px; padding:4px 7px; color:#8d2716; border-color:#a04a32; background:#fff0d3; white-space:normal;
@@ -72,7 +70,7 @@ body.planning #briefingShelf .group:has([data-action="briefing:open"]) { display
   #win-briefing .briefing-knock { font-size:14px; padding:3px 5px }
   #win-briefing .briefing-speaker { gap:8px; padding-bottom:6px; font-size:14px }
   #win-briefing .mug { width:56px; height:60px }
-  #win-briefing .briefing-meter { width:52px }
+  #win-briefing .mood-meter { width:52px }
   #win-briefing .briefing-mood { font-size:13px; gap:4px }
   #win-briefing .briefing-quote { font-size:16px; margin:7px 0 }
   #win-briefing .row { font-size:13px }
