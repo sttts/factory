@@ -827,10 +827,10 @@ const finishingArt={
 }
 function drawFinishCell(s,o) {
   const tools=finishingArt[o.type.slice(7)]
-  const jobs=s.finishRun&&o.assetId===s.finishRun.assetId?activeStations(s):[]
+  const jobs=o.assetId&&s.finishRun?.assetId===o.assetId?activeStations(s):[]
   const span=o.rot?o.d:o.w
   for(const [i,type] of tools.entries()) {
-    const job=jobs[i]||jobs[0]
+    const job=tools.length===1?jobs.find(p=>p.state==='Läuft')||jobs[0]:jobs[i]
     const x=i?(span-2):0
     const machine={...o,type,x:o.x+(o.rot?i:x),y:o.y+(o.rot?x:i),status:job?.state,progress:job?.phase}
     industryStation(machine,finishingTools[type]||industryStations[type])

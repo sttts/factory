@@ -32,8 +32,15 @@ function climateSources(s,monthly=false,inspect=false) {
     sources.push({p,dirty,fast:run.speed>1})
   }
   if(s.job) {
-    add(s.presses[0],s.presses[0],products[s.product].exhaust)
-    add(s.presses[1],s.presses[1],false)
+    const cell=activeFinisher(s)
+    if(cell) {
+      const tasks=activeStations(s)
+      const active=tasks.find(p=>p.state==='Läuft')||tasks.find(p=>p.worked)||tasks[0]
+      add(cell,active,products[s.product].exhaust)
+    } else if(!s.finishRun) {
+      add(s.presses[0],s.presses[0],products[s.product].exhaust)
+      add(s.presses[1],s.presses[1],false)
+    }
   }
   for(const l of s.lines) {
     if(l.remaining) add(s.objects.find(o=>o.type==='press'&&o.lineId===l.id),l,products[l.product].exhaust)

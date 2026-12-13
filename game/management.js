@@ -225,7 +225,7 @@ function salesProposal(s,p,rule,careful) {
   let best
   for(const product of s.skills) {
     const order=s.contracts[product]
-    if(order.declined||quoteTaken(s,order)||dockMissing(s,product)||!s.available[product]&&!s.stock[product]) continue
+    if(finishInvestment(s,product)||order.declined||quoteTaken(s,order)||dockMissing(s,product)||!s.available[product]&&!s.stock[product]) continue
     const q=orderCost(s,order)
     if(q.plan?.risk||q.plan?.issue||q.plan?.late||q.net<=0) continue
     const slack=order.due-(q.plan?Math.floor(q.plan.load/MONTH):s.month+q.months)

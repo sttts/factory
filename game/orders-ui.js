@@ -137,13 +137,16 @@ function researchSummaryCard(s,id) {
 function toolInvestment(s,id) {
   return toolChains[id].filter(key=>!count(s,key)).reduce((sum,key)=>sum+buildables[key][1],0)
 }
-function finishBudget(s,id) {
-  const {site}=productionRecipe(id)
-  return finishInvestment(s,id)+(site==='dock'&&!hasDock(s)?dockCost:site==='rail'&&!s.rail?railCost:0)
-}
 function finishAdvice(s,id) {
   const required=finishBudget(s,id)
-  if(!required||!s.skills.includes(id)) return ''
+  if(!s.skills.includes(id)) return ''
+  if(s.job?.product===id) {
+    if(s.job.legacyFinish) return paragraph('Der alte Auftrag wird mit geliehenem Werkzeug fertiggestellt.')
+    if(s.setup) return row('Umrüsten',Math.ceil(s.setup.remaining)+' s')+meter(100*(1-s.setup.remaining/s.setup.duration))
+    const o=activeFinisher(s)
+    if(o?.buildUntil>s.time) return row(buildables[o.type][0],workDetails(s,o))
+  }
+  if(!required) return ''
   const type=finishType(id),cost=finishInvestment(s,id)
   const name=cost?buildables[type][0]:productionRecipe(id).site==='dock'?'Baudock':'Gleisanschluss'
   return '<div class="finish-plan">'+row(name,mark(required))+
@@ -179,17 +182,19 @@ function productMargin(s,id) {
 
 // Test the intended product even when the previous order still uses clean sheet metal.
 function needsExtraction(s,id) {
-  const p=s.presses[0]
-  if(!products[id].exhaust||p.removed) return false
+  const p=usesFoundingLine(s,id)?s.presses[0]:installedFinish(s,id)
+  if(!p||!products[id].exhaust||p.removed) return false
   const active=climateSources(s).filter(a=>a.p!==p)
   return exhaustMap(s,[...active,{p,dirty:true}]).leaks.includes(p)
 }
 function launchText(s,id) {
   const job=s.contracts[id]
   const available=job&&!quoteTaken(s,job)?1:0
-  const ready=s.presses.filter((p,i)=>!p.removed&&p.health>0&&!p.service&&!(p.buildUntil>s.time)&&employee(s,i)).length
+  const source=installedFinish(s,id)
+  const tools=usesFoundingLine(s,id)?s.presses:source?[source,source]:[]
+  const ready=tools.filter((p,i)=>!p.removed&&p.health>0&&!p.service&&!(p.buildUntil>s.time)&&employee(s,i)).length
   const current='Angebote · '+available+' · Maschinen · '+ready+' / 2'
-  return current+(needsExtraction(s,id)?' · '+(finishingLine(s,id)?.names||pairedDies)[0]+' · Abgase · Absaugung fehlt':'')
+  return current+(needsExtraction(s,id)?' · '+(tools[0]?.name||buildables[finishType(id)][0])+' · Abgase · Absaugung fehlt':'')
 }
 
 function launchCard(s,id,preparing=false,key=modelFor(s,id)) {
@@ -230,7 +235,7 @@ function preparation(s,id) {
   const source=installedFinish(s,id)
   const names=usesFoundingLine(s,id)?s.presses.map(p=>p.name):[buildables[finishType(id)][0]]
   const press=!usesFoundingLine(s,id)?(source?row(names[0],machineReadiness(s,source,s.product===id&&s.job)):finishAdvice(s,id)):s.presses.map((o,i)=>row(link(names[i],'press'+i),machineReadiness(s,o,!!s.job)+
-    (o.removed?' · '+mark(160):''))).join('')
+    (o.removed?' · '+mark(o.cost):''))).join('')
   const pack=mainTables(s).map((o,i)=>row(link('Packtisch '+(i+1),'table'+i),machineReadiness(s,o,!!s.job))).join('')
   const workers=s.posts.map((serial,i)=>serial===null?stationStaff(s,i,duties[i]):'').join('')
   const parts=partLists[id].map(type=>{

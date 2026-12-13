@@ -101,7 +101,7 @@ function stationPoint(s,i) {
   if(i===8&&s.eastGate) return [12,-2]
   if(i===3||i===4) return s.fittings[i-2].access||stations[i]
   if(i===6) return s.fittings[2].drop||stations[i]
-  if(i<2&&s.finishRun) return activeStations(s)[i].access||stations[i]
+  if(i>=0&&i<2&&s.finishRun) return activeStations(s)[i].access||stations[i]
   return s.presses[i]?.access||stations[i]
 }
 function stationPoints(s) {

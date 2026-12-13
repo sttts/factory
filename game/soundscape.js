@@ -53,7 +53,13 @@ function workshopSounds(s,previous) {
       continue
     }
     if(o.stopped) continue
-    if(o.type==='press'&&o.lineId!=null) {
+    if(isFinisher(o.type)&&activeFinisher(s)===o) {
+      const tools=finishingArt[o.type.slice(7)]
+      for(const [i,p] of activeStations(s).entries()) if(p.state==='Läuft') {
+        const tool=tools[i]||tools[0]
+        machineSound(p,equipmentPoint(o),p.phase,o.health,machineSounds[tool]||['workshop',.12],toolHits[tool])
+      }
+    } else if(o.type==='press'&&o.lineId!=null) {
       const line=s.lines.find(l=>l.id===o.lineId)
       if(line?.state==='Läuft') machineSound(o,equipmentPoint(o),line.phase,o.health,['workshop',.12,.86+.13*line.speed],'press')
     } else if(departments[o.type]&&o.status==='Läuft'&&o.operator!==undefined) {

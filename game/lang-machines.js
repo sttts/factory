@@ -1,6 +1,8 @@
 'use strict'
 
 registerLocale(`
+Der alte Auftrag wird mit geliehenem Werkzeug fertiggestellt.|Borrowed tools will finish this existing order.|Des outils prêtés permettront de terminer cette commande.|Completiamo questa commessa con attrezzi in prestito.|Terminaremos este pedido con herramientas prestadas.|この受注は借りた工具で仕上げます。|这份旧订单将用借来的工具完成。
+Umrüsten|Changeover|Changement d’outillage|Riattrezzaggio|Cambio de utillaje|段取り替え|换型
 Dosenlinie|Can line|Ligne de boîtes|Linea per lattine|Línea de latas|製缶ライン|制罐线
 Form- und Schneidlinie|Forming and cutting line|Formage et découpe|Formatura e taglio|Línea de conformado y corte|成形・切断ライン|成型切割线
 Montagebank|Assembly bench|Établi de montage|Banco di montaggio|Banco de montaje|組立台|装配台
