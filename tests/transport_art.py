@@ -109,6 +109,28 @@ def check(engine):
                         for(const [key,value] of Object.entries(samples)) (captures[key]??=[]).push(value)
                     }
                     for(const [label,images] of Object.entries(captures)) unique(label,images)
+                    // Sample the painted deck under the heel and toe of each shoe. Applying
+                    // the isometric transform twice used to leave the front shoe in mid-air.
+                    if(zoom>1) {
+                        frame(()=>scooterChassis(0))
+                        for(const near of [false,true]) {
+                            const foot=scooterFoot(near,0)
+                            if(foot.z!==scooterDeck.height) throw Error('Sole above deck')
+                            for(const a of [-2,6]) for(const b of [-1.6,1.6]) {
+                                const [u,v]=iso((foot.x+a)/unit,(foot.y+b)/unit,foot.z/unit)
+                                const pixel=ctx.getImageData(350+u*zoom,348+v*zoom,1,1).data
+                                if(pixel[3]<220) throw Error('Missing deck under shoe '+[near,a,b])
+                            }
+                        }
+                        for(let i=0;i<=32;i++) {
+                            const rear=scooterFoot(true,i/32)
+                            if(rear.z<scooterDeck.height&&rear.y-2.5<scooterDeck.halfWidth)
+                                throw Error('Shoe through deck')
+                        }
+                        if(scooterFoot(true,1).z>.01||scooterFoot(false,1).z!==scooterDeck.height)
+                            throw Error('Scooter stance at red light')
+                    }
+
                     // Both riders put a foot down at a stop and the wheels roll with distance.
                     unique('scooter poses',[1,2].flatMap(scooter=>[
                         {p:0,speed:0},{p:0,speed:1.72},{p:.12,speed:1.72}

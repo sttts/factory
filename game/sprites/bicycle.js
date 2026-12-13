@@ -211,6 +211,7 @@ function cyclist(distance,period) {
 
 // A small hub motor turns inside the stationary fork. Its coloured valve and
 // brake rotor follow the same world distance as the larger bicycle wheels.
+const scooterDeck={height:7,halfWidth:5,halfLength:14}
 const scooterRadius=5.6
 const scooterAxles=[-19,19]
 function scooterWheel(axle,spin,accent) {
@@ -249,43 +250,75 @@ function scooterChassis(id) {
     dot(18.9,-5.6,1.1,'#d6eeef',ink,.6)
   })
 
-  // Slender deck with an inset battery and reflective edging.
-  face(14/unit,0,0,-1,()=>rect(-3.5,-7,7,3,'#334051',ink,.8,1))
-  face(0,4/unit,0,1,()=>{
-    coachwork('M-14 -7 L14 -7 Q14 -4 11 -4 L-12 -4 Q-14 -4 -14 -7Z','#222536',ink,1)
-    line([-12,-5.7,11,-5.7],tint,1.1)
+  // The rubber mat, battery housing and both soles share one horizontal plane.
+  const {height,halfWidth:w,halfLength:l}=scooterDeck
+  face(l/unit,0,0,-1,()=>rect(-w+.5,-height,w*2-1,3,'#334051',ink,.8,1))
+  face(0,w/unit,0,1,()=>{
+    rect(-l,-height,l*2,3,'#222536',ink,1,1.4)
+    line([1-l,1.4-height,l-1,1.4-height],tint,1.1)
   })
-  floor(0,0,7/unit,()=>{
-    rect(-14,-4,28,8,'#465064',ink,1.1,2.3)
-    for(let a=-12;a<14;a+=2) line([a,-2.5,a-1,2.5],'#8396a0',.6)
-    line([-12,3,11,3],light,.8)
+  floor(0,0,height/unit,()=>{
+    rect(-l,-w,l*2,w*2,'#3b465c',ink,1,1.8)
+    for(let a=1-l;a<l;a+=2) line([a,1.6-w,a-1,w-1.6],'#66758a',.6)
+    for(const rim of [1-w,w-1]) line([1-l,rim,l-1,rim],light,.64)
   })
 }
 
-// At a red light the trailing foot comes off the deck and rests on the pavement.
-function scooterLeg(near,id,brake) {
-  // In the near side projection, stepping five pixels out adds five to the vertical coordinate.
-  const y=near?-7+12*brake:-7
-  const x=near?-9-3*brake:5
-  const shade=id?['#674f6b','#392c46','#242331']:['#7593b7','#415b82','#253351']
-  const denim=gradient(-11,-28,5,-27,...shade)
-  if(near) {
-    const knee=-6-2*brake
-    coachwork('M-12 -44 Q-16 -40 '+(knee-4)+' -27 Q'+(x-4)+' -22 '+(x-3)+' '+(y-3)+
-      ' h6 Q'+(x+6)+' -16 '+(knee+4)+' -24 Q0 -30 -3 -44Z',denim,ink,1.1)
-    line([-11,-38,knee-2,-27,x-2,-18,x-1.6,y-6],shade[0],.85)
-    line([knee+2,-27,knee-1,-25,knee+2,-25],shade[2],.9)
-    line([-12,-37,-8,-36,-6,-39],shade[2],.8)
-  } else {
-    coachwork('M-10 -43 L-9 -34 Q-4 -28 0 -24 L1 -9 L8 -9 Q10 -17 9 -25 Q8 -29 1 -44Z',denim,ink,1)
-    line([6,-22,5,-14],shade[0],.8)
+// Keep the leading foot planted. Move the rear foot clear of the board before
+// lowering it to the asphalt, reversing the same arc when pushing off.
+function scooterFoot(near,brake) {
+  const {height,halfWidth}=scooterDeck
+  if(!near) return {x:4,y:-.7,z:height}
+  const step=Math.max(0,brake*2-1)
+  return {
+    x:-8.4+3.4*step,
+    y:.7+(halfWidth+3)*Math.min(1,step*2),
+    z:height*Math.min(1,2-2*step)+1.4*Math.sin(Math.PI*step)
   }
-  local(x,y,()=>{
-    rect(-3.7,-6.5,7.2,3,shade[2],ink,.6,1)
-    coachwork('M-4 -4 Q-3 -6 0 -4 L3 -5 Q4 -3 7 -3 Q9 -2 7 0 L-4 0Z','#f1e7d4',ink,.9)
-    line([-3,-2,.5,-2,2,-3],id?'#dd6332':'#169b93',1.3)
-    line([2,-4,3,-2.5],ink,.7)
-    line([-3,-.6,6,-.6],'white',.85)
+}
+
+// Draw from the sole up. Both shoes are anchored at the ankle, with space
+// for the heel, tread, laces and toe inside the rim of the deck.
+function scooterShoe(id) {
+  const trim=id?'#d35432':'#1c878a'
+  coachwork('M-4.1 -1 Q-4.4 -3.2 -1 -3 L4 -1 L7 .8 Q9 3 6 4 Q4.5 5.2 2.4 4 L-3.5 .55 Z',
+    gradient(0,-2,0,4,'#e7d4af','#fef6dc','#cbac82'),ink,.85)
+  coachwork('M-4 -1 Q-4 -6 -2 -6 L2 -5 L4 -2 Q8 -1 7.8 1.6 Q7.4 3.8 3.6 3.2Z',
+    gradient(-1,2,2,-3,'#8b98a1','#f5ebd0','#fffde8'),ink,.7)
+  line([-3,-2.5,-1,-1.3,1.4,-1.6],trim,1.2)
+  line([2,-2.1,3.8,-3,3,-1,4.9,-1.9],'#5b6269',.62)
+  line([4.3,1.5,6.6,1.1],'#ffffff',.9)
+}
+
+function scooterLeg(near,id,brake) {
+  const foot=scooterFoot(near,brake)
+  const shade=id?['#796280','#473451','#281f35']:['#7c9bc3','#415b82','#253351']
+  const plane=near?2:-2
+
+  // Express the ankle in the vertical plane of its hip. Only the foot travels sideways.
+  const offset=foot.y-plane,x=foot.x-offset,y=offset-foot.z
+  face(0,plane/unit,0,1,()=>{
+    const denim=gradient(x-4,-28,x+5,-28,...shade)
+    if(near) {
+      const knee=-4.5-2*brake
+      coachwork('M-12 -44 Q-16 -40 '+(knee-4)+' -27 Q'+(x-3)+' -22 '+(x-3)+' '+(y-3)+
+        ' h6 Q'+(x+6)+' -16 '+(knee+4)+' -24 Q1 -30 -3 -44Z',denim,ink,1.05)
+      line([-11,-38,knee-2,-27,x-2,-18,x-1.6,y-6],shade[0],.85)
+      line([knee+2,-27,knee-1,-25,knee+2,-25],shade[2],.9)
+      line([-12,-37,-8,-36,-6,-39],shade[2],.8)
+    } else {
+      coachwork('M-10 -43 Q-8 -35 0 -24 L-.4 -8 L6 -8 Q10 -17 9 -25 Q8 -29 1 -44Z',denim,ink,1)
+      line([6,-22,4.5,-14],shade[0],.8)
+      line([1,-26,5,-24],shade[2],.8)
+    }
+  })
+  at(foot.x/unit,foot.y/unit,foot.z/unit,()=>{
+    if(foot.z===scooterDeck.height||foot.z<.1) floor(0,0,0,()=>oval(2,0,6.6,2.9,'#17142373',null))
+    scooterShoe(id)
+    face(0,0,0,1,()=>{
+      rect(-3.3,-7,6.6,3,shade[2],ink,.6,1)
+      line([-2.6,-6.5,2.6,-6.5],shade[0],.7)
+    })
   })
 }
 
@@ -295,7 +328,6 @@ function electricScooter(car) {
   const spin=car.p*unit/scooterRadius
   floor(0,0,0,()=>{
     oval(0,0,25,6.6,'#28233759',null)
-    if(brake) oval(-6,7,6*brake,2*brake,'#1f16254f',null)
     for(const axle of scooterAxles) oval(axle,0,4,2,'#17172591',null)
   })
   face(0,0,0,1,()=>{
@@ -307,8 +339,8 @@ function electricScooter(car) {
     dot(-24,-10,1.8,brake>.4?'#ff3217':'#9e3026',ink,.7)
     dot(-24.4,-10.5,.65,'#ffc091',null)
   })
-  face(0,-2/unit,0,1,()=>scooterLeg(false,id,brake))
-  face(0,2/unit,0,1,()=>scooterLeg(true,id,brake))
+  scooterLeg(false,id,brake)
+  scooterLeg(true,id,brake)
   at(12/unit,0,47/unit,()=>{
     ctx.rotate(.014*Math.sin(spin*.35)*(1-brake)-.04*brake)
     riderSprite(assets.eroller,id)
