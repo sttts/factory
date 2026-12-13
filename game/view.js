@@ -278,11 +278,11 @@ function moodBar(x,y,pose,mood,tone) {
 }
 
 // Store only the expression in the animation cache. The bar follows the current value on every frame.
-function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=0,cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false,rushed=false,feet,showMood=true}={}) {
+function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=0,cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false,rushed=false,feet,showMood=true,cue}={}) {
   const mood=workerMood(s,w,air),tone=moodTone(mood)
   const t=motionTime(s),modern=shopEra(s)
-  if(cache) cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,tone==='bad')
-  else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,tone==='bad',rushed,feet)
+  if(cache&&!cue) cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,tone==='bad')
+  else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,tone==='bad',rushed,cue,feet)
   if(showMood) moodBar(x,y,pose,mood,tone)
 }
 
@@ -362,7 +362,12 @@ function paintWorker(s,w,index,x,y,bed) {
     const rushed=press?.state==='Läuft'&&(press.speed>1||utilization(press)>92)||
       task==='pack'&&s.waiting>=4&&canPack(s)&&s.packSpeed>0
     if(rushed&&task==='pack') reach=.5+.48*Math.sin(t*9+w.serial)
-    crewSprite(s,w,x+offset,y,face,pose,{stride,reach,variant,cargo,back,air,cache,rushed})
+
+    // Play a reaction in the same depth layer as the worker's body and hands.
+    const role=task==='talk'?'break':task==='smoke'?'smoke':pose
+    const cue=visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!back&&!cargo&&!rushed&&!bed&&
+      atStation(a)&&air[0]<coughLevel&&air[1]<sweatLevel&&visualFor(s,w,role,x+offset,y)
+    crewSprite(s,w,x+offset,y,face,pose,{stride,reach,variant,cargo,back,air,cache,rushed,cue})
   }
   const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
   const signs=airSymptoms(air)
@@ -374,6 +379,7 @@ function paintWorker(s,w,index,x,y,bed) {
 // Keep the depth queue shared, but do not build a whole factory behind a distant camera.
 function drawFactory(s) {
   findFocus(s)
+  beginVisuals(s)
   if(floorPlan) return drawBlueprint(worksite())
   const items=[]
   const enqueue=(depth,draw)=>items.push({depth,draw})
@@ -402,6 +408,7 @@ function drawFactory(s) {
   visitingHands.length=0
   items.sort((a,b)=>a.depth-b.depth)
   for(const item of items) item.draw()
+  endVisuals()
   if(onsite) {
     installedPipes(s)
     if(building&&project) drawProject(s)
@@ -611,7 +618,7 @@ function drawYard(s,enqueue,sky,fire) {
     hitBox('order',truckX,truckY,-1.3,210,177,'Lkw · '+(s.job?.name||'Versand'),load.n+' Stück verladen'+(load.n?' · '+products[load.id].name:''))
   })
   if(departure>=5&&!evacuation(s)) enqueue(truckX+truckY+1.6,()=>{
-    person(8,truckX+1.15,truckY+.52,t,-1,'receive',0,0,0,1,shopEra(s))
+    visualHost(s,s.job||s,'dispatch',truckX+1.15,truckY+.52,-1,'receive',1)
   })
   enqueue(depthAt(lift.x,lift.y),()=>{
     forklift(s,lift)

@@ -429,7 +429,7 @@ function directorSuit(tier) {
   return ['#d5af79','#a87e54','#775237']
 }
 
-function seatedDirector(t,tier,suit,breathe) {
+function seatedDirector(t,tier,suit,breathe,cue) {
   const glance=Math.max(0,Math.cos(t*2*Math.PI/5))**8
   local(0,breathe,()=>{
     // Tailored jacket, notched lapels and a red silk tie.
@@ -449,8 +449,8 @@ function seatedDirector(t,tier,suit,breathe) {
 
     // He occasionally lifts his chin from the books and blinks.
     local(-4,-56-2*glance,()=>{
-      ctx.rotate(-.16+.26*glance+.025*Math.sin(t*4))
-      directorHead(tier,t%3.7>3.56)
+      ctx.rotate(-.16+.26*glance+.025*Math.sin(t*4)-(cue?.tilt||0))
+      directorHead(tier,t%3.7>3.56||cue?.snap>.8)
     })
   })
 }
@@ -469,9 +469,9 @@ function directorSignature(t) {
   return [points.at(-2)-15*lift,points.at(-1),5*Math.sin(Math.PI*lift)]
 }
 
-function directorHands(t,tier,suit,breathe,[tipX,tipY]) {
+function directorHands(t,tier,suit,breathe,[tipX,tipY],cue) {
   // The far arm holds the paper steady, or lifts to show off the second ring.
-  const wave=tier>=14?Math.max(0,Math.cos(t*2))**3*12:0
+  const wave=cue?cue.show*6+cue.wind*3+cue.snap*7:tier>=14?Math.max(0,Math.cos(t*2))**3*12:0
   ctx.beginPath()
   ctx.moveTo(-14,-42+breathe)
   ctx.quadraticCurveTo(-22,-42,-31,-27-wave)
@@ -479,6 +479,7 @@ function directorHands(t,tier,suit,breathe,[tipX,tipY]) {
   ctx.quadraticCurveTo(-18,-31,-12,-32+breathe)
   paint(gradient(-23,-38,-17,-28,...suit),ink,1.5)
   local(-29,-24-wave,()=>{
+    if(cue) local(-2,-2,()=>{ctx.scale(-1,1);handAction(cue)})
     line([0,-4,5,0],'#fff2c9',3)
     oval(-1,0,5.2,4.2,gradient(0,-4,0,4,'#ffda99','#f28e5a'),ink,1.4)
     for(const x of [-3,0]) line([x,0,x+1,2],'#b35b37',1)
@@ -566,7 +567,7 @@ function officeIngot(x,y,z) {
 }
 
 // Preserve the director's hand animation in the original illustration's coordinates.
-function directorRoom(t,tier,period,away,behindDesk) {
+function directorRoom(t,tier,period,away,behindDesk,cue) {
   if (tier>=4) {
     tile(6.4,.8,2.22,2.74,1.72,'#be3d3f','#fcbd4a',2)
     tile(6.5,.9,2.23,2.54,1.52,null,'#ffb640',1.7)
@@ -629,7 +630,7 @@ function directorRoom(t,tier,period,away,behindDesk) {
       rect(-16,-60,37,48,leather[1],leather[2],1.3,11)
       for(let y=-51;y<-20;y+=8) dot(21,y,1.2,'#ffdb83',leather[2],.6)
     }
-    if(!away) seatedDirector(t,tier,suit,breathe)
+    if(!away) seatedDirector(t,tier,suit,breathe,cue)
   })
   if(behindDesk) behindDesk()
   if(tier) block(6.55,1.65,2.21,1.9,.85,.66,['#e2a35a','#ab6333','#723820'])
@@ -655,7 +656,7 @@ function directorRoom(t,tier,period,away,behindDesk) {
   })
   if(!away) {
     const tip=iso(...sheet.map((v,i)=>v-seat[i]+nib[i]/unit))
-    at(...seat,()=>directorHands(t,tier,suit,breathe,tip))
+    at(...seat,()=>directorHands(t,tier,suit,breathe,tip,cue))
   }
   at(8.27,2.2,2.96,()=>{
     oval(4,-5,5,4,null,ink,2)

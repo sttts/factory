@@ -284,9 +284,14 @@ function equipment(s,i,o) {
 function visitingInspector(s,enqueue,benches) {
   if(!s.lastAudit||s.time-s.lastAudit.time>=19) return
   const age=motionSeconds(s.time-s.lastAudit.time)
-  const x=6.6,y=Math.max(3,13-age)
+
+  // Check under the raised office, pause in the open aisle on the return
+  // leg for the paperwork, then continue to the gate.
+  const x=6.6,y=age<10?13-age:age<13.8?age-7:Math.max(6.8,age-25)
+  const walking=age<13.8||age>31.8
   enqueue(walkingDepth(x,y,benches),()=>{
-    person(8,x,y,motionTime(s),1,age<10?'walk':'talk',age*6)
+    if(walking) person(8,x,y,motionTime(s),age<10?1:-1,'walk',age*6)
+    else visualHost(s,s.lastAudit,'inspector',x,y,1,'talk',0)
     at(x,y,.42,()=>{
       rect(-13,-3,19,14,'#75462e',ink,1.6,2)
       line([-7,-3,-7,-6,0,-6,0,-3],ink,1.6)
