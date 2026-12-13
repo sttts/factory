@@ -523,7 +523,7 @@ function updateUI(force=false) {
   if(!speed&&!pointer.touch&&(previous?.id!==pointer.over?.id||previous?.trip!==pointer.over?.trip)) sceneDirty=true
   if(toolView&&!building) updateMapHover()
   const tip=$('#tip')
-  tip.hidden=pointer.touch||!pointer.over||pointer.over.flow||!!drag||pointer.x<0||!!building&&building!=='door'
+  tip.hidden=pointer.touch||!pointer.over||pointer.over.flow||pointer.over.nameplate||!!drag||pointer.x<0||!!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   const locked=!!(floorPlan||state.lost)
   if(locked) closeDealMenu()

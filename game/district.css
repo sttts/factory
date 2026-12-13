@@ -24,6 +24,12 @@
 .lot { display:grid; grid-template-columns:52px 1fr 1.65fr; align-items:center; gap:6px; padding:5px 0; border-top:1px solid #c5ac80 }
 .lot.mine { color:#186151 }
 .siteLine { border-left:5px solid; margin:9px 0 0; background:#fffae9; padding:8px 11px 1px; box-shadow:1px 2px #96734251 }
+.window .siteLine button.site-offer {
+  display:inline-flex; vertical-align:middle; width:38px; height:36px; padding:1px;
+  border-radius:9px; background:linear-gradient(#fffdf1,#ffdfa0); border:1.5px solid #8e6335;
+}
+.window .siteLine button.site-offer:hover { background:#b3fff0; border-color:#097569 }
+.site-offer img { width:32px; height:30px; object-fit:contain; pointer-events:none }
 .bid { background:#ffe2a3; border:1px solid #b68b53; padding:4px 10px 0 }
 .bid p {font-size:13px;margin-top:8px}
 .plant-director { display:block; margin:4px 0 10px; padding:9px; background:#fff6da; border:1px solid #aa8555; border-radius:6px }

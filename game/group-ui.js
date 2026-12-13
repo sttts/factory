@@ -86,7 +86,7 @@ function siteResult(s,id,report) {
   const result=report?.sites[id]
   const value=key=>result?profitLabel(result[key]/100):'—'
   return '<section class="siteLine" style="border-color:'+site.color+'">'+
-    '<div class="report-heading"><b>'+site.name+'</b>'+button('Werk zeigen',id?'visit:'+id:'locate:0')+'</div>'+
+    '<div class="report-heading"><div>'+siteHeading(p?site:{...site,product:s.product})+'</div>'+button('Werk zeigen',id?'visit:'+id:'locate:0')+'</div>'+
     '<div class="work-totals"><div>Gewinn<b>'+value('profit')+'</b></div><div>Cashflow<b>'+value('cash')+
     '</b></div><div>Auslastung<b>'+shareText(Math.min(100,usage))+'</b></div></div>'+
     row('Engpass',worksLimit(s,p))+row('Liefertermin',deliveryDates(s,id))+row('Ausbau',worksCapital(s,p))+
@@ -96,10 +96,9 @@ function siteResult(s,id,report) {
 function takeoverSheet(s,p,next) {
   const site=siteFor(p),price=stakeValue(p,51-holding(p))
   const remaining=Math.max(0,site.lot*activeHalls(s,p)-(p.profit==null?independentOutput(s,p):p.output))
-  const product=site.product===undefined?products[site.material].material:products[site.product].name
   return '<section class="siteLine" style="border-color:'+site.color+'">'+
-    '<div class="report-heading"><b>'+site.name+'</b>'+button(p.offer?'Prüft Gebot':'Verhandeln','visit:'+p.id)+'</div>'+
-    row(product+' · '+holding(p)+' % → 51 %',unitMark(price))+row('Betriebsrendite p. a.',returnLabel(s,p))+
+    '<div class="report-heading"><div>'+siteHeading(site)+'</div>'+button(p.offer?'Prüft Gebot':'Verhandeln','visit:'+p.id)+'</div>'+
+    row(siteOutput(site)+' · '+holding(p)+' % → 51 %',unitMark(price))+row('Betriebsrendite p. a.',returnLabel(s,p))+
     row('Freie Kapazität',canSeeWorks(s,p)?remaining+' / '+site.lot*activeHalls(s,p):'Kein Zutritt')+partnership(s,p)+takeoverReserve(next-price)+'</section>'
 }
 
