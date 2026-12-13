@@ -4,10 +4,103 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import department, found_company, select_language
+from founding import department, found_company, found_workshop, select_language
 
 
 game = Path(__file__).resolve().parents[1] / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
+
+
+def check_priorities(browser):
+    """Use touch on the same live desk before and after rotating the phone."""
+    page = browser.new_page(viewport={'width': 568, 'height': 320}, locale='de-DE', has_touch=True)
+    page.set_default_timeout(7000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(error.stack))
+    page.goto(game.as_uri(), timeout=30000)
+    js = page.evaluate
+    found_workshop(page)
+    star = page.locator('#guide')
+    guide = page.locator('#win-guide')
+    primary = guide.locator('.primary-action')
+    hints = page.locator('#coach')
+    shelf = page.locator('#notifications')
+    patent = page.locator('#win-patents')
+    later = patent.locator('.invention [data-action=close]')
+
+    def visible_action(target):
+        # Playwright's tap scrolls first. Test the actual hit target before moving anything.
+        return target.evaluate("""b=>{
+            const c=b.closest('.content'),box=c.getBoundingClientRect(),r=b.getBoundingClientRect()
+            return !b.disabled && c.scrollWidth<=c.clientWidth+1 && r.top>=box.top && r.bottom<=box.bottom &&
+              b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+        }""")
+
+    # A player can inspect the press or follow the lorry without dismissing the introduction.
+    page.locator('#coach[data-topic="tour:0"]').wait_for()
+    press = js("""()=>{
+        const h=hits.find(item=>item.id==='press0'),r=world.getBoundingClientRect()
+        return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
+    }""")
+    assert js('([x,y])=>document.elementFromPoint(x,y)===world', press)
+    page.touchscreen.tap(*press)
+    page.locator('#win-press0 .title [data-action=close]').tap()
+    star.tap()
+    assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:truck'
+    primary.tap()
+    js("""()=>{
+        for(let i=0;i<60*22;i++) tick(state,step/secondsPerDay)
+        updateUI(true)
+    }""")
+    assert js('state.cart.stopped && !speed && state.money===200')
+    assert primary.get_attribute('data-action') == 'compareDoor' and visible_action(primary)
+
+    # A patent, a ready-to-build model and an arrival share the same update. Only the file asks for action.
+    js("""()=>{
+        const s=state=startShift(state.identity)
+        s.deliveries=1
+        s.time=30
+        s.network.holiday='geliefert'
+        s.research={id:1,remaining:1,months:2}
+        monthEnd(s)
+        announce(s,'48 Einheiten Weißblech angekommen.','info','market','receipt:0')
+        window.priorGuide=$('#win-guide')
+        updateUI(true)
+    }""")
+    before = js('serialize(state)')
+    for code in ('en', 'fr', 'es', 'it', 'ja', 'zh', 'de'):
+        js('code=>{languageChoice=code;updateLanguage()}', code)
+        assert visible_action(later), code
+    page.set_viewport_size({'width': 390, 'height': 844})
+    assert visible_action(later) and shelf.is_hidden() and page.locator('#nextNotice').is_hidden()
+    assert star.is_visible() and star.locator('span').is_hidden()
+    assert hints.is_hidden() and js("!hintBook.seen.includes('panel:patents')")
+    patent.locator('[data-hint=recall]').tap()
+    assert hints.is_visible() and js("coach.tip.key==='panel:patents'")
+    hints.locator('.dismiss').tap()
+    later.tap()
+    assert js("panels.lastElementChild===priorGuide && patentState(state,state.patents.cases.p1)==='idea'")
+    assert js('serialize(state)') == before and star.locator('span').is_visible()
+    assert shelf.locator('[data-action="prepare:1"]').is_visible() and js("inbox(state).notes.has('receipt:0')")
+    guide.locator('.title [data-action=close]').tap()
+
+    # Even a scrolled audit must leave the star clickable and be available in Help before first use.
+    js("""()=>{
+        audit(state,'Gewerbeaufsicht')
+        for(let i=0;i<9;i++) announce(state,i+' Einheiten Weißblech angekommen.','info','market','test:'+i)
+        updateUI(true)
+    }""")
+    page.locator('#decisionDesk [data-action="inspection:accept"]').tap()
+    js('notificationShelf.scrollTop=notificationShelf.scrollHeight;placeHint()')
+    assert js("notificationShelf.scrollTop>0 && coach.hidden && !hintBook.seen.includes('event:audit')")
+    star.tap(timeout=2000)
+    guide.locator('.title [data-action=close]').tap()
+    page.locator('footer [data-panel=help]').tap()
+    page.locator('#win-help [data-action^="recall:"]').filter(has_text='Gewerbeaufsicht').tap()
+    assert hints.is_visible() and js("coach.tip.key==='event:audit' && coach.tip.host===$('#win-help')")
+    star.tap(timeout=2000)
+    assert guide.is_visible() and hints.is_hidden() and js('state.checks.length===1')
+    assert not errors, errors[:2]
+    page.close()
 
 
 def check(engine):
@@ -226,7 +319,9 @@ def check(engine):
         page.wait_for_function('hasControl && hintBook.off')
         assert bubble.is_hidden() and js("hintBook.seen.includes('panel:lab')")
         assert not errors, errors[:2]
-        print(engine.name, 'first-use hints OK')
+        page.close()
+        check_priorities(browser)
+        print(engine.name, 'first-use hints and mobile priorities OK')
 
 
 with sync_playwright() as pw:

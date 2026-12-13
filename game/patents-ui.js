@@ -132,10 +132,11 @@ function patentFile(s,key,visit) {
     row('Schutz endet',dateAt(since+patentTerm))
   const more=visit?'':key[0]==='p'?button('Produktkatalog','catalog:'+key.slice(1)):key[0]==='t'?link('Forschung','lab'):
     departments[key.slice(1)]?button('Vorfertigung','component:'+key.slice(1)):link('Materialfluss','production')
-  return '<section class="invention '+state+'"><div class="patentHeading"><div>'+subject+'</div><div><small>'+label+
+  const description='<div class="patentHeading"><div>'+subject+'</div><div><small>'+label+
     '</small><h3>'+patentTitle(key)+'</h3><span>'+kind+' · '+dateAt(c.created)+'</span></div></div>'+
-    (origin?'<div class="patent-origin">'+origin+'</div>':'')+story+(state==='expired'?'':paragraph(patentEffect(key)))+
-    timeline+(more?'<div class="caseMore">'+more+'</div>':'')+'</section>'
+    (origin?'<div class="patent-origin">'+origin+'</div>':'')+story+(state==='expired'?'':paragraph(patentEffect(key)))
+  const application=timeline+(more?'<div class="caseMore">'+more+'</div>':'')
+  return '<section class="invention '+state+'"><div>'+description+'</div><div>'+application+'</div></section>'
 }
 
 function lawyerDesk(s) {

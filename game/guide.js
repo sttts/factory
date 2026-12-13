@@ -232,7 +232,7 @@ function takeoverReserve(after) {
 
 function guideAction(s,command,arg,win) {
   if(command==='recall') {
-    const tip=replayEvent(s,hintBook.seen[+arg])
+    const tip=replayEvent(s,decodeURIComponent(arg))
     if(tip) showHint(s,tip)
     return true
   }
