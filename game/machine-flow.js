@@ -151,7 +151,16 @@ function machineFlow(s,target,overview=false) {
       if(!path.length&&cell(...start)!==cell(...dest)) {
         cart.status='Durchgang blockiert'
         cart.breakAt=center(s.chatting?[wallX,5]:start)
-        if(overview) connect(from,pickups[i+1]||drop,[cart.breakAt])
+
+        // A conversation can stop both directions of travel. Trace each real approach out of the doorway.
+        if(overview&&s.chatting) {
+          const crossing=[wallX,5]
+          const before=route(s,crossing,start),after=route(s,crossing,dest)
+          if(before.length&&after.length) {
+            const way=[...before.slice(0,-1).reverse(),crossing,...after.slice(0,-1)]
+            connect(from,pickups[i+1]||drop,way.map(center))
+          }
+        }
       } else connect(from,pickups[i+1]||drop,path.slice(0,-1).map(center))
     }
     if(s.cart.stopped) cart.status='Durchgang blockiert'
@@ -202,7 +211,8 @@ function flowRoom(win) {
   const {width,height}=camera
   const tools=$('#tools')
   const room={left:tools.offsetLeft+tools.offsetWidth+6,right:width-8,top:height>=430?60:8,bottom:height-8}
-  if(width<=760) {
+  const beside=win.id==='win-constraints'&&width>=520&&innerHeight<=490
+  if(width<=760&&!beside) {
     if(win.offsetTop>height/3) room.bottom=win.offsetTop-5
     else room.top=win.offsetTop+win.offsetHeight+5
   } else if(win.offsetLeft+win.offsetWidth/2>width/2) room.right=win.offsetLeft-8
