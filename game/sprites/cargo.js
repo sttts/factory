@@ -5,38 +5,136 @@ function goods(id,x,y,z,t=0) {
   if(id>=classicCount) return at(x,y,z,()=>industryProduct(id,t))
   if(id===0) return tin(x,y,z,true)
   if(id===2) return at(x,y,z,()=>enamelTin(false))
-  if(id===1) {
-    block(x-.24,y-.14,z,.48,.28,.21,red)
-    block(x-.25,y-.15,z+.21,.5,.3,.04,darkSteel)
-    at(x,y,z+.23,()=>line([-4,-1,-4,-5,4,-5,4,0],ink,2.4))
-    return
-  }
   at(x,y,z,()=>{
-    if(id===3) {
-      oval(6,-15,6,9,null,ink,3)
-      rect(-6,-23,13,23,'#2ba89e',ink,2,4)
-      rect(-5,-28,11,7,'#ebc75b',ink,1.4,2)
-      line([-3,-20,-3,-5],'#f4fcdd',1.7)
-    } else if(id===4) {
-      oval(0,-2,10,5,'#4d9882')
-      rect(-2,-18,5,16,'#348c79')
-      dot(0,-21,12,'#b3d4c4',ink,1.8)
-      local(0,-21,()=>{
-        ctx.rotate(t*8)
-        for(let i=0;i<3;i++) {
-          oval(0,5,3.8,5.5,'#347c72')
-          ctx.rotate(2*Math.PI/3)
-        }
-        dot(0,0,3,'#f8c13e')
-      })
-    } else {
-      rect(-12,-19,25,18,id===5?'#b66f40':'#376677',ink,1.8,3)
-      rect(-9,-16,13,9,ink,null)
-      rect(-7,-14,9,4,id===8?'#efae31':'#61d6a0',null)
-      for(let j=0;j<2;j++) dot(8,-13+j*6,2,'#fef5b5',ink,1)
-      if(id===7) line([7,-18,13,-30],ink,2)
-    }
+    const edition=productEdition(id)
+    if(id===1) return sampleToolbox(edition)
+    if(id===3) return sampleFlask(edition)
+    if(id===4) return deskFan(edition,t)
+    if(id===5) return radioClock(edition,t)
+    if(id===6) return multimeter(t)
+    if(id===7) return wattmeter(t)
+    if(id===8) return granulator(t)
   })
+}
+
+// Bent steel and brass clasps give way to a ribbed moulded shell with rubber corners.
+function sampleToolbox(modern) {
+  const c=modern?darkSteel:red,trim=modern?gold:steel
+  coachwork('M-18 -14L-5 -22L18 -9V-1Q18 1 16 2L8 7Q5 9 2 7L-17 -4Z',c[2])
+  coachwork('M-18 -14L5 -1V7L-17 -4Q-18 -5 -18 -7Z',gradient(-17,-8,3,7,c[1],c[2],c[1]))
+  coachwork('M-19 -15Q-18 -20 -10 -24L-7 -25Q-5 -26 -2 -24L17 -13Q20 -11 18 -8L6 -1L-18 -14Z',
+    gradient(0,-24,0,-4,trim[1],c[0],c[1],c[2]))
+  line([-17,-16,5,-4,16,-11],c[0],1.2)
+  if(modern) for(let x=-13;x<=0;x+=4) line([x,x*.58-2,x,x*.58+4],steel[1],1.3)
+  for(const [x,y] of [[-13,-11],[1,-3]]) local(x,y,()=>{
+    rect(-2,-2,4,6,trim[0],ink,1,1)
+    line([-1,1,1,1],trim[2],1.3)
+  })
+  coachwork('M-8 -19L-8 -24Q-8 -27 -5 -25L5 -19Q7 -18 7 -15L7 -11',null,ink,3.8)
+  line([-7,-24,5,-17],trim[1],1.65)
+  for(const x of [8,12,16]) line([x,3-x*.58,x,8-x*.58],c[0],.9)
+}
+
+function sampleFlask(modern) {
+  const c=modern?steel:enamelMint
+  coachwork('M3 -21C16 -25 16 -6 4 -5',null,ink,4)
+  coachwork('M4 -21C15 -23 15 -7 5 -6',null,c[1],1.6)
+  rect(-9,-24,16,25,gradient(-9,0,7,0,c[2],c[0],c[1],c[2]),ink,1.3,5)
+  rect(-8,-28,14,7,gradient(-8,0,6,0,...(modern?darkSteel:gold)),ink,1.25,2)
+  oval(-1,-27,6.6,2.1,modern?steel[1]:gold[0],ink,1)
+  if(modern) rect(-9,-17,16,10,enamelMint[2],ink,1,2)
+  else local(-1,-12,()=>rosette(4.5))
+  line([-8,-5,0,-4,6,-5],c[2],1.3)
+}
+
+function deskFan(modern,t) {
+  const c=modern?steel:enamelMint
+  oval(0,-2,10,4,gradient(-8,0,10,0,...c))
+  limb([0,-3,3,-18],c[2],4)
+  local(0,-20,()=>{
+    dot(0,0,13,c[2],ink,1.2)
+    dot(0,0,11.8,c[0],ink,.85)
+    local(0,0,()=>{
+      ctx.rotate(t*8)
+      for(let i=0;i<3;i++) {
+        coachwork('M0 0Q-10 6 -4 10Q5 13 3 2Z',gradient(-4,3,2,11,c[1],c[2]),ink,.85)
+        ctx.rotate(2*Math.PI/3)
+      }
+    })
+    for(let i=0;i<8;i++) {
+      line([0,2,0,12],'#f4fcdebb',.85)
+      ctx.rotate(Math.PI/4)
+    }
+    dot(0,0,3,modern?red[1]:gold[1],ink,1.2)
+  })
+}
+
+function radioClock(modern,t) {
+  const c=modern?darkSteel:wood
+  if(!modern) line([7,-12,15,-27],ink,1.35)
+  coachwork('M-18 -12Q-18 -17 -14 -19L-9 -22Q-7 -23 -4 -22L16 -16Q19 -15 19 -11V-3L11 3L-18 -5Z',
+    gradient(0,-23,0,-6,c[0],c[1],c[2]))
+  line([-8,-20,12,-14],c[2],1)
+  for(const x of [-4,0,4]) rect(x,-20+x*.27,3,2.4,steel[0],ink,.7,.5)
+  local(-18,-16,()=>{
+    ctx.transform(.96,.27,0,1,0,0)
+    rect(0,0,30,12,c[2],ink,1.2,2)
+    rect(2,1.5,19,9,ink,null,0,1.5)
+    ctx.fillStyle=modern?'#9dfce9':'#ff9671'
+    ctx.font='bold 6px monospace'
+    ctx.textAlign='center'
+    ctx.fillText(Math.sin(t*5)>0?'7:05':'7 05',11.5,8,17)
+    for(let i=0;i<4;i++) line([23,3+i*2,28,3+i*2],c[0],1)
+  })
+}
+
+function multimeter(t) {
+  for(const s of [-1,1]) {
+    const color=s<0?ink:red[1]
+    local(0,0,()=>{
+      ctx.scale(s,1)
+      coachwork('M1 -4C12 8 18 2 15 -11',null,color,1.8)
+      line([15,-12,13,-24],ink,1.3)
+      line([15,-11,14,-18],color,3.4)
+    })
+  }
+  rect(-10,-28,20,29,gradient(-9,0,10,0,...gold),ink,1.4,4)
+  rect(-7,-25,14,8,'#ceebac',ink,1,1)
+  line([-4,-20,0,-20,0,-22,4,-22],ink,1.4)
+  dot(0,-10,5.6,darkSteel[1],ink,1.2)
+  local(0,-10,()=>{
+    ctx.rotate(.9*Math.sin(t*3))
+    line([0,-4,0,3],steel[0],2.1)
+  })
+  for(const x of [-5,5]) dot(x,-2.5,1.5,x<0?ink:red[1],ink,.7)
+}
+
+function wattmeter(t) {
+  for(const x of [-7,6]) line([x,-6,x,0,x+3,3],x<0?enamelBlue[2]:ink,2.2)
+  rect(-13,-27,26,23,gradient(-10,-26,11,-7,...steel),ink,1.4,4)
+  rect(-10,-24,20,8,'#82dba9',ink,1.1,1)
+  for(let i=0;i<4;i++) rect(-8+i*4.4,-22,2.7,4,null,ink,.95,.8)
+  for(let i=0;i<3;i++) dot(-8+i*4,-10,1.25,i===Math.floor(t*4)%3?red[0]:ink,ink,.6)
+  poly([6,-15,2,-10,6,-10,4,-6,9,-12,6,-12],gold[0],ink,.8)
+  for(let i=0;i<2;i++) coachwork(i?'M11 -31Q17 -31 17 -25':'M11 -28Q14 -28 14 -25',null,enamelMint[2],1.65)
+}
+
+function granulator(t) {
+  for(const x of [-10,10]) limb([x,-12,x,1],darkSteel[1],3)
+  coachwork('M-16 -23L-6 -30L16 -24L9 -13L7 -8L-10 -9Z',gradient(-14,-18,9,-12,...steel))
+  poly([-15,-23,-5,-29,15,-24,4,-19],ink,ink,1)
+  line([-8,-23,-4,-26,3,-23],gold[1],2.2)
+  rect(-14,-16,28,13,enamelMint[1],ink,1.4,3)
+  for(const x of [-6,6]) local(x,-10,()=>{
+    ctx.rotate(t*x*.9)
+    dot(0,0,5,darkSteel[1],ink,1.1)
+    for(let i=0;i<3;i++) {
+      line([0,-4,0,4],steel[0],1.5)
+      ctx.rotate(Math.PI/3)
+    }
+    dot(0,0,2,gold[1],ink,.9)
+  })
+  for(let i=0;i<4;i++) dot(i*4-6,-1+1.6*Math.sin(i+t*4),1.6,i%2?red[0]:gold[1],ink,.8)
 }
 
 // The gilt rosette on the lid is also the trademark on the sleeves and shipping cartons.

@@ -805,7 +805,7 @@ function glint(u,v,t) {
 
 function worksAutomobile(s,x,y,z,ready,t) {
   at(x,y,z,()=>{
-    if(ready&&year(s)>=1960) return motor(streetModel(s.month,0),0,0)
+    if(ready&&year(s)>=1960) return motor(factoryCarModel(s),0,0)
     assemblyShadow(75,32)
     if(!ready) {
       // A rolling chassis carries the axles, engine and radiator before the body is fitted.
@@ -907,10 +907,8 @@ function futureAssembly(id,x,y,z,t) {
       return
     }
     if(id===53) {
-      assemblyShadow(76,29)
-      ctx.scale(3.95,3.95)
-      sampleCar(true)
-      glint(3,-21,t)
+      local(0,0,()=>motor('electric',0,0))
+      glint(26,-48,t)
       return
     }
     block(-.98,-.53,0,1.96,1.06,.12,darkSteel)
@@ -986,7 +984,7 @@ function drawWorkshop(s,p,x,y) {
   at(x,y,0,()=>{
     const level=activeHalls(s,p)
     const era=shopEra(s)
-    const key=['workshop',p.id,site.product,p.founder||0,level,era].join('-')
+    const key=['workshop',p.id,site.product,productEdition(site.product),p.founder||0,level,era].join('-')
     cached(key,-352,-176,810,678,()=>worksShell(site,level,plan,era),1.25)
     if(p.buildUntil>s.time&&!plan.joined) roofCrew(s,p,true)
     if(plan.stations.length!==2) sprite('werkbank',7.9,1.12,147,.73)

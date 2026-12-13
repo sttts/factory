@@ -80,39 +80,46 @@ function sampleCar(electric) {
   else line([-14,-7,-11,-6],'#6b3039',2)
 }
 
-function sampleFreight(id) {
-  const tractor=id===34,rail=id===35
-  if(tractor) {
-    sampleWheel(-14,-8,4)
-    rect(2,-28,11,14,'#b3deda',ink,1.4,1)
-    poly([1,-26,8,-31,17,-27,11,-22],green[1])
-    line([9,-23,9,-14],ink,2)
-    poly([-17,-11,-3,-19,13,-13,-6,-2,-17,-6],green[1])
-    poly([-17,-11,-5,-17,1,-14,-9,-8],green[0],ink,1.1)
-    line([-11,-14,-11,-22,-9,-23],ink,2.5)
-    sampleWheel(11,-12,8.6)
-    sampleWheel(-7,0,4)
-    dot(11,-12,3,red[1],ink,1)
-    for(let i=0;i<3;i++) line([-15+i*2,-9+i,-15+i*2,-7+i],ink,1)
-    return
+function sampleTractor(modern) {
+  sampleWheel(-14,-8,4)
+  if(modern) {
+    coachwork('M0 -16L1 -26L8 -31L16 -27L18 -13L9 -10Z',gradient(0,-29,5,-12,...enamelBlue))
+    line([1,-26,10,-22,16,-26,10,-22,10,-12],ink,1.35)
+    line([1,-27,8,-31,17,-27],green[1],3)
+    line([3,-24,5,-18],steel[0],1.3)
+  } else {
+    limb([7,-12,7,-19,11,-22],wood[2],2.7)
+    line([0,-13,-2,-19,-5,-19,0,-22],ink,2)
   }
-  local(0,-4,()=>{
-    ctx.scale(-.252,.252)
-    block(-.95,-.61,.21,1.9,1.22,.19,darkSteel,ink,4)
-    if(rail) {
-      block(-.96,-.61,.4,1.92,1.22,.82,brick,ink,4)
-      tile(-.87,-.53,1.23,1.74,1.06,ink)
-      for(let j=0;j<6;j++) block(-.88+.34*j,.62,.45,.08,.04,.74,wood,ink,2.9)
-    } else {
-      block(-1,-.57,.4,1.23,1.14,1.03,enamelIvory,ink,4)
-      block(.26,-.55,.37,.73,1.1,.94,enamelBlue,ink,4)
-      block(.3,-.56,.83,.68,1.12,.41,['#d5e7db','#5a859e','#344f64'],ink,3)
-      block(.28,-.58,1.24,.75,1.16,.11,enamelBlue,ink,3)
-      block(1,-.52,.47,.06,1.04,.17,steel,ink,3)
-      face(-.95,.58,1.15,1,()=>rect(1,2,52,10,red[1],null))
-    }
-    for(const a of [-.68,.64]) wheel(a,.62,.24,11.4,0)
-  })
+  coachwork('M-18 -9Q-19 -13 -14 -15L-6 -19Q-3 -21 3 -17L12 -14L-5 -3Q-16 -2 -18 -9Z',
+    gradient(-4,-20,1,-7,...green),ink,1.3)
+  line([-15,-12,-7,-16,1,-14],green[0],1.5)
+  limb([-10,-15,-10,-22,-8,-24],steel[2],1.2)
+  sampleWheel(11,-12,8.6)
+  sampleWheel(-7,0,4)
+  dot(11,-12,3,red[1],ink,1)
+  for(let i=0;i<3;i++) line([-15+i*2,-10+i,-15+i*2,-7+i],ink,1)
+  coachwork('M1 -10Q0 -22 13 -24Q18 -24 19 -21',null,ink,3.8)
+  coachwork('M1 -10Q0 -22 13 -24Q18 -24 19 -21',null,green[1],2)
+  dot(-14,-12,1.65,gold[0],ink,.85)
+}
+
+function sampleWagon(modern) {
+  const c=modern?enamelBlue:brick
+  for(const x of [-6,-1,10,15]) sampleWheel(x,-4-x*.577,3.45)
+  poly([-19,-10,6,-24,19,-17,19,-12,-6,2,-19,-5],darkSteel[1],ink,1.2)
+  poly([-19,-17,6,-31,19,-24,19,-15,-6,-1,-19,-8],c[2],ink,1.25)
+  poly([-6,-10,19,-24,19,-15,-6,-1],c[1],ink,1)
+  poly([-19,-17,6,-31,19,-24,-6,-10],modern?c[0]:darkSteel[2],ink,1.1)
+  for(let i=0;i<5;i++) {
+    const x=-4+i*5,y=-11-i*2.88
+    line([x,y,x,y+8],ink,1.65)
+    line([x+.5,y,x+.5,y+7],c[0],.85)
+    if(modern) line([x-11,y-6,x-1,y],steel[1],1)
+  }
+  for(const y of [-12,-9]) line([-17,y,-9,y+4.6],steel[1],1.15)
+  line([-4,-3,17,-15],gold[0],1.1)
+  rect(0,-11,4.2,3,enamelIvory[0],ink,.65)
 }
 
 function sampleShip(id) {
@@ -183,7 +190,7 @@ function samplePlane(id,t) {
 }
 
 // Furniture uses exactly the same projected joinery as the workshop tables.
-function sampleWoodwork(id) {
+function sampleWoodwork(id,modern=false) {
   local(0,-4,()=>{
     const scale=id===10||id===24?.306:.352
     ctx.scale(scale,scale)
@@ -201,32 +208,62 @@ function sampleWoodwork(id) {
       }
       return
     }
-    const sofa=id===31
-    for(const a of [x+.04,-x-.16]) for(const b of [y+.06,-y-.18]) {
-      block(a,b,0,.115,.115,sofa?.26:.67,wood,ink,2.6)
+    const timber=modern?enamelIvory:wood
+    if(id===31) {
+      const c=modern?denim:brick
+      for(const a of [-.54,.48]) limb([...iso(a,.27,0),...iso(a,.27,.25)],wood[2],4)
+      limb([...iso(.6,-.21,.36),...iso(.6,.35,.36)],c[2],11)
+      face(x,-y,.55,1,()=>rect(0,0,61,17,c[2],ink,3,5))
+      face(x,y+.12,.92,1,()=>{
+        rect(0,-12,61,38,gradient(0,-12,0,24,...c),ink,3.8,9)
+        for(let i=0;i<2;i++) {
+          const u=4+i*27
+          rect(u,-9,26,24,c[1],c[2],2,6)
+          dot(u+13,1,2.4,c[2],null)
+        }
+      })
+      floor(0,0,.54,()=>{
+        for(let i=0;i<2;i++) rect(-26+i*26,-11,26,32,c[0],ink,2.6,6)
+      })
+      for(const a of [-.59,.59]) {
+        limb([...iso(a,-.21,.65),...iso(a,.38,.65)],c[1],10)
+        at(a,.38,.58,()=>oval(0,0,6,9,c[0],ink,2.3))
+      }
+      return
+    }
+    for(const a of [x+.06,-x-.12]) for(const b of [y+.09,-y-.15]) {
+      limb([...iso(a,b,0),...iso(a,b,.67)],modern?steel[1]:wood[2],4)
     }
     if(id===24) {
-      block(x,y,.04,w,d,1.17,wood,ink,3.2)
-      block(x-.02,y-.02,1.21,w+.04,d+.04,.07,wood,ink,2.5)
+      block(x,y,.04,w,d,1.17,timber,ink,3.2)
+      block(x-.02,y-.02,1.21,w+.04,d+.04,.07,timber,ink,2.5)
       face(x,-y,1.21,1,()=>{
         for(let i=0;i<2;i++) {
           const u=3+i*28
-          rect(u,3,26,52,'#d08b50','#57372c',2)
-          rect(u+5,9,16,34,'#f1ae63','#844222',1.8)
-          dot(27+i*8,30,2.8,gold[0],ink,1.6)
+          rect(u,3,26,52,gradient(u,0,u+26,0,...timber),ink,1.85,2)
+          if(modern) {
+            rect(u+3,6,20,45,gradient(0,5,20,30,...enamelBlue),ink,1.5)
+            line([u+7,27,u+19,11],enamelIvory[0],2.7)
+            line([25+i*11,18,25+i*11,39],ink,3)
+          } else {
+            for(let j=0;j<2;j++) rect(u+5,7+24*j,16,19,wood[0],wood[2],1.9,2)
+            dot(27+i*8,30,2.8,gold[0],ink,1.6)
+          }
         }
       })
+      face(-x,-y,1.19,-1,()=>rect(4,4,30,46,null,timber[1],2))
       return
     }
-    if(sofa) {
-      block(x,y,.2,w,d,.19,enamelMint,ink,3)
-      block(x,y,.34,w,.17,.62,enamelMint,ink,3)
-      for(let i=0;i<2;i++) block(x+.1+i*.54,y+.2,.39,.53,.6,.18,['#f6d69d','#e69850','#c66639'],ink,2.7)
-      for(const a of [x,-x-.14]) block(a,y+.11,.37,.14,.72,.37,enamelMint,ink,3)
-      for(const a of [-.3,.25]) at(a,y+.19,.8,()=>dot(0,0,2.6,'#216866',ink,1))
+    block(x,y,.66,w,d,.12,timber,ink,3)
+    if(modern) {
+      at(.16,-.15,.78,()=>{
+        rect(-3,-17,6,17,steel[2],ink,1)
+        rect(-19,-34,38,25,darkSteel[2],ink,2,2)
+        rect(-16,-31,32,19,gradient(0,-31,0,-12,...enamelBlue),null)
+      })
+      tile(-.14,.11,.8,.58,.2,steel[0],ink,2)
       return
     }
-    block(x,y,.66,w,d,.12,wood,ink,3)
     if(id===10) {
       for(const a of [x+.03,-x-.14]) block(a,y,.76,.11,.11,.69,wood,ink,2.5)
       block(x,y,1.25,w,.14,.19,wood,ink,2.6)
@@ -348,37 +385,56 @@ function sampleBoard(t) {
   dot(-10,-6,1.6,Math.sin(t*4)>0?'#abff62':'#639d3f',ink,.7)
 }
 
-function sampleComputer(id,t) {
+// A curved tube with wooden cheeks becomes a shallow panel on a brushed metal foot.
+function sampleComputer(id,t,modern) {
   const tv=id===39,laptop=id===51
-  const a=tv?'#ba693a':laptop?'#3a556f':'#e3cfaa'
-  const reflection=gradient(-7,-23,6,-6,'#35566e','#72b7c3','#3d7c92')
-  if(tv) {
-    line([-6,-30,1,-20,9,-29],ink,1.4)
-    for(const x of [-9,9]) line([x,-3,x*1.25,2],ink,2.4)
+  const body=modern?darkSteel:tv?wood:laptop?denim:enamelIvory
+  const w=laptop||tv||modern?17:13
+  const h=tv?19:laptop?18:20
+  const y=laptop?-5:-7
+  if(tv&&!modern) {
+    line([-9,-32,0,-25,10,-32],ink,1.3)
+    for(const x of [-10,9]) limb([x,-6,x*1.24,1],wood[2],1.7)
+  } else if(!laptop) {
+    oval(-1,-3,10,3.8,body[1],ink,1.2)
+    limb([-1,-4,-1,-10],steel[1],5)
   }
-  if(!tv&&!laptop) {
-    rect(-10,-8,19,7,steel[1],ink,1.15,1)
-    rect(8,-25,10,24,a,ink,1.4,1)
-    line([10,-21,16,-21],ink,1.5)
-    dot(13,-8,1.3,'#63be5c',ink,1)
+  if(!tv&&!laptop&&!modern) {
+    rect(7,-24,12,22,gradient(8,0,19,0,...body),ink,1.2,2)
+    for(const v of [-20,-17]) line([10,v,17,v],ink,1.4)
+    for(let i=0;i<4;i++) line([14,-13+i*2,17,-13+i*2],steel[2],1)
+    dot(10,-6,1.6,green[1],ink,.85)
   }
-  local(tv||laptop?0:-4,tv?1:-3,()=>{
-    const w=tv||laptop?31:24
-    rect(-w/2,-24,w,20,a,ink,1.55,2)
-    rect(-w/2+2,-22,w-(tv?10:4),16,reflection,ink,1.2,tv?4:1)
-    if(tv) {
-      for(const y of [-18,-11]) dot(12,y,2,'#fac551',ink,1)
-      line([-10,-14,-5,-18,-1,-11,4,-14],'#fffcd6',1.45)
-    } else {
-      line([-7,-19,0,-19,-7,-19,-7,-11,5,-11,5,-18,0,-18],'#98edda',.9)
-      line([-4,-15,2,-15],'#c4f791',1.3)
-      if(Math.sin(t*6)>0) dot(3,-13,1,'#fffada',null)
+  local(!tv&&!laptop&&!modern?-5:0,y,()=>{
+    if(!modern&&!laptop) {
+      rect(3-w,-h-3,2*w,h,gradient(-6,-h,5,-4,...body),ink,1.4,4)
+      for(let i=0;i<3;i++) line([w,-h+4+3*i,w+2,-h+3+3*i],body[2],1.2)
     }
+    const knobs=tv&&!modern
+    rect(-w,-h,w*2,h,gradient(-5,-h,2,1,...body),ink,1.4,modern?2:4)
+    const span=2*w-(knobs?11:4)
+    const screen=gradient(-9,-h,5,0,...(modern?['#1373ac','#60d8d1','#96d6ee']:['#1b3853','#5a9a9e','#2f576d']))
+    rect(-w+2,-h+2,span,h-4,screen,ink,1.25,modern?1:3.3)
+    if(knobs) {
+      for(const v of [-14,-9]) dot(12.5,v,1.9,gold[0],ink,.85)
+      for(const v of [-5,-3]) line([10,v,15,v],ink,.8)
+    }
+    if(tv) {
+      const r=w-(modern?3:10)
+      dot(r-3,-13,2.1,gold[0],null)
+      poly([3-w,-6,9-w,-12,14-w,-8,r-6,-10,r,-5,r,-3,3-w,-3],enamelMint[2],null)
+    } else {
+      rect(-w+5,-h+5,modern?16:12,h-10,modern?'#daefec':'#172f3e','#99f8db',.8,.7)
+      line([7-w,8-h,10-w,10-h,7-w,12-h],modern?enamelBlue[2]:green[0],1.2)
+      if(Math.sin(t*6)>0) line([12-w,12-h,15-w,12-h],gold[1],1.4)
+    }
+    line([4-w,9-h,8-w,4-h,12-w,4-h],'#e1fff7ac',1.45)
+    dot(w-2,-1,1,'#93ff74',null)
   })
-  if(!tv) {
-    poly([-13,-6,13,-6,18,1,-18,1],laptop?steel[1]:enamelIvory[0],ink,1.35)
-    for(const y of [-4,-2]) line([-10,y,10,y],ink,.85)
-  }
+  if(tv) return
+  poly([-13,-5,13,-5,18,1,17,3,-17,3,-18,1],modern?steel[1]:body[1],ink,1.2)
+  poly([-13,-5,13,-5,18,1,-18,1],laptop?steel[0]:enamelIvory[0],ink,.85)
+  for(const v of [-3.6,-1.7]) for(let i=-4;i<=4;i++) line([3*i-1,v,3*i+.8,v],ink,1.2)
 }
 
 function sampleFan(x,y,r,t) {
@@ -393,32 +449,46 @@ function sampleFan(x,y,r,t) {
   })
 }
 
-function sampleAppliance(id,t) {
-  const wide=id===58
-  const w=wide?16:11
-  const h=wide?22:28
-  rect(-w,-h,2*w,h,enamelIvory[0],ink,1.6,2)
-  poly([w,-h,w+3,3-h,w+3,0,w,0],steel[1],ink,1)
+function sampleAppliance(id,t,modern) {
+  const wide=id===58,fridge=id===37
+  const w=wide?16:fridge?10:12,h=wide?21:28
+  const c=modern?steel:wide?enamelIvory:fridge?['#fff7ca','#f7be76','#cc6b3b']:enamelMint
+  const steelTrim=gradient(-9,-5,9,-14,steel[2],steel[0],steel[1],steel[0])
+  for(const x of [-w+3,w-3]) line([x,-4,x,1],ink,3)
+  rect(4-w,-h-2,2*w,h,gradient(0,-h,0,-3,...c),ink,1.2,3)
+  rect(-w,-h,2*w,h,gradient(-w,0,w,0,c[1],c[0],c[1],c[2]),ink,1.5,modern?2:4)
   if(wide) {
     sampleFan(-4,-11,9,t)
     for(let i=0;i<6;i++) line([7,-17+i*2.35,13,-17+i*2.35],darkSteel[1],1.15)
+    for(let i=-6;i<=6;i+=3) line([-4+i,-17,-4+i,-5],'#ffffff88',.8)
     return
   }
-  if(id===37) {
-    line([-11,-18,11,-18],ink,1.55)
-    for(const y of [-25,-15]) line([-8,y,-8,y+5],steel[2],2)
-    rect(2,-24,6,4,red[1],ink,.8,1)
-  } else {
-    rect(-9,-26,18,5,steel[1],ink,1)
-    dot(6,-23.5,1.25,'#ff6439',ink,.8)
-    dot(0,-11,8.5,steel[0],ink,1.45)
-    dot(0,-11,6.1,'#559cba')
-    local(0,-11,()=>{
-      ctx.rotate(t*3)
-      oval(1,2.4,4.4,2.2,'#fffde5',null)
-      dot(-2,-2.5,1.4,'#b8eeee',null)
-    })
+  if(fridge) {
+    if(modern) {
+      line([0,-27,0,-1],ink,1.3)
+      for(const x of [-2,2]) limb([x,-19,x,-9],steel[0],1.1)
+      rect(3,-22,5,6,ink,null,0,1.2)
+      line([4,-20,7,-20],enamelMint[0],1)
+    } else {
+      line([-10,-19,10,-19],ink,1.2)
+      for(const y of [-23,-14]) limb([-8,y,-3,y],steel[0],1.65)
+      line([3,-24,7,-24],red[2],1.2)
+      line([-7,-9,-7,-5,-5,-3],c[0],1.5)
+    }
+    return
   }
+  rect(-10,-26,20,6,steelTrim,ink,1,1.5)
+  dot(-5,-23,1.8,modern?ink:gold[0],ink,.85)
+  if(modern) rect(0,-25,8,4,ink,null,0,.8)
+  for(const x of [2,6]) dot(x,-23,1,x===2?red[1]:green[0],null)
+  dot(0,-10,8.5,steelTrim,ink,1.25)
+  dot(0,-10,6.1,'#387996',ink,1.15)
+  local(0,-10,()=>{
+    ctx.rotate(t*3)
+    oval(1,2.4,4.4,2.2,'#fffde5',null)
+    dot(-2,-2.5,1.4,'#b8eeee',null)
+  })
+  line([-5,-11,-2,-14,0,-14],'#ecfffd',1.25)
 }
 
 // A single articulated arm is visible in the catalogue and on the assembly line.
@@ -445,23 +515,34 @@ function assemblyArm(t,paint=gold,welder=null) {
   })
 }
 
-function sampleMill(print,t) {
-  rect(-14,-29,28,30,print?'#294559':enamelMint[1],ink,1.45,2)
+function sampleMill(print,t,modern) {
+  if(print) {
+    dot(0,-26,5.5,red[1],ink,1.3)
+    dot(0,-26,2,steel[1],ink,1)
+    coachwork('M0 -27Q13 -33 12 -23L6 -18',null,red[1],1.4)
+    for(const x of [-12,12]) limb([x,-21,x,0],steel[1],2.8)
+    limb([-14,-22,14,-22],enamelBlue[2],3.7)
+    rect(-15,-4,30,6,darkSteel[1],ink,1.2,2)
+    for(let i=0;i<4;i++) oval(0,-5-i*1.6,7-i*.8,2,gold[1],red[2],.9)
+    local(Math.sin(t*5)*4,0,()=>{
+      rect(-4,-22,8,7,enamelMint[1],ink,1.2,1.6)
+      poly([-3,-15,3,-15,0,-11],gold[1],ink,1)
+    })
+    return
+  }
+  const c=modern?steel:enamelMint
+  rect(-10,-31,25,29,c[2],ink,1.35,3)
+  rect(-14,-29,28,30,gradient(-11,0,10,0,...c),ink,1.45,3)
   rect(-10,-25,19,21,'#c7e1da',ink,1.1)
   line([-8,-10,8,-10],steel[1],2)
-  rect(-6,-9,12,5,print?'#ff8b38':steel[1],ink,1)
+  rect(-6,-9,12,5,steel[1],ink,1)
   local(Math.sin(t*3)*5,Math.abs(Math.cos(t*2))*3,()=>{
-    rect(-4,-25,8,7,print?'#49b3c9':'#5e737d',ink,1.1,1)
+    rect(-4,-25,8,7,gradient(-4,0,4,0,...steel),ink,1.1,1)
     poly([-3,-18,3,-18,0,-12],steel[1],ink,1.2)
   })
-  if(print) {
-    line([-12,-26,12,-26],steel[0],1.4)
-    rect(-11,-1,22,3,'#488397',ink,1)
-  } else {
-    rect(5,-21,12,16,steel[0],ink,1.2,2)
-    rect(7,-19,8,6,ink,null)
-    for(const x of [8,12]) dot(x,-9,1.5,x===8?red[1]:green[1],ink,.9)
-  }
+  rect(5,-21,12,16,steel[0],ink,1.2,2)
+  rect(7,-19,8,6,modern?enamelBlue[2]:ink,null)
+  for(const x of [8,12]) dot(x,-9,1.5,x===8?red[1]:green[1],ink,.9)
 }
 
 function sampleSolar() {
@@ -476,7 +557,15 @@ function sampleSolar() {
   })
 }
 
-function samplePhone(smart,t) {
+function samplePhone(smart,t,modern) {
+  if(!smart&&modern) {
+    rect(-8,-28,16,29,gradient(-7,0,7,0,...denim),ink,1.3,6)
+    rect(-6,-23,12,11,green[0],ink,1,2)
+    line([-3,-25,3,-25],steel[0],1.4)
+    line([-4,-16,-2,-18,0,-16,3,-20],ink,1)
+    for(let i=0;i<9;i++) oval(-4+i%3*4,-10+Math.floor(i/3)*3,1.6,1,steel[0],null)
+    return
+  }
   if(!smart) {
     rect(-6,-31,3,7,ink,ink,.6,1)
     rect(-9,-25,18,26,'#54677b',ink,1.5,4)
@@ -486,7 +575,9 @@ function samplePhone(smart,t) {
     return
   }
   rect(-9,-29,18,30,'#31495d',ink,1.5,3)
-  rect(-7,-26,14,24,gradient(0,-26,6,-6,'#57d5c9','#4978cb','#684291'),ink,.75,1)
+  rect(-7.5,-27,15,modern?26:23,gradient(0,-26,6,-6,'#57d5c9','#4978cb','#684291'),ink,.75,2)
+  if(!modern) dot(0,-1.7,1.5,steel[0],ink,.7)
+  else rect(-3,-28,6,3,ink,null,0,1.5)
   for(let i=0;i<9;i++) rect(-6+i%3*4.4,-23+Math.floor(i/3)*4.5,3.45,3.5,[red[0],gold[0],enamelMint[0],steel[0]][i%4],null,0,.7)
   line([-2,-27,2,-27],ink,1.5)
   if(Math.sin(t*4)>0) dot(5,-22,1.55,red[1],'white',.5)
@@ -510,13 +601,58 @@ function sampleDrone(t) {
   dot(0,-15,2.15,'#57b0bf',ink,1.1)
 }
 
-// Short product IDs are stable across save versions, including alternative powertrains.
-// Use the very same painted objects on the shop floor, on a packing table and in the catalogue.
-const paintedProducts={10:'holzstuhl',11:'motorrad',12:'werkswagen',13:'sportflugzeug',14:'kuestenfrachter'}
+const redesignYear={1:1985,3:1995,4:1990,5:2005,11:1990,23:1995,24:1980,31:1990,
+  34:1980,35:1985,37:1995,38:1990,39:2005,41:2000,45:2000,48:2001,51:2010,55:2018}
+
+// Only the electric car line builds the dedicated EV model.
+function factoryCarModel(s) {
+  const model=streetModel(s.month,0)
+  return model==='electric'?'sport':model
+}
+
+// Change cache keys on model launches rather than on every passing year.
+function productEdition(id) {
+  if(id===12&&year(state)>=1960) return factoryCarModel(state)
+  if(id===33) return year(state)>=2015?2015:year(state)>=1980?1980:0
+  return year(state)>=redesignYear[id]?1:0
+}
+
+const paintedProducts={10:'holzstuhl',11:'motorrad',12:'werkswagen',13:'sportflugzeug',14:'kuestenfrachter',33:'laster'}
+function productArt(id,edition) {
+  if(id===44||id===11&&edition) return 'verkehrstechnik'
+  if(id===12&&edition) return compactFrames[edition]?'jahrgaenge':'strassenverkehr'
+  if(id===33&&edition) return 'spedition'
+  if(id===53) return 'strassenverkehr'
+  return paintedProducts[id]
+}
+function paintedSample(id,name,edition) {
+  ctx.imageSmoothingQuality='high'
+  if(name==='verkehrstechnik') {
+    const scale=id===11?.28:.103
+    ctx.translate(0,id===11?-2:-10)
+    ctx.scale(scale,scale)
+    return transportSprite(id===11?'bike':'ship')
+  }
+  if(name==='jahrgaenge'||name==='strassenverkehr') {
+    const scale=36/(compactFrames[edition]?.span||191)
+    ctx.translate(0,-7)
+    ctx.scale(scale,scale)
+    motor(id===53?'electric':edition,0,0)
+    return
+  }
+  if(name==='spedition') {
+    ctx.translate(0,-6)
+    ctx.scale(.136,.136)
+    return modernTruck(false,edition)
+  }
+  sprite(name,0,0,id===10?25:40,.92)
+}
+
 function industryProduct(id,t) {
-  const name=paintedProducts[id]
+  const edition=productEdition(id)
+  const name=productArt(id,edition)
   if(name&&assets[name].naturalWidth) {
-    cached('mini-'+id,-22,-34,44,40,()=>sprite(name,0,0,id===10?25:40,.92),3)
+    cached('mini-'+id+'-'+edition,-25,-38,50,48,()=>paintedSample(id,name,edition),3)
     if(id===13) local(10,-9,()=>{
       ctx.rotate(t*4)
       oval(0,0,1,6,'#374650',ink,.6)
@@ -525,7 +661,7 @@ function industryProduct(id,t) {
     return
   }
   switch(id) {
-    case 9: case 10: case 23: case 24: case 31: return sampleWoodwork(id)
+    case 9: case 10: case 23: case 24: case 31: return sampleWoodwork(id,edition)
     case 11: case 22: case 47: case 54: return sampleBike(id)
     case 12: case 53: return sampleCar(id===53)
     case 13: case 36: case 60: return samplePlane(id,t)
@@ -582,11 +718,12 @@ function industryProduct(id,t) {
       })
       break
     case 28: return sampleSewing(t)
-    case 33: case 34: case 35: return sampleFreight(id)
-    case 37: case 38: case 58: return sampleAppliance(id,t)
-    case 39: case 45: case 51: return sampleComputer(id,t)
+    case 34: return sampleTractor(edition)
+    case 35: return sampleWagon(edition)
+    case 37: case 38: case 58: return sampleAppliance(id,t,edition)
+    case 39: case 45: case 51: return sampleComputer(id,t,edition)
     case 40: return sampleBoard(t)
-    case 41: case 56: return sampleMill(id===56,t)
+    case 41: case 56: return sampleMill(id===56,t,edition)
     case 43:
       local(0,-6,()=>{
         ctx.scale(.3,.3)
@@ -601,7 +738,7 @@ function industryProduct(id,t) {
       })
       break
     case 46: return assemblyArm(t*3)
-    case 48: case 55: return samplePhone(id===55,t)
+    case 48: case 55: return samplePhone(id===55,t,edition)
     case 49: return sampleSolar()
     case 50:
       oval(0,0,10,3,'#5d916f',ink,.9)

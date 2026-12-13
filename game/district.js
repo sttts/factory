@@ -865,7 +865,8 @@ function researchSample(id) {
 
 // Render once at catalogue resolution for both the canvas signs and the HTML buttons.
 function goodsSample(id,raw) {
-  const key=raw?'raw'+id:id
+  const edition=raw?0:productEdition(id)
+  const key=raw?'raw'+id:id+'-'+edition
   if(!prototypes.has(key)) {
     const before=ctx,canvas=document.createElement('canvas')
     canvas.width=canvas.height=90
@@ -876,22 +877,40 @@ function goodsSample(id,raw) {
       ctx.scale(scale,scale)
       materialLot(id)
     } else {
-      ctx.translate(45,[54,57,54,76,80,68,68,76,68][id]??67)
-      const scale=id===1?2.16:id===4||id>=classicCount?2:2.55
+      ctx.translate(45,[54,63,54,78,78,69,72,72,72][id]??67)
+      const scale=id===0||id===2?2.55:id===3?2.4:id>=classicCount?2:2.1
       ctx.scale(scale,scale)
       goods(id,0,0,0,.7)
     }
     setup(before)
-    const sample={canvas},art=!raw&&assets[paintedProducts[id]]
+    const sample={canvas},art=!raw&&assets[productArt(id,edition)]
     if(art&&!art.naturalWidth) return sample
     prototypes.set(key,sample)
   }
   return prototypes.get(key)
 }
+function localProductImage(id,edition,name) {
+  const src=assets[name].getAttribute('src')
+  let crop
+  if(name==='jahrgaenge') crop=compactFrames[edition].crop
+  if(name==='verkehrstechnik') crop=transportFrames[id===11?'bike':'ship'].crop
+  if(name==='spedition') crop=[0,edition>=2015?530:0,766,488]
+  if(name==='strassenverkehr') crop=[edition==='sport'?627:0,edition==='saloon'?0:408,627,344]
+  if(!crop) return '<img src="'+src+'" alt="" style="object-fit:contain">'
+
+  // CSS can display a single frame of a file:// sprite sheet without reading pixels.
+  const [x,y,w,h]=crop
+  const [width,height]=name==='jahrgaenge'?[1024,1536]:name==='strassenverkehr'?[1254,1254]:[1536,1024]
+  const pos=(n,d)=>d?100*n/d:50
+  const style='background:url('+src+') '+pos(x,width-w)+'% '+pos(y,height-h)+'% / '+width*100/w+'% '+height*100/h+
+    '% no-repeat;transform:scaleY('+h/w+')'
+  return '<img src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'/%3E" style="'+style+'" alt="">'
+}
 function sampleImage(id,raw) {
   // Local PNG files can be displayed but cannot be read back through a file:// canvas.
-  const art=!raw&&assets[paintedProducts[id]]
-  if(art&&!art.src.startsWith('data:')) return '<img src="'+art.getAttribute('src')+'" alt="" style="object-fit:contain">'
+  const edition=raw?0:productEdition(id)
+  const name=!raw&&productArt(id,edition)
+  if(name&&location.protocol==='file:'&&!assets[name].src.startsWith('data:')) return localProductImage(id,edition,name)
   const sample=goodsSample(id,raw)
   sample.src??=sample.canvas.toDataURL()
   return '<img src="'+sample.src+'" alt="">'
