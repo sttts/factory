@@ -43,3 +43,29 @@
   .station-summary .machine-head strong { font-size:15px }
   .station-summary .machine-head { padding:3px 7px; margin-bottom:3px }
 }
+
+/* The nameplate shows installed hardware. The separate gold-edged slip is the next order. */
+.retrofit-offer,.retrofit-comparison {
+  padding:7px 9px; margin-bottom:8px; border:1px solid #977039; border-left:5px solid #d59322;
+  border-radius:5px; background:#fff8df; font-size:14px; line-height:1.2; overflow-wrap:anywhere;
+}
+.retrofit-offer[data-status=ready],.retrofit-stage.installed { background:#e9f4d8 }
+.retrofit-offer[data-status=working] { background:#ffedab }
+.retrofit-offer[data-status=max] { border-left-color:#137268 }
+.retrofit-offer small,.retrofit-stage small { display:block; font-size:13px; margin-block:3px }
+.retrofit-offer .retrofit-issue { color:#87411c }
+.retrofit-offer [role=alert] { font-weight:bold; color:#aa3022 }
+.retrofit-offer button { margin:4px 0 2px; min-height:32px; width:100% }
+.retrofit-offer .meter { margin-top:5px }
+.retrofit-comparison h4 { margin:0 0 6px }
+.retrofit-comparison .row { flex-wrap:wrap; gap:3px }
+.retrofit-stage { display:flex; align-items:center; gap:6px; border-top:1px dashed #aa8558; padding-block:5px }
+.retrofit-stage canvas { width:76px; height:auto }
+.retrofit-stage .group { margin:0 }
+.window .retrofit-stage .group button { padding:4px 6px; font-size:13px }
+@media(pointer:coarse) {
+  .window .retrofit-offer button,.window .retrofit-stage .group button { min-height:42px }
+}
+
+#tip.retrofit-tip { font-size:13px; line-height:1.28; border-radius:5px }
+#tip.retrofit-tip::first-line { font-size:14px; font-weight:bold; color:#113954 }

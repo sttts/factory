@@ -51,18 +51,19 @@ function stationAction(s,d) {
   return ''
 }
 
-function machineHeading(s,d,win) {
+function machineHeading(s,d,win,quote) {
   const {name,status,health,usage,output,product,reason,wait,date}=d
   const level=status==='Läuft'?'success':health!==null&&health<20?'critical':'warning'
   const gauge=(label,n)=>'<div class="'+(label==='Zustand'&&n<20?'critical':'')+'">'+label+' · '+n+' %'+meter(n)+'</div>'
+
   // A shared line may still be under construction after this particular bench is ready.
-  const timing=d.o.buildUntil>s.time?workDetails(s,d.o):wait!==undefined?
+  const timing=d.o.fitting?'Bezahlt':d.o.buildUntil>s.time?workDetails(s,d.o):wait!==undefined?
     (status==='Umbau'?'Im Bau · ':d.paid?'Bezahlt · ':'')+'≈ '+secondsLeft(wait)+' s':date
   const productLink=product===null?output:button(output,'catalog:'+product)
   const back=win?.returnTo?.isConnected?button('← Zurück','stationBack'):''
   return '<section class="machine-sheet station-summary">'+
     '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
-    '<div><strong>'+name+'</strong>'+productLink+'</div></div>'+
+    '<div><strong translate="no">'+(quote?retrofitHeading(quote):tr(name))+'</strong>'+productLink+'</div></div>'+
     '<div class="machine-gauges">'+(health===null?'':gauge('Zustand',Math.ceil(health)))+gauge('Auslastung',usage)+'</div>'+
     '<div class="station-state" data-level="'+level+'"><b>'+[status,reason,timing].filter(Boolean).join(' · ')+'</b>'+
     stationAction(s,d)+back+'</div></section>'
@@ -74,12 +75,13 @@ function speedSheet(s,d) {
   let rate
   const powered=type==='press'||isFinisher(type)
   const speed=drive.speed||1
-  if(d.idle) return ''
+  if(d.idle||d.o.fitting) return ''
   if(powered) {
     rate=line?(worker&&lineAdvance(s,line,worker)):isFinisher(type)?
-      Math.min(...activeStations(s).map((p,i)=>pressAdvance(s,{speed},!i))):pressAdvance(s,press,press===s.presses[0])
+      Math.min(...activeStations(s).map((p,i)=>pressAdvance(s,d.o,!i))):pressAdvance(s,press,press===s.presses[0])
   } else if(type==='bench') {
-    rate=line?(worker&&linePackingRate(s,worker)):1.44*s.packSpeed
+    rate=line?(worker&&linePackingRate(s,worker,d.o)):d.o.fixture?tableCapacity(s,d.o)/MONTH:
+      worker&&.55*.72*hardwareRate(s,d.o)
   } else if(part&&worker) rate=departmentRate(s,press,worker)
   if(!rate&&!powered) return ''
   const cycle=value=>value?cents.format(motionSeconds(1/value)):'–'
@@ -87,7 +89,7 @@ function speedSheet(s,d) {
   const cadence=powered?cycle(base)+' → '+cycle(base*1.6):cycle(rate)
   const sheet=row('Takt · 1×',cadence+' s')
   if(!powered) return sheet
-  const wear=speed=>cents.format(pressWear(speed))+' %'
+  const wear=speed=>cents.format(pressWear(speed)*hardwareWear(s,d.o))+' %'
   const risk=line||deviceActive(s,'control')?0:scrapRisk(press.health)
   const spare=deviceActive(s,'spares')
   return sheet+row('Tempo',Math.round(speed*100)+' %')+
@@ -121,7 +123,8 @@ function stationStaffSheet(s,d) {
 function machineWindow(s,o,win) {
   const d=stationData(s,o)
   const tab=d.idle&&win?.stationTab==='staff'?'run':win?.stationTab||'run'
-  const head=machineHeading(s,d,win)
+  const quote=d.cart?null:retrofitQuote(s,o,tab==='staff')
+  const head=machineHeading(s,d,win,quote)
   if(o.removed) return head+paragraph('Der Auftrag wartet auf eine Ersatzmaschine.')
   const tabs=[['run','Betrieb'],['improve','Ausbau'],['staff','Personal']]
   if(d.idle) tabs.pop()
@@ -129,21 +132,22 @@ function machineWindow(s,o,win) {
     '<button data-action="stationTab:'+key+'" aria-pressed="'+(tab===key)+'">'+label+'</button>').join('')+'</nav>'
   const art=win&&win===panels.lastElementChild?flowKey():''
   let body
-  if(tab==='improve') body=machineUpgrades(s,d.cart?{type:'cart'}:o)+group(link('Patentbüro','patents'),link('Forschung','lab'))
+  if(tab==='improve') body=retrofitComparison(s,o,quote)+machineUpgrades(s,d.cart?{type:'cart'}:o)+
+    group(link('Patentbüro','patents'),link('Forschung','lab'),link('Maschinen aufrüsten','labMachines'))
   else if(tab==='staff') body=stationStaffSheet(s,d)
   else {
-    const station=d.cart?cartPanel(s,d):o.fixture?tablePanel(s):s.presses.includes(o)?pressPanel(s,s.presses.indexOf(o)):objectPanel(s,o,d)
+    const station=d.cart?cartPanel(s,d):o.fixture?tablePanel(s,o):s.presses.includes(o)?pressPanel(s,s.presses.indexOf(o)):objectPanel(s,o,d)
     body=speedSheet(s,d)+station
     if(d.cause!=='exhaust'&&(d.type==='press'||isFinisher(d.type)||d.part)) body+=row(airReading(machineAir(s,o)),button('Leitung prüfen','traceAir'))
   }
-  return head+nav+art+body
+  return head+nav+(tab==='staff'?'':retrofitOffer(s,quote,win))+art+body
 }
 
 // Show physical stock at both sides. A full input bin or a defect is kept distinct from low utilisation.
-function tablePanel(s) {
+function tablePanel(s,o) {
   return row('Eingang',s.waiting+' / '+bufferLimit(s,'pack'))+
     row('Ausgabe',s.packed-s.atLift-s.toLift+' / 18')+
-    group(button('Versetzen','relocate',!!s.remodel),link('Materialfluss','production'))
+    group(button('Versetzen','relocate',!!s.remodel||!!o.fitting),link('Materialfluss','production'))
 }
 function cartPanel(s,d) {
   return comparisonSummary(s)+
@@ -172,11 +176,25 @@ function pressPanel(s,index) {
       button('Wagen zeigen','find'),
       p.state==='Wartet auf Freigabe'?'':link('Materialfluss','production'))+
     maintenanceControls(s,p)+
-    group(button('Versetzen','relocate',!!s.remodel),button('Maschine verkaufen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0))
+    group(button('Versetzen','relocate',!!s.remodel||!!p.fitting),button('Maschine verkaufen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0||!!p.fitting))
 }
 
 // Act on the employee who was displayed. A changed roster must never train a different person.
 function stationCommand(s,win,command,arg) {
+  if(command==='inspectRetrofit') {
+    inspectRetrofit(s,machineByKey(s,arg))
+    return true
+  }
+  if(command==='orderRetrofit') {
+    const o=win.dataset.kind==='plant'?branchTool(plantAt(s,siteIndex),siteTool):inspectedMachine(s,win)
+    if(o) {
+      const current=retrofitQuote(s,o,true)
+      if(current?.status==='working'||current?.status==='max') return true
+      if(current?.token===arg&&orderRetrofit(s,arg)) delete win.changedRetrofit
+      else win.changedRetrofit=machineKey(o)
+    }
+    return true
+  }
   if(!command.startsWith('station')) return false
   if(command==='stationBack') {
     if(win.returnTo?.isConnected) panels.append(win.returnTo)

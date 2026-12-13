@@ -665,11 +665,11 @@ function updateUI(force=false) {
   const [u,v]=screenToMap(pointer.x,pointer.y)
 
   const previous=pointer.over
-  pointer.over=mapHit(u,v)
+  pointer.over=keyboardStation?hits.find(h=>h.id===keyboardStation):mapHit(u,v)
   if(!speed&&!pointer.touch&&(previous?.id!==pointer.over?.id||previous?.trip!==pointer.over?.trip)) sceneDirty=true
   if(toolView&&!building) updateMapHover()
   const tip=$('#tip')
-  tip.hidden=pointer.touch||!pointer.over||pointer.over.flow||pointer.over.nameplate||!!drag||pointer.x<0||!!building&&building!=='door'
+  tip.hidden=!keyboardStation&&(pointer.touch||pointer.x<0)||!pointer.over||pointer.over.flow||pointer.over.nameplate||!!drag||!!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   const locked=!!(floorPlan||state.lost)
   if(locked) closeDealMenu()
@@ -696,7 +696,7 @@ function updateUI(force=false) {
   updateDecision(state)
   if(!decisionDesk.open) patentPopup(state)
   offerLottery(state)
-  if (!tip.hidden) {
+  if(!tip.hidden&&!showRetrofitTip(state,tip,pointer.over)) {
     // Keep the operating status below the gauges when the pointer moves onto their label.
     const h=pointer.over
     setLabel(tip,tr(h.summary)+'\n'+tr(h.detail))
@@ -756,7 +756,18 @@ document.addEventListener('click',e=>{
 const moveHandle=$('#moveHandle')
 let drag=null,pinch=null
 const fingers=new Map()
+world.tabIndex=0
+world.setAttribute('aria-description',stationKeysHelp)
+world.setAttribute('aria-describedby','tip')
+world.onfocus=()=>{
+  if(!drag) selectFloorStation()
+}
+world.onblur=()=>{
+  keyboardStation=null
+  sceneDirty=true
+}
 function trackPointer(e) {
+  keyboardStation=null
   placementError=''
   pointer.touch=e.pointerType==='touch'
   if(e.currentTarget===moveHandle) {
@@ -809,8 +820,9 @@ world.onpointerdown=moveHandle.onpointerdown=e=>{
   const handle=e.currentTarget===moveHandle&&e.button===0?floorPlan.selection:null
 
   // A moving car may already be elsewhere by the time the finger lifts.
-  const citizen=e.button===0&&!building&&!toolView&&!floorPlan?mapHit(...screenToMap(pointer.x,pointer.y))?.citizen:null
-  drag={id:e.pointerId,x:pointer.x,y:pointer.y,u:camera.u,v:camera.v,start,handle,citizen}
+  const hit=e.button===0&&!building&&!floorPlan?mapHit(...screenToMap(pointer.x,pointer.y)):null
+  const station=hit?.retrofit&&floorMachine(state,hit)
+  drag={id:e.pointerId,x:pointer.x,y:pointer.y,u:camera.u,v:camera.v,start,handle,station,citizen:!toolView&&hit?.citizen}
 }
 world.onpointermove=moveHandle.onpointermove=e=>{
   if(e.currentTarget===moveHandle&&!drag&&!pinch) return
@@ -850,7 +862,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
     drag=null
     return turnPiece()
   }
-  const {citizen}=drag
+  const {citizen,station}=drag
   const single=!drag.moved&&e.button===0
   const build=building&&(drag.start||single)
   const plan=build&&!project&&building!=='plot'&&building!=='door'?proposal():null
@@ -863,6 +875,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   }
   if(!single) return
   if(floorPlan) return planClick()
+  if(station) return inspectRetrofit(state,station)
   if(pointer.over?.id?.startsWith('problem:')) return showProblem(pointer.over.id.slice(8))
   if(citizen) return openPanel('street',citizen)
   if(regionClick(pointer.over?.id)||pointer.over?.citizen) return
@@ -996,7 +1009,8 @@ window.addEventListener('keydown',e=>{
   }
   if(!decisionDesk.open&&layerKeys(e)) return
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
-  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,[data-rating],[data-action=fileBack]')) return
+  if(floorStationKey(e)) return
+  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,[data-rating],[data-action=fileBack],.retrofit-offer button')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return

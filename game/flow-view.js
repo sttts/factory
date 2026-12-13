@@ -7,9 +7,11 @@ function addMarker(kind,x,y,z,width,priority,hit,paint,shift=0,height=34) {
   shopMarkers.push({kind,u:u+shift,v,width,height,priority,hit,paint,count:1})
 }
 
+function markerScale() { return Math.max(.85,Math.min(1.25,camera.scale)) }
+
 function paintMarkers() {
   if(!shopMarkers.length) return
-  const {scale}=camera,k=Math.max(.85,Math.min(1.25,scale))/scale
+  const {scale}=camera,k=markerScale()/scale
   const left=(document.getElementById('tools').getBoundingClientRect().right+4-camera.x)/scale
   const right=(camera.width-4-camera.x)/scale
   const top=(64-camera.y)/scale+24*k,bottom=(camera.height-16-camera.y)/scale
@@ -25,7 +27,7 @@ function paintMarkers() {
     if(m.u<left-65||m.u>right+65||m.v<top-235||m.v>bottom+14*k) continue
     const radius=m.width*k/2
     m.x=Math.max(left+radius,Math.min(right-radius,m.u))
-    const group=scale<.65&&placed.find(p=>p.kind===m.kind&&nearby(p,m)&&Math.abs(p.v-m.v)<40*k)
+    const group=scale<.65&&!m.hit?.retrofit&&placed.find(p=>p.kind===m.kind&&nearby(p,m)&&Math.abs(p.v-m.v)<40*k)
     if(group) {
       group.count++
       continue
@@ -86,6 +88,73 @@ function detailedGauges(o,condition,smog,heat) {
   reading(0,'Smog',smogPercent(smog)+' %',smog/climateLimit,smog>=coughLevel?alert:'#bcd4ff',coughLevel)
 }
 
+// Two small enamel chevrons share a larger click target with the gauges.
+function drawRetrofitBadge({status,phase}) {
+  const edge='#061d48',paper='#d6ffff'
+  const scale=1/markerScale()
+  ctx.scale(scale,scale)
+  if(phase) ctx.translate(0,-4*Math.sin(2*Math.PI*phase)**2)
+  const shoulders=[-8,3,-6,3,-6,2,-4,2,-4,1,-2,1,-2,0,2,0,2,1,4,1,4,2,6,2,6,3,8,3]
+  const shape=[...shoulders,8,8,6,8,6,7,4,7,4,6,2,6,2,5,-2,5,-2,6,-4,6,-4,7,-6,7,-6,8,-8,8]
+  for(const y of [-8,0]) local(0,y,()=>{
+    poly(shape,null,paper,2.4)
+    poly(shape,gradient(0,0,0,8,'#54e5ff','#00b9ff','#057ff7'),edge,1.15)
+    local(0,1.1,()=>line(shoulders,'#beffff',1.05))
+  })
+  if(status==='research') {
+    const stand=[5,2,9,3,11,6,9,10,3,10,12,10]
+    const lens=[3,6,7,-1]
+    line(stand,edge,4.2)
+    line(lens,edge,5.5)
+    line(stand,paper,1.9)
+    line(lens,paper,2.4)
+    line([3,8,8,8],edge,1.7)
+  }
+  if(phase>.45) {
+    const n=Math.sin((phase-.45)*Math.PI/.55)*8
+    local(-4,-6,()=>poly([-n,0,-1,-1,0,-n,1,-1,n,0,1,1,0,n,-1,1],'#f4ffff',null))
+  }
+}
+
+// Keep the glint local to a visible transition, never a saved game or a camera move.
+const retrofitLights=new WeakMap()
+let retrofitFrame=0
+function retrofitBadge(s,o,hit,inspect) {
+  if(building||floorPlan||briefingFocus||flowFrame||
+     camera.scale<.5||camera.zoom<.65||!['Keine','Wartung'].includes(visibleLayer())) return
+  const {x,y,scale,width,height}=camera
+  if(x+(hit.u+hit.w)*scale<0||x+hit.u*scale>width||y+(hit.v+hit.h)*scale<0||y+hit.v*scale>height) return
+  const q=retrofitQuote(s,o,true)
+  if(!q||q.status==='max'||q.status==='working') return
+  const eligible=q.status==='ready'||q.status==='funds'
+  const research=q.status==='research'||q.status==='locked'
+  let light=retrofitLights.get(o)
+  if(!light||light.stage!==q.stage) {
+    light={stage:q.stage,until:0}
+    retrofitLights.set(o,light)
+  }
+
+  // A new design lights up once. Cash fluctuations cannot change the blue marker or replay the bounce.
+  const quiet=problemReducedMotion()||reducedPayments.matches||reduceEffects
+  const now=performance.now()
+  if(eligible&&light.research&&light.frame===retrofitFrame-1&&!quiet) light.until=now+800
+  light.research=research
+  light.frame=retrofitFrame
+  if(!eligible&&!(research&&inspect)) return
+  const phase=light.until>now&&!quiet?1-(light.until-now)/800:0
+  if(light.until>now&&!speed&&!quiet) sceneDirty=true
+  return {status:research?'research':'ready',phase}
+}
+
+// Benches have no motor gauge. Leave the space below their worktops selectable.
+function benchMarker(s,o,hit) {
+  hit.bench=o
+  const badge=retrofitBadge(s,o,hit,focusIDs.has(hit.id)||visibleLayer()==='Wartung')
+  if(!badge) return
+  addMarker('upgrade',o.x+o.w/2,o.y+o.d/2,1.7,44,.1,{...hit,bench:null,retrofit:badge.status},
+    ()=>drawRetrofitBadge(badge))
+}
+
 // Smoke stays in the scene. The warning above a machine survives occlusion and nightfall.
 function machineGauges(s,o,x,y,height,hit,shift=0) {
   const [smog,heat]=machineAir(s,o)
@@ -96,10 +165,23 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
   })
   const overlay=visibleLayer(),critical=o.health<20
   const condition=critical?'#ff4337':o.health<45?'#ffbd33':'#7ee56b'
-  if(!building&&hoveredHit()?.id===hit.id) {
-    return addMarker('inspect',x,y,height,196,10,hit,()=>detailedGauges(o,condition,smog,heat),shift,80)
-  }
+  if(flowFrame&&!critical&&hoveredHit()?.id!==hit.id) return
   const inspect=focusIDs.has(hit.id)||overlay==='Wartung'
+  const badge=retrofitBadge(s,o,hit,inspect)
+  const target=badge?{...hit,retrofit:badge.status}:hit
+
+  // Keep the symbol clear of the flywheel and directly under the pointer as the gauges expand.
+  const k=markerScale()/camera.scale
+  if(badge) {
+    shift-=17*k
+    height+=.18*k
+  }
+  if(!building&&hoveredHit()?.id===hit.id) {
+    return addMarker('inspect',x,y,height,badge?230:196,10,target,()=>{
+      local(badge?-16:0,0,()=>detailedGauges(o,condition,smog,heat))
+      if(badge) local(96,0,()=>drawRetrofitBadge(badge))
+    },badge?shift-51*k:shift,80)
+  }
   const showHeat=layerEnabled('Hitze',overlay),showSmog=layerEnabled('Abluft',overlay)
   const airView=showHeat||showSmog
   const hot=airView?showHeat:heat/sweatLevel>=smog/coughLevel
@@ -116,15 +198,17 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
       ctx.fillText(label,0,5)
     },shift)
   }
-  if(!critical&&(!inspect||airView)) return
+  if(!critical&&!badge&&(!inspect||airView)) return
   const status=overlay==='Wartung'&&!flowFrame&&stationData(s,o).status
-  addMarker(critical?'critical':'care',x,y,height,status?134:88,(critical?5:1)-o.health/100,hit,count=>{
+  const width=status?134:badge?120:88
+  addMarker(critical?'critical':'care',x,y,height,width,(critical?5:1)-o.health/100,target,count=>{
+    if(badge) local(critical?51:45,0,()=>drawRetrofitBadge(badge))
     if(status) {
-      rect(-65,-32,130,24,status==='Läuft'?'#135856':critical?'#a23222':'#193043','#fff3c9',1.45,5)
+      rect(-65,-37,130,23,status==='Läuft'?'#135856':critical?'#a23222':'#193043','#fff3c9',1.45,5)
       ctx.textAlign='center'
       ctx.fillStyle='#fffbda'
       ctx.font='bold 13px Trebuchet MS,sans-serif'
-      ctx.fillText(tr(status),0,-17,121)
+      ctx.fillText(tr(status),0,-21,121)
     }
     rect(-32,-12,64,23,'#193043',critical?'#fb5744':'#fff3c9',1.45,4)
     line([-27,-3,-22,-8,-20,-8,-21,-6,-23,-6],'#ffedbc',1.9)
@@ -145,7 +229,7 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
         ctx.fillText('×'+count,-31,-4,23)
       }
     }
-  },shift,status?50:34)
+  },shift,status?54:34)
 }
 
 function rackSprite(s,o,objectId) {

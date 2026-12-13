@@ -519,7 +519,9 @@ function stationPanel(s,p,site,stations) {
   if(!station) return row('Halle · '+worksSize(site,activeHalls(s,p)),'Maschinen · '+stations.length)
   const asset=branchTool(p,siteTool)
   const q=asset&&retrofitQuote(s,asset)
-  const hardware=q?'<strong translate="no">'+retrofitHeading(q)+'</strong>'+retrofitOffer(s,q,$('#win-plant')):''
+  const win=$('#win-plant')
+  const back=win?.returnTo?.isConnected?button('← Zurück','stationBack'):''
+  const hardware=q?back+'<strong translate="no">'+retrofitHeading(q)+'</strong>'+retrofitOffer(s,q,win):''
   if(!stagedWorkshop(p)) return hardware+row(worksToolButton(station),worksStatus(s,p,station))+
     button('Werk zeigen','locate:'+p.id)
   const tool=p.shop?.tools[siteTool]

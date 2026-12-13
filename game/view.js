@@ -189,9 +189,10 @@ function clampCamera() {
 // Follow live anchors through the depth queue. Only a sprite in front can hide the chosen object.
 const focusIDs=new Set(),focusPoints=[]
 function hoveredHit() {
-  return !pointer.touch&&pointer.x>=0&&!drag?pointer.over:null
+  return !drag&&(keyboardStation||!pointer.touch&&pointer.x>=0)?pointer.over:null
 }
 function findFocus(s) {
+  retrofitFrame++
   focusIDs.clear()
   focusPoints.length=shopMarkers.length=0
   const machine=briefingFocus?.site.machine

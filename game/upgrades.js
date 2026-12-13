@@ -70,6 +70,8 @@ function upgradeRow(s,option) {
     const {saving}=researchQuote(s,tech)
     effect=hasTech(s,tech)?'✓ Serienreif':saving?'Maschinenbonus · '+mark(saving):'Neues Produkt'
   }
+  if(device==='conveyor'||device==='control'||tech===16||tech===jitTech) effect='Hauptlinie · '+effect
+  else if(product===null||device) effect='Werkweit · '+effect
   const icon=device?'<span data-plan="'+device+'"><canvas aria-hidden="true"></canvas></span>':researchSample(tech)
   const action=upgradeAction(s,device,tech,name)
   const missing=requirements(tech).filter(id=>!hasTech(s,id))
@@ -126,7 +128,7 @@ function machineUpgrades(s,o) {
   const family=s.presses.includes(o)?productionRecipe(s.foundingProduct??0).family:isFinisher(o.type)?o.type.slice(7):null
   const uses=family?finishFamilies[family].products:machineProducts[o.type]
   const links=uses?.map(id=>button(products[id].name,(s.skills.includes(id)?'catalog:'+id:'readTech:'+productTech(id))))
-  return '<section class="upgrades"><h4>Ausbau &amp; Forschung</h4>'+
+  return '<section class="upgrades"><h4>Werk und Produkte</h4>'+
     (links?.length?panelFold('compatible','Verwendet für · '+links.length,group(...links)):'')+
     options.map(option=>upgradeRow(s,option)).join('')+machinePatents(s,o.type||'press')+'</section>'
 }

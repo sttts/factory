@@ -76,6 +76,7 @@ jobs:
         if: matrix.suite == 'equipment'
         run: |
           python tests/retrofit-art.py
+          python tests/retrofit-ui.py
       - name: Test identity and touch controls in Chromium
         if: matrix.suite == 'opening'
         run: |

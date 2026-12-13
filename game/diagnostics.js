@@ -67,7 +67,7 @@ function stationData(s,o) {
   const blocked=main&&s.job&&blockedTransfer(s)
   let status=part?departmentStatus(s,o,crew.worker):line?.state||o.state
   if(o.removed) status='Verkauft'
-  else if(drive.buildUntil>s.time||o.buildUntil>s.time) status='Umbau'
+  else if(o.fitting||drive.buildUntil>s.time||o.buildUntil>s.time) status='Umbau'
   else if(idle) status=drive.service?'Wartung läuft':'Kein Auftrag'
   else if(!main&&!line&&!part) status='Anschluss fehlt'
   else if(s.incident||s.strike) status=s.incident?.kind||'Streik'
@@ -93,7 +93,10 @@ function stationData(s,o) {
 function explainStation(s,d,blocked) {
   const {o,drive,main,line,product,crew,status,type}=d
   if(status==='Anschluss fehlt') return
-  if(status==='Umbau') d.wait=motionSeconds(Math.max(0,(o.buildUntil||0)-s.time,(drive.buildUntil||0)-s.time))||s.setup?.remaining||0
+  if(o.fitting) {
+    d.wait=o.fitting.remaining
+    if(s.strike||s.incident) d.reason=s.incident?.kind||'Streik'
+  } else if(status==='Umbau') d.wait=motionSeconds(Math.max(0,(o.buildUntil||0)-s.time,(drive.buildUntil||0)-s.time))||s.setup?.remaining||0
   else if(status==='Wartung läuft') d.wait=motionSeconds(drive.service/serviceRate(s,drive))
   else if(s.incident) d.wait=motionSeconds(s.incident.until-s.time)
   else if(status==='Pause'&&crew.until>s.time) d.wait=motionSeconds(crew.until-s.time)
