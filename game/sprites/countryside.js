@@ -31,7 +31,9 @@ function natureClearings(s,lots) {
 
 // Test a whole animal run at once. The banks curve west of the industrial district.
 function openMeadow(clear,x,y,r) {
-  if(x+r>16&&x-r<19||y+r>15&&y-r<18) return false
+  const margin=r+pathWidth/2
+  if(x+margin>footways[1].fixed&&x-margin<footways[3].fixed||
+     y+margin>footways[0].fixed&&y-margin<footways[2].fixed) return false
   if(x+r> -5&&x-r<4&&y+r>24) return false
   if(x-r<4&&y+r>canalBank(x+r)&&y-r<canalBank(x-r)+9) return false
   for(const [a,b,u,v] of clear) if(x+r>a&&x-r<u&&y+r>b&&y-r<v) return false
@@ -243,7 +245,12 @@ function drawCountryside(s,enqueue,sky) {
       const angle=k*2.4+random()*.46,r=Math.sqrt(k)*1.58
       const a=x+r*Math.cos(angle),b=y+r*Math.sin(angle)
       const size=107+random()*106,pine=random()<.78?fir:!fir
-      if(openMeadow(clear,a,b,1.35)) woodlandTree(a,b,size,season,pine,enqueue)
+      if(!openMeadow(clear,a,b,1.35)) continue
+
+      // Near the foreground kerbs, keep the projected crown clear of the two cycle tracks.
+      const u=a-footways[3].fixed,v=b-footways[2].fixed
+      const clearance=Math.min(u>0?u:Infinity,v>0?v:Infinity)
+      woodlandTree(a,b,Math.min(size,clearance*unit*.8),season,pine,enqueue)
     }
     const a=x+4,b=y+3.8
     if(!inDistrictView(a,b,187)||!openMeadow(clear,a,b,2.38)) continue

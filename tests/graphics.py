@@ -235,7 +235,8 @@ def dense_floor(browser, engine, viewport, touch, errors):
     # Aim the camera at each scroll limit and sample the actual canvas close to the far corner.
     js("""()=>{
         const s=state=startShift(state.identity)
-        s.network.traffic={seconds:0,cars:[]}
+        // Clear both kinds of moving traffic. A pedestrian's coat can cover the cycle track at minimum zoom.
+        s.network.traffic={seconds:0,cars:[],walkers:[]}
         const sample=(x,y,test)=>{
             const [u,v]=iso(x,y)
             const p=ctx.getTransform().transformPoint({x:u,y:v})
@@ -249,13 +250,15 @@ def dense_floor(browser, engine, viewport, touch, errors):
         for(const sign of [-1,1]) {
             for(const vertical of [false,true]) {
                 const position=(p,q)=>vertical?[q,p]:[p,q]
-                const lane=vertical?17:16
-                focusMap(...iso(...position(sign*250,lane-sign*across)),.32,false)
-                clampCamera()
-                render(s)
-                const edge=unproject(camera.u,camera.v)[Number(vertical)]+sign*along
-                sample(...position(edge,lane),asphalt)
-                if(!vertical) sample(edge,streetLanes[2].fixed,(r,g,b)=>r>g+18&&g>b)
+                // Centre each track separately so the outer sample still lands inside a phone screen.
+                const lanes=[vertical?17:16,...streetLanes.slice(2).filter(t=>t.vertical===vertical).map(t=>t.fixed)]
+                for(const [index,lane] of lanes.entries()) {
+                    focusMap(...iso(...position(sign*250,lane-sign*across)),.32,false)
+                    clampCamera()
+                    render(s)
+                    const edge=unproject(camera.u,camera.v)[Number(vertical)]+sign*along
+                    sample(...position(edge,lane),index?(r,g,b)=>r>g+18&&g>b:asphalt)
+                }
             }
         }
 
