@@ -114,20 +114,21 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 [data-level=critical] { --signal:#a12720; --wash:#ffd0bc }
 .alert-icon { flex:none; width:24px; height:24px; fill:var(--signal) }
 .alert-icon :last-child { fill:none; stroke:#fffbe8; stroke-width:2.9; stroke-linecap:round; stroke-linejoin:round }
-/* Right-hand stack. The paper edge, icon shape and accent distinguish urgency even at a glance. */
+/* Fit full rows of 47px with 5px gaps and 7px of outer padding, including when scrolling. */
 #notifications {
   --notice-action-height:26px;
   --notice-close-space:29px;
   position:absolute; z-index:6; top:5px; right:4px; width:min(320px,100% - 60px);
   display:flex; flex-direction:column; gap:5px; padding:2px 5px 5px 3px;
-  max-height:min(65%,320px); overflow:auto; overflow-anchor:none; overscroll-behavior:contain;
-  scroll-snap-type:y proximity; scrollbar-width:thin; scrollbar-color:#866137 #fff3d4;
+  max-height:314px; max-height:clamp(54px,calc(round(down,65% - 2px,52px) + 2px),314px);
+  overflow:auto; overflow-anchor:none; overscroll-behavior:contain; scroll-padding-block:2px 5px;
+  scroll-snap-type:y mandatory; scrollbar-width:thin; scrollbar-color:#866137 #fff3d4;
 }
 #notifications[hidden],.clear-notice[hidden] { display:none }
 .alarm,.memo { position:relative; flex:none; scroll-snap-align:start }
 .memo { display:grid; gap:inherit; grid-template-columns:minmax(0,1fr) }
-.notice,.alarm { display:flex; align-items:center; gap:6px; padding:4px 5px; width:100%; height:47px }
-.notice,.alarm,.memo .launch-card {
+.notice,.alarm {
+  display:flex; align-items:center; gap:6px; padding:4px 5px; width:100%; height:47px;
   background:linear-gradient(110deg,var(--wash),#fffdf1 66%); border:2px solid var(--signal);
   border-left-width:5px; border-radius:11px; color:var(--ink);
   box-shadow:inset 0 0 0 1px #fffef1,1px 2px 3px #16233463; font-size:12px; line-height:1.2;
@@ -139,13 +140,13 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 }
 
 /* Keep the same action column even when a live alert has no dismiss button. */
-.notice:enabled:not(.jam),.alarm,.memo .launch-card { padding-right:var(--notice-close-space) }
-.memo .launch-card { margin:0; font-size:13px }
-.memo .launch-card .group { justify-content:flex-end; row-gap:10px; margin-top:5px }
-#notifications.compact .launch-card { display:none }
+.notice:enabled:not(.jam),.alarm { padding-right:var(--notice-close-space) }
+.notice img { flex:none; width:30px; height:30px; object-fit:contain }
+
+#notifications.compact { max-height:54px }
 
 /* Match the painted action height while letting each translated caption choose its width. */
-.notice:enabled:not(.jam)::after,.alarm button,.memo .launch-card button {
+.notice:enabled:not(.jam)::after,.alarm button {
   height:var(--notice-action-height); min-height:0; padding:0 5px; font-size:11.5px; line-height:12px;
   color:#fffbee; background:var(--signal); border:0; border-radius:5px; box-shadow:none;
 }
@@ -170,13 +171,11 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .alarm button { max-width:min(94px,48%); text-wrap:balance }
 
 /* Extend the tap target through the padding without enlarging the painted button. */
-.alarm button,.memo .launch-card button { position:relative }
-.alarm button::before,.memo .launch-card button::before { content:""; position:absolute; inset:-5px 0 }
-.alarm button:enabled:hover,.memo .launch-card button:enabled:hover { filter:brightness(1.25) }
+.alarm button { position:relative }
+.alarm button::before { content:""; position:absolute; inset:-5px 0 }
+.alarm button:enabled:hover { filter:brightness(1.25) }
 .alarm button:disabled { opacity:.8 }
 
-/* Align the first and last snap points with the padded edges, including in WebKit. */
-#notifications.compact { max-height:54px; scroll-padding-block:2px 5px; scroll-snap-type:y mandatory }
 #nextNotice { display:none; position:absolute; z-index:6; top:7px; right:6px; width:39px; height:47px; font-size:13px; padding:1px }
 #notifications.compact:has(> :nth-child(2)) { right:46px; width:min(320px,100% - 102px) }
 #notifications.compact:has(> :nth-child(2)) ~ #nextNotice { display:block }

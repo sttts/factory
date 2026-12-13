@@ -9,7 +9,7 @@ const titles = {
   trade0:'Maschine verkaufen',trade1:'Maschine verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   get press0(){return state.presses[0].name},get press1(){return state.presses[1].name},
   table0:'Packtisch',table1:'Packtisch',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
-  clients:'Kundenkartei',market:'Markt',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
+  clients:'Kundenkartei',market:'Markt',prepare:'Angebot & Vorbereitung',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   street:'Straßenumfrage',briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Schicht & Pausen',pay:'Löhne & Gehälter',union:'Gewerkschaft'
 }
@@ -290,7 +290,7 @@ function offerCard(s,id,picked,compact=false) {
   const warning=plan.issue||(plan.late?'Verzugsabzug · −'+mark(plan.penalty):'')
   const facts=row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')
   const details=requestCard(s,order,true,customerNote(id,order))+orderDates(s,order,e)
-  const actions=blocked?{}:offerActions(s,id,taken)
+  const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken)
   const full=picked||!compact
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
@@ -358,7 +358,7 @@ function labColumn(n,previous) {
   if(n.completed!=null) {
     const tech=n.completed
     text='<h4>Serienreif</h4>'+button(techniques[tech][0],'readTech:'+tech)+projectBenefit(tech)+
-      (techProduct(tech)!=null?launchCard(state,techProduct(tech),false,n.completedModel??null):'')
+      (techProduct(tech)!=null?launchCard(state,techProduct(tech),n.completedModel??null):'')
   }
   if(id===null) return text+(n.progress?'<h4>Aus dem Labor</h4>'+paragraph(noticeTrends(n.progress,[previous?.progress]))+link('Zum Labor','lab'):'')
   const [name,,cost,months]=techniques[id]

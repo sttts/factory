@@ -11,20 +11,20 @@ game = Path(__file__).resolve().parents[1] / ('index.html' if '--source' in sys.
 
 
 def check_action_column(stack):
-    # Compare each painted action to a dismissible memo, including the space for its close button.
+    # A release has one full-row link and the same painted action as every other memo.
     assert stack.evaluate("""shelf=>{
-        const memo=shelf.querySelector('.notice[data-panel=lab]')
-        const card=shelf.querySelector('.launch-card')
-        const face=getComputedStyle(memo),frame=getComputedStyle(card)
+        const memo=shelf.querySelector('.notice[data-action="prepare:1"]')
+        const face=getComputedStyle(memo)
         const height=parseFloat(getComputedStyle(memo,'::after').height)
         const edge=memo.getBoundingClientRect().right-parseFloat(face.borderRightWidth)-parseFloat(face.paddingRight)
         const alerts=[...shelf.querySelectorAll('.alarm button')]
-        const extras=card.offsetHeight?[...card.querySelectorAll('button')]:[]
+        const extras=memo.parentElement.querySelectorAll('button:not(.clear-notice)')
         const aligned=el=>Math.abs(el.getBoundingClientRect().right-edge)<1
-        return height>0 && height<=28 && alerts.length>=2 && extras.length===(shelf.classList.contains('compact')?0:3) &&
-          ['borderRadius','borderLeftWidth','borderColor','backgroundImage','boxShadow'].every(k=>frame[k]===face[k]) &&
-          [...alerts,...extras].every(el=>el.offsetHeight===height) &&
-          alerts.every(aligned) && (!extras.length||aligned(extras.at(-1)))
+        const rows=[...shelf.children]
+        return height>0 && height<=28 && alerts.length>=2 && extras.length===1 && extras[0]===memo &&
+          !shelf.querySelector('.launch-card') && memo.querySelector('img') && memo.dataset.caption==='Ansehen' &&
+          rows.every(el=>el.offsetHeight===47) && (shelf.clientHeight-2)%52===0 &&
+          alerts.every(el=>el.offsetHeight===height&&aligned(el))
     }""")
 
 
@@ -56,7 +56,7 @@ def check(engine):
         inspection = stack.locator('[data-event^="audit:"]')
         assert supplier.get_attribute('data-level') == 'critical'
         assert inspection.get_attribute('data-level') == 'warning'
-        assert stack.locator('.notice[data-panel=lab]').get_attribute('data-level') == 'success'
+        assert stack.locator('.notice[data-action="prepare:1"]').get_attribute('data-level') == 'success'
         assert 'Löhne' in stack.inner_text() and 'Bewerbungen' in stack.inner_text()
 
         check_action_column(stack)
@@ -125,9 +125,15 @@ def check(engine):
         page.clock.fast_forward(31000)
         assert not receipt.count() and stack.locator('.notice[data-level=success]').count()
         page.clock.fast_forward(15000)
-        assert not stack.locator('.notice[data-level=success]').count() and inspection.count()
+        release = stack.locator('.notice[data-action="prepare:1"]')
+        warning = stack.locator('.notice[data-level=warning][data-panel=market]')
+        assert release.count() and inspection.count()
         page.clock.fast_forward(15000)
-        assert not inspection.count() and not stack.locator('.notice').count()
+        assert inspection.count() and release.count() and warning.count()
+        assert not stack.locator('.notice[data-level=info]').count()
+        warning.click()
+        assert warning.count() and page.locator('#win-market').is_visible()
+        page.locator('#win-market .title [data-action=close]').click()
         assert supplier.is_visible() and js('state.time===30')
         js("state.month++;updateUI(true)")
         assert inspection.get_attribute('data-level') == 'critical'
@@ -143,7 +149,11 @@ def check(engine):
             state=deserialize(serialize(state))
             updateUI(true)
         }""")
-        assert inspection.is_visible() and not stack.locator('.memo').count()
+        assert inspection.is_visible() and release.count() and warning.count()
+        assert not stack.locator('.notice[data-level=info]').count()
+        for item in (release, warning):
+            item.locator('..').locator('.clear-notice').click()
+        assert not stack.locator('.memo').count()
         js("disaster(state,'Feuer');updateUI(true)")
         assert js("$('#alarmBand').dataset.event==='incident' && notificationShelf.querySelectorAll('.alarm').length===2")
         page.clock.fast_forward(65000)

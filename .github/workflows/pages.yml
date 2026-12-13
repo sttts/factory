@@ -132,6 +132,7 @@ jobs:
           python tests/problem-play.py
           python tests/investment.py
           python tests/parts.py
+          python tests/proposals.py
           python tests/rivals.py
           python tests/destinations.py
       - name: Check land, road traffic, deliveries and sound

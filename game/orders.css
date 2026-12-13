@@ -48,3 +48,32 @@
 .finish-plan summary { font-weight:bold; color:#155951; cursor:pointer; padding:5px 0 }
 .finish-plan small { display:block; line-height:1.24 }
 .finish-plan .group { margin:5px 0 0 }
+
+/* One offer stays open as a working checklist while stock, credit and staffing change. */
+.proposal-header,.proposal-heading,.proposal-progress,.proposals button { display:flex; align-items:center; gap:9px }
+.proposal-header { background:#fffae9; border:1px solid #aa8558; border-radius:7px; padding:7px }
+.proposal-header img { width:52px; height:52px; object-fit:contain; flex:none }
+.proposal-header > div:last-child { margin-left:auto; text-align:right }
+.proposal-header strong,.proposal-header b { font-size:17px }
+.proposal small,.proposals button small { display:block; font-size:13px }
+.proposal > .row { margin:5px 0; font-size:14px }
+.proposal-heading { justify-content:space-between; margin:12px 0 3px; padding:7px; background:#e9dfbc; border-radius:5px }
+.proposal-progress { flex:none; margin-left:auto; font-size:13px }
+.proposal-progress progress { display:block; width:70px; height:11px; accent-color:#088471 }
+.proposal-step { display:grid; grid-template-columns:22px 1fr minmax(0,max-content); align-items:center; gap:6px; border-bottom:1px dotted #b49265; padding:5px 1px; font-size:14px }
+.proposal-step > b { color:#fff; font-size:15px; line-height:21px; text-align:center; border-radius:50%; background:#13755c }
+.proposal-step.pending > b { background:#af481e }
+.proposal-step.pending small { color:#963411 }
+.proposal-step.proposal-next { background:#fff4cd }
+.window .proposal :is(.group,.proposal-step) button { padding:5px 8px; font-size:13px; min-height:36px }
+.window .proposal-step button { max-width:min(36vw,178px); line-height:1.15; text-wrap:balance }
+.proposals:not(:empty) { background:#f6e8c1; padding:7px; border:1px solid #a87b41; border-radius:6px; margin-bottom:8px }
+.window .proposals button { width:100%; text-align:left; margin-top:5px; font-size:14px; white-space:normal }
+@media (max-width:479px) {
+  .proposal-header { gap:5px; padding:5px }
+  .proposal-header img { width:36px; height:36px }
+  .proposal-header strong,.proposal-header b { font-size:15px }
+  .proposal-progress progress { width:44px }
+  .proposal-step { gap:5px; font-size:13px }
+  .window .proposal :is(.group,.proposal-step) button { min-height:40px; padding-inline:5px }
+}

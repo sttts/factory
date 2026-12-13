@@ -1,6 +1,19 @@
 'use strict'
 
 registerLocale(`
+Ansehen|View|Voir|Vedi|Ver|見る|查看
+Angebot & Vorbereitung|Offer & preparation|Offre et préparation|Offerta e preparazione|Oferta y preparación|見積もりと準備|报价与准备
+Auftrag annehmen|Accept order|Accepter la commande|Accetta ordine|Aceptar pedido|受注する|接受订单
+Vorhaben|Plans|Projets|Progetti|Proyectos|計画|计划
+Unverbindlich|No commitment|Sans engagement|Senza impegno|Sin compromiso|未契約|未签约
+Vorhaben ansehen|Review plan|Voir le projet|Vedi progetto|Ver proyecto|計画を見る|查看计划
+Vorhaben merken|Save plan|Garder le projet|Salva progetto|Guardar proyecto|計画を保存|保存计划
+Nicht mehr merken|Remove plan|Retirer le projet|Rimuovi progetto|Quitar proyecto|計画を外す|移除计划
+Produktionsbereitschaft|Production readiness|Préparation de la production|Stato della produzione|Preparación para producir|生産準備|生产准备
+Nach dem Bau prüfen|Check after installation|À vérifier après installation|Verifica dopo l’installazione|Revisar tras la instalación|設置後に確認|安装后检查
+Bisher|Previously|Avant|Prima|Antes|変更前|之前
+Unter Aufträge gespeichert. Noch kein Auftrag.|Saved under Orders. No order accepted yet.|Projet enregistré dans Commandes, sans engagement.|Salvato in Ordini. Nessun ordine accettato.|Guardado en Pedidos. Aún no has aceptado el pedido.|「受注」に保存しました。まだ契約していません。|已保存到“订单”，尚未接单。
+Merken ist unverbindlich. Die Lieferfrist läuft ab Annahme.|Saving does not commit you. The deadline starts when you accept.|Garder le projet ne vous engage pas. Le délai court dès l’acceptation.|Salvare non impegna. I tempi di consegna partono dall’accettazione.|Guardar no te compromete. El plazo comienza al aceptar.|保存しても契約にはなりません。納期は受注時から数えます。|收藏不代表接单。交货期限从接单时开始计算。
 Finanzbedarf|Funding needed|Besoin de financement|Fabbisogno finanziario|Financiación necesaria|必要資金|所需资金
 Die Lieferfrist läuft ab Annahme.|The deadline runs from acceptance.|Le délai court dès l’acceptation.|La scadenza decorre dall’accettazione.|El plazo empieza al aceptar.|納期は受注時から数えます。|交期从接单时开始计算。
 Filtern und sortieren|Filter and sort|Filtrer et trier|Filtra e ordina|Filtrar y ordenar|絞り込みと並べ替え|筛选与排序
@@ -53,6 +66,9 @@ Gemessener Takt|Measured rate|Cadence mesurée|Ritmo rilevato|Ritmo medido|実�
 `)
 
 registerDialogHelp(`
+rememberOffer|Merkt das Angebot unter Aufträge. Es kostet nichts und startet keine Lieferfrist.|Save the plan under Orders for free without starting a deadline.|Garde le projet dans Commandes sans frais ni délai.|Salva il progetto in Ordini senza costi né scadenze.|Guarda el proyecto en Pedidos sin coste ni plazo.|費用や納期なしで「受注」に計画を保存します。|免费保存到订单，交货期限尚未开始。
+forgetOffer|Entfernt nur das Vorhaben. Aufträge und Baupläne bleiben erhalten.|Remove only the saved plan. Orders and construction stay in place.|Retire le projet. Les commandes et travaux sont conservés.|Rimuove il progetto. Ordini e lavori restano invariati.|Quita el proyecto sin cambiar pedidos ni obras.|計画のみを外し、注文と工事は維持します。|仅移除计划，保留订单和施工方案。
+proposalParts|Zeigt die benötigten Teile und Maschinen für dieses Angebot.|Show the parts and machines needed for this offer.|Affiche les pièces et machines nécessaires à cette offre.|Mostra i pezzi e le macchine necessari per questa offerta.|Muestra las piezas y máquinas de esta oferta.|この案件に必要な部品と機械を表示します。|查看此报价所需的零件和机器。
 panel:table0 panel:table1|Zeigt Belegung und Personal am ausgewählten Packtisch.|Check use and staffing at the selected packing table.|Consultez l’occupation et l’équipe de la table d’emballage choisie.|Mostra uso e personale del banco di imballaggio scelto.|Muestra la ocupación y el personal de la mesa de embalaje elegida.|選択した梱包台の稼働状況と担当者を確認します。|查看所选包装台的使用情况和人员。
 prepare panel:prepare|Prüft Bestand, Personal und Maschinen für dieses Produkt, ohne etwas zu bestellen.|Check stock, staffing and machinery for this product without placing an order.|Vérifie les stocks, le personnel et les machines sans passer de commande.|Controlla scorte, personale e macchine senza ordinare.|Comprueba las existencias, el personal y las máquinas sin hacer pedidos.|発注せず、在庫、人員と設備を確認します。|检查库存、员工和机器，不下单。
 returnProduct|Öffnet die vorherige Auswahl mit ihren Filtern und ihrem Kartenausschnitt.|Restore your last selection, filters and map view.|Rétablit la sélection, les filtres et la vue de carte.|Ripristina selezione, filtri e mappa.|Restaura la selección, los filtros y la vista del mapa.|前の選択、絞り込みと地図を復元します。|恢复之前的选择、筛选和地图视角。

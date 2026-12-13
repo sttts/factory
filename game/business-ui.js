@@ -8,7 +8,7 @@ function openDeal(item) {
     const win=$('#win-order')
     if(win) {
       win.fromCounter=true
-      win.querySelector('.order-slip,.order-new button').focus({preventScroll:true})
+      win.querySelector('.proposals button,.order-slip,.order-new button').focus({preventScroll:true})
     }
     return
   }
@@ -455,7 +455,9 @@ function refreshOrders(win,s) {
   if(win.expandedOrder&&!entries.some(e=>e.order===win.expandedOrder)) win.expandedOrder=null
   const visible=results.filter(e=>stage==='all'||(e.stage==='queued')===(stage==='queued'))
   const empty=win.querySelector('.order-empty')
-  empty.hidden=!!visible.length
+  const saved=win.querySelector('.proposals')
+  updateOrderSection(saved,stage==='all'&&!search.value?proposalList(s):'')
+  empty.hidden=!!visible.length||!!saved.childElementCount
   if(!visible.length) setLabel(empty,tr(search.value?'Keine Treffer':'Keine Aufträge'))
   updateOrderSection(win.querySelector('.order-history'),orderHistory(s))
 
