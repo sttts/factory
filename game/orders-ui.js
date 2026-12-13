@@ -137,8 +137,21 @@ function researchSummaryCard(s,id) {
 function toolInvestment(s,id) {
   return toolChains[id].filter(key=>!count(s,key)).reduce((sum,key)=>sum+buildables[key][1],0)
 }
+function finishBudget(s,id) {
+  const {site}=productionRecipe(id)
+  return finishInvestment(s,id)+(site==='dock'&&!hasDock(s)?dockCost:site==='rail'&&!s.rail?railCost:0)
+}
+function finishAdvice(s,id) {
+  const required=finishBudget(s,id)
+  if(!required||!s.skills.includes(id)) return ''
+  const type=finishType(id),cost=finishInvestment(s,id)
+  const name=cost?buildables[type][0]:productionRecipe(id).site==='dock'?'Baudock':'Gleisanschluss'
+  return '<div class="finish-plan">'+row(name,mark(required))+
+    button('Fertigung planen','finishPlan:'+id)+
+    (required>s.money?link('Hausbank','bank'):'')+'</div>'
+}
 function productionInvestment(s,id) {
-  const required=(dockMissing(s,id)&&!s.water.buildUntil?dockCost:0)+160*s.presses.filter(p=>p.removed).length
+  const required=finishBudget(s,id)
   const optional=toolInvestment(s,id)
   return row('Pflichtanschaffungen',mark(required))+(optional?row('Selbst herstellen',mark(optional)):'')
 }
@@ -214,8 +227,9 @@ function preparation(s,id) {
   const estimate=orderCost(s,s.contracts[id])
   const cash=Math.max(0,estimate.income-estimate.net-Math.min(have+paid,qty)*offer(s,id))
   const raw=button(p.material+' · '+have+' / '+qty,'supplyFor:'+id)
-  const names=finishingLine(s,id)?.names||pairedDies
-  const press=s.presses.map((o,i)=>row(link(names[i],'press'+i),machineReadiness(s,o,!!s.job)+
+  const source=installedFinish(s,id)
+  const names=usesFoundingLine(s,id)?s.presses.map(p=>p.name):[buildables[finishType(id)][0]]
+  const press=!usesFoundingLine(s,id)?(source?row(names[0],machineReadiness(s,source,s.product===id&&s.job)):finishAdvice(s,id)):s.presses.map((o,i)=>row(link(names[i],'press'+i),machineReadiness(s,o,!!s.job)+
     (o.removed?' · '+mark(160):''))).join('')
   const pack=mainTables(s).map((o,i)=>row(link('Packtisch '+(i+1),'table'+i),machineReadiness(s,o,!!s.job))).join('')
   const workers=s.posts.map((serial,i)=>serial===null?stationStaff(s,i,duties[i]):'').join('')
@@ -361,7 +375,7 @@ function orderDetail(s,entry,{estimate,gross,profit}) {
   const actions=active?group(link('Kalkulation','estimate'),link('Materialfluss & Engpässe','production'),
     o.spot||o.extended||bindingOrder(o)?'':button('Frist +3 Monate · Preis −8 %','extend'),product):
     group(button('Produktion vorbereiten','prepare:'+o.product),product)
-  return production+value+orderDates(s,o,estimate)+(o.internal||!estimate.plan.issue?'':paragraph(payment))+actions+logistics
+  return finishAdvice(s,o.product)+production+value+orderDates(s,o,estimate)+(o.internal||!estimate.plan.issue?'':paragraph(payment))+actions+logistics
 }
 
 function updateOrderSection(el,text) {

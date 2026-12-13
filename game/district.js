@@ -20,7 +20,7 @@ const toolIcons=[
 // The seven categories are also the source of the all-parts matrix.
 const categoryLabels={machines:'Maschinen',cargo:'Lager & Logistik',hall:'Gebäude',ways:'Wege',safe:'Sicherheit',utilities:'Versorgung',yard:'Außenanlagen'}
 const toolGroups={
-  machines:['press','bench',...Object.keys(departments),'control'],
+  machines:['press','bench',...finishTypes,...Object.keys(departments),'control'],
   cargo:['store','buffer','conveyor','dock','crane','spares'],
   hall:['hall','wall','pane','door','gate'],
   ways:['path','road'],

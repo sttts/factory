@@ -502,6 +502,7 @@ function buildingIssue(s,o,ignore) {
   const [name]=buildables[o.type]
   const parking=ignore?directorParking({...s,objects:s.objects.filter(it=>it!==ignore)}):directorParking(s)
   if(s.money<o.cost) return 'Zu wenig Geld'
+  if(isFinisher(o.type)&&!canCommission(s,o.type)) return 'Forschung fehlt'
   const machine=departments[o.type]||devices[o.type]
   if(machine&&!hasTech(s,machine[2])) return 'Erst '+techniques[machine[2]][0]+' erforschen'
   if(o.type==='crane'&&!servesProcess(s,o)) return 'Am Staplerweg in Reihe 11 oder 12'
@@ -526,7 +527,7 @@ function buildingIssue(s,o,ignore) {
     if(['wall','pane','gate'].includes(o.type)&&!indoor&&!floor) return name+' braucht Hallenboden'
     if(o.type==='hall'&&indoor) return 'Hier ist schon eine Halle'
     if(o.type==='road'&&(indoor||floor)) return 'Straßen gehören auf den Hof'
-    if((departments[o.type]||['press','bench','buffer'].includes(o.type))&&!indoor&&!floor) return name+' braucht Hallenboden'
+    if((departments[o.type]||isFinisher(o.type)||['press','bench','buffer'].includes(o.type))&&!indoor&&!floor) return name+' braucht Hallenboden'
     if(!ignore&&o.type==='buffer'&&[...stationPoints(s),[9,9],stockPoint(s),cartonPoint(s)].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
     if(!ignore&&o.type!=='path'&&stationPoints(s).slice(0,7).some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
     if(x===11&&y===3||!ignore&&o.type!=='path'&&[stockPoint(s),stockDrop(s)].some(p=>cell(x,y)===cell(...p))) return 'Feld belegt'

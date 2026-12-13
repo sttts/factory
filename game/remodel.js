@@ -4,6 +4,7 @@
 function buildSeconds(o) {
   if(o.raised) return 4
   if(strokes.includes(o.type)) return ['path','road'].includes(o.type)?4:6
+  if(isFinisher(o.type)) return 8+o.w*o.d*2
   if(!o.type||departments[o.type]||o.type==='press'||o.type==='stack') return 11
   return 7
 }
@@ -311,6 +312,7 @@ function reviewRemodel(plan) {
   }
   const fans=connectedFans(d),oldFans=connectedFans(s)
   for(const o of d.objects) {
+    if(isFinisher(o.type)&&finishSpots(d,o).length<3) return fail('Zugang fehlt',o)
     if(departments[o.type]||reliefTable(o)) {
       if(reliefTable(o)&&!closeToTable(d,o)) return fail('Neben den Packtischen platzieren',o)
       const spot=workSpots(m,o,reserved).find(clear)

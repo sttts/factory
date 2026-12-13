@@ -201,10 +201,10 @@ function equipment(s,i,o) {
       case 'fence': safetyRail(x,y+railOffset(o),o.rot?-1:1,machineEra(o));break
       default:
         departmentSprite(s,o)
-        if(departments[type]) machinePatina(o,motionTime(s))
+        if(departments[type]||isFinisher(type)) machinePatina(o,motionTime(s))
     }
     if(i<0) return
-    const machine=type==='press'||departments[type]
+    const machine=type==='press'||isFinisher(type)||departments[type]
     const hit=hitBox('obj:'+i,u,v,-.3,machine?120:70,type==='press'?176:machine?142:72,buildables[type][0],
       l?l.state:o.status||'Verkauf · '+mark(valueOf(s,o)))
     if(type==='bench') hit.bench=o
@@ -819,9 +819,28 @@ function lunchTray(t,tier) {
   }
 }
 
+// Use working tools from the industrial illustrations. Larger lines add a second, coordinated station.
+const finishingArt={
+  press:['stamp','join'],metal:['steel'],wood:['saw'],textile:['sew'],paper:['pulp'],
+  assembly:['join'],electronics:['circuit'],furniture:['assemble'],vehicle:['auto','engine'],
+  aircraft:['wing','weld'],shipyard:['hull','weld']
+}
+function drawFinishCell(s,o) {
+  const tools=finishingArt[o.type.slice(7)]
+  const jobs=s.finishRun&&o.assetId===s.finishRun.assetId?activeStations(s):[]
+  const span=o.rot?o.d:o.w
+  for(const [i,type] of tools.entries()) {
+    const job=jobs[i]||jobs[0]
+    const x=i?(span-2):0
+    const machine={...o,type,x:o.x+(o.rot?i:x),y:o.y+(o.rot?x:i),status:job?.state,progress:job?.phase}
+    industryStation(machine,finishingTools[type]||industryStations[type])
+  }
+}
+
 function departmentSprite(s,o) {
   const {type}=o
   if(['well','treatment','filter'].includes(type)) return waterDevice(s,o)
+  if(isFinisher(type)) return drawFinishCell(s,o)
   if(Object.hasOwn(industryStations,type)) return industryStation(o)
   const era=machineEra(o)
   at(o.x,o.y,0,()=>{

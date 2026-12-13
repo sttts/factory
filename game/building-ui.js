@@ -5,6 +5,7 @@ function buildTech(type) {
   return (departments[type]||devices[type])?.[2]
 }
 function listedForConstruction(s,type) {
+  if(isFinisher(type)) return canCommission(s,type)
   if(type==='aed') return year(s)>=aedYear
   const tech=buildTech(type)
   return tech===undefined||hasTech(s,tech)||techniques[tech][1]<=year(s)

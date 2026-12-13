@@ -2,6 +2,7 @@
 
 // Buttons in live windows, tool palettes and alert ribbons all use the same help catalogue.
 function constructionHelp(type) {
+  if(isFinisher(type)) return tr('Fertigt im eigenen Werk')+' · '+finishFamilies[type.slice(7)].products.map(id=>tr(products[id].name)).join(', ')
   const part=departments[type],device=devices[type]
   if(part) return tr('Fertigt im eigenen Werk')+' · '+tr(part[3])
   if(device) return tr('Im Werk platzieren')+' · '+tr(device[3])
@@ -66,6 +67,7 @@ function buttonHelp(btn) {
   if(btn.classList.contains('clear-notice')) return actionHelp('clearNotice')
   if(btn.classList.contains('notice')&&btn.disabled) return btn.textContent
   if(command==='close') return actionHelp('close')
+  if(command==='finishPlan') return tr('Der Entwurf ist kostenlos. Erst der Bauauftrag kostet Geld.')
   if(command==='construct') return constructionHelp(arg)
   if(command==='unlock'||btn.dataset.tech) return actionHelp('unlock')+' · '+tr(techniques[buildTech(btn.dataset.plan)][0])
   if(tool==='plan') return actionHelp(floorPlan?'close':'planToggle')

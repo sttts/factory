@@ -101,6 +101,7 @@ function stationPoint(s,i) {
   if(i===8&&s.eastGate) return [12,-2]
   if(i===3||i===4) return s.fittings[i-2].access||stations[i]
   if(i===6) return s.fittings[2].drop||stations[i]
+  if(i<2&&s.finishRun) return activeStations(s)[i].access||stations[i]
   return s.presses[i]?.access||stations[i]
 }
 function stationPoints(s) {
@@ -185,15 +186,15 @@ function staffGoal(s,w,m) {
     return target(serial===8?0:1,12,'Raucherpause im Hof','smoke',serial===8?1:-1)
   }
   if(!w.lineId&&w.job==='Instandhaltung') {
-    const p=s.presses.find(p=>p.service>0)
-    if(p) return target(...(p.access||[3,p.y]),'Wartet die Presse','work',-1)
+    const p=s.presses.find(p=>p.service>0)||s.objects.find(o=>isFinisher(o.type)&&o.service>0)
+    if(p) return target(...(p.access||(isFinisher(p.type)&&finishSpots(s,p)[0])||[3,p.y]),'Wartet die Presse','work',-1)
   }
   if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
   if (serial===8) return taskGoal(receivingGoal(s))
   if (serial===5) return taskGoal(warehouseGoal(s))
   if (serial===6) return taskGoal(dispatchGoal(s))
   if(serial<2) {
-    const p=s.presses[serial]
+    const p=activeStations(s)[serial]
     const task=p.operation?p.name:'Bedient die Presse'
     return target(...(p.access||stations[serial]),p.state==='Läuft'?task:p.state,'press',-1)
   }

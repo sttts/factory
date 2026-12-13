@@ -49,6 +49,19 @@ function planFixed(kind,i) {
     focusPlan(plotCenter(i),1)
   } else plannerAction(kind)
 }
+// Start from the same geometry that the confirmation step will check again.
+function proposeFinish(s,id) {
+  if(!s.skills.includes(id)||floorPlan) return
+  const q=finishPlan(s,id)
+  if(q.issue&&q.issue!=='Zu wenig Geld') return beginConstruction(finishType(id))
+  if(q.empty||!preparePlan()) return
+  Object.assign(floorPlan,q.plan)
+  const machine=q.added.find(o=>isFinisher(o.type))
+  floorPlan.selection=machine||null
+  reviewPlan()
+  if(machine) focusPlan(equipmentPoint(machine),1.45)
+  else if(q.harbor||q.rail) focusPlan(q.harbor?dockPoint:railDesk,1)
+}
 function proposeWork(edit,point) {
   if(!preparePlan()) return
   queueChange(edit)

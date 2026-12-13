@@ -294,7 +294,7 @@ function offerCard(s,id,picked,compact=false) {
   const full=picked||!compact
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
-    row(order.name,orderLabel(order))+facts+dockAdvice(s,id)+
+    row(order.name,orderLabel(order))+facts+finishAdvice(s,id)+dockAdvice(s,id)+
     (!full&&warning?'<div class="loss">⚠ '+warning+'</div>':'')+standingImpact(s,plan,id)+
     (full?details:'')+(actions.main||'')+
     (full?(actions.more||''):panelFold('offer-'+id,'Kalkulation und Alternativen',details+(actions.more||'')))+'</article>'
@@ -744,6 +744,13 @@ function saleReview(s,o) {
     group(button('Abbrechen','cancelSale'),button('Jetzt verkaufen · '+mark(valueOf(s,o)),'sell'))+'</section>'
 }
 
+function finishMachinePanel(s,o) {
+  const family=finishFamilies[o.type.slice(7)]
+  const running=activeFinisher(s)===o
+  return row('Personal',running?activeStations(s).map(p=>p.state).join(' · '):'Frei')+
+    group(...family.products.map(id=>button(products[id].name,'catalog:'+id)))
+}
+
 function objectPanel(s,o,d) {
   if(!o||!s.objects.includes(o)) return 'Objekt verkauft.'
   const line=d?.line
@@ -756,6 +763,7 @@ function objectPanel(s,o,d) {
     (o.type==='dock'?choices(['Eingang','Versand','Beides'],o.mode,'dock')+
       paragraph(dockReady(s,o)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
     (rescueGear.includes(o.type)?paragraph(actionHelp('construct',o.type))+link('Arbeitsschutz','safety'):'')+
+    (isFinisher(o.type)?finishMachinePanel(s,o):'')+
     (o.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
     (o.type==='seat'?link('Werkskantine','canteen'):'')+
     lineInfo(s,o)+equipmentDetails(s,o)+(d?'':machineUpgrades(s,o))+(d?.part?machineLinks(o.type):'')+
