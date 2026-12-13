@@ -253,31 +253,42 @@ function worksAd(s) {
   return newspaperAds[index]
 }
 
+const localQuips=[
+  'war beim Probelauf der Stechuhr als einziger Mensch im Werk pünktlich. Die Uhr ging nach.',
+  'spart Papier. Der entsprechende Erlass umfasst vierzehn Seiten.',
+  'vertagte die Eilversammlung im Pausenraum einstimmig. Die Pause ging vor.',
+  'weist auf die zwei Werksuhren hin. Eine gilt für den Arbeitsbeginn, die andere für den Feierabend.',
+  'hat den Ersatzschlüssel gefunden. Er hing am selben Ring wie das Original.',
+  'sucht einen Zeitnehmer. Bewerbungen bitte bis gestern.',
+  'bittet um einen zweiten Stift am Tor. Die Fahrer stehen inzwischen zu zweit an.',
+  'möchte den Dienstplan für Freitag gern am Donnerstag lesen. Die Direktion prüft den Vorschlag bis Montag.',
+  'schlägt vor, Ausschuss nach Gewicht zu erfassen. Der Einkauf bezahlt ihn schließlich auch so.',
+  'hat die Inventur beendet. Nur die geliehene Leiter fehlt. Sie steht noch beim Verleiher im Buch.',
+  'hat beim Pförtner einen Wecker abgegeben. Der Besitzer kann ihn täglich um fünf Uhr hören.',
+  'beantragt eine längere Mittagspause. Die bisherige reiche genau bis zum Anfang der Schlange.',
+  'hat ein zweites schwarzes Brett beantragt. Auf dem ersten hängen nur noch Anweisungen zur Benutzung.',
+  'bekam für einen Verbesserungsvorschlag eine Urkunde. Den Rahmen steuert die Schicht bei.',
+  'fand die Ursache für den kurzen Weg im neuen Hallenplan. Der Zeichner hatte die Wand vergessen.',
+  'braucht für den Weg zur Stechuhr jetzt zwei Minuten weniger. Sie hängt inzwischen am Werkstor. Auf der Außenseite.'
+]
+
+// Once an incident has had its own joke, give the next issue a fresh column even if the fault persists.
+function localStory(s) {
+  const incident=s.strike?'strike':s.incident?.kind==='Feuer'?'fire':s.cart.stopped?'jam':''
+  const recent=new Set(s.news.slice(0,localQuips.length-1).filter(n=>n.month<s.month).map(n=>n.local))
+  if(incident&&!recent.has(incident)) return incident
+  let index=s.month%localQuips.length
+  while(recent.has(index)) index=(index+1)%localQuips.length
+  return index
+}
+
 // Front pages are frozen when printed. Later market swings cannot rewrite back issues.
-function localColumn(s,w) {
+function localColumn(s,w,story=localStory(s)) {
   const name=w.name
-  if(s.strike) return name+' dementiert den Vorwurf des Nichtstuns. „Wir halten hier seit sechs Uhr ein Schild hoch.“'
-  if(s.incident?.kind==='Feuer') return name+' brachte das Kassenbuch ins Freie. Die Direktion hatte dafür schon einen anderen Plan.'
-  if(s.cart.stopped) return (employee(s,2)?.name||name)+' meldet den kürzesten Stau der Stadt. Er reicht von einem Türpfosten zum anderen.'
-  const quips=[
-    'war beim Probelauf der Stechuhr als einziger Mensch im Werk pünktlich. Die Uhr ging nach.',
-    'spart Papier. Der entsprechende Erlass umfasst vierzehn Seiten.',
-    'vertagte die Eilversammlung im Pausenraum einstimmig. Die Pause ging vor.',
-    'weist auf die zwei Werksuhren hin. Eine gilt für den Arbeitsbeginn, die andere für den Feierabend.',
-    'hat den Ersatzschlüssel gefunden. Er hing am selben Ring wie das Original.',
-    'sucht einen Zeitnehmer. Bewerbungen bitte bis gestern.',
-    'bittet um einen zweiten Stift am Tor. Die Fahrer stehen inzwischen zu zweit an.',
-    'möchte den Dienstplan für Freitag gern am Donnerstag lesen. Die Direktion prüft den Vorschlag bis Montag.',
-    'schlägt vor, Ausschuss nach Gewicht zu erfassen. Der Einkauf bezahlt ihn schließlich auch so.',
-    'hat die Inventur beendet. Nur die geliehene Leiter fehlt. Sie steht noch beim Verleiher im Buch.',
-    'hat beim Pförtner einen Wecker abgegeben. Der Besitzer kann ihn täglich um fünf Uhr hören.',
-    'beantragt eine längere Mittagspause. Die bisherige reiche genau bis zum Anfang der Schlange.',
-    'hat ein zweites schwarzes Brett beantragt. Auf dem ersten hängen nur noch Anweisungen zur Benutzung.',
-    'bekam für einen Verbesserungsvorschlag eine Urkunde. Den Rahmen steuert die Schicht bei.',
-    'fand die Ursache für den kurzen Weg im neuen Hallenplan. Der Zeichner hatte die Wand vergessen.',
-    'braucht für den Weg zur Stechuhr jetzt zwei Minuten weniger. Sie hängt inzwischen am Werkstor. Auf der Außenseite.'
-  ]
-  return name+' '+quips[s.month%quips.length]
+  if(story==='strike') return name+' dementiert den Vorwurf des Nichtstuns. „Wir halten hier seit sechs Uhr ein Schild hoch.“'
+  if(story==='fire') return name+' brachte das Kassenbuch ins Freie. Die Direktion hatte dafür schon einen anderen Plan.'
+  if(story==='jam') return (employee(s,2)?.name||name)+' meldet den kürzesten Stau der Stadt. Er reicht von einem Türpfosten zum anderen.'
+  return name+' '+localQuips[story]
 }
 
 // Manual reading and automatic delivery share the same quiet period in game months.
@@ -371,8 +382,9 @@ const newspaperAds=[...worksAds,...localAdverts]
 
 function frontPage(s,completed=null) {
   const witness=s.strike?spokesperson(s):s.incident?.kind==='Feuer'?employee(s,0):s.cart.stopped?employee(s,2):null
-  const w=witness||s.workers[(s.month*7+Math.floor(s.month/16))%s.workers.length]
-  const people=w.name
+  const local=localStory(s)
+  const w=typeof local==='string'&&witness||freshSource(s.workers,()=>true,a=>'worker/'+a.serial,recentSubjects(s),s.month*7)
+  const people=witness?.name||w.name
   const bid=s.contracts[s.product]
   const goods=products[s.product]
   const special=anniversary(s)
@@ -401,11 +413,11 @@ function frontPage(s,completed=null) {
   const [alert,report]=frontPageAlert(s)
   const urgent=alert&&alert!==s.news[0]?.alert
   const extra=!!(urgent||special||regionStory||breakthrough||feature)
-  const headline=(urgent&&report)||special||regionStory||breakthrough||feature?.[0]||report||leads[s.month%leads.length]
+  const headline=(urgent&&report)||special||regionStory||breakthrough||feature?.[0]||leads[s.month%leads.length]
   const lead=headline===feature?.[0]?feature[1]:s.strike?people+' führt die Verhandlungen. Der Betrieb ruht, bis die Schichtfrage geklärt ist.':
     s.incident?.victim!==undefined?injuries[s.incident.kind].story:
     s.incident?people+' meldet Stillstand. Die Löhne laufen weiter.':
-    alert==='Defizit'?cashWarning(s):
+    alert==='Defizit'?'Firmenkasse · '+unitMark(s.money)+' · Frist bis '+dateAt((s.unpaidSince??s.month)+3):
     s.cart.stopped?people+' wartet im Durchgang. Eine zweite Tür oder versetzte Pausen könnten helfen.':
     s.month===0&&finishingLine(s)?.intro?finishingLine(s).intro:
     s.month===0?'Die erste Schicht hat begonnen. '+people+' nimmt heute die Bodenpresse in Betrieb.':
@@ -413,9 +425,9 @@ function frontPage(s,completed=null) {
   const forecast=s.baseRate>=5?'Die Wirtschaftsweisen warnen vor hohen Zinsen. Vor einem Kredit lohne ein Blick auf die nächste Rate.':
     s.demand<1?'Die Händler bauen Vorräte ab. Kleine Lose binden weniger Kapital.':'Die Hausbank erwartet günstige Investitionsbedingungen.'
   const postcard=staffPostcard(s)
-  return {month:s.month,headline,lead,forecast,alert,extra,...science,humor:localColumn(s,w),ad:worksAd(s),
+  return {month:s.month,headline,lead,forecast,alert,extra,milestone:special,...science,local,humor:localColumn(s,w,local),ad:worksAd(s),
     ...(postcard?{postcard}:{}),
-    author:{name:people,look:w.look,serial:w.serial,job:w.job,wage:w.wage},ticker:marketStory(s),
+    author:{name:w.name,look:w.look,serial:w.serial,job:w.job,wage:w.wage},ticker:marketStory(s),
     demand:Math.round(s.demand*100),rate:s.baseRate}
 }
 

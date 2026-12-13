@@ -132,6 +132,27 @@ def run(engine):
                 }"""), (lang, size, desk.inner_text())
                 if (size[0], lang) in [(360, 'ja'), (820, 'fr'), (360, 'de')]:
                     capture(f'{size[0]}-{lang}')
+
+        # On the third overdue reminder the figures, deadline and shipping link outlive the two jokes.
+        js("""()=>{
+            panels.replaceChildren()
+            state=startShift(state.identity)
+            state.job.due=0
+            for(let i=1;i<=3;i++) {
+              state.time=i*MONTH
+              state.month=i
+              greetHilde(state)
+            }
+            state=deserialize(serialize(state))
+        }""")
+        for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+            js("code=>{panels.replaceChildren();setLanguage(code);openPanel('reception');updateUI(true)}", code)
+            assert intro.inner_text() == js("tr('Überfällig')")
+            assert '120' in desk.locator('.hilde-caption').inner_text()
+            assert js("state.hilde.history[0].brief && state.hilde.history.length===3")
+        capture('reminder')
+        act('go')
+        assert page.locator('#win-shipping').is_visible()
         assert not errors, errors
         print(engine.name, 'reception, bank callbacks, payroll, rival, worker, invoice and 21 layouts OK', flush=True)
 

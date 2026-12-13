@@ -18,7 +18,9 @@ function hildeCopy(rows) {
     const [header,...copy]=row.split('|')
     const [slug,face]=header.split(' '),id='hilde.'+topic.key+'.'+slug
     if(!hildeFaces.includes(face)||hildeLines.has(id)) throw Error('Invalid Hilde entry '+id)
-    const line={id,topic:topic.key,panel:topic.panel,face,copy}
+    // The full line ID tracks the punchline. Two opening words catch similar starts across topics.
+    const opening=copy[0].toLowerCase().split(/\s+/).slice(0,2).join(' ')
+    const line={id,topic:topic.key,panel:topic.panel,face,copy,opening}
     topic.lines.push(line)
     hildeLines.set(id,line)
   }

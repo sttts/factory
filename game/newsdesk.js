@@ -1,5 +1,64 @@
 'use strict'
 
+// Reuse the dated records from every desk. Subject keys never depend on the displayed language.
+// Someone who just spoke on the floor or went upstairs needn't give this month's interview as well.
+function deskSubject(topic,ref,subject) {
+  if(topic.startsWith('rivals.')) return 'firm/'+ref+'/'+subject
+  if(['staff.sick','staff.visitor','staff.training','staff.applicant'].includes(topic)) return 'worker/'+ref
+  if(topic.startsWith('orders.')&&subject) return 'customer/'+subject
+  return topic+'/'+(subject||ref)
+}
+function recentSubjects(s) {
+  const spoken=new Map()
+  function remember(key,month) {
+    if(s.month-month<12&&month>(spoken.get(key)??-1)) spoken.set(key,month)
+  }
+  for(const entry of s.chronicle||[]) {
+    if(entry.serial!==undefined) remember('worker/'+entry.serial,entry.month)
+    else if(entry.site) remember('firm/'+entry.site+'/'+entry.name+' · '+entry.firm,entry.month)
+    else if(entry.name) remember('customer/'+entry.name,entry.month)
+  }
+  for(const n of s.news.slice(0,12)) if(n.author&&n.month<s.month) remember('worker/'+n.author.serial,n.month)
+  for(const c of s.conversations||[]) {
+    for(const speaker of c.people) remember('worker/'+speaker.serial,Math.floor(c.time/MONTH))
+  }
+  if(s.briefings?.current) remember('worker/'+s.briefings.current.serial,s.month)
+  for(const note of s.hilde?.history||[]) {
+    const topic=hildeLines.get(note.id).topic
+    remember(deskSubject(topic,note.ref,note.subject),note.month)
+  }
+  return spoken
+}
+
+function firmVoice(p) {
+  const site=siteFor(p)
+  return 'firm/'+p.id+'/'+site.owner+' · '+site.name
+}
+
+// A genuine witness always wins. Among equally qualified sources prefer one who has not spoken recently.
+function freshSource(list,match,key,spoken,start=0) {
+  let oldest,month=Infinity
+  for(let i=0;i<list.length;i++) {
+    const item=list[(i+start)%list.length]
+    if(!match(item)) continue
+    const when=spoken.get(key(item))
+    if(when===undefined) return item
+    if(when<month) {month=when;oldest=item}
+  }
+  return oldest
+}
+
+// Keep numerical comparisons and links to the original applications. Events have their own reporting
+// in the headline, local column or chronicle. Never print an alert such as "details in the paper".
+function paperNotices(s) {
+  const printed=new Set()
+  for(const {text,time} of s.messages) {
+    if(time<=(s.month-1)*MONTH) break
+    if(/^(?:Löhne · |Steuern · |\d+ neue Bewerbungen$|Neue Bewerbung · )/.test(text)) printed.add(text)
+  }
+  return [...printed].slice(0,3)
+}
+
 // Once printed, a column carries the byline, product, prices and comparison it actually used.
 const deskStories=new Map()
 function column(id,writer,route,eligible,after,delay) {
@@ -58,13 +117,18 @@ function pressColumn(s) {
   if(!options.length) return
   const replies=options.filter(o=>o.old)
   const pool=replies.length&&s.month%4===3?replies:options
-  const {r,old}=pool[(s.month*7+printed.size)%pool.length]
+  const last=s.news.slice(0,8).find(n=>n.column)?.column
+  const writer=deskStories.get(last?.id)?.writer
+  const fresh=pool.filter(o=>o.r.writer!==writer)
+  const choices=fresh.length?fresh:pool
+  const {r,old}=choices[(s.month*7+printed.size)%choices.length]
   const product=old?.product??s.product
   return {id:r.id,month:s.month,product,rate:s.baseRate,price:s.materials[product],
     demand:Math.round(s.demand*100),...(old?{source:old.month}:{})}
 }
 
 function validateColumn(n,fail) {
+  if(n.local!==undefined&&!(Number.isInteger(n.local)&&n.local>=0&&n.local<localQuips.length)&&!['strike','jam','fire'].includes(n.local)) fail()
   if(n.column===undefined) return
   const c=n.column,r=deskStories.get(c?.id)
   if(!r||c.month!==n.month||!Number.isInteger(c.product)||!products[c.product]||

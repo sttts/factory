@@ -17,12 +17,16 @@ function hildePortrait(face) {
     position(tile%3)+' '+position(Math.floor(tile/3))+'"></span>'
 }
 
+const hildeStatus={
+  'orders.late':'Überfällig','staff.arrears':'Überfällig','cash.broken':'Überfällig',
+  'rivals.snub':'Übernahme','rivals.ally':'Übernahme','rivals.majority':'Übernahme','public.audit':'Betriebsprüfung'
+}
 function receptionMessage(s,win={}) {
   const history=s.hilde?.history||[],index=win.hildeIndex||0
   const items=hildeOptions(s),note=history[index]
   const live=!index&&hildeLive(s,note,items),filed=win.hildeQuiet||index>0||!live
   const line=note&&!win.hildeQuiet&&(live||win.hildeReading)?hildeLines.get(note.id):null
-  const quote=line?hildeText(line):'Keine weiteren Nachrichten.'
+  const copy=!line?'Keine weiteren Nachrichten.':note.brief?hildeStatus[line.topic]||titles[line.panel]:'„'+hildeText(line)+'“'
   const date=line?note.month:s.month
   const heading=line&&filed?'Aus Hildes Kalender':'Hilde Band'
   const controls=[]
@@ -31,7 +35,7 @@ function receptionMessage(s,win={}) {
 
   // Keep the original subject and numbers alongside old messages, with no executable old commands.
   const body='<div class="hilde-speech">'+hildePortrait(line?.face||'listen')+
-    '<div><strong>'+heading+'</strong><time>'+dateAt(date)+'</time>'+paragraph('„'+quote+'“')+'</div></div>'
+    '<div><strong>'+heading+'</strong><time>'+dateAt(date)+'</time>'+paragraph(copy)+'</div></div>'
   if(line) {
     const subject=filed?note:live
     const caption=[subject.subject,subject.detail].filter(Boolean).join(' · ')

@@ -79,18 +79,17 @@ function hildeOptions(s) {
 
   if(h.arrears) add('staff.arrears',92,s.month,'Löhne',unitMark(h.arrears))
   else if(h.paid===s.month) add('staff.paid',81,s.month,'Löhne',cash)
-  if(s.strike) add('staff.strike',85)
+  if(s.strike) add('staff.strike',85,'','Streik')
   else if(s.union&&!(s.pact?.until>s.month)) add('staff.union',56)
   if(s.hours>8) add('staff.hours',42,'','Arbeitsbedingungen',s.hours+' h')
   if(s.wage<100) add('staff.wage',43,'','Löhne',s.wage+' %')
   if(s.mood>=85&&!s.strike&&!h.arrears) add('staff.happy',19,'','Stimmung',s.mood+' %')
   if(s.mood<46) add('staff.low',61,'','Stimmung',s.mood+' %')
-  for(const [status,rank] of [['training',21],['sick',65]]) {
-    const w=s.workers.find(worker=>worker[status])
-    if(w) add('staff.'+status,rank,w.serial,w.name,w.job,'worker:'+s.workers.indexOf(w))
+  for(const [index,w] of s.workers.entries()) {
+    if(w.sick) add('staff.sick',65,w.serial,w.name,w.job,'worker:'+index)
+    if(w.training) add('staff.training',21,w.serial,w.name,w.job,'worker:'+index)
   }
-  const candidate=s.applicants[0]
-  if(candidate) add('staff.applicant',23,candidate.serial,candidate.name,'','showApplicant:'+candidate.serial)
+  for(const candidate of s.applicants) add('staff.applicant',23,candidate.serial,candidate.name,'','showApplicant:'+candidate.serial)
   const press=s.presses.findIndex(p=>!p.removed&&!p.service&&p.health<25)
   if(press>=0) add('staff.press',73,press,s.presses[press].name,Math.floor(s.presses[press].health)+' %','panel:press'+press)
   const visitor=s.briefings?.current
@@ -211,15 +210,31 @@ function hildeLive(s,note,items) {
 }
 function hildeNext(s,items) {
   const {seen={},history=[]}=s.hilde||{}
-  for(const item of items) {
-    const {topic}=item
-    if(history.some(n=>n.month===s.month&&hildeLines.get(n.id).topic===topic.key)) continue
-    const age=line=>s.month-(seen[line.id]??-Infinity)
-    const line=topic.lines.reduce((a,b)=>age(a)>=age(b)?a:b)
-    if(seen[line.id]!==undefined&&hildeOnce.has(topic.key)) continue
-    if(item.rank<75&&age(line)<6) continue
-    return {item,line}
+  if(history.length===hildeArchive&&history.at(-1).month===s.month) return
+  const topics=new Set(history.filter(n=>n.month===s.month).map(n=>hildeLines.get(n.id).topic))
+  const openings=new Set(history.slice(0,4).filter(n=>!n.brief).map(n=>hildeLines.get(n.id).opening))
+  const prior=line=>seen[line.id]??-Infinity
+  function earlier(a,b) {
+    if(prior(a)!==prior(b)) return prior(a)<prior(b)?a:b
+    return openings.has(a.opening)&&!openings.has(b.opening)?b:a
   }
+  let best,spoken
+  function last({topic,ref,subject}) {
+    spoken??=recentSubjects(s)
+    return spoken.get(deskSubject(topic.key,ref,subject))??-1
+  }
+  for(const item of items) {
+    // The options are already ordered by urgency. Only peers compete for a fresh subject.
+    if(best&&item.rank<best.item.rank) break
+    const {topic}=item
+    if(topics.has(topic.key)) continue
+    const line=topic.lines.reduce(earlier)
+    if(seen[line.id]!==undefined&&hildeOnce.has(topic.key)) continue
+    const brief=s.month-prior(line)<6
+    if(brief&&item.rank<75) continue
+    if(!best||best.brief&&!brief||best.brief===brief&&last(item)<last(best.item)) best={item,line,brief}
+  }
+  return best
 }
 
 // Only opening the desk and clicking through the diary advance the conversation. Repainting never does.
@@ -230,21 +245,23 @@ function greetHilde(s,mode='open') {
   if(mode==='open'&&active&&(!next||next.item.rank<75||next.item.rank<=active.rank)) return
   if(mode==='today') {
     // Revisit today's highest priority including an already heard note. Don't record a repeat.
-    const index=history.findIndex(n=>n.month===s.month&&items[0]&&hildeMatches(n,items[0]))
+    const index=history.findIndex(n=>n.month===s.month&&items.some(i=>i.rank===items[0].rank&&hildeMatches(n,i)))
     if(index>=0) {
       history.unshift(history.splice(index,1)[0])
       return
     }
   }
   if(!next) return
-  const {item,line}=next,{ref,subject,detail}=item
+  const {item,line,brief}=next,{ref,subject,detail}=item
   if(hildeAnswers(line.topic)) {
     h.call={month:s.month,key:line.topic.slice(5)}
     h.called=true
   }
-  history.unshift({id:line.id,month:s.month,ref,subject,detail:String(detail)})
+
+  // A persistent urgent issue keeps its live figures and actions, without retelling the joke.
+  history.unshift({id:line.id,month:s.month,ref,subject,detail:String(detail),...(brief?{brief:true}:{})})
   history.length=Math.min(hildeArchive,history.length)
-  seen[line.id]=s.month
+  if(!brief) seen[line.id]=s.month
 }
 function hildeAnswers(key) {
   return ['cash.first','cash.again','cash.return','cash.deficit'].includes(key)
@@ -287,6 +304,6 @@ function validateHilde(s,fail) {
   for(const [id,when] of Object.entries(h.seen||{})) if(!hildeLines.has(id)||!month(when)) fail()
   if(h.history!==undefined&&(!Array.isArray(h.history)||h.history.length>hildeArchive)) fail()
   for(const n of h.history||[]) {
-    if(!hildeLines.has(n?.id)||!month(n.month)||![n.ref,n.subject,n.detail].every(text)) fail()
+    if(!hildeLines.has(n?.id)||!month(n.month)||![n.ref,n.subject,n.detail].every(text)||n.brief!==undefined&&n.brief!==true) fail()
   }
 }
