@@ -51,7 +51,7 @@ const breakTopics={
   heat:(s,c)=>c.air.some(a=>a[1]>=sweatLevel),
   safety:(s,c)=>s.closeCalls&&protection(s)<3&&c.pair.some(w=>w.serial===s.endangered),
   press:s=>!finishingLine(s)&&wornPress(s)>=0,
-  money:s=>s.money<0,
+  money:s=>s.money<0&&(s.accounts.length||s.job&&!s.job.spot&&!s.job.internal),
   crisis:s=>s.crisis,
   win:s=>s.month<5&&s.network.holiday==='geliefert',
   deadline:s=>s.network.holiday==='offen',
@@ -167,13 +167,17 @@ function recordTalk(s,a,b,until,place) {
   return entry
 }
 
+// Among simultaneous encounters prefer people we have not just heard together.
+function lastExchange(s,a,b) {
+  return s.conversations?.find(chat=>sameCrew(chat,[a,b]))?.id||0
+}
+
 // A chat across two nearby workstations never holds up a job or a delivery.
 function benchTalk(s,m) {
   const last=s.conversations?.[0]
   if(!s.talks||s.incident||s.strike||s.meeting||s.time<(last?last.until+10:MONTH)) return
-  const pairs=[[3,4,'pack'],[0,1,'press']]
-  if(last?.place==='pack') pairs.reverse()
-  for(const [i,j,task] of pairs) {
+  let best
+  for(const [i,j,task] of [[3,4,'pack'],[0,1,'press']]) {
     const a=employee(s,i),b=employee(s,j)
     if(!a||!b||a.pastime||b.pastime||!atWork(a,task)||!atWork(b,task)) continue
     const {x,y}=a.agent,dx=b.agent.x-x,dy=b.agent.y-y
@@ -182,9 +186,11 @@ function benchTalk(s,m) {
     let clear=true
     for(let n=1;n<distance;n++) if(!m.costs[cell(x+n*Math.sign(dx),y+n*Math.sign(dy))]) clear=false
     if(!clear) continue
-    recordTalk(s,a,b,s.time+15,task)
-    return
+    const recent=lastExchange(s,a,b)
+    if(!best||recent<best.recent) best={a,b,task,recent}
+    if(!recent) break
   }
+  if(best) recordTalk(s,best.a,best.b,s.time+15,best.task)
 }
 
 function validateTalk(s,fail) {
@@ -347,7 +353,7 @@ employeeStory('noticePin answeredNote noSignature','Employee whose request was m
 employeeStory('carbonCopy thirdMonth','Employee whose request was ignored and colleague',(w,s)=>recentReview(w,s,false))
 employeeStory('firstStep newBadge apprenticeBook proudLetter','Newly promoted employee and colleague',(w,s)=>s.month-w.advancement?.month<3)
 payScene('motion quorum chalkVote minuteBook',s=>s.union)
-payScene('redColumn shortPencil',breakTopics.money)
+payScene('redColumn shortPencil',s=>s.money<0)
 payScene('chairCount shareholderTea',breakTopics.shares)
 payScene('newLetterhead twoGates',breakTopics.expansion)
 employeeStory('trialDay samePhoto freshStart','Former applicant and colleague',w=>!!w.application)

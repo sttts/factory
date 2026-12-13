@@ -1,5 +1,6 @@
 """Listen in on two colleagues, revisit their exchange and ask a direct question."""
 from pathlib import Path
+from tempfile import gettempdir
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -75,6 +76,29 @@ def check(engine):
         js("panels.replaceChildren();state=deserialize(serialize(state));openPanel('crew')")
         page.locator('#win-crew [data-action="listen:1"]').tap()
         assert 'kündige' in panel.inner_text()
+        # A repair keeps the first speaker even when the pair swap sides after a reload.
+        js("""panels.replaceChildren();state=startShift(state.identity);setSpeed(0)
+              const a=employee(state,5),b=employee(state,6)
+              a.name='Konstantin Kupferschläger';b.name='Maximilian Walzenschmidt'
+              const first=recordTalk(state,a,b,12,'door')
+              if(first.topic!=='press') throw Error(first.topic)
+              state.presses[0].health=100
+              state=deserialize(serialize(state))
+              const fixed=recordTalk(state,employee(state,6),employee(state,5),15,'door')
+              if(fixed.topic!=='steadyBeat') throw Error(fixed.topic)
+              listen(fixed.id);updateUI(true)""")
+        for width, height in [(1280, 850), (768, 1024), (390, 844)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
+                select_language(page, lang)
+                assert words.all_text_contents() == js("shopScenes.get('steadyBeat').map(tr)"), (lang, width)
+                assert panel.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), (lang, width)
+                assert panel.locator('.chat-line').first.inner_text().startswith('Maximilian')
+                if '--capture' in sys.argv and (width, lang) in [(1280, 'de'), (768, 'ja'), (390, 'zh')]:
+                    page.screenshot(path=Path(gettempdir()) / f'factory-workshop-{width}-{lang}.png')
+                panel.locator('[data-action="listen:1"]').tap()
+                assert panel.locator('.chat-line').first.inner_text().startswith('Maximilian')
+                panel.locator('[data-action="listen:2"]').tap()
         assert not errors, errors[:2]
         print(engine.name, 'shop conversations OK')
 

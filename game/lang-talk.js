@@ -18,7 +18,7 @@ Oder wir gehen mal beiseite.|Or we could move over.|Ou on pourrait se pousser.|O
 
 shopScene('deadline',`
 Was kriegen wir zu Weihnachten?|What are we getting for Christmas?|On aura quoi à Noël ?|Cosa ci danno a Natale?|¿Qué nos dan por Navidad?|クリスマス、何がもらえる？|圣诞节咱能拿到啥？
-Krümel zahlt für die ersten 24 extra.|Krümel pays extra for the first 24.|Krümel paie un bonus pour les 24 premières.|Krümel paga un extra per le prime 24.|Krümel paga un extra por las primeras 24.|最初の24個にクルーメルからおまけが出る。|克吕梅尔给头24件加钱。
+Für die ersten 24 gibt es eine Prämie.|There’s a bonus for the first 24.|Une prime pour les 24 premières pièces.|Un premio per i primi 24 pezzi.|Hay prima por las primeras 24 unidades.|最初の24個にボーナスが出る。|头24件有奖金。
 Und wenn die auf dem Tisch liegen?|Even if they’re on the table?|Même si elles restent sur la table ?|Anche se restano sul tavolo?|¿Aunque sigan en la mesa?|作業台の上でも？|在桌上也算？
 Im Laster! Bis Ende Dezember!|On the truck! By the end of December!|Dans le camion ! Avant fin décembre !|Sul camion! Entro dicembre!|¡En el camión! ¡Antes de fin de año!|トラックに積んで年内だよ！|得在十二月底前装上车！
 `)
@@ -525,9 +525,9 @@ Dann nehm ich noch ein Brot.|I’ll have more bread, then.|Alors je reprends du 
 
 shopScene('eggs',`
 Du sitzt ja noch hier.|You’re still here.|Tu es encore là ?|Sei ancora qui?|¿Sigues aquí?|まだいたの？|你还在这儿啊？
-Zum ersten Mal seit Wochen ist die ganze Schicht am Tisch.|First time in weeks we’ve all sat down together.|Ça fait des semaines qu’on n’a pas mangé tous ensemble.|Era da settimane che non mangiavamo tutti insieme.|Hacía semanas que no comíamos juntos.|班全員で食べるのは何週間ぶりだろう。|好几个星期没全班一起吃饭了。
-Sonst seh ich die vom Lager nur im Vorbeigehen.|Usually I only see the warehouse crew in passing.|D’habitude je ne fais que croiser ceux du dépôt.|Di solito quelli del magazzino li vedo solo di sfuggita.|A los del almacén solo los veo de pasada.|いつも倉庫の人とはすれ違うだけだし。|平时跟仓库的人都只能打个照面。
-Jetzt weiß ich wenigstens, warum die unsere Kisten zurückschicken.|Now I know why they send our crates back.|Au moins je sais pourquoi ils renvoient nos caisses.|Ora so perché ci rimandano le casse.|Al menos ya sé por qué devuelven las cajas.|やっと箱を返される理由が分かった。|现在总算知道他们为什么把箱子退回来了。
+Heute hat sich die ganze Schicht zum Essen getroffen.|The whole shift got together for lunch today.|Toute l’équipe a déjeuné ensemble aujourd’hui.|Oggi il turno ha pranzato insieme.|Hoy comimos juntos todo el turno.|今日は班のみんなで食べたね。|今天全班聚在一起吃了饭。
+Sogar Lager und Packerei kommen mal ins Gespräch.|Even the warehouse and packing teams got talking.|Même le magasin et l’emballage ont pu parler.|Persino magazzino e imballaggio hanno parlato.|Hasta almacén y embalaje pudieron hablar.|倉庫と包装の人も話せたね。|连仓库和包装的人也聊上了。
+Jetzt weiß ich wenigstens, warum die Kisten zurückkommen.|Now I know why the crates come back.|Au moins je sais pourquoi les caisses reviennent.|Ora so perché le casse tornano indietro.|Al menos ya sé por qué vuelven las cajas.|やっと箱が戻る理由が分かった。|现在总算知道箱子为什么退回来了。
 Warum denn?|Why’s that?|Pourquoi donc ?|Per quale motivo?|¿Por qué será?|どうして？|为什么啊？
 Wir schreiben die Nummer auf die Seite, die an der Wand steht.|We put the number on the side facing the wall.|On écrit le numéro du côté du mur.|Scriviamo il numero sul lato contro il muro.|Ponemos el número en el lado que da a la pared.|番号を書いた面が壁に向いてるんだ。|咱们把编号写在了靠墙那面。
 `)
@@ -2136,7 +2136,7 @@ shopScene('fullLot',`
 Nach dem Engpass endlich wieder Nachschub.|Supplies at last after the shortage.|Enfin du ravitaillement après la pénurie.|Finalmente rifornimenti dopo la carenza.|Por fin suministros tras la escasez.|品薄の後、やっと補給。|缺料后终于补货了。
 Ist schon was angekommen?|Anything arrived yet?|Quelque chose est arrivé ?|È già arrivato qualcosa?|¿Ya llegó algo?|もう何か届いた？|有货到了？
 Ja, eben erst.|Yes, just now.|Oui, à l’instant.|Sì, poco fa.|Sí, hace nada.|今届いたよ。|刚到。
-Dann war das Warten wenigstens zu Ende.|At least the wait’s over.|Au moins l’attente est finie.|Almeno l’attesa è finita.|Al menos acabó la espera.|待つのは終わりだね。|总算不用等了。
+Dann ist das Warten wenigstens vorbei.|At least the wait’s over.|Au moins l’attente est finie.|Almeno l’attesa è finita.|Al menos acabó la espera.|待つのは終わりだね。|总算不用等了。
 `)
 
 shopScene('paidInFull',`
@@ -2251,7 +2251,7 @@ shopScene('standardSheet',`
 Der neue Bauplan kostet nichts.|The new plans are free.|Le nouveau plan est gratuit.|Il progetto nuovo è gratis.|El plano nuevo sale gratis.|新しい図面は無料。|新图纸免费。
 Wo ist der Haken?|What’s the catch?|Où est le piège ?|Dov’è la fregatura?|¿Dónde está la trampa?|落とし穴は？|有什么条件？
 Wir müssen immer noch bauen.|We still have to build it.|Il faut encore construire.|Dobbiamo ancora costruire.|Aún hay que construir.|作るのはこっち。|还得自己建。
-Ich wusste es.|I knew it.|Je le savais.|Lo sapevo.|Lo sabía.|やっぱり。|就知道。
+Ich wusste es.|I knew it.|Je le savais.|Lo sapevo.|Lo sabía.|そんなことだろうと思った。|就知道。
 `)
 
 shopScene('railWatch',`
@@ -2452,7 +2452,7 @@ Ich war gestern im Internet.|I went online yesterday.|Hier j’étais sur Intern
 Und wie war’s?|How was it?|C’était comment ?|Com’era?|¿Cómo fue?|どうだった？|感觉如何？
 Laut beim Einwählen.|Loud when dialling up.|Bruyant à la connexion.|Rumoroso alla connessione.|Ruidoso al conectar.|接続音が大きい。|拨号声很吵。
 Ich hab versucht, dich anzurufen.|I tried to call you.|Je voulais t’appeler.|Ho provato a chiamarti.|Intenté llamarte.|電話かけたんだけど。|我给你打了电话。
-Und bist du durchgekommen?|Did you get through?|Tu as réussi à me joindre ?|Ci sei riuscito?|¿Pudiste llamar?|つながった？|打通了吗？
+Und bist du durchgekommen?|Did you get through?|Tu as réussi à me joindre ?|Ha funzionato?|¿Pudiste llamar?|つながった？|打通了吗？
 Heute früh.|This morning.|Ce matin.|Stamattina.|Esta mañana.|今朝ね。|今天早上。
 `)
 
