@@ -63,7 +63,9 @@ def check(engine):
             setSpeed(0)
         }""")
         assert js("state.lastReceipt>=0&&played.includes('metal')&&!played.includes('register')"), js("played")
-        page.wait_for_function('!soundScene')
+
+        # Fast-forward can trigger a press stroke on delivery. Let it fade before testing the next stroke.
+        page.wait_for_function('!soundScene&&!effects.size')
 
         # Loan proceeds and dispatch on account are not sales receipts. Two same-tick payments ring once.
         js("""()=>{
