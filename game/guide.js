@@ -103,7 +103,7 @@ function nextGuideGoal(s,problem=guideProblem(s),choices) {
     if(secondProduct(s)===undefined) {
       if(!s.deliveries&&!s.job&&!s.orderQueue.length&&!s.autoOrder) return {key:'orders',title:'Aufträge',score:''}
       const progress=s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1'
-      return {key:'research',title:'Eigene Forschung',score:progress}
+      return {key:'research',title:researchEvidence(s)===undefined?'Eigene Forschung':'Produkt erforschen',score:progress}
     }
   }
   return (choices||careerOptions(s)).values().next().value

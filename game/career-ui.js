@@ -121,6 +121,11 @@ function careerOptions(s) {
       {tech,title:'Eigene Forschung'})
   }
 
+  if(investor) control()
+
+  // Different products need overlapping runs. A recipe change alone does not count.
+  if(lines>=2&&!careerDone(s,'duo')) add('duo',duoProgress(s)+' / 2')
+
   // A drawing is only the beginning of a series. Follow it through its first receipt.
   if(secondProduct(s)!==undefined) {
     const series=nextSeriesGoal(s)
@@ -128,7 +133,6 @@ function careerOptions(s) {
   }
   const parallel=()=>add('parallel',lines+' / 2',{title:'Zweite Fertigung'})
   if(!count&&s.deliveries&&lines<2) parallel()
-  if(investor) control()
   const regular=()=>add('regular',(s.network.clients[contract.customer]?.orders||0)+' / 2',contract)
   if((contract.signed||contract.repeat)&&!careerDone(s,'regular')) regular()
   if(!careerDone(s,'brand')) {
@@ -206,21 +210,43 @@ function parallelAdvice(s,goal,card) {
   const cost=price+(reuse?0:buildables.bench[1])
   const staff=Math.min(3,freeLineStaff(s))
   const wages=estimatedWage(s)*(3-staff)
-  const budget=forecastCash(s).next-cost-wages
+  const {lot,firstLot,minimum,due}=parallelReserve(s,cost,wages)
   const info=row(tr(name)+' + '+tr('Packtisch'),mark(cost))+row('Besetzung',staff+' / 3')+
     (wages?row('Zusätzliche Löhne','≈ '+unitMark(wages)+' / Monat'):'')+
-    row('Nach Bau und Monatswechsel','≈ '+profitLabel(budget))
+    row('Material für '+lot.qty+' Stück',unitMark(firstLot))+
+    row('Tiefster Kontostand bis '+dateAt(due),'≈ '+profitLabel(minimum))
   const plan=button('Fertigungslinie planen','followGoal:parallel')
-  const actions=s.remodel?[shop,crew]:[plan,crew,budget<0?button('Angebote vergleichen','followGoal:compare'):link('Zahlungskalender','cash')]
+  const actions=s.remodel?[shop,crew]:[plan,crew,minimum<0?button('Angebote vergleichen','followGoal:compare'):link('Zahlungskalender','cash')]
   const tip=s.remodel?'Erst den laufenden Umbau abschließen.':
-    budget<0?'Halte genug Geld für Material und Löhne zurück.':
+    minimum<0?'Halte genug Geld für Material und Löhne zurück.':
     'Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.'
-  return card('machines',title,tip,actions,info)
+  return card('machines',title,tip,actions,info,
+    '<small>Schätzung zu heutigen Preisen. Käufe sind sofort abgezogen, Einnahmen zählen erst ab Rechnungsstellung.</small>')
+}
+
+// Prefer a live pair over a queued order. Two extra lines can also work without the main table.
+function duoAdvice(s,goal,card) {
+  const active=s.lines.filter(l=>l.remaining)
+  const side=active.find(l=>l.product!==s.job?.product)||active[0]||s.lines.find(l=>l.done)
+  const different=o=>o&&!o.internal&&o.product!==side.product
+  const other=different(s.job)?s.job:active.find(different)||s.orderQueue.find(different)
+  const secondLine=s.lines.includes(other)
+  const options=s.skills.filter(id=>id!==side.product)
+  const id=other?.product??options.find(i=>!finishBudget(s,i))??options.find(i=>i!==0)??options[0]
+  const book=link('Auftragsbuch','order')
+  const inspect=l=>button('Linie '+l.id,'followGoal:line-'+l.id)
+  const next=id===undefined?button('Zum Labor','followGoal:lab'):secondLine?inspect(other):other?book:finishBudget(s,id)?
+    button('Fertigung planen','finishPlan:'+id):button('Angebot ansehen','reviewOffer:'+id)
+  const rows=row('Linie '+side.id,products[side.product].name)+
+    (id===undefined?'':row(secondLine?'Linie '+other.id:'Stammwerk',products[id].name))
+  return card('machines',goal.title,'Verpacke zwei verschiedene Produkte auf getrennten Linien, während beide Aufträge laufen.',
+    [next,inspect(side),next===book?'':book],rows)
 }
 
 function careerAdvice(s,goal,card) {
   const {key,title,score}=goal
   const compare=button('Angebote vergleichen','followGoal:compare')
+  if(key==='duo') return duoAdvice(s,goal,card)
   if(key==='parallel'||key==='third') return parallelAdvice(s,goal,card)
   if(key==='invention') {
     const {tech}=goal

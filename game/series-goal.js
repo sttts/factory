@@ -61,6 +61,7 @@ function seriesGuide(s,goal,card) {
   if(plan&&short&&!order) actions.push(s.accounts.length?cash:button('Weitere Serie prüfen','reviewOffer:'+s.foundingProduct))
   if(plan&&!s.remodel) actions.push(button('Fertigung planen','finishPlan:'+id))
   if(!order) actions.push(button('Angebot ansehen','reviewOffer:'+id))
+  if(plan&&!s.remodel&&!s.lines.length) actions.push(button('Zweite Fertigung','followGoal:parallel'))
   actions.push(button('Vorhaben ansehen','prepare:'+id))
   const tip=plan&&s.remodel?'Erst den laufenden Umbau abschließen.':
     spot?.affordable?'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.':

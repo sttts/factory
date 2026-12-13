@@ -105,3 +105,16 @@ test('each founding industry quotes its own project and only missing equipment',
   `)
   assert.deepEqual([...result],[1,95,true,15,0,true,10,85,true,17,0,true])
 })
+
+test('a concurrent line reserves its own first lot and three months of extra wages without a sale',()=>{
+  const results=guide(`
+    const s=startShift()
+    const before=serialize(s)
+    const staffed=parallelReserve(s,230,0)
+    const newCrew=parallelReserve(s,230,6)
+    const cheaper=parallelReserve(s,160,6)
+    ;[newCrew.lot.product,newCrew.firstLot>0,newCrew.due-s.month,bankAmount(staffed.minimum-newCrew.minimum),
+      bankAmount(cheaper.minimum-newCrew.minimum),before===serialize(s)]
+  `)
+  assert.deepEqual([...results],[0,true,3,18,70,true])
+})

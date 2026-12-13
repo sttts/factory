@@ -219,7 +219,30 @@ def play(engine, width, height):
         act('patentOffice')
         assert js("panels.lastElementChild.id==='win-patents' && !state.lost")
         assert not errors, errors
-        print(engine.name, width, 'five guide stages and four founding industries OK')
+
+        # Two running tin lines still need a different product. Preview the toolbox cell without paying.
+        cash = js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity,0,1)
+            s.money=8000
+            s.autoOrder=s.talks=false
+            s.skills.push(1)
+            for(let i=0;i<3;i++) hire(s,0)
+            if(!orderRemodel(s,parallelPlan(s).plan)) throw Error('missing line')
+            for(let i=0;i<3500&&(!s.lastBill||!s.lines[0].done);i++) tick(s,.1,false)
+            state=deserialize(serialize(s))
+            updateUI(true)
+            return state.money
+        }""")
+        guide()
+        assert js("""$('#guide').dataset.goal==='duo' && $('#guide').dataset.score==='1 / 2' &&
+            state.lastBill.product===0 && state.lines[0].done>0 && !state.achievements.duo""")
+        assert page.locator('#win-guide .primary-action').get_attribute('data-action') == 'finishPlan:1'
+        capture('duo')
+        act('finishPlan:1')
+        assert js('floorPlan.forProduct===1 && floorPlan.result.cost===95 && state.lines[0].product===0')
+        assert js('state.money') == cash and not errors, errors
+        print(engine.name, width, 'five guide stages, four founding industries and simultaneous products OK')
 
 
 with sync_playwright() as pw:

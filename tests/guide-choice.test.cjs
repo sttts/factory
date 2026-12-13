@@ -116,13 +116,14 @@ test('a standard is not research and a new product is not an extra production li
     const waiting=choice()
     line.done++
     const options=careerOptions(s)
+    const duo=choice()
     const two=options.get('third').score
     const equity=options.has('stake')&&options.has('control')
     tradeShares(s,plantAt(s,1),10)
     const investor=choice()
-    ;[passive,blocked,running,developed,one,waiting,two,equity,investor]
+    ;[passive,blocked,running,developed,one,waiting,duo,two,equity,investor]
   `)
-  assert.deepEqual([...results],['invention',true,'invention',true,'parallel','parallel','2 / 3',true,'control'])
+  assert.deepEqual([...results],['invention',true,'invention',true,'parallel','parallel','duo','2 / 3',true,'control'])
 })
 
 test('the magnate can chase an actual market gap, then receives the next live opportunity',()=>{
