@@ -33,7 +33,7 @@
 #win-briefing .invention .group:has([data-action="lawyers:1"]) {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr))
 }
-#win-briefing .invention button { white-space:normal; font-size:13px }
+#win-briefing .invention button { white-space:normal; text-wrap:balance; font-size:13px }
 #win-briefing .invention .lawIssue { display:block; font-size:13px; margin-top:4px }
 #win-briefing .invention .patentHeading>div:first-child { width:52px; height:48px }
 #win-briefing .patent-answer { color:#5f482d; font-size:13px; margin-top:7px }
