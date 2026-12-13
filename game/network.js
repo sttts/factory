@@ -470,7 +470,7 @@ function forecourt(id) {
   if(id===3) return {a:13.45,b:y+2.7,vx:1,vy:0,exit:16,garden:[8.15,y+2.95]}
   if(id===9) return {a:x+3.98,b:20.55,vx:0,vy:-1,exit:18,garden:[x-5.8,20.56]}
   if(!sites[id]&&!addresses[id].north) return {a:x+3.55,b:y,vx:1,vy:0,exit:x+6.8,garden:[x-3.52,y]}
-  return {a:x-4.18,b:12.58,vx:0,vy:1,exit:15,garden:[x-2.02,13.75]}
+  return {a:x-4.18,b:12.58,vx:0,vy:1,exit:15,garden:[x-2.02,13.04]}
 }
 
 // Southern plants need a service road around the wall to reach their loading bays.
