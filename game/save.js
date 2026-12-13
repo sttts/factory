@@ -273,6 +273,9 @@ function validateDistrict(s,fail) {
     for(const car of road.cars) {
       if(!car||!natural(car.lane)||!streetLanes[car.lane]||!Number.isFinite(car.p)||Math.abs(car.p)>130||
          !Number.isFinite(car.speed)||car.speed<0||car.speed>streetLanes[car.lane].speed) fail()
+
+      // Cars saved before the model change pick a contemporary body on their next draw.
+      if(car.model!==undefined&&!carReleases.some(([id])=>id===car.model)) fail()
     }
     const dock=road.shipment?.dock
     if(dock!==undefined&&(!natural(dock)||dock<6||dock>13)) fail()

@@ -9,11 +9,12 @@ const read=file=>readFileSync(new URL(file,root),'utf8')
 // Match the on-screen size of each prop, allowing for zoom and multiple views per vehicle sheet.
 // Keep the full set below seven million decoded pixels on phones (tests/touch.py).
 const widths={
-  werklaster:984,kleinlaster:736,abbiegen:576,spedition:1128,strassenverkehr:928,
-  laster:736,pritsche:608,limousine:448,werkswagen:480,motorrad:320,
-  kuestenfrachter:896,rangierlok:624,sportflugzeug:608,schlepper:448,
-  rettungsdienst:504,schuppen:992,busch:224,holzstuhl:208,werkbank:384,
-  'chef-stein':192,'chef-kupfer':256,'chef-gold':352
+  werklaster:904,kleinlaster:684,abbiegen:544,spedition:1024,strassenverkehr:800,
+  jahrgaenge:640,
+  laster:680,pritsche:568,limousine:388,werkswagen:400,motorrad:304,
+  kuestenfrachter:784,rangierlok:552,sportflugzeug:512,schlepper:384,
+  rettungsdienst:472,schuppen:868,busch:208,holzstuhl:184,werkbank:328,linde:448,
+  'chef-stein':168,'chef-kupfer':220,'chef-gold':300
 }
 const art={}
 for(const file of readdirSync(new URL('game/sprites/',root))) {

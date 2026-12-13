@@ -365,10 +365,10 @@ function forklift(s,pose=liftPosition(s)) {
 
 // Two generations of passenger cars and fire engines share the street sheet.
 const streetFrames=[
-  [{center:321,axles:[[125,195],[321,348]],radius:44,cross:.36},
-   {center:308,axles:[[103,216],[295,358]],radius:49,cross:.36}],
-  [{center:321,axles:[[104,598],[324,741]],radius:52,cross:.36},
-   {center:298,axles:[[78,609],[288,748]],radius:52,cross:.36}],
+  [{center:292,axles:[[125,195],[321,348]],radius:44,cross:.36},
+   {center:269,axles:[[103,216],[295,358]],radius:49,cross:.36}],
+  [{center:283,axles:[[104,598],[324,741]],radius:52,cross:.36},
+   {center:252,axles:[[78,609],[288,748]],radius:52,cross:.36}],
   [{center:308,axles:[[75,995],[304,1157]],radius:54,cross:.40,beacons:[[215,809]]},
    {center:309,axles:[[117,1065],[293,1178]],radius:50,cross:.39,beacons:[[128,812],[210,790],[389,1013],[533,960]]}]
 ]
@@ -386,22 +386,45 @@ function streetVehicle(row,column,span,track) {
   return frame
 }
 
-// Each street has its own paint colour. The X reflection changes the road, never the wheelbase.
-function motor(period,lane,spin) {
-  const vintage=period<1980,length=(vintage?2.36:2.76)*unit
+// Axles and crop bounds in the 1024 × 1536 original. Narrow gutters keep the aerials in their own row.
+const compactFrames={
+  beetle:{crop:[0,0,501,390],span:139,center:231,axles:[[66,217],[253,326]],radius:52,cross:.525},
+  fins:{crop:[505,0,519,390],span:157,center:738,axles:[[581,220],[756,329]],radius:49,cross:.525},
+  compact1:{crop:[0,390,502,384],span:137,center:211,axles:[[49,615],[222,718]],radius:50,cross:.525},
+  compact2:{crop:[505,390,519,384],span:143,center:721,axles:[[552,614],[722,715]],radius:53,cross:.525},
+  compact3:{crop:[0,774,502,382],span:149,center:208,axles:[[47,1000],[229,1098]],radius:52,cross:.525},
+  compact4:{crop:[506,774,518,382],span:153,center:703,axles:[[547,1000],[720,1096]],radius:52,cross:.525},
+  compact5:{crop:[0,1156,502,380],span:155,center:201,axles:[[39,1377],[225,1476]],radius:52,cross:.525},
+  compact7:{crop:[506,1156,518,380],span:159,center:703,axles:[[545,1380],[734,1478]],radius:51,cross:.525}
+}
+
+// The atlas stays in its original coordinate system even in the smaller offline WebP.
+function atlasSprite(img,crop,x,y,w,h) {
+  const [u,v,width,height]=crop,sx=img.naturalWidth/1024,sy=img.naturalHeight/1536
+  ctx.drawImage(img,u*sx,v*sy,width*sx,height*sy,x,y,w,h)
+}
+
+function motor(model,lane,spin) {
+  let frame=compactFrames[model]
+  const length=frame?frame.span*.79:(model==='classic'?2.36:2.65)*unit
   floor(0,0,0,()=>{
-    rect(-length/2,-28,length,59,'#18203640',null,0,17)
-    rect(-length/2+4,-25,length-10,52,'#14152950',null,0,13)
+    rect(-length/2,-27,length,54,'#18203640',null,0,17)
+    rect(-length/2+7,-23,length-14,46,'#14152950',null,0,13)
   })
-  let frame
-  if(vintage) {
+  if(frame) {
+    if(!assets.jahrgaenge.naturalWidth) return
+    alignVehicle(frame,frame.span/frame.crop[2],.51)
+    for(const [x,y] of frame.axles) oval(x,y+frame.radius,29,6,'#1716238c',null)
+    atlasSprite(assets.jahrgaenge,frame.crop,...frame.crop)
+  } else if(model==='classic') {
     if(!assets.limousine.naturalWidth) return
     frame=classicSaloon
     alignVehicle(frame,154/1448,.51)
     for(const [x,y] of frame.axles) oval(x,y+frame.radius,94,29,'#1716238c',null)
     ctx.drawImage(assets.limousine,0,0,1448,1086)
-  } else frame=streetVehicle(Number(period>=2015),lane,191,.51)
+  } else frame=model==='saloon'?streetVehicle(0,lane,191,.51):streetVehicle(1,Number(model==='sport'),191,.51)
   if(frame) hubBolts(frame,spin)
+  return frame
 }
 
 // The long side of each housing is perpendicular to its lane. Mirror the whole assembly on the other road.
@@ -433,7 +456,7 @@ function signalVisors(side,h,color) {
   })
 }
 
-function signalHead(signal,rear) {
+function signalHead(signal,rear,led=false) {
   const color=lightColors[signal],h=signal==='red'?-16:signal==='green'?16:0
 
   // From behind, the beam leaves the hoods towards approaching drivers. The back plate stays opaque.
@@ -452,7 +475,7 @@ function signalHead(signal,rear) {
   line([-11,-20,-11,31],'#879da6',1)
   local(2.25,1.3,()=>{
     ctx.transform(dx/unit,-.5,0,1,0,0)
-    rect(-12,-27,24,54,rear?'#405b63':'#ffce70',ink,1.8,4)
+    rect(-12,-27,24,54,led?'#282d38':rear?'#405b63':'#ffce70',ink,1.8,4)
     rect(-9.5,-24.5,19,49,rear?'#324950':'#20313a',ink,1.2,3)
     if(rear) {
       for(const y of [-21,21]) for(const x of [-6.5,6.5]) dot(x,y,1.15,'#afc0bb',ink,.65)
@@ -469,13 +492,16 @@ function signalHead(signal,rear) {
         dot(0,y,4.6,gradient(0,y-5,0,y+6,'#ffffce',color),null)
         dot(-1.5,y-2,1.9,'#ffffff',null)
       }
+
+      // Recessed diodes replace the single bulb.
+      if(led) for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++) dot(i*2.7,y+j*2.7,.82,lit?'#fffbd9':'#24303668',null)
     }
   })
   if(rear) signalGlow(-15,h-4,18,color,'f2')
   else signalVisors(1,h,color)
 }
 
-function junctionLights(t,enqueue) {
+function junctionLights(t,enqueue,led=false) {
   if(!inDistrictView(crossroads.x,crossroads.y,350)) return
   for(const [x,y,vertical] of [[15.69,18.79,false],[19.31,14.68,false],[15.69,14.68,true],[19.31,18.79,true]]) {
     const signal=signalAt(t,vertical)
@@ -493,7 +519,7 @@ function junctionLights(t,enqueue) {
       line([-4,-16,4,-16],'#ffd464',3)
       line([-4,-10,4,-10],'#ffd464',3)
       if(vertical) ctx.scale(-1,1)
-      local(0,-77,()=>cached('signal-'+side+'-'+signal,-80,-70,116,132,()=>signalHead(signal,side<0),2))
+      local(0,-77,()=>cached('signal-'+side+'-'+signal+'-'+led,-80,-70,116,132,()=>signalHead(signal,side<0,led),2))
     }))
   }
 }
@@ -508,22 +534,23 @@ function cycleLane() {
 
 function traffic(t,period,enqueue,s) {
   cycleLane()
-  junctionLights(t,enqueue)
+  junctionLights(t,enqueue,period>=2005)
   const saved=s.network.traffic
-  const road=saved?.seconds===t?saved:initialTraffic(t,period>=1980,roadOccupants(s))
+  const road=saved?.seconds===t?saved:initialTraffic(t,period>=1980,roadOccupants(s),s.month)
   for(const car of road.cars) {
     const {x,y}=streetBody(car,period>=1980)
     if(!inDistrictView(x,y,112)) continue
     enqueue(depthAt(x,y),()=>at(x,y,0,()=>{
-      if(car.lane===2) return cyclist(car.p)
+      if(car.lane===2) return cyclist(car.p,period)
       if(car.lane===1) ctx.scale(-1,1)
-      motor(period,car.lane,car.p*unit/14)
+      motor(car.model??streetModel(s.month,car.lane*2),car.lane,car.p*unit/14)
     }))
   }
 }
 
 // Pedals, knees and spokes move together, so the cyclist coasts through the gate.
-function cyclist(x) {
+function cyclist(x,period) {
+  const sport=period>=1975,helmet=period>=1992,electric=period>=2015
   oval(0,0,38,10,'#2c304348',null)
   ctx.transform(dx/unit,dy/unit,0,1,0,0)
   const spin=x*3
@@ -540,14 +567,34 @@ function cyclist(x) {
   const ankle=[Math.cos(spin)*6,-13+Math.sin(spin)*6]
   line([-21,-13,-10,-32,0,-13,-21,-13,12,-29,-10,-32],ink,2.75)
   line([21,-13,12,-34,6,-35],ink,3)
+  if(sport) {
+    line([-21,-13,-10,-32,0,-13,-21,-13,12,-29,-10,-32],electric?'#29cabd':'#eb4a2d',1.45)
+    line([13,-31,17,-34,19,-34,20,-30,18,-28],ink,2.4)
+    if(electric) {
+      limb([3,-18,10,-27],'#626979',6)
+      dot(0,-13,5,'#4e646d',ink,1.5)
+      dot(0,-13,2.4,'#a9cbc6',null)
+      dot(19,-26,2.3,'#fffa9f',ink,.8)
+    }
+  }
   limb([-10,-33,1,-26,ankle[0],ankle[1]],'#774c36',6)
-  limb([-10,-34,-6,-48],'#287b8a',13)
+  limb([-10,-34,-6,-48],electric?'#c3ee53':sport?'#e65337':'#287b8a',13)
   limb([-5,-47,0,-39,8,-35],'#ffb488',4)
   dot(-2,-59,9,'#ffb488')
   dot(3,-60,1.2,ink)
-  oval(-3,-66,12,4,'#ddb44b')
+  if(helmet) {
+    line([-8,-62,-3,-52,3,-54],ink,1.3)
+    oval(-3,-65,11,6,gradient(-3,-71,-3,-59,'white','#c7e1f3','#236299'))
+    for(let i=0;i<3;i++) line([-11+5*i,-65,-9+5*i,-68],ink,1.6)
+    line([0,-61,8,-61],ink,2.4)
+  } else oval(-3,-66,12,4,sport?'#f8eadd':'#ddb44b')
   oval(ankle[0]+2,ankle[1],5,2.6,'#673923')
-  rect(-32,-37,17,9,'#e1a557',ink,1.6,2)
+  if(electric) {
+    rect(-33,-33,18,16,'#355873',ink,1.6,3)
+    rect(-34,-35,20,6,'#ebbc39',ink,1.3,2)
+    line([-31,-23,-18,-23],'#fff4b7',2)
+    dot(-35,-29,2.1,'#ff4829',ink,1)
+  } else rect(-32,-37,17,9,'#e1a557',ink,1.6,2)
 }
 
 // Use the original illustration coordinates for both the full sprites and the portable WebP.

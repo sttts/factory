@@ -455,7 +455,9 @@ Ein Beispiel für verzweigte Fähigkeiten und Produkte, mit groben Spielzeiträu
 
 Die Dosenpresse kann später Gehäuse liefern. Mit Elektromontage und zugekauften Motoren entsteht daraus ein neues Geschäft. Oder du bleibst Dosenspezialist, kaufst eine Lackieranlage und verkaufst hochwertige Geschenkverpackungen. Dann braucht die Halle plötzlich mehr Abluft.
 
-Die Jahrzehnte sollen im Werk sichtbar werden. Lkw, Arbeitskleidung, Maschinen, Anzeigen und Bürotechnik verändern sich. Eine alte Presse darf 2020 noch zwischen Robotern stehen. Wer sie seit 1950 am Laufen gehalten hat, soll sie wiedererkennen.
+**Die Zeit fährt am Werkstor vorbei.** 1950 tuckern Käfer und runde Limousinen durch Blechstadt. In den Sechzigern kommen zweifarbige Wagen mit Heckflossen hinzu. Ab [Mai 1974](https://www.volkswagen-newsroom.com/de/der-neue-golf-das-auto-internationale-fahrvorstellung-2797/der-neue-golf-retrospektive-die-geschichte-des-golf-2852) mischt sich ein orangefarbener Kompaktwagen nach dem Vorbild des ersten Golf darunter. Weitere [Generationen](https://www.volkswagen-newsroom.com/de/golf-19466) folgen 1983, 1991, 1997, 2003 und 2012, später auch Elektroautos. Wer an der Ampel wartet, behält seinen Wagen. Neue Modelle kommen mit dem Verkehr vom Kartenrand, ältere bleiben noch einige Jahre im Straßenbild.
+
+Vom Fahrrad mit Ledertasche zum E-Bike, von der Glühlampe zur LED-Ampel, von der Schreibtischlampe zum Bildschirm. Der Wandel passiert von selbst und kostet dich nichts. Über den Kauf und das Aufrüsten der Maschinen entscheidest du selbst. Eine alte Presse darf 2020 noch zwischen Robotern stehen.
 
 ### Der Wettlauf zum Patentamt
 

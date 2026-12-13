@@ -166,6 +166,27 @@ def check(engine):
             if "--capture" in sys.argv and engine.name == "chromium":
                 page.screenshot(path=Path(gettempdir()) / f"factory-graphics-{name}.png")
 
+        # Measure the actual draw transforms on each road, including the mirrored view and zoom.
+        js("""()=>{
+            const original=ctx,canvas=document.createElement('canvas')
+            canvas.width=canvas.height=420
+            setup(canvas.getContext('2d',{willReadFrequently:true}))
+            try {
+                for(const zoom of [.65,2]) for(const lane of [0,1]) for(const [model] of carReleases) {
+                    ctx.resetTransform()
+                    ctx.clearRect(0,0,420,420)
+                    ctx.setTransform(lane?-zoom:zoom,0,0,zoom,210,270)
+                    const frame=motor(model,lane,.5)
+                    const matrix=ctx.getTransform()
+                    const [a,b]=frame.axles.map(([x,y])=>matrix.transformPoint({x,y}))
+                    if(Math.abs(b.y-a.y-(lane?-1:1)*(b.x-a.x)*dy/dx)>.001) throw Error('Tilted '+model)
+                    for(const wheel of [a,b]) {
+                        if(ctx.getImageData(wheel.x,wheel.y,1,1).data[3]<180) throw Error('Missing wheel '+model)
+                    }
+                }
+            } finally {setup(original)}
+        }""")
+
         # Reuse a single walking frame across changes of mood. Only the face and its slender gauge change.
         js("""()=>{
             const s=startShift(),w=s.workers[0],old=camera.scale

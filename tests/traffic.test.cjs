@@ -101,3 +101,30 @@ test('older overlapping loads keep their goods, and a modern traffic queue resum
   `)
   assert.deepEqual([...results],[true,9,0,true])
 })
+
+test('models enter gradually, wait through the launch month and survive a reload without rerolling',()=>{
+  const results=model(`
+    const may=releaseMonth(1974,5),s=startShift()
+    const mix=month=>new Set(Array.from({length:7},(_,i)=>streetModel(month,i)))
+    for(const [id,month] of carReleases) {
+      if(month&&mix(month-1).has(id)) throw Error('Early model '+id)
+      if(!mix(month).has(id)) throw Error('Missing model '+id)
+    }
+    s.month=may-1
+    s.time=s.month*MONTH
+    s.network.traffic=initialTraffic(motionTime(s),false,[],s.month)
+    const car=s.network.traffic.cars.find(c=>c.lane===0),before=car.model
+    s.month++
+    s.time=s.month*MONTH
+    const copy=deserialize(serialize(s))
+    const after=copy.network.traffic.cars.find(c=>c.lane===0).model
+    for(const c of copy.network.traffic.cars) delete c.model
+    const legacy=deserialize(serialize(copy))
+    advanceRoads(legacy,.1)
+    legacy.network.traffic.cars[0].model='unknown'
+    let rejected=false
+    try {deserialize(serialize(legacy))} catch {rejected=true}
+    ;[dateAt(may),mix(may-1).has('compact1'),mix(may).has('fins'),streetModel(may,0),before===after,rejected]
+  `)
+  assert.deepEqual([...results],['Mai 1974',false,true,'compact1',true,true])
+})

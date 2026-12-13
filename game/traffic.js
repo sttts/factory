@@ -63,14 +63,40 @@ function stopDistance(body,vx,vy,seconds,others) {
   return Infinity
 }
 
+// November 1950 is month zero. The first hatchback reached dealers in May 1974.
+const releaseMonth=(year,month=1)=>(year-1950)*12+month-11
+const carReleases=[
+  ['classic',0],['beetle',0],['fins',releaseMonth(1960)],['compact1',releaseMonth(1974,5)],
+  ['saloon',releaseMonth(1980)],['compact2',releaseMonth(1983,9)],['compact3',releaseMonth(1991,9)],
+  ['compact4',releaseMonth(1997,10)],['compact5',releaseMonth(2003,10)],['compact7',releaseMonth(2012,11)],
+  ['sport',releaseMonth(2015)],['electric',releaseMonth(2020)]
+]
+
+// Keep older cars on the road for a while. A deterministic mix leaves the economic random stream alone.
+function streetModel(month,sequence) {
+  const newest=carReleases.findLastIndex(([,start])=>start<=month)
+  const slot=sequence%7
+  const older=(slot===2||slot===5)?1:slot===4?2:0
+  const index=Math.max(0,newest-older)
+  return carReleases[month-carReleases[index][1]>24*12?newest:index][0]
+}
+
+// Pin the artwork at entry so a car waiting at a red light cannot change model at midnight.
+function streetCar(lane,p,seconds,month) {
+  const {speed,spacing}=streetLanes[lane]
+  const car={lane,p,speed}
+  if(lane!==2) car.model=streetModel(month,Math.floor((seconds*speed+126-p)/spacing)+lane*2)
+  return car
+}
+
 // Older saves had decorative traffic only. Seed those same road positions once, without consuming market randomness.
-function initialTraffic(seconds,modern,others=[]) {
+function initialTraffic(seconds,modern,others=[],month=0) {
   const cars=[]
   for(const [lane,route] of streetLanes.entries()) {
     const start=route.start+seconds*route.speed
     const first=start-Math.floor((start+126)/route.spacing)*route.spacing
     for(let p=first;p<126;p+=route.spacing) {
-      const car={lane,p,speed:route.speed}
+      const car=streetCar(lane,p,seconds,month)
       const body=streetBody(car,modern)
       if(others.some(other=>roadOverlap(body,other,.14))) continue
       if(roadOverlap(body,crossroads)&&others.some(other=>roadOverlap(other,crossroads))) continue
@@ -232,7 +258,7 @@ function streetGap(body,vertical,seconds,bodies,count,leader) {
   return Math.max(0,gap)
 }
 
-function moveStreetCars(traffic,bodies,dt,modern) {
+function moveStreetCars(traffic,bodies,dt,modern,month) {
   const {cars,seconds}=traffic
   const first=bodies.length
   for(const car of cars) bodies.push(streetBody(car,modern))
@@ -254,7 +280,7 @@ function moveStreetCars(traffic,bodies,dt,modern) {
   for(let lane=0;lane<streetLanes.length;lane++) {
     const route=streetLanes[lane]
     const lead=cars.find(c=>c.lane===lane)
-    if(!lead||lead.p>=route.spacing-126) cars.unshift({lane,p:lead?lead.p-route.spacing:-126,speed:route.speed})
+    if(!lead||lead.p>=route.spacing-126) cars.unshift(streetCar(lane,lead?lead.p-route.spacing:-126,seconds,month))
   }
 }
 
@@ -262,9 +288,9 @@ function advanceRoads(s,dt) {
   const n=s.network,seconds=motionTime(s),modern=year(s)>=1980
   if(n.traffic) advanceGates(s,dt)
   const bodies=roadUsers(s,undefined,false)
-  const traffic=n.traffic??=initialTraffic(seconds-dt,modern,bodies.slice())
+  const traffic=n.traffic??=initialTraffic(seconds-dt,modern,bodies.slice(),s.month)
   traffic.seconds=seconds
-  moveStreetCars(traffic,bodies,dt,modern)
+  moveStreetCars(traffic,bodies,dt,modern,s.month)
   if(!n.trips.length&&!n.meeting) return
 
   // Earliest dispatch gets the first free slot. Later drivers see its new position in the same tick.
