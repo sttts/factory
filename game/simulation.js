@@ -297,12 +297,15 @@ function ship(s, dt) {
 }
 
 function updateSpeed(s) {
+  // A packer's progress already affects the tables. Only the press team sets the press pace.
+  let pressStars=0
   s.operators=s.presses.map((p,i)=>{
     const assigned=employee(s,i)
+    pressStars+=assigned?.ability??2
     if (!assigned) return false
     return !assigned.agent||assigned.agent.activity==='press'&&atStation(assigned.agent)
   })
-  const skill=s.workers.reduce((sum,w)=>sum+w.ability,0)/(s.workers.length||1)
+  const skill=pressStars/s.presses.length
   const staffed=Math.min((s.shiftSize||s.workers.length)/9,1)
   const morale=(.78+s.mood/365)*(1-s.fumes*.005)*(1-(s.heat||0)*.003)
   s.output=staffed*(.92+skill*.04)*morale*(s.hours/8)
