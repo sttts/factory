@@ -8,8 +8,8 @@ function tale(id,section,route,months,open,settle,priority=1) {
 
 // Keep the original speaker and level even after a transfer, promotion or name change.
 function personalTale(id,route,months,match,settle,priority) {
-  tale(id,'staff',route,months,s=>{
-    const w=s.workers.find(worker=>match(s,worker))
+  tale(id,'staff',route,months,(s,spoken=recentSubjects(s))=>{
+    const w=freshSource(s.workers,worker=>match(s,worker),worker=>'worker/'+worker.serial,spoken)
     return w&&{serial:w.serial,name:w.name,ability:w.ability}
   },(s,e)=>settle(s,s.workers.find(w=>w.serial===e.serial),e),priority)
 }
@@ -46,12 +46,15 @@ tale('lawyer','desk','patents',6,s=>deskNote(s.completedResearch!=null&&!s.paten
 
 // A repeat customer is identified by its account and original invoice, never by its row in the list.
 function customerTale(id,route,months,match,settle) {
-  tale(id,'client',route,months,s=>{
-    for(const [name,c] of Object.entries(s.network.clients)) {
-      const invoice=c.history?.[0]
-      if(invoice&&match(c,invoice,s)) return {name,product:invoice.product,orders:c.orders,late:c.late||0,
-        invoice:invoice.month,qty:invoice.qty,...modelFields(invoice)}
-    }
+  tale(id,'client',route,months,(s,spoken=recentSubjects(s))=>{
+    const clients=s.network.clients
+    const name=freshSource(Object.keys(clients),key=>{
+      const c=clients[key],invoice=c.history?.[0]
+      return invoice&&match(c,invoice,s)
+    },key=>'customer/'+key,spoken)
+    if(!name) return
+    const c=clients[name],invoice=c.history[0]
+    return {name,product:invoice.product,orders:c.orders,late:c.late||0,invoice:invoice.month,qty:invoice.qty,...modelFields(invoice)}
   },(s,e)=>settle(s.network.clients[e.name],e,s),2)
 }
 customerTale('sample','product',8,c=>c.orders===1,(c,e)=>c.orders>e.orders)
@@ -68,8 +71,8 @@ customerTale('yearbook','clients',24,(c,i,s)=>s.month-i.month>=12,(c,e)=>c.order
 
 // A site can change hands. Remember the sign, the proprietor and the original charter together.
 function neighbourTale(id,months,match,settle,priority=2) {
-  tale(id,'rival','region',months,s=>{
-    const p=s.network.plants.find(p=>p.open&&match(p,s))
+  tale(id,'rival','region',months,(s,spoken=recentSubjects(s))=>{
+    const p=freshSource(s.network.plants,p=>p.open&&match(p,s),firmVoice,spoken)
     if(!p) return
     const site=siteFor(p)
     return {site:p.id,opens:p.charter?.opens??0,kind:p.charter?.kind??p.id,variant:p.charter?.variant??0,
@@ -144,13 +147,13 @@ function advanceChronicle(s,urgent=false) {
   if(log[0]?.month===s.month||log.length>=factoryTales.size) return
   const used=new Set(log.map(e=>e.id))
   const busy=new Set(log.filter(e=>e.end==null).map(e=>factoryTales.get(e.id).section))
-  const recent=log.slice(0,3)
+  const recent=log.slice(0,3),spoken=recentSubjects(s)
   let next,best=-1
   let index=0
   for(const rule of factoryTales.values()) {
     index++
     if(used.has(rule.id)||busy.has(rule.section)||urgent&&rule.priority<4) continue
-    const data=rule.open(s)
+    const data=rule.open(s,spoken)
     if(!data) continue
     const entry={id:rule.id,month:s.month,...data}
     if(taleOutcome(s,entry)) continue

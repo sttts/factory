@@ -617,10 +617,14 @@ function publish(s,completed) {
     issue.tribute=gift.art
     issue.headline=gift.headline
     issue.lead=gift.quote
-    announce(s,gift.headline,'success','office')
+    announce(s,gift.name+' · Ehrenplatz am Werkstor','success','office')
   }
-  const recent=s.messages.filter(a=>a.time>=(s.month-1)*MONTH&&!a.text.includes('Einheiten')&&a.text!==issue.headline)
-  s.news.unshift({...issue,stories:recent.slice(0,3).map(m=>m.text)})
+
+  // A monument or urgent headline may have displaced a second milestone from the front page.
+  const {milestone,...paper}=issue
+  const stories=paperNotices(s)
+  if(milestone&&milestone!==issue.headline) stories.unshift(milestone)
+  s.news.unshift({...paper,stories})
   for(const item of s.network.industryNews||[]) {
     rivalNews(s,plantAt(s,item.id),item.kind,item.target,item.amount,item.product)
   }
@@ -701,7 +705,9 @@ function anniversary(s) {
   const event=firsts.find(([condition,key])=>condition&&!s.milestones.includes(key))
   if(!event) return ''
   s.milestones.push(event[1])
-  announce(s,event[2])
+  const fact={Magnat:'Industriemagnat',Jubiläum:'75 Jahre',Million:mark(1000000),Gold:'Goldbarren',
+    Export:'10.000 Stück',Belegschaft:'Belegschaft · 2.000'}
+  announce(s,'Sonderausgabe · '+fact[event[1]],'success','paper')
   return event[2]
 }
 
