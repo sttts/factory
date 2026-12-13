@@ -38,24 +38,8 @@
   #business strong { font-size:13px }
   #business b { font-size:12px }
 }
-#guide { flex:none; width:clamp(175px,14vw,220px); display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:1px 6px; text-align:left; font-size:13px }
-#guide svg { grid-row:1/3 }
-#guide span { grid-column:2/-1 }
-#guide::after {
-  content:attr(data-score); grid-row:1; grid-column:3; font-size:11px; color:#644422;
-}
-#guide::before { content:attr(data-caption); color:#6c431c; font-size:12px }
-#guide::before,#guide span { overflow:hidden; text-overflow:ellipsis }
-@media (max-width:960px) {
-  #guide { width:46px; display:flex; padding:2px }
-  #guide::before,#guide::after,#guide span { display:none }
-}
-@media (max-width:650px) and (min-height:491px), (max-width:519px) {
-  footer { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:49px 40px; height:91px }
-  #business { grid-column:1/-1; border-right:0; border-bottom:2px solid var(--ink) }
+@media (max-width:650px) {
   #dealPages > button { min-width:38px }
-  #guide { width:100%; max-width:none; gap:3px; padding-inline:5px }
-  #guide span { display:block; font-size:12px }
 }
 @media (min-width:520px) and (max-height:490px) {
   footer { height:44px }
@@ -65,20 +49,24 @@
   #business :is(canvas,svg) { width:24px; height:22px }
 }
 
-/* Research stays beside the goal even while the player pages through contracts. */
+/* Research stays within reach even while the player pages through contracts. */
 #business [data-deal=lab] {
   flex:0 0 clamp(156px,13vw,214px); border-right:0; border-left:2px solid #735731;
 }
 #business [data-deal=lab]:not(:hover,[data-tone=ready]) { background:linear-gradient(#f4fff8,#d1ece3) }
-@media (max-width:429px) {
+@media (min-width:360px) and (max-width:429px) {
   #business [data-deal=lab] { flex-basis:56px; padding:1px 3px 8px; flex-direction:column; gap:0 }
   #business [data-deal=lab] span { flex:none }
   #business [data-deal=lab] b { float:none; margin:0; line-height:1 }
   #business [data-deal=lab] :is(strong,small) { position:absolute; clip-path:inset(50%); width:1px; height:1px }
 }
-@media (max-width:339px) {
+/* Only very narrow phones need a second row to fit research beside Help. */
+@media (max-width:359px) {
+  footer { height:91px }
+  #business { display:grid; grid-template-rows:49px 40px; border-right:0 }
   #dealPages > button { min-width:36px }
-  #business [data-deal=lab] { flex-basis:44px }
+  #business [data-deal=lab] { margin-right:52px; border:0; border-top:2px solid var(--ink) }
+  footer [data-panel=help] { position:absolute; right:0; bottom:2px; height:36px }
 }
 
 /* Stock runs down towards the blue truck marker. A striped gap also reads without colour. */

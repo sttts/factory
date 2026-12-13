@@ -26,7 +26,7 @@ def check_deals(page):
     assert not page.locator('header [data-panel=lab]').count()
     assert lab.count() == 1 and js("""()=>{
         const lab=$('[data-deal=lab]').getBoundingClientRect()
-        return lab.left>=$('#deals').getBoundingClientRect().right && lab.right<=$('#guide').getBoundingClientRect().left
+        return lab.left>=$('#deals').getBoundingClientRect().right && lab.right<=$('footer [data-panel=help]').getBoundingClientRect().left
     }""")
 
     # Speed affects the countdown, never the portion of the contract already used.
