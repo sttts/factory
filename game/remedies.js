@@ -163,7 +163,7 @@ function remedyOffers(s,cause) {
   const rows=[]
   if(target==='plant') {
     if(s.incident) rows.push({key:'respond',cost:s.incident.cost,note:'Die Produktion ruht bis zur Reparatur.'})
-    else rows.push({key:'shift',note:'Schicht und Lohn gemeinsam prüfen.'})
+    else rows.push({key:'union',note:'Streik'})
   } else if(target?.removed&&s.presses.includes(target)) {
     rows.push({key:'replace',build:'press',drive:target,monthly:0,note:'Die Ersatzpresse läuft erst nach dem Einbau.'})
   } else if(kind==='wear'||kind==='repair') {

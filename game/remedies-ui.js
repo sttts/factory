@@ -5,14 +5,14 @@ const remedyLabels={
   replace:'Ersatz kaufen',assign:'Personal versetzen',hire:'Einstellen',advert:'Stelle ausschreiben',bench:'Packtisch',conveyor:'Förderband',
   rope:'Engpasstakt',reuse:'Puffer umwidmen',buffer:'Zwischenlager',service:'Wartung',door:'Durchgang',
   route:'Weg bearbeiten',stagger:'Pausen versetzen',store:'Materiallager',respond:'Soforthilfe',power:'Einschalten',
-  parts:'Zukauf',watch:'Anlieferung',shift:'Schicht & Lohn',harbor:'Baudock',exhaust:'Abgase'
+  parts:'Zukauf',watch:'Anlieferung',union:'Verhandeln',harbor:'Baudock',exhaust:'Abgase'
 }
 function remedyHelp(action) {
   const [,kind,key='']=action.split(':')
   if(kind==='plan') return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
   if(key==='service') return tr('Die Wartung beginnt sofort an der markierten Maschine.')
   if(key==='power') return tr('Die Maschine braucht eine freie Bedienung.')
-  if(key==='shift') return tr('Schicht und Lohn gemeinsam prüfen.')
+  if(key==='union') return actionHelp('panel','union')
   if(key==='exhaust') return tr('Absaugung und Schornstein gemeinsam planen.')
   return actionHelp(({watch:'focusStage',replace:'buyPress',reuse:'rack',parts:'buyParts',advert:'advertiseJob',rope:'pace',respond:'repair'})[key]||
     (key.startsWith('buy')?'buy':key))
@@ -23,7 +23,7 @@ function remedyCard(s,cause,o,first) {
   const ticket=remedyTicket(s,cause,o)
   const {key,person,job}=o
   const planning=o.build||key==='route'
-  const view=['shift','watch','exhaust'].includes(key)
+  const view=['union','watch','exhaust'].includes(key)
   const kind=planning?'plan':view?'view':'apply'
   const command='remedy:'+kind+':'+key+':'+ticket.serial
   const price=o.cost?' · '+mark(o.cost):''
@@ -106,7 +106,7 @@ function remedyAction(s,cause,action) {
   if(o) {
     if(o.build||key==='route') return openRemedyPlan(s,live,ticket,o)
     if(key==='watch') return focusMap(...iso(...live.point),1.55)
-    if(key==='shift') return openPanel('shift')
+    if(key==='union') return openPanel('union')
     if(key==='exhaust') return inspectExhaust(s,leakingMachine(s,live.target),{ticket,cause:live})
     if(enactRemedy(s,live,ticket)) {
       recordIntervention(s,live,key)

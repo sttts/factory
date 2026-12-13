@@ -118,7 +118,7 @@ function groupPanel(s,page='sites') {
   if(page==='strategy') return bar+groupStrategy(s)
   if(page==='bids') {
     const next=forecastCash(s).next
-    return bar+row('Löhne',unitMark(payroll(s)+managementSalary(s)+directorPayroll(s)+patentPayroll(s)))+
+    return bar+salaryRows(s)+
       row('Verfügbar',unitMark(s.money))+s.network.plants.filter(p=>!p.owned).map(p=>takeoverSheet(s,p,next)).join('')+
       group(link('Werkskarte','region'),link('Hausbank','bank'))
   }

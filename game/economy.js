@@ -430,10 +430,10 @@ function monthEnd(s) {
   }
 }
 
-function forecastCash(s) {
+function forecastCash(s,wages=payroll(s)) {
   const {interest,installment}=bankBill(s)
   const receipts=s.accounts.filter(a=>a.month===s.month+1).reduce((sum,a)=>sum+a.amount,0)
-  const payments=(s.lottery?.auto?lottoPrice:0)+waterCost(s.water.current,year(s))+payroll(s)+directorPayroll(s)+managementSalary(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
+  const payments=(s.lottery?.auto?lottoPrice:0)+waterCost(s.water.current,year(s))+wages+directorPayroll(s)+managementSalary(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
   const cash=s.money+receipts-payments
   const movement=overdraftMovement(cash,s.overdraft)
   return {interest,installment,receipts,payments,movement,next:bankAmount(cash+movement)}

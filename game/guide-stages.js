@@ -22,7 +22,7 @@ function guideProblem(s,report) {
 // Additional links stay below the action that can restart the line.
 function otherStops(s,problem) {
   const hints=[],seen=new Set([problem?.action])
-  if(s.incident&&s.strike) hints.push(link('Streik','shift'))
+  if(s.strike) hints.push(link('Streik','union'))
   for(const [,reason] of productionStops(s)) {
     const issue=remedyFor(s,reason)
     if(!issue||seen.has(issue.action)) continue
