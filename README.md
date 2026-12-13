@@ -33,7 +33,7 @@ Edit either name at any time under **Boss’s office → Change names**. The [of
 
 Choose **Packing** and the **In line** layout. Krümel Biscuits wants 120 cans. The green truck brings tinplate and the red truck collects finished cans. At 1× you have two real minutes to earn the loading bonus.
 
-1. **Follow the first delivery.** The opening speech bubble points to **Next goal** at the bottom right. Open the guide and follow the material from the truck to the presses and onto Karl’s cart. The clock starts paused. Use **▶** when you’re ready.
+1. **Follow the first delivery.** The opening speech bubble points to the gold **Next goal** star between News and the speed controls. Open the guide and follow the material from the truck to the presses and onto Karl’s cart. The clock starts paused. Use **▶** when you’re ready.
 2. **Find the delay.** When two colleagues stop to chat, the cart can’t get through. Six parts pile up at a press and it stops. Follow the [blocked passage](art/03-spiel/shift-choice.png) from the guide or open **Bottlenecks** to see who is waiting for whom.
 3. **Compare your options.** Select **Compare door and breaks**. The [test run](art/03-spiel/shift-trial.png) previews the effect of three choices without spending anything. **Order refit** builds the 25 M shortcut. **Only stagger breaks** keeps the money in the till but can lower morale. **Wait** leaves the workshop as it is.
 

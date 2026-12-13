@@ -94,17 +94,25 @@ function guideGoal(s,count=controlledPlants(s),problem=guideProblem(s)) {
 
 function updateGuide(s,report) {
   const el=$('#guide')
-  if(!el.firstElementChild) {
-    el.innerHTML='<svg viewBox="0 0 28 28" aria-hidden="true" stroke="#14283b" stroke-linejoin="round" stroke-width="1.7">'+
-      '<path fill="#edac41" d="M3 25V5H6V25ZM1 25H9V27H1Z"/><circle fill="#ffda50" cx="4.5" cy="4" r="2.7"/>'+
-      '<path fill="#e35232" d="M6 5Q12 1 17 5T27 5L24 11L27 17Q21 21 16 17T6 17Z"/>'+
-      '<path fill="#ffe664" stroke="none" d="M12 5L13 8L17 9L14 11L15 14L12 12L9 14L10 11L7 9L11 8Z"/></svg><span></span>'
-  }
+  if(!el.firstElementChild) el.innerHTML=skillStar+'<span></span>'
   const count=controlledPlants(s),problem=guideProblem(s,report),goal=guideGoal(s,count,problem)
   el.classList.toggle('urgent',!!problem)
   const score=goal==='Weihnachtsprämie'?s.delivered+' / 24':
     goal==='Erste Lieferung'?s.delivered+' / '+s.job.qty:
     goal==='Erste Mehrheit'||goal==='Nächste Mehrheit'?count+' / '+magnateGoal:''
+
+  // Only celebrate gains in this live company. A changed suggestion or locale earns no star.
+  const progress=Number(s.network.holiday==='geliefert')+Number(!!s.deliveries)+
+    Number(secondProduct(s)!==undefined)+Math.min(count,magnateGoal)
+  if(el.company===s&&progress>el.progress&&hasControl&&focused&&!document.hidden&&!reducedPayments.matches) {
+    el.firstElementChild.animate([
+      {transform:'scale(1)'},{transform:'scale(1.25) rotate(12deg)',filter:'brightness(1.4)'},
+      {transform:'scale(1)'}
+    ],{duration:540,easing:'ease-out'})
+  }
+  el.company=s
+  el.progress=progress
+
   const label=tr('Nächstes Ziel')+' · '+tr(goal)+(score?' · '+score:'')
   if(el.getAttribute('aria-label')===label) return
   el.dataset.score=score
