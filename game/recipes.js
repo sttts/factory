@@ -59,7 +59,7 @@ function preparationStages(types,parts) {
   }
   const kit=parts.map(type=>types.indexOf(type))
   for(const part of kit) for(let i=part;i>=0;i=stages[i].input) stages[i].count++
-  return {stages,kit,duration:Math.max(0,...stages.map(stage=>stage.depth))+2}
+  return {stages,kit,duration:Math.max(-1,...stages.map(stage=>stage.depth))+2}
 }
 
 // Product IDs, never research IDs. The last two tools are serial except for the two sets of matching dies.
@@ -170,4 +170,46 @@ const legacySlots={
 }
 function legacyRecipeSlots(id) {
   return legacySlots[id]??partLists[id]
+}
+
+// Convert work already paid for without restarting a batch or changing its saleable quantity.
+function convertWorkshopTools(shop,id) {
+  const prior=Object.fromEntries(shop.tools.map(t=>[t.type,t]))
+  const remap={40:{stamp:'board'},41:{turn:'steel',wire:'engine'},56:{stamp:'print'}}
+  const {stages,kit}=worksRecipes[id]
+  shop.tools=stages.map(({type,count})=>{
+    const from=prior[remap[id]?.[type]||type]
+    let {progress,paused}=from
+
+    // One hardware set now replaces two successive metalworking operations.
+    if(id===24&&type==='stamp') {
+      progress=(progress+prior.join.progress)/2
+      paused||=prior.join.paused
+    }
+    return {type,paused,progress,stock:progress===1?count:0}
+  })
+
+  // A changed split may put a formerly consumed blank back in a bin or divide two blanks between tools.
+  for(const [i,{input,count}] of stages.entries()) {
+    if(input>=0&&shop.tools[i].progress) shop.tools[input].stock-=count
+  }
+  if(shop.assembly) for(const i of kit) shop.tools[i].stock--
+}
+
+function restoreOldWorkshopRoutes(s,fail) {
+  restoreMaterialInputs(s,fail)
+  if(!Array.isArray(s.network?.plants)||s.network.branches&&!Array.isArray(s.network.branches)) fail()
+  for(const p of allPlants(s)) {
+    if(!p?.shop) continue
+    const id=siteFor(p).product
+    const parts=legacySlots[id]
+    if(!parts) continue
+    const tools=p.shop.tools
+    if(!Array.isArray(tools)) fail()
+    const current=worksRecipes[id].stages
+    if(tools.length===current.length&&tools.every((t,i)=>t?.type===current[i].type)) continue
+    const types=[...new Set(parts.flatMap(machineChain))]
+    validateShop(p,fail,preparationStages(types,parts))
+    convertWorkshopTools(p.shop,id)
+  }
 }
