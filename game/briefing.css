@@ -11,6 +11,8 @@
   box-shadow:2px 2px 0 #b59663; border-radius:42% 42% 9px 9px;
 }
 #win-briefing strong { font-size:1.15em }
+#win-briefing .briefing-speaker strong { display:flex; flex-wrap:wrap; align-items:center; gap:0 5px }
+#win-briefing .staff-stars svg { width:13px; height:13px }
 #win-briefing .raise-title { display:block; font-size:15px; margin-top:9px }
 #win-briefing .raise-title+.group { margin-top:4px }
 #win-briefing .raise-title+.group button { flex:1; font-size:13px; padding:5px; line-height:1.35 }
@@ -55,7 +57,7 @@
 #briefingShelf #win-briefing .mug { width:32px; height:34px }
 #briefingShelf #win-briefing .briefing-quote { flex:1 1 190px; margin:0; font-size:15px }
 #briefingShelf #win-briefing .group { margin:0; flex:1 1 auto }
-#briefingShelf #win-briefing button { font-size:13px; min-height:32px; padding:3px 6px }
+#briefingShelf #win-briefing button:not(.staff-stars) { font-size:13px; min-height:32px; padding:3px 6px }
 #decisionDesk:is(.show-floor,.show-site) { margin:auto 10px auto auto }
 #decisionDesk:is(.show-floor,.show-site)::backdrop { background:transparent }
 #decisionDesk.show-site #win-briefing { width:min(440px,47vw) }

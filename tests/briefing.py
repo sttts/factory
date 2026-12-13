@@ -282,6 +282,10 @@ def check(engine):
                     refreshPanel(win)
                     const gauge=win.querySelector('.briefing-mood')
                     if(gauge.offsetHeight>23||gauge.scrollWidth>gauge.clientWidth+1) throw Error('Meter wraps '+code)
+                    const stars=win.querySelector('.briefing-speaker .staff-stars')
+                    const tip=buttonHelp(stars)
+                    if(stars.children.length!==speaker.ability||!tip.includes(tr('Fähigkeit '+speaker.ability+'/5'))||
+                       !tip.includes(tr('Personalakte öffnen'))) throw Error('Wrong skill '+code)
                     if(code==='de') continue
                     const messages=[...briefingLines.raise,...briefingLines.mentor,...briefingLines.relief,
                         ...Object.values(demandReplies),'Kündigung','Eigenkündigung','Kündigungsfrist','Grundlohn erhöhen',
@@ -334,6 +338,19 @@ def check(engine):
                 return true
             } finally {setup(old)}
         }""")
+
+        # Reading the file is reversible and does not settle the visitor's demand.
+        stars = office.locator('.briefing-speaker .staff-stars')
+        stars.hover()
+        page.locator('#buttonHelp', has_text='Personalakte öffnen').wait_for()
+        assert 'Pressen' in page.locator('#buttonHelp').inner_text()
+        before = js('serialize(state)')
+        stars.click()
+        assert js('speaker.name') in office.locator('.dossier').inner_text()
+        assert js('decisionDesk.open && !clockRunning()')
+        office.locator('[data-action=fileBack]').press('Enter')
+        assert stars.evaluate('el=>el===document.activeElement')
+        assert js('serialize(state)') == before
         capture('pay')
         assert office.locator('[data-action^="briefing:raise"]').count() == 3
         click('raise2')
@@ -357,6 +374,13 @@ def check(engine):
         request('mentor', 43)
         click('fire')
         assert js('state.workers.includes(speaker)') and js('speaker.name') in office.inner_text()
+
+        # Escape returns from the file to the pending dismissal, without closing the visit.
+        stars.click()
+        office.locator('.dossier').wait_for()
+        page.keyboard.press('Escape')
+        office.locator('[data-action="briefing:terminate"]').wait_for()
+        assert js('decisionDesk.open && !speaker.notice')
         capture('review')
         click('cancel')
         assert js('state.workers.includes(speaker)') and 'Lehrgang' in office.inner_text()

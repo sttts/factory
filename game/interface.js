@@ -224,6 +224,7 @@ function openPanel(id,subject) {
   } else win.querySelector('.content').scrollTop=0
   panels.append(win)
   delete win.returnTo
+  delete win.fileView
   if(id==='market') {
     setProductReturn(win)
     win.classList.toggle('overview',!!subject)
@@ -264,6 +265,9 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(command==='staffFile'||command==='candidateFile'||command==='fileBack'||command==='back'&&win.fileView) {
+    return inspectStaffFile(s,win,command==='back'?'fileBack':action)
+  }
   if(command==='back'&&win.previousProduct) {
     returnToProduct(win)
     return updateUI(true)
@@ -932,6 +936,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
+  if(e.code==='Space'&&e.target.closest('[data-rating],[data-action=fileBack]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
@@ -949,7 +954,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!e.repeat) {
     if(building) {building=false;project=null;updateUI(true)}
     else if(activeGroup) {leaveTool();updateUI(true)}
-    else if(panels.lastElementChild) act(panels.lastElementChild,'close')
+    else if(panels.lastElementChild) act(panels.lastElementChild,panels.lastElementChild.fileView?'fileBack':'close')
   }
 })
 window.addEventListener('resize',fit)
