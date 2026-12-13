@@ -194,37 +194,12 @@ function equipment(s,i,o) {
         }
         if(l?.remaining&&l.done) at(u+.33,v,.88,()=>printedCarton(l.product,l.done))
         break
-      case 'store':
-        block(x,y,0,w,d,1,wood)
-        crate(x+.05,y+.04,1,.68)
-        break
       case 'kit': case 'aed': case 'extinguisher':
         at(u,v,0,()=>drawSafetyGear(type,o.rot))
         break
-      case 'seat':
-        block(x,y,0,w,d,.38,wood)
-        if(o.rot) block(x,y,.38,.12,d,.49,wood)
-        else block(x,y,.38,w,.12,.49,wood)
-        break
-      case 'duct': block(x+.04,y+.04,0,.92,.92,.45,steel); break
       case 'transformer': transformer(o);break
-      case 'gen': block(x,y,0,1,1,.83,gold);break
-      case 'fan':
-        block(x,y,0,1,1,1.14,steel)
-        face(x+.5,y+1,.63,1,()=>{
-          dot(0,0,19,ink)
-          if(!(o.buildUntil>s.time)) ctx.rotate(motionTime(s)*6)
-          for(let j=0;j<4;j++) {
-            oval(2,9,5,8,'#d7e8df')
-            ctx.rotate(Math.PI/2)
-          }
-          dot(0,0,4,'#e6be41')
-        })
-        break
       case 'stack':
-        block(x+.13,y+.13,0,.74,.74,2.4,brick)
-        block(x+.07,y+.07,2.4,.86,.86,.14,steel)
-        tile(x+.17,y+.17,2.54,.66,.66,ink)
+        chimney(u,v,0,motionTime(s),year({month:o.age??0}),i>=0&&!floorPlan&&s.fumes>0)
         break
       case 'tree': districtTree(x+.5,y+.5,152,factoryWeather(s).season);break
       case 'pane': case 'gate': drawOpening(o);break
@@ -330,91 +305,221 @@ function floorMarkings(s) {
   if(toolView&&!building&&(activeGroup||toolView.key==='overlays')) drawToolPreview(s,toolView)
 }
 
-// Individual machinery remains identifiable at normal zoom. Its visible stroke comes from real production.
-function departmentSprite(s,o) {
-  const {type,x,y,w,d}=o
-  if(['well','treatment','filter'].includes(type)) return waterDevice(s,o)
-  if(Object.hasOwn(industryStations,type)) return industryStation(s,o)
-  const working=o.status==='Läuft'
-  const variant=Object.keys(departments).indexOf(type)
-  const palette=[green,steel,red,gold,darkSteel,[ '#94e5d7','#249d9c','#12686b']][Math.max(0,variant)%6]
-  const phase=motionPhase(o.progress||0)
-  const z=working?Math.cos(phase*Math.PI*2)*.14:0
-  const u=x+w/2,v=y+d/2
-  if(type==='conveyor') {
-    block(x,y,0,w,d,.38,darkSteel)
-    const moving=o===packingBelt(s)
-    for(let i=0;i<8;i++) {
-      const along=((i+(moving?s.packing:0))%8)*.25
-      block(x+(o.rot?.02:along),y+(o.rot?along:.02),.38,o.rot?.96:.17,o.rot?.17:.96,.12,steel)
+// The steel uprights straddle the load. Paint the near pair after all stocked shelves.
+function rackUprights(w,h,near,colors) {
+  for(const x of [.09,w-.09]) {
+    const y=near?.92:.08
+    turnedDrum(x,y,0,5,4,darkSteel)
+    pipe([...iso(x,y,.07),...iso(x,y,h)],2.2)
+    if(near) {
+      at(x,y,h,()=>oval(0,0,4,2,colors[0],ink,1))
+      for(let z=.26;z<h;z+=.23) at(x,y,z,()=>dot(0,0,.9,ink,null))
     }
-    if(moving) {
-      const along=.33+1.34*s.packing
-      const a=x+(o.rot?.5:along),b=y+(o.rot?along:.5)
-      if(s.packing>.68) goods(s.product,a,b,.56,motionTime(s))
-      else blankPair(s.product,a,b,.55,13)
-    }
-    return
   }
-  if(type==='crane') {
-    for(const i of [0,1.77]) block(x+(o.rot?0:i),y+(o.rot?i:0),0,o.rot?w:.21,o.rot?.21:d,1.95,gold)
-    block(x,y,1.86,w,d,.29,gold)
-    at(u,v,1.92,()=>{
-      const h=12+28*Math.sin(s.lift.progress*Math.PI)
-      line([-4,0,-4,h,4,h,4,0],ink,2)
-      rect(-6,h,12,8,'#f3bf37')
-      line([0,h+8,0,h+15,6,h+16,8,h+11],ink,3)
-    })
-    return
-  }
-  if(type==='spares') {
-    for(const h of [0,.5,1]) {
-      block(x,y,h,w,d,.1,wood)
-      for(let j=0;j<3;j++) block(x+.15+(o.rot?0:j*.6),y+.15+(o.rot?j*.6:0),h+.1,.44,.44,.33,steel)
-    }
-    return
-  }
-  block(x+.05,y+.04,0,w-.1,d-.08,.21,darkSteel)
-  block(x+.09,y+.09,.21,w-.18,d-.18,.54,palette)
-  block(x+.05,y+.05,.75,w-.1,d-.1,.1,steel)
-  const a=o.rot?x+.16:x+.12,b=o.rot?y+.12:y+.15
-  if(['stamp','join','mould','recover'].includes(type)) {
-    block(a,b,.85,o.rot?.27:.62,o.rot?.62:.27,1,palette)
-    block(a,b,1.63,.8,.8,.25,palette)
-    block(a+.31,b+.31,1.14+z,.34,.34,.49-z,darkSteel)
-    block(a+.255,b+.255,1.05+z,.45,.45,.1,steel)
-    if(working&&type==='join') at(a+.5,b+.7,.96,()=>{
-      for(let i=0;i<8;i++) {
-        const f=(phase*2+i*.13)%1
-        line([0,0,(i-4)*6*f,-32*f*(1-f)],i%2?'#fffbd9':'#ffc943',2)
+}
+
+function rackShelf(w,z,colors) {
+  block(.03,.07,z,w-.06,.86,.08,colors)
+  for(let i=1;i<5;i++) line([...iso(.07,.08+i*.17,z+.09),...iso(w-.08,.08+i*.17,z+.09)],colors[2],.85)
+  face(w/2-.2,.94,z+.09,1,()=>{
+    rect(0,-1,18,6,'#fff4c9',ink,.85,1)
+    line([3,2,13,2],ink,1)
+  })
+}
+
+function supplyRack(type,era) {
+  const spares=type==='spares'
+  const color=era>1?enamelBlue:wood
+  const gap=spares?.62:.78
+  rackUprights(2,gap*2,false,color)
+  for(let i=0;i<2;i++) {
+    const z=.16+i*gap
+    rackShelf(2,z-.08,color)
+    if(!spares) {
+      crate(.14,.13,z,.68)
+      if(!i) crate(1.05,.14,z,.68)
+      else for(const x of [1.18,1.59]) {
+        turnedDrum(x,.54,z,12,26,steel)
+        for(const h of [.11,.43]) at(x,.54,z+h,()=>oval(0,0,12,6,null,darkSteel[2],1.3))
+        at(x,.54,z+.56,()=>oval(-4,0,3.8,2,darkSteel[1],ink,1))
       }
-    })
-  } else if(type==='coat'||type==='turn') {
-    block(a,b,.85,.68,.68,.64,palette)
-    face(a+.35,b+.73,1.18,1,()=>{
-      dot(0,0,14,'#5e7884')
-      ctx.rotate(phase*6.28)
+    } else if(!i) {
       for(let j=0;j<4;j++) {
-        line([4,0,12,0],'#fff4c2',2)
-        ctx.rotate(Math.PI*.5)
+        const x=.36+j*.42
+        stationRotor(x,.53,z+.23,11,j,1,j%2?steel[0]:gold[1])
+      }
+    } else {
+      block(.16,.27,z,.68,.5,.31,red)
+      face(.16,.77,z+.31,1,()=>{
+        line([1,5,31,5],ink,1.5)
+        for(const u of [5,23]) rect(u,3,4,7,gold[1],ink,.85,1)
+      })
+      pipe([...iso(.32,.54,z+.32),...iso(.32,.54,z+.43),...iso(.62,.54,z+.43),...iso(.62,.54,z+.32)],1.2)
+      for(const x of [1.15,1.58]) {
+        turnedDrum(x,.51,z,9,13,enamelMint)
+        turnedDrum(x,.51,z+.27,5,6,steel)
+      }
+    }
+  }
+  rackUprights(2,gap*2,true,color)
+  if(spares) for(let j=0;j<3;j++) {
+    const x=.34+j*.16
+    face(x,.5,1.45,-1,()=>dot(0,0,10,null,darkSteel[2],4))
+  }
+}
+
+function breakBench(era) {
+  const slat=era<2?wood:enamelMint
+  for(const x of [.22,1.76]) {
+    face(x,.81,0,-1,()=>{
+      const frame=[-2,0,2,-17,27,-17,34,-38,27,-17,31,0]
+      line(frame,ink,6)
+      line(frame,darkSteel[0],2.7)
+      line([-4,0,2,0],ink,3)
+      line([29,0,34,0],ink,3)
+    })
+  }
+  for(let i=0;i<3;i++) {
+    block(.03,.22+.22*i,.36,1.94,.19,.075,slat)
+    if(i===2) continue
+    block(.03,.21-.1*i,.49+i*.21,1.94,.06,.18,slat)
+    for(const x of [.23,1.75]) at(x,.27-.1*i,.58+i*.21,()=>dot(0,0,1.4,steel[0],ink,.8))
+  }
+}
+
+function backupGenerator(era) {
+  block(.06,.08,0,.88,.84,.13,darkSteel)
+  for(const y of [.12,.88]) {
+    pipe([...iso(.13,y,.11),...iso(.13,y,.87),...iso(.87,y,.87),...iso(.87,y,.11)],2)
+  }
+  pipe([...iso(.36,.34,.22),...iso(.36,.34,1.13),...iso(.53,.34,1.13)],3)
+  pipe([...iso(.42,.34,.39),...iso(.42,.87,.39)],12)
+  stationRotor(.41,.89,.4,13,0,1,darkSteel[0])
+  const color=era<2?gold:enamelMint
+  pipe([...iso(.26,.51,.77),...iso(.72,.51,.77)],10)
+  turnedDrum(.55,.53,.98,5,3,red)
+  face(.87,.75,.72,-1,()=>{
+    rect(0,0,26,26,color[1],ink,1.4,4)
+    if(era<2) stationDial(12,10,7,.8)
+    else {
+      rect(4,4,18,11,ink,null,0,1.5)
+      for(let i=0;i<4;i++) rect(7+i*3,7,2,5,'#87f0ad',null)
+    }
+    for(const x of [6,13,20]) dot(x,21,2.1,x===20?red[1]:steel[0],ink,.9)
+  })
+  face(.22,.86,.86,1,()=>rect(0,0,27,6,color[1],ink,1.1,2))
+}
+
+function ventilator(t,era) {
+  const paint=era<2?green:enamelBlue
+  block(.08,.14,0,.84,.72,.14,darkSteel)
+  pipe([...iso(.5,.2,.6),...iso(.5,.71,.6)],20)
+  turnedDrum(.51,.43,.88,13,12,paint)
+  turnedDrum(.51,.43,1.12,9,5,steel)
+  face(.5,.83,.62,1,()=>{
+    dot(0,0,25,gradient(0,-25,0,25,paint[0],paint[1],paint[2]),ink,1.6)
+    dot(0,0,21,ink)
+    local(0,0,()=>{
+      ctx.rotate(t*6)
+      for(let j=0;j<5;j++) {
+        oval(3,12,5,8,steel[0],steel[2],1)
+        ctx.rotate(Math.PI*.4)
       }
     })
-    pipe([...iso(a+.38,b+.38,1.5),...iso(a+.38,b+.38,1.92)],4)
-  } else {
-    block(a,b,.86,.75,.66,.61,darkSteel)
-    face(a+.08,b+.67,1.41,1,()=>{
-      rect(0,0,28,21,'#254652',ink,2,2)
-      line([2,10,7,10,11,7+z*28,15,16,19,10,25,10],'#79f8bd',2)
-    })
-    at(u,v,1,()=>{
-      const offset=z*50
-      limb([0,0,12+offset,-34,27,-16+offset],type==='control'?'#d28932':'#ecaf40',6)
-      dot(12+offset,-34,4,'#ffe584')
-      line([23,-10+offset,26,-18+offset,32,-14+offset],ink,2)
+    for(const r of [10,16]) dot(0,0,r,null,'#253c44aa',1)
+    for(let i=0;i<4;i++) {
+      ctx.rotate(Math.PI*.5)
+      line([0,5,0,21],darkSteel[1],1.2)
+      dot(0,23,1.3,steel[0],ink,.8)
+    }
+    dot(0,0,5,gold[1])
+  })
+}
+
+function ductSegment() {
+  pipe([...iso(.07,.5,.32),...iso(.91,.5,.32)],15)
+  for(const x of [.11,.43,.89]) face(x,.5,.32,-1,()=>{
+    dot(0,0,16,null,ink,4)
+    dot(0,0,16,null,steel[0],1.5)
+  })
+  face(.91,.5,.32,-1,()=>{
+    dot(0,0,12,darkSteel[2])
+    dot(0,0,9,ink)
+  })
+}
+
+// Leave the belt and its cargo in the same local coordinates after rotation.
+function rollerBelt(s,o,era) {
+  const moving=o===packingBelt(s)
+  const frame=era<2?green:enamelBlue
+  for(const x of [.22,1.72]) for(const y of [.16,.83]) turnedDrum(x,y,0,5,18,darkSteel,3)
+  block(.05,.13,.24,1.9,.75,.12,frame)
+  for(let i=0;i<9;i++) {
+    const x=.14+i*.215
+    pipe([...iso(x,.14,.42),...iso(x,.86,.42)],4)
+    face(x,.86,.42,1,()=>{
+      dot(0,0,4.7,frame[1],ink,1)
+      if(moving) ctx.rotate(s.packing*12)
+      line([-2,0,2,0],ink,1.4)
     })
   }
-  if(departments[type]) {
-    if(o.output) at(x+w-.47,y+d-.45,.88,()=>partBundle(type,o.output))
-    at(a+.08,b+.18,1.92,()=>dot(0,0,4,working?'#96ef83':o.stopped?'#aab5bc':'#ffb631'))
+  if(moving) {
+    const x=.33+1.34*s.packing
+    if(s.packing>.68) goods(s.product,x,.5,.56,motionTime(s))
+    else blankPair(s.product,x,.5,.55,13)
   }
+}
+
+function portalCrane(s,era) {
+  const color=era<2?gold:enamelMint
+  for(const x of [.14,1.86]) {
+    for(const y of [.12,.86]) {
+      const bottom=iso(x,y,.13),top=iso(x,.49,1.93)
+      turnedDrum(x,y,0,7,6,darkSteel)
+      line([...bottom,...top],ink,8)
+      line([...bottom,...top],color[1],5)
+      line([...bottom,...top],color[0],1.5)
+    }
+    for(const z of [.38,.9,1.43]) {
+      const d=(1.95-z)*.2
+      pipe([...iso(x,.49-d,z),...iso(x,.49+d,z)],1.4)
+    }
+  }
+  face(.04,.51,2.16,1,()=>{
+    rect(0,0,92,16,color[1],ink,1.6,3)
+    for(let i=0;i<7;i++) {
+      const x=2+i*12.5
+      poly([x,3,x+11,3,x+5.5,12],color[2],ink,1)
+    }
+  })
+  pipe([...iso(.04,.5,2.14),...iso(1.96,.5,2.14)],1.8)
+  const p=s.lift.progress
+  at(.54+.92*p,.56,2,()=>{
+    const h=21+28*Math.sin(p*Math.PI)
+    line([-4,0,-4,h,4,h,4,0],ink,1.7)
+    rect(-12,-10,24,17,gradient(0,-10,0,7,steel[1],darkSteel[2]),ink,1.5,4)
+    for(const x of [-6,6]) dot(x,-2,4,steel[0],ink,1.25)
+    rect(-8,h,16,10,gold[1],ink,1.4,3)
+    for(const x of [-7,-1]) line([x,h+7,x+4,h+2],ink,2.8)
+    pipe([0,h+10,0,h+15,4,h+19,8,h+17,9,h+14],1.9)
+  })
+}
+
+function departmentSprite(s,o) {
+  const {type}=o
+  if(['well','treatment','filter'].includes(type)) return waterDevice(s,o)
+  if(Object.hasOwn(industryStations,type)) return industryStation(o)
+  const era=machineEra(o)
+  at(o.x,o.y,0,()=>{
+    if(o.rot) ctx.scale(-1,1)
+    if(type==='conveyor') return rollerBelt(s,o,era)
+    if(type==='crane') return portalCrane(s,era)
+    if(type==='fan') return ventilator(o.buildUntil>s.time?0:motionTime(s),era)
+    cached('workshop-'+type+era,-48,-94,142,177,()=>{
+      if(type==='duct') ductSegment()
+      if(type==='gen') backupGenerator(era)
+      if(type==='seat') breakBench(era)
+      if(type==='store'||type==='spares') supplyRack(type,era)
+    })
+  })
 }

@@ -282,10 +282,30 @@ function underBench(o,u,v) {
 
 function tableBody(x,y) {
   shade(x,y,2,1)
-  for(const u of [.1,1.76]) for(const v of [.05,.82]) block(x+u,y+v,0,.14,.14,.74,wood)
+
+  // Reinforced trestles leave the front open for the employee sleeping underneath.
+  for(const u of [.1,1.76]) {
+    for(const v of [.05,.82]) {
+      block(x+u,y+v,0,.14,.14,.74,wood)
+      block(x+u-.01,y+v-.01,0,.16,.16,.09,darkSteel)
+    }
+    block(x+u,y+.18,.22,.11,.64,.08,wood)
+  }
+  block(x+.15,y+.84,.61,1.69,.09,.13,wood)
   block(x,y,.72,2,1,.13,wood)
-  floor(x,y,.85,() => {
-    for(let v=8;v<48;v+=10) line([0,v,96,v],'#b87739',.9)
+  floor(x,y,.85,()=>{
+    for(let i=0;i<5;i++) {
+      const v=9.6*i
+      rect(.5,v,95,9.5,gradient(0,v,0,v+9.5,'#fff0b0','#f8c679','#fddc95'),'#9c552d',.8)
+      for(const u of [7,89]) dot(u,v+5,1.25,steel[2],'#663e24',.6)
+      const u=15+i*29%48
+      line([u,v+4,u+11,v+5,u+22,v+4],'#d39352',.8)
+      oval(u+12,v+3,4,1,null,'#d39352',.65)
+    }
+  })
+  for(const u of [2,82]) face(x,y+1,.84,1,()=>{
+    rect(u,0,12,8,darkSteel[0],ink,1,1)
+    for(const v of [3,9]) dot(u+v,4,1.4,steel[0],ink,.6)
   })
 }
 

@@ -135,10 +135,10 @@ function rackSprite(s,o,objectId) {
   const queue=queueMap(s).links.get(o)?.queue
   const n=rackLoad(s,o)
   const band=queue?gold:red
-  for(const a of [.04,.87]) for(const b of [.04,.86]) block(x+a,y+b,0,.08,.08,1.53,darkSteel)
+  at(x,y,0,()=>rackUprights(1,1.53,false,band))
   for(let i=0;i<3;i++) {
     const z=.06+i*.47
-    block(x,y,z,1,1,.08,band)
+    at(x,y,0,()=>rackShelf(1,z,band))
     for(let j=0;j<4&&i*4+j<n;j++) {
       const a=x+.11+j%2*.41,b=y+.1+Math.floor(j/2)*.41
       const id=queue?.id||o.station
@@ -154,7 +154,10 @@ function rackSprite(s,o,objectId) {
       })
     }
   }
-  block(x,y,1.48,1,1,.06,steel)
+  at(x,y,0,()=>{
+    rackUprights(1,1.53,true,band)
+    rackShelf(1,1.46,steel)
+  })
   if(focusIDs.has(objectId)||activeGroup==='cargo'||document.getElementById('win-production')) at(x+.52,y+.52,1.58,()=>{
     rect(-24,-9,48,18,queue?'#124052':'#a83225','#fff1bb',1.5,4)
     ctx.textAlign='center'
