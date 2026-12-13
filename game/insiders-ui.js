@@ -70,14 +70,13 @@ function gateSlots(s,p) {
 function gateHands(s,p,enqueue) {
   if(!p.open||canSeeWorks(s,p)) return
   const [x,y]=worksOrigin(p.id)
-  const site=siteFor(p),{w,d,y:offset,quay}=worksPlan(site)
-  const supplier=site.product===undefined
-  const a=x+(quay?2.16:supplier?Math.max(.65,w/2-2.95):2.6)
-  const b=y+(quay?4.28:supplier?offset+d+.64:8.7)
-  if(!inDistrictView(a,b,170)) return
+  const {front,contacts,quay}=worksPlan(siteFor(p))
+  if(!inDistrictView(x+contacts[0][0],y+front,220)) return
   gateSlots(s,p).forEach((slot,i)=>{
-    const u=a+i*1.12
-    enqueue(Math.max(u+b,x+y+13)+.1,()=>{
+    const [dx,dy]=contacts[i],u=x+dx,b=y+front+dy
+
+    // Sort at the feet. At the quay, keep the dockers in front of the swinging cargo.
+    enqueue(quay?x+y+13:u+b,()=>{
       person(handLook(p,slot),u,b,motionTime(s),i?-1:1,i?'idle':'notes',0,0,0,0,shopEra(s))
       registerHand(p,slot,u,b)
     })

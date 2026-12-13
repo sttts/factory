@@ -27,7 +27,14 @@ function worksPlan(site) {
     const [name,,,item]=departments[type]
     return {...footprint(type,u,v,0),name,item,index:i,input,count}
   })
-  const plan={x,y,w,d,rows,pitch,stations,joined:rows>0&&!quay&&!supplier&&!branch,quay}
+
+  // Keep both gate staff on the pavement beside the shutter, clear of the car park.
+  // The motor plant has a narrow passage on the right, the shipyard a separate quay.
+  const front=supplier?y+d:quay?3.8:8
+  const door=site===sites[1]?6.85:Math.round(w/2)
+  const contacts=quay?[[2.16,.48],[3.28,.48]]:site===sites[3]?[[door+1.9,1.77],[door+1.9,.67]]:
+    [[door-2.2,.83],[door-1.22,.66]]
+  const plan={x,y,w,d,rows,pitch,stations,joined:rows>0&&!quay&&!supplier&&!branch,quay,front,door,contacts}
   worksPlans.set(site,plan)
   return plan
 }
@@ -303,8 +310,8 @@ function loadingDoor(tint,era,w,h) {
 }
 
 // Street-facing enamel and door colours distinguish neighbours with the same footprint.
-function shutter(site,w,d,era) {
-  const center=site===sites[1]?6.85:Math.round(w/2)
+function shutter(site,d,era) {
+  const center=worksPlan(site).door
   face(center-1.11,d,2.37,1,()=>{
     rect(0,0,107,114,'#ffecba',ink,2)
     local(5,6,()=>loadingDoor(site.color,era,97,108))
@@ -378,7 +385,7 @@ function closedHall(s,p,x,y,w,d,entrance=false) {
   at(x,y,0,()=>{
     cached(['closed',w,d,era].join('-'),-d*dx-12,-180,(w+d)*dx+42,(w+d)*dy+202,()=>closedBay(w,d,era),1.25)
     if(!entrance) return
-    shutter(site,w,d,era)
+    shutter(site,d,era)
     factoryCrest(site,d)
     if(site.product!==undefined) roofPlant(s,p,site,w)
   })
@@ -428,8 +435,8 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
   const stage=p?-1:Math.min(3,Math.floor(progress*4))
   tile(a-.29,b-.29,0,w+.58,d+(joined?.29:.56),'#c4b391','#927659',2)
 
-  // Gate staff stand just in front of the supplier façade, even on the deep motor plant.
-  const depth=joined?x+y+4:site.product===undefined?x+y+13:a+b+d+6
+  // The front left corner is behind every pedestrian and parking space on the apron.
+  const depth=joined?x+y+4:site.product===undefined?x+y+plan.front:a+b+d+6
   enqueue(depth,()=>{
     if(quay) tile(a+w,22.64,.01,x-a-w,1,'#c4b391','#8e7b5e',1)
     for(let i=0;i<plan.rows;i++) {

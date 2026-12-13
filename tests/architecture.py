@@ -32,6 +32,44 @@ def check(engine):
                 }
             }""", plant)
 
+        # Compare the completed frame with the same empty pavement. A queue check alone
+        # misses a second hall, a parked limousine or a sign painted across a contact.
+        js("""()=>{
+            const s=startShift(state.identity),draw=gateHands
+            const sample=(x,y,z)=>{
+                const [u,v]=iso(x,y,z)
+                const point=ctx.getTransform().transformPoint({x:u,y:v})
+                return ctx.getImageData(point.x-3,point.y-3,6,6).data
+            }
+            for(const id of [1,2,3,7,9]) for(const level of [1,2]) {
+                const p=plantAt(s,id),site=siteFor(p)
+                s.month=releaseMonth(level===1?1976:2025,11)
+                p.level=level
+                p.earnings=level===1?0:plantCapital(p)/10
+                showSite(id)
+                render(s)
+                const pair=visitingHands.filter(h=>h.p===p)
+                if(pair.length!==2) throw Error('Missing gate contacts at '+site.name)
+                focusMap(...iso(pair[0].x,pair[0].y,.7),level===1?1.1:2.1,false)
+                render(s)
+                const {a,b,vx,garden:[u,v]}=forecourt(id)
+                const spots=pair.flatMap(({x,y})=>{
+                    if(Math.abs(x-a)<(vx?2.1:1.05)&&Math.abs(y-b)<(vx?1.05:2.1)||
+                       Math.abs(x-u)<1&&Math.abs(y-v)<1) throw Error('Occupied pavement at '+site.name)
+                    return [1.16,.72,.16].map(z=>({x,y,z,body:sample(x,y,z)}))
+                })
+                try {
+                    gateHands=()=>{}
+                    render(s)
+                } finally { gateHands=draw }
+                for(const {x,y,z,body} of spots) {
+                    const empty=sample(x,y,z)
+                    if(!body.some((n,i)=>Math.abs(n-empty[i])>20))
+                        throw Error('Hidden contact at '+[site.name,level,x,y,z])
+                }
+            }
+        }""")
+
         # Render the same stacks at three build stages. The last stage must taper and fit its cache.
         js("""()=>{
             const original=ctx,canvas=document.createElement('canvas')

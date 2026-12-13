@@ -406,7 +406,7 @@ function plantGate(s,p,sky,enqueue) {
     tile(left,back,.01,w,d,'#928c80','#fff3bd',3)
     const stopX=vx?left+.13:left,stopY=vy<0?back+d-.23:back+.13
     tile(stopX,stopY,.02,vx?.1:w,vx?d-.26:.1,'#edb131',null)
-    const sx=vx?left+.31:a-vy*1.13
+    const sx=vx?left+(p.id===3?.92:.31):a-vy*1.13
     const sy=vx?back+.2:vy>0&&rank>=3&&p.id!==2?back+.22:b+vy*1.28
     enqueue(sx+sy,()=>at(sx,sy,0,parkingSign))
     if(s.network.meeting?.from!==p.id||s.network.meeting.queued) {
@@ -555,7 +555,7 @@ function drawRegion(s,enqueue,sky) {
         if(inDistrictView(x+2.6,y+2,300)) enqueue(x+y+5,()=>drawShipyard(s,p,x,y))
       } else {
         worksGround(x,y,p.id,sky.season,enqueue,p.level)
-        if(inDistrictView(x+5,y+4,430)) enqueue(x+y+13,()=>drawWorkshop(s,p,x,y))
+        if(inDistrictView(x+5,y+4,430)) enqueue(x+y+worksPlan(sites[p.id]).front,()=>drawWorkshop(s,p,x,y))
       }
       plantGate(s,p,sky,enqueue)
       continue
@@ -563,7 +563,7 @@ function drawRegion(s,enqueue,sky) {
     if(!inDistrictView(x+5,y+6,580)) continue
     const [gateX,gateY]=sites[p.id].gate
     const plan=worksPlan(sites[p.id])
-    const frontage=y+plan.y+plan.d
+    const frontage=y+plan.front
     worksPad(p.id,x-.3,y-.3,0,p.id===3?16.3-x:plan.w+.6,p.id===3?30.35-y:15.3-y)
     if(p.id!==3) tile(x+plan.w+.3,frontage-.3,0,gateX+5.3-x-plan.w-.3,15.3-frontage,'#d7c8aa','#a59074',2)
     if(p.id===3) tile(x+6,gateY-1,.01,16-x-6,2,'#8a8b8c','#fff0bd',2)
@@ -1006,7 +1006,7 @@ function productOnBench(s,site,progress,t,busy,visible) {
 function drawWorkshop(s,p,x,y) {
   const site=siteFor(p)
   const plan=worksPlan(site)
-  if(!canSeeWorks(s,p)) return closedHall(s,p,x,y,10,8,true)
+  if(!canSeeWorks(s,p)) return closedHall(s,p,x,y,plan.w,plan.front,true)
   const staged=stagedWorkshop(p)
   const progress=staged?p.shop?.assembly||0:p.work
   const visible=staged?progress>0:p.started
@@ -1152,7 +1152,7 @@ function drawIndustrialLots(s,enqueue,sky) {
     }
     const depth=x+y+13
     if(p) {
-      enqueue(depth,()=>drawWorkshop(s,p,x,y))
+      enqueue(x+y+worksPlan(site).front,()=>drawWorkshop(s,p,x,y))
       plantGate(s,p,sky,enqueue)
     } else if(plan) {
       enqueue(depth,()=>drawConstruction(s,{...plan,site,id:lot.id,progress},x,y))
