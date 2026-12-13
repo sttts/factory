@@ -407,7 +407,7 @@ function labMachinesPanel(s,win={}) {
   })
   const rows=rankedMachines(s,filter,list)
   const best=rows[0]?.q
-  const lead=best?.status==='ready'&&best.gain>0?best:null
+  const lead=best?.status==='ready'&&best.gain>0&&best.score>0?best:null
   const note=fresh&&filter==='fresh'?machineAdvice(s,offer,fresh):''
   return note+'<div class="lab-filters">'+filters.join('')+'</div>'+
     (rows.length?rows.map(({o,q})=>labMachineRow(s,o,q,q===lead)).join(''):paragraph('Keine Treffer'))+
@@ -421,8 +421,8 @@ function labMachineRow(s,o,q,first) {
   const actions=button('Maschine zeigen','labLocate:'+q.key)
   const price=q.next&&q.status!=='working'?mark(q.price)+' · '+retrofitTime(q):''
   const next=retrofitTerms(q)+(price?'<small>'+price+'</small>':'')
-  const gain=q.next&&q.status!=='working'?'<small>'+retrofitBenefit(q)+' · Versand pro Monat · geschätzt · '+
-    (q.gain>0?'+':'')+(Math.round(q.gain*10)/10).toLocaleString('de-DE')+'</small>':''
+  const gain=q.next&&q.status!=='working'?'<small>'+retrofitBenefit(q)+' · Versand pro Monat · '+
+    retrofitDelivery(q,true)+'</small>':''
   const why=first?'<b class="lab-priority">★ Beste Aussicht auf mehr Versand nach Kosten</b>':''
   return '<article class="lab-machine" data-key="'+q.key+'">'+why+
     button('<canvas aria-hidden="true"></canvas><span><small>'+works+' · '+line+'</small>'+header+'</span>','inspectRetrofit:'+q.key)+

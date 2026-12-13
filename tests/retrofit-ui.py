@@ -221,6 +221,7 @@ def play(engine):
         # Automatic public releases use the very same indicators. Restoring a save never replays their glint.
         for reduced in (False, True):
             page.emulate_media(reduced_motion='reduce' if reduced else 'no-preference')
+            page.wait_for_function('reduced => reducedPayments.matches === reduced', arg=reduced)
             reset()
             assert js("""reduced=>{
                 const s=state

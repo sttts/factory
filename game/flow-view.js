@@ -135,7 +135,7 @@ function retrofitBadge(s,o,hit,inspect) {
   }
 
   // A new design lights up once. Cash fluctuations cannot change the blue marker or replay the bounce.
-  const quiet=problemReducedMotion()||reducedPayments.matches||reduceEffects
+  const quiet=problemReducedMotion()||reducedPayments.matches
   const now=performance.now()
   if(eligible&&light.research&&light.frame===retrofitFrame-1&&!quiet) light.until=now+800
   light.research=research

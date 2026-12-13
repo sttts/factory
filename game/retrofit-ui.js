@@ -30,8 +30,11 @@ function retrofitNotice(s,q) {
 function retrofitTime(q) {
   return 'Stillstand · '+q.seconds+' s · 1×'
 }
-function retrofitDelivery(q) {
-  return retrofitUnits(q.before)+' → '+retrofitUnits(q.after)
+function retrofitDelivery(q,compact=false) {
+  if(!q.before&&!q.after&&q.nextBottleneck) return 'Engpass · '+q.nextBottleneck
+  const cause=!q.gain&&q.nextBottleneck?' · '+q.nextBottleneck:''
+  const change=compact&&q.gain?'+'+retrofitUnits(q.gain):retrofitUnits(q.before)+' → '+retrofitUnits(q.after)
+  return 'geschätzt · '+change+cause
 }
 function retrofitTip(s,q) {
   const lines=[retrofitHeading(q),tr(retrofitTerms(q))]
@@ -56,7 +59,7 @@ function retrofitOffer(s,q,win) {
     if(issue) detail+='<small class="retrofit-issue">'+issue+'</small>'
     if(ready) {
       action=button('Upgrade · '+mark(q.price),'orderRetrofit:'+q.token)
-      detail+='<small>Versand pro Monat · geschätzt · '+retrofitDelivery(q)+'</small>'
+      detail+='<small>Versand pro Monat · '+retrofitDelivery(q)+'</small>'
       const reserve=retrofitReserve(s,q)
       if(reserve<0) detail+='<small class="retrofit-issue">Tiefstand bis Zahlung · '+unitMark(reserve)+'</small>'
     } else if(q.status==='funds') {
@@ -80,7 +83,7 @@ function retrofitComparison(s,o,q) {
   let rows=row('Maschinentakt',compare(percent(q.rate),percent(q.nextRate)))
   if(q.wear!=null&&o.type!=='bench') rows+=row('Verschleiß je Stück',compare(percent(q.wear),percent(q.nextWear)))
   if(q.status!=='max'&&q.status!=='working'&&q.before!=null&&q.after!=null) {
-    if(q.status!=='ready') rows+=row('Versand pro Monat · geschätzt',retrofitDelivery(q))
+    if(q.status!=='ready') rows+=row('Versand pro Monat',retrofitDelivery(q))
     if(q.gain>0&&q.payback>0) rows+=row('Amortisation · geschätzt',Math.ceil(q.payback)+' Mon.')
     if(q.nextBottleneck) rows+=row('Nächster Engpass',q.nextBottleneck)
     if(q.pairPrice>0) rows+=row('Beide Maschinen · '+mark(q.pairPrice),'+'+retrofitUnits(q.pairGain)+' · Stück pro Monat')
