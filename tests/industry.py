@@ -79,9 +79,12 @@ def play(engine):
         # Reach the dock through the toolbar, build at the fixed harbour and pollute the river.
         reset()
         js("state.skills.push(14)")
-        page.locator('[data-tool=safe]').click()
-        page.locator('[data-choice=water]').click()
+        page.locator('#planToggle').click()
+        page.locator('[data-category=utilities]').click()
+        page.locator('[data-prerequisite=water]').click()
         click('buildDock')
+        assert js("!state.water.dock && worksite().water.dock && floorPlan.result.cost===dockCost")
+        page.locator('[data-edit=order]').click()
         assert js("state.water.dock")
         js("for(let i=0;i<3;i++){recordWaste(state,14,18);waterMonth(state)};render(state);updateUI(true)")
         assert js("hits.some(h=>h.summary==='Giftiges Wasser')&&hits.some(h=>h.summary==='Fischsterben')")
@@ -94,6 +97,8 @@ def play(engine):
             return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
         }""")
         page.mouse.click(*pos)
+        assert js("count(worksite(),'treatment')===1 && !count(state,'treatment')")
+        page.locator('[data-edit=order]').click()
         assert js("count(state,'treatment')===1")
         page.keyboard.press('Escape')
 
@@ -107,6 +112,8 @@ def play(engine):
         page.locator('#win-patents .title [data-action="close"]').click()
         click('panel:rail')
         click('railBuild')
+        assert js("!state.rail && worksite().rail && floorPlan.result.cost===railCost")
+        page.locator('[data-edit=order]').click()
         click('railOrder')
         js("advanceRail(state,19);render(state);updateUI(true)")
         assert js("state.stock[0]===24&&railInbound(state,0)===24")

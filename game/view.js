@@ -453,7 +453,6 @@ function drawFactory(s) {
   endVisuals()
   if(onsite) {
     installedPipes(s)
-    if(building&&project) drawProject(s)
     incidents(s)
   }
   paintWeather(s,sky)
@@ -461,7 +460,7 @@ function drawFactory(s) {
   if(fire&&sky.night&&fire.heat>0) warmLight(fire.x,fire.y,fire.z+.82,104,sky.night*fire.heat*.86)
   if(briefingFocus) return
   if(heat) drawProblemMarks(s,heat)
-  else if(onsite&&!building&&!drawMachineFlow(s)&&!floorPressure(s)) conversation(s)
+  else if(onsite&&!building&&!drawMachineFlow(s)&&visibleLayer()==='Keine'&&!floorPressure(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
   highlightFocus()
@@ -508,10 +507,6 @@ function drawYard(s,enqueue,sky,fire) {
   infrastructure(s)
   floorMarkings(s)
   hallAtmosphere(s,enqueue)
-  if(building&&building!=='door') {
-    drawBuildSites(s)
-    plotPreview(s)
-  }
   if(rescueGear.includes(selected?.type)&&document.getElementById('win-object')&&!building) drawSafetyRange(s,selected.x,selected.y)
   if(document.getElementById('win-worker')) {
     for(const [x,y] of plannedWalk(s,s.workers[personIndex])) {

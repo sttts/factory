@@ -166,7 +166,14 @@ function viewAdvice(s,mode) {
       row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
       group(nextPassage(s)===undefined?'':inspectionButton('Durchgang bauen · '+mark(DOOR_COST),'door',s.money<DOOR_COST),
         link('Pausen regeln','shift'))
-    case 'Abluft': return exhaustAdvice(s)
+    case 'exhaust': case 'Abluft': return exhaustAdvice(s)
+    case 'power': case 'water': case 'drain': {
+      const type={power:'transformer',water:'well',drain:'treatment'}[mode]
+      return paragraph(serviceSummary(s,mode))+
+        paragraph('Strom und Wasser werden für das ganze Werk berechnet. Die Markierungen zeigen Anlagen und Verbraucher.')+
+        group(button(buildables[type][0]+' · '+mark(buildables[type][1]),'construct:'+type),
+          mode==='power'?link('Finanzen','account'):link('Hafen & Umwelt','water'))
+    }
     case 'Hitze': return climateReport(s,true)+
       paragraph('Hohe Drehzahl und Abgase heizen die Halle auf. Angeschlossene Absaugungen kühlen sie.')+
       group(hotMachines(s).length?inspectionButton('Alle auf Normaltempo','slow'):'',
@@ -174,7 +181,8 @@ function viewAdvice(s,mode) {
   }
 }
 function suggestedView(s) {
-  const modes={'Gewerbeaufsicht':'Gefahren','Qualitätsaudit':'Wartung','Umweltamt':'Abluft'}
+  const modes={'Gewerbeaufsicht':'Gefahren','Qualitätsaudit':'Wartung','Umweltamt':'Abluft',
+    'Wasserbehörde':s.water.last.dirt>waterLimits(year(s)).dirt?'drain':'water'}
   const faults=problems(s)
   const urgent=s.checks.find(c=>modes[c.authority]&&faults[c.authority])
   if(urgent) return modes[urgent.authority]
@@ -186,25 +194,29 @@ function suggestedView(s) {
   return s.presses.some(p=>!p.removed&&p.health<40)?'Wartung':'Verkehr'
 }
 function viewsPanel(s) {
-  const modes=mapModes.map(mode=>'<button data-map="'+mode+'" data-action="overlay:'+mode+'" aria-pressed="'+(overlay===mode)+'">'+
-    (mode==='Keine'?'Übersicht':mode)+'</button>')
+  const modes=mapModes.map(mode=>'<button data-action="overlay:'+mode+'" aria-pressed="'+layerEnabled(mode,overlay)+'">'+layerName(mode)+'</button>')
   const top='<div class="map-modes">'+modes.join('')+'</div>'
   const main=overlay==='Keine'
-  const mode=main?suggestedView(s):overlay
+  const mode=reportMode(s)
   return top+(main?paragraph('Wähle eine Ansicht. Die Karte markiert die Stellen, an denen du eingreifen kannst.'):'')+
-    '<section class="finding"><div class="finding-head"><strong>'+(main?'Empfehlung · ':'')+mode+'</strong>'+
+    '<section class="finding"><div class="finding-head"><strong>'+(main?'Empfehlung · ':'')+layerName(mode)+'</strong>'+
       inspectionButton('Auf der Karte zeigen','show')+'</div>'+
     viewAdvice(s,mode)+'</section>'+group(link('Arbeitsschutz','safety'),link('Materialfluss & Engpässe','production'),link('Hafen & Umwelt','water'),link('Prüfbericht','audit'))
 }
+function reportMode(s) {
+  if(!overlay.includes('+')&&overlay!=='Keine') return overlay
+  const priority=suggestedView(s)
+  return overlay==='Keine'||layerEnabled(priority,overlay)?priority:overlay.split('+')[0]
+}
 
 function focusInspection(s,mode,keepPanel=false) {
-  activeGroup=''
-  building=false
   overlay=mode
   following=null
   const peak=mode==='Hitze'||mode==='Abluft'?airPeak(s,mode==='Hitze'?1:0).point:null
-  const source=mode==='Abluft'&&uncovered(s)[0]
-  const at=mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[s.presses[0].x+1,s.presses[0].y+1,.9]:
+  const source=(mode==='Abluft'||mode==='exhaust')&&liveExhaust(s).leaks[0]
+  const station=utilityModes.includes(mode)&&s.objects.find(o=>sourceLayer(o.type)===mode)
+  const at=mode==='drain'?riverOutlet:station&&!source?equipmentPoint(station):
+    mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[s.presses[0].x+1,s.presses[0].y+1,.9]:
     peak||(source?[source.x+1,source.y+1,.8]:[6,5,.9])
   const [u,v]=iso(...at)
   const zoom=mode==='Gefahren'?1.48:1.14
@@ -215,8 +227,11 @@ function focusInspection(s,mode,keepPanel=false) {
 // Choosing a remedy acknowledges the deadline but never removes the actual finding.
 function inspectionAction(s,command,arg,win) {
   if(command==='overlay'&&mapModes.includes(arg)) {
-    focusInspection(s,arg,true)
-    if(win.dataset.kind==='worker') openPanel('overlays')
+    if(win.dataset.kind!=='overlays') {
+      overlay=arg
+      openPanel('overlays')
+      focusInspection(s,arg,true)
+    } else overlay=arg===overlay?'Keine':arg
     return true
   }
   if(command!=='inspection') return false
@@ -235,31 +250,32 @@ function inspectionAction(s,command,arg,win) {
       return true
     }
     if(!['accept','fence','area','service0','service1','fan','treatment','well'].includes(arg)) return true
-    if(acceptInspection(s)) win.remove()
+    if(acceptInspection(s)) closeDecision()
   }
   if(arg==='accept') return true
   if(arg==='trace'||arg==='heat') {
     const source=arg==='heat'?climateSources(s,true).find(o=>o.fast)?.p:null
     inspectExhaust(s,source)
   } else if(arg==='show') {
-    focusInspection(s,overlay==='Keine'?suggestedView(s):overlay,true)
+    focusInspection(s,reportMode(s),true)
   } else if(arg==='fence') {
-    buildRow(s,plan.cells)
-    focusInspection(s,'Gefahren',win.isConnected)
-    announce(s,'Die Staplerspur ist gesichert.')
+    const {x,y}=plan.cells[0]
+    proposeWork({kind:'add',cells:plan.cells},[x+.5,y+.5,.4])
   } else if(arg==='area'||['fan','duct','stack','treatment'].includes(arg)) {
     const type=arg==='area'?'fence':arg
-    focusInspection(s,type==='fence'?'Gefahren':type==='treatment'?'Keine':'Abluft')
-    s.rot=0
     beginConstruction(type)
-    win.remove()
+    if(building===type) {
+      worksite().rot=0
+      if(type==='fence') focusMap(...iso(7.5,10,.5),1.48,false)
+      else if(type==='fan') focusMap(...iso(...equipmentPoint(uncovered(s)[0]||s.presses[0])),1.14,false)
+    }
   } else if(arg==='water'||arg==='tax') {
     openPanel(arg)
     if(arg==='water') focusHarbor($('#win-water'))
   } else if(arg==='well') s.water.well=false
   else if(arg==='door') {
-    buildDoor(s,nextPassage(s))
-    focusInspection(s,'Verkehr',true)
+    const y=nextPassage(s)
+    if(y!==undefined) proposeWork({kind:'door',y},[5.5,y+.5,.4])
   } else if(arg==='slow') {
     for(const p of hotMachines(s)) p.speed=1
   } else if(arg==='service0'||arg==='service1') {

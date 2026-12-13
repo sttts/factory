@@ -17,6 +17,11 @@ function openDeal(item) {
   }
   if(panel==='product') return showOffer()
   if(panel==='land') return showLot(id)
+  if(panel==='fleet'&&key.startsWith('trip:')) {
+    const trip=state.network.trips.find(t=>key==='trip:'+t.from+':'+t.to)
+    if(trip) openFreight(trip,routeKey(trip))
+    return
+  }
   if(panel==='plant'&&key.startsWith('rival:')&&boycottAt(state,plantAt(state,id))) return showBoycott(id)
   if(panel==='plant') return visitSite(id)
   if(panel==='object') {
@@ -389,6 +394,7 @@ function installSuppliers() {
       if(+btn.value<=affordableBlanks(state,id)) orderMaterials(state,+btn.value,id)
     } else {
       closeDealMenu()
+      if(action==='fleet') return openSupply(btn.closest('#inbound')?state.purchase?.product??id:id)
       if(action==='market') marketIndex=id
       openPanel(action)
     }
@@ -417,6 +423,7 @@ function refreshSuppliers(s) {
     setLabel(btn.querySelector('span'),btn.disabled?tr('pleite'):tr(unitMark(offer(s,id,k))))
     setLabel(btn.querySelector('b'),btn.disabled?'—':dealClock(motionSeconds(deliveryDays(k,dock))))
   }
+  setLabel(supplierMenu.querySelector('[data-supply=fleet]'),tr('Transport'))
   setLabel(supplierMenu.querySelector('[data-supply=market]'),tr('Markt'))
   setLabel(supplierMenu.querySelector('.order-links [data-supply=storage]'),tr('Lager'))
 
@@ -429,7 +436,7 @@ function refreshSuppliers(s) {
     const status=waiting?tr('Anlieferung prüfen'):tr('Unterwegs')+' · '+dealClock(motionSeconds(p.arrives-s.time))
     if(!inbound.firstElementChild) inbound.innerHTML='<button data-supply="crew"></button>'
     setLabel(inbound.firstElementChild,name+' · '+p.qty+' × '+tr(products[p.product].material)+' · '+status)
-    inbound.firstElementChild.dataset.supply=waiting?'crew':'storage'
+    inbound.firstElementChild.dataset.supply=waiting?'crew':'fleet'
     return
   }
   const limit=affordableBlanks(s,id),qty=purchaseLots(limit)

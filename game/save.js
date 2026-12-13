@@ -4,7 +4,17 @@
 const saveVersion=4
 const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
-const mapModes=['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze']
+
+// Preserve the original single-layer IDs. Abluft measured the air in the hall, exhaust traces the pipe.
+const airFilters=['Hitze','Abluft','Gefahren']
+const utilityModes=['power','water','drain','exhaust']
+const mapModes=['Keine','Verkehr','Wartung',...airFilters,...utilityModes]
+function validLayer(mode) {
+  if(mapModes.includes(mode)) return true
+  if(typeof mode!=='string'||!mode||mode.length>airFilters.join('+').length) return false
+  const filters=mode.split('+')
+  return airFilters.filter(id=>filters.includes(id)).join('+')===mode
+}
 
 // Names are plain text. Keep punctuation like O'Neill and Müller & Söhne intact.
 const nameLimits={directorName:36,companyName:48}
@@ -20,6 +30,7 @@ function validateIdentity(identity,fail) {
 function serialize(s,session) {
   // Original fixtures were implicit in the first two editions.
   const snapshot={...s,doors:Array.from(s.doors)}
+  recordEarlierFirsts(snapshot)
   if(JSON.stringify(s.fittings)===JSON.stringify(originalFurniture(s.eastGate))) delete snapshot.fittings
   return JSON.stringify({format:'factory',version:saveVersion,state:snapshot,session})
 }
@@ -110,7 +121,7 @@ function decodeSave(text) {
 
   const session=data.session
   if(session!==undefined) {
-    if(!session||![0,1,2,4].includes(session.speed)||!mapModes.includes(session.overlay)||
+    if(!session||![0,1,2,4].includes(session.speed)||!validLayer(session.overlay)||
        session.playMode!==undefined&&!playModes.includes(session.playMode)||
        ![session.u,session.v,session.zoom].every(Number.isFinite)||session.zoom<.32||session.zoom>3.2||
        Math.max(Math.abs(session.u),Math.abs(session.v))>10000) fail()
@@ -411,7 +422,11 @@ function validateDistrict(s,fail) {
       if(!natural(t.from)||!natural(t.to)||!siteOwned(s,t.from)||!siteOwned(s,t.to)||t.from===t.to||seen.has(pair)||
          !natural(t.material)||!products[t.material]||!natural(t.type)||!vehicles[t.type]) fail()
       seen.add(pair)
-      if(list===n.trips) {
+      if(list===n.routes) {
+        if(!validService(t)||t.next!==undefined&&(!natural(t.next)||t.next>s.month+(t.interval||1))||
+           t.missed!==undefined&&!Object.hasOwn(missedTrips,t.missed)) fail()
+      } else {
+        if(t.fee!==undefined&&(!natural(t.fee)||t.fee>vehicles[t.type].cost)) fail()
         if(t.departure!==undefined&&!natural(t.departure)) fail()
         const path=t.returning?itinerary(t.to,t.from):itinerary(t.from,t.to)
         if(t.cost!==undefined&&(!Number.isFinite(t.cost)||t.cost<0)) fail()

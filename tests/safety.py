@@ -18,10 +18,11 @@ def check(engine):
         js = page.evaluate
         js("setSpeed(0);setHints('off');tick(state);updateUI(true)")
         page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
-        page.locator('[data-tool=safe]').click()
-        assert page.locator('#toolcard [data-choice=kit]').count()
-        assert not page.locator('#toolcard [data-choice=aed]').count()
-        page.locator('[data-choice=safety]').click()
+        page.locator('#planToggle').click()
+        page.locator('[data-category=safe]').click()
+        assert page.locator('#catalogue [data-plan=kit]').count()
+        assert not page.locator('#catalogue [data-plan=aed]').count()
+        page.locator('[data-prerequisite=safety]').click()
         panel = page.locator('#win-safety')
 
         # One course runs at a time. Paying for the watch must be a separate decision.
@@ -67,6 +68,9 @@ def check(engine):
         }""")
         panel.locator('[data-action=repair]').click()
         panel.locator('[data-action=close]').click()
+        assert js("!!floorPlan && !floorPlan.visit")
+        page.keyboard.press('Escape')
+        assert js("!floorPlan")
 
         # Follow a real incident from the notification, then release the floor before the ambulance leaves.
         js("disaster(state,'Verbrennung');updateUI(true)")

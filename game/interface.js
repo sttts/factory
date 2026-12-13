@@ -162,7 +162,7 @@ function checkpointMonth() {
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
-  const busy=!speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||building||activeGroup||toolView||drag||panels.childElementCount||keys.size
+  const busy=!speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||building||toolView||drag||panels.childElementCount||keys.size
   bookmarkPaper(n.month)
   // A new invention can wait in the paper while the first customer is waiting at the gate.
   const opening=!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product
@@ -198,17 +198,10 @@ function createPanel(id) {
 }
 
 function openPanel(id,subject) {
-  if(floorPlan) return
+  if(floorPlan&&!floorPlan.visit) return
   if(id==='clock') return showGames()
   if(['district','land','constraints'].includes(id)&&toolView?.key!==id) return openTool(id)
   if(state.lost&&!['lost','welcome'].includes(id)) return
-  // Return the desktop to normal even when placing a machine ended build mode before this call.
-  if(building||activeGroup||!$('#buildActions').hidden) {
-    activeGroup=''
-    building=false
-    project=null
-    updateTools()
-  }
   if(id==='worker') {
     personReply=null
     personSerial=state.workers[personIndex]?.serial
@@ -274,7 +267,7 @@ function act(win,action) {
   }
   if(['close','back','closeAll'].includes(command)) {
     if(win.parentElement!==panels||id==='lost') return
-    if(toolView&&(id===toolView.key||command==='closeAll')) leaveTool()
+    if(toolView&&!floorPlan&&(id===toolView.key||command==='closeAll')) leaveTool()
     else if(command==='closeAll') panels.replaceChildren()
     else win.remove()
     return updateUI(true)
@@ -302,12 +295,9 @@ function act(win,action) {
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='traceAir') return inspectExhaust(s,win.objectTarget||inspectedMachine(s,win))
   if(command==='ductQuote') return planDucts(s,win)
-  if(command==='blueprint') {
-    if(!arg) return startPlanner()
-
-    // Return to the conversation when the player leaves the plan, without placing or buying anything.
-    openTool('plan')
-    if(floorPlan) beginConstruction(arg)
+  if(command==='blueprint'||command==='construct') {
+    if(arg) beginConstruction(arg)
+    else startPlanner()
     return updateUI(true)
   }
   if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)
@@ -330,7 +320,11 @@ function act(win,action) {
     case 'wealthPick': case 'wealthShow': case 'wealthReturn': wealthAction(s,win,command,arg); break
     case 'service': service(state,p); break
     case 'panel': openPanel(arg); break
-    case 'tradePress': tradePress(s,p); if(id.startsWith('trade'))win.remove(); break
+    case 'tradePress':
+      if(!id.startsWith('trade')) return proposeWork({kind:'replace',i:s.presses.indexOf(p)},equipmentPoint(p))
+      if(!p.removed) tradePress(s,p)
+      if(p.removed) win.remove()
+      break
     case 'threshold':case 'care': {
       const drive=id==='object'?s.lines.find(l=>l.id===selected.lineId):p
       if(!drive) break
@@ -522,11 +516,6 @@ function act(win,action) {
     case 'askApplicant': askApplicant(s,n,action.split(':')[2]); break
     case 'repair': respondToIncident(s); break
     case 'unlock': readTechnology(n);break
-    case 'construct':
-      if(['catalog','component','water','parts'].includes(id)&&!inDistrictView(6,5,0)) showSite(0)
-      beginConstruction(arg)
-      win.remove()
-      break
     case 'sellPlot': sellPlot(s,n); break
     case 'reviewSale': win.saleTarget=selected;break
     case 'cancelSale': delete win.saleTarget;break
@@ -622,8 +611,7 @@ panels.addEventListener('pointerdown',inspectFlow)
 // Ignore passing workers and street traffic while picking a machine in construction mode.
 function mapHit(u,v) {
   const hit=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h&&
-    (!h.contains||h.contains(u,v))&&(activeGroup||!h.bench||!underBench(h.bench,u,v))&&
-    (!activeGroup||paletteObject(state,h.id)))
+    (!h.contains||h.contains(u,v))&&(!h.bench||!underBench(h.bench,u,v)))
   if(!hit?.citizen) return hit
 
   // Keep the heart of a working lorry selectable as a rider passes in front.
@@ -646,6 +634,8 @@ function updateUI(force=false) {
   if(locked) closeDealMenu()
   if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=locked
   if(floorPlan) {
+    if(floorPlan.visit) updatePlanVisit()
+    if(pendingInspection(state)&&!decisionDesk.open) updateDecision(state)
     tip.hidden=true
     updateTools()
     updateNotices(state)
@@ -655,7 +645,6 @@ function updateUI(force=false) {
   if (state.lost && !document.getElementById('win-lost')) {
     setSpeed(0)
     building=false
-    activeGroup=''
     panels.replaceChildren()
     openPanel('lost')
     saveLocal('resume')
@@ -906,7 +895,12 @@ function scrollMap(dt) {
   if(following) {
     const pos=tripPose(following)
     const [u,v]=iso(pos.x,pos.y)
-    focusMap(u,v-80,camera.zoom)
+    const win=$('#win-fleet')
+    if(win&&!win.classList.contains('stowed')) {
+      const vehicle=following
+      focusLocation(win,u,v-80,camera.zoom)
+      following=vehicle
+    } else focusMap(u,v-80,camera.zoom)
     return
   }
   if(!x&&!y) return
@@ -935,11 +929,16 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
+  if(!decisionDesk.open&&layerKeys(e)) return
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
   if(e.code==='Space'&&e.target.closest('[data-rating],[data-action=fileBack]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
+  if(floorPlan?.visit) {
+    if(e.key==='Escape'&&!e.repeat) act(panels.lastElementChild,'close')
+    return
+  }
   if(building&&(e.code==='Space'||e.key.toLowerCase()==='r')&&!e.metaKey&&!e.ctrlKey) {
     e.preventDefault()
     if(!e.repeat) turnPiece()
@@ -952,9 +951,7 @@ window.addEventListener('keydown',e=>{
   }
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
   if(e.key==='Escape'&&!e.repeat) {
-    if(building) {building=false;project=null;updateUI(true)}
-    else if(activeGroup) {leaveTool();updateUI(true)}
-    else if(panels.lastElementChild) act(panels.lastElementChild,panels.lastElementChild.fileView?'fileBack':'close')
+    if(panels.lastElementChild) act(panels.lastElementChild,panels.lastElementChild.fileView?'fileBack':'close')
   }
 })
 window.addEventListener('resize',fit)

@@ -8,10 +8,8 @@
   .speeds button { min-width:34px; height:100%; padding:0 3px }
   .zoom { bottom:7px; left:6px; z-index:2 }
   .zoom button { width:44px; height:44px; font-size:24px; padding:0 }
-  #tools button,#toolcard button[data-choice] { min-height:42px }
-  #tools,#toolcard { overscroll-behavior:contain }
-  #toolcard { max-width:calc(100% - 65px); padding-bottom:7px }
-  #toolcard .title { position:sticky; top:0; z-index:1 }
+  #tools button { min-height:42px }
+  #tools,#catalogue { overscroll-behavior:contain }
   .title :is(button,select) { min-width:38px; min-height:36px }
   .title { min-height:44px; line-height:18px }
   .window .content { overscroll-behavior:contain; overflow-wrap:anywhere; padding:8px 10px }
@@ -47,7 +45,6 @@
   #tools button { height:44px }
   #tools button span { display:none }
   #tools button svg { width:34px; max-height:92% }
-  #toolcard { left:58px }
 }
 @media (max-width:650px) {
   header { grid-template-columns:repeat(12,minmax(0,1fr)); grid-template-rows:44px 40px; height:84px }

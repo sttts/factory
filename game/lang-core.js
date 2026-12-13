@@ -4,6 +4,7 @@
 registerLocale(`
 Automatische Sprachwahl|Browser language|Langue du navigateur|Lingua del browser|Idioma del navegador|ブラウザーの言語|浏览器语言
 Sprache|Language|Langue|Lingua|Idioma|言語|语言
+Umgebung|Surroundings|Environs|Dintorni|Entorno|周辺|周边
 Bauen|Build|Construire|Costruisci|Construir|建設|建造
 Belegschaft|Staff|Personnel|Personale|Personal|従業員|员工
 Auftrag|Order|Commande|Ordine|Pedido|受注|订单

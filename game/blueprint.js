@@ -207,6 +207,11 @@ function drawBlueprint(s) {
   for(const [x,y,w,d] of [[-6,-1,22,16],...s.parcels.map(i=>plots[i])]) tile(x,y,.01,w,d,null,'#fcdb77',3)
   for(const [x,y] of [home,deliveryPoint(s),[9,9],officeExit(s)]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
   if(building==='plot') plotPreview(s)
+  else if(building&&!target) drawBuildSites(s)
+  if(building==='fence') {
+    tile(4,10,.05,8,1,'#ffb12270','#ff5811',3)
+    for(const row of [9,11]) tile(4,row,.06,8,1,'#45e88e38','#1a9968',2)
+  }
   if(building==='door') for(const y of doors) if(fixedWall(s,5,y)) tile(5,y,.04,1,1,'#96edb9','#137558',2)
   for(const [x,y,w,d] of [[2,10,2,4],[13,3,2,4]]) {
     tile(x,y,.04,w,d,'#081d33a6','#9dc6cb',1.25)
@@ -214,6 +219,7 @@ function drawBlueprint(s) {
       line([...iso(x+Math.max(0,i-d),y+Math.min(i,d)),...iso(x+Math.min(i,w),y+Math.max(0,i-w))],'#bfebee36',2)
     }
   }
+  if(visibleLayer()!=='Keine') floorMarkings(s)
   for(const {before:o} of [...q.sales,...q.moves]) {
     tile(o.x,o.y,.04,o.w||2,o.d||2,'#ee765fa8','#aa3428',2)
     ctx.setLineDash([6,4])
@@ -222,7 +228,7 @@ function drawBlueprint(s) {
   }
   for(const o of floorPlan.parts) {
     const hot=hover===o||selection===o||target===o
-    const ghost=q.added.includes(o)||q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
+    const ghost=q.replacements.some(i=>s.presses[i]===o)||q.added.includes(o)||q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
     blueprintPiece(o,hot,ghost)
   }
   const area=stockArea(s)
@@ -233,8 +239,9 @@ function drawBlueprint(s) {
       for(const [x,y] of [drop,access]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
     }
   }
+  if(!building&&toolView) drawToolPreview(s,toolView)
   installedPipes(s)
-  serviceLines(s)
+  if(visibleLayer()==='flow') materialRoutes(s)
   for(const o of new Set([selection,hover,target])) if(o) {
     const remove=floorPlan.mode==='remove',selected=o===selection||o===target
     wireBox(o,remove?'#ff855f':selected?'#ffe276':'#b0faff',true)

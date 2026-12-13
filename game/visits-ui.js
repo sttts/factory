@@ -34,7 +34,7 @@ function updateVisitDesk(s,tour) {
   }
 
   // A meeting can still request a decision without taking the map away from the active tool.
-  if(building||activeGroup||toolView) return
+  if(building||toolView) return
   if(trip.stage!=='meeting'||following===trip) {
     following=trip
     camera.zoom=1.48

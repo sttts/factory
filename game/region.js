@@ -115,18 +115,24 @@ function toolHighlights(shade,s,mode) {
   } else if(mode==='Wartung') {
     highlight(/^(press|table)/,toolGroups.machines)
   } else if(mode==='Verkehr') {
-    highlight(/^(cart|door|order)/,toolGroups.ways)
+    highlight(/^(cart|door|order|fleet)/,toolGroups.ways)
+    area(4,9,10,5)
+    area(-32,14.7,148,4)
     for(const [x,y] of cartTrail) area(x,y)
     for(const y of s.doors) area(4,y,3,1)
-    for(const w of s.workers) if(w.agent?.wait) area(w.agent.x,w.agent.y)
+    area(0,0,13,10)
   } else if(mode==='cargo') {
     highlight(/^(storage|cart|order|table)/,toolGroups.cargo)
     for(const [x,y] of queueMap(s).queues[paceSetter(s)].sites||[]) area(x,y)
   } else if(mode==='Gefahren') {
     area(4,9,8,3)
     highlight(/^order$/,toolGroups.safe)
+  } else if(utilityModes.includes(mode)) {
+    highlight(/^(press|water)/,[...toolGroups.machines,'transformer','gen','fan','stack','duct','well','treatment','filter'])
+    if(mode==='drain') spotlight(shade,...iso(...riverOutlet),90,74)
   } else {
     area(0,0,13,10)
+    if(layerEnabled('Gefahren',mode)) area(4,9,8,3)
     for(const o of s.objects) if(o.type==='hall') area(o.x,o.y)
     highlight(/^press/,['fan','duct','stack','filter',...toolGroups.machines])
   }
@@ -405,7 +411,7 @@ function siteLabel(s,p) {
   const name=tr(site.name+' · '+stake+(rivalStatus(p)||status))
   const model=modelFor(s,site.product)
   const output=siteOutput(site)+(model?' · '+modelLabel(model):'')
-  const selected=toolView?.hover===p.id
+  const selected=toolView?.hover===p.id||toolView?.chosen===p.id
   at(a,b,z,()=>{
     ctx.scale(1/scale,1/scale)
     ctx.textAlign='left'
@@ -1205,7 +1211,7 @@ function drawIndustrialLots(s,enqueue,sky) {
       for(const u of [0,1,2,7,8,9]) enqueue(x+y+u+10,()=>at(x+u,y+9.5,0,()=>fencePanel(1,0)))
       enqueue(depth,()=>drawLotSign(s,lot,x,y,yard))
     }
-    if(toolView?.hover===lot.id) neonPlot(x,y,10,10)
+    if(toolView?.hover===lot.id||toolView?.chosen===lot.id) neonPlot(x,y,10,10)
   }
 }
 
@@ -1251,6 +1257,6 @@ function drawLotSign(s,lot,x,y,yard) {
     })
   })
 
-  // Only an auction sign can open the industrial register from the ordinary map.
-  if(byAuction||toolView?.key==='land') hitBox('lot:'+lot.id,x+5,y+5,-3.3,620,427,lot.town,label+' · '+mark(price))
+  // Outside the two registers only contested lots advertise on the ordinary map.
+  if(byAuction||['land','region'].includes(toolView?.key)) hitBox('lot:'+lot.id,x+5,y+5,-3.3,620,427,lot.town,label+' · '+mark(price))
 }

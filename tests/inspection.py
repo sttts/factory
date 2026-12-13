@@ -26,6 +26,16 @@ def check(engine):
         def click(panel, action):
             panel.locator(f'[data-action="{action}"]').click()
 
+        def confirm_build():
+            page.locator('#planner [data-edit=order]').click()
+            assert js("!floorPlan && state.remodel.until>state.time")
+            js("state.time=state.remodel.until;finishWork(state);updateUI(true)")
+
+        def cancel_exhaust():
+            page.locator('#cancelBuild').click()
+            page.locator('#planner [data-edit=discard]').click()
+            assert js("!floorPlan && !building")
+
         def capture(panel, name):
             if '--capture' in sys.argv:
                 page.mouse.move(10, 10)
@@ -51,6 +61,8 @@ def check(engine):
         assert audit.locator('[data-action="inspection:accept"]').get_attribute('data-intent') == 'accept'
         capture(audit, 'citation')
         click(audit, 'inspection:fence')
+        assert js("protection(worksite())===3 && state.money===3000-2*buildables.fence[1]")
+        confirm_build()
         assert js('protection(state)===3 && state.money===3000-3*buildables.fence[1]')
         assert js('state.checks[0].answered && !pendingInspection(state) && !decisionDesk.open')
 
@@ -94,9 +106,9 @@ def check(engine):
 
         # A mandatory popup must not dismiss a palette or consume its suspended desktop.
         js("state.presses[0].health=18;openTool('machines');audit(state,'Qualitätsaudit');updateUI(true)")
-        assert js("decisionDesk.open && activeGroup==='machines' && !$('#toolcard').hidden")
+        assert js("decisionDesk.open && floorPlan.category==='machines' && !$('#catalogue').hidden")
         click(page.locator('#decisionDesk'), 'inspection:accept')
-        assert js("!decisionDesk.open && activeGroup==='machines' && !$('#toolcard').hidden")
+        assert js("!decisionDesk.open && floorPlan.category==='machines' && !$('#catalogue').hidden")
         page.keyboard.press('Escape')
         assert js("priorDesk.every((w,i)=>w===panels.children[i])")
         js("panels.replaceChildren()")
@@ -104,19 +116,24 @@ def check(engine):
         # The map remains interactive while comparing layers and locating the marked area.
         js("state=startShift(state.identity);state.money=3000;overlay='Keine';updateUI(true)")
         page.locator('[data-tool=overlays]').click()
+        assert not views.is_visible()
+        page.locator('[data-layer=traffic]').click()
+        assert js("overlay==='Verkehr' && !toolView")
+        page.locator('[data-layer-details]').click()
         capture(views, 'map')
-        click(views, 'overlay:Verkehr')
         assert views.locator('[data-intent=filter][aria-pressed=true]').get_attribute('data-action') == 'overlay:Verkehr'
         assert views.locator('[data-action="inspection:show"]').get_attribute('data-intent') == 'view'
         assert views.locator('[data-action="inspection:door"]').get_attribute('data-intent') != 'view'
         click(views, 'inspection:door')
+        assert js("!state.doors.has(6) && worksite().doors.has(6) && state.money===3000")
+        confirm_build()
         assert js("overlay==='Verkehr' && state.doors.has(6) && state.money===3000-DOOR_COST")
         click(views, 'overlay:Wartung')
         click(views, 'inspection:service1')
         assert js("overlay==='Wartung' && state.presses[1].service>0")
         click(views, 'overlay:Gefahren')
         click(views, 'inspection:area')
-        assert js("overlay==='Gefahren' && building==='fence' && state.rot===0") and not views.is_visible()
+        assert js("toolView.layer==='Gefahren' && building==='fence' && worksite().rot===0") and not views.is_visible()
 
         # A manual fix must work directly at the highlighted location.
         points = js("""()=>{
@@ -131,8 +148,11 @@ def check(engine):
         page.mouse.down()
         page.mouse.move(*points[1], steps=5)
         page.mouse.up()
+        assert js("protection(worksite())===3 && !protection(state)")
+        confirm_build()
         assert js("protection(state)===3")
-        js("building=false;state.presses[0].speed=1.6;openPanel('overlays')")
+        assert views.is_visible() and js("overlay==='Gefahren'")
+        js("state.presses[0].speed=1.6;updateUI(true)")
         click(views, 'overlay:Hitze')
         click(views, 'inspection:slow')
         assert js("state.presses[0].speed===1")
@@ -157,7 +177,8 @@ def check(engine):
         assert js("decisionDesk.open && pendingInspection(state).authority==='Umweltamt' && !building")
         click(audit, 'inspection:fan')
         assert js("!pendingInspection(state) && state.checks.length===2 && building==='fan'")
-        js("building=false;openPanel('audit')")
+        cancel_exhaust()
+        js("openPanel('audit')")
         assert audit.locator('.finding.urgent').count() == 2
         assert 'Brunnen aus' in audit.inner_text()
         click(audit, 'inspection:water')
@@ -215,7 +236,8 @@ def check(engine):
         click(views, 'inspection:slow')
         click(views, 'inspection:fan')
         assert js("building==='fan' && state.presses[1].speed===1")
-        js("building=false;project=null;overlay='Keine';updateUI(true)")
+        cancel_exhaust()
+        js("overlay='Keine';updateUI(true)")
 
         # Insufficient funds must never trap the player. Check narrow layouts in every language.
         page.set_viewport_size({'width': 360, 'height': 740})

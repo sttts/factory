@@ -10,7 +10,7 @@ function streetStory(person) {
 }
 
 function streetTarget(person,x,y,z,w,h) {
-  if(building||activeGroup||floorPlan||toolView) return
+  if(building||floorPlan||toolView) return
   hitBox('street',x,y,z,w,h,person.name+' · '+streetMode(person),streetStory(person)[0]).citizen=person
 }
 

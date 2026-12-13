@@ -2,44 +2,124 @@
 
 let floorPlan=null
 function worksite() { return floorPlan?.draft||state }
-function startPlanner(target) {
-  if(floorPlan||state.lost||state.remodel||decisionDesk.open) return
-  if(toolView?.key!=='plan') leaveTool(false)
-  const draft=newRemodel(state)
-
-  // Keep the factory visible above the quote on a portrait phone.
-  floorPlan={...draft,catalogue:camera.width>=800,folded:!target&&camera.width<800&&camera.height>camera.width}
-  following=null
-  panels.replaceChildren()
+function initPlan() {
+  floorPlan={...newRemodel(state),catalogue:true,category:camera.width>=800?'all':null,
+    folded:camera.width<800&&camera.height>camera.width}
   document.body.classList.add('planning')
-  document.querySelector('header').inert=true
   clearPlanTool()
-  if(target) {
-    const {fittings,objects,presses}=worksite()
-    selectMove(target.fixture!==undefined?fittings[target.fixture]:target.type?objects[state.objects.indexOf(target)]:presses[state.presses.indexOf(target)])
+
+  // Leave the machine close-up before remembering the ordinary camera for the return trip.
+  frameMachine(state)
+  toolView.before=cameraPosition()
+  reviewPlan()
+}
+function startPlanner(target) {
+  if(!floorPlan) openTool('plan')
+  if(!target||!preparePlan()) return
+  const {fittings,objects,presses}=worksite()
+  const original=state.objects.indexOf(target)
+  const part=target.fixture!==undefined?fittings[target.fixture]:target.type?objects.find(o=>o.lot===original):presses[state.presses.indexOf(target)]
+  selectMove(part)
+  updateUI(true)
+}
+
+// Opening another category leaves even the unconfirmed connector pins intact.
+function preparePlan() {
+  if(!floorPlan) openTool('plan')
+  if(!floorPlan||floorPlan.confirmExit) return false
+  if(floorPlan.visit) resumePlan(true)
+  if(project?.positions.length) {
+    placementError='Verbindung zuerst abschließen oder abbrechen.'
+    updateUI(true)
+    return false
   }
+  clearPlanTool()
+  floorPlan.catalogue=false
+  floorPlan.folded=false
+  pointer.x=pointer.y=-1
+  return true
+}
+
+// Fixed sites and suggested repairs go into the same undo history as a painted row.
+function planFixed(kind,i) {
+  if(kind==='office') return startPlanner(state.fittings[0])
+  if(!preparePlan()) return
+  if(kind==='plot'&&i!==undefined) {
+    queueChange({kind,i})
+    focusPlan(plotCenter(i),1)
+  } else plannerAction(kind)
+}
+function proposeWork(edit,point) {
+  if(!preparePlan()) return
+  queueChange(edit)
+  focusPlan(point)
+}
+function focusPlan(point,zoom=1.25) {
+  const panel=$('#planner'),room=flowRoom(panel)
+  if(panel.offsetTop<camera.height/3&&camera.width<=760) {
+    room.right=panel.offsetLeft-8
+    room.top=8
+  }
+  focusInRoom(room,...iso(...point),zoom)
+}
+
+// Inspect a prerequisite on the paused desktop. Closing its last window resumes the exact draft.
+function visitFromPlan(id,tech) {
+  floorPlan.visit={before:cameraPosition(),overlay}
+  document.body.classList.add('plan-visit')
+  if(tech!==undefined) readTechnology(Number(tech))
+  else openPanel(id)
+  updateUI(true)
+}
+function updatePlanVisit() {
+  if(!panels.childElementCount) return resumePlan()
+  arrangeDesk()
+  for(const win of panels.children) refreshPanel(win)
+}
+function resumePlan(keepSource=false) {
+  const {before,overlay:layer}=floorPlan.visit
+  if(keepSource) floorPlan.source=[...panels.children]
+  panels.replaceChildren()
+  panels.layoutKey=null
+  delete floorPlan.visit
+  document.body.classList.remove('plan-visit')
+  overlay=layer
+  Object.assign(camera,before)
+  projectCamera()
   reviewPlan()
 }
 function clearPlanTool() {
   building=false
   project=null
-  activeGroup=''
   placementError=''
   if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false})
 }
 function closePlanner(commit,nextTool) {
   if(!floorPlan) return
-  const {remedy,base,exhaustSource:trace}=floorPlan
+  const {remedy,base,exhaustSource:trace,source,briefingDoor}=floorPlan
   if(commit) {
-    if(building||remedy&&(!hasControl||remedyPlanIssue(floorPlan))||!orderRemodel(state,floorPlan)) return reviewPlan()
+    if(building||!hasControl||remedy&&remedyPlanIssue(floorPlan)||!orderRemodel(state,floorPlan)) return reviewPlan()
+    if(briefingDoor&&state.doors.has(briefingDoor.y)) {
+      briefingDoor.visitor.ordered=true
+      briefingDoor.visitor.site='door:'+briefingDoor.y
+    }
     if(remedy) recordIntervention(state,remedy.cause,remedy.ticket.item.key)
   }
   floorPlan=null
   clearPlanTool()
   selected=null
-  document.body.classList.remove('planning')
+  document.body.classList.remove('planning','plan-visit')
   document.querySelector('header').inert=false
   if(toolView?.key==='plan') leaveTool()
+
+  // The door proposal returns to the same conversation for a separate answer or bonus.
+  if(briefingDoor&&waitingFor===briefingDoor.visitor&&briefingShelf.firstElementChild) {
+    decisionDesk.append(briefingShelf.firstElementChild)
+    decisionDesk.showModal()
+  }
+  if(source&&!nextTool) for(const win of source) {
+    if(!document.getElementById(win.id)) panels.append(win)
+  }
   updateUI(true)
   if(commit) {
     saveLocal('resume')
@@ -51,6 +131,7 @@ function reviewPlan() {
   floorPlan.parts=buildParts(worksite())
   floorPlan.tier=officeStatus(state).tier
   floorPlan.result=reviewRemodel(floorPlan)
+  if(floorPlan.base!==state||!hasControl) floorPlan.result.issue='Vorschlag veraltet. Bitte erneut prüfen.'
   if(floorPlan.remedy&&!floorPlan.result.issue) floorPlan.result.issue=remedyPlanIssue(floorPlan)
   floorPlan.compare=null
   floorPlan.choices=false
@@ -65,8 +146,10 @@ function queueChange(edit) {
 
   // The first successful edit needs space for undo and the quote, especially on phones.
   if(coach.tip?.key==='plan:select') hideHint()
-  if(camera.width<800) floorPlan.folded=false
+  if(camera.width<800||camera.height<510) floorPlan.catalogue=false
+  floorPlan.folded=false
   clearPlanTool()
+  if(edit.kind==='replace') floorPlan.selection=worksite().presses[edit.i]
   reviewPlan()
 }
 function canRotate() {
@@ -226,6 +309,7 @@ function plannerAction(action) {
 
 // Preserve edits and unfinished connections until the player explicitly discards them.
 function switchPlannerTool(key) {
+  if(floorPlan.visit) resumePlan()
   if(floorPlan.result.empty&&!project?.positions.length) return closePlanner(false,key)
   floorPlan.confirmExit=true
   floorPlan.exitTool=key
@@ -234,6 +318,8 @@ function switchPlannerTool(key) {
 }
 
 function installPlanner() {
+  addHintButton($('#project'))
+
   // The grip owns the whole gesture. A native fling can swallow the next tap on the quote.
   moveHandle.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})
 
@@ -248,14 +334,31 @@ function installPlanner() {
   $('#catalogue').onclick=e=>{
     const b=e.target.closest('button')
     if(!b) return
-    if(b.dataset.edit==='matrix') {
-      floorPlan.catalogue=!floorPlan.catalogue
-    } else {
-      if(b.dataset.edit) plannerAction(b.dataset.edit)
-      else if(b.dataset.plan) beginConstruction(b.dataset.plan)
-      if(camera.width<800) floorPlan.catalogue=false
-    }
+    const {edit,category,plan,prerequisite,tech}=b.dataset
+    if(prerequisite) return visitFromPlan(prerequisite,tech)
+    if(category) return showCategory(category,e.detail>0)
+    if(edit==='palette') floorPlan.catalogue=!floorPlan.catalogue
+    else if(edit==='matrix') return showCategory('all',e.detail>0)
+    else if(edit) planFixed(edit)
+    else if(plan) beginConstruction(plan)
     updateUI(true)
+  }
+}
+
+function showCategory(category,pointer) {
+  floorPlan.catalogue=true
+  floorPlan.category=category
+  if(camera.width<800&&camera.height>camera.width) floorPlan.folded=true
+  updateUI(true)
+  const box=$('#catalogue')
+  box.scrollTop=0
+  box.querySelector(category==='all'?'[data-edit=matrix]':'[data-category="'+category+'"]').focus({preventScroll:true})
+
+  // Keep the first row of parts in reach on a short phone. Keyboard users keep their category in view.
+  const tile=box.querySelector('.matrix button')
+  const header=box.querySelector('[data-edit=palette]')
+  if(pointer&&tile&&tile.offsetTop+tile.offsetHeight>box.clientHeight) {
+    box.scrollTop=tile.offsetTop-header.offsetHeight-8
   }
 }
 
@@ -269,29 +372,56 @@ function planControl(key,label,disabled=false,active=false) {
   return '<button data-edit="'+key+'"'+(cls?' class="'+cls+'"':'')+(intent?' data-intent="'+intent+'"':'')+
     (layer?' aria-pressed="'+active+'"':'')+(disabled?' disabled':'')+'>'+tr(label)+'</button>'
 }
+
+// A locked design opens its research card. A red price still permits a trial or a trade-in.
+function planTile(site,type,budget) {
+  const tech=buildTech(type)
+  const locked=tech!==undefined&&!hasTech(site,tech)
+  const [name,cost]=buildables[type]
+  const price=tr(mark(cost))+' · '+sizeLabel(type)
+  const warning=cost>budget?'<small class="plan-error">! '+tr('Zu wenig Geld')+'</small>':''
+  const need=locked?'<small>'+tr('Forschung')+' · '+tr(techniques[tech][0])+'</small>':''
+  const link=locked?' data-prerequisite="lab" data-tech="'+tech+'" data-intent="view"':''
+  return '<button data-plan="'+type+'" data-map="'+type+'"'+link+'><canvas aria-hidden="true"></canvas><span>'+
+    tr(name)+'</span><small>'+price+'</small>'+need+warning+'</button>'
+}
+function planShortcuts(site,category) {
+  const inspect=id=>'<button data-prerequisite="'+id+'" data-intent="view">'+tr(titles[id])+'</button>'
+  const actions=[]
+  if(category==='machines') actions.push(inspect('catalog'),inspect('lab'))
+  if(category==='safe') actions.push(inspect('safety'))
+  if(category==='utilities') actions.push(inspect('water'))
+  if(category==='cargo') actions.push(inspect('production'),inspect('rail'),inspect('water'))
+  if(category==='hall'||category==='all') actions.push(planControl('office','Direktion'),planControl('plot','Bauland'))
+  if(category==='cargo'||category==='all') {
+    if(!site.rail&&hasTech(site,railTech)) actions.push(planControl('rail','Gleisanschluss'))
+    if(!hasDock(site)&&site.skills.includes(14)) actions.push(planControl('harbor','Baudock'))
+  }
+  return actions.length?'<div class="plan-buttons">'+actions.join('')+'</div>':''
+}
 function planCatalogue(site) {
   const box=$('#catalogue')
-  const visible=floorPlan.catalogue
+  const {catalogue:visible,category,result}=floorPlan
+  const budget=state.money-result.cost
   box.classList.toggle('folded',!visible)
-  const key=[visible,language,site.plots,!!site.rail,hasDock(site)].join('/')
+  const key=[visible,language,category,budget,!!site.rail,hasDock(site),camera.height<460].join('/')
 
   // Time and research are frozen for one draft, but may have changed since the previous one.
   if(floorPlan.catalogueKey!==key) {
     floorPlan.catalogueKey=key
-    const list=['wall','pane','gate','door','hall','path','road','tree','fence','dock','store','buffer']
-    const types=[...new Set([...list,...Object.keys(buildables)])].filter(t=>listedForConstruction(site,t))
-    const tiles=types.map(type=>{
-      const tech=buildTech(type)
-      const locked=tech!==undefined&&!hasTech(site,tech)
-      const [name,cost]=buildables[type]
-      const need=locked?tr('Forschung')+' · '+tr(techniques[tech][0]):''
-      return '<button data-plan="'+type+'" '+(locked?'disabled aria-description="'+need+'"':'')+'><canvas></canvas><span>'+tr(name)+'</span><small>'+
-        (need||tr(mark(cost))+' · '+sizeLabel(type))+'</small></button>'
-    })
-    box.innerHTML=planControl('matrix','Bauteile')+(visible?'<div class="matrix">'+tiles.join('')+'</div><div class="plan-buttons">'+
-      planControl('plot','Bauland')+(!site.rail&&hasTech(site,railTech)?planControl('rail','Gleisanschluss'):'')+
-      (!hasDock(site)&&site.skills.includes(14)?planControl('harbor','Baudock'):'')+'</div>':'')
-    if(visible) drawBuildSamples(box,site)
+    const types=category==='all'?Object.values(toolGroups).flat():toolGroups[category]||[]
+    const tabs=Object.entries(categoryLabels).map(([id,label])=>
+      '<button data-category="'+id+'" aria-pressed="'+(category===id)+'" aria-label="'+tr(label)+'">'+toolMark(id)+'<span>'+tr(label)+'</span></button>')
+    const title=visible?'<div class="categories">'+tabs.join('')+
+      '<button data-edit="matrix" aria-label="'+tr('Alle Teile')+'" aria-pressed="'+(category==='all')+'">'+toolMark('plan')+'<span>'+tr('Alle Teile')+'</span></button></div>':''
+    const tiles=visible?types.filter(type=>listedForConstruction(site,type)).map(type=>planTile(site,type,budget)):[]
+    const scroll=box.scrollTop
+    const heading=visible&&camera.height<460&&categoryLabels[category]||'Bauteile'
+    box.innerHTML=planControl('palette',heading)+title+(visible?planShortcuts(site,category):'')+
+      (tiles.length?'<div class="matrix">'+tiles.join('')+'</div>':'')
+    box.querySelector('[data-edit=palette]').setAttribute('aria-expanded',visible)
+    if(tiles.length) drawBuildSamples(box,site)
+    box.scrollTop=scroll
   }
   for(const b of box.querySelectorAll('[data-plan]')) b.classList.toggle('active',building===b.dataset.plan)
 }
@@ -324,6 +454,9 @@ function planContents() {
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
   const title='<div class="plan-head"><strong>'+tr('Bauen')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
   const canOrder=!q.empty&&!q.issue&&!target&&!building
+  const stopped=q.replacements.length||q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type])
+  const work=q.empty?'':'<p class="plan-time">'+tr('Bauzeit')+' · '+countdown(q.duration)+' s<br>'+
+    tr('Stillstand der betroffenen Stationen')+' · '+countdown(stopped?q.duration:0)+' s</p>'
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
   const name=o||target
   const details=name?'<b>'+partName(name)+' · '+(name.w||2)+' × '+(name.d||2)+'</b>':''
@@ -340,7 +473,7 @@ function planContents() {
     (choices?(floorPlan.outlook||'')+decision:'')+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('undo','Rückgängig',!history.length)+'</div>'+
-    servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+(compare||'')+
+    servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+(compare||'')+work+
     '<div class="plan-buttons">'+planControl('compare','Probelauf',!canOrder,!!compare)+(choices?'':planControl('discard','Verwerfen'))+'</div>'+
     (choices?'':order)))
 }
@@ -417,13 +550,7 @@ function compareDoor() {
   queueChange({kind:'door',y:6})
   const trial=comparePlans(floorPlan)
 
-  // Keep the new opening above the quote on a phone and beside it in landscape.
-  const panel=$('#planner'),room=flowRoom(panel)
-  if(panel.offsetTop<camera.height/3&&camera.width<=760) {
-    room.right=panel.offsetLeft-8
-    room.top=8
-  }
-  focusInRoom(room,...iso(wallX+.5,6.5,.4),1.2)
+  focusPlan([wallX+.5,6.5,.4],1.2)
   return trial
 }
 function comparisonSummary(s) {

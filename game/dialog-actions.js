@@ -2,7 +2,7 @@
 
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const confirmations=new Set([
-  'imprint','shares','copyLimits','managePlant:on','mandate:2','dinner','advisor','hilde:promise','aid:pay',
+  'drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','mandate:2','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch','civic:shelter'
@@ -13,7 +13,7 @@ const riskyActions=new Set([
   'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
-  'wealthShow','wealthReturn',
+  'land','mapLots','returnAtlas','stakeAt','editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',
   'routineDesk','askApplicant','staffLetter','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',
   'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
@@ -27,24 +27,26 @@ const viewCommands=new Set([
 ])
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
-const choiceFilters=new Set(['bankPage','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
+const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
 const viewFilters=new Set(['ambition','wealthPick','overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab'])
 function dialogIntent(btn,kind) {
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
   if(cmd==='shares'&&+arg<0) return 'danger'
+  if(cmd==='overlay'&&kind!=='overlays') return 'view'
   if(confirmations.has(cmd)||confirmations.has(action)) return 'accept'
   if(refusals.has(cmd)||refusals.has(action)) return 'decline'
   if(riskyActions.has(cmd)||riskyActions.has(action)) return 'danger'
+  if(cmd==='shuttle') return selectedRoute(state)?'decline':'accept'
   if(cmd==='remedy') return arg!=='apply'?'view':['stagger','power','reuse','rope','advert'].includes(rate)?'':'accept'
   if(cmd==='briefing') {
-    if(Object.hasOwn(payOffers,arg)||['admit','door','service','coach','recruit','advert'].includes(arg)) return 'accept'
+    if(Object.hasOwn(payOffers,arg)||['admit','service','coach','recruit','advert'].includes(arg)) return 'accept'
     if(arg==='dismiss'||arg==='decline') return 'decline'
     if(arg==='fire'||arg==='terminate') return 'danger'
-    if(['show','bank','advice','open','back'].includes(arg)) return 'view'
+    if(['show','bank','advice','open','back','door'].includes(arg)) return 'view'
   }
   if(cmd==='followGoal') return arg==='door'?'':'view'
-  if(cmd==='tradePress') return kind.startsWith('trade')?'danger':''
+  if(cmd==='tradePress') return kind.startsWith('trade')?'danger':'view'
   if(cmd==='officer') return arg.endsWith('-0')?'danger':'accept'
   if(cmd==='standing') return ['sign','renew'].includes(arg.split('-')[1])?'accept':''
   if(cmd==='appointment'&&arg==='decline') return 'decline'

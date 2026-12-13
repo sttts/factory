@@ -13,7 +13,10 @@ function remedySite(s,type,station,point) {
   const key=[type,station,a,b].join()
   if(cache.places.has(key)) return cache.places.get(key)
   const choices=[]
-  if(type==='door') {
+  if(type==='press') {
+    const {x,y}=s.presses[station]
+    choices.push({kind:'replace',i:station,x,y})
+  } else if(type==='door') {
     for(const y of doors) choices.push({kind:'door',x:wallX,y})
   } else {
     for(let x=0;x<13;x++) for(let y=hallBack(s);y<10;y++) {
@@ -29,7 +32,7 @@ function remedySite(s,type,station,point) {
   const site=draft.draft
   for(const choice of choices) for(const rot of type==='bench'||type==='conveyor'?[0,1]:[0]) {
     const {x,y}=choice
-    if(type!=='door') {
+    if(choice.kind==='add') {
       const o=footprint(type,x,y,rot)
       if(buildingIssue(site,o)) continue
       if(type==='bench') o.relief=true
@@ -162,7 +165,7 @@ function remedyOffers(s,cause) {
     if(s.incident) rows.push({key:'respond',cost:s.incident.cost,note:'Die Produktion ruht bis zur Reparatur.'})
     else rows.push({key:'shift',note:'Schicht und Lohn gemeinsam prüfen.'})
   } else if(target?.removed&&s.presses.includes(target)) {
-    rows.push({key:'replace',drive:target,cost:buildables.press[1],note:'Die Ersatzpresse läuft erst nach dem Einbau.'})
+    rows.push({key:'replace',build:'press',drive:target,monthly:0,note:'Die Ersatzpresse läuft erst nach dem Einbau.'})
   } else if(kind==='wear'||kind==='repair') {
     const drive=target?.lineId?s.lines.find(l=>l.id===target.lineId):target
     if(drive&&typeof drive==='object') rows.push({key:'service',drive,cost:SERVICE_COST,blocked:serviceIssue(s,drive),
@@ -204,7 +207,8 @@ function remedyOffers(s,cause) {
     if(!o.blocked&&o.cost>s.money) o.blocked='Zu wenig Geld'
     if(o.build&&o.tech===undefined&&!o.blocked) {
       const point=o.build==='buffer'?queueMap(s).queues[o.station].at:cause.point
-      o.site=o.build==='harbor'?harborSite:remedySite(s,o.build,o.station,point||cause.point||stages[stage].at)
+      const station=o.key==='replace'?s.presses.indexOf(o.drive):o.station
+      o.site=o.build==='harbor'?harborSite:remedySite(s,o.build,station,point||cause.point||stages[stage].at)
       if(!o.site) o.blocked='Kein Platz im Werk.'
     }
   }
@@ -273,11 +277,6 @@ function enactRemedy(s,cause,ticket) {
     case 'advert':
       advertiseJob(s,job)
       if(!s.jobAds?.includes(job)) return false
-      break
-    case 'replace':
-      if(!s.presses.includes(drive)||!drive.removed) return false
-      tradePress(s,drive)
-      if(drive.removed) return false
       break
     case 'service':
       if(s.objects.includes(drive)) {

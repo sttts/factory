@@ -1,6 +1,8 @@
 'use strict'
 
-const toolList=[
+// The illustrated catalogue also supplies window and shortcut art outside the five permanent tools.
+const toolList=[['plan','Bauen'],['constraints','Engpässe'],['overlays','Ansichten'],['fleet','Transport'],['region','Umgebung']]
+const toolIcons=[
   ['plan','Bauen','<g transform="translate(24 21) rotate(40)"><path fill="#b66934" d="M-3-7H3L4 18Q4 21 1 21H-1Q-4 21-4 18Z"/><path stroke="#f8be74" d="M-1 0L-1.6 17"/><path fill="#879ca8" d="M-10-13H5Q14-13 18-3L9-6H6L4-3H-4L-6-6H-10Z"/><path fill="#c6d6d9" d="M-14-14H-9V-4H-14Z"/><path stroke="#e1edef" d="M-6-11H5"/></g>'],
   ['machines','Maschinen','<circle fill="#f5b22d" cx="34" cy="13" r="10"/><path d="M6 28L33 26L44 32L19 38L6 35Z" fill="#4c9567"/><path fill="#4b9e77" d="M8 32V10Q8 4 14 4H31Q35 4 35 9V16H20V25H34V32Z"/><path fill="#bbc9c1" d="M23 16H31V21H23ZM20 25H36V29H20Z"/><circle cx="14" cy="11" r="3" fill="#ffdb72"/>'],
   ['cargo','Logistik','<path fill="#ffc141" d="M5 26H35V32H5ZM7 26V9H23L28 26Z"/><path fill="#b3dfec" d="M12 13H20L24 23H12Z"/><path fill="#748a98" d="M30 30V5H33V27H46V30Z"/><path fill="#d78b4b" d="M34 15H45V27H34Z"/><path d="M35 16L44 26M44 16L35 26"/><circle fill="#445267" cx="11" cy="31" r="5"/><circle fill="#445267" cx="27" cy="31" r="5"/>'],
@@ -9,24 +11,30 @@ const toolList=[
   ['overlays','Ansichten','<path fill="#75b991" d="M2 25L24 15L46 25L24 37Z"/><path fill="#e7ae4c" d="M2 18L24 8L46 18L24 30Z"/><path fill="#9cd8d7" d="M2 12L24 2L46 12L24 24Z"/><path d="M13 13L20 9L27 14L36 10" fill="none" stroke-width="3"/>'],
   ['hall','Halle','<path fill="#ed9655" d="M4 14L18 6L43 14V30L29 37L4 26Z"/><path fill="#904b37" d="M29 36V19L44 11V29Z"/><path fill="#8caeb7" d="M2 12L17 3L45 11L29 21Z"/><path d="M10 11L21 5M17 14L28 7M24 17L35 10"/><path fill="#4a888e" d="M11 30V19L21 23V34Z"/>'],
   ['safe','Schutz','<path fill="#ffc33a" d="M4 25Q4 7 22 6Q41 6 41 25L46 28Q33 40 4 32L2 29Z"/><path fill="#ffe997" d="M16 20L17 5Q21 2 26 5L27 19"/><path d="M5 26Q24 31 41 25" fill="none"/><path d="M11 13L13 21M34 13L32 21"/>'],
+  ['utilities','Versorgung','<path fill="#79bdc7" d="M37 9Q29 19 29 24A8 8 0 0 0 45 24Q45 20 37 9Z"/><path fill="none" stroke="#f3ffff" d="M33 22Q31 26 35 28"/><path fill="#ffce3c" d="M18 3H31L21 16H28L9 37L15 22H5Z"/><path stroke="#fff1a4" d="M19 6H25L19 13"/>'],
+  ['yard','Außenanlagen','<path fill="#a5ce64" d="M2 32L16 25L45 30L30 39Z"/><path fill="#8c5933" d="M16 32L18 14L21 32Z"/><path fill="#63af66" d="M10 23Q2 20 7 11Q10 1 18 2Q28 1 29 12Q34 25 21 24L18 18L15 24Z"/><path stroke="#afd982" stroke-width="3" fill="none" d="M11 12Q11 7 17 6"/><path fill="#eba955" d="M25 29L33 24L44 28L37 33Z"/><path d="M28 30V34M37 33V37M43 29V32"/>'],
   ['fleet','Fuhrpark','<path fill="#e68042" d="M2 8H28V28H2Z"/><path fill="#e1533e" d="M28 13H38L45 22V31H28Z"/><path fill="#a5d6e5" d="M32 16H37L41 22H32Z"/><path fill="#556272" d="M2 28H28V32H2Z"/><circle fill="#678190" cx="11" cy="31" r="5"/><circle fill="#678190" cx="36" cy="31" r="5"/><path d="M8 10V26M22 10V26"/>'],
   ['region','Werke','<path fill="#82c98c" d="M3 9L17 4L31 9L45 4V31L31 36L17 31L3 36Z"/><path fill="none" d="M17 5V31M31 10V35"/><path fill="#fff3cd" d="M4 23L19 15L33 23L44 14V19L32 29L19 21L4 29Z"/><path fill="#ed6044" d="M22 11A8 8 0 1 1 38 11Q38 16 30 25Q22 16 22 11Z"/><circle fill="#fff2b0" cx="30" cy="11" r="3"/>'],
   ['district','Bauland','<path fill="#92c85c" d="M2 25L22 13L46 25L24 37Z"/><path fill="#c38748" d="M22 30V6H26V30Z"/><path fill="#f3ae47" d="M7 6H42V21H7Z"/><path d="M10 9H39V18H10Z" fill="#ffefb9"/><path d="M15 13H21M25 13H34"/>']
 ]
+// The seven categories are also the source of the all-parts matrix.
+const categoryLabels={machines:'Maschinen',cargo:'Lager & Logistik',hall:'Gebäude',ways:'Wege',safe:'Sicherheit',utilities:'Versorgung',yard:'Außenanlagen'}
 const toolGroups={
-  hall:['hall','wall','door','store','seat','gen','transformer','spares'],
   machines:['press','bench',...Object.keys(departments),'control'],
-  ways:['path','wall','road','door','fence'],
-  cargo:['buffer','dock','store','conveyor','crane'],
-  safe:['fence',...rescueGear,'fan','duct','stack','filter','well','treatment','gen','seat']
+  cargo:['store','buffer','conveyor','dock','crane','spares'],
+  hall:['hall','wall','pane','door','gate'],
+  ways:['path','road'],
+  safe:['fence',...rescueGear],
+  utilities:['transformer','gen','well','treatment','fan','duct','stack','filter'],
+  yard:['tree','seat']
 }
 function toolMark(key) {
-  return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolList.find(i=>i[0]===key)[2]+'</svg>'
+  return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolIcons.find(i=>i[0]===key)[2]+'</svg>'
 }
 
-const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
+const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Umgebung',plant:'Betriebsbesuch',fleet:'Transport',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
-let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0,activeGroup=''
+let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
 function networkPanel(id,s,win) {
   if(id==='groupDesk') return groupPanel(s,win?.groupPage)
@@ -39,7 +47,7 @@ function networkPanel(id,s,win) {
   if(id==='catalog') return catalogPanel(s)
   if(id==='region') return regionPanel(s)
   if(id==='plant') return plantPanel(s,plantAt(s,siteIndex))
-  if(id==='fleet') return fleetPanel(s)
+  if(id==='fleet') return fleetPanel(s,win)
   if(id==='parts') return partsPanel(s)
   return tenderPanel(s)
 }
@@ -65,12 +73,11 @@ function toolModal(button) {
 // Only an explicit navigation action (such as visiting a plant) keeps the new destination.
 function leaveTool(restore=true) {
   if(!toolView) return
-  const {before,layer,tracking,windows,button,key}=toolView
+  const {before,layer,tracking,windows,button}=toolView
   toolView.lit?.classList.remove('lit')
-  toolView=null
-  activeGroup=''
-  toolModal()
-  if(restore||key!=='overlays') overlay=layer
+  toolView=restore?toolView.parent:null
+  toolModal(toolView?.button)
+  overlay=layer
   if(restore) {
     panels.replaceChildren(...windows)
     Object.assign(camera,before)
@@ -82,7 +89,17 @@ function leaveTool(restore=true) {
   sceneDirty=true
 }
 
+function toolButton(key) {
+  const parent=key==='land'||key==='district'?'region':toolGroups[key]?'plan':key
+  return $('#tools [data-tool="'+parent+'"]')
+}
 function openTool(key) {
+  if(key==='overlays') return toggleLayerMenu()
+  if(toolGroups[key]) {
+    if(!floorPlan) openTool('plan')
+    if(floorPlan) showCategory(key)
+    return
+  }
   if(state.lost||floorPlan||decisionDesk.open||key==='plan'&&state.remodel) return
   if(key==='constraints'&&toolView?.key===key) {
     leaveTool()
@@ -90,30 +107,26 @@ function openTool(key) {
   }
   closeDealMenu()
   clearPlanTool()
-  leaveTool()
+
+  // A plan may temporarily borrow the map from the land office or a route register.
+  const parent=key==='plan'?toolView:null
+  if(!parent) leaveTool()
   updateTools()
   const windows=[...panels.children]
-  const button=$('#tools [data-tool="'+(key==='land'?'district':key)+'"]')
-  toolView={key,button,windows,before:cameraPosition(),layer:overlay,tracking:following}
+  const button=toolButton(key)
+  toolView={key,button,parent,windows,before:cameraPosition(),layer:overlay,tracking:following}
   panels.replaceChildren()
   panels.layoutKey=null
   following=null
   overlay='Keine'
   toolModal(button)
-  if(key==='plan') return startPlanner()
+  if(key==='plan') return initPlan()
 
-  // Each palette previews the relevant part of the factory before an item is selected.
-  if(toolGroups[key]) {
-    activeGroup=key
-    overlay={ways:'Verkehr',machines:'Wartung',safe:'Gefahren'}[key]||'Keine'
-  } else {
-    if(key==='overlays') overlay=toolView.layer==='Keine'?suggestedView(state):toolView.layer
-    openPanel(key)
-  }
+  openPanel(key)
   updateUI(true)
-  const dialog=activeGroup?$('#toolcard'):$('#win-'+key)
+  const dialog=$('#win-'+key)
   frameTool(dialog)
-  dialog.querySelector('[data-action=close],[data-choice=close]').focus({preventScroll:true})
+  dialog.querySelector('[data-action=close]').focus({preventScroll:true})
 }
 
 // Fit the map into the space beside the dialog, or above it on a phone.
@@ -144,81 +157,57 @@ function installTools() {
     updateMapHover()
   })
   window.addEventListener('resize',()=>{
-    if(!toolView||toolView.placing) return
-    const dialog=activeGroup?$('#toolcard'):$('#win-'+toolView.key)
+    if(!toolView||floorPlan) return
+    const dialog=$('#win-'+toolView.key)
     if(dialog) frameTool(dialog)
   })
   toolbar.innerHTML=toolList.map(([key,label])=>{
-    const attrs=key==='plan'?'id="planToggle" aria-controls="planner catalogue"':'aria-haspopup="dialog"'
+    const attrs=key==='plan'?'id="planToggle" aria-controls="planner catalogue"':
+      key==='overlays'?'aria-controls="layerMenu"':'aria-haspopup="dialog"'
     return '<button type="button" data-tool="'+key+'" '+attrs+' aria-label="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>'
   }).join('')
+
+  // A live bid has a separate focusable target. The map button always opens the surroundings.
+  toolbar.insertAdjacentHTML('beforeend','<button id="auctionShortcut" data-panel="land" aria-label="Bauland" hidden>⚑</button>')
+  installLayerMenu()
   toolbar.onclick=e=>{
+    if(e.target.closest('#auctionShortcut')) {
+      e.stopPropagation()
+      if(!state.network.auction) return
+      selectedLot=state.network.auction.id
+      return floorPlan?switchPlannerTool('land'):openTool('land')
+    }
     const key=e.target.closest('button')?.dataset.tool
     if(!key) return
+    if(key==='overlays') return toggleLayerMenu()
     if(floorPlan) return switchPlannerTool(key)
     openTool(key)
-  }
-  $('#toolcard').onclick=e=>{
-    const choice=e.target.closest('button')?.dataset.choice
-    if(!choice||state.lost) return
-    activeGroup=''
-    if(!buildables[choice]) {
-      // Restore the desktop before opening the window linked from a temporary palette.
-      leaveTool()
-      if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
-      else if(choice!=='close') openPanel(choice)
-      if(choice==='water') focusHarbor()
-    } else {
-      // Removing the palette frees up the whole canvas. Respect any manual pan or zoom.
-      if(toolView&&Object.entries(toolView.framed).every(([k,v])=>camera[k]===v)) {
-        Object.assign(camera,toolView.before)
-        projectCamera()
-        if(!inDistrictView(6,5,0)) showSite(0)
-      }
-      beginConstruction(choice)
-    }
-    updateUI(true)
   }
 }
 
 function updateTools() {
-  // A placement keeps the return position until the build is finished or cancelled.
-  if(toolView&&!floorPlan) {
-    if(state.lost) leaveTool(false)
-    else if(building&&!toolView.placing) {
-      toolView.placing=true
-      toolModal()
-    } else if(!building&&!activeGroup&&!$('#win-'+toolView.key)) leaveTool(!!toolView.placing)
-  }
+  if(toolView&&!floorPlan&&(state.lost||!$('#win-'+toolView.key))) leaveTool(false)
   if(!building) project=null
   planBoard()
   buildInstructions()
   $('#buildActions').hidden=!building
   $('#turnPiece').hidden=!canRotate()
-  const key=floorPlan?'plan':building==='plot'?'district':
-    toolView?.button.dataset.tool||activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
-  const card=$('#toolcard')
-  for(const b of $('#tools').children) {
-    if(b.dataset.tool==='district') b.classList.toggle('bidding',!!state.network.auction)
-    b.classList.toggle('active',b.dataset.tool===key)
+  const key=floorPlan?'plan':toolView?.button.dataset.tool
+  const current=toolButton(key)
+  const bid=$('#auctionShortcut')
+  updateLayerMenu()
+  const auction=state.network.auction
+  const hidden=!auction
+  if(bid.hidden!==hidden) bid.hidden=hidden
+  if(!bid.hidden) {
+    const title=tr('Auktion fortsetzen')+' · '+addresses[auction.id].town
+    if(bid.getAttribute('aria-label')!==title) bid.setAttribute('aria-label',title)
+  }
+  for(const b of document.querySelectorAll('#tools [data-tool]')) {
+    if(b.dataset.tool==='overlays') continue
+    b.classList.toggle('active',b===current)
     const expanded=String(b.dataset.tool==='plan'?!!floorPlan:b===toolView?.button&&!building)
     if(b.getAttribute('aria-expanded')!==expanded) b.setAttribute('aria-expanded',expanded)
-  }
-  card.hidden=!activeGroup
-  if(!activeGroup) return
-  const label=toolList.find(t=>t[0]===activeGroup)[1]
-  const tools=toolGroups[activeGroup].filter(type=>listedForConstruction(state,type)).map(type=>buildOption(state,type,true))
-  const html='<div class="title">'+label+'<button data-choice="close" aria-label="Schließen">×</button></div>'+
-    '<div class="build-tip">Erst beim Platzieren bezahlst du. Grün zeigt freie Bauplätze.</div>'+
-    (activeGroup==='cargo'?'<button data-choice="production">Materialfluss &amp; Engpässe</button><button data-choice="rail">Gleisanschluss</button><button data-choice="water">Hafen &amp; Umwelt</button>':'')+
-    (activeGroup==='machines'?'<button data-choice="catalog">Produktkatalog</button>':'')+
-    (activeGroup==='safe'?'<button data-choice="safety">Arbeitsschutz</button><button data-choice="water">Hafen &amp; Umwelt</button>':'')+tools.join('')
-  if(card.lastHTML!==html) {
-    card.innerHTML=html
-    translateTree(card)
-    addHintButton(card.querySelector('.title'))
-    drawBuildSamples(card,state)
-    card.lastHTML=html
   }
 }
 
@@ -257,21 +246,7 @@ function pointedParcel(id) {
   return id?.startsWith('parcel:')?Number(id.slice(7)):plotAt(...tileUnderPointer())
 }
 
-// Preview a layer without changing the saved layer, the findings or the camera.
-function visibleLayer() {
-  const view=toolView
-  return view?.key==='overlays'&&!building&&mapModes.includes(view.hover)?view.hover:overlay
-}
-
 // The original machines and storeroom predate the build catalogue.
-function paletteObject(s,id) {
-  let o
-  if(id.startsWith('obj:')) o=s.objects[+id.slice(4)]
-  else if(id.startsWith('press')) o=s.presses[+id.slice(5)]
-  else if(id.startsWith('table')) o=s.fittings[1+Number(id.slice(5))]
-  else if(id==='storage') o=s.fittings.find(o=>o.type==='shed')
-  if(o&&!o.removed&&toolGroups[activeGroup].includes(paletteType(o))) return o
-}
 function paletteType(o) {
   return o.type==='shed'?'store':o.type||'press'
 }
@@ -282,16 +257,10 @@ function mapTarget(view,hit) {
     const index=pointedParcel(id)
     return index<0?null:index
   }
-  if(activeGroup) {
-    if(id) return paletteObject(state,id)
-    const [x,y]=tileUnderPointer()
-    if(x===5&&(activeGroup==='ways'||activeGroup==='hall')) {
-      if(state.doors.has(y)) return 'door'
-      if(fixedWall(state,x,y)) return 'wall'
-    }
-    return null
+  if(view.key==='plan'&&floorPlan&&!floorPlan.visit) {
+    const o=blueprintPick()
+    return o&&buildables[paletteType(o)]?o:null
   }
-  if(view.key==='overlays') return overlay==='Wartung'&&id?.startsWith('press')?id:null
   if(view.key==='fleet') {
     if(hit?.trip) return 'trip:'+state.network.trips.indexOf(hit.trip)
     const [x,y]=unproject(...screenToMap(pointer.x,pointer.y))
@@ -315,7 +284,7 @@ function updateMapHover() {
   const item=target&&typeof target==='object'?target:null
   const id=item?paletteType(item):/^\d+$/.test(target)?Number(target):target
   if(view.hover===id&&view.item===item&&(!view.lit||view.lit.isConnected)&&(!row||row===view.lit)) return
-  const panel=activeGroup?$('#toolcard'):$('#win-'+view.key)
+  const panel=view.key==='plan'?$('#catalogue'):$('#win-'+view.key)
   view.lit?.classList.remove('lit')
   const selector='[data-map="'+id+'"]'
   view.lit=row
@@ -344,6 +313,10 @@ function regionClick(id) {
   // The regional register also links to the town hall and its two public sites.
   if(toolView?.key==='region'&&id==='mayor') return false
   if(toolView&&!['region','fleet','land'].includes(toolView.key)) return true
+  if(id==='fleet'&&pointer.over?.trip) {
+    openFreight(pointer.over.trip,routeKey(pointer.over.trip))
+    return true
+  }
   if(id?.startsWith('lot:')) {
     showLot(+id.split(':')[1])
     return true
@@ -361,6 +334,7 @@ function regionClick(id) {
   }
   if(id?.startsWith('site:')) {
     const [,site,tool=-1]=id.split(':')
+    if(toolView?.key==='region') toolView.chosen=+site
     visitSite(+site,+tool)
     return true
   }
@@ -435,19 +409,97 @@ function constructionPanel(s) {
     group(button('Baustelle','locate:'+id),button('Produktkatalog','catalog:'+site.product))+'</div>'
 }
 
+// A visit may leave the map tool for a full-size works window. Keep its actual register and
+// camera on the detail window so that returning does not reconstruct a different view.
+function atlasPage(selected) {
+  const view=toolView,win=panels.lastElementChild
+  if(!['region','land','district','fleet'].includes(view?.key)||win?.dataset.kind!==view.key) return
+  if(selected!=null) view.chosen=selected
+  return {view,win,top:win.querySelector('.content').scrollTop,position:cameraPosition(),tracking:following,
+    selectedLot,branchProduct,route:freightTerms(),focus:document.activeElement?.dataset.action}
+}
+function atlasDestination(page) {
+  const win=panels.lastElementChild
+  if(!page||!win||page.win===win) return
+  win.atlasPage=page
+  const title=win.querySelector('.title')
+  if(!title.querySelector('.return-atlas')) {
+    title.insertAdjacentHTML('afterbegin','<button class="return-atlas" data-action="returnAtlas" aria-label="Zurück">←</button>')
+    translateTree(title.firstElementChild,true)
+  }
+}
+function returnAtlas(win) {
+  const page=win.atlasPage
+  if(!page) return
+  delete win.atlasPage
+  win.querySelector('.return-atlas')?.remove()
+  leaveTool()
+  toolView=page.view
+  const {from,to,material,type}=page.route
+  fromSite=from
+  toSite=to
+  shippingMaterial=material
+  vehicleIndex=type
+  selectedLot=page.selectedLot
+  branchProduct=page.branchProduct
+  overlay='Keine'
+  following=page.tracking
+  panels.replaceChildren(page.win)
+  toolModal(toolView.button)
+  panels.layoutKey=null
+  Object.assign(camera,page.position)
+  projectCamera()
+  sceneDirty=true
+  updateUI(true)
+  page.win.querySelector('.content').scrollTop=page.top
+  const item=[...page.win.querySelectorAll('button')].find(btn=>btn.dataset.action===page.focus)
+  ;(item||page.win.querySelector('[data-action=close]')).focus({preventScroll:true})
+}
+
+function atlasPlots(s) {
+  const auction=s.network.auction
+  const options=activeLots(s).filter(lot=>!s.network.land?.[lot.id]&&lot.id!==auction?.id)
+  const plots=options.map(lot=>{
+    const [sale]=lotSummary(s,lot)
+    const label=lot.town+'<small>'+sale+' · '+mark(lot.price)+'</small>'
+    return button((toolView?.chosen===lot.id?'✓ ':'')+label,'lot:'+lot.id,false,lot.id)
+  })
+  return '<div class="atlas-lots">'+landLink(s)+(plots.length?group(...plots):'')+'</div>'
+}
+
+function atlasPlants(s,owned) {
+  const plants=allPlants(s).filter(p=>p.owned===owned)
+  if(!plants.length) return ''
+  const heading=owned?'Eigene Werke':'Nachbarwerke'
+  return '<h4>'+heading+' · '+plants.length+'</h4>'+plants.map(p=>{
+    const site=siteFor(p)
+    const town=sites[p.id]?' · '+site.town:''
+    const status=p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p))
+    const actions=group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id),
+      p.owned?managementLink(p.id):button('Anteile kaufen','stakeAt:'+p.id,!!p.offer))
+    return '<div data-map="'+p.id+'" class="siteLine'+(toolView?.chosen===p.id?' chosen':'')+'" style="border-color:'+site.color+'">'+siteHeading(site)+town+
+      row(siteOutput(site),status)+(rivalStatus(p)?row('Aktuell',rivalStatus(p)):'')+
+      (p.director?row('Werksleitung',directorName(site)):'')+
+      row('Betriebsrendite p. a.',returnLabel(s,p))+(holding(p)?row('Beteiligung',holding(p)+' %'):'')+actions+'</div>'
+  }).join('')
+}
+
 function regionPanel(s) {
-  return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
-    landLink(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(link('Rathaus','mayor'),button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
-    group(link('Konzernübersicht','groupDesk'),managementLink())+routineOffer(s,'director')+constructionPanel(s)+allPlants(s).map(p=>{
-      const site=siteFor(p)
-      const town=sites[p.id]?' · '+site.town:''
-      return '<div data-map="'+p.id+'" class="siteLine" style="border-color:'+site.color+'">'+siteHeading(site)+town+
-        row(siteOutput(site),p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+
-        (rivalStatus(p)?row('Aktuell',rivalStatus(p)):'')+
-        (p.director?row('Werksleitung',directorName(site)):'')+
-        row('Betriebsrendite p. a.',returnLabel(s,p))+ (holding(p)?row('Beteiligung',holding(p)+' %'):'')+
-        group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id))+'</div>'
-    }).join('')+group(link('Werksverkehr','fleet'),link('Ausschreibungen','tender'))
+  const plants=s.network.plants
+  return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+plants.filter(p=>p.owned).length+' von '+plants.length+' Betrieben übernommen</div></div>'+
+    group(button('Stammwerk','locate:0'),link('Bauland','district'),button('Übersicht','wide'))+
+    group(link('Konzernübersicht','groupDesk'),button('Übernahmekandidaten','groupView:bids'),managementLink())+
+    atlasPlots(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+
+    routineOffer(s,'director')+constructionPanel(s)+atlasPlants(s,true)+atlasPlants(s,false)+magnateProgress(s)+
+    group(link('Rathaus','mayor'),button('Anwesen','focusEstate'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'),
+      link('Werksverkehr','fleet'),link('Ausschreibungen','tender'))
+}
+
+// Use the same estimate, internal supplier and salary as the group and management desks.
+function acquisitionSheet(s,p) {
+  if(!p.owned) return ''
+  return '<section class="acquisition">'+takeoverSummary(s,p,false)+plantContribution(s,p)+
+    group(managementLink(p.id),link('Konzernübersicht','groupDesk'),careerHome())+'</section>'
 }
 
 function worksToolButton(station) {
@@ -500,7 +552,7 @@ function directorPanel(s,p,site) {
 }
 
 function plantIntro(s,p,site) {
-  const director=p.owned?takeoverSummary(s,p,false)+directorPanel(s,p,site)+plantContribution(s,p)+group(managementLink(p.id),careerHome()):''
+  const director=p.owned?directorPanel(s,p,site):''
   if(!sites[p.id]&&!p.founder) return '<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
     director+row('Betriebsrendite p. a.',returnLabel(s,p))
   const greeting=p.owned?director:
@@ -519,7 +571,7 @@ function plantPanel(s,p) {
 
   // Only a visitor or owner can see work in progress, costs and the layout.
   const stations=worksPlan(site).stations
-  const intro=access+stationPanel(s,p,site,stations)+overview
+  const intro=acquisitionSheet(s,p)+access+stationPanel(s,p,site,stations)+overview
   const chain='<div class="siteLine" style="border-color:'+site.color+'">'+
     (final?row('Rohstoff',products[m].material):'')+
     (stagedWorkshop(p)?worksChain(s,p,site,stations):
@@ -576,55 +628,6 @@ function plantBidPanel(s,p,site) {
       button('Verbindlich bieten · '+mark(offerValue),'bid',s.money<offerValue)+
       paragraph('Bei Zusage gehen Kaufpreis und Werk sofort über. Die Antwort kommt nach vier Spielsekunden.')+'</div>')+
     group(link('Bank','bank'),button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
-}
-
-// A sawmill's finished boards can travel as raw material for a furniture factory.
-function freightMaterial(s,from) {
-  if(!from) return s.product
-  const site=siteFor(plantAt(s,from))
-  return site.product===9?10:site.material
-}
-
-// Preview and commit use the same swap when one end of the journey is already selected.
-function fleetPair(field,id) {
-  return field==='from'?[id,id===toSite?fromSite:toSite]:[id===fromSite?toSite:fromSite,id]
-}
-function fleetPanel(s) {
-  const n=s.network
-  const ownedSites=[0,...allPlants(s).filter(p=>p.owned).map(p=>p.id)]
-  const connections=group(link('Gleisanschluss','rail'),link('Hafen & Umwelt','water'))
-  if(ownedSites.length===1) return connections+'<div class="maphead">'+toolMark('fleet')+'<b>Fahrbereitschaft</b></div>'+
-    paragraph('Der Kombi ist vollgetankt. Jetzt fehlt uns nur noch ein zweites Werk. Das Walzwerk im Westhafen liefert Weißblech für die Dosen.')+
-    group(button(siteAt(s,1).name+' besuchen','visit:1',false,1),link('Alle Werke','region'))
-  if(!siteOwned(s,fromSite)||!siteOwned(s,toSite)) {
-    fromSite=ownedSites[1]
-    toSite=0
-    shippingMaterial=freightMaterial(s,fromSite)
-  }
-  const route=n.routes.find(r=>r.from===fromSite&&r.to===toSite)
-  const busy=n.trips.find(t=>t.from===fromSite&&t.to===toSite)
-  const stock=depot(s,fromSite).stock
-  const chooser=(field,current)=>group(...ownedSites.map(i=>button(addresses[i].town,field+':'+i,i===current,i)))
-  const main=freightMaterial(s,fromSite)
-  const goods=stock.map((qty,m)=>qty||m===shippingMaterial||m===main?button(products[m].material+' · '+freeStock(s,fromSite,m),'goods:'+m,m===shippingMaterial):'')
-  const qty=Math.min(vehicles[vehicleIndex].lot,freeStock(s,fromSite,shippingMaterial),depotSpace(s,toSite))
-  const price=tripPrice(s,vehicleIndex)
-  const load=qty?qty+' × '+products[shippingMaterial].material:depotSpace(s,toSite)<=0?'Ziellager voll':'Keine freie Ware'
-  return connections+'<div class="maphead">'+toolMark('fleet')+'<div><b>'+siteAt(s,fromSite).name+' → '+siteAt(s,toSite).name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
-    '<b>Abfahrt</b>'+chooser('from',fromSite)+'<b>Ziel</b>'+chooser('to',toSite)+
-    '<b>Freier Bestand</b>'+group(...goods)+
-    group(...vehicles.map((v,i)=>button(v.name+' · max. '+v.lot,'vehicle:'+i,i===vehicleIndex)))+
-    row(load,mark(price)+' je Fahrt')+
-    group(button(busy?'Unterwegs':'Jetzt losschicken','drive',!!busy||!qty||s.money<price),
-      button(route?'Linie einstellen':'Monatlich fahren','shuttle'))+
-    (route?paragraph('Jeden Monat per '+vehicles[route.type].name+' bis zu '+vehicles[route.type].lot+' × '+products[route.material].material+', solange Vorrat und Platz reichen.'):'')+
-    n.trips.map((t,i)=>{
-      const cargo=t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material
-      const status=t.queued?cargo+' · '+tr('Wartet auf freien Weg'):cargo
-      return row(addresses[t.from].town+' → '+addresses[t.to].town+'<br><small>'+status+'</small>',
-        button(following===t?'Folge Fahrt':'Mitfahren','track:'+i,false,'trip:'+i))
-    }).join('')+
-    group(link('Alle Werke','region'),button('Übersicht','wide'))
 }
 
 function orderExtras(s) {
@@ -718,7 +721,7 @@ function networkAction(s,command,arg,win) {
     boycottAction(s,win,command,arg)
     return true
   }
-  if(groupAction(s,command,arg,win)||managementAction(s,command,arg,win)) return true
+  if(fleetAction(s,command,arg,win)||groupAction(s,command,arg,win)||managementAction(s,command,arg,win)) return true
   if(landAction(s,command,arg)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
   const p=plantAt(s,siteIndex)
   const i=+arg
@@ -741,9 +744,10 @@ function networkAction(s,command,arg,win) {
       focusLocation(panels.lastElementChild,u,v-30,1.48,860,670)
       break
     }
+    case 'returnAtlas': returnAtlas(win);break
     case 'wide': showDistrict(false,win);break
     case 'locate':
-      siteTool=-1
+      if(toolView?.key==='region') toolView.chosen=i
       if(toolView) showSite(i,win)
       else switchWorks(s,i,win)
       break
@@ -759,21 +763,35 @@ function networkAction(s,command,arg,win) {
       if(tool) tool.paused=!tool.paused
       break
     }
-    case 'visit':
+    case 'visit':case 'stakeAt': {
+      const page=atlasPage(i)
       switchWorks(s,i)
       visitSite(i)
+      atlasDestination(page)
+      if(command==='stakeAt') $('#win-plant .share-sheet')?.scrollIntoView({block:'start'})
       break
+    }
     case 'panel':
       if(arg==='region'||arg==='district') {
-        openTool(arg)
+        if(win.atlasPage?.view.key===arg) returnAtlas(win)
+        else {
+          const page=atlasPage()
+          openTool(arg)
+          atlasDestination(page)
+        }
         break
       }
       return false
     case 'adjust': offerValue=Math.max(10,offerValue+i);break
     case 'ask': offerValue=remainingPrice(p);break
-    case 'shares':
-      if(tradeShares(s,p,i)) offerValue=remainingPrice(p)
+    case 'shares': {
+      const controlled=p.owned
+      if(tradeShares(s,p,i)) {
+        offerValue=remainingPrice(p)
+        if(!controlled&&p.owned) win.querySelector('.content').scrollTop=0
+      }
       break
+    }
     case 'bid': case 'counterBid': bidForPlant(s,p.id,command==='bid'?offerValue:p.counter);break
     case 'finishedSale': {
       const sold=p.sold
@@ -782,12 +800,11 @@ function networkAction(s,command,arg,win) {
       break
     }
     case 'sourceLocal': if(p.owned) p.sourceLocal=!p.sourceLocal;break
-    case 'feedPlant': case 'plankRoute':
-      fromSite=command==='plankRoute'?p.id:i
-      toSite=command==='plankRoute'?i:p.id
-      shippingMaterial=siteFor(plantAt(s,toSite)).material
-      openTool('fleet')
+    case 'feedPlant': case 'plankRoute': {
+      const from=command==='plankRoute'?p.id:i,to=command==='plankRoute'?i:p.id
+      openFreight({from,to,material:siteFor(plantAt(s,to)).material})
       break
+    }
     case 'depotSale':
       if(p.owned&&p.stock[i]) {
         sellDepot(s,p.id,i,p.stock[i])
@@ -801,40 +818,9 @@ function networkAction(s,command,arg,win) {
       break
     case 'runPlant': if(p.owned&&!p.rival?.incident) p.open=!p.open;break
     case 'enlarge': enlargePlant(s,p);break
-    case 'shipFrom':
-      fromSite=i
-      toSite=0
-      shippingMaterial=freightMaterial(s,i)
-      openTool('fleet')
-      break
-    case 'from': case 'to':
-      [fromSite,toSite]=fleetPair(command,i)
-      shippingMaterial=freightMaterial(s,fromSite)
-      break
-    case 'goods': shippingMaterial=i;break
-    case 'vehicle': vehicleIndex=i;break
-    case 'drive':
-      if(dispatchTrip(s,fromSite,toSite,shippingMaterial,vehicleIndex)) {
-        showDistrict()
-      }
-      break
-    case 'shuttle': toggleRoute(s,fromSite,toSite,shippingMaterial,vehicleIndex);break
-    case 'track': {
-      const t=s.network.trips[i]
-      if(t===following) {following=null;break}
-      if(t) {
-        following=t
-        const {x,y}=tripPose(t),[u,v]=iso(x,y)
-        focusMap(u,v-80,1.15)
-      }
-      break
-    }
-    case 'land': buyPlot(s,i);break
-    case 'mapLots':
-      showDistrict(true)
-      building='plot'
-      win.remove()
-      break
+    case 'shipFrom': openFreight({from:i,to:0});break
+    case 'land': planFixed('plot',i);break
+    case 'mapLots': planFixed('plot');break
     case 'tenderBid': submitTender(s,i);break
     case 'buyParts': s.network.buyParts=!s.network.buyParts;break
     case 'showMachine': {

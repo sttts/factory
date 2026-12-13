@@ -86,8 +86,9 @@ function drawShortcutIcons(content,s) {
     const target=command==='panel'?id:bookmarks[id][0]
     if(command==='jumpFavorite') btn.nextElementSibling.setAttribute('aria-label',actionHelp('unstar')+' '+tr(btn.textContent))
     if(typeof target==='string') {
-      const source=target==='guide'?$('#guide svg'):$('#tools [data-tool="'+(tools[target]||target)+'"] svg')
-      btn.prepend(source?.cloneNode(true)??panelIcon(target==='cash'?'clock':target))
+      const icon=tools[target]||target
+      if(toolIcons.some(([key])=>key===icon)) btn.insertAdjacentHTML('afterbegin',toolMark(icon))
+      else btn.prepend(target==='guide'?$('#guide svg').cloneNode(true):panelIcon(target==='cash'?'clock':target))
     } else if(plants.includes(target)) {
       const site=siteFor(target)
       btn.insertAdjacentHTML('afterbegin',sampleImage(site.product??site.material,site.product===undefined))

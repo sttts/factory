@@ -60,10 +60,24 @@ test('paused sessions preserve their camera, overlay and in-progress simulation'
   assert.deepEqual([...values],[true,true])
 })
 
+test('all earlier live views and combined air filters round-trip without changing the saved clock',()=>{
+  const preserved=model(`
+    const s=startShift()
+    const views=['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze','Hitze+Abluft','Hitze+Gefahren',
+      'Abluft+Gefahren','Hitze+Abluft+Gefahren','power','water','drain','exhaust']
+    views.every(overlay=>{
+      const session={speed:0,u:-74,v:218,zoom:1.75,overlay}
+      return JSON.stringify(decodeSave(serialize(s,session)).session)===JSON.stringify(session)
+    })
+  `)
+  assert.equal(preserved,true)
+})
+
 test('future and unknown schemas, missing modern fields and invalid camera settings fail closed',()=>{
   for(const edit of ['d.version++','d.version=-1','d.version="2"','d.format="other"','delete d.state.water',
     'delete d.state.network','delete d.state.posts','d.session.speed=99','d.session.playMode="invalid"',
-    'd.session.zoom=0','d.session.overlay="unknown"']) {
+    'd.session.zoom=0','d.session.overlay="unknown"','d.session.overlay="Abluft+Verkehr"',
+    'd.session.overlay="Hitze+Hitze"','d.session.overlay="drain+power"']) {
     assert.throws(()=>model(`
       const d=JSON.parse(serialize(startShift(),{speed:1,u:0,v:204,zoom:1,overlay:'Keine'}))
       ${edit}

@@ -1,5 +1,7 @@
 body.planning header { filter:saturate(.6) }
-.planning :is(#windows,#alarmBand,#toolcard,#tip) { display:none }
+.planning :is(#alarmBand,#tip),.planning:not(.plan-visit) #windows { display:none }
+.plan-visit :is(#planner,#catalogue,#moveHandle,#project,#buildActions,#buildInstructions) { display:none!important }
+.plan-visit #world { pointer-events:none }
 .planning:has(#planner [data-edit=resume]) :is(#world,#buildActions) { pointer-events:none }
 .planning footer button:not([data-panel=help]) { pointer-events:none; opacity:.65 }
 #catalogue,#planner {
@@ -7,15 +9,25 @@ body.planning header { filter:saturate(.6) }
   color:var(--ink); background:#fff0c8; border:2px solid; border-radius:11px; scrollbar-width:thin;
   padding:7px; box-shadow:inset 0 0 0 2px #fff9dc,2px 4px #071d3370; font-size:14px;
 }
-#catalogue { left:94px; width:298px; z-index:7 }
+#catalogue { left:94px; width:min(322px,29%); z-index:7 }
 #catalogue.folded { width:auto; padding:0 }
 #catalogue button,#planner button { padding:5px 6px; min-height:34px; font-size:13px; border-radius:7px; overflow-wrap:anywhere }
-#catalogue [data-edit=matrix],.plan-head { width:100%; background:linear-gradient(#95efdc,#47c6b3); font-size:16px }
-#catalogue [data-edit=matrix]::after { content:'‹'; margin-left:8px }
-#catalogue.folded [data-edit=matrix]::after { content:'›' }
+#catalogue [data-edit=palette],.plan-head { width:100%; background:linear-gradient(#95efdc,#47c6b3); font-size:16px }
+#catalogue [data-edit=palette]::after { content:'‹'; margin-left:8px }
+#catalogue.folded [data-edit=palette]::after { content:'›' }
+#catalogue [data-edit=palette] { position:sticky; top:-7px; z-index:1 }
+#catalogue .categories { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding-top:5px }
+#catalogue .categories button { min-width:0; flex-direction:column; gap:1px; min-height:46px; font-size:11px; line-height:1.04; padding:3px 1px }
+#catalogue .categories svg { height:26px; width:32px }
+#catalogue .categories span { max-width:100%; hyphens:auto; text-wrap:balance }
+html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spacing:-.25px }
+#catalogue .categories [aria-pressed=true] { background:#98d7fd; box-shadow:inset 0 0 0 2px #1468ac,inset 0 4px 5px #2475aa73 }
+#catalogue button:focus-visible,#planner button:focus-visible { outline:3px solid #04686a; outline-offset:0 }
+#catalogue [data-prerequisite] { background:linear-gradient(#dbf5ff,#92cdfb) }
+#catalogue .matrix .plan-error { color:#942916 }
 .matrix { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding-top:6px }
 .matrix button { flex-direction:column; min-width:0; justify-content:space-between; gap:2px; padding:2px!important }
-.matrix button span { line-height:1.04; font-size:11px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.matrix button span { line-height:1.04; font-size:11px; max-width:100%; overflow-wrap:anywhere; hyphens:auto }
 .matrix button small { font-size:10px; color:#743716 }
 .matrix canvas { width:66px; height:52px; max-width:100% }
 #planner { right:9px; width:min(287px,100% - 24px) }
@@ -47,19 +59,20 @@ body.planning header { filter:saturate(.6) }
 .refit-result { background:#e2f5d6; padding:3px 8px 7px; border-left:4px solid #337750; margin:5px 0 }
 #planner [data-edit=stagger] { width:100%; background:#ffdf86 }
 @media(max-width:1050px) {
-  #catalogue:not(.folded) { width:179px }
+  #catalogue:not(.folded) { width:205px }
   .matrix { grid-template-columns:repeat(2,minmax(0,1fr)) }
   #planner { width:240px }
 }
-@media(max-width:960px) {
+@media(max-width:750px) {
   #catalogue { left:60px }
   #catalogue,#planner { max-width:calc(100% - 66px) }
 }
 @media(max-width:800px),(max-height:510px) {
   #planner { top:auto; bottom:58px; width:min(340px,100% - 16px); right:6px; max-height:46%; scroll-padding-bottom:50px }
-  #catalogue:not(.folded) { width:min(304px,100% - 16px) }
+  #catalogue:not(.folded) { width:min(318px,100% - 74px); max-height:calc(54% - 74px) }
+  .planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { max-height:calc(100% - 121px) }
   .matrix { grid-template-columns:repeat(3,minmax(0,1fr)) }
-  #planner button,#catalogue button { min-height:38px }
+  #planner button,#catalogue button { min-height:40px }
   #planner p,.plan-buttons { margin:3px 0 }
   .plan-cost span { padding:0 }
   .plan-cost b { display:inline; margin-left:3px }
@@ -70,7 +83,9 @@ body.planning header { filter:saturate(.6) }
 /* The two side panels need room for the 175 px catalogue and the 230 px quote. */
 @media(max-height:510px) and (min-width:480px) {
   #planner { top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
-  #catalogue:not(.folded) { width:175px }
+  #catalogue:not(.folded),.planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { width:min(205px,100% - 320px); max-height:calc(100% - 65px) }
+  #catalogue .categories span { display:none }
+  #buildInstructions { display:none }
   .matrix { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 
@@ -79,3 +94,13 @@ body.planning header { filter:saturate(.6) }
 .networks button:first-child { border-bottom-color:#b88432 }
 .networks button:nth-child(2) { border-bottom-color:#287eaa }
 .networks button:nth-child(3) { border-bottom-color:#46824e }
+
+@media(max-width:354px) {
+  #catalogue .categories span { display:none }
+}
+@media(max-width:520px) {
+  #catalogue .categories button { min-height:42px }
+  #catalogue:not(.folded) { max-height:calc(54% - 71px) }
+  .planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { max-height:calc(100% - 122px) }
+  .matrix canvas { height:43px; width:54px }
+}

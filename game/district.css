@@ -1,10 +1,10 @@
-#tools, #toolcard {
+#tools {
   position:absolute; top:10px; left:10px; border:2px solid var(--ink); border-radius:8px;
   background:#f7e1ad; box-shadow:2px 3px #14283b66, inset 0 0 0 1px #fffaf1;
   overflow:auto; scrollbar-width:thin; max-height:calc(100% - 66px);
 }
 #tools { display:flex; flex-direction:column; padding:3px; gap:2px; width:78px; z-index:2 }
-#tools button { padding:1px; border-width:1.6px; border-radius:4px; display:flex; flex-direction:column; flex:1 0 auto; gap:1px; height:clamp(40px,9vh - 19px,64px); font:800 11.5px/1 'Trebuchet MS',system-ui,sans-serif }
+#tools button { padding:1px; border-width:1.6px; border-radius:4px; display:flex; flex-direction:column; flex:1 0 auto; gap:1px; height:clamp(42px,11vh,64px); font:800 11.5px/1 'Trebuchet MS',system-ui,sans-serif }
 #tools button svg { width:42px; max-height:calc(100% - 13px); filter:drop-shadow(1px 1px 0px #774e2938) }
 #tools #planToggle:disabled span { font-size:10px; white-space:nowrap; letter-spacing:-.25px }
 #tools button:active { background:#ffdf8d }
@@ -14,11 +14,6 @@
 #tools button.active {
   background:linear-gradient(#a6dfff,#54acf7); box-shadow:inset 0 0 0 2px #1468ac,inset 0 4px 5px #2475aa73;
 }
-#toolcard { left:94px; width:240px; padding:0 6px 6px; z-index:9; max-height:calc(100% - 20px) }
-#toolcard .title { margin:0 -6px 7px }
-#toolcard button[data-choice]:not([data-choice=close]) { width:100%; margin-top:4px; padding:6px; font-size:14px; justify-content:space-between; text-align:left }
-#toolcard button b { font-size:12px; color:#7a4225 }
-#toolcard button[data-choice=lab] { background:#ebd4ad; color:#5f4c38 }
 .maphead { display:flex; gap:12px; align-items:center; background:#fff9de; border:1px solid #a68c68; padding:6px }
 .maphead svg { width:45px }
 .lot { display:grid; grid-template-columns:52px 1fr 1.65fr; align-items:center; gap:6px; padding:5px 0; border-top:1px solid #c5ac80 }
@@ -64,7 +59,6 @@
   #tools button {height:39px}
   #tools button span {display:none}
   #tools button svg {width:34px;max-height:92%}
-  #toolcard {left:56px}
 }
 
 .tech :is(img,svg) { position:absolute; width:30px; height:30px; right:6px; top:5px; pointer-events:none }
@@ -185,10 +179,35 @@
 .share-sheet .trade-title {font-weight:bold;font-size:13px;margin-top:8px;color:#664731}
 
 /* The property register remains reachable while a bid is pending. */
-#tools button.bidding { position:relative }
-#tools button.bidding::after {
-  content:''; position:absolute; top:2px; right:2px; width:10px; height:10px;
-  background:#ffad28; border:1.5px solid #88330e; border-radius:50%; box-shadow:inset 1px 1px #fff3a7;
+#tools #auctionShortcut {
+  position:absolute; bottom:4px; right:3px; width:29px; height:30px; min-height:0;
+  background:#ffca53; border:2px solid #74430d; border-radius:7px; color:#452610; font-size:21px;
+}
+#tools #auctionShortcut[hidden] { display:none }
+#tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { padding-right:22px }
+#tools:has(#auctionShortcut:not([hidden])) [data-tool=region] span { display:none }
+#tools button:focus-visible { outline:3px solid #036373; outline-offset:-4px }
+html:is([lang=en],[lang=it]) #tools [data-tool=region] span { font-size:10px }
+@media (max-width:950px) {
+  #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { padding:0; margin-bottom:40px }
+  #tools #auctionShortcut { width:calc(100% - 6px); height:38px }
+}
+/* A short phone fits five thumb targets beside the zoom row, even with a bid in progress. */
+@media (max-height:440px) {
+  main #tools { width:51px; left:4px; top:2px; max-height:calc(100% - 4px); gap:1px }
+  main #tools button { height:42px; min-height:42px }
+  #tools button span { display:none }
+  #tools button svg { width:34px; max-height:93% }
+}
+@media (max-height:377px) {
+  main .zoom { left:59px }
+}
+@media (max-height:420px) {
+  main #tools:has(#auctionShortcut:not([hidden])) {
+    width:96px; display:grid; grid-template-columns:repeat(2,1fr); gap:2px;
+  }
+  main #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { margin:0 }
+  main #tools #auctionShortcut { position:static; width:100% }
 }
 .window.land { width:min(386px,96vw) }
 .landLink { margin:8px 0 }
@@ -229,19 +248,18 @@ main[aria-modal] [data-map].lit:not(button) {
   box-shadow:inset 0 0 0 2px #52fff1,0 0 9px #0ae4dc; background:#ccfff1;
 }
 main[aria-modal] .lot.chosen.lit { background:#ffdf8d }
-main[aria-modal] :is(#toolcard,#windows) button.lit:not([aria-pressed=true]):enabled { color:var(--ink); background:#ccfff1 }
-main[aria-modal] :is(#toolcard,#windows) button.lit {
+main[aria-modal] :is(#catalogue,#windows) button.lit:not([aria-pressed=true]):enabled { color:var(--ink); background:#ccfff1 }
+main[aria-modal] :is(#catalogue,#windows) button.lit {
   outline:2px solid #08797b; box-shadow:inset 0 0 0 2px #52fff1,0 0 8px #0ae4dc;
 }
 body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.87) }
 @media (max-width:760px) {
-  main[aria-modal] #windows .window,main[aria-modal] #toolcard,
+  main[aria-modal] #windows .window,
   #windows .window.plant:last-child, #windows .window.map-preview:last-child {
     left:60px !important; right:6px; top:auto !important; bottom:54px !important;
     width:auto; max-width:none; max-height:46% !important;
   }
   main[aria-modal] .lot { grid-template-columns:37px 1fr 1.65fr }
-  main[aria-modal] #toolcard { padding-inline:6px }
 }
 
 .window.management,.window.invest { width:min(450px,96vw) }
@@ -257,3 +275,27 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 .work-totals {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:6px}
 .work-totals div {padding:5px 3px; background:#e9efdb; text-align:center; font-size:12px; overflow-wrap:anywhere; border-radius:4px}
 .work-totals b {display:block; font-size:14px; font-variant-numeric:tabular-nums}
+
+/* Freight slips keep the load and the consequence of a delay together. */
+.shipment { padding:7px 9px; background:#fff9dd; border-left:5px solid #276264; margin-bottom:5px }
+.shipment.picked { border-color:#bf6d12; background:#ffed9f }
+.shipment small,.route-links small { display:block; font-size:12px; margin-top:3px }
+.shipment .row { margin:3px 0; font-size:14px; font-variant-numeric:tabular-nums }
+.shipment .group { margin-bottom:0 }
+.window .content .freight-risk { color:#9b2717 }
+.window.fleet details { border-block:1px solid #ac925a; margin:7px 0; padding:4px 0 }
+.window.fleet summary { cursor:pointer; padding:6px 0; font-weight:bold }
+.window.fleet .maphead { margin:4px 0 9px }
+.window.fleet .content,.window.fleet .content button { overflow-wrap:anywhere }
+.window.fleet .route-links button { flex:auto; display:block; text-align:left }
+.window.fleet .group .build-option { width:100% }
+
+/* The atlas lists available land separately from plots occupied by operating companies. */
+.atlas-lots .group { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:4px }
+.atlas-lots .group button { display:block; text-align:left }
+.atlas-lots small { display:block; font-size:12px }
+.window.region .siteLine.chosen { background:#ffed9f; outline:2px solid #aa792e }
+.window.region h4 { padding:5px 8px; margin:9px 0 0; background:#24626b; color:#fff9de }
+.window .title .return-atlas { background:#bae7ff; width:34px; color:#163546; order:-1 }
+.acquisition { padding:8px; background:#e4f7e6; border-left:5px solid #358579; margin-bottom:8px }
+.window.region .content button,.window.land .content button,.acquisition button { overflow-wrap:anywhere; max-width:100% }

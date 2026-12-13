@@ -69,6 +69,7 @@ function remedyPlanIssue(plan) {
   if(!o||plan.base!==state) return 'Vorschlag veraltet. Bitte erneut prüfen.'
   const q=plan.result
   if(o.key==='route'||q.empty||q.issue) return ''
+  if(o.key==='replace') return q.replacements.includes(o.site.i)?'':'Vorschlag veraltet. Bitte erneut prüfen.'
   if(o.key==='harbor') return q.harbor?'':'Baudock fehlt'
   if(o.key==='door') return q.doorsAdded.length?'':'Nur in der Trennwand'
   const added=q.added.find(b=>b.type===o.build&&(o.key!=='bench'||reliefTable(b)))
@@ -84,7 +85,7 @@ function openRemedyPlan(s,cause,ticket,o) {
   floorPlan.catalogue=false
   if(o.site) {
     queueChange(o.site)
-    floorPlan.selection=floorPlan.result.added[0]
+    if(o.site.kind==='add') floorPlan.selection=floorPlan.result.added[0]
   } else beginConstruction('path')
   const pos=o.key==='harbor'?dockPoint:o.site?[o.site.x+.5,o.site.y+.5,.4]:cause.point
   focusMap(...iso(...pos),1.6,false)

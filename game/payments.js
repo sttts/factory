@@ -126,7 +126,7 @@ function paymentLabel(b,t) {
 // Project again on every frame so the coins stay with their building as the map scrolls.
 function paymentPositions(list,c) {
   const top=world.getBoundingClientRect().top
-  const covers=[...document.querySelectorAll('.window:not(.stowed),#tools,#toolcard:not([hidden])')].map(el=>el.getBoundingClientRect())
+  const covers=[...document.querySelectorAll('.window:not(.stowed),#tools,#catalogue:not([hidden])')].map(el=>el.getBoundingClientRect())
   const alerts=[...document.querySelectorAll('#notifications:not([hidden])')].map(el=>el.getBoundingClientRect())
   const obstacles=covers.concat(alerts)
 

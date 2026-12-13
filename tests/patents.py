@@ -132,7 +132,7 @@ def run(engine):
         js("window.labDesk=$('#win-lab');openTool('machines')")
         js(step, 2)
         desk = page.locator('#win-patents')
-        assert not desk.count() and js("activeGroup==='machines' && !!state.patents.popup")
+        assert not desk.count() and js("floorPlan?.category==='machines' && !!state.patents.popup")
         page.keyboard.press('Escape')
         assert desk.is_visible() and js("labDesk===$('#windows #win-lab')")
         assert not page.locator('#win-paper').count()

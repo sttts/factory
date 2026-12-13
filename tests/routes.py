@@ -1,0 +1,137 @@
+"""Exercise dispatch, market and bottleneck links and a real second-tab handover."""
+from pathlib import Path
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+from founding import found_company
+
+
+game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
+locales = ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de')
+
+
+def check(browser, width, height):
+    touch = width < 1000
+    context = browser.new_context(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=touch)
+    page = context.new_page()
+    page.set_default_timeout(15000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(game, timeout=30000)
+    found_company(page)
+    js = page.evaluate
+
+    def choose(selector):
+        item = page.locator(selector).last
+        if touch:
+            item.tap()
+        else:
+            item.click()
+        assert not errors, errors[:2]
+
+    def click(command, host='fleet'):
+        choose(f'#win-{host} [data-action="{command}"]')
+
+    def check_languages(host):
+        for code in locales:
+            js('code=>{languageChoice=code;updateLanguage();updateUI(true)}', code)
+            content = page.locator(f'#win-{host} .content')
+            assert content.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), (host, width, code)
+            missing = content.locator('button').evaluate_all("bs=>bs.filter(b=>!buttonHelp(b)).map(b=>b.outerHTML)")
+            assert not missing, missing[:2]
+            if code != 'de':
+                assert not any(word in content.inner_text() for word in ('Fahrplan', 'Ladegrenze', 'Liefermöglichkeiten',
+                    'Anschluss verpasst', 'Werk nicht erreichbar', 'Automatische Wahl', 'Lieferlücke', 'Bauplätze'))
+
+    js("""()=>{
+        setSpeed(0)
+        setHints('off')
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        state.money=100000
+        for(const id of [1,4,5,7]) tradeShares(state,plantAt(state,id),51)
+        plantAt(state,4).finished=16
+        updateUI(true)
+    }""")
+    before = js('state.money')
+    choose('[data-deal=purchase]')
+    choose('#inbound button')
+    assert js("$('#win-fleet .picked').dataset.shipment==='purchase'")
+    click('cargoSpot:purchase')
+    assert js("$('#win-fleet .picked').textContent.includes('Meyer & Söhne')")
+    click('close')
+
+    # Click through an actual supply diagnosis and keep its place when viewing a shipment.
+    js("state.presses.forEach(p=>p.state='Material fehlt');updateUI(true)")
+    choose('[data-tool=constraints]')
+    choose('#win-constraints [data-action="problem:stock:0"]')
+    click('supplyTrip:0', 'constraints')
+    assert js("$('#win-fleet .picked').dataset.shipment==='purchase'")
+    click('close')
+    assert js("problemSelection(state)==='stock:0'")
+    click('close','constraints')
+
+    # A proposal only fills the form. The price and settings have to agree with the first real load.
+    choose('[data-tool=fleet]')
+    click('supplyRoute:4')
+    assert js('fromSite===4&&toSite===5&&shippingMaterial===10&&vehicleIndex===1')
+    click('vehicle:auto')
+    choose('#win-fleet [data-fold=service] summary')
+    click('interval:2')
+    click('keepStock:12')
+    click('loadLimit:6')
+    click('freightPriority:1')
+    check_languages('fleet')
+    assert js('state.money') == before and not js('state.network.trips.length')
+    click('shuttle')
+    assert js('state.money') == before - 1
+    assert js("""()=>{
+        const {trips:[t],routes:[r]}=state.network
+        return t.type===0&&t.qty===4&&r.auto&&r.priority&&r.next===2&&r.limit===6&&r.reserve===12
+    }""")
+    click('interval:3')
+    click('saveRoute')
+    assert js('state.network.routes[0].next===3 && state.network.trips.length===1 && plantAt(state,4).finished===12')
+    page.screenshot(path=Path(gettempdir()) / f'factory-transport-{width}.png')
+    click('close')
+
+    # Select a real entry among multiple paid journeys, then follow it and inspect its route.
+    js("""()=>{
+        dispatchTrip(state,1,0,0,1)
+        updateUI(true)
+    }""")
+    choose('[data-deal="trip:4:5"]')
+    assert js("fromSite===4&&toSite===5&&$('#win-fleet .picked').dataset.shipment==='4-5'")
+    click('track:4-5')
+    assert js("following===state.network.trips[0]&&$('#win-fleet')")
+    click('track:4-5')
+    click('close')
+
+    # Handover in flight must not reload the same boards or charge a second fare.
+    assert js("saveLocal('resume')")
+    ledger = js('[state.money,state.network.trips.length,plantAt(state,4).finished]')
+    second = page.context.new_page()
+    second.goto(page.url, timeout=30000)
+    if second.locator('#games[open]').is_visible():
+        second.locator('[data-game="'+js('gameId')+'"]').click()
+    second.wait_for_function('hasControl')
+    page.wait_for_function('!hasControl')
+    assert second.evaluate('[state.money,state.network.trips.length,plantAt(state,4).finished]') == ledger
+    second.evaluate("""()=>{
+        for(let i=0;i<200;i++) advanceRoads(state,1/60)
+        saveLocal('resume')
+    }""")
+    js("window.dispatchEvent(new Event('focus'))")
+    page.wait_for_function('hasControl')
+    second.close()
+    assert js('[state.money,state.network.trips.length,plantAt(state,4).finished]') == ledger
+    assert js('state.network.routes[0].interval===3&&state.network.routes[0].next===3')
+    assert not errors, errors[:3]
+    context.close()
+
+
+with sync_playwright() as pw:
+    with pw.chromium.launch() as browser:
+        for dimensions in [(1366, 768), (390, 844), (844, 390)]:
+            check(browser, *dimensions)
+        print('Dispatch rules, shipment links and paid loads across tabs OK')

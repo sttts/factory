@@ -437,9 +437,9 @@ function harborWarning(x,y,panel='water') {
 function effluent(s) {
   const t=motionTime(s),dirt=s.water.current.dirt
   const flow=Math.min(1,dirt/13)
-  const x=-1.52
-  pipe([...iso(x,21.64,.15),...iso(x,21.64,.86),...iso(x,24.53,.86)],12)
-  face(x,24.53,.86,1,()=>{
+  const [x,,height]=riverOutlet
+  pipe([...iso(x,21.64,.15),...iso(x,21.64,height),...iso(...riverOutlet)],12)
+  face(...riverOutlet,1,()=>{
     dot(0,0,17,'#98a8af')
     dot(0,0,13,'#273b3f')
   })

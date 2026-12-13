@@ -200,13 +200,13 @@ def check(engine):
               scan(panel)
             }
             overlay='Keine'
+            openTool('plan')
             for(const key of Object.keys(toolGroups)) {
-              activeGroup=key
-              updateTools()
-              scan(document.getElementById('toolcard'))
+              document.querySelector('[data-category="'+key+'"]').click()
+              scan(document.getElementById('catalogue'))
+              scan(document.getElementById('planner'))
             }
-            activeGroup=''
-            updateTools()
+            closePlanner(false)
             return [...missing]
         }""")
         assert not missing, missing
@@ -288,6 +288,10 @@ def check(engine):
             assert js('state.money===200 && !protection(state)') and bubble.is_visible()
             capture('touch')
             buy.tap()
+            assert js('state.money===200 && floorPlan && !protection(state)')
+            page.locator('#planner [data-edit=order]').tap()
+            assert js('state.money===191 && state.remodel && !floorPlan')
+            js("while(state.remodel)tick(state);updateUI(true)")
             assert js('state.money===191 && protection(state)===3')
 
         # Incident cards stay within two lines and keep the remedy clickable beside a small screen's tools.

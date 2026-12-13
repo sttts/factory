@@ -27,7 +27,7 @@ function passageAction(s) {
 
 function stationAction(s,d) {
   const {cause,status,product,drive,o,crew,line,part}=d
-  if(o.removed) return button(o.name+' · 160 M','tradePress',s.money<160)
+  if(o.removed) return button(o.name+' · '+mark(buildables.press[1]),'tradePress',!!s.remodel)
   if(s.incident) return s.incident.victim!==undefined?link('Erste Hilfe','safety'):
     s.money>=s.incident.cost?button('Soforthilfe · '+mark(s.incident.cost),'repair'):''
   if(s.strike) return link('Schicht & Lohn','shift')
@@ -231,5 +231,5 @@ function shippingPanel(s) {
     row('Abholung',s.packed-s.toLift-s.atLift+' / 18')+
     row('Stapler',s.lift.load+' / 12')+
     stationStaff(s,6,'Versand')+stationStaff(s,7,'Stapler')+
-    group(link('Zur Belegschaft','crew'),link('Verkehr','overlays'),link('Auftragsbuch','order'))
+    group(link('Zur Belegschaft','crew'),button('Verkehr','overlay:Verkehr'),link('Auftragsbuch','order'))
 }

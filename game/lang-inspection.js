@@ -1,6 +1,11 @@
 'use strict'
 
 registerLocale(`
+Normalansicht|Normal view|Vue normale|Vista normale|Vista normal|通常表示|普通视图
+Befund & Abhilfe|Findings & fixes|Bilan et solutions|Problemi e rimedi|Informe y medidas|診断と対策|诊断与对策
+Erneut wählen zum Ausblenden.|Select a view again to hide it.|Resélectionne la vue pour la masquer.|Seleziona di nuovo la vista per nasconderla.|Vuelve a elegir una vista para ocultarla.|もう一度選ぶと非表示になります。|再次选择即可关闭视图。
+Netzanschluss|Grid connection|Raccordement au réseau|Allacciamento|Conexión a la red|受電容量|电网接入
+Strom und Wasser werden für das ganze Werk berechnet. Die Markierungen zeigen Anlagen und Verbraucher.|Power and water are shared across the works. Markers show equipment and consumers.|L’eau et le courant sont communs à toute l’usine. Les repères montrent les installations et les consommateurs.|Acqua ed energia sono condivise da tutta la fabbrica. I simboli indicano gli impianti e le utenze.|El agua y la electricidad se comparten en toda la fábrica. Las marcas indican equipos y consumidores.|電力と水は工場全体で共有します。マークは設備と使用機器を示します。|全厂共用水电。标记显示供应设施和用水用电设备。
 Hustet|Coughing|Tousse|Tossisce|Tose|せき込んでいる|咳嗽中
 Schwitzt|Sweating|Transpire|Suda|Suda|汗をかいている|出汗中
 Smog|Smog|Smog|Smog|Esmog|スモッグ|烟雾

@@ -8,9 +8,10 @@ function constructionHelp(type) {
   return actionHelp('construct',type)
 }
 function buttonHelp(btn) {
-  const {panel,tool,choice,speed,action}=btn.dataset
+  const {panel,tool,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(btn.closest('#layerMenu')) return layerHelp(btn)
   if(btn.dataset.rating) return staffSkillHelp(btn)
   if(command==='fileBack') return btn.closest('.briefing')?tr(briefingHelp.back):actionHelp('back')
   if(command==='remedy') return remedyHelp(action)
@@ -48,12 +49,13 @@ function buttonHelp(btn) {
   if(action==='aid:decline'&&btn.closest('.boycott-case')) return tr('Lehnt die Forderung ab. Der Boykott beginnt sofort.')
   if(btn.classList.contains('clear-notice')) return actionHelp('clearNotice')
   if(btn.classList.contains('notice')&&btn.disabled) return btn.textContent
-  if(choice==='close'||command==='close') return actionHelp('close')
-  if(command==='construct'||choice&&Object.hasOwn(buildables,choice)) return constructionHelp(choice||arg)
-  if(command==='unlock'||choice?.startsWith('unlock:')) return actionHelp('unlock')+' · '+tr(techniques[buildTech(btn.dataset.plan)][0])
+  if(command==='close') return actionHelp('close')
+  if(command==='construct') return constructionHelp(arg)
+  if(command==='unlock'||btn.dataset.tech) return actionHelp('unlock')+' · '+tr(techniques[buildTech(btn.dataset.plan)][0])
   if(tool==='plan') return actionHelp(floorPlan?'close':'planToggle')
-  if(tool&&toolGroups[tool]) return actionHelp('tool',tool)
-  if(panel||choice||tool) return actionHelp('panel',panel||choice||tool)
+  if(btn.dataset.category) return actionHelp('tool',btn.dataset.category)
+  if(btn.dataset.prerequisite) return actionHelp('panel',btn.dataset.prerequisite)
+  if(panel||tool) return actionHelp('panel',panel||tool)
   if(btn===playButton) return actionHelp('speed',speed)+'\n'+tr('Gedrückt halten oder ▼ wählen, um das Weiterspielen im Hintergrund einzustellen.')
   if(btn.dataset.play) return btn.querySelector('small').textContent
   if(speed) return actionHelp('speed',speed)
@@ -92,7 +94,7 @@ function dismissButtonHelp() {
 }
 
 function unavailableReason(btn) {
-  const {action,choice}=btn.dataset
+  const {action}=btn.dataset
   const [command,arg]=(action||'').split(':')
   if(command==='inspection') {
     if(arg==='service0'||arg==='service1') return serviceIssue(state,state.presses[+arg.slice(-1)])
@@ -100,7 +102,7 @@ function unavailableReason(btn) {
   }
   if(command==='stationTrain') return 'Zu wenig Geld'
   if(command==='service') return serviceIssue(state,state.presses[+btn.closest('.window').dataset.kind.slice(-1)])
-  const type=command==='construct'?arg:choice
+  const type=command==='construct'?arg:btn.dataset.plan
   return buildables[type]?.[1]>state.money?'Zu wenig Geld':'Nicht verfügbar'
 }
 

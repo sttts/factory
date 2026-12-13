@@ -16,56 +16,75 @@ def check_tools(page):
     js("Object.assign(camera,{u:130,v:110,zoom:1.28});overlay='Abluft';openPanel('bank');render(state)")
     original = js(view)
 
-    # Every palette owns the map until dismissed. Panning and changing modes must be temporary.
-    previews = {'hall': 'door', 'machines': 'press', 'ways': 'wall', 'cargo': 'buffer', 'safe': 'fence'}
+    # Each temporary view returns the camera, zoom, selected layer and the same bank window.
     blue = None
-    for i, key in enumerate(js('toolList.map(t=>t[0])')):
+    tools = ['plan', 'constraints', 'overlays', 'fleet', 'region']
+    assert js('toolList.map(t=>t[0])') == tools
+    for i, key in enumerate(tools):
         page.locator(f'[data-tool="{key}"]').click()
         page.wait_for_function('!sceneDirty')
-        assert js("document.querySelector('main').getAttribute('aria-modal')==='true' && document.querySelector('header').inert")
-        assert not page.locator('#win-bank').is_visible()
-        assert js(view) != original
-        active = page.locator('#tools .active')
+        active = page.locator('#tools [data-tool].active')
         assert active.count() == 1 and active.get_attribute('data-tool') == key
         paint = active.evaluate('b=>getComputedStyle(b).backgroundImage')
         blue = blue or paint
         assert paint == blue
-        inactive = page.locator('#tools button:not(.active)').evaluate_all('buttons=>buttons.map(b=>getComputedStyle(b).backgroundImage)')
+        inactive = page.locator('#tools [data-tool]:not(.active)').evaluate_all('buttons=>buttons.map(b=>getComputedStyle(b).backgroundImage)')
         assert len(set(inactive)) == 1 and blue not in inactive
-        if key == 'plan':
-            assert js("floorPlan && document.querySelector('#tools #planToggle.active svg')!==null")
-            assert page.locator('#planner').is_visible()
 
-        # Previewing a palette entry must never place a building or choose a route.
-        if key in previews:
-            before = js('[state.money,state.revision,state.objects.length]')
-            page.locator(f'#toolcard [data-plan="{previews[key]}"]').hover()
-            page.wait_for_function('!sceneDirty && toolView.marks?.length>0')
-            assert js('toolView.hover') == previews[key]
-            if key == 'machines':
-                assert js('toolView.marks.length===2')
-                point = js("""() => {
-                    const h=hits.find(h=>h.id==='table0'),b=world.getBoundingClientRect()
-                    return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale]
-                }""")
-                page.mouse.move(*point)
-                page.wait_for_function("!sceneDirty && toolView.item===state.fittings[1]")
-                assert page.locator('#toolcard .lit').get_attribute('data-plan') == 'bench'
-                assert js('toolView.marks.length===1')
-            if key == 'cargo':
-                page.locator('#toolcard [data-plan=dock]').hover()
-                page.wait_for_function('!sceneDirty && toolView.sites?.length>0')
-                assert js("toolView.sites.every(([x,y])=>!buildingIssue(state,footprint('dock',x,y,state.rot)))")
-            assert not js('building')
-            assert js('[state.money,state.revision,state.objects.length]') == before
+        # A specialist layer lives on the ordinary interactive factory, even with other windows open.
         if key == 'overlays':
-            # Hover only previews the map. A click selects the layer and its actions.
-            page.locator('[data-action="overlay:Wartung"]').hover()
+            assert js(view) == original and page.locator('#win-bank').is_visible()
+            assert js("!document.querySelector('header').inert")
+            page.locator('#layerMenu [data-layer=machines]').hover()
             page.wait_for_function("!sceneDirty && visibleLayer()==='Wartung'")
             assert js("overlay==='Abluft'")
             page.mouse.move(5, 5)
             page.wait_for_function("!sceneDirty && visibleLayer()==='Abluft'")
-            page.locator('[data-action="overlay:Hitze"]').click()
+            page.locator('[data-layer=machines]').click()
+            assert js("overlay==='Wartung'")
+            page.locator('[data-layer=conditions]').click()
+            assert js("layerEnabled('Hitze')")
+            page.locator('[data-filter=Hitze]').click()
+            assert js("!layerEnabled('Hitze') && layerEnabled('Abluft')")
+            page.locator('[data-filter=Gefahren]').click()
+            page.keyboard.press('Escape')
+            assert page.locator('#layerMenu').is_hidden() and js(view) == original
+            continue
+
+        assert js("document.querySelector('header').inert") == (key != 'constraints')
+        assert js("document.querySelector('main').getAttribute('aria-modal')") == ('false' if key == 'constraints' else 'true')
+        assert not page.locator('#win-bank').is_visible()
+        assert js(view) != original
+        if key == 'plan':
+            assert js("floorPlan && document.querySelector('#tools #planToggle.active svg')!==null")
+            assert page.locator('#planner').is_visible()
+
+            # Hover must link existing objects and valid sites in both directions without ordering.
+            previews = dict(hall='door', machines='press', ways='path', cargo='buffer', safe='fence',
+                            utilities='fan', yard='tree')
+            for category, part in previews.items():
+                before = js('[state.money,state.revision,state.objects.length]')
+                page.locator(f'#catalogue [data-category="{category}"]').click()
+                page.locator(f'#catalogue [data-plan="{part}"]').hover()
+                if category in ['hall', 'machines']:
+                    page.wait_for_function('!sceneDirty && toolView.marks?.length>0')
+                assert js('toolView.hover') == part
+                if category == 'machines':
+                    assert js('toolView.marks.length===2')
+                    point = js("""() => {
+                        const [u,v]=iso(8,5.5,.75),b=world.getBoundingClientRect()
+                        return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+                    }""")
+                    page.mouse.move(*point)
+                    page.wait_for_function("!sceneDirty && toolView.item===worksite().fittings[1]")
+                    assert page.locator('#catalogue .lit').get_attribute('data-plan') == 'bench'
+                    assert js('toolView.marks.length===1')
+                if category == 'cargo':
+                    page.locator('#catalogue [data-plan=dock]').hover()
+                    page.wait_for_function('!sceneDirty && toolView.sites?.length>0')
+                    assert js("toolView.sites.every(([x,y])=>!buildingIssue(worksite(),footprint('dock',x,y,state.rot)))")
+                assert not js('building')
+                assert js('[state.money,state.revision,state.objects.length]') == before
         if key == 'fleet':
             page.locator('#win-fleet [data-action="visit:1"]').hover()
             page.wait_for_function('!sceneDirty && toolView.hover===1')
@@ -74,20 +93,24 @@ def check_tools(page):
         js('zoom(1.2,410,220)')
         assert js('() => {const {u,v,zoom,overlay}=JSON.parse(snapshot()).session;return [u,v,zoom,overlay]}') == original
         if i % 2:
-            page.locator('[data-choice=close]:visible, #windows [data-action=close]:visible').first.click()
+            page.locator('#windows [data-action=close]:visible').first.click()
         else:
             page.keyboard.press('Escape')
         page.wait_for_function('!sceneDirty')
         assert js(view) == original, key
-        assert not page.locator('#tools button.active').count()
+        assert js("!toolView && !floorPlan && layerMenu.hidden")
+        assert page.locator('#tools button.active').evaluate_all('bb=>bb.map(b=>b.dataset.tool)') == ['overlays']
         assert page.locator('#win-bank').is_visible()
         assert js("!document.querySelector('header').inert && !document.querySelector('main').hasAttribute('aria-modal')")
 
-    # The catalogue is a separate window. Closing it returns to the original bank window.
+    # The catalogue is a separate window. Closing returns to the same draft, then the original bank.
     bank = page.locator('#win-bank').element_handle()
-    page.locator('[data-tool=machines]').click()
-    page.locator('[data-choice=catalog]').click()
+    page.locator('#planToggle').click()
+    page.locator('[data-category=machines]').click()
+    page.locator('[data-prerequisite=catalog]').click()
     page.locator('#win-catalog [data-action=close]').click()
+    assert js("floorPlan.category==='machines'")
+    page.keyboard.press('Escape')
     assert bank.is_visible() and js('!toolView')
 
     # The grass is inert until the player explicitly opens the plot register.
@@ -103,7 +126,8 @@ def check_tools(page):
     assert js(view) == original
 
     # In the land view a click selects a parcel and keeps its label tied to the register.
-    page.locator('[data-tool=district]').click()
+    page.locator('[data-tool=region]').click()
+    page.locator('#win-region [data-action="panel:district"]').click()
     page.wait_for_function("!sceneDirty && toolView?.key==='district'")
     page.mouse.click(*js(plot_point, 2))
     page.locator('#win-district .lot.chosen').wait_for()
@@ -186,7 +210,7 @@ def check(engine):
         # Dismiss the introductory tour before testing the sidebar across reloads.
         js("setHints('off');setSpeed(0);state=startShift(state.identity);state.money=3000;updateUI(true)")
         check_tools(page)
-        page.locator('[data-tool=district]').click()
+        page.locator('[data-tool=region]').click()
         click('panel:land')
         assert page.locator('#win-land').inner_text().count('Direktkauf') == 2
         page.locator('[data-action="lot:103"]').hover()
@@ -197,8 +221,8 @@ def check(engine):
         assert js('state.network.auction.leader===2')
         capture('bieterrennen')
         reload()
-        page.locator('[data-tool=region]').click()
-        click('panel:land')
+        page.locator('#auctionShortcut').click()
+        assert js("selectedLot===100 && toolView.key==='land'")
         click('passLot')
         assert js('state.network.land[100].owner>0 && !state.network.auction')
         assert not page.locator('[data-action^="buildBranch"]').count()
@@ -214,7 +238,7 @@ def check(engine):
         assert js("!toolView && !document.querySelector('#win-land')")
 
         # Auction signs still provide direct access from the ordinary map.
-        page.locator('[data-tool=district]').click()
+        page.locator('[data-tool=region]').click()
         click('panel:land')
         click('lot:103')
         origin = js('toolView.before')
@@ -263,7 +287,7 @@ def check(engine):
         # Use the compact layout to compare products and start a different second branch.
         page.set_viewport_size({'width': 390, 'height': 844})
         js('state.skills.push(9);updateUI(true)')
-        page.locator('[data-tool=district]').click()
+        page.locator('[data-tool=region]').click()
         click('panel:land')
         click('lot:105')
         click('buyLot:105')
