@@ -29,13 +29,13 @@ function routeDetails(s,o,e,investment,fit) {
   const profile=waterProfile(id)
   const need=partLists[id].filter(type=>!substitutesRaw(id,type)).map(type=>
     row(recipeInputName(id,type),qty+' × '+unitMark(purchasePrice(s,id,type)))).join('')
-  const site=dispatchLabels[route.delivery]
   return '<details data-fold="start-'+id+'"><summary>'+tr('Anlauf und Kosten')+'</summary>'+
     row('Personal',s.posts.filter(n=>n!==null).length+' / '+s.posts.length)+
     (fit?.duration?'<small>Zwei Arbeitsplätze und ein Zugang für den Teilewagen.</small>':'')+
     (fit?.duration?row('Bauzeit',countdown(fit.duration)+' s'):'')+
     row('Umrüsten',Math.ceil(plan.setup||0)+' s')+
-    row('Lieferweg',site)+row(products[id].material,plan.inputs.raw+' × '+unitMark(offer(s,id,plan.vendor)))+need+
+    (route.delivery==='truck'?row('Lieferweg',dispatchLabels.truck):'')+
+    row(products[id].material,plan.inputs.raw+' × '+unitMark(offer(s,id,plan.vendor)))+need+
     row('Materialkosten',unitMark(e.materials))+row('Lohnanteil',unitMark(e.labour))+
     row('Energieanteil',unitMark(e.energy))+row('Fracht und Wartung',unitMark(e.transport+e.upkeep))+
     row('Produktionskosten',unitMark(e.income-e.net))+
@@ -43,6 +43,15 @@ function routeDetails(s,o,e,investment,fit) {
     (profile.volume?row('Frischwasser',numberFormat.format(qty*profile.volume)+' m³'):'')+
     (products[id].exhaust?row('Abgase',needsExtraction(s,id)?'Absaugung fehlt':investment?'Abluftanlage planen':'✓ Abluft'):'')+
     '<small>'+serviceSummary(s,'power')+'</small></details>'
+}
+
+// A preceding lot may already have reserved the purchase. Charge only the time to change tools.
+function equipmentStatus(s,id,tool,investment,setup) {
+  if(investment) return row('Neue Anlage',mark(investment))
+  if(tool?.buildUntil>s.time) return row('Im Bau',workDetails(s,tool))
+  const pending=finishBudget(s,id)>0
+  if(setup) return row(pending?'Vorgemerkt · Umrüsten':'Umrüsten',Math.ceil(setup)+' s')
+  return pending?row('Vorgemerkt','—'):row('Vorhanden','✓')
 }
 
 // A contract is not a purchase order. Keep the two commitments visibly separate.
@@ -58,13 +67,9 @@ function finishAdvice(s,o,e,compact=false) {
   const tool=base?s.presses[0]:installedFinish(s,id)
   const type=finishType(id)
   const name=base?s.presses.map(p=>p.name).join(' + '):buildables[type][0]
-  const fitting=tool?.buildUntil>s.time
-  const pending=!investment&&finishBudget(s,id)>0
   const fit=investment&&!compact&&!s.remodel?finishFit(s,id):null
   const issue=fit?.issue
   const when=issue||plan.issue||plan.load==null?'Termin offen':dateAt(Math.floor(plan.load/MONTH))
-  const status=investment?'Neue Anlage':pending?'Vorgemerkt':fitting?'Im Bau':setup?'Umrüsten':'Vorhanden'
-  const value=investment?mark(investment):pending?'—':fitting?workDetails(s,tool):setup?Math.ceil(setup)+' s':'✓'
   const action=investment?group(issue==='Kein Platz im Werk.'?button('Halle','construct:hall'):
     button('Fertigung planen','finishPlan:'+id,!!s.remodel),
     issue?link('Werkskarte','region'):'',investment>s.money&&(!dockMissing(s,id)||s.money>=dockCost)?link('Hausbank','bank'):''):''
@@ -72,10 +77,12 @@ function finishAdvice(s,o,e,compact=false) {
   const capacity=stageCapacity(s,id)
   const slowest=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
   const size=base?'2 × 2 + 2 × 2':sizeLabel(type,tool?.rot)
+  const {delivery}=productionRecipe(id)
   const gap=issue||plan.issue||(investment&&s.remodel?'Umbau':investment>s.money?'Zu wenig Geld':'')
   return '<section class="finish-plan"><div class="finish-line">'+
     '<span data-plan="'+type+'"><canvas aria-hidden="true"></canvas></span>'+
-    '<div><b>'+name+'</b> · '+size+row(status,value)+'</div></div>'+
+    '<div><b>'+name+'</b> · '+size+equipmentStatus(s,id,tool,investment,setup)+'</div></div>'+
+    (delivery==='truck'?'':row('Lieferweg',dispatchLabels[delivery]))+
     (gap?'<small class="loss">⚠ '+gap+'</small>':row('Engpass',stages[slowest].name+' · '+Math.floor(capacity[slowest])+' Stück / Monat'))+
     row('Finanzbedarf · Schätzung',mark(investment+startFunds(s,id,e)))+
     row(investment?'Verladung nach Ausbau':'Verladung',when)+
