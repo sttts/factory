@@ -46,6 +46,57 @@ test('food reaches the shelter for one quarter and the mayor remembers the donor
   assert.deepEqual([...result],[true,175,55,41,55,true,false,true,150])
 })
 
+test('the shelter grows once per paid quarter, outlasts the food and accepts gifts at capacity',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=1000
+    const levels=[]
+    for(let i=0;i<5;i++) {
+      if(shelterStocked(s)||!meetMayor(s,'shelter')||meetMayor(s,'shelter')) throw Error('quarter')
+      s.month+=3
+      s=deserialize(serialize(s))
+      levels.push(s.mayor.shelterLevel)
+    }
+    if(!meetMayor(s,'gift')) throw Error('meeting')
+    const copy=deserialize(serialize(s))
+    ;[...levels,copy.mayor.shelterLevel,copy.money,shelterStocked(copy)]
+  `)
+  assert.deepEqual([...results],[1,2,3,4,4,4,863,false])
+})
+
+test('old gifts are recovered once from the archive and the unprinted month',()=>{
+  const result=model(`
+    let s=startShift()
+    function legacy() {
+      delete s.mayor.shelterLevel
+      s=deserialize(serialize(s))
+      return s.mayor.shelterLevel
+    }
+    meetMayor(s,'shelter')
+    const paid=legacy()
+    s.month=1
+    publish(s)
+    const printed=legacy()
+    s.month=3
+    meetMayor(s,'shelter')
+    const both=legacy()
+    s.month=4
+    publish(s)
+    s.month=6
+    meetMayor(s,'donate')
+    ;[paid,printed,both,legacy(),deserialize(serialize(s)).mayor.shelterLevel]
+  `)
+  assert.deepEqual([...result],[1,1,2,2,2])
+  for(const level of [0,-1,1.5,5,'2']) {
+    assert.throws(()=>model(`
+      const s=startShift()
+      meetMayor(s,'shelter')
+      s.mayor.shelterLevel=${JSON.stringify(level)}
+      deserialize(serialize(s))
+    `),/Dateiformat/)
+  }
+})
+
 test('personal mood fluctuates without consuming random numbers or changing public opinion',()=>{
   const result=model(`
     const s=startShift(),seed=s.seed

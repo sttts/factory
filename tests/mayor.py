@@ -97,6 +97,27 @@ def check(engine):
         js('setSpeed(0);setHints("off");panels.replaceChildren();openPanel("mayor")')
         click('shelterFocus')
         page.wait_for_function('!sceneDirty && hits.some(h=>h.summary==="Tierheim"&&h.detail.includes("Futter reicht bis"))')
+
+        # Reopen the same address each quarter. Both additions and the tower must be clickable.
+        for level, title in enumerate(['Cat conservatory', 'Veterinary clinic', 'Small animal ward', 'Dovecote'], 1):
+            page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
+            assert mayor.is_visible()
+            assert title in mayor.inner_text()
+            assert js('state.mayor.shelterLevel') == level
+            assert js('document.querySelector("#win-mayor .content").scrollWidth<=document.querySelector("#win-mayor .content").clientWidth+1')
+            if level < 4:
+                js('state.month+=3;state.time+=3*MONTH;updateUI(true)')
+                click('civic:shelter')
+            else:
+                assert 'Fully expanded.' in mayor.inner_text()
+            click('shelterFocus')
+            page.wait_for_function('!sceneDirty && hits.some(h=>h.summary==="Tierheim")')
+        assert js("""()=>{
+            const titles=hits.map(h=>h.summary)
+            const visible=[0,1,3].every(i=>titles.includes(shelterProjects[i]))
+            const top=iso(shelterDoor[0],shelterDoor[1]-1.26,8.15)[1]
+            return visible&&camera.y+top*camera.scale>=0&&layers.pixels<=layers.limit
+        }""")
         assert not errors, errors[:2]
         print(engine.name, 'mayor OK')
 

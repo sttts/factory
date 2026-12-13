@@ -168,15 +168,140 @@ function pawPrint(x,y,r,color) {
   })
 }
 
-function shelterGround(winter) {
+// The glass roof runs down from the wall. A ginger cat claims the warmest shelf.
+function catConservatory() {
+  const x=5.56,y=.54,w=1.69,d=2.42,h=1.55,frame='#20574f'
+  block(x,y,0,w,d,.38,brick)
+  for(const side of [1,-1]) face(side===1?x:x+w,y+d,h,side,()=>{
+    const width=unit*(side===1?w:d)
+    rect(0,0,width,57,gradient(0,0,width,65,'#82ded4','#396785','#91c8ba'),frame,3)
+    for(let i=0;i<width;i+=width/4) {
+      line([i+2,46,i+17,19],'#efffff62',3)
+      line([i,0,i,56],frame,3.8)
+      line([i+1,0,i+1,56],'#ffc984',1.25)
+    }
+    line([0,13,width,13],frame,3.7)
+    if(side===-1) rect(35,47,50,5,'#ffb666',ink,1)
+  })
+  const roof=(a,b)=>iso(x+a*w,y+b*d,h+.68*(1-a))
+  poly([...roof(0,1),...roof(1,1),...iso(x,y+d,h)],'#8ac8c9',frame,2)
+  poly([...roof(0,0),...roof(0,1),...roof(1,1),...roof(1,0)],'#95e4e6',frame,3)
+  for(let i=0;i<6;i++) {
+    line([...roof(0,i/5),...roof(1,i/5)],frame,3)
+    if(i<5) line([...roof(.08,(i+.16)/5),...roof(.68,(i+.16)/5)],'#edffef',3)
+  }
+  line([...roof(.45,0),...roof(.45,1)],frame,3)
+}
+
+// A separate street entrance keeps the waiting room out of the exercise yard.
+function vetWing() {
+  const x=-1.66,y=.62,w=2.6,d=2.58,h=2.13
+  tile(x-.32,.38,.01,w+.4,3.17,'#dbc7ab','#a78a6d',1.1)
+  block(x,y,0,w,d,h,estateStone)
+  face(x,y+d,h,1,()=>{
+    for(const a of [10,92]) estatePane(a,36,23,42,1)
+    rect(42,27,42,76,'#206864',ink,2,2)
+    for(const u of [46,65]) {
+      rect(u,31,15,37,gradient(0,28,0,68,'#45738d','#a1dddd'),ink,1)
+      rect(u,73,15,24,null,'#8dcabd',1)
+      dot(u===46?59:66,70,2,gold[1],ink,.6)
+    }
+    rect(-2,-3,w*unit+4,10,'#965331',ink,1)
+    poly([-5,-2,62,-57,130,-2],'#fff4cd')
+    for(let i=0;i<7;i++) line([5+i*19,0,62,-46],'#e8c99a',1)
+    dot(62,-10,24,'#fffdf3','#275c55',3)
+    for(const [x,y,a,b] of [[56,-27,12,34],[45,-16,34,12]]) rect(x,y,a,b,'#13896f',null)
+  })
+  for(const side of [-1,1]) {
+    const roof=(u,v)=>iso(x+w/2+side*u,y+v,h+1.14-u*.8)
+    poly([...roof(0,-.08),...roof(1.47,-.08),...roof(1.47,d+.13),...roof(0,d+.13)],side>0?'#266557':'#76b997')
+    for(let i=0;i<=8;i++) line([...roof(0,.32*i),...roof(1.47,.32*i)],'#83c29a',1.65)
+    const edge=[...roof(0,d+.13),...roof(1.47,d+.13)]
+    line(edge,ink,7)
+    line(edge,'#e3b576',4)
+  }
+  for(const a of [x+.4,x+w-.38]) estateTree(a,3.42,49,false)
+}
+
+// A copper cap and two landing ledges sit on the ridge, above the new small animal ward.
+function shelterDovecote() {
+  const x=2.66,y=1.25,w=1.18
+  block(x,y,4.78,w,w,1.58,estateStone)
+  for(const z of [5.36,6.31]) block(x-.1,y-.1,z,w+.2,w+.2,.09,wood)
+  for(const side of [1,-1]) face(side===1?x:x+w,y+w,6.27,side,()=>{
+    for(const u of [15,42]) {
+      rect(u-9,6,18,31,'#643928','#b27d4f',2,9)
+      rect(u-7,8,14,30,ink,null,7)
+      rect(u-12,31,24,4,'#ffcb8a',ink,1)
+    }
+  })
+  const top=iso(x+w/2,y+w/2,7.53)
+  for(const side of [1,-1]) {
+    const a=iso(x+w+.18,y+w+.18,6.4)
+    const b=side===1?iso(x-.18,y+w+.18,6.4):iso(x+w+.18,y-.18,6.4)
+    poly([...a,...b,...top],copper[side===1?1:2])
+    for(const f of [.33,.67]) line([...top,a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],copper[0],1.2)
+  }
+  local(...top,()=>{
+    line([0,0,0,-24],ink,3)
+    dot(0,-22,5,gold[1],ink,1.3)
+    dot(-1,-23,1.8,gold[0],null)
+  })
+}
+
+// The rabbits peek over the upper sills, lowering one ear as they turn.
+function shelterRabbits(t) {
+  face(shelterPlan.x,shelterPlan.front,4.34,1,()=>{
+    for(const side of [-1,1]) local((1.5+side)*shelterPlan.width*unit/3,70,()=>{
+      const fur=side<0?'#fff5d5':'#d18a53'
+      const turn=Math.sin(t*1.6+side)
+      for(const i of [-1,1]) local(4*i,-14,()=>{
+        ctx.rotate(i*.19+turn*.28)
+        oval(0,-8,3.8,11,fur,ink,1.1)
+        oval(0,-8,1.85,8,'#ffa598',null)
+      })
+      oval(0,-7,11,9,fur,ink,1.3)
+      for(const i of [-1,1]) {
+        brightEye(5*i+2*turn,-9,1.9)
+        oval(i*7,1,4,2.4,fur,ink,1)
+      }
+      oval(3*turn,-4,4.6,3,'#fffada',null)
+      dot(3*turn,-6,1.6,'#ad5847',null)
+    })
+  })
+}
+
+function shelterDoves(t) {
+  for(const [x,y,dir] of [[2.98,2.52,1],[3.93,1.57,-1]]) at(x,y,5.48,()=>{
+    ctx.scale(dir,1)
+    line([-2,0,-1,-5,2,-1],'#a84617',1.5)
+    coachwork('M4 -7 Q-4 -11 -14 -5 L-9 -4 L-11 -2 Q0 -3 4 -7Z','#c6d6e5',ink,1)
+    oval(0,-6,7,5,'#f8f6df',ink,1)
+    oval(-3,-7,4.7,2.7,'#c7dce0',null)
+    local(4,-10+2*Math.sin(t*4+dir),()=>{
+      dot(0,0,4,'#fff9e2',ink,1)
+      poly([3,-1,8,1,3,2],'#ffb73a',ink,.65)
+      brightEye(1,-1,1.2)
+    })
+  })
+}
+
+function shelterGround(winter,level) {
   tile(-.9,0,0,8.35,6.36,winter?'#e1edee':'#a3c95e','#7c9737')
   const road=19-shelterDoor[0]+3.25
   for(let i=0;i<5;i++) {
     tile(road,3.48+i*.34,.01,3.88-road,.34,i%2?'#e5c494':'#eed2a3','#b69575',.8)
     tile(2.58,4.18+i*.43,.01,1.34,.43,'#ead2b1','#b69575',.9)
   }
-  for(const a of [-.42,6.74]) for(const b of [1.06,2.28]) estateTree(a,b,88+b*6,winter)
-  estateBuilding(1,shelterPlan)
+  for(const b of [1.06,2.28]) {
+    if(level<2) estateTree(-.42,b,88+b*6,winter)
+    if(level<1) estateTree(6.74,b,88+b*6,winter)
+  }
+  if(level>=2) vetWing()
+  if(level>=3) estateBuilding(3,{...shelterPlan,eaves:4.34,ridge:5.46})
+  else estateBuilding(1,shelterPlan)
+  if(level>=4) shelterDovecote()
+  if(level>=1) catConservatory()
   estateRoses(.97,3.16,1.26,.5,59)
   estateRoses(4.32,3.16,1.14,.5,16)
 
@@ -273,9 +398,16 @@ function drawShelter(s,enqueue,sky) {
   const [x,y]=shelterDoor
   if(!inDistrictView(x,y,383)) return
   const t=motionTime(s),winter=sky.season===0,stock=shelterStocked(s)
+  const level=s.mayor?.shelterLevel||0
   enqueue(depthAt(x,y),()=>at(x-3.25,y-3.1,0,()=>{
-    cached('shelter-'+winter,-384,-177,712,540,()=>shelterGround(winter))
-    face(1.76,3.22,2.44,1,()=>{
+    cached('shelter-'+level+'-'+winter,-384,-284,712,647,()=>shelterGround(winter,level))
+    if(level>=1) face(7.25,2.96,1.55,-1,()=>local(60,47,()=>{
+      ctx.scale(-.73,.73)
+      yardProwler(t,0,0,false)
+    }))
+    if(level>=3) shelterRabbits(t)
+    if(level>=4) shelterDoves(t)
+    face(1.76,level>=3?3.75:3.22,2.44,1,()=>{
       rect(0,0,143,26,'#1b6661','#ffd378',2,5)
       for(const u of [13,130]) pawPrint(u,13,9,'#ffdf8a')
       ctx.fillStyle='#fff5cd'
@@ -301,6 +433,11 @@ function drawShelter(s,enqueue,sky) {
     })
     cached('shelter-fence',-312,31,636,310,shelterGate)
     if(sky.night) warmLight(3.25,3.2,1.44,66,sky.night)
-    if(!building) hitBox('mayor',x,y,-2.31,381,321,'Tierheim',stock?'Futter reicht bis · '+dateAt(nextAudience(s.mayor)-1):'Futterspende · '+mark(civicActions.shelter.cost))
+    if(building) return
+    const hint=stock?'Futter reicht bis · '+dateAt(nextAudience(s.mayor)-1):'Futterspende · '+mark(civicActions.shelter.cost)
+    hitBox('mayor',x,y,-2.31,381,level>=3?407:321,'Tierheim',hint)
+    if(level>=1) hitBox('mayor',x+3.16,y-1.28,-.89,140,171,shelterProjects[0],hint)
+    if(level>=2) hitBox('mayor',x-3.59,y-.91,-1.45,149,198,shelterProjects[1],hint)
+    if(level>=4) hitBox('mayor',x,y-1.27,5,111,164,shelterProjects[3],hint)
   }))
 }

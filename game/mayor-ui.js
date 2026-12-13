@@ -73,7 +73,7 @@ function appealPanel(s,m) {
 function mayorPanel(s) {
   const m=s.mayor||newMayor(),{standing,mood,deadline,build}=mayorMood(s)
   const {risk,fine}=mayorTerms(s)
-  const next=nextAudience(m)
+  const next=nextAudience(m),level=m.shelterLevel||0
   const label=['Verstimmt','Sachlich','Bestens gelaunt'][standing+1]
   const offer=key=>{
     const a=civicActions[key]
@@ -85,7 +85,10 @@ function mayorPanel(s) {
     (m.remaining?'':'<div class="visit-risk">'+offer('bribe')+'<div>'+row('Entdeckungsrisiko',risk+' %')+row('Geldstrafe',mark(fine))+'</div></div>'+
       '<small>Bei Entdeckung leiden Firmenruf und Sympathie. Der Aufsichtsrat erfährt davon.</small>')
   return speech(mayorPortrait(standing,m.successor),mayorName(s),mayorQuote(s,m,standing))+
-    '<div class="town-docket">'+row('Tierheim','Futter für drei Monate')+
+    '<div class="town-docket">'+row('Tierheim',level+' / '+shelterProjects.length)+
+    (level?row('Ausbau',shelterProjects[level-1]):'')+
+    (shelterProjects[level]?row('Nächste Spende',shelterProjects[level]):'<small>Voll ausgebaut.</small>')+
+    (next>s.month?'':'<div><small>Futter für drei Monate</small></div>')+
     '<div class="visit-contacts">'+button('Tierheim zeigen','shelterFocus')+
     (next>s.month?'':offer('shelter'))+'</div>'+
     (shelterStocked(s)?row('Futter reicht bis',dateAt(next-1)):'')+
@@ -116,7 +119,9 @@ function townAction(s,command,arg,win) {
   } else if(command==='pondFocus'||command==='shelterFocus') {
     following=null
     const spot=command==='pondFocus'?bathingPond:shelterDoor
-    focusMap(...iso(...spot),Math.min(2.1,camera.width/(630*baseScale()),camera.height/(640*baseScale())),false)
+    const [u,v]=iso(...spot)
+    const high=spot===shelterDoor&&s.mayor?.shelterLevel>=3
+    focusMap(u,high?v-57:v,Math.min(2.1,camera.width/(630*baseScale()),camera.height/((high?754:640)*baseScale())),false)
     sceneDirty=true
     win.remove()
   } else if(command==='appealGive') answerAppeal(s,+arg,'give')

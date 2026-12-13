@@ -5,6 +5,11 @@ Rathaus|Town hall|Mairie|Municipio|Ayuntamiento|市役所|市政厅
 Bürgermeister Bruno Stempel|Mayor Bruno Stempel|Maire Bruno Stempel|Sindaco Bruno Stempel|Alcalde Bruno Stempel|ブルーノ・シュテンペル市長|布鲁诺·施滕佩尔市长
 Tierheim|Animal shelter|Refuge animalier|Rifugio per animali|Refugio de animales|動物保護施設|动物收容所
 Tierheim zeigen|Show shelter|Voir le refuge|Mostra rifugio|Ver refugio|保護施設を表示|查看收容所
+Nächste Spende|Next donation|Prochain don|Prossima donazione|Próxima donación|次の寄付|下次捐赠
+Katzenwintergarten|Cat conservatory|Véranda des chats|Veranda dei gatti|Invernadero para gatos|猫のサンルーム|猫咪阳光房
+Tierarztpraxis|Veterinary clinic|Cabinet vétérinaire|Ambulatorio veterinario|Clínica veterinaria|動物病院|兽医诊所
+Kleintierstation|Small animal ward|Unité des petits animaux|Reparto piccoli animali|Pabellón de animales pequeños|小動物病棟|小动物病房
+Taubenturm|Dovecote|Pigeonnier|Colombaia|Palomar|鳩小屋|鸽楼
 Futterspende|Donate food|Don de nourriture|Dona cibo|Donar comida|餌を寄付|捐赠饲料
 Futter für drei Monate|Three months of food|Trois mois de nourriture|Cibo per tre mesi|Comida para tres meses|3か月分の餌|三个月的饲料
 Futter reicht bis|Food through|Nourriture jusqu’en|Cibo fino a|Comida hasta|餌の期限|饲料够用至

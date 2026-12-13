@@ -3,6 +3,8 @@
 // The mayor knows the director personally. Customers judge the whole firm.
 const townDesk=[23.5,-1.7,1.9]
 const shelterDoor=[26,-12.1,1.35]
+const shelterProjects=['Katzenwintergarten','Tierarztpraxis','Kleintierstation','Taubenturm']
+const shelterStory='Drei Monate Futter für das Tierheim. Kater Kalle hat die Lieferung geprüft und den Karton behalten.'
 const localOffices=['Gewerbeaufsicht','Umweltamt','Wasserbehörde']
 const recoveryMonths=12
 const civicActions={
@@ -34,6 +36,15 @@ function mayorTerms(s) {
 function nextAudience(mayor) {
   return mayor?.met>=0?mayor.met+3:0
 }
+// Older saves report past food gifts in the local paper. The current month hasn't been printed yet.
+function restoreShelter(s) {
+  const m=s.mayor
+  if(!m||m.met<0||m.shelterLevel!==undefined) return
+  const printed=s.news.filter(issue=>issue.town?.startsWith(shelterStory)).length
+  const latest=m.action==='shelter'
+  const gifts=printed+(latest&&(m.met===s.month||!printed)?1:0)
+  if(gifts) m.shelterLevel=Math.min(shelterProjects.length,gifts)
+}
 function shelterStocked(s) {
   return s.mayor?.action==='shelter'&&s.month<nextAudience(s.mayor)
 }
@@ -52,6 +63,9 @@ function meetMayor(s,action) {
   if(offer.donation) rememberContribution(s,action)
   delete mayor.fine
   const place=action==='shelter'?'Tierheim':'Rathaus'
+  const level=mayor.shelterLevel||0
+  const project=action==='shelter'&&shelterProjects[level]
+  if(project) mayor.shelterLevel=level+1
   book(s,-offer.cost,offer.name+' · '+place,'capital',action==='shelter'?shelterDoor:townDesk)
 
   // A public scandal also reaches the shareholders at the next quarterly vote.
@@ -70,7 +84,8 @@ function meetMayor(s,action) {
   }
   changeFavor(s,offer.favor)
   changeReputation(s,offer.reputation)
-  announce(s,place+' · '+(action==='bribe'?'Unter vier Augen':offer.name)+' · '+mark(offer.cost),'info','mayor')
+  const label=action==='bribe'?'Unter vier Augen':project||offer.name
+  announce(s,place+' · '+label+' · '+mark(offer.cost),project?'success':'info','mayor')
   return true
 }
 
@@ -211,7 +226,7 @@ function townStory(s,issue) {
     issue.extra=true
     issue.town='Umschlag im Rathaus sorgt für Aufsehen. Der Bürgermeister bestreitet, je einen Briefschlitz besessen zu haben.'
   } else if(m.action==='shelter') {
-    issue.town='Drei Monate Futter für das Tierheim. Kater Kalle hat die Lieferung geprüft und den Karton behalten.'
+    issue.town=shelterStory
   } else if(m.action==='donate') {
     issue.town='Die Feuerwehr bedankt sich für die Spende. Zum ersten Mal reicht der Schlauch bis zum Brand.'
   }
@@ -228,6 +243,7 @@ function validateMayor(s,fail) {
   if(m.remaining&&m.action!=='caught'&&!civicActions[m.action]?.donation) fail()
 
   // Optional fields keep pre-countryside saves valid, including an ongoing probation.
+  if(m.shelterLevel!==undefined&&(!Number.isInteger(m.shelterLevel)||m.shelterLevel<1||m.shelterLevel>shelterProjects.length)) fail()
   if(m.successor!==undefined&&typeof m.successor!=='boolean') fail()
   if(m.refusals!==undefined&&(!Number.isInteger(m.refusals)||m.refusals<0||m.refusals>3)) fail()
   for(const key of ['pondUntil','schoolUntil','roadUntil']) {
