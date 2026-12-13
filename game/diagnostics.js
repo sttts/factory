@@ -112,7 +112,7 @@ function explainStation(s,d,blocked) {
   else if(status==='Abgase'||status==='Stillstand'&&s.fumes>90) {
     if(clearingAir(s)) d.wait=motionSeconds((s.month+1)*MONTH-s.time)
     else d.cause='exhaust'
-  } else if(main&&(status==='Ausgabe voll'||d.cart||type==='bench'||blocked?.[0]==='cart')) {
+  } else if(main&&(status==='Ausgabe voll'||d.cart||type==='bench')) {
     if(blocked) {
       const [stage,reason]=blocked
       d.reason=reason

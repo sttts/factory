@@ -516,7 +516,7 @@ function panelText(id,s,win) {
       row('Steuer bei vollen Angaben',mark(Math.max(0,s.revenue-s.expenses)*.18))+
       row('Laut Erklärung',mark(Math.max(0,s.revenue*s.declaration/100-s.expenses)*.18))+
       s.taxes.slice(-5).reverse().map(t=>row(t.year,mark(t.declared)+' · offen '+mark(t.hidden))).join('')
-    case 'guide': return guidePanel(s)
+    case 'guide': return guidePanel(s,win)
     case 'mayor': return mayorPanel(s)
     case 'audit': return inspectionPanel(s)
     case 'chats': return chatPanel(s)

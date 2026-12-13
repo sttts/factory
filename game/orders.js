@@ -135,7 +135,7 @@ function scheduleLot(s,o,slot) {
   const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load-duration+stopped+remaining*MONTH/n):null
   const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
   slot.next=load+5
-  return {...dates,months,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+  return {...dates,months,buy,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
 }
 
 function scheduleOrders(s,queue=s.orderQueue,swaps) {

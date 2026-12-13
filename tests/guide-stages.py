@@ -1,0 +1,186 @@
+"""Try the five optional guide pages, the four founding industries and the majority handoff."""
+import sys
+from pathlib import Path
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
+
+
+def play(engine, width, height):
+    with engine.launch() as browser:
+        mobile = width < 800
+        page = browser.new_page(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=mobile)
+        page.set_default_timeout(5000)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(game.as_uri(), timeout=30000)
+        found_company(page)
+        js = page.evaluate
+
+        def capture(name):
+            if '--capture' in sys.argv and engine.name == 'chromium':
+                page.screenshot(path=Path(gettempdir()) / f'factory-machines-{name}-{width}.png')
+
+        def act(command):
+            btn = page.locator(f'#win-guide [data-action="{command}"]').first
+            if mobile:
+                btn.tap()
+            else:
+                btn.focus()
+                page.keyboard.press('Enter')
+            assert not errors, errors[:2]
+
+        def guide():
+            page.locator('#guide').click()
+            assert js("panels.lastElementChild.id==='win-guide'")
+
+        js("""()=>{
+            setSpeed(0)
+            hintBook.off=true
+            hideHint()
+            panels.replaceChildren()
+            state=startShift(state.identity)
+            updateUI(true)
+        }""")
+        guide()
+        chapter = page.locator('#win-guide .guide-page')
+        assert 'Werkstatt' in chapter.locator('h4').inner_text()
+        assert chapter.locator('[data-action=compareDoor]').count() == 1
+        capture('workshop')
+
+        # Browsing the strategy or investment pages on day one has no cost or progression effect.
+        before = js('serialize(state)')
+        for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+            page.locator('#language').select_option(code)
+            for index in range(5):
+                act(f'guideStep:{index}')
+                assert js("""i=>{
+                    const panel=$('#win-guide .content')
+                    return panel.querySelector('h4').textContent===tr(guideStages[i])&&
+                        [...panel.querySelectorAll('button')].every(b=>buttonHelp(b))&&
+                        panel.scrollWidth<=panel.clientWidth+1
+                }""", index), (code, index)
+        act('guideStep:auto')
+        assert js('serialize(state)') == before
+        act('guideView:Verkehr')
+        assert js("overlay==='Verkehr' && panels.lastElementChild.id==='win-overlays'")
+
+        # Every founding industry quotes a genuine order and a project that can be started now.
+        for product in (0, 1, 9, 16):
+            expected = js("""product=>{
+                panels.replaceChildren()
+                const s=state=startShift(state.identity,product)
+                s.month=2
+                s.time=s.month*MONTH
+                s.deliveries=1
+                s.network.holiday='geliefert'
+                const id=guideProduct(s), o=s.contracts[id]
+                if(techIssue(s,productTech(id))) throw Error('unavailable')
+                openPanel('guide')
+                updateUI(true)
+                return [id,products[id].name,o.name,orderLabel(o),unitMark(orderCost(s,o).net)]
+            }""", product)
+            assert 'Fabrik' in chapter.locator('h4').inner_text()
+            assert all(value in chapter.inner_text() for value in expected[1:]), (product, expected, chapter.inner_text())
+            capture('factory')
+            act('prepare:'+str(expected[0]))
+            assert js('id=>prepareId===id && panels.lastElementChild.id==="win-prepare"', expected[0])
+
+        # Two simultaneous stoppages leave the principal cart action above another repair.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            s.cart.stopped=true
+            s.chatting=true
+            s.presses[1].health=0
+            openPanel('guide')
+            updateUI(true)
+        }""")
+        assert page.locator('#win-guide .group button').first.get_attribute('data-action') == 'followGoal:door'
+        act('panel:press1')
+        assert js("panels.lastElementChild.id==='win-press1'")
+
+        # Incidents remain actionable without a current order, including a cash shortfall.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            s.job=null
+            s.money=0
+            s.incident={kind:'Stromausfall',cost:22,until:10}
+            openPanel('guide')
+            updateUI(true)
+        }""")
+        assert page.locator('#win-guide .group button').first.get_attribute('data-action') == 'panel:bank'
+        js('state.money=100;updateUI(true)')
+        assert '22 M' in page.locator('#win-guide .group button').first.inner_text()
+        act('repair')
+        assert js('!state.incident && state.money===78')
+
+        # Let the guide find recurring tasks and the purchase/production comparison.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            s.money=100000
+            s.deliveries=2
+            s.skills.push(1)
+            openPanel('guide')
+            updateUI(true)
+        }""")
+        assert 'Industriebetrieb' in chapter.locator('h4').inner_text()
+        assert js("mark(guideInvestmentDemo(state).estimate.investment)") in chapter.inner_text()
+        capture('industry')
+        act('invest:1-join')
+        assert js("investmentView.id===1 && investmentView.type==='join' && panels.lastElementChild.id==='win-invest'")
+        guide()
+        act('guideAuto:buying')
+        assert js("panels.lastElementChild.id==='win-market' && state.autoBuy")
+        guide()
+        act('guideAuto:sales')
+        assert js("panels.lastElementChild.id==='win-product' && state.autoOrder")
+        guide()
+        act('manageSite:0')
+        assert js("panels.lastElementChild.id==='win-management' && deskUnit===0")
+
+        js("appointExecutive(state,0,'buying',1);deskRole='sales';updateUI(true)")
+        guide()
+        act('guideAuto:buying')
+        assert js("panels.lastElementChild.id==='win-management' && deskUnit===0 && deskRole==='buying'")
+
+        # A first majority connects real depots. Following it does not dispatch a truck.
+        js("tradeShares(state,plantAt(state,1),51);updateUI(true)")
+        guide()
+        assert 'Konzern' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
+        capture('group')
+        act('supplyRoute:1')
+        assert js("fromSite===1 && toSite===0 && shippingMaterial===0 && !state.network.trips.length")
+        guide()
+        act('groupView:bids')
+        assert js("$('#win-groupDesk').groupPage==='bids'")
+
+        # Looking at strategy before and after the seventh majority must never close free play.
+        js("tradeShares(state,plantAt(state,2),51);updateUI(true)")
+        guide()
+        assert 'Industrieimperium' in chapter.locator('h4').inner_text()
+        act('groupView:strategy')
+        assert js("$('#win-groupDesk').groupPage==='strategy'")
+        js("for(let i=3;i<=magnateGoal;i++) tradeShares(state,plantAt(state,i),51);updateUI(true)")
+        guide()
+        capture('empire')
+        assert '7 / 7' in page.locator('#win-guide').inner_text()
+        act('patentOffice')
+        assert js("panels.lastElementChild.id==='win-patents' && !state.lost")
+        assert not errors, errors
+        print(engine.name, width, 'five guide stages and four founding industries OK')
+
+
+with sync_playwright() as pw:
+    play(pw.chromium, 1366, 800)
+    play(pw.chromium, 390, 844)
+    if '--all' in sys.argv:
+        play(pw.webkit, 390, 844)
+        play(pw.firefox, 1366, 800)

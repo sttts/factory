@@ -125,6 +125,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert 'Eingang' in panel.inner_text() and '+360 M' in panel.inner_text()
     js("for(let i=0;i<60*30&&state.accounts.length;i++) tick(state);updateUI(true)")
     flag.click()
+    assert 'Zahlung erhalten' in panel.inner_text() and '+360 M' in panel.inner_text()
     assert primary.get_attribute('data-action') == 'followGoal:lab'
     before = js('state.money')
     primary.click()

@@ -18,6 +18,15 @@
 .window.guide .magnate { border-radius:5px; margin-bottom:0; border-top:3px double #b69855 }
 .window.guide .magnate i { background:#48c5ab }
 
+/* Optional pages stay under the live action and fit even a narrow desk. */
+.guide-page { border-top:3px double #b69855; padding:8px 0 }
+.guide-page [data-level] { color:var(--signal) }
+.guide-page h4 { margin:0 0 6px; color:#146356; font-size:17px }
+.guide-page nav { display:flex; flex-wrap:wrap; gap:4px }
+.guide-page nav button { flex:auto; font-size:13px; padding:4px 6px; min-height:34px }
+.guide-page nav [aria-pressed=true] { background:#15665a; color:white }
+.window.guide .guide-page .row b { flex:0 1 auto; max-width:60%; text-align:right }
+
 /* Leave room for the first action below the translated hint, even with a two-row footer. */
 @media (max-height:420px), (max-width:519px) and (max-height:560px) {
   .window.guide { width:min(514px,96vw) }

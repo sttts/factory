@@ -26,6 +26,21 @@ onAnnouncement=(s,text,level,panel,key=text)=>{
   if(items.size>40) items.delete(items.keys().next().value)
 }
 
+// The alarm shelf and the optional guide offer the same immediate aid.
+function emergencyNotices(s) {
+  const actions=[]
+  const add=(key,title,detail,panel,caption)=>actions.push({key,level:'critical',title,detail,panel,caption})
+  const event=s.incident
+  if(event?.victim!==undefined) {
+    add('accident',event.kind+' · '+event.name,'Stillstand · noch '+countdown(event.until-s.time)+' s','safety','Erste Hilfe')
+  } else if(event) {
+    add('incident',event.kind+(event.kind==='Feuer'?' · Bodenpresse':''),
+      'Stillstand · noch '+countdown(event.until-s.time)+' s',null,'Soforthilfe · '+mark(event.cost))
+  }
+  if(s.strike) add('strike','Streik',spokesperson(s).name+' wartet','shift','Verhandeln')
+  return actions
+}
+
 // Rebuild outstanding actions from the simulation, including after loading an older save.
 // Opening a window is never in itself a resolution.
 function outstandingNotices(s) {
@@ -38,14 +53,7 @@ function outstandingNotices(s) {
     add('management','warning',addresses[first.id].name+' · '+first.issue+extra,
       effect+' · '+unitMark(first.cost),'management','Werksbericht')
   }
-  const event=s.incident
-  if(event?.victim!==undefined) {
-    add('accident','critical',event.kind+' · '+event.name,'Stillstand · noch '+countdown(event.until-s.time)+' s','safety','Erste Hilfe')
-  } else if(event) {
-    add('incident','critical',event.kind+(event.kind==='Feuer'?' · Bodenpresse':''),
-      'Stillstand · noch '+countdown(event.until-s.time)+' s',null,'Soforthilfe · '+mark(event.cost))
-  }
-  if(s.strike) add('strike','critical','Streik',spokesperson(s).name+' wartet','shift','Verhandeln')
+  if(s.incident||s.strike) actions.push(...emergencyNotices(s))
   if(s.money<0) add('debit','critical','Kasse · '+unitMark(s.money),cashWarning(s),'bank','Bank')
   if(s.embargo===s.vendor) add('supplier','critical','Lieferant gesperrt',vendors[s.vendor],'market','Einkauf')
   if(s.listing&&s.listing.trust<=boardRules(s.listing.outside).penalty) {

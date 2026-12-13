@@ -52,10 +52,15 @@ function capitalLabel(months) {
   return Number.isFinite(months)?(Math.ceil(months*10)/10).toLocaleString('de-DE')+' Monate':'—'
 }
 
+function paybackSummary({quantity,months,lot,saving}) {
+  if(Number.isFinite(quantity)) return row('Rentabel ab',quantity?quantity+' Stück · '+capitalLabel(months):'Vorhanden')
+  return paragraph(!lot?'Bedarf gedeckt':saving<=0?'Zukauf günstiger':'Der Engpass frisst die Ersparnis auf.')
+}
+
 function componentCalculation(s,id,type) {
   const order=s.contracts[id]
   const q=payback(s,id,type,order)
-  const {buying,unit,investment,quantity,months,extra,lot,stocked,loss,competing,scrap}=q
+  const {buying,unit,investment,extra,lot,stocked,loss,competing,scrap}=q
   const cost=orderCost(s,order),cash=runway(s,order,cost)
   const factor=lot/(1-scrap)
   return row(button(products[id].name,'catalog:'+id),componentLink(type))+
@@ -69,8 +74,7 @@ function componentCalculation(s,id,type) {
     row('Mehrmarge je Stück',profitLabel(q.saving))+row('Engpassverlust',unitMark(loss)+' / Monat')+
     (competing.length?row('Wartezeit',competing.map(key=>products[key].name).join(' · ')):'')+
     row('Investition',mark(investment))+row('Geschätzter Mehrgewinn',profitLabel(extra)+' / Monat')+
-    (Number.isFinite(quantity)?row('Rentabel ab',quantity?quantity+' Stück · '+capitalLabel(months):'Vorhanden'):
-      paragraph(!lot?'Bedarf gedeckt':q.saving<=0?'Zukauf günstiger':'Der Engpass frisst die Ersparnis auf.'))+
+    paybackSummary(q)+
     '<div class="treeIntro">'+row('Geschätzter Gewinn',profitLabel(cost.net))+
     (cash?row('Tiefster Kontostand bis '+dateAt(cash.due),profitLabel(cash.minimum)):row('Verfügbar','—'))+'</div>'+
     paragraph('Beispiel · 300 M ÷ 0,50 M = 600 Stück · 100 / Monat → 6 Monate')+

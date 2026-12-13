@@ -153,3 +153,9 @@ hints:next|Liest den nächsten Tipp oder beendet diese Erklärung.|Show the next
 hints:skip|Überspringt den Rundgang. Neue Funktionen werden weiterhin erklärt.|Skip the tour. New features still get tips.|Passe la visite. Les nouvelles fonctions seront toujours expliquées.|Salta la guida. Le nuove funzioni verranno comunque spiegate.|Omite el tutorial. Las nuevas funciones seguirán teniendo consejos.|ガイドをスキップします。新しい機能のヒントは引き続き表示されます。|跳过引导，仍会提示新功能。
 hints:close|Schließt diesen Tipp. Das Fragezeichen holt ihn zurück.|Dismiss this tip. Use the question mark to bring it back.|Ferme ce conseil. Le point d’interrogation le rappelle.|Chiudi il consiglio. Puoi riaprirlo con il punto interrogativo.|Cierra este consejo. Recupéralo con el signo de interrogación.|このヒントを閉じます。？で再表示できます。|关闭这条提示。点击问号可再次查看。
 `)
+
+registerDialogHelp(`
+guideStep|Öffnet einen Tipp. Automatik folgt dem Stand deines Betriebs.|Open a tip. Automatic follows your company’s progress.|Affiche un conseil. Le mode auto suit les progrès de l’entreprise.|Apri un consiglio. La modalità automatica segue i progressi dell’azienda.|Abre un consejo. El modo automático sigue el progreso de tu empresa.|ヒントを表示。自動では会社の成長に合わせて切り替わります。|查看提示。自动模式会跟随公司进展切换。
+guideView|Zeigt die passende Betriebsansicht auf der Karte.|Show the relevant map overlay.|Affiche la vue adaptée sur la carte.|Mostra la vista adatta sulla mappa.|Muestra la capa adecuada del mapa.|地図に関連する情報を表示します。|在地图上显示相应的视图。
+guideAuto|Öffnet die zuständige Automatik oder Leitung. Die Einstellungen bleiben unverändert.|Open automation or the responsible manager. Settings stay unchanged.|Ouvre les réglages automatiques ou le responsable. Aucun réglage ne change.|Apri gli automatismi o il responsabile senza modificare le impostazioni.|Abre la automatización o el responsable sin cambiar los ajustes.|該当の自動設定または担当者を表示。設定は変更しません。|打开自动设置或主管页面。不会更改设置。
+`)
