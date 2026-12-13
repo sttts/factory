@@ -207,3 +207,27 @@ test('an ambulance can reverse past the clear corner of a loaded forklift after 
   `)
   assert.deepEqual([...result],[true,true,12,false])
 })
+
+test('a runner can back out of a detour beside a loaded forklift and both finish',()=>{
+  const results=model(yard+`
+    const m=mapOf(s)
+    const a={x:5,y:11,targetX:8,targetY:10,dx:0,dy:0,frac:0,wait:0,totalWait:0,distance:0,detour:1,previous:cell(4,11)}
+    const runner={serial:11,agent:a}
+    m.roster=[runner]
+    s.atLift=s.packed=0
+    Object.assign(s.lift,{progress:14/15,load:12,handling:true})
+    let stopped=false,aside=false
+    for(let i=0;i<600;i++) {
+      m.lift=s.lift.progress?liftPosition(s):null
+      m.busy.fill(0)
+      walk(s,runner,m,dt)
+      ship(s,dt)
+      if(s.lift.blocked) stopped=true
+      if(a.y===12) aside=true
+      const body=walkerBody(a,a.x+a.dx*a.frac,a.y+a.dy*a.frac)
+      if(liftOverlap(liftPosition(s),body)) throw Error('Pedestrian struck')
+    }
+    ;[stopped,aside,atStation(a),s.delivered]
+  `)
+  assert.deepEqual([...results],[true,true,true,12])
+})

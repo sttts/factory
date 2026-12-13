@@ -243,10 +243,7 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
   for(const w of mapOf(s).roster||[]) {
     const a=w.agent
     if(!a||Math.abs(a.y+.5-vehicle.y)>3||Math.abs(a.x+.5-vehicle.x)>3) continue
-    const x=a.x+.5+a.dx*a.frac
-    const y=a.y+.5+a.dy*a.frac
-    const size=a.cargo==='trolley'?.51:.23
-    const body={x,y,w:size,d:size}
+    const body=walkerBody(a,a.x+a.dx*a.frac,a.y+a.dy*a.frac)
     if(!liftOverlap(vehicle,body,.08)) {
       if(ahead&&liftOverlap(ahead,body,.08)) return body
       continue
@@ -254,7 +251,7 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
     if(s.lift.crossing!==w.serial) {
       s.lift.crossing=w.serial
       s.endangered=w.serial
-      s.crossingPoint=[x,y]
+      s.crossingPoint=[body.x,body.y]
       s.closeCalls=(s.closeCalls||0)+1
       if(s.closeCalls===1&&protection(s)<3) announce(s,'Beinaheunfall · '+w.name+' kreuzt die Staplerspur. Schutzzaun bauen!','warning','overlays')
     }

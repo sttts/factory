@@ -214,6 +214,28 @@ function initAgent(s,w,m) {
   setTask(s,w,m)
 }
 
+// Use the same footprint for route selection and the forklift's brake check.
+function walkerBody(a,x=a.x,y=a.y) {
+  const size=a.cargo==='trolley'?.51:.23
+  return {x:x+.5,y:y+.5,w:size,d:size}
+}
+
+// A stopped forklift may leave no forward route. Back out sideways, even along the last detour.
+function clearLiftLane(a,m) {
+  const p=m.lift
+  const body=walkerBody(a)
+
+  // Include the driver's braking distance while backing away from the pallet.
+  if(!liftOverlap(p,body,1.3)) return
+  const c=Math.cos(p.angle),v=Math.sin(p.angle)
+  const offset=(body.y-p.y)*c-(body.x-p.x)*v
+  for(const [x,y] of cardinal) {
+    const i=cell(a.x+x,a.y+y)
+    if(!m.costs[i]||m.busy[i]||Math.abs(offset+y*c-x*v)<=Math.abs(offset)+.5) continue
+    if(!liftOverlap(p,walkerBody(a,a.x+x,a.y+y),.08)) return [x,y]
+  }
+}
+
 function nextTile(a,m) {
   const dest=cell(a.targetX,a.targetY)
   const field=flow(m,dest)
@@ -225,8 +247,7 @@ function nextTile(a,m) {
 
     // Let a pedestrian clear the lane, but don't step into a turning forklift.
     if(m.lift&&Math.abs(a.x-m.lift.x)<4&&Math.abs(a.y-m.lift.y)<4) {
-      const size=a.cargo==='trolley'?.51:.23
-      const occupied=(u,v)=>liftOverlap(m.lift,{x:u+.5,y:v+.5,w:size,d:size},.08)
+      const occupied=(u,v)=>liftOverlap(m.lift,walkerBody(a,u,v),.08)
       if(occupied(a.x+x,a.y+y)&&!occupied(a.x,a.y)) continue
     }
 
@@ -253,7 +274,7 @@ function walk(s,w,m,dt) {
       a.wait=0
       return
     }
-    const next=nextTile(a,m)
+    const next=nextTile(a,m)||(m.lift&&s.lift.blocked&&a.wait>=.6&&clearLiftLane(a,m))
     if (!next) {
       a.wait+=dt
       a.totalWait+=dt
