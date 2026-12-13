@@ -58,6 +58,9 @@ def play(engine):
             const w=state.workers.find(a=>a.serial===serial)
             w.goodwill=40
             state.hours=10
+
+            // A shared break can jam the doorway and trigger a different, mandatory visit first.
+            sharedBreaks(state,false)
             state.presses[0].health=18
             state.presses[0].auto=false
             advanceChronicle(state)
@@ -68,9 +71,22 @@ def play(engine):
                 }
                 if(!until()) throw Error(JSON.stringify(state.briefings))
             }
-            walkToMeeting(()=>state.briefings?.current?.phase==='climb' && state.briefings.current.key==='wear-0')
-            if(state.briefings.current.serial!==serial) throw Error('Wrong reporter')
-            walkToMeeting(()=>state.briefings.current?.phase==='knock')
+
+            // Follow one uninterrupted visit from the shop floor to the knock at reception.
+            let visit,distance
+            walkToMeeting(()=>{
+                const v=state.briefings?.current
+                if(!v) return false
+                if(!visit&&v.phase==='walk') {
+                    visit=v
+                    distance=w.agent.distance
+                }
+                if(v!==visit||v.serial!==serial||v.key!=='wear-0') throw Error(JSON.stringify(v))
+                return v.phase==='climb'
+            })
+            if(w.agent.distance<=distance||!atWork(w,'report')||cell(w.agent.x,w.agent.y)!==cell(...officeExit(state)))
+                throw Error('Visitor did not walk to the stairs')
+            walkToMeeting(()=>state.briefings.current===visit&&visit.phase==='knock')
             const o=state.fittings[0]
             focusMap(...iso(o.x+2,o.y+2,1.96),1.25,false)
             render(state)
