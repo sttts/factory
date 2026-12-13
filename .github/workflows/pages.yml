@@ -17,6 +17,10 @@ jobs:
   simulation:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [catalog, endless, simulation, model]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,7 +29,18 @@ jobs:
         with:
           node-version: 24
       - name: Test simulation and save migrations
-        run: node --test tests/*.test.cjs
+        # Give each long campaign a runner. New test files go to the model suite by default.
+        run: |
+          files=()
+          for file in tests/*.test.cjs; do
+            case "$file" in
+              tests/catalog.test.cjs|tests/endless.test.cjs|tests/simulation.test.cjs) suite=$(basename "$file" .test.cjs) ;;
+              *) suite=model ;;
+            esac
+            if [[ "$suite" == "${{ matrix.suite }}" ]]; then files+=("$file"); fi
+          done
+          test "${#files[@]}" -gt 0
+          node --test "${files[@]}"
 
   build:
     # Playwright 1.58 ships its Chromium dependencies for Ubuntu 24.04.
@@ -34,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [opening, industry, staff]
+        suite: [opening, controls, industry, transport, staff]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,7 +101,7 @@ jobs:
           python tests/career-goals.py
           python tests/memories.py
       - name: Check button help, inspections and progression in the packaged game
-        if: matrix.suite == 'opening'
+        if: matrix.suite == 'controls'
         run: |
           python tests/help.py
           python tests/notifications.py
@@ -124,6 +139,9 @@ jobs:
           python tests/investment.py
           python tests/rivals.py
           python tests/destinations.py
+      - name: Check land, road traffic, deliveries and sound
+        if: matrix.suite == 'transport'
+        run: |
           python tests/land.py
           python tests/mayor.py
           python tests/estate.py
