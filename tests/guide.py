@@ -113,8 +113,9 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                 const labels=document.querySelectorAll('#tools [data-tool] span')
                 const crew=getComputedStyle(header.querySelector('[data-panel=crew]'))
                 const desktop=header.offsetHeight===footer.offsetHeight && parseFloat(crew.fontSize)===14 &&
-                  Number(crew.fontWeight)<=600 && [...labels].every(label=>getComputedStyle(label).fontSize===crew.fontSize &&
-                    label.parentElement.offsetHeight===header.offsetHeight &&
+                  Number(crew.fontWeight)<=600 && crew.boxShadow!=='none' && [...labels].every(label=>
+                    getComputedStyle(label).fontSize===crew.fontSize && getComputedStyle(label.parentElement).boxShadow!=='none' &&
+                    label.parentElement.offsetHeight===label.parentElement.offsetWidth &&
                     label.scrollWidth<=label.parentElement.clientWidth && label.parentElement.scrollHeight<=label.parentElement.clientHeight+1)
                 return (innerWidth<=960 || desktop) &&
                   header.scrollWidth<=header.clientWidth+1 && footer.scrollWidth<=footer.clientWidth &&

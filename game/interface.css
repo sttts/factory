@@ -27,21 +27,26 @@ button:hover { background: #ffda84 }
 button:active, button.active { background: var(--teal); box-shadow: inset 1px 2px #12546c66 }
 button:disabled { filter: grayscale(1); opacity: .6; cursor: default }
 
-/* Match the business strip and reserve individual frames for the speed keys. */
+/* Raised keys share a light edge and a shaded lower lip. */
 header > button, header > .speeds, #calendar, #tools button {
-  flex:1 0 auto; border:0; border-radius:0; box-shadow:none;
+  border:1px solid #35495b; border-radius:7px;
   font-size:var(--bar-label); font-weight:500; line-height:1.2;
 }
+header > button, #tools button {
+  box-shadow:inset 2px 2px #fffc, inset -2px -3px #a570343d;
+}
+header > button:active, header > button[aria-expanded=true], #tools button:active, #tools button.active {
+  box-shadow:inset 1px 2px 3px #14283b55, inset -1px -1px #fff8;
+}
 header > button, header > .speeds, #calendar {
-  height:100%; padding:2px 5px; gap:5px; white-space:nowrap;
-  border-right:var(--bar-divider); border-bottom:1px solid var(--ink);
+  flex:1 0 auto; height:100%; padding:2px 5px; gap:5px; white-space:nowrap;
 }
 header button:focus-visible, #tools button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
 #gameMenu { flex:none; aspect-ratio:1; padding:0 }
 #gameMenu svg { width:54%; max-width:27px }
-header canvas, #tools button svg { width:36px; height:auto }
+header canvas { width:36px; height:auto }
 #calendar { display:flex; align-items:center; background:#fff6da; line-height:1.45 }
-#calendar,.speeds { justify-content:center }
+#calendar,.speeds { justify-content:center; box-shadow:inset 0 2px 3px #85582626 }
 .speeds button {
   min-width:32px; height:80%; padding:3px 6px; border:1px solid #526576;
   font:600 14px Arial; letter-spacing:-.15em;
@@ -112,7 +117,7 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 
 /* Let the longer history use both rows beside the balance and the 30-day figure. */
 #account {
-  display:grid; grid-template:55% 45% / minmax(0,1fr) minmax(43%,max-content); gap:0; border-right:0;
+  display:grid; grid-template:55% 45% / minmax(0,1fr) minmax(43%,max-content); gap:0;
   align-items:stretch; justify-content:stretch; padding:0; overflow:hidden; min-width:0; flex:0 0 clamp(214px,17vw,328px);
 }
 #flowGraph { grid-row:1/3; min-width:0; padding:2px; border-right:1px solid #aa9365; background:#fff9e6 }

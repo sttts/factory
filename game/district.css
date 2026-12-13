@@ -1,26 +1,27 @@
 /* Keep the map filters and building palette one gutter away from the labelled tools. */
-main { --tools-width:94px; --tools-edge:calc(var(--tools-width) + 16px) }
+main { --tools-width:84px; --tools-edge:calc(var(--tools-width) + 16px) }
+main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 @media (max-width:960px), (max-height:440px) {
   main { --tools-edge:60px }
 }
 #tools {
-  position:absolute; top:10px; left:10px; border:1px solid var(--ink); border-radius:6px;
-  background:var(--paper); box-shadow:0 2px 4px #232b3033;
+  position:absolute; top:10px; left:10px; border:1px solid var(--ink); border-radius:9px;
+  background:#f7e1ad; box-shadow:2px 3px #14283b4d, inset 0 0 0 1px #fffaf1;
   overflow:auto; scrollbar-width:thin; max-height:calc(100% - 66px);
-  display:flex; flex-direction:column; width:var(--tools-width); z-index:2;
+  display:flex; flex-direction:column; padding:3px; gap:2px; width:var(--tools-width); z-index:2;
 }
-#tools button { padding:1px; flex-direction:column; gap:1px; height:var(--bar-height); line-height:1.12 }
-#tools button + button { border-top:var(--bar-divider) }
-#tools button svg { max-height:calc(100% - 1.2em) }
+#tools button[data-tool] {
+  flex:none; width:100%; height:auto; aspect-ratio:1; padding:1px;
+  flex-direction:column; gap:3px; line-height:1.12;
+}
+#tools button svg { width:42px; max-height:calc(100% - 1.5em); filter:drop-shadow(1px 1px #774e2938) }
 #tools button span { max-width:100%; text-wrap:balance; overflow-wrap:anywhere }
 #tools #planToggle:disabled span { font-size:13px }
 #tools button:active { background:#ffdf8d }
 @media (hover:hover) {
   #tools button:hover { background:#ffdf8d }
 }
-#tools button.active {
-  background:linear-gradient(#dcf3ff,#a6dfff); box-shadow:inset 3px 0 #1468ac;
-}
+#tools button.active { background:linear-gradient(#a6dfff,#65b9f4); border-color:#1468ac }
 .maphead { display:flex; gap:12px; align-items:center; background:#fff9de; border:1px solid #a68c68; padding:6px }
 .maphead svg { width:45px }
 .lot { display:grid; grid-template-columns:52px 1fr 1.65fr; align-items:center; gap:6px; padding:5px 0; border-top:1px solid #c5ac80 }
@@ -220,7 +221,7 @@ main { --tools-width:94px; --tools-edge:calc(var(--tools-width) + 16px) }
 }
 /* A short phone fits five thumb targets beside the zoom row, even with a bid in progress. */
 @media (max-height:440px) {
-  main #tools { width:51px; left:4px; top:2px; max-height:calc(100% - 4px) }
+  main #tools { width:50px; left:4px; top:2px; max-height:calc(100% - 4px) }
   main #tools button { height:42px; min-height:42px }
   #tools button span { display:none }
   #tools button svg { width:34px; max-height:93% }
