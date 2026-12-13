@@ -1,7 +1,7 @@
 // Create a portable copy of the exact offline game, including each individually addressable PNG.
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
+import {cpSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 
 const root=new URL('../',import.meta.url)
 const read=file=>readFileSync(new URL(file,root),'utf8')
@@ -41,5 +41,19 @@ const html=read('index.html')
   })
 const source=scripts.join('\n;\n').replace("img.src = 'game/sprites/'+name+'.png'","img.src = images['game/sprites/'+name+'.png']")
 const program='<script>\nconst images='+JSON.stringify(art)+'\n</script>\n<script>\n'+source+'\n</script>\n'
-mkdirSync(new URL('dist/',root),{recursive:true})
-writeFileSync(new URL('dist/Factory.html',root),html.replace('</body>',()=>program+'</body>'))
+
+// Keep the manifest and launcher icons beside the game on GitHub Pages, even under a project subpath.
+const site=new URL('dist/site/',root)
+mkdirSync(site,{recursive:true})
+for(const path of ['favicon.ico','icons','site.webmanifest']) {
+  cpSync(new URL(path,root),new URL(path,site),{recursive:true})
+}
+const pack=page=>page.replace('</body>',()=>program+'</body>')
+writeFileSync(new URL('index.html',site),pack(html))
+
+// The downloadable file only needs the tab icon and must work without adjacent files.
+const offline=html.replace(/<link rel="(icon|apple-touch-icon|manifest)" href="([^"]+)"[^>]*>/g,(tag,rel,file)=>{
+  if(rel!=='icon'||!file.endsWith('.png')) return ''
+  return tag.replace(file,'data:image/png;base64,'+readFileSync(new URL(file,root)).toString('base64'))
+})
+writeFileSync(new URL('dist/Factory.html',root),pack(offline))
