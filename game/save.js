@@ -93,6 +93,7 @@ function decodeSave(text) {
   else delete data.state.problemHistory
   restoreIntervention(data.state)
   restoreAchievements(data.state)
+  restoreCareer(data.state,fail)
   adoptStandards(data.state)
 
   // Before public records, only the last audience and an open collection carried evidence of a gift.

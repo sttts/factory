@@ -189,10 +189,19 @@ function sellDepot(s,id,m,qty) {
 // The head office is always run by the player. A mandate belongs to a single controlled plant.
 function setPlantDirector(s,p,appoint) {
   if(s.lost||!p?.owned||holding(p)<51||plantAt(s,p.id)!==p) return false
-  if(appoint) p.director=true
-  else delete p.director
+  if(appoint) {
+    p.director=true
+    careerFirst(s,'director',{...careerSite(p),name:directorName(siteFor(p)),amount:directorSalary(p)})
+  } else delete p.director
   return true
 }
+
+// The previous owner can stay on. Newly founded branches have a local candidate of their own.
+function directorName(site) {
+  return site.owner||['Eva Schicht','Paul Bolz','Hanna Werk','Fritz Hebel','Ida Kern','Leo Stahl',
+    'Rita Niete','Jan Winkel','Rosa Dorn','Gerd Draht','Anni Kurbel','Ben Bach','Clara Kern'][site.id-100]
+}
+
 function directorSalary(p) {
   return Math.ceil(siteFor(p).fee/6)
 }
@@ -253,10 +262,17 @@ function settleDirector(s,p,site) {
     reserve+=Math.max(0,vehicles[r.type].lot-(trip?.qty||0))
   }
   const qty=Math.min(express,freeStock(s,p.id,material)-reserve)
-  if(qty>0&&!dispatchTrip(s,p.id,0,material,qty<=vehicles[0].lot?0:1,qty)) reserve+=qty
+  if(qty>0) {
+    const type=qty<=vehicles[0].lot?0:1
+    if(dispatchTrip(s,p.id,0,material,type,qty)) directorResult(s,p,'express',qty,-tripPrice(s,type))
+    else reserve+=qty
+  }
   if(site.product===undefined&&p.wholesale&&!supervision(s,p.id,'sales')) {
     const surplus=Math.min(plantDemand(s,p),p.stock[material]-reserve)
-    if(surplus>0&&depotProceeds(s,material,surplus)>0) sellDepot(s,p.id,material,surplus)
+    if(surplus>0&&depotProceeds(s,material,surplus)>0) {
+      sellDepot(s,p.id,material,surplus)
+      directorResult(s,p,'sell',surplus,depotProceeds(s,material,surplus))
+    }
   }
   return reserve
 }
@@ -293,6 +309,7 @@ function startWorkshop(s,p,site) {
   else p.stock[m]--
   if(cost) book(s,-cost,site.name+' · '+(local?'Material und Bearbeitung':'Bearbeitung'),'expense',plantPoint(p.id),p.id)
   p.net-=cost
+  directorResult(s,p,'kit',1,-cost)
   p.started=true
   return true
 }
@@ -399,7 +416,11 @@ function closeWorkshop(s,p,site,reserve=0) {
   p.output=p.completed
   p.completed=0
   p.nextSales=plantDemand(s,p)
-  if(p.wholesale&&!supervision(s,p.id,'sales')) sellFinished(s,p,reserve)
+  if(p.wholesale&&!supervision(s,p.id,'sales')) {
+    const sold=p.sold,balance=p.net
+    sellFinished(s,p,reserve)
+    directorResult(s,p,'sell',p.sold-sold,p.net-balance)
+  }
   const fee=p.open?site.fee*activeHalls(s,p):1
   p.net-=fee
   book(s,-fee,site.name+' · Fixkosten','expense',plantPoint(p.id),p.id)
@@ -446,6 +467,7 @@ function operatePlant(s,p) {
   const charge=fee+(qty?costs:0)
   book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id),p.id)
   p.net-=charge
+  directorResult(s,p,'produce',qty,-charge)
   if(!p.director&&p.wholesale&&!supervision(s,p.id,'sales')&&p.stock[m]>site.lot) sellDepot(s,p.id,m,p.stock[m]-site.lot)
 }
 

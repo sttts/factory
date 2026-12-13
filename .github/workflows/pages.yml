@@ -69,6 +69,7 @@ jobs:
           python tests/rival-talk.py
           python tests/visuals.py
           python tests/career.py
+          python tests/career-goals.py
       - name: Check button help, inspections and progression in the packaged game
         run: |
           python tests/help.py

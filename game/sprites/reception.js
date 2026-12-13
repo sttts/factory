@@ -378,11 +378,39 @@ function officeDepth(o) {
   return depthAt(o.x+officePlan.flight+.5,o.y+officePlan.depth)
 }
 
+// The glass office has room for one framed sample, one invoice and one certificate.
+// Newer papers go in the same frame so the stair landing and both desks stay free.
+function officeCollection(s) {
+  const events=s.achievements
+  if(!events?.product) return
+  face(1.46,.16,officePlan.level+1.94,1,()=>{
+    rect(1,2,43,47,'#493122',ink,1.4,1.5)
+    rect(3,4,39,43,gradient(2,4,40,47,'#ffe085','#bb772c','#ffda7f'),ink,1)
+    rect(6,7,33,37,'#eff0d0','#643921',1)
+    const sample=goodsSample(events.product.product,false)
+    ctx.drawImage(sample.canvas,6,6,34,32)
+    rect(13,36,19,5,'#c39a43',ink,.8,1)
+    line([16,38,28,38],'#744323',1.1)
+    for(const [i,show] of [events.invoice,Object.keys(careerTitles).some(k=>events[k])].entries()) {
+      if(!show) continue
+      const x=i?47:-21
+      rect(x,8,20,28,i?'#c79345':'#75503a',ink,1,1.2)
+      rect(x+2,10,16,24,'#fff6ce','#6c5138',1)
+      for(let j=0;j<4;j++) line([x+5,14+j*3,x+15,14+j*3],j?'#807564':'#613834',j?.9:1.9)
+      if(i) {
+        line([x+11,31,x+13,26,x+15,31],'#b93920',1.9)
+        dot(x+13,27,2.7,'#c84321',ink,.6)
+      } else rect(x+6,27,9,3,null,'#a73821',1)
+    }
+  })
+}
+
 function officeHits(s,o,tier) {
   const {chair,secretary,wait,level}=officePlan
   const hit=([u,v],w,h,id,title,detail)=>hitBox(id,o.x+u,o.y+v,level-.32,w,h,title,detail)
   hit(chair,134,115,'office','Direktion · '+officeRewards[tier],mark(wealth(s))+' Firmenvermögen')
   for(const point of [secretary,wait]) hit(point,point===wait?86:95,110,'reception','Hilde Band','Vorzimmer')
+  if(s.achievements?.product) hitBox('career',o.x+1.92,o.y+.16,level+.95,42,46,'Ziele & Erinnerungen','Erstes Produkt')
 }
 
 // During each half-stride one sole stays planted on its tread while the other
@@ -433,6 +461,7 @@ function office(t,tier,period,s) {
   }
   const inPrivate=p=>p&&p.x<flight&&p.y>=partition
   const openness=(x,y)=>traveller?officeClamp((.65-Math.hypot(traveller.x-x,traveller.y-y))/.36):0
+  officeCollection(s)
   reception(t,period,tier,lean,hilde)
   if(traveller&&traveller.x<flight&&!inPrivate(traveller)) draw(traveller)
   officeDoor(true,openness(aisle,partition),rich)

@@ -7,7 +7,7 @@ let onAchievement
 function noteAchievement(s,key,facts={}) {
   if(s.trial||s.design||s.lost||!achievementKeys.has(key)||s.achievements?.[key]) return
   const event={key,time:s.time,month:s.month,site:0,companyName:s.identity?.companyName||'FACTORY AG',
-    product:s.product,customer:s.job?.name||'',...facts}
+    directorName:s.identity?.directorName,product:s.product,customer:s.job?.name||'',...facts}
   const events=s.achievements??={}
   events[key]=event
   onAchievement?.(s,event)
@@ -54,6 +54,7 @@ function restoreAchievements(s) {
   for(const [key,e] of Object.entries(events)) {
     if(!achievementKeys.has(key)||e?.key!==key||!Number.isFinite(e.time)||e.time<0||e.time>s.time||
       !Number.isSafeInteger(e.month)||e.month<0||e.month>s.month||!validName('companyName',e.companyName)||
+      e.directorName!==undefined&&!validName('directorName',e.directorName)||
       !Number.isSafeInteger(e.product)||!products[e.product]||typeof e.customer!=='string') {
       delete events[key]
       continue
