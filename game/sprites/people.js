@@ -473,7 +473,7 @@ function conversation(s) {
   const task=chat.place==='pack'||chat.place==='press'?chat.place:'talk'
   if(task==='talk'&&chat.place!=='floor'&&s.meeting?.talkId!==chat.id) return
   const pair=chat.people.map(p=>s.workers.find(w=>w.serial===p.serial))
-  if(pair.some(w=>!w||w.pastime||!atWork(w,task))) return
+  if(pair.some(w=>!w||w.pastime||!atWork(w,task))||!livePayStory(s,chat,pair)) return
   const lines=chatLines(chat)
   const interval=Math.max(1.75/secondsPerDay,(chat.until-chat.time)/lines.length)
   const turn=Math.min(lines.length-1,Math.max(0,Math.floor((s.time-chat.time)/interval)))

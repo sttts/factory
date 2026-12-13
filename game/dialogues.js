@@ -311,6 +311,13 @@ function bargain(s,choice,quote) {
   return true
 }
 
+// The ballot belongs to the delegate who received the refusal. Later strikes have their own causes.
+function ballotStory(s,w) {
+  const vote=s.refusal
+  return vote&&vote.serial===w.serial&&recentPayEvent(s,vote.month,1)&&!activePact(s)&&
+    (s.strike?vote.walkout&&s.strikeSince===vote.due:s.month<vote.due)
+}
+
 // Archived newspaper bylines use the same delegate as the negotiation.
 const spokesperson=unionRepresentative
 
@@ -391,6 +398,7 @@ function localStory(s) {
 // Front pages are frozen when printed. Later market swings cannot rewrite back issues.
 function localColumn(s,w,story=localStory(s)) {
   const name=w.name
+  if(story==='strike'&&ballotStory(s,w)) return name+' meldet nach dem Nein der Direktion einen Rekord. Maschinenverschleiß am ersten Streiktag gleich null.'
   if(story==='strike') return name+' dementiert den Vorwurf des Nichtstuns. „Wir halten hier seit sechs Uhr ein Schild hoch.“'
   if(story==='fire') return name+' brachte das Kassenbuch ins Freie. Die Direktion hatte dafür schon einen anderen Plan.'
   if(story==='jam') return (employee(s,2)?.name||name)+' meldet den kürzesten Stau der Stadt. Er reicht von einem Türpfosten zum anderen.'
@@ -562,6 +570,9 @@ function workerRemark(s,w) {
   if(w.sick) return 'Den Krankenschein habe ich abgegeben. Den Husten behalte ich wohl noch ein paar Tage.'
   if(w.training) return 'Im ersten Kapitel geht es um Fehler, die ich schon alle kenne.'
   if(s.strike) return 'Wenn Sie die Pressen wieder hören wollen, müssen Sie jetzt mal uns zuhören.'
+  if(!w.notice&&recentPayEvent(s,w.lastRaise?.month,1)&&!(w.payRefused>=w.lastRaise.month))
+    return w.lastRaise.voluntary?'Diesmal stand die Erhöhung auf der Abrechnung, bevor ich auf der Treppe stand.':
+      'Die Treppe zum Chef ist genauso lang wie vorher. Runter ging’s leichter.'
   if(w.pastime) return idleTasks[w.pastime][1]
   const memory=tradeMemory(s,w)
   if(memory) return memory

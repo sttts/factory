@@ -3,19 +3,19 @@ const test=require('node:test')
 const model=require('./model.cjs')
 const inventory=require('./hilde-inventory.cjs')
 
-test('each of the six desk files contains 25 distinct, fully localised remarks',()=>{
+test('all six desk files and both car callbacks contain distinct, fully localised remarks',()=>{
   const entries=inventory(),count={}
-  assert.equal(new Set(entries.map(e=>e.id)).size,150)
+  assert.equal(new Set(entries.map(e=>e.id)).size,152)
   for(const entry of entries) {
     const file=entry.trigger.split('.')[0]
     count[file]=(count[file]||0)+1
     assert.match(entry.route,/^reception → [a-z]+\d*$/)
     assert.equal(entry.lines[0].length,7)
   }
-  assert.deepEqual(count,{cash:25,staff:25,orders:25,rivals:25,public:25,memory:25})
+  assert.deepEqual(count,{cash:25,staff:25,orders:25,rivals:25,public:25,memory:27})
   for(let i=0;i<7;i++) {
     const copy=entries.map(e=>e.lines[0][i])
-    assert.equal(new Set(copy).size,150)
+    assert.equal(new Set(copy).size,152)
     assert.ok(copy.every(line=>line&&!/@\w|\{\d+\}/.test(line)))
   }
   const poses=model(`
@@ -280,6 +280,13 @@ test('every line is selectable from the live trigger inventory, including old an
       s.assetValue=150000
       if(late) book(s,-230,'Löhne')
       checkLandmarks(s)
+    })
+    for(const wage of [85,100]) inspect(s=>{
+      s.assetValue=150000
+      s.wage=85
+      checkLandmarks(s)
+      greetHilde(s)
+      s.wage=wage
     })
     for(const gift of tributes) inspect(s=>{
       s.money=600000

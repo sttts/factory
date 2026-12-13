@@ -34,6 +34,13 @@ function tradeEquity(s,points,openingPrice) {
     since:s.month,scandals:s.visits?.scandals||0}
   const action=listing?'Börsengang':points>0?'Aktienausgabe':'Aktienrückkauf'
   b.capital=points>0?b.capital+amount:b.capital*after/b.outside
+
+  // Retire personal exchanges when the controlling majority changes. All contracts remain binding.
+  if((b.outside>=51)!==(after>=51)) {
+    s.voiceSince=s.month+1
+    delete s.payVoices
+    delete s.mentoring
+  }
   b.outside=after
   b.traded=s.month
   book(s,amount,action,'capital')

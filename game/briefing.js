@@ -151,7 +151,10 @@ function settleDemand(s,v,w,action,quote) {
     const raise=payOffers[action]
     if(offer.action!==(raise?'raise':action)||offer.disabled) return false
     if(raise&&(quote?.action!==action||!grantRaise(s,w,quote,false))) return false
-    if(action==='coach') train(s,t.peer)
+    if(action==='coach') {
+      train(s,t.peer)
+      s.mentoring={month:s.month,serial:w.serial,peer:t.peer.serial}
+    }
     if(action==='recruit') hire(s,s.applicants.indexOf(offer.candidate))
     if(action==='advert') advertiseJob(s,t.job)
   }
