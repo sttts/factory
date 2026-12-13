@@ -370,6 +370,7 @@ function dispatchTrip(s,from,to,material,type) {
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate)
   const trip={from,to,material,qty,type,leg:0,offset:0,wait:loadingSeconds,returning:false}
+  if(!to) trip.cost=fee+qty*products[material].cost
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)
   announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.','info','fleet','freight-out')
@@ -433,6 +434,7 @@ function drive(s,t,dt,road) {
     return
   }
   const destination=depot(s,t.to)
+  if(!t.to) valueDelivery(s,{product:t.material,qty:t.qty,cost:t.cost})
   destination.stock[t.material]+=t.qty
   if(t.to) destination.transfers=(destination.transfers||0)-t.qty*products[t.material].cost
   s.network.mileage++

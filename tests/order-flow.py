@@ -227,6 +227,12 @@ def check(engine):
         bill = page.locator('#win-order .launch-bill')
         assert 'Vorkalkulation' in bill.inner_text() and 'Ausstehend' in bill.inner_text()
         assert js('state.firstDecorated.actual>0 && state.firstDecorated.estimate.cost>0')
+        bill.locator('summary').click()
+        assert 'Lohnanteil' in bill.inner_text() and 'Energieanteil' in bill.inner_text()
+        assert js('''()=>{
+            const b=deserialize(serialize(state)).firstDecorated
+            return b.charges.labour>0&&b.charges.energy>0&&Math.abs(costTotal(b.charges)-b.actual)<.01
+        }''')
         run_until('state.month===state.firstDecorated.due', 64)
         assert 'Zahlungseingang' in bill.inner_text() and js('!state.accounts.length')
 

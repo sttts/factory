@@ -297,6 +297,7 @@ function orderMaterials(s,qty,product=s.product) {
 
 function startJob(s,job) {
   if (s.job || !s.skills.includes(job.product)) return
+  accountLotTime(s)
   s.product=job.product
   s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
   s.delivered=0
@@ -305,6 +306,7 @@ function startJob(s,job) {
 }
 
 function dispatch(s) {
+  accountLotTime(s)
   const j=s.job
   if(j.internal) return storeBatch(s,j)
   const {late,income,payment:due,penalty}=settlement(s,j,s.month*MONTH)
@@ -378,8 +380,7 @@ function monthEnd(s) {
   }
   s.accounts=s.accounts.filter(a=>a.month>s.month)
   const wages=payroll(s),energy=costOfEnergy(s)
-  const lots=[s.job,...s.lines.filter(l=>l.remaining)].filter(Boolean)
-  for(const lot of lots) lot.actual=(lot.actual||0)+(wages+energy)/lots.length
+  accountLotTime(s,s.month*MONTH,wages,energy)
   book(s,-wages,'Löhne')
   if(s.brigade) book(s,-brigadeFee,'Werkfeuerwehr')
   book(s,-energy,'Energie und Unterhalt','expense',powerPoint(s))

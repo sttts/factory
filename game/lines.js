@@ -135,6 +135,9 @@ function operateLines(s,dt) {
     if(!l.remaining) {
       // One contract per buyer and month. Surplus lines sell smaller lots on the spot market.
       const bid=automaticOrder(s,l.product)
+      accountLotTime(s)
+      l.accounted=s.time
+      l.charges={}
       l.actual=0
       l.estimate=signedOrder(s,bid).estimate
       l.accepted=s.month
@@ -191,12 +194,13 @@ function operateLines(s,dt) {
       if (l.packing>=1) {
         l.packing--
         l.packed--
+        if(l.remaining===1) accountLotTime(s)
         l.remaining--
         l.done++
         if (!l.remaining) {
           s.freight??=[]
           s.freight.push({line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
-            since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,estimate:l.estimate})
+            since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,charges:l.charges,estimate:l.estimate})
           announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
         }
       }

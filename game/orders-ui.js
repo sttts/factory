@@ -260,10 +260,13 @@ function firstDelivery(s) {
   const b=s.firstDecorated
   if(!b) return ''
   const pending=b.due>s.month
+  const total=row('Produktionskosten',unitMark(-b.actual))
+  const detail=b.charges?'<details data-fold="delivery-costs"><summary>'+total+'</summary>'+
+    Object.entries(lotCosts).map(([key,label])=>row(label,unitMark(-(b.charges[key]||0)))).join('')+'</details>':total
   return '<section class="launch-bill"><b>Schmuckdosen · '+b.qty+' Stück</b>'+
     (b.estimate?row('Vorkalkulation',flowAmount(b.estimate.income-b.estimate.cost,true)):'')+
     row('Auftragswert',mark(b.income+b.penalty))+row('Verzugsabzug',mark(-b.penalty))+
-    row('Rechnungsbetrag',mark(b.income))+row('Produktionskosten',unitMark(-b.actual))+
+    row('Rechnungsbetrag',mark(b.income))+detail+
     row('Vor Zinsen und Steuern',flowAmount(b.income-b.actual,true))+
     row(pending?'Ausstehend':'Zahlungseingang',mark(b.income)+' · '+dateAt(b.due))+'</section>'
 }

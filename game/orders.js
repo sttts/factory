@@ -196,19 +196,52 @@ function valueDelivery(s,shipment) {
   prices[id]=(prior+cost)/(s.stock[id]+qty)
 }
 
+const lotCosts={materials:'Material',labour:'Lohnanteil',energy:'Energieanteil',water:'Hafen & Umwelt',
+  upkeep:'Wartung',transport:'Fracht'}
+function recordLotCost(lot,type,amount) {
+  if(!amount) return
+  const charges=lot.charges??={}
+  charges[type]=(charges[type]||0)+amount
+  lot.actual=(lot.actual||0)+amount
+}
+
+// Settle before a line joins or leaves production. Each active line gets one share of the elapsed time.
+function accountLotTime(s,until=s.time,wages=payroll(s),energy=costOfEnergy(s)) {
+  const lots=[s.job,...s.lines.filter(l=>l.remaining)].filter(Boolean)
+  for(const lot of lots) {
+    const start=lot.accounted??lot.started??lot.since??Math.max(0,Math.ceil(until/MONTH)-1)*MONTH
+    if(until<=start) continue
+    const share=(until-start)/MONTH/lots.length
+    recordLotCost(lot,'labour',wages*share)
+    recordLotCost(lot,'energy',energy*share)
+    lot.accounted=until
+  }
+}
+
 function consumeOrderInput(s,id,to,fee,water) {
   const order=to?s.lines.find(l=>l.id===to):s.job
   if(!order||order.product!==id) return
-  let material=(s.stockPrices?.[id]??products[id].cost)+fee+water
+  let material=(s.stockPrices?.[id]??products[id].cost)+fee
   for(const type of partLists[id]) {
     const load=inputLoad(s,to,type)
     if(load) material+=load.type===null?products[load.product].cost:materialRate(type)
   }
-  order.actual=(order.actual||0)+material
+  recordLotCost(order,'materials',material)
+  recordLotCost(order,'water',water)
 }
 
 function recordFirstDelivery(s,order,bill) {
   if(order.product!==2||s.firstDecorated) return
-  const actual=(order.actual||0)+(order.spot?0:3)
-  s.firstDecorated={...bill,estimate:order.estimate,actual:Math.round(actual*100)/100}
+  const transport=order.spot?0:3
+  const actual=Math.round(((order.actual||0)+transport)*100)/100
+  const {qty,income,due,penalty}=bill
+  const charges={...order.charges,transport}
+  s.firstDecorated={qty,income,due,penalty,estimate:order.estimate,actual}
+
+  // Older in-progress lots can have an aggregate but no cost breakdown.
+  if(Math.abs(actual-costTotal(charges))<.01) s.firstDecorated.charges=charges
+}
+
+function costTotal(charges) {
+  return Object.values(charges).reduce((sum,n)=>sum+n,0)
 }

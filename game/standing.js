@@ -23,7 +23,7 @@ function standingQuote(s,name,mode='sign') {
   if(prior) {
     if(prior.renewal||s.month<prior.end-prior.interval||!['renew','negotiate'].includes(mode)) return null
   } else if(mode!=='sign') return null
-  const product=prior?.product??client.history?.[0].product??s.product
+  const product=prior?.product??client.history?.[0]?.product??s.product
   if(!s.skills.includes(product)) return null
   const price=mode==='renew'?prior.price:Math.round(s.prices[product]*(106+reliability(client)/10))/100
   const qty=24,interval=contractMonths(qty,product)-1

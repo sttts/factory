@@ -156,6 +156,7 @@ function validateState(s,fail) {
     !Array.isArray(values)||values.length>6||!values.every(n=>Number.isFinite(n)&&n>0)))) fail()
   if(s.stockPrices!==undefined&&(!s.stockPrices||Object.entries(s.stockPrices).some(([id,value])=>
     !product(+id)||!Number.isFinite(value)||value<0))) fail()
+  validateOrderValues(s,fail)
   validateComponents(s,fail)
   validateTalk(s,fail)
   validateSafety(s,fail)
@@ -295,6 +296,7 @@ function validateDistrict(s,fail) {
       seen.add(pair)
       if(list===n.trips) {
         const path=t.returning?itinerary(t.to,t.from):itinerary(t.from,t.to)
+        if(t.cost!==undefined&&(!Number.isFinite(t.cost)||t.cost<0)) fail()
         if(!natural(t.qty)||t.qty<1||t.qty>vehicles[t.type].lot||!natural(t.leg)||t.leg>=path.length-1||
            !Number.isFinite(t.offset)||t.offset<0||t.offset>tripPose(t).length||!Number.isFinite(t.wait)||
            t.queued!==undefined&&typeof t.queued!=='boolean') fail()
@@ -330,5 +332,28 @@ function validateClients(s,clients,natural,fail) {
     if(!valid(c)||c.start>s.month||c.next>s.month+c.interval) fail()
     const r=c.renewal
     if(r&&(!valid(r)||r.renewal||r.start!==c.end||r.next!==r.start)) fail()
+  }
+}
+
+// Optional records remain absent in older companies. Never let a malformed price poison later settlements.
+function validateOrderValues(s,fail) {
+  const money=n=>Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER
+  const whole=n=>money(n)&&Number.isSafeInteger(n)
+  const clock=t=>money(t)&&t<=Math.max(s.time,s.month*MONTH)
+  const first=s.firstDecorated
+  if(first!==undefined&&(!first||!whole(first.qty)||first.qty===0||!whole(first.income)||!whole(first.due)||
+     !whole(first.penalty)||!money(first.actual)||first.due>s.month+2)) fail()
+  if(s.freight!==undefined&&!Array.isArray(s.freight)) fail()
+  for(const order of [s.job,...s.orderQueue,...s.lines,...(s.freight||[]),s.lastBill,first]) {
+    if(!order) continue
+    const {estimate,actual,charges,accounted,sample}=order
+    if(estimate!==undefined&&(!estimate||!whole(estimate.income)||!money(estimate.cost))) fail()
+    if(actual!==undefined&&!money(actual)||accounted!==undefined&&!clock(accounted)) fail()
+    if(sample!==undefined&&(!sample||!clock(sample.time)||!whole(sample.qty)||sample.qty>order.qty)) fail()
+    if(charges===undefined) continue
+    if(!money(actual)||!charges||typeof charges!=='object'||Array.isArray(charges)||
+       Object.entries(charges).some(([key,value])=>!Object.hasOwn(lotCosts,key)||!money(value))) fail()
+    const untracked=actual-costTotal(charges)
+    if(untracked<-.01||order===first&&untracked>.01) fail()
   }
 }
