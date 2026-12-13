@@ -187,8 +187,13 @@ def run(engine):
             updateUI(true)
         }""")
         assert page.evaluate('state.skills.includes(1) && state.deliveries>=1')
+
+        # Prices and input costs are shown together on the selected product's purchasing sheet.
         tab('market')
-        page.locator('#win-market svg').wait_for()
+        page.locator('#win-market .board-bar [data-action^="supplyFor:"]').click()
+        history = page.locator('#win-market svg[role=img]')
+        history.wait_for()
+        assert history.locator('polyline').count() == 2
         close()
         tab('paper')
         shot('-news')
@@ -223,7 +228,9 @@ def run(engine):
         page.evaluate("""() => {
             const s=state
             s.money=100000
-            buyPlot(s,0)
+
+            // The original north strip now comes with the deed. Buy the next parcel behind it.
+            buyPlot(s,6)
             for(let i=0;i<2;i++) hire(s,0)
             addBuilding(s,footprint('press',8,8,0))
             addBuilding(s,footprint('bench',9,7,0))
@@ -234,7 +241,9 @@ def run(engine):
         assert page.evaluate('state.lines[0].done>5'),page.evaluate('state.lines[0]')
         page.locator('[data-tool=hall]').click()
         page.locator('[data-choice=hall]').click()
-        drag_tile([0,-3],[3,-2])
+        page.evaluate("focusMap(...iso(2,-8),1,false);render(state)")
+        assert page.evaluate("!layout(state,'hall',[0,-9],[3,-8]).issue")
+        drag_tile([0,-9],[3,-8])
         assert page.evaluate("count(state,'hall')===8"),page.evaluate('state.objects')
         close()
         page.evaluate("render(state); updateUI(true)")
@@ -354,7 +363,16 @@ def run(engine):
         office = page.locator('#win-office')
         assert 'Alter VW Käfer' in office.inner_text()
         act('focusCar')
-        assert page.evaluate('camera.zoom>2 && Math.abs(camera.u-iso(14,5)[0])<100')
+
+        # Keep the car visible beside the office, clear of the panel and the right edge.
+        assert page.evaluate("""() => {
+            render(state)
+            const b=world.getBoundingClientRect(),dock=document.querySelector('#win-office').getBoundingClientRect()
+            const [u,v]=iso(14,5,.55)
+            const x=b.left+camera.x+u*camera.scale,y=b.top+camera.y+v*camera.scale
+            return camera.zoom>2 && x>dock.right+100 && x<b.right-100 &&
+                Math.abs(y-(b.top+b.bottom)/2)<2 && document.elementFromPoint(x,y)===world
+        }""")
         portraits = set()
         for capital, name in [(2600,'Käfer de Luxe'), (8000,'Ponton-Limousine'), (27000,'Direktionslimousine'),
                               (90000,'Rolls-Royce'), (1000,'Alter VW Käfer')]:
