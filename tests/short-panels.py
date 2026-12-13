@@ -74,7 +74,7 @@ def check(engine):
         page.locator('#win-order [data-action=close]').first.tap()
 
         # At 46% height a title and history used to leave the player just 16 pixels.
-        def desk(name):
+        def desk(name, action=None):
             panel = page.locator('#win-' + name)
             details = panel.evaluate("""el=>{
                 const body=el.querySelector('.content'),box=body.getBoundingClientRect(),room=flowRoom(el)
@@ -83,20 +83,24 @@ def check(engine):
                     return r.height>0&&r.top>=box.top&&r.bottom<=box.bottom&&
                         b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
                 })
-                return [body.clientHeight,controls.length,room.right-room.left,
-                    room.right<el.offsetLeft,body.scrollWidth<=body.clientWidth+1]
+                return [body.clientHeight,room.right-room.left,
+                    room.right<el.offsetLeft,body.scrollWidth<=body.clientWidth+1,
+                    controls.map(b=>b.dataset.action)]
             }""")
-            print(engine.name, name, details, flush=True)
-            capture(name)
-            assert details[0]>=120 and details[1]>=1 and details[2]>=150 and all(details[3:]), (name, details)
+            height, width, beside, fits, commands = details
+            print(engine.name, name, height, width, commands, flush=True)
+            capture('bids' if action == 'visit:' else name)
+            assert height >= 120 and width >= 150 and beside and fits and commands, (name, details)
+            if action:
+                assert any(command and command.startswith(action) for command in commands), details
             return panel
 
         page.locator('[data-tool=region]').tap()
         atlas = desk('region')
         atlas.locator('[data-action="panel:groupDesk"]').tap()
-        group = desk('groupDesk')
+        group = desk('groupDesk', 'locate:0')
         group.locator('[data-action="groupView:bids"]').tap()
-        desk('groupDesk')
+        desk('groupDesk', 'visit:')
         group.locator('[data-action=back]').tap()
         atlas.locator('[data-action=close]').first.tap()
         page.locator('[data-tool=fleet]').tap()

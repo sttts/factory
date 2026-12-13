@@ -269,6 +269,16 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
     left:auto !important; bottom:4px !important; width:min(54vw,364px);
     max-height:calc(100% - var(--map-inset,8px)) !important;
   }
+
+  /* Show a plant action under the tabs and keep the accounting notes in the same report. */
+  .groupDesk .content:has(> section.siteLine):not(:has(> .treeIntro)) {
+    display:grid; grid-template-columns:100%; grid-auto-rows:max-content; align-content:start;
+  }
+  .groupDesk .content > section.siteLine:first-of-type { grid-row:2; margin-top:0; padding-block-start:5px }
+  .groupDesk .content > .group:first-child { margin-block:0 4px }
+  .groupDesk .report-heading { font-size:15px; gap:4px }
+  .groupDesk .report-heading > button { flex:none }
+
   #windows.under-notices { --map-inset:68px }
   @media (max-height:420px) {
     #notifications:not(:has(.alarm,.jam,[data-level=critical])) + #windows { --map-inset:8px }
