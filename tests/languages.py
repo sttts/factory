@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -57,8 +57,18 @@ def run(engine):
             assert js('serialize(state)') == original
             assert not errors, errors[:2]
 
-        # A manual setting overrides browser changes and survives a reload, independently of saves.
+        # Switch the menu itself without disturbing the current firm or closing the dialog.
+        page.locator('#gameMenu').click()
+        assert page.locator('#games #audio').is_visible() and picker.is_visible()
+        assert page.locator('#menuTitle').inner_text() == '游戏菜单'
         picker.select_option('it')
+        assert page.locator('#menuTitle').inner_text() == 'Menù'
+        assert page.locator('#gamesTitle').inner_text() == 'Partite salvate'
+        assert page.locator('#audio span').inner_text() == 'Audio spento'
+        assert page.locator('#gameList [aria-current=true]').count() == 1
+        page.keyboard.press('Escape')
+
+        # A manual setting overrides browser changes and survives a reload, independently of saves.
         js("""Object.defineProperty(navigator,'languages',{value:['en-GB']})
             window.dispatchEvent(new Event('languagechange'))""")
         assert js("language==='it' && speed===0 && localStorage.getItem('factory-language')==='it'")
@@ -69,17 +79,25 @@ def run(engine):
         page.locator('header [data-panel=clock]').click()
         assert page.locator('#gamesTitle').text_content() == 'Partite salvate'
         page.locator('#gameList [aria-current=true]').click()
-        picker.select_option('ja')
+        select_language(page, 'ja')
         js("restore(readSlot('manual'))")
         assert js("language==='ja' && state.job.qty===120 && state.workers.length===9")
         assert js("readSlot('manual')") == original
+
+        # A map tool keeps the header inert. Browser-language changes must still redraw the open palette.
+        select_language(page, 'auto')
         page.locator('[data-tool=cargo]').click()
-        picker.select_option('es')
+        js("""Object.defineProperty(navigator,'languages',{configurable:true,value:['es-MX']})
+            window.dispatchEvent(new Event('languagechange'))""")
         assert page.locator('[data-choice=production]').text_content() == 'Flujo y cuellos de botella'
         page.locator('[data-choice=production]').click()
         page.locator('[data-action="productionMode:rope"]').click()
         assert js("state.productionMode==='rope'")
-        picker.select_option('auto')
+        select_language(page, 'es')
+        js("""Object.defineProperty(navigator,'languages',{value:['fr-CA']})
+            window.dispatchEvent(new Event('languagechange'))""")
+        assert js("language==='es'")
+        select_language(page, 'auto')
         assert js("language==='fr' && !localStorage.getItem('factory-language')")
         assert 'Flux de matières' in page.locator('#win-production .title').text_content()
         assert not errors, errors[:2]

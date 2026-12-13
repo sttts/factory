@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -61,7 +61,7 @@ def check(engine):
         office.locator('[data-action=focusTribute]').click()
         assert js('Math.abs(camera.u-iso(-2.5,19.5)[0])<100')
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh'):
-            page.locator('#language').select_option(code)
+            select_language(page, code)
             assert 'Goldstatue' not in office.inner_text()
             assert 'Gestiftet von der Belegschaft' not in office.inner_text()
             assert 'Die Dose' not in office.inner_text()

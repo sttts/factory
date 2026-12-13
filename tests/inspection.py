@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -163,7 +163,7 @@ def check(engine):
         # Insufficient funds must never trap the player. Check narrow layouts in every language.
         page.set_viewport_size({'width': 360, 'height': 740})
         for language in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-            page.locator('#language').select_option(language)
+            select_language(page, language)
             js("""panels.replaceChildren();state=startShift(state.identity);state.money=0
                 audit(state,'Gewerbeaufsicht');updateUI(true)""")
             assert audit.locator('[data-action="inspection:fence"]').is_disabled()

@@ -23,16 +23,18 @@ button {
 button:hover { background: #ffda84 }
 button:active, button.active { background: var(--teal); box-shadow: inset 1px 2px #12546c66 }
 button:disabled { filter: grayscale(1); opacity: .6; cursor: default }
-header > button, header > .speeds {
-  flex: 1 0 auto; height: 100%; border: 2px solid var(--ink);
-  border-radius: 8px; margin-left: -2px; padding: 2px .65vw;
-  font: 900 clamp(14px,1.52vw,26px)/1 Impact,"Arial Narrow",sans-serif;
-  gap: .38vw; letter-spacing: -.025em; white-space: nowrap;
+header > button, header > .speeds, #calendar {
+  flex:1 0 auto; height:100%; border:2px solid var(--ink);
+  border-radius:8px; margin-left:-2px; padding:2px .26vw;
+  font:900 clamp(11px,1.22vw,23px)/1 Impact,"Arial Narrow",sans-serif;
+  gap:.38vw; letter-spacing:-.025em; white-space:nowrap;
 }
-header > button:first-child { margin-left: 0 }
-header > button:nth-child(-n+4) { text-transform: uppercase }
-header canvas { width: clamp(30px,3.8vw,60px); height: auto }
-.speeds { justify-content: center }
+#gameMenu { flex:none; margin:0; aspect-ratio:1; padding:0 }
+#gameMenu svg { width:61%; max-width:42px; filter:drop-shadow(0 1px #fff) }
+header > button:has(>canvas) { text-transform:uppercase }
+header canvas { width:clamp(26px,3.33vw,60px); height:auto }
+#calendar { display:flex; align-items:center; background:#fff6da }
+#calendar,.speeds { justify-content:center }
 .speeds button { min-width: 2.45vw; height: 76%; padding: 3px .47vw; font: 900 clamp(12px,1.12vw,18px) Arial; letter-spacing: -.15em }
 footer { border-top: 2px solid var(--ink); font-size: 15px; font-weight: 650; height: 54px }
 footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px }
@@ -63,54 +65,25 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 .paper .content { background: #f3e5c4; font: 17px/1.35 Georgia,serif; padding: 16px }
 .paper h2 { font-size: 2.35em; margin: 0; text-align: center; letter-spacing: -.05em; border-bottom: 4px double }
 .paper h3 { margin: 12px 0 4px }
-@media (max-width: 930px) {
-  header > button { font-size: 12px }
-  header > button:nth-child(-n+4) { flex-direction: column; gap: 0; font-size: 10px }
-  header canvas { width: 25px }
-  .speeds button { font-size: 11px }
-  footer, footer button { font-size: 12px }
-}
-@media (max-width: 590px) {
-  header { flex-wrap: wrap; height: 74px }
-  header > button, header > .speeds { height: 37px; flex-direction: row !important; padding: 0 }
-  header > button:nth-child(-n+4) { width: 24%; font: bold 10px/1 sans-serif }
-  header > button:nth-child(-n+4) canvas { display: none }
-}
 .group { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 7px }
 .content .row b { text-align: right }
 .title + .content { min-height: 0 }
 .letter { background:#fffaf0; border: 1px solid #b89a64; margin-bottom:8px; padding: 9px; font: 15px/1.26 Georgia,serif }
 .letter img { float: right; width: 58px; border: 1px solid var(--ink); margin-left:6px; background:#abcccd }
 .letter p { margin-top: 10px }
-header > button:nth-child(-n+6) { text-transform: uppercase }
-header > button, header > .speeds { padding-inline:.42vw; font-size:clamp(11px,1.3vw,24px) }
-@media (max-width: 860px) {
-  header > button:nth-child(-n+6) { flex-direction:column; font-size:10px }
-  header canvas { width:21px }
-  .speeds button { min-width:17px; padding: 2px }
-}
-@media (max-width: 650px) {
-  header { flex-wrap: wrap; height:76px }
-  header > button:nth-child(-n+6) { width:auto; font-size:10px }
-  header > button:nth-child(-n+6) canvas { display:none }
-  header > button, header > .speeds {height:38px; flex-basis:20% }
-}
-
-header > button, header > .speeds { font-size:clamp(11px,1.22vw,23px); padding-inline:.26vw }
-header canvas { width:clamp(26px,3.33vw,60px) }
-
 /* Wide fallback fonts need more space for labels. Let the icons shrink before the cash chart. */
 @media (min-width:1031px) {
-  header > button:nth-child(-n+6) { font-size-adjust:ch-width .5 }
-  header > button:nth-child(-n+6) canvas { width:0; height:100%; flex:auto; max-width:min(3.33vw,60px); object-fit:contain }
+  header > button:has(>canvas) { font-size-adjust:ch-width .5 }
+  header > button:has(>canvas) canvas { width:0; height:100%; flex:auto; max-width:min(3.33vw,60px); object-fit:contain }
 }
 @media (max-width: 1030px) {
-  header > button:nth-child(-n+6) { flex-direction:column; gap:0; font-size:10px }
+  header > button:has(>canvas) { flex-direction:column; gap:0; font-size:10px }
   header canvas { width:23px }
 }
-@media (max-width: 650px) {
-  header > button, header > .speeds { min-width:0; padding:0; font-size:10px }
-  header canvas { display:none }
+@media (max-width:930px) {
+  footer,footer button { font-size:12px }
+}
+@media (max-width:650px) {
   footer button { font-size:11px; padding-inline:5px }
 }
 
@@ -156,25 +129,7 @@ header canvas { width:clamp(26px,3.33vw,60px) }
   #account { flex-basis:176px }
 }
 
-/* The native picker keeps keyboard and screen-reader support in every browser. */
-.language {
-  display:flex; align-items:center; position:relative; gap:5px; height:100%; padding:0 10px;
-  color:var(--ink); background:linear-gradient(#fffef2,#ffedc3); border-left:2px solid var(--ink);
-  font-size:14px; font-weight:800; white-space:nowrap; cursor:pointer;
-}
-.language::after { content:""; border:4px solid transparent; border-top:5px solid var(--ink); margin-top:5px }
-.language svg { width:21px; height:21px; fill:none; stroke:var(--ink); stroke-width:1.55 }
-.language:hover { background:#ffda84 }
-.language:focus-within { outline:3px solid #006999; outline-offset:-3px }
-#language { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font:inherit }
 #tip { max-width:min(420px,95vw); overflow-wrap:anywhere }
 .window .row>* { min-width:0; overflow-wrap:anywhere }
 :lang(ja) .paper .content,:lang(zh) .paper .content { line-height:1.48 }
 :is(html:lang(ja),html:lang(zh)) .paper .content h3:first-of-type + p::first-letter { float:none; padding:0; font-size:1em }
-@media (max-width:930px) {
-  .language { font-size:12px; padding:0 6px }
-}
-@media (max-width:650px) {
-  #languageName { display:none }
-  .language { gap:3px }
-}

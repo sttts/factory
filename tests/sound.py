@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, toggle_audio
 
 
 root = Path(__file__).resolve().parents[1]
@@ -22,7 +22,7 @@ def check(engine):
         js = page.evaluate
         js("setHints('off');setSpeed(0)")
         assert js("!audio&&!audible")
-        page.locator('#audio').click()
+        toggle_audio(page)
         js("async()=>{await soundReady}")
         assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length+1&&
                      Object.keys(recordings).every(k=>soundBuffers.has(k))&&soundBuffers.has('reverse')&&
@@ -278,7 +278,7 @@ def check(engine):
         assert js('!soundScene&&!effects.size')
         js("window.dispatchEvent(new Event('focus'))")
         page.wait_for_function('hasControl&&soundScene')
-        page.locator('#audio').click()
+        toggle_audio(page)
         assert js('!audible&&!soundScene&&!effects.size')
         assert not errors, errors[:2]
         print(engine.name, 'audio OK', flush=True)

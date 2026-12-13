@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -206,13 +206,16 @@ def check(engine):
         for w, h in [(320, 480), (320, 568), (568, 320), (844, 390), (768, 1024), (1024, 768), (390, 844)]:
             resize(w, h)
             for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-                page.locator('#language').select_option(code)
+                select_language(page, code)
                 assert js("""()=>{
                     const bar=document.querySelector('header')
                     const footer=document.querySelector('footer')
-                    const keys=[...bar.querySelectorAll('button')]
+                    const menu=$('#gameMenu'),help=footer.querySelector('[data-panel=help]')
+                    const keys=[...bar.querySelectorAll('button'),help]
                     const fits=el=>el.scrollWidth<=el.clientWidth+1
-                    return [$('#money'),$('#cashflow'),$('#account')].every(fits)&&bar.scrollWidth<=innerWidth+1&&footer.scrollWidth<=innerWidth+1&&
+                    return menu===bar.firstElementChild&&!menu.textContent.trim()&&menu.querySelector('svg')&&
+                      !footer.querySelector('#audio,#language')&&help.getBoundingClientRect().right>=innerWidth-6&&
+                      [$('#date'),$('#money'),$('#cashflow'),$('#account')].every(fits)&&bar.scrollWidth<=innerWidth+1&&footer.scrollWidth<=innerWidth+1&&
                       keys.every(k=>{
                         const r=k.getBoundingClientRect()
                         return r.left>=-1&&r.right<=innerWidth+1&&r.height>=32&&r.width>=30&&

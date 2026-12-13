@@ -4,7 +4,7 @@
 
 Factory läuft im Browser auf dem Rechner, Tablet und Smartphone. Für Geräte mit wenig Speicher empfiehlt sich die mit `cwebp` gepackte Fassung. Mit `node tools/pack.mjs` baust du die portable Offline-Datei `dist/Factory.html`. Für die Entwicklung kannst du `index.html` mit dem Ordner `game/` öffnen. Diese Fassung lädt die großen Originalgrafiken. Alle Preise sind in fiktiven Mark.
 
-**Sprache wechseln** kannst du jederzeit über die Weltkugel unten rechts neben dem Ton. Zur Wahl stehen Deutsch, English, Français, Italiano, Español, 日本語 und 简体中文 (vereinfachtes Chinesisch). In der Voreinstellung übernimmt Factory die erste unterstützte Sprache deiner Browserliste. Falls keine passt, startet es auf Englisch.
+**Sprache wechseln** kannst du über die Weltkugel im Spielmenü ☰ oben links. Zur Wahl stehen Deutsch, English, Français, Italiano, Español, 日本語 und 简体中文 (vereinfachtes Chinesisch). In der Voreinstellung übernimmt Factory die erste unterstützte Sprache deiner Browserliste. Falls keine passt, startet es auf Englisch.
 
 Der Browser merkt sich deine Auswahl unabhängig vom Spielstand. Die erste Option im Sprachmenü stellt die Automatik wieder her. Auch geöffnete Fenster, alte Zeitungsausgaben und Sprechblasen wechseln die Sprache. Alle Übersetzungen sind offline verfügbar.
 
@@ -12,7 +12,7 @@ Der Browser merkt sich deine Auswahl unabhängig vom Spielstand. Die erste Optio
 
 ## Deine Firma gründen
 
-Im Firmenregister gibst du deinen Namen und den Firmennamen an und wählst die Branche. Der erste Auftrag, die Rohstoffe und die Maschinen stehen vor der Gründung fest. Alle vier Betriebe starten im November 1950 mit 200 M, zwei Pressen und vorausbezahltem Material. Deine Firmen findest du anschließend über **Spielmenü** beim Datum.
+Im Firmenregister gibst du deinen Namen und den Firmennamen an und wählst die Branche. Der erste Auftrag, die Rohstoffe und die Maschinen stehen vor der Gründung fest. Alle vier Betriebe starten im November 1950 mit 200 M, zwei Pressen und vorausbezahltem Material. Deine Firmen findest du anschließend im **Spielmenü ☰** oben links.
 
 | Branche | Erster Auftrag | Zusätzliche Maschinen | Nächster Forschungsvorschlag |
 |---|---|---|---|
@@ -71,8 +71,8 @@ Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach b
 | Abbrechen | Esc beendet den Bau oder schließt ein normales Fenster. Ein angefangener Entwurf bleibt bis zum ausdrücklichen Verwerfen erhalten. Bei einer Pflichtentscheidung wartet das Spiel auf deine Antwort. |
 | Werkgespräche | Auf eine Sprechblase tippen oder unter **Belegschaft → Werkgespräche** die letzten zwölf Gespräche nachlesen. Ein Porträt öffnet die zugehörige Personalakte. |
 | Personal | In die Akte klicken, um Rolle, Lehrgang und Laufweg zu sehen. Bei geöffneter Akte zeigen Punkte den Weg zum Ziel. |
-| Klang | Unten rechts auf **Ton aus** klicken. Beim Heranzoomen hörst du den Arbeitstakt und den Zustand der Maschinen. Die Registrierkasse klingelt beim Zahlungseingang. |
-| Speichern | Im Spielmenü beim Datum wählst du eine Firma oder gründest eine neue. Factory speichert automatisch. |
+| Klang | Im Spielmenü ☰ oben links auf **Ton aus** klicken. Beim Heranzoomen hörst du den Arbeitstakt und den Zustand der Maschinen. Die Registrierkasse klingelt beim Zahlungseingang. |
+| Speichern | Im Spielmenü ☰ oben links wählst du eine Firma oder gründest eine neue. Factory speichert automatisch. |
 
 ### Was tun, wenn der Prüfer kommt?
 

@@ -145,10 +145,11 @@ function updateLanguage() {
   $('#counter').dataset.caption=tr('Auftrag')
   $('#guide').dataset.caption=tr('Nächstes Ziel')
   if(registry.open) labelRegistry()
+  if(games.open) labelGames()
 
   // Rebuild visible labels in place without pausing, reloading or touching any save slot.
   for(const element of document.querySelectorAll('header,#tools,.zoom,#buildActions,#world,footer [data-panel=help]')) translateTree(element,true)
-  $('#audio').textContent=tr(audible?'Ton an':'Ton aus')
+  labelSound()
   $('#toolcard').lastHTML=null
   panels.layoutKey=null
   dismissButtonHelp()

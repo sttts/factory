@@ -1,7 +1,7 @@
 body.planning header { filter:saturate(.6) }
 .planning :is(#windows,#alarmBand,#toolcard,#tip) { display:none }
 .planning:has(#planner [data-edit=resume]) :is(#world,#buildActions) { pointer-events:none }
-.planning footer button:not(#audio,[data-panel=help]) { pointer-events:none; opacity:.65 }
+.planning footer button:not([data-panel=help]) { pointer-events:none; opacity:.65 }
 #catalogue,#planner {
   position:absolute; z-index:6; top:9px; max-height:calc(100% - 70px); overflow:auto;
   color:var(--ink); background:#fff0c8; border:2px solid; border-radius:11px; scrollbar-width:thin;

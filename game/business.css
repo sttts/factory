@@ -49,7 +49,7 @@
   #guide::before,#guide::after,#guide span { display:none }
 }
 @media (max-width:650px) and (min-height:491px), (max-width:519px) {
-  footer { display:grid; grid-template-columns:minmax(0,1fr) 44px auto 42px; grid-template-rows:49px 40px; height:91px }
+  footer { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:49px 40px; height:91px }
   #business { grid-column:1/-1; border-right:0; border-bottom:2px solid var(--ink) }
   #business > button { min-width:38px }
   #guide { width:100%; max-width:none; gap:3px; padding-inline:5px }

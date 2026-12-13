@@ -60,14 +60,19 @@ function listGames() {
   }
 }
 
-function showGames(warning='') {
-  if(gameId&&!warning) saveLocal('resume')
-  games.warning=warning||saveWarning
+function labelGames() {
+  $('#menuTitle').textContent=tr('Spielmenü')
   $('#gamesTitle').textContent=tr('Spielstände')
   $('#newCompany').textContent='+ '+tr('Neue Firma')
   $('#leaveGames').hidden=!gameId
   $('#leaveGames').setAttribute('aria-label',tr('Schließen'))
   listGames()
+}
+
+function showGames(warning='') {
+  if(gameId&&!warning) saveLocal('resume')
+  games.warning=warning||saveWarning
+  labelGames()
   if(!games.open) games.showModal()
   $('#gameList button')?.focus({preventScroll:true})
   $('#gameList').scrollTop=0

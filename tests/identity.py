@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -71,7 +71,7 @@ def check(engine):
         office.locator('[data-action=rename]').click()
         found_company(page, '花子', 'Blechdosen')
         assert js('!speed && state.money===321')
-        page.locator('#language').select_option('en')
+        select_language(page, 'en')
         assert 'Blechdosen' in office.locator('.identity').inner_text()
         js('openPanel("exchange");openPanel("paper");updateUI(true)')
         assert page.locator('.share-cert>b').text_content() == 'Blechdosen'

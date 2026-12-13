@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -68,7 +68,7 @@ def check(engine):
         # Donations are accepted during recovery. Gifts and further bribes stay locked.
         page.set_viewport_size({'width': 390, 'height': 844})
         js('state.month=6;state.time=180;updateUI(true)')
-        page.locator('#language').select_option('en')
+        select_language(page, 'en')
         assert 'Mayor Bruno Stempel' in mayor.inner_text()
         assert mayor.locator('[data-action="civic:gift"]').is_disabled()
         assert not mayor.locator('[data-action="civic:bribe"]').count()

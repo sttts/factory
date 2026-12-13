@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 game = Path(__file__).resolve().parents[1] / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
@@ -126,7 +126,7 @@ def check(engine):
         lab.click()
         topic('panel:lab')
         for language in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
-            page.select_option('#language', language)
+            select_language(page, language)
             assert js("""Object.keys(titles).every(k=>panelAdvice(k,state)) &&
               Object.keys(toolGroups).every(k=>actionHelp('tool',k)) &&
               Object.keys(buildables).every(constructionHelp) &&

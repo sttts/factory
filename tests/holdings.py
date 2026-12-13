@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -95,13 +95,13 @@ def check(engine):
         js('showSite(11);visitSite(11);updateUI(true)')
         assert 'Goldzaun' in certificate.inner_text()
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh'):
-            page.locator('#language').select_option(code)
+            select_language(page, code)
             assert 'Beteiligung' not in certificate.inner_text()
             assert 'Branchenindex' not in certificate.inner_text()
             assert 'Goldzaun' not in certificate.inner_text()
             assert certificate.evaluate('el=>el.scrollWidth<=el.clientWidth')
         # A construction site leads to the future product, then becomes a trading partner.
-        page.locator('#language').select_option('de')
+        select_language(page, 'de')
         js("""()=>{
             replaceGame(startShift(state.identity),null,0)
             state.month=(1980-1950)*12-10-9

@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
@@ -90,7 +90,7 @@ def play(engine):
         act('switchWindow:win-press0').tap()
         assert js("panels.lastElementChild.id==='win-press0'")
         for language in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-            page.locator('#language').select_option(language)
+            select_language(page, language)
             act('stationTab:staff').tap()
             act('stationTab:improve').tap()
             act('stationTab:run').tap()

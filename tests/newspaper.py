@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -65,7 +65,7 @@ def check(engine):
         assert js('catalogId===15 && !state.research')
         page.keyboard.press('Escape')
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-            page.locator('#language').select_option(code)
+            select_language(page, code)
             assert ('Die Dose lernt Farbe' in paper.inner_text()) == (code == 'de')
             assert ('Forschungsidee' in paper.inner_text()) == (code == 'de')
             assert ('Börsenblatt' in paper.inner_text()) == (code == 'de')

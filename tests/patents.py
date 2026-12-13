@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -50,7 +50,7 @@ def run(engine):
         # The file stays selected when the narrow layout or language changes.
         page.set_viewport_size({'width': 390, 'height': 844})
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-            page.locator('#language').select_option(code)
+            select_language(page, code)
             assert desk.locator('.content').evaluate('(el)=>el.scrollWidth<=el.clientWidth+1')
             assert ('Patentbüro' in desk.locator('.title').text_content()) == (code == 'de')
         js(step, 120)

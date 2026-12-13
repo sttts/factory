@@ -4,7 +4,7 @@ from tempfile import gettempdir
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -64,7 +64,7 @@ def play(engine):
         reset()
         js("state.skills=products.map((p,i)=>i);showCatalog(53)")
         for lang in ['de', 'en', 'fr', 'es', 'it', 'ja', 'zh']:
-            page.select_option('#language', lang)
+            select_language(page, lang)
             assert js("document.querySelector('.hub b').textContent===tr(products[53].name)")
             assert js("document.querySelector('.margin span').textContent===tr('Marge')")
         assert js("""()=>{
@@ -74,7 +74,7 @@ def play(engine):
             }
             return true
         }""")
-        page.select_option('#language', 'de')
+        select_language(page, 'de')
 
         # Reach the dock through the toolbar, build at the fixed harbour and pollute the river.
         reset()

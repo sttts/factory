@@ -8,14 +8,13 @@ let pressedPanel=null
 panels.addEventListener('pointerdown',e=>{pressedPanel=e.target.closest('.window button')?.closest('.window')},true)
 for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,()=>{pressedPanel=null})
 
-function drawIcon(button) {
-  const icon=button.querySelector('canvas')
+function drawIcon(icon) {
   icon.width=132
   icon.height=110
   setup(icon.getContext('2d'))
   ctx.scale(2,2)
   ctx.translate(33,28)
-  switch(button.dataset.panel) {
+  switch(icon.closest('button')?.dataset.panel||'clock') {
     case 'order':
       ctx.scale(.73,.73)
       crate(-.25,-.25,0,.8)
@@ -789,7 +788,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('resize',fit)
 new ResizeObserver(fit).observe(world)
-for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon.closest('button'))
+for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon)
 installTools()
 installDeals()
 installPlanner()

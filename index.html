@@ -164,6 +164,11 @@
 </head>
 <body>
   <header>
+    <button id="gameMenu" data-panel="clock" aria-label="Spielmenü" aria-haspopup="dialog" aria-controls="games">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M5 8h22M5 16h22M5 24h22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </button>
     <button data-panel="crew"><canvas></canvas>Belegschaft</button>
     <button data-panel="order"><canvas></canvas>Aufträge</button>
     <button data-panel="market"><canvas></canvas>Einkauf</button>
@@ -176,7 +181,7 @@
       <button data-speed="2" aria-label="Doppeltes Tempo">▶▶</button>
       <button data-speed="4" aria-label="Vierfaches Tempo">▶▶▶</button>
     </div>
-    <button data-panel="clock" aria-label="Spielmenü"><canvas></canvas><span class="game-menu"><small>☰ Spielmenü</small><span id="date">Nov 1950</span></span></button>
+    <div id="calendar"><canvas aria-hidden="true"></canvas><span id="date">Nov 1950</span></div>
     <button data-panel="account" id="account">
       <span id="flowGraph" aria-hidden="true"></span>
       <span class="balance"><canvas></canvas><span id="money">200 M</span></span>
@@ -228,16 +233,6 @@
       <button id="laterDeals" hidden>›</button>
     </nav>
     <button id="guide" data-panel="guide" aria-label="Nächstes Ziel"></button>
-    <label class="language">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" fill="#6dd3c3"/>
-        <ellipse cx="12" cy="12" rx="4.6" ry="10"/>
-        <path d="M2 12h20M4 6.5Q12 10 20 6.5M4 17.5Q12 14 20 17.5"/>
-      </svg>
-      <span id="languageName" aria-hidden="true"></span>
-      <select id="language" aria-label="Sprache"></select>
-    </label>
-    <button id="audio" aria-pressed="false">Ton aus</button>
     <button data-panel="help" aria-label="Hilfe">?</button>
   </footer>
   <aside id="coach" hidden aria-labelledby="coachTitle">
@@ -267,9 +262,29 @@
     <div class="order-links"><button data-supply="storage"></button><button data-supply="market"></button></div>
   </section>
   <dialog id="decisionDesk"></dialog>
-  <dialog id="games" aria-labelledby="gamesTitle">
-    <div class="title"><strong id="gamesTitle"></strong><button id="leaveGames">×</button></div>
-    <div id="gameList"></div>
+  <dialog id="games" aria-labelledby="menuTitle">
+    <div class="title"><strong id="menuTitle"></strong><button id="leaveGames">×</button></div>
+    <div class="game-options">
+      <button id="audio" aria-pressed="false">
+        <svg viewBox="0 0 28 24" aria-hidden="true">
+          <path d="M3 8h5l7-6v20l-7-6H3Z" fill="#ffc459"/>
+          <path class="waves" d="M19 8q4 4 0 8m3-12q8 8 0 16"/>
+          <path class="mute" d="m19 9 6 6m0-6-6 6" stroke="#ad2816"/>
+        </svg>
+        <span>Ton aus</span>
+      </button>
+      <label class="language">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" fill="#6dd3c3"/>
+          <ellipse cx="12" cy="12" rx="4.6" ry="10"/>
+          <path d="M2 12h20M4 6.5Q12 10 20 6.5M4 17.5Q12 14 20 17.5"/>
+        </svg>
+        <span id="languageName" aria-hidden="true"></span>
+        <select id="language" aria-label="Sprache"></select>
+      </label>
+    </div>
+    <strong id="gamesTitle"></strong>
+    <div id="gameList" aria-labelledby="gamesTitle"></div>
     <button id="newCompany" data-intent="view"></button>
   </dialog>
   <dialog id="registry" aria-labelledby="registryHeading">

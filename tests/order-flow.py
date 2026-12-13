@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -125,7 +125,7 @@ def check_contract(page, click):
     click('order', 'panel:product')
     risk = page.locator('#win-product .standing-impact')
     for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-        page.locator('#language').select_option(code)
+        select_language(page, code)
         warning = risk.inner_text()
         assert js("tr('Stammkunde gefährdet')") in warning and js('tr(customers[0])') in warning, (code, warning)
         assert js("tr('Lieferverträge gesichert')") in warning, (code, warning)
@@ -145,7 +145,7 @@ def check_contract(page, click):
     page.set_viewport_size({'width': 360, 'height': 780})
     before = js('serialize(state)')
     for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-        page.locator('#language').select_option(code)
+        select_language(page, code)
         if not card.evaluate('e=>e.open'):
             card.locator('summary').click()
         text = card.inner_text()
@@ -303,7 +303,7 @@ def check(engine):
         page.set_viewport_size({'width': 360, 'height': 780})
         before = js('serialize(state)')
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-            page.locator('#language').select_option(code)
+            select_language(page, code)
             query = js("tr(products[2].name).slice(0,4)")
             catalog.locator('input').fill(query)
             assert catalog.locator('.catalog-results [data-action="catalog:2"]').count()

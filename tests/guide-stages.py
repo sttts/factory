@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
@@ -56,7 +56,7 @@ def play(engine, width, height):
         # Browsing the strategy or investment pages on day one has no cost or progression effect.
         before = js('serialize(state)')
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-            page.locator('#language').select_option(code)
+            select_language(page, code)
             for index in range(5):
                 act(f'guideStep:{index}')
                 assert js("""i=>{

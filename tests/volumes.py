@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -34,7 +34,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         page.screenshot(path=root / 'art/03-spiel/marktanteile.png')
     page.locator('#win-volumes [data-action="volumes:12"]').click()
     assert 'Autos' in page.locator('#win-volumes .report-heading').inner_text()
-    page.locator('#language').select_option('en')
+    select_language(page, 'en')
     assert 'Market shares' in page.locator('#win-volumes .title').inner_text()
     assert not errors, errors[:2]
     print('volume report OK')

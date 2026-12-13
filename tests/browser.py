@@ -6,7 +6,7 @@ from tempfile import gettempdir
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, toggle_audio
 
 
 root = Path(__file__).resolve().parents[1]
@@ -208,12 +208,12 @@ def run(engine):
             page.mouse.move(*screen(b),steps=7)
             page.mouse.up()
 
-        page.locator('#audio').click()
+        toggle_audio(page)
         assert page.evaluate('audible && !!audio')
         page.evaluate("setSpeed(1)")
         page.wait_for_timeout(1050)
         page.evaluate("setSpeed(0)")
-        page.locator('#audio').click()
+        toggle_audio(page)
         assert page.evaluate('!audible')
         page.locator('[data-tool=safe]').click()
         page.locator('[data-choice=fence]').click()

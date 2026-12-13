@@ -68,10 +68,13 @@ function toggleSound() {
     stopSounds()
     audio.suspend()
   }
+  labelSound()
+}
+
+function labelSound() {
   const button=document.querySelector('#audio')
-  button.textContent=tr(audible?'Ton an':'Ton aus')
+  button.querySelector('span').textContent=tr(audible?'Ton an':'Ton aus')
   button.setAttribute('aria-pressed',String(audible))
-  button.classList.toggle('active',audible)
 }
 
 // Some decoders retain MP3 padding. Crossfade just inside the recorded interval once per loop.

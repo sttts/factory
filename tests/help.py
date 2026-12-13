@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -183,12 +183,12 @@ def check(engine):
         # A localized hint explains the effect, even on an unavailable action.
         for code, text in [('en', 'Compare rates'), ('fr', 'taux'), ('it', 'tassi'), ('es', 'tipos'),
                            ('ja', '利率'), ('zh', '利率'), ('de', 'Zinsen')]:
-            page.locator('#language').select_option(code)
+            select_language(page, code)
             page.mouse.move(350, 370)
             hover('header [data-panel=bank]', text)
         page.keyboard.press('Escape')
         bubble.wait_for(state='hidden')
-        page.locator('#audio').focus()
+        page.locator('#guide').focus()
         page.keyboard.press('Tab')
         bubble.wait_for()
         assert 'Spielziel' in bubble.inner_text()
@@ -263,7 +263,7 @@ def check(engine):
         assert band.get_attribute('data-level') == 'warning'
         js("disaster(state,'Feuer');updateUI(true)")
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
-            page.select_option('#language', lang)
+            select_language(page, lang)
             assert js("""()=>{
                 const card=$('#alarmBand'),button=card.querySelector('button'),note=$('#notice span')
                 const box=card.getBoundingClientRect()

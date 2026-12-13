@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -46,7 +46,7 @@ def check(engine):
         assert words.all_text_contents() == early and js('state.conversations.length>1')
         page.set_viewport_size({'width': 320, 'height': 480})
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
-            page.select_option('#language', lang)
+            select_language(page, lang)
             assert (words.all_text_contents() == early) == (lang == 'de')
             assert panel.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), lang
             assert panel.evaluate("e=>[...e.querySelectorAll('button')].every(b=>buttonHelp(b))")

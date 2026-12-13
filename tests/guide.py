@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -59,7 +59,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert 'Firmenkasse' in back.inner_text()
     page.locator('#win-bank [data-action="panel:exchange"]').click()
     for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
-        page.select_option('#language', lang)
+        select_language(page, lang)
         assert page.locator('#windows .window:visible').count() == 1
         assert js("""()=>{
             const nav=$('#win-exchange .desk-nav')
@@ -101,7 +101,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     for width, height in [(1366, 768), (768, 1024), (576, 320), (390, 844), (320, 480)]:
         page.set_viewport_size({'width': width, 'height': height})
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
-            page.select_option('#language', lang)
+            select_language(page, lang)
             assert js("""() => {
                 const footer=$('footer'),content=$('#win-guide .content')
                 return footer.scrollWidth<=footer.clientWidth && content.scrollWidth<=content.clientWidth+1 &&

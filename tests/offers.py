@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -342,7 +342,7 @@ def check(engine):
         for width, height in [(360, 740), (320, 480)]:
             page.set_viewport_size({'width': width, 'height': height})
             for lang in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
-                page.locator('#language').select_option(lang)
+                select_language(page, lang)
                 assert book.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), (lang, width)
                 assert book.evaluate("e=>[...e.querySelectorAll('button')].every(b=>buttonHelp(b))")
                 assert ('Geschätzter Gewinn' in book.inner_text()) == (lang == 'de')
