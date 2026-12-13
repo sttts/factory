@@ -614,9 +614,11 @@ function deskX(left,room,preferred=left) {
 
 // Clamp dragged windows to the same pixel bounds when the desktop changes size.
 function moveWindow(win,x,y) {
-  const right=deskWidth()-win.offsetWidth,bottom=world.parentElement.clientHeight-win.offsetHeight
+  const modal=win.localName==='dialog'
+  const right=(modal?innerWidth:deskWidth())-win.offsetWidth
+  const bottom=(modal?innerHeight:world.parentElement.clientHeight)-win.offsetHeight
   win.style.left=Math.max(0,Math.min(right,Math.round(x)))+'px'
-  win.style.top=Math.max(deskTop(),Math.min(bottom,Math.round(y)))+'px'
+  win.style.top=Math.max(modal?0:deskTop(),Math.min(bottom,Math.round(y)))+'px'
 }
 
 // The first window leaves three steps free on its left. Older titles stay within reach.

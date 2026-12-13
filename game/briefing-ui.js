@@ -178,6 +178,7 @@ function handleBriefing(s,action) {
   if(['door','service','open','bank'].includes(action)) {
     followBriefing(s,v,win,action)
   } else if(action==='show'||action==='back') {
+    resetDialogPosition(decisionDesk)
     decisionDesk.classList.toggle('show-floor',action==='show')
     readPressure(s)
   } else {

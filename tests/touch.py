@@ -113,6 +113,17 @@ def check(engine):
                     'type': event, 'touchPoints': [dict(x=x, y=y, id=i+1) for i, (x, y) in enumerate(points)]
                 })
 
+            # A finger can move the menu to the bottom edge without panning the map.
+            tap('#gameMenu')
+            before = js('[camera.u,camera.v]')
+            title = page.locator('#menuTitle').bounding_box()
+            touch('touchStart', [(title['x'] + 30, title['y'] + 10)])
+            touch('touchMove', [(title['x'] + 30, 815)])
+            page.wait_for_function('Math.abs(games.getBoundingClientRect().bottom-innerHeight)<1')
+            touch('touchEnd', [])
+            tap('#leaveGames')
+            assert js('[camera.u,camera.v]') == before
+
         # Wait for the quote to fold and hit-test the bench against the current canvas layout.
         def tap_bench():
             page.wait_for_function('!sceneDirty')

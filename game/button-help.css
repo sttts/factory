@@ -5,7 +5,8 @@
 }
 #decisionDesk::backdrop { background: #102a3b65 }
 #decisionDesk .window { position: static; max-height: 96dvh }
-#decisionDesk .title { cursor: auto; outline: none; background: linear-gradient(#8ce8ce,#48caba 54%,#37bdaf) }
+dialog .title,#games #boxArt { cursor: move; touch-action: none }
+#decisionDesk .title { outline: none; background: linear-gradient(#8ce8ce,#48caba 54%,#37bdaf) }
 #decisionDesk .title button { display: none }
 #decisionDesk .title::after {
   content: "Ⅱ  " attr(data-prompt); color: #fff7db; font-size: 12px; line-height: 1.15;

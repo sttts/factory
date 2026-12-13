@@ -37,6 +37,14 @@ def check(engine):
             addBuilding(state,footprint('fence',9,11,0))
             audit(state,'Gewerbeaufsicht');updateUI(true)""")
         assert js('safetyFence(state).cells.length===1 && safetyFence(state).cells[0].x===8')
+
+        # The inspector can move aside but still needs an answer.
+        title = audit.locator('.title').bounding_box()
+        page.mouse.move(title['x'] + 52, title['y'] + 12)
+        page.mouse.down()
+        page.mouse.move(10, 8, steps=3)
+        page.mouse.up()
+        assert js('decisionDesk.offsetLeft===0 && decisionDesk.offsetTop===0')
         page.keyboard.press('Escape')
         assert audit.is_visible() and 'Frist annehmen' in audit.inner_text()
         assert audit.locator('.primary-action').get_attribute('data-action') == 'inspection:fence'

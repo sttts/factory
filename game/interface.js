@@ -8,6 +8,54 @@ let pressedPanel=null
 panels.addEventListener('pointerdown',e=>{pressedPanel=e.target.closest('.window button')?.closest('.window')},true)
 for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,()=>{pressedPanel=null})
 
+// A visitor's window can move from the desk into a native modal. Drag its current container.
+function dragTitle(e) {
+  if(!e.isPrimary||e.button!==0||e.target.closest('button,select,input,a')) return
+  const title=e.target.closest('.title,#boxArt')
+  if(!title) return
+  const dialog=title.closest('dialog'),panel=title.closest('.window')
+  const win=dialog||panel
+  if(!dialog&&panel?.parentElement!==panels) return
+  const x=e.clientX-win.offsetLeft,y=e.clientY-win.offsetTop
+
+  // Only free panels change stacking order. The browser keeps the modal background inert.
+  if(!dialog&&panels.lastElementChild!==panel) {
+    panels.append(panel)
+    sceneDirty=true
+  }
+  title.setPointerCapture(e.pointerId)
+  title.onpointermove=event=>{
+    if(event.pointerId!==e.pointerId) return
+    if(dialog) dialog.style.margin='0'
+    else panel.classList.remove('cascade')
+    win.style.bottom=win.style.right='auto'
+    moveWindow(win,event.clientX-x,event.clientY-y)
+    if(coach.tip?.host===panel) placeHint()
+  }
+  title.onlostpointercapture=event=>{
+    if(event.pointerId===e.pointerId) title.onpointermove=title.onlostpointercapture=null
+  }
+}
+
+function resetDialogPosition(dialog) {
+  dialog.style.margin=dialog.style.inset=''
+}
+
+// Keep a dragged dialog on screen after rotation, language changes and growing lists.
+const deskDialogs=document.querySelectorAll('dialog')
+const dialogLayout=new ResizeObserver(()=>{
+  for(const dialog of deskDialogs) {
+    if(dialog.open&&dialog.style.left) moveWindow(dialog,dialog.offsetLeft,dialog.offsetTop)
+  }
+})
+dialogLayout.observe(document.body)
+panels.addEventListener('pointerdown',dragTitle)
+for(const dialog of deskDialogs) {
+  dialogLayout.observe(dialog)
+  dialog.addEventListener('pointerdown',dragTitle)
+  dialog.addEventListener('close',()=>resetDialogPosition(dialog))
+}
+
 function drawIcon(icon) {
   icon.width=132
   icon.height=110
@@ -142,25 +190,6 @@ function openPanel(id,subject) {
     addHintButton(win.querySelector('.title'))
     panels.append(win)
     panels.layoutKey=null
-    const title=win.querySelector('.title')
-    title.onpointerdown=e=>{
-      if (win.parentElement!==panels||e.target.closest('button')) return
-
-      // Raising a title must update the stack even while the clock is paused.
-      const x=e.clientX-win.offsetLeft, y=e.clientY-win.offsetTop
-      if(panels.lastElementChild!==win) {
-        panels.append(win)
-        sceneDirty=true
-      }
-      title.setPointerCapture(e.pointerId)
-      title.onpointermove=event=>{
-        win.classList.remove('cascade')
-        win.style.bottom=win.style.right='auto'
-        moveWindow(win,event.clientX-x,event.clientY-y)
-        if(coach.tip?.host===win) placeHint()
-      }
-      title.onlostpointercapture=()=>title.onpointermove=null
-    }
   } else {
     panels.append(win)
     win.querySelector('.content').scrollTop=0

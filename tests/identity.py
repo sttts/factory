@@ -10,6 +10,19 @@ root = Path(__file__).resolve().parents[1]
 url = (root / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')).as_uri()
 
 
+def drag_dialog(page, selector, dx, dy, handle='.title'):
+    dialog = page.locator(selector)
+    start = dialog.bounding_box()
+    title = dialog.locator(handle).bounding_box()
+    x, y = title['x'] + 45, title['y'] + title['height']/2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + dx, y + dy, steps=4)
+    page.mouse.up()
+    end = dialog.bounding_box()
+    assert abs(end['x'] - start['x'] - dx) <= 1 and abs(end['y'] - start['y'] - dy) <= 1, (selector, start, end)
+
+
 def check_imprint(page, escape=False):
     # Only the open dialog may expose the postal address and the mail link.
     address = page.locator('#imprint address')
@@ -21,6 +34,7 @@ def check_imprint(page, escape=False):
     mail = address.locator('a')
     assert '@' in mail.inner_text() and mail.get_attribute('href') == 'mailto:' + mail.inner_text()
     if escape:
+        drag_dialog(page, '#imprint', -120, 55)
         page.keyboard.press('Escape')
     else:
         page.locator('#closeImprint').click()
@@ -77,8 +91,10 @@ def check(engine):
         assert page.title() == 'Factory Tycoon Deluxe'
         assert page.locator('#games.splash #boxArt').is_visible()
         assert js('!gameId && !hasControl && !state.time && !readSlot("resume")')
+        drag_dialog(page, '#games', 45, 0, '#boxArt')
         page.keyboard.press('Enter')
         dialog.wait_for()
+        drag_dialog(page, '#registry', 80, 16)
         page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
         assert js('!speed && state.time===0 && !readSlot("resume")')
         page.keyboard.press('Escape')
@@ -118,13 +134,25 @@ def check(engine):
         page.locator('#gameMenu').click()
         assert not page.locator('#cover').is_visible()
         clock = js('state.time')
+        drag_dialog(page, '#games', 130, -70)
+        menu_position = page.locator('#games').bounding_box()
         check_imprint(page, escape=True)
+        assert page.locator('#games').bounding_box() == menu_position
         assert js('state.time') == clock
         page.locator('#showAbout').click()
+        drag_dialog(page, '#about', 120, 50)
         page.locator('#nextQuestion').click()
+
+        # A smaller viewport must recover both the foreground dialog and the underlying menu.
+        page.set_viewport_size({'width': 390, 'height': 580})
+        page.wait_for_function("""()=>[games,aboutGame].every(dialog=>{
+            const r=dialog.getBoundingClientRect()
+            return r.x>=0 && r.y>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1
+        })""")
         page.keyboard.press('Escape')
         assert not page.locator('#about').is_visible() and js('games.open && state.time') == clock
         page.keyboard.press('Escape')
+        page.set_viewport_size({'width': 1366, 'height': 820})
         page.wait_for_function('t=>!games.open && state.time>t', arg=clock)
         js('setSpeed(0);state.money=321;openPanel("office");updateUI(true)')
         office = page.locator('#win-office')
