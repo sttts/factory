@@ -53,6 +53,49 @@ def check_parking(page):
     }""")
 
 
+def check_collection(page):
+    # The sports cars are independent of the departing limousine. Each bay opens its own works.
+    js = page.evaluate
+    original = js("serialize(state)")
+    js("""()=>{
+        state.month=state.network.lastMonth=releaseMonth(2025)
+        state.time=state.month*MONTH+3
+        for(const p of state.network.plants) p.earnings=plantCapital(p)/10
+    }""")
+    for addr in [0, 3, 7, 9]:
+        for index, name in enumerate(['Ferrari 488 GTB', 'Lamborghini Revuelto']):
+            point = js("""([id,index])=>{
+                panels.replaceChildren()
+                const {x,y}=sportsBay(state,id,index)
+                focusMap(...iso(x,y,.4),2.1,false)
+                render(state)
+                const b=world.getBoundingClientRect(),[u,v]=iso(x,y,.4)
+                return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+            }""", [addr, index])
+            page.mouse.move(*point)
+            page.wait_for_function("name=>pointer.over?.summary.endsWith(name)", arg=name)
+            page.mouse.click(*point)
+            panel = page.locator('#win-plant' if addr else '#win-office')
+            panel.wait_for(state='visible')
+            if addr:
+                assert js('siteIndex') == addr
+            else:
+                assert name in panel.inner_text()
+
+    assert js("""()=>{
+        panels.replaceChildren()
+        if(!beginVisit(state,1,'buy')) return false
+        const v=state.visit
+        v.elapsed=v.trip.toCar+v.trip.road*.44
+        state=deserialize(serialize(state))
+        focusMap(...iso(14.5,2,.4),1.82,false)
+        render(state)
+        const cars=hits.filter(h=>h.id==='office'&&h.summary.startsWith('Sportwagen'))
+        return visitWhere(state).stage==='road'&&state.visit.car===4&&new Set(cars.map(h=>h.summary)).size===2
+    }""")
+    js("saved=>{state=deserialize(saved);updateUI(true);render(state)}", original)
+
+
 def check_offers(page):
     # The supplier sells sheet metal. The automaker sells cars, even with its workshop locked.
     js = page.evaluate
@@ -106,6 +149,7 @@ def check(engine):
               state=deserialize(serialize(state))
               updateUI(true)""")
         check_parking(page)
+        check_collection(page)
         check_offers(page)
 
         # No uninvited inspection via the map, a deep link or an old machine button.

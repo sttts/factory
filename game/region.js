@@ -393,6 +393,7 @@ function siteLabel(s,p) {
 function plantGate(s,p,sky,enqueue) {
   gateHands(s,p,enqueue)
   const {rank,car,gift,grade,tier}=plantStatus(s,p)
+  parkSportsCars(s,p.id,rank,sky,enqueue)
   const {a,b,vx,vy,exit,garden:[u,v]}=forecourt(p.id)
   const target='site:'+p.id
   const t=motionTime(s)
@@ -405,7 +406,8 @@ function plantGate(s,p,sky,enqueue) {
     tile(left,back,.01,w,d,'#928c80','#fff3bd',3)
     const stopX=vx?left+.13:left,stopY=vy<0?back+d-.23:back+.13
     tile(stopX,stopY,.02,vx?.1:w,vx?d-.26:.1,'#edb131',null)
-    const sx=vx?left+.31:a-vy*1.13,sy=vx?back+.2:b+vy*1.28
+    const sx=vx?left+.31:a-vy*1.13
+    const sy=vx?back+.2:vy>0&&rank>=3&&p.id!==2?back+.22:b+vy*1.28
     enqueue(sx+sy,()=>at(sx,sy,0,parkingSign))
     if(s.network.meeting?.from!==p.id||s.network.meeting.queued) {
       parkedDirector(s,car,sky,enqueue,a,b,vx,vy,target,siteFor(p).name)

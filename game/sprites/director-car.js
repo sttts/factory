@@ -488,9 +488,11 @@ function parkDirectorCar(s,capital,sky,enqueue) {
   tile(x+.1,y+.1,0,w-.2,d-.2,'#765d4b14','#fffad4',4)
   tile(x+.1,y+.1,0,w-.2,d-.2,null,'#d8a32b',1.8)
   const info='Dienstwagen · '+directorBadge(car,directorEra(s,s.visit)).name
-  enqueue(x+y+w-.1,()=>{
-    at(x+w-.28,y+.18,0,parkingSign)
-    hitBox('office',x+w-.28,y+.18,.9,53,32,info,'Zur Direktion')
+  const signX=homeMotorCourt(s,capital)?x+.11:x+w-.28
+  enqueue(signX+y+.18,()=>{
+    at(signX,y+.18,0,parkingSign)
+    hitBox('office',signX,y+.18,.9,53,32,info,'Zur Direktion')
   })
+  parkSportsCars(s,0,directorCars.indexOf(directorCar(capital)),sky,enqueue,capital)
   if(!s.visit) parkedDirector(s,car,sky,enqueue,a,b,0,1,'office','Zur Direktion')
 }

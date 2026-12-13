@@ -300,8 +300,9 @@ function act(win,action) {
     case 'focusCar': {
       following=null
       const {x,y,w,d}=directorParking(s)
-      const [u,v]=iso(x+w/2,y+d/2,.55)
-      focusMap(u,v,2.65)
+      const court=homeMotorCourt(s)
+      const [u,v]=iso(x+w/2,court?3.5:y+d/2,.55)
+      focusMap(u,v,court?1.86:2.65)
       break
     }
     case 'autoBuy': case 'autoOrder': s[command]=!s[command]; break

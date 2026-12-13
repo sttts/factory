@@ -98,6 +98,49 @@ function streetModel(month,sequence) {
   return cars[month-cars[index][1]>24*12?newest:index][0]
 }
 
+// The marque and the silhouette change together. These are the years they reach local showrooms.
+const sportsSeries=[
+  [
+    [1950,'Ferrari','166 MM','open'],[1962,'Ferrari','250 GTO','gt'],[1985,'Ferrari','Testarossa','testa'],
+    [2000,'Ferrari','360 Modena','modena'],[2016,'Ferrari','488 GTB','gtb']
+  ],
+  [
+    [1950,'British','Roadster','open'],[1967,'Lamborghini','Miura','miura'],[1978,'Lamborghini','Countach','countach'],
+    [1991,'Lamborghini','Diablo','diablo'],[2004,'Lamborghini','Gallardo','gallardo'],
+    [2012,'Lamborghini','Aventador','aventador'],[2024,'Lamborghini','Revuelto','revuelto']
+  ]
+].map(series=>series.map(([from,make,model,style])=>({from,make,name:make+' '+model,style})))
+
+function sportsCollection(s,rank) {
+  if(rank<3) return []
+  return sportsSeries.slice(0,rank-2).map(series=>series.findLast(car=>car.from<=year(s)))
+}
+
+// Leave old buildings and planned access routes untouched. Park on the opposite kerb if the corner is occupied.
+function homeMotorCourt(s,capital) {
+  if(s.design||!s.network||(capital??wealth(s))<directorCars[3].at) return false
+  const occupied=o=>o.x<16&&o.x+(o.w??2)>13&&o.y<3&&o.y+(o.d??2)>0
+  return directorParking(s)===staffParking&&!s.objects.some(occupied)&&!s.fittings.some(occupied)&&!s.presses.some(occupied)
+}
+
+// Coordinates are bay centres. The visitor space, the loading lane and the garden remain free.
+function sportsBay(s,id,index,capital) {
+  if(!id) {
+    if(homeMotorCourt(s,capital)) return {x:14.5,y:2.25-1.5*index,horizontal:true}
+    return {x:19.76,y:index?2:8}
+  }
+  const [x,y]=addresses[id].gate
+  if(id===3) return {x:13.45,y:y+4.62+index*1.8,horizontal:true}
+  if(id===9) return {x:x+5.93+index*1.84,y:20.55}
+  if(!sites[id]&&!addresses[id].north) return {x:x+1.6+index*1.8,y:19.78}
+
+  // Keep the collection together, splitting it across the gate at the three narrower frontages.
+  if(id===2) return {x:x+(index?5.69:2.02),y:13.23}
+  const narrow=id===1||id===6||id===12
+  const offset=index?(narrow?2.02:-7.68):(id===6?-5.7:-6.05)
+  return {x:x+offset,y:13.23}
+}
+
 // Pin the artwork at entry so a car waiting at a red light cannot change model at midnight.
 function streetCar(lane,p,seconds,month) {
   const {speed,spacing}=streetLanes[lane]

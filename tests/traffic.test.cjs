@@ -171,3 +171,66 @@ test('traffic continues past the old map edge and respects queues outside the la
   for(const speed of results.slice(3,5)) assert.ok(speed<.001)
   assert.ok(Math.abs(results[5]-2.94)<.001)
 })
+
+test('wealth unlocks a period garage while the limousine remains available for visits',()=>{
+  const results=model(`
+    const s=startShift()
+    const balance=amount=>{
+      s.money+=amount-wealth(s)
+      checkLandmarks(s)
+    }
+    const names=()=>sportsCollection(s,directorCars.indexOf(directorCar(wealth(s)))).map(c=>c.name).join(' / ')
+    const r=[names(),mapOf(s).motorCourt]
+    balance(27000)
+    r.push(names(),mapOf(s).costs[cell(14,2)],!!visitTrip(s,1))
+    balance(90000)
+    r.push(names())
+    for(const yr of [1966,1967,1987,2025]) {
+      s.month=releaseMonth(yr)
+      r.push(names())
+      for(const p of s.network.plants) if(!visitTrip(s,p.id)) throw Error('Visit blocked')
+    }
+    balance(26999)
+    r.push(names(),mapOf(s).costs[cell(14,2)])
+    balance(100000)
+    s.objects.push(footprint('road',14,1,0))
+    s.revision++
+    r.push(mapOf(s).motorCourt,sportsBay(s,0,0).x>19,mapOf(s).costs[cell(14,1)])
+    ;r
+  `,['sprites/visit'])
+  assert.deepEqual([...results],['',false,'Ferrari 166 MM',0,true,'Ferrari 166 MM / British Roadster',
+    'Ferrari 250 GTO / British Roadster','Ferrari 250 GTO / Lamborghini Miura','Ferrari Testarossa / Lamborghini Countach',
+    'Ferrari 488 GTB / Lamborghini Revuelto','',10,false,true,14])
+})
+
+test('the full sports collection clears gates, traffic, guest parking, monuments and adjacent works',()=>{
+  const results=model(`
+    const s=startShift(),parked=[],obstacles=[]
+    s.money=100000
+    for(const key of Object.keys(addresses)) {
+      const id=Number(key)
+      if(id) {
+        const {a,b,vx,vy,garden:[u,v]}=forecourt(id)
+        obstacles.push(roadBody(a,b,!!vy,3.3,1.35),roadBody(u,v,false,2,2))
+        if(sites[id]) {
+          const {bay,vx}=visitGate(id)
+          obstacles.push(roadBody(...bay,!vx,3.3,1.35))
+        }
+      } else obstacles.push(roadBody(14,5,true,3.3,1.35))
+      const [x,y]=addresses[id].gate
+      if(id) obstacles.push(roadBody(x,y,id!==3,3.28,1.18))
+      for(const index of [0,1]) {
+        const {x,y,horizontal}=sportsBay(s,id,index)
+        const body=roadBody(x,y,!horizontal,2.7,1.22)
+        if(x-body.w<19&&x+body.w>16||y-body.d<18.42&&y+body.d>15) throw Error('Car in traffic '+key)
+        if(parked.some(p=>roadOverlap(p,body))) throw Error('Two cars parked together '+key)
+        parked.push(body)
+      }
+    }
+    for(const car of parked) for(const obstacle of obstacles) {
+      if(roadOverlap(car,obstacle)) throw Error('Blocked gate '+JSON.stringify([car,obstacle]))
+    }
+    ;parked.length===2*Object.keys(addresses).length
+  `,['sprites/visit'])
+  assert.equal(results,true)
+})

@@ -495,8 +495,9 @@ function yardEdges(s,enqueue,target) {
     }))
   }
   section=0
+  const court=target>=2&&homeMotorCourt(s)
   for(let j=-1;j<14;j++) {
-    if(j>=9&&j<13) continue
+    if(j>=9&&j<13||court&&j>=0&&j<3) continue
     const index=section++,grade=index<front?target:target-1
     enqueue(15.48+j+.5,()=>at(14.98,j,0,()=>{
       cached('fence-east'+grade,-26,-42,52,86,()=>fence(0,0,-1,grade))

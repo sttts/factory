@@ -35,6 +35,10 @@ function mapOf(s) {
   block(Math.floor(place.x),Math.floor(place.y),1,1)
   const parking=directorParking(s)
   block(parking.x,parking.y,parking.w,parking.d)
+
+  // Reserve the corner for the collection only while it is actually parked here.
+  const motorCourt=homeMotorCourt(s)
+  if(motorCourt) block(13,0,2,3)
   if(s.incident?.kind==='Wasserschaden') block(4,7,1,2)
   block(2,10,2,4)
   block(-2,6,2,4)
@@ -53,6 +57,7 @@ function mapOf(s) {
   }
   m={revision:s.revision,costs,flows:new Map(),busy:new Uint16Array(64*64),spots}
   maps.set(s,m)
+  m.motorCourt=motorCourt
   return m
 }
 

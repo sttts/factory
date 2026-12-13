@@ -383,7 +383,8 @@ function returnLabel(s,p) {
   return '<span class="'+(rate<0?'loss':'gain')+'">'+Math.round(rate)+' %</span>'
 }
 function stakePanel(s,p) {
-  const held=holding(p),{car,gift,grade}=plantStatus(s,p)
+  const held=holding(p),{car,gift,grade,rank}=plantStatus(s,p)
+  const garage=[directorBadge(car,directorEra(s)).name,...sportsCollection(s,rank).map(c=>c.name)]
   const target=p.owned?100:51
   const choices=[1,10,25].filter(n=>n+held<target)
   if(held<target) choices.push(target-held)
@@ -400,7 +401,7 @@ function stakePanel(s,p) {
     industryIndex(plantOutlook(s,p))+
     row('Betriebsrendite p. a.',returnLabel(s,p))+row(p.profit==null?'Monatsprognose':'Monatsergebnis',unitMark(p.profit??outsideResult(s,p)))+
     (held&&held<100?row(p.owned?'Gewinnanteil Dritter':'Dividende',unitMark(p.dividend||0)):'')+
-    '<div class="insignia">'+directorBadge(car,directorEra(s)).name+' · '+fences[grade]+(gift?' · '+gift.name:'')+'</div>'+
+    '<div class="insignia">'+[...garage,fences[grade],gift?.name].filter(Boolean).join(' · ')+'</div>'+
     (!p.owned&&!p.offer?takeoverReserve(forecastCash(s).next-stakeValue(p,51-held)):'')+
     (trades.length?'<div class="trade-title">Anteile kaufen</div><div class="share-orders">'+trades.join('')+'</div><small>'+note+'</small>':'')+
     (sale?group(sale):'')+'</section>'

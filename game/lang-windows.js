@@ -355,6 +355,7 @@ Verfügbar|Available|Disponible|Disponibile|Disponible|利用可能額|可用资
 Monatliche Löhne|Monthly wages|Salaires mensuels|Salari mensili|Salarios mensuales|月間賃金|每月工资
 Steuern|Taxes|Impôts|Imposte|Impuestos|税金|税款
 Eingang {0}|Incoming {0}|Encaissement en {0}|Incasso a {0}|Cobro en {0}|{0}入金|{0} 收款
+Sportwagen|Sports cars|Voitures de sport|Auto sportive|Deportivos|スポーツカー|跑车
 Dienstwagen|Company car|Voiture de fonction|Auto aziendale|Coche de empresa|社用車|公务车
 Ab {0}|From {0}|Dès {0}|Da {0}|Desde {0}|{0}から|达到 {0}
 Auto zeigen|Show car|Voir la voiture|Mostra auto|Ver coche|車を表示|查看车辆

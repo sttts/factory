@@ -442,6 +442,9 @@ def check(engine):
                     unique([0,2,9,11,13,14,15,16,40,49].map(id=>frame(()=>printedCarton(id,8))))
                     unique([1,5,12].map(n=>frame(()=>printedCarton(2,n))))
                     unique([true,false].map(last=>frame(()=>printedCarton(2,7,last))))
+                    // Keep the parked collection and the commuter fleet distinct even at overview zoom.
+                    unique(sportsSeries.flat().map(car=>frame(()=>sportsBody(car))))
+                    unique(coachReleases.map(([model])=>frame(()=>motor(model,0,.4))))
                     // Replace only the drawing at the model change. Time and camera stay fixed.
                     const years=[0,...compactDebuts]
                     for(const [car,body] of directorCars.entries()) {
