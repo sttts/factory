@@ -4,6 +4,11 @@ registerLocale(`
 Ziele & Erinnerungen|Goals & keepsakes|Objectifs et souvenirs|Obiettivi e ricordi|Metas y recuerdos|目標と思い出|目标与纪念品
 Erste Werkstatt|First workshop|Premier atelier|Prima officina|Primer taller|最初の工房|最初的车间
 Andere Ziele|Other goals|Autres objectifs|Altri obiettivi|Otras metas|ほかの目標|其他目标
+Werke verbinden|Connect plants|Relier les usines|Collega gli stabilimenti|Conectar fábricas|工場を結ぶ|连接工厂
+Vorsprung sichern|Defend the lead|Garder l’avance|Difendi il vantaggio|Mantener la ventaja|首位を守る|保持领先
+Eigener Nachschub|In-house supplies|Approvisionnement interne|Forniture interne|Suministro propio|自社からの補給|内部供货
+Einkauf und Verkauf abgeben|Delegate buying and sales|Déléguer les achats et les ventes|Delega acquisti e vendite|Delegar compras y ventas|仕入れと販売を任せる|委托管理采购和销售
+Eine eigene Lieferlinie spart Zukäufe. Der Fahrer stellt trotzdem eine Rechnung.|A supply route cuts outside purchases. The driver still sends a bill.|Une liaison interne réduit les achats. Le chauffeur, lui, envoie toujours sa facture.|Una linea interna riduce gli acquisti. L’autista manda la fattura lo stesso.|Una ruta interna ahorra compras. El transportista sigue pasando factura.|自社便で仕入れを減らせます。運転手からはきっちり請求書が届きます。|内部运输能省下外购费用。司机的账单还是照开。
 Erstes Produkt|First product|Premier produit|Primo prodotto|Primer producto|初めての製品|第一件产品
 Erste Rechnung|First invoice|Première facture|Prima fattura|Primera factura|初めての請求書|首张发票
 Erster Stammkunde|First regular customer|Premier client fidèle|Primo cliente abituale|Primer cliente habitual|最初のお得意様|首位老客户
@@ -38,6 +43,7 @@ Nur ein klarer Vorsprung zählt. Auswärtige Anbieter gelten zusammen als ein Ko
 
 registerDialogHelp(`
 panel:career|Zeigt ein mögliches Ziel und die Erinnerungsstücke der Firma.|See a possible goal and the company’s keepsakes.|Consulte un objectif possible et les souvenirs de l’entreprise.|Mostra una possibile meta e i ricordi dell’azienda.|Muestra una meta posible y los recuerdos de la empresa.|目標の候補と会社の記念品を見ます。|查看可选目标和公司的纪念品。
-ambition|Zeigt den nächsten Schritt zu diesem Ziel. Du kannst jederzeit wechseln.|See the next step towards this goal. Switch at any time.|Affiche l’étape suivante de cet objectif. Tu peux changer à tout moment.|Mostra il prossimo passo verso la meta. Puoi cambiare in ogni momento.|Muestra el siguiente paso hacia esta meta. Puedes cambiar en cualquier momento.|この目標への次の一歩を確認します。いつでも切り替えられます。|查看达成此目标的下一步。可随时更换目标。
+ambition|Merkt sich dieses Ziel für deine Firma. Bei einem Stillstand geht die Reparatur vor.|Save this goal for your company. If production stops, fixing it comes first.|Garde cet objectif pour ton entreprise. En cas d’arrêt, le dépannage passe en premier.|Salva questa meta per la tua azienda. In caso di fermo, prima si riparte.|Guarda esta meta para tu empresa. Si la producción se detiene, lo primero es reanudarla.|この会社の目標として保存します。生産が止まったら復旧が先です。|为本公司保存此目标。停产时先解决故障。
+ambition:auto|Hebt die Auswahl auf. Der Stern schlägt wieder ein passendes Ziel vor.|Clear your choice and let the star suggest a goal again.|Annule ton choix et laisse l’étoile proposer un objectif.|Annulla la scelta e lascia che la stella suggerisca una meta.|Borra tu selección y deja que la estrella vuelva a sugerir una meta.|選択を解除し、星に次の目標を提案してもらいます。|取消选择，让星标重新推荐合适的目标。
 imprint|Beschriftet die nächsten Packungen dieses Produkts mit dem Firmennamen. Preis und Liefertermin bleiben gleich.|Put your company name on the next packs of this product. Price and deadline stay the same.|Appose le nom de l’entreprise sur les prochains emballages de ce produit. Prix et délai inchangés.|Stampa il nome dell’azienda sulle prossime confezioni di questo prodotto. Prezzo e scadenza restano uguali.|Imprime el nombre de la empresa en los próximos envases de este producto. Se mantienen el precio y el plazo.|この製品の次の包装から社名を入れます。価格と納期は変わりません。|在此产品接下来的包装上印上公司名称。价格和交期保持不变。
 `)

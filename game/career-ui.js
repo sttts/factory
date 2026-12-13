@@ -9,8 +9,9 @@ function raceRows(r) {
 function marketChallenge(s) {
   const ids=new Set([s.product,...s.skills])
   for(const p of allPlants(s)) if(p.owned&&siteFor(p).product!==undefined) ids.add(siteFor(p).product)
+  if(s.ambition==='lead'&&ids.has(s.ambitionAt)) return marketRace(s,s.ambitionAt)
   const races=[...ids].map(id=>marketRace(s,id))
-  return races.filter(r=>!r.lead).sort((a,b)=>Number(!a.total)-Number(!b.total)||b.gap-a.gap)[0]||races[0]
+  return races.filter(r=>!r.lead).sort((a,b)=>Number(!a.total)-Number(!b.total)||b.gap-a.gap)[0]||races.sort((a,b)=>a.gap-b.gap)[0]
 }
 
 // A useful link has priority over distance alone. A quoted price only covers the missing shares.
@@ -45,100 +46,200 @@ function careerHome() {
 function careerLink() {
   return link('Ziele & Erinnerungen','career')
 }
-function houseLabel(s,id) {
+function houseMarkActive(s,id) {
+  return s.houseMark?.product===id&&s.houseMark.companyName===(s.identity?.companyName||'FACTORY AG')
+}
+function imprintButton(id) {
+  return button('Unter eigenem Namen verkaufen','imprint:'+id)
+}
+function houseLabel(s,id,withButton=true) {
   if(!s.skills.includes(id)) return ''
-  const active=s.houseMark?.product===id&&s.houseMark.companyName===(s.identity?.companyName||'FACTORY AG')
+  const active=houseMarkActive(s,id)
   const name=active?companyLabel(s.houseMark):companyLabel(s.identity)
   return row('Eigenmarke',name+' · '+(modelCards.get(modelFor(s,id))?.model||products[id].name))+
     (active?row('Verpackt',(s.job?.product===id?s.job.imprint?.qty||0:0)+' Stück'):
-      button('Unter eigenem Namen verkaufen','imprint:'+id))
+      withButton?imprintButton(id):'')
 }
 
-// Advice follows current capabilities. None of the tabs or ambitions gates a purchase.
-function careerOptions(s) {
-  const offers=s.skills.map(id=>s.contracts[id]).filter(o=>!o.declined&&!quoteTaken(s,o))
-  const repeat=offers.find(o=>s.network.clients[o.name]?.orders)
-  const personal=allPlants(s).find(p=>p.owned&&!p.director)
-  const expansion=linkedPlant(s)
-  const goals=[]
-  const add=(key,ready=true)=>{
-    if(ready&&!goals.includes(key)) goals.push(key)
-  }
-  add('director',!!personal&&!careerDone(s,'director'))
-  if(controlledPlants(s)>=magnateGoal) add('lead')
-  add('regular',!!repeat&&!careerDone(s,'regular'))
-  add('brand',s.deliveries&&!careerDone(s,'brand'))
-  add('profit',!careerDone(s,'profit'))
-  add('automatic',!careerDone(s,'automatic')&&(hasTech(s,9)||!techIssue(s,9)))
-  add('control',!!expansion)
-  add('stake',!!expansion&&!careerDone(s,'stake'))
-  add('brand',!careerDone(s,'brand'))
-  add('regular',!careerDone(s,'regular'))
-  add('automatic',!careerDone(s,'automatic'))
-  add('lead')
-  add('estate',estateStage(s)<estateThresholds.length)
-  return {goals,repeat,personal,expansion}
+// The contract book takes precedence over another quote for the same buyer.
+function repeatCustomer(s) {
+  const knows=o=>o&&!o.spot&&!o.internal&&s.network.clients[o.name]?.orders
+  const signed=[s.job,...s.orderQueue].find(knows)
+  const repeat=s.skills.map(id=>s.contracts[id]).find(o=>knows(o)&&!o.declined&&!quoteTaken(s,o))
+  const customer=signed?.name||repeat?.name||Object.keys(s.network.clients).find(name=>s.network.clients[name].orders)||s.job?.name
+  return {customer,signed,repeat}
 }
-function careerAmbition(s,win) {
-  const {goals,repeat,personal:p,expansion}=careerOptions(s)
-  const key=goals.includes(win?.ambition)?win.ambition:goals[0]
-  const label=k=>k==='estate'?'Anwesen':k==='control'&&controlledPlants(s)?'Nächste Mehrheit':careerTitles[k]
-  const names=goals.map(k=>'<button data-action="ambition:'+k+'" aria-pressed="'+(k===key)+'">'+label(k)+'</button>')
-  const card=(body,tip,...actions)=>'<section class="ambition" data-goal="'+key+'">'+
-    '<strong>'+label(key)+'</strong>'+body+paragraph(tip)+group(...actions)+
-    '<details data-fold="ambitions"><summary>Andere Ziele</summary>'+group(...names)+'</details></section>'
+
+// Use the freight desk's proposed pair of gates. A scheduled line already connects those works.
+function missingConnection(s,owned) {
+  for(const p of owned) {
+    const route=groupSupply(s,p)
+    if(!route||s.network.routes.some(r=>r.from===route.from&&r.to===route.to)) continue
+    if([route.from,route.to].every(id=>!id||plantAt(s,id).open)) return {p,route}
+  }
+}
+
+// Suggestions are ordered by what the company can actually do next. Other choices remain available.
+function careerOptions(s) {
+  const count=controlledPlants(s),owned=allPlants(s).filter(p=>p.owned)
+  const personal=owned.find(p=>!p.director)
+  const connection=missingConnection(s,owned)
+  const contract=repeatCustomer(s)
+  const expansion=count?linkedPlant(s):guidePlant(s)
+  const investor=expansion&&holding(expansion.p)>0&&expansion.price<=Math.min(s.money,forecastCash(s).next)
+  const goals=new Map()
+  const add=(key,score,fields={})=>{
+    if(!goals.has(key)) goals.set(key,{key,title:careerTitles[key],score,...fields})
+  }
+
+  // A lead in one market is no reason to abandon the other sites. Pick a real gap, then the narrowest lead.
+  const race=marketChallenge(s)
+  const comparison={race,personal,connection}
+  const lead=()=>add('lead',race.lead?shareText(race.percent):race.qty+' / '+(race.units+1),
+    {comparison,title:race.lead?'Vorsprung sichern':careerTitles.lead})
+  const control=()=>add('control',holding(expansion.p)+' / 51 %',{expansion,title:count?'Nächste Mehrheit':careerTitles.control})
+  const director=()=>add('director',owned.filter(p=>p.director).length+' / '+owned.length,
+    {comparison,title:careerDone(s,'director')?'Werksleitung':careerTitles.director})
+  if(count>=magnateGoal&&!race.lead) lead()
+  if(personal&&!careerDone(s,'director')) director()
+  if(connection) add('link',s.network.routes.length+' / '+(s.network.routes.length+1),{comparison,title:'Werke verbinden'})
+  if(investor) control()
+
+  // A drawing is only the beginning of a series. Follow it through its first receipt.
+  if(secondProduct(s)!==undefined&&typeof nextSeriesGoal==='function') {
+    const series=nextSeriesGoal(s)
+    if(series) goals.set(series.key,series)
+  }
+  const regular=()=>add('regular',(s.network.clients[contract.customer]?.orders||0)+' / 2',contract)
+  if((contract.signed||contract.repeat)&&!careerDone(s,'regular')) regular()
+  if(!careerDone(s,'brand')) {
+    const id=s.houseMark?.product??s.product
+    const labelled=s.job?.product===id&&s.job.imprint?.qty
+    add('brand',labelled?s.delivered+' / '+s.job.qty:'0 / 1',{id})
+  }
+  if(!careerDone(s,'profit')) {
+    const m=s.runningMonth
+    add('profit',unitMark(m?m.income-m.expenses:0))
+  }
+  const belt=()=>add('automatic',(s.job?.autoPacks||0)+' / '+automaticLot)
+  if(!careerDone(s,'automatic')&&(hasTech(s,9)||!techIssue(s,9))) belt()
+  if(!race.lead) lead()
+  if(personal) director()
+  if(expansion) {
+    if(!careerDone(s,'stake')) add('stake','0 / 1 %',{expansion})
+    control()
+  }
+  if(!careerDone(s,'regular')) regular()
+  if(!careerDone(s,'automatic')) belt()
+  const stage=s.ambition==='estate'?estateThresholds.indexOf(s.ambitionAt):estateStage(s)
+  if(stage<estateThresholds.length) {
+    const target=estateThresholds[stage]
+    add('estate',Math.max(0,Math.floor(100*wealth(s)/target))+' %',{title:'Anwesen',stage,target})
+  }
+  lead()
+  return goals
+}
+
+// The same short comparison follows a purchase and the title. No suggested action signs a contract.
+function groupAlternatives(s,goal) {
+  if(!goal.comparison||!controlledPlants(s)) return ''
+  const options=[]
+  const {personal:p,connection:line,race}=goal.comparison
+  if(p&&goal.key!=='director') {
+    options.push(row('Einkauf und Verkauf abgeben · '+mark(directorSalary(p))+' / Monat',
+      button('Werksleitung · '+siteFor(p).name,'visit:'+p.id)))
+  }
+  if(line&&goal.key!=='link') {
+    options.push(row('Eigener Nachschub · '+unitMark(tripPrice(s,1))+' je Fahrt',
+      button(routeLabel(line.route),'supplyRoute:'+line.p.id)))
+  }
+  if(goal.key!=='lead') {
+    options.push(row((race.lead?'Vorsprung':'Rückstand')+' · '+Math.abs(race.gap)+' Stück',
+      button('Marktanteile · '+products[race.product].name,'volumes:'+race.product)))
+  }
+  return options.length?'<div class="goal-comparison"><b>Andere Ziele</b>'+options.join('')+'</div>':''
+}
+
+function careerAdvice(s,goal,card) {
+  const {key,title,score}=goal
+  const compare=button('Angebote vergleichen','followGoal:compare')
   if(key==='regular') {
-    const customer=repeat?.name||Object.keys(s.network.clients)[0]||s.job?.name
-    return card(row(customer||'Aufträge',(s.network.clients[customer]?.orders||0)+' / 2'),
-      'Zwei Lieferungen an denselben Kunden öffnen den Weg zum Liefervertrag.',
-      repeat?button('Angebote · '+products[repeat.product].name,'reviewOffer:'+repeat.product):link('Angebote','product'),
-      link('Kundenkartei','clients'))
+    const {customer,signed,repeat}=goal
+    const order=signed?link('Auftragsbuch','order'):repeat?
+      button('Angebote · '+products[repeat.product].name,'reviewOffer:'+repeat.product):link('Angebote','product')
+    return card('cargo',title,'Zwei Lieferungen an denselben Kunden öffnen den Weg zum Liefervertrag.',
+      [order,link('Kundenkartei','clients')],row(customer||'Aufträge',score))
   }
   if(key==='profit') {
-    const closed=s.history?.[0]
-    return card((closed?row('Gewinn vor Steuern · '+dateAt(closed.month),unitMark(closed.profit)):'')+
-      row('Zahlungskalender · '+dateAt(s.month+1),unitMark(forecastCash(s).next)),
-      'Mehr einnehmen als ausgeben. Die Bank leiht uns Geld, aber keinen Gewinn.',
-      button('Angebote vergleichen','followGoal:compare'),link('Betriebsstatistik','stats'))
+    return card('hall',title,'Mehr einnehmen als ausgeben. Die Bank leiht uns Geld, aber keinen Gewinn.',
+      [compare,link('Betriebsstatistik','stats')],row('Gewinn vor Steuern · '+dateAt(s.month),score)+
+      row('Zahlungskalender · '+dateAt(s.month+1),unitMark(forecastCash(s).next)))
   }
   if(key==='brand') {
-    const id=s.houseMark?.product??s.product
-    return card(houseLabel(s,id),'Das Etikett gilt ab dem nächsten Stück. Die erste Lieferung macht die Marke bekannt.',
-      button('Angebote','reviewOffer:'+id),button('Produktkatalog','catalog:'+id))
+    const {id}=goal
+    const active=houseMarkActive(s,id)
+    const order=s.job?.product===id&&active?link('Auftragsbuch','order'):button('Angebote','reviewOffer:'+id)
+    const actions=active?[order]:[imprintButton(id),order]
+    return card('cargo',title,'Das Etikett gilt ab dem nächsten Stück. Die erste Lieferung macht die Marke bekannt.',
+      [...actions,button('Produktkatalog','catalog:'+id)],houseLabel(s,id,false))
   }
   if(key==='automatic') {
     const device=packingMachine(s)
-    return card(row(device||'Förderband',(s.job?.autoPacks||0)+' / '+automaticLot),
-      'Verpacke zwölf Stück in Folge mit Förderband oder Robotik. Das Band spart Zeit am Packtisch.',
-      device?link('Packtisch','table0'):hasTech(s,9)?button('Förderband','construct:conveyor'):
-        button('Rollenbahnen','upgradePath:9'),link('Materialfluss','production'))
+    const action=device?link('Packtisch','table0'):hasTech(s,9)?button('Förderband','construct:conveyor'):
+      button('Rollenbahnen','upgradePath:9')
+    return card('machines',title,'Verpacke zwölf Stück in Folge mit Förderband oder Robotik. Das Band spart Zeit am Packtisch.',
+      [action,link('Materialfluss','production')],row(device||'Förderband',score))
   }
   if(key==='director') {
-    const site=siteFor(p)
-    return card(row(site.name,directorName(site))+row('Werksleitung',mark(directorSalary(p))+' / Monat'),
-      'Die Werksleitung plant Einkauf, Produktion und Verkauf. Du bestimmst die Lieferlinien.',
-      button('Werk ansehen','visit:'+p.id),managementLink(p.id))
+    const p=goal.comparison.personal,site=siteFor(p)
+    return card('hall',title,'Die Werksleitung plant Einkauf, Produktion und Verkauf. Du bestimmst die Lieferlinien.',
+      [button('Werk ansehen','visit:'+p.id),managementLink(p.id)],
+      row(site.name,directorName(site))+row('Werksleitung',mark(directorSalary(p))+' / Monat'))
+  }
+  if(key==='link') {
+    const {route,p}=goal.comparison.connection
+    return card('fleet',title,'Eine eigene Lieferlinie spart Zukäufe. Der Fahrer stellt trotzdem eine Rechnung.',
+      [button('Transport planen','supplyRoute:'+p.id),link('Fuhrpark','fleet')],
+      row(routeLabel(route),products[route.material].material)+row('Transport',unitMark(tripPrice(s,1))+' je Fahrt'))
   }
   if(key==='control'||key==='stake') {
-    const {p,site,price}=expansion
-    const minority=key==='stake'
-    const cost=minority?stakeValue(p,1):price
-    return card(row(site.name,holding(p)+' % → '+(minority?'1':'51')+' %')+
-      row('Anteilskauf',unitMark(cost))+row('Rest nach Monatswechsel',unitMark(forecastCash(s).next-cost))+
-      plantContribution(s,p),minority?'Du erhältst Dividenden. Am Werkstor entscheidet weiter die bisherige Leitung.':
-        'Ab 51 % entscheidest du über Produktion, Personal und Lieferungen.',
-      button('Werk ansehen','followGoal:site-'+p.id),button('Übernahmekandidaten','groupView:bids'))
+    const {p,price}=goal.expansion
+    const minority=key==='stake',cost=minority?stakeValue(p,1):price
+    const reserve=forecastCash(s).next-cost
+    const tight=cost>s.money||reserve<0
+    const visit=button('Werk ansehen','followGoal:site-'+p.id)
+    const tip=tight?'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.':
+      minority?'Du erhältst Dividenden. Am Werkstor entscheidet weiter die bisherige Leitung.':
+      'Ab 51 % entscheidest du über Produktion, Personal und Lieferungen.'
+    return card('region',title,tip,[tight?compare:'',visit,button('Übernahmekandidaten','groupView:bids')],
+      row(siteFor(p).name,holding(p)+' % → '+(minority?'1':'51')+' %')+
+      row('Anteilskauf',unitMark(cost))+row('Verfügbar',unitMark(s.money))+
+      (minority?row('Rest nach Monatswechsel',unitMark(reserve)):takeoverReserve(reserve))+plantContribution(s,p))
   }
   if(key==='estate') {
-    const stage=estateStage(s)
-    return card(row(residences[stage+1],mark(wealth(s))+' / '+mark(estateThresholds[stage])),
-      'Jeder einbehaltene Gewinn bringt das nächste Anwesen näher.',
-      button('Investitionsvergleich','invest:list'),button('Anwesen zeigen','focusEstate'))
+    return card('hall',title,'Jeder einbehaltene Gewinn bringt das nächste Anwesen näher.',
+      [button('Investitionsvergleich','invest:list'),button('Anwesen zeigen','focusEstate')],
+      row(residences[goal.stage+1],mark(wealth(s))+' / '+mark(goal.target)))
   }
-  const race=marketChallenge(s)
-  return card(raceRows(race),'Nur ein klarer Vorsprung zählt. Auswärtige Anbieter gelten zusammen als ein Konkurrent.',
-    button('Marktanteile','volumes:'+race.product),
-    s.skills.includes(race.product)?button('Angebote','reviewOffer:'+race.product):link('Konzernübersicht','groupDesk'))
+  const {race}=goal.comparison
+  return card('region',title,'Nur ein klarer Vorsprung zählt. Auswärtige Anbieter gelten zusammen als ein Konkurrent.',
+    [button('Marktanteile','volumes:'+race.product),
+      s.skills.includes(race.product)?button('Angebote','reviewOffer:'+race.product):link('Konzernübersicht','groupDesk')],
+    raceRows(race))
+}
+
+function careerAmbition(s) {
+  const choices=careerOptions(s)
+  const goal=nextGuideGoal(s,guideProblem(s),choices)
+  const selected=choices.has(s.ambition)?s.ambition:'auto'
+  const option=(key,label)=>'<button data-action="ambition:'+key+'" aria-pressed="'+(key===selected)+'">'+label+'</button>'
+  const names=[option('auto','Automatik')]
+  for(const g of choices.values()) names.push(option(g.key,g.title))
+  const pick='<details data-fold="ambitions"><summary>Andere Ziele · '+(choices.get(selected)?.title||'Automatik')+
+    '</summary>'+group(...names)+'</details>'
+  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>
+    '<section class="ambition" '+goalAttributes(goal)+'><strong>'+headline+'</strong>'+goalScore(goal)+
+    paragraph(tip)+group(...actions)+pick+details+more+goalExtras(s,goal)+'</section>')
 }
 
 const keepsakeTitles={product:'Erstes Produkt',invoice:'Erste Rechnung',premium:'Weihnachtsprämie',
@@ -181,15 +282,17 @@ function keepsakes(s) {
       (name?'<div>'+name+'</div>':'')+keepsakeDetail(s,e)+'</section></details>'
   }).join('')+old+'</div>'
 }
-function careerPanel(s,win) {
+function careerPanel(s) {
   return group(careerHome(),link('Packtisch','table0'),link('Direktion','office'))+
-    careerAmbition(s,win)+keepsakes(s)+magnateProgress(s)+
+    careerAmbition(s)+keepsakes(s)+magnateProgress(s)+
     group(link('Konzernübersicht','groupDesk'),button('Branchen','groupView:strategy'),link('Forschung','lab'))
 }
 function careerAction(s,command,arg,win) {
   if(command==='imprint') setHouseMark(s,+arg)
   else if(command==='ambition') {
-    win.ambition=arg
+    const choice=careerOptions(s).get(arg)
+    if(arg==='auto'||choice) chooseAmbition(s,arg,choice?.comparison?.race.product)
+    saveLocal('resume')
     refreshPanel(win)
     win.querySelector('.ambition')?.scrollIntoView({block:'start'})
   } else return false

@@ -64,6 +64,7 @@ function chooseWealthGoal(s,id) {
 }
 
 function updateWealthGoals(s,capital=wealth(s)) {
+  if(s.ambition==='estate'&&capital>=s.ambitionAt) chooseAmbition(s,'auto')
   const book=s.wealthGoals??=initialWealthGoals(s,capital)
   const target=wealthGoal(s,book)
   let latest

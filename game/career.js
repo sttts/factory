@@ -10,7 +10,26 @@ const careerTitles={
 function careerDone(s,key) {
   return !!s.achievements?.[key]||!!s.earlierFirsts?.includes(key)
 }
+
+// The ambition belongs to the company's book. Never persist a translated title, quote or window.
+function knownAmbition(key) {
+  return typeof key==='string'&&(['estate','link','series'].includes(key)||Object.hasOwn(careerTitles,key)&&key!=='magnate')
+}
+function chooseAmbition(s,key,product=s.product) {
+  if(key!=='auto'&&!knownAmbition(key)) return
+  delete s.ambitionAt
+  if(key==='auto') delete s.ambition
+  else {
+    s.ambition=key
+
+    // A different product or a downturn must not move a goal the player deliberately picked.
+    if(key==='estate') s.ambitionAt=estateThresholds[estateStage(s)]
+    if(key==='lead') s.ambitionAt=product
+  }
+}
 function careerFirst(s,key,facts) {
+  // A later takeover or appointment can complete a new choice without earning a second certificate.
+  if(s.ambition===key&&(key!=='lead'||s.ambitionAt===facts.product)) chooseAmbition(s,'auto')
   if(careerDone(s,key)) return
   const event=noteAchievement(s,key,{customer:'',...facts})
   if(!event||['regular','stake','control'].includes(key)) return
@@ -85,11 +104,12 @@ function marketRace(s,product,report=marketShare(s,product)) {
     through:s.volumes?.[0]?.month??s.month,qty:report.own,total:report.total,percent:report.percent}
 }
 function checkLead(s,product,site=0) {
-  if(careerDone(s,'lead')) return
+  if(careerDone(s,'lead')&&!(s.ambition==='lead'&&s.ambitionAt===product)) return
   const race=marketRace(s,product)
   if(race.lead) careerFirst(s,'lead',{...race,site})
 }
 function checkRollingLead(s) {
+  if(s.ambition==='lead') checkLead(s,s.ambitionAt)
   if(careerDone(s,'lead')) return
   for(const m of s.volumes) for(const row of [m.main,m.branches]) {
     for(const id of Object.keys(row)) {
@@ -147,7 +167,13 @@ function restoreCareer(s,fail) {
       !['express','sell','kit','produce'].includes(item.action))) fail()
   }
 
+  // Older saves have no pin. Ignore an unknown preference without losing the company.
   recordEarlierFirsts(s)
+  const key=s.ambition,at=s.ambitionAt
+  if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
+     key==='lead'&&(!natural(at)||!products[at])||key==='series'&&s.runNotes?.paid||
+     ['regular','profit','brand','automatic','stake'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
+  if(key!=='estate'&&key!=='lead') delete s.ambitionAt
 }
 
 // A checkpoint and its resumed copy need the same undated certificates, including for

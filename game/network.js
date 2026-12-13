@@ -675,6 +675,9 @@ function setService(s,r) {
     Object.assign(existing,r)
   } else {
     routes.push({...r,next:s.month+(r.interval||1)})
+
+    // One new scheduled connection completes the ambition, even if the first truck waits for stock.
+    if(s.ambition==='link') chooseAmbition(s,'auto')
     const issue=sendShipment(s,r)
     if(issue&&issue!=='busy') routes.at(-1).missed=issue
   }
