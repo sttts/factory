@@ -1,0 +1,29 @@
+/* Keep the result beside the live queue, above the list of remaining causes. */
+.intervention {
+  background:#e9f4f4;
+  border-left:4px solid #25708e;
+  border-radius:4px;
+  padding:5px 8px;
+  margin-bottom:6px;
+  overflow-wrap:anywhere;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+.intervention.gain {background:#d3f3d9;border-color:#168171}
+.intervention.blocked {background:#ffe3bc;border-color:#c63c2b}
+.intervention small {display:block;font-size:12px}
+.intervention progress {accent-color:#147767;vertical-align:middle;width:54%;height:13px}
+
+/* Hilde comments below the actions, without obscuring them or opening another window. */
+.intervention-advice {
+  display:flex;
+  align-items:flex-start;
+  gap:7px;
+  padding-top:7px;
+  margin-top:5px;
+  border-top:2px solid #be9e72;
+  font:14px/1.25 Georgia,serif;
+  overflow-wrap:anywhere;
+}
+.intervention-advice .hilde-portrait {flex:0 0 46px}
+.intervention-advice b {color:#7f2e21}
