@@ -139,6 +139,7 @@ function validateState(s,fail) {
   if(s.quickPanels!==undefined&&(!Array.isArray(s.quickPanels)||s.quickPanels.length>64||
       s.quickPanels.some(k=>typeof k!=='string')||new Set(s.quickPanels).size!==s.quickPanels.length)) fail()
   if(!Array.isArray(s.orderQueue)) fail()
+  if(s.shipment!==undefined&&(!product(s.shipment?.id)||!Number.isSafeInteger(s.shipment.n)||s.shipment.n<1)) fail()
   for(const order of s.orderQueue) {
     if(!order||!s.skills.includes(order.product)||!Number.isSafeInteger(order.qty)||order.qty<1||
        !Number.isFinite(order.price)||order.price<0||!Number.isSafeInteger(order.due)||order.due<0||
@@ -153,6 +154,10 @@ function validateState(s,fail) {
       c.answered!==undefined&&typeof c.answered!=='boolean') fail()
   }
   for(const name of quoteFields) if(s[name].length!==products.length) fail()
+  if(s.rates!==undefined&&(!s.rates||Object.entries(s.rates).some(([id,values])=>!product(+id)||
+    !Array.isArray(values)||values.length>6||!values.every(n=>Number.isFinite(n)&&n>0)))) fail()
+  if(s.stockPrices!==undefined&&(!s.stockPrices||Object.entries(s.stockPrices).some(([id,value])=>
+    !product(+id)||!Number.isFinite(value)||value<0))) fail()
   validateComponents(s,fail)
   validateTalk(s,fail)
   validateSafety(s,fail)
@@ -160,10 +165,18 @@ function validateState(s,fail) {
      new Set(s.jobAds).size!==s.jobAds.length)) fail()
   for(const w of [...s.workers,...s.applicants]) {
     if(!Number.isInteger(w.serial)||!crew[w.look]||!Number.isInteger(w.look)||typeof w.name!=='string'||!Number.isFinite(w.wage)) fail()
-    if(w.agent&&![w.agent.x,w.agent.y,w.agent.frac,w.agent.dx,w.agent.dy].every(Number.isFinite)) fail()
+    if(w.entryAt!==undefined&&!Number.isFinite(w.entryAt)) fail()
+    if(w.leaving&&![w.leaving.start,w.leaving.targetX,w.leaving.targetY,w.leaving.distance,w.leaving.face].every(Number.isFinite)) fail()
+    for(const a of [w.agent,w.leaving]) {
+      if(a&&![a.x,a.y,a.frac,a.dx,a.dy].every(Number.isFinite)) fail()
+    }
     if(w.request&&(!Object.hasOwn(concerns,w.request.key)||!Number.isInteger(w.request.month))) fail()
     if(w.goodwill!==undefined&&!Number.isFinite(w.goodwill)) fail()
     if(w.pastime&&(!Object.hasOwn(idleTasks,w.pastime)||!Number.isFinite(w.idleSince))) fail()
+  }
+  for(const o of [...s.presses,...s.objects]) {
+    if(o.grime!==undefined&&(!Number.isFinite(o.grime)||o.grime<0||o.grime>1)) fail()
+    if(o.repairedAt!==undefined&&(!Number.isFinite(o.repairedAt)||o.repairedAt>s.time)) fail()
   }
   for(const o of s.objects) {
     if(!Object.hasOwn(buildables,o.type)||!Number.isInteger(o.x)||!Number.isInteger(o.y)||!owned(s,o.x,o.y)) fail()
@@ -195,6 +208,7 @@ function validateState(s,fail) {
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
   validateLoads(s,fail)
+  validateLift(s.lift,fail)
   if(!validRemodel(s)) fail()
   validateVolumes(s,fail)
   validatePatents(s,fail)
@@ -225,7 +239,7 @@ function validateState(s,fail) {
 
 // A kit can be in a machine, in its output bin, or consumed downstream, never in two places.
 function validateShop(p,fail) {
-  const recipe=worksRecipes[sites[p.id]?.product]
+  const recipe=worksRecipes[siteFor(p).product]
   if(!recipe||!p.shop) fail()
   const {tools,assembly}=p.shop
   if(!Array.isArray(tools)||tools.length!==recipe.stages.length||
@@ -271,9 +285,12 @@ function validateDistrict(s,fail) {
   if(n.worksElapsed!==undefined&&(!Number.isFinite(n.worksElapsed)||n.worksElapsed<0||n.worksElapsed>=.125)) fail()
   if(n.worksDays!==undefined&&(!Number.isFinite(n.worksDays)||n.worksDays<0)) fail()
   validateLand(s,fail)
+  validateManagement(s,fail)
+  validateCompetition(s,fail)
   for(const [i,p] of allPlants(s).entries()) {
     if(i<n.plants.length&&p.id!==i+1) fail()
     if(p.shop!==undefined) validateShop(p,fail)
+    if(p.director!==undefined&&(p.director!==true||!p.owned)) fail()
     if(!stock(p.stock)||![1,2,3].includes(p.level)||!natural(p.ask)||!p.ask||typeof p.owned!=='boolean'||!natural(p.counter)) fail()
     if(sites[p.id]&&p.id>foundingWorks&&year(s)<openingYear(sites[p.id])) fail()
     if(p.shares!==undefined&&(!natural(p.shares)||p.shares>100||p.owned!==(p.shares>=51))) fail()

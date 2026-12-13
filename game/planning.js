@@ -164,7 +164,9 @@ function installedPipes(s) {
     if(o.raised&&progress>.65) {
       const [u,v]=joint(o)
       oval(u,v,6,5,'#bbd6dc',ink,1.3)
-      hitBox('obj:'+s.objects.indexOf(o),o.x+.5,o.y+.5,1.82,24,24,buildables.duct[0],tr('Abluft'))
+    }
+    if(o.raised) {
+      hitBox('obj:'+s.objects.indexOf(o),o.x+.5,o.y+.5,1.82,34,32,buildables.duct[0],progress<1?workDetails(s,o):tr('Abluft'))
     }
   }
 }

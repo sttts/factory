@@ -18,7 +18,7 @@ function showLot(id) {
 function lotSummary(s,lot) {
   const {land,auction}=s.network,title=land?.[lot.id]
   if(auction?.id===lot.id) return ['Bieterrennen',auction.price]
-  if(!title) return [neighbours(s,lot).length?'Bieterrennen':'Direktkauf',lot.price]
+  if(!title) return [landBidders(s,lot).length?'Bieterrennen':'Direktkauf',lot.price]
   if(!siteOwned(s,title.owner)) return [sites[title.owner].name,title.price]
   const p=plantAt(s,lot.id)
   return [p?products[p.product].name:title.plan?'Im Bau':'Eigener Bauplatz',title.price]
@@ -50,7 +50,7 @@ function landPanel(s) {
   if(!selectedLot) {
     return '<div class="maphead">'+toolMark('district')+'<b>Zweigwerk gründen</b></div>'+
       paragraph('Ohne Anlieger gilt der Festpreis. Sonst können die Nachbarn dich überbieten.')+
-      industrialLots.map(lot=>{
+      activeLots(s).map(lot=>{
         const [label,price]=lotSummary(s,lot)
         return '<div data-map="'+lot.id+'">'+row('<strong>'+lot.town+'</strong><br><small>'+label+' · '+mark(price)+'</small>',button('Zeigen','lot:'+lot.id))+'</div>'
       }).join('')+group(link('Stammwerk','district'),link('Werkskarte','region'))
@@ -61,17 +61,17 @@ function landPanel(s) {
   if(title) {
     const owned=siteOwned(s,title.owner)
     detail=row('Zuschlag',owned?companyLabel(s.identity):sites[title.owner].name)+row('Kaufpreis',mark(title.price))
-    if(!owned) detail+=button('Verhandeln','visit:'+title.owner)
-    else if(p) detail+=row('Produkt',products[p.product].name)+button('Verwalten','visit:'+p.id)
+    if(p) detail+=row('Produkt',products[p.product].name)+button(owned?'Verwalten':'Verhandeln','visit:'+p.id)
     else if(title.plan) {
       const {product,opening}=title.plan
       detail+=row('Im Bau',products[product].name)+meter(100*buildingProgress(s,title.plan))+row('Eröffnung',dateAt(opening))
-    } else {
+    } else if(!owned) detail+=button('Verhandeln','visit:'+title.owner)
+    else {
       detail+=branchPlan(s,lot)
       if(!title.owner) detail+=button('Verkaufen · '+mark(landResale(title)),'sellLot:'+lot.id)
     }
   } else {
-    const names=neighbours(s,lot).map(p=>sites[p.id].name)
+    const names=landBidders(s,lot).map(p=>sites[p.id].name)
     if(names.length) detail+=row('Anlieger',names.join('<br>'))
     if(auction?.id===lot.id) detail+=auctionPanel(s,auction)
     else if(auction) detail+=landLink(s)

@@ -1,0 +1,181 @@
+"""Follow a rival's car, expose an alliance and buy a running factory through real buttons."""
+from pathlib import Path
+import sys
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+
+root = Path(__file__).resolve().parents[1]
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1330, 'height': 820}, locale='de-DE')
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto((root / 'dist/Factory.html').as_uri())
+        page.set_default_timeout(5000)
+        found_company(page)
+        page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
+        js = page.evaluate
+
+        def click(action):
+            page.locator(f'[data-action="{action}"]:visible').first.click()
+
+        def capture(name):
+            if '--capture' in sys.argv and engine.name == 'chromium':
+                page.screenshot(path=Path(gettempdir()) / f'factory-rivals-{name}.png')
+
+        def meet_hand(site, slot):
+            point = js("""([site, slot])=>{
+                panels.replaceChildren()
+                showSite(site)
+                render(state)
+                const h=hits.find(item=>item.id==='insider:'+site+':'+slot)
+                const b=world.getBoundingClientRect()
+                return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h-47)*camera.scale]
+            }""", [site, slot])
+            page.mouse.click(*point)
+            assert js('[siteIndex, privateTalk?.slot]') == [site, slot], (point, js('pointer.over?.id'))
+
+        # A paid informant survives a reload. Buying plans leads to the right product, with prerequisites intact.
+        js("""setSpeed(0)
+            setHints('off')
+            state=startShift(state.identity)
+            state.network.competition={seed:1000}
+            state.money=4000
+            updateUI(true)""")
+        meet_hand(5, 1)
+        assert not page.locator('[data-action="confide:recruit"]').count()
+        meet_hand(5, 0)
+        capture('hand')
+        click('confide:tip')
+        assert page.locator('[data-action^="insideBid:"]').count()
+        click('confide:recruit')
+        js('state=deserialize(serialize(state)); visitSite(5); updateUI(true)')
+        click('meetHand:0')
+        capture('paid')
+        click('steal:10')
+        assert js('state.network.dossiers.includes(10) && !state.skills.includes(10)')
+        click('catalog:10')
+        assert page.locator('#win-catalog [data-action="research:20"]').is_disabled()
+        assert 'Fremde Pläne' in page.locator('#win-catalog').inner_text()
+
+        # The group of machine and workplace targets must not cover the supplier's operator.
+        meet_hand(1, 0)
+        js('state.network.competition={seed:1000}')
+        click('confide:recruit')
+        click('confide:stop')
+        assert js("!plantAt(state,1).open && plantAt(state,1).rival.incident.kind==='sabotage'")
+        capture('sabotage')
+
+        # Render the whole journey, including bends, from the same world pose used for collision checks.
+        js("""setSpeed(0)
+            setHints('off')
+            panels.replaceChildren()
+            state=startShift(state.identity,9)
+            state.month=state.network.lastMonth=24
+            state.time=state.month*MONTH
+            state.money=100000
+            publish(state)
+            companyTrip(state,plantAt(state,2),plantAt(state,6),'alliance')
+            updateUI(true)""")
+        for zoom in [.74, 1.65]:
+            for back, leg, offset in [(False, 0, .6), (False, 1, 6), (False, 2, 1),
+                                      (True, 0, .4), (True, 1, .3), (True, 1, 6), (True, 1, 16.8), (True, 2, 1)]:
+                assert js("""([back,leg,offset,zoom])=>{
+                    const t=state.network.meeting
+                    Object.assign(t,{returning:back,leg,offset,wait:0,queued:false})
+                    const {x,y}=tripPose(t)
+                    focusMap(...iso(x,y),zoom,false)
+                    render(state)
+                    return hits.some(h=>h.id==='site:2'&&h.detail==='Geschäftsbesuch')
+                }""", [back, leg, offset, zoom])
+                if zoom > 1 and leg == 1 and offset == 6:
+                    capture('return' if back else 'visit')
+
+        js("""finishTalks(state,state.network.meeting)
+            delete state.network.meeting
+            state=deserialize(serialize(state))
+            showSite(2)
+            visitSite(2)
+            updateUI(true)""")
+        assert 'Lieferboykott' in page.locator('#win-plant').inner_text()
+        click('diplomacy')
+        capture('deal')
+        click('requestAudit:2')
+        assert js('plantAt(state,2).rival.audit.tip')
+        js("""state.month++
+            state.time=state.month*MONTH
+            publish(state)
+            inspectRival(state,plantAt(state,2))
+            panels.replaceChildren()
+            openPanel('paper')
+            updateUI(true)""")
+        click('today')
+        assert 'Prüfer finden' in page.locator('#win-paper').inner_text()
+        click('visit:2')
+        assert not js('plantAt(state,2).rival.deal')
+        js('panels.replaceChildren();showSite(4);visitSite(4);updateUI(true)')
+        click('diplomacy')
+        click('gesture:gift')
+        click('accord:ring')
+        assert 'Duopol' in page.locator('#win-plant').inner_text()
+        capture('ring')
+
+        # Jump forward to a new district, with a large licensed workshop and a real chain of inputs.
+        js("""panels.replaceChildren()
+            state=startShift(state.identity)
+            state.money=100000
+            state.month=state.network.lastMonth=900
+            state.time=state.month*MONTH+1
+            openIndustries(state)
+            publish(state)
+            state.network.land={106:{price:150,owner:7,plan:{founder:7,product:53,opening:900}}}
+            openBranches(state)
+            advanceNetwork(state,1)
+            state=deserialize(serialize(state))
+            showSite(106)
+            visitSite(106)
+            render(state)
+            updateUI(true)""")
+        assert js("hits.filter(h=>h.id?.startsWith('site:106:')).length===worksRecipes[53].stages.length")
+        capture('works')
+        click('worksFocus:3')
+        click('shares:51')
+        click('worksPause:3')
+        assert js('plantAt(deserialize(serialize(state)),106).shop.tools[3].paused')
+
+        js("""panels.replaceChildren()
+            const otherPlant=plantAt(state,2)
+            rivalAccount(otherPlant).cash=-10
+            rescueCall(state,otherPlant)
+            showSite(2)
+            visitSite(2)
+            updateUI(true)""")
+        click('aid:haggle')
+        click('aid:control')
+        assert js('holding(plantAt(state,2))===51')
+        for kind in ['fire', 'accident', 'water']:
+            js("""kind=>{
+                panels.replaceChildren()
+                const p=plantAt(state,1)
+                delete rivalAccount(p).incident
+                p.open=true
+                rivalIncident(state,p,kind)
+                showSite(1)
+                render(state)
+            }""", kind)
+            capture(kind)
+        assert not errors, errors[:2]
+        print(engine.name, 'rival diplomacy, takeovers and director visits OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit)
+        check(pw.firefox)

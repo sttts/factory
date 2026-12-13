@@ -29,6 +29,7 @@ function mapOf(s) {
     else block(o.x,o.y,o.w,o.d)
   }
   block(9,10,1,1)
+  block(...trolleyStand,1,1)
   block(11,3,1,1)
   const place=tributeLocation(s)
   block(Math.floor(place.x),Math.floor(place.y),1,1)
@@ -177,9 +178,38 @@ function setTask(s,w,m) {
   a.lookAt=target.face
 }
 
+// Use the same walkable exits and distance fields as deliveries. Shift mates leave in small groups.
+function shiftGate(m,w) {
+  return nearGoal(m,[4+w.serial%3,13])
+}
+function leaveShift(s,w,m) {
+  const agent=w.agent
+  if(!agent||w.training||w.sick||evacuation(s)) return
+  const [targetX,targetY]=shiftGate(m,w)
+  if(flow(m,cell(targetX,targetY))[cell(agent.x,agent.y)]===65535) return
+  const start=s.time+(atStation(agent)?1.4:0)+Math.floor(w.serial/3)%5*.26
+  const {x,y,dx,dy,face,frac,distance}=agent
+  w.leaving={start,x,y,dx,dy,frac,distance,face,targetX,targetY,wait:0,totalWait:0}
+}
+function advanceDepartures(s,m,dt) {
+  for(let i=m.departures.length-1;i>=0;i--) {
+    const w=m.departures[i],a=w.leaving
+    if(a.start>s.time) continue
+    if(!m.costs[cell(a.x+a.dx,a.y+a.dy)]) a.frac=a.dx=a.dy=0
+    if(!evacuation(s)&&!atStation(a)) {
+      // A new wall or a road order may close the old exit while the group is on its way.
+      if(a.wait>2) [a.targetX,a.targetY]=shiftGate(m,w)
+      walk(s,{agent:a,serial:w.serial,trait:w.trait},m,dt)
+      continue
+    }
+    delete w.leaving
+    m.departures.splice(i,1)
+  }
+}
+
 function initAgent(s,w,m) {
   const exit=w.post===2?[Math.round(s.cart.x),Math.round(s.cart.y)]:w.post===7?[6,11]:null
-  const [x,y]=exit||s.presses[w.post]?.access||stations[w.post]||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
+  const [x,y]=w.entryAt?shiftGate(m,w):exit||s.presses[w.post]?.access||stations[w.post]||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
   w.agent={x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
   setTask(s,w,m)
 }
@@ -192,6 +222,13 @@ function nextTile(a,m) {
   for(const [x,y] of cardinal) {
     const i=cell(a.x+x,a.y+y)
     if (!m.costs[i]||field[i]===65535) continue
+
+    // Let a pedestrian clear the lane, but don't step into a turning forklift.
+    if(m.lift&&Math.abs(a.x-m.lift.x)<4&&Math.abs(a.y-m.lift.y)<4) {
+      const size=a.cargo==='trolley'?.51:.23
+      const occupied=(u,v)=>liftOverlap(m.lift,{x:u+.5,y:v+.5,w:size,d:size},.08)
+      if(occupied(a.x+x,a.y+y)&&!occupied(a.x,a.y)) continue
+    }
 
     // At a jam allow a sideways step, then finish the detour before trying another.
     const side=field[i]>=field[from]
@@ -254,17 +291,24 @@ function roster(s,m) {
   m.shift=active
   m.size=s.workers.length
   m.roster=[]
+  m.departures=[]
   assignPosts(s)
   let index=0
   for(const w of s.workers) {
+    const prior=w.onDuty
     w.onDuty=!w.sick&&!w.training&&(w.post>=0||w.serial%shifts===active)
     if(!w.onDuty) {
+      if(prior&&shifts>1) leaveShift(s,w,m)
+      if(w.leaving) m.departures.push(w)
+      delete w.entryAt
       delete w.agent
       delete w.lineId
       delete w.idleSince
       delete w.pastime
       continue
     }
+    delete w.leaving
+    if(prior===false&&w.post<0&&shifts>1) w.entryAt=s.time+index*.034
     w.slot=index++
     m.roster.push(w)
   }
@@ -285,6 +329,7 @@ function advanceStaff(s,dt) {
   roster(s,m)
   handovers(s)
   const workers=m.roster
+  m.lift=s.lift.progress?liftPosition(s):null
   const plan=s.time>=(s.nextPlan||0)||s.revision!==s.planned
   if(plan) {
     s.nextPlan=s.time+.26
@@ -299,7 +344,9 @@ function advanceStaff(s,dt) {
       delete w.agent
       continue
     }
+    if(w.entryAt>s.time&&!evacuation(s)) continue
     if(!w.agent) initAgent(s,w,m)
+    delete w.entryAt
     if(plan) setTask(s,w,m)
     const a=w.agent
     if(plan&&!m.costs[cell(a.x+a.dx,a.y+a.dy)]) a.dx=a.dy=a.frac=0
@@ -312,6 +359,7 @@ function advanceStaff(s,dt) {
     walk(s,w,m,dt)
     if ((w.post===5||w.post===6)&&atWork(w,'talk')&&w.agent.y===5) friends++
   }
+  if(m.departures.length) advanceDepartures(s,m,dt)
   const c=s.cart
   s.chatting=friends===2&&s.meeting?.spots[0][0]===wallX&&s.talks&&!(c.x===wallX&&c.y===5)&&!(c.next?.[0]===wallX&&c.next[1]===5)
   if(plan) updateDowntime(s,m)

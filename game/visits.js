@@ -13,7 +13,7 @@ function visitAccess(s,p) {
   const required=Math.max(0,Math.ceil(.78*p.ask-stakeValue(p,stake)*1.6-bid))
   const carpet=p.owned||capital>=1.8*p.ask||stake>=40||bid>=p.ask*.9
   const banned=s.visits?.bans[p.id]||0
-  return {required,carpet,accepted:p.owned||capital>=required,banned:banned>s.month?banned:0}
+  return {required,carpet,accepted:p.owned||!!p.rival?.deal||p.rival?.trust>=4||capital>=required,banned:banned>s.month?banned:0}
 }
 
 // Pin the route and car at departure. A promotion or a new car park need not teleport the passenger.
@@ -104,7 +104,7 @@ function visitTerms(s,v=s.visit) {
     const product=material
     const qty=Math.min(site.lot,p.stock[site.material],s.available[product],storage(s).free)
     const issue=s.purchase?'Wareneingang belegt':!storage(s).free?'Ziellager voll':!qty?'Keine freie Ware':''
-    return {type:'materials',product,qty,issue,price:s.materials[product]}
+    return {type:'materials',product,qty,issue,price:s.materials[product]*(activeAccord(s,p)?.product===null ? .9 : 1)}
   }
   const options=visitProducts(s,v.id)
   const product=options.includes(v.choice)?v.choice:options[0]
@@ -131,7 +131,7 @@ function visitLimit(s,v) {
   const past=s.network.clients[sites[v.id].name]
   const reliability=past?Math.max(-3,Math.min(3,past.orders-past.late*3)):0
   return Math.min(15,Math.max(1,3+Math.floor(s.network.reputation/15)+Math.floor(holding(p)/10)+trust+
-    reliability+(v.carpet?2:0)))
+    reliability+(v.carpet?2:0)+(p.rival?.trust||0)+(p.rival?.bought>s.month?10:0)))
 }
 
 function bribeTerms(s,terms) {
@@ -156,6 +156,7 @@ function bribeContact(s) {
   book(s,-cost,'Bestechung · '+sites[v.id].name,'capital',plantPoint(v.id))
   if(random(s)*100<risk) {
     recordScandal(s,16)
+    changeTrust(plantAt(s,v.id),-3)
     civicFault(s,12)
     s.visits.bans[v.id]=s.month+6
     s.visits.trust[v.id]=0
@@ -199,6 +200,7 @@ function signVisit(s,rate) {
     scheduleDelivery(s,dock,{cost:total,qty,product,vendor:null,source:v.id})
   }
   v.result={type,amount:total,qty,product}
+  if(!v.bribe&&!p.owned) changeTrust(p,1)
   if(!v.bribe) s.visits.trust[v.id]=Math.min(4,(s.visits.trust[v.id]||0)+1)
   announce(s,site.name+' · Vertrag unterzeichnet · '+unitMark(total))
   return true
@@ -208,7 +210,7 @@ function directVisit(s,command) {
   const v=s.visit
   if(s.lost||v?.stage!=='meeting'||v.result) return false
   const p=plantAt(s,v.id)
-  if(!p.owned) return false
+  if(!p.owned||p.rival?.incident) return false
   const terms=visitTerms(s)
   if(terms.type==='transfer') {
     if(command!=='transfer'||terms.issue||!dispatchTrip(s,terms.from,terms.to,terms.product,1)) return false

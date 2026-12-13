@@ -59,7 +59,58 @@ function terrain() {
   for(let i=0;i<8;i++) tile(6.7+i*.85,12,0,.42,.09,'#fff6d0',null)
 }
 
-function wallTexture(w,h,windows) {
+function shopEra(s) {
+  const period=year(s)
+  return period>=2005?3:period>=1985?2:period>=1970?1:0
+}
+
+// Keep the original brick plinth under the steel windows and later insulated façade.
+function factoryCladding(w,h,era,windows) {
+  const wall=era===3?'#dce9e7':era===2?'#b4d2cc':'#e8c996'
+  const band=era===3?'#126478':era===2?'#37746a':'#aa522a'
+  rect(0,0,w,h,wall,ink,1.8)
+  for(let i=8;i<w;i+=8) line([i,0,i,h-32],'#768c914d',1.3)
+  for(let i=0;i<4;i++) {
+    rect(0,h-28+i*7,w,7,i%2?'#c87653':'#d78359','#924f35',.8)
+    for(let j=8+i%2*9;j<w;j+=18) line([j,h-28+i*7,j,h-21+i*7],'#9c5037',.9)
+  }
+  rect(0,h-38,w,10,band,ink,1.1)
+  rect(0,h-9,w,9,'#667579',ink,1)
+  if(!windows) return
+  const n=Math.max(1,Math.floor(w/95)),pitch=w/n
+  for(let i=0;i<n;i++) local(i*pitch+5,10,()=>{
+    const width=pitch-10,height=h-56
+    rect(0,0,width,height,gradient(0,0,0,height,'#477fa1','#79c7da','#f7fcda'),ink,3.8,1)
+    poly([1,height*.61,width*.44,2,width*.7,2,1,height*.91],'#ffffff63',null)
+    poly([width*.62,height-1,width-1,height*.42,width-1,height*.69,width*.8,height-1],'#fffee481',null)
+    const bars=era===1?4:era===2?3:2
+    for(let j=1;j<bars;j++) line([width*j/bars,0,width*j/bars,height],ink,2.2)
+    for(const f of era===1?[.34,.66]:[.32]) line([0,height*f,width,height*f],ink,2.4)
+    rect(-2,height+1,width+4,4,steel[0],ink,1.2)
+    rect(-3,-2,5,height+7,steel[1],ink,1.1)
+    if(era===3) line([6,3,width-4,3],'#dcfffb',2)
+  })
+}
+
+function roofTrim(length,era) {
+  const palette=era===1?['#a6babb','#779093','#537878']:darkSteel
+  block(0,-.52,3.08,length,.91,.095,palette)
+  const count=Math.floor(length/.93),w=length/count
+  for(let i=0;i<count;i++) {
+    const x=i*w
+    if(era===3) {
+      tile(x+.03,-.5,3.18,w-.08,.8,'#315797',steel[0],1.45)
+      for(let j=1;j<4;j++) line([...iso(x+j*w/4,-.49,3.19),...iso(x+j*w/4,.29,3.19)],'#87c3ea',.9)
+      line([...iso(x+.04,-.09,3.19),...iso(x+w-.05,-.09,3.19)],'#acdaed',1.2)
+    } else {
+      block(x,-.51,3.16,.045,.89,.06,steel,ink,.75)
+      if(era===2&&i%3===0) tile(x+.1,-.38,3.17,w-.2,.59,'#b7e9ef')
+    }
+  }
+}
+
+function wallTexture(w,h,windows,era) {
+  if(era) return factoryCladding(w,h,era,windows)
   const random = randomStream(67)
   rect(0,0,w,h,'#ce6944')
   for(let row=0;row<h/7;row++) {
@@ -84,14 +135,24 @@ function wallTexture(w,h,windows) {
   }
 }
 
-function wall(x,y,length,side,h=3,windows=true) {
+function wall(x,y,length,side,h=3,windows=true,era=0) {
   const w = side===1 ? length : .2, d = side===1 ? .2 : length
   block(x,y,0,w,d,h,brick)
-  face(x,y+d,h,side,() => wallTexture(length*unit,h*unit,windows))
+  face(x,y+d,h,side,() => wallTexture(length*unit,h*unit,windows,era))
   block(x-.02,y-.02,h,w+.04,d+.04,.08,['#fff3c9','#f1c48b','#bd8a61'])
 }
 
-function lamp(x,y,z) {
+function lamp(x,y,z,era=0) {
+  if(era) {
+    for(const a of [-.35,.35]) line([...iso(x+a,y,z+.38),...iso(x+a,y,z+.04)],ink,1.5)
+    block(x-.52,y-.1,z,1.04,.2,.11,steel)
+    face(x-.49,y+.11,z+.06,1,()=>{
+      rect(0,0,47,5,era===1?'#fffbd3':'#e1fdff',ink,1.4,1)
+      if(era===3) for(let j=3;j<46;j+=5) dot(j,2,1.2,'#ffffff',null)
+      rect(0,1,47,10,'#dafff43a',null,0,4)
+    })
+    return
+  }
   at(x,y,z,() => {
     line([0,-19,0,-5],ink,2.4)
     oval(0,4,19,14,'#ffd34744',null)
@@ -104,21 +165,30 @@ function lamp(x,y,z) {
 }
 
 function boundary(s) {
+  const era=shopEra(s)
   if(s.openings?.length) {
     for(let i=0;i<13;i++) {
-      if(i<10&&!wallGap(s,0,i)) wall(0,i,1,-1,3,false)
-      if(!wallGap(s,i,0)) wall(i,0,1,1,3,false)
+      if(i<10&&!wallGap(s,0,i)) wall(0,i,1,-1,3,false,era)
+      if(!wallGap(s,i,0)) wall(i,0,1,1,3,false,era)
     }
     return
   }
-  wall(0,0,10,-1)
-  wall(.2,0,12.8,1)
+  wall(0,0,10,-1,3,true,era)
+  wall(.2,0,12.8,1,3,true,era)
+  if(era) {
+    local(0,0,()=>{
+      ctx.scale(-1,1)
+      roofTrim(10,era)
+    })
+    roofTrim(13,era)
+  }
   for(const y of [2.05,5.98,9.78]) {
     const [u,v]=iso(.24,y,2.96)
     pipe([u,v,u+22,v+11,u+22,v+26],2)
-    lamp(.77,y,2.39)
+    lamp(.77,y,2.39,era)
   }
-  for(const x of [3.99,10.05]) lamp(x,.75,2.48)
+  for(const x of [3.99,10.05]) lamp(x,.75,2.48,era)
+
   // Tool board and lockers sit against the existing rear wall.
   face(.25,3,1.58,-1,()=>{
     rect(0,0,76,45,'#9b6642',ink,2,2)
@@ -332,32 +402,23 @@ function workshopDetails(s) {
 }
 
 // Pallets slide directly onto the raised fork tines at the end of their return journey.
-function pallet(x,y,z,n,id,t) {
+function pallet(x,y,z,n,id,last=false) {
   if(!n) return
   for(const a of [.015,.335,.655]) block(x,y+a,z-.07,.77,.1,.07,wood)
   block(x,y,z,.77,.77,.083,wood)
-  if(n>4||id>=3) {
-    crate(x+.025,y+.025,z+.087,.72)
-
-    // Keep the quantity on the half of the lid that remains visible past the lift mast.
-    tile(x+.105,y+.34,z+.737,.28,.31,'#fffada')
-    at(x+.245,y+.495,z+.742,()=>{
-      ctx.textAlign='center'
-      ctx.font='bold 9px sans-serif'
-      ctx.fillStyle=ink
-      ctx.fillText(n,0,3)
-    })
-  } else {
-    for(let i=0;i<n;i++) goods(id,x+.22+(i%2)*.38,y+.32,z+.102+Math.floor(i/2)*.2,t)
-  }
+  at(x+.385,y+.385,z+.087,()=>printedCarton(id,n,last))
 }
 
-function loadingCart(s) {
-  const x=8.99,y=10.32
+function loadingCart(s,cart) {
+  const x=cart.x-cart.w,y=cart.y-cart.d
   shade(x,y,.81,.82)
   for(const u of [.1,.73]) wheel(x+u,y+.79,.105,5,0)
   block(x,y,.14,.82,.82,.09,gold)
   const n=s.atLift||0
-  pallet(x,y,.34,Math.min(n,12),s.product,motionTime(s))
+  pallet(x,y,.34,Math.min(n,12),s.product,isFinalPallet(s,Math.min(n,12)+s.lift.load)&&n<=12)
+  if(n>12) {
+    const stand=liftTrolley(0)
+    pallet(stand.x+.47,stand.y-.41,.1,Math.min(n-12,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=24)
+  }
   hitBox('order',x+.37,y+.37,-.22,68,84,'Übergabe an den Stapler',n+' Stück bereit · '+(s.toLift||0)+' unterwegs')
 }

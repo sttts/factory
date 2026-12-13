@@ -4,7 +4,7 @@ let floorPlan=null
 function worksite() { return floorPlan?.draft||state }
 function startPlanner(target) {
   if(floorPlan||state.lost||state.remodel||decisionDesk.open) return
-  leaveTool(false)
+  if(toolView?.key!=='plan') leaveTool(false)
   const draft=newRemodel(state)
   floorPlan={...draft,catalogue:camera.width>=800}
   following=null
@@ -25,7 +25,7 @@ function clearPlanTool() {
   placementError=''
   if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false})
 }
-function closePlanner(commit) {
+function closePlanner(commit,nextTool) {
   if(!floorPlan||commit&&(building||!orderRemodel(state,floorPlan))) return
   const trace=floorPlan.exhaustSource
   floorPlan=null
@@ -33,11 +33,12 @@ function closePlanner(commit) {
   selected=null
   document.body.classList.remove('planning')
   document.querySelector('header').inert=false
+  if(toolView?.key==='plan') leaveTool()
   updateUI(true)
   if(commit) {
     saveLocal('resume')
     if(trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)
-  }
+  } else if(nextTool&&nextTool!=='plan') openTool(nextTool)
 }
 function reviewPlan() {
   floorPlan.parts=buildParts(worksite())
@@ -106,14 +107,15 @@ function planPlacement(plan) {
 
 // Step out of the current tool before leaving a draft. Only an explicit discard loses edits.
 function escapePlanner() {
+  if(floorPlan.confirmExit) {
+    floorPlan.confirmExit=false
+    floorPlan.exitTool=null
+    return updateUI(true)
+  }
   if(project?.positions.length) return $('#revisePlan').click()
   if(building||floorPlan.selection||floorPlan.mode==='remove') clearPlanTool()
   else if(floorPlan.compare) floorPlan.compare=null
-  else if(floorPlan.result.empty) return closePlanner(false)
-  else {
-    floorPlan.confirmExit=!floorPlan.confirmExit
-    floorPlan.folded=false
-  }
+  else return switchPlannerTool('plan')
   updateUI(true)
 }
 function showPlanProblem() {
@@ -142,7 +144,8 @@ function plannerAction(action) {
   if(action==='fold') {floorPlan.folded=!floorPlan.folded;return planBoard()}
   if(action==='stagger') return staggerInstead()
   if(action==='order') return closePlanner(true)
-  if(action==='discard') return closePlanner(false)
+  if(action==='discard') return closePlanner(false,floorPlan.confirmExit&&floorPlan.exitTool)
+  if(action==='resume') return escapePlanner()
   if(action==='compare') {
     if(!floorPlan.compare) return comparePlans(floorPlan)
     floorPlan.compare=null
@@ -165,8 +168,17 @@ function plannerAction(action) {
   }
   updateUI(true)
 }
+
+// Preserve edits and unfinished connections until the player explicitly discards them.
+function switchPlannerTool(key) {
+  if(floorPlan.result.empty&&!project?.positions.length) return closePlanner(false,key)
+  floorPlan.confirmExit=true
+  floorPlan.exitTool=key
+  floorPlan.folded=false
+  updateUI(true)
+}
+
 function installPlanner() {
-  $('#planToggle').onclick=()=>startPlanner()
   $('#planner').onclick=e=>{
     const action=e.target.closest('button')?.dataset.edit
     if(action) plannerAction(action)
@@ -215,11 +227,12 @@ function planCatalogue(site) {
 }
 function planBoard() {
   const panel=$('#planner'),toggle=$('#planToggle')
-  toggle.hidden=!!floorPlan||!!building
   toggle.disabled=!!state.remodel||state.lost
-  setLabel(toggle,state.remodel?tr('Umbau')+' · '+countdown(state.remodel.until-state.time)+' s':tr('Konstruktion'))
+  const label=state.remodel?tr('Umbau')+' · '+countdown(state.remodel.until-state.time)+' s':tr('Bauen')
+  setLabel(toggle.querySelector('span'),label)
+  if(toggle.getAttribute('aria-label')!==label) toggle.setAttribute('aria-label',label)
   $('#catalogue').hidden=!floorPlan||floorPlan.confirmExit
-  panel.hidden=!floorPlan||!!project
+  panel.hidden=!floorPlan||!!project&&!floorPlan.confirmExit
   if(!floorPlan) return
   planCatalogue(worksite())
   if(panel.hidden) return
@@ -238,7 +251,7 @@ function planContents() {
   const tip=placementError||(target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
     mode==='remove'?'Bauteil zum Abreißen wählen':'Objekt markieren oder links ein Bauteil wählen.')
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
-  const title='<div class="plan-head"><strong>'+tr('Konstruktion')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
+  const title='<div class="plan-head"><strong>'+tr('Bauen')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
   const canOrder=!q.empty&&!q.issue&&!target&&!building
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
   const name=o||target
@@ -250,7 +263,7 @@ function planContents() {
     '<div class="plan-cost">'+totals+'</div><p>'+details+(o?'':(target?' · ':'')+tr(tip))+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('select','Markieren',false,!building&&mode==='select')+planControl('undo','Rückgängig',!history.length)+'</div>'+
-    servicePanel(worksite())+(compare||'')+
+    servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+(compare||'')+
     '<div class="plan-buttons">'+planControl('compare','Probelauf',!canOrder,!!compare)+planControl('discard','Verwerfen')+'</div>'+
     planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+countdown(q.duration)+' s')+'</button>')))
 }
@@ -276,8 +289,7 @@ async function comparePlans(plan) {
     }
   }
   const results=copies.map((s,i)=>trialDelta(s,start[i],months))
-  plan.compare=trialTable(results,months)+
-    (typeof investmentPreview==='function'?investmentPreview(base,q.added,q,results):'')
+  plan.compare=trialTable(results,months)+investmentPreview(base,q.added,q,results)
   planBoard()
   $('#planner .projection')?.scrollIntoView({block:'nearest'})
 }

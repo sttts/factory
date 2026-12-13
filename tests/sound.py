@@ -178,6 +178,20 @@ def check(engine):
             delete s.lift.dock
             check('lift',false)
 
+            // A crosswise reverse move has no X displacement. Stopping must silence the alarm.
+            const heading=Math.PI/2
+            s.lift.route={start:0,points:[[8,10,heading,0,0],[8,11,heading,1,1]]}
+            s.lift.progress=.1
+            look(8,10)
+            soundFrame(s)
+            s.lift.progress=.2
+            stepSound('lift',true)
+            s.lift.blocked=true
+            stepSound('lift',false)
+            delete s.lift.route
+            delete s.lift.blocked
+            s.lift.progress=0
+
             s.purchase={arrives:s.time+2.4/secondsPerDay,product:0,vendor:0}
             look(-3.48,10)
             soundFrame(s)

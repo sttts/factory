@@ -10,6 +10,7 @@ function workProblem(s) {
   }
   if(reason==='Abholung fehlt') return issue('panel:shipping','Versand','Erst die Abnahme prüfen. Mehr Lager bindet Kapital.')
   if(reason==='Packtisch voll') return issue('panel:table0','Packtisch','Erst die Abnahme prüfen. Mehr Lager bindet Kapital.')
+  if(reason==='Wartet auf freien Weg'&&s.lift.blocked) return issue('panel:shipping','Versand','Zugang fehlt')
   if(reason==='Wartet auf freien Weg'||reason.endsWith('Zugang fehlt')) {
     const index=Math.max(0,s.presses.findIndex(p=>p.state===reason||reason.startsWith(p.name)))
     return issue('panel:press'+index,s.presses[index].name,'Zugang fehlt')

@@ -347,7 +347,7 @@ function buildingIssue(s,o,ignore) {
     if(x===11&&y===3||o.type!=='path'&&x===1&&y===9) return 'Feld belegt'
     if(s.fittings.some(b=>onMap(b,x,y))&&o.type!=='hall') return 'Feld belegt'
     if(y>=6&&x>=-5&&x<=-3&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
-    if(y===10&&x>=4&&x<=11&&!['road','path','dock'].includes(o.type)) return 'Staplerweg freihalten'
+    if(blocksLift(s,o,x,y)) return 'Staplerweg freihalten'
     if(x>=-2&&x<0&&y>=6&&y<10) return 'Materiallager'
     if (fixedWall(s,x,y)||(x===5&&s.doors.has(y)&&o.type!=='path')||
         (x>=2&&x<=3&&y>=10&&y<=13)) return 'Feld belegt'
@@ -560,6 +560,10 @@ function publish(s,completed) {
   }
   const recent=s.messages.filter(a=>a.time>=(s.month-1)*MONTH&&!a.text.includes('Einheiten')&&a.text!==issue.headline)
   s.news.unshift({...issue,stories:recent.slice(0,3).map(m=>m.text)})
+  for(const item of s.network.industryNews||[]) {
+    rivalNews(s,plantAt(s,item.id),item.kind,item.target,item.amount,item.product)
+  }
+  delete s.network.industryNews
 }
 
 // Build drags are atomic. Roads bend at one right angle and a floor fills the whole rectangle.

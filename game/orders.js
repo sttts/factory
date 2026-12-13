@@ -1,0 +1,211 @@
+'use strict'
+
+// A sample ends at the packing table. Count complete lots of twelve to smooth trolley batches.
+function recordThroughput(s) {
+  const j=s.job
+  const made=s.delivered+s.packed+s.lift.load
+  const sample=j.sample??={time:s.time,qty:made}
+  if(made-sample.qty<12||s.time<=sample.time) return
+  const samples=(s.rates??={})[j.product]??=[]
+  samples.push(Math.max(.01,Math.round((made-sample.qty)*MONTH*100/(s.time-sample.time))/100))
+  if(samples.length>6) samples.shift()
+  j.sample={time:s.time,qty:made}
+}
+
+// Extra lines sell independent lots. They cannot work off the main queue.
+function productionPace(s,id) {
+  const press=Math.min(...s.presses.map((p,i)=>pressAdvance(s,p,!i)*cycleTime(s.product)/cycleTime(id)))
+  const packers=Number(!!employee(s,3))+Number(!!employee(s,4))
+  const pack=.72*packers*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
+  const stops=[...cartStops(s),deliveryPoint(s)]
+  let path=0
+  for(const [i,[x,y]] of stops.entries()) {
+    const [a,b]=stops.at(i-1)
+    path+=Math.abs(x-a)+Math.abs(y-b)
+  }
+  const trip=path/(1.94*(s.travel||1)*secondsPerDay)
+  const load=9/(s.liftSpeed||1)/secondsPerDay
+  const cart=6/(trip+6*.9)
+  const theoretical=Math.max(.1,MONTH*Math.min(press,cart,pack||.72,6/load))
+  const samples=s.rates?.[id]||[]
+  const rate=samples.length?samples.length/samples.reduce((sum,n)=>sum+1/n,0):theoretical
+  const fastest=Math.max(rate,...samples),slowest=Math.min(rate,...samples)
+  return {rate,load,measured:!!samples.length,fastest,slowest}
+}
+
+function productionIssue(s,id,blanks) {
+  if(s.strike) return 'Streik'
+  if(!employee(s,7)||!employee(s,6)) return 'Versand unbesetzt'
+  if(!employee(s,3)&&!employee(s,4)) return 'Verpackung unbesetzt'
+  if(!employee(s,2)) return 'Fahrer fehlt'
+  if(s.cart.stopped&&!s.chatting&&!s.doorWork?.length) return 'Durchgang blockiert'
+  if(!blanks) return ''
+  if(dockMissing(s,id)&&!(s.water.buildUntil>s.time)) return 'Baudock fehlt'
+  if(!employee(s,5)) return 'Lager · unbesetzt'
+  for(const [i,p] of s.presses.entries()) {
+    if(p.removed) return p.name+' · Verkauft'
+    if(!employee(s,i)) return p.name+' · Unbesetzt'
+    if(!p.service&&p.health<=0&&(!p.auto||s.money<SERVICE_COST)) return p.name+' · Defekt'
+  }
+  return ''
+}
+
+function partsIssue(s,id,qty,stock) {
+  for(const type of partLists[id]) {
+    const source=componentFor(id,type)
+    const available=stock[type]??freeParts(s,type)+freeKits(s,source)+(inputLoad(s,0,type)?.qty||0)
+    stock[type]=Math.max(0,available-qty)
+    if(available>=qty) continue
+    const make=machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
+      (o.operator!==undefined||o.buildUntil>s.time)))
+    if(!make&&!s.network.buyParts) return 'Fehlt · '+departments[type][3]+' · Teilezukauf aus'
+    if(s.money<(make?materialRate(type):purchasePrice(s,id,type))) return 'Zulieferer wartet auf Geld'
+  }
+  return ''
+}
+
+// Compare absolute days. The due month is inclusive, the customer pays after collection.
+function settlement(s,o,load) {
+  const month=load===null?null:Math.floor(load/MONTH)
+  const late=!o.spot&&month!==null&&month>o.due
+  const payment=month===null?null:month+(o.spot?0:s.crisis>month-s.month?2:1)
+  const gross=Math.round(o.qty*o.price)
+  const income=Math.round(o.qty*o.price*(late?.8:1))
+  return {late,payment,gross,income,penalty:gross-income}
+}
+
+function scheduleLot(s,o,slot) {
+  const {parts,stock,health,service}=slot
+  const id=o.product,active=o===s.job
+  const pace=productionPace(s,id)
+  const done=active?s.delivered+s.packed+s.lift.load:0
+  const remaining=Math.max(0,o.qty-done)
+  const blanks=active?o.qty-Math.max(...s.presses.map(p=>p.made)):o.qty
+  let start=Math.max(slot.next,active?s.time:s.lastShipment+5,s.incident?.until||0)
+  slot.blocked||=productionIssue(s,id,blanks)
+  slot.blocked||=partsIssue(s,id,blanks,parts)
+
+  // Reserve existing stock and each paid shipment once, in queue order.
+  const truck=s.purchase?.product===id?s.purchase:null
+  const stored=unassigned(s,'blank',id,s.stock[id])
+  const paid=(truck?.qty||0)+inbound(s,0,id)
+  const available=stock[id]??stored+paid
+  if(blanks&&available>0&&available<=paid) {
+    const delivery=nextSupply(truck?s:{...s,purchase:null},id)
+    if(delivery) start=Math.max(start,s.time+delivery.left/secondsPerDay)
+    if(truck&&!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
+  }
+  const buy=Math.max(0,blanks-available)
+  stock[id]=Math.max(0,available-blanks)
+  if(buy) {
+    if(!s.autoBuy) slot.blocked||='Einkaufsautomatik aus'
+    else if(s.vendor===s.embargo) slot.blocked||='Lieferant gesperrt'
+    else if(!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
+    else if(!slot.room&&!available) slot.blocked||='Zu wenig Lagerplatz'
+    else if(s.money<blankCost(s,id,1)) slot.blocked||='Zu wenig Geld'
+    const lead=deliveryDays(s.vendor,activeDock(s,'Eingang'))
+    const earliest=s.available[id]?start:Math.max(start,(s.month+1)*MONTH)
+    const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
+    start=Math.max(start,arrives-available*MONTH/pace.rate)
+  }
+  slot.room+=Math.min(available,blanks)
+
+  // Downtime of two presses overlaps. A service due during a lot adds time only once.
+  let stopped=0
+  if(blanks) {
+    const packAt=Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?table.buildUntil||0:Infinity))
+    if(Number.isFinite(packAt)) start=Math.max(start,packAt)
+    if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
+    for(const [i,p] of s.presses.entries()) {
+      start=Math.max(start,(p.buildUntil||s.time)+(p.service||0))
+      const wear=blanks*pressWear(p.speed)
+      if(p.auto&&health[i]-wear<(p.threshold||20)) {
+        if(health[i]<(p.threshold||20)) start=Math.max(start,s.time+service)
+        else stopped=service
+        health[i]=100
+      }
+      health[i]-=wear
+    }
+  }
+  const duration=remaining*MONTH/pace.rate+stopped
+  const finish=start+duration
+  const load=finish+pace.load*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
+  const months=Math.max(1,Math.ceil((duration+(active?s.time-(o.started??s.time):0))/MONTH))
+  const wait=(start-s.time)/MONTH
+  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load-duration+stopped+remaining*MONTH/n):null
+  const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
+  slot.next=load+5
+  return {...dates,months,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+}
+
+function scheduleOrders(s,queue=s.orderQueue,swaps) {
+  const plans=new Map()
+  const health=s.presses.map(p=>p.service?100:p.health)
+  const service=serviceDuration(deviceActive(s,'spares'))
+  const slot={next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health,service}
+  if(s.job) plans.set(s.job,scheduleLot(s,s.job,slot))
+  for(const [index,o] of queue.entries()) {
+    // Reuse the prefix. Each pair gets the exact same incoming stock, wear and elapsed time.
+    const next=queue[index+1]
+    if(swaps&&next) {
+      const trial={...slot,parts:{...slot.parts},stock:{...slot.stock},health:slot.health.slice()}
+      scheduleLot(s,next,trial)
+      swaps.set(o,scheduleLot(s,o,trial))
+    }
+    plans.set(o,scheduleLot(s,o,slot))
+  }
+  return plans
+}
+function orderPlan(s,order) {
+  const queue=order===s.job||s.orderQueue.includes(order)?s.orderQueue:[...s.orderQueue,order]
+  return scheduleOrders(s,queue).get(order)
+}
+
+// The price is rounded per piece when the customer grants an extension.
+function extendedOrder(o) {
+  return {...o,price:Math.round(o.price*92)/100,due:o.due+3,extended:true}
+}
+
+// Keep the estimate at signing. A later change of price or operator cannot rewrite it.
+function signedOrder(s,order) {
+  const {income,net}=orderCost(s,order)
+  return {...order,since:s.time,estimate:{income,cost:income-net}}
+}
+
+// The project effort stays in laboratory months. Only scientists actually present speed up a settlement.
+function labSpeed(scientists) {
+  return 1+Math.min(1,scientists.reduce((n,w)=>n+w.ability*.12,0))
+}
+function labTeam(s) {
+  return s.workers.filter(w=>w.job==='Forschung'&&w.onDuty&&atStation(w.agent)&&!w.lineId)
+}
+function labDuration(s,tech) {
+  const work=s.research?.id===tech?s.research.remaining:researchQuote(s,tech).months
+  return Math.ceil(work/labSpeed(labTeam(s)))
+}
+
+// Attribute consumed stock to the lot, including a rejected blank. The warehouse holds a moving average.
+function valueDelivery(s,shipment) {
+  const {product:id,qty,cost}=shipment
+  if(!qty||!Number.isFinite(cost)) return
+  const prices=s.stockPrices??={}
+  const prior=s.stock[id]*(prices[id]??products[id].cost)
+  prices[id]=(prior+cost)/(s.stock[id]+qty)
+}
+
+function consumeOrderInput(s,id,to,fee,water) {
+  const order=to?s.lines.find(l=>l.id===to):s.job
+  if(!order||order.product!==id) return
+  let material=(s.stockPrices?.[id]??products[id].cost)+fee+water
+  for(const type of partLists[id]) {
+    const load=inputLoad(s,to,type)
+    if(load) material+=load.type===null?products[load.product].cost:materialRate(type)
+  }
+  order.actual=(order.actual||0)+material
+}
+
+function recordFirstDelivery(s,order,bill) {
+  if(order.product!==2||s.firstDecorated) return
+  const actual=(order.actual||0)+(order.spot?0:3)
+  s.firstDecorated={...bill,estimate:order.estimate,actual:Math.round(actual*100)/100}
+}

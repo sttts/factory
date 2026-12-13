@@ -19,14 +19,12 @@ edit:stagger|Versetzt sofort die Pausen. Die Tür wird nicht gebaut. Die Stimmun
 registerLocale(`
 Betrieb|Operation|Exploitation|Attività|Operación|運転|运行
 Ausbau|Upgrades|Améliorations|Migliorie|Mejoras|改良|升级
-Einbau|Installation|Installation|Installazione|Instalación|設置|安装
 Erst die Abnahme prüfen. Mehr Lager bindet Kapital.|Check the next station first. More storage ties up capital.|Vérifie d’abord le poste suivant. Un stockage accru immobilise du capital.|Verifica prima la stazione successiva. Le scorte extra immobilizzano capitale.|Revisa primero el siguiente puesto. Más existencias inmovilizan capital.|まず次の工程を確認。過剰在庫は資金を圧迫します。|先检查下游工位。额外库存会占用资金。
 Puffer vor dem Engpass prüfen|Check the buffer before the bottleneck|Vérifier la réserve avant le goulot|Verifica la scorta a monte del collo di bottiglia|Revisa el almacén previo al cuello de botella|ボトルネックの前の在庫を確認|检查瓶颈前的缓冲库存
 Zwölf Plätze pro Regal, höchstens vier Schritte entfernt.|Twelve slots per rack, up to four steps away.|Douze places par étagère à quatre pas au plus.|Dodici posti per scaffale a quattro passi al massimo.|Doce plazas por estante, a cuatro pasos como máximo.|棚1台につき12個、4歩以内に設置。|每个货架12格，距离不超过4步。
 Packtisch voll|Packing table full|Table d’emballage pleine|Banco imballaggio pieno|Mesa de embalaje llena|梱包台が満杯|包装台已满
 Abholung fehlt|Waiting for collection|En attente d’enlèvement|In attesa di ritiro|Falta recogida|集荷待ち|等待提货
 Wartet auf Teile|Waiting for parts|En attente de pièces|In attesa di pezzi|Esperando piezas|部品待ち|等待零件
-Teilezukauf aus|Parts purchasing off|Achat de pièces désactivé|Acquisto componenti disattivato|Compra de piezas desactivada|部品購入停止中|零件采购已关闭
 Bedienplatz zeigen|Show workstation|Voir le poste|Mostra postazione|Ver puesto|操作位置を表示|查看操作位置
 Ursache zeigen|Show cause|Voir la cause|Mostra causa|Ver causa|原因を表示|查看原因
 Bezahlt|Prepaid|Payé|Pagato|Pagado|支払い済み|已付款
@@ -36,7 +34,6 @@ Mehr Hitze belastet das Personal. Der Engpass begrenzt den Gewinn.|Extra heat st
 Eignung|Suitability|Aptitude|Idoneità|Aptitud|適性|适配度
 Belastung|Workload|Charge|Carico|Carga|負担|工作负荷
 Überstunden|Overtime|Heures supplémentaires|Straordinari|Horas extra|残業|加班
-Gespräch|Talk|Discuter|Colloquio|Hablar|面談|交谈
 Schulen|Train|Former|Forma|Capacitar|研修|培训
 Anheften|Pin window|Épingler la fenêtre|Fissa finestra|Fijar ventana|ウィンドウを固定|固定窗口
 Schnellzugriff|Shortcuts|Raccourcis|Scorciatoie|Accesos rápidos|ショートカット|快捷方式

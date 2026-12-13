@@ -26,7 +26,8 @@ function plantDemand(s,p) {
 function independentOutput(s,p) {
   const {lot,product}=siteFor(p)
   const efficiency=product===undefined?1:rivalEfficiency(s,product)
-  return Math.floor(Math.min(lot,plantDemand(s,p))*efficiency)
+  const demand=plantDemand(s,p)*(product!==undefined&&activeAccord(s,p)?.product===product ? .8 : 1)
+  return Math.floor(Math.min(lot*activeHalls(s,p),demand)*efficiency*rivalAbility(s,p))
 }
 function depotProceeds(s,m,qty) {
   return Math.floor(qty*s.materials[m]*.88*supplierOutlook(s,m))
@@ -49,6 +50,7 @@ function openIndustries(s) {
     const id=plants.length+1,site=sites[id]
     if(year(s)<openingYear(site)) break
     plants.push(newPlant(id))
+    rivalNews(s,plants.at(-1),'open',0,0,site.product)
     announce(s,site.name+' eröffnet ein Werk in '+site.town+'.','info','region')
   }
 }
@@ -64,7 +66,7 @@ function holding(p) {return p.shares??(p.owned?100:0)}
 function stakeValue(p,points) {return p.ask*points/100}
 function remainingPrice(p) {return Math.ceil(stakeValue(p,100-holding(p)))}
 function minorityValue(s) {
-  return s.network.plants.reduce((sum,p)=>p.owned?sum:sum+stakeValue(p,holding(p)),0)
+  return allPlants(s).reduce((sum,p)=>p.owned?sum:sum+stakeValue(p,holding(p)),0)
 }
 function plantInventory(p) {
   const site=siteFor(p)
@@ -89,6 +91,7 @@ function takeShares(s,p,points,amount) {
     p.net=p.produced=0
     p.opening=plantInventory(p)
     s.assetValue+=stakeValue(p,p.shares)-p.opening
+    takeGroup(s,p,amount)
   }
   const action=before<51&&p.owned?'Übernahme':'Anteilskauf'
   book(s,-amount,action+' · '+siteFor(p).name,'capital',plantPoint(p.id))
@@ -117,8 +120,9 @@ function tradeShares(s,p,points) {
 // Independent plants sell a local batch each month. They use the district's input and sales prices.
 function outsideResult(s,p,qty=independentOutput(s,p)) {
   const site=siteFor(p),m=site.material
-  if(site.product===undefined) return depotProceeds(s,m,qty)-Math.ceil(qty*products[m].cost*.56)-site.fee
-  return Math.round((qty*(s.prices[m]-s.materials[m]-plantUnitFee(m))-site.fee)*100)/100
+  const fees=site.fee*activeHalls(s,p)
+  if(site.product===undefined) return depotProceeds(s,m,qty)-Math.ceil(qty*products[m].cost*.56)-fees
+  return Math.round((qty*(s.prices[m]-s.materials[m]-plantUnitFee(m))-fees)*100)/100
 }
 function plantCapital(p) {
   return siteFor(p).base*(1+p.level*(p.level-1)/2)
@@ -151,7 +155,10 @@ function settleInvestment(s,p,output) {
   p.earnings=Math.round((p.earnings??p.profit)*84+p.profit*16)/100
   const rate=plantYield(s,p)
   const multiple=Math.min(1.9,Math.max(.35,.68+rate/70+.12*(s.demand-1)))
-  if(!p.offer) p.ask=Math.round(p.ask*.8+plantCapital(p)*multiple*.2)
+  if(!p.offer&&!p.rival?.liquidation) {
+    const subsidiaries=allPlants(s).reduce((sum,q)=>q.parent===p.id?sum+remainingPrice(q):sum,0)
+    p.ask=Math.round(p.ask*.8+(plantCapital(p)*multiple+subsidiaries)*.2)
+  }
 
   // A minority gets its share of half the profit. Consolidated subsidiaries pay outside owners.
   const share=p.owned?points-100:points/2

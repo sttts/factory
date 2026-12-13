@@ -9,6 +9,7 @@ function blockedTransfer(s) {
   if(s.cart.stopped) return ['cart','Durchgang blockiert']
   if(s.posts[6]===null||s.posts[7]===null) return ['lift','Versand unbesetzt']
   if(s.posts[3]===null&&s.posts[4]===null) return ['pack','Verpackung unbesetzt']
+  if(s.lift.blocked) return ['lift','Wartet auf freien Weg']
   if(!canPack(s)||s.atLift+s.toLift>=bufferLimit(s,'lift')) return ['lift','Abholung fehlt']
   if(s.waiting>=bufferLimit(s,'pack')) return ['pack','Packtisch voll']
 }

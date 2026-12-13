@@ -154,8 +154,9 @@ function paintPaving(s,o,connected) {
   }
   if(type==='road') tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
   if(type==='hall') {
-    if(!connected(x-1,y)) wall(x,y,1,-1,1.52,false)
-    if(!connected(x,y-1)) wall(x,y,1,1,1.52,false)
+    const era=shopEra({month:o.age??0})
+    if(!connected(x-1,y)) wall(x,y,1,-1,1.52,false,era)
+    if(!connected(x,y-1)) wall(x,y,1,1,1.52,false,era)
   }
 }
 
@@ -180,13 +181,16 @@ function equipment(s,i,o) {
         return
       }
       case 'press':
-        drawPress(l?{...l,x,y,buffer:l.parts,health:o.health}:
-          {x,y,state:'Unbesetzt',phase:0,buffer:0,health:o.health},motionTime(s),false,year(s),l?.product)
+        drawPress({...o,...(l?{...l,buffer:l.parts}:{state:'Unbesetzt',phase:0,buffer:0})},motionTime(s),false,year(s),l?.product)
         if(l) tooling({...l,x,y},l.product,motionTime(s))
         break
       case 'bench':
         drawTable(o)
-        if(l?.packed) goods(l.product,u,v,.88,motionTime(s))
+        if(l?.packed) {
+          if(l.packing>.68) goods(l.product,u,v,.88,motionTime(s))
+          else blankPair(l.product,u,v,.88,13)
+        }
+        if(l?.remaining&&l.done) at(u+.33,v,.88,()=>printedCarton(l.product,l.done))
         break
       case 'store':
         block(x,y,0,w,d,1,wood)
@@ -224,7 +228,9 @@ function equipment(s,i,o) {
       case 'pane': case 'gate': drawOpening(o);break
       case 'wall': wall(x,y,1,o.rot?-1:1,1.88,false);break
       case 'fence': fence(x,y,o.rot?-1:1);break
-      default: departmentSprite(s,o)
+      default:
+        departmentSprite(s,o)
+        if(departments[type]) machinePatina(o,motionTime(s))
     }
     if(i<0) return
     const machine=type==='press'||departments[type]
@@ -299,6 +305,12 @@ function floorMarkings(s) {
     tile(4,10,.05,8,1,'#ffb12270','#ff5811',3)
     for(const row of [9,11]) tile(4,row,.06,8,1,'#45e88e38','#1a9968',2)
   }
+  if(overlay==='Verkehr'||overlay==='Gefahren'&&s.lift.route) {
+    const points=s.lift.route?.points||[[liftRamp(s),liftLane],[liftBay,liftLane]]
+    const trail=points.flatMap(([x,y])=>iso(x,y,.06))
+    line(trail,'#52382599',7)
+    line(trail,s.lift.blocked?'#ff6436':'#ffce38',4)
+  }
   if(overlay==='Hitze'||overlay==='Abluft') airOverlay(s,overlay==='Hitze')
   if(overlay==='Abluft'||building==='fan'||building==='duct'||building==='stack') {
     const {sources,leaks,fans}=exhaustMap(s)
@@ -321,9 +333,16 @@ function departmentSprite(s,o) {
   const u=x+w/2,v=y+d/2
   if(type==='conveyor') {
     block(x,y,0,w,d,.38,darkSteel)
+    const moving=o===packingBelt(s)
     for(let i=0;i<8;i++) {
-      const along=((i+motionPhase(s.packing))%8)*.25
+      const along=((i+(moving?s.packing:0))%8)*.25
       block(x+(o.rot?.02:along),y+(o.rot?along:.02),.38,o.rot?.96:.17,o.rot?.17:.96,.12,steel)
+    }
+    if(moving) {
+      const along=.33+1.34*s.packing
+      const a=x+(o.rot?.5:along),b=y+(o.rot?along:.5)
+      if(s.packing>.68) goods(s.product,a,b,.56,motionTime(s))
+      else blankPair(s.product,a,b,.55,13)
     }
     return
   }

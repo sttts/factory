@@ -107,6 +107,8 @@ function service(s, p) {
   p.service=serviceDuration(deviceActive(s,'spares'))
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
   p.state = 'Wartung'
+  const lot=p.name?s.job:p.remaining?p:null
+  if(lot) lot.actual=(lot.actual||0)+SERVICE_COST
   book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(serviceMachine(s,p)))
   const name=p.name||'Linie '+p.id
   announce(s,name+' wird gewartet. Kosten 12 M.','info',p.name?'press'+s.presses.indexOf(p):'overlays',name)
@@ -221,6 +223,7 @@ function transport(s, dt) {
   const dx = c.next[0]-c.x, dy = c.next[1]-c.y
   const distance = Math.hypot(dx,dy), move = Math.min(distance,motionSeconds(dt)*1.94*s.travel)
   c.heading = Math.sign(dx-dy) || c.heading
+  c.away=dx+dy<0
   c.distance += move
   c.x += dx/distance*move
   c.y += dy/distance*move
@@ -240,6 +243,7 @@ function ship(s, dt) {
       s.packing -= 1
       s.waiting--
       s.packed++
+      recordThroughput(s)
       s.boxes=Math.max(0,s.boxes-1)
     }
   }
@@ -247,7 +251,7 @@ function ship(s, dt) {
   const lift = s.lift
   if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < s.job.qty) return
   const old = lift.progress
-  lift.progress += motionSeconds(dt) * s.liftSpeed * (crossing(s)?.35:1) / 9
+  lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
     lift.load = Math.min(12,s.atLift)
     s.atLift -= lift.load
@@ -261,8 +265,10 @@ function ship(s, dt) {
     }
     s.delivered += lifted
     lift.load = lift.progress = 0
-    if (s.delivered === s.job.qty) dispatch(s)
-    else if(s.delivered-lifted<s.job.qty/2&&s.delivered>=s.job.qty/2) {
+    if (s.delivered === s.job.qty) {
+      s.shipment={id:s.product,n:s.delivered}
+      dispatch(s)
+    } else if(s.delivered-lifted<s.job.qty/2&&s.delivered>=s.job.qty/2) {
       announce(s,s.delivered+' von '+s.job.qty+' '+products[s.product].name+' verladen.','info','order','shipment')
     }
   }
@@ -315,7 +321,7 @@ function tick(s, dt = step) {
     updateSpeed(s)
     s.nextCheck=s.time+.2
     for (const p of s.presses) {
-      if (!s.incident&&!s.strike&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p)
+      if (!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p)
     }
   }
 
@@ -328,6 +334,7 @@ function tick(s, dt = step) {
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)
   if(Math.floor(s.time)!==Math.floor(before)) {
     measureLine(s)
+    if(s.management) runExecutives(s)
     checkLandmarks(s)
   }
 }
@@ -343,6 +350,8 @@ function tradePress(s,p) {
     book(s,-160,'Ersatz · '+p.name,'capital',equipmentPoint(p))
     s.assetValue+=160
     p.health=100
+    p.grime=0
+    p.age=s.month
     p.removed=false
     startAssembly(s,p,buildSeconds(p))
     p.state='Umbau'
