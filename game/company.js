@@ -266,7 +266,7 @@ const staffParking={x:13,y:3,w:2,d:4}
 function directorParking(s) {
   const {x,y,w,d}=staffParking
   const occupied=s.objects.some(o=>o.x<x+w&&o.x+o.w>x&&o.y<y+d&&o.y+o.d>y)
-  return occupied?{x:19,y:10,w,d}:staffParking
+  return occupied?{x:20,y:10,w,d}:staffParking
 }
 
 // The same thresholds drive the office panel and the in-world rewards. Debt reduces the tier.

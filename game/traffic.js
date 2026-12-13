@@ -3,9 +3,12 @@
 // Keep arrivals and departures beyond the district, independent of the player's zoom and pan.
 const streetLimit=192
 const streetLanes=[
-  {fixed:17.25,vertical:false,start:.28,speed:2.35,spacing:33},
-  {fixed:16.75,vertical:true,start:-2.72,speed:2.35,spacing:33},
-  {fixed:18.19,vertical:false,start:-7,speed:1.72,spacing:48}
+  {fixed:17.25,vertical:false,dir:1,start:.28,speed:2.35,spacing:33},
+  {fixed:16.75,vertical:true,dir:1,start:-2.72,speed:2.35,spacing:33},
+  {fixed:18.19,vertical:false,dir:1,start:-7,speed:1.72,spacing:48},
+  {fixed:18.75,vertical:false,dir:-1,start:-9,speed:1.72,spacing:48},
+  {fixed:19.16,vertical:true,dir:1,start:6,speed:1.72,spacing:48},
+  {fixed:19.70,vertical:true,dir:-1,start:-27,speed:1.72,spacing:48}
 ]
 const scooterDebut=releaseMonth(2019,6)
 const turnDistance=3.65
@@ -23,7 +26,7 @@ function signalAt(seconds,vertical) {
 // Foot traffic uses the north pavement and the west pavement. Keep the two
 // directions apart and stop short of the posts so waiting faces remain visible.
 const footways=[
-  {fixed:14.82,from:14.65,to:20.1},
+  {fixed:14.82,from:14.65,to:20.34},
   {fixed:15.65,from:13.64,to:19.68}
 ]
 const footSpeed=1.48,footSpacing=21,walkerLimit=160
@@ -111,12 +114,13 @@ function nearDriveways(car) {
   return car.p>=-reach&&car.p<=reach
 }
 function streetLength(car,modern) {
-  if(car.lane===2) return car.scooter?1.22:1.8
+  if(car.lane>=2) return car.scooter?1.22:1.8
   return modern?2.88:2.52
 }
 function streetBody(car,modern) {
-  const {fixed,vertical}=streetLanes[car.lane]
-  return roadBody(vertical?fixed:car.p,vertical?car.p:fixed,vertical,streetLength(car,modern),car.lane===2?.46:1.2)
+  // Distance grows along each lane, including the two approaches travelling away from the camera.
+  const {fixed,vertical,dir}=streetLanes[car.lane],p=dir*car.p
+  return roadBody(vertical?fixed:p,vertical?p:fixed,vertical,streetLength(car,modern),car.lane>=2?.42:1.2)
 }
 function fleetBody(t,pose=tripPose(t)) {
   const length=t.kind&&t.car>=2?[2.7,2.94,3.18][t.car-2]:t.type?3.28:2.46
@@ -141,7 +145,8 @@ function stopDistance(body,vx,vy,seconds,others) {
   const vertical=!!vy
   const gap=vertical?(crossroads.y-body.y)*vy-crossroads.d-body.d:
     (crossroads.x-body.x)*vx-crossroads.w-body.w
-  if(gap<-.00001||gap>4||Math.abs(vertical?body.x-crossroads.x:body.y-crossroads.y)>2) return Infinity
+  const across=vertical?Math.abs(body.x-crossroads.x)-crossroads.w:Math.abs(body.y-crossroads.y)-crossroads.d
+  if(gap<-.00001||gap>4||across>0) return Infinity
   if(signalAt(seconds,vertical)!=='green') return Math.max(0,gap)
 
   // Don't enter on green when the tail of the queue would leave us blocking the crossing.
@@ -210,13 +215,13 @@ function homeMotorCourt(s,capital) {
 // Coordinates are bay centres. The visitor space, the loading lane and the garden remain free.
 function sportsBay(s,id,index,capital) {
   if(!id) {
-    if(homeMotorCourt(s,capital)) return {x:14.5,y:2.25-1.5*index,horizontal:true}
-    return {x:19.76,y:index?2:8}
+    if(homeMotorCourt(s,capital)) return {x:14,y:2.25-1.5*index,horizontal:true}
+    return {x:20.82,y:index?-4:0}
   }
   const [x,y]=addresses[id].gate
   if(id===3) return {x:13.45,y:y+4.62+index*1.8,horizontal:true}
   if(id===9) return {x:x+5.93+index*1.84,y:20.55}
-  if(!sites[id]&&!addresses[id].north) return {x:x+1.6+index*1.8,y:19.78}
+  if(!sites[id]&&!addresses[id].north) return {x:x+1.6+index*1.8,y:20.55}
 
   // Keep the collection together, splitting it across the gate at the three narrower frontages.
   if(id===2) return {x:x+(index?5.69:2.02),y:13.23}
@@ -235,15 +240,15 @@ function streetCar(lane,p,seconds,month) {
   const car={lane,p,speed:streetLanes[lane].speed}
   const sequence=passengerNumber(car,seconds)
   car.passenger=sequence
-  if(lane!==2) car.model=streetModel(month,sequence+lane*2)
-  else if(month>=scooterDebut&&sequence%3===0) car.scooter=1+sequence%2
+  if(lane<2) car.model=streetModel(month,sequence+lane*2)
+  else if(lane===2&&month>=scooterDebut&&sequence%3===0) car.scooter=1+sequence%2
   return car
 }
 
 // Older saves had decorative traffic only. Seed those same road positions once, without consuming market randomness.
-function initialTraffic(seconds,modern,others=[],month=0) {
-  const cars=[]
-  for(const [lane,route] of streetLanes.entries()) {
+function populateLanes(cars,seconds,modern,others,month,firstLane) {
+  for(let lane=firstLane;lane<streetLanes.length;lane++) {
+    const route=streetLanes[lane]
     const start=route.start+seconds*route.speed
     const first=start-Math.floor((start+streetLimit)/route.spacing)*route.spacing
     for(let p=first;p<streetLimit;p+=route.spacing) {
@@ -255,7 +260,19 @@ function initialTraffic(seconds,modern,others=[],month=0) {
       others.push(body)
     }
   }
+}
+
+function initialTraffic(seconds,modern,others=[],month=0) {
+  const cars=[]
+  populateLanes(cars,seconds,modern,others,month,0)
   return {seconds,cars,walkers:initialWalkers(seconds)}
+}
+
+// Keep existing queues, loads and interviews in saves with just one cycle lane.
+function restoreCycleLanes(s) {
+  const road=s.network.traffic
+  if(!road||road.cars.some(car=>car.lane>=3)) return
+  populateLanes(road.cars,road.seconds,year(s)>=1980,roadUsers(s),s.month,3)
 }
 
 function sameGate(body,other) {
@@ -399,11 +416,11 @@ function advanceGates(s,dt) {
   }
 }
 
-function streetGap(body,vertical,seconds,bodies,count) {
-  let gap=stopDistance(body,vertical?0:1,vertical?1:0,seconds,bodies)
+function streetGap(body,{vertical,dir},seconds,bodies,count) {
+  let gap=stopDistance(body,vertical?0:dir,vertical?dir:0,seconds,bodies)
   for(let i=0;i<count;i++) {
     const other=bodies[i]
-    const dx=other.x-body.x,dy=other.y-body.y
+    const dx=dir*(other.x-body.x),dy=dir*(other.y-body.y)
     if(vertical) {
       if(dy<=0||dy>9||Math.abs(dx)>=other.w+body.w+.08) continue
       gap=Math.min(gap,dy-body.d-other.d-.42)
@@ -430,7 +447,7 @@ function moveStreetCars(traffic,bodies,dt,modern,month) {
     leaders[car.lane]=car
     const separation=leader?(streetLength(car,modern)+streetLength(leader,modern))/2:0
     let space=leader?leader.p-car.p-separation-.42:Infinity
-    if(body) space=Math.min(space,streetGap(body,route.vertical,seconds,bodies,first))
+    if(body) space=Math.min(space,streetGap(body,route,seconds,bodies,first))
     if(space<1e-8) space=0
 
     // A car cruising with enough braking distance needs no speed adjustment.
@@ -439,8 +456,8 @@ function moveStreetCars(traffic,bodies,dt,modern,month) {
     }
     car.p+=Math.min(space,car.speed*dt)
     if(!body) continue
-    if(route.vertical) body.y=car.p
-    else body.x=car.p
+    if(route.vertical) body.y=route.dir*car.p
+    else body.x=route.dir*car.p
   }
 
   // Spawn and retire at the map boundary, never at the edge of the viewport.

@@ -533,7 +533,7 @@ function drawVisit(s,enqueue,sky) {
   const info='Geschäftsbesuch · '+siteAt(s,v.id).name
   const destination=pose.stage==='meeting'||pose.stage==='toDoor'
   if(receivingDirector(s,v.id)) visitReception(s,g,enqueue)
-  if(inDistrictView(car.x,car.y,156)) enqueue(car.x+car.y+.03,()=>{
+  if(inDistrictView(car.x,car.y,156)) enqueue(directorDepth(car.x,car.y)+.03,()=>{
     visitCar(s,pose,sky)
     hitBox('visit',car.x,car.y,-.63,116,112,info,'Dienstwagen · '+directorBadge(directorCars[v.car],directorEra(s,v)).name)
   })
