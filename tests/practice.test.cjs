@@ -117,13 +117,17 @@ test('the quote and the actual packing tables respond to the same skill gain',()
       updateSpeed(s)
     }
     pack()
-    const a=stageCapacity(s,0).pack,b=s.packSpeed
+    const a=stageCapacity(s,0).pack,b=s.packSpeed,press=s.output
     const w=employee(s,4)
     train(s,w)
     s.month++
     labourMonth(s)
     pack()
-    ;[stageCapacity(s,0).pack/a,s.packSpeed/b]
+    const afterPacking=[stageCapacity(s,0).pack/a,s.packSpeed/b,s.output/press]
+    employee(s,0).ability++
+    pack()
+    ;[...afterPacking,s.output/press,s.packSpeed/b]
   `)
-  for(const rate of rates) assert.ok(Math.abs(rate-1.025)<1e-8,rate)
+  const expected=[1.025,1.025,1,1.02,1.025]
+  for(const [i,rate] of rates.entries()) assert.ok(Math.abs(rate-expected[i])<1e-8,rate)
 })

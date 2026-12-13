@@ -429,16 +429,18 @@ function staffStars(w,kind='staffFile') {
   const subject=kind==='candidateFile'?'Bewerbungsakte':'Personalakte'
   const tag=kind?'button':'span'
   const command=kind?'data-action="'+kind+':'+w.serial+'"':'role="img" tabindex="0"'
-  return '<'+tag+' class="staff-stars" '+command+' data-rating="'+level+'"'+(w.job==='Forschung'?' data-lab':w.job==='Verpackung'?' data-pack':'')+
+  return '<'+tag+' class="staff-stars" '+command+' data-rating="'+level+'" data-trade="'+department(w)+'"'+
     ' aria-label="'+rating+(kind?' · '+subject:'')+'" title="'+rating+'">'+skillStar.repeat(level)+'</'+tag+'>'
 }
 
 function staffSkillEffect(el) {
   const level=Number(el.dataset.rating)
-  if(el.hasAttribute('data-pack')) return 'Packtempo am Tisch · '+Math.round(packingSkill({ability:level})*100)+' %'
-  return el.hasAttribute('data-lab')?
-    'Im Labor bis zu '+Math.round((labSpeed([{ability:level}])-1)*100)+' % mehr Forschungstempo.':
-    'Je höher das Können im Team, desto schneller arbeiten die Pressen.'
+  switch(el.dataset.trade) {
+    case 'Verpackung': return 'Packtempo am Tisch · '+Math.round(packingSkill({ability:level})*100)+' %'
+    case 'Forschung': return 'Im Labor bis zu '+Math.round((labSpeed([{ability:level}])-1)*100)+' % mehr Forschungstempo.'
+    case 'Fertigung': return 'Je höher das Können im Team, desto schneller arbeiten die Pressen.'
+    default: return 'Beim Wechsel bleibt das Können für diesen Beruf gespeichert.'
+  }
 }
 
 function staffSkillHelp(el) {
