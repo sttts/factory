@@ -302,7 +302,7 @@ function updateSpeed(s) {
     if (!assigned) return false
     return !assigned.agent||assigned.agent.activity==='press'&&atStation(assigned.agent)
   })
-  const skill=s.workers.reduce((sum,w)=>sum+w.ability+(w.trait===0?.3:0),0)/(s.workers.length||1)
+  const skill=s.workers.reduce((sum,w)=>sum+w.ability,0)/(s.workers.length||1)
   const staffed=Math.min((s.shiftSize||s.workers.length)/9,1)
   const morale=(.78+s.mood/365)*(1-s.fumes*.005)*(1-(s.heat||0)*.003)
   s.output=staffed*(.92+skill*.04)*morale*(s.hours/8)
@@ -311,7 +311,7 @@ function updateSpeed(s) {
   const packers=[3,4].reduce((sum,i)=>{
     const w=employee(s,i)
     if(s.fittings[i-2].buildUntil>s.time||!atWork(w,'pack')) return sum
-    return sum+airPace(s,w)
+    return sum+airPace(s,w)*packingSkill(w)
   },0)
   const m=mapOf(s)
   let helpers=0,staffedTables=0

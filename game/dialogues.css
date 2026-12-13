@@ -256,6 +256,15 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .crew .staff-stars,.dismiss .staff-stars { float:right; margin:0 0 0 4px }
 .chat-person .staff-stars svg { width:13px; height:13px }
 .dossier .staff-stars { cursor:help }
+.job-skill { display:flow-root; font:600 14px/1.35 "Trebuchet MS",system-ui,sans-serif }
+.dossier .job-skill { clear:both; margin:6px 0; padding:6px 9px; border-radius:5px; background:#fff3ce }
+.job-skill .skill-scale { display:flex; float:right; margin-left:6px }
+.job-skill .skill-scale span { display:flex; opacity:.3; filter:grayscale(1) }
+.job-skill svg { width:17px; height:17px }
+.job-skill .meter { height:9px; margin:5px 0 2px; border-width:1px }
+.job-skill .meter i { background:linear-gradient(#56d2b1,#138075) }
+.job-skill > strong { color:#075848 }
+.skill-effect { margin:5px 0 2px; padding-top:4px; border-top:1px solid #ad8b59 }
 .crew .row:has(img) { border-top: 1px solid #d5ba89; padding-top: 4px }
 .reserved, .dismiss { margin-block: 8px; padding: 7px; background: #e9f1ce; border-left: 5px solid #177760 }
 .dismiss { background:#ffdfb4; border-color:#a83221 }

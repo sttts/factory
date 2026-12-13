@@ -255,6 +255,17 @@ Personalakte öffnen|Open staff file|Ouvrir le dossier du personnel|Apri la sche
 Bewerbungsakte öffnen|Open application file|Ouvrir le dossier de candidature|Apri la scheda di candidatura|Abrir expediente de candidatura|応募書類を開く|打开应聘档案
 Je höher das Können im Team, desto schneller arbeiten die Pressen.|The more skilled the team, the faster the presses run.|Plus l’équipe est qualifiée, plus les presses tournent vite.|Più la squadra è qualificata, più veloci sono le presse.|Cuanto más capacitado esté el equipo, más rápido funcionarán las prensas.|チームの技能が高いほど、プレス機が速く動きます。|团队技能越高，冲压机运转越快。
 Im Labor bis zu {0} % mehr Forschungstempo.|Up to {0}% faster research when working in the lab.|Au laboratoire, la recherche avance jusqu’à {0} % plus vite.|In laboratorio la ricerca accelera fino al {0}%.|En el laboratorio, la investigación avanza hasta un {0} % más rápido.|研究所での勤務中、研究速度が最大{0}%上がります。|在实验室工作时，研究速度最多提升{0}%。
+1 Jahr|1 year|1 an|1 anno|1 año|1年|1年
+Packtempo am Tisch|Packing speed at the table|Cadence à la table d’emballage|Velocità al banco di imballaggio|Ritmo en la mesa de embalaje|梱包台での作業速度|包装台作业速度
+Praxis im Beruf|Time in this role|Expérience dans ce métier|Esperienza nel ruolo|Experiencia en el puesto|この職種の経験|本岗位经验
+Lehrgänge|Courses completed|Formations suivies|Corsi completati|Cursos completados|研修修了数|已完成培训
+Lernt schneller|Learns faster|Apprend plus vite|Impara più in fretta|Aprende más rápido|習得が早い|学得快
+1 Monat bis zum nächsten Stern|1 month to the next star|Encore 1 mois avant la prochaine étoile|1 mese alla prossima stella|Falta 1 mes para la siguiente estrella|次の星まであと1か月|还需 1 个月即可升星
+{0} Monate bis zum nächsten Stern|{0} months to the next star|Encore {0} mois avant la prochaine étoile|{0} mesi alla prossima stella|Faltan {0} meses para la siguiente estrella|次の星まであと{0}か月|还需 {0} 个月即可升星
+Höchste Stufe erreicht|Top level reached|Niveau maximal atteint|Livello massimo raggiunto|Nivel máximo alcanzado|最高レベルに到達|已达最高等级
+Berufswechsel nach dem Lehrgang.|Change roles after training.|Changement de poste possible après la formation.|Cambio di ruolo possibile dopo il corso.|Puedes cambiar de puesto al terminar el curso.|研修修了後に職種を変更できます。|培训结束后可调岗。
+Früheres Können bleibt erhalten.|Previous skill in this role is restored.|Le niveau acquis dans ce métier est conservé.|Riprende il livello già raggiunto in questo ruolo.|Se recupera el nivel anterior en este puesto.|以前の職種で得た技能はそのまま残ります。|恢复之前在这个岗位的技能水平。
+Die ersten zwei Sterne zählen voll, weitere Fortschritte zur Hälfte.|The first two stars carry over in full, further progress at half value.|Les deux premières étoiles sont conservées, puis la moitié des progrès suivants.|Le prime due stelle si mantengono per intero, i progressi ulteriori per metà.|Se conservan las dos primeras estrellas y la mitad del progreso adicional.|星2つまではそのまま、それ以降の成長は半分引き継ぎます。|前两颗星全部保留，之后的进度保留一半。
 Fähigkeit {0}/5|Skill {0}/5|Compétence {0}/5|Abilità {0}/5|Habilidad {0}/5|技能 {0}/5|技能 {0}/5
 Grundlohn|Base pay|Salaire de base|Paga base|Sueldo base|基本給|底薪
 {0} s Leerlauf|{0} s idle|{0} s d’inactivité|{0} s di inattività|{0} s de inactividad|手待ち{0}秒|空闲 {0} 秒
