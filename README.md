@@ -205,6 +205,8 @@ The upper gauge on a machine shows its condition. A red exclamation mark flashes
 
 ## From one factory to a network of plants
 
+Choose **Surroundings → Group overview → Plants** to see the main plant and every branch you control. **Locate plant** moves the map and keeps the report open. Under **Acquisition targets**, **Negotiate** takes you to the bid. Going back restores the list and the map. [Plant list](art/03-spiel/plants.webp) · [Offer](art/03-spiel/bid.webp)
+
 Each new company gets its own district. The nine starting neighbors include sources of tinplate, coated sheet and small motors, a sawmill, a timber buyer and a shipyard. Names, owners and negotiating styles vary. Your save keeps the same neighbors. Use the product icons beside the plant names to find trading partners.
 
 This **[20-second tour of the industrial district](art/03-spiel/industrie.mp4)** takes you to the car plant, [aircraft assembly](art/03-spiel/flugzeugwerft.png), the freight siding and the shipyard quay. All four scenes were recorded in the browser game using prepared saves.
@@ -321,7 +323,7 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 - **Move receiving.** Select any of the six **Inbound pallets** spaces to move or rotate the whole group. Leave a route to the hall. Once the refit is complete the forklift uses the new location.
 - **Safety.** Three consecutive fence sections along the marked forklift route reduce accidents. Each polluting paint, plastics or recycling line needs a connected extractor within five tiles. Under **Build → Utilities → Extractor**, place the hood indoors and the stack outdoors. The preview shows the duct, wall opening and total price. **Back one step** changes the last point. Review the complete draft before paying for the new parts. Opening **Views** keeps the draft intact.
 - **Second loading bay.** Use the placement preview to find a suitable spot along the hall edge. Run a road from the left bay tile to the property line. Assign receiving or dispatch to shorten deliveries. The original bay remains available.
-- **People.** **Staff** covers applications, wage negotiations, working hours, smoking rules and replacements at retirement. An accessible bench moves the meeting spot. During strikes you can negotiate a raise, a hot lunch or a delay. A settlement lasts six months. Excessive workloads risk absences, resignations and strikes. Payroll can grow to 2,000 people. If space runs short, the game assigns additional staff to rotating shifts.
+- **People.** The [Staff menu](#pay-breaks-and-bargaining) covers hiring, training, hours, pay and union agreements. An accessible bench moves the meeting spot. Excessive workloads risk absences, resignations and strikes. Payroll can grow to 2,000 people. If space runs short, the game assigns additional staff to rotating shifts.
 - **Listen.** Open a personnel file and ask **What’s slowing us down?** for a suggestion tied to that person’s work. Ask **How do you like it here?**, then **What else?** Compare the answer with what the same employee tells colleagues. Acting on suggestions builds trust.
 - **Finances.** Choose fixed or variable interest. Reserves, debt and missed payments affect creditworthiness. Company funds shows liquidity. The office valuation includes fixed assets, materials and receivables less debt. Under **Company funds → Taxes**, choose how much revenue to declare. Audits cover earlier years too.
 - **Newspaper.** The Daily comes out monthly. January’s issue introduces the year’s inventions. **Research idea** suggests a project you qualify for, with cost and duration. **Visit lab** finds it in the research tree or product catalog. Commission it there.
@@ -330,6 +332,29 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 - **[Extra editions](art/03-spiel/sonderausgabe.png)** open for major events such as breakthroughs, strikes and fires. After reading one, you get at least six game months and 90 real seconds of quiet. The game keeps its speed. If a newspaper or another window is open, or you’re traveling, building, dragging or paused, only a red **!** appears. **News** opens the latest flagged issue. **Today** returns to the current paper. Use **Open extra editions automatically** to switch permanently to flags only. Emergency help remains at the top of the screen.
 
 **Company funds → Statistics** covers the last 24 months. Operating surplus includes sales and running expenses. Find loans and machinery purchases in Company funds. Quantities count goods packed at the main plant, including its extra lines.
+
+### Pay, breaks and bargaining
+
+Open **Staff** to see how many people work at the main plant. Hover over **Employees** or hold the button to see who is on duty, off shift, sick or training. Applicants are counted separately.
+
+- **Shifts & breaks** lets you change hours, take a shared break or stagger breaks and set smoking rules. Staggering clears the doorway faster. The team misses the shared break. Switch back after you build a second door.
+- **Pay & salaries** compares the current payroll with four rates. Economy pays 85%, Market 100%, Generous 115% and Top payer 130%. Check whether the next payday needs an overdraft. **Apply** changes future payslips. Cancel to leave the rate unchanged. Opening this window keeps any custom rate.
+- **Employees → Personnel file** lets you compare one person’s pay with the usual rate for the job. Choose an extra 0.50, 1 or 1.50 M per month and confirm with **Grant raise**. The increase starts on the next payslip. This also works when someone comes upstairs to ask.
+- **Works canteen** lets you buy one staff dinner. A prepaid union lunch appears separately.
+- **Union** appears after staff organize. Open it to see who represents the workforce, what prompted the demand and how long any settlement runs. During a walkout, tap **Negotiate** on the alert to speak to the representative.
+
+| Union offer | Pay now | New monthly pay | Term |
+| --- | --- | --- | --- |
+| Raise | Nothing | 8% above today’s rate | 24 months |
+| Raise and lunch | 1.50 M per employee | 4% above today’s rate | 24 months |
+| One-off bonus | Two thirds of one payroll | Unchanged | 12 months |
+| Refuse before a walkout | Nothing | Unchanged | The displayed strike risk applies at the next payday |
+
+A raise sets a minimum for the term. A plant paying 125% moves to 130% with lunch. Pay stays at that level when the term ends unless you change it. During a walkout, an agreement brings the team [back from the gate](art/03-spiel/return.webp). Watch the floor for familiar faces and later references to the deal.
+
+[Playthroughs, before and after pictures and pay comparisons](docs/staff-playtest.md)
+
+[Staff menu](art/03-spiel/staff-menu.webp) · [Pay preview](art/03-spiel/pay-preview.webp) · [Union offers](art/03-spiel/talks.webp) · [Walkout](art/03-spiel/walkout.webp)
 
 ### See your company grow
 
@@ -362,6 +387,8 @@ Open [index.html](index.html) with the `game/` directory alongside it to load th
 For a portable offline copy, run `node tools/pack.mjs` and open `dist/Factory.html`. On devices with limited memory, install `cwebp` on the build machine before packing. It scales sprites to their in-game size and compresses them with transparency. Without it, the packer embeds the original PNGs.
 
 ## Testing
+
+Run `python3 tests/dialog-routes.py --all --links` after packaging to check the window registry against actual navigation and game events in Chromium, WebKit and Firefox. The additional link check opens the parent windows in a prepared workshop and activates each enabled direct window link in Chromium. The staff playthroughs cover payroll, individual raises, agreements, a visible strike, conversations and delegation in `tests/staff-desk.py`, `tests/pay.py`, `tests/raises.py`, `tests/union.py`, `tests/picket.py`, `tests/pay-voices.py` and `tests/staff-workload.py`.
 
 Build the portable copy first for tests that use `dist/Factory.html`. The browser checks use Python, Playwright and local browser binaries. Install Pillow for image comparisons.
 

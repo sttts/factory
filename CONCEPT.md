@@ -272,7 +272,15 @@ Zoom in to overhear the exchange while it happens. The game remembers enough for
 
 ### When the workforce organizes
 
-Talk can turn from football to unequal pay, bad air or a near miss at the gate. Shared grievances can lead to a union. It makes demands and negotiates. Offer concessions, promise a refit or stall. Keeping promises builds trust. Failed talks risk a warning strike and eventually a silent factory.
+The player gets a warning when morale falls below 58%. The complaint points to a cause in this plant. Staff can organize below 46% on a later payday. A single warning gives even a rapidly deteriorating plant a chance to act. The elected representative is a worker with a name, occupation and a history at the plant. A change of roster or a reload preserves that identity while the person remains employed.
+
+Open **Staff → Union** to negotiate. An 8% increase or a 4% increase with lunch protects the new pay rate for 24 months. Lunch costs 1.50 M per employee up front. A bonus of two thirds of a payroll buys 12 months of peace without a new floor. Refusing costs eight morale points and triggers a ballot. The displayed probability reflects morale, overtime, air and recent refusals. The result survives a reload. A warning strike can also start below 36% morale outside the protected period. Old six-month agreements, deferred votes and strikes keep their original dates.
+
+The factory tells the rest of the story. A leaflet circulates over lunch. The delegate goes upstairs. During a walkout the same workers gather at the gate and rotate their signs. Production and shipping stop. A settlement sends people back to their own stations. The kitchen remembers who signed for hot meals. The paper can report the sudden improvement in machine wear.
+
+**Staff → Pay & salaries** compares the payroll at 85%, 100%, 115% and 130% with the real current rate. Calculate the base wage, common rate and overtime for each individual and round each payslip to cents. A voluntary increase goes through the same preview as a request in the office. If the person, job, skill, shift or terms change before confirmation, the quote expires. A raise changes that person’s base wage. The next payroll includes it exactly once.
+
+At scale the manager handles routine recruitment within a limit. The exception stays visible if an applicant asks for more. A visitor can be worth a personal decision even when 500 people work in the plant. Willi pockets a pay request after a voluntary raise. During a downturn he turns the sheet over to list who will stay.
 
 Management takes the brunt of the jokes. When the boss turns down a second toilet on grounds of cost, the break room should have an excellent view of his new marble fountain.
 
