@@ -180,7 +180,7 @@ These are comparison points from one layout, not guaranteed times or balance tar
 ## G. Integration and player acceptance
 
 - [x] **GG01** Agree on stable event identities, eligible facts, dates, responsible people, company and site IDs, and a single owner of each trigger. Reuse existing milestones, customer history, intervention comparisons and chronicle entries. Keep memory bounded and company-specific. Prevent duplicate payouts, repeated firsts and stale actions after reload, manual save, company switch, tab handover or loss of control. Migrate legacy saves without restarting or replaying an entire career.
-- [ ] **GG02** Include German, English, French, Italian, Spanish, Japanese and Chinese from the start. Check natural humour, names, number and date formatting, accessible labels, keyboard focus, touch targets, hover help and long translations. Respect mute, reduced motion, manual pause and background behaviour.
+- [x] **GG02** Include German, English, French, Italian, Spanish, Japanese and Chinese from the start. Check natural humour, names, number and date formatting, accessible labels, keyboard focus, touch targets, hover help and long translations. Respect mute, reduced motion, manual pause and background behaviour.
 - [x] **GG03** Review illustrated assets and animations in the running game. Use real sprites in the retro style and the shared 120° projection. Test occlusion, zoom, moving staff, overlays and remodelled layouts. Measure a busy plant and a group of factories on desktop, phone and tablet. Keep effects light enough for slower devices.
 - [x] **GG04** Run the three opening comparisons above plus a late decision, a missed premium followed by recovery, and a layout that already avoids the jam. Exercise all starting industries. Check the actual cash ledger, contribution, invoice date, morale, reputation, measured throughput and time to the next meaningful decision. Verify that fast-forward and pause cannot duplicate or swallow rewards.
 - [x] **GG05** Play the first 15 minutes in the packaged game with mouse and touch. Have independent reviewers approach it as a new player, a production optimiser and a returning owner of several companies. At each turning point ask what changed, which decision caused it and what is worth doing next. Record confusion, unnecessary clicks, interruptions and idle stretches alongside success moments. Address the biggest obstacles and repeat the playthrough.
@@ -202,6 +202,10 @@ Both firms completed three orders by 900 s. No mandatory visit interrupted the f
 [Earlier opening](art/03-spiel/shift-before.png) · [Cause and named employees](art/03-spiel/shift-choice.png) · [Phone comparison](art/03-spiel/shift-trial.png) · [Measured change](art/03-spiel/shift-result.png)
 
 Reproduce the controls in `tests/opening.py`, `tests/scenes.py` and `tests/wealth.py`. The latter also covers the source page, keyboard return and tablet. `tests/industries.py` runs all four founding products in all three layouts. The three historical controls are assertions in `tests/opening-compare.test.cjs`. These captures document the first integration, before the five-destination toolbar.
+
+### Language and access checks
+
+Chromium, WebKit and Firefox exercised the seven map translations and the switch between tabs, then the first pack, pallet, premium, invoice and payment. Chromium also ran the packed translation, audio, touch, hints, notifications, careers and memory checks. The offer test exposed a second step when leaving an empty construction plan. It now verifies both the cancellation of the placement and the return to research. These checks cover named scenes and input paths. Humour and idiom across the full script still benefit from native-speaker playthroughs.
 
 ### Ownership, memory and delegation
 
