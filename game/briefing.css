@@ -16,7 +16,7 @@
 .personal-pay .raise-title { display:block; font-size:15px; margin-top:9px }
 .personal-pay .raise-title+.group { margin-top:4px }
 .personal-pay .raise-title+.group button {
-  flex:1; display:grid; justify-items:center; gap:1px;
+  flex:1 1 max-content; max-width:100%; display:grid; justify-items:center; gap:1px;
   font-size:clamp(11px,3.3vw,14px); padding:5px 2px; line-height:1.3;
 }
 .personal-pay .raise-title+.group small { font-size:.92em; font-weight:500 }
