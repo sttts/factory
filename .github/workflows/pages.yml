@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: factory-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   simulation:
     runs-on: ubuntu-24.04
@@ -183,13 +179,24 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Test pushes independently. Serialize only publication and never roll Pages back to a slower build.
+    concurrency: factory-pages
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Check that the tested commit is still on top of main
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          echo "head=$head" >> "$GITHUB_OUTPUT"
       - name: Publish to GitHub Pages
+        if: steps.branch.outputs.head == github.sha
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
