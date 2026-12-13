@@ -30,6 +30,7 @@ function sprite(name,x,y,width,base=1) {
 }
 
 function plotClear(s,x,y) {
+  if(s.eastGate&&eastLane(x,y)) return false
   if(s.felled?.includes(cell(Math.floor(x),Math.floor(y)))) return false
   if(estateBounds(x,y)) return false
   if(x<5&&y>=22.5||x<=-6&&y>18||x>31&&y>3&&y<15) return false

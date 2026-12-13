@@ -4,7 +4,18 @@
 function factoryGround(s) {
   cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
   const rear=hallBack(s)
-  if(!rear) return
+  if(rear) extendedFloor(s,rear)
+
+  // Paint machine outlines at their actual positions, including after a move.
+  for(const o of [...s.presses,...mainTables(s)]) {
+    if(o.removed) continue
+    tile(o.x,o.y,0,o.w||2,o.d||2,null,'#fffadc',5)
+    tile(o.x,o.y,0,o.w||2,o.d||2,null,'#f1ae20',2.8)
+  }
+}
+
+function extendedFloor(s,rear) {
+  receivingApron(s)
   cached('extension'+rear,-8,rear*dy-6,560-rear*dx,330-rear*dy,()=>{
     const random=randomStream(48)
     for(let x=0;x<13;x++) for(let y=rear;y<0;y++) {
@@ -16,6 +27,31 @@ function factoryGround(s) {
       })
     }
   },1.5)
+}
+
+// Stop the private surface and its markings at the inside edge of the public pavement.
+const yardKerb={south:14.35,east:15.35}
+
+function receivingApronBounds(s,preview=false) {
+  const [x,y]=receivingBay(null,s)
+  const start=s.eastGate?(preview?-13:-17):y-2
+  const end=s.eastGate?y+2:yardKerb.south
+  const half=Math.min(1.22,yardKerb.east-x)
+  return {x,y,start,end,half}
+}
+
+// The south gate opens onto the cross street. The east gate has its own lane beside the avenue.
+function receivingApron(s,preview=false) {
+  const east=s.eastGate
+  const {x,y,start,end,half}=receivingApronBounds(s,preview)
+  const length=end-start
+  tile(x-half,start,.01,half*2,length,'#77777a','#474f5a',1)
+  for(const side of [-1,1]) {
+    tile(x+side*(half-.13)-.04,start,.02,.08,length,'#fff5cd',null)
+    tile(x+side*.66-.1,start,.02,.2,length,'#4439332b',null)
+  }
+  for(let i=0;i<12;i++) tile(x-half+i*half/6,east?end-.26:start,.03,half/6,.26,i%2?ink:'#ffbf31',null)
+  for(let j=start+.4;j<end-.8;j+=1.55) if(Math.abs(j-y)>2) tile(x-.05,j,.03,.1,.76,'#fff3c7',null)
 }
 
 function terrain() {
@@ -54,7 +90,7 @@ function terrain() {
     if ((x<1||x>5)&&(x< -5||x> -3)) block(x,14.73,0,1,.27,.11,steel,'#746555',.9)
   }
   for(let y=-12;y<15;y++) block(15.73,y,0,.27,1,.11,steel,'#746555',.9)
-  for(const [x,y,w,d] of [[1,3,2,2],[1,6,2,2],[7,5,5,2],[2,10,2,4],[5,11,7,2]]) {
+  for(const [x,y,w,d] of [[2,10,2,4],[5,11,7,2]]) {
     tile(x,y,0,w,d,null,'#fffadc',5)
     tile(x,y,0,w,d,null,'#f1ae20',2.8)
   }

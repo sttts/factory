@@ -187,8 +187,10 @@ function paintPaving(s,o,connected) {
     for(const i of [0,1]) for(const j of [0,1]) tile(x+.5*i+.025,y+.5*j+.025,.01,.45,.45,'#ffd484',null)
   }
   if(type==='road') {
-    tile(x,y,.005,w,d,'#666977','#505465',.8)
-    tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
+    const width=Math.min(w,yardKerb.east-x),depth=Math.min(d,yardKerb.south-y)
+    if(width<=0||depth<=0) return
+    tile(x,y,.005,width,depth,'#666977','#505465',.8)
+    if(width===w&&depth===d) tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
   }
   if(type==='hall') {
     tile(x,y,.005,w,d,'#fae9bb','#b99b6f',1.25)

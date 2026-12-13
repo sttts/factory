@@ -30,7 +30,7 @@ function keepTrees(s,i) {
   const keys=new Set(s.trunks||[])
   for(const [a,b] of trees) {
     const x=Math.floor(a),y=Math.floor(b)
-    if(plotAt(x,y)===i) keys.add(cell(x,y))
+    if(plotAt(x,y)===i&&!(s.eastGate&&eastLane(x,y))) keys.add(cell(x,y))
   }
   s.trunks=[...keys]
 }

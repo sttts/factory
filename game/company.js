@@ -369,16 +369,18 @@ function buildingIssue(s,o,ignore) {
     if(o.type==='hall'&&indoor) return 'Hier ist schon eine Halle'
     if(o.type==='road'&&(indoor||floor)) return 'Straßen gehören auf den Hof'
     if((departments[o.type]||['press','bench','buffer'].includes(o.type))&&!indoor&&!floor) return name+' braucht Hallenboden'
-    if(!ignore&&o.type==='buffer'&&[...stationPoints(s),[9,9],[1,9],cartonPoint(s)].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
+    if(!ignore&&o.type==='buffer'&&[...stationPoints(s),[9,9],stockPoint(s),cartonPoint(s)].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
     if(!ignore&&o.type!=='path'&&stationPoints(s).slice(0,7).some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
-    if(x===11&&y===3||o.type!=='path'&&x===1&&y===9) return 'Feld belegt'
+    if(x===11&&y===3||o.type!=='path'&&cell(x,y)===cell(...stockPoint(s))) return 'Feld belegt'
     if(s.fittings.some(b=>onMap(b,x,y))&&o.type!=='hall') return 'Feld belegt'
-    if(y>=6&&x>=-5&&x<=-3&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
+    const driveway=s.eastGate?eastLane(x,y)||x===12&&y===-2:y>=6&&x>=-5&&x<=-3
+    if(driveway&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
     if(blocksLift(s,o,x,y)) return 'Staplerweg freihalten'
-    if(x>=-2&&x<0&&y>=6&&y<10) return 'Materiallager'
+    if(stockSquare(s,x,y)) return 'Materiallager'
     if (fixedWall(s,x,y)||(x===5&&s.doors.has(y)&&o.type!=='path')||
         (x>=2&&x<=3&&y>=10&&y<=13)) return 'Feld belegt'
-    if(!ignore&&x>=4&&x<=7&&y>=1&&y<=8&&!['path','wall'].includes(o.type)) return 'Transportweg freihalten'
+    const aisle=s.eastGate?y===5||y===6:y>=1&&y<=8
+    if(!ignore&&x>=4&&x<=7&&aisle&&!['path','wall'].includes(o.type)) return 'Transportweg freihalten'
   }
   return ''
 }

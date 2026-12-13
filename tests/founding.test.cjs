@@ -104,7 +104,7 @@ test('all founding plans have walkable loading and operator positions and the sa
       return deliveryPoint(copy).join(',')
     }).join(' '))
   `)
-  assert.deepEqual([...results],['7,6 7,6 7,6 7,6','6,5 6,5 6,5 6,5','6,6 6,6 6,6 6,6'])
+  assert.deepEqual([...results],['7,6 7,6 7,6 7,6','9,3 9,3 9,3 9,3','6,6 6,6 6,6 6,6'])
 })
 
 test('every new workshop has space for a second working line without buying land',()=>{
@@ -151,4 +151,58 @@ test('the rear wall, staff capacity and price of the next plot follow the origin
     ;[...before,copy.parcelCost[6],plotPrice(copy),fixedWall(copy,2,-6),!!mapOf(copy).costs[cell(2,-6)]]
   `)
   assert.deepEqual([...checks],[200,24,140,3,140,170,false,true])
+})
+
+test('the first expansion can hire its crew and pack a product after reloading',()=>{
+  const results=model(`
+    foundingLayouts.map((layout,index)=>{
+      const s=startShift()
+      arrangeWorkshop(s,index)
+      borrow(s,100,true)
+      placeOrder(s,'press',[[2,-5,0],[6,-4,0]])
+      for(let n=0;n<3;n++) hire(s,0)
+      const copy=deserialize(serialize(s)),line=copy.lines[0]
+      for(let i=0;i<60*90&&!line.done&&!copy.lost;i++) tick(copy)
+      if(!line.done||line.crew.length!==3||copy.lost) throw Error(layout.name+' '+line.state)
+      return line.done
+    })
+  `)
+  assert.deepEqual([...results],[1,1,1])
+})
+
+test('receiving follows the frontage and purchased ramps take precedence',()=>{
+  const results=model(`
+    foundingLayouts.map((layout,i)=>{
+      const start=startShift(null,9)
+      arrangeWorkshop(start,i)
+      const s=deserialize(serialize(start))
+      const [x,y]=receivingBay(null,s)
+      const incoming=receivingPosition(s)
+      if(incoming.x!==x||incoming.y===y||!mapOf(s).costs[cell(...receivingGoal(s))]) throw Error(layout.name)
+      s.time=s.purchase.arrives
+      if(receivingPosition(s).y!==y||!mapOf(s).costs[cell(...stockPoint(s))]) throw Error('Rampe')
+      if(s.eastGate&&(!buildingIssue(s,footprint('store',14,-4,0))||!buildingIssue(s,footprint('buffer',12,-3,0)))) throw Error('Zufahrt')
+      s.purchase.dock=7
+      if(receivingPosition(s).x!==7.9||receivingGoal(s)[0]!==7) throw Error('Eigene Rampe')
+      return Math.sign(incoming.y-y)
+    })
+  `)
+  assert.deepEqual([...results],[1,-1,1])
+})
+
+test('gate surfaces, markings and the last player-built road tile stop at the pavement',()=>{
+  const ends=model(`
+    const limits=[]
+    tile=(x,y,z,w,d)=>limits.push([x+w,y+d])
+    for(const i of [0,1,2]) {
+      const s=startShift()
+      arrangeWorkshop(s,i)
+      receivingApron(s)
+      receivingApron(s,true)
+      paintPaving(s,footprint('road',7,14,1))
+      paintPaving(s,footprint('road',15,11,0))
+    }
+    ;[Math.max(...limits.map(p=>p[0])),Math.max(...limits.map(p=>p[1]))]
+  `,['sprites/site','workshop'])
+  assert.deepEqual([...ends],[15.35,14.35])
 })

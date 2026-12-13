@@ -225,7 +225,9 @@ function reviewRemodel(plan) {
   }
   const m=mapOf(d),field=flow(m,cell(...home))
   const clear=pos=>m.costs[cell(...pos)]&&field[cell(...pos)]<65535
-  const reserved=new Set([home,[3,5],[1,9],[9,9],officeExit(d)].map(p=>cell(...p)))
+  const aisles=[home,[3,5],stockPoint(d),[9,9],officeExit(d)]
+  if(d.eastGate) aisles.push(stationPoint(d,8))
+  const reserved=new Set(aisles.map(p=>cell(...p)))
   const access=[]
   for(const [i,p] of d.presses.entries()) {
     const preferred=p.access||stations[i]
@@ -251,7 +253,7 @@ function reviewRemodel(plan) {
     if(!a||i!==3&&!drop) return fail('Zugang fehlt',o)
     furnitureAccess[i]={access:a,drop}
   }
-  for(const [x,y] of [home,[3,5],[1,9],[9,9],officeExit(d)]) {
+  for(const [x,y] of aisles) {
     if(!clear([x,y])) return fail('Transportweg zum Packtisch blockiert.',{x,y})
   }
   for(const l of d.lines) {
@@ -412,8 +414,10 @@ function assignWorkplaces(s,q) {
 // Fixture numbers refer to the permanent positions in originalFurniture, not their coordinates.
 const foundingLayouts=[
   {name:'Reihenbau'},
-  {name:'Eckbüro',machine:[2,6],fixtures:[[0,9,0],[1,6,4],[2,9,5],[3,6,1]]},
-  {name:'Winkelbau',fixtures:[[0,9,3],[1,6,4,1],[2,6,7],[4,9,8]]}
+  {name:'Osttor',eastGate:true,machines:[[8,1,8,3],[10,1,10,3]],
+    fixtures:[[0,1,-2],[1,8,4],[2,9,5],[3,6,7]]},
+  {name:'Winkelbau',corner:true,machines:[[1,3,3,4],[2,6,4,6]],
+    fixtures:[[0,9,-4],[1,6,4,1],[2,6,7],[3,10,5],[4,2,8]]}
 ]
 function arrangeWorkshop(s,index) {
   // The plots under the original building cannot be sold separately.
@@ -423,11 +427,17 @@ function arrangeWorkshop(s,index) {
   s.revision++
   const layout=foundingLayouts[index]
   if(!layout?.fixtures) return
+  if(layout.eastGate) {
+    s.eastGate=true
+    s.felled=[cell(13,-1)]
+
+    // Feed the first tool directly from the east stockroom, then work towards the aisle.
+    for(const [i,o] of s.objects.entries()) Object.assign(o,{x:10-2*i,y:-3})
+  }
   const plan=newRemodel(s)
   const d=plan.draft
-  if(layout.machine) {
-    const [x,y]=layout.machine
-    Object.assign(d.presses[1],{x,y,access:[x+2,y]})
+  for(const [i,[x,y,a,b]] of layout.machines.entries()) {
+    Object.assign(d.presses[i],{x,y,access:[a,b]})
   }
   for(const [i,x,y,rot=0] of layout.fixtures) {
     d.fittings[i]=shiftPart(d.fittings[i],x,y,rot)

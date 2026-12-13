@@ -42,7 +42,9 @@ function mapOf(s) {
   if(motorCourt) block(13,0,2,3)
   if(s.incident?.kind==='Wasserschaden') block(4,7,1,2)
   block(2,10,2,4)
-  block(-2,6,2,4)
+  if(s.eastGate) {
+    for(const y of eastStorageRows) block(12,y,1,1)
+  } else block(-2,6,2,4)
   block(-5,6,1,4)
   for(const k of [...originalTrunks,...(s.trunks||[])]) if(!s.felled?.includes(k)) costs[k]=0
   for(const o of s.objects) {
@@ -93,8 +95,14 @@ function nearGoal(m,pos) {
 }
 
 const stations=[[3,4],[3,7],[4,5],[8,6],[10,6],[3,5],[9,6],[5,11],[-3,8]]
+function stationPoint(s,i) {
+  if(i===8&&s.eastGate) return [12,-2]
+  if(i===3||i===4) return s.fittings[i-2].access||stations[i]
+  if(i===6) return s.fittings[2].drop||stations[i]
+  return s.presses[i]?.access||stations[i]
+}
 function stationPoints(s) {
-  return stations.map((p,i)=>s.presses[i]?.access||(i===3||i===4?s.fittings[i-2].access:i===6?s.fittings[2].drop:null)||p)
+  return stations.map((_,i)=>stationPoint(s,i))
 }
 function evacuation(s) {
   return s.incident?.kind==='Feuer'||s.strike>0
@@ -220,7 +228,7 @@ function advanceDepartures(s,m,dt) {
 
 function initAgent(s,w,m) {
   const exit=w.post===2?[Math.round(s.cart.x),Math.round(s.cart.y)]:w.post===7?[6,11]:null
-  const [x,y]=w.entryAt?shiftGate(m,w):exit||s.presses[w.post]?.access||stations[w.post]||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
+  const [x,y]=w.entryAt?shiftGate(m,w):exit||stationPoint(s,w.post)||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
   w.agent={x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
   setTask(s,w,m)
 }

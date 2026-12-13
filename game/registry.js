@@ -24,13 +24,29 @@ function showFirstOrder() {
 }
 
 // Draw the actual machines, packing tables, stock and office without touching the live shift.
-function layoutPreview(canvas,s) {
+function layoutPreview(canvas,s,layout) {
   const prior=ctx
   try {
     setup(canvas.getContext('2d'))
-    const back=hallBack(s)
-    ctx.translate(214,108)
-    ctx.scale(.47,.47)
+    const back=hallBack(s),east=s.eastGate
+
+    // Show the approach street. The corner view also includes the outgoing freight road.
+    const corner=layout.corner
+    ctx.translate(east?177:corner?334:357,corner?94:126)
+    const scale=corner?.31:.35
+    ctx.scale(scale,scale)
+    if(!east) {
+      tile(-6,15,0,corner?25:16,3,'#737785','#4d5966',3)
+      for(let i=-6;i<(corner?16:10);i+=2) tile(i,16.42,.01,1.1,.16,'#fff6bd',null)
+    }
+    if(east||corner) {
+      const start=east?-13:-5,end=east?5:15
+      tile(16,start,0,3,end-start,'#737785','#4d5966',3)
+      for(let i=start;i<end;i+=2) tile(17.42,i,.01,.16,1.1,'#fff6bd',null)
+    }
+    receivingApron(s,true)
+    const [x,y]=receivingBay(null,s)
+    if(!east) deliveryTruck(x,y,year(s))
     for(let x=0;x<13;x++) for(let y=back;y<10;y++) {
       tile(x,y,0,1,1,(x+y)%2?'#f8e9ca':'#f1dfbf','#b6a384',1.8)
     }
@@ -45,6 +61,8 @@ function layoutPreview(canvas,s) {
       else if(o.type) industryStation(o)
       else drawPress(o,0,false,s.product)
     }
+    if(east) deliveryTruck(x,y,year(s))
+    if(corner) freightTruck(...shippingBay(s).slice(0,2),285,year(s),{id:s.product,n:0})
   } finally {
     ctx=prior
   }
@@ -56,12 +74,12 @@ function showLayouts(product) {
   const row=$('#hallLayouts')
   row.innerHTML=foundingLayouts.map(({name},i)=>
     '<label><input type="radio" name="hallPlan" value="'+i+'"'+(i===selected?' checked':'')+'>'+
-    '<canvas aria-hidden="true" width="600" height="392"></canvas><span>'+tr(name)+'</span></label>').join('')
+    '<canvas aria-hidden="true" width="660" height="408"></canvas><span>'+tr(name)+'</span></label>').join('')
   const initial=startShift(null,product)
   row.querySelectorAll('canvas').forEach((canvas,i)=>{
     const preview=structuredClone(initial)
     arrangeWorkshop(preview,i)
-    layoutPreview(canvas,preview)
+    layoutPreview(canvas,preview,foundingLayouts[i])
   })
 }
 
