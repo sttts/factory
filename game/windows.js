@@ -287,8 +287,15 @@ function productPanel(s) {
 }
 function labPanel(s) { return labLinks(s)+techTree(s) }
 
-function personnelFace(w) {
-  return '<img class="mug" src="'+portrait(w.look,w.serial)+'" alt="">'
+function personnelFace(w,s,mood) {
+  const appearance=s&&workerAppearance(s,w,workerAir(s,w),mood)
+  return '<img class="mug" src="'+portrait(w.look,w.serial,appearance)+'" alt="">'
+}
+
+function confirmDismissal(s,w,confirm,cancel) {
+  return '<div class="dismiss">'+paragraph(w.name+' wirklich entlassen? Der Arbeitsplatz muss neu besetzt werden.')+
+    row('Kündigungsfrist · '+noticeMonths+' Monate',dateAt(s.month+noticeMonths))+
+    group(button('Ja, kündigen',confirm,!canGiveNotice(s,w)),button('Abbrechen',cancel))+'</div>'
 }
 
 // The press reports the original price, duration and buyer. Only the linked lab shows today's offer.
@@ -416,21 +423,21 @@ function staffPanel(s) {
     '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
     choices(['Eintritt','Name','Können','Wartezeit'],staffSort,'staffSort')+
     pager+
-    (list.slice(first,first+10).map(({w,i})=>row(personnelFace(w)+'<b>'+w.name+'</b><br><small>'+w.job+' · '+traits[w.trait]+' · '+w.ability+'/5'+
+    (list.slice(first,first+10).map(({w,i})=>row(personnelFace(w,s)+'<b>'+w.name+'</b>'+(w.notice?'<br><b class="notice-date">'+noticeLabel(w)+'</b>':'')+'<br><small>'+w.job+' · '+traits[w.trait]+' · '+w.ability+'/5'+
       (staffSort==='Wartezeit'?' · '+Math.floor((w.agent?.totalWait||0)*secondsPerDay)+' s':'')+'</small>',button('Akte','worker:'+i))).join('')||paragraph('In dieser Abteilung arbeitet noch niemand.'))
 }
 function bargainingPanel(s) {
   if(!s.union) return ''
   const w=spokesperson(s)
   const pact=activePact(s)
-  if(pact) return speech(personnelFace(w),w.name+' · Tarifvertrag','Abgemacht. Bis '+dateAt(pact.until-1)+' gilt ein Mindestlohn von '+pact.wage.toLocaleString('de-DE')+' %'+(pact.meal?' und ein warmes Mittagessen.':'.'))
-  if(s.delayUntil>s.month) return speech(personnelFace(w),w.name+' · Gewerkschaft','Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')
+  if(pact) return speech(personnelFace(w,s),w.name+' · Tarifvertrag','Abgemacht. Bis '+dateAt(pact.until-1)+' gilt ein Mindestlohn von '+pact.wage.toLocaleString('de-DE')+' %'+(pact.meal?' und ein warmes Mittagessen.':'.'))
+  if(s.delayUntil>s.month) return speech(personnelFace(w,s),w.name+' · Gewerkschaft','Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')
   const action=meal=>{
     const a=wageProposal(s,meal)
     return button((meal?'4 % mehr + Mittagessen · '+mark(a.cost)+' einmalig':'8 % mehr Lohn')+' · '+mark(a.monthly)+'/Monat','pact:'+(meal?'meal':'raise'),meal&&a.cost>s.money)
   }
   const quote=unionReply(s,w)||(s.hours>8?s.hours+' Stunden am Stück schafft hier nur die Stechuhr.':'Die Dosen werden voller. Wann sind unsere Lohntüten dran?')
-  return speech(personnelFace(w),w.name+' · '+(s.strike?'Streik!':'Gewerkschaft'),quote)+
+  return speech(personnelFace(w,s),w.name+' · '+(s.strike?'Streik!':'Gewerkschaft'),quote)+
     paragraph('Sechs Monate Lohnbindung und Arbeitsfrieden. Mit Essen steigt die Stimmung stärker.')+
     group(action(false),action(true),s.delayUntil===undefined?button('Einen Monat vertagen · −8 Stimmung, dann Streik','pact:delay'):'')
 }
@@ -476,8 +483,9 @@ function mailPanel(s) {
 function workerPanel(s) {
   const w=s.workers.find(a=>a.serial===personSerial)
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
-  return '<div class="letter dossier">'+personnelFace(w)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
+  return '<div class="letter dossier">'+personnelFace(w,s)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
     paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+applicationRecord(w)+'</div>'+
+    (w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
@@ -485,11 +493,10 @@ function workerPanel(s) {
       w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(w.sick?'Krankgeschrieben':w.training?'Im Lehrgang':w.onDuty===false?'Schichtfrei':w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':''))+
     group(button('In der Halle zeigen','focusWorker',w.onDuty===false),chatButton(s,w),link('Verkehr','overlays'))+
     row('Arbeitsplatz',w.job)+choices(jobs,department(w),'assign')+
-    button('Lehrgang · 1 Monat · 16 M','training',w.ability>=5||w.training||s.money<16)+
+    button('Lehrgang · 1 Monat · 16 M','training',!canTrain(s,w))+
     workerSafety(s,w)+
-    (fireSerial===w.serial?'<div class="dismiss">'+paragraph(w.name+' wirklich entlassen? Der Arbeitsplatz muss neu besetzt werden.')+
-      group(button('Ja, entlassen','dismiss:'+w.serial,s.workers.length<=1),button('Abbrechen','cancelDismiss'))+'</div>':
-      button('Kündigung prüfen','fire',s.workers.length<=1))
+    (w.notice?'':fireSerial===w.serial?confirmDismissal(s,w,'dismiss:'+w.serial,'cancelDismiss'):
+      button('Kündigung prüfen','fire',!canGiveNotice(s,w)))
 }
 
 // Show the workers' dedication with the same portrait as the one standing outside.

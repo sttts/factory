@@ -207,6 +207,144 @@ def check(engine):
         assert js("decisionDesk.open&&!briefingFocus&&!decisionDesk.classList.contains('show-site')")
         click('thanks')
         assert not errors, errors[:2]
+        # Use the same employee, mood and wage rules as the shop floor for each personal request.
+        def request(kind, mood):
+            js("""([kind,mood])=>{
+                const s=state=startShift(state.identity)
+                s.talks=false
+                if(kind==='raise') s.wage=75
+                if(kind==='mentor') employee(s,1).ability=1
+                if(kind==='relief') {
+                    s.workers.splice(4,1)
+                    s.applicants=[]
+                }
+                tick(s,step/secondsPerDay)
+                s.mood=mood
+                const t=staffDemand(s)
+                if(t?.kind!==kind) throw Error('Wrong request '+t?.key)
+                s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:t.key,phase:'knock',start:s.time,serial:t.speaker}}
+                window.speaker=briefingWorker(s,s.briefings.current)
+                window.balance=s.money
+                updateUI(true)
+            }""", [kind, mood])
+            assert js("""()=>{
+                const meter=document.querySelector('#win-briefing [role=meter]')
+                const mood=workerMood(state,speaker)
+                return Number(meter.getAttribute('aria-valuenow'))===mood&&meter.firstElementChild.style.width===mood+'%'
+            }""")
+            assert js("""()=>{
+                const win=document.getElementById('win-briefing')
+                for(const code of Object.keys(languageNames)) {
+                    setLanguage(code)
+                    win.lastText=null
+                    refreshPanel(win)
+                    const gauge=win.querySelector('.briefing-mood')
+                    if(gauge.offsetHeight>23||gauge.scrollWidth>gauge.clientWidth+1) throw Error('Meter wraps '+code)
+                    if(code==='de') continue
+                    const messages=[...briefingLines.raise,...briefingLines.mentor,...briefingLines.relief,
+                        ...Object.values(demandReplies),'Kündigung','Eigenkündigung','Kündigungsfrist','Grundlohn erhöhen',
+                        'Forderung ablehnen','Ja, kündigen',briefingHelp.raise,briefingHelp.decline]
+                    for(const line of messages) if(tr(line)===line) throw Error(code+' · '+line)
+                }
+                setLanguage('de')
+                win.lastText=null
+                refreshPanel(win)
+                return true
+            }""")
+            if kind == 'raise':
+                visible_site()
+                capture('angry')
+            click('admit')
+            page.wait_for_function('!admissions.has(state.briefings.current)')
+            assert js("""Array.from(document.querySelectorAll('#win-briefing [data-action^="briefing:"]')).every(b=>buttonHelp(b))""")
+
+        page.set_viewport_size({'width': 1366, 'height': 768})
+        request('raise', 35)
+        visible_site()
+        assert js("briefingFocus.site.office&&moodExpression(workerMood(state,speaker))===3")
+        assert 'Grundlohn erhöhen' in office.inner_text()
+        # Compare actual pixels, including a new employee in each era, against the floor renderer at the same pose.
+        assert js("""()=>{
+            const s=startShift(),old=ctx
+            const canvas=document.createElement('canvas')
+            canvas.width=146
+            canvas.height=160
+            s.time=.4/secondsPerDay
+            try {
+                for(const w of [s.workers[0],candidate(s)]) {
+                    const pictures=new Set()
+                    for(const month of [0,300,480,720]) for(const mood of [90,50,35,15]) {
+                        s.month=month
+                        s.mood=mood
+                        w.joined=month
+                        const src=portrait(w.look,w.serial,workerAppearance(s,w))
+                        pictures.add(src)
+                        setup(canvas.getContext('2d'))
+                        ctx.resetTransform()
+                        ctx.clearRect(0,0,146,160)
+                        ctx.translate(74,320)
+                        ctx.scale(4.5,4.5)
+                        crewSprite(s,w,0,0,w.look%2===0?-1:1,'idle',{showMood:false})
+                        if(canvas.toDataURL()!==src) throw Error('Portrait mismatch '+[w.name,month,mood])
+                    }
+                    if(pictures.size!==16) throw Error('Stale portrait '+pictures.size)
+                }
+                return true
+            } finally {setup(old)}
+        }""")
+        capture('pay')
+        assert office.locator('[data-action^="briefing:raise"]').count() == 3
+        click('raise2')
+        assert js("speaker.wage===3&&state.money===balance&&!decisionDesk.open")
+
+        page.set_viewport_size({'width': 375, 'height': 667})
+        request('mentor', 48)
+        visible_site()
+        assert js("briefingFocus.site.machine===state.presses[1]")
+        capture('coach')
+        click('coach')
+        assert js("employee(state,1).training===1&&state.money===balance-16&&!briefingFocus")
+        request('relief', 70)
+        visible_site()
+        assert js("briefingFocus.site.machine===state.fittings[2]")
+        capture('help')
+        click('advert')
+        assert js("state.jobAds.includes('Verpackung')&&!decisionDesk.open")
+
+        # The review button is reversible. Only the identified visitor may be dismissed.
+        request('mentor', 43)
+        click('fire')
+        assert js('state.workers.includes(speaker)') and js('speaker.name') in office.inner_text()
+        capture('review')
+        click('cancel')
+        assert js('state.workers.includes(speaker)') and 'Lehrgang' in office.inner_text()
+        click('fire')
+        assert '3 Monate' in office.inner_text()
+        click('terminate')
+        assert js("""!decisionDesk.open&&!briefingFocus&&state.briefings.current.phase==='return'&&state.workers.length===9&&
+            deserialize(serialize(state)).workers.find(w=>w.serial===speaker.serial).notice.until===state.month+3""")
+        assert js("inbox(state).notes.get('notice:'+speaker.serial).text.includes(speaker.name)")
+        js("""()=>{
+            for(let i=0;i<190;i++) {tick(state,step/secondsPerDay); advanceBriefings(state)}
+            personIndex=6
+            updateUI(true)
+        }""")
+        capture('letter')
+        page.locator('#notifications .notice[data-panel=worker]').click()
+        dossier = page.locator('#win-worker')
+        assert js('personSerial===speaker.serial')
+        assert 'Kündigung' in dossier.inner_text() and not dossier.locator('[data-action="fire"]').count()
+        capture('notice')
+        assert js("""()=>{
+            monthEnd(state)
+            monthEnd(state)
+            if(!state.workers.includes(speaker)) return false
+            monthEnd(state)
+            updateUI(true)
+            return !state.workers.includes(speaker)&&inbox(state).notes.get('notice:'+speaker.serial).text.includes('verlässt')
+        }""")
+        assert 'Akte geschlossen' in dossier.inner_text()
+        assert not errors, errors[:2]
         print(engine.name, 'office visits OK', flush=True)
 
 

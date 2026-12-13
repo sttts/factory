@@ -7,7 +7,7 @@ const nextNotice=document.getElementById('nextNotice')
 const noticeLifetime={info:30000,success:45000,warning:60000,critical:60000}
 const noticeRank={critical:3,warning:2,success:1,info:1}
 const noticeCaptions={
-  safety:'Arbeitsschutz',guide:'Hilfe',archive:'Chronik',account:'Kasse',cash:'Kasse',bank:'Bank',hire:'Bewerbungen',market:'Einkauf',
+  worker:'Akte',safety:'Arbeitsschutz',guide:'Hilfe',archive:'Chronik',account:'Kasse',cash:'Kasse',bank:'Bank',hire:'Bewerbungen',market:'Einkauf',
   management:'Werksbericht',region:'Werke',land:'Bauland',overlays:'Ansichten',order:'Auftrag',shift:'Belegschaft',press0:'Wartung',
   press1:'Wartung',tax:'Steuern',water:'Hafen & Umwelt',audit:'Prüfbericht',fleet:'Fuhrpark',rail:'Gleisanschluss'
 }
@@ -161,6 +161,9 @@ notificationShelf.addEventListener('click',e=>{
   if(!button) return
   const item=button.closest('.memo')?.item
   const panel=button.dataset.panel
+  if(panel==='worker'&&String(item?.key).startsWith('notice:')) {
+    personIndex=state.workers.findIndex(w=>w.serial===Number(item.key.slice(7)))
+  }
   if(panel==='land'&&state.network.auction) selectedLot=state.network.auction.id
   if(panel==='market') marketIndex=state.product
   if(panel==='management') deskRole='report'
