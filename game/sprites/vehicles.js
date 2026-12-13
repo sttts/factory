@@ -90,6 +90,33 @@ function turningTruck(t,frame) {
   ctx.drawImage(img,x*sx,(t.returning?y+stride:y)*sy,w*sx,h*sy,-width/2,9-top,width,top+bottom-9)
 }
 
+// The deck and the crate tops sit at different heights in each painted view.
+const fleetBerths=[
+  {front:[[-32,-61]],rear:[[22,-34]],side:[[36,-31]],tail:[[0,-20]]},
+  {front:[[-44,-78],[-12,-60]],rear:[[6,-45],[40,-26]],side:[[22,-42],[64,-42]],tail:[[0,-42],[0,-17]]}
+]
+function fleetCargo(t,frame) {
+  if(t.returning||!t.qty) return
+  const sheet=fleetSheets[t.type]
+  const angle=frame===sheet.side?'side':frame===sheet.tail?'tail':frame===sheet.rear?'rear':'front'
+  const points=fleetBerths[t.type][angle]
+  const fraction=t.qty/vehicles[t.type].lot
+  const n=Math.ceil(points.length*fraction)
+  for(const [x,y] of points.slice(0,n)) local(x,y,()=>{
+    if(fraction===1) {
+      // A stencilled contents badge stays inside the strapped crate.
+      ctx.translate(0,-(t.type?20:16))
+      rect(-12,-14,24,19,'#fff2c2','#743b23',1.25,2)
+      ctx.scale(.38,.38)
+    } else {
+      const k=.58+fraction*.24
+      ctx.scale(k,k)
+      oval(0,0,20,9,'#301c146b',null)
+    }
+    materialLot(t.material)
+  })
+}
+
 function worksTruck(t,pose,frame) {
   const sheet=fleetSheets[t.type],img=assets[sheet.name]
   if(!img.naturalWidth) return
@@ -102,15 +129,22 @@ function worksTruck(t,pose,frame) {
     rect(-length/2,-25,length,52,'#17202e42',null,0,13)
     rect(-length/2+6,-21,length-12,44,'#14152944',null,0,11)
   })
-  if(pose.turn) return turningTruck(t,frame)
+  const empty=t.returning||t.qty<vehicles[t.type].lot
+  if(pose.turn) {
+    turningTruck(empty?{...t,returning:true}:t,frame)
+    return fleetCargo(t,frame)
+  }
   const scale=sheet.span/sheet.width
+  ctx.save()
   alignVehicle(frame,scale,.49)
   for(const [x,y] of frame.axles) oval(x,y+frame.radius,frame.radius*.55,9,'#17162379',null)
 
   // Swapping the entire body keeps the straps and load behind the cab and the side panels.
   const w=img.naturalWidth/2,h=img.naturalHeight/2
-  ctx.drawImage(img,frame===sheet.rear?w:0,t.returning?h:0,w,h,0,0,sheet.width,sheet.height)
+  ctx.drawImage(img,frame===sheet.rear?w:0,empty?h:0,w,h,0,0,sheet.width,sheet.height)
   hubBolts(frame,(pose.vx||pose.vy)*t.offset*unit/(frame.radius*scale))
+  ctx.restore()
+  fleetCargo(t,frame)
 }
 
 // The earliest hauliers and cars use individual sprites in their original pixel coordinates.
@@ -127,12 +161,59 @@ const carrierFrames=[
 ]
 const carrierRows=[[[0,0],[768,0]],[[0,529],[410,529],[475,471],[768,471]],[[0,1024],[768,1024]]]
 
-function freightTruck(x,y,width,period) {
+// Roll back the tarpaulin on the visible side, leaving the full painted cab and undercarriage.
+function cargoBay(period,load) {
+  const [u,v,w,h]=period<1980?[8,-74,104,40]:period<2015?[3,-94,124,50]:[7,-97,114,63]
+  const canvas=period<2015
+  local(u,v,()=>face(0,0,0,-1,()=>{
+    rect(0,0,w,h,gradient(0,0,0,h,'#231d24','#58392c','#a66436'),ink,2.4,2)
+    for(let i=8;i<w;i+=12) line([i,0,i,h],'#b68b564f',1.1)
+    line([1,h-2,w-1,h-2],'#ffda88',2.4)
+    if(load.n) {
+      const colors=packingInk(load.id)
+      const perCase=Math.max(4,Math.ceil(load.total/9))
+      const cases=Math.ceil(load.n/perCase)
+      const rows=Math.min(3,Math.ceil(cases/3))
+      const columns=Math.min(3,cases)
+      const a=(w-8)/3,b=(h-6)/3
+      for(let j=0;j<rows;j++) for(let i=0;i<columns;i++) {
+        if(j*3+i>=cases) continue
+        const x=4+i*a,y=h-2-(j+1)*b
+        rect(x,y,a-1,b,colors[1],ink,1.1,.8)
+        line([x+1,y+1,x+a-2,y+1],colors[0],1.3)
+        for(const z of [.13,.82]) rect(x+z*a,y,2,b,'#ffdea2',null)
+        local(x+a*.5,y+b*.5,()=>{
+          if(load.id===2) rosette(b*.42)
+          else {
+            rect(-7,-3.5,14,7,'#fff3cd',null)
+            ctx.textAlign='center'
+            ctx.font='bold 7px monospace'
+            ctx.fillStyle=ink
+            ctx.fillText('F'+String(load.id+1).padStart(2,'0'),0,2.5)
+          }
+        })
+      }
+      if(load.last) {
+        rect(w-17,h-12,16,10,'#fff5cf',ink,.8)
+        for(let i=0;i<4;i++) rect(w-17+i*4,h-12+5*(i%2),4,5,ink,null)
+      }
+    }
+    rect(-2,-3,w+4,7,gradient(0,-3,0,4,...(canvas?wood:steel)),ink,1.3,3)
+    for(let i=7;i<w;i+=29) rect(i,-4,4,9,canvas?'#793a26':'#567281',ink,.85,1)
+    for(const x of [0,w-2]) line([x,4,x,h-1],canvas?'#dca762':'#acc5c9',2)
+  }))
+}
+
+function freightTruck(x,y,width,period,load) {
   at(x,y,0,()=>{
-    if(period>=1980) return modernTruck(false,period,width)
-    if(!assets.laster.naturalWidth) return
-    alignVehicle(classicVan,width/1531,.79)
-    ctx.drawImage(assets.laster,0,0,1531,1027)
+    local(0,0,()=>{
+      if(period>=1980) return modernTruck(false,period,width)
+      if(!assets.laster.naturalWidth) return
+      alignVehicle(classicVan,width/1531,.79)
+      ctx.drawImage(assets.laster,0,0,1531,1027)
+    })
+    ctx.scale(width/290,width/290)
+    cargoBay(period,load)
   })
 }
 
@@ -152,7 +233,7 @@ function forklift(s) {
 
   // The forks point down the negative X axis, away from the viewer even when reversing.
   for(const v of [-.28,.13]) block(x-1.81,y+v,z,.87,.1,.07,darkSteel)
-  pallet(x-1.78,y-.41,z+.07,s.lift.load,s.product,motionTime(s))
+  pallet(x-1.78,y-.41,z+.07,s.lift.load,s.product,isFinalPallet(s,s.lift.load))
   block(x-1.01,y-.36,z,.07,.75,.49,steel)
   for(const v of [-.38,.29]) block(x-.94,y+v,.12,.087,.1,1.94,darkSteel)
   pipe([...iso(x-.91,y,.23),...iso(x-.91,y,1.89)],2)

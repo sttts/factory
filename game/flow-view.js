@@ -51,12 +51,17 @@ function rackSprite(s,o) {
     block(x,y,z,1,1,.08,band)
     for(let j=0;j<4&&i*4+j<n;j++) {
       const a=x+.11+j%2*.41,b=y+.1+Math.floor(j/2)*.41
-      if(['feed','cart','pack'].includes(queue?.id||o.station)) {
-        for(let l=0;l<3;l++) tin(a+.17,b+.17,z+.14+l*.066,false,8)
-      } else {
-        block(a,b,z+.08,.34,.34,.3,wood,ink,1)
-        block(a+.13,b,z+.08,.075,.34,.31,steel,ink,.6)
-      }
+      const id=queue?.id||o.station
+      at(a+.17,b+.17,z+.09,()=>{
+        ctx.scale(.44,.44)
+        if(id==='feed') materialLot(s.product)
+        else if(id==='lift') printedCarton(s.product,1)
+        else if(id?.startsWith('part-')) partBundle(id.slice(5),1)
+        else {
+          const line=id?.startsWith('line-')&&s.lines.find(l=>l.id===+id.slice(5))
+          blankPair(line?line.product:s.product,0,0,0,14)
+        }
+      })
     }
   }
   block(x,y,1.48,1,1,.06,steel)

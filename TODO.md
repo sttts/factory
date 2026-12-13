@@ -158,9 +158,9 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 5.1 Waren und Baustellen
 
-- [ ] Rohstoffe, Zwischenprodukte und Fertigwaren auf Wagen, Förderbändern, Paletten und Lkw mit wiedererkennbaren Silhouetten darstellen. Eine Übergabe zeigt dieselbe Ware auf beiden Seiten.
-- [ ] Für jede Produktfamilie passende Verpackungen, Beschriftungen und Farben entwerfen. Bei Schmuckdosen sollen lackierte Deckel und bedruckte Kartons schon beim Herauszoomen von einfachen Blechdosen zu unterscheiden sein.
-- [ ] Fahrzeugbeladung und Stapelhöhe an die tatsächliche Ladung koppeln. Leere Rückfahrten, Teillieferungen und die letzte Palette eines Auftrags sichtbar unterscheiden.
+- [x] Rohstoffe, Zwischenprodukte und Fertigwaren auf Wagen, Förderbändern, Paletten und Lkw mit wiedererkennbaren Silhouetten darstellen. Eine Übergabe zeigt dieselbe Ware auf beiden Seiten.
+- [x] Für jede Produktfamilie passende Verpackungen, Beschriftungen und Farben entwerfen. Bei Schmuckdosen sollen lackierte Deckel und bedruckte Kartons schon beim Herauszoomen von einfachen Blechdosen zu unterscheiden sein.
+- [x] Fahrzeugbeladung und Stapelhöhe an die tatsächliche Ladung koppeln. Leere Rückfahrten, Teillieferungen und die letzte Palette eines Auftrags sichtbar unterscheiden.
 - [ ] Bei Baustellen die vorhandene Montage durch sichtbare Anlieferungen ergänzen. Sockel, Antrieb und Gehäuse einer Presse kommen auf Paletten an, werden abgeladen und in derselben Reihenfolge eingebaut.
 - [ ] Werkzeuge, Funken, Staub und Gerüste an den jeweiligen Arbeitsschritt binden. Monteure stehen auf freien Flächen und verschwinden bei der Übergabe. Nach dem Laden setzt die Szene in der richtigen Phase fort.
 

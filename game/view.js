@@ -189,7 +189,7 @@ function paintWorker(s,w,index,x,y) {
   const variant=w.serial<9?0:1+w.serial%6
   const modern=year(s)>=1985
   const stride=a.distance*(5.2+w.serial%5*.19)
-  const cargo=evacuation(s)?null:a.cargo
+  const cargo=evacuation(s)?null:carriedLot(s,w)
   const back=task==='walk'&&a.dx+a.dy<0
   const air=workerAir(s,w)
   const load=cargo==='trolley'&&s.partLoads?.find(b=>b.worker===w.serial)
@@ -397,7 +397,8 @@ function drawYard(s,enqueue,sky,fire) {
       shade(x-1.6,y-.78,3.8,1.66)
       at(x,y,0,()=>{
         ctx.scale(-1,1)
-        freightTruck(0,0,239,year(s))
+        const fraction=Math.min(1,Math.max(0,(pickup.elapsed-3)/3))
+        freightTruck(0,0,239,year(s),{id:pickup.product,total:pickup.qty,n:Math.floor(pickup.qty*fraction),last:fraction===1})
       })
       hitBox('order',x,y,-1,185,136,'Linie '+pickup.line,pickup.qty+' Stück · '+pickup.customer)
     })
@@ -407,8 +408,10 @@ function drawYard(s,enqueue,sky,fire) {
   enqueue(truckX+truckY,()=>{
     shade(truckX-.94,truckY-1.6,1.7,3.65)
     const bounce=s.lift.load&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
-    local(0,bounce,()=>freightTruck(truckX,truckY,290,year(s)))
-    hitBox('order',truckX,truckY,-1.3,210,177,'Lkw · '+(s.job?.name||'Versand'),s.delivered+' Stück verladen')
+    const cargo=departure<2.5?s.shipment||{id:s.product,n:s.delivered}:{id:s.product,n:s.job?s.delivered:0}
+    const load={...cargo,total:departure<2.5?cargo.n:s.job?.qty,last:departure<2.5}
+    local(0,bounce,()=>freightTruck(truckX,truckY,290,year(s),load))
+    hitBox('order',truckX,truckY,-1.3,210,177,'Lkw · '+(s.job?.name||'Versand'),load.n+' Stück verladen'+(load.n?' · '+products[load.id].name:''))
   })
   if(departure>=5&&!evacuation(s)) enqueue(truckX+truckY+1.6,()=>{
     person(8,truckX+1.15,truckY+.52,t,-1,'receive',0,0,0,1,year(s)>=1985)

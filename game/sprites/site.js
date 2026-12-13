@@ -332,24 +332,11 @@ function workshopDetails(s) {
 }
 
 // Pallets slide directly onto the raised fork tines at the end of their return journey.
-function pallet(x,y,z,n,id,t) {
+function pallet(x,y,z,n,id,last=false) {
   if(!n) return
   for(const a of [.015,.335,.655]) block(x,y+a,z-.07,.77,.1,.07,wood)
   block(x,y,z,.77,.77,.083,wood)
-  if(n>4||id>=3) {
-    crate(x+.025,y+.025,z+.087,.72)
-
-    // Keep the quantity on the half of the lid that remains visible past the lift mast.
-    tile(x+.105,y+.34,z+.737,.28,.31,'#fffada')
-    at(x+.245,y+.495,z+.742,()=>{
-      ctx.textAlign='center'
-      ctx.font='bold 9px sans-serif'
-      ctx.fillStyle=ink
-      ctx.fillText(n,0,3)
-    })
-  } else {
-    for(let i=0;i<n;i++) goods(id,x+.22+(i%2)*.38,y+.32,z+.102+Math.floor(i/2)*.2,t)
-  }
+  at(x+.385,y+.385,z+.087,()=>printedCarton(id,n,last))
 }
 
 function loadingCart(s) {
@@ -358,6 +345,7 @@ function loadingCart(s) {
   for(const u of [.1,.73]) wheel(x+u,y+.79,.105,5,0)
   block(x,y,.14,.82,.82,.09,gold)
   const n=s.atLift||0
-  pallet(x,y,.34,Math.min(n,12),s.product,motionTime(s))
+  pallet(x,y,.34,Math.min(n,12),s.product,isFinalPallet(s,Math.min(n,12)+s.lift.load)&&n<=12)
+  if(n>12) pallet(x+.88,y,.1,Math.min(n-12,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=24)
   hitBox('order',x+.37,y+.37,-.22,68,84,'Übergabe an den Stapler',n+' Stück bereit · '+(s.toLift||0)+' unterwegs')
 }

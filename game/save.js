@@ -136,6 +136,7 @@ function validateState(s,fail) {
       !s.workers.length||s.workers.length>2000||s.objects.length>800||s.lines.length>160) fail()
   if (!s.doors.every(n=>doors.includes(n))||!s.doors.includes(5)||!s.skills.every(product)) fail()
   if(!Array.isArray(s.orderQueue)) fail()
+  if(s.shipment!==undefined&&(!product(s.shipment?.id)||!Number.isSafeInteger(s.shipment.n)||s.shipment.n<1)) fail()
   for(const order of s.orderQueue) {
     if(!order||!s.skills.includes(order.product)||!Number.isSafeInteger(order.qty)||order.qty<1||
        !Number.isFinite(order.price)||order.price<0||!Number.isSafeInteger(order.due)||order.due<0||

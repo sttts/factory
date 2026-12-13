@@ -186,7 +186,11 @@ function equipment(s,i,o) {
         break
       case 'bench':
         drawTable(o)
-        if(l?.packed) goods(l.product,u,v,.88,motionTime(s))
+        if(l?.packed) {
+          if(l.packing>.68) goods(l.product,u,v,.88,motionTime(s))
+          else blankPair(l.product,u,v,.88,13)
+        }
+        if(l?.remaining&&l.done) at(u+.33,v,.88,()=>printedCarton(l.product,l.done))
         break
       case 'store':
         block(x,y,0,w,d,1,wood)
@@ -321,9 +325,16 @@ function departmentSprite(s,o) {
   const u=x+w/2,v=y+d/2
   if(type==='conveyor') {
     block(x,y,0,w,d,.38,darkSteel)
+    const moving=o===packingBelt(s)
     for(let i=0;i<8;i++) {
-      const along=((i+motionPhase(s.packing))%8)*.25
+      const along=((i+(moving?s.packing:0))%8)*.25
       block(x+(o.rot?.02:along),y+(o.rot?along:.02),.38,o.rot?.96:.17,o.rot?.17:.96,.12,steel)
+    }
+    if(moving) {
+      const along=.33+1.34*s.packing
+      const a=x+(o.rot?.5:along),b=y+(o.rot?along:.5)
+      if(s.packing>.68) goods(s.product,a,b,.56,motionTime(s))
+      else blankPair(s.product,a,b,.55,13)
     }
     return
   }

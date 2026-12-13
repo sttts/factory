@@ -212,6 +212,7 @@ function transport(s, dt) {
   const dx = c.next[0]-c.x, dy = c.next[1]-c.y
   const distance = Math.hypot(dx,dy), move = Math.min(distance,motionSeconds(dt)*1.94*s.travel)
   c.heading = Math.sign(dx-dy) || c.heading
+  c.away=dx+dy<0
   c.distance += move
   c.x += dx/distance*move
   c.y += dy/distance*move
@@ -248,8 +249,10 @@ function ship(s, dt) {
     const lifted=lift.load
     s.delivered += lifted
     lift.load = lift.progress = 0
-    if (s.delivered === s.job.qty) dispatch(s)
-    else if(s.delivered-lifted<s.job.qty/2&&s.delivered>=s.job.qty/2) {
+    if (s.delivered === s.job.qty) {
+      s.shipment={id:s.product,n:s.delivered}
+      dispatch(s)
+    } else if(s.delivered-lifted<s.job.qty/2&&s.delivered>=s.job.qty/2) {
       announce(s,s.delivered+' von '+s.job.qty+' '+products[s.product].name+' verladen.','info','order','shipment')
     }
   }
