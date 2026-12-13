@@ -208,7 +208,7 @@ function refreshMarketBoard(win,s) {
   if(input.value!==b.query) input.value=b.query
   tools.querySelector('select').value=b.sector
   const results=content.querySelector('.market-results')
-  results.innerHTML=text
+  updateDialogMarkup(results,text)
   styleDialogActions(results,'market')
   translateTree(results)
   if(focus) [...results.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})

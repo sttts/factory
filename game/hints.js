@@ -2,7 +2,9 @@
 
 // Progress belongs to one company. Existing factories start with contextual tips and can replay the tour.
 const coach=document.getElementById('coach')
-const hintLayout=new ResizeObserver(placeHint)
+
+// Moving a tip into a narrow window changes the height of the observed window itself.
+const hintLayout=new ResizeObserver(()=>requestAnimationFrame(placeHint))
 const tour=[
   ['#counter','Aufträge','Das erste Material ist bezahlt. Hier siehst du, wie viel schon verladen ist und wann du liefern musst.',0],
   ['.speeds','Zeitsteuerung','Mit Ⅱ hältst du die Schicht an. Zieh die Karte und tippe Menschen oder Maschinen an. Mit ▶ geht’s weiter.',2],

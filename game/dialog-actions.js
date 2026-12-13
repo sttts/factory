@@ -79,6 +79,42 @@ function primaryStep(content,kind) {
   return content.querySelector('.upgrade-route [data-action^="research:"]:enabled, .station-state button:enabled, .work-problem button:first-child')
 }
 
+// Replacing a button under a stationary mouse loses :hover for a frame. Keep active
+// controls and their ancestors connected while live values around them change.
+function updateDialogMarkup(root,html) {
+  const active=[...root.querySelectorAll('button:hover,button:focus,button[aria-describedby]')]
+  if(!active.length) {
+    root.innerHTML=html
+    return
+  }
+
+  // A different action needs its own control, even if it occupies the same slot.
+  function sync(parent,draft) {
+    const children=[...draft.childNodes]
+    while(parent.childNodes.length>children.length) parent.lastChild.remove()
+    for(const [i,next] of children.entries()) {
+      const current=parent.childNodes[i]
+      if(!current) parent.append(next)
+      else if(current.nodeName!==next.nodeName||!active.some(b=>current.contains(b))||
+              current.dataset.action!==next.dataset.action) {
+        current.replaceWith(next)
+      } else {
+        for(const name of current.getAttributeNames()) {
+          if(name!=='aria-describedby'&&!next.hasAttribute(name)) current.removeAttribute(name)
+        }
+        for(const {name,value} of next.attributes) current.setAttribute(name,value)
+
+        // Search results have their own refresh immediately after the surrounding panel.
+        if(!next.matches('.catalog-results:empty')) sync(current,next)
+      }
+    }
+  }
+
+  const template=document.createElement('template')
+  template.innerHTML=html
+  sync(root,template.content)
+}
+
 function styleDialogActions(content,kind) {
   if(kind==='shortcuts') drawShortcutIcons(content,state)
   const approvals=[]

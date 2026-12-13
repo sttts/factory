@@ -769,7 +769,7 @@ function refreshPanel(win) {
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
   const folds=[...content.querySelectorAll('details[open][data-fold]')].map(el=>el.dataset.fold)
-  content.innerHTML=text
+  updateDialogMarkup(content,text)
   styleDialogActions(content,win.dataset.kind)
   for(const el of content.querySelectorAll('details[data-fold]')) el.open=folds.includes(el.dataset.fold)
   if(win.id==='win-paper') win.querySelector('.title span').textContent=tr(content.querySelector('.folio b')?'Sonderausgabe':'Morgenausgabe')

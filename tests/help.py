@@ -41,6 +41,31 @@ def check(engine):
         found_company(page)
         js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
 
+        # Repeated quantity and stock changes must never drop the hover state, even for one frame.
+        js("openPanel('market')")
+        for overview, action in [(False, 'catalog:0'), (True, 'boardPick:0')]:
+            if overview:
+                js("openPanel('market','overview')")
+            target = page.locator(f'#win-market [data-action="{action}"]').first
+            target.hover()
+            bubble.wait_for()
+            target.evaluate("""(button,overview)=>{
+                const win=button.closest('.window')
+                const color=getComputedStyle(button).backgroundColor
+                for(let i=0;i<6;i++) {
+                    const previous=win.textContent
+                    if(overview) state.contracts[0].qty++
+                    else state.stock[0]++
+                    updateUI(true)
+                    if(win.textContent===previous) throw Error('Frozen market values')
+                    if(!button.isConnected||!button.matches(':hover')||getComputedStyle(button).backgroundColor!==color)
+                        throw Error('Hover lost on '+button.dataset.action)
+                    if(!helpBubble.isConnected||button.getAttribute('aria-describedby')!==helpBubble.id)
+                        throw Error('Interrupted button help')
+                }
+            }""", overview)
+        js("panels.replaceChildren();state=startShift(state.identity);updateUI(true)")
+
         # A vacant stamping machine leads to the right letter, even across a save and an open inbox.
         js("""() => {
             addBuilding(state,footprint('stamp',8,8,0))
