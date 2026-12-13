@@ -2,19 +2,19 @@
 
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const confirmations=new Set([
-  'imprint','managePlant:on','shares','dinner','advisor','hilde:promise','aid:pay',
+  'imprint','shares','copyLimits','managePlant:on','mandate:2','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch','civic:shelter'
 ])
-const refusals=new Set(['declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
+const refusals=new Set(['muteRoutine','managePlant:off','mandate:0','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
 const riskyActions=new Set([
   'reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','confide:recruit','civic:bribe',
   'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
   'wealthShow','wealthReturn',
-  'askApplicant','staffLetter','hilde','recall',
+  'routineDesk','askApplicant','staffLetter','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',
   'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
   'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause',

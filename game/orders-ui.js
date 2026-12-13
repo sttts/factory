@@ -211,8 +211,7 @@ function preparation(s,id) {
     row(raw,unitMark(offer(s,id))+' · '+vendors[s.vendor])+(paid?row('Unterwegs',paid+' Stück'):'')+
     row('Finanzbedarf · Schätzung',mark(cash))+
     (cash>s.money?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
-    (shortage?group(button('Einkauf','supplyFor:'+id),
-      !s.autoBuy?button('Einkaufsautomatik','autoBuy'):''):'')+
+    (shortage?group(button(s.autoBuy?'Einkauf':'Einkauf · Einkaufsautomatik','supplyFor:'+id)):'')+
     parts+press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
     (products[id].exhaust?row(names[0]+' · Abgase',needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen','planAir'): '✓ Abluft'):'')+
     (toolChains[id].length?'<hr><strong>Selbst herstellen · Freie Kapazität</strong>'+

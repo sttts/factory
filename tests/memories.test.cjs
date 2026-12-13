@@ -30,7 +30,7 @@ test('a bulk shipment crosses 1,000 once and keeps the model, company and actual
     ;[seen.join(),e.qty,e.total,e.modelKey===key,e.companyName,e.product,e.customer,s.totalSales,
       !old.achievements,shipmentItem(part)===departments.stamp[3],part.qty,!trial.achievements]
   `)
-  assert.deepEqual([...results],['thousand',72,1067,true,"O'Neil & Gold",9,'Versandhaus Eil & Weile',1075,true,true,9,true])
+  assert.deepEqual([...results],['lead,thousand',72,1067,true,"O'Neil & Gold",9,'Versandhaus Eil & Weile',1075,true,true,9,true])
 })
 
 test('the side gate marks the sold product, not the current main line or a subsidiary',()=>{

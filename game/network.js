@@ -309,7 +309,7 @@ function startWorkshop(s,p,site) {
   else p.stock[m]--
   if(cost) book(s,-cost,site.name+' · '+(local?'Material und Bearbeitung':'Bearbeitung'),'expense',plantPoint(p.id),p.id)
   p.net-=cost
-  directorResult(s,p,'kit',1,-cost)
+  if(!supervision(s,p.id,'production')) directorResult(s,p,'kit',1,-cost)
   p.started=true
   return true
 }
@@ -467,7 +467,7 @@ function operatePlant(s,p) {
   const charge=fee+(qty?costs:0)
   book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id),p.id)
   p.net-=charge
-  directorResult(s,p,'produce',qty,-charge)
+  if(!supervision(s,p.id,'production')) directorResult(s,p,'produce',qty,-charge)
   if(!p.director&&p.wholesale&&!supervision(s,p.id,'sales')&&p.stock[m]>site.lot) sellDepot(s,p.id,m,p.stock[m]-site.lot)
 }
 
@@ -729,7 +729,7 @@ function advanceNetwork(s,dt) {
     for(const r of n.routes) dispatchTrip(s,r.from,r.to,r.material,r.type)
     for(const p of plants) {
       const site=siteFor(p)
-      const reserve=p.director?settleDirector(s,p,site):0
+      const reserve=p.owned&&p.director?settleDirector(s,p,site):0
       if(p.owned&&site.product!==undefined) closeWorkshop(s,p,site,reserve)
       settleInvestment(s,p,p.output)
     }

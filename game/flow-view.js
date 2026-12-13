@@ -261,7 +261,7 @@ function productionPanel(s) {
     (reserve&&!problem.includes(reserve)?paragraph(reserve):'')+
     '<div class="flowStep"><small>Taktgeber wählen</small><small>Puffer davor</small><small>Auslastung</small></div>'+rows+
     group(button(s.paceStation?'Automatik':'✓ Automatik','pace:auto'),button(stage.name+' zeigen','focusStage:'+drum))+
-    '<hr><b>Auftragsfreigabe</b>'+group(...Object.entries(productionModes).map(([id,name])=>
+    routineOffer(s,'production')+'<hr><b>Auftragsfreigabe</b>'+group(...Object.entries(productionModes).map(([id,name])=>
       button((mode===id?'✓ ':'')+name,'productionMode:'+id,id==='jit'&&!jit)))+
     (mode==='push'?paragraph('Jede Station arbeitet, bis der nächste Platz voll ist. Im Engpasstakt bestimmt der Taktgeber, wann die Fertigung neues Material verbraucht.'):
       drum==='feed'?row('Rohlinge am Taktgeber',s.feeder.qty+' / '+feederTarget(s))+paragraph('Das Lager füllt den Vorrat nach Verbrauch wieder auf.'):

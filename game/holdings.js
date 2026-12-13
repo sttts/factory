@@ -102,6 +102,7 @@ function takeShares(s,p,points,amount) {
     hildeTakeover(s,p)
     p.owned=true
     p.bought=s.month
+    takeoverWork(s,p)
     p.net=p.produced=0
     p.opening=plantInventory(p)
     s.assetValue+=stakeValue(p,p.shares)-p.opening

@@ -119,8 +119,15 @@ function checkMagnate(s) {
 // An appointment is reversible. Keep the first action only if an actual transaction
 // took place under that director. A salary charge alone is not a useful result.
 function directorResult(s,p,action,qty,amount) {
-  if(!p.director||!p.owned||p.firstDecision||!qty||s.trial||s.design||s.lost) return
-  p.firstDecision={month:s.month,action,qty,amount}
+  if(!p.director||!p.owned||!qty||s.trial||s.design||s.lost) return
+
+  // The group comparison resets on reacquisition. The site's original receipt stays dated.
+  const entry=s.routines?.takeover
+  if(entry?.id===p.id&&!entry.first) {
+    const role=action==='express'?'dispatch':action==='sell'?'sales':'production'
+    entry.first={action:role,qty,month:s.month}
+  }
+  p.firstDecision??={month:s.month,action,qty,amount}
 }
 
 function restoreCareer(s,fail) {
