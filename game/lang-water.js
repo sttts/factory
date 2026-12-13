@@ -1,6 +1,14 @@
 'use strict'
 
 registerLocale(`
+Bedarf|Demand|Besoin|Fabbisogno|Demanda|需要|需求
+Über Netzanschluss|Above grid capacity|Dépassement du réseau|Oltre il limite di rete|Exceso sobre la red|受電容量超過|超出电网容量
+Ungeklärt|Untreated|Non traité|Non trattato|Sin depurar|未処理|未处理
+Ungefiltert|Unfiltered|Non filtré|Non filtrato|Sin filtrar|未ろ過|未过滤
+Messwerte und Gebühren|Readings and fees|Relevés et tarifs|Misure e tariffe|Mediciones y tasas|測定値と料金|读数和费用
+Je angefangene 10 kW über dem Anschluss kosten 2 M im Monat.|Each extra 10 kW or fraction costs 2 M a month.|Chaque tranche de 10 kW entamée coûte 2 M de plus par mois.|Ogni 10 kW in eccesso o frazione costa 2 M al mese.|Cada 10 kW de exceso o fracción cuestan 2 M al mes.|契約容量を超えると10 kW未満の端数も切り上げ、10 kWごとに月2 Mかかります。|超出容量每10千瓦每月加收2 M，不足10千瓦按10千瓦计。
+Neue Anlagen wirken erst ab der Übergabe.|New equipment works from handover onwards.|Les installations ne fonctionnent qu’à partir de la livraison.|I nuovi impianti funzionano dalla consegna in poi.|Las instalaciones nuevas funcionan desde la entrega.|新しい設備は引き渡し後に稼働します。|新设施交付后才开始运行。
+Leitungswasser nutzen, bis der Pegel steigt.|Use mains water until the water table recovers.|Utilise l’eau du réseau jusqu’à la remontée de la nappe.|Usa l’acquedotto finché la falda non risale.|Usa agua de la red hasta que se recupere el nivel.|地下水位が回復するまで上水道を使いましょう。|水位恢复前先用自来水。
 Hafen & Umwelt|Harbour & environment|Port et environnement|Porto e ambiente|Puerto y medio ambiente|港と環境|港口与环境
 Werksbrunnen|Factory well|Puits industriel|Pozzo industriale|Pozo industrial|工場井戸|厂区水井
 Kläranlage|Treatment plant|Station d’épuration|Depuratore|Depuradora|排水処理場|污水处理站

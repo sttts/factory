@@ -166,14 +166,9 @@ function viewAdvice(s,mode) {
       row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
       group(nextPassage(s)===undefined?'':inspectionButton('Durchgang bauen · '+mark(DOOR_COST),'door',s.money<DOOR_COST),
         link('Pausen regeln','shift'))
-    case 'exhaust': case 'Abluft': return exhaustAdvice(s)
-    case 'power': case 'water': case 'drain': {
-      const type={power:'transformer',water:'well',drain:'treatment'}[mode]
-      return paragraph(serviceSummary(s,mode))+
-        paragraph('Strom und Wasser werden für das ganze Werk berechnet. Die Markierungen zeigen Anlagen und Verbraucher.')+
-        group(button(buildables[type][0]+' · '+mark(buildables[type][1]),'construct:'+type),
-          mode==='power'?link('Finanzen','account'):link('Hafen & Umwelt','water'))
-    }
+    case 'Abluft': return exhaustAdvice(s)
+    case 'exhaust': return exhaustAdvice(s)+utilityAdvice(s,mode)
+    case 'power': case 'water': case 'drain': return utilityAdvice(s,mode)
     case 'Hitze': return climateReport(s,true)+
       paragraph('Hohe Drehzahl und Abgase heizen die Halle auf. Angeschlossene Absaugungen kühlen sie.')+
       group(hotMachines(s).length?inspectionButton('Alle auf Normaltempo','slow'):'',
@@ -249,12 +244,17 @@ function inspectionAction(s,command,arg,win) {
       win.querySelector('.inspection-preview')?.scrollIntoView({block:'nearest'})
       return true
     }
-    if(!['accept','fence','area','service0','service1','fan','treatment','well'].includes(arg)) return true
+    if(arg==='ductQuote'&&(s.remodel||!ductQuote(s,win)?.items.length)) return true
+    if(!['accept','fence','area','service0','service1','fan','treatment','well','ductQuote'].includes(arg)) return true
     if(acceptInspection(s)) closeDecision()
+  }
+  if(arg==='ductQuote') {
+    planDucts(s,win)
+    return true
   }
   if(arg==='accept') return true
   if(arg==='trace'||arg==='heat') {
-    const source=arg==='heat'?climateSources(s,true).find(o=>o.fast)?.p:null
+    const source=arg==='heat'?climateSources(s,true).find(o=>o.fast)?.p:leakingMachine(s,inspectedMachine(s,win))
     inspectExhaust(s,source)
   } else if(arg==='show') {
     focusInspection(s,reportMode(s),true)

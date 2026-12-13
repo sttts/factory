@@ -29,6 +29,7 @@ function layerHelp(button) {
   const {layer,filter}=button.dataset
   if(button.hasAttribute('data-layer-close')) return actionHelp('close')
   if(button.hasAttribute('data-layer-details')) return actionHelp('panel','overlays')
+  if(button.hasAttribute('data-layer-trace')) return actionHelp('traceAir')
   if(layer==='conditions'||layer==='utilities') return actionHelp('layers',layer)
   return actionHelp('overlay',filter||layerGroups[layer]?.[1]||'Keine')
 }
@@ -58,6 +59,7 @@ function installLayerMenu() {
     '<div class="layer-grid" data-filters="conditions">'+filters(airFilters)+'</div>'+
     '<div class="layer-grid" data-filters="utilities">'+filters(utilityModes)+'</div>'+
     '<div class="layer-legend"></div><div class="layer-actions">'+
+    '<button data-layer-trace data-intent="view" hidden>Leitung prüfen</button>'+
     '<button data-filter="Keine" data-intent="filter">Normalansicht</button>'+
     '<button data-layer-details data-intent="view">Befund &amp; Abhilfe</button></div>'
 
@@ -82,6 +84,12 @@ function installLayerMenu() {
     const b=e.target.closest('button')
     if(!b||decisionDesk.open) return
     if(b.hasAttribute('data-layer-close')) return toggleLayerMenu()
+    if(b.hasAttribute('data-layer-trace')) {
+      const target=damagedVent(state)
+      if(!target) return updateLayerMenu()
+      closeLayerMenu()
+      return inspectExhaust(state,target)
+    }
     if(b.hasAttribute('data-layer-details')) {
       closeLayerMenu()
       openPanel('overlays')
@@ -161,5 +169,8 @@ function updateLayerMenu() {
     }
     layerMenu.querySelector('[data-layer-details]').hidden=!!floorPlan
   }
+  const trace=layerMenu.querySelector('[data-layer-trace]')
+  const showTrace=!floorPlan&&!state.remodel&&(mode==='exhaust'||layerEnabled('Abluft',mode))&&damagedVent(state)
+  trace.hidden=!showTrace
   setLabel(layerMenu.querySelector('.layer-legend'),layerLegend(worksite(),mode))
 }

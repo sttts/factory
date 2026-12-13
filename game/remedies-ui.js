@@ -52,6 +52,8 @@ function remedyCard(s,cause,o,first) {
     (o.blocked?'<em>'+tr(o.blocked)+'</em>':'')+'</div></article>'
 }
 function remedyPanel(s,cause) {
+  if(cause?.reason==='Abgase'&&clearingAir(s))
+    return paragraph('Ohne neue Abgase sinkt die Belastung jeden Monat um 30 Prozentpunkte.')
   const offers=remedyOffers(s,cause)
   const advice=problemAdvice(s,cause,offers[0]?.key)
   if(!offers.length) return advice
@@ -70,6 +72,7 @@ function remedyPlanIssue(plan) {
   const q=plan.result
   if(o.key==='route'||q.empty||q.issue) return ''
   if(o.key==='replace') return q.replacements.includes(o.site.i)?'':'Vorschlag veraltet. Bitte erneut prüfen.'
+  if(o.key==='exhaust') return plan.draft.ventTargets?.length?'':'Kein Anschluss'
   if(o.key==='harbor') return q.harbor?'':'Baudock fehlt'
   if(o.key==='door') return q.doorsAdded.length?'':'Nur in der Trennwand'
   const added=q.added.find(b=>b.type===o.build&&(o.key!=='bench'||reliefTable(b)))
@@ -104,7 +107,7 @@ function remedyAction(s,cause,action) {
     if(o.build||key==='route') return openRemedyPlan(s,live,ticket,o)
     if(key==='watch') return focusMap(...iso(...live.point),1.55)
     if(key==='shift') return openPanel('shift')
-    if(key==='exhaust') return inspectExhaust(s)
+    if(key==='exhaust') return inspectExhaust(s,leakingMachine(s,live.target),{ticket,cause:live})
     if(enactRemedy(s,live,ticket)) {
       recordIntervention(s,live,key)
       saveLocal('resume')

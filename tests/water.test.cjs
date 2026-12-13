@@ -88,3 +88,23 @@ test('no retroactive treatment or water billing without production, no corrupt w
   `)
   assert.deepEqual([...result],[30,true,0,true])
 })
+
+test('capacity reports reconcile power peaks, municipal backup and effluent charges to actual invoices',()=>{
+  const result=model(`
+    const s=startShift()
+    s.month=releaseMonth(2000)
+    for(const type of ['stamp','stamp','stamp','well','treatment','filter']) s.objects.push({type})
+    s.water.well=true
+    s.water.level=10
+    recordWaste(s,14,45)
+    const p=serviceBalance(s,'power'),w=serviceBalance(s,'water'),d=serviceBalance(s,'drain'),f=serviceBalance(s,'exhaust')
+    const paid=Math.round(100*(w.cost+d.cost+f.cost))===Math.round(100*waterCost(s.water.current,year(s)))
+    s.water.well=false
+    s.water.level=100
+    const off=waterReserve(s,'well')
+    s.water.well=true
+    ;[p.demand,p.capacity,p.shortfall,p.cost,p.after,paid,w.used,w.shortfall,w.reserve,off,
+      waterReserve(s,'well'),d.shortfall,f.shortfall]
+  `)
+  assert.deepEqual([...result],[145,100,45,13,4,true,20,115,0,0,25,75,5])
+})
