@@ -178,37 +178,142 @@ function hireAdvisor(s) {
   s.advisorMonth=s.month
   return true
 }
-function wageProposal(s,meal) {
-  const wage=Math.round(s.wage*(meal?1.04:1.08)*100)/100
-  const cost=meal?Math.max(30,s.workers.length*2):0
-  return {wage,cost,monthly:payroll({...s,wage}),meal,until:s.month+6}
+
+// Keep the same delegate through a roster sort, new hires and a change of trade.
+function unionRepresentative(s) {
+  let first=null,speaker=null
+  for(const w of s.workers) {
+    if(w.notice) continue
+    if(w.serial===s.unionSerial) return w
+    if(!first||w.serial<first.serial) first=w
+    if(w.trait===1&&(!speaker||w.serial<speaker.serial)) speaker=w
+  }
+  return speaker||first
 }
-function bargain(s,choice) {
-  if(!s.union||activePact(s)||s.delayUntil>s.month) return
-  const name=spokesperson(s).name
-  if(choice==='delay') {
-    if(s.delayUntil!==undefined) return
-    s.delayUntil=s.month+1
-    s.strike=0
-    s.mood=Math.max(0,s.mood-8)
-    announce(s,name+' gewährt einen Monat Aufschub. Dann beginnt der Streik.','warning','shift')
+
+function electRepresentative(s) {
+  const w=unionRepresentative(s)
+  if(w) s.unionSerial=w.serial
+  else delete s.unionSerial
+  return w
+}
+
+function unionDemand(s) {
+  if(!s.union||!s.workers.length||activePact(s)) return false
+  return !!s.strike||s.delayUntil>=s.month||s.refusal?.due>s.month||s.mood<46||
+    !s.pact&&!s.refusal&&(s.unionSince===undefined||s.month===s.unionSince)
+}
+
+// Name the strongest local pressure and take the player straight to its remedy.
+function unionGrievance(s) {
+  const causes=[
+    [(s.hours-8)*9,'Zu lange Schichten','shift'],
+    [s.fumes*.4,'Abgase in der Halle','exhaust'],
+    [s.money<0?25:0,'Angst um den Zahltag','bank'],
+    [(100-s.wage)*.7,'Lohn unter Marktniveau','pay'],
+    [s.talks?0:8,'Getrennte Pausen','shift'],
+    [s.smoking==='Verbot'?36*s.workers.filter(w=>w.trait===2).length/Math.max(1,s.workers.length):0,'Rauchverbot','shift'],
+    [1,'Unzufriedene Belegschaft','crew']
+  ]
+  const [,reason,panel]=causes.reduce((a,b)=>a[0]>=b[0]?a:b)
+  return {reason,panel}
+}
+
+function unionMonth(s) {
+  if(s.strike) {
+    s.strike--
+    s.revision++
+    s.unionQuietUntil=s.month+3
     return
   }
-  if(choice!=='meal'&&choice!=='raise') return
-  const offer=wageProposal(s,choice==='meal')
-  if(s.money<offer.cost&&offer.cost) return
-  if(offer.cost) book(s,-offer.cost,'Kantinenzuschuss für sechs Monate','expense',staffPoint(s,spokesperson(s)))
-  s.pact=offer
-  s.wage=offer.wage
+  if(!s.workers.length||activePact(s)) return
+
+  // One early warning per downturn. Even a sudden crisis leaves a payday to intervene.
+  if(!s.union) {
+    if(s.mood>=62) delete s.unionWarned
+    if(s.mood<58&&!s.unionWarned) {
+      const {reason,panel}=unionGrievance(s)
+      s.unionWarned=true
+      announce(s,'Gewerkschaft im Gespräch · '+reason,'warning',panel,'union')
+    } else if(s.mood<46) {
+      s.union=true
+      s.unionSince=s.month
+      electRepresentative(s)
+      announce(s,'Die Belegschaft hat eine Gewerkschaft gegründet. Sie fordert höhere Löhne.','warning','union','union')
+    }
+    return
+  }
+
+  // A deferred legacy ultimatum and a recorded ballot both take precedence over a fresh strike.
+  const walkout=s.refusal?.due===s.month?s.refusal.walkout:s.mood<36&&!(s.unionQuietUntil>s.month)
+  if(s.delayUntil!==s.month&&!walkout) return
+  s.strike=1
+  s.strikeSince=s.month
+  s.revision++
+  announce(s,'Warnstreik am Werkstor. Die Gewerkschaft erwartet ein Angebot.','critical',null)
+}
+
+function strikeRisk(s) {
+  const repeat=s.refusal&&s.refusal.month>=s.month-12?18:0
+  const overwork=Math.max(0,s.hours-8)*4
+  return Math.max(10,Math.min(90,Math.round(35+(46-s.mood)*1.5+overwork+s.fumes*.15+repeat)))
+}
+
+// The kitchen quotes a flat rate per person for the term. The cash bonus is two thirds of a payroll.
+function unionOffer(s,kind) {
+  const bonus=kind==='bonus',meal=kind==='meal'
+  const wage=bonus?0:bankAmount(s.wage*(meal?1.04:1.08))
+  const monthly=payroll({...s,wage:wage||s.wage})
+  const cost=meal?s.workers.length*1.5:bonus?bankAmount(monthly*2/3):0
+  return {kind,wage,cost,monthly,meal,started:s.month,until:s.month+(bonus?12:24)}
+}
+
+function canRefusePact(s) {
+  return !s.strike&&!(s.unionQuietUntil>s.month)&&!(s.refusal?.due>=s.month)
+}
+
+// A pointer held across a payday must not sign a replacement quote. Never persist a UI preview.
+function unionQuote(s,w) {
+  return {owner:s,month:s.month,serial:w.serial,wage:s.wage,hours:s.hours,cash:s.money,
+    staff:s.workers.length,payroll:payroll(s),risk:strikeRisk(s),strike:s.strike}
+}
+
+function bargain(s,choice,quote) {
+  if(s.lost||!unionDemand(s)||s.delayUntil>s.month) return false
+  const w=unionRepresentative(s)
+  if(!w) return false
+  if(quote) {
+    const current=unionQuote(s,w)
+    if(Object.keys(current).some(key=>quote[key]!==current[key])) return false
+  }
+  const {name,serial}=w
+  if(choice==='refuse') {
+    if(!canRefusePact(s)) return false
+    const risk=strikeRisk(s),due=s.month+1
+    s.refusal={month:s.month,serial,risk,due,walkout:random(s)*100<risk}
+    s.unionQuietUntil=due+3
+    s.mood=Math.max(0,s.mood-8)
+    announce(s,'Abstimmung über Streik · '+dateAt(due)+' · '+risk+' %','warning','union','union')
+    return true
+  }
+  if(!['meal','raise','bonus'].includes(choice)) return false
+  const offer=unionOffer(s,choice)
+  if(offer.cost&&s.money<offer.cost) return false
+  if(offer.cost) book(s,-offer.cost,offer.meal?'Tarifessen für 24 Monate':'Tarifliche Einmalzahlung','expense',staffPoint(s,w))
+  s.unionSerial=serial
+  s.pact={...offer,serial}
+  if(offer.wage) s.wage=offer.wage
   s.strike=0
   s.mood=Math.min(100,s.mood+(offer.meal?22:14))
   s.revision++
   delete s.delayUntil
-  announce(s,name+' unterschreibt. Sechs Monate Tarifbindung'+(offer.meal?' mit warmem Mittagessen.':'.'),'success','shift')
+  announce(s,name+' unterschreibt · Arbeitsfrieden bis '+dateAt(offer.until-1),'success','union','union')
+  return true
 }
-function spokesperson(s) {
-  return s.workers.find(w=>w.trait===1)||s.workers[0]
-}
+
+// Archived newspaper bylines use the same delegate as the negotiation.
+const spokesperson=unionRepresentative
+
 function respondToIncident(s) {
   if(!s.incident||s.money<s.incident.cost) return
   const {kind,cost}=s.incident

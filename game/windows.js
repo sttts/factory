@@ -518,22 +518,55 @@ function staffPanel(s) {
     pager+
     (list.slice(first,first+10).map(entry=>staffRow(s,entry)).join('')||paragraph('In dieser Abteilung arbeitet noch niemand.'))
 }
-function bargainingPanel(s) {
-  if(!s.union) return ''
-  const w=spokesperson(s)
+function bargainingPanel(s,win={}) {
+  const w=s.union&&unionRepresentative(s)
+  delete win.unionQuote
+  if(!w) return paragraph('Keine Vertretung im Werk.')
+  const speaker=properName(w.name)+' · '+department(w)
+  const say=text=>speech(personnelFace(w,s),speaker,text)
+  const level=wage=>wage.toLocaleString('de-DE')+' %'
   const pact=activePact(s)
-  const name=properName(w.name)+' '+staffStars(w)
-  if(pact) return speech(personnelFace(w,s),name+' · Tarifvertrag','Abgemacht. Bis '+dateAt(pact.until-1)+' gilt ein Mindestlohn von '+pact.wage.toLocaleString('de-DE')+' %'+(pact.meal?' und ein warmes Mittagessen.':'.'))
-  if(s.delayUntil>s.month) return speech(personnelFace(w,s),name+' · Gewerkschaft','Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')
-  const action=meal=>{
-    const a=wageProposal(s,meal)
-    return button((meal?'4 % mehr + Mittagessen · '+mark(a.cost)+' einmalig':'8 % mehr Lohn')+' · '+unitMark(a.monthly)+'/Monat','pact:'+(meal?'meal':'raise'),meal&&a.cost>s.money)
+  const status=s.strike?'Streik seit '+dateAt(s.strikeSince??s.month):'Kein Streik'
+  const head=row(status,'Stimmung '+s.mood+' %')
+  if(pact) {
+    const terms=pact.wage?'Abgemacht. Bis '+dateAt(pact.until-1)+' gilt ein Mindestlohn von '+level(pact.wage)+
+      (pact.meal?' und ein warmes Mittagessen.':'.'):'Die Prämie ist da. Die Löhne bleiben, wie sie sind.'
+    return say(terms)+head+row('Arbeitsfrieden',dateAt(pact.started)+' → '+dateAt(pact.until-1))+
+      row('Lohnniveau',level(s.wage))+(pact.cost?row(pact.meal?'Mittagessen bezahlt':'Tarifliche Einmalzahlung',unitMark(pact.cost)):'')+
+      group(link('Löhne','pay'),pact.meal?link('Werkskantine','canteen'):'')
   }
-  const quote=unionReply(s,w)||(s.hours>8?s.hours+' Stunden am Stück schafft hier nur die Stechuhr.':'Die Dosen werden voller. Wann sind unsere Lohntüten dran?')
-  return speech(personnelFace(w,s),name+' · '+(s.strike?'Streik!':'Gewerkschaft'),quote)+
-    paragraph('Sechs Monate Lohnbindung und Arbeitsfrieden. Mit Essen steigt die Stimmung stärker.')+
-    group(action(false),action(true),s.delayUntil===undefined?button('Einen Monat vertagen · −8 Stimmung, dann Streik','pact:delay'):'')
+  if(s.delayUntil>s.month) return say('Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')+head
+  if(!unionDemand(s)) return say('Heute habe ich nur die Zeitung dabei.')+head+
+    (s.pact?row('Vertrag abgelaufen',dateAt(s.pact.until)):'')+row('Lohnniveau',level(s.wage))+link('Löhne','pay')
+
+  // All settlements share one payday and one workforce. Keep the four lines comparable.
+  const quote=win.unionQuote=unionQuote(s,w)
+  const till=a=>'Arbeitsfrieden bis '+dateAt(a.until-1)
+  const line=(kind,title,facts,disabled=false)=>button('<strong>'+title+'</strong><span>'+facts.join(' · ')+'</span>','pact:'+kind,disabled)
+  function proposal(kind,title) {
+    const a=unionOffer(s,kind)
+    const terms=a.wage?[level(a.wage),'+'+unitMark(bankAmount(a.monthly-quote.payroll))+'/Monat']:[]
+    if(a.cost) {
+      terms.push(unitMark(a.cost)+' sofort')
+      if(a.cost>s.money) terms.push('Zu wenig Geld')
+      else terms.push('Kasse danach '+unitMark(s.money-a.cost))
+    }
+    return line(kind,title,[...terms,till(a)],!!a.cost&&a.cost>s.money)
+  }
+
+  const pending=s.refusal?.due>s.month
+  const cause=unionGrievance(s)
+  const demand=unionReply(s,w)||'Wir wollen mehr in der Lohntüte.'
+  const stoppage=s.strike?paragraph('Fertigung und Versand stehen. Ein Abschluss beendet den Streik.'):''
+  const risk=(pending?s.refusal.risk:quote.risk)+' % Streikrisiko'
+  const refusal=canRefusePact(s)?line('refuse','Ablehnen',[risk,dateAt(s.month+1),'Ein Monat Stillstand','−8 Stimmung']):''
+  return say(demand)+head+row(cause.reason,'Kasse · '+unitMark(s.money))+stoppage+
+    (pending?row('Abstimmung über Streik',dateAt(s.refusal.due)+' · '+risk):'')+
+    row('Zahltag · '+dateAt(s.month+1),level(s.wage)+' · '+unitMark(quote.payroll))+
+    '<div class="union-offers">'+proposal('raise','8 % mehr Lohn')+proposal('meal','4 % mehr + Mittagessen')+
+    proposal('bonus','Einmalzahlung ohne Lohnerhöhung')+refusal+'</div>'
 }
+
 function shiftPanel(s) {
   const minimum=activePact(s)?.wage||0
   return bargainingPanel(s)+row('Lohnniveau · '+s.wage.toLocaleString('de-DE')+' %',unitMark(payroll(s))+' / Monat')+
@@ -741,6 +774,7 @@ function panelText(id,s,win) {
     case 'audit': return inspectionPanel(s,win)
     case 'crew': return staffPanel(s)
     case 'reception': return receptionPanel(s,win)
+    case 'union': return bargainingPanel(s,win)
     case 'canteen': return canteenPanel(s)
     case 'shift': return managementLink()+shiftPanel(s)
     case 'hire': return mailPanel(s)
