@@ -138,22 +138,6 @@ function researchSummaryCard(s,id) {
 function toolInvestment(s,id) {
   return toolChains[id].filter(key=>!count(s,key)).reduce((sum,key)=>sum+buildables[key][1],0)
 }
-function finishAdvice(s,id) {
-  const required=finishBudget(s,id)
-  if(!s.skills.includes(id)) return ''
-  if(s.job?.product===id) {
-    if(s.job.legacyFinish) return paragraph('Der alte Auftrag wird mit geliehenem Werkzeug fertiggestellt.')
-    if(s.setup) return row('Umrüsten',Math.ceil(s.setup.remaining)+' s')+meter(100*(1-s.setup.remaining/s.setup.duration))
-    const o=activeFinisher(s)
-    if(o?.buildUntil>s.time) return row(buildables[o.type][0],workDetails(s,o))
-  }
-  if(!required) return ''
-  const type=finishType(id),cost=finishInvestment(s,id)
-  const name=cost?buildables[type][0]:productionRecipe(id).site==='dock'?'Baudock':'Gleisanschluss'
-  return '<div class="finish-plan">'+row(name,mark(required))+
-    button('Fertigung planen','finishPlan:'+id)+
-    (required>s.money?link('Hausbank','bank'):'')+'</div>'
-}
 function productionInvestment(s,id) {
   const required=finishBudget(s,id)
   const optional=toolInvestment(s,id)
@@ -242,14 +226,14 @@ function materialRows(s,id,qty) {
     row(componentLink(type,id),sets-kits+' · '+unitMark(materialRate(type)))+
     '<small>Eigene Sätze ersetzen die Lieferung Stück für Stück.</small>'
 }
-function preparation(s,id) {
+function preparation(s,id,featured=false) {
   const p=products[id],qty=s.contracts[id].qty
   const estimate=orderCost(s,s.contracts[id])
-  const {buy,inputs}=estimate.plan
-  const cash=Math.max(0,estimate.income-estimate.net-(inputs.raw-buy)*offer(s,id)-inputs.owned)
+  const {buy}=estimate.plan
+  const cash=startFunds(s,id,estimate)+(estimate.plan.investment??finishBudget(s,id))
   const source=installedFinish(s,id)
   const names=usesFoundingLine(s,id)?s.presses.map(p=>p.name):[buildables[finishType(id)][0]]
-  const press=!usesFoundingLine(s,id)?(source?row(names[0],machineReadiness(s,source,s.product===id&&s.job)):finishAdvice(s,id)):s.presses.map((o,i)=>row(link(names[i],'press'+i),machineReadiness(s,o,!!s.job)+
+  const press=!usesFoundingLine(s,id)?(source?row(names[0],machineReadiness(s,source,s.product===id&&s.job)):row(names[0],'Nicht vorhanden')):s.presses.map((o,i)=>row(link(names[i],'press'+i),machineReadiness(s,o,!!s.job&&!s.finishRun)+
     (o.removed?' · '+mark(o.cost):''))).join('')
   const pack=mainTables(s).map((o,i)=>row(link('Packtisch '+(i+1),'table'+i),machineReadiness(s,o,!!s.job))).join('')
   const workers=s.posts.map((serial,i)=>serial===null?stationStaff(s,i,duties[i]):'').join('')
@@ -260,12 +244,13 @@ function preparation(s,id) {
       (available>=qty?'':group(button((s.network.buyParts?'✓ ':'')+'Zukaufen','buyParts'),link('Selbst herstellen','parts')))
   }).join('')
   return '<section class="preparation">'+row('<strong>'+p.name+'</strong>','Produktion vorbereiten')+
-    materialRows(s,id,qty)+
-    row('Finanzbedarf · Schätzung',mark(cash))+
-    (cash>s.money?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
+    (featured?finishAdvice(s,s.contracts[id],estimate):'')+materialRows(s,id,qty)+
+    (featured?'':row('Finanzbedarf · Schätzung',mark(cash)))+
+    (cash>s.money&&(!featured||finishBudget(s,id)<=s.money)?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
     (buy?group(button(s.autoBuy?'Einkauf':'Einkauf · Einkaufsautomatik','supplyFor:'+id)):'')+
     parts+press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
-    (products[id].exhaust?row(names[0]+' · Abgase',needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen','planAir'): '✓ Abluft'):'')+
+    (products[id].exhaust?row(names[0]+' · Abgase',finishInvestment(s,id)?'Abluftanlage planen':
+      needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen',source?'planAir:'+id:'planAir'):'✓ Abluft'):'')+
     (toolChains[id].length?'<hr><strong>Selbst herstellen · Freie Kapazität</strong>'+
       machineRoutes(id)+
       toolChains[id].map(key=>toolReadiness(s,key)).join(''):'')+'</section>'
@@ -276,7 +261,7 @@ function machineRoutes(id) {
 }
 let prepareId=0
 function preparePanel(s) {
-  return launchCard(s,prepareId,true)+preparation(s,prepareId)+toolPanel(s,prepareId)
+  return launchCard(s,prepareId,true)+preparation(s,prepareId,true)+toolPanel(s,prepareId)
 }
 function productOffers(s,id) {
   if(!s.skills.includes(id)) return row('Forschung fehlt',button('Forschungsweg','upgradePath:'+productTech(id)))
@@ -396,13 +381,14 @@ function orderDetail(s,entry,{estimate,gross,profit}) {
   const actions=active?group(link('Kalkulation','estimate'),link('Materialfluss & Engpässe','production'),
     o.spot||o.extended||bindingOrder(o)?'':button('Frist +3 Monate · Preis −8 %','extend'),product):
     group(button('Produktion vorbereiten','prepare:'+o.product),product)
-  return finishAdvice(s,o.product)+production+value+orderDates(s,o,estimate)+(o.internal||!estimate.plan.issue?'':paragraph(payment))+actions+logistics
+  return finishAdvice(s,o,estimate)+production+value+orderDates(s,o,estimate)+(o.internal||!estimate.plan.issue?'':paragraph(payment))+actions+logistics
 }
 
 function updateOrderSection(el,text) {
   if(el.lastText===text) return
   const folds=[...el.querySelectorAll('details[open]')].map(d=>d.dataset.fold)
   updateDialogMarkup(el,text)
+  if(el.querySelector('[data-plan] canvas')) drawBuildSamples(el,state)
   styleDialogActions(el,'order')
   translateTree(el)
   for(const d of el.querySelectorAll('details')) d.open=folds.includes(d.dataset.fold)

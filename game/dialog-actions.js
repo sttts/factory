@@ -80,7 +80,7 @@ const dialogSteps={
   career:'.ambition > button:enabled, .ambition > .group > button:first-child',
   guide:'.guide-head ~ p + .group > button:first-child',
   product:'.offer-slip.picked :is([data-intent=accept],[data-action^="reviewTerms:"])',
-  prepare:'.preparation .group [data-action^="supplyFor:"]',
+  prepare:'.preparation :is([data-action^="finishPlan:"],.group [data-action^="supplyFor:"])',
   visit:'[data-action="appointment:resume"]',
   worker:'.worker-answer button:enabled',
   patents:'[data-action^="patentFile:"]:enabled',

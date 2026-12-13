@@ -55,7 +55,7 @@ function proposeFinish(s,id) {
   const q=finishPlan(s,id)
   if(q.issue&&q.issue!=='Zu wenig Geld') return beginConstruction(finishType(id))
   if(q.empty||!preparePlan()) return
-  Object.assign(floorPlan,q.plan)
+  Object.assign(floorPlan,q.plan,{forProduct:id})
   const machine=q.added.find(o=>isFinisher(o.type))
   floorPlan.selection=machine||null
   reviewPlan()
@@ -469,7 +469,10 @@ function planContents() {
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
   const title='<div class="plan-head"><strong>'+tr('Bauen')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
   const canOrder=!q.empty&&!q.issue&&!target&&!building
-  const stopped=q.replacements.length||q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type])
+  const stopped=q.replacements.length||q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type]||isFinisher(o.type))
+  const id=floorPlan.forProduct
+  const purpose=id===undefined?'':'<p class="plan-time"><b>'+tr(products[id].name)+'</b><br>'+
+    tr('Nur den Bau beauftragen. Der Auftragsbestand bleibt unverändert.')+'</p>'
   const work=q.empty?'':'<p class="plan-time">'+tr('Bauzeit')+' · '+countdown(q.duration)+' s<br>'+
     tr('Stillstand der betroffenen Stationen')+' · '+countdown(stopped?q.duration:0)+' s</p>'
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
@@ -485,7 +488,7 @@ function planContents() {
   const decision=choices?'<div class="opening-actions">'+order+planControl('stagger','Nur Pausen versetzen · 0 M')+
     planControl('discard','Abwarten')+'</div>':''
   return title+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
-    (choices?(floorPlan.outlook||'')+decision:'')+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
+    purpose+(choices?(floorPlan.outlook||'')+decision:'')+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('undo','Rückgängig',!history.length)+'</div>'+
     servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+(compare||'')+work+
