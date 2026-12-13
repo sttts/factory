@@ -358,6 +358,7 @@ function orderRemodel(s,plan) {
   if(s!==plan.base) return false
   const q=reviewRemodel(plan)
   if(q.issue||q.empty) return false
+  startComparison(s)
   applyRemodel(s,plan.draft,q)
   return true
 }

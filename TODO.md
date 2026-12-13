@@ -71,12 +71,12 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 - [ ] Bei schlechter Luft und Hitze die Quelle, Reichweite der Absaugung und unterbrochene Verbindungen zeigen. Beim Prüfen eines Anschlusses bis zum Schornstein verfolgen können, wo die Verbindung endet.
 - [ ] Bei kurzfristigen Wartezeiten wie einer bereits laufenden Reparatur die verbleibende Zeit anzeigen. Nur dann zum Eingreifen auffordern, wenn der Spieler etwas verbessern kann.
 - [ ] Einen Puffer vor dem Engpass empfehlen, wenn die Station auf Material wartet. Bei Rückstau zuerst den Abnehmer prüfen. Zeigen, wenn zusätzliche Lagerfläche lediglich mehr Kapital bindet.
-- [ ] **Probelauf** um den Vergleich von Durchsatz, Wegstrecke, Wartezeit, Lagerbestand und geschätztem Gewinn erweitern. Ausgangslage und Umbau mit denselben Aufträgen und über denselben Zeitraum vergleichen.
-- [ ] Nach dem Umbau eine kurze Ergebniszeile anbieten, etwa „Seit dem Umbau liefern wir 23 % mehr Dosen pro Monat.“ Bei zu kurzer Messzeit, verändertem Produkt oder fehlender Vergleichsbasis die absoluten Werte zeigen und die Unsicherheit erklären.
+- [x] **Probelauf** um den Vergleich von Durchsatz, Wegstrecke, Wartezeit, Lagerbestand und geschätztem Gewinn erweitern. Ausgangslage und Umbau mit denselben Aufträgen und über denselben Zeitraum vergleichen.
+- [x] Nach dem Umbau eine kurze Ergebniszeile anbieten, etwa „Seit dem Umbau liefern wir 23 % mehr Dosen pro Monat.“ Bei zu kurzer Messzeit, verändertem Produkt oder fehlender Vergleichsbasis die absoluten Werte zeigen und die Unsicherheit erklären.
 
 **Spielprobe**
 
-- [ ] Im ersten Auftrag von der stehenden Presse zum Wagen im Durchgang gelangen. Zweite Tür und versetzte Pausen als Alternativen vergleichen. Nach der Änderung die tatsächliche Wartezeit und ausgelieferte Menge prüfen.
+- [x] Im ersten Auftrag von der stehenden Presse zum Wagen im Durchgang gelangen. Zweite Tür und versetzte Pausen als Alternativen vergleichen. Nach der Änderung die tatsächliche Wartezeit und ausgelieferte Menge prüfen.
 - [ ] Eine Absaugung mit fehlendem Leitungsstück untersuchen, den Fehler im Plan beheben und nach der Montage beobachten, wie der Smog abnimmt. Die Meldung verschwindet, sobald die Ursache behoben ist.
 
 ## 3. Aufträge und Investitionen kalkulieren
@@ -97,10 +97,10 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 - [x] Bei derselben Losgröße den Preis zugekaufter Teile mit Rohstoffen, Energie, Personal, Wartung, Transport und Ausschuss der Eigenfertigung vergleichen. Bereits reservierte Bestände nur einmal einrechnen.
 - [x] Zeigen, welche andere Produktion bei Eigenfertigung warten müsste. Zusätzliche Stückmarge und Verlust am Engpass getrennt ausweisen.
-- [ ] Im Baumenü und beim Probelauf Kaufpreis, Einbau, benötigte Zusatzgeräte, Personal und gebundenes Kapital aufführen. Laufende Kosten von einmaligen Anschaffungen trennen.
+- [x] Im Baumenü und beim Probelauf Kaufpreis, Einbau, benötigte Zusatzgeräte, Personal und gebundenes Kapital aufführen. Laufende Kosten von einmaligen Anschaffungen trennen.
 - [x] Die Mindeststückzahl aus Investition geteilt durch zusätzliche Ersparnis je Stück berechnen und auf ganze Stücke aufrunden. Die Amortisationsdauer aus Investition und zusätzlichem Monatsgewinn ableiten.
 - [x] Eine Beispielrechnung im Vergleich anbieten. Kostet der komplette Ausbau 300 M und spart er nach laufenden Kosten 0,50 M pro Stück, sind 600 Stück nötig. Bei 100 verkauften Stück pro Monat dauert das sechs Monate.
-- [ ] Wenn die zusätzliche Maschine den Engpass nicht entlastet oder die Nachfrage fehlt, die fehlende Rentabilität erklären. Bei null oder negativem Mehrgewinn keine fiktive Amortisationsdauer anzeigen.
+- [x] Wenn die zusätzliche Maschine den Engpass nicht entlastet oder die Nachfrage fehlt, die fehlende Rentabilität erklären. Bei null oder negativem Mehrgewinn keine fiktive Amortisationsdauer anzeigen.
 - [x] Unter **Was kann mein Werk noch herstellen?** Produkte nach erwartetem Monatsgewinn sortieren. Vorhandene Maschinen, fehlende Forschung, Spezialmaschinen, Umrüstkosten und verfügbare Nachfrage erklären.
 - [x] Vollständige Produkte und Zwischenprodukte gemeinsam vergleichen. Eine Fabrik mit passender Ausstattung kann etwa Autospiegel an andere Werke liefern, bevor sie selbst Autos baut.
 - [x] In der Abrechnung zwischen Gewinn und verfügbarem Geld unterscheiden. Zeigen, ob Material, Löhne, Zinsen und Steuern bis zum tatsächlichen Zahlungseingang gedeckt sind.
