@@ -136,41 +136,200 @@ function harborTug(t,x,y,dir,period) {
   hitBox('water',x,y,-.92,191,191,'Hafenschlepper','Hafen & Umwelt')
 }
 
+// A glazed cab hangs from the slewing ring in the port and the travelling bridge at the siding.
+function craneCab(era) {
+  const modern=era>=2
+  const paint=modern?['#deffff','#45bfbd','#116478']:['#fff2a1','#ffb22e','#a9471e']
+  const shell=gradient(-40,0,40,4,...paint)
+  const glass=gradient(-20,-53,0,-12,'#163447','#398899','#a9e3dd','#36647c')
+  poly([-43,-44,-38,-4,-1,15,37,-3,42,-43,0,-59],shell,ink,2)
+  poly([-41,-44,-36,-13,-2,4,-2,-23],glass)
+  poly([2,-23,2,4,34,-12,39,-44],glass)
+  line([-35,-35,-16,-25,-12,-14],'#e9ffffa1',2)
+  line([6,-19,32,-32],'#efffff99',2.4)
+
+  // A hard hat and controls are visible through the front pane.
+  local(-22,-19,()=>{
+    poly([-10,7,-9,2,-4,-2,4,-2,8,7,9,16],'#25435e',ink,1)
+    dot(-1,-6,6,'#ecab70')
+    dot(-4,-7,.9,ink,null)
+    oval(-.5,-11,7,4,'#ffb62e')
+    line([-9,-11,4,-8],'#fff393',2.5)
+    line([-11,2,-10,5,6,9],ink,2)
+    dot(-11,1,1.8,'#ce3921',ink,1)
+  })
+  line([-12,-26,-11,-1],ink,2.4)
+  line([21,-31,19,-5],ink,2.3)
+  line([-38,-11,-1,7,34,-10],paint[0],1.7)
+  line([-34,-5,-4,10],paint[2],1.7)
+  for(const u of [6,12,18,24,30]) dot(u,9-u*.5,1.2,ink,null)
+  poly([-46,-43,-43,-49,-3,-69,43,-50,45,-43,3,-20,-3,-20],shell,ink,2)
+  line([-43,-48,-2,-26,3,-26,41,-47],paint[0],2.2)
+  if(modern) {
+    line([32,-49,36,-71],ink,2)
+    dot(36,-71,2,'#c85730')
+    line([-32,-36,-23,-10],'#e7ffff6e',3.3)
+  }
+}
+
+// The axle stays fixed while the painted pulley follows the cable travel.
+function cranePulley(x,y,r,spin) {
+  local(x,y,()=>{
+    dot(0,0,r,gradient(0,-r,0,r,'#fdf6cf','#9e9c85','#283546'))
+    dot(0,0,r*.73,'#323f4c',ink,1)
+    ctx.rotate(spin)
+    for(let i=0;i<3;i++) {
+      line([0,-r*.68,0,r*.68],'#e6a543',1.8)
+      ctx.rotate(Math.PI/3)
+    }
+    dot(0,0,r*.23,'#fff6b8',ink,1)
+  })
+}
+
 // The same lattice crane serves the shipyard and new industrial sites.
-function latticeCrane(t,x0,y0,quay=false) {
+function latticeCrane(t,x0,y0,quay=false,era=0) {
   const z=4.3
-  const a=[x0+1.17,y0-1.05],b=[x0-3.49,y0+2.55]
-  const station=f=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]
-  const foot=[x0,y0]
-  const yellow=(x,y,w)=>{
-    line([...x,...y],ink,w+2.9)
-    line([...x,...y],'#f4af26',w)
-  }
-  for(const x of [x0-.61,x0+.54]) for(const y of [y0-.62,y0+.48]) {
-    block(x-.19,y-.19,0,.39,.39,.62,darkSteel)
-    yellow(iso(x,y,.61),iso(...foot,z-.2),7)
-  }
-  block(x0-.44,y0-.41,2.41,.84,.83,1.27,gold)
-  for(let i=0;i<4;i++) block(x0-.39,y0+.44,2.54+.27*i,.75,.03,.07,darkSteel,ink,.8)
-  block(x0-.57,y0-.59,z-.84,1.18,1.09,.74,gold)
-  block(x0-.46,y0-.55,z-.64,1,.98,.44,['#bce3ed','#61abba','#356884'])
-  for(const lift of [0,.5]) yellow(iso(...a,z+lift),iso(...b,z+lift),5)
-  for(let i=0;i<10;i++) yellow(iso(...station(i/10),z+i%2*.5),iso(...station((i+1)/10),z+(i+1)%2*.5),3.7)
-  const tip=iso(...foot,z+1.03)
-  yellow(iso(...foot,z+.46),tip,4)
-  line([...iso(...a,z+.5),...tip,...iso(...b,z+.5)],ink,2.8)
-  block(a[0]-.19,a[1]-.23,z-.56,.6,.62,.56,darkSteel)
+  const station=f=>[1.17-4.66*f,-1.05+3.6*f]
   const f=(1-Math.cos(t*.55))*.5
   const [x,y]=station(.55+.43*f)
   const h=2.9+.38*Math.sin(t*1.1)**2
-  block(x-.2,y-.2,z-.18,.4,.4,.32,darkSteel)
-  line([...iso(x,y,z),...iso(x,y,h+.5)],ink,2.5)
-  for(const side of [-.46,.46]) line([...iso(x,y,h+.5),...iso(x+side,y,h)],ink,1.8)
-  crate(x-.43,y-.43,h-.79,.86)
+  const color=['#ce6335','#f6ad23','#ed9030','#21a2a3'][era]
+  const girder=(a,b,w)=>{
+    line([...a,...b],ink,w+2.6)
+    line([...a,...b],color,w)
+    line([a[0]-1,a[1]-1,b[0]-1,b[1]-1],'#fff8bc9c',w*.26)
+  }
+  at(x0,y0,0,()=>{
+    cached('dock-crane-'+era,-270,-277,406,330,()=>{
+      // Flared legs terminate in flanged, bolted feet and converge at the slewing ring.
+      for(const i of [-1,1]) for(const j of [-1,1]) {
+        const a=i*.58,b=j*.56
+        at(a,b,0,()=>{
+          oval(0,1,18,9,'#1225335e',null)
+          const base=gradient(-14,0,14,0,'#677482','#a9b3b0','#364759','#1e3341')
+          oval(0,0,15,7,base)
+          rect(-15,-10,30,10,base,null)
+          oval(0,-10,15,7,'#acb8b5')
+          for(const u of [-12,12]) dot(u,-9,1.4,'#eaddbc',ink,.8)
+        })
+        girder(iso(a,b,.25),iso(a*.42,b*.42,2.56),10)
+        girder(iso(a*.77,b*.77,1.23),iso(-a*.42,b*.42,2.49),3.1)
+        for(const z of [.32,.45,.58]) {
+          const k=1-(z-.25)*.25
+          const [u,v]=iso(a*k,b*k,z)
+          line([u-4,v,u+4,v-1],ink,2.8)
+        }
+      }
+      for(const [rise,r] of [[2.34,36],[2.5,31],[2.88,27],[3.07,36]]) at(0,0,rise,()=>{
+        const flange=gradient(-r,0,r,0,'#48292b',color,'#fbea92',color,'#393742')
+        oval(0,0,r,r*.44,flange)
+        rect(-r,-13,2*r,13,flange,null)
+        oval(0,-13,r,r*.44,'#e3bf72')
+        for(let i=0;i<8;i++) {
+          const a=.18+i*Math.PI/8
+          dot(Math.cos(a)*r,-6+Math.sin(a)*r*.44,1.25,'#f3d9ac',ink,1)
+        }
+      })
+      for(const u of [0,11]) pipe([u-17,10,u-14,-116],1.1)
+      for(let i=0;i<14;i++) line([-17+i*.22,7-i*9,-6+i*.22,7-i*9],ink,1.5)
+      at(0,0,3.2,()=>craneCab(era))
+
+      // Triangulated boom with a counterweight, pendant cables and end stops.
+      for(const lift of [0,.5]) girder(iso(...station(0),z+lift),iso(...station(1),z+lift),5)
+      for(let i=0;i<10;i++) {
+        const a=iso(...station(i/10),z+i%2*.5)
+        girder(a,iso(...station((i+1)/10),z+(i+1)%2*.5),3.7)
+        dot(...a,1.9,'#fff3b7',ink,1)
+      }
+      const tip=iso(0,0,z+1.03)
+      for(const k of [.18,.33]) girder(iso(...station(k),z+.5),tip,4)
+      line([...iso(...station(0),z+.5),...tip,...iso(...station(1),z+.5)],ink,2)
+      cranePulley(...tip,5,0)
+      for(const k of [0,1]) cranePulley(...iso(...station(k),z+.25),8,0)
+      at(...station(0),z,()=>{
+        for(let i=0;i<3;i++) rect(-21,2+i*8,42,9,gradient(-21,0,21,0,'#95a4ab','#404c58','#192d3c'),ink,1.5,3)
+        for(const u of [-14,14]) line([0,-8,u,0,u,25],ink,2)
+        for(let u=-9;u<10;u+=6) line([u,17,u+3,10],'#ffc628',2.7)
+      })
+    },2)
+
+    // Trolley runs along the boom. A double fall and two slings carry the crate.
+    const [u,v]=iso(x,y,z),[,w]=iso(x,y,h+.5)
+    for(const a of [-4,4]) line([u+a,v,u+a,w],ink,1.5)
+    local(u,v,()=>{
+      poly([-18,-6,18,-6,13,7,6,11,-6,11,-13,7],color,ink,1.6)
+      for(const u of [-11,11]) cranePulley(u,-5,6,18*f)
+    })
+    for(const side of [-.42,.42]) line([...iso(x,y,h+.5),...iso(x+side,y-side,h)],ink,1.8)
+    cranePulley(u,w,5.3,h*8)
+    crate(x-.43,y-.43,h-.79,.86)
+    if(era>=1&&Math.sin(t*8)>.2) signalGlow(0,-261,11,'#ff4a26','ff')
+  })
   if(!quay) return
-  hitBox('water',...foot,-.4,133,296,'Werftkran','Anker & Kiel')
-  hitBox('water',...station(.5),z-.14,345,40,'Werftkran','Anker & Kiel')
-  hitBox('water',x,y,h-.91,92,124,'Werftkran','Anker & Kiel')
+  hitBox('water',x0,y0,-.4,133,296,'Werftkran','Anker & Kiel')
+  const [u,v]=station(.5)
+  hitBox('water',x0+u,y0+v,z-.14,345,40,'Werftkran','Anker & Kiel')
+  hitBox('water',x0+x,y0+y,h-.91,92,124,'Werftkran','Anker & Kiel')
+}
+
+// The ribs stay visible inside the open hull as the shipwrights add successive strakes.
+function buildingHull(f,era) {
+  const modern=era>=2
+  const rib=modern?'#9bafb4':'#c68444'
+  const color=['#9d4e34','#194d77','#346793','#267d80'][era]
+  const widths=[.52,.74,.85,.89,.87,.79,.59,.32,.03]
+  const point=(i,d,k)=>iso(-4.7+d*widths[i]*k,24.21+i*.49,.32+k*k*(.91+.023*(i-3)**2))
+  const n=Math.min(8,Math.floor((f-.59)*29))
+  for(let i=1;i<=n;i++) {
+    const tip=point(i,0,0),base=point(i-1,0,0)
+    pipe([...base,...tip],4.7)
+  }
+  for(const d of [-1,1]) {
+    for(let i=0;i<=n;i++) {
+      const row=[point(i,d,0),point(i,d,.51),point(i,d,.84),point(i,d,1)]
+      limb(row.flat(),rib,5.3)
+      line(row.flat(),'#fff6bb75',1.5)
+      if(!i||f<.67+.038*i) continue
+      const panel=(a,b)=>[...point(i-1,d,a),...point(i,d,a),...point(i,d,b),...point(i-1,d,b)]
+      const [u,v]=point(i,d,1)
+      poly(panel(0,.61),'#97372e')
+      poly(panel(.61,.96),gradient(u,v,u+4,v+37,color,'#233c4e'))
+      line([...point(i-1,d,.65),...point(i,d,.65)],'#ffde93',2)
+      if(d<0) {
+        limb([...point(i,d,.28),...point(i,d,.98)],rib,3)
+      } else if(i<8) {
+        const [u,v]=point(i,d,.82),[x,y]=point(i-1,d,.82)
+        dot((u+x)/2,(v+y)/2,4,'#102b44','#cdba83',1.5)
+        dot((u+x)/2-1,(v+y)/2-1,1.2,'#b4e1f3',null)
+      }
+    }
+    for(let i=1;i<=n;i++) limb([...point(i-1,d,1),...point(i,d,1)],modern?'#e7e5d7':'#dfa158',4)
+    if(d===-1) for(let i=0;i<n;i++) limb([...point(i,-1,.49),...point(i,1,.49)],rib,4)
+  }
+}
+
+// Mooring piles, rubber fenders and a line of cleats on each pier.
+function dockPier(x,length,era) {
+  const modern=era>=2
+  block(x,24,0,.55,length,.49,modern?steel:wood)
+  for(let i=0;i<18&&.27+i*.23<=length;i++) {
+    const y=24.06+i*.23
+    tile(x,y,.51,.55,.21,modern?'#bcc0b3':'#e2af6e',modern?'#676663':'#875032',.85)
+    if(i%2===0) line([...iso(x+.07,y+.05,.52),...iso(x+.48,y+.05,.52)],modern?'#fff5b9':'#ffe19f',1.3)
+    if(i%4===2) face(x+.56,y,.21,-1,()=>{
+      dot(0,0,9,'#364552','#182a3d',3)
+      dot(0,0,4.2,'#121f2b','#65737b',1.4)
+      line([-4,-9,4,-9],'#758389',1.4)
+    })
+  }
+  for(const y of [24.42,25.79,28.03]) if(y<24+length) at(x+.23,y,.52,()=>{
+    const paint=gradient(-7,0,7,0,modern?'#283745':'#703923',modern?'#c6cfc6':'#de9d5a','#304055')
+    oval(0,0,9,4,paint)
+    rect(-7,-16,14,16,paint,ink,1,2)
+    oval(0,-15,9,5,modern?'#e4ad43':'#e3bf8a')
+    oval(0,-14,5,2.4,null,'#4c3a2f',1)
+    for(const z of [-7,-4]) oval(0,z,8,2,null,'#ffe9ac',1.7)
+  })
 }
 
 function dockConstruction(s) {
@@ -192,22 +351,23 @@ function dockConstruction(s) {
   } else {
     const f=assemblyProgress(s,s.water)
     const length=.59+3.74*Math.min(1,f*1.65)
-    for(const x of [-6.25,-3.69]) {
-      block(x,24,0,.55,length,.49,wood)
-      for(let i=0;i<18&&.27+i*.23<=length;i++) tile(x,24.06+i*.23,.51,.55,.21,'#e2af6e','#875032',.85)
-      for(const y of [24.42,26.4,28.03]) if(y<24+length) block(x+.15,y,0,.21,.21,.85,darkSteel)
+    const era=shopEra(s)
+    const structure=()=>{
+      dockPier(-6.25,length,era)
+      if(f>.6) buildingHull(f,era)
+      dockPier(-3.69,length,era)
     }
-    if(f<1) {
+    if(f===1) {
+      at(-4.7,26,0,()=>{
+        cached('dock-piers-'+era,-192,-189,386,322,()=>at(4.7,-26,0,structure),2)
+      })
+      craftsperson(t,-3.43,26.38,.53,-1,true)
+    } else {
+      structure()
       craftsperson(t,-5.98,23.76+length,.53,1,false)
       craftsperson(t,-3.42,23.76+length,.53,-1,true,2)
       workSign(-4.7,25.9,2.4,f,tr('Baudock'))
     }
-    if(f>.6) block(-4.85,24.23,.25,.23,3.84,.24,red)
-    for(let i=0;i<7&&f>.6+i*.055;i++) {
-      const y=24.36+i*.56,w=.55+.3*Math.sin(i*.62)
-      limb([...iso(-4.74-w,y,1.58),...iso(-4.74-.64*w,y,.61),...iso(-4.74,y,.45),...iso(-4.74+.64*w,y,.61),...iso(-4.74+w,y,1.58)],'#ac6446',4.4)
-    }
-    if(f===1) craftsperson(t,-3.43,26.38,.53,-1,true)
   }
   hitBox('water',-4.68,26.23,-1.45,180,167,'Baudock','Hafen & Umwelt')
 }
@@ -328,7 +488,7 @@ function drawHarbor(s,enqueue,season) {
     }
     hitBox('water',-11.13,25.79,-2.14,345,306,'Küstenfrachter','Anker & Kiel')
   })
-  enqueue(16.3,()=>latticeCrane(t,-6.94,23.69,true))
+  enqueue(16.3,()=>latticeCrane(t,-6.94,23.69,true,shopEra(s)))
   enqueue(21.86,()=>dockConstruction(s))
   enqueue(23.1,()=>effluent(s))
 }
