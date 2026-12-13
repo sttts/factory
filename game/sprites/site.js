@@ -60,7 +60,10 @@ function terrain() {
 }
 
 function shopEra(s) {
-  const period=year(s)
+  return architectureEra(year(s))
+}
+
+function architectureEra(period) {
   return period>=2005?3:period>=1985?2:period>=1970?1:0
 }
 
@@ -164,33 +167,42 @@ function lamp(x,y,z,era=0) {
   })
 }
 
+// Removing one outside panel must not strip the other walls of their windows, trim and fixtures.
 function boundary(s) {
   const era=shopEra(s)
-  if(s.openings?.length) {
-    for(let i=0;i<13;i++) {
-      if(i<10&&!wallGap(s,0,i)) wall(0,i,1,-1,3,false,era)
-      if(!wallGap(s,i,0)) wall(i,0,1,1,3,false,era)
+  if(!s.openings?.length) return hallWalls(s,era)
+  cached('hall-open-'+era+'-'+s.openings.join('-'),-458,-192,1060,670,()=>hallWalls(s,era))
+}
+
+function hallWalls(s,era) {
+  for(const side of [-1,1]) {
+    const back=side===1,limit=back?13:10
+    let start=0
+    for(let i=0;i<=limit;i++) {
+      if(i<limit&&!wallGap(s,back?i:0,back?0:i)) continue
+      if(i>start) {
+        const length=i-start,inset=back&&start===0 ? .2 : 0
+        at(back?start:0,back?0:start,0,()=>{
+          wall(inset,0,length-inset,side,3,true,era)
+          if(era) {
+            ctx.scale(side,1)
+            roofTrim(length,era)
+          }
+        })
+      }
+      start=i+1
     }
-    return
-  }
-  wall(0,0,10,-1,3,true,era)
-  wall(.2,0,12.8,1,3,true,era)
-  if(era) {
-    local(0,0,()=>{
-      ctx.scale(-1,1)
-      roofTrim(10,era)
-    })
-    roofTrim(13,era)
   }
   for(const y of [2.05,5.98,9.78]) {
+    if(wallGap(s,0,Math.floor(y))) continue
     const [u,v]=iso(.24,y,2.96)
     pipe([u,v,u+22,v+11,u+22,v+26],2)
     lamp(.77,y,2.39,era)
   }
-  for(const x of [3.99,10.05]) lamp(x,.75,2.48,era)
+  for(const x of [3.99,10.05]) if(!wallGap(s,Math.floor(x),0)) lamp(x,.75,2.48,era)
 
   // Tool board and lockers sit against the existing rear wall.
-  face(.25,3,1.58,-1,()=>{
+  if(!wallGap(s,0,1)&&!wallGap(s,0,2)) face(.25,3,1.58,-1,()=>{
     rect(0,0,76,45,'#9b6642',ink,2,2)
     rect(3,3,70,39,'#714334',ink,1)
     for(let i=0;i<4;i++) {
@@ -204,6 +216,7 @@ function boundary(s) {
   })
   for(let i=0;i<3;i++) {
     const x=3.74+i*.46
+    if(wallGap(s,Math.floor(x),0)||wallGap(s,Math.floor(x+.46),0)) continue
     block(x,.24,0,.46,.53,1.42,['#96b6a8','#578981','#356668'])
     face(x,.78,1.42,1,()=>{
       rect(2,2,18,64,'#67958c',ink,1)
@@ -213,7 +226,7 @@ function boundary(s) {
       line([4,64,16,64],'#b6cb92',1.2)
     })
   }
-  face(2.65,.24,2.26,1,() => {
+  if(clockMounted(s)) face(2.65,.24,2.26,1,() => {
     dot(0,0,19,'#fff7d4',ink,3)
     for(let i=0;i<12;i++) {
       line([0,-14,0,-16],ink,1.7)
@@ -253,27 +266,86 @@ function crateBody(x,y,z,size) {
   })
 }
 
-function chimney(x,y,z,t,period,active) {
-  at(x,y,z,()=>{
-    if(z) oval(5,1,29,12,'#24344570',null)
-    rect(-22,-104,44,106,gradient(-22,0,22,0,'#a64936','#f68e58','#b34531','#652c27'),ink,2)
+// A circular rim projects to an ellipse. Both the horizontal joints and the base follow it.
+function curvedBand(y,r,h,fill,top=r,edge=ink,width=1.3) {
+  ctx.beginPath()
+  ctx.ellipse(0,y-h,top,top/Math.sqrt(3),0,Math.PI,0,true)
+  ctx.ellipse(0,y,r,r/Math.sqrt(3),0,0,Math.PI)
+  ctx.closePath()
+  paint(fill,edge,width)
+}
+
+function stackShell(era,f=1) {
+  const high=109*f
+  const iron=gradient(-21,0,21,0,'#506374','#eaeee1','#81999e','#3a4958')
+  const brickwork=gradient(-21,0,21,0,'#9b452e','#ffad71','#e26338','#7b342a')
+  const jacket=gradient(-20,0,20,0,'#667989','#f7f5e6','#96afb9','#566e7b')
+  const radius=v=>22-v*.073
+  const steelClad=era===3
+
+  // Brick courses taper as they rise. The modern insulated liner is assembled in taller sections.
+  const pitch=steelClad?23:7
+  for(let v=0,i=0;v<high;v+=pitch,i++) {
+    const next=Math.min(v+pitch,high),r=radius(v),top=radius(next)
+    const white=era>0&&!steelClad&&[4,5,9,10,14].includes(i)
+    curvedBand(-v,r,next-v,steelClad?jacket:white?'#f8e6c6':brickwork,top,steelClad?ink:'#853627',.85)
+    if(!steelClad&&!white) for(let j=0;j<4;j++) {
+      const a=Math.PI*(j+.22+.49*(i%2))/4,c=Math.cos(a),s=Math.sin(a)/Math.sqrt(3)
+      line([r*c,r*s-v,top*c,top*s-next],'#8a392c',.84)
+    }
+  }
+  for(const x of [-1,1]) line([x*22,0,x*radius(high),-high],ink,1.8)
+  for(const h of [0,47,83]) if(high>h+4) curvedBand(-h,radius(h)+1,4,iron)
+
+  // An inspection ladder reaches the upper collar. Stop it at the current masonry course on site.
+  const climb=Math.min(89,high)
+  if(climb>7) {
+    for(const x of [14,21]) line([x,3,x-5,-climb+4],ink,2.1)
+    for(let i=3;i<climb;i+=7) {
+      const x=14-5*i/climb
+      line([x,7-i,x+7,4-i],ink,2.5)
+      line([x,6-i,x+7,3-i],'#dfd9a8',1.1)
+    }
+  }
+  if(f<1) {
+    const r=radius(high)
+    oval(0,-high,r,r/Math.sqrt(3),'#eedfb2')
+    oval(0,-high,r-4,(r-4)/Math.sqrt(3),ink)
+    return
+  }
+
+  // The filter bonnet and guard rail sit below the flue opening, leaving the smoke outlet free.
+  if(era>=2) {
+    oval(0,-86,23,13,iron)
+    curvedBand(-86,20,16,iron)
     for(let j=0;j<13;j++) {
-      line([-21,-j*8,21,-j*8],'#863421',1.1)
-      for(let i=-16+(j%2)*7;i<21;i+=14) line([i,-j*8,i,-j*8-8],'#863421',1)
+      const a=Math.PI*(j+.5)/13,x=20*Math.cos(a),y=-90+11.5*Math.sin(a)
+      line([x,y,x,y-9],ink,1.7)
     }
-    rect(-25,-109,50,8,'#e1c4a0',ink,2)
-    oval(0,-109,25,10,'#eee0bc',ink,2)
-    oval(0,-109,19,7,ink)
-    if(period>=1970) {
-      for(const v of [-40,-63,-86]) rect(-22,v,44,8,'#ffefe0','#873b2a',1)
-      if(period>=1990) {
-        rect(-24,-120,48,17,'#809097')
-        for(let i=0;i<8;i++) line([-20+6*i,-116,-20+6*i,-107],'#354552',2)
-        dot(0,-123,3,Math.sin(t*5)>0?'#ff6437':'#aa3926')
-      }
+    curvedBand(-84,24,3,steel[2])
+    for(let j=0;j<7;j++) {
+      const a=j*Math.PI/6,x=24*Math.cos(a),y=-87+13.8*Math.sin(a)
+      line([x,y,x,y-10],ink,1.7)
     }
-    for(let i=0;active&&i<(period>=1990?4:10);i++) {
-      const f=(t*.22+i*(period>=1990?.25:.1))%1
+    curvedBand(-96,24,2.6,era===3?'#19a098':gold[1])
+    oval(0,-102,20,11.5,iron)
+  }
+  curvedBand(-101,17,8,era>=2?iron:'#dbaa78')
+  oval(0,-109,17,9.8,era>=2?steel[0]:'#ffe2ae',ink,1.8)
+  oval(0,-109,12.7,7.3,gradient(0,-117,0,-103,ink,'#553b32',ink))
+}
+
+function chimney(x,y,z,t,period,active) {
+  const era=architectureEra(period)
+  at(x,y,z,()=>{
+    oval(6,1,29,12,'#24344570',null)
+    cached('stack-'+era,-27,-122,54,139,()=>stackShell(era),2)
+    if(era>=2) {
+      line([23,-95,23,-110],ink,2)
+      dot(23,-111,3,Math.sin(t*5)>0?'#ff6437':'#aa3926')
+    }
+    for(let i=0;active&&i<(era>=2?4:10);i++) {
+      const f=(t*.22+i*(era>=2?.25:.1))%1
       const r=6+20*f
       oval(f*f*67+3*Math.sin(f*13+t),-109-94*f,r,r*.9,'rgba(255,251,235,'+(.78*(1-f))+')',null)
     }
@@ -317,20 +389,48 @@ function fence(x,y,side,grade) {
   })
 }
 
-function pillar(x,y,grade) {
+function gatePost(grade) {
   if(!grade) {
-    block(x+.09,y+.09,0,.31,.31,.93,wood)
-    block(x+.04,y+.04,.93,.41,.41,.1,darkSteel)
+    block(.09,.09,0,.31,.31,.93,wood)
+    for(const side of [1,-1]) face(side===1?.09:.4,.4,.92,side,()=>{
+      for(let x=3;x<14;x+=4) line([x,3,x-1,12,x+1,19,x,40],'#74371c90',1)
+      oval(5,19,1.8,3.8,'#955025','#85482e',.9)
+      rect(0,36,15,8,darkSteel[1],ink,1)
+      dot(7,40,1.6,steel[0],ink,.6)
+    })
+    block(.04,.04,.93,.41,.41,.07,darkSteel)
+    const apex=iso(.245,.245,1.15),corner=iso(.45,.45,1)
+    poly([...iso(.04,.45,1),...corner,...apex],steel[1],ink,1.2)
+    poly([...iso(.45,.04,1),...corner,...apex],steel[2],ink,1.2)
     return
   }
-  block(x,y,0,.49,.5,1.11,brick)
-  for(let i=1;i<=4;i++) tile(x,y,i*.22,.49,.5,null,'#8e4d35',.86)
-  block(x-.04,y-.04,1.12,.57,.58,.11,grade===3?gold:['#fff7dd','#e3c88e','#c19463'])
-  at(x+.22,y+.22,1.24,() => {
-    rect(-4,-9,8,7,'#866e50')
-    dot(0,-14,8,'#fff8c4',ink,1.7)
-    dot(-2,-17,2.6,'white',null)
+  const stone=grade===3?gold:['#fff7dd','#e3c88e','#c19463']
+  block(-.02,-.02,0,.53,.54,.12,stone)
+  block(0,0,.12,.49,.5,.99,brick)
+  for(const side of [1,-1]) face(side===1?0:.49,.5,1.11,side,()=>{
+    for(let i=0;i<6;i++) {
+      const x=6+10*(i%2),y=7.9*i
+      rect(0,y,23.5,7.9,i%2?'#8330202d':'#fff4d51f','#8e4d35',.86)
+      line([x,y,x,y+7.9],'#914d3b',1.1)
+      line([1,y+1,22,y+1],'#ffda9088',.8)
+    }
   })
+  block(-.04,-.04,1.12,.57,.58,.11,stone)
+  block(.04,.04,1.23,.41,.42,.07,stone)
+  at(.245,.25,1.3,()=>{
+    oval(0,0,7,3,steel[2],ink,1.2)
+    rect(-4,-9,8,7,'#866e50')
+    dot(0,-14,8,gradient(-7,-17,7,-9,'#ffffe4','#fff4ae','#f3ac4a'),ink,1.7)
+    dot(-2,-17,2.6,'white',null)
+    if(grade>=2) {
+      poly([-8,-20,0,-26,8,-20,0,-18],grade===3?gold[1]:darkSteel[1],ink,1.2)
+      dot(0,-26,2.4,gold[1],ink,1)
+    }
+  })
+}
+
+function pillar(x,y,grade) {
+  at(x,y,0,()=>cached('gate-post-'+grade,-27,-83,54,112,()=>gatePost(grade),2))
 }
 
 // A fence is deeper than the yard, but shallower than the adjacent traffic lane.
@@ -370,10 +470,14 @@ function yardEdges(s,enqueue,target) {
   }
 }
 
+function clockMounted(s) {
+  return !wallGap(s,2,0)&&!wallGap(s,3,0)
+}
+
 // Small background motions have their own clocks and freeze with the shift.
 function workshopDetails(s) {
   const t=motionTime(s)
-  face(2.65,.24,2.26,1,()=>{
+  if(clockMounted(s)) face(2.65,.24,2.26,1,()=>{
     ctx.rotate(Math.floor(t)*Math.PI/30)
     line([0,2,0,-16],'#b62f22',1.4)
   })
@@ -386,7 +490,7 @@ function workshopDetails(s) {
       for(let i=-1;i<=1;i++) oval(i*5,-27+i*2,4,3,'#fff5d5','#946f5c',1)
     })
   }
-  face(4.09,.24,1.77,1,()=>{
+  if(!wallGap(s,4,0)) face(4.09,.24,1.77,1,()=>{
     rect(0,0,34,41,'#ffe7a7',ink,1.5,2)
     rect(0,0,34,11,'#aa4030',ink,1.2,2)
     for(let i=0;i<3;i++) line([5,17+i*6,28,17+i*6],'#a3885e',1)
