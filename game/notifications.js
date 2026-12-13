@@ -59,6 +59,17 @@ function outstandingNotices(s) {
     const cause=townCauses[appeal.kind]
     add('appeal:'+s.month,'warning',cause.title,mark(cause.cost)+' · Frist bis '+dateAt(appeal.opened+appealDuration-1),'mayor','Rathaus')
   }
+
+  // Threats and actual restrictions are different events. Resolve them from the live company, also on reload.
+  for(const p of s.network.plants) {
+    const d=boycottAt(s,p)
+    if(!d||p===pendingBoycott(s)) continue
+    const key='boycott:'+p.id+':'+d.until
+    const audit=d.kind==='pressure'?boycottAudit(s,p):Infinity
+    const status=audit<d.until?'Boykottdrohung · Prüfung · '+dateAt(audit):boycottHeadline(d)
+    const text=status+'\n'+siteFor(p).name+' · '+boycottTrade(s,p)
+    actions.push({key,level:'warning',text,panel:'plant',plantId:p.id})
+  }
   const contact=approachedWorker(s)
   if(contact) {
     const a=s.network.approach
@@ -145,7 +156,7 @@ function showNotice(card,item) {
   button.classList.toggle('jam',item.jam===true)
   alertLevel(button,level)
   setLabel(button.querySelector('span'),tr(text))
-  close.hidden=!until
+  close.hidden=!until&&!item.plantId
   close.setAttribute('aria-label',tr('Schließen')+' · '+tr(text))
   if(String(item.key).startsWith('launch:')) {
     const id=Number(item.key.slice(7))
@@ -161,6 +172,17 @@ notificationShelf.addEventListener('click',e=>{
   if(!button) return
   const item=button.closest('.memo')?.item
   const panel=button.dataset.panel
+  if(item?.plantId) {
+    // Dismiss only this stage of the case. The live deadline remains on the business strip.
+    inbox(state).deadlines.set(item.key,0)
+    if(panel==='plant') {
+      e.stopPropagation()
+      buttonSound()
+      showBoycott(item.plantId)
+    }
+    updateUI(true)
+    return
+  }
   if(panel==='worker'&&String(item?.key).startsWith('notice:')) {
     personIndex=state.workers.findIndex(w=>w.serial===Number(item.key.slice(7)))
   }
@@ -270,7 +292,7 @@ function renderNotices(s,cards) {
     nextNotice.setAttribute('aria-label',actionHelp('nextNotice'))
   }
   if(cards.length>1) setLabel(nextNotice,'+'+(cards.length-1))
-  const urgent=cards[0]?.level==='critical'?cards[0].key:null
+  const urgent=cards[0]?.level==='critical'||cards[0]?.plantId?cards[0].key:null
   if(urgent&&shelf.urgent!==urgent) shelf.scrollTop=0
   shelf.urgent=urgent
 }

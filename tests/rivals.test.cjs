@@ -105,6 +105,62 @@ test('gifts, supply agreements and price fixing change real negotiations and quo
   assert.deepEqual([...results],[true,false,1.18,true,true,true,true,false,1])
 })
 
+test('a threat targets our original input, independent of signed business with the two neighbours',()=>{
+  const [checks,roles]=model(`
+    const s=startShift()
+    s.month=18
+    s.time=s.month*MONTH
+    const p=plantAt(s,2),q=plantAt(s,3),name=siteFor(p).name
+    finishTalks(s,{from:p.id,to:q.id,kind:'alliance'})
+    const d=p.rival.deal
+    s.product=1
+    const flags=[pendingBoycott(s)===p,!boycottAt(s,q),boycottHeadline(d).includes(products[0].material)]
+    const roles=[]
+    s.network.clients[name]={orders:3}
+    s.orderQueue.push({name,office:'former'})
+    roles.push(boycottTrade(s,p))
+    s.orderQueue[0].office=rivalOffice(p)
+    roles.push(boycottTrade(s,p))
+    s.purchase.source=p.id
+    roles.push(boycottTrade(s,p))
+    s.orderQueue=[]
+    roles.push(boycottTrade(s,p))
+    s.network.clients[name].contract={end:s.month+2}
+    roles.push(boycottTrade(s,p))
+    const quantity=s.purchase.qty,stock=s.stock[0],supply=s.available[0],cash=s.money
+    s.money=0
+    flags.push(!helpRival(s,p,'pay'),pendingBoycott(s)===p)
+    s.money=cash
+    helpRival(s,p,'decline')
+    flags.push(!pendingBoycott(s),boycottAt(s,p)===s.network.boycott,s.stock[0]===stock,
+      s.purchase.qty===quantity,s.available[0]===Math.floor(supply/4),s.money===cash)
+    s.month+=3
+    flags.push(!boycottAt(s,p))
+    ;[flags,roles]
+  `)
+  assert.ok(checks.every(Boolean))
+  assert.deepEqual([...roles],['Kein Handel','Dein Kunde','Kunde und Lieferant','Dein Lieferant','Kunde und Lieferant'])
+})
+
+test('only an investigation before the deadline can stand in for a decision',()=>{
+  const flags=model(`
+    const s=startShift()
+    s.month=18
+    s.time=s.month*MONTH
+    const p=plantAt(s,2),q=plantAt(s,3)
+    finishTalks(s,{from:p.id,to:q.id,kind:'alliance'})
+    const {until,amount}=p.rival.deal,baseline=s.money
+    q.rival.audit={due:until-1,tip:true}
+    const timely=!pendingBoycott(s)
+    q.rival.audit.due=until
+    const late=pendingBoycott(s)===p
+    const paid=helpRival(s,p,'pay')
+    ;[timely,late,paid,!pendingBoycott(s),!boycottAt(s,p),!s.network.boycott,
+      !helpRival(s,p,'pay'),s.money===baseline-amount]
+  `)
+  assert.ok(flags.every(Boolean))
+})
+
 test('a report can dismantle a purchasing alliance, but hearsay alone never proves a violation',()=>{
   const result=model(`
     let s=startShift()

@@ -516,7 +516,7 @@ function plantPanel(s,p) {
   if(privateTalk?.p===p&&!p.owned) return insiderPanel(s,p,privateTalk)
   const site=siteFor(p),m=site.material
   const final=site.product!==undefined
-  const access=worksAccessPanel(s,p),overview=plantIntro(s,p,site)+(s.chronicle?diaryAside(s,e=>e.site===p.id):'')
+  const access=boycottPanel(s,p)+worksAccessPanel(s,p),overview=plantIntro(s,p,site)+(s.chronicle?diaryAside(s,e=>e.site===p.id):'')
   if(!canSeeWorks(s,p)) return access+overview+plantBidPanel(s,p,site)
 
   // Only a visitor or owner can see work in progress, costs and the layout.
@@ -716,6 +716,10 @@ function partsPanel(s) {
 }
 
 function networkAction(s,command,arg,win) {
+  if(win?.dataset.kind==='boycott') {
+    boycottAction(s,win,command,arg)
+    return true
+  }
   if(groupAction(s,command,arg,win)||managementAction(s,command,arg,win)) return true
   if(landAction(s,command,arg)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
   const p=plantAt(s,siteIndex)

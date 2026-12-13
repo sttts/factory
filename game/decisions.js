@@ -20,7 +20,7 @@ function closeDecision() {
 
 // A hidden tab must stop for the same decisions even when it never draws the desk.
 function pendingDecision(s) {
-  return !s.lost&&s.visit?.stage==='meeting'?s.visit:pendingInspection(s)||pendingBriefing(s)
+  return !s.lost&&s.visit?.stage==='meeting'?s.visit:pendingInspection(s)||pendingBoycott(s)||pendingBriefing(s)
 }
 
 function updateDecision(s) {
@@ -31,9 +31,10 @@ function updateDecision(s) {
     if(!request||registry.open) return
 
     // Continue a trip in its travel card, but never borrow an open report for a summons.
-    const id=request===s.visit?'visit':briefing?'briefing':'audit'
+    const id=request===s.visit?'visit':briefing?'briefing':request.rival?'boycott':'audit'
     const prior=$('#win-'+id)
     const win=id==='visit'&&prior?prior:createPanel(id)
+    if(id==='boycott') win.demand=request.rival.deal
     if(prior&&prior!==win) win.id+='-decision'
     sceneDirty=true
     hideHint()

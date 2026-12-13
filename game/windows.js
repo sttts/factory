@@ -1,7 +1,7 @@
 'use strict'
 
 const titles = {
-  reception:'Vorzimmer',canteen:'Werkskantine',
+  reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Boykottdrohung',
   constraints:'Engpässe',
   kiosk:'Kiosk an der Hauptstraße',winter:'Jahresendlotterie',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
@@ -587,6 +587,7 @@ function panelText(id,s,win) {
       s.taxes.slice(-5).reverse().map(t=>row(t.year,mark(t.declared)+' · offen '+mark(t.hidden))).join('')
     case 'guide': return guidePanel(s,win)
     case 'mayor': return mayorPanel(s)
+    case 'boycott': return boycottDecision(s)
     case 'audit': return inspectionPanel(s,win)
     case 'chats': return chatPanel(s)
     case 'crew': return staffPanel(s)
@@ -798,7 +799,7 @@ function arrangeDesk() {
 function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
-    reception:'account',canteen:'crew',
+    reception:'account',canteen:'crew',boycott:'order',
     clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',

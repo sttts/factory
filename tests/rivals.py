@@ -11,6 +11,75 @@ from founding import found_company
 root = Path(__file__).resolve().parents[1]
 
 
+def check_boycott(page):
+    js = page.evaluate
+    prompt = page.locator('#decisionDesk #win-boycott')
+    notice = page.locator('#notifications .notice[data-panel=plant]')
+    plant = page.locator('#win-plant')
+    for touch in (False, True):
+        # A demand must not target the other firm that was already open under the modal.
+        width, height = (390, 844) if touch else (1330, 820)
+        page.set_viewport_size({'width': width, 'height': height})
+        js("""()=>{
+            setHints('off')
+            panels.replaceChildren()
+            state=startShift(state.identity)
+            state.month=state.network.lastMonth=24
+            state.time=state.month*MONTH
+            state.money=1000
+            publish(state)
+            showSite(1)
+            visitSite(1)
+            finishTalks(state,{from:2,to:6,kind:'alliance'})
+            setSpeed(3)
+            updateUI(true)
+        }""")
+        assert prompt.is_visible() and not notice.count()
+        for text in ('Schön & Färber', 'Kein Handel', 'Flink Motorradbau', 'Weißblech', '40 M', 'Blech & Co.'):
+            assert text in prompt.inner_text(), text
+        page.keyboard.press('Escape')
+        page.mouse.click(1, 1)
+        assert js('decisionDesk.open && !clockRunning() && siteIndex===1 && speed===3')
+        js('advanceBackground()')
+        assert js('state.time===24*MONTH && state.money===1000')
+        js('setSpeed(0)')
+        if not touch:
+            assert js("saveLocal('resume')")
+            page.reload()
+            prompt.wait_for()
+            js('setHints("off"); visitSite(1); updateUI(true)')
+        hit = 'tap' if touch else 'click'
+        getattr(prompt.locator('[data-action="aid:decline"]'), hit)()
+        assert js('!decisionDesk.open && speed===0 && siteIndex===1 && state.network.boycott.id===2')
+        assert 'Boykott gegen dich' in notice.inner_text() and 'Schön & Färber' in notice.inner_text()
+        assert not page.locator('#win-region').count()
+        page.wait_for_function("""()=>{
+            const el=$('#notifications .notice[data-panel=plant] span')
+            return el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().bottom<=notificationShelf.getBoundingClientRect().bottom
+        }""")
+        getattr(notice, hit)()
+        assert js('siteIndex===2 && !decisionDesk.open && state.money===1000')
+        assert not notice.count() and not page.locator('#win-region').count()
+        assert 'Letzter Boykottmonat' in plant.inner_text() and not plant.locator('[data-action="aid:pay"]').count()
+        page.wait_for_function("""()=>{
+            const [u,v]=iso(...plantPoint(2)),map=world.getBoundingClientRect()
+            return document.elementFromPoint(map.left+camera.x+u*camera.scale,map.top+camera.y+v*camera.scale)===world
+        }""")
+
+    # A payment made from a paused dialog clears the demand once and preserves the original game speed.
+    js("""()=>{
+        state=startShift(state.identity)
+        state.month=state.network.lastMonth=24
+        state.time=state.month*MONTH
+        state.money=1000
+        finishTalks(state,{from:2,to:6,kind:'alliance'})
+        updateUI(true)
+    }""")
+    prompt.locator('[data-action="aid:pay"]').tap()
+    assert js('!decisionDesk.open && !state.network.boycott && speed===0 && state.money===960')
+    assert not notice.count()
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1330, 'height': 820}, locale='de-DE')
@@ -151,11 +220,18 @@ def check(engine):
             showSite(2)
             visitSite(2)
             updateUI(true)""")
+        assert 'Lieferboykott' in page.locator('#decisionDesk').inner_text()
+        capture('demand')
+        page.locator('#decisionDesk [data-action="requestAudit:2"]').click()
+        assert js('!decisionDesk.open && plantAt(state,2).rival.audit.tip')
+        pending = page.locator('#notifications .notice[data-panel=plant]')
+        assert 'Prüfung' in pending.inner_text()
+        js('visitSite(1)')
+        pending.click()
+        assert js('siteIndex===2') and not page.locator('#win-region').count()
         assert 'Lieferboykott' in page.locator('#win-plant').inner_text()
         click('diplomacy')
         capture('deal')
-        click('requestAudit:2')
-        assert js('plantAt(state,2).rival.audit.tip')
         js("""state.month++
             state.time=state.month*MONTH
             publish(state)
@@ -229,6 +305,13 @@ def check(engine):
                 render(state)
             }""", kind)
             capture(kind)
+        # Touch emulation changes pointer handling, so exercise the decision in a separate context.
+        touch_page = browser.new_page(locale='de-DE', has_touch=True)
+        touch_page.on('pageerror', lambda error: errors.append(str(error)))
+        touch_page.goto(page.url)
+        touch_page.set_default_timeout(5000)
+        found_company(touch_page)
+        check_boycott(touch_page)
         assert not errors, errors[:2]
         print(engine.name, 'rival diplomacy, takeovers and director visits OK')
 

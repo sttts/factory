@@ -225,7 +225,7 @@ function businessItems(s,entries=orderEntries(s)) {
     const d=p.rival?.deal
     if(d&&!d.declined&&!p.offer) {
       const help=d.kind==='help'
-      add('rival:'+p.id,help?'Kapital gesucht':'Lieferboykott',siteFor(p).name,'plant',d.until*MONTH,(d.until-(help?4:2))*MONTH,p.id)
+      add('rival:'+p.id,help?'Kapital gesucht':'Boykottdrohung',siteFor(p).name,'plant',d.until*MONTH,(d.until-(help?4:2))*MONTH,p.id)
     }
     if(!p.offer&&!p.counter&&!p.handover) continue
     const name=siteFor(p).name,key='plant:'+p.id,bid=p.offer

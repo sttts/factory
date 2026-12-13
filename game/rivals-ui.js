@@ -7,30 +7,77 @@ function rivalStatus(p) {
   if(r?.incident) return mishaps[r.incident.kind]
   if(p.owned) return ''
   if(!p.open) return 'Zum Verkauf'
-  if(r?.deal&&!r.deal.declined) return r.deal.kind==='help'?'Kapital gesucht':'Lieferboykott'
+  if(r?.deal&&!r.deal.declined) return r.deal.kind==='help'?'Kapital gesucht':'Boykottdrohung'
   return ''
+}
+
+// Open the named firm and frame its yard beside the decision, even after visiting a different site.
+function showBoycott(id) {
+  if(!plantAt(state,id)) return
+  switchWorks(state,id)
+  visitSite(id)
+  showSite(id,$('#win-plant'))
+}
+
+// Bind the demand to the original office. The player might already be inspecting another neighbour.
+function boycottAction(s,win,command,arg) {
+  const p=pendingBoycott(s)
+  if(!hasControl||!p||waitingFor!==p||win.demand!==p.rival.deal) return
+  if(command==='aid') helpRival(s,p,arg)
+  if(command==='requestAudit'&&+arg===p.id&&rivalAuditMonth(s)<win.demand.until) influenceRival(s,p,'report')
+  if(pendingBoycott(s)!==p) saveLocal('resume')
+}
+
+function boycottDecision(s) {
+  const p=pendingBoycott(s)
+  if(!p) return ''
+  const site=siteFor(p)
+  const art='<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">'
+  return speech(art,site.owner+' · '+site.name,'Wir könnten den Markt leerkaufen. Sie könnten uns auch einfach bezahlen.')+
+    row('Forderung an',companyLabel(s.identity))+row('Kasse',mark(s.money))+boycottPanel(s,p,true)
+}
+
+function boycottPanel(s,p,decision=false) {
+  const d=boycottAt(s,p)
+  if(!d) return ''
+  const threat=d.kind==='pressure',ally=p.rival?.ally
+  const heading=threat?'Lieferboykott angedroht':'Lieferboykott gegen dich'
+  const deadline=threat?'Zahlungsfrist':'Letzter Boykottmonat'
+  const due=threat?boycottAudit(s,p):Infinity
+  const investigate=decision&&!p.rival.audit&&(s.network.reportAfter??0)<=s.month&&rivalAuditMonth(s)<d.until
+  const choices=threat?group(button('Zahlen · '+mark(d.amount),'aid:pay',!!p.offer||d.amount>s.money),
+    button('Ablehnen · Boykott beginnt','aid:decline',!!p.offer)):''
+  return '<section class="bid boycott-case">'+row(siteFor(p).name,boycottTrade(s,p))+
+    (threat&&ally?.until>s.month?row('Verbündet mit',siteAt(s,ally.id).name):'')+
+    row(heading,products[d.product].material)+(threat?row('Geforderter Betrag',mark(d.amount)):'')+
+    row(deadline,dateAt(d.until-1))+
+    meter((d.until*MONTH-s.time)*100/(MONTH*(threat?2:3)))+
+    paragraph(threat?'Wenn du ablehnst oder die Frist verpasst, kannst du drei Monate lang nur ein Viertel der freien Ware kaufen.':
+      'Du kannst nur ein Viertel der freien Ware kaufen.')+
+    '<small>Dein Lager und bestätigte Lieferungen bleiben unangetastet.</small>'+
+    (threat&&p.offer?paragraph('Prüft Gebot'):'')+choices+
+    (due<d.until?row('Prüfung',dateAt(due)):'')+
+    (investigate?row(reportButton(s,p),dateAt(rivalAuditMonth(s)))+
+      '<small>Das Rathaus prüft vor der Frist. Bei einem Kartell entfällt die Forderung.</small>':'')+'</section>'
 }
 
 function rescuePanel(s,p) {
   const r=p.rival,d=r?.deal
-  if(!d||p.offer||d.declined) return ''
-  const help=d.kind==='help'
-  const refusal=help?visitRecord(s,p,'refusals'):undefined
+  if(d?.kind!=='help'||p.offer||d.declined) return ''
+  const refusal=visitRecord(s,p,'refusals')
   const remembered=refusal!==undefined
   const choice=(label,key,cost,disabled=false)=>button(label+' · '+mark(cost),'aid:'+key,disabled||cost>s.money)
   const {need,stake,invest,control,buy}=rivalTerms(s,p)
-  const options=help?
+  const options=
     (remembered?row('Aus dem Terminkalender',dateAt(refusal))+paragraph('„Damals hatte ich keine Zeit für Sie. Inzwischen hat die Bank sehr viel Zeit für mich.“'):
       paragraph('„Die Bank will Sicherheiten. Ich hatte auf Ihr gutes Herz gehofft.“'))+
     group(d.counter?row('Nachlass',Math.round((1-d.counter)*100)+' %'):button('Preis drücken','aid:haggle'),
       !r.loan?choice('Kredit · 12 Mon. · 8 %','loan',need):'',
       stake>holding(p)?choice('Auf '+stake+' % erhöhen','invest',invest):'',
       choice('Kontrolle · 51 %','control',control),choice('Übernahme · 100 %','buy',buy))+
-    '<small>Der Kredit kann ausfallen. Bei einer Absage können andere Firmen zugreifen.</small>':
-    paragraph('„Grüße vom Einkauf. Wäre doch schade, wenn drei Monate lang nur ein Viertel der Ware käme.“')+
-    row('Betroffen',products[d.product].material)+choice('Zahlen','pay',d.amount)
-  return '<div class="bid">'+row(rivalStatus(p),dateAt(d.until))+meter((d.until*MONTH-s.time)*100/(MONTH*(help?4:2)))+
-    options+group(button(remembered?'Absagen · Der Chef hat leider keine Zeit für Sie.':help?'Absagen':'Boykott riskieren','aid:decline'))+'</div>'
+    '<small>Der Kredit kann ausfallen. Bei einer Absage können andere Firmen zugreifen.</small>'
+  return '<div class="bid">'+row(rivalStatus(p),dateAt(d.until))+meter((d.until*MONTH-s.time)*100/(MONTH*4))+
+    options+group(button(remembered?'Absagen · Der Chef hat leider keine Zeit für Sie.':'Absagen','aid:decline'))+'</div>'
 }
 
 function reportButton(s,p) {
@@ -59,7 +106,6 @@ function rivalPanel(s,p) {
     (r.insight>s.month?row('Verhandlungslimit · 1 %',dateAt(r.insight)):'')+
     (r.study?.copied?row('Fremde Pläne',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
     (r.loan?row('Rückzahlung · '+dateAt(r.loan.due),mark(Math.ceil(r.loan.amount*1.08))):'')+
-    (s.network.boycott?.id===p.id&&s.network.boycott.until>s.month?row('Lieferboykott',dateAt(s.network.boycott.until)):'')+
     group(button('<span>'+(diplomacyId===p.id?'▴':'▾')+'</span> Diplomatie','diplomacy'),row('Vertrauen',(r.trust||0)+' / 10'))
   if(diplomacyId!==p.id) return header
   const shared=rivalProduct(s,p),pact=activeAccord(s,p)
@@ -92,7 +138,9 @@ function rivalColumn(s,n) {
   return '<h4>Aus den Chefetagen</h4>'+n.industry.map(item=>{
     const site=siteFor(plantAt(s,item.id))
     const target=item.target?siteAt(s,item.target):null
-    const details=[target?.owner||target?.town,products[item.product]?.name,item.amount?unitMark(item.amount):''].filter(Boolean)
+    const product=products[item.product]
+    const goods=['squeeze','boycott'].includes(item.kind)?product?.material:product?.name
+    const details=[target?.owner||target?.town,goods,item.amount?unitMark(item.amount):''].filter(Boolean)
     return '<aside><img class="manager" src="'+portrait(site.look,site.look)+'" alt=""><b>'+site.owner+'</b>'+
       paragraph(rivalStories[item.kind])+(details.length?'<small>'+details.join(' · ')+'</small>':'')+
       group(button(site.name,'visit:'+item.id),target?button(target.town,(plantAt(s,item.target)?'visit:':'lot:')+item.target):'')+'</aside>'
