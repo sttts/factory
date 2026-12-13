@@ -302,6 +302,27 @@ def check(engine):
                     for(const wheel of [a,b]) {
                         if(ctx.getImageData(wheel.x,wheel.y,1,1).data[3]<180) throw Error('Missing wheel '+model)
                     }
+
+                    // Wheel alignment alone missed the nearly horizontal grilles of the 1960
+                    // saloon and 1974 hatchback. Locate the bright lenses in the final pixels.
+                    const lenses={fins:[[29,-1],[70,-25]],compact1:[[30,6],[65,-14]],compact2:[[33,5],[70,-16]]}
+                    if(lenses[model]&&zoom===2) {
+                        const [near,far]=lenses[model].map(([x,y])=>{
+                            const left=210+(lane?-x:x)*zoom-10,top=270+y*zoom-10
+                            const pixels=ctx.getImageData(left,top,20,20).data
+                            let u=0,v=0,n=0
+                            for(let i=0;i<pixels.length;i+=4) {
+                                if(pixels[i]<210||pixels[i+1]<205||pixels[i+2]<175) continue
+                                u+=left+i/4%20
+                                v+=top+Math.floor(i/80)
+                                n++
+                            }
+                            if(n<30) throw Error('Missing headlight '+model+' '+n)
+                            return [u/n,v/n]
+                        })
+                        const error=far[1]-near[1]+(lane?-1:1)*(far[0]-near[0])*dy/dx
+                        if(Math.abs(error)>2) throw Error('Grille angle '+model+' '+error)
+                    }
                 }
             } finally {setup(original)}
         }""")

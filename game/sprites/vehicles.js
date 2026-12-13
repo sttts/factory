@@ -35,10 +35,11 @@ function wheelSlope({axles:[[a,b],[x,y]]}) {
 
 // Project the wheelbase and the transverse edge onto the two road axes. Vertical lines stay vertical.
 function alignVehicle(frame,scale,track) {
-  const {center,axles:[[a,b]],radius,cross}=frame
+  const {axles:[[a,b],[x]],radius,cross}=frame
+  const center=frame.center??((a+x)/2+track*dx/scale)
   const along=wheelSlope(frame)
   const slope=Math.sign(along)*dy/dx
-  const height=2*dy/dx/(Math.abs(along)+cross)
+  const height=frame.rise??(2*dy/dx/(Math.abs(along)+cross))
   const skew=slope-height*along
 
   // Keep the near wheels on their tyre track, regardless of image margins, zoom or view direction.
@@ -195,10 +196,9 @@ function worksTruck(t,pose,frame) {
   fleetCargo(t,frame)
 }
 
-// The earliest hauliers and cars use individual sprites in their original pixel coordinates.
+// The earliest hauliers use individual sprites in their original pixel coordinates.
 const classicVan={center:757,axles:[[629,900],[1173,640]],radius:110,cross:.51}
 const classicFlatbed={center:724,axles:[[560,946],[1187,686]],radius:130,cross:.49}
-const classicSaloon={center:780,axles:[[247,580],[807,870]],radius:137,cross:.52}
 
 // The haulier changes to cab-over trucks in 1980 and electric trucks in 2015.
 const carrierFrames=[
@@ -473,12 +473,20 @@ function forklift(s,pose=liftPosition(s)) {
   })
 }
 
-// Two generations of passenger cars and fire engines share the street sheet.
+// The near edge follows the roof, windscreen, bonnet and grille. The width and rise
+// correct the different camera angles in the illustrations without stretching the wheels.
+const classicSaloon={span:154,axles:[[247,580],[807,870]],radius:137,cross:.397,
+  width:.89,rise:.93,profile:[326,245,640,348,704,542,1004,689]}
+
 const streetFrames=[
-  [{center:292,axles:[[125,195],[321,348]],radius:44,cross:.36},
-   {center:269,axles:[[103,216],[295,358]],radius:49,cross:.36}],
-  [{center:283,axles:[[104,598],[324,741]],radius:52,cross:.36},
-   {center:252,axles:[[78,609],[288,748]],radius:52,cross:.36}],
+  [{span:191,axles:[[125,195],[321,348]],radius:44,cross:.34,
+    width:.93,rise:.9,profile:[160,50,270,131,288,221,395,314]},
+   {span:191,axles:[[103,216],[295,358]],radius:49,cross:.32,
+    width:.91,rise:.9,profile:[127,45,250,134,277,236,362,322]}],
+  [{span:191,axles:[[104,598],[324,741]],radius:52,cross:.28,
+    width:.81,rise:.86,profile:[107,457,235,514,315,628,377,701]},
+   {span:191,axles:[[78,609],[288,748]],radius:52,cross:.27,
+    width:.8,rise:.84,profile:[126,444,247,518,294,628,360,701]}],
   [{center:308,axles:[[75,995],[304,1157]],radius:54,cross:.40,beacons:[[215,809]]},
    {center:309,axles:[[117,1065],[293,1178]],radius:50,cross:.39,beacons:[[128,812],[210,790],[389,1013],[533,960]]}]
 ]
@@ -487,25 +495,28 @@ const streetRows=[
   [[0,750],[225,750],[278,798],[320,817],[627,817]],[[0,1254],[627,1254]]
 ]
 
-function streetVehicle(row,column,span,track) {
-  const img=assets.strassenverkehr
-  if(!img.naturalWidth) return
-  const frame=streetFrames[row][column]
-  alignVehicle(frame,span/627,track)
-  vehicleFrame(img,column,627,1254,streetRows[row],streetRows[row+1])
-  return frame
+function streetSprite(row,column) {
+  vehicleFrame(assets.strassenverkehr,column,627,1254,streetRows[row],streetRows[row+1])
 }
 
 // Axles and crop bounds in the 1024 × 1536 original. Narrow gutters keep the aerials in their own row.
 const compactFrames={
-  beetle:{crop:[0,0,501,390],span:139,center:231,axles:[[66,217],[253,326]],radius:52,cross:.525},
-  fins:{crop:[505,0,519,390],span:157,center:738,axles:[[581,220],[756,329]],radius:49,cross:.525},
-  compact1:{crop:[0,390,502,384],span:137,center:211,axles:[[49,615],[222,718]],radius:50,cross:.525},
-  compact2:{crop:[505,390,519,384],span:143,center:721,axles:[[552,614],[722,715]],radius:53,cross:.525},
-  compact3:{crop:[0,774,502,382],span:149,center:208,axles:[[47,1000],[229,1098]],radius:52,cross:.525},
-  compact4:{crop:[506,774,518,382],span:153,center:703,axles:[[547,1000],[720,1096]],radius:52,cross:.525},
-  compact5:{crop:[0,1156,502,380],span:155,center:201,axles:[[39,1377],[225,1476]],radius:52,cross:.525},
-  compact7:{crop:[506,1156,518,380],span:159,center:703,axles:[[545,1380],[734,1478]],radius:51,cross:.525}
+  beetle:{crop:[0,0,501,390],span:139,axles:[[66,217],[253,326]],radius:52,cross:.273,
+    width:.78,rise:.92,profile:[107,61,217,108,228,183,300,248]},
+  fins:{crop:[505,0,519,390],span:157,axles:[[581,220],[756,329]],radius:49,cross:.215,
+    width:.72,rise:.86,profile:[594,63,708,113,713,191,804,263]},
+  compact1:{crop:[0,390,502,384],span:137,axles:[[49,615],[222,718]],radius:50,cross:.19,
+    width:.7,rise:.79,profile:[62,424,181,475,199,576,286,651]},
+  compact2:{crop:[505,390,519,384],span:143,axles:[[552,614],[722,715]],radius:53,cross:.178,
+    width:.7,rise:.79,profile:[578,424,690,477,704,572,793,651]},
+  compact3:{crop:[0,774,502,382],span:149,axles:[[47,1000],[229,1098]],radius:52,cross:.162,
+    width:.7,rise:.78,profile:[64,808,183,862,212,961,297,1033]},
+  compact4:{crop:[506,774,518,382],span:153,axles:[[547,1000],[720,1096]],radius:52,cross:.156,
+    width:.7,rise:.78,profile:[571,811,688,869,711,962,794,1034]},
+  compact5:{crop:[0,1156,502,380],span:155,axles:[[39,1377],[225,1476]],radius:52,cross:.134,
+    width:.7,rise:.76,profile:[61,1193,180,1250,217,1343,285,1420]},
+  compact7:{crop:[506,1156,518,380],span:159,axles:[[545,1380],[734,1478]],radius:51,cross:.129,
+    width:.7,rise:.75,profile:[566,1193,689,1250,736,1350,795,1422]}
 }
 
 // The atlas stays in its original coordinate system even in the smaller offline WebP.
@@ -542,23 +553,68 @@ function roadShadow(length,width) {
   })
 }
 
+// The wheels set the longitudinal axis. Map each adjoining surface across the other
+// road axis, keeping the shared edge fixed, including where the bonnet slopes down.
+function carBody(frame,left,right,draw) {
+  const {profile,cross,width,rise,radius}=frame
+  const extent=right-left
+  const side=[profile[0],profile[1]-extent,...profile,profile.at(-2),profile.at(-1)+extent]
+  const acrossX=width-1
+  const acrossY=cross+width*(wheelSlope(frame)-2*dy/dx/rise)
+
+  // Each strip runs from a segment of the profile along the painted transverse
+  // vector (1, -cross). Overlap the clips by a pixel to avoid antialiasing seams.
+  const pad=radius*.03
+  for(let i=0;i<side.length-2;i+=2) {
+    const [x,y,a,b]=side.slice(i,i+4)
+    const span=b-y+cross*(a-x)
+    const u=(b-y)/span,v=(x-a)/span
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.transform(1+u*acrossX,u*acrossY,v*acrossX,1+v*acrossY,0,0)
+    ctx.translate(-x,-y)
+    path([x-pad,y-pad,right,y-(right-x)*cross-pad,right,b-(right-a)*cross+pad,a-pad,b+pad])
+    ctx.clip()
+    draw()
+    ctx.restore()
+  }
+
+  // The door panels and both wheel centres retain the original side projection.
+  path([left,side[1],...side,left,side.at(-1)])
+  ctx.clip()
+  draw()
+}
+
 function motor(model,lane,spin) {
-  let frame=compactFrames[model]
-  const length=frame?frame.span*.79:(model==='classic'?2.36:2.65)*unit
-  roadShadow(length,54)
-  if(frame) {
-    if(!assets.jahrgaenge.naturalWidth) return
-    alignVehicle(frame,frame.span/frame.crop[2],.51)
-    for(const [x,y] of frame.axles) oval(x,y+frame.radius,29,6,'#1716238c',null)
-    atlasSprite(assets.jahrgaenge,frame.crop,...frame.crop)
-  } else if(model==='classic') {
-    if(!assets.limousine.naturalWidth) return
-    frame=classicSaloon
-    alignVehicle(frame,154/1448,.51)
-    for(const [x,y] of frame.axles) oval(x,y+frame.radius,94,29,'#1716238c',null)
-    ctx.drawImage(assets.limousine,0,0,1448,1086)
-  } else frame=model==='saloon'?streetVehicle(0,lane,191,.51):streetVehicle(1,Number(model==='sport'),191,.51)
-  if(frame) hubBolts(frame,spin)
+  const compact=compactFrames[model],classic=model==='classic'
+  const img=compact?assets.jahrgaenge:classic?assets.limousine:assets.strassenverkehr
+  if(!img.naturalWidth) return
+  const row=Number(model!=='saloon'),column=row?Number(model==='sport'):lane
+  const frame=compact||(classic?classicSaloon:streetFrames[row][column])
+  const {span,axles,radius,width,profile}=frame
+  const left=compact?frame.crop[0]:0,right=compact?left+frame.crop[2]:classic?1448:627
+  const nose=profile.at(-2)
+  const scale=span/(nose-left+width*(right-nose))
+  const track=.51
+  const key='motor-'+model+'-'+column
+
+  // Only spin the hubs per frame. The body and its contact shadows travel together.
+  cached(key,-98,-124,196,176,()=>{
+    const base=(axles[1][0]-axles[0][0])*scale*unit/dx
+    const tyre=radius*scale
+    roadShadow(base+tyre*2.35,track*2*unit)
+    floor(0,0,0,()=>{
+      for(const x of [-base/2,base/2]) oval(x,track*unit,tyre*.42,tyre*.22,'#1716238c',null)
+    })
+    alignVehicle(frame,scale,track)
+    carBody(frame,left,right,()=>{
+      if(compact) atlasSprite(img,frame.crop,...frame.crop)
+      else if(classic) ctx.drawImage(img,0,0,1448,1086)
+      else streetSprite(row,column)
+    })
+  },compactGraphics?2:2.5)
+  alignVehicle(frame,scale,track)
+  hubBolts(frame,spin)
   return frame
 }
 
@@ -812,8 +868,10 @@ function fireEngine(s,fire,body) {
   const x=body.x-1.83,y=body.y-.7
   at(body.x,body.y,0,()=>{
     at(-.18,0,0,()=>roadShadow(body.w*unit*1.84,body.d*unit*1.85))
-    const frame=streetVehicle(2,Number(year(s)>=1980),230,.63)
-    if(!frame) return
+    if(!assets.strassenverkehr.naturalWidth) return
+    const column=Number(year(s)>=1980),frame=streetFrames[2][column]
+    alignVehicle(frame,230/627,.63)
+    streetSprite(2,column)
     emergencyLights(frame,age,body)
   })
   if(age>5) {
