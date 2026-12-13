@@ -33,6 +33,7 @@ function updateSearch(input,query) {
   const results=input.closest('.window').querySelector('.catalog-results')
   input.value=query
   results.innerHTML=searchResults(query)
+  styleDialogActions(results,'search')
   translateTree(results)
 }
 document.addEventListener('input',e=>{

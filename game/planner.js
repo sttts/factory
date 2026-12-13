@@ -249,8 +249,16 @@ function installPlanner() {
     updateUI(true)
   }
 }
+
+// A valid quote and a repair prompt are mutually exclusive in the planner.
+const planIntents={order:'accept',discard:'decline',cut:'danger',problem:'view'}
 function planControl(key,label,disabled=false,active=false) {
-  return '<button data-edit="'+key+'"'+(active?' class="active"':'')+(disabled?' disabled':'')+'>'+tr(label)+'</button>'
+  const layer=Object.hasOwn(serviceLayers,key)
+  const intent=layer?'filter':planIntents[key]
+  const primary=key==='problem'||key==='resume'||key==='order'&&!disabled
+  const cls=primary?'primary-action':active?'active':''
+  return '<button data-edit="'+key+'"'+(cls?' class="'+cls+'"':'')+(intent?' data-intent="'+intent+'"':'')+
+    (layer?' aria-pressed="'+active+'"':'')+(disabled?' disabled':'')+'>'+tr(label)+'</button>'
 }
 function planCatalogue(site) {
   const box=$('#catalogue')

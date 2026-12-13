@@ -21,8 +21,6 @@
 .window .row strong { color: #80411e }
 .window .content button { font: 700 14px/1.12 "Trebuchet MS",system-ui,sans-serif; padding: 5px 8px }
 .window .content button:focus-visible { outline: 3px solid #006999; outline-offset: 1px }
-.window .content button:is([data-action^="hire:"],[data-action="service"],[data-action^="accept:"],[data-action^="pact:raise"]):enabled { background: linear-gradient(#9ae7cd,#51ccb8) }
-.window .content button:is([data-action^="hire:"],[data-action="service"],[data-action^="accept:"],[data-action^="pact:raise"]):enabled:hover { background:#ffc662 }
 .window .meter { height: 13px; background: #e3cda5; border-radius: 3px; box-shadow: inset 0 2px #7f5a2444 }
 .window .meter i { background: repeating-linear-gradient(90deg,transparent 0 14px,#70522255 14px 15px),linear-gradient(#ffe676,#eea10c) }
 
@@ -69,14 +67,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 }
 .window .content button[data-action^="partSale:"]:enabled:hover { background:#7ce6c6 }
 
-/* A sale of equipment always needs an explicit second click. Stock uses the turquoise button above. */
-.window .content button:is([data-action="reviewSale"],[data-action="sell"],[data-action^="panel:trade"]),
-.window:is(.trade0,.trade1) button[data-action="tradePress"] {
-  color:#fff; background:linear-gradient(#ce412e,#a02018); border-color:#66180e;
-  box-shadow:inset 0 2px #ff9280,inset 0 -2px #781f19;
-}
-.window .content button:is([data-action="reviewSale"],[data-action="sell"],[data-action^="panel:trade"]):enabled:hover,
-.window:is(.trade0,.trade1) button[data-action="tradePress"]:enabled:hover { background:#b02314 }
 .sale-review { padding:10px; background:#fff8e9; border:2px solid #aa3022; border-radius:6px }
 .sale-review strong { color:#8f2216; font-size:17px }
 .sale-review .group { justify-content:space-between; margin-bottom:0 }
@@ -96,7 +86,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .offer-sort,.offer-book > .group,.offer-heading { display:flex; align-items:center; gap:5px }
 .offer-book > .group { justify-content:space-between }
 .offer-sort button,.offer-slip .group button { flex:auto; min-width:0 }
-.offer-sort button[aria-pressed=true] { color:#fff9dd; background:#1c675c; box-shadow:inset 1px 2px #123c3d }
 .offer-slip {
   margin:9px 0; padding:7px 8px; background:#fffbec;
   border:1px solid #a68a60; border-left:4px double #93734f; border-radius:4px;
@@ -333,7 +322,7 @@ header [data-panel=paper].unread::after {
 .paper .fair .group { justify-content:flex-start; gap:4px }
 .paper .fair button { padding:3px 6px; background:#fff4d359; box-shadow:none; border-color:#997d52; color:#544328 }
 .paper .fair button:hover { background:#ffdf92 }
-.window.lab .press-pick { outline:3px solid #b12c1e; outline-offset:2px }
+.window.lab .press-pick { outline:3px solid var(--ink); outline-offset:2px }
 
 /* The market column is typeset in narrow lines like the classified ads. */
 .quotations { margin-top:12px }

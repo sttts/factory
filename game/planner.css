@@ -26,7 +26,7 @@ body.planning header { filter:saturate(.6) }
 .plan-buttons button,.plan-cost span { flex:auto }
 .plan-cost span { font-size:12px; text-align:center; border-radius:5px; background:#e9d8b8; padding:3px }
 .plan-cost b { font-size:14px; display:block }
-#planner [data-edit=order] { width:100%; padding:8px; margin-top:6px; background:linear-gradient(#83ead1,#2fbeaa); font-size:14px }
+#planner [data-edit=order] { width:100%; padding:8px; margin-top:6px; font-size:14px }
 #moveHandle {
   position:absolute; z-index:1; width:48px; height:40px; padding:4px 5px;
   transform:translate(-50%,-50%); touch-action:none; cursor:grab; border-radius:14px;
@@ -40,8 +40,6 @@ body.planning header { filter:saturate(.6) }
 
 /* Keep a generous touch target without covering the whole bench when zoomed out. */
 @media(pointer:coarse) { #moveHandle::before { content:""; position:absolute; inset:-9px -6px } }
-#planner :is([data-edit=problem],[data-edit=resume]) { background:linear-gradient(#a6f2da,#40c5ab) }
-#planner [data-edit=cut],#planner [data-edit=discard] { color:#983021 }
 .plan-error { font-weight:700; color:#992f23 }
 .projection { display:grid; grid-template-columns:1.15fr 1fr 1fr; gap:3px; font-size:12px; margin-top:7px; padding:5px; background:#f7dca8; border-radius:4px }
 .projection b { text-align:right; overflow-wrap:anywhere }
@@ -66,7 +64,7 @@ body.planning header { filter:saturate(.6) }
   .plan-cost span { padding:0 }
   .plan-cost b { display:inline; margin-left:3px }
   #planner [data-edit=order] { margin-top:0 }
-  #planner [data-edit=order]:enabled { position:sticky; bottom:0; box-shadow:0 6px 0 4px #fff0c8 }
+  #planner [data-edit=order]:enabled { position:sticky; bottom:0; --button-base:0 6px 0 4px #fff0c8 }
 }
 
 /* The two side panels need room for the 175 px catalogue and the 230 px quote. */
@@ -77,7 +75,7 @@ body.planning header { filter:saturate(.6) }
 }
 
 #planner .networks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:5px 0; border-block:1px solid #af9463 }
-#planner .networks button { font-size:12px; min-height:32px; padding:3px }
+#planner .networks button { border-radius:18px; font-size:12px; min-height:32px; padding:3px }
 .networks button:first-child { border-bottom-color:#b88432 }
 .networks button:nth-child(2) { border-bottom-color:#287eaa }
 .networks button:nth-child(3) { border-bottom-color:#46824e }

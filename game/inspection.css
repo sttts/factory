@@ -48,17 +48,9 @@
 .press-check { border-top:1px dotted #b3996b; padding:6px 0 2px; font-size:14px }
 .press-check strong { color:#6b391c }
 
-/* Match the selected layer to its painted overlay, keeping direct actions in mint green. */
+/* Keep layer switches aligned above the remedies. */
 .map-modes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px }
 .window .content .map-modes button { justify-content:center; padding-inline:3px; min-height:32px }
-.window .map-modes button[aria-pressed=true] {
-  background:#21645e; color:#fff9df;
-  box-shadow:inset 1px 2px #163c37;
-}
-.window .finding button[data-action^="inspection:"]:not([data-action="inspection:accept"],[data-action="inspection:area"]):enabled {
-  background:linear-gradient(#b3f2d5,#60ccba)
-}
-.window .finding button[data-action^="inspection:"]:enabled:hover { background:#ffc662 }
 @media (max-width:390px) {
   .map-modes { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .window.audit .official { width:62px }

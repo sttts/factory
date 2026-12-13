@@ -7,6 +7,5 @@
 .visit-sheet { background:repeating-linear-gradient(#fffbe8 0 23px,#e6dbba 23px 24px); padding:9px; border:1px solid #b19366; box-shadow:1px 2px #c5a77c; margin:8px 0 }
 .visit-sheet strong { display:inline-block; padding:3px 6px; border:3px double; color:#176357; transform:rotate(-2deg); margin-bottom:5px }
 .visit-sheet.denied strong { color:#a8321e }
-.visit-sheet .visit-contacts button:enabled { background:linear-gradient(#a6e9cc,#60cabb) }
 .visit-risk { display:flex; align-items:center; gap:9px; margin:11px 0; color:#8a341f }
 .visit-risk button { flex-direction:column; flex-shrink:0; max-width:47%; color:#812f1f }

@@ -63,6 +63,16 @@ def check(engine):
         }""")
         assert js("state.applicants.length===4 && !state.jobAds && state.applicants[3].job==='Fertigung'")
 
+        # Each applicant has independent choices. No applicant is recommended by list position.
+        assert not page.locator('#win-hire .primary-action').count()
+        assert page.locator('#win-hire .letter').first.evaluate("""letter=>{
+            const yes=letter.querySelector('[data-action^="hire:"][data-intent=accept]')
+            const no=letter.querySelector('[data-action^="reject:"][data-intent=decline]')
+            const mark=b=>getComputedStyle(b,'::before').clipPath
+            return yes && no && mark(yes)!=='none' && mark(no)!=='none' && mark(yes)!==mark(no) &&
+                getComputedStyle(yes).backgroundImage!==getComputedStyle(no).backgroundImage
+        }""")
+
         # Bring the machine forward by its exposed title, leaving the same inbox open underneath.
         page.locator('#win-object .title span').click()
         page.wait_for_function("panels.lastElementChild.id==='win-object' && $('#win-hire').classList.contains('stowed')")
@@ -200,6 +210,9 @@ def check(engine):
         page.mouse.click(15, 15)
         assert page.locator('#decisionDesk').is_visible()
         assert not page.locator('#win-audit .title [data-action=close]').is_visible()
+
+        # With no money to fix the fence, the next available step is accepting the deadline.
+        assert page.locator('#win-audit .primary-action').get_attribute('data-action') == 'inspection:accept'
         assert page.locator('#win-audit .title button:visible').evaluate("b=>b.dataset.hint==='recall'")
         hover('[data-action="inspection:accept"]', 'Bußgeld')
         face = page.locator('#win-audit .cheeks')

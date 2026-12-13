@@ -1,0 +1,92 @@
+'use strict'
+
+// Classify commands before translation. Changing labels, prices or languages must not change the meaning.
+const confirmations=new Set([
+  'accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
+  'inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch'
+])
+const refusals=new Set(['reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
+const riskyActions=new Set([
+  'reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','civic:bribe',
+  'panel:trade0','panel:trade1'
+])
+const viewCommands=new Set([
+  'panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',
+  'orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
+  'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause',
+  'stationSpot','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
+  'townFocus','waterFocus','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guideView',
+  'offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
+  'older','newer','today','diplomacy','compareDoor','stationTalk','sector','groupView',
+  'inspection:show','inspection:heat','inspection:area','inspection:water','inspection:tax','inspection:trace','appointment:follow'
+])
+
+// In these single-choice lists only the current entry is disabled. A locked action is never a selection.
+const choiceFilters=new Set(['staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
+const viewFilters=new Set(['overlay','stationTab','guideStep','offerSort','offerFilter'])
+function dialogIntent(btn,kind) {
+  const action=btn.dataset.action
+  const [cmd,arg,rate]=action.split(':')
+  if(confirmations.has(cmd)||confirmations.has(action)) return 'accept'
+  if(refusals.has(cmd)||refusals.has(action)) return 'decline'
+  if(riskyActions.has(cmd)||riskyActions.has(action)) return 'danger'
+  if(cmd==='followGoal') return arg==='door'?'':'view'
+  if(cmd==='tradePress') return kind.startsWith('trade')?'danger':''
+  if(cmd==='officer') return arg.endsWith('-0')?'danger':'accept'
+  if(cmd==='standing') return ['sign','renew'].includes(arg.split('-')[1])?'accept':''
+  if(cmd==='appointment'&&arg==='sign') return +rate===(state.visit?.counter||0)?'accept':''
+  if(action==='appointment:return'&&btn.closest('.content').querySelector('.visit-contacts')) return 'decline'
+
+  // Keep the existing pressed state of map layers and tabs. Only infer it for the older lists.
+  if(cmd==='vendor') {
+    btn.setAttribute('aria-pressed',String(+arg===state.vendor&&+arg!==state.embargo))
+    return 'filter'
+  }
+  const localTab=cmd==='groupView'&&kind==='groupDesk'||cmd==='manageSite'&&kind==='management'
+  if(localTab||choiceFilters.has(cmd)||btn.closest('.sectors,.volume-list,.patentRegister')) {
+    btn.setAttribute('aria-pressed',String(btn.disabled))
+    return 'filter'
+  }
+  if(viewFilters.has(cmd)) return 'filter'
+  if(viewCommands.has(cmd)||viewCommands.has(action)) return 'view'
+  return ''
+}
+
+// A recommendation belongs to the current task. The same product appears in several different windows.
+const dialogSteps={
+  guide:'.guide-head ~ p + .group > button:first-child',
+  product:'.offer-slip.picked :is([data-intent=accept],[data-action^="reviewTerms:"])',
+  prepare:'.preparation .group [data-action^="supplyFor:"]',
+  visit:'[data-action="appointment:resume"]',
+  patents:'[data-action^="patentFile:"]:enabled',
+  safety:'[data-action="repair"]:enabled, [data-action="releaseFloor"]:enabled',
+  exhaust:'[data-action="ductQuote"]'
+}
+
+function primaryStep(content,kind) {
+  // A blocked product leads to its dependencies before offering to spend money on materials.
+  if(kind==='catalog') {
+    return content.querySelector('.catalogSheet [data-action^="research:"]:enabled')||
+      content.querySelector('.catalogSheet [data-action^="upgradePath:"]')
+  }
+  if(kind==='visit'&&state.visit?.result) return content.querySelector('[data-action="appointment:return"]')
+  if(kind==='order'&&!state.job) return content.querySelector('[data-action="panel:product"]')
+  if(kind==='overlays'||kind==='audit') return content.querySelector('[data-action="inspection:fence"]:enabled')
+  if(dialogSteps[kind]) return content.querySelector(dialogSteps[kind])
+  return content.querySelector('.upgrade-route [data-action^="research:"]:enabled, .station-state button:enabled, .work-problem button:first-child')
+}
+
+function styleDialogActions(content,kind) {
+  const approvals=[]
+  for(const btn of content.querySelectorAll('button[data-action]')) {
+    const intent=dialogIntent(btn,kind)
+    if(intent) btn.dataset.intent=intent
+    if(intent==='accept') approvals.push(btn)
+  }
+
+  // Never pick a winner among equal candidates, amounts or contracts.
+  const primary=primaryStep(content,kind)||(approvals.length===1?approvals[0]:null)
+  if(primary&&!primary.disabled&&!['danger','decline','filter'].includes(primary.dataset.intent)) {
+    primary.classList.add('primary-action')
+  }
+}

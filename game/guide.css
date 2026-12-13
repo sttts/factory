@@ -13,8 +13,6 @@
 .window.guide .meter { height:11px }
 .window.guide .group { gap:6px; margin-bottom:13px }
 .window.guide .group button { flex:auto; min-height:38px; padding-inline:8px }
-.window.guide .group button:first-child { background:linear-gradient(#a6f2da,#40c5ab) }
-.window.guide .group button:first-child:hover { background:#84e8c9 }
 .window.guide .magnate { border-radius:5px; margin-bottom:0; border-top:3px double #b69855 }
 .window.guide .magnate i { background:#48c5ab }
 
@@ -24,7 +22,6 @@
 .guide-page h4 { margin:0 0 6px; color:#146356; font-size:17px }
 .guide-page nav { display:flex; flex-wrap:wrap; gap:4px }
 .guide-page nav button { flex:auto; font-size:13px; padding:4px 6px; min-height:34px }
-.guide-page nav [aria-pressed=true] { background:#15665a; color:white }
 .window.guide .guide-page .row b { flex:0 1 auto; max-width:60%; text-align:right }
 
 /* Leave room for the first action below the translated hint, even with a two-row footer. */
@@ -47,8 +44,6 @@
 .work-problem strong { color:#8b301a }
 .window .work-problem p { margin:4px 0 }
 .window .work-problem .group { margin-bottom:0 }
-.window .work-problem button:first-child { background:linear-gradient(#b3f2d5,#60ccba) }
-.window .work-problem .group button:hover { background:#ffdf86 }
 
 /* A cream speech bubble shares the machine windows' ink, paper and turquoise enamel. */
 #coach {

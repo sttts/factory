@@ -46,8 +46,7 @@
 #registryError:not(:empty) { color:#9c2916; margin-bottom:8px; font-weight:700; font-size:14px }
 .registry-actions { display:flex; justify-content:space-between; gap:7px; flex-wrap:wrap }
 .registry-actions button { min-height:42px; font-size:15px }
-#register { background:linear-gradient(#aaf3d9,#51c9b8); flex:auto }
-#register:hover { background:#ffc34f }
+#register { flex:auto }
 .identity {
   display:flex; align-items:center; gap:9px; justify-content:space-between;
   background:#fffbe8; border:3px double #9a773c; margin-bottom:9px; padding:7px 9px;
@@ -91,7 +90,7 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
 /* The calendar is also the route back to other companies. */
 .game-menu { display:grid; line-height:1.04; gap:2px; min-width:0 }
 .game-menu small { color:#185854; font:800 clamp(10px,1vw,15px)/1 system-ui }
-#newCompany { min-height:42px; background:linear-gradient(#acf4da,#55c9b3) }
+#newCompany { min-height:42px }
 #games { width:min(486px,96vw) }
 #leaveGames[hidden],#registrySecondary[hidden] { display:none }
 #gameList { display:grid; gap:8px; padding:12px; max-height:60dvh; overflow:auto }

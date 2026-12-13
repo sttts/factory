@@ -17,10 +17,9 @@
 .station-summary .machine-gauges>div:only-child { grid-column:1/-1 }
 .station-state { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; margin-top:4px }
 .station-state b { color:var(--signal) }
-.station-state button { background:linear-gradient(#acedd9,#52ccaf); padding:3px 6px }
+.station-state button { padding:3px 6px }
 .station-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:6px }
 .station-tabs button { padding:5px 2px; min-width:0; overflow-wrap:anywhere }
-.station-tabs button[aria-pressed=true] { color:#fff9dd; background:#1c675c }
 .station-person { display:flex; align-items:center; gap:8px }
 .speed-impact { border-left:4px solid #bc6e34; padding:4px 8px; background:#ffdfaa; margin:5px 0 }
 .speed-impact .row { font-size:13px }

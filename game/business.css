@@ -131,10 +131,9 @@
 .order-slip[data-tone=open] { padding-bottom:6px }
 .order-controls { display:grid; grid-template-columns:repeat(2,34px); gap:3px; padding:4px; align-self:center }
 .order-controls button { font:900 20px/1 system-ui; padding:0; min-height:32px }
-.order-controls [data-queue=remove] { grid-column:1/-1; color:#a12512; font-size:19px }
+.order-controls [data-queue=remove] { grid-column:1/-1; font-size:19px }
 .order-links { display:flex; flex:none; gap:6px; padding:6px; border-top:1px solid #aa8558 }
 .order-links button { flex:1; min-width:0; overflow-wrap:anywhere; min-height:34px }
-.order-links [data-queue=offers]:not(:hover) { background:linear-gradient(#a7ecdb,#52caba) }
 .window button.reserved { width:100%; justify-content:space-between; text-align:left; font-weight:600 }
 .window button.reserved:hover { background:#ffda84 }
 @media (max-width:400px) {
@@ -153,13 +152,11 @@
   text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
 }
 #supplyTerms { padding-block:1px 3px; font-size:12px; color:#64462e; font-weight:bold }
-#suppliers button { min-height:36px; background:#fffbee }
+#suppliers button { min-height:36px }
 #supplyTerms strong,#suppliers strong { text-align:left }
-#suppliers b { color:#155951 }
-#suppliers [aria-pressed=true]:enabled { background:#acf0d8; border-color:#137268 }
-#suppliers [aria-pressed=true]:enabled strong::before { content:"✓ " }
-#suppliers button:enabled:hover,#purchaseLots button:enabled:hover { background:#ffda84 }
+#suppliers [aria-pressed=false] b { color:#155951 }
+#purchaseLots button:enabled:hover { background:#ffda84 }
 #inbound { margin-top:7px; font-weight:bold }
 #inbound button { min-height:36px; width:100%; overflow-wrap:anywhere }
 #purchaseLots:not([hidden]) { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px }
-#purchaseLots button { flex:1; padding:4px; min-height:34px; background:linear-gradient(#a7ecdb,#52caba); font-size:13px; white-space:nowrap }
+#purchaseLots button { flex:1; padding:4px; min-height:34px; font-size:13px; white-space:nowrap }

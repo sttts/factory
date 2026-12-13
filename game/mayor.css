@@ -7,10 +7,8 @@
 .town-docket .row:first-child { border-bottom:3px double #bca278; padding-bottom:4px; color:#155f59 }
 .probation { color:#85311f; background:#ffe5bd }
 .probation .meter { margin:5px 0 }
-.window.mayor .visit-contacts button:enabled { background:linear-gradient(#b3f2d5,#60ccba) }
 .mayor .visit-risk { margin:7px 0 4px }
 .mayor .visit-risk div { flex:1; min-width:0 }
-.mayor .visit-risk button:enabled { background:linear-gradient(#fff0cc,#ffa767) }
 .mayor .visit-risk button small { display:block; margin-top:4px }
 .mayor .visit-risk .row { flex-wrap:wrap; gap:4px }
 .mayor .group { margin-top:9px }

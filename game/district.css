@@ -30,12 +30,11 @@
 .plant-director.appointed { background:#e4f7e6; border-color:#358579 }
 .plant-director .speech { margin:0 0 7px; padding-bottom:7px }
 .plant-director .row:last-child { padding-bottom:0 }
-.plant-director > button { width:100%; background:linear-gradient(#adf2d2,#55c9b4) }
+.plant-director > button { width:100% }
 .director-head { display:flex; gap:10px; align-items:center; padding-bottom:6px; border-bottom:1px solid #86b69f }
 .director-head strong { color:#186151 }
 .manager { width:62px; border:1.5px solid var(--ink); background:#c0e0df }
 .window:is(.plant,.region,.fleet,.district,.parts) { width:min(386px,96vw) }
-.window .content button:is([data-action=drive],[data-action=bid],[data-action^="land:"],[data-action^="visit:"]):enabled { background:linear-gradient(#adf2d2,#55c9b4) }
 .window.lab { width:min(698px,97vw) }
 .window.lab .content { background:linear-gradient(90deg,#bd9a5322 1px,transparent 1px),linear-gradient(#bd9a5322 1px,transparent 1px),#f7eac8; background-size:16px 16px }
 .treeIntro { padding:6px 9px; margin-bottom:9px; border-left:4px solid #238a78; background:#fff6da; font-size:14px }
@@ -84,10 +83,9 @@
 .window.catalog .content { font-size:14px; padding:9px 11px; background:#f6e9c5 }
 .labLinks,.sectors,.models,.chain,.sheets,.toolLine {display:flex;gap:5px;align-items:center;margin-bottom:8px}
 .labLinks,.sectors,.models {flex-wrap:wrap}
-.window .labLinks button:first-child, .window .catalogSheet button[data-action^="research:"]:enabled {background:linear-gradient(#aff1d5,#60c9b5)}
 .labLinks span { margin-left:auto }
 .window .sectors button {font-size:13px;flex:auto;padding:5px 7px}
-.window .sectors button:disabled,.window .models button.current {background:#256660;color:#fff4d2;opacity:1;filter:none;border-color:#153e39}
+.window .models button.current {background:#256660;color:#fff4d2;opacity:1;filter:none;border-color:#153e39}
 .window .models {display:grid;grid-template-columns:repeat(auto-fit,minmax(99px,1fr))}
 .window .models button {flex-direction:column;justify-content:space-between;font-size:12px;padding:2px;overflow-wrap:anywhere;line-height:1.04;height:80px}
 .models img {width:36px;height:36px}
@@ -107,6 +105,7 @@
 .partNode {padding:4px;background:#e7dab0;border:1px solid #ad8d5c;font-size:13px}
 .sheets {align-items:stretch}
 .catalogSheet {padding:7px 10px 4px; background:#fff6d8;border:1px solid #ac925d;flex:1;min-width:0}
+.catalogSheet .row>span {min-width:34%}
 .window .catalogSheet button,.window .toolLine button {font-size:13px;padding:4px 7px}
 .margin {border-top:1px solid #bba471;color:#155b47;font-size:16px}
 .margin.negative {color:#b53725}
@@ -167,7 +166,6 @@
 .share-sheet .insignia {font:italic 14px Georgia,serif;color:#634d2d;border-top:1px solid #bba67b;margin-top:3px;padding-top:5px}
 .share-orders {display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 5px}
 .share-orders button {display:flex;flex:1;flex-direction:column;white-space:nowrap;gap:3px}
-.share-orders button:last-child:enabled {background:linear-gradient(#a8efd5,#58c8b9)}
 .window .share-orders button {padding:5px 3px}
 .share-orders small {font-size:11px}
 .share-sheet > small {display:block;line-height:1.26}
@@ -183,9 +181,6 @@
 }
 .window.land { width:min(386px,96vw) }
 .landLink { margin:8px 0 }
-.window .landLink button,.window.land .content button:is([data-action^="buyLot:"],[data-action^="buildBranch:"],[data-action^="raiseLot:"]):enabled {
-  background:linear-gradient(#adf2d2,#55c9b4)
-}
 .landLink button { width:100% }
 .branchChoices { max-height:132px; overflow:auto }
 .window.land .bid { margin:8px 0 }
@@ -205,7 +200,6 @@
 .window .upgrade button,.window .upgrade-route button { display:block; min-width:0; max-width:100%; padding:4px 5px; font-size:13px; overflow-wrap:anywhere }
 .upgrade-patent { padding:2px 8px; border-top:1px solid #c8b38f; font-size:13px }
 .upgrade button { width:100% }
-.upgrade button[data-action^="construct:"],.upgrade-route .row button { background:linear-gradient(#b8f3db,#55c9b3) }
 .upgrade-route { margin-top:0 }
 .upgrade-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:5px; padding:8px }
 .upgrade-route button.next { border-color:#00776a; box-shadow:inset 0 0 0 1px #00776a }
@@ -243,7 +237,6 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 .policy-line span { overflow-wrap:anywhere }
 .policy-line b { text-align:center }
 .window .policy-line button { min-width:30px; padding:4px }
-.window.management .content button[data-action^="authorize:"] { background:linear-gradient(#adf2d2,#55c9b4) }
 .window.management .content button { max-width:100%; overflow-wrap:anywhere }
 
 .groupDesk .siteLine {padding-bottom:8px}

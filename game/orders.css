@@ -15,10 +15,8 @@
 .launch-bill { border-left:4px double #137268 }
 .window .preparation button,.window .launch-card button,.window .offer-slip button { font-size:13px; padding:5px }
 .window .preparation .row,.offer-slip summary { font-size:13px }
-.offer-slip :is([data-action^="accept:"],[data-action^="reviewTerms:"]):enabled { background:linear-gradient(#aff1d5,#60c9b5) }
 .offer-slip summary,.catalogSheet summary { color:#155951; cursor:pointer }
 .catalogSheet summary .margin { display:inline-block; width:90%; vertical-align:middle }
-.order-links button[aria-pressed=true] { background:#1c675c; color:#fff9dd }
 .order-links button { font-size:13px; padding:4px 5px }
 #orderRows [data-stage=queued] { display:grid; grid-template-columns:minmax(0,1fr) auto }
 .order-effect { grid-column:1/-1; text-align:left; font-size:11px; white-space:pre-line; color:#884015; padding:2px 6px; overflow-wrap:anywhere }
@@ -30,6 +28,5 @@
 .client-card { border:1px solid #977749; padding:7px; background:#fffbe8; margin-bottom:5px }
 .client-card summary { font-weight:bold; cursor:pointer; color:#155951 }
 .agreement { padding:7px; background:#f4e3ba; margin:5px 0 }
-.agreement [data-action^="standing:"] { background:linear-gradient(#aff1d5,#60c9b5) }
 .agreement-risk { color:#8a2016; padding:6px; border-left:4px solid; background:#fff2cd }
 .standing-impact { border-top:1px dashed #99754c; font-size:13px }

@@ -55,7 +55,6 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 .content { overflow: auto; padding: 12px 14px; font-size: 15px }
 .row { justify-content: space-between; gap: 7px; margin: 5px 0 }
 .content p { margin: 5px 0 10px }
-.content .primary { background: #6cd6c1 }
 .content button { font-size: 14px }
 .meter { height: 17px; background: #fff9e4; border: 1.6px solid var(--ink); border-radius: 4px; overflow: hidden; margin: 4px 0 9px }
 .meter i { display: block; height: 100%; background: #ffbd23 }

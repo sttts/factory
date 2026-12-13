@@ -45,7 +45,6 @@ main:has(#buildActions:not([hidden])) #windows:not(:has(.lost)) { display:none }
 #project.issue span { color:#983519 }
 #project div { display:flex; gap:5px }
 #project button { flex:auto; justify-content:center; padding:5px; font-size:13px; min-height:36px }
-#orderPlan:enabled { background:linear-gradient(#a6f2da,#40c5ab) }
 @media (max-height:520px) {
   #project { bottom:5px; right:106px; width:min(280px,100% - 270px); padding:4px; font-size:12px }
   #project b { margin:-4px -4px 4px }

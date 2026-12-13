@@ -1,0 +1,58 @@
+/* Flat blue links lead elsewhere. Raised cream keys change the game. */
+button[data-intent=view],.order-links button:not([aria-pressed]) {
+  background:#e4f0f3; color:#20445a; border:1px solid #547485; box-shadow:inset 0 1px #fff;
+}
+button[data-intent=view]:enabled:hover,.order-links button:not([aria-pressed]):hover {
+  background:#c4e3ef; border-color:#205675;
+}
+
+/* Rounded switches stay pressed while their layer or filter is active. */
+:is(button[data-intent=filter],.deal-menu button[aria-pressed]) {
+  border-radius:18px; border:1px solid #647c87; background:#eef2ed; color:#304d5b;
+  box-shadow:inset 0 1px 2px #23405a25;
+}
+:is(button[data-intent=filter],.deal-menu button[aria-pressed]):enabled:hover:not([aria-pressed=true]) {
+  background:#c6e8ed; border-color:#206178;
+}
+:is(button[data-intent=filter],.deal-menu button:enabled)[aria-pressed=true] {
+  background:#16586a; color:white; border-color:#0f3445; box-shadow:inset 0 2px 3px #082a3c88;
+  opacity:1; filter:none;
+}
+
+/* The heavy rim and enamel highlight sit outside the layout, even on narrow screens. */
+button.primary-action:enabled {
+  background:linear-gradient(#fff0a5,#ffc34f); color:#362705; border:2px solid var(--ink);
+  box-shadow:0 0 0 1.5px var(--ink),0 2px 0 1px #152b3c,inset 0 2px #fff9,inset 0 -3px #502d142b,var(--button-base,0 0 transparent);
+}
+button.primary-action[data-intent=view]:enabled {
+  background:linear-gradient(#c9f3ff,#80c4e3); color:#11364a;
+}
+button.primary-action[data-intent=view]:enabled::after {
+  content:""; flex:none; width:.6em; height:.86em; margin-left:.45em; background:currentColor;
+  clip-path:polygon(25% 0,100% 50%,25% 100%,0 81%,47% 50%,0 19%);
+}
+button[data-intent=accept]:enabled {
+  color:#083e28; border-color:#154734; background:linear-gradient(#bdf6bd,#5ed493);
+}
+button[data-intent=decline] {
+  color:#74251c; border-color:#903829; background:linear-gradient(#ffe4d7,#ffac95);
+}
+button[data-intent=danger],.order-controls [data-queue=remove] {
+  color:white; border-color:#671711; background:linear-gradient(#bd3825,#921e16);
+  box-shadow:inset 0 2px #ff9280,inset 0 -2px #781f19;
+}
+button:is(.primary-action,[data-intent=accept],[data-intent=decline],[data-intent=danger]):enabled:hover {
+  filter:brightness(1.08) saturate(1.25);
+}
+button.primary-action:focus-visible {
+  outline:3px solid #0074b6; outline-offset:2px;
+}
+
+/* Decorative marks never alter the accessible name or split a two-line price label. */
+button:is([data-intent=accept],[data-intent=decline]):enabled:not(:has(*))::before {
+  content:""; flex:none; width:.9em; height:.9em; margin-right:.36em; background:currentColor;
+  clip-path:polygon(0 53%,17% 36%,39% 58%,83% 8%,100% 24%,40% 94%);
+}
+button[data-intent=decline]:enabled:not(:has(*))::before {
+  clip-path:polygon(18% 0,50% 32%,82% 0,100% 18%,68% 50%,100% 82%,82% 100%,50% 68%,18% 100%,0 82%,32% 50%,0 18%);
+}

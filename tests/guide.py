@@ -88,7 +88,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     flag = page.locator('#guide')
     panel = page.locator('#win-guide')
-    primary = panel.locator('.group button').first
+    primary = panel.locator('.primary-action')
     flag.hover()
     page.locator('#buttonHelp').wait_for()
     assert page.locator('#buttonHelp').inner_text() == js('goalHelp()')
@@ -122,6 +122,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     primary.click()
     assert js('state.money===175&&state.doors.has(6)')
     assert primary.get_attribute('data-action') == 'find'
+    assert primary.get_attribute('data-intent') == 'view'
 
     # When supplies run out, both the guide and the market must point at the running product.
     js("""window.guidePurchase=state.purchase;state.purchase=null;

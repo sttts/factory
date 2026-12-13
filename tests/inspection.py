@@ -39,6 +39,8 @@ def check(engine):
         assert js('safetyFence(state).cells.length===1 && safetyFence(state).cells[0].x===8')
         page.keyboard.press('Escape')
         assert audit.is_visible() and 'Frist annehmen' in audit.inner_text()
+        assert audit.locator('.primary-action').get_attribute('data-action') == 'inspection:fence'
+        assert audit.locator('[data-action="inspection:accept"]').get_attribute('data-intent') == 'accept'
         capture(audit, 'citation')
         click(audit, 'inspection:fence')
         assert js('protection(state)===3 && state.money===3000-3*buildables.fence[1]')
@@ -60,6 +62,9 @@ def check(engine):
         page.locator('[data-tool=overlays]').click()
         capture(views, 'map')
         click(views, 'overlay:Verkehr')
+        assert views.locator('[data-intent=filter][aria-pressed=true]').get_attribute('data-action') == 'overlay:Verkehr'
+        assert views.locator('[data-action="inspection:show"]').get_attribute('data-intent') == 'view'
+        assert views.locator('[data-action="inspection:door"]').get_attribute('data-intent') != 'view'
         click(views, 'inspection:door')
         assert js("overlay==='Verkehr' && state.doors.has(6) && state.money===3000-DOOR_COST")
         click(views, 'overlay:Wartung')

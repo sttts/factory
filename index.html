@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="game/stations.css">
   <link rel="stylesheet" href="game/registry.css">
   <link rel="stylesheet" href="game/orders.css">
+  <link rel="stylesheet" href="game/dialog-actions.css">
   <script defer src="game/i18n.js"></script>
   <script defer src="game/lang-core.js"></script>
   <script defer src="game/lang-district.js"></script>
@@ -116,6 +117,7 @@
   <script defer src="game/workshop.js"></script>
   <script defer src="game/flow-view.js"></script>
   <script defer src="game/machine-flow.js"></script>
+  <script defer src="game/dialog-actions.js"></script>
   <script defer src="game/windows.js"></script>
   <script defer src="game/district.js"></script>
   <script defer src="game/rivals-ui.js"></script>
@@ -202,7 +204,7 @@
     <section id="planner" hidden></section>
     <section id="project" hidden>
       <b></b><span></span><small></small>
-      <div><button id="revisePlan"></button><button id="orderPlan"></button></div>
+      <div><button id="revisePlan"></button><button id="orderPlan" class="primary-action" data-intent="accept"></button></div>
     </section>
     <div id="buildInstructions" hidden></div>
     <div id="buildActions" hidden>
@@ -268,7 +270,7 @@
   <dialog id="games" aria-labelledby="gamesTitle">
     <div class="title"><strong id="gamesTitle"></strong><button id="leaveGames">×</button></div>
     <div id="gameList"></div>
-    <button id="newCompany"></button>
+    <button id="newCompany" data-intent="view"></button>
   </dialog>
   <dialog id="registry" aria-labelledby="registryHeading">
     <form id="registryForm" novalidate>
@@ -296,7 +298,7 @@
         <div id="registryError" role="alert"></div>
         <div class="registry-actions">
           <button type="button" id="registrySecondary"></button>
-          <button type="submit" id="register"></button>
+          <button type="submit" id="register" class="primary-action" data-intent="accept"></button>
         </div>
       </div>
     </form>

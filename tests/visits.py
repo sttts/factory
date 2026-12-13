@@ -68,7 +68,16 @@ def check(engine):
         assert not page.locator('#win-visit [data-action=close]').is_visible()
         capture('empfang')
         click('pick:10')
+
+        # Signing, haggling, taking a risk and leaving the meeting have distinct consequences.
+        visit = page.locator('#win-visit')
+        assert visit.locator('.primary-action').get_attribute('data-action') == 'appointment:sign:0'
+        assert visit.locator('[data-intent=accept]').get_attribute('data-action') == 'appointment:sign:0'
+        assert visit.locator('[data-action="appointment:bribe"]').get_attribute('data-intent') == 'danger'
+        assert visit.locator('[data-action="appointment:return"]').get_attribute('data-intent') == 'decline'
         click('sign:0')
+        assert visit.locator('.primary-action').get_attribute('data-action') == 'appointment:return'
+        assert not visit.locator('[data-intent=decline]').count()
         assert js("holding(plantAt(state,1))===10 && state.visit.result.type==='stake'")
         assert js("decisionDesk.open && !decisionDesk.classList.contains('waiting')")
         click('return')

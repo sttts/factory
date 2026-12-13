@@ -50,6 +50,7 @@ function labelRegistry() {
   $('#register').textContent=tr(registry.founding?'Firma gründen':'Speichern')
   $('#registrySecondary').textContent=tr(registry.mode==='legacy'?'Später':'Abbrechen')
   $('#registrySecondary').hidden=registry.mode==='first'
+  $('#registrySecondary').dataset.intent=registry.mode==='legacy'?'':'decline'
   registryError(registry.message)
 }
 

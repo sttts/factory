@@ -11,7 +11,6 @@
 .volume-list { display:grid; gap:4px }
 .volume-list button { justify-content:space-between; text-align:left }
 .volume-list button b { white-space:nowrap }
-.volume-list button:disabled { background:#98decb; color:var(--ink); opacity:1; filter:none }
 .magnate { padding:7px 10px; margin:9px 0; background:#fffbe8; border:1px solid #bc9753 }
 .magnate .row { font-weight:900; margin-top:0 }
 .magnate .meter { height:11px; margin-bottom:5px }
@@ -24,7 +23,6 @@
 .stock-orders button { flex:1 1 77px; flex-direction:column; padding:5px 3px }
 .stock-orders small { font-size:12px }
 .share-ticket,.board-vote { padding:7px 10px; margin:9px 0; background:#fffbe8; border:1px solid #bc9753 }
-.share-ticket button:first-child { background:linear-gradient(#a6e9cc,#60cabb) }
 .board-vote.critical { color:#932818; background:#ffe5cb }
 .board-vote.critical .meter i { background:#bc3f20 }
 #win-lost .title button { display:none }

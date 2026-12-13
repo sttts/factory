@@ -282,14 +282,21 @@ def check(engine):
         assert page.locator('#win-lab .press-pick[data-action="research:1"]').count() == 1
         assert js('!state.research && state.money===200')
 
+        # A future product points to the research tree even when its raw materials are missing.
+        js('showCatalog(12)')
+        assert page.locator('#win-catalog .primary-action').get_attribute('data-action').startswith('upgradePath:')
+
         # Opening a featured offer and browsing the other contracts does not change the order book.
         js("panels.replaceChildren();state.skills.push(1);showOffer(1)")
         assert book.locator('.offer-slip').first.get_attribute('data-offer') == '1'
         assert 'Geschätzter Gewinn' in book.inner_text()
+        assert book.locator('.primary-action').get_attribute('data-action') == 'accept:1'
+        assert book.locator('.picked [data-intent=accept]').is_enabled()
         capture('first')
         click('accept:1')
         assert js('state.orderQueue[0].product===1 && state.job.product===0')
         assert book.locator('[data-action="accept:1"]').is_disabled()
+        assert not book.locator('.primary-action:disabled').count()
         click('spot:0')
         assert js('state.orderQueue[0].product===1 && state.orderQueue[1].spot && state.orderQueue[1].qty===24 && state.job.qty===120')
 
@@ -301,6 +308,7 @@ def check(engine):
             const {months,net}=orderCost(state,o)
             return {id,rate:net/months}
         }).sort((a,b)=>b.rate-a.rate).slice(0,6).map(row=>row.id)""")
+        assert not book.locator('.primary-action').count()
         capture('profit')
         before = js(ids)
         rates = book.locator('.offer-rate b')
