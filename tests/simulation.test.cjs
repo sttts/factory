@@ -99,7 +99,8 @@ test('production earns no cash, maintenance costs money and an invoice pays only
   `)
   assert.deepEqual([...events[0]],[-12,'Wartung',2,4,1.7])
   assert.deepEqual([...events[1]],[-3,'Fracht',2.94,11.94,1.4])
-  assert.deepEqual([...events[2]],[360,'Keksfabrik Krümel',7.4,1.4,2.9])
+  // Receipts land on the director's desk in the second room, behind reception.
+  assert.deepEqual([...events[2]],[360,'Keksfabrik Krümel',7.14,3.05,2.9])
   assert.equal(events.filter(e=>e[0]>0).length,1)
 })
 

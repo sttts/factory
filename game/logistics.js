@@ -64,14 +64,14 @@ function pickupPosition(s,dt=0) {
 }
 
 function staffPoint(s,w) {
-  if(!w) return officeDesk
+  if(!w) return officeDesk(s)
   if(w.post===7) {
     const lift=liftPosition(s)
     return [lift.x,lift.y,1.3]
   }
   if(w.post===2) return [s.cart.x+.5,s.cart.y+.5,1.3]
   const a=w.agent
-  return a?[a.x+.5+a.dx*a.frac,a.y+.5+a.dy*a.frac,1.25]:officeDesk
+  return a?[a.x+.5+a.dx*a.frac,a.y+.5+a.dy*a.frac,1.25]:officeDesk(s)
 }
 
 // Stock includes goods at the receiving bay and in the press feeder. Count each blank only once.

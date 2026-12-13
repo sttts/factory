@@ -140,9 +140,12 @@ function flowHistory(s,trend) {
 }
 
 // The display observes actual cash movements. Unpaid invoices and production never trigger it.
-const officeDesk=[7.4,1.4,2.9]
+function officeDesk(s) {
+  const office=s.fittings?.[0]??originalFurniture()[0]
+  return [office.x+officePlan.chair[0],office.y+officePlan.desk[1],2.9]
+}
 let onPayment
-function book(s,amount,reason,type='expense',point=officeDesk,site=0) {
+function book(s,amount,reason,type='expense',point=officeDesk(s),site=0) {
   recordPosting(s,amount,type)
   const balance=Math.round((s.money+amount)*100)
   const delta=balance-Math.round(s.money*100)
@@ -156,7 +159,6 @@ function book(s,amount,reason,type='expense',point=officeDesk,site=0) {
   if (type==='sale') s.revenue+=amount
   s.ledger.unshift({amount,reason,month:s.month})
   if (s.ledger.length>120) s.ledger.pop()
-  if(point===officeDesk&&s.fittings) point=[s.fittings[0].x+officePlan.chair[0],s.fittings[0].y+officePlan.desk[1],2.9]
   if(amount) onPayment?.(s,amount,reason,point,type)
 
   // A draw brings the account to zero or exhausts the line. Receipts repay it first.
