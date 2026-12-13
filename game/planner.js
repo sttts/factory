@@ -320,9 +320,9 @@ function switchPlannerTool(key) {
 function installPlanner() {
   addHintButton($('#project'))
 
-  // Both construction surfaces use pointer events. A native fling can swallow the next tap on the quote.
+  // Pointer events handle the map. A native click can hit a dialog opened by the same tap.
   for(const surface of [world,moveHandle]) surface.addEventListener('touchstart',e=>{
-    if(floorPlan&&e.cancelable) e.preventDefault()
+    if(e.cancelable) e.preventDefault()
   },{passive:false})
 
   // Pointer taps go through the map gesture handler. Keep keyboard activation available.
