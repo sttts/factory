@@ -582,7 +582,7 @@ function panelText(id,s,win) {
     case 'audit': return inspectionPanel(s)
     case 'chats': return chatPanel(s)
     case 'crew': return staffPanel(s)
-    case 'reception': return receptionPanel(s)
+    case 'reception': return receptionPanel(s,win)
     case 'canteen': return canteenPanel(s)
     case 'shift': return managementLink()+shiftPanel(s)
     case 'hire': return mailPanel(s)
@@ -626,7 +626,7 @@ function panelText(id,s,win) {
     case 'account':
       return row('Verfügbar',unitMark(s.money))+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
-        s.accounts.map(a=>row('Eingang '+dateAt(a.month),unitMark(a.amount))).join('')+
+        s.accounts.map((a,i)=>'<div data-receipt="'+i+'">'+row(a.name+' · '+dateAt(a.month),unitMark(a.amount))+'</div>').join('')+
         s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,flowAmount(a.amount,true))).join('')
     case 'estate': return estatePanel(s)
     case 'office': {

@@ -203,6 +203,12 @@ function openPanel(id,subject) {
   }
   if(id==='lab') win.upgradeGoal=subject
   if(id==='street'&&subject) win.interview={person:subject,id:state.product}
+  if(id==='reception') {
+    win.hildeIndex=0
+    win.hildeQuiet=false
+    win.hildeReading=false
+    greetHilde(state)
+  }
   if(id==='exhaust') win.exhaustSource=subject
   if(id==='groupDesk') win.groupPage=subject
   if(id==='management'&&previous!==win) win.decisionSource=previous
@@ -454,6 +460,7 @@ function act(win,action) {
     case 'pact': bargain(s,arg); break
     case 'dinner': serveDinner(s,n); break
     case 'advisor': hireAdvisor(s); break
+    case 'hilde': hildeAction(s,win,arg); break
     case 'askApplicant': askApplicant(s,n,action.split(':')[2]); break
     case 'repair': respondToIncident(s); break
     case 'unlock': readTechnology(n);break

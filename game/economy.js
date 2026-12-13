@@ -161,6 +161,7 @@ function book(s,amount,reason,type='expense',point=officeDesk,site=0) {
 
   // A draw brings the account to zero or exhausts the line. Receipts repay it first.
   if(s.overdraft.limit) balanceOverdraft(s)
+  hildePosting(s,amount,reason)
 }
 
 function wealth(s) {
@@ -360,6 +361,7 @@ function monthEnd(s) {
   // Lock the closing balances before new receipts or payroll change the revolving line.
   const creditDue=bankBill(s)
   s.month++
+  hildeDeadline(s)
   for (const account of s.accounts.filter(a=>a.month<=s.month)) {
     book(s,account.amount,account.name,'sale')
   }

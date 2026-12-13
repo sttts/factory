@@ -83,6 +83,7 @@ function decodeSave(text) {
   for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
   validateState(data.state,fail)
   restoreShelter(data.state)
+  restoreHilde(data.state)
   restoreStations(data.state)
   adoptStandards(data.state)
 
@@ -114,6 +115,7 @@ function validateState(s,fail) {
   validateIdentity(s.identity,fail)
   validateBank(s,fail)
   validateChronicle(s,fail)
+  validateHilde(s,fail)
   const product=i=>Number.isInteger(i)&&i>=0&&i<products.length
   if (!Number.isFinite(s.money)||!Number.isFinite(s.time)||
       !Number.isInteger(s.month)||s.month<0||s.time<0||!product(s.product)||!s.cart||!s.lift) fail()
