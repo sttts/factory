@@ -371,7 +371,18 @@ def check(engine):
                         return r.left>=-1&&r.right<=innerWidth+1&&r.height>=32&&r.width>=30&&
                           document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('button')===k
                       })
-                }"""), (engine.name, w, code)
+                }"""), (engine.name, w, code, js("""()=>[...document.querySelectorAll(
+                    'header,footer,#date,#money,#cashflow,#account,header button'
+                )].map(e=>[e.id||e.dataset.panel,e.clientWidth,e.scrollWidth,e.clientHeight])"""))
+
+                # A wider fallback face must fit even when the device lacks the preferred font.
+                if code in ('ja', 'zh') and w in (568, 844):
+                    assert js("""()=>{
+                        const date=$('#date')
+                        date.style.fontFamily='monospace'
+                        try { return date.scrollWidth<=date.clientWidth+1 }
+                        finally { date.style.removeProperty('font-family') }
+                    }"""), (engine.name, w, code, 'wide date')
             department(page, 'crew', touch=True)
             tap('#win-crew [data-action=close]')
             tap('[data-speed="2"]')

@@ -22,7 +22,8 @@
 
 /* The clock, cash and speed keys share a second line below the illustrated buttons in portrait. */
 @media (max-width:960px) {
-  header { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) clamp(144px,100vw - 548px,198px) 154px 82px 100px; height:46px }
+  /* Leave room for a four-digit year and two-digit month in wide CJK fallback fonts. */
+  header { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) clamp(144px,100vw - 548px,198px) 154px 90px 100px; height:46px }
   header > button:has(>canvas) { font-size:0; gap:0; padding:0 }
   header > button:has(>canvas) canvas { display:block; width:min(6vw,40px); max-width:100% }
   #calendar canvas, #account canvas { display:none }
@@ -30,6 +31,7 @@
   .speeds button { flex:1; min-width:0; height:100%; font-size:12px; padding:0 }
   #gameMenu { aspect-ratio:auto; width:100% }
   #gameMenu svg { max-width:28px }
+  #date { font-size:13px }
   #date,#money { max-width:100%; overflow:hidden; text-overflow:ellipsis }
   .cashflow { gap:3px; font-size:12px }
   #account { grid-template-columns:minmax(0,1fr) auto }
@@ -69,7 +71,7 @@
   .window { bottom:4px; max-height:calc(100% - 8px) }
 }
 @media (min-width:520px) and (max-width:650px) and (max-height:490px) {
-  header { grid-template-columns:repeat(5,minmax(0,1fr)) clamp(40px,100vw - 480px,166px) 146px 72px 92px; height:44px; grid-template-rows:44px }
+  header { grid-template-columns:repeat(5,minmax(0,1fr)) clamp(40px,100vw - 480px,166px) 146px 80px 92px; height:44px; grid-template-rows:44px }
   #date,#money { font-size:12px }
   header > #guide, header > .speeds, header > #calendar, header > #account { grid-column:auto }
   header > button:has(>canvas) canvas { width:min(100%,33px) }
