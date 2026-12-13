@@ -580,7 +580,9 @@ function panelText(id,s,win) {
     case 'kiosk': return kioskPanel(s,win)
     case 'winter': return winterSlip(s,true)
     case 'archive': return (s.chronicle?diaryArchive(s):'')+(s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||(s.chronicle?.length?'':'Noch keine Meldungen.'))
-    case 'tax': return paragraph('Wie viel der Einnahmen meldest du am Jahresende? Falsche Angaben können zu Nachzahlungen und einer Geldstrafe führen.')+
+    case 'tax': return row('Automatische Erklärung',dateAt(s.month+12-(10+s.month)%12)+' · '+s.declaration+' %')+
+      row('Nächste Abbuchung',bankMark(s.taxesDue))+
+      paragraph('Wie viel der Einnahmen meldest du am Jahresende? Falsche Angaben können zu Nachzahlungen und einer Geldstrafe führen.')+
       choices([100,90,75,50],s.declaration,'declare',' %')+row('Jahresumsatz',mark(s.revenue))+
       row('Steuer bei vollen Angaben',mark(Math.max(0,s.revenue-s.expenses)*.18))+
       row('Laut Erklärung',mark(Math.max(0,s.revenue*s.declaration/100-s.expenses)*.18))+
