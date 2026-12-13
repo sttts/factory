@@ -8,7 +8,8 @@ function stationPortrait(canvas,s,o) {
   setup(canvas.getContext('2d'))
   const cart=o===s.cart
   const w=o.w||2,d=o.d||2
-  const scale=cart?1.52:Math.min(1.05,156/((w+d)*dx),134/((w+d)*dy+100))
+  const height=o.retrofit||o.fitting?planHeight(o)*unit-24:100
+  const scale=cart?1.52:Math.min(1.05,156/((w+d)*dx),134/((w+d)*dy+height))
   ctx.translate(83,cart?126:135)
   ctx.scale(scale,scale)
   const [u,v]=iso(o.x+(cart?.5:w/2),o.y+(cart?.5:d/2))

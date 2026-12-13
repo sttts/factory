@@ -308,6 +308,24 @@ function drawWorksite(s,enqueue) {
     reserved.add(cell(x,y))
     reserved.add(cell(x+dx,y+dy))
   }
+
+  // Fitters and building crews reserve the same walkable floor and never share a post.
+  for(const key of s.fittingKeys||[]) {
+    const o=machineByKey(s,key)
+    const [x,y]=equipmentPoint(o)
+    if(!inDistrictView(x,y,220)) continue
+    const f=retrofitProgress(o)
+    const spot=sitePositions(s,o,reserved)[0]
+    if(spot) {
+      reserved.add(cell(...spot))
+      const [a,b]=spot.map(n=>n+.5)
+      const facing=iso(x,y)[0]<iso(a,b)[0]?-1:1
+      enqueue(depthAt(a,b),()=>craftsperson(reducedPayments.matches?0:f*o.fitting.duration,a,b,0,facing,true))
+    }
+    const title=camera.scale>.65?Math.floor(f*100)+' %':''
+    addMarker('fitting',x,y,planHeight(o)+.31,55,1.5,null,()=>workPlate(f,title))
+  }
+
   let crews=0
   for(const group of workGroups(s)) {
     const active=group.filter(o=>!(o.buildStart>s.time)&&inDistrictView(o.x+(o.w||2)/2,o.y+(o.d||2)/2,220))

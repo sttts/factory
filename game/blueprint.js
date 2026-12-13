@@ -1,11 +1,18 @@
 'use strict'
 
 // Reuse the painted furniture at its new anchor, including cartons, the boss and the staircase.
-function drawTable(o,s) {
+function drawTable(o,s,line) {
   at(o.x,o.y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
     bench(machineEra(o))
-    if(s) local(...iso(0,-5),()=>packingBench(s,o.fixture-1))
+    if(o.fitting||o.retrofit) {
+      const worker=o.fixture?employee(s,o.fixture+2):line?s.workers.find(w=>w.serial===line.crew[1]):reliefOperator(s,o)?.worker
+      const running=!o.fitting&&!s.strike&&!s.incident&&(line?line.packed&&atWork(worker,'work'):
+        s.waiting&&s.packSpeed&&canPack(s)&&atWork(worker,o.fixture?'pack':'assist'))
+      const angle=motionPhase(line?.packing??s.packing)*Math.PI*2
+      fitAttachments(mountingKit(o),running?angle:0,!!running)
+    }
+    if(o.fixture) local(...iso(0,-5),()=>packingBench(s,o.fixture-1))
   })
 }
 
@@ -75,6 +82,11 @@ function partName(o) {
   return tr(o.name||({office:'Direktion',shed:'Lagerschuppen',boiler:'Schornstein',cartons:'Kartonlager',crates:'Versandlager',receiving:'Materialanlieferung'}[o.type]||buildables[o.type][0]))+(o.fixture===1||o.fixture===2?' '+o.fixture:'')
 }
 function planHeight(o) {
+  if(o.retrofit||o.fitting) {
+    if(o.type==='bench') return 2.12
+    if(!o.operation&&(!o.type||o.type==='press')) return 3.54
+    return (o.w>2||o.d>2)?3.3:2.62
+  }
   if(!o.type||o.type==='press') return 2.82
   if(isFinisher(o.type)) return o.w+o.d>=4||o.type==='finish-wood'?2.55:2.22
   if(o.raised) return 2.18
