@@ -98,20 +98,27 @@ function crossingHead(rear,walk) {
   else signalVisors(1,level,color,[-9,9])
 }
 
-// Each head looks across its own crossing at the people waiting on the opposite kerb.
+// The brackets turn the corner in map space. Each head sits above its own crossing
+// and faces the waiting pedestrians on the opposite kerb.
+const crossingHeight=2.72
 function crossingLight(x,y,t) {
-  at(x,y,0,()=>{
-    const side=x<crossroads.x?1:-1
-    line([-22,-35,-22,-29,22,-29,22,-35],ink,4)
-    line([-21,-30,21,-30],'#91abab',1.5)
-    rect(-3,-23,6,9,'#ffb631',ink,1,1)
-    dot(.4,-20,1.3,'#ffe7bc',ink,.65)
-    for(const vertical of [false,true]) local((vertical?-side:side)*22,-38,()=>{
-      const rear=vertical?y>crossroads.y:x>crossroads.x
-      const walk=walkSignal(t,vertical)
-      if(vertical) ctx.scale(-1,1)
-      cached('crossing-head-'+rear+'-'+walk,-44,-38,70,72,()=>crossingHead(rear,walk),2)
-    })
+  const sx=Math.sign(crossroads.x-x),sy=Math.sign(crossroads.y-y)
+  at(x,y,crossingHeight,()=>{
+    for(const vertical of [false,true]) {
+      const along=vertical?sy:sx
+      const [a,b]=vertical?iso(postOffset*sx,0):iso(0,postOffset*sy)
+      const [du,dv]=vertical?iso(0,-.12*sy):iso(-.12*sx,0)
+      const u=a+du,v=b+dv
+      line([0,0,a,b,u,v],ink,3.5)
+      line([0,-.7,a,b-.7,u,v-.7],'#9fb5b8',1.45)
+      local(u,v,()=>{
+        ctx.scale(vertical?-.5:.5,.5)
+        const rear=along<0,walk=walkSignal(t,vertical)
+        cached('crossing-head-'+rear+'-'+walk,-44,-38,70,72,()=>crossingHead(rear,walk),2)
+      })
+    }
+    rect(-4,-4,8,8,'#59717d',ink,1,1.5)
+    dot(0,0,1.35,'#ccd5cc',ink,.75)
   })
 }
 
@@ -193,12 +200,6 @@ function drawStreetLamps(s,enqueue,night) {
 function pavementScene(t,road,enqueue) {
   for(const path of footways) drawPavement(path)
 
-  // Each corner carries the signals for the two adjoining crossings.
-  if(inDistrictView(crossroads.x,crossroads.y,350)) {
-    for(const [x,y] of junctionPosts) {
-      enqueue(x+y+.01,()=>crossingLight(x,y,t))
-    }
-  }
   for(const w of road.walkers||initialWalkers(t)) {
     const [x,y]=footPosition(w)
     if(!inDistrictView(x,y,94)) continue

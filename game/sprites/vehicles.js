@@ -694,9 +694,20 @@ function signalHead(signal,rear,led=false) {
   else signalVisors(1,h,color)
 }
 
-const junctionPosts=[[15.5,18.54,false],[19.54,14.5,false],[15.5,14.5,true],[19.54,18.54,true]]
+// Stand just outside both pavements. A cantilever carries the signal over the approaching lane.
+const postOffset=pathWidth/2+.24
+const junctionPosts=[[-1,1,false],[1,-1,false],[-1,-1,true],[1,1,true]].map(([sx,sy,vertical])=>{
+  const x=footways.find(path=>path.vertical&&path.side===sx).fixed+sx*postOffset
+  const y=footways.find(path=>!path.vertical&&path.side===sy).fixed+sy*postOffset
+  return [x,y,vertical]
+})
+const roadHeadHeight=3.72
+function roadHeadSite(x,y,vertical) {
+  const {x:cx,y:cy}=crossroads
+  return vertical?[cx+Math.sign(x-cx)*.75,y]:[x,cy+Math.sign(y-cy)*.75]
+}
 function junctionLights(t,enqueue,led=false) {
-  if(!inDistrictView(crossroads.x,crossroads.y,350)) return
+  if(!inDistrictView(crossroads.x,crossroads.y,480)) return
   for(const [x,y,vertical] of junctionPosts) {
     const signal=signalAt(t,vertical)
     const side=vertical?Math.sign(y-crossroads.y):Math.sign(x-crossroads.x)
@@ -704,16 +715,32 @@ function junctionLights(t,enqueue,led=false) {
     if(vertical) tile(side<0?16.1:17.56,stop,.02,1.31,.1,'#fff2ca',null)
     else tile(stop,side<0?16.56:15.1,.02,.1,1.31,'#fff2ca',null)
 
+    // The pole sorts at the kerb. The overhead arm must clear riders on the near side as well.
+    const [a,b]=roadHeadSite(x,y,vertical)
+    const bracket=23,mastHeight=roadHeadHeight+bracket/unit,top=-mastHeight*unit
     enqueue(x+y,()=>at(x,y,0,()=>{
       oval(0,0,12,5,'#18243155',null)
       oval(0,-2,7,3.8,'#46555c',ink,1.4)
-      line([0,-3,0,-66],ink,5)
-      line([-1,-5,-1,-64],'#a2b3ad',2)
+      line([0,-3,0,top],ink,5.5)
+      line([-1,-5,-1,top],'#a2b3ad',2.4)
       rect(-5,-19,10,15,'#364551',ink,1,2)
       line([-4,-16,4,-16],'#ffd464',3)
       line([-4,-10,4,-10],'#ffd464',3)
-      if(vertical) ctx.scale(-1,1)
-      local(0,-77,()=>cached('signal-'+side+'-'+signal+'-'+led,-80,-70,116,132,()=>signalHead(signal,side<0,led),2))
+      rect(-4,-41,8,11,'#ffb631',ink,1.4,2)
+      dot(0,-36,1.8,'#ffe7bc',ink,.85)
+    }))
+    enqueue(x+y+.01,()=>crossingLight(x,y,t))
+    enqueue(Math.max(x+y,a+b)+.02,()=>at(x,y,mastHeight,()=>{
+      const [u,v]=iso(a-x,b-y)
+      line([0,24,u*.35,v*.35],ink,3.5)
+      line([0,0,u,v],ink,6)
+      line([0,-1,u,v-1],'#9fb5b8',2.6)
+      rect(-4,-4,8,10,'#698590',ink,1.25,2)
+      dot(0,0,1.45,'#d7e3de',ink,.75)
+      local(u,v+bracket,()=>{
+        if(vertical) ctx.scale(-1,1)
+        cached('signal-'+side+'-'+signal+'-'+led,-80,-70,116,132,()=>signalHead(signal,side<0,led),2)
+      })
     }))
   }
 }

@@ -20,15 +20,15 @@ def check(engine):
         phases = page.evaluate("""() => {
             setSpeed(0)
             const canvas=document.createElement('canvas'),original=ctx
-            canvas.width=560
-            canvas.height=400
+            canvas.width=740
+            canvas.height=620
             const [u,v]=iso(17.5,16.7)
             Object.assign(camera,{u,v})
             setup(canvas.getContext('2d',{willReadFrequently:true}))
-            ctx.translate(280-u,260-v)
+            ctx.translate(370-u,400-v)
             function sample(x,y) {
-                const [a,b]=iso(x,y)
-                const data=ctx.getImageData(280-u+a-50,260-v+b-127,100,100).data
+                const [a,b]=iso(x,y,roadHeadHeight)
+                const data=ctx.getImageData(370-u+a-50,400-v+b-50,100,100).data
                 let red=0,green=0,sx=0,sy=0
                 for(let i=0;i<data.length;i+=4) {
                     if(data[i+3]<90) continue
@@ -43,14 +43,14 @@ def check(engine):
             }
             let road
             const phases=[1,9].map(seconds=>{
-                ctx.clearRect(u-280,v-260,560,400)
+                ctx.clearRect(u-370,v-400,740,620)
                 const heads=[]
                 junctionLights(seconds,(_,draw)=>heads.push(draw))
                 const pavement=canvas.toDataURL()
                 if(road&&pavement!==road) throw Error('Signal colours leaked onto the road')
                 road=pavement
                 for(const draw of heads) draw()
-                return junctionPosts.map(([x,y])=>sample(x,y))
+                return junctionPosts.map(([x,y,vertical])=>sample(...roadHeadSite(x,y,vertical)))
             })
             setup(original)
             return phases
@@ -66,25 +66,43 @@ def check(engine):
             assert red['y'] + 20 < green['y'], (i, green, red)
             for light in (green, red):
                 assert light['x'] * direction > (15 if i in (0, 2) else 2), (i, light)
+        # Keep the entire footing outside the walking and cycling strips. Measure
+        # clearance at the bottom of the housings, including the near corner.
+        page.evaluate("""() => {
+            if(roadHeadHeight*unit-35<125||crossingHeight*unit-13<95)
+                throw Error('Signal below vehicle or rider clearance')
+            for(const [x,y,vertical] of junctionPosts) {
+                for(const path of [...footways,...streetLanes.slice(2)]) {
+                    if(Math.abs((path.vertical?x:y)-path.fixed)<pathWidth/2+.18)
+                        throw Error('Post in a pavement or cycling strip')
+                }
+                const [a,b]=roadHeadSite(x,y,vertical)
+                const side=Math.sign(vertical?y-crossroads.y:x-crossroads.x)
+                const lane=vertical?a-crossroads.x:crossroads.y-b
+                if(Math.abs(lane-side*.75)>.01) throw Error('Head outside the approach lane')
+            }
+        }""")
+
         # A visible figure lights up inside the lens. With a rear cover the
         # coloured pixels must fall beyond its rim, toward the opposite kerb.
         page.evaluate("""() => {
             const canvas=document.createElement('canvas'),original=ctx
-            canvas.width=240
-            canvas.height=192
+            canvas.width=400
+            canvas.height=400
             setup(canvas.getContext('2d',{willReadFrequently:true}))
             try {
                 for(const [x,y] of junctionPosts) for(const t of [1,5,9]) {
-                    const [u,v]=iso(x,y)
+                    const [u,v]=iso(x,y,crossingHeight)
+                    const sx=Math.sign(crossroads.x-x),sy=Math.sign(crossroads.y-y)
                     ctx.resetTransform()
-                    ctx.clearRect(0,0,240,192)
-                    ctx.setTransform(2,0,0,2,120-2*u,160-2*v)
+                    ctx.clearRect(0,0,400,400)
+                    ctx.setTransform(4,0,0,4,200-4*u,200-4*v)
                     crossingLight(x,y,t)
                     for(const vertical of [false,true]) {
                         const axis=vertical?-1:1
-                        const sign=Math.sign(vertical?crossroads.y-y:crossroads.x-x)
-                        const centre=120+44*axis*Math.sign(crossroads.x-x)
-                        const pixels=ctx.getImageData(centre-40,25,81,104).data
+                        const sign=vertical?sy:sx
+                        const [du,dv]=vertical?iso(.52*sx,-.12*sy):iso(-.12*sx,.52*sy)
+                        const pixels=ctx.getImageData(Math.round(200+4*du)-40,Math.round(200+4*dv)-52,81,104).data
                         let lit=0,opposite=0,offset=0
                         for(let i=0;i<pixels.length;i+=4) {
                             if(pixels[i+3]<90) continue
