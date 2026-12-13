@@ -13,6 +13,10 @@ function recentSubjects(s) {
   function remember(key,month) {
     if(s.month-month<12&&month>(spoken.get(key)??-1)) spoken.set(key,month)
   }
+  for(const e of [s.achievements?.thousand,s.achievements?.anniversary,...s.network.plants.map(p=>p.changeover)]) {
+    if(e?.serial!==undefined) remember('worker/'+e.serial,e.month)
+    if(e?.voice) remember(e.voice,e.month)
+  }
   for(const entry of s.chronicle||[]) {
     if(entry.serial!==undefined) remember('worker/'+entry.serial,entry.month)
     else if(entry.site) remember('firm/'+entry.site+'/'+entry.name+' · '+entry.firm,entry.month)

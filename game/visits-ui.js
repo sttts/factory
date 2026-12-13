@@ -188,7 +188,9 @@ function visitAction(s,action) {
   const [prefix,cmd,arg]=action.split(':')
   if(prefix!=='appointment') return false
   if(Object.hasOwn(visitRoles,cmd)) beginVisit(s,+arg,cmd)
-  else if(cmd==='resume') setSpeed(1)
+  else if(['meet','decline','agree'].includes(cmd)) {
+    if(answerOwner(s,cmd,arg)) saveLocal('resume')
+  } else if(cmd==='resume') setSpeed(1)
   else if(cmd==='follow'&&s.visit) {
     following=s.visit
     centerVisit(s)

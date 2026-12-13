@@ -396,10 +396,10 @@ function paperPanel(s) {
     (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+worldColumn(n.month)+
     (lucky?'':report)+(n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
-    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n,s.conversations)+(s.chronicle?diaryLetter(s,n):'')+financialColumn(s,n,previous?.finance)+'</article>'+
+    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n,s.conversations)+(s.chronicle?diaryLetter(s,n):'')+memoryColumn(n)+financialColumn(s,n,previous?.finance)+'</article>'+
     '<article>'+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
     row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
-    (n.column?printColumn(s,n):'')+brandColumn(n)+(n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
+    (n.column?printColumn(s,n):'')+brandColumn(n)+(memoryAdvert(s,n)||(n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':''))+
     '</article></div>'+link('Prüfbericht','audit')
 }
 let personSerial=null, staffJob='', staffSort='Eintritt', fireSerial=null
@@ -485,7 +485,7 @@ function workerPanel(s) {
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
   return '<div class="letter dossier">'+personnelFace(w,s)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
     paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+applicationRecord(w)+'</div>'+
-    (w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
+    workerMemory(s,w)+(w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
@@ -579,7 +579,7 @@ function panelText(id,s,win) {
     case 'paper': return paperPanel(s)
     case 'kiosk': return kioskPanel(s,win)
     case 'winter': return winterSlip(s,true)
-    case 'archive': return (s.chronicle?diaryArchive(s):'')+(s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||(s.chronicle?.length?'':'Noch keine Meldungen.'))
+    case 'archive': return memoryArchive(s)+(s.chronicle?diaryArchive(s):'')+(s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||(s.chronicle?.length?'':'Noch keine Meldungen.'))
     case 'tax': return paragraph('Wie viel der Einnahmen meldest du am Jahresende? Falsche Angaben können zu Nachzahlungen und einer Geldstrafe führen.')+
       choices([100,90,75,50],s.declaration,'declare',' %')+row('Jahresumsatz',mark(s.revenue))+
       row('Steuer bei vollen Angaben',mark(Math.max(0,s.revenue-s.expenses)*.18))+
@@ -631,7 +631,7 @@ function panelText(id,s,win) {
         (j?row('Stückpreis',unitMark(j.price))+row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
         row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load):'')+
         (s.freight||[]).map(c=>row('Seitentor · Linie '+c.line,c.qty+' × '+products[c.product].name)).join('')+
-        reservation(s)+firstDelivery(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
+        reservation(s)+firstDelivery(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Stammwerk · Bisher verkauft',s.totalSales.toLocaleString('de-DE')+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
     case 'account':
       return row('Verfügbar',unitMark(s.money))+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+

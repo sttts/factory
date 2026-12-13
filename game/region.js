@@ -291,6 +291,7 @@ function drawPlant(s,p,x,y) {
   const era=shopEra(s)
   at(x,y,0,()=>{
     cached('works-'+p.id+'-'+level+'-'+era,-188,-184,427,420,()=>worksBuilding(site,level,era))
+    groupNameplate(s,p,true)
     if(p.buildUntil>s.time) roofCrew(s,p,false)
   })
   if(p.id===3) worksAnnex(s,p,x,y)
@@ -354,6 +355,26 @@ function worksName(site,x,y,width,size) {
   ctx.textBaseline='middle'
   ctx.fillText(tr(site.name),x-size/2-3,y+1,width-size-6)
   worksBadge(site,x+(width-size)/2,y,size)
+}
+
+// A brass strip fastens to the existing sign. Lettering stays live across takeovers, renames and cached roofs.
+function groupNameplate(s,p,office=false) {
+  if(!p.owned) return
+  const site=siteFor(p),w=office?237:306
+  const x=office?.02:3.35,y=office?3.54:.14,z=office?4.04+(site.product===14?.84:0):3.98
+  face(x,y,z,1,()=>{
+    const top=office?38:45
+    rect(5,top,w-10,23,gradient(5,top,5,top+23,'#fff2b0','#ebb755','#fff6b8'),ink,1.8,3)
+    for(const i of [13,w-13]) {
+      dot(i,top+11,3,'#945327',ink,1)
+      line([i-1,top+10,i+1,top+12],'#ffe19a',1)
+    }
+    ctx.font='900 16px Trebuchet MS,sans-serif'
+    ctx.textAlign='center'
+    ctx.textBaseline='middle'
+    ctx.fillStyle=ink
+    ctx.fillText((s.identity?.companyName||'FACTORY AG')+' · '+holding(p)+' %',w/2,top+12,w-46)
+  })
 }
 
 // Map labels stay readable over roofs and trees. Only the public offer is visible outside the gate.
@@ -1020,6 +1041,7 @@ function drawWorkshop(s,p,x,y) {
     const era=shopEra(s)
     const key=['workshop',p.id,site.product,productEdition(site.product),p.founder||0,level,era].join('-')
     cached(key,-352,-176,810,678,()=>worksShell(site,level,plan,era),1.25)
+    if(!plan.joined) groupNameplate(s,p)
     if(p.buildUntil>s.time&&!plan.joined) roofCrew(s,p,true)
     if(plan.stations.length!==2) sprite('werkbank',7.9,1.12,147,.73)
     const feed=p.stock[site.material]
@@ -1109,6 +1131,7 @@ function drawShipyard(s,p,x,y) {
         line([8,15,25,15],'#fff8dd',2.6)
       })
     })
+    groupNameplate(s,p,true)
     if(p.buildUntil>s.time) roofCrew(s,p,false)
     for(let i=0;i<3;i++) block(.22,4.01,.12*i,1.48,.61,.12,steel)
     if(!canSeeWorks(s,p)) return

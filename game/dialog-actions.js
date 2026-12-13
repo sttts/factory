@@ -44,6 +44,8 @@ function dialogIntent(btn,kind) {
   if(cmd==='tradePress') return kind.startsWith('trade')?'danger':''
   if(cmd==='officer') return arg.endsWith('-0')?'danger':'accept'
   if(cmd==='standing') return ['sign','renew'].includes(arg.split('-')[1])?'accept':''
+  if(cmd==='appointment'&&arg==='decline') return 'decline'
+  if(cmd==='appointment'&&['meet','agree'].includes(arg)) return 'accept'
   if(cmd==='appointment'&&arg==='tour') return 'view'
   if(cmd==='appointment'&&arg==='sign') return +rate===(state.visit?.counter||0)?'accept':''
   if(action==='appointment:return'&&btn.closest('.content').querySelector('.visit-contacts')) return 'decline'

@@ -473,6 +473,7 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
     }
     if(joined) at(a,b,0,()=>{
       worksSign(site,activeHalls(s,p),shopEra(s))
+      groupNameplate(s,p)
       if(p.buildUntil>s.time) roofCrew(s,p,true)
     })
 
