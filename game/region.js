@@ -180,6 +180,31 @@ function parcelLabel(s,i,chosen=false) {
   })
 }
 
+// The depot has one long lantern above the packing floor, with sheet metal on either side.
+function depotRoof(era) {
+  block(-.12,-.12,2.66,5.24,4.04,.15,darkSteel)
+  const solar=era===3
+  for(const y of [0,2.52]) {
+    tile(0,y,2.82,5,1.26,solar?'#275181':era?'#98acb3':'#748494')
+    for(let i=1;i<20;i++) {
+      const x=i*.25
+      line([...iso(x,y,2.83),...iso(x,y+1.26,2.83)],solar?'#87c4ee':'#455969',solar?1:2)
+      if(!solar) line([...iso(x+.043,y,2.83),...iso(x+.043,y+1.26,2.83)],'#dce5d8',1.2)
+    }
+    if(solar) for(let j=1;j<=3;j++) line([...iso(0,y+.31*j,2.83),...iso(5,y+.31*j,2.83)],'#9fd4e6',1)
+  }
+  const ridge=x=>iso(x,1.89,3.35),foot=x=>iso(x,2.52,2.82)
+  poly([...iso(5,1.26,2.82),...ridge(5),...foot(5)],steel[2])
+  for(let i=0;i<10;i++) {
+    const x=i/2
+    poly([...ridge(x),...ridge(x+.5),...foot(x+.5),...foot(x)],i%2?'#8acfdb':'#aadfdf',ink,2)
+    line([...ridge(x+.34),...foot(x+.12)],'#ffffdd97',3)
+  }
+  pipe([...ridge(0),...ridge(5)],2.3)
+  for(const y of [2.52,3.87]) pipe([...iso(0,y,2.82),...iso(5,y,2.82)],2.8)
+  for(const x of [0,5]) pipe([...iso(x,3.86,2.82),...iso(x,3.86,.22),...iso(x,4,.09)],3.3)
+}
+
 function worksBuilding(site,level,era) {
   const tint=site.color
   shade(0,0,5,3.8)
@@ -192,27 +217,17 @@ function worksBuilding(site,level,era) {
       line([x+20,23,x+20,98],ink,2)
       for(let j=40;j<96;j+=19) line([x+3,j,x+37,j],ink,2)
     }
-    rect(104,32,65,96,tint,ink,2)
-    for(let i=40;i<128;i+=8) line([105,i,168,i],'#11273e7d',1.2)
+    local(104,32,()=>loadingDoor(tint,era,65,96))
     rect(106,14,61,23,'#ffe9a0',ink,2)
     ctx.font='900 14px sans-serif'
     ctx.fillStyle=ink
     ctx.fillText(tr('TOR 1'),113,31,50)
   })
   face(5,3.8,2.66,-1,()=>wallTexture(3.8*unit,128,true,era))
-  block(-.12,-.12,2.66,5.24,4.04,.15,darkSteel)
-  for(let k=0;k<3;k++) {
-    const y=k*1.25
-    block(0,y,2.8,5,1.14,.28,steel)
-    for(let i=0;i<5;i++) {
-      const solar=era===3&&k!==1
-      tile(i+.055,y+.1,3.09,.89,.91,solar?'#305586':k===1?'#99d6df':'#acc1c5','#476171',1)
-      if(solar) for(let j=1;j<=3;j++) line([...iso(i+j*.23,y+.1,3.1),...iso(i+j*.23,y+1,3.1)],'#9fd4e6',1)
-    }
-  }
-  for(let i=0;i<level;i++) roofEquipment(i,false,1)
+  depotRoof(era)
+  for(let i=level-1;i>=0;i--) roofEquipment(i,false,1,era)
   const lift=site.product===14?.84:0
-  for(const x of [.3,4.7]) block(x,3.35,3.1,.07,.07,1.05+lift,darkSteel)
+  for(const x of [.3,4.7]) block(x,3.35,2.83,.07,.07,1.16+lift,darkSteel)
   face(.02,3.54,4.04+lift,1,()=>{
     rect(0,0,237,38,tint,ink,2,3)
     rect(4,4,229,30,null,'#ffe9a4',1.2,2)
@@ -222,22 +237,38 @@ function worksBuilding(site,level,era) {
   })
 }
 
+// The same taper and elliptic mouth fit a narrower rooftop base at uniform scale.
+const depotStackScale=.84
+const depotStackX=i=>4.49-.94*i
+const depotStackZ=2.83
+
 // Only the new chimney or rooftop ventilator grows. The previous halls continue working.
-function roofEquipment(i,vent,f) {
-  const x=vent?1.1+i*.76:4.2-i*.94
+function roofEquipment(i,vent,f,era) {
+  const x=vent?1.38+i*.76:depotStackX(i)
   if(vent) {
-    block(x,-.04,2.83,.56,.58,.54*f,steel)
-    for(let k=0;k<4&&f>.2+k*.2;k++) block(x+.05,.54,2.92+k*.1,.46,.04,.034,darkSteel)
+    at(x,.29,2.84,()=>{
+      const metal=gradient(-13,0,13,0,'#527381','#f4f4da','#739098','#415768')
+      curvedBand(0,13,22*f,metal)
+      for(let j=0;j<3&&f>.25*(j+1);j++) curvedBand(-4-j*6,14,3,darkSteel[2])
+      oval(0,-22*f,14,8,metal)
+      if(f===1) {
+        curvedBand(-22,16,6,metal,9)
+        oval(0,-28,9,5,era>=2?steel[0]:'#e28844')
+      }
+    })
   } else {
-    block(x,.18,2.8,.56,.63,2.35*f,brick)
-    for(const z of [3.7,4.6,5.14]) if(z<=2.81+2.35*f) block(x-.04,.14,z,.64,.71,.12,darkSteel)
-    if(f===1) tile(x+.07,.25,5.28,.4,.45,ink)
+    at(x,.5,depotStackZ,()=>{
+      oval(5,0,25,11,'#172a436f',null)
+      ctx.scale(depotStackScale,depotStackScale)
+      stackShell(era,f)
+    })
   }
-  return x
+  return x-.28
 }
+
 function roofCrew(s,p,vent) {
   const f=assemblyProgress(s,p)
-  const x=roofEquipment(p.level-1,vent,f)
+  const x=roofEquipment(p.level-1,vent,f,shopEra(s))
   if(vent) {
     for(const a of [x-.6,x+.63]) block(a,.88,0,.06,.06,2.72,darkSteel)
     block(x-.68,.45,2.54,1.56,.64,.1,wood)
@@ -251,16 +282,16 @@ function drawPlant(s,p,x,y) {
   const t=motionTime(s)
   ctx.save()
   if(obscuresFocus(x+.5,y,201,208)) ctx.globalAlpha*=.25
+  const era=shopEra(s)
   at(x,y,0,()=>{
-    const era=shopEra(s)
-    cached('works-'+p.id+'-'+level+'-'+era,-188,-184,440,440,()=>worksBuilding(site,level,era))
+    cached('works-'+p.id+'-'+level+'-'+era,-188,-184,427,420,()=>worksBuilding(site,level,era))
     if(p.buildUntil>s.time) roofCrew(s,p,false)
   })
   if(p.id===3) worksAnnex(s,p,x,y)
-  else at(x,y,0,()=>cached('roof-'+p.id,-112,-221,258,245,()=>worksAnnex(s,p,0,0)))
+  else at(x,y,0,()=>cached('roof-'+p.id+'-'+era,-112,-226,258,250,()=>worksAnnex(s,p,0,0)))
   ctx.restore()
   if(p.open) for(let j=0;j<level;j++) {
-    at(x+4.49-j*.94,y+.5,5.3,()=>{
+    at(x+depotStackX(j),y+.5,depotStackZ+109*depotStackScale/unit,()=>{
       for(let i=0;i<8;i++) {
         const f=(i/8+t*.47+p.id*.13)%1
         ctx.globalAlpha=.7*(1-f)
@@ -547,47 +578,46 @@ function drawRegion(s,enqueue,sky) {
   }
 }
 
-// Warehouses and roof equipment identify each works even at district scale.
+// The steel works has interconnected pressure vessels. Paint storage uses coloured tanks with individual valves.
+function depotTank(i,paint,era) {
+  const [color,shadow]=[['#e95635','#8b2530'],['#31a6c4','#145883'],['#ffbe29','#c37c18']][i]
+  const metal=gradient(-18,0,18,0,'#425c72','#d8eee8','#8ca3a9','#35495e')
+  const h=paint?59:36
+  const body=paint?gradient(-18,0,18,0,shadow,color,color,shadow):metal
+  oval(4,1,21,10,'#15294475',null)
+  curvedBand(0,15,7,metal,18)
+  curvedBand(-7,18,h-7,body)
+  for(const y of [7,h-5]) curvedBand(-y,19,3,metal)
+  if(paint) {
+    curvedBand(-24,18,18,'#fff0c9')
+    dot(0,-23,5,color,shadow,1)
+  }
+  line([-11,14-h,-11,paint?-35:-4],'#fffae495',2.4)
+  oval(0,-h,18,10,metal)
+  curvedBand(-h,18,6,body,8)
+  oval(0,-h-6,8,4,metal)
+  if(paint) {
+    line([0,-h-6,0,-h-13],ink,3)
+    oval(0,-h-13,6,3,era>=2?steel[0]:color)
+  } else {
+    dot(4,-11,6,'#fff7d3',ink,1)
+    line([4,-11,7,-13],'#a14433',1.4)
+  }
+}
+
 function worksAnnex(s,p,x,y) {
-  const id=p.id
-  if(id===1) {
+  const era=shopEra(s)
+  if(p.id===1||p.id===2) {
+    const paint=p.id===2
+    if(!paint) pipe([...iso(x+.5,y+.6,2.84),...iso(x+.5,y+.6,4.21),...iso(x+2.6,y+.6,4.21),...iso(x+2.6,y+.6,2.84)],5)
     for(let i=0;i<3;i++) {
-      const px=x+.52+i*.94
-      at(px,y+1.6,3.1,()=>{
-        rect(-15,-30,30,30,gradient(-15,0,15,0,'#5a7585','#b6cfd1','#526b76'))
-        oval(0,-29,15,7,'#c7dfdc')
-        oval(0,-29,6,3,'#354f5a')
-        line([-11,-23,-11,-4],'#deeeeb',2)
-      })
-    }
-    pipe([...iso(x+.48,y+1,3.1),...iso(x+.48,y+1,4.14),...iso(x+3.4,y+1,4.14),...iso(x+3.4,y+1,3.12)],6)
-  } else if(id===2) {
-    for(let i=0;i<3;i++) {
-      at(x+.52+i*.95,y+2,3.09,()=>{
-        const color=['#c44c38','#2a8eac','#edb022'][i]
-        rect(-21,-68,42,66,color)
-        oval(0,-68,21,10,'#f3d9ac')
-        oval(0,-68,10,5,color)
-        rect(-21,-40,42,19,'#fff5cd')
-        line([-13,-54,-13,-45],'#fff4cd',3)
-        dot(0,-30,5,color)
-      })
+      const a=x+.52+i*.99,b=y+(paint?1.76:1.55)
+      at(a,b,3.12,()=>depotTank(i,paint,era))
+      if(!paint) pipe([...iso(a,y+.6,4.21),...iso(a,b,4.21),...iso(a,b,4.02)],3.4)
     }
   } else {
-    block(x+.15,y+.18,3.1,2.4,1.3,1.04,steel)
-    for(let i=0;i<2;i++) {
-      face(x+.73+i*1.16,y+1.5,3.6,1,()=>{
-        dot(0,0,23,ink)
-        dot(0,0,20,'#638294')
-        ctx.rotate(p.open?motionTime(s)*5:0)
-        for(let j=0;j<4;j++) {
-          oval(0,11,4,8,'#e3eee4',ink,1)
-          ctx.rotate(Math.PI/2)
-        }
-        dot(0,0,4,'#edb75c')
-      })
-    }
-    block(x+3.8,y+3.35,3.08,.06,.06,1.82,darkSteel)
+    roofFans(x+.73,y+1.51,3.62,era,p.open?motionTime(s):0)
+    block(x+3.8,y+3.35,2.83,.06,.06,2.07,darkSteel)
     at(x+3.84,y+3.38,4.87,()=>{
       poly([0,0,47,-18,47,10+Math.sin(motionTime(s)*3)*6,0,26],'#fdb02a')
       poly([22,-4,12,10,21,9,16,19,32,1,23,3],ink)
@@ -638,8 +668,8 @@ function routeTrail(s) {
 }
 
 // A cutaway lets visitors see the actual product, tooling and crew behind each offer.
-function worksSign(site,level) {
-  for(let i=0;i<level;i++) roofEquipment(i,true,1)
+function worksSign(site,level,era) {
+  for(let i=0;i<level;i++) roofEquipment(i,true,1,era)
   block(3.64,-.02,2.81,.1,.1,.89,darkSteel)
   block(9.32,-.02,2.81,.1,.1,.89,darkSteel)
   face(3.35,.14,3.98,1,()=>{
@@ -684,7 +714,7 @@ function worksShell(site,level,plan,era) {
       lamp(i+.06,.81,2.32,era)
     }
     block(0,-.08,2.74,10,.79,.11,trim)
-    worksSign(site,level)
+    worksSign(site,level,era)
   }
   for(const j of [1.3,4.3,7.4]) block(.21,j,0,.13,.15,2.78,trim)
   const inset=plan.joined?0:.7

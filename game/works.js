@@ -263,18 +263,58 @@ function closedBay(w,d,era) {
   sawRoof(w,d,era)
 }
 
+// The same timber gates and later sectional doors fit both the depot and the larger production halls.
+function loadingDoor(tint,era,w,h) {
+  ctx.save()
+  ctx.scale(w/96,h/108)
+  rect(0,0,96,108,gradient(0,0,0,108,ink,tint,tint,ink),ink,2)
+  if(!era) {
+    for(let i=1;i<12;i++) {
+      line([i*8,2,i*8,106],'#11273eac',1.7)
+      line([i*8+1,3,i*8+1,106],'#fff4d133',1)
+    }
+    for(const dir of [-1,1]) {
+      const x=48+dir*44
+      const brace=[x,102,48+dir*4,51]
+      line(brace,ink,8)
+      line(brace,tint,5)
+      for(const y of [10,49,102]) {
+        rect(dir<0?2:50,y-3,44,6,tint,ink,1.3)
+        dot(x,y,1.8,'#ffc075',ink,.8)
+      }
+      rect(dir<0?8:54,18,34,22,'#acdce3',ink,2.4)
+      for(const j of [16,27]) line([x-dir*j,18,x-dir*j,40],ink,2)
+      rect(46+dir*6,57,4,12,gold[1],ink,1.3,1.5)
+    }
+    line([48,1,48,108],ink,2.8)
+  } else {
+    const pitch=era*7
+    for(let j=2;j<105;j+=pitch) {
+      line([1,j,95,j],'#121f38ab',1.8)
+      line([1,j+2,95,j+2],'#fff4d150',1)
+    }
+    const panes=5-era,span=88/panes
+    for(let j=0;j<panes;j++) {
+      const x=7+span*j
+      rect(x,46,span-6,9,gradient(0,46,0,55,'#789fad','#e0fff3'),ink,2,2)
+      line([x+4,53,x+10,48],'#ffffe8',1.6)
+    }
+    rect(0,102,96,6,'#35424a',ink,1)
+    if(era===3) for(let j=0;j<8;j++) rect(j*12+1,98,6,3,gold[1],null)
+  }
+  ctx.restore()
+}
+
 // Street-facing enamel and door colours distinguish neighbours with the same footprint.
-function shutter(site,w,d) {
+function shutter(site,w,d,era) {
   const center=site===sites[1]?6.85:Math.round(w/2)
   face(center-1.11,d,2.37,1,()=>{
     rect(0,0,107,114,'#ffecba',ink,2)
-    rect(5,6,97,108,site.color,ink,2)
-    for(let j=13;j<110;j+=7) {
-      line([6,j,101,j],'#121f38ab',1.8)
-      line([6,j+2,101,j+2],'#fff4d150',1)
+    local(5,6,()=>loadingDoor(site.color,era,97,108))
+    if(era>=2) {
+      rect(106,45,11,26,darkSteel[1],ink,1.5,2)
+      for(let j=0;j<2;j++) dot(111.5,52+12*j,3.8,j?'#49726c':'#ff5938',ink,1)
     }
-    for(let j=13;j<95;j+=23) rect(j,42,14,9,'#bde9e2',ink,2,2)
-    rect(5,107,97,7,'#3f4b4d',ink,1)
     rect(-48,-24,203,32,site.color,ink,2.5,4)
     rect(-45,-21,197,26,null,'#ffe294',1.5,2)
     ctx.font='900 19px Trebuchet MS,sans-serif'
@@ -295,17 +335,45 @@ function factoryCrest(site,d) {
   })
 }
 
+// Axial fan housings have a round section normal to the y axis. Keep the rotating blades live.
+function fanHousing(era) {
+  const trim=['#36776e','#d79033','#567080','#138d94'][era]
+  for(const x of [-.4,.28]) block(x,-.57,-.56,.12,.61,.27,darkSteel)
+  face(0,0,0,1,()=>{
+    const r=23/Math.SQRT2
+    dot(31,-31,23,trim,ink,2)
+    poly([-r,-r,31-r,-31-r,31+r,r-31,r,r],gradient(-r,-r,r,r,trim,'#edf5e6',trim,ink),ink,1.6)
+    for(const k of [6,25]) {
+      ctx.beginPath()
+      ctx.arc(k,-k,23,Math.PI*1.25,Math.PI*2.25)
+      paint(null,ink,3.5)
+      paint(null,era>=2?'#bcdde1':'#d7ad65',1.5)
+    }
+    dot(0,0,24,trim,ink,2)
+    for(let j=0;j<10;j++) {
+      dot(0,21.5,1.2,'#efe5ac',ink,.7)
+      ctx.rotate(Math.PI/5)
+    }
+  })
+}
+
+function roofFans(x,y,z,era,t) {
+  for(const i of [0,1]) at(x+i*1.1,y,z,()=>{
+    cached('fan-housing-'+era,-24,-70,76,108,()=>fanHousing(era),2)
+    face(0,0,0,1,()=>{
+      sampleFan(0,0,18.8,t)
+      dot(0,0,12,null,'#162a3ab2',1)
+      for(const j of [-1,1]) line([j*13,-13,-j*13,13],ink,1.3)
+      dot(0,0,3.8,gold[1],ink,1)
+    })
+  })
+}
+
 // Only exterior equipment is visible from the street, even when the plant is idle.
 function roofPlant(s,p,site,w) {
   const t=motionTime(s)
   if([9,11,12,15].includes(site.product)) return chimney(w-1.82,.7,3.2,t,year(s),p.open)
-  block(w-2.8,.26,3.14,1.98,.83,.94,steel)
-  face(w-2.8,1.09,4.08,1,()=>{
-    for(const x of [24,71]) {
-      sampleFan(x,21,17,p.open?t:0)
-      for(let j=0;j<5;j++) line([x-17,j*7+7,x+17,j*7+7],'#2d4556',1.2)
-    }
-  })
+  roofFans(w-2.37,1.09,3.73,shopEra(s),p.open?t:0)
 }
 
 function closedHall(s,p,x,y,w,d,entrance=false) {
@@ -313,7 +381,7 @@ function closedHall(s,p,x,y,w,d,entrance=false) {
   at(x,y,0,()=>{
     cached(['closed',w,d,era].join('-'),-d*dx-12,-180,(w+d)*dx+42,(w+d)*dy+202,()=>closedBay(w,d,era),1.25)
     if(!entrance) return
-    shutter(site,w,d)
+    shutter(site,w,d,era)
     factoryCrest(site,d)
     if(site.product!==undefined) roofPlant(s,p,site,w)
   })
@@ -362,7 +430,9 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
   const closed=p&&!canSeeWorks(s,p)
   const stage=p?-1:Math.min(3,Math.floor(progress*4))
   tile(a-.29,b-.29,0,w+.58,d+(joined?.29:.56),'#c4b391','#927659',2)
-  const depth=joined?x+y+4:a+b+d+6
+
+  // Gate staff stand just in front of the supplier façade, even on the deep motor plant.
+  const depth=joined?x+y+4:site.product===undefined?x+y+13:a+b+d+6
   enqueue(depth,()=>{
     if(quay) tile(a+w,22.64,.01,x-a-w,1,'#c4b391','#8e7b5e',1)
     for(let i=0;i<plan.rows;i++) {
@@ -386,7 +456,7 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
       return
     }
     if(joined) at(a,b,0,()=>{
-      worksSign(site,activeHalls(s,p))
+      worksSign(site,activeHalls(s,p),shopEra(s))
       if(p.buildUntil>s.time) roofCrew(s,p,true)
     })
 

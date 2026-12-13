@@ -60,7 +60,10 @@ function terrain() {
 }
 
 function shopEra(s) {
-  const period=year(s)
+  return architectureEra(year(s))
+}
+
+function architectureEra(period) {
   return period>=2005?3:period>=1985?2:period>=1970?1:0
 }
 
@@ -253,27 +256,86 @@ function crateBody(x,y,z,size) {
   })
 }
 
-function chimney(x,y,z,t,period,active) {
-  at(x,y,z,()=>{
-    if(z) oval(5,1,29,12,'#24344570',null)
-    rect(-22,-104,44,106,gradient(-22,0,22,0,'#a64936','#f68e58','#b34531','#652c27'),ink,2)
+// A circular rim projects to an ellipse. Both the horizontal joints and the base follow it.
+function curvedBand(y,r,h,fill,top=r,edge=ink,width=1.3) {
+  ctx.beginPath()
+  ctx.ellipse(0,y-h,top,top/Math.sqrt(3),0,Math.PI,0,true)
+  ctx.ellipse(0,y,r,r/Math.sqrt(3),0,0,Math.PI)
+  ctx.closePath()
+  paint(fill,edge,width)
+}
+
+function stackShell(era,f=1) {
+  const high=109*f
+  const iron=gradient(-21,0,21,0,'#506374','#eaeee1','#81999e','#3a4958')
+  const brickwork=gradient(-21,0,21,0,'#9b452e','#ffad71','#e26338','#7b342a')
+  const jacket=gradient(-20,0,20,0,'#667989','#f7f5e6','#96afb9','#566e7b')
+  const radius=v=>22-v*.073
+  const steelClad=era===3
+
+  // Brick courses taper as they rise. The modern insulated liner is assembled in taller sections.
+  const pitch=steelClad?23:7
+  for(let v=0,i=0;v<high;v+=pitch,i++) {
+    const next=Math.min(v+pitch,high),r=radius(v),top=radius(next)
+    const white=era>0&&!steelClad&&[4,5,9,10,14].includes(i)
+    curvedBand(-v,r,next-v,steelClad?jacket:white?'#f8e6c6':brickwork,top,steelClad?ink:'#853627',.85)
+    if(!steelClad&&!white) for(let j=0;j<4;j++) {
+      const a=Math.PI*(j+.22+.49*(i%2))/4,c=Math.cos(a),s=Math.sin(a)/Math.sqrt(3)
+      line([r*c,r*s-v,top*c,top*s-next],'#8a392c',.84)
+    }
+  }
+  for(const x of [-1,1]) line([x*22,0,x*radius(high),-high],ink,1.8)
+  for(const h of [0,47,83]) if(high>h+4) curvedBand(-h,radius(h)+1,4,iron)
+
+  // An inspection ladder reaches the upper collar. Stop it at the current masonry course on site.
+  const climb=Math.min(89,high)
+  if(climb>7) {
+    for(const x of [14,21]) line([x,3,x-5,-climb+4],ink,2.1)
+    for(let i=3;i<climb;i+=7) {
+      const x=14-5*i/climb
+      line([x,7-i,x+7,4-i],ink,2.5)
+      line([x,6-i,x+7,3-i],'#dfd9a8',1.1)
+    }
+  }
+  if(f<1) {
+    const r=radius(high)
+    oval(0,-high,r,r/Math.sqrt(3),'#eedfb2')
+    oval(0,-high,r-4,(r-4)/Math.sqrt(3),ink)
+    return
+  }
+
+  // The filter bonnet and guard rail sit below the flue opening, leaving the smoke outlet free.
+  if(era>=2) {
+    oval(0,-86,23,13,iron)
+    curvedBand(-86,20,16,iron)
     for(let j=0;j<13;j++) {
-      line([-21,-j*8,21,-j*8],'#863421',1.1)
-      for(let i=-16+(j%2)*7;i<21;i+=14) line([i,-j*8,i,-j*8-8],'#863421',1)
+      const a=Math.PI*(j+.5)/13,x=20*Math.cos(a),y=-90+11.5*Math.sin(a)
+      line([x,y,x,y-9],ink,1.7)
     }
-    rect(-25,-109,50,8,'#e1c4a0',ink,2)
-    oval(0,-109,25,10,'#eee0bc',ink,2)
-    oval(0,-109,19,7,ink)
-    if(period>=1970) {
-      for(const v of [-40,-63,-86]) rect(-22,v,44,8,'#ffefe0','#873b2a',1)
-      if(period>=1990) {
-        rect(-24,-120,48,17,'#809097')
-        for(let i=0;i<8;i++) line([-20+6*i,-116,-20+6*i,-107],'#354552',2)
-        dot(0,-123,3,Math.sin(t*5)>0?'#ff6437':'#aa3926')
-      }
+    curvedBand(-84,24,3,steel[2])
+    for(let j=0;j<7;j++) {
+      const a=j*Math.PI/6,x=24*Math.cos(a),y=-87+13.8*Math.sin(a)
+      line([x,y,x,y-10],ink,1.7)
     }
-    for(let i=0;active&&i<(period>=1990?4:10);i++) {
-      const f=(t*.22+i*(period>=1990?.25:.1))%1
+    curvedBand(-96,24,2.6,era===3?'#19a098':gold[1])
+    oval(0,-102,20,11.5,iron)
+  }
+  curvedBand(-101,17,8,era>=2?iron:'#dbaa78')
+  oval(0,-109,17,9.8,era>=2?steel[0]:'#ffe2ae',ink,1.8)
+  oval(0,-109,12.7,7.3,gradient(0,-117,0,-103,ink,'#553b32',ink))
+}
+
+function chimney(x,y,z,t,period,active) {
+  const era=architectureEra(period)
+  at(x,y,z,()=>{
+    oval(6,1,29,12,'#24344570',null)
+    cached('stack-'+era,-27,-122,54,139,()=>stackShell(era),2)
+    if(era>=2) {
+      line([23,-95,23,-110],ink,2)
+      dot(23,-111,3,Math.sin(t*5)>0?'#ff6437':'#aa3926')
+    }
+    for(let i=0;active&&i<(era>=2?4:10);i++) {
+      const f=(t*.22+i*(era>=2?.25:.1))%1
       const r=6+20*f
       oval(f*f*67+3*Math.sin(f*13+t),-109-94*f,r,r*.9,'rgba(255,251,235,'+(.78*(1-f))+')',null)
     }
