@@ -891,11 +891,21 @@ function goodsSample(id,raw) {
 }
 function localProductImage(id,edition,name) {
   const src=assets[name].getAttribute('src')
-  let crop
+  let crop,clip=''
   if(name==='jahrgaenge') crop=compactFrames[edition].crop
   if(name==='verkehrstechnik') crop=transportFrames[id===11?'bike':'ship'].crop
-  if(name==='spedition') crop=[0,edition>=2015?530:0,766,488]
-  if(name==='strassenverkehr') crop=[edition==='sport'?627:0,edition==='saloon'?0:408,627,344]
+
+  // Neighbouring rows interlock around the wheels and roof. Use the same outlines as vehicleFrame.
+  if(name==='spedition'||name==='strassenverkehr') {
+    const truck=name==='spedition'
+    const rows=truck?carrierRows:streetRows
+    const row=truck?Number(edition>=2015):Number(edition!=='saloon')
+    const outline=rows[row].concat([...rows[row+1]].reverse())
+    const w=rows[row].at(-1)[0]
+    const ys=outline.map(p=>p[1]),top=Math.min(...ys),h=Math.max(...ys)-top
+    crop=[edition==='sport'?w:0,top,w,h]
+    clip=';clip-path:polygon('+outline.map(([x,y])=>100*x/w+'% '+100*(y-top)/h+'%').join(',')+')'
+  }
   if(!crop) return '<img src="'+src+'" alt="" style="object-fit:contain">'
 
   // CSS can display a single frame of a file:// sprite sheet without reading pixels.
@@ -903,7 +913,7 @@ function localProductImage(id,edition,name) {
   const [width,height]=name==='jahrgaenge'?[1024,1536]:name==='strassenverkehr'?[1254,1254]:[1536,1024]
   const pos=(n,d)=>d?100*n/d:50
   const style='background:url('+src+') '+pos(x,width-w)+'% '+pos(y,height-h)+'% / '+width*100/w+'% '+height*100/h+
-    '% no-repeat;transform:scaleY('+h/w+')'
+    '% no-repeat;transform:scaleY('+h/w+')'+clip
   return '<img src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'/%3E" style="'+style+'" alt="">'
 }
 function sampleImage(id,raw) {
