@@ -75,7 +75,10 @@ function upgradeRow(s,option) {
   const missing=requirements(tech).filter(id=>!hasTech(s,id))
   const terms=[]
   if(missing.length) terms.push('Braucht '+missing.map(id=>techniques[id][0]).join(' und '))
-  if(!hasTech(s,tech)) terms.push(researchTerms(s,tech))
+  if(!hasTech(s,tech)) {
+    terms.push(researchTerms(s,tech))
+    if(!waitForStandard(s,tech)) terms.push(standardLabel(s,tech))
+  }
   if(device) terms.push('Einbau · '+mark(buildables[device][1])+' · '+motionSeconds(buildSeconds({type:device}))+' s · 1×')
   return '<div class="upgrade">'+icon+'<div><b>'+name+'</b><small>'+effect+'</small>'+
     terms.map(text=>'<small>'+text+'</small>').join('')+'</div><div>'+action+'</div></div>'
@@ -133,7 +136,7 @@ function upgradePath(s,goal) {
   }
   const issue=techIssue(s,next)
   const route=steps.map(id=>'<button data-action="readTech:'+id+'" class="'+(id===next?'next':'')+'">'+
-    '<b>'+techniques[id][0]+'</b><small>'+researchTerms(s,id)+'</small></button>').join('')
+    '<b>'+techniques[id][0]+'</b><small>'+researchTerms(s,id)+'</small>'+standardHint(s,id)+'</button>').join('')
   const order=issue||button('Erforschen · '+mark(researchQuote(s,next).cost),'research:'+next)
   return '<section class="upgrade-route">'+title+'<div class="upgrade-steps'+(issue?'':' ready')+'">'+route+'</div>'+
     row('Nächster Schritt · '+techniques[next][0],order)+'</section>'

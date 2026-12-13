@@ -102,16 +102,17 @@ function researchSummaryCard(s,id) {
   const [name,debut]=techniques[tech]
   const {cost,machineMonths,early,saving}=researchQuote(s,tech)
   const when=researchYear(s,tech)
-  const lead=Math.max(0,debut-Math.max(year(s),1950,debut-researchLead(s)))
+  const first=Math.max(year(s),researchYear(s,tech,true))
   const issue=techIssue(s,tech)
   const missing=researchPath(s,tech).steps.filter(t=>t!==tech)
   const duration=labDuration(s,tech)
-  if(ready) return row(name,'✓ Serienreif')
+  if(ready) return row(name,standardTechnology(s,tech)?'✓ '+standardLabel(s,tech):'✓ Serienreif')
   return row(button('Forschungsweg · '+name,'upgradePath:'+tech),'Ab '+when)+
+    row('Marktstart · '+debut,standardLabel(s,tech))+
     (missing.length?row('Vorstufen fehlen',missing.map(k=>techniques[k][0]).join(' · ')):'')+
     row('Maschinenbonus',mark(saving)+' · '+machineMonths+' Mon.')+
     (s.network.dossiers?.includes(id)?row('Fremde Pläne','−75 %'):'')+
-    (lead?row('Vorlaufforschung',early?'+'+early*20+' %':'Ab '+(debut-lead)):'')+
+    (first<debut?row('Vorlaufforschung',early?'+'+early*advanceSurcharge+' %':'Ab '+first):'')+
     group(button(s.research?.id===tech?'Noch '+duration+' Mon.':'Erforschen · '+mark(cost)+' · '+duration+' Mon.','research:'+tech,!!issue),
       link('Forschung öffnen','lab'),cost>s.money?link('Hausbank','bank'):'')+
     (issue?'<small>'+issue+'</small>':'')+(s.research?.id===tech?meter(Math.floor(researchProgress(s)*100)):'')

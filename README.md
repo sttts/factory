@@ -237,7 +237,9 @@ Klicke auf eine Maschine und öffne unter **Ausbau & Forschung** den passenden F
 
 Für Werkzeugkästen kannst du bei **Maschinen** eine Stanzerei und eine Schweißerei bauen. Lass pro Abteilung ein Bedienfeld frei und stelle zusätzliches Personal ein. Die Stanzerei liefert Gehäuse, die Schweißerei macht daraus Rahmen. **Auftrag → Vorfertigung** zeigt die Bestände. Ein Stern kennzeichnet die Teile, die gerade gebraucht werden. Bei fehlenden Teilen bezahlt die Einkaufsabteilung automatisch den Zulieferer. Schalte den Zukauf ab, um ausschließlich eigene Teile zu verwenden. Das Grundmaterial aus dem Markt brauchst du weiterhin.
 
-Mit **Forschung → Vorlaufforschung** kannst du Projekte zwei bis fünf Jahre früher beginnen. Wie weit du voraus bist, hängt vom Team im Labor ab. Jedes Jahr Vorsprung kostet 20 % extra. Die nötigen Vorarbeiten zeigt der Forschungsbaum.
+**Forschen oder warten?** Fünf Jahre nach dem Marktstart wird ein Verfahren kostenlos zum Standard. Das gilt auch für Produkte, Vorstufen und Prozesse wie Just-in-Time. Maschinen und Gebäude musst du weiterhin selbst beschaffen. Im Forschungsbaum und im Markt siehst du beide Termine. Ein Forschungsauftrag lässt sich nur erteilen, wenn er voraussichtlich früher fertig wird.
+
+Mit **Vorlaufforschung** im Markt oder im Labor kannst du zwei bis fünf Jahre vor dem Marktstart beginnen. Wie weit du voraus bist, hängt vom Team im Labor ab. Jedes vorgezogene Jahr kostet 20 % extra. Beispiel Gleisanschluss – mit den nötigen Vorarbeiten und einem starken Team kannst du 1955 losforschen. Ab 1960 gilt der reguläre Preis, ab Januar 1965 hast du das Wissen automatisch.
 
 Nach einem Abschluss erscheint die Patentakte. Weitere Ideen der Beschäftigten findest du unter **Forschung → Patentbüro**. Stelle einen Anwalt ein und melde die Idee innerhalb eines Spieljahrs an. Jeder Anwalt kann einen Antrag gleichzeitig betreuen. Nach zwölf Monaten Prüfung gilt der Schutz zehn Jahre. Ein Produktpatent bringt Alleinvertrieb und 12 % Preisaufschlag. Eine patentierte Maschine oder ein geschütztes Verfahren beschleunigt den betreffenden Arbeitsschritt um 15 %.
 

@@ -13,8 +13,8 @@ function researchLead(s) {
   const team=s.workers.filter(w=>w.job==='Forschung'&&!w.lineId&&!w.sick&&!w.training)
   return 2+Math.min(3,team.reduce((sum,w)=>sum+(w.ability>=4?2:1),0))
 }
-function researchYear(s,id) {
-  return Math.max(1950,techniques[id][1]-(s.patents?.ahead?researchLead(s):0))
+function researchYear(s,id,ahead=s.patents?.ahead) {
+  return Math.max(1950,techniques[id][1]-(ahead?researchLead(s):0))
 }
 function researchBreakthrough(s,scientists) {
   const work=s.research
@@ -129,7 +129,7 @@ function patentSuggestion(s) {
     return !c||patentState(s,c)==='expired'&&s.month>=c.filed+patentReview+patentTerm+36
   }
   const machines=[...tools].map(type=>'m'+type).filter(fresh)
-  const goods=s.skills.map(id=>'p'+id).filter(fresh)
+  const goods=s.skills.filter(id=>!standardTechnology(s,productTech(id))).map(id=>'p'+id).filter(fresh)
   const options=machines.length&&(!goods.length||!office.machine)?machines:goods
   if(!options.length) return
   const key=pick(options),author=patentAuthor(pick(staff))

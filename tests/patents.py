@@ -56,6 +56,38 @@ def run(engine):
         js(step, 120)
         assert desk.locator('.invention.expired').count() == 1
         assert js("patentSpeed(state,'pack','bench')===1")
+        # A prospective buyer can compare a paid head start and the public date in the market.
+        js("replaceGame(startShift(),null,0);setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
+        page.locator('header [data-panel=market]').click()
+        market = page.locator('#win-market')
+        market.locator('input').fill('Schmuckdosen')
+        market.locator('.goods-row').click()
+        assert 'Kostenlos ab 1956' in market.locator('.goods-preview').inner_text()
+        assert 'Forschung ab 1951' in market.locator('.goods-preview').inner_text()
+        market.locator('[data-action=earlyLab]').click()
+        assert 'Forschung ab 1950' in market.locator('.goods-preview').inner_text()
+        assert '276 M' in market.locator('.board-next').inner_text()
+        assert js('state.money===200&&!state.research')
+
+        # Waiting grants a usable product without taking out a patent or buying a machine.
+        js("""()=>{
+            panels.replaceChildren()
+            state.money=5000
+            state.month=releaseMonth(1955)-1
+            refreshMarket(state)
+            updateUI(true)
+        }""")
+        page.locator('header [data-panel=lab]').click()
+        lab = page.locator('#win-lab')
+        tool = lab.locator('.tree [data-action="research:1"]')
+        assert tool.is_disabled() and 'Kostenlos ab 1955' in tool.inner_text()
+        js(step, 1)
+        assert 'Standard seit 1955' in tool.inner_text()
+        assert not desk.count() and js('!state.completedResearch&&!state.research&&!state.objects.length')
+        assert js('hasTech(state,1)&&state.skills.includes(9)&&state.skills.includes(10)')
+        lab.locator('.standards [data-action="readTech:19"]').click()
+        assert 'Schnittholz' in page.locator('#win-catalog .hub').inner_text()
+        assert page.locator('#win-catalog [data-action="reviewOffer:9"]').first.is_enabled()
         assert not errors, errors[:2]
         print(engine.name, 'patent workflow OK')
 

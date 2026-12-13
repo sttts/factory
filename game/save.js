@@ -74,6 +74,7 @@ function decodeSave(text) {
   if(version>saveVersion) throw Error('Neueres Speicherformat')
   for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
   validateState(data.state,fail)
+  adoptStandards(data.state)
 
   // Restore paid work before a paused neighbour can be inspected or acquired.
   for(const p of data.state.network.plants) {

@@ -127,11 +127,13 @@ function boardRoute(s,id) {
     return '<div class="market-next">'+action+button('Produktion vorbereiten','prepare:'+id)+'</div>'
   }
   const inLab=s.research?.id===next
-  const cost=inLab?'In Arbeit':mark(researchQuote(s,next).cost)
   const when=researchYear(s,next)
+  const cost=inLab?'In Arbeit':mark(researchQuote(s,next).cost)
   const date=year(s)<when?' · <span>Ab '+when+'</span>':''
+  const terms=!inLab&&waitForStandard(s,next)?standardLabel(s,next):
+    '<span>'+cost+'</span> · <span>'+labDuration(s,next)+' Mon.</span>'+date
   return '<div class="board-next"><small>Nächster Schritt</small><b>'+techniques[next][0]+'</b>'+
-    '<div><span>'+cost+'</span> · <span>'+labDuration(s,next)+' Mon.</span>'+date+'</div>'+
+    '<div>'+terms+'</div>'+
     '<div class="market-next">'+button('<span>Forschungsweg</span><b>('+steps.length+')</b>','upgradePath:'+goal)+'</div></div>'
 }
 
@@ -158,9 +160,13 @@ function boardDetails(s,item) {
   const {id,ready,quote}=item
   const p=products[id],tech=productTech(id)
   const start=researchYear(s,tech)
-  const status=ready?'Serienreif':start>year(s)?'Forschung ab '+start:'Forschung fehlt'
+  const status=ready?'Serienreif':'Forschung ab '+start
+  const release=ready&&!standardTechnology(s,tech)?'':' · '+standardLabel(s,tech)
+  const first=Math.max(year(s),researchYear(s,tech,true))
+  const when=first>year(s)?'Ab '+first:'Heute'
+  const early=!ready&&first<research[id][1]?row(earlySwitch(s),when+' · +'+(research[id][1]-first)*advanceSurcharge+' %'):''
   const head='<div class="goods-preview">'+researchSample(tech)+'<div><small>'+sectors[p.sector||'classic']+'</small>'+
-    '<strong>'+p.name+'</strong><span>'+status+'</span></div></div>'
+    '<strong>'+p.name+'</strong><span>'+status+release+'</span></div></div>'
   let numbers=paragraph('Noch kein Handel')
   if(quote) {
     const {job,estimate,profit,margin}=quote
@@ -173,7 +179,7 @@ function boardDetails(s,item) {
       row('Tagespreis',unitMark(s.prices[id])+(s.sales[1]?' '+priceTrend(s,id):''))+
       (s.volumes?.length?row('Absatz in '+s.volumes.length+' Mon.',share.total+' Stück'):'')
   }
-  return '<aside class="goods-sheet">'+head+numbers+boardRoute(s,id)+boardMachines(s,item)+'</aside>'
+  return '<aside class="goods-sheet">'+head+numbers+boardRoute(s,id)+early+boardMachines(s,item)+'</aside>'
 }
 
 function refreshMarketBoard(win,s) {

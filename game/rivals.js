@@ -510,6 +510,13 @@ function investRival(p,cost) {
 }
 function developRival(s,p) {
   const r=p.rival,profile=directors[p.id]
+
+  // Public designs in the firm's own industries no longer require a research budget.
+  for(const id of profile.fields) {
+    if(!standardTechnology(s,productTech(id))||excludesRivals(s,id)) continue
+    if(!r.known.includes(id)) r.known.push(id)
+    if(r.study?.product===id) delete r.study
+  }
   if(!p.open||r.deal||r.cash<20||r.age<6) return
   if(r.study) {
     if(r.study.until<=s.month&&!excludesRivals(s,r.study.product)) {

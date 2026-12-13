@@ -413,11 +413,16 @@ function monthEnd(s) {
   const completed=s.research&&s.research.remaining<=0?s.research.id:null
   if (completed!==null) {
     const product=techProduct(completed)
-    if(product===null) s.network.upgrades.push(completed)
-    else s.skills.push(product)
+    grantTechnology(s,completed)
     announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?undefined:'launch:'+product)
     s.completedResearch=completed
     s.research=null
+  }
+
+  // Announce a year's public releases together, independently of the lab and patent desk.
+  if((10+s.month)%12===0) {
+    const added=adoptStandards(s)
+    if(added.length) announce(s,'Neu als Standard · '+added.map(id=>techniques[id][0]).join(' · '),'success','lab','standards')
   }
   if (s.shortage>0) s.shortage--
   if (s.crisis>0) s.crisis--

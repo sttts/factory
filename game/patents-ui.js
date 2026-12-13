@@ -31,12 +31,35 @@ function patentAction(s,command,arg,win) {
   return true
 }
 
+// The same public date appears in the lab, on the market and at the machine.
+function standardLabel(s,id) {
+  return (standardTechnology(s,id)?'Standard seit ':'Kostenlos ab ')+standardYear(id)
+}
+function standardHint(s,id) {
+  return !hasTech(s,id)&&!waitForStandard(s,id)?'<small class="standard-date">'+standardLabel(s,id)+'</small>':''
+}
+function standardSchedule(s) {
+  const now=year(s)
+  const next=techniques.reduce((due,t,id)=>hasTech(s,id)?due:Math.min(due,standardYear(id)),Infinity)
+  const current=standardsIn(now)
+  const ids=current.length?current:standardsIn(next)
+  if(!ids.length) return ''
+  return '<div class="standards"><b>'+standardLabel(s,ids[0])+'</b>'+
+    ids.map(id=>button(techniques[id][0],'readTech:'+id)).join('')+'</div>'
+}
+
+function earlySwitch(s) {
+  return '<button data-action="earlyLab" aria-pressed="'+!!s.patents?.ahead+'">'+
+    (s.patents?.ahead?'✓ ':'')+'Vorlaufforschung</button>'
+}
 function researchOptions(s) {
   const count=Object.values(s.patents?.cases||{}).filter(c=>patentState(s,c)==='idea').length
   return '<div class="earlyLab">'+
-    button((s.patents?.ahead?'✓ ':'')+'Vorlaufforschung','earlyLab')+
-    '<div><b>Bis zu '+researchLead(s)+' Jahre früher</b><small>Je Jahr 20 % Aufpreis. Fachkräfte erhöhen den Vorsprung.</small></div>'+
-    button('Patentbüro'+(count?' · '+count:''),'patentOffice')+'</div>'
+    earlySwitch(s)+
+    '<div><b>Bis zu '+researchLead(s)+' Jahre vor Marktstart</b><small>Je Jahr 20 % Aufpreis. Fachkräfte erhöhen den Vorsprung.</small></div>'+
+    button('Patentbüro'+(count?' · '+count:''),'patentOffice')+'</div>'+
+    '<div class="standard-note">'+diffusionYears+' Jahre nach Marktstart erhältst du das Wissen kostenlos. Maschinen kaufst du selbst.</div>'+
+    standardSchedule(s)
 }
 
 function patentLink(s,key) {
@@ -45,7 +68,7 @@ function patentLink(s,key) {
   if(key[0]==='p') {
     const id=Number(key.slice(1))
     if(year(s)<research[id][1]) {
-      if(!s.skills.includes(id)) text+=button((s.patents?.ahead?'✓ ':'')+'Vorlaufforschung','earlyLab')
+      if(!s.skills.includes(id)) text+=earlySwitch(s)
       else if(!patentActive(s,key)) text+=row('Forschungsvorsprung','+8 %')
     }
   }

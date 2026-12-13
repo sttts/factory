@@ -166,13 +166,14 @@ function demandFor(s,id) {
 function plantTools(id) {
   return [...new Set(partLists[id].flatMap(machineChain))]
 }
+const advanceSurcharge=20
 function researchQuote(s,tech) {
   const [,debut,cost,months]=techniques[tech],id=techProduct(tech)
   const shared=id!=null&&id>=classicCount?toolChains[id].filter(type=>s.objects.some(o=>o.type===type)).length:0
   const factor=1-Math.min(.45,shared*.12)
   const plans=s.network?.dossiers?.includes(id) ? .25 : 1
   const early=Math.max(0,debut-Math.max(year(s),researchYear(s,tech)))
-  const base=Math.round(cost*(1+early*.2))
+  const base=Math.round(cost*(1+early*advanceSurcharge/100))
   const total=Math.round(base*factor),machineMonths=months-Math.ceil(months*factor)
   return {cost:Math.round(total*plans),months:Math.ceil(months*factor*plans),shared,early,saving:base-total,machineMonths}
 }

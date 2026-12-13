@@ -38,7 +38,7 @@
 .window.lab { width:min(698px,97vw) }
 .window.lab .content { background:linear-gradient(90deg,#bd9a5322 1px,transparent 1px),linear-gradient(#bd9a5322 1px,transparent 1px),#f7eac8; background-size:16px 16px }
 .treeIntro { padding:6px 9px; margin-bottom:9px; border-left:4px solid #238a78; background:#fff6da; font-size:14px }
-.tree { position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(7,73px);gap:20px 2.7%;padding:0 2.4%;min-width:543px;height:631px }
+.tree { position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(7,86px);gap:24px 2.7%;padding:0 2.4%;min-width:543px;height:746px }
 .tree > svg { position:absolute; width:100%;height:100%;pointer-events:none }
 .window .content button.tech { position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px; padding:4px 7px; box-shadow:2px 2px #622e212e,inset 1px 1px #fff9;border-width:2px }
 .window .content button.tech:disabled { filter:none; opacity:1; border-color:#ac8b61; background:linear-gradient(#f6e8cd,#ead6af);color:#614c31 }

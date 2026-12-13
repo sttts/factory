@@ -866,8 +866,9 @@ function researchSample(id) {
 const researchGrid=[[1,0],[1,1],[0,1],[0,2],[1,2],[1,3],[1,4],[1,5],[1,6],[2,1],[2,2],[0,3],[2,3],[0,4],[2,4],[0,5],[2,6],[2,5]]
 function researchTerms(s,id) {
   if(s.research?.id===id) return 'Noch '+labDuration(s,id)+' Mon.'
-  if(hasTech(s,id)) return '✓ Serienreif'
-  return researchYear(s,id)+' · '+mark(researchQuote(s,id).cost)+' · '+labDuration(s,id)+' Mon.'
+  if(hasTech(s,id)) return standardTechnology(s,id)?'✓ '+standardLabel(s,id):'✓ Serienreif'
+  if(waitForStandard(s,id)) return standardLabel(s,id)
+  return 'Ab '+researchYear(s,id)+' · '+mark(researchQuote(s,id).cost)+' · '+labDuration(s,id)+' Mon.'
 }
 
 function techTree(s) {
@@ -885,7 +886,7 @@ function techTree(s) {
     const detail=effect||products[id].name
     const status=researchTerms(s,id)
     const title=(issue?issue+' · ':'Erforschen · ')+detail
-    cards.push('<button class="tech '+(ready?'ready':inWork?'studying':!issue?'possible':'')+'" style="grid-area:'+(r+1)+'/'+(c+1)+'" aria-description="'+title+'" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+researchSample(id)+'<strong>'+label+'</strong><span>'+detail+'</span><b>'+status+'</b></button>')
+    cards.push('<button class="tech '+(ready?'ready':inWork?'studying':!issue?'possible':'')+'" style="grid-area:'+(r+1)+'/'+(c+1)+'" aria-description="'+title+'" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+researchSample(id)+'<strong>'+label+'</strong><span>'+detail+'</span><b>'+status+'</b>'+standardHint(s,id)+'</button>')
   }
   return '<div class="treeIntro"><b>Entwicklungsbüro · '+year(s)+'</b><br>'+
     (s.research?techniques[s.research.id][0]+' in Arbeit · noch '+Math.ceil(s.research.remaining)+' Monate':'Gelb markierte Verfahren können jetzt erforscht werden. Alle Verbindungen von oben müssen grün sein.')+

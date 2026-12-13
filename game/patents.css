@@ -42,3 +42,10 @@
 .earlyLab b { font-size:14px }
 .earlyLab small,.patents small { font-size:13px }
 .patentLink .row { flex:auto }
+
+/* Keep free releases visually distinct from paid research orders. */
+.standard-note { font-size:13px; padding:5px 8px; background:#fff7dd; border-left:4px solid #217b71 }
+.standards { display:flex; flex-wrap:wrap; gap:4px; align-items:center; background:#d8eee0; padding:5px 7px; margin-bottom:6px; border-left:4px solid #217b71 }
+.standards b,.window .standards button { font-size:13px; padding:4px 6px }
+.labLinks .standard-date { display:block }
+.window .standard-date { color:#185952; font-size:11px; line-height:1.04; font-weight:bold }

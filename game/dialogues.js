@@ -166,7 +166,7 @@ function scienceDesk(s,completed) {
       if(Object.hasOwn(exhibition,name)) inventions.unshift(id)
       else inventions.push(id)
     }
-    if(!s.research&&researchYear(s,id)<=year(s)&&!hasTech(s,id)&&requirements(id).every(k=>hasTech(s,k))) candidates.push(id)
+    if(!s.research&&researchYear(s,id)<=year(s)&&!hasTech(s,id)&&!waitForStandard(s,id)&&requirements(id).every(k=>hasTech(s,k))) candidates.push(id)
   }
 
   // Prefer a new process or a follow-up that the latest discovery made possible.

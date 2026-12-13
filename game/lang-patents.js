@@ -1,6 +1,12 @@
 'use strict'
 
 registerLocale(`
+Kostenlos ab {0}|Free from {0}|Gratuit dès {0}|Gratis dal {0}|Gratis desde {0}|{0}年に無料化|{0}年起免费
+Standard seit {0}|Standard since {0}|Standard depuis {0}|Standard dal {0}|Estándar desde {0}|{0}年に標準化|{0}年起普及
+Neu als Standard|New industry standards|Nouvelles normes du secteur|Nuovi standard del settore|Nuevos estándares del sector|新たに普及した技術|新普及的技术
+Marktstart|Market launch|Lancement|Lancio|Lanzamiento|市場投入|上市
+Bis zu {0} Jahre vor Marktstart|Up to {0} years before launch|Jusqu’à {0} ans avant le lancement|Fino a {0} anni prima del lancio|Hasta {0} años antes del lanzamiento|市場投入の最大{0}年前から|最多提前{0}年研发
+{0} Jahre nach Marktstart erhältst du das Wissen kostenlos. Maschinen kaufst du selbst.|The technology becomes free {0} years after launch. You still buy the machines.|La technologie devient gratuite {0} ans après son lancement. Les machines restent à ta charge.|A {0} anni dal lancio la tecnologia diventa gratuita. Le macchine restano a tuo carico.|La tecnología es gratuita {0} años después del lanzamiento. Las máquinas se compran aparte.|市場投入から{0}年後に技術は無料で使えます。機械は別途購入します。|上市{0}年后技术自动免费开放，机器仍需另购。
 Vorlaufforschung|Early research|Recherche anticipée|Ricerca anticipata|Investigación anticipada|先行研究|超前研发
 Bis zu {0} Jahre früher|Up to {0} years early|Jusqu’à {0} ans d’avance|Fino a {0} anni di anticipo|Hasta {0} años de adelanto|最大{0}年前倒し|最多提前 {0} 年
 Je Jahr 20 % Aufpreis. Fachkräfte erhöhen den Vorsprung.|Each year costs 20% extra. Researchers extend the lead.|Surcoût de 20 % par an. Les chercheurs augmentent l’avance.|Ogni anno costa il 20% in più. I ricercatori aumentano il vantaggio.|Un 20 % más por año. Los investigadores amplían la ventaja.|1年につき費用が20%増加。研究員がいればさらに早く着手可能。|每提前一年多花 20%。聘用研究员可进一步抢先。

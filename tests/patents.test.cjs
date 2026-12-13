@@ -141,3 +141,86 @@ test('expired, forged and unfunded patent applications cannot grant exclusive ri
       `+payload+';deserialize(serialize(s))'),/Dateiformat/)
   }
 })
+
+test('the public release grants every due product and process once without a lab or patent order',()=>{
+  const flags=model(`
+    const s=startShift()
+    s.nextIncident=1e6
+    s.money=100000
+    for(const yr of [1955,1956,1957,1965,1995,2030]) {
+      s.month=releaseMonth(yr)-1
+      adoptStandards(s)
+      // The starting press is always included with the factory.
+      const due=techniques.map((_,i)=>i).filter(i=>i>0&&standardYear(i)===yr)
+      if(!due.length||due.some(id=>hasTech(s,id))) throw Error('premature '+yr)
+      monthEnd(s)
+      for(const id of due) {
+        if(!hasTech(s,id)||!requirements(id).every(p=>hasTech(s,p))) throw Error('missing '+id)
+        if(s.patents.cases[patentKey(id)]) throw Error('public patent '+id)
+      }
+      if(adoptStandards(s).length||s.completedResearch!=null||s.patents.popup) throw Error('duplicate '+yr)
+    }
+    const copy=deserialize(serialize(s))
+    ;[copy.skills.length,copy.network.upgrades.length,copy.research,copy.ledger.some(l=>l.reason.startsWith('Forschung · '))]
+  `)
+  assert.deepEqual([...flags],[62,10,null,false])
+})
+
+test('paid research can beat the public date by years, but an order with no time advantage costs nothing',()=>{
+  const result=model(`
+    const early=startShift(),late=startShift()
+    early.money=late.money=2000
+    patentOffice(early).ahead=true
+    const lead=standardYear(9)-researchYear(early,9)
+    learn(early,9)
+    monthEnd(early);monthEnd(early)
+    const ready=hasTech(early,9)&&year(early)<techniques[9][1]&&early.patents.popup==='t9'
+    late.month=releaseMonth(standardYear(9))-2
+    adoptStandards(late)
+    const issue=techIssue(late,9)
+    learn(late,9)
+    const saved=late.money===2000&&!late.research
+    monthEnd(late)
+    const before=hasTech(late,9)
+    monthEnd(late)
+    ;[lead,ready,issue,saved,before,hasTech(late,9),late.patents.popup]
+  `)
+  assert.deepEqual([...result],[7,true,'Kostenlos ab 1957',true,false,true,undefined])
+})
+
+test('old saves pick up public designs without losing paid research, orders or patent terms',()=>{
+  const flags=model(`
+    const s=startShift()
+    learn(s,1)
+    s.month=releaseMonth(1966,7)
+    const c=patentOffice(s).cases.mpress={created:s.month-15,filed:s.month-14}
+    const restored=deserialize(serialize(s))
+    const intact=patentActive(restored,'mpress')&&restored.patents.cases.mpress.filed===c.filed&&
+      restored.research.remaining===s.research.remaining&&restored.money===s.money&&
+      JSON.stringify(restored.job)===JSON.stringify(s.job)&&restored.messages.length===s.messages.length
+    const caughtUp=hasTech(restored,18)&&hasTech(restored,1)&&!hasTech(restored,4)
+    monthEnd(restored)
+    monthEnd(restored)
+    const copy=deserialize(serialize(restored))
+    ;[intact,caughtUp,copy.skills.filter(id=>id===1).length,copy.patents.popup,copy.completedResearch]
+  `)
+  assert.deepEqual([...flags],[true,true,1,'p1',1])
+})
+
+test('a rival adopts a standard in its field for free only once the product patent expires',()=>{
+  const flags=model(`
+    const s=startShift(),mill=plantAt(s,4),r=rivalAccount(mill)
+    r.cash=0
+    s.month=releaseMonth(1955)
+    adoptStandards(s)
+    const office=patentOffice(s)
+    office.cases.p9={created:s.month-14,filed:s.month-13}
+    developRival(s,mill)
+    const blocked=!r.known.includes(9)&&!r.study
+    s.month=office.cases.p9.filed+patentReview+patentTerm
+    developRival(s,mill)
+    developRival(s,mill)
+    ;[blocked,r.cash,r.known.filter(id=>id===9).length,r.known.includes(10),!!r.study]
+  `)
+  assert.deepEqual([...flags],[true,0,1,false,false])
+})

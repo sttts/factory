@@ -117,7 +117,7 @@ function hostileBuyer(s,p) {
 // A copy can shorten an existing project. It cannot displace another one or bypass a patent.
 function wantedPlans(s,p,id) {
   const r=p.rival
-  return id>0&&s.skills.includes(id)&&!excludesRivals(s,id)&&products[id].sector!=='sea'&&
+  return id>0&&s.skills.includes(id)&&!standardTechnology(s,productTech(id))&&!excludesRivals(s,id)&&products[id].sector!=='sea'&&
     siteFor(p).product!==id&&!r.known.includes(id)&&(!r.study||r.study.product===id&&r.study.until>s.month+1)
 }
 

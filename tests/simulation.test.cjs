@@ -402,7 +402,7 @@ test('all nine original products can be researched, funded, made and sold during
     const s=startShift()
     buildDoor(s,6)
     let month=-1
-    const sold=new Set()
+    const sold=new Set(),funded=new Set()
     for(let i=0;i<60*27001&&!s.lost;i++) {
       const deliveries=s.deliveries
       tick(s)
@@ -416,13 +416,16 @@ test('all nine original products can be researched, funded, made and sold during
       if(s.money>350&&!protection(s)) {
         for(const o of layout(s,'fence',[5,9],[7,9]).cells)addBuilding(s,o)
       }
-      const next=s.skills.length
+
+      // New branches are now learned automatically. Follow just the original product line.
+      const next=s.skills.filter(id=>id<classicCount).length
       if(next<classicCount&&s.money>research[next][2]+400) learn(s,productTech(next))
+      if(s.research) funded.add(s.research.id)
       if(s.product!==next-1)selectOrder(s,s.contracts[next-1])
     }
-    ;[s.month,s.lost,s.skills.length,sold.size,s.milestones.includes('Jubiläum'),s.money>200]
+    ;[s.month,s.lost,s.skills.filter(id=>id<classicCount).length,funded.size,sold.size,s.milestones.includes('Jubiläum'),s.money>200]
   `)
-  assert.deepEqual([...values],[900,false,9,9,true,true])
+  assert.deepEqual([...values],[900,false,9,8,9,true,true])
 })
 
 test('sale and replacement of a press preserves existing parts; collateral cannot be sold twice', () => {

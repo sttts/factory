@@ -338,9 +338,10 @@ function labColumn(n) {
     button('Zum Labor','readTech:'+id)+'</section>'+(techProduct(id)!=null?button(products[techProduct(id)].name,'catalog:'+techProduct(id)):'')
 }
 function exhibitionColumn(n) {
-  if(!n.inventions?.length) return ''
-  return '<section class="fair"><h4>Neu auf der Industriemesse</h4>'+
-    group(...n.inventions.map(id=>button(techniques[id][0],'readTech:'+id)))+'</section>'
+  const list=(heading,ids)=>ids?.length?'<section class="fair"><h4>'+heading+'</h4>'+
+    group(...ids.map(id=>button(techniques[id][0],'readTech:'+id)))+'</section>':''
+  const standards=(10+n.month)%12===0?standardsIn(year(n)):[]
+  return list('Neu auf der Industriemesse',n.inventions)+list('Neu als Standard',standards)
 }
 
 // A small engraved globe separates the foreign desk from the local dispatches.

@@ -113,7 +113,7 @@ test('intermediate work requires staff and supplies a downstream machine before 
 test('dependent technologies require both parents, further automation leaves the product list intact',()=>{
   const r=model(`
     const s=startShift()
-    s.month=810
+    s.month=releaseMonth(1960)
     s.money=50000
     s.skills.push(1)
     learn(s,3)
@@ -122,11 +122,18 @@ test('dependent technologies require both parents, further automation leaves the
     learn(s,3)
     const active=s.research.id
     for(let i=0;i<6;i++)monthEnd(s)
-    learn(s,9)
-    monthEnd(s);monthEnd(s)
-    ;[blocked,active,hasTech(s,3),hasTech(s,9),s.skills.length,serialize(deserialize(serialize(s)))===serialize(s)]
+
+    // Older releases already include roller conveyors. Research the next automation step.
+    const manual=s.skills.length
+    adoptStandards(s)
+    const known=s.skills.join()
+    learn(s,10)
+    const process=s.research.id
+    for(let i=0;i<3;i++)monthEnd(s)
+    ;[blocked,active,manual,hasTech(s,3),hasTech(s,9),process,hasTech(s,10),s.skills.join()===known,
+      serialize(deserialize(serialize(s)))===serialize(s)]
   `)
-  assert.deepEqual([...r],[true,3,true,true,4,true])
+  assert.deepEqual([...r],[true,3,4,true,true,10,true,true,true])
 })
 
 test('Christmas premium, tender and reputation depend on actual deliveries and player choices',()=>{

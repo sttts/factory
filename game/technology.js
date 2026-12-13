@@ -23,15 +23,52 @@ function requirements(id) {
   return dependencies[id]||[techniques[id][4]]
 }
 
+// A debut opens the normal lab window. Five years later the design is public knowledge.
+const diffusionYears=5
+function standardYear(id) {
+  return techniques[id][1]+diffusionYears
+}
+function standardTechnology(s,id) {
+  return year(s)>=standardYear(id)
+}
+function standardsIn(yr) {
+  const ids=[]
+  for(let id=1;id<techniques.length;id++) if(standardYear(id)===yr) ids.push(id)
+  return ids
+}
+function grantTechnology(s,id) {
+  if(hasTech(s,id)) return false
+  const product=techProduct(id)
+  if(product===null) s.network.upgrades.push(id)
+  else s.skills.push(product)
+  return true
+}
+
+// Also catch up old companies. Paid experiments keep their remaining work and patent opportunity.
+function adoptStandards(s) {
+  const added=[]
+  for(let id=0;id<techniques.length;id++) {
+    if(standardTechnology(s,id)&&grantTechnology(s,id)) added.push(id)
+  }
+  return added
+}
+
+// Do not sell a project that would arrive no earlier than the public design.
+function waitForStandard(s,id) {
+  const left=releaseMonth(standardYear(id))-s.month
+  return left<=techniques[id][3]&&left<=labDuration(s,id)
+}
+
 function techIssue(s,id) {
-  const when=researchYear(s,id)
-  const {cost}=researchQuote(s,id)
   if(hasTech(s,id)) return 'Serienreif'
   if(s.research?.id===id) return 'In Arbeit'
+  if(waitForStandard(s,id)) return 'Kostenlos ab '+standardYear(id)
   const missing=requirements(id).filter(k=>!hasTech(s,k)).map(k=>techniques[k][0])
   if(missing.length) return 'Braucht '+missing.join(' und ')
+  const when=researchYear(s,id)
   if(year(s)<when) return 'Ab '+when
   if(s.research) return 'Labor belegt'
+  const {cost}=researchQuote(s,id)
   if(s.money<cost) return 'Es fehlen '+mark(cost-s.money)
   return ''
 }

@@ -477,7 +477,11 @@ Vom Fahrrad mit Ledertasche zum E-Bike, von der Glühlampe zur LED-Ampel, von de
 
 Mit **Vorlaufforschung** kann das Labor zwei Jahre vor dem regulären Termin anfangen. Fachkräfte vergrößern den Vorsprung auf bis zu fünf Jahre. Jedes vorgezogene Jahr erhöht die Kosten um 20 %. Bereits vorhandene Maschinen können die Rechnung senken. Die Abhängigkeiten des Forschungsbaums bleiben bestehen. Vor dem allgemeinen Marktstart bringt ein fertiges Produkt 8 % Preisvorteil.
 
-Nach einem Forschungsabschluss öffnet sich die Patentakte. Auch Beschäftigte aus der Produktion reichen eigene Vorschläge zu Produkten und Maschinen ein. Im Patentbüro steht, wer die Idee hatte und wann die Anmeldefrist endet. Pro laufendem Antrag braucht die Firma einen Patentanwalt. Bis zu drei lassen sich für je 10 M einstellen, dazu kommen je 3 M im Monat und die Anmeldegebühr.
+Fünf Jahre nach dem regulären Marktstart wird ein Verfahren zum **Industriestandard**. Im Januar erwirbst du automatisch das Wissen für die betreffenden Produkte und Prozesse. Die Zeitung nennt die neuen Standards. Maschinen, Anschlüsse und Bauarbeiten kosten weiterhin Geld. Auch die Konkurrenz kann die Verfahren ihrer Branche übernehmen. Ein laufender Patentschutz bleibt wirksam.
+
+Im Markt, im Katalog und im Forschungsbaum kannst du die Termine vergleichen. Verspricht ein Auftrag nach der aktuellen Laborschätzung keinen Zeitgewinn, zeigt das Spiel den kostenlosen Termin und verhindert die Ausgabe. Beim Laden älterer Spielstände werden alle inzwischen fälligen Verfahren ergänzt. Bereits bezahlte Projekte laufen für die eigene Patentchance zu Ende.
+
+Nach einem eigenen Forschungsabschluss öffnet sich die Patentakte. Auch Beschäftigte aus der Produktion reichen eigene Vorschläge zu Produkten und Maschinen ein. Im Patentbüro steht, wer die Idee hatte und wann die Anmeldefrist endet. Pro laufendem Antrag braucht die Firma einen Patentanwalt. Bis zu drei lassen sich für je 10 M einstellen, dazu kommen je 3 M im Monat und die Anmeldegebühr.
 
 Für die Anmeldung bleibt ein Jahr. Nach einem weiteren Jahr Prüfung beginnt der zehnjährige Schutz. Beim **Produktpatent** dürfen nur eigene Werke diesen Artikel verkaufen. Der Marktpreis steigt um 12 %. Beim **Maschinen- oder Verfahrenspatent** bleibt die Verbesserung der eigenen Firma vorbehalten. Sie arbeitet im betroffenen Schritt 15 % schneller, Konkurrenten weichen auf ältere Technik aus. Nach Ablauf bleibt die Fähigkeit im Betrieb. Der exklusive Vorteil endet.
 
