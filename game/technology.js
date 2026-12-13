@@ -133,7 +133,7 @@ function materialRate(type) {
   return d[4]+(d[5]?materialRate(d[5]):0)
 }
 function missingParts(s,id,to) {
-  return partLists[id].filter(type=>!inputLoad(s,to,type)&&!freeKits(s,componentFor(id,type))&&!freeParts(s,type))
+  return partLists[id].filter(type=>!substitutesRaw(id,type)&&!inputLoad(s,to,type)&&!freeKits(s,componentFor(id,type))&&!freeParts(s,type))
 }
 function partsCost(s,id,to) {
   return Math.round(missingParts(s,id,to).reduce((sum,type)=>sum+purchasePrice(s,id,type),0)*100)/100
@@ -158,6 +158,16 @@ function processReady(s,p,needsStock,id=s.product,to) {
   if(!cost||s.network.buyParts&&s.money>=cost) return true
   p.state=s.network.buyParts?'Zulieferer wartet auf Geld':'Fehlt · '+departments[missingParts(s,id,to)[0]][3]
   return false
+}
+
+// Both the main line and an extra line withdraw physical stock at the first stroke only.
+function consumeInputs(s,id,station,to) {
+  if(needsBlank(s,id,to)) {
+    s.stock[id]--
+    if(to) useLoad(s,inputLoad(s,to,'blank'))
+    else s.feeder.qty--
+  }
+  consumeParts(s,id,station,to)
 }
 function consumeParts(s,id=s.product,press=s.presses[0],to) {
   const water=waterCost(s.water.current,year(s))

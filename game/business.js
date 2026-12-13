@@ -55,11 +55,12 @@ function orderSummary(s,entries) {
 
 // Serial lines take blanks at the first station. For cans the leading half draws the blank.
 function stockForecast(s,id) {
-  const qty=s.stock[id]
+  // Only free sets and loads assigned to this product can cover its outstanding demand.
+  let qty=s.stock[id]+substitutesOnHand(s,id,0)
   let rate=0,phase=0,lot=0,needed=0
   if(s.job?.product===id) {
-    const made=Math.max(...s.presses.map(p=>p.made))
-    for(const [i,p] of s.presses.entries()) {
+    const made=Math.max(...activeStations(s).map(p=>p.made))
+    for(const [i,p] of activeStations(s).entries()) {
       if(p.removed||p.health<=0||made>=s.job.qty||i&&p.operation) continue
       rate=Math.max(rate,pressAdvance(s,p,i===0))
       if(p.made===made) phase=Math.max(phase,p.phase)
@@ -71,6 +72,7 @@ function stockForecast(s,id) {
   // Only unfinished work that uses this material competes for the same stock.
   for(const l of s.lines) {
     if(l.product!==id||!l.remaining) continue
+    if(rawSlots[id]) qty+=stagedInputs(s,id,rawSlots[id],l.id)
     const blanks=l.remaining-l.parts-(l.transit||0)-l.packed
     if(blanks<=0) continue
     const operator=s.workers.find(w=>w.serial===l.crew[0])

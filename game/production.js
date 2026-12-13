@@ -193,7 +193,7 @@ function assignRack(s,rack,id) {
 
 // A train or a works truck unloads directly. A supplier's lorry needs the receiving clerk.
 function supplyIssue(s,id=s.product) {
-  if(availableBlanks(s,id)>0) return s.posts[5]===null?'Lager · unbesetzt':'Nachschub aus dem Lager fehlt'
+  if(availableInputs(s,id)>0) return s.posts[5]===null?'Lager · unbesetzt':'Nachschub aus dem Lager fehlt'
   if(inbound(s,0,id)) return ''
   if(s.posts[8]===null) return 'Anlieferung · unbesetzt'
   if(s.purchase?.product===id||s.receipt?.product===id) return ''

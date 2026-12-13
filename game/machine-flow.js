@@ -99,6 +99,7 @@ function machineFlow(s,target,overview=false) {
   function supply(product,presses,available,to) {
     const external=[]
     for(const key of partLists[product]) {
+      if(substitutesRaw(product,key)&&!partAvailability(s,product,key,to)) continue
       const component=componentFor(product,key)
       const b=inputLoad(s,to,key)
       if(b?.carrying) external.push('Unterwegs · '+b.carrying+' × '+partLabel(b))
@@ -130,7 +131,7 @@ function machineFlow(s,target,overview=false) {
     const presses=s.presses.map((p,i)=>station(p,'press'+i,p.name,
       p.removed?'Verkauft':!employee(s,i)?'Personal fehlt':p.state,main?'input':'output'))
     const serial=finishingLine(s)
-    if(s.job) supply(s.product,serial?[presses[0]]:presses,availableBlanks(s,s.product),0)
+    if(s.job) supply(s.product,serial?[presses[0]]:presses,availableInputs(s,s.product),0)
     if(serial) {
       connect(presses[0],presses[1])
       presses[0].detail=serial.item+' · '+s.presses[0].buffer+' / '+bufferLimit(s,'cart')
@@ -183,7 +184,7 @@ function machineFlow(s,target,overview=false) {
     const a=station(press,obj(press),'Linie '+l.id+' · '+buildables.press[0],l.state,target===bench?'input':'output')
     const b=station(bench,obj(bench),'Packtisch',l.crew.length<2?'Personal fehlt':'','output')
     queues.add('line-'+l.id)
-    supply(l.product,[a],freeStock(s,0,l.product)+(inputLoad(s,l.id,'blank')?.qty||0),l.id)
+    supply(l.product,[a],availableInputs(s,l.product,l.id),l.id)
     connect(a,b)
     const gate=add('order',sideGate,'Abholung')
     gate.detail=products[l.product].name

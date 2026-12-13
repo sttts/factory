@@ -367,7 +367,7 @@ function paintWorker(s,w,index,x,y,bed) {
   if(w.pastime&&atStation(a)&&!a.cargo&&!press?.service) pose=bed?'tucked':w.pastime
 
   // Alternate a glance at the watch with a look towards the incoming truck.
-  const shortage=press&&['Material fehlt','Wartet auf Lager'].includes(press.state)&&!availableBlanks(s,s.product)
+  const shortage=press&&['Material fehlt','Wartet auf Lager'].includes(press.state)&&!availableInputs(s,s.product)
   const checking=shortage&&!bed&&!a.cargo&&(t+w.serial*2)%7<3.2
   if(checking) pose='watch'
 

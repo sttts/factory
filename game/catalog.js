@@ -107,6 +107,9 @@ function componentFor(id,type) {
   return part
 }
 function stores(s,id) {return s.components?.[id]||0}
+function kitCost(s,id) {
+  return s.kitCosts?.[id]??products[id].cost
+}
 function reservedComponents(s) {
   const amounts=new Map()
   for(const order of [s.job,...s.orderQueue]) if(order?.internal) {
@@ -119,6 +122,12 @@ function batchFits(s,id) {
   return stores(s,id)+(reservedComponents(s).get(id)||0)+12<=partCapacity
 }
 function validateComponents(s,fail) {
+  if(s.kitCosts!==undefined) {
+    if(!s.kitCosts||typeof s.kitCosts!=='object'||Array.isArray(s.kitCosts)) fail()
+    for(const [id,value] of Object.entries(s.kitCosts)) {
+      if(!downstream[id]?.length||!Number.isFinite(value)||value<0) fail()
+    }
+  }
   if(s.components!==undefined) {
     if(!s.components||typeof s.components!=='object'||Array.isArray(s.components)) fail()
     for(const [id,n] of Object.entries(s.components)) {
@@ -135,8 +144,13 @@ function companyOrder(s,id) {
   selectOrder(s,{product:id,qty:12,name:'Eigenbedarf',price:0,spot:true,internal:true,due:s.month})
 }
 function storeBatch(s,j) {
+  // Blend the material bill once, like a paid truckload. Older lots have a standard cost.
+  const id=j.product,stock=stores(s,id)
+  const value=j.charges?.materials??j.qty*products[id].cost
+  s.kitCosts??={}
+  s.kitCosts[id]=(stock*kitCost(s,id)+value)/(stock+j.qty)
   s.components??={}
-  s.components[j.product]=stores(s,j.product)+j.qty
+  s.components[id]=stock+j.qty
   s.job=null
   s.lastShipment=s.time
   announce(s,'Eigenbedarf · '+j.qty+' × '+products[j.product].name+' · Lager')
