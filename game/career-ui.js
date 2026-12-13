@@ -81,7 +81,7 @@ function careerOptions(s) {
 }
 function careerAmbition(s,win) {
   const {goals,repeat,personal:p,expansion}=careerOptions(s)
-  const key=goals.includes(win.ambition)?win.ambition:goals[0]
+  const key=goals.includes(win?.ambition)?win.ambition:goals[0]
   const label=k=>k==='estate'?'Anwesen':k==='control'&&controlledPlants(s)?'Nächste Mehrheit':careerTitles[k]
   const names=goals.map(k=>'<button data-action="ambition:'+k+'" aria-pressed="'+(k===key)+'">'+label(k)+'</button>')
   const card=(body,tip,...actions)=>'<section class="ambition" data-goal="'+key+'">'+
