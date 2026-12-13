@@ -117,6 +117,9 @@ def check(engine):
               state.network.upgrades.push(11);openPanel('press0');render(state);updateUI(true)""")
         press.locator('[data-action="construct:spares"]').click()
         assert js("building==='spares' && state.money===800")
+
+        # The first construction frame restores the camera from the press inspection.
+        page.wait_for_function("!flowFrame")
         page.mouse.click(*point(8, 8))
         assert js("!building && state.money===620 && selected.type==='spares'")
         js("panels.replaceChildren();openPanel('press0')")
