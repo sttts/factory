@@ -482,8 +482,11 @@ function customerResult(s,j,late) {
   const client=n.clients[j.name]??={orders:0,late:0}
   client.orders++
   if(late) client.late++
-  changeReputation(s,late?-7:2)
-  changeFavor(s,late?-3:1)
+  recordInvoice(s,client,j,late)
+  if(!j.complaint) {
+    changeReputation(s,late?-7:2)
+    changeFavor(s,late?-3:1)
+  }
 }
 
 // A tender competes against a local bid. Loyal customers put a premium on reliability.

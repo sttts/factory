@@ -100,6 +100,54 @@ def check_rush(page, click):
     page.keyboard.press('Escape')
 
 
+def check_contract(page, click):
+    js = page.evaluate
+    js("""panels.replaceChildren();state=startShift(state.identity);state.autoOrder=false;state.money=8000
+          state.delivered=state.job.qty;dispatch(state);openPanel('order');updateUI(true)""")
+    click('order', 'panel:clients')
+    card = page.locator('#win-clients .client-card').first
+    card.locator('summary').click()
+    assert 'zweiten Lieferung' in card.inner_text() and not card.locator('.agreement').count()
+    js("""selectOrder(state,{...state.contracts[0],name:customers[0]})
+          state.delivered=state.job.qty;dispatch(state);updateUI(true)""")
+    before = js('serialize(state)')
+    for label in ('Zuverlässigkeit', 'Reklamationen', 'Laufzeit', 'Lieferrhythmus', 'Zahlungsziel', 'Verzugsabzug'):
+        assert label in card.inner_text(), label
+    assert not js('state.job') and js('serialize(state)') == before
+    card.locator('[data-action^="standing:0-sign-"]').click()
+    assert js('state.job.standing && standingJobs(state).length===3')
+    assert not card.locator('[data-action^="standing:"]').count()
+    click('clients', 'returnProduct')
+    click('order', 'panel:product')
+    risk = page.locator('#win-product .standing-impact')
+    assert 'Stammkunde gefährdet' in risk.inner_text() and 'Lieferverträge gesichert' in risk.inner_text()
+    click('product', 'panel:clients')
+    js("""state=deserialize(serialize(state));state.posts[7]=null;updateUI(true)""")
+    if not card.evaluate('e=>e.open'):
+        card.locator('summary').click()
+    assert 'Versand unbesetzt' in card.inner_text()
+    assert card.locator('.agreement-risk [data-action="prepare:0"]').count()
+    js("""state.posts[7]=7;for(let i=0;i<9;i++){state.time=(state.month+1)*MONTH;monthEnd(state)}
+          updateUI(true)""")
+    assert js('state.network.clients[customers[0]].contract.next===12')
+    assert 'Vertrag verlängern' in card.inner_text() and 'Neu verhandeln' in card.inner_text()
+    card.locator('[data-action^="standing:0-negotiate-"]').click()
+    assert js('state.network.clients[customers[0]].contract.renewal.start===12')
+    assert 'Vertrag unterzeichnet' in card.inner_text()
+    page.set_viewport_size({'width': 360, 'height': 780})
+    before = js('serialize(state)')
+    for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        page.locator('#language').select_option(code)
+        if not card.evaluate('e=>e.open'):
+            card.locator('summary').click()
+        text = card.inner_text()
+        assert ('Zuverlässigkeit' in text) == (code == 'de'), code
+        assert page.locator('#win-clients .content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), code
+        missing = card.evaluate('e=>[...e.querySelectorAll("button")].filter(b=>!buttonHelp(b)).map(b=>b.dataset.action)')
+        assert not missing, missing
+    assert before == js('serialize(state)')
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1440, 'height': 904}, locale='de-DE', has_touch=True)
@@ -229,6 +277,7 @@ def check(engine):
         page.keyboard.press('Escape')
 
         check_rush(page, click)
+        check_contract(page, click)
         check_navigation(page, click)
 
         # Local text fragments work on a small touch screen. Switching languages keeps state unchanged.

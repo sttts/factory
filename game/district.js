@@ -546,17 +546,17 @@ function orderExtras(s) {
   const n=s.network
   const progress=n.holiday==='offen'?Math.min(s.delivered,24)+' / 24 bis Dezember · +32 M':n.holiday
   return (s.month<3?row('Weihnachtslos',progress):'')+
-    row('Firmenruf',n.reputation+' / 100')+group(link('Ausschreibungen','tender'),link('Vorfertigung','parts'))
+    row('Firmenruf',n.reputation+' / 100')+group(link('Kundenkartei','clients'),link('Ausschreibungen','tender'),link('Vorfertigung','parts'))
 }
 function tenderPanel(s) {
   const t=tenderFor(s),n=s.network
-  const clients=Object.entries(n.clients).map(([name,c])=>row(name,(c.orders-c.late)+' von '+c.orders+' pünktlich'))
+  const clients=Object.entries(n.clients).map(([name,c])=>row(properName(name),(c.orders-c.late)+' von '+c.orders+' pünktlich'))
   return row('Firmenruf',n.reputation+' / 100')+
     (n.round===t.round?paragraph(n.decision+' Nächste Ausschreibung im '+dateAt(3*(t.round+1))+'.'):
       '<div class="letter"><b>'+t.name+'</b>'+paragraph('Wir benötigen '+t.qty+' '+products[t.product].name+' bis '+dateAt(t.due)+'. Wer uns pünktlich beliefert, ist auch bei der nächsten Vergabe gern gesehen.')+
-      row('Preis pro Stück',unitMark(t.price))+group(...[0,5,10].map(v=>button(v?v+' % Nachlass':'Voller Preis','tenderBid:'+v)))+'</div>'+
+      row('Preis pro Stück',unitMark(t.price))+standingImpact(s,orderPlan(s,t))+group(...[0,5,10].map(v=>button(v?v+' % Nachlass':'Voller Preis','tenderBid:'+v)))+'</div>'+
       paragraph('Lokale Mitbieter konkurrieren um den Auftrag. Bei Zuschlag ist das Angebot verbindlich.'))+
-    '<hr><b>Kundenkartei</b>'+(clients.join('')||paragraph('Noch keine Aufträge abgerechnet.'))+link('Zum Auftragsbuch','order')
+    '<hr>'+link('Kundenkartei','clients')+(clients.join('')||paragraph('Noch keine Aufträge abgerechnet.'))+link('Zum Auftragsbuch','order')
 }
 
 // Offer the next real step, whether a neighbouring machine exists, is still locked or needs building.

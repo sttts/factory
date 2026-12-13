@@ -337,7 +337,10 @@ function handleMarket(s) {
   }
   if (!s.job&&s.time-s.lastShipment>5) {
     if (s.orderQueue.length) startJob(s,s.orderQueue.shift())
-    else if (s.autoOrder&&!dockMissing(s,s.product)) startJob(s,automaticOrder(s,s.product))
+    else if (s.autoOrder&&!dockMissing(s,s.product)) {
+      const choice=automaticOrder(s,s.product)
+      if(!Object.values(s.network.clients).some(c=>c.contract)||!orderPlan(s,choice).risk) startJob(s,choice)
+    }
   }
   if (s.job) {
     const stock=unassigned(s,'blank',s.product,s.stock[s.product])
@@ -411,6 +414,7 @@ function monthEnd(s) {
   if (s.embargo>=0&&s.month%6===0) s.embargo=-1
   patentMonth(s,completed)
   refreshMarket(s)
+  standingMonth(s)
   openIndustries(s)
   if(s.credit&&!s.credit.fixed&&(s.month+1)%3===0) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
   factoryMonth(s,completed)
@@ -452,7 +456,7 @@ function marketLot(s,i) {
 
 // A monthly quote belongs to one line. Spot lots and separate negotiations can repeat.
 function quoteTaken(s,quote) {
-  const same=j=>j&&!j.spot&&!j.tender&&j.product===quote.product&&j.name===quote.name&&
+  const same=j=>j&&!j.spot&&!bindingOrder(j)&&j.product===quote.product&&j.name===quote.name&&
     j.qty===quote.qty&&j.due-(j.extended?3:0)===quote.due
   return same(s.job)||s.orderQueue.some(same)||
     s.lines.some(l=>!l.spot&&l.product===quote.product&&l.accepted===s.month)
@@ -462,9 +466,13 @@ function automaticOrder(s,id) {
   return quoteTaken(s,quote)?marketLot(s,id):quote
 }
 
+function bindingOrder(o) {
+  return !!(o.tender||o.standing)
+}
+
 function selectOrder(s,order) {
   if(!order||s.lost||!s.skills.includes(order.product)) return
-  if(!order.spot&&!order.tender&&quoteTaken(s,order)) return
+  if(!order.spot&&!bindingOrder(order)&&quoteTaken(s,order)) return
   if(!s.job&&!s.orderQueue.length) return startJob(s,order)
 
   // Keep the agreed price and deadline even across a market refresh or a loading break.
@@ -477,7 +485,7 @@ function editOrder(s,order,action) {
   const queue=s.orderQueue,i=queue.indexOf(order)
   if(s.lost||i<0) return
   if(action==='remove') {
-    if(!order.tender) queue.splice(i,1)
+    if(!bindingOrder(order)) queue.splice(i,1)
     return
   }
   const to=action==='up'?i-1:action==='down'?i+1:i
@@ -485,7 +493,7 @@ function editOrder(s,order,action) {
 }
 function extendContract(s) {
   const j=s.job
-  if(!j||j.spot||j.extended||j.tender) return
+  if(!j||j.spot||j.extended||bindingOrder(j)) return
   Object.assign(j,extendedOrder(j))
   announce(s,j.name+' gibt drei Monate Aufschub gegen acht Prozent Preisnachlass.')
 }

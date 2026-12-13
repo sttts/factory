@@ -68,7 +68,7 @@ function partsIssue(s,id,qty,stock) {
 function settlement(s,o,load) {
   const month=load===null?null:Math.floor(load/MONTH)
   const late=!o.spot&&month!==null&&month>o.due
-  const payment=month===null?null:month+(o.spot?0:s.crisis>month-s.month?2:1)
+  const payment=month===null?null:month+(o.spot?0:!o.standing&&s.crisis>month-s.month?2:1)
   const gross=Math.round(o.qty*o.price)
   const income=Math.round(o.qty*o.price*(late?.8:1))
   return {late,payment,gross,income,penalty:gross-income}
@@ -81,7 +81,7 @@ function scheduleLot(s,o,slot) {
   const done=active?s.delivered+s.packed+s.lift.load:0
   const remaining=Math.max(0,o.qty-done)
   const blanks=active?o.qty-Math.max(...s.presses.map(p=>p.made)):o.qty
-  let start=Math.max(slot.next,active?s.time:s.lastShipment+5,s.incident?.until||0)
+  let start=Math.max(slot.next,(o.release||0)*MONTH,active?s.time:s.lastShipment+5,s.incident?.until||0)
   slot.blocked||=productionIssue(s,id,blanks)
   slot.blocked||=partsIssue(s,id,blanks,parts)
 
@@ -158,7 +158,10 @@ function scheduleOrders(s,queue=s.orderQueue,swaps) {
 }
 function orderPlan(s,order) {
   const queue=order===s.job||s.orderQueue.includes(order)?s.orderQueue:[...s.orderQueue,order]
-  return scheduleOrders(s,queue).get(order)
+  const plans=scheduleOrders(s,[...queue,...standingJobs(s)])
+  const plan=plans.get(order)
+  plan.risk=standingRisk(plans)
+  return plan
 }
 
 // The price is rounded per piece when the customer grants an extension.

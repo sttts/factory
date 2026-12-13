@@ -283,7 +283,7 @@ function orderRow(entry) {
     const controls=document.createElement('div')
     controls.className='order-controls'
     for(const [action,symbol] of [['up','↑'],['down','↓'],['remove','×']]) {
-      if(order.tender&&action==='remove') continue
+      if(bindingOrder(order)&&action==='remove') continue
       const btn=document.createElement('button')
       btn.dataset.queue=action
       btn.textContent=symbol
@@ -308,7 +308,7 @@ function renderOrderRow(row,entry,n) {
   const customer=tr(order.name||order.customer)
   const price=order.internal?'':' · '+tr(unitMark(order.price??order.rate))
   const due=order.spot?tr('Offen'):tr(dateAt(order.due))
-  const label=queued?order.tender?'Verbindlich':'Vorgemerkt':stage==='pickup'?'Seitentor':'In Produktion'
+  const label=queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?'Seitentor':'In Produktion'
   setLabel(slip.querySelector('strong'),title+quantity+' × '+product)
   setLabel(slip.querySelector('small'),customer+price)
   setLabel(slip.querySelector('small:last-child'),tr(label)+' · '+due)
@@ -438,7 +438,7 @@ function refreshSuppliers(s) {
 // Show who waits before either arrow is pressed. The affected neighbour is identified by its agreement.
 function renderQueuePreview(row,index,plans,swaps) {
   const queue=state.orderQueue
-  const describe=o=>tr(o.name)+' · '+tr(products[o.product].name)+(o.tender?' · '+tr('Verbindlich'):'')
+  const describe=o=>tr(o.name)+' · '+tr(products[o.product].name)+(bindingOrder(o)?' · '+tr('Verbindlich'):'')
   const changes=[]
   for(const offset of [-1,1]) {
     if(!queue[index+offset]) continue

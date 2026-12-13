@@ -44,8 +44,8 @@ function productNavigation(win,action) {
   const [command,target]=action.split(':')
   const routes=['catalog','component','supplyFor','reviewOffer','prepare','readTech','upgradePath','locateTool','sector']
   if(command==='panel') {
-    if(!['catalog','product','press0','press1','table0','table1','bank','crew','parts','lab','storage'].includes(target)) return
-    if(!['catalog','product','order','prepare','component','market','lab'].includes(win.dataset.kind)) return
+    if(!['catalog','product','press0','press1','table0','table1','bank','crew','parts','lab','storage','clients'].includes(target)) return
+    if(!['catalog','product','order','prepare','component','market','lab','clients'].includes(win.dataset.kind)) return
   } else if(!routes.includes(command)) return
   const content=win.querySelector('.content'),book=offerBooks.get(state)
   return {kind:win.dataset.kind,goal:win.upgradeGoal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,
@@ -222,7 +222,7 @@ function productOffers(s,id) {
 function orderDates(s,o,e) {
   const plan=e.plan,cost=e.income-e.net
   const alternative=income=>mark(income)+' · Geschätzter Gewinn · '+flowAmount(income-cost,true)
-  const extended=o.spot||o.tender||o.extended?null:settlement(s,extendedOrder(o),plan.load)
+  const extended=o.spot||bindingOrder(o)||o.extended?null:settlement(s,extendedOrder(o),plan.load)
   const day=d=>dateAt(Math.floor(d/MONTH))+' · Tag '+(1+Math.floor(d%MONTH))
   const load=plan.range?plan.range.map(day).join(' – '):day(plan.load)
   return (plan.issue?row('Termin offen',plan.issue):

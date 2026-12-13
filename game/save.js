@@ -136,12 +136,14 @@ function validateState(s,fail) {
       !s.workers.length||s.workers.length>2000||s.objects.length>800||s.lines.length>160) fail()
   if (!s.doors.every(n=>doors.includes(n))||!s.doors.includes(5)||!s.skills.every(product)) fail()
   if(!Array.isArray(s.orderQueue)) fail()
-  for(const order of s.orderQueue) {
+  for(const order of s.job?.standing?[s.job,...s.orderQueue]:s.orderQueue) {
     if(!order||!s.skills.includes(order.product)||!Number.isSafeInteger(order.qty)||order.qty<1||
        !Number.isFinite(order.price)||order.price<0||!Number.isSafeInteger(order.due)||order.due<0||
        typeof order.name!=='string'||!order.name||order.since!=null&&(!Number.isFinite(order.since)||order.since<0)) fail()
-    for(const key of ['internal','spot','tender']) if(order[key]!==undefined&&typeof order[key]!=='boolean') fail()
-    if(order.internal&&(!order.spot||order.price!==0)||order.spot&&order.tender) fail()
+    for(const key of ['internal','spot','tender','standing','complaint']) if(order[key]!==undefined&&typeof order[key]!=='boolean') fail()
+    if(order.internal&&(!order.spot||order.price!==0)||order.spot&&bindingOrder(order)) fail()
+    if(order.standing&&(order.extended||order.tender||!Number.isSafeInteger(order.release)||order.release<0||
+       order.release>s.month||order.release>order.due||!Object.hasOwn(s.network?.clients||{},order.name))) fail()
   }
   if(s.foundingProduct!==undefined&&(!Object.hasOwn(startingIndustries,s.foundingProduct)||!s.skills.includes(s.foundingProduct))) fail()
   // Older deadlines have no acknowledgement. Present them on the next visit.
@@ -250,6 +252,7 @@ function validateDistrict(s,fail) {
   const stock=a=>Array.isArray(a)&&a.length===products.length&&a.every(natural)
   if(!stock(s.stock)||!Array.isArray(n.plants)||n.plants.length<foundingWorks||n.plants.length>=sites.length||!n.parts||!n.clients||
      !Array.isArray(n.routes)||!Array.isArray(n.trips)||!Array.isArray(n.upgrades)||!Number.isFinite(n.reputation)) fail()
+  validateClients(s,n.clients,natural,fail)
   if(n.traffic!==undefined) {
     const road=n.traffic
     if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>256) fail()
@@ -307,5 +310,25 @@ function validateDistrict(s,fail) {
       if(placed.some(other=>roadOverlap(body,other,.1))) t.queued=true
       else placed.push(body)
     }
+  }
+}
+
+// A renewal follows its signed predecessor exactly. Unreleased lots cannot be duplicated by loading.
+function validateClients(s,clients,natural,fail) {
+  if(typeof clients!=='object'||Array.isArray(clients)) fail()
+  const lot=o=>o&&natural(o.product)&&products[o.product]&&natural(o.qty)&&o.qty>0&&Number.isFinite(o.price)&&o.price>=0
+  for(const [name,client] of Object.entries(clients)) {
+    if(!name||!client||!natural(client.orders)||!natural(client.late)||client.late>client.orders) fail()
+    const history=client.history??[]
+    if(!Array.isArray(history)||history.length>8||!history.every(h=>lot(h)&&natural(h.month)&&natural(h.income)&&
+       natural(h.penalty)&&typeof h.late==='boolean')) fail()
+    const c=client.contract
+    if(!c) continue
+    const valid=o=>lot(o)&&o.name===name&&s.skills.includes(o.product)&&natural(o.start)&&natural(o.end)&&
+      natural(o.next)&&natural(o.interval)&&o.interval>0&&o.end===o.start+4*o.interval&&
+      o.next>s.month&&o.next<=o.end&&(o.next-o.start)%o.interval===0
+    if(!valid(c)||c.start>s.month||c.next>s.month+c.interval) fail()
+    const r=c.renewal
+    if(r&&(!valid(r)||r.renewal||r.start!==c.end||r.next!==r.start)) fail()
   }
 }
