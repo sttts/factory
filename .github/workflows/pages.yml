@@ -159,6 +159,7 @@ jobs:
         run: |
           python -m playwright install --with-deps firefox webkit
           python tests/persistence.py --all
+          python tests/production-handover.py --all
       - name: Verify the full research tree, resuming production and clearing map filters
         if: matrix.suite == 'research'
         run: |
