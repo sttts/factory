@@ -49,6 +49,14 @@ function shunter(s,x,t) {
   const head=t.elapsed<railDuration(t)-railRun
   at(x,railY,.18,()=>{
     floor(0,0,0,()=>rect(-104,-31,208,65,'#131d3094',null,0,12))
+    const color=head?'#fff3af':'#e83c27'
+    if(year(s)>=2005) {
+      // The near wheel flanges follow the south rail. The battery shunter has no exhaust plume.
+      return local(0,2*dy*.54,()=>transportSprite('train',()=>{
+        for(const [u,v] of [[1355,393],[1434,354]]) signalGlow(u,v,25,color,'fc')
+        if(moving&&Math.sin(motionTime(s)*7)>0) signalGlow(1056,69,34,'#ffa227','ff')
+      }))
+    }
     sprite('rangierlok',0,0,244,.71)
     const phase=(x-railStop)/.24
     for(const [u,v] of [[-62,-11],[-35,3],[-4,15]]) {
@@ -56,7 +64,6 @@ function shunter(s,x,t) {
       dot(px,py,1.6,'#ebcc8d',ink,.8)
     }
     local(-72,-106,()=>engineSmoke(motionTime(s),moving?(head?-41:41):7,40,moving?.53:.27))
-    const color=head?'#fff3af':'#e83c27'
     for(const [u,v] of [[56,4],[87,-9]]) {
       const g=ctx.createRadialGradient(u,v,1,u,v,10)
       g.addColorStop(0,color)

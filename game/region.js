@@ -268,7 +268,7 @@ function drawPlant(s,p,x,y) {
 
 // Keep labels upright when a vehicle turns, and include the full body in its click target.
 function freightCar(s,t,pose) {
-  const frame=freightFrame(t,pose),{top}=frame
+  const frame=freightFrame(t,pose,year(s)),{top}=frame
   const load=t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material
   const inspect=following===t||focusIDs.has('fleet')&&pointer.over?.trip===t||
     toolView?.key==='fleet'&&toolView.hover==='trip:'+s.network.trips.indexOf(t)
@@ -731,10 +731,11 @@ function assemblyShadow(width,depth) {
     oval(0,0,width*.9,depth*.81,'#24182254',null)
   })
 }
-function worksMotorbike(x,y,z,t) {
+function worksMotorbike(s,x,y,z,t) {
   at(x,y,z,()=>{
     assemblyShadow(52,15)
-    sprite('motorrad',0,0,119,.75)
+    if(year(s)>=1990) transportSprite('bike')
+    else sprite('motorrad',0,0,119,.75)
     if(t) glint(24,-28,t)
   })
 }
@@ -749,8 +750,9 @@ function glint(u,v,t) {
   })
 }
 
-function worksAutomobile(x,y,z,ready,t) {
+function worksAutomobile(s,x,y,z,ready,t) {
   at(x,y,z,()=>{
+    if(ready&&year(s)>=1960) return motor(streetModel(s.month,0),0,0)
     assemblyShadow(75,32)
     if(!ready) {
       // A rolling chassis carries the axles, engine and radiator before the body is fitted.
@@ -889,7 +891,7 @@ function futureAssembly(id,x,y,z,t) {
     }
   })
 }
-function productOnBench(site,progress,t,busy,visible) {
+function productOnBench(s,site,progress,t,busy,visible) {
   const x=4.22+progress*2.35
   const y=3.63,z=.585
   // The conveyors move only with the working line. Material, tool and moving clamp share a cycle.
@@ -909,10 +911,10 @@ function productOnBench(site,progress,t,busy,visible) {
     factoryChair(x,y-.35,z,progress>.38)
     if(progress>.7) factoryChair(6.99,y-.35,z,true)
   } else if(site.product===11) {
-    worksMotorbike(x,y,z,t*7)
-    if(progress>.62) worksMotorbike(3.75,y,z,0)
+    worksMotorbike(s,x,y,z,t*7)
+    if(progress>.62) worksMotorbike(s,3.75,y,z,0)
   } else if(site.product===12) {
-    worksAutomobile(x,y,z,progress>.22,t)
+    worksAutomobile(s,x,y,z,progress>.22,t)
   } else if(site.product===13) propellerPlane(x,y,z,progress>.35?t*12:0,progress>.22)
   else futureAssembly(site.product,x,y,z,t)
   if(site.product>=11&&busy&&progress>.16&&progress<.45) hotRivets(x+.77,y+.48,z+.84,t)
@@ -961,7 +963,7 @@ function drawWorkshop(s,p,x,y) {
     const drop=site.product===13?2.45:1.75+stroke*.59
     line([...iso(hook,2.48,2.79),...iso(hook,2.48,drop)],ink,2.7)
     block(hook-.11,2.36,drop-.12,.29,.26,.23,gold)
-    productOnBench(site,progress,t,busy,visible)
+    productOnBench(s,site,progress,t,busy,visible)
     // Dial, status light and the near operator stand in front of the conveyor.
     block(2.49,4.76,.02,.66,.55,1.18,color)
     block(2.42,4.71,1.15,.8,.67,.24,steel)
@@ -978,8 +980,8 @@ function drawWorkshop(s,p,x,y) {
       factoryChair(7.1,5.68,0,true)
       factoryChair(8.43,5.68,0,true)
     }
-    if(site.product===11) worksMotorbike(8.24,6.61,0,0)
-    if(site.product===12) worksAutomobile(8.21,6.46,0,true,t+.86)
+    if(site.product===11) worksMotorbike(s,8.24,6.61,0,0)
+    if(site.product===12) worksAutomobile(s,8.21,6.46,0,true,t+.86)
     if(site.product===13) testEngine(t)
     if(site.product<9||site.product>14) futureAssembly(site.product,8.35,6.45,0,t+.75)
     if(site.product===9) timberBench(t)

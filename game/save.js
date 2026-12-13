@@ -315,6 +315,7 @@ function validateDistrict(s,fail) {
          !natural(t.material)||!products[t.material]||!natural(t.type)||!vehicles[t.type]) fail()
       seen.add(pair)
       if(list===n.trips) {
+        if(t.departure!==undefined&&!natural(t.departure)) fail()
         const path=t.returning?itinerary(t.to,t.from):itinerary(t.from,t.to)
         if(t.cost!==undefined&&(!Number.isFinite(t.cost)||t.cost<0)) fail()
         if(!natural(t.qty)||t.qty<1||t.qty>vehicles[t.type].lot||!natural(t.leg)||t.leg>=path.length-1||

@@ -74,8 +74,56 @@ function hubBolts(frame,spin) {
   })
 }
 
-function freightFrame(t,pose) {
-  const sheet=fleetSheets[t.type]
+// The new works fleet keeps its original load limits. All four headings use the same empty bed
+// and actual goods, with the near rail and the cab masking the bottom and front of the load.
+const cabOverSheets=[
+  {front:{crop:[33,35,403,330],top:110,center:228,axles:[[106,210],[241,315]],radius:32,cross:.42,
+      bed:[[166,141]],rail:[52,102,197,208,208,208,213,181,232,146,304,110]},
+    rear:{crop:[32,396,413,360],top:117,center:235,axles:[[107,610],[248,705]],radius:34,cross:.46,
+      bed:[[277,583]],rail:[143,551,305,667,429,609]},
+    side:{crop:[19,813,413,252],top:84,width:151,bottom:23,bed:[[290,939]],rail:[173,966,419,966]},
+    tail:{crop:[113,1126,212,386],top:100,width:78,bottom:43,bed:[[220,1371]],rail:[139,1430,307,1430]}},
+  {front:{crop:[518,12,486,367],top:139,center:757,axles:[[609,198],[796,333]],radius:36,cross:.43,
+      bed:[[650,111],[736,170]],rail:[536,78,759,238,770,236,781,158,796,131,897,93]},
+    rear:{crop:[513,386,480,382],top:141,center:730,axles:[[588,596],[771,724]],radius:35,cross:.43,
+      bed:[[746,559],[839,621]],rail:[611,528,837,699,977,644]},
+    side:{crop:[489,786,521,286],top:94,width:207,bottom:27,bed:[[734,932],[885,932]],rail:[633,966,1000,966]},
+    tail:{crop:[628,1093,228,429],top:137,width:89,bottom:54,bed:[[740,1299],[740,1389]],rail:[645,1434,836,1434]}}
+]
+
+function cabOverTruck(t,pose,frame) {
+  const img=assets.frontlenker
+  if(!img.naturalWidth) return
+  const {crop,bed,rail}=frame
+  const [x,y,w,h]=crop
+  const scale=(frame.width??(t.type?208:157))/w
+  if(pose.turn) {
+    ctx.translate(-frame.width/2,9-frame.top)
+    ctx.scale(scale,(frame.top+frame.bottom-9)/h)
+    ctx.translate(-x,-y)
+  } else alignVehicle(frame,scale,.49)
+  atlasSprite(img,crop,...crop)
+  if(!pose.turn) hubBolts(frame,(pose.vx||pose.vy)*t.offset*unit/(frame.radius*scale))
+  if(t.returning||!t.qty) return
+
+  // Keep partly loaded trips visible, and the rear stop clear during the turn.
+  ctx.beginPath()
+  ctx.moveTo(rail[0],y-100)
+  for(let i=0;i<rail.length;i+=2) ctx.lineTo(rail[i],rail[i+1])
+  ctx.lineTo(rail.at(-2),y-100)
+  ctx.clip()
+  const fraction=t.qty/vehicles[t.type].lot
+  for(let i=0;i<Math.ceil(fraction*bed.length);i++) local(...bed[i],()=>{
+    const k=1.38+Math.min(1,fraction*bed.length-i)*.94
+    ctx.scale(k,k)
+    oval(0,0,20,10,'#18172570',null)
+    materialLot(t.material)
+  })
+}
+
+function freightFrame(t,pose,period=1950) {
+  const modern=t.departure===undefined?period>=1990:t.departure>=releaseMonth(1990)
+  const sheet=(modern?cabOverSheets:fleetSheets)[t.type]
   if(pose.turn) return pose.turn>0?sheet.side:sheet.tail
   return (pose.vx||pose.vy)<0?sheet.rear:sheet.front
 }
@@ -85,9 +133,8 @@ function turningTruck(t,frame) {
   const img=assets.abbiegen
   if(!img.naturalWidth) return
   const {crop:[x,y,w,h],stride,width,top,bottom}=frame
-  const sx=img.naturalWidth/1024,sy=img.naturalHeight/1536
   ctx.imageSmoothingQuality='high'
-  ctx.drawImage(img,x*sx,(t.returning?y+stride:y)*sy,w*sx,h*sy,-width/2,9-top,width,top+bottom-9)
+  atlasSprite(img,[x,t.returning?y+stride:y,w,h],-width/2,9-top,width,top+bottom-9)
 }
 
 // The deck and the crate tops sit at different heights in each painted view.
@@ -118,8 +165,6 @@ function fleetCargo(t,frame) {
 }
 
 function worksTruck(t,pose,frame) {
-  const sheet=fleetSheets[t.type],img=assets[sheet.name]
-  if(!img.naturalWidth) return
   const length=(t.type?3.2:2.38)*unit
 
   // Ground contacts use the same local origin as the road simulation. Only the horizontal axis mirrors.
@@ -129,11 +174,14 @@ function worksTruck(t,pose,frame) {
     rect(-length/2,-25,length,52,'#17202e42',null,0,13)
     rect(-length/2+6,-21,length-12,44,'#14152944',null,0,11)
   })
+  if(frame.bed) return local(0,0,()=>cabOverTruck(t,pose,frame))
   const empty=t.returning||t.qty<vehicles[t.type].lot
   if(pose.turn) {
     turningTruck(empty?{...t,returning:true}:t,frame)
     return fleetCargo(t,frame)
   }
+  const sheet=fleetSheets[t.type],img=assets[sheet.name]
+  if(!img.naturalWidth) return
   const scale=sheet.span/sheet.width
   ctx.save()
   alignVehicle(frame,scale,.49)
@@ -399,9 +447,29 @@ const compactFrames={
 }
 
 // The atlas stays in its original coordinate system even in the smaller offline WebP.
-function atlasSprite(img,crop,x,y,w,h) {
-  const [u,v,width,height]=crop,sx=img.naturalWidth/1024,sy=img.naturalHeight/1536
+function atlasSprite(img,crop,x,y,w,h,originalWidth=1024,originalHeight=1536) {
+  const [u,v,width,height]=crop,sx=img.naturalWidth/originalWidth,sy=img.naturalHeight/originalHeight
   ctx.drawImage(img,u*sx,v*sy,width*sx,height*sy,x,y,w,h)
+}
+
+// The cargo hold, rails and tyres each define their own ground line in the original illustration.
+const transportFrames={
+  ship:{crop:[0,0,752,509],anchor:[385,316],slope:.397,span:371},
+  tug:{crop:[780,501,756,523],anchor:[1140,855],slope:.406,span:193},
+  train:{crop:[780,0,756,500],anchor:[1164,444],slope:(448-326)/(1248-939),span:258},
+  bike:{crop:[40,513,692,511],anchor:[376,942],slope:(923-767)/(553-190),span:132}
+}
+function transportSprite(name,details) {
+  const img=assets.verkehrstechnik
+  if(!img.naturalWidth) return
+  const {crop,anchor,slope,span}=transportFrames[name]
+  const scale=span/crop[2]
+  local(0,0,()=>{
+    ctx.transform(scale,scale*(dy/dx-slope),0,scale,0,0)
+    ctx.translate(-anchor[0],-anchor[1])
+    atlasSprite(img,crop,...crop,1536,1024)
+    if(details) details()
+  })
 }
 
 function motor(model,lane,spin) {

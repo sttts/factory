@@ -62,14 +62,18 @@ function hullReflection(t,length,beam) {
 const mooring=[-11.15,25.79]
 const tugX=t=>-23+21.7*Math.sin(t*.046+.58)
 
-function harborFreighter(t) {
-  hullReflection(t,169,66)
+function harborFreighter(t,period) {
+  hullReflection(t,169,period>=1980?36:66)
+  if(period>=1980) return transportSprite('ship',()=>{
+    glint(514,188,t*.62)
+    if(Math.sin(t*3)>.4) signalGlow(647,259,12,'#fffada','ed')
+  })
   sprite('kuestenfrachter',0,0,357,.63)
   local(-97,-137,()=>engineSmoke(t,-37,69,.37))
   glint(-35,-81,t*.62)
 }
 
-function harborTug(t,x,y,dir) {
+function harborTug(t,x,y,dir,period) {
   const [wakeU,wakeV]=iso(x-1.8*dir,y)
   for(let i=0;i<23;i++) {
     const f=(t*1.45+i/23)%1
@@ -77,7 +81,11 @@ function harborTug(t,x,y,dir) {
     line([wakeU+u-7,wakeV+v,wakeU+u+4,wakeV+v+2],'#efffefbc',2.2)
   }
   at(x,y,.07+.033*Math.sin(t*2.7),()=>{
-    hullReflection(t,85,42)
+    hullReflection(t,85,period>=2000?33:42)
+    if(period>=2000) return transportSprite('tug',()=>{
+      if(Math.sin(t*4)>.1) signalGlow(1102,514,18,'#ff5532','ea')
+      glint(1162,588,t)
+    })
     sprite('schlepper',0,0,172,.69)
     local(-34,-73,()=>engineSmoke(t,-dir*32,42,.53))
   })
@@ -245,7 +253,7 @@ function drawHarbor(s,enqueue,season) {
 
   // The tug also visits the open part of the channel well beyond the shipyard.
   const pos=tugX(t)
-  if(inDistrictView(pos,30.75,240)) enqueue(pos+30.75,()=>harborTug(t,pos,30.75,Math.cos(t*.046+.58)>=0?1:-1))
+  if(inDistrictView(pos,30.75,240)) enqueue(pos+30.75,()=>harborTug(t,pos,30.75,Math.cos(t*.046+.58)>=0?1:-1,year(s)))
   if(!inDistrictView(-7,26,810)) return
 
   // Poplars along the service road, with an open strip for the outfall.
@@ -272,7 +280,7 @@ function drawHarbor(s,enqueue,season) {
   // Mooring lines and the freighter share the heave of the hull.
   const bob=.06+.054*Math.sin(t*1.48)
   enqueue(14.55,()=>{
-    at(...mooring,bob,()=>harborFreighter(t))
+    at(...mooring,bob,()=>harborFreighter(t,year(s)))
     for(const [a,b] of [[-13.87,-13.36],[-8.75,-9.36]]) {
       line([...iso(a,25.09,1.11+bob),...iso((a+b)/2,24.47,.65),...iso(b,23.76,.7)],'#543820',2.4)
     }

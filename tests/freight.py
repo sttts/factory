@@ -23,14 +23,17 @@ def check(engine):
             const original=ctx,canvas=document.createElement('canvas')
             canvas.width=canvas.height=400
             const isolated=canvas.cloneNode().getContext('2d',{willReadFrequently:true})
-            setup(canvas.getContext('2d'))
+            setup(canvas.getContext('2d',{willReadFrequently:true}))
             const paint=ctx.drawImage.bind(ctx)
             // Both roads in both directions, plus the two intermediate headings at the northern gates.
+            const winter={type:0,departure:releaseMonth(1989,12)}
+            if(freightFrame(winter,{vx:1},1990)!==fleetSheets[0].front) throw Error('Truck changed mid-trip')
             const views=[[1,0,0,.3],[1,0,1,6],[1,0,2,.3],[0,1,1,6],[0,1,1,.25],[0,1,1,-.8]]
-            for(const zoom of [.65,1.8]) for(const type of [0,1]) {
+            for(const modern of [false,true]) for(const zoom of [.65,1.8]) for(const type of [0,1]) {
+                state.month=modern?releaseMonth(1990):0
                 camera.zoom=zoom
                 projectCamera()
-                const frames=[],sheet=fleetSheets[type]
+                const frames=[],sheet=(modern?cabOverSheets:fleetSheets)[type]
                 let matrix,crop,sprite
                 ctx.drawImage=(img,...args)=>{
                     paint(img,...args)
@@ -46,12 +49,14 @@ def check(engine):
                     if(offset<0) trip.offset+=tripPose(trip).length
                     const pose=tripPose(trip),[u,v]=iso(pose.x,pose.y)
                     const scale=camera.scale
+                    ctx.resetTransform()
+                    ctx.clearRect(0,0,400,400)
                     ctx.setTransform(scale,0,0,scale,200-scale*u,240-scale*v)
                     hits.length=0
                     isolated.resetTransform()
                     isolated.clearRect(0,0,400,400)
                     freightCar(state,trip,pose)
-                    const detail=JSON.stringify({type,zoom,returning,pose})
+                    const detail=JSON.stringify({modern,type,zoom,returning,pose})
 
                     // Compare the painted wheelbase to a real step on the same road, independent of zoom.
                     const next={...trip}
@@ -60,13 +65,16 @@ def check(engine):
                     if(leg===1&&offset<1) {
                         const side=offset>0
                         const parallel=side?p<u&&Math.abs(q-v)<.001:q<v&&Math.abs(p-u)<.001
-                        if(!parallel||sprite!==assets.abbiegen||(crop[2]>crop[3])!==side)
+                        if(!parallel||sprite!==(modern?assets.frontlenker:assets.abbiegen)||(crop[2]>crop[3])!==side)
                             throw Error('Wrong turning direction '+detail)
                     } else {
                         const rear=q<v
-                        if(sprite!==assets[sheet.name]||(crop[0]>0)!==rear||(crop[1]>0)!==returning)
-                            throw Error('Wrong view '+detail)
                         const frame=rear?sheet.rear:sheet.front
+                        if(modern) {
+                            if(sprite!==assets.frontlenker||crop[4]!==frame.crop[0]||crop[5]!==frame.crop[1])
+                                throw Error('Wrong cab-over view '+detail)
+                        } else if(sprite!==assets[sheet.name]||(crop[0]>0)!==rear||(crop[1]>0)!==returning)
+                            throw Error('Wrong view '+detail)
                         const [left,right]=frame.axles.map(([x,y])=>matrix.transformPoint({x,y}))
                         const slope=(right.y-left.y)/(right.x-left.x)
                         if(Math.abs(Math.abs(slope)-1/Math.sqrt(3))>.00001||Math.abs(slope*(p-u)-(q-v))>.001)
@@ -76,7 +84,8 @@ def check(engine):
                             throw Error('Non-isometric body '+detail)
                     }
 
-                    const pixels=isolated.getImageData(0,0,400,400).data
+                    // Cab-over loads are separate objects painted directly onto the empty bed.
+                    const pixels=(modern?ctx:isolated).getImageData(0,0,400,400).data
                     if(!hits.some(h=>h.id==='fleet'&&u>=h.u&&u<=h.u+h.w&&v-20>=h.v&&v-20<=h.v+h.h))
                         throw Error('Unclickable vehicle '+detail)
                     let opaque=0
@@ -109,7 +118,7 @@ def check(engine):
         }""")
         page.locator('#world').click(position=point)
         page.locator('#win-fleet').wait_for(timeout=4000)
-        print(engine.name, '48 freight views, wheel alignment and fleet click OK')
+        print(engine.name, '96 freight views, wheel alignment and fleet click OK')
 
 
 with sync_playwright() as pw:

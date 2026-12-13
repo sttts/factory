@@ -300,13 +300,20 @@ def check(engine):
                     unique([0,2,9,11,13,14,15,16,40,49].map(id=>frame(()=>printedCarton(id,8))))
                     unique([1,5,12].map(n=>frame(()=>printedCarton(2,n))))
                     unique([true,false].map(last=>frame(()=>printedCarton(2,7,last))))
+                    // Replace only the drawing at the model change. Time and camera stay fixed.
+                    const pair=[{month:0,time:10},{month:releaseMonth(2020),time:10}]
+                    unique(pair.map(s=>frame(()=>worksMotorbike(s,0,0,0,0))))
+                    unique(pair.map(s=>frame(()=>worksAutomobile(s,0,0,0,true,0))))
+                    unique(pair.map(s=>frame(()=>harborFreighter(0,year(s)))))
+                    unique(pair.map(s=>frame(()=>harborTug(0,0,0,1,year(s)))))
+                    unique(pair.map(s=>frame(()=>at(0,-railY,0,()=>shunter(s,0,{cars:2,elapsed:1})))))
                     for(const period of [1950,1985,2016]) {
                         unique([0,1,6,12,24,36].map(n=>frame(()=>freightTruck(0,0,240,period,{id:2,n,total:36}))))
                     }
-                    for(const type of [0,1]) for(const [vx,vy,turn] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[-1,0,1],[-1,0,-1]]) {
+                    for(const period of [1950,1990]) for(const type of [0,1]) for(const [vx,vy,turn] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[-1,0,1],[-1,0,-1]]) {
                         unique([0,1,vehicles[type].lot].map(qty=>frame(()=>{
                             const t={type,offset:1,material:2,qty,returning:!qty},pose={vx,vy,turn}
-                            worksTruck(t,pose,freightFrame(t,pose))
+                            worksTruck(t,pose,freightFrame(t,pose,period))
                         })))
                     }
                 }

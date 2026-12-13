@@ -477,7 +477,7 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate,from)
-  const trip={from,to,material,qty,type,leg:0,offset:0,wait:loadingSeconds,returning:false}
+  const trip={from,to,material,qty,type,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
   if(!to) trip.cost=fee+qty*products[material].cost
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)

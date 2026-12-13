@@ -459,6 +459,8 @@ Die Dosenpresse kann später Gehäuse liefern. Mit Elektromontage und zugekaufte
 
 Vom Fahrrad mit Ledertasche zum E-Bike, von der Glühlampe zur LED-Ampel, von der Schreibtischlampe zum Bildschirm. Der Wandel passiert von selbst und kostet dich nichts. Über den Kauf und das Aufrüsten der Maschinen entscheidest du selbst. Eine alte Presse darf 2020 noch zwischen Robotern stehen.
 
+**Auf Straße, Schiene und Wasser.** Das Autowerk zeigt am Band das aktuelle Modell. Ab 1980 liegt ein Containerfrachter am Kai. Ab 1990 rollen Sportmotorräder aus der Montage und Frontlenker zwischen den Werken. Auf ihrer Pritsche sieht man die tatsächliche Ladung. 2000 kommt der moderne Hafenschlepper hinzu, 2005 eine Rangierlok mit Batterieantrieb. Lieferzeiten, transportierte Mengen und der Wert des Fuhrparks bleiben gleich.
+
 ### Der Wettlauf zum Patentamt
 
 Mit **Vorlaufforschung** kann das Labor zwei Jahre vor dem regulären Termin anfangen. Fachkräfte vergrößern den Vorsprung auf bis zu fünf Jahre. Jedes vorgezogene Jahr erhöht die Kosten um 20 %. Bereits vorhandene Maschinen können die Rechnung senken. Die Abhängigkeiten des Forschungsbaums bleiben bestehen. Vor dem allgemeinen Marktstart bringt ein fertiges Produkt 8 % Preisvorteil.
