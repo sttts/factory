@@ -1,5 +1,9 @@
 'use strict'
 
+// Localize the game's customer names and keep any other imported names literal.
+function clientLabel(name) {
+  return customers.includes(name)?name:properName(name)
+}
 const agreementLabels={sign:'Liefervertrag annehmen',renew:'Vertrag verlängern',negotiate:'Neu verhandeln'}
 
 // A quote previews all four deadlines alongside existing promises before anything is signed.
@@ -23,7 +27,7 @@ function agreementTerms(s,index,c,mode) {
     (risk?standingRemedies(s,risk):'')+action+'</section>'
 }
 function standingRemedies(s,o) {
-  return '<div class="agreement-risk">⚠ Stammkunde gefährdet · '+properName(o.name)+' · '+dateAt(o.due)+
+  return '<div class="agreement-risk">'+standingWarning(o)+
     group(button('Produktion vorbereiten','prepare:'+o.product),
       !s.network.buyParts&&partLists[o.product].length?button('Zukaufen','buyParts'):'',
       s.orderQueue.length?button('Warteliste zeigen','orderList:queued'):'',
@@ -36,7 +40,7 @@ function clientsPanel(s) {
   const cards=clients.map(([name,client],index)=>{
     const c=client.contract
     const missed=[s.job,...s.orderQueue].filter(o=>o?.name===name&&o.complaint).length
-    const header=properName(name)+(c?' · Liefervertrag':client.orders>=2?' · Stammkunde':'')
+    const header=clientLabel(name)+(c?' · Liefervertrag':client.orders>=2?' · Stammkunde':'')
     const terms=c?agreementTerms(s,index,c):''
     const proposals=(c?['renew','negotiate']:['sign']).map(mode=>{
       const offer=standingQuote(s,name,mode)
@@ -55,9 +59,13 @@ function clientsPanel(s) {
   return cards.join('')+group(link('Zum Auftragsbuch','order'),link('Ausschreibungen','tender'))
 }
 
+function standingWarning(o) {
+  return '<b>⚠ Stammkunde gefährdet</b> · '+clientLabel(o.name)+' · '+dateAt(o.due)
+}
+
 function standingImpact(s,plan,id) {
   if(!plan.risk&&!Object.values(s.network.clients).some(c=>c.contract)) return ''
-  const warning=risk=>risk?'⚠ Stammkunde gefährdet · '+properName(risk.name)+' · '+dateAt(risk.due):'✓ Lieferverträge gesichert'
+  const warning=risk=>risk?standingWarning(risk):'✓ Lieferverträge gesichert'
   const spot=id===undefined?null:orderPlan(s,marketLot(s,id)).risk
   return '<div class="standing-impact">'+row(link('Kundenkartei','clients'),warning(plan.risk))+
     (id===undefined?'':row('Tagespreis',warning(spot)))+'</div>'
