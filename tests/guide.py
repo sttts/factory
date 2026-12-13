@@ -92,7 +92,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     flag.hover()
     page.locator('#buttonHelp').wait_for()
     assert page.locator('#buttonHelp').inner_text() == js('goalHelp()')
-    help_texts = "() => ['','door','market','lab','site-1'].map(key=>goalHelp(key))"
+    help_texts = "() => ['','truck','market','lab','site-1'].map(key=>goalHelp(key))"
     german = js(help_texts)
     assert all(german) and len(set(german)) == 5
     flag.click()
@@ -111,17 +111,21 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                   content.querySelector('.group button').getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom &&
                   $('#guide').getAttribute('aria-label').includes(tr('Weihnachtsprämie'))
             }"""), (width, height, lang)
-            assert ('Zweiten Durchgang' in primary.inner_text()) == (lang == 'de'), (width, lang)
+            assert primary.inner_text() == js("tr('Anlieferung')"), (width, lang)
             translated = js(help_texts)
             assert all(translated) and all((text in german) == (lang == 'de') for text in translated)
         if '--capture' in sys.argv:
             page.screenshot(path=Path(gettempdir()) / f'factory-guide-{width}.png')
 
-    # A priced action may spend once. A missed bonus must still lead to the first regular shipment.
+    # Follow the inbound material at no cost. Only confirming the preview builds a door.
     assert js('state.money===200&&state.doors.size===1')
     primary.click()
-    assert js('state.money===175&&state.doors.has(6)')
-    assert primary.get_attribute('data-action') == 'find'
+    assert js('state.money===200&&!floorPlan&&panels.lastElementChild.id==="win-guide"')
+    panel.locator('[data-action=compareDoor]').click()
+    assert js('state.money===200&&!state.doors.has(6)&&floorPlan.draft.doors.has(6)')
+    page.locator('#planner [data-edit=order]').click()
+    assert js('state.money===175&&state.doors.has(6)&&state.remodel')
+    assert primary.get_attribute('data-action') == 'followGoal:truck'
     assert primary.get_attribute('data-intent') == 'view'
 
     # When supplies run out, both the guide and the market must point at the running product.
@@ -184,9 +188,10 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           for(let i=0;i<60*12;i++) tick(state);updateUI(true)""")
     assert js('state.cart.stopped') and 'Hilfe' in notice.inner_text()
     notice.click()
-    assert primary.get_attribute('data-action') == 'followGoal:door'
+    assert primary.get_attribute('data-action') == 'compareDoor'
+    assert all(w in panel.inner_text() for w in js('[employee(state,5).name,employee(state,6).name]'))
     js("openPanel('order')")
-    assert page.locator('#win-order [data-action="followGoal:door"]').is_visible()
+    assert page.locator('#win-order [data-action=compareDoor]').is_visible()
     js("for(let i=0;i<60*15;i++)tick(state);updateUI(true)")
     assert not js('state.cart.stopped') and 'rollt wieder' in notice.inner_text()
     assert notice.get_attribute('data-caption') == 'Chronik'

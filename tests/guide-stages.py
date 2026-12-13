@@ -101,7 +101,8 @@ def play(engine, width, height):
             openPanel('guide')
             updateUI(true)
         }""")
-        assert page.locator('#win-guide .group button').first.get_attribute('data-action') == 'followGoal:door'
+        assert page.locator('#win-guide .group button').first.get_attribute('data-action') == 'compareDoor'
+        assert js("state.money===200 && state.doors.size===1")
         act('panel:press1')
         assert js("panels.lastElementChild.id==='win-press1'")
 
