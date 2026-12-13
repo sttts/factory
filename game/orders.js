@@ -97,9 +97,9 @@ function scheduleLot(s,o,slot) {
   }
   const buy=Math.max(0,blanks-available)
   stock[id]=Math.max(0,available-blanks)
+  let vendor=s.vendor
   if(buy) {
     const mode=supervision(s,0,'buying')
-    let vendor=s.vendor
     if(mode) {
       const room=Math.min(s.available[id]||buy,slot.room||buy)
       const terms=purchaseTerms(s,id,buy,room,stockForecast(s,id).cover)
@@ -142,7 +142,7 @@ function scheduleLot(s,o,slot) {
   const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load-duration+stopped+remaining*MONTH/n):null
   const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
   slot.next=load+5
-  return {...dates,months,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+  return {...dates,months,buy,vendor,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
 }
 
 function scheduleOrders(s,queue=s.orderQueue,swaps) {

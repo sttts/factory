@@ -2,7 +2,7 @@
 
 Die wichtigste Spielprobe ist der Wechsel von Blechdosen zu Schmuckdosen. Wer gerade Mehrfarblack erforscht hat, soll sehen, wer Schmuckdosen kauft, was die eigene Fabrik dafür braucht und ob sich der Auftrag lohnt.
 
-Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben offene Verbesserungen und Spielproben. Bestehende Funktionen wie Auftragsliste, Forschungsbaum, Maschinenansicht und Probelauf bilden die Grundlage. Zahlen in Beispieltexten dienen der Illustration. Im Spiel zählen die Werte der laufenden Partie.
+Die Abschnitte stehen in der empfohlenen Reihenfolge. Abgehakte Punkte wurden im integrierten Spiel geprüft. Die automatisierten Spielproben stehen in `tests/`. Bestehende Funktionen wie Auftragsliste, Forschungsbaum, Maschinenansicht und Probelauf bilden die Grundlage. Zahlen in Beispieltexten dienen der Illustration. Im Spiel zählen die Werte der laufenden Partie.
 
 ## 1. Produkte finden und Aufträge annehmen
 
@@ -122,12 +122,12 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 4.1 Die nächste Entscheidung zur richtigen Zeit
 
-- [ ] **Werkstatt** – Die ersten Ziele auf Personal, Wege und die erste bezahlte Lieferung konzentrieren. Am Weihnachtsauftrag zeigen, wie aus einem anderen Hallenlayout eine zusätzliche Lieferung und eine Prämie entstehen.
-- [ ] **Fabrik** – Beim ersten Engpass die passende Betriebsansicht vorstellen. Nach der ersten Lieferung einen erreichbaren Produktwechsel mit Kosten, Nutzen und einem echten Angebot vorschlagen.
-- [ ] **Industriebetrieb** – Bei wiederkehrenden Aufgaben passende Automatik und Delegation anbieten. Einkauf, Lieferketten und Finanzierung an einer konkreten Investition erklären.
-- [ ] **Konzern** – Beim ersten kontrollierten Nachbarwerk zeigen, welche Entscheidungen ab 51 % möglich sind und welche Lieferbeziehungen die beiden Werke wirtschaftlich verbinden.
-- [ ] **Industrieimperium** – Auf dem Weg zu sieben Mehrheiten den Schwerpunkt auf Strategie, Branchenentwicklung, Marktanteile und Patente legen. Nach dem Titel bleibt das freie Spiel offen.
-- [ ] Den Ratgeber als freiwillige Hilfe gestalten. Bei mehreren Problemen zuerst die entscheidende Blockade zeigen und die übrigen Hinweise erreichbar halten. Erfahrene Spieler können alle verfügbaren Systeme sofort öffnen.
+- [x] **Werkstatt** – Die ersten Ziele auf Personal, Wege und die erste bezahlte Lieferung konzentrieren. Am Weihnachtsauftrag zeigen, wie aus einem anderen Hallenlayout eine zusätzliche Lieferung und eine Prämie entstehen.
+- [x] **Fabrik** – Beim ersten Engpass die passende Betriebsansicht vorstellen. Nach der ersten Lieferung einen erreichbaren Produktwechsel mit Kosten, Nutzen und einem echten Angebot vorschlagen.
+- [x] **Industriebetrieb** – Bei wiederkehrenden Aufgaben passende Automatik und Delegation anbieten. Einkauf, Lieferketten und Finanzierung an einer konkreten Investition erklären.
+- [x] **Konzern** – Beim ersten kontrollierten Nachbarwerk zeigen, welche Entscheidungen ab 51 % möglich sind und welche Lieferbeziehungen die beiden Werke wirtschaftlich verbinden.
+- [x] **Industrieimperium** – Auf dem Weg zu sieben Mehrheiten den Schwerpunkt auf Strategie, Branchenentwicklung, Marktanteile und Patente legen. Nach dem Titel bleibt das freie Spiel offen.
+- [x] Den Ratgeber als freiwillige Hilfe gestalten. Bei mehreren Problemen zuerst die entscheidende Blockade zeigen und die übrigen Hinweise erreichbar halten. Erfahrene Spieler können alle verfügbaren Systeme sofort öffnen.
 
 ### 4.2 Führungskräfte mit eigener Handschrift
 
@@ -189,8 +189,8 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ## Gemeinsame Abnahme
 
-- [ ] Die zentralen Abläufe mit Maus, Touch und Tastatur prüfen. Für neue Schaltflächen kurze Hilfen zum Zweck, zu den Kosten und zum Grund einer Sperre vorsehen.
-- [ ] Texte, Zahlen und Maße in Deutsch, Englisch, Französisch, Italienisch, Spanisch, Japanisch und Chinesisch prüfen. Lange Beschriftungen dürfen die wichtigsten Aktionen nicht verdecken.
+- [x] Die zentralen Abläufe mit Maus, Touch und Tastatur prüfen. Für neue Schaltflächen kurze Hilfen zum Zweck, zu den Kosten und zum Grund einer Sperre vorsehen.
+- [x] Texte, Zahlen und Maße in Deutsch, Englisch, Französisch, Italienisch, Spanisch, Japanisch und Chinesisch prüfen. Lange Beschriftungen dürfen die wichtigsten Aktionen nicht verdecken.
 - [x] Prognosen, Kataloge und Marktvergleiche ohne Änderung an Konto, Beständen, Aufträgen oder Zufallsfolge öffnen können. Nach einer Bestätigung genau einmal buchen.
 - [x] Alte Spielstände laden und neue Partien während Warteliste, Forschung, Umbau und delegierten Aufträgen speichern und fortsetzen. Preise, Fristen, Budgets und Verantwortlichkeiten bleiben erhalten.
-- [ ] Die Spielproben um automatisierte Tests für Berechnungen, Zustandswechsel und Browserbedienung ergänzen. Die bestehenden Tests für Lieferungen, Wirtschaft, Forschung und Spielstände weiter ausführen.
+- [x] Die Spielproben um automatisierte Tests für Berechnungen, Zustandswechsel und Browserbedienung ergänzen. Die bestehenden Tests für Lieferungen, Wirtschaft, Forschung und Spielstände weiter ausführen.

@@ -127,36 +127,40 @@ function supplyIssue(s,id=s.product) {
   return s.money<blankCost(s,id,1)?'Zu wenig Geld':'Rohmaterial fehlt'
 }
 
-// A shortage or failure takes precedence over a historical high duty cycle.
-function stoppage(s) {
-  if(!s.job) return null
-  if(s.incident||s.strike) return ['feed',s.incident?.kind||'Streik']
+// The gauge follows the first physical stop. Advice can continue to the next actionable one.
+function pressStop(s,p,i) {
+  if(p.made>=s.job.qty) return
+  if(p.buildUntil>s.time) return p.name+' · Umbau'
+  if(p.removed||p.health<=0||p.service) return p.name+' · '+(p.removed?'verkauft':p.service?'Wartung':'defekt')
+  if(s.posts[i]===null) {
+    const {status}=operatorSlot(s,p)
+    return p.name+' · '+(status==='Unbesetzt'?'unbesetzt':status)
+  }
+  if(dockMissing(s,s.product)) return 'Baudock fehlt'
+  if(s.fumes>90) return 'Abgase'
+  if(p.state==='Wartet auf Personal') {
+    const {status}=operatorSlot(s,p)
+    if(status) return p.name+' · '+status
+  }
+  if(p.state==='Wartet auf Lager'&&!employee(s,5)) return 'Lager · unbesetzt'
+  if(p.state==='Wartet auf freien Weg'||p.state.startsWith('Fehlt · ')||p.state==='Zulieferer wartet auf Geld') return p.state
+}
+function* productionStops(s) {
+  if(!s.job) return
+  if(s.incident||s.strike) yield ['feed',s.incident?.kind||'Streik']
   const transfer=blockedTransfer(s)
-  if(transfer) return transfer
+  if(transfer) yield transfer
   for(const [i,p] of s.presses.entries()) {
-    if(p.made>=s.job.qty) continue
-    if(p.buildUntil>s.time) return ['feed',p.name+' · Umbau']
-    if(p.removed||p.health<=0||p.service)
-      return ['feed',p.name+' · '+(p.removed?'verkauft':p.service?'Wartung':'defekt')]
-    if(s.posts[i]===null) {
-      const {status}=operatorSlot(s,p)
-      return ['feed',p.name+' · '+(status==='Unbesetzt'?'unbesetzt':status)]
-    }
-    if(dockMissing(s,s.product)) return ['feed','Baudock fehlt']
-    if(s.fumes>90) return ['feed','Abgase']
-    if(p.state==='Wartet auf Personal') {
-      const {status}=operatorSlot(s,p)
-      if(status) return ['feed',p.name+' · '+status]
-    }
-    if(p.state==='Wartet auf freien Weg') return ['feed',p.state]
-    if(p.state==='Wartet auf Lager'&&!employee(s,5)) return ['feed','Lager · unbesetzt']
-    if(p.state.startsWith('Fehlt · ')||p.state==='Zulieferer wartet auf Geld') return ['feed',p.state]
+    const reason=pressStop(s,p,i)
+    if(reason) yield ['feed',reason]
   }
   if(!s.feeder.qty&&s.presses.some(p=>p.made<s.job.qty&&(p.state==='Material fehlt'||p.state==='Wartet auf Lager'))) {
     const issue=supplyIssue(s)
-    if(issue) return ['feed',issue]
+    if(issue) yield ['feed',issue]
   }
-  return null
+}
+function stoppage(s) {
+  return productionStops(s).next().value||null
 }
 
 function paceSetter(s) {

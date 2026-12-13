@@ -2,8 +2,14 @@
 
 // Only call for help when the player can act. Routine refills, repairs and freight need no intervention.
 function workProblem(s) {
-  const reason=stoppage(s)?.[1]
-  if(!reason||s.incident||s.strike||reason==='Nachschub aus dem Lager fehlt') return
+  if(s.incident||s.strike) return
+  for(const [,reason] of productionStops(s)) {
+    const issue=remedyFor(s,reason)
+    if(issue) return issue
+  }
+}
+function remedyFor(s,reason) {
+  if(reason==='Nachschub aus dem Lager fehlt') return
   const issue=(action,label,tip,title=reason)=>({action,label,tip,title})
   if(reason==='Durchgang blockiert') {
     return issue('find','Wagen zeigen',s.chatting?'Eine zweite Tür verkürzt den Umweg.':'Transportweg zum Packtisch blockiert.')
@@ -55,15 +61,20 @@ function canAddDoor(s) {
   return s.doors.size===1&&s.doors.has(5)&&!s.gaps?.length&&s.money>=DOOR_COST
 }
 
+// Extra founding products and the standard tin are known on the first day.
+function secondProduct(s) {
+  return s.skills.find(id=>id!==0&&id!==s.foundingProduct)
+}
+
 // Read the same milestones as the simulation, including on an old save. Nothing here gates play.
-function guideGoal(s,count=controlledPlants(s),problem=workProblem(s)) {
+function guideGoal(s,count=controlledPlants(s),problem=guideProblem(s)) {
   const firstJam=problem?.action==='find'&&!s.deliveries&&s.network.holiday==='offen'
   if(problem&&!firstJam) return problem.title
   if(!s.job&&!s.orderQueue.length&&!s.autoOrder) return 'Aufträge'
   if(count>=magnateGoal) return 'Industriemagnat'
   if(count) return 'Nächste Mehrheit'
   if(!s.deliveries&&s.job) return s.network.holiday==='offen'?'Weihnachtsprämie':'Erste Lieferung'
-  if(!s.skills.some(id=>id!==0&&id!==s.foundingProduct)) return 'Zweites Produkt'
+  if(secondProduct(s)===undefined) return 'Zweites Produkt'
   return 'Erste Mehrheit'
 }
 
@@ -75,7 +86,7 @@ function updateGuide(s) {
       '<path fill="#e35232" d="M6 5Q12 1 17 5T27 5L24 11L27 17Q21 21 16 17T6 17Z"/>'+
       '<path fill="#ffe664" stroke="none" d="M12 5L13 8L17 9L14 11L15 14L12 12L9 14L10 11L7 9L11 8Z"/></svg><span></span>'
   }
-  const count=controlledPlants(s),problem=workProblem(s),goal=guideGoal(s,count,problem)
+  const count=controlledPlants(s),problem=guideProblem(s),goal=guideGoal(s,count,problem)
   el.classList.toggle('urgent',!!problem)
   const score=goal==='Weihnachtsprämie'?s.delivered+' / 24':
     goal==='Erste Mehrheit'||goal==='Nächste Mehrheit'?count+' / '+magnateGoal:''
@@ -97,21 +108,22 @@ function guidePlant(s) {
   return best
 }
 
-function guidePanel(s) {
-  const problem=workProblem(s)
+function guidePanel(s,win) {
+  const problem=guideProblem(s)
   const goal=guideGoal(s,controlledPlants(s),problem)
   const orders=link('Angebote','product')
   const map=link('Werkskarte','region')
   const card=(icon,headline,tip,actions,details='')=>
     '<div class="guide-head">'+toolMark(icon)+'<b>'+headline+'</b></div>'+
-    details+paragraph(tip)+group(...actions)+magnateProgress(s)
+    details+paragraph(tip)+group(...actions)+guidePages(s,win,problem)+magnateProgress(s)
 
   // A stopped line takes precedence over suggesting an investment.
   if(problem&&goal===problem.title) {
     const actions=[button(problem.label,problem.action)]
     if(problem.action==='find') actions.push(link('Pausen regeln','shift'))
-    else actions.push(link('Auftrag','order'))
-    return card('overlays',goal,problem.tip,actions,row(products[s.product].name,s.delivered+' / '+s.job.qty))
+    else if(s.job) actions.push(link('Auftrag','order'))
+    actions.push(guideView(s,problem))
+    return card('overlays',goal,problem.tip,actions,s.job?row(products[s.product].name,s.delivered+' / '+s.job.qty):'')
   }
   if(goal==='Industriemagnat') {
     return card('hall',companyLabel(s.identity),'Dein Imperium steht. Wie viel vom Markt gehört dir?',
@@ -142,9 +154,10 @@ function guidePanel(s) {
       'Als Nächstes kannst du '+products[techProduct(tech)].name+' erforschen. Das Labor zeigt dir Kosten und Dauer.'
     const lab=button('Zum Labor','followGoal:lab')
     const bill=s.accounts[0]
-    const receipt=bill?row('Eingang '+dateAt(bill.month),'+'+mark(bill.amount)):''
+    const receipt=bill?row('Eingang '+dateAt(bill.month),'+'+mark(bill.amount)):
+      s.lastBill&&s.month>=s.lastBill.due?row('Zahlung erhalten','+'+mark(s.lastBill.income)):''
     return card('machines',goal,tip,techIssue(s,tech)?[orders,lab]:[lab,orders],
-      receipt+row(techniques[tech][0],s.research?dateAt(s.month+Math.ceil(s.research.remaining)):mark(researchQuote(s,tech).cost)))
+      receipt+(techProduct(tech)==null?row(techniques[tech][0],dateAt(s.month+labDuration(s,tech))):''))
   }
 
   // Offer a comparison, never a one-click takeover. Profitability is visible before a purchase.
@@ -162,9 +175,21 @@ function guidePanel(s) {
     takeoverReserve(reserve))
 }
 
-// Keep the quoted price and the link to the laboratory on the same research project.
+// Favour the founding trade. An alternative starter product can be cheaper or available sooner.
+function guideProduct(s) {
+  const active=s.research&&techProduct(s.research.id)
+  if(active!=null) return active
+  const learned=secondProduct(s)
+  if(learned!==undefined) return learned
+  const preferred=startingIndustries[s.foundingProduct??0].next
+  const choices=[preferred,...Object.keys(startingIndustries).map(Number)].filter(i=>!s.skills.includes(i))
+  const ready=choices.find(i=>!techIssue(s,productTech(i)))
+  if(ready!==undefined) return ready
+  const open=choices.filter(i=>researchYear(s,productTech(i))<=year(s))
+  return open.sort((a,b)=>researchQuote(s,productTech(a)).cost-researchQuote(s,productTech(b)).cost)[0]??preferred
+}
 function guideResearch(s) {
-  return s.research?.id??productTech(startingIndustries[s.foundingProduct??0].next)
+  return s.research?.id??productTech(guideProduct(s))
 }
 
 // Use the very same known receipts and bills as the cash calendar.
@@ -186,6 +211,7 @@ function guideAction(s,command,arg,win) {
     setHints(arg)
     return true
   }
+  if(command.startsWith('guide')) return guidePageAction(s,command,arg,win)
   if(command!=='followGoal') return false
   if(arg==='door') {
     const jam=s.cart.stopped&&s.chatting
@@ -210,7 +236,7 @@ function guideAction(s,command,arg,win) {
   }
   if(arg.startsWith('site-')) {
     const id=Number(arg.slice(5))
-    showSite(id)
+    switchWorks(s,id)
     visitSite(id)
     $('#win-plant .share-sheet')?.scrollIntoView({block:'start'})
   }

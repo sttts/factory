@@ -505,8 +505,10 @@ function extendContract(s) {
   announce(s,j.name+' gibt drei Monate Aufschub gegen acht Prozent Preisnachlass.')
 }
 function orderCost(s,order,plan=orderPlan(s,order)) {
+  // Only the missing blanks follow the purchasing manager's alternative quote.
   const id=order.product
-  let materials=order.qty*offer(s,id)
+  const reserved=order.qty-plan.buy
+  let materials=(reserved*blankRate(s,id)+plan.buy*blankRate(s,id,plan.vendor))/10000
   for(const type of partLists[id]) {
     const source=componentFor(id,type)
     const bin=order===s.job?inputLoad(s,0,type):undefined

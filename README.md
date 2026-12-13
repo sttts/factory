@@ -33,6 +33,8 @@ Das **? im Fenster** zeigt den zugehörigen Tipp erneut. Die Taste **?** macht d
 
 Die **Fahne unten neben dem Auftrag** zeigt dir das nächste Ziel. Öffne sie für einen konkreten Vorschlag. Am Anfang kannst du für 25 M einen zweiten Durchgang bauen. Später zeigt sie dir die nächste Forschung oder das Werk, in dem dir der Weg zu 51 % am wenigsten kostet. Du kannst jederzeit andere Pläne verfolgen.
 
+Unter dem Vorschlag kannst du zwischen **Werkstatt**, **Fabrik**, **Industriebetrieb**, **Konzern** und **Industrieimperium** wechseln. Mit **Automatik** zeigt der Ratgeber wieder das Kapitel, das zum Betrieb passt. Wer schon am ersten Tag wissen will, ob sich eine eigene Schweißerei lohnt, kann direkt im Kapitel **Industriebetrieb** nachrechnen.
+
 Beim Start mit **Verpackung** hat die Keksfabrik 120 Blechdosen bestellt. Das erste Blech ist schon bezahlt. Der grüne Lkw bringt es gerade, der rote wartet auf seine Dosen. Die beiden Pressen produzieren je ein Teil pro Dose. Sind bis Ende Dezember die ersten 24 Dosen verladen, zahlt die Keksfabrik 32 M extra. Die Rechnung über alle 120 Dosen folgt beim Versand.
 
 1. Beobachte den Durchgang. Willi und Emil treffen sich dort zum Plaudern. Karl steht mit dem Wagen hinter ihnen. Wenn sich sechs Teile an der Presse stapeln, hält sie an.
