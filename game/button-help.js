@@ -13,6 +13,7 @@ function buttonHelp(btn) {
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
   if(btn.dataset.destination) return deskMenuHelp(btn.dataset.destination)
+  if(btn.id==='clearLayer') return actionHelp('overlay','Keine')
   if(btn.closest('#layerMenu')) return layerHelp(btn)
   if(btn.dataset.rating) return staffSkillHelp(btn)
   if(command==='fileBack') return btn.closest('.briefing')?tr(briefingHelp.back):actionHelp('back')

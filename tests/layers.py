@@ -158,6 +158,16 @@ def handover(page):
     page.wait_for_function('!hasControl')
     assert other.evaluate("overlay==='Abluft+Gefahren' && !speed")
 
+    # The saved filter remains visible after a tab handover. Reset it without closing another window.
+    marker = other.locator('#clearLayer')
+    assert marker.is_visible() and other.evaluate("!!buttonHelp(clearLayer)")
+    other.evaluate("panels.replaceChildren();openPanel('lab');updateUI(true)")
+    assert other.evaluate("!flowFrame && visibleLayer()==='Abluft+Gefahren'")
+    other.locator('#win-lab [data-action=close]').tap()
+    marker.tap()
+    marker.wait_for(state='hidden', timeout=4000)
+    assert other.evaluate("visibleLayer()==='Keine' && !speed")
+
 
 def check(engine):
     with engine.launch() as browser:
