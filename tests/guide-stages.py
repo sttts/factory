@@ -91,7 +91,7 @@ def play(engine, width, height):
             act('prepare:'+str(expected[0]))
             assert js('id=>prepareId===id && panels.lastElementChild.id==="win-prepare"', expected[0])
 
-        # Two simultaneous stoppages leave the principal cart action above another repair.
+        # Keep the same leading repair as the heatmap, with the other decision still reachable.
         js("""()=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity)
@@ -101,7 +101,9 @@ def play(engine, width, height):
             openPanel('guide')
             updateUI(true)
         }""")
-        assert page.locator('#win-guide .group button').first.get_attribute('data-action') == 'compareDoor'
+        assert js("productionDiagnosis(state).primary.target===state.presses[1]")
+        assert page.locator('#win-guide .group button').first.get_attribute('data-action') == 'panel:press1'
+        assert page.locator('#win-guide [data-action=compareDoor]').is_visible()
         assert js("state.money===200 && state.doors.size===1")
         act('panel:press1')
         assert js("panels.lastElementChild.id==='win-press1'")

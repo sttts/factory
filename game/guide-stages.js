@@ -27,7 +27,8 @@ function otherStops(s,problem) {
     const issue=remedyFor(s,reason)
     if(!issue||seen.has(issue.action)) continue
     seen.add(issue.action)
-    hints.push(button(issue.title,issue.action))
+    if(issue.action==='find'&&openingJam(s)) hints.push(button('Tür und Pausen vergleichen','compareDoor'))
+    else hints.push(button(issue.title,issue.action))
   }
   return hints.length?'<b>Weitere Hinweise</b>'+group(...hints):''
 }

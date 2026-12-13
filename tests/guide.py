@@ -84,7 +84,10 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert js("decisionDesk.open && !decisionDesk.querySelector('.desk-nav')")
     page.locator('#decisionDesk [data-action="inspection:accept"]').click()
     assert page.locator('#win-bank').is_visible() and back.is_visible()
+    # The coach and a duplicate notice should never compete. With tips off, the compact reminder takes over.
     js("panels.replaceChildren();state=startShift(state.identity);updateUI(true)")
+    assert not page.locator('#notice[data-panel=guide]').count()
+    js("setHints('off');state=startShift(state.identity);updateUI(true)")
 
     flag = page.locator('#guide')
     panel = page.locator('#win-guide')
