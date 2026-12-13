@@ -290,7 +290,15 @@ The board reviews performance quarterly. Profits add 15 confidence points. Losse
 
 **Plastics** requires both **Color printing** and **Bending & joining**. Lab staff shorten development time. Roller conveyors, lifting equipment and route planning can pay off even without a new product.
 
-Click a machine and follow its research path under **Upgrades & research**. On the base press, **Toolmaking** leads to the spare parts store. The lab lists missing steps with the earliest start year, price and duration. **Research** pays for the next step. Once research is complete, place the store directly from the machine window. Once built, it cuts new maintenance jobs from 24 to 14 seconds at normal speed.
+### Upgrading one machine
+
+A **blue double chevron** beside a machine means the next part is available. The blue stays the same when money gets tight. Hover over the machine or open the maintenance view to see a **microscope** where a research step is missing. Tap the machine or its symbol to check its installed stage, the next part and any shortfall. On a keyboard, use the arrow keys on the focused factory floor and press Enter to inspect.
+
+For example, **Bending & joining** makes an improved drive available for both can presses. On **Operation**, the green **Upgrade · 24 M** button buys one drive. A mechanic takes six seconds at normal speed. That press then cycles 15% faster. The other press keeps its motor. **Upgrades** compares local capacity with estimated shipments, shows later stages and lets you follow the research path. You can pin **First retrofit** as a personal goal. Installation completes it.
+
+Researching early gives a head start. After five years, a design becomes public for free. Either way, fitting each part costs money. Find Hilde’s shortlist under **Research → Upgrade machines**. If the trolley is already full, a faster drive may ship no more cans. Compare the [four starting workshops](docs/retrofit-routes.md) and check the [machines and research needed for each upgrade](docs/retrofit-coverage.md).
+
+Shared equipment takes floor space. From the base press, **Toolmaking** leads to the spare parts store. Select **Suggest a spot** or choose a tile yourself. Move the outline or undo it before ordering the work. Once built, the store cuts new maintenance jobs from 12 to 7 seconds at normal speed.
 
 ### Switching from timber to wardrobes
 
