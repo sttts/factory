@@ -81,6 +81,17 @@ def check(browser, width, height):
     click('keepStock:12')
     click('loadLimit:6')
     click('freightPriority:1')
+
+    # The rail inspection moves the camera, but returning keeps the unsubmitted route intact.
+    view = js("cameraPosition()")
+    click('panel:rail')
+    scroll = js("$('#win-fleet .content').scrollTop")
+    click('railFocus', 'rail')
+    assert view != js("cameraPosition()")
+    click('back', 'rail')
+    assert view == js("cameraPosition()") and js("fromSite===4&&toSite===5&&shippingMaterial===10")
+    assert js("$('#win-fleet [data-fold=service]').open")
+    assert js("$('#win-fleet .content').scrollTop") == scroll
     check_languages('fleet')
     assert js('state.money') == before and not js('state.network.trips.length')
     click('shuttle')
