@@ -186,6 +186,7 @@ notificationShelf.addEventListener('click',e=>{
   if(panel==='worker'&&String(item?.key).startsWith('notice:')) {
     personIndex=state.workers.findIndex(w=>w.serial===Number(item.key.slice(7)))
   }
+  if(panel==='patents'&&String(item?.key).startsWith('patent:')) patentSelection.set(state,item.key.slice(7))
   if(panel==='land'&&state.network.auction) selectedLot=state.network.auction.id
   if(panel==='market') marketIndex=state.product
   if(panel==='management') deskRole='report'

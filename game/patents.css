@@ -21,6 +21,22 @@
   height:64px;
   transform:rotate(-3deg);
 }
+.patent-origin { font-size:13px; font-weight:700; color:#365a66; margin-top:8px }
+
+/* Keep the visitor and the camera still while the same application moves through review. */
+#decisionDesk.show-site #win-briefing:has(.invention) { height:min(556px,96dvh) }
+@media (max-width:760px) and (orientation:portrait) {
+  #decisionDesk.show-site #win-briefing:has(.invention) { max-height:66dvh; height:550px }
+}
+#win-briefing .invention { margin-top:7px; font-size:14px }
+#win-briefing .invention p { margin:6px 0 }
+#win-briefing .invention .group:has([data-action="lawyers:1"]) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr))
+}
+#win-briefing .invention button { white-space:normal; font-size:13px }
+#win-briefing .invention .lawIssue { display:block; font-size:13px; margin-top:4px }
+#win-briefing .invention .patentHeading>div:first-child { width:52px; height:48px }
+#win-briefing .patent-answer { color:#5f482d; font-size:13px; margin-top:7px }
 .patentHeading :is(img,svg) { width:92%; height:92%; object-fit:contain; min-height:0 }
 .invention h3 { margin:2px 0; font:900 23px/1.1 Georgia,serif; overflow-wrap:anywhere }
 .invention small { text-transform:uppercase; font-weight:900; letter-spacing:.05em; color:#91451f }

@@ -101,8 +101,13 @@ function briefingTopics(s) {
   if(airPeak(s,1).peak>=sweatLevel) add('heat')
   if(s.hours>8||s.wage<100&&(!demand||s.briefings?.current?.key==='shift-')) add('shift')
   if(root?.kind==='busy') add('busy',root.product+'-'+root.stage,{report})
-  const patent=Object.keys(s.patents?.cases||{}).find(key=>patentState(s,s.patents.cases[key])==='idea')
-  if(patent) add('patent',patent,{patent})
+
+  // Let the inventor knock when free. A colleague can bring the named file from a staffed line.
+  for(const [patent,c] of Object.entries(s.patents?.cases||{})) {
+    if(patentState(s,c)!=='idea') continue
+    const author=c.author&&s.workers.find(w=>w.serial===c.author.serial)
+    add('patent',patent,{patent,speaker:author&&canReport(s,author)?author.serial:undefined})
+  }
   if(s.job&&s.network.buyParts) {
     const type=missingParts(s,s.product,0).find(t=>!s.objects.some(o=>o.type===t)&&purchasePrice(s,s.product,t)>materialRate(t))
     if(type) add('make',type,{type})

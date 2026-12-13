@@ -1,6 +1,12 @@
 'use strict'
 
 registerLocale(`
+Patentanwalt einstellen|Hire patent attorney|Engager un conseil|Assumi consulente|Contratar agente de patentes|弁理士を雇う|聘请专利代理人
+Idee von|Idea by|Idée de|Idea di|Idea de|考案者|提议人
+Anmeldegebühr|Filing fee|Frais de dépôt|Tassa di deposito|Tasa de solicitud|出願料|申请费
+Antrag prüfen|Review application|Examiner la demande|Esamina la domanda|Revisar solicitud|申請内容を確認|查看申请
+Zeigt Frist, Kosten und Patentanwälte für diesen Vorschlag.|Review the deadline, costs and patent attorneys for this proposal.|Consultez le délai, les frais et les conseils en brevets pour cette idée.|Verifica scadenza, costi e consulenti per questa proposta.|Consulta el plazo, los costes y los agentes de patentes para esta propuesta.|この提案の期限、費用、弁理士を確認します。|查看这项提议的申请期限、费用和专利代理人。
+Auch nach dem Gespräch bleibt der Vorschlag bis zur Frist im Patentbüro.|The proposal stays at the patent office until the deadline, even after this visit.|Après l’entretien, la proposition reste au bureau des brevets jusqu’à la date limite.|Dopo il colloquio la proposta resta all’ufficio brevetti fino alla scadenza.|Tras la conversación, la propuesta sigue en la oficina de patentes hasta el vencimiento.|面談後も期限まで特許室で申請できます。|谈话结束后，仍可在截止日期前到专利办公室提交申请。
 Kostenlos ab {0}|Free from {0}|Gratuit dès {0}|Gratis dal {0}|Gratis desde {0}|{0}年に無料化|{0}年起免费
 Standard seit {0}|Standard since {0}|Standard depuis {0}|Standard dal {0}|Estándar desde {0}|{0}年に標準化|{0}年起普及
 Neu als Standard|New industry standards|Nouvelles normes du secteur|Nuovi standard del settore|Nuevos estándares del sector|新たに普及した技術|新普及的技术

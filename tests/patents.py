@@ -1,6 +1,7 @@
 """Exercise the research desk, automatic patent notice, hiring and expiry in the browser."""
 import sys
 from pathlib import Path
+from tempfile import gettempdir
 from playwright.sync_api import sync_playwright
 
 from founding import found_company, select_language
@@ -10,9 +11,105 @@ root = Path(__file__).resolve().parents[1]
 game = root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
 
 
+def staff_proposal(page, touch):
+    """Review a worker's actual design without ever closing the visit or opening a different case."""
+    js = page.evaluate
+    visit = page.locator('#decisionDesk #win-briefing')
+
+    def hit(control):
+        if touch:
+            control.tap()
+        else:
+            control.click()
+
+    def click(action):
+        hit(visit.locator(f'[data-action="{action}"]'))
+
+    def capture(name):
+        if '--capture' in sys.argv:
+            size = 'phone' if touch else 'desktop'
+            page.screenshot(path=Path(gettempdir()) / f'factory-patent-{size}-{name}.png')
+
+    # A packed can and a used press give us two genuine ideas. Start with the other file open.
+    page.set_viewport_size({'width': 390, 'height': 844} if touch else {'width': 1366, 'height': 768})
+    js("""()=>{
+        setHints('off')
+        setSpeed(0)
+        panels.replaceChildren()
+        const s=state=startShift(state.identity)
+        s.talks=false
+        s.money=1000
+        for(let i=0;i<3600&&!s.packed;i++) tick(s)
+        if(!s.packed) throw Error('No finished tins')
+        patentSuggestion(s)
+        patentSuggestion(s)
+        if(!s.patents.cases.mpress||!s.patents.cases.p0) throw Error('Missing shop proposal')
+        patentSelection.set(s,'mpress')
+        updateUI(true)
+    }""")
+    note = page.locator('#notifications .notice[data-panel=patents]').filter(has_text=js("patentTitle('p0')"))
+    hit(note)
+    assert page.locator('#win-patents h3').inner_text() == js("patentTitle('p0')")
+    hit(page.locator('#win-patents .title [data-action=close]'))
+
+    # The employee brings the particular file, even if a different document was last selected.
+    now = js("""()=>{
+        const s=state,b=s.briefings={next:0,count:0,bonuses:0,heard:[]}
+        const t=briefingTopics(s).find(t=>t.patent==='p0')
+        patentSelection.set(s,'mpress')
+        const w=briefingCandidate(s,b,t)
+        if(w.serial!==s.patents.cases.p0.author.serial) throw Error('Wrong visitor')
+        b.current={key:t.key,serial:w.serial,phase:'knock',start:s.time}
+        updateUI(true)
+        window.sameVisit=$('#win-briefing')
+        window.transitions=0
+        new MutationObserver(list=>transitions+=list.length).observe(decisionDesk,{attributes:true,attributeFilter:['open']})
+        return state.time
+    }""")
+    assert js("sameVisit.innerText.includes(patentTitle('p0'))")
+    click('briefing:admit')
+    assert visit.locator('h3').inner_text() == js("patentTitle('p0')")
+    assert 'Anmeldefrist' in visit.inner_text() and 'Anmeldegebühr' in visit.inner_text()
+    assert visit.locator('.patent-origin').is_visible()
+    capture('visit')
+    frame = visit.bounding_box()
+    click('briefing:advice')
+    assert visit.bounding_box() == frame
+    assert not page.locator('#win-patents').count()
+    assert js("decisionDesk.open && !briefingShelf.firstChild && briefingFocus.site.office && !transitions")
+    assert js("sameVisit===$('#win-briefing') && state.money===1000")
+    assert visit.locator('[data-action="patentFile:p0"]').is_disabled()
+    if touch:
+        for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+            js('code=>{languageChoice=code;updateLanguage()}', code)
+            assert visit.locator('h3').inner_text() == js("tr(patentTitle('p0'))")
+            assert visit.locator('.content').evaluate('(el)=>el.scrollWidth<=el.clientWidth+1')
+            assert ('Kein Anwalt frei' in visit.inner_text()) == (code == 'de')
+    capture('review')
+    assert visit.locator('[data-action="briefing:thanks"]').evaluate(
+        '(b)=>b.getBoundingClientRect().bottom<=decisionDesk.getBoundingClientRect().bottom'), js(
+        "[$('#win-briefing .content').clientHeight,$('#win-briefing .content').scrollHeight]")
+    click('lawyers:1')
+    assert js("state.money===1000-lawyerFee && patentWorkload(state)===0")
+    click('patentFile:p0')
+    assert visit.locator('.invention.pending').is_visible() and visit.bounding_box() == frame
+    assert js("""state.money===1000-lawyerFee-patentCost('p0') && state.patents.cases.mpress.filed===undefined &&
+        state.patents.cases.p0.filed===state.month && !transitions && sameVisit===$('#win-briefing')""")
+    assert js("state.time") == now
+    capture('filed')
+
+    # The pause and the exact file survive a reload, without a second fee.
+    assert js("deserialize(readSlot('resume')).briefings.current.key==='patent-p0'")
+    page.reload(timeout=30000)
+    visit.locator('.invention.pending').wait_for()
+    assert js("state.time") == now and js("patentWorkload(state)===1 && state.money===1000-lawyerFee-patentCost('p0')")
+    click('briefing:thanks')
+    assert js("!decisionDesk.open && state.briefings.current.phase==='return' && !speed")
+
+
 def run(engine):
     with engine.launch() as browser:
-        page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='de-DE')
+        page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='de-DE', has_touch=True)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.set_default_timeout(6000)
@@ -61,7 +158,7 @@ def run(engine):
         assert desk.locator('.invention.expired').count() == 1
         assert js("patentSpeed(state,'pack','bench')===1")
         # A prospective buyer can compare a paid head start and the public date in the market.
-        js("replaceGame(startShift(),null,0);setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
+        js("replaceGame(startShift(state.identity),null,0);setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
         page.locator('header [data-panel=market]').click()
         market = page.locator('#win-market')
         market.locator('input').fill('Schmuckdosen')
@@ -92,6 +189,8 @@ def run(engine):
         lab.locator('.standards [data-action="readTech:19"]').click()
         assert 'Schnittholz' in page.locator('#win-catalog .hub').inner_text()
         assert page.locator('#win-catalog [data-action="reviewOffer:9"]').first.is_enabled()
+        staff_proposal(page, False)
+        staff_proposal(page, True)
         assert not errors, errors[:2]
         print(engine.name, 'patent workflow OK')
 

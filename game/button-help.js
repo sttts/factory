@@ -16,6 +16,7 @@ function buttonHelp(btn) {
   if(command==='problemList'||tool==='constraints'||btn.dataset.deal==='production') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')
   if(command==='problemMotion') return tr('Blinken und laufende Pfeile auf der Karte umschalten.')
   if(command==='briefing') {
+    if(arg==='advice'&&btn.closest('.content')?.querySelector('.invention')) return tr('Zeigt Frist, Kosten und Patentanwälte für diesen Vorschlag.')
     const link={terminate:'dismiss',cancel:'cancelDismiss',recruit:'hire',coach:'training',advert:'advertiseJob',fire:'fire'}
     return link[arg]?actionHelp(link[arg]):tr(briefingHelp[payOffers[arg]?'raise':arg])
   }

@@ -24,8 +24,12 @@ function patentAction(s,command,arg,win) {
       patentSelection.delete(s)
       openPanel('patents')
       break
-    case 'patentFile':filePatent(s,arg);break
-    case 'lawyers':changeLawyers(s,Number(arg));break
+    case 'patentFile':
+      if(filePatent(s,arg)&&win.dataset.kind==='briefing') saveLocal('resume')
+      break
+    case 'lawyers':
+      if(changeLawyers(s,Number(arg))&&win.dataset.kind==='briefing') saveLocal('resume')
+      break
     default:return false
   }
   return true
@@ -78,36 +82,59 @@ function patentEffect(key) {
   return name+' · Zehn Jahre 15 % schneller. Die Konkurrenz muss auf langsamere Verfahren ausweichen.'
 }
 
-function patentApplication(s,key,c) {
+// The same application appears on the register and in the visitor's folder.
+function patentApplication(s,key,c,visit) {
   const cost=patentCost(key),busy=patentWorkload(s)>=(s.patents?.lawyers||0)
   const issue=busy?'Kein Anwalt frei':cost>s.money?'Es fehlen '+mark(cost-s.money):''
-  return row('Anmeldefrist',dateAt(c.created+patentWindow-1))+
-    row('Prüfdauer',patentReview+' Monate')+
-    group(button('Patent anmelden · '+mark(cost),'patentFile:'+key,!!issue),button('Später','close'))+
+  const dates=row('Anmeldefrist',dateAt(c.created+patentWindow-1))+row('Prüfdauer',patentReview+' Monate')
+  if(visit?.phase==='talk') return dates+row('Anmeldegebühr',mark(cost))
+
+  // Hiring and filing are separate decisions. Never charge for both on one click.
+  const hire=visit&&busy&&s.patents.lawyers<lawyers.length
+  const lawyer=hire?row(lawyers[s.patents.lawyers],mark(lawyerWage)+' / Monat'):''
+  return dates+lawyer+
+    group(hire?button('Patentanwalt einstellen · '+mark(lawyerFee),'lawyers:1',s.money<lawyerFee):'',
+      button('Patent anmelden · '+mark(cost),'patentFile:'+key,!!issue),visit?'':button('Später','close'))+
     (issue?'<strong class="lawIssue">'+issue+'</strong>':'')
 }
 
-function patentFile(s,key) {
+function patentOrigin(key,c) {
+  if(c.research) return 'Forschung'
+  const note=c.source
+  if(!note) return ''
+  const place=note.line?'Linie '+note.line:'Stammwerk'
+  const item=key[0]==='p'?'Packtisch':note.product!=null?products[note.product].name:departments[key.slice(1)][3]
+  return place+' · '+item+' · '+dateAt(note.month)
+}
+
+function patentQuip(key,c) {
+  if(c.research) return 'Der Versuch war ein voller Erfolg. Diesmal sogar beim ersten Mal.'
+  return key[0]==='m'?'Ein Hebel ersetzt drei Handgriffe. Den vierten hat noch nie jemand gebraucht.':
+    'Die neue Ausführung passt in dieselbe Kiste. Nur das Preisschild braucht mehr Platz.'
+}
+
+function patentFile(s,key,visit) {
   const c=s.patents.cases[key],state=patentState(s,c)
-  const tech=key[0]==='t'?+key.slice(1):productTech(+key.slice(1))
   const kind={p:'Produktpatent',m:'Maschinenpatent',t:'Verfahrenspatent'}[key[0]]
-  const subject=key[0]==='m'?toolMark('machines'):researchSample(tech)
+  const subject=key[0]==='m'?toolMark('machines'):researchSample(key[0]==='t'?+key.slice(1):productTech(+key.slice(1)))
   const label=c.research&&state==='idea'?c.author?'Forschungsdurchbruch':'Forschung abgeschlossen':patentLabels[state]
   const since=c.filed+patentReview
-  const story=c.author?'<div class="inventor">'+personnelFace(c.author)+'<div><b>'+c.author.name+'</b>'+
-    paragraph('„'+(c.research?'Der Versuch war ein voller Erfolg. Diesmal sogar beim ersten Mal.':key[0]==='m'?
-      'Ein Hebel ersetzt drei Handgriffe. Den vierten hat noch nie jemand gebraucht.':
-      'Die neue Ausführung passt in dieselbe Kiste. Nur das Preisschild braucht mehr Platz.')+'“')+'</div></div>':''
-  const timeline=state==='idea'?patentApplication(s,key,c):
+  const origin=patentOrigin(key,c)
+  let story=''
+  if(c.author&&!visit) story='<div class="inventor">'+personnelFace(c.author)+'<div><b>'+properName(c.author.name)+'</b>'+
+    paragraph('„'+patentQuip(key,c)+'“')+'</div></div>'
+  if(visit&&c.author&&c.author.serial!==visit.serial) story=row('Idee von',properName(c.author.name))
+  const timeline=state==='idea'?patentApplication(s,key,c,visit):
     row('Antrag eingereicht',dateAt(c.filed))+
     (state==='pending'?meter((s.month-c.filed)*100/patentReview)+row('Entscheidung',dateAt(since)):
       row('Patent erteilt',dateAt(since)))+
     row('Schutz endet',dateAt(since+patentTerm))
-  const more=key[0]==='p'?button('Produktkatalog','catalog:'+key.slice(1)):key[0]==='t'?link('Forschung','lab'):
+  const more=visit?'':key[0]==='p'?button('Produktkatalog','catalog:'+key.slice(1)):key[0]==='t'?link('Forschung','lab'):
     departments[key.slice(1)]?button('Vorfertigung','component:'+key.slice(1)):link('Materialfluss','production')
   return '<section class="invention '+state+'"><div class="patentHeading"><div>'+subject+'</div><div><small>'+label+
     '</small><h3>'+patentTitle(key)+'</h3><span>'+kind+' · '+dateAt(c.created)+'</span></div></div>'+
-    story+(state==='expired'?'':paragraph(patentEffect(key)))+timeline+'<div class="caseMore">'+more+'</div></section>'
+    (origin?'<div class="patent-origin">'+origin+'</div>':'')+story+(state==='expired'?'':paragraph(patentEffect(key)))+
+    timeline+(more?'<div class="caseMore">'+more+'</div>':'')+'</section>'
 }
 
 function lawyerDesk(s) {

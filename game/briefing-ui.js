@@ -61,7 +61,7 @@ const briefingHelp={
 }
 
 function briefingFacts(s,topic) {
-  const {bill,report,press,patent,type,kind}=topic
+  const {bill,report,press,type,kind}=topic
   let facts=''
   if(report) {
     const {primary:r}=report
@@ -86,7 +86,6 @@ function briefingFacts(s,topic) {
     } else if(report.primary.part) facts+=row('Zukauf',unitMark(partsCost(s,s.product,0)))
   }
   if(press) facts+=row(press.name,Math.floor(press.health)+' %')
-  if(patent) facts+=row(patentTitle(patent),unitMark(patentCost(patent)))
   if(type) facts+=row(departments[type][0],departments[type][3])+row('Zukauf',unitMark(purchasePrice(s,s.product,type)))+
     row('Materialkosten',unitMark(materialRate(type)))
   if(kind==='shift') facts+=row('Schicht',s.hours+' h')+row('Lohnniveau',s.wage+' %')
@@ -123,7 +122,7 @@ function officeRemedy(s,t) {
     return {id:'open',label:'Weg planen',plan:true,target}
   }
   const panelsByIssue={credit:'bank',cash:'bank',chat:'shift',staff:'crew',busy:'production',part:'parts',make:'parts',
-    shift:'shift',air:'overlays',heat:'overlays',patent:'patents',out:'shipping',material:'market',delivery:'market'}
+    shift:'shift',air:'overlays',heat:'overlays',out:'shipping',material:'market',delivery:'market'}
   const fix=root&&remedyFor(s,root.reason)
   const panel=fix?.action.startsWith('panel:')?fix.action.slice(6):panelsByIssue[t.kind]||'bank'
   return {id:'open',label:titles[panel],panel}
@@ -176,10 +175,27 @@ function briefingPanel(s) {
   // A single pair of quotation marks belongs to the entire speech.
   const say=text=>'<p class="briefing-quote">„'+text+'“</p>'
   const voice=w.serial+2*w.trait+b.count
+  const key=v.key.startsWith('patent-')?v.key.slice(7):null
+  const file=key&&s.patents?.cases[key]
   if(v.phase==='knock') {
     const retry=b.deferred===v.key
-    return header+say(briefingLines.door[retry&&b.last===w.serial?4:voice%4])+
+    const subject=file?row('Patentvorschlag',patentTitle(key)):''
+    return header+say(briefingLines.door[retry&&b.last===w.serial?4:voice%4])+subject+
       group(officeChoice('Reinlassen','admit'),retry?'':officeChoice('Später','later'),officeChoice('Abwimmeln','dismiss'))
+  }
+
+  const answer=group(officeChoice('Danke!','thanks'),officeChoice('Prämie · 5 M','five',s.money<5),
+    officeChoice('Prämie · 20 M','twenty',s.money<20))
+
+  // Open the exact application in this paused conversation, also after a save or a handover.
+  if(file) {
+    const draft=patentFile(s,key,v)
+    if(v.phase==='talk') {
+      const quote=file.author?.serial===v.serial?patentQuip(key,file):briefingLines.patent[0]
+      return header+say(quote)+draft+group(officeChoice('Antrag prüfen','advice'))
+    }
+    const note=file.filed===undefined?'<div class="patent-answer">Auch nach dem Gespräch bleibt der Vorschlag bis zur Frist im Patentbüro.</div>':''
+    return header+draft+note+answer
   }
 
   const t=officeNote(s,v),root=t?.report?.primary
@@ -200,15 +216,13 @@ function briefingPanel(s) {
   const advice=t?say((t.blocked?briefingLines.road:lines)[1]):''
   const action=remedy?officeChoice(remedy.label,remedy.id):'<b>✓ '+(v.ordered||s.remodel?'Beauftragt':'Fertig')+'</b>'
   const bank=remedy&&t.kind==='credit'&&t.blocked?officeChoice('Bank','bank'):''
-  const answer=group(officeChoice('Danke!','thanks'),officeChoice('Prämie · 5 M','five',s.money<5),
-    officeChoice('Prämie · 20 M','twenty',s.money<20))
   return header+advice+group(action,bank)+answer
 }
 
 // Move the same window into the page layout. The working controls remain usable beside it.
 function followBriefing(s,v,win,action) {
   const t=officeNote(s,v)
-  if(!t||v.ordered||v.phase!=='advice') return
+  if(!t||t.patent||v.ordered||v.phase!=='advice') return
   const fix=officeRemedy(s,t)
   if(action!==fix.id&&!(action==='bank'&&t.kind==='credit'&&t.blocked)) return
   if(action==='door') {
@@ -345,9 +359,9 @@ function leaveBriefingSite(keep=false) {
 function syncBriefingSite(s,v) {
   if(!decisionDesk.open||decisionDesk.classList.contains('show-floor')) return leaveBriefingSite()
 
-  // Wage negotiations stay in the office. Other visits move to the workplace after admission.
+  // Wage negotiations and patent reviews stay in the office throughout the visit.
   const previous=briefingFocus
-  const atOffice=v.phase==='knock'||v.phase==='talk'&&(admissions.has(v)||v.key.startsWith('raise-'))
+  const atOffice=v.phase==='knock'||v.key.startsWith('patent-')||v.phase==='talk'&&(admissions.has(v)||v.key.startsWith('raise-'))
   const phase=atOffice?'knock':v.phase
   if(previous?.visit===v&&previous.phase===phase&&previous.ordered===v.ordered) return
   const office=s.fittings[0]
