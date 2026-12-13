@@ -64,6 +64,6 @@ Abstand / Reichweite|Distance / range|Distance / portée|Distanza / raggio|Dista
 `)
 
 registerDialogHelp(`
-traceAir inspection:trace inspection:heat|Verfolge den Weg von der Maschine bis zum Schornstein.|Trace the route from the machine to the chimney.|Suis le trajet de la machine à la cheminée.|Segui il percorso dalla macchina al camino.|Sigue la ruta desde la máquina hasta la chimenea.|機械から煙突までの経路を確認。|追踪从机器到烟囱的管道。
+traceAir panel:exhaust inspection:trace inspection:heat|Verfolge den Weg von der Maschine bis zum Schornstein.|Trace the route from the machine to the chimney.|Suis le trajet de la machine à la cheminée.|Segui il percorso dalla macchina al camino.|Sigue la ruta desde la máquina hasta la chimenea.|機械から煙突までの経路を確認。|追踪从机器到烟囱的管道。
 ductQuote|Übernimm nur die fehlenden Bauteile in den Bauplan. Prüfe den Preis vor der Bestellung.|Add only missing parts to the plan. Check the price before ordering.|Ajoute uniquement les éléments manquants au plan. Vérifie le prix avant de commander.|Aggiungi al piano solo i pezzi mancanti. Verifica il prezzo prima dell’ordine.|Añade al plano solo las piezas que faltan. Revisa el precio antes de pedirlas.|不足分のみを設計図に追加します。発注前に費用を確認してください。|只把缺少的部件加入图纸。下单前请核对价格。
 `)

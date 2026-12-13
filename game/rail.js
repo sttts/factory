@@ -46,7 +46,7 @@ function orderRail(s) {
 
   // Lock the purchase price and reserve cargo and warehouse space before the train departs.
   s.available[r.product]-=qty
-  r.train={product:r.product,cars:r.cars,elapsed:0,unloaded:0}
+  r.train={product:r.product,cars:r.cars,elapsed:0,unloaded:0,cost}
   book(s,-cost,'Bahnfracht · '+products[r.product].material+' × '+qty,'expense',railDesk)
   announce(s,'Güterzug unterwegs · '+qty+' × '+products[r.product].material,'info','rail','train')
   return true
@@ -81,6 +81,7 @@ function advanceRail(s,dt) {
   // Each crane drop releases its own batch. The remainder is still in transit for accounting.
   while(t.unloaded<t.cars&&t.elapsed>=railRun+(t.unloaded+railDrop)*railCycle) {
     t.unloaded++
+    valueDelivery(s,{product:t.product,qty:railLoad,cost:t.cost/t.cars})
     s.stock[t.product]+=railLoad
     r.received+=railLoad
     if(t.unloaded===t.cars) announce(s,'Güterzug entladen · '+t.cars*railLoad+' × '+products[t.product].material,'success','rail','train')
@@ -97,7 +98,7 @@ function validateRail(s,fail) {
     !Number.isSafeInteger(r.received)||r.received<0||r.received%railLoad||!Number.isFinite(r.checkAt??0)) fail()
   const t=r.train
   if(t===null) return
-  if(!t||!validCars(t.cars)||!material(t.product)||!Number.isFinite(t.elapsed)||
+  if(!t||t.cost!==undefined&&(!Number.isFinite(t.cost)||t.cost<0)||!validCars(t.cars)||!material(t.product)||!Number.isFinite(t.elapsed)||
     t.elapsed<0||t.elapsed>=railDuration(t)||!Number.isInteger(t.unloaded)) fail()
   let count=0
   while(count<t.cars&&t.elapsed>=railRun+(count+railDrop)*railCycle) count++

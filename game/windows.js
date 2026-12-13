@@ -5,7 +5,7 @@ const titles = {
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   table0:'Packtisch',table1:'Packtisch',press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
-  market:'Einkauf',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
+  clients:'Kundenkartei',market:'Einkauf',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
 }
@@ -280,7 +280,7 @@ function offerCard(s,id,picked) {
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
     row(order.name,orderLabel(order))+
     row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')+dockAdvice(s,id)+
-    orderDates(s,order,e)+(blocked?'':offerActions(s,id,taken))+
+    orderDates(s,order,e)+standingImpact(s,e.plan,id)+(blocked?'':offerActions(s,id,taken))+
     '</article>'
 }
 function offerHeader(s,book) {
@@ -509,6 +509,7 @@ function panelText(id,s,win) {
     case 'prepare': return preparePanel(s)
     case 'exchange': return exchangePanel(s)
     case 'bank': return bankPanel(s)
+    case 'clients': return clientsPanel(s)
     case 'paper': return paperPanel(s)
     case 'archive': return s.messages.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join('')||'Noch keine Meldungen.'
     case 'tax': return paragraph('Wie viel der Einnahmen meldest du am Jahresende? Falsche Angaben können zu Nachzahlungen und einer Geldstrafe führen.')+
@@ -549,8 +550,8 @@ function panelText(id,s,win) {
       return productSearch()+orderNavigation(s)+(employee(s,7)?'':stationStaff(s,7,'Stapler'))+
         (j?row(j.name,j.qty+' × '+p.name)+orderSteps(s)+problemCard(s)+
         row('Auftragswert',mark(j.qty*j.price))+row('Liefertermin',j.spot?'Offen':dateAt(j.due))+
-        (j.internal?'':paragraph(j.spot?'Zahlung bei Abholung.':s.crisis?'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'))+
-        group(link('Kalkulation','estimate'),j.spot||j.extended||j.tender?'':button('Frist +3 Monate · Preis −8 %','extend'))+
+        (j.internal?'':paragraph(j.spot?'Zahlung bei Abholung.':!j.standing&&s.crisis?'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'))+
+        group(link('Kalkulation','estimate'),j.spot||j.extended||bindingOrder(j)?'':button('Frist +3 Monate · Preis −8 %','extend'))+
         (s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):''):
         paragraph('Alle Stücke verladen. Der nächste Auftrag kann beginnen.')+group(link('Zahlungskalender','cash')))+
         group(link('Materialfluss & Engpässe','production'),button('Produktkatalog','catalog:'+s.product))+
@@ -667,7 +668,7 @@ function arrangeDesk() {
 }
 function panelIcon(id) {
   const keys={
-    groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
+    clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
     help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'

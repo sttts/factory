@@ -26,3 +26,10 @@
 .memo .launch-card { margin:0; font-size:13px }
 .memo .launch-card button { font-size:12px; min-height:32px; padding:3px 5px }
 #notifications.compact .launch-card { display:none }
+.window.clients { width:min(510px,97vw); overflow-wrap:anywhere }
+.client-card { border:1px solid #977749; padding:7px; background:#fffbe8; margin-bottom:5px }
+.client-card summary { font-weight:bold; cursor:pointer; color:#155951 }
+.agreement { padding:7px; background:#f4e3ba; margin:5px 0 }
+.agreement [data-action^="standing:"] { background:linear-gradient(#aff1d5,#60c9b5) }
+.agreement-risk { color:#8a2016; padding:6px; border-left:4px solid; background:#fff2cd }
+.standing-impact { border-top:1px dashed #99754c; font-size:13px }

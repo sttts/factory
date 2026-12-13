@@ -14,6 +14,12 @@ function techLink(tech,label) {
 function industryAction(s,command,arg,win) {
   const id=+arg
   switch(command) {
+    case 'standing': {
+      const [index,mode,...terms]=arg.split('-')
+      const name=Object.keys(s.network.clients)[index]
+      if(!acceptStanding(s,name,mode,terms.join('-'))) announce(s,'Konditionen geändert · Prüfen','warning','clients')
+      break
+    }
     case 'reviewOffer':showOffer(id);break
     case 'returnProduct':returnToProduct(win);break
     case 'reviewTerms':reviewedOffers.get(s)?.set(id,s.contracts[id]);break

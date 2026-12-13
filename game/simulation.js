@@ -108,7 +108,7 @@ function service(s, p) {
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
   p.state = 'Wartung'
   const lot=p.name?s.job:p.remaining?p:null
-  if(lot) lot.actual=(lot.actual||0)+SERVICE_COST
+  if(lot) recordLotCost(lot,'upkeep',SERVICE_COST)
   book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(serviceMachine(s,p)))
   const name=p.name||'Linie '+p.id
   announce(s,name+' wird gewartet. Kosten 12 M.','info',p.name?'press'+s.presses.indexOf(p):'overlays',name)

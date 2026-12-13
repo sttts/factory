@@ -50,3 +50,27 @@ planAir|Zeigt die Quelle und öffnet die Abluftplanung. Vor dem Kauf erscheint d
 locateTool|Zeigt genau diese Maschine in der Halle.|Inspect this machine in the hall.|Affiche cette machine dans l’atelier.|Mostra questa macchina in officina.|Muestra esta máquina en la nave.|工場でこの機械を確認します。|查看车间里的这台机器。
 queue:all queue:active queue:queued|Filtert das Auftragsbuch nach Produktionsstand.|Filter accepted orders by production stage.|Filtre les commandes selon l’avancement.|Filtra gli ordini per fase.|Filtra los pedidos por fase.|製造段階で受注を絞り込みます。|按生产阶段筛选订单。
 `)
+
+registerLocale(`
+Stammkunde|Regular customer|Client fidèle|Cliente abituale|Cliente habitual|常連客|老客户
+Zuverlässigkeit|Reliability|Fiabilité|Affidabilità|Fiabilidad|信頼度|可靠度
+Reklamationen|Complaints|Réclamations|Reclami|Reclamaciones|苦情件数|投诉次数
+Reklamation|Complaint|Réclamation|Reclamo|Reclamación|苦情|投诉
+Letzte Geschäfte|Recent orders|Commandes récentes|Ultimi ordini|Últimos pedidos|最近の取引|近期交易
+Liefervertrag|Supply agreement|Contrat de livraison|Contratto di fornitura|Contrato de suministro|供給契約|供货合同
+Liefervertrag annehmen|Accept supply agreement|Accepter le contrat|Accetta il contratto|Aceptar contrato|供給契約を結ぶ|接受供货合同
+Ab der zweiten Lieferung ist ein Liefervertrag möglich.|Supply agreements become available after the second delivery.|Un contrat devient possible après la deuxième livraison.|Dalla seconda consegna è possibile stipulare un contratto.|Se puede firmar un contrato tras la segunda entrega.|2回目の納品後に供給契約を結べます。|第二次交货后可签订供货合同。
+Laufzeit|Term|Durée|Durata|Duración|契約期間|合同期限
+Lieferrhythmus|Delivery interval|Fréquence de livraison|Intervallo di consegna|Frecuencia de entrega|納品間隔|供货间隔
+Zahlungsziel|Payment term|Délai de paiement|Termine di pagamento|Plazo de pago|支払い期限|账期
+Vertragsende|Contract expires|Fin du contrat|Scadenza del contratto|Fin del contrato|契約終了|合同到期
+Vertrag verlängern|Renew contract|Renouveler le contrat|Rinnova contratto|Renovar contrato|契約を更新|续约
+Neu verhandeln|Renegotiate|Renégocier|Rinegozia|Renegociar|再交渉|重新议价
+Stammkunde gefährdet|Regular customer at risk|Client fidèle menacé|Cliente abituale a rischio|Cliente habitual en riesgo|常連客への納品に遅延の恐れ|老客户供货有风险
+Lieferverträge gesichert|Supply agreements on track|Contrats dans les délais|Contratti nei tempi|Contratos en plazo|供給契約は予定通り|供货合同可按时履约
+`)
+
+registerDialogHelp(`
+panel:clients|Zeigt bisherige Lieferungen, Reklamationen und Verträge. Öffne den Namen für die Konditionen.|Check orders, complaints and agreements. Select a name to review terms.|Consultez les commandes, les réclamations et les contrats. Choisissez un nom pour voir les conditions.|Consulta ordini, reclami e contratti. Seleziona un nome per le condizioni.|Consulta pedidos, reclamaciones y contratos. Selecciona un nombre para ver las condiciones.|取引履歴・苦情・契約を確認します。名前を選ぶと契約条件が表示されます。|查看历史订单、投诉和合同。选择客户名称查看条款。
+standing|Unterschreibt vier verbindliche Lieferungen zum gezeigten Festpreis. Die Fristen gelten auch bei belegter Linie.|Sign for four binding deliveries at the displayed fixed price. Deadlines apply even on a busy line.|Signez quatre livraisons au prix fixe indiqué. Les délais s’appliquent même si la ligne est occupée.|Firma per quattro consegne vincolanti al prezzo fisso indicato. Le scadenze valgono anche a linea occupata.|Firma cuatro entregas vinculantes al precio fijo indicado. Los plazos rigen incluso con la línea ocupada.|表示された固定単価で4回の納品を確約します。ラインが稼働中でも納期は変わりません。|按所示固定价格签约四次交货。即使生产线繁忙也必须遵守交期。
+`)

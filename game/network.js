@@ -478,6 +478,7 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate,from)
   const trip={from,to,material,qty,type,leg:0,offset:0,wait:loadingSeconds,returning:false}
+  if(!to) trip.cost=fee+qty*products[material].cost
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)
   announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.','info','fleet','freight-out')
@@ -553,6 +554,7 @@ function drive(s,t,dt,road) {
     return
   }
   const destination=depot(s,t.to)
+  if(!t.to) valueDelivery(s,{product:t.material,qty:t.qty,cost:t.cost})
   destination.stock[t.material]+=t.qty
   if(t.to) destination.transfers=(destination.transfers||0)-t.qty*products[t.material].cost
   s.network.mileage++
@@ -602,8 +604,11 @@ function customerResult(s,j,late) {
   const client=n.clients[j.name]??={orders:0,late:0}
   client.orders++
   if(late) client.late++
-  changeReputation(s,late?-7:2)
-  changeFavor(s,late?-3:1)
+  recordInvoice(s,client,j,late)
+  if(!j.complaint) {
+    changeReputation(s,late?-7:2)
+    changeFavor(s,late?-3:1)
+  }
 }
 
 // A tender competes against a local bid. Loyal customers put a premium on reliability.

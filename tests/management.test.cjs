@@ -98,3 +98,27 @@ test('HQ delegates compare suppliers, reorder work, service once and respect the
   `)
   assert.deepEqual([...results],[true,3,true,true,21,true])
 })
+
+test('the delivery calendar follows the same supplier, limits and manual approval as purchasing',()=>{
+  const results=model(`
+    const s=startShift()
+    s.purchase=null
+    s.money=10000
+    s.autoBuy=false
+    s.embargo=s.vendor
+    s.materials[0]=1.25
+    appointExecutive(s,0,'buying',2)
+    const wait=orderPlan(s,s.job).issue
+    const unit=managementUnit(s,0)
+    unit.modes.buying=2
+    unit.policy.price=1
+    const limit=orderPlan(s,s.job).issue
+    unit.policy.price=5
+    const before=serialize(s)
+    const plan=orderPlan(s,s.job),q=executiveProposal(s,0,'buying')
+    const unchanged=serialize(s)===before
+    runExecutives(s)
+    ;[wait,limit,unchanged,plan.issue,q.vendor,s.purchase.vendor,s.purchase.cost===q.cost,plan.start>=s.purchase.arrives]
+  `)
+  assert.deepEqual([...results],['Einkaufsleitung · Vorschläge','Preisgrenze',true,'',1,1,true,true])
+})

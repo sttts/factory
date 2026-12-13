@@ -68,7 +68,7 @@ function partsIssue(s,id,qty,stock) {
 function settlement(s,o,load) {
   const month=load===null?null:Math.floor(load/MONTH)
   const late=!o.spot&&month!==null&&month>o.due
-  const payment=month===null?null:month+(o.spot?0:s.crisis>month-s.month?2:1)
+  const payment=month===null?null:month+(o.spot?0:!o.standing&&s.crisis>month-s.month?2:1)
   const gross=Math.round(o.qty*o.price)
   const income=Math.round(o.qty*o.price*(late?.8:1))
   return {late,payment,gross,income,penalty:gross-income}
@@ -81,7 +81,7 @@ function scheduleLot(s,o,slot) {
   const done=active?s.delivered+s.packed+s.lift.load:0
   const remaining=Math.max(0,o.qty-done)
   const blanks=active?o.qty-Math.max(...s.presses.map(p=>p.made)):o.qty
-  let start=Math.max(slot.next,active?s.time:s.lastShipment+5,s.incident?.until||0)
+  let start=Math.max(slot.next,(o.release||0)*MONTH,active?s.time:s.lastShipment+5,s.incident?.until||0)
   slot.blocked||=productionIssue(s,id,blanks)
   slot.blocked||=partsIssue(s,id,blanks,parts)
 
@@ -98,12 +98,19 @@ function scheduleLot(s,o,slot) {
   const buy=Math.max(0,blanks-available)
   stock[id]=Math.max(0,available-blanks)
   if(buy) {
-    if(!s.autoBuy) slot.blocked||='Einkaufsautomatik aus'
+    const mode=supervision(s,0,'buying')
+    let vendor=s.vendor
+    if(mode) {
+      const room=Math.min(s.available[id]||buy,slot.room||buy)
+      const terms=purchaseTerms(s,id,buy,room,stockForecast(s,id).cover)
+      vendor=terms.vendor
+      slot.blocked||=limitIssue(s,0,terms)||(mode===1?'Einkaufsleitung · Vorschläge':'')
+    } else if(!s.autoBuy) slot.blocked||='Einkaufsautomatik aus'
     else if(s.vendor===s.embargo) slot.blocked||='Lieferant gesperrt'
-    else if(!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
+    if(!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
     else if(!slot.room&&!available) slot.blocked||='Zu wenig Lagerplatz'
-    else if(s.money<blankCost(s,id,1)) slot.blocked||='Zu wenig Geld'
-    const lead=deliveryDays(s.vendor,activeDock(s,'Eingang'))
+    else if(s.money<blankCost(s,id,1,100,vendor)) slot.blocked||='Zu wenig Geld'
+    const lead=deliveryDays(vendor,activeDock(s,'Eingang'))
     const earliest=s.available[id]?start:Math.max(start,(s.month+1)*MONTH)
     const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
     start=Math.max(start,arrives-available*MONTH/pace.rate)
@@ -158,7 +165,10 @@ function scheduleOrders(s,queue=s.orderQueue,swaps) {
 }
 function orderPlan(s,order) {
   const queue=order===s.job||s.orderQueue.includes(order)?s.orderQueue:[...s.orderQueue,order]
-  return scheduleOrders(s,queue).get(order)
+  const plans=scheduleOrders(s,[...queue,...standingJobs(s)])
+  const plan=plans.get(order)
+  plan.risk=standingRisk(plans)
+  return plan
 }
 
 // The price is rounded per piece when the customer grants an extension.
@@ -193,19 +203,52 @@ function valueDelivery(s,shipment) {
   prices[id]=(prior+cost)/(s.stock[id]+qty)
 }
 
+const lotCosts={materials:'Material',labour:'Lohnanteil',energy:'Energieanteil',water:'Hafen & Umwelt',
+  upkeep:'Wartung',transport:'Fracht'}
+function recordLotCost(lot,type,amount) {
+  if(!amount) return
+  const charges=lot.charges??={}
+  charges[type]=(charges[type]||0)+amount
+  lot.actual=(lot.actual||0)+amount
+}
+
+// Settle before a line joins or leaves production. Each active line gets one share of the elapsed time.
+function accountLotTime(s,until=s.time,wages=payroll(s),energy=costOfEnergy(s)) {
+  const lots=[s.job,...s.lines.filter(l=>l.remaining)].filter(Boolean)
+  for(const lot of lots) {
+    const start=lot.accounted??lot.started??lot.since??Math.max(0,Math.ceil(until/MONTH)-1)*MONTH
+    if(until<=start) continue
+    const share=(until-start)/MONTH/lots.length
+    recordLotCost(lot,'labour',wages*share)
+    recordLotCost(lot,'energy',energy*share)
+    lot.accounted=until
+  }
+}
+
 function consumeOrderInput(s,id,to,fee,water) {
   const order=to?s.lines.find(l=>l.id===to):s.job
   if(!order||order.product!==id) return
-  let material=(s.stockPrices?.[id]??products[id].cost)+fee+water
+  let material=(s.stockPrices?.[id]??products[id].cost)+fee
   for(const type of partLists[id]) {
     const load=inputLoad(s,to,type)
     if(load) material+=load.type===null?products[load.product].cost:materialRate(type)
   }
-  order.actual=(order.actual||0)+material
+  recordLotCost(order,'materials',material)
+  recordLotCost(order,'water',water)
 }
 
 function recordFirstDelivery(s,order,bill) {
   if(order.product!==2||s.firstDecorated) return
-  const actual=(order.actual||0)+(order.spot?0:3)
-  s.firstDecorated={...bill,estimate:order.estimate,actual:Math.round(actual*100)/100}
+  const transport=order.spot?0:3
+  const actual=Math.round(((order.actual||0)+transport)*100)/100
+  const {qty,income,due,penalty}=bill
+  const charges={...order.charges,transport}
+  s.firstDecorated={qty,income,due,penalty,estimate:order.estimate,actual}
+
+  // Older in-progress lots can have an aggregate but no cost breakdown.
+  if(Math.abs(actual-costTotal(charges))<.01) s.firstDecorated.charges=charges
+}
+
+function costTotal(charges) {
+  return Object.values(charges).reduce((sum,n)=>sum+n,0)
 }

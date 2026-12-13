@@ -63,6 +63,19 @@ function changeLimit(s,id,key,delta) {
 }
 
 // Proposals are computed from the current save and never mutate it. The screen and daily run share them.
+function purchaseTerms(s,product,missing,space,cover) {
+  const careful=s.management.team.buying===1
+  const rule=managementPolicy(s,0)
+  const dock=activeDock(s,'Eingang')
+  const candidates=vendors.map((_,i)=>i).filter(i=>i!==s.embargo)
+  const timely=i=>motionSeconds(deliveryDays(i,dock))<cover&&offer(s,product,i)<=rule.price
+  const vendor=careful&&cover!=null?candidates.find(timely)??candidates[0]:candidates[0]
+  const qty=Math.min(missing,space,Math.max(12,rule.stock+(careful?24:6)))
+  const price=offer(s,product,vendor)
+  const cost=blankCost(s,product,qty,100,vendor)
+  return {vendor,price,qty,cost}
+}
+
 function buyingProposal(s,id,plant,rule,careful) {
   if(plant) {
     const site=siteFor(plant),m=site.material
@@ -90,11 +103,8 @@ function buyingProposal(s,id,plant,rule,careful) {
     const {needed,qty:stock,cover}=stockForecast(s,product)
     const missing=needed-stock-inbound(s,0,product)
     if(missing<1||stock>rule.stock+(careful?12:0)) continue
-    const candidates=vendors.map((_,i)=>i).filter(i=>i!==s.embargo)
-    const vendor=careful&&cover!=null?candidates.find(i=>motionSeconds(deliveryDays(i))<cover&&offer(s,product,i)<=rule.price)??candidates[0]:candidates[0]
-    const qty=Math.min(missing,s.available[product],storage(s).free,Math.max(12,rule.stock+(careful?24:6)))
-    if(qty>0) return {action:'buy',product,vendor,qty,price:offer(s,product,vendor),
-      cost:Math.ceil(qty*offer(s,product,vendor)),why:'Material fehlt'}
+    const terms=purchaseTerms(s,product,missing,Math.min(s.available[product],storage(s).free),cover)
+    if(terms.qty>0) return {action:'buy',product,...terms,why:'Material fehlt'}
   }
 }
 
@@ -173,10 +183,13 @@ function executiveProposal(s,id,role) {
   const p=plantAt(s,id),rule=managementPolicy(s,id),careful=s.management.team[role]===1
   const proposal=role==='buying'?buyingProposal(s,id,p,rule,careful):executiveActions[role](s,p,rule,careful)
   if(!proposal) return
-  const {price=0,cost=0,margin=100}=proposal
-  const issue=cost>s.money?'Zu wenig Geld':cost>policyRemaining(s,id)?'Monatsbudget':
+  const issue=limitIssue(s,id,proposal,rule)
+  return {cost:0,...proposal,issue,mode,id,role}
+}
+
+function limitIssue(s,id,{price=0,cost=0,margin=100},rule=managementPolicy(s,id)) {
+  return cost>s.money?'Zu wenig Geld':cost>policyRemaining(s,id)?'Monatsbudget':
     price>rule.price?'Preisgrenze':margin<rule.margin?'Mindestmarge':''
-  return {...proposal,cost,issue,mode,id,role}
 }
 
 function decisionKey(q) {

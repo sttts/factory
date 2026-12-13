@@ -111,3 +111,104 @@ test('a rush job sees the same loading delay, penalty and profit before and afte
   `)
   assert.deepEqual([...result],[true,true,120,480,true,true,true,true,2,6,3,true])
 })
+
+test('actuals split wages and energy by runtime, charging each concurrent lot exactly once',()=>{
+  const result=model(`
+    const s=startShift()
+    s.skills.push(2)
+    s.job=null
+    selectOrder(s,{...s.contracts[2],qty:10})
+    const wages=payroll(s),power=costOfEnergy(s)
+    s.time=MONTH/4
+    accountLotTime(s)
+    const second={remaining:6,since:s.time}
+    s.lines.push(second)
+    s.time=3*MONTH/4
+    accountLotTime(s,s.time,wages,power)
+    s.lines.pop()
+    s.time=MONTH
+    monthEnd(s)
+    const expected=Math.round(((wages+power)*.75+3)*100)/100
+    const original=s.job.actual
+    const copy=deserialize(serialize(s))
+    copy.delivered=10
+    dispatch(copy)
+    const bill=deserialize(serialize(copy)).firstDecorated
+    ;[Math.abs(wages*.75-bill.charges.labour)<.001,Math.abs(power*.75-bill.charges.energy)<.001,
+      Math.abs(original+second.actual-wages-power)<.001,bill.actual===expected,bill.charges.transport,
+      Math.abs(costTotal(bill.charges)-bill.actual)<.01]
+  `)
+  assert.deepEqual([...result],[true,true,true,true,3,true])
+})
+
+test('the first invoice includes paid blanks, component purchases, water, repairs and a partial month',()=>{
+  const result=model(`
+    const s=startShift()
+    s.skills.push(2)
+    s.job=null
+    s.money=900
+    selectOrder(s,s.contracts[2])
+    s.stock[2]=0
+    valueDelivery(s,{qty:4,cost:12,product:2})
+    s.stock[2]=4
+    valueDelivery(s,{qty:6,cost:12,product:2})
+    const fee=partsCost(s,2,0)
+    consumeParts(s,2,s.presses[0],0)
+    service(s,s.presses[0])
+    s.time=MONTH/2
+    const wages=payroll(s),power=costOfEnergy(s)
+    dispatch(s)
+    const bill=deserialize(serialize(s)).firstDecorated
+    const row=bill.charges
+    ;[Math.abs(row.materials-2.4-fee)<.001,row.upkeep===SERVICE_COST,row.water>0,
+      row.labour===wages/2,row.energy===power/2,row.transport===3,bill.actual>0]
+  `)
+  assert.deepEqual([...result],[true,true,true,true,true,true,true])
+})
+
+test('reject invalid actual costs, estimates, samples and first invoices without rejecting legacy lots',()=>{
+  const result=model(`
+    const s=startShift()
+    s.skills.push(2)
+    s.job=null
+    selectOrder(s,s.contracts[2])
+    s.time=MONTH/2
+    accountLotTime(s)
+    selectOrder(s,s.contracts[0])
+    const current=serialize(s)
+    const invalid=(source,edit)=>{
+      const copy=deserialize(source)
+      edit(copy)
+      try {deserialize(serialize(copy));return false} catch(e) {return e.message==='Dateiformat'}
+    }
+    dispatch(s)
+    const final=serialize(s)
+    ;[invalid(current,g=>g.job.actual=-1),invalid(current,g=>g.job.estimate.cost='3'),
+      invalid(current,g=>g.job.charges.labour=100000),invalid(current,g=>g.orderQueue[0].estimate.income=-1),
+      invalid(current,g=>g.job.sample={time:-1,qty:12}),invalid(final,g=>g.firstDecorated.actual=null),
+      invalid(final,g=>g.firstDecorated.penalty=-1),invalid(final,g=>g.firstDecorated.due=300),
+      invalid(final,g=>g.firstDecorated.estimate.cost=-5),invalid(final,g=>g.firstDecorated.charges.transport=10),
+      invalid(current,g=>{delete g.job.charges;delete g.job.estimate;delete g.job.actual})]
+  `)
+  assert.deepEqual([...result],[true,true,true,true,true,true,true,true,true,true,false])
+})
+
+test('a train retains its paid price across saving, a new market and partial unloading',()=>{
+  const result=model(`
+    const s=startShift()
+    s.money=1000
+    s.network.upgrades.push(railTech)
+    buildRail(s)
+    s.available[0]=100
+    railAction(s,'railCars','2')
+    const quote=railQuote(s)
+    orderRail(s)
+    const copy=deserialize(serialize(s))
+    copy.materials[0]*=3
+    advanceRail(copy,19)
+    const first=copy.stockPrices[0]
+    advanceRail(copy,6)
+    ;[first===quote.cost/quote.qty,copy.stockPrices[0]===first,copy.stock[0]===quote.qty]
+  `)
+  assert.deepEqual([...result],[true,true,true])
+})

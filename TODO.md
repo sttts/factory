@@ -42,7 +42,7 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 - [x] Für Lackhülsen **Zukaufen** und **Selbst herstellen** vergleichen. Für die Eigenfertigung die Kette Stanzerei → Gehäuse → Lackiererei → Lackhülsen mit den bereits vorhandenen Stationen zeigen.
 - [x] Bei mangelhafter Abluft die betroffene Maschine markieren und die Planung von Absaugung, Wanddurchführung, Leitung und Schornstein öffnen. Den Gesamtpreis vor der Beauftragung nennen.
 - [x] Wenn die Blechdosen noch laufen, **In Warteliste aufnehmen** mit Startprognose und Frist anbieten. Bei freier Linie **Jetzt annehmen** zeigen. Das Öffnen eines Angebots löst weder Bestellung noch Zahlung aus.
-- [ ] Bei der ersten Lieferung von Schmuckdosen die Vorkalkulation mit dem Ergebnis vergleichen. Erlös, Kosten, Abzüge und tatsächlichen oder ausstehenden Zahlungseingang getrennt zeigen.
+- [x] Bei der ersten Lieferung von Schmuckdosen die Vorkalkulation mit dem Ergebnis vergleichen. Erlös, Kosten, Abzüge und tatsächlichen oder ausstehenden Zahlungseingang getrennt zeigen.
 
 **Spielprobe**
 
@@ -107,10 +107,10 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 3.3 Wiederkehrende Kunden
 
-- [ ] Stammkunden aus wiederholten Lieferungen entwickeln. Zuverlässigkeit, Reklamationen und bisherige Geschäfte im Kundenprofil zeigen.
-- [ ] Lieferverträge mit festem Preis, Menge je Lieferung, Rhythmus, Laufzeit, Zahlungsziel und Folgen bei Ausfall anbieten. Den Vertrag erst nach ausdrücklicher Annahme aktivieren.
-- [ ] Die zugesagte Kapazität zukünftiger Lieferungen in der Auftragsplanung berücksichtigen. Bei jeder Einzelbestellung zeigen, ob sie einen Stammkunden gefährdet.
-- [ ] Vor Vertragsende eine Verlängerung oder Neuverhandlung anbieten. Bei Lieferproblemen frühzeitig auf Alternativen wie Zukauf, andere Linie oder Fristverhandlung hinweisen.
+- [x] Stammkunden aus wiederholten Lieferungen entwickeln. Zuverlässigkeit, Reklamationen und bisherige Geschäfte im Kundenprofil zeigen.
+- [x] Lieferverträge mit festem Preis, Menge je Lieferung, Rhythmus, Laufzeit, Zahlungsziel und Folgen bei Ausfall anbieten. Den Vertrag erst nach ausdrücklicher Annahme aktivieren.
+- [x] Die zugesagte Kapazität zukünftiger Lieferungen in der Auftragsplanung berücksichtigen. Bei jeder Einzelbestellung zeigen, ob sie einen Stammkunden gefährdet.
+- [x] Vor Vertragsende eine Verlängerung oder Neuverhandlung anbieten. Bei Lieferproblemen frühzeitig auf Alternativen wie Zukauf, andere Linie oder Fristverhandlung hinweisen.
 
 **Spielprobe**
 
@@ -134,7 +134,7 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 - [x] Bewerbungen für Führungskräfte mit Porträt, Gehaltsforderung, Erfahrung, Stärken, Schwächen und einer kurzen persönlichen Marotte verfassen. Vor der Einstellung erkennen lassen, wie die Person Entscheidungen trifft.
 - [x] **Produktionsleitung** – Schichten, Reihenfolge freigegebener Aufträge und Puffer am Engpass betreuen. Für jede Änderung erklären, welchen Stillstand oder Lieferverzug sie vermeiden soll.
 - [x] **Einkaufsleitung** – Lieferanten, Mindestbestände, Preisgrenzen und Alternativen bei Engpässen betreuen. Ein vorsichtiger Einkäufer hält beispielsweise mehr Reserve und bindet dadurch mehr Kapital.
-- [ ] **Vertriebsleitung** – Aufträge nach Mindestmarge, freier Kapazität und Zuverlässigkeit gegenüber Stammkunden auswählen. Ein ehrgeiziger Vertrieb darf innerhalb des gesetzten Risikorahmens mehr Eilaufträge annehmen.
+- [x] **Vertriebsleitung** – Aufträge nach Mindestmarge, freier Kapazität und Zuverlässigkeit gegenüber Stammkunden auswählen. Ein ehrgeiziger Vertrieb darf innerhalb des gesetzten Risikorahmens mehr Eilaufträge annehmen.
 - [x] **Technische Direktion** – Wartung, Sicherheitsmängel, Umweltauflagen und Investitionsvorschläge betreuen. Den erwarteten Nutzen einer Maßnahme und die erforderliche Stillstandszeit erklären.
 - [x] Pro Werk und Aufgabe die Stufen **Selbst entscheiden**, **Vorschläge erhalten** und **Innerhalb der Vorgaben ausführen** anbieten. Manuelle Eingriffe bleiben jederzeit möglich.
 - [x] Budgets, Mindestbestände, Mindestmargen und Lieferziele zentral vorgeben und je Werk übersteuern. Bei einer Überschreitung mit Kosten, Auswirkung und Handlungsalternativen Rücksprache halten.

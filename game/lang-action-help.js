@@ -201,6 +201,6 @@ railAuto|Legt fest, ob bei höchstens 24 Einheiten ein Zug bestellt wird.|Toggle
 `)
 
 registerDialogHelp(`
-invest|Vergleicht Stückkosten und Amortisation ohne Kauf oder Auftrag.|Compare unit costs and payback without placing an order.|Compare les coûts unitaires et l’amortissement sans passer commande.|Confronta costi unitari e ammortamento senza ordinare.|Compara costes unitarios y amortización sin hacer un pedido.|発注せずに単価と回収期間を比較します。|比较单位成本和回本时间，不会下单。
+invest panel:invest|Vergleicht Stückkosten und Amortisation ohne Kauf oder Auftrag.|Compare unit costs and payback without placing an order.|Compare les coûts unitaires et l’amortissement sans passer commande.|Confronta costi unitari e ammortamento senza ordinare.|Compara costes unitarios y amortización sin hacer un pedido.|発注せずに単価と回収期間を比較します。|比较单位成本和回本时间，不会下单。
 invest:list|Sortiert Produkte und Vorprodukte nach geschätztem Monatsgewinn.|Rank products and components by estimated monthly profit.|Classe produits et composants par bénéfice mensuel estimé.|Ordina prodotti e componenti per profitto mensile stimato.|Ordena productos y componentes por beneficio mensual estimado.|製品と部品を月間予想利益順に表示します。|按预计月利润排列产品和零部件。
 `)
