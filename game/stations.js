@@ -231,5 +231,5 @@ function shippingPanel(s) {
     row('Abholung',s.packed-s.toLift-s.atLift+' / 18')+
     row('Stapler',s.lift.load+' / 12')+
     stationStaff(s,6,'Versand')+stationStaff(s,7,'Stapler')+
-    group(link('Zur Belegschaft','crew'),link('Verkehr','overlays'),link('Auftragsbuch','order'))
+    group(link('Zur Belegschaft','crew'),button('Verkehr','overlay:Verkehr'),link('Auftragsbuch','order'))
 }

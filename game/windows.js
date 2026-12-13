@@ -525,7 +525,7 @@ function workerPanel(s) {
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
     (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
       w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(staffAbsence(w)||(w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':'')))+
-    group(button('In der Halle zeigen','focusWorker',w.onDuty===false),chatButton(s,w),link('Verkehr','overlays'))+
+    group(button('In der Halle zeigen','focusWorker',w.onDuty===false),chatButton(s,w),button('Verkehr','overlay:Verkehr'))+
     row('Arbeitsplatz',w.job)+choices(jobs,department(w),'assign')+
     button('Lehrgang · 1 Monat · 16 M','training',!canTrain(s,w))+
     workerSafety(s,w)+
