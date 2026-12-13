@@ -62,16 +62,26 @@ function exchangePanel(s) {
     group(link('Bank','bank'),link('Statistik','stats'),link('Werke','region'))
 }
 
+// Compare printed figures only. A missing issue or a change of subject has no direction.
+function trendArrow(change) {
+  return change>0?'↑':change<0?'↓':'→'
+}
+function paperTrend(value,previous,format) {
+  if(!Number.isFinite(previous)||!Number.isFinite(value)) return ''
+  const change=value-previous
+  const color=change>0?'up':change<0?'down':'flat'
+  const label=change>0?'Gestiegen':change<0?'Gesunken':'Unverändert'
+  const hint=label+' · Vormonat'+(format?' · '+format(previous):'')
+  return '<span class="paper-trend '+color+'" role="img" aria-label="'+hint+'" title="'+hint+'">'+trendArrow(change)+'</span>'
+}
 function printedChange(change) {
   if(change==null) return '—'
-  const color=change>0?'up':change<0?'down':'flat'
-  return '<span class="'+color+'">'+(change>0?'▲ ':change<0?'▼ ':'')+shareText(Math.abs(change))+'</span>'
+  return '<span>'+shareText(Math.abs(change))+paperTrend(change,0)+'</span>'
 }
 
-function financialColumn(s,n) {
+function financialColumn(s,n,previous) {
   const f=n.finance
   if(!f) return ''
-  const previous=s.news.find(item=>item.month===n.month-1)?.finance
   const listing=f.quotes[0],last=previous?.quotes[0]
   const current=listing?button('<span>'+companyLabel(n.identity)+'<small>Kurs je 1 %</small></span><b>'+unitMark(listing)+'</b>'+
     printedChange(last?(listing-last)*100/last:null),'panel:exchange'):''
@@ -82,7 +92,15 @@ function financialColumn(s,n) {
     (f.warning?paragraph('Letzte Warnung des Aufsichtsrats'):'')+group(link('Börse','exchange'),link('Werke','region'))+'</section>'
 }
 
-function creditColumn(n) {
+// Keep translated prose intact, including the original wording of older editions.
+function paperTicker(n,order) {
+  const f=n.finance
+  if(!order) return paragraph(n.ticker)
+  const quote=n.ticker.replace(' kostet '+unitMark(f.material),'$&'+trendArrow(f.material-order.material))
+  return paragraph(quote.replace(' sucht '+f.qty+' Stück für '+unitMark(f.price),
+    ' sucht '+f.qty+trendArrow(f.qty-order.qty)+' Stück für '+unitMark(f.price)+trendArrow(f.price-order.price)))
+}
+function creditColumn(n,previous,order) {
   const f=n.finance
   if(!f) return paragraph(n.forecast)
   const goods=products[f.product]
@@ -90,9 +108,10 @@ function creditColumn(n) {
   const outlook=f.crisis?'Wirtschaftskrise. Kunden zahlen einen Monat später.':
     f.margin<0?'Bei diesem Auftrag legen wir pro Stück drauf.':
     f.loan<=4?'Wer erweitern will, bekommt gerade günstige Zinsen.':n.forecast
-  return paragraph(outlook)+row(rate,f.loan+' %')+
-    '<div class="paper-order"><b>'+goods.name+' · '+f.qty+' Stück</b>'+
-    row('Verkaufspreis',unitMark(f.price))+row(goods.material,unitMark(f.material))+
-    row('Marge',flowAmount(f.margin,true))+
+  const figure=(key,format)=>format(f[key])+paperTrend(f[key],order?.[key],format)
+  return paragraph(outlook)+row(rate,shareText(f.loan)+paperTrend(f.loan,previous?.loan,shareText))+
+    '<div class="paper-order"><b>'+goods.name+' · '+figure('qty',v=>v+' Stück')+'</b>'+
+    row('Verkaufspreis',figure('price',unitMark))+row(goods.material,figure('material',unitMark))+
+    row('Marge',figure('margin',v=>flowAmount(v,true)))+
     group(button('Produktkatalog','catalog:'+f.product),button('Marktanteile','volumes:'+f.product))+'</div>'
 }

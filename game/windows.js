@@ -295,8 +295,9 @@ function projectBenefit(id) {
   const product=products[techProduct(id)].name
   return name===product?'':paragraph('Damit können wir '+product+' herstellen.')
 }
-function labColumn(n) {
-  const id=n.project??(n.idea>=0?productTech(n.idea):null)
+function labColumn(n,previous) {
+  const project=issue=>issue.project??(issue.idea>=0?productTech(issue.idea):null)
+  const id=project(n)
   let text=''
   if(n.completed!=null) {
     const tech=n.completed
@@ -305,9 +306,12 @@ function labColumn(n) {
   }
   if(id===null) return text+(n.progress?'<h4>Aus dem Labor</h4>'+paragraph(n.progress)+link('Zum Labor','lab'):'')
   const [name,,cost,months]=techniques[id]
+  const last=previous&&project(previous)===id?previous:null
+  const duration=v=>v+' Mon.'
   return text+'<section class="lab-column"><h4>Forschungsidee</h4>'+researchSample(id)+'<strong>'+name+'</strong>'+
     projectBenefit(id)+(n.buyer?paragraph(n.buyer):'')+
-    '<div class="lab-quote">'+mark(n.ideaCost??cost)+' · '+(n.ideaMonths??months)+' Mon.</div>'+
+    '<div class="lab-quote">'+mark(n.ideaCost??cost)+paperTrend(n.ideaCost,last?.ideaCost,mark)+' · '+
+    duration(n.ideaMonths??months)+paperTrend(n.ideaMonths,last?.ideaMonths,duration)+'</div>'+
     button('Zum Labor','readTech:'+id)+'</section>'+(techProduct(id)!=null?button(products[techProduct(id)].name,'catalog:'+techProduct(id)):'')
 }
 function exhibitionColumn(n) {
@@ -364,19 +368,24 @@ function paperStories(s,n) {
 
 function paperPanel(s) {
   const n=s.news.find(n=>n.month===issue)||s.news[0]
+  const previous=s.news.find(item=>item.month===n.month-1)
+  const order=n.finance?.product===previous?.finance?.product?previous?.finance:null
+  const wage=n.author?.serial===previous?.author?.serial?previous?.author?.wage:null
+  const ticker=n.ticker?paperTicker(n,order):''
+  const percent=key=>shareText(n[key])+paperTrend(n[key],previous?.[key],shareText)
   const edition=n.extra?'<b>Sonderausgabe</b>':'Morgenausgabe'
   return '<h2>Blechstädter Tageblatt</h2><div class="folio"><span>'+dateAt(n.month)+'</span> · '+edition+' · <span>Nr. '+(n.month+1)+'</span></div>'+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+
       '<button data-action="paperMode" aria-pressed="'+automaticPaper+'">'+
       (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
-    paragraph(n.lead||n.ticker||n.forecast)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
-    exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?paragraph(n.ticker):'')+paperStories(s,n)+worldColumn(n.month)+
+    (n.lead?paragraph(n.lead):ticker||paragraph(n.forecast))+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
+    exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n)+worldColumn(n.month)+
     (n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
-    (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
-    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+financialColumn(s,n)+'</article>'+
-    '<article>'+labColumn(n)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n)+
-    row('Marktzins',n.rate+' %')+row('Nachfrage',n.demand+' %')+group(link('Einkauf','market'),link('Hausbank','bank'))+
+    (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
+    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+financialColumn(s,n,previous?.finance)+'</article>'+
+    '<article>'+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
+    row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
     (n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
     '</article></div>'+link('Prüfbericht','audit')
 }

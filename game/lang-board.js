@@ -1,6 +1,9 @@
 'use strict'
 
 registerLocale(`
+Gestiegen|Up|En hausse|In aumento|En alza|上昇|上涨
+Gesunken|Down|En baisse|In calo|A la baja|低下|下降
+Unverändert|Unchanged|Stable|Invariato|Sin cambios|横ばい|持平
 Börse|Stock exchange|Bourse|Borsa|Bolsa|証券取引所|证券交易所
 Börsengang|Go public|Introduction en bourse|Quotazione in borsa|Salida a bolsa|株式公開|上市
 Aktienausgabe|Sell shares|Émission d’actions|Emissione di azioni|Emisión de acciones|株式発行|发行股票

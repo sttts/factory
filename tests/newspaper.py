@@ -10,6 +10,46 @@ root = Path(__file__).resolve().parents[1]
 url = (root / 'dist/Factory.html').as_uri()
 
 
+def check_trends(page):
+    # Compare two archived issues even when the live market has moved on.
+    page.evaluate("""()=>{
+        state=startShift(state.identity)
+        for(let i=1;i<=3;i++) {
+            state.month=i
+            state.time=i*MONTH
+            publish(state)
+        }
+        const [,now,was]=state.news
+        Object.assign(now,{rate:4,demand:93,project:2,ideaCost:230,ideaMonths:4})
+        Object.assign(was,{rate:3,demand:108,project:2,ideaCost:230,ideaMonths:5})
+        Object.assign(now.finance,{loan:6,qty:24,price:8,material:2,margin:-1})
+        Object.assign(was.finance,{loan:6,qty:12,price:10,material:2,margin:-2})
+        now.ticker='Weißblech kostet '+unitMark(2)+' je Einheit. Kroll sucht 24 Stück für '+unitMark(8)+' pro Stück. Die Händler rechnen mit steigenden Bestellungen.'
+        readPaper(2)
+        updateUI(true)
+    }""")
+    paper = page.locator('#win-paper')
+    rates = paper.locator('article + article > .row .paper-trend')
+    assert rates.all_text_contents() == ['→', '↑', '↓']
+    assert rates.nth(1).get_attribute('title') == 'Gestiegen · Vormonat · 3 %'
+    assert rates.nth(2).get_attribute('aria-label') == 'Gesunken · Vormonat · 108 %'
+    assert paper.locator('.paper-order .paper-trend').all_text_contents() == ['↑', '↓', '→', '↑']
+    assert paper.locator('.lab-quote .paper-trend').all_text_contents() == ['→', '↓']
+    assert '24↑ Stück' in paper.inner_text()
+    select_language(page, 'en')
+    assert rates.nth(2).get_attribute('title') == 'Down · Last month · 108 %'
+    assert '24↑ units' in paper.inner_text()
+    select_language(page, 'de')
+    assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+
+    # A different order or research topic has no meaningful comparison. The rates still do.
+    page.evaluate("state.news[2].finance.product=1;state.news[2].project=3;updateUI(true)")
+    assert not paper.locator('.paper-order .paper-trend,.lab-quote .paper-trend').count()
+    assert '24↑' not in paper.inner_text() and rates.count() == 3
+    page.evaluate("state.news.splice(2,1);updateUI(true)")
+    assert not paper.locator('.paper-trend').count()
+
+
 def check_applications(page):
     js = page.evaluate
     js("""()=>{
@@ -208,6 +248,7 @@ def check(engine):
                 assert 'Thailand' in wire.inner_text()
             assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
 
+        check_trends(page)
         check_applications(page)
         assert not errors, errors[:2]
         print(engine.name, 'newspaper OK')

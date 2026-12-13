@@ -337,8 +337,10 @@ header [data-panel=paper].unread::after {
 #win-paper .quotations>button:hover { background:#dfce9e }
 .quotations>button>span:first-child { text-align:left }
 .quotations small { display:block; font-weight:normal; font-style:italic }
-.quotations .up { color:#205c46 }
-.quotations .down { color:#8d2616 }
+.paper-trend { margin-left:.16em; font:bold 1em/1 system-ui,sans-serif; color:#65523b; cursor:help }
+.paper-trend.up { color:#205c46 }
+.paper-trend.down { color:#8d2616 }
+.news-columns .row b:has(.paper-trend) { white-space:nowrap; font-variant-numeric:tabular-nums }
 .paper-order { clear:both; border-block:1px solid; margin:9px 0; padding:8px 0 }
 .paper-order .group { margin-bottom:0 }
 
