@@ -378,6 +378,7 @@ function drawFactory(s) {
   surroundings(s,enqueue)
   drawEstate(s,enqueue,sky)
   drawTown(s,enqueue,sky)
+  drawKiosk(s,enqueue,sky)
   traffic(motionTime(s),year(s),enqueue,s)
   for(const [x,y,w] of trees) {
     if(inDistrictView(x,y,w)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))

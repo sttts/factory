@@ -1,0 +1,63 @@
+/* A perforated winter ticket and a hand-marked 7 × 7 coupon. */
+#win-kiosk,#win-winter { width:min(452px,96vw) }
+#win-kiosk .content,#win-winter .content { padding:10px; font-size:15px; overflow-wrap:anywhere }
+#win-kiosk .content button,#win-winter .content button { font-size:14px }
+#win-kiosk .group,#win-winter .group { display:flex; flex-wrap:wrap; gap:5px }
+#win-kiosk .group button,#win-winter .group button { flex:1 1 auto }
+.winter-slip,.lotto-slip {
+  background:#fff9e6; border:2px solid #96352a; border-radius:5px;
+  padding:9px; box-shadow:1px 2px 0 #9c744b66;
+}
+.winter-slip {
+  background:repeating-linear-gradient(45deg,#e7942214 0 2px,transparent 2px 6px),#ffe6a0;
+  position:relative; border:4px double #8e3b24;
+}
+.winter-slip::before {
+  content:"★"; float:right; color:#ffe583; background:#a43029; border:3px double #ffdc65;
+  font:700 29px/42px Georgia,serif; text-align:center; width:42px; height:42px;
+  border-radius:50%; transform:rotate(12deg); margin:0 0 2px 8px; box-shadow:1px 2px 0 #96451d;
+}
+.winter-slip strong { font:900 20px/1.1 Georgia,serif; color:#902925 }
+.winter-slip q { display:block; font:italic 600 16px/1.24 Georgia,serif; border-top:2px dashed #aa602d; padding-top:8px }
+.winter-slip .row { font-weight:700; margin:4px 0 }
+.winter-slip+.lotto-slip { margin-top:10px }
+.lotto-heading,.lotto-select,.lotto-rates,.lotto-balls {
+  display:flex; align-items:center; justify-content:space-between; gap:5px; flex-wrap:wrap;
+}
+.lotto-heading { background:#a72d27; color:#fff9d8; margin:-9px -9px 8px; padding:6px 9px; font-weight:700 }
+.lotto-heading strong { font:900 21px/1 Georgia,serif }
+.lotto-select b { margin-right:auto }
+.lotto-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin:8px 0 }
+#win-kiosk .lotto-grid button {
+  position:relative; padding:1px; border:1px solid #b55146; color:#822622; background:#fffdf1;
+  box-shadow:none; min-width:0; border-radius:2px; min-height:32px; font-variant-numeric:tabular-nums;
+}
+#win-kiosk .lotto-grid button:enabled:hover { background:#ffdf8a }
+#win-kiosk .lotto-grid button[aria-pressed=true] {
+  background:#fff3b1; color:#0e376b; font-weight:900; opacity:1
+}
+.lotto-grid button[aria-pressed=true]::after {
+  content:""; position:absolute; inset:1px 6%; border:2.5px solid #144776;
+  border-radius:55% 42% 52% 48%; transform:rotate(-9deg); pointer-events:none;
+}
+.lotto-slip p,.winter-slip p,.draw-report p { margin:6px 0; line-height:1.26 }
+.lotto-rates { border-top:1px dashed #c26950; padding-top:6px; font-size:13px }
+.lotto-rates span { display:grid; text-align:center; flex:1 }
+.lotto-rates b { color:#13604f }
+.draw-report { margin:10px 0; padding:6px 9px; border-block:3px double #94714c; break-inside:avoid }
+.draw-report.won { background:#fff0a5; border-color:#a14d0b }
+.draw-report .row { margin:2px 0; gap:4px; flex-wrap:wrap }
+.draw-report h4 { margin:4px 0 }
+.lotto-balls { gap:3px; justify-content:space-evenly; margin:6px 0; flex-wrap:nowrap }
+.lotto-balls b {
+  display:grid; place-items:center; width:min(13%,32px); aspect-ratio:1; border-radius:50%;
+  border:1.5px solid #834c18; font:bold 14px/1 Georgia,serif; color:#311c0d;
+  background:radial-gradient(circle at 34% 21%,#fffde4,#ffdf6c 48%,#eba42d 75%,#92531c); box-shadow:0 2px 0 #71431a44;
+}
+.lotto-balls .match { background:radial-gradient(circle at 35% 20%,#319b79,#004232); color:white; border-color:#033d28 }
+.lotto-winner { font:italic 15px/1.25 Georgia,serif; margin-top:7px }
+.lotto-winner bdi { font-weight:bold }
+@media (pointer:coarse) {
+  #win-kiosk .lotto-grid button { min-height:38px }
+  #win-kiosk .lotto-select button { min-height:34px }
+}

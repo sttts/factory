@@ -180,6 +180,7 @@ function validateState(s,fail) {
   validateComponents(s,fail)
   validateTalk(s,fail)
   validateBriefings(s,fail)
+  validateLottery(s,fail)
   validateSafety(s,fail)
   if(s.jobAds!==undefined&&(!Array.isArray(s.jobAds)||!s.jobAds.every(job=>jobs.includes(job))||
      new Set(s.jobAds).size!==s.jobAds.length)) fail()
@@ -219,6 +220,7 @@ function validateState(s,fail) {
   for(const n of s.news) {
     if(n.postcard!==undefined&&!staffLetters.includes(n.postcard)) fail()
     validateIdentity(n.identity,fail)
+    validateDraw(n.draw,n.month,fail)
     if(n.town!==undefined&&typeof n.town!=='string') fail()
     if(!Array.isArray(n.stories)||!Number.isInteger(n.month)) fail()
     if(n.finance!==undefined) validateReport(n.finance,fail)

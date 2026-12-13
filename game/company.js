@@ -587,6 +587,7 @@ function publish(s,completed) {
   s.milestones??=[]
   const issue=frontPage(s,completed)
   townStory(s,issue)
+  lotteryMonth(s,issue)
   appealStory(s,issue)
   if(s.identity) issue.identity=s.identity
   issue.finance=financialReport(s)
