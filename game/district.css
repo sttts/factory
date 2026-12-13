@@ -354,6 +354,6 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 .atlas-lots small { display:block; font-size:12px }
 .window.region .siteLine.chosen { background:#ffed9f; outline:2px solid #aa792e }
 .window.region h4 { padding:5px 8px; margin:9px 0 0; background:#24626b; color:#fff9de }
-.window .title .return-atlas { background:#bae7ff; width:34px; color:#163546; order:-1 }
+.window .title .return-atlas { background:#bae7ff; color:#163546; order:-1 }
 .acquisition { padding:8px; background:#e4f7e6; border-left:5px solid #358579; margin-bottom:8px }
 .window.region .content button,.window.land .content button,.acquisition button { overflow-wrap:anywhere; max-width:100% }

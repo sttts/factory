@@ -17,8 +17,7 @@
 #imprint address::first-line { font-weight:700 }
 #imprint a { display:block; margin-top:10px; color:#165e69; font-weight:bold; text-underline-offset:3px }
 @media (pointer:coarse) {
-  #showImprint,#closeImprint { min-height:36px }
-  #closeImprint { width:36px }
+  #showImprint { min-height:38px }
 }
 
 #games.splash {
