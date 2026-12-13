@@ -292,7 +292,8 @@ def check(engine):
 
         # Incident cards stay within two lines and keep the remedy clickable beside a small screen's tools.
         page.set_viewport_size({'width': 320, 'height': 480})
-        js("""panels.replaceChildren();state=startShift(state.identity);state.vacancies='Lager, Versand, Fertigung'
+        # Request the full shelf since the guided opening hides ordinary notes during an emergency.
+        js("""panels.replaceChildren();setHints('off');state=startShift(state.identity);state.vacancies='Lager, Versand, Fertigung'
               updateUI(true)""")
         band = page.locator('#alarmBand')
         assert band.get_attribute('data-level') == 'info'
