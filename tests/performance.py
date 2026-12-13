@@ -36,6 +36,27 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         return mode===before&&saved===serialize(state)
     }""")
 
+    # Retry a 15.5 ms scene at 60 FPS on native desktops. Compact devices keep their 30 FPS cap.
+    assert js("""()=>{
+        const trial=nextTrial
+        let now=25000
+        const paint=(count,cost,interval)=>{
+            for(let i=0;i<count;i++) measurePaint(now+=interval||1000/displayModes[mode].fps,cost)
+        }
+        paint(100,25,34)
+        if(mode!==1) return false
+        sizeCanvas()
+        paint(550,15.5)
+        if(mode!==bestMode) return false
+        paint(100,25,34)
+        paint(405,15.5)
+        if(mode!==1) return false
+        paint(450,1)
+        nextTrial=trial
+        sampleStart=0
+        return mode===bestMode
+    }""")
+
     # Run the real frame loop. Only the displayed scene counts, not callbacks that skipped drawing.
     js("""()=>{
         setHints('off')

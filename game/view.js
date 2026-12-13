@@ -81,7 +81,7 @@ const displayModes=[
 ]
 const bestMode=compactGraphics?1:0
 let mode=bestMode,sceneDirty=true,resizePending=false,reduceEffects=false
-let nextPaint=0,lastPaint=0,paintTime=0,samples=0,sampleStart=0
+let nextPaint=0,lastPaint=0,paintTime=0,samples=0,sampleStart=0,nextTrial=0
 function sizeCanvas() {
   const {width,height}=camera
   const limit=displayModes[mode]
@@ -140,10 +140,10 @@ function measurePaint(now,cost) {
   if(span<480) return
   const budget=1000/displayModes[mode].fps
   const costPerFrame=paintTime/samples
-  const slow=span/samples>budget*1.3||costPerFrame>budget*.9
+  const slow=span/samples>budget*1.3
 
-  // Drop decorative motion first. Measure fresh frames with the lighter effects before lowering FPS.
-  if(slow&&!reduceEffects) {
+  // Reduce effects under CPU pressure. Only lower the frame rate if frames really arrive late.
+  if((slow||costPerFrame>budget*.9)&&!reduceEffects) {
     reduceEffects=true
     sampleStart=0
     return
@@ -152,8 +152,16 @@ function measurePaint(now,cost) {
   if(!slow&&mode===bestMode&&costPerFrame<budget*.6) reduceEffects=false
   sampleStart=0
   if(slow&&mode<displayModes.length-1) mode++
-  else if(!slow&&mode>bestMode&&costPerFrame<.42*(1000/displayModes[mode-1].fps)) mode--
-  else return
+  else if(!slow&&mode>bestMode) {
+    const target=1000/displayModes[mode-1].fps
+
+    // At native resolution a return to 60 FPS costs no extra pixels. Space out retries on busy GPUs.
+    if(costPerFrame>=target*.42) {
+      if(mode!==1||world.width<Math.floor(camera.width*devicePixelRatio)||costPerFrame>=target||now<nextTrial) return
+      nextTrial=now+30000
+    }
+    mode--
+  } else return
   resizePending=true
 }
 function reducedDetail() {
