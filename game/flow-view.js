@@ -88,12 +88,24 @@ function detailedGauges(o,condition,smog,heat) {
   reading(0,'Smog',smogPercent(smog)+' %',smog/climateLimit,smog>=coughLevel?alert:'#bcd4ff',coughLevel)
 }
 
-// Two small enamel chevrons share a larger click target with the gauges.
-function drawRetrofitBadge({status,phase}) {
+// A microscope takes the full badge height so its eyepiece is legible even at normal zoom.
+function paintRetrofitBadge(status) {
   const edge='#061d48',paper='#d6ffff'
-  const scale=1/markerScale()
-  ctx.scale(scale,scale)
-  if(phase) ctx.translate(0,-4*Math.sin(2*Math.PI*phase)**2)
+  if(status==='research') {
+    const arm=[2,-3,6,-1,7,3,5,6,2,8]
+    const tube=[-5,1,1,-7]
+    const foot=[-7,8,7,8]
+    const stage=[-8,4,0,4]
+    for(const [color,width] of [[paper,6.5],[edge,5],['#75e7ff',2.2]]) {
+      line(arm,color,width)
+      line(tube,color,width+1)
+      line(foot,color,width)
+      line(stage,color,width-1)
+    }
+    line([-.8,-9,4,-5.5],edge,2.4)
+    dot(3,-2,2.2,paper,edge,1.3)
+    return
+  }
   const shoulders=[-8,3,-6,3,-6,2,-4,2,-4,1,-2,1,-2,0,2,0,2,1,4,1,4,2,6,2,6,3,8,3]
   const shape=[...shoulders,8,8,6,8,6,7,4,7,4,6,2,6,2,5,-2,5,-2,6,-4,6,-4,7,-6,7,-6,8,-8,8]
   for(const y of [-8,0]) local(0,y,()=>{
@@ -101,15 +113,14 @@ function drawRetrofitBadge({status,phase}) {
     poly(shape,gradient(0,0,0,8,'#54e5ff','#00b9ff','#057ff7'),edge,1.15)
     local(0,1.1,()=>line(shoulders,'#beffff',1.05))
   })
-  if(status==='research') {
-    const stand=[5,2,9,3,11,6,9,10,3,10,12,10]
-    const lens=[3,6,7,-1]
-    line(stand,edge,4.2)
-    line(lens,edge,5.5)
-    line(stand,paper,1.9)
-    line(lens,paper,2.4)
-    line([3,8,8,8],edge,1.7)
-  }
+}
+
+// Share two high-resolution sprites across machines. Only the release glint changes shape.
+function drawRetrofitBadge({status,phase}) {
+  const scale=1/markerScale()
+  ctx.scale(scale,scale)
+  if(phase) ctx.translate(0,-4*Math.sin(2*Math.PI*phase)**2)
+  cached('retrofit-badge:'+status,-12,-12,24,24,()=>paintRetrofitBadge(status),3)
   if(phase>.45) {
     const n=Math.sin((phase-.45)*Math.PI/.55)*8
     local(-4,-6,()=>poly([-n,0,-1,-1,0,-n,1,-1,n,0,1,1,0,n,-1,1],'#f4ffff',null))
