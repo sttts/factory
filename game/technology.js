@@ -56,6 +56,11 @@ function adoptStandards(s) {
   for(let id=0;id<techniques.length;id++) {
     if(standardTechnology(s,id)&&grantTechnology(s,id)) added.push(id)
   }
+
+  // Also retire unfiled shop-floor drafts when a design goes public, including on reload.
+  for(const [key,c] of Object.entries(s.patents?.cases||{})) {
+    if(publicPatentDraft(s,key,c)) delete s.patents.cases[key]
+  }
   return added
 }
 
@@ -257,6 +262,7 @@ function runDepartments(s,dt) {
         o.progress--
         if(input) useLoad(s,inputLoad(s,-cell(o.x,o.y),input))
         o.output=(o.output||0)+1
+        recordPatentWork(s,o.type,w)
         parts[o.type]=(parts[o.type]||0)+1
         o.health=Math.max(0,o.health-.12)
         book(s,-fee,'Vorfertigung · '+name,'expense',equipmentPoint(o))

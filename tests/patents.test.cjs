@@ -81,6 +81,8 @@ test('the workforce submits both tooling and product ideas and unused drafts lap
     const s=startShift()
     s.money=10000
     s.nextIncident=1000
+    // Work a real shift before the first review and finish more goods before the next one.
+    for(let i=0;i<1800&&!s.presses[0].made;i++) tick(s)
     for(let i=0;i<12&&!Object.keys(s.patents?.cases||{}).length;i++) monthEnd(s)
     const cases=s.patents.cases,key=Object.keys(cases)[0]
     const author=cases[key].author
@@ -89,6 +91,7 @@ test('the workforce submits both tooling and product ideas and unused drafts lap
     filePatent(s,key)
     const stage=key==='mpress'?'press':'pack'
     const before=patentSpeed(s,stage,key.slice(1))
+    for(let i=0;i<3600&&!s.packed;i++) tick(s)
     for(let i=0;i<12;i++) monthEnd(s)
     const effect=patentSpeed(s,stage,key.slice(1))
     const proposal=cases.p0?.author?.name
@@ -97,6 +100,74 @@ test('the workforce submits both tooling and product ideas and unused drafts lap
     ;[real,before,effect,!!proposal,rivalEfficiency(s,0),!excludesRivals(s,0),!cases.p0,!filePatent(s,'p0')]
   `)
   assert.deepEqual([...results],[true,1,1.15,true,.85,true,true,true])
+})
+
+test('an order, a known recipe or an idle machine alone cannot inspire a patent',()=>{
+  const flags=model(`
+    const s=startShift(null,9)
+    s.skills.push(1,16)
+    const office=patentOffice(s),seed=office.seed
+    for(let i=0;i<4;i++) patentSuggestion(s)
+    const quiet=!Object.keys(office.cases).length
+    for(let i=0;i<1800&&!s.objects[0].output;i++) tick(s)
+    const copy=deserialize(serialize(s))
+    patentSuggestion(copy)
+    const saw=copy.patents.cases.msaw
+    ;[quiet,!!s.objects[0].output,saw.author.serial===s.objects[0].operator,copy.patents.seed===seed,
+      Object.keys(copy.patents.cases).join(','),!copy.patents.work.p0]
+  `)
+  assert.deepEqual([...flags],[true,true,true,true,'msaw',true])
+})
+
+test('only the actual product and operator of a staffed second line qualify, even after reloading',()=>{
+  const flags=model(`
+    const s=startShift()
+    s.money=8000
+    s.autoOrder=s.talks=false
+    s.job=s.purchase=null
+    s.skills.push(9,16)
+    s.stock[9]=48
+    for(let i=0;i<3;i++) hire(s,0)
+    addBuilding(s,footprint('press',8,8,0))
+    addBuilding(s,footprint('bench',9,7,0))
+    commission(s,s.objects[0])
+    const line=s.lines[0]
+    line.product=9
+    for(let i=0;i<3600&&!line.done;i++) tick(s)
+    const copy=deserialize(serialize(s))
+    copy.patents.machine=true
+    patentSuggestion(copy)
+    const c=copy.patents.cases.p9
+    ;[!!line.done,c.author.serial===line.crew[1],c.source.line,c.source.product,
+      !copy.patents.cases.p0&&!copy.patents.cases.p16,!!deserialize(serialize(copy)).patents.cases.p9]
+  `)
+  assert.deepEqual([...flags],[true,true,1,9,true,true])
+})
+
+test('obsolete work, unavailable inventors and public designs cannot generate new product rights',()=>{
+  const flags=model(`
+    const s=startShift(),office=patentOffice(s)
+    const press=employee(s,0),packer=employee(s,3)
+    recordPatentWork(s,'press',press,0)
+    s.month=patentWindow+1
+    patentSuggestion(s)
+    recordPatentWork(s,'bench',packer,0)
+    packer.training=1
+    patentSuggestion(s)
+    const held=!Object.keys(office.cases).length
+    delete packer.training
+    s.month=releaseMonth(standardYear(0))-1
+    recordPatentWork(s,'bench',packer,0)
+    s.month++
+    office.machine=true
+    patentSuggestion(s)
+    const result=Object.keys(office.cases).join(',')
+    office.cases.mbench.source.serial=press.serial
+    let invalid=false
+    try {deserialize(serialize(s))} catch(e) {invalid=/Dateiformat/.test(e.message)}
+    ;[held,result,invalid]
+  `)
+  assert.deepEqual([...flags],[true,'mbench',true])
 })
 
 test('lab staff extend the lead to five years and a breakthrough survives save and reload',()=>{
@@ -164,6 +235,29 @@ test('the public release grants every due product and process once without a lab
     ;[copy.skills.length,copy.network.upgrades.length,copy.research,copy.ledger.some(l=>l.reason.startsWith('Forschung · '))]
   `)
   assert.deepEqual([...flags],[62,10,null,false])
+})
+
+test('a calendar unlock remains public after production, a stale click and a reload',()=>{
+  const flags=model(`
+    const s=startShift()
+    s.money=5000
+    s.month=releaseMonth(standardYear(productTech(9)))
+    adoptStandards(s)
+    const w=employee(s,3)
+    recordPatentWork(s,'bench',w,9)
+    const office=s.patents
+    office.machine=true
+    patentSuggestion(s)
+    const publicGood=!office.cases.p9&&!office.work.p9
+    office.cases.p9={created:s.month-1,author:patentAuthor(w)}
+    changeLawyers(s,1)
+    const balance=s.money
+    const blocked=!filePatent(s,'p9')&&s.money===balance
+    const old=deserialize(serialize(s))
+    const tooling=filePatent(s,'mbench')
+    ;[publicGood,blocked,!old.patents.cases.p9,tooling,!excludesRivals(s,9)]
+  `)
+  assert.deepEqual([...flags],[true,true,true,true,true])
 })
 
 test('paid research can beat the public date by years, but an order with no time advantage costs nothing',()=>{

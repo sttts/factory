@@ -173,6 +173,7 @@ function runPress(s, p, dt) {
       }
     } else if(p.operation) other.buffer--
     p.made++
+    if(!p.operation) recordPatentWork(s,'press',employee(s,first?0:1),s.product)
     p.worked=true
     p.buffer++
     p.health = Math.max(0, p.health - pressWear(p.speed))
@@ -252,6 +253,7 @@ function ship(s, dt) {
       s.packing -= 1
       s.waiting--
       s.packed++
+      recordPatentWork(s,'bench',packingInventor(s),s.product)
       recordThroughput(s)
       s.boxes=Math.max(0,s.boxes-1)
     }

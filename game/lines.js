@@ -221,6 +221,7 @@ function operateLines(s,dt) {
         consumeParts(s,l.product,press,l.id)
         l.worked=true
         l.parts++
+        recordPatentWork(s,'press',operator,l.product,l.id)
         press.health=Math.max(0,press.health-pressWear(l.speed))
       }
     }
@@ -243,6 +244,7 @@ function operateLines(s,dt) {
         if(l.remaining===1) accountLotTime(s)
         l.remaining--
         l.done++
+        recordPatentWork(s,'bench',packer,l.product,l.id)
         if (!l.remaining) {
           s.freight??=[]
           s.freight.push({...modelFields(l),line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,

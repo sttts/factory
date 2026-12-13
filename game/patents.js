@@ -69,9 +69,16 @@ function changeLawyers(s,delta) {
   else return false
   return true
 }
+
+// A calendar release cannot become a product monopoly through a workshop suggestion.
+// An actual research result has its own record, including paid projects in older saves.
+function publicPatentDraft(s,key,c) {
+  return key[0]==='p'&&!c.research&&c.filed===undefined&&standardTechnology(s,productTech(+key.slice(1)))
+}
+
 function filePatent(s,key) {
   const office=s.patents,c=office?.cases[key]
-  if(!c||s.lost||patentState(s,c)!=='idea'||patentWorkload(s)>=office.lawyers) return false
+  if(!c||s.lost||patentState(s,c)!=='idea'||publicPatentDraft(s,key,c)||patentWorkload(s)>=office.lawyers) return false
   const fee=patentCost(key)
   if(s.money<fee) return false
   c.filed=s.month
@@ -115,27 +122,54 @@ function applyPatentSpeeds(s) {
 function patentAuthor(w) {
   return {serial:w.serial,name:w.name,look:w.look}
 }
+
+// Record one recent, successful operation per design, before a new order can change the product.
+function recordPatentWork(s,type,worker,product,line=0) {
+  if(!worker||s.trial) return
+  const work=patentOffice(s).work??={}
+  const source={serial:worker.serial,month:s.month,line,product}
+  work['m'+type]=source
+  if(type==='bench'&&!standardTechnology(s,productTech(product))) work['p'+product]=source
+}
+
+// The main tables share a packing counter. Credit somebody actually packing at this instant.
+function packingInventor(s) {
+  for(const post of [3,4]) {
+    const w=employee(s,post)
+    if(atWork(w,'pack')&&!(s.fittings[post-2].buildUntil>s.time)) return w
+  }
+  return s.workers.find(w=>atWork(w,'assist'))
+}
+
 function patentSuggestion(s) {
   const office=patentOffice(s)
-  const pick=list=>list[Math.floor(random(office)*list.length)]
-  const staff=s.workers.filter(w=>!w.sick&&!w.training)
-  if(!staff.length||s.strike) return
+  if(!office.work||s.strike) return
 
-  // Suggest a design that workers can actually encounter on this factory floor.
-  const tools=new Set(['bench',...s.objects.filter(o=>Object.hasOwn(departments,o.type)).map(o=>o.type)])
-  if(s.presses.some(p=>!p.removed)) tools.add('press')
-  const fresh=key=>{
+  // Alternate tools and products when both are available, using the most recent work in each.
+  let machine,goods
+  for(const [key,source] of Object.entries(office.work)) {
+    const isProduct=key[0]==='p'
+    if(s.month-source.month>patentWindow||publicPatentDraft(s,key,source)) {
+      delete office.work[key]
+      continue
+    }
     const c=office.cases[key]
-    return !c||patentState(s,c)==='expired'&&s.month>=c.filed+patentReview+patentTerm+36
+    if(c&&(c.filed===undefined||s.month<c.filed+patentReview+patentTerm+36)) continue
+    const worker=s.workers.find(w=>w.serial===source.serial)
+    if(!worker||worker.sick||worker.training||worker.notice) continue
+    const option={key,source,worker}
+    if(isProduct) {
+      if(!goods||source.month>goods.source.month) goods=option
+    } else if(!machine||source.month>machine.source.month) machine=option
   }
-  const machines=[...tools].map(type=>'m'+type).filter(fresh)
-  const goods=s.skills.filter(id=>!standardTechnology(s,productTech(id))).map(id=>'p'+id).filter(fresh)
-  const options=machines.length&&(!goods.length||!office.machine)?machines:goods
-  if(!options.length) return
-  const key=pick(options),author=patentAuthor(pick(staff))
+  const proposal=office.machine?goods||machine:machine||goods
+  if(!proposal) return
+  const {key,source,worker}=proposal
+  const author=patentAuthor(worker)
   office.machine=key[0]==='m'
-  office.cases[key]={created:s.month,author}
-  announce(s,'Patentvorschlag · '+author.name+' · '+patentTitle(key),'info','patents')
+  office.cases[key]={created:s.month,author,source}
+  delete office.work[key]
+  announce(s,'Patentvorschlag · '+patentTitle(key)+' · '+author.name,'info','patents','patent:'+key)
 }
 
 function patentMonth(s,completed) {
@@ -176,8 +210,20 @@ function validatePatents(s,fail) {
   if(office.discovery&&(!s.research||office.discovery.id!==s.research.id||!author(office.discovery.author))) fail()
   const valid=new Set([...s.skills.map(i=>'p'+i),...s.network.upgrades.map(i=>'t'+i),'mpress','mbench',
     ...Object.keys(departments).map(type=>'m'+type)])
+
+  // A workshop makes a component. A press or a packing table works on a specific product.
+  const source=(key,note)=>{
+    if(!note||!valid.has(key)||!integer(note.serial,s.serial)||!integer(note.month,s.month)||
+      !integer(note.line,s.lineSerial)) return false
+    if(key[0]==='p') return key==='p'+note.product&&s.skills.includes(note.product)
+    if(key==='mpress'||key==='mbench') return s.skills.includes(note.product)
+    return key[0]==='m'&&note.product===undefined&&!note.line
+  }
+  if(office.work!==undefined&&(!office.work||typeof office.work!=='object'||Array.isArray(office.work)||
+    Object.entries(office.work).some(([key,note])=>!source(key,note)))) fail()
   for(const [key,c] of Object.entries(office.cases)) {
     if(!valid.has(key)||!c||!integer(c.created,s.month)||c.author&&!author(c.author)) fail()
+    if(c.source!==undefined&&(!source(key,c.source)||c.source.month>c.created||c.author?.serial!==c.source.serial)) fail()
     if(c.filed!==undefined&&(!integer(c.filed,s.month)||c.filed<c.created||c.filed>=c.created+patentWindow)) fail()
     if(patentState(s,c)==='missed') fail()
   }
