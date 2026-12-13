@@ -241,6 +241,7 @@ function updateNotices(s,report) {
   if(!floorPlan&&!s.lost) {
     // An early audit reminder can time out. The same case returns in red as its deadline approaches.
     const open=outstandingNotices(s,report)
+    const front=innerHeight<=420&&panels.lastElementChild?.dataset.kind
     for(const key of deadlines.keys()) if(!open.some(a=>a.key===key)) deadlines.delete(key)
     for(const action of open) {
       if(action.level!=='critical') {
@@ -249,6 +250,9 @@ function updateNotices(s,report) {
         if(until<=now) continue
         next=Math.min(next,until)
       }
+
+      // In landscape the active task already explains its own alarm. Keep other emergencies in reach.
+      if(front&&action.panel===front&&['union','bank','audit','exchange','safety'].includes(front)) continue
       cards.push(action)
     }
     if(saveWarning) cards.push({key:'save',level:'critical',text:saveWarning})

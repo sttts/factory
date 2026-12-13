@@ -972,12 +972,17 @@ function arrangeDesk() {
   const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight+':'+notificationShelf.hidden
   if(panels.layoutKey===key) return
   panels.layoutKey=key
-  panels.querySelector('.desk-nav')?.remove()
+  const oldNav=panels.querySelector('.desk-nav')
+  if(oldNav) {
+    const owner=oldNav.parentElement
+    oldNav.remove()
+    if(owner.previousProduct) updateProductReturn(owner)
+  }
 
   // Keep the construction tools accessible to the left of the newest window.
   const tools=$('#tools')
   const left=tools.offsetLeft+tools.offsetWidth+8
-  const [current,previous]=wins.reverse()
+  const [current]=wins.reverse()
   $('#counter').setAttribute('aria-expanded',String(current?.id==='win-order'))
   const inspecting=current?.classList.contains('flow-view')
   if(inspecting) {
@@ -1006,12 +1011,9 @@ function arrangeDesk() {
   if(count===wins.length) return
 
   // Keep the way back in the current window, above the scrolling content.
-  const destination=previous.querySelector('.title span').textContent
   const nav=document.createElement('nav')
   nav.className='desk-nav'
   nav.innerHTML=button('<span></span>','back')+button(tr('Alle schließen'),'closeAll')
-  nav.querySelector('span').textContent='← '+tr('Zurück')+' · '+destination
-  nav.firstElementChild.setAttribute('aria-description',destination)
   const pinned=wins.filter(w=>w.pinned&&w!==current&&w.classList.contains('stowed'))
   for(const w of pinned) {
     const target=inspectedMachine(state,w)
@@ -1020,6 +1022,7 @@ function arrangeDesk() {
     nav.insertAdjacentHTML('beforeend',button('⚑ '+tr(name),'switchWindow:'+w.id))
   }
   current.querySelector('.title').after(nav)
+  updateProductReturn(current)
 }
 function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
