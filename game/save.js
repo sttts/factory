@@ -534,6 +534,8 @@ function validateState(s,fail) {
   }
   const done=s.completedResearch
   if(done!=null&&(!technique(done)||!hasTech(s,done))) fail()
+  if(s.firstResearch!=null&&(!technique(s.firstResearch)||!hasTech(s,s.firstResearch)||
+    !s.firstResearch||techProduct(s.firstResearch)===s.foundingProduct)) fail()
   s.doors=new Set(s.doors)
 }
 

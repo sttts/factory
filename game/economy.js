@@ -413,6 +413,10 @@ function monthEnd(s) {
     const product=techProduct(completed)
     grantTechnology(s,completed)
     announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?undefined:'launch:'+product)
+
+    // Opening the lab clears its notification. The workshop keeps credit for doing the research.
+    s.firstResearch??=completed
+    if(s.ambition==='invention') chooseAmbition(s,'auto')
     s.completedResearch=completed
     s.research=null
   }

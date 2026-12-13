@@ -11,9 +11,26 @@ function careerDone(s,key) {
   return !!s.achievements?.[key]||!!s.earlierFirsts?.includes(key)
 }
 
+// A completed lot at the main works and real output at separate packing tables count once each.
+// A product change, a relief table and a pair of machines under construction add no capacity.
+function productiveLines(s) {
+  const main=s.lastBill&&!s.presses.some(p=>p.removed)
+  return Number(!!main)+s.lines.filter(l=>l.done>0).length
+}
+function lineGoalMet(s,key) {
+  return key==='parallel'&&productiveLines(s)>=2||key==='third'&&productiveLines(s)>=3
+}
+
+// Older companies have no permanent lab receipt. Before public release only in-house work can prove a discovery.
+function researchEvidence(s) {
+  if(s.firstResearch!=null||s.completedResearch!=null) return s.firstResearch??s.completedResearch
+  const product=s.skills.find(id=>id!==0&&id!==s.foundingProduct&&!standardTechnology(s,productTech(id)))
+  return product!==undefined?productTech(product):s.network.upgrades.find(id=>!standardTechnology(s,id))
+}
+
 // The ambition belongs to the company's book. Never persist a translated title, quote or window.
 function knownAmbition(key) {
-  return typeof key==='string'&&(['estate','link','series'].includes(key)||Object.hasOwn(careerTitles,key)&&key!=='magnate')
+  return typeof key==='string'&&(['estate','link','series','parallel','third','invention'].includes(key)||Object.hasOwn(careerTitles,key)&&key!=='magnate')
 }
 function chooseAmbition(s,key,product=s.product) {
   if(key!=='auto'&&!knownAmbition(key)) return
@@ -63,6 +80,9 @@ function careerPack(s,lot,worker) {
       name:worker?.name,serial:worker?.serial}
     lot.imprint.qty++
   }
+
+  // Do not advance to the next line until the packer has handled a real item.
+  if(lineGoalMet(s,s.ambition)) chooseAmbition(s,'auto')
 
   // The installed conveyor and robotics affect the main packing rate only.
   if(lot!==s.job||careerDone(s,'automatic')) return
@@ -169,9 +189,12 @@ function restoreCareer(s,fail) {
 
   // Older saves have no pin. Ignore an unknown preference without losing the company.
   recordEarlierFirsts(s)
+  const evidence=researchEvidence(s)
+  if(evidence!=null) s.firstResearch=evidence
   const key=s.ambition,at=s.ambitionAt
   if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
      key==='lead'&&(!natural(at)||!products[at])||key==='series'&&s.runNotes?.paid||
+     lineGoalMet(s,key)||key==='invention'&&evidence!==undefined||
      ['regular','profit','brand','automatic','stake'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
   if(key!=='estate'&&key!=='lead') delete s.ambitionAt
 }
