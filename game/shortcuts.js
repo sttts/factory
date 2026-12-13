@@ -58,7 +58,7 @@ function updateWindowControls(s,win) {
 
 function shortcutList(s) {
   const items=[]
-  for(const key of s.quickPanels||[]) if(shortcutPanels.includes(key)) items.push([key,titles[key]])
+  for(const key of s.quickPanels||[]) if(shortcutPanels.includes(key)) items.push([key,key==='build'?'Bauen':titles[key]])
   for(const o of [...s.presses,s.cart,...mainTables(s),...s.objects]) {
     if(!o.favorite||o.removed||o.type&&!departments[o.type]&&!['press','bench'].includes(o.type)) continue
     const location=o===s.cart?'':' · '+(o.x+1)+' / '+(o.y+1)
@@ -70,10 +70,35 @@ function shortcutList(s) {
 function shortcutsPanel(s,win) {
   const items=shortcutList(s)
   if(win) win.bookmarks=items
-  const body=items.map(([,label],i)=>row(button(label,'jumpFavorite:'+i),button('−','unstar:'+i))).join('')
+  const body=items.map(([,label],i)=>'<div class="shortcut">'+
+    button(label,'jumpFavorite:'+i)+button('−','unstar:'+i)+'</div>').join('')
   return body+paragraph('Mit dem Stern am Fenster merkst du dir Maschinen, Werke und Menüs.')+
     group(link('Materialfluss','production'),link('Werkskarte','region'),link('Auftragsbuch','order'))
 }
+
+// Draw once when the list changes. Use the same portraits and public samples as the destination windows.
+function drawShortcutIcons(content,s) {
+  const tools={production:'machines',storage:'cargo',build:'plan',safety:'safe',parts:'machines'}
+  const bookmarks=content.closest('.window').bookmarks
+  const plants=allPlants(s)
+  for(const btn of content.querySelectorAll('[data-action^="jumpFavorite:"],[data-action^="panel:"]')) {
+    const [command,id]=btn.dataset.action.split(':')
+    const target=command==='panel'?id:bookmarks[id][0]
+    if(typeof target==='string') {
+      const source=target==='guide'?$('#guide svg'):$('#tools [data-tool="'+(tools[target]||target)+'"] svg')
+      btn.prepend(source?.cloneNode(true)??panelIcon(target==='cash'?'clock':target))
+    } else if(plants.includes(target)) {
+      const site=siteFor(target)
+      btn.insertAdjacentHTML('afterbegin',sampleImage(site.product??site.material,site.product===undefined))
+    } else {
+      const canvas=document.createElement('canvas')
+      stationPortrait(canvas,s,target)
+      btn.prepend(canvas)
+    }
+    btn.firstElementChild.setAttribute('aria-hidden','true')
+  }
+}
+
 function shortcutAction(s,win,command,arg) {
   if(command==='stationPin') {
     win.pinned=!win.pinned
@@ -94,6 +119,7 @@ function shortcutAction(s,win,command,arg) {
   const target=win.bookmarks?.[+arg]?.[0]
   if(!target||!isFavorite(s,target)) return true
   if(command==='unstar') toggleFavorite(s,target)
+  else if(target==='build') openTool('plan')
   else if(typeof target==='string') openPanel(target,target==='market'?'overview':undefined)
   else if(allPlants(s).includes(target)) {
     showSite(target.id)

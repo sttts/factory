@@ -153,11 +153,17 @@ def play(engine):
         }""")
         page.locator('[data-panel="shortcuts"]').click()
         assert '2 / 3' in page.locator('#win-shortcuts').inner_text()
-        act('jumpFavorite:0').click()
+
+        # A relocated machine keeps its painted portrait and the icon opens the correct instance.
+        favorite = act('jumpFavorite:0')
+        assert favorite.locator('canvas').evaluate("""c=>
+            c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(value=>value>0)""")
+        favorite.click(position={'x': 24, 'y': 22})
         assert js('selected===state.objects[0]')
         act('reviewSale').click()
         act('sell').click()
         assert js('state.objects.length===1 && shortcutList(state).length===0')
+
         # A saved works shortcut must open that same site, even after visiting a neighbour.
         js("panels.replaceChildren();openPanel('production')")
         act('panelStar').click()
@@ -165,6 +171,9 @@ def play(engine):
         act('panelStar').click()
         js("visitSite(2);enterGame(deserialize(serialize(state)),null,0)")
         page.locator('[data-panel="shortcuts"]').click()
+        assert act('jumpFavorite:0').locator('svg').is_visible()
+        assert act('jumpFavorite:1').locator('img').is_visible()
+        assert page.locator('#win-shortcuts .group button > :is(canvas,svg)').count() == 3
         act('jumpFavorite:1').click()
         assert js("siteIndex===1&&panels.lastElementChild.id==='win-plant'")
         page.locator('[data-panel="shortcuts"]').click()

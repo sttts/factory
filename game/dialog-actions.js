@@ -80,6 +80,7 @@ function primaryStep(content,kind) {
 }
 
 function styleDialogActions(content,kind) {
+  if(kind==='shortcuts') drawShortcutIcons(content,state)
   const approvals=[]
   for(const btn of content.querySelectorAll('button[data-action]')) {
     const intent=dialogIntent(btn,kind)

@@ -6,6 +6,17 @@
 .window .desk-nav:has([data-action^="switchWindow"]) button:first-child { flex-basis:40% }
 .zoom [data-panel=shortcuts] { background:#ffdf86 }
 .planning .zoom [data-panel=shortcuts],main[aria-modal] .zoom [data-panel=shortcuts] { display:none }
+
+/* Keep the whole illustrated row tappable, with a separate remove key. */
+.shortcut { display:grid; grid-template-columns:minmax(0,1fr) 38px; gap:5px; margin-bottom:5px }
+.shortcuts .content button { min-width:0; overflow-wrap:anywhere; gap:6px; padding:3px 5px }
+.shortcut button:first-child { justify-content:flex-start; text-align:left }
+.shortcut button:last-child { font-size:20px }
+.shortcuts .content :is(canvas,svg,img) { width:48px; height:40px; flex:none; object-fit:contain; pointer-events:none }
+.shortcuts .group { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.shortcuts .group button { flex-direction:column; gap:3px; font-size:12px }
+.shortcuts .group :is(canvas,svg) { width:32px; height:27px }
+
 @media(max-width:420px) {
   .window .title:has(.bookmark) > :is(canvas,svg) { display:none }
   .zoom #planToggle { max-width:calc(100vw - 184px); white-space:normal; overflow-wrap:anywhere; font-size:12px }
