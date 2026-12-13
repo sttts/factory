@@ -312,18 +312,27 @@ function loadingDoor(tint,era,w,h) {
 // Street-facing enamel and door colours distinguish neighbours with the same footprint.
 function shutter(site,d,era) {
   const center=worksPlan(site).door
+  const [u,v]=iso(center,d)
+  cached('shutter-'+era+'-'+site.color,u-98,v-196,196,242,()=>shutterFrame(center,d,site.color,era),1.75)
+
+  // Keep the translated lettering and current product independent of the building cache.
+  face(center-1.11,d,2.37,1,()=>{
+    ctx.font='900 19px Trebuchet MS,sans-serif'
+    ctx.fillStyle='#fffbdf'
+    worksName(site,53,-8,185,24)
+  })
+}
+
+function shutterFrame(center,d,color,era) {
   face(center-1.11,d,2.37,1,()=>{
     rect(0,0,107,114,'#ffecba',ink,2)
-    local(5,6,()=>loadingDoor(site.color,era,97,108))
+    local(5,6,()=>loadingDoor(color,era,97,108))
     if(era>=2) {
       rect(106,45,11,26,darkSteel[1],ink,1.5,2)
       for(let j=0;j<2;j++) dot(111.5,52+12*j,3.8,j?'#49726c':'#ff5938',ink,1)
     }
-    rect(-48,-24,203,32,site.color,ink,2.5,4)
+    rect(-48,-24,203,32,color,ink,2.5,4)
     rect(-45,-21,197,26,null,'#ffe294',1.5,2)
-    ctx.font='900 19px Trebuchet MS,sans-serif'
-    ctx.fillStyle='#fffbdf'
-    worksName(site,53,-8,185,24)
   })
   block(center-1.24,d,2.16,2.48,.35,.08,steel)
   for(const x of [center-1.2,center+1.2]) {

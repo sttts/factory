@@ -69,7 +69,7 @@ function woodlandFir(winter) {
 }
 
 function woodlandTree(x,y,w,season,fir,enqueue) {
-  if(!inDistrictView(x,y,w)) return
+  if(!inDistrictView(x,y,w*.55,w*1.04,w*.21)) return
   at(x,y,0,()=>{
     oval(w*.11,w*.055,w*.31,w*.12,'#29382738',null)
     oval(2,1,w*.12,w*.044,'#2d302f47',null)
@@ -86,6 +86,7 @@ function woodlandTree(x,y,w,season,fir,enqueue) {
 
 // Rock garden and seed heads share a small, transparent ground sprite.
 function meadowTuft(x,y,season,variant) {
+  if(!inDistrictView(x,y,76,51,36)) return
   at(x,y,0,()=>cached('tuft-'+season+'-'+variant,-73,-47,146,78,()=>{
     const rand=randomStream(179+variant)
     const snow=season===0
@@ -184,10 +185,11 @@ function meadowAnimals(x,y,t,boars,enqueue) {
     const p=boars?time%20*.1:time%12/6
     const f=p%1,dir=p<1?1:-1
     const hops=Math.min(3,f*8)
-    const leap=Math.sin((hops%1)*Math.PI)
     const travel=boars?Math.min(1,f*1.46):hops/3
     const a=x+dir*(travel-.5)*(boars&&i?1.67:2.65)
     const b=y+(i===1?.67:i===2?-.74:0)+.15*dir*Math.sin(travel*Math.PI)
+    if(!inDistrictView(a,b,50,82,16)) continue
+    const leap=boars?0:Math.sin((hops%1)*Math.PI)
     const size=boars?(i?.57:.94):i?.72:.88
     enqueue(meadowDepth(a,b),()=>at(a,b,0,()=>{
       oval(1,1,size*(boars?25:13),size*(boars?9:5),'#36232a55',null)

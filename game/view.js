@@ -61,7 +61,7 @@ function surroundings(s,enqueue) {
 
   // The field fence hides passing wildlife, but the factory wall still covers its lower rails.
   for(let x=3;x<10;x++) {
-    if(!plotClear(s,x,-3)) continue
+    if(!inDistrictView(x+.5,-3,32,55,22)||!plotClear(s,x,-3)) continue
     enqueue(depthAt(x+.5,-3),()=>{
       block(x,-3,0,.12,.12,.7,wood)
       for(const z of [.2,.52]) block(x,-3,z,1,.04,.055,wood)
@@ -81,7 +81,7 @@ const displayModes=[
 ]
 const bestMode=compactGraphics?1:0
 let mode=bestMode,sceneDirty=true,resizePending=false,reduceEffects=false
-let nextPaint=0,lastPaint=0,paintTime=0,samples=0,sampleStart=0
+let nextPaint=0,lastPaint=0,paintTime=0,samples=0,sampleStart=0,nextTrial=0
 function sizeCanvas() {
   const {width,height}=camera
   const limit=displayModes[mode]
@@ -140,10 +140,10 @@ function measurePaint(now,cost) {
   if(span<480) return
   const budget=1000/displayModes[mode].fps
   const costPerFrame=paintTime/samples
-  const slow=span/samples>budget*1.3||costPerFrame>budget*.9
+  const slow=span/samples>budget*1.3
 
-  // Drop decorative motion first. Measure fresh frames with the lighter effects before lowering FPS.
-  if(slow&&!reduceEffects) {
+  // Reduce effects under CPU pressure. Only lower the frame rate if frames really arrive late.
+  if((slow||costPerFrame>budget*.9)&&!reduceEffects) {
     reduceEffects=true
     sampleStart=0
     return
@@ -152,8 +152,16 @@ function measurePaint(now,cost) {
   if(!slow&&mode===bestMode&&costPerFrame<budget*.6) reduceEffects=false
   sampleStart=0
   if(slow&&mode<displayModes.length-1) mode++
-  else if(!slow&&mode>bestMode&&costPerFrame<.42*(1000/displayModes[mode-1].fps)) mode--
-  else return
+  else if(!slow&&mode>bestMode) {
+    const target=1000/displayModes[mode-1].fps
+
+    // At native resolution a return to 60 FPS costs no extra pixels. Space out retries on busy GPUs.
+    if(costPerFrame>=target*.42) {
+      if(mode!==1||world.width<Math.floor(camera.width*devicePixelRatio)||costPerFrame>=target||now<nextTrial) return
+      nextTrial=now+30000
+    }
+    mode--
+  } else return
   resizePending=true
 }
 function reducedDetail() {
@@ -271,9 +279,11 @@ function moodBar(x,y,pose,mood,tone,notice) {
   }
   local(center,top,()=>{
     ctx.scale(k,k)
-    rect(-13,-3.5,26,7,ink,tone==='bad'?'#ff7562':'#fff3c9',1,3)
-    rect(-11,-1.7,22,3.4,tone==='bad'?'#772c30':'#485a68',null,0,1.7)
-    if(mood) rect(-11,-1.7,22*mood/100,3.4,moodColors[tone],null,0,1.7)
+    cached('mood-'+tone+'-'+mood,-15,-5,30,10,()=>{
+      rect(-13,-3.5,26,7,ink,tone==='bad'?'#ff7562':'#fff3c9',1,3)
+      rect(-11,-1.7,22,3.4,tone==='bad'?'#772c30':'#485a68',null,0,1.7)
+      if(mood) rect(-11,-1.7,22*mood/100,3.4,moodColors[tone],null,0,1.7)
+    },2.5)
 
     // A sealed letter stays with the worker through the last shift.
     if(notice) {
@@ -413,7 +423,7 @@ function drawFactory(s) {
   drawKiosk(s,enqueue,sky)
   traffic(motionTime(s),year(s),enqueue,s)
   for(const [x,y,w] of trees) {
-    if(inDistrictView(x,y,w)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
+    if(inDistrictView(x,y,w*.55,w,w*.06)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
   }
   const onsite=near(1300,-850,1120)
   const fire=onsite&&s.incident?.kind==='Feuer'?pressFire(s):null
@@ -554,15 +564,14 @@ function drawYard(s,enqueue,sky,fire) {
     const bed=sleepingBench(s,w,benches)
     const x=bed?bed.x+(bed.rot?1.3:1):a.x+.5+a.dx*a.frac
     const y=bed?bed.y+(bed.rot?1:1.3):a.y+.5+a.dy*a.frac
-    const [u,v]=iso(x,y)
-    if(Math.abs(u-camera.u)>camera.width/(2*camera.scale)+60||Math.abs(v-camera.v)>camera.height/(2*camera.scale)+115) continue
+    if(!inDistrictView(x,y,60,115,40)) continue
     const depth=bed?benchDepth(bed)-.01:walkingDepth(x,y,benches)
     if(w.leaving) {
       const pose=s.time<a.start?'wipe':a.wait?'wait':'walk'
       enqueue(depth,()=>crewSprite(s,w,x,y,a.face,pose,{stride:a.distance*5.4,back:a.dx+a.dy<0,cache:true}))
     } else enqueue(depth,()=>paintWorker(s,w,index,x,y,bed))
   }
-  enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{
+  if(inDistrictView(s.cart.x+.5,s.cart.y+.5,112)) enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{
     trolley(s)
     hitBox('cart',s.cart.x+.5,s.cart.y+.5,-.1,69,83,(employee(s,2)?.name||'Unbesetzt')+' · Transport',
       s.cart.stopped?'Wartet am Durchgang':s.cart.load+' Paar Teile auf dem Wagen')
@@ -570,7 +579,7 @@ function drawYard(s,enqueue,sky,fire) {
 
   // Each wall segment occludes only people on its far side.
   for(let first=0;first<9;first++) {
-    if(s.gaps?.includes(first)) continue
+    if(s.gaps?.includes(first)||!inDistrictView(5.1,first+.5,80,170,72)) continue
     const end=first+1,opening=s.doors.has(first)
     enqueue(depthAt(5.1,first+.5),()=>{
       const [u,v]=iso(5.14,end)
@@ -605,7 +614,9 @@ function drawYard(s,enqueue,sky,fire) {
 
   // Sort the roller bed by its full footprint, including the feed under the rack.
   const run=onMap(s.fittings[4],...shipmentFeed)?1.16:0
-  enqueue(depthAt(palletStand.x,palletStand.y-run/2),()=>loadingCart(s,lift,run))
+  if(inDistrictView(palletStand.x,palletStand.y-run/2,125)) {
+    enqueue(depthAt(palletStand.x,palletStand.y-run/2),()=>loadingCart(s,lift,run))
+  }
   if(s.remodel||s.nextWork) drawWorksite(s,enqueue)
 
   const pickup=s.freight?.[0]
@@ -623,7 +634,7 @@ function drawYard(s,enqueue,sky,fire) {
   }
   const {x:truckX,y:truckY,departure}=shippingPosition(s)
   receiving(s,enqueue,depthAt)
-  enqueue(depthAt(truckX,truckY),()=>{
+  if(inDistrictView(truckX,truckY,190)) enqueue(depthAt(truckX,truckY),()=>{
     shade(truckX-.94,truckY-1.6,1.7,3.65)
     const bounce=s.lift.load&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
     const cargo=departure<2.5?s.shipment||{id:s.product,n:s.delivered}:{id:s.product,n:s.job?s.delivered:0}
@@ -631,10 +642,10 @@ function drawYard(s,enqueue,sky,fire) {
     local(0,bounce,()=>freightTruck(truckX,truckY,290,year(s),load))
     hitBox('order',truckX,truckY,-1.3,210,177,'Lkw · '+(s.job?.name||'Versand'),load.n+' Stück verladen'+(load.n?' · '+products[load.id].name:''))
   })
-  if(departure>=5&&!evacuation(s)) enqueue(truckX+truckY+1.6,()=>{
+  if(departure>=5&&!evacuation(s)&&inDistrictView(truckX+1.15,truckY+.52,125)) enqueue(truckX+truckY+1.6,()=>{
     visualHost(s,s.job||s,'dispatch',truckX+1.15,truckY+.52,-1,'receive',1)
   })
-  enqueue(depthAt(lift.x,lift.y),()=>{
+  if(inDistrictView(lift.x,lift.y,210)) enqueue(depthAt(lift.x,lift.y),()=>{
     forklift(s,lift)
     const c=Math.cos(lift.angle),v=Math.sin(lift.angle)
     const width=dx*(2.56*Math.abs(c-v)+1.08*Math.abs(c+v))

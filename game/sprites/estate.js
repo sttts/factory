@@ -363,7 +363,7 @@ function drawEstate(s,enqueue,sky) {
   const building=s.estate?.level===n&&s.estate.buildUntil>s.time
   const key='estate-'+n+'-'+winter+'-'+building
   if(estateLayer!==key) {
-    layers.delete(estateLayer)
+    for(const id of layers.keys()) if(id.includes('estate-')) layers.delete(id)
     estateLayer=key
   }
   enqueue(depthAt(x,y),()=>{
@@ -372,7 +372,11 @@ function drawEstate(s,enqueue,sky) {
       if(building) {
         const f=assemblyProgress(s,s.estate)
         const {x,back,width,front,ridge}=plan
-        assemblePart({x,y:back,w:width,d:front-back,height:ridge},f,()=>estateBuilding(n,plan))
+
+        // Reuse the masonry for the translucent outline and the growing section below the cut.
+        assemblePart({x,y:back,w:width,d:front-back,height:ridge},f,()=>{
+          cached('estate-house-'+n,-302,-263,588,604,()=>estateBuilding(n,plan),1.6)
+        })
         siteBarrier(2.6,front+.5,1.3,t)
         craftsperson(t,x+.42,front+.18,0,1,false)
         craftsperson(t,x+width-.19,front+.18,0,-1,false,2)

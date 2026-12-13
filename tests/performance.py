@@ -36,8 +36,31 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         return mode===before&&saved===serialize(state)
     }""")
 
+    # Retry a 15.5 ms scene at 60 FPS on native desktops. Compact devices keep their 30 FPS cap.
+    assert js("""()=>{
+        const trial=nextTrial
+        let now=25000
+        const paint=(count,cost,interval)=>{
+            for(let i=0;i<count;i++) measurePaint(now+=interval||1000/displayModes[mode].fps,cost)
+        }
+        paint(100,25,34)
+        if(mode!==1) return false
+        sizeCanvas()
+        paint(550,15.5)
+        if(mode!==bestMode) return false
+        paint(100,25,34)
+        paint(405,15.5)
+        if(mode!==1) return false
+        paint(450,1)
+        nextTrial=trial
+        sampleStart=0
+        return mode===bestMode
+    }""")
+
     # Run the real frame loop. Only the displayed scene counts, not callbacks that skipped drawing.
     js("""()=>{
+        setHints('off')
+        panels.replaceChildren()
         window.paintedFrames=[]
         const draw=drawFactory
         drawFactory=s=>{
@@ -49,8 +72,16 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     }""")
     protocol = page.context.new_cdp_session(page)
     protocol.send('Emulation.setCPUThrottlingRate', {'rate': args.slowdown})
-    for scene in ('factory', 'district', 'crowd'):
+    for scene in ('factory', 'neighbours', 'district', 'crowd'):
         js("""scene=>{
+            if(scene==='neighbours') {
+                // At the intermediate zoom a cache eviction loop used to rebuild the whole floor every frame.
+                focusMap(0,204,.68,false)
+                render(state)
+                const ground=Map.prototype.get.call(layers,'ground')
+                render(state)
+                if(!ground||layers.get('ground')!==ground) throw Error('Factory floor cache churn')
+            }
             if(scene==='district') showDistrict()
             if(scene==='crowd') {
                 showSite(0)
@@ -67,11 +98,14 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         page.wait_for_timeout(6500)
         stats = js("""()=>{
             setSpeed(0)
-            const last=paintedFrames.at(-1),start=paintedFrames.find(f=>f[0]>=last[0]-2500)
-            const duration=(last[0]-start[0])/1000
+            const last=paintedFrames.at(-1)
+            const frames=paintedFrames.filter(f=>f[0]>=last[0]-2500)
+            const duration=(last[0]-frames[0][0])/1000
+            const intervals=frames.slice(1).map(([time],i)=>time-frames[i][0]).sort((a,b)=>a-b)
+            const p95=intervals[Math.ceil(intervals.length*.95)-1]
             return {target:displayModes[mode].fps,onShift:state.shiftSize,
-              fps:Math.round((paintedFrames.length-paintedFrames.indexOf(start)-1)/duration),
-              speed:Math.round(100*(last[1]-start[1])/duration)}
+              fps:Math.round(intervals.length/duration*10)/10,p95FrameMs:Math.round(p95*10)/10,
+              speed:Math.round(100*motionSeconds(last[1]-frames[0][1])/duration)}
         }""")
         print(args.device, scene, stats, flush=True)
         assert stats['fps'] > 0 and stats['speed'] > 0, stats

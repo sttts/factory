@@ -1,48 +1,56 @@
 'use strict'
 
-// Reuse the two public road axes. Joint lines, dropped kerbs and drains stay put while panning.
+// Cracks repeat every three tiles, drains every eight. Only the central strip has a crossing.
 function drawPavement(axis) {
-  const {fixed,from,to}=footways[axis]
+  const {fixed}=footways[axis]
   const {x0,y0,x1,y1}=camera.tiles
   if(fixed<(axis?x0:y0)||fixed>(axis?x1:y1)) return
-  const begin=Math.floor(axis?y0:x0),end=Math.ceil(axis?y1:x1)
+  const begin=24*Math.floor((axis?y0:x0)/24),end=axis?y1:x1
   floor(axis?fixed:0,axis?0:fixed,0,()=>{
     if(axis) ctx.transform(0,1,1,0,0,0)
-    const lo=axis?15:16,hi=axis?18.5:19
-    const slab=(a,b)=>{
-      if(b<=a) return
-      rect(a*unit,-20,(b-a)*unit,37,'#d7c6a9','#a58b73',1)
-      rect(a*unit,11,(b-a)*unit,8,'#faf1ce','#918b7f',1)
-      rect(a*unit,19,(b-a)*unit,2.1,'#656674',null)
-      for(let j=Math.floor(a);j<b;j++) {
-        const x=unit*j
-        if(j>=a) {
-          line([x,-20,x,19],'#998673',1.3)
-          line([x+1.5,-18,x+1.5,10],'#fff4d1',1.1)
-        }
-        if(j%3===0) line([x+17,-6,x+22,-8,x+25,-5],'#ac987b88',1)
-        if((j+3)%8===0) {
-          rect(x+10,9,25,11,'#67737a',ink,1,2)
-          for(let k=13;k<34;k+=4) line([x+k,11,x+k,18],ink,1.8)
-        }
-      }
-    }
-    slab(begin,Math.min(end,lo))
-    slab(Math.max(begin,hi),end)
-    if(end<from||begin>to) return
-
-    // Painted stripes have a worn edge. The bicycle lane remains visible between them.
-    const n=axis?8:7
-    for(let i=0;i<n;i++) {
-      const x=unit*(lo+(i+.5)*(hi-lo)/n)
-      rect(x-5,-16,10,33,'#fff6d8d9',null,0,1.1)
-      if(i%2) line([x-3,7,x-1,4,x+4,3],'#a79c8f99',1.4)
-    }
-    for(const j of [lo-.26,hi+.26]) {
-      rect(j*unit-7,-15,14,30,'#edb552','#bc823c',.85,1.6)
-      for(const a of [-3,2]) for(let b=-10;b<=10;b+=5) dot(j*unit+a,b,1.32,'#fff2bb','#af7627',.56)
+    for(let i=begin;i<end;i+=24) {
+      const [u,v]=axis?iso(fixed,i+12):iso(i+12,fixed)
+      if(!projectedInView(u,v,12*dx+24,12*dy+14)) continue
+      const key=i===0?'crossing-'+axis:'pavement'
+      local(i*unit,0,()=>cached(key,-2,-22,24*unit+4,46,()=>pavementStrip(axis,i===0),2))
     }
   })
+}
+
+function pavementStrip(axis,crossing) {
+  const lo=axis?15:16,hi=axis?18.5:19
+  const slab=(a,b)=>{
+    rect(a*unit,-20,(b-a)*unit,37,'#d7c6a9','#a58b73',1)
+    rect(a*unit,11,(b-a)*unit,8,'#faf1ce','#918b7f',1)
+    rect(a*unit,19,(b-a)*unit,2.1,'#656674',null)
+    for(let j=Math.floor(a);j<b;j++) {
+      const x=unit*j
+      if(j>=a) {
+        line([x,-20,x,19],'#998673',1.3)
+        line([x+1.5,-18,x+1.5,10],'#fff4d1',1.1)
+      }
+      if(j%3===0) line([x+17,-6,x+22,-8,x+25,-5],'#ac987b88',1)
+      if((j+3)%8===0) {
+        rect(x+10,9,25,11,'#67737a',ink,1,2)
+        for(let k=13;k<34;k+=4) line([x+k,11,x+k,18],ink,1.8)
+      }
+    }
+  }
+  if(!crossing) return slab(0,24)
+  slab(0,lo)
+  slab(hi,24)
+
+  // Painted stripes have a worn edge. The bicycle lane remains visible between them.
+  const n=axis?8:7
+  for(let i=0;i<n;i++) {
+    const x=unit*(lo+(i+.5)*(hi-lo)/n)
+    rect(x-5,-16,10,33,'#fff6d8d9',null,0,1.1)
+    if(i%2) line([x-3,7,x-1,4,x+4,3],'#a79c8f99',1.4)
+  }
+  for(const j of [lo-.26,hi+.26]) {
+    rect(j*unit-7,-15,14,30,'#edb552','#bc823c',.85,1.6)
+    for(const a of [-3,2]) for(let b=-10;b<=10;b+=5) dot(j*unit+a,b,1.32,'#fff2bb','#af7627',.56)
+  }
 }
 
 // A two-aspect box faces the approach. The red figure stands with arms out, the green one strides.

@@ -449,6 +449,11 @@ function chimney(x,y,z,t,period,active) {
   })
 }
 
+function fencePanel(side,grade) {
+  const edge=side===1?'south':'east'
+  cached('fence-'+edge+grade,-26,-42,52,86,()=>fence(0,0,side,grade))
+}
+
 function fence(x,y,side,grade) {
   const a=side===1?x:x+.5,b=side===1?y+.5:y+1
   face(a,b,.8,side,()=>{
@@ -545,8 +550,9 @@ function yardEdges(s,enqueue,target) {
   for(let i=-6;i<16;i++) {
     if (i>=1&&i<6||i>=-5&&i<=-3) continue
     const index=section++,grade=index<front?target:target-1
+    if(!inDistrictView(i,13.89,100,130,80)) continue
     enqueue(i+.5+14.39,()=>at(i,13.89,0,()=>{
-      cached('fence-south'+grade,-26,-42,52,86,()=>fence(0,0,1,grade))
+      fencePanel(1,grade)
       if(i%4===0||i===6||i===-6) pillar(0,.25,grade)
       if(grade===3&&i%3===0) glint(6,-16,t+i)
       if(i%3!==0) rose(.5,.73,grade)
@@ -558,8 +564,9 @@ function yardEdges(s,enqueue,target) {
   for(let j=-1;j<14;j++) {
     if(j>=9&&j<13||court&&j>=0&&j<3) continue
     const index=section++,grade=index<front?target:target-1
+    if(!inDistrictView(14.98,j,100,130,80)) continue
     enqueue(15.48+j+.5,()=>at(14.98,j,0,()=>{
-      cached('fence-east'+grade,-26,-42,52,86,()=>fence(0,0,-1,grade))
+      fencePanel(-1,grade)
       if((j+1)%3===0&&j!==5) pillar(.29,0,grade)
       if(grade===3&&j%3===0) glint(1,-16,t+j)
       if(j%2===0) rose(.42,.4,grade)
