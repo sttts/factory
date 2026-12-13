@@ -2,19 +2,97 @@
 
 // The town hall shares its sandstone, roof slates and window trim with local villas.
 const copper=['#a2dcbd','#3f9085','#23606a']
-const councilPlan={x:.25,back:.2,width:6,front:4,eaves:3.55,ridge:4.83}
+
+// The front steps stay in one place as the council acquires offices, a clock and two turrets.
+const councilPlans=hallGrades.map(({car},level)=>{
+  const width=[3.9,3.9,4.85,5.54,6.35,6.76][level]
+  const eaves=[2.19,2.19,3.22,3.55,3.55,3.9][level]
+  const back=[1.12,1.12,.62,.2,.2,.2][level],front=4
+  const ridge=eaves+(level<2?.98:1.28),clock=level>=3
+  const mast=clock?[3.25,2.63,8.27]:[3.25,(back+front)/2,ridge]
+  const lamps=car===undefined?[[1.73,7.05],[4.76,7.05]]:[[.1,4.9],[7.3,5.35]]
+  return {x:3.25-width/2,back,width,front,eaves,ridge,clock,mast,lamps,style:[1,1,2,4,4,5][level]}
+})
+const councilBay={x:4.56,y:5.95,w:4.18,d:2.04}
+
+// A boarded window, cracked plaster and weeds survive until contributions resume.
+function neglectedHall(plan) {
+  face(plan.x,4.01,plan.eaves,1,()=>{
+    poly([0,5,21,6,9,24,16,29,6,54,0,57],'#c28e5a',null)
+    line([7,3,14,9,9,22,17,28,12,39,20,47],'#6f523c',1.8)
+    line([17,28,23,26,29,33],'#6f523c',1.4)
+    for(const angle of [-.29,.21]) local(31,43,()=>{
+      ctx.rotate(angle)
+      rect(-26,-6,52,12,'#946340',ink,1.3,1)
+      line([-24,-3,25,-3],'#dfae6c',1.6)
+      line([-19,2,17,1],'#724123',1.2)
+      for(const x of [-21,21]) dot(x,0,1.6,steel[0],ink,.85)
+    })
+    for(let i=0;i<24;i++) {
+      const x=181-i*.67+7*Math.sin(i*1.6),y=95-i*2.7
+      oval(x,y,5,3.8,i%2?'#7a8d39':'#476a35','#415434',.9)
+      line([x-3,y+1,x+1,y-1],'#bdc974',1)
+    }
+  })
+  for(const [x,y] of [[.45,7],[1.45,4.24],[4.3,7.6],[6.26,5.45]]) at(x,y,.04,()=>{
+    oval(0,0,12,5,'#67574163',null)
+    for(let i=-2;i<=2;i++) line([0,0,i*3,-9+i*i],i%2?'#6c8130':'#b8a333',2.2)
+  })
+}
+
+// Enamelled banners on the council wing carry the same colours as the roof pennant.
+function councilBanners(plan) {
+  for(const u of [2.03,4.47]) face(u,4.05,plan.eaves-.13,1,()=>{
+    line([-12,0,12,0],ink,4)
+    line([-12,0,12,0],gold[1],1.7)
+    poly([-9,1,9,1,9,67,0,77,-9,67],gradient(-9,0,9,0,'#8d2527','#e54133','#aa2e25'),ink,1.1)
+    poly([-8,16,8,16,8,23,-8,23],'#fff4cd',null)
+    dot(0,19.5,5.6,gold[1],ink,1)
+    line([-8,63,0,71,8,63],gold[0],2.2)
+  })
+}
+
 function clockFaces(draw) {
   for(const side of [1,-1]) face(side===1?2.42:4.08,3.46,5.57,side,()=>local(40,0,draw))
 }
-function townSquare(winter) {
+
+function townSquare(winter,level) {
   tile(-1.25,-.65,0,9,8.75,winter?'#c4debf':'#8aba62','#52753b',2)
   for(let i=0;i<9;i++) for(let j=0;j<4;j++) {
     tile(i-1.25,4+j,.01,1,1,(i+j)%2?'#e1ccac':'#f2dfc0','#a88f72',.85)
   }
   for(const v of [.38,2.1,3.8]) estateTree(-.7,v,76+v*5,winter)
-  estateBuilding(4,councilPlan)
-  for(const v of [.38,2.1,3.8]) estateTree(7.15,v,76+v*5,winter)
+  const plan=councilPlans[level]
+  estateBuilding(plan.style,plan)
+  if(level===0) neglectedHall(plan)
+  if(level>=4) councilBanners(plan)
+  for(const v of [.38,2.1,3.8]) estateTree(7.21,v,76+v*5,winter)
 
+  // A reserved bay opens directly onto the street. The pedestrian route stays behind it.
+  if(plan.clock) {
+    const {x,y,w,d}=councilBay
+    tile(-1.22,y,.02,x+1.22,d,'#b8ab94','#f4e3bf',1.8)
+    tile(x,y,.02,w,d,'#a69b85','#fff9d8',3)
+    tile(x+w-.22,y+.09,.03,.1,d-.18,gold[1],null)
+    councilClock(level)
+  } else if(level) {
+    for(const u of [.25,5.2]) councilBed(u)
+  }
+  at(...plan.mast,councilMast)
+}
+
+function councilBed(u) {
+  block(u,6.65,0,1.25,.84,.18,estateStone)
+  at(0,0,.18,()=>estateRoses(u+.08,6.72,1.08,.67,162))
+}
+
+function councilMast() {
+  line([0,2,0,-52],ink,3)
+  dot(0,0,6,gold[1])
+  dot(0,-53,3.4,gold[1])
+}
+
+function councilClock(level) {
   // The clock tower rises through the ridge. Sloping copper panels meet at the finial.
   block(2.42,1.8,4,1.66,1.66,2.38,estateStone)
   for(const z of [4.85,6.23]) block(2.32,1.7,z,1.86,1.86,.14,estateStone)
@@ -37,38 +115,28 @@ function townSquare(winter) {
       if(i%3===0) dot(x*29.5,y*29.5,2.3,gold[1],ink,.85)
     }
   })
-  const apex=iso(3.25,2.63,8.27)
+  const crown=level===5?gold:copper
+  const apex=iso(...councilPlans[level].mast)
   for(const side of [1,-1]) {
     const other=side===1?iso(2.21,3.67,6.38):iso(4.29,1.59,6.38)
     const corner=iso(4.29,3.67,6.38)
-    poly([...apex,...other,...corner],copper[side===1?1:2],ink,2)
+    poly([...apex,...other,...corner],crown[side===1?1:2],ink,2)
     for(let j=1;j<=4;j++) {
       const mix=(v,k)=>v*(1-j/5)+corner[k]*j/5
-      line([...apex,...other.map(mix)],copper[0],1.2)
+      line([...apex,...other.map(mix)],crown[0],1.2)
     }
   }
   for(const [x,y] of [[2.21,3.67],[4.29,3.67],[4.29,1.59]]) at(x,y,6.38,()=>{
     poly([-5,0,0,-21,5,0,0,3],copper[2],ink,1.4)
     dot(0,-17,3.3,gold[1],ink,1.2)
   })
-  at(3.25,2.63,8.27,()=>{
-    line([0,2,0,-52],ink,3)
-    dot(0,0,6,gold[1])
-    dot(0,-53,3.4,gold[1])
-  })
-
-  // Flower beds leave the public footpath and the front stairs clear.
-  for(const u of [.25,5.2]) {
-    block(u,6.65,0,1.25,.84,.18,estateStone)
-    estateRoses(u+.08,6.72,1.08,.67,162)
-  }
 }
 
-function townLights() {
-  for(const u of [1.73,4.76]) {
-    block(u-.15,6.9,0,.32,.32,.35,estateStone)
-    block(u-.055,7,.35,.12,.12,1.53,darkSteel)
-    at(u,7.05,1.88,()=>{
+function townLights(lamps) {
+  for(const [u,v] of lamps) {
+    block(u-.15,v-.15,0,.32,.32,.35,estateStone)
+    block(u-.055,v-.05,.35,.12,.12,1.53,darkSteel)
+    at(u,v,1.88,()=>{
       poly([-9,-20,9,-20,6,0,-6,0],'#fff4af',ink,1.8)
       line([0,-20,0,0],ink,1.3)
       poly([-12,-20,0,-29,12,-20],copper[2],ink,2)
@@ -81,7 +149,7 @@ function townLights() {
 function greetTown(t,standing,successor) {
   const coat=successor?'#245947':'#294769',skin='#ffbe85',hair=successor?'#a55637':'#fff2d6'
   const wave=standing<0?0:Math.max(0,Math.sin(t*.92))*(standing>0?1:.6)
-  at(3.3,4.96,0,()=>{
+  at(3.3,4.7,0,()=>{
     oval(4,0,19,6,'#22314242',null)
     for(const side of [-1,1]) {
       limb([side*5,-26,side*6,-4],coat,8)
@@ -125,37 +193,49 @@ function drawTown(s,enqueue,sky) {
   const [x,y]=townDesk
   if(!inDistrictView(x,y,476)) return
   const t=motionTime(s),winter=sky.season===0
+  const status=townStatus(s),{level,grade,car}=status
+  const plan=councilPlans[level],{lamps}=plan
   enqueue(depthAt(x,y),()=>at(x-3.25,y-4,0,()=>{
-    cached('town-'+winter,-412,-333,813,739,()=>townSquare(winter),1.25)
-    clockFaces(()=>{
+    cached('town-'+winter+'-'+level,-412,-333,813,739,()=>townSquare(winter,level),1.25)
+    if(plan.clock) clockFaces(()=>{
       for(const [length,period] of [[15,60],[22,5]]) {
         const a=t*Math.PI*2/period
         line([0,0,length*Math.sin(a),-length*Math.cos(a)],ink,3)
       }
       dot(0,0,3.3,gold[1])
     })
-    at(3.25,2.63,8.27,()=>{
+    if(level) at(...plan.mast,()=>{
       const a=3*Math.sin(t*4),b=4*Math.sin(t*4-1.9)
       poly([0,-49,23,-49+a,48,-49+b,42,-36+b,48,-23+b,23,-23+a,0,-23],'#be392d',ink,1.7)
       poly([0,-40,23,-40+a,45,-40+b,42,-34+b,23,-34+a,0,-34],'#ffebc4',null)
       dot(13,-36+a*.6,6,gold[1],ink,1.1)
     })
-    face(2.07,4.62,2.86,1,()=>{
+    face(2.07,level<2?4.03:4.64,level<2?2.06:level===2?2.29:2.86,1,()=>{
+      if(level<2) {
+        ctx.translate(16,0)
+        ctx.scale(.72,.84)
+      }
+      if(!level) ctx.rotate(.1)
       rect(0,0,114,27,'#1c5a62',gold[1],2,3)
       ctx.fillStyle='#ffefb0'
       ctx.font='bold 18px Trebuchet MS,sans-serif'
       ctx.textAlign='center'
       ctx.fillText(tr('Rathaus'),57,20,104)
     })
-    at(...estateChimney(councilPlan),()=>engineSmoke(t,23,59,winter?.72:.3))
-    greetTown(t,mayorMood(s).standing,s.mayor?.successor)
-    const visitor=streetResident(0,9),u=2.4+3.1*Math.sin(t*.44)
-    at(u,5.88,0,()=>pedestrian(visitor,t,u*5.4,Math.cos(t*.44)>0?1:-1,false,false))
-    cached('council-lights',-260,67,190,255,townLights)
-    if(sky.night) for(const u of [1.73,4.76]) warmLight(u,7.05,2.1,58,sky.night)
-    hitBox('mayor',x,y,-2.05,472,535,'Rathaus · '+mayorName(s),'Sympathie · '+(s.mayor?.favor??50)+' / 100')
-    streetTarget(visitor,x-3.25+u,y+1.88,0,36,77)
+    if(level) at(...estateChimney(plan),()=>engineSmoke(t,23,59,winter?.72:.3))
+    greetTown(t,mayorMood(s,status).standing,s.mayor?.successor)
+    const visitor=streetResident(0,9),u=2.4+3.1*Math.sin(t*.44),v=car?5.53:5.88
+    at(u,v,0,()=>pedestrian(visitor,t,u*5.4,Math.cos(t*.44)>0?1:-1,false,false))
+    townLights(lamps)
+    if(sky.night) for(const [u,v] of lamps) warmLight(u,v,2.1,58,sky.night)
+    hitBox('mayor',x,y,-2.05,(plan.width+5)*unit,plan.clock?535:level===2?413:341,
+      'Rathaus · '+mayorName(s),grade.name+' · Sympathie · '+(s.mayor?.favor??50)+' / 100')
+    streetTarget(visitor,x-3.25+u,y-4+v,0,36,77)
   }))
+  if(car) {
+    const bay=councilBay
+    parkedDirector(s,car,sky,enqueue,x-3.25+bay.x+bay.w/2,y-4+bay.y+bay.d/2,1,0,'mayor',mayorName(s))
+  }
 }
 
 // A timber kennel, tiled infirmary and enclosed exercise yard behind the town hall.

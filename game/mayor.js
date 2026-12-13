@@ -21,11 +21,60 @@ function changeFavor(s,amount) {
   mayor.favor=Math.max(0,Math.min(100,mayor.favor+amount))
 }
 
+// Public contributions support the square for a year before upkeep starts eating into the balance.
+const hallGrace=12,hallUpkeep=5,hallLimit=240
+const hallGrades=[
+  {at:0,name:'Sanierungsfall',mood:-5},
+  {at:1,name:'Amtsstube',mood:0},
+  {at:25,name:'Bürgerhaus',mood:0},
+  {at:60,name:'Uhrturm',mood:2,car:0},
+  {at:120,name:'Ratsflügel',mood:4,car:2},
+  {at:200,name:'Stadtpalais',mood:6,car:4}
+]
+function hallBalance(hall,month) {
+  return Math.max(0,hall.value-hallUpkeep*Math.max(0,month-hall.paid-hallGrace))
+}
+
+function creditHall(hall,paid,amount) {
+  const prior=hall?hallBalance(hall,paid):0
+  return {paid,value:Math.min(hallLimit,prior+amount)}
+}
+
+// Older registers only retained the last receipt per cause. Credit just those known payments.
+function hallLedger(m) {
+  if(m?.hall||!m?.giving) return m?.hall
+  let hall
+  for(const [kind,paid] of Object.entries(m.giving).sort((a,b)=>a[1]-b[1])) {
+    const amount=m.appeal?.kind===kind&&m.appeal.answer>0?m.appeal.answer:(civicActions[kind]||townCauses[kind]).cost
+    hall=creditHall(hall,paid,amount)
+  }
+  return hall
+}
+function townStatus(s) {
+  const hall=hallLedger(s.mayor)
+  const balance=hall?hallBalance(hall,s.month):0
+  const level=hall?hallGrades.findLastIndex(g=>g.at<=balance):1
+  const grade=hallGrades[level]
+  return {balance,level,grade,car:directorCars[grade.car],upkeep:hall&&hall.paid+hallGrace+1}
+}
+
+// Only the goodwill above neutral can fade. Public standing and probation have their own rules.
+function hallMonth(s) {
+  const m=s.mayor,hall=hallLedger(m)
+  if(!hall) return
+
+  // Keep the paid shortfall from an old save even after its archived appeal expires.
+  m.hall??=hall
+  if(m.favor<=50) return
+  const before=hallBalance(hall,s.month-1),now=hallBalance(hall,s.month)
+  if(Math.ceil(before/10)>Math.ceil(now/10)) changeFavor(s,-1)
+}
+
 // Seasonal swings do not consume the random stream used for production and incidents.
-function mayorMood(s) {
+function mayorMood(s,status=townStatus(s)) {
   const favor=s.mayor?.favor??50
   const swing=Math.round(8*Math.sin(s.month*1.7)+4*Math.sin(s.month*.39))
-  const mood=Math.max(0,Math.min(100,favor+swing-(s.strike?10:0)-(s.incident?6:0)))
+  const mood=Math.max(0,Math.min(100,favor+status.grade.mood+swing-(s.strike?10:0)-(s.incident?6:0)))
   const standing=mood>=70?1:mood<30?-1:0
   return {mood,standing,deadline:2+standing,build:2-standing}
 }
@@ -64,7 +113,7 @@ function meetMayor(s,action) {
   const offer=civicActions[action]
   mayor.met=s.month
   mayor.action=action
-  if(offer.donation) publicDonation(s,action)
+  if(offer.donation) publicDonation(s,action,offer.cost)
   delete mayor.fine
   const place=action==='shelter'?'Tierheim':'Rathaus'
   const level=mayor.shelterLevel||0
@@ -157,7 +206,7 @@ function answerAppeal(s,opened,choice) {
     book(s,-amount,'Rathaus · '+cause.title,'capital',townDesk)
     changeFavor(s,appealFavor)
     if(a.kind!=='election') changeReputation(s,appealReputation)
-    publicDonation(s,a.kind)
+    publicDonation(s,a.kind,amount)
     m.refusals=0
     a.answer=amount
   }
@@ -180,8 +229,9 @@ function donationUntil(s) {
   return until
 }
 
-function publicDonation(s,kind) {
+function publicDonation(s,kind,amount) {
   const active=donationUntil(s)>s.month
+  s.mayor.hall=creditHall(hallLedger(s.mayor),s.month,amount)
   rememberContribution(s,kind)
   if(active||kind==='election') return
 
@@ -235,6 +285,7 @@ function civicFault(s,penalty) {
   s.mayor.fault=s.month
 }
 function mayorMonth(s) {
+  hallMonth(s)
   appealMonth(s)
   const mayor=s.mayor
   if(!mayor?.remaining||mayor.met===s.month||mayor.fault===s.month) return
@@ -277,6 +328,8 @@ function validateMayor(s,fail) {
   for(const key of ['pondUntil','schoolUntil','roadUntil']) {
     if(m[key]!==undefined&&(!Number.isSafeInteger(m[key])||m[key]<0||m[key]>s.month+12)) fail()
   }
+  if(m.hall!==undefined&&(!Number.isSafeInteger(m.hall?.value)||m.hall.value<1||m.hall.value>hallLimit||
+     !date(m.hall.paid)||m.hall.paid<0)) fail()
   if(m.giving!==undefined) {
     if(!m.giving||typeof m.giving!=='object'||Array.isArray(m.giving)) fail()
     for(const [kind,month] of Object.entries(m.giving)) {

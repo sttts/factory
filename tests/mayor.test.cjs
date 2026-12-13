@@ -309,3 +309,104 @@ test('town appeals reject forged amounts, unknown causes, invalid dates and dupl
     })
   `),true)
 })
+
+test('only paid donations develop the hall, with an era-appropriate car that belongs to the town',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=10000
+    const stages=[]
+    const record=()=>{
+      const {balance,level,car}=townStatus(s)
+      stages.push([balance,level,directorCars.indexOf(car)])
+    }
+    record()
+    for(const action of ['gift','donate','shelter','donate','donate','donate','donate','donate']) {
+      if(!meetMayor(s,action)||meetMayor(s,action)) throw Error('audience')
+      s=deserialize(serialize(s))
+      record()
+      s.month+=3
+      s.time=s.month*MONTH
+    }
+    if(s.money!==10000-12-25-6*40) throw Error('duplicate debit')
+    const before=townStatus(s).balance
+    s.seed=1000
+    if(!meetMayor(s,'bribe')||townStatus(s).balance!==before) throw Error('private payment')
+    const early=directorBadge(directorCars[0],directorEra(s))
+    s.month=compactDebuts[0]
+    if(early.name===directorBadge(directorCars[0],directorEra(s)).name) throw Error('model year')
+    stages
+  `)
+  assert.deepEqual(Array.from(results,r=>Array.from(r)),[
+    [0,1,-1],[0,1,-1],[40,2,-1],[65,3,0],[105,3,0],[145,4,2],[185,4,2],[225,5,4],[240,5,4]
+  ])
+})
+
+test('the grace year, gradual decline, repairs and neutral floor survive reload without charging upkeep',()=>{
+  const result=model(`
+    let s=startShift()
+    s.money=2000
+    meetMayor(s,'donate')
+    s.month=3
+    meetMayor(s,'shelter')
+    const cash=s.money,rep=s.network.reputation,seed=s.seed
+    const levels=[]
+    for(let i=4;i<=28;i++) {
+      s.month=i
+      s.time=i*MONTH
+      hallMonth(s)
+      if(i===17) s=deserialize(serialize(s))
+      const {level,balance}=townStatus(s)
+      if([15,16,17,24,28].includes(i)) levels.push([level,balance,s.mayor.favor])
+    }
+    if(s.money!==cash||s.network.reputation!==rep||s.seed!==seed||townStatus(s).car) throw Error('upkeep')
+    const mood=mayorMood(s).mood
+    if(!meetMayor(s,'donate')||townStatus(s).balance!==40||mayorMood(s).mood<=mood) throw Error('repair')
+    s.mayor.favor=51
+    for(let i=29;i<=60;i++) {s.month=i;hallMonth(s)}
+    if(s.mayor.favor!==50||townStatus(s).level!==0) throw Error('neutral floor')
+    levels
+  `)
+  assert.deepEqual(Array.from(result,r=>Array.from(r)),[[3,65,60],[3,60,59],[2,55,59],[1,20,55],[0,0,53]])
+})
+
+test('covering an appeal credits the actual gap exactly once, including legacy receipts and a change of mayor',()=>{
+  const result=model(`
+    let s=startShift()
+    s.money=2000
+    meetMayor(s,'shelter')
+    s.month=8
+    s.time=s.month*MONTH
+    mayorMonth(s)
+    const gap=appealBalance(s.mayor.appeal).gap
+    if(gap<=townCauses.pond.cost||!answerAppeal(s,8,'cover')||answerAppeal(s,8,'give')) throw Error('appeal')
+    const expected=25+gap
+    if(townStatus(s).balance!==expected) throw Error('shortfall')
+    delete s.mayor.hall
+    s=deserialize(serialize(s))
+    if(townStatus(s).balance!==expected) throw Error('old register')
+    for(let i=9;i<=13;i++) {s.month=i;mayorMonth(s)}
+    s=deserialize(serialize(s))
+    if(s.mayor.appeal||townStatus(s).balance!==expected) throw Error('expired receipt')
+    s.month=14
+    openAppeal(s,'election')
+    for(const reply of s.mayor.appeal.replies) reply.paid=false
+    answerAppeal(s,14,'decline')
+    s.month=16
+    mayorMonth(s)
+    ;[s.mayor.successor,s.mayor.favor,townStatus(s).balance===expected,townStatus(startShift()).level]
+  `)
+  assert.deepEqual([...result],[true,50,true,1])
+})
+
+test('forged balances and future donations are rejected',()=>{
+  assert.equal(model(`
+    const s=startShift()
+    meetMayor(s,'donate')
+    ;[null,{value:0},{value:241},{value:12.5},{paid:1},{paid:-1},{paid:'0'}].every(patch=>{
+      const copy=structuredClone(s)
+      copy.mayor.hall=patch&&{...copy.mayor.hall,...patch}
+      try {deserialize(serialize(copy))} catch(e) {return e.message==='Dateiformat'}
+      return false
+    })
+  `),true)
+})

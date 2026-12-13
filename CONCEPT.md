@@ -575,6 +575,10 @@ The date of the inspection or the start of construction sets the terms. A later 
 
 **Every three months** the boss can offer a token of appreciation. Chocolates for 12 M earn seven goodwill points. A donation of 40 M to the fire brigade earns five goodwill points and three reputation points. The paper reports that for the first time the new hose reaches all the way to the fire.
 
+**The town square** changes with your donations. The fire brigade, the shelter and civic appeals count the amount you actually paid, including any shortfall you covered. Chocolates and private envelopes don't count. The council office gains a second floor at 25 M, a clock tower at 60 M, a council wing at 120 M and palace turrets at 200 M. The last three stages include a compact car, a saloon and a luxury limousine respectively. The car follows the model year and stays with the office after an election.
+
+The town can retain up to 240 M of support. After twelve months without a new donation, the balance falls by 5 M per month without another charge to the firm. As it falls, the car and building step back through their earlier stages and some goodwill above neutral fades. If the balance runs out, the shutters go up and the mayor's mood drops. A fresh donation starts repairs and resets the twelve months.
+
 **The envelope** costs 50 M and earns 28 goodwill points if it works. The risk of discovery starts at 35%. Each known case of bribery raises the risk by ten percentage points up to 90% and adds 100 M to the initial fine of 300 M. Past business visits count too.
 
 **After the [scandal](art/03-spiel/rathausskandal.png)** Bruno’s goodwill drops to zero. You keep one tenth of your reputation, rounded down. The paper runs an extra edition. For a public company, the board deducts 20 confidence points at its next quarterly review. To get through probation you need twelve monthly closes without new or outstanding violations. Each such month earns two goodwill points and one reputation point. Only donations are still allowed. They don’t shorten probation.

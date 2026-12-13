@@ -4,7 +4,7 @@
 .mayor .row { margin:3px 0 }
 .mayor .civic-ratings .meter:nth-child(2) i { background:linear-gradient(#80d6cf,#118b80) }
 .town-docket,.probation { margin:10px 0; padding:6px 9px; border:1px solid #bca278; background:#fff9e6; box-shadow:1px 2px #987f5940 }
-.town-docket .row:first-child { border-bottom:3px double #bca278; padding-bottom:4px; color:#155f59 }
+.town-docket > .row:first-child { border-bottom:3px double #bca278; padding-bottom:4px; color:#155f59 }
 .probation { color:#85311f; background:#ffe5bd }
 .probation .meter { margin:5px 0 }
 .mayor .visit-risk { margin:7px 0 4px }
@@ -17,10 +17,18 @@
   .window.mayor .speech p { font-size:14px }
 }
 
+.hall-car { display:flex; align-items:center; gap:6px; font-size:14px }
+.hall-car img { width:21%; height:auto }
+.hall-car > div { flex:1; min-width:0 }
+.hall-fund .row { flex-wrap:wrap; gap:3px 7px }
+.hall-fund .meter { margin:5px 0 }
+.hall-fund.wearing .meter i { background:linear-gradient(#ffad7c,#ba4328) }
+.hall-fund p { margin:3px 0 8px; font-size:14px }
+
 .appeal .row { flex-wrap:wrap; gap:3px 8px }
 .appeal .meter { margin:6px 0 }
 .appeal .group { margin:6px 0; display:grid; grid-template-columns:1.35fr 1fr }
 .appeal .group button:nth-child(3) { grid-column:1 / -1 }
-.appeal summary { cursor:pointer; padding:5px 0; font-weight:bold; color:#215559 }
+.appeal summary,.hall-fund summary { cursor:pointer; padding:5px 0; font-weight:bold; color:#215559 }
 .appeal details { border-top:1px dashed #bca278; margin-top:7px }
 .appeal p { margin:5px 0 }

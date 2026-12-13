@@ -45,12 +45,11 @@ function mayorQuote(s,m,standing) {
 
 // The list records who received the letter at the time, including directors who later sold their firm.
 function appealPanel(s,m) {
-  const pond=button('Teich zeigen','pondFocus')
   const a=m.appeal
   const effects=(m.schoolUntil>s.month?row(townCauses.school.title,'Bis '+dateAt(m.schoolUntil)):'')+
     (m.roadUntil>s.month?row(townCauses.road.title,'Bis '+dateAt(m.roadUntil)):'')+
     (m.pondUntil>s.month?row('Teich gesperrt','Bis '+dateAt(m.pondUntil)):'')
-  if(!a) return effects+group(pond)
+  if(!a) return effects
   const cause=townCauses[a.kind],due=a.opened+appealDuration
   const {raised,target,gap}=appealBalance(a)
   const replies=a.replies.map(r=>row(siteAt(s,r.id).owner,r.paid?mark(cause.cost):'Abgesagt')).join('')
@@ -67,7 +66,25 @@ function appealPanel(s,m) {
     meter(100*raised/target)+deadline+row('Persönlich an',director)+choice+
     '<details data-fold="appeal"><summary>Antworten der Firmenchefs · '+(a.replies.length+1)+'</summary>'+
     row(director,own)+replies+'</details>'+
-    (result?paragraph(gap?cause.failure:cause.success):'<small>Bei Erfolg · '+cause.success+'</small>')+'</div>'+effects+group(pond)
+    (result?paragraph(gap?cause.failure:cause.success):'<small>Bei Erfolg · '+cause.success+'</small>')+'</div>'+effects
+}
+
+// Show the next milestone and the date when support starts to fade.
+function hallPanel(s,{level,grade,car,balance,upkeep}) {
+  const next=hallGrades[Math.max(2,level+1)],era=directorEra(s)
+  const cars=hallGrades.filter(g=>g.car!==undefined)
+  const label=car?directorBadge(car,era).name:'Ab '+mark(cars[0].at)
+  const warning=upkeep&&balance&&s.month>=upkeep?' wearing':''
+  const rate=mark(hallUpkeep)+' im Monat'
+  const drain=!balance?'':row(s.month<upkeep?'Rückgang ab '+dateAt(upkeep):'Ohne neue Spende','−'+rate)
+  return '<div class="town-docket hall-fund'+warning+'">'+
+    row('Rathaus · '+grade.name,mark(balance)+' / '+mark(hallLimit))+meter(100*balance/hallLimit)+
+    '<div class="hall-car">'+(car?carPortrait(car,era):'')+
+      '<div>'+row('Bürgermeisterwagen',label)+(next?row('Ab '+mark(next.at),next.name):'')+drain+'</div></div>'+
+    '<details data-fold="hall"><summary>Wie wächst das Rathaus?</summary>'+
+    paragraph('Spenden für Feuerwehr, Tierheim und Sammelaktionen zählen. Nach einem Jahr ohne Spende sinkt der Stand monatlich um 5 M. Auch die Sympathie lässt bis zum neutralen Wert nach.')+
+    cars.map(g=>row('Ab '+mark(g.at),directorBadge(directorCars[g.car],era).name)).join('')+
+    (grade.mood?row('Laune',(grade.mood>0?'+':'')+grade.mood):'')+'</details></div>'
 }
 
 function localDemandRow(s) {
@@ -75,7 +92,8 @@ function localDemandRow(s) {
   return until>s.month?row('Nachfrage durch Spenden','+'+donationPercent+' % · Bis '+dateAt(until-1)):''
 }
 function mayorPanel(s) {
-  const m=s.mayor||newMayor(),{standing,mood,deadline,build}=mayorMood(s)
+  const status=townStatus(s),m=s.mayor||newMayor()
+  const {standing,mood,deadline,build}=mayorMood(s,status)
   const {risk,fine}=mayorTerms(s)
   const next=nextAudience(m),level=m.shelterLevel||0
   const label=['Verstimmt','Sachlich','Bestens gelaunt'][standing+1]
@@ -85,20 +103,19 @@ function mayorPanel(s) {
       (a.reputation?'<small>Firmenruf · +'+a.reputation+'</small>':'')+
       (a.donation?'<small>Nachfrage · +'+donationPercent+' %</small>':''),'civic:'+key,!canMeetMayor(s,key))
   }
-  const hearing=next>s.month?row('Nächste Sprechstunde',dateAt(next)):
-    '<div class="visit-contacts">'+offer('gift')+offer('donate')+'</div>'+
+  const donations=next>s.month?row('Nächste Sprechstunde',dateAt(next)):
+    '<div class="visit-contacts">'+offer('donate')+offer('shelter')+'</div>'+
+    (s.money<civicActions.shelter.cost?'<small>Geld fehlt</small>':'')
+  const privateOffers=next>s.month?'':group(offer('gift'))+
     (m.remaining?'':'<div class="visit-risk">'+offer('bribe')+'<div>'+row('Entdeckungsrisiko',risk+' %')+row('Geldstrafe',mark(fine))+'</div></div>'+
       '<small>Bei Entdeckung leiden Firmenruf und Sympathie. Der Aufsichtsrat erfährt davon.</small>')
   return speech(mayorPortrait(standing,m.successor),mayorName(s),mayorQuote(s,m,standing))+
+    appealPanel(s,m)+hallPanel(s,status)+donations+localDemandRow(s)+
     '<div class="town-docket">'+row('Tierheim',level+' / '+shelterProjects.length)+
     (level?row('Ausbau',shelterProjects[level-1]):'')+
     (shelterProjects[level]?row('Nächste Spende',shelterProjects[level]):'<small>Voll ausgebaut.</small>')+
-    (next>s.month?'':'<div><small>Futter für drei Monate</small></div>')+
-    '<div class="visit-contacts">'+button('Tierheim zeigen','shelterFocus')+
-    (next>s.month?'':offer('shelter'))+'</div>'+
-    (shelterStocked(s)?row('Futter reicht bis',dateAt(next-1)):'')+
-    (next<=s.month&&s.money<civicActions.shelter.cost?'<small>Geld fehlt</small>':'')+'</div>'+
-    localDemandRow(s)+appealPanel(s,m)+
+    (shelterStocked(s)?row('Futter reicht bis',dateAt(next-1)):'<div><small>Futter für drei Monate</small></div>')+'</div>'+
+    group(button('Rathaus zeigen','townFocus'),button('Tierheim zeigen','shelterFocus'),button('Teich zeigen','pondFocus'))+
     (m.action==='caught'&&m.met===s.month?'<div class="probation">'+row('Bestechung aufgeflogen',mark(-m.fine))+'</div>':'')+
     '<div class="civic-ratings">'+row('Sympathie',m.favor+' / 100')+meter(m.favor)+
     row('Firmenruf',s.network.reputation+' / 100')+meter(s.network.reputation)+'</div>'+
@@ -107,7 +124,7 @@ function mayorPanel(s) {
     '<small>'+localOffices.filter(k=>k!=='Wasserbehörde'||year(s)>=1970).join(' · ')+'</small></div>'+
     (m.remaining?'<div class="probation">'+row('Bewährung',recoveryMonths-m.remaining+' / '+recoveryMonths)+
       meter(100*(1-m.remaining/recoveryMonths))+'<small>Monate ohne offene Mängel zählen. Liefere pünktlich. Bis dahin sind nur Spenden möglich.</small></div>':'')+
-    hearing+rivalReports(s)+group(link('Prüfbericht','audit'),link('Bauland','district'),button('Rathaus zeigen','townFocus'))
+    privateOffers+rivalReports(s)+group(link('Prüfbericht','audit'),link('Bauland','district'))
 }
 function showTown() {
   following=null
