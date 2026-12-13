@@ -148,6 +148,7 @@ function bidForPlant(s,id,amount) {
 function answerOffer(s,p) {
   const {amount,limit}=p.offer,site=siteFor(p)
   p.offer=null
+  rememberBid(s,p,amount,limit)
   if(amount<limit) {
     p.counter=limit
     announce(s,site.owner+' bietet dir '+site.name+' für '+mark(limit)+' an.','info','region')
@@ -636,6 +637,7 @@ function customerResult(s,j,late) {
   const client=n.clients[j.name]??={orders:0,late:0}
   client.orders++
   if(late) client.late++
+  rememberShipment(s,j,late)
   recordInvoice(s,client,j,late)
   if(!j.complaint) {
     changeReputation(s,late?-7:2)

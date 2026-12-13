@@ -15,7 +15,7 @@ function rescuePanel(s,p) {
   const r=p.rival,d=r?.deal
   if(!d||p.offer||d.declined) return ''
   const help=d.kind==='help'
-  const refusal=help?s.visits?.refusals?.[p.id]:undefined
+  const refusal=help?visitRecord(s,p,'refusals'):undefined
   const remembered=refusal!==undefined
   const choice=(label,key,cost,disabled=false)=>button(label+' · '+mark(cost),'aid:'+key,disabled||cost>s.money)
   const {need,stake,invest,control,buy}=rivalTerms(s,p)

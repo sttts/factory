@@ -12,7 +12,7 @@ function tourHost(p) {return p.founder?p.parent:p.id}
 function worksAccessUntil(s,p) {
   const r=p.rival
   if(!p.open||!r) return 0
-  const tour=s.visits?.bans[tourHost(p)]>s.month?0:r.tourUntil
+  const tour=r.tourUntil>s.month&&!(visitRecord(s,plantAt(s,tourHost(p)),'bans')>s.month)?r.tourUntil:0
   return Math.max(tour||0,r.source?.until||0)
 }
 function canSeeWorks(s,p) {
@@ -21,12 +21,13 @@ function canSeeWorks(s,p) {
 
 // Money can secure a meeting. Only a friend may ask for a personal tour of a specific plant.
 function offersTour(s,p,host) {
-  return !!p&&p.open&&!canSeeWorks(s,p)&&tourHost(p)===host&&!(s.visits?.bans[host]>s.month)&&
-    plantAt(s,host).rival?.trust>=tourTrust
+  const director=plantAt(s,host)
+  return !!p&&p.open&&!canSeeWorks(s,p)&&tourHost(p)===host&&director?.rival?.trust>=tourTrust&&
+    !(visitRecord(s,director,'bans')>s.month)
 }
 function canRequestTour(s,p) {
   const v=s.visit
-  return !s.lost&&v?.stage==='meeting'&&v.kind==='boss'&&!v.result&&!v.bribe&&!v.counter&&offersTour(s,p,v.id)
+  return !s.lost&&v?.stage==='meeting'&&v.kind==='boss'&&sameHost(s,v)&&!v.result&&!v.bribe&&!v.counter&&offersTour(s,p,v.id)
 }
 function requestTour(s,id) {
   const p=plantAt(s,id)
@@ -39,9 +40,10 @@ function requestTour(s,id) {
 function visitAccess(s,p) {
   const capital=wealth(s),stake=holding(p)
   const bid=p.offer&&p.offer.amount<=s.money&&p.offer.amount>=p.offer.limit*.9?p.offer.amount:0
-  const required=Math.max(0,Math.ceil(.78*p.ask-stakeValue(p,stake)*1.6-bid))
+  const standing=(40-s.network.reputation)/500
+  const required=Math.max(0,Math.ceil((.78+standing)*p.ask-stakeValue(p,stake)*1.6-bid))
   const carpet=p.owned||capital>=1.8*p.ask||stake>=40||bid>=p.ask*.9
-  const banned=s.visits?.bans[p.id]||0
+  const banned=p.owned?0:visitRecord(s,p,'bans')||0
   return {required,carpet,accepted:p.owned||!!p.rival?.deal||p.rival?.trust>=tourTrust||capital>=required,banned:banned>s.month?banned:0}
 }
 
@@ -59,7 +61,8 @@ function beginVisit(s,id,kind) {
   if(access.banned||kind==='boss'&&!access.accepted) {
     // Keep the first rejection, even if it happened in the founding month.
     if(!access.banned) {
-      s.visits??=newVisits()
+      const card=rivalDesk(s,p)
+      card.door=nextRivalLine(s,p,'snub')
       const refusals=s.visits.refusals??={}
       refusals[id]??=s.month
       hildeRefusal(s,p)
@@ -77,8 +80,8 @@ function beginVisit(s,id,kind) {
     return false
   }
   const car=directorCars.indexOf(directorCar(wealth(s)))
-  s.visits??=newVisits()
-  s.visit={id,kind,stage:'out',elapsed:0,trip,car,departure:s.month,carpet:access.carpet,counter:0,bribe:0,result:null}
+  const {office}=rivalDesk(s,p)
+  s.visit={id,office,kind,stage:'out',elapsed:0,trip,car,departure:s.month,carpet:access.carpet,counter:0,bribe:0,result:null}
   announce(s,'Geschäftsbesuch · '+siteAt(s,id).name+' · '+visitRoles[kind])
   return true
 }
@@ -105,7 +108,13 @@ function advanceVisits(s,dt) {
     announce(s,'Der Chef ist zurück im Büro.')
     return 'home'
   }
+  if(!sameHost(s,v)) {
+    v.stage='back'
+    v.elapsed=0
+    return 'back'
+  }
   v.stage='meeting'
+  meetingLine(s,v)
   announce(s,siteAt(s,v.id).name+' · '+(v.carpet?'Empfang auf dem roten Teppich':'Ihr Termin beginnt.'))
   return 'meeting'
 }
@@ -130,6 +139,7 @@ function visitProducts(s,id) {
 
 // A controlling stake turns both sales desks into internal freight offices.
 function visitTerms(s,v=s.visit) {
+  if(!sameHost(s,v)) return {type:'cancelled',issue:'Verhandlung abgebrochen'}
   const p=plantAt(s,v.id),site=siteAt(s,v.id),held=holding(p)
   if(v.kind==='boss') {
     if(p.owned) return {type:'control'}
@@ -173,14 +183,15 @@ function visitPrice(terms,rate) {
   return {unit,total:terms.type==='order'?Math.round(unit*terms.qty):cents/100,sale}
 }
 
-function visitLimit(s,v) {
+function visitLimit(s,v,personal=true) {
   if(v.bribe) return 15
-  const p=plantAt(s,v.id),trust=s.visits.trust[v.id]||0
+  const p=plantAt(s,v.id),trust=visitRecord(s,p,'trust')||0
   if(p.rival?.insight>s.month) return 1
   const past=s.network.clients[siteAt(s,v.id).name]
   const reliability=past?Math.max(-3,Math.min(3,past.orders-past.late*3)):0
   return Math.min(15,Math.max(1,3+Math.floor(s.network.reputation/15)+Math.floor(holding(p)/10)+trust+
-    reliability+(p.charter?directorProfile(p).terms:0)+(v.carpet?2:0)+(p.rival?.trust||0)+(p.rival?.bought>s.month?10:0)))
+    reliability+(personal?personalTerms(s,p,v.kind):0)+(p.charter?directorProfile(p).terms:0)+
+    (v.carpet?2:0)+(p.rival?.trust||0)+(p.rival?.bought>s.month?10:0)))
 }
 
 function bribeTerms(s,terms) {
@@ -229,13 +240,15 @@ function signVisit(s,rate) {
   if(rate>limit) {
     if(v.counter) v.result={type:'refused'}
     else v.counter=limit
+    meetingLine(s,v)
     return false
   }
   if(type==='stake') {
     takeShares(s,p,qty,total)
   } else if(type==='order') {
-    selectOrder(s,{name:site.name,price:unit,product,qty,due:terms.due,tender:true})
+    selectOrder(s,{name:site.name,price:unit,product,qty,due:terms.due,tender:true,office:v.office,relief:rescueWindow(s,p)})
   } else if(type==='goods') {
+    rivalDelivery(s,p,false,rescueWindow(s,p))
     s.components[product]-=qty
     s.totalSales+=qty
     recordSales(s,product,qty)
@@ -249,6 +262,7 @@ function signVisit(s,rate) {
     scheduleDelivery(s,dock,{cost:total,qty,product,vendor:null,source:v.id})
   }
   v.result={type,amount:total,qty,product}
+  meetingLine(s,v)
   if(!v.bribe&&!p.owned) changeTrust(p,1)
   if(!v.bribe) s.visits.trust[v.id]=Math.min(4,(s.visits.trust[v.id]||0)+1)
   announce(s,site.name+' · Vertrag unterzeichnet · '+unitMark(total))
@@ -259,7 +273,7 @@ function directVisit(s,command) {
   const v=s.visit
   if(s.lost||v?.stage!=='meeting'||v.result) return false
   const p=plantAt(s,v.id)
-  if(!p.owned||p.rival?.incident) return false
+  if(!p.owned||p.rival?.incident||!sameHost(s,v)) return false
   const terms=visitTerms(s)
   if(terms.type==='transfer') {
     if(command!=='transfer'||terms.issue||!dispatchTrip(s,terms.from,terms.to,terms.product,1)) return false
@@ -285,7 +299,7 @@ function validateVisits(s) {
   const validId=n=>natural(n)&&!!sites[n]&&!!plantAt(s,n)
   const table=(o,max)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([key,n])=>
     String(+key)===key&&validId(+key)&&natural(n)&&n<=max)
-  if(!data||!natural(data.scandals)||!table(data.trust,4)||!table(data.bans,s.month+6)) return false
+  if(!data||!validReception(s)||!natural(data.scandals)||!table(data.trust,4)||!table(data.bans,s.month+6)) return false
   if(data.refusals!==undefined&&!table(data.refusals,s.month)) return false
   if(v==null) return true
   const t=v.trip

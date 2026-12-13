@@ -76,14 +76,14 @@ function neighbourTale(id,months,match,settle,priority=2) {
       name:site.owner,firm:site.name,level:p.level,shares:holding(p)}
   },(s,e)=>settle(plantAt(s,e.site),s,e),priority)
 }
-neighbourTale('chair',24,(p,s)=>!p.owned&&s.visits?.refusals?.[p.id]!=null,p=>p.owned,3)
+neighbourTale('chair',24,(p,s)=>!p.owned&&visitRecord(s,p,'refusals')!=null,p=>p.owned,3)
 neighbourTale('bid',6,p=>!p.owned&&p.offer,p=>p.owned,4)
 neighbourTale('vote',24,p=>holding(p)>0&&!p.owned,p=>holding(p)>=51)
 neighbourTale('keys',12,p=>p.owned&&!p.director,p=>!!p.director)
 neighbourTale('roof',24,p=>p.owned&&p.level<3,(p,s,e)=>activeHalls(s,p)>e.level)
 neighbourTale('handshake',12,p=>!p.owned&&p.rival?.trust>0&&p.rival.trust<tourTrust,p=>p.rival?.trust>=tourTrust)
 neighbourTale('tour',6,p=>!p.owned&&p.rival?.trust>=tourTrust&&!p.rival.tourUntil,(p,s,e)=>p.rival?.tourUntil>e.month)
-neighbourTale('rescue',6,(p,s)=>!p.owned&&p.rival?.cash<0&&s.visits?.refusals?.[p.id]!=null,p=>p.rival?.cash>=0,3)
+neighbourTale('rescue',6,(p,s)=>!p.owned&&p.rival?.cash<0&&visitRecord(s,p,'refusals')!=null,p=>p.rival?.cash>=0,3)
 neighbourTale('nameplate',36,p=>p.id===1&&!p.owned&&!holding(p),p=>holding(p)>0,1)
 neighbourTale('sister',36,p=>p.owned&&holding(p)<100,p=>holding(p)===100)
 
