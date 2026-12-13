@@ -4,7 +4,7 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import department, found_workshop, select_language
+from founding import department, department_menu, found_workshop, select_language
 
 
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
@@ -37,15 +37,27 @@ def check(engine):
         crew.click()
         assert menu.is_visible()
         assert menu.locator('[data-destination=hire] small').inner_text() == str(js('state.applicants.length'))
-        page.locator('#desk-order').hover()
-        assert page.locator('#desk-order').get_attribute('aria-expanded') == 'true'
+        page.locator('#desk-market').hover()
+        assert page.locator('#desk-market').get_attribute('aria-expanded') == 'true'
         press('Escape')
-        assert menu.is_hidden() and js("document.activeElement.id==='desk-order'")
+        assert menu.is_hidden() and js("document.activeElement.id==='desk-market'")
+
+        # Keep the one-click book and make the crate menu keyboard accessible.
+        counter = page.locator('#counter')
+        assert counter.locator('.order-shortcut').evaluate("e=>e.offsetWidth>=40&&e.offsetHeight>=40")
+        counter.click()
+        assert page.locator('#win-order').is_visible() and menu.is_hidden()
+        press('Escape')
+        counter.focus()
+        press('ArrowUp')
+        assert menu.is_visible() and js("document.activeElement.dataset.destination==='order'")
+        press('Escape')
+        assert menu.is_hidden() and js("document.activeElement.id==='counter'")
         crew.focus()
         press('ArrowDown')
         assert js("document.activeElement.dataset.destination==='crew'")
         press('ArrowRight')
-        assert js("document.activeElement.dataset.destination==='order'")
+        assert js("document.activeElement.dataset.destination==='market'")
         press('ArrowLeft')
         press('End')
         press('ArrowUp')
@@ -74,6 +86,8 @@ def check(engine):
         department(page, 'crew', 'shift', touch=True)
         assert search.input_value() == 'Blech'
         crew.tap()
+        page.locator('#desk-market').tap()
+        assert menu.is_visible() and menu.get_attribute('aria-labelledby') == 'desk-market'
         press('Escape')
         assert page.locator('#win-shift').is_visible() and menu.is_hidden()
         page.locator('#win-shift [data-action=talks]').tap()
@@ -89,7 +103,7 @@ def check(engine):
             for lang in ['de', 'fr', 'it', 'es', 'ja', 'zh', 'en']:
                 select_language(page, lang)
                 for key, items in destinations.items():
-                    page.locator('#desk-' + key).tap()
+                    department_menu(page, key, touch=True)
                     assert menu.evaluate("""m=>{
                         const r=m.getBoundingClientRect()
                         return r.left>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 &&
@@ -100,7 +114,9 @@ def check(engine):
                     assert menu.locator('button:visible').evaluate_all("bs=>bs.map(b=>b.dataset.destination)") == items
                     if key == 'crew' and lang == 'de' and '--capture' in sys.argv:
                         page.screenshot(path=Path(gettempdir()) / f'factory-departments-{width}.png')
-                    page.locator('#desk-' + key).tap()
+                    if key == 'order' and lang == 'de' and '--capture' in sys.argv:
+                        page.screenshot(path=Path(gettempdir()) / f'factory-orders-menu-{width}.png')
+                    department_menu(page, key, touch=True)
                     assert menu.is_hidden()
             department(page, 'crew', 'canteen', touch=True)
             page.locator('#win-canteen .menu-dish button').first.wait_for()

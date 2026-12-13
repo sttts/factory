@@ -12,6 +12,7 @@ const deskLabels={crew:'Mitarbeiter',hire:'Bewerbungen',shift:'Schicht & Lohn',m
   buying:'Einkauf',bank:'Hausbank',staffLetter:'Leserbrief lesen'}
 const deskSymbols={safety:'safe',production:'machines',storage:'cargo',catalog:'overlays'}
 const deskMenu=document.getElementById('deskMenu')
+const orderTrigger=document.getElementById('counter')
 let deskTrigger=null
 const deskButton='header button[aria-controls=deskMenu]'
 
@@ -31,6 +32,7 @@ function openDeskItem(key,keyboard) {
     }
     return
   }
+  if(key==='order') return openDeal(orderTrigger.deal)
   if(key==='market') return openPanel('market','overview')
   if(key==='buying') return openPanel('market')
   if(key==='catalog') return showCatalog(state.product)
@@ -46,7 +48,8 @@ function closeDeskMenu(restore=false) {
   const trigger=deskTrigger
   deskTrigger=null
   deskMenu.hidden=true
-  trigger.setAttribute('aria-expanded','false')
+  if(trigger===orderTrigger) trigger.classList.remove('choosing')
+  else trigger.setAttribute('aria-expanded','false')
   dismissButtonHelp()
   if(restore) trigger.focus({preventScroll:true})
 }
@@ -57,7 +60,7 @@ function updateDeskMenu(s,force=false) {
   if(decisionDesk.open||registry.open||games.open||floorPlan||state.lost||toolView||!hasControl) return closeDeskMenu()
   if(!force&&s.time===deskMenu.checkedAt) return
   deskMenu.checkedAt=s.time
-  const key=deskTrigger.dataset.panel
+  const key=deskMenu.dataset.department
   let badges={}
   if(key==='crew') badges={hire:s.applicants.length,management:executiveExceptions(s).length}
   if(key==='order') badges={order:orderEntries(s).filter(e=>e.left!=null&&e.left<=motionSeconds(MONTH)).length}
@@ -80,8 +83,11 @@ function showDeskMenu(trigger,focus=false) {
   closeDeskMenu()
   dismissButtonHelp()
   deskTrigger=trigger
-  const key=trigger.dataset.panel
-  trigger.setAttribute('aria-expanded','true')
+  const above=trigger===orderTrigger
+  const key=trigger.dataset.panel||trigger.dataset.deal
+  deskMenu.dataset.department=key
+  if(above) trigger.classList.add('choosing')
+  else trigger.setAttribute('aria-expanded','true')
   deskMenu.setAttribute('aria-labelledby',trigger.id)
   deskMenu.replaceChildren()
   for(const id of deskMenus[key]) {
@@ -103,13 +109,19 @@ function showDeskMenu(trigger,focus=false) {
   const r=trigger.getBoundingClientRect()
   deskMenu.hidden=false
   deskMenu.style.left=Math.max(4,Math.min(r.left,innerWidth-deskMenu.offsetWidth-4))+'px'
-  deskMenu.style.top=r.bottom+'px'
-  deskMenu.style.maxHeight=(innerHeight-r.bottom-4)+'px'
+  deskMenu.style.top=above?'auto':r.bottom+'px'
+  deskMenu.style.bottom=above?(innerHeight-r.top)+'px':'auto'
+  deskMenu.style.maxHeight=((above?r.top:innerHeight-r.bottom)-4)+'px'
   deskMenu.scrollTop=0
   if(focus) deskMenu.firstElementChild.focus({preventScroll:true})
 }
 
 function deskKeys(e) {
+  if(e.target===orderTrigger&&!deskTrigger&&e.key==='ArrowUp') {
+    e.preventDefault()
+    showDeskMenu(orderTrigger,true)
+    return true
+  }
   const button=e.target.closest(deskButton)
   if(button&&e.code==='Space'&&!deskTrigger) return true
   if(button&&!deskTrigger&&['ArrowDown','ArrowUp'].includes(e.key)) showDeskMenu(button)
@@ -125,6 +137,7 @@ function deskKeys(e) {
   }
   if(['ArrowLeft','ArrowRight'].includes(e.key)) {
     e.preventDefault()
+    if(deskTrigger===orderTrigger) return true
     const buttons=[...document.querySelectorAll(deskButton)]
     const next=buttons.indexOf(deskTrigger)+(e.key==='ArrowLeft'?-1:1)
     showDeskMenu(buttons[(next+buttons.length)%buttons.length],true)
@@ -151,15 +164,20 @@ function installDeskMenus() {
     button.setAttribute('aria-expanded','false')
   }
 
-  // A tap selects just one header. Only a moving mouse switches between adjacent menus.
-  header.addEventListener('pointermove',e=>{
-    if(!deskTrigger||e.pointerType!=='mouse'||e.buttons) return
+  // Firefox on touch screens can report real mouse motion without pointermove.
+  header.addEventListener('mousemove',e=>{
+    if(!deskTrigger||e.buttons||e.sourceCapabilities?.firesTouchEvents) return
     const next=e.target.closest(deskButton)
     if(next&&next!==deskTrigger) showDeskMenu(next)
   })
-  document.addEventListener('pointerdown',e=>{
-    if(deskTrigger&&!deskMenu.contains(e.target)&&!e.target.closest(deskButton)) closeDeskMenu()
-  },true)
+  const dismissOutside=e=>{
+    if(deskTrigger&&!deskMenu.contains(e.target)&&!deskTrigger.contains(e.target)) closeDeskMenu()
+  }
+  document.addEventListener('mousedown',dismissOutside,true)
+  document.addEventListener('touchstart',dismissOutside,{capture:true,passive:true})
+  document.getElementById('deals').addEventListener('scroll',()=>{
+    if(deskTrigger===orderTrigger) closeDeskMenu()
+  })
   window.addEventListener('blur',()=>closeDeskMenu())
   window.addEventListener('resize',()=>closeDeskMenu())
 }

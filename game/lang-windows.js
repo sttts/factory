@@ -23,6 +23,7 @@ Betriebsstatistik|Factory stats|Statistiques de l’usine|Statistiche di fabbric
 Maschine verkaufen|Sell machine|Vendre la machine|Vendi macchina|Vender máquina|機械を売却|出售机器
 Zahlungskalender|Payment calendar|Échéancier|Scadenziario|Calendario de pagos|入出金予定|收支日历
 Kalkulation|Cost estimate|Devis|Preventivo|Presupuesto|原価見積もり|成本估算
+Kistensymbol oder ↑ öffnet das Auftragsmenü.|Use the crate icon or ↑ for the orders menu.|La caisse ou ↑ ouvre le menu des commandes.|La cassa o ↑ apre il menu degli ordini.|La caja o ↑ abre el menú de pedidos.|木箱のアイコンか ↑ で受注メニューを開きます。|点击木箱图标或按 ↑ 打开订单菜单。
 Auftragsbuch|Order book|Carnet de commandes|Registro ordini|Libro de pedidos|受注台帳|订单簿
 Firmenkasse|Company funds|Caisse de l’entreprise|Cassa aziendale|Caja de la empresa|会社の金庫|公司账房
 Zurück im Werk|Back at the factory|Retour à l’usine|Di nuovo in fabbrica|De vuelta en la fábrica|工場へおかえり|重返工厂

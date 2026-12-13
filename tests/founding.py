@@ -33,15 +33,15 @@ def toggle_audio(page):
     page.locator('#leaveGames').click()
 
 
-def department(page, name, item=None, *, touch=False):
-    """Navigate via the visible header and the same destination a player would select."""
-    def choose(selector):
-        button = page.locator(selector)
-        if touch:
-            button.tap()
-        else:
-            button.click()
+def department_menu(page, name, *, touch=False):
+    """The order shortcuts sit on the crate in the bottom bar."""
+    button = page.locator('#counter .order-shortcut' if name == 'order' else f'header [data-panel="{name}"]')
+    (button.tap if touch else button.click)()
 
-    choose(f'header [data-panel="{name}"]')
+
+def department(page, name, item=None, *, touch=False):
+    """Navigate via the same menu a player would use."""
+    department_menu(page, name, touch=touch)
     if name not in ('clock', 'account'):
-        choose(f'#deskMenu [data-destination="{item or name}"]')
+        button = page.locator(f'#deskMenu [data-destination="{item or name}"]')
+        (button.tap if touch else button.click)()
