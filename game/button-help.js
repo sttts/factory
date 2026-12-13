@@ -20,6 +20,11 @@ function buttonHelp(btn) {
     if(w) return tr(arg)+' · '+tr('Fähigkeit '+practiceLevel(w,jobPractice(state,w,arg))+'/5')+'\n'+
       tr(w.practice?.[arg]?'Früheres Können bleibt erhalten.':'Die ersten zwei Sterne zählen voll, weitere Fortschritte zur Hälfte.')
   }
+  if(command==='offerRaise') {
+    const w=state.workers.find(worker=>worker.serial===personSerial)
+    if(w) return payHelp(state,w,arg)
+  }
+  if(command==='grantRaise'||command==='cancelRaise') return tr(briefingHelp[command])
   if(command==='remedy') return remedyHelp(action)
   if(command==='problem') return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
   if(command==='problemList'||tool==='constraints'||btn.dataset.deal==='production') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')

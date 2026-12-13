@@ -157,6 +157,22 @@ Ich hab die Stellenanzeigen gelesen. Könnten wir meinen Lohn auch mal auf den n
 Für den Lohn finden Sie nicht mal meinen Ersatz. Ich will mehr Geld!|You couldn’t even replace me at this rate. I want a raise!|À ce tarif, vous ne trouverez même pas qui me remplacer. Je veux une augmentation !|Con questa paga non trova nemmeno chi mi sostituisce. Voglio un aumento!|Por este sueldo ni siquiera encontrará quien me sustituya. ¡Quiero un aumento!|この給料じゃ代わりの人も来ませんよ。賃上げしてください！|这点工资，您连个顶替我的人都招不到。我要加薪！
 `)
 
+const payReasons={
+  newcomer:'Gleiche Arbeit, gleiche Sterne. Nur bei der Einstellung hätte ich wohl später kommen sollen.',
+  promotion:'Den Lehrgang habe ich bestanden. Mein Lohn muss ihn wohl wiederholen.',
+  rival:'Die Konkurrenz hat mir ein Angebot gemacht. Ich wäre lieber hier mehr wert.'
+}
+registerLocale(`
+Gleiche Arbeit, gleiche Sterne. Nur bei der Einstellung hätte ich wohl später kommen sollen.|Same job, same stars. Looks like I should’ve been late for my first day.|Même travail, mêmes étoiles. J’aurais dû arriver en retard le jour de l’embauche.|Stesso lavoro, stesse stelle. Dovevo presentarmi più tardi al colloquio.|Mismo trabajo, mismas estrellas. Debí llegar tarde a la entrevista.|仕事も星の数も同じ。入社は遅い方が得だったんですね。|活儿一样，星级一样。早知道我也晚点来报到了。
+Den Lehrgang habe ich bestanden. Mein Lohn muss ihn wohl wiederholen.|I passed the course. My pay seems to be repeating it.|J’ai réussi la formation. Mon salaire redouble.|Io ho passato il corso. La mia paga è stata rimandata.|Yo aprobé el curso. Mi sueldo repite.|研修は合格です。給料の方は追試らしいです。|培训我过了，工资还得补考。
+Die Konkurrenz hat mir ein Angebot gemacht. Ich wäre lieber hier mehr wert.|The competition made me an offer. I’d rather be worth more here.|La concurrence m’a fait une offre. Je préférerais valoir plus ici.|La concorrenza mi ha fatto un’offerta. Preferirei valere di più qui.|La competencia me ha hecho una oferta. Preferiría valer más aquí.|よそから話が来ましてね。できれば、ここで高く買ってほしいんです。|对家给我开了价。我更愿意在这儿涨点身价。
+Lohn erhöhen|Grant raise|Accorder la hausse|Concedi l’aumento|Conceder aumento|昇給を決定|确认加薪
+Letzte Erhöhung|Last raise|Dernière hausse|Ultimo aumento|Último aumento|前回の昇給|上次加薪
+Nur diesen Grundlohn erhöhen. Die erste Zahlung erfolgt am nächsten Zahltag.|Raise this person’s base pay only. It starts with the next payday.|Seul ce salaire de base augmente, dès la prochaine paie.|Aumenta solo questa paga base, dalla prossima busta paga.|Sube solo este sueldo base a partir de la próxima nómina.|この人の基本給だけを上げます。次の給料日から反映されます。|只提高此人的基本工资，从下个发薪日起生效。
+Zurück zu den Beträgen. Der Lohn bleibt unverändert.|Go back to the amounts without changing pay.|Revoir les montants sans modifier le salaire.|Torna agli importi senza cambiare la paga.|Volver a los importes sin cambiar el sueldo.|昇給額の選択に戻ります。給与は変わりません。|返回金额选择，工资保持不变。
+Ohne Lohnänderung zurück an die Arbeit.|Return to work without changing pay.|Reprendre le travail sans modifier le salaire.|Torna al lavoro senza cambiare la paga.|Volver al trabajo sin cambiar el sueldo.|給与を変えずに仕事に戻ります。|工资不变，返回岗位。
+`)
+
 briefingLines.relief=officeSpeech(`
 Der zweite Platz ist leer. Ich springe ständig hin und her. Können wir jemanden dazuholen?|The other station’s empty. I keep running between the two. Can we get someone in?|L’autre poste est vide. Je fais la navette sans arrêt. On peut embaucher ?|L’altra postazione è vuota. Faccio la spola tutto il giorno. Possiamo assumere qualcuno?|El otro puesto está vacío. No paro de ir y venir. ¿Podemos contratar a alguien?|隣の持ち場に誰もいなくて、行ったり来たりです。一人増やせませんか？|旁边的岗位空着，我一直两头跑。能再招个人吗？
 Mein Schatten besetzt jetzt den zweiten Platz. Er packt nur leider nicht mit an. Ich brauche Verstärkung.|My shadow’s covering the other station. It’s all thumbs. I need a hand.|Mon ombre tient l’autre poste. Elle ne lève pas le petit doigt. Il me faut du renfort.|All’altra postazione ho messo la mia ombra. Non muove un dito. Mi serve aiuto.|Mi sombra cubre el otro puesto. No mueve ni un dedo. Necesito ayuda.|隣は私の影に任せました。指一本動かしてくれません。助っ人をください。|我让影子去顶旁边的岗了。它一根手指都不动。得给我加个人手。

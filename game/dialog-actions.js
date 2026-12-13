@@ -34,6 +34,8 @@ function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
+  if(cmd==='grantRaise') return 'accept'
+  if(cmd==='cancelRaise') return 'decline'
   if(cmd==='shares'&&+arg<0) return 'danger'
   if(cmd==='overlay'&&kind!=='overlays') return 'view'
   if(confirmations.has(cmd)||confirmations.has(action)) return 'accept'
@@ -42,7 +44,7 @@ function dialogIntent(btn,kind) {
   if(cmd==='shuttle') return selectedRoute(state)?'decline':'accept'
   if(cmd==='remedy') return arg!=='apply'?'view':['stagger','power','reuse','rope','advert'].includes(rate)?'':'accept'
   if(cmd==='briefing') {
-    if(Object.hasOwn(payOffers,arg)||['admit','service','coach','recruit','advert'].includes(arg)) return 'accept'
+    if(['admit','service','coach','recruit','advert'].includes(arg)) return 'accept'
     if(arg==='dismiss'||arg==='decline') return 'decline'
     if(arg==='fire'||arg==='terminate') return 'danger'
     if(['show','bank','advice','open','back','door'].includes(arg)) return 'view'
