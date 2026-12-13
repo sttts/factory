@@ -111,13 +111,13 @@ function staffProposal(s,rows,job,vacant=true) {
 function materialProposals(s,cause,rows) {
   const id=cause.product
   const {qty,cover,needed}=stockForecast(s,id)
-  const incoming=nextSupply(s,id)
+  const incoming=cause.incoming||nextSupply(s,id)
   const free=storage(s).free
   const purchase=s.purchase?.product===id?s.purchase.qty:0
   const missing=Math.max(0,needed-qty-inbound(s,0,id)-purchase)
   if(!employee(s,8)) staffProposal(s,rows,'Anlieferung')
   else if(!employee(s,5)) staffProposal(s,rows,'Lager')
-  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:!missing?
+  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:!missing&&cause.level!=='risk'?
     'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.':
     qty?'Bis zur Ankunft reicht der Vorrat nicht.':'Unterwegs. Die Produktion wartet auf die Entladung.'})
   else if(s.receipt?.product===id) rows.push({key:'watch',note:'Material einlagern'})

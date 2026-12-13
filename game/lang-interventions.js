@@ -2,6 +2,7 @@
 
 // Comparison readings and Hilde's remarks share the ordinary panel and notice translations.
 registerLocale(`
+Der Vorrat geht vor der Lieferung in Feierabend. Prüfen Sie den Fahrplan.|Stock clocks off before the shipment clocks in. Check the timetable.|Le stock termine sa journée avant l’arrivée de la livraison. Vérifiez les horaires.|Le scorte staccano prima che arrivi la consegna. Controlli gli orari.|Las existencias fichan la salida antes de que llegue la entrega. Revise los horarios.|在庫は納品前に退勤します。時刻表をご確認ください。|库存会在货到前下班。请核对运输时刻表。
 Empfohlene Maßnahme|Recommended action|Action conseillée|Intervento consigliato|Medida recomendada|おすすめの対策|建议措施
 Personal versetzen|Reassign staff|Réaffecter le personnel|Riassegna personale|Reasignar personal|担当を変更|调配人员
 Keine freie Kraft|No staff available|Personne de disponible|Nessun addetto disponibile|No hay personal disponible|空いている人がいません|暂无空闲员工

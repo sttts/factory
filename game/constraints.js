@@ -191,21 +191,20 @@ function problemCauses(s,capacity) {
     if(!l.packed&&!l.parts&&!l.transit) root.effects.set(bench,'waiting')
   }
 
-  // Flag an impending shortage only if the confirmed supply cannot arrive before the bin empties.
-  if(!s.incident&&!s.strike&&s.purchase&&s.stock[s.purchase.product]>0) {
-    const id=s.purchase.product,key='stock:'+id
-    const {needed,qty,cover}=stockForecast(s,id)
-    if(!causes.has(key)&&qty<needed&&cover!=null) {
-      const incoming=nextSupply(s,id)
-      if(incoming?.left>cover) {
-        const risk=line=>{
-          const root=add(line,key,'feed','Wartet auf Lieferung','delivery',key,'risk')
-          root.incoming=incoming
-          root.cover=cover
-        }
-        if(s.job?.product===id&&steps.some(p=>p.made<s.job.qty)&&!holdRelease(s)) risk()
-        for(const l of s.lines) if(l.product===id&&l.remaining>l.parts+l.packed+(l.transit||0)&&l.state!=='Wartet auf Freigabe') risk(l)
-      }
+  // Compare all scheduled loads with the combined demand on this material, once per delivery stream.
+  if(!s.incident&&!s.strike&&(s.purchase||s.rail?.train||s.network.trips.length)) {
+    const ids=new Set()
+    if(s.purchase) ids.add(s.purchase.product)
+    if(s.rail?.train) ids.add(s.rail.train.product)
+    for(const t of s.network.trips) if(!t.returning&&t.to===0) ids.add(t.material)
+    for(const id of ids) {
+      const key='stock:'+id
+      if(causes.has(key)) continue
+      const gap=supplyGap(stockForecast(s,id),incomingSupplies(s,id))
+      if(!gap) continue
+      const risk=line=>Object.assign(add(line,key,'feed','Wartet auf Lieferung','delivery',key,'risk'),gap)
+      if(s.job?.product===id&&steps.some(p=>p.made<s.job.qty)&&!holdRelease(s)) risk()
+      for(const l of s.lines) if(l.product===id&&l.remaining>l.parts+l.packed+(l.transit||0)&&l.state!=='Wartet auf Freigabe') risk(l)
     }
   }
   return causes
