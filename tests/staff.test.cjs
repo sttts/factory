@@ -389,3 +389,43 @@ test('equally near conversations rotate by actual people, without changing who m
   `)
   assert.deepEqual([...results],['3,4','0,1','3,4',true,true])
 })
+
+test('sample two conversations every six months for 75 years across the four starting industries',t=>{
+  const runs=model(`
+    [0,1,9,16].map((product,index)=>{
+      let s=startShift(null,product,701+index)
+      const seen=new Map(),distances=[]
+      s.purchase=null
+      s.stock[product]=60
+      for(let month=0;month<900;month+=6) {
+        s.month=month
+        s.time=month*MONTH
+        s.wage=[100,120,95][Math.floor(month/24)%3]
+        s.hours=[8,10,8,6][Math.floor(month/36)%4]
+        holidayDelivery(s)
+        adoptStandards(s)
+        labourMonth(s)
+        assignPosts(s)
+        for(const [a,b,place] of [[5,6,'door'],[3,4,'pack']]) {
+          const left=employee(s,a),right=employee(s,b)
+          if(!left||!right) throw Error('missing speaker')
+          const seed=s.seed,interruptions=s.messages.length
+          const c=recordTalk(s,left,right,s.time+15,place)
+          if(s.seed!==seed||s.messages.length!==interruptions) throw Error('unexpected interruption')
+          if(seen.has(c.topic)) distances.push(c.id-seen.get(c.topic))
+          seen.set(c.topic,c.id)
+          if(s.hours<=8&&['overtime','lastTram','tiredHands'].includes(c.topic)) throw Error('stale overtime')
+          if(c.topic==='deadline'&&month>1) throw Error('expired deadline')
+        }
+        if(month%120===0) s=deserialize(serialize(s))
+      }
+      return [product,seen.size,Math.min(...distances),s.conversations[0].id]
+    })
+  `)
+  for(const [product,distinct,minimum,total] of runs) {
+    t.diagnostic('Industry '+product+' · '+total+' conversations · '+distinct+' scripts · shortest repeat distance '+minimum)
+    assert.equal(total,300)
+    assert.ok(distinct>=60)
+    assert.ok(minimum>=12)
+  }
+})
