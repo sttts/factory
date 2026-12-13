@@ -18,7 +18,9 @@ function blockedTransfer(s) {
 function operatorSlot(s,o,line) {
   const part=departments[o.type]
   const station=o.type==='bench'?1:0
-  const post=o===s.cart?2:o.fixture!==undefined?o.fixture+2:s.presses.indexOf(o)
+  const steps=activeStations(s)
+  const post=o===s.cart?2:o.fixture!==undefined?o.fixture+2:o===activeFinisher(s)?
+    Math.max(0,steps.findIndex((p,i)=>s.posts[i]===null||p.state==='Wartet auf Personal')):steps.indexOf(o)
   const job=post>=0?duties[post]:lineJobs[station]
   const helper=reliefTable(o)&&reliefOperator(s,o)
   const serial=post>=0?s.posts[post]:part?o.operator:helper?helper.worker.serial:line?.crew[station]
@@ -38,30 +40,41 @@ function operatorSlot(s,o,line) {
   return {worker:absent,post,job,spot,status,until}
 }
 
+// The fixed founding stations are idle during a change of industry. Temporary legacy steps have no owned motor.
+function activeMachines(s) {
+  if(!s.finishRun) return s.presses
+  const o=activeFinisher(s)
+  return o?[o]:[]
+}
+
 // The panel, coloured map badge and maintenance advice all describe the same live machine.
 function stationData(s,o) {
   const cart=o===s.cart,part=departments[o.type]
   const type=cart?'cart':o.type||'press'
   const line=o.lineId&&s.lines.find(l=>l.id===o.lineId)
-  const main=!o.type||o.fixture!==undefined||reliefTable(o)
-  const crew=operatorSlot(s,o,line)
-  const press=line?s.objects.find(b=>b.lineId===line.id&&b.type==='press'):o
+  const finisher=isFinisher(o.type)
+  const idle=!line&&(finisher?o!==activeFinisher(s):!!s.finishRun&&s.presses.includes(o))
+  const main=!idle&&(!o.type||finisher&&!line||o.fixture!==undefined||reliefTable(o))
+  const crew=idle?{post:-1}:operatorSlot(s,o,line)
+  const press=line?lineMachine(s,line.id):o
   const drive=line||o
   const name=cart?'Teilewagen':o.name||(line?'Linie '+line.id+' · ':'')+buildables[type][0]+(o.fixture?' '+o.fixture:'')
   const product=part?null:line?.product??(main?s.product:null)
-  const intermediate=o===s.presses[0]&&finishingLine(s)?.item
+  const intermediate=main&&o===s.presses[0]&&finishingLine(s)?.item
   const output=intermediate||(part?part[3]:product!=null?products[product].name:'')
   const usage=cart?stageUsage(s,'cart'):utilization(o)
-  const health=type==='press'||part?press.health:null
+  const health=type==='press'||finisher||part?press.health:null
   const blocked=main&&s.job&&blockedTransfer(s)
   let status=part?departmentStatus(s,o,crew.worker):line?.state||o.state
   if(o.removed) status='Verkauft'
   else if(drive.buildUntil>s.time||o.buildUntil>s.time) status='Umbau'
+  else if(idle) status=drive.service?'Wartung läuft':'Kein Auftrag'
   else if(!main&&!line&&!part) status='Anschluss fehlt'
   else if(s.incident||s.strike) status=s.incident?.kind||'Streik'
   else if(drive.service) status='Wartung läuft'
   else if(o.stopped&&!cart) status='Ausgeschaltet'
   else if(main&&!s.job) status='Kein Auftrag'
+  else if(main&&finisher&&!s.finishRun.pickup) status='Zugang fehlt'
   else if(crew.status) status=crew.status
   else if(['Bedienung fehlt','Wartet auf Personal'].includes(status)) status='Bedienung unterwegs'
   else if(health!==null&&health<=0) status=part?'Wartung nötig':'Defekt'
@@ -72,7 +85,7 @@ function stationData(s,o) {
     status=line.packed?'Läuft':'Wartet auf Teile'
 
   status||='Bereit'
-  const data={o,main,part,type,line,cart,crew,press,drive,name,product,output,usage,health,status}
+  const data={o,idle,main,part,type,line,cart,crew,press,drive,name,product,output,usage,health,status}
   explainStation(s,data,blocked)
   return data
 }
@@ -80,7 +93,7 @@ function stationData(s,o) {
 function explainStation(s,d,blocked) {
   const {o,drive,main,line,product,crew,status,type}=d
   if(status==='Anschluss fehlt') return
-  if(status==='Umbau') d.wait=motionSeconds(Math.max(o.buildUntil||0,drive.buildUntil||0)-s.time)
+  if(status==='Umbau') d.wait=motionSeconds(Math.max(0,(o.buildUntil||0)-s.time,(drive.buildUntil||0)-s.time))||s.setup?.remaining||0
   else if(status==='Wartung läuft') d.wait=motionSeconds(drive.service/serviceRate(s,drive))
   else if(s.incident) d.wait=motionSeconds(s.incident.until-s.time)
   else if(status==='Pause'&&crew.until>s.time) d.wait=motionSeconds(crew.until-s.time)
@@ -90,15 +103,15 @@ function explainStation(s,d,blocked) {
   else if(['Unbesetzt','Personal fehlt','Bedienung fehlt'].includes(status)) d.cause='staff'
   else if(status==='Material fehlt'||status==='Wartet auf Lager'&&!d.part&&!d.cart) {
     const supply=nextSupply(s,product)
-    if(s.receipt?.product===product&&s.receipt.qty&&availableBlanks(s,product)===0) {
+    if(s.receipt?.product===product&&s.receipt.qty&&availableInputs(s,product)===0) {
       d.reason='Material einlagern · '+s.receipt.qty+' × '+products[product].material
       if(!employee(s,8)) d.cause='receive'
-    } else if(supply&&availableBlanks(s,product)===0) {
+    } else if(supply&&availableInputs(s,product)===0) {
       d.reason=supply.source+' · '+supply.incoming+' × '+products[product].material
       d.wait=supply.left
       d.paid=supply.source!=='Werksverkehr'
       if(supply.source==='Lieferant'&&!employee(s,8)) d.cause='receive'
-    } else if(availableBlanks(s,product)>0) {
+    } else if(availableInputs(s,product)>0) {
       if(main&&!employee(s,5)) {d.reason='Lager · unbesetzt'; d.cause='warehouse'}
       else d.reason='Nachschub aus dem Lager fehlt'
     } else {
@@ -125,7 +138,7 @@ function explainStation(s,d,blocked) {
       if(d.cause===o) delete d.cause
     } else if(status==='Ausgabe voll') {
       const other=s.presses.find(p=>p!==o)
-      const needsOther=o.operation?o===s.presses[0]:other.buffer<Math.min(o.buffer,useJit(s)?3:4)
+      const needsOther=!s.finishRun&&(o.operation?o===s.presses[0]:other.buffer<Math.min(o.buffer,useJit(s)?3:4))
       d.cause=needsOther?other:s.cart
       d.reason=d.cause===other?other.name+' · '+other.state:'Teilewagen'
     }
@@ -143,8 +156,8 @@ function explainStation(s,d,blocked) {
 function reserveAdvice(s,id) {
   if(!s.job) return ''
   const back=blockedTransfer(s)
-  if(back||s.presses.some(p=>p.state==='Ausgabe voll')) return 'Erst die Abnahme prüfen. Mehr Lager bindet Kapital.'
+  if(back||activeStations(s).some(p=>p.state==='Ausgabe voll')) return 'Erst die Abnahme prüfen. Mehr Lager bindet Kapital.'
   if(stoppage(s)||queueStock(s,id)||s.time<4) return ''
-  if(id==='feed'&&!availableBlanks(s,s.product)) return 'Prüfe Bestand und Wareneingang.'
+  if(id==='feed'&&!availableInputs(s,s.product)) return 'Prüfe Bestand und Wareneingang.'
   return 'Puffer vor dem Engpass prüfen · '+stages[id].name
 }

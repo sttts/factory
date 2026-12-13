@@ -152,7 +152,10 @@ def check(engine):
         assert js('!state.research')
         page.keyboard.press('Escape')
         paper.locator('[data-action="readTech:25"]').click()
+        assert js("$('#win-lab').lab.id===25 && !state.research")
+        page.locator('#win-lab .lab-sheet [data-action="catalog:15"]').first.click()
         assert js('catalogId===15 && !state.research')
+        page.keyboard.press('Escape')
         page.keyboard.press('Escape')
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             select_language(page, code)

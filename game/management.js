@@ -225,7 +225,7 @@ function salesProposal(s,p,rule,careful) {
   let best
   for(const product of s.skills) {
     const order=s.contracts[product]
-    if(order.declined||quoteTaken(s,order)||dockMissing(s,product)||!s.available[product]&&!s.stock[product]) continue
+    if(finishBudget(s,product)||order.declined||quoteTaken(s,order)||!s.available[product]&&!s.stock[product]&&!substitutesOnHand(s,product,0)) continue
     const q=orderCost(s,order)
     if(q.plan?.risk||q.plan?.issue||q.plan?.late||q.net<=0) continue
     const slack=order.due-(q.plan?Math.floor(q.plan.load/MONTH):s.month+q.months)
@@ -277,6 +277,11 @@ function serviceThreshold(s,drive) {
   return s.management.team.technical===1?Math.max(38,threshold):threshold
 }
 
+function proposedDrive(s,q) {
+  if(q.line) return s.lines.find(l=>l.id===q.at)
+  if(q.asset) return s.objects.find(o=>o.assetId===q.asset&&!o.lineId)
+  return s.presses[q.at]
+}
 function technicalProposal(s,p) {
   if(p) {
     if(!p.open||p.level>=3||p.buildUntil>s.time) return
@@ -287,10 +292,11 @@ function technicalProposal(s,p) {
     return
   }
   if(!s.strike&&!s.incident) {
-    for(const drive of [...s.presses,...s.lines]) {
+    const tools=s.objects.filter(o=>isFinisher(o.type)&&!o.lineId)
+    for(const drive of [...s.presses,...s.lines,...tools]) {
       if(drive.auto===false||drive.service||drive.removed||drive.buildUntil>s.time) continue
       if(serviceMachine(s,drive)?.health<serviceThreshold(s,drive)) {
-        return {action:'service',at:drive.id??s.presses.indexOf(drive),line:!!drive.id,cost:SERVICE_COST,why:'Wartung'}
+        return {action:'service',at:drive.id??s.presses.indexOf(drive),asset:drive.type?drive.assetId:undefined,line:!!drive.id,cost:SERVICE_COST,why:'Wartung'}
       }
     }
   }
@@ -321,7 +327,7 @@ function limitIssue(s,id,{price=0,cost=0,margin=100,wage=0},rule=managementPolic
 }
 
 function decisionKey(q) {
-  return [q.role,q.id,q.action,q.index,q.mode,q.product,q.at,q.line,q.qty,q.vendor,q.price,q.rate,q.due,q.trade,
+  return [q.role,q.id,q.action,q.index,q.mode,q.product,q.at,q.line,q.asset,q.qty,q.vendor,q.price,q.rate,q.due,q.trade,
     q.reserve,q.wage,Math.round(q.cost*100)].join('-')
 }
 
@@ -399,7 +405,7 @@ function commitProposal(s,q,once=false) {
     case 'stagger':sharedBreaks(s,false);break
     case 'hours':s.hours=qty;break
     case 'service': {
-      const drive=q.line?s.lines.find(l=>l.id===q.at):s.presses[q.at]
+      const drive=proposedDrive(s,q)
       if(!drive||serviceIssue(s,drive)) return false
       service(s,drive,true)
       break

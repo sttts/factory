@@ -49,6 +49,23 @@ function planFixed(kind,i) {
     focusPlan(plotCenter(i),1)
   } else plannerAction(kind)
 }
+// Start from the same geometry that the confirmation step will check again.
+function proposeFinish(s,id) {
+  if(!s.skills.includes(id)||floorPlan) return
+  const q=finishPlan(s,id)
+  if(q.issue&&q.issue!=='Zu wenig Geld') {
+    beginConstruction(q.issue==='Kein Platz im Werk.'?'hall':finishType(id))
+    placementError=q.issue
+    return updateUI(true)
+  }
+  if(q.empty||!preparePlan()) return
+  Object.assign(floorPlan,q.plan,{forProduct:id})
+  const machine=q.added.find(o=>isFinisher(o.type))
+  floorPlan.selection=machine||null
+  reviewPlan()
+  if(machine) focusPlan(equipmentPoint(machine),1.45)
+  else if(q.harbor||q.rail) focusPlan(q.harbor?dockPoint:railDesk,1)
+}
 function proposeWork(edit,point) {
   if(!preparePlan()) return
   queueChange(edit)
@@ -94,11 +111,14 @@ function clearPlanTool() {
   placementError=''
   if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false})
 }
+function lostProductionSkill(plan) {
+  return plan.forProduct!==undefined&&!state.skills.includes(plan.forProduct)
+}
 function closePlanner(commit,nextTool) {
   if(!floorPlan) return
   const {remedy,base,exhaustSource:trace,source,briefingDoor}=floorPlan
   if(commit) {
-    if(building||!hasControl||remedy&&remedyPlanIssue(floorPlan)||!orderRemodel(state,floorPlan)) return reviewPlan()
+    if(building||!hasControl||lostProductionSkill(floorPlan)||remedy&&remedyPlanIssue(floorPlan)||!orderRemodel(state,floorPlan)) return reviewPlan()
     if(briefingDoor&&state.doors.has(briefingDoor.y)) {
       briefingDoor.visitor.ordered=true
       briefingDoor.visitor.site='door:'+briefingDoor.y
@@ -132,6 +152,7 @@ function reviewPlan() {
   floorPlan.tier=officeStatus(state).tier
   floorPlan.result=reviewRemodel(floorPlan)
   if(floorPlan.base!==state||!hasControl) floorPlan.result.issue='Vorschlag veraltet. Bitte erneut prüfen.'
+  else if(lostProductionSkill(floorPlan)) floorPlan.result.issue='Forschung fehlt'
   if(floorPlan.remedy&&!floorPlan.result.issue) floorPlan.result.issue=remedyPlanIssue(floorPlan)
   floorPlan.compare=null
   floorPlan.choices=false
@@ -456,7 +477,10 @@ function planContents() {
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
   const title='<div class="plan-head"><strong>'+tr('Bauen')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
   const canOrder=!q.empty&&!q.issue&&!target&&!building
-  const stopped=q.replacements.length||q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type])
+  const stopped=q.replacements.length||q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type]||isFinisher(o.type))
+  const id=floorPlan.forProduct
+  const purpose=id===undefined?'':'<p class="plan-time"><b>'+tr(products[id].name)+'</b><br>'+
+    tr('Nur den Bau beauftragen. Der Auftragsbestand bleibt unverändert.')+'</p>'
   const work=q.empty?'':'<p class="plan-time">'+tr('Bauzeit')+' · '+countdown(q.duration)+' s<br>'+
     tr('Stillstand der betroffenen Stationen')+' · '+countdown(stopped?q.duration:0)+' s</p>'
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
@@ -472,7 +496,7 @@ function planContents() {
   const decision=choices?'<div class="opening-actions">'+order+planControl('stagger','Nur Pausen versetzen · 0 M')+
     planControl('discard','Abwarten')+'</div>':''
   return title+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
-    (choices?(floorPlan.outlook||'')+decision:'')+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
+    purpose+(choices?(floorPlan.outlook||'')+decision:'')+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('undo','Rückgängig',!history.length)+'</div>'+
     servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+(compare||'')+work+

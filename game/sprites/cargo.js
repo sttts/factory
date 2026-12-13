@@ -258,6 +258,13 @@ function blankPair(id,x,y,z,r=10) {
   })
 }
 
+// Oversized jobs send fitted modules to dispatch. The finished vehicle lives at the assembly bed.
+function packingPiece(id,x,y,z,t) {
+  const recipe=productionRecipe(id)
+  if(recipe.family==='vehicle'||recipe.site) return componentTray(id,x,y,z)
+  goods(id,x,y,z,t)
+}
+
 // The leading pair travels on one connected belt. It cannot be on a table at the same time.
 function packingBelt(s) {
   return s.waiting&&s.objects.find(o=>o.type==='conveyor'&&!(o.buildUntil>s.time)&&servesProcess(s,o))
@@ -276,12 +283,12 @@ function packingBench(s,i) {
   const stroke=waiting&&i===0&&!packingBelt(s)?Math.max(0,1-motionSeconds(1-s.packing)/.35):0
   for(let n=0;n<waiting;n++) {
     const z=.9+.175*(waiting-1-n)
-    if(!n&&stroke) goods(s.product,.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),motionTime(s))
+    if(!n&&stroke) packingPiece(s.product,.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),motionTime(s))
     else for(const h of [0,.086]) blankPair(s.product,.35,5.56,z+h)
   }
   if(ready>1) at(1.47,5.39,.86,()=>printedCarton(s.product,ready-1,false,0,null,s.job?.modelKey))
   if(ready>0) at(.93,5.65,.91,()=>{
-    goods(s.product,0,0,0,motionTime(s))
+    packingPiece(s.product,0,0,0,motionTime(s))
     const first=!slot&&sceneMoment(s,'product')
     if(first) sceneGlint(first)
   })

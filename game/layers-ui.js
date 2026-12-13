@@ -2,6 +2,7 @@
 
 // Keep the saved specialist view separate from previews and the planner's private map.
 const layerMenu=document.getElementById('layerMenu')
+const clearLayer=document.getElementById('clearLayer')
 const layerGroups={
   traffic:['Verkehr','Verkehr','ways'],machines:['Maschinen','Wartung','machines'],
   conditions:['Arbeitsbedingungen',airFilters.join('+'),'safe'],utilities:['Versorgung','power','utilities']
@@ -52,6 +53,13 @@ function layerLegend(s,mode) {
 }
 
 function installLayerMenu() {
+  // Closing a saved view must not discard an open report, map position or construction draft.
+  clearLayer.onclick=()=>{
+    layerPreview=null
+    overlay='Keine'
+    sceneDirty=true
+    updateUI(true)
+  }
   const option=([key,[label,,icon]])=>'<button data-intent="filter" data-layer="'+key+'">'+toolMark(icon)+'<span>'+label+'</span></button>'
   const filters=keys=>keys.map(key=>'<button data-intent="filter" data-filter="'+key+'">'+layerName(key)+'</button>').join('')
   layerMenu.innerHTML='<div class="title">Ansichten<button data-layer-close data-intent="decline" aria-label="Schließen"><span>×</span></button></div>'+
@@ -147,6 +155,16 @@ function updateLayerMenu() {
   const mode=selectedLayer(),group=layerGroup(mode)
   const hidden=!layerMenuOpen||!!state.lost||!!toolView&&!floorPlan
   const visible=!hidden
+
+  // Keep the active filter identifiable after a reload, even with its chooser closed.
+  const hideFilter=visible||!group||!!toolView||!!floorPlan||!!state.lost||!!flowFrame
+  if(clearLayer.hidden!==hideFilter) clearLayer.hidden=hideFilter
+  if(!clearLayer.hidden&&clearLayer.key!==mode+language) {
+    clearLayer.key=mode+language
+    const title=mode.split('+').map(key=>tr(layerName(key))).join(' + ')
+    setLabel(clearLayer,title+' ×')
+    clearLayer.setAttribute('aria-label',title+' · '+tr('Normalansicht'))
+  }
   if(layerMenu.hidden!==hidden) layerMenu.hidden=hidden
   b.classList.toggle('active',visible||!!group&&!toolView)
   if(b.getAttribute('aria-expanded')!==String(visible)) b.setAttribute('aria-expanded',visible)

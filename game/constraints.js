@@ -1,13 +1,58 @@
 'use strict'
 
+// Reserve stocked parts and substitutes in dispatch order. Queued work competes for the same
+// workshop, but must never contribute to a running line's lost output or worker count.
+function partCommitments(s,type) {
+  const orders=[],kits={},blanks={}
+  let loose=freeParts(s,type),needed=0,capacity=0,staffed=0
+  for(const o of s.objects) {
+    if(o.type!==type||o.stopped||o.health<=0||o.buildUntil>s.time||o.operator==null) continue
+    const worker=s.workers.find(w=>w.serial===o.operator)
+    if(!worker||worker.onDuty===false) continue
+    staffed++
+    capacity+=MONTH*departmentRate(s,o,worker)
+  }
+  function request(lot,n,to) {
+    const id=lot.product
+    if(!partLists[id].includes(type)||n<=0) return
+    if(to!==undefined) n=Math.max(0,n-stagedInputs(s,id,type,to))
+    if(substitutesRaw(id,type)) {
+      const owned=blanks[id]??unassigned(s,'blank',id,s.stock[id])+inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+      const used=Math.min(n,owned)
+      blanks[id]=owned-used
+      n-=used
+    }
+    const source=componentFor(id,type)
+    const stock=kits[source]??freeKits(s,source)
+    const used=Math.min(n,stock)
+    kits[source]=stock-used
+    n-=used
+    const ready=Math.min(loose,n)
+    loose-=ready
+    n-=ready
+    if(!n) return
+    orders.push({lot,qty:n,queued:to===undefined})
+    needed+=n
+  }
+  if(s.job) request(s.job,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),0)
+  for(const l of s.lines) request(l,l.remaining-l.parts-l.packed-(l.transit||0),l.id)
+  for(const lot of s.orderQueue) request(lot,lot.qty)
+  return {orders,needed,capacity,staffed}
+}
+
 // A supply, station or route is a cause. Blocked outputs and empty inputs are consequences.
 function problemCauses(s,capacity) {
   const causes=new Map()
+  const steps=activeStations(s),machine=activeFinisher(s)
+
+  // Both jobs on one finishing cell share the same cause, map marker and repair bill.
+  const physical=p=>s.finishRun?machine||'feed':p
   const add=(line,key,stage,reason,kind,target=key,level='fault')=>{
     let root=causes.get(key)
     if(!root) {
       const product=line?.product??s.product
-      const id=typeof key==='string'?key:key.lineId?'line:'+key.lineId+':'+key.type:'press:'+s.presses.indexOf(key)
+      const id=typeof key==='string'?key:key.lineId?'line:'+key.lineId+':'+key.type:
+        isFinisher(key.type)?'asset:'+key.assetId:'press:'+s.presses.indexOf(key)
       root={id,key,stage,reason,kind,target,product,level,effects:new Map(),lines:new Set(),orders:new Set()}
       causes.set(key,root)
     }
@@ -20,6 +65,8 @@ function problemCauses(s,capacity) {
   const missing=line=>{
     const id=line?.product??s.product
     const incoming=nextSupply(s,id)
+    const substitute=rawSlots[id]
+    if(!incoming&&s.receipt?.product!==id&&substitute&&s.objects.some(o=>o.type===substitute)) return partCause(substitute,line)
     const issue=s.receipt?.product===id?'Material einlagern':supplyIssue(s,id)
     const reason=issue||(incoming?'Wartet auf Lieferung':'Material fehlt')
     const root=add(line,'stock:'+id,'feed',reason,incoming?'delivery':'material')
@@ -40,8 +87,8 @@ function problemCauses(s,capacity) {
         continue
       }
       const reason=source&&source.status!=='Läuft'&&source.status||'Fehlt · '+departments[type][3]
-      const root=add(line,'part:'+type,'feed',reason,source?.health<=0?'repair':'material',
-        source||'stock:'+(line?.product??s.product))
+      const kind=source?.health<=0?'repair':reason==='Wartet auf freien Weg'||reason==='Zugang fehlt'?'road':'material'
+      const root=add(line,'part:'+type,'feed',reason,kind,source||'stock:'+(line?.product??s.product))
       root.part=type
       for(const o of s.objects) if(o!==source&&seen.has(o.type)&&o.status?.startsWith('Fehlt · ')) root.effects.set(o,'waiting')
       return root
@@ -68,7 +115,7 @@ function problemCauses(s,capacity) {
     }
     if(holdRelease(s)) return
     const queued={
-      cart:s.presses.some((p,i)=>(i||!p.operation)&&p.state==='Ausgabe voll')&&s.waiting<2,
+      cart:steps.some((p,i)=>(i||!p.operation)&&p.state==='Ausgabe voll')&&s.waiting<2,
       pack:s.waiting>=Math.ceil(bufferLimit(s,'pack')/2)&&s.packSpeed>0,
       lift:s.atLift>=12
     }
@@ -86,9 +133,10 @@ function problemCauses(s,capacity) {
 
   function pressCause(p,i) {
     if(p.made>=s.job.qty||p.buildUntil>s.time||p.service||p.state==='Wartet auf Freigabe') return
+    const target=physical(p)
     const blockage=blockedWorker(null,i)
     if(blockage) {
-      add(null,p,'feed','Wartet auf freien Weg','traffic').blockage=blockage
+      add(null,target,'feed','Wartet auf freien Weg','traffic').blockage=blockage
       return
     }
 
@@ -107,21 +155,30 @@ function problemCauses(s,capacity) {
       if(reason==='Lager · unbesetzt') return add(null,'feed','feed',reason,'staff')
       const kind=p.health<=0||p.removed?'repair':reason.includes('Weg')||reason.includes('Zugang')?'road':
         s.posts[i]===null||reason.endsWith('unbesetzt')?'staff':'stop'
-      return add(null,p,'feed',reason,kind)
+      return add(null,target,'feed',reason,kind)
     }
-    if((p.state==='Material fehlt'||p.state==='Wartet auf Lager')&&!s.feeder.qty&&!availableBlanks(s,s.product)) return missing()
-    if(p.health<25) return add(null,p,'feed','Wartung nötig','wear',p,'risk')
+    if((p.state==='Material fehlt'||p.state==='Wartet auf Lager')&&!s.feeder.qty&&!availableInputs(s,s.product)) return missing()
+    if(!s.finishRun&&p.health<25) return add(null,p,'feed','Wartung nötig','wear',p,'risk')
   }
 
   function mainLine() {
     if(!s.job||s.job.qty<=s.delivered) return
+    const blocked=s.finishRun&&cellBlocker(s,machine)
     if(s.incident||s.strike) add(null,'plant','feed',s.incident?.kind||'Streik','stop')
     else if(dockMissing(s,s.product)) add(null,'feed','feed','Baudock fehlt','stop')
     else if(s.fumes>90) add(null,'feed','feed','Abgase','stop')
-    else {
+    else if(blocked==='Gleisanschluss') add(null,'feed','feed',blocked,'stop')
+    else if(blocked&&blocked!=='Umbau'&&blocked!=='Wartung') {
+      if(!machine) add(null,'finish:'+s.product,'feed',blocked,'equipment','feed')
+      else if(machine.stopped) add(null,machine,'feed','Ausgeschaltet','power')
+      else add(null,machine,'feed',blocked,machine.health<=0?'repair':'road')
+    } else {
       transferCause()
       if(s.lift.blocked&&!causes.has('lift')) add(null,'lift','lift','Wartet auf freien Weg','road')
-      for(const [i,p] of s.presses.entries()) pressCause(p,i)
+      if(!blocked) {
+        for(const [i,p] of steps.entries()) pressCause(p,i)
+        if(machine?.health<25) add(null,machine,'feed','Wartung nötig','wear',machine,'risk')
+      }
     }
 
     // Only a genuinely empty downstream station waits for its predecessor.
@@ -132,10 +189,10 @@ function problemCauses(s,capacity) {
         if(o==='pack') for(const table of mainTables(s)) root.effects.set(table,role)
         else root.effects.set(o,role)
       }
-      for(const p of s.presses) {
+      for(const p of steps) {
         if(p.removed||p.made>=s.job.qty) continue
-        if(root.stage==='feed'&&p.state!=='Läuft'&&p.state!=='Wartet auf Freigabe') effect(p,p.state==='Ausgabe voll'?'back':'waiting')
-        if(root.stage!=='feed'&&p.state==='Ausgabe voll') effect(p,'back')
+        if(root.stage==='feed'&&p.state!=='Läuft'&&p.state!=='Wartet auf Freigabe') effect(physical(p),p.state==='Ausgabe voll'?'back':'waiting')
+        if(root.stage!=='feed'&&p.state==='Ausgabe voll') effect(physical(p),'back')
       }
       if(root.stage==='feed'&&!s.cart.load&&!s.cart.next) effect('cart','waiting')
       if(root.stage==='pack'&&s.cart.load&&s.waiting>=bufferLimit(s,'pack')) effect('cart','back')
@@ -153,7 +210,7 @@ function problemCauses(s,capacity) {
   // Different lines can share one delayed delivery. Count each affected workstation only once.
   for(const l of s.lines) {
     if(!l.remaining||l.service||l.buildUntil>s.time||l.state==='Wartet auf Freigabe') continue
-    const press=s.objects.find(o=>o.lineId===l.id&&o.type==='press')
+    const press=lineMachine(s,l.id)
     const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
     if(!press||!bench) continue
     let root
@@ -176,21 +233,20 @@ function problemCauses(s,capacity) {
     if(!l.packed&&!l.parts&&!l.transit) root.effects.set(bench,'waiting')
   }
 
-  // Flag an impending shortage only if the confirmed supply cannot arrive before the bin empties.
-  if(!s.incident&&!s.strike&&s.purchase&&s.stock[s.purchase.product]>0) {
-    const id=s.purchase.product,key='stock:'+id
-    const {needed,qty,cover}=stockForecast(s,id)
-    if(!causes.has(key)&&qty<needed&&cover!=null) {
-      const incoming=nextSupply(s,id)
-      if(incoming?.left>cover) {
-        const risk=line=>{
-          const root=add(line,key,'feed','Wartet auf Lieferung','delivery',key,'risk')
-          root.incoming=incoming
-          root.cover=cover
-        }
-        if(s.job?.product===id&&s.presses.some(p=>p.made<s.job.qty)&&!holdRelease(s)) risk()
-        for(const l of s.lines) if(l.product===id&&l.remaining>l.parts+l.packed+(l.transit||0)&&l.state!=='Wartet auf Freigabe') risk(l)
-      }
+  // Compare all scheduled loads with the combined demand on this material, once per delivery stream.
+  if(!s.incident&&!s.strike&&(s.purchase||s.rail?.train||s.network.trips.length)) {
+    const ids=new Set()
+    if(s.purchase) ids.add(s.purchase.product)
+    if(s.rail?.train) ids.add(s.rail.train.product)
+    for(const t of s.network.trips) if(!t.returning&&t.to===0) ids.add(t.material)
+    for(const id of ids) {
+      const key='stock:'+id
+      if(causes.has(key)) continue
+      const gap=supplyGap(stockForecast(s,id),incomingSupplies(s,id))
+      if(!gap) continue
+      const risk=line=>Object.assign(add(line,key,'feed','Wartet auf Lieferung','delivery',key,'risk'),gap)
+      if(s.job?.product===id&&steps.some(p=>p.made<s.job.qty)&&!holdRelease(s)) risk()
+      for(const l of s.lines) if(l.product===id&&l.remaining>l.parts+l.packed+(l.transit||0)&&l.state!=='Wartet auf Freigabe') risk(l)
     }
   }
   return causes
@@ -300,7 +356,8 @@ function problemPoint(s,r) {
     if(r.incoming?.source==='Güterzug') return [railStop,railY,1]
     return receivingBay(s.purchase?.product===r.product?s.purchase.dock:s.unloadAt,s)
   }
-  return equipmentPoint(s.presses[0])
+  if(s.finishRun&&!activeFinisher(s)) return [...(s.finishRun.pickup||stockPoint(s)),.4]
+  return equipmentPoint(activeFinisher(s)||s.presses[0])
 }
 
 // Count an employee only once, even when the same component is missing on several lines.
@@ -323,13 +380,16 @@ function problemPeople(s,r) {
           if(typeof reliefOperator==='function') worker(reliefOperator(s,bench)?.worker?.serial)
         }
       }
-    } else if(o==='plant'||o==='feed') s.presses.forEach(occupied)
+    } else if(o==='plant'||o==='feed') activeMachines(s).forEach(occupied)
     else if(typeof o==='object') {
       stations.add(o)
       if(o.lineId) {
         const line=s.lines.find(l=>l.id===o.lineId)
-        worker(line.crew[o.type==='press'?0:1])
+        worker(line.crew[o.type==='bench'?1:0])
         if(!line.transit&&!line.parts||o.type==='bench'&&line.packed) worker(line.crew[2])
+      } else if(isFinisher(o.type)) {
+        worker(s.posts[0])
+        worker(s.posts[1])
       } else if(o.fixture) worker(s.posts[o.fixture+2])
       else if(o.type) worker(o.operator)
       else worker(s.posts[s.presses.indexOf(o)])
@@ -384,6 +444,7 @@ function rankProblems(s,causes,main) {
   const byLine=new Map()
   const severity={stop:18,repair:17,staff:16,road:12,traffic:11,out:10,overload:7,busy:5}
   for(const root of ranked) {
+    if(root.part) root.demand=partCommitments(s,root.part)
     problemTiming(s,root)
     problemPeople(s,root)
     root.point=problemPoint(s,root)

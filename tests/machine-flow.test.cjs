@@ -68,3 +68,52 @@ test('an auxiliary line uses its own table and side gate, and an unpaired press 
   `)
   assert.deepEqual([...values],['Anschluss fehlt',false,true,true,true])
 })
+
+test('a resumed sawmill diagnoses a single physical assembly cell, never the idle saws',()=>{
+  const flags=run(`
+    let s=startShift(null,9)
+    s.job=null
+    s.skills.push(24)
+    s.money=10000
+    s.network.buyParts=true
+    selectOrder(s,marketLot(s,24))
+    const missing=productionDiagnosis(s).primary
+    const plan=finishPlan(s,24)
+    if(!orderRemodel(s,plan.plan)) throw Error(plan.issue)
+    s=deserialize(serialize(s))
+    tick(s)
+    s.time=s.remodel.until
+    finishWork(s)
+    s.operators=[true,true]
+    s.stock[24]=s.feeder.qty=8
+
+    // A broken founding machine neither works on the wardrobe nor blocks the new job.
+    const p=activeFinisher(s)
+    s.presses[0].health=0
+    runMainLine(s,.2)
+    const idle=stationData(s,s.presses[0])
+    const clear=!problems(s).Qualitätsaudit&&!productionDiagnosis(s).primary
+    const solo=machineFlow(s,s.presses[0]).nodes
+    const {nodes,links}=machineFlow(s,s.cart,true)
+    const tool=nodes.find(n=>n.machine===p)
+    const path=links.some(e=>e.from.stock===24&&e.to===tool)&&links.some(e=>e.from===tool&&e.to.id==='cart')
+
+    // Both staffed operations share exactly one repair order and its saved follow-up.
+    p.health=0
+    runMainLine(s,.2)
+    const {primary:r,ranked}=productionDiagnosis(s)
+    const charge=s.money
+    const ticket=remedyTicket(s,r,remedyOffers(s,r)[0])
+    const acted=enactRemedy(s,r,ticket)
+    const copy=deserialize(serialize(s))
+    const motor=activeFinisher(copy)
+    const saved=copy.problemFollowup?.id===r.id&&stationData(copy,motor).status==='Wartung läuft'
+    runMainLine(copy,motor.service)
+    ;[missing?.kind==='equipment',clear,idle.status==='Kein Auftrag'&&idle.product===null,
+      solo.length===1&&solo[0].machine===s.presses[0],nodes.every(n=>!s.presses.includes(n.machine)),
+      nodes.filter(n=>n.machine===p).length===1,path,ranked.length===1,r.target===p,r.id==='asset:'+p.assetId,
+      r.stations.has(p)&&r.workers.has(s.posts[0])&&r.workers.has(s.posts[1]),acted,saved,
+      motor.health===100&&charge-copy.money===SERVICE_COST,copy.presses[0].health===0&&!problems(copy).Qualitätsaudit]
+  `)
+  assert.deepEqual([...flags],Array(15).fill(true))
+})

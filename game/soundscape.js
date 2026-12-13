@@ -2,6 +2,7 @@
 
 // The pitch changes with the actual machine setting, never with the player's fast-forward button.
 const machineSounds={
+  sensor:['tool',.12,1.43],fold:['rollers',.15,.8],rivet:['tool',.17,1.2],stamp:['workshop',.12,.86],
   assemble:['tool',.15,.84],straighten:['rollers',.22,.85],trim:['saw',.16,1.18],bundle:['rollers',.12,.84],inspect:['sewing',.12,.72],roll:['rollers',.14,1.16],
   saw:['saw',.19],plane:['saw',.15,.74],loom:['sewing',.22,.66],sew:['sewing',.19,1.08],
   turn:['tool',.19],mill:['tool',.19,1.34],rim:['tool',.17,1.53],engine:['tool',.17,.82],
@@ -10,7 +11,7 @@ const machineSounds={
   board:['sewing',.12,1.27],circuit:['sewing',.1,1.14],wire:['sewing',.12,.87]
 }
 const toolHits={
-  fold:'clank',rivet:'press',bundle:'air',
+  fold:'clank',rivet:'press',bundle:'air',assemble:'wood',print:'paper',sensor:'air',
   stamp:'press',rubber:'press',mould:'press',cell:'press',recover:'clank',
   join:'sparks',weld:'sparks',auto:'sparks',wing:'sparks',hull:'sparks',
   coat:'air',mirror:'air',solar:'air'
@@ -47,13 +48,26 @@ function workshopSounds(s,previous) {
   for(const o of s.objects) {
     if(o.buildUntil>s.time) {
       if(!(o.buildStart>s.time)) {
-        const tool=departments[o.type]||o.type==='press'?'clank':'wood'
+        const tool=departments[o.type]||o.type==='press'||isFinisher(o.type)?'clank':'wood'
         impact(tool,equipmentPoint(constructionPose(s,o)),.2,1.12,.88)
       }
       continue
     }
     if(o.stopped) continue
-    if(o.type==='press'&&o.lineId!=null) {
+    if(isFinisher(o.type)) {
+      const line=o.lineId&&s.lines.find(l=>l.id===o.lineId)
+      const main=activeFinisher(s)===o
+      const jobs=line?[line]:main?activeStations(s):[]
+      if(o.service>0||line?.service>0||main&&s.setup||line?.setup) {
+        impact('clank',equipmentPoint(o),.16,1.28,.75)
+        continue
+      }
+      const tools=finishingArt[o.type.slice(7)]
+      for(const [i,p] of jobs.entries()) if(p.state==='Läuft') {
+        const tool=tools[i]||tools[0]
+        machineSound(p,equipmentPoint(o),p.phase,o.health,machineSounds[tool]||['workshop',.12],toolHits[tool])
+      }
+    } else if(o.type==='press'&&o.lineId!=null) {
       const line=s.lines.find(l=>l.id===o.lineId)
       if(line?.state==='Läuft') machineSound(o,equipmentPoint(o),line.phase,o.health,['workshop',.12,.86+.13*line.speed],'press')
     } else if(departments[o.type]&&o.status==='Läuft'&&o.operator!==undefined) {
@@ -117,11 +131,28 @@ function yardSounds(s,previous,frame) {
     const [x,y]=receivingBay(s.unloadAt,s)
     unloadSound(s.receipt?.product??previous.product,[x,y-1,.55])
   }
+  const exit=dispatchMotion(s)
+  if(exit&&exit.delivery!=='heavy') {
+    const point=departurePoint(exit)
+    const {delivery,f,age}=exit
+    if(delivery==='rail') {
+      sustain('axles','tool',point,.17,.62+f*.42)
+      if(!age) impact('clank',point,.18,.76,1.4)
+    } else if(delivery==='launch') {
+      sustain('launch','diesel',point,.21,.53+.26*f)
+      if(age&&age<1) impact('ship',point,.52,1.08,24)
+    } else if(delivery==='flight') {
+      const rate=Math.max(.68,.74+f*.47-age*.08)
+      sustain('flight',exit.product===13?'diesel':'tool',point,.21,rate)
+      sustain('slipstream','harbor',point,.16*f,rate*1.76)
+    }
+  }
   const outbound=shippingPosition(s)
   if(outbound.departure<5) {
     frame.shippingY=outbound.y
     const bay=[outbound.x,outbound.y,1]
-    sustain('outbound','diesel',bay,.2,1.18)
+    const car=outbound.departure<2.5&&[12,53].includes(s.shipment?.id)
+    sustain('outbound',car?'car':'diesel',bay,.2,1.18)
     reverseAlarm('outbound',bay,previous?.shippingY-outbound.y,.89)
   }
   const pickup=pickupPosition(s)

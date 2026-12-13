@@ -1,6 +1,21 @@
 'use strict'
 
 registerLocale(`
+Der alte Auftrag wird mit geliehenem Werkzeug fertiggestellt.|Borrowed tools will finish this existing order.|Des outils prêtés permettront de terminer cette commande.|Completiamo questa commessa con attrezzi in prestito.|Terminaremos este pedido con herramientas prestadas.|この受注は借りた工具で仕上げます。|这份旧订单将用借来的工具完成。
+Umrüsten|Changeover|Changement d’outillage|Riattrezzaggio|Cambio de utillaje|段取り替え|换型
+Dosenlinie|Can line|Ligne de boîtes|Linea per lattine|Línea de latas|製缶ライン|制罐线
+Form- und Schneidlinie|Forming and cutting line|Formage et découpe|Formatura e taglio|Línea de conformado y corte|成形・切断ライン|成型切割线
+Montagebank|Assembly bench|Établi de montage|Banco di montaggio|Banco de montaje|組立台|装配台
+Elektronikprüfplatz|Electronics test bench|Banc d’essai électronique|Banco di prova elettronico|Banco de pruebas electrónicas|電子検査台|电子测试台
+Holzlinie|Timber line|Ligne de sciage|Linea per legname|Línea de madera|製材ライン|木材加工线
+Druck- und Papierlinie|Paper and print line|Papier et impression|Carta e stampa|Papel e impresión|製紙・印刷ライン|造纸印刷线
+Möbelbank|Furniture bench|Établi de menuiserie|Banco per mobili|Banco de ebanistería|家具の組立台|家具装配台
+Textillinie|Textile line|Ligne textile|Linea tessile|Línea textil|繊維加工ライン|纺织线
+Fahrzeugmontage|Vehicle assembly|Montage de véhicules|Montaggio veicoli|Montaje de vehículos|車両組立|车辆装配
+Flugzeughalle|Aircraft hangar|Hangar aéronautique|Hangar aeronautico|Hangar de aviones|航空機組立棟|飞机装配厂房
+Werft|Shipyard|Chantier naval|Cantiere navale|Astillero|造船所|造船厂
+Fertigung planen|Plan production|Planifier la fabrication|Pianifica produzione|Planificar producción|生産計画|生产规划
+Der Entwurf ist kostenlos. Erst der Bauauftrag kostet Geld.|Draft for free. You only pay when you confirm construction.|Le projet est gratuit. Seule la confirmation des travaux est payante.|Il progetto è gratuito. Paghi solo se confermi i lavori.|El diseño es gratis. Solo pagas al confirmar la obra.|計画は無料です。工事を発注した時に費用がかかります。|规划免费，确认施工后才付款。
 Leitungsverlauf|Duct route|Tracé du conduit|Percorso del condotto|Recorrido del conducto|ダクトの経路|管道路线
 Mit Rauchfilter|Include smoke filter|Avec filtre à fumée|Con filtro fumi|Con filtro de humos|集煙フィルター付き|加装烟气过滤器
 Der Filter senkt künftige Rauchabgaben im ganzen Werk.|The filter cuts future smoke fees across the works.|Le filtre réduit les futures taxes sur les fumées de l’usine.|Il filtro riduce le future tasse sui fumi in tutto lo stabilimento.|El filtro reduce las futuras tasas por emisiones de toda la fábrica.|フィルターは工場全体の今後の排煙賦課金を抑えます。|过滤器可减少全厂今后的烟气排污费。

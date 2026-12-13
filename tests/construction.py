@@ -294,7 +294,7 @@ def check(engine):
         hammer.click()
         assert coat.is_enabled() and not coat.get_attribute('data-prerequisite')
         page.keyboard.press('Escape')
-        js('state.month=900;updateUI(true)')
+        js('state.month=900;adoptStandards(state);updateUI(true)')
         hammer.click()
         assert js("document.querySelectorAll('.matrix [data-plan]').length===Object.keys(buildables).length")
         assert page.locator('#catalogue [data-category] svg').count() == 7

@@ -24,7 +24,7 @@ const catalogue=[
   ['Motoren','Grauguss','steel',1952,360,4,26,9,[15],['engine'],true],
   ['Fahrräder','Leichtstahl','road',1952,240,3,24,6,[15,19],['weld','rubber']],
   ['Schreibtische','Tischlerplatten','wood',1952,210,3,16,6,[10,1],['plane','stamp']],
-  ['Kleiderschränke','Furnierholz','wood',1955,260,3,21,8,[23],['plane','join']],
+  ['Kleiderschränke','Furnierholz','wood',1955,260,3,21,8,[23],['plane','stamp']],
   ['Papierrollen','Zellstoff','wood',1951,175,3,8,2.8,[9],['pulp']],
   ['Bücher','Druckpapier','wood',1953,240,3,11,4,[25],['pulp','stamp']],
   ['Fensterglas','Quarzsand','steel',1951,185,3,10,3,[0],['glass'],true],
@@ -40,8 +40,8 @@ const catalogue=[
   ['Kühlgeräte','Kältemittel','electric',1966,680,4,36,13,[4,3],['wire','mould','stamp']],
   ['Waschmaschinen','Edelstahl','electric',1968,740,5,44,15,[37],['wire','stamp','rubber']],
   ['Fernseher','Bildröhren','electric',1975,1050,6,56,22,[4,27],['wire','glass','stamp']],
-  ['Leiterplatten','Kupferfolie','electric',1980,980,5,29,10,[5],['board']],
-  ['CNC-Fräsen','Werkzeugstahl','steel',1982,1800,7,150,60,[40,21],['mill','board','engine']],
+  ['Leiterplatten','Kupferfolie','electric',1980,980,5,29,10,[5],['circuit','stamp']],
+  ['CNC-Fräsen','Werkzeugstahl','steel',1982,1800,7,150,60,[40,21],['mill','board','wire']],
   ['Alufelgen','Aluminiumrohlinge','road',1983,1020,4,37,12,[41,12],['rim']],
   ['Container','Cortenstahl','steel',1965,640,4,35,12,[15,2],['weld','coat'],true],
   ['Containerschiffe','Schiffssektionen','sea',1970,2450,9,360,148,[14,43],['hull','engine','weld'],true],
@@ -56,7 +56,7 @@ const catalogue=[
   ['Elektroautos','Leichtbaukarosserien','road',2008,4200,10,245,99,[12,42,52],['auto','wire','cell','rim','mirror','rubber']],
   ['E-Bikes','Leichtbaurahmen','road',2005,2200,7,148,42,[47,52],['wire','cell','rim','rubber']],
   ['Smartphones','Touchscreens','electric',2009,3500,8,129,53,[48,52,7],['board','sensor','cell']],
-  ['3D-Drucker','Druckfilament','future',2011,2750,7,164,67,[46,7],['print','mill','sensor']],
+  ['3D-Drucker','Druckfilament','future',2011,2750,7,164,67,[46,7],['stamp','mill','sensor']],
   ['Paketdrohnen','Carbonfasern','air',2016,3900,9,187,78,[13,56,52],['print','cell','sensor','wire']],
   ['Wärmepumpen','Wärmetauscher','future',2018,4100,9,245,105,[37,7,41],['mill','sensor','wire']],
   ['Elektrofähren','Aluminiumsektionen','sea',2021,5500,10,495,211,[44,53],['hull','cell','wire','sensor']],
@@ -83,7 +83,7 @@ const machines={
   mill:['CNC-Fräse',1150,41,'Präzisionsteile',2.2,'steel'],
   rim:['Felgenfräse',890,42,'Felgensätze',1.4,'mill'],
   mirror:['Spiegelbeschichtung',290,20,'Spiegelsätze',.58,'glass'],
-  auto:['Montageroboter',780,12,'Karosserien',2.2,'weld'],
+  auto:['Karosseriebau',780,12,'Karosserien',2.2,'weld'],
   wing:['Flügelbau',1250,13,'Tragflächen',4.8],
   hull:['Schiffbauhalle',980,14,'Schiffsrümpfe',4.3,'weld'],
   board:['Platinenbestücker',910,40,'Elektronikbaugruppen',1.42,'circuit'],
@@ -97,14 +97,19 @@ const machines={
 // A finished kit can fill the corresponding slot in another product's bill of materials.
 // The product's own output must never count as an input to itself.
 const componentSource={engine:21,mirror:20,rubber:19,rim:42,board:40,cell:52,glass:27,
-  plane:9,sew:16,weld:15,pulp:25,wire:21,circuit:40,solar:49}
+  plane:9,sew:16,weld:15,pulp:25,circuit:40,solar:49}
 function componentFor(id,type) {
   const part=componentSource[type]
-  if(type==='wire'&&(partLists[id].includes('engine')||id===39)) return null
+
+  // A seal set is made from rubber but cannot be replaced with a set of tyres.
+  if(type==='rubber'&&id===38) return null
   if(id<classicCount||part===undefined||part===id||research[part][1]>research[id][1]) return null
   return part
 }
 function stores(s,id) {return s.components?.[id]||0}
+function kitCost(s,id) {
+  return s.kitCosts?.[id]??products[id].cost
+}
 function reservedComponents(s) {
   const amounts=new Map()
   for(const order of [s.job,...s.orderQueue]) if(order?.internal) {
@@ -117,6 +122,12 @@ function batchFits(s,id) {
   return stores(s,id)+(reservedComponents(s).get(id)||0)+12<=partCapacity
 }
 function validateComponents(s,fail) {
+  if(s.kitCosts!==undefined) {
+    if(!s.kitCosts||typeof s.kitCosts!=='object'||Array.isArray(s.kitCosts)) fail()
+    for(const [id,value] of Object.entries(s.kitCosts)) {
+      if(!downstream[id]?.length||!Number.isFinite(value)||value<0) fail()
+    }
+  }
   if(s.components!==undefined) {
     if(!s.components||typeof s.components!=='object'||Array.isArray(s.components)) fail()
     for(const [id,n] of Object.entries(s.components)) {
@@ -133,8 +144,13 @@ function companyOrder(s,id) {
   selectOrder(s,{product:id,qty:12,name:'Eigenbedarf',price:0,spot:true,internal:true,due:s.month})
 }
 function storeBatch(s,j) {
+  // Blend the material bill once, like a paid truckload. Older lots have a standard cost.
+  const id=j.product,stock=stores(s,id)
+  const value=j.charges?.materials??j.qty*products[id].cost
+  s.kitCosts??={}
+  s.kitCosts[id]=(stock*kitCost(s,id)+value)/(stock+j.qty)
   s.components??={}
-  s.components[j.product]=stores(s,j.product)+j.qty
+  s.components[id]=stock+j.qty
   s.job=null
   s.lastShipment=s.time
   announce(s,'Eigenbedarf · '+j.qty+' × '+products[j.product].name+' · Lager')
@@ -178,6 +194,7 @@ function researchQuote(s,tech) {
   return {cost:Math.round(total*plans),months:Math.ceil(months*factor*plans),shared,early,saving:base-total,machineMonths}
 }
 function purchasePrice(s,id,type) {
+  if(substitutesRaw(id,type)) return offer(s,id)
   const component=componentFor(id,type)
   // Contract fabrication of large structures scales with the size of the ship or aircraft.
   if(type==='wing'||type==='hull') return Math.max(materialRate(type)*2,offer(s,id)*.5)

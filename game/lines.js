@@ -33,15 +33,32 @@ function reliefOperator(s,o) {
   for(const item of mapOf(s).relief?.values()||[]) if(item.bench===o) return item
 }
 
-// A second production cell pairs one press and a bench. Its operators and runner are ordinary staff.
+// The side gate handles ordinary shipments. Oversize jobs use the dedicated main dispatch.
+function lineMachine(s,id) {
+  return s.objects.find(o=>o.lineId===id&&o.type!=='bench')
+}
+function lineSupports(o,id) {
+  const recipe=productionRecipe(id)
+  return recipe?.delivery==='truck'&&(o.type==='press'?recipe.paired:o.type===finishType(id))
+}
+function lineProducts(s,o) {
+  return o&&(o.type==='press'||isFinisher(o.type))?s.skills.filter(id=>lineSupports(o,id)):[]
+}
+function availableForLine(s,o) {
+  return !o.lineId&&(!s.job||activeFinisher(s)!==o)&&lineProducts(s,o).length>0
+}
+
+// A dedicated station and its own packing table cannot also feed the main trolley.
 const lineJobs=['Fertigung','Verpackung','Transport']
 function commission(s,press,partner) {
+  if(!press||!availableForLine(s,press)) return false
   const desks=s.objects.filter(looseTable)
   const dist=o=>Math.abs(o.x-press.x)+Math.abs(o.y-press.y)
   const table=partner&&desks.includes(partner)?partner:desks.sort((a,b)=>dist(a)-dist(b))[0]
-  if (press?.type!=='press'||!table||press.lineId) return false
+  if(!table) return false
+  const options=lineProducts(s,press)
   const id=++s.lineSerial
-  const line={id,product:s.product,remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
+  const line={id,product:options.includes(s.product)?s.product:options[0],remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
     service:0,auto:true,speed:1,state:'Bereit',crew:[],next:0,goal:1}
   const until=Math.max(press.buildUntil||0,table.buildUntil||0)
   if(until>s.time) holdLine(line,until)
@@ -61,7 +78,7 @@ function retireLine(s,id) {
   const line=s.lines.find(l=>l.id===id)
   if(line?.remaining) buyerResult(s,{...line,price:line.rate},'failed')
   s.lines=s.lines.filter(l=>l.id!==id)
-  if(s.partLoads) s.partLoads=s.partLoads.filter(b=>b.to!==id)
+  releaseInputs(s,id)
   for(const o of s.objects) if(o.lineId===id) {
     delete o.lineId
     delete o.usage
@@ -104,7 +121,7 @@ function assignLines(s,m) {
   }
   const reserved=new Set(stationPoints(s).map(([x,y])=>cell(x,y)))
   for(const l of s.lines) {
-    const press=s.objects.find(o=>o.lineId===l.id&&o.type==='press')
+    const press=lineMachine(s,l.id)
     const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
     l.points=lineWorkplaces(m,press,bench,reserved)
     l.crew=[]
@@ -144,7 +161,7 @@ function operateLines(s,dt) {
   if(!s.lines.length) return
   const employees=new Map(s.workers.filter(w=>w.lineId).map(w=>[w.serial,w]))
   for(const l of s.lines) {
-    const press=s.objects.find(o=>o.type==='press'&&o.lineId===l.id)
+    const press=lineMachine(s,l.id)
     if(l.buildUntil>s.time) {l.state='Umbau';continue}
     sampleUsage(press,l.state==='Läuft'&&!l.service,dt)
     if(!s.incident&&!s.strike&&!supervision(s,0,'technical')&&l.auto!==false&&press.health<serviceThreshold(s,l)&&!l.service) service(s,l,true)
@@ -167,6 +184,11 @@ function operateLines(s,dt) {
       if(s.freight?.some(load=>load.line===l.id)) {l.state='Lkw unterwegs';continue}
       if(s.time<l.next) {l.state='Wartet auf Abholung';continue}
       if(l.nextProduct!==undefined) {
+        if(l.product!==l.nextProduct) {
+          releaseInputs(s,l.id)
+          delete l.setup
+          l.phase=0
+        }
         l.product=l.nextProduct
         delete l.nextProduct
       }
@@ -174,7 +196,19 @@ function operateLines(s,dt) {
 
     // Wait before taking on a new contract so the player can still choose another product.
     if(dockMissing(s,l.product)) {l.state='Baudock fehlt';continue}
+    if(!l.legacyFinish&&!lineSupports(press,l.product)) {
+      l.state='Fertigung planen'
+      continue
+    }
     if(!l.remaining) {
+      if(press.tooling!==undefined&&press.tooling!==l.product) {
+        l.setup??=productionRecipe(l.product).setup
+        l.setup-=motionSeconds(dt)
+        if(l.setup>0) {l.state='Umbau';continue}
+        delete l.setup
+      }
+      press.tooling=l.product
+
       // One contract per buyer and month. Surplus lines sell smaller lots on the spot market.
       const bid=automaticOrder(s,l.product)
       accountLotTime(s)
@@ -194,7 +228,7 @@ function operateLines(s,dt) {
       l.requestKey=bid.requestKey
     }
     const blanks=inputLoad(s,l.id,'blank')
-    const stock=freeStock(s,0,l.product)+(blanks?.qty||0)
+    const stock=availableInputs(s,l.product,l.id)
     const inProcess=l.parts+(l.transit||0)+l.packed
     if(stock<=0||useJit(s)) {
       const unloading=s.receipt?.product===l.product?s.receipt.qty:0
@@ -210,18 +244,16 @@ function operateLines(s,dt) {
     else if(l.parts>=6||inProcess>=l.remaining) l.state='Ausgabe voll'
     else if(useJit(s)&&inProcess>=limit) l.state='Wartet auf Freigabe'
     else if(stock<=0) l.state='Material fehlt'
-    else if(!readyQty(blanks)) l.state='Wartet auf Lager'
+    else if(!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) l.state='Wartet auf Lager'
     else if(processReady(s,l,true,l.product,l.id)) {
       l.state='Läuft'
       l.phase+=lineAdvance(s,l,operator,dt)
       if(l.phase>=1) {
         l.phase--
-        s.stock[l.product]--
-        useLoad(s,blanks)
-        consumeParts(s,l.product,press,l.id)
+        consumeInputs(s,l.product,press,l.id)
         l.worked=true
         l.parts++
-        recordPatentWork(s,'press',operator,l.product,l.id)
+        if(press.type==='press') recordPatentWork(s,'press',operator,l.product,l.id)
         press.health=Math.max(0,press.health-pressWear(l.speed))
       }
     }
@@ -248,6 +280,7 @@ function operateLines(s,dt) {
         packedForRecord(s,l.product,packer)
         recordPatentWork(s,'bench',packer,l.product,l.id)
         if (!l.remaining) {
+          delete l.legacyFinish
           s.freight??=[]
           s.freight.push({...modelFields(l),line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
             since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,charges:l.charges,estimate:l.estimate})
@@ -293,16 +326,16 @@ function handlePickups(s,dt) {
 function lineInfo(s,o) {
   const l=s.lines.find(l=>l.id===o.lineId)
   if(!l) {
-    if(o.type==='press') return button('Mit freiem Packtisch verbinden','commission',!s.objects.some(looseTable))
+    if(availableForLine(s,o)) return button('Mit freiem Packtisch verbinden','commission',!s.objects.some(looseTable))
     if(reliefTable(o)) return row('Packtisch',reliefOperator(s,o)?.worker.name||'Unbesetzt')
     return o.type==='bench'?paragraph('Ordne die zusätzliche Presse diesem Packtisch zu.'):''
   }
-  const press=s.objects.find(it=>it.type==='press'&&it.lineId===l.id)
+  const press=lineMachine(s,l.id)
   return row('Linie '+l.id,l.state)+row('Besetzung',l.crew.length+' / 3')+
     row('Vor dem Packtisch',queueStock(s,'line-'+l.id)+' / '+bufferLimit(s,'line-'+l.id))+
     row(products[l.product].name,l.done+' gefertigt')+meter(press.health)+
     maintenanceControls(s,l)+row('Nächstes Los',products[l.nextProduct??l.product].name)+
-    group(...s.skills.map(i=>button(products[i].name,'lineProduct:'+i,i===(l.nextProduct??l.product))))+
+    group(...lineProducts(s,press).map(i=>button(products[i].name,'lineProduct:'+i,i===(l.nextProduct??l.product))))+
     group(press.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
       button(l.speed===1?'Beschleunigen':'Normaltempo','lineBoost'),button('Linie trennen','retire'))+
     (dockMissing(s,l.nextProduct??l.product)?link('Baudock fehlt','water'):'')

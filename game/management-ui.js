@@ -117,7 +117,7 @@ function policyCopies(s,to,ids) {
 function proposalText(s,q) {
   const {action,product,qty,at,cost}=q
   const item=product===undefined?'':products[product][['buy','restock','raw'].includes(action)?'material':'name']
-  const actionText=action==='service'?(q.line?'Linie '+at:s.presses[at].name)+' · '+countdown(serviceDuration(deviceActive(s,'spares')))+' s':
+  const actionText=action==='service'?(q.line?'Linie '+at:q.asset?buildables[proposedDrive(s,q).type][0]:s.presses[at].name)+' · '+countdown(serviceDuration(deviceActive(s,'spares')))+' s':
     action==='recruit'?jobs[q.trade]+' · '+s.applicants.find(w=>w.serial===at).name:
     action==='advert'?jobs[q.trade]:
     action==='expand'?'+'+qty+' / Monat · '+countdown(16)+' s':
@@ -161,7 +161,7 @@ function executiveExceptions(s) {
   }
 
   // A stopped main line comes before a supplier's next batch or a missed sales margin.
-  const rank=q=>q.action==='service'&&serviceMachine(s,q.line?s.lines.find(l=>l.id===q.at):s.presses[q.at]).health<=0?0:
+  const rank=q=>q.action==='service'&&serviceMachine(s,proposedDrive(s,q)).health<=0?0:
     !q.id&&q.action==='buy'&&!s.stock[q.product]||q.role==='staff'?1:q.role==='sales'?4:q.id?3:2
   return list.sort((a,b)=>rank(a)-rank(b)||a.id-b.id)
 }

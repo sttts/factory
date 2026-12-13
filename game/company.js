@@ -189,7 +189,7 @@ function train(s,w) {
   if(!canTrain(s,w)) return
   w.training=1
   w.absentPost=w.post??s.posts.indexOf(w.serial)
-  const station=s.objects.find(o=>o.operator===w.serial||w.lineId===o.lineId&&w.lineId&&o.type===(w.station?'bench':'press'))
+  const station=s.objects.find(o=>o.operator===w.serial||w.lineId===o.lineId&&w.lineId&&(w.station?o.type==='bench':o.type!=='bench'))
   if(station) w.lastStation=cell(station.x,station.y)
   s.revision++
   book(s,-16,'Lehrgang · '+w.name,'expense',staffPoint(s,w))
@@ -502,6 +502,7 @@ function buildingIssue(s,o,ignore) {
   const [name]=buildables[o.type]
   const parking=ignore?directorParking({...s,objects:s.objects.filter(it=>it!==ignore)}):directorParking(s)
   if(s.money<o.cost) return 'Zu wenig Geld'
+  if(isFinisher(o.type)&&!canCommission(s,o.type)) return 'Forschung fehlt'
   const machine=departments[o.type]||devices[o.type]
   if(machine&&!hasTech(s,machine[2])) return 'Erst '+techniques[machine[2]][0]+' erforschen'
   if(o.type==='crane'&&!servesProcess(s,o)) return 'Am Staplerweg in Reihe 11 oder 12'
@@ -526,7 +527,7 @@ function buildingIssue(s,o,ignore) {
     if(['wall','pane','gate'].includes(o.type)&&!indoor&&!floor) return name+' braucht Hallenboden'
     if(o.type==='hall'&&indoor) return 'Hier ist schon eine Halle'
     if(o.type==='road'&&(indoor||floor)) return 'Straßen gehören auf den Hof'
-    if((departments[o.type]||['press','bench','buffer'].includes(o.type))&&!indoor&&!floor) return name+' braucht Hallenboden'
+    if((departments[o.type]||isFinisher(o.type)||['press','bench','buffer'].includes(o.type))&&!indoor&&!floor) return name+' braucht Hallenboden'
     if(!ignore&&o.type==='buffer'&&[...stationPoints(s),[9,9],stockPoint(s),cartonPoint(s)].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
     if(!ignore&&o.type!=='path'&&stationPoints(s).slice(0,7).some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
     if(x===11&&y===3||!ignore&&o.type!=='path'&&[stockPoint(s),stockDrop(s)].some(p=>cell(x,y)===cell(...p))) return 'Feld belegt'
@@ -561,6 +562,7 @@ function installBuilding(s,o,point) {
   if(o.type==='well') s.water.well=true
   if(o.type==='buffer') o.station=rackDestination(s,o,o.station)?.id
   const placed={...o,age:s.month,health:100}
+  if(registeredTool(placed)) commissionAsset(s,placed)
   s.objects.push(placed)
   s.revision++
   return placed
@@ -577,9 +579,16 @@ function sellBuilding(s,o) {
   releaseBuilding(s,o)
 }
 function releaseBuilding(s,o) {
+  if(o.assetId&&s.finishRun?.assetId===o.assetId) {
+    delete s.finishRun.assetId
+    delete s.finishRun.pickup
+    delete s.setup
+  }
   if(o.lineId) retireLine(s,o.lineId)
   if(s.partLoads&&departments[o.type]) s.partLoads=s.partLoads.filter(b=>b.to!==-cell(o.x,o.y))
-  book(s,valueOf(s,o),'Verkauf · '+buildables[o.type][0],'capital',equipmentPoint(o))
+  const proceeds=valueOf(s,o)
+  retireAsset(s,o,proceeds)
+  book(s,proceeds,'Verkauf · '+buildables[o.type][0],'capital',equipmentPoint(o))
   s.assetValue-=o.cost
   s.objects.splice(s.objects.indexOf(o),1)
   if(o.type==='well'&&!count(s,'well')) s.water.well=false
@@ -636,7 +645,7 @@ function problems(s) {
     'Gewerbeaufsicht':protection(s)<3?'Drei zusammenhängende Zaunfelder längs der markierten Staplerspur bauen.':'',
     ...(year(s)>=1970?{'Wasserbehörde':waterProblem(s)}:{}),
     'Umweltamt':s.fumes>15&&!clearingAir(s)?'Absaugung über Leitungen an einen Schornstein anschließen.':'',
-    'Qualitätsaudit':s.presses.some(p=>!p.removed&&p.health<25)?'Pressen unter 25 % warten.':'',
+    'Qualitätsaudit':activeMachines(s).some(p=>!p.removed&&p.health<25)?'Maschinen unter 25 % warten.':'',
     'Finanzamt':s.taxes.some(a=>a.hidden>0)?'Nicht deklarierte Einnahmen.':''
   }
 }
@@ -709,7 +718,7 @@ function factoryMonth(s,completed) {
   const air=exhaustMap(s,climateSources(s,true))
   const leaks=air.leaks.length
   s.fumes=Math.min(100,Math.max(0,s.fumes+(leaks?23*leaks:-30)))
-  const machines=[...s.presses,...s.lines,...s.objects.filter(o=>departments[o.type])]
+  const machines=[...s.presses,...(s.finishRun?.steps||[]),...s.lines,...s.objects.filter(o=>departments[o.type])]
   const worked=machines.some(p=>p.worked)
   const hot=machines.filter(p=>p.worked&&p.speed>1)
   s.heat=Math.min(100,Math.max(0,(s.heat||0)+leaks*18+hot.length*6-7-air.fans.length*9))

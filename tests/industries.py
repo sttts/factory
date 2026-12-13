@@ -18,7 +18,102 @@ shops = {
 }
 
 
-def play(browser, branch, layout):
+def resume_sawmill(page, errors):
+    """Regression fixture for an existing mill that has already learned how to make wardrobes."""
+    js = page.evaluate
+
+    def stocktake():
+        return js("""()=>{
+            const drawings=[],old=industryStation
+            industryStation=function(o,...args) {
+                if(['saw','trim','bundle'].includes(o.type)) drawings.push(o.type)
+                return old(o,...args)
+            }
+            try {render(state)} finally {industryStation=old}
+            const equipment=[...state.presses,...state.objects.filter(o=>o.type==='saw')]
+            return [equipment.map(p=>[p.assetId,p.name||p.type,p.operation,p.x,p.y,p.health,p.age]),drawings.sort()]
+        }""")
+
+    def resume():
+        assert js("saveLocal('resume')")
+        page.reload(timeout=30000)
+        page.wait_for_function("hasControl && !speed && !games.open && !registry.open")
+        js("updateUI(true);render(state)")
+        assert not errors, errors[:2]
+
+    def offer(product):
+        js("id=>{panels.replaceChildren();showOffer(id);updateUI(true)}", product)
+        return page.locator('#win-product')
+
+    def sell(product):
+        offer(product).locator(f'[data-action="spot:{product}"]').click()
+        assert js('state.job?.product') == product
+        js('panels.replaceChildren();updateUI(true)')
+
+    def deliver(product):
+        result = js("""()=>{
+            const s=state,sales=s.totalSales
+            for(let i=0;i<60*10*MONTH*secondsPerDay&&s.job&&!s.lost;i++) tick(s,step/secondsPerDay)
+            render(s)
+            return [s.lastBill.product,s.totalSales-sales,s.lastBill.qty,s.lost,s.job?.product,
+                activeStations(s).map(p=>p.state),s.money]
+        }""")
+        assert result[:5] == [product, 24, 24, False, None], result
+
+    # Only knowledge is staged here. Money, machines and stock come from the working founding shop.
+    js("grantTechnology(state,productTech(24));updateUI(true)")
+    original = stocktake()
+    assert [p[1] for p in original[0]] == ['Besäumsäge', 'Bündelstation', 'saw']
+    assert original[1] == ['bundle', 'saw', 'trim']
+    assert len({p[0] for p in original[0]}) == 3
+    resume()
+    assert stocktake() == original
+    sell(24)
+    assert stocktake() == original
+    resume()
+    assert stocktake() == original
+
+    # The gang saw cuts stock for the furniture bench and idle workers can clean it.
+    def check_mill():
+        machines, drawings = stocktake()
+        assert drawings == original[1]
+        assert machines[:2] == original[0][:2], machines
+        old, saw = original[0][2], machines[2]
+        assert saw[:5] == old[:5] and saw[6] == old[6] and abs(saw[5] - old[5]) < 10, (old, saw)
+
+    # An order cannot secretly buy a bench, or start working the veneer with the old saws.
+    before = js('[state.money,state.assetValue,state.objects.length]')
+    js('for(let i=0;i<240;i++)tick(state,step/secondsPerDay);updateUI(true)')
+    assert js('activeStations(state).every(p=>!p.made) && !installedFinish(state,24)')
+    check_mill()
+    baseline = js('[state.money,state.assetValue,state.objects.length]')
+    assert before[1:] == baseline[1:]
+    offer(24).locator('[data-action="finishPlan:24"]').first.click()
+    assert js("floorPlan.result.added.some(o=>o.type==='finish-furniture') && !floorPlan.result.issue")
+    assert js('[state.money,state.assetValue,state.objects.length]') == baseline
+    price = js('floorPlan.result.cost')
+    page.locator('#planner [data-edit=order]').click()
+    assert js('state.money') == round(baseline[0] - price, 2), (baseline, price, js('[state.money,state.ledger[0],!!floorPlan]'), errors)
+    assert js("installedFinish(state,24).buildUntil>state.time")
+    mid = stocktake()
+    resume()
+    assert stocktake() == mid
+    check_mill()
+    deliver(24)
+    assert js("installedFinish(state,24).health<100")
+    check_mill()
+    sell(9)
+    resume()
+    deliver(9)
+    final = stocktake()
+    assert final[1] == original[1]
+    for old, new in zip(original[0], final[0], strict=True):
+        assert old[:5] == new[:5] and old[6] == new[6] and old[5] != new[5], (old, new)
+    assert not errors, errors[:2]
+    print('Sawmill resumed, wardrobe bench built and used, same saws back at work', flush=True)
+
+
+def play(browser, branch, layout, wardrobes=False):
     product, material, quantity, first, second = shops[branch]
     page = browser.new_page(locale='de-DE', viewport={'width': 1280, 'height': 800})
     page.set_default_timeout(6000)
@@ -102,6 +197,10 @@ def play(browser, branch, layout):
     }""")
     income = js(f'products[{branch}].price') * quantity
     assert result == [False, quantity, 'geliefert', 0, branch, income, True, [0, 0]], result
+    if wardrobes:
+        resume_sawmill(page, errors)
+        page.close()
+        return
     tech = js('guideResearch(state)')
     js('readTechnology(guideResearch(state));updateUI(true)')
     assert tech == js(f'productTech(startingIndustries[{branch}].next)')
@@ -125,6 +224,11 @@ def play(browser, branch, layout):
         page.locator('#win-bank [data-action="fixed:100"]').click()
         assert js('state.debt===100')
     js("id=>{panels.replaceChildren();showOffer(id);updateUI(true)}", next_product)
+    if js('id=>finishInvestment(state,id)>0', next_product):
+        page.locator(f'#win-product [data-action="finishPlan:{next_product}"]').first.click()
+        assert js("!floorPlan.result.issue"), js('floorPlan.result.issue')
+        page.locator('#planner [data-edit=order]').click()
+        js("id=>{panels.replaceChildren();showOffer(id);updateUI(true)}", next_product)
     page.locator(f'#win-product [data-action="spot:{next_product}"]').click()
     assert js('state.job.product') == next_product
     sale = js("""()=>{
@@ -145,6 +249,7 @@ def play(browser, branch, layout):
 
 with sync_playwright() as pw:
     with pw.chromium.launch() as browser:
+        play(browser, 9, 0, wardrobes=True)
         for layout in range(3):
             for branch in shops:
                 play(browser, branch, layout)

@@ -20,7 +20,7 @@ const toolIcons=[
 // The seven categories are also the source of the all-parts matrix.
 const categoryLabels={machines:'Maschinen',cargo:'Lager & Logistik',hall:'Gebäude',ways:'Wege',safe:'Sicherheit',utilities:'Versorgung',yard:'Außenanlagen'}
 const toolGroups={
-  machines:['press','bench',...Object.keys(departments),'control'],
+  machines:['press','bench',...finishTypes,...Object.keys(departments),'control'],
   cargo:['store','buffer','conveyor','dock','crane','spares'],
   hall:['hall','wall','pane','door','gate'],
   ways:['path','road'],
@@ -689,7 +689,7 @@ function departmentSheet(s,o,d) {
     (input?row('Eingang · '+departments[input][3]+' · '+readyQty(inputLoad(s,key,input)),processStep(s,input)):'')+
     deliveryRows(s,key,o.type)+
     row('Ausgabe · '+part,qty+' / '+partsTarget(s,o.type))+reason+partInventory(s,o.type,true)+
-    partDestination(s,o.type)+'</section>'+
+    sharedPartPanel(o.type,partCommitments(s,o.type))+partDestination(s,o.type)+'</section>'+
     group(o.stopped?'':button('Anhalten','machinePower'),
       status==='Wartung nötig'?'':button('Warten · '+mark(SERVICE_COST),'machineCare',o.health>=99||s.money<SERVICE_COST),
       link('Materialfluss','production'),link('Vorfertigung','parts'))+
@@ -710,7 +710,7 @@ function partsPanel(s) {
   const n=s.network
   const needs=toolChains[s.product]
   return row('Aktiv',products[s.product].name)+
-    paragraph(needs.length?'Je Stück wird ein Teil jeder genannten Sorte gebraucht. Fehlende Teile liefert der Großhandel, solange der Zukauf an ist.':'Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.')+
+    paragraph(rawSlots[s.product]?'Eigene Sätze ersetzen die Lieferung Stück für Stück.':needs.length?'Je Stück wird ein Teil jeder genannten Sorte gebraucht. Fehlende Teile liefert der Großhandel, solange der Zukauf an ist.':'Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.')+
     row('Zukauf je Stück',unitMark(partsCost(s,s.product,0)))+button((n.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts')+
     button('Produktkatalog','catalog:'+s.product)+Object.entries(departments).filter(([type])=>listedForConstruction(s,type))
       .sort(([a],[b])=>Number(needs.includes(b))-Number(needs.includes(a)))
@@ -925,35 +925,9 @@ function sampleImage(id,raw) {
   return '<img src="'+sample.src+'" alt="">'
 }
 
-// Columns denote the three disciplines. Each edge represents a real prerequisite in learn().
-const researchGrid=[[1,0],[1,1],[0,1],[0,2],[1,2],[1,3],[1,4],[1,5],[1,6],[2,1],[2,2],[0,3],[2,3],[0,4],[2,4],[0,5],[2,6],[2,5]]
 function researchTerms(s,id) {
   if(s.research?.id===id) return 'Noch '+labDuration(s,id)+' Mon.'
   if(hasTech(s,id)) return standardTechnology(s,id)?'✓ '+standardLabel(s,id):'✓ Serienreif'
   if(waitForStandard(s,id)) return standardLabel(s,id)
   return 'Ab '+researchYear(s,id)+' · '+mark(researchQuote(s,id).cost)+' · '+labDuration(s,id)+' Mon.'
-}
-
-function techTree(s) {
-  const edges=[],cards=[]
-  for(const [id,[c,r]] of researchGrid.entries()) {
-    const [label,,,,,effect]=techniques[id]
-    const ready=hasTech(s,id),inWork=s.research?.id===id
-    const issue=techIssue(s,id)
-    for(const k of requirements(id)) {
-      const [a,b]=researchGrid[k]
-      const x=116+a*212,y=b*93+73,X=116+c*212,Y=r*93+1
-      const d=r-b>1?'M'+x+' '+y+'v9H'+(a===2?652:4)+'V'+(Y-11)+'H'+(X+(a===2?30:-30))+'v11':'M'+x+' '+y+'v9H'+X+'V'+Y
-      edges.push('<path d="'+d+'" stroke="'+(hasTech(s,k)?'#247663':'#a7885b')+'" />')
-    }
-    const detail=effect||products[id].name
-    const status=researchTerms(s,id)
-    const title=(issue?issue+' · ':'Erforschen · ')+detail
-    cards.push('<button class="tech '+(ready?'ready':inWork?'studying':!issue?'possible':'')+'" style="grid-area:'+(r+1)+'/'+(c+1)+'" aria-description="'+title+'" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+researchSample(id)+'<strong>'+label+'</strong><span>'+detail+'</span><b>'+status+'</b>'+standardHint(s,id)+'</button>')
-  }
-  return '<div class="treeIntro"><b>Entwicklungsbüro · '+year(s)+'</b><br>'+
-    (s.research?techniques[s.research.id][0]+' in Arbeit · noch '+Math.ceil(s.research.remaining)+' Monate':'Gelb markierte Verfahren können jetzt erforscht werden. Alle Verbindungen von oben müssen grün sein.')+
-    (s.research?meter(Math.floor(researchProgress(s)*100)):'')+
-    '</div><div class="tree"><svg viewBox="0 0 656 630" preserveAspectRatio="none" fill="none" stroke-width="3">'+edges.join('')+'</svg>'+cards.join('')+'</div>'+
-    group(link('Materialfluss','production'),link('Vorfertigung','parts'),link('Forschung einstellen','hire'),link('Aufträge','product'))
 }

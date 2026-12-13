@@ -174,7 +174,7 @@ function wealth(s) {
   const work=s.lines.reduce((sum,l)=>sum+(l.parts+l.packed+(l.transit||0)+(l.remaining?l.qty-l.remaining:0))*products[l.product].cost,0)
   const queued=(s.freight||[]).reduce((sum,c)=>sum+c.qty*products[c.product].cost,0)
   return s.money+s.assetValue+networkValue(s)+components-wear+materials+work+queued+(s.purchase?.cost||0)+open-s.debt-s.liabilities-s.taxesDue+
-    (s.job ? (s.presses[0].made+s.presses[1].made)/2*products[s.product].cost : 0)
+    (s.job ? (activeStations(s)[0].made+activeStations(s)[1].made)/2*products[s.product].cost : 0)
 }
 
 function contractMonths(qty,product) {
@@ -283,22 +283,22 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
 function startJob(s,job,quiet=false) {
   if (s.job || !s.skills.includes(job.product)) return
   accountLotTime(s)
-  if(s.product!==job.product) {
+  const changed=s.product!==job.product
+  if(changed) {
     s.product=job.product
-    fitStations(s)
-
-    // Retooling changes the pickup point, but the current shift keeps its paths and roster.
-    delete mapOf(s).queues
+    releaseInputs(s,0)
   }
   s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
   s.delivered=0
-  for(const p of s.presses) p.made=0
+  startStations(s,changed)
   if(!quiet) announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
 }
 
 function dispatch(s) {
   accountLotTime(s)
   const j=s.job
+  delete s.setup
+  if(s.finishRun?.legacy) delete s.finishRun
   if(j.internal) return storeBatch(s,j)
   const {late,income,payment:due,penalty}=settlement(s,j,s.month*MONTH)
   customerResult(s,j,late)
@@ -309,7 +309,7 @@ function dispatch(s) {
     book(s,-3,'Fracht','expense',shippingBay(s))
     s.accounts.push({amount:income,month:due,name:j.name,since:s.time,product:j.product,...modelFields(j)})
   }
-  s.lastBill={...modelFields(j),month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
+  s.lastBill={...modelFields(j),delivery:productionRecipe(j.product).delivery,month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
   const first=firstInvoice(s,j,income,due)
   s.deliveries++
@@ -337,8 +337,8 @@ function handleMarket(s) {
     }
   }
   if (s.job) {
-    const stock=unassigned(s,'blank',s.product,s.stock[s.product])
-    if(useJit(s)||stock<16) replenish(s,s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)),stock)
+    const stock=unassigned(s,'blank',s.product,s.stock[s.product])+substitutesOnHand(s,s.product,0)
+    if(useJit(s)||stock<16) replenish(s,s.product,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),stock)
   }
 }
 
@@ -499,18 +499,10 @@ function extendContract(s) {
 function orderCost(s,order,plan=orderPlan(s,order)) {
   // Only the missing blanks follow the purchasing manager's alternative quote.
   const id=order.product
-  const reserved=order.qty-plan.buy
-  let materials=(reserved*blankRate(s,id)+plan.buy*blankRate(s,id,plan.vendor))/10000
-  for(const type of partLists[id]) {
-    const source=componentFor(id,type)
-    const bin=order===s.job?inputLoad(s,0,type):undefined
-    const stocked=Math.min(order.qty,freeKits(s,source)+(bin?.type===null?bin.qty:0))
-    const local=Math.min(order.qty-stocked,freeParts(s,type)+(bin?.type===type?bin.qty:0))
-    const left=order.qty-stocked-local
-    const make=machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&o.operator!==undefined))
-    materials+=stocked*(products[source]?.cost||0)+local*materialRate(type)+left*(make?materialRate(type):purchasePrice(s,id,type))
-  }
-  materials=Math.ceil(materials)
+  const {raw,parts}=plan.inputs
+  const reserved=raw-plan.buy
+  const consumed=order===s.job?order.charges?.materials||0:0
+  const materials=Math.ceil(consumed+parts+(reserved*blankRate(s,id)+plan.buy*blankRate(s,id,plan.vendor))/10000)
   const {months,income}=plan
   const labour=payroll(s)*months/Math.max(1,s.lines.length+1)
   const profile=waterProfile(id)

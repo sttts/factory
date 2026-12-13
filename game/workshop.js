@@ -183,7 +183,7 @@ function equipment(s,i,o) {
       case 'bench':
         drawTable(o)
         if(l?.packed) {
-          if(l.packing>.68) goods(l.product,u,v,.88,motionTime(s))
+          if(l.packing>.68) packingPiece(l.product,u,v,.88,motionTime(s))
           else blankPair(l.product,u,v,.88,13)
         }
         if(l?.remaining&&l.done) at(u+.33,v,.88,()=>printedCarton(l.product,l.done,false,0,null,l.modelKey))
@@ -204,11 +204,14 @@ function equipment(s,i,o) {
         if(departments[type]) machinePatina(o,motionTime(s))
     }
     if(i<0) return
-    const machine=type==='press'||departments[type]
-    const hit=hitBox('obj:'+i,u,v,-.3,machine?120:70,type==='press'?176:machine?142:72,buildables[type][0],
-      l?l.state:o.status||'Verkauf · '+mark(valueOf(s,o)))
+    const machine=type==='press'||isFinisher(type)||departments[type]
+    const cell=isFinisher(type)
+    const span=cell?(w+d)*dx:machine?120:70
+    const height=cell?planHeight(o)*unit+(w+d)*dy/2:type==='press'?176:machine?142:72
+    const hit=hitBox('obj:'+i,u,v,-.3,span,height,buildables[type][0],
+      l?l.state:o.status||o.state||'Verkauf · '+mark(valueOf(s,o)))
     if(type==='bench') hit.bench=o
-    if(machine) machineGauges(s,o,u,v,type==='press'?2.95:2.24,hit)
+    if(machine) machineGauges(s,o,u,v,cell?planHeight(o)+.66:type==='press'?2.95:2.24,hit)
 }
 
 // The inspector, briefcase and click target travel together through the furniture.
@@ -675,7 +678,7 @@ function rollerBelt(s,o,era) {
   }
   if(moving) {
     const x=.33+1.34*s.packing
-    if(s.packing>.68) goods(s.product,x,.5,.56,motionTime(s))
+    if(s.packing>.68) packingPiece(s.product,x,.5,.56,motionTime(s))
     else blankPair(s.product,x,.5,.55,13)
   }
 }
@@ -822,6 +825,7 @@ function lunchTray(t,tier) {
 function departmentSprite(s,o) {
   const {type}=o
   if(['well','treatment','filter'].includes(type)) return waterDevice(s,o)
+  if(isFinisher(type)) return drawFinishCell(s,o)
   if(Object.hasOwn(industryStations,type)) return industryStation(o)
   const era=machineEra(o)
   at(o.x,o.y,0,()=>{

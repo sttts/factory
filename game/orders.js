@@ -17,12 +17,22 @@ function packingSkill(w) {
   return w?.ability?1+(w.ability-2)*.05:0
 }
 
+// An offer uses its own equipment, even while the floor is busy with an unrelated lot.
+function forecastLine(s,id) {
+  if(usesFoundingLine(s,id)) return {tools:s.presses}
+  const installed=installedFinish(s,id)
+  const type=finishType(id)
+  const machine=installed||{type,name:buildables[type][0],health:100,speed:1}
+  return {tools:[machine,machine],installed}
+}
+
 // Share the transport cycle and press speeds between quotations and the shop floor.
-function stageCapacity(s,id) {
-  const press=Math.min(...s.presses.map((p,i)=>pressAdvance(s,p,!i)*cycleTime(s.product)/cycleTime(id)))
+function stageCapacity(s,id,line=forecastLine(s,id)) {
+  const press=Math.min(...line.tools.map((p,i)=>pressAdvance(s,p,!i)*cycleTime(s.product)/cycleTime(id)))
   const packers=packingSkill(employee(s,3))+packingSkill(employee(s,4))
   const pack=.72*packers*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
-  const stops=[...cartStops(s),deliveryPoint(s)]
+  const pickup=line.installed&&finishSpots(s,line.installed)[2]
+  const stops=pickup?[pickup,deliveryPoint(s)]:[...cartStops(s),deliveryPoint(s)]
   let path=0
   for(const [i,[x,y]] of stops.entries()) {
     const [a,b]=stops.at(i-1)
@@ -35,8 +45,8 @@ function stageCapacity(s,id) {
 }
 
 // Extra lines sell independent lots. They cannot work off the main queue.
-function productionPace(s,id) {
-  const capacity=stageCapacity(s,id)
+function productionPace(s,id,line) {
+  const capacity=stageCapacity(s,id,line)
   const {load}=capacity
   const theoretical=Math.max(.1,Math.min(capacity.feed,capacity.cart,capacity.pack||.72*MONTH,capacity.lift))
   const samples=s.rates?.[id]||[]
@@ -45,7 +55,7 @@ function productionPace(s,id) {
   return {rate,load,measured:!!samples.length,fastest,slowest}
 }
 
-function productionIssue(s,id,blanks) {
+function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
   if(s.strike) return 'Streik'
   if(!employee(s,7)||!employee(s,6)) return 'Versand unbesetzt'
   if(!employee(s,3)&&!employee(s,4)) return 'Verpackung unbesetzt'
@@ -54,26 +64,53 @@ function productionIssue(s,id,blanks) {
   if(!blanks) return ''
   if(dockMissing(s,id)&&!(s.water.buildUntil>s.time)) return 'Baudock fehlt'
   if(!employee(s,5)) return 'Lager · unbesetzt'
-  for(const [i,p] of s.presses.entries()) {
-    if(p.removed) return p.name+' · Verkauft'
-    if(!employee(s,i)) return p.name+' · Unbesetzt'
-    if(!p.service&&p.health<=0&&(!p.auto||s.money<SERVICE_COST)) return p.name+' · Defekt'
+  if(line.installed) {
+    if(line.installed.stopped) return 'Stillstand'
+    if(finishSpots(s,line.installed).length<3) return 'Zugang fehlt'
+  }
+  for(const [i,p] of line.tools.entries()) {
+    const name=p.name||buildables[p.type][0]
+    if(p.removed) return name+' · Verkauft'
+    if(!employee(s,i)) return name+' · Unbesetzt'
+    if(!p.service&&p.health<=0&&(!p.auto||s.money<SERVICE_COST)) return name+' · Defekt'
   }
   return ''
 }
 
-function partsIssue(s,id,qty,stock) {
+// Reserve each kit and loose part separately. Chairs and wardrobes can draw from the same shelf.
+function quoteInputs(s,id,qty,stock,to) {
+  let raw=qty,parts=0,owned=0,issue=''
+  const take=(key,available,n)=>{
+    const balance=stock[key]??available
+    const used=Math.min(n,balance)
+    stock[key]=balance-used
+    return used
+  }
   for(const type of partLists[id]) {
     const source=componentFor(id,type)
-    const available=stock[type]??freeParts(s,type)+freeKits(s,source)+(inputLoad(s,0,type)?.qty||0)
-    stock[type]=Math.max(0,available-qty)
-    if(available>=qty) continue
+    const bin=inputLoad(s,to,type)
+    const staged=Math.min(qty,bin?.qty||0)
+    const stored=source===null?0:take(source,freeKits(s,source),qty-staged)
+    const loose=take(type,freeParts(s,type),qty-staged-stored)
+    const kits=stored+(bin?.type===null?staged:0)
+    const local=loose+(bin?.type===type?staged:0)
+    const left=qty-kits-local
+    owned+=(kits?kitCost(s,source)*kits:0)+local*materialRate(type)
+
+    // One prepared set or one internal kit replaces one blank. Never order or cost both.
+    if(substitutesRaw(id,type)) {
+      raw=left
+      continue
+    }
+    if(!left) continue
     const make=machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
       (o.operator!==undefined||o.buildUntil>s.time)))
-    if(!make&&!s.network.buyParts) return 'Fehlt · '+departments[type][3]+' · Teilezukauf aus'
-    if(s.money<(make?materialRate(type):purchasePrice(s,id,type))) return 'Zulieferer wartet auf Geld'
+    const unit=make?materialRate(type):purchasePrice(s,id,type)
+    parts+=left*unit
+    if(!make&&!s.network.buyParts) issue||='Fehlt · '+departments[type][3]+' · Teilezukauf aus'
+    if(s.money<unit) issue||='Zulieferer wartet auf Geld'
   }
-  return ''
+  return {raw,owned,parts:parts+owned,issue}
 }
 
 // Compare absolute days. The due month is inclusive, the customer pays after collection.
@@ -86,29 +123,63 @@ function settlement(s,o,load) {
   return {late,payment,gross,income,penalty:gross-income}
 }
 
+// A single pallet cannot hide feeder and dispatch trips behind a steady stream of work.
+// The first lorry supplies the stations directly. Later deliveries travel via the warehouse.
+function smallBatchDelay(s,o,line,slot,pace,buy,blanks) {
+  if(!blanks||o.qty>cartCapacity||o.legacyFinish||productionRecipe(o.product).paired) return 0
+  const remaining=blanks/o.qty
+  const handover=Math.min(6,o.qty)*MONTH/pace.rate+2*pace.load
+  if(!buy||s.lastReceipt<0&&slot.next===s.time) return remaining*handover
+  const [x,y]=stockPoint(s)
+  const [a,b]=line.installed&&finishSpots(s,line.installed)[2]||home
+  const distance=Math.abs(x-a)+Math.abs(y-b)
+  const supply=2*distance/(1.75*secondsPerDay)
+  return remaining*(handover+supply+pace.load)
+}
+
 function scheduleLot(s,o,slot) {
-  const {parts,stock,health,service}=slot
+  const {parts,stock,service}=slot
   const id=o.product,active=o===s.job
-  const pace=productionPace(s,id)
+  const line=forecastLine(s,id)
+  const pace=productionPace(s,id,line)
+  const route=productionRecipe(id)
+  const key=route.family
+  const investment=o.legacyFinish||slot.assets.has(key)?0:finishInvestment(s,id)
+  const siteCost=o.legacyFinish||slot.sites.has(route.site)?0:siteInvestment(s,route.site)
+  if(!o.legacyFinish) {
+    slot.assets.add(key)
+    slot.sites.add(route.site)
+  }
+  const machine=line.tools[0]
+  const last=slot.tooling[key]??machine.tooling??(machine===s.presses[0]?s.foundingProduct??0:undefined)
+  const setup=active?s.setup?.remaining||0:!o.legacyFinish&&last!==undefined&&last!==id?route.setup:0
+  if(!o.legacyFinish) slot.tooling[key]=id
+  const health=slot.health[key]??=line.tools.map(p=>p.service?100:p.health)
   const done=active?s.delivered+s.packed+s.lift.load:0
   const remaining=Math.max(0,o.qty-done)
-  const blanks=active?o.qty-Math.max(...s.presses.map(p=>p.made)):o.qty
+  const blanks=active?o.qty-Math.max(...activeStations(s).map(p=>p.made)):o.qty
   let start=Math.max(slot.next,(o.release||0)*MONTH,active?s.time:s.lastShipment+5,s.incident?.until||0)
-  slot.blocked||=productionIssue(s,id,blanks)
-  slot.blocked||=partsIssue(s,id,blanks,parts)
+  if(investment&&equipmentRequired(s,id)) {
+    const lead=buildSeconds(footprint(finishType(id),0,0,0))
+    start=Math.max(start,s.time+lead)
+  }
+  slot.blocked||=productionIssue(s,id,blanks,line)
+  const inputs=quoteInputs(s,id,blanks,parts,active?0:undefined)
+  slot.blocked||=inputs.issue
+  if(o.internal) parts[id]=(parts[id]??freeKits(s,id))+o.qty
 
   // Reserve existing stock and each paid shipment once, in queue order.
   const truck=s.purchase?.product===id?s.purchase:null
   const stored=unassigned(s,'blank',id,s.stock[id])
   const paid=(truck?.qty||0)+inbound(s,0,id)
   const available=stock[id]??stored+paid
-  if(blanks&&available>0&&available<=paid) {
+  if(inputs.raw&&available>0&&available<=paid) {
     const delivery=nextSupply(truck?s:{...s,purchase:null},id)
     if(delivery) start=Math.max(start,s.time+delivery.left/secondsPerDay)
     if(truck&&!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
   }
-  const buy=Math.max(0,blanks-available)
-  stock[id]=Math.max(0,available-blanks)
+  const buy=Math.max(0,inputs.raw-available)
+  stock[id]=Math.max(0,available-inputs.raw)
   let vendor=s.vendor
   if(buy) {
     const mode=supervision(s,0,'buying')
@@ -128,7 +199,7 @@ function scheduleLot(s,o,slot) {
     const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
     start=Math.max(start,arrives-available*MONTH/pace.rate)
   }
-  slot.room+=Math.min(available,blanks)
+  slot.room+=Math.min(available,inputs.raw)
 
   // Downtime of two presses overlaps. A service due during a lot adds time only once.
   let stopped=0
@@ -136,9 +207,11 @@ function scheduleLot(s,o,slot) {
     const packAt=Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?table.buildUntil||0:Infinity))
     if(Number.isFinite(packAt)) start=Math.max(start,packAt)
     if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
-    for(const [i,p] of s.presses.entries()) {
+    if(route.site==='rail') start=Math.max(start,s.rail?.buildUntil||0)
+    for(const [i,p] of line.tools.entries()) {
+      if(i&&p===machine) continue
       start=Math.max(start,(p.buildUntil||s.time)+(p.service||0))
-      const wear=blanks*pressWear(p.speed)
+      const wear=blanks*pressWear(p.speed||1)*(line.tools[1]===machine?2:1)
       if(p.auto!==false&&supervision(s,0,'technical')!==1&&health[i]-wear<serviceThreshold(s,p)) {
         if(health[i]<serviceThreshold(s,p)) start=Math.max(start,s.time+service)
         else stopped=service
@@ -147,28 +220,30 @@ function scheduleLot(s,o,slot) {
       health[i]-=wear
     }
   }
-  const duration=remaining*MONTH/pace.rate+stopped
+  const handover=smallBatchDelay(s,o,line,slot,pace,buy,blanks)
+  const duration=remaining*MONTH/pace.rate+stopped+setup/secondsPerDay+handover
   const finish=start+duration
-  const load=finish+pace.load*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
+  const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
+  const load=finish+dispatchTime+(active&&s.outbound?0:pace.load)*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
   const months=Math.max(1,Math.ceil((duration+(active?s.time-(o.started??s.time):0))/MONTH))
   const wait=(start-s.time)/MONTH
-  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load-duration+stopped+remaining*MONTH/n):null
+  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+remaining*MONTH*(1/n-1/pace.rate)):null
   const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
   slot.next=load+5
-  return {...dates,months,buy,vendor,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+  return {...dates,months,buy,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
 }
 
 function scheduleOrders(s,queue=s.orderQueue,swaps) {
   const plans=new Map()
-  const health=s.presses.map(p=>p.service?100:p.health)
   const service=serviceDuration(deviceActive(s,'spares'))
-  const slot={next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health,service}
+  const slot={next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health:{},tooling:{},assets:new Set(),sites:new Set(),service}
   if(s.job) plans.set(s.job,scheduleLot(s,s.job,slot))
   for(const [index,o] of queue.entries()) {
     // Reuse the prefix. Each pair gets the exact same incoming stock, wear and elapsed time.
     const next=queue[index+1]
     if(swaps&&next) {
-      const trial={...slot,parts:{...slot.parts},stock:{...slot.stock},health:slot.health.slice()}
+      const trial={...slot,parts:{...slot.parts},stock:{...slot.stock},tooling:{...slot.tooling},
+        assets:new Set(slot.assets),sites:new Set(slot.sites),health:Object.fromEntries(Object.entries(slot.health).map(([k,v])=>[k,v.slice()]))}
       scheduleLot(s,next,trial)
       swaps.set(o,scheduleLot(s,o,trial))
     }
@@ -248,10 +323,10 @@ function accountLotTime(s,until=s.time,wages=payroll(s),energy=costOfEnergy(s)) 
 function consumeOrderInput(s,id,to,fee,water) {
   const order=to?s.lines.find(l=>l.id===to):s.job
   if(!order||order.product!==id) return
-  let material=(s.stockPrices?.[id]??products[id].cost)+fee
+  let material=fee+(needsBlank(s,id,to)?s.stockPrices?.[id]??products[id].cost:0)
   for(const type of partLists[id]) {
     const load=inputLoad(s,to,type)
-    if(load) material+=load.type===null?products[load.product].cost:materialRate(type)
+    if(load) material+=load.type===null?kitCost(s,load.product):materialRate(type)
   }
   recordLotCost(order,'materials',material)
   recordLotCost(order,'water',water)
@@ -259,6 +334,7 @@ function consumeOrderInput(s,id,to,fee,water) {
 
 function recordFirstDelivery(s,order,bill) {
   careerSale(s,order,bill.income)
+  rememberSale(s,order,bill)
   if(order.product!==2||s.firstDecorated) return
   const transport=order.spot?0:3
   const actual=Math.round(((order.actual||0)+transport)*100)/100

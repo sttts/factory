@@ -27,11 +27,11 @@ function passageAction(s) {
 
 function stationAction(s,d) {
   const {cause,status,product,drive,o,crew,line,part}=d
-  if(o.removed) return button(o.name+' · '+mark(buildables.press[1]),'tradePress',!!s.remodel)
+  if(o.removed) return button(o.name+' · '+mark(o.cost),'tradePress',!!s.remodel)
   if(s.incident) return s.incident.victim!==undefined?link('Erste Hilfe','safety'):
     s.money>=s.incident.cost?button('Soforthilfe · '+mark(s.incident.cost),'repair'):''
   if(s.strike) return link('Gewerkschaft','union')
-  if(status==='Kein Auftrag') return button('Aufträge · '+products[product].name,'reviewOffer:'+product)
+  if(status==='Kein Auftrag') return product===null?link('Angebote','product'):button('Aufträge · '+products[product].name,'reviewOffer:'+product)
   if(status==='Ausgeschaltet') return button('Einschalten','machinePower')
   if(status==='Defekt'||status==='Wartung nötig') return s.money<SERVICE_COST?link('Hausbank','bank'):
     button('Wartung · '+mark(SERVICE_COST),part?'machineCare':line?'lineMaintain':'service',!!serviceIssue(s,drive))
@@ -71,21 +71,25 @@ function speedSheet(s,d) {
   const {drive,press,part,line,crew,type}=d
   const worker=crew.worker
   let rate
-  if(type==='press'&&drive.speed) {
-    rate=line?(worker&&lineAdvance(s,line,worker)):pressAdvance(s,press,press===s.presses[0])
+  const powered=type==='press'||isFinisher(type)
+  const speed=drive.speed||1
+  if(d.idle) return ''
+  if(powered) {
+    rate=line?(worker&&lineAdvance(s,line,worker)):isFinisher(type)?
+      Math.min(...activeStations(s).map((p,i)=>pressAdvance(s,{speed},!i))):pressAdvance(s,press,press===s.presses[0])
   } else if(type==='bench') {
     rate=line?(worker&&linePackingRate(s,worker)):1.44*s.packSpeed
   } else if(part&&worker) rate=departmentRate(s,press,worker)
-  if(!rate&&!drive.speed) return ''
+  if(!rate&&!powered) return ''
   const cycle=value=>value?cents.format(motionSeconds(1/value)):'–'
-  const base=rate/(drive.speed||1)
-  const cadence=type==='press'&&drive.speed?cycle(base)+' → '+cycle(base*1.6):cycle(rate)
+  const base=rate/speed
+  const cadence=powered?cycle(base)+' → '+cycle(base*1.6):cycle(rate)
   const sheet=row('Takt · 1×',cadence+' s')
-  if(type!=='press'||!drive.speed) return sheet
+  if(!powered) return sheet
   const wear=speed=>cents.format(pressWear(speed))+' %'
   const risk=line||deviceActive(s,'control')?0:scrapRisk(press.health)
   const spare=deviceActive(s,'spares')
-  return sheet+row('Tempo',Math.round(drive.speed*100)+' %')+
+  return sheet+row('Tempo',Math.round(speed*100)+' %')+
     row('Wartung'+(spare?' · Ersatzteillager':''),motionSeconds(serviceDuration(spare))+' s · 1×')+
     '<div class="speed-impact"><b>100 % → 160 %</b>'+
       row('Verschleiß je Stück',wear(1)+' → '+wear(1.6))+
@@ -115,10 +119,11 @@ function stationStaffSheet(s,d) {
 
 function machineWindow(s,o,win) {
   const d=stationData(s,o)
-  const tab=win?.stationTab||'run'
+  const tab=d.idle&&win?.stationTab==='staff'?'run':win?.stationTab||'run'
   const head=machineHeading(s,d,win)
   if(o.removed) return head+paragraph('Der Auftrag wartet auf eine Ersatzmaschine.')
   const tabs=[['run','Betrieb'],['improve','Ausbau'],['staff','Personal']]
+  if(d.idle) tabs.pop()
   const nav='<nav class="station-tabs">'+tabs.map(([key,label])=>
     '<button data-action="stationTab:'+key+'" aria-pressed="'+(tab===key)+'">'+label+'</button>').join('')+'</nav>'
   const art=win&&win===panels.lastElementChild?flowKey():''
@@ -126,10 +131,9 @@ function machineWindow(s,o,win) {
   if(tab==='improve') body=machineUpgrades(s,d.cart?{type:'cart'}:o)+group(link('Patentbüro','patents'),link('Forschung','lab'))
   else if(tab==='staff') body=stationStaffSheet(s,d)
   else {
-    const {post}=d.crew
-    const station=d.cart?cartPanel(s,d):o.fixture?tablePanel(s):post>=0?pressPanel(s,post):objectPanel(s,o,d)
+    const station=d.cart?cartPanel(s,d):o.fixture?tablePanel(s):s.presses.includes(o)?pressPanel(s,s.presses.indexOf(o)):objectPanel(s,o,d)
     body=speedSheet(s,d)+station
-    if(d.cause!=='exhaust'&&(d.type==='press'||d.part)) body+=row(airReading(machineAir(s,o)),button('Leitung prüfen','traceAir'))
+    if(d.cause!=='exhaust'&&(d.type==='press'||isFinisher(d.type)||d.part)) body+=row(airReading(machineAir(s,o)),button('Leitung prüfen','traceAir'))
   }
   return head+nav+art+body
 }
@@ -158,11 +162,11 @@ function pressPanel(s,index) {
   const output=line&&!index?line.item:products[s.product].name
   const input=line&&index?row('Eingang · '+line.item,s.presses[0].buffer+' / '+bufferLimit(s,'cart')):
     row('Eingang · '+products[s.product].material,s.feeder.qty+' / '+feederTarget(s))+deliveryRows(s,0)
-  return (s.job?row(output+' · '+p.made+' / '+s.job.qty,link('Auftragsbuch','order')):'')+
+  const running=s.finishRun?'':(s.job?row(output+' · '+p.made+' / '+s.job.qty,link('Auftragsbuch','order')):'')+
     input+row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
     row('Ausschuss',p.scrap||0)+
-    (s.product&&!(line&&index)?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')+
-    group(p.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
+    (s.product&&!(line&&index)?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')
+  return running+group(p.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
       button('Wagen zeigen','find'),
       p.state==='Wartet auf Freigabe'?'':link('Materialfluss','production'))+

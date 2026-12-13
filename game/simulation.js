@@ -29,7 +29,7 @@ function startShift(identity,product=0,districtSeed) {
   // The founders bring the machinery and one operator per station. No cash changes hands.
   for(const [i,type] of toolChains[product].entries()) {
     const machine=footprint(type,1+2*i,1,0)
-    s.objects.push({...machine,age:0,health:100})
+    s.objects.push(commissionAsset(s,{...machine,age:0,health:100}))
     s.assetValue+=machine.cost
     s.workers.push({...candidate(s),job:'Fertigung',wage:2})
   }
@@ -43,6 +43,7 @@ function startShift(identity,product=0,districtSeed) {
 
 // When a press moves away from the shared loading point the trolley calls at both stops.
 function cartStops(s) {
+  if(s.finishRun) return [s.finishRun.pickup||home]
   const [a,b]=s.presses.map(p=>p.access||home)
   if(finishingLine(s)) return [b]
   return a===b?[a]:[a,b]
@@ -52,7 +53,9 @@ function cartTarget(s) {
 }
 function route(s, start, end) {
   const m=mapOf(s)
-  const flexible=s.remodeled||s.presses.some(p=>p.access)||s.objects.some(o=>o.type==='wall')
+  // A trolley returning from another cell can be outside the original transfer aisle.
+  const inAisle=(x,y)=>x>=4&&x<=7&&y>=1&&y<=8
+  const flexible=s.remodeled||s.finishRun||!inAisle(...start)||!inAisle(...end)||s.presses.some(p=>p.access)||s.objects.some(o=>o.type==='wall')
   const queue = [[...start, [],0]]
   const best = new Map([[cell(...start),0]])
   while(queue.length) {
@@ -61,7 +64,7 @@ function route(s, start, end) {
     if(cost>best.get(cell(x,y))) continue
     for (const [dx,dy] of cardinal) {
       const a=x+dx,b=y+dy,i=cell(a,b)
-      if(!flexible&&(a<4||a>7||b<1||b>8)||!m.costs[i]) continue
+      if(!flexible&&!inAisle(a,b)||!m.costs[i]) continue
       if(a===wallX&&b===5&&s.chatting) continue
       const next=cost+m.costs[i]+m.busy[i]*12
       if(next>=(best.get(i)??Infinity)) continue
@@ -95,7 +98,7 @@ function buildDoor(s,y,seconds=6) {
 
 // Use the same rule for the machine, the inspection report and automatic maintenance.
 function serviceMachine(s,p) {
-  return p.x===undefined?s.objects.find(o=>o.lineId===p.id&&o.type==='press'):p
+  return p.x===undefined?lineMachine(s,p.id):p
 }
 function serviceIssue(s,p) {
   if(s.lost||p.removed) return 'Nicht verfügbar'
@@ -113,51 +116,68 @@ function service(s,p,automatic=false) {
   if (serviceIssue(s,p)) return
   const cause=automatic?null:manualCause(s,'service',p)
   if(!automatic) manualRoutine(s,'technical')
+  if(isFinisher(p.type)) s.finisherService=true
   p.service=serviceDuration(deviceActive(s,'spares'))
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
   p.state = 'Wartung'
   recordIntervention(s,cause,'service')
-  const lot=p.name?s.job:p.remaining?p:null
+  const lot=p.name||p===activeFinisher(s)?s.job:p.remaining?p:null
   if(lot) recordLotCost(lot,'upkeep',SERVICE_COST)
   book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(serviceMachine(s,p)))
-  const name=p.name||'Linie '+p.id
-  if(!automatic||!supervision(s,0,'technical')) announce(s,name+' wird gewartet. Kosten 12 M.','info',p.name?'press'+s.presses.indexOf(p):'overlays',name)
+  const name=p.name||buildables[p.type]?.[0]||'Linie '+p.id
+  if(!automatic||!supervision(s,0,'technical')) announce(s,name+' wird gewartet. Kosten 12 M.','info',machinePanel(s,p),name)
 }
 
 // Use the same stroke length for actual production and the stock forecast.
 function pressAdvance(s,p,first,dt=1) {
   const pace=s.air?airPace(s,employee(s,first?0:1)):1
-  return dt*p.speed*(s.output??1)*pace/cycleTime(s.product)*(first?1.22:1.13)
+  return dt*(p.speed||1)*(s.output??1)*pace/cycleTime(s.product)*(first?1.22:1.13)
 }
 
 function scrapRisk(health) { return .016+(100-health)/1250 }
 function pressWear(speed) { return .16*speed*speed }
-function runPress(s, p, dt) {
+function machinePanel(s,p) {
+  const i=s.presses.indexOf(p)
+  return i>=0?'press'+i:'overlays'
+}
+
+// Advance a service only once per machine, even if both posts are waiting on it.
+function servicePending(s,p,dt) {
+  if(!(p.service>0)) return false
+  p.state='Wartung'
+  p.service=Math.max(0,p.service-dt*serviceRate(s,p))
+  if (!p.service) {
+    p.health=100
+    p.lastService=s.time
+    p.serviceCount=(p.serviceCount||0)+1
+    const name=p.name||buildables[p.type][0]
+    announce(s,name+' ist wieder einsatzbereit.','success',machinePanel(s,p),name)
+  }
+  return true
+}
+
+function runPress(s,p,dt) {
   if(p.removed) return
   if(p.buildUntil>s.time) {p.state='Umbau';return}
   if(evacuation(s)||s.incident) {
     p.state=s.strike?'Streik':s.incident.kind
     return
   }
-  if (p.service > 0) {
-    p.state='Wartung'
-    p.service=Math.max(0,p.service-dt*serviceRate(s,p))
-    if (!p.service) {
-      p.health = 100
-      announce(s,p.name+' ist wieder einsatzbereit.','success','press'+s.presses.indexOf(p),p.name)
-    }
-    return
-  }
-  const first=s.presses[0]===p
-  const other=s.presses[first?1:0]
+  if(servicePending(s,p,dt)) return
+  const pair=activeStations(s)
+  if(p!==pair[0]&&p!==pair[1]) {p.state='Kein Auftrag';return}
+  const first=pair[0]===p
+  const other=pair[first?1:0]
+
   const needsStock=p.operation?first:p.made>=other.made
+  const raw=needsStock&&needsBlank(s,s.product,0)
   if(!processReady(s,p,needsStock,s.product,0))return
   if (!s.job) p.state='Kein Auftrag'
   else if (p.made >= s.job.qty) p.state = 'Los fertig'
   else if (!s.operators[first?0:1]) p.state='Wartet auf Personal'
   else if (s.fumes>90) p.state='Abgase'
-  else if (needsStock&&s.stock[s.product]<=0) p.state='Material fehlt'
-  else if (needsStock&&!s.feeder.qty) p.state='Wartet auf Lager'
+  else if (raw&&s.stock[s.product]<=0) p.state='Material fehlt'
+  else if (raw&&!s.feeder.qty) p.state='Wartet auf Lager'
   else if (p.health <= 0) p.state = 'Defekt'
   else if (p.operation&&!first&&!other.buffer) p.state='Wartet auf Teile'
   else if (p.buffer >= bufferLimit(s,'cart')) p.state = 'Ausgabe voll'
@@ -168,9 +188,7 @@ function runPress(s, p, dt) {
   if (p.phase >= 1) {
     p.phase -= 1
     if (needsStock) {
-      s.stock[s.product]--
-      consumeParts(s,s.product,p,0)
-      s.feeder.qty--
+      consumeInputs(s,s.product,p,0)
       if(p.speed>1&&!deviceActive(s,'control')&&random(s)<scrapRisk(p.health)) {
         p.scrap=(p.scrap||0)+1
         p.state='Ausschuss'
@@ -204,14 +222,14 @@ function transport(s, dt) {
         if(c.load) return
       } else {
         const batch = Math.min(6,cartStock(s))
-        if (batch < (useJit(s)?3:4) && s.presses.some(p => p.made < s.job.qty)) return
+        if (batch < (useJit(s)?3:4) && activeStations(s).some(p => p.made < s.job.qty)) return
         if (!batch) return
         if(!c.pickup&&cartStops(s).length>1) c.pickup=1
         else {
           c.pickup=0
           c.load = batch
-          if(!finishingLine(s)) s.presses[0].buffer-=batch
-          s.presses[1].buffer-=batch
+          if(!finishingLine(s)) activeStations(s)[0].buffer-=batch
+          activeStations(s)[1].buffer-=batch
         }
       }
     }
@@ -250,9 +268,28 @@ function transport(s, dt) {
 // Use the very same packing rate for the simulated stroke and the monthly comparison.
 function packingRate(s) { return 1.44*s.packSpeed }
 
-// A tin leaves the order only when the forklift reaches the lorry.
+// Small goods leave on the forklift. Large assemblies require a final handover at the exit.
+const airfieldPoint=[-8,-31,1]
+const handoverSeconds={rail:8,launch:12,flight:10,heavy:6}
+function handoverReady(s,delivery) {
+  if(delivery==='launch') return hasDock(s)&&!(s.water.buildUntil>s.time)
+  if(delivery==='rail') return s.rail&&!(s.rail.buildUntil>s.time)
+  return true
+}
+function completeShipment(s) {
+  delete s.outbound
+  s.shipment={id:s.product,n:s.delivered}
+  dispatch(s)
+}
 function ship(s, dt) {
   if (!s.job||s.strike||s.incident) return
+  const exit=s.outbound
+  if(exit) {
+    if(!handoverReady(s,exit.delivery)) return
+    exit.remaining-=motionSeconds(dt)
+    if(exit.remaining<=0) completeShipment(s)
+    return
+  }
   if (s.waiting > 0&&canPack(s)) {
     s.packing += dt*packingRate(s)
     if (s.packing >= 1) {
@@ -288,8 +325,10 @@ function ship(s, dt) {
     s.delivered += lifted
     lift.load = lift.progress = 0
     if (s.delivered === s.job.qty) {
-      s.shipment={id:s.product,n:s.delivered}
-      dispatch(s)
+      const {delivery}=productionRecipe(s.product)
+      const duration=handoverSeconds[delivery]
+      if(duration&&!s.job.internal&&!s.job.legacyFinish) s.outbound={product:s.product,delivery,duration,remaining:duration}
+      else completeShipment(s)
     } else if(s.delivered-lifted<s.job.qty/2&&s.delivered>=s.job.qty/2) {
       announce(s,s.delivered+' von '+s.job.qty+' '+products[s.product].name+' verladen.','info','order','shipment')
     }
@@ -299,13 +338,13 @@ function ship(s, dt) {
 function updateSpeed(s) {
   // A packer's progress already affects the tables. Only the press team sets the press pace.
   let pressStars=0
-  s.operators=s.presses.map((p,i)=>{
+  s.operators=activeStations(s).map((p,i)=>{
     const assigned=employee(s,i)
     pressStars+=assigned?.ability??2
     if (!assigned) return false
     return !assigned.agent||assigned.agent.activity==='press'&&atStation(assigned.agent)
   })
-  const skill=pressStars/s.presses.length
+  const skill=pressStars/s.operators.length
   const staffed=Math.min((s.shiftSize||s.workers.length)/9,1)
   const morale=(.78+s.mood/365)*(1-s.fumes*.005)*(1-(s.heat||0)*.003)
   s.output=staffed*(.92+skill*.04)*morale*(s.hours/8)
@@ -330,11 +369,83 @@ function updateSpeed(s) {
   applyUpgrades(s)
 }
 
+// Both workers must reach the same cell. The trolley collects from a third free face.
+function cellBlocker(s,o) {
+  if(!s.job) return 'Kein Auftrag'
+  if(s.finishRun.legacy) return
+  if(dockMissing(s,s.product)) return 'Baudock fehlt'
+  if(productionRecipe(s.product).site==='dock'&&s.water.buildUntil>s.time) return 'Umbau'
+  if(productionRecipe(s.product).site==='rail'&&(!s.rail||s.rail.buildUntil>s.time)) return 'Gleisanschluss'
+  if(!o) return 'Fehlt · '+finishFamilies[productionRecipe(s.product).family].name
+  if(o.buildUntil>s.time) return 'Umbau'
+  if(o.stopped) return 'Stillstand'
+  if(o.service>0) return 'Wartung'
+  if(o.health<=0) return 'Defekt'
+  if(!s.finishRun.pickup) return 'Zugang fehlt'
+}
+
+function runMainLine(s,dt) {
+  const run=s.finishRun
+  const machine=activeFinisher(s)
+  let blocked=run&&cellBlocker(s,machine)
+
+  // A mechanic can finish maintenance even if the contract changed meanwhile.
+  if(s.finisherService&&!s.incident&&!s.strike) {
+    s.finisherService=false
+    for(const o of s.objects) if(o.service>0&&isFinisher(o.type)) {
+      servicePending(s,o,dt)
+      if(o.service>0) s.finisherService=true
+    }
+  }
+
+  // The final tick of a repair belongs to maintenance, even when it finishes this frame.
+  if(!run&&!s.setup) {
+    for(const p of s.presses) runPress(s,p,dt)
+    return
+  }
+  const pair=activeStations(s)
+  if(run) for(const p of s.presses) if(p.service>0) runPress(s,p,dt)
+  if(!blocked&&s.setup) {
+    if(!run&&s.presses.some(p=>p.service>0)) {
+      for(const p of s.presses) servicePending(s,p,dt)
+      blocked='Wartung'
+    } else {
+      blocked='Umbau'
+      if(!s.incident&&!s.strike&&s.operators?.every(Boolean)&&!pair.some(p=>p.removed||p.buildUntil>s.time)) {
+        s.setup.remaining-=motionSeconds(dt)
+        if(s.setup.remaining<=0) {
+          const owner=machine||s.presses[0]
+          owner.tooling=s.product
+          delete s.setup
+        }
+      }
+    }
+  }
+  for(const p of pair) {
+    if(blocked) p.state=blocked
+    else {
+      if(machine) {
+        p.health=machine.health
+        p.speed=machine.speed||1
+      }
+      runPress(s,p,dt)
+      if(machine) machine.health=p.health
+    }
+  }
+  if(machine) {
+    for(const p of pair) p.health=machine.health
+    const busy=pair.some(p=>p.state==='Läuft')
+    machine.state=busy?'Läuft':pair[0].state
+    sampleUsage(machine,busy,dt)
+  }
+}
+
 function tick(s, dt = step, observe=true) {
   if (s.lost) return
   const before=s.time,seconds=motionSeconds(dt)
   s.time+=dt
   finishWork(s)
+  if(s.finishRun&&!s.finishRun.legacy&&s.finishRun.revision!==s.revision) bindFinisher(s)
   if(s.drill&&s.time>=s.drill.until) finishDrill(s)
   if (s.time>=(s.month+1)*MONTH) monthEnd(s)
   if(s.mayor?.pondUntil) checkPond(s)
@@ -352,14 +463,15 @@ function tick(s, dt = step, observe=true) {
     handleMarket(s)
     updateSpeed(s)
     s.nextCheck=s.time+.2
-    for (const p of s.presses) {
+    const machine=activeFinisher(s)
+    for (const p of machine?[machine]:s.presses) {
       if(!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto!==false&&p.health<serviceThreshold(s,p)&&!p.service) service(s,p,true)
     }
   }
 
   operateLines(s,dt)
   samplePlant(s,dt)
-  for (const p of s.presses) runPress(s,p,dt)
+  runMainLine(s,dt)
   transport(s,dt)
   ship(s,dt)
   sampleProduction(s,dt)
@@ -377,22 +489,30 @@ function tick(s, dt = step, observe=true) {
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.
 function pressResale(p) {
-  return Math.round(buildables.press[1]*.85*(p.health/100))
+  return Math.round(p.cost*.85*(p.health/100))
 }
 function newPressState(s) {
   return {health:100,grime:0,age:s.month,removed:false,state:'Umbau'}
 }
 function tradePress(s,p,duration=buildSeconds(p)) {
   if(s.lost||p.service>0||p.buildUntil>s.time) return
-  const cost=buildables.press[1]
+  const cost=p.cost
   if(p.removed) {
     if(s.money<cost) return
     book(s,-cost,'Ersatz · '+p.name,'capital',equipmentPoint(p))
     s.assetValue+=cost
-    Object.assign(p,newPressState(s))
+
+    // A replacement inherits the order counts and paid blanks, not the old motor's odometer.
+    Object.assign(p,newPressState(s),{phase:0,usage:0,observed:0,scrap:0})
+    delete p.lastService
+    delete p.serviceCount
+    delete p.repairedAt
+    commissionAsset(s,p)
     startAssembly(s,p,duration)
   } else {
-    book(s,pressResale(p),'Verkauf · '+p.name,'capital',equipmentPoint(p))
+    const proceeds=pressResale(p)
+    retireAsset(s,p,proceeds)
+    book(s,proceeds,'Verkauf · '+p.name,'capital',equipmentPoint(p))
     s.assetValue-=cost
     delete p.favorite
     p.removed=true

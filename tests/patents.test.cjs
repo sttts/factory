@@ -31,6 +31,7 @@ test('a funded early series preserves prerequisites and can be priced, built and
     const ordinary={...s,skills:[0],prices:[],sales:[]}
     refreshMarket(ordinary)
     const premium=Math.abs(s.prices[3]-ordinary.prices[3]*1.08)<.02
+    if(!orderRemodel(s,finishPlan(s,3).plan)) throw Error('missing vacuum flask assembly')
     selectOrder(s,marketLot(s,3))
     for(let i=0;i<60*240&&s.job;i++) tick(s)
     ;[parents,locked,cost,ready,premium,s.totalSales,year(s)<1960,excludesRivals(s,3),s.lastBill?.income>0]
@@ -128,11 +129,11 @@ test('only the actual product and operator of a staffed second line qualify, eve
     s.skills.push(9,16)
     s.stock[9]=48
     for(let i=0;i<3;i++) hire(s,0)
-    addBuilding(s,footprint('press',8,8,0))
+    addBuilding(s,footprint('finish-wood',8,8,0))
     addBuilding(s,footprint('bench',9,7,0))
     commission(s,s.objects[0])
     const line=s.lines[0]
-    line.product=9
+    if(line.product!==9) throw Error('Timber line unavailable')
     for(let i=0;i<3600&&!line.done;i++) tick(s)
     const copy=deserialize(serialize(s))
     copy.patents.machine=true

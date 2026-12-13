@@ -35,25 +35,31 @@ function pressureActions(s,r) {
   if(!r) return s.job?link('Materialfluss','production'):link('Angebote','product')
   const fix=remedyFor(s,r.reason)
   const action=fix?button(fix.label,fix.action):''
-  if(r.part) return button(departments[r.part][0],'component:'+r.part)+link('Vorfertigung','parts')
+  if(r.kind==='equipment') return button('Fertigung planen','finishPlan:'+r.product)
+  const study=id=>hasTech(s,id)?'':button(techniques[id][0],'upgradePath:'+id)
+  if(r.part) return button(departments[r.part][0],'component:'+r.part)+link('Vorfertigung','parts')+study(departments[r.part][2])
   if(r.incoming||r.key==='stock:'+r.product) {
     const priority=['panel:crew','panel:bank','panel:storage'].includes(fix?.action)?action:''
     return priority+button('Einkauf','supplyFor:'+r.product)+(fix?.action==='panel:storage'?'':link('Lager','storage'))
   }
   if(r.key==='plant') return link(s.incident?'Arbeitsschutz':'Belegschaft',s.incident?'safety':'crew')
   if(r.kind==='staff') return link('Belegschaft','crew')+link('Einstellen','hire')
-  if(r.target?.lineId) return button('Maschine zeigen','locateTool:'+r.target.type+'-'+cell(r.target.x,r.target.y))
+  if(r.target?.lineId||isFinisher(r.target?.type)) return button('Maschine zeigen','locateTool:'+r.target.type+'-'+cell(r.target.x,r.target.y))
   if(r.stage==='cart') {
     const plan=r.reason==='Durchgang blockiert'?passageAction(s):''
-    return plan+link('Teilewagen','cart')+link('Materialfluss','production')
+    return plan+link('Teilewagen','cart')+link('Materialfluss','production')+study(14)
   }
   if(r.stage==='pack') {
     const belt=hasTech(s,9)?button('Förderband','construct:conveyor'):button('Rollenbahnen','upgradePath:9')
-    return link('Packtisch','table0')+link('Einstellen','hire')+(deviceActive(s,'conveyor')?'':belt)
+    return link('Packtisch','table0')+link('Einstellen','hire')+(deviceActive(s,'conveyor')?study(16):belt)
   }
-  if(r.stage==='lift') return link('Versand','shipping')+link('Belegschaft','crew')
+  if(r.stage==='lift') return link('Versand','shipping')+link('Belegschaft','crew')+study(10)
   const index=s.presses.indexOf(r.target)
   if(action) return action
+  if(s.finishRun) {
+    const o=activeFinisher(s)
+    return o?button(buildables[o.type][0],'locateTool:'+o.type+'-'+cell(o.x,o.y)):link('Materialfluss','production')
+  }
   return index>=0?link(s.presses[index].name,'press'+index):link(s.presses[0].name,'press0')+link(s.presses[1].name,'press1')
 }
 
@@ -110,7 +116,7 @@ function toggleProblemMotion() {
 function problemLocation(s,r) {
   if(r.part) return departments[r.part][0]
   if(r.id.startsWith('stock:')) return products[r.product].material
-  const name=s.presses.includes(r.target)?r.target.name:stages[r.stage].name
+  const name=isFinisher(r.target?.type)?buildables[r.target.type][0]:s.presses.includes(r.target)?r.target.name:stages[r.stage].name
   return r.line?'Linie '+r.line.id+' · '+name:name
 }
 
@@ -126,6 +132,11 @@ function problemCounts(r) {
   return counts
 }
 
+function problemStock(r) {
+  if(r.part) return departments[r.part][3]
+  return r.id.startsWith('stock:')?'Vorrat':stages[r.stage].stock
+}
+
 function problemSummary(s,r) {
   const parts=[]
   if(r.id.startsWith('stock:')) {
@@ -135,7 +146,7 @@ function problemSummary(s,r) {
   else if(r.target?.health!=null&&['repair','wear'].includes(r.kind)) parts.push(tr('Zustand')+' '+Math.round(r.target.health)+' %')
   else if(r.kind==='traffic'||r.kind==='road') parts.push(tr('Wartezeit')+' '+clockText(Math.floor(r.age)))
   else if(r.target?.observed||s.gauge?.[r.stage]?.observed||r.usage) parts.push(tr('Auslastung')+' '+r.usage+' %')
-  else if(r.limit) parts.push(tr(stages[r.stage].stock)+' '+r.stock+' / '+r.limit)
+  else if(r.limit) parts.push(tr(problemStock(r))+' '+r.stock+' / '+r.limit)
   const counts=problemCounts(r)
   if(counts.back) parts.push(tr('Rückstau')+' '+counts.back)
   if(counts.waiting) parts.push(tr('Wartet')+' '+counts.waiting)
@@ -162,6 +173,18 @@ function problemList(s,ranked) {
 }
 
 // Distinguish a measured queue from the possible monthly loss at constant demand.
+// The component sheet and heatmap compare the same orders against one shared production rate.
+function sharedPartPanel(type,demand) {
+  if(!demand||demand.orders.length<2) return ''
+  const {orders,needed,capacity,staffed}=demand
+  const queue=orders.some(o=>o.queued)
+  return '<section class="pressure-stages">'+row('Bedarf',needed+' × '+departments[type][3])+
+    row('Kapazität bei freiem Zulauf',Math.round(capacity)+' · Stück pro Monat')+
+    orders.map(({lot,queued,qty})=>row((queued?'Vorgemerkt':'Aktiv')+' · '+products[lot.product].name,qty)).join('')+
+    (queue?paragraph('Gleiche Lose sparen Rüstzeit. Prüfe vor dem Vorziehen die Liefertermine.')+link('Auftragsbuch','order'):'')+
+    (!staffed?link('Belegschaft','crew'):'')+'</section>'
+}
+
 function problemEvidence(s,r) {
   const {capacity,stock,limit,stage,impact,incoming}=r
   const packing=stage==='pack'&&capacity?.feed>capacity?.pack&&capacity.pack>0
@@ -178,7 +201,8 @@ function problemEvidence(s,r) {
     row('Aufträge',r.orders.size)+(r.deadline!=null?row('Liefertermin',dealClock(r.deadline)):'')+
     row('Seit Beginn der Störung',clockText(Math.floor(r.age)))+row('Zeit im Stillstand',Math.round(r.waitingShare*100)+' %')+
     row('Wiederholungen',r.repeats)
-  return '<div class="pressure-stages">'+arrival+bottleneck+(limit?row(r.id.startsWith('stock:')?'Vorrat':stages[stage].stock,stock+' / '+limit):'')+loss+
+  const bin=limit?row(problemStock(r),stock+' / '+limit):''
+  return sharedPartPanel(r.part,r.demand)+'<div class="pressure-stages">'+arrival+bottleneck+bin+loss+
     '<details data-fold="measure-'+r.id+'"><summary>Messwerte und Verlauf</summary>'+detail+
     (rates?'<small>Stück pro Monat</small>'+rates:'')+'</details></div>'
 }
@@ -204,7 +228,8 @@ function constraintPanel(s,win) {
   let body
   if(lead) {
     const compare=lead.reason==='Durchgang blockiert'&&s.chatting?group(passageAction(s)):''
-    body=remedyPanel(s,lead)+compare+problemEvidence(s,lead)
+    const station=lead.kind==='equipment'||isFinisher(lead.target?.type)?group(pressureActions(s,lead)):''
+    body=remedyPanel(s,lead)+station+compare+problemEvidence(s,lead)
   } else {
     const next=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
     body='<h4 class="problem-heading">Optimierungspotenzial</h4>'+
@@ -224,7 +249,7 @@ function pressureNode(n) {
 }
 function pressureRole(s,n,r) {
   const key=pressureNode(n)
-  const stage=s.presses.includes(key)?'feed':key?.fixture?'pack':key
+  const stage=s.presses.includes(key)||isFinisher(key?.type)&&!key.lineId?'feed':key?.fixture?'pack':key
   if(r) {
     if(r.target===key||r.target===stage||r.target==='plant'&&stage==='feed') return 'limit'
     const role=r.effects.get(key)||r.effects.get(stage)

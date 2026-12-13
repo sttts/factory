@@ -507,7 +507,19 @@ The product catalog connects industries. Each entry shows when the product appea
 * **Water and air.** The shipyard combines structural steel, hulls, propulsion and later batteries. To build ships you need your own building dock at the harbor or control of the shipyard. Aircraft production starts with propeller planes. Airliners and electric propulsion follow.
 * **Electrical equipment.** Circuit board assembly, sensors and battery production take you from household appliances and computers to robots, drones and heat pumps.
 
-An order consumes one unit of the main material and the specified sets of parts. You can buy components or make them with your own staff. The better choice depends on purchase price, equipment on hand and volume. An in-house department requires space, wages and maintenance. For large products one unit moving through the factory represents a complete kit. At the main plant the shared final assembly line completes the order for these products. A model of the finished goods appears on the packing table. The example plants also show assembly at a larger scale.
+### Machines stay in their workshops
+
+A product has three separate requirements. Research establishes what people know. A recipe names the goods needed and which substitutes count. A specific machine on the floor carries out each local operation. A press can draw a tin base while a second press stamps its lid. A sawmill trims boards before bundling. Those machines keep their serial numbers, tooling, wear and positions through changes of product. A replacement gets a new identity.
+
+A woodworking shop can supply the timber for a chair from a paid delivery, prepared stock or an internal batch. One unit satisfies one slot once. Distinct materials, such as the veneer on a wardrobe, still cost money. A workshop that already owns a furniture bench can change from wardrobes to desks by refitting its tools. Repeated lots avoid changeover time. A sales mandate can select a viable contract for installed equipment. Only the player can approve a new line.
+
+A proposed workshop uses the construction planner. Its price, occupied tiles, working positions and transfer face matter before purchase. The quote also accounts for site requirements. A dock, a rail connection, or space for a large assembly may justify expansion or buying a neighbouring works. Pallets travel by cart and forklift. Large assemblies then leave by slipway, rail, airfield or heavy transport. The invoice follows the physical handover. The [campaign receipts](docs/production-report.md) show the first paid lot of each product.
+
+The research desk indexes all 72 projects, their prerequisites and the ways to use them. A saved target shows cost, timing and the next useful step. Forecasts separate the initial investment from a recurring cost, show when a faster operation would leave another step limiting output and compare the benefit of a head start with waiting for common knowledge.
+
+### Keeping the original company
+
+Version 5 restores the founding pair from the industry recorded at incorporation. Earlier companies without that field all began as can factories. Old interchangeable press labels cannot prove a purchase. The migration preserves sold positions and separately bought machines. It honours signed work with temporary tooling and carries the old paid halves into the new sequence. That concession expires with the original commitments. A later repeat needs a suitable machine. Each browser checkpoint is decoded independently. A failed validation leaves the running company intact.
 
 ### Who makes the rear-view mirrors?
 

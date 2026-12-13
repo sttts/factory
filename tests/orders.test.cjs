@@ -115,6 +115,7 @@ test('a live shift finishes the queue across a product switch with automation of
     s.autoOrder=false
     selectOrder(s,marketLot(s,0))
     selectOrder(s,marketLot(s,1))
+    if(!orderRemodel(s,finishPlan(s,1).plan)) throw Error('missing toolbox station')
     const receipts=[]
     for(let i=0;i<60*360&&!s.lost;i++) {
       tick(s)

@@ -25,7 +25,7 @@ function projectIssue(s,o) {
   return buildingIssue(s,o)
 }
 function intakeSource(s,fan) {
-  const candidates=[...s.presses.filter(p=>!p.removed),...s.objects.filter(o=>o.type==='press'||departments[o.type])]
+  const candidates=[...s.presses.filter(p=>!p.removed),...s.objects.filter(o=>o.type==='press'||isFinisher(o.type)||departments[o.type])]
   return candidates.filter(p=>fanDistance(fan,p)<=fanReach).sort((a,b)=>fanDistance(fan,a)-fanDistance(fan,b))[0]
 }
 

@@ -3,6 +3,21 @@ const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 const run=code=>model(code,['street'])
 
+test('a full street queue never creates a save the next session cannot open',()=>{
+  const results=run(`
+    const old=${JSON.stringify(require('./fixtures/factory-4.json').sawmill)}
+    const road=old.state.network.traffic=initialTraffic(0,false)
+    const stock=road.cars.slice()
+    while(road.cars.length<streetCarLimit+17) road.cars.unshift(...stock)
+    const s=deserialize(JSON.stringify(old))
+    const traffic=s.network.traffic
+    const savedCount=traffic.cars.length
+    moveStreetCars(traffic,[],0,false,s.month)
+    ;[savedCount,deserialize(serialize(s)).network.traffic.cars.length]
+  `)
+  assert.deepEqual([...results],[256,256])
+})
+
 test('walkers wait for their own signal, finish crossing and give reversing trucks room',()=>{
   const results=run(`
     let s=startShift()

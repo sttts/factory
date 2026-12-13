@@ -84,7 +84,12 @@ function dealProgress(btn,{left,duration,progress,filling,ready,waiting,tone='no
 }
 
 // Keep both clocks on the same axis. Without consumption, show the ordinary trip progress.
-function supplyBar(btn,{stock:{qty,lot,cover,orderLead},left,duration,waiting}) {
+function supplyBar(btn,{stock:{qty,lot,cover,orderLead,gap},left,duration,waiting}) {
+  if(gap) {
+    cover=gap.cover
+    left=gap.incoming.left
+    duration=gap.incoming.duration
+  }
   let tone=waiting?'blocked':orderLead?'low':'idle'
   let fill=Math.min(1,qty/lot),marker=0
   if(left!==null) {
@@ -104,7 +109,7 @@ function supplyBar(btn,{stock:{qty,lot,cover,orderLead},left,duration,waiting}) 
 }
 
 function renderSupply(btn,item,clock) {
-  const {stock:{id,qty,cover,orderLead},incoming,left,waiting}=item
+  const {stock:{id,qty,cover,orderLead,gap:risk},incoming,left,waiting}=item
   const material=tr(products[id].material)
   const estimate=cover===null?'':'≈'+dealClock(cover)
   const summary=[tr('Vorrat')+' · '+qty+' × '+material,estimate]
@@ -115,10 +120,11 @@ function renderSupply(btn,item,clock) {
   // Subtract the displayed clocks so rounding never adds an extra second to a gap.
   let delta=''
   if(left!==null&&cover!==null) {
-    const margin=secondsLeft(cover)-secondsLeft(left)
+    const margin=secondsLeft(risk?.cover??cover)-secondsLeft(risk?.incoming.left??left)
+    if(risk&&risk.incoming.left>left) summary.push(tr(risk.incoming.source)+' · '+dealClock(risk.incoming.left))
     const gap=clockText(Math.abs(margin))
     delta=(margin===0?'±':margin<0?'−':'+')+gap
-    summary.push(tr(cover<left?'Lieferlücke':'Zeitpuffer')+' '+gap)
+    summary.push(tr(risk||cover<left?'Lieferlücke':'Zeitpuffer')+' '+gap)
   }
   const title=waiting?tr(item.detail):orderLead?tr('Bestellen'):incoming?'+'+incoming+' '+material:tr(item.title)
   setLabel(btn.querySelector('strong'),title)

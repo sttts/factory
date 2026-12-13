@@ -55,11 +55,12 @@ function orderSummary(s,entries) {
 
 // Serial lines take blanks at the first station. For cans the leading half draws the blank.
 function stockForecast(s,id) {
-  const qty=s.stock[id]
+  // Only free sets and loads assigned to this product can cover its outstanding demand.
+  let qty=s.stock[id]+substitutesOnHand(s,id,0)
   let rate=0,phase=0,lot=0,needed=0
   if(s.job?.product===id) {
-    const made=Math.max(...s.presses.map(p=>p.made))
-    for(const [i,p] of s.presses.entries()) {
+    const made=Math.max(...activeStations(s).map(p=>p.made))
+    for(const [i,p] of activeStations(s).entries()) {
       if(p.removed||p.health<=0||made>=s.job.qty||i&&p.operation) continue
       rate=Math.max(rate,pressAdvance(s,p,i===0))
       if(p.made===made) phase=Math.max(phase,p.phase)
@@ -71,6 +72,7 @@ function stockForecast(s,id) {
   // Only unfinished work that uses this material competes for the same stock.
   for(const l of s.lines) {
     if(l.product!==id||!l.remaining) continue
+    if(rawSlots[id]) qty+=stagedInputs(s,id,rawSlots[id],l.id)
     const blanks=l.remaining-l.parts-(l.transit||0)-l.packed
     if(blanks<=0) continue
     const operator=s.workers.find(w=>w.serial===l.crew[0])
@@ -84,28 +86,44 @@ function stockForecast(s,id) {
   // The first lorry supplies the start-up pallet. Production cannot draw on it before delivery.
   const starting=s.lastReceipt<0&&s.purchase&&qty===0
   const cover=rate>0&&!starting?motionSeconds(Math.max(0,qty-phase)/rate):null
-  return {id,qty,cover,needed,lot:lot||storage(s).capacity}
+  return {id,qty,cover,rate,needed,lot:lot||storage(s).capacity}
 }
 
 // A works vehicle or the next individual wagon can beat the supplier to the same warehouse.
-function nextSupply(s,id) {
+function incomingSupplies(s,id) {
   const p=s.purchase,t=s.rail?.train
-  let next=null
+  const loads=[]
   if(p?.product===id) {
     const start=Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
-    next={incoming:p.qty,source:'Lieferant',...dealTiming(s,p.arrives,start)}
+    loads.push({incoming:p.qty,source:'Lieferant',...dealTiming(s,p.arrives,start)})
   }
   if(t?.product===id&&t.unloaded<t.cars&&!railPaused(s,t)) {
-    const duration=railRun+(t.unloaded+railDrop)*railCycle
-    const left=duration-t.elapsed
-    if(!next||left<next.left) next={incoming:railLoad,source:'Güterzug',left,duration}
+    for(let i=t.unloaded;i<t.cars;i++) {
+      const duration=railRun+(i+railDrop)*railCycle
+      loads.push({incoming:railLoad,source:'Güterzug',left:Math.max(0,duration-t.elapsed),duration})
+    }
   }
   for(const trip of s.network.trips) {
     if(trip.returning||trip.to!==0||trip.material!==id) continue
-    const clock=deliveryClock(trip)
-    if(!next||clock.left<next.left) next={incoming:trip.qty,source:'Werksverkehr',trip,...clock}
+    loads.push({incoming:trip.qty,source:'Werksverkehr',trip,...deliveryClock(trip)})
   }
-  return next
+  return loads.sort((a,b)=>a.left-b.left)
+}
+
+function nextSupply(s,id) {
+  return incomingSupplies(s,id)[0]||null
+}
+
+// A quick but small top-up may bridge only the first gap. Count each load once, through the end of demand.
+function supplyGap(stock,loads) {
+  let {qty,cover,needed,rate}=stock
+  if(cover===null||!qty) return
+  for(const incoming of loads) {
+    if(qty>=needed) return
+    if(incoming.left>cover) return {incoming,cover}
+    qty+=incoming.incoming
+    cover+=motionSeconds(incoming.incoming/rate)
+  }
 }
 
 // A change of supplier applies to the next shipment. The lorry on the road keeps its original quote.
@@ -115,8 +133,12 @@ function purchaseSummary(s) {
   const stock=stockForecast(s,id)
   const item={key:'purchase',title:'Lieferanten',panel:'market',left:null,stock}
   if(p?.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
-  const next=nextSupply(s,id)
-  if(next) return {...item,...next,detail:next.incoming+' × '+products[id].material,filling:true}
+  const loads=incomingSupplies(s,id)
+  const next=loads[0]
+  if(next) {
+    if(loads.length>1) stock.gap=supplyGap(stock,loads)
+    return {...item,...next,detail:next.incoming+' × '+products[id].material,filling:true}
+  }
   if(s.embargo===s.vendor) return {...item,waiting:true,detail:'Lieferant gesperrt'}
 
   // Leave one day to order, including when a follow-up will consume the same material.

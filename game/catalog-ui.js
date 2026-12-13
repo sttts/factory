@@ -9,7 +9,7 @@ function showCatalog(id) {
   openPanel('catalog')
 }
 function techLink(tech,label) {
-  return tech>railTech?button(label,'catalog:'+techProduct(tech)):button(label,'readTech:'+tech)
+  return button(label,'readTech:'+tech)
 }
 function industryAction(s,command,arg,win) {
   const id=+arg
@@ -28,10 +28,9 @@ function industryAction(s,command,arg,win) {
     case 'returnProduct':returnToProduct(win);break
     case 'reviewTerms':reviewedOffers.get(s)?.set(id,s.contracts[id]);break
     case 'prepare':prepareId=id;openPanel('prepare');break
-    case 'planAir':inspectExhaust(s,s.presses[0]);break
+    case 'planAir':inspectExhaust(s,arg?installedFinish(s,id):s.presses[0]);break
     case 'locateTool': {
-      const [type,spot]=arg.split('-')
-      const o=s.objects.find(o=>o.type===type&&cell(o.x,o.y)===+spot)
+      const o=s.objects.find(o=>o.type+'-'+cell(o.x,o.y)===arg)
       if(o) {selected=o;openPanel('object')}
       break
     }
@@ -80,8 +79,8 @@ function machineLinks(type) {
   const clients=machineProducts[type].map(id=>button(products[id].name,'catalog:'+id))
   return '<b>Verwendet für</b>'+group(...clients)
 }
-function componentLink(type) {
-  return button(departments[type][3],'component:'+type)
+function componentLink(type,id) {
+  return button(recipeInputName(id,type),'component:'+type)
 }
 function componentPanel(s) {
   const type=selectedPart
@@ -90,7 +89,7 @@ function componentPanel(s) {
   const link=hasTech(s,tech)?button(name+' · '+mark(cost),'construct:'+type,s.money<cost):techLink(tech,name+' · Labor')
   return row('<strong>'+item+'</strong>',s.network.parts[type]||0)+
     (source?row('Eingang',componentLink(source)):'')+row('Materialkosten',unitMark(fee)+' / Stück')+
-    row('Maschinen',link)+(users.length?group(...users.map(componentLink)):'')+
+    row('Maschinen',link)+(users.length?group(...users.map(key=>componentLink(key))):'')+
     patentLink(s,'m'+type)+partInventory(s,type)+machineLinks(type)+group(button('Vorfertigung','panel:parts'),button('Personal','panel:hire'))
 }
 function productChip(id,label=products[id].name) {
@@ -102,11 +101,17 @@ function relatedProducts(ids) {
 function graphPanel(s,id) {
   const p=products[id],tech=productTech(id)
   const market=s.skills.includes(id)?button('Angebote · '+s.contracts[id].name,'reviewOffer:'+id):button('Forschungsweg','upgradePath:'+tech)
-  const plain=partLists[id].filter(type=>componentFor(id,type)===null)
-  const parts=plain.map(componentLink).join('')
-  const raw=ingredients[id].some(k=>products[k].name===p.material)?'':button(p.material,'supplyFor:'+id)
+  const inputs=productionRecipe(id).inputs.map(({type,product,replacesRaw})=>{
+    if(type==='blank') return button(p.material,'supplyFor:'+id)
+    if(!replacesRaw) return product===null?componentLink(type,id):productChip(product)
+    const source=productChip(product,products[product].name+' · Eigenbedarf')
+
+    // These are three routes to one set. Each additional row is a separate requirement.
+    return '<small>Ein Satz je Stück</small>'+[button(p.material+' · Einkauf','supplyFor:'+id),source,componentLink(type,id)]
+      .join('<small>wahlweise</small>')
+  }).join('')
   return '<div class="chain">'+
-    '<div><strong>Vorprodukte</strong>'+raw+relatedProducts(ingredients[id])+parts+'</div>'+
+    '<div><strong>Vorprodukte</strong>'+inputs+'</div>'+
     '<div class="hub">'+researchSample(tech)+'<b>'+p.name+'</b><small>'+research[id][1]+' · '+(s.skills.includes(id)?'Serienreif':'Forschung')+'</small></div>'+
     '<div><strong>Weiterverarbeitung</strong><div class="chainList">'+relatedProducts(downstream[id])+'</div>'+market+'</div></div>'
 }
@@ -136,15 +141,13 @@ function assemblyPanel(s,id) {
 function toolPanel(s,id) {
   const parts=partLists[id]
   const list=parts.map(type=>{
-    const source=componentFor(id,type)
     const {investment,unit,missing,buying,quantity}=payback(s,id,type)
     const links=machineChain(type).map(key=>{
       const [name,cost,tech]=departments[key]
       return hasTech(s,tech)?button((count(s,key)?'✓ ':'')+name+' · '+mark(cost),'construct:'+key,cost>s.money):techLink(tech,name+' · Labor')
     })
     const threshold=!Number.isFinite(quantity)?'Zukauf günstiger':missing.length?quantity+' Stück':'Vorhanden'
-    return '<div class="toolLine"><div><div class="stockLink">'+componentLink(type)+' · '+(s.network.parts[type]||0)+
-      (source!==null?' + '+stores(s,source):'')+'</div>'+group(...links)+'</div><div>'+unitMark(buying)+'<br>'+unitMark(unit)+'</div>'+
+    return '<div class="toolLine"><div><div class="stockLink">'+componentLink(type,id)+' · '+partAvailability(s,id,type,0)+'</div>'+group(...links)+'</div><div>'+unitMark(buying)+'<br>'+unitMark(unit)+'</div>'+
       '<div>'+mark(investment)+'<br>'+button(threshold,'invest:'+id+'-'+type)+'</div></div>'
   })
   return '<div class="toolLine toolHeader"><b>Spezialmaschinen</b><div>Zukauf<br>Eigenfertigung</div><div>Investition<br>Rentabel ab</div></div>'+
@@ -166,12 +169,9 @@ function catalogPanel(s) {
 }
 
 function labLinks(s) {
-  const tech=railTech,ready=hasTech(s,tech)
   const latest=s.news.find(n=>n.completed!=null&&techProduct(n.completed)!=null)
-  return (latest?launchCard(s,techProduct(latest.completed)):'')+researchOptions(s)+'<div class="labLinks">'+link('Produktkatalog · '+products.length,'catalog')+
-    '<span>Hebetechnik</span> → '+(ready?link('Gleisanschluss','rail'):
-      '<button data-action="research:'+tech+'" aria-description="'+(techIssue(s,tech)||'Gleisanschluss')+'" '+(techIssue(s,tech)?'disabled':'')+'>'+
-      'Gleisanschluss · '+researchTerms(s,tech)+standardHint(s,tech)+'</button>')+'</div>'
+  return (latest?launchCard(s,techProduct(latest.completed)):'')+researchOptions(s)+
+    '<div class="labLinks">'+link('Produktkatalog · '+products.length,'catalog')+'</div>'
 }
 
 function focusHarbor(win) {

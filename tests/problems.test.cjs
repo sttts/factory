@@ -192,3 +192,82 @@ test('only an evidenced gap between current stock and the earliest confirmed car
   `)
   assert.deepEqual([...flags],['risk','delivery',4,true,true,true,true,true])
 })
+
+test('a small early delivery extends cover only until the first gap, even if the late shipment is a train',()=>{
+  const flags=model(shop+`
+    s.lastReceipt=0
+    s.stock[0]=4
+    s.purchase={qty:1,product:0,vendor:0,arrives:1}
+    s.rail={received:0,train:{product:0,cars:2,unloaded:0,elapsed:0}}
+    const before=serialize(s)
+    const {ranked:[risk,...other],primary}=productionDiagnosis(s)
+    const item=purchaseSummary(s)
+    const noDuplicate=remedyOffers(s,risk).every(o=>o.vendor===undefined)
+    const retained=before===serialize(s)
+    s.purchase.qty=12
+    const bridged=!productionDiagnosis(s).ranked.length
+    s.purchase=null
+    const train=productionDiagnosis(s).ranked[0]
+    ;[risk.id,other.length,!primary,risk.incoming.source,item.source,item.stock.gap.cover===risk.cover,
+      risk.cover>train.cover,risk.cover<risk.incoming.left,noDuplicate,retained,bridged,train.incoming.source]
+  `)
+  assert.deepEqual([...flags],['stock:0',0,true,'Güterzug','Lieferant',true,true,true,true,true,true,'Güterzug'])
+})
+
+test('a shared planer has one rate across three lots and storage never promises extra throughput',()=>{
+  const flags=model(`
+    const s=startShift(null,9)
+    s.job=null
+    s.purchase=null
+    s.skills.push(10,23,24)
+    s.money=10000
+    s.network.buyParts=false
+    selectOrder(s,marketLot(s,24))
+    const plan=finishPlan(s,24)
+    if(!orderRemodel(s,plan.plan)) throw Error(plan.issue)
+    tick(s)
+    s.time=s.remodel.until
+    finishWork(s)
+    s.operators=[true,true]
+    s.stock[24]=s.feeder.qty=8
+    s.orderQueue.push(marketLot(s,10),marketLot(s,23))
+    const site=remedySite(s,'plane',null,[8,5])
+    if(!site) throw Error('no room')
+    addBuilding(s,site.cells[0])
+    const o=s.objects.find(o=>o.type==='plane')
+    o.buildUntil=0
+    s.workers.push({...candidate(s),job:'Fertigung'})
+    roster(s,mapOf(s))
+    runMainLine(s,.2)
+    const r=productionDiagnosis(s).primary
+    const before=serialize(s)
+    const proposals=remedyOffers(s,r)
+    const planFor=key=>{
+      const plan=newRemodel(s)
+      const error=editRemodel(plan,proposals.find(q=>q.key===key).site)
+      if(error) throw Error(error)
+      return plan.draft
+    }
+    const rack=planFor('buffer'),extra=planFor('capacity')
+    const rate=workshop=>partCommitments(workshop,'plane').capacity
+    const base=rate(s)
+    const unstaffed=rate(extra)
+    const operator=extra.workers.find(w=>w.serial===o.operator)
+    extra.workers=extra.workers.concat({...operator,serial:888})
+    extra.objects.filter(o=>o.type==='plane')[1].operator=888
+    const unchanged=serialize(s)===before
+    const equivalent=rate(extra)===2*base
+
+    // Finished kits go to the active lot first. Only the remaining ten change hands on reprioritisation.
+    s.components={9:34}
+    const pending=()=>partCommitments(s,'plane').orders.map(entry=>entry.lot.product+'x'+entry.qty).join(',')
+    const first=pending()
+    s.orderQueue.reverse()
+    const second=pending()
+    s.stock[10]=24
+    ;[r.id,r.target===o,r.orders.size,r.demand.orders.length,r.demand.needed,
+      r.demand.staffed,base>0,rate(rack)===base,bufferLimit(rack,'part-plane'),unstaffed===base,equivalent,unchanged,
+      first,second,pending(),proposals.some(q=>q.key==='parts'&&q.perUnit>0)]
+  `)
+  assert.deepEqual([...flags],['part:plane',true,1,3,72,1,true,true,48,true,true,true,'10x14,23x24','23x14,10x24','23x14',true])
+})

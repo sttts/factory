@@ -23,15 +23,15 @@ const observationRules={
     sick:['crew',({s})=>s.workers.some(w=>w.sick)]
   },
   Qualitätsaudit:{
-    wear:['press0',({a})=>!a.removed&&a.health<25],
-    wear2:['press1',({b})=>!b.removed&&b.health<25],
-    emptybase:['production',({a,b})=>a.removed||b.removed],
-    scrap:['production',({a,b})=>a.scrap+b.scrap>0],
-    matched:['production',({a,b})=>!a.removed&&!b.removed&&a.health>=80&&b.health>=80],
-    service:['press0',({a})=>!a.removed&&a.service],
-    manual:['press1',({b})=>!b.removed&&!b.auto],
-    cycles:['press0',({a})=>!a.removed&&a.speed>1],
-    skew:['production',({a,b})=>!a.removed&&!b.removed&&Math.abs(a.made-b.made)>5],
+    wear:['press0',({a})=>a&&!a.removed&&a.health<25],
+    wear2:['press1',({b})=>b&&!b.removed&&b.health<25],
+    emptybase:['production',({a,b})=>a?.removed||b?.removed],
+    scrap:['production',({s})=>activeStations(s).some(p=>p.scrap>0)],
+    matched:['production',({a,b})=>b&&!a.removed&&!b.removed&&a.health>=80&&b.health>=80],
+    service:['press0',({a})=>a&&!a.removed&&a.service],
+    manual:['press1',({b})=>b&&!b.removed&&!b.auto],
+    cycles:['press0',({a})=>a&&!a.removed&&a.speed>1],
+    skew:['production',({a,b})=>b&&!a.removed&&!b.removed&&Math.abs(a.made-b.made)>5],
     packing:['storage',({s})=>s.boxes<4],
     claim:['order',({s})=>[s.job,...s.orderQueue].some(job=>job?.complaint)],
     supplier:['market',({s})=>s.embargo!=null&&s.embargo===s.vendor],
@@ -63,7 +63,7 @@ const observationRules={
     filter:['water',({s,v})=>year(s)>=1980&&v.smoke>v.filtered],
     captured:['water',({v})=>v.filtered>0&&v.filtered>=v.smoke],
     cough:['overlays',({s})=>s.workers.some(w=>workerAir(s,w)[0]>=coughLevel)],
-    plants:['overlays',({s})=>s.heat>20&&s.presses.some(p=>p.speed>1)],
+    plants:['overlays',({s})=>s.heat>20&&activeMachines(s).some(p=>p.speed>1)],
     fresh:['overlays',({s})=>!s.fumes&&!s.heat&&!uncovered(s).length]
   },
   Wasserbehörde:{
@@ -103,7 +103,7 @@ const observationRules={
 // Keep the private municipal file separate from the inspection file.
 function observations(s,office) {
   if(office==='Wasserbehörde'&&year(s)<1970) return []
-  const [a,b]=s.presses,u=s.water
+  const [a,b]=activeMachines(s),u=s.water
   const context={s,a,b,u,v:u.last,limit:waterLimits(year(s)),m:s.mayor||newMayor(),f:protection(s)}
   return Object.keys(observationRules[office]).filter(id=>observationRules[office][id][1](context))
 }

@@ -101,6 +101,7 @@ function stationPoint(s,i) {
   if(i===8&&s.eastGate) return [12,-2]
   if(i===3||i===4) return s.fittings[i-2].access||stations[i]
   if(i===6) return s.fittings[2].drop||stations[i]
+  if(i>=0&&i<2&&s.finishRun) return activeStations(s)[i].access||stations[i]
   return s.presses[i]?.access||stations[i]
 }
 function stationPoints(s) {
@@ -185,15 +186,15 @@ function staffGoal(s,w,m) {
     return target(serial===8?0:1,12,'Raucherpause im Hof','smoke',serial===8?1:-1)
   }
   if(!w.lineId&&w.job==='Instandhaltung') {
-    const p=s.presses.find(p=>p.service>0)
-    if(p) return target(...(p.access||[3,p.y]),'Wartet die Presse','work',-1)
+    const p=s.presses.find(p=>p.service>0)||s.objects.find(o=>isFinisher(o.type)&&o.service>0)
+    if(p) return target(...(p.access||(isFinisher(p.type)&&finishSpots(s,p)[0])||[3,p.y]),'Wartet die Presse','work',-1)
   }
   if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
   if (serial===8) return taskGoal(receivingGoal(s))
   if (serial===5) return taskGoal(warehouseGoal(s))
   if (serial===6) return taskGoal(dispatchGoal(s))
   if(serial<2) {
-    const p=s.presses[serial]
+    const p=activeStations(s)[serial]
     const task=p.operation?p.name:'Bedient die Presse'
     return target(...(p.access||stations[serial]),p.state==='Läuft'?task:p.state,'press',-1)
   }
@@ -252,10 +253,32 @@ function leaveShift(s,w,m) {
   const {x,y,dx,dy,face,frac,distance}=agent
   w.leaving={start,x,y,dx,dy,frac,distance,face,targetX,targetY,wait:0,totalWait:0}
 }
+// A new footprint can enclose an old standing position. Keep the person's load and destination.
+function clearFootprint(a,m) {
+  const field=flow(m,cell(a.targetX,a.targetY))
+  let best,score=Infinity
+  for(const pos of m.spots) {
+    const [x,y]=pos,i=cell(x,y)
+    if(field[i]===65535||m.busy[i]||m.lift&&liftOverlap(m.lift,walkerBody(a,x,y),.08)) continue
+    const distance=Math.abs(a.x-x)+Math.abs(a.y-y)
+    if(distance<score) {
+      best=pos
+      score=distance
+    }
+  }
+  if(!best) return
+  ;[a.x,a.y]=best
+  a.dx=a.dy=a.frac=a.wait=0
+  delete a.previous
+  delete a.detour
+  m.busy[cell(...best)]++
+}
+
 function advanceDepartures(s,m,dt) {
   for(let i=m.departures.length-1;i>=0;i--) {
     const w=m.departures[i],a=w.leaving
     if(a.start>s.time) continue
+    if(!m.costs[cell(a.x,a.y)]) clearFootprint(a,m)
     if(!m.costs[cell(a.x+a.dx,a.y+a.dy)]) a.frac=a.dx=a.dy=0
     if(!evacuation(s)&&!atStation(a)) {
       // A new wall or a road order may close the old exit while the group is on its way.
@@ -436,13 +459,16 @@ function advanceStaff(s,dt) {
     delete w.entryAt
     if(plan) setTask(s,w,m)
     const a=w.agent
-    if(plan&&!m.costs[cell(a.x+a.dx,a.y+a.dy)]) a.dx=a.dy=a.frac=0
+    if(!m.costs[cell(a.x+a.dx,a.y+a.dy)]) a.dx=a.dy=a.frac=0
     m.busy[cell(a.x,a.y)]++
     if (a.dx||a.dy) m.busy[cell(a.x+a.dx,a.y+a.dy)]++
   }
   let friends=0
   for(const w of workers) {
     if (!w.agent) continue
+
+    // Resolve only after all regular positions have been reserved, including on the first frame after reload.
+    if(!m.costs[cell(w.agent.x,w.agent.y)]) clearFootprint(w.agent,m)
     walk(s,w,m,dt)
     if ((w.post===5||w.post===6)&&atWork(w,'talk')&&w.agent.y===5) friends++
   }

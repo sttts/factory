@@ -3,6 +3,11 @@
 // Only call for help when the player can act. Routine refills, repairs and freight need no intervention.
 function workProblem(s,report) {
   if(s.incident||s.strike) return
+  if(s.job&&dockMissing(s,s.product)) return remedyFor(s,'Baudock fehlt')
+  if(s.job&&!s.job.legacyFinish&&!usesFoundingLine(s)&&!installedFinish(s)) {
+    const [name,cost]=buildables[finishType(s.product)]
+    return {title:'Fehlt · '+name,tip:products[s.product].name+' · '+mark(cost),label:'Fertigung planen',action:'finishPlan:'+s.product}
+  }
 
   // Prefer the same root as the heatmap. A truck already en route needs no second purchase.
   const root=(report||productionDiagnosis(s)).primary
@@ -13,6 +18,8 @@ function workProblem(s,report) {
       label:'Engpässe',action:'problem:'+root.id}
   }
   if(root) {
+    if(isFinisher(root.target?.type)) return {title:root.reason,tip:buildables[root.target.type][0],
+      label:'Engpässe',action:'problem:'+root.id}
     const lead=remedyFor(s,root.reason)
     if(lead) return lead
     if(root.line||root.kind==='material') return {title:root.reason,tip:'Materialfluss & Engpässe',
@@ -61,7 +68,7 @@ function problemCard(s,problem=workProblem(s)) {
 
 // Completed pairs, boxes and deliveries are cumulative counts of the same order.
 function orderSteps(s) {
-  const pairs=Math.min(...s.presses.map(p=>p.made))
+  const pairs=Math.min(...activeStations(s).map(p=>p.made))
   const boxes=s.packed+s.lift.load+s.delivered
   const counts=[[finishingLine(s)?.done||'Gepresst',pairs],['Verpackt',boxes],['Verladen',s.delivered]]
   return '<div class="order-steps">'+counts.map(([label,qty])=>

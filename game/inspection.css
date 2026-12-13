@@ -48,6 +48,16 @@
 .press-check { border-top:1px dotted #b3996b; padding:6px 0 2px; font-size:14px }
 .press-check strong { color:#6b391c }
 
+/* A saved filter remains visible under the windows and out of the left tool column. */
+#clearLayer[hidden] { display:none }
+#clearLayer {
+  position:absolute; z-index:2; left:94px; top:10px; max-width:min(36vw,232px);
+  font-size:13px; padding:6px; background:#174b62; color:#fff9de; overflow-wrap:anywhere;
+}
+@media (max-width:760px),(max-height:520px) {
+  #clearLayer { top:5px; left:58px; min-height:38px; max-width:42vw }
+}
+
 /* Keep layer switches aligned above the remedies. */
 #layerMenu {
   position:absolute; z-index:10; left:94px; top:10px; width:min(278px,100% - 104px);

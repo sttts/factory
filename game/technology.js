@@ -117,21 +117,6 @@ for(const [type,[name,cost,skill,...rest]] of Object.entries(machines)) departme
 const partLists=[[],['join'],['coat'],['mould','stamp'],['wire','stamp'],['circuit','mould'],['optics'],['sensor'],['recover','circuit'],...products.slice(classicCount).map(p=>p.parts)]
 const toolChains=products.map((p,id)=>plantTools(id))
 
-// Each rival processes one kit at a time. Shared machines make enough blanks for every downstream part.
-const worksRecipes=toolChains.map((types,id)=>{
-  const stages=[]
-  for(const type of types) {
-    const input=types.indexOf(departments[type][5])
-    stages.push({type,input,count:0,depth:input<0?0:stages[input].depth+1})
-  }
-  const kit=partLists[id].map(type=>types.indexOf(type))
-  for(const part of kit) for(let i=part;i>=0;i=stages[i].input) stages[i].count++
-  return {stages,kit,duration:Math.max(0,...stages.map(stage=>stage.depth))+2}
-})
-
-const machineProducts=Object.fromEntries(Object.keys(departments).map(type=>[
-  type,toolChains.flatMap((tools,id)=>tools.includes(type)?[id]:[])
-]))
 const ingredients=products.map((p,id)=>partLists[id].map(type=>componentFor(id,type)).filter(n=>n!==null))
 const downstream=products.map((p,id)=>ingredients.flatMap((list,i)=>list.includes(id)?[i]:[]))
 const devices={
@@ -148,7 +133,7 @@ function materialRate(type) {
   return d[4]+(d[5]?materialRate(d[5]):0)
 }
 function missingParts(s,id,to) {
-  return partLists[id].filter(type=>!inputLoad(s,to,type)&&!freeKits(s,componentFor(id,type))&&!freeParts(s,type))
+  return partLists[id].filter(type=>!substitutesRaw(id,type)&&!inputLoad(s,to,type)&&!freeKits(s,componentFor(id,type))&&!freeParts(s,type))
 }
 function partsCost(s,id,to) {
   return Math.round(missingParts(s,id,to).reduce((sum,type)=>sum+purchasePrice(s,id,type),0)*100)/100
@@ -173,6 +158,16 @@ function processReady(s,p,needsStock,id=s.product,to) {
   if(!cost||s.network.buyParts&&s.money>=cost) return true
   p.state=s.network.buyParts?'Zulieferer wartet auf Geld':'Fehlt · '+departments[missingParts(s,id,to)[0]][3]
   return false
+}
+
+// Both the main line and an extra line withdraw physical stock at the first stroke only.
+function consumeInputs(s,id,station,to) {
+  if(needsBlank(s,id,to)) {
+    s.stock[id]--
+    if(to) useLoad(s,inputLoad(s,to,'blank'))
+    else s.feeder.qty--
+  }
+  consumeParts(s,id,station,to)
 }
 function consumeParts(s,id=s.product,press=s.presses[0],to) {
   const water=waterCost(s.water.current,year(s))

@@ -4,7 +4,7 @@
 // Keep the rolling baseline out of saves until the player actually commits to a remedy.
 const followupWindow=24
 const followupSamples=new WeakMap()
-const followupBuild=['bench','conveyor','buffer','door','route','store','replace','harbor','exhaust']
+const followupBuild=['capacity','bench','conveyor','buffer','door','route','store','replace','harbor','exhaust']
 const followupActions=[...followupBuild,'assign','hire','advert','rope','reuse','service',
   'buy0','buy1','buy2','stagger','respond','power','parts']
 
@@ -68,7 +68,8 @@ function followupPending(s,f) {
   if(f.action==='exhaust'&&s.fumes>90&&clearingAir(s)) return 'Abgase im Monatsbericht'
   if(f.expected) return 'Wartet auf Lieferung'
   if(f.action==='service') {
-    const machine=f.line?s.lines.find(l=>l.id===f.line):s.presses[+f.id.split(':')[1]]
+    const [type,id]=f.id.split(':')
+    const machine=f.line?s.lines.find(l=>l.id===f.line):type==='asset'?s.objects.find(o=>o.assetId===+id):s.presses[+id]
     if(machine?.service) return 'Wartung läuft'
   }
 }
@@ -213,7 +214,12 @@ function problemAdvice(s,r,choice) {
   if(!r||s.problemFollowup?.id===r.id||r.age<3&&!r.repeats&&r.level!=='risk') return ''
   const variant=(s.month+r.repeats)%2
   let face='brow',line
-  if(r.kind==='overload') {
+  if(r.demand?.orders.length>1&&r.demand.staffed===1) {
+    line='Aufträge haben wir mehrere. Die Maschine hat trotzdem nur einen Montagmorgen.'
+  } else if(r.kind==='delivery'&&r.cover!=null&&r.incoming?.left>r.cover) {
+    face='listen'
+    line='Der Vorrat geht vor der Lieferung in Feierabend. Prüfen Sie den Fahrplan.'
+  } else if(r.kind==='overload') {
     face='phone'
     line=choice==='assign'&&!variant?'Die fehlenden zwei Hände stehen schon auf der Lohnliste. Nur am falschen Platz.':
       variant?'Für die eine Person am Packtisch habe ich zwei weitere Arme beantragt. Eine Aushilfe käme früher.':
@@ -225,9 +231,9 @@ function problemAdvice(s,r,choice) {
     face='listen'
     line=variant?'Die Lücke bis zur Lieferung wäre noch frei für die Betriebsfeier. Fragen Sie vorher nach dem Lkw.':
       'Die Lieferung ist unterwegs. Eine zweite Bestellung macht den ersten Lkw nicht schneller.'
-  } else if(r.kind==='wear'&&!r.target?.operation) {
+  } else if(r.kind==='wear') {
     face='worry'
-    line=variant?'Die Presse hätte gern einen Wartungstermin. Sonst legt sie ihn selbst fest.':
+    line=variant&&!r.target?.operation&&!isFinisher(r.target?.type)?'Die Presse hätte gern einen Wartungstermin. Sonst legt sie ihn selbst fest.':
       'Ich hätte noch Platz im Kalender. Für die Wartung. Der Ausfall hat nicht angefragt.'
   } else if(r.stage==='cart'&&r.kind==='road'||r.kind==='traffic') {
     line=variant?'Den Durchgang freihalten wäre günstiger als eine zweite Schlange.':

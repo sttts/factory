@@ -171,16 +171,11 @@ function deliverPaper() {
   $('#win-paper').classList.add('delivered')
 }
 
-// The catalogue holds the extended product branches. A press link never spends money.
+// Opening an invention from the paper or a machine only pins the relevant sheet.
 function readTechnology(id) {
-  if(id>railTech) return showCatalog(techProduct(id))
-  if(id===railTech&&hasTech(state,id)) return openPanel('rail')
   openPanel('lab')
-  const card=$('#win-lab [data-action="research:'+id+'"]')
-  if(!card) return
-  $('#win-lab .press-pick')?.classList.remove('press-pick')
-  card.classList.add('press-pick')
-  card.scrollIntoView({block:'center',inline:'nearest'})
+  const win=$('#win-lab')
+  if(win&&labIndex[id]) labAction(win,'labPick',id)
 }
 
 // Construct a window without touching the map tools or the existing desktop.
@@ -233,7 +228,10 @@ function openPanel(id,subject) {
     win.orderQuery=''
     if(subject==='queued') win.expandedOrder=null
   }
-  if(id==='lab') win.upgradeGoal=subject
+  if(id==='lab') {
+    win.upgradeGoal=subject
+    if(subject!==undefined) win.lab={...labBook(subject),detail:true,locate:true}
+  }
   if(id==='street'&&subject) win.interview={person:subject,id:state.product}
   if(id==='reception') {
     win.hildeIndex=0
@@ -269,7 +267,7 @@ function openPanel(id,subject) {
 function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
-  const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  const id=win.dataset.kind, p=id==='object'?win.objectTarget:state.presses[+id.slice(-1)]
   if(command==='staffFile'||command==='candidateFile'||command==='fileBack'||command==='back'&&win.fileView) {
     return inspectStaffFile(s,win,command==='back'?'fileBack':action)
   }
@@ -312,6 +310,7 @@ function act(win,action) {
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='traceAir') return inspectExhaust(s,win.objectTarget||inspectedMachine(s,win))
   if(command==='ductQuote') return planDucts(s,win,arg==='filter')
+  if(command==='finishPlan') return proposeFinish(s,n)
   if(command==='blueprint'||command==='construct') {
     if(arg) beginConstruction(arg)
     else startPlanner()
@@ -343,7 +342,7 @@ function act(win,action) {
       if(p.removed) win.remove()
       break
     case 'threshold':case 'care': {
-      const drive=id==='object'?s.lines.find(l=>l.id===selected.lineId):p
+      const drive=p?.lineId?s.lines.find(l=>l.id===p.lineId):p
       if(!drive) break
       if(command==='care') drive.auto=drive.auto===false
       else if([10,20,40].includes(n)) {
@@ -358,12 +357,17 @@ function act(win,action) {
     case 'older': readPaper(issue-1); break
     case 'newer': readPaper(issue+1); break
     case 'today': readPaper(s.month); break
+    case 'labPick':case 'labList':case 'labPage':case 'labFilter':case 'labClear':
+      labAction(win,command,arg)
+      break
     case 'readTech': readTechnology(n); break
     case 'upgradePath': openPanel('lab',n); break
     case 'paperMode':
       automaticPaper=!automaticPaper
       try {localStorage.setItem('factory-paper-auto',automaticPaper?'on':'off')} catch { /* Session only. */ }
       break
+    case 'researchGoal': setResearchGoal(s,n); break
+    case 'clearResearchGoal': setResearchGoal(s); break
     case 'research': learn(s,n); break
     case 'bankPage': case 'loanTerm': case 'reviewLoan': case 'increaseLoan':
     case 'fixed': case 'variable': case 'pay': case 'refinance': case 'overdraft':
@@ -522,7 +526,7 @@ function act(win,action) {
     case 'lineMaintain': service(s,s.lines.find(l=>l.id===selected.lineId));break
     case 'lineProduct': {
       const l=s.lines.find(l=>l.id===selected.lineId)
-      if(s.skills.includes(n)) l.nextProduct=n
+      if(l&&lineProducts(s,lineMachine(s,l.id)).includes(n)) l.nextProduct=n
       break
     }
     case 'lineBoost': {
@@ -550,7 +554,7 @@ function act(win,action) {
       if(!s.objects.includes(selected)) win.remove()
       break
     case 'autosave': case 'load': restore(readSlot(command==='load'?'manual':'autosave')); break
-    case 'boost': p.speed=p.speed===1?1.6:1; break
+    case 'boost': p.speed=p.speed===1.6?1:1.6; break
     case 'compareDoor': compareDoor(); break
     case 'talks': startComparison(s); sharedBreaks(s,!s.talks); break
     case 'find': {

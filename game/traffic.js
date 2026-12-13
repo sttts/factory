@@ -32,7 +32,7 @@ const footways=[3,4,2,5].map(lane=>{
   const mid=vertical?crossroads.y:crossroads.x
   return {vertical,side,fixed:fixed+side*pathWidth,from:mid-2.85,to:mid+2.85}
 })
-const footSpeed=1.48,footSpacing=32,walkerLimit=160
+const footSpeed=1.48,footSpacing=32,walkerLimit=160,streetCarLimit=256
 const walkingLanes=[0,1,0,1,2,3,2,3].map((path,i)=>{
   const dir=i%4<2?1:-1
   const {vertical,fixed,from,to}=footways[path]
@@ -264,7 +264,7 @@ function populateLanes(cars,seconds,modern,others,month,firstLane) {
     const route=streetLanes[lane]
     const start=route.start+seconds*route.speed
     const first=start-Math.floor((start+streetLimit)/route.spacing)*route.spacing
-    for(let p=first;p<streetLimit;p+=route.spacing) {
+    for(let p=first;p<streetLimit&&cars.length<streetCarLimit;p+=route.spacing) {
       const car=streetCar(lane,p,seconds,month)
       const body=streetBody(car,modern)
       if(others.some(other=>roadOverlap(body,other,.14))) continue
@@ -502,7 +502,7 @@ function moveStreetCars(traffic,bodies,dt,modern,month) {
 
   // Spawn and retire at the map boundary, never at the edge of the viewport.
   for(let i=cars.length-1;i>=0;i--) if(cars[i].p>streetLimit) cars.splice(i,1)
-  for(let lane=0;lane<streetLanes.length;lane++) {
+  for(let lane=0;lane<streetLanes.length&&cars.length<streetCarLimit;lane++) {
     const route=streetLanes[lane]
     const lead=cars.find(c=>c.lane===lane)
     if(!lead||lead.p>=route.spacing-streetLimit) cars.unshift(streetCar(lane,lead?lead.p-route.spacing:-streetLimit,seconds,month))

@@ -111,13 +111,13 @@ function staffProposal(s,rows,job,vacant=true) {
 function materialProposals(s,cause,rows) {
   const id=cause.product
   const {qty,cover,needed}=stockForecast(s,id)
-  const incoming=nextSupply(s,id)
+  const incoming=cause.incoming||nextSupply(s,id)
   const free=storage(s).free
   const purchase=s.purchase?.product===id?s.purchase.qty:0
   const missing=Math.max(0,needed-qty-inbound(s,0,id)-purchase)
   if(!employee(s,8)) staffProposal(s,rows,'Anlieferung')
   else if(!employee(s,5)) staffProposal(s,rows,'Lager')
-  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:!missing?
+  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:!missing&&cause.level!=='risk'?
     'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.':
     qty?'Bis zur Ankunft reicht der Vorrat nicht.':'Unterwegs. Die Produktion wartet auf die Entladung.'})
   else if(s.receipt?.product===id) rows.push({key:'watch',note:'Material einlagern'})
@@ -145,7 +145,7 @@ function materialProposals(s,cause,rows) {
 }
 
 function bufferProposals(s,cause,rows) {
-  const station=cause.target?.lineId?'line-'+cause.target.lineId:cause.stage
+  const station=cause.part?'part-'+cause.part:cause.target?.lineId?'line-'+cause.target.lineId:cause.stage
   const {links,queues}=queueMap(s)
   if(!queues[station]) return
   const note='Der Puffer nimmt zwölf Teile auf. Der Maschinentakt bleibt gleich.'
@@ -164,16 +164,18 @@ function remedyOffers(s,cause) {
   if(target==='plant') {
     if(s.incident) rows.push({key:'respond',cost:s.incident.cost,note:'Die Produktion ruht bis zur Reparatur.'})
     else rows.push({key:'union',note:'Streik'})
+  } else if(kind==='power') {
+    rows.push({key:'power',note:'Die Maschine braucht eine freie Bedienung.'})
   } else if(target?.removed&&s.presses.includes(target)) {
     rows.push({key:'replace',build:'press',drive:target,monthly:0,note:'Die Ersatzpresse läuft erst nach dem Einbau.'})
   } else if(kind==='wear'||kind==='repair') {
     const drive=target?.lineId?s.lines.find(l=>l.id===target.lineId):target
     if(drive&&typeof drive==='object') rows.push({key:'service',drive,cost:SERVICE_COST,blocked:serviceIssue(s,drive),
-      note:part?'Maschine auf 100 % instand setzen.':'Während der Wartung ruht die Presse.'})
+      note:part||isFinisher(target?.type)?'Maschine auf 100 % instand setzen.':'Während der Wartung ruht die Presse.'})
   } else if(kind==='road'||kind==='traffic') {
-    rows.push({key:'door',build:'door',note:'Ein zweiter Durchgang entlastet den Teilewagen.'},
-      {key:'route',note:'Am Hindernis den Weg anpassen. Kosten laut Bauplan.'})
-    if(s.talks) rows.push({key:'stagger',note:'Versetzte Pausen halten den Durchgang frei.'})
+    if(!part) rows.push({key:'door',build:'door',note:'Ein zweiter Durchgang entlastet den Teilewagen.'})
+    rows.push({key:'route',note:'Am Hindernis den Weg anpassen. Kosten laut Bauplan.'})
+    if(!part&&s.talks) rows.push({key:'stagger',note:'Versetzte Pausen halten den Durchgang frei.'})
   } else if(cause.reason==='Baudock fehlt') {
     if(!s.skills.includes(14)) rows.push({key:'shipbuilding',note:'Das Baudock ermöglicht Schiffbau.'})
     else rows.push({key:'harbor',build:'harbor',cost:dockCost,note:'Das Baudock ermöglicht Schiffbau.'})
@@ -181,8 +183,17 @@ function remedyOffers(s,cause) {
     rows.push({key:'exhaust',note:'Absaugung und Schornstein gemeinsam planen.'})
   } else if(part) {
     if(target?.stopped) rows.push({key:'power',note:'Die Maschine braucht eine freie Bedienung.'})
-    if(!s.network.buyParts) rows.push({key:'parts',perUnit:purchasePrice(s,cause.product,part),
+    if(substitutesRaw(cause.product,part)) materialProposals(s,cause,rows)
+    else if(!s.network.buyParts) rows.push({key:'parts',perUnit:purchasePrice(s,cause.product,part),
       note:'Der Zukauf gilt für alle fehlenden Komponenten.'})
+
+    // Compare another staffed machine with local storage. Neither increases the upstream supply.
+    const demand=cause.demand
+    if(demand?.orders.length>1&&demand.staffed) {
+      rows.push({key:'capacity',build:part,rate:Math.round(demand.capacity/demand.staffed),
+        note:'Gleiche Besetzung vorausgesetzt. Personal und Nachschub werden zusätzlich gebraucht.'})
+      bufferProposals(s,cause,rows)
+    }
   } else if(kind==='delivery'||kind==='material') materialProposals(s,cause,rows)
   else if(stage==='pack'&&!target?.lineId) packingProposal(s,cause,rows)
   else if(kind==='staff'||kind==='overload') {
@@ -278,10 +289,10 @@ function enactRemedy(s,cause,ticket) {
       if(!s.jobAds?.includes(job)) return false
       break
     case 'service':
-      if(s.objects.includes(drive)) {
+      if(!s.presses.includes(drive)&&!s.lines.includes(drive)&&!s.objects.includes(drive)) return false
+      if(departments[drive.type]) {
         if(!careMachine(s,drive)) return false
       } else {
-        if(!s.presses.includes(drive)&&!s.lines.includes(drive)) return false
         service(s,drive)
         if(!drive.service) return false
       }

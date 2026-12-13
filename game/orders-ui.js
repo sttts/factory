@@ -53,6 +53,7 @@ function productNavigation(win,action) {
   const [command,target]=action.split(':')
   if(command==='volumes'&&win.dataset.kind==='volumes') return
   const routes=['boardOpen','volumes','showMachine','catalog','component','supplyFor','reviewOffer','prepare','readTech','upgradePath','locateTool','sector']
+  if(win.dataset.kind==='lab') routes.push('visit')
   if(command==='panel') {
     if(!['catalog','product','press0','press1','table0','table1','bank','crew','parts','lab','storage','clients','water'].includes(target)) return
     if(!['catalog','product','order','prepare','component','market','lab','clients'].includes(win.dataset.kind)) return
@@ -60,6 +61,7 @@ function productNavigation(win,action) {
   const content=win.querySelector('.content'),book=offerBooks.get(state)
   const goal=win.classList.contains('overview')?{...win.board}:win.upgradeGoal
   return {kind:win.dataset.kind,goal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
+    lab:win.lab&&{book:{...win.lab},sheet:content.querySelector('.lab-sheet').scrollTop,list:content.querySelector('.lab-stack').scrollTop},
     query:content.querySelector('.catalog-search input')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
     models:content.querySelector('.models')?.scrollLeft||0,
     results:content.querySelector('.catalog-results')?.scrollTop||0,
@@ -95,6 +97,10 @@ function returnToProduct(win) {
   if(entry.book) offerBooks.set(state,entry.book)
   openPanel(entry.kind,entry.goal)
   const target=panels.lastElementChild
+  if(entry.lab) {
+    target.lab=entry.lab.book
+    refreshPanel(target)
+  }
   setProductReturn(target,entry.previous)
   if(entry.kind==='paper') {
     issue=entry.issue
@@ -107,6 +113,10 @@ function returnToProduct(win) {
     content.querySelector('.catalog-results').scrollTop=entry.results
   }
   for(const el of content.querySelectorAll('details')) el.open=entry.open.includes(el.dataset.fold)
+  if(entry.lab) {
+    content.querySelector('.lab-sheet').scrollTop=entry.lab.sheet
+    content.querySelector('.lab-stack').scrollTop=entry.lab.list
+  }
   const models=content.querySelector('.models')
   if(models) models.scrollLeft=entry.models
   content.scrollTop=entry.top
@@ -138,7 +148,7 @@ function toolInvestment(s,id) {
   return toolChains[id].filter(key=>!count(s,key)).reduce((sum,key)=>sum+buildables[key][1],0)
 }
 function productionInvestment(s,id) {
-  const required=(dockMissing(s,id)&&!s.water.buildUntil?dockCost:0)+160*s.presses.filter(p=>p.removed).length
+  const required=finishBudget(s,id)
   const optional=toolInvestment(s,id)
   return row('Pflichtanschaffungen',mark(required))+(optional?row('Selbst herstellen',mark(optional)):'')
 }
@@ -166,17 +176,19 @@ function productMargin(s,id) {
 
 // Test the intended product even when the previous order still uses clean sheet metal.
 function needsExtraction(s,id) {
-  const p=s.presses[0]
-  if(!products[id].exhaust||p.removed) return false
+  const p=usesFoundingLine(s,id)?s.presses[0]:installedFinish(s,id)
+  if(!p||!products[id].exhaust||p.removed) return false
   const active=climateSources(s).filter(a=>a.p!==p)
   return exhaustMap(s,[...active,{p,dirty:true}]).leaks.includes(p)
 }
 function launchText(s,id) {
   const job=s.contracts[id]
   const available=job&&!quoteTaken(s,job)?1:0
-  const ready=s.presses.filter((p,i)=>!p.removed&&p.health>0&&!p.service&&!(p.buildUntil>s.time)&&employee(s,i)).length
+  const source=installedFinish(s,id)
+  const tools=usesFoundingLine(s,id)?s.presses:source?[source,source]:[]
+  const ready=tools.filter((p,i)=>!p.removed&&p.health>0&&!p.service&&!(p.buildUntil>s.time)&&employee(s,i)).length
   const current='Angebote · '+available+' · Maschinen · '+ready+' / 2'
-  return current+(needsExtraction(s,id)?' · '+(finishingLine(s,id)?.names||pairedDies)[0]+' · Abgase · Absaugung fehlt':'')
+  return current+(needsExtraction(s,id)?' · '+(tools[0]?.name||buildables[finishType(id)][0])+' · Abgase · Absaugung fehlt':'')
 }
 
 function launchCard(s,id,preparing=false,key=modelFor(s,id)) {
@@ -207,41 +219,58 @@ function toolReadiness(s,key) {
     (list||row(processStep(s,key),'Nicht vorhanden'))
 }
 
-function preparation(s,id) {
+// The order needs one set from one of these sources. Never display them as cumulative shortages.
+function materialRows(s,id,qty) {
+  const type=rawSlots[id],raw=availableBlanks(s,id)
+  const label=button(products[id].material+' · '+raw+(type?'':' / '+qty),'supplyFor:'+id)
+  const purchase=row(label,unitMark(offer(s,id))+' · '+vendors[s.vendor])
+  const incoming=nextSupply(s,id)
+  const shipment=incoming?row('Unterwegs',incoming.incoming+' Stück · '+dealClock(incoming.left)):''
+  if(!type) return purchase+shipment
+  const source=componentFor(id,type),bin=inputLoad(s,0,type)
+  const kits=freeKits(s,source)+(s.product===id&&bin?.type===null?bin.qty:0)
+  const sets=substitutesOnHand(s,id,0)
+  return row('<strong>Ein Satz je Stück</strong>',(raw+sets)+' / '+qty)+purchase+shipment+
+    row(button(products[source].name+' · Eigenbedarf','catalog:'+source),kits+' · '+unitMark(kitCost(s,source)))+
+    row(componentLink(type,id),sets-kits+' · '+unitMark(materialRate(type)))+
+    '<small>Eigene Sätze ersetzen die Lieferung Stück für Stück.</small>'
+}
+function preparation(s,id,featured=false) {
   const p=products[id],qty=s.contracts[id].qty
-  const have=availableBlanks(s,id),paid=(s.purchase?.product===id?s.purchase.qty:0)+inbound(s,0,id)
-  const shortage=have+paid<qty
   const estimate=orderCost(s,s.contracts[id])
-  const cash=Math.max(0,estimate.income-estimate.net-Math.min(have+paid,qty)*offer(s,id))
-  const raw=button(p.material+' · '+have+' / '+qty,'supplyFor:'+id)
-  const names=finishingLine(s,id)?.names||pairedDies
-  const press=s.presses.map((o,i)=>row(link(names[i],'press'+i),machineReadiness(s,o,!!s.job)+
-    (o.removed?' · '+mark(160):''))).join('')
+  const {buy}=estimate.plan
+  const cash=startFunds(s,id,estimate)+(estimate.plan.investment??finishBudget(s,id))
+  const source=installedFinish(s,id)
+  const names=usesFoundingLine(s,id)?s.presses.map(p=>p.name):[buildables[finishType(id)][0]]
+  const press=!usesFoundingLine(s,id)?(source?row(names[0],machineReadiness(s,source,s.product===id&&s.job)):row(names[0],'Nicht vorhanden')):s.presses.map((o,i)=>row(link(names[i],'press'+i),machineReadiness(s,o,!!s.job&&!s.finishRun)+
+    (o.removed?' · '+mark(o.cost):''))).join('')
   const pack=mainTables(s).map((o,i)=>row(link('Packtisch '+(i+1),'table'+i),machineReadiness(s,o,!!s.job))).join('')
   const workers=s.posts.map((serial,i)=>serial===null?stationStaff(s,i,duties[i]):'').join('')
   const parts=partLists[id].map(type=>{
-    const available=freeParts(s,type)+freeKits(s,componentFor(id,type))+(inputLoad(s,0,type)?.qty||0)
-    return row(componentLink(type),available+' / '+qty+' · '+unitMark(purchasePrice(s,id,type)))+
+    if(substitutesRaw(id,type)) return ''
+    const available=partAvailability(s,id,type,0)
+    return row(componentLink(type,id),available+' / '+qty+' · '+unitMark(purchasePrice(s,id,type)))+
       (available>=qty?'':group(button((s.network.buyParts?'✓ ':'')+'Zukaufen','buyParts'),link('Selbst herstellen','parts')))
   }).join('')
   return '<section class="preparation">'+row('<strong>'+p.name+'</strong>','Produktion vorbereiten')+
-    row(raw,unitMark(offer(s,id))+' · '+vendors[s.vendor])+(paid?row('Unterwegs',paid+' Stück'):'')+
-    row('Finanzbedarf · Schätzung',mark(cash))+
-    (cash>s.money?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
-    (shortage?group(button(s.autoBuy?'Einkauf':'Einkauf · Einkaufsautomatik','supplyFor:'+id)):'')+
+    (featured?finishAdvice(s,s.contracts[id],estimate):'')+materialRows(s,id,qty)+
+    (featured?'':row('Finanzbedarf · Schätzung',mark(cash)))+
+    (cash>s.money&&(!featured||finishBudget(s,id)<=s.money)?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
+    (buy?group(button(s.autoBuy?'Einkauf':'Einkauf · Einkaufsautomatik','supplyFor:'+id)):'')+
     parts+press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
-    (products[id].exhaust?row(names[0]+' · Abgase',needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen','planAir'): '✓ Abluft'):'')+
+    (products[id].exhaust?row(names[0]+' · Abgase',finishInvestment(s,id)?'Abluftanlage planen':
+      needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen',source?'planAir:'+id:'planAir'):'✓ Abluft'):'')+
     (toolChains[id].length?'<hr><strong>Selbst herstellen · Freie Kapazität</strong>'+
       machineRoutes(id)+
       toolChains[id].map(key=>toolReadiness(s,key)).join(''):'')+'</section>'
 }
 function machineRoutes(id) {
   return partLists[id].map(type=>'<div class="make-route">'+machineChain(type).map(key=>
-    buildables[key][0]+' → '+departments[key][3]).join(' → ')+'</div>').join('')
+    buildables[key][0]+' → '+recipeInputName(id,key)).join(' → ')+'</div>').join('')
 }
 let prepareId=0
 function preparePanel(s) {
-  return launchCard(s,prepareId,true)+preparation(s,prepareId)+toolPanel(s,prepareId)
+  return launchCard(s,prepareId,true)+preparation(s,prepareId,true)+toolPanel(s,prepareId)
 }
 function productOffers(s,id) {
   if(!s.skills.includes(id)) return row('Forschung fehlt',button('Forschungsweg','upgradePath:'+productTech(id)))
@@ -361,13 +390,14 @@ function orderDetail(s,entry,{estimate,gross,profit}) {
   const actions=active?group(link('Kalkulation','estimate'),link('Materialfluss & Engpässe','production'),
     o.spot||o.extended||bindingOrder(o)?'':button('Frist +3 Monate · Preis −8 %','extend'),product):
     group(button('Produktion vorbereiten','prepare:'+o.product),product)
-  return production+value+orderDates(s,o,estimate)+(o.internal||!estimate.plan.issue?'':paragraph(payment))+actions+logistics
+  return finishAdvice(s,o,estimate)+production+value+orderDates(s,o,estimate)+(o.internal||!estimate.plan.issue?'':paragraph(payment))+actions+logistics
 }
 
 function updateOrderSection(el,text) {
   if(el.lastText===text) return
   const folds=[...el.querySelectorAll('details[open]')].map(d=>d.dataset.fold)
   updateDialogMarkup(el,text)
+  if(el.querySelector('[data-plan] canvas')) drawBuildSamples(el,state)
   styleDialogActions(el,'order')
   translateTree(el)
   for(const d of el.querySelectorAll('details')) d.open=folds.includes(d.dataset.fold)

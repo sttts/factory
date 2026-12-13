@@ -1,7 +1,7 @@
 'use strict'
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
-const saveVersion=4
+const saveVersion=5
 const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
 
@@ -73,7 +73,134 @@ function migrateThirdEdition(s,fail) {
   s.overdraft={limit:0,used:0}
   delete s.credit
 }
-const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition}
+
+// Before this schema the active job could overwrite both machine names.
+// Only the founding contract is reliable. Early games without one all began with can presses.
+// Original assets lacking a recorded age date back to the founding month, even if now sold.
+function migrateFourthEdition(s,fail) {
+  if(!Array.isArray(s.presses)||s.presses.length!==2||!Array.isArray(s.objects)) fail()
+  s.assetSerial=0
+  for(const [i,p] of s.presses.entries()) {
+    p.kind=founderEquipment(s,i).kind
+    p.age??=0
+    commissionAsset(s,p)
+  }
+  for(const o of s.objects) if(registeredTool(o)) {
+    o.age??=0
+    commissionAsset(s,o)
+  }
+  // A long queue could exceed the old reader's limit. Keep the leaders, all freight and all business trips.
+  const cars=s.network?.traffic?.cars
+  if(Array.isArray(cars)&&cars.length>streetCarLimit) cars.splice(0,cars.length-streetCarLimit)
+  migrateObligations(s,fail)
+  restoreOldWorkshopRoutes(s,fail)
+}
+
+// Old contracts may have been signed before a matching machine could be bought.
+// Honor only those exact lots with temporary tooling. Renewals signed later require a real asset.
+function migrateObligations(s,fail) {
+  function preserve(order) {
+    if(!order) return
+    if(!productionRecipe(order.product)) fail()
+    if(!usesFoundingLine(s,order.product)) order.legacyFinish=true
+  }
+  preserve(s.job)
+  for(const order of s.orderQueue||[]) preserve(order)
+  for(const client of Object.values(s.network?.clients||{})) {
+    preserve(client?.contract)
+    preserve(client?.contract?.renewal)
+  }
+  if(!Array.isArray(s.lines)) fail()
+  for(const l of s.lines) {
+    const source=lineMachine(s,l.id)
+    if(!source) fail()
+    if(l.remaining&&!lineSupports(source,l.product)) l.legacyFinish=true
+  }
+  if(!s.job?.legacyFinish) return
+  const run=s.finishRun=finishingRun(s,true)
+  for(const [i,p] of s.presses.entries()) {
+    const {x,y,access,made,phase,buffer,state}=p
+    Object.assign(run.steps[i],{x,y,access,made,phase,buffer,state})
+    p.made=p.phase=p.buffer=0
+    if(!p.removed&&!p.service) p.state='Kein Auftrag'
+  }
+  if(run.steps[0].operation&&!s.presses[0].operation) restoreSerial(...run.steps)
+  run.pickup=run.steps[1].access||home
+  if(s.cart?.pickup) s.cart.pickup=0
+}
+
+function validateFinishing(s,fail) {
+  const {finishRun:run,setup}=s
+  const recipe=productionRecipe(s.product)
+  if(!recipe) fail()
+  if(s.outbound!==undefined) {
+    const exit=s.outbound
+    if(!exit||!s.job||s.delivered!==s.job.qty||exit.product!==s.product||exit.delivery!==recipe.delivery||
+       exit.duration!==handoverSeconds[exit.delivery]||!Number.isFinite(exit.remaining)||
+       !(exit.remaining>0&&exit.remaining<=exit.duration)) fail()
+  }
+  if(setup!==undefined&&(!setup||!s.job||setup.product!==s.product||
+    setup.duration!==recipe.setup||!Number.isFinite(setup.remaining)||
+    !(setup.remaining>0&&setup.remaining<=setup.duration))) fail()
+  if(run===undefined) {
+    if(s.job&&!usesFoundingLine(s)) fail()
+    return
+  }
+  if(!run||run.product!==s.product||usesFoundingLine(s)||!Array.isArray(run.steps)||run.steps.length!==2||
+    typeof run.legacy!=='boolean'||run.legacy!==!!s.job?.legacyFinish) fail()
+  const machine=activeFinisher(s)
+  if(run.assetId!==undefined&&(run.legacy||machine?.type!==finishType(s.product))) fail()
+
+  // A purchase or sale may be saved before the simulation has rebound its access points.
+  if(!run.legacy&&!machine&&(setup||run.revision===s.revision&&installedFinish(s))) fail()
+  if(run.legacy&&setup) fail()
+  const {paired,operations}=recipe
+  const point=pos=>Array.isArray(pos)&&pos.length===2&&pos.every(n=>Number.isSafeInteger(n)&&n>=-14&&n<=16)
+  if(run.pickup!==undefined&&!point(run.pickup)) fail()
+
+  // Rebind a former yard handover on the first tick. Preserve the pallet and any work in progress.
+  if(!run.legacy&&run.pickup&&!hallTile(s,...run.pickup)) delete run.revision
+  for(const [i,p] of run.steps.entries()) {
+    if(!p||p.operation!==(paired?undefined:operations[i].key)||!Number.isSafeInteger(p.buffer)||p.buffer<0||
+       p.buffer>stages.cart.base+count(s,'buffer')*rackSize||!Number.isSafeInteger(p.made)||p.made<p.buffer||
+       !Number.isFinite(p.health)||p.health<0||p.health>100||!Number.isFinite(p.phase)||p.phase<0||p.phase>=1||
+       p.access!==undefined&&!point(p.access)) fail()
+  }
+}
+
+function validateAssetRegister(s,fail) {
+  const ids=new Set()
+  const check=o=>{
+    if(!Number.isSafeInteger(o.assetId)||o.assetId<1||o.assetId>s.assetSerial||ids.has(o.assetId)||
+       !Number.isSafeInteger(o.age)||o.age<0||o.age>s.month) fail()
+    ids.add(o.assetId)
+    if(o.tooling!==undefined) {
+      const recipe=productionRecipe(o.tooling)
+      if(!recipe) fail()
+      if(o.type==='press'?!recipe.paired:o.type?o.type!==finishType(o.tooling):!usesFoundingLine(s,o.tooling)) fail()
+    }
+    if(o.lastService!==undefined&&(!Number.isFinite(o.lastService)||o.lastService<0||o.lastService>s.time)) fail()
+  }
+  if(!Number.isSafeInteger(s.assetSerial)||s.assetSerial<2) fail()
+  for(const [i,p] of s.presses.entries()) {
+    check(p)
+    if(p.kind!==founderEquipment(s,i).kind) fail()
+  }
+  for(const o of s.objects) {
+    if(registeredTool(o)) check(o)
+    else if(o.assetId!==undefined) fail()
+  }
+  if(s.retiredEquipment!==undefined) {
+    if(!Array.isArray(s.retiredEquipment)||s.retiredEquipment.length>64) fail()
+    for(const o of s.retiredEquipment) {
+      if(!Number.isSafeInteger(o.month)||o.month<o.age||o.month>s.month||!Number.isFinite(o.proceeds)||o.proceeds<0) fail()
+      if(s.presses.some(p=>p.removed&&p.assetId===o.assetId)) continue
+      check(o)
+    }
+  }
+}
+
+const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition,4:migrateFourthEdition}
 
 function deserialize(text) {
   return decodeSave(text).state
@@ -287,6 +414,8 @@ function validateState(s,fail) {
     if(w.pastime&&(!Object.hasOwn(idleTasks,w.pastime)||!Number.isFinite(w.idleSince))) fail()
   }
   restoreUnion(s,fail)
+  validateAssetRegister(s,fail)
+  validateFinishing(s,fail)
   for(const o of [...s.presses,...s.objects]) {
     if(o.grime!==undefined&&(!Number.isFinite(o.grime)||o.grime<0||o.grime>1)) fail()
     if(o.repairedAt!==undefined&&(!Number.isFinite(o.repairedAt)||o.repairedAt>s.time)) fail()
@@ -298,7 +427,10 @@ function validateState(s,fail) {
     if(o.w!==expected.w||o.d!==expected.d||o.lineId&&!s.lines.some(l=>l.id===o.lineId)) fail()
   }
   for(const l of s.lines) {
-    if(!product(l.product)||!['press','bench'].every(type=>s.objects.some(o=>o.type===type&&o.lineId===l.id))) fail()
+    const machine=lineMachine(s,l.id)
+    if(!product(l.product)||!machine||machine.type!=='press'&&!isFinisher(machine.type)||
+       !s.objects.some(o=>o.type==='bench'&&o.lineId===l.id)||l.legacyFinish&&!l.remaining||
+       l.setup!==undefined&&!(l.setup>0&&l.setup<=productionRecipe(l.product).setup)) fail()
   }
   if(s.milestones!==undefined&&(!Array.isArray(s.milestones)||s.milestones.some(key=>typeof key!=='string'))) fail()
   const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length
@@ -371,6 +503,7 @@ function validateState(s,fail) {
       !stageKeys.includes(rack.station)&&!/^line-\d+$/.test(rack.station)&&
       !(rack.station.startsWith('part-')&&Object.hasOwn(departments,rack.station.slice(5)))) fail()
   if(s.reorderProduct!=null&&!product(s.reorderProduct)) fail()
+  if(s.researchGoal!==undefined&&!technique(s.researchGoal)) fail()
   if(s.research) {
     const {id,remaining,months,started}=s.research
     if(!technique(id)||!Number.isFinite(remaining)||remaining<=0) fail()
@@ -383,8 +516,7 @@ function validateState(s,fail) {
 }
 
 // A kit can be in a machine, in its output bin, or consumed downstream, never in two places.
-function validateShop(p,fail) {
-  const recipe=worksRecipes[siteFor(p).product]
+function validateShop(p,fail,recipe=worksRecipes[siteFor(p).product]) {
   if(!recipe||!p.shop) fail()
   const {tools,assembly}=p.shop
   if(!Array.isArray(tools)||tools.length!==recipe.stages.length||
@@ -412,7 +544,7 @@ function validateDistrict(s,fail) {
   validateClients(s,n.clients,natural,fail)
   if(n.traffic!==undefined) {
     const road=n.traffic
-    if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>256) fail()
+    if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>streetCarLimit) fail()
     if(road.walkers!==undefined) {
       if(!Array.isArray(road.walkers)||road.walkers.length>walkerLimit) fail()
       for(const w of road.walkers) {

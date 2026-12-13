@@ -5,7 +5,7 @@ function inspectedMachine(s,win) {
   const kind=win?.dataset.kind
   if(kind==='object') {
     const o=win.objectTarget||selected
-    if(o&&s.objects.includes(o)&&!win.saleTarget&&(departments[o.type]||['press','bench'].includes(o.type))) return o
+    if(o&&s.objects.includes(o)&&!win.saleTarget&&(departments[o.type]||isFinisher(o.type)||['press','bench'].includes(o.type))) return o
   }
   if(kind==='cart') return s.cart
   if(kind==='press0'||kind==='press1') return s.presses[+kind.at(-1)]
@@ -14,7 +14,7 @@ function inspectedMachine(s,win) {
 
 const flowColors={input:'#58d8ff',output:'#68f6b3',selected:'#ffd35a',blocked:'#ff8065'}
 const normalFlowStates=new Set(['Läuft','Los fertig','Bereit','Bedienung unterwegs','Wartet auf Abruf',
-  'Wartet auf Freigabe','Lkw unterwegs','Wartet auf Abholung','Unterwegs','Teile abholen','Teile unterwegs'])
+  'Wartet auf Freigabe','Lkw unterwegs','Wartet auf Abholung','Unterwegs','Teile abholen','Teile unterwegs','Kein Auftrag'])
 function flowKey() {
   return '<div class="flow-key"><span>Eingang</span><span>Ausgabe</span>'+
     '<span>Störung</span>'+button('Übersicht','flowFit')+'</div>'
@@ -42,7 +42,8 @@ function machineFlow(s,target,overview=false) {
   }
   const obj=o=>'obj:'+s.objects.indexOf(o)
   const part=departments[target.type]
-  const main=s.presses.includes(target)||target===s.cart||target.fixture!==undefined
+  const machine=activeFinisher(s)
+  const main=(s.finishRun?target===machine:s.presses.includes(target))||target===s.cart||target.fixture!==undefined
   const root=target.type
   for(const o of s.objects) if(departments[o.type]) {
     if(!byType.has(o.type)) byType.set(o.type,[])
@@ -99,6 +100,7 @@ function machineFlow(s,target,overview=false) {
   function supply(product,presses,available,to) {
     const external=[]
     for(const key of partLists[product]) {
+      if(substitutesRaw(product,key)&&!partAvailability(s,product,key,to)) continue
       const component=componentFor(product,key)
       const b=inputLoad(s,to,key)
       if(b?.carrying) external.push('Unterwegs · '+b.carrying+' × '+partLabel(b))
@@ -127,10 +129,14 @@ function machineFlow(s,target,overview=false) {
   if(showMain) {
     for(const key of stageKeys) queues.add(key)
     const packing=target.fixture!==undefined
-    const presses=s.presses.map((p,i)=>station(p,'press'+i,p.name,
+    const presses=s.finishRun?[]:s.presses.map((p,i)=>station(p,'press'+i,p.name,
       p.removed?'Verkauft':!employee(s,i)?'Personal fehlt':p.state,main?'input':'output'))
-    const serial=finishingLine(s)
-    if(s.job) supply(s.product,serial?[presses[0]]:presses,availableBlanks(s,s.product),0)
+    if(machine) {
+      const data=stationData(s,machine)
+      presses.push(station(machine,obj(machine),data.name,data.status,main?'input':'output'))
+    }
+    const serial=!s.finishRun&&finishingLine(s)
+    if(s.job&&presses.length) supply(s.product,serial?[presses[0]]:presses,availableInputs(s,s.product),0)
     if(serial) {
       connect(presses[0],presses[1])
       presses[0].detail=serial.item+' · '+s.presses[0].buffer+' / '+bufferLimit(s,'cart')
@@ -178,19 +184,19 @@ function machineFlow(s,target,overview=false) {
 
   // Independent lines have their own runner, workbench and side gate.
   for(const l of lines) {
-    const press=s.objects.find(o=>o.lineId===l.id&&o.type==='press')
+    const press=lineMachine(s,l.id)
     const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
-    const a=station(press,obj(press),'Linie '+l.id+' · '+buildables.press[0],l.state,target===bench?'input':'output')
+    const a=station(press,obj(press),'Linie '+l.id+' · '+buildables[press.type][0],l.state,target===bench?'input':'output')
     const b=station(bench,obj(bench),'Packtisch',l.crew.length<2?'Personal fehlt':'','output')
     queues.add('line-'+l.id)
-    supply(l.product,[a],freeStock(s,0,l.product)+(inputLoad(s,l.id,'blank')?.qty||0),l.id)
+    supply(l.product,[a],availableInputs(s,l.product,l.id),l.id)
     connect(a,b)
     const gate=add('order',sideGate,'Abholung')
     gate.detail=products[l.product].name
     connect(b,gate)
   }
-  if(!part&&!main&&!lines.length) station(target,obj(target),buildables[root][0],'Anschluss fehlt','selected')
   const d=stationData(s,target)
+  if(!part&&!main&&!lines.length) station(target,root?obj(target):'press'+s.presses.indexOf(target),d.name,d.status,'selected')
   const inspected=nodes.find(n=>n.level==='selected')
   if(inspected) {
     if(d.reason) inspected.source=[...new Set([...(inspected.source||[]),d.reason])]

@@ -383,6 +383,10 @@ function railPlatform() {
 }
 
 // Every moving part shares the factory projection, contact plane and painter's depth queue.
+function drawTrack(x,y) {
+  at(x,y,0,()=>cached('rail-track',-54,-37,278,178,trackSection,1.25))
+}
+
 function drawRail(s,enqueue,season) {
   const r=s.rail
   const y=railY,depth=y-34
@@ -405,7 +409,7 @@ function drawRail(s,enqueue,season) {
   const end=-12+20*Math.min(1,f*1.75)
   const {x0,x1}=camera.tiles
   for(let a=4*Math.floor(x0/4);a<Math.min(end,x1);a+=4) if(inDistrictView(a+2,y,211)) {
-    const track=()=>at(a,y,0,()=>cached('rail-track',-54,-37,278,178,trackSection,1.25))
+    const track=()=>drawTrack(a,y)
     if(a+4<=end) track()
     else assemblePart({x:a,y:y-1.2,w:4,d:2.4,type:'road'},(end-a)/4,track)
   }
@@ -425,8 +429,11 @@ function drawRail(s,enqueue,season) {
     })
   }
   if(!inDistrictView(1,y,680)) return
+
   // Keep the rear embankment behind both the crane and the longest train.
+  const siding=hasWagonSiding(s,dispatchMotion(s))
   for(const [a,b,w] of [[-8,4,176],[-5,4.7,148],[-1,5,183],[.6,4.3,136],[5,4.1,151],[6.8,5,187],[10,4,126],[12,4,191]]) {
+    if(a<=1&&siding) continue
     at(a,y-b,0,()=>oval(16,6,w*.34,w*.12,'#42362e38',null))
     enqueue(depth-24,()=>districtTree(a,y-b,w,season))
   }

@@ -1,0 +1,60 @@
+/* The pinned sheet and the card list share a drafting pad. The map never inherits the path shading. */
+.window.lab { width:min(798px,97vw) }
+.window.lab .content { background:linear-gradient(90deg,#bd9a5322 1px,transparent 1px),linear-gradient(#bd9a5322 1px,transparent 1px),#f7eac8; background-size:16px 16px; container-type:inline-size }
+.lab .treeIntro,.lab-pages,.lab-filters,.lab-tools,.lab-project,.lab-cost { display:flex; align-items:center; gap:5px; flex-wrap:wrap }
+.lab .treeIntro { padding:5px 8px; border-left:4px solid #238a78; background:#fff6da; font-size:14px }
+.lab .treeIntro b { margin-right:auto }
+.lab .treeIntro .meter { flex:1 0 100% }
+.lab-tools { margin:5px 0 }
+.lab-tools :is(input,select) { min-width:0; flex:1; font:inherit; font-size:14px; padding:6px; border:2px solid #856840; border-radius:5px; color:inherit; background:#ffffec }
+.lab-tools input { flex:2 }
+.lab-tools select[name=period] { flex:0 1 124px }
+.lab .content .lab-filters button,.lab .content .lab-pages button,.lab .content .lab-edge { font-size:12px; padding:5px 6px }
+.lab-pages { justify-content:space-between; margin-block:3px; font-size:13px }
+.lab .tree { display:grid; grid-template-columns: minmax(0,43%) minmax(0,1fr); gap:10px; align-items:start; position:relative; margin:7px 0 }
+.lab .lab-stack,.lab .lab-sheet { max-height:clamp(280px,49vh,540px); overflow:auto; padding:4px; scrollbar-width:thin; scrollbar-color:#a38559 #f3deaf }
+.lab .lab-sheet,.lab-preview { background:#fff6d8; border:2px solid #876842; padding:9px; border-radius:7px; box-shadow:1px 3px #744b1829; overflow-wrap:anywhere; font-size:14px }
+.lab-preview { position:absolute; right:0; top:0; width:calc(57% - 10px); box-sizing:border-box; z-index:1; pointer-events:none; border-color:#1b6874; box-shadow:0 6px 12px #36250940 }
+.lab-project { padding:2px 0 6px; margin-bottom:5px; border-bottom:3px double #b0854c }
+.lab-project div { flex:1; min-width:0 }
+.lab-project :is(img,svg) { width:52px; height:52px; }
+.lab-project strong,.lab-project span { display:block }
+.lab-project strong { font-size:19px; line-height:1.05; margin-block:3px }
+.lab-project small { color:#784424; font-weight:bold }
+.lab-cost { margin-block:8px }
+.lab-cost small { display:block; font-size:13px }
+.lab .lab-sheet .press-pick { outline:none }
+.lab .lab-sheet .press-pick:disabled { filter:none; opacity:1; color:#644e37; background:#eee2c6; border-color:#926f44; cursor:default }
+.lab .lab-sheet button:focus-visible { outline:3px solid #006999; outline-offset:1px }
+.lab-edge-group { margin:8px 0 5px }
+.lab .lab-sheet .group { margin-top:4px; gap:5px }
+.lab .lab-sheet .desk-fold { margin-top:3px; padding:0 }
+.lab .lab-sheet .desk-fold summary { padding:5px 0; font-size:13px }
+.lab-tool { margin:6px 0; border-top:1px solid #ad8c5a }
+.lab .lab-tool > button { display:flex; width:100%; align-items:center; gap:5px; margin-top:6px; text-align:left }
+.lab-tool canvas { width:50px; display:block }
+.lab-tool small { margin-left:auto }
+.lab .lab-sheet button img { width:31px; height:31px; vertical-align:middle }
+.lab .lab-sheet hr { border:0; border-top:3px double #b0854c }
+.lab .lab-sheet .row { font-size:14px; flex-wrap:wrap }
+.lab .lab-sheet .row > * { min-width:0 }
+.lab .lab-stack button.tech { display:flex; justify-content:flex-start; gap:7px; width:100%; margin:0 0 5px; align-items:center; text-align:left; font-size:14px; line-height:1.1; padding:5px; background:#fff6dc; border:2px solid #8a6d42; border-left-width:5px; overflow-wrap:anywhere }
+.lab .tech :is(img,svg) { width:40px; height:40px; flex:none }
+.lab .tech small { display:block; font-weight:500; line-height:1.2; margin-top:2px; font-size:12px }
+.lab .lab-stack .tech.selected { background:#ffdf86; color:#3e2a04; border-color:#703e14; box-shadow:0 0 0 2px var(--ink),inset 0 2px #fff3a7 }
+.lab .tech.distant { opacity:.78 }
+.lab .tech.distant:is(:hover,:focus-visible) { opacity:1 }
+.lab .tree button.known { color:#175239; border-color:#19765a; background:#b9efd2 }
+.lab .tree button.required { color:#643700; border-color:#9c5712; background:#ffe595 }
+.lab .tree button.direct { color:#113d59; border-color:#26638f; background:#b7e5ff }
+.lab .tree button.later { color:#462963; border-color:#7b4ca8; background:#e9d8ff }
+.lab .tree button.tech:hover { filter:brightness(1.05); border-color:#003c53 }
+.lab .lab-back { display:none }
+
+@container (max-width:620px) {
+  .lab .tree { display:block }
+  .lab .lab-back { display:block }
+  .lab-tools input { flex-basis:100% }
+  .lab-preview,.lab .lab-detail :is(.lab-stack,.lab-tools,.lab-filters),.lab .content:not(.lab-detail) .lab-sheet { display:none }
+  .lab .lab-stack,.lab .lab-sheet { overflow:visible; max-height:none }
+}

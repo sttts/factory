@@ -2,6 +2,7 @@
 
 // Buttons in live windows, tool palettes and alert ribbons all use the same help catalogue.
 function constructionHelp(type) {
+  if(isFinisher(type)) return tr('Fertigt im eigenen Werk')+' · '+finishFamilies[type.slice(7)].products.map(id=>tr(products[id].name)).join(', ')
   const part=departments[type],device=devices[type]
   if(part) return tr('Fertigt im eigenen Werk')+' · '+tr(part[3])
   if(device) return tr('Im Werk platzieren')+' · '+tr(device[3])
@@ -12,6 +13,7 @@ function buttonHelp(btn) {
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
   if(btn.dataset.destination) return deskMenuHelp(btn.dataset.destination)
+  if(btn.id==='clearLayer') return actionHelp('overlay','Keine')
   if(btn.closest('#layerMenu')) return layerHelp(btn)
   if(btn.dataset.rating) return staffSkillHelp(btn)
   if(command==='fileBack') return btn.closest('.briefing')?tr(briefingHelp.back):actionHelp('back')
@@ -66,6 +68,7 @@ function buttonHelp(btn) {
   if(btn.classList.contains('clear-notice')) return actionHelp('clearNotice')
   if(btn.classList.contains('notice')&&btn.disabled) return btn.textContent
   if(command==='close') return actionHelp('close')
+  if(command==='finishPlan') return tr('Der Entwurf ist kostenlos. Erst der Bauauftrag kostet Geld.')
   if(command==='construct') return constructionHelp(arg)
   if(command==='unlock'||btn.dataset.tech) return actionHelp('unlock')+' · '+tr(techniques[buildTech(btn.dataset.plan)][0])
   if(tool==='plan') return actionHelp(floorPlan?'close':'planToggle')
@@ -77,7 +80,7 @@ function buttonHelp(btn) {
   if(speed) return actionHelp('speed',speed)
   if(command==='inspection') {
     if(['fan','duct','stack','treatment'].includes(arg)) return constructionHelp(arg)
-    if(arg==='service0'||arg==='service1') return actionHelp('service')
+    if(arg==='service0'||arg==='service1'||arg.startsWith('asset')) return actionHelp('service')
   }
   if(action) return actionHelp(command,arg,btn)
   if(btn.closest('.alarm')) return actionHelp('repair')
@@ -114,11 +117,12 @@ function unavailableReason(btn) {
   const [command,arg]=(action||'').split(':')
   if(command==='wage') return +arg===state.wage?'Aktiv':wageFloor(activePact(state))
   if(command==='inspection') {
-    if(arg==='service0'||arg==='service1') return serviceIssue(state,state.presses[+arg.slice(-1)])
+    const machine=inspectionMachine(state,arg)
+    if(machine) return serviceIssue(state,machine)
     return 'Zu wenig Geld'
   }
   if(command==='stationTrain') return 'Zu wenig Geld'
-  if(command==='service') return serviceIssue(state,state.presses[+btn.closest('.window').dataset.kind.slice(-1)])
+  if(command==='service') return serviceIssue(state,inspectedMachine(state,btn.closest('.window')))
   const type=command==='construct'?arg:btn.dataset.plan
   return buildables[type]?.[1]>state.money?'Zu wenig Geld':'Nicht verfügbar'
 }

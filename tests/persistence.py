@@ -315,6 +315,58 @@ def check_playback(browser, origin, errors):
         assert js('state.time') == before
 
 
+def check_old_mill(browser, origin, errors):
+    # The original save already calls both stations presses. Preserve it as an untouched recovery point.
+    old = json.loads((root / 'tests/fixtures/factory-4.json').read_text())['sawmill']
+    mill = old['state']
+    assert [p['name'] for p in mill['presses']] == ['Bodenpresse', 'Deckelpresse']
+    mill['identity'] = {'companyName': 'Hobel & Söhne', 'directorName': 'Elsa'}
+    checkpoint = json.dumps(old)
+    with browser.new_context(locale='de-DE', viewport={'width': 1280, 'height': 800}) as context:
+        page = context.new_page()
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        js = page.evaluate
+        page.goto(origin + '/previous')
+        js("data=>localStorage.setItem('factory-autosave',data)", checkpoint)
+        page.goto(origin + '/factory/')
+        page.wait_for_function('hasControl && gameId==="main" && !speed')
+        assert js('JSON.parse(readSlot("resume")).version') == 5
+        assert js('readSlot("autosave")') == checkpoint
+        assert js('[state.money,state.assetValue,state.stock[24]]') == [mill['money'], mill['assetValue'], 10]
+        assert js('activeStations(state).map(p=>[p.made,p.buffer])') == [[2, 1], [1, 1]]
+        assert js('state.presses.map(p=>[p.x,p.y,p.health])') == [[p[k] for k in ('x', 'y', 'health')] for p in mill['presses']]
+
+        # Verify the sprites on the actual canvas as well as the asset register on both sides of reload.
+        def stocktake():
+            assert js("state.presses.map(p=>p.name)") == ['Besäumsäge', 'Bündelstation']
+            assert js("""()=>{
+                const draw=industryStation,seen=new Set()
+                industryStation=function(o,...args){seen.add(o.type);return draw(o,...args)}
+                try{render(state)}finally{industryStation=draw}
+                return ['saw','trim','bundle'].every(t=>seen.has(t))
+            }""")
+            return js('[...state.presses,...state.objects].map(o=>[o.assetId,o.kind||o.type,o.x,o.y])')
+
+        original = stocktake()
+        page.reload()
+        page.wait_for_function('hasControl && !speed')
+        assert stocktake() == original
+        assert js('state.job.legacyFinish && !installedFinish(state,24)')
+        for product in (24, 9):
+            result = js("""()=>{
+                const n=state.deliveries
+                for(let i=0;i<60*6*MONTH&&state.deliveries===n;i++) tick(state)
+                const bill=state.lastBill
+                return [bill.product,bill.qty,state.deliveries-n,saveLocal('resume')]
+            }""")
+            assert result == [product, 12, 1, True], result
+            page.reload()
+            page.wait_for_function('hasControl && !speed')
+            assert stocktake() == original
+        assert js('state.totalSales===96 && !state.finishRun && equipmentRequired(state,24)')
+        assert js('readSlot("autosave")') == checkpoint
+
+
 def check(engine, origin):
     errors = []
     with engine.launch() as browser:
@@ -330,9 +382,12 @@ def check(engine, origin):
         page.goto(origin + '/factory/')
         page.wait_for_function('hasControl')
         assert js('speed===0 && state.debt===100 && state.doors.has(6)')
-        assert js('JSON.parse(readSlot("resume")).version') == 4
+        assert js('JSON.parse(readSlot("resume")).version') == 5
         assert js('readSlot("autosave")') == legacy
         old = json.loads(legacy)['state']
+        for i, press in enumerate(old['presses']):
+            press.update(assetId=i+1, kind='dieLid' if i else 'dieBase', age=0, w=2, d=2, cost=160)
+        old['assetSerial'] = 2
         loan = {**old.pop('credit'), 'id': 1, 'balance': old['debt']}
         assert js('JSON.parse(serialize(state)).state') == {
             **old, 'orderQueue': [], 'loans': [loan], 'lastLoan': 1, 'overdraft': {'limit': 0, 'used': 0}
@@ -392,7 +447,7 @@ def check(engine, origin):
             assert js('readSlot("resume")') == broken
             page.locator('#win-welcome [data-action=autosave]').click()
             assert js('readSlot("recovery")') == broken
-            assert js('JSON.parse(readSlot("resume")).version===4')
+            assert js('JSON.parse(readSlot("resume")).version===5')
             page.goto(origin + '/previous')
 
         # A freshly started firm replaces the session, while the named monthly slot survives.
@@ -409,6 +464,7 @@ def check(engine, origin):
         page.wait_for_function('hasControl')
         check_restart(page)
         check_playback(browser, origin, errors)
+        check_old_mill(browser, origin, errors)
         assert not errors, errors[:3]
         print(engine.name, 'persistence OK')
 

@@ -4,6 +4,7 @@
 function buildSeconds(o) {
   if(o.raised) return 4
   if(strokes.includes(o.type)) return ['path','road'].includes(o.type)?4:6
+  if(isFinisher(o.type)) return 8+o.w*o.d*2
   if(!o.type||departments[o.type]||o.type==='press'||o.type==='stack') return 11
   return 7
 }
@@ -192,6 +193,10 @@ function editRemodel(plan,edit) {
 function undoRemodel(plan) {
   if(plan.history.length) plan.draft=plan.history.pop()
 }
+function remodelDuration(added,replacements,facility,moves=0,extra=0) {
+  const work=4+3*moves+Math.ceil((added.length+extra)/2)+(facility?12:0)
+  return Math.max(...added.map(buildSeconds),...replacements.map(buildSeconds),Math.min(28,work))
+}
 function remodelingChanges(plan) {
   const {base:s,draft:d}=plan
   const placed=new Map(d.objects.map(o=>[o.lot,o]))
@@ -209,15 +214,15 @@ function remodelingChanges(plan) {
   s.objects.forEach((o,i)=>move(o,placed.get(i),i))
   s.presses.forEach((p,i)=>move(p,d.presses[i],i))
   const replacements=s.presses.flatMap((p,i)=>p.removed&&!d.presses[i].removed?[i]:[])
-  const purchase=added.reduce((n,o)=>n+o.cost,0)+doorsAdded.length*DOOR_COST+replacements.length*buildables.press[1]+
+  const purchase=added.reduce((n,o)=>n+o.cost,0)+doorsAdded.length*DOOR_COST+replacements.reduce((n,i)=>n+s.presses[i].cost,0)+
     land.reduce((n,id,i)=>n+plotPrice(s)+30*i,0)+(rail?railCost:0)+(harbor?dockCost:0)
   const resale=sales.reduce((n,{before})=>n+valueOf(s,before),0)
   const openings=(d.openings||[]).slice(s.openings?.length||0)
   const felled=(d.felled||[]).slice(s.felled?.length||0)
   const fees=felled.length*2+moves.reduce((n,m)=>n+m.fee,0)+(gaps.length+openings.length)*4
   const cost=purchase+fees-resale
-  const work=4+3*moves.length+Math.ceil((sales.length+added.length+doorsAdded.length+gaps.length)/2)
-  const duration=Math.max(...added.map(buildSeconds),...replacements.map(i=>buildSeconds(d.presses[i])),Math.min(28,work+(rail||harbor?12:0)))
+  const extra=sales.length+doorsAdded.length+gaps.length
+  const duration=remodelDuration(added,replacements.map(i=>d.presses[i]),rail||harbor,moves.length,extra)
   const empty=!purchase&&!fees&&!sales.length&&!lines.length
   return {felled,openings,replacements,moves,sales,added,doorsAdded,gaps,land,rail,harbor,lines,purchase,fees,resale,cost,duration,empty}
 }
@@ -306,11 +311,12 @@ function reviewRemodel(plan) {
     if(!clear([x,y])) return fail('Transportweg zum Packtisch blockiert.',{x,y})
   }
   for(const l of d.lines) {
-    const [press,bench]=['press','bench'].map(type=>d.objects.find(o=>o.lineId===l.id&&o.type===type))
+    const press=lineMachine(d,l.id),bench=d.objects.find(o=>o.lineId===l.id&&o.type==='bench')
     if(!lineWorkplaces(m,press,bench,reserved).every(pos=>pos&&clear(pos))) return fail('Zwei freie Bedienfelder nötig',press)
   }
   const fans=connectedFans(d),oldFans=connectedFans(s)
   for(const o of d.objects) {
+    if(isFinisher(o.type)&&finishSpots(d,o).length<3) return fail('Zugang fehlt',o)
     if(departments[o.type]||reliefTable(o)) {
       if(reliefTable(o)&&!closeToTable(d,o)) return fail('Neben den Packtischen platzieren',o)
       const spot=workSpots(m,o,reserved).find(clear)

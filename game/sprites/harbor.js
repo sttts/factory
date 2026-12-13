@@ -351,7 +351,9 @@ function dockPier(x,length,era) {
 
 function dockConstruction(s) {
   const t=motionTime(s)
-  if(!s.water.dock) {
+  const exit=dispatchMotion(s)
+  const launch=exit?.delivery==='launch'
+  if(!s.water.dock&&!launch) {
     ctx.save()
     ctx.setLineDash([12,7])
     tile(-6.07,24.33,.04,2.87,3.96,'#e4fbd028','#fff8dc',2.6)
@@ -374,7 +376,12 @@ function dockConstruction(s) {
       if(f>.6) buildingHull(f,era)
       dockPier(-3.69,length,era)
     }
-    if(f===1) {
+    if(launch) {
+      dockPier(-6.25,length,era)
+      launchVessel(s,exit)
+      dockPier(-3.69,length,era)
+      if(!exit.age) craftsperson(t,-3.43,26.38,.53,-1,true)
+    } else if(f===1) {
       at(-4.7,26,0,()=>{
         cached('dock-piers-'+era,-192,-189,386,322,()=>at(4.7,-26,0,structure),2)
       })

@@ -77,7 +77,7 @@ function scenePhotograph(s,event) {
     }
     for(const p of s.presses) if(!p.removed) {
       shade(p.x,p.y,2,2)
-      enqueue(depthAt(p.x+1,p.y+1),()=>drawPress(p,t,!p.access,s.product))
+      enqueue(depthAt(p.x+1,p.y+1),()=>drawPress(p,t,!p.access,homeTooling(s)))
     }
     for(const o of s.fittings) {
       if(localFiles&&o.type==='shed') continue
@@ -151,7 +151,8 @@ function sceneKeepsake(s,e) {
   }
   if(e.key==='product'||e.key==='pallet') {
     return '<section class="scene-sample">'+sampleImage(e.product,false)+'<div><b>'+firm+'</b> · '+date+
-      '<div>'+lot+'</div>'+brandHint(e.modelKey)+(e.name?properName(e.name):'')+'</div></section>'
+      '<div>'+lot+'</div>'+brandHint(e.modelKey)+(e.name?properName(e.name):'')+
+      (e.key==='product'&&e.name?paragraph('„'+runLines.first+'“'):'')+'</div></section>'
   }
   return ''
 }

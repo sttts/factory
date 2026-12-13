@@ -367,7 +367,7 @@ function paintWorker(s,w,index,x,y,bed) {
   if(w.pastime&&atStation(a)&&!a.cargo&&!press?.service) pose=bed?'tucked':w.pastime
 
   // Alternate a glance at the watch with a look towards the incoming truck.
-  const shortage=press&&['Material fehlt','Wartet auf Lager'].includes(press.state)&&!availableBlanks(s,s.product)
+  const shortage=press&&['Material fehlt','Wartet auf Lager'].includes(press.state)&&!availableInputs(s,s.product)
   const checking=shortage&&!bed&&!a.cargo&&(t+w.serial*2)%7<3.2
   if(checking) pose='watch'
 
@@ -443,6 +443,7 @@ function drawFactory(s) {
   drawRegion(s,enqueue,sky)
   drawRail(s,enqueue,sky.season)
   drawHarbor(s,enqueue,sky.season)
+  drawDepartures(s,enqueue)
   surroundings(s,enqueue)
   drawEstate(s,enqueue,sky)
   drawTown(s,enqueue,sky)
@@ -496,7 +497,7 @@ function walkingDepth(x,y,benches) {
     const u=x-o.x,v=y-o.y
     if(u<-.7||v<-.7||u>o.w+.7||v>o.d+.7) continue
     const middle=benchDepth(o)
-    if(Math.abs(depth-middle)>.5) continue
+    if(Math.abs(depth-middle)>Math.abs(o.w-o.d)/2) continue
 
     // Compare the feet with the nearest point of the footprint on both isometric axes.
     const side=u+v-Math.max(0,Math.min(o.w,u))-Math.max(0,Math.min(o.d,v))
@@ -536,7 +537,7 @@ function drawYard(s,enqueue,sky,fire) {
     ctx.restore()
   })
   for (const [i,press] of s.presses.entries()) {
-    const p=constructionPose(s,press)
+    const p=constructionPose(s,press),id=homeTooling(s)
     if(!inDistrictView(p.x+1,p.y+1,185)) continue
     shade(p.x,p.y,2,2)
     enqueue(depthAt(p.x+1,p.y+1),()=>{
@@ -552,19 +553,21 @@ function drawYard(s,enqueue,sky,fire) {
       }
       if(p.buildUntil>s.time&&!p.buildFrom) {
         const f=assemblyProgress(s,p)
-        assemblePart(p,f,()=>drawPress(p,t,false,s.product))
+        assemblePart(p,f,()=>drawPress(p,t,false,id))
         hitBox('press'+i,p.x+1,p.y+1,-.82,134,204,p.name,workDetails(s,p))
         return
       }
       ctx.save()
       if(obscuresFocus(p.x+1,p.y+1,74,134)) ctx.globalAlpha*=.35
-      drawPress(p,t,!p.access&&!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=5),s.product)
-      tooling(p,s.product,t)
+      drawPress(p,t,!p.access&&!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=fanReach),id)
+      tooling(p,id,t)
+      if(!s.finishRun&&s.setup) at(p.x+1,p.y+1,2.1,()=>wrenchStroke(t))
       ctx.restore()
       machineGauges(s,p,p.x+1,p.y+1,2.95,pressHit(s,p,i),fire&&i===0?-56:0)
     })
   }
   const benches=mainTables(s).concat(s.objects.filter(o=>o.type==='bench')).map(o=>constructionPose(s,o))
+  const edges=benches.concat(s.objects.filter(o=>isFinisher(o.type)).map(o=>constructionPose(s,o)))
   visitingInspector(s,enqueue,benches)
   for(const [index,w] of s.workers.entries()) {
     const a=w.agent||w.leaving
@@ -576,7 +579,7 @@ function drawYard(s,enqueue,sky,fire) {
       if(!byCart&&!(w.post===7&&!s.lift.progress)) continue
       const {x,y}=byCart?{x:s.cart.x+.85,y:s.cart.y+1.6}:liftPosition(s)
       const u=byCart?x:x+1.25
-      enqueue(walkingDepth(u,y,benches),()=>{
+      enqueue(walkingDepth(u,y,edges),()=>{
         crewSprite(s,w,u,y,byCart?1:-1,w.pastime)
         hitBox('worker:'+index,u,y,-.25,56,74,w.name,activityName(w))
       })
@@ -590,7 +593,7 @@ function drawYard(s,enqueue,sky,fire) {
     const x=bed?bed.x+(bed.rot?1.3:1):a.x+.5+a.dx*a.frac
     const y=bed?bed.y+(bed.rot?1:1.3):a.y+.5+a.dy*a.frac
     if(!inDistrictView(x,y,75,160,40)) continue
-    const depth=bed?benchDepth(bed)-.01:walkingDepth(x,y,benches)
+    const depth=bed?benchDepth(bed)-.01:walkingDepth(x,y,edges)
     if(w.leaving) {
       const pose=s.time<a.start?'wipe':a.wait?'wait':'walk'
       enqueue(depth,()=>crewSprite(s,w,x,y,a.face,pose,{stride:a.distance*5.4,back:a.dx+a.dy<0,cache:true}))
@@ -664,8 +667,10 @@ function drawYard(s,enqueue,sky,fire) {
     const bounce=s.lift.load&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
     const cargo=departure<2.5?s.shipment||{id:s.product,n:s.delivered}:{id:s.product,n:s.job?s.delivered:0}
     const load={...cargo,total:departure<2.5?cargo.n:s.job?.qty,last:departure<2.5}
-    local(0,bounce,()=>freightTruck(truckX,truckY,290,year(s),load))
-    hitBox('order',truckX,truckY,-1.3,210,177,'Lkw · '+(s.job?.name||'Versand'),load.n+' Stück verladen'+(load.n?' · '+products[load.id].name:''))
+    const leaving=departure<2.5&&s.lastBill?.product===load.id
+    local(0,bounce,()=>outgoingVehicle(s,truckX,truckY,load,leaving))
+    const label=leaving&&productionRecipe(load.id).family==='vehicle'?products[load.id].name:'Lkw'
+    hitBox('order',truckX,truckY,-1.3,210,177,label+' · '+((leaving?s.lastBill:s.job)?.name||'Versand'),load.n+' Stück verladen'+(load.n?' · '+products[load.id].name:''))
   })
   if(departure>=5&&!evacuation(s)&&inDistrictView(truckX+1.15,truckY+.52,125)) enqueue(truckX+truckY+1.6,()=>{
     visualHost(s,s.job||s,'dispatch',truckX+1.15,truckY+.52,-1,'receive',1)

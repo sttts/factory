@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="game/interface.css">
   <link rel="stylesheet" href="game/dialogues.css">
   <link rel="stylesheet" href="game/district.css">
+  <link rel="stylesheet" href="game/lab.css">
   <link rel="stylesheet" href="game/exchange.css">
   <link rel="stylesheet" href="game/patents.css">
   <link rel="stylesheet" href="game/visits.css">
@@ -64,6 +65,7 @@
   <script defer src="game/lang-guide.js"></script>
   <script defer src="game/lang-opening.js"></script>
   <script defer src="game/lang-action-help.js"></script>
+  <script defer src="game/lang-lab.js"></script>
   <script defer src="game/lang-wealth.js"></script>
   <script defer src="game/lang-scenes.js"></script>
   <script defer src="game/lang-career.js"></script>
@@ -86,6 +88,7 @@
   <script defer src="game/lang-remedies.js"></script>
   <script defer src="game/lang-interventions.js"></script>
   <script defer src="game/lang-orders.js"></script>
+  <script defer src="game/lang-outlook.js"></script>
   <script defer src="game/lang-satire.js"></script>
   <script defer src="game/lang-chronicles.js"></script>
   <script defer src="game/lang-newsdesk.js"></script>
@@ -134,7 +137,10 @@
   <script defer src="game/logistics.js"></script>
   <script defer src="game/lift.js"></script>
   <script defer src="game/transfers.js"></script>
+  <script defer src="game/recipes.js"></script>
   <script defer src="game/production.js"></script>
+  <script defer src="game/finishing.js"></script>
+  <script defer src="game/outlook.js"></script>
   <script defer src="game/diagnostics.js"></script>
   <script defer src="game/exhaust.js"></script>
   <script defer src="game/navigation.js"></script>
@@ -193,6 +199,8 @@
   <script defer src="game/briefing.js"></script>
   <script defer src="game/view.js"></script>
   <script defer src="game/payments.js"></script>
+  <script defer src="game/sprites/finishing.js"></script>
+  <script defer src="game/sprites/departures.js"></script>
   <script defer src="game/workshop.js"></script>
   <script defer src="game/flow-view.js"></script>
   <script defer src="game/machine-flow.js"></script>
@@ -215,7 +223,10 @@
   <script defer src="game/investment-ui.js"></script>
   <script defer src="game/management-ui.js"></script>
   <script defer src="game/group-ui.js"></script>
+  <script defer src="game/lang-commissioning.js"></script>
+  <script defer src="game/commissioning.js"></script>
   <script defer src="game/orders-ui.js"></script>
+  <script defer src="game/outlook-ui.js"></script>
   <script defer src="game/market-ui.js"></script>
   <script defer src="game/standing-ui.js"></script>
   <script defer src="game/exchange-ui.js"></script>
@@ -233,6 +244,7 @@
   <script defer src="game/action-help.js"></script>
   <script defer src="game/button-help.js"></script>
   <script defer src="game/building-ui.js"></script>
+  <script defer src="game/lab-ui.js"></script>
   <script defer src="game/upgrades.js"></script>
   <script defer src="game/stations.js"></script>
   <script defer src="game/shortcuts.js"></script>
@@ -316,6 +328,7 @@
     <canvas id="payments" aria-hidden="true" hidden></canvas>
     <aside id="tools" aria-label="Bauleiste"></aside>
     <aside id="layerMenu" aria-label="Ansichten" hidden></aside>
+    <button id="clearLayer" hidden></button>
     <div id="tip" hidden></div>
     <aside id="notifications" aria-live="polite" aria-relevant="additions" hidden></aside>
     <div id="windows"></div>
