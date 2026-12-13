@@ -2,6 +2,7 @@
 
 // The pitch changes with the actual machine setting, never with the player's fast-forward button.
 const machineSounds={
+  sensor:['tool',.12,1.43],fold:['rollers',.15,.8],rivet:['tool',.17,1.2],stamp:['workshop',.12,.86],
   assemble:['tool',.15,.84],straighten:['rollers',.22,.85],trim:['saw',.16,1.18],bundle:['rollers',.12,.84],inspect:['sewing',.12,.72],roll:['rollers',.14,1.16],
   saw:['saw',.19],plane:['saw',.15,.74],loom:['sewing',.22,.66],sew:['sewing',.19,1.08],
   turn:['tool',.19],mill:['tool',.19,1.34],rim:['tool',.17,1.53],engine:['tool',.17,.82],
@@ -10,7 +11,7 @@ const machineSounds={
   board:['sewing',.12,1.27],circuit:['sewing',.1,1.14],wire:['sewing',.12,.87]
 }
 const toolHits={
-  fold:'clank',rivet:'press',bundle:'air',
+  fold:'clank',rivet:'press',bundle:'air',assemble:'wood',print:'paper',sensor:'air',
   stamp:'press',rubber:'press',mould:'press',cell:'press',recover:'clank',
   join:'sparks',weld:'sparks',auto:'sparks',wing:'sparks',hull:'sparks',
   coat:'air',mirror:'air',solar:'air'
@@ -47,15 +48,22 @@ function workshopSounds(s,previous) {
   for(const o of s.objects) {
     if(o.buildUntil>s.time) {
       if(!(o.buildStart>s.time)) {
-        const tool=departments[o.type]||o.type==='press'?'clank':'wood'
+        const tool=departments[o.type]||o.type==='press'||isFinisher(o.type)?'clank':'wood'
         impact(tool,equipmentPoint(constructionPose(s,o)),.2,1.12,.88)
       }
       continue
     }
     if(o.stopped) continue
-    if(isFinisher(o.type)&&activeFinisher(s)===o) {
+    if(isFinisher(o.type)) {
+      const line=o.lineId&&s.lines.find(l=>l.id===o.lineId)
+      const main=activeFinisher(s)===o
+      const jobs=line?[line]:main?activeStations(s):[]
+      if(o.service>0||line?.service>0||main&&s.setup||line?.setup) {
+        impact('clank',equipmentPoint(o),.16,1.28,.75)
+        continue
+      }
       const tools=finishingArt[o.type.slice(7)]
-      for(const [i,p] of activeStations(s).entries()) if(p.state==='Läuft') {
+      for(const [i,p] of jobs.entries()) if(p.state==='Läuft') {
         const tool=tools[i]||tools[0]
         machineSound(p,equipmentPoint(o),p.phase,o.health,machineSounds[tool]||['workshop',.12],toolHits[tool])
       }

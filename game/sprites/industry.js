@@ -770,6 +770,14 @@ function componentTray(id,x,y,z) {
   at(x,y,z,()=>{
     ctx.scale(.68,.68)
     oval(0,0,20,9,'#12263842',null)
+    const family=productionRecipe(id).family
+    if(family==='vehicle') return id===35?truss(true):bareChassis()
+    if(family==='aircraft'||id===50) return wingPair(id===50)
+    if(family==='shipyard') return bareHull(brick)
+    if(family==='furniture') return flatStock(wood,2,darkSteel[2],true)
+    if(family==='electronics') return chips(false)
+    if(family==='wood') return industryProduct(9,0)
+    if(family==='textile') return partBundle(id===16?'dye':'sew',1)
     partBundle(partLists[id][0],1)
   })
 }

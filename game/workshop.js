@@ -183,7 +183,7 @@ function equipment(s,i,o) {
       case 'bench':
         drawTable(o)
         if(l?.packed) {
-          if(l.packing>.68) goods(l.product,u,v,.88,motionTime(s))
+          if(l.packing>.68) packingPiece(l.product,u,v,.88,motionTime(s))
           else blankPair(l.product,u,v,.88,13)
         }
         if(l?.remaining&&l.done) at(u+.33,v,.88,()=>printedCarton(l.product,l.done,false,0,null,l.modelKey))
@@ -201,14 +201,17 @@ function equipment(s,i,o) {
       case 'fence': safetyRail(x,y+railOffset(o),o.rot?-1:1,machineEra(o));break
       default:
         departmentSprite(s,o)
-        if(departments[type]||isFinisher(type)) machinePatina(o,motionTime(s))
+        if(departments[type]) machinePatina(o,motionTime(s))
     }
     if(i<0) return
     const machine=type==='press'||isFinisher(type)||departments[type]
-    const hit=hitBox('obj:'+i,u,v,-.3,machine?120:70,type==='press'?176:machine?142:72,buildables[type][0],
-      l?l.state:o.status||'Verkauf · '+mark(valueOf(s,o)))
+    const cell=isFinisher(type)
+    const span=cell?(w+d)*dx:machine?120:70
+    const height=cell?planHeight(o)*unit+(w+d)*dy/2:type==='press'?176:machine?142:72
+    const hit=hitBox('obj:'+i,u,v,-.3,span,height,buildables[type][0],
+      l?l.state:o.status||o.state||'Verkauf · '+mark(valueOf(s,o)))
     if(type==='bench') hit.bench=o
-    if(machine) machineGauges(s,o,u,v,type==='press'?2.95:2.24,hit)
+    if(machine) machineGauges(s,o,u,v,cell?planHeight(o)+.66:type==='press'?2.95:2.24,hit)
 }
 
 // The inspector, briefcase and click target travel together through the furniture.
@@ -675,7 +678,7 @@ function rollerBelt(s,o,era) {
   }
   if(moving) {
     const x=.33+1.34*s.packing
-    if(s.packing>.68) goods(s.product,x,.5,.56,motionTime(s))
+    if(s.packing>.68) packingPiece(s.product,x,.5,.56,motionTime(s))
     else blankPair(s.product,x,.5,.55,13)
   }
 }
@@ -816,24 +819,6 @@ function lunchTray(t,tier) {
   for(let i=0;i<3;i++) {
     const f=(t*.7+i/3)%1
     dot(-2+Math.sin(f*7+i)*3,-8-f*13,1+f,'rgba(255,255,255,'+(.8-f*.8)+')',null)
-  }
-}
-
-// Use working tools from the industrial illustrations. Larger lines add a second, coordinated station.
-const finishingArt={
-  press:['stamp','join'],metal:['steel'],wood:['saw'],textile:['sew'],paper:['pulp'],
-  assembly:['join'],electronics:['circuit'],furniture:['assemble'],vehicle:['auto','engine'],
-  aircraft:['wing','weld'],shipyard:['hull','weld']
-}
-function drawFinishCell(s,o) {
-  const tools=finishingArt[o.type.slice(7)]
-  const jobs=o.assetId&&s.finishRun?.assetId===o.assetId?activeStations(s):[]
-  const span=o.rot?o.d:o.w
-  for(const [i,type] of tools.entries()) {
-    const job=tools.length===1?jobs.find(p=>p.state==='Läuft')||jobs[0]:jobs[i]
-    const x=i?(span-2):0
-    const machine={...o,type,x:o.x+(o.rot?i:x),y:o.y+(o.rot?x:i),status:job?.state,progress:job?.phase}
-    industryStation(machine,finishingTools[type]||industryStations[type])
   }
 }
 

@@ -19,18 +19,28 @@ def check(engine):
             setSpeed(0)
             const s=startShift(),old=ctx
             const c=document.createElement('canvas')
-            c.width=c.height=224
+            c.width=c.height=320
             setup(c.getContext('2d'))
-            const stamp=(type,age,progress=.17,rot=0)=>{
+            const stamp=(type,age,progress=.17,rot=0,mode='running')=>{
                 ctx.clearRect(0,0,c.width,c.height)
                 const o={...footprint(type,0,0,rot),age,progress,health:100,status:'Läuft'}
-                local(112-(o.w-o.d)*dx/2,120,()=>paintBuildSample(s,o))
+                if(isFinisher(type)) {
+                    const id=finishFamilies[type.slice(7)].products[0]
+                    const phase=mode==='running'?progress:0
+                    s.product=id
+                    o.assetId=3
+                    s.finishRun={assetId:3,steps:[{phase,state:phase?'Läuft':'Wartet'}]}
+                    s.setup=mode==='setup'?{duration:5,remaining:2}:undefined
+                    if(mode==='service') o.service=3
+                    if(mode==='broken') o.health=0
+                }
+                local(160-(o.w-o.d)*dx/2,140,()=>paintBuildSample(s,o))
                 return c.toDataURL()
             }
             const signatures=new Map()
             try {
                 for(const type of [...Object.keys(departments),'control','press','fan','gen','well','filter',
-                    'treatment','transformer','crane','conveyor','spares','store','seat']) {
+                    'treatment','transformer','crane','conveyor','spares','store','seat',...finishTypes]) {
                     s.month=0
                     const start=stamp(type,0)
                     if(signatures.has(start)) throw Error(type+' shares the sprite of '+signatures.get(start))
@@ -43,10 +53,14 @@ def check(engine):
                         s.lift.progress=.4
                         if(start===stamp(type,0)) throw Error('Stationary trolley and chain')
                     }
-                    if(departments[type]||type==='control') {
+                    if(isFinisher(type)) {
+                        const states=['running','idle','setup','service','broken'].map(mode=>stamp(type,0,.17,0,mode))
+                        if(new Set(states).size!==5) throw Error(type+' has indistinguishable states')
+                    }
+                    if(isFinisher(type)||departments[type]||type==='control') {
                         if(start===stamp(type,0,.39)) throw Error(type+' does not move while running')
                     }
-                    if(departments[type]||['control','seat','store','gen','crane','spares'].includes(type)) {
+                    if(isFinisher(type)||departments[type]||['control','seat','store','gen','crane','spares'].includes(type)) {
                         const eras=[1950,1970,1985,2005].map(y=>stamp(type,releaseMonth(y,11)))
                         if(new Set(eras).size!==4) throw Error(type+' has identical artwork in different eras')
                     }
