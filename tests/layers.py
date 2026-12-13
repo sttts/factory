@@ -160,7 +160,10 @@ def handover(page):
 
     # The saved filter remains visible after a tab handover. Reset it without closing another window.
     marker = other.locator('#clearLayer')
-    assert marker.is_visible() and other.evaluate("!!buttonHelp(clearLayer)")
+
+    # WebKit can grant the lock before the first frame restores the filter controls.
+    marker.wait_for(state='visible', timeout=4000)
+    assert other.evaluate("!!buttonHelp(clearLayer)")
     assert other.evaluate("clearLayer.getBoundingClientRect().left > $('#tools').getBoundingClientRect().right")
     other.evaluate("panels.replaceChildren();openPanel('lab');updateUI(true)")
     assert other.evaluate("!flowFrame && visibleLayer()==='Abluft+Gefahren'")
