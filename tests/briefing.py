@@ -297,7 +297,8 @@ def check(engine):
                        !tip.includes(tr('Personalakte öffnen'))) throw Error('Wrong skill '+code)
                     if(code==='de') continue
                     const messages=[...briefingLines.raise,...briefingLines.mentor,...briefingLines.relief,
-                        ...Object.values(demandReplies),'Kündigung','Eigenkündigung','Kündigungsfrist','Grundlohn erhöhen',
+                        ...Object.values(demandReplies),'Kündigung','Eigenkündigung','Kündigungsfrist','Monatslohn erhöhen',
+                        'Aktueller Monatslohn','Üblicher Monatslohn','Kündigungsrisiko unverändert. Teamstimmung 35 %, kritisch unter 30 %.',
                         'Forderung ablehnen','Ja, kündigen',briefingHelp.raise,briefingHelp.decline]
                     for(const line of messages) if(tr(line)===line) throw Error(code+' · '+line)
                 }
@@ -317,7 +318,21 @@ def check(engine):
         request('raise', 35)
         visible_site()
         assert js("briefingFocus.site.office&&moodExpression(workerMood(state,speaker))===3")
-        assert 'Grundlohn erhöhen' in office.inner_text()
+        assert 'Monatslohn erhöhen' in office.inner_text()
+        offers = office.locator('[data-action^="briefing:raise"]')
+        assert [' '.join(label.split()) for label in offers.all_inner_texts()] == [
+            '+0,50 M → 67 % 2,00 M / Monat', '+1,00 M → 83 % 2,50 M / Monat', '+1,50 M → 100 % 3,00 M / Monat']
+        # Even a three-digit rate fits on the first line at phone width.
+        page.set_viewport_size({'width': 320, 'height': 768})
+        assert offers.evaluate_all("""buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1&&
+            Array.from(b.children).every(el=>el.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))))""")
+        page.set_viewport_size({'width': 1366, 'height': 768})
+        before = js('serialize(state)')
+        offers.nth(1).hover()
+        page.locator('#buttonHelp', has_text='Kündigungsrisiko unverändert').wait_for()
+        tip = page.locator('#buttonHelp').inner_text()
+        assert 'Teamstimmung 35 %' in tip and '100 %' in tip
+        assert js('serialize(state)') == before
         # Compare actual pixels, including a new employee in each era, against the floor renderer at the same pose.
         assert js("""()=>{
             const s=startShift(),old=ctx
@@ -363,7 +378,9 @@ def check(engine):
         capture('pay')
         assert office.locator('[data-action^="briefing:raise"]').count() == 3
         click('raise2')
-        assert js("speaker.wage===3&&state.money===balance&&!decisionDesk.open")
+        assert js("monthlyWage(state,speaker)===2.5&&state.money===balance&&!decisionDesk.open")
+        after = js('rapport(state,speaker)')
+        assert f"→ {after['mood']} %" in tip and f"→ {after['trust']} %" in tip
 
         page.set_viewport_size({'width': 375, 'height': 667})
         request('mentor', 48)

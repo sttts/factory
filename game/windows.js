@@ -527,7 +527,7 @@ function bargainingPanel(s) {
   if(s.delayUntil>s.month) return speech(personnelFace(w,s),name+' · Gewerkschaft','Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')
   const action=meal=>{
     const a=wageProposal(s,meal)
-    return button((meal?'4 % mehr + Mittagessen · '+mark(a.cost)+' einmalig':'8 % mehr Lohn')+' · '+mark(a.monthly)+'/Monat','pact:'+(meal?'meal':'raise'),meal&&a.cost>s.money)
+    return button((meal?'4 % mehr + Mittagessen · '+mark(a.cost)+' einmalig':'8 % mehr Lohn')+' · '+unitMark(a.monthly)+'/Monat','pact:'+(meal?'meal':'raise'),meal&&a.cost>s.money)
   }
   const quote=unionReply(s,w)||(s.hours>8?s.hours+' Stunden am Stück schafft hier nur die Stechuhr.':'Die Dosen werden voller. Wann sind unsere Lohntüten dran?')
   return speech(personnelFace(w,s),name+' · '+(s.strike?'Streik!':'Gewerkschaft'),quote)+
@@ -536,7 +536,7 @@ function bargainingPanel(s) {
 }
 function shiftPanel(s) {
   const minimum=activePact(s)?.wage||0
-  return bargainingPanel(s)+row('Lohnniveau · '+s.wage.toLocaleString('de-DE')+' %',mark(payroll(s))+' / Monat')+
+  return bargainingPanel(s)+row('Lohnniveau · '+s.wage.toLocaleString('de-DE')+' %',unitMark(payroll(s))+' / Monat')+
     group(...[75,100,125,150].map(n=>button(n+' %','wage:'+n,n===s.wage||n<minimum)))+
     row('Schichtlänge','Stunden')+choices([6,8,10,12],s.hours,'hours')+'<hr>Rauchen'+choices(['Halle','Hof','Verbot'],s.smoking,'smoking')+
     group(button(s.talks?'Pausen versetzen':'Gemeinsame Pause','talks'),button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
@@ -578,11 +578,12 @@ function mailPanel(s) {
 // The same personnel file can be read during a mandatory visit without granting a raise or ending it.
 function staffDossier(s,w,candidate=false) {
   const heading=candidate?'Bewerbungsakte':'PERSONALAKTE'
-  const status=candidate?'':row('Eintritt',dateAt(w.joined))
+  const status=candidate?row('Grundlohn',unitMark(w.wage)):
+    row('Eintritt',dateAt(w.joined))+row('Aktueller Monatslohn',unitMark(monthlyWage(s,w)))
   const letter=candidate&&!w.application?paragraph(application(w)):applicationRecord(w)
   return '<div class="letter dossier">'+personnelFace(w,candidate?undefined:s)+'<small>'+heading+' · NR. '+(w.serial+1)+'</small>'+
     '<h3>'+properName(w.name)+' '+staffStars(w,null)+'</h3>'+(candidate?paragraph(w.job+' · '+traits[w.trait]):skillDetails(s,w))+
-    status+row('Grundlohn',unitMark(w.wage))+(candidate?'':paragraph('„'+workerRemark(s,w)+'“'))+letter+'</div>'
+    status+(candidate?'':paragraph('„'+workerRemark(s,w)+'“'))+letter+'</div>'
 }
 
 function staffFilePreview(s,{serial,candidate}) {
@@ -746,7 +747,7 @@ function panelText(id,s,win) {
     case 'cash': {
       const c=forecastCash(s)
       return firstDelivery(s)+row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
-        row('Zahlungseingänge',mark(c.receipts))+row('Löhne',mark(-payroll(s)))+(patentPayroll(s)?row('Patentanwälte',mark(-patentPayroll(s))):'')+
+        row('Zahlungseingänge',mark(c.receipts))+row('Löhne',unitMark(-payroll(s)))+(patentPayroll(s)?row('Patentanwälte',mark(-patentPayroll(s))):'')+
         row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',unitMark(-c.interest))+
         (s.lottery?.auto?row('6 aus 49 · Abo',mark(-lottoPrice)):'')+
         row('Tilgung',bankMark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+
@@ -766,21 +767,9 @@ function panelText(id,s,win) {
           row('Verzugsabzug',mark(Math.max(0,b.penalty)))+row('Eingang',dateAt(b.due))+
           row('Betriebsausgaben seit voriger Lieferung',mark(b.costs)):'')+link('Zahlungskalender','cash')
     }
-    case 'order':
-      return productSearch()+orderNavigation(s)+(employee(s,7)?'':stationStaff(s,7,'Stapler'))+
-        (j?row(j.name,j.qty+' × '+p.name)+requestCard(s,j)+orderSteps(s)+problemCard(s)+
-        row('Auftragswert',mark(j.qty*j.price))+row('Liefertermin',j.spot?'Offen':dateAt(j.due))+
-        (j.internal?'':paragraph(j.spot?'Zahlung bei Abholung.':!j.standing&&s.crisis?'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'))+
-        group(link('Kalkulation','estimate'),j.spot||j.extended||bindingOrder(j)?'':button('Frist +3 Monate · Preis −8 %','extend'))+
-        (s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):''):
-        paragraph('Alle Stücke verladen. Der nächste Auftrag kann beginnen.')+group(link('Zahlungskalender','cash')))+
-        group(link('Materialfluss & Engpässe','production'),button('Produktkatalog','catalog:'+s.product))+
-        (j?row('Stückpreis',unitMark(j.price))+row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
-        row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load):'')+
-        (s.freight||[]).map(c=>row('Seitentor · Linie '+c.line,c.qty+' × '+products[c.product].name)).join('')+
-        reservation(s)+routineOffer(s,'sales')+firstDelivery(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Stammwerk · Bisher verkauft',s.totalSales.toLocaleString('de-DE')+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
+    case 'order': return orderBook()
     case 'account':
-      return row('Verfügbar',unitMark(s.money))+sceneLedger(s)+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
+      return row('Verfügbar',unitMark(s.money))+sceneLedger(s)+flowPanel(s)+row('Monatliche Löhne',unitMark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
         s.accounts.map((a,i)=>'<div data-receipt="'+i+'">'+row(a.name+' · '+dateAt(a.month),unitMark(a.amount))+'</div>').join('')+
         s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,flowAmount(a.amount,true))).join('')
@@ -901,6 +890,7 @@ function arrangeDesk() {
   const tools=$('#tools')
   const left=tools.offsetLeft+tools.offsetWidth+8
   const [current,previous]=wins.reverse()
+  $('#counter').setAttribute('aria-expanded',String(current?.id==='win-order'))
   const inspecting=current?.classList.contains('flow-view')
   if(inspecting) {
     wins.splice(1,wins.length,...wins.slice(1).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)))
@@ -993,6 +983,7 @@ function refreshPanel(win) {
   }
   updateWindowControls(state,win)
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)
+  if(win.id==='win-order'&&win.lastText) return refreshOrders(win,state)
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)
   const text=reviewing?saleReview(state,win.saleTarget):route+panelText(win.dataset.kind,state,win)
   if(text===win.lastText) return
@@ -1008,6 +999,7 @@ function refreshPanel(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
+  if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)

@@ -71,6 +71,7 @@ function panelAdvice(id,s) {
   switch(id) {
     case 'constraints': return tr('Wähle einen Eintrag oder eine Markierung in der Halle. Das Ausrufezeichen zeigt die Ursache, die Pfeile zeigen die Folgen.')
     case 'guide': return goalHelp()
+    case 'order': return actionHelp('orderList')+' '+actionHelp('queue','details')
     case 'help': return tr('Mit Ⅱ hältst du die Schicht an. Zieh die Karte und tippe Menschen oder Maschinen an. Mit ▶ geht’s weiter.')
     case 'crew': return tr('Wer fehlt an der Maschine? Hier besetzt du Stellen. Sprich auch mal mit uns in der Halle, wir kennen die Engpässe.')
     case 'account': return tr('Die Kasse klingelt beim Bezahlen. Rot heißt, dass mehr Geld rausgeht als reinkommt. Öffne die Kurve für die Abrechnung.')
@@ -123,10 +124,7 @@ function foundingHint(s) {
 
 function surfaceHint(s) {
   if(decisionDesk.open) return windowHint(decisionDesk.querySelector('.window'),s)
-  if(activeMenu) {
-    const key=activeMenu===orderMenu?'orderList':'supplierList'
-    return {key,host:activeMenu,text:actionHelp(key),who:key==='orderList'?6:8}
-  }
+  if(activeMenu) return {key:'supplierList',host:activeMenu,text:actionHelp('supplierList'),who:8}
   if(floorPlan?.visit) return windowHint(panels.lastElementChild,s)
   if(floorPlan&&!project) {
     if(floorPlan.confirmExit) return
@@ -447,7 +445,7 @@ function addHintButton(head) {
 }
 
 function installHints() {
-  for(const menu of [orderMenu,supplierMenu]) addHintButton(menu.querySelector('.title'))
+  addHintButton(supplierMenu.querySelector('.title'))
   coach.onclick=e=>{
     e.stopPropagation()
     const action=e.target.closest('button')?.dataset.hint

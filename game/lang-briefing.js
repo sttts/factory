@@ -174,9 +174,12 @@ Kündigung|Dismissal|Licenciement|Licenziamento|Despido|解雇予告|解雇通�
 Eigenkündigung|Resignation|Démission|Dimissioni|Dimisión|退職届|辞职通知
 Kündigungsfrist|Notice period|Préavis|Preavviso|Preaviso|予告期間|通知期
 Ja, kündigen|Give notice|Notifier le départ|Conferma licenziamento|Confirmar despido|解雇を予告|确认通知
-Grundlohn erhöhen|Raise base pay|Augmenter le salaire de base|Aumenta la paga base|Subir el sueldo base|基本給を上げる|提高基本工资
+Aktueller Monatslohn|Current monthly pay|Salaire mensuel actuel|Paga mensile attuale|Sueldo mensual actual|現在の月給|当前月薪
+Üblicher Monatslohn|Typical monthly pay|Salaire mensuel usuel|Paga mensile di riferimento|Sueldo mensual habitual|月給の相場|通常月薪
+Monatslohn erhöhen|Raise monthly pay|Augmenter le salaire mensuel|Aumenta la paga mensile|Subir el sueldo mensual|月給を上げる|提高月薪
 Forderung ablehnen|Decline request|Refuser la demande|Respingi la richiesta|Rechazar petición|要求を断る|拒绝要求
-Erhöht nur den Grundlohn dieser Person dauerhaft. Das Lohnniveau gilt weiterhin.|Permanently raise this person’s base pay. The general pay rate still applies.|Augmente durablement le salaire de base de cette personne. Le taux général reste applicable.|Aumenta in modo permanente la paga base individuale. Resta in vigore il livello salariale generale.|Sube de forma permanente el sueldo base individual. Sigue aplicándose el nivel salarial general.|この人の基本給だけを恒久的に引き上げます。全体の賃金水準も引き続き適用されます。|永久提高该员工的基本工资。全厂工资水平仍然适用。
+100 % entsprechen dem üblichen Monatslohn bei gleicher Qualifikation und Schichtlänge.|100% is the usual monthly pay for the same skill level and shift length.|100 % correspond au salaire mensuel habituel à qualification et durée de travail égales.|Il 100% è la paga mensile abituale a parità di qualifica e durata del turno.|El 100 % es el sueldo mensual habitual para el mismo nivel de cualificación y la misma duración de turno.|同じ技能レベルと勤務時間での標準月給を100%とします。|100% 表示技能水平和班次时长相同的员工的通常月薪。
+Kündigungsrisiko unverändert. Teamstimmung {0} %, kritisch unter {1} %.|Resignation risk unchanged. Team morale is {0}%. Below {1}% is critical.|Risque de démission inchangé. Moral de l’équipe à {0} %, seuil critique sous {1} %.|Rischio di dimissioni invariato. Morale del gruppo al {0}%, critico sotto il {1}%.|Riesgo de renuncia sin cambios. Ánimo del equipo al {0} %, crítico por debajo del {1} %.|離職リスクは変わりません。チームの士気は{0}%です。{1}%を下回ると危険です。|辞职风险不变。团队士气为 {0}%，低于 {1}% 时有辞职风险。
 Die Forderung ablehnen. Das kostet Vertrauen.|Turn down the request at a cost to trust.|Refuser la demande réduit la confiance.|Respingere la richiesta riduce la fiducia.|Rechazar la petición reduce la confianza.|要求を断ると信頼が下がります。|拒绝要求会降低信任。
 `)
 

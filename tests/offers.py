@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import department, found_company, select_language
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -93,7 +93,8 @@ def check_order_menu(page):
     js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity)
         state.skills.push(1);showOffer(1);updateUI(true)""")
     book = page.locator('#win-product')
-    menu = page.locator('#orderMenu')
+    assert not page.locator('header [data-panel=order],#orderMenu').count()
+    menu = page.locator('#win-order')
     counter = page.locator('#counter')
     queued = menu.locator('[data-stage=queued]')
     book.locator('[data-action="accept:1"]').click()
@@ -111,18 +112,41 @@ def check_order_menu(page):
     assert 'Vorgemerkt' in queued.first.inner_text() and 'Verbindlich' in queued.last.inner_text()
     assert not queued.last.locator('[data-queue=remove]').count()
     assert menu.evaluate('m=>[...m.querySelectorAll("button")].every(b=>buttonHelp(b))')
+    assert menu.locator('.order-detail:visible').count() == 0
+    assert 'Marge' in queued.first.locator('.order-slip').inner_text()
+    assert not queued.first.locator('[data-queue=remove]').is_visible()
+    search = menu.locator('input')
+    search.fill('Werkzeug')
+    assert queued.count() == 1 and 'Werkzeugkästen' in queued.first.inner_text()
+    search.fill(js('state.job.name'))
+    assert menu.locator('[data-stage=active]').count() == 1
+    search.fill('')
+    menu.locator('[data-queue=active]').click()
+    assert not queued.count() and menu.locator('[data-stage=active]').count() == 1
+    menu.locator('[data-queue=queued]').click()
+    assert not menu.locator('[data-stage=active]').count()
+    queued.first.locator('.order-slip').click()
+    detail = queued.first.locator('.order-detail')
+    assert all(t in detail.inner_text() for t in ['Lieferfrist', 'Zahlungseingang'])
+    detail.locator('[data-action="catalog:1"]').click()
+    page.locator('#win-catalog [data-action=returnProduct]').click()
+    assert detail.is_visible() and not menu.locator('[data-stage=active]').count()
     queued.first.locator('[data-queue=down]').click()
     assert js('state.orderQueue[0].spot && state.orderQueue[1].product===1')
-    queued.last.locator('[data-queue=up]').click()
+    assert queued.nth(1).locator('.order-detail').is_visible()
+    queued.nth(1).locator('.order-slip').click()
+    queued.last.locator('[data-queue=move]').drag_to(queued.nth(2).locator('[data-queue=move]'))
+    assert js('state.orderQueue[2].tender')
+    assert not menu.locator('.order-detail:visible').count()
+    queued.first.locator('.order-slip').click()
     queued.first.locator('[data-queue=remove]').click()
     assert js('state.orderQueue[0].product===1 && state.orderQueue[1].tender && state.orderQueue[2].spot')
     assert '1 aktiv · 3 vorgemerkt' in counter.inner_text()
+    assert menu.locator('.order-tools').is_hidden() and menu.locator('[data-stage=active]').is_visible()
     page.keyboard.press('Escape')
     assert menu.is_hidden() and book.is_visible() and counter.evaluate('b=>document.activeElement===b')
     book.locator('[data-action=orderList]').click()
-    assert menu.is_visible()
-    department(page, 'order')
-    assert menu.is_hidden() and page.locator('#win-order').is_visible()
+    assert menu.is_visible() and queued.count() == 3
 
     # Finishing a shipment cannot lose a contract, change the next price or close the list.
     counter.click()
@@ -131,8 +155,12 @@ def check_order_menu(page):
     js('state.time+=6;handleMarket(state);updateUI(true)')
     assert queued.count() == 2 and 'Werkzeugkästen' in menu.locator('[data-stage=active]').inner_text()
     assert js("state.job.product===1 && state.orderQueue[0].tender")
-    menu.locator('[data-stage=active] button').click()
-    assert menu.is_hidden() and 'Werkzeugkästen' in page.locator('#win-order').inner_text()
+    slip = menu.locator('[data-stage=active] .order-slip')
+    assert slip.get_attribute('aria-expanded') == 'false'
+    slip.click()
+    assert menu.locator('.order-steps').is_visible() and 'Werkzeugkästen' in menu.inner_text()
+    slip.click()
+    assert menu.is_visible() and menu.locator('.order-steps').is_hidden()
 
     # Everything remains reachable on a small phone, including two identical lots in a long list.
     js("""panels.replaceChildren();for(let i=0;i<9;i++)selectOrder(state,marketLot(state,0));updateUI(true)""")
@@ -141,14 +169,21 @@ def check_order_menu(page):
     counter.click()
     assert queued.count() == 11
     assert menu.evaluate("""m=>{
-        const r=m.getBoundingClientRect(),list=m.querySelector('#orderRows')
+        const r=m.getBoundingClientRect(),list=m.querySelector('.content')
         return r.top>=0 && r.bottom<=$('#business').getBoundingClientRect().top &&
                r.left>=0 && r.right<=innerWidth && list.clientWidth>=list.scrollWidth && list.scrollHeight>list.clientHeight
     }""")
+    queued.last.locator('.order-slip').click()
     queued.last.locator('[data-queue=remove]').click()
     assert queued.count() == 10
-    menu.locator('[data-queue=offers]').click()
-    assert book.is_visible() and menu.is_hidden()
+    queued.last.locator('.order-slip').click()
+    assert js("$('#win-order').expandedOrder===state.orderQueue.at(-1)")
+    queued.last.locator('[data-queue=move]').press('ArrowUp')
+    assert js("$('#win-order').expandedOrder===state.orderQueue.at(-2)")
+    menu.locator('[data-action="panel:product"]').click()
+    assert book.is_visible()
+    book.locator('[data-action=returnProduct]').click()
+    assert menu.is_visible() and queued.nth(8).locator('.order-detail').is_visible()
 
 
 def check_suppliers(page):
@@ -174,9 +209,9 @@ def check_suppliers(page):
     compact = title_size('#win-press1')
     assert compact == [36, '17px', [26, 26], [24, 24]]
     page.locator('#counter').click()
-    assert title_size('#orderMenu') == compact
+    assert title_size('#win-order') == compact
     supply.click()
-    assert page.locator('#orderMenu').is_hidden() and menu.is_visible()
+    assert page.locator('#win-order').is_visible() and menu.is_visible()
     assert title_size('#supplierMenu') == compact
     assert vendors.count() == 3 and vendors.nth(1).is_disabled()
     assert vendors.locator('b').all_inner_texts() == ['0:18', '—', '0:06']
@@ -186,6 +221,7 @@ def check_suppliers(page):
     assert js("Array.from($('#supplierMenu').querySelectorAll('button')).every(b=>buttonHelp(b))")
     page.keyboard.press('Escape')
     assert menu.is_hidden() and supply.evaluate('b=>document.activeElement===b')
+    page.locator('#win-order [data-action=close]').click()
     page.locator('#win-press1 [data-action=close]').click()
 
     # Receive the first lorry and book another material in the narrow layout.
@@ -299,6 +335,8 @@ def check_research(page):
     assert js("state.money") == before
     js("state.delivered=state.job.qty;dispatch(state);updateUI(true)")
     page.locator('#counter').click()
+    assert page.locator('#win-order .order-empty').is_visible()
+    page.locator('#win-order .primary-action[data-action="panel:product"]').click()
     assert page.locator('#win-product').is_visible() and js('!state.job && !state.orderQueue.length')
 
 

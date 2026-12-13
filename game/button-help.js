@@ -26,12 +26,17 @@ function buttonHelp(btn) {
   if(command==='problemMotion') return tr('Blinken und laufende Pfeile auf der Karte umschalten.')
   if(command==='briefing') {
     if(arg==='advice'&&btn.closest('.content')?.querySelector('.invention')) return tr('Zeigt Frist, Kosten und Patentanwälte für diesen Vorschlag.')
+    const visit=state.briefings?.current
+    if(visit?.key.startsWith('raise-')&&(payOffers[arg]||arg==='decline')) {
+      const w=briefingWorker(state,visit)
+      if(w) return payHelp(state,w,arg)
+    }
     const link={terminate:'dismiss',cancel:'cancelDismiss',recruit:'hire',coach:'training',advert:'advertiseJob',fire:'fire'}
     return link[arg]?actionHelp(link[arg]):tr(briefingHelp[payOffers[arg]?'raise':arg])
   }
   if(command==='recall'||panel==='help'&&(building||floorPlan)) return actionHelp('hints','recall')
   if(btn.dataset.hint) return actionHelp('hints',btn.dataset.hint)
-  if(btn.id==='counter') return btn.deal?.ready?actionHelp('panel','product'):actionHelp('orderList')
+  if(btn.id==='counter') return actionHelp('orderList')
   if(btn.dataset.deal==='pond') return actionHelp(btn.deal?.atPond?'pondFocus':'pondFund')
   if(btn.dataset.deal==='purchase') return actionHelp(btn.deal?.left!=null&&btn.deal.stock.cover!==null?'stockClock':'supplierList')
   if(btn.dataset.supply) {
@@ -43,8 +48,8 @@ function buttonHelp(btn) {
   if(btn.deal?.target) return actionHelp('panel',btn.deal.target)
   if(btn.dataset.queue) {
     const key=btn.dataset.queue
-    const panel={book:'order',offers:'product',line:'object',product:'catalog'}[key]
-    return panel?actionHelp('panel',panel):key==='close'?actionHelp('close'):actionHelp('queue',key)
+    if(key==='line') return actionHelp('panel','object')
+    return key==='close'?actionHelp('close'):actionHelp('queue',key)
   }
   if(btn.deal) return actionHelp('panel',btn.deal.panel)
   if(btn.dataset.view==='overview') return actionHelp('boardOpen')

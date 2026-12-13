@@ -377,6 +377,26 @@ def check(engine):
             tap('[data-speed="2"]')
             assert js('speed===2')
             tap('[data-speed="0"]')
+        # A cancelled drag cannot move a lot or open a ticket. Test with identical spot orders.
+        if engine.name == 'chromium':
+            resize(390, 844)
+            js("""panels.replaceChildren();state=startShift(state.identity);setHints('off')
+                for(let i=0;i<4;i++) selectOrder(state,marketLot(state,0))
+                window.originalQueue=state.orderQueue.slice();updateUI(true)""")
+            tap('#counter')
+            grips = page.locator('#orderRows [data-queue=move]')
+            a, b = [grips.nth(i).bounding_box() for i in (0, 2)]
+            for end, index in [('touchCancel', 0), ('touchEnd', 2)]:
+                touch('touchStart', [(a['x'] + 16, a['y'] + 30)])
+                for step in range(1, 6):
+                    touch('touchMove', [(a['x'] + 16, a['y'] + 30 + (b['y'] - a['y']) * step / 5)])
+                touch(end, [])
+                assert js('state.orderQueue.indexOf(window.originalQueue[0])') == index
+                assert not page.locator('#orderRows .order-detail:visible').count()
+            queued = page.locator('#orderRows [data-stage=queued]').nth(2)
+            queued.locator('.order-slip').tap()
+            assert queued.locator('.order-detail').is_visible()
+
         assert not errors, errors[:2]
         print(engine.name, 'touch OK')
 

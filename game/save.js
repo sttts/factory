@@ -218,9 +218,18 @@ function validateState(s,fail) {
        !history.every(validStory)||new Set(history).size!==history.length)) fail()
   }
   if(s.workers.every(w=>w.notice)||s.applicants.some(w=>w.notice)) fail()
+
+  // Older retirees sometimes passed on a personal title when they had no assigned station.
+  const trades=new Map(crew.map((person,i)=>[person[1],duties[i]]).filter(([title,job])=>title!==job))
   for(const w of [...s.workers,...s.applicants]) {
+    if(w.serial>=crew.length&&trades.has(w.job)) w.job=trades.get(w.job)
     if(w.practice!==undefined) {
       if(!w.practice||typeof w.practice!=='object'||Array.isArray(w.practice)) fail()
+      for(const [title,job] of trades) if(Object.hasOwn(w.practice,title)) {
+        if(Object.hasOwn(w.practice,job)) fail()
+        w.practice[job]=w.practice[title]
+        delete w.practice[title]
+      }
       const period=monthsPerStar(w)
       for(const [job,record] of Object.entries(w.practice)) {
         if(!jobs.includes(job)||!Number.isSafeInteger(record?.months)||record.months<0||record.months>s.month||

@@ -227,6 +227,11 @@ function openPanel(id,subject) {
     if(subject) win.board=subject==='overview'?win.board||marketBoard(state.product):subject
     panels.layoutKey=null
   }
+  if(id==='order'&&subject) {
+    win.orderStage=subject
+    win.orderQuery=''
+    if(subject==='queued') win.expandedOrder=null
+  }
   if(id==='lab') win.upgradeGoal=subject
   if(id==='street'&&subject) win.interview={person:subject,id:state.product}
   if(id==='reception') {
@@ -274,6 +279,7 @@ function act(win,action) {
     if(toolView&&!floorPlan&&(id===toolView.key||command==='closeAll')) leaveTool()
     else if(command==='closeAll') panels.replaceChildren()
     else win.remove()
+    if(id==='order'&&win.fromCounter) $('#counter').focus({preventScroll:true})
     return updateUI(true)
   }
   if(s.lost&&!['lost','welcome'].includes(id)) return
@@ -367,7 +373,7 @@ function act(win,action) {
       break
     }
     case 'vendor': chooseVendor(s,n); break
-    case 'orderList': showDealMenu(orderMenu,arg); break
+    case 'orderList': openPanel('order',arg||'queued'); break
     case 'accept': if(currentTerms(s,n)) selectOrder(s,s.contracts[n]); break
     case 'declineQuote': if(currentTerms(s,n)) declineQuote(s,n); break
     case 'findFitting': findFitting(s); break
@@ -926,6 +932,12 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
+  if(e.target.matches('.order-tools input')) {
+    if(e.isComposing) return
+    if(e.key==='Escape'&&!e.target.value) e.target.blur()
+    if(e.key==='Enter') $('#orderRows .order-slip')?.click()
+    return
+  }
   if(e.target.matches('.catalog-search input')) {
     if(e.key==='Enter') {
       const first=e.target.closest('.window').querySelector('.catalog-results button')
@@ -935,7 +947,7 @@ window.addEventListener('keydown',e=>{
   }
   if(!decisionDesk.open&&layerKeys(e)) return
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
-  if(e.code==='Space'&&e.target.closest('[data-rating],[data-action=fileBack]')) return
+  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,[data-rating],[data-action=fileBack]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
@@ -961,7 +973,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('resize',fit)
 new ResizeObserver(fit).observe(world)
 for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon,icon.closest('button')?.dataset.panel||'clock')
-drawIcon(document.createElement('canvas'),'lab')
+for(const key of ['order','lab']) drawIcon(document.createElement('canvas'),key)
 installTools()
 installDeskMenus()
 installDeals()

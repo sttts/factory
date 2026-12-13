@@ -131,3 +131,23 @@ test('the quote and the actual packing tables respond to the same skill gain',()
   const expected=[1.025,1.025,1,1.02,1.025]
   for(const [i,rate] of rates.entries()) assert.ok(Math.abs(rate-expected[i])<1e-8,rate)
 })
+
+test('retirement without a station transfers a trade and restores old personal titles with their experience',()=>{
+  const results=model(`
+    const s=startShift()
+    s.month=540
+    s.time=s.month*MONTH
+    for(const w of s.workers) delete w.post
+    labourMonth(s)
+    const valid=s.workers.every(w=>jobs.includes(w.job))
+    const [successor]=s.workers,oldTitle=crew[0][1]
+    successor.job=oldTitle
+    const points=successor.ability*monthsPerStar(successor)+3
+    successor.practice={[oldTitle]:{months:3,points,courses:0}}
+    s.time=(s.month+=3)*MONTH
+    const copy=deserialize(serialize(s)),w=copy.workers[0]
+    ;[valid,w.job===duties[0],jobPractice(copy,w).points===points,!Object.hasOwn(w.practice,oldTitle),
+      serialize(deserialize(serialize(copy)))===serialize(copy)]
+  `)
+  assert.deepEqual([...results],[true,true,true,true,true])
+})

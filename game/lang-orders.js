@@ -3,6 +3,10 @@
 registerLocale(`
 Finanzbedarf|Funding needed|Besoin de financement|Fabbisogno finanziario|Financiación necesaria|必要資金|所需资金
 Die Lieferfrist läuft ab Annahme.|The deadline runs from acceptance.|Le délai court dès l’acceptation.|La scadenza decorre dall’accettazione.|El plazo empieza al aceptar.|納期は受注時から数えます。|交期从接单时开始计算。
+Neue Aufträge|New orders|Nouvelles commandes|Nuovi ordini|Nuevos pedidos|新しい注文|新订单
+Kunden und Abrechnung|Customers and billing|Clients et facturation|Clienti e fatture|Clientes y facturación|顧客と請求|客户与账单
+Kunde oder Produkt|Customer or product|Client ou produit|Cliente o prodotto|Cliente o producto|顧客または製品|客户或产品
+Vormerkung entfernen|Remove from queue|Retirer de la file|Rimuovi dalla coda|Quitar de la cola|待機列から外す|移出队列
 Warteliste|Queue|File d’attente|Coda|Cola|待機中|等候队列
 Warteliste zeigen|Show queue|Voir la file|Mostra coda|Ver cola|待機一覧|查看队列
 Angebot ansehen|View offer|Voir l’offre|Vedi offerta|Ver oferta|依頼を見る|查看报价
@@ -48,6 +52,8 @@ returnProduct|Öffnet die vorherige Auswahl mit ihren Filtern und ihrem Kartenau
 reviewTerms|Prüfe Preis, Menge und Frist des neuen Monats. Erst der nächste Klick nimmt den Auftrag an.|Review this month’s price, volume and deadline before accepting.|Vérifiez le prix, le volume et le délai du mois avant d’accepter.|Verifica prezzo, quantità e scadenza del mese prima di accettare.|Revisa el precio, la cantidad y el plazo del mes antes de aceptar.|受注前に今月の単価、数量と納期を確認します。|接单前请检查本月的价格、数量和期限。
 planAir|Zeigt die Quelle und öffnet die Abluftplanung. Vor dem Kauf erscheint der Gesamtpreis.|Locate the source and plan extraction. Review the total before paying.|Localisez la source et planifiez l’extraction. Le total est affiché avant achat.|Individua la fonte e pianifica lo scarico. Verifica il totale prima di pagare.|Localiza el origen y planifica la extracción. Verás el total antes de pagar.|発生源を確認し、排気を計画します。購入前に総額が表示されます。|定位源头并规划排风。购买前显示总价。
 locateTool|Zeigt genau diese Maschine in der Halle.|Inspect this machine in the hall.|Affiche cette machine dans l’atelier.|Mostra questa macchina in officina.|Muestra esta máquina en la nave.|工場でこの機械を確認します。|查看车间里的这台机器。
+queue:move|Zum Umsortieren ziehen oder die Pfeiltasten verwenden.|Drag to reorder or use the arrow keys.|Faites glisser ou utilisez les flèches pour changer l’ordre.|Trascina o usa i tasti freccia per riordinare.|Arrastra o usa las flechas para cambiar el orden.|ドラッグまたは矢印キーで順番を変更します。|拖动或按方向键重新排序。
+queue:details|Wähle einen Auftrag, um seine Details ein- oder auszublenden.|Select an order to show or hide its details.|Sélectionnez une commande pour afficher ou masquer ses détails.|Seleziona un ordine per mostrare o nascondere i dettagli.|Selecciona un pedido para mostrar u ocultar sus detalles.|注文を選ぶと詳細を開閉できます。|选择订单即可展开或收起详情。
 queue:all queue:active queue:queued|Filtert das Auftragsbuch nach Produktionsstand.|Filter accepted orders by production stage.|Filtre les commandes selon l’avancement.|Filtra gli ordini per fase.|Filtra los pedidos por fase.|製造段階で受注を絞り込みます。|按生产阶段筛选订单。
 `)
 

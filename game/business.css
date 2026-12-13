@@ -31,7 +31,7 @@
 #business [data-tone=ready] { --bar:#168040; --label:#116023; background:linear-gradient(#f7ffdf,#bce99e) }
 #deals [data-tone=waiting] { --label:#a62718; background:#ffdf9a }
 #business :is([data-tone=waiting],[data-tone=ready]) b { font-size:16px }
-:is(#business,#orderRows) :is([data-tone=open],[data-tone=waiting]) i { display:none }
+#business :is([data-tone=open],[data-tone=waiting]) i,#orderRows [data-stage=queued] .order-slip i { display:none }
 #business :is([data-tone=open],[data-tone=waiting]) { padding-bottom:3px }
 @container (max-width:198px) {
   #business :is(canvas,svg) { width:24px; height:22px }
@@ -128,24 +128,41 @@
   background:linear-gradient(105deg,#ffedc8,#efd5a2); text-align:center
 }
 #orderRows article {
-  display:flex; background:#fffbee; border:1px solid #99754c; border-left:4px solid #137268;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; background:#fffbee; border:1px solid #99754c; border-left:4px solid #137268;
   border-radius:4px; box-shadow:1px 2px #8c684c3d; overflow:hidden
 }
 #orderRows article + article { margin-top:5px }
+#orderRows .order-detail { grid-column:1/-1; padding:6px 9px; border-top:1px dashed #99754c; font-size:14px }
+.order-slip strong::after { content:" ▸"; color:#136459 }
+.order-slip[aria-expanded=true] { background:#daf1e7 }
+.order-slip[aria-expanded=true] strong::after { content:" ▾" }
 #orderRows [data-stage=queued] { border-left:4px double #936130 }
 .order-slip {
   flex:1; text-align:left; gap:7px; padding:5px 6px 12px; line-height:1.2; min-width:0;
   background:transparent; border:0; border-radius:0; box-shadow:none; overflow-wrap:anywhere
 }
 .order-slip img { width:40px; height:40px; object-fit:contain; flex:none }
-.order-slip span { flex:1; min-width:0 }
+.order-slip > span:first-of-type { flex:1; min-width:0 }
 .order-slip small { display:block; font-size:12px; font-weight:600; color:#64462e; margin-top:2px }
 .order-slip small:last-child { color:#126459 }
-.order-slip b { font-size:13px; color:var(--label); align-self:flex-start; max-width:32% }
-.order-slip[data-tone=open] { padding-bottom:6px }
-.order-controls { display:grid; grid-template-columns:repeat(2,34px); gap:3px; padding:4px; align-self:center }
-.order-controls button { font:900 20px/1 system-ui; padding:0; min-height:32px }
-.order-controls [data-queue=remove] { grid-column:1/-1; font-size:19px }
+.order-slip .order-money { flex:none; text-align:right; max-width:32% }
+.order-slip b { font-size:14px; color:var(--label) }
+#orderRows .order-slip { padding-bottom:14px }
+#orderRows [data-stage=queued] .order-slip { padding-bottom:6px }
+#orderRows .order-slip i { --bar:#168977 }
+#orderRows [hidden] { display:none }
+.order-slip .order-money .negative { color:#a62718 }
+.order-controls { display:flex; gap:5px; margin-bottom:4px }
+.order-controls button:not([data-queue=remove]) { font:900 20px/1 system-ui; padding:0; min-height:36px; width:40px }
+.order-controls [data-queue=remove] { margin-left:auto; font-size:13px }
+#orderRows [data-queue=move] {
+  align-self:stretch; width:38px; touch-action:none; cursor:grab; font-size:22px; background:#fff1ca;
+  color:#745324; border:0; border-left:1px dashed #aa8558; border-radius:0; box-shadow:none
+}
+#orderRows .moving { opacity:.62 }
+#orderRows .moving [data-queue=move] { cursor:grabbing }
+#orderRows [data-drop=before] { box-shadow:0 -4px #147a6c }
+#orderRows [data-drop=after] { box-shadow:0 4px #147a6c }
 .order-links { display:flex; flex:none; gap:6px; padding:6px; border-top:1px solid #aa8558 }
 .order-links button { flex:1; min-width:0; overflow-wrap:anywhere; min-height:34px }
 .window button.reserved { width:100%; justify-content:space-between; text-align:left; font-weight:600 }
@@ -153,8 +170,8 @@
 @media (max-width:400px) {
   .order-slip { gap:3px; font-size:13px; display:grid; grid-template-columns:30px 1fr; padding-inline:4px }
   .order-slip img { width:30px; height:32px }
-  .order-slip b { grid-column:2; max-width:none }
-  .order-slip b:empty { display:none }
+  .order-slip .order-money { grid-column:2; display:flex; flex-wrap:wrap; gap:0 8px; max-width:none }
+  .order-slip .order-money b { font-size:13px }
 }
 
 /* Supplier quotes line up by price and journey time, even on a narrow phone. */

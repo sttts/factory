@@ -69,6 +69,7 @@ test('staffing needs separate authority, leaves interviews alone and fills real 
     s.workers[5].sick=1
     const temporary=!openTrade(s)
     s.workers.splice(5,1)
+    s.wage=75
     const before=payroll(s)
     runExecutives(s)
     const owner=s.workers.length===8&&!supervision(s,0,'staff')
@@ -88,7 +89,7 @@ test('staffing needs separate authority, leaves interviews alone and fills real 
     runExecutives(s)
     const copy=deserialize(serialize(s)),report=copy.management.reports[0]
     const recruited=copy.workers.length===9&&copy.workers.at(-1).job==='Lager'&&report.action==='recruit'
-    const single=report.count===1&&report.wage===payroll(copy)-before&&copy.money===cash
+    const single=report.count===1&&report.wage===2.63&&report.wage===bankAmount(payroll(copy)-before)&&copy.money===cash
     appointExecutive(copy,0,'production',0)
     ;[temporary,owner,blocked,waiting,recruited,single,!supervision(copy,0,'staff'),!managementSalary(copy)]
   `)
@@ -258,7 +259,8 @@ test('one operating month in a workshop and a group counts interventions, except
   }
   ;[operate(false,false),operate(true,false),operate(false,true),operate(true,true)]
 `)
-  const bills=[-20,-3,-7,-12,-8,-15]
+  // Eight original workers at 2 M and the new warehouse hire at 3.50 M.
+  const bills=[-19.5,-3,-7,-12,-8,-15]
   assert.deepEqual(Array.from(results,r=>[...r]),[
     [6,3,0,0,0,0,1,0,0,0,...bills],
     [0,0,0,0,0,0,1,0,0,0,...bills],

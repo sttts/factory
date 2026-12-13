@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import department, found_company, select_language
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -95,7 +95,8 @@ def check_rush(page, click):
     assert 'Wartezeit' in offer.inner_text() and 'Produktionszeit' in offer.inner_text()
     click('product', 'accept:2')
     click('product', 'orderList:queued')
-    todo = page.locator('#orderRows article')
+    todo = page.locator('#orderRows article[data-stage=queued]')
+    todo.last.locator('.order-slip').click()
     preview = todo.last.locator('.order-effect').inner_text()
     assert '↑' in preview and js('state.orderQueue[0].name') in preview and 'Verbindlich' in preview
     assert not todo.first.locator('[data-queue=remove]').count()
@@ -108,6 +109,7 @@ def check_contract(page, click):
     js = page.evaluate
     js("""panels.replaceChildren();state=startShift(state.identity);state.autoOrder=false;state.money=8000
           state.delivered=state.job.qty;dispatch(state);openPanel('order');updateUI(true)""")
+    page.locator('#win-order [data-fold=order-history] > summary').click()
     click('order', 'panel:clients')
     card = page.locator('#win-clients .client-card').first
     card.locator('summary').click()
@@ -177,11 +179,13 @@ def check(engine):
             }}""")
 
         js("""setSpeed(0);setHints('off');state=startShift(state.identity);panels.replaceChildren();updateUI(true)""")
-        department(page, 'order', touch=True)
-        search = page.locator('#win-order input[type=search]')
+        page.locator('#counter').tap()
+        assert page.locator('#win-order .order-tools').is_hidden()
+        page.locator('#win-order [data-action="panel:product"]').tap()
+        search = page.locator('#win-product input[type=search]')
         before = js('serialize(state)')
         search.fill('Lack')
-        results = page.locator('#win-order .catalog-results')
+        results = page.locator('#win-product .catalog-results')
         assert results.locator('strong').all_text_contents() == ['Rohstoff', 'Vorprodukte', 'Maschinen', 'Forschung']
         for term in ('Lackblech', 'Lackhülsen', 'Lackiererei', 'Mehrfarblack'):
             assert term in results.inner_text()
@@ -235,7 +239,8 @@ def check(engine):
         click('product', 'autoOrder')
         js('state=deserialize(serialize(state));panels.replaceChildren();updateUI(true)')
         run_until('state.firstDecorated', 300)
-        department(page, 'order')
+        page.locator('#counter').click()
+        page.locator('#win-order [data-fold=order-history] > summary').click()
         bill = page.locator('#win-order .launch-bill')
         assert 'Vorkalkulation' in bill.inner_text() and 'Ausstehend' in bill.inner_text()
         assert js('state.firstDecorated.actual>0 && state.firstDecorated.estimate.cost>0')
@@ -289,9 +294,9 @@ def check(engine):
         click('product', 'accept:2')
         assert js('state.orderQueue.length===1 && state.orderQueue[0].price===state.contracts[2].price')
         click('product', 'orderList:queued')
-        assert page.locator('#orderRows article').count() == 1
-        page.locator('#orderMenu [data-queue=active]').click()
-        assert page.locator('#orderRows [data-stage=queued]').count() == 0
+        assert page.locator('#orderRows article[data-stage=queued]').count() == 1
+        assert page.locator('#win-order .order-tools').is_hidden()
+        assert page.locator('#orderRows article').count() == js('orderEntries(state).length')
         page.keyboard.press('Escape')
 
         check_rush(page, click)

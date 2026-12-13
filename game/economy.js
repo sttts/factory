@@ -482,8 +482,13 @@ function editOrder(s,order,action) {
     }
     return
   }
-  const to=action==='up'?i-1:action==='down'?i+1:i
-  if(queue[to]) [queue[i],queue[to]]=[queue[to],order]
+  if(action==='up'||action==='down') moveOrder(s,order,queue[action==='up'?i-1:i+1])
+}
+function moveOrder(s,order,target) {
+  const queue=s.orderQueue,from=queue.indexOf(order),to=queue.indexOf(target)
+  if(s.lost||from<0||to<0||from===to) return
+  queue.splice(from,1)
+  queue.splice(to,0,order)
 }
 function extendContract(s) {
   const j=s.job
