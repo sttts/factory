@@ -1,0 +1,321 @@
+"""Follow the star from a 200 M workshop to the first payment for a second product."""
+from pathlib import Path
+import sys
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_workshop
+
+
+game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
+
+
+def play(browser, touch):
+    width, height = (390, 844) if touch else (1366, 830)
+    context = browser.new_context(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=touch)
+    context.set_default_timeout(10000)
+    errors = []
+    context.on('page', lambda p: p.on('pageerror', lambda e: errors.append(e.stack)))
+    page = context.new_page()
+    page.goto(game, timeout=60000)
+    js = page.evaluate
+    guide = page.locator('#win-guide')
+    primary = '#win-guide .primary-action'
+    automatic = 'Nächstes Ziel · Automatische Verpackung · 0 / 12'
+
+    def click(selector, tab=page):
+        button = tab.locator(selector).first
+        button.tap() if touch else button.click()
+        assert not errors, errors[:2]
+
+    def close_windows():
+        for _ in range(js('panels.children.length')):
+            click('#windows .window:last-child [data-action=close]')
+        assert js('!panels.children.length')
+
+    def capture(name):
+        if '--capture' in sys.argv:
+            page.mouse.move(2, 2)
+            page.wait_for_timeout(200)
+            page.screenshot(path=Path(gettempdir()) / f'factory-journey-{width}-{name}.png')
+
+    # Only the clock is accelerated. Stop on the actual incident or invoice, before an automatic repeat.
+    def advance(seconds, until=None):
+        js("""([seconds,until])=>{
+            const s=state
+            while(!s.lost && motionTime(s)+1e-6<seconds) {
+                tick(s,step/secondsPerDay)
+                if(until==='incident' && s.incident || until==='invoice' && s.runNotes?.sold) break
+            }
+            updateUI(true)
+            render(s)
+        }""", [seconds, until])
+        if js('!!pendingInspection(state)'):
+            click('#decisionDesk [data-action="inspection:accept"]')
+        assert js('!state.lost && hasControl && !speed')
+        assert not errors, errors[:2]
+
+    # The long-term title has its own counter. The primary action must belong to the small, visible goal.
+    def goal(key, action=None):
+        if not guide.is_visible():
+            click('#guide')
+        label = page.locator('#guide').get_attribute('aria-label')
+        assert 'Erste Mehrheit' not in label and '0 / 7' not in label, label
+        assert '0 / 7' in guide.locator('.magnate').inner_text()
+        assert js("""key=>{
+            const star=$('#guide'),head=$('#win-guide .guide-head')
+            return star.dataset.goal===key && head.dataset.goal===key && head.dataset.score===star.dataset.score &&
+                head.querySelector('b').innerText===star.lastElementChild.textContent &&
+                (head.querySelector('.goal-score')?.innerText||'')===star.dataset.score &&
+                star.getAttribute('aria-label').includes(star.dataset.score)
+        }""", key), (key, label)
+        button = page.locator(primary)
+        assert button.is_visible() and button.is_enabled(), label
+        actual = button.get_attribute('data-action')
+        assert not action or action == actual, (label, action, actual)
+        return actual
+
+    def career(choice=None, photo=None):
+        click('#win-guide [data-action="panel:career"]')
+        if choice:
+            click('.ambition summary')
+            click(f'#win-career [data-action="ambition:{choice}"]')
+            assert page.locator(f'[data-action="ambition:{choice}"]').get_attribute('aria-pressed') == 'true'
+        assert js("""()=>{
+            const star=$('#guide'),card=$('#win-career .ambition')
+            return card.dataset.goal===star.dataset.goal && card.dataset.score===star.dataset.score &&
+                card.querySelector('strong').innerText===star.lastElementChild.textContent
+        }"""), page.locator('.ambition').inner_text()
+        if photo:
+            capture(photo)
+        action = page.locator('#win-career .ambition .primary-action').get_attribute('data-action')
+        click('#win-career [data-action=close]')
+        assert page.locator(primary).get_attribute('data-action') == action
+
+    def start(company):
+        found_workshop(page, company=company)
+        assert js('state.money===200 && state.autoOrder && !state.ambition')
+        advance(22)
+        goal('problem', 'compareDoor')
+        click(primary)
+        page.locator('.holiday-trial').wait_for(timeout=45000)
+        choice = 'stagger' if touch else 'order'
+        click(f'#planner [data-edit={choice}]')
+        close_windows()
+        advance(121)
+        assert js('state.delivered') == (24 if touch else 28)
+        assert js('state.achievements.premium.amount===32')
+        goal('delivery', 'followGoal:shipping')
+
+    def research():
+        before = js('state.money')
+        click('#win-guide [data-action="followGoal:lab"]')
+        assert js('state.money') == before and not js('state.research')
+        click('#win-lab .press-pick[data-action="research:1"]')
+        assert js('state.money') == round(before - 90, 2) and js('state.research.id===1')
+        close_windows()
+
+    # Invest before the first receipt on desktop. On touch, wait until the second tin order is running.
+    start('Gold & Dose')
+    budget = guide.locator('.opening-investment')
+    assert all(t in budget.inner_text() for t in ('Werkzeugkästen', '90 M', '95 M', 'Tiefster Kontostand'))
+    assert js('openingInvestment(state).budget.minimum<0')
+    assert budget.locator('.loss').inner_text() == js('unitMark(openingInvestment(state).budget.minimum)')
+    capture('budget')
+    click(primary)
+    assert guide.is_visible() and js('!speed && !state.research')
+    if not touch:
+        research()
+        advance(245)
+        assert js('state.skills.includes(1) && !installedFinish(state,1)')
+    advance(405)
+    close_windows()
+    assert js('state.achievements.invoice.amount===360 && !state.achievements.receipt')
+    if touch:
+        goal('research', 'panel:cash')
+    else:
+        assert js('state.money===-13.8')
+        goal('problem', 'panel:bank')
+    click(primary)
+    panel = '#win-cash' if touch else '#win-bank'
+    assert page.locator(panel).is_visible()
+    click(panel + ' [data-action=close]')
+    due = js('dateAt(state.achievements.invoice.due)')
+    assert 'Rechnung gestellt' in guide.inner_text() and due in guide.inner_text()
+    advance(421)
+    assert 'Zahlung erhalten' in guide.inner_text() and '+360 M' in guide.inner_text()
+    assert js('state.achievements.receipt.amount===360')
+    capture('receipt')
+    if touch:
+        advance(480)
+        goal('research', 'followGoal:lab')
+        research()
+        advance(605)
+    else:
+        advance(451)
+    capture('learned')
+    close_windows()
+    assert js('state.skills.includes(1) && !installedFinish(state,1) && !state.runNotes?.sample')
+
+    # The guide can recommend waiting. Inspect that alternative, then buy just the missing 95 M cell.
+    cash = js('state.money')
+    first = goal('series')
+    assert 'Werkzeugkästen' in guide.inner_text() and '95 M' in guide.inner_text()
+    assert js("$('#guide').dataset.score==='95 M'")
+    capture('guide')
+    if first != 'finishPlan:1':
+        panel = {'panel:cash': 'cash', 'reviewOffer:0': 'product'}[first]
+        click(primary)
+        assert page.locator(f'#win-{panel}').is_visible()
+        click(f'#win-{panel} [data-action=close]')
+    click('#win-guide [data-action="finishPlan:1"]')
+    assert js('floorPlan.forProduct===1 && floorPlan.result.cost===95') and js('state.money') == cash
+    click('#planner [data-edit=order]')
+    assert js('state.money') == round(cash - 95, 2) and js('!state.orderQueue.length')
+    if not touch:
+        advance(476)
+    goal('series', 'reviewOffer:1')
+    buyer, qty = js('[state.contracts[1].name,state.contracts[1].qty]')
+    assert qty == (60 if touch else 48)
+    offer = guide.locator('.series-item ~ .row').filter(has_text=buyer)
+    assert offer.locator('b').inner_text() == f'{qty} Stück'
+    if touch:
+        click('#win-guide .desk-fold[data-fold=series-spot] summary')
+        spot = guide.locator('[data-fold=series-spot]')
+        assert '24 Stück' in spot.inner_text() and spot.locator('[data-action="spot:1"]').is_enabled()
+        capture('alternative')
+        assert js('!state.orderQueue.length')
+    click(primary)
+    assert page.locator('#win-product .offer-slip.picked').get_attribute('data-offer') == '1'
+    click('#win-product .primary-action[data-action="accept:1"]')
+    assert js('state.job.product===0 && !state.runNotes?.sample')
+    assert js('state.orderQueue.map(o=>[o.product,o.name,o.qty])') == [[1, buyer, qty]]
+    close_windows()
+    advance(605)
+    goal('series', 'panel:order')
+    click(primary)
+    assert 'Werkzeugkästen' in page.locator('#win-order [data-stage=queued]').inner_text()
+    click('#win-order [data-action=close]')
+
+    # Change the recommendation, close and reopen both windows. The research path costs nothing to view.
+    saved = js('[state.money,state.time,state.orderQueue[0].qty]')
+    career('automatic', 'automatic')
+    goal('automatic', 'upgradePath:9')
+    assert page.locator('#guide').get_attribute('aria-label') == automatic
+    close_windows()
+    goal('automatic', 'upgradePath:9')
+    career(photo='reopened')
+    click(primary)
+    assert 'Rollenbahnen' in page.locator('#win-lab .upgrade-route').inner_text()
+    close_windows()
+
+    # Rely on normal page-hide saving. Hand the slot to a second tab and take it back.
+    slot = js('gameId')
+    page.reload(timeout=60000)
+    page.wait_for_function('hasControl && !games.open && !speed')
+    assert page.locator('#guide').get_attribute('aria-label') == automatic
+    other = context.new_page()
+    other.goto(game, timeout=60000)
+    select = f'#gameList [data-game="{slot}"]'
+    click(select, other)
+    other.wait_for_function('hasControl && !games.open')
+    page.wait_for_function('!hasControl')
+    assert other.locator('#guide').get_attribute('aria-label') == automatic
+    click('#guide', other)
+    assert other.locator(primary).get_attribute('data-action') == 'upgradePath:9'
+    js("window.dispatchEvent(new Event('focus'))")
+    page.wait_for_function('hasControl')
+    other.close()
+
+    # An independent workshop can wait for fifteen minutes without inheriting the pin or the new tooling.
+    if touch:
+        start('Bügel & Brett')
+        close_windows()
+        advance(900)
+        assert js('state.skills.length===1 && !state.research && !state.ambition && state.deliveries>=2')
+        goal('research', 'followGoal:lab')
+        capture('waiting')
+        click(primary)
+        assert page.locator('#win-lab .press-pick[data-action="research:1"]').is_enabled()
+        close_windows()
+        click('#gameMenu')
+        click(select)
+        page.wait_for_function('hasControl && !games.open')
+    assert js('[state.money,state.time,state.orderQueue[0].qty]') == saved
+    goal('automatic', 'upgradePath:9')
+    close_windows()
+
+    # The unmodified simulation produces a shop-floor accident. Pay for immediate help via the star.
+    advance(750, 'incident')
+    cost = js('state.incident.cost')
+    cash = js('state.money')
+    goal('problem', 'panel:safety')
+    career()
+    capture('incident')
+    click(primary)
+    click('#win-safety .primary-action[data-action=releaseFloor]')
+    assert js('!state.incident') and js('state.money') == round(cash - cost, 2)
+    click('#win-safety [data-action=close]')
+    goal('automatic', 'upgradePath:9')
+    assert page.locator('#guide').get_attribute('aria-label') == automatic
+    capture('resumed')
+
+    # A house label is earned on shipment. A sample or a signed order alone cannot clear the goal.
+    if touch:
+        career('auto')
+        goal('series', 'panel:order')
+    else:
+        career('brand')
+        goal('brand', 'imprint:1')
+        click(primary)
+        assert js('state.houseMark.product===1 && !state.achievements.brand')
+    advance(790)
+    assert js("""state.job.product===1 && state.runNotes.sample.product===1 && !state.runNotes.sold &&
+        installedFinish(state).health<100 && state.delivered>0 && state.delivered<state.job.qty""")
+    if not touch:
+        assert js('state.job.imprint.qty>0 && !state.achievements.brand')
+    goal('series' if touch else 'brand', 'panel:order')
+    assert js("$('#guide').dataset.score===state.delivered+' / '+state.job.qty")
+    capture('running')
+    click(primary)
+    assert 'Werkzeugkästen' in page.locator('#win-order [data-stage=active]').inner_text()
+    click('#win-order [data-action=close]')
+
+    # Match the customer and the amount before and after the month rolls over.
+    advance(900, 'invoice')
+    assert js("""state.lastBill.product===1 && state.runNotes.sold.qty===state.lastBill.qty && !state.runNotes.paid &&
+        state.accounts.some(a=>a.product===1 && a.amount===state.lastBill.income && a.name===state.lastBill.name)""")
+    if not touch:
+        assert js("""!state.ambition && state.achievements.brand.product===1 && state.achievements.regular.qty===2 &&
+            state.achievements.regular.customer===state.lastBill.name""")
+    goal('series', 'panel:cash')
+    assert js("$('#guide').dataset.score===mark(state.lastBill.income)")
+    capture('invoice')
+    click(primary)
+    assert js('mark(state.lastBill.income)') in page.locator('#win-cash').inner_text()
+    close_windows()
+
+    # At exactly 900 s month-end may still be one simulation tick away.
+    advance(900)
+    advance(901)
+    assert js("""state.runNotes.paid.product===1 && !state.accounts.some(a=>a.product===1) &&
+        state.ledger.filter(b=>b.month===state.lastBill.due && b.reason===state.lastBill.name &&
+            b.amount===state.lastBill.income).length===1""")
+    if page.locator('#coach[data-topic="event:audit"]').is_visible():
+        capture('audit')
+        click('#coach .dismiss')
+    next_goal = 'regular' if touch else 'lead'
+    goal(next_goal, 'panel:order' if touch else 'volumes:1')
+    capture('paid')
+    click(primary)
+    assert page.locator('#win-order' if touch else '#win-volumes').is_visible()
+    receipt = js('[state.lastBill.qty,state.lastBill.name,state.lastBill.income]')
+    assert receipt[:2] == [qty, buyer]
+    print(width, 'toolboxes, customer, receipt, next goal', receipt, next_goal, flush=True)
+    context.close()
+
+
+with sync_playwright() as pw, pw.chromium.launch() as browser:
+    play(browser, False)
+    play(browser, True)
