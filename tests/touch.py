@@ -115,14 +115,33 @@ def check(engine):
 
             # A finger can move the menu to the bottom edge without panning the map.
             tap('#gameMenu')
-            before = js('[camera.u,camera.v]')
+            before = js('[camera.u,camera.v,camera.zoom]')
+            js("""window.menuTouches=[]
+                  games.addEventListener('touchstart',e=>menuTouches.push(e.defaultPrevented),{passive:true})
+                  window.menuClicks=0
+                  document.querySelector('#leaveGames').addEventListener('click',()=>menuClicks++)""")
             title = page.locator('#menuTitle').bounding_box()
             touch('touchStart', [(title['x'] + 30, title['y'] + 10)])
             touch('touchMove', [(title['x'] + 30, 815)])
             page.wait_for_function('Math.abs(games.getBoundingClientRect().bottom-innerHeight)<1')
             touch('touchEnd', [])
+
+            # Only the drag belongs to the title. The very next tap must produce exactly one close.
             tap('#leaveGames')
-            assert js('[camera.u,camera.v]') == before
+            observed = js('[games.open,menuClicks,menuTouches]')
+            assert observed == [False, 1, [True, False]], observed
+            assert js('[camera.u,camera.v,camera.zoom]') == before
+
+            # Holding the same control explains it without activating it on release.
+            tap('#gameMenu')
+            close = page.locator('#leaveGames').bounding_box()
+            touch('touchStart', [(close['x'] + close['width']/2, close['y'] + close['height']/2)])
+            page.wait_for_function("document.querySelector('#leaveGames[aria-describedby=buttonHelp]')")
+            touch('touchEnd', [])
+            assert js('[games.open,menuClicks]') == [True, 1]
+            tap('#leaveGames')
+            assert js('[games.open,menuClicks]') == [False, 2]
+            assert js('[camera.u,camera.v,camera.zoom]') == before
 
         # Wait for the quote to fold and hit-test the bench against the current canvas layout.
         def tap_bench():
