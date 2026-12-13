@@ -15,8 +15,10 @@ function animateAdmission(s,elapsed) {
   const v=s.briefings?.current
   if(!admissions.has(v)) return
   const progress=admissions.get(v)+elapsed/.8
-  if(progress>=1) admissions.delete(v)
-  else admissions.set(v,progress)
+  if(progress>=1) {
+    admissions.delete(v)
+    if(v===waitingFor) syncBriefingSite(s,v)
+  } else admissions.set(v,progress)
   sceneDirty=true
 }
 
@@ -292,14 +294,19 @@ function leaveBriefingSite(keep=false) {
 }
 
 function syncBriefingSite(s,v) {
-  if(!decisionDesk.open||v.phase==='knock'||decisionDesk.classList.contains('show-floor')) return leaveBriefingSite()
+  if(!decisionDesk.open||decisionDesk.classList.contains('show-floor')) return leaveBriefingSite()
+
+  // Keep the doorway in view through admission. Only then show the workplace being discussed.
   const previous=briefingFocus
-  if(previous?.visit===v&&previous.phase===v.phase&&previous.ordered===v.ordered) return
-  const site=briefingSite(s,v,officeNote(s,v))
+  const arrival=v.phase==='knock'||v.phase==='talk'&&admissions.has(v)
+  const phase=arrival?'knock':v.phase
+  if(previous?.visit===v&&previous.phase===phase&&previous.ordered===v.ordered) return
+  const office=s.fittings[0]
+  const site=arrival?{office:true,point:[office.x+2,office.y+2,officePlan.level]}:briefingSite(s,v,officeNote(s,v))
   if(!site?.point) return leaveBriefingSite()
   if(!previous) resetDialogPosition(decisionDesk)
   decisionDesk.classList.add('show-site')
-  briefingFocus={game:s,visit:v,phase:v.phase,ordered:v.ordered,site,before:previous?.before,
+  briefingFocus={game:s,visit:v,phase,ordered:v.ordered,site,before:previous?.before,
     tracking:previous?previous.tracking:following,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches}
   following=null
   sceneDirty=true
@@ -316,7 +323,7 @@ function frameBriefing(now) {
   const right=side?box.left-map.left:width
   const bottom=side?height:Math.min(height,box.top-map.top)
   const [u,v]=iso(...f.site.point)
-  const size=f.site.door?164:238
+  const size=f.site.office?348:f.site.door?164:238
   const scale=Math.max(.32*baseScale(),Math.min(3.2*baseScale(),(right-left-18)/size,(bottom-20)/size,
     f.ordered?2.12:f.phase==='advice'?1.75:1.39))
   f.before??=cameraPosition()
@@ -337,6 +344,10 @@ function frameBriefing(now) {
 // Keep the real sprites and their depth ordering. Only the proposed cut in the wall is drawn in advance.
 function drawBriefingSite(now) {
   const f=briefingFocus,{point,door,machine,queue}=f.site
+  if(f.site.office) {
+    if(!f.arrived) sceneDirty=true
+    return
+  }
   const [u,v]=iso(...point)
   const {scale}=camera
   const radius=Math.max(60,(door&&!f.ordered?78:133)*scale)

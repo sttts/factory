@@ -34,7 +34,7 @@ def check(engine):
         def visible_site():
             # The canvas is below the toolbar, whereas the modal uses viewport coordinates.
             page.wait_for_function("""()=>{
-                if(!briefingFocus?.arrived||!decisionDesk.classList.contains('show-site')) return false
+                if(!briefingFocus?.arrived||admissions.has(state.briefings.current)||!decisionDesk.classList.contains('show-site')) return false
                 const [u,v]=iso(...briefingFocus.site.point)
                 const map=world.getBoundingClientRect(),box=decisionDesk.getBoundingClientRect()
                 const x=map.left+camera.x+u*camera.scale,y=map.top+camera.y+v*camera.scale
@@ -72,7 +72,8 @@ def check(engine):
         page.wait_for_timeout(150)
         assert js('state.time') == before and js('knocks===1&&decisionDesk.open')
         assert 'Durchgang' not in office.inner_text()
-        assert js('!briefingFocus')
+        visible_site()
+        assert js('briefingFocus.site.office && !briefingFocus.site.queue && !briefingFocus.site.machine')
         js('focusMap(...iso(40,25),.8,false)')
         click('admit')
         visible_site()
