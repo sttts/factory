@@ -76,3 +76,35 @@
   header > #guide, header > .speeds, header > #calendar, header > #account { grid-column:auto }
   header > button:has(>canvas) canvas { width:min(100%,33px) }
 }
+
+/* Keep the star reachable without proposing a second task during a decision. */
+@media (max-width:760px), (max-height:490px) {
+  body:has(#win-patents:last-child .invention.idea,#decisionDesk[open]) #guide { display:flex }
+  body:has(#win-patents:last-child .invention.idea,#decisionDesk[open]) #guide span,
+  body:has(#win-patents:last-child .invention.idea,#decisionDesk[open]) #guide::after { display:none }
+
+  /* Keep alarms actionable. Routine notes return in order when the file is put down. */
+  main:has(#win-patents:last-child .invention.idea) #notifications:not(:has(.alarm,.jam,[data-level=critical])),
+  main:has(#win-patents:last-child .invention.idea) #notifications:not(:has(.alarm,.jam,[data-level=critical])) ~ #nextNotice { display:none }
+}
+
+/* The starting presses and the trolley occupy the middle of a short landscape screen. */
+#coach.tucked { max-width:47vw; font-size:12px }
+#coach.tucked img,#coach.tucked::before,#coach.tucked::after { display:none; height:0 }
+#coach.tucked strong { font-size:13px }
+#coach.tucked button { padding-inline:5px }
+
+/* Keep the first action directly below the heading, including after a map focus or an alarm. */
+@media (min-width:480px) and (max-height:420px) {
+  #win-guide.map-preview .title { font-size:14px; line-height:1.04 }
+  #win-guide .content { display:grid; grid-template-columns:100%; grid-auto-rows:max-content; align-content:start }
+  #win-guide .content>.group:has(>.primary-action) { grid-row:2; margin-block:3px 6px }
+  #win-guide .content>.group:has(>.primary-action) button { padding-inline:5px; font-size:13px }
+}
+
+/* A recalled event also has a headline. Scroll the whole explanation under the fixed close key. */
+@media (max-width:480px), (max-height:490px) {
+  #coach.panel-hint.inline:not([hidden]) { display:flex }
+  #coach.panel-hint.inline .advice { overflow-y:auto; overscroll-behavior:contain }
+  #coach.panel-hint.inline p { padding-right:30px; max-height:none; overflow:visible }
+}

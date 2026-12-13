@@ -65,3 +65,18 @@
 .standards b,.window .standards button { font-size:13px; padding:4px 6px }
 .labLinks .standard-date { display:block }
 .window .standard-date { color:#185952; font-size:11px; line-height:1.04; font-weight:bold }
+
+/* Read the invention and make a decision side by side on a short screen. */
+@media (min-width:520px) and (max-height:490px) {
+  .window.patents { width:min(514px,96vw) }
+  .window.patents .content { padding:5px 8px; font-size:13px }
+  .patents .invention.idea { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; padding:6px 8px }
+  .patents .invention h3 { font-size:18px }
+  .patents .invention .patentHeading>div:first-child { width:45px; height:45px }
+  .patents .invention .patentHeading { gap:6px }
+  .patents .invention .row,.patents .invention .group { margin:2px 0 }
+  .patents .invention .group { flex-wrap:nowrap }
+  .patents .invention .group button { font-size:13px; padding-inline:5px }
+  .patents .invention p { margin:4px 0 }
+  .patents .invention .patent-origin { margin-top:3px }
+}

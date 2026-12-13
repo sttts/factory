@@ -136,8 +136,7 @@ function surfaceHint(s) {
     if(building==='plot') return {key:'build:plot',anchor,title:tr('Bauland'),text:actionHelp('mapLots'),who:1}
     return {key:'build:'+building,anchor,title:tr(buildables[building][0]),text:constructionHelp(building),who:1}
   }
-  if(coach.tip?.replay) return replayEvent(s,coach.tip.key)
-  if(hintBook.replay&&!hintBook.off&&!hintBook.step) return foundingHint(s)
+  if(coach.tip?.replay&&panels.lastElementChild===coach.tip.host) return replayEvent(s,coach.tip.key)
   if(panels.lastElementChild) return windowHint(panels.lastElementChild,s)
   if(hintBook.off||s.lost) return
   if(coach.tip?.key==='controls'&&!speed) return coach.tip
@@ -152,23 +151,25 @@ function surfaceHint(s) {
 function eventHint(s) {
   // The first batch already has a goal and live notices. Leave the floor clear until dispatch.
   if(!s.deliveries&&s.job) return
+
+  // On a phone the notice itself owns the next action. Leave its explanation in Help.
+  if((innerWidth<=760||innerHeight<=490)&&!notificationShelf.hidden) return
   return availableEvents(s,key=>coach.tip?.key===key||!hintBook.seen.includes(key)).next().value
 }
 
 // Recheck the underlying condition so old advice disappears when the problem is solved.
 function replayEvent(s,id) {
   const tip=availableEvents(s,key=>key===id).next().value
-  if(tip) tip.replay=true
-  return tip
+  if(tip) return {...tip,replay:true,host:$('#win-help')}
 }
 
 function eventButtons(s) {
-  const seen=hintBook.seen
-  const buttons=[]
-  for(const tip of availableEvents(s,key=>seen.includes(key))) {
-    buttons.push(button('? '+properName(tip.title),'recall:'+seen.indexOf(tip.key)))
+  // A deferred tip is still available by name. Reading the list never marks it as seen.
+  const buttons=new Map()
+  for(const tip of availableEvents(s,key=>!buttons.has(key))) {
+    buttons.set(tip.key,button(properName('? '+tip.title),'recall:'+encodeURIComponent(tip.key)))
   }
-  return buttons.length?group(...buttons):''
+  return buttons.size?group(...buttons.values()):''
 }
 
 function* availableEvents(s,include) {
@@ -338,6 +339,13 @@ function placeHint() {
   coach.anchor?.classList.remove('hint-target')
   coach.anchor=anchor
   anchor.classList.add('hint-target')
+
+  // A scrolled-out alarm has no usable anchor. Place visible alarms beside the entire list.
+  if(anchor.parentElement===notificationShelf) {
+    const shelf=notificationShelf.getBoundingClientRect()
+    if(box.top<shelf.top||box.bottom>shelf.bottom||!placeByPanel(coach,notificationShelf,box)) hideHint()
+    return
+  }
   const side=anchor.closest('#tools')
   const below=box.top<innerHeight/2
   const x=box.left+box.width/2,y=box.top+box.height/2
@@ -345,7 +353,10 @@ function placeHint() {
 
   // Keep the welcome clear of the construction tools and both rows of phone controls.
   const edge=anchor.closest('header,footer')?.getBoundingClientRect()||box
-  if(tip.tour) coach.style.setProperty('--tour-space',Math.floor(zoom.top-edge.bottom-22)+'px')
+  const tucked=tip.tour&&innerWidth>=520&&innerHeight<=490
+  coach.classList.toggle('tucked',!!tucked)
+  const gap=tucked?4:16
+  if(tip.tour) coach.style.setProperty('--tour-space',Math.floor(zoom.top-edge.bottom-gap-6)+'px')
   const width=coach.offsetWidth,height=coach.offsetHeight
   const end=innerWidth-width-6
   const start=anchor.id==='guide'?Math.min(end,$('#tools').getBoundingClientRect().right+6):
@@ -353,9 +364,9 @@ function placeHint() {
 
   // Point at the right edge of the goal so a tall welcome leaves the starting presses accessible.
   const preferred=side?box.right+17:tip.tour?box.right-32:x-width/2
-  const left=hintClamp(preferred,Math.max(6,start),end)
+  const left=tucked?end:hintClamp(preferred,Math.max(6,start),end)
   const limit=left<zoom.right?zoom.top:innerHeight
-  const top=hintClamp(side?y-height/2:below?edge.bottom+16:edge.top-height-16,6,limit-height-6)
+  const top=hintClamp(side?y-height/2:below?edge.bottom+gap:edge.top-height-gap,6,limit-height-6)
   coach.dataset.edge=side?'left':below?'top':'bottom'
   coach.classList.toggle('corner',!side&&!below&&x<left)
   coach.style.left=left+'px'
@@ -390,7 +401,7 @@ function showHint(s,tip) {
   setLabel(coach.querySelector('[data-hint=next]'),tr('Alles klar'))
   coach.hidden=false
   placeHint()
-  if(!tip.tour&&!hintBook.off&&!hintBook.seen.includes(tip.key)) {
+  if(!coach.hidden&&!tip.tour&&!hintBook.off&&!hintBook.seen.includes(tip.key)) {
     hintBook.seen.push(tip.key)
     storeHints()
   }
@@ -411,8 +422,9 @@ function updateHints(s,manual=false) {
     // Never let the automatic welcome obscure an alarm or the place the player just located.
     if(tip.tour&&!hintBook.replay&&(notificationShelf.urgent||!inDistrictView(6,5,0))) return hideHint()
 
-    // A decision, newspaper or goal already contains its own explanation. Keep ? available.
-    const reading=decisionDesk.open||['paper','guide'].includes(tip.host?.dataset.kind)||floorPlan?.compare
+    // On a short desk even one more paragraph pushes the first action out of the window.
+    const panel=tip.host?.dataset.kind
+    const reading=decisionDesk.open||floorPlan?.compare||['paper','guide','patents','help'].includes(panel)||panel&&innerHeight<=420
     if(reading&&!(current?.key===tip.key&&current.host===tip.host)) return hideHint()
     if(current?.key===tip.key) {
       if(coach.isConnected&&current.host===tip.host&&current.anchor===tip.anchor&&coach.lang===language) return
@@ -478,5 +490,6 @@ function installHints() {
   $('#tools').addEventListener('scroll',placeHint)
   hintLayout.observe(coach)
   hintLayout.observe(notificationShelf)
+  notificationShelf.addEventListener('scroll',placeHint)
   window.addEventListener('resize',placeHint)
 }
