@@ -238,3 +238,60 @@ test('relocating a chimney reroutes the duct and preserves installed equipment u
   `)
   assert.deepEqual([...results],[true,'',true,true,1,4])
 })
+
+test('a shipyard cannot cover the trolley before or during a return trip',()=>{
+  const results=model(`
+    const results=[]
+    for(const moving of [false,true]) {
+      const s=startShift()
+      arrangeWorkshop(s,0)
+      s.money=10000
+      s.skills.push(14)
+      const proposal=finishPlan(s,14)
+      if(proposal.issue) throw Error(proposal.issue)
+      const {x,y}=proposal.added[0]
+
+      // The trolley reaches a proposed site after the quote but before the order.
+      Object.assign(s.cart,moving?{x:x-.5,y,next:[x,y]}:{x,y})
+      const before=serialize(s)
+      const blocked=reviewRemodel(proposal.plan)
+      results.push(blocked.issue,!orderRemodel(s,proposal.plan)&&serialize(s)===before)
+      const alternative=finishPlan(s,14)
+      if(alternative.issue) throw Error(alternative.issue)
+      results.push(orderRemodel(s,alternative.plan),!!mapOf(s).costs[cell(x,y)],route(s,[x,y],cartTarget(s)).length>0)
+      const c=deserialize(serialize(s))
+      for(let i=0;i<60*90;i++) tick(c)
+      results.push(c.cart.distance>0&&!c.remodel)
+    }
+    results
+  `)
+  const check=['Transportweg zum Packtisch blockiert.',true,true,true,true,true]
+  assert.deepEqual([...results],[...check,...check])
+})
+
+test('an older company with a trapped trolley can reopen the route by moving its shipyard',()=>{
+  const results=model(`
+    const old=startShift()
+    arrangeWorkshop(old,0)
+    old.money=10000
+    old.skills.push(14,12,9)
+
+    // Recreate the three occupied footprints of a pre-fix yard with no adjacent exit.
+    for(const [family,x,y] of [['vehicle',3,-2],['wood',6,-1],['shipyard',6,-3]]) {
+      const o=footprint('finish-'+family,x,y,0)
+      installBuilding(old,o,equipmentPoint(o))
+    }
+    Object.assign(old.cart,{x:6,y:-2,stopped:true})
+    const s=deserialize(serialize(old))
+    const trapped=!route(s,[6,-2],cartTarget(s)).length
+
+    // A corrective move clears the route without relocating or replacing the trapped trolley on load.
+    const plan=newRemodel(s),yard=installedFinish(plan.draft,14)
+    const issue=editRemodel(plan,{kind:'move',target:yard,x:9,y:-3,rot:0})||reviewRemodel(plan).issue
+    if(issue) throw Error(issue)
+    const moved=orderRemodel(s,plan)
+    for(let i=0;i<60*90;i++) tick(s)
+    ;[trapped,moved,s.delivered>0,s.cart.distance>0,!s.remodel,s.objects.filter(o=>isFinisher(o.type)).length]
+  `)
+  assert.deepEqual([...results],[true,true,true,true,true,3])
+})
