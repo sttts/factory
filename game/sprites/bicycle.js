@@ -163,15 +163,15 @@ function cyclingLeg(angle,near,era) {
 // Suppress the faint translucent backing around each illustrated figure on
 // its own layer. A mask works even when a local PNG cannot be read back.
 function riderSprite(img,id) {
-  const standing=img===assets.eroller
+  const standing=img===assets.eroller,rear=img===assets['radfahrer-ruecken']
   ctx.shadowColor='#172d38'
   ctx.shadowBlur=1.6
-  cached((standing?'scooter-rider-':'rider-')+id,-36,-49,56,54,()=>{
+  cached((standing?'scooter-rider-':rear?'rider-back-':'rider-')+id,-36,-49,56,rear?70:54,()=>{
     const row=Number(id>=2),size=standing?887:627
     const crop=[id%2*size,row*size,size,size]
     const scale=standing?.053:.078
-    const stem=standing?[624,855]:[385,row?601:589]
-    ctx.scale(scale,scale)
+    const stem=standing?[624,855]:rear?[[475,393],[468,406],[484,393],[462,407]][id]:[385,row?601:589]
+    ctx.scale(rear?.067:scale,scale)
     ctx.translate(-stem[0],-stem[1])
     ctx.imageSmoothingQuality='high'
     for(let i=0;i<3;i++) {
@@ -185,21 +185,24 @@ function cyclingEra(period) {
   return period>=2015?3:period>=1992?2:period>=1975?1:0
 }
 
-function cyclist(distance,period) {
-  if(!assets.radfahrer.naturalWidth) return
+function cyclist(distance,period,dir=1) {
+  const rider=dir>0?assets.radfahrer:assets['radfahrer-ruecken']
+  if(!rider.naturalWidth) return
   const era=cyclingEra(period)
   const spin=distance*unit/cycleRadius,crank=spin*.4
-  const leg=near=>face(0,(near?3.5:-3.5)/unit,0,1,()=>{
-    cyclingLeg(near?crank:crank+Math.PI,near,era)
-  })
+  const leg=near=>{
+    const side=(near?3.5:-3.5)/unit
+    face(dir>0?0:side,dir>0?side:0,0,dir,()=>cyclingLeg(near?crank:crank+Math.PI,near,era))
+  }
   floor(0,0,0,()=>{
+    if(dir<0) ctx.transform(0,-1,1,0,0,0)
     oval(0,1,36,8,'#2c243d52',null)
     for(const axle of cycleAxles) oval(axle,0,7,2.5,'#20192970',null)
   })
 
   // Put the moving spokes behind the fork. The far shoe passes behind the frame.
   leg(false)
-  face(0,0,0,1,()=>{
+  face(0,0,0,dir,()=>{
     for(const axle of cycleAxles) cycleWheel(axle,spin,era)
     cached('cycle-'+era,-40,-52,80,56,()=>bicycleChassis(era),3)
   })
@@ -207,9 +210,9 @@ function cyclist(distance,period) {
 
   // Each rider grips a real stem at the same pivot as the fork. The small
   // weight shift follows the downstroke and stops with the bicycle at a light.
-  at(10/unit,0,46/unit,()=>{
+  at(dir>0?10/unit:0,dir>0?0:-10/unit,46/unit,()=>{
     ctx.rotate(Math.sin(2*crank)*.026)
-    riderSprite(assets.radfahrer,era)
+    riderSprite(rider,era)
   })
 }
 

@@ -82,7 +82,7 @@ function worksOrigin(id) {
   if(!sites[id]) return [x-5.3,y-(addresses[id].north?11.4:9.4)]
   if(id===9) return [-12.6,19.2]
   if(sites[id].product!==undefined) return [x-5.3,y-11.4]
-  return id===3?[6.15,18.35]:[id===1?-21.5:20.55,2.52]
+  return id===3?[6.15,19.24]:[id===1?-21.5:20.55,2.52]
 }
 function plantPoint(id) {
   const [x,y]=worksOrigin(id)
@@ -492,7 +492,7 @@ function forecourt(id) {
   if(id===3) return {a:13.45,b:y+2.7,vx:1,vy:0,exit:16,garden:[8.15,y+2.95]}
   if(id===9) return {a:x+3.98,b:20.55,vx:0,vy:-1,exit:18,garden:[x-5.8,20.56]}
   if(!sites[id]&&!addresses[id].north) return {a:x+3.55,b:y,vx:1,vy:0,exit:x+6.8,garden:[x-3.52,y]}
-  return {a:x-4.18,b:12.58,vx:0,vy:1,exit:15,garden:[x-2.02,13.75]}
+  return {a:x-4.18,b:12.58,vx:0,vy:1,exit:15,garden:[x-2.02,13.04]}
 }
 
 // Southern plants need a service road around the wall to reach their loading bays.

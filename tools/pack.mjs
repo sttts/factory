@@ -9,11 +9,11 @@ const read=file=>readFileSync(new URL(file,root),'utf8')
 // Match the on-screen size of each prop, allowing for zoom and multiple views per vehicle sheet.
 // Keep the full set below seven million decoded pixels on phones (tests/touch.py).
 const widths={
-  werklaster:864,kleinlaster:656,abbiegen:512,spedition:896,strassenverkehr:784,radfahrer:256,eroller:240,
+  werklaster:864,kleinlaster:656,abbiegen:512,spedition:896,strassenverkehr:784,radfahrer:256,'radfahrer-ruecken':256,eroller:240,
   jahrgaenge:640,frontlenker:672,verkehrstechnik:824,
   laster:680,pritsche:568,limousine:388,werkswagen:400,motorrad:304,
   kuestenfrachter:728,rangierlok:512,sportflugzeug:488,schlepper:360,
-  rettungsdienst:472,schuppen:868,busch:208,holzstuhl:184,werkbank:328,linde:448,
+  rettungsdienst:472,schuppen:784,busch:208,holzstuhl:184,werkbank:328,linde:448,
   'chef-stein':168,'chef-kupfer':220,'chef-gold':300
 }
 const art={}

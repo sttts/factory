@@ -694,7 +694,7 @@ function signalHead(signal,rear,led=false) {
   else signalVisors(1,h,color)
 }
 
-const junctionPosts=[[15.69,18.79,false],[19.31,14.68,false],[15.69,14.68,true],[19.31,18.79,true]]
+const junctionPosts=[[15.31,19.28,false],[20.19,14.48,false],[15.31,14.48,true],[20.19,19.28,true]]
 function junctionLights(t,enqueue,led=false) {
   if(!inDistrictView(crossroads.x,crossroads.y,350)) return
   for(const [x,y,vertical] of junctionPosts) {
@@ -718,14 +718,30 @@ function junctionLights(t,enqueue,led=false) {
   }
 }
 
-// The cycle lane continues across the junction. Leave the cross street's markings visible between dashes.
+// Both two-way tracks follow the lane centres. The dashed section leaves the junction visible.
 function cycleLane() {
   const {x0,x1,y0,y1}=camera.tiles
-  const y=streetLanes[2].fixed-.29
-  if(y1<y||y0>y+.58) return
-  if(x0<16) tile(x0,y,.012,16-x0,.58,'#b87656','#f3d9a6',1.3)
-  if(x1>19) tile(19,y,.012,x1-19,.58,'#b87656','#f3d9a6',1.3)
-  for(let i=0;i<6;i++) tile(16.06+i*.5,y,.012,.34,.58,'#c781639f',null)
+  if(x0<20&&x1>19&&y0<19&&y1>18) tile(19,18,0,1,1,'#757783',null)
+  for(const lane of [2,4]) {
+    const {vertical,fixed}=streetLanes[lane]
+    const pitch=streetLanes[lane+1].fixed-fixed
+    const edge=fixed-pitch/2
+    if((vertical?x1:y1)<edge||(vertical?x0:y0)>edge+pitch*2) continue
+    const start=vertical?y0:x0,end=vertical?y1:x1
+    const low=vertical?15:16,high=low+4
+    floor(vertical?edge:0,vertical?0:edge,.012,()=>{
+      if(vertical) ctx.transform(0,1,1,0,0,0)
+      const width=pitch*2*unit
+      for(const [a,b] of [[start,Math.min(end,low)],[Math.max(start,high),end]]) {
+        if(a>=b) continue
+        rect(a*unit,0,(b-a)*unit,width,'#b87656','#f3d9a6',1.3)
+        ctx.setLineDash([.48*unit,.52*unit])
+        line([a*unit,width/2,b*unit,width/2],'#ffe7b5',1.8)
+        ctx.setLineDash([])
+      }
+      if(start<high&&end>low) for(let i=low;i<high;i+=.5) rect((i+.06)*unit,0,.34*unit,width,'#c781639f',null)
+    })
+  }
 }
 
 function traffic(t,period,enqueue,s) {
@@ -739,8 +755,9 @@ function traffic(t,period,enqueue,s) {
     if(!inDistrictView(x,y,112)) continue
     enqueue(depthAt(x,y),()=>at(x,y,0,()=>{
       streetPassenger(car,x,y,t,period)
-      if(car.lane===2) return car.scooter?electricScooter(car):cyclist(car.p,period)
-      if(car.lane===1) ctx.scale(-1,1)
+      const {vertical,dir}=streetLanes[car.lane]
+      ctx.scale(vertical?-dir:dir,1)
+      if(car.lane>=2) return car.scooter?electricScooter(car):cyclist(car.p,period,dir)
       motor(car.model??streetModel(s.month,car.lane*2),car.lane,car.p*unit/14)
     }))
   }

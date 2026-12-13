@@ -47,14 +47,15 @@ test('queued departures, turning trucks and a director visit share space and all
     const queued=s.network.trips.filter(t=>t.queued).length
     beginVisit(s,1,'buy')
     let met=false
-    const passed=[0,0,0]
+    const passed=streetLanes.map(()=>0)
     for(let i=0;i<60*180;i++) {
       tick(s,step/secondsPerDay)
       if(s.visit?.stage==='meeting') met=returnFromVisit(s)
       if(i===540) s=deserialize(serialize(s))
       checkRoad(s)
       for(const car of s.network.traffic.cars) {
-        if(car.p>=20&&car.p-20<car.speed*step) passed[car.lane]++
+        const exit=streetLanes[car.lane].dir===1?21:-13
+        if(car.p>=exit&&car.p-exit<car.speed*step) passed[car.lane]++
       }
     }
     ;[queued>0,met,!s.visit,s.network.mileage,s.network.trips.length,passed.every(n=>n>1)]
@@ -151,6 +152,41 @@ test('both roads mix body styles by decade without changing an industrial model 
     ;[unchanged,JSON.stringify(deserialize(serialize(s)).network.traffic)===JSON.stringify(traffic)]
   `)
   assert.deepEqual([...results],[true,true])
+})
+
+test('bikes approach on both axes from both sides, queue on red and clear their crossing on green',()=>{
+  const directions=model(`
+    const directions=[]
+    for(const lane of [2,3,4,5]) {
+      const {vertical,dir}=streetLanes[lane]
+      const at=dir*(vertical?crossroads.y:crossroads.x)-(vertical?crossroads.d:crossroads.w)-.9
+      const front=streetCar(lane,at-2,0,0),rear=streetCar(lane,at-5,0,0)
+      const road={cars:[rear,front],seconds:vertical?0:8}
+      const before=streetBody(front,false)
+      for(let i=0;i<60*4;i++) moveStreetCars(road,[],step,false,0)
+      if(front.speed||rear.speed||Math.abs(front.p-at)>.001||Math.abs(front.p-rear.p-2.22)>.001)
+        throw Error('Crossed a red light or overlapped on lane '+lane)
+      const stopped=streetBody(front,false)
+      directions.push([Math.sign(stopped.x-before.x),Math.sign(stopped.y-before.y)].join(','))
+      road.seconds=vertical?8:0
+      for(let i=0;i<60*7;i++) moveStreetCars(road,[],step,false,0)
+      if(!front.speed||!rear.speed||roadOverlap(streetBody(rear,false),crossroads)) throw Error('Stuck on lane '+lane)
+    }
+    ;directions
+  `)
+  assert.deepEqual([...directions],['1,0','-1,0','0,1','0,-1'])
+})
+
+test('old traffic gains the other three cycle lanes exactly once without replacing a saved journey',()=>{
+  const result=model(checkRoad+`
+    const s=startShift(),road=s.network.traffic=initialTraffic(0,false,roadUsers(s))
+    road.cars=road.cars.filter(c=>c.lane<3)
+    const original=JSON.stringify(road.cars),loaded=deserialize(serialize(s)),queue=loaded.network.traffic
+    checkRoad(loaded)
+    ;[new Set(queue.cars.map(c=>c.lane)).size,JSON.stringify(queue.cars.filter(c=>c.lane<3))===original,
+      JSON.stringify(deserialize(serialize(loaded)).network.traffic)===JSON.stringify(queue),s.seed===loaded.seed]
+  `)
+  assert.deepEqual([...result],[6,true,true,true])
 })
 
 test('scooters share the bike lane from June 2019, stop in mixed queues and keep their rider on reload',()=>{

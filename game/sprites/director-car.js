@@ -466,10 +466,17 @@ function parkedCar(car,t,sky,vx,vy,era) {
   }
 }
 
+// Along the inside of the east fence, sort the long body by the rear bumper
+// until the back wheels have cleared the last fence panel at the exit.
+function directorDepth(x,y) {
+  const bay=staffParking
+  return x+y-(x===bay.x+bay.w/2&&y>=bay.y&&y<10?1.25:0)
+}
+
 // A chain of small targets along the body leaves the pavement beside it clickable.
 function parkedDirector(s,car,sky,enqueue,a,b,vx,vy,target,detail) {
   const model=directorCars.indexOf(car)
-  enqueue(a+b,()=>{
+  enqueue(directorDepth(a,b),()=>{
     const era=directorEra(s)
     at(a,b,0,()=>parkedCar(car,motionTime(s),sky,vx,vy,era))
     const info='Dienstwagen · '+directorBadge(car,era).name
@@ -488,7 +495,7 @@ function parkDirectorCar(s,capital,sky,enqueue) {
   tile(x+.1,y+.1,0,w-.2,d-.2,'#765d4b14','#fffad4',4)
   tile(x+.1,y+.1,0,w-.2,d-.2,null,'#d8a32b',1.8)
   const info='Dienstwagen · '+directorBadge(car,directorEra(s,s.visit)).name
-  const signX=homeMotorCourt(s,capital)?x+.11:x+w-.28
+  const signX=homeMotorCourt(s,capital)?x+.11:x+w-.54
   enqueue(signX+y+.18,()=>{
     at(signX,y+.18,0,parkingSign)
     hitBox('office',signX,y+.18,.9,53,32,info,'Zur Direktion')
