@@ -37,11 +37,13 @@ def play(browser, branch, layout):
     assert product in preview and material in preview, preview
     if branch:
         assert first in preview and second in preview and 'Pressen' not in preview, preview
+    # Pause on submission so slower browsers start the walkthrough on the very same simulation tick.
+    js("registryForm.addEventListener('submit',()=>setSpeed(0),{once:true})")
     found_company(page, company=product + ' & Co.')
     js("setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
     assert js('[state.product, state.job.qty, state.purchase.product]') == [branch, quantity, branch]
     assert js('state.presses.map(p=>p.name)') == [first, second]
-    assert js('deliveryPoint(state)') == [[7, 6], [6, 5], [6, 6]][layout]
+    assert js('deliveryPoint(state)') == [[7, 6], [9, 3], [6, 6]][layout]
     assert not errors, errors[:2]
 
     # Take the guide's extra door, then stop automatic repeat orders so we can inspect the first invoice.
@@ -59,7 +61,8 @@ def play(browser, branch, layout):
         const s=state
         for(let i=0;i<60*MONTH*secondsPerDay&&!(s.presses[0].buffer&&s.presses[1].buffer);i++)
             tick(s,step/secondsPerDay)
-        focusMap(...iso(3,4.7,.83),1.85,false)
+        const [a,b]=s.presses
+        focusMap(...iso((a.x+b.x)/2+1,(a.y+b.y)/2+1,.83),1.85,false)
         updateUI(true)
         render(s)
     }""")

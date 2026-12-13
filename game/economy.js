@@ -253,7 +253,7 @@ function orderMaterials(s,qty,product=s.product) {
   const cost=blankCost(s,product,n)
   if (cost>s.money) return false
   const dock=activeDock(s,'Eingang')
-  book(s,-cost,products[product].material+' × '+n,'expense',receivingBay(dock?.x))
+  book(s,-cost,products[product].material+' × '+n,'expense',receivingBay(dock?.x,s))
   scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor})
   return true
 }

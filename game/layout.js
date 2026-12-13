@@ -2,8 +2,15 @@
 
 // A quote is disposable. Only the final order touches the ledger, the floor and the staff roster.
 const projectPairs={fan:'stack',stack:'fan',press:'bench',bench:'press'}
+
+// The rear wall is part of the deed. Older factories may already have built on the lots behind it.
+const foundingParcels=[0,1,2],eastParcels=[...foundingParcels,8]
+function deedParcels(s) {return s.eastGate?eastParcels:foundingParcels}
+function foundingPlot(s,i) {return s.extendedHall&&deedParcels(s).includes(i)}
+function hallBack(s) {return s.extendedHall?plots[0][1]:0}
+function originalHall(s,x,y) {return x>=0&&x<13&&y>=hallBack(s)&&y<10}
 function hallTile(s,x,y) {
-  return x>=0&&x<13&&y>=0&&y<10||s.objects.some(o=>o.type==='hall'&&o.x===x&&o.y===y)
+  return originalHall(s,x,y)||s.objects.some(o=>o.type==='hall'&&o.x===x&&o.y===y)
 }
 function projectPart(s,type,[x,y,rot]) {
   const installed=s.objects.find(o=>o.type===type&&!o.lineId&&onMap(o,x,y))

@@ -114,7 +114,7 @@ function yardSounds(s,previous,frame) {
     if(previous?.left>1.6&&parked) impact('air',[inbound.x,inbound.y],.17,.79)
   }
   if(previous&&previous.receipt!==s.lastReceipt) {
-    const [x,y]=receivingBay(s.unloadAt)
+    const [x,y]=receivingBay(s.unloadAt,s)
     unloadSound(s.receipt?.product??previous.product,[x,y-1,.55])
   }
   const outbound=shippingPosition(s)

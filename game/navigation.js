@@ -14,12 +14,13 @@ function mapOf(s) {
   function block(x,y,w,d) {
     for(let i=0;i<w;i++) for(let j=0;j<d;j++) costs[cell(x+i,y+j)]=0
   }
-  block(0,0,1,10)
+  const back=hallBack(s)
+  block(0,back,1,10-back)
   block(15,-1,1,10)
   block(15,13,1,2)
   block(6,14,9,1)
   block(-2,14,3,1)
-  block(0,0,13,1)
+  block(0,back,13,1)
   block(5,0,1,9)
   for(const k of s.openings||[]) costs[k]=10
   for(const y of [...s.doors,...(s.gaps||[])]) costs[cell(5,y)]=10
@@ -44,7 +45,9 @@ function mapOf(s) {
   if(motorCourt) block(13,0,2,3)
   if(s.incident?.kind==='Wasserschaden') block(4,7,1,2)
   block(2,10,2,4)
-  block(-2,6,2,4)
+  if(s.eastGate) {
+    for(const y of eastStorageRows) block(12,y,1,1)
+  } else block(-2,6,2,4)
   block(-5,6,1,4)
   for(const k of [...originalTrunks,...(s.trunks||[])]) if(!s.felled?.includes(k)) costs[k]=0
   for(const o of s.objects) {
@@ -56,7 +59,7 @@ function mapOf(s) {
   }
   const spots=[]
   for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
-    if (costs[cell(x,y)] && (x!==5||y>=10)) spots.push([x,y])
+    if (costs[cell(x,y)] && (x!==5||y<0||y>=10)) spots.push([x,y])
   }
   m={revision:s.revision,monument,costs,flows:new Map(),busy:new Uint16Array(64*64),spots}
   maps.set(s,m)
@@ -95,8 +98,14 @@ function nearGoal(m,pos) {
 }
 
 const stations=[[3,4],[3,7],[4,5],[8,6],[10,6],[3,5],[9,6],[5,11],[-3,8]]
+function stationPoint(s,i) {
+  if(i===8&&s.eastGate) return [12,-2]
+  if(i===3||i===4) return s.fittings[i-2].access||stations[i]
+  if(i===6) return s.fittings[2].drop||stations[i]
+  return s.presses[i]?.access||stations[i]
+}
 function stationPoints(s) {
-  return stations.map((p,i)=>s.presses[i]?.access||(i===3||i===4?s.fittings[i-2].access:i===6?s.fittings[2].drop:null)||p)
+  return stations.map((_,i)=>stationPoint(s,i))
 }
 function evacuation(s) {
   return s.incident?.kind==='Feuer'||s.strike>0
@@ -222,7 +231,7 @@ function advanceDepartures(s,m,dt) {
 
 function initAgent(s,w,m) {
   const exit=w.post===2?[Math.round(s.cart.x),Math.round(s.cart.y)]:w.post===7?[6,11]:null
-  const [x,y]=w.entryAt?shiftGate(m,w):exit||s.presses[w.post]?.access||stations[w.post]||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
+  const [x,y]=w.entryAt?shiftGate(m,w):exit||stationPoint(s,w.post)||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
   w.agent={x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
   setTask(s,w,m)
 }

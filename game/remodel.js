@@ -88,7 +88,7 @@ function editRemodel(plan,edit) {
   const d={...old,revision:old.revision+1,objects:[...old.objects],presses:[...old.presses],fittings:[...old.fittings]}
   const {target,kind}=edit
   const gap=(x,y)=>{
-    if(outerWall(x,y)) d.openings=[...(d.openings||[]),cell(x,y)]
+    if(outerWall(d,x,y)) d.openings=[...(d.openings||[]),cell(x,y)]
     else d.gaps=[...(d.gaps||[]),y]
   }
   const add=o=>d.objects.push({...o,age:d.month,health:100})
@@ -110,10 +110,10 @@ function editRemodel(plan,edit) {
       d.objects=d.objects.map(o=>o.lineId===target.lineId?{...o,lineId:undefined}:o)
     }
   } else if(kind==='outer') {
-    if(!outerWall(edit.x,edit.y)||wallGap(d,edit.x,edit.y)) return 'Feld belegt'
+    if(!outerWall(d,edit.x,edit.y)||wallGap(d,edit.x,edit.y)) return 'Feld belegt'
     d.openings=[...(d.openings||[]),cell(edit.x,edit.y)]
   } else if(kind==='gap') {
-    if(edit.y<1||edit.y>8||d.doors.has(edit.y)||d.gaps?.includes(edit.y)) return 'Nur in der Trennwand'
+    if(!partitionRow(d,edit.y)||d.doors.has(edit.y)||d.gaps?.includes(edit.y)) return 'Nur in der Trennwand'
     d.gaps=[...(d.gaps||[]),edit.y]
   } else if(kind==='door') {
     if(!doors.includes(edit.y)||d.doors.has(edit.y)||d.gaps?.includes(edit.y)) return 'Nur in der Trennwand'
@@ -228,7 +228,9 @@ function reviewRemodel(plan) {
   }
   const m=mapOf(d),field=flow(m,cell(...home))
   const clear=pos=>m.costs[cell(...pos)]&&field[cell(...pos)]<65535
-  const reserved=new Set([home,[3,5],[1,9],[9,9],officeExit(d)].map(p=>cell(...p)))
+  const aisles=[home,[3,5],stockPoint(d),[9,9],officeExit(d)]
+  if(d.eastGate) aisles.push(stationPoint(d,8))
+  const reserved=new Set(aisles.map(p=>cell(...p)))
   const access=[]
   for(const [i,p] of d.presses.entries()) {
     const preferred=p.access||stations[i]
@@ -254,7 +256,7 @@ function reviewRemodel(plan) {
     if(!a||i!==3&&!drop) return fail('Zugang fehlt',o)
     furnitureAccess[i]={access:a,drop}
   }
-  for(const [x,y] of [home,[3,5],[1,9],[9,9],officeExit(d)]) {
+  for(const [x,y] of aisles) {
     if(!clear([x,y])) return fail('Transportweg zum Packtisch blockiert.',{x,y})
   }
   for(const l of d.lines) {
@@ -378,8 +380,8 @@ function validRemodel(s) {
   for(const list of [s.trunks,s.felled]) {
     if(list!==undefined&&(!Array.isArray(list)||list.length>trees.length||list.some(k=>!Number.isInteger(k)||k<0||k>=4096))) return false
   }
-  if(s.openings!==undefined&&(!Array.isArray(s.openings)||s.openings.some(k=>!Number.isInteger(k)||!outerWall(Math.floor(k/64)-14,k%64-14)))) return false
-  if(s.gaps!==undefined&&(!Array.isArray(s.gaps)||s.gaps.some(y=>!Number.isInteger(y)||y<1||y>8||s.doors.includes(y)))) return false
+  if(s.openings!==undefined&&(!Array.isArray(s.openings)||s.openings.some(k=>!Number.isInteger(k)||!outerWall(s,Math.floor(k/64)-14,k%64-14)))) return false
+  if(s.gaps!==undefined&&(!Array.isArray(s.gaps)||s.gaps.some(y=>!partitionRow(s,y)||s.doors.includes(y)))) return false
   if(s.presses.some(p=>p.access&&!point(p.access))) return false
   if(s.cart.pickup&&!(s.cart.pickup===1&&cartStops(s).length===2)) return false
   if([...s.objects,...s.presses,...s.fittings].some(o=>o.buildFrom&&!point(o.buildFrom))) return false
@@ -415,17 +417,30 @@ function assignWorkplaces(s,q) {
 // Fixture numbers refer to the permanent positions in originalFurniture, not their coordinates.
 const foundingLayouts=[
   {name:'Reihenbau'},
-  {name:'Eckbüro',machine:[2,6],fixtures:[[0,9,0],[1,6,4],[2,9,5],[3,6,1]]},
-  {name:'Winkelbau',fixtures:[[0,9,3],[1,6,4,1],[2,6,7],[4,9,8]]}
+  {name:'Osttor',eastGate:true,machines:[[8,1,8,3],[10,1,10,3]],
+    fixtures:[[0,1,-2],[1,8,4],[2,9,5],[3,6,7]]},
+  {name:'Winkelbau',corner:true,machines:[[1,3,3,4],[2,6,4,6]],
+    fixtures:[[0,9,-4],[1,6,4,1],[2,6,7],[3,10,5],[4,2,8]]}
 ]
 function arrangeWorkshop(s,index) {
-  const layout=foundingLayouts[index]
-  if(!layout?.fixtures) return
+  // Include all land under the building and driveway in the deed.
+  const layout=foundingLayouts[index]||foundingLayouts[0]
+  s.extendedHall=true
+  if(layout.eastGate) s.eastGate=true
+  s.parcels=[...deedParcels(s)]
+  s.plots=s.parcels.length
+  s.revision++
+  if(!layout.fixtures) return
+  if(s.eastGate) {
+    s.felled=[cell(13,-1)]
+
+    // Feed the first tool directly from the east stockroom, then work towards the aisle.
+    for(const [i,o] of s.objects.entries()) Object.assign(o,{x:10-2*i,y:-3})
+  }
   const plan=newRemodel(s)
   const d=plan.draft
-  if(layout.machine) {
-    const [x,y]=layout.machine
-    Object.assign(d.presses[1],{x,y,access:[x+2,y]})
+  for(const [i,[x,y,a,b]] of layout.machines.entries()) {
+    Object.assign(d.presses[i],{x,y,access:[a,b]})
   }
   for(const [i,x,y,rot=0] of layout.fixtures) {
     d.fittings[i]=shiftPart(d.fittings[i],x,y,rot)
@@ -460,11 +475,12 @@ function officeExit(s) {
 function closeToTable(s,o) {
   return mainTables(s).some(b=>o.x>=b.x-2&&o.x<b.x+b.w+2&&o.y>=b.y-1&&o.y<=b.y+b.d+1)
 }
-function outerWall(x,y) {return x===0&&y>=0&&y<10||y===0&&x>=0&&x<13}
+function outerWall(s,x,y) {return originalHall(s,x,y)&&(x===0||y===hallBack(s))}
 function wallGap(s,x,y) {return s.openings?.includes(cell(x,y))}
+function partitionRow(s,y) {return Number.isInteger(y)&&y>=(s.extendedHall?0:1)&&y<9}
 function fixedWall(s,x,y) {
-  if(outerWall(x,y)) return !wallGap(s,x,y)
-  return x===5&&y>0&&y<9&&!s.doors.has(y)&&!s.gaps?.includes(y)
+  if(outerWall(s,x,y)) return !wallGap(s,x,y)
+  return x===5&&partitionRow(s,y)&&!s.doors.has(y)&&!s.gaps?.includes(y)
 }
 function fittingsIssue(s,o) {
   if(o.type==='shed'||o.type==='boiler') {
@@ -476,7 +492,7 @@ function fittingsIssue(s,o) {
   }
   for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
     if(!hallTile(s,x,y)) return 'Kein Platz im Werk.'
-    if(fixedWall(s,x,y)&&!(o.type==='office'&&y===0)) return 'Feld belegt'
+    if(fixedWall(s,x,y)&&!(o.type==='office'&&y===hallBack(s))) return 'Feld belegt'
     if(s.objects.some(b=>b.type!=='hall'&&(!b.raised||o.type==='office')&&onMap(b,x,y))) return 'Feld belegt'
     if(s.presses.some(p=>x>=p.x&&x<p.x+2&&y>=p.y&&y<p.y+2)) return 'Feld belegt'
     if(s.fittings.some(b=>b!==o&&onMap(b,x,y))) return 'Feld belegt'
