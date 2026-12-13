@@ -1159,6 +1159,13 @@ function drawIndustrialLots(s,enqueue,sky) {
       ctx.setLineDash([17,9])
       tile(x,y,.01,10,10,title?'#42d39b33':'#ffe38b40',title?'#256d65':'#fff6d5',4)
       ctx.restore()
+
+      // Sort boundary posts and fence panels individually against trees and passing animals.
+      for(const u of [x,x+10]) for(const v of [y,y+10]) enqueue(u+v,()=>{
+        block(u,v,0,.12,.12,.75,wood)
+        block(u,v,.58,.12,.12,.18,red)
+      })
+      for(const u of [0,1,2,7,8,9]) enqueue(x+y+u+10,()=>fence(x+u,y+9.5,1,0))
       enqueue(depth,()=>drawLotSign(s,lot,x,y,yard))
     }
     if(toolView?.hover===lot.id) neonPlot(x,y,10,10)
@@ -1178,11 +1185,6 @@ function drawLotSign(s,lot,x,y,yard) {
       }
       person(7,4.7+Math.sin(t)*1.13,3.8,t,Math.cos(t)>0?1:-1,'walk',t*6,0,0,0,false,'boxes')
     }
-    for(const u of [0,10]) for(const v of [0,10]) {
-      block(u,v,0,.12,.12,.75,wood)
-      block(u,v,.58,.12,.12,.18,red)
-    }
-    for(const u of [0,1,2,7,8,9]) fence(u,9.5,1,0)
     for(const [u,v,w] of [[1,6,78],[7.6,6.6,65],[8.6,6.7,89],[.67,9.1,54],[9.2,10.5,53]]) sprite('busch',u,v,w,.93)
     at(5,5.9,0,()=>{
       oval(5,7,82,17,'#53452d55',null)

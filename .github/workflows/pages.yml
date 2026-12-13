@@ -64,6 +64,7 @@ jobs:
           python tests/management.py
           python tests/group.py
           python tests/graphics.py
+          python tests/nature.py
           python tests/goods.py
           python tests/build-art.py
           python tests/machine-art.py --packed

@@ -49,7 +49,7 @@ function districtTree(x,y,w,season) {
 }
 
 // Ground shadows stay underneath the traffic. Each crown is drawn at the depth of its trunk.
-function surroundings(s) {
+function surroundings(s,enqueue) {
   for(const [x,y,w] of trees) {
     if(!inDistrictView(x,y,w*.4)||!plotClear(s,x,y)) continue
     at(x,y,0,()=>{
@@ -57,10 +57,14 @@ function surroundings(s) {
       oval(1,2,w*.15,w*.055,'#42362e52',null)
     })
   }
-  for(let i=0;i<7;i++) {
-    if (!plotClear(s,3+i,-3)) continue
-    block(3+i,-3,0,.12,.12,.7,wood)
-    for(const z of [.2,.52]) block(3+i,-3,z,1,.04,.055,wood)
+
+  // The field fence hides passing wildlife, but the factory wall still covers its lower rails.
+  for(let x=3;x<10;x++) {
+    if(!plotClear(s,x,-3)) continue
+    enqueue(depthAt(x+.5,-3),()=>{
+      block(x,-3,0,.12,.12,.7,wood)
+      for(const z of [.2,.52]) block(x,-3,z,1,.04,.055,wood)
+    })
   }
 
   for(const [x,y,size] of [[-5.3,6.6,94],[-5.58,8,66],[-4.8,9.43,108],[14,1,71],[14,2,88],[13,-1,88],[3,-4,111]]) {
@@ -368,10 +372,11 @@ function drawFactory(s) {
     cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
   }
   seasonalGround(sky)
+  drawCountryside(s,enqueue,sky)
   drawRegion(s,enqueue,sky)
   drawRail(s,enqueue,sky.season)
   drawHarbor(s,enqueue,sky.season)
-  surroundings(s)
+  surroundings(s,enqueue)
   drawEstate(s,enqueue,sky)
   drawTown(s,enqueue,sky)
   traffic(motionTime(s),year(s),enqueue,s)
@@ -402,7 +407,7 @@ function drawFactory(s) {
 
 // Only sprites behind the factory's back walls belong to the rear layer.
 function depthAt(x,y) {
-  const behind=(x<0||y<0)&&x>=-6&&y>=-2&&x<16&&y<15
+  const behind=(x<0||y<0)&&x>=-6&&y>=-11&&x<16&&y<15
   return behind?x+y-34:x+y
 }
 

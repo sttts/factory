@@ -9,7 +9,12 @@ function treeLocations() {
   const random=randomStream(172)
   for(let i=0;i<55;i++) {
     const x=random()*36-17,y=random()*35-17
-    if ((x<-6.8||y<-5||x>20||y>19) && (x<15||x>20) && (y<14||y>19)) trees.push([x,y,130+random()*84])
+
+    // Keep the saplings between the estate hedge and the pond low enough to see the ice.
+    if ((x<-6.8||y<-5||x>20||y>19) && (x<15||x>20) && (y<14||y>19)) {
+      const bank=x>=-9&&x< -6&&y> -9&&y< -8
+      trees.push([x,y,(130+random()*84)*(bank?.38:1)])
+    }
   }
   return trees
 }
