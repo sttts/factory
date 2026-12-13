@@ -1,0 +1,157 @@
+'use strict'
+
+// A first belongs to the event that caused it. Older books can prove a milestone without
+// preserving its first date. Never invent a date or replay the celebration in that case.
+const careerTitles={
+  regular:'Erster Stammkunde',profit:'Erster Gewinnmonat',brand:'Erste Eigenmarke',
+  automatic:'Automatische Verpackung',lead:'Marktführer',stake:'Erste Minderheitsbeteiligung',
+  control:'Erste Mehrheit',director:'Erste Werksleitung',magnate:'Industriemagnat'
+}
+function careerDone(s,key) {
+  return !!s.achievements?.[key]||!!s.earlierFirsts?.includes(key)
+}
+function careerFirst(s,key,facts) {
+  if(careerDone(s,key)) return
+  const event=noteAchievement(s,key,{customer:'',...facts})
+  if(!event||['regular','stake','control'].includes(key)) return
+  const subject=key==='profit'?unitMark(event.amount):key==='magnate'?event.qty+' / '+magnateGoal:
+    event.works||products[event.product].name
+  announce(s,careerTitles[key]+' · '+subject,'success','career','career')
+}
+
+// The monthly report is denominated in booked receipts and expenses. A draw, share issue
+// or change in stock value can move the balance without improving the operating result.
+function careerProfit(s,entry,m) {
+  if(Math.round(entry.profit*100)>0) careerFirst(s,'profit',{month:entry.month,
+    amount:entry.profit,income:m.income,expenses:m.expenses,qty:entry.units})
+}
+
+// Record the actual printer's mark when a unit leaves the bench, not when a design
+// becomes available. Already wrapped goods keep their label through a company rename.
+function setHouseMark(s,product) {
+  if(s.lost||!s.skills.includes(product)||!products[product]) return
+  s.houseMark={product,month:s.month,companyName:s.identity?.companyName||'FACTORY AG'}
+}
+function packingMachine(s) {
+  if(hasTech(s,16)) return 'Robotik'
+  if(deviceActive(s,'conveyor')) return 'Förderband'
+}
+const automaticLot=12
+function careerPack(s,lot,worker) {
+  if(s.design||s.trial||s.lost) return
+  if(!lot.internal&&s.houseMark?.product===lot.product) {
+    lot.imprint??={...s.houseMark,modelKey:lot.modelKey||modelFor(s,lot.product),qty:0,
+      name:worker?.name,serial:worker?.serial}
+    lot.imprint.qty++
+  }
+
+  // The installed conveyor and robotics affect the main packing rate only.
+  if(lot!==s.job||careerDone(s,'automatic')) return
+  const machine=packingMachine(s)
+  if(!machine) {
+    delete lot.autoPacks
+    return
+  }
+  lot.autoPacks=(lot.autoPacks||0)+1
+  if(lot.autoPacks===automaticLot) careerFirst(s,'automatic',{machine,qty:lot.autoPacks,
+    name:worker?.name,serial:worker?.serial,modelKey:lot.modelKey})
+}
+function careerSale(s,lot,amount) {
+  if(!lot.imprint) return
+  const {companyName,modelKey,product,qty,month,name,serial}=lot.imprint
+  careerFirst(s,'brand',{companyName,modelKey,product,qty,labelled:month,name,serial,
+    customer:lot.customer||lot.name,line:lot.line||0,amount,shipment:lot.qty})
+}
+
+// Local rivals keep their identities even after a takeover. Outside sales are a single
+// estimate. Compare against the whole estimate, never a speculative division into firms.
+function marketRace(s,product,report=marketShare(s,product)) {
+  const sources=new Map()
+  for(const entry of s.volumes||[]) {
+    for(const [id,n] of Object.entries(entry.sources?.[product]||{})) sources.set(id,(sources.get(id)||0)+n)
+  }
+  let rival='Auswärtige Anbieter',units=report.outside,unknown=report.local
+  for(const [id,qty] of sources) {
+    unknown-=qty
+    const p=plantAt(s,+id)
+    if(qty>units) {
+      rival=p?siteFor(p).name:'Andere Werke am Ort'
+      units=qty
+    }
+  }
+  if(unknown>units) {rival='Andere Werke am Ort';units=unknown}
+  const gap=report.own-units
+  return {product,rival,units,gap,lead:gap>0,from:s.volumes?.at(-1)?.month??s.month,
+    through:s.volumes?.[0]?.month??s.month,qty:report.own,total:report.total,percent:report.percent}
+}
+function checkLead(s,product,site=0) {
+  if(careerDone(s,'lead')) return
+  const race=marketRace(s,product)
+  if(race.lead) careerFirst(s,'lead',{...race,site})
+}
+function checkRollingLead(s) {
+  if(careerDone(s,'lead')) return
+  for(const m of s.volumes) for(const row of [m.main,m.branches]) {
+    for(const id of Object.keys(row)) {
+      checkLead(s,+id)
+      if(careerDone(s,'lead')) return
+    }
+  }
+}
+
+// The same owner can buy a minority, cross 51%, take over directly or acquire subsidiaries.
+function careerSite(p) {
+  const site=siteFor(p)
+  return {site:p.id,works:site.name,product:site.product??site.material,raw:site.product===undefined,
+    name:site.owner,shares:holding(p)}
+}
+function careerDeal(s,p,before,amount) {
+  if(before>=51) return
+  const facts={...careerSite(p),before,amount,cash:s.money}
+  careerFirst(s,p.owned?'control':'stake',facts)
+  if(p.owned) checkMagnate(s)
+}
+function checkMagnate(s) {
+  const qty=controlledPlants(s)
+  if(qty>=magnateGoal) careerFirst(s,'magnate',{qty})
+}
+
+// An appointment is reversible. Keep the first action only if an actual transaction
+// took place under that director. A salary charge alone is not a useful result.
+function directorResult(s,p,action,qty,amount) {
+  if(!p.director||!p.owned||p.firstDecision||!qty||s.trial||s.design||s.lost) return
+  p.firstDecision={month:s.month,action,qty,amount}
+}
+
+function restoreCareer(s,fail) {
+  const month=m=>Number.isSafeInteger(m)&&m>=0&&m<=s.month
+  const natural=n=>Number.isSafeInteger(n)&&n>=0
+  const markValid=m=>month(m?.month)&&validName('companyName',m.companyName)&&s.skills.includes(m.product)
+  if(s.houseMark!==undefined&&!markValid(s.houseMark)) fail()
+  for(const lot of [s.job,...s.lines,...(s.freight||[])]) {
+    const m=lot?.imprint
+    if(m!==undefined&&(!markValid(m)||m.product!==lot.product||!natural(m.qty)||!m.qty||m.qty>lot.qty||
+       m.modelKey!==undefined&&modelCards.get(m.modelKey)?.product!==m.product)) fail()
+  }
+  if(s.job?.autoPacks!==undefined&&(!natural(s.job.autoPacks)||s.job.autoPacks>automaticLot)) fail()
+  for(const p of allPlants(s)) {
+    const item=p.firstDecision
+    if(item!==undefined&&(!month(item?.month)||!natural(item.qty)||!Number.isFinite(item.amount)||
+      !['express','sell','kit','produce'].includes(item.action))) fail()
+  }
+
+  // Keep the older certificates distinct from dated souvenirs. Read only evidence
+  // still present in the save, never infer a minority from a controlling purchase.
+  const prior=new Set(Array.isArray(s.earlierFirsts)?s.earlierFirsts:[])
+  if(Object.values(s.network.clients).some(c=>c.orders>=2||c.contract)) prior.add('regular')
+  if(s.history?.some(m=>Math.round(m.profit*100)>0)) prior.add('profit')
+  if(s.milestones?.includes('Magnat')||controlledPlants(s)>=magnateGoal) prior.add('magnate')
+  if(s.network.plants.some(p=>p.owned)) prior.add('control')
+  if(allPlants(s).some(p=>p.director)) prior.add('director')
+  if(allPlants(s).some(p=>!p.owned&&holding(p))) prior.add('stake')
+  if(!s.achievements?.lead&&s.volumes?.some(m=>[m.main,m.branches].some(book=>
+    Object.keys(book).some(id=>marketRace(s,+id).lead)))) prior.add('lead')
+  const known=Object.keys(careerTitles).filter(key=>prior.has(key)&&!s.achievements?.[key])
+  if(known.length) s.earlierFirsts=known
+  else delete s.earlierFirsts
+}

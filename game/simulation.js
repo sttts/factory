@@ -259,6 +259,7 @@ function ship(s, dt) {
       s.waiting--
       const worker=packingInventor(s)
       firstPack(s,worker)
+      careerPack(s,s.job,worker)
       s.packed++
       recordPatentWork(s,'bench',worker,s.product)
       recordThroughput(s)

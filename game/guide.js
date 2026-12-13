@@ -142,8 +142,9 @@ function guidePanel(s,win) {
     return card('overlays',goal,problem.tip,actions,s.job?row(products[s.product].name,s.delivered+' / '+s.job.qty):'')
   }
   if(goal==='Industriemagnat') {
+    const race=marketChallenge(s)
     return card('hall',companyLabel(s.identity),'Dein Imperium steht. Wie viel vom Markt gehört dir?',
-      [button('Marktanteile','volumes:'+s.product),button('Anwesen zeigen','focusEstate')])
+      [button('Marktanteile','volumes:'+race.product),button('Anwesen zeigen','focusEstate')],raceRows(race))
   }
   if(goal==='Aufträge') {
     return card('cargo',goal,'Die Halle wartet. Such dir einen Auftrag aus oder verkaufe 24 Stück zum Tagespreis.',[orders],openingPayment(s))
@@ -158,7 +159,7 @@ function guidePanel(s,win) {
   }
 
   // Offer a comparison, never a one-click takeover. Profitability is visible before a purchase.
-  const offer=guidePlant(s)
+  const offer=controlledPlants(s)?linkedPlant(s):guidePlant(s)
   if(!offer) return card('region',goal,'Besuche deine Werke und halte Ausschau nach neuen Nachbarn.',[map,orders])
   const {p,price}=offer
   const visit=button('Werk ansehen','followGoal:site-'+p.id)
@@ -166,10 +167,11 @@ function guidePanel(s,win) {
   const tight=price>s.money||reserve<0
   const compare=button('Angebote vergleichen','followGoal:compare')
   const tip=tight?'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.':
-    'Hier kostet die Mehrheit am wenigsten. Prüfe die Rendite und behalte Geld für die Löhne.'
+    controlledPlants(s)?'Ab 51 % entscheidest du über Produktion, Personal und Lieferungen.':
+      'Hier kostet die Mehrheit am wenigsten. Prüfe die Rendite und behalte Geld für die Löhne.'
   return card('region',goal,tip,tight?[compare,visit]:[visit,map],
     row(siteFor(p).name,holding(p)+' % → 51 %')+row('Anteilskauf',unitMark(price))+row('Verfügbar',unitMark(s.money))+
-    takeoverReserve(reserve))
+    takeoverReserve(reserve)+plantContribution(s,p))
 }
 
 // Favour the founding trade. An alternative starter product can be cheaper or available sooner.

@@ -2,7 +2,7 @@
 
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const confirmations=new Set([
-  'dinner','advisor','hilde:promise','aid:pay',
+  'imprint','managePlant:on','shares','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch','civic:shelter'
@@ -27,10 +27,11 @@ const viewCommands=new Set([
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
 const choiceFilters=new Set(['bankPage','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
-const viewFilters=new Set(['wealthPick','overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab'])
+const viewFilters=new Set(['ambition','wealthPick','overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab'])
 function dialogIntent(btn,kind) {
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
+  if(cmd==='shares'&&+arg<0) return 'danger'
   if(confirmations.has(cmd)||confirmations.has(action)) return 'accept'
   if(refusals.has(cmd)||refusals.has(action)) return 'decline'
   if(riskyActions.has(cmd)||riskyActions.has(action)) return 'danger'
@@ -66,6 +67,7 @@ function dialogIntent(btn,kind) {
 
 // A recommendation belongs to the current task. The same product appears in several different windows.
 const dialogSteps={
+  career:'.ambition > button:enabled, .ambition > .group > button:first-child',
   guide:'.guide-head ~ p + .group > button:first-child',
   product:'.offer-slip.picked :is([data-intent=accept],[data-action^="reviewTerms:"])',
   prepare:'.preparation .group [data-action^="supplyFor:"]',

@@ -2,7 +2,7 @@
 
 const titles = {
   reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Boykottdrohung',
-  constraints:'Engpässe',
+  constraints:'Engpässe',career:'Ziele & Erinnerungen',
   kiosk:'Kiosk an der Hauptstraße',winter:'Jahresendlotterie',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
@@ -587,6 +587,7 @@ function panelText(id,s,win) {
       row('Steuer bei vollen Angaben',mark(Math.max(0,s.revenue-s.expenses)*.18))+
       row('Laut Erklärung',mark(Math.max(0,s.revenue*s.declaration/100-s.expenses)*.18))+
       s.taxes.slice(-5).reverse().map(t=>row(t.year,mark(t.declared)+' · offen '+mark(t.hidden))).join('')
+    case 'career': return careerPanel(s,win)
     case 'guide': return guidePanel(s,win)
     case 'mayor': return mayorPanel(s)
     case 'boycott': return boycottDecision(s)
@@ -645,7 +646,7 @@ function panelText(id,s,win) {
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
       const era=directorEra(s),badge=directorBadge(car,era)
       const collection=sportsCollection(s,directorCars.indexOf(car))
-      return identityPanel(s)+wealthPanel(s,win)+group(link('Vorzimmer','reception'),link('Chronik','archive'),button('Versetzen','relocate',!!s.remodel||!!s.visit))+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
+      return identityPanel(s)+wealthPanel(s,win)+group(careerLink(),link('Vorzimmer','reception'),link('Chronik','archive'),button('Versetzen','relocate',!!s.remodel||!!s.visit))+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),directorBadge(upgrade,era).name):'')+
         (collection.length?row('Sportwagen',collection.map(c=>c.name).join('<br>')):'')+
         group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'),link('Rathaus','mayor'))+magnateProgress(s)+'<hr>'+
@@ -801,7 +802,7 @@ function arrangeDesk() {
 function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
-    reception:'account',canteen:'crew',boycott:'order',
+    career:'paper',reception:'account',canteen:'crew',boycott:'order',
     clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',

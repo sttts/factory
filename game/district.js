@@ -399,7 +399,7 @@ function stakePanel(s,p) {
   const trades=choices.map(points=>{
     const price=stakeValue(p,points)
     return button((points+held===target?'→ '+target:'+'+points)+' %'+
-      '<small>'+unitMark(price)+'</small>','shares:'+points,s.money<price||p.offer)
+      '<small>'+unitMark(price)+'</small><small>'+unitMark(s.money-price)+' · Kasse</small>','shares:'+points,s.money<price||p.offer)
   })
   const sale=held&&!p.owned?button('Verkaufen · '+unitMark(stakeValue(p,held)),'shares:'+(-held),!!p.offer):''
   const note=p.owned?'Mehrheit bleibt gebunden. Die übrigen Eigentümer erhalten ihren Gewinnanteil.':
@@ -481,12 +481,6 @@ function worksChain(s,p,site,stations) {
   }).join('')+row('Endmontage',products[site.product].name+' · '+Math.floor((p.shop?.assembly||0)*100)+' %')
 }
 
-// The previous owner can stay on. Newly founded branches have a local candidate of their own.
-function directorName(site) {
-  return site.owner||['Eva Schicht','Paul Bolz','Hanna Werk','Fritz Hebel','Ida Kern','Leo Stahl',
-    'Rita Niete','Jan Winkel','Rosa Dorn','Gerd Draht','Anni Kurbel','Ben Bach','Clara Kern'][site.id-100]
-}
-
 function directorPanel(s,p,site) {
   const name=directorName(site)
   const salary=mark(directorSalary(p))+' / Monat'
@@ -502,11 +496,11 @@ function directorPanel(s,p,site) {
     '<br><strong>'+status+'</strong></div></div>'+
     row('Lagerziel',stock+' / '+target)+
     (express?row('Nachschub fürs Stammwerk',express+' Stück'):'')+
-    row(button('Selbst leiten','managePlant:off'),salary)+'</section>'
+    directorReceipt(p)+row(button('Selbst leiten','managePlant:off'),salary)+'</section>'
 }
 
 function plantIntro(s,p,site) {
-  const director=p.owned?directorPanel(s,p,site)+managementLink(p.id):''
+  const director=p.owned?directorPanel(s,p,site)+plantContribution(s,p)+group(managementLink(p.id),careerHome()):''
   if(!sites[p.id]&&!p.founder) return '<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
     director+row('Betriebsrendite p. a.',returnLabel(s,p))
   const greeting=p.owned?director:

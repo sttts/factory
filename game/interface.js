@@ -317,7 +317,7 @@ function act(win,action) {
     openPanel('volumes')
     return
   }
-  if(guideAction(s,command,arg,win)||inspectionAction(s,command,arg,win)) return updateUI(true)
+  if(careerAction(s,command,arg,win)||guideAction(s,command,arg,win)||inspectionAction(s,command,arg,win)) return updateUI(true)
   if(townAction(s,command,arg,win)||patentAction(s,command,arg,win)||networkAction(s,command,arg,win)) return updateUI(true)
   switch(command) {
     case 'wealthPick': case 'wealthShow': case 'wealthReturn': wealthAction(s,win,command,arg); break

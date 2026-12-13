@@ -244,11 +244,16 @@ function operateLines(s,dt) {
         if(l.remaining===1) accountLotTime(s)
         l.remaining--
         l.done++
+        careerPack(s,l,packer)
         recordPatentWork(s,'bench',packer,l.product,l.id)
         if (!l.remaining) {
           s.freight??=[]
           s.freight.push({...modelFields(l),line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
             since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,charges:l.charges,estimate:l.estimate})
+          if(l.imprint) {
+            s.freight.at(-1).imprint=l.imprint
+            delete l.imprint
+          }
           delete l.modelKey
           delete l.requestKey
           announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)

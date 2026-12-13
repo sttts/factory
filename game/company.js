@@ -738,6 +738,7 @@ function activeDock(s,mode) {
 // Milestones make the front page once, then normal production continues.
 function anniversary(s) {
   const value=wealth(s)
+  checkMagnate(s)
   const firsts=[
     [controlledPlants(s)>=magnateGoal,'Magnat','Blechstadt hat einen Industriemagnaten'],
     [s.month===900,'Jubiläum','75 Jahre Blechstadt · Der erste Deckel sitzt noch'],
