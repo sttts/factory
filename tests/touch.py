@@ -1,4 +1,4 @@
-"""Exercise the packed game at phone and tablet sizes, including actual two-finger input in Chromium."""
+"""Exercise map zoom on desktop and touch controls on phones and tablets in the packed game."""
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -7,6 +7,63 @@ from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
+
+
+def check_zoom(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1280, 'height': 800}, locale='de-DE')
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto((root / 'dist/Factory.html').as_uri())
+        found_company(page)
+        js = page.evaluate
+        js("setHints('off');setSpeed(0);panels.replaceChildren()")
+        page.wait_for_function('!sceneDirty')
+        page.mouse.move(440, 318)
+
+        # A wheel event has no pointer ID. Keep the off-centre factory point under the cursor.
+        anchor = js("screenToMap(440,318-world.getBoundingClientRect().top)")
+
+        def check_anchor():
+            assert js("""([u,v])=>Math.hypot(camera.x+u*camera.scale-440,
+                      camera.y+v*camera.scale+world.getBoundingClientRect().top-318)<1.5""", anchor)
+            assert js("!drag && !pinch && !fingers.size && visualViewport.scale===1")
+            assert not errors, errors[:2]
+
+        page.mouse.wheel(0, -100)
+        page.wait_for_function('camera.zoom>1.1 && !sceneDirty', timeout=5000)
+        check_anchor()
+        page.mouse.wheel(0, 100)
+        page.wait_for_function('Math.abs(camera.zoom-1)<.01 && !sceneDirty', timeout=5000)
+        check_anchor()
+
+        # A mouse reporting lines must also produce a visible change, and reverse it.
+        assert js("""()=>{
+            const wheel=deltaY=>world.dispatchEvent(new WheelEvent('wheel',
+                {clientX:440,clientY:318,deltaMode:1,deltaY,cancelable:true}))
+            const old=camera.zoom
+            return !wheel(-3)&&camera.zoom>old*1.05&&!wheel(3)&&Math.abs(camera.zoom-old)<.001
+        }""")
+        check_anchor()
+
+        # Chromium translates trackpad pinch into many small Ctrl-wheel events.
+        if engine.name == 'chromium':
+            page.context.new_cdp_session(page).send('Input.synthesizePinchGesture', {
+                'x': 440, 'y': 318, 'scaleFactor': 1.5, 'gestureSourceType': 'mouse'
+            })
+            page.wait_for_function('Math.abs(camera.zoom-1.5)<.05 && !sceneDirty', timeout=5000)
+            check_anchor()
+
+        # Safari reports cumulative scale, so two updates must not multiply together.
+        before = js('camera.zoom')
+        handled = js("""()=>{
+            const send=(type,scale)=>!world.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),
+                {scale,clientX:440,clientY:318}))
+            return send('gesturestart',1)&&send('gesturechange',1.2)&&send('gesturechange',1.4)&&send('gestureend',1.4)
+        }""")
+        assert handled and abs(js('camera.zoom') - before * 1.4) < .001
+        check_anchor()
+        print(engine.name, 'map zoom OK')
 
 
 def check(engine):
@@ -237,6 +294,9 @@ def check(engine):
 
 
 with sync_playwright() as pw:
+    check_zoom(pw.chromium)
     check(pw.chromium)
     if '--all' in sys.argv:
+        check_zoom(pw.webkit)
         check(pw.webkit)
+        check_zoom(pw.firefox)

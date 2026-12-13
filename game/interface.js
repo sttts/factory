@@ -617,7 +617,7 @@ function trackPointer(e) {
   if(pointer.touch&&e.type!=='pointerup') fingers.set(e.pointerId,[pointer.x,pointer.y])
 
   // Once the grip moves, clear the planning tip before hit-testing a drop, even within a single frame.
-  if(drag?.id===e.pointerId&&!drag.moved&&Math.hypot(pointer.x-drag.x,pointer.y-drag.y)>(pointer.touch?10:5)) {
+  if(drag&&drag.id===e.pointerId&&!drag.moved&&Math.hypot(pointer.x-drag.x,pointer.y-drag.y)>(pointer.touch?10:5)) {
     drag.moved=true
     if(drag.handle) hideHint()
   }
@@ -635,6 +635,7 @@ function releasePointer(e) {
 }
 world.onpointerdown=moveHandle.onpointerdown=e=>{
   following=null
+  if(!fingers.size) pinch=null
   world.setPointerCapture(e.pointerId)
   trackPointer(e)
 
@@ -642,8 +643,7 @@ world.onpointerdown=moveHandle.onpointerdown=e=>{
   if(fingers.size>1) {
     drag=null
     const {x,y,distance}=fingerSpan()
-    const [u,v]=screenToMap(x,y)
-    pinch={u,v,distance,zoom:camera.zoom}
+    pinch={anchor:screenToMap(x,y),distance,zoom:camera.zoom}
     return
   }
   const start=e.button===0&&strokes.includes(building)?tileUnderPointer():null
@@ -657,15 +657,11 @@ world.onpointermove=moveHandle.onpointermove=e=>{
   if(pinch) {
     if(fingers.size!==2) return
     const {x,y,distance}=fingerSpan()
-    camera.zoom=Math.max(.32,Math.min(3.2,pinch.zoom*distance/pinch.distance))
-    const scale=baseScale()*camera.zoom
-    camera.u=pinch.u-(x-camera.width/2)/scale
-    camera.v=pinch.v-(y-camera.height/2)/scale
-  } else {
-    if(!drag?.moved||drag.id!==e.pointerId||drag.start||drag.handle) return
-    camera.u=drag.u-(pointer.x-drag.x)/camera.scale
-    camera.v=drag.v-(pointer.y-drag.y)/camera.scale
+    return zoomAt(pinch.zoom*distance/pinch.distance,x,y,pinch.anchor)
   }
+  if(!drag?.moved||drag.id!==e.pointerId||drag.start||drag.handle) return
+  camera.u=drag.u-(pointer.x-drag.x)/camera.scale
+  camera.v=drag.v-(pointer.y-drag.y)/camera.scale
   clampCamera()
   projectCamera()
 }
@@ -712,20 +708,47 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   else if (id.startsWith('obj:')) {selected=state.objects[+id.slice(4)];openPanel('object')}
   else openPanel(id)
 }
-function zoom(factor,x=camera.width/2,y=camera.height/2) {
+
+// Keep the same map point under the cursor or the moving midpoint of two fingers.
+function zoomAt(value,x,y,[u,v]) {
   sceneDirty=true
-  const old=camera.zoom
-  camera.zoom=Math.max(.32,Math.min(3.2,old*factor))
-  camera.u+=(x-camera.width/2)/camera.scale*(1-old/camera.zoom)
-  camera.v+=(y-camera.height/2)/camera.scale*(1-old/camera.zoom)
+  camera.zoom=Math.max(.32,Math.min(3.2,value))
+  const scale=baseScale()*camera.zoom
+  camera.u=u-(x-camera.width/2)/scale
+  camera.v=v-(y-camera.height/2)/scale
   clampCamera()
   projectCamera()
 }
+function zoom(factor,x=camera.width/2,y=camera.height/2) {
+  zoomAt(camera.zoom*factor,x,y,screenToMap(x,y))
+}
 world.onwheel=moveHandle.onwheel=e=>{
-  following=null
   e.preventDefault()
+  if(pinch) return
+  following=null
   trackPointer(e)
-  zoom(Math.exp(-e.deltaY*.0015),pointer.x,pointer.y)
+
+  // Trackpad pinches arrive as Ctrl-wheel with a logarithmic scale in hundredths.
+  const pixels=e.deltaMode===1?32:e.deltaMode===2?camera.height:1
+  const sensitivity=e.ctrlKey&&pixels===1 ? .01 : .0015
+  zoom(Math.exp(-e.deltaY*pixels*sensitivity),pointer.x,pointer.y)
+}
+
+// Safari on Mac sends cumulative gesture scales. On a touchscreen the pointers own the pinch.
+function trackpadGesture(e) {
+  e.preventDefault()
+  if(fingers.size) return
+  if(e.type==='gesturestart') {
+    following=null
+    const r=world.getBoundingClientRect()
+    const x=e.clientX>=r.left?e.clientX-r.left:pointer.x
+    const y=e.clientY>=r.top?e.clientY-r.top:pointer.y
+    pinch={x,y,anchor:screenToMap(x,y),zoom:camera.zoom}
+  } else if(e.type==='gestureend') pinch=null
+  else if(pinch&&e.scale>0) zoomAt(pinch.zoom*e.scale,pinch.x,pinch.y,pinch.anchor)
+}
+for(const type of ['gesturestart','gesturechange','gestureend']) {
+  for(const el of [world,moveHandle]) el.addEventListener(type,trackpadGesture,{passive:false})
 }
 $('#orderPlan').onclick=confirmProject
 $('#revisePlan').onclick=()=>{
