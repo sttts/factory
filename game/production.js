@@ -273,6 +273,15 @@ function hasWork(s,w,machine) {
   }
 }
 
+// Old equipment starts with settled dust. Cleaning is independent of mechanical condition.
+function machineGrime(o) {
+  return o.grime??Math.max(0,1-o.health/100)
+}
+function cleanWorkplace(o,active,wiping) {
+  const change=wiping?-.08:active?.004:0
+  o.grime=Math.max(0,Math.min(1,machineGrime(o)+change))
+}
+
 // Preserve the assigned post and cargo. A new task takes priority over every idle pose.
 function updateDowntime(s,m) {
   const tools=new Map()
@@ -286,7 +295,12 @@ function updateDowntime(s,m) {
   for(const w of m.roster) {
     const machine=s.presses[w.post]||tools.get(w.serial)
     const line=machine?.lineId&&s.lines.find(l=>l.id===machine.lineId)
-    if(hasWork(s,w,line||machine)) {
+    const busy=hasWork(s,w,line||machine)
+    if(machine&&!machine.removed) {
+      const active=(line?.state||machine.state||machine.status)==='Läuft'
+      cleanWorkplace(machine,active,w.pastime==='wipe'&&!busy)
+    }
+    if(busy) {
       delete w.idleSince
       delete w.pastime
       continue

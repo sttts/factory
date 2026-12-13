@@ -330,6 +330,8 @@ function tradePress(s,p) {
     book(s,-160,'Ersatz · '+p.name,'capital',equipmentPoint(p))
     s.assetValue+=160
     p.health=100
+    p.grime=0
+    p.age=s.month
     p.removed=false
     startAssembly(s,p,buildSeconds(p))
     p.state='Umbau'

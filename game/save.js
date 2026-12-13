@@ -158,10 +158,18 @@ function validateState(s,fail) {
      new Set(s.jobAds).size!==s.jobAds.length)) fail()
   for(const w of [...s.workers,...s.applicants]) {
     if(!Number.isInteger(w.serial)||!crew[w.look]||!Number.isInteger(w.look)||typeof w.name!=='string'||!Number.isFinite(w.wage)) fail()
-    if(w.agent&&![w.agent.x,w.agent.y,w.agent.frac,w.agent.dx,w.agent.dy].every(Number.isFinite)) fail()
+    if(w.entryAt!==undefined&&!Number.isFinite(w.entryAt)) fail()
+    if(w.leaving&&![w.leaving.start,w.leaving.targetX,w.leaving.targetY,w.leaving.distance,w.leaving.face].every(Number.isFinite)) fail()
+    for(const a of [w.agent,w.leaving]) {
+      if(a&&![a.x,a.y,a.frac,a.dx,a.dy].every(Number.isFinite)) fail()
+    }
     if(w.request&&(!Object.hasOwn(concerns,w.request.key)||!Number.isInteger(w.request.month))) fail()
     if(w.goodwill!==undefined&&!Number.isFinite(w.goodwill)) fail()
     if(w.pastime&&(!Object.hasOwn(idleTasks,w.pastime)||!Number.isFinite(w.idleSince))) fail()
+  }
+  for(const o of [...s.presses,...s.objects]) {
+    if(o.grime!==undefined&&(!Number.isFinite(o.grime)||o.grime<0||o.grime>1)) fail()
+    if(o.repairedAt!==undefined&&(!Number.isFinite(o.repairedAt)||o.repairedAt>s.time)) fail()
   }
   for(const o of s.objects) {
     if(!Object.hasOwn(buildables,o.type)||!Number.isInteger(o.x)||!Number.isInteger(o.y)||!owned(s,o.x,o.y)) fail()

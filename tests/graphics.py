@@ -97,6 +97,45 @@ def check(engine):
                 }
             } finally {setup(previous)}
         }""")
+
+        # Reuse the same view and season for both periods, with a worn machine beside a newer model.
+        js("""()=>{
+            const s=state=startShift(state.identity)
+            for(let i=0;i<60;i++) tick(s)
+            Object.assign(s.presses[0],{health:11,grime:.84,auto:false})
+            Object.assign(s.presses[1],{health:96,grime:0})
+            Object.assign(camera,{zoom:1.55,u:-50,v:120})
+            render(s)
+            updateUI(true)
+        }""")
+        capture("early")
+        js("""()=>{
+            const s=state
+            const first=world.toDataURL()
+            s.month=12*65
+            s.presses[1].age=s.month
+            render(s)
+            updateUI(true)
+            if(first===world.toDataURL()) throw Error('Factory stuck in 1950')
+        }""")
+        capture("late")
+
+        # A real pause provides the time window for a drink or a bite. No snack while working.
+        js("""()=>{
+            const s=deserialize(serialize(state)),w=employee(s,5)
+            Object.assign(w.agent,{x:5,y:5,targetX:5,targetY:5,dx:0,dy:0,activity:'talk'})
+            const poses=new Set()
+            for(const duration of [5,6]) {
+                s.time=1.5
+                s.meeting={until:s.time+duration}
+                for(let i=0;i<duration*10;i++) {
+                    poses.add(breakPose(s,w,'talk'))
+                    s.time+=.1
+                }
+                delete s.meeting
+            }
+            if(!poses.has('coffee')||!poses.has('lunch')||breakPose(s,w,'talk')!=='talk') throw Error('Bad break')
+        }""")
         assert not errors, errors[:2]
         print(engine.name, "graphics OK")
 

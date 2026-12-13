@@ -273,7 +273,7 @@ function forklift(s) {
       limb([-2,1,-14,-2,-18,4],crew[driver.look][2],7)
       oval(-20,5,5,2.7,'#65412e',ink,1.5)
     })
-    person(driver.look,x-.15,y,motionTime(s),-1,'drive',0,0,.315,0,year(s)>=1985,null,false,reversing)
+    person(driver.look,x-.15,y,motionTime(s),-1,'drive',0,0,.315,0,shopEra(s),null,false,reversing)
   }
   block(x+.18,y-.39,.64,.12,.8,.54,darkSteel)
   cabPosts(.37)

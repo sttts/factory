@@ -81,6 +81,74 @@ function pressBody() {
   }
 }
 
+// Flaking enamel reveals a chalky undercoat. Rust and bolted patches stay until the repair.
+function wornEnamel(w,health) {
+  if(!(health<65)) return
+  const wear=1-health/65
+  rect(0,0,w,14,'rgba(151,133,102,'+wear*.46+')',null,0,3)
+  const random=randomStream(136+w)
+  for(let i=0;i<wear*13;i++) {
+    const x=random()*(w-8)+4,y=1+11*random()
+    const r=1+random()*3
+    oval(x,y,r+1.5,r*.84,'#fff5b990',null)
+    oval(x,y,r,r*.75,health<40?'#ad522c':'#716b5d',null)
+    if(i%3===0) line([x+1,y,x-1,y+random()*6],'#914321',1)
+  }
+  if(health<23&&w>50) local(w*.38,1,()=>{
+    ctx.rotate(-.08)
+    rect(-2,-3,19,17,'#915333',ink,1.3,1)
+    rect(-1,-3,17,14,'#968f7c',ink,1.4,1)
+    for(const x of [1.5,13]) for(const y of [0,8]) dot(x,y,1.3,'#ffecbe',ink,.8)
+    line([5,1,9,6,6,9,10,12],'#4b453d',1.8)
+  })
+}
+
+// Dust settles on the work surface. A wiping hand removes it gradually, even on a broken press.
+function workshopDust(o,woodworking=false) {
+  const amount=machineGrime(o)
+  if(amount<.03) return
+  const random=randomStream(65)
+  const color=woodworking?'#b27331':'#54382d'
+  ctx.globalAlpha*=Math.min(.84,amount*1.5)
+  for(let i=0;i<amount*27;i++) {
+    const a=5+random()*55,b=4+random()*19
+    oval(a,b,1.4+random()*4,1.4+random()*2,color+'6e',null)
+    line([a-1,b-1,a+random()*5,b],woodworking?'#ffe89a':'#473f35',1.05)
+  }
+}
+function wrenchStroke(t) {
+  ctx.rotate(-.38+.75*Math.sin(t*5))
+  limb([0,5,0,-13],'#eee9cc',4)
+  limb([-5,-19,-5,-14,0,-11,5,-14,5,-19],steel[1],3)
+  if(Math.sin(t*5)>.84) {
+    line([7,-18,14,-22],'#ffca28',2)
+    line([6,-21,8,-27],'#fffcc1',2)
+  }
+}
+
+function machinePatina(o,t) {
+  const woodwork=['saw','plane','pulp'].includes(o.type)
+  at(o.x,o.y,0,()=>{
+    if(o.rot) ctx.scale(-1,1)
+    floor(.34,.36,.83,()=>workshopDust(o,woodwork))
+    face(.33,.96,.53,1,()=>wornEnamel(61,o.health))
+    if(o.health<40) at(1.34,.93,.01,()=>{
+      if(woodwork) {
+        for(let i=0;i<9;i++) oval(Math.sin(i*7)*17,Math.cos(i*13)*7,4,1.5,'#f8cb69','#9d5923',1)
+      } else if(['circuit','sensor','optics','board','wire'].includes(o.type)) {
+        limb([0,-19,-7,-13,0,-7,11,-11,16,-6],'#b53321',2.4)
+        line([16,-6,19,-9],'#ffd47d',2.6)
+      } else {
+        const color=o.type==='coat'?'#058990':'#543c31'
+        oval(0,0,13,5,color,ink,1)
+        oval(-9,2,7,3,color,null)
+        oval(5,1,4,1,steel[0],null)
+      }
+    })
+    if(o.repairedAt!=null&&motionSeconds(o.repairedAt)+2.4>t) at(1.48,.94,.46,()=>wrenchStroke(t))
+  })
+}
+
 function drawPress(p,t,vent=true,period=1950,product=0) {
   const blank=(x,y,z,r)=>blankPair(product,x,y,z,r)
   const running=p.state==='Läuft'
@@ -97,6 +165,24 @@ function drawPress(p,t,vent=true,period=1950,product=0) {
     }
     flywheel(...iso(1.13,.09,2.04),angle)
     cached('press',-112,-144,228,260,pressBody)
+    // Original cast iron keeps its brass plate. Newly installed drives have a guarded control pod.
+    if(shopEra({month:p.age??0})>=2) {
+      face(.18,1.78,2.52,1,()=>{
+        rect(8,7,48,25,'#cddbdd',ink,2,5)
+        rect(12,10,32,18,'#113951',ink,1,2)
+        for(let i=0;i<5;i++) {
+          const h=running?3+Math.abs(Math.sin(angle+i))*9:3
+          rect(15+i*5,25-h,3,h,'#7bf8af',null)
+        }
+        dot(50,17,3.5,'#f48524',ink,1.1)
+        line([47,25,53,25],'#497d8a',2)
+      })
+      face(1.7,1.72,1.6,-1,()=>{
+        rect(0,0,52,34,'#7eddf543',ink,2,2)
+        line([12,12,22,4,14,18,26,6],'#ecfffe',2)
+        for(const x of [2,48]) rect(x,-3,3,39,'#ffc540',ink,.9)
+      })
+    }
     if(period>=1970) face(.42,1.82,.61,1,()=>{
       rect(0,0,45,17,'#405667',ink,1.5,2)
       if(period>=1990) {
@@ -133,9 +219,18 @@ function drawPress(p,t,vent=true,period=1950,product=0) {
       dot(43,10,5,p.service ? '#54d6ee' : running ? '#9cfc5d' : '#f05426')
       dot(42,8,1.6,'white',null)
     })
+    floor(.38,1.18,.77,()=>workshopDust(p))
+    face(.18,1.77,2.52,1,()=>{
+      local(9,8,()=>wornEnamel(46,p.health))
+      local(1,96,()=>wornEnamel(68,p.health))
+    })
+    if(p.service>0) at(.65,1.85,1.43,()=>wrenchStroke(t))
     if (p.health < 42) {
       at(1.92,1.64,.16,() => {
-        oval(0,0,11,4,'#4c4540',ink,1)
+        const size=21-p.health*.2
+        oval(0,0,size,size*.44,'#4c4540',ink,1)
+        oval(8,3,size*.7,6,'#4c4540',null)
+        oval(12,5,5,1.7,'#855a40',null)
         oval(-4,-1,4,1,'#a2abc1',null)
         if (running) dot(0,-15+(t*11)%14,1.6,ink,null)
       })

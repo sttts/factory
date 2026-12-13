@@ -154,8 +154,9 @@ function paintPaving(s,o,connected) {
   }
   if(type==='road') tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
   if(type==='hall') {
-    if(!connected(x-1,y)) wall(x,y,1,-1,1.52,false)
-    if(!connected(x,y-1)) wall(x,y,1,1,1.52,false)
+    const era=shopEra({month:o.age??0})
+    if(!connected(x-1,y)) wall(x,y,1,-1,1.52,false,era)
+    if(!connected(x,y-1)) wall(x,y,1,1,1.52,false,era)
   }
 }
 
@@ -180,8 +181,7 @@ function equipment(s,i,o) {
         return
       }
       case 'press':
-        drawPress(l?{...l,x,y,buffer:l.parts,health:o.health}:
-          {x,y,state:'Unbesetzt',phase:0,buffer:0,health:o.health},motionTime(s),false,year(s),l?.product)
+        drawPress({...o,...(l?{...l,buffer:l.parts}:{state:'Unbesetzt',phase:0,buffer:0})},motionTime(s),false,year(s),l?.product)
         if(l) tooling({...l,x,y},l.product,motionTime(s))
         break
       case 'bench':
@@ -228,7 +228,9 @@ function equipment(s,i,o) {
       case 'pane': case 'gate': drawOpening(o);break
       case 'wall': wall(x,y,1,o.rot?-1:1,1.88,false);break
       case 'fence': fence(x,y,o.rot?-1:1);break
-      default: departmentSprite(s,o)
+      default:
+        departmentSprite(s,o)
+        if(departments[type]) machinePatina(o,motionTime(s))
     }
     if(i<0) return
     const machine=type==='press'||departments[type]
