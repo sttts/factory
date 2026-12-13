@@ -21,10 +21,13 @@ function flywheel(x,y,angle) {
   })
 }
 
-function pressBody() {
+function pressFoot() {
   block(.12,.12,0,1.72,1.76,.14,darkSteel)
   block(.19,.18,.14,1.54,1.64,.52,green)
   block(.17,.14,.66,1.58,1.72,.1,steel)
+}
+
+function pressHousing() {
   block(.28,.26,.76,.53,1.48,1.32,green)
   block(.27,.29,2.04,1.36,1.42,.28,green)
   block(.53,.44,2.32,.68,1.05,.14,darkSteel)
@@ -46,9 +49,6 @@ function pressBody() {
     rect(17,14,34,14,'#335956',ink,1.5,4)
     for(let i=0;i<6;i++) line([22+i*5,18,22+i*5,25],'#a2c492',2)
     for(const y of [41,58,77]) dot(11,y,2.7,'#acd492')
-    rect(1,94,71,22,'#559562',ink,2,2)
-    rect(9,99,51,11,'#327462',ink,1,2)
-    for(const x of [6,64]) dot(x,105,1.8,'#f4cc63')
   })
   face(1.63,1.71,2.35,-1,() => {
     rect(0,0,69,33,gradient(0,0,0,32,'#92c46c','#38815a','#21574d'),ink,2,7)
@@ -59,6 +59,16 @@ function pressBody() {
     for(const y of [5,28]) dot(62,y,2,'#b3c781')
     rect(50,32,14,38,'#e7b730',ink,1.6,2)
     for(let j=36;j<69;j+=5) line([53,j,60,j],'#70421b',1.2)
+  })
+}
+
+function pressBody() {
+  pressFoot()
+  pressHousing()
+  face(.18,1.76,2.52,1,() => {
+    rect(1,94,71,22,'#559562',ink,2,2)
+    rect(9,99,51,11,'#327462',ink,1,2)
+    for(const x of [6,64]) dot(x,105,1.8,'#f4cc63')
   })
   at(1.24,1.08,.82,() => {
     oval(0,3,17,9,'#516873')
