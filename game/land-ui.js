@@ -9,11 +9,22 @@ function landLink(s) {
 }
 function showLot(id) {
   delete state.network.land?.[id]?.showResult
+  const survey=toolView?.key==='land'
+  const page=survey?null:atlasPage(id||undefined)
+  const list=$('#win-land .content')
+  if(survey&&!selectedLot&&id) toolView.lots={top:list.scrollTop,position:cameraPosition()}
+  if(!survey||id!==selectedLot) branchProduct=state.product
   selectedLot=id
-  branchProduct=state.product
-  if(toolView?.key!=='land') return openTool('land')
+  if(!survey) {
+    openTool('land')
+    return atlasDestination(page)
+  }
   openPanel('land')
-  frameTool($('#win-land'))
+  if(!id&&toolView.lots) {
+    list.scrollTop=toolView.lots.top
+    Object.assign(camera,toolView.lots.position)
+    projectCamera()
+  } else frameTool($('#win-land'))
 }
 function lotSummary(s,lot) {
   const {land,auction}=s.network,title=land?.[lot.id]

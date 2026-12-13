@@ -229,6 +229,8 @@ appealNo|Lehnt kostenlos ab. Jede weitere Absage kostet mehr Sympathie, bis du w
 `)
 
 registerDialogHelp(`
+returnAtlas|Kehrt zur selben Auswahl und Kartenposition zurück.|Return to the same selection and map position.|Retrouve la sélection et la position sur la carte.|Torna alla selezione e posizione sulla mappa.|Vuelve a la selección y posición en el mapa.|選択と地図の位置を元に戻します。|返回之前的选择和地图位置。
+stakeAt|Zeigt Anteilspreise und Stimmrechte vor dem Kauf.|See share prices and voting rights before buying.|Affiche les prix et les droits de vote avant l’achat.|Mostra prezzi e voti prima di acquistare.|Ver precios y derechos de voto antes de comprar.|購入前に株価と議決権を確認します。|购买前查看股价和表决权。
 supplyTrip editRoute|Zeigt die Ladung, die voraussichtliche Ankunft und den Fahrplan.|Show cargo, estimated arrival and timetable.|Affiche le chargement, l’arrivée prévue et les horaires.|Mostra il carico, l’arrivo previsto e l’orario.|Muestra la carga, la llegada prevista y el horario.|積荷、到着予想、運行予定を表示します。|查看货物、预计到达时间和班次。
 cargoSpot|Zeigt die Rampe für diese Lieferung.|Show the loading bay for this shipment.|Montre le quai de cette livraison.|Mostra la banchina per questa consegna.|Muestra el muelle de esta entrega.|この荷物の積み下ろし場を表示します。|查看这批货物的装卸台。
 vehicle:auto|Bis sechs Stück fährt der Kombi, sonst der Lastwagen.|Use the estate car for up to six units, otherwise the lorry.|Jusqu’à six articles, le break suffit. Au-delà, le camion part.|Fino a sei pezzi parte la familiare, oltre parte il camion.|Hasta seis unidades va el familiar, para más va el camión.|6個まではワゴン、それ以上はトラックで運びます。|六件以内用旅行车，更多则用卡车。

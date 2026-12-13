@@ -439,6 +439,7 @@ Familienerbe|Family heir|Héritage familial|Eredità di famiglia|Herencia famili
 
 // Freight planning and the industrial register.
 registerLocale(`
+Eigene Werke|Owned plants|Usines du groupe|Stabilimenti propri|Fábricas propias|自社工場|自有工厂
 Fahrplan|Schedule|Horaire|Orario|Horario|運行予定|班次表
 Liefermöglichkeiten|Suggested routes|Liaisons possibles|Tratte suggerite|Rutas sugeridas|輸送の候補|建议路线
 Alle zwei Monate|Every two months|Tous les deux mois|Ogni due mesi|Cada dos meses|2か月ごと|每两个月

@@ -26,7 +26,7 @@ function toolMark(key) {
   return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolIcons.find(i=>i[0]===key)[2]+'</svg>'
 }
 
-const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Transport',tender:'Ausschreibungen',parts:'Vorfertigung'}
+const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Umgebung',plant:'Betriebsbesuch',fleet:'Transport',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
 let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0,activeGroup=''
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
@@ -382,6 +382,7 @@ function regionClick(id) {
   }
   if(id?.startsWith('site:')) {
     const [,site,tool=-1]=id.split(':')
+    if(toolView?.key==='region') toolView.chosen=+site
     visitSite(+site,+tool)
     return true
   }
@@ -456,19 +457,103 @@ function constructionPanel(s) {
     group(button('Baustelle','locate:'+id),button('Produktkatalog','catalog:'+site.product))+'</div>'
 }
 
+// A visit may leave the map tool for a full-size works window. Keep its actual register and
+// camera on the detail window so that returning does not reconstruct a different view.
+function atlasPage(selected) {
+  const view=toolView,win=panels.lastElementChild
+  if(!['region','land','district','fleet'].includes(view?.key)||win?.dataset.kind!==view.key) return
+  if(selected!=null) view.chosen=selected
+  return {view,win,top:win.querySelector('.content').scrollTop,position:cameraPosition(),tracking:following,
+    selectedLot,branchProduct,route:freightTerms(),focus:document.activeElement?.dataset.action}
+}
+function atlasDestination(page) {
+  const win=panels.lastElementChild
+  if(!page||!win||page.win===win) return
+  win.atlasPage=page
+  const title=win.querySelector('.title')
+  if(!title.querySelector('.return-atlas')) {
+    title.insertAdjacentHTML('afterbegin','<button class="return-atlas" data-action="returnAtlas" aria-label="Zurück">←</button>')
+    translateTree(title.firstElementChild,true)
+  }
+}
+function returnAtlas(win) {
+  const page=win.atlasPage
+  if(!page) return
+  delete win.atlasPage
+  win.querySelector('.return-atlas')?.remove()
+  leaveTool()
+  toolView=page.view
+  const {from,to,material,type}=page.route
+  fromSite=from
+  toSite=to
+  shippingMaterial=material
+  vehicleIndex=type
+  selectedLot=page.selectedLot
+  branchProduct=page.branchProduct
+  overlay='Keine'
+  following=page.tracking
+  panels.replaceChildren(page.win)
+  toolModal(toolView.button)
+  panels.layoutKey=null
+  Object.assign(camera,page.position)
+  projectCamera()
+  sceneDirty=true
+  updateUI(true)
+  page.win.querySelector('.content').scrollTop=page.top
+  const item=[...page.win.querySelectorAll('button')].find(btn=>btn.dataset.action===page.focus)
+  ;(item||page.win.querySelector('[data-action=close]')).focus({preventScroll:true})
+}
+
+function atlasPlots(s) {
+  const auction=s.network.auction
+  const options=activeLots(s).filter(lot=>!s.network.land?.[lot.id]&&lot.id!==auction?.id)
+  const plots=options.map(lot=>{
+    const [sale]=lotSummary(s,lot)
+    const label=lot.town+'<small>'+sale+' · '+mark(lot.price)+'</small>'
+    return button((toolView?.chosen===lot.id?'✓ ':'')+label,'lot:'+lot.id,false,lot.id)
+  })
+  return '<div class="atlas-lots">'+landLink(s)+(plots.length?group(...plots):'')+'</div>'
+}
+
+function atlasPlants(s,owned) {
+  const plants=allPlants(s).filter(p=>p.owned===owned)
+  if(!plants.length) return ''
+  const heading=owned?'Eigene Werke':'Nachbarwerke'
+  return '<h4>'+heading+' · '+plants.length+'</h4>'+plants.map(p=>{
+    const site=siteFor(p)
+    const town=sites[p.id]?' · '+site.town:''
+    const status=p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p))
+    const actions=group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id),
+      p.owned?managementLink(p.id):button('Anteile kaufen','stakeAt:'+p.id,!!p.offer))
+    return '<div data-map="'+p.id+'" class="siteLine'+(toolView?.chosen===p.id?' chosen':'')+'" style="border-color:'+site.color+'">'+siteHeading(site)+town+
+      row(siteOutput(site),status)+(rivalStatus(p)?row('Aktuell',rivalStatus(p)):'')+
+      (p.director?row('Werksleitung',directorName(site)):'')+
+      row('Betriebsrendite p. a.',returnLabel(s,p))+(holding(p)?row('Beteiligung',holding(p)+' %'):'')+actions+'</div>'
+  }).join('')
+}
+
 function regionPanel(s) {
-  return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+s.network.plants.filter(p=>p.owned).length+' von '+s.network.plants.length+' Betrieben übernommen</div></div>'+
-    landLink(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+magnateProgress(s)+group(link('Rathaus','mayor'),button('Anwesen','focusEstate'),button('Übersicht','wide'),button('Stammwerk','locate:0'),link('Bauland','district'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'))+
-    group(link('Konzernübersicht','groupDesk'),managementLink())+constructionPanel(s)+allPlants(s).map(p=>{
-      const site=siteFor(p)
-      const town=sites[p.id]?' · '+site.town:''
-      return '<div data-map="'+p.id+'" class="siteLine" style="border-color:'+site.color+'">'+siteHeading(site)+town+
-        row(siteOutput(site),p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+
-        (rivalStatus(p)?row('Aktuell',rivalStatus(p)):'')+
-        (p.director?row('Werksleitung',directorName(site)):'')+
-        row('Betriebsrendite p. a.',returnLabel(s,p))+ (holding(p)?row('Beteiligung',holding(p)+' %'):'')+
-        group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id))+'</div>'
-    }).join('')+group(link('Werksverkehr','fleet'),link('Ausschreibungen','tender'))
+  const plants=s.network.plants
+  return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+plants.filter(p=>p.owned).length+' von '+plants.length+' Betrieben übernommen</div></div>'+
+    group(button('Stammwerk','locate:0'),link('Bauland','district'),button('Übersicht','wide'))+
+    group(link('Konzernübersicht','groupDesk'),button('Übernahmekandidaten','groupView:bids'),managementLink())+
+    atlasPlots(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+
+    constructionPanel(s)+atlasPlants(s,true)+atlasPlants(s,false)+magnateProgress(s)+
+    group(link('Rathaus','mayor'),button('Anwesen','focusEstate'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'),
+      link('Werksverkehr','fleet'),link('Ausschreibungen','tender'))
+}
+
+// Stock and a proposed internal supply chain are available immediately. Only settled profit is a result.
+function acquisitionSheet(s,p,site) {
+  if(!p.owned||p.bought===undefined) return ''
+  const supply=site.product===undefined
+  const output=supply?p.stock[site.material]:p.finished
+  const reported=s.month>p.bought&&p.profit!=null
+  return '<section class="acquisition">'+
+    '<b>'+site.name+' · '+holding(p)+' %</b>'+
+    row(siteOutput(site),output+' Stück')+
+    row(reported?'Monatsergebnis':'Seit Übernahme',unitMark(reported?p.profit:p.net))+
+    partnership(s,p)+group(managementLink(p.id),link('Konzernübersicht','groupDesk'))+'</section>'
 }
 
 function worksToolButton(station) {
@@ -527,7 +612,7 @@ function directorPanel(s,p,site) {
 }
 
 function plantIntro(s,p,site) {
-  const director=p.owned?directorPanel(s,p,site)+managementLink(p.id):''
+  const director=p.owned?directorPanel(s,p,site)+(p.bought===undefined?managementLink(p.id):''):''
   if(!sites[p.id]&&!p.founder) return '<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
     director+row('Betriebsrendite p. a.',returnLabel(s,p))
   const greeting=p.owned?director:
@@ -546,7 +631,7 @@ function plantPanel(s,p) {
 
   // Only a visitor or owner can see work in progress, costs and the layout.
   const stations=worksPlan(site).stations
-  const intro=access+stationPanel(s,p,site,stations)+overview
+  const intro=acquisitionSheet(s,p,site)+access+stationPanel(s,p,site,stations)+overview
   const chain='<div class="siteLine" style="border-color:'+site.color+'">'+
     (final?row('Rohstoff',products[m].material):'')+
     (stagedWorkshop(p)?worksChain(s,p,site,stations):
@@ -719,9 +804,10 @@ function networkAction(s,command,arg,win) {
       focusLocation(panels.lastElementChild,u,v-30,1.48,860,670)
       break
     }
+    case 'returnAtlas': returnAtlas(win);break
     case 'wide': showDistrict(false,win);break
     case 'locate':
-      siteTool=-1
+      if(toolView?.key==='region') toolView.chosen=i
       if(toolView) showSite(i,win)
       else switchWorks(s,i,win)
       break
@@ -737,21 +823,35 @@ function networkAction(s,command,arg,win) {
       if(tool) tool.paused=!tool.paused
       break
     }
-    case 'visit':
+    case 'visit':case 'stakeAt': {
+      const page=atlasPage(i)
       switchWorks(s,i)
       visitSite(i)
+      atlasDestination(page)
+      if(command==='stakeAt') $('#win-plant .share-sheet')?.scrollIntoView({block:'start'})
       break
+    }
     case 'panel':
       if(arg==='region'||arg==='district') {
-        openTool(arg)
+        if(win.atlasPage?.view.key===arg) returnAtlas(win)
+        else {
+          const page=atlasPage()
+          openTool(arg)
+          atlasDestination(page)
+        }
         break
       }
       return false
     case 'adjust': offerValue=Math.max(10,offerValue+i);break
     case 'ask': offerValue=remainingPrice(p);break
-    case 'shares':
-      if(tradeShares(s,p,i)) offerValue=remainingPrice(p)
+    case 'shares': {
+      const controlled=p.owned
+      if(tradeShares(s,p,i)) {
+        offerValue=remainingPrice(p)
+        if(!controlled&&p.owned) win.querySelector('.content').scrollTop=0
+      }
       break
+    }
     case 'bid': case 'counterBid': bidForPlant(s,p.id,command==='bid'?offerValue:p.counter);break
     case 'finishedSale': sellFinished(s,p);break
     case 'sourceLocal': if(p.owned) p.sourceLocal=!p.sourceLocal;break
