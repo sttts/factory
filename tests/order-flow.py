@@ -184,7 +184,9 @@ def check_commissioning(page):
     js('state.money=0')
     confirm.click()
     assert js("floorPlan.result.issue==='Zu wenig Geld' && !installedFinish(state,24)")
-    js('state.money=6000')
+    js('state.money=6000;state.skills=state.skills.filter(id=>id!==24);reviewPlan()')
+    assert confirm.is_disabled() and js("floorPlan.result.issue==='Forschung fehlt'")
+    js('state.skills.splice(-1,0,24)')
     page.locator('#planner [data-edit=discard]').click()
     assert js("offerSource===$('#win-product') && !floorPlan && serialize(state)") == before
     assert slip.locator('details[open]').count() == 1
@@ -204,7 +206,6 @@ def check_commissioning(page):
     assert js("offerSource===$('#win-product')")
     js("showOffer(13);updateUI(true)")
     aircraft = window.locator('[data-offer="13"] .finish-plan')
-    aircraft.locator('summary').tap()
     assert 'Flugfeld' in aircraft.inner_text() and js('sizeLabel(finishType(13))') in aircraft.inner_text()
 
 

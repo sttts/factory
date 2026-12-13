@@ -53,7 +53,11 @@ function planFixed(kind,i) {
 function proposeFinish(s,id) {
   if(!s.skills.includes(id)||floorPlan) return
   const q=finishPlan(s,id)
-  if(q.issue&&q.issue!=='Zu wenig Geld') return beginConstruction(finishType(id))
+  if(q.issue&&q.issue!=='Zu wenig Geld') {
+    beginConstruction(q.issue==='Kein Platz im Werk.'?'hall':finishType(id))
+    placementError=q.issue
+    return updateUI(true)
+  }
   if(q.empty||!preparePlan()) return
   Object.assign(floorPlan,q.plan,{forProduct:id})
   const machine=q.added.find(o=>isFinisher(o.type))
@@ -107,11 +111,14 @@ function clearPlanTool() {
   placementError=''
   if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false})
 }
+function lostProductionSkill(plan) {
+  return plan.forProduct!==undefined&&!state.skills.includes(plan.forProduct)
+}
 function closePlanner(commit,nextTool) {
   if(!floorPlan) return
   const {remedy,base,exhaustSource:trace,source,briefingDoor}=floorPlan
   if(commit) {
-    if(building||!hasControl||remedy&&remedyPlanIssue(floorPlan)||!orderRemodel(state,floorPlan)) return reviewPlan()
+    if(building||!hasControl||lostProductionSkill(floorPlan)||remedy&&remedyPlanIssue(floorPlan)||!orderRemodel(state,floorPlan)) return reviewPlan()
     if(briefingDoor&&state.doors.has(briefingDoor.y)) {
       briefingDoor.visitor.ordered=true
       briefingDoor.visitor.site='door:'+briefingDoor.y
@@ -145,6 +152,7 @@ function reviewPlan() {
   floorPlan.tier=officeStatus(state).tier
   floorPlan.result=reviewRemodel(floorPlan)
   if(floorPlan.base!==state||!hasControl) floorPlan.result.issue='Vorschlag veraltet. Bitte erneut prüfen.'
+  else if(lostProductionSkill(floorPlan)) floorPlan.result.issue='Forschung fehlt'
   if(floorPlan.remedy&&!floorPlan.result.issue) floorPlan.result.issue=remedyPlanIssue(floorPlan)
   floorPlan.compare=null
   floorPlan.choices=false
