@@ -38,13 +38,48 @@ function retrofitFamily(s,o) {
 
 // A fixed table keeps its fixture number. A new machine always has a new serial even on an old foundation.
 function machineKey(o) {
+  if(o.worksId) return 'w'+o.worksId+'t'+o.slot
   return o.fixture!==undefined?'f'+o.fixture:'a'+o.assetId
 }
+// An acquired plant owns fixed stations. Inspecting its drawing must not open a new production batch.
+function worksTypes(p) {
+  const site=siteFor(p)
+  return stagedWorkshop(p)?worksRecipes[site.product].stages.map(step=>step.type):supplyShops[site.material].tools
+}
+const branchTools=new WeakMap()
+function branchTool(p,slot,type) {
+  if(!p?.owned) return
+  if(p.equipment?.[slot]) return p.equipment[slot]
+  if(!Number.isInteger(slot)||slot<0) return
+  type??=worksTypes(p)[slot]
+  if(!type) return
+  if(!branchTools.has(p)) branchTools.set(p,[])
+  return branchTools.get(p)[slot]??={worksId:p.id,slot,type}
+}
 function machineAssets(s) {
-  return [...s.presses.filter(o=>!o.removed),...mainTables(s),...s.objects.filter(registeredTool)]
+  const assets=[...s.presses.filter(o=>!o.removed),...mainTables(s),...s.objects.filter(registeredTool)]
+  for(const p of allPlants(s)) if(p.owned) worksTypes(p).forEach((type,i)=>assets.push(branchTool(p,i,type)))
+  return assets
 }
 function machineByKey(s,key) {
-  return machineAssets(s).find(o=>machineKey(o)===key)
+  if(typeof key!=='string') return
+  if(key[0]==='w') {
+    const [id,i]=key.slice(1).split('t')
+    return branchTool(plantAt(s,+id),+i)
+  }
+  if(key[0]==='f') return mainTables(s).find(o=>machineKey(o)===key)
+  return s.presses.find(o=>!o.removed&&machineKey(o)===key)||s.objects.find(o=>o.assetId&&machineKey(o)===key)
+}
+function validMachineKey(s,key) {
+  if(typeof key!=='string') return false
+  if(/^a[1-9]\d*$/.test(key)) return +key.slice(1)<=s.assetSerial
+  return /^f[12]$/.test(key)||/^w[1-9]\d*t(0|[1-9]\d*)$/.test(key)&&!!machineByKey(s,key)
+}
+function retrofitPoint(s,o) {
+  if(!o.worksId) return equipmentPoint(o)
+  if(typeof worksPlan!=='function') return plantPoint(o.worksId)
+  const [x,y]=worksOrigin(o.worksId),station=worksPlan(siteFor(plantAt(s,o.worksId))).stations[o.slot]
+  return equipmentPoint({...station,x:x+station.x,y:y+station.y})
 }
 function retrofitPath(s,o) {
   return retrofitSeries[retrofitFamily(s,o)]||[]
@@ -71,7 +106,8 @@ function retrofitToken(s,key,part) {
   return [key,retrofitOwners.get(s),part.id,part.price,part.rate,part.wear,part.seconds].join('-')
 }
 function retrofitIssue(s,o) {
-  if(s.lost||o.removed||o.assetId===undefined&&o.fixture===undefined) return 'Nicht verfügbar'
+  if(s.lost||o.removed||!o.worksId&&o.assetId===undefined&&o.fixture===undefined) return 'Nicht verfügbar'
+  if(o.worksId&&!plantAt(s,o.worksId)?.owned) return 'Nicht verfügbar'
   if(o.buildUntil>s.time) return 'Im Bau'
   if(o.health<=0) return 'Defekt'
   if(o.service>0||o.lineId&&s.lines.some(l=>l.id===o.lineId&&l.service>0&&o.type!=='bench')) return 'Wartung läuft'
@@ -83,7 +119,7 @@ function retrofitQuote(s,o,quick=false) {
   const path=retrofitPath(s,o)
   if(!path.length) return null
   const key=machineKey(o),stage=o.retrofit?.stage||1,installed=path[stage-1],target=path[stage]
-  const name=(o.name||buildables[o.type][0])+(o.fixture?' '+o.fixture:o.lineId?' · Linie '+o.lineId:'')
+  const name=(o.name||buildables[o.type][0])+(o.worksId?' '+(o.slot+1):o.fixture?' '+o.fixture:o.lineId?' · Linie '+o.lineId:'')
   const q={key,name,stage,max:path.length,part:installed.part,rate:installed.rate,wear:installed.wear,
     score:0,gain:0,payback:null,pairPrice:null,requirements:[],missing:[],reason:'',status:'max'}
   if(!target) return q
@@ -119,10 +155,13 @@ function orderRetrofit(s,token) {
   // Keep the paid quote, including the duration, independent of later market changes.
   o.fitting={key:q.key,stage:q.stage+1,id:retrofitPath(s,o)[q.stage].id,price:q.price,
     duration:q.seconds,remaining:q.seconds,start:s.time}
-  startHardwareReading(s,o)
+  if(o.worksId) {
+    const p=plantAt(s,o.worksId)
+    ;(p.equipment??={})[o.slot]=o
+  } else startHardwareReading(s,o)
   ;(s.fittingKeys??=[]).push(q.key)
   s.assetValue+=q.price
-  book(s,-q.price,q.next,'capital',equipmentPoint(o))
+  book(s,-q.price,q.next,'capital',retrofitPoint(s,o),o.worksId||0)
   invalidateRetrofit(s)
   return true
 }
@@ -152,8 +191,8 @@ function advanceRetrofits(s,seconds) {
     if(s.ambition==='retrofit') chooseAmbition(s,'auto')
 
     // A previous series still belongs in the comparison, never in the new delivery estimate.
-    if(s.job) delete s.job.sample
-    if(s.rates) for(const key of Object.keys(s.rates)) {
+    if(!o.worksId&&s.job) delete s.job.sample
+    if(!o.worksId&&s.rates) for(const key of Object.keys(s.rates)) {
       if(o.type!=='bench'&&!forecastLine(s,+key).tools.includes(o)) continue
       ;(s.previousRates??={})[key]=s.rates[key]
       delete s.rates[key]
@@ -166,13 +205,25 @@ function advanceRetrofits(s,seconds) {
 // Old saves have no hardware records. Reject impossible purchases before they can debit or grant any effect.
 function validateRetrofits(s,fail) {
   const keys=new Set()
-  if(s.fittings.some(o=>o.assetId!==undefined)||s.presses.some(o=>o.fixture!==undefined)||
+  if(s.fittings.some(o=>o.assetId!==undefined)||s.presses.some(o=>o.fixture!==undefined||o.type!==undefined)||
     s.objects.some(o=>o.fixture!==undefined)) fail()
-  for(const o of [...s.presses,...s.fittings,...s.objects]) {
+  const assets=[...s.presses,...s.fittings,...s.objects]
+  if(assets.some(o=>o.worksId!==undefined)) fail()
+  for(const p of allPlants(s)) if(p.equipment!==undefined) {
+    if(!p.owned||!p.equipment||typeof p.equipment!=='object'||Array.isArray(p.equipment)) fail()
+    const types=worksTypes(p)
+    for(const [slot,o] of Object.entries(p.equipment)) {
+      if(!o||o.worksId!==p.id||!Number.isInteger(o.slot)||String(o.slot)!==slot||o.type!==types[o.slot]||
+        !types[o.slot]||!o.retrofit&&!o.fitting||o.assetId!==undefined||o.fixture!==undefined) fail()
+      assets.push(o)
+    }
+  }
+  for(const o of assets) {
     const {retrofit:r,fitting:f}=o
     if(r===undefined&&f===undefined) continue
     const path=retrofitPath(s,o)
-    if(!path.length||[r,f].some(v=>v!==undefined&&(!v||typeof v!=='object'||Array.isArray(v)))) fail()
+    if(!path.length||o.kind!==undefined&&!s.presses.includes(o)||machineByKey(s,machineKey(o))!==o||
+      [r,f].some(v=>v!==undefined&&(!v||typeof v!=='object'||Array.isArray(v)))) fail()
     if(r) {
       if(!Number.isInteger(r.stage)||r.stage<2||r.stage>path.length||r.id!==path[r.stage-1].id||
         !Array.isArray(r.months)||r.months.length!==r.stage-1||
@@ -194,7 +245,10 @@ function validateRetrofits(s,fail) {
   }
   const first=s.firstRetrofit
   if(first!==undefined&&(!Number.isSafeInteger(first?.month)||first.month<0||first.month>s.month||
-    typeof first.key!=='string'||!/^([af])[1-9]\d*$/.test(first.key)||
-    (first.key.startsWith('a')?Number(first.key.slice(1))>s.assetSerial:!mainTables(s).some(t=>machineKey(t)===first.key))||
+    !validMachineKey(s,first.key)||
     !Object.values(retrofitSeries).some(path=>path[1].id===first.part))) fail()
+  if(first) {
+    const original=machineByKey(s,first.key)
+    if(original&&(original.retrofit?.months[0]!==first.month||retrofitPath(s,original)[1].id!==first.part)) fail()
+  }
 }

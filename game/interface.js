@@ -367,7 +367,7 @@ function act(win,action) {
     case 'labMachineFilter': win.machineFilter=arg; break
     case 'labLocate': {
       const o=machineByKey(s,arg)
-      if(o) focusLocation(win,...iso(...equipmentPoint(o)),1.6,240,170)
+      if(o) focusLocation(win,...iso(...retrofitPoint(s,o)),1.6,240,170)
       break
     }
     case 'labPick':case 'labList':case 'labPage':case 'labFilter':case 'labClear':

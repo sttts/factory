@@ -188,3 +188,36 @@ test('only handover fulfils the optional workshop goal and a thirty-day reading 
   `)
   assert.deepEqual([...results],['retrofit',undefined,'drive',true,0,true,30,18])
 })
+
+test('control of a second works gives access only to its own machines, with actual timed production',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=100000
+    const p=plantAt(s,4),site=siteFor(p)
+    tradeShares(s,p,50)
+    if(machineByKey(s,'w4t0')||machineAssets(s).some(o=>o.worksId)) throw Error('Private works')
+    tradeShares(s,p,1)
+    const saw=branchTool(p,0)
+    const raw=serialize(s)
+    const key=machineKey(saw)
+    if(!machineByKey(s,key)||raw!==serialize(s)) throw Error('Inspection started production')
+    grantTechnology(s,productTech(10))
+    const q=retrofitQuote(s,saw),cost=s.money
+    if(!orderRetrofit(s,q.token)) throw Error('Order')
+    const copy=deserialize(serialize(s)),shop=plantAt(copy,4)
+    advanceRetrofits(copy,q.seconds)
+    const faster=deserialize(serialize(copy)),modern=plantAt(faster,4)
+    const plain=structuredClone(modern)
+    delete plain.equipment
+    runNeighbour(faster,modern,site,MONTH)
+    runNeighbour(faster,plain,site,MONTH)
+    tradeShares(s,plantAt(s,1),51)
+    const mill=machineByKey(s,'w1t0')
+    grantTechnology(s,retrofitQuote(s,mill).tech)
+    orderRetrofit(s,retrofitQuote(s,mill).token)
+    advanceRetrofits(s,6)
+    ;[cost-copy.money,key,shop.equipment[0].retrofit.id,modern.produced>plain.produced,
+      worksPace(plantAt(s,1))>1,hardwareRate(s,s.presses[0]),!machineByKey(s,'w5t0')]
+  `)
+  assert.deepEqual([...results],[24,'w4t0','guide',true,true,1,true])
+})

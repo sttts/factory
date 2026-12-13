@@ -432,7 +432,7 @@ function retrofitPreview(canvas,s,o,stage) {
 const retrofitMoments=new WeakMap()
 function retrofitHandover(s,o,part,percent) {
   if(s!==state||s.trial||!hasControl||!focused||document.hidden||s.lost) return
-  const point=equipmentPoint(o)
+  const point=retrofitPoint(s,o)
   if(!soundAt(point).visible) return
   impact('click',point,.43,1.31)
   if(!retrofitMoments.has(s)) retrofitMoments.set(s,new Map())
@@ -450,7 +450,7 @@ function drawRetrofitMoments(s,enqueue) {
       events.delete(hardware)
       continue
     }
-    const [x,y,z]=equipmentPoint(o)
+    const [x,y,z]=retrofitPoint(s,o)
     const quiet=reducedPayments.matches
     if(!quiet) enqueue(depthAt(x,y)+.01,()=>at(x,y,z+.43,()=>sceneGlint({t})))
     const label=tr(event.label)

@@ -316,6 +316,27 @@ function startWorkshop(s,p,site) {
   return true
 }
 
+// Fixed stations in the three supplier yards are shared by production, drawing and the upgrade list.
+const supplyShops={
+  0:{tools:['steel','stamp'],w:9,pitch:4},
+  2:{tools:['stamp','coat'],w:9,pitch:4},
+  4:{tools:['turn','wire','engine'],w:6,pitch:5}
+}
+// The last step in a product plant is assembly. Supplier shops only have serial production steps.
+function worksPace(p,preview) {
+  if(!p.equipment&&!preview) return 1
+  const site=siteFor(p),staged=stagedWorkshop(p)
+  const recipe=staged?worksRecipes[site.product]:null
+  const steps=staged?recipe.stages:supplyShops[site.material].tools
+  const elapsed=[]
+  for(let i=0;i<steps.length;i++) {
+    const input=staged?steps[i].input:i-1
+    const rate=preview?.slot===i?preview.rate:hardwareRate(null,p.equipment?.[i])
+    elapsed[i]=(input<0?0:elapsed[input])+1/rate
+  }
+  return staged?recipe.duration/(1+Math.max(0,...elapsed)):steps.length/elapsed.at(-1)
+}
+
 // A legacy save already paid for its current kit. Replay only the elapsed processing time.
 function plantShop(p) {
   if(p.shop) return p.shop
@@ -337,11 +358,14 @@ function processKit(p,recipe,amount) {
     const available=input<0||tool.progress||tools[input].stock>=count
     const time=input<0?elapsed:left[input]
     let spare=tool.progress===1?elapsed:0
-    if(!tool.paused&&tool.progress<1&&available&&time>0) {
+    const drive=p.equipment?.[i]
+    const rate=drive?hardwareRate(null,drive):1
+    if(rate&&!tool.paused&&tool.progress<1&&available&&time>0) {
       if(!tool.progress&&input>=0) tools[input].stock-=count
-      tool.progress+=time
+      tool.progress+=time*rate
       if(tool.progress>=1-1e-9) {
-        spare=Math.max(0,tool.progress-1)
+        // Consumers inherit wall time. A faster saw cannot also accelerate the joiner.
+        spare=Math.max(0,tool.progress-1)/rate
         tool.progress=1
         tool.stock=count
       }
@@ -438,7 +462,7 @@ function operatePlant(s,p) {
   }
   if(site.product!==undefined) return
   const fee=p.open?site.fee*activeHalls(s,p):1
-  const capacity=p.open?site.lot*activeHalls(s,p):0
+  const capacity=p.open?Math.floor(site.lot*activeHalls(s,p)*worksPace(p)):0
   let qty=Math.min(capacity,depotSpace(s,p.id)+(m?Math.min(capacity,p.stock[0]):0))
   if(p.director||supervision(s,p.id,'production')) {
     const {target,stock}=directorPlan(s,p,site)

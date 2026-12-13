@@ -517,14 +517,17 @@ function worksToolButton(station) {
 function stationPanel(s,p,site,stations) {
   const station=stations[siteTool]
   if(!station) return row('Halle · '+worksSize(site,activeHalls(s,p)),'Maschinen · '+stations.length)
-  if(!stagedWorkshop(p)) return row(worksToolButton(station),worksStatus(s,p,station))+
+  const asset=branchTool(p,siteTool)
+  const q=asset&&retrofitQuote(s,asset)
+  const hardware=q?'<strong translate="no">'+retrofitHeading(q)+'</strong>'+retrofitOffer(s,q,$('#win-plant')):''
+  if(!stagedWorkshop(p)) return hardware+row(worksToolButton(station),worksStatus(s,p,station))+
     button('Werk zeigen','locate:'+p.id)
   const tool=p.shop?.tools[siteTool]
   const next=stations.filter(other=>other.input===siteTool).map(worksToolButton)
   if(partLists[site.product].includes(station.type)) next.push(button('Endmontage','locate:'+p.id))
   const input=station.input<0?products[site.material].material:worksToolButton(stations[station.input])
   const progress=Math.floor((tool?.progress||0)*100)
-  return '<div class="siteLine" style="border-color:'+site.color+'">'+
+  return hardware+'<div class="siteLine" style="border-color:'+site.color+'">'+
     row(worksToolButton(station),worksStatus(s,p,station)+' · '+progress+' %')+meter(progress)+
     row('Eingang',input)+row('Ausgabe',station.item+' × '+station.count)+
     row('Zwischenlager',tool?.stock||0)+row('Weiterverarbeitung',next.join(' '))+

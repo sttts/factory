@@ -14,6 +14,7 @@ function retrofitEstimate(capacity,stage,current,replacement,other=Infinity) {
 
 // Use signed lots, actual stock and staffed stations. Never turn hypothetical market demand into a sale.
 function retrofitForecast(s,o,q) {
+  if(o.worksId) return branchForecast(s,o,q)
   const side=o.lineId&&s.lines.find(l=>l.id===o.lineId)
   const component=departments[o.type]&&partCommitments(s,o.type)
   const lot=side||s.job
@@ -83,6 +84,19 @@ function retrofitForecast(s,o,q) {
   return {...result,local:Math.round(current*10)/10,localAfter:Math.round(upgraded*10)/10,
     reserve,payback:result.gain>0&&margin>0?investment/profit:null,
     score:profit/investment-(reserve<0?1:0)}
+}
+
+function branchForecast(s,o,q) {
+  const p=plantAt(s,o.worksId)
+  const site=siteFor(p),base=site.lot*activeHalls(s,p)
+  const rate=base*worksPace(p)
+  const target=base*worksPace(p,{slot:o.slot,rate:q.nextRate})
+  const online=p.open&&!p.shop?.tools.some(t=>t.paused)&&!p.rival?.incident
+  const sale=stagedWorkshop(p)?Math.min(p.nextSales,plantDemand(s,p)):plantDemand(s,p)
+  const supply=p.sourceLocal||!stagedWorkshop(p)?Infinity:p.stock[site.material]
+  const limits={feed:online?rate:0,'Nachfrage':sale,'Material fehlt':supply}
+  const result=retrofitEstimate(limits,'feed',rate,online?target:0)
+  return {...result,score:result.gain/q.price,local:Math.round(base*q.rate),localAfter:Math.round(base*q.nextRate)}
 }
 
 // Freeze the previous thirty daily buckets at purchase. Start counting again only after handover.

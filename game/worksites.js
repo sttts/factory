@@ -312,10 +312,10 @@ function drawWorksite(s,enqueue) {
   // Fitters and building crews reserve the same walkable floor and never share a post.
   for(const key of s.fittingKeys||[]) {
     const o=machineByKey(s,key)
-    const [x,y]=equipmentPoint(o)
+    const [x,y]=retrofitPoint(s,o)
     if(!inDistrictView(x,y,220)) continue
     const f=retrofitProgress(o)
-    const spot=sitePositions(s,o,reserved)[0]
+    const spot=!o.worksId&&sitePositions(s,o,reserved)[0]
     if(spot) {
       reserved.add(cell(...spot))
       const [a,b]=spot.map(n=>n+.5)

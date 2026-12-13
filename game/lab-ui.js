@@ -417,6 +417,7 @@ function labMachineRow(s,o,q,first) {
   const line=o.lineId?'Linie '+o.lineId:departments[o.type]?'Vorfertigung':'Hauptlinie'
   const issue=retrofitNotice(s,q)
   const header='<bdi translate="no">'+retrofitHeading(q)+'</bdi>'
+  const works=o.worksId?siteFor(plantAt(s,o.worksId)).name:'Stammwerk'
   const actions=button('Maschine zeigen','labLocate:'+q.key)
   const price=q.next&&q.status!=='working'?mark(q.price)+' · '+retrofitTime(q):''
   const next=retrofitTerms(q)+(price?'<small>'+price+'</small>':'')
@@ -424,13 +425,13 @@ function labMachineRow(s,o,q,first) {
     (q.gain>0?'+':'')+(Math.round(q.gain*10)/10).toLocaleString('de-DE')+'</small>':''
   const why=first?'<b class="lab-priority">★ Beste Aussicht auf mehr Versand nach Kosten</b>':''
   return '<article class="lab-machine" data-key="'+q.key+'">'+why+
-    button('<canvas aria-hidden="true"></canvas><span><small>Stammwerk · '+line+'</small>'+header+'</span>','inspectRetrofit:'+q.key)+
+    button('<canvas aria-hidden="true"></canvas><span><small>'+works+' · '+line+'</small>'+header+'</span>','inspectRetrofit:'+q.key)+
     '<div>'+next+'</div>'+gain+(issue?'<small class="lab-issue">'+issue+'</small>':'')+group(actions)+'</article>'
 }
 function drawLabMachines(content,s) {
   const assets=new Map(machineAssets(s).map(o=>[machineKey(o),o]))
   for(const row of content.querySelectorAll('.lab-machine')) {
     const o=assets.get(row.dataset.key)
-    if(o) stationPortrait(row.querySelector('canvas'),s,o)
+    if(o) stationPortrait(row.querySelector('canvas'),s,portraitMachine(s,o))
   }
 }

@@ -98,10 +98,9 @@ function validMachineOffer(s,n) {
   const max=Math.max(...Object.values(retrofitSeries).map(path=>path.length))
   const seen=new Set()
   for(const entry of offer.targets) {
-    if(typeof entry!=='string'||!/^([af])[1-9]\d*-[1-9]\d*$/.test(entry)) return false
+    if(typeof entry!=='string'||!/^\w+-[1-9]\d*$/.test(entry)) return false
     const [key,stage]=entry.split('-')
-    const limit=key[0]==='f'?2:s.assetSerial
-    if(seen.has(key)||+key.slice(1)>limit||+stage>=max) return false
+    if(seen.has(key)||!validMachineKey(s,key)||+stage>=max) return false
     seen.add(key)
   }
   return true

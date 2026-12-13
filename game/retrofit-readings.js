@@ -44,3 +44,11 @@ function retrofitRemedy(s,cause) {
     '<div><b>'+q.next+' · '+mark(q.price)+'</b><small>'+retrofitTime(q)+'</small>'+
     '<span>Schätzung · +'+retrofitUnits(q.gain)+' Stück pro Monat</span></div></article>'
 }
+
+// A remote station has a fixed position in its works. Its floor coordinates are never persisted.
+function portraitMachine(s,o) {
+  if(!o.worksId) return o
+  const p=plantAt(s,o.worksId)
+  const station=worksPlan(siteFor(p)).stations[o.slot]
+  return {...station,...o,x:0,y:0,age:p.builtMonth||0,health:100,status:worksStatus(s,p,station)}
+}

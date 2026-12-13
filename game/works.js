@@ -3,11 +3,6 @@
 // Branch trucks use the lane behind the main assembly hall before returning to the road.
 const branchBayStart=12.85
 const worksPlans=new WeakMap()
-const supplyShops={
-  0:{tools:['steel','stamp'],w:9,pitch:4},
-  2:{tools:['stamp','coat'],w:9,pitch:4},
-  4:{tools:['turn','wire','engine'],w:6,pitch:5}
-}
 function worksPlan(site) {
   if(worksPlans.has(site)) return worksPlans.get(site)
   const product=site.product
@@ -49,6 +44,7 @@ function worksSize(site,halls=1) {
 
 function worksStatus(s,p,station) {
   const tool=p.shop?.tools[station.index]
+  if(p.equipment?.[station.index]?.fitting) return 'Umbau'
   if(tool?.paused) return 'Ausgeschaltet'
   if(!p.open||!p.owned&&!independentOutput(s,p)) return 'Ruht'
   if(siteFor(p).product===undefined) {
@@ -113,13 +109,15 @@ function worksTool(s,p,station,x,y) {
   if(role) tile(x-.1,y-.1,.03,w+.2,d+.2,flowColors[role]+'73',flowColors[role],4)
   const tool=p.shop?.tools[index]
   const age=p.builtMonth??(p.id<=foundingWorks?0:Math.max(0,releaseMonth(openingYear(siteFor(p)))))
-  departmentSprite(remoteFloor,{...station,x,y,age,status,progress:busy?phase:tool?.progress||0,health:100,
+  const hardware=p.equipment?.[index]
+  departmentSprite(remoteFloor,{...station,...hardware,x,y,age,status,progress:busy?phase:tool?.progress||0,health:100,
     stopped:!p.open||tool?.paused})
 
   // Operators at the assembly belt stand beside the gantry posts, clear of the vertical beams.
   const arm=.5+.46*Math.cos(phase*Math.PI*4)
   const bay=worksPlan(siteFor(p)).rows
-  worksHand(s,p,index,x+(bay ? .65 : .12),y+d+.42,t,bay?-1:1,busy?'work':'idle',0,arm)
+  if(hardware?.fitting) craftsperson(reducedPayments.matches?0:retrofitProgress(hardware)*hardware.fitting.duration,x+.55,y+d+.4,0,-1,true)
+  else worksHand(s,p,index,x+(bay ? .65 : .12),y+d+.42,t,bay?-1:1,busy?'work':'idle',0,arm)
 
   // A downstream hold leaves real parts on the delivery pallet beside their producer.
   if(tool?.stock&&bay) {
@@ -141,8 +139,14 @@ function worksTool(s,p,station,x,y) {
 function worksHits(s,p,plan,x,y) {
   for(const station of plan.stations) {
     const {index,name,item}=station
-    hitBox('site:'+p.id+':'+index,x+station.x+1,y+station.y+station.d/2,-.37,111,118,
+    const u=x+station.x+1,v=y+station.y+station.d/2
+    const hit=hitBox('site:'+p.id+':'+index,u,v,-.37,111,118,
       name+' · '+item,siteFor(p).name+' · '+worksStatus(s,p,station))
+    if(p.owned) {
+      const o=branchTool(p,index,station.type)
+      const badge=retrofitBadge(s,o,hit,focusIDs.has(hit.id)||visibleLayer()==='Wartung')
+      if(badge) addMarker('upgrade',u,v,1.9,44,.1,{...hit,retrofit:badge.status},()=>drawRetrofitBadge(badge))
+    }
   }
 
   // Match the material-flow view in the main plant. Only direct production links light up.
