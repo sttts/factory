@@ -60,7 +60,7 @@ function overdraftPanel(s,free,rate) {
     paragraph('Die Bank reserviert den Betrag im Kreditrahmen.')
 }
 
-function bankPanel(s,win) {
+function bankPanel(s,win={}) {
   const score=creditScore(s),rate=loanRate(s),free=availableCredit(s),bill=bankBill(s)
   const old=s.loans.find(c=>c.id===win.bankTarget)
   const page=old?'increase':win.bankPage||'offers'
