@@ -71,6 +71,36 @@ def check(engine):
         assert back.count() == 1 and 'Auftragsbuch' in back.inner_text()
         back.tap()
         assert page.locator('#win-order').is_visible()
+        page.locator('#win-order [data-action=close]').first.tap()
+
+        # At 46% height a title and history used to leave the player just 16 pixels.
+        def desk(name):
+            panel = page.locator('#win-' + name)
+            details = panel.evaluate("""el=>{
+                const body=el.querySelector('.content'),box=body.getBoundingClientRect(),room=flowRoom(el)
+                const controls=[...body.querySelectorAll('button:enabled')].filter(b=>{
+                    const r=b.getBoundingClientRect()
+                    return r.height>0&&r.top>=box.top&&r.bottom<=box.bottom&&
+                        b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+                })
+                return [body.clientHeight,controls.length,room.right-room.left,
+                    room.right<el.offsetLeft,body.scrollWidth<=body.clientWidth+1]
+            }""")
+            print(engine.name, name, details, flush=True)
+            capture(name)
+            assert details[0]>=120 and details[1]>=1 and details[2]>=150 and all(details[3:]), (name, details)
+            return panel
+
+        page.locator('[data-tool=region]').tap()
+        atlas = desk('region')
+        atlas.locator('[data-action="panel:groupDesk"]').tap()
+        group = desk('groupDesk')
+        group.locator('[data-action="groupView:bids"]').tap()
+        desk('groupDesk')
+        group.locator('[data-action=back]').tap()
+        atlas.locator('[data-action=close]').first.tap()
+        page.locator('[data-tool=fleet]').tap()
+        desk('fleet')
         assert not errors, errors[:2]
 
 
