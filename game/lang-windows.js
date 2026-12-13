@@ -250,6 +250,16 @@ Absage|Decline|Refuser|Rifiuta|Rechazar|不採用|婉拒
 Akte geschlossen. Diese Person hat den Betrieb verlassen.|File closed. This person has left the company.|Dossier clos. Cette personne a quitté l’entreprise.|Scheda chiusa. La persona ha lasciato l’azienda.|Ficha cerrada. Esta persona ha dejado la empresa.|記録は閉じられました。この人は退職しました。|档案已封存，该员工已离职。
 PERSONALAKTE|STAFF FILE|DOSSIER DU PERSONNEL|SCHEDA PERSONALE|FICHA DE PERSONAL|人事記録|人事档案
 NR. {0}|NO. {0}|N° {0}|N. {0}|N.º {0}|番号 {0}|编号 {0}
+1 Jahr|1 year|1 an|1 anno|1 año|1年|1年
+Praxis im Beruf|Time in this role|Expérience dans ce métier|Esperienza nel ruolo|Experiencia en el puesto|この職種の経験|本岗位经验
+Lehrgänge|Courses completed|Formations suivies|Corsi completati|Cursos completados|研修修了数|已完成培训
+Lernt schneller|Learns faster|Apprend plus vite|Impara più in fretta|Aprende más rápido|習得が早い|学得快
+1 Monat bis zum nächsten Stern|1 month to the next star|Encore 1 mois avant la prochaine étoile|1 mese alla prossima stella|Falta 1 mes para la siguiente estrella|次の星まであと1か月|还需 1 个月即可升星
+{0} Monate bis zum nächsten Stern|{0} months to the next star|Encore {0} mois avant la prochaine étoile|{0} mesi alla prossima stella|Faltan {0} meses para la siguiente estrella|次の星まであと{0}か月|还需 {0} 个月即可升星
+Höchste Stufe erreicht|Top level reached|Niveau maximal atteint|Livello massimo raggiunto|Nivel máximo alcanzado|最高レベルに到達|已达最高等级
+Berufswechsel nach dem Lehrgang.|Change roles after training.|Changement de poste possible après la formation.|Cambio di ruolo possibile dopo il corso.|Puedes cambiar de puesto al terminar el curso.|研修修了後に職種を変更できます。|培训结束后可调岗。
+Früheres Können bleibt erhalten.|Previous skill in this role is restored.|Le niveau acquis dans ce métier est conservé.|Riprende il livello già raggiunto in questo ruolo.|Se recupera el nivel anterior en este puesto.|以前の職種で得た技能はそのまま残ります。|恢复之前在这个岗位的技能水平。
+Die ersten zwei Sterne zählen voll, weitere Fortschritte zur Hälfte.|The first two stars carry over in full, further progress at half value.|Les deux premières étoiles sont conservées, puis la moitié des progrès suivants.|Le prime due stelle si mantengono per intero, i progressi ulteriori per metà.|Se conservan las dos primeras estrellas y la mitad del progreso adicional.|星2つまではそのまま、それ以降の成長は半分引き継ぎます。|前两颗星全部保留，之后的进度保留一半。
 Fähigkeit {0}/5|Skill {0}/5|Compétence {0}/5|Abilità {0}/5|Habilidad {0}/5|技能 {0}/5|技能 {0}/5
 Grundlohn|Base pay|Salaire de base|Paga base|Sueldo base|基本給|底薪
 {0} s Leerlauf|{0} s idle|{0} s d’inactivité|{0} s di inattività|{0} s de inactividad|手待ち{0}秒|空闲 {0} 秒

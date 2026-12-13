@@ -11,6 +11,11 @@ function buttonHelp(btn) {
   const {panel,tool,choice,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(command==='assign'&&!btn.disabled) {
+    const w=state.workers.find(worker=>worker.serial===personSerial)
+    if(w) return tr(arg)+' · '+tr('Fähigkeit '+practiceLevel(w,jobPractice(state,w,arg))+'/5')+'\n'+
+      tr(w.practice?.[arg]?'Früheres Können bleibt erhalten.':'Die ersten zwei Sterne zählen voll, weitere Fortschritte zur Hälfte.')
+  }
   if(command==='remedy') return remedyHelp(action)
   if(command==='problem') return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
   if(command==='problemList'||tool==='constraints'||btn.dataset.deal==='production') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')
@@ -108,17 +113,27 @@ function refreshButtonHelp(button) {
   showButtonHelp()
 }
 
-// A running production line can replace the hovered button between entering and showing the hint.
-function showButtonHelp() {
-  const {button,mode,x,y}=hint
-  const current=mode==='focus'?document.activeElement:document.elementFromPoint(x,y)?.closest('button')
-  if(current!==button) {
-    if(button.isConnected||!current||!button.dataset.action||button.dataset.action!==current.dataset.action) return dismissButtonHelp()
-    hint.button=current
+// Skill stars share hover, keyboard focus, touch hold and window-aware placement with button help.
+const helpTargets='button,[data-skill]'
+function sameHelpTarget(a,b) {
+  return a.dataset.action&&a.dataset.action===b?.dataset.action||
+    a.dataset.skill&&a.dataset.skill===b?.dataset.skill
+}
+function fillHelpBubble(current) {
+  if(current.dataset.skill) {
+    const w=state.workers.find(worker=>worker.serial===Number(current.dataset.skill))
+    if(!w) return false
+    const card='<b>'+properName(w.name)+'</b>'+skillDetails(state,w)
+    if(card!==hint.card||language!==hint.language) {
+      helpBubble.innerHTML=card
+      translateTree(helpBubble)
+      hint.card=card
+      hint.language=language
+    }
+    return true
   }
   const message=buttonHelp(current)
-  if(!message) return dismissButtonHelp()
-  if(mode==='touch') held=true
+  if(!message) return false
   const notice=current.classList.contains('notice')
   const details=notice?current.textContent:current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
   const type=current.dataset.plan
@@ -126,6 +141,19 @@ function showButtonHelp() {
   const prefix=current.disabled?tr(unavailableReason(current))+' · ':''
   const text=notice&&current.disabled?details:prefix+message+space+(details?'\n'+details:'')
   if(helpBubble.textContent!==text) helpBubble.textContent=text
+  return true
+}
+
+// A running production line can replace the hovered button between entering and showing the hint.
+function showButtonHelp() {
+  const {button,mode,x,y}=hint
+  const current=mode==='focus'?document.activeElement:document.elementFromPoint(x,y)?.closest(helpTargets)
+  if(current!==button) {
+    if(button.isConnected||!sameHelpTarget(button,current)) return dismissButtonHelp()
+    hint.button=current
+  }
+  if(!fillHelpBubble(current)) return dismissButtonHelp()
+  if(mode==='touch') held=true
   if(!helpBubble.isConnected) (current.closest('dialog')||document.body).append(helpBubble)
   current.setAttribute('aria-describedby',helpBubble.id)
 
@@ -133,10 +161,10 @@ function showButtonHelp() {
   hint.timer=setTimeout(showButtonHelp,300)
 }
 function queueButtonHelp(event,mode,delay) {
-  const button=event.target.closest('button')
+  const button=event.target.closest(helpTargets)
   if(hint?.mode===mode) {
     if(hint.button===button) return
-    if(!hint.button.isConnected&&button?.dataset.action&&button.dataset.action===hint.button.dataset.action) {
+    if(!hint.button.isConnected&&sameHelpTarget(hint.button,button)) {
       hint.button=button
       if(helpBubble.isConnected) button.setAttribute('aria-describedby',helpBubble.id)
       return
@@ -155,7 +183,7 @@ function installButtonHelp() {
     if(hint?.mode==='mouse'&&e.target.isConnected&&!hint.button.contains(e.relatedTarget)) dismissButtonHelp()
   },true)
   document.addEventListener('focusin',e=>{
-    if(e.target.matches('button:focus-visible')) queueButtonHelp(e,'focus',160)
+    if(e.target.matches(helpTargets)&&e.target.matches(':focus-visible')) queueButtonHelp(e,'focus',160)
   })
   document.addEventListener('focusout',()=>{
     if(hint?.mode==='focus') dismissButtonHelp()

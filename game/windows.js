@@ -410,9 +410,6 @@ function paperPanel(s) {
     '</article></div>'+link('Prüfbericht','audit')
 }
 let personSerial=null, staffJob='', staffSort='Eintritt', fireSerial=null
-function department(w) {
-  return w.serial<9&&crew[w.serial][1]===w.job?duties[w.serial]:w.job
-}
 
 function staffAbsence(w) {
   return w.sick?'Krankgeschrieben':w.training?'Im Lehrgang':w.onDuty===false?'Schichtfrei':''
@@ -423,12 +420,46 @@ const skillStar='<svg viewBox="0 0 16 16" aria-hidden="true">'+
   '<path fill="#ffce31" stroke="#66401c" stroke-width="1.25" stroke-linejoin="round" d="M8 1 10.1 5.4 15 6.1 11.5 9.5 12.3 14.5 8 12.1 3.7 14.5 4.5 9.5 1 6.1 5.9 5.4Z"/>'+
   '<path fill="#fff49c" d="M8 2.6V8L3 6.5 6.3 6Z"/><path fill="#e6871e" d="M8 8 13.4 6.5 10.8 9.2 11.5 13.2 8 11.3Z"/></svg>'
 
+function practiceDuration(months) {
+  const years=Math.floor(months/12),rest=months%12
+  const time=[]
+  if(years) time.push(years+(years===1?' Jahr':' Jahre'))
+  if(rest||!years) time.push(rest+(rest===1?' Monat':' Monate'))
+  return time.map(t=>'<span>'+t+'</span>').join(' ')
+}
+
+// Keep the same explanation accessible in the personnel file, including on touch screens.
+function skillDetails(s,w) {
+  const record=jobPractice(s,w),period=monthsPerStar(w)
+  const earned=w.ability,progress=record.points%period
+  const remaining=period-progress
+  const next=remaining+(remaining===1?' Monat':' Monate')+' bis zum nächsten Stern'
+  const trait=traits[w.trait]+(w.trait===0?' · Lernt schneller':'')
+  const stars='<span class="skill-scale" role="img" aria-label="Fähigkeit '+earned+'/5">'+
+    skillStar.repeat(earned)+'<span>'+skillStar.repeat(5-earned)+'</span></span>'
+  return '<div class="job-skill"><div>'+stars+'<strong>'+department(w)+'</strong></div>'+
+    '<div>'+trait+'</div><div><span>Praxis im Beruf</span> · '+practiceDuration(record.months)+'</div>'+
+    (record.courses?'<div>Lehrgänge · '+record.courses+'</div>':'')+
+    (earned===5?'<strong>Höchste Stufe erreicht</strong>':
+      meter(progress*100/period)+'<strong>'+(w.training?'Im Lehrgang · +1 ★':next)+'</strong>')+'</div>'
+}
+
+function jobChoices(s,w) {
+  const current=department(w)
+  if(w.training) return paragraph('Berufswechsel nach dem Lehrgang.')
+  return group(...jobs.map(job=>{
+    const level=practiceLevel(w,jobPractice(s,w,job))
+    const preview=level===w.ability?'':' · '+level+' ★'
+    return button((current===job?'✓ ':'')+job+preview,'assign:'+job,current===job)
+  }))
+}
+
 function staffRow(s,{w,i,mood=workerMood(s,w)}) {
   const trait=traits[w.trait]
   const face='<span class="staff-portrait" title="Stimmung '+mood+' % · '+trait+'">'+moodMeter(mood)+personnelFace(w,s,mood)+'</span>'
   const level=Math.max(0,Math.min(5,Math.trunc(w.ability)||0))
   const skill='Fähigkeit '+level+'/5'
-  const stars='<span class="staff-stars" role="img" aria-label="'+skill+'" title="'+skill+'">'+skillStar.repeat(level)+'</span>'
+  const stars='<span class="staff-stars" role="img" aria-label="'+skill+'" data-skill="'+w.serial+'" tabindex="0">'+skillStar.repeat(level)+'</span>'
   const notice=w.notice?'<br><b class="notice-date">'+noticeLabel(w)+'</b>':''
   const wait=staffSort==='Wartezeit'?' · '+Math.floor((w.agent?.totalWait||0)*secondsPerDay)+' s':''
   const role=[w.job,staffAbsence(w)].filter(Boolean).join(' · ')
@@ -508,7 +539,7 @@ function mailPanel(s) {
       const more='Ich komme aus der Abteilung '+w.job+'. '+['Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.','Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.','Ein trockener Platz im Hof genügt mir als Pausenraum.','Mein Zeugnis ist alphabetisch sortiert.','Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.'][w.trait]
       const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
       seen.add(body)
-      return '<div class="letter">'+personnelFace(w)+'<b>'+w.name+'</b> · '+w.job+'<br>'+traits[w.trait]+' · Erfahrung '+w.ability+'/5'+applicationNote(w)+paragraph(body)+
+      return '<div class="letter">'+personnelFace(w)+'<b>'+w.name+'</b> · '+w.job+'<br>'+traits[w.trait]+' · Fähigkeit '+w.ability+'/5'+applicationNote(w)+paragraph(body)+
         row('Grundlohn pro Monat',unitMark(w.wage))+
         interviewPanel(w)+
         group(button('Einstellen','hire:'+i,s.workers.length>=staffLimit(s)),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
@@ -518,7 +549,7 @@ function workerPanel(s) {
   const w=s.workers.find(a=>a.serial===personSerial)
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
   return '<div class="letter dossier">'+personnelFace(w,s)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
-    paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+applicationRecord(w)+'</div>'+
+    skillDetails(s,w)+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+applicationRecord(w)+'</div>'+
     (w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
@@ -526,7 +557,7 @@ function workerPanel(s) {
     (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
       w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(staffAbsence(w)||(w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':'')))+
     group(button('In der Halle zeigen','focusWorker',w.onDuty===false),chatButton(s,w),link('Verkehr','overlays'))+
-    row('Arbeitsplatz',w.job)+choices(jobs,department(w),'assign')+
+    row('Arbeitsplatz',w.job)+jobChoices(s,w)+
     button('Lehrgang · 1 Monat · 16 M','training',!canTrain(s,w))+
     workerSafety(s,w)+
     (w.notice?'':fireSerial===w.serial?confirmDismissal(s,w,'dismiss:'+w.serial,'cancelDismiss'):

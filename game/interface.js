@@ -412,7 +412,7 @@ function act(win,action) {
     case 'retain': case 'refuseOffer': keepEmployee(s,n,command==='retain'); break
     case 'assign': {
       const worker=s.workers.find(w=>w.serial===personSerial)
-      if(worker) {worker.job=arg;s.revision++}
+      assignJob(s,worker,arg)
       break
     }
     case 'drill': startDrill(s,arg,id==='worker'?personSerial:undefined); break

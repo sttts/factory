@@ -229,8 +229,17 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .mood-meter i { display:block; height:100%; border-radius:6px }
 .crew .staff-portrait { float:left; display:grid; width:32px; gap:1px; margin:-3px 7px -1px 0 }
 .crew .mug { width:32px; border:1px solid #7d613d; background:#a1cfc3 }
-.crew .staff-stars { float:right; display:flex; margin:2px 0 0 4px }
+.crew .staff-stars { float:right; display:flex; margin:2px 0 0 4px; cursor:help }
 .crew .staff-stars svg { width:15px; height:15px }
+.crew .staff-stars:focus-visible { outline:2px solid #006999; outline-offset:2px }
+.job-skill { display:flow-root; font:600 14px/1.35 "Trebuchet MS",system-ui,sans-serif }
+.dossier .job-skill { clear:both; margin:6px 0; padding:6px 9px; border-radius:5px; background:#fff3ce }
+.job-skill .skill-scale { display:flex; float:right; margin-left:6px }
+.job-skill .skill-scale span { display:flex; opacity:.3; filter:grayscale(1) }
+.job-skill svg { width:17px; height:17px }
+.job-skill .meter { height:9px; margin:5px 0 2px; border-width:1px }
+.job-skill .meter i { background:linear-gradient(#56d2b1,#138075) }
+.job-skill > strong { color:#075848 }
 .crew .row:has(img) { border-top: 1px solid #d5ba89; padding-top: 4px }
 .reserved, .dismiss { margin-block: 8px; padding: 7px; background: #e9f1ce; border-left: 5px solid #177760 }
 .dismiss { background:#ffdfb4; border-color:#a83221 }

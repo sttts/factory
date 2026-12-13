@@ -12,10 +12,15 @@ function recordThroughput(s) {
   j.sample={time:s.time,qty:made}
 }
 
+// Two stars match the standard pace of the founding crew.
+function packingSkill(w) {
+  return w?.ability?1+(w.ability-2)*.05:0
+}
+
 // Share the transport cycle and press speeds between quotations and the shop floor.
 function stageCapacity(s,id) {
   const press=Math.min(...s.presses.map((p,i)=>pressAdvance(s,p,!i)*cycleTime(s.product)/cycleTime(id)))
-  const packers=Number(!!employee(s,3))+Number(!!employee(s,4))
+  const packers=packingSkill(employee(s,3))+packingSkill(employee(s,4))
   const pack=.72*packers*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
   const stops=[...cartStops(s),deliveryPoint(s)]
   let path=0

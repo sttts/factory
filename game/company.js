@@ -10,11 +10,12 @@ function candidate(s) {
   const serial=s.serial++
   const pick=list=>list[Math.floor(random(s)*list.length)]
   const training=s.mayor?.schoolUntil>s.month?1:0
-  const ability=Math.min(4,1+Math.floor(random(s)*4)+training)
+  const base=Math.min(4,1+Math.floor(random(s)*4)+training)
   const first=pick(firstNames)
   const looks=firstNames.indexOf(first)%2?[1,2,5,6,8]:[0,3,4,7]
-  return {serial,name:first+' '+pick(surnames),trait:Math.floor(random(s)*traits.length),
-    job:pick(jobs),ability,wage:startingWage(ability),joined:s.month,look:looks[serial%looks.length]}
+  const name=first+' '+pick(surnames),trait=Math.floor(random(s)*traits.length)
+  const ability=trait===0?Math.max(2,base):base
+  return {serial,name,trait,job:pick(jobs),ability,wage:startingWage(ability),joined:s.month,look:looks[serial%looks.length]}
 }
 
 function newStaff() {
@@ -26,6 +27,59 @@ function newStaff() {
 
 // The first nine workstations keep their familiar staff until someone leaves or changes roles.
 const duties=['Fertigung','Fertigung','Transport','Verpackung','Verpackung','Lager','Versand','Transport','Anlieferung']
+function department(w) {
+  return w.serial<9&&crew[w.serial][1]===w.job?duties[w.serial]:w.job
+}
+
+// A point represents one month of practice. A course earns a full star in the current trade.
+function monthsPerStar(w) {
+  return w.trait===0?18:24
+}
+function practiceLevel(w,record) {
+  return Math.floor(record.points/monthsPerStar(w))
+}
+
+// Older saves know only tenure and the current rating. Preserve both and the fraction of the old 24-month cycle.
+function jobPractice(s,w,job=department(w),month=s.month) {
+  const saved=w.practice?.[job]
+  if(saved) return saved
+  const period=monthsPerStar(w)
+  if(job===department(w)) {
+    const months=Math.max(0,month-w.joined)
+    const progress=w.ability<5?Math.floor(months%24*period/24):0
+    return {months,points:w.ability*period+progress,courses:w.advancement?1:0}
+  }
+
+  // Keep the first two stars and half of any further practice when entering an unfamiliar trade.
+  const current=jobPractice(s,w)
+  const foundation=Math.min(w.ability,2)*period
+  return {months:0,points:Math.floor((current.points+foundation)/2),courses:0}
+}
+
+function assignJob(s,w,job) {
+  if(!w||w.training||!jobs.includes(job)||job===department(w)) return false
+  const practice=w.practice??={}
+  const previous=department(w)
+  practice[previous]??=jobPractice(s,w)
+  practice[job]??=jobPractice(s,w,job)
+  w.job=job
+  w.ability=practiceLevel(w,practice[job])
+  s.revision++
+  return true
+}
+
+function advanceSkill(s,w,strike) {
+  if(!w.training&&s.month<=w.joined) return
+  const job=department(w),period=monthsPerStar(w)
+  const practice=w.practice??={}
+  const record=practice[job]??=jobPractice(s,w,job,s.month-1)
+  if(!w.training&&(w.sick||strike)) return
+  if(w.training) record.courses++
+  else record.months++
+  record.points=Math.min(5*period,record.points+(w.training?period:1))
+  w.ability=practiceLevel(w,record)
+}
+
 function employee(s,post) {
   return s.workers.find(w=>w.serial===s.posts[post])
 }
@@ -166,7 +220,8 @@ function labourMonth(s) {
   const discomfort=s.smoking==='Verbot'?smokers*36/Math.max(1,s.workers.length):0
   const target=78+(pact?.meal?10:0)+Math.min(5,count(s,"seat")*2)+(s.wage-100)*.7-(s.hours-8)*9-(s.talks?0:8)-discomfort-s.fumes*.4-(s.money<0?25:0)
   s.mood=Math.round(Math.max(0,Math.min(100,s.mood*.69+target*.31)))
-  if(s.strike>0) s.strike--
+  const strike=s.strike>0
+  if(strike) s.strike--
   if(s.mood<46&&!s.union) {
     s.union=true
     announce(s,'Die Belegschaft hat eine Gewerkschaft gegründet. Sie fordert höhere Löhne.','warning','shift')
@@ -177,9 +232,8 @@ function labourMonth(s) {
   if(s.mood<30) giveNotice(s,s.workers.findLast(w=>!w.notice)?.serial,true)
   for(const w of [...s.workers]) {
     followUp(s,w)
+    advanceSkill(s,w,strike)
     if(w.training) {
-      w.ability=Math.min(5,w.ability+1)
-
       // Record the first advancement by course even after a later transfer or further training.
       w.advancement??={month:s.month,level:w.ability}
       w.training=0
@@ -211,7 +265,6 @@ function labourMonth(s) {
       s.revision++
       announce(s,message,'info','crew')
     }
-    if(s.month>w.joined&&(s.month-w.joined)%24===0) w.ability=Math.min(5,w.ability+1)
   }
 }
 

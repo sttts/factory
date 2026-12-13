@@ -37,7 +37,7 @@ def check_roster(page):
     js("state.mood=100;state.workers[1].ability=5;updateUI(true)")
     roster.locator('[data-action="staffSort:Können"]').tap()
     stars = roster.locator('.staff-stars')
-    assert stars.first.get_attribute('title') == 'Fähigkeit 5/5'
+    assert stars.first.get_attribute('aria-label') == 'Fähigkeit 5/5'
     assert stars.first.locator('svg').count() == 5
     assert stars.nth(1).locator('svg').count() == 2
     assert stars.evaluate_all("""list=>list.every(el=>
@@ -57,6 +57,25 @@ def check_roster(page):
     assert 'Raucher' in page.locator('#win-worker .dossier').inner_text()
     page.locator('#win-worker [data-action=close]').tap()
     roster.locator('[data-action="staffSort:Eintritt"]').tap()
+
+    # The file gives touch users the same progress and previews a change of trade.
+    js("""state=startShift(state.identity)
+          for(let i=0;i<27;i++) { state.month++;labourMonth(state) }
+          updateUI(true)""")
+    lotte = roster.locator('.row:has([data-action="worker:4"])')
+    rating = lotte.locator('.staff-stars')
+    assert rating.locator('svg').count() == 3
+    lotte.locator('button').tap()
+    file = page.locator('#win-worker')
+    assert '9 Monate bis zum nächsten Stern' in file.locator('.dossier').inner_text()
+    switch = file.locator('[data-action="assign:Lager"]')
+    assert '2 ★' in switch.inner_text()
+    switch.tap()
+    assert 'Lager' in file.locator('.job-skill').inner_text()
+    assert '0 Monate' in file.locator('.job-skill').inner_text()
+    file.locator('[data-action="assign:Verpackung"]').tap()
+    assert '9 Monate bis zum nächsten Stern' in file.locator('.dossier').inner_text()
+    file.locator('[data-action=close]').tap()
 
 
 def check(engine):

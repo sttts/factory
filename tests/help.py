@@ -47,6 +47,20 @@ def check(engine):
         found_company(page)
         js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
 
+        # A real mouse over the earned stars reveals the same progress as the touch dossier.
+        js("""for(let i=0;i<27;i++) { state.month++;labourMonth(state) }
+              openPanel('crew');updateUI(true)""")
+        before = js('serialize(state)')
+        hover('#win-crew [data-skill="4"]', 'Lotte Kurz')
+        info = bubble.inner_text()
+        assert 'Verpackung' in info and 'Geschickt' in info
+        assert '2 Jahre 3 Monate' in info and '9 Monate bis zum nächsten Stern' in info
+        assert bubble.locator('svg').count() == 5 and bubble.locator('.skill-scale > svg').count() == 3
+        assert bubble.locator('.meter i').evaluate("e=>e.style.width") == '50%'
+        assert js('serialize(state)') == before
+        page.locator('#win-crew [data-action=close]').click()
+        js('state=startShift(state.identity);updateUI(true)')
+
         # Repeated quantity and stock changes must never drop the hover state, even for one frame.
         js("openPanel('market')")
         for overview, action in [(False, 'catalog:0'), (True, 'boardPick:0')]:
