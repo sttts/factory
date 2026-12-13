@@ -279,8 +279,11 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
     display:grid; grid-template-columns:100%; grid-auto-rows:max-content; align-content:start;
   }
   .groupDesk .content > section.siteLine:first-of-type { grid-row:2; margin-top:0; padding-block-start:5px }
-  .groupDesk .content > .group:first-child { margin-block:0 4px }
-  .groupDesk .report-heading { font-size:15px; gap:4px }
+  .groupDesk .content > .group:first-child { margin-block:0 4px; flex-wrap:nowrap; gap:3px }
+  .groupDesk .content > .group:first-child button {
+    flex:auto; min-width:0; padding-inline:3px; font-size:12px; overflow-wrap:anywhere; hyphens:auto;
+  }
+  .groupDesk .report-heading { font-size:15px; gap:4px; align-items:flex-start }
   .groupDesk .report-heading > button { flex:none }
 
   #windows.under-notices { --map-inset:68px }
