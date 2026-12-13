@@ -17,8 +17,8 @@ function handName(p,slot) {
 }
 
 // Assembly is drawn relative to its hall. The neighbouring bays already use world coordinates.
-function worksHand(p,slot,x,y,...motion) {
-  person(handLook(p,slot),x,y,...motion)
+function worksHand(s,p,slot,x,y,t,facing,action,stride,work,cargo) {
+  person(handLook(p,slot),x,y,t,facing,action,stride,work,0,0,shopEra(s),cargo)
   if(!p.open||p.owned||building||activeGroup||toolView&&toolView.key!=='region') return
   if(slot>=30&&slot<40||slot<20&&!worksPlan(siteFor(p)).rows) {
     const [u,v]=worksOrigin(p.id)

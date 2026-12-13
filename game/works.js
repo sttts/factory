@@ -111,7 +111,7 @@ function worksTool(s,p,station,x,y) {
   // Operators at the assembly belt stand beside the gantry posts, clear of the vertical beams.
   const arm=.5+.46*Math.cos(phase*Math.PI*4)
   const bay=worksPlan(siteFor(p)).rows
-  worksHand(p,index,x+(bay ? .65 : .12),y+d+.42,t,bay?-1:1,busy?'work':'idle',0,arm)
+  worksHand(s,p,index,x+(bay ? .65 : .12),y+d+.42,t,bay?-1:1,busy?'work':'idle',0,arm)
 
   // A downstream hold leaves real parts on the delivery pallet beside their producer.
   if(tool?.stock&&bay) {
@@ -156,7 +156,7 @@ function worksHits(s,p,plan,x,y) {
 }
 
 // A modular four or five tile deep bay keeps the cache budget independent of the number of rows.
-function machineBay(w,d,first,buildingStage) {
+function machineBay(w,d,first,buildingStage,era) {
   const building=buildingStage>=0
   const random=randomStream(w*51+d)
   for(let i=0;i<w;i++) for(let j=0;j<d;j++) {
@@ -180,25 +180,27 @@ function machineBay(w,d,first,buildingStage) {
     }
   })
   const height=building?[.25,1.02,2.1,2.7][buildingStage]:2.7
-  wall(0,0,d,-1,height,height===2.7)
-  if(first) wall(.2,0,w-.2,1,height,height===2.7)
-  if(height<2.7) return
+  const enclosed=height===2.7
+  wall(0,0,d,-1,height,enclosed,enclosed?era:0)
+  if(first) wall(.2,0,w-.2,1,height,enclosed,enclosed?era:0)
+  if(!enclosed) return
   block(-.08,0,2.74,.79,d,.11,darkSteel)
   if(first) block(0,-.08,2.74,w,.79,.11,darkSteel)
   for(const j of [.45,d-.28]) block(.23,j,0,.14,.12,2.75,darkSteel)
   pipe([...iso(.46,.22,2.03),...iso(.46,d-.17,2.03)],3.3)
-  lamp(.82,d-1.08,2.28)
+  lamp(.82,d-1.08,2.28,era)
   if(first) for(let u=1.38;u<w;u+=3) {
     block(u,.22,0,.13,.14,2.75,darkSteel)
     pipe([...iso(u,.31,2.72),...iso(u,.81,2.72),...iso(u,.81,2.52)],2)
-    lamp(u,.81,2.32)
+    lamp(u,.81,2.32,era)
   }
 }
 
-function bayFloor(x,y,w,d,first,stage) {
+function bayFloor(s,x,y,w,d,first,stage) {
+  const era=shopEra(s)
   at(x,y,0,()=>{
-    const key=['machine-bay',w,d,first,stage].join('-')
-    cached(key,-d*dx-24,-152,(w+d)*dx+50,(w+d)*dy+184,()=>machineBay(w,d,first,stage),1.25)
+    const key=['machine-bay',w,d,first,stage,era].join('-')
+    cached(key,-d*dx-24,-152,(w+d)*dx+50,(w+d)*dy+184,()=>machineBay(w,d,first,stage,era),1.25)
   })
 }
 
@@ -225,7 +227,7 @@ function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
   const title=site.name+' · '+tr('Halle')+' '+(i+1)
   tile(a-.29,b-.29,0,w+.58,d+.58,'#c4b391','#927659',2)
   enqueue(a+b+5,()=>{
-    bayFloor(a,b,w,d,true,f<1?Math.floor(f*4):-1)
+    bayFloor(s,a,b,w,d,true,f<1?Math.floor(f*4):-1)
     const t=motionTime(s)
     if(f<1) {
       crate(a+w-2,b+1,0,1.1)
@@ -237,13 +239,13 @@ function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
       const phase=working?t:0
       for(let j=1.8,slot=40+5*(i-1);j<w-1.6;j+=3.5,slot++) {
         sprite('werkbank',a+j,b+1.6,144,.73)
-        worksHand(p,slot,a+j+.6,b+2.35,phase,-1,working?'work':'idle',0,.5+.47*Math.sin(phase*6+j))
+        worksHand(s,p,slot,a+j+.6,b+2.35,phase,-1,working?'work':'idle',0,.5+.47*Math.sin(phase*6+j))
       }
       const qty=p.finished??p.stock[site.material]
       for(let j=0;j<Math.min(5,qty);j++) crate(a+w-1.6,b+1+j%2*.78,Math.floor(j/2)*.7,.76)
       const k=phase*.67+i
-      worksHand(p,44+5*(i-1),a+w/2+(w/2-1.5)*Math.sin(k),b+d-.62,phase,Math.cos(k)>0?1:-1,
-        working?'walk':'idle',phase*6,0,0,0,false,working?'boxes':null)
+      worksHand(s,p,44+5*(i-1),a+w/2+(w/2-1.5)*Math.sin(k),b+d-.62,phase,Math.cos(k)>0?1:-1,
+        working?'walk':'idle',phase*6,0,working?'boxes':null)
     }
     hitBox('site:'+p.id,a+w/2,b+d/2,-1.7,w*dx,210,title,f<1?'Im Bau':site.product===undefined?products[site.material].material:products[site.product].name)
   })
@@ -264,7 +266,7 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
     for(let i=0;i<plan.rows;i++) {
       const v=b+i*pitch
       if(!inDistrictView(a+w/2,v+pitch/2,495)) continue
-      bayFloor(a,v,w,pitch,i===0,stage)
+      bayFloor(s,a,v,w,pitch,i===0,stage)
     }
     if(!p) {
       for(const station of plan.stations) {
@@ -293,8 +295,8 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
         if(inDistrictView(x+tool.x+1,y+tool.y+.5,155)) worksTool(s,p,tool,x+tool.x,y+tool.y)
       }
       const phase=t*.62+i*2.7+id,u=a+w/2+(w/2-1.28)*Math.sin(phase),v=b+(i+1)*pitch-.79
-      if(inDistrictView(u,v,115)) worksHand(p,20+i,u,v,t,Math.cos(phase)>0?1:-1,
-        busy?'walk':'idle',t*6,0,0,0,false,busy?'boxes':null)
+      if(inDistrictView(u,v,115)) worksHand(s,p,20+i,u,v,t,Math.cos(phase)>0?1:-1,
+        busy?'walk':'idle',t*6,0,busy?'boxes':null)
     }
     const output=site.product===undefined?products[site.material].material:products[site.product].name
     hitBox('site:'+id,a+w/2,b+d/2,-1.7,w*dx,220,site.name,output)

@@ -15,7 +15,7 @@ function stationPortrait(canvas,s,o) {
   ctx.translate(-u,-v-(cart?0:(w+d)*dy/2))
   if(cart) trolley(s)
   else if(o.type) equipment(s,-1,o)
-  else drawPress(o,motionTime(s),false,year(s),s.product)
+  else drawPress(o,motionTime(s),false,s.product)
   setup(prior)
 }
 

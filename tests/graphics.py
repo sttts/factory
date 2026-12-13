@@ -312,6 +312,11 @@ def check(engine):
                         }
                     }
                     const pair=[{month:0,time:10},{month:releaseMonth(2020),time:10}]
+                    unique(pair.map(s=>frame(()=>bayFloor(s,-2,-2,5,4,true,-1))))
+                    const press={...state.presses[0],x:0,y:0}
+                    const control=age=>frame(()=>drawPress({...press,age},0,false))
+                    unique([control(0),control(releaseMonth(2010))])
+                    if(control(undefined)!==control(0)) throw Error('Legacy press acquired new controls')
                     unique(pair.map(s=>frame(()=>worksMotorbike(s,0,0,0,0))))
                     unique(pair.map(s=>frame(()=>worksAutomobile(s,0,0,0,true,0))))
                     unique(pair.map(s=>frame(()=>harborFreighter(0,year(s)))))

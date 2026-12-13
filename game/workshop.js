@@ -182,7 +182,7 @@ function equipment(s,i,o) {
         return
       }
       case 'press':
-        drawPress({...o,...(l?{...l,buffer:l.parts}:{state:'Unbesetzt',phase:0,buffer:0})},motionTime(s),false,year(s),l?.product)
+        drawPress({...o,...(l?{...l,buffer:l.parts}:{state:'Unbesetzt',phase:0,buffer:0})},motionTime(s),false,l?.product)
         if(l) tooling({...l,x,y},l.product,motionTime(s))
         break
       case 'bench':

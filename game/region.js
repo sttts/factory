@@ -175,12 +175,12 @@ function parcelLabel(s,i,chosen=false) {
   })
 }
 
-function worksBuilding(site,level) {
+function worksBuilding(site,level,era) {
   const tint=site.color
   shade(0,0,5,3.8)
   block(0,0,0,5,3.8,2.66,brick)
   face(0,3.8,2.66,1,()=>{
-    wallTexture(240,128,false)
+    wallTexture(240,128,false,era)
     for(const x of [10,58,176]) {
       rect(x,18,40,89,'#fff0c8',ink,2)
       rect(x+3,23,34,75,gradient(0,24,0,100,'#448499','#d1f6ee','#edd8a3'),ink,1)
@@ -194,12 +194,16 @@ function worksBuilding(site,level) {
     ctx.fillStyle=ink
     ctx.fillText(tr('TOR 1'),113,31,50)
   })
-  face(5,3.8,2.66,-1,()=>wallTexture(3.8*unit,128,true))
+  face(5,3.8,2.66,-1,()=>wallTexture(3.8*unit,128,true,era))
   block(-.12,-.12,2.66,5.24,4.04,.15,darkSteel)
   for(let k=0;k<3;k++) {
     const y=k*1.25
     block(0,y,2.8,5,1.14,.28,steel)
-    for(let i=0;i<5;i++) tile(i+.055,y+.1,3.09,.89,.91,k===1?'#99d6df':'#acc1c5','#476171',1)
+    for(let i=0;i<5;i++) {
+      const solar=era===3&&k!==1
+      tile(i+.055,y+.1,3.09,.89,.91,solar?'#305586':k===1?'#99d6df':'#acc1c5','#476171',1)
+      if(solar) for(let j=1;j<=3;j++) line([...iso(i+j*.23,y+.1,3.1),...iso(i+j*.23,y+1,3.1)],'#9fd4e6',1)
+    }
   }
   for(let i=0;i<level;i++) roofEquipment(i,false,1)
   const lift=site.product===14?.84:0
@@ -244,7 +248,8 @@ function drawPlant(s,p,x,y) {
   ctx.save()
   if(obscuresFocus(x+.5,y,201,208)) ctx.globalAlpha*=.25
   at(x,y,0,()=>{
-    cached('works-'+p.id+'-'+level,-188,-184,440,440,()=>worksBuilding(site,level))
+    const era=shopEra(s)
+    cached('works-'+p.id+'-'+level+'-'+era,-188,-184,440,440,()=>worksBuilding(site,level,era))
     if(p.buildUntil>s.time) roofCrew(s,p,false)
   })
   if(p.id===3) worksAnnex(s,p,x,y)
@@ -381,15 +386,16 @@ function drawConstruction(s,project,x,y) {
   const stage=Math.floor(progress*4)
   const t=motionTime(s)
   at(x,y,0,()=>{
-    cached('new-works-'+stage,-359,-180,818,703,()=>{
+    const era=stage===3?shopEra(s):0
+    cached('new-works-'+stage+'-'+era,-359,-180,818,703,()=>{
       shade(.1,0,9.95,8.1)
       for(let i=0;i<10;i++) for(let j=0;j<8;j++) {
         const poured=i+j<=stage*4+5
         tile(i,j,.01,1,1,poured?'#f3e7c7':'#d2ad78',poured?'#bea787':'#c7a171',1)
       }
       const h=[.33,1.12,2.13,2.7][stage]
-      wall(0,0,8,-1,h,stage===3)
-      wall(.2,0,9.8,1,h,stage===3)
+      wall(0,0,8,-1,h,stage===3,era)
+      wall(.2,0,9.8,1,h,stage===3,era)
 
       // Scaffold with diagonal braces and planks alongside the rear wall.
       for(let i=0;i<6;i++) {
@@ -598,7 +604,7 @@ function worksSign(site,level) {
   })
 }
 
-function worksShell(site,level,plan) {
+function worksShell(site,level,plan,era) {
   const timber=site.product<11
   const trim=timber?wood:darkSteel
   shade(.1,0,9.95,8.1)
@@ -622,13 +628,13 @@ function worksShell(site,level,plan) {
   shade(2.42,2.61,5.75,2.08)
   shade(.42,3,.6,1.91)
   shade(6.96,.6,2.25,1.18)
-  wall(0,0,8,-1,2.7)
+  wall(0,0,8,-1,2.7,true,era)
   if(!plan.joined) {
-    wall(.2,0,9.8,1,2.7)
+    wall(.2,0,9.8,1,2.7,true,era)
     for(const i of [1.4,4.4,7.4]) {
       block(i,.22,0,.15,.13,2.75,trim)
       pipe([...iso(i+.06,.31,2.72),...iso(i+.06,.81,2.72),...iso(i+.06,.81,2.52)],2)
-      lamp(i+.06,.81,2.32)
+      lamp(i+.06,.81,2.32,era)
     }
     block(0,-.08,2.74,10,.79,.11,trim)
     worksSign(site,level)
@@ -931,7 +937,9 @@ function drawWorkshop(s,p,x,y) {
   const color=['#9ce5df',site.color,'#264c4d']
   at(x,y,0,()=>{
     const level=activeHalls(s,p)
-    cached('workshop-'+p.id+'-'+site.product+'-'+(p.founder||0)+'-'+level,-352,-176,810,678,()=>worksShell(site,level,plan),1.25)
+    const era=shopEra(s)
+    const key=['workshop',p.id,site.product,p.founder||0,level,era].join('-')
+    cached(key,-352,-176,810,678,()=>worksShell(site,level,plan,era),1.25)
     if(p.buildUntil>s.time&&!plan.joined) roofCrew(s,p,true)
     if(plan.stations.length!==2) sprite('werkbank',7.9,1.12,147,.73)
     const feed=p.stock[site.material]
@@ -945,11 +953,11 @@ function drawWorkshop(s,p,x,y) {
     const stroke=(1+Math.sin(t*5))/2
     if(!plan.stations.length) {
       block(3.73,1.43,1.29+stroke*.28,.23,.25,.49,darkSteel)
-      worksHand(p,30,3.8,2.33,t,-1,busy?'work':'idle',0,stroke)
+      worksHand(s,p,30,3.8,2.33,t,-1,busy?'work':'idle',0,stroke)
     } else if(!plan.rows) {
       for(const tool of plan.stations) worksTool(s,p,tool,tool.x,tool.y)
     } else {
-      worksHand(p,30,6.91,1.83,t,-1,busy?'work':'notes',0,stroke)
+      worksHand(s,p,30,6.91,1.83,t,-1,busy?'work':'notes',0,stroke)
     }
 
     // Trolley on the overhead rail brings a fixture to the moving workpiece.
@@ -972,8 +980,8 @@ function drawWorkshop(s,p,x,y) {
       line([0,-6,stroke*10-5,-11],ink,2)
       for(let i=0;i<3;i++) dot(i*7-7,13,2.7,i===0&&busy?'#91fb56':i===1&&!busy?'#f54627':'#ad9448',ink,1)
     })
-    worksHand(p,31,3.36,5.08,t,-1,busy?'work':'idle',0,1-stroke)
-    worksHand(p,32,7.88,4.94,t,-1,busy?'repair':'idle',0,stroke)
+    worksHand(s,p,31,3.36,5.08,t,-1,busy?'work':'idle',0,1-stroke)
+    worksHand(s,p,32,7.88,4.94,t,-1,busy?'repair':'idle',0,stroke)
     // A display sample stays out even when the last unit has just been picked up.
     if(site.product===9) plankPile(7.23,5.85,0,1+Math.min(6,p.finished))
     if(site.product===10) {
@@ -989,8 +997,8 @@ function drawWorkshop(s,p,x,y) {
     const a=Math.sin(t*.73+p.id)
     if(receivingDirector(s,p.id)) person(5,3.45,6.65,t,1,'notes')
     else {
-      worksHand(p,33,5+a*1.35,6.65,t,Math.cos(t*.73+p.id)>0?1:-1,busy?'walk':'idle',t*6,0,0,0,false,busy?'boxes':null)
-      worksHand(p,34,5.87,8.08,t,1,busy?'notes':'idle')
+      worksHand(s,p,33,5+a*1.35,6.65,t,Math.cos(t*.73+p.id)>0?1:-1,busy?'walk':'idle',t*6,0,busy?'boxes':null)
+      worksHand(s,p,34,5.87,8.08,t,1,busy?'notes':'idle')
     }
   })
   const info=p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(remainingPrice(p))
@@ -1012,8 +1020,9 @@ function drawShipyard(s,p,x,y) {
   const t=running?motionTime(s):0
   at(x,y,0,()=>{
     const level=activeHalls(s,p)
-    cached('yard-office-'+level,-193,-214,436,467,()=>{
-      worksBuilding(site,level)
+    const era=shopEra(s)
+    cached('yard-office-'+level+'-'+era,-193,-214,436,467,()=>{
+      worksBuilding(site,level,era)
       face(1.48,3.82,1.91,1,()=>{
         rect(0,0,33,40,site.color,ink,1.7,3)
         dot(17,9,4,null,'#fff8dd',2.6)
@@ -1024,9 +1033,9 @@ function drawShipyard(s,p,x,y) {
     })
     if(p.buildUntil>s.time) roofCrew(s,p,false)
     for(let i=0;i<3;i++) block(.22,4.01,.12*i,1.48,.61,.12,steel)
-    worksHand(p,35,1.95,4.21,t,-1,running?'repair':'idle',0,.5+.48*Math.cos(t*7))
+    worksHand(s,p,35,1.95,4.21,t,-1,running?'repair':'idle',0,.5+.48*Math.cos(t*7))
     if(running&&Math.sin(t*4)>0) hotRivets(1.63,4.38,.46,t)
-    worksHand(p,36,3.47+.79*Math.sin(t*.7),4.21,t,Math.cos(t*.7)>0?1:-1,running?'walk':'idle',t*6)
+    worksHand(s,p,36,3.47+.79*Math.sin(t*.7),4.21,t,Math.cos(t*.7)>0?1:-1,running?'walk':'idle',t*6)
     for(const a of [.28,4.12]) {
       block(a,3.87,0,.19,.19,.66,darkSteel)
       block(a-.05,3.82,.65,.29,.29,.14,gold)

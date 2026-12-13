@@ -224,13 +224,13 @@ function boundary(s) {
   })
 }
 
-function partition(first,end,opening) {
+function partition(first,end,opening,era) {
   if(opening) {
     block(5,first,1.74,.22,1,.16,steel)
     for (const edge of [first,first+.94]) block(5,edge,0,.2,.06,1.74,darkSteel)
   } else {
-    wall(5,first,end-first,-1,1.89,false)
-    for (const y of [3.6,7.53]) if (first<=y&&end>y) lamp(5.33,y,1.52)
+    wall(5,first,end-first,-1,1.89,false,era)
+    for (const y of [3.6,7.53]) if (first<=y&&end>y) lamp(5.33,y,1.52,era)
   }
 }
 

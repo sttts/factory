@@ -147,7 +147,7 @@ function blueprintPiece(o,hot,ghost=false) {
   } else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
   else if(!o.type) {
     const t=motionTime(s)
-    drawPress(o,t,false,year(s),s.product)
+    drawPress(o,t,false,s.product)
     tooling(o,s.product,t)
   } else if(o.type==='tree') districtTree(x+.5,y+.5,132,factoryWeather(s).season)
   else if(o.type==='dock') {

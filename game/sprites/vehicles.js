@@ -284,6 +284,7 @@ function forklift(s,pose=liftPosition(s)) {
   const turn=pose.steer||0
   const spin=pose.roll===undefined?d*20:pose.roll*3.8
   const driver=employee(s,7)
+  const era=shopEra(s),electric=era===3
   const moving=s.lift.progress&&gear&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
   const stripe=(a,b,h,u,w,z,color,width)=>line([...point(a,b,h),...point(u,w,z)],color,width)
 
@@ -373,7 +374,14 @@ function forklift(s,pose=liftPosition(s)) {
     for(const a of [-.56,.45]) tyre(a,-near)
     shell(-.85,-.48,.21,1.56,.96,.43,gold,.12)
     shell(-.49,-.39,.64,.78,.85,.1,darkSteel,.045)
-    shell(.27,-.46,.63,.46,.94,.33,gold,.12)
+    shell(.27,-.46,.63,.46,.94,.33,electric?steel:gold,.12)
+    if(era>=2) {
+      // The safety glass stays behind the driver and the fork carriage on every heading.
+      const edge=front?.55:-.55
+      poly([...point(edge,-.41,1.17),...point(edge,.41,1.17),...point(edge,.41,2.23),
+        ...point(edge,-.41,2.23)],'#8bdeed54',ink,1.2)
+      stripe(edge,-.34,1.62,edge,.06,2.14,'#dcfffdb3',2)
+    }
     if(!front) {
       for(let i=0;i<4;i++) stripe(.735,-.19,.67+i*.065,.735,.19,.67+i*.065,ink,1.7)
       for(const b of [-.27,.27]) {
@@ -399,8 +407,13 @@ function forklift(s,pose=liftPosition(s)) {
     }
     if(!front) seat()
     posts(near)
-    shell(-.69,-.51,2.29,1.36,1.08,.085,gold,.09)
-    for(const b of [-.345,-.045,.255]) stripe(-.5,b,2.38,.46,b,2.38,'#bc7919',4)
+    shell(-.69,-.51,2.29,1.36,1.08,.085,era>=2?darkSteel:gold,.09)
+    for(const b of [-.345,-.045,.255]) stripe(-.5,b,2.38,.46,b,2.38,era>=2?'#a1c9d5':'#bc7919',4)
+    if(electric) {
+      stripe(-.67,-.39,2.28,-.67,.39,2.28,'#beffff',3)
+      stripe(-.33,.49*near,.28,.22,.49*near,.28,'#00eecc',2.4)
+      for(let i=0;i<3;i++) stripe(.36+i*.1,.48*near,.73,.36+i*.1,.48*near,.86,'#13836f',2.4)
+    }
     local(...point(.15,0,2.42),()=>{
       const on=moving&&Math.sin(motionTime(s)*9)>.3
       if(on) dot(0,-5,13,'#ffd44b80',null)

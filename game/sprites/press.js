@@ -149,7 +149,9 @@ function machinePatina(o,t) {
   })
 }
 
-function drawPress(p,t,vent=true,period=1950,product=0) {
+function drawPress(p,t,vent=true,product=0) {
+  // Unlike the building, the control panel belongs to the machine's installation year.
+  const built={month:p.age??0},period=year(built)
   const blank=(x,y,z,r)=>blankPair(product,x,y,z,r)
   const running=p.state==='Läuft'
   const angle=motionPhase(p.phase)*Math.PI*2
@@ -166,7 +168,7 @@ function drawPress(p,t,vent=true,period=1950,product=0) {
     flywheel(...iso(1.13,.09,2.04),angle)
     cached('press',-112,-144,228,260,pressBody)
     // Original cast iron keeps its brass plate. Newly installed drives have a guarded control pod.
-    if(shopEra({month:p.age??0})>=2) {
+    if(shopEra(built)>=2) {
       face(.18,1.78,2.52,1,()=>{
         rect(8,7,48,25,'#cddbdd',ink,2,5)
         rect(12,10,32,18,'#113951',ink,1,2)
@@ -622,10 +624,28 @@ function office(t,tier,period,s) {
   if(period>=2000) {
     block(6.58,2.05,2.96,.6,.36,.04,steel)
     block(6.58,2.31,3,.6,.05,.33,darkSteel)
-    face(6.58,2.36,3.31,1,()=>rect(2,1,25,11,'#385671'))
+    face(6.58,2.36,3.31,1,()=>{
+      rect(2,1,25,12,gradient(0,0,8,12,'#103146','#437492'),ink,1,1.5)
+      if(period>=2010) {
+        for(let i=0;i<5;i++) rect(4+i*4.4,10-i,3,i+2,'#90efc8',null)
+        line([4,8,9,6,13,7,18,3,24,4],'#ffda67',1.3)
+      } else {
+        rect(4,3,21,2,'#83bcff',null)
+        for(let i=0;i<3;i++) line([5,7+i*2,15-i*2,7+i*2],'#eef8ff',1)
+      }
+    })
+    floor(6.62,2.05,3.01,()=>{
+      for(let j=0;j<3;j++) for(let i=0;i<8;i++) rect(i*3.1,j*3,2.5,2.4,'#40535e',null)
+      rect(8,10,9,3,'#627e88',null,0,1.4)
+    })
   } else if (period>=1980) {
     block(6.56,1.92,2.96,.5,.56,.45,steel)
-    face(6.56,2.48,3.41,1,()=>rect(2,2,19,15,'#395d69'))
+    face(6.56,2.48,3.41,1,()=>{
+      rect(2,2,19,15,'#173333',ink,1.3,3)
+      for(let i=0;i<4;i++) line([5,5+i*2,17-i*2,5+i*2],'#88e692',1)
+      if(t%1<.5) rect(5,13,3,1.5,'#c7ff9a',null)
+      dot(19,19,1,'#69df74',null)
+    })
   } else at(6.95,2.12,2.96,() => {
     oval(0,0,8,4,'#c69938')
     line([0,0,0,-17],'#8c6620',3)

@@ -430,13 +430,13 @@ function drawYard(s,enqueue,sky,fire) {
       }
       if(p.buildUntil>s.time&&!p.buildFrom) {
         const f=assemblyProgress(s,p)
-        assemblePart(p,f,()=>drawPress(p,t,false,year(s),s.product))
+        assemblePart(p,f,()=>drawPress(p,t,false,s.product))
         hitBox('press'+i,p.x+1,p.y+1,-.82,134,204,p.name,workDetails(s,p))
         return
       }
       ctx.save()
       if(obscuresFocus(p.x+1,p.y+1,74,134)) ctx.globalAlpha*=.35
-      drawPress(p,t,!p.access&&!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=5),year(s),s.product)
+      drawPress(p,t,!p.access&&!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=5),s.product)
       tooling(p,s.product,t)
       ctx.restore()
       machineGauges(s,p,p.x+1,p.y+1,2.95,pressHit(s,p,i),fire&&i===0?-56:0)
@@ -491,7 +491,8 @@ function drawYard(s,enqueue,sky,fire) {
         return a&&a.x>=2&&a.x<5&&a.y>=first-3&&a.y<=end
       })
       if(obscuresFocus(5.1,first+.5,28,102)||onWall||building||toolView?.hover==='door'||toolView?.hover==='wall'||!opening&&(behind||hauling)) ctx.globalAlpha=hauling?.18:.35
-      const paint=()=>cached('wall'+first+'-'+opening,u-18,v-128-dy,length+51,175+dy,()=>partition(first,end,opening))
+      const era=shopEra(s)
+      const paint=()=>cached('wall'+first+'-'+opening+'-'+era,u-18,v-128-dy,length+51,175+dy,()=>partition(first,end,opening,era))
       const door=opening&&s.doorWork?.find(o=>o.y===first)
       if(door) assemblePart({x:5,y:first,w:1,d:1,type:'door'},assemblyProgress(s,door),paint)
       else paint()
