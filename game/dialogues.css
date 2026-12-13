@@ -102,6 +102,8 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .alert-icon :last-child { fill:none; stroke:#fffbe8; stroke-width:2.9; stroke-linecap:round; stroke-linejoin:round }
 /* Right-hand stack. The paper edge, icon shape and accent distinguish urgency even at a glance. */
 #notifications {
+  --notice-action-height:26px;
+  --notice-close-space:29px;
   position:absolute; z-index:6; top:5px; right:4px; width:min(320px,100% - 60px);
   display:flex; flex-direction:column; gap:5px; padding:2px 5px 5px 3px;
   max-height:min(65%,320px); overflow:auto; overflow-anchor:none; overscroll-behavior:contain;
@@ -109,8 +111,9 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 }
 #notifications[hidden],.clear-notice[hidden] { display:none }
 .alarm,.memo { position:relative; flex:none; scroll-snap-align:start }
-.notice,.alarm {
-  display:flex; align-items:center; gap:6px; padding:4px 5px; width:100%; height:47px;
+.memo { display:grid; gap:inherit; grid-template-columns:minmax(0,1fr) }
+.notice,.alarm { display:flex; align-items:center; gap:6px; padding:4px 5px; width:100%; height:47px }
+.notice,.alarm,.memo .launch-card {
   background:linear-gradient(110deg,var(--wash),#fffdf1 66%); border:2px solid var(--signal);
   border-left-width:5px; border-radius:11px; color:var(--ink);
   box-shadow:inset 0 0 0 1px #fffef1,1px 2px 3px #16233463; font-size:12px; line-height:1.2;
@@ -120,29 +123,42 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   flex:1; min-width:0; overflow:hidden; overflow-wrap:anywhere; display:-webkit-box;
   -webkit-box-orient:vertical; -webkit-line-clamp:2;
 }
-.notice:enabled:not(.jam) { padding-right:29px }
-.notice:enabled:not(.jam)::after {
-  content:attr(data-caption) " ↗"; max-width:32%; padding:3px 4px; overflow:hidden; text-overflow:ellipsis;
-  color:#fffbee; background:var(--signal); border-radius:5px; font-size:11.5px; white-space:nowrap;
+
+/* Keep the same action column even when a live alert has no dismiss button. */
+.notice:enabled:not(.jam),.alarm,.memo .launch-card { padding-right:var(--notice-close-space) }
+.memo .launch-card { margin:0; font-size:13px }
+.memo .launch-card .group { justify-content:flex-end; row-gap:10px; margin-top:5px }
+#notifications.compact .launch-card { display:none }
+
+/* Match the painted action height while letting each translated caption choose its width. */
+.notice:enabled:not(.jam)::after,.alarm button,.memo .launch-card button {
+  height:var(--notice-action-height); min-height:0; padding:0 5px; font-size:11.5px; line-height:12px;
+  color:#fffbee; background:var(--signal); border:0; border-radius:5px; box-shadow:none;
 }
+.notice:enabled:not(.jam)::after {
+  content:attr(data-caption) " ↗"; max-width:min(98px,40%); overflow:hidden; text-overflow:ellipsis;
+  line-height:var(--notice-action-height); white-space:nowrap;
+}
+
 /* Keep the firm and our trading relationship on their own line below the warning. */
 .notice[data-panel=plant] span { display:block; white-space:pre; text-overflow:ellipsis; font:600 12px/1.32 "Trebuchet MS",sans-serif }
 .notice[data-panel=plant]:enabled:not(.jam)::after { content:"↗" }
 .notice:disabled { opacity:1; cursor:default; filter:none }
 .notice:enabled:hover { background:var(--wash); box-shadow:inset 0 0 0 1px var(--signal),2px 3px #16233445 }
 .clear-notice {
-  position:absolute; top:4px; right:2px; padding:0; border:none; width:27px; height:39px;
+  position:absolute; top:4px; right:2px; padding:0; border:none; width:calc(var(--notice-close-space) - 2px); height:39px;
   box-shadow:none; background:none; color:#574f46; font:700 19px/1 Arial;
 }
 .clear-notice:hover { background:#e9dfc6; color:#982314 }
 .alarm div { min-width:0; flex:1 }
 .alarm :is(strong,span) { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
 .alarm strong { font-size:14px; color:var(--signal) }
-.alarm button {
-  min-height:34px; padding:3px 6px; max-width:42%; font-size:12px; line-height:1.1;
-  background:var(--signal); color:white; box-shadow:inset 0 1px #fff6; border-width:1px;
-}
-.alarm button:enabled:hover { filter:brightness(1.25) }
+.alarm button { max-width:min(94px,48%); text-wrap:balance }
+
+/* Extend the tap target through the padding without enlarging the painted button. */
+.alarm button,.memo .launch-card button { position:relative }
+.alarm button::before,.memo .launch-card button::before { content:""; position:absolute; inset:-5px 0 }
+.alarm button:enabled:hover,.memo .launch-card button:enabled:hover { filter:brightness(1.25) }
 .alarm button:disabled { opacity:.8 }
 
 /* Align the first and last snap points with the padded edges, including in WebKit. */
@@ -151,7 +167,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 #notifications.compact:has(> :nth-child(2)) { right:46px; width:min(320px,100% - 102px) }
 #notifications.compact:has(> :nth-child(2)) ~ #nextNotice { display:block }
 #nextNotice::after { content:"▼"; display:block; font-size:10px }
-#notifications.compact .notice:enabled:not(.jam)::after { max-width:27% }
 #windows.under-notices .window { max-height:calc(100% - 77px) }
 @media (min-width:761px) and (min-height:501px) {
   #windows.under-notices .window { max-height:calc(100% - 124px) }
