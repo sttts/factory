@@ -47,16 +47,16 @@ const breakTopics={
   wages:s=>s.wage<100,
   raise:s=>s.wage>100,
   smoke:(s,{pair})=>s.smoking==='Verbot'&&pair.some(w=>w.trait===2),
-  fumes:s=>s.fumes>15||airPeak(s,0).peak>=coughLevel,
-  heat:s=>airPeak(s,1).peak>=sweatLevel,
-  safety:s=>s.closeCalls&&protection(s)<3,
-  press:s=>s.presses.some(p=>!p.removed&&p.health<40),
+  fumes:(s,c)=>c.air.some(a=>a[0]>=coughLevel),
+  heat:(s,c)=>c.air.some(a=>a[1]>=sweatLevel),
+  safety:(s,c)=>s.closeCalls&&protection(s)<3&&c.pair.some(w=>w.serial===s.endangered),
+  press:s=>!finishingLine(s)&&wornPress(s)>=0,
   money:s=>s.money<0,
   crisis:s=>s.crisis,
   win:s=>s.month<5&&s.network.holiday==='geliefert',
   deadline:s=>s.network.holiday==='offen',
-  door:s=>s.doors.size>1,
-  seat:(s,{place})=>place==='bench',
+  door:s=>openDoorCount(s)>1,
+  seat:(s,{place})=>place==='bench'&&count(s,'seat'),
   stool:s=>!count(s,'seat'),
   meal:s=>activePact(s)?.meal,
   union:s=>s.union,
@@ -64,9 +64,9 @@ const breakTopics={
   lab:s=>s.research,
   shares:s=>s.listing,
   expansion:s=>controlledPlants(s)>0,
-  cans:s=>s.job?.product===0,
+  cans:s=>s.job?.product===0&&s.presses.every(p=>!p.removed),
   payday:s=>s.accounts.length,
-  jammed:s=>s.waiting>=4,
+  jammed:s=>!finishingLine(s)&&s.waiting>=4,
   missing:s=>s.vacancies,
   driver:s=>s.purchase,
   pride:s=>s.deliveries>0
@@ -77,7 +77,7 @@ const smallTalk=['football','thermos','photo','radio','pencils','bread','clock',
 function staffViews(s,w,{mood,trust}=rapport(s,w),privateTalk=false) {
   if(!privateTalk&&trust<35) return ['careful','notes','fine']
   const choices=[]
-  if(s.month-w.answerMonth<=3) choices.push(w.heard?'heard':'ignored')
+  if(recentReview(w,s,w.heard)) choices.push(w.heard?'heard':'ignored')
   const [smog,heat]=workerAir(s,w)
   if(smog>=coughLevel||heat>=sweatLevel) choices.push('breath')
   if(w.trait===2&&s.smoking==='Verbot') choices.push('ban')
@@ -109,19 +109,27 @@ function recordTalk(s,a,b,until,place) {
   const id=(log[0]?.id||0)+1
   const pair=[a,b]
   const people=pair.map(w=>({serial:w.serial,name:w.name,look:w.look,...rapport(s,w)}))
-  const heard=pair.findIndex(w=>w.heard&&s.month-w.answerMonth<=3)
-  const context={people,pair,place,heard}
-  const topics=Object.keys(breakTopics).filter(key=>breakTopics[key](s,context))
+  const heard=pair.findIndex(w=>recentReview(w,s,true))
+  const context={people,pair,place,heard,air:pair.map(w=>workerAir(s,w))}
+  const history=log[0]?.history||log.map(c=>c.topic)
+  const topics=eligibleScripts(s,context,log)
 
   // Make room for lunch and football even if a large works always has news.
   const start=(a.serial+b.trait+id)%smallTalk.length
   const everyday=smallTalk.slice(start).concat(smallTalk.slice(0,start))
-  const topic=gateStory(s,context)||freshStory(log,'topic',id%4===0?everyday.concat(topics):topics.concat(everyday))
+  const rotation=id%4===0?everyday.concat(topics):topics.concat(everyday)
+  const followUp=topics.find(key=>scriptRules.get(key)?.followUp&&!log.some(c=>c.topic===key))
+  const personal=topics.find(key=>(key==='suggestion'||Object.hasOwn(staffStories,key))&&!log.some(c=>c.topic===key))
+  const topic=gateStory(s,context)||personal||followUp||
+    rotation.find(key=>!history.includes(key))||
+    rotation.reduce((a,b)=>history.indexOf(a)>history.indexOf(b)?a:b)
   const first=people[0].mood===people[1].mood?id%2:Number(people[1].mood<people[0].mood)
   let voice=first,view=null
 
   // Some stories have their own ending. Otherwise let a colleague change the subject.
-  if(topic==='coldPlate') {
+  const script=scriptRules.get(topic)
+  if(script?.speaker) voice=script.speaker(s,context)
+  else if(topic==='coldPlate') {
     voice=pair.findIndex(w=>w.serial===s.posts[5])
     s.missedMeal.speakers=[pair[voice].serial,pair[1-voice].serial]
     s.missedMeal.reported=s.month
@@ -131,12 +139,29 @@ function recordTalk(s,a,b,until,place) {
     else s.missedMeal.read=true
   } else if(topic==='jam') view=people[first].mood>=65?'jamGood':'jamBad'
   else if(topic==='suggestion') voice=heard
-  else if(topic!=='quit'&&topic!=='loyal'&&!Object.hasOwn(staffStories,topic)) {
+  else if(!script&&!['quit','loyal','safety','heat','fumes'].includes(topic)&&!Object.hasOwn(staffStories,topic)) {
     const views=pair.map((w,i)=>staffViews(s,w,people[i],true))
     view=freshStory(log,'view',[...views[first],...views[1-first]])
     if(!views[first].includes(view)) voice=1-first
   }
+  if(topic==='safety') voice=pair.findIndex(w=>w.serial===s.endangered)
+  if(topic==='fumes'||topic==='heat') {
+    const index=topic==='heat'?1:0
+    voice=context.air[0][index]>=context.air[1][index]?0:1
+  }
   const entry={id,time:s.time,until,place,people,topic,view,voice}
+
+  // Keep the entire rotation and unresolved questions once, even after the corresponding transcript expires.
+  const next=followUpFor.get(topic)
+  const pending=context.notes.filter(q=>(q.key!==topic&&q.key!==next)||!pair.every(w=>q.speakers.includes(w.serial)))
+  if(next) pending.unshift({key:next,month:s.month,speakers:[pair[voice].serial,pair[1-voice].serial],
+    ...(next==='fullBin'?{product:s.product}:{})})
+  if(pending.length) entry.notes=pending.slice(0,32)
+  if(log[0]) {
+    delete log[0].history
+    delete log[0].notes
+  }
+  entry.history=[topic,...history.filter(key=>key!==topic)]
   log.unshift(entry)
   if(log.length>conversationLimit) log.pop()
   return entry
@@ -172,9 +197,187 @@ function validateTalk(s,fail) {
         !Object.hasOwn(breakTopics,entry.topic)&&!smallTalk.includes(entry.topic)||
         entry.view!==null&&typeof entry.view!=='string'||![0,1].includes(entry.voice)||
         !Array.isArray(entry.people)||entry.people.length!==2) fail()
+    if(entry.notes!==undefined&&(entry!==s.conversations[0]||!Array.isArray(entry.notes)||entry.notes.length>32||
+       entry.notes.some(q=>!scriptRules.get(q?.key)?.followUp||!Number.isSafeInteger(q.month)||q.month<0||q.month>s.month||
+         q.product!==undefined&&(!Number.isInteger(q.product)||!products[q.product])||
+         !Array.isArray(q.speakers)||q.speakers.length!==2||q.speakers[0]===q.speakers[1]||
+         q.speakers.some(id=>!Number.isSafeInteger(id)||id<0||id>=s.serial)))) fail()
+    if(entry.history!==undefined&&(!Array.isArray(entry.history)||entry!==s.conversations[0]||
+       entry.history[0]!==entry.topic||new Set(entry.history).size!==entry.history.length||
+       entry.history.some(key=>typeof key!=='string'||!Object.hasOwn(breakTopics,key)&&!smallTalk.includes(key)))) fail()
     for(const w of entry.people) {
       if(!w||!Number.isInteger(w.serial)||!Number.isInteger(w.look)||!crew[w.look]||typeof w.name!=='string'||
          ![w.mood,w.trust].every(v=>Number.isInteger(v)&&v>=0&&v<=100)) fail()
     }
   }
 }
+
+// A script has exactly two voices. The first is chosen once from the pair actually present.
+const coreSubjects=Object.keys(breakTopics)
+const originalIssues={press:'press',jam:'traffic',heat:'heat',fumes:'air',safety:'crossing',
+  overtime:'hours',wages:'wage',smoke:'smoke',stool:'rest'}
+const scriptRules=new Map(),scriptGroups=[]
+function exchangeGroup(section,names,when,attributes={}) {
+  const keys=names.split(' ')
+  const rule={section,keys,when,...attributes}
+  scriptGroups.push(rule)
+  for(const key of keys) {
+    if(Object.hasOwn(breakTopics,key)||smallTalk.includes(key)) throw Error('Duplicate scene '+key)
+    scriptRules.set(key,rule)
+    breakTopics[key]=when
+  }
+}
+
+function openDoorCount(s) { return s.doors.size-(s.doorWork?.length||0) }
+function wornPress(s) { return s.presses.findIndex(p=>!p.removed&&!p.service&&p.health<40) }
+function sameCrew(chat,pair) { return pair.every(w=>chat.people.some(p=>p.serial===w.serial)) }
+
+function eligibleScripts(s,context,log) {
+  const topics=coreSubjects.filter(key=>breakTopics[key](s,context))
+  const extra=[],resolved=[]
+  context.prior=log.filter(chat=>sameCrew(chat,context.pair))
+  context.notes=(log[0]?.notes||[]).filter(q=>s.month-q.month<=6&&(q.product===undefined||q.product===s.product))
+
+  // Evaluate shared conditions once per group. Do not mix the end of one scene with another.
+  for(const rule of scriptGroups) {
+    if(!rule.when(s,context)) continue
+    if(rule.speaker&&rule.speaker(s,context)<0) continue
+    const pool=rule.followUp?resolved:extra
+    pool.push(...rule.keys)
+  }
+  const offset=(context.pair[0].serial+context.pair[1].serial+(log[0]?.id||0)*13)%Math.max(1,extra.length)
+  return resolved.concat(topics,extra.slice(offset),extra.slice(0,offset))
+}
+
+// A fix belongs to the colleagues who raised the issue. Stop thanking management after the first time.
+const followUpFor=new Map()
+function afterRepair(section,name,names,fixed) {
+  const source=names.split(' ')
+  for(const key of source) followUpFor.set(key,name)
+  const note=c=>c.notes.find(q=>q.key===name&&c.pair.every(w=>q.speakers.includes(w.serial)))
+  exchangeGroup(section,name,(s,c)=>note(c)&&fixed(s,c),{
+    followUp:source,
+    speaker:(s,c)=>c.pair.findIndex(w=>w.serial===note(c).speakers[0])
+  })
+}
+
+const productionScene=(...args)=>exchangeGroup('production',...args)
+productionScene('tinSong upside lidStamp dent twist counting',s=>s.job?.product===0&&s.presses.every(p=>!p.removed))
+productionScene('pressBeat chalkTurn earTest',s=>!finishingLine(s)&&wornPress(s)>=0,{issue:'press'})
+productionScene('greaseTag wrenchLoan',s=>s.presses.some(p=>p.service&&!p.removed))
+productionScene('brownPaper tieLoop signature corners returnBox',(_,c)=>c.place==='pack')
+productionScene('cartWhistle palletLane detour singleFile',s=>s.cart.stopped&&openDoorCount(s)===1,{issue:'traffic'})
+productionScene('shelfCount parcelTower fastSide',s=>s.waiting>=4)
+productionScene('emptyBin orderBook lastBlank',s=>concerns.stock.open(s),{issue:'stock'})
+productionScene('grain knots',s=>s.job?.product===9&&finishingLine(s))
+productionScene('selvedge rollMark',s=>s.job?.product===16&&finishingLine(s))
+productionScene('hinge handle',s=>s.job?.product===1&&finishingLine(s))
+productionScene('stockCard bufferChalk',s=>count(s,'buffer'))
+productionScene('together paceLabel',s=>s.presses.every(p=>!p.removed&&p.health>=70)&&s.deliveries>0)
+productionScene('trainingNotes sampleShelf batchCard gaugeZero',s=>s.job)
+afterRepair('production','steadyBeat','press pressBeat chalkTurn earTest',s=>s.presses.every(p=>!p.removed&&!p.service&&p.health>=70))
+afterRepair('production','newShortcut','jam cartWhistle palletLane detour singleFile',s=>openDoorCount(s)>1&&!s.cart.stopped)
+afterRepair('production','fullBin','emptyBin orderBook lastBlank',s=>s.stock[s.product]>0)
+afterRepair('production','clearTable','jammed shelfCount parcelTower fastSide',s=>s.job&&s.waiting===0&&s.deliveries>0)
+
+// The same light cycle, roster, breathing zone and idle poses as the people drawn on the floor.
+function nightCrew(s) {
+  return Math.cos(motionTime(s)*Math.PI/60)<0&&s.workers.some(w=>w.onDuty===false&&!w.training&&!w.sick)
+}
+function neighbourAtRest(s,c,activity) {
+  return s.workers.some(w=>w.onDuty&&w.agent&&w.pastime===activity&&!c.pair.includes(w)&&
+    c.pair.some(({agent:a})=>a&&Math.abs(a.x-w.agent.x)+Math.abs(a.y-w.agent.y)<=5))
+}
+const conditionsScene=(...args)=>exchangeGroup('conditions',...args)
+const affectedBy=(issue,index)=>({issue,roles:'Exposed worker and colleague',
+  speaker:(_,c)=>c.air.findIndex(a=>a[index]>=(index?sweatLevel:coughLevel))})
+const smokerSpeaks={roles:'Smoker and colleague',speaker:(_,c)=>c.pair.findIndex(w=>w.trait===2)}
+conditionsScene('lastTram soupKeys spareApron schoolGate inkSleeve',s=>s.hours>8,{issue:'hours'})
+conditionsScene('doubleEntry longDivision tiredHands',s=>s.hours===12,{issue:'hours'})
+conditionsScene('moonClock bakery silentHall nightBus',s=>nightCrew(s))
+conditionsScene('matchbook spareMinute coatPocket',s=>s.smoking==='Verbot',{...smokerSpeaks,issue:'smoke'})
+conditionsScene('rainRoof outsideOnly',s=>s.smoking==='Hof',smokerSpeaks)
+conditionsScene('ashTray',s=>s.smoking==='Halle',smokerSpeaks)
+conditionsScene('greySleeve chalkCloud finePrint scarf',breakTopics.fumes,affectedBy('air',0))
+conditionsScene('coldWater butterPaper coolSide saltLine',breakTopics.heat,affectedBy('heat',1))
+conditionsScene('yellowPaint shoePrint',s=>s.closeCalls>0&&protection(s)<3,{issue:'crossing'})
+conditionsScene('mirrorHalf',breakTopics.safety,{issue:'crossing',roles:'Worker at the crossing and colleague',
+  speaker:(s,c)=>c.pair.findIndex(w=>w.serial===s.endangered)})
+conditionsScene('firstAidBox bandage',(_,c)=>c.pair.some(w=>w.firstAid),
+  {speaker:(_,c)=>c.pair.findIndex(w=>w.firstAid),roles:'First aider and colleague'})
+conditionsScene('rollCall',(_,c)=>c.pair.some(w=>w.fireSafety),
+  {speaker:(_,c)=>c.pair.findIndex(w=>w.fireSafety),roles:'Fire warden and colleague'})
+conditionsScene('sportsPage', (s,c)=>neighbourAtRest(s,c,'read'))
+conditionsScene('cotRental', (s,c)=>neighbourAtRest(s,c,'cot'))
+conditionsScene('dustMap', (s,c)=>neighbourAtRest(s,c,'wipe'))
+conditionsScene('lullaby', (s,c)=>neighbourAtRest(s,c,'doze'))
+conditionsScene('oilCan', (s,c)=>neighbourAtRest(s,c,'care'))
+afterRepair('conditions','earlyHome','overtime lastTram soupKeys spareApron schoolGate inkSleeve doubleEntry longDivision tiredHands',s=>s.hours<=8)
+afterRepair('conditions','freshShirt','fumes greySleeve chalkCloud finePrint scarf',(s,c)=>!breakTopics.fumes(s,c)&&airPeak(s,0).peak<coughLevel)
+afterRepair('conditions','coolRoom','heat coldWater butterPaper coolSide saltLine',(s,c)=>!breakTopics.heat(s,c)&&airPeak(s,1).peak<sweatLevel)
+afterRepair('conditions','safeWalk','safety yellowPaint mirrorHalf shoePrint',s=>protection(s)>=3)
+afterRepair('conditions','courtyard','matchbook spareMinute coatPocket',s=>s.smoking==='Hof')
+afterRepair('conditions','firstSeat','stool',breakTopics.seat)
+
+// Short greetings turn into familiar rituals only after the two people have met.
+const breakScene=(...args)=>exchangeGroup('breaks',...args)
+const newestHire=(s,c)=>c.pair.findIndex((w,i)=>w.joined>c.pair[1-i].joined&&s.month-w.joined<3)
+breakScene('benchSlat cushion seatMark lunchBox carvedHeart crumbTrail longSeat',breakTopics.seat)
+breakScene('forgottenKey spoon cocoa raincoat parcelString quietBook pickle',(_,c)=>['door','bench'].includes(c.place))
+breakScene('firstDay wrongName coatHook lunchBell',(s,c)=>newestHire(s,c)>=0,{speaker:newestHire,roles:'New arrival and veteran'})
+breakScene('chessMove radioPlay spareTicket musicLesson pictureFrame borrowedCup',(_,c)=>c.prior.length>=2)
+breakScene('hardDay halfBread emptyChair',(_,c)=>c.people.some(p=>p.mood<45))
+breakScene('braveFace',(_,c)=>c.people.some(p=>p.trust<40),
+  {speaker:(_,c)=>c.people.findIndex(p=>p.trust<40),roles:'Wary employee and confidant'})
+breakScene('newTune picnic cookBook halfway',(_,c)=>c.people.every(p=>p.mood>=70))
+breakScene('secretPlan keepsake',(_,c)=>c.people.every(p=>p.trust>=65))
+
+// The person with the experience speaks first, independent of which portrait is on the left.
+const payScene=(...args)=>exchangeGroup('pay',...args)
+const recentReview=(w,s,heard)=>w.heard===heard&&s.month-w.answerMonth<=3&&
+  (!w.answerKey||Boolean(concerns[w.answerKey].open(s,w))!==heard)
+function employeeStory(names,roles,qualifies) {
+  payScene(names,(s,c)=>c.pair.some(w=>qualifies(w,s)),{roles,
+    speaker:(s,c)=>c.pair.findIndex(w=>qualifies(w,s))})
+}
+payScene('rentBook cheeseScale shoeShop payWindow tramTicket',breakTopics.wages,{issue:'wage'})
+payScene('pianoLesson redEnvelope savingsBox cinema',breakTopics.raise)
+payScene('roundSum passbook coins',s=>s.wage===100)
+employeeStory('noticePin answeredNote noSignature','Employee whose request was met and colleague',(w,s)=>recentReview(w,s,true))
+employeeStory('carbonCopy thirdMonth','Employee whose request was ignored and colleague',(w,s)=>recentReview(w,s,false))
+employeeStory('firstStep newBadge apprenticeBook proudLetter','Newly promoted employee and colleague',(w,s)=>s.month-w.advancement?.month<3)
+payScene('motion quorum chalkVote minuteBook',s=>s.union)
+payScene('redColumn shortPencil',breakTopics.money)
+payScene('chairCount shareholderTea',breakTopics.shares)
+payScene('newLetterhead twoGates',breakTopics.expansion)
+employeeStory('trialDay samePhoto freshStart','Former applicant and colleague',w=>!!w.application)
+payScene('opinionBox openDoor straightTalk',(_,c)=>c.people.some(p=>p.trust>=65)&&c.people.some(p=>p.trust<45),
+  {speaker:(_,c)=>c.people.findIndex(p=>p.trust>=65),roles:'Confident employee and sceptic'})
+afterRepair('pay','fairRaise','wages rentBook cheeseScale shoeShop payWindow tramTicket',s=>s.wage>=100)
+
+// Talk about an invoice only while the matching consignment is still recent.
+const customerScene=(...args)=>exchangeGroup('customers',...args)
+const currentInvoice=s=>s.lastBill&&s.lastBill.due>s.lastBill.month&&s.month-s.lastBill.month<=1
+const lateInvoice=s=>currentInvoice(s)&&s.lastBill.penalty>0
+const repeats=s=>Object.values(s.network.clients).some(client=>client.orders>=2)
+customerScene('streetNumber stampPad sampleCase fragile ribbonCut',s=>s.job&&!s.job.internal)
+customerScene('gateBell packingSlip incomingScale loadingSpace',s=>s.purchase?.arrives>s.time)
+customerScene('expressCup fastParcel',s=>s.purchase?.vendor===2)
+customerScene('neighbourReceipt shortJourney',s=>s.purchase?.source&&s.purchase.vendor===null)
+customerScene('halfLot reserveSheet supplierCall',s=>s.shortage>0)
+customerScene('pencilQueue paperChain',s=>s.orderQueue.length)
+customerScene('dateStamp',s=>s.orderQueue.some(o=>o.due<s.orderQueue[0].due))
+customerScene('rushJob',s=>s.orderQueue[0]?.due<=s.month+1)
+customerScene('standingChair regularThursday fourLots',s=>s.job?.standing||s.orderQueue.some(o=>o.standing))
+customerScene('calendarDebt twoLedgers unpaidPostage',s=>s.accounts.length)
+customerScene('shortCheque lateStamp promise',lateInvoice)
+customerScene('untouchedSeal exactTime',s=>currentInvoice(s)&&!s.lastBill.penalty)
+customerScene('fullPrice',s=>currentInvoice(s)&&!s.lastBill.penalty&&s.accounts.some(a=>a.name===s.lastBill.name))
+customerScene('repeatLabel customerChair',repeats)
+customerScene('familiarVoice',s=>s.job&&s.network.clients[s.job.name]?.orders>0)
+customerScene('dockList emptyTruck reversingBell',(s,c)=>s.job&&[5,6].every(i=>c.pair.includes(employee(s,i))),
+  {speaker:(s,c)=>c.pair.indexOf(employee(s,6)),roles:'Dispatch clerk and storekeeper'})
+customerScene('driverKnot rearDoor',(s,c)=>s.job&&['Transport','Verpackung'].every(job=>c.pair.some(w=>w.job===job)),
+  {speaker:(s,c)=>c.pair.findIndex(w=>w.job==='Transport'),roles:'Driver and packer'})
+afterRepair('customers','fullLot','halfLot reserveSheet supplierCall',s=>!s.shortage&&s.lastReceipt>=0&&s.time-s.lastReceipt<=MONTH)
+afterRepair('customers','paidInFull','shortCheque lateStamp promise',s=>currentInvoice(s)&&!s.lastBill.penalty)

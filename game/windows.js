@@ -478,6 +478,7 @@ function workerPanel(s) {
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
   return '<div class="letter dossier">'+personnelFace(w)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
     paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+applicationRecord(w)+'</div>'+
+    (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
     (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
