@@ -277,10 +277,9 @@ function shutter(site,w,d) {
     rect(5,107,97,7,'#3f4b4d',ink,1)
     rect(-48,-24,203,32,site.color,ink,2.5,4)
     rect(-45,-21,197,26,null,'#ffe294',1.5,2)
-    ctx.textAlign='center'
     ctx.font='900 19px Trebuchet MS,sans-serif'
     ctx.fillStyle='#fffbdf'
-    ctx.fillText(tr(site.name),53,0,185)
+    worksName(site,53,-8,185,24)
   })
   block(center-1.24,d,2.16,2.48,.35,.08,steel)
   for(const x of [center-1.2,center+1.2]) {
@@ -292,10 +291,7 @@ function shutter(site,w,d) {
 function factoryCrest(site,d) {
   face(1.17,d+.03,1.65,1,()=>{
     dot(0,0,39,site.color,ink,2.4)
-    dot(0,0,34,'#fff2cb','#ffd178',2.2)
-    ctx.scale(1.34,1.34)
-    ctx.translate(0,11)
-    industryProduct(site.product,0)
+    worksBadge(site,0,0,68)
   })
 }
 
@@ -318,12 +314,10 @@ function closedHall(s,p,x,y,w,d,entrance=false) {
     cached(['closed',w,d,era].join('-'),-d*dx-12,-180,(w+d)*dx+42,(w+d)*dy+202,()=>closedBay(w,d,era),1.25)
     if(!entrance) return
     shutter(site,w,d)
-    if(site.product!==undefined) {
-      factoryCrest(site,d)
-      roofPlant(s,p,site,w)
-    }
+    factoryCrest(site,d)
+    if(site.product!==undefined) roofPlant(s,p,site,w)
   })
-  hitBox('site:'+p.id,x+w/2,y+d/2,-(w+d)/4,(w+d-1)*dx,(w+d)*dy+143,site.name,'Kein Zutritt')
+  hitBox('site:'+p.id,x+w/2,y+d/2,-(w+d)/4,(w+d-1)*dx,(w+d)*dy+143,site.name,siteOutput(site)+' · Kein Zutritt')
 }
 
 function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
@@ -354,7 +348,7 @@ function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
       worksHand(s,p,44+5*(i-1),a+w/2+(w/2-1.5)*Math.sin(k),b+d-.62,phase,Math.cos(k)>0?1:-1,
         working?'walk':'idle',phase*6,0,working?'boxes':null)
     }
-    hitBox('site:'+p.id,a+w/2,b+d/2,-1.7,w*dx,210,title,f<1?'Im Bau':site.product===undefined?products[site.material].material:products[site.product].name)
+    hitBox('site:'+p.id,a+w/2,b+d/2,-1.7,w*dx,210,title,f<1?'Im Bau':siteOutput(site))
   })
 }
 
@@ -408,8 +402,7 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
       if(inDistrictView(u,v,115)) worksHand(s,p,20+i,u,v,t,Math.cos(phase)>0?1:-1,
         busy?'walk':'idle',t*6,0,busy?'boxes':null)
     }
-    const output=site.product===undefined?products[site.material].material:products[site.product].name
-    hitBox('site:'+id,a+w/2,b+d/2,-1.7,w*dx,220,site.name,output)
+    hitBox('site:'+id,a+w/2,b+d/2,-1.7,w*dx,220,site.name,siteOutput(site))
   })
 
   // Register these precise targets after the broad hit box of the assembly hall in front.

@@ -218,8 +218,7 @@ function worksBuilding(site,level,era) {
     rect(4,4,229,30,null,'#ffe9a4',1.2,2)
     ctx.fillStyle='#fffae0'
     ctx.font='900 24px Trebuchet MS, sans-serif'
-    ctx.textAlign='center'
-    ctx.fillText(tr(site.name),118,27,222)
+    worksName(site,119,19,218,30)
   })
 }
 
@@ -271,9 +270,7 @@ function drawPlant(s,p,x,y) {
   }
   const qty=canSeeWorks(s,p)?p.stock[site.material]:0
   for(let i=0;i<Math.min(9,Math.ceil(qty/9));i++) crate(x+5.25+(i%3)*.65,y+2.35,Math.floor(i/3)*.57,.61)
-  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,p.owned?qty+' × '+products[site.material].material:'Übernahme · '+mark(remainingPrice(p)))
-  if(!inDistrictView(x+2.6,y+2,0)||building==='plot') return
-  siteLabel(p,x+2.3,y+1.9,5.15,site.town+' · Werk ansehen')
+  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,publicOffer(p,site))
 }
 
 // Keep labels upright when a vehicle turns, and include the full body in its click target.
@@ -303,23 +300,62 @@ function freightCar(s,t,pose) {
   }
 }
 
-// The sign quotes the cost of the shares still for sale.
-function siteLabel(p,x,y,z,info) {
-  if(!focusIDs.has('site:'+p.id)&&!['region','fleet','land'].includes(toolView?.key)) return
-  const site=siteFor(p),scale=Math.max(.35,camera.scale)
-  const operating=sites[p.id]?'Werk '+p.id:products[p.product].name
-  const status=p.owned?(p.open?operating:'Ruht'):mark(remainingPrice(p))
+function publicOffer(p,site) {
+  const product=siteOutput(site)
+  if(!p.owned) return product+' · Übernahme · '+mark(remainingPrice(p))
+  return (p.finished??p.stock[site.material])+' × '+product
+}
+
+// The factory sign and its enamel roundel share the same miniature as the market.
+function worksBadge(site,x,y,size) {
+  dot(x,y,size/2,'#fff6d8','#ffca61',1.5)
+  const {canvas}=goodsSample(site.product??site.material,site.product===undefined)
+  ctx.drawImage(canvas,x-size/2,y-size/2,size,size)
+}
+function worksName(site,x,y,width,size) {
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  ctx.fillText(tr(site.name),x-size/2-3,y+1,width-size-6)
+  worksBadge(site,x+(width-size)/2,y,size)
+}
+
+// Map labels stay readable over roofs and trees. Only the public offer is visible outside the gate.
+function siteLabel(s,p) {
+  const site=siteFor(p),[x,y]=worksOrigin(p.id)
+  const small=site.product===undefined||p.id===9
+  const a=x+(small?2.6:5)
+  let b=y+(small?2:4),z=small?3.5:3.85
+
+  // A cutaway moves the sign to the rear wall, clear of the machines' click targets.
+  if(!small&&canSeeWorks(s,p)) {
+    const plan=worksPlan(site)
+    b=y+1.15-(plan.joined?plan.d:0)
+    z=4.8
+  }
+  if(!inDistrictView(a,b,430)) return
+
+  // Keep the acquisition price beside the company's name, above its output.
+  const scale=Math.max(.35,camera.scale)
+  const status=p.owned?(p.open?'Eigenes Werk':'Ruht'):mark(remainingPrice(p))
   const stake=holding(p)?holding(p)+' % · ':''
-  const label=tr(site.name+' · '+stake+(rivalStatus(p)||status))
-  at(x,y,z,()=>{
+  const name=tr(site.name+' · '+stake+(rivalStatus(p)||status)),output=siteOutput(site)
+  const selected=toolView?.hover===p.id
+  at(a,b,z,()=>{
     ctx.scale(1/scale,1/scale)
+    ctx.textAlign='left'
     ctx.font='bold 13px Trebuchet MS,sans-serif'
-    ctx.textAlign='center'
-    const w=ctx.measureText(label).width+22
-    rect(-w/2,-23,w,24,p.owned?'#75e0bd':'#fff1c8',ink,1.7,5)
+    const title=ctx.measureText(name).width
+    ctx.font='12px Trebuchet MS,sans-serif'
+    const w=50+Math.min(204,Math.max(title,ctx.measureText(tr(output)).width))
+    const left=-w/2
+    rect(left,-40,w,40,selected?'#bbffed':p.owned?'#88eccb':'#fff1c8',ink,1.8,7)
+    ctx.fillStyle='#23585b'
+    ctx.fillText(tr(output),left+8,-7,w-50)
     ctx.fillStyle=ink
-    ctx.fillText(label,0,-6)
-    hitBox('site:'+p.id,x,y,z,w/scale,24/scale,site.name,info)
+    ctx.font='bold 13px Trebuchet MS,sans-serif'
+    ctx.fillText(name,left+8,-23,w-50)
+    worksBadge(site,w/2-21,-20,33)
+    hitBox('site:'+p.id,a,b,z,w/scale,40/scale,site.name,output).nameplate=true
   })
 }
 
@@ -460,6 +496,12 @@ function drawRegion(s,enqueue,sky) {
   if(mode&&mode!=='overlays'&&!flowFrame) enqueue(200,()=>shadeMap(shade=>toolHighlights(shade,s,mode),'#0a1e358a'))
   for(let i=0;i<plots.length;i++) parcelOutline(s,i,enqueue)
   drawIndustrialLots(s,enqueue,sky)
+
+  // Draw labels last so the card and the hover target always coincide.
+  const labelAll=['region','fleet','land'].includes(toolView?.key)
+  if(labelAll||focusIDs.size) for(const p of allPlants(s)) {
+    if(labelAll||focusIDs.has('site:'+p.id)) enqueue(201,()=>siteLabel(s,p))
+  }
   const project=upcomingWorks(s)
   if(project) {
     const [x,y]=worksOrigin(project.id)
@@ -603,10 +645,9 @@ function worksSign(site,level) {
   face(3.35,.14,3.98,1,()=>{
     rect(0,0,306,45,site.color,ink,2.4,3)
     rect(4,4,298,37,null,'#ffe294',1.8,2)
-    ctx.textAlign='center'
     ctx.font='900 25px Trebuchet MS,sans-serif'
     ctx.fillStyle='#fffbdf'
-    ctx.fillText(tr(site.name),153,31,282)
+    worksName(site,153,22,282,36)
   })
 }
 
@@ -935,11 +976,7 @@ function productOnBench(s,site,progress,t,busy,visible) {
 function drawWorkshop(s,p,x,y) {
   const site=siteFor(p)
   const plan=worksPlan(site)
-  if(!canSeeWorks(s,p)) {
-    closedHall(s,p,x,y,10,8,true)
-    siteLabel(p,x+4,y+1.15-(plan.joined?plan.d:0),4.8,'Kein Zutritt')
-    return
-  }
+  if(!canSeeWorks(s,p)) return closedHall(s,p,x,y,10,8,true)
   const staged=stagedWorkshop(p)
   const progress=staged?p.shop?.assembly||0:p.work
   const visible=staged?progress>0:p.started
@@ -1012,10 +1049,8 @@ function drawWorkshop(s,p,x,y) {
       worksHand(s,p,34,5.87,8.08,t,1,busy?'notes':'idle')
     }
   })
-  const info=p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(remainingPrice(p))
-  hitBox('site:'+p.id,x+5.25,y+4.4,-3.3,677,484,site.name,info)
+  hitBox('site:'+p.id,x+5.25,y+4.4,-3.3,677,484,site.name,publicOffer(p,site))
   if(!plan.rows) worksHits(s,p,plan,x,y)
-  siteLabel(p,x+4,y+1.15-(plan.joined?plan.d:0),4.8,info)
 }
 
 function timberBench(t) {
@@ -1053,7 +1088,7 @@ function drawShipyard(s,p,x,y) {
       block(a-.05,3.82,.65,.29,.29,.14,gold)
     }
   })
-  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,p.owned?p.finished+' × '+products[site.product].name:'Übernahme · '+mark(remainingPrice(p)))
+  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,publicOffer(p,site))
 }
 
 // From the public road, keep a clear path between the halls and around to the loading bay.

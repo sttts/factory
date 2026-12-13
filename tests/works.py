@@ -53,6 +53,36 @@ def check_parking(page):
     }""")
 
 
+def check_offers(page):
+    # The supplier sells sheet metal. The automaker sells cars, even with its workshop locked.
+    js = page.evaluate
+    before = js('serialize(state)')
+    page.locator('[data-tool=region]').click()
+    region = page.locator('#win-region')
+    market = page.locator('#win-market')
+    assert region.locator('.site-offer').count() == 12
+    assert region.locator('.site-offer').evaluate_all("""buttons=>buttons.every(b=>
+        b.querySelector('img').naturalWidth && buttonHelp(b) && b.getAttribute('aria-label')
+    )""")
+    region.locator('[data-map="1"] .site-offer').click()
+    assert 'Weißblech' in market.inner_text() and market.locator('[data-action="vendor:1"]').count()
+    market.locator('[data-action=returnProduct]').click()
+    region.locator('[data-map="7"] .site-offer').click()
+    assert 'Autos' in market.locator('.goods-preview').inner_text()
+    market.locator('[data-action=returnProduct]').click()
+    assert js('serialize(state)') == before
+
+    # Every nameplate has a matching hit area at overview scale, including the shipyard.
+    assert js("""()=>state.network.plants.every(p=>{
+        const site=siteFor(p)
+        const output=site.product===undefined?products[site.material].material:products[site.product].name
+        showSite(p.id)
+        render(state)
+        return hits.some(h=>h.nameplate&&h.id==='site:'+p.id&&h.detail===output)
+    })""")
+    js('leaveTool()')
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1450, 'height': 910}, locale='de-DE')
@@ -76,6 +106,7 @@ def check(engine):
               state=deserialize(serialize(state))
               updateUI(true)""")
         check_parking(page)
+        check_offers(page)
 
         # No uninvited inspection via the map, a deep link or an old machine button.
         for site in range(1, 13):

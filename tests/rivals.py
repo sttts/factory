@@ -191,6 +191,7 @@ def check(engine):
             render(state)
             updateUI(true)""")
         assert js("!hits.some(h=>h.id?.startsWith('site:106:'))")
+        assert js("hits.some(h=>h.id==='site:106' && h.nameplate && h.detail===products[53].name)")
         assert not page.locator('[data-action^="worksFocus:"]').count()
 
         # The parent can give a tour of one remote branch without opening the whole group.

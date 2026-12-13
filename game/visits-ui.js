@@ -47,8 +47,7 @@ function worksAccessPanel(s,p) {
   }
   if(!p.open) return row('Kein Zutritt','Ruht')
   const host=plantAt(s,tourHost(p)),site=siteFor(p)
-  const product=site.product===undefined?products[site.material].material:products[site.product].name
-  return '<section class="visitor-pass locked">'+row('Kein Zutritt',product)+
+  return '<section class="visitor-pass locked">'+row('Kein Zutritt',siteOutput(site))+
     '<small>Besteche jemanden am Tor oder bitte die Direktion ab Vertrauen '+tourTrust+' persönlich um eine Führung.</small>'+
     (site.product===undefined?'':group(button('Marktübersicht','boardOpen:'+site.product),button('Produktkatalog','catalog:'+site.product)))+
     (p.founder?row(button('Direktion · '+siteFor(host).name,'visit:'+host.id),'Vertrauen · '+(host.rival?.trust||0)+' / 10'):'')+'</section>'

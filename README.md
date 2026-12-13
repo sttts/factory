@@ -200,6 +200,8 @@ Bei einem Termin geht der Chef [vom Büro zum Auto](art/03-spiel/besuch-treppe.p
 
 ### Hinter die Werkstore schauen
 
+Unter **Werke** siehst du schon am Namensschild, was ein Betrieb anbietet. Tippe in der Liste auf das Bild neben dem Namen. Die Blechrolle führt zum Einkauf von Weißblech, das Auto zum Marktvergleich für Autos. Das funktioniert auch ohne Werksführung.
+
 Von der Straße siehst du die Gebäude, die Dienstwagen und die Leute am Tor. Für einen Blick auf die Fertigung gibt es zwei Wege.
 
 - **Werksführung** bieten die Chefs ab 4 von 10 Vertrauen an. Gute Geschäfte und Geschenke unter **Diplomatie** helfen. Fahre zur **Direktion** und wähle im Gespräch **Werksführung** für das gewünschte Werk. Der Besucherpass gilt drei Spielmonate.

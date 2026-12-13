@@ -66,6 +66,8 @@ Die erste Halle bleibt Teil des Werks. Vielleicht steht dort nach fünfzig Jahre
 
 ### Die Nachbarn von Blechstadt
 
+**Was liefert der Nachbar?** Auf dem Firmenschild, der Werkskarte und in den Listen steht hinter dem Namen das Bild der angebotenen Ware. Ein Walzwerk zeigt zum Beispiel eine Rolle Weißblech, ein Autowerk einen Wagen. Das Angebot ist öffentlich. Ein Klick auf das Bild in der Werksliste öffnet bei Rohstoffen den Einkauf, bei Produkten den Marktvergleich mit Kosten und Forschungsweg.
+
 **Am Werkstor ist Schluss.** Für fremde Werke zeigt die Karte geschlossene Hallen mit Sägezahndächern. Schilder, Vorplatz, Lieferverkehr und Statussymbole verraten von außen, wer hier produziert und wie es der Firma geht. Maschinen, Arbeitsplätze und Puffer bleiben verborgen, ebenso die Fertigungsdaten in der Werksakte. Die Simulation läuft hinter den Mauern weiter.
 
 **Besucherpass.** Ab 4 von 10 Vertrauen kannst du die Direktion beim persönlichen Gespräch um eine Werksführung bitten. Gute Geschäfte und Geschenke bauen Vertrauen auf. Für ein Zweigwerk fragst du bei der Mutterfirma an. Die Einladung gilt für das ausgewählte Werk und endet nach drei Monatswechseln. Reichtum, ein roter Teppich oder eine Minderheitsbeteiligung allein verschaffen keinen Einblick. Ab 51 % hast du dauerhaft Zutritt und kannst eingreifen.

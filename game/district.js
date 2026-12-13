@@ -399,11 +399,23 @@ function stakePanel(s,p) {
     (trades.length?'<div class="trade-title">Anteile kaufen</div><div class="share-orders">'+trades.join('')+'</div><small>'+note+'</small>':'')+
     (sale?group(sale):'')+'</section>'
 }
+// Public names and samples depend on the advertised output, never on a hidden warehouse.
+function siteOutput(site) {
+  return site.product===undefined?products[site.material].material:products[site.product].name
+}
+function siteHeading(site) {
+  const raw=site.product===undefined
+  const action=raw?'supplyFor:'+site.material:'boardOpen:'+site.product
+  const label=(raw?'Einkauf':'Markt')+' · '+siteOutput(site)
+  return '<b>'+site.name+'</b> <button class="site-offer" data-action="'+action+'" aria-label="'+label+'">'+
+    sampleImage(site.product??site.material,raw)+'</button>'
+}
+
 function constructionPanel(s) {
   const project=upcomingWorks(s)
   if(!project) return ''
   const {id,site,opening,progress}=project
-  return '<div data-map="'+id+'" class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b> · '+site.town+
+  return '<div data-map="'+id+'" class="siteLine" style="border-color:'+site.color+'">'+siteHeading(site)+' · '+site.town+
     row('Im Bau',products[site.product].name)+meter(progress*100)+row('Eröffnung',dateAt(opening))+
     group(button('Baustelle','locate:'+id),button('Produktkatalog','catalog:'+site.product))+'</div>'
 }
@@ -414,8 +426,8 @@ function regionPanel(s) {
     group(link('Konzernübersicht','groupDesk'),managementLink())+constructionPanel(s)+allPlants(s).map(p=>{
       const site=siteFor(p)
       const town=sites[p.id]?' · '+site.town:''
-      return '<div data-map="'+p.id+'" class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b>'+town+
-        row(site.product!==undefined?products[site.product].name:products[site.material].material,p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+
+      return '<div data-map="'+p.id+'" class="siteLine" style="border-color:'+site.color+'">'+siteHeading(site)+town+
+        row(siteOutput(site),p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+
         (rivalStatus(p)?row('Aktuell',rivalStatus(p)):'')+
         (p.director?row('Werksleitung',directorName(site)):'')+
         row('Betriebsrendite p. a.',returnLabel(s,p))+ (holding(p)?row('Beteiligung',holding(p)+' %'):'')+
@@ -837,29 +849,46 @@ function networkAction(s,command,arg,win) {
 // The catalogue shows the same products that leave the factory.
 const prototypes=new Map()
 function researchSample(id) {
-  if(techProduct(id)===null) {
+  const product=techProduct(id)
+  if(product===null) {
     const key=['ways','cargo','machines','fleet','safe','region','machines','cargo','cargo','fleet'][id-classicCount]
     return toolMark(key)
   }
-  id=techProduct(id)
+  return sampleImage(product,false)
+}
 
-  // Local PNG files can be displayed but cannot be read back through a file:// canvas.
-  const art=assets[paintedProducts[id]]
-  if(art&&!art.src.startsWith('data:')) return '<img src="'+art.getAttribute('src')+'" alt="" style="object-fit:contain">'
-  if(!prototypes.has(id)) {
+// Render once at catalogue resolution for both the canvas signs and the HTML buttons.
+function goodsSample(id,raw) {
+  const key=raw?'raw'+id:id
+  if(!prototypes.has(key)) {
     const before=ctx,canvas=document.createElement('canvas')
     canvas.width=canvas.height=90
     setup(canvas.getContext('2d'))
-    ctx.translate(45,[54,57,54,76,80,68,68,76,68][id]??67)
-    const scale=id===1?2.16:id===4||id>=classicCount?2:2.55
-    ctx.scale(scale,scale)
-    goods(id,0,0,0,.7)
+    if(raw) {
+      ctx.translate(45,69)
+      const scale=id===4?2:1.55
+      ctx.scale(scale,scale)
+      materialLot(id)
+    } else {
+      ctx.translate(45,[54,57,54,76,80,68,68,76,68][id]??67)
+      const scale=id===1?2.16:id===4||id>=classicCount?2:2.55
+      ctx.scale(scale,scale)
+      goods(id,0,0,0,.7)
+    }
     setup(before)
-    const preview=canvas.toDataURL()
-    if(art&&!art.naturalWidth) return '<img src="'+preview+'" alt="">'
-    prototypes.set(id,preview)
+    const sample={canvas},art=!raw&&assets[paintedProducts[id]]
+    if(art&&!art.naturalWidth) return sample
+    prototypes.set(key,sample)
   }
-  return '<img src="'+prototypes.get(id)+'" alt="">'
+  return prototypes.get(key)
+}
+function sampleImage(id,raw) {
+  // Local PNG files can be displayed but cannot be read back through a file:// canvas.
+  const art=!raw&&assets[paintedProducts[id]]
+  if(art&&!art.src.startsWith('data:')) return '<img src="'+art.getAttribute('src')+'" alt="" style="object-fit:contain">'
+  const sample=goodsSample(id,raw)
+  sample.src??=sample.canvas.toDataURL()
+  return '<img src="'+sample.src+'" alt="">'
 }
 
 // Columns denote the three disciplines. Each edge represents a real prerequisite in learn().
