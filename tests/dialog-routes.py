@@ -9,16 +9,66 @@ root = Path(__file__).resolve().parents[1]
 url = (root / 'dist/Factory.html').as_uri()
 
 
+def workshop(browser, touch=False):
+    page = browser.new_page(viewport={'width': 1440, 'height': 920}, locale='de-DE', has_touch=touch)
+    page.set_default_timeout(8000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(url, timeout=30000)
+    js = page.evaluate
+    found_workshop(page)
+    js("setHints('off');updateUI(true);render(state)")
+    return page, errors
+
+
+def check_links(engine):
+    """Prepare source windows directly and exercise every enabled panel link in a founding workshop."""
+    with engine.launch() as browser:
+        page, errors = workshop(browser)
+        js = page.evaluate
+
+        # Give conditional links a real target. The regular route test covers the event-only windows.
+        js("""()=>{
+            state.union=true
+            if(!addBuilding(state,footprint('bench',9,7,0))) throw Error('Missing fixture')
+            const resident=hits.find(h=>h.citizen)?.citizen
+            window.linkSource=source=>{
+                if(toolView)leaveTool()
+                panels.replaceChildren()
+                if(source==='plant')visitSite(1)
+                else if(source==='marketOverview')openPanel('market','overview')
+                else if(source==='street')openPanel('street',resident)
+                else if(source==='object'){selected=state.objects[0];openPanel('object')}
+                else if(source==='exhaust')inspectExhaust(state,state.presses[0])
+                else if(source==='region'||source==='fleet')openTool(source)
+                else openPanel(source)
+                return [...panels.lastElementChild.querySelectorAll('button:enabled[data-action^="panel:"]')]
+            }
+        }""")
+        sources = js("[...Object.keys(titles),'marketOverview']")
+        event_only = {'briefing', 'boycott', 'lost', 'visit', 'welcome', 'winter'}
+        count = 0
+        for source in sorted(set(sources) - event_only):
+            targets = js("s=>linkSource(s).map(b=>b.dataset.action.slice(6))", source)
+            for target in sorted(set(targets)):
+                # Rebuild the parent after each click, then expose any disclosure hiding the button.
+                actual = js("""([source,target])=>{
+                    const button=linkSource(source).find(b=>b.dataset.action==='panel:'+target)
+                    for(let el=button.parentNode;el!==panels;el=el.parentNode)if(el.tagName==='DETAILS')el.open=true
+                    if(!button.offsetWidth||!button.offsetHeight)return 'hidden'
+                    button.click()
+                    return games.open?'clock':panels.lastElementChild?.dataset.kind
+                }""", [source, target])
+                assert not errors, (source, target, errors[:2])
+                assert actual == target, (source, target, actual)
+                count += 1
+        print(engine.name, count, 'direct panel links followed from prepared parent windows')
+
+
 def check(engine, touch=False):
     with engine.launch() as browser:
-        page = browser.new_page(viewport={'width': 1440, 'height': 920}, locale='de-DE', has_touch=touch)
-        page.set_default_timeout(8000)
-        errors = []
-        page.on('pageerror', lambda e: errors.append(str(e)))
-        page.goto(url, timeout=30000)
+        page, errors = workshop(browser, touch)
         js = page.evaluate
-        found_workshop(page)
-        js("setHints('off');updateUI(true);render(state)")
         assert set(js("[...document.querySelectorAll('dialog')].map(d=>d.id)")) == {
             'games', 'about', 'imprint', 'registry', 'decisionDesk'
         }
@@ -216,3 +266,5 @@ with sync_playwright() as pw:
     if '--all' in sys.argv:
         check(pw.webkit, touch=True)
         check(pw.firefox)
+    if '--links' in sys.argv:
+        check_links(pw.chromium)
