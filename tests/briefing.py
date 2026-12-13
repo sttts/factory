@@ -93,7 +93,16 @@ def check(engine):
         capture('advice')
         assert js("deserialize(serialize(state)).briefings.current.phase==='advice'")
         js("window.balance=state.money;window.spokespersonAtDoor=briefingWorker(state,state.briefings.current)")
+
+        # A visitor proposes the same editable door as the planner. Cancelling leaves the conversation intact.
+        js("window.doorVisitor=document.getElementById('win-briefing')")
         click('door')
+        assert js("floorPlan.result.cost===DOOR_COST && worksite().doors.has(proposedDoor) && state.money===balance")
+        page.locator('#planner [data-edit=discard]').click()
+        assert js("decisionDesk.open && !floorPlan && state.money===balance && state.doors.size===1")
+        assert js("document.getElementById('win-briefing')===doorVisitor && !waitingFor.ordered")
+        click('door')
+        page.locator('#planner [data-edit=order]').click()
         assert js("decisionDesk.open&&state.money===balance-DOOR_COST&&state.doors.size===2&&state.doorWork.length===1")
         assert 'Beauftragt' in office.inner_text()
         visible_site()
