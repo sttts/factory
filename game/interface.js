@@ -320,6 +320,7 @@ function act(win,action) {
   if(guideAction(s,command,arg,win)||inspectionAction(s,command,arg,win)) return updateUI(true)
   if(townAction(s,command,arg,win)||patentAction(s,command,arg,win)||networkAction(s,command,arg,win)) return updateUI(true)
   switch(command) {
+    case 'wealthPick': case 'wealthShow': case 'wealthReturn': wealthAction(s,win,command,arg); break
     case 'service': service(state,p); break
     case 'panel': openPanel(arg); break
     case 'tradePress': tradePress(s,p); if(id.startsWith('trade'))win.remove(); break

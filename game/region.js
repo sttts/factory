@@ -211,17 +211,22 @@ function depotRoof(era) {
   for(const x of [0,5]) pipe([...iso(x,3.86,2.82),...iso(x,3.86,.22),...iso(x,4,.09)],3.3)
 }
 
+const depotWindows=[10,58,176]
+function depotBars() {
+  line([17,0,17,75],ink,2)
+  for(let j=17;j<73;j+=19) line([0,j,34,j],ink,2)
+}
+
 function worksBuilding(site,level,era) {
   const tint=site.color
   shade(0,0,5,3.8)
   block(0,0,0,5,3.8,2.66,brick)
   face(0,3.8,2.66,1,()=>{
     wallTexture(240,128,false,era)
-    for(const x of [10,58,176]) {
+    for(const x of depotWindows) {
       rect(x,18,40,89,'#fff0c8',ink,2)
       rect(x+3,23,34,75,gradient(0,24,0,100,'#448499','#d1f6ee','#edd8a3'),ink,1)
-      line([x+20,23,x+20,98],ink,2)
-      for(let j=40;j<96;j+=19) line([x+3,j,x+37,j],ink,2)
+      local(x+3,23,depotBars)
     }
     local(104,32,()=>loadingDoor(tint,era,65,96))
     rect(106,14,61,23,'#ffe9a0',ink,2)
@@ -282,7 +287,7 @@ function roofCrew(s,p,vent) {
   craftsperson(motionTime(s),x-.26,.85,vent?2.65:3.1,1,vent)
   workSign(x,.5,vent?4.5:5.76,f,tr('Halle')+' '+p.level)
 }
-function drawPlant(s,p,x,y) {
+function drawPlant(s,p,x,y,light) {
   const site=siteFor(p)
   const level=activeHalls(s,p)
   const t=motionTime(s)
@@ -291,6 +296,7 @@ function drawPlant(s,p,x,y) {
   const era=shopEra(s)
   at(x,y,0,()=>{
     cached('works-'+p.id+'-'+level+'-'+era,-188,-184,427,420,()=>worksBuilding(site,level,era))
+    if(light) worksLights(x,y,5,3.8,era,light,p.id,true)
     if(p.buildUntil>s.time) roofCrew(s,p,false)
   })
   if(p.id===3) worksAnnex(s,p,x,y)
@@ -428,7 +434,7 @@ function plantGate(s,p,sky,enqueue) {
   for(const fx of [u-1,u]) {
     enqueue(fx+v+1.5,()=>{
       at(fx,v+.5,0,()=>fencePanel(1,grade))
-      if(fx===u) pillar(fx+.68,v+.75,grade)
+      if(fx===u) pillar(fx+.68,v+.75,grade,p.open?sky.night:0)
       else if(rank>=4) at(fx+.5,v+1,.7,()=>glint(0,0,t+p.id))
     })
   }
@@ -548,16 +554,17 @@ function drawRegion(s,enqueue,sky) {
   for(const p of s.network.plants) {
     const [x,y]=worksOrigin(p.id)
     const site=siteFor(p)
-    enqueueMachineHall(s,site,p.id,x,y,enqueue,p)
+    const light=p.open?sky.night:0
+    enqueueMachineHall(s,site,p.id,x,y,enqueue,p,1,light)
     if(site.product!==undefined) {
       if(!inDistrictView(x+5,y+4,550)) continue
       if(p.id===9) {
         worksPad(p.id,x-.35,18,.005,5.75,5.98)
         tile(x+1.6,18,.01,2,1.2,'#8a8b8c','#fff0bd',2)
-        if(inDistrictView(x+2.6,y+2,300)) enqueue(x+y+5,()=>drawShipyard(s,p,x,y))
+        if(inDistrictView(x+2.6,y+2,300)) enqueue(x+y+5,()=>drawShipyard(s,p,x,y,light))
       } else {
         worksGround(x,y,p.id,sky.season,enqueue,p.level,site)
-        if(inDistrictView(x+5,y+4,430)) enqueue(x+y+worksPlan(site).front,()=>drawWorkshop(s,p,x,y))
+        if(inDistrictView(x+5,y+4,430)) enqueue(x+y+worksPlan(site).front,()=>drawWorkshop(s,p,x,y,light))
       }
       plantGate(s,p,sky,enqueue)
       continue
@@ -570,7 +577,7 @@ function drawRegion(s,enqueue,sky) {
     if(p.id!==3) tile(x+plan.w+.3,frontage-.3,0,gateX+5.3-x-plan.w-.3,15.3-frontage,'#d7c8aa','#a59074',2)
     if(p.id===3) tile(x+6,gateY-1,.01,16-x-6,2,'#8a8b8c','#fff0bd',2)
     else tile(gateX-1,frontage,.01,2,15-frontage,'#8a8b8c','#fff0bd',2)
-    enqueue(x+y+4.8,()=>drawPlant(s,p,x,y))
+    enqueue(x+y+4.8,()=>drawPlant(s,p,x,y,light))
     plantGate(s,p,sky,enqueue)
   }
   drawRivalEvents(s,enqueue,sky)
@@ -1005,10 +1012,10 @@ function productOnBench(s,site,progress,t,busy,visible) {
   if(site.product>=11&&busy&&progress>.16&&progress<.45) hotRivets(x+.77,y+.48,z+.84,t)
 }
 
-function drawWorkshop(s,p,x,y) {
+function drawWorkshop(s,p,x,y,light) {
   const site=siteFor(p)
   const plan=worksPlan(site)
-  if(!canSeeWorks(s,p)) return closedHall(s,p,x,y,plan.w,plan.front,true)
+  if(!canSeeWorks(s,p)) return closedHall(s,p,x,y,plan.w,plan.front,true,light)
   const staged=stagedWorkshop(p)
   const progress=staged?p.shop?.assembly||0:p.work
   const visible=staged?progress>0:p.started
@@ -1020,6 +1027,7 @@ function drawWorkshop(s,p,x,y) {
     const era=shopEra(s)
     const key=['workshop',p.id,site.product,productEdition(site.product),p.founder||0,level,era].join('-')
     cached(key,-352,-176,810,678,()=>worksShell(site,level,plan,era),1.25)
+    if(light&&!plan.joined) bayLights(plan.w,0,true,era,light)
     if(p.buildUntil>s.time&&!plan.joined) roofCrew(s,p,true)
     if(plan.stations.length!==2) sprite('werkbank',7.9,1.12,147,.73)
     const feed=p.stock[site.material]
@@ -1092,7 +1100,7 @@ function timberBench(t) {
 }
 
 // The quay keeps its apron on the road side. Nothing projects onto the water south of row 24.
-function drawShipyard(s,p,x,y) {
+function drawShipyard(s,p,x,y,light) {
   const site=siteFor(p)
   const running=p.open&&p.started
   const t=running?motionTime(s):0
@@ -1109,6 +1117,7 @@ function drawShipyard(s,p,x,y) {
         line([8,15,25,15],'#fff8dd',2.6)
       })
     })
+    if(light) worksLights(x,y,5,3.8,era,light,p.id,true)
     if(p.buildUntil>s.time) roofCrew(s,p,false)
     for(let i=0;i<3;i++) block(.22,4.01,.12*i,1.48,.61,.12,steel)
     if(!canSeeWorks(s,p)) return
@@ -1130,7 +1139,8 @@ function drawIndustrialLots(s,enqueue,sky) {
     const title=s.network.land?.[lot.id],plan=title?.plan,p=plantAt(s,lot.id)
     const site=p?siteFor(p):plan?plannedBranch(s,lot.id,plan):null
     const progress=plan?buildingProgress(s,plan):1
-    if(site) enqueueMachineHall(s,site,lot.id,x,y,enqueue,p,progress)
+    const light=p?.open?sky.night:0
+    if(site) enqueueMachineHall(s,site,lot.id,x,y,enqueue,p,progress,light)
     if(!inDistrictView(x+5,y+4,550)) continue
     if(lot.north&&site) worksGround(x,y,lot.id,sky.season,enqueue,p?.level,site)
     else for(const [a,b,size] of [[-.72,2,141],[.35,-1.2,112],[8.6,-1.25,172],[10.23,-1.4,127]]) {
@@ -1154,7 +1164,7 @@ function drawIndustrialLots(s,enqueue,sky) {
     }
     const depth=x+y+13
     if(p) {
-      enqueue(x+y+worksPlan(site).front,()=>drawWorkshop(s,p,x,y))
+      enqueue(x+y+worksPlan(site).front,()=>drawWorkshop(s,p,x,y,light))
       plantGate(s,p,sky,enqueue)
     } else if(plan) {
       enqueue(depth,()=>drawConstruction(s,{...plan,site,id:lot.id,progress},x,y))

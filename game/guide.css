@@ -8,7 +8,7 @@
 .guide-head svg { flex:none; width:50px }
 .window.guide { width:min(392px,96vw) }
 .window.guide .content { overflow-wrap:anywhere }
-.window.guide .row b { flex:none }
+.window.guide .row b { flex:0 1 auto; max-width:60%; text-align:right }
 .window.guide .meter { height:11px }
 .window.guide .group { gap:6px; margin-bottom:13px }
 .window.guide .group button { flex:auto; min-height:38px; padding-inline:8px }
@@ -21,7 +21,15 @@
 .guide-page h4 { margin:0 0 6px; color:#146356; font-size:17px }
 .guide-page nav { display:flex; flex-wrap:wrap; gap:4px }
 .guide-page nav button { flex:auto; font-size:13px; padding:4px 6px; min-height:34px }
-.window.guide .guide-page .row b { flex:0 1 auto; max-width:60%; text-align:right }
+.opening-choice,.opening-investment {
+  padding:4px 8px; border:1px solid #ba9454; border-radius:5px; background:#fff8df; margin:6px 0;
+}
+.opening-choice { font-size:.92em; border-left:4px solid #d88a27 }
+.window.guide details[data-fold=material] { margin:5px 0 8px }
+.window.guide details[data-fold=material] summary { padding:7px; color:#146356; font-weight:800; cursor:pointer }
+.opening-investment .row:first-child { color:#136359 }
+.opening-investment .row:nth-child(5) { border-top:1px dashed #ba9454; padding-top:5px }
+.window.guide .content .group { margin-bottom:8px }
 
 /* Leave room for the first action below the translated hint, even with a two-row footer. */
 @media (max-height:420px), (max-width:519px) and (max-height:560px) {
@@ -124,17 +132,20 @@ footer [data-panel=help]:hover { background:#ffdf75 }
 }
 @media (prefers-reduced-motion:reduce) { #coach { animation:none } }
 
-/* On the goal card use the existing advice in place, keeping its action above the fold. */
-#win-guide p:has(+ #coach) { display:none }
-#win-guide .content #coach.inline { margin:9px 0 6px }
-@media (max-height:420px),(max-width:519px) and (max-height:560px) {
-  #win-guide .content #coach.inline { margin:6px 0 3px; padding:3px 4px; border-width:1px }
-  #win-guide .content #coach.inline small { display:none }
-  #win-guide .content #coach.inline p { margin:0; max-height:none; padding-right:23px }
-  #win-guide .content #coach.inline .dismiss { top:0; right:0 }
-  #win-guide .content #coach.inline::before,#win-guide .content #coach.inline::after { height:7px; width:15px }
-}
 @media (max-width:519px) and (min-height:680px) {
   /* Keep the works and land shortcuts reachable above a window with a first-use tip. */
   #windows .window:has(> #coach.inline) { max-height:calc(100% - 112px) }
 }
+
+/* Keep all three results and their actions together, above the monthly projection. */
+.holiday-trial { width:100%; table-layout:fixed; border-spacing:0 2px; font-size:13px; overflow-wrap:anywhere }
+.holiday-trial caption { color:#136359; font-weight:800; text-align:left }
+.holiday-trial th,.holiday-trial td { padding:2px; text-align:right }
+.holiday-trial th:first-child { width:44%; text-align:left }
+.holiday-trial tbody { background:#fff9e6 }
+.holiday-trial td { font-weight:800 }
+.holiday-trial small { display:block; font-size:12px; color:#136359 }
+.opening-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-block:3px 8px }
+#planner .opening-actions button { min-height:40px; padding:3px 5px }
+#planner .opening-actions [data-edit=order] { position:static; margin-top:0; font-size:13px }
+#planner .opening-actions [data-edit=discard] { grid-column:1/-1 }

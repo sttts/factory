@@ -218,6 +218,7 @@ function firstResponse(s,event) {
 
 // Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
 function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=0,rushed=false,cue,feet) {
+  if(cue?.cheer) upset=0
   const [, ,base,hat,scarf]=crew[id]
   const cloth=variant?['#32898b','#b4442a','#82683b','#3c6b97','#386055'][variant%5]:base
   const helmet=modern===true||modern>=2
@@ -275,11 +276,12 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
       const elbow=action==='push'||action==='drive'
       const snack=action==='coffee'||action==='lunch'
       const holding=snack||cargo||action==='notes'||action==='receive'||action==='picket'||action==='read'
-      const hand=cue&&visualHand(cue)
+      const hand=cue&&!cue.cheer&&visualHand(cue)
       const handX=hand?hand[0]:cough&&freeHand?9:wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:action==='hammer'?16+reach*2:3+reach*15-walk*10
       const handY=hand?hand[1]:cough&&freeHand?-25:wipe?-34:anxious?-21:snack?-10-((Math.cos(cycle*4)+1)*(action==='coffee'?5:1.5)):action==='read'?-13:holding?-8:action==='push'?-6:action==='pack'?-20-reach*7:
         elbow?-12:action==='hammer'?-10+reach*13:talk?pointing:salute?-24+Math.sin(cycle)*4:-1-reach*9
       const nearArm=() => {
+        if(cue?.cheer) return sceneSleeve(cue,skin,light)
         limb([-5,-16,-4+handX*.44,-5+handY*.24,handX,handY],skin,5.1)
         limb([-5,-16,-4+handX*.25,-10+handY*.14],light,7.3)
         if(cue) local(handX,handY,()=>handAction(cue))
@@ -343,7 +345,11 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
             oval(-1,-3+7*drop,1,1.7,'#c4faff','#2982a2',.7)
           }
         }
-        if(cue&&cue.snap>.3) oval(8,6,1.5,2.5*cue.snap,'#943433',ink,.85)
+        if(cue?.cheer) {
+          oval(1,4,3.8,1.9,'#db433169',null)
+          poly([3,5,7,5.8,10,5,9,7.9,7,9,5,8],'#893e31',ink,1)
+          line([4,5.8,7,6.6,9,6],'#fff4d8',1.45)
+        } else if(cue&&cue.snap>.3) oval(8,6,1.5,2.5*cue.snap,'#943433',ink,.85)
         else if(cough) oval(8,6,2.6,1.5+bend,'#782722',ink,1)
         else if(talk&&detail&&(!upset||Math.sin(t*15)>.55)) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
         else if(furious) {

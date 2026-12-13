@@ -441,7 +441,8 @@ function forklift(s,pose=liftPosition(s)) {
         limb([-2,1,-14*near,-2,-18*near,4],crew[driver.look][2],7)
         oval(-20*near,5,5,2.7,'#65412e',null)
       })
-      crewSprite(s,driver,-.15*c,-.15*v,-near,'drive',{reverse:gear>0&&!!moving})
+      const cue=sceneGesture(s,'pallet',driver)
+      crewSprite(s,driver,-.15*c,-.15*v,-near,'drive',{reverse:gear>0&&!!moving,cue})
     }
     if(!front) seat()
     posts(near)

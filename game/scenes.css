@@ -1,0 +1,85 @@
+/* The press keeps the photograph above its original caption in every language. */
+.scene-cutting,.scene-file,.scene-receipt,.scene-letter,.scene-sample {
+  margin:9px 0;
+  overflow-wrap:anywhere;
+}
+.scene-plate {
+  margin:7px 0;
+  text-align:center;
+}
+.scene-plate img {
+  display:block;
+  width:100%;
+  max-width:400px;
+  margin:0 auto 4px;
+  border:3px double #533d28;
+  padding:2px;
+  filter:grayscale(1) sepia(.35) contrast(1.09);
+}
+.scene-plate figcaption {
+  font:italic 14px/1.3 Georgia,serif;
+}
+.scene-cutting .row {
+  min-height:0;
+  padding-block:4px;
+  border-top:1px dotted currentColor;
+}
+
+/* Receipts and correspondence occupy one fold in the ledger once the month has closed. */
+.scene-file > summary {
+  cursor:pointer;
+  padding:9px 6px;
+  font-weight:bold;
+  border-block:1px dashed #9b754a;
+}
+.scene-file > summary:focus-visible {outline:3px solid #006665}
+.scene-receipt,.scene-letter {
+  display:grid;
+  gap:4px;
+  position:relative;
+  color:#243c40;
+  padding:11px 14px;
+  background:#fffbe8;
+  border:1px solid #bf9b68;
+  box-shadow:2px 3px #71482926;
+}
+.scene-receipt {
+  font:14px/1.3 'Courier New',monospace;
+  border-block:2px dashed #b58b51;
+  background:linear-gradient(90deg,#f9ebce,#fffced 8% 92%,#f9ebce);
+}
+.scene-receipt > strong {font-size:16px}
+.scene-receipt .row {min-height:0;padding:2px 0}
+.scene-stamp {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  padding-top:5px;
+  border-top:1px dashed;
+  color:#006254;
+}
+.scene-stamp b {
+  text-transform:uppercase;
+  border:3px double;
+  border-radius:4px;
+  padding:2px 6px;
+  transform:rotate(-4deg);
+}
+.scene-stamp strong {font-size:18px}
+.scene-letter {
+  border-top:4px double #99412f;
+  font:16px/1.32 Georgia,serif;
+  background:linear-gradient(177deg,#fff7dc,#fffef0 52%,#f5e8c9 52.4%,#fffbe6 54%);
+}
+.scene-letter p {margin:3px 0}
+.scene-sign {
+  justify-self:end;
+  font:italic bold 18px/1.25 Georgia,serif;
+  color:#244861;
+  border-bottom:1px solid #244861;
+  transform:rotate(-2deg);
+}
+.scene-sample {display:flex;align-items:center;gap:12px}
+.scene-sample img {width:64px;height:64px;object-fit:contain}

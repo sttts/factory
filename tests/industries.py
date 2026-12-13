@@ -48,8 +48,10 @@ def play(browser, branch, layout):
 
     # Take the guide's extra door, then stop automatic repeat orders so we can inspect the first invoice.
     page.locator('#guide').click()
-    page.locator('#win-guide [data-action="followGoal:door"]').first.click()
-    assert js('state.doors.has(6)')
+    page.locator('#win-guide [data-action=compareDoor]').first.click()
+    assert js('!state.doors.has(6) && floorPlan.draft.doors.has(6) && state.money===200')
+    page.locator('#planner [data-edit=order]').click()
+    assert js('state.doors.has(6) && state.money===175 && !floorPlan && state.remodel')
     js("openPanel('product');updateUI(true)")
     page.locator('#win-product [data-action=autoOrder]').click()
     assert not js('state.autoOrder')

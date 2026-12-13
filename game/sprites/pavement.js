@@ -79,6 +79,81 @@ function crossingLight(x,y,side,walk) {
   })
 }
 
+// Project the fixed lamp sites once and leave both entrances of each works clear.
+function streetLampSites() {
+  const rows=[[-1.42,10.48],[-25.52,-15.52,-5.52,3.52,22.72,31.52,41.52]]
+  for(const {gate:[x,y]} of Object.values(addresses)) {
+    if(y!==sites[1].gate[1]) continue
+    rows[0].push(x+2.24)
+    const west=x-5.94
+    if(west>footways[0].to||west<footways[0].from) rows[0].push(west)
+  }
+  return rows.flatMap((row,axis)=>row.map(a=>{
+    const curb=footways[axis].fixed+.32
+    const [u,v]=axis?iso(curb,a):iso(a,curb)
+    return {u,v,depth:a+curb,side:axis?1:-1}
+  }))
+}
+const streetLamps=streetLampSites()
+
+// A curled swan neck and enamel shade give way to a brushed aluminium arm and LED head.
+function streetLamp(modern) {
+  const metal=modern?['#637987','#eff8ec','#98b0ba','#426073']:['#162d38','#7b9a91','#2a5656','#122c37']
+  const shaft=gradient(-3,0,3,0,...metal),base=gradient(-6,0,6,0,...metal)
+  oval(0,0,12,5,'#18243155',null)
+  oval(0,-2,8,4,base,ink,1.3)
+  coachwork('M-3 -124 L3 -124 L4 -3 Q0 0 -4 -3Z',shaft,ink,1.4)
+  coachwork('M-3 -33 Q-6 -30 -6 -24 L-7 -4 Q0 0 7 -4 L6 -24 Q6 -30 3 -33Z',base,ink,1.4)
+  for(const z of [-5,-29,-111]) oval(0,z,5.6,2,modern?steel[1]:'#bf8f44',ink,1.1)
+  if(modern) {
+    line([0,-122,-17,-125,-38,-118],ink,5.5)
+    line([0,-123,-17,-126,-38,-119],steel[0],2.5)
+    coachwork('M-50 -116 Q-47 -121 -36 -121 L-20 -119 L-20 -112 L-48 -111Z',base)
+    rect(-48,-114,27,5,'#d7faff',ink,1.2,2)
+    for(let i=-45;i<-22;i+=4) dot(i,-112,1.1,'#ffffff',null)
+  } else {
+    coachwork('M0 -108 Q-4 -132 -18 -124 C-31 -115 -12 -107 -14 -119',null,ink,2.4)
+    const arm='M0 -122 Q0 -135 -17 -135 Q-35 -135 -35 -120'
+    coachwork(arm,null,ink,5.5)
+    coachwork(arm,null,'#6c9992',2.4)
+    rect(-39,-123,8,8,metal[2],ink,1.3,2)
+    oval(-35,-112,9,7,gradient(-35,-118,-35,-105,'#af8761','#ffefb5','#fffce4'),ink,1.3)
+    coachwork('M-49 -112 Q-43 -122 -35 -120 Q-27 -122 -21 -112 Q-35 -109 -49 -112Z',metal[2])
+    line([-44,-115,-39,-118,-36,-118],'#a2d4c3',1.8)
+    line([-48,-112,-22,-112],'#d2a650',1.5)
+  }
+}
+
+// The frosted glass stays bright inside a soft halo and a fan of light beneath the hood.
+function streetBeam(modern) {
+  const tint=modern?'#9aeaff':'#ffc556'
+  poly([-10,0,10,0,56,126,-56,126],gradient(0,0,0,126,tint+'68',tint+'26',tint+'00'),null)
+  warmLight(0,0,0,61,1,modern)
+  oval(0,1,modern?13:9,modern?2.5:4,'#ffffe8',null)
+}
+
+function drawStreetLamps(s,enqueue,night) {
+  const modern=shopEra(s)===3,pools=night&&!reducedDetail()
+  const radius=pools?133:night?98:54,below=pools?84:night?18:8
+  for(const {u,v,depth,side} of streetLamps) {
+    if(!projectedInView(u,v,radius,night?175:142,below)) continue
+
+    // Place the pool under passing cars, then sort the mast by its foot on the kerb.
+    if(pools) local(u+side*35,v+35*dy/dx,()=>{
+      ctx.scale(1,dy/dx*1.2)
+      warmLight(0,0,0,97,night*.72,modern)
+    })
+    enqueue(depth,()=>local(u,v,()=>{
+      ctx.scale(-side,1)
+      cached('street-lamp-'+modern,-54,-141,69,149,()=>streetLamp(modern),compactGraphics?1.25:2)
+      if(night) {
+        ctx.globalAlpha*=night
+        local(-35,-111,()=>cached('street-beam-'+modern,-62,-54,124,182,()=>streetBeam(modern),1))
+      }
+    }))
+  }
+}
+
 function pavementScene(t,road,enqueue) {
   drawPavement(0)
   drawPavement(1)
