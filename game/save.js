@@ -119,26 +119,32 @@ function migrateObligations(s,fail) {
 }
 
 function validateFinishing(s,fail) {
-  const run=s.finishRun
-  const setup=s.setup
+  const {finishRun:run,setup}=s
+  const recipe=productionRecipe(s.product)
+  if(!recipe) fail()
   if(setup!==undefined&&(!setup||!s.job||setup.product!==s.product||
-    setup.duration!==productionRecipe(s.product).setup||
+    setup.duration!==recipe.setup||!Number.isFinite(setup.remaining)||
     !(setup.remaining>0&&setup.remaining<=setup.duration))) fail()
-  if(!run) {
-    if(s.job&&!usesFoundingLine(s,s.product)) fail()
+  if(run===undefined) {
+    if(s.job&&!usesFoundingLine(s)) fail()
     return
   }
-  if(run.product!==s.product||usesFoundingLine(s)||!Array.isArray(run.steps)||run.steps.length!==2||
+  if(!run||run.product!==s.product||usesFoundingLine(s)||!Array.isArray(run.steps)||run.steps.length!==2||
     typeof run.legacy!=='boolean'||run.legacy!==!!s.job?.legacyFinish) fail()
   const machine=activeFinisher(s)
   if(run.assetId!==undefined&&(run.legacy||machine?.type!==finishType(s.product))) fail()
-  const {paired,operations}=productionRecipe(s.product)
+
+  // A purchase or sale may be saved before the simulation has rebound its access points.
+  if(!run.legacy&&!machine&&(setup||run.revision===s.revision&&installedFinish(s))) fail()
+  if(run.legacy&&setup) fail()
+  const {paired,operations}=recipe
   const point=pos=>Array.isArray(pos)&&pos.length===2&&pos.every(n=>Number.isSafeInteger(n)&&n>=-14&&n<=16)
   if(run.pickup!==undefined&&!point(run.pickup)) fail()
   for(const [i,p] of run.steps.entries()) {
     if(!p||p.operation!==(paired?undefined:operations[i].key)||!Number.isSafeInteger(p.buffer)||p.buffer<0||
        p.buffer>stages.cart.base+count(s,'buffer')*rackSize||!Number.isSafeInteger(p.made)||p.made<p.buffer||
-       !(p.health>=0&&p.health<=100)||!Number.isFinite(p.phase)||p.phase<0||p.phase>=1||p.access!==undefined&&!point(p.access)) fail()
+       !Number.isFinite(p.health)||p.health<0||p.health>100||!Number.isFinite(p.phase)||p.phase<0||p.phase>=1||
+       p.access!==undefined&&!point(p.access)) fail()
   }
 }
 
@@ -148,6 +154,10 @@ function validateAssetRegister(s,fail) {
     if(!Number.isSafeInteger(o.assetId)||o.assetId<1||o.assetId>s.assetSerial||ids.has(o.assetId)||
        !Number.isSafeInteger(o.age)||o.age<0||o.age>s.month) fail()
     ids.add(o.assetId)
+    if(o.tooling!==undefined) {
+      const recipe=productionRecipe(o.tooling)
+      if(!recipe||(o.type?o.type!==finishType(o.tooling):!usesFoundingLine(s,o.tooling))) fail()
+    }
     if(o.lastService!==undefined&&(!Number.isFinite(o.lastService)||o.lastService<0||o.lastService>s.time)) fail()
   }
   if(!Number.isSafeInteger(s.assetSerial)||s.assetSerial<2) fail()
@@ -155,7 +165,10 @@ function validateAssetRegister(s,fail) {
     check(p)
     if(p.kind!==founderEquipment(s,i).kind) fail()
   }
-  for(const o of s.objects) if(registeredTool(o)) check(o)
+  for(const o of s.objects) {
+    if(registeredTool(o)) check(o)
+    else if(o.assetId!==undefined) fail()
+  }
   if(s.retiredEquipment!==undefined) {
     if(!Array.isArray(s.retiredEquipment)||s.retiredEquipment.length>64) fail()
     for(const o of s.retiredEquipment) {
