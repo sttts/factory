@@ -4,6 +4,14 @@ Run `node --test tests/catalog.test.cjs` to reproduce the campaign. Each `verifi
 
 The test checks the actual equipment, both operation counters, emptied buffers, the correct exit and the ledger receipt against the invoice. Asset IDs identify physical machines in this run. Operation counts refer to pieces processed at each station. Each finished unit needs both stages. Cost is the recorded operating cost for that lot in M including freight, rounded here to two decimals. The campaign books capital purchases separately. The dates are in game months. Customer and product names match the German catalogue.
 
+## Browser walkthrough
+
+Run `python tests/industries.py --capture` after packaging the game. The walkthrough grants wardrobe knowledge, then spends the money earned from timber. Compare the [original workshop](../art/03-spiel/production/factory-sawmill-before.webp), [proposed bench](../art/03-spiel/production/factory-sawmill-plan.webp), [construction](../art/03-spiel/production/factory-sawmill-building.webp), [bench at work](../art/03-spiel/production/factory-sawmill-in-use.webp), [shipment](../art/03-spiel/production/factory-sawmill-shipped.webp) and [return to timber](../art/03-spiel/production/factory-sawmill-timber.webp). The test checks the machine IDs, sprites and actual shipments after reloading. The separate [migration test](../tests/persistence.py) starts with a real version 4 save in which both sawmill stations are already labelled as presses.
+
+Run `python tests/lab.py --all --capture` for the [vehicle research path](../art/03-spiel/production/factory-lab-cars.webp) and [phone preview](../art/03-spiel/production/factory-lab-phone.webp).
+
+## First receipts
+
 | ID | Product | Ship | Assets | Operations | Units | Exit | Customer | Cost (M) | Paid (M) | Receipt |
 | ---: | --- | --- | --- | --- | ---: | --- | --- | ---: | ---: | --- |
 | 0 | Blechdosen | 1951-05 | 1, 2 | 120 + 120 | 120 | truck | Keksfabrik Krümel | 142.80 | 360 | 1951-06 |

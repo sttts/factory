@@ -22,6 +22,11 @@ def resume_sawmill(page, errors):
     """Regression fixture for an existing mill that has already learned how to make wardrobes."""
     js = page.evaluate
 
+    def capture(stage):
+        if '--capture' in sys.argv:
+            js("updateUI(true);render(state)")
+            page.screenshot(path=Path(gettempdir()) / f'factory-sawmill-{stage}.png')
+
     def stocktake():
         return js("""()=>{
             const drawings=[],old=industryStation
@@ -68,6 +73,7 @@ def resume_sawmill(page, errors):
     assert len({p[0] for p in original[0]}) == 3
     resume()
     assert stocktake() == original
+    capture('before')
     sell(24)
     assert stocktake() == original
     resume()
@@ -91,20 +97,29 @@ def resume_sawmill(page, errors):
     offer(24).locator('[data-action="finishPlan:24"]').first.click()
     assert js("floorPlan.result.added.some(o=>o.type==='finish-furniture') && !floorPlan.result.issue")
     assert js('[state.money,state.assetValue,state.objects.length]') == baseline
+    capture('plan')
     price = js('floorPlan.result.cost')
     page.locator('#planner [data-edit=order]').click()
     assert js('state.money') == round(baseline[0] - price, 2), (baseline, price, js('[state.money,state.ledger[0],!!floorPlan]'), errors)
     assert js("installedFinish(state,24).buildUntil>state.time")
+    capture('building')
     mid = stocktake()
     resume()
     assert stocktake() == mid
     check_mill()
+
+    # Observe the actual furniture bench before letting the rest of the shipment through.
+    js('for(let i=0;i<60*4*MONTH*secondsPerDay&&state.job&&activeStations(state)[1].made<3;i++) tick(state,step/secondsPerDay)')
+    assert js("state.job?.product===24 && activeStations(state)[1].made===3")
+    capture('in-use')
     deliver(24)
+    capture('shipped')
     assert js("installedFinish(state,24).health<100")
     check_mill()
     sell(9)
     resume()
     deliver(9)
+    capture('timber')
     final = stocktake()
     assert final[1] == original[1]
     for old, new in zip(original[0], final[0], strict=True):
