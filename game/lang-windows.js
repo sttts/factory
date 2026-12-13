@@ -202,6 +202,7 @@ Alle|All|Tous|Tutti|Todos|全員|全部
 Eintritt|Hire date|Embauche|Assunzione|Ingreso|入社日|入职时间
 Name|Name|Nom|Nome|Nombre|名前|姓名
 Können|Skill|Niveau|Abilità|Destreza|技能|技能
+Zufriedenheit|Satisfaction|Satisfaction|Soddisfazione|Satisfacción|満足度|满意度
 Wartezeit|Wait time|Attente|Attesa|Espera|待ち時間|等待时间
 Akte|File|Dossier|Scheda|Ficha|記録|档案
 In dieser Abteilung arbeitet noch niemand.|Nobody works in this department yet.|Ce service n’a encore personne.|Questo reparto è ancora vuoto.|Aún no trabaja nadie en este departamento.|この部署にはまだ誰もいません。|这个部门还没有人。
