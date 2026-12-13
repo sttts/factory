@@ -109,6 +109,10 @@ def check(engine):
                         for(const [key,value] of Object.entries(samples)) (captures[key]??=[]).push(value)
                     }
                     for(const [label,images] of Object.entries(captures)) unique(label,images)
+                    // Both riders put a foot down at a stop and the wheels roll with distance.
+                    unique('scooter poses',[1,2].flatMap(scooter=>[
+                        {p:0,speed:0},{p:0,speed:1.72},{p:.12,speed:1.72}
+                    ].map(pose=>frame(()=>electricScooter({lane:2,scooter,...pose})))))
                     unique('wagon contents',[0,2,3,4].map(product=>{
                         t.product=product
                         return frame(wagon)

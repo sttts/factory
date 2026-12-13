@@ -12,7 +12,7 @@ let state = startShift()
 const assets={}
 for (const name of ['linde','laster','limousine','busch','schuppen','pritsche','werkswagen','motorrad','sportflugzeug',
                     'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank',
-                    'kleinlaster','werklaster','spedition','verkehrstechnik','frontlenker','jahrgaenge','strassenverkehr','radfahrer','abbiegen','rettungsdienst',
+                    'kleinlaster','werklaster','spedition','verkehrstechnik','frontlenker','jahrgaenge','strassenverkehr','radfahrer','eroller','abbiegen','rettungsdienst',
                     ...tributes.map(g=>g.art)]) {
   const img = new Image()
   img.src = 'game/sprites/'+name+'.png'

@@ -286,6 +286,7 @@ function validateDistrict(s,fail) {
 
       // Cars saved before the model change pick a contemporary body on their next draw.
       if(car.model!==undefined&&!carReleases.some(([id])=>id===car.model)) fail()
+      if(car.scooter!==undefined&&(car.lane!==2||s.month<scooterDebut||![1,2].includes(car.scooter))) fail()
     }
     const dock=road.shipment?.dock
     if(dock!==undefined&&(!natural(dock)||dock<6||dock>13)) fail()

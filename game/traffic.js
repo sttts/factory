@@ -7,6 +7,7 @@ const streetLanes=[
   {fixed:16.75,vertical:true,start:-2.72,speed:2.35,spacing:33},
   {fixed:18.19,vertical:false,start:-7,speed:1.72,spacing:48}
 ]
+const scooterDebut=releaseMonth(2019,6)
 const turnDistance=3.65
 const crossroads={x:17.5,y:16.72,w:2.52,d:2.88}
 
@@ -28,7 +29,8 @@ function nearDriveways(car) {
   return car.p>=-reach&&car.p<=reach
 }
 function streetLength(car,modern) {
-  return car.lane===2?1.8:modern?2.88:2.52
+  if(car.lane===2) return car.scooter?1.22:1.8
+  return modern?2.88:2.52
 }
 function streetBody(car,modern) {
   const {fixed,vertical}=streetLanes[car.lane]
@@ -145,7 +147,9 @@ function sportsBay(s,id,index,capital) {
 function streetCar(lane,p,seconds,month) {
   const {speed,spacing}=streetLanes[lane]
   const car={lane,p,speed}
-  if(lane!==2) car.model=streetModel(month,Math.floor((seconds*speed+streetLimit-p)/spacing)+lane*2)
+  const sequence=Math.floor((seconds*speed+streetLimit-p)/spacing)
+  if(lane!==2) car.model=streetModel(month,sequence+lane*2)
+  else if(month>=scooterDebut&&sequence%3===0) car.scooter=1+sequence%2
   return car
 }
 
@@ -330,9 +334,10 @@ function moveStreetCars(traffic,bodies,dt,modern,month) {
     const car=cars[i],route=streetLanes[car.lane],leader=leaders[car.lane]
     const body=nearDriveways(car)?bodies[--next]:null
     leaders[car.lane]=car
-    let space=leader?leader.p-car.p-streetLength(car,modern)-.42:Infinity
+    const separation=leader?(streetLength(car,modern)+streetLength(leader,modern))/2:0
+    let space=leader?leader.p-car.p-separation-.42:Infinity
     if(body) space=Math.min(space,streetGap(body,route.vertical,seconds,bodies,first))
-    if(space<0) space=0
+    if(space<1e-8) space=0
 
     // A car cruising with enough braking distance needs no speed adjustment.
     if(car.speed<route.speed||4*space<route.speed*route.speed) {

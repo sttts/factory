@@ -162,15 +162,21 @@ function cyclingLeg(angle,near,era) {
 
 // Suppress the faint translucent backing around each illustrated figure on
 // its own layer. A mask works even when a local PNG cannot be read back.
-function cycleRider(era) {
-  cached('rider-'+era,-31,-48,52,52,()=>{
-    const row=Number(era>=2)
-    const crop=[era%2*627,row*627,627,627]
-    ctx.scale(.078,.078)
+function riderSprite(img,id) {
+  const standing=img===assets.eroller
+  ctx.shadowColor='#172d38'
+  ctx.shadowBlur=1.6
+  cached((standing?'scooter-rider-':'rider-')+id,-36,-49,56,54,()=>{
+    const row=Number(id>=2),size=standing?887:627
+    const crop=[id%2*size,row*size,size,size]
+    const scale=standing?.053:.078
+    const stem=standing?[624,855]:[385,row?601:589]
+    ctx.scale(scale,scale)
+    ctx.translate(-stem[0],-stem[1])
     ctx.imageSmoothingQuality='high'
     for(let i=0;i<3;i++) {
       if(i) ctx.globalCompositeOperation='destination-in'
-      atlasSprite(assets.radfahrer,crop,-385,row?-601:-589,627,627,1254,1254)
+      atlasSprite(img,crop,0,0,size,size,2*size,standing?size:2*size)
     }
   },3)
 }
@@ -199,8 +205,112 @@ function cyclist(distance,period) {
   // weight shift follows the downstroke and stops with the bicycle at a light.
   at(10/unit,0,46/unit,()=>{
     ctx.rotate(Math.sin(2*crank)*.026)
-    ctx.shadowColor='#172d38'
-    ctx.shadowBlur=1.6
-    cycleRider(era)
+    riderSprite(assets.radfahrer,era)
+  })
+}
+
+// A small hub motor turns inside the stationary fork. Its coloured valve and
+// brake rotor follow the same world distance as the larger bicycle wheels.
+const scooterRadius=5.6
+const scooterAxles=[-19,19]
+function scooterWheel(axle,spin,accent) {
+  local(axle,-scooterRadius,()=>{
+    dot(1.7,-1.7,scooterRadius,'#3b3e50',ink,1)
+    dot(0,0,scooterRadius,gradient(0,-6,0,5,'#615a5f','#282735','#191b26'),ink,.95)
+    dot(0,0,3.8,carChrome(),'#101722',.8)
+    ctx.rotate(spin)
+    dot(0,0,2.7,'#3d4958',ink,.65)
+    for(let i=0;i<5;i++) {
+      dot(0,2,.48,'#d7e5df',null)
+      ctx.rotate(Math.PI*2/5)
+    }
+    dot(0,-4.2,1.05,accent,ink,.45)
+  })
+}
+
+function scooterChassis(id) {
+  const tint=id?'#ec5d24':'#12beae',light=id?'#ffbf57':'#9dfff0'
+  face(0,0,0,1,()=>{
+    const finish=gradient(-10,-8,14,-4,'#58637b','#222535','#435668','#161e29')
+
+    // Moulded rear fender, folding hinge, brake cable and headlight.
+    coachwork('M-25 -8 C-24 -17 -12 -16 -12 -8 L-14 -7 Q-18 -14 -24 -7Z',finish,ink,1)
+    line([-19,-5.6,-11,-5.6],ink,2.7)
+    line([-19,-5.6,-11,-5.6],'#91a6b0',.85)
+    coachwork('M11 -6 Q16 -8 16 -18 L20 -18 Q20 -7 14 -4Z',finish,ink,1)
+    coachwork('M12 -49 C29 -48 12 -23 18 -15',null,'#1c2a30',.85)
+    line([19,-5.6,18,-15,12,-49],ink,4.35)
+    line([19,-5.6,18,-15,12,-49],tint,2.65)
+    line([17,-15,11,-48],light,.7)
+    line([18,-18,17,-22],ink,4.3)
+    line([18,-19,17.7,-21],'#a0b7bc',2.45)
+    line([12,-49,12.7,-44],ink,5)
+    oval(14.5,-45,1.75,2.2,'#dffffd',ink,.65)
+    dot(18.9,-5.6,1.1,'#d6eeef',ink,.6)
+  })
+
+  // Slender deck with an inset battery and reflective edging.
+  face(14/unit,0,0,-1,()=>rect(-3.5,-7,7,3,'#334051',ink,.8,1))
+  face(0,4/unit,0,1,()=>{
+    coachwork('M-14 -7 L14 -7 Q14 -4 11 -4 L-12 -4 Q-14 -4 -14 -7Z','#222536',ink,1)
+    line([-12,-5.7,11,-5.7],tint,1.1)
+  })
+  floor(0,0,7/unit,()=>{
+    rect(-14,-4,28,8,'#465064',ink,1.1,2.3)
+    for(let a=-12;a<14;a+=2) line([a,-2.5,a-1,2.5],'#8396a0',.6)
+    line([-12,3,11,3],light,.8)
+  })
+}
+
+// At a red light the trailing foot comes off the deck and rests on the pavement.
+function scooterLeg(near,id,brake) {
+  // In the near side projection, stepping five pixels out adds five to the vertical coordinate.
+  const y=near?-7+12*brake:-7
+  const x=near?-9-3*brake:5
+  const shade=id?['#674f6b','#392c46','#242331']:['#7593b7','#415b82','#253351']
+  const denim=gradient(-11,-28,5,-27,...shade)
+  if(near) {
+    const knee=-6-2*brake
+    coachwork('M-12 -44 Q-16 -40 '+(knee-4)+' -27 Q'+(x-4)+' -22 '+(x-3)+' '+(y-3)+
+      ' h6 Q'+(x+6)+' -16 '+(knee+4)+' -24 Q0 -30 -3 -44Z',denim,ink,1.1)
+    line([-11,-38,knee-2,-27,x-2,-18,x-1.6,y-6],shade[0],.85)
+    line([knee+2,-27,knee-1,-25,knee+2,-25],shade[2],.9)
+    line([-12,-37,-8,-36,-6,-39],shade[2],.8)
+  } else {
+    coachwork('M-10 -43 L-9 -34 Q-4 -28 0 -24 L1 -9 L8 -9 Q10 -17 9 -25 Q8 -29 1 -44Z',denim,ink,1)
+    line([6,-22,5,-14],shade[0],.8)
+  }
+  local(x,y,()=>{
+    rect(-3.7,-6.5,7.2,3,shade[2],ink,.6,1)
+    coachwork('M-4 -4 Q-3 -6 0 -4 L3 -5 Q4 -3 7 -3 Q9 -2 7 0 L-4 0Z','#f1e7d4',ink,.9)
+    line([-3,-2,.5,-2,2,-3],id?'#dd6332':'#169b93',1.3)
+    line([2,-4,3,-2.5],ink,.7)
+    line([-3,-.6,6,-.6],'white',.85)
+  })
+}
+
+function electricScooter(car) {
+  if(!assets.eroller.naturalWidth) return
+  const id=car.scooter-1,brake=1-car.speed/streetLanes[car.lane].speed
+  const spin=car.p*unit/scooterRadius
+  floor(0,0,0,()=>{
+    oval(0,0,25,6.6,'#28233759',null)
+    if(brake) oval(-6,7,6*brake,2*brake,'#1f16254f',null)
+    for(const axle of scooterAxles) oval(axle,0,4,2,'#17172591',null)
+  })
+  face(0,0,0,1,()=>{
+    for(const axle of scooterAxles) scooterWheel(axle,spin,id?'#ff9b37':'#67faff')
+  })
+  cached('scooter-'+id,-28,-50,56,66,()=>scooterChassis(id),3)
+  face(0,0,0,1,()=>{
+    if(brake>.4) dot(-24,-10,5,'#ff382851',null)
+    dot(-24,-10,1.8,brake>.4?'#ff3217':'#9e3026',ink,.7)
+    dot(-24.4,-10.5,.65,'#ffc091',null)
+  })
+  face(0,-2/unit,0,1,()=>scooterLeg(false,id,brake))
+  face(0,2/unit,0,1,()=>scooterLeg(true,id,brake))
+  at(12/unit,0,47/unit,()=>{
+    ctx.rotate(.014*Math.sin(spin*.35)*(1-brake)-.04*brake)
+    riderSprite(assets.eroller,id)
   })
 }

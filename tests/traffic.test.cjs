@@ -153,6 +153,39 @@ test('both roads mix body styles by decade without changing an industrial model 
   assert.deepEqual([...results],[true,true])
 })
 
+test('scooters share the bike lane from June 2019, stop in mixed queues and keep their rider on reload',()=>{
+  const results=model(`
+    const s=startShift(),june=releaseMonth(2019,6)
+    const lane=month=>initialTraffic(0,true,[],month).cars.filter(c=>c.lane===2)
+    if(lane(june-1).some(c=>c.scooter)) throw Error('Early scooter')
+    const mix=new Set(lane(june).map(c=>c.scooter||0))
+    s.month=june
+    s.time=june*MONTH
+    s.network.traffic=initialTraffic(motionTime(s),true,[],june)
+    const saved=deserialize(serialize(s))
+    if(JSON.stringify(saved.network.traffic)!==JSON.stringify(s.network.traffic)) throw Error('Rider changed')
+    const rider=saved.network.traffic.cars.find(c=>c.scooter)
+    rider.scooter=3
+    let invalid=false
+    try {deserialize(serialize(saved))} catch {invalid=true}
+    for(const lead of [0,1]) {
+      const pair=[{lane:2,p:8,speed:1.72},{lane:2,p:11,speed:1.72}]
+      pair[lead].scooter=1
+      const [rear,front]=pair
+      const traffic={seconds:7,cars:pair}
+      for(let i=0;i<100;i++) moveStreetCars(traffic,[],.1,true,june)
+      const a=streetBody(rear,true),b=streetBody(front,true)
+      if(rear.speed||front.speed||Math.abs(b.x+b.w-crossroads.x+crossroads.w)>.001||
+         Math.abs(b.x-b.w-a.x-a.w-.42)>.001) throw Error('Mixed queue '+lead)
+      traffic.seconds=1
+      for(let i=0;i<10;i++) moveStreetCars(traffic,[],.1,true,june)
+      if(!front.speed||!rear.speed) throw Error('Queue stuck')
+    }
+    ;[...Array.from(mix).sort(),invalid]
+  `)
+  assert.deepEqual([...results],[0,1,2,true])
+})
+
 test('traffic continues past the old map edge and respects queues outside the last factory gate',()=>{
   const results=model(`
     const s=startShift()
