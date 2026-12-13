@@ -307,7 +307,10 @@ function reviewRemodel(plan) {
     if(!a||i!==3&&!drop) return fail('Zugang fehlt',o)
     furnitureAccess[i]={access:a,drop}
   }
-  for(const [x,y] of aisles) {
+
+  // The trolley can still be returning from the last job. Keep its next routing point connected.
+  const trolley=s.cart.next||[s.cart.x,s.cart.y]
+  for(const [x,y] of [...aisles,trolley]) {
     if(!clear([x,y])) return fail('Transportweg zum Packtisch blockiert.',{x,y})
   }
   for(const l of d.lines) {
