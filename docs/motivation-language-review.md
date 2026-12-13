@@ -4,7 +4,7 @@ GG02 covers the goal and reward text in German, English, French, Italian, Spanis
 
 ## Scope
 
-All seven columns were read for 399 rows in the following `game/lang-*.js` files, including their dialog help. Count the lines containing at least six vertical bars in each file at this revision.
+All seven columns were read for 399 rows in the following `game/lang-*.js` files, including their dialog help. Count the lines containing at least six vertical bars in each file at the baseline revision.
 
 | Area | Dictionaries and row counts |
 |---|---|
@@ -29,4 +29,8 @@ After `node tools/pack.mjs`, `python tests/languages.py --packed --all` passed i
 
 A separate Chromium probe at 390 × 844 followed a tin workshop with toolboxes already researched, 10,000 M test cash and automatic repeat orders off. After the first delivery it installed the missing machine and queued 12 toolboxes behind 12 tins. In each language the star matched the guide during planning, installation, offer review, queueing, first piece, loading and payment. Each card fit horizontally and the goal retired on receipt. This was a copy check with staged resources. It does not test affordability on ordinary starting cash.
 
-The desktop career-goals run passed. Its 390 px run passed the language and keepsake checks, then timed out opening the wall frame by touch. That map interaction requires the parallel celebration fix and an integrated rerun.
+The desktop career-goals run passed. Its 390 px run passed the language and keepsake checks, then timed out opening the wall frame by touch. After integration, the full career-goals check passed at both 1366 and 390 px, including tapping the wall frame.
+
+## Follow-up for the workshop goals
+
+The subsequent additions to the series and career dictionaries are outside the 399-row baseline. The new copy distinguishes an in-house invention, researching a product, a second or third staffed line, and simultaneous production of two different goods. The revised French text follows the guide's familiar form of address. The two-product notice and certificate, including Hilde’s line about returning the second roll of labels, were checked in all seven languages on mouse and emulated touch in Chromium, Firefox and WebKit.

@@ -1,10 +1,10 @@
 # Build up the home workshop before suggesting a stake
 
-- [ ] **WH01** Guide the player from the second product to two productive lines in the home factory. A product change, an order, a building site or an empty table is insufficient. Offer a third line as an optional goal.
-- [ ] **WH02** Recommend investment in a neighbour only after completing a research project and putting a second line to work. A public standard and the founders' knowledge do not count as research. Keep deliberate transactions, earlier companies and chosen goals available.
-- [ ] **WH03** Report neighbours' calls for capital in the paper and works directory. Reserve warnings for a real supply dependency. Check the first 15 minutes again using mouse and touch.
+- [x] **WH01** Guide the player from the second product to two productive lines in the home factory. A product change, an order, a building site or an empty table is insufficient. Offer a third line as an optional goal.
+- [x] **WH02** Recommend investment in a neighbour only after completing a research project and putting a second line to work. A public standard and the founders' knowledge do not count as research. Keep deliberate transactions, earlier companies and chosen goals available.
+- [x] **WH03** Report neighbours' calls for capital in the paper and works directory. Reserve warnings for a real supply dependency. Check the first 15 minutes again using mouse and touch.
 
-- [ ] **WH04** Record two distinct products packed in overlapping, live orders at the home factory. A recipe switch, two identical products and trial runs do not qualify. Persist both products and the date.
+- [x] **WH04** Record two distinct products packed in overlapping, live orders at the home factory. A recipe switch, two identical products and trial runs do not qualify. Persist both products and the date.
 
 # Motivation and the next achievable goal
 
