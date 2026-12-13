@@ -71,6 +71,7 @@ function route(s, start, end) {
 
 function buildDoor(s,y,seconds=6) {
   if (s.lost || !doors.includes(y) || s.doors.has(y) || s.gaps?.includes(y) || s.money < DOOR_COST) return false
+  startComparison(s)
   s.doors.add(y)
   if(seconds) {
     const door={y}
@@ -246,6 +247,10 @@ function ship(s, dt) {
   }
   if (lift.progress >= 1) {
     const lifted=lift.load
+    if(!s.job.internal) {
+      measureLine(s)
+      s.lineLog.loaded+=lifted
+    }
     s.delivered += lifted
     lift.load = lift.progress = 0
     if (s.delivered === s.job.qty) dispatch(s)
@@ -313,7 +318,10 @@ function tick(s, dt = step) {
   ship(s,dt)
   sampleProduction(s,dt)
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)
-  if(Math.floor(s.time)!==Math.floor(before)) checkLandmarks(s)
+  if(Math.floor(s.time)!==Math.floor(before)) {
+    measureLine(s)
+    checkLandmarks(s)
+  }
 }
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.

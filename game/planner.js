@@ -136,6 +136,7 @@ function plannerAction(action) {
     return updateUI(true)
   }
   if(action==='fold') {floorPlan.folded=!floorPlan.folded;return planBoard()}
+  if(action==='stagger') return staggerInstead()
   if(action==='order') return closePlanner(true)
   if(action==='discard') return closePlanner(false)
   if(action==='compare') {
@@ -249,34 +250,72 @@ function planContents() {
     planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+countdown(q.duration)+' s')+'</button>')))
 }
 
-// Simulate two identical copies with the same random stream. Yield between slices on slower devices.
+// The same fixed timestep as the live game keeps trolley handoffs and break times comparable.
 async function comparePlans(plan) {
   const {base,draft,result:q}=plan
   if(q.issue||q.empty) return
   const months=hasTech(base,14)?3:1
-  const copies=[structuredClone(base),structuredClone(base)]
-  applyRemodel(copies[1],draft,q,false)
-  const metrics=s=>[packedLifetime(s),s.cart.distance,s.cart.waits,(s.runningMonth?.income||0)-(s.runningMonth?.expenses||0)]
-  const start=copies.map(metrics)
-  const frames=months*MONTH/step
+  const copies=trialCopies(plan)
+  const start=copies.map(trialMetrics)
+  const frames=months*MONTH*secondsPerDay/step
+  const token=plan.run={}
   let next=performance.now()+12
   for(let i=0;i<frames;i++) {
-    for(const s of copies) tick(s)
+    for(const s of copies) tick(s,step/secondsPerDay)
     if(i%10===0&&performance.now()>next) {
       plan.compare='<small>'+tr('Probelauf')+' · '+Math.round(i/frames*100)+' %</small>'
       planBoard()
       await new Promise(resolve=>requestAnimationFrame(resolve))
-      if(plan!==floorPlan||plan.draft!==draft||!plan.compare) return
+      if(plan!==floorPlan||plan.draft!==draft||!plan.compare||token!==plan.run) return
       next=performance.now()+12
     }
   }
-  const numbers=copies.map((s,i)=>{
-    const [units,steps,waits,partial]=metrics(s).map((v,j)=>v-start[i][j])
-    const profit=partial+(s.history||[]).filter(h=>h.month>=base.month).reduce((sum,h)=>sum+h.profit,0)
-    return [Math.round(units/months),Math.round(steps/months),Math.round(waits*secondsPerDay/months)+' s',9+s.lines.length*3+s.objects.filter(o=>departments[o.type]).length,tr(stages[paceSetter(s)].name),tr(mark(Math.round(profit/months)))]
-  })
-  const labels=['Stück / Monat','Weg des Wagens','Wartezeit','Personalbedarf','Engpass','Gewinn / Monat']
-  plan.compare='<div class="projection"><small>≈ '+months+' × '+(MONTH*secondsPerDay)+' s</small><b>'+tr('Vorher')+'</b><b>'+tr('Nachher')+'</b>'+
-    labels.map((label,i)=>'<span>'+tr(label)+'</span><b>'+numbers[0][i]+'</b><b>'+numbers[1][i]+'</b>').join('')+'</div>'
+  const results=copies.map((s,i)=>trialDelta(s,start[i],months))
+  plan.compare=trialTable(results,months)+
+    (typeof investmentPreview==='function'?investmentPreview(base,q.added,q,results):'')
   planBoard()
+  $('#planner .projection')?.scrollIntoView({block:'nearest'})
+}
+function trialTable(results,months) {
+  const alternatives=results.length===3
+  const titles=alternatives?['Vorher','Tür','Pausen versetzen']:['Vorher','Nachher']
+  const rows=[
+    ['Stück / Monat',m=>Math.round(m.packed)],
+    ['Verladen · Stammwerk',m=>Math.round(m.delivered)],
+    ['Weg des Wagens',m=>Math.round(m.distance)],
+    ['Wartezeit',m=>Math.round(m.waits)+' s'],
+    ['Endbestand',m=>m.stock],
+    ['Stimmung',m=>m.mood+' %'],
+    ['Personalbedarf',m=>m.staff],
+    ['Engpass',m=>tr(stages[m.pace].name)],
+    ['Gewinn / Monat',m=>tr(unitMark(m.profit))]
+  ]
+  return '<div class="projection'+(alternatives?' routes':'')+'"><small>≈ '+months+' × '+motionSeconds(MONTH)+' s</small>'+
+    titles.map(title=>'<b>'+tr(title)+'</b>').join('')+
+    rows.map(([label,read])=>'<span>'+tr(label)+'</span>'+results.map(m=>'<b>'+read(m)+'</b>').join('')).join('')+
+    '</div><p><small>'+tr('Nur bestätigte Aufträge. Monatswerte bei 1×. Bestand und Stimmung am Ende.')+'</small></p>'+
+    (alternatives?planControl('stagger','Nur Pausen versetzen · 0 M'):'')
+}
+
+// Apply a free change of shifts only after the player selects it, leaving the door unbuilt.
+function staggerInstead() {
+  if(!floorPlan.compare||!state.talks||!$('#planner [data-edit=stagger]')) return
+  startComparison(state)
+  state.talks=false
+  closePlanner(false)
+  saveLocal('resume')
+}
+function compareDoor() {
+  if(!canAddDoor(state)||state.remodel) return
+  startPlanner()
+  if(!floorPlan) return
+  queueChange({kind:'door',y:6})
+  return comparePlans(floorPlan)
+}
+function comparisonSummary(s) {
+  const m=refitResult(s)
+  if(!m) return ''
+  const trend=m.reason||((m.percent>0?'+':'')+m.percent+' % · '+products[s.product].name+' / Monat')
+  return '<section class="refit-result">'+row('Seit dem Umbau',trend)+
+    '<small>'+['Stammwerk','Verladen',m.loaded,'Wartezeit',Math.round(m.waits)+' s'].join(' · ')+'</small></section>'
 }
