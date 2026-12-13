@@ -13,7 +13,7 @@ test('a pinned product or process is per company and survives reload without buy
     setResearchGoal(copy,300)
     const process=deserialize(serialize(copy)).researchGoal
     setResearchGoal(a)
-    const bad=[-1,null,72,1.1,'9'].every(value=>{
+    const bad=[-1,null,techniques.length,1.1,'9'].every(value=>{
       const data=JSON.parse(before)
       data.state.researchGoal=value
       try {deserialize(JSON.stringify(data));return false} catch {return true}

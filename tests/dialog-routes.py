@@ -178,6 +178,8 @@ def check(engine, touch=False):
             elif name == 'guide':
                 action('panel:career', 'career')
             elif name == 'lab':
+                action('panel:labMachines', 'labMachines')
+                click('#win-labMachines [data-action=close]')
                 action('patentOffice', 'patents')
             elif name == 'fleet':
                 action('panel:shipping', 'shipping')

@@ -42,7 +42,7 @@ test('all product, component and research graphs are acyclic and dated consisten
   assert.deepEqual([...issues],[])
 })
 
-test('process IDs 9 through 18 do not unlock products with the same number or vice versa',()=>{
+test('the permanent process and product IDs round-trip in distinct namespaces',()=>{
   const values=model(`
     const goods=startShift(),processes=startShift()
     const ids=products.map((p,id)=>productTech(id))
@@ -51,10 +51,10 @@ test('process IDs 9 through 18 do not unlock products with the same number or vi
     processes.network.upgrades=upgrades
     const g=deserialize(serialize(goods)),p=deserialize(serialize(processes))
     ;[products.length,new Set([...ids,...upgrades]).size,techniques.length,upgrades.join(','),
-      ids.every((id,i)=>techProduct(id)===i&&hasTech(g,id)&&hasTech(p,id)===(i===0)),
+      ids.every((id,i)=>id===(i<9?i:i+10)&&techProduct(id)===i&&hasTech(g,id)&&hasTech(p,id)===(i===0)),
       upgrades.every(id=>!hasTech(g,id)&&hasTech(p,id)),requirements(productTech(35)).includes(railTech)]
   `)
-  assert.deepEqual([...values],[62,72,72,'9,10,11,12,13,14,15,16,17,18',true,true,true])
+  assert.deepEqual([...values],[62,73,73,'9,10,11,12,13,14,15,16,17,18,72',true,true,true])
 })
 
 test('every ship requires a dock at the assembly line, even with ample materials and cash',()=>{
@@ -186,5 +186,5 @@ test('one company can fund research, manufacture and sell all 62 products from t
     ;[s.lost,s.money>200,copy.skills.length,copy.network.upgrades.length,hasDock(copy),
       products.filter((p,id)=>!sold.has(id)).map(p=>p.name).join(', ')]
   `)
-  assert.deepEqual([...values],[false,true,62,10,true,''])
+  assert.deepEqual([...values],[false,true,62,11,true,''])
 })

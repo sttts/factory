@@ -59,6 +59,7 @@ function launchComparison(s,id,product,plan) {
 }
 
 function processComparison(s,id) {
+  if(id===hydraulicTech) return paragraph('Der Umbau wird für jede Maschine einzeln bestellt.')
   const q=processOutlook(s,id)
   const number=n=>(Math.round(n*10)/10).toLocaleString('de-DE')
   const change=(a,b)=>number(a)+' → '+number(b)

@@ -230,6 +230,10 @@ function openPanel(id,subject) {
   }
   if(id==='parts') win.partAdvice=subject
   if(id==='archive') win.celebration=inbox(state).notes.get(subject)
+  if(id==='labMachines') {
+    win.machineOffer=subject
+    win.machineFilter=subject?'fresh':'all'
+  }
   if(id==='lab') {
     win.upgradeGoal=subject
     if(subject!==undefined) win.lab={...labBook(subject),detail:true,locate:true}
@@ -359,6 +363,13 @@ function act(win,action) {
     case 'older': readPaper(issue-1); break
     case 'newer': readPaper(issue+1); break
     case 'today': readPaper(s.month); break
+    case 'labMachines': openPanel('labMachines',latestMachineOffer(s,arg)); break
+    case 'labMachineFilter': win.machineFilter=arg; break
+    case 'labLocate': {
+      const o=machineByKey(s,arg)
+      if(o) focusLocation(win,...iso(...equipmentPoint(o)),1.6,240,170)
+      break
+    }
     case 'labPick':case 'labList':case 'labPage':case 'labFilter':case 'labClear':
       labAction(win,command,arg)
       break

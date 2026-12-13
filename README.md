@@ -286,7 +286,7 @@ The board reviews performance quarterly. Profits add 15 confidence points. Losse
 
 ## Research and component production
 
-**Research** puts 62 products and ten process improvements in one searchable list. Hover over a project or focus it with the keyboard for a preview. Tap to see the same details on a phone. Choose a distant goal, such as a car, to keep the missing steps, cost and timing together after a reload. The arrows also lead forward to buyers, upgrades and later projects. Compare starting early, waiting for launch and waiting for free public knowledge. A process preview uses the current plant, so a faster machine may leave a slow loading bay as the limiting step.
+**Research** puts 62 products and eleven process improvements in one searchable list. Hover over a project or focus it with the keyboard for a preview. Tap to see the same details on a phone. Choose a distant goal, such as a car, to keep the missing steps, cost and timing together after a reload. The arrows also lead forward to buyers, upgrades and later projects. Compare starting early, waiting for launch and waiting for free public knowledge. A process preview uses the current plant, so a faster machine may leave a slow loading bay as the limiting step.
 
 **Plastics** requires both **Color printing** and **Bending & joining**. Lab staff shorten development time. Roller conveyors, lifting equipment and route planning can pay off even without a new product.
 

@@ -2,7 +2,7 @@
 
 const titles = {
   reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Boykottdrohung',
-  constraints:'Engpässe',career:'Ziele & Erinnerungen',
+  constraints:'Engpässe',labMachines:'Maschinen aufrüsten',career:'Ziele & Erinnerungen',
   kiosk:'Kiosk an der Hauptstraße',winter:'Jahresendlotterie',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
@@ -801,6 +801,7 @@ function panelText(id,s,win) {
     case 'overlays': return viewsPanel(s)
     case 'object': return objectPanel(s,win?.objectTarget||selected)
     case 'lab': return labPanel(s)
+    case 'labMachines': return labMachinesPanel(s,win)
     case 'patents': return patentPanel(s)
     case 'visit': return visitPanel(s)
     case 'market': return marketPanel(s)
@@ -1043,7 +1044,7 @@ function arrangeDesk() {
 function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
-    career:'paper',reception:'account',canteen:'crew',boycott:'order',
+    labMachines:'plan',career:'paper',reception:'account',canteen:'crew',boycott:'order',
     clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',pay:'account',union:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
@@ -1115,6 +1116,7 @@ function refreshPanel(win) {
   if(win.interview) streetPortrait(content.querySelector('.speech canvas'),win.interview.person)
   const portraitCanvas=content.querySelector('.machine-head canvas')
   if(portraitCanvas) stationPortrait(portraitCanvas,state,inspectedMachine(state,win))
+  if(win.id==='win-labMachines') drawLabMachines(content,state)
   if(win.id==='win-safety') {
     const prior=ctx
     setup(content.querySelector('.brigade-head canvas').getContext('2d'))

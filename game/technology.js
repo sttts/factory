@@ -1,20 +1,23 @@
 'use strict'
 
-// Products keep their historical IDs in save games. Process improvements occupy a separate branch.
-const improvements=[
-  ['Rollenbahnen',1952,125,2,0,'Förderbänder am Packtisch'],
-  ['Hebetechnik',1957,205,3,9,'Portalkran an der Rampe'],
-  ['Werkzeugbau',1962,360,4,3,'Ersatzteillager und schnellere Wartung'],
-  ['Tourenplanung',1970,540,5,10,'1 M weniger pro Fahrt'],
-  ['Prüfstand',1976,760,5,11,'Automatische Qualitätsprüfung'],
-  ['Leitstand',1986,1300,7,12,'15 % schnellerer Werkstransport'],
-  ['Feinmechanik',1998,1800,8,13,'20 % schnellere Vorfertigung'],
-  ['Robotik',2012,3200,10,14,'25 % mehr Leistung am Packtisch'],
-  ['Just-in-Time',1990,1250,5,14,'Kleine Lose nach Verbrauch'],
-  ['Gleisanschluss',1960,480,4,10,'Güterbahnhof']
-]
-const techniques=[...research.slice(0,classicCount),...improvements,...research.slice(classicCount)]
-const dependencies={3:[2,1],8:[7,3],16:[14,6]}
+// Process numbers are permanent, including when a later process comes after a product.
+const improvements={
+  9:['Rollenbahnen',1952,125,2,0,'Förderbänder am Packtisch'],
+  10:['Hebetechnik',1957,205,3,9,'Portalkran an der Rampe'],
+  11:['Werkzeugbau',1962,360,4,3,'Ersatzteillager und schnellere Wartung'],
+  12:['Tourenplanung',1970,540,5,10,'1 M weniger pro Fahrt'],
+  13:['Prüfstand',1976,760,5,11,'Automatische Qualitätsprüfung'],
+  14:['Leitstand',1986,1300,7,12,'15 % schnellerer Werkstransport'],
+  15:['Feinmechanik',1998,1800,8,13,'20 % schnellere Vorfertigung'],
+  16:['Robotik',2012,3200,10,14,'25 % mehr Leistung am Packtisch'],
+  17:['Just-in-Time',1990,1250,5,14,'Kleine Lose nach Verbrauch'],
+  [railTech]:['Gleisanschluss',1960,480,4,10,'Güterbahnhof'],
+  [hydraulicTech]:['Hydraulik',1958,220,3,9,'Hydraulikantrieb zum Nachrüsten']
+}
+const processTechIds=Object.keys(improvements).map(Number)
+const techniques=Object.assign([],improvements)
+for(const [id,project] of research.entries()) techniques[productTech(id)]=project
+const dependencies={3:[2,1],8:[7,3],16:[14,6],[hydraulicTech]:[9,productTech(21)]}
 for(const [i,p] of products.entries()) if(p.parents) dependencies[productTech(i)]=p.parents.map(productTech)
 dependencies[productTech(35)].push(railTech)
 
@@ -62,6 +65,46 @@ function adoptStandards(s) {
     if(publicPatentDraft(s,key,c)) delete s.patents.cases[key]
   }
   return added
+}
+
+// Only a real release can add an invitation to the existing lab notice. Old-save catch-up stays silent.
+function noteMachineUnlocks(s,discovery,added) {
+  const targets=[]
+  let paid=false,free=false
+  for(const o of machineAssets(s)) {
+    const q=retrofitQuote(s,o,true)
+    if(!q||q.missing.length||q.status==='working') continue
+    const research=q.requirements.includes(discovery)
+    const standard=q.requirements.some(id=>added.includes(id))
+    if(!research&&!standard) continue
+    targets.push(q.key+'-'+q.stage)
+    paid||=research
+    free||=standard
+  }
+  if(!targets.length) return
+
+  // Keep the offer on the standards card when both sources unlock equipment on the same day.
+  const prior=s.noticeBoard.findLast(n=>n.retrofits)?.retrofits
+  const note=s.noticeBoard.findLast(n=>n.panel==='lab'&&(n.key==='standards')===free)
+  note.retrofits={targets,free,project:paid?discovery:null,alternate:!prior?.alternate}
+}
+
+// Sold machines may still be named on a card. Their old serial numbers must never target replacements.
+function validMachineOffer(s,n) {
+  const offer=n.retrofits
+  if(n.panel!=='lab'||n.level!=='success'||!offer||!Array.isArray(offer.targets)||!offer.targets.length||
+    typeof offer.alternate!=='boolean'||offer.free!==(n.key==='standards')) return false
+  if(offer.project===null?!offer.free:!Number.isInteger(offer.project)||!techniques[offer.project]||!hasTech(s,offer.project)) return false
+  const max=Math.max(...Object.values(retrofitSeries).map(path=>path.length))
+  const seen=new Set()
+  for(const entry of offer.targets) {
+    if(typeof entry!=='string'||!/^([af])[1-9]\d*-[1-9]\d*$/.test(entry)) return false
+    const [key,stage]=entry.split('-')
+    const limit=key[0]==='f'?2:s.assetSerial
+    if(seen.has(key)||+key.slice(1)>limit||+stage>=max) return false
+    seen.add(key)
+  }
+  return true
 }
 
 // Do not sell a project that would arrive no earlier than the public design.

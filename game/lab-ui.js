@@ -197,12 +197,13 @@ function labDetail(s,b) {
   const forecast=researchOutlook(s,id)
   return '<div class="lab-back">'+button('‹ Zurück','labList')+'</div>'+
     labProject(s,id)+'<div class="lab-cost">'+start+prompt+'</div>'+forecast+
-    labConnections(s,t)+'<hr>'+labWorkshop(s,t)
+    labRetrofitUses(s,id)+labConnections(s,t)+'<hr>'+labWorkshop(s,t)
 }
 function labIntro(s) {
   const goal=s.researchGoal
   const active=s.research
   return '<div class="treeIntro"><b>Entwicklungsbüro · '+year(s)+'</b>'+
+    link('Maschinen aufrüsten','labMachines')+
     (active?button(techniques[active.id][0]+' · '+researchTerms(s,active.id),'labPick:'+active.id):'')+
     (goal!=null?button('★ '+techniques[goal][0]+' · '+researchGoalPlan(s).total+' Mon.','labPick:'+goal):'')+
     (active?meter(Math.floor(researchProgress(s)*100)):'')+'</div>'
@@ -240,7 +241,7 @@ function refreshLab(win,s,route) {
     target.fragment=text
   }
   update('.lab-route',route)
-  update('.lab-header',labIntro(s))
+  update('.lab-header',labIntro(s)+machineInvitation(s))
   update('.lab-switches',labFilters(b))
   update('.lab-stack',labList(s,b))
   update('.lab-sheet',labDetail(s,b))
@@ -309,3 +310,127 @@ function previewProject(e) {
   tree.append(hint)
 }
 for(const event of ['mouseover','mouseout','focusin','focusout']) document.addEventListener(event,previewProject)
+
+// The project unlocks the design. Installation is always a separate order for one physical machine.
+function labRetrofitUses(s,id) {
+  const rows=[]
+  for(const o of machineAssets(s)) {
+    const path=retrofitPath(s,o)
+    const target=path.find(part=>part.requirements.includes(id))
+    if(!target) continue
+    const q=retrofitQuote(s,o,true)
+    const prior=path.slice(q.stage,target.stage-1)
+    const installed=target.stage<=q.stage
+    const working=o.fitting?.stage===target.stage
+    const status=installed?'✓ Bereits eingebaut':working?'Umbau läuft':prior.length?
+      'Zuerst einbauen · '+prior.map(p=>p.part+' · '+mark(p.price)).join(' → '):''
+    const other=target.requirements.filter(k=>k!==id&&!hasTech(s,k))
+    const links=other.map(k=>button(techniques[k][0],'labPick:'+k))
+    const details=target.part+' · '+mark(target.price)+' · '+retrofitTime(target)
+    rows.push('<div class="lab-use">'+button(q.name,'inspectRetrofit:'+q.key)+
+      '<div><b>'+details+'</b>'+(status?'<small>'+status+'</small>':'')+
+      (links.length?group('Forschung fehlt',...links):'')+'</div></div>')
+  }
+  if(!rows.length) return ''
+  const plan=researchGoalPlan(s,id)
+  const ready=hasTech(s,id)?'✓ Serienreif':'Frühester Forschungsabschluss · '+dateAt(plan.end)
+  const choice=plan.cost&&plan.end<releaseMonth(standardYear(id))?
+    row('Forschung mit Patentchance',mark(plan.cost)+' · '+plan.total+' Mon.'):''
+  const timing=row(ready,standardLabel(s,id))+choice
+  return panelFold('lab-retrofits-'+id,'Passende Maschinen · '+rows.length,timing+
+    paragraph('Der Umbau wird für jede Maschine einzeln bestellt.')+rows.join(''))
+}
+
+// Only the originally offered stage on the original asset counts. A sale, a job or a replacement removes it.
+function machineOfferMatches(offer,o) {
+  return !o.fitting&&offer?.targets.includes(machineKey(o)+'-'+(o.retrofit?.stage||1))
+}
+function machineOfferCount(s,offer) {
+  return machineAssets(s).filter(o=>machineOfferMatches(offer,o)).length
+}
+function latestMachineOffer(s,patent) {
+  for(const n of (s.noticeBoard||[]).slice().reverse()) {
+    const offer=n.retrofits
+    if(!offer||patent&&(offer.project==null||patentKey(offer.project)!==patent)) continue
+    if(machineOfferCount(s,offer)) return offer
+  }
+}
+
+// Pick a line at the point of use. No simulation random numbers or attention-grabbing modal are needed.
+function machineAdvice(s,offer,count) {
+  const tight=machineAssets(s).filter(o=>machineOfferMatches(offer,o)).every(o=>retrofitQuote(s,o,true).price>s.money)
+  const stopped=s.strike||s.incident||s.job&&activeMachines(s).some(o=>o.stopped||o.health<=0)
+  const variants=stopped?['Die Linie steht. Wenigstens kommt der Monteur jetzt hinterher.','Die Maschine steht schon. Der Monteur muss sie nur noch ausstellen.']:
+    tight?['Für den Einbau reicht es noch nicht. Den Prospekt dürfen wir behalten.','Die Zeichnung ist da. Beim Geld fehlt noch die Unterschrift der Bank.']:
+    count===1?['Eine Maschine lässt sich aufrüsten. Die anderen haben sich krankgemeldet.','Ein Fall für den Monteur. Er hat den Schraubenschlüssel schon vorgewärmt.']:
+    ['Mehrere Maschinen könnten schneller laufen. Die Buchhaltung hat vorsorglich die Vorhänge zugezogen.',
+      'Die Werkstatt hat eine Wunschliste. Die Buchhaltung nennt sie eine Drohung.']
+  const voice=variants[Number(offer.alternate)]
+  return '<div class="machine-advice">'+hildePortrait(tight?'worry':stopped?'brow':'proud')+
+    '<div><b>Hilde Band</b><p>„'+voice+'“</p>'+(offer.free?'<strong>Das Wissen ist kostenlos. Der Einbau kostet extra.</strong>':'')+'</div></div>'
+}
+function machineInvitation(s,patent) {
+  const offer=latestMachineOffer(s,patent)
+  if(!offer) return ''
+  const count=machineOfferCount(s,offer)
+  return '<section class="machine-invite">'+machineAdvice(s,offer,count)+
+    button('Aufrüstbare Maschinen anzeigen ('+count+')','labMachines'+(patent?':'+patent:''))+'</section>'
+}
+
+// Keep the ranking local to the open window. No factory walk or detailed forecast runs on map frames.
+const labMachineFilters={
+  all:['Alle',()=>true],
+  fresh:['Neu verfügbar',item=>item.fresh],
+  eligible:['Aufrüstbar',({q})=>q.status==='ready'||q.status==='funds'],
+  ready:['Bezahlbar',({q})=>q.status==='ready'],
+  waiting:['Wartet',({q})=>!['ready','max'].includes(q.status)],
+  installed:['Schon aufgerüstet',({q})=>q.stage>1]
+}
+function rankedMachines(s,filter='all',list=labMachineList(s)) {
+  const rows=list.filter(labMachineFilters[filter][1])
+  for(const item of rows) if(!['max','working'].includes(item.q.status)) item.q=retrofitQuote(s,item.o)
+  const rank={ready:0,funds:1,blocked:2,working:3,research:4,locked:5,max:6}
+  rows.sort((a,b)=>rank[a.q.status]-rank[b.q.status]||b.q.score-a.q.score||b.q.gain-a.q.gain)
+  return rows
+}
+function labMachineList(s,offer) {
+  return machineAssets(s).map(o=>({o,q:retrofitQuote(s,o,true),fresh:machineOfferMatches(offer,o)})).filter(item=>item.q)
+}
+function labMachinesPanel(s,win={}) {
+  const offer=win.machineOffer
+  const filter=win.machineFilter||'all'
+  const list=labMachineList(s,offer)
+  const fresh=list.filter(labMachineFilters.fresh[1]).length
+  const filters=Object.entries(labMachineFilters).map(([id,[label,test]])=>{
+    if(id==='fresh'&&!offer) return ''
+    return boardSwitch('labMachineFilter:'+id,'<span>'+label+'</span> <b>'+list.filter(test).length+'</b>',filter===id)
+  })
+  const rows=rankedMachines(s,filter,list)
+  const best=rows[0]?.q
+  const lead=best?.status==='ready'&&best.gain>0?best:null
+  const note=fresh&&filter==='fresh'?machineAdvice(s,offer,fresh):''
+  return note+'<div class="lab-filters">'+filters.join('')+'</div>'+
+    (rows.length?rows.map(({o,q})=>labMachineRow(s,o,q,q===lead)).join(''):paragraph('Keine Treffer'))+
+    group(link('Forschung','lab'),link('Engpässe','constraints'))
+}
+function labMachineRow(s,o,q,first) {
+  const line=o.lineId?'Linie '+o.lineId:departments[o.type]?'Vorfertigung':'Hauptlinie'
+  const issue=retrofitNotice(s,q)
+  const header='<bdi translate="no">'+retrofitHeading(q)+'</bdi>'
+  const actions=button('Maschine zeigen','labLocate:'+q.key)
+  const price=q.next&&q.status!=='working'?mark(q.price)+' · '+retrofitTime(q):''
+  const next=retrofitTerms(q)+(price?'<small>'+price+'</small>':'')
+  const gain=q.next&&q.status!=='working'?'<small>'+retrofitBenefit(q)+' · Versand pro Monat · geschätzt · '+
+    (q.gain>0?'+':'')+(Math.round(q.gain*10)/10).toLocaleString('de-DE')+'</small>':''
+  const why=first?'<b class="lab-priority">★ Beste Aussicht auf mehr Versand nach Kosten</b>':''
+  return '<article class="lab-machine" data-key="'+q.key+'">'+why+
+    button('<canvas aria-hidden="true"></canvas><span><small>Stammwerk · '+line+'</small>'+header+'</span>','inspectRetrofit:'+q.key)+
+    '<div>'+next+'</div>'+gain+(issue?'<small class="lab-issue">'+issue+'</small>':'')+group(actions)+'</article>'
+}
+function drawLabMachines(content,s) {
+  const assets=new Map(machineAssets(s).map(o=>[machineKey(o),o]))
+  for(const row of content.querySelectorAll('.lab-machine')) {
+    const o=assets.get(row.dataset.key)
+    if(o) stationPortrait(row.querySelector('canvas'),s,o)
+  }
+}

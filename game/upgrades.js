@@ -96,6 +96,7 @@ function upgradeAction(s,device,tech,name) {
       button('<b>Platzieren</b><small>'+mark(price)+'</small>','construct:'+device,s.money<price)
   }
   if(!device&&techProduct(tech)!==null) return button('Produktkatalog','catalog:'+techProduct(tech))
+  if(tech===hydraulicTech) return link('Maschinen aufrüsten','labMachines')
   if(tech===jitTech&&!useJit(s)) return link('Materialfluss','production')
   if(tech===railTech&&(!s.rail||s.rail.buildUntil>s.time)) return link(s.rail?'Im Bau':'Güterbahnhof','rail')
   return '<strong>✓ Aktiv</strong>'

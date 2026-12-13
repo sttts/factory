@@ -58,3 +58,29 @@
   .lab-preview,.lab .lab-detail :is(.lab-stack,.lab-tools,.lab-filters),.lab .content:not(.lab-detail) .lab-sheet { display:none }
   .lab .lab-stack,.lab .lab-sheet { overflow:visible; max-height:none }
 }
+
+/* A free release and a fitting order remain separate, even in a one-column laboratory. */
+.lab-use { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:6px 0; border-top:1px solid #b8955b }
+.lab-use > div { flex:1 1 152px }
+.lab-use small,.lab-machine small { display:block; font-size:13px }
+.lab-use small,.lab-issue { color:#8c3d1a }
+.window.labMachines { width:min(430px,96vw) }
+.window.labMachines .content { background:#f6e8c5; overflow-wrap:anywhere; font-size:14px }
+.labMachines .content :is(button,.group),.window .machine-invite button,.lab-use button {
+  max-width:100%; white-space:normal; overflow-wrap:anywhere; font-size:14px; padding:5px 7px;
+}
+.labMachines .lab-filters { gap:4px; margin:4px 0 7px }
+.labMachines .lab-filters button { font-size:13px; padding:5px }
+.machine-invite { margin:6px 0; padding:6px; background:#fff5d6; border-left:4px solid #216e73 }
+.machine-advice { display:flex; align-items:center; gap:8px; line-height:1.15; font-size:14px; overflow-wrap:anywhere }
+.machine-advice .hilde-portrait { flex:0 0 54px }
+.machine-advice p { font:italic 15px/1.15 Georgia,serif; margin:2px 0 }
+.machine-advice strong { font-size:13px; color:#754526 }
+.machine-invite button { margin-top:5px }
+.labMachines .lab-filters b { margin-inline-start:4px; font-variant-numeric:tabular-nums }
+.lab-machine { background:#fff8df; border:1px solid #ad8c5a; border-radius:6px; padding:7px; margin:6px 0 }
+.lab-machine > button { display:flex; align-items:center; width:100%; gap:8px; text-align:left; margin-bottom:6px }
+.lab-machine canvas { width:56px; flex:none }
+.lab-machine small { margin:3px 0; font-weight:500; line-height:1.2 }
+.lab-priority { display:block; padding:4px; margin-bottom:4px; background:#ffe180; border-radius:4px }
+.lab-machine .group { padding:0; margin:3px 0 0; justify-content:flex-end }

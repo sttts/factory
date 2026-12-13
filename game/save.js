@@ -456,6 +456,7 @@ function validateState(s,fail) {
       if(typeof n?.key!=='string'||seen.has(n.key)||typeof n.text!=='string'||typeof n.panel!=='string'||
         !['success','warning','critical'].includes(n.level)) fail()
       if(n.key.startsWith('launch:')&&!product(Number(n.key.slice(7)))) fail()
+      if(n.retrofits!==undefined&&!validMachineOffer(s,n)) fail()
 
       // Only the original notices can be saved. Rebuild combined cards from their dates.
       if(n.events!==undefined||n.key.startsWith('moment:')) fail()

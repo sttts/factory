@@ -415,9 +415,9 @@ function monthEnd(s) {
     researchBreakthrough(s,scientists)
   }
   const completed=s.research&&s.research.remaining<=0?s.research.id:null
+  const discovery=completed!==null&&grantTechnology(s,completed)?completed:null
   if (completed!==null) {
     const product=techProduct(completed)
-    grantTechnology(s,completed)
     announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?undefined:'launch:'+product)
 
     // Opening the lab clears its notification. The workshop keeps credit for doing the research.
@@ -428,10 +428,9 @@ function monthEnd(s) {
   }
 
   // Announce a year's public releases together, independently of the lab and patent desk.
-  if((10+s.month)%12===0) {
-    const added=adoptStandards(s)
-    if(added.length) announce(s,'Neu als Standard · '+added.map(id=>techniques[id][0]).join(' · '),'success','lab','standards')
-  }
+  const added=(10+s.month)%12===0?adoptStandards(s):[]
+  if(added.length) announce(s,'Neu als Standard · '+added.map(id=>techniques[id][0]).join(' · '),'success','lab','standards')
+  if(discovery!==null||added.length) noteMachineUnlocks(s,discovery,added)
   if (s.shortage>0) s.shortage--
   if (s.crisis>0) s.crisis--
   if (s.embargo>=0&&s.month%6===0) s.embargo=-1

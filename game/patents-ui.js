@@ -160,6 +160,6 @@ function patentPanel(s) {
     const items=list.filter(id=>patentState(s,cases[id])===stage)
     return items.length?'<b>'+patentLabels[stage]+'</b>'+group(...items.map(id=>button(patentTitle(id),'patentCase:'+id,key===id))):''
   }).join('')
-  return details+lawyerDesk(s)+(list.length>1?'<div class="patentRegister">'+register+'</div>':'')+
+  return details+machineInvitation(s,key)+lawyerDesk(s)+(list.length>1?'<div class="patentRegister">'+register+'</div>':'')+
     group(key?.startsWith('t')?'':link('Forschung','lab'),key?.startsWith('p')?'':link('Produktkatalog','catalog'))
 }
