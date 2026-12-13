@@ -624,18 +624,18 @@ function moveWindow(win,x,y) {
 
 // The first window leaves three steps free on its left. Older titles stay within reach.
 function cascadeWindows(wins,left,width,height) {
-  const step=44,slots=4,top=deskTop()||10
+  const step=44,minStep=12,slots=4,top=deskTop()||10
   const gaps=[0]
   let room=height-top-320
   for(const older of wins.slice(1,slots)) {
     const gap=older.querySelector('.title').offsetHeight+6
-    if(gap>room||left+gaps.length*step+older.offsetWidth+8>width) break
+    if(gap>room||left+gaps.length*minStep+older.offsetWidth+8>width) break
     room-=gap
     gaps.push(gap)
   }
 
   // Lay out the visible history oldest first. A wider child can reach further to the left.
-  let x=left+(slots-1)*step,y=top
+  let stepsLeft=slots-1,x=left+stepsLeft*step,y=top
   for(let i=gaps.length-1;i>=0;i--) {
     const win=wins[i]
     if(!win.style.top) {
@@ -644,7 +644,12 @@ function cascadeWindows(wins,left,width,height) {
       win.style.setProperty('--desk-y',y+'px')
       win.classList.add('cascade')
     } else x=win.offsetLeft
-    x=Math.max(left,x-step)
+    if(!i) break
+
+    // Share a narrow gutter across the remaining steps without moving the older titles.
+    const spacing=Math.max(minStep,Math.min(step,Math.floor((x-left)/stepsLeft)))
+    x=Math.max(left,x-spacing)
+    stepsLeft--
     y+=gaps[i]
   }
   return gaps.length

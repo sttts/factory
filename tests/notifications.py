@@ -57,9 +57,19 @@ def check(engine):
         assert page.locator('#windows .window:visible').count() == 4
         assert page.locator('#win-account').is_hidden() and page.locator('#win-tax .desk-nav').is_visible()
 
+        # A portrait tablet can keep the full notification column by taking smaller steps.
+        page.set_viewport_size({'width': 834, 'height': 1194})
+        js("panels.replaceChildren();openPanel('account');openPanel('bank');openPanel('exchange');openPanel('crew');updateUI(true)")
+        assert js("""()=>{
+            const wins=[...panels.querySelectorAll('.window:not(.stowed)')]
+            return !notificationShelf.classList.contains('compact') && wins.length===4 &&
+              wins.every((w,i)=>w.offsetLeft+w.offsetWidth<notificationShelf.offsetLeft &&
+                (!i||wins[i-1].offsetLeft>w.offsetLeft && wins[i-1].offsetTop<w.offsetTop))
+        }""")
+
         # A compact notice above a tablet stack must not push the active window below the map.
         page.set_viewport_size({'width': 768, 'height': 650})
-        js("openPanel('crew');updateUI(true)")
+        js("openPanel('tax');openPanel('crew');updateUI(true)")
         assert js("""()=>{
             const rect=selector=>$(selector).getBoundingClientRect()
             const front=rect('#win-crew')
