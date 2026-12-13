@@ -10,11 +10,13 @@ function candidate(s) {
   const serial=s.serial++
   const pick=list=>list[Math.floor(random(s)*list.length)]
   const training=s.mayor?.schoolUntil>s.month?1:0
-  const base=Math.min(4,1+Math.floor(random(s)*4)+training)
+  const base=1+Math.floor(random(s)*4)
   const first=pick(firstNames)
   const looks=firstNames.indexOf(first)%2?[1,2,5,6,8]:[0,3,4,7]
   const name=first+' '+pick(surnames),trait=Math.floor(random(s)*traits.length)
-  const ability=trait===0?Math.max(2,base):base
+
+  // The school adds a star to the applicant's actual starting level, including gifted recruits.
+  const ability=Math.min(4,Math.max(trait===0?2:1,base)+training)
   return {serial,name,trait,job:pick(jobs),ability,wage:startingWage(ability),joined:s.month,look:looks[serial%looks.length]}
 }
 
@@ -268,7 +270,7 @@ function labourMonth(s) {
       let message=w.name+' geht in Rente.'
       if(s.replacement) {
         const successor=candidate(s)
-        successor.job=duties[w.post]||w.job
+        successor.job=duties[w.post]||department(w)
         successor.wage=w.wage
         s.workers.splice(i,0,successor)
         message+=' '+successor.name+' übernimmt.'
