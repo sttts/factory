@@ -83,32 +83,88 @@ function openingPayment(s) {
     row(paid?'Zahlung erhalten':'Eingang '+dateAt(invoice.due),'+'+mark(invoice.amount??invoice.income))
 }
 
-// Reserve the next payroll and compare the current line with a real, priced laboratory project.
+// The queue has already allocated paid deliveries, kits and loose parts.
+function openingInputs(s,id,{buy,vendor,inputs}) {
+  return bankAmount(blankCost(s,id,buy,100,vendor)+inputs.parts-inputs.owned)
+}
+
+// Research and construction can overlap the current order. Only invoices already issued count as receipts.
+function openingBudget(s,id,order=automaticOrder(s,id)) {
+  const tech=productTech(id),ready=hasTech(s,tech),running=s.research?.id===tech
+  const research=ready||running?0:researchQuote(s,tech).cost
+  const months=ready?0:labDuration(s,tech)
+  const {cost:equipment,build,pending}=launchTiming(s,id)
+  const release=s.month+months+build/MONTH
+  const lot=months?{...order,release:Math.max(order.release||0,release)}:order
+  const queue=lot===s.job||s.orderQueue.includes(lot)?s.orderQueue:[...s.orderQueue,lot]
+  const plans=scheduleOrders(s,queue)
+  const plan=plans.get(lot)
+  const issue=(!ready&&!running&&techIssue(s,tech))||plan.issue
+  const materials=openingInputs(s,id,plan)
+
+  // Hold back committed purchases once, even when two lots share a new machine.
+  let reserve=research+plan.investment+materials
+  for(const [job,p] of plans) {
+    if(job===lot) break
+    reserve+=p.investment+openingInputs(s,job.product,p)+orderCost(s,job,p).transport
+  }
+  const {upkeep,transport}=orderCost(s,lot,plan)
+  const cash=runway(s,lot,{plan,materials:reserve,upkeep,transport})
+  const minimum=cash?.minimum??null,due=plan.payment
+  const wages=cash?bankAmount(payroll(s)*cash.months):null
+  const affordable=!issue&&minimum!==null&&minimum>=0&&s.money>=research+equipment
+  return {id,order,tech,research,months,equipment,build,pending,materials,wages,due,income:plan.income,minimum,issue,affordable}
+}
+
+function openingBudgetRows(s,q) {
+  const {id,order,research,months,equipment,build,pending,materials,wages,due,income,minimum,issue}=q
+  const project=months?(research?mark(research):'In Arbeit')+' · '+months+' Mon.':'✓ Serienreif'
+  const site=productionRecipe(id).site
+  const facility=siteInvestment(s,site)
+  const machine=usesFoundingLine(s,id)?s.presses.filter(p=>equipment===facility||p.removed).map(p=>p.name).join(' / '):
+    buildables[finishType(id)][0]
+  const missing=[equipment>facility&&machine,facility&&dispatchLabels[site]].filter(Boolean).join(' · ')
+  return row(products[id].name,project)+
+    (equipment?row(missing,mark(equipment)+' · '+countdown(build)+' s'):
+      row(machine,pending?'Im Bau · '+countdown(pending)+' s':'✓ Vorhanden'))+
+    row('Material für '+order.qty+' Stück',unitMark(materials))+
+    (due===null?row('Termin offen',issue):row('Löhne bis zur Zahlung',unitMark(wages))+
+      row(order.name,'≈ '+mark(income)+' · '+dateAt(due))+
+      row('Tiefster Kontostand bis '+dateAt(due),profitLabel(minimum)))+
+    (due!==null&&issue?paragraph(issue):'')+
+    '<small>Schätzung zu heutigen Preisen. Käufe sind sofort abgezogen, Einnahmen zählen erst ab Rechnungsstellung.</small>'
+}
+
+// Today's contract will expire while the lab works. The smaller open-market lot stays available.
 function openingInvestment(s) {
   const id=s.product,o=automaticOrder(s,id),plan=orderPlan(s,o)
-  const cash=forecastCash(s).next,raw=blankCost(s,id,plan.buy,100,plan.vendor)
+  const cash=forecastCash(s).next,raw=openingInputs(s,id,plan)
   const tech=guideResearch(s),other=techProduct(tech)
-  const project=other==null?techniques[tech][0]:products[other].name
-  const cost=researchQuote(s,tech).cost
-  const issue=techIssue(s,tech)
-  const time=labDuration(s,tech)+' Mon.'
+  const budget=other==null?null:openingBudget(s,other,marketLot(s,other))
   const ready=hasTech(s,tech)
   const lab=ready?button('Produktion vorbereiten','prepare:'+other):button('Zum Labor','followGoal:lab')
   const active=s.deliveries&&s.job
   const offer=button(active?'Weitere Serie prüfen':'Angebot ansehen','reviewOffer:'+id)
-  const repeat=s.research||issue||cash<cost
-  const details='<section class="opening-investment">'+row('Nach Löhnen und Fälligkeiten · '+dateAt(s.month+1),unitMark(cash))+
+  const wait=budget&&!budget.affordable&&(s.accounts.length||!s.deliveries&&s.job)
+  const tip=wait?'Warte den Zahlungseingang ab. Dann rechne die neue Serie noch einmal durch.':
+    s.research?'Während das Labor arbeitet, kannst du den nächsten Auftrag sichern.':
+    !budget?.affordable?'Prüfe erst eine weitere Serie auf der vorhandenen Anlage.':
+    'Vergleiche eine weitere Serie mit dem nächsten Forschungsprojekt.'
+  const actions=wait?[s.accounts.length?link('Zahlungskalender','cash'):button('Versand','followGoal:shipping'),offer,lab]:
+    s.research||!budget?.affordable?[offer,lab]:[lab,offer]
+  const details='<section class="opening-investment">'+
+    (budget?openingBudgetRows(s,budget):row(techniques[tech][0],'In Arbeit · '+labDuration(s,tech)+' Mon.'))+
+    row('Nach Löhnen und Fälligkeiten · '+dateAt(s.month+1),unitMark(cash))+
     (active?row('Bereits in Arbeit',s.delivered+' / '+active.qty+' × '+products[active.product].name):'')+
     row('Weitere Serie · '+o.name,o.qty+' × '+products[id].name)+
     (plan.issue?row('Termin offen',plan.issue):row('Geschätzter Gewinn',unitMark(orderCost(s,o,plan).net)))+
-    row('Rest nach Rohstoffkauf · '+mark(raw),unitMark(cash-raw))+
-    row(project,ready?'✓ Serienreif':(s.research?'In Arbeit':mark(cost))+' · '+time)+
-    (ready||s.research?'':row('Rest nach Forschung',unitMark(cash-cost))+(issue?paragraph(issue):''))+'</section>'
-  return {details,actions:repeat?[offer,lab]:[lab,offer]}
+    row('Rest nach Materialkauf · '+unitMark(raw),unitMark(cash-raw))+'</section>'
+  return {details,actions,tip,budget}
 }
 
 function openingGuide(s,goal,card) {
   const open=s.network.holiday==='offen'
+  const next=open?null:openingInvestment(s)
   const jam=openingJam(s),quote=jam&&openingChoice(s)?openingDoor(s):null
   const compare=quote&&!quote.issue?button('Tür und Pausen vergleichen','compareDoor'):''
   const focus=(label,key)=>button(label,'followGoal:'+key)
@@ -134,14 +190,11 @@ function openingGuide(s,goal,card) {
     actions=s.packed+s.lift.load+s.delivered?[focus('Versand','shipping'),link('Angebote','product')]:
       [action,link('Auftrag','order')]
   } else {
-    tip='Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.'
-    actions=[link('Engpässe','constraints'),link('Angebote','product')]
+    tip=next.tip
+    actions=next.actions
   }
   details+=problemFollowup(s)+openingOrder(s)+brandHint(s.job.modelKey)+
     '<details data-fold="material"><summary>Materialfluss</summary>'+paragraph(machineRoute(s))+observe+'</details>'
-  if(!open) {
-    const next=openingInvestment(s)
-    details+=next.details+group(...next.actions)
-  }
+  if(next) details+=(actions===next.actions?'':group(...next.actions))+next.details
   return card('fleet',goal,tip,actions,head,details)
 }
