@@ -626,3 +626,337 @@ Und ich hatte schon den nächsten Brief fertig.|And I’d drafted my next letter
 Lass den Umschlag da. Wir schreiben Danke drauf.|Keep the envelope. We’ll write thank you on it.|Garde l’enveloppe. On écrira merci dessus.|Tieni la busta. Ci scriviamo grazie.|Guarda el sobre. Escribiremos gracias.|封筒は残して。お礼を書こう。|信封留着。写声谢谢。
 Mit beiden Namen.|Both our names this time.|On signe à deux.|Con tutte e due le firme.|Con las dos firmas.|二人の名前でね。|咱俩一起署名。
 `)
+
+shopScene('tinSong',`
+Die Dosen klingen heute tiefer.|The cans sound lower today.|Les boîtes sonnent plus grave.|Oggi le scatole suonano basse.|Hoy las latas suenan más graves.|缶の音が低いね。|今天罐子声音低了。
+Sind noch leer.|They’re still empty.|Elles sont encore vides.|Sono ancora vuote.|Siguen vacías.|まだ空だよ。|还空着呢。
+Eben. Früher haben sie gesungen.|Exactly. They used to sing.|Justement. Avant elles chantaient.|Appunto. Prima cantavano.|Por eso. Antes cantaban.|だからさ。前は歌ってた。|对呀。以前会唱歌。
+Setz den Deckel drauf.|Put a lid on one.|Mets le couvercle.|Metti il coperchio.|Pon la tapa.|ふたをして。|盖上盖子。
+Jetzt ist Ruhe.|Now it’s quiet.|Plus un bruit.|Ora tacciono.|Ahora callan.|静かになった。|安静了。
+Darum heißt es Konserve.|We’ve preserved the song.|On a mis la chanson en conserve.|Canzone in scatola.|Canción en conserva.|歌の缶詰だ。|歌声罐头。
+`)
+
+shopScene('upside',`
+Die hat oben keinen Boden.|There’s no bottom on top.|Il manque le fond en haut.|Manca il fondo sopra.|Le falta el fondo arriba.|上に底がないよ。|上面没底。
+Dreh sie um.|Turn it over.|Retourne-la.|Girala.|Dale la vuelta.|ひっくり返して。|倒过来。
+Jetzt fehlt er unten.|Now it’s missing underneath.|Maintenant il manque en bas.|Ora manca sotto.|Ahora falta abajo.|今度は下にない。|这下是下面没底。
+Sortier sie aus. Guter Blick.|Reject it. Good catch.|Au rebut. Bien vu.|Scartala. Buon occhio.|Apártala. Bien visto.|除けて。よく見つけたね。|挑出来吧。眼力真好。
+`)
+
+shopScene('lidStamp',`
+Was steht unter dem Deckel?|What’s under the lid?|Sous le couvercle, c’est quoi ?|Cosa c’è sotto il coperchio?|¿Qué hay bajo la tapa?|ふたの裏の文字は？|盖底写的什么？
+Meine Prüfnummer.|My inspection number.|Mon numéro de contrôle.|Il mio numero di controllo.|Mi número de control.|私の検査番号。|我的检验号。
+Die liest doch keiner.|Nobody reads that.|Personne ne lit ça.|Nessuno lo legge.|Nadie lo lee.|誰も読まないよ。|谁看呀？
+Wer sich beschwert, schon.|People with complaints do.|Les mécontents, si.|Chi reclama sì.|El que reclama sí.|苦情を出す人は読むよ。|投诉的人会看。
+`)
+
+shopScene('dent',`
+Diese Beule kenne ich.|I know that dent.|Je connais cette bosse.|Conosco questa ammaccatura.|Conozco esa abolladura.|このへこみ、見覚えが。|这凹痕眼熟。
+Vom letzten Los?|Last batch?|Le lot précédent ?|Lotto scorso?|¿Del lote anterior?|前のロット？|上一批的？
+Jede zwölfte Dose. Immer links.|Every twelfth can. Always left.|Une boîte sur douze. Toujours à gauche.|Una ogni dodici. Sempre a sinistra.|Una de cada doce. Siempre a la izquierda.|十二個に一個。必ず左。|每十二罐一个。都在左边。
+Zwölf Plätze in der Kiste!|Twelve slots to a case!|Douze places par caisse !|Dodici posti per cassa!|¡Doce por caja!|一箱十二個だ！|每箱十二罐！
+Dann suchen wir an der Kiste.|Let’s check the case.|Regardons la caisse.|Guardiamo la cassa.|Revisemos la caja.|箱を調べよう。|查箱子吧。
+Und ich wollte schon die Presse zerlegen.|I was about to strip the press.|Et j’allais démonter la presse.|Stavo per smontare la pressa.|Y yo iba a desmontar la prensa.|プレスを分解するところだった。|我都准备拆压机了。
+`)
+
+shopScene('twist',`
+Wieso rollst du die Dose?|Why roll the can?|Pourquoi rouler la boîte ?|Perché fai rotolare la scatola?|¿Por qué ruedas la lata?|どうして缶を転がすの？|干吗滚罐子？
+Eine runde kommt zurück.|A round one rolls back.|Bien ronde, elle revient.|Se è tonda torna indietro.|Si es redonda vuelve.|真円なら戻るよ。|圆的会滚回来。
+Der Tisch ist schief.|That table slopes.|La table penche.|Il tavolo pende.|La mesa está inclinada.|台が傾いてるよ。|这桌子是斜的。
+Deshalb nehm ich diesen.|That’s why I picked it.|Justement, je l’ai choisie.|Per questo lo uso.|Por eso uso esta.|だからこの台。|所以挑了这张。
+`)
+
+shopScene('counting',`
+Hundert Deckel, neunundneunzig Böden.|A hundred lids. Ninety-nine bases.|Cent couvercles, quatre-vingt-dix-neuf fonds.|Cento coperchi, novantanove fondi.|Cien tapas, noventa y nueve fondos.|ふた百、底九十九。|一百个盖，九十九个底。
+Der erste war ein Muster.|First one was a sample.|Le premier servait de modèle.|Il primo era il campione.|El primero era de muestra.|一個目は見本だよ。|第一个是样品。
+Wer hat das Muster?|Who’s got the sample?|Qui l’a ?|Chi ha il campione?|¿Quién tiene la muestra?|見本は誰が？|样品在谁那儿？
+Dein Bleistift steht drin.|Your pencil’s in it.|Ton crayon est dedans.|Ci tieni la matita.|Tienes el lápiz dentro.|君の鉛筆が入ってる。|你的铅笔插在里面。
+`)
+
+shopScene('pressBeat',`
+Seit wann klopft sie zweimal?|When did that double knock start?|Depuis quand ce double coup ?|Da quando batte due volte?|¿Desde cuándo golpea dos veces?|いつから二度打ち？|什么时候开始响两下的？
+Seit der ersten Kiste.|First crate.|La première caisse.|Dalla prima cassa.|Desde la primera caja.|一箱目から。|第一箱就这样。
+Was sagst du dem Meister?|What will you tell the foreman?|Tu diras quoi au chef ?|Che dirai al capo?|¿Qué le dirás al encargado?|職長に何て言う？|怎么跟工长说？
+Dass sie noch läuft.|That it still runs.|Qu’elle tourne encore.|Che va ancora.|Que aún funciona.|まだ動きますって。|还能转。
+Dann hört er nur „läuft“.|All he’ll hear is “runs”.|Il retiendra « tourne ».|Sentirà solo «va».|Solo oirá «funciona».|「動く」しか聞かないよ。|他只听得见“能转”。
+Ich sag ihm, er soll selber hören.|I’ll have him listen for himself.|Alors je le ferai écouter.|Gli farò sentire il rumore.|Que venga a escucharla.|本人に聞きに来てもらう。|请他亲自来听。
+`)
+
+shopScene('chalkTurn',`
+Der Kreidestrich wandert.|The chalk mark’s moving.|Le trait de craie bouge.|Il segno di gesso si sposta.|La marca de tiza se mueve.|チョークの線が動く。|粉笔线会走。
+Hat er Beine?|Grown legs?|Il a des jambes ?|Ha le gambe?|¿Tiene patas?|足でも生えた？|长腿了？
+Die Presse vibriert.|The press is shaking.|La presse vibre.|Vibra la pressa.|Vibra la prensa.|プレスが震えてる。|压机在抖。
+Dann holen wir die Wartung.|Call maintenance, then.|Appelons l’entretien.|Chiamiamo la manutenzione.|Llamemos a mantenimiento.|整備を呼ぼう。|叫维修吧。
+`)
+
+shopScene('earTest',`
+Du trägst die Ohrstöpsel richtig?|Are your earplugs in properly?|Tes bouchons sont bien mis ?|Hai messo bene i tappi?|¿Llevas bien los tapones?|耳栓、ちゃんと入ってる？|耳塞戴好了？
+Bis zum Anschlag.|All the way.|Bien enfoncés.|Fino in fondo.|Hasta el fondo.|しっかりね。|塞紧了。
+Und hörst das Lager trotzdem?|And you can still hear the bearing?|Et tu entends le roulement ?|E senti il cuscinetto?|¿Y oyes el rodamiento?|それでも軸受の音が？|还听得见轴承响？
+Sogar welches.|I can tell you which one.|Je sais même lequel.|So persino quale.|Sé hasta cuál es.|どの軸受かもわかる。|连哪个都听得出。
+`)
+
+shopScene('greaseTag',`
+Wartung. Wie lange noch?|Maintenance. How much longer?|Révision. Encore longtemps ?|Manutenzione. Quanto manca?|Mantenimiento. ¿Cuánto falta?|整備、あとどれくらい？|还要检修多久？
+Bis der Zettel runterkommt.|Until that tag comes off.|Jusqu’au retrait de la fiche.|Finché tolgono il cartello.|Hasta que retiren la etiqueta.|札が外れるまで。|到摘牌为止。
+Wer nimmt ihn ab?|Who takes it off?|Qui l’enlève ?|Chi lo toglie?|¿Quién la quita?|誰が外すの？|谁摘牌？
+Wer ihn aufgehängt hat.|Whoever put it there.|La personne qui l’a mise.|Chi l’ha messo.|Quien la puso.|掛けた本人。|谁挂谁摘。
+`)
+
+shopScene('wrenchLoan',`
+Suchst du den Dreizehner?|Looking for the thirteen?|Tu cherches la clé de treize ?|Cerchi la tredici?|¿Buscas la llave del trece?|十三ミリのスパナ？|找十三号扳手？
+Für nach der Wartung.|For after the service.|Pour après la révision.|Per dopo la revisione.|Para después de la revisión.|整備後に使うんだ。|修好了要用。
+Der ist schon reserviert.|It’s booked.|Déjà réservée.|È prenotata.|Está reservada.|予約済みだよ。|有人预订了。
+Von wem bitte?|By whom?|Par qui donc ?|Da chi, scusa?|¿Por quién?|誰が予約を？|哪位订的？
+Von dir. Hier ist dein Zettel.|You. Here’s your note.|Toi. Voilà ta fiche.|Da te. Ecco il foglio.|Por ti. Mira tu nota.|君だよ。このメモ。|你呀。字条在这儿。
+Dann hat das ja geklappt.|So the system works.|Ça marche donc.|Allora funziona.|Pues funciona.|ちゃんと取れたんだね。|还真管用。
+`)
+
+shopScene('brownPaper',`
+Warum faltest du das Papier zweimal?|Why fold the paper twice?|Pourquoi deux plis ?|Perché pieghi due volte la carta?|¿Por qué doblas dos veces el papel?|紙を二回折るの？|纸折两遍干吗？
+Damit die Kante hält.|To save the edge.|Pour protéger le bord.|Per proteggere il bordo.|Para proteger el borde.|縁を守るため。|护边。
+Das kostet Zeit.|That takes time.|Ça prend du temps.|Ci vuole tempo.|Lleva tiempo.|手間だね。|费时间。
+Ein Rückläufer kostet mehr.|Returns take longer.|Un retour aussi. Encore plus.|Per un reso di più.|Una devolución lleva más.|返品はもっとだよ。|退回来更费。
+`)
+
+shopScene('tieLoop',`
+Ist das eine Schleife?|Is that a bow?|Un joli nœud ?|Un fiocco?|¿Un lazo?|ちょう結び？|蝴蝶结？
+Zum Öffnen ohne Messer.|So it opens without a knife.|Pour ouvrir sans couteau.|Per aprire senza coltello.|Para abrir sin cuchillo.|刃物なしで開くよ。|不用刀就能开。
+Wie bei einem Geschenk.|Like a present.|Comme un cadeau.|Come un regalo.|Como un regalo.|贈り物みたい。|像份礼物。
+Die Rechnung liegt ja auch bei.|Invoice included.|Facture comprise.|Fattura inclusa.|Factura incluida.|請求書付きでね。|还附发票。
+`)
+
+shopScene('signature',`
+Du schreibst deinen Namen in die Kiste?|Signing the box?|Tu signes la caisse ?|Firmi la cassa?|¿Firmas la caja?|箱に署名するの？|箱子都要签名？
+Nur auf die Prüfkarte.|Just the check slip.|Juste la fiche de contrôle.|Solo la scheda di controllo.|Solo la ficha de control.|検査票だけ。|只签检验卡。
+Und wenn jemand anruft?|What if they call?|Et si on appelle ?|E se chiamano?|¿Y si llaman?|電話が来たら？|有人来电话呢？
+Dann weiß er, wen er fragen kann.|They’ll know who to ask for.|On saura qui demander.|Sanno di chi chiedere.|Sabrán por quién preguntar.|誰に聞けばいいかわかる。|知道该找谁。
+`)
+
+shopScene('corners',`
+Leg die Ecken nach außen.|Corners facing out.|Les coins vers l’extérieur.|Angoli verso l’esterno.|Las esquinas hacia fuera.|角は外向き。|角朝外。
+Der Karton sieht innen genauso aus.|The carton looks identical inside.|Le carton est pareil dedans.|Il cartone dentro sembra uguale.|El cartón parece igual por dentro.|内側も同じに見えるよ。|纸箱里面看着一样。
+Streich mal drüber.|Run a finger over it.|Passe le doigt.|Passaci il dito.|Pasa un dedo.|なぞってみて。|摸一下。
+Ach. Das fühl ich sogar mit Handschuhen.|Oh. Even through gloves.|Ah. Même avec les gants.|Ah. Si sente anche coi guanti.|Ah. Hasta con guantes se nota.|あ。手袋越しでもわかる。|哦。隔着手套也摸得出来。
+`)
+
+shopScene('returnBox',`
+Die alte Adresse muss runter.|Take off the old address.|Enlève l’ancienne adresse.|Via il vecchio indirizzo.|Quita la dirección vieja.|前の宛先を剥がして。|旧地址要刮掉。
+Die neue klebt doch drüber.|The new one covers it.|L’autre la recouvre.|Il nuovo lo copre.|La nueva la tapa.|上から貼ったよ。|新的盖住了。
+Beim Regen sieht man beide.|Rain shows both.|Sous la pluie on voit les deux.|Con la pioggia si vedono entrambi.|Si llueve se leen ambas.|雨だと両方見える。|下雨就能看见两个。
+Woher weißt du das?|How do you know?|Comment tu sais ?|Come lo sai?|¿Cómo lo sabes?|なぜわかる？|你怎么知道的？
+Ich hab diese Kiste schon mal gepackt.|I’ve packed this very box before.|J’ai déjà emballé cette caisse.|Questa cassa l’ho già imballata.|Ya he embalado esta caja antes.|この箱、前にも詰めたんだ。|这箱子我已经装过一次了。
+Gib mir den Schaber.|Pass the scraper.|Passe le grattoir.|Passami il raschietto.|Pásame la rasqueta.|へらを貸して。|刮刀给我。
+`)
+
+shopScene('cartWhistle',`
+Der Wagen pfeift.|The cart’s whistling.|Le chariot siffle.|Il carrello fischia.|Silba el carro.|台車が口笛を。|推车在吹哨。
+Die Räder?|The wheels?|Les roues ?|Le ruote?|¿Las ruedas?|車輪が？|轮子？
+Der Mensch dahinter.|The person behind it.|La personne derrière.|Chi sta dietro.|Quien va detrás.|押してる人。|后面的人。
+Dann gehen wir zur Seite.|Let’s step aside.|Poussons-nous.|Spostiamoci.|Apartémonos.|よけよう。|咱让让。
+`)
+
+shopScene('palletLane',`
+Im Plan passt der Wagen durch.|The cart fits on the plan.|Sur le plan le chariot passe.|Sul disegno il carrello passa.|En el plano cabe el carro.|図面なら台車が通れる。|图上推车能过。
+Mit den Griffen?|Handles included?|Avec les poignées ?|Con le maniglie?|¿Con las asas?|取っ手も？|带把手吗？
+Hier sind keine Griffe.|No handles here.|Il n’y en a pas ici.|Qui non ci sono.|Aquí no hay asas.|描いてない。|图上没画。
+Dann schiebt ihn der Zeichner.|Let the drafter push it.|Que le dessinateur le pousse.|Lo spinga il disegnatore.|Que lo empuje el dibujante.|描いた人に押してもらおう。|让画图的人推吧。
+`)
+
+shopScene('detour',`
+Ein Umweg wär jetzt schneller.|A detour would be faster.|Un détour irait plus vite.|Fare il giro sarebbe più rapido.|Dar un rodeo sería más rápido.|回り道が早いね。|绕路还快点。
+Durch welche Tür?|Through which door?|Par quelle porte ?|Per quale porta?|¿Por qué puerta?|どの扉から？|从哪扇门？
+Die im Antrag.|The one we applied for.|Celle de la demande.|Quella sulla richiesta.|La de la solicitud.|申請中のやつ。|申请的那扇。
+Den hab ich gestern weitergegeben.|I sent that form yesterday.|J’ai transmis la demande hier.|L’ho inoltrata ieri.|Ayer la envié.|申請書は昨日回した。|昨天就把申请送走了。
+An wen?|To whom?|À qui donc ?|A chi?|¿A quién?|誰に回した？|送给谁了？
+Er steckt noch im Wagen.|It’s still on the cart.|Elle est encore sur le chariot.|È ancora sul carrello.|Sigue en el carro.|まだ台車の上。|还在车上。
+`)
+
+shopScene('singleFile',`
+Wer hat hier Vorfahrt?|Who has right of way?|Qui est prioritaire ici ?|Chi ha la precedenza qui?|¿Quién tiene preferencia aquí?|ここは誰が優先？|这儿谁先走？
+Der volle Wagen.|The loaded cart.|Le chariot plein.|Il carrello pieno.|El carro lleno.|荷物のある台車。|满载的车。
+Und wenn er leer ist?|What if it’s empty?|Et vide ?|E se è vuoto?|¿Y vacío?|空のときは？|空车呢？
+Dann fehlt er schon drüben.|They need it back already.|On l’attend déjà là-bas.|Di là lo aspettano già.|Al otro lado ya lo esperan.|向こうで待ってる。|那边正等着。
+`)
+
+shopScene('shelfCount',`
+Am Packtisch wird’s eng.|Packing’s filling up.|Ça s’entasse à l’emballage.|Si accumula roba all’imballaggio.|Se acumula todo en embalaje.|包装台がいっぱいだ。|包装台堆满了。
+Wir könnten schneller zählen.|Could count faster.|On peut compter plus vite.|Contiamo più in fretta.|Contemos más rápido.|数えるのを速くしようか。|数快点？
+Dann wissen wir früher, wie eng.|We’d know sooner how full it is.|On saura plus tôt à quel point.|Sapremo prima quanta.|Sabremos antes cuánto hay.|混み具合が早くわかるね。|那就能早点知道有多少。
+Ich pack schon mit.|I’ll help pack.|Je viens emballer.|Vengo a imballare.|Ayudo a embalar.|包装を手伝う。|我去帮忙打包。
+`)
+
+shopScene('parcelTower',`
+Der Stapel wächst wieder.|That pile’s growing again.|La pile remonte.|La pila cresce di nuovo.|La pila vuelve a crecer.|また山が高くなった。|又堆高了。
+Meine Armlänge leider nicht.|My arms aren’t.|Pas la longueur de mes bras.|Le mie braccia no.|Mis brazos no.|腕は伸びないよ。|我的胳膊可没长。
+Mehr Platz vor dem Tisch?|More room in front of the table?|Plus de place devant la table ?|Più spazio davanti al tavolo?|¿Más espacio delante de la mesa?|台の前を広くする？|桌前多留点地方？
+Lieber mehr Hände dahinter.|More hands behind it.|Plus de bras derrière.|Più mani dietro.|Más manos detrás.|後ろに人手を増やそう。|桌后多加几双手。
+`)
+
+shopScene('fastSide',`
+Sie wollen vorne schneller werden.|They want to speed up the front.|Ils veulent accélérer en amont.|Vogliono accelerare a monte.|Quieren acelerar al principio.|前工程を速くしたいって。|前面想提速。
+Hinten werden wir langsamer.|We’re slowing down at the back.|Nous, on ralentit en aval.|A valle rallentiamo.|Al final vamos más despacio.|後ろは遅くなるよ。|后面倒慢了。
+Wegen der Hände?|Tired hands?|Les mains fatiguées ?|Mani stanche?|¿Manos cansadas?|手が疲れた？|手累了？
+Wegen der Suche nach dem Tisch.|Trying to find the table.|On cherche la table.|Cerchiamo il tavolo.|Buscamos la mesa.|台を探すのにね。|得先找到桌子。
+`)
+
+shopScene('emptyBin',`
+Ist die Kiste wirklich leer?|Is that bin really empty?|Le bac est vraiment vide ?|La cassetta è proprio vuota?|¿Está vacío de verdad?|箱、本当に空？|箱子真空了？
+Ich hab sogar den Zettel angehoben.|I even lifted the note.|J’ai même soulevé la fiche.|Ho persino sollevato il foglio.|Hasta levanté la nota.|メモの下まで見た。|连纸条都掀开看了。
+Was stand drauf?|What did it say?|Elle disait quoi ?|Che diceva?|¿Qué ponía?|何て書いてあった？|写的什么？
+Rechtzeitig nachbestellen.|Reorder early.|Commander à temps.|Riordinare per tempo.|Pedir con tiempo.|早めに発注。|及时补货。
+`)
+
+shopScene('orderBook',`
+Kein Material, keine Bestellung.|No stock, no order.|Pas de matière, pas de commande.|Niente materiale né ordini.|Ni material ni pedido.|材料なし、発注なし。|没料，也没下单。
+Ich dachte, du rufst an.|I thought you’d call.|Je pensais que tu appelais.|Pensavo chiamassi tu.|Pensé que llamarías tú.|君が電話するかと。|以为你会打电话。
+Du hattest das Buch.|You had the book.|Tu avais le carnet.|Tu avevi il registro.|Tú tenías el libro.|帳簿はそっち。|账本在你手上。
+Du die Nummer.|You had the number.|Et toi le numéro.|Tu il numero.|Tú el número.|番号はそっち。|号码在你手上。
+Sollen wir zusammen hoch?|Shall we go upstairs together?|On monte ensemble ?|Saliamo insieme?|¿Subimos juntos?|一緒に上に行こうか。|一起上楼吧？
+Nimm den Hörer mit.|Bring the receiver.|Apporte le combiné.|Porta la cornetta.|Trae el auricular.|受話器も持って。|带上听筒。
+`)
+
+shopScene('lastBlank',`
+Kannst du was ausleihen?|Can you borrow some?|Tu peux en emprunter ?|Puoi fartene prestare?|¿Puedes pedir prestado?|少し借りられる？|能借点吗？
+Bei uns ist das Lager leer.|Our warehouse is empty.|Le magasin est vide.|Magazzino vuoto.|El almacén está vacío.|倉庫は空だよ。|仓库空了。
+Beim Nachbarn vielleicht?|Next door maybe?|Chez le voisin, peut-être ?|Magari dai vicini?|¿Al vecino quizá?|隣の工場は？|隔壁呢？
+Erst frag ich den Einkauf.|I’ll ask purchasing first.|Je demande d’abord aux achats.|Prima chiedo agli acquisti.|Pregunto antes a compras.|まず購買に聞いてみる。|先问采购。
+`)
+
+shopScene('grain',`
+Die beiden Bretter gehören zusammen.|These boards belong together.|Ces planches vont ensemble.|Queste tavole vanno insieme.|Estas tablas van juntas.|この二枚は一組。|这两块板得放一起。
+Laut Stückliste nicht.|Not on the list.|Pas selon la liste.|Non sulla lista.|En la lista no.|表では別だよ。|清单上不是。
+Schau auf die Maserung.|Look at the grain.|Regarde les veines.|Guarda le venature.|Mira las vetas.|木目を見て。|看木纹。
+Wie zwei Buchseiten.|Like pages of a book.|Deux pages d’un livre.|Due pagine di libro.|Dos páginas de un libro.|本の見開きみたい。|像翻开的书。
+Für später, wenn jemand einen Tisch draus macht.|For whoever makes a table later.|Pour qui en fera une table.|Per chi ci farà un tavolo.|Para quien haga una mesa.|いつか机を作る人のため。|给以后做桌子的人。
+Dann binde ich sie zusammen.|I’ll bundle them together.|Je vais les lier ensemble.|Allora le lego insieme.|Las ato juntas.|一緒に束ねるよ。|那我捆一起。
+`)
+
+shopScene('knots',`
+Der Ast da sieht aus wie ein Auge.|That knot looks like an eye.|Ce nœud ressemble à un œil.|Quel nodo pare un occhio.|Ese nudo parece un ojo.|あの節、目みたい。|那个树节像眼睛。
+Welcher Ast?|Which knot?|Quel nœud ?|Quale nodo?|¿Qué nudo?|どの節？|哪个树节？
+Am kurzen Brett.|On the short board.|Sur la planche courte.|Sulla tavola corta.|En la tabla corta.|短い板の。|短板上的。
+Der passt heute auf uns auf.|Our supervisor for today.|Il nous surveille aujourd’hui.|Oggi ci sorveglia lui.|Hoy nos vigila él.|今日の見張り役だ。|今天它来监工。
+`)
+
+shopScene('selvedge',`
+Warum hebst du die Webkante auf?|Why save the selvage?|Pourquoi garder la lisière ?|Perché conservi la cimosa?|¿Por qué guardas el orillo?|耳を残す理由は？|留布边干吗？
+Da sieht man die Farbe von gestern.|Yesterday’s colour sample.|Pour la couleur d’hier.|Per il colore di ieri.|Por el color de ayer.|昨日の色見本。|昨天的色样。
+Heute wirkt sie heller.|Today’s looks paler.|Aujourd’hui c’est plus clair.|Oggi sembra più chiaro.|Hoy parece más claro.|今日は薄いね。|今天的浅一点。
+Geh damit ans Fenster.|Try the window.|Va près de la fenêtre.|Vai alla finestra.|Acércate a la ventana.|窓際で見て。|去窗边看。
+Da sind sie gleich.|They match there.|Là c’est pareil.|Lì sono uguali.|Ahí son iguales.|同じだ。|一样啊。
+Das Fenster bleibt unser Prüfer.|The window keeps its job.|La fenêtre reste au contrôle.|La finestra resta al controllo.|La ventana seguirá de inspectora.|検査役は引き続き窓だね。|窗户继续当质检员。
+`)
+
+shopScene('rollMark',`
+Wo fängt die Bahn an?|Where does this fabric start?|Où commence le tissu ?|Dove inizia la pezza?|¿Dónde empieza la tela?|布の始まりは？|布头在哪儿？
+Am roten Faden.|At the red thread.|Au fil rouge.|Al filo rosso.|En el hilo rojo.|赤い糸。|红线那儿。
+Und wo hört sie auf?|Where does it end?|Et où finit-il ?|E dove finisce?|¿Y dónde termina?|終わりは？|布尾呢？
+Da, wo du wieder fragst.|Where you ask me again.|Là où tu redemandes.|Dove me lo richiedi.|Donde vuelvas a preguntar.|君がまた聞く所。|你再问一回的地方。
+`)
+
+shopScene('hinge',`
+Der Deckel schließt perfekt.|Lid closes perfectly.|Le couvercle ferme bien.|Il coperchio chiude benissimo.|La tapa cierra de maravilla.|ふたは完璧に閉まる。|盖子合得严实。
+Mach ihn noch mal auf.|Open it again.|Rouvre-le.|Riaprilo.|Ábrela de nuevo.|開け直して。|再打开。
+Wieso klemmt der jetzt?|Why is it stuck now?|Pourquoi ça coince ?|Perché si blocca?|¿Por qué se atasca?|引っかかるよ？|怎么卡住了？
+Darum prüfen wir beides.|That’s why we check both.|Voilà pourquoi on teste les deux.|Per questo proviamo entrambi.|Por eso probamos las dos cosas.|だから両方試すんだ。|所以开合都要查。
+`)
+
+shopScene('handle',`
+Die Griffe sitzen mittig.|Handles are centred.|Les poignées sont centrées.|Maniglie al centro.|Asas centradas.|取っ手は真ん中。|把手居中。
+Leer hängt er gerade.|It hangs level empty.|À vide, il reste droit.|Vuoto sta dritto.|Vacío queda recto.|空なら水平だね。|空着提是平的。
+Und mit Werkzeug?|And with tools?|Et avec les outils ?|E con gli attrezzi?|¿Y con herramientas?|工具を入れたら？|装上工具呢？
+Hol mal deinen Hammer.|Get your hammer.|Cherche ton marteau.|Prendi il martello.|Trae tu martillo.|ハンマー持ってきて。|拿你的锤子来。
+`)
+
+shopScene('stockCard',`
+Was schreibt ihr aufs Zwischenlager?|What goes on a buffer label?|Que notez-vous sur le stock tampon ?|Cosa scrivete sul deposito intermedio?|¿Qué ponéis en el almacén intermedio?|中間置場の札には？|中转库标签写什么？
+Von wem und für wen.|From whom, to whom.|Expéditeur et destinataire.|Mittente e destinatario.|Remitente y destinatario.|差出人と宛先。|寄件人和收件人。
+Wie bei einem Brief.|Like a letter.|Comme une lettre.|Come una lettera.|Como una carta.|手紙みたい。|像封信。
+Sonst kommt auch hier nichts an.|Same problem with lost mail.|Sinon ça se perd aussi.|Anche qui si perde la posta.|Aquí también se pierde el correo.|ないと届かないのも一緒。|不写也会寄丢。
+`)
+
+shopScene('bufferChalk',`
+Ist der Puffer richtig platziert?|Is the buffer in the right spot?|Le tampon est bien situé ?|La scorta è al posto giusto?|¿Está bien situada la reserva?|中間置場の位置はいい？|缓冲区位置合适吗？
+Ich zähle gerade die Schritte.|I’m counting steps.|Je compte mes pas.|Conto i passi.|Cuento los pasos.|歩数を数えてる。|在数步子。
+Und was kommt raus?|And the result?|Résultat ?|Risultato?|¿Resultado?|結果は？|结果呢？
+Mehr Schuhe als nötig.|More shoes than necessary.|Trop de chaussures usées.|Troppe scarpe consumate.|Demasiados zapatos gastados.|靴の減りすぎ。|费鞋。
+`)
+
+shopScene('together',`
+Heute ist mir was aufgefallen.|Noticed something today.|J’ai remarqué un truc.|Ho notato una cosa.|Hoy noté algo.|今日気づいた。|今天我发现了。
+Was fehlt denn?|What’s missing?|Qu’est-ce qui manque ?|Che manca?|¿Qué falta?|何が足りない？|少了什么？
+Das Rufen von drüben.|The shouting across the floor.|Les cris d’en face.|Le urla di là.|Los gritos de enfrente.|向こうの怒鳴り声。|对面的喊声。
+Wir sind jetzt im selben Takt.|We’re in sync now.|On a le même rythme.|Abbiamo lo stesso ritmo.|Vamos al mismo ritmo.|今は息が合ってる。|节奏合上了。
+Fast langweilig.|Almost boring.|Presque ennuyeux.|Quasi noioso.|Casi aburrido.|退屈なくらい。|都快无聊了。
+Lass uns das behalten.|Let’s keep it.|Gardons-le.|Teniamocelo.|Que siga así.|このまま行こう。|就这样挺好。
+`)
+
+shopScene('paceLabel',`
+Schreib die Einstellung auf.|Note the setting.|Note le réglage.|Segna la regolazione.|Anota el ajuste.|設定を書いて。|把设置记下。
+Steht doch auf der Skala.|It’s on the dial.|Il est sur le cadran.|È sul quadrante.|Está en el dial.|目盛りでわかるよ。|刻度上有。
+Für morgen. Wenn alle schneller wollen.|For tomorrow, when they want more speed.|Pour demain, quand on voudra accélérer.|Per domani, quando vorranno correre.|Para mañana, cuando quieran más velocidad.|明日もっと速くしろって言われたら？|明天都想提速时要用。
+Ich schreibe „bewährt“ daneben.|I’ll add “tried and tested”.|J’ajoute « validé ».|Aggiungo «collaudata».|Pondré «comprobado».|「実績あり」と添えるよ。|我再写上“验证有效”。
+`)
+
+shopScene('trainingNotes',`
+Wer hat die Anleitung geschrieben?|Who wrote this manual?|Qui a écrit la notice ?|Chi ha scritto il manuale?|¿Quién escribió el manual?|説明書、誰が書いた？|谁写的说明书？
+Jemand mit drei Händen.|Someone with three hands.|Quelqu’un à trois mains.|Qualcuno con tre mani.|Alguien con tres manos.|手が三本ある人。|长三只手的人。
+Zeig mir die Stelle.|Show me where.|Montre le passage.|Mostrami il punto.|Enséñame dónde.|どこを見て？|哪一段？
+Hier. Festhalten, drehen, unterschreiben.|Here. Hold, turn, sign.|Ici. Tenir, tourner, signer.|Qui. Tenere, girare, firmare.|Aquí. Sujetar, girar, firmar.|ここ。押さえて、回して、署名。|这里。扶住，旋转，签字。
+Wir unterschreiben hinterher.|We sign afterwards.|On signera après.|Firmiamo dopo.|Firmamos después.|署名は後で。|事后再签。
+Schreib das gleich dazu.|Put that in writing.|Note-le tout de suite.|Scrivilo subito.|Anótalo ya.|それも書いといて。|把这句补上。
+`)
+
+shopScene('sampleShelf',`
+Darf ich das erste Stück behalten?|Can I keep the first piece?|Je peux garder la première pièce ?|Tengo il primo pezzo?|¿Me quedo la primera pieza?|一つ目、取っていい？|第一件能留着吗？
+Als Andenken?|A souvenir?|En souvenir ?|Per ricordo?|¿De recuerdo?|記念に？|作纪念？
+Zum Vergleichen mit dem letzten.|To compare with the last.|Pour comparer avec la dernière.|Per confrontarlo con l’ultimo.|Para compararla con la última.|最後のと比べるよ。|跟最后一件比。
+Dann kommt es ins Musterfach.|Use the sample shelf.|Alors au rayon des modèles.|Mettilo coi campioni.|Al estante de muestras entonces.|見本棚に置こう。|那放样品架。
+`)
+
+shopScene('batchCard',`
+Warum zwei Striche unter der Nummer?|Why underline that number twice?|Pourquoi souligner deux fois ?|Perché sottolinei due volte?|¿Por qué dos rayas debajo?|番号の下に二本線？|数字下画两道线？
+Damit ich sie richtig herum lese.|So I know which way up.|Pour lire dans le bon sens.|Per leggere nel verso giusto.|Para saber cómo leerlo.|上下がわかるように。|分清上下。
+Es ist eine Acht.|It’s an eight.|C’est un huit.|È un otto.|Es un ocho.|八だよ。|这是八。
+Warte auf die Neun.|Wait for nine.|Attends le neuf.|Aspetta il nove.|Espera al nueve.|九まで待って。|等到九吧。
+`)
+
+shopScene('gaugeZero',`
+Was prüfst du da so lange?|What’s taking so long to check?|Que vérifies-tu si longtemps ?|Cosa controlli da tanto?|¿Qué revisas tanto tiempo?|何をずっと調べてるの？|查什么查这么久？
+Die Lehre.|The gauge.|Le calibre.|Il calibro.|El calibre.|ゲージ。|量规。
+Die Teile warten schon.|The parts are waiting.|Les pièces attendent.|I pezzi aspettano.|Las piezas esperan.|部品が待ってるよ。|零件都等着呢。
+Wenn die Lehre falsch ist, warten sie zweimal.|A bad gauge makes them wait twice.|Un mauvais calibre les fait attendre deux fois.|Col calibro sbagliato aspettano due volte.|Si mide mal esperarán dos veces.|ゲージが狂うと二度待つよ。|量规不准就得等两回。
+`)
+
+shopScene('steadyBeat',`
+Hörst du den Unterschied?|Hear the difference?|Tu entends la différence ?|Senti la differenza?|¿Oyes la diferencia?|音の違い、わかる？|听出区别了吗？
+Ich höre wieder die Uhr.|I can hear the clock again.|J’entends à nouveau l’horloge.|Risento l’orologio.|Vuelvo a oír el reloj.|また時計が聞こえる。|又能听见钟声了。
+Genau. Das Klopfen ist weg.|Exactly. The knocking’s gone.|Voilà. Le claquement a cessé.|Esatto. Niente più colpi.|Eso. Se acabaron los golpes.|そう。打つ音が消えた。|对。敲击声没了。
+Hat sich die Wartung gelohnt.|That service was worth it.|La révision valait le coup.|È valsa la pena fare manutenzione.|Valió la pena la revisión.|整備してよかった。|这次保养真值。
+Ich geh kurz rüber.|I’ll pop over.|Je vais les voir.|Passo da loro.|Voy a verlos.|ちょっと行ってくる。|我去一趟。
+Zum Bedanken?|To thank them?|Pour les remercier ?|A ringraziarli?|¿A dar las gracias?|お礼に？|去道谢？
+Ja. Die hören sonst nur von uns, wenn was kaputt ist.|Yes. They only hear from us when things break.|Oui. D’habitude on ne vient que pour les pannes.|Sì. Di solito ci sentono solo per i guasti.|Sí. Solo nos oyen cuando algo se rompe.|うん。いつも故障の時しか声を掛けないから。|嗯。平时只有坏了才找人家。
+Sag’s von uns beiden.|Say it from both of us.|De notre part à tous les deux.|Anche da parte mia.|De parte de los dos.|二人分伝えて。|替我也说一声。
+`)
+
+shopScene('newShortcut',`
+Wir wollten doch einen zweiten Durchgang.|We wanted another passage.|On voulait un deuxième passage.|Volevamo un secondo passaggio.|Queríamos otro paso.|もう一つ通路が欲しかったよね。|咱们想多开道门来着。
+Jetzt ist er da.|Now we’ve got one.|On l’a maintenant.|Ora c’è.|Ya lo tenemos.|今はあるよ。|现在有了。
+Ich bin vorhin aus Gewohnheit ausgewichen.|I stepped aside out of habit.|J’ai fait un écart par habitude.|Mi sposto ancora per abitudine.|Me aparté por costumbre.|つい癖でよけたんだ。|刚才我习惯性地让路。
+Und der Wagen war längst drüben.|And the cart was already through.|Le chariot était déjà passé.|Il carrello era già passato.|Y el carro ya había pasado.|台車はもう向こうだった。|车早就过去了。
+`)
+
+shopScene('fullBin',`
+Die leere Kiste von neulich?|That empty bin from the other day?|Le bac vide de l’autre jour ?|La cassetta vuota dell’altro giorno?|¿La caja vacía del otro día?|この前の空箱は？|前几天那空箱子呢？
+Schwer geworden.|Got heavy.|Il pèse lourd.|Ora pesa.|Ahora pesa.|ずっしり。|沉甸甸的。
+Gut, dass du nachgefragt hast.|Glad you asked.|Heureusement que tu as demandé.|Meno male che hai chiesto.|Menos mal que preguntaste.|聞いてよかったね。|幸亏你问了。
+Gut, dass einer bestellt hat.|Glad someone ordered.|Heureusement que quelqu’un a commandé.|Meno male che hanno ordinato.|Menos mal que alguien pidió.|発注してくれてよかった。|幸亏有人下单了。
+`)
+
+shopScene('clearTable',`
+Man sieht den Packtisch wieder.|We can see the packing table again.|On revoit la table d’emballage.|Si rivede il tavolo d’imballaggio.|Se ve la mesa de embalaje otra vez.|包装台がまた見える。|又能看见包装台了。
+Die letzte Kiste ist weg.|Last box gone.|Dernière caisse partie.|Via l’ultima cassa.|Se fue la última caja.|最後の箱が片付いた。|最后一箱也走了。
+Jetzt gleich wieder mehr drauf?|Pile it up again?|On la remplit à nouveau ?|Lo riempiamo di nuovo?|¿La llenamos de nuevo?|また山積みにする？|马上再堆满？
+Eine nach der anderen reicht.|One at a time will do.|Une à la fois, ça suffit.|Una alla volta basta.|De una en una basta.|一箱ずつで十分。|一箱一箱来就好。
+`)

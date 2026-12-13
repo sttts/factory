@@ -9,8 +9,8 @@ const concerns={
   heat:{open:s=>airPeak(s,1).peak>=sweatLevel,panel:'overlays',view:'Hitze',text:'Heute gibt’s Spiegelei auf der Presse. Können wir das Tempo drosseln oder die heiße Luft absaugen?'},
   crossing:{open:s=>protection(s)<3,panel:'blueprint',text:'Der Stapler hat Vorfahrt. Meine Zehen hätten gern drei Zaunfelder am Stück.'},
   traffic:{open:s=>s.doors.size===1&&!s.gaps?.length&&s.talks,panel:'blueprint',text:'Am Durchgang höre ich jede Pointe zweimal. Eine zweite Tür oder versetzte Pausen würden helfen.'},
-  first:{open:s=>s.presses[0].health<40,panel:'press0',text:'Die Bodenpresse klappert im Takt. Noch. Ich würde sie heute warten.'},
-  second:{open:s=>s.presses[1].health<40,panel:'press1',text:'Die Deckelpresse macht ein Geräusch, für das es im Handbuch kein Wort gibt. Zeit für Wartung.'},
+  first:{open:s=>!s.presses[0].removed&&s.presses[0].health<40,panel:'press0',text:'Die Bodenpresse klappert im Takt. Noch. Ich würde sie heute warten.'},
+  second:{open:s=>!s.presses[1].removed&&s.presses[1].health<40,panel:'press1',text:'Die Deckelpresse macht ein Geräusch, für das es im Handbuch kein Wort gibt. Zeit für Wartung.'},
   stock:{open:s=>!!s.job&&!s.stock[s.product]&&s.purchase?.product!==s.product&&!railInbound(s,s.product),panel:'market',text:'Das Lager ist wunderbar aufgeräumt. Wenn jetzt noch jemand Material bestellen würde.'},
   rest:{open:s=>!count(s,'seat'),panel:'blueprint',text:'Wie wär’s mit einer Pausenbank? Auf der leeren Kiste steht schon „Versand“.'}
 }
@@ -59,6 +59,15 @@ function askWorker(s,w,topic,last) {
   const personal=[['first'],['second'],['traffic'],['stock'],['stock'],['stock'],['traffic'],['crossing'],['stock']]
   const shop=[...(personal[w.post??s.posts.indexOf(w.serial)]||[]),'stock','air','first','second','traffic','crossing']
   const topics=topic==='mood'?privateLife:topic==='idea'?['crossing','traffic','rest',...shop]:shop
+  // Ask the person in the transcript to put a name to the problem while it is still happening.
+  const chat=s.conversations?.find(c=>c.people.some(p=>p.serial===w.serial))
+  if(chat&&s.time-chat.time<=MONTH&&topic==='work') {
+    const key=scriptRules.get(chat.topic)?.issue||originalIssues[chat.topic]
+    if(key==='press') {
+      const index=wornPress(s)
+      if(index>=0) topics.unshift(index?'second':'first')
+    } else if(key) topics.unshift(key)
+  }
   const [smog,heat]=workerAir(s,w)
   if(heat>=sweatLevel) topics.unshift('heat')
   if(smog>=coughLevel) topics.unshift('air')
