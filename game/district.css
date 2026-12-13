@@ -41,31 +41,13 @@
 .director-head strong { color:#186151 }
 .manager { width:62px; border:1.5px solid var(--ink); background:#c0e0df }
 .window:is(.plant,.region,.fleet,.district,.parts) { width:min(386px,96vw) }
-.window.lab { width:min(698px,97vw) }
-.window.lab .content { background:linear-gradient(90deg,#bd9a5322 1px,transparent 1px),linear-gradient(#bd9a5322 1px,transparent 1px),#f7eac8; background-size:16px 16px }
 .treeIntro { padding:6px 9px; margin-bottom:9px; border-left:4px solid #238a78; background:#fff6da; font-size:14px }
-.tree { position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(7,86px);gap:24px 2.7%;padding:0 2.4%;min-width:543px;height:746px }
-.tree > svg { position:absolute; width:100%;height:100%;pointer-events:none }
-.window .content button.tech { position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px; padding:4px 7px; box-shadow:2px 2px #622e212e,inset 1px 1px #fff9;border-width:2px }
-.window .content button.tech:disabled { filter:none; opacity:1; border-color:#ac8b61; background:linear-gradient(#f6e8cd,#ead6af);color:#614c31 }
-.tech b,.tech span {font-size:12px;line-height:1.06;font-weight:500}
-.tech b {font-weight:800}
-.window .content button.tech.ready {background:#ace4c5;color:#164b46;border-color:#1c776c}
-.window .content button.tech.studying {background:#8acdd3;color:#193e4c;border-color:#1d5560}
-.window .content button.tech.possible {background:linear-gradient(#fff5ad,#ffce60);border-color:#a85c27}
-.window .content button.tech.possible:hover {background:#ffd082; border-color:var(--ink)}
 @media(max-width:750px){
   #tools {width:50px;left:4px;top:5px}
   #tools button {height:39px}
   #tools button span {display:none}
   #tools button svg {width:34px;max-height:92%}
 }
-
-.tech :is(img,svg) { position:absolute; width:30px; height:30px; right:6px; top:5px; pointer-events:none }
-.tech strong { max-width:calc(100% - 24px); font-size:13px }
-.tech span { max-width:calc(100% - 19px); font-size:11.5px }
-.tech:disabled:not(.ready):not(.studying) :is(img,svg) { filter:sepia(.7);opacity:.7 }
-@media(max-width:680px) { .tech :is(img,svg) { display:none } .tech strong,.tech span {max-width:100%} }
 
 /* The highlighted station controls releases. The diamond marks the observed bottleneck. */
 .window.production { width:min(415px,96vw) }

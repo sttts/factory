@@ -171,16 +171,11 @@ function deliverPaper() {
   $('#win-paper').classList.add('delivered')
 }
 
-// The catalogue holds the extended product branches. A press link never spends money.
+// Opening an invention from the paper or a machine only pins the relevant sheet.
 function readTechnology(id) {
-  if(id>railTech) return showCatalog(techProduct(id))
-  if(id===railTech&&hasTech(state,id)) return openPanel('rail')
   openPanel('lab')
-  const card=$('#win-lab [data-action="research:'+id+'"]')
-  if(!card) return
-  $('#win-lab .press-pick')?.classList.remove('press-pick')
-  card.classList.add('press-pick')
-  card.scrollIntoView({block:'center',inline:'nearest'})
+  const win=$('#win-lab')
+  if(win&&labIndex[id]) labAction(win,'labPick',id)
 }
 
 // Construct a window without touching the map tools or the existing desktop.
@@ -233,7 +228,10 @@ function openPanel(id,subject) {
     win.orderQuery=''
     if(subject==='queued') win.expandedOrder=null
   }
-  if(id==='lab') win.upgradeGoal=subject
+  if(id==='lab') {
+    win.upgradeGoal=subject
+    if(subject!==undefined) win.lab={...labBook(subject),detail:true,locate:true}
+  }
   if(id==='street'&&subject) win.interview={person:subject,id:state.product}
   if(id==='reception') {
     win.hildeIndex=0
@@ -359,6 +357,9 @@ function act(win,action) {
     case 'older': readPaper(issue-1); break
     case 'newer': readPaper(issue+1); break
     case 'today': readPaper(s.month); break
+    case 'labPick':case 'labList':case 'labPage':case 'labFilter':case 'labClear':
+      labAction(win,command,arg)
+      break
     case 'readTech': readTechnology(n); break
     case 'upgradePath': openPanel('lab',n); break
     case 'paperMode':

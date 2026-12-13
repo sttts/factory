@@ -59,7 +59,7 @@ function productNavigation(win,action) {
   } else if(!routes.includes(command)) return
   const content=win.querySelector('.content'),book=offerBooks.get(state)
   const goal=win.classList.contains('overview')?{...win.board}:win.upgradeGoal
-  return {kind:win.dataset.kind,goal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
+  return {kind:win.dataset.kind,goal,lab:win.lab&&{...win.lab},issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
     query:content.querySelector('.catalog-search input')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
     models:content.querySelector('.models')?.scrollLeft||0,
     results:content.querySelector('.catalog-results')?.scrollTop||0,
@@ -95,6 +95,7 @@ function returnToProduct(win) {
   if(entry.book) offerBooks.set(state,entry.book)
   openPanel(entry.kind,entry.goal)
   const target=panels.lastElementChild
+  if(entry.lab) {target.lab=entry.lab;refreshPanel(target)}
   setProductReturn(target,entry.previous)
   if(entry.kind==='paper') {
     issue=entry.issue

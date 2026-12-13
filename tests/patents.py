@@ -122,6 +122,8 @@ def run(engine):
 
         # The early quote must change the actual cost and unlock a future process immediately.
         page.locator('#business [data-deal=lab]').click()
+        page.locator('#win-lab .lab-tools input').fill('Rollenbahnen')
+        page.locator('#win-lab .lab-stack [data-action="labPick:9"]').click()
         card = page.locator('#win-lab [data-action="research:9"]')
         assert card.is_disabled()
         page.locator('#win-lab [data-action=earlyLab]').click()
@@ -180,6 +182,8 @@ def run(engine):
         }""")
         page.locator('#business [data-deal=lab]').click()
         lab = page.locator('#win-lab')
+        lab.locator('.lab-tools input').fill('Biegen und Fügen')
+        lab.locator('.lab-stack [data-action="labPick:1"]').click()
         tool = lab.locator('.tree [data-action="research:1"]')
         assert tool.is_disabled() and 'Kostenlos ab 1955' in tool.inner_text()
         js(step, 1)
@@ -187,6 +191,8 @@ def run(engine):
         assert not desk.count() and js('!state.completedResearch&&!state.research&&!state.objects.length')
         assert js('hasTech(state,1)&&state.skills.includes(9)&&state.skills.includes(10)')
         lab.locator('.standards [data-action="readTech:19"]').click()
+        assert js("$('#win-lab').lab.id===19 && !state.research")
+        lab.locator('.lab-sheet [data-action="catalog:9"]').first.click()
         assert 'Schnittholz' in page.locator('#win-catalog .hub').inner_text()
         assert page.locator('#win-catalog [data-action="reviewOffer:9"]').first.is_enabled()
         staff_proposal(page, False)
