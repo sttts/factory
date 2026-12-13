@@ -35,6 +35,7 @@ function pressureActions(s,r) {
   if(!r) return s.job?link('Materialfluss','production'):link('Angebote','product')
   const fix=remedyFor(s,r.reason)
   const action=fix?button(fix.label,fix.action):''
+  if(r.kind==='equipment') return button('Fertigung planen','finishPlan:'+r.product)
   if(r.part) return button(departments[r.part][0],'component:'+r.part)+link('Vorfertigung','parts')
   if(r.incoming||r.key==='stock:'+r.product) {
     const priority=['panel:crew','panel:bank','panel:storage'].includes(fix?.action)?action:''
@@ -42,7 +43,7 @@ function pressureActions(s,r) {
   }
   if(r.key==='plant') return link(s.incident?'Arbeitsschutz':'Belegschaft',s.incident?'safety':'crew')
   if(r.kind==='staff') return link('Belegschaft','crew')+link('Einstellen','hire')
-  if(r.target?.lineId) return button('Maschine zeigen','locateTool:'+r.target.type+'-'+cell(r.target.x,r.target.y))
+  if(r.target?.lineId||isFinisher(r.target?.type)) return button('Maschine zeigen','locateTool:'+r.target.type+'-'+cell(r.target.x,r.target.y))
   if(r.stage==='cart') {
     const plan=r.reason==='Durchgang blockiert'?passageAction(s):''
     return plan+link('Teilewagen','cart')+link('Materialfluss','production')
@@ -54,6 +55,10 @@ function pressureActions(s,r) {
   if(r.stage==='lift') return link('Versand','shipping')+link('Belegschaft','crew')
   const index=s.presses.indexOf(r.target)
   if(action) return action
+  if(s.finishRun) {
+    const o=activeFinisher(s)
+    return o?button(buildables[o.type][0],'locateTool:'+o.type+'-'+cell(o.x,o.y)):link('Materialfluss','production')
+  }
   return index>=0?link(s.presses[index].name,'press'+index):link(s.presses[0].name,'press0')+link(s.presses[1].name,'press1')
 }
 
@@ -110,7 +115,7 @@ function toggleProblemMotion() {
 function problemLocation(s,r) {
   if(r.part) return departments[r.part][0]
   if(r.id.startsWith('stock:')) return products[r.product].material
-  const name=s.presses.includes(r.target)?r.target.name:stages[r.stage].name
+  const name=isFinisher(r.target?.type)?buildables[r.target.type][0]:s.presses.includes(r.target)?r.target.name:stages[r.stage].name
   return r.line?'Linie '+r.line.id+' · '+name:name
 }
 
@@ -204,7 +209,8 @@ function constraintPanel(s,win) {
   let body
   if(lead) {
     const compare=lead.reason==='Durchgang blockiert'&&s.chatting?group(passageAction(s)):''
-    body=remedyPanel(s,lead)+compare+problemEvidence(s,lead)
+    const station=lead.kind==='equipment'||isFinisher(lead.target?.type)?group(pressureActions(s,lead)):''
+    body=remedyPanel(s,lead)+station+compare+problemEvidence(s,lead)
   } else {
     const next=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
     body='<h4 class="problem-heading">Optimierungspotenzial</h4>'+
@@ -224,7 +230,7 @@ function pressureNode(n) {
 }
 function pressureRole(s,n,r) {
   const key=pressureNode(n)
-  const stage=s.presses.includes(key)?'feed':key?.fixture?'pack':key
+  const stage=s.presses.includes(key)||isFinisher(key?.type)&&!key.lineId?'feed':key?.fixture?'pack':key
   if(r) {
     if(r.target===key||r.target===stage||r.target==='plant'&&stage==='feed') return 'limit'
     const role=r.effects.get(key)||r.effects.get(stage)

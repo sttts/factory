@@ -164,12 +164,14 @@ function remedyOffers(s,cause) {
   if(target==='plant') {
     if(s.incident) rows.push({key:'respond',cost:s.incident.cost,note:'Die Produktion ruht bis zur Reparatur.'})
     else rows.push({key:'union',note:'Streik'})
+  } else if(kind==='power') {
+    rows.push({key:'power',note:'Die Maschine braucht eine freie Bedienung.'})
   } else if(target?.removed&&s.presses.includes(target)) {
     rows.push({key:'replace',build:'press',drive:target,monthly:0,note:'Die Ersatzpresse läuft erst nach dem Einbau.'})
   } else if(kind==='wear'||kind==='repair') {
     const drive=target?.lineId?s.lines.find(l=>l.id===target.lineId):target
     if(drive&&typeof drive==='object') rows.push({key:'service',drive,cost:SERVICE_COST,blocked:serviceIssue(s,drive),
-      note:part?'Maschine auf 100 % instand setzen.':'Während der Wartung ruht die Presse.'})
+      note:part||isFinisher(target?.type)?'Maschine auf 100 % instand setzen.':'Während der Wartung ruht die Presse.'})
   } else if(kind==='road'||kind==='traffic') {
     rows.push({key:'door',build:'door',note:'Ein zweiter Durchgang entlastet den Teilewagen.'},
       {key:'route',note:'Am Hindernis den Weg anpassen. Kosten laut Bauplan.'})
@@ -278,10 +280,10 @@ function enactRemedy(s,cause,ticket) {
       if(!s.jobAds?.includes(job)) return false
       break
     case 'service':
-      if(s.objects.includes(drive)) {
+      if(!s.presses.includes(drive)&&!s.lines.includes(drive)&&!s.objects.includes(drive)) return false
+      if(departments[drive.type]) {
         if(!careMachine(s,drive)) return false
       } else {
-        if(!s.presses.includes(drive)&&!s.lines.includes(drive)) return false
         service(s,drive)
         if(!drive.service) return false
       }

@@ -645,7 +645,7 @@ function problems(s) {
     'Gewerbeaufsicht':protection(s)<3?'Drei zusammenhängende Zaunfelder längs der markierten Staplerspur bauen.':'',
     ...(year(s)>=1970?{'Wasserbehörde':waterProblem(s)}:{}),
     'Umweltamt':s.fumes>15&&!clearingAir(s)?'Absaugung über Leitungen an einen Schornstein anschließen.':'',
-    'Qualitätsaudit':s.presses.some(p=>!p.removed&&p.health<25)?'Pressen unter 25 % warten.':'',
+    'Qualitätsaudit':activeMachines(s).some(p=>!p.removed&&p.health<25)?'Maschinen unter 25 % warten.':'',
     'Finanzamt':s.taxes.some(a=>a.hidden>0)?'Nicht deklarierte Einnahmen.':''
   }
 }

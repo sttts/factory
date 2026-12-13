@@ -745,9 +745,15 @@ function saleReview(s,o) {
 
 function finishMachinePanel(s,o) {
   const family=finishFamilies[o.type.slice(7)]
-  const running=activeFinisher(s)===o
-  return row('Personal',running?activeStations(s).map(p=>p.state).join(' · '):'Frei')+
-    group(...family.products.map(id=>button(products[id].name,'catalog:'+id)))
+  const running=s.job&&activeFinisher(s)===o
+  const steps=activeStations(s)
+  const flow=running?row('Eingang · '+products[s.product].material,s.feeder.qty+' / '+feederTarget(s))+deliveryRows(s,0)+
+    steps.map(p=>row(p.name,p.state+' · '+p.made+' / '+s.job.qty)).join('')+
+    row('Ausgabe',cartStock(s)+' / '+bufferLimit(s,'cart')):''
+  const controls=o.lineId?'':group(o.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,o)),
+    button(o.speed===1.6?'Normaltempo':'160 % · mehr Verschleiß','boost'),
+    button(o.stopped?'Einschalten':'Anhalten','machinePower'))+maintenanceControls(s,o)
+  return flow+controls+group(...family.products.map(id=>button(products[id].name,'catalog:'+id)))
 }
 
 function objectPanel(s,o,d) {

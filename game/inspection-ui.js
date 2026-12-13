@@ -35,12 +35,14 @@ function fenceAdvice(s) {
       inspectionButton('Selbst bauen','area'))
 }
 function pressAdvice(s,urgent=false) {
-  return s.presses.map((p,i)=>{
+  return activeMachines(s).map((p,i)=>{
     if(urgent&&(p.removed||p.health>=25)) return ''
     if(p.removed) return group(link(p.name+' · Neue Presse','press'+i))
     const label=p.service?'Wartung läuft':'Wartung · '+mark(SERVICE_COST)
-    return '<div class="press-check" data-map="press'+i+'"><div><strong>'+p.name+'</strong><br>'+Math.floor(p.health)+' % · '+p.state+'</div>'+
-      inspectionButton(label,'service'+i,!!serviceIssue(s,p))+'</div>'
+    const id=isFinisher(p.type)?'obj:'+s.objects.indexOf(p):'press'+i
+    const action=isFinisher(p.type)?'asset'+p.assetId:'service'+i
+    return '<div class="press-check" data-map="'+id+'"><div><strong>'+(p.name||buildables[p.type][0])+'</strong><br>'+
+      Math.floor(p.health)+' % · '+(p.state||'Bereit')+'</div>'+inspectionButton(label,action,!!serviceIssue(s,p))+'</div>'
   }).join('')
 }
 function climateReport(s,hot) {
@@ -61,7 +63,7 @@ function exhaustAdvice(s) {
 function inspectionRemedy(s,authority) {
   switch(authority) {
     case 'Gewerbeaufsicht': return fenceAdvice(s)
-    case 'Qualitätsaudit': return paragraph('Pressen unter 25 % warten.')+pressAdvice(s,true)
+    case 'Qualitätsaudit': return paragraph('Maschinen unter 25 % warten.')+pressAdvice(s,true)
     case 'Umweltamt': return exhaustAdvice(s)
     case 'Finanzamt': {
       const penalty=s.taxes.reduce((sum,tax)=>sum+2*tax.hidden,0)
@@ -82,12 +84,17 @@ function reportDetails(s,entry) {
   const {authority,month,due,note,cost}=entry
   const outstanding=entry.outcome==='open'
   const status=outstanding&&!problems(s)[authority]?'repaired':outstanding&&entry.answered?'promised':entry.outcome
-  const route=note&&observationRules[authority][note][0]
+  const route=note&&inspectionRoute(s,authority,note)
   return '<section class="finding"><strong>'+dateAt(month)+' · '+agencyStaff[authority]+'</strong>'+
     (note?paragraph(caseCopy[note]):'')+'<b>'+caseCopy[status]+'</b>'+
     (due?paragraph('Frist bis '+dateAt(due)):'')+
     (cost!=null?row(authority==='Finanzamt'?'Nachzahlung und Strafe':'Bußgeld',mark(cost)):'')+
     (route?group(link(titles[route],route)):'')+'</section>'
+}
+
+function inspectionRoute(s,office,id) {
+  const panel=observationRules[office][id][0]
+  return s.finishRun&&panel.startsWith('press')?'constraints':panel
 }
 
 function inspectionNotes(s,offices) {
@@ -96,7 +103,7 @@ function inspectionNotes(s,offices) {
     const ids=observations(s,office)
     if(!ids.length) return ''
     const author=municipal?mayorName(s):agencyStaff[office]
-    const routes=new Set(ids.map(id=>observationRules[office][id][0]))
+    const routes=new Set(ids.map(id=>inspectionRoute(s,office,id)))
     routes.delete(municipal?'mayor':'audit')
     return '<section class="finding"><strong>'+author+'</strong>'+ids.map(id=>paragraph(caseCopy[id])).join('')+
       (routes.size?group(...Array.from(routes,k=>link(titles[k],k))):'')+'</section>'
@@ -154,14 +161,14 @@ function nextPassage(s) {
   return [6,4,...doors].find(y=>!s.doors.has(y)&&!s.gaps?.includes(y))
 }
 function hotMachines(s) {
-  return [...s.presses,...s.lines].filter(p=>!p.removed&&p.speed>1)
+  return [...activeMachines(s),...s.lines].filter(p=>!p.removed&&p.speed>1)
 }
 
 // The same view both marks the floor and offers remedies for the selected layer.
 function viewAdvice(s,mode) {
   switch(mode) {
     case 'Gefahren': return fenceAdvice(s)
-    case 'Wartung': return paragraph('Rot umrandete Pressen liegen unter 40 %. Unter 25 % droht eine Beanstandung.')+pressAdvice(s)
+    case 'Wartung': return paragraph('Unter 40 % ist Wartung ratsam. Unter 25 % droht eine Beanstandung.')+pressAdvice(s)
     case 'Verkehr': return paragraph('Türkis zeigt den Weg des Wagens. Wo Menschen warten, wird der Boden orange oder rot.')+
       row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
       group(nextPassage(s)===undefined?'':inspectionButton('Durchgang bauen · '+mark(DOOR_COST),'door',s.money<DOOR_COST),
@@ -186,7 +193,7 @@ function suggestedView(s) {
   if(uncovered(s).length||faults.Umweltamt) return 'Abluft'
   if(s.heat>30||airPeak(s,1).peak>=sweatLevel) return 'Hitze'
   if(faults.Gewerbeaufsicht) return 'Gefahren'
-  return s.presses.some(p=>!p.removed&&p.health<40)?'Wartung':'Verkehr'
+  return activeMachines(s).some(p=>!p.removed&&p.health<40)?'Wartung':'Verkehr'
 }
 function viewsPanel(s) {
   const modes=mapModes.map(mode=>'<button data-action="overlay:'+mode+'" aria-pressed="'+layerEnabled(mode,overlay)+'">'+layerName(mode)+'</button>')
@@ -211,7 +218,7 @@ function focusInspection(s,mode,keepPanel=false) {
   const source=(mode==='Abluft'||mode==='exhaust')&&liveExhaust(s).leaks[0]
   const station=utilityModes.includes(mode)&&s.objects.find(o=>sourceLayer(o.type)===mode)
   const at=mode==='drain'?riverOutlet:station&&!source?equipmentPoint(station):
-    mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[s.presses[0].x+1,s.presses[0].y+1,.9]:
+    mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?equipmentPoint(activeMachines(s).find(p=>!p.removed&&p.health<40)||activeFinisher(s)||s.presses[0]):
     peak||(source?[source.x+1,source.y+1,.8]:[6,5,.9])
   const [u,v]=iso(...at)
   const zoom=mode==='Gefahren'?1.48:1.14
@@ -220,6 +227,12 @@ function focusInspection(s,mode,keepPanel=false) {
 }
 
 // Choosing a remedy acknowledges the deadline but never removes the actual finding.
+function inspectionMachine(s,arg) {
+  if(arg==='service0'||arg==='service1') return !s.finishRun&&s.presses[+arg.at(-1)]
+  const machine=activeFinisher(s)
+  if(machine&&arg==='asset'+machine.assetId) return machine
+}
+
 function inspectionAction(s,command,arg,win) {
   if(command==='overlay'&&mapModes.includes(arg)) {
     if(win.dataset.kind!=='overlays') {
@@ -234,7 +247,8 @@ function inspectionAction(s,command,arg,win) {
   // Check a live quote before it can count as a binding response to the inspector.
   const plan=arg==='fence'&&safetyFence(s)
   if(arg==='fence'&&(!plan||s.money<plan.cost||protection(s)>=3)) return true
-  if((arg==='service0'||arg==='service1')&&serviceIssue(s,s.presses[+arg.slice(-1)])) return true
+  const machine=inspectionMachine(s,arg)
+  if(machine&&serviceIssue(s,machine)) return true
 
   // A required answer stays on the desk while the player checks the supporting measurements.
   if(win.dataset.kind==='audit'&&pendingInspection(s)) {
@@ -245,7 +259,7 @@ function inspectionAction(s,command,arg,win) {
       return true
     }
     if(arg==='ductQuote'&&(s.remodel||!ductQuote(s,win)?.items.length)) return true
-    if(!['accept','fence','area','service0','service1','fan','treatment','well','ductQuote'].includes(arg)) return true
+    if(!machine&&!['accept','fence','area','fan','treatment','well','ductQuote'].includes(arg)) return true
     if(acceptInspection(s)) closeDecision()
   }
   if(arg==='ductQuote') {
@@ -278,8 +292,8 @@ function inspectionAction(s,command,arg,win) {
     if(y!==undefined) proposeWork({kind:'door',y},[5.5,y+.5,.4])
   } else if(arg==='slow') {
     for(const p of hotMachines(s)) p.speed=1
-  } else if(arg==='service0'||arg==='service1') {
-    service(s,s.presses[+arg.slice(-1)])
+  } else if(machine) {
+    service(s,machine)
     focusInspection(s,'Wartung',win.isConnected)
   }
   return true

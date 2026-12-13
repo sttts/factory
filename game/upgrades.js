@@ -34,7 +34,7 @@ function nextRecipe(s,type) {
   return unknown.find(tech=>!techIssue(s,tech))??unknown[0]
 }
 function machineOptions(s,o) {
-  if(s.presses.includes(o)) return processOptions.mainPress
+  if(s.presses.includes(o)||isFinisher(o.type)) return o.lineId?processOptions.press:processOptions.mainPress
   if(o.type==='bench'&&o.fixture!==undefined) return processOptions.table
   if(departments[o.type]) {
     const options=[15,jitTech]

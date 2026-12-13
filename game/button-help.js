@@ -79,7 +79,7 @@ function buttonHelp(btn) {
   if(speed) return actionHelp('speed',speed)
   if(command==='inspection') {
     if(['fan','duct','stack','treatment'].includes(arg)) return constructionHelp(arg)
-    if(arg==='service0'||arg==='service1') return actionHelp('service')
+    if(arg==='service0'||arg==='service1'||arg.startsWith('asset')) return actionHelp('service')
   }
   if(action) return actionHelp(command,arg,btn)
   if(btn.closest('.alarm')) return actionHelp('repair')
@@ -116,11 +116,12 @@ function unavailableReason(btn) {
   const [command,arg]=(action||'').split(':')
   if(command==='wage') return +arg===state.wage?'Aktiv':wageFloor(activePact(state))
   if(command==='inspection') {
-    if(arg==='service0'||arg==='service1') return serviceIssue(state,state.presses[+arg.slice(-1)])
+    const machine=inspectionMachine(state,arg)
+    if(machine) return serviceIssue(state,machine)
     return 'Zu wenig Geld'
   }
   if(command==='stationTrain') return 'Zu wenig Geld'
-  if(command==='service') return serviceIssue(state,state.presses[+btn.closest('.window').dataset.kind.slice(-1)])
+  if(command==='service') return serviceIssue(state,inspectedMachine(state,btn.closest('.window')))
   const type=command==='construct'?arg:btn.dataset.plan
   return buildables[type]?.[1]>state.money?'Zu wenig Geld':'Nicht verfügbar'
 }

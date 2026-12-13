@@ -91,8 +91,12 @@ function hildeOptions(s) {
     if(w.training) add('staff.training',21,w.serial,w.name,w.job,'worker:'+index)
   }
   for(const candidate of s.applicants) add('staff.applicant',23,candidate.serial,candidate.name,'','showApplicant:'+candidate.serial)
-  const press=s.presses.findIndex(p=>!p.removed&&!p.service&&p.health<25)
-  if(press>=0) add('staff.press',73,press,s.presses[press].name,Math.floor(s.presses[press].health)+' %','panel:press'+press)
+  const machine=activeMachines(s).find(p=>!p.removed&&!p.service&&p.health<25)
+  if(machine) {
+    const index=s.presses.indexOf(machine)
+    const action=index>=0?'panel:press'+index:'locateTool:'+machine.type+'-'+cell(machine.x,machine.y)
+    add('staff.press',73,machine.assetId,machine.name||buildables[machine.type][0],Math.floor(machine.health)+' %',action)
+  }
   const visitor=s.briefings?.current
   if(visitor?.phase==='knock') {
     const w=s.workers.find(worker=>worker.serial===visitor.serial)

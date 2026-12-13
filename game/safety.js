@@ -11,7 +11,7 @@ const rescueGear=['kit','extinguisher','aed']
 const aedYear=2001
 const injuries={
   Staplerunfall:{days:11,sick:2,story:'Der Stapler hatte Vorfahrt. Der Fußweg wusste nichts davon.'},
-  Verbrennung:{days:10,sick:1,story:'Die Presse läuft heiß. Die Direktion nimmt das Lob für den hohen Ausstoß zurück.'},
+  Verbrennung:{days:10,sick:1,story:'Die Maschine läuft heiß. Die Direktion nimmt das Lob für den hohen Ausstoß zurück.'},
   Kreislaufzusammenbruch:{days:9,sick:0,ambulance:true,story:'Die Halle war wärmer als die Kantinensuppe. Die Küche verlangt eine Gegendarstellung.'},
   Herzstillstand:{days:12,sick:2,story:'Die Belegschaft macht den Weg für den Rettungsdienst frei.'},
   Hexenschuss:{days:5,sick:0,story:'Auf der Kiste stand „Hier anheben“. Wie viele Leute dazu nötig sind, stand da nicht.'},
@@ -54,12 +54,12 @@ function gearInReach(s,type,x,y) {
   return s.objects.some(o=>o.type===type&&!(o.buildUntil>s.time)&&coverageField(m,o.x,o.y)(target))
 }
 function startFire(s) {
-  const p=s.presses[0]
+  const p=activeMachines(s)[0]
   const expert=brigadeAvailable(s),brigade=!!s.brigade&&expert
   const extinguisher=gearInReach(s,'extinguisher',...stationPoints(s)[0])
   const steps=Number(expert)+Number(extinguisher)+Number(brigade)
   s.incident={kind:'Feuer',start:s.time,until:s.time+24-steps*6,cost:55-steps*15,brigade,expert,extinguisher}
-  if(!p.removed) p.health=Math.max(0,p.health-17+steps*5)
+  if(p&&!p.removed) p.health=Math.max(0,p.health-17+steps*5)
   if(brigade) announce(s,'Werkfeuerwehr im Einsatz','info','safety')
 }
 
@@ -93,7 +93,7 @@ function workplaceAccident(s,kind,victim) {
 function safetyRisk(s,staff) {
   if(!staff.length||s.strike) return 0
   const trained=staff.filter(w=>w.induction).length/staff.length
-  const wear=s.presses.some(p=>!p.removed&&p.health<25)
+  const wear=activeMachines(s).some(p=>!p.removed&&p.health<25)
   const workload=Math.min(1.6,Math.sqrt(staff.length/9))
   const danger=(s.heat||0)/100+s.fumes/150+Math.max(0,s.hours-8)*.16+(wear?.35:0)
   return (workload+danger)*(1-.55*trained)*(brigadeAvailable(s)?.9:1)
