@@ -99,7 +99,7 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
   if(!building&&hoveredHit()?.id===hit.id) {
     return addMarker('inspect',x,y,height,196,10,hit,()=>detailedGauges(o,condition,smog,heat),shift,80)
   }
-  const inspect=focusIDs.has(hit.id)||overlay==='Wartung'||activeGroup==='machines'
+  const inspect=focusIDs.has(hit.id)||overlay==='Wartung'
   const airView=overlay==='Hitze'||overlay==='Abluft'
   const hot=airView?overlay==='Hitze':heat/sweatLevel>=smog/coughLevel
   const level=hot?heat/sweatLevel:smog/coughLevel
@@ -164,7 +164,7 @@ function rackSprite(s,o,objectId) {
     rackUprights(1,1.53,true,band)
     rackShelf(1,1.46,steel)
   })
-  if(focusIDs.has(objectId)||activeGroup==='cargo'||document.getElementById('win-production')) at(x+.52,y+.52,1.58,()=>{
+  if(focusIDs.has(objectId)||document.getElementById('win-production')) at(x+.52,y+.52,1.58,()=>{
     rect(-24,-9,48,18,queue?'#124052':'#a83225','#fff1bb',1.5,4)
     ctx.textAlign='center'
     ctx.font='bold 12px Trebuchet MS,sans-serif'

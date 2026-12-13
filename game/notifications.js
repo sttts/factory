@@ -233,7 +233,7 @@ function updateNotices(s) {
   }
   const cards=[]
   if(floorPlan||building) {
-    if(!floorPlan||placementError) cards.push({key:'build',text:floorPlan?placementError:buildHint(),level:placementError?'warning':'info'})
+    if(placementError) cards.push({key:'build',text:placementError,level:'warning'})
   }
   if(!floorPlan&&!s.lost) {
     // An early audit reminder can time out. The same case returns in red as its deadline approaches.

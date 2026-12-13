@@ -15,13 +15,13 @@ function sizeLabel(type,rot=0) {
 }
 
 // The left palette and the safety window share prices, dimensions, art and action labels.
-function buildOption(s,type,sidebar=false) {
+function buildOption(s,type) {
   const [name,price]=buildables[type]
   const tech=buildTech(type)
   const staged=projectPairs[type]||type==='duct'
   const locked=tech!==undefined&&!hasTech(s,tech)
   const pick=locked?'unlock:'+tech:type
-  const attr=sidebar?'data-choice="'+pick+'" data-map="'+type+'"':'data-action="'+(locked?pick:'construct:'+type)+'"'
+  const attr='data-action="'+(locked?pick:'construct:'+type)+'"'
   return '<button class="build-option'+(locked?' locked':'')+'" '+attr+' data-plan="'+type+'" '+(!locked&&!staged&&s.money<price?'disabled':'')+'>'+
     '<canvas aria-hidden="true"></canvas><span><strong>'+name+'</strong><small>'+sizeLabel(type)+' · '+(locked?'Forschung':mark(price))+'</small></span>'+
     '<em>'+(locked?'Labor':staged?'Planen':'Platzieren')+'</em></button>'
@@ -60,12 +60,14 @@ function buildInstructions() {
   const bar=$('#buildInstructions')
   $('#project').hidden=!building||!project||!!floorPlan?.confirmExit
   if(!$('#project').hidden) projectInstructions()
-  bar.hidden=!!floorPlan||!building||building==='plot'||!!project
+  bar.hidden=!building||building==='plot'||building==='relocate'||!!project||!!floorPlan?.confirmExit
   if(bar.hidden) return
   const [name,price]=buildables[building]
   const instruction=placementError||(building==='door'?'Freien Durchgang anklicken':strokes.includes(building)?'Zum Bauen über die Karte ziehen':'Grünes Feld wählen')
   bar.classList.toggle('issue',!!placementError)
-  setLabel(bar,[tr(name),sizeLabel(building,state.rot),tr(mark(price)),tr(instruction)].join(' · '))
+  const details=[tr(name),sizeLabel(building,worksite().rot),tr(mark(price)),tr(instruction)]
+  if(canRotate()&&!pointer.touch) details.push(tr('Drehen mit Rechtsklick, R oder Leertaste'))
+  setLabel(bar,details.join(' · '))
 }
 
 // A palette entry points to every installed copy. A map hover picks just one.
@@ -84,7 +86,7 @@ function previewParts(s,view) {
   // Show the exact remedy the inspection would order, without placing it.
   if(type==='door') {
     if(!view.hoverRow) return [...s.doors].map(y=>({x:5,y,w:1,d:1}))
-    const rows=activeGroup?doors:[nextPassage(s)]
+    const rows=floorPlan?doors:[nextPassage(s)]
     for(const y of rows) if(y!==undefined&&!s.doors.has(y)&&!s.gaps?.includes(y)) parts.push({x:5,y,w:1,d:1})
   }
   if(type==='buffer'&&!parts.length&&s.money>=buildables.buffer[1]) {
@@ -92,7 +94,7 @@ function previewParts(s,view) {
     for(const [x,y] of sites) parts.push({x,y,w:1,d:1})
   }
   if(type==='fence'&&protection(s)<3) parts.push(...(safetyFence(s)?.cells||[]))
-  if(type==='fan'&&!activeGroup) parts.push(...uncovered(s))
+  if(type==='fan'&&!floorPlan) parts.push(...uncovered(s))
   return parts
 }
 
@@ -117,7 +119,7 @@ function drawToolPreview(s,view) {
   }
 
   // Empty categories preview legal anchors. Buffer sites already use the bottleneck map.
-  if(!activeGroup||type==='buffer'||type==='door'||view.lit?.classList.contains('locked')) return
+  if(!floorPlan||type==='buffer'||type==='door'||view.lit?.classList.contains('locked')) return
   view.sites=drawOpenTiles(s,type==='duct'?'fan':type)
 }
 

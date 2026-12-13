@@ -6,7 +6,7 @@ const patentLabels={idea:'Patentvorschlag',pending:'In Prüfung',active:'Patent 
 const stageTitles={press:'Pressen',travel:'Transportwagen',pack:'Packtisch',lift:'Stapler',parts:'Vorfertigung'}
 
 function patentPopup(s) {
-  if(!s.patents?.popup||s.lost||document.hidden||building||activeGroup||toolView||drag||$('#win-welcome')||$('#win-paper')||$('#win-visit')) return
+  if(!s.patents?.popup||s.lost||document.hidden||building||toolView||drag||$('#win-welcome')||$('#win-paper')||$('#win-visit')) return
   patentSelection.set(s,s.patents.popup)
   delete s.patents.popup
   openPanel('patents')

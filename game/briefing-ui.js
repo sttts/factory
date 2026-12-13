@@ -2,7 +2,7 @@
 
 function briefingBusy(s) {
   const followingOrder=!hintBook.off&&!s.deliveries&&s.month<2&&s.money>=0&&!s.briefings?.current
-  return followingOrder||toolView||building||activeGroup||floorPlan||drag||registry.open||games.open||
+  return followingOrder||toolView||building||floorPlan||drag||registry.open||games.open||
     pendingInspection(s)||s.patents?.popup||s.remodel||$('#win-paper.delivered')
 }
 function pendingBriefing(s) {
@@ -227,11 +227,7 @@ function followBriefing(s,v,win,action) {
   if(!t||t.patent||v.ordered||v.phase!=='advice') return
   const fix=officeRemedy(s,t)
   if(action!==fix.id&&!(action==='bank'&&t.kind==='credit'&&t.blocked)) return
-  if(action==='door') {
-    const y=nextPassage(s)
-    v.ordered=buildDoor(s,y)
-    if(v.ordered) v.site='door:'+y
-  } else if(action==='service') {
+  if(action==='service') {
     service(s,fix.press)
     v.ordered=true
     v.site='press:'+s.presses.indexOf(fix.press)
@@ -244,7 +240,11 @@ function followBriefing(s,v,win,action) {
       decisionDesk.close()
       panels.layoutKey=null
     }
-    if(action==='bank') openPanel('bank')
+    if(action==='door') {
+      const y=nextPassage(s)
+      proposeWork({kind:'door',y},[5.5,y+.5,.4])
+      if(floorPlan) floorPlan.briefingDoor={visitor:v,y}
+    } else if(action==='bank') openPanel('bank')
     else if(fix.plan) {
       startPlanner(fix.target)
       const point=site?.point||[s.cart.x+.5,s.cart.y+.5]

@@ -44,7 +44,7 @@ function offerLottery(s) {
   if(popup&&(!winterSale(s)||s.lottery?.lot)) popup.remove()
   if((s.month+10)%12!==9||s.lottery?.invited===s.month||s.lottery?.lot||
      s.lost||!hasControl||!speed||decisionDesk.open||document.hidden||games.open||registry.open||
-     building||activeGroup||drag||toolView||s.visit||s.patents?.popup||keys.size) return
+     building||drag||toolView||s.visit||s.patents?.popup||keys.size) return
   const kiosk=document.getElementById('win-kiosk')
   if(!kiosk&&panels.childElementCount) return
   lottery(s).invited=s.month

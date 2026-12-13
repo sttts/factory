@@ -29,7 +29,7 @@ function worksHand(s,p,slot,x,y,t,facing,action,stride,work,cargo) {
 }
 
 function registerHand(p,slot,x,y) {
-  if(building||activeGroup||toolView&&toolView.key!=='region') return
+  if(building||toolView&&toolView.key!=='region') return
   if(inDistrictView(x,y,98)) visitingHands.push({p,slot,x,y})
 }
 

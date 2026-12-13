@@ -218,6 +218,8 @@ def check(engine):
             tap('[data-edit=undo]')
             assert js('!floorPlan.history.length && worksite().fittings[1].y===5'), js('[undoEvents,held,floorPlan.history.length]')
 
+        if js("!floorPlan.catalogue"):
+            tap('[data-edit=palette]')
         tap('[data-edit=matrix]')
         tap('.matrix [data-plan=tree]')
         assert js("building==='tree' && !floorPlan.catalogue")
@@ -252,14 +254,16 @@ def check(engine):
             return tree.left>=0 && tree.right<=innerWidth
         }""")
         tap('#win-lab [data-action=close]')
-        tap('[data-tool=machines]')
-        tap('[data-choice=bench]')
+        tap('#planToggle')
+        tap('[data-category=machines]')
+        tap('[data-plan=bench]')
         tap('#turnPiece')
-        assert js("building==='bench' && state.rot===1")
+        assert js("building==='bench' && worksite().rot===1 && state.rot===0")
         tap('#cancelBuild')
         assert js('!building && !state.objects.length')
-        tap('[data-tool=ways]')
-        tap('[data-choice=fence]')
+        tap('[data-edit=palette]')
+        tap('[data-category=safe]')
+        tap('[data-plan=fence]')
 
         if engine.name == 'chromium':
             touch('touchStart', [(130, 430)])
@@ -278,10 +282,14 @@ def check(engine):
             touch('touchStart', positions[:1])
             touch('touchMove', positions[1:])
             touch('touchEnd', [])
+            assert js("count(worksite(),'fence')===3 && !count(state,'fence') && state.money===200")
+            tap('[data-edit=order]')
             assert js("count(state,'fence')===3 && state.money===191"), js('[state.money,state.objects]')
             page.wait_for_function("document.querySelector('#flowAmount').textContent==='−9 M'")
             assert js("$('#cashflow').dataset.sign==='minus' && $('#flowTrend').textContent==='↘'")
-        tap('#cancelBuild')
+        else:
+            tap('#cancelBuild')
+            tap('[data-edit=discard]')
 
         # A shrinking deficit is still red. A shrinking surplus is still green.
         js("""state=startShift()
