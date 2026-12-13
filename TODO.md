@@ -1,0 +1,164 @@
+# Factory – Characters, industrial satire and a working front office
+
+The player should recognise who is speaking, remember what happened and understand the business behind the joke. Start with **Hilde Band and the staircase**. A worker should be able to walk up from the shop floor, wait at Hilde's desk, enter the director's office when invited and come back down. A player should be able to follow that whole exchange on the map.
+
+This is an implementation checklist. Keep the existing local work, including untracked files, when preparing isolated worktrees. Check items off on the integrated branch after the relevant gameplay checks. The references below describe the starting point in the working tree and may have moved by the time a package starts.
+
+## 1. Scope and editorial rules
+
+These are totals for the finished game across all eras. Count existing material after review. One original scene translated into seven languages counts once. The initial counts are leads for an inventory, not acceptance results.
+
+| Material | Local starting point | Target |
+| --- | --- | ---: |
+| Applications | 55 stories, each with two answers | 100 stories and 200 answers |
+| Shop-floor conversations | 83 scene entries, including follow-ups and short pieces | 300 complete conversations |
+| Hilde's remarks | About 23 entries, including shared lines | 150 distinct remarks |
+| Customer requests and complaints | 17 product notes | 100 cases |
+| Newspaper | Articles, classifieds and readers' letters exist | 200 pieces |
+| Authorities and inspectors | Inspector voices and audit remarks exist | 80 cases |
+| Rival firms | Personal greetings, remembered refusals and return visits exist | 100 exchanges |
+| Recurring stories | Some links between events and later reactions exist | 50 branching stories |
+| Visual humour | Sleep bubbles, steaming food and an animated phone exist | 50 distinct visual sequences |
+
+- [ ] **E01** Inventory playable content by stable ID, category, speaker, trigger, era, translation coverage and route into the game. Identify unreachable entries, near duplicates and filler before calculating the remaining work.
+- [ ] **E02** Count complete pieces. Reordered dialogue, mood substitutions, changed numbers, different product names, extra frames and a second language do not increase the total. Count a recurring story separately only when it has its own persistent progression.
+- [ ] **E03** Give every joke a specific cause in the factory, the industry, the character's history or the current era. Aim for dry absurdity, workplace politics and recognisable human behaviour. Cut random punchlines such as the sausage claiming mileage from the slaughterhouse.
+- [ ] **E04** Give each scene a straight reading. Someone who misses the reference should still understand what happened, why it matters and what they can do. Keep prices, deadlines, instructions, hazards and button labels unambiguous.
+- [ ] **E05** Let ordinary work, kindness, success and silence have space. Vary length and intensity. A raised eyebrow can carry a scene. Avoid interrupting play with a series of compulsory joke windows.
+
+## 2. Hilde's own room and a staircase people can use
+
+Start in `game/sprites/press.js`, `game/sprites/visit.js`, `game/briefing.js`, `game/briefing-ui.js`, `game/navigation.js`, `game/remodel.js` and `game/blueprint.js`. Hilde currently shares the director's office. The existing stair path, staff visits and director's walk to the car are useful starting points. **Deliver the room, stairs, paths and interaction together.**
+
+- [ ] **R01** Give Hilde a visibly separate, glazed front office on the upper floor. Make the sequence legible from a normal playing distance. The stairs lead to a landing, an entrance to reception, Hilde's desk, a waiting area and a separate inner door to the director.
+- [ ] **R02** Design the room around a real aisle. Include her own desk, phone, typewriter, in-tray, filing cabinets, coffee machine and visitor chairs. Keep the doorway, walkable floor and both sides of the desk visible through the cutaway.
+- [ ] **R03** Rebuild the staircase with a believable first step, continuous stringers, evenly spaced treads, a handrail on the open side, headroom and an upper landing flush with the front-office floor. End the rail at an actual opening. No step into glass, a wall or a gap.
+- [ ] **R04** Derive stair treads, feet, handrails, doorways, waiting positions, desk and exit from the same office-local coordinates. Use the 120° projection in `game/draw.js`. Replace absolute position checks for walking upstairs or repainting rails, including those in the director's visit drawing.
+- [ ] **R05** Connect shop-floor pathfinding at `officeExit` to the stair path and upstairs destinations. Walk both ways, planting feet on the steps. Turn on the landing, open the correct door before crossing, close it behind the visitor and keep feet on the same floor at the threshold.
+- [ ] **R06** Route a real employee briefing through reception. The employee approaches Hilde, waits for her acknowledgement, is shown in for the briefing and walks back to work. A visitor who only needs reception should stop there.
+- [ ] **R07** Route the director through both doors and down the same stairs when leaving for a meeting. Show the reverse trip after parking. Keep the existing drive, destination meeting and return-to-desk state in sync. Never show two directors.
+- [ ] **R08** Let Hilde stand, greet someone, answer the phone, cross to the files and return to her chair. Give visitors distinct waiting positions. Handle two people meeting at the door or on the stairs without clipping, deadlock or an endless queue.
+- [ ] **R09** Draw the near rail, far rail, glass, door leaves, stair opening, furniture and moving people in the right depth order at every step. Test a person on the shop floor behind and underneath the stairs at the same time as a visitor above.
+- [ ] **R10** Make Hilde and her room separately selectable from the director. Clicking or tapping either opens reception with her current message and relevant actions. Retain the management-menu route. In construction mode, select the building as one movable unit.
+- [ ] **R11** Show the complete footprint, entrance and required approach in construction previews. Allow temporary conflicts while planning. At confirmation, highlight a blocked entrance or missing route and explain how to restore access. Preserve usable floor below elevated sections.
+- [ ] **R12** Support moving the office as a unit, undoing the plan, commissioning work and resuming after construction. Resolve visits already underway safely. Preserve existing small factories and old saves without moving or deleting neighbouring machines to make room.
+- [ ] **R13** Update furniture and equipment over the decades, from rotary phone and typewriter to later office equipment. Show prosperity and lean times in wear, repairs and furnishings. Keep the same recognisable layout and a clear route in every era.
+- [ ] **R14** Record a browser walkthrough at normal and close zoom in the starter factory and after relocating the office. Follow an employee up and down, the director to the car and back, and a visitor waiting during a call. Verify pointer and touch hits, door transitions, shadows and rail occlusion.
+
+## 3. Hilde Band as a lead character
+
+The mechanic Erna Kroll on `game/title.webp` is the reference for expressive character art. See `art/TITELBILD.md`. Hilde gets her own identity alongside Erna and the player-director. Build on `officeSecretary`, `deskPortrait` and `receptionMessage` in `game/sprites/press.js` and `game/satire-ui.js`.
+
+- [ ] **H01** Establish Hilde's voice. She runs the diary, understands the accounts, knows the people and protects the business. She is discreet with visitors, candid with the director and capable of disagreeing without sounding like a tutorial.
+- [ ] **H02** Give her an original, large illustrated portrait with a recognisable profile, glasses, hairstyle, costume and posture. Match the title art's expressive eyes, warm colours, inkwork and material detail. Make her recognisable in the tiny office sprite too.
+- [ ] **H03** Draw distinct expressions for listening, one raised eyebrow, suppressed amusement, satisfaction, concern, icy disapproval and genuine delight. Select them from the conversation and history. Replace the single enlarged 1950 sprite in the dialogue.
+- [ ] **H04** Animate calls, a hand over the receiver, a look above the glasses, sorting an urgent file, pointing someone to a chair and silently holding the inner door. Synchronise gestures with the visitor, current line and end of the call.
+- [ ] **H05** Write 150 distinct remarks. A useful starting split is 25 each for cash and credit, staff and wages, orders and deliveries, rivals and takeovers, research and public affairs, and milestones and remembered decisions. Include praise and specific help.
+- [ ] **H06** Give Hilde a personal memory of requests, assurances, promises kept or broken and familiar callers. Let her tone change with the player's conduct. A successful recovery deserves a different callback from another month of the same trouble.
+- [ ] **H07** Let the player ask what matters today, hear a follow-up, review an earlier message and act on the right invoice, order, person or visit. Preserve the relevant context when returning. Offer a short factual answer when there is no news.
+- [ ] **H08** Test a repeat liquidity crisis with an earlier bank-call excuse. Suggested line — “Your bank is on the line. Shall I tell them you're at the bank again?” The first call needs its own introduction.
+- [ ] **H09** Test the first appearance of the automatic luxury car while wages are actually overdue. Suggested line — “I've had the car parked round the back. The early shift is still waiting for its pay.” Use a different reaction if everyone has been paid.
+- [ ] **H10** After a takeover, let Hilde offer a former rival the chair they once made the player wait in. Only recall the same person and the actual slight. Mention an exact wait or takeover count only if recorded. Give an old ally a warm welcome instead.
+
+## 4. Recognisable product, company and founder parodies
+
+Borrow the pleasure of recognising a slightly altered familiar name. Write original industrial references. Give the player a second reward for knowing the era, company or product. The examples below are editorial sketches for playtesting.
+
+- [ ] **P01** Map the existing catalogue by industry and decade. Pick recognisable goods, makers, model lines and founder stories for the early, middle and late game. Include the humble tin, furniture and household appliances alongside cars, electronics and prestige goods.
+- [ ] **P02** Write linked sets of fictional manufacturer, founder, product family, model, recognisable design cue and period advertising claim. Start with a few sets in each era and expand across the catalogue. Review for accidental real names and easy-to-confuse near duplicates.
+- [ ] **P03** Try a 1970s compact hatchback sold as the **Wolfswerk Wolf I**. Give the next generation a familiar family resemblance, a new sales pitch and a customer who still wants parts for the original. Tie the request to an actual component the player can supply.
+- [ ] **P04** Try **WILLI**, the flat-pack bookcase. Connect its catalogue promise of easy assembly to the furniture maker's packaging order, a complaint about a missing fitting and a classified ad for a single spare shelf. Make each continuation conditional on the earlier event.
+- [ ] **P05** Try **Ruhm & Reuß – Silver Spectre** for an executive car and **Birne II** for a home computer. Find equivalent cultural references for other markets. Use period-appropriate silhouettes, original badges and suggestive typography without reproducing real advertising artwork.
+- [ ] **P06** Give company and founder names a shared history. Build on Motoren Ruhiglauf and Hedwig Ratter, or Frieda Kroll keeping the expensive Kroll & Söhne sign after buying out her brothers. Let the story emerge from a greeting, a sign and a later remark.
+- [ ] **P07** Show the familiar product class next to the invented name in the market, contracts, production details and research links. Search by either name. Keep the existing product ID, recipe, margins, stock, substitutes and technology requirements consistent across views.
+- [ ] **P08** Use the same model and maker in orders, packaging, factory signs, rival profiles, newspaper ads, reviews, complaints and callbacks. Keep generic raw materials legible. Never let a display name invent an exclusive contract, recall, shortage or penalty.
+- [ ] **P09** Introduce model families when the relevant product and technology exist. Respect early research and later mass adoption. Keep old names in archived issues, completed orders and spare-parts requests after a successor appears.
+- [ ] **P10** Localise wordplay by meaning, sound and cultural recognition in all seven languages. Test the set together, including the founder, model and later punchline. Preserve player-entered personal and company names exactly. Keep suggestions optional and editable.
+- [ ] **P11** Play through a model launch, a sale to a named firm and a later callback in a different window. Verify the player can recognise the reference, find the correct generic product and fulfil the order even when the joke is unfamiliar.
+
+## 5. Applications, people and conversations
+
+Use `game/dialogues.js`, `game/talk.js`, `game/lang-talk.js`, `game/lang-satire.js`, `game/feedback.js` and `game/windows.js`. Extend existing interviews, conversations and letters.
+
+- [ ] **S01** Reach 100 distinct applications with two individually written interview answers each. Review the initial 55 and add at least 45. Give each applicant a concrete work experience, motive, strength or blind spot and a plausible reason for applying.
+- [ ] **S02** Align the photograph, letter, occupation, pay expectation, references and replies. The two questions should reveal different information useful for hiring. Keep the answers stable across reopening, saving and switching languages.
+- [ ] **S03** Carry a hired person's history into work. Let a former mechanic recognise a recurring fault, a former rival employee recognise a caller or a proud packer remember a customer's compliment. Retain the identity through transfer and promotion.
+- [ ] **S04** Reach 300 complete conversations. Plan roughly 50 each around production, pay and leadership, working conditions, breaks and friendships, customers and deliveries, and changing technology and local life. Include substantial exchanges with a turn in the middle and a credible ending.
+- [ ] **S05** Give the speakers different reasons for caring. Pair a new hire with a veteran, a driver with a packer, or an optimistic foreman with a sceptical machinist. Maintain who knows what and who said which line when the portraits swap sides.
+- [ ] **S06** Use morale, trust, fatigue and actual working conditions. A trusted employee may name the blocked route. A wary employee may hint at it or change the subject. Let a direct conversation clarify what the player overheard.
+- [ ] **S07** Include quiet positive scenes about a fixed machine, a fair raise, a smoother shift or a first promotion. End stale grievances when the underlying problem is resolved. Acknowledge the fix when the same people meet again.
+- [ ] **S08** Connect breaks, night shifts, smoking rules, overtime, safety, heat, poor air and idle time to observed conditions. Match the place and activity shown on the map. Do not have a worker complain about a nonexistent shift or machine.
+- [ ] **S09** Test a late truck causing a missed meal, the crew discussing it, a letter to the local paper and the next conversation after a change to breaks. Skip the complaint if the meal was served on time. Use this as the editorial test for absurdity with a real cause.
+
+## 6. Canteen, consultants, spies and customers
+
+- [ ] **B01** Expand Gustav Kelle's character and the three existing canteen offers. Show the real price, headcount and morale effect before choosing. Vary his reaction with the meal, the crew's experience and the previous choice.
+- [ ] **B02** Carry the meal into the scene with servings, steam, a queue or neatly returned plates. Let the crew and a later reader's letter react to that specific meal. Reopening the window must never pay or award morale twice.
+- [ ] **B03** Give Dr Folie several ways to present an actual bottleneck. Compare the paid report with the current constraint, show a practical next action and follow up on whether the change helped. Preserve the existing fee and avoid repeat billing for rereading.
+- [ ] **B04** Give the detective a recognisable reporting style. Distinguish reliable evidence, ambiguous observations, failed access and discovery. Keep unknown factory details private even in jokes, descriptions, icons and later newspaper reports.
+- [ ] **B05** Reach 100 customer cases across special requests and complaints. Cover finish, tolerances, packaging, missing parts, promised volume, late delivery and unusual end uses. Link each to an actual product, capability and customer.
+- [ ] **B06** Preserve the same request from quote to delivery. Separate a handwritten aside from a contractual requirement. Show any price, deadline, acceptance test and consequence before commitment. A joke must never silently change the deal.
+- [ ] **B07** Give fulfilled, declined, late and failed orders different follow-ups. Let a satisfied customer return for a larger run or a fussy buyer remember the last shipment. Check that the player can trace the remark to the correct order.
+
+## 7. Newspaper, inspections and public life
+
+- [ ] **N01** Reach 200 original items across reporting, trade and finance, inventions and period news, classifieds, advertisements and letters. Vary length and voice. Include local effects on small firms as well as headlines about the industrial empire.
+- [ ] **N02** Use the actual year, technology, rates, input prices, rivals and player decisions. Distinguish period background, predictions and confirmed events. Check historical references before publication and avoid future knowledge.
+- [ ] **N03** Let a columnist revisit a prediction, a reader reply to a story and an advert reappear as a used-equipment listing years later. Keep the earlier issue available. Preserve its date, author, company, figures and model when the live state changes.
+- [ ] **N04** Mix comedy with useful business information. Surface a relevant contract, market, research item or authority when actionable. Respect existing newspaper cooldowns. Ordinary jokes stay in the issue and do not trigger pop-ups.
+- [ ] **N05** Reach 80 distinct public-authority and inspection cases covering tax, workplace safety, environmental protection, quality and municipal dealings. Give inspectors different habits, concerns and ways to recognise a well-run factory.
+- [ ] **N06** Attach each case to evidence from the simulated plant and rules in force that year. Show the finding, responsible official, required change, cost or deadline when applicable, and a direct route to the relevant place or action.
+- [ ] **N07** Let inspectors remember previous warnings and a promised repair. Show increasing impatience only during genuine unresolved encounters. Close the case and acknowledge correction when the evidence changes.
+- [ ] **N08** Give the mayor, inspectors and local press separate knowledge and opinions. A public donation, a discovered bribe and a private conversation have different witnesses. Test that private information spreads only after an event makes it known.
+
+## 8. Neighbours, founders and negotiations
+
+Use the existing seeded district in `game/district-roll.js`, the registry and the visit, rival and insider views. Resolve the actual firm via `siteFor` or `siteAt` and the director via `directorProfile`. A map slot alone is not a character identity.
+
+- [ ] **D01** Verify new games generate different coherent neighbourhoods. Retain required supply and waterfront constraints, varied starting firms and later arrivals. Reloading, switching tabs or opening an old save must preserve its own district.
+- [ ] **D02** Give each rolled firm an appropriate name, founder, trade, products, appearance, negotiation style and greeting. Keep all references in agreement across the map, market, stock exchange, doorstep, meetings and newspaper.
+- [ ] **D03** Reach 100 distinct rival exchanges. Suggested groups are purchasing, sales, requests for an audience, investment and takeover talks, and reversals of fortune. Include allies, competitors and people who change their minds for good reasons.
+- [ ] **D04** Differentiate the four existing director styles through behaviour. A price hawk, a handshake loyalist, an expansionist and a family successor should respond differently to the same offer or broken promise. Keep material terms visible.
+- [ ] **D05** Let a receptionist remember a refusal, a purchasing manager remember a rescue delivery and a founder remember an insulting bid. Change the reception as wealth, standing, shareholding and control change. Respect the 51% control boundary.
+- [ ] **D06** Carry personal history across a change of ownership without assigning the former director's private memories to a successor. Protect confidential information until access is earned. Test a new firm arriving in an old location.
+
+## 9. Recurring stories, memory and variety
+
+- [ ] **M01** Write 50 distinct multi-stage stories. Each needs an initiating event, a recognisable participant, a later decision or change in circumstances and at least two meaningful outcomes. A repeated one-liner is insufficient.
+- [ ] **M02** Spread the stories over personal careers, customer relationships, rivals, authorities and the neighbourhood. Mix short payoffs with encounters years apart. Make the first scene worthwhile even if the player never sees the ending.
+- [ ] **M03** Connect scenes across existing surfaces. For example, an applicant's unusual former job helps solve a complaint, a rejected meeting leads to a later rescue offer, or Hilde remembers who predicted a new product would never sell.
+- [ ] **M04** Define stable speaker, company, product, order, incident and story identifiers. Separate personal memories, company records and public facts. Store dated facts, choices, stage and resolution, with enough context to reconstruct callbacks after renaming.
+- [ ] **M05** Select by relevance first, then vary eligible material without replacement. Track recent subjects, openings, punchlines and speaker pairs across windows. Avoid the same incident being repeated verbatim in a chat, a notification and the paper.
+- [ ] **M06** Keep one stable choice per actual encounter. Pause, redraw, zoom, hover, reopen, change language or hand the game to another tab without rerolling a line or advancing a story twice. Use a neutral response or silence when the eligible pool is exhausted.
+- [ ] **M07** Revalidate pending scenes when facts change. A resolved shortage, departed employee, closed company, lost bid or cancelled visit should end the scene, change its outcome or move it into clearly dated history.
+- [ ] **M08** Persist bounded per-game memory and repetition history using the existing save versioning. Retain lasting milestones, prune obsolete short-term facts and initialise old saves without fabricated past events. Keep the story selector independent of economic randomness.
+
+## 10. Visual comedy and animation
+
+- [ ] **V01** Reach 50 visually distinct, short, readable sequences. Suggested sets are reception, shop floor, canteen and breaks, deliveries and customers, and inspectors and rivals. Review existing effects against the same standard.
+- [ ] **V02** Give each sequence a situation, a visible change, a reaction and a return to normal activity. Examples include Hilde silently sliding the correct file under an inspector's searching hand, or a worker folding away a camp bed as a long-awaited delivery arrives.
+- [ ] **V03** Connect props to the correct period and state. A dusty prize is earned, a file pile reflects work and a sleeping worker actually has idle time. Avoid decorative scenes that falsely suggest faults, injuries or missing goods.
+- [ ] **V04** Make rare appearances feel occasional. Use cooldowns, activity priorities and visibility checks. End or defer a gag when work resumes, a safety event occurs, a visit starts or construction changes the space.
+- [ ] **V05** Draw expressive silhouettes, gestures, clothing, faces and materials in the illustrated retro style. Maintain contact points, shadows and occlusion at desks, machines, doors, railings and vehicles. Keep construction overlays and hit targets usable.
+- [ ] **V06** Check animation speed at all simulation speeds, after pausing and after focus changes. Avoid updating invisible decorative actors every frame. Verify busy scenes on a phone-sized viewport and a slower device.
+
+## 11. Translation, delivery and acceptance
+
+- [ ] **Q01** Cover German, English, French, Italian, Spanish, Japanese and Chinese for all dialogue, questions, answers, names, model references, captions, tooltips, consequences and callbacks. Keep IDs independent of display text.
+- [ ] **Q02** Review each language for voice, cultural recognition, forms of address, grammar, names, units and period vocabulary. Translate the setup and payoff together. Ensure speakers stay recognisable without their portraits.
+- [ ] **Q03** Add automated checks for missing keys, mismatched placeholders, incomplete name sets, duplicate content, dangling story references and unreachable entries. Produce a count of complete, playable, fully localised pieces by category.
+- [ ] **Q04** Use deterministic scenarios to exercise every trigger and its negative case. Run long-play sampling across eras, industries and seeds. Report repeat distances, stale callbacks, dead branches and the frequency of interruptions.
+- [ ] **Q05** Extend the existing checks in `tests/satire.test.cjs`, `tests/satire.py`, `tests/district-roll.test.cjs` and `tests/district-roll.py` where applicable. Exercise briefing, visit, construction, movement, UI and save regressions. Run the existing suite without disabling checks.
+- [ ] **Q06** Load a pre-feature save, found two new games, save during a story, reload, change language, transfer focus between tabs and return years later. Verify that people, firms, story stages and printed facts survive without leaking across games.
+- [ ] **Q07** Inspect long dialogue, portraits and actions on desktop, tablet and phone in all seven languages. Include long German names and Japanese and Chinese wrapping. Verify scrolling, touch targets, helpful hover text and no overlap with guidance or notifications.
+- [ ] **Q08** Play an integrated sequence from a small factory to a takeover. Hire a memorable applicant, follow them upstairs to Hilde, ship a named product, read a related letter, resolve a complaint, meet the rival again and see the appropriate callback after reloading.
+- [ ] **Q09** Review the actual presentation in that playthrough. Can a player recognise Hilde from her face and voice, see how to get upstairs, understand the commercial consequence, and laugh without losing the next action? Rewrite or redraw any confusing scene.
+- [ ] **Q10** Record the verified totals, test commands, browser results and representative screenshots with each delivery. Keep unresolved failures and missing material visible here until the integrated result passes.
+
+## Suggested worktree split for the main thread
+
+1. Agree on the shared story IDs, event facts, translation keys and save fields first. Give one integrator ownership of shared registration, save migrations and this checklist.
+2. Keep the front office, stair geometry, pathfinding, construction and walking tests together (**R**). Develop Hilde's portraits, personality and interactions (**H**) against the same desk and gesture anchors.
+3. Divide the writing between product and company parodies (**P**), staff (**S**), business cases (**B**), reporting and authorities (**N**) and rival firms (**D**). Each package includes its own translations, triggers, callbacks and tests. Split shared text catalogues by subject before parallel edits.
+4. Coordinate memory and story progression (**M**) with all writers. Allocate visual scenes (**V**) to the owners of the relevant sprites. Keep a single list of story and animation IDs to avoid counting the same work twice.
+5. Apply the editorial checks (**E**) and the integrated playthroughs (**Q**) throughout. Review each worktree before merging and rerun joint checks after integration.
