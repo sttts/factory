@@ -111,6 +111,12 @@ function closePlanner(commit,nextTool) {
   document.body.classList.remove('planning','plan-visit')
   document.querySelector('header').inert=false
   if(toolView?.key==='plan') leaveTool()
+
+  // The door proposal returns to the same conversation for a separate answer or bonus.
+  if(briefingDoor&&waitingFor===briefingDoor.visitor&&briefingShelf.firstElementChild) {
+    decisionDesk.append(briefingShelf.firstElementChild)
+    decisionDesk.showModal()
+  }
   if(source&&!nextTool) for(const win of source) {
     if(!document.getElementById(win.id)) panels.append(win)
   }
