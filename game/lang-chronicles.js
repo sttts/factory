@@ -17,7 +17,7 @@ Nachtrag|Postscript|Post-scriptum|Postilla|Posdata|追記|后记
 Vorgang beendet. Der Bezug zur ursprünglichen Situation ist entfallen.|Filed away. The original circumstances no longer apply.|Dossier clos. La situation a changé.|Pratica chiusa. La situazione è cambiata.|Caso cerrado. Las circunstancias han cambiado.|状況が変わったため記録を閉じました。|情况有变，此事已归档。
 Wiedervorlage|Review date|À revoir le|Da riesaminare|Revisar el|再確認|复查日期
 Werkstattbuch|Workshop log|Journal de l’atelier|Diario d’officina|Diario del taller|作業日誌|车间日志
-Stimmen aus der Stadt|Around town|Paroles de la ville|Voci dalla città|Voces de la ciudad|町の声|街坊来信
+Stimmen aus der Stadt|Around town|Paroles de la ville|Voci dalla città|Voces de la ciudad|町の声|街坊心声
 `)
 
 readDiary(`
@@ -49,13 +49,13 @@ La primera semana apunté cada movimiento.|Hoy me han pedido los apuntes.|Libret
 第一周把每个动作都记了下来。|今天有人来借笔记。|本子写满了。问题还能记在封面上。
 
 coat
-Seit dem Rauchverbot hängt mein Mantel schon morgens am Ausgang.|Die Pause ist zurück. Der Mantel hängt wieder am Haken.|Der Mantel kennt nun den Weg bis vor das Werkstor.
-Since the smoking ban my coat waits by the exit all morning.|Breaks are back. So is my coat on its peg.|The coat knows the way beyond the gate now.
-Depuis l’interdiction de fumer, mon manteau attend à la sortie.|La pause revient, le manteau retrouve sa patère.|Mon manteau connaît le chemin jusqu’au portail.
-Dal divieto di fumo il cappotto aspetta all’uscita.|Pausa ripristinata. Cappotto sul gancio.|Il cappotto conosce la strada oltre il cancello.
-Desde que se prohibió fumar, mi abrigo espera en la salida.|Volvió el descanso. El abrigo volvió al perchero.|El abrigo ya sabe salir del recinto.
+Seit dem Rauchverbot hängt mein Mantel schon morgens am Ausgang.|Die Raucherpause ist zurück. Der Mantel hängt wieder am Haken.|Der Mantel kennt nun den Weg bis vor das Werkstor.
+Since the smoking ban my coat waits by the exit all morning.|Smoke breaks are back. So is my coat on its peg.|The coat knows the way beyond the gate now.
+Depuis l’interdiction de fumer, mon manteau attend à la sortie.|La pause cigarette revient, le manteau retrouve sa patère.|Mon manteau connaît le chemin jusqu’au portail.
+Dal divieto di fumo il cappotto aspetta all’uscita.|È tornata la pausa sigaretta. Il cappotto è di nuovo sull’attaccapanni.|Il cappotto conosce la strada oltre il cancello.
+Desde que se prohibió fumar, mi abrigo espera en la salida.|Vuelve la pausa para fumar. El abrigo vuelve al perchero.|El abrigo ya sabe salir del recinto.
 禁煙になってからコートは朝から出口で待っている。|一服できる。コートも定位置に戻った。|コートが門の外までの道を覚えた。
-禁烟以来，外套一早就在出口等我。|又能抽空歇会儿了。外套回了衣钩。|外套已经认得去大门外的路了。
+禁烟以来，外套一早就在出口等我。|又能歇下来抽根烟了。外套回到了衣钩上。|外套已经认得去大门外的路了。
 
 bench
 Leerkisten sind prima Sitzmöbel. Bis der Versand sie abholt.|Eine Bank! Die erste Sitzgelegenheit ohne Lieferschein.|Wir sitzen jetzt abwechselnd. Die Kisten müssen weiter.
@@ -114,22 +114,22 @@ Dos preguntas en la entrevista. Ahora me toca.|Ya puedo explicar el primer paso.
 
 readDiary(`
 knock
-Die erste Presse klopft öfter als der Meister an seiner Bürotür.|Nach der Wartung höre ich wieder den Meister.|Der Meister bestellt vorsorglich Ohrstöpsel fürs Büro.
+Presse eins klopft öfter als der Meister an meiner Tür.|Nach der Wartung höre ich wieder den Meister.|Der Meister bestellt vorsorglich Ohrstöpsel fürs Büro.
 Press one knocks more often than the foreman at my door.|After service I can hear the foreman again.|The foreman has requested office earplugs.
-La presse 1 frappe plus que le contremaître à ma porte.|Après entretien je l’entends à nouveau.|Il demande des bouchons pour le bureau.
-La pressa 1 bussa più del caporeparto.|Dopo la manutenzione risento il caporeparto.|Chiede tappi per le orecchie in ufficio.
-La prensa 1 llama más que el encargado a mi puerta.|Tras la revisión vuelvo a oír al encargado.|Pide tapones para el despacho.
+La première presse frappe plus souvent que le contremaître à ma porte.|Après la révision, j’entends de nouveau le contremaître.|Par précaution, le contremaître commande des bouchons d’oreilles pour son bureau.
+La prima pressa bussa più spesso del caporeparto alla mia porta.|Dopo la manutenzione risento il caporeparto.|Per prudenza il caporeparto ordina dei tappi da usare in ufficio.
+La primera prensa llama más veces que el encargado a mi puerta.|Tras la revisión vuelvo a oír al encargado.|Por si acaso, el encargado pide tapones para los oídos para su despacho.
 一号機は職長よりよくノックする。|整備したら職長のノックが聞こえた。|職長が事務所用の耳栓を頼んだ。
 一号机比工头敲门还勤。|保养后又能听见工头敲门了。|工头申请给办公室配耳塞。
 
 gauge
 Presse zwei wartet auf Wartung von Hand. Wer erinnert den Meister?|Die Automatik. Der Knoten im Taschentuch ist gelöst.|Im Taschentuch ist jetzt ein zweiter Knoten.
-Press two needs manual care. Who reminds the foreman?|The automatic schedule does. He untied his reminder knot.|His handkerchief now has two knots.
-Presse 2 en entretien manuel. Qui y pensera ?|L’automate. Le chef défait son nœud au mouchoir.|Le mouchoir a deux nœuds.
-Manutenzione manuale alla seconda pressa. Chi la ricorda?|L’automatismo. Il capo scioglie il nodo al fazzoletto.|Il fazzoletto ha due nodi.
-Mantenimiento manual en la segunda prensa. ¿Quién se acuerda?|El sistema automático. El jefe desata el nudo del pañuelo.|El pañuelo ya lleva dos nudos.
-二号機の手動整備。誰が覚えておく？|自動化した。職長が覚え書きを外した。|覚え書きが二枚になった。
-二号机靠手动保养。谁来提醒？|改自动了。工头摘掉了提醒条。|提醒条变成两张了。
+Press two is on manual maintenance. Who reminds the foreman?|The automatic schedule does. He untied his reminder knot.|His handkerchief now has two knots.
+Entretien manuel sur la deuxième presse. Qui le rappelle au contremaître ?|Le programme automatique. Le contremaître défait le nœud de son mouchoir.|Le mouchoir a deux nœuds.
+Manutenzione manuale sulla seconda pressa. Chi lo ricorda al caporeparto?|Il programma automatico. Il caporeparto scioglie il nodo al fazzoletto.|Il fazzoletto ha due nodi.
+Mantenimiento manual en la segunda prensa. ¿Quién se lo recuerda al encargado?|El sistema automático. El encargado deshace el nudo del pañuelo.|El pañuelo ya lleva dos nudos.
+二号機の整備は手動だ。職長に誰が声をかける？|自動化した。職長が覚え書きを外した。|覚え書きが二枚になった。
+二号机靠手动保养。谁来提醒工头？|改自动了。工头摘掉了提醒条。|提醒条变成两张了。
 
 delay
 Eine Tür für Wagen und Gesprächskreis. Der Wagen kommt selten zu Wort.|Der Durchgang ist entlastet. Der Wagen rollt.|Der Fahrer kennt nun beide Seiten des Streits.
@@ -142,7 +142,7 @@ Una puerta para carro y tertulia. El carro apenas interviene.|Paso despejado. El
 
 empty
 Mit Auftrag, ohne Material. Der Einkauf blättert nervös.|Die Beschaffung läuft. Der Einkauf hat die Seite markiert.|Aus dem Katalog wurde vorerst ein Sitzkissen.
-Order in, material out. Purchasing flips pages nervously.|Supply arranged. Purchasing bookmarked the page.|For now the catalogue serves as a cushion.
+Order in hand, no material in stock. Purchasing leafs nervously through the catalogue.|Supply arranged. Purchasing bookmarked the page.|For now the catalogue serves as a cushion.
 Commande en main, matière épuisée. Les achats feuillettent le catalogue.|Approvisionnement lancé. La page est marquée.|Le catalogue sert de coussin.
 Ordine in mano, materiale finito. Gli acquisti sfogliano il catalogo.|Rifornimento avviato. Pagina segnata.|Il catalogo fa da cuscino.
 Pedido en mano, sin material. Compras hojea el catálogo.|Suministro en marcha. Página marcada.|El catálogo sirve de cojín.
@@ -151,10 +151,10 @@ Pedido en mano, sin material. Compras hojea el catálogo.|Suministro en marcha. 
 
 cushion
 Vor der Verpackung wächst ein Stapel ohne eigene Adresse.|Der Puffer gibt ihm endlich einen Platz.|Die Packerei zählt den Stapel weiter von Hand.
-A pile with no address grows by packing.|The buffer gives it a home.|Packing still counts the pile by hand.
-Une pile sans adresse grandit à l’emballage.|Le stock tampon lui donne un toit.|On la compte toujours à la main.
-Una pila senza indirizzo cresce all’imballaggio.|Il deposito intermedio le dà casa.|La contano ancora a mano.
-Crece una pila sin domicilio junto al embalaje.|El almacén intermedio le da hogar.|Siguen contando la pila a mano.
+An ever-growing pile outside the packing room, and no address to send it to.|The buffer gives it a home.|Packing still counts the pile by hand.
+Devant l’atelier d’emballage, une pile sans adresse monte à vue d’œil.|Le stock tampon lui donne un toit.|L’équipe d’emballage compte encore les pièces à la main.
+Davanti al reparto imballaggio cresce una pila senza indirizzo.|Il deposito intermedio le dà casa.|In reparto contano ancora i pezzi a mano.
+Junto a la sección de embalaje crece una pila sin domicilio.|El almacén intermedio le da hogar.|Siguen contando la pila a mano.
 梱包前に住所のない山が育っている。|中間倉庫に住所ができた。|梱包係は今も手で数えている。
 包装处堆出了一座没有地址的小山。|缓冲库给了它一个家。|包装员还在手工清点。
 
@@ -169,7 +169,7 @@ Apagón. El electricista encuentra la linterna de oído.|El generador hará la p
 
 red
 Die Buchhaltung bittet um rote Tinte. Der Kontostand erklärt die Menge.|Das Konto ist wieder gedeckt. Die Tinte geht an die Schule.|Die Buchhaltung bestellt die große Flasche.
-Accounts wants red ink. The balance explains how much.|Back in credit. The school gets the ink.|Accounts orders the big bottle.
+The accounts team needs red ink. One look at our balance tells you how much.|Back in credit. The school gets the ink.|The accounts team orders the big bottle.
 La compta demande de l’encre rouge. Le solde explique la quantité.|Compte renfloué. L’encre va à l’école.|La compta commande le grand flacon.
 La contabilità chiede inchiostro rosso. Il saldo spiega quanto.|Saldo risanato. L’inchiostro va alla scuola.|Ordinano il flacone grande.
 Contabilidad pide tinta roja. El saldo explica la cantidad.|Saldo recuperado. La tinta va al colegio.|Piden el frasco grande.
@@ -328,7 +328,7 @@ keys
 Nach dem Kauf fehlt hier ein Name auf dem Schlüsselbrett.|Eine Werksleitung ist bestellt. Der Schlüssel ist weg.|Der Schlüssel hängt weiter bei der Zentrale.
 One name missing on the key rack after the purchase.|Site director appointed. Key collected.|Head office still holds the key.
 Après le rachat, il manque un nom au tableau des clés.|Direction nommée. Clé retirée.|La clé reste au siège.
-Dopo l’acquisto manca un nome al portachiavi.|Direzione nominata. Chiave ritirata.|La chiave resta in sede.
+Dopo l’acquisto manca un nome sul pannello delle chiavi.|Direzione nominata. Chiave ritirata.|La chiave resta in sede.
 Falta un nombre en el tablero de llaves tras la compra.|Dirección nombrada. Llave retirada.|La llave sigue en la central.
 買収後、鍵掛けに名前が一つ足りない。|工場長が決まって鍵が渡った。|鍵はまだ本社だ。
 收购后钥匙板缺个名字。|厂长上任，钥匙领走了。|钥匙仍由总部保管。
@@ -336,8 +336,8 @@ Falta un nombre en el tablero de llaves tras la compra.|Dirección nombrada. Lla
 roof
 Die Werkleitung zeichnet eine weitere Halle in den Lageplan. Mit Bleistift.|Eine Halle mehr in Betrieb. Jetzt wird getuscht.|Beim alten Grundriss bleibt Platz für Anmerkungen.
 Management pencilled in another hall on the plan.|Another hall in use. Time for ink.|The old plan leaves room for notes.
-La direction dessine un atelier au crayon.|Un atelier de plus en service. On encre.|Le plan laisse de la place aux notes.
-La direzione disegna un capannone a matita.|Un capannone in più attivo. Si ripassa a penna.|Resta spazio per le note.
+La direction ajoute un atelier sur le plan. Au crayon.|Un atelier de plus en service. On peut repasser à l’encre.|Le plan laisse de la place aux notes.
+La direzione aggiunge un capannone alla pianta. A matita.|Un capannone in più attivo. Si ripassa a penna.|Resta spazio per le note.
 La dirección dibuja otra nave a lápiz.|Una nave más en uso. Pasamos a tinta.|Queda sitio para notas.
 図面に鉛筆で工場棟を描き足した。|新棟が稼働。ペンでなぞる。|元の図面にメモの余白が残った。
 厂方用铅笔在图上添了一座厂房。|新厂房投产。可以描墨了。|老图纸留着写批注的地方。
@@ -400,7 +400,7 @@ Seguridad busca tres vallas contiguas en el carril.|Encontró tres. Recoge la ci
 
 wind
 Die Nachbarin kennt unsere Schichtzeiten am Geruch der Wäsche.|Weniger Abgase. Sie fragt wieder nach der Uhrzeit.|Sie hängt die Wäsche weiter nach Windrichtung auf.
-Next door they can tell our shifts by the smell of the laundry.|Fumes down. They ask for the time again.|Wash day still depends on the wind.
+Our neighbour can tell the shift times by the smell of her laundry.|Fewer fumes. She’s asking the time again.|Wash day still depends on the wind.
 La voisine devine nos horaires à l’odeur du linge.|Moins de fumées. Elle redemande l’heure.|Elle étend toujours selon le vent.
 La vicina riconosce i turni dall’odore del bucato.|Meno fumi. Chiede di nuovo l’ora.|Stende ancora secondo il vento.
 La vecina sabe nuestros turnos por el olor de la colada.|Menos humos. Vuelve a preguntar la hora.|Aún tiende según el viento.
@@ -455,9 +455,9 @@ Tras el fuego los bomberos recaudan fondos.|Agradecen el donativo de la fábrica
 paws
 Das Tierheim hat nach Ihrer Spende den Futternapf beschriftet.|Noch eine Futterspende. Jetzt hat auch die Katze einen eigenen Napf.|Der Hund bewacht sein Namensschild weiter allein.
 After your donation the shelter put a name on a bowl.|Another donation. The cat gets a bowl too.|The dog still guards the nameplate alone.
-Après votre don le refuge a gravé une gamelle.|Nouveau don. Le chat a la sienne.|Le chien garde seul sa plaque.
-Dopo il dono il rifugio ha inciso una ciotola.|Altro dono. Ora ne ha una il gatto.|Il cane sorveglia da solo la targhetta.
-Tras su donativo el refugio grabó un cuenco.|Otro donativo. El gato también tiene cuenco.|El perro vigila solo su placa.
+Après votre don le refuge a gravé une gamelle.|Nouveau don de nourriture. Le chat a sa propre gamelle, lui aussi.|Le chien garde seul sa plaque.
+Dopo il dono il rifugio ha inciso una ciotola.|Altra donazione di cibo. Ora anche il gatto ha la sua ciotola.|Il cane sorveglia da solo la targhetta.
+Tras su donativo el refugio grabó un cuenco.|Otro donativo de comida. El gato también tiene su propio cuenco.|El perro vigila solo su placa.
 寄付のあと保護施設が餌皿に名前を付けた。|再び寄付。猫も専用の皿をもらった。|犬が一匹で名札を守っている。
 捐助后收容所给食盆刻了名字。|又捐了一次。猫也有自己的碗了。|狗还在独自守着名牌。
 

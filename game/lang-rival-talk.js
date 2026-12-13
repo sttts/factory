@@ -33,7 +33,7 @@ Er wackelt ein bisschen. Wie Ihr Stuhl.|A bit wobbly. Like your chair.|Il bouge 
 Gibt es einen Prospekt?|Do you have a brochure?|Vous avez une brochure ?|Avete un dépliant?|¿Tienen folleto?|パンフレットは？|有宣传册吗？
 Ich kann Ihnen die Rechnung bunt anmalen.|I can colour in the invoice for you.|Je peux colorier la facture.|Posso colorarle la fattura.|Puedo colorearle la factura.|請求書に色なら塗れますよ。|我可以给发票涂点颜色。
 Was sagt Ihr Lager dazu?|What does the warehouse say?|Et le magasinier, il en dit quoi ?|Che dice il magazziniere?|¿Qué dice el almacén?|倉庫の意見は？|仓库怎么说？
-Weg damit. Ich sage dasselbe mit Krawatte.|Shift it. I say the same thing in a tie.|Du balai ! Je dis pareil avec une cravate.|Via tutto. Io lo dico con la cravatta.|Que salga ya. Yo digo lo mismo con corbata.|「持ってけ」と。私はネクタイ姿で同じことを。|赶紧拉走。我打着领带说的也是这话。
+Weg damit. Ich sage dasselbe mit Krawatte.|Shift it. I say the same thing in a tie.|« Débarrassez-nous de ça ! » Je dis la même chose avec une cravate.|Via tutto. Io lo dico con la cravatta.|Que salga ya. Yo digo lo mismo con corbata.|「持ってけ」と。私はネクタイ姿で同じことを。|赶紧拉走。我打着领带说的也是这话。
 Darf ich vergleichen?|May I shop around?|Je peux comparer ?|Posso confrontare i prezzi?|¿Puedo comparar precios?|相見積もりを取っても？|能货比三家吗？
 Gern. Mein Bleistift bleibt gespitzt.|Please do. I'll keep my pencil sharp.|Bien sûr. Je garde mon crayon taillé.|Certo. Terrò la matita appuntita.|Claro. Mantendré el lápiz afilado.|どうぞ。鉛筆は削っておきます。|请便。我先把铅笔削好。
 `)
@@ -43,7 +43,7 @@ Wo steht der Paktrabatt?|Where's the pact discount?|Où est la remise du pacte ?
 Schon im Preis. Den Rest hat mein Chef versteckt.|Already in the price. My boss hid the rest.|Déjà déduit. La direction a caché le reste.|Già nel prezzo. Il resto l’ha nascosto il capo.|Ya incluido. La dirección escondió el resto.|値引き済みです。残りは社長が隠しました。|已经扣了。剩下的让老板藏起来了。
 Gilt unsere Abmachung hier?|Does our agreement cover this?|Notre accord vaut aussi ici ?|Vale il nostro accordo?|¿Se aplica nuestro acuerdo?|協定は適用されますか？|这也按协议走吗？
 Ja. Die Zehn hat sogar eine eigene Taste.|Yes. Ten even has its own key.|Oui. Le dix a même sa propre touche.|Sì. Il dieci ha persino il suo tasto.|Sí. El diez hasta tiene tecla propia.|ええ。十には専用のキーまであります。|对。十这个数都有专用键。
-Denselben Satz wie für Fremde?|The same rate as a stranger?|Le même tarif que les autres ?|La tariffa di un estraneo?|¿La tarifa de un desconocido?|一見さんと同じ値段？|和陌生人一个价？
+Denselben Satz wie für Fremde?|The same rate as everyone else?|Le même tarif que les autres ?|La stessa tariffa di chi non ha un accordo?|¿La misma tarifa que para los demás?|一見さんと同じ値段？|和陌生人一个价？
 Für Fremde hole ich die andere Liste.|Strangers get the other list.|Pour les autres, je sors l’autre liste.|Per gli estranei tiro fuori l’altro listino.|A los demás les saco la otra lista.|一見さんには別の表を出します。|陌生人来，我就拿另一本价目表。
 Wozu der rote Stempel?|What's the red stamp for?|Pourquoi ce tampon rouge ?|A che serve il timbro rosso?|¿Para qué es el sello rojo?|赤い判子は何ですか？|红章干什么用？
 Sonst rechnet jemand die zehn Prozent wieder drauf.|To stop someone adding the ten percent back.|Sinon on rajoute les dix pour cent.|Altrimenti rimettono il dieci per cento.|Si no, vuelven a sumar el diez por ciento.|ないと一割を足し戻されます。|免得有人又把那一成加回去。
@@ -62,7 +62,7 @@ Dann hätten wir zwei Gründe zum Warten.|Then we'd have two reasons to wait.|On
 
 rivalLinesFor('urgent',`
 Trotz Geldnot bestellen?|Ordering despite the cash squeeze?|Commander en pleine crise ?|Ordinate in piena crisi?|¿Piden en plena crisis?|資金難でも発注を？|手头紧还订货？
-Ohne Ware wird der Banktermin kürzer.|Without goods the bank meeting gets shorter.|Sans marchandise, l’entretien à la banque sera bref.|Senza merce il colloquio in banca sarà breve.|Sin mercancía, la cita bancaria será breve.|品がなければ銀行との面談はすぐ終わります。|没货，银行那边的会就好开了。三分钟。
+Ohne Ware wird der Banktermin kürzer.|Without goods the bank meeting gets shorter.|Sans marchandise, l’entretien à la banque sera bref.|Senza merce il colloquio in banca sarà breve.|Sin mercancía, la cita bancaria será breve.|品がなければ銀行との面談はすぐ終わります。|没货，银行那边的会可就短了。
 Drängt die Bank?|Is the bank pressing?|La banque vous presse ?|La banca fa pressione?|¿Presiona el banco?|銀行が催促を？|银行在催？
 Ihr Wagen darf gern schneller sein.|I'd like your truck to beat them here.|J’espère que votre camion arrivera avant elle.|Spero che il camion arrivi prima.|Ojalá su camión llegue antes.|運転手さんには先に着いてほしいですね。|但愿您的货车先到。
 Hilft eine Lieferung?|Would a delivery help?|Une livraison aiderait ?|Una fornitura aiuterebbe?|¿Serviría una entrega?|納品が助けになりますか？|送货能帮忙吗？
@@ -86,11 +86,11 @@ rivalLinesFor('late',`
 Wofür der Abzug?|What's the deduction for?|Pourquoi cette retenue ?|Perché la trattenuta?|¿A qué viene la rebaja?|この減額は？|为什么压价？
 Ihre Verspätung. Auch Warten kostet.|Your late delivery. Waiting costs money.|Votre retard. Attendre coûte aussi.|Il ritardo. Anche aspettare costa.|Su retraso. Esperar también cuesta.|前の遅れです。待つにも金がかかります。|上回迟交。等货也要钱。
 Keine Hand mehr frei?|No handshake for me?|Pas de poignée de main ?|Niente stretta di mano?|¿Ya no nos damos la mano?|握手はなしですか？|不握手了？
-Die hält noch Ihr letztes Lieferdatum fest.|It's still holding you to that missed deadline.|Elle tient encore votre promesse en retard.|La mano stringe ancora la promessa mancata.|Sigo sujetando su promesa incumplida.|前に破られた納期の約束を握ったままでね。|这只手还攥着您没兑现的承诺。
+Die hält noch Ihr letztes Lieferdatum fest.|My hand’s still clutching the delivery date you promised last time.|Ma main tient encore le bon avec la date de livraison que vous aviez promise.|La mia mano stringe ancora il foglio con la data di consegna che ci aveva promesso.|Mi mano aún sujeta la nota con la fecha de entrega que nos prometió.|前に破られた納期の約束を握ったままでね。|这只手还攥着您没兑现的承诺。
 Noch böse wegen der Verspätung?|Still upset about the delay?|Toujours fâché pour le retard ?|Ancora rancore per il ritardo?|¿Aún molesta el retraso?|遅れた件、まだお怒りで？|还在气那次迟交？
 Ein bisschen. Die nächste Halle wartet nicht.|A little. The next hall won't wait.|Un peu. Le prochain atelier n’attend pas.|Un po’. Il prossimo reparto non aspetta.|Un poco. La nueva nave no espera.|少し。次の工場は待ってくれません。|有点。下一座厂房可等不起。
 Was sagt die Familie?|What does the family say?|Et la famille ?|Che dice la famiglia?|¿Qué dice la familia?|ご家族の反応は？|家里怎么说？
-Ihr Verzug ist jetzt ein Tischgebet.|Your missed deadline now features in grace.|Votre retard figure au bénédicité.|Il ritardo è nella preghiera a tavola.|Su retraso ya figura en la bendición de la mesa.|納期遅れの話が食前のお祈りになりました。|每顿饭前，家里都要念叨您那次迟交。
+Ihr Verzug ist jetzt ein Tischgebet.|We mention your late delivery every time we say grace.|On évoque votre retard à chaque bénédicité.|Ormai preghiamo per il suo ritardo prima di ogni pasto.|Su retraso ya figura en la bendición de la mesa.|納期遅れの話が食前のお祈りになりました。|每顿饭前，家里都要念叨您那次迟交。
 `)
 
 rivalLinesFor('ally',`
@@ -118,7 +118,7 @@ Einer für Nachbarn, einer für Gegner.|One for neighbours, one for rivals.|Un p
 rivalLinesFor('boss',`
 Komme ich ungelegen?|Bad time?|Je dérange ?|Disturbo?|¿Interrumpo?|お邪魔でしたか？|来得不是时候？
 Gerade recht. Ich sollte Akten lesen.|Perfect timing. I was due to read files.|À point. Je devais lire des dossiers.|Tempismo perfetto. Dovevo leggere i fascicoli.|Justo a tiempo. Me tocaba leer expedientes.|ちょうどいい。書類を読むところでした。|正好。本来该看文件了。
-Wie viel Zeit haben Sie?|How long have you got?|Combien de temps avez-vous ?|Quanto tempo ha?|¿De cuánto tiempo dispone?|お時間はどのくらい？|您有多少时间？
+Wie viel Zeit haben Sie?|How much time can you spare?|Combien de temps avez-vous ?|Quanto tempo ha?|¿De cuánto tiempo dispone?|お時間はどのくらい？|您有多少时间？
 Bis dieser Kaffee genießbar ist.|Until this coffee is drinkable.|Jusqu’à ce que ce café soit buvable.|Finché il caffè non diventa bevibile.|Hasta que se pueda beber este café.|この珈琲が飲める味になるまで。|等这杯咖啡变得能入口为止。
 Darf ich Platz nehmen?|May I sit down?|Je peux m’asseoir ?|Posso sedermi?|¿Puedo sentarme?|座ってもよろしいですか？|我能坐吗？
 Den Sitz gern. Den Vorsitz verhandeln wir.|A seat, yes. The chair is negotiable.|Une place, oui. La présidence se négocie.|La sedia sì. La presidenza si tratta.|La silla sí. La presidencia se negocia.|椅子なら。社長の座は交渉次第です。|座位请便。董事长的位子得谈。
@@ -130,7 +130,7 @@ rivalLinesFor('carpet',`
 Extra der rote Teppich?|A red carpet just for me?|Le tapis rouge pour moi ?|Tappeto rosso per me?|¿Alfombra roja para mí?|私のために赤じゅうたんを？|专门给我铺红毯？
 Ihr Vermögen passt nicht auf die Fußmatte.|Your fortune won't fit on the doormat.|Votre fortune déborde du paillasson.|Il suo patrimonio non sta sullo zerbino.|Su fortuna no cabe en el felpudo.|玄関マットには財産が収まりませんから。|门垫放不下您的家底。
 Wer hat hier gebohnert?|Who polished the floor?|Qui a ciré le parquet ?|Chi ha dato la cera?|¿Quién enceró el suelo?|床を磨いたのは？|谁打的地板蜡？
-Ich. Für diesen Besuch war mir das Chefsache.|I did. This visit called for management.|Moi. Pour vous, c’est l’affaire de la direction.|Io. Per lei ci pensa la direzione.|Yo. Su visita es asunto de dirección.|私です。今回ばかりは社長の仕事です。|我。您来，这就是老板的活。
+Ich. Für Ihren Besuch war das Chefsache.|I did. For your visit, that was a job for the boss.|Moi. Pour vous, c’est l’affaire de la direction.|Io. Per lei ci pensa la direzione.|Yo. Para su visita, eso era cosa de la dirección.|私です。今回ばかりは社長の仕事です。|我。您来，这就是老板的活。
 Warum so feierlich?|Why all the ceremony?|Pourquoi tant de cérémonie ?|Perché tante cerimonie?|¿A qué tanta ceremonia?|なぜこんなに盛大に？|怎么这么隆重？
 Mein Bankier liest die Gästeliste.|My banker reads the guest list.|Mon banquier lit la liste des invités.|Il mio banchiere legge la lista degli ospiti.|Mi banquero lee la lista de invitados.|銀行が来客名簿を読むんです。|银行经理会看访客名单。
 Ist das echtes Silber?|Real silver?|De l’argent massif ?|Argento vero?|¿Plata auténtica?|本物の銀ですか？|是真银吗？
@@ -161,11 +161,11 @@ Ja. Das letzte Nein blieb unten.|Yes. I left the last no downstairs.|Oui. Le der
 
 rivalLinesFor('stake',`
 Reichen meine Stimmen schon?|Enough votes yet?|J’ai assez de voix ?|Bastano i miei voti?|¿Ya tengo votos suficientes?|もう票は足りますか？|票够了吗？
-Zum Mitreden ja. Zum Anordnen fehlen noch welche.|To speak, yes. Not quite to give orders.|Pour parler, oui. Pour commander, il en manque.|Per parlare sì. Per comandare ne mancano.|Para opinar sí. Para mandar faltan.|発言には。命令にはまだ足りません。|发言够了。发号施令还差些。
+Zum Mitreden ja. Zum Anordnen fehlen noch welche.|Enough to have a say. A few votes short of giving orders.|Pour parler, oui. Pour commander, il en manque.|Per parlare sì. Per comandare ne mancano.|Para opinar, sí. Para mandar le faltan votos.|発言するには十分です。指図するにはまだ票が足りません。|发言够了。发号施令还差些。
 Wem gehört dieser Stuhl?|Whose chair is this?|À qui est cette chaise ?|Di chi è questa sedia?|¿De quién es esta silla?|この椅子は誰の物？|这椅子归谁？
 Ein paar Schrauben davon gehören Ihnen.|A few screws are yours.|Quelques vis sont à vous.|Qualche vite è sua.|Algunos tornillos son suyos.|ねじ何本かはあなたのです。|有几颗螺丝归您。
 Wann darf ich ans Steuer?|When do I get the wheel?|Quand puis-je prendre le volant ?|Quando posso guidare?|¿Cuándo me toca conducir?|いつ運転席へ？|什么时候我掌舵？
-Bei 51 Prozent. Bis dahin gern die Karte halten.|At 51%. Until then, hold the map.|À 51 %. D’ici là, tenez la carte.|Al 51%. Intanto tenga la mappa.|Al 51 %. Mientras, sujete el mapa.|51％で。それまでは地図をどうぞ。|到51%。眼下先帮忙拿地图。
+Bei 51 Prozent. Bis dahin gern die Karte halten.|At 51%. Until then, hold the map.|À 51 %. D’ici là, tenez la carte.|Al 51%. Intanto tenga la mappa.|Al 51 %. Mientras, sujete el mapa.|51％からです。それまでは地図を持っていてください。|持股达到51%就行。在那之前，劳您拿着地图。
 Noch etwas abzugeben?|Anything else for sale?|Encore quelque chose à céder ?|Altro da cedere?|¿Algo más en venta?|まだ譲れるものは？|还能再让点吗？
 Anteile ja. Rat auch, ungefragt.|Shares, yes. Also unsolicited advice.|Des parts, oui. Et des conseils non sollicités.|Quote sì. E consigli non richiesti.|Acciones sí. Y consejos no pedidos.|株なら。余計な助言も付けます。|股份可以。另送多余的忠告。
 `)
@@ -205,11 +205,11 @@ Eine Unterschrift soll nicht an Tinte scheitern.|I won't lose a signature for la
 
 rivalLinesFor('counter',`
 Noch ein Pfennig?|One more penny?|Un centime de plus ?|Ancora un centesimo?|¿Un céntimo más?|あと一銭？|再让一分？
-Der nächste kommt aus meiner Tasche. Also nein.|The next one's mine. So no.|Le suivant sort de ma poche. Donc non.|Il prossimo ce lo metto io. Quindi no.|El siguiente sale de mi bolsillo. Así que no.|次は自腹です。お断りします。|再让就得我掏了。免谈。
+Der nächste kommt aus meiner Tasche. Also nein.|The next penny comes out of my pocket. So no.|Le suivant sort de ma poche. Donc non.|Il prossimo ce lo metto io. Quindi no.|El siguiente sale de mi bolsillo. Así que no.|次は自腹です。お断りします。|再让就得我掏了。免谈。
 Gilt Ihr Gegenangebot?|Does your counteroffer stand?|Votre contre-offre tient ?|Vale la controfferta?|¿Mantiene la contraoferta?|その対案で確定ですか？|还按您的还价算？
 Mein Wort steht. Die Zahl auch.|My word stands. So does the figure.|Ma parole tient. Le chiffre aussi.|La parola resta. Anche la cifra.|Mi palabra se mantiene. La cifra también.|約束は変えません。数字もね。|说话算数。数字也不变。
 Geht da noch mehr?|Can you go further?|Vous pouvez aller plus loin ?|Può fare di più?|¿Puede mejorarla?|もう一声は？|还有余地吗？
-Nur in die Breite. Beim Preis ist Schluss.|Only in floor space. That's my final price.|En superficie seulement. C’est mon dernier prix.|Solo in superficie. È l’ultimo prezzo.|Solo en superficie. Es mi precio final.|敷地なら。値段はここまでです。|厂房有。价格到头了。
+Nur in die Breite. Beim Preis ist Schluss.|Only in floor space. That’s my final price.|En superficie seulement. C’est mon dernier prix.|Solo in superficie. È l’ultimo prezzo.|Solo en superficie. Es mi precio final.|敷地なら。値段はここまでです。|厂房还可以往外扩，价格就到这儿了。
 Das letzte Wort?|Your final word?|Votre dernier mot ?|L’ultima parola?|¿Su última palabra?|これが最後の一言？|最后一句？
 Das der Familie. Mein eigenes war günstiger.|The family's. Mine was cheaper.|Celui de la famille. Le mien coûtait moins cher.|Della famiglia. Il mio costava meno.|De la familia. La mía era más barata.|家族のね。私の案はもっとお得でした。|全家的最后一句。我的那句还便宜些。
 `)
@@ -231,7 +231,7 @@ Nach der Ware. Ich bin altmodisch.|After the goods. I'm old-fashioned.|Après la
 Ist der Auftrag fest?|Is this order firm?|La commande est ferme ?|L’ordine è confermato?|¿El pedido es firme?|正式な発注ですね？|订单定了吗？
 Fester als die Klammer daran.|Firmer than the clip holding it.|Plus que le trombone qui la tient.|Più della graffetta che lo tiene.|Más que el clip que lo sujeta.|留めてあるクリップより確かです。|比这枚回形针夹得还牢。
 Woran denken Sie jetzt?|What's on your mind now?|À quoi pensez-vous maintenant ?|A cosa pensa adesso?|¿En qué piensa ahora?|今は何をお考えで？|现在您在想什么？
-An den Liefertermin. Bitte denken Sie mit.|The deadline. Please join me.|Au délai. Pensez-y avec moi.|Alla scadenza. Ci pensi anche lei.|En el plazo. Piense en él también.|納期です。ご一緒にどうぞ。|交期。请和我一起想。
+An den Liefertermin. Bitte denken Sie mit.|The delivery date. I hope it’s on your mind too.|À la date de livraison. J’espère que vous y pensez aussi.|Alla scadenza. Ci pensi anche lei.|En la fecha de entrega. Espero que usted también la tenga presente.|納期です。そちらもお忘れなく。|交货日期。也请您惦记着。
 Wofür die zweite Kopie?|Why the second copy?|Pourquoi ce deuxième exemplaire ?|A cosa serve la seconda copia?|¿Para qué la segunda copia?|二枚目の写しは何に？|第二份副本干什么用？
 Die hängt über dem leeren Regal.|It goes above the empty shelf.|On l’accroche au-dessus de l’étagère vide.|La appendo sopra lo scaffale vuoto.|La colgamos sobre el estante vacío.|空の棚の上に貼ります。|挂在空货架上方。
 `)
@@ -242,7 +242,7 @@ Ja. Fast schon eine Erfindung.|Yes. Practically an invention.|Oui. Presque une i
 Wer zählt jetzt nach?|Who's counting now?|Qui recompte ?|Chi riconta?|¿Quién vuelve a contar?|数え直すのは？|谁来复点？
 Sie das Geld, wir die Stücke.|You count the money, we count the pieces.|Vous l’argent, nous les pièces.|Lei i soldi, noi i pezzi.|Usted el dinero y nosotros las piezas.|そちらはお金、こちらは品物を。|您数钱，我们数货。
 Ist die Kasse schon zu?|Till closed already?|La caisse est déjà fermée ?|Cassa già chiusa?|¿Ya cerró la caja?|レジはもう閉まりました？|柜台关了？
-Ja. Ihr Geld ist draußen.|Yes. Your money's out.|Oui. Votre argent en est sorti.|Sì. I suoi soldi sono usciti.|Sí. Su dinero ya salió.|ええ。代金はもう出ました。|对，您的钱已经出柜了。
+Ja. Ihr Geld ist draußen.|Yes. Your money’s already out of it.|Oui. Votre argent en est déjà sorti.|Sì. Il pagamento è già uscito.|Sí. Su dinero ya salió de la caja.|ええ。代金はもう出ました。|关了。您的货款已经付出去了。
 Bleibt noch eine Rechnung offen?|Any balance still due?|Reste-t-il une facture à régler ?|Resta qualcosa da pagare?|¿Queda algo por pagar?|未払いは残っていますか？|还有尾款吗？
 Für diese Ware nur die Kopfrechnung.|Only the mental arithmetic on this lot.|Pour ce lot, seulement le calcul mental.|Per questa partita solo il calcolo mentale.|Para este lote solo el cálculo mental.|この分は暗算だけ残っています。|这批只剩一道口算题。
 `)
@@ -259,8 +259,8 @@ Platz machen. Die Bestellung steht.|Make room. The order's in.|Faites de la plac
 `)
 
 rivalLinesFor('minority',`
-Bin ich nun Teilhaber?|Am I a partner now?|Me voilà associé ?|Ora sono socio?|¿Ya tengo participación?|これで株主ですね？|这下算股东了？
-Ja. Betonen Sie bitte „Teil“.|Yes. A part owner. Stress “part”.|Oui. Soulignez le mot « part ».|Sì. Sottolinei «parte».|Sí. Con énfasis en «parte».|ええ。「一部」の持ち主です。|是。占“一部分”，请划重点。
+Gehört mir jetzt ein Teil der Firma?|So I’m a part owner now?|J’ai donc une part de l’affaire ?|Ora una parte della ditta è mia?|¿Ya tengo una parte de la empresa?|これで会社の一部は私のものですね？|现在公司有一部分归我了吧？
+Ja. Die Betonung liegt auf „ein Teil“.|Yes. The emphasis is on “part”.|Oui. Soulignez le mot « part ».|Sì. Sottolinei «parte».|Sí. Con énfasis en «una parte».|ええ。「一部」のところに下線をどうぞ。|是。请在“一部分”下面画条线。
 Darf ich schon bestimmen?|Can I give orders yet?|Je peux déjà commander ?|Posso già comandare?|¿Ya puedo mandar?|もう指示を出せますか？|现在能做主了吗？
 Die Kaffeesorte. Die Stimmen reichen dafür.|The coffee blend. Enough votes for that.|Le café. Vous avez assez de voix pour ça.|La miscela del caffè. I voti bastano.|El tipo de café. Le llegan los votos.|珈琲の銘柄なら。票は足ります。|可以定咖啡口味。票数够了。
 Was teilen wir zuerst?|What do we share first?|On partage quoi d’abord ?|Cosa dividiamo per primo?|¿Qué compartimos primero?|まず何を分けますか？|先分什么？
@@ -277,7 +277,7 @@ Die Erinnerung an meine Mehrheit.|The memory of my majority.|Le souvenir de ma m
 Wann gilt meine Mehrheit?|When does my majority take effect?|Ma majorité prend effet quand ?|Da quando vale la mia maggioranza?|¿Desde cuándo vale mi mayoría?|過半数の効力はいつから？|什么时候起我控股？
 Seit dem Punkt hinter Ihrer Unterschrift.|Since the dot after your signature.|Depuis le point final de votre signature.|Dal punto dopo la firma.|Desde el punto tras su firma.|署名の最後の一画からです。|从您签名最后一笔开始。
 Wer sagt es der Belegschaft?|Who tells the staff?|Qui prévient le personnel ?|Chi lo dice al personale?|¿Quién avisa a la plantilla?|従業員には誰が知らせます？|谁去告诉员工？
-Sie. Ich übe gerade das Zuhören.|You. I'm practising listening.|Vous. Je m’exerce à écouter.|Lei. Io mi esercito ad ascoltare.|Usted. Yo practico escuchar.|あなたです。私は聞く練習中で。|您。我正练习听话。
+Sie. Ich übe gerade das Zuhören.|You. I’m practising listening.|Vous. Je m’exerce à écouter.|Lei. Io mi esercito ad ascoltare.|Usted. Yo practico escuchar.|あなたです。私は聞く練習中で。|您去说。我正在学着听人说话。
 `)
 
 rivalLinesFor('transfer',`
