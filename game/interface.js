@@ -8,10 +8,14 @@ let pressedPanel=null
 panels.addEventListener('pointerdown',e=>{pressedPanel=e.target.closest('.window button')?.closest('.window')},true)
 for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,()=>{pressedPanel=null})
 
+function titleHandle(target) {
+  return !target.closest('button,select,input,a')&&target.closest('.title,#boxArt')
+}
+
 // A visitor's window can move from the desk into a native modal. Drag its current container.
 function dragTitle(e) {
-  if(!e.isPrimary||e.button!==0||e.target.closest('button,select,input,a')) return
-  const title=e.target.closest('.title,#boxArt')
+  if(!e.isPrimary||e.button!==0) return
+  const title=titleHandle(e.target)
   if(!title) return
   const dialog=title.closest('dialog'),panel=title.closest('.window')
   const win=dialog||panel
@@ -49,10 +53,16 @@ const dialogLayout=new ResizeObserver(()=>{
   }
 })
 dialogLayout.observe(document.body)
-panels.addEventListener('pointerdown',dragTitle)
+
+// A native fling can swallow the next tap. Keep title buttons on the normal tap and long-press path.
+for(const host of [panels,...deskDialogs]) {
+  host.addEventListener('pointerdown',dragTitle)
+  host.addEventListener('touchstart',e=>{
+    if(e.cancelable&&titleHandle(e.target)) e.preventDefault()
+  },{passive:false})
+}
 for(const dialog of deskDialogs) {
   dialogLayout.observe(dialog)
-  dialog.addEventListener('pointerdown',dragTitle)
   dialog.addEventListener('close',()=>resetDialogPosition(dialog))
 }
 
