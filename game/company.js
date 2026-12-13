@@ -188,6 +188,7 @@ function giveNotice(s,serial,voluntary=false) {
   const w=s.workers.find(person=>person.serial===serial)
   if(!canGiveNotice(s,w)) return false
   w.notice={until:s.month+noticeMonths,voluntary}
+  if(s.unionSerial===serial) electRepresentative(s)
   announce(s,w.name+' · '+noticeLabel(w),'warning','worker','notice:'+serial)
 
   // Visitors take the stairs back to work, including those turned away at reception.
@@ -234,14 +235,7 @@ function labourMonth(s) {
   const target=78+(pact?.meal?10:0)+Math.min(5,count(s,"seat")*2)+(s.wage-100)*.7-(s.hours-8)*9-(s.talks?0:8)-discomfort-s.fumes*.4-(s.money<0?25:0)
   s.mood=Math.round(Math.max(0,Math.min(100,s.mood*.69+target*.31)))
   const strike=s.strike>0
-  if(strike) s.strike--
-  if(s.mood<46&&!s.union) {
-    s.union=true
-    announce(s,'Die Belegschaft hat eine Gewerkschaft gegründet. Sie fordert höhere Löhne.','warning','shift')
-  } else if(s.union&&!pact&&(s.mood<36||s.delayUntil===s.month)&&s.strike===0) {
-    s.strike=1
-    announce(s,'Warnstreik am Werkstor. Die Gewerkschaft erwartet ein Angebot.','critical',null)
-  }
+  unionMonth(s)
   if(s.mood<resignationThreshold) giveNotice(s,s.workers.findLast(w=>!w.notice)?.serial,true)
   for(const w of [...s.workers]) {
     followUp(s,w)
@@ -275,6 +269,7 @@ function labourMonth(s) {
         s.workers.splice(i,0,successor)
         message+=' '+successor.name+' übernimmt.'
       }
+      if(s.unionSerial===w.serial) electRepresentative(s)
       s.revision++
       announce(s,message,'info','crew')
     }

@@ -37,7 +37,8 @@ function emergencyNotices(s) {
     add('incident',event.kind+(event.kind==='Feuer'?' · '+s.presses[0].name:''),
       'Stillstand · noch '+countdown(event.until-s.time)+' s',null,'Soforthilfe · '+mark(event.cost))
   }
-  if(s.strike) add('strike','Streik',spokesperson(s).name+' wartet','shift','Verhandeln')
+  const delegate=s.strike&&unionRepresentative(s)
+  if(delegate) add('strike','Streik',delegate.name+' wartet','union','Verhandeln')
   return actions
 }
 
@@ -54,6 +55,7 @@ function outstandingNotices(s,report) {
       effect+' · '+unitMark(first.cost),'management','Werksbericht')
   }
   if(s.incident||s.strike) actions.push(...emergencyNotices(s))
+  if(s.strike) inbox(s).notes.delete('union')
   const appeal=s.mayor?.appeal
   if(collectingDonations(s,appeal)&&!appeal.answer) {
     const cause=townCauses[appeal.kind]
