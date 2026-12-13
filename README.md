@@ -194,9 +194,16 @@ Nach einem [Skandal](art/03-spiel/rathausskandal.png) fällt die Sympathie auf n
 
 Bei einem Termin geht der Chef [vom Büro zum Auto](art/03-spiel/besuch-treppe.png). Du kannst [mitfahren](art/03-spiel/besuch-fahrt.png) oder die Karte selbst bewegen. Nach dem [Empfang](art/03-spiel/besuch-empfang.png) verhandelst du und wählst anschließend **Rückfahrt**. Ein Angebot kann ein Gegenangebot auslösen. Bei einer aufgeflogenen Bestechung verlierst du Geld und Ansehen und bekommst sechs Monate Hausverbot.
 
+### Hinter die Werkstore schauen
+
+Von der Straße siehst du die Gebäude, die Dienstwagen und die Leute am Tor. Für einen Blick auf die Fertigung gibt es zwei Wege.
+
+- **Werksführung** bieten die Chefs ab 4 von 10 Vertrauen an. Gute Geschäfte und Geschenke unter **Diplomatie** helfen. Fahre zur **Direktion** und wähle im Gespräch **Werksführung** für das gewünschte Werk. Der Besucherpass gilt drei Spielmonate.
+- **Bestechen** kostet 30 M. Sprich jemanden mit einer orangefarbenen Sprechblase am Tor an. Gelingt es, öffnet der Kontakt die Halle für bis zu sechs Monate. Wer Sabotage oder Industriespionage beauftragt, verliert den Kontakt. Für 12 M bekommst du einen Bericht ohne Zutritt.
+
 ### Eine Beteiligung kaufen
 
-Klicke beim **Betriebsbesuch** auf eine nummerierte Maschine. Im Autowerk Kolben liefert die Walzstraße zwei Profile, eines für den Stahlbau und eines für den Motorenbau. Die Pfeile und die Tasten unter **Weiterverarbeitung** zeigen dir die nächsten Stationen. Mit **Werk zeigen** kommst du zur Gesamtansicht zurück.
+Mit Zutritt kannst du beim **Betriebsbesuch** eine nummerierte Maschine anklicken. Im Autowerk Kolben liefert die Walzstraße zwei Profile, eines für den Stahlbau und eines für den Motorenbau. Die Pfeile und die Tasten unter **Weiterverarbeitung** zeigen dir die nächsten Stationen. Mit **Werk zeigen** kommst du zur Gesamtansicht zurück.
 
 Ab 51 % kannst du die Maschinen einzeln **anhalten** und **einschalten**. Die Übernahme erhält die Zwischenlager und laufenden Arbeiten. Hältst du den Motorenbau an, können die anderen Stationen ihren Teil noch fertigstellen. Das Auto kommt erst aufs Montageband, wenn auch der Motorblock bereitliegt.
 

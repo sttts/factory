@@ -202,3 +202,50 @@ test('a visit keeps its car across a model change while the new generation costs
   assert.deepEqual([...results],[0,1,true,'Kompaktwagen','Sportkompakter','Mittelklasse-Limousine',
     'Direktionslimousine','Rolls-Royce',0,1,2,3])
 })
+
+test('only an invited guest sees a particular rival, until expiry or a ban',()=>{
+  const results=model(`
+    const s=startShift(),p=plantAt(s,1)
+    s.money=100000
+    tradeShares(s,p,50)
+    const minority=canSeeWorks(s,p)
+    beginVisit(s,1,'boss')
+    advanceVisits(s,60)
+    const wealthy=requestTour(s,1)
+    changeTrust(p,4)
+    const friendly=canSeeWorks(s,p),wrong=requestTour(s,2)
+    const accepted=requestTour(s,1),again=requestTour(s,1)
+    const t=deserialize(serialize(s)),q=plantAt(t,1)
+    const inside=canSeeWorks(t,q)
+    t.visits.bans[1]=6
+    const banned=canSeeWorks(t,q)
+    delete t.visits.bans[1]
+    t.month=3
+    const expired=canSeeWorks(t,q)
+    tradeShares(s,p,1)
+    ;[minority,wealthy,friendly,wrong,accepted,again,inside,banned,expired,canSeeWorks(s,p),p.rival.tourUntil]
+  `)
+  assert.deepEqual([...results],[false,false,false,false,true,false,true,false,false,true,undefined])
+})
+
+test('friendship alone, unfinished trips and meetings with other departments give no access',()=>{
+  const results=model(`
+    const s=startShift(),p=plantAt(s,1)
+    changeTrust(p,4)
+    const before=requestTour(s,1)
+    beginVisit(s,1,'sell')
+    advanceVisits(s,60)
+    const seller=requestTour(s,1)
+    returnFromVisit(s)
+    advanceVisits(s,60)
+    beginVisit(s,1,'boss')
+    const onRoad=requestTour(s,1)
+    advanceVisits(s,60)
+    s.visit.bribe=20
+    const bribe=requestTour(s,1)
+    s.visit.bribe=0
+    s.visit.result={type:'refused'}
+    ;[before,seller,onRoad,bribe,requestTour(s,1),canSeeWorks(s,p)]
+  `)
+  assert.deepEqual([...results],[false,false,false,false,false,false])
+})

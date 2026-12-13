@@ -233,8 +233,9 @@ function visitSite(id,index=-1,slot=null) {
   delete p.handover
   siteIndex=id
   diplomacyId=0
-  privateTalk=slot===null?null:{p,slot}
-  siteTool=index
+  const visible=canSeeWorks(state,p)
+  privateTalk=slot!==null&&(visible||gateSlots(state,p).includes(slot))?{p,slot}:null
+  siteTool=visible?index:-1
   offerValue=p.counter||remainingPrice(p)
   openPanel('plant')
 }
@@ -492,8 +493,12 @@ function plantPanel(s,p) {
   if(privateTalk?.p===p&&!p.owned) return insiderPanel(s,p,privateTalk)
   const site=siteFor(p),m=site.material
   const final=site.product!==undefined
+  const access=worksAccessPanel(s,p),overview=plantIntro(s,p,site)
+  if(!canSeeWorks(s,p)) return access+overview+plantBidPanel(s,p,site)
+
+  // Only a visitor or owner can see work in progress, costs and the layout.
   const stations=worksPlan(site).stations
-  const intro=stationPanel(s,p,site,stations)+plantIntro(s,p,site)
+  const intro=access+stationPanel(s,p,site,stations)+overview
   const chain='<div class="siteLine" style="border-color:'+site.color+'">'+
     (final?row('Rohstoff',products[m].material):'')+
     (stagedWorkshop(p)?worksChain(s,p,site,stations):
@@ -503,8 +508,12 @@ function plantPanel(s,p) {
     p.level<3?button('Halle '+(p.level+1)+' bauen · '+mark(site.base*p.level),'enlarge',s.money<site.base*p.level):paragraph('Voll ausgebaut.')
   const info=row('Produkt',final?products[m].name:products[m].material)+row('Monatliche Kapazität',site.lot*activeHalls(s,p)+' Stück')+
     row('Fixkosten',mark(p.open?site.fee*activeHalls(s,p):1)+' / Monat')
+  if(!p.owned) return intro+info+chain+row('Materialkosten pro Stück',unitMark(final?s.materials[m]:products[m].cost*.56))+
+    (final?row('Bearbeitung',unitMark(plantUnitFee(m))):'')+plantBidPanel(s,p,site)
+
+  // Production and dispatch controls require a majority stake.
   const inventory=p.stock.map((qty,i)=>qty?row(products[i].material+' × '+qty,button('Verkaufen · '+mark(depotProceeds(s,i,qty)),'depotSale:'+i)):'').join('')
-  if(p.owned&&final) {
+  if(final) {
     const sale=plantSale(s,p)
     const partner=product=>allPlants(s).find(other=>other.owned&&siteFor(other).product===product)?.id
     const supply=m===10?partner(9)||0:0
@@ -528,15 +537,17 @@ function plantPanel(s,p) {
       expansion+
       chain+group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))+inventory
   }
-  if(p.owned) return intro+info+row('Zuletzt gefertigt',p.output)+row('Seit Übernahme',mark(p.net))+
+  return intro+info+row('Zuletzt gefertigt',p.output)+row('Seit Übernahme',mark(p.net))+
     group(button('Transport planen','shipFrom:'+p.id),button(p.open?'Stilllegen':'Anfahren','runPlant',!!p.rival?.incident),button((p.wholesale?'✓ ':'')+'Überschüsse verkaufen','wholesale'))+
     (p.director?paragraph('Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.'):
       paragraph('Automatik verkauft den Bestand über '+site.lot+' Stück. '+(m?'Angeliefertes Weißblech spart je 0,92 M.':'')))+
     (inventory||paragraph('Das Lager ist leer.'))+expansion+chain+
     group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
-  return intro+info+chain+row(holding(p)?'Restanteile':'Richtpreis',mark(remainingPrice(p)))+
-    row('Materialkosten pro Stück',unitMark(final?s.materials[m]:products[m].cost*.56))+
-    (final?row('Bearbeitung',unitMark(plantUnitFee(m)))+row('Verkaufspreis',unitMark(s.prices[m])):'')+
+}
+
+function plantBidPanel(s,p,site) {
+  return row(holding(p)?'Restanteile':'Richtpreis',mark(remainingPrice(p)))+
+    (site.product!==undefined?row('Verkaufspreis',unitMark(s.prices[site.product])):'')+
     (p.offer?row('Angebot liegt vor',mark(p.offer.amount)+' · '+countdown(p.offer.reply-s.time)+' s'):
       '<div class="bid">'+row('Dein Angebot',mark(offerValue))+
       group(...[-50,-10,10,50].map(n=>button((n<0?'−':'+')+Math.abs(n),'adjust:'+n,offerValue+n<10)),button('Richtpreis','ask'))+
@@ -715,7 +726,7 @@ function networkAction(s,command,arg,win) {
       if(camera.width<=760) win.remove()
       break
     case 'worksFocus':
-      if(!p||!worksPlan(siteFor(p)).stations[i]) break
+      if(!p||!canSeeWorks(s,p)||!worksPlan(siteFor(p)).stations[i]) break
       siteTool=i
       focusWorksTool(p,i)
       win.querySelector('.content').scrollTop=0

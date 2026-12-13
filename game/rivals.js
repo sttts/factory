@@ -215,6 +215,7 @@ function takeGroup(s,p,amount) {
     delete r.deal
     delete r.accord
     delete r.source
+    delete r.tourUntil
     delete r.intelUntil
     delete r.insight
     disband(s,p)
@@ -661,6 +662,7 @@ function validateCompetition(s,fail) {
     for(const key of ['contact','influence','violation','rumor','grace','bought','liquidation','intelUntil','quietUntil','insight','bribery']) {
       if(r[key]!==undefined&&!natural(r[key])) fail()
     }
+    if(r.tourUntil!==undefined&&(!natural(r.tourUntil)||r.tourUntil>s.month+tourMonths||p.owned)) fail()
     if(r.source!==undefined&&(!natural(r.source?.slot)||r.source.slot>=50||!natural(r.source.until)||p.owned)) fail()
     if(r.study?.copied!==undefined&&(r.study.copied!==true||!s.skills.includes(r.study.product))) fail()
     for(const key of ['incident','study','ally','deal','accord']) if(r[key]!==undefined&&!natural(r[key]?.until)) fail()

@@ -220,6 +220,112 @@ function worksBusy(s,p,site) {
   return worksStatus(s,p,worksPlan(site).stations[0])==='Läuft'
 }
 
+// Sawtooth roofs have a shallow metal slope and a steep glazed face towards the street.
+function sawRoof(w,d,era) {
+  const count=Math.round(d/2.5),pitch=d/count
+  for(let i=0;i<count;i++) {
+    const back=i*pitch,front=back+pitch,ridge=front-.46
+    const base=x=>iso(x,back,2.88),top=x=>iso(x,ridge,3.55),lip=x=>iso(x,front,2.88)
+    poly([...base(w),...top(w),...lip(w)],era?'#67838b':'#955039')
+    poly([...base(0),...base(w),...top(w),...top(0)],era===3?'#335780':'#83969f')
+    for(let j=0;j<w*3;j++) {
+      const a=j/3
+      line([...base(a),...top(a)],'#31475f',1.8)
+      line([...base(a+.04),...top(a+.04)],era===3?'#7db8d8':'#c3d2cb',1.3)
+    }
+    if(era===3) for(let j=1;j<4;j++) {
+      const y=back+(ridge-back)*j/4,z=2.88+.67*j/4
+      line([...iso(0,y,z),...iso(w,y,z)],'#88cbef',1.4)
+    }
+    for(let j=0;j<w*2;j++) {
+      const a=j/2
+      poly([...top(a),...top(a+.5),...lip(a+.5),...lip(a)],j%3?'#8ed1da':'#b8e4de','#213a49',2)
+      line([...top(a+.3),...lip(a+.09)],'#fff9cd91',3)
+    }
+    pipe([...top(0),...top(w)],2.3)
+    pipe([...lip(0),...lip(w)],3)
+  }
+}
+
+// Reuse the masonry and glazing of the home factory. Cache identical bays across companies.
+function closedBay(w,d,era) {
+  shade(0,0,w,d)
+  face(0,d,2.8,1,()=>wallTexture(w*unit,2.8*unit,true,era))
+  face(w,d,2.8,-1,()=>{
+    wallTexture(d*unit,2.8*unit,true,era)
+    rect(0,0,d*unit,2.8*unit,'#18314d38',ink,2)
+  })
+  for(const [x,y] of [[0,d],[w,d],[w,0]]) {
+    pipe([...iso(x,y,2.86),...iso(x,y,.23),...iso(x+.1,y,.08)],3.3)
+    for(const z of [.48,2.3]) block(x-.08,y-.08,z,.16,.16,.075,darkSteel)
+  }
+  block(-.06,-.06,2.76,w+.12,d+.12,.12,darkSteel)
+  sawRoof(w,d,era)
+}
+
+// Street-facing enamel and door colours distinguish neighbours with the same footprint.
+function shutter(site,w,d) {
+  const center=site===sites[1]?6.85:Math.round(w/2)
+  face(center-1.11,d,2.37,1,()=>{
+    rect(0,0,107,114,'#ffecba',ink,2)
+    rect(5,6,97,108,site.color,ink,2)
+    for(let j=13;j<110;j+=7) {
+      line([6,j,101,j],'#121f38ab',1.8)
+      line([6,j+2,101,j+2],'#fff4d150',1)
+    }
+    for(let j=13;j<95;j+=23) rect(j,42,14,9,'#bde9e2',ink,2,2)
+    rect(5,107,97,7,'#3f4b4d',ink,1)
+    rect(-48,-24,203,32,site.color,ink,2.5,4)
+    rect(-45,-21,197,26,null,'#ffe294',1.5,2)
+    ctx.textAlign='center'
+    ctx.font='900 19px Trebuchet MS,sans-serif'
+    ctx.fillStyle='#fffbdf'
+    ctx.fillText(tr(site.name),53,0,185)
+  })
+  block(center-1.24,d,2.16,2.48,.35,.08,steel)
+  for(const x of [center-1.2,center+1.2]) {
+    block(x,d+.18,0,.12,.12,.63,gold)
+    for(const z of [.09,.39]) block(x,d+.18,z,.12,.12,.12,darkSteel)
+  }
+}
+
+function factoryCrest(site,d) {
+  face(1.17,d+.03,1.65,1,()=>{
+    dot(0,0,39,site.color,ink,2.4)
+    dot(0,0,34,'#fff2cb','#ffd178',2.2)
+    ctx.scale(1.34,1.34)
+    ctx.translate(0,11)
+    industryProduct(site.product,0)
+  })
+}
+
+// Only exterior equipment is visible from the street, even when the plant is idle.
+function roofPlant(s,p,site,w) {
+  const t=motionTime(s)
+  if([9,11,12,15].includes(site.product)) return chimney(w-1.82,.7,3.2,t,year(s),p.open)
+  block(w-2.8,.26,3.14,1.98,.83,.94,steel)
+  face(w-2.8,1.09,4.08,1,()=>{
+    for(const x of [24,71]) {
+      sampleFan(x,21,17,p.open?t:0)
+      for(let j=0;j<5;j++) line([x-17,j*7+7,x+17,j*7+7],'#2d4556',1.2)
+    }
+  })
+}
+
+function closedHall(s,p,x,y,w,d,entrance=false) {
+  const site=siteFor(p),era=shopEra(s)
+  at(x,y,0,()=>{
+    cached(['closed',w,d,era].join('-'),-d*dx-12,-180,(w+d)*dx+42,(w+d)*dy+202,()=>closedBay(w,d,era),1.25)
+    if(!entrance) return
+    shutter(site,w,d)
+    if(site.product!==undefined) {
+      factoryCrest(site,d)
+      roofPlant(s,p,site,w)
+    }
+  })
+  hitBox('site:'+p.id,x+w/2,y+d/2,-(w+d)/4,(w+d-1)*dx,(w+d)*dy+143,site.name,'Kein Zutritt')
+}
+
 function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
   const [u,v,w,d]=extraBay(site,i),a=x+u,b=y+v
   if(!inDistrictView(a+w/2,b+d/2,(w+d)*dx/2+142)) return
@@ -227,6 +333,7 @@ function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
   const title=site.name+' · '+tr('Halle')+' '+(i+1)
   tile(a-.29,b-.29,0,w+.58,d+.58,'#c4b391','#927659',2)
   enqueue(a+b+5,()=>{
+    if(f>=1&&!canSeeWorks(s,p)) return closedHall(s,p,a,b,w,d)
     bayFloor(s,a,b,w,d,true,f<1?Math.floor(f*4):-1)
     const t=motionTime(s)
     if(f<1) {
@@ -258,6 +365,7 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
   const {w,d,pitch,joined,quay}=plan
   const a=x+plan.x,b=y+plan.y
   if(!inDistrictView(a+w/2,b+d/2,(w+d)*dx/2+142)) return
+  const closed=p&&!canSeeWorks(s,p)
   const stage=p?-1:Math.min(3,Math.floor(progress*4))
   tile(a-.29,b-.29,0,w+.58,d+(joined?.29:.56),'#c4b391','#927659',2)
   const depth=joined?x+y+4:a+b+d+6
@@ -266,13 +374,15 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
     for(let i=0;i<plan.rows;i++) {
       const v=b+i*pitch
       if(!inDistrictView(a+w/2,v+pitch/2,495)) continue
-      bayFloor(s,a,v,w,pitch,i===0,stage)
+      if(closed) closedHall(s,p,a,v,w,pitch,!joined&&i===plan.rows-1)
+      else bayFloor(s,a,v,w,pitch,i===0,stage)
     }
+    if(closed) return
     if(!p) {
       for(const station of plan.stations) {
         const {x:u,y:v,index}=station
         const f=Math.max(0,Math.min(1,progress*3-1.5-index*.04))
-        if(f) assemblePart({...station,x:x+u,y:y+v},f,()=>{
+        if(f&&!sites[id]&&!site.founder) assemblePart({...station,x:x+u,y:y+v},f,()=>{
           worksTool(s,{id,product:site.product,founder:site.founder,open:false},station,x+u,y+v)
         })
         else crate(x+u,y+v,0,.9)
@@ -303,5 +413,5 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
   })
 
   // Register these precise targets after the broad hit box of the assembly hall in front.
-  if(p) enqueue(Math.max(depth,x+y+13)+.01,()=>worksHits(s,p,plan,x,y))
+  if(p&&!closed) enqueue(Math.max(depth,x+y+13)+.01,()=>worksHits(s,p,plan,x,y))
 }

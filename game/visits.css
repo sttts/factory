@@ -1,5 +1,11 @@
 .window.visit { width:min(392px,96vw) }
 .visit-links { margin:7px 0; border-top:2px solid #aa8055; padding-top:7px }
+.visitor-pass { margin:2px 0 9px; padding:6px 9px; border:3px double #267361; border-radius:5px; background:#daf2da }
+.visitor-pass.locked { background:#fbe8c7; border-color:#a2602e }
+.visitor-pass .row { margin:0 }
+.visitor-pass .row span:first-child { font-weight:bold; color:#146356 }
+.visitor-pass.locked .row span:first-child { color:#983d22 }
+.visitor-pass small { display:block; line-height:1.28; margin:3px 0 }
 .visit-contacts { display:flex; flex-wrap:wrap; gap:4px; margin:5px 0 }
 .window .visit-contacts button { flex:1 1 88px; flex-direction:column; justify-content:center; padding:6px 3px; overflow-wrap:anywhere }
 .visit-contacts button small { display:block; font-size:12px; margin-top:4px }

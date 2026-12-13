@@ -19,12 +19,17 @@ function handName(p,slot) {
 // Assembly is drawn relative to its hall. The neighbouring bays already use world coordinates.
 function worksHand(s,p,slot,x,y,t,facing,action,stride,work,cargo) {
   person(handLook(p,slot),x,y,t,facing,action,stride,work,0,0,shopEra(s),cargo)
-  if(!p.open||p.owned||building||activeGroup||toolView&&toolView.key!=='region') return
+  if(!p.open||p.owned) return
   if(slot>=30&&slot<40||slot<20&&!worksPlan(siteFor(p)).rows) {
     const [u,v]=worksOrigin(p.id)
     x+=u
     y+=v
   }
+  registerHand(p,slot,x,y)
+}
+
+function registerHand(p,slot,x,y) {
+  if(building||activeGroup||toolView&&toolView.key!=='region') return
   if(inDistrictView(x,y,98)) visitingHands.push({p,slot,x,y})
 }
 
@@ -52,19 +57,40 @@ function drawHandContacts(s) {
   }
 }
 
-// Keyboard and touch shortcut to a real workstation, including a paid source on another shift.
-function insiderLink(s,p) {
-  if(!p.open) return ''
-  const r=p.rival
-  const hired=r?.source?.until>s.month
+// Two people on a break are accessible even when the plant itself is off limits.
+function gateSlots(s,p) {
   const site=siteFor(p),{stations,rows}=worksPlan(site)
   const slots=stations.map(t=>t.index)
   for(let i=0;i<rows;i++) slots.push(20+i)
   if(site.product!==undefined) slots.push(...(p.id===9?[35,36]:[31,32]))
-  const slot=hired?r.source.slot:slots.find(i=>insiderStatus(s,p,i)==='willing')
-  if(slot==null&&!(r?.intelUntil>s.month)) return ''
-  const contact=slot??slots[0],label=hired?'Vertrauensperson':slot==null?'Interna':'Unzufrieden'
-  return group(button(label+' · '+handName(p,contact),'meetHand:'+contact))
+  const first=slots.find(i=>insiderStatus(s,p,i)==='willing')??slots[0]
+  return [first,first===slots[0]?slots[1]:slots[0]]
+}
+
+function gateHands(s,p,enqueue) {
+  if(!p.open||canSeeWorks(s,p)) return
+  const [x,y]=worksOrigin(p.id)
+  const site=siteFor(p),{w,d,y:offset,quay}=worksPlan(site)
+  const supplier=site.product===undefined
+  const a=x+(quay?2.16:supplier?Math.max(.65,w/2-2.95):2.6)
+  const b=y+(quay?4.28:supplier?offset+d+.64:8.7)
+  if(!inDistrictView(a,b,170)) return
+  gateSlots(s,p).forEach((slot,i)=>{
+    const u=a+i*1.12
+    enqueue(Math.max(u+b,x+y+13)+.1,()=>{
+      person(handLook(p,slot),u,b,motionTime(s),i?-1:1,i?'idle':'notes',0,0,0,0,shopEra(s))
+      registerHand(p,slot,u,b)
+    })
+  })
+}
+
+// The same contact is reachable from the card on a phone or with a keyboard.
+function insiderLink(s,p) {
+  if(!p.open) return ''
+  const hired=p.rival?.source?.until>s.month
+  const slot=hired?p.rival.source.slot:gateSlots(s,p)[0]
+  const label=hired?'Vertrauensperson':insiderStatus(s,p,slot)==='willing'?'Unzufrieden':'Gespräch'
+  return group(button(label+' · '+handName(p,slot),'meetHand:'+slot))
 }
 
 function insiderQuote(s,p,slot,status) {
@@ -101,6 +127,7 @@ function insiderPanel(s,p,talk) {
   const {slot,result,product}=talk,status=insiderStatus(s,p,slot)
   const look=handLook(p,slot),r=p.rival
   const replies={
+    recruited:status==='paid'&&'Die Seitentür klemmt. Zweimal drücken. Und falls jemand fragt, Sie lesen den Strom ab.',
     tip:'Sie haben das nicht von mir. Schon gar nicht schriftlich.',
     caught:'Das war der Werkschutz. Ich gehe dann mal.',
     stopped:'Die Auftragsbücher sind weg. Zwei Monate lang läuft hier nichts.',
@@ -114,7 +141,7 @@ function insiderPanel(s,p,talk) {
   const outcome=result==='caught'?row('Geldstrafe',mark(-150)) :
     result==='copied'?row('Fremde Pläne',button(products[product].name,'catalog:'+product)):
     r?.incident?row(mishaps[r.incident.kind],dateAt(r.incident.until)):''
-  const info=head+outcome,report=insiderReport(s,p)
+  const info=head+outcome+(status==='paid'?worksAccessPanel(s,p):''),report=insiderReport(s,p)
   if(status==='loyal'||status==='away') return info+report+back
 
   function action(kind,label,id) {
@@ -126,14 +153,17 @@ function insiderPanel(s,p,talk) {
     return deal.risk?row(btn,deal.risk+' %'):group(btn)
   }
   const paid=status==='paid'
-  const plans=insiderPlans(s,p)
   const tip=action('tip','Interna')
   if(r?.quietUntil>s.month) return info+tip+row('Funkstille',dateAt(r.quietUntil))+report+back
   if(!paid&&r?.source?.until>s.month) return info+tip+insiderLink(s,p)+report+back
   const warning='<small>Entdeckungsrisiko je Auftrag. Bei Entdeckung verlierst du 150 M, Ansehen und Vertrauen im Rathaus.</small>'
-  return info+tip+(result==='tip'?report:'')+'<hr>'+row(paid?'Vertrauensperson':'Bestechung',paid?dateAt(r.source.until):'6 Mon.')+
-    paragraph('Ein Auftrag in sechs Monaten. Sabotage stoppt die Fertigung für zwei Monate.')+warning+
-    (paid?'':action('recruit','Bestechen'))+action('stop','Sabotage')+
+  const terms=paragraph('Die Bestechung öffnet die Halle für sechs Monate. Nach einem Auftrag ist der Kontakt weg.')
+  if(!paid) return info+tip+report+'<hr>'+terms+warning+action('recruit','Bestechen')+back
+
+  // Research plans are private until the employee agrees to work for us.
+  const plans=insiderPlans(s,p)
+  return info+tip+(result==='tip'?report:'')+'<hr>'+terms+warning+
+    paragraph('Ein Auftrag in sechs Monaten. Sabotage stoppt die Fertigung für zwei Monate.')+action('stop','Sabotage')+
     (plans.length?paragraph('Fremde Pläne sparen 75 % der Laborzeit und der offenen Forschungskosten. Vorwissen bleibt nötig.')+
       plans.map(id=>action('copy','Pläne stehlen · '+products[id].name,id)).join(''):paragraph('Keine neuen Pläne verfügbar.'))+
     (result==='tip'?'':report)+back
@@ -143,6 +173,7 @@ function insiderAction(s,talk,command,arg) {
   const {p,slot}=talk
   const point=hits.find(h=>h.id==='insider:'+p.id+':'+slot)?.point
   const result=payInsider(s,p,slot,command==='steal'?'copy':arg,+arg,point)
+  if(result==='recruited') showSite(p.id)
   if(result) Object.assign(talk,{result,product:result==='copied'?+arg:null})
 }
 

@@ -1,6 +1,11 @@
 'use strict'
 
 registerLocale(`
+Kein Zutritt|No entry|Accès interdit|Accesso vietato|Acceso restringido|立入禁止|禁止入内
+Zutritt bis {0}|Access until {0}|Accès jusqu’en {0}|Accesso fino a {0}|Acceso hasta {0}|{0}まで見学可|可参观至{0}
+Werksführung|Factory tour|Visite guidée|Visita guidata|Visita guiada|工場見学|参观工厂
+Besteche jemanden am Tor oder bitte die Direktion ab Vertrauen {0} persönlich um eine Führung.|Bribe a worker at the gate or, at trust {0}, ask the boss for a tour in person.|Soudoie un employé au portail ou, dès {0} de confiance, demande une visite en personne à la direction.|Corrompi un dipendente al cancello o, con fiducia {0}, chiedi di persona una visita alla direzione.|Soborna a alguien en la puerta o, con confianza {0}, pide una visita en persona a la dirección.|門前の従業員を買収するか、信頼度が{0}になったら社長に直接見学を頼もう。|收买门口的员工，或在信任度达到{0}后当面请老板带你参观。
+Für Sie bleibt das Tor drei Monate offen. Den Helm hätte ich gern zurück.|For you, the gate stays open for three months. I’d like my hard hat back, though.|Pour vous, le portail restera ouvert trois mois. J’aimerais récupérer mon casque.|Per lei il cancello resta aperto tre mesi. Il casco però me lo restituisca.|Para usted la puerta estará abierta tres meses. Eso sí, devuélvame el casco.|あなたなら3か月間は顔パスです。ヘルメットだけは返してくださいね。|您这三个月随时可以进来。安全帽可得还给我啊。
 Geschäftsbesuch|Business visit|Visite d’affaires|Visita d’affari|Visita comercial|商談訪問|商务拜访
 Vertrieb|Sales|Ventes|Vendite|Ventas|営業部|销售部
 Geschäftsleitung|Management|Direction|Direzione|Dirección|経営陣|管理层

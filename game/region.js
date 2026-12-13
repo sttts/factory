@@ -264,7 +264,7 @@ function drawPlant(s,p,x,y) {
       }
     })
   }
-  const qty=p.stock[site.material]
+  const qty=canSeeWorks(s,p)?p.stock[site.material]:0
   for(let i=0;i<Math.min(9,Math.ceil(qty/9));i++) crate(x+5.25+(i%3)*.65,y+2.35,Math.floor(i/3)*.57,.61)
   hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,p.owned?qty+' × '+products[site.material].material:'Übernahme · '+mark(remainingPrice(p)))
   if(!inDistrictView(x+2.6,y+2,0)||building==='plot') return
@@ -319,6 +319,7 @@ function siteLabel(p,x,y,z,info) {
 }
 
 function plantGate(s,p,sky,enqueue) {
+  gateHands(s,p,enqueue)
   const {rank,car,gift,grade,tier}=plantStatus(s,p)
   const {a,b,vx,vy,exit,garden:[u,v]}=forecourt(p.id)
   const target='site:'+p.id
@@ -929,6 +930,11 @@ function productOnBench(s,site,progress,t,busy,visible) {
 function drawWorkshop(s,p,x,y) {
   const site=siteFor(p)
   const plan=worksPlan(site)
+  if(!canSeeWorks(s,p)) {
+    closedHall(s,p,x,y,10,8,true)
+    siteLabel(p,x+4,y+1.15-(plan.joined?plan.d:0),4.8,'Kein Zutritt')
+    return
+  }
   const staged=stagedWorkshop(p)
   const progress=staged?p.shop?.assembly||0:p.work
   const visible=staged?progress>0:p.started
@@ -1033,6 +1039,7 @@ function drawShipyard(s,p,x,y) {
     })
     if(p.buildUntil>s.time) roofCrew(s,p,false)
     for(let i=0;i<3;i++) block(.22,4.01,.12*i,1.48,.61,.12,steel)
+    if(!canSeeWorks(s,p)) return
     worksHand(s,p,35,1.95,4.21,t,-1,running?'repair':'idle',0,.5+.48*Math.cos(t*7))
     if(running&&Math.sin(t*4)>0) hotRivets(1.63,4.38,.46,t)
     worksHand(s,p,36,3.47+.79*Math.sin(t*.7),4.21,t,Math.cos(t*.7)>0?1:-1,running?'walk':'idle',t*6)

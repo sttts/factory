@@ -66,9 +66,13 @@ Die erste Halle bleibt Teil des Werks. Vielleicht steht dort nach fünfzig Jahre
 
 ### Die Nachbarn von Blechstadt
 
+**Am Werkstor ist Schluss.** Für fremde Werke zeigt die Karte geschlossene Hallen mit Sägezahndächern. Schilder, Vorplatz, Lieferverkehr und Statussymbole verraten von außen, wer hier produziert und wie es der Firma geht. Maschinen, Arbeitsplätze und Puffer bleiben verborgen, ebenso die Fertigungsdaten in der Werksakte. Die Simulation läuft hinter den Mauern weiter.
+
+**Besucherpass.** Ab 4 von 10 Vertrauen kannst du die Direktion beim persönlichen Gespräch um eine Werksführung bitten. Gute Geschäfte und Geschenke bauen Vertrauen auf. Für ein Zweigwerk fragst du bei der Mutterfirma an. Die Einladung gilt für das ausgewählte Werk und endet nach drei Monatswechseln. Reichtum, ein roter Teppich oder eine Minderheitsbeteiligung allein verschaffen keinen Einblick. Ab 51 % hast du dauerhaft Zutritt und kannst eingreifen.
+
 Die Halle wächst mit der Zahl der Arbeitsschritte. Das Sägewerk kommt mit 10 × 8 Feldern aus. Das Autowerk Kolben braucht 10 × 20 Felder für sieben Maschinen und die Endmontage. Bei Stromer & Co. stehen elf Maschinen auf 10 × 24 Feldern. Anker & Kiel fertigt die Baugruppen in einer eigenen Halle am Kai.
 
-Am Tor hat jeder Chefwagen einen eigenen Stellplatz mit freier Ausfahrt. Die Wagen haben im ganzen Viertel denselben Maßstab. Auch die kleinen Lieferanten zeigen ihre Fertigung. Bei Kroll läuft das Blech durch die Walzstraße, bei Fink durch die Lackiererei. Bei Motoren Blitz stehen Dreherei, Elektromontage und Motorenbau nebeneinander. Weitere Hallen entstehen sichtbar mit Baukolonne und zusätzlichen Arbeitsplätzen. Zweigwerke bekommen die Maschinen ihres Produkts und lassen Platz für die Rückfahrt der Lastwagen.
+Am Tor hat jeder Chefwagen einen eigenen Stellplatz mit freier Ausfahrt. Die Wagen haben im ganzen Viertel denselben Maßstab. Bei einer Führung zeigen auch die kleinen Lieferanten ihre Fertigung. Bei Kroll läuft das Blech durch die Walzstraße, bei Fink durch die Lackiererei. Bei Motoren Blitz stehen Dreherei, Elektromontage und Motorenbau nebeneinander. Weitere Hallen entstehen sichtbar mit Baukolonne und zusätzlichen Arbeitsplätzen. Zweigwerke bekommen die Maschinen ihres Produkts und lassen Platz für die Rückfahrt der Lastwagen.
 
 Schon als Besucher kann man verfolgen, wie ein Werk einen vollständigen Satz Teile zusammenstellt. Die Walzstraße bedient mehrere Abteilungen. Wenn die Spiegel fehlen, liegen Reifen und Motorblock auf ihren Paletten, bis die Endmontage alle Teile zusammen hat. Wer die Mehrheit erwirbt, übernimmt die Maschinen, Zwischenbestände und angefangenen Produkte genau in diesem Zustand.
 
@@ -84,7 +88,7 @@ Die linke Bauleiste verbindet die Werksübersicht mit Bauland, Hallen, Maschinen
 
 In **Werke → Konzernübersicht** stehen Gewinn und Cashflow für denselben Monat nebeneinander. Der Hallenkauf erklärt den hohen Mittelabfluss bei gutem Betriebsergebnis. Neue Kredite bleiben beim Cashflow außen vor. Zentrale Kosten fallen im Stammwerk an. Dazu kommen Auslastung, Engpass, Liefertermine und Ausbau. Der Wechsel zurück zu einer Fabrik stellt den zuvor gewählten Kartenausschnitt wieder her.
 
-Unter **Übernahmekandidaten** stehen Preis der fehlenden Anteile bis 51 %, Rendite, freie Kapazität und die verbleibende Kasse nach dem Monatswechsel. Die Karte zum Sägewerk zeigt schon vor dem Kauf, ob es Bretter für die eigene Stuhlfabrik liefern könnte. Nach dem Kauf lässt sich die passende Fahrt vorbereiten. Erst beim Versand wird Fracht fällig. **Branchen** fasst die Stückzahlen aller Produkte einer Branche zum Marktanteil zusammen. Die Zehnjahresschätzung beschreibt den Strukturwandel beim heutigen Sortiment. Patentfristen stehen direkt daneben.
+Unter **Übernahmekandidaten** stehen Preis der fehlenden Anteile bis 51 %, Rendite und die verbleibende Kasse nach dem Monatswechsel. Die freie Kapazität ist nur mit Zutritt sichtbar. Die Karte zum Sägewerk zeigt schon vor dem Kauf, ob es Bretter für die eigene Stuhlfabrik liefern könnte. Nach dem Kauf lässt sich die passende Fahrt vorbereiten. Erst beim Versand wird Fracht fällig. **Branchen** fasst die Stückzahlen aller Produkte einer Branche zum Marktanteil zusammen. Die Zehnjahresschätzung beschreibt den Strukturwandel beim heutigen Sortiment. Patentfristen stehen direkt daneben.
 
 Neben der örtlichen Werksleitung kannst du vier Stellen für den gesamten Betrieb besetzen. Für jede Stelle kommen zwei Bewerbungen. Rosa Vorrat bindet lieber etwas mehr Kapital, als einen Kunden warten zu lassen. Theo Pfennig kauft kleine Mengen günstig ein. Wer zu wem passt, hängt vom Werk und seinen Lieferzeiten ab.
 
@@ -121,13 +125,13 @@ Für jedes Werk stellst du je Aufgabe ein, ob du selbst entscheidest, Vorschläg
 
 ### „Sie haben das nicht von mir.“
 
-Am Band von Möbel Lehne winkt Friedel Winkel. „Die Prämie fiel dieses Jahr klein aus. Ein Händedruck. Links, weil rechts die Kaffeetasse war.“
+Am Tor von Möbel Lehne winkt Friedel Winkel. „Die Prämie fiel dieses Jahr klein aus. Ein Händedruck. Links, weil rechts die Kaffeetasse war.“
 
-Klicke in einem fremden Werk einen Menschen an. **Orange Sprechblasen** zeigen, wer reden würde. Zufriedene Leute verweisen dich schon mal an den Werkschutz. Wer gerade Verluste, Geldnot, gefährliche Arbeitsbedingungen oder Umbauchaos miterlebt, ist eher gesprächsbereit. Über die Werksakte erreichst du die Leute auch auf dem Telefon.
+Sprich jemanden am Werkstor an. **Orange Sprechblasen** zeigen, wer reden würde. Zufriedene Leute verweisen dich schon mal an den Werkschutz. Wer gerade Verluste, Geldnot, gefährliche Arbeitsbedingungen oder Umbauchaos miterlebt, ist eher gesprächsbereit. Über die Werksakte erreichst du die Leute auch auf dem Telefon.
 
 Für **12 M** erfährst du drei Monate lang, wie lange die Vorräte reichen, wie hoch die Schulden sind und welches Übernahmegebot die Direktion gerade akzeptieren würde. Du kannst direkt bieten. Gibt es Hinweise auf Bestechung, Kartellbildung oder Arbeitsschutzverstöße, kannst du im selben Gespräch das Rathaus einschalten.
 
-Für **30 M** lässt sich jemand auf einen Auftrag innerhalb von sechs Monaten ein. Ein grünes Häkchen kennzeichnet diese Person. Der Auftrag kostet extra. Preis und Entdeckungsrisiko stehen schon vor der Bestechung im Fenster.
+Der Bericht allein öffnet die Halle nicht. Für **30 M** lässt sich jemand bestechen und gewährt bis zu sechs Monate Einblick in die Fertigung. Wer einen Auftrag erteilt, verliert den Kontakt und damit diesen Zugang. Ein grünes Häkchen kennzeichnet diese Person. Der Auftrag kostet extra. Preis und Entdeckungsrisiko stehen schon vor der Bestechung im Fenster.
 
 - **Sabotage** lässt die Auftragsbücher verschwinden. Bis zum übernächsten Monatswechsel ruht die Fertigung. Wer das Werk jetzt übernimmt, kauft den Stillstand mit.
 - **Industriespionage** verschafft dir Kopien abgeschlossener Entwicklungen oder der hier gefertigten Produkte. Die Pläne verkürzen die verbleibende Laborzeit auf ein Viertel, auf volle Monate aufgerundet. Für neue Projekte zahlst du nur ein Viertel der Forschungskosten. Voraussetzungen, Maschinen und bereits bezahlte Rechnungen bleiben bestehen.

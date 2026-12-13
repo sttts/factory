@@ -271,7 +271,7 @@ test('exposure and cooldown survive saves, expired and unaffordable assignments 
 })
 
 test('invalid sources and counterfeit research cannot be imported into old or new saves',()=>{
-  for(const change of ['r.source={slot:-1,until:1}','r.intelUntil=-2','s.network.dossiers=[151]','s.network.dossiers=[5,5]',
+  for(const change of ['r.source={slot:-1,until:1}','r.tourUntil=-1','r.tourUntil=4','r.intelUntil=-2','s.network.dossiers=[151]','s.network.dossiers=[5,5]',
     'r.insight=-1','r.bribery=-1','s.network.nextApproach=1000','r.study={product:15,until:1,copied:true}',
     's.network.approach={buyer:1,serial:0,due:2,kind:"copy",product:2};s.network.nextApproach=14']) {
     assert.throws(()=>model(`
@@ -280,4 +280,25 @@ test('invalid sources and counterfeit research cannot be imported into old or ne
       deserialize(serialize(s))
     `))
   }
+})
+
+test('only a successful recruitment opens the gate, until the contact expires or is used',()=>{
+  const results=model(`
+    const s=startShift(),p=plantAt(s,5)
+    payInsider(s,p,0,'tip')
+    const report=canSeeWorks(s,p)
+    s.network.competition={seed:1000}
+    payInsider(s,p,0,'recruit')
+    const t=deserialize(serialize(s)),q=plantAt(t,5)
+    const paid=canSeeWorks(t,q)
+    t.month=6
+    const expired=canSeeWorks(t,q)
+    payInsider(s,p,0,'copy',10)
+    const used=canSeeWorks(s,p)
+    const first=plantAt(s,1)
+    s.network.competition.seed=2000
+    const caught=payInsider(s,first,0,'recruit')
+    ;[report,paid,expired,used,caught,canSeeWorks(s,first)]
+  `)
+  assert.deepEqual([...results],[false,true,false,false,'caught',false])
 })

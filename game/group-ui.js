@@ -100,7 +100,7 @@ function takeoverSheet(s,p,next) {
   return '<section class="siteLine" style="border-color:'+site.color+'">'+
     '<div class="report-heading"><b>'+site.name+'</b>'+button(p.offer?'Prüft Gebot':'Verhandeln','visit:'+p.id)+'</div>'+
     row(product+' · '+holding(p)+' % → 51 %',unitMark(price))+row('Betriebsrendite p. a.',returnLabel(s,p))+
-    row('Freie Kapazität',remaining+' / '+site.lot*activeHalls(s,p))+partnership(s,p)+takeoverReserve(next-price)+'</section>'
+    row('Freie Kapazität',canSeeWorks(s,p)?remaining+' / '+site.lot*activeHalls(s,p):'Kein Zutritt')+partnership(s,p)+takeoverReserve(next-price)+'</section>'
 }
 
 function groupStrategy(s) {

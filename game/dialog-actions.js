@@ -7,7 +7,7 @@ const confirmations=new Set([
 ])
 const refusals=new Set(['reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
 const riskyActions=new Set([
-  'reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','civic:bribe',
+  'reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','confide:recruit','civic:bribe',
   'panel:trade0','panel:trade1'
 ])
 const viewCommands=new Set([
@@ -34,6 +34,7 @@ function dialogIntent(btn,kind) {
   if(cmd==='tradePress') return kind.startsWith('trade')?'danger':''
   if(cmd==='officer') return arg.endsWith('-0')?'danger':'accept'
   if(cmd==='standing') return ['sign','renew'].includes(arg.split('-')[1])?'accept':''
+  if(cmd==='appointment'&&arg==='tour') return 'view'
   if(cmd==='appointment'&&arg==='sign') return +rate===(state.visit?.counter||0)?'accept':''
   if(action==='appointment:return'&&btn.closest('.content').querySelector('.visit-contacts')) return 'decline'
 

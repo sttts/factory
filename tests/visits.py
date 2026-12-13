@@ -67,6 +67,7 @@ def check(engine):
         assert js("decisionDesk.open && decisionDesk.classList.contains('waiting')")
         assert not page.locator('#win-visit [data-action=close]').is_visible()
         capture('empfang')
+        assert not page.locator('[data-action^="appointment:tour:"]').count()
         click('pick:10')
 
         # Signing, haggling, taking a risk and leaving the meeting have distinct consequences.
@@ -93,6 +94,17 @@ def check(engine):
                 waited = True
         assert waited
         assert js("!state.visit && !document.getElementById('win-visit')")
+        # A friendly meeting still needs explicit consent. Returning home must leave the camera at the works.
+        js("changeTrust(plantAt(state,1),4);visitSite(1);updateUI(true)")
+        click('boss:1')
+        js("state.visit.elapsed=state.visit.trip.total;advanceVisits(state,.1);updateUI(true)")
+        assert js("!canSeeWorks(state,plantAt(state,1))")
+        click('tour:1')
+        js("render(state)")
+        assert js("!decisionDesk.open && !following && state.visit.stage==='back' && hits.some(h=>h.id==='site:1:0')")
+        page.locator('[data-action="worksFocus:0"]').first.click()
+        js("state.month=plantAt(state,1).rival.tourUntil;updateUI(true);render(state)")
+        assert js("!hits.some(h=>h.id==='site:1:0') && !document.querySelector('[data-action^=worksFocus]')")
         assert not errors, errors[:2]
         print(engine.name, 'visits OK')
 

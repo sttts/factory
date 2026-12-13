@@ -6,6 +6,35 @@ const visitRates=[0,7,15]
 const visitResults=['order','goods','materials','stake','transfer','run','pause','stock','market','refused','caught']
 function newVisits() {return {bans:{},trust:{},scandals:0}}
 
+// A branch arranges tours through the director at its parent company's office.
+const tourTrust=4,tourMonths=3
+function tourHost(p) {return p.founder?p.parent:p.id}
+function worksAccessUntil(s,p) {
+  const r=p.rival
+  if(!p.open||!r) return 0
+  const tour=s.visits?.bans[tourHost(p)]>s.month?0:r.tourUntil
+  return Math.max(tour||0,r.source?.until||0)
+}
+function canSeeWorks(s,p) {
+  return p.owned||worksAccessUntil(s,p)>s.month
+}
+
+// Money can secure a meeting. Only a friend may ask for a personal tour of a specific plant.
+function offersTour(s,p,host) {
+  return !!p&&p.open&&!canSeeWorks(s,p)&&tourHost(p)===host&&!(s.visits?.bans[host]>s.month)&&
+    plantAt(s,host).rival?.trust>=tourTrust
+}
+function canRequestTour(s,p) {
+  const v=s.visit
+  return !s.lost&&v?.stage==='meeting'&&v.kind==='boss'&&!v.result&&!v.bribe&&!v.counter&&offersTour(s,p,v.id)
+}
+function requestTour(s,id) {
+  const p=plantAt(s,id)
+  if(!canRequestTour(s,p)) return false
+  rivalAccount(p).tourUntil=s.month+tourMonths
+  return returnFromVisit(s,siteFor(p).name+' · Zutritt bis '+dateAt(p.rival.tourUntil))
+}
+
 // A funded bid counts as an introduction. A token bid cannot buy an audience.
 function visitAccess(s,p) {
   const capital=wealth(s),stake=holding(p)
@@ -13,7 +42,7 @@ function visitAccess(s,p) {
   const required=Math.max(0,Math.ceil(.78*p.ask-stakeValue(p,stake)*1.6-bid))
   const carpet=p.owned||capital>=1.8*p.ask||stake>=40||bid>=p.ask*.9
   const banned=s.visits?.bans[p.id]||0
-  return {required,carpet,accepted:p.owned||!!p.rival?.deal||p.rival?.trust>=4||capital>=required,banned:banned>s.month?banned:0}
+  return {required,carpet,accepted:p.owned||!!p.rival?.deal||p.rival?.trust>=tourTrust||capital>=required,banned:banned>s.month?banned:0}
 }
 
 // Pin the route and car at departure. A promotion or a new car park need not teleport the passenger.
@@ -62,12 +91,12 @@ function advanceVisits(s,dt) {
   return 'meeting'
 }
 
-function returnFromVisit(s) {
+function returnFromVisit(s,message) {
   const v=s.visit
   if(!v||v.stage!=='meeting') return false
   v.stage='back'
   v.elapsed=0
-  announce(s,'Rückfahrt · '+sites[v.id].name+' → Stammwerk')
+  announce(s,message||'Rückfahrt · '+sites[v.id].name+' → Stammwerk')
   return true
 }
 

@@ -13,7 +13,7 @@ function centerVisit(s) {
   const [u,v]=iso(pos.x,pos.y,pos.z+.7)
   focusMap(u,v+(camera.width<=760?66:0),camera.zoom)
 }
-function updateVisitDesk(s) {
+function updateVisitDesk(s,tour) {
   const trip=s.visit
   if(s.lost||trip===lastVisit&&trip?.stage===visitStage) return
   const returning=lastVisit?.stage==='back'&&following===lastVisit
@@ -24,6 +24,14 @@ function updateVisitDesk(s) {
     if(returning) showSite(0)
     return
   }
+
+  // Stay at the invited plant while the car returns home.
+  if(tour) {
+    closeDecision()
+    showSite(tour)
+    if(camera.width>760) visitSite(tour)
+    return
+  }
   if(trip.stage!=='meeting'||following===trip) {
     following=trip
     camera.zoom=1.48
@@ -32,17 +40,31 @@ function updateVisitDesk(s) {
   openPanel('visit')
 }
 
+function worksAccessPanel(s,p) {
+  if(p.owned) return ''
+  if(canSeeWorks(s,p)) {
+    return '<div class="visitor-pass">'+row('Zutritt bis '+dateAt(worksAccessUntil(s,p)),button('Werk zeigen','locate:'+p.id))+'</div>'
+  }
+  if(!p.open) return row('Kein Zutritt','Ruht')
+  const host=plantAt(s,tourHost(p)),site=siteFor(p)
+  const product=site.product===undefined?products[site.material].material:products[site.product].name
+  return '<section class="visitor-pass locked">'+row('Kein Zutritt',product)+
+    '<small>Besteche jemanden am Tor oder bitte die Direktion ab Vertrauen '+tourTrust+' persönlich um eine Führung.</small>'+
+    (p.founder?row(button('Direktion · '+siteFor(host).name,'visit:'+host.id),'Vertrauen · '+(host.rival?.trust||0)+' / 10'):'')+'</section>'
+}
+
 function visitLinks(s,id) {
   const p=plantAt(s,id)
   if(s.visit) return group(link(visitTitle+' · '+sites[s.visit.id].name,'visit'))
   const a=visitAccess(s,p)
   if(a.banned) return paragraph('Hausverbot bis '+dateAt(a.banned))
   const contact=(kind,detail)=>button((kind==='boss'?'Direktion':visitRoles[kind])+'<small>'+detail+'</small>','appointment:'+kind+':'+id)
+  const role=p.owned?'Weisung erteilen':offersTour(s,p,id)?'Werksführung':'Chefgespräch'
   const info=a.accepted?(a.carpet?'Empfang auf dem roten Teppich':'Chefgespräch möglich'):
     'Der Chef hat leider keine Zeit für Sie.'
   return '<section class="visit-links"><b>'+visitTitle+'</b><div class="visit-contacts">'+
     contact('buy',p.owned?'Anlieferung':'Wir liefern')+contact('sell',p.owned?'Abholung':'Wir kaufen')+
-    contact('boss',p.owned?'Weisung erteilen':'Chefgespräch')+'</div><small>'+info+'</small>'+
+    contact('boss',role)+'</div><small>'+info+'</small>'+
     (!a.accepted?row('Firmenwert ab',mark(a.required))+'<small>Anteile und gute Gebote öffnen Türen.</small>':'')+'</section>'
 }
 
@@ -119,6 +141,14 @@ function visitOffer(s,v,terms) {
       '<small>Risiko '+risk+' % · Geldstrafe · '+mark(fine)+' · Firmenruf −16 · 6 Monate Hausverbot</small></aside>')
 }
 
+function tourChoices(s,v) {
+  if(v.kind!=='boss'||v.result) return ''
+  const plants=allPlants(s).filter(p=>canRequestTour(s,p))
+  if(!plants.length) return ''
+  return '<section class="visitor-pass"><small>„Für Sie bleibt das Tor drei Monate offen. Den Helm hätte ich gern zurück.“</small>'+
+    group(...plants.map(p=>button('Werksführung · '+siteFor(p).name,'appointment:tour:'+p.id)))+'</section>'
+}
+
 function visitPanel(s) {
   const v=s.visit
   if(!v) return paragraph('Der Chef ist zurück im Büro.')+link('Werkskarte','region')
@@ -135,7 +165,7 @@ function visitPanel(s) {
   }
   const terms=visitTerms(s)
   return '<div class="visit-banner" style="--plant:'+site.color+'">'+site.name+'</div>'+
-    visitSpeech(s,v)+(v.result?visitReceipt(s,v):terms.price?visitOffer(s,v,terms):visitControl(s,v,terms))+
+    visitSpeech(s,v)+tourChoices(s,v)+(v.result?visitReceipt(s,v):terms.price?visitOffer(s,v,terms):visitControl(s,v,terms))+
     group(button('Rückfahrt','appointment:return'))
 }
 
@@ -149,7 +179,9 @@ function visitAction(s,action) {
     following=s.visit
     centerVisit(s)
   } else if(cmd==='return') returnFromVisit(s)
-  else if(cmd==='bribe') bribeContact(s)
+  else if(cmd==='tour') {
+    if(requestTour(s,+arg)) updateVisitDesk(s,+arg)
+  } else if(cmd==='bribe') bribeContact(s)
   else if(cmd==='sign') signVisit(s,+arg)
   else if(cmd==='pick') {
     const v=s.visit

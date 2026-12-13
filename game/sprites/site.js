@@ -253,8 +253,9 @@ function crateBody(x,y,z,size) {
   })
 }
 
-function chimney(t,period,active) {
-  at(-3.2,1.42,0,() => {
+function chimney(x,y,z,t,period,active) {
+  at(x,y,z,()=>{
+    if(z) oval(5,1,29,12,'#24344570',null)
     rect(-22,-104,44,106,gradient(-22,0,22,0,'#a64936','#f68e58','#b34531','#652c27'),ink,2)
     for(let j=0;j<13;j++) {
       line([-21,-j*8,21,-j*8],'#863421',1.1)

@@ -77,11 +77,33 @@ def check(engine):
               updateUI(true)""")
         check_parking(page)
 
-        # A hall behind another hall must still receive the clicks on its cabinet doors.
+        # No uninvited inspection via the map, a deep link or an old machine button.
+        for site in range(1, 13):
+            assert js("""id=>{
+                panels.replaceChildren()
+                showSite(id)
+                visitSite(id,0)
+                const paint=worksTool
+                let visible=false
+                worksTool=(s,p,...args)=>{
+                    if(p.id===id) visible=true
+                    paint(s,p,...args)
+                }
+                try { render(state) } finally { worksTool=paint }
+                const win=document.querySelector('#win-plant')
+                networkAction(state,'worksFocus','0',win)
+                return !visible && siteTool===-1 && !win.querySelector('[data-action^="worksFocus:"]') &&
+                    !win.innerText.includes('Monatliche Kapazität') && win.innerText.includes('Kein Zutritt') &&
+                    !hits.some(h=>h.id?.startsWith('site:'+id+':')) &&
+                    visitingHands.filter(h=>h.p.id===id).length===2
+            }""", site), site
+
+        # A hall behind another hall must still receive the clicks on its cabinet doors during a tour.
         plant = page.locator('#win-plant')
         for site in [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 7]:
             points = js("""id=>{
                 panels.replaceChildren()
+                rivalAccount(plantAt(state,id)).tourUntil=state.month+tourMonths
                 showSite(id)
                 render(state)
                 const b=world.getBoundingClientRect()

@@ -59,6 +59,7 @@ function rivalPanel(s,p) {
   if(diplomacyId!==p.id) return header
   const profile=directors[ownerId(p)]
   const shared=rivalProduct(s,p),pact=activeAccord(s,p)
+  const inside=canSeeWorks(s,p)||r.intelUntil>s.month
   const blocked=!p.open||!!r.deal||r.trust< -3
   const gift=r.contact>s.month
   const deals=pact?row(pact.product===null?'Lieferpakt':'Preisabsprache · '+products[pact.product].name,dateAt(pact.until))+
@@ -70,8 +71,8 @@ function rivalPanel(s,p) {
     (!p.founder?'<small>Ein Jahr lang 10 % Rabatt im Vertrieb. Der Partner bietet bei Grundstücken nicht gegen dich.</small>':'')+
     (shared!==null?paragraph('Preisabsprache ab Vertrauen 1 oder 10 % Anteil. Höhere Preise, weniger Nachfrage. Verrat und Geldstrafen drohen.'):'')
   return header+'<div class="siteLine rival-file">'+paragraph(profile.bio)+
-    row('Kasse',mark(r.cash??Math.round(siteFor(p).base*.19)))+row('Kredite',mark(r.debt||0))+
-    (r.study?row('Forschung',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
+    (inside?row('Kasse',mark(r.cash??Math.round(siteFor(p).base*.19)))+row('Kredite',mark(r.debt||0)):'')+
+    (inside&&r.study?row('Forschung',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
     (r.ally?.until>s.month?row('Verbündet mit',button(sites[r.ally.id].name,'visit:'+r.ally.id)):'')+
     (r.bought>s.month?row('Unter vier Augen',dateAt(r.bought)):'')+
     (gift?row('Nächste Einladung',dateAt(r.contact)):'')+
