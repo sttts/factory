@@ -415,13 +415,11 @@ function waitingPallet(s,offset=0) {
   pallet(x-w,y-d-offset,.34,Math.min(n,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=12)
 }
 
-function loadingCart(s,lift) {
+function loadingCart(s,lift,run) {
   const x=palletStand.x-palletStand.w,y=palletStand.y-palletStand.d
 
   // The receiving stop is fixed. The next pallet can roll up only after the
   // loaded forks have withdrawn completely from the first slot.
-  const rack=s.fittings[4]
-  const run=onMap(rack,...shipmentFeed)?1.16:0
   shade(x,y-run,.82,.82+run)
   for(const v of [-run+.04,.7]) block(x+.04,y+v,0,.73,.08,.2,darkSteel)
   block(x,y-run,.16,.82,.82+run,.08,gold)

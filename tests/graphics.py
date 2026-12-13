@@ -152,6 +152,29 @@ def check(engine):
             if "--capture" in sys.argv and engine.name == "chromium":
                 page.screenshot(path=Path(gettempdir()) / f"factory-graphics-{name}.png")
 
+        # The rollers and a queued pallet must both stay behind the adjacent wooden crate.
+        js("""()=>{
+            const s=startShift(),old={...camera}
+            const [u,v]=iso(11.18,8.88,.84)
+            const sample=(x,n)=>{
+                s.fittings[4].x=x
+                s.atLift=n
+                render(s)
+                return ctx.getImageData(world.width/2-3,world.height/2-2,6,4).data
+            }
+            try {
+                for(const zoom of [1,2.4]) {
+                    Object.assign(camera,{u,v,zoom})
+
+                    // All three layouts have a crate at (11,8). Only the first lacks the feed.
+                    const wood=sample(11,0)
+                    for(const x of [10,9]) for(const n of [0,12,24]) {
+                        if(sample(x,n).some((c,i)=>c!==wood[i])) throw Error('Rollers over crate at '+[zoom,x,n])
+                    }
+                }
+            } finally {Object.assign(camera,old)}
+        }""")
+
         # Start with a paid supply of lacquered metal. A short last pallet should get the final seal.
         js("""()=>{
             const s=state=startShift(state.identity)

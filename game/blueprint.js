@@ -8,6 +8,16 @@ function drawTable(o,s) {
     if(s) local(...iso(0,-5),()=>packingBench(s,o.fixture-1))
   })
 }
+
+// Each crate can be on a different side of the roller feed when the rack moves.
+function shippingCrates(o,enqueue) {
+  for(let i=0;i<o.w;i++) {
+    const x=o.x+i,y=o.y
+    if(x===shipmentFeed[0]&&y===shipmentFeed[1]) continue
+    if(enqueue) enqueue(depthAt(x+.5,y+.5),()=>crate(x,y))
+    else crate(x,y)
+  }
+}
 function paintFitting(s,o,tier) {
   const {x,y,type}=o
   if(type==='office') local(...iso(x-6,y),()=>office(motionTime(s),tier,year(s),s))
@@ -17,18 +27,20 @@ function paintFitting(s,o,tier) {
   } else if(type==='boiler') local(...iso(x+3.7,y-.92),()=>chimney(motionTime(s),year(s),!floorPlan&&s.presses.some(p=>p.state==='Läuft')))
   else if(type==='bench') drawTable(o,s)
   else if(type==='cartons') local(...iso(x-10,y-1),()=>rack(s))
-  else for(let i=0;i<3;i++) {
-    // The rack slot next to the pickup stand houses its roller feed.
-    if(x+i!==shipmentFeed[0]||y!==shipmentFeed[1]) crate(x+i,y)
-  }
+  else shippingCrates(o)
 }
 function drawFittings(s,enqueue,tier) {
   for(const fixture of s.fittings) {
     const o=constructionPose(s,fixture)
     const {x,y,w,d,type}=o
     if(!inDistrictView(x+w/2,y+d/2,300)) continue
+    const assembling=o.buildUntil>s.time&&o===fixture
+    if(type==='crates'&&!assembling) {
+      shippingCrates(o,enqueue)
+      continue
+    }
     enqueue(depthAt(x,y)+(w+d)/2+(type==='office'?1.9:0),()=>{
-      if(o.buildUntil>s.time&&o===fixture) assemblePart(o,assemblyProgress(s,o),()=>paintFitting(s,o,tier))
+      if(assembling) assemblePart(o,assemblyProgress(s,o),()=>paintFitting(s,o,tier))
       else paintFitting(s,o,tier)
       if(type==='shed') hitBox('storage',x+1.9,y+1,-.68,217,134,'Lagerschuppen',s.stock[s.product]+' × '+products[s.product].material)
       if(type==='office') hitBox('office',x+1.4,y+1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(wealth(s))+' Firmenvermögen')

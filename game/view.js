@@ -472,7 +472,10 @@ function drawYard(s,enqueue,sky,fire) {
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
   const lift=liftPosition(s)
-  enqueue(depthAt(palletStand.x,palletStand.y)-.14,()=>loadingCart(s,lift))
+
+  // Sort the roller bed by its full footprint, including the feed under the rack.
+  const run=onMap(s.fittings[4],...shipmentFeed)?1.16:0
+  enqueue(depthAt(palletStand.x,palletStand.y-run/2),()=>loadingCart(s,lift,run))
   if(s.remodel||s.nextWork) drawWorksite(s,enqueue)
 
   const pickup=s.freight?.[0]
