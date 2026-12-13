@@ -17,6 +17,16 @@ def play(browser, touch):
     context.set_default_timeout(10000)
     errors = []
     context.on('page', lambda p: p.on('pageerror', lambda e: errors.append(e.stack)))
+
+    # Only the first four bytes of a save ID seed the district. Keep unique slots and real ownership tokens.
+    context.add_init_script("""{
+        const draw = crypto.getRandomValues.bind(crypto)
+        crypto.getRandomValues = bytes => {
+            draw(bytes)
+            if (bytes instanceof Uint8Array && bytes.length === 12) bytes.set([0, 0, 0, 1])
+            return bytes
+        }
+    }""")
     page = context.new_page()
     page.goto(game, timeout=60000)
     js = page.evaluate
@@ -95,7 +105,7 @@ def play(browser, touch):
 
     def start(company):
         found_workshop(page, company=company)
-        assert js('state.money===200 && state.autoOrder && !state.ambition')
+        assert js('state.network.district.seed===1 && state.money===200 && state.autoOrder && !state.ambition')
         advance(22)
         goal('problem', 'compareDoor')
         click(primary)
@@ -272,8 +282,10 @@ def play(browser, touch):
         click(primary)
         assert js('state.houseMark.product===1 && !state.achievements.brand')
     advance(790)
-    assert js("""state.job.product===1 && state.runNotes.sample.product===1 && !state.runNotes.sold &&
-        installedFinish(state).health<100 && state.delivered>0 && state.delivered<state.job.qty""")
+    assert js("""state.job?.product===1 && state.runNotes?.sample?.product===1 && !state.runNotes.sold &&
+        installedFinish(state).health<100 && state.delivered>0 && state.delivered<state.job.qty"""), js(
+        '[state.time,state.job?.product,state.runNotes,state.delivered,state.packed,state.money,guideProblem(state)?.title]'
+    )
     if not touch:
         assert js('state.job.imprint.qty>0 && !state.achievements.brand')
     goal('series' if touch else 'brand', 'panel:order')
