@@ -76,7 +76,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # A missing middle window must never uncover an unrelated one. A mandatory visitor has no close shortcuts.
     page.set_viewport_size({'width': 990, 'height': 768})
-    js("openPanel('guide');openPanel('paper');openPanel('bank');updateUI(true)")
+    # The wide newspaper and an active notification leave room for just the newest window.
+    js("announce(state,'Material fehlt','warning','market');updateUI(true);openPanel('guide');openPanel('paper');openPanel('bank');updateUI(true)")
     assert page.locator('#windows .window:visible').count() == 1
     assert 'Morgenausgabe' in back.inner_text()
     js("audit(state,'Gewerbeaufsicht');updateUI(true)")
