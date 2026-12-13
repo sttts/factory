@@ -1,7 +1,7 @@
 <!-- factory-machine-upgrades -->
 # Research and upgrade individual machines
 
-The player spots a small gold double chevron on a familiar machine, sees what the next upgrade would change and can order it from the machine window. A mechanic fits the part. The machine looks and sounds different when it starts again. The player can watch the queue move and decide where to invest next.
+The player spots a small blue double chevron on a familiar machine, sees what the next upgrade would change and can order it from the machine window. A mechanic fits the part. The machine looks and sounds different when it starts again. The player can watch the queue move and decide where to invest next.
 
 ## MU-A · First playable upgrade
 
@@ -35,14 +35,14 @@ Use the following numbers as initial balancing values. Durations are seconds at 
 
 ## MU-C · A clear action on the factory floor
 
-- [ ] **MUC01** Put a small gold double chevron next to the condition and utilisation gauges in `game/flow-view.js`. Use a green accent for an affordable upgrade, an amber coin for missing funds, a microscope for an actionable research step and a lock for unmet prerequisites. Include words or shapes for each state. Keep distant locked stages inside the detail window.
-- [ ] **MUC02** Show affordable opportunities by default with one brief glint when newly available. Reveal the other states on hover, selection or an upgrade filter. Suppress clutter at low zoom, in construction mode and on unrelated overlays. Keep breakdowns, hazards and bottlenecks legible. Never reveal the interior of a private rival factory.
+- [ ] **MUC01** Put a small blue double chevron next to the condition and utilisation gauges in `game/flow-view.js`. Give all unlocked parts the same blue symbol, regardless of cash. Only missing research changes it, with a small microscope. Show exact shortfalls and prerequisites in text. Keep distant locked stages inside the detail window.
+- [ ] **MUC02** Show unlocked opportunities by default with two gentle hops and a brief glint on first release. Respect reduced motion and stay still after reload. Reveal the other states on hover, selection or an upgrade filter. Suppress clutter at low zoom, in construction mode and on unrelated overlays. Keep breakdowns, hazards and bottlenecks legible. Never reveal the interior of a private rival factory.
 - [ ] **MUC03** Make the symbol selectable by pointer, keyboard and touch. Activate it to inspect the exact machine and its next improvement. Opening a window, focusing the camera, hovering or tapping a map marker must never spend money. Keep the existing machine click and map dragging reliable.
 - [ ] **MUC04** Put the next useful improvement near the top of the normal Betrieb view in `game/stations.js`. Show the actual part, price, downtime and one line of benefit. Use a single green **Upgrade · 24 M** button with a heavy rim when the full offer is visible. One deliberate press orders that upgrade. Keep the existing Ausbau tab for comparisons, later stages and research paths.
 - [ ] **MUC05** Provide one clear next action per state. Open the relevant research branch from the microscope, the payment calendar for a shortfall, the job progress for work underway and the construction planner for equipment that needs floor space. Show a completed top stage without another purchase prompt. Explain unavailable actions through hover help and touch-accessible text.
 - [ ] **MUC06** Classify stable commands in `game/dialog-actions.js` before translation. Use light blue for navigation, green for purchases, yellow for the recommendation marker and pressed controls for filters. Show a cost or effect change before accepting a revised offer. Keep the window open on failure and preserve position, scroll, selection and expanded sections throughout inspection.
 - [ ] **MUC07** For a part that fits the existing footprint, avoid a second placement step. For a new attachment, clearance or connection, open an editable, reversible plan with a suggested placement, 120° wireframe, full cost, downtime and a return path. Charge only at final confirmation. Cancelling leaves the company unchanged.
-- [ ] **MUC08** When a technology becomes common knowledge, refresh the same per-machine upgrade indicators used after in-house research. Briefly light up the gold chevron on visible machines whose next stage just became eligible and affordable. Show the existing shortfall state for insufficient funds. Keep the opportunity discoverable in hover and the upgrade list. Suppress repeat flashes for previously researched, already fitted, ordered or still blocked stages.
+- [ ] **MUC08** When a technology becomes common knowledge, refresh the same per-machine upgrade indicators used after in-house research. Briefly light up the blue chevron on visible machines whose next stage just became eligible. Explain any missing money in the inspection window. Keep the opportunity discoverable in hover and the upgrade list. Suppress repeat flashes for previously researched, already fitted, ordered or still blocked stages.
 
 ## MU-D · What will this investment actually do?
 
