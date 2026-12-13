@@ -10,7 +10,7 @@ function stairRail(x,era) {
     return iso(x,y,z+h)
   }
   for(const i of [1,4,7,steps]) {
-    pipe([...point(i,-.04),...point(i,.68)],1.27)
+    pipe([...point(i,0),...point(i,.68)],1.27)
     dot(...point(i,.67),2.65,paint,ink,1)
   }
   for(const h of [.31,.68]) {
@@ -30,7 +30,6 @@ function stairs(era) {
     block(a-.06,depth-.08,0,.13,.16,.07,steel)
     pipe([...iso(a,landing,level-.16),...iso(a,landing,.06)],2.8)
   }
-  stairRail(x+.04,era)
   for(let i=1;i<=steps;i++) {
     const [,y,z]=stairPoint(i)
     block(x,y-run/2,z-.07,1,run,.07,era?steel:wood,ink,1)
@@ -38,9 +37,6 @@ function stairs(era) {
     line([...iso(x+.02,y+run/2,z),...iso(x+.98,y+run/2,z)],'#ffda69',1.25)
     for(const u of [.07,.93]) dot(...iso(x+u,y,z),1.2,ink,null)
   }
-  const corner=x+1
-  pipe([...iso(corner,.14,level),...iso(corner,.14,level+.58),...iso(corner,landing,level+.58)],1.6)
-  line([...iso(corner,.15,level+.27),...iso(corner,landing,level+.27)],ink,1.8)
 }
 
 // Broad joists, riveted knees and an L-shaped floor keep the stairwell open.
@@ -408,7 +404,7 @@ function stairFeet(p) {
 }
 
 function office(t,tier,period,s) {
-  const {level,flight,entry,aisle,partition,depth,desk}=officePlan
+  const {level,flight,entry,aisle,partition,depth,desk,landing}=officePlan
   const era=architectureEra(period),lean=s.money<0,rich=tier>=7&&!lean
   const o=s.fittings[0],trip=visitWhere(s)
   const guest=briefingPose(s)
@@ -447,9 +443,6 @@ function office(t,tier,period,s) {
     ()=>local(...iso(-anchor[0],-anchor[1]),()=>draw(boss)):null,cue))
   if(inPrivate(visitor)) draw(visitor)
   officeDoor(false,openness(flight,entry),rich)
-  if(traveller&&traveller.x>=flight) draw(traveller)
-  stairRail(flight+.96,era)
-
   // A brass-edged sign hangs on the front beam of the glass office.
   face(0,depth,level+1.83,1,()=>{
     rect(0,0,flight*unit,85,gradient(0,0,87,0,'#83ecf744','#d7ffff06','#92d4e50d'),null)
@@ -466,4 +459,12 @@ function office(t,tier,period,s) {
     ctx.fillStyle='#ffefbf'
     ctx.fillText(s.identity.companyName,66.5,13.8,120)
   })
+
+  // Both rails are outside the glass and fascia. Only the person on the stairs passes between them.
+  stairRail(flight+.04,era)
+  if(traveller&&traveller.x>=flight) draw(traveller)
+  const corner=flight+.96
+  pipe([...iso(corner,.14,level),...iso(corner,.14,level+.58),...iso(corner,landing,level+.58)],1.6)
+  line([...iso(corner,.15,level+.21),...iso(corner,landing,level+.21)],ink,1.8)
+  stairRail(corner,era)
 }
