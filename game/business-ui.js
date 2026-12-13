@@ -5,6 +5,7 @@ function openDeal(item) {
   const {key,panel,id}=item
   if(key==='order') return item.ready?showOffer():showDealMenu(orderMenu)
   if(key==='purchase') return showDealMenu(supplierMenu)
+  if(item.atPond) return focusTownSite(bathingPond,$('#win-mayor'))
   if(key==='lab') {
     if(!item.ready) return id==null?openPanel('lab'):readTechnology(id)
     delete state.completedResearch
@@ -36,7 +37,8 @@ function initDeal(btn,item) {
   btn.dataset.deal=item.key
   btn.innerHTML='<span><b></b><strong></strong><small></small></span><i aria-hidden="true"></i>'
   const tool={market:'fleet',land:'district',plant:'hall',fleet:'fleet',object:'machines',visit:'region',rail:'cargo'}[item.panel]
-  if(tool) btn.insertAdjacentHTML('afterbegin',toolMark(tool))
+  if(item.key==='pond') btn.prepend(pondIcon())
+  else if(tool) btn.insertAdjacentHTML('afterbegin',toolMark(tool))
   else btn.prepend(panelIcon({offers:'market',holiday:'account'}[item.key]||item.panel))
   if(item.stock) btn.querySelector('small').innerHTML='<em></em><time></time><mark></mark>'
   btn.onclick=()=>openDeal(btn.deal)
@@ -117,7 +119,7 @@ function renderDealLabel(btn,item,clock) {
 }
 
 function renderDeal(btn,item) {
-  const clock=item.waiting||item.stock?.orderLead?'!':item.ready?'✓':item.progress!=null?Math.floor(item.progress*100)+' %':dealClock(item.left)
+  const clock=item.waiting||item.stock?.orderLead?'!':item.ready?'✓':item.progress!=null&&item.left==null?Math.floor(item.progress*100)+' %':dealClock(item.left)
   dealProgress(btn,item)
   setLabel(btn.querySelector('b'),clock)
   const summary=item.stock?renderSupply(btn,item,clock):renderDealLabel(btn,item,clock)
@@ -156,13 +158,18 @@ function installDeals() {
 function updateDeals(s) {
   const list=$('#deals'),entries=orderEntries(s),items=businessItems(s,entries)
 
-  // Production describes the floor, independent of expiring transactions.
-  items.splice(3,0,productionItem(s))
+  // Keep the contract, its supplies and the production floor adjacent before research.
+  items.splice(2,0,productionItem(s))
   if(activeMenu) {
     if(activeMenu.game!==s||games.open||registry.open||decisionDesk.open) closeDealMenu()
     else if(activeMenu===orderMenu) refreshOrders(entries)
     else refreshSuppliers(s)
   }
+  // A new contribution can move the pond from the decisions to the timed work.
+  const pond=items.find(item=>item.key==='pond')
+  const pledged=pond&&s.mayor.appeal.answer
+  const revealPond=pledged>0&&list.pledged!==pledged
+  list.pledged=pledged
   const keys=items.map(item=>item.key+'@'+item.panel).join(',')
   if(list.keys!==keys) {
     const current=new Map([...list.children].map(btn=>[btn.dataset.deal,btn]))
@@ -179,6 +186,7 @@ function updateDeals(s) {
     sizeDeals()
     if(newBid) list.querySelector('[data-deal="auction"]').scrollIntoView({block:'nearest',inline:'nearest'})
   }
+  if(revealPond) list.querySelector('[data-deal="pond"]').scrollIntoView({block:'nearest',inline:'nearest'})
   for(const [index,item] of items.entries()) renderDeal(list.children[index],item)
 }
 

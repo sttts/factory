@@ -157,9 +157,36 @@ function researchSummary(s) {
   return {...item,id,ready:true,target,detail:techniques[id][0]}
 }
 
+// The same card follows the collection, the working crew and a brief invitation to visit the water.
+function pondDeal(s) {
+  const a=s.mayor?.appeal
+  if(a?.kind!=='pond') return
+  const item={key:'pond',panel:'mayor',title:'Badeteich'}
+  if(a.aeration!==undefined) {
+    const end=a.aeration+aerationDays
+    if(s.time>=end+4) return
+    const progress=pondProgress(s)
+    if(progress===1) return {...item,atPond:true,ready:true,left:null,detail:'Wieder offen'}
+    return {...item,atPond:true,filling:true,detail:'Belüftung · '+Math.floor(progress*100)+' %',...dealTiming(s,end,a.aeration)}
+  }
+  if(a.answer<0||!collectingDonations(s,a)) return
+  const {raised,target,gap}=appealBalance(a)
+  return {...item,detail:'Fehlbetrag · '+mark(gap),progress:raised/target,tone:'soon',
+    ...dealTiming(s,(a.opened+appealDuration)*MONTH,a.opened*MONTH)}
+}
+
+// Keep decisions together, timed work in deadline order and standing offers at the end.
+function dealPriority(item) {
+  if(item.key==='offers'||item.key==='tender') return 2
+  if(item.ready||item.key==='auction'||item.key==='pond'&&!item.atPond||item.key.startsWith('rival:')) return 0
+  return 1
+}
+
 // Only the interface applies the player's game speed to the remaining seconds.
 function businessItems(s,entries=orderEntries(s)) {
-  const items=[orderSummary(s,entries),purchaseSummary(s),researchSummary(s)]
+  const items=[]
+  const pond=pondDeal(s)
+  if(pond) items.push(pond)
   const timed=(key,title,detail,panel,left,duration,id)=>{
     items.push({key,title,detail,panel,left,duration,id})
   }
@@ -239,5 +266,6 @@ function businessItems(s,entries=orderEntries(s)) {
     const detail=material(trip.qty,trip.material)+' → '+addresses[trip.to].town
     timed('trip:'+trip.from+':'+trip.to,'Werksverkehr',detail,'fleet',left,duration)
   }
-  return items
+  items.sort((a,b)=>dealPriority(a)-dealPriority(b)||(a.left??Infinity)-(b.left??Infinity))
+  return [orderSummary(s,entries),purchaseSummary(s),researchSummary(s),...items]
 }

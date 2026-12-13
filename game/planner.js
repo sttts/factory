@@ -65,7 +65,7 @@ function queueChange(edit) {
 function canRotate() {
   if(!building) return false
   const o=floorPlan?.target
-  if(o) return o.type==='bench'||o.fixture===undefined&&!!o.type
+  if(o) return o.type==='bench'||o.type==='receiving'||o.fixture===undefined&&!!o.type
   if(project) return project.positions.length<2&&!['fan','stack'].includes(building)
   return !['plot','door','tree'].includes(building)
 }
@@ -127,10 +127,11 @@ function removePart(o) {
 }
 function planClick() {
   const target=blueprintPick()
-  if(floorPlan.mode==='remove'&&target) return queueChange(removePart(target))
+  if(floorPlan.mode==='remove'&&target&&target.type!=='receiving') return queueChange(removePart(target))
   clearPlanTool()
   floorPlan.selection=target
   if(target&&!movable(target)) floorPlan.folded=false
+  if(target?.type==='receiving'&&camera.width<800) floorPlan.folded=true
   updateUI(true)
 }
 function planPlacement(plan) {
@@ -318,7 +319,8 @@ function planContents() {
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
   const name=o||target
   const details=name?'<b>'+partName(name)+' · '+(name.w||2)+' × '+(name.d||2)+'</b>':''
-  const prompt=o?(movable(o)?'<br>'+tr('Doppelpfeil ziehen oder antippen.'):''):(target?' · ':'')+tr(tip)
+  const hint=o?.type==='receiving'?'Für Lieferungen nötig. Zum Versetzen am Doppelpfeil ziehen.':'Doppelpfeil ziehen oder antippen.'
+  const prompt=o?(movable(o)?'<br>'+tr(hint):''):(target?' · ':'')+tr(tip)
   const action=o?(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
     planControl('remove','Abreißen',false,mode==='remove')
   const compact=!!building&&(camera.width<800||camera.height<460)

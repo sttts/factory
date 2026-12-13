@@ -112,7 +112,7 @@ function machineFlow(s,target,overview=false) {
         }
       }
     }
-    const stock=nodes.find(n=>n.stock===product)||add('storage',[-1.44,9.3,.4],products[product].material,
+    const stock=nodes.find(n=>n.stock===product)||add('storage',[...stockPallet(stockArea(s),0).slice(0,2),.4],products[product].material,
       available>0?'':s.purchase?.product===product?'Unterwegs':'Material fehlt','input')
     stock.stock=product
     stock.detail=String(available)

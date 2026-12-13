@@ -24,6 +24,11 @@ function mayorPortrait(standing,successor) {
 
 function mayorQuote(s,m,standing) {
   const a=m.appeal
+  if(a?.aeration!==undefined) return m.pondUntil?
+    'Die Pumpen laufen. Der Bademeister steht schon mit der Badehose im Rathaus.':'Der Bademeister ist wieder im Dienst. Die Karpfen übrigens auch.'
+  if(a?.kind==='pond'&&a.answer>0&&s.month<a.opened+appealDuration) {
+    return 'Ihre Spende ist da. Für die Pumpen fehlt noch Geld. Die Karpfen haben leider nur Kleingeld.'
+  }
   if(a&&!a.answer) return townCauses[a.kind].request
   if(a&&s.month<a.opened+appealDuration&&m.met!==s.month) {
     return a.answer>0?'Ihr Beitrag ist angekommen. Ich streiche Sie von der Liste der Leute, die ich noch einmal anrufen muss.':
@@ -43,30 +48,49 @@ function mayorQuote(s,m,standing) {
   return 'Willkommen in Blechstadt. Für einen Kaffee brauchen Sie keine Genehmigung. Für die Kanne schon.'
 }
 
+// A top-up refers to the previous receipt and cannot undo a refusal or repeat the reward.
+function appealChoices(s,a,gap,location) {
+  const extra=a.answer>0
+  if(a.answer<0||extra&&a.kind!=='pond') return location
+  const {cost}=townCauses[a.kind]
+  const ticket=a.opened+(extra?'-'+a.answer:'')
+  const offer=button((extra?'Nachspenden':'Spenden')+' · '+mark(cost),'appealGive:'+ticket,s.money<cost)
+  const cover=gap>cost?button('Fehlbetrag übernehmen · '+mark(gap),'appealCover:'+ticket,s.money<gap):''
+  const decline=extra?'':button('Absagen','appealNo:'+a.opened)
+  const reward='Sympathie · +'+appealFavor+(a.kind==='election'?'':' · Firmenruf · +'+appealReputation+' · Nachfrage · +'+donationPercent+' %')
+  const terms=extra?'':'<small>'+reward+'<br>Absage oder keine Antwort · Sympathie · −'+appealPenalty(s.mayor)+'</small>'
+  return terms+group(offer,decline,cover,location)+(s.money<cost?'<small>Geld fehlt</small>':'')
+}
+
 // The list records who received the letter at the time, including directors who later sold their firm.
 function appealPanel(s,m,location) {
   const a=m.appeal
+  const collecting=collectingDonations(s,a)
   const effects=(m.schoolUntil>s.month?row(townCauses.school.title,'Bis '+dateAt(m.schoolUntil)):'')+
     (m.roadUntil>s.month?row(townCauses.road.title,'Bis '+dateAt(m.roadUntil)):'')+
-    (m.pondUntil>s.month?row('Teich gesperrt','Bis '+dateAt(m.pondUntil)):'')
+    (m.pondUntil>s.month&&!collecting&&a?.aeration===undefined?row('Teich gesperrt','Bis '+dateAt(m.pondUntil)):'')
   if(!a) return effects
   const cause=townCauses[a.kind],due=a.opened+appealDuration
   const {raised,target,gap}=appealBalance(a)
   const replies=a.replies.map(r=>row(siteAt(s,r.id).owner,r.paid?mark(cause.cost):'Abgesagt')).join('')
-  const result=s.month>=due
+  const pond=a.kind==='pond',funded=a.aeration!==undefined
   const director=s.identity?properName(s.identity.directorName):companyLabel(s.identity)
-  const own=a.answer>0?mark(a.answer):a.answer<0?'Abgesagt':'Offen'
-  const deadline=result?'':row('Frist bis '+dateAt(due-1),gap?'Fehlbetrag · '+mark(gap):'Finanziert')
-  const offer=button('Spenden · '+mark(cause.cost),'appealGive:'+a.opened,s.money<cause.cost)
-  const cover=gap>cause.cost?button('Fehlbetrag übernehmen · '+mark(gap),'appealCover:'+a.opened,s.money<gap):''
-  const reward='Sympathie · +'+appealFavor+(a.kind==='election'?'':' · Firmenruf · +'+appealReputation+' · Nachfrage · +'+donationPercent+' %')
-  const choice=a.answer?location:'<small>'+reward+'<br>Absage oder keine Antwort · Sympathie · −'+appealPenalty(m)+'</small>'+
-    group(offer,button('Absagen','appealNo:'+a.opened),cover,location)+(s.money<cause.cost?'<small>Geld fehlt</small>':'')
+  const own=a.answer>0?mark(a.answer):a.answer<0?'Abgesagt':funded?'–':'Offen'
+  const deadline=collecting?row('Frist bis '+dateAt(due-1),gap?'Fehlbetrag · '+mark(gap):'Finanziert'):''
+  const choice=collecting?appealChoices(s,a,gap,location):location
+  let status
+  if(funded&&m.pondUntil) {
+    const percent=Math.floor(100*pondProgress(s))
+    status=row('Teichsanierung',percent+' %')+meter(percent)+
+      '<small>Die Belüfter laufen. Sobald das Wasser klar ist, darf wieder gebadet werden.</small>'
+  } else if(!collecting) status=paragraph(gap?cause.failure:cause.success)
+  else if(pond) status='<small>Die Sanierung beginnt, sobald das Spendenziel erreicht ist.</small>'
+  else status='<small>Bei Erfolg · '+cause.success+'</small>'
   return '<div class="town-docket appeal">'+row(cause.title,mark(raised)+' / '+mark(target))+
-    meter(100*raised/target)+deadline+row('Persönlich an',director)+choice+
+    (funded?'':meter(100*raised/target))+deadline+(pond&&a.answer>0?row('Dein Beitrag',own):row('Persönlich an',director))+choice+
+    status+
     '<details data-fold="appeal"><summary>Antworten der Firmenchefs · '+(a.replies.length+1)+'</summary>'+
-    row(director,own)+replies+'</details>'+
-    (result?paragraph(gap?cause.failure:cause.success):'<small>Bei Erfolg · '+cause.success+'</small>')+'</div>'+effects
+    row(director,own)+replies+'</details></div>'+effects
 }
 
 // Show the next milestone and the date when support starts to fade.
@@ -133,18 +157,21 @@ function showTown(win) {
   const [u,v]=iso(...townDesk)
   focusLocation(win,u,v-44,1.7,760,765)
 }
+function focusTownSite(spot,win) {
+  const [u,v]=iso(...spot)
+  const high=spot===shelterDoor&&state.mayor?.shelterLevel>=3
+  focusLocation(win,u,high?v-57:v,2.1,630,high?754:640)
+}
 function townAction(s,command,arg,win) {
   if(command==='panel'&&arg==='mayor') {
     openPanel('mayor')
     showTown($('#win-mayor'))
   } else if(command==='pondFocus'||command==='shelterFocus') {
-    const spot=command==='pondFocus'?bathingPond:shelterDoor
-    const [u,v]=iso(...spot)
-    const high=spot===shelterDoor&&s.mayor?.shelterLevel>=3
-    focusLocation(win,u,high?v-57:v,2.1,630,high?754:640)
-  } else if(command==='appealGive') answerAppeal(s,+arg,'give')
-  else if(command==='appealCover') answerAppeal(s,+arg,'cover')
-  else if(command==='appealNo') answerAppeal(s,+arg,'decline')
+    focusTownSite(command==='pondFocus'?bathingPond:shelterDoor,win)
+  } else if(command==='appealGive'||command==='appealCover') {
+    const [opened,paid=0]=arg.split('-').map(Number)
+    answerAppeal(s,opened,command==='appealGive'?'give':'cover',paid)
+  } else if(command==='appealNo') answerAppeal(s,+arg,'decline')
   else if(command==='townFocus') showTown(win)
   else if(command==='civic') meetMayor(s,arg)
   else return false

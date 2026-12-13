@@ -74,6 +74,7 @@ function movable(o) {
   return o&&!o.removed&&!o.raised&&!['tree','hall','duct'].includes(o.type)
 }
 function shiftPart(o,x,y,rot) {
+  if(o.type==='receiving') return {...o,x,y,w:rot?3:2,d:rot?2:3,rot,access:undefined,drop:undefined}
   if(!o.type||o.fixture!==undefined&&o.type!=='bench') return {...o,x,y}
   const {w,d}=footprint(o.type,x,y,rot)
   return {...o,x,y,w,d,rot}
@@ -235,9 +236,25 @@ function reviewRemodel(plan) {
   }
   if(!m.costs[cell(x,y)]) return fail('Das Feld vor der Bürotreppe freihalten.',{x,y})
   if(!clear([x,y])) return fail('Einen Weg vom Hallengang zur Bürotreppe öffnen.',{x,y})
-  const aisles=[home,[3,5],stockPoint(d),[9,9]]
-  if(d.eastGate) aisles.push(stationPoint(d,8))
+  const gate=stationPoint(d,8)
+  const aisles=[home,[3,5],[9,9],gate]
   const reserved=new Set([...aisles,[x,y]].map(p=>cell(...p)))
+  const furnitureAccess=[]
+  const area=stockArea(d)
+  if(!clear(gate)) return fail('Lkw-Zufahrt freihalten',area)
+  if(changedPlace(stockArea(s),area)||stockArea(s).access) {
+    // Separate unloading and collection wherever possible, favouring short walks to each side.
+    const spots=workSpots(m,area,reserved).filter(clear)
+    if(!spots.length) return fail('Zugang fehlt',area)
+    const fromGate=flow(m,cell(...gate))
+    const [drop]=spots.sort((a,b)=>fromGate[cell(...a)]-fromGate[cell(...b)])
+    const [access=drop]=spots.slice(1).sort((a,b)=>field[cell(...a)]-field[cell(...b)])
+    furnitureAccess[area.fixture]={access,drop}
+  }
+  const {access:pickup=stockPoint(d),drop=stockDrop(d)}=furnitureAccess[area.fixture]||{}
+  if(!clear(pickup)||!clear(drop)) return fail('Zugang fehlt',area)
+  reserved.add(cell(...pickup))
+  reserved.add(cell(...drop))
   const access=[]
   for(const [i,p] of d.presses.entries()) {
     const preferred=p.access||stations[i]
@@ -247,7 +264,6 @@ function reviewRemodel(plan) {
     reserved.add(cell(...point))
     access.push(point)
   }
-  const furnitureAccess=[]
   for(const [i,o] of d.fittings.entries()) {
     if(!i||i>=4) continue
     const spots=workSpots(m,o,reserved).filter(clear)
@@ -381,8 +397,12 @@ function validRemodel(s) {
   const original=originalFurniture()
   if(!Array.isArray(s.fittings)||s.fittings.length!==original.length||original.some((o,i)=>{
     const b=s.fittings[i]
-    return !b||b.type!==o.type||b.fixture!==i||!point([b.x,b.y])||b.access&&!point(b.access)||b.drop&&!point(b.drop)||
-      b.w!==(b.rot?o.d:o.w)||b.d!==(b.rot?o.w:o.d)
+    if(!b||b.type!==o.type||b.fixture!==i||!point([b.x,b.y])||b.access&&!point(b.access)||b.drop&&!point(b.drop)) return true
+    if(o.type==='receiving') {
+      if(!b.access||!b.drop) return !!(b.access||b.drop)||changedPlace(s.eastGate?eastStockArea:o,b)
+      if(!point([b.x+b.w-1,b.y+b.d-1])) return true
+    }
+    return b.w!==(b.rot?o.d:o.w)||b.d!==(b.rot?o.w:o.d)
   })) return false
   for(const list of [s.trunks,s.felled]) {
     if(list!==undefined&&(!Array.isArray(list)||list.length>trees.length||list.some(k=>!Number.isInteger(k)||k<0||k>=4096))) return false
@@ -433,7 +453,10 @@ function arrangeWorkshop(s,index) {
   // Include all land under the building and driveway in the deed.
   const layout=foundingLayouts[index]||foundingLayouts[0]
   s.extendedHall=true
-  if(layout.eastGate) s.eastGate=true
+  if(layout.eastGate) {
+    s.eastGate=true
+    Object.assign(stockArea(s),eastStockArea)
+  }
   s.parcels=[...deedParcels(s)]
   s.plots=s.parcels.length
   s.revision++
@@ -463,14 +486,16 @@ function arrangeWorkshop(s,index) {
 }
 
 // The original furniture predates the catalogue. Give it real footprints without charging old saves.
-function originalFurniture() {
+const eastStockArea={x:12,y:-5,w:1,d:5}
+function originalFurniture(east=false) {
   return [
     {type:'office',x:6,y:0,w:officePlan.width,d:officePlan.depth,cost:300},
     footprint('bench',7,5,0),footprint('bench',10,5,0),
     {type:'cartons',x:10,y:1,w:3,d:1,cost:50},
     {type:'crates',x:10,y:8,w:3,d:1,cost:30},
     {type:'shed',x:-5,y:3,w:4,d:2,cost:140},
-    {type:'boiler',x:-3,y:1,w:1,d:1,cost:110}
+    {type:'boiler',x:-3,y:1,w:1,d:1,cost:110},
+    {type:'receiving',cost:60,...(east?eastStockArea:{x:-2,y:7,w:2,d:3})}
   ].map((o,fixture)=>({...o,fixture}))
 }
 function mainTables(s) {return s.fittings.slice(1,3)}
@@ -521,12 +546,12 @@ function fixedWall(s,x,y) {
   return x===5&&partitionRow(s,y)&&!s.doors.has(y)&&!s.gaps?.includes(y)
 }
 function fittingsIssue(s,o) {
+  if(o.type==='receiving') return buildingIssue(s,{...o,type:'store'},o)
   if(o.type==='shed'||o.type==='boiler') {
     for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
       if(hallTile(s,x,y)) return 'Kein Platz im Werk.'
     }
-    const view={...s,fittings:s.fittings.filter(b=>b!==o)}
-    return buildingIssue(view,{...o,type:'store'},o)
+    return buildingIssue(s,{...o,type:'store'},o)
   }
   for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
     if(!hallTile(s,x,y)) return 'Kein Platz im Werk.'

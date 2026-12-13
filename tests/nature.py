@@ -9,6 +9,85 @@ from founding import found_company
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
 
 
+def check_collection(page):
+    # A partial receipt should leave the same card usable on a phone, including after reload.
+    js = page.evaluate
+    js("""()=>{
+        setSpeed(0)
+        setHints('off')
+        panels.replaceChildren()
+        const s=state=startShift(state.identity)
+        s.month=8
+        s.time=MONTH*s.month+1
+        s.network.holiday='verpasst'
+        mayorMonth(s)
+        updateUI(true)
+    }""")
+    card = page.locator('#deals [data-deal="pond"]')
+    panel = page.locator('#win-mayor')
+    assert 'Fehlbetrag · 40 M' in card.inner_text()
+    card.click()
+    panel.locator('[data-action="appealGive:8"]').click()
+    assert 'Fehlbetrag · 20 M' in card.inner_text()
+    assert js("saveLocal('resume')")
+    page.reload()
+    page.wait_for_function('typeof speed !== "undefined" && hasControl && state.mayor?.appeal?.answer===20')
+    assert card.locator('b').inner_text() == '1:58'
+    assert js("""()=>{
+        const b=$('#deals').getBoundingClientRect(),p=$('[data-deal=pond]').getBoundingClientRect()
+        return p.left>=b.left-1&&p.right<=b.right+1
+    }""")
+    card.click()
+    assert js("""()=>{
+        const panel=$('#win-mayor .content')
+        for(const code of Object.keys(languageNames)) {
+            languageChoice=code
+            updateLanguage()
+            const more=panel.querySelector('[data-action="appealGive:8-20"]')
+            if(!more||!buttonHelp(more)||!buttonHelp($('[data-deal=pond]'))||panel.scrollWidth>panel.clientWidth+1) throw Error(code)
+            if(code!=='de'&&more.textContent.includes('Nachspenden')) throw Error('Untranslated '+code)
+        }
+        languageChoice='de'
+        updateLanguage()
+        return true
+    }""")
+    panel.locator('[data-action="appealGive:8-20"]').click()
+    assert card.locator('b').inner_text() == '0:20'
+    assert js('state.money===160 && !outstandingNotices(state).some(a=>a.panel==="mayor")')
+    original = panel.element_handle()
+    card.click()
+    assert original.is_visible() and original.evaluate("w=>w.classList.contains('map-preview')")
+    assert panel.locator('[data-action=pondFocus]').count() == 1
+
+    # Compare the live water colour below the jets and count the fish that remain.
+    sample = """days=>{
+        state.time+=days
+        checkPond(state)
+        updateUI(true)
+        render(state)
+        const [u,v]=iso(...bathingPond)
+        const p=ctx.getTransform().transformPoint({x:u-32,y:v+10})
+        const image=ctx.getImageData(p.x-5,p.y-5,10,10).data
+        let blue=0
+        for(let i=2;i<image.length;i+=4) blue+=image[i]
+        return [blue,hits.filter(h=>h.summary==='Fischsterben').length]
+    }"""
+    early = js(sample, 0)
+    half = js(sample, 5)
+    assert 'Belüftung · 50 %' in card.inner_text()
+    assert card.locator('b').inner_text() == '0:10'
+    assert js("saveLocal('resume')")
+    page.reload()
+    page.wait_for_function('typeof speed !== "undefined" && hasControl && state.mayor?.appeal?.answer===40')
+    assert 'Belüftung · 50 %' in card.inner_text()
+    card.click()
+    end = js(sample, 5)
+    assert early[0] < half[0] < end[0] and early[1] > half[1] > end[1] == 0, (early, half, end)
+    assert 'Wieder offen' in card.inner_text()
+    js(sample, 4)
+    assert card.count() == 0
+
+
 def check(engine):
     with engine.launch() as browser:
         errors = []
@@ -235,6 +314,7 @@ def check(engine):
             render(state)
         }""")
         assert js("!state.mayor.pondUntil && hits.some(h=>h.summary==='Badeteich') && !hits.some(h=>h.summary==='Fischsterben')")
+        check_collection(page)
         assert not errors, errors[:2]
         print(engine.name, 'nature OK')
 

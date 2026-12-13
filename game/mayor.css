@@ -29,7 +29,7 @@
 .appeal .meter { margin:6px 0 }
 .appeal small { display:block; text-wrap:balance }
 .appeal .group { margin:6px 0; display:grid; grid-template-columns:1.35fr 1fr }
-.appeal .group button:nth-child(3):last-child { grid-column:1 / -1 }
+.appeal .group button:is(:only-child,:nth-child(3):last-child) { grid-column:1 / -1 }
 .appeal summary,.hall-fund summary { cursor:pointer; padding:5px 0; font-weight:bold; color:#215559 }
 .appeal details { border-top:1px dashed #bca278; margin-top:7px }
 .appeal p { margin:5px 0 }

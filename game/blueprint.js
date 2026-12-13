@@ -26,6 +26,7 @@ function paintFitting(s,o,tier) {
     sprite('schuppen',x+1.9,y+1,440,.76)
   } else if(type==='boiler') chimney(x+.5,y+.5,0,motionTime(s),year(s),!floorPlan&&s.presses.some(p=>p.state==='Läuft'))
   else if(type==='bench') drawTable(o,s)
+  else if(type==='receiving') stockPile(s,o)
   else if(type==='cartons') local(...iso(x-10,y-1),()=>rack(s))
   else shippingCrates(o)
 }
@@ -35,6 +36,10 @@ function drawFittings(s,enqueue,tier) {
     const {x,y,w,d,type}=o
     if(!inDistrictView(x+w/2,y+d/2,300)) continue
     const assembling=o.buildUntil>s.time&&o===fixture
+    if(type==='receiving') {
+      stockPile(s,o,enqueue)
+      continue
+    }
     if(type==='crates'&&!assembling) {
       shippingCrates(o,enqueue)
       continue
@@ -67,11 +72,12 @@ function drawOpening(o) {
   } else passageFrame(x,y,rot,machineEra(o),true)
 }
 function partName(o) {
-  return tr(o.name||({office:'Direktion',shed:'Lagerschuppen',boiler:'Schornstein',cartons:'Kartonlager',crates:'Versandlager'}[o.type]||buildables[o.type][0]))+(o.fixture===1||o.fixture===2?' '+o.fixture:'')
+  return tr(o.name||({office:'Direktion',shed:'Lagerschuppen',boiler:'Schornstein',cartons:'Kartonlager',crates:'Versandlager',receiving:'Materialanlieferung'}[o.type]||buildables[o.type][0]))+(o.fixture===1||o.fixture===2?' '+o.fixture:'')
 }
 function planHeight(o) {
   if(!o.type||o.type==='press') return 2.82
   if(o.raised) return 2.18
+  if(o.type==='receiving') return o.w===1?2.16:1.18
   return ({office:4.54,shed:3.3,boiler:2.7,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,door:1.9,dock:2.13,tree:2.75,wall:1.9,
     gate:2.06,pane:2.18,duct:.45,fence:.87,stack:2.58,buffer:1.6,fan:1.16,seat:.87})[o.type]||1.7
 }
@@ -81,10 +87,15 @@ function blueprintPick() {
   if(pointer.x<0||!floorPlan.parts) return null
   const [u,v]=screenToMap(pointer.x,pointer.y)
   const [x,y]=unproject(u,v)
-  const front=floorPlan.parts.findLast(o=>{
+  const hits=o=>{
     const z=planHeight(o)
     return Math.max(0,o.x-x,o.y-y)<=Math.min(z,o.x+(o.w||2)-x,o.y+(o.d||2)-y)
-  })
+  }
+  const front=floorPlan.parts.findLast(hits)
+
+  // A cutaway wall remains selectable at its foot and in demolition mode.
+  const area=stockArea(worksite())
+  if(floorPlan.mode!=='remove'&&front&&overStockArea(front,area)&&hits(area)&&!onMap(front,x,y)) return area
 
   // When swapping positions, the part left under a moved part must still be reachable.
   const inside=o=>x<o.x+(o.w||2)&&y<o.y+(o.d||2)&&x>=o.x&&y>=o.y
@@ -93,6 +104,12 @@ function blueprintPick() {
     return floorPlan.parts.findLast(o=>inside(o)&&movable(o)&&!moved(o))||front
   }
   return front||null
+}
+
+// Project the wall back along both floor axes to find the pallet bays hidden behind it.
+function overStockArea(o,area) {
+  if(o.type!=='wall'&&o.type!=='pane') return false
+  return Math.max(0,o.x-area.x-area.w,o.y-area.y-area.d)<Math.min(planHeight(o),o.x+1-area.x,o.y+1-area.y)
 }
 function buildParts(s) {
   const parts=[...s.presses,...s.fittings,...s.objects]
@@ -142,6 +159,7 @@ function blueprintPiece(o,hot,ghost=false) {
   const {x,y,w=2,d=2}=o,s=worksite()
   ctx.save()
   if(ghost) ctx.globalAlpha=.68
+  else if(!hot&&overStockArea(o,stockArea(s))) ctx.globalAlpha=.16
   tile(x,y,.02,w,d,hot?'#fdcd586e':'#8afaff26',hot?'#ffdc6b':'#92eff4bb',hot?3:1)
   if(o.fixed) {
     const side=o.rot?-1:1
@@ -190,7 +208,7 @@ function drawBlueprint(s) {
   for(const [x,y] of [home,deliveryPoint(s),[9,9],officeExit(s)]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
   if(building==='plot') plotPreview(s)
   if(building==='door') for(const y of doors) if(fixedWall(s,5,y)) tile(5,y,.04,1,1,'#96edb9','#137558',2)
-  for(const [x,y,w,d] of [[-2,6,2,4],[2,10,2,4],[13,3,2,4]]) {
+  for(const [x,y,w,d] of [[2,10,2,4],[13,3,2,4]]) {
     tile(x,y,.04,w,d,'#081d33a6','#9dc6cb',1.25)
     for(let i=.25;i<w+d;i+=.45) {
       line([...iso(x+Math.max(0,i-d),y+Math.min(i,d)),...iso(x+Math.min(i,w),y+Math.max(0,i-w))],'#bfebee36',2)
@@ -206,6 +224,14 @@ function drawBlueprint(s) {
     const hot=hover===o||selection===o||target===o
     const ghost=q.added.includes(o)||q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
     blueprintPiece(o,hot,ghost)
+  }
+  const area=stockArea(s)
+  if(selection===area||hover===area||q.moves.some(m=>m.after===area)) {
+    const points=q.furnitureAccess?.[area.fixture]
+    if(points||!q.issue) {
+      const {access=stockPoint(s),drop=stockDrop(s)}=points||{}
+      for(const [x,y] of [drop,access]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
+    }
   }
   installedPipes(s)
   serviceLines(s)

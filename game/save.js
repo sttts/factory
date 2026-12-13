@@ -20,7 +20,7 @@ function validateIdentity(identity,fail) {
 function serialize(s,session) {
   // Original fixtures were implicit in the first two editions.
   const snapshot={...s,doors:Array.from(s.doors)}
-  if(JSON.stringify(s.fittings)===JSON.stringify(originalFurniture())) delete snapshot.fittings
+  if(JSON.stringify(s.fittings)===JSON.stringify(originalFurniture(s.eastGate))) delete snapshot.fittings
   return JSON.stringify({format:'factory',version:saveVersion,state:snapshot,session})
 }
 
@@ -84,6 +84,7 @@ function decodeSave(text) {
   for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
   validateState(data.state,fail)
   restoreShelter(data.state)
+  startAeration(data.state)
   restoreHilde(data.state)
   restoreRivalOffices(data.state)
   restoreStations(data.state)
@@ -251,8 +252,10 @@ function validateState(s,fail) {
   for(const o of s.contracts) {
     if(o?.extraDemand!==undefined&&(!Number.isSafeInteger(o.extraDemand)||o.extraDemand<1||o.extraDemand>=o.qty)) fail()
   }
-  s.fittings??=originalFurniture()
-  if(Array.isArray(s.fittings)&&s.fittings.length===5) s.fittings.push(...originalFurniture().slice(5))
+  s.fittings??=originalFurniture(s.eastGate)
+  if(Array.isArray(s.fittings)&&[5,7].includes(s.fittings.length)) {
+    s.fittings.push(...originalFurniture(s.eastGate).slice(s.fittings.length))
+  }
   const extra=count(s,'buffer')*rackSize
   if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=stages.cart.base+extra)) fail()
   if(!Number.isFinite(s.cart.load)||s.cart.load<0||s.cart.load>6) fail()
