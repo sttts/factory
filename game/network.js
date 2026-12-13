@@ -542,6 +542,7 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   return true
 }
 
+const drivewayCut=1.1
 function tripPose(t) {
   const home=t.kind?t.from:undefined
   const points=t.returning?itinerary(t.to,t.from,home):itinerary(t.from,t.to,home)
@@ -552,7 +553,7 @@ function tripPose(t) {
 
   // Cut the northern corners at 45° in world space. The tail stays out of the opposing lane.
   // Keep the original leg lengths and offsets so a saved journey still resumes on the same road.
-  const cut=1.1
+  const cut=drivewayCut
   if(vx<0&&y===15.82) {
     if(points[t.leg-1][1]<y&&t.offset<cut) {
       turn=1

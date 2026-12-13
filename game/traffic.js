@@ -6,13 +6,13 @@ const streetLanes=[
   {fixed:17.25,vertical:false,dir:1,start:.28,speed:2.35,spacing:33},
   {fixed:16.75,vertical:true,dir:1,start:-2.72,speed:2.35,spacing:33},
   {fixed:18.19,vertical:false,dir:1,start:-7,speed:1.72,spacing:48},
-  {fixed:18.75,vertical:false,dir:-1,start:-9,speed:1.72,spacing:48},
-  {fixed:19.16,vertical:true,dir:1,start:6,speed:1.72,spacing:48},
-  {fixed:19.70,vertical:true,dir:-1,start:-27,speed:1.72,spacing:48}
+  {fixed:14.84,vertical:false,dir:-1,start:-9,speed:1.72,spacing:48},
+  {fixed:15.84,vertical:true,dir:1,start:6,speed:1.72,spacing:48},
+  {fixed:19.19,vertical:true,dir:-1,start:-27,speed:1.72,spacing:48}
 ]
 const scooterDebut=releaseMonth(2019,6)
 const turnDistance=3.65
-const crossroads={x:17.5,y:16.72,w:2.52,d:2.88}
+const crossroads={x:17.5,y:16.5,w:2.68,d:2.68}
 
 // Each direction gets five seconds of green, one of amber and two for clearing the junction.
 function signalPhase(seconds,vertical) {
@@ -23,17 +23,20 @@ function signalAt(seconds,vertical) {
   return phase<5?'green':phase<6?'amber':'red'
 }
 
-// Foot traffic uses the north pavement and the west pavement. Keep the two
-// directions apart and stop short of the posts so waiting faces remain visible.
-const footways=[
-  {fixed:14.82,from:14.65,to:20.34},
-  {fixed:15.65,from:13.64,to:19.68}
-]
-const footSpeed=1.48,footSpacing=21,walkerLimit=160
-const walkingLanes=[0,1,2,3].map(i=>{
-  const vertical=!!(i%2),dir=i<2?1:-1
-  const {fixed,from,to}=footways[i%2]
-  return {vertical,dir,fixed:fixed+dir*(vertical?-.17:.17),start:dir>0?from:to,end:dir>0?to:from}
+// Each right-hand cycle track has a two-way pavement outside it.
+// Keep the first four walking routes in their original order for saved interviews.
+const pathWidth=.56
+const footways=[3,4,2,5].map(lane=>{
+  const {vertical,dir,fixed}=streetLanes[lane]
+  const side=vertical?-dir:dir
+  const mid=vertical?crossroads.y:crossroads.x
+  return {vertical,side,fixed:fixed+side*pathWidth,from:mid-2.85,to:mid+2.85}
+})
+const footSpeed=1.48,footSpacing=32,walkerLimit=160
+const walkingLanes=[0,1,0,1,2,3,2,3].map((path,i)=>{
+  const dir=i%4<2?1:-1
+  const {vertical,fixed,from,to}=footways[path]
+  return {vertical,dir,fixed:fixed+dir*(vertical?-.1:.1),start:dir>0?from:to,end:dir>0?to:from}
 })
 
 // Close the walking signal early enough for the last starter to reach the opposite kerb.
@@ -47,10 +50,11 @@ function footPosition(w) {
 }
 
 // Seed the pavement independently of the economy. Leave the crossings empty on an old save.
-function initialWalkers(seconds) {
+function initialWalkers(seconds,first=0) {
   const walkers=[]
   for(const [lane,{dir,start,end}] of walkingLanes.entries()) {
-    const offset=seconds*footSpeed+[12.5,9.7,-8,-4.8][lane]
+    if(lane<first) continue
+    const offset=seconds*footSpeed+[12.5,9.7,-8,-4.8,5.5,1.3,-23,-10.7][lane]
     for(let i=Math.ceil((offset-streetLimit)/footSpacing);i<=(offset+streetLimit)/footSpacing;i++) {
       const p=dir*(offset-footSpacing*i)
       if(dir*(p-end)>=0||dir*(p-start)<=0) walkers.push({lane,p,serial:i,waiting:false})
@@ -64,8 +68,8 @@ function advanceWalkers(road,bodies,dt) {
   const tail=[]
 
   // Only manoeuvring traffic can reach a pavement outside the crossing.
-  const drives=bodies.filter(b=>!b.turn&&(Math.abs(b.y-footways[0].fixed)<b.d+.34||
-    Math.abs(b.x-footways[1].fixed)<b.w+.34))
+  const drives=bodies.filter(b=>!b.turn&&footways.some(f=>f.vertical?
+    Math.abs(b.x-f.fixed)<b.w+.26:Math.abs(b.y-f.fixed)<b.d+.26))
   for(let i=0;i<walkers.length;i++) {
     const w=walkers[i],{dir,vertical,start,end,fixed}=walkingLanes[w.lane]
     const leader=tail[w.lane]
@@ -134,9 +138,18 @@ function fleetBody(t,pose=tripPose(t)) {
 function cornerSpace(t) {
   const pose=tripPose(t),left=pose.length-t.offset
   if(pose.end||left>turnDistance) return
-  const corner=fleetBody(t,tripPose({...t,leg:t.leg+1,offset:0}))
+  const exit=tripPose({...t,leg:t.leg+1,offset:0})
+  const corner=fleetBody(t,exit)
   corner.turn=true
   if(roadOverlap(corner,crossroads)&&!roadOverlap(fleetBody(t,pose),crossroads,-.00001)) return
+
+  // A right turn across the near cycle lane sweeps the tail past the gate.
+  // Reserve that strip before turning so bikes wait behind the trailer.
+  if(pose.vx<0&&exit.vy<0) {
+    const tail=drivewayCut+corner.d-corner.w
+    corner.x+=tail/2
+    corner.w+=tail/2
+  }
   return corner
 }
 
@@ -268,11 +281,38 @@ function initialTraffic(seconds,modern,others=[],month=0) {
   return {seconds,cars,walkers:initialWalkers(seconds)}
 }
 
-// Keep existing queues, loads and interviews in saves with just one cycle lane.
-function restoreCycleLanes(s) {
+// In saves with both directions on one side, a relocated rider can land on a
+// reversing truck. Keep the rider and queue behind the obstruction at the new kerb.
+function alignSavedRiders(s,road) {
+  const modern=year(s)>=1980,occupied=roadUsers(s,undefined,false)
+  for(const car of road.cars) if(car.lane<3) occupied.push(streetBody(car,modern))
+  for(let i=road.cars.length-1;i>=0;i--) {
+    const car=road.cars[i]
+    if(car.lane<3) continue
+    const {dir,vertical}=streetLanes[car.lane]
+    const body=streetBody(car,modern),axis=vertical?'y':'x',radius=vertical?'d':'w'
+    let obstacle
+    while((obstacle=occupied.find(b=>roadOverlap(body,b)))) {
+      car.p=dir*obstacle[axis]-obstacle[radius]-body[radius]-.42
+      car.speed=0
+      body[axis]=dir*car.p
+    }
+    if(car.p< -streetLimit) road.cars.splice(i,1)
+    else occupied.push(body)
+  }
+}
+
+// Seed only the missing routes in saves from before the opposite pavements and cycle tracks.
+function restoreStreetLanes(s) {
   const road=s.network.traffic
-  if(!road||road.cars.some(car=>car.lane>=3)) return
-  populateLanes(road.cars,road.seconds,year(s)>=1980,roadUsers(s),s.month,3)
+  if(!road) return
+  const hasTracks=road.cars.some(car=>car.lane>=3)
+  if(road.walkers&&!road.walkers.some(w=>w.lane>=4)) {
+    if(hasTracks) alignSavedRiders(s,road)
+    const added=initialWalkers(road.seconds,4)
+    road.walkers.push(...added.slice(0,walkerLimit-road.walkers.length))
+  }
+  if(!hasTracks) populateLanes(road.cars,road.seconds,year(s)>=1980,roadUsers(s),s.month,3)
 }
 
 function sameGate(body,other) {
@@ -399,7 +439,7 @@ function advanceGates(s,dt) {
   }
   if(s.purchase&&sharedLane(s.purchase.dock,shippingDock(s))) s.purchase.arrives+=dt/secondsPerDay
   const delivery=receivingPosition(s)
-  if(delivery&&delivery.y>13&&gateBlocked(s,'receipt',deliveryBody(delivery))) {
+  if(delivery&&delivery.y>12&&gateBlocked(s,'receipt',deliveryBody(delivery))) {
     if(s.purchase) s.purchase.arrives+=dt/secondsPerDay
     else hold('receipt',s.lastReceipt)
   }

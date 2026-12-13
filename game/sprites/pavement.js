@@ -1,13 +1,19 @@
 'use strict'
 
-// Cracks repeat every three tiles, drains every eight. Only the central strip has a crossing.
-function drawPavement(axis) {
-  const {fixed}=footways[axis]
+// Cross from the kerb beside the first cycle lane to the kerb beyond the opposite one.
+function crossingBounds(vertical) {
+  const axis=vertical?0:1
+  return [footways[axis].fixed+pathWidth/2,footways[axis+2].fixed-pathWidth/2]
+}
+
+// Cracks repeat every three tiles, drains every eight. Mirror the kerbs toward the road.
+function drawPavement({vertical:axis,fixed,side}) {
   const {x0,y0,x1,y1}=camera.tiles
   if(fixed<(axis?x0:y0)||fixed>(axis?x1:y1)) return
   const begin=24*Math.floor((axis?y0:x0)/24),end=axis?y1:x1
   floor(axis?fixed:0,axis?0:fixed,0,()=>{
     if(axis) ctx.transform(0,1,1,0,0,0)
+    ctx.scale(1,-side*pathWidth*unit/40)
     for(let i=begin;i<end;i+=24) {
       const [u,v]=axis?iso(fixed,i+12):iso(i+12,fixed)
       if(!projectedInView(u,v,12*dx+24,12*dy+14)) continue
@@ -18,7 +24,7 @@ function drawPavement(axis) {
 }
 
 function pavementStrip(axis,crossing) {
-  const lo=axis?15:16,hi=lo+4
+  const [lo,hi]=crossingBounds(axis)
   const slab=(a,b)=>{
     rect(a*unit,-20,(b-a)*unit,37,'#d7c6a9','#a58b73',1)
     rect(a*unit,11,(b-a)*unit,8,'#faf1ce','#918b7f',1)
@@ -89,7 +95,7 @@ function streetLampSites() {
     if(west>footways[0].to||west<footways[0].from) rows[0].push(west)
   }
   return rows.flatMap((row,axis)=>row.map(a=>{
-    const curb=footways[axis].fixed+.32
+    const curb=footways[axis].fixed+.2
     const [u,v]=axis?iso(curb,a):iso(a,curb)
     return {u,v,depth:a+curb,side:axis?1:-1}
   }))
@@ -155,20 +161,22 @@ function drawStreetLamps(s,enqueue,night) {
 }
 
 function pavementScene(t,road,enqueue) {
-  drawPavement(0)
-  drawPavement(1)
+  for(const path of footways) drawPavement(path)
 
-  // Both walk signals at the near corner share one post, on opposite brackets.
+  // Each corner carries the signals for the two adjoining crossings.
   if(inDistrictView(crossroads.x,crossroads.y,350)) {
     for(const [x,y] of junctionPosts) {
-      if(y<crossroads.y) enqueue(x+y+.01,()=>crossingLight(x,y,x<crossroads.x?1:-1,walkSignal(t,false)))
-      if(x<crossroads.x) enqueue(x+y+.01,()=>crossingLight(x,y,y<crossroads.y?-1:1,walkSignal(t,true)))
+      const side=x<crossroads.x?1:-1
+      enqueue(x+y+.01,()=>{
+        crossingLight(x,y,side,walkSignal(t,false))
+        crossingLight(x,y,-side,walkSignal(t,true))
+      })
     }
   }
   for(const w of road.walkers||initialWalkers(t)) {
     const [x,y]=footPosition(w)
     if(!inDistrictView(x,y,94)) continue
-    const citizen=streetResident(w.serial,3+w.lane)
+    const citizen=streetResident(w.lane<4?w.serial:-walkerLimit-w.serial,3+w.lane%4)
     const {dir,vertical}=walkingLanes[w.lane]
     enqueue(x+y,()=>{
       at(x,y,0,()=>pedestrian(citizen,t,w.waiting?0:w.p*dir*5.4,dir,vertical,w.waiting))

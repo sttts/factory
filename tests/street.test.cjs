@@ -7,7 +7,7 @@ test('walkers wait for their own signal, finish crossing and give reversing truc
   const results=run(`
     let s=startShift()
     const waited=new Set(),crossed=new Set()
-    for(let i=0;i<60*96;i++) {
+    for(let i=0;i<60*160;i++) {
       tick(s,step/secondsPerDay)
       const road=s.network.traffic,bodies=roadOccupants(s)
       for(const car of road.cars) bodies.push(streetBody(car,false))
@@ -26,7 +26,7 @@ test('walkers wait for their own signal, finish crossing and give reversing truc
     }
     ;[waited.size,crossed.size]
   `)
-  assert.deepEqual([...results],[4,4])
+  assert.deepEqual([...results],[8,8])
 })
 
 test('the last walker on green clears the stripes before cross traffic gets its green',()=>{
@@ -42,7 +42,7 @@ test('the last walker on green clears the stripes before cross traffic gets its 
       return dir*(w.p-end)>0
     })
   `)
-  assert.deepEqual([...results],[true,true,true,true])
+  assert.deepEqual([...results],Array(8).fill(true))
 })
 
 test('old saves populate pavements and passengers without rerolling on a wait or a reload',()=>{

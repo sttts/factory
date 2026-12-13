@@ -188,6 +188,7 @@ function drawBlueprint(s) {
   regionTerrain()
   factoryGround(s)
   cycleLane()
+  for(const path of footways) drawPavement(path)
   const season=factoryWeather(s).season
   for(const [x,y,size] of trees) if(!owned(s,Math.floor(x),Math.floor(y))&&plotClear(s,x,y)&&inDistrictView(x,y,size)) districtTree(x,y,size,season)
   const context=[]

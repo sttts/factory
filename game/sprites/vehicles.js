@@ -694,7 +694,7 @@ function signalHead(signal,rear,led=false) {
   else signalVisors(1,h,color)
 }
 
-const junctionPosts=[[15.31,19.28,false],[20.19,14.48,false],[15.31,14.48,true],[20.19,19.28,true]]
+const junctionPosts=[[15.5,18.54,false],[19.54,14.5,false],[15.5,14.5,true],[19.54,18.54,true]]
 function junctionLights(t,enqueue,led=false) {
   if(!inDistrictView(crossroads.x,crossroads.y,350)) return
   for(const [x,y,vertical] of junctionPosts) {
@@ -702,7 +702,7 @@ function junctionLights(t,enqueue,led=false) {
     const side=vertical?Math.sign(y-crossroads.y):Math.sign(x-crossroads.x)
     const stop=vertical?crossroads.y+side*crossroads.d:crossroads.x+side*crossroads.w
     if(vertical) tile(side<0?16.1:17.56,stop,.02,1.31,.1,'#fff2ca',null)
-    else tile(stop,side<0?16.54:15.09,.02,.1,side<0?1.92:1.33,'#fff2ca',null)
+    else tile(stop,side<0?16.56:15.1,.02,.1,1.31,'#fff2ca',null)
 
     enqueue(x+y,()=>at(x,y,0,()=>{
       oval(0,0,12,5,'#18243155',null)
@@ -718,28 +718,30 @@ function junctionLights(t,enqueue,led=false) {
   }
 }
 
-// Both two-way tracks follow the lane centres. The dashed section leaves the junction visible.
+// One cycle track per kerb. Short arrows follow the same signed axis as each rider.
 function cycleLane() {
   const {x0,x1,y0,y1}=camera.tiles
-  if(x0<20&&x1>19&&y0<19&&y1>18) tile(19,18,0,1,1,'#757783',null)
-  for(const lane of [2,4]) {
-    const {vertical,fixed}=streetLanes[lane]
-    const pitch=streetLanes[lane+1].fixed-fixed
-    const edge=fixed-pitch/2
-    if((vertical?x1:y1)<edge||(vertical?x0:y0)>edge+pitch*2) continue
+  const [left,right]=crossingBounds(false),[top,bottom]=crossingBounds(true)
+  if(x0<right&&x1>left&&y0<bottom&&y1>top) tile(left,top,0,right-left,bottom-top,'#757783',null)
+  for(let lane=2;lane<streetLanes.length;lane++) {
+    const {vertical,fixed,dir}=streetLanes[lane]
+    const edge=fixed-pathWidth/2
+    if((vertical?x1:y1)<edge||(vertical?x0:y0)>edge+pathWidth) continue
     const start=vertical?y0:x0,end=vertical?y1:x1
-    const low=vertical?15:16,high=low+4
+    const [low,high]=crossingBounds(vertical)
     floor(vertical?edge:0,vertical?0:edge,.012,()=>{
       if(vertical) ctx.transform(0,1,1,0,0,0)
-      const width=pitch*2*unit
+      const width=pathWidth*unit
       for(const [a,b] of [[start,Math.min(end,low)],[Math.max(start,high),end]]) {
         if(a>=b) continue
         rect(a*unit,0,(b-a)*unit,width,'#b87656','#f3d9a6',1.3)
-        ctx.setLineDash([.48*unit,.52*unit])
-        line([a*unit,width/2,b*unit,width/2],'#ffe7b5',1.8)
-        ctx.setLineDash([])
+        for(let i=Math.ceil((a+.5)/6)*6;i<b-.5;i+=6) local(i*unit,width/2,()=>{
+          ctx.scale(dir,1)
+          poly([-13,-2,2,-2,2,-6,14,0,2,6,2,2,-13,2],'#ffe9c1',null)
+        })
       }
-      if(start<high&&end>low) for(let i=low;i<high;i+=.5) rect((i+.06)*unit,0,.34*unit,width,'#c781639f',null)
+      const step=(high-low)/8
+      if(start<high&&end>low) for(let i=0;i<8;i++) rect((low+i*step+.06)*unit,0,.34*unit,width,'#c781639f',null)
     })
   }
 }
