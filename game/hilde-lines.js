@@ -290,3 +290,10 @@ table listen|Seit dem Börsengang brauche ich mehr Stühle am Tisch. Ihr Stimmen
 memory.board exchange
 chair worry|Die Stimmung im Aufsichtsrat kippt. Lesen Sie die Forderungen, solange ich Ihnen diesen Stuhl noch freihalten kann.|The board's mood is turning. Read their demands while I can still save you this chair.|Le conseil s'impatiente. Lisez ses exigences tant que je peux encore vous garder ce fauteuil.|Il consiglio è inquieto. Legga le richieste finché posso tenerle libera questa poltrona.|El consejo se impacienta. Lea sus exigencias mientras pueda guardarle este sillón.|役員会の雲行きが怪しいです。椅子を取っておける間に要求をお読みください。|董事会脸色不对。趁我还能替您留着椅子，看看他们的要求吧。
 `)
+
+hildeCopy(`
+memory.carKeys pay
+drawer brow|Ihre Wagenschlüssel liegen jetzt in der Schublade. Beim Wort „sparen“ klirren sie so.|I’ve put your car keys in the drawer. They jangle whenever you say “economy”.|J’ai rangé vos clés de voiture dans le tiroir. Elles tintent chaque fois que vous dites « économies ».|Ho messo le chiavi dell’auto nel cassetto. Tintinnano ogni volta che dice «risparmio».|Le he guardado las llaves del coche en el cajón. Tintinean cada vez que dice «ahorro».|お車の鍵は引き出しに。「節約」とおっしゃるたびに鳴りますので。|车钥匙给您收进抽屉了。您一说“节约”，它就叮当响。
+memory.keysBack pay
+ring proud|Hier sind Ihre Schlüssel. Seit der Lohnerhöhung höre ich wieder nur die Schlüssel.|Here are your keys. Since the pay rise, all I hear is the keys.|Voici vos clés. Depuis la hausse des salaires, je n’entends plus que les clés.|Ecco le chiavi. Da quando ha aumentato le paghe sento solo le chiavi.|Aquí tiene las llaves. Desde la subida de sueldos ya solo oigo las llaves.|鍵をお返しします。昇給してから、聞こえるのは鍵の音だけです。|钥匙还您。涨薪以后，我就只听见钥匙响了。
+`)

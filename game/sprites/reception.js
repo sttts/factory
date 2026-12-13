@@ -415,6 +415,11 @@ function officeHits(s,o,tier) {
     hitBox('office',o.x+x+.43,o.y+y+.94,level+.16,42,45,'Wunschzettel',wealthName(s,card))
   }
   for(const point of [secretary,wait]) hit(point,point===wait?86:95,110,'reception','Hilde Band','Vorzimmer')
+  const visitor=briefingPose(s)
+  if(visitor&&s.briefings.current.key==='union-letter') {
+    const {x,y,z,worker}=visitor
+    hitBox('worker:'+s.workers.indexOf(worker),x,y,z-.04,34,72,worker.name,'Gewerkschaft')
+  }
   if(s.achievements?.product) hitBox('career',o.x+1.92,o.y+.16,level+.95,42,46,'Ziele & Erinnerungen','Erstes Produkt')
 }
 
@@ -460,8 +465,9 @@ function office(t,tier,period,s) {
     if(p===boss) visitDirector(s,p,visitGeometry(s,s.visit),tier,feet)
     else {
       const {worker,x,y,z,face,walking,waiting,back,distance}=p
+      const cue=waiting&&s.briefings.current.key==='union-letter'&&unionLeaflet(s,face)
       local(0,-z*unit,()=>crewSprite(s,worker,x,y,face,walking?'walk':waiting?'idle':'talk',
-        {back,stride:feet?.stride??distance*5,variant:workerVariant(worker),feet,showMood:z<level}))
+        {back,stride:feet?.stride??distance*5,variant:workerVariant(worker),cue,feet,showMood:z<level}))
     }
   }
   const inPrivate=p=>p&&p.x<flight&&p.y>=partition

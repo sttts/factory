@@ -21,7 +21,7 @@ module.exports=()=>Array.from(model(`
   const conversations=Object.keys(breakTopics).concat(smallTalk).map(key=>{
     const rule=scriptRules.get(key)
     const trigger=rule?.followUp?'After '+rule.followUp.join(' / '):breakTopics[key]?.toString()||'ordinary break'
-    const section=rule?.section||Object.keys(catalog).find(k=>catalog[k].split(' ').includes(key))
+    const section=rule?.section||(Object.hasOwn(payWitnesses,key)&&'pay')||Object.keys(catalog).find(k=>catalog[k].split(' ').includes(key))
     const era=['win','deadline'].includes(key)?'1950–1951':rule?.era||'1950+'
     return {id:'staff.talk.'+key,category:'conversation',speaker:rule?.roles||'Two coworkers',
       section,trigger,era,route:'recordTalk → live speech bubbles',

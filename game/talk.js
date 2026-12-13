@@ -29,8 +29,80 @@ function gateStory(s,{pair}) {
   if(miss.resolved===undefined&&s.news[0]?.postcard==='gateLetter'&&!miss.read) return 'gateLetter'
 }
 
+// A pay story belongs to two real colleagues. A raise follows its recipient, never a post or a surname.
+function paySpeaker(s,pair,key) {
+  const note=s.payVoices?.[key]
+  return note&&recentPayEvent(s,note.month,12)?pair.findIndex((w,i)=>w.serial===note.serial&&pair[1-i].serial===note.peer):-1
+}
+function recentPayEvent(s,month,limit) {
+  return !s.lost&&month>=Math.max(s.voiceSince||0,s.month-limit)&&month<=s.month
+}
+function loyalAfterRaise(s,w,person) {
+  return w.lastRaise?.voluntary&&recentPayEvent(s,w.lastRaise.month,12)&&person.trust>=65&&
+    person.mood>=45&&!s.hilde?.arrears&&!(w.payRefused>=w.lastRaise.month)
+}
+const payWitnesses={
+  // Compare just the two payslips on this bench. There may be 500 people in the works.
+  payLesson(s,{pair}) {
+    const recruits=recentRecruits({month:s.month,workers:pair})
+    return pair.findIndex((w,i)=>payComparison(s,w,recruits)===pair[1-i]&&
+      recentPayEvent(s,pair[1-i].joined,5)&&!(w.lastRaise?.month>=pair[1-i].joined))
+  },
+  lessonOver(s,{pair}) {
+    const i=paySpeaker(s,pair,'payLesson')
+    if(i<0) return -1
+    const a=pair[i],b=pair[1-i]
+    return a.lastRaise?.month>=s.payVoices.payLesson.month&&department(a)===department(b)&&
+      a.ability===b.ability&&monthlyWage(s,a)>=monthlyWage(s,b)?i:-1
+  },
+  foldedNote(s,{pair,people}) {
+    return pair.findIndex((w,i)=>loyalAfterRaise(s,w,people[i])&&s.month-w.lastRaise.month<=1&&
+      !(w.answerKey==='wage'&&w.answerMonth===w.lastRaise.month))
+  },
+  scrapPaper(s,{pair,people}) {
+    const i=paySpeaker(s,pair,'foldedNote')
+    return i>=0&&s.month>s.payVoices.foldedNote.month&&loyalAfterRaise(s,pair[i],people[i])&&
+      people[1-i].trust>=45&&pair[i].lastRaise.month<=s.payVoices.foldedNote.month&&
+      (s.crisis||s.history?.[0]?.profit<0)?i:-1
+  },
+  orderPad(s,{pair,people}) {
+    const i=paySpeaker(s,pair,'scrapPaper')
+    return i>=0&&s.month>s.payVoices.scrapPaper.month&&loyalAfterRaise(s,pair[i],people[i])&&
+      !s.crisis&&s.history?.[0]?.profit>0&&s.job?i:-1
+  },
+  soupClause(s,{pair}) {
+    const pact=activePact(s)
+    return pact?.meal&&recentPayEvent(s,pact.started,2)&&pair.every(w=>w.joined<=pact.started)?
+      pair.findIndex(w=>w.serial===pact.serial):-1
+  },
+  backInside(s,{pair}) {
+    const pact=activePact(s)
+    return pact&&recentPayEvent(s,pact.started,2)&&s.refusal?.walkout&&s.refusal.due===s.strikeSince&&
+      s.strikeSince===pact.started&&s.refusal.serial===pact.serial&&pair.every(w=>w.joined<=s.strikeSince)?
+      pair.findIndex(w=>w.serial===pact.serial):-1
+  }
+}
+
+// Leave a month between these exchanges and keep longer silences for each individual punchline.
+function choosePayStory(s,context) {
+  if(s.lost||s.strike||context.pair.some(w=>w.notice)||Object.values(s.payVoices||{}).some(n=>n.month===s.month)) return
+  for(const [key,witness] of Object.entries(payWitnesses)) {
+    if(s.payVoices?.[key]?.month>=s.month-12) continue
+    const voice=witness(s,context)
+    if(voice>=0) return {key,voice}
+  }
+}
+
+// A decision during an exchange can retire its remaining lines before the next bubble.
+function livePayStory(s,chat,pair) {
+  if(!Object.hasOwn(payWitnesses,chat.topic)) return true
+  return !pair.some(w=>w.notice)&&paySpeaker(s,pair,chat.topic)===chat.voice&&
+    payWitnesses[chat.topic](s,{pair,people:pair.map(w=>rapport(s,w))})===chat.voice
+}
+
 // These conversations have their own endings. The paper can continue the story next month.
 const staffStories={
+  ...Object.fromEntries(Object.keys(payWitnesses).map(key=>[key,(_,c)=>c.payStory?.key===key])),
   ...Object.fromEntries(staffLetters.map(key=>[key,s=>s.news[0]?.postcard===key])),
   coldPlate:(s,c)=>gateStory(s,c)==='coldPlate',
   plateSaved:(s,c)=>gateStory(s,c)==='plateSaved',
@@ -116,6 +188,7 @@ function recordTalk(s,a,b,until,place) {
   const heard=pair.findIndex(w=>recentReview(w,s,true))
   const context={people,pair,place,heard,air:pair.map(w=>workerAir(s,w))}
   const history=log[0]?.history||log.map(c=>c.topic)
+  context.payStory=choosePayStory(s,context)
   const topics=eligibleScripts(s,context,log)
 
   // Make room for lunch and football even if a large works always has news.
@@ -124,7 +197,7 @@ function recordTalk(s,a,b,until,place) {
   const rotation=id%4===0?everyday.concat(topics):topics.concat(everyday)
   const followUp=topics.find(key=>scriptRules.get(key)?.followUp&&!log.some(c=>c.topic===key))
   const personal=topics.find(key=>(key==='suggestion'||Object.hasOwn(staffStories,key))&&!log.some(c=>c.topic===key))
-  const topic=gateStory(s,context)||personal||followUp||
+  const topic=gateStory(s,context)||context.payStory?.key||personal||followUp||
     rotation.find(key=>!history.includes(key))||
     rotation.reduce((a,b)=>history.indexOf(a)>history.indexOf(b)?a:b)
   const first=people[0].mood===people[1].mood?id%2:Number(people[1].mood<people[0].mood)
@@ -132,7 +205,11 @@ function recordTalk(s,a,b,until,place) {
 
   // Some stories have their own ending. Otherwise let a colleague change the subject.
   const script=scriptRules.get(topic)
-  if(script?.speaker) voice=script.speaker(s,context)
+  if(topic===context.payStory?.key) {
+    voice=context.payStory.voice
+    const memories=s.payVoices??={}
+    memories[topic]={month:s.month,serial:pair[voice].serial,peer:pair[1-voice].serial}
+  } else if(script?.speaker) voice=script.speaker(s,context)
   else if(topic==='coldPlate') {
     voice=pair.findIndex(w=>w.serial===s.posts[5])
     s.missedMeal.speakers=[pair[voice].serial,pair[1-voice].serial]
@@ -154,7 +231,7 @@ function recordTalk(s,a,b,until,place) {
     voice=context.air[0][index]>=context.air[1][index]?0:1
   }
   const entry={id,time:s.time,until,place,people,topic,view,voice}
-  recallRun(s,entry)
+  if(!Object.hasOwn(payWitnesses,topic)) recallRun(s,entry)
 
   // Keep the entire rotation and unresolved questions once, even after the corresponding transcript expires.
   const next=followUpFor.get(topic)
@@ -212,6 +289,13 @@ function benchTalk(s,m) {
 }
 
 function validateTalk(s,fail) {
+  const valid=n=>Number.isSafeInteger(n)&&n>=0
+  const serial=n=>valid(n)&&n<s.serial
+  const pair=n=>valid(n?.month)&&n.month<=s.month&&serial(n.serial)&&serial(n.peer)&&n.serial!==n.peer
+  if(s.voiceSince!==undefined&&(!valid(s.voiceSince)||s.voiceSince>s.month+1)) fail()
+  if(s.mentoring!==undefined&&!pair(s.mentoring)) fail()
+  if(s.payVoices!==undefined&&(!s.payVoices||typeof s.payVoices!=='object'||Array.isArray(s.payVoices)||
+      Object.entries(s.payVoices).some(([key,n])=>!Object.hasOwn(payWitnesses,key)||!pair(n)))) fail()
   if(s.conversations===undefined) return
   if(!Array.isArray(s.conversations)||s.conversations.length>conversationLimit) fail()
   for(const entry of s.conversations) {

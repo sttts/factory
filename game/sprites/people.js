@@ -86,13 +86,6 @@ function heldProp(action,cargo,cycle,work) {
     rect(0,-21,8,4,'#748e94',ink,1.2,1)
     for(let i=0;i<3;i++) line([-2,-13+i*4,8,-13+i*4],'#825c43',1)
     line([2,-6,9,-14-Math.cos(cycle*4)*4],ink,1.8)
-  } else if(action==='picket') {
-    limb([0,5,0,-38],'#b2723d',2)
-    rect(-21,-56,42,19,'#fff0c3',ink,1.6,1)
-    ctx.textAlign='center'
-    ctx.font='bold 10px sans-serif'
-    ctx.fillStyle='#be3429'
-    ctx.fillText(tr('STREIK'),0,-43,39)
   }
 }
 
@@ -275,7 +268,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
       const pointing=talk ? (detail?Math.sin(cycle*5)*5:0)-14 : 0
       const elbow=action==='push'||action==='drive'
       const snack=action==='coffee'||action==='lunch'
-      const holding=snack||cargo||action==='notes'||action==='receive'||action==='picket'||action==='read'
+      const holding=snack||cargo||action==='notes'||action==='receive'||action==='read'
       const hand=cue&&!cue.cheer&&visualHand(cue)
       const handX=hand?hand[0]:cough&&freeHand?9:wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:action==='hammer'?16+reach*2:3+reach*15-walk*10
       const handY=hand?hand[1]:cough&&freeHand?-25:wipe?-34:anxious?-21:snack?-10-((Math.cos(cycle*4)+1)*(action==='coffee'?5:1.5)):action==='read'?-13:holding?-8:action==='push'?-6:action==='pack'?-20-reach*7:
@@ -286,7 +279,6 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         limb([-5,-16,-4+handX*.25,-10+handY*.14],light,7.3)
         if(cue) local(handX,handY,()=>handAction(cue))
         else if(holding||action==='hammer'||action==='repair'||action==='wipe'||action==='care') local(handX,handY,()=>{
-          if(action==='picket') ctx.scale(facing,1)
           heldProp(action,cargo,cycle,reach)
         })
         dot(handX,handY,3.65,skin,ink,1.1)
@@ -422,7 +414,7 @@ function trolley(s) {
   const sign=away?-1:1
   const a=(sign+c.heading)/2,b=(sign-c.heading)/2
   const driverPose=()=>{
-    if(!driver||action==='idle'&&driver.pastime) return
+    if(!driver||driver.agent||action==='idle'&&driver.pastime) return
     const reach=Math.sin(handoff*Math.PI*2)**2
     crewSprite(s,driver,x-a*.82,y-b*.82,c.heading,action,{stride:c.distance*5.6,reach,back:away})
   }
@@ -473,7 +465,7 @@ function conversation(s) {
   const task=chat.place==='pack'||chat.place==='press'?chat.place:'talk'
   if(task==='talk'&&chat.place!=='floor'&&s.meeting?.talkId!==chat.id) return
   const pair=chat.people.map(p=>s.workers.find(w=>w.serial===p.serial))
-  if(pair.some(w=>!w||w.pastime||!atWork(w,task))) return
+  if(pair.some(w=>!w||w.pastime||!atWork(w,task))||!livePayStory(s,chat,pair)) return
   const lines=chatLines(chat)
   const interval=Math.max(1.75/secondsPerDay,(chat.until-chat.time)/lines.length)
   const turn=Math.min(lines.length-1,Math.max(0,Math.floor((s.time-chat.time)/interval)))

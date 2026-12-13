@@ -69,13 +69,14 @@ function pickupPosition(s,dt=0) {
 
 function staffPoint(s,w) {
   if(!w) return officeDesk(s)
+  const a=w.agent
+  if(a) return [a.x+.5+a.dx*a.frac,a.y+.5+a.dy*a.frac,1.25]
   if(w.post===7) {
     const lift=liftPosition(s)
     return [lift.x,lift.y,1.3]
   }
   if(w.post===2) return [s.cart.x+.5,s.cart.y+.5,1.3]
-  const a=w.agent
-  return a?[a.x+.5+a.dx*a.frac,a.y+.5+a.dy*a.frac,1.25]:officeDesk(s)
+  return officeDesk(s)
 }
 
 // Stock includes goods at the receiving bay and in the press feeder. Count each blank only once.
@@ -173,7 +174,8 @@ function planBreak(s,m) {
     s.nextMeeting=now+12
     return
   }
-  if(!a.agent||!b.agent) {
+  const visitor=s.briefings?.current?.serial
+  if(!a.agent||!b.agent||a.serial===visitor||b.serial===visitor) {
     s.meeting=null
     return
   }

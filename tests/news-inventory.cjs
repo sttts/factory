@@ -31,6 +31,9 @@ module.exports=()=>Array.from(model(`
     Object.assign(s,values)
     add('humour.'+key,'Employee',key,'1950+',localColumn(s,employee0))
   }
+  const vote={month:s.month-1,due:s.month,serial:0,walkout:true}
+  add('humour.ballot','Representative','Refusal followed by a walkout','1950+',
+    localColumn({...s,refusal:vote,strike:1,strikeSince:s.month},{name,serial:0}))
   for(const [name,copy] of Object.entries(exhibition)) {
     const id=techniques.findIndex(t=>t[0]===name)
     if(id===-1) throw Error('Unknown technology '+name)

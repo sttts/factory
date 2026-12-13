@@ -59,6 +59,30 @@ def check(browser, width, height):
             assert not missing, missing[:2]
     board.screenshot(path=Path(gettempdir()) / f'group-{width}.png')
     assert js('serialize(state)') == before
+
+    # Keep the same report and scroll position while locating and managing an acquired plant.
+    show = board.locator('[data-action="locate:7"]')
+    show.scroll_into_view_if_needed()
+    content = board.locator('.content')
+    top = content.evaluate('el=>el.scrollTop')
+    report = board.element_handle()
+    (show.tap if mobile else show.click)()
+    page.wait_for_function('!sceneDirty')
+    assert report.evaluate('el=>el===panels.lastElementChild') and not page.locator('#win-plant').count()
+    assert content.evaluate('el=>el.scrollTop') == top
+    assert js("""()=>{
+        const [x,y]=worksOrigin(7),[u,v]=iso(x+5,y+6)
+        const box=world.getBoundingClientRect()
+        return document.elementFromPoint(box.left+camera.x+u*camera.scale,box.top+camera.y+v*camera.scale)===world
+    }""")
+    board.locator('[data-action="manageSite:7"]').scroll_into_view_if_needed()
+    top = content.evaluate('el=>el.scrollTop')
+    choose('groupDesk', 'manageSite:7')
+    assert js('deskUnit===7')
+    choose('management', 'resumeDesk')
+    assert report.evaluate('el=>el===panels.lastElementChild')
+    assert content.evaluate('el=>el.scrollTop') == top
+
     choose('groupDesk','supplyRoute:4')
     assert js('fromSite===4 && toSite===5 && shippingMaterial===10 && !state.network.trips.length')
     choose('fleet','close')

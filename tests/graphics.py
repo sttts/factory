@@ -360,6 +360,36 @@ def check(engine):
             } finally {ctx.restore();camera.scale=old}
         }""")
 
+        # Sample the actual night pass over a neutral surface, independent of workers or weather animation.
+        js("""()=>{
+            const s=startShift(),old={...camera}
+            const sample=(x,y)=>{
+                const [u,v]=iso(x,y),p=ctx.getTransform().transformPoint({x:u,y:v})
+                return ctx.getImageData(p.x,p.y,1,1).data[0]
+            }
+            const lights=()=>{
+                rect(camera.u-1500,camera.v-1500,3000,3000,'#ddd',null)
+                paintWeather(s,{night:1,season:1,dusk:0,shower:0})
+                return [sample(7,6),sample(7,-4.5),sample(7,14)]
+            }
+            try {
+                for(const extended of [false,true]) {
+                    s.extendedHall=extended
+                    s.revision++
+                    focusMap(...iso(7,5),.9,false)
+                    render(s)
+                    const [floor,rear,street]=lights()
+                    if(floor-street<30||(rear-street>20)!==extended) throw Error('Wrong night floor plan')
+                    const mask=workshopShade(s)
+                    lights()
+                    if(workshopShade(s)!==mask) throw Error('Night mask rebuilt without changes')
+                    s.incident={kind:'Stromausfall'}
+                    if(lights().some(c=>Math.abs(c-street)>2)) throw Error('Lights still on during outage')
+                    s.incident=null
+                }
+            } finally {Object.assign(camera,old)}
+        }""")
+
         check_benches(page)
 
         # The rollers and a queued pallet must both stay behind the adjacent wooden crate.

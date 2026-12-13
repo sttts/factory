@@ -2509,3 +2509,53 @@ Hat oben jemand die Halle gesehen?|Did management see the hall?|La direction a v
 Vor allem mein linkes Ohr.|Mostly my left ear.|Surtout mon oreille gauche.|Soprattutto il mio orecchio sinistro.|Sobre todo mi oreja izquierda.|主に私の左耳。|主要是我的左耳。
 Dann haben sie wenigstens zugehört.|At least they listened.|Au moins ils ont écouté.|Almeno hanno ascoltato.|Al menos escucharon.|少しは耳を傾けたかな。|至少有耳朵听了。
 `)
+
+// These are complete conversations. The same colleagues can meet again after a later payday.
+shopScene('payLesson',`
+Du kriegst mehr als ich.|You’re on more than I am.|Tu gagnes plus que moi.|Prendi più di me.|Cobras más que yo.|君のほうが給料が高いね。|你的工资比我还高。
+Dabei lernst du mich an.|And you’re training me.|Et c’est toi qui me formes.|E mi insegni tu il mestiere.|Y me estás enseñando tú.|教えてくれるのは先輩なのに。|可我还得跟你学呢。
+Heute zeig ich dir den Betrieb.|Today I’ll show you round.|Aujourd’hui, je te montre l’usine.|Oggi ti mostro la fabbrica.|Hoy te enseño la fábrica.|今日は工場を案内するよ。|今天我带你看厂子。
+Morgen zeig ich dir meine Bewerbung.|Tomorrow I’ll show you my cover letter.|Demain, je te montre ma lettre de motivation.|Domani ti mostro la mia domanda d’assunzione.|Mañana te enseño mi carta de presentación.|明日は私が履歴書の書き方を教えます。|明天我教你写求职信。
+`)
+
+shopScene('lessonOver',`
+Deine Bewerbung kannst du behalten.|You can keep that cover letter.|Tu peux garder ta lettre de motivation.|Puoi tenerti la domanda d’assunzione.|Ya puedes guardar la carta.|履歴書の件、もういいよ。|求职信不用给我看了。
+Haben sie den Lohn angeglichen?|Did they bring your pay up?|Ils ont rattrapé l’écart ?|Ti hanno adeguato la paga?|¿Ya te han subido el sueldo?|給料、追いつきました？|工资赶上了？
+Ja. Ich darf hierbleiben.|Yes. I get to stay here.|Oui. Je peux rester ici.|Sì. Posso restare qui.|Sí. Me quedo aquí.|うん。ここにいられるよ。|嗯，能留下了。
+Gut. Ich hab noch Fragen.|Good. I’ve still got questions.|Tant mieux. J’ai encore des questions.|Meno male. Ho ancora delle domande.|Menos mal. Aún tengo dudas.|よかった。まだ聞きたいことが。|太好了，我还有好多要问的。
+`)
+
+shopScene('foldedNote',`
+Mehr Lohn. Einfach so.|A raise. Out of the blue.|Une augmentation. Comme ça.|Un aumento. Così, di colpo.|Una subida. Sin pedirla.|頼む前に昇給だ。|还没开口就涨工资了。
+Und dein Antrag auf mehr Lohn?|What about your written request?|Et ta demande d’augmentation ?|E la lettera per chiedere l’aumento?|¿Y tu solicitud de aumento?|じゃあ、昇給願いは？|那你写的加薪申请呢？
+Hab ihn wieder eingesteckt.|Back in my pocket.|Remise dans ma poche.|Di nuovo in tasca.|Me la he vuelto a guardar.|ポケットに戻した。|又揣兜里了。
+Heb ihn auf. Hinten ist noch frei.|Keep it. The back’s still blank.|Garde-la. Le dos est vierge.|Tienila. Dietro è bianca.|Guárdala. El dorso está en blanco.|取っときなよ。裏は白紙だ。|留着吧，背面还空着呢。
+`)
+
+shopScene('scrapPaper',`
+Weißt du noch meinen Lohnantrag?|Remember my letter asking for a raise?|Tu te souviens de ma demande de hausse ?|Ricordi la mia lettera per l’aumento?|¿Recuerdas mi carta del aumento?|あの昇給願い、覚えてる？|还记得我那张加薪申请吗？
+Jetzt, wo’s so schlecht läuft?|With business this bad?|En pleine mauvaise passe ?|Con gli affari che vanno così male?|¿Ahora que va tan mal la cosa?|こんなに苦しい時に？|生意这么差，你现在提？
+Hinten schreib ich auf, wer bleibt.|I’m listing who’s staying on the back.|Au dos, je note qui reste.|Sul retro segno chi resta.|Detrás apunto quién se queda.|裏に、残る人の名前を書くんだ。|我在背面记下谁愿意留下。
+Schreib mich gleich unter dich.|Put me right under your name.|Mets mon nom juste sous le tien.|Scrivi il mio nome sotto il tuo.|Ponme justo debajo de ti.|君の名前の下に私も。|把我写在你下面。
+`)
+
+shopScene('orderPad',`
+Wir machen wieder Gewinn.|We’re turning a profit again.|On refait des bénéfices.|Siamo di nuovo in attivo.|Volvemos a tener beneficios.|また黒字だね。|厂里又赚钱了。
+Hast du unsere Liste noch?|Still got our list?|Tu as encore notre liste ?|Hai ancora il nostro elenco?|¿Aún tienes nuestra lista?|あの名簿、まだある？|那张名单还在吗？
+Jetzt stehen Aufträge drunter.|There are orders under our names now.|J’ai mis les commandes en dessous.|Ora sotto ci sono gli ordini.|Debajo he apuntado los pedidos.|名前の下は注文の控えだよ。|咱们名字下面都记上订单了。
+Gut, dass wir geblieben sind.|Glad we stayed.|On a bien fait de rester.|Meno male che siamo rimasti.|Menos mal que nos quedamos.|残ってよかったね。|幸好咱俩留下了。
+`)
+
+shopScene('soupClause',`
+Ich hab fürs Mittagessen unterschrieben.|I signed for lunch.|J’ai signé pour le déjeuner.|Ho firmato per il pranzo.|Firmé por el almuerzo.|昼食付きで調印したよ。|我签了管午饭的协议。
+Gustav will noch eine Unterschrift.|Gustav wants another signature.|Gustav veut une autre signature.|Gustav vuole un’altra firma.|Gustav pide otra firma.|グスタフがもう一筆ほしいって。|古斯塔夫还要你签个字。
+Für den Nachschlag?|For seconds?|Pour le rab ?|Per il bis?|¿Para repetir?|おかわりの分？|添饭还得签？
+Auf seiner Kochmütze.|On his chef’s hat.|Sur sa toque.|Sul cappello da cuoco.|En su gorro de cocinero.|コック帽にサインだって。|签在他的厨师帽上。
+`)
+
+shopScene('backInside',`
+Die Streikschilder sind eingeräumt.|The picket signs are put away.|Les pancartes de grève sont rangées.|I cartelli dello sciopero sono a posto.|Ya guardé las pancartas de la huelga.|ストの看板、片づけたよ。|罢工的牌子收好了。
+Auch das mit den Unterschriften?|Even the one we all signed?|Même celle qu’on a signée ?|Anche quello con le firme?|¿También la que firmamos?|みんなが署名したのも？|签满名字的那块也收了？
+Das hängt jetzt innen am Tor.|That one’s inside the gate now.|Elle est au portail, côté cour.|È al cancello, dalla parte interna.|Está en la puerta, por dentro.|あれは門の内側に掛けた。|那块挂在大门里头了。
+Schön, mal alle Namen zu lesen.|Nice to read everyone’s name for once.|Ça fait plaisir de lire tous les noms.|Che bello leggere i nomi di tutti.|Da gusto leer todos los nombres.|全員の名前、いい眺めだね。|头一回能把大伙的名字看个遍。
+`)

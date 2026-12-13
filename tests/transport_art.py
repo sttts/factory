@@ -176,7 +176,41 @@ def check(engine):
                 }
             } finally {railPallet=pallet;setup(previous)}
         }""")
-        print(engine.name, 'transport eras, cycling, turning forklift and cargo transfer OK')
+
+        # Follow the real draw queue through dusk. Reflected lanes must carry the headlight ahead of the tail.
+        page.evaluate("""()=>{
+            const s=state,lamp=vehicleLamp,detail=reduceEffects
+            const cars=streetLanes.map(({dir},lane)=>streetCar(lane,dir*13,0,0))
+            const lights=[]
+            vehicleLamp=(x,y,power,tail,...rest)=>{
+                const p=ctx.getTransform().transformPoint({x,y})
+                lights.push({x:p.x,y:p.y,power,tail})
+                lamp(x,y,power,tail,...rest)
+            }
+            try {
+                for(const zoom of [.6,1.8]) for(const seconds of [0,30,60]) for(const car of cars) {
+                    const {x,y}=streetBody(car,false)
+                    focusMap(...iso(x,y),zoom,false)
+                    s.time=seconds/secondsPerDay
+                    s.network.traffic={seconds,walkers:[],cars:[car]}
+                    lights.length=0
+                    reduceEffects=zoom<1
+                    render(s)
+                    const power=factoryWeather(s).night
+                    const count=power?(car.lane<2?3:2):0
+                    if(lights.length!==count||lights.some(l=>l.power!==power))
+                        throw Error('Wrong lights on lane '+car.lane+' at '+seconds)
+                    if(!power) continue
+                    const {vertical,dir}=streetLanes[car.lane]
+                    const side=vertical?-dir:dir
+                    const tail=lights.find(l=>l.tail)
+                    const front=lights.filter(l=>!l.tail)
+                    if(!tail||front.length!==count-1||front.some(l=>(l.x-tail.x)*side<=0||(l.y-tail.y)*dir<=0))
+                        throw Error('Tail ahead on lane '+car.lane)
+                }
+            } finally {vehicleLamp=lamp;reduceEffects=detail}
+        }""")
+        print(engine.name, 'transport eras, cycling, turning forklift, cargo transfer and lights OK')
 
 
 with sync_playwright() as pw:
