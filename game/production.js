@@ -15,32 +15,55 @@ const finishing={
   17:{names:['Stoffzuschnitt','Nähplatz'],tools:['inspect','sew'],item:'Nähteile',done:'Genäht'}
 }
 
-// A packaging plant keeps its paired press dies when it takes another contract.
-// A specialist plant has interchangeable sequential tooling and can also mount the original can dies.
-function finishingLine(s,id=s.product) {
-  if(s.foundingProduct) return finishing[id]
+// The deed fixes the two original stations. A model change can never change their type.
+const founderValues={fold:150,rivet:110,trim:105,bundle:70,inspect:90,roll:105}
+function founderEquipment(s,i) {
+  const line=finishing[s.foundingProduct]
+  const operation=line?.tools[i]
+  return {kind:operation||['dieBase','dieLid'][i],name:(line?.names||pairedDies)[i],operation,
+    w:2,d:2,cost:founderValues[operation]??buildables.press[1]}
+}
+function registeredTool(o) {
+  return !!departments[o.type]||o.type==='press'||o.type==='bench'||o.type?.startsWith('finish-')
+}
+function commissionAsset(s,o) {
+  o.assetId=++s.assetSerial
+  o.age??=s.month
+  return o
+}
+function retireAsset(s,o,proceeds) {
+  if(!o.assetId) return
+  const sales=s.retiredEquipment??=[]
+  sales.push({assetId:o.assetId,kind:o.kind||o.type,age:o.age,month:s.month,proceeds})
+  if(sales.length>64) sales.shift()
 }
 function fitStations(s) {
-  const line=finishingLine(s)
-  const names=line?.names||pairedDies
+  s.assetSerial=0
   for(const [i,p] of s.presses.entries()) {
-    p.name=names[i]
-    if(line) p.operation=line.tools[i]
-    else delete p.operation
+    Object.assign(p,founderEquipment(s,i))
+    commissionAsset(s,p)
   }
-  if(line&&s.cart.pickup) s.cart.pickup=0
 }
 
 // Earlier saves counted matched pairs and unpaired halves. Each already paid for one blank.
+function restoreSerial(a,b) {
+  const complete=Math.min(a.buffer,b.buffer)
+  a.buffer=Math.abs(a.buffer-b.buffer)
+  b.buffer=complete
+  if(b.made>a.made) [a.made,b.made]=[b.made,a.made]
+}
 function restoreStations(s) {
   const [a,b]=s.presses
-  if(finishingLine(s)&&!a.operation) {
-    const complete=Math.min(a.buffer,b.buffer)
-    a.buffer=Math.abs(a.buffer-b.buffer)
-    b.buffer=complete
-    if(b.made>a.made) [a.made,b.made]=[b.made,a.made]
-  }
-  fitStations(s)
+  if(finishing[s.foundingProduct]&&!a.operation) restoreSerial(a,b)
+  for(const [i,p] of s.presses.entries()) Object.assign(p,founderEquipment(s,i))
+}
+
+function finishingLine(s) {
+  return finishing[s.foundingProduct]
+}
+
+function activeStations(s) {
+  return s.finishRun?.steps||s.presses
 }
 
 function cartStock(s) {

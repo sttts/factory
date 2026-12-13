@@ -1,7 +1,7 @@
 'use strict'
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
-const saveVersion=4
+const saveVersion=5
 const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
 
@@ -73,7 +73,47 @@ function migrateThirdEdition(s,fail) {
   s.overdraft={limit:0,used:0}
   delete s.credit
 }
-const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition}
+
+// Before this schema the active job could overwrite both machine names.
+function migrateFourthEdition(s,fail) {
+  if(!Array.isArray(s.presses)||s.presses.length!==2||!Array.isArray(s.objects)) fail()
+  s.assetSerial=0
+  for(const [i,p] of s.presses.entries()) {
+    p.kind=founderEquipment(s,i).kind
+    p.age??=0
+    commissionAsset(s,p)
+  }
+  for(const o of s.objects) if(registeredTool(o)) {
+    o.age??=0
+    commissionAsset(s,o)
+  }
+}
+
+function validateAssetRegister(s,fail) {
+  const ids=new Set()
+  const check=o=>{
+    if(!Number.isSafeInteger(o.assetId)||o.assetId<1||o.assetId>s.assetSerial||ids.has(o.assetId)||
+       !Number.isSafeInteger(o.age)||o.age<0||o.age>s.month) fail()
+    ids.add(o.assetId)
+    if(o.lastService!==undefined&&(!Number.isFinite(o.lastService)||o.lastService<0||o.lastService>s.time)) fail()
+  }
+  if(!Number.isSafeInteger(s.assetSerial)||s.assetSerial<2) fail()
+  for(const [i,p] of s.presses.entries()) {
+    check(p)
+    if(p.kind!==founderEquipment(s,i).kind) fail()
+  }
+  for(const o of s.objects) if(registeredTool(o)) check(o)
+  if(s.retiredEquipment!==undefined) {
+    if(!Array.isArray(s.retiredEquipment)||s.retiredEquipment.length>64) fail()
+    for(const o of s.retiredEquipment) {
+      if(!Number.isSafeInteger(o.month)||o.month<o.age||o.month>s.month||!Number.isFinite(o.proceeds)||o.proceeds<0) fail()
+      if(s.presses.some(p=>p.removed&&p.assetId===o.assetId)) continue
+      check(o)
+    }
+  }
+}
+
+const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition,4:migrateFourthEdition}
 
 function deserialize(text) {
   return decodeSave(text).state
@@ -287,6 +327,7 @@ function validateState(s,fail) {
     if(w.pastime&&(!Object.hasOwn(idleTasks,w.pastime)||!Number.isFinite(w.idleSince))) fail()
   }
   restoreUnion(s,fail)
+  validateAssetRegister(s,fail)
   for(const o of [...s.presses,...s.objects]) {
     if(o.grime!==undefined&&(!Number.isFinite(o.grime)||o.grime<0||o.grime>1)) fail()
     if(o.repairedAt!==undefined&&(!Number.isFinite(o.repairedAt)||o.repairedAt>s.time)) fail()

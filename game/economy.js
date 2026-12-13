@@ -285,7 +285,6 @@ function startJob(s,job,quiet=false) {
   accountLotTime(s)
   if(s.product!==job.product) {
     s.product=job.product
-    fitStations(s)
 
     // Retooling changes the pickup point, but the current shift keeps its paths and roster.
     delete mapOf(s).queues
