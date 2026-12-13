@@ -8,7 +8,7 @@ function workProblem(s,report) {
   const root=(report||productionDiagnosis(s)).primary
   if(root?.kind==='delivery'&&root.incoming) {
     // Let routine unloading finish quietly. A persistent delay has one route to the truck.
-    if(root.age<5||root.incoming.left<=0) return
+    if(root.age<5||root.incoming.left<5) return
     return {title:root.reason,tip:products[root.product].material+' · '+dealClock(root.incoming.left),
       label:'Engpässe',action:'problem:'+root.id}
   }
@@ -86,9 +86,9 @@ function guideGoal(s,count=controlledPlants(s),problem=guideProblem(s)) {
   const firstJam=problem?.action==='find'&&!s.deliveries&&s.job
   if(problem&&!firstJam) return problem.title
   if(!s.job&&!s.orderQueue.length&&!s.autoOrder) return 'Aufträge'
+  if(firstJam||!count&&!s.deliveries&&s.job) return s.network.holiday==='offen'?'Weihnachtsprämie':'Erste Lieferung'
   if(count>=magnateGoal) return 'Industriemagnat'
   if(count) return 'Nächste Mehrheit'
-  if(!s.deliveries&&s.job) return s.network.holiday==='offen'?'Weihnachtsprämie':'Erste Lieferung'
   if(secondProduct(s)===undefined) return 'Zweites Produkt'
   return 'Erste Mehrheit'
 }
@@ -136,10 +136,15 @@ function guidePanel(s,win) {
   // A stopped line takes precedence over suggesting an investment.
   if(problem&&goal===problem.title) {
     const actions=[button(problem.label,problem.action)]
-    if(problem.action==='find') actions.push(link('Pausen regeln','shift'))
+    if(problem.action==='find') {
+      if(openingJam(s)&&openingChoice(s)) actions.unshift(button('Tür und Pausen vergleichen','compareDoor'))
+      actions.push(link('Pausen regeln','shift'))
+    }
     else if(s.job) actions.push(link('Auftrag','order'))
     actions.push(guideView(s,problem))
-    return card('overlays',goal,problem.tip,actions,s.job?row(products[s.product].name,s.delivered+' / '+s.job.qty):'')
+    const status=s.job?row(products[s.product].name,s.delivered+' / '+s.job.qty):''
+    const next=s.deliveries===1&&s.achievements?.invoice&&secondProduct(s)===undefined?openingInvestment(s):null
+    return card('overlays',goal,problem.tip,actions,status,next?openingPayment(s)+group(...next.actions):'')
   }
   if(goal==='Industriemagnat') {
     const race=marketChallenge(s)
