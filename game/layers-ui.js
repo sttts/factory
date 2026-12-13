@@ -61,15 +61,20 @@ function installLayerMenu() {
     '<button data-filter="Keine" data-intent="filter">Normalansicht</button>'+
     '<button data-layer-details data-intent="view">Befund &amp; Abhilfe</button></div>'
 
-  // Hybrid devices may deliver mouse hovers without a matching pointer event.
-  layerMenu.onmouseover=e=>{
+  // Only actual mouse motion should preview a view. Relayout after a tap can fire mouseover.
+  let hovered
+  layerMenu.onmousemove=e=>{
     const b=e.target.closest('[data-layer]')
-    if(!b||e.sourceCapabilities?.firesTouchEvents||b.contains(e.relatedTarget)||b.getAttribute('aria-pressed')==='true') return
+    if(!b||e.sourceCapabilities?.firesTouchEvents||hovered===b) return
+    hovered=b
+    if(b.getAttribute('aria-pressed')==='true') return
     layerPreview=layerGroups[b.dataset.layer][1]
     sceneDirty=true
   }
   layerMenu.onmouseout=e=>{
-    if(!layerPreview||e.target.closest('[data-layer]')?.contains(e.relatedTarget)) return
+    if(!hovered||hovered.contains(e.relatedTarget)) return
+    hovered=null
+    if(!layerPreview) return
     layerPreview=null
     sceneDirty=true
   }
