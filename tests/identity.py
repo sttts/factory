@@ -10,6 +10,24 @@ root = Path(__file__).resolve().parents[1]
 url = (root / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')).as_uri()
 
 
+def check_imprint(page, escape=False):
+    # Only the open dialog may expose the postal address and the mail link.
+    address = page.locator('#imprint address')
+    button = page.locator('#showImprint')
+    assert not address.text_content()
+    button.click()
+    assert page.locator('#imprintTitle').inner_text() == button.text_content()
+    assert len(address.inner_text().splitlines()) >= 5
+    mail = address.locator('a')
+    assert '@' in mail.inner_text() and mail.get_attribute('href') == 'mailto:' + mail.inner_text()
+    if escape:
+        page.keyboard.press('Escape')
+    else:
+        page.locator('#closeImprint').click()
+    page.wait_for_selector('#imprint:not([open]) address:empty', state='attached')
+    assert page.locator('#games').is_visible()
+
+
 def check_title_menu(page):
     # On a landscape phone the save list leaves less than half the viewport for settings.
     page.set_viewport_size({'width': 667, 'height': 375})
@@ -25,6 +43,7 @@ def check_title_menu(page):
                 return el.scrollWidth<=el.clientWidth+1 && (!text||text.offsetHeight<26)
             })
         }"""), language
+        check_imprint(page)
         page.locator('#showAbout').click()
         assert page.locator('#showAbout span').text_content() == page.locator('#aboutTitle').text_content()
         assert ('Führungserfahrung' in page.locator('#about').inner_text()) == (language == 'de')
@@ -99,6 +118,8 @@ def check(engine):
         page.locator('#gameMenu').click()
         assert not page.locator('#cover').is_visible()
         clock = js('state.time')
+        check_imprint(page, escape=True)
+        assert js('state.time') == clock
         page.locator('#showAbout').click()
         page.locator('#nextQuestion').click()
         page.keyboard.press('Escape')
@@ -180,6 +201,7 @@ def check(engine):
         assert phone.locator('#registry').evaluate('el=>el.scrollWidth<=el.clientWidth')
         phone.locator('#registrySecondary').tap()
         assert phone.locator('#games.splash').is_visible() and not phone.evaluate('gameEntries().length')
+        check_imprint(phone)
         phone.locator('#newCompany').tap()
         phone.locator('#industries label').nth(1).tap()
         assert phone.evaluate("$('#firstOrder').innerText.includes(tr('Schweißerei'))")

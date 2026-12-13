@@ -1,12 +1,12 @@
 /* A bound certificate with the director’s car and two writing fields. */
-#registry,#games,#about {
+#registry,#games,#about,#imprint {
   width:min(440px,96vw); max-width:none; max-height:96dvh; padding:0;
   color:var(--ink); background:var(--paper); border:2px solid; border-radius:9px;
   box-shadow:inset 0 0 0 2px #fffceb,4px 5px #172b3b73,0 10px 24px #25180752;
   overscroll-behavior:contain;
 }
 #registry:has(#industry:not([hidden])) { width:min(520px,96vw) }
-#registry::backdrop,#games::backdrop,#about::backdrop { background:#12233880 }
+#registry::backdrop,#games::backdrop,#about::backdrop,#imprint::backdrop { background:#12233880 }
 #registryLanguage { font:600 14px system-ui; max-width:42%; height:28px; padding:0 5px; border:1px solid; border-radius:4px; background:#fff3d4; color:inherit }
 .deed {
   margin:12px; padding:12px 19px 16px; border:4px double #a17d45;

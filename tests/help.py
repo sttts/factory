@@ -37,6 +37,7 @@ def check(engine):
             if '--capture' in sys.argv and engine.name == 'chromium':
                 page.screenshot(path=Path(gettempdir()) / f'factory-help-{name}.png')
 
+        hover('#showImprint', 'Anschrift')
         hover('#showAbout', 'Interview')
         page.locator('#showAbout').click()
         hover('#nextQuestion', 'nächsten Frage')

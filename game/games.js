@@ -3,6 +3,8 @@
 const gameTitle=document.title
 const games=document.getElementById('games')
 const aboutGame=document.getElementById('about')
+const imprint=document.getElementById('imprint')
+const imprintAddress=imprint.querySelector('address')
 let gameId=null
 let questionIndex=0
 
@@ -66,12 +68,13 @@ function listGames() {
 
 function labelGames() {
   games.classList.toggle('splash',!gameId)
-  $('#menuTitle').textContent=gameId?tr('Spielmenü'):gameTitle
+  $('#menuTitle').textContent=tr('Spielmenü')
   if(!gameId) {
     $('#coverDate').textContent=tr('Blechstadt · '+dateAt(0))
     $('#motto').textContent=tr('Die erste Million ist schon verplant.')
   }
   $('#gamesTitle').textContent=tr('Spielstände')
+  $('#showImprint').textContent=tr('Impressum')
   $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
   $('#newCompany').classList.toggle('primary-action',!gameId)
   $('#showAbout span').textContent=tr('Über das Spiel')
@@ -80,6 +83,19 @@ function labelGames() {
   if(aboutGame.open) printInterview()
   listGames()
 }
+
+// Keep contact details out of static markup and the closed dialog. This only deters simple scrapers.
+games.querySelector('#showImprint').onclick=()=>{
+  const [address,email]=atob('U3RlZmFuIFNjaGltYW5za2kKR2VobWVyd2VnIDlhCjY0MjkxIERhcm1zdGFkdApHZXJtYW55CgpzdHMrZnRkQDFzdGVpbi5vcmc=').split('\n\n')
+  const mail=document.createElement('a')
+  mail.href='mailto:'+email
+  mail.textContent=email
+  translateTree(imprint,true)
+  imprintAddress.innerText=address
+  imprintAddress.append(mail)
+  imprint.showModal()
+}
+imprint.onclose=()=>imprintAddress.replaceChildren()
 
 // Management and the shop floor get equal space in the same edition.
 function printInterview() {

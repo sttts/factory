@@ -3,6 +3,7 @@
 registerLocale(`
 Die erste Million ist schon verplant.|Your first million is already spoken for.|Ton premier million est déjà dépensé.|Il primo milione ha già una destinazione.|Tu primer millón ya está gastado.|最初の100万の使い道はもう決まっている。|第一桶金还没挣到，就想好怎么花了。
 Über das Spiel|About the game|À propos du jeu|Info sul gioco|Acerca del juego|このゲームについて|关于游戏
+Impressum|Legal notice|Mentions légales|Note legali|Aviso legal|運営者情報|法律声明
 30 Jahre nichts getan?|You did nothing for 30 years?|Vous n’avez rien fait pendant 30 ans ?|Non ha fatto niente per 30 anni?|¿30 años sin hacer nada?|30年間、何もせずに？|30年什么都没干？
 Ich hab auf dieses Spiel gewartet!|I was waiting for this game!|J’attendais ce jeu !|Aspettavo questo gioco!|¡Estaba esperando este juego!|このゲームを待ってたんです！|我一直在等这款游戏！
 Ich schreib mal Führungserfahrung.|I’ll put down management experience.|Je note « expérience de direction ».|Scriviamo «esperienza dirigenziale».|Pondré «experiencia en dirección».|では、管理職経験あり、と。|那我就填“有管理经验”吧。
@@ -14,7 +15,8 @@ Nächste Frage|Next question|Question suivante|Prossima domanda|Siguiente pregun
 
 registerDialogHelp(`
 showAbout|Zeigt die Spielinfo und das Interview mit dem Chef und Erna.|See the credits and meet the boss and Erna in the local paper.|Découvrez le jeu et l’interview du patron et d’Erna.|Leggi i crediti e l’intervista al capo e a Erna.|Consulta los créditos y la entrevista con el jefe y Erna.|ゲームの情報と、社長とエルナのインタビューを読みます。|查看游戏信息，读一读老板和埃尔娜的专访。
-closeAbout backToMenu|Zurück zum Menü. Die Schicht bleibt angehalten.|Return to the menu. The shift stays on hold.|Retour au menu. La production reste en pause.|Torna al menu. Il turno resta in pausa.|Vuelve al menú. El turno sigue en pausa.|メニューに戻ります。操業は一時停止のままです。|返回菜单，生产仍处于暂停状态。
+showImprint|Zeigt Anschrift und E-Mail des Betreibers.|Show the publisher’s address and email.|Afficher l’adresse postale et l’adresse mail de l’éditeur.|Mostra l’indirizzo e l’email del gestore.|Muestra la dirección y el correo del responsable.|運営者の住所とメールアドレスを表示します。|查看运营者的地址和电子邮箱。
+closeAbout backToMenu closeImprint|Zurück zum Menü. Die Schicht bleibt angehalten.|Return to the menu. The shift stays on hold.|Retour au menu. La production reste en pause.|Torna al menu. Il turno resta in pausa.|Vuelve al menú. El turno sigue en pausa.|メニューに戻ります。操業は一時停止のままです。|返回菜单，生产仍处于暂停状态。
 nextQuestion|Blättere zur nächsten Frage. Nach der letzten geht es von vorn los.|Read the next question. The interview loops back to the start.|Passez à la question suivante. Après la dernière, on revient au début.|Leggi la domanda successiva. Dopo l’ultima si ricomincia.|Pasa a la siguiente pregunta. Tras la última vuelves al principio.|次の質問へ。最後まで読むと最初に戻ります。|阅读下一问。最后一问之后会回到开头。
 `)
 

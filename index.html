@@ -291,7 +291,11 @@
   </section>
   <dialog id="decisionDesk"></dialog>
   <dialog id="games" aria-labelledby="menuTitle">
-    <div class="title"><strong id="menuTitle"></strong><button id="leaveGames">×</button></div>
+    <div class="title">
+      <strong id="menuTitle"></strong>
+      <button id="showImprint" aria-controls="imprint" aria-haspopup="dialog">Impressum</button>
+      <button id="leaveGames">×</button>
+    </div>
     <div id="cover">
       <div id="boxArt" role="img" aria-label="Factory Tycoon Deluxe" tabindex="-1"></div>
       <div class="strap"><span id="coverDate"></span><strong id="motto"></strong></div>
@@ -325,6 +329,15 @@
         <span>Über das Spiel</span>
       </button>
     </div>
+  </dialog>
+  <dialog id="imprint" aria-labelledby="imprintTitle">
+    <form method="dialog">
+      <div class="title"><strong id="imprintTitle">Impressum</strong><button id="closeImprint" aria-label="Schließen">×</button></div>
+      <section class="deed" data-nosnippet>
+        <h1 translate="no">Factory Tycoon Deluxe</h1>
+        <address translate="no"></address>
+      </section>
+    </form>
   </dialog>
   <dialog id="about" aria-labelledby="aboutTitle">
     <div class="title"><strong id="aboutTitle">Über das Spiel</strong><button id="closeAbout" aria-label="Schließen">×</button></div>
