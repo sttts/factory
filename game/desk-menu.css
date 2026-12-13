@@ -1,8 +1,8 @@
 /* Keep the arrow in a corner so long department labels still fit the header. */
 header [aria-controls=deskMenu] { position:relative }
 header [aria-controls=deskMenu]::before {
-  content:""; position:absolute; right:3px; bottom:3px;
-  border:5px solid transparent; border-bottom:0; border-top:6px solid var(--ink);
+  content:""; position:absolute; right:4px; bottom:4px;
+  border:4px solid transparent; border-bottom:0; border-top:5px solid #53606a;
   filter:drop-shadow(0 1px #fff9)
 }
 header [aria-controls=deskMenu][aria-expanded=true] { background:linear-gradient(#8ce8ce,var(--teal)) }

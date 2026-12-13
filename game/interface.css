@@ -2,6 +2,9 @@
   --ink: #14283b;
   --paper: #fff3d4;
   --teal: #35c3b4;
+  --bar-height: 54px;
+  --bar-label: 14px;
+  --bar-divider: 1px solid #aa8558;
   font: 16px/1.3 "Trebuchet MS", system-ui, sans-serif;
   color: var(--ink);
   user-select: none;
@@ -12,8 +15,8 @@ main { position: relative; flex: 1; min-height: 0; overflow: hidden }
 #world { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none }
 #payments { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3 }
 header, footer, button, .title, .row, .speeds { display: flex; align-items: center }
-header, footer { background: var(--paper); flex: none; position: relative; z-index: 3 }
-header { height: clamp(44px,4.35vw,76px); box-shadow: 0 2px 6px #232b3055 }
+header, footer { background: var(--paper); flex: none; position: relative; z-index: 3; height: var(--bar-height) }
+header { box-shadow: 0 2px 4px #232b3033 }
 button {
   background: linear-gradient(#fffef2,#ffedc3); color: var(--ink); cursor: pointer;
   font: inherit; font-weight: 800;
@@ -23,20 +26,27 @@ button {
 button:hover { background: #ffda84 }
 button:active, button.active { background: var(--teal); box-shadow: inset 1px 2px #12546c66 }
 button:disabled { filter: grayscale(1); opacity: .6; cursor: default }
-header > button, header > .speeds, #calendar {
-  flex:1 0 auto; height:100%; border:2px solid var(--ink);
-  border-radius:8px; margin-left:-2px; padding:2px .26vw;
-  font:900 clamp(11px,1.22vw,23px)/1 Impact,"Arial Narrow",sans-serif;
-  gap:.38vw; letter-spacing:-.025em; white-space:nowrap;
+
+/* Match the business strip and reserve individual frames for the speed keys. */
+header > button, header > .speeds, #calendar, #tools button {
+  flex:1 0 auto; border:0; border-radius:0; box-shadow:none;
+  font-size:var(--bar-label); font-weight:500; line-height:1.2;
 }
-#gameMenu { flex:none; margin:0; aspect-ratio:1; padding:0 }
-#gameMenu svg { width:61%; max-width:42px; filter:drop-shadow(0 1px #fff) }
-header > button:has(>canvas) { text-transform:uppercase }
-header canvas { width:clamp(26px,3.33vw,60px); height:auto }
-#calendar { display:flex; align-items:center; background:#fff6da }
+header > button, header > .speeds, #calendar {
+  height:100%; padding:2px 5px; gap:5px; white-space:nowrap;
+  border-right:var(--bar-divider); border-bottom:1px solid var(--ink);
+}
+header button:focus-visible, #tools button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
+#gameMenu { flex:none; aspect-ratio:1; padding:0 }
+#gameMenu svg { width:54%; max-width:27px }
+header canvas, #tools button svg { width:36px; height:auto }
+#calendar { display:flex; align-items:center; background:#fff6da; line-height:1.45 }
 #calendar,.speeds { justify-content:center }
-.speeds button { min-width: 2.45vw; height: 76%; padding: 3px .47vw; font: 900 clamp(12px,1.12vw,18px) Arial; letter-spacing: -.15em }
-footer { border-top: 2px solid var(--ink); font-size: 15px; font-weight: 650; height: 54px }
+.speeds button {
+  min-width:32px; height:80%; padding:3px 6px; border:1px solid #526576;
+  font:600 14px Arial; letter-spacing:-.15em;
+}
+footer { border-top: 2px solid var(--ink); font-size: 15px; font-weight: 650 }
 footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px }
 .zoom { position: absolute; bottom: 12px; left: 12px; display: flex }
 .zoom button { font: bold 22px/1 system-ui; margin-right: -2px; width: 36px }
@@ -80,13 +90,12 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 .letter img { float: right; width: 58px; border: 1px solid var(--ink); margin-left:6px; background:#abcccd }
 .letter p { margin-top: 10px }
 /* Wide fallback fonts need more space for labels. Let the icons shrink before the cash chart. */
-@media (min-width:1031px) {
-  header > button:has(>canvas) { font-size-adjust:ch-width .5 }
-  header > button:has(>canvas) canvas { width:0; height:100%; flex:auto; max-width:min(3.33vw,60px); object-fit:contain }
+@media (min-width:1121px) {
+  header > button:has(>canvas) canvas { width:0; height:100%; flex:auto; max-width:36px; object-fit:contain }
 }
-@media (max-width: 1030px) {
-  header > button:has(>canvas) { flex-direction:column; gap:0; font-size:10px }
-  header canvas { width:23px }
+@media (max-width:1120px) {
+  header > button:has(>canvas) { flex-direction:column; gap:0; font-size:12px }
+  header canvas { width:28px }
 }
 @media (max-width:930px) {
   footer,footer button { font-size:12px }
@@ -103,7 +112,7 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 
 /* Let the longer history use both rows beside the balance and the 30-day figure. */
 #account {
-  display:grid; grid-template:55% 45% / minmax(0,1fr) minmax(43%,max-content); gap:0;
+  display:grid; grid-template:55% 45% / minmax(0,1fr) minmax(43%,max-content); gap:0; border-right:0;
   align-items:stretch; justify-content:stretch; padding:0; overflow:hidden; min-width:0; flex:0 0 clamp(214px,17vw,328px);
 }
 #flowGraph { grid-row:1/3; min-width:0; padding:2px; border-right:1px solid #aa9365; background:#fff9e6 }
@@ -115,12 +124,12 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 .flow-period b:not(:empty) { color:var(--ink); margin:auto }
 .flow-period:has(b:not(:empty)) span { display:none }
 .balance,.cashflow { display:flex; align-items:center; justify-content:center; min-width:0; gap:5px; padding-inline:4px }
-.balance { font:900 clamp(14px,1.35vw,24px)/1 "Trebuchet MS",sans-serif }
+.balance { font-size:16px; font-weight:700 }
 
 /* Give the coin art a layout width so its full sprite does not squeeze the graph in Safari and Firefox. */
-.balance canvas { width:clamp(25px,2.6vw,45px); height:98%; object-fit:contain; flex:none }
+.balance canvas { width:28px; height:98%; object-fit:contain; flex:none }
 #money.long { font-size:.84em; letter-spacing:-.04em }
-.cashflow { background:#e9dfc2; color:#374755; box-shadow:inset 0 1px #14283b45; font:800 clamp(12px,1.02vw,17px)/1 "Trebuchet MS",sans-serif; font-variant-numeric:tabular-nums }
+.cashflow { background:#e9dfc2; color:#374755; box-shadow:inset 0 1px #14283b45; font-size:13px; font-variant-numeric:tabular-nums }
 .cashflow[data-sign=plus],.flow-report[data-sign=plus] .row:first-child b { color:#075a30; background:#b4edaf }
 .cashflow[data-sign=minus],.flow-report[data-sign=minus] .row:first-child b { color:#9d2014; background:#ffc9b6 }
 .flow-label { font-size:.88em }
@@ -128,7 +137,7 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 @media (max-width:1450px) {
   .flow-label { display:none }
 }
-#flowTrend { font:900 1.16em/1 system-ui,sans-serif; margin-left:-3px }
+#flowTrend { font:700 1.16em/1 system-ui,sans-serif; margin-left:-3px }
 .flow-report { margin:9px 0; padding:3px 8px 7px; background:#fffbe8; border:1px solid #b69e6e }
 .flow-report .row:first-child { font-weight:800 }
 .flow-report .row:first-child b { padding:2px 4px; white-space:nowrap; border-radius:3px }

@@ -51,16 +51,16 @@
 /* A saved filter remains visible under the windows and out of the left tool column. */
 #clearLayer[hidden] { display:none }
 #clearLayer {
-  position:absolute; z-index:2; left:94px; top:10px; max-width:min(36vw,232px);
+  position:absolute; z-index:2; left:var(--tools-edge); top:10px; max-width:min(36vw,232px);
   font-size:13px; padding:6px; background:#174b62; color:#fff9de; overflow-wrap:anywhere;
 }
 @media (max-width:760px),(max-height:520px) {
-  #clearLayer { top:5px; left:58px; min-height:38px; max-width:42vw }
+  #clearLayer { top:5px; min-height:38px; max-width:42vw }
 }
 
 /* Keep layer switches aligned above the remedies. */
 #layerMenu {
-  position:absolute; z-index:10; left:94px; top:10px; width:min(278px,100% - 104px);
+  position:absolute; z-index:10; left:var(--tools-edge); top:10px; width:min(278px,100% - var(--tools-edge) - 10px);
   max-height:calc(100% - 22px); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
   border:2px solid var(--ink); border-radius:9px; background:#f7e1ad; padding:0 6px 6px;
   box-shadow:2px 3px #14283b66,inset 0 0 0 1px #fffaf1;
@@ -82,7 +82,7 @@
 #layerMenu .layer-actions { display:flex; gap:4px }
 #layerMenu .layer-actions button { flex:1 }
 @media (max-width:760px),(max-height:520px) {
-  #layerMenu { top:4px; left:58px; width:min(290px,100% - 64px); max-height:calc(100% - 8px) }
+  #layerMenu { top:4px; width:min(290px,100% - var(--tools-edge) - 6px); max-height:calc(100% - 8px) }
 }
 @media (pointer:coarse) {
   #layerMenu button { min-height:42px }

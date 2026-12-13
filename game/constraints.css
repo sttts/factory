@@ -7,8 +7,6 @@
 }
 
 /* Follow the floor with the graph visible beside the ledger, even on a narrow phone. */
-#tools [data-tool=constraints] span { font-size:11px; line-height:1 }
-html:is([lang=es],[lang=it]) #tools [data-tool=constraints] span { font-size:10px }
 .window.constraints { width:min(356px,96vw) }
 .window.constraints .content { font-size:14px; padding:9px; background:#fff3d4 }
 .window.constraints .group { gap:5px; margin:6px 0 }

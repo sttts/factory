@@ -161,6 +161,7 @@ def handover(page):
     # The saved filter remains visible after a tab handover. Reset it without closing another window.
     marker = other.locator('#clearLayer')
     assert marker.is_visible() and other.evaluate("!!buttonHelp(clearLayer)")
+    assert other.evaluate("clearLayer.getBoundingClientRect().left > $('#tools').getBoundingClientRect().right")
     other.evaluate("panels.replaceChildren();openPanel('lab');updateUI(true)")
     assert other.evaluate("!flowFrame && visibleLayer()==='Abluft+Gefahren'")
     other.locator('#win-lab [data-action=close]').tap()
