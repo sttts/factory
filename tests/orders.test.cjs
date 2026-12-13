@@ -47,6 +47,26 @@ test('accepting during changeover preserves the queue and activates each order o
   assert.deepEqual([...result],[1,1,2,2,0,1,1,2,2,0])
 })
 
+test('dragging by identity preserves duplicate lots and ignores a stale or dispatched drop target',()=>{
+  const result=model(`
+    const s=startShift()
+    for(let i=0;i<4;i++) selectOrder(s,marketLot(s,0))
+    const original=s.orderQueue.slice()
+    const [a,b,c,d]=original
+    const order=()=>s.orderQueue.map(o=>original.indexOf(o)).join('')
+    moveOrder(s,a,d)
+    const forward=order()
+    moveOrder(s,a,b)
+    const backward=order()
+    editOrder(s,c,'remove')
+    moveOrder(s,a,c)
+    moveOrder(s,c,d)
+    moveOrder(s,d,s.job)
+    ;[forward,backward,order()]
+  `)
+  assert.deepEqual([...result],['1230','0123','013'])
+})
+
 test('monthly quotes are unique, spot lots repeat and binding jobs can move but cannot be dropped',()=>{
   const result=model(`
     let s=startShift()

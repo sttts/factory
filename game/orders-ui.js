@@ -40,7 +40,11 @@ function updateSearch(input,query) {
   translateTree(results)
 }
 document.addEventListener('input',e=>{
-  if(e.target.matches('.catalog-search input')) updateSearch(e.target,e.target.value)
+  if(e.target.matches('.order-tools input')) {
+    const win=e.target.closest('.window')
+    win.orderQuery=e.target.value
+    refreshOrders(win,state)
+  } else if(e.target.matches('.catalog-search input')) updateSearch(e.target,e.target.value)
 })
 
 // Keep a short history on the window, never on a saved company or on a machine index.
@@ -287,12 +291,67 @@ function firstDelivery(s) {
     row(pending?'Ausstehend':'Zahlungseingang',mark(b.income)+' · '+dateAt(b.due))+'</section>'
 }
 
-function orderNavigation(s) {
-  const entries=orderEntries(s),plans=scheduleOrders(s)
-  const risk=entries.filter(e=>{
-    const p=plans.get(e.order)
-    return !e.order.spot&&(p?.issue||p?.late||e.left!==null&&e.left<=motionSeconds(MONTH))
-  }).sort((a,b)=>a.left-b.left)[0]?.order
-  return row('Aufträge · '+entries.length,risk?'⚠ '+(risk.name||risk.customer)+' · '+dateAt(risk.due):'')+
-    group(link('Angebote','product'),button('In Produktion','orderList:active'),button('Warteliste · '+s.orderQueue.length,'orderList:queued'))
+// A handful of contracts needs only the list. Keep the search mounted when the queue grows.
+function orderBook() {
+  const tabs=['all','active','queued'].map(key=>'<button data-queue="'+key+'" data-intent="filter"></button>')
+  return '<div class="order-tools" hidden><label class="order-search">Suche'+
+    '<input type="search" maxlength="64" aria-label="Kunde oder Produkt"></label>'+
+    '<div class="order-links">'+tabs.join('')+'</div></div><div id="orderRows"></div>'+
+    '<p class="order-empty" hidden></p>'+
+    '<details data-fold="order-history"><summary>Kunden und Abrechnung</summary><div class="order-history"></div></details>'+
+    '<div class="order-new">'+button('<span aria-hidden="true">＋</span> Neue Aufträge','panel:product')+'</div>'
+}
+
+function orderHistory(s) {
+  return firstDelivery(s)+routineOffer(s,'sales')+orderExtras(s)+
+    row('Stammwerk · Bisher verkauft',s.totalSales.toLocaleString('de-DE')+' Stück')+
+    group(link('Zahlungskalender','cash'),link('Statistik','stats'),link('Werkskarte','region'))
+}
+
+function orderFigures(s,o,plan) {
+  // Secondary lines keep their own signed estimate until the lorry has collected the lot.
+  const estimate=plan?orderCost(s,o,plan):null
+  const gross=(o.price??o.rate)*o.qty
+  const profit=estimate?estimate.net:o.estimate?o.estimate.income-o.estimate.cost:null
+  const margin=profit===null||!gross?null:Math.round(100*profit/gross)
+  return {estimate,gross,profit,margin}
+}
+
+function orderDetail(s,entry,{estimate,gross,profit}) {
+  const {order:o,stage,line}=entry
+  const active=o===s.job
+  const payment=o.spot?'Zahlung bei Abholung.':!o.standing&&s.crisis?
+    'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'
+  const value=o.internal?'':row('Auftragswert',mark(gross))+
+    (profit===null?'':row(estimate?'Geschätzter Gewinn':'Vorkalkulation',flowAmount(profit,true)))
+  const product=button('Produktkatalog','catalog:'+o.product)
+
+  // Parallel lines use their own production state and signed quote, not the main line's schedule.
+  if(line) {
+    const pickup=stage==='pickup'
+    return row('Linie '+line,pickup?'Wartet auf Abholung':o.state)+
+      meter(100*(pickup?o.elapsed/9:entry.done/o.qty))+value+
+      row('Liefertermin',o.spot?'Offen':dateAt(o.due))+paragraph(payment)+
+      group(pickup?'':'<button data-queue="line" data-intent="view">Linie '+line+' ↗</button>',product)
+  }
+
+  const production=active?requestCard(s,o)+orderSteps(s)+problemCard(s)+
+    (employee(s,7)?'':stationStaff(s,7,'Stapler'))+(s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):''):''
+  const logistics=active?row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
+    row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load)+
+    group(button('Material','followGoal:market'),button('Wagen','find')):''
+  const actions=active?group(link('Kalkulation','estimate'),link('Materialfluss & Engpässe','production'),
+    o.spot||o.extended||bindingOrder(o)?'':button('Frist +3 Monate · Preis −8 %','extend'),product):
+    group(button('Produktion vorbereiten','prepare:'+o.product),product)
+  return production+value+orderDates(s,o,estimate)+(o.internal||!estimate.plan.issue?'':paragraph(payment))+actions+logistics
+}
+
+function updateOrderSection(el,text) {
+  if(el.lastText===text) return
+  const folds=[...el.querySelectorAll('details[open]')].map(d=>d.dataset.fold)
+  updateDialogMarkup(el,text)
+  styleDialogActions(el,'order')
+  translateTree(el)
+  for(const d of el.querySelectorAll('details')) d.open=folds.includes(d.dataset.fold)
+  el.lastText=text
 }

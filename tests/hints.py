@@ -61,7 +61,7 @@ def check(engine):
 
         # Opening a menu is independent of the welcome. Dismissal leaves the floor clear, even after reload.
         page.locator('#counter').click()
-        topic('orderList')
+        topic('panel:order')
         beside_dialog()
         page.keyboard.press('Escape')
         topic('tour:0')

@@ -3,8 +3,16 @@
 // Keep the target tied to the entry, even when a new auction arrives or a truck leaves the list.
 function openDeal(item) {
   const {key,panel,id}=item
-  if(key==='order') return item.ready?showOffer():showDealMenu(orderMenu)
-  if(key==='purchase') return showDealMenu(supplierMenu)
+  if(key==='order') {
+    openPanel('order','all')
+    const win=$('#win-order')
+    if(win) {
+      win.fromCounter=true
+      win.querySelector('.order-slip,.order-new button').focus({preventScroll:true})
+    }
+    return
+  }
+  if(key==='purchase') return showSupplierMenu()
   if(item.atPond) return focusTownSite(bathingPond,$('#win-mayor'))
   if(key==='lab') {
     if(!item.ready) return id==null?openPanel('lab'):readTechnology(id)
@@ -114,7 +122,6 @@ function renderDealLabel(btn,item,clock) {
   // Dates and descriptions change less often than the timer. Keep their full text in the help.
   if(!btn.deal||btn.deal.title!==title||btn.deal.detail!==detail||btn.deal.ready!==item.ready||btn.lang!==language) {
     btn.lang=language
-    if(key==='order') btn.setAttribute('aria-haspopup',item.ready?'false':'dialog')
     const label={auction:'Auktion',holiday:'Prämie',tender:'Ausschreibung',cash:'Zahlungen'}[key]||title
     const brief=['offers','tender','auction'].includes(key)?detail.replace(/ · [^·]+$/,''):detail
     setLabel(btn.querySelector('strong'),tr(label))
@@ -172,7 +179,6 @@ function updateDeals(s,report) {
 
   if(activeMenu) {
     if(activeMenu.game!==s||games.open||registry.open||decisionDesk.open) closeDealMenu()
-    else if(activeMenu===orderMenu) refreshOrders(entries)
     else refreshSuppliers(s)
   }
   // A new contribution can move the pond from the decisions to the timed work.
@@ -200,8 +206,7 @@ function updateDeals(s,report) {
   for(const [index,item] of items.entries()) renderDeal(list.children[index],item)
 }
 
-// Both popups share dismissal, focus and placement, including the two-row phone layout.
-const orderMenu=document.getElementById('orderMenu'),supplierMenu=document.getElementById('supplierMenu')
+const supplierMenu=document.getElementById('supplierMenu')
 let activeMenu=null
 function positionDealMenu() {
   if(!activeMenu) return
@@ -219,12 +224,12 @@ function closeDealMenu(restore=false) {
   sceneDirty=true
   menu.hidden=true
   menu.game=null
-  if(menu===orderMenu) $('#orderRows').replaceChildren()
   menu.trigger.setAttribute('aria-expanded','false')
   dismissButtonHelp()
   if(restore) menu.trigger.focus({preventScroll:true})
 }
-function showDealMenu(menu,stage='all') {
+function showSupplierMenu() {
+  const menu=supplierMenu
   if(floorPlan||state.lost) return
   if(activeMenu===menu) return closeDealMenu()
   closeDealMenu()
@@ -233,13 +238,10 @@ function showDealMenu(menu,stage='all') {
   menu.hidden=false
   menu.trigger.setAttribute('aria-expanded','true')
   menu.querySelector('[data-queue=close]').setAttribute('aria-label',tr('Schließen'))
-  if(menu===orderMenu) {menu.stage=stage;refreshOrders(orderEntries(state))}
-  else {
-    $('#supplyProduct').replaceChildren()
-    menu.product=menu.trigger.deal.stock.id
-    delete state.reorderProduct
-    refreshSuppliers(state)
-  }
+  $('#supplyProduct').replaceChildren()
+  menu.product=menu.trigger.deal.stock.id
+  delete state.reorderProduct
+  refreshSuppliers(state)
   positionDealMenu()
   menu.querySelector('button').focus({preventScroll:true})
 }
@@ -255,11 +257,8 @@ function dealMenuKeys(e) {
 
 // Allow scrolling and tapping a row while the clock ticks or a shipment is picked up.
 function installDealMenus() {
-  for(const menu of [orderMenu,supplierMenu]) {
-    menu.trigger=$('[aria-controls="'+menu.id+'"]')
-    menu.querySelector('[data-queue=close]').onclick=()=>closeDealMenu(true)
-  }
-  orderMenu.querySelector('.title').prepend(panelIcon('order'))
+  supplierMenu.trigger=$('[aria-controls="supplierMenu"]')
+  supplierMenu.querySelector('[data-queue=close]').onclick=()=>closeDealMenu(true)
   supplierMenu.querySelector('.title').insertAdjacentHTML('afterbegin',toolMark('fleet'))
   installSuppliers()
   new ResizeObserver(positionDealMenu).observe($('#business'))
@@ -268,104 +267,192 @@ function installDealMenus() {
   }
   document.addEventListener('pointerdown',outside)
   document.addEventListener('focusin',outside)
-  orderMenu.onclick=e=>{
-    const btn=e.target.closest('button')
-    if(!btn||orderMenu.game!==state) return
-    const action=btn.dataset.queue
-    const entry=btn.closest('article')?.entry
+  panels.addEventListener('click',e=>{
+    const btn=e.target.closest('#win-order [data-queue]')
+    if(!btn) return
+    const action=btn.dataset.queue,win=btn.closest('.window')
     if(['all','active','queued'].includes(action)) {
-      orderMenu.stage=action
-      refreshOrders(orderEntries(state))
-      return
+      win.orderStage=action
+      win.querySelector('.content').scrollTop=0
+    } else {
+      const {order,line}=btn.closest('article').entry
+      if(action==='move'&&btn.dragged&&e.detail) return
+      if(action==='details'||action==='move') win.expandedOrder=win.expandedOrder===order?null:order
+      else if(action==='line') return openDeal({panel:'object',id:line})
+      else editOrder(state,order,action)
     }
-    if(['up','down','remove'].includes(action)) {
-      editOrder(state,entry.order,action)
+    updateUI(true)
+    if(!btn.isConnected) return
+    const slip=btn.closest('article')?.firstElementChild
+    if(slip&&(action==='details'||action==='move')&&slip.getAttribute('aria-expanded')==='true') {
+      slip.scrollIntoView({block:'start'})
+    } else btn.scrollIntoView({block:'nearest'})
+  })
+}
+
+// Only the grip captures touch. The rest of the ticket scrolls as usual.
+function beginOrderMove(e) {
+  if(!e.isPrimary||e.button!==0) return
+  const grip=e.currentTarget,source=grip.closest('article'),list=source.parentElement
+  const scroller=list.closest('.content'),game=state
+  grip.dragged=false
+  grip.setPointerCapture(e.pointerId)
+  let target,frame,y=e.clientY
+  function markDrop() {
+    if(!grip.isConnected||game!==state) return
+    const rect=scroller.getBoundingClientRect()
+    const bottom=rect.bottom-scroller.querySelector('.order-new').offsetHeight
+    const step=y<rect.top+25?-7:y>bottom-25?7:0
+    if(step) scroller.scrollTop+=step
+    const next=[...list.children].find(row=>{
+      if(row.dataset.stage!=='queued') return false
+      const box=row.getBoundingClientRect()
+      return y>=box.top&&y<=box.bottom+5
+    })
+    if(next!==target) {
+      target?.removeAttribute('data-drop')
+      target=next
+      if(target&&target!==source) target.dataset.drop=target.offsetTop<source.offsetTop?'before':'after'
+    }
+    frame=step?requestAnimationFrame(markDrop):null
+  }
+  grip.onpointermove=event=>{
+    if(!grip.dragged&&Math.abs(event.clientY-e.clientY)<5) return
+    grip.dragged=true
+    source.classList.add('moving')
+    y=event.clientY
+    if(!frame) markDrop()
+  }
+  grip.onpointerup=event=>{
+    if(!grip.dragged||game!==state) return
+    cancelAnimationFrame(frame)
+    y=event.clientY
+    markDrop()
+    const bounds=scroller.getBoundingClientRect()
+    if(target&&event.clientX>=bounds.left&&event.clientX<=bounds.right) moveOrder(game,source.entry.order,target.entry.order)
+  }
+  grip.onlostpointercapture=()=>{
+    cancelAnimationFrame(frame)
+    grip.onpointermove=grip.onpointerup=grip.onlostpointercapture=null
+    target?.removeAttribute('data-drop')
+    source.classList.remove('moving')
+    if(grip.dragged&&game===state) {
       updateUI(true)
-      if(btn.isConnected) btn.scrollIntoView({block:'nearest'})
-      return
+      if(grip.isConnected) grip.scrollIntoView({block:'nearest'})
     }
-    closeDealMenu()
-    if(action==='offers') showOffer()
-    if(action==='book') openPanel('order')
-    if(action==='line') openDeal({panel:'object',id:entry.line})
-    if(action==='product') showCatalog(entry.order.product)
   }
 }
 
-function orderRow(entry) {
-  const {order,stage,line}=entry
+function orderRow({order,stage}) {
   const row=document.createElement('article')
   row.dataset.stage=stage
-  const target=stage==='queued'?'product':stage==='active'&&line?'line':'book'
-  row.innerHTML='<button class="order-slip" data-queue="'+target+'">'+researchSample(productTech(order.product))+
-    '<span><strong></strong><small></small><small></small></span><b></b><i></i></button>'
+  row.innerHTML='<button class="order-slip" data-queue="details">'+researchSample(productTech(order.product))+
+    '<span><strong></strong><small></small><small></small></span><span class="order-money"><b></b><small></small></span><i></i></button>'
+  const detail=document.createElement('div')
+  detail.className='order-detail'
   if(stage==='queued') {
-    const controls=document.createElement('div')
-    controls.className='order-controls'
-    for(const [action,symbol] of [['up','↑'],['down','↓'],['remove','×']]) {
-      if(bindingOrder(order)&&action==='remove') continue
-      const btn=document.createElement('button')
-      btn.dataset.queue=action
-      btn.textContent=symbol
-      controls.append(btn)
+    const grip=document.createElement('button')
+    grip.dataset.queue='move'
+    grip.textContent='↕'
+    grip.onpointerdown=beginOrderMove
+    grip.onkeydown=e=>{
+      if(!['ArrowUp','ArrowDown'].includes(e.key)) return
+      e.preventDefault()
+      e.stopPropagation()
+      editOrder(state,order,e.key==='ArrowUp'?'up':'down')
+      updateUI(true)
+      grip.focus()
     }
-    row.append(controls)
-    const preview=document.createElement('small')
-    preview.className='order-effect'
-    row.append(preview)
+    row.append(grip)
+    const remove=bindingOrder(order)?'':'<button data-queue="remove">'+tr('Vormerkung entfernen')+'</button>'
+    detail.innerHTML='<div class="order-controls"><button data-queue="up">↑</button><button data-queue="down">↓</button>'+remove+
+      '</div><small class="order-effect"></small>'
   }
+  detail.append(document.createElement('div'))
+  row.append(detail)
   return row
 }
 
-function renderOrderRow(row,entry,n) {
+function renderOrderRow(row,entry,n,plan,figures) {
   const {order,stage,line,left,done}=entry
   row.entry=entry
   const slip=row.firstElementChild
   const queued=stage==='queued'
   const title=queued?n+'. ':line?tr('Linie '+line)+' · ':''
-  const product=tr(products[order.product].name)+(order.modelKey?' · '+tr(modelLabel(order.modelKey)):'')
-  const quantity=(queued?'':done+' / ')+order.qty
+  const model=modelCards.get(order.modelKey)
+  const product=tr(products[order.product].name)+(model?' · '+tr(model.model):'')
   const customer=tr(order.name||order.customer)
   const price=order.internal?'':' · '+tr(unitMark(order.price??order.rate))
-  const due=order.spot?tr('Offen'):tr(dateAt(order.due))
+  const due=order.spot?'':' · '+tr(dateAt(order.due))
   const label=queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?'Seitentor':'In Produktion'
-  setLabel(slip.querySelector('strong'),title+quantity+' × '+product)
+  const risk=plan?.issue||plan?.late
+  setLabel(slip.querySelector('strong'),title+(queued?'':done+' / ')+order.qty+' × '+product)
   setLabel(slip.querySelector('small'),customer+price)
-  setLabel(slip.querySelector('small:last-child'),tr(label)+' · '+due)
-  setLabel(slip.querySelector('b'),left===0?tr('Überfällig'):dealClock(left))
-  dealProgress(slip,entry)
+  setLabel(slip.querySelector('span small:last-child'),(risk?'⚠ ':'')+tr(label)+due)
+  slip.classList.toggle('at-risk',!!risk)
+  setLabel(slip.querySelector('b'),left===0?tr('Überfällig'):left===null?tr('Offen'):dealClock(left))
+  const margin=slip.querySelector('.order-money small')
+  setLabel(margin,figures.margin===null?'':tr('Marge')+' '+figures.margin+' %')
+  margin.classList.toggle('negative',figures.margin<0)
+  dealProgress(slip,{...entry,progress:queued?null:done/order.qty})
   if(queued) {
-    row.querySelector('[data-queue=up]').disabled=n===1
-    row.querySelector('[data-queue=down]').disabled=n===state.orderQueue.length
-    for(const btn of row.querySelector('.order-controls').children) btn.setAttribute('aria-label',actionHelp('queue',btn.dataset.queue)+' '+product)
+    const grip=row.querySelector('[data-queue=move]')
+    grip.hidden=state.orderQueue.length<2
+    grip.setAttribute('aria-label',actionHelp('queue','move')+' '+product)
+    for(const btn of row.querySelector('.order-controls').children) {
+      const key=btn.dataset.queue
+      btn.hidden=grip.hidden&&key!=='remove'
+      btn.disabled=key==='up'&&n===1||key==='down'&&n===state.orderQueue.length
+      btn.setAttribute('aria-label',actionHelp('queue',key)+' '+product)
+    }
   }
 }
 
-function refreshOrders(entries) {
-  const list=$('#orderRows')
-  setLabel($('#orderMenuTitle'),tr('Aufträge')+' · '+entries.length)
-  for(const [stage,text] of [['all','Alle'],['active','In Produktion'],['queued','Warteliste']]) {
-    const btn=orderMenu.querySelector('[data-queue="'+stage+'"]')
-    btn.setAttribute('aria-pressed',String(orderMenu.stage===stage))
-    setLabel(btn,tr(text))
+function refreshOrders(win,s) {
+  const list=win.querySelector('#orderRows'),entries=orderEntries(s)
+  const search=win.querySelector('.order-tools input')
+  if(win.orderQuery!==undefined&&search.value!==win.orderQuery) search.value=win.orderQuery
+  const compact=entries.length<5&&!search.value
+  win.querySelector('.order-tools').hidden=compact
+  if(compact) win.orderStage='all'
+  const stage=win.orderStage||'all'
+  const match=search.value&&productMatcher(search.value)
+  const results=match?entries.filter(({order:o})=>match(o.name||o.customer)||match(products[o.product].name)||
+    o.modelKey&&match(modelLabel(o.modelKey))):entries
+  const queued=results.filter(e=>e.stage==='queued').length
+  const counts={all:results.length,active:results.length-queued,queued}
+  for(const [key,text] of [['all','Alle'],['active','In Produktion'],['queued','Warteliste']]) {
+    const btn=win.querySelector('[data-queue="'+key+'"]')
+    btn.setAttribute('aria-pressed',String(stage===key))
+    setLabel(btn,tr(text)+' · '+counts[key])
   }
-  if(orderMenu.stage!=='all') entries=entries.filter(e=>(e.stage==='queued')===(orderMenu.stage==='queued'))
-  setLabel(orderMenu.querySelector('.order-links [data-queue=book]'),tr('Auftragsbuch'))
-  setLabel(orderMenu.querySelector('[data-queue=offers]'),'+ '+tr('Angebote'))
-  if(!entries.length) return setLabel(list,tr('Keine Aufträge'))
-  if(!list.children.length) list.replaceChildren()
 
   // Match by order identity so that two identical lots remain independently selectable.
+  if(win.expandedOrder&&!entries.some(e=>e.order===win.expandedOrder)) win.expandedOrder=null
+  const visible=results.filter(e=>stage==='all'||(e.stage==='queued')===(stage==='queued'))
+  const empty=win.querySelector('.order-empty')
+  empty.hidden=!!visible.length
+  if(!visible.length) setLabel(empty,tr(search.value?'Keine Treffer':'Keine Aufträge'))
+  updateOrderSection(win.querySelector('.order-history'),orderHistory(s))
+
   const prior=new Map([...list.children].map(row=>[row.entry.order,row]))
-  let queued=0
-  const swaps=new Map(),plans=scheduleOrders(state,state.orderQueue,swaps)
-  for(const [index,entry] of entries.entries()) {
+  const swaps=s.orderQueue.includes(win.expandedOrder)?new Map():null
+  const plans=scheduleOrders(s,s.orderQueue,swaps)
+  for(const [index,entry] of visible.entries()) {
     const row=prior.get(entry.order)||orderRow(entry)
     prior.delete(entry.order)
     if(list.children[index]!==row) list.insertBefore(row,list.children[index]||null)
-    if(entry.stage==='queued') queued++
-    renderOrderRow(row,entry,queued)
-    if(entry.stage==='queued') renderQueuePreview(row,queued-1,plans,swaps)
+    const plan=plans.get(entry.order),figures=orderFigures(s,entry.order,plan)
+    const n=entry.stage==='queued'?s.orderQueue.indexOf(entry.order)+1:0
+    renderOrderRow(row,entry,n,plan,figures)
+    const expanded=win.expandedOrder===entry.order
+    row.firstElementChild.setAttribute('aria-expanded',String(expanded))
+    const detail=row.querySelector('.order-detail')
+    detail.hidden=!expanded
+    if(expanded) {
+      if(n) renderQueuePreview(row,n-1,plans,swaps)
+      updateOrderSection(detail.lastElementChild,orderDetail(s,entry,figures))
+    }
   }
   for(const row of prior.values()) row.remove()
 }

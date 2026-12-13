@@ -2,8 +2,8 @@
 :is(.catalog,.prepare,.order,.estimate,.market) .content { overflow-wrap:anywhere }
 :is(.catalog,.prepare,.order,.estimate,.market) .content button { max-width:100%; min-width:0 }
 .window .return-product { color:var(--ink); background:var(--paper); width:34px; flex:none }
-.catalog-search { display:flex; gap:7px; align-items:center; font-weight:bold; margin:0 0 7px }
-.catalog-search input { font:inherit; font-size:16px; flex:1; min-width:0; border:1px solid #806c48; border-radius:4px; background:#fffbee; padding:6px; user-select:text }
+.catalog-search,.order-search { display:flex; gap:7px; align-items:center; font-weight:bold; margin:0 0 7px }
+.catalog-search input,.order-search input { font:inherit; font-size:16px; flex:1; min-width:0; border:1px solid #806c48; border-radius:4px; background:#fffbee; padding:6px; user-select:text }
 .catalog-results:not(:empty) { padding:7px; margin-bottom:8px; background:#fff9e3; border:1px solid #93734f; max-height:40dvh; overflow:auto }
 .catalog-results strong { color:#155951 }
 .catalog-results button { text-align:left }
@@ -18,7 +18,19 @@
 .offer-slip summary,.catalogSheet summary { color:#155951; cursor:pointer }
 .catalogSheet summary .margin { display:inline-block; width:90%; vertical-align:middle }
 .order-links button { font-size:13px; padding:4px 5px }
-#orderRows [data-stage=queued] { display:grid; grid-template-columns:minmax(0,1fr) auto }
+.window.order { width:min(475px,96vw) }
+.order-tools[hidden] { display:none }
+.order .order-links { padding-inline:0 }
+.order .at-risk > span:first-of-type small:last-child { color:#a62718 }
+.order .content { scroll-padding-bottom:56px }
+.order-new { position:sticky; bottom:-10px; padding:7px 0; background:#fff0cd; z-index:1 }
+.order-new button { width:100%; min-height:38px; gap:6px }
+.order .content > details { margin-top:9px; font-size:14px }
+.order .content > details > summary { cursor:pointer; padding:6px 0; font-weight:bold; color:#155951 }
+.order .order-links button:nth-child(2) { flex:1.55 }
+.order .order-links button:last-child { flex:1.25 }
+.order .order-empty { text-align:center }
+.order-history { margin-top:9px }
 .order-effect { grid-column:1/-1; text-align:left; font-size:11px; white-space:pre-line; color:#884015; padding:2px 6px; overflow-wrap:anywhere }
 .order-effect:empty { display:none }
 .window.clients { width:min(510px,97vw); overflow-wrap:anywhere }
