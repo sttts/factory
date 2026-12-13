@@ -320,8 +320,8 @@ function act(win,action) {
     }
     case 'focusBoss': {
       following=null
-      const [x,y]=iso(s.fittings[0].x-6,s.fittings[0].y)
-      focusMap(x+252,y+79,2.55)
+      const {x,y}=s.fittings[0]
+      focusMap(...iso(x+2,y+2,officePlan.level),2.55)
       break
     }
     case 'focusTribute': {

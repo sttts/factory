@@ -384,7 +384,7 @@ function buildingIssue(s,o,ignore) {
     if(!ignore&&o.type==='buffer'&&[...stationPoints(s),[9,9],stockPoint(s),cartonPoint(s)].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
     if(!ignore&&o.type!=='path'&&stationPoints(s).slice(0,7).some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
     if(x===11&&y===3||o.type!=='path'&&cell(x,y)===cell(...stockPoint(s))) return 'Feld belegt'
-    if(s.fittings.some(b=>onMap(b,x,y))&&o.type!=='hall') return 'Feld belegt'
+    if(s.fittings.some(b=>onMap(b,x,y)&&!(o.type==='path'&&belowOffice(b,x,y)))&&o.type!=='hall') return 'Feld belegt'
     const driveway=s.eastGate?eastLane(x,y)||x===12&&y===-2:y>=6&&x>=-5&&x<=-3
     if(driveway&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
     if(blocksLift(s,o,x,y)) return 'Staplerweg freihalten'

@@ -268,12 +268,12 @@ function moodBar(x,y,pose,mood,tone) {
 }
 
 // Store only the expression in the animation cache. The bar follows the current value on every frame.
-function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=0,cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false,rushed=false}={}) {
+function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=0,cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false,rushed=false,feet,showMood=true}={}) {
   const mood=workerMood(s,w,air),tone=moodTone(mood)
   const t=motionTime(s),modern=shopEra(s)
   if(cache) cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,tone==='bad')
-  else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,tone==='bad',rushed)
-  moodBar(x,y,pose,mood,tone)
+  else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,tone==='bad',rushed,feet)
+  if(showMood) moodBar(x,y,pose,mood,tone)
 }
 
 function cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,upset) {
@@ -301,6 +301,8 @@ function cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,upset) {
       ()=>person(w.look,0,0,angle/3,facing,pose,angle,.5+.46*Math.sin(angle),0,variant,modern,null,back,false,clearAir,upset),1)
   })
 }
+
+function workerVariant(w) {return w.serial<9?0:1+w.serial%6}
 
 function paintWorker(s,w,index,x,y,bed) {
   const a=w.agent
@@ -330,7 +332,7 @@ function paintWorker(s,w,index,x,y,bed) {
     limb([-22,-21,u,-32],'#818e88',3)
     dot(u,-32,4,'#e44723')
   })
-  const variant=w.serial<9?0:1+w.serial%6
+  const variant=workerVariant(w)
   const stride=a.distance*(5.2+w.serial%5*.19)
   const cargo=evacuation(s)?null:carriedLot(s,w)
   const back=task==='walk'&&a.dx+a.dy<0
@@ -514,7 +516,7 @@ function drawYard(s,enqueue,sky,fire) {
     }
     if(!a) continue
 
-    if(s.briefings?.current?.serial===w.serial&&drawBriefingVisitor(s,w,enqueue)) continue
+    if(s.briefings?.current?.serial===w.serial&&s.briefings.current.phase!=='walk') continue
 
     // Slip the head end beneath the long edge and leave the feet sticking out into the aisle.
     const bed=sleepingBench(s,w,benches)
@@ -693,6 +695,7 @@ function frame(now) {
     if(active) scrollMap(elapsed)
     if(running) advanceClock(elapsed)
     else stopScene()
+    if(decisionDesk.open&&hasControl&&document.hasFocus()) animateAdmission(state,elapsed)
 
     // Pausing stops the expensive world pass. Receipts still animate on their own canvas.
     const changed=sceneDirty||!running&&(u!==camera.u||v!==camera.v)

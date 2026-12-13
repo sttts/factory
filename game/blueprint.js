@@ -20,7 +20,7 @@ function shippingCrates(o,enqueue) {
 }
 function paintFitting(s,o,tier) {
   const {x,y,type}=o
-  if(type==='office') local(...iso(x-6,y),()=>office(motionTime(s),tier,year(s),s))
+  if(type==='office') at(x,y,0,()=>office(motionTime(s),tier,year(s),s))
   else if(type==='shed') {
     shade(x,y,4,2)
     sprite('schuppen',x+1.9,y+1,440,.76)
@@ -39,12 +39,16 @@ function drawFittings(s,enqueue,tier) {
       shippingCrates(o,enqueue)
       continue
     }
-    const depth=type==='bench'?benchDepth(o):depthAt(x,y)+(w+d)/2+(type==='office'?1.9:0)
+    if(type==='office') {
+      shade(x,y,officePlan.flight,d)
+      shade(x+officePlan.flight,y,1,officePlan.landing)
+    }
+    const depth=type==='bench'?benchDepth(o):type==='office'?officeDepth(o):depthAt(x,y)+(w+d)/2
     enqueue(depth,()=>{
       if(assembling) assemblePart(o,assemblyProgress(s,o),()=>paintFitting(s,o,tier))
       else paintFitting(s,o,tier)
       if(type==='shed') hitBox('storage',x+1.9,y+1,-.68,217,134,'Lagerschuppen',s.stock[s.product]+' × '+products[s.product].material)
-      if(type==='office') hitBox('office',x+1.4,y+1.4,1.97,220,155,'Direktion · '+officeRewards[tier],mark(wealth(s))+' Firmenvermögen')
+      if(type==='office') officeHits(s,o,tier)
       if(type==='bench') hitBox('table'+(o.fixture-1),x+w/2,y+d/2,-.36,122,98,'Packtisch '+o.fixture,s.waiting+' ungepackt').bench=o
     })
   }
@@ -151,6 +155,11 @@ function blueprintPiece(o,hot,ghost=false) {
   } else if(o.type==='tree') districtTree(x+.5,y+.5,132,factoryWeather(s).season)
   else paintBuildSample(s,o)
   ctx.restore()
+  if(o.type==='office') {
+    const a=x+officePlan.flight,b=y+officePlan.depth
+    tile(a+.05,b+.05,.05,.9,.9,'#fece42d9',ink,2)
+    floor(a+.5,b+.5,.06,()=>poly([-15,1,0,-15,15,1,6,1,6,13,-6,13,-6,1],'#12444b','#fff6c1',1.7))
+  }
   if(!hot) wireBox(o,ghost?'#a7ffd8':'#8af0faab')
 }
 function drawBlueprint(s) {
