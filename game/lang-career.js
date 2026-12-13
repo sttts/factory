@@ -17,6 +17,10 @@ Erste Eigenmarke|First house brand|Première marque maison|Primo marchio proprio
 Eigenmarke|House brand|Marque maison|Marchio proprio|Marca propia|自社ブランド|自有品牌
 Unter eigenem Namen verkaufen|Sell under our name|Vendre sous notre nom|Vendi a nostro nome|Vender con nuestra marca|自社の名で売り出す|以自有品牌销售
 Automatische Verpackung|Automated packing|Emballage automatisé|Imballaggio automatico|Embalaje automático|梱包の自動化|自动包装
+Zwei Produkte gleichzeitig|Two products at once|Deux produits à la fois|Due prodotti in parallelo|Dos productos a la vez|2製品を同時生産|两种产品同时生产
+Hauptlinie|Main line|Ligne principale|Linea principale|Línea principal|主ライン|主生产线
+Verpackt von|Packed by|Emballé par|Imballato da|Embalado por|梱包担当|包装员
+Und ich wollte die zweite Rolle Etiketten schon zurückschicken.|And I was just about to send back that second roll of labels.|Et moi qui allais renvoyer le deuxième rouleau d’étiquettes.|E io che stavo per rispedire indietro il secondo rotolo di etichette.|Y yo que estaba a punto de devolver el segundo rollo de etiquetas.|ラベルの2巻目、もう少しで返品するところでした。|我差点就把第二卷标签退回去了。
 Marktführer|Market leader|Leader du marché|Leader di mercato|Líder del mercado|市場首位|市场第一
 Erste Minderheitsbeteiligung|First minority stake|Première participation minoritaire|Prima quota di minoranza|Primera participación minoritaria|初の少数株取得|首次参股
 Erste Werksleitung|First plant manager|Premier chef d’usine|Prima nomina a direttore|Primer gerente de fábrica|初の工場長任命|首位厂长

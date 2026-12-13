@@ -2,7 +2,7 @@
 
 // One immutable snapshot per first, local to this company. A forecast never earns a souvenir.
 const achievementKeys=new Set(['product','pallet','invoice','receipt','premium','missed','door','stagger','relief',
-  'regular','profit','brand','automatic','lead','stake','control','director','magnate','thousand','anniversary'])
+  'regular','profit','brand','automatic','duo','lead','stake','control','director','magnate','thousand','anniversary'])
 let onAchievement
 function noteAchievement(s,key,facts={}) {
   if(s.trial||s.design||s.lost||!achievementKeys.has(key)||s.achievements?.[key]) return
@@ -46,6 +46,19 @@ function receiptForInvoice(s,a) {
   if(matches(s.runNotes?.sold)) runScene(s,'paid',a.product)
 }
 
+// Packing witnesses retain their original names and line numbers after retirement or a remodel.
+function validDuoPack(p,time) {
+  return Number.isSafeInteger(p?.product)&&products[p.product]&&Number.isSafeInteger(p.line)&&p.line>=0&&
+    Number.isSafeInteger(p.serial)&&p.serial>=0&&typeof p.name==='string'&&p.name.length>0&&
+    Number.isFinite(p.started)&&p.started>=0&&Number.isFinite(p.time)&&p.time>=p.started&&p.time<=time
+}
+function validDuoEvent(e) {
+  if(e.site!==0||!Array.isArray(e.packs)||e.packs.length!==2) return false
+  const [a,b]=e.packs
+  return validDuoPack(a,e.time)&&validDuoPack(b,e.time)&&a.line!==b.line&&a.product!==b.product&&
+    a.product===e.product&&a.time>=b.started&&b.time===e.time
+}
+
 // Accept only known, dated events and an optional bounded snapshot from the local canvas.
 function restoreAchievements(s) {
   const events=s.achievements
@@ -57,7 +70,7 @@ function restoreAchievements(s) {
     if(!achievementKeys.has(key)||e?.key!==key||!Number.isFinite(e.time)||e.time<0||e.time>s.time||
       !Number.isSafeInteger(e.month)||e.month<0||e.month>s.month||!validName('companyName',e.companyName)||
       e.directorName!==undefined&&!validName('directorName',e.directorName)||
-      !Number.isSafeInteger(e.product)||!products[e.product]||typeof e.customer!=='string') {
+      !Number.isSafeInteger(e.product)||!products[e.product]||typeof e.customer!=='string'||key==='duo'&&!validDuoEvent(e)) {
       delete events[key]
       continue
     }

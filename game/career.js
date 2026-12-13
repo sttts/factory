@@ -4,7 +4,7 @@
 // preserving its first date. Never invent a date or replay the celebration in that case.
 const careerTitles={
   regular:'Erster Stammkunde',profit:'Erster Gewinnmonat',brand:'Erste Eigenmarke',
-  automatic:'Automatische Verpackung',lead:'Marktführer',stake:'Erste Minderheitsbeteiligung',
+  automatic:'Automatische Verpackung',duo:'Zwei Produkte gleichzeitig',lead:'Marktführer',stake:'Erste Minderheitsbeteiligung',
   control:'Erste Mehrheit',director:'Erste Werksleitung',magnate:'Industriemagnat'
 }
 function careerDone(s,key) {
@@ -50,7 +50,8 @@ function careerFirst(s,key,facts) {
   if(careerDone(s,key)) return
   const event=noteAchievement(s,key,{customer:'',...facts})
   if(!event||['regular','stake','control'].includes(key)) return
-  const subject=key==='profit'?unitMark(event.amount):key==='magnate'?event.qty+' / '+magnateGoal:
+  const subject=key==='duo'?event.packs.map(p=>products[p.product].name).join(' · '):
+    key==='profit'?unitMark(event.amount):key==='magnate'?event.qty+' / '+magnateGoal:
     event.works||products[event.product].name
   celebrate(s,careerTitles[key]+' · '+subject,'career','career:'+key,event.month)
 }
@@ -72,9 +73,47 @@ function packingMachine(s) {
   if(hasTech(s,16)) return 'Robotik'
   if(deviceActive(s,'conveyor')) return 'Förderband'
 }
+
+// A queued order can be much older than its production run. The founding job only has a signing date.
+function duoWitness(s,lot,worker) {
+  if(!lot?.qty||lot.internal||!worker&&!lot.duoPack) return
+  const main=lot===s.job
+  const customer=main?lot.name:lot.customer,price=main?lot.price:lot.rate
+  if(!customer||!(price>0)||(main?lot.product!==s.product:!lot.id)) return
+  const line=main?0:lot.id,started=main?lot.started??lot.since:lot.since
+  const p=worker?{line,started,product:lot.product,time:s.time,serial:worker.serial,name:worker.name}:lot.duoPack
+  if(!validDuoPack(p,s.time)||p.started!==started||p.line!==line||p.product!==lot.product) return
+
+  // The main counter advances just after this hook. Count a final pack only during this tick.
+  const made=packedOnLine(s,lot)+(main&&worker?1:0)
+  if(made>0&&(made<lot.qty||made===lot.qty&&p.time===s.time)) return p
+}
+function duoProgress(s) {
+  if(careerDone(s,'duo')) return 2
+  return duoWitness(s,s.job)||s.lines.some(l=>duoWitness(s,l))?1:0
+}
+function noteDuoPack(s,lot,worker) {
+  if(careerDone(s,'duo')||!worker||lot!==s.job&&!s.lines.includes(lot)) return
+  const pack=duoWitness(s,lot,worker)
+  if(!pack) return
+  lot.duoPack=pack
+  if(!s.lines.length) return
+
+  // The earlier pack must fall within both runs, including when two side lines work without the main one.
+  const runs=[s.job,...s.lines]
+  for(const other of runs) {
+    if(!other||other.product===pack.product) continue
+    const first=duoWitness(s,other)
+    if(!first||first.line===pack.line||first.time<pack.started) continue
+    careerFirst(s,'duo',{product:first.product,packs:[first,pack]})
+    for(const run of runs) if(run) delete run.duoPack
+    break
+  }
+}
 const automaticLot=12
 function careerPack(s,lot,worker) {
   if(s.design||s.trial||s.lost) return
+  noteDuoPack(s,lot,worker)
   if(!lot.internal&&s.houseMark?.product===lot.product) {
     lot.imprint??={...s.houseMark,modelKey:lot.modelKey||modelFor(s,lot.product),qty:0,
       name:worker?.name,serial:worker?.serial}
@@ -176,6 +215,7 @@ function restoreCareer(s,fail) {
   const markValid=m=>month(m?.month)&&validName('companyName',m.companyName)&&s.skills.includes(m.product)
   if(s.houseMark!==undefined&&!markValid(s.houseMark)) fail()
   for(const lot of [s.job,...s.lines,...(s.freight||[])]) {
+    if(lot?.duoPack!==undefined&&!validDuoPack(lot.duoPack,s.time)) delete lot.duoPack
     const m=lot?.imprint
     if(m!==undefined&&(!markValid(m)||m.product!==lot.product||!natural(m.qty)||!m.qty||m.qty>lot.qty||
        m.modelKey!==undefined&&modelCards.get(m.modelKey)?.product!==m.product)) fail()
@@ -195,7 +235,7 @@ function restoreCareer(s,fail) {
   if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
      key==='lead'&&(!natural(at)||!products[at])||key==='series'&&s.runNotes?.paid||
      lineGoalMet(s,key)||key==='invention'&&evidence!==undefined||
-     ['regular','profit','brand','automatic','stake'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
+     ['regular','profit','brand','automatic','duo','stake'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
   if(key!=='estate'&&key!=='lead') delete s.ambitionAt
 }
 
@@ -213,7 +253,9 @@ function recordEarlierFirsts(s) {
   if(allPlants(s).some(p=>!p.owned&&holding(p))) prior.add('stake')
   if(!s.achievements?.lead&&s.volumes?.some(m=>[m.main,m.branches].some(book=>
     Object.keys(book).some(id=>marketRace(s,+id).lead)))) prior.add('lead')
-  const known=Object.keys(careerTitles).filter(key=>prior.has(key)&&!s.achievements?.[key])
+
+  // Historic sales and production totals cannot prove that two different lots overlapped.
+  const known=Object.keys(careerTitles).filter(key=>key!=='duo'&&prior.has(key)&&!s.achievements?.[key])
   delete s.earlierFirsts
   if(known.length) s.earlierFirsts=known
 }

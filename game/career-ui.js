@@ -261,6 +261,9 @@ function keepsakeDetail(s,e) {
     case 'brand':return label+row(customer,qty+' × '+item)+row('Eigenmarke',properName(companyName))+
       row('Rechnungsbetrag · '+e.shipment+' Stück',cost)
     case 'automatic':return label+row('Stammwerk · '+e.machine,qty+' × '+item)
+    case 'duo':return row('Stammwerk','Verpackt von')+
+      e.packs.map(p=>row((p.line?'Linie '+p.line:'Hauptlinie')+' · '+products[p.product].name,properName(p.name))).join('')+
+      paragraph('Hilde Band · „Und ich wollte die zweite Rolle Etiketten schon zurückschicken.“')
     case 'lead':return raceRows(e)+row('Eigener Absatz',qty+' / '+e.total+' Stück')
     case 'stake':case 'control':return row(e.works,e.before+' % → '+e.shares+' %')+
       row(item,cost)+row('Kasse',unitMark(e.cash))
