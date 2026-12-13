@@ -123,6 +123,20 @@ function settlement(s,o,load) {
   return {late,payment,gross,income,penalty:gross-income}
 }
 
+// A single pallet cannot hide feeder and dispatch trips behind a steady stream of work.
+// The first lorry supplies the stations directly. Later deliveries travel via the warehouse.
+function smallBatchDelay(s,o,line,slot,pace,buy,blanks) {
+  if(!blanks||o.qty>cartCapacity||o.legacyFinish||productionRecipe(o.product).paired) return 0
+  const remaining=blanks/o.qty
+  const handover=Math.min(6,o.qty)*MONTH/pace.rate+2*pace.load
+  if(!buy||s.lastReceipt<0&&slot.next===s.time) return remaining*handover
+  const [x,y]=stockPoint(s)
+  const [a,b]=line.installed&&finishSpots(s,line.installed)[2]||home
+  const distance=Math.abs(x-a)+Math.abs(y-b)
+  const supply=2*distance/(1.75*secondsPerDay)
+  return remaining*(handover+supply+pace.load)
+}
+
 function scheduleLot(s,o,slot) {
   const {parts,stock,service}=slot
   const id=o.product,active=o===s.job
@@ -206,13 +220,14 @@ function scheduleLot(s,o,slot) {
       health[i]-=wear
     }
   }
-  const duration=remaining*MONTH/pace.rate+stopped+setup/secondsPerDay
+  const handover=smallBatchDelay(s,o,line,slot,pace,buy,blanks)
+  const duration=remaining*MONTH/pace.rate+stopped+setup/secondsPerDay+handover
   const finish=start+duration
   const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
   const load=finish+dispatchTime+(active&&s.outbound?0:pace.load)*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
   const months=Math.max(1,Math.ceil((duration+(active?s.time-(o.started??s.time):0))/MONTH))
   const wait=(start-s.time)/MONTH
-  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load-duration+stopped+setup/secondsPerDay+remaining*MONTH/n):null
+  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+remaining*MONTH*(1/n-1/pace.rate)):null
   const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
   slot.next=load+5
   return {...dates,months,buy,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}

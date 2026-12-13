@@ -24,6 +24,30 @@ test('a repeat uses the same tool, reordering recosts the two transitions and ke
   assert.deepEqual([...results],['1010110','1110110',85,85,true])
 })
 
+test('single-pallet queues include handling time and warn before the urgent wardrobe is late',()=>{
+  const results=model(`
+    const s=startShift()
+    arrangeWorkshop(s,0)
+    s.money=10000
+    s.skills.push(23,24)
+    s.autoOrder=false
+    s.job=s.purchase=null
+    if(!orderRemodel(s,finishPlan(s,23).plan)) throw Error('missing bench')
+    for(const [i,id] of [23,23,24,24].entries()) selectOrder(s,{...s.contracts[id],qty:12,due:i===2?3:9+i})
+    const plans=[...scheduleOrders(s).values()]
+    const errors=[]
+    let penalty=0
+    for(let i=0;i<5000&&s.deliveries<4;i++) {
+      tick(s,.1)
+      if(s.deliveries===errors.length) continue
+      errors.push(Math.abs(s.time-plans[errors.length].load))
+      penalty+=s.lastBill.penalty
+    }
+    ;[s.totalSales,plans[2].late,plans[2].penalty===penalty,errors.every(days=>days<MONTH/2)]
+  `)
+  assert.deepEqual([...results],[48,true,true,true])
+})
+
 test('a second line cannot borrow the main bench or sign an incompatible contract',()=>{
   const result=model(`
     const s=startShift()
