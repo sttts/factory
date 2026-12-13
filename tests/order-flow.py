@@ -76,6 +76,30 @@ def check_navigation(page, click):
     assert js("Array.from(document.querySelectorAll('#win-product [data-offer]')).every(el=>el.innerText.includes(state.contracts[+el.dataset.offer].name))")
 
 
+def check_rush(page, click):
+    js = page.evaluate
+    js("""panels.replaceChildren();state=startShift(state.identity);state.skills.push(1,2);state.money=900
+          selectOrder(state,{...state.contracts[1],due:9,tender:true})
+          Object.assign(state.contracts[2],{qty:100,price:6,due:3})
+          showOffer(2);updateUI(true)""")
+    offer = page.locator('#win-product [data-offer="2"]')
+    assert 'Verzugsabzug' in offer.inner_text() and '−120 M' in offer.inner_text()
+    assert js('orderCost(state,state.contracts[2]).income===480 && state.orderQueue.length===1')
+    expected = js('flowAmount(orderCost(state,state.contracts[2]).net,true)')
+    assert expected in offer.inner_text()
+    offer.locator('summary').click()
+    assert 'Wartezeit' in offer.inner_text() and 'Produktionszeit' in offer.inner_text()
+    click('product', 'accept:2')
+    click('product', 'orderList:queued')
+    todo = page.locator('#orderRows article')
+    preview = todo.last.locator('.order-effect').inner_text()
+    assert '↑' in preview and js('state.orderQueue[0].name') in preview and 'Verbindlich' in preview
+    assert not todo.first.locator('[data-queue=remove]').count()
+    todo.last.locator('[data-queue=up]').click()
+    assert js('state.orderQueue[0].product===2 && state.orderQueue[1].tender')
+    page.keyboard.press('Escape')
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1440, 'height': 904}, locale='de-DE', has_touch=True)
@@ -204,6 +228,7 @@ def check(engine):
         assert page.locator('#orderRows [data-stage=queued]').count() == 0
         page.keyboard.press('Escape')
 
+        check_rush(page, click)
         check_navigation(page, click)
 
         # Local text fragments work on a small touch screen. Switching languages keeps state unchanged.

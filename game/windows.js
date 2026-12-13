@@ -335,7 +335,7 @@ function offerCard(s,id,picked) {
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
     row(order.name,orderLabel(order))+
     row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')+dockAdvice(s,id)+
-    orderDates(order,e)+(blocked?'':offerActions(s,id,taken))+
+    orderDates(s,order,e)+(blocked?'':offerActions(s,id,taken))+
     '</article>'
 }
 function offerHeader(s,book) {
@@ -595,7 +595,7 @@ function panelText(id,s) {
       const o=j||s.orderQueue[0]||s.contracts[s.product]
       const e=orderCost(s,o)
       const b=s.lastBill
-      return row(o.name,o.qty+' × '+products[o.product].name)+orderDates(o,e)+
+      return row(o.name,o.qty+' × '+products[o.product].name)+orderDates(s,o,e)+
         row('Kalkulation bei '+e.months+' Monaten',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
         row('Lohnanteil',mark(-e.labour))+row('Energieanteil',mark(-e.energy))+row('Fracht und Wartung',mark(-e.transport-e.upkeep))+
         row('Vor Zinsen und Steuern',mark(e.net))+

@@ -79,3 +79,35 @@ test('the lab quote uses attending scientists and the same early research surcha
   `)
   assert.deepEqual([...result],[1951,230,4,1950,276,3,724,4])
 })
+
+test('a rush job sees the same loading delay, penalty and profit before and after the queue is changed',()=>{
+  const result=model(`
+    const s=startShift()
+    s.skills.push(1,2)
+    s.money=900
+    s.presses[0].health=40
+    selectOrder(s,{...s.contracts[1],due:9,tender:true})
+    const [promise]=s.orderQueue
+    const rush={...s.contracts[2],qty:100,price:6,due:3}
+    const quote=orderCost(s,rush)
+    selectOrder(s,rush)
+    const second=s.orderQueue[1]
+    const before=serialize(s)
+    const swaps=new Map()
+    const plans=scheduleOrders(s,s.orderQueue,swaps)
+    const prior=plans.get(promise),after=swaps.get(promise)
+    const preview=before===serialize(s)
+    const queued=orderCost(s,second)
+    editOrder(s,second,'up')
+    const actual=orderPlan(s,promise)
+    editOrder(s,promise,'remove')
+    s.month++
+    s.time+=MONTH
+    refreshMarket(s)
+    const copy=deserialize(serialize(s))
+    ;[preview,quote.plan.start>prior.load,quote.plan.penalty,quote.income,quote.net===queued.net,
+      after.load>prior.load,after.load===actual.load,after.penalty===actual.penalty,
+      copy.orderQueue.length,copy.orderQueue[0].price,copy.orderQueue[0].due,copy.orderQueue[1].tender]
+  `)
+  assert.deepEqual([...result],[true,true,120,480,true,true,true,true,2,6,3,true])
+})

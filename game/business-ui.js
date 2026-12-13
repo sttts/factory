@@ -338,14 +338,14 @@ function refreshOrders(entries) {
   // Match by order identity so that two identical lots remain independently selectable.
   const prior=new Map([...list.children].map(row=>[row.entry.order,row]))
   let queued=0
-  const plans=scheduleOrders(state)
+  const swaps=new Map(),plans=scheduleOrders(state,state.orderQueue,swaps)
   for(const [index,entry] of entries.entries()) {
     const row=prior.get(entry.order)||orderRow(entry)
     prior.delete(entry.order)
     if(list.children[index]!==row) list.insertBefore(row,list.children[index]||null)
     if(entry.stage==='queued') queued++
     renderOrderRow(row,entry,queued)
-    if(entry.stage==='queued') renderQueuePreview(row,queued-1,plans)
+    if(entry.stage==='queued') renderQueuePreview(row,queued-1,plans,swaps)
   }
   for(const row of prior.values()) row.remove()
 }
@@ -436,7 +436,7 @@ function refreshSuppliers(s) {
 }
 
 // Show who waits before either arrow is pressed. The affected neighbour is identified by its agreement.
-function renderQueuePreview(row,index,plans) {
+function renderQueuePreview(row,index,plans,swaps) {
   const queue=state.orderQueue
   const describe=o=>tr(o.name)+' · '+tr(products[o.product].name)+(o.tender?' · '+tr('Verbindlich'):'')
   const changes=[]
@@ -444,10 +444,10 @@ function renderQueuePreview(row,index,plans) {
     if(!queue[index+offset]) continue
     const affected=queue[offset<0?index-1:index]
     const before=plans.get(affected)
-    const added=plans.get(queue[offset<0?index:index+1])
-    const delay=added.issue?tr('Termin offen'):tr(Math.ceil(added.load-added.start+5)+' Tage')
-    const late=!affected.spot&&before.load!=null&&before.load+added.load-added.start+5>=(affected.due+1)*MONTH
-    changes.push((offset<0?'↑ ':'↓ ')+tr('Später')+' · '+describe(affected)+' · +'+delay+(late?' ⚠':''))
+    const after=swaps.get(affected)
+    const delay=after.issue||before.issue?tr('Termin offen'):'+'+tr(Math.max(0,Math.ceil(after.load-before.load))+' Tage')
+    const late=after.late?' ⚠ −'+tr(mark(after.penalty)):''
+    changes.push((offset<0?'↑ ':'↓ ')+tr('Später')+' · '+describe(affected)+' · '+delay+late)
   }
   setLabel(row.querySelector('.order-effect'),changes.join('\n'))
 }

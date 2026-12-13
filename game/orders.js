@@ -74,72 +74,85 @@ function settlement(s,o,load) {
   return {late,payment,gross,income,penalty:gross-income}
 }
 
-function scheduleOrders(s,queue=s.orderQueue) {
-  const plans=new Map(),parts={},stock={}
+function scheduleLot(s,o,slot) {
+  const {parts,stock,health,service}=slot
+  const id=o.product,active=o===s.job
+  const pace=productionPace(s,id)
+  const done=active?s.delivered+s.packed+s.lift.load:0
+  const remaining=Math.max(0,o.qty-done)
+  const blanks=active?o.qty-Math.max(...s.presses.map(p=>p.made)):o.qty
+  let start=Math.max(slot.next,active?s.time:s.lastShipment+5,s.incident?.until||0)
+  slot.blocked||=productionIssue(s,id,blanks)
+  slot.blocked||=partsIssue(s,id,blanks,parts)
+
+  // Reserve existing stock and each paid shipment once, in queue order.
+  const truck=s.purchase?.product===id?s.purchase:null
+  const stored=unassigned(s,'blank',id,s.stock[id])
+  const paid=(truck?.qty||0)+inbound(s,0,id)
+  const available=stock[id]??stored+paid
+  if(blanks&&available>0&&available<=paid) {
+    const delivery=nextSupply(truck?s:{...s,purchase:null},id)
+    if(delivery) start=Math.max(start,s.time+delivery.left/secondsPerDay)
+    if(truck&&!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
+  }
+  const buy=Math.max(0,blanks-available)
+  stock[id]=Math.max(0,available-blanks)
+  if(buy) {
+    if(!s.autoBuy) slot.blocked||='Einkaufsautomatik aus'
+    else if(s.vendor===s.embargo) slot.blocked||='Lieferant gesperrt'
+    else if(!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
+    else if(!slot.room&&!available) slot.blocked||='Zu wenig Lagerplatz'
+    else if(s.money<blankCost(s,id,1)) slot.blocked||='Zu wenig Geld'
+    const lead=deliveryDays(s.vendor,activeDock(s,'Eingang'))
+    const earliest=s.available[id]?start:Math.max(start,(s.month+1)*MONTH)
+    const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
+    start=Math.max(start,arrives-available*MONTH/pace.rate)
+  }
+  slot.room+=Math.min(available,blanks)
+
+  // Downtime of two presses overlaps. A service due during a lot adds time only once.
+  let stopped=0
+  if(blanks) {
+    const packAt=Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?table.buildUntil||0:Infinity))
+    if(Number.isFinite(packAt)) start=Math.max(start,packAt)
+    if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
+    for(const [i,p] of s.presses.entries()) {
+      start=Math.max(start,(p.buildUntil||s.time)+(p.service||0))
+      const wear=blanks*.16*p.speed*p.speed
+      if(p.auto&&health[i]-wear<(p.threshold||20)) {
+        if(health[i]<(p.threshold||20)) start=Math.max(start,s.time+service)
+        else stopped=service
+        health[i]=100
+      }
+      health[i]-=wear
+    }
+  }
+  const duration=remaining*MONTH/pace.rate+stopped
+  const finish=start+duration
+  const load=finish+pace.load*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
+  const months=Math.max(1,Math.ceil((duration+(active?s.time-(o.started??s.time):0))/MONTH))
+  const wait=(start-s.time)/MONTH
+  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load-duration+stopped+remaining*MONTH/n):null
+  const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
+  slot.next=load+5
+  return {...dates,months,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+}
+
+function scheduleOrders(s,queue=s.orderQueue,swaps) {
+  const plans=new Map()
   const health=s.presses.map(p=>p.service?100:p.health)
   const service=deviceActive(s,'spares')?3.5:6
-  let next=s.time,blocked='',room=storage(s).free
-  for(const o of s.job?[s.job,...queue]:queue) {
-    const id=o.product,active=o===s.job
-    const pace=productionPace(s,id)
-    const done=active?s.delivered+s.packed+s.lift.load:0
-    const remaining=Math.max(0,o.qty-done)
-    const blanks=active?o.qty-Math.max(...s.presses.map(p=>p.made)):o.qty
-    let start=Math.max(next,active?s.time:s.lastShipment+5,s.incident?.until||0)
-    blocked||=productionIssue(s,id,blanks)
-    blocked||=partsIssue(s,id,blanks,parts)
-
-    // Reserve existing stock and each paid shipment once, in queue order.
-    const truck=s.purchase?.product===id?s.purchase:null
-    const stored=unassigned(s,'blank',id,s.stock[id])
-    const paid=(truck?.qty||0)+inbound(s,0,id)
-    const available=stock[id]??stored+paid
-    if(blanks&&available>0&&available<=paid) {
-      const delivery=nextSupply(truck?s:{...s,purchase:null},id)
-      if(delivery) start=Math.max(start,s.time+delivery.left/secondsPerDay)
-      if(truck&&!employee(s,8)) blocked||='Anlieferung · unbesetzt'
+  const slot={next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health,service}
+  if(s.job) plans.set(s.job,scheduleLot(s,s.job,slot))
+  for(const [index,o] of queue.entries()) {
+    // Reuse the prefix. Each pair gets the exact same incoming stock, wear and elapsed time.
+    const next=queue[index+1]
+    if(swaps&&next) {
+      const trial={...slot,parts:{...slot.parts},stock:{...slot.stock},health:slot.health.slice()}
+      scheduleLot(s,next,trial)
+      swaps.set(o,scheduleLot(s,o,trial))
     }
-    const buy=Math.max(0,blanks-available)
-    stock[id]=Math.max(0,available-blanks)
-    if(buy) {
-      if(!s.autoBuy) blocked||='Einkaufsautomatik aus'
-      else if(s.vendor===s.embargo) blocked||='Lieferant gesperrt'
-      else if(!employee(s,8)) blocked||='Anlieferung · unbesetzt'
-      else if(!room&&!available) blocked||='Zu wenig Lagerplatz'
-      else if(s.money<blankCost(s,id,1)) blocked||='Zu wenig Geld'
-      const lead=deliveryDays(s.vendor,activeDock(s,'Eingang'))
-      const earliest=s.available[id]?start:Math.max(start,(s.month+1)*MONTH)
-      const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
-      start=Math.max(start,arrives-available*MONTH/pace.rate)
-    }
-    room+=Math.min(available,blanks)
-
-    // Downtime of two presses overlaps. A service due during a lot adds time only once.
-    let stopped=0
-    if(blanks) {
-      const packAt=Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?table.buildUntil||0:Infinity))
-      if(Number.isFinite(packAt)) start=Math.max(start,packAt)
-      if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
-      for(const [i,p] of s.presses.entries()) {
-        start=Math.max(start,(p.buildUntil||s.time)+(p.service||0))
-        const wear=blanks*.16*p.speed*p.speed
-        if(p.auto&&health[i]-wear<(p.threshold||20)) {
-          if(health[i]<(p.threshold||20)) start=Math.max(start,s.time+service)
-          else stopped=service
-          health[i]=100
-        }
-        health[i]-=wear
-      }
-    }
-    const duration=remaining*MONTH/pace.rate+stopped
-    const finish=start+duration
-    const load=finish+pace.load*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
-    const months=Math.max(1,Math.ceil((duration+(active?s.time-(o.started??s.time):0))/MONTH))
-    const wait=(start-s.time)/MONTH
-    const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load-duration+stopped+remaining*MONTH/n):null
-    const dates=blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
-    plans.set(o,{...dates,months,rate:pace.rate,measured:pace.measured,issue:blocked,risk:null,...settlement(s,o,dates.load)})
-    next=load+5
+    plans.set(o,scheduleLot(s,o,slot))
   }
   return plans
 }

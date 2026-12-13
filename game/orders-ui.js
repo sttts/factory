@@ -219,8 +219,10 @@ function productOffers(s,id) {
   return reset+offerCard(s,id,false)
 }
 
-function orderDates(o,e) {
-  const plan=e.plan
+function orderDates(s,o,e) {
+  const plan=e.plan,cost=e.income-e.net
+  const alternative=income=>mark(income)+' · Geschätzter Gewinn · '+flowAmount(income-cost,true)
+  const extended=o.spot||o.tender||o.extended?null:settlement(s,extendedOrder(o),plan.load)
   const day=d=>dateAt(Math.floor(d/MONTH))+' · Tag '+(1+Math.floor(d%MONTH))
   const load=plan.range?plan.range.map(day).join(' – '):day(plan.load)
   return (plan.issue?row('Termin offen',plan.issue):
@@ -231,9 +233,9 @@ function orderDates(o,e) {
     '<details data-fold="dates-'+o.product+'"><summary>'+(plan.measured?'Gemessener Takt':'Theoretischer Takt')+
     ' · '+Math.round(plan.rate)+' Stück / Monat</summary>'+
     row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.months+' Mon.')+
-    row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(e.income-e.net))+
-    (o.spot?'':row('Verzugsabzug · 20 %',mark(plan.gross-Math.round(o.qty*o.price*.8))))+
-    (o.spot||o.tender||o.extended?'':row('Frist +3 Monate · Preis −8 %',mark(Math.round(o.qty*extendedOrder(o).price))))+
+    row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(cost))+
+    (o.spot?'':row('Verzugsabzug · 20 %',alternative(Math.round(o.qty*o.price*.8))))+
+    (extended?row('Frist +3 Monate · Preis −8 %',alternative(extended.income)):'')+
     '</details>'
 }
 
