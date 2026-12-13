@@ -53,7 +53,9 @@ function cartTarget(s) {
 }
 function route(s, start, end) {
   const m=mapOf(s)
-  const flexible=s.remodeled||s.finishRun||s.presses.some(p=>p.access)||s.objects.some(o=>o.type==='wall')
+  // A trolley returning from another cell can be outside the original transfer aisle.
+  const inAisle=(x,y)=>x>=4&&x<=7&&y>=1&&y<=8
+  const flexible=s.remodeled||s.finishRun||!inAisle(...start)||!inAisle(...end)||s.presses.some(p=>p.access)||s.objects.some(o=>o.type==='wall')
   const queue = [[...start, [],0]]
   const best = new Map([[cell(...start),0]])
   while(queue.length) {
@@ -62,7 +64,7 @@ function route(s, start, end) {
     if(cost>best.get(cell(x,y))) continue
     for (const [dx,dy] of cardinal) {
       const a=x+dx,b=y+dy,i=cell(a,b)
-      if(!flexible&&(a<4||a>7||b<1||b>8)||!m.costs[i]) continue
+      if(!flexible&&!inAisle(a,b)||!m.costs[i]) continue
       if(a===wallX&&b===5&&s.chatting) continue
       const next=cost+m.costs[i]+m.busy[i]*12
       if(next>=(best.get(i)??Infinity)) continue
