@@ -111,8 +111,9 @@ def play(engine, width, height):
         for lang in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             select_language(page, lang)
             assert js("""()=>{
-                const e=$('#win-career .content')
-                return e.scrollWidth<=e.clientWidth+1&&[...e.querySelectorAll('button')].every(b=>buttonHelp(b))
+                const e=$('#win-career .content'),title=$('#win-career .title')
+                return title.scrollWidth<=title.clientWidth+1&&title.offsetHeight===(innerWidth<800?44:36)
+                    &&e.scrollWidth<=e.clientWidth+1&&[...e.querySelectorAll('button')].every(b=>buttonHelp(b))
                     &&e.querySelector('[data-fold="keepsake-brand"]').open
             }"""), (width, lang)
         act('career', 'locate:0')

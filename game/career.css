@@ -3,7 +3,7 @@
 .career .content,.first-decision { overflow-wrap:anywhere }
 .career .row b { flex:0 1 auto; max-width:58%; text-align:right }
 .career .group { gap:5px }
-.career button,.career summary { min-height:40px }
+.career .content button,.career summary { min-height:40px }
 .career summary { cursor:pointer; padding:9px 5px }
 .career summary:focus-visible { outline:3px solid #0074b6; outline-offset:1px }
 .ambition { padding:10px 11px 2px; margin:9px 0; border:1px solid #ba975a; border-left:5px solid #0e726c; background:#fff8dc }

@@ -209,6 +209,9 @@ def check_suppliers(page):
     js("openPanel('press1')")
     compact = title_size('#win-press1')
     assert compact == [36, '17px', [26, 26], [24, 24]]
+    js("openPanel('career')")
+    assert title_size('#win-career') == compact
+    page.locator('#win-career [data-action=close]').click()
     page.locator('#counter').click()
     assert title_size('#win-order') == compact
     supply.click()
