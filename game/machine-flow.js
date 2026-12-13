@@ -229,7 +229,7 @@ function cameraPosition() {
 // A build tool, a different window or a restored session can all dismiss an inspection without a close click.
 let flowFrame
 function frameMachine(s,force=false) {
-  const win=decisionDesk.classList.contains('show-floor')?decisionDesk:panels.lastElementChild
+  const win=decisionDesk.classList.contains('show-floor')?decisionDesk:briefingFocus?null:panels.lastElementChild
   const air=win?.dataset.kind==='exhaust'
   const overview=win===decisionDesk||win?.dataset.kind==='constraints'
   const target=floorPlan||building?undefined:overview?s:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)

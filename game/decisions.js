@@ -8,6 +8,7 @@ let waitingFor=null
 function closeDecision() {
   if(!waitingFor) return
   dismissButtonHelp()
+  leaveBriefingSite(waitingFor.ordered)
   decisionDesk.classList.remove('show-floor')
   decisionDesk.close()
   decisionDesk.replaceChildren()
@@ -51,4 +52,5 @@ function updateDecision(s) {
   win.querySelector('.title').dataset.prompt=tr('Spiel pausiert')
   decisionDesk.classList.toggle('waiting',!request.result)
   refreshPanel(win)
+  if(visitor===request) syncBriefingSite(s,visitor)
 }

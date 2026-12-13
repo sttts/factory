@@ -20,8 +20,8 @@ function readSlot(key,id=gameId) {
 }
 
 function snapshot() {
-  // A temporary tool view has no open dialog to return to after a reload.
-  const {u,v,zoom}=toolView?.before||camera
+  // Store the normal camera. A briefing or tool can frame its own subject again after loading.
+  const {u,v,zoom}=toolView?.before||briefingFocus?.before||camera
   return serialize(state,{speed,u,v,zoom,overlay:toolView?.layer??overlay,unreadExtra,nextPaperMonth,nextPaperTime})
 }
 

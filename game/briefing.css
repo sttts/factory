@@ -37,13 +37,16 @@
 #briefingShelf #win-briefing .briefing-quote { flex:1 1 190px; margin:0; font-size:15px }
 #briefingShelf #win-briefing .group { margin:0; flex:1 1 auto }
 #briefingShelf #win-briefing button { font-size:13px; min-height:32px; padding:3px 6px }
-#decisionDesk.show-floor { margin:auto 10px auto auto }
-#decisionDesk.show-floor::backdrop { background:transparent }
+#decisionDesk:is(.show-floor,.show-site) { margin:auto 10px auto auto }
+#decisionDesk:is(.show-floor,.show-site)::backdrop { background:transparent }
+#decisionDesk.show-site #win-briefing { width:min(440px,47vw) }
 #decisionDesk.show-floor #win-briefing { width:min(315px,94vw) }
-body:has(#decisionDesk.show-floor) #windows { visibility:hidden }
+body:has(#decisionDesk:is(.show-floor,.show-site)) #windows,
+body:has(#decisionDesk.show-site) :is(#tip,#notifications) { visibility:hidden }
 body.planning #briefingShelf .group:has([data-action="briefing:open"]) { display:none }
 @media (max-width:760px) {
-  #decisionDesk.show-floor { margin:auto auto 6px }
+  #decisionDesk:is(.show-floor,.show-site) { margin:auto auto 6px }
+  #decisionDesk.show-site #win-briefing { width:96vw; max-height:56dvh }
   #win-briefing .content { padding:9px }
   #win-briefing .briefing-knock { float:none; width:fit-content; margin:0 0 6px }
   #win-briefing .briefing-quote { font-size:16px; margin:7px 0 }
@@ -57,4 +60,10 @@ body.planning #briefingShelf .group:has([data-action="briefing:open"]) { display
 @keyframes office-knock {
   0%,26%,59%,100% { transform:rotate(0) scale(1) }
   5%,31%,64% { transform:rotate(-5deg) scale(1.09) }
+}
+
+/* On a short landscape screen there is more room beside the conversation. */
+@media (max-width:760px) and (min-width:470px) and (max-height:490px) {
+  #decisionDesk.show-site { margin:auto 6px auto auto }
+  #decisionDesk.show-site #win-briefing { width:48vw; max-height:96dvh }
 }
