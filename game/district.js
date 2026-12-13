@@ -586,25 +586,20 @@ function partDestination(s,type) {
     group(action,ready&&steps.length?processStep(s,steps[0]):'',active||queued?link('Auftragsbuch','order'):'')+'</div>'
 }
 
-function departmentSheet(s,o) {
-  const [name,,,part,fee,input]=departments[o.type]
-  const worker=s.workers.findIndex(w=>w.serial===o.operator)
-  const status=departmentStatus(s,o,s.workers[worker])
+function departmentSheet(s,o,d) {
+  const [,,,part,fee,input]=d.part
+  const {status}=d
   const qty=freeParts(s,o.type)
   const waiting=status==='Fach voll'||status==='Wartet auf Abruf'
   const reason=waiting?paragraph(status==='Fach voll'?'Verkauf oder Weiterverarbeitung schafft Platz.':'Just-in-Time · Wartet auf Abruf'):''
-  const operator=worker<0?'':button(s.workers[worker].name,'worker:'+worker)
-  const power=button(o.stopped?'Einschalten':'Anhalten','machinePower')
-  const service=button('Warten · '+mark(SERVICE_COST),'machineCare',o.health>=99||s.money<SERVICE_COST)
-  return '<section class="machine-sheet">'+machineHeading(o,name,status)+
-    (o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+
-    (status==='Personal fehlt'?staffingAction(s,'Fertigung','Bedienung'):operator?row('Bedienung',operator):'')+
-    (o.stopped?power:status==='Wartung nötig'?service:'')+machineRemedy(s,status,s.product)+
-    (input?row('Eingang · '+departments[input][3],processStep(s,input)):'')+
-    deliveryRows(s,-cell(o.x,o.y),o.type)+
+  const key=-cell(o.x,o.y)
+  return '<section class="machine-sheet">'+
+    (input?row('Eingang · '+departments[input][3]+' · '+readyQty(inputLoad(s,key,input)),processStep(s,input)):'')+
+    deliveryRows(s,key,o.type)+
     row('Ausgabe · '+part,qty+' / '+partsTarget(s,o.type))+reason+partInventory(s,o.type,true)+
     partDestination(s,o.type)+'</section>'+
-    group(o.stopped?'':power,status==='Wartung nötig'?'':service,
+    group(o.stopped?'':button('Anhalten','machinePower'),
+      status==='Wartung nötig'?'':button('Warten · '+mark(SERVICE_COST),'machineCare',o.health>=99||s.money<SERVICE_COST),
       link('Materialfluss','production'),link('Vorfertigung','parts'))+
     row('Materialkosten',unitMark(fee)+' / Stück')
 }

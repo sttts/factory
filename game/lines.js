@@ -97,6 +97,10 @@ function lineAdvance(s,l,operator,dt=1) {
   return dt*l.speed*airPace(s,operator)*patentSpeed(s,'press','press')/cycleTime(l.product)*(.84+operator.ability*.07)
 }
 
+function linePackingRate(s,packer) {
+  return airPace(s,packer)*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
+}
+
 function operateLines(s,dt) {
   handlePickups(s,motionSeconds(dt))
   if(!s.lines.length) return
@@ -172,7 +176,7 @@ function operateLines(s,dt) {
         consumeParts(s,l.product,press,l.id)
         l.worked=true
         l.parts++
-        press.health=Math.max(0,press.health-.16*l.speed*l.speed)
+        press.health=Math.max(0,press.health-pressWear(l.speed))
       }
     }
     if(onSite(runner)) {
@@ -184,8 +188,10 @@ function operateLines(s,dt) {
         l.parts-=l.transit
       }
     }
+    const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
+    sampleUsage(bench,l.packed&&onSite(packer),dt)
     if(l.packed&&onSite(packer)) {
-      l.packing+=dt*airPace(s,packer)*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
+      l.packing+=dt*linePackingRate(s,packer)
       if (l.packing>=1) {
         l.packing--
         l.packed--
@@ -236,7 +242,7 @@ function lineInfo(s,o) {
     row(products[l.product].name,l.done+' gefertigt')+meter(press.health)+
     row('Nächstes Los',products[l.nextProduct??l.product].name)+
     group(...s.skills.map(i=>button(products[i].name,'lineProduct:'+i,i===(l.nextProduct??l.product))))+
-    group(button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
+    group(press.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
       button(l.speed===1?'Beschleunigen':'Normaltempo','lineBoost'),button('Linie trennen','retire'))+
     (dockMissing(s,l.nextProduct??l.product)?link('Baudock fehlt','water'):'')
 }

@@ -136,6 +136,8 @@ function validateState(s,fail) {
       !s.workers.length||s.workers.length>2000||s.objects.length>800||s.lines.length>160) fail()
   if (!s.doors.every(n=>doors.includes(n))||!s.doors.includes(5)||!s.skills.every(product)) fail()
   if(!validLineLog(s)) fail()
+  if(s.quickPanels!==undefined&&(!Array.isArray(s.quickPanels)||s.quickPanels.length>64||
+      s.quickPanels.some(k=>typeof k!=='string')||new Set(s.quickPanels).size!==s.quickPanels.length)) fail()
   if(!Array.isArray(s.orderQueue)) fail()
   for(const order of s.orderQueue) {
     if(!order||!s.skills.includes(order.product)||!Number.isSafeInteger(order.qty)||order.qty<1||

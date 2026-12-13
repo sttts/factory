@@ -191,6 +191,10 @@ function departmentStatus(s,o,w) {
   return o.health<=0?'Wartung nötig':'Läuft'
 }
 
+function departmentRate(s,o,w) {
+  return airPace(s,w)*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
+}
+
 function runDepartments(s,dt) {
   const parts=s.network.parts
   for(const o of s.objects) {
@@ -201,7 +205,7 @@ function runDepartments(s,dt) {
     o.status=departmentStatus(s,o,w)
     sampleUsage(o,o.status==='Läuft',dt)
     if(o.status==='Läuft') {
-      o.progress=(o.progress||0)+dt*airPace(s,w)*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
+      o.progress=(o.progress||0)+dt*departmentRate(s,o,w)
       if(o.progress>=1) {
         recordWaste(s,techProduct(departments[o.type][2]),1,o.type)
         o.worked=true

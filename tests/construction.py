@@ -74,8 +74,11 @@ def check(engine):
             const h=hits.find(item=>item.id==='press0'),r=world.getBoundingClientRect()
             return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
         }"""))
+        upgrades = page.locator('#win-press0 [data-action="stationTab:improve"]')
+        upgrades.click()
         press = page.locator('#win-press0 .upgrades')
-        assert '14 statt 24 Sekunden' in press.inner_text()
+        assert '7 statt 12 Sekunden' in press.inner_text()
+        assert js("motionSeconds(serviceDuration(true))===7 && motionSeconds(serviceDuration(false))===12")
         press.locator('[data-action="upgradePath:11"]').click()
         route = page.locator('#win-lab .upgrade-route')
         assert route.locator('.upgrade-steps button').count() == 4
@@ -88,11 +91,13 @@ def check(engine):
         # With the technology ready, place the upgrade and see when the service bonus starts.
         js("""panels.replaceChildren();state=startShift(state.identity);state.money=800;
               state.network.upgrades.push(11);openPanel('press0');render(state);updateUI(true)""")
+        upgrades.click()
         press.locator('[data-action="construct:spares"]').click()
         assert js("building==='spares' && state.money===800")
         page.mouse.click(*point(8, 8))
         assert js("!building && state.money===620 && selected.type==='spares'")
         js("panels.replaceChildren();openPanel('press0')")
+        upgrades.click()
         assert 'Im Bau' in press.inner_text()
         js("state.time=state.objects[0].buildUntil;updateUI(true)")
         assert '✓ Aktiv' in press.inner_text()

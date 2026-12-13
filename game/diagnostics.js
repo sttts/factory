@@ -1,0 +1,141 @@
+'use strict'
+
+// Follow the first blocked transfer downstream. A full cart need not be the cause of the queue.
+function blockedTransfer(s) {
+  if(s.posts[2]===null) {
+    const {status}=operatorSlot(s,s.cart)
+    return ['cart',status==='Unbesetzt'?'Fahrer fehlt':status]
+  }
+  if(s.cart.stopped) return ['cart','Durchgang blockiert']
+  if(s.posts[6]===null||s.posts[7]===null) return ['lift','Versand unbesetzt']
+  if(s.posts[3]===null&&s.posts[4]===null) return ['pack','Verpackung unbesetzt']
+  if(!canPack(s)||s.atLift+s.toLift>=bufferLimit(s,'lift')) return ['lift','Abholung fehlt']
+  if(s.waiting>=bufferLimit(s,'pack')) return ['pack','Packtisch voll']
+}
+
+// Keep the station's job, former occupant and walking destination together, even during training.
+function operatorSlot(s,o,line) {
+  const part=departments[o.type]
+  const station=o.type==='bench'?1:0
+  const post=o===s.cart?2:o.fixture!==undefined?o.fixture+2:s.presses.indexOf(o)
+  const job=post>=0?duties[post]:lineJobs[station]
+  const serial=post>=0?s.posts[post]:part?o.operator:line?.crew[station]
+  const worker=s.workers.find(w=>w.serial===serial)
+  const former=!worker&&s.workers.find(w=>(w.training||w.sick)&&
+    (post>=0?(w.absentPost===post||w.serial===post&&w.job===crew[post][1]):w.lastStation===cell(o.x,o.y)))
+  const point=post>=0?stationPoints(s)[post]:part?worker?.department?.spot:line?.points?.[station]
+  const spot=point||workSpots(mapOf(s),o,new Set())[0]||[o.x,o.y+o.d]
+  const map=mapOf(s),at=cell(...spot)
+  const blocked=!map.costs[at]||flow(map,cell(...home))[at]===65535||
+    (!point&&(part?o.status:line?.state)==='Zugang fehlt')
+  const absent=worker||former
+  const status=blocked?'Zugang fehlt':absent?.training?'Im Lehrgang':absent?.sick?'Krankgeschrieben':
+    !worker?'Unbesetzt':['smoke','talk'].includes(worker.agent?.activity)?'Pause':
+    worker.onDuty===false?'Schichtfrei':''
+  const until=status==='Pause'?(worker.agent.activity==='smoke'?worker.breakEnd:s.meeting?.until):null
+  return {worker:absent,post,job,spot,status,until}
+}
+
+// The panel, coloured map badge and maintenance advice all describe the same live machine.
+function stationData(s,o) {
+  const cart=o===s.cart,part=departments[o.type]
+  const type=cart?'cart':o.type||'press'
+  const line=o.lineId&&s.lines.find(l=>l.id===o.lineId)
+  const main=!o.type||o.fixture!==undefined
+  const crew=operatorSlot(s,o,line)
+  const press=line?s.objects.find(b=>b.lineId===line.id&&b.type==='press'):o
+  const drive=line||o
+  const name=cart?'Teilewagen':o.name||(line?'Linie '+line.id+' · ':'')+buildables[type][0]+(o.fixture?' '+o.fixture:'')
+  const product=part?null:line?.product??(main?s.product:null)
+  const output=part?part[3]:product!=null?products[product].name:''
+  const usage=cart?stageUsage(s,'cart'):utilization(o)
+  const health=type==='press'||part?press.health:null
+  const blocked=main&&s.job&&blockedTransfer(s)
+  let status=part?departmentStatus(s,o,crew.worker):line?.state||o.state
+  if(o.removed) status='Verkauft'
+  else if(drive.buildUntil>s.time||o.buildUntil>s.time) status='Umbau'
+  else if(!main&&!line&&!part) status='Anschluss fehlt'
+  else if(s.incident||s.strike) status=s.incident?.kind||'Streik'
+  else if(drive.service) status='Wartung läuft'
+  else if(o.stopped) status='Ausgeschaltet'
+  else if(main&&!s.job) status='Kein Auftrag'
+  else if(crew.status) status=crew.status
+  else if(['Bedienung fehlt','Wartet auf Personal'].includes(status)) status='Bedienung unterwegs'
+  else if(health!==null&&health<=0) status=part?'Wartung nötig':'Defekt'
+  else if(cart) status=blocked?.[1]||(o.next||o.handoff?'Unterwegs':'Bereit')
+  else if(o.fixture) status=blocked?.[0]==='lift'?blocked[1]:!s.waiting?'Wartet auf Teile':
+    atWork(crew.worker,'pack')?'Läuft':'Bedienung unterwegs'
+  else if(line&&type==='bench'&&line.remaining&&line.crew.length===3&&line.points?.every(Boolean))
+    status=line.packed?'Läuft':'Wartet auf Teile'
+
+  status||='Bereit'
+  const data={o,main,part,type,line,cart,crew,press,drive,name,product,output,usage,health,status}
+  explainStation(s,data,blocked)
+  return data
+}
+
+function explainStation(s,d,blocked) {
+  const {o,drive,main,line,product,crew,status,type}=d
+  if(status==='Anschluss fehlt') return
+  if(status==='Umbau') d.wait=motionSeconds(Math.max(o.buildUntil||0,drive.buildUntil||0)-s.time)
+  else if(status==='Wartung läuft') d.wait=motionSeconds(drive.service/serviceRate(s,drive))
+  else if(s.incident) d.wait=motionSeconds(s.incident.until-s.time)
+  else if(status==='Pause'&&crew.until>s.time) d.wait=motionSeconds(crew.until-s.time)
+  else if(status==='Im Lehrgang'||status==='Krankgeschrieben') {
+    d.date=dateAt(s.month+(crew.worker.training||crew.worker.sick))
+  } else if(status==='Zugang fehlt'||status==='Wartet auf freien Weg') d.cause='access'
+  else if(['Unbesetzt','Personal fehlt','Bedienung fehlt'].includes(status)) d.cause='staff'
+  else if(status==='Material fehlt'||status==='Wartet auf Lager'&&!d.part&&!d.cart) {
+    const supply=nextSupply(s,product)
+    if(s.receipt?.product===product&&s.receipt.qty&&availableBlanks(s,product)===0) {
+      d.reason='Material einlagern · '+s.receipt.qty+' × '+products[product].material
+      if(!employee(s,8)) d.cause='receive'
+    } else if(supply&&availableBlanks(s,product)===0) {
+      d.reason=supply.source+' · '+supply.incoming+' × '+products[product].material
+      d.wait=supply.left
+      d.paid=supply.source!=='Werksverkehr'
+      if(supply.source==='Lieferant'&&!employee(s,8)) d.cause='receive'
+    } else if(availableBlanks(s,product)>0) {
+      if(main&&!employee(s,5)) {d.reason='Lager · unbesetzt'; d.cause='warehouse'}
+      else d.reason='Nachschub aus dem Lager fehlt'
+    } else {
+      d.reason=supplyIssue(s,product)
+      d.cause='supply'
+    }
+  } else if(status.startsWith('Fehlt · ')) {
+    const key=d.part?.[5]||missingParts(s,product,line?.id||0)[0]
+    const source=s.objects.find(b=>b.type===key)
+    if(!d.part&&!s.network.buyParts) d.reason='Teilezukauf aus'
+    d.cause=source||'parts'
+  } else if(status==='Zulieferer wartet auf Geld'||status==='Betriebsmittel fehlen') d.cause='money'
+  else if(status==='Abgase'||status==='Stillstand'&&s.fumes>90) d.cause='exhaust'
+  else if(main&&(status==='Ausgabe voll'||d.cart||type==='bench'||blocked?.[0]==='cart')) {
+    if(blocked) {
+      const [stage,reason]=blocked
+      d.reason=reason
+      d.cause=stage==='lift'?'dispatch':stage==='pack'?s.fittings[1]:s.cart
+      if(d.cause===o) delete d.cause
+    } else if(status==='Ausgabe voll') {
+      const other=s.presses.find(p=>p!==o)
+      d.cause=other.buffer<Math.min(o.buffer,useJit(s)?3:4)?other:s.cart
+      d.reason=d.cause===other?other.name+' · '+other.state:'Teilewagen'
+    }
+  } else if(line&&type==='bench'&&status==='Wartet auf Teile'&&!line.transit&&!line.parts&&line.state!=='Läuft') {
+    d.cause=d.press
+    d.reason=line.state
+  } else if(line&&status==='Ausgabe voll') {
+    d.cause=s.objects.find(b=>b.lineId===line.id&&b.type==='bench')
+    d.reason='Packtisch'
+  }
+  if(d.reason===status) delete d.reason
+}
+
+// An empty input queue is evidence for a reserve only if stock is available upstream.
+function reserveAdvice(s,id) {
+  if(!s.job) return ''
+  const back=blockedTransfer(s)
+  if(back||s.presses.some(p=>p.state==='Ausgabe voll')) return 'Erst die Abnahme prüfen. Mehr Lager bindet Kapital.'
+  if(stoppage(s)||queueStock(s,id)||s.time<4) return ''
+  if(id==='feed'&&!availableBlanks(s,s.product)) return 'Prüfe Bestand und Wareneingang.'
+  return 'Puffer vor dem Engpass prüfen · '+stages[id].name
+}

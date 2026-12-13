@@ -76,8 +76,11 @@ function counterOffer(s,index) {
 }
 
 function train(s,w) {
-  if(s.money<16||!w||w.ability>=5||w.training) return
+  if(s.money<16||!w||w.ability>=5||w.training||w.sick) return
   w.training=1
+  w.absentPost=w.post??s.posts.indexOf(w.serial)
+  const station=s.objects.find(o=>o.operator===w.serial||w.lineId===o.lineId&&w.lineId&&o.type===(w.station?'bench':'press'))
+  if(station) w.lastStation=cell(station.x,station.y)
   s.revision++
   book(s,-16,'Lehrgang · '+w.name,'expense',staffPoint(s,w))
 }
@@ -125,6 +128,8 @@ function labourMonth(s) {
     if(w.training) {
       w.ability=Math.min(5,w.ability+1)
       w.training=0
+      delete w.absentPost
+      delete w.lastStation
       s.revision++
       announce(s,w.name+' hat den Lehrgang abgeschlossen.','success','crew')
     }
