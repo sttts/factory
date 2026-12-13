@@ -1,27 +1,76 @@
 'use strict'
 
-// A tiny enamel plate on each machine. The upper scale is wear, the lower one actual working time.
-function machineGauges(s,o,x,y,height) {
-  const critical=o.health<20
+// World space anchors, fixed-size lettering. Reserve the nearest spot for the most urgent warning.
+const shopMarkers=[]
+function addMarker(kind,x,y,z,width,priority,hit,paint,shift=0) {
+  const [u,v]=iso(x,y,z)
+  shopMarkers.push({kind,u:u+shift,v,width,priority,hit,paint,count:1})
+}
+
+function paintMarkers() {
+  if(!shopMarkers.length) return
+  const {scale}=camera,k=Math.max(.85,Math.min(1.25,scale))/scale
+  const left=(document.getElementById('tools').getBoundingClientRect().right+4-camera.x)/scale
+  const right=(camera.width-4-camera.x)/scale
+  const top=(64-camera.y)/scale+24*k,bottom=(camera.height-16-camera.y)/scale
+  const nearby=(a,b)=>Math.abs(a.x-b.x)<((a.width+b.width)/2+4)*k
+  const placed=[]
+  shopMarkers.sort((a,b)=>b.priority-a.priority)
+  for(const m of shopMarkers) {
+    if(m.u<left-65||m.u>right+65||m.v<top-235||m.v>bottom+14*k) continue
+    const radius=m.width*k/2
+    m.x=Math.max(left+radius,Math.min(right-radius,m.u))
+    const group=scale<.65&&placed.find(p=>p.kind===m.kind&&nearby(p,m)&&Math.abs(p.v-m.v)<40*k)
+    if(group) {
+      group.count++
+      continue
+    }
+    const occupied=placed.filter(p=>nearby(p,m))
+    const busy=y=>occupied.some(p=>Math.abs(p.y-y)<35*k)
+    m.y=Math.max(top,Math.min(bottom,m.v))
+    while(busy(m.y)) m.y-=36*k
+    if(m.y<top) {
+      m.y=top
+      while(busy(m.y)) m.y+=36*k
+    }
+    if(m.y<=bottom) placed.push(m)
+  }
+
+  // Draw all leader lines first, keeping the lettering and the worst machine in front.
+  for(const {u,v,x,y} of placed) if(y!==v||x!==u) line([u,v,x,y],'#ffdc7f',1.8*k)
+  for(const {x,y,width,paint,hit,count} of placed) {
+    local(x,y,()=>{
+      ctx.scale(k,k)
+      paint(count)
+    })
+    if(hit) hits.push({...hit,u:x-width*k/2,v:y-20*k,w:width*k,h:34*k,marker:count})
+  }
+}
+
+// Smoke stays in the scene. The warning above a machine survives occlusion and nightfall.
+function machineGauges(s,o,x,y,height,hit,shift=0) {
   const [smog,heat]=airAt(s,x,y)
-  at(x,y,height,()=>{
-    // Give each machine one rising column and keep the gauges legible in front of it.
-    const t=motionTime(s)+x*.81+y*.47
+  const t=motionTime(s)+x*.81+y*.47
+  if(heat>280||smog>120) at(x,y,height,()=>{
     if(heat>280) local(-38,38,()=>heatShimmer(t,(heat-280)/800))
     if(smog>120) local(14,3,()=>smogDrift(t,(smog-120)/910))
-    const k=Math.max(.78,Math.min(1.35,camera.scale))/camera.scale
-    ctx.scale(k,k)
-    const overlay=visibleLayer()
-    if(overlay==='Hitze'||overlay==='Abluft') {
-      const hot=overlay==='Hitze'
-      const warning=hot?heat>=sweatLevel:smog>=coughLevel
-      rect(-29,-11,58,22,warning?'#a23222':'#135856','#fff4cc',1.8,5)
+  })
+  const overlay=visibleLayer(),critical=o.health<20
+  const inspect=focusIDs.has(hit.id)||overlay==='Wartung'||activeGroup==='machines'
+  const airView=overlay==='Hitze'||overlay==='Abluft'
+  const hot=airView?overlay==='Hitze':heat/sweatLevel>=smog/coughLevel
+  const level=hot?heat/sweatLevel:smog/coughLevel
+  if(airView||level>=1) {
+    addMarker(hot?'heat':'smog',x,y,height,74,level,hit,()=>{
+      rect(-29,-11,58,22,level>=1?'#a23222':'#135856','#fff4cc',1.8,5)
       ctx.textAlign='center'
       ctx.font='bold 14px Trebuchet MS,sans-serif'
       ctx.fillStyle='#fffbda'
       ctx.fillText(hot?degrees(heat)+' °C':smogPercent(smog)+' %',0,5)
-      return
-    }
+    },shift)
+  }
+  if(!critical&&(!inspect||airView)) return
+  addMarker(critical?'critical':'care',x,y,height,88,(critical?5:1)-o.health/100,hit,count=>{
     rect(-32,-12,64,23,'#193043',critical?'#fb5744':'#fff3c9',1.45,4)
     line([-27,-3,-22,-8,-20,-8,-21,-6,-23,-6],'#ffedbc',1.9)
     for(let i=0;i<3;i++) rect(-28+i*3,7-i*2,2,2+i*2,'#90eef7',null)
@@ -30,17 +79,24 @@ function machineGauges(s,o,x,y,height) {
       rect(-16,v,44*ratio,6,color,null,0,1.5)
       for(let j=1;j<5;j++) line([-16+j*8.8,v,-16+j*8.8,v+6],'#15223680',.9)
     }
-    if(critical) {
-      dot(33,-9,8,Math.sin(motionTime(s)*6)>0?'#d82d20':'#ff6238',ink,1.5)
+    if(critical||count>1) {
       ctx.textAlign='center'
       ctx.font='900 13px sans-serif'
-      ctx.fillStyle='white'
-      ctx.fillText('!',33,-4)
+      if(critical) {
+        dot(33,-9,8,'#c52d20','#fff3c9',1.5)
+        ctx.fillStyle='white'
+        ctx.fillText('!',33,-4)
+      }
+      if(count>1) {
+        rect(-44,-17,26,17,critical?'#c52d20':'#226279','#fff3c9',1.5,8)
+        ctx.fillStyle='white'
+        ctx.fillText('×'+count,-31,-4,23)
+      }
     }
-  })
+  },shift)
 }
 
-function rackSprite(s,o) {
+function rackSprite(s,o,objectId) {
   const {x,y}=o
   const queue=queueMap(s).links.get(o)?.queue
   const n=rackLoad(s,o)
@@ -65,7 +121,7 @@ function rackSprite(s,o) {
     }
   }
   block(x,y,1.48,1,1,.06,steel)
-  at(x+.52,y+.52,1.58,()=>{
+  if(focusIDs.has(objectId)||activeGroup==='cargo'||document.getElementById('win-production')) at(x+.52,y+.52,1.58,()=>{
     rect(-24,-9,48,18,queue?'#124052':'#a83225','#fff1bb',1.5,4)
     ctx.textAlign='center'
     ctx.font='bold 12px Trebuchet MS,sans-serif'

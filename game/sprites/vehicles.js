@@ -438,7 +438,7 @@ function traffic(t,period,enqueue,s) {
   for(const car of road.cars) {
     const {x,y}=streetBody(car,period>=1980)
     if(!inDistrictView(x,y,112)) continue
-    enqueue(x+y,()=>at(x,y,0,()=>{
+    enqueue(depthAt(x,y),()=>at(x,y,0,()=>{
       if(car.lane===2) return cyclist(car.p)
       if(car.lane===1) ctx.scale(-1,1)
       motor(period,car.lane,car.p*unit/14)

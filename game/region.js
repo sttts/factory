@@ -241,12 +241,15 @@ function drawPlant(s,p,x,y) {
   const site=sites[p.id]
   const level=activeHalls(s,p)
   const t=motionTime(s)
+  ctx.save()
+  if(obscuresFocus(x+.5,y,201,208)) ctx.globalAlpha*=.25
   at(x,y,0,()=>{
     cached('works-'+p.id+'-'+level,-188,-184,440,440,()=>worksBuilding(site,level))
     if(p.buildUntil>s.time) roofCrew(s,p,false)
   })
   if(p.id===3) worksAnnex(s,p,x,y)
   else at(x,y,0,()=>cached('roof-'+p.id,-112,-221,258,245,()=>worksAnnex(s,p,0,0)))
+  ctx.restore()
   if(p.open) for(let j=0;j<level;j++) {
     at(x+4.49-j*.94,y+.5,5.3,()=>{
       for(let i=0;i<8;i++) {
@@ -266,9 +269,13 @@ function drawPlant(s,p,x,y) {
 // Keep labels upright when a vehicle turns, and include the full body in its click target.
 function freightCar(s,t,pose) {
   const frame=freightFrame(t,pose),{top}=frame
+  const load=t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material
+  const inspect=following===t||focusIDs.has('fleet')&&pointer.over?.trip===t||
+    toolView?.key==='fleet'&&toolView.hover==='trip:'+s.network.trips.indexOf(t)
   at(pose.x,pose.y,0,()=>{
     local(0,0,()=>worksTruck(t,pose,frame))
-    const label=tr(t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material)
+    if(!inspect&&toolView?.key!=='fleet'&&visibleLayer()!=='Verkehr') return
+    const label=tr(load)
     ctx.font='bold 15px sans-serif'
     const w=ctx.measureText(label).width+16
     rect(-w/2,-top-19,w,22,'#fff6d7',ink,2,4)
@@ -277,12 +284,18 @@ function freightCar(s,t,pose) {
     ctx.fillText(label,0,-top-3)
   })
   const bottom=frame.bottom??36
-  const hit=hitBox('fleet',pose.x,pose.y,-bottom/unit,frame.width??(t.type?180:140),top+bottom+19,vehicles[t.type].name,addresses[t.from].town+' ↔ '+addresses[t.to].town)
+  const route=addresses[t.from].town+' ↔ '+addresses[t.to].town
+  const hit=hitBox('fleet',pose.x,pose.y,-bottom/unit,frame.width??(t.type?180:140),top+bottom+19,vehicles[t.type].name,route+' · '+load)
   hit.trip=t
+  if(inspect) {
+    const [u,v]=iso(pose.x,pose.y)
+    focusPoints.push({u,v:v-top*.45,hit})
+  }
 }
 
 // The sign quotes the cost of the shares still for sale.
 function siteLabel(p,x,y,z,info) {
+  if(!focusIDs.has('site:'+p.id)&&!['region','fleet','land'].includes(toolView?.key)) return
   const site=addresses[p.id],scale=Math.max(.35,camera.scale)
   const operating=sites[p.id]?'Werk '+p.id:products[p.product].name
   const status=p.owned?(p.open?operating:'Ruht'):mark(remainingPrice(p))
@@ -365,7 +378,7 @@ function worksGround(x,y,id,season,enqueue,level=1) {
     const w=size+Math.sin(id*a)*28
     if(!inDistrictView(x+a,y+b,w)) continue
     at(x+a,y+b,0,()=>oval(18,6,w*.34,w*.14,'#48382e36',null))
-    enqueue(x+y-2-back,()=>districtTree(x+a,y+b,w,season))
+    enqueue(depthAt(x+a,y+b),()=>districtTree(x+a,y+b,w,season))
   }
 }
 
@@ -482,7 +495,7 @@ function drawRegion(s,enqueue,sky) {
   for(const t of s.network.trips) {
     if(t.queued) continue
     const pose=tripPose(t)
-    if(inDistrictView(pose.x,pose.y,180)) enqueue(pose.x+pose.y,()=>freightCar(s,t,pose))
+    if(inDistrictView(pose.x,pose.y,180)) enqueue(depthAt(pose.x,pose.y),()=>freightCar(s,t,pose))
   }
 }
 
@@ -733,6 +746,7 @@ function worksMotorbike(x,y,z,t) {
 }
 
 function glint(u,v,t) {
+  if(reducedDetail()) return
   const size=6*Math.max(0,Math.sin(t*1.78))**11
   if(size<.3) return
   local(u,v,()=>{
@@ -825,7 +839,8 @@ function testEngine(t) {
 
 function hotRivets(x,y,z,t,dust=false) {
   at(x,y,z,()=>{
-    for(let i=0;i<12;i++) {
+    const step=reducedDetail()?3:1
+    for(let i=0;i<12;i+=step) {
       const age=(i/12+t*2)%1
       const u=Math.sin(i*3.71)*age*33,v=-age*(50+i*2)+age*age*79
       ctx.globalAlpha=1-age

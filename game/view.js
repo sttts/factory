@@ -42,6 +42,7 @@ function plotClear(s,x,y) {
 function districtTree(x,y,w,season) {
   if(!assets.linde.naturalWidth) return
   at(x,y,0,()=>{
+    if(obscuresFocus(x,y,w*.47,w*.98)) ctx.globalAlpha*=.25
     ctx.scale(w/256,w/256)
     cached('linde'+season,-128,-256,256,270,()=>seasonalTree(season),2)
   })
@@ -74,7 +75,7 @@ const displayModes=[
   {fps:20,ratio:1.25,pixels:610000}
 ]
 const bestMode=compactGraphics?1:0
-let mode=bestMode,sceneDirty=true,resizePending=false
+let mode=bestMode,sceneDirty=true,resizePending=false,reduceEffects=false
 let nextPaint=0,lastPaint=0,paintTime=0,samples=0,sampleStart=0
 function sizeCanvas() {
   const {width,height}=camera
@@ -125,18 +126,30 @@ function measurePaint(now,cost) {
   }
   lastPaint=now
   const span=now-sampleStart
-  if(span<1800) return
+  if(span<480) return
   const budget=1000/displayModes[mode].fps
   const costPerFrame=paintTime/samples
   const slow=span/samples>budget*1.3||costPerFrame>budget*.9
 
-  // Step down quickly. Before increasing resolution, allow time and headroom for the extra work.
-  if(!slow&&mode>bestMode&&span<6500) return
+  // Drop decorative motion first. Measure fresh frames with the lighter effects before lowering FPS.
+  if(slow&&!reduceEffects) {
+    reduceEffects=true
+    sampleStart=0
+    return
+  }
+  if(span<1800||!slow&&mode>bestMode&&span<6500) return
+  if(!slow&&mode===bestMode&&costPerFrame<budget*.6) reduceEffects=false
   sampleStart=0
   if(slow&&mode<displayModes.length-1) mode++
   else if(!slow&&mode>bestMode&&costPerFrame<.42*(1000/displayModes[mode-1].fps)) mode--
   else return
   resizePending=true
+}
+function reducedDetail() {
+  return reduceEffects||camera.scale<.52
+}
+function fineDetail() {
+  return camera.scale>=.62||ctx.canvas!==world
 }
 function screenToMap(u,v) {
   const {x,y,scale}=camera
@@ -150,16 +163,56 @@ function clampCamera() {
   Object.assign(camera,{u,v})
 }
 
+// Follow live anchors through the depth queue. Only a sprite in front can hide the chosen object.
+const focusIDs=new Set(),focusPoints=[]
+function findFocus(s) {
+  focusIDs.clear()
+  focusPoints.length=shopMarkers.length=0
+  if(!pointer.touch&&pointer.x>=0&&!drag&&pointer.over) focusIDs.add(pointer.over.id)
+  for(const win of panels.children) {
+    const id=win.id.slice(4)
+    if(id==='worker') focusIDs.add('worker:'+personIndex)
+    else if(id==='object') focusIDs.add('obj:'+s.objects.indexOf(selected))
+    else if(id==='plant') focusIDs.add('site:'+siteIndex)
+    else if(id==='cart'||id.startsWith('press')||id.startsWith('table')) focusIDs.add(id)
+  }
+}
+function obscuresFocus(x,y,r,h) {
+  if(!focusPoints.length) return false
+  const [u,v]=iso(x,y)
+  let above=false
+  for(const p of focusPoints) if(Math.abs(p.u-u)<r&&p.v>=v-h&&p.v<=v+20) {
+    p.hidden=true
+    above=true
+  }
+  return above
+}
+function highlightFocus() {
+  for(const {u,v,hidden,hit} of focusPoints) if(hidden) local(u,v,()=>{
+    // A cutaway releases its click target to the vehicle underneath.
+    if(hit) hits.push(...hits.splice(hits.indexOf(hit),1))
+    const k=1/camera.scale
+    ctx.scale(k,k)
+    for(const dir of [-1,1]) {
+      const chevron=[dir*15,-8,dir*8,0,dir*15,8]
+      line(chevron,ink,5.4)
+      line(chevron,'#ffec62',2.8)
+    }
+  })
+}
+
 function hitBox(id,x,y,z,w,h,summary,detail) {
   const [u,v]=iso(x,y,z)
   const hit={id,u:u-w/2,v:v-h,w,h,summary,detail}
   hits.push(hit)
+  if(focusIDs.has(id)&&/^(worker:|obj:|press|table|cart|order)/.test(id)&&
+     (id!=='order'||pointer.over?.summary===summary)) focusPoints.push({u,v:v-h*.42})
   return hit
 }
 
 function pressHit(s,p,i) {
   const capacity=bufferLimit(s,'cart')
-  hitBox('press'+i,p.x+1,p.y+1,-.82,134,204,p.name+' · Zustand '+Math.ceil(p.health)+' % · Auslastung '+utilization(p)+' %',
+  return hitBox('press'+i,p.x+1,p.y+1,-.82,134,204,p.name+' · Zustand '+Math.ceil(p.health)+' % · Auslastung '+utilization(p)+' %',
     p.state+' · Ausgabe '+p.buffer+'/'+capacity+(p.buffer===capacity&&s.cart.stopped?' · Durchgang blockiert':''))
 }
 
@@ -173,6 +226,32 @@ function breakPose(s,w,task) {
   const time=motionSeconds(until-s.time)
   if((time+w.serial*1.35)%(4+duty*.02)>duration) return task
   return (w.serial+Math.floor(until))%2?'coffee':'lunch'
+}
+
+function cachedWorker(w,a,x,y,t,pose,stride,variant,modern,back) {
+  // At large headcounts cache the character's gait rather than painting each limb thousands of times.
+  const cycle=pose==='walk'?stride:t*3
+  const step=reducedDetail()?3:1
+  const idle=reduceEffects?0:Math.floor(t*3)%3*4
+  const phase=pose==='idle'?idle:Math.floor(cycle*6/Math.PI/step)*step%12
+  const mirror=pose==='idle'||pose==='walk'
+  const facing=mirror?1:a.face
+  const key=['actor',w.look,facing,pose,phase,variant,modern,back].join('-')
+
+  // Keep a bounded set across shifts, decades and changes of uniform.
+  actorFrames.delete(key)
+  actorFrames.add(key)
+  if(actorFrames.size>(compactGraphics?224:384)) {
+    const oldest=actorFrames.values().next().value
+    actorFrames.delete(oldest)
+    layers.delete(oldest)
+  }
+  const angle=phase*Math.PI/6
+  at(x,y,0,()=>{
+    if(mirror) ctx.scale(a.face,1)
+    cached(key,-38,-106,82,120,
+      ()=>person(w.look,0,0,angle/3,facing,pose,angle,.5+.46*Math.sin(angle),0,variant,modern,null,back),1)
+  })
 }
 
 function paintWorker(s,w,index,x,y) {
@@ -212,29 +291,11 @@ function paintWorker(s,w,index,x,y) {
     if(away) cart()
     person(w.look,x-u*.38,y-v*.38,t,a.face,'push',stride,0,0,variant,modern,null,away,false,air)
     if(!away) cart()
-  } else if(s.workers.length<=60||cargo||w.post>=0||air[0]>=coughLevel||air[1]>=sweatLevel) {
+  } else if(cargo||w.post>=0||air[0]>=coughLevel||air[1]>=sweatLevel||focusIDs.has('worker:'+index)||
+            s.workers.length<=60&&!reducedDetail()) {
     person(w.look,x+offset,y,t,a.face,pose,stride,reach,0,variant,modern,cargo,back,false,air)
   } else {
-    // At large headcounts cache the character's gait rather than painting each limb thousands of times.
-    const phase=pose==='idle'?Math.floor(t*3)%3*4:Math.floor((pose==='walk'?stride:t*3)*6/Math.PI)%12
-    const mirror=pose==='idle'||pose==='walk'
-    const facing=mirror?1:a.face
-    const key=['actor',w.look,facing,pose,phase,variant,modern,back].join('-')
-
-    // Keep a bounded set across shifts, decades and changes of uniform.
-    actorFrames.delete(key)
-    actorFrames.add(key)
-    if(actorFrames.size>(compactGraphics?224:384)) {
-      const oldest=actorFrames.values().next().value
-      actorFrames.delete(oldest)
-      layers.delete(oldest)
-    }
-    const angle=phase*Math.PI/6
-    at(x+offset,y,0,()=>{
-      if(mirror) ctx.scale(a.face,1)
-      cached(key,-38,-106,82,120,
-        ()=>person(w.look,0,0,angle/3,facing,pose,angle,.5+.46*Math.sin(angle),0,variant,modern,null,back),1)
-    })
+    cachedWorker(w,a,x+offset,y,t,pose,stride,variant,modern,back)
   }
   const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
   const signs=airSymptoms(air)
@@ -244,6 +305,7 @@ function paintWorker(s,w,index,x,y) {
 
 // Keep the depth queue shared, but do not build a whole factory behind a distant camera.
 function drawFactory(s) {
+  findFocus(s)
   if(floorPlan) return drawBlueprint(worksite())
   const items=[]
   const enqueue=(depth,draw)=>items.push({depth,draw})
@@ -281,10 +343,15 @@ function drawFactory(s) {
   if(onsite&&!building&&!drawMachineFlow(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
+  highlightFocus()
+  paintMarkers()
 }
 
 // Only sprites behind the factory's back walls belong to the rear layer.
-function depthAt(x,y) {return x+y-((x<0||y<0)&&x<16&&y<15?34:0)}
+function depthAt(x,y) {
+  const behind=(x<0||y<0)&&x>=-6&&y>=-2&&x<16&&y<15
+  return behind?x+y-34:x+y
+}
 function drawYard(s,enqueue,sky,fire) {
   const t=motionTime(s)
   infrastructure(s)
@@ -316,7 +383,7 @@ function drawYard(s,enqueue,sky,fire) {
     const p=constructionPose(s,press)
     if(!inDistrictView(p.x+1,p.y+1,185)) continue
     shade(p.x,p.y,2,2)
-    enqueue(p.x+p.y+2.6,()=>{
+    enqueue(depthAt(p.x+1,p.y+1),()=>{
       if(p.removed) {
         tile(p.x,p.y,.015,2,2,'#aa94817a','#686663',2)
         at(p.x+1,p.y+1,.05,()=>{
@@ -333,10 +400,12 @@ function drawYard(s,enqueue,sky,fire) {
         hitBox('press'+i,p.x+1,p.y+1,-.82,134,204,p.name,workDetails(s,p))
         return
       }
+      ctx.save()
+      if(obscuresFocus(p.x+1,p.y+1,74,134)) ctx.globalAlpha*=.35
       drawPress(p,t,!p.access&&!s.objects.some(o=>o.type==='fan'&&fanDistance(o,p)<=5),year(s),s.product)
       tooling(p,s.product,t)
-      local(fire&&i===0?-56:0,0,()=>machineGauges(s,p,p.x+1,p.y+1,2.95))
-      pressHit(s,p,i)
+      ctx.restore()
+      machineGauges(s,p,p.x+1,p.y+1,2.95,pressHit(s,p,i),fire&&i===0?-56:0)
     })
   }
   for(const [index,w] of s.workers.entries()) {
@@ -360,26 +429,23 @@ function drawYard(s,enqueue,sky,fire) {
     if(Math.abs(u-camera.u)>camera.width/(2*camera.scale)+60||Math.abs(v-camera.v)>camera.height/(2*camera.scale)+115) continue
     if(w.leaving) {
       const pose=s.time<a.start?'wipe':a.wait?'wait':'walk'
-      enqueue(depthAt(x,y),()=>person(w.look,x,y,t,a.face,pose,a.distance*5.4,0,0,w.serial%6,shopEra(s),null,a.dx+a.dy<0))
+      enqueue(depthAt(x,y),()=>cachedWorker(w,a,x,y,t,pose,a.distance*5.4,w.serial%6,shopEra(s),a.dx+a.dy<0))
     } else enqueue(depthAt(x,y),()=>paintWorker(s,w,index,x,y))
   }
-  enqueue(s.cart.x+s.cart.y+1,()=>{
+  enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{
     trolley(s)
     hitBox('cart',s.cart.x+.5,s.cart.y+.5,-.1,69,83,(employee(s,2)?.name||'Unbesetzt')+' · Transport',
       s.cart.stopped?'Wartet am Durchgang':s.cart.load+' Paar Teile auf dem Wagen')
   })
 
   // Each wall segment occludes only people on its far side.
-  for(let y=0;y<9;) {
-    if(s.gaps?.includes(y)) {y++;continue}
-    const first=y, opening=s.doors.has(y)
-    y++
-    if (!opening) while(y<9&&!s.doors.has(y)&&!s.gaps?.includes(y)) y++
-    const end=y
-    enqueue(5.1+(first+end)/2,()=>{
+  for(let first=0;first<9;first++) {
+    if(s.gaps?.includes(first)) continue
+    const end=first+1,opening=s.doors.has(first)
+    enqueue(depthAt(5.1,first+.5),()=>{
       const [u,v]=iso(5.14,end)
       const [pu,pv]=screenToMap(pointer.x,pointer.y)
-      const length=(end-first)*dx
+      const length=dx
       const onWall=pu>=u&&pu<u+length&&Math.abs(pv-v+(pu-u)/Math.sqrt(3)+48)<52
       ctx.save()
       const behind=s.cart.x<5&&s.cart.x>3&&s.cart.y>=first-1&&s.cart.y<end
@@ -390,8 +456,8 @@ function drawYard(s,enqueue,sky,fire) {
         const a=s.workers.find(w=>w.serial===b.worker)?.agent
         return a&&a.x>=2&&a.x<5&&a.y>=first-3&&a.y<=end
       })
-      if(onWall||building||toolView?.hover==='door'||toolView?.hover==='wall'||!opening&&(behind||hauling)) ctx.globalAlpha=hauling?.18:.35
-      const paint=()=>cached('wall'+first+'-'+end+'-'+opening,u-18,v-128-(end-first)*dy,length+51,175+(end-first)*dy,()=>partition(first,end,opening))
+      if(obscuresFocus(5.1,first+.5,28,102)||onWall||building||toolView?.hover==='door'||toolView?.hover==='wall'||!opening&&(behind||hauling)) ctx.globalAlpha=hauling?.18:.35
+      const paint=()=>cached('wall'+first+'-'+opening,u-18,v-128-dy,length+51,175+dy,()=>partition(first,end,opening))
       const door=opening&&s.doorWork?.find(o=>o.y===first)
       if(door) assemblePart({x:5,y:first,w:1,d:1,type:'door'},assemblyProgress(s,door),paint)
       else paint()
@@ -402,13 +468,13 @@ function drawYard(s,enqueue,sky,fire) {
   parkDirectorCar(s,capital,sky,enqueue)
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
-  enqueue(19.99,()=>loadingCart(s))
+  enqueue(depthAt(loadingBay.x+.41,loadingBay.y+.41),()=>loadingCart(s))
   if(s.remodel||s.nextWork) drawWorksite(s,enqueue)
 
   const pickup=s.freight?.[0]
   if(pickup) {
     const {x,y}=pickupPosition(s)
-    enqueue(x+y,()=>{
+    enqueue(depthAt(x,y),()=>{
       shade(x-1.6,y-.78,3.8,1.66)
       at(x,y,0,()=>{
         ctx.scale(-1,1)
@@ -420,7 +486,7 @@ function drawYard(s,enqueue,sky,fire) {
   }
   const {x:truckX,y:truckY,departure}=shippingPosition(s)
   receiving(s,enqueue,depthAt)
-  enqueue(truckX+truckY,()=>{
+  enqueue(depthAt(truckX,truckY),()=>{
     shade(truckX-.94,truckY-1.6,1.7,3.65)
     const bounce=s.lift.load&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
     const cargo=departure<2.5?s.shipment||{id:s.product,n:s.delivered}:{id:s.product,n:s.job?s.delivered:0}
@@ -432,13 +498,21 @@ function drawYard(s,enqueue,sky,fire) {
     person(8,truckX+1.15,truckY+.52,t,-1,'receive',0,0,0,1,shopEra(s))
   })
   const lift=liftPosition(s)
-  enqueue(lift.x+lift.y,()=>{
+  enqueue(depthAt(lift.x,lift.y),()=>{
     forklift(s)
     hitBox('order',lift.x,lift.y,-.35,130,110,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',s.lift.load+' Stück auf der Gabel')
   })
   for(const [i,o] of s.objects.entries()) {
     const pose=constructionPose(s,o)
-    if(inDistrictView(pose.x+o.w/2,pose.y+o.d/2,232)) enqueue(depthAt(pose.x,pose.y)+(o.w+o.d)/2,()=>equipment(s,i,pose))
+    if(o.raised||yardSurfaces.includes(o.type)) continue
+    const x=pose.x+o.w/2,y=pose.y+o.d/2
+    if(!inDistrictView(x,y,232)) continue
+    enqueue(depthAt(x,y),()=>{
+      ctx.save()
+      if(o.type!=='tree'&&obscuresFocus(x,y,dx*(o.w+o.d)/2,planHeight(o)*unit)) ctx.globalAlpha*=.3
+      equipment(s,i,pose)
+      ctx.restore()
+    })
   }
   if(fire) {
     enqueue(fire.x+fire.y+.32,()=>{

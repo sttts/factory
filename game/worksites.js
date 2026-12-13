@@ -94,17 +94,23 @@ function workSign(x,y,z,f,title) {
   at(x,y,z,()=>{
     const k=1/Math.max(.7,Math.min(1.3,camera.scale))
     ctx.scale(k,k)
-    ctx.font='bold 12px Trebuchet MS,sans-serif'
-    const w=title?Math.min(177,ctx.measureText(title).width+18):52
-    rect(-w/2,title?-22:-6,w,title?29:12,'#233c48','#ffda7c',1.8,5)
-    if(title) {
-      ctx.textAlign='center'
-      ctx.fillStyle='#fff4d8'
-      ctx.fillText(title,0,-8,w-10)
-    }
-    rect(-w/2+4,-2,w-8,5,'#121f2b',null,0,2)
-    if(f>0) rect(-w/2+4,-2,(w-8)*f,5,'#ffbd35',null,0,2)
+    workPlate(f,title)
   })
+}
+function workPlateWidth(title) {
+  ctx.font='bold 12px Trebuchet MS,sans-serif'
+  return title?Math.min(177,ctx.measureText(title).width+18):52
+}
+function workPlate(f,title) {
+  const w=workPlateWidth(title)
+  rect(-w/2,title?-22:-6,w,title?29:12,'#233c48','#ffda7c',1.8,5)
+  if(title) {
+    ctx.textAlign='center'
+    ctx.fillStyle='#fff4d8'
+    ctx.fillText(title,0,-8,w-10)
+  }
+  rect(-w/2+4,-2,w-8,5,'#121f2b',null,0,2)
+  if(f>0) rect(-w/2+4,-2,(w-8)*f,5,'#ffbd35',null,0,2)
 }
 
 // The feet stay planted. A hammer hits timber, a wrench turns at the machine housing.
@@ -177,6 +183,8 @@ function deliverModule(s,o,part,spot,reserved,enqueue) {
   const i=Math.floor(progress)
   const [a,b]=route[i],[c,d]=route[i+1]||route[i]
   const x=a+.5+(c-a)*(progress-i),y=b+.5+(d-b)*(progress-i)
+  reserved.add(cell(a,b))
+  reserved.add(cell(c,d))
   const turn=i===route.length-1?route[i-1]:route[i+1]
   const rotated=turn&&turn[0]===a
   const deck=.29
@@ -294,10 +302,9 @@ function workGroups(s) {
 
 function drawWorksite(s,enqueue) {
   const lift=liftPosition(s)
-  const signs=[],reserved=new Set([cell(Math.floor(lift.x),Math.floor(lift.y)),cell(Math.round(s.cart.x),Math.round(s.cart.y))])
-  const scale=Math.max(.7,Math.min(1.3,camera.scale))
-  for(const w of s.workers) if(w.agent) {
-    const {x,y,dx,dy}=w.agent
+  const reserved=new Set([cell(Math.floor(lift.x),Math.floor(lift.y)),cell(Math.round(s.cart.x),Math.round(s.cart.y))])
+  for(const w of s.workers) if(w.agent||w.leaving) {
+    const {x,y,dx,dy}=w.agent||w.leaving
     reserved.add(cell(x,y))
     reserved.add(cell(x+dx,y+dy))
   }
@@ -313,19 +320,16 @@ function drawWorksite(s,enqueue) {
     const part=assemblyStep(o,progress).part
     const title=!o.removed&&camera.scale>.65?(part?tr(part):partName(o))+(group.length>1?' × '+group.length:''):''
     const a=x+w/2,b=y+d/2,h=part?4.5:o.raised?3.2:Math.max(1.65,planHeight(o)+.33)
-    const [u,v]=iso(a,b,h)
 
     // A row retains its start until the very last crew leaves. Finished tiles no longer need jobs.
     const start=Math.min(...group.map(p=>p.row?.start??p.buildStart??s.remodel?.start??s.time))
     const end=Math.max(...group.map(p=>p.buildUntil))
     const f=Math.max(0,(s.time-start)/(end-start))
-    const offset=34/scale
-    let top=v
-    while(signs.some(p=>Math.abs(p.u-u)<178/scale&&Math.abs(p.top-top)<offset-.1)) top-=offset
-    signs.push({u,top})
+    const index=s.objects.indexOf(o)
+    const id=index>=0?'obj:'+index:'press'+s.presses.indexOf(o)
     enqueue(Infinity,()=>{
-      if(top<v) line([u,v,u,top],'#f4b230',2)
-      workSign(a,b,h+(v-top)/unit,f,title)
+      const hit=hits.findLast(item=>item.id===id)
+      addMarker('site',a,b,h,Math.max(58,workPlateWidth(title)),1.5,hit,count=>workPlate(f,count>1?'× '+count:title))
     })
   }
 }

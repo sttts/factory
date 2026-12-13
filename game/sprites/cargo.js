@@ -85,6 +85,7 @@ function printedCarton(id,n,last=false) {
   for(let i=0;i<tiers;i++) {
     const z=i*.217
     block(-.36,-.36,z,.72,.72,.206,colors,ink,1.05)
+    if(!fineDetail()) continue
     face(-.36,.36,z+.206,1,()=>{
       line([1,1,33,1],colors[0],1)
       for(const x of [3,28]) rect(x,0,3,10,'#ffe9b0',null)

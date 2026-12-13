@@ -127,6 +127,7 @@ function plotPreview(s) {
   }
 }
 
+const yardSurfaces=['path','road','hall','dock']
 function infrastructure(s) {
   // Adjacent hall tiles share a wall. Index them once instead of searching the whole yard per edge.
   const hall=new Set()
@@ -134,7 +135,7 @@ function infrastructure(s) {
   const connected=(x,y)=>x>=0&&x<13&&y>=0&&y<10||hall.has(cell(x,y))
   for(const [i,o] of s.objects.entries()) {
     const {x,y,w,d,type}=o
-    if(!['path','road','hall','dock'].includes(type)||!inDistrictView(x+w/2,y+d/2,145)) continue
+    if(!yardSurfaces.includes(type)||!inDistrictView(x+w/2,y+d/2,145)) continue
     const busy=o.buildUntil>s.time
     if(busy) assemblePart(type==='hall'?{...o,height:1.52}:o,assemblyProgress(s,o),()=>paintPaving(s,o,connected))
     else paintPaving(s,o,connected)
@@ -162,7 +163,7 @@ function paintPaving(s,o,connected) {
 
 function equipment(s,i,o) {
     const {x,y,w,d,type}=o
-    if (o.raised||['path','road','hall','dock'].includes(type)) return
+    if (o.raised||yardSurfaces.includes(type)) return
     const u=x+w/2, v=y+d/2
     if(i>=0&&o.buildUntil>s.time&&o===s.objects[i]) {
       assemblePart(o,assemblyProgress(s,o),()=>equipment(s,-1,o))
@@ -173,7 +174,7 @@ function equipment(s,i,o) {
     const l=o.lineId&&s.lines.find(it=>it.id===o.lineId)
     switch(type) {
       case 'buffer': {
-        rackSprite(s,o)
+        rackSprite(s,o,'obj:'+i)
         if(i<0) return
         const q=queueMap(s).links.get(o)?.queue
         hitBox('obj:'+i,u,v,-.3,76,108,'Zwischenlager · '+rackLoad(s,o)+' / '+rackSize,
@@ -234,9 +235,9 @@ function equipment(s,i,o) {
     }
     if(i<0) return
     const machine=type==='press'||departments[type]
-    if(machine) machineGauges(s,o,u,v,type==='press'?2.95:2.24)
-    hitBox('obj:'+i,u,v,-.3,machine?120:70,type==='press'?176:machine?142:72,buildables[type][0]+
+    const hit=hitBox('obj:'+i,u,v,-.3,machine?120:70,type==='press'?176:machine?142:72,buildables[type][0]+
       (machine?' · Zustand '+Math.ceil(o.health)+' % · Auslastung '+utilization(o)+' %':''),l?l.state:o.status||'Verkauf · '+mark(valueOf(s,o)))
+    if(machine) machineGauges(s,o,u,v,type==='press'?2.95:2.24,hit)
 }
 function incidents(s) {
   const t=motionTime(s)

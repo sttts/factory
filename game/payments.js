@@ -102,7 +102,7 @@ function paymentLabel(b,t) {
   ctx.textAlign='center'
   ctx.font='900 '+(small?16:22)+'px "Trebuchet MS",sans-serif'
   const half=ctx.measureText(value).width/2
-  if(!quiet) coinShower(t,income,small?1:amount>=50?6:amount>=10?4:2,half*(income?1:1.6))
+  if(!quiet) coinShower(t,income,small||reducedDetail()?1:amount>=50?6:amount>=10?4:2,half*(income?1:1.6))
   else spinningMark(-half-15,dy-7,0,1)
 
   // A dark keyline keeps the signed number legible on brick, snow and night shifts.
@@ -129,6 +129,7 @@ function paymentPositions(list,c) {
   const covers=[...document.querySelectorAll('.window:not(.stowed),#tools,#toolcard:not([hidden])')].map(el=>el.getBoundingClientRect())
   const alerts=[...document.querySelectorAll('#notifications:not([hidden])')].map(el=>el.getBoundingClientRect())
   const obstacles=covers.concat(alerts)
+  const range=c.scale<.65?118:0
   const used=[]
   for(const b of list) {
     let x=c.x+b.u*c.scale,y=c.y+b.v*c.scale
@@ -149,7 +150,8 @@ function paymentPositions(list,c) {
       const edges=obstacles.flatMap(r=>[r.left-107,r.right+107])
       x=edges.filter(u=>u>=90&&u<=c.width-90&&clear(u,y)).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]??x
     }
-    const same=used.find(p=>p.start===b.start&&Math.sign(p.cents)===Math.sign(b.cents)&&p.anchorX===x&&p.anchorY===y)
+    const same=used.find(p=>p.start===b.start&&Math.sign(p.cents)===Math.sign(b.cents)&&
+      Math.abs(p.anchorX-x)<=range&&Math.abs(p.anchorY-y)<=range*.65)
     if(same) {
       combineReceipts(same,b)
       same.duration=Math.max(same.duration,b.duration)

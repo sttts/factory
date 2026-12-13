@@ -409,8 +409,9 @@ function pallet(x,y,z,n,id,last=false) {
   at(x+.385,y+.385,z+.087,()=>printedCarton(id,n,last))
 }
 
+const loadingBay={x:8.99,y:10.32}
 function loadingCart(s) {
-  const x=8.99,y=10.32
+  const {x,y}=loadingBay
   shade(x,y,.81,.82)
   for(const u of [.1,.73]) wheel(x+u,y+.79,.105,5,0)
   block(x,y,.14,.82,.82,.09,gold)
