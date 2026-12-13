@@ -402,11 +402,14 @@ function currentTerms(s,id) {
   if(!seen.has(id)) seen.set(id,s.contracts[id])
   return seen.get(id)===s.contracts[id]&&!proposalChanged(s,id)
 }
+function spotOrderButton(s,id) {
+  return button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)
+}
 function offerActions(s,id,taken) {
   const queued=s.job||s.orderQueue.length
   const o=s.contracts[id]
   const action=o.declined?tradeCopy.declined:taken?'Angenommen':queued?'In Warteliste aufnehmen':'Jetzt annehmen'
-  const spot=button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)
+  const spot=spotOrderButton(s,id)
   if(!currentTerms(s,id)) return {main:group(button('Konditionen geändert · Prüfen','reviewTerms:'+id))}
   const accept=button(action,'accept:'+id,taken||o.declined)
   const decline=o.requestKey&&!taken&&!o.declined?button(tradeCopy.decline,'declineQuote:'+id):''

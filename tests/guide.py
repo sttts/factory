@@ -200,8 +200,12 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert js('state.money') == before and panel.count() == 1
     page.locator('#win-plant [data-action="shares:41"]').click()
     goal.click()
+    # The first takeover unlocks delegation. Further takeovers remain an explicit choice.
+    assert goal.get_attribute('data-goal') == 'director' and '1 / 7' in panel.inner_text()
+    assert primary.get_attribute('data-action') == 'visit:1'
+    js("chooseAmbition(state,'control');updateUI(true)")
     assert 'Nächste Mehrheit' in panel.inner_text() and '1 / 7' in panel.inner_text()
-    js("""state.money=100000;
+    js("""chooseAmbition(state,'auto');state.money=100000;
           for(let id=2;id<=magnateGoal;id++) tradeShares(state,plantAt(state,id),51);
           updateUI(true)""")
     assert 'Industriemagnat' in panel.inner_text() and '7 / 7' in panel.inner_text()
@@ -240,7 +244,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # The next majority is affordable today, but payroll would take us into the red.
     js("""panels.replaceChildren();state=startShift(state.identity);
-          state.skills.push(1);state.deliveries=1;state.money=guidePlant(state).price+1;updateUI(true)""")
+          state.skills.push(1);state.deliveries=1;state.money=guidePlant(state).price+1;
+          chooseAmbition(state,'control');updateUI(true)""")
     goal.click()
     before = js('state.money')
     assert panel.locator('.loss').count() == 1

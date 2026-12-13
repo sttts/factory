@@ -106,7 +106,7 @@ function careerOptions(s) {
   if(investor) control()
 
   // A drawing is only the beginning of a series. Follow it through its first receipt.
-  if(secondProduct(s)!==undefined&&typeof nextSeriesGoal==='function') {
+  if(secondProduct(s)!==undefined) {
     const series=nextSeriesGoal(s)
     if(series) goals.set(series.key,series)
   }

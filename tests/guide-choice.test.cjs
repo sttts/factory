@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const test=require('node:test')
 const model=require('./model.cjs')
-const run=code=>model(code,['guide','guide-stages','career-ui','exchange-ui'])
+const run=code=>model(code,['guide','guide-stages','series-goal','career-ui','exchange-ui'])
 
 test('an ambition follows one company, pauses for a broken press and resumes at its actual count',()=>{
   const results=run(`

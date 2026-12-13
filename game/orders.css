@@ -1,4 +1,6 @@
 .window.prepare { width:min(580px,97vw) }
+.series-item { display:flex; align-items:center; gap:9px; margin-block:6px; color:#134f51 }
+.series-item img { width:48px; height:40px; object-fit:contain; flex:none }
 :is(.catalog,.prepare,.order,.estimate,.market) .content { overflow-wrap:anywhere }
 :is(.catalog,.prepare,.order,.estimate,.market) .content button { max-width:100%; min-width:0 }
 .window .return-product { color:var(--ink); background:var(--paper) }

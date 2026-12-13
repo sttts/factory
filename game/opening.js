@@ -116,17 +116,20 @@ function openingBudget(s,id,order=automaticOrder(s,id)) {
   return {id,order,tech,research,months,equipment,build,pending,materials,wages,due,income:plan.income,minimum,issue,affordable}
 }
 
-function openingBudgetRows(s,q) {
-  const {id,order,research,months,equipment,build,pending,materials,wages,due,income,minimum,issue}=q
-  const project=months?(research?mark(research):'In Arbeit')+' · '+months+' Mon.':'✓ Serienreif'
+function openingEquipment(s,{id,equipment,build,pending}) {
   const site=productionRecipe(id).site
   const facility=siteInvestment(s,site)
   const machine=usesFoundingLine(s,id)?s.presses.filter(p=>equipment===facility||p.removed).map(p=>p.name).join(' / '):
     buildables[finishType(id)][0]
   const missing=[equipment>facility&&machine,facility&&dispatchLabels[site]].filter(Boolean).join(' · ')
-  return row(products[id].name,project)+
-    (equipment?row(missing,mark(equipment)+' · '+countdown(build)+' s'):
-      row(machine,pending?'Im Bau · '+countdown(pending)+' s':'✓ Vorhanden'))+
+  return equipment?row(missing,mark(equipment)+' · '+countdown(build)+' s'):
+    row(machine,pending?'Im Bau · '+countdown(pending)+' s':'✓ Vorhanden')
+}
+
+function openingBudgetRows(s,q) {
+  const {id,order,research,months,materials,wages,due,income,minimum,issue}=q
+  const project=months?(research?mark(research):'In Arbeit')+' · '+months+' Mon.':'✓ Serienreif'
+  return row(products[id].name,project)+openingEquipment(s,q)+
     row('Material für '+order.qty+' Stück',unitMark(materials))+
     (due===null?row('Termin offen',issue):row('Löhne bis zur Zahlung',unitMark(wages))+
       row(order.name,'≈ '+mark(income)+' · '+dateAt(due))+

@@ -1,0 +1,78 @@
+'use strict'
+
+// A licence is a starting point. Follow the first different lot at the home factory to its receipt.
+function nextSeriesGoal(s) {
+  const notes=s.runNotes
+  if(!s.deliveries||notes?.paid) return null
+  const sold=notes?.sold
+  if(sold) return {key:'series',id:sold.product,phase:'payment',title:'Zahlungseingang',score:mark(sold.amount),sold}
+
+  // Older saves and extra lines can already have sold a second product before a first-run diary existed.
+  const founder=s.foundingProduct??0
+  if((s.lastBill&&s.lastBill.product!==founder)||
+    s.volumes?.some(m=>Object.keys(m.main).some(id=>+id!==founder&&m.main[id]>0))) return null
+
+  // A signed order takes precedence over a saved quote or a suggestion. Internal lots are supplies.
+  const different=o=>!o.internal&&o.product!==founder
+  const order=s.job&&different(s.job)?s.job:s.orderQueue.find(different)
+  const id=order?.product??s.proposals?.find(different)?.product??secondProduct(s)
+  if(id===undefined) return null
+  const goal=(phase,title,score)=>({key:'series',id,phase,title,score,order})
+  const investment=order?.legacyFinish?0:finishBudget(s,id)
+  if(investment) return goal('plan','Fertigung planen',mark(investment))
+  if(!order) {
+    const tool=installedFinish(s,id)
+    return tool?.buildUntil>s.time?goal('build','Im Bau',countdown(tool.buildUntil-s.time)+' s'):
+      goal('offer','Angebot prüfen','')
+  }
+  if(order!==s.job) return goal('queue','Warteliste',String(1+s.orderQueue.indexOf(order)))
+  const packed=s.packed+s.lift.load+s.delivered
+  if(!packed) return goal('sample','Erstes Stück','0 / 1')
+  return goal('ship','Serie verladen',s.delivered+' / '+order.qty)
+}
+
+function seriesGuide(s,goal,card) {
+  const {id,title,phase,order,sold}=goal
+  const product=products[id].name
+  const badge='<div class="series-item">'+sampleImage(id,false)+'<strong>'+product+'</strong></div>'
+  const cash=link('Zahlungskalender','cash')
+  const book=link('Auftragsbuch','order')
+  if(sold) {
+    const bill=row(properName(tr(sold.customer)),sold.qty+' Stück')+row(dateAt(sold.due),'+'+unitMark(sold.amount))
+    return card('cargo',title,'Die Ware ist beim Kunden. Die Rechnung ist noch offen.',[cash,book],badge+bill)
+  }
+
+  // Show the real queue, operations and invoice terms. Only a shipment can start a receivable.
+  if(order&&phase!=='plan') {
+    const lot=row(properName(tr(order.name)),order.qty+' Stück')
+    if(phase==='queue') return card('cargo',title,'Die Serie wartet auf die laufenden Aufträge.',
+      [book],badge+lot+row('Warteliste',goal.score),openingPayment(s))
+    const tip=phase==='sample'?'Am Packtisch erkennst du das erste fertige Stück.':
+      order.spot?'Zahlung bei Abholung.':'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.'
+    return card('cargo',title,tip,[book,link('Materialfluss & Engpässe','production')],
+      badge+lot+orderSteps(s),openingPayment(s))
+  }
+
+  // The main estimate always matches the offer that opens. Compare the small, immediate sale separately.
+  const quote=openingBudget(s,id,order||automaticOrder(s,id))
+  const spot=!order&&!quote.affordable&&!quote.order.spot?openingBudget(s,id,marketLot(s,id)):null
+  const plan=phase==='plan',short=!quote.affordable&&!spot?.affordable
+  const actions=[]
+  if(plan&&short&&!order) actions.push(s.accounts.length?cash:button('Weitere Serie prüfen','reviewOffer:'+s.foundingProduct))
+  if(plan&&!s.remodel) actions.push(button('Fertigung planen','finishPlan:'+id))
+  if(!order) actions.push(button('Angebot ansehen','reviewOffer:'+id))
+  actions.push(button('Vorhaben ansehen','prepare:'+id))
+  const tip=plan&&s.remodel?'Erst den laufenden Umbau abschließen.':
+    plan&&short?'Halte genug Geld für Material und Löhne zurück. Du kannst den Bau schon planen.':
+    plan?'Lege den Standort fest. Erst die Bauzusage kostet Geld.':
+    short?'Halte genug Geld für Material und Löhne zurück.':
+    phase==='build'?'Die Montage läuft. Prüfe schon jetzt die Lieferfrist.':
+    quote.order.spot?'Ein kleines Los bringt bei Abholung sofort Geld.':
+    'Prüfe Preis und Frist für die erste Serie.'
+  const lot=row(properName(tr(quote.order.name)),quote.order.qty+' Stück')
+  const low=!quote.affordable&&quote.minimum!=null?row('Tiefster Kontostand bis '+dateAt(quote.due),profitLabel(quote.minimum)):''
+  const estimate=panelFold('series-budget','Finanzbedarf · Schätzung',openingBudgetRows(s,quote))
+  const alternative=spot?panelFold('series-spot','Tagespreis · 24 Stück · Zahlung bei Abholung.',
+    openingBudgetRows(s,spot)+(plan||!currentTerms(s,id)?'':group(spotOrderButton(s,id)))):''
+  return card('machines',title,tip,actions,badge+openingEquipment(s,quote)+lot+low,alternative+estimate+openingPayment(s))
+}
