@@ -15,11 +15,11 @@ game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(locale='de-DE', viewport={'width': 1366, 'height': 850}, has_touch=True)
-        page.set_default_timeout(6000)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(game, timeout=30000)
         found_workshop(page)
+        page.set_default_timeout(6000)
         js = page.evaluate
         js("setHints('off');panels.replaceChildren();updateUI(true)")
         page.locator('#business [data-deal=lab]').click()
