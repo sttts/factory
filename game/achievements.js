@@ -35,7 +35,7 @@ function firstInvoice(s,order,amount,due) {
   return invoice
 }
 function firstPayment(s,invoice) {
-  noteAchievement(s,'receipt',{product:invoice.product,customer:invoice.customer,qty:invoice.qty,
+  noteAchievement(s,'receipt',{...modelFields(invoice),product:invoice.product,customer:invoice.customer,qty:invoice.qty,
     amount:invoice.amount,due:invoice.due,invoiceMonth:invoice.month,line:invoice.line})
 }
 function receiptForInvoice(s,a) {

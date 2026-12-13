@@ -204,7 +204,7 @@ function constraintPanel(s,win) {
   let body
   if(lead) {
     const compare=lead.reason==='Durchgang blockiert'&&s.chatting?group(passageAction(s)):''
-    body=problemEvidence(s,lead)+remedyPanel(s,lead)+compare
+    body=remedyPanel(s,lead)+compare+problemEvidence(s,lead)
   } else {
     const next=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
     body='<h4 class="problem-heading">Optimierungspotenzial</h4>'+

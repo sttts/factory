@@ -161,7 +161,9 @@ function deliverPaper() {
   if(n.month!==state.month||!n.extra) return
   const busy=!speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||building||activeGroup||toolView||drag||panels.childElementCount||keys.size
   bookmarkPaper(n.month)
-  if(!automaticPaper||busy||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
+  // A new invention can wait in the paper while the first customer is waiting at the gate.
+  const opening=!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product
+  if(!automaticPaper||busy||opening||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
   openPanel('paper')
   $('#win-paper').classList.add('delivered')
 }

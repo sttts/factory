@@ -3,6 +3,15 @@
 // Only call for help when the player can act. Routine refills, repairs and freight need no intervention.
 function workProblem(s) {
   if(s.incident||s.strike) return
+  // Prefer the same root as the heatmap. A truck already en route needs no second purchase.
+  const root=productionDiagnosis(s).primary
+  if(root?.kind==='delivery'&&root.incoming&&!root.incoming.late) return
+  if(root) {
+    const lead=remedyFor(s,root.reason)
+    if(lead) return lead
+    if(root.line||root.kind==='material') return {title:root.reason,tip:'Materialfluss & Engpässe',
+      label:'Engpässe',action:'problem:'+root.id}
+  }
   for(const [,reason] of productionStops(s)) {
     const issue=remedyFor(s,reason)
     if(issue) return issue

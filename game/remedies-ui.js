@@ -39,6 +39,8 @@ function remedyCard(s,cause,o,first) {
   if(o.station) details.push((o.from?tr(o.from)+' → ':'')+tr(queueMap(s).queues[o.station].name))
   if(o.drive) details.push(tr(cause.target.name||buildables[cause.target.type][0]))
   if(o.vendor!==undefined) details.push(tr(o.name)+' · '+o.amount+' × '+tr(products[cause.product].material))
+  if(o.site?.duration) details.push(tr('Umbau')+' · '+dealClock(motionSeconds(o.site.duration)))
+  if(key==='service') details.push(tr('Wartung')+' · '+dealClock(motionSeconds(serviceDuration(deviceActive(s,'spares')))))
   if(o.arrival!==undefined) details.push(tr('Lieferzeit')+' '+dealClock(o.arrival))
   if(o.gain!==undefined) details.push(tr('Schätzung')+' +'+o.gain+' '+tr('Stück pro Monat'))
   if(o.perUnit) details.push(tr(unitMark(o.perUnit))+' × '+tr(departments[cause.part][3]))
