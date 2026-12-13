@@ -134,7 +134,7 @@ jobs:
       - name: Check staffing, bargaining and the return to work across browsers
         run: |
           python -m playwright install --with-deps firefox webkit
-          python tests/dialog-routes.py --all
+          python tests/dialog-routes.py --all --links
           python tests/short-panels.py --all
           python tests/staff-desk.py --all
           python tests/pay.py

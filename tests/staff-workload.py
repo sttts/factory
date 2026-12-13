@@ -178,6 +178,12 @@ def check(browser):
                 action('groupDesk', 'close')
                 action('plant', 'close')
 
+                # Closing a visit returns to its atlas. Leaving the atlas restores the main desk and camera.
+                assert page.locator('#win-region').is_visible()
+                action('region', 'close')
+                assert js("!toolView && !document.querySelector('header').inert")
+                assert js('cameraPosition()') == home
+
             # Reach the newly hired worker on page 50. Only this person's next payslip changes.
             if count == 500:
                 js('window.clicks=0')
