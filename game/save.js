@@ -154,6 +154,9 @@ function validateFinishing(s,fail) {
   const {paired,operations}=recipe
   const point=pos=>Array.isArray(pos)&&pos.length===2&&pos.every(n=>Number.isSafeInteger(n)&&n>=-14&&n<=16)
   if(run.pickup!==undefined&&!point(run.pickup)) fail()
+
+  // Rebind a former yard handover on the first tick. Preserve the pallet and any work in progress.
+  if(!run.legacy&&run.pickup&&!hallTile(s,...run.pickup)) delete run.revision
   for(const [i,p] of run.steps.entries()) {
     if(!p||p.operation!==(paired?undefined:operations[i].key)||!Number.isSafeInteger(p.buffer)||p.buffer<0||
        p.buffer>stages.cart.base+count(s,'buffer')*rackSize||!Number.isSafeInteger(p.made)||p.made<p.buffer||
@@ -170,7 +173,8 @@ function validateAssetRegister(s,fail) {
     ids.add(o.assetId)
     if(o.tooling!==undefined) {
       const recipe=productionRecipe(o.tooling)
-      if(!recipe||(o.type?o.type!==finishType(o.tooling):!usesFoundingLine(s,o.tooling))) fail()
+      if(!recipe) fail()
+      if(o.type==='press'?!recipe.paired:o.type?o.type!==finishType(o.tooling):!usesFoundingLine(s,o.tooling)) fail()
     }
     if(o.lastService!==undefined&&(!Number.isFinite(o.lastService)||o.lastService<0||o.lastService>s.time)) fail()
   }

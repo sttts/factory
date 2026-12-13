@@ -19,6 +19,7 @@ test('each catalogue product runs from empty stock through both operations to a 
         const q=finishPlan(s,id)
         if(q.issue) throw Error(q.issue)
         if(finishBudget(s,id)&&!orderRemodel(s,q.plan)) throw Error('construction rejected')
+
         // A single pallet exercises both operators and the complete outbound route.
         const lot={...marketLot(s,id),qty:12}
         selectOrder(s,lot)

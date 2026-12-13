@@ -42,12 +42,12 @@ function liftBlock(o,x,y) {
 
 // Keep the two handovers and the current vehicle clear. Allow layout changes
 // between them, including building a new barrier while the driver is en route.
-function blocksLift(s,o,x,y) {
+function blocksLift(s,o,x,y,includeVehicle=true) {
   if(y<8||x<3||o.raised||['hall','path','road','dock','gate'].includes(o.type)) return false
   const b=liftBlock(o,x,y)
   const stop=x=>liftOverlap({x,y:liftLane,angle:0,loaded:true},b,.025)
   return roadOverlap(palletStand,b)||stop(liftHome)||stop(liftBay)||stop(liftRamp(s))||
-    liftOverlap(liftPosition(s),b,.025)||x>=10&&pickupSweep.some(p=>liftOverlap(p,b,.025))
+    (includeVehicle&&liftOverlap(liftPosition(s),b,.025))||x>=10&&pickupSweep.some(p=>liftOverlap(p,b,.025))
 }
 
 // Paths and docks are driveable. The trolley has its own smaller footprint.

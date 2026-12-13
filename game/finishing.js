@@ -36,8 +36,20 @@ function finishSpots(s,o) {
     const field=flow(m,cell(...home))
     const blocked=[home,stations[5],...s.presses.map((p,i)=>p.access||stations[i]),...stations.slice(3).map((_,i)=>stationPoint(s,i+3)),
       stockPoint(s),stockDrop(s),officeExit(s)]
-    const spots=workSpots(m,o,new Set(blocked.map(pos=>cell(...pos)))).filter(pos=>field[cell(...pos)]<65535)
-    m.finishSpots.set(o,spots.sort((a,b)=>field[cell(...a)]-field[cell(...b)]))
+    const reserved=new Set(blocked.map(pos=>cell(...pos)))
+
+    // Keep permanent posts off the forklift lane regardless of the driver's current position.
+    const safe=([x,y])=>field[cell(x,y)]<65535&&hallTile(s,x,y)&&!blocksLift(s,o,x,y,false)
+    const byDistance=(a,b)=>field[cell(...a)]-field[cell(...b)]
+    const spots=workSpots(m,o,reserved).filter(safe).sort(byDistance)
+
+    // A built cell against the yard may have lost its old outside pickup. Meet beside an operator.
+    if(o.assetId&&spots.length===2) {
+      for(const pos of spots) reserved.add(cell(...pos))
+      const next=spots.flatMap(([x,y])=>workSpots(m,{x,y,w:1,d:1},reserved)).filter(safe).sort(byDistance)
+      if(next.length) spots.push(next[0])
+    }
+    m.finishSpots.set(o,spots)
   }
   return m.finishSpots.get(o)
 }

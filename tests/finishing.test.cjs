@@ -1,0 +1,123 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+
+test('a repeat uses the same tool, reordering recosts the two transitions and keeps the budget once',()=>{
+  const results=model(`
+    const s=startShift()
+    s.skills.push(2,10,23,24)
+    const stock=serialize(s)
+    const queue=[2,2,0,10,24,23,23].map(id=>marketLot(s,id))
+    function inspect(items) {
+      const plans=scheduleOrders(s,items)
+      return items.map(o=>{
+        const {setup,investment}=plans.get(o)
+        return [setup>0,investment]
+      })
+    }
+    const before=inspect(queue)
+    ;[queue[1],queue[2]]=[queue[2],queue[1]]
+    const after=inspect(queue)
+    ;[before.map(([q])=>+q).join(''),after.map(([q])=>+q).join(''),
+      before.reduce((n,[,price])=>n+price,0),buildables['finish-furniture'][1],serialize(s)===stock]
+  `)
+  assert.deepEqual([...results],['1010110','1110110',85,85,true])
+})
+
+test('a second line cannot borrow the main bench or sign an incompatible contract',()=>{
+  const result=model(`
+    const s=startShift()
+    s.money=9000
+    s.skills.push(9,10,12,13,24,45)
+    arrangeWorkshop(s,0)
+    addBuilding(s,footprint('press',7,-3,0))
+    addBuilding(s,footprint('bench',9,-2,0))
+    const press=s.objects[0]
+    commission(s,press)
+    const line=s.lines[0]
+    const offers=lineProducts(s,press)
+    const none=[9,10,12,13,24,45].every(id=>!lineSupports(press,id))
+    if(!orderRemodel(s,finishPlan(s,10).plan)) throw Error('missing bench')
+    const bench=installedFinish(s,10)
+    const uses=lineProducts(s,bench)
+    retireLine(s,line.id)
+    const reserved=commission(s,bench)&&!installedFinish(s,24)
+    const restored=deserialize(serialize(s))
+    retireLine(restored,restored.lines[0].id)
+    const free=installedFinish(restored,24)
+    ;[offers.join(','),none,uses.join(','),reserved,free.assetId===bench.assetId]
+  `)
+  assert.deepEqual([...result],['0',true,'10,24',true,true])
+})
+
+test('JIT treats a paid delivery as an alternative to machining the same wood, never as staged stock',()=>{
+  const results=model(`
+    const s=startShift()
+    s.money=800
+    s.skills.push(10)
+    grantTechnology(s,jitTech)
+    s.productionMode='jit'
+    s.job=s.purchase=null
+    selectOrder(s,marketLot(s,10))
+    const first=partsTarget(s,'plane')
+    orderMaterials(s,24,10)
+    ;[first,partsTarget(s,'plane'),s.purchase?.qty,availableInputs(s,10),s.stock[10]]
+  `)
+  assert.deepEqual([...results],[4,0,24,0,0])
+})
+
+test('a saved battery cell against the yard moves pickup indoors and releases its pallet once',()=>{
+  const results=model(`
+    const s=startShift()
+    arrangeWorkshop(s,0)
+    s.money=8000
+    s.skills.push(52)
+    s.autoOrder=false
+    s.job=s.purchase=null
+    const items=[footprint('fence',5,9),footprint('fan',2,9),footprint(finishType(52),3,9)]
+    if(!items.every(o=>addBuilding(s,o))) throw Error('missing equipment')
+    selectOrder(s,marketLot(s,52))
+
+    // Two operator faces and the forklift lane were the only direct approaches.
+    s.finishRun.pickup=[4,10]
+    const saved=deserialize(serialize(s))
+    tick(saved)
+    const point=saved.finishRun.pickup
+    const free=hallTile(saved,...point)&&activeStations(saved).every(p=>p.access.join()!==point.join())
+    for(let i=0;i<1300&&saved.job;i++) tick(saved,.2,false)
+    ;[free,saved.deliveries,saved.totalSales,saved.lastBill?.product]
+  `)
+  assert.deepEqual([...results],[true,1,24,52])
+})
+
+test('a save during an oversize handover cannot be redirected, duplicated or cashed twice',()=>{
+  const results=model(`
+    const exits=[]
+    for(const id of [13,14,35,50]) {
+      const s=startShift()
+      arrangeWorkshop(s,0)
+      s.autoOrder=false
+      s.money=40000
+      s.skills.push(...new Set([14,id]))
+      grantTechnology(s,railTech)
+      s.purchase=s.job=null
+      const plan=finishPlan(s,id)
+      if(plan.issue||!orderRemodel(s,plan.plan)) throw Error(id+' '+plan.issue)
+      selectOrder(s,marketLot(s,id))
+      for(let i=0;i<60*360&&!s.outbound;i++) tick(s)
+      if(!s.outbound) throw Error(JSON.stringify([id,s.delivered,s.money,activeStations(s).map(p=>p.state)]))
+      const half=s.outbound.duration/2
+      while(s.outbound.remaining>half) tick(s)
+      const live=serialize(s),bad=JSON.parse(live)
+      bad.state.outbound.delivery='truck'
+      let rejected=false
+      try {deserialize(JSON.stringify(bad))} catch {rejected=true}
+      const saved=deserialize(live)
+      const unbilled=!saved.deliveries&&!saved.totalSales&&saved.outbound.remaining===s.outbound.remaining
+      for(let i=0;i<60*30;i++) tick(saved)
+      if(rejected&&unbilled&&saved.deliveries===1&&saved.totalSales===24&&!saved.outbound) exits.push(saved.lastBill.delivery)
+    }
+    exits
+  `)
+  assert.deepEqual([...results],['flight','launch','rail','heavy'])
+})
