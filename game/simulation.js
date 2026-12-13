@@ -374,23 +374,23 @@ function tick(s, dt = step, observe=true) {
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.
 function pressResale(p) {
-  return Math.round(160*.85*(p.health/100))
+  return Math.round(buildables.press[1]*.85*(p.health/100))
 }
-function tradePress(s,p) {
+function newPressState(s) {
+  return {health:100,grime:0,age:s.month,removed:false,state:'Umbau'}
+}
+function tradePress(s,p,duration=buildSeconds(p)) {
   if(s.lost||p.service>0||p.buildUntil>s.time) return
+  const cost=buildables.press[1]
   if(p.removed) {
-    if(s.money<160) return
-    book(s,-160,'Ersatz · '+p.name,'capital',equipmentPoint(p))
-    s.assetValue+=160
-    p.health=100
-    p.grime=0
-    p.age=s.month
-    p.removed=false
-    startAssembly(s,p,buildSeconds(p))
-    p.state='Umbau'
+    if(s.money<cost) return
+    book(s,-cost,'Ersatz · '+p.name,'capital',equipmentPoint(p))
+    s.assetValue+=cost
+    Object.assign(p,newPressState(s))
+    startAssembly(s,p,duration)
   } else {
     book(s,pressResale(p),'Verkauf · '+p.name,'capital',equipmentPoint(p))
-    s.assetValue-=160
+    s.assetValue-=cost
     delete p.favorite
     p.removed=true
     p.state='Verkauft'

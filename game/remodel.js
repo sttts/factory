@@ -99,6 +99,10 @@ function editRemodel(plan,edit) {
   } else if(kind==='cut') {
     if(!owned(d,edit.x,edit.y)||!standingTree(d,edit.x,edit.y)) return 'Bauteil wählen'
     d.felled=[...(d.felled||[]),cell(edit.x,edit.y)]
+  } else if(kind==='replace') {
+    const p=d.presses[edit.i]
+    if(!p?.removed||p.service>0||p.buildUntil>d.time) return 'Nicht verfügbar'
+    d.presses[edit.i]={...p,...newPressState(d)}
   } else if(kind==='move') {
     const list=target.fixture!==undefined?d.fittings:target.type?d.objects:d.presses
     if(!movable(target)||!list.includes(target)) return 'Maschine wählen'
@@ -189,7 +193,8 @@ function remodelingChanges(plan) {
   s.fittings.forEach((o,i)=>move(o,d.fittings[i],i))
   s.objects.forEach((o,i)=>move(o,placed.get(i),i))
   s.presses.forEach((p,i)=>move(p,d.presses[i],i))
-  const purchase=added.reduce((n,o)=>n+o.cost,0)+doorsAdded.length*DOOR_COST+
+  const replacements=s.presses.flatMap((p,i)=>p.removed&&!d.presses[i].removed?[i]:[])
+  const purchase=added.reduce((n,o)=>n+o.cost,0)+doorsAdded.length*DOOR_COST+replacements.length*buildables.press[1]+
     land.reduce((n,id,i)=>n+plotPrice(s)+30*i,0)+(rail?railCost:0)+(harbor?dockCost:0)
   const resale=sales.reduce((n,{before})=>n+valueOf(s,before),0)
   const openings=(d.openings||[]).slice(s.openings?.length||0)
@@ -197,9 +202,9 @@ function remodelingChanges(plan) {
   const fees=felled.length*2+moves.reduce((n,m)=>n+m.fee,0)+(gaps.length+openings.length)*4
   const cost=purchase+fees-resale
   const work=4+3*moves.length+Math.ceil((sales.length+added.length+doorsAdded.length+gaps.length)/2)
-  const duration=Math.max(...added.map(buildSeconds),Math.min(28,work+(rail||harbor?12:0)))
+  const duration=Math.max(...added.map(buildSeconds),...replacements.map(i=>buildSeconds(d.presses[i])),Math.min(28,work+(rail||harbor?12:0)))
   const empty=!purchase&&!fees&&!sales.length&&!lines.length
-  return {felled,openings,moves,sales,added,doorsAdded,gaps,land,rail,harbor,lines,purchase,fees,resale,cost,duration,empty}
+  return {felled,openings,replacements,moves,sales,added,doorsAdded,gaps,land,rail,harbor,lines,purchase,fees,resale,cost,duration,empty}
 }
 
 // Check completed geometry. Temporary overlaps allow two machines to exchange places in two clicks.
@@ -325,6 +330,10 @@ function applyRemodel(s,d,q,site=true) {
   for(const {i,before} of q.sales) {
     releaseBuilding(s,originals[i])
     jobs.push({x:before.x,y:before.y,w:before.w,d:before.d,type:before.type,removed:true})
+  }
+  for(const i of q.replacements) {
+    tradePress(s,s.presses[i],0)
+    if(!q.moves.some(m=>!m.before.type&&m.i===i)) job(s.presses[i])
   }
   for(const i of q.land) buyPlot(s,i)
   const duration=site?q.duration:0

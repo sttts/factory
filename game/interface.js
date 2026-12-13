@@ -313,7 +313,11 @@ function act(win,action) {
     case 'wealthPick': case 'wealthShow': case 'wealthReturn': wealthAction(s,win,command,arg); break
     case 'service': service(state,p); break
     case 'panel': openPanel(arg); break
-    case 'tradePress': tradePress(s,p); if(id.startsWith('trade'))win.remove(); break
+    case 'tradePress':
+      if(!id.startsWith('trade')) return proposeWork({kind:'replace',i:s.presses.indexOf(p)},equipmentPoint(p))
+      if(!p.removed) tradePress(s,p)
+      if(p.removed) win.remove()
+      break
     case 'threshold':case 'care': {
       const drive=id==='object'?s.lines.find(l=>l.id===selected.lineId):p
       if(!drive) break
