@@ -121,3 +121,116 @@ test('the town rejects missing funds, unknown actions and forged save fields',()
   `)
   assert.equal(result,true)
 })
+
+test('each independent director receives one request and pays out of their own cash',()=>{
+  const results=model(`
+    let s=startShift()
+    s.month=8
+    s.time=MONTH*s.month
+    const peers=s.network.plants
+    const balances=peers.map(p=>rivalAccount(p).cash)
+    peers[0].owned=true
+    peers[1].parent=3
+    peers[2].rival.cash=2
+    const seed=s.seed
+    mayorMonth(s)
+    const a=s.mayor.appeal
+    if(a.replies.length!==peers.length-2||a.replies.some(r=>r.id<=2||r.id===3&&r.paid)) throw Error('Mail list')
+    for(const {id,paid} of a.replies) {
+      const expected=(id===3?2:balances[id-1])-(paid?townCauses.pond.cost:0)
+      if(peers[id-1].rival.cash!==expected) throw Error('Rival donation')
+    }
+    const before=s.money,gap=appealBalance(a).gap
+    if(answerAppeal(s,7,'cover')||answerAppeal(s,8,'other')) throw Error('Stale action')
+    s.money=0
+    if(answerAppeal(s,8,'give')||answerAppeal(s,8,'cover')||a.answer) throw Error('Unfunded')
+    s.money=before
+    if(!answerAppeal(s,8,'cover')||answerAppeal(s,8,'give')) throw Error('Duplicate')
+    ;[a.kind,seed===s.seed,s.mayor.favor,s.network.reputation,s.money===before-gap,appealBalance(a).gap]
+  `)
+  assert.deepEqual([...results],['pond',true,56,42,true,0])
+})
+
+test('the pond closes, contributions survive a reload and the paper records both outcomes',()=>{
+  for(const pay of [false,true]) {
+    const results=model(`
+      let s=startShift()
+      s.money=10000
+      s.nextIncident=50
+      const next=()=>{s.time=(s.month+1)*MONTH; monthEnd(s)}
+      while(s.month<8) next()
+      if(!s.news[0].town.includes('umgekippt')||!s.mayor.pondUntil) throw Error('Missing request')
+      const a=s.mayor.appeal
+      if(${pay}&&!answerAppeal(s,8,'cover')) throw Error('Donation')
+      s=deserialize(serialize(s))
+      next()
+      next()
+      const m=s.mayor
+      if(answerAppeal(s,8,'give')) throw Error('Past deadline')
+      const result=s.news[0].town
+      const closed=m.pondUntil>s.month
+      while(s.month<16) next()
+      ;[closed,result.includes(${pay}?'wieder klar':'gesperrt'),m.pondUntil>s.month,!m.appeal]
+    `)
+    assert.deepEqual([...results],[!pay,true,false,true])
+  }
+})
+
+test('refusing or ignoring consecutive requests costs more goodwill until a director helps',()=>{
+  const results=model(`
+    const s=startShift()
+    const history=[]
+    for(let i=1;i<=46;i++) {
+      s.month=i
+      mayorMonth(s)
+      if(i===8) answerAppeal(s,i,'decline')
+      if(i===32) answerAppeal(s,i,'give')
+      if(i===44) answerAppeal(s,i,'decline')
+      if([10,22,34,44,46].includes(i)) history.push(s.mayor.favor)
+    }
+    ;[...history,mayorName(s)]
+  `)
+  assert.deepEqual([...results],[46,39,45,41,50,'Bürgermeister Otto Siegel'])
+})
+
+test('schools train new applicants, roads cut trip costs for one year and a funded mayor stays',()=>{
+  const results=model(`
+    const s=startShift()
+    s.money=10000
+    const next=month=>{s.month=month;mayorMonth(s)}
+    const fund=month=>{
+      next(month)
+      if(!answerAppeal(s,month,'cover')) throw Error('Campaign failed')
+      next(month+2)
+      next(month+5)
+    }
+    fund(20)
+    const ordinary=structuredClone(s)
+    delete ordinary.mayor.schoolUntil
+    for(let i=0;i<25;i++) {
+      if(candidate(s).ability!==Math.min(4,candidate(ordinary).ability+1)) throw Error('Training bonus')
+    }
+    const normal=tripPrice(s,1)
+    fund(32)
+    const saving=normal-tripPrice(s,1)
+    fund(44)
+    ;[s.mayor.schoolUntil,s.mayor.roadUntil,saving,normal-tripPrice(s,1),mayorName(s)]
+  `)
+  assert.deepEqual([...results],[34,46,1,0,'Bürgermeister Bruno Stempel'])
+})
+
+test('town appeals reject forged amounts, unknown causes, invalid dates and duplicate voters',()=>{
+  assert.equal(model(`
+    const s=startShift()
+    s.month=8
+    s.time=MONTH*s.month
+    mayorMonth(s)
+    ;[{kind:'bad'},{opened:10},{answer:1},{answer:999},{replies:[{id:31,paid:true}]},
+       {replies:[{id:1,paid:true},{id:1,paid:false}]}].every(patch=>{
+      const copy=deserialize(serialize(s))
+      Object.assign(copy.mayor.appeal,patch)
+      try {deserialize(serialize(copy))} catch(e) {return e.message==='Dateiformat'}
+      return false
+    })
+  `),true)
+})

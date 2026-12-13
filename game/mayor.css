@@ -16,3 +16,11 @@
   .mayor .official { width:64px }
   .window.mayor .speech p { font-size:14px }
 }
+
+.appeal .row { flex-wrap:wrap; gap:3px 8px }
+.appeal .meter { margin:6px 0 }
+.appeal .group { margin:6px 0; display:grid; grid-template-columns:1.35fr 1fr }
+.appeal .group button:nth-child(3) { grid-column:1 / -1 }
+.appeal summary { cursor:pointer; padding:5px 0; font-weight:bold; color:#215559 }
+.appeal details { border-top:1px dashed #bca278; margin-top:7px }
+.appeal p { margin:5px 0 }

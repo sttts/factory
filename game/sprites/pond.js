@@ -3,7 +3,7 @@
 // The pond has a shallow swimming cove, a steep wooded bank and a gravel spit by the pier.
 const pondEdge='M-208 -7 C-224 -39 -171 -49 -135 -54 C-83 -59 -106 -94 -39 -96 C29 -99 35 -77 76 -71 C123 -63 162 -76 180 -43 C188 -26 230 -20 214 10 C193 46 154 33 131 61 C112 87 73 85 44 79 C-1 67 -8 104 -74 93 C-113 87 -112 59 -144 52 C-197 42 -228 20 -208 -7Z'
 
-function pondShallows(winter) {
+function pondShallows(winter,closed) {
   const rand=randomStream(38)
   const shore=new Path2D(pondEdge)
   coachwork('M-236 -18 Q-216 -91 -164 -100 Q-128 -110 -66 -88 L-97 -10 L-187 4Z',
@@ -13,7 +13,8 @@ function pondShallows(winter) {
     ctx.lineWidth=w
     ctx.stroke(shore)
   }
-  ctx.fillStyle=gradient(0,-95,0,95,...(winter?['#8db4c5','#c6e7ea','#e5f6ef']:['#20576a','#16848f','#39b7ac','#8bd8b2']))
+  const water=closed?['#405029','#788c26','#a2bb37','#cfdb60']:['#20576a','#16848f','#39b7ac','#8bd8b2']
+  ctx.fillStyle=gradient(0,-95,0,95,...(winter?['#8db4c5','#c6e7ea','#e5f6ef']:water))
   ctx.fill(shore)
   ctx.save()
   ctx.clip(shore)
@@ -62,7 +63,7 @@ function pondShallows(winter) {
       line([u-w*.68,v-w*.6,u-w*.28,v-w*.9,u+w*.18,v-w*.84],winter?'#fff':'#eee5bb',1.45)
     }
   }
-  if(!winter) for(const [x,y] of [[-170,15],[151,16],[47,-53],[87,58],[-57,69]]) {
+  if(!winter&&!closed) for(const [x,y] of [[-170,15],[151,16],[47,-53],[87,58],[-57,69]]) {
     for(let i=0;i<7;i++) {
       const u=x+rand()*36-18,v=y+rand()*14-7,w=3+rand()*7
       oval(u,v+1,w,w*.45,'#215755',null)
@@ -278,10 +279,11 @@ function pondSkater(t,redCoat) {
   })
 }
 
-function drawBathingPond(x,y,t,sky,enqueue) {
-  const winter=sky.season===0
+function drawBathingPond(s,x,y,t,sky,enqueue) {
+  const winter=sky.season===0,closed=s.mayor?.pondUntil>s.month
+  if(!building) hitBox('mayor',x,y,-1.55,330,146,closed?'Teich gesperrt':winter?'Eisbahn':'Badeteich','Rathaus')
   at(x,y,0,()=>{
-    cached('pond-'+winter,-245,-128,490,253,()=>pondShallows(winter),2)
+    cached('pond-'+winter+'-'+closed,-245,-128,490,253,()=>pondShallows(winter,closed),2)
     if(winter||reducedDetail()) return
     for(let i=0;i<41;i++) {
       const a=i*13.7+t*.96,r=Math.sqrt(i/41)
@@ -293,7 +295,13 @@ function drawBathingPond(x,y,t,sky,enqueue) {
 
   // The rod and beach furniture share the district depth queue. Nobody swims at night or in a storm.
   const day=sky.night<.43&&sky.shower<.55
-  if(day) enqueue(x+y-1,()=>at(x,y,0,()=>{
+  if(closed) {
+    enqueue(x+y-3.1,()=>harborWarning(x-3.3,y+.38,'mayor'))
+    if(!winter) for(const i of [1,2,4,5,7]) {
+      const a=x+Math.sin(i*3.6)*1.46,b=y+Math.cos(i*3.6)*1.72
+      enqueue(a+b,()=>floatingDebris(s,a,b,i,'mayor'))
+    }
+  } else if(day) enqueue(x+y-1,()=>at(x,y,0,()=>{
     ctx.globalAlpha=Math.min(1,(.43-sky.night)*5,(.55-sky.shower)*5)
     if(winter) {
       pondSkater(t,true)

@@ -372,7 +372,7 @@ function dockConstruction(s) {
   hitBox('water',-4.68,26.23,-1.45,180,167,'Baudock','Hafen & Umwelt')
 }
 
-function floatingDebris(s,x,y,i) {
+function floatingDebris(s,x,y,i,panel='water') {
   const t=motionTime(s)
   const fish=i%3!==0
   at(x,y,.045+.042*Math.sin(t*2.7+i),()=>{
@@ -394,10 +394,10 @@ function floatingDebris(s,x,y,i) {
       line([-15,1,-7,3,7,3,15,2],'#fffcddad',1.3)
     }
   })
-  hitBox('water',x,y,-.28,40,45,fish?'Fischsterben':'Treibgut','Hafen & Umwelt')
+  hitBox(panel,x,y,-.28,40,45,fish?'Fischsterben':'Treibgut',panel==='water'?'Hafen & Umwelt':'Rathaus')
 }
 
-function harborWarning(x,y) {
+function harborWarning(x,y,panel='water') {
   block(x,y,0,.14,.14,1.46,wood)
   at(x,y,1.47,()=>{
     rect(-24,-21,48,42,'#ffcb32',ink,2.4,4)
@@ -414,7 +414,7 @@ function harborWarning(x,y) {
     for(const a of [-4,4]) dot(a,-5,2.7,ink,null)
     line([-1,0,0,-2,1,0],ink,1.5)
   })
-  hitBox('water',x,y,-.1,53,102,'Giftiges Wasser','Hafen & Umwelt')
+  hitBox(panel,x,y,-.1,53,102,panel==='water'?'Giftiges Wasser':'Teich gesperrt',panel==='water'?'Hafen & Umwelt':'Rathaus')
 }
 
 function effluent(s) {

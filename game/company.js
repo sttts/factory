@@ -8,7 +8,8 @@ const traits = ['Geschickt','Gesprächig','Raucher','Gewissenhaft','Schnell']
 function candidate(s) {
   const serial=s.serial++
   const pick=list=>list[Math.floor(random(s)*list.length)]
-  const ability=1+Math.floor(random(s)*4)
+  const training=s.mayor?.schoolUntil>s.month?1:0
+  const ability=Math.min(4,1+Math.floor(random(s)*4)+training)
   const first=pick(firstNames)
   const looks=firstNames.indexOf(first)%2?[1,2,5,6,8]:[0,3,4,7]
   return {serial,name:first+' '+pick(surnames),trait:Math.floor(random(s)*traits.length),
@@ -563,6 +564,7 @@ function publish(s,completed) {
   s.milestones??=[]
   const issue=frontPage(s,completed)
   townStory(s,issue)
+  appealStory(s,issue)
   if(s.identity) issue.identity=s.identity
   issue.finance=financialReport(s)
   if(s.listing?.since===s.month-1||issue.finance.warning&&!s.news[0]?.finance?.warning) issue.extra=true

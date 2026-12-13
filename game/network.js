@@ -460,7 +460,8 @@ function itinerary(from,to,home) {
 }
 
 function tripPrice(s,type) {
-  return Math.max(0,vehicles[type].cost-(hasTech(s,12)?1:0))
+  const saving=s.mayor?.roadUntil>s.month?1:0
+  return Math.max(0,vehicles[type].cost-(hasTech(s,12)?1:0)-saving)
 }
 
 function dispatchTrip(s,from,to,material,type,limit=Infinity) {

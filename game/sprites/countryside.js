@@ -198,7 +198,7 @@ const bathingPond=[-11.45,-12.1]
 function drawCountryside(s,enqueue,sky) {
   const t=motionTime(s),season=sky.season
   const lots=activeLots(s),clear=natureClearings(s,lots)
-  if(inDistrictView(...bathingPond,345)) drawBathingPond(...bathingPond,t,sky,enqueue)
+  if(inDistrictView(...bathingPond,345)) drawBathingPond(s,...bathingPond,t,sky,enqueue)
 
   // Each parcel keeps its existing harvestable trees. Wildflowers and animals give way at purchase.
   const survey=building==='plot'||toolView?.key==='district'

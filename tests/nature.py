@@ -98,6 +98,38 @@ def check(engine):
             if(!s.parcels.includes(1)||runs.some(([x,y])=>plotAt(x,y)===1)) throw Error('Occupied field')
             meadowAnimals=animals
         }""")
+
+        # An appeal opens from the notification and also from the closed pond itself.
+        js("""()=>{
+            const s=state=startShift(state.identity)
+            s.month=8
+            s.time=MONTH*s.month+1
+            mayorMonth(s)
+            updateUI(true)
+        }""")
+        page.locator('#notifications button[data-panel=mayor]').first.click()
+        panel = page.locator('#win-mayor')
+        assert 'Rettet den Badeteich!' in panel.inner_text()
+        panel.locator('.appeal summary').click()
+        assert panel.locator('.appeal details .row').count() == 10
+        panel.locator('[data-action=pondFocus]').click()
+        page.wait_for_function('!sceneDirty && hits.some(h=>h.summary==="Fischsterben")')
+        box = page.locator('#world').bounding_box()
+        page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
+        assert panel.is_visible()
+        page.set_viewport_size({'width': 390, 'height': 844})
+        panel.locator('[data-action="appealCover:8"]').click()
+        assert js("state.money===160 && !outstandingNotices(state).some(a=>a.panel==='mayor')")
+        assert js("saveLocal('resume')!==false")
+        page.reload()
+        page.wait_for_function('typeof speed !== "undefined" && state.mayor?.appeal?.answer===40')
+        js("""()=>{
+            setSpeed(0)
+            for(let i=9;i<=10;i++) {state.month=i;mayorMonth(state)}
+            focusMap(...iso(...bathingPond),1.25,false)
+            render(state)
+        }""")
+        assert js("!state.mayor.pondUntil && hits.some(h=>h.summary==='Badeteich') && !hits.some(h=>h.summary==='Fischsterben')")
         assert not errors, errors[:2]
         print(engine.name, 'nature OK')
 

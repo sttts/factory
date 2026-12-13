@@ -54,6 +54,11 @@ function outstandingNotices(s) {
       effect+' · '+unitMark(first.cost),'management','Werksbericht')
   }
   if(s.incident||s.strike) actions.push(...emergencyNotices(s))
+  const appeal=s.mayor?.appeal
+  if(appeal&&!appeal.answer) {
+    const cause=townCauses[appeal.kind]
+    add('appeal:'+s.month,'warning',cause.title,mark(cause.cost)+' · Frist bis '+dateAt(appeal.opened+appealDuration-1),'mayor','Rathaus')
+  }
   const contact=approachedWorker(s)
   if(contact) {
     const a=s.network.approach

@@ -78,8 +78,8 @@ function townLights() {
 }
 
 // Bruno waves to passers-by or folds his arm over the chain of office.
-function greetTown(t,standing) {
-  const coat='#294769',skin='#ffbe85',hair='#fff2d6'
+function greetTown(t,standing,successor) {
+  const coat=successor?'#245947':'#294769',skin='#ffbe85',hair=successor?'#a55637':'#fff2d6'
   const wave=standing<0?0:Math.max(0,Math.sin(t*.92))*(standing>0?1:.6)
   at(3.3,4.96,0,()=>{
     oval(4,0,19,6,'#22314242',null)
@@ -147,10 +147,10 @@ function drawTown(s,enqueue,sky) {
       ctx.fillText(tr('Rathaus'),57,20,104)
     })
     at(...estateChimney(councilPlan),()=>engineSmoke(t,23,59,winter?.72:.3))
-    greetTown(t,mayorMood(s).standing)
+    greetTown(t,mayorMood(s).standing,s.mayor?.successor)
     person(3,2.4+3.1*Math.sin(t*.44),5.88,t,Math.cos(t*.44)>0?1:-1,'walk',t*6.4)
     cached('council-lights',-260,67,190,255,townLights)
     if(sky.night) for(const u of [1.73,4.76]) warmLight(u,7.05,2.1,58,sky.night)
-    hitBox('mayor',x,y,-2.05,472,535,'Rathaus · Bürgermeister Bruno Stempel','Sympathie · '+(s.mayor?.favor??50)+' / 100')
+    hitBox('mayor',x,y,-2.05,472,535,'Rathaus · '+mayorName(s),'Sympathie · '+(s.mayor?.favor??50)+' / 100')
   }))
 }
