@@ -72,20 +72,30 @@ function stopDistance(body,vx,vy,seconds,others) {
 
 // The first hatchback reached dealers in May 1974.
 const compactDebuts=[releaseMonth(1974,5),releaseMonth(1991,9),releaseMonth(2012,11)]
-const carReleases=[
+const passengerCars=[
   ['classic',0],['beetle',0],['fins',releaseMonth(1960)],['compact1',compactDebuts[0]],
   ['saloon',releaseMonth(1980)],['compact2',releaseMonth(1983,9)],['compact3',compactDebuts[1]],
   ['compact4',releaseMonth(1997,10)],['compact5',releaseMonth(2003,10)],['compact7',compactDebuts[2]],
   ['sport',releaseMonth(2015)],['electric',releaseMonth(2020)]
 ]
 
-// Keep older cars on the road for a while. A deterministic mix leaves the economic random stream alone.
+// Two families enter the streets together in 1950. Keep the last three generations in circulation.
+const coachReleases=[
+  ['woodie',0],['splitBus',0],['spyder',releaseMonth(1956)],['surfBus',releaseMonth(1961)],
+  ['tourer',releaseMonth(1966)],['estate',releaseMonth(1971)],['jeep',releaseMonth(1976)],
+  ['taxi',releaseMonth(1981)],['rally',releaseMonth(1986)],['minivan',releaseMonth(1991)],
+  ['roadster',releaseMonth(1996)],['suv',releaseMonth(2001)],['hybrid',releaseMonth(2006)],
+  ['cityCab',releaseMonth(2011)],['camper',releaseMonth(2016)],['eBus',releaseMonth(2022)]
+]
+const carReleases=passengerCars.concat(coachReleases)
+
+// Interleave commuter traffic with delivery vans, holidaymakers and taxis. Slot zero is the factory model.
 function streetModel(month,sequence) {
-  const newest=carReleases.findLastIndex(([,start])=>start<=month)
-  const slot=sequence%7
-  const older=(slot===2||slot===5)?1:slot===4?2:0
-  const index=Math.max(0,newest-older)
-  return carReleases[month-carReleases[index][1]>24*12?newest:index][0]
+  const slot=(sequence%6+6)%6
+  const cars=slot%2?coachReleases:passengerCars
+  const newest=cars.findLastIndex(([,start])=>start<=month)
+  const index=Math.max(0,newest-Math.floor(slot/2))
+  return cars[month-cars[index][1]>24*12?newest:index][0]
 }
 
 // Pin the artwork at entry so a car waiting at a red light cannot change model at midnight.

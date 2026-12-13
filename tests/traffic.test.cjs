@@ -129,6 +129,30 @@ test('models enter gradually, wait through the launch month and survive a reload
   assert.deepEqual([...results],['Mai 1974',false,true,'compact1',true,true])
 })
 
+test('both roads mix body styles by decade without changing an industrial model or the random stream',()=>{
+  const results=model(`
+    const s=startShift(),before=JSON.stringify(s)
+    for(const yr of [1950,1960,1970,1980,1990,2000,2010,2020,2025]) {
+      const month=releaseMonth(yr,11)
+      const cars=initialTraffic(0,yr>=1980,[],month).cars
+      if(streetModel(month,0)!==passengerCars.findLast(([,start])=>start<=month)[0]) throw Error('Factory model '+yr)
+      for(const lane of [0,1]) {
+        const ids=new Set(cars.filter(c=>c.lane===lane).map(c=>c.model))
+        if(ids.size<(yr===1950?4:5)) throw Error('Too few cars '+yr)
+        for(const id of ids) {
+          const age=month-carReleases.find(([name])=>name===id)[1]
+          if(age<0||age>24*12) throw Error('Wrong model year '+yr+' '+id)
+        }
+      }
+    }
+    const traffic=initialTraffic(0,false)
+    const unchanged=JSON.stringify(s)===before
+    s.network.traffic=traffic
+    ;[unchanged,JSON.stringify(deserialize(serialize(s)).network.traffic)===JSON.stringify(traffic)]
+  `)
+  assert.deepEqual([...results],[true,true])
+})
+
 test('traffic continues past the old map edge and respects queues outside the last factory gate',()=>{
   const results=model(`
     const s=startShift()

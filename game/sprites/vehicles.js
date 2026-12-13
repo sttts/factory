@@ -586,6 +586,7 @@ function carBody(frame,left,right,draw) {
 }
 
 function motor(model,lane,spin) {
+  if(coachModels[model]) return streetCoach(model,lane,spin)
   const compact=compactFrames[model],classic=model==='classic'
   const img=compact?assets.jahrgaenge:classic?assets.limousine:assets.strassenverkehr
   if(!img.naturalWidth) return
