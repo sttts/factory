@@ -217,7 +217,7 @@ function firstResponse(s,event) {
 }
 
 // Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
-function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=false,rushed=false,feet) {
+function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=false,rushed=false,cue,feet) {
   const [, ,base,hat,scarf]=crew[id]
   const cloth=variant?['#32898b','#b4442a','#82683b','#3c6b97','#386055'][variant%5]:base
   const helmet=modern===true||modern>=2
@@ -247,7 +247,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
       fieldBed(cycle,cloth,cap,face,facing,action==='tucked')
       return
     }
-    if(action==='doze') local(5,-72,()=>snore(cycle))
+    if(action==='doze'&&!cue) local(5,-72,()=>snore(cycle))
     const scale=1-((id+variant)%3)*.028
     const scaleX=facing*scale*(.95+profile*.034)
     ctx.scale(scaleX,scale)
@@ -272,13 +272,15 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
       const elbow=action==='push'||action==='drive'
       const snack=action==='coffee'||action==='lunch'
       const holding=snack||cargo||action==='notes'||action==='receive'||action==='picket'||action==='read'
-      const handX=cough&&freeHand?9:wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:action==='hammer'?16+reach*2:3+reach*15-walk*10
-      const handY=cough&&freeHand?-25:wipe?-34:anxious?-21:snack?-10-((Math.cos(cycle*4)+1)*(action==='coffee'?5:1.5)):action==='read'?-13:holding?-8:action==='push'?-6:action==='pack'?-20-reach*7:
+      const hand=cue&&visualHand(cue)
+      const handX=hand?hand[0]:cough&&freeHand?9:wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:action==='hammer'?16+reach*2:3+reach*15-walk*10
+      const handY=hand?hand[1]:cough&&freeHand?-25:wipe?-34:anxious?-21:snack?-10-((Math.cos(cycle*4)+1)*(action==='coffee'?5:1.5)):action==='read'?-13:holding?-8:action==='push'?-6:action==='pack'?-20-reach*7:
         elbow?-12:action==='hammer'?-10+reach*13:talk?pointing:salute?-24+Math.sin(cycle)*4:-1-reach*9
       const nearArm=() => {
         limb([-5,-16,-4+handX*.44,-5+handY*.24,handX,handY],skin,5.1)
         limb([-5,-16,-4+handX*.25,-10+handY*.14],light,7.3)
-        if(holding||action==='hammer'||action==='repair'||action==='wipe'||action==='care') local(handX,handY,()=>{
+        if(cue) local(handX,handY,()=>handAction(cue))
+        else if(holding||action==='hammer'||action==='repair'||action==='wipe'||action==='care') local(handX,handY,()=>{
           if(action==='picket') ctx.scale(facing,1)
           heldProp(action,cargo,cycle,reach)
         })
@@ -293,7 +295,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
           line([handX-2,handY-2,handX+3,handY-5],'#e8f5fc',3)
           line([handX-3,handY+2,handX+3,handY-2],'#f4fcff',4)
         }
-        if (action==='smoke') {
+        if (action==='smoke'&&!cue) {
           line([handX+1,handY-2,handX+10,handY-4],ink,3)
           line([handX+1,handY-2,handX+10,handY-4],light,1.7)
           dot(handX+10,handY-4,1.25,'#f55a20',null)
@@ -315,9 +317,10 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
       dot(4,-8,.9,'#ffde70',null)
       rect(-3,neck-6,7,8,skin,ink,1,2)
       local(1,neck-10,() => {
-        if(action==='doze') ctx.rotate(.41+.19*Math.sin(cycle*2))
-        if(action==='read'||action==='lunch') ctx.rotate(.24)
-        if(action==='coffee') ctx.rotate(-.16*Math.max(0,Math.cos(cycle*4)))
+        if(cue) ctx.rotate(cue.tilt)
+        else if(action==='doze') ctx.rotate(.41+.19*Math.sin(cycle*2))
+        if(!cue&&(action==='read'||action==='lunch')) ctx.rotate(.24)
+        if(!cue&&action==='coffee') ctx.rotate(-.16*Math.max(0,Math.cos(cycle*4)))
         ctx.rotate(.085*Math.sin(cycle*3.1)+(talk?Math.sin(t*7)*.11:0))
         if(reverse) ctx.scale(-1,1)
         const hair=['#86462a','#683521','#ab732e','#402821','#aca7a0'][profile]
@@ -327,7 +330,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         oval(11,2,2.3+profile*.44,1.9+(profile%3)*.5,face,ink,1.1)
         if(hot&&!upset) oval(2,1,9.3,10.1,'#f2382170',null)
         dot(4,4,hot||upset?3.5:2.5,upset?'#d82d23':hot?'#de4428':'#f39868',null)
-        const blink=cough||wipe||action==='doze'||detail&&cycle%3.7<.14
+        const blink=cough||wipe||(cue?cue.snap>.8:action==='doze')||detail&&cycle%3.7<.14
         oval(7,-1,1.15,blink?.3:2,ink,null)
         if(detail&&!back) {
           if(upset) line([3,-5,9,-2.5],ink,1.8)
@@ -338,7 +341,8 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
             oval(-1,-3+7*drop,1,1.7,'#c4faff','#2982a2',.7)
           }
         }
-        if(cough) oval(8,6,2.6,1.5+bend,'#782722',ink,1)
+        if(cue&&cue.snap>.3) oval(8,6,1.5,2.5*cue.snap,'#943433',ink,.85)
+        else if(cough) oval(8,6,2.6,1.5+bend,'#782722',ink,1)
         else if (talk&&detail) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
         else if(upset) line([4,7,6,5.5,9,6],ink,1.5)
         else line([5,6,7,anxious?4:7,9,6],ink,1)

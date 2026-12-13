@@ -131,7 +131,7 @@ function receptionFurniture(era,rich,lean) {
 
 // The high red bun, scalloped fringe and horn rims must also read at play zoom.
 function officeSecretary(t,overdrawn,period,pose={}) {
-  const {gesture='phone',sit=0,turn=1,lift=1,walk=0}=pose
+  const {gesture='phone',sit=0,turn=1,lift=1,walk=0,cue}=pose
   const blush=gesture==='cover'||overdrawn
   const skin='#ffc899',hair='#9b3820',jacket='#952542',golden='#ffd163'
   const phone=gesture==='phone'||gesture==='cover'
@@ -153,7 +153,7 @@ function officeSecretary(t,overdrawn,period,pose={}) {
     dot(-2,-37,.8,'#fffada',null)
     for(const y of [-30,-25]) dot(2,y,1,golden,null)
     local(0,-54+(raised?-1:0),()=>{
-      ctx.rotate(raised?-.15:phone?-.04:walk*.05)
+      ctx.rotate(cue?cue.tilt:raised?-.15:phone?-.04:walk*.05)
       oval(-9,-12,9.3,8.7,'#823324',ink,1.45)
       coachwork('M-16 -12 Q-17 -21 -7 -19 Q-3 -18 -3 -12 Q-6 -19 -13 -14Z','#ce5d2f',null)
       line([-15,-15,-12,-17,-9,-17],'#fdb966',1.25)
@@ -193,7 +193,11 @@ function officeSecretary(t,overdrawn,period,pose={}) {
       })
       hand(-1,-16+4*lift,-26-21*lift)
     } else hand(-1,-10+walk*4,-24)
-    if(gesture==='chair'||gesture==='door') {
+    if(cue) {
+      const [x,y]=visualHand(cue,18,-39)
+      if(cue.id!=='carriage'&&cue.id!=='in-tray') local(x,y,()=>handAction(cue))
+      hand(1,x,y)
+    } else if(gesture==='chair'||gesture==='door') {
       const y=gesture==='chair'?-49:-29
       limb([9,-39,15,-36,23,y],jacket,6.5)
       oval(23,y,4,3.5,skin,ink,1.3)
@@ -216,7 +220,7 @@ function receiver(period) {
   line([-7,-1,5,-1],'#ffedc583',1)
 }
 
-function secretaryDesk(t,period,tier,lift,lean) {
+function secretaryDesk(t,period,tier,lift,lean,cue) {
   const {level,secretary:[u,v]}=officePlan
   const x=u-.69,y=v+.43,z=level+.63
   const walnut=tier>=7?['#ecaa5e','#98442c','#683321']:wood
@@ -233,7 +237,8 @@ function secretaryDesk(t,period,tier,lift,lean) {
   // Carbon paper, carriage and keys give way to a terminal, then a flat display.
   at(x+.66,y+.4,z,()=>{
     oval(0,2,15,6,'#513a334a',null)
-    if(period<1980) {
+    if(cue?.id==='carriage') handAction({...cue,show:1})
+    else if(period<1980) {
       local(-t%2.1*2,0,()=>{
         rect(-10,-19,18,12,'#fffedf',ink,.85,1)
         for(let i=0;i<3;i++) line([-7,i*2-17,4,i*2-17],'#797773',.75)
@@ -260,6 +265,10 @@ function secretaryDesk(t,period,tier,lift,lean) {
     } else for(let j=0;j<2;j++) for(let i=-1;i<2;i++) rect(i*3-1,-1+j*2.5,2,1.4,ink,null)
     if(!lift) local(0,-6,()=>receiver(period))
   })
+  if(cue?.id==='in-tray') {
+    at(x+1.15,y+.37,z,()=>handAction({...cue,show:1}))
+    return
+  }
   const stack=lean?6:tier>=7?3:2
   for(let i=0;i<stack;i++) {
     tile(x+1.03,y+.19,z+i*.031,.34,.34,i===stack-2?'#df4933':'#fff4d8','#623a2a',.65)
@@ -280,6 +289,11 @@ function secretaryPose(s,t,visitor) {
   let travel=gesture==='file'?officeClamp(Math.min(turn-9,14-turn)*1.5):0
   let lift=gesture==='phone'||gesture==='cover'?officeClamp(Math.min(turn,6-turn)*4):0
   let door=gesture==='door'?officeClamp(Math.min(turn-19,22-turn)*1.6):0
+  if(!visitor&&!message&&visualFrame&&(!travel&&!door&&!lift||visualFrame.active?.role==='reception')) {
+    const o=s.fittings[0]
+    const cue=visualFor(s,o,'reception',o.x+u,o.y+v,officePlan.level)
+    if(cue) return {cue,x:u,y:v,gesture:null,lift:0,sit:1}
+  }
   if(message) {
     lift=+(gesture==='phone'||gesture==='cover')
     travel=door=0
@@ -312,7 +326,7 @@ function reception(t,period,tier,lean,pose) {
     rect(-11,-38,21,22,null,'#ffecb78c',1,5)
   })
   at(x,y,level,()=>officeSecretary(t,lean,period,pose))
-  secretaryDesk(t,period,tier,lift,lean)
+  secretaryDesk(t,period,tier,lift,lean,pose.cue)
   if(lift&&period<2000) {
     const [a,b]=iso(x,y,level),[c,d]=iso(u-.46,v+.74,level+.63)
     line([c-8,d,c-14,d-5,a-22,b-24,a-15,b-23-18*lift],ink,1.4)
@@ -426,9 +440,11 @@ function office(t,tier,period,s) {
   reception(t,period,tier,lean,hilde)
   if(traveller&&traveller.x<flight&&!inPrivate(traveller)) draw(traveller)
   officeDoor(true,openness(aisle,partition),rich)
+  const [u,v]=officePlan.chair
+  const cue=visualFor(s,o,'director',o.x+u,o.y+v,level,tier)
   const anchor=[desk[0]-6.52,desk[1]-1.61]
   local(...iso(...anchor),()=>directorRoom(t,tier,period,s.visit,inPrivate(boss)?
-    ()=>local(...iso(-anchor[0],-anchor[1]),()=>draw(boss)):null))
+    ()=>local(...iso(-anchor[0],-anchor[1]),()=>draw(boss)):null,cue))
   if(inPrivate(visitor)) draw(visitor)
   officeDoor(false,openness(flight,entry),rich)
   if(traveller&&traveller.x>=flight) draw(traveller)
