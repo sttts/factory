@@ -218,16 +218,18 @@ function cameraPosition() {
 let flowFrame
 function frameMachine(s,force=false) {
   const win=panels.lastElementChild
-  const target=floorPlan||building?undefined:inspectedMachine(s,win)
-  if(!force&&flowFrame?.target===target&&(!target||flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
+  const air=win?.dataset.kind==='exhaust'
+  const target=floorPlan||building?undefined:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)
+  if(!force&&flowFrame?.target===target&&(!target||flowFrame.air===air&&flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
   if(flowFrame&&Object.entries(flowFrame.framed).every(([key,value])=>camera[key]===value)) {
     Object.assign(camera,flowFrame.before)
   }
   flowFrame=null
   if(!target) return
-  const data=machineFlow(s,target)
+  const data=air?ductFlow(s,target):machineFlow(s,target)
   const {left,right,top,bottom}=flowRoom(win)
   const points=data.nodes.map(n=>iso(...n.point))
+  if(data.range) for(const p of data.range) points.push(iso(...p))
   const spot=data.nodes.find(n=>n.workplace)?.workplace
   if(spot) points.push(iso(spot[0]+.5,spot[1]+.5,.3))
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
@@ -235,7 +237,7 @@ function frameMachine(s,force=false) {
   const scale=Math.min((right-left-52)/(b-a),(bottom-top-64)/(d-c),Math.max(baseScale()*camera.zoom,1.25))
   const before=cameraPosition()
   focusFlow(win,(a+b)/2,(c+d)/2,Math.max(.32,Math.min(3.2,scale/baseScale())))
-  flowFrame={target,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
+  flowFrame={target,air,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
     revision:s.revision,next:motionTime(s)+.125}
 }
 
@@ -332,7 +334,7 @@ function flowBadge(n,room,taken) {
   const a=Math.max(x,Math.min(x+w,n.x)),b=Math.max(y,Math.min(y+h,n.y))
   line([n.x,n.y,a,b],ink,4)
   line([n.x,n.y,a,b],color,2)
-  dot(n.x,n.y,selected?6:4,selected?flowColors.selected:color,ink,2)
+  if(n.point!==n.breakAt) dot(n.x,n.y,selected?6:4,selected?flowColors.selected:color,ink,2)
   rect(x-1,y-1,w+2,h+2,ink,ink,2,6)
   rect(x,y,w,h,'#122a39',selected?flowColors.selected:color,selected?2.5:1.5,5)
   ctx.textAlign='center'
@@ -352,11 +354,11 @@ function drawMachineFlow(s) {
   // Path finding runs at most eight times a second. Paused edits and moving worksites stay immediate.
   const now=motionTime(s)
   if(!speed||s.remodel||flowFrame.revision!==s.revision||now>=flowFrame.next) {
-    flowFrame.data=machineFlow(s,target)
+    flowFrame.data=flowFrame.air?ductFlow(s,target):machineFlow(s,target)
     flowFrame.next=now+.125
     flowFrame.revision=s.revision
   }
-  const {nodes,links,queues}=flowFrame.data
+  const {nodes,links,queues,range}=flowFrame.data
   const screen=point=>{
     const [u,v]=iso(...point)
     return [camera.x+u*camera.scale,camera.y+v*camera.scale]
@@ -369,8 +371,16 @@ function drawMachineFlow(s) {
   ctx.translate(-camera.x/camera.scale,-camera.y/camera.scale)
   ctx.scale(1/camera.scale,1/camera.scale)
   shadeFlow(nodes)
+  if(range?.length) {
+    ctx.save()
+    ctx.setLineDash([9,5])
+    const ring=range.flatMap(screen)
+    line(ring,ink,4)
+    line(ring,flowColors.input,2)
+    ctx.restore()
+  }
   for(const {from,to,via} of links) {
-    const color=flowColors[from.blocked?'blocked':from.level==='input'?'input':'output']
+    const color=flowColors[from.blocked||to.blocked?'blocked':from.level==='input'?'input':'output']
     flowArrow([[from.x,from.y],...via.map(screen),[to.x,to.y]],color,now,from.blocked||to.blocked)
   }
   ctx.restore()

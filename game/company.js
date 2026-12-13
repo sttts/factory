@@ -412,6 +412,7 @@ function connectedFans(s,live=false) {
   return queue.filter(o=>o.type==='fan')
 }
 function ventilation(s) { return connectedFans(s).length }
+const fanReach=5
 function fanDistance(f,p) {
   return Math.hypot(f.x+.5-p.x-(p.w??2)/2,f.y+.5-p.y-(p.d??2)/2)
 }
@@ -423,7 +424,7 @@ function exhaustMap(s,active) {
   // Reassign a shared fan when another source has no other fan in reach.
   function connect(p,seen) {
     for(const f of fans) {
-      if(seen.has(f)||fanDistance(f,p)>5) continue
+      if(seen.has(f)||fanDistance(f,p)>fanReach) continue
       seen.add(f)
       if(serving.has(f)&&!connect(serving.get(f),seen)) continue
       serving.set(f,p)
@@ -444,7 +445,7 @@ function problems(s) {
   return {
     'Gewerbeaufsicht':protection(s)<3?'Drei zusammenhängende Zaunfelder längs der markierten Staplerspur bauen.':'',
     ...(year(s)>=1970?{'Wasserbehörde':waterProblem(s)}:{}),
-    'Umweltamt':s.fumes>15?'Absaugung über Leitungen an einen Schornstein anschließen.':'',
+    'Umweltamt':s.fumes>15&&!clearingAir(s)?'Absaugung über Leitungen an einen Schornstein anschließen.':'',
     'Qualitätsaudit':s.presses.some(p=>!p.removed&&p.health<25)?'Pressen unter 25 % warten.':'',
     'Finanzamt':s.taxes.some(a=>a.hidden>0)?'Nicht deklarierte Einnahmen.':''
   }

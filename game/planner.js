@@ -27,6 +27,7 @@ function clearPlanTool() {
 }
 function closePlanner(commit,nextTool) {
   if(!floorPlan||commit&&(building||!orderRemodel(state,floorPlan))) return
+  const trace=floorPlan.exhaustSource
   floorPlan=null
   clearPlanTool()
   selected=null
@@ -34,8 +35,10 @@ function closePlanner(commit,nextTool) {
   document.querySelector('header').inert=false
   if(toolView?.key==='plan') leaveTool()
   updateUI(true)
-  if(commit) saveLocal('resume')
-  else if(nextTool&&nextTool!=='plan') openTool(nextTool)
+  if(commit) {
+    saveLocal('resume')
+    if(trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)
+  } else if(nextTool&&nextTool!=='plan') openTool(nextTool)
 }
 function reviewPlan() {
   floorPlan.parts=buildParts(worksite())
@@ -151,6 +154,7 @@ function plannerAction(action) {
   clearPlanTool()
   if(action==='undo') {
     undoRemodel(floorPlan)
+    if(!floorPlan.history.length) delete floorPlan.exhaustSource
     return reviewPlan()
   }
   if(action==='move') selectMove(selection)
@@ -323,6 +327,8 @@ function compareDoor() {
   startPlanner()
   if(!floorPlan) return
   queueChange({kind:'door',y:6})
+  frameMachine(state)
+  focusMap(...iso(5.5,6.5,.4),1.2)
   return comparePlans(floorPlan)
 }
 function comparisonSummary(s) {

@@ -18,10 +18,7 @@ function industryAction(s,command,arg,win) {
     case 'returnProduct':returnToProduct(win);break
     case 'reviewTerms':reviewedOffers.get(s)?.set(id,s.contracts[id]);break
     case 'prepare':prepareId=id;openPanel('prepare');break
-    case 'planAir':
-      if(typeof inspectExhaust==='function') inspectExhaust(s,s.presses[0])
-      else {panels.replaceChildren();beginConstruction('fan')}
-      break
+    case 'planAir':inspectExhaust(s,s.presses[0]);break
     case 'locateTool': {
       const [type,spot]=arg.split('-')
       const o=s.objects.find(o=>o.type===type&&cell(o.x,o.y)===+spot)

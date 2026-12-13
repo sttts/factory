@@ -16,7 +16,7 @@ function workProblem(s) {
     return issue('panel:press'+index,s.presses[index].name,'Zugang fehlt')
   }
   if(reason==='Baudock fehlt') return issue('followGoal:dock','Baudock · '+mark(dockCost),'Erst mit Baudock bestellt der Einkauf Material für das Schiff.')
-  if(reason==='Abgase') return issue('followGoal:air','Abluft','Absaugung über Leitungen an einen Schornstein anschließen.')
+  if(reason==='Abgase'&&!clearingAir(s)) return issue('followGoal:air','Abluft','Absaugung über Leitungen an einen Schornstein anschließen.')
   if(reason.startsWith('Fehlt · ')) return issue('panel:parts','Vorfertigung','Stelle die fehlenden Teile her oder schalte den Zukauf ein.')
   if(reason==='Zulieferer wartet auf Geld'||reason==='Zu wenig Geld') return issue('panel:bank','Hausbank','Prüfe die nächsten Zahlungseingänge und deinen Kreditrahmen.')
   if(reason==='Zu wenig Lagerplatz') return issue('panel:storage','Lager','Verkaufe freie Bestände oder erweitere das Lager.')

@@ -40,7 +40,7 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 - [x] **Angebot ansehen** öffnet die passende Angebotskarte mit Kunde, Stückzahl, Stückpreis, Lieferfrist, geschätztem Gewinn, möglichem Liefertermin und Zahlungseingang. Bei mehreren Treffern führt die Aktion zur gefilterten Liste.
 - [x] **Produktion vorbereiten** prüft Lackblech, Lackhülsen, Pressen, Packplätze, Personal und Abluft. Jede offene Position bekommt eine konkrete Aktion. Ein fehlender optionaler Ausbau darf die Auftragsannahme nicht blockieren.
 - [x] Für Lackhülsen **Zukaufen** und **Selbst herstellen** vergleichen. Für die Eigenfertigung die Kette Stanzerei → Gehäuse → Lackiererei → Lackhülsen mit den bereits vorhandenen Stationen zeigen.
-- [ ] Bei mangelhafter Abluft die betroffene Maschine markieren und die Planung von Absaugung, Wanddurchführung, Leitung und Schornstein öffnen. Den Gesamtpreis vor der Beauftragung nennen.
+- [x] Bei mangelhafter Abluft die betroffene Maschine markieren und die Planung von Absaugung, Wanddurchführung, Leitung und Schornstein öffnen. Den Gesamtpreis vor der Beauftragung nennen.
 - [x] Wenn die Blechdosen noch laufen, **In Warteliste aufnehmen** mit Startprognose und Frist anbieten. Bei freier Linie **Jetzt annehmen** zeigen. Das Öffnen eines Angebots löst weder Bestellung noch Zahlung aus.
 - [ ] Bei der ersten Lieferung von Schmuckdosen die Vorkalkulation mit dem Ergebnis vergleichen. Erlös, Kosten, Abzüge und tatsächlichen oder ausstehenden Zahlungseingang getrennt zeigen.
 
@@ -68,7 +68,7 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 - [x] Eingänge, Ausgänge und Störungen auf der Karte mit Richtungspfeilen und Symbolen unterscheiden. **Ursache zeigen** springt zur blockierenden Station. **Zurück** bringt den Spieler zur untersuchten Maschine.
 - [x] Bei Materialmangel zwischen leerem Lager, ausstehender Lieferung, gesperrtem Lieferanten, fehlendem Geld und abgeschaltetem Teilezukauf unterscheiden. Bereits bezahlte Lieferungen mit Ankunftszeit anzeigen.
 - [x] Bei Personalproblemen zwischen unbesetzter Stelle, Pause, Schulung und versperrtem Bedienplatz unterscheiden. Den erreichbaren Arbeitsplatz oder die blockierte Stelle auf der Karte markieren.
-- [ ] Bei schlechter Luft und Hitze die Quelle, Reichweite der Absaugung und unterbrochene Verbindungen zeigen. Beim Prüfen eines Anschlusses bis zum Schornstein verfolgen können, wo die Verbindung endet.
+- [x] Bei schlechter Luft und Hitze die Quelle, Reichweite der Absaugung und unterbrochene Verbindungen zeigen. Beim Prüfen eines Anschlusses bis zum Schornstein verfolgen können, wo die Verbindung endet.
 - [x] Bei kurzfristigen Wartezeiten wie einer bereits laufenden Reparatur die verbleibende Zeit anzeigen. Nur dann zum Eingreifen auffordern, wenn der Spieler etwas verbessern kann.
 - [x] Einen Puffer vor dem Engpass empfehlen, wenn die Station auf Material wartet. Bei Rückstau zuerst den Abnehmer prüfen. Zeigen, wenn zusätzliche Lagerfläche lediglich mehr Kapital bindet.
 - [x] **Probelauf** um den Vergleich von Durchsatz, Wegstrecke, Wartezeit, Lagerbestand und geschätztem Gewinn erweitern. Ausgangslage und Umbau mit denselben Aufträgen und über denselben Zeitraum vergleichen.
@@ -77,7 +77,7 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 **Spielprobe**
 
 - [x] Im ersten Auftrag von der stehenden Presse zum Wagen im Durchgang gelangen. Zweite Tür und versetzte Pausen als Alternativen vergleichen. Nach der Änderung die tatsächliche Wartezeit und ausgelieferte Menge prüfen.
-- [ ] Eine Absaugung mit fehlendem Leitungsstück untersuchen, den Fehler im Plan beheben und nach der Montage beobachten, wie der Smog abnimmt. Die Meldung verschwindet, sobald die Ursache behoben ist.
+- [x] Eine Absaugung mit fehlendem Leitungsstück untersuchen, den Fehler im Plan beheben und nach der Montage beobachten, wie der Smog abnimmt. Die Meldung verschwindet, sobald die Ursache behoben ist.
 
 ## 3. Aufträge und Investitionen kalkulieren
 

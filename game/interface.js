@@ -109,7 +109,7 @@ function readTechnology(id) {
   card.scrollIntoView({block:'center',inline:'nearest'})
 }
 
-function openPanel(id,upgradeGoal) {
+function openPanel(id,subject) {
   if(floorPlan) return
   if(id==='clock') return showGames()
   if((id==='district'||id==='land')&&toolView?.key!==id) return openTool(id)
@@ -166,8 +166,9 @@ function openPanel(id,upgradeGoal) {
     win.querySelector('.content').scrollTop=0
   }
   delete win.returnTo
-  if(id==='lab') win.upgradeGoal=upgradeGoal
-  if(id==='groupDesk') win.groupPage=upgradeGoal
+  if(id==='lab') win.upgradeGoal=subject
+  if(id==='exhaust') win.exhaustSource=subject
+  if(id==='groupDesk') win.groupPage=subject
   if(id==='management'&&previous!==win) win.decisionSource=previous
   if(id==='object') {
     if(win.objectTarget!==selected) delete win.stationTab
@@ -175,7 +176,7 @@ function openPanel(id,upgradeGoal) {
     win.owner=state
     delete win.saleTarget
   }
-  const inspect=!!inspectedMachine(state,win)
+  const inspect=id==='exhaust'||!!inspectedMachine(state,win)
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
     panels.layoutKey=null
@@ -210,6 +211,8 @@ function act(win,action) {
   }
   if(shortcutAction(s,win,command,arg)||stationCommand(s,win,command,arg)) return updateUI(true)
   if(command==='flowFit') return frameMachine(s,true)
+  if(command==='traceAir') return inspectExhaust(s,win.objectTarget||inspectedMachine(s,win))
+  if(command==='ductQuote') return planDucts(s,win)
   if(command==='blueprint') return startPlanner()
   if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)
   if(command==='equity') {

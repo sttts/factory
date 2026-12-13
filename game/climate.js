@@ -21,12 +21,14 @@ function airPassages(s) {
 }
 
 // Monthly inspections include machines used earlier this month. Only running equipment emits right now.
-function climateSources(s,monthly=false) {
+function climateSources(s,monthly=false,inspect=false) {
   const sources=[]
   function add(p,run,dirty) {
     if(!p||p.removed||!dirty&&!(run.speed>1)) return
-    const running=(run.status??run.state)==='Läuft'&&!(run.buildUntil>s.time)
-    if(!running&&!(monthly&&run.worked)) return
+    const status=run.status??run.state
+    const running=status==='Läuft'&&!(run.buildUntil>s.time)
+    const fumesStop=inspect&&s.fumes>90&&(status==='Abgase'||status==='Stillstand')
+    if(!running&&!fumesStop&&!(monthly&&run.worked)) return
     sources.push({p,dirty,fast:run.speed>1})
   }
   if(s.job) {
@@ -87,7 +89,7 @@ function advanceClimate(s) {
   const feed=new Map()
   for(const {p,fast} of sources) {
     const leak=leaks.includes(p)
-    const cooled=!leak&&fans.some(f=>fanDistance(f,p)<=5)
+    const cooled=!leak&&fans.some(f=>fanDistance(f,p)<=fanReach)
     const heat=((leak?260:0)+(fast?290:0))*(cooled?.35:1)
     for(let i=0;i<(p.w??2);i++) for(let j=0;j<(p.d??2);j++) {
       feed.set(cell(p.x+i,p.y+j),[leak?320:0,heat])
