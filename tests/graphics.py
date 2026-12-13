@@ -34,6 +34,20 @@ def dense_floor(browser, engine, viewport, touch, errors):
         if(mode!==initial||!reduceEffects||serialize(state)!==before) throw Error('Wrong response to slow frames')
     }""")
 
+    # A stationary overview must not evict and repaint the terrain and halls every frame.
+    js("""()=>{
+        showDistrict()
+        render(state)
+        render(state)
+        const warm=new Map(layers)
+        render(state)
+        for(const [key,img] of layers) {
+            if(img.width*img.height>180000&&warm.get(key)!==img) throw Error('Repeated redraw of '+key)
+        }
+        if(layers.pixels>layers.limit) throw Error('District exceeded the canvas budget')
+    }""")
+    capture("district")
+
     # Let multiple building crews work at the same time. A whole fence gets one sign.
     js("""()=>{
         const s=state=startShift(state.identity)
