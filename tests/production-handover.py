@@ -98,9 +98,15 @@ def check(engine):
             idle.evaluate("window.dispatchEvent(new Event('focus'))")
             idle.wait_for_function('hasControl')
             assert owner.evaluate("!hasControl && !saveLocal('manual')"), event
+            published = json.loads(owner.evaluate("readSlot('resume')"))['state']
+            assert published == before, (event, 'outgoing save', published['time'], before['time'])
+
+            # WebKit can grant the lock before delivering the outgoing page's last storage event.
+            idle.wait_for_function('at=>hasControl && lastResume && JSON.parse(lastResume).state.time===at',
+                                   arg=published['time'])
             owner, idle = idle, owner
             after = json.loads(owner.evaluate('serialize(state)'))['state']
-            assert after == before, (event, [k for k in before if before[k] != after.get(k)])
+            assert after == before, (event, 'incoming state', [k for k in before if before[k] != after.get(k)])
             assert after['researchGoal'] == goal
             if event == 'research':
                 assert not owner.locator('#win-patents').count()
