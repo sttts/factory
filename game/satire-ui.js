@@ -80,8 +80,8 @@ function localMailbox(n) {
 
 function unionReply(s,w) {
   if(s.delayUntil!==undefined) return asides.postponed
-  if(s.pact&&w.joined<=s.pact.until-6) return s.pact.meal?asides.soupPact:asides.payPact
   if(s.strike) return asides.coffee
+  if(s.pact?.serial===w.serial&&s.pact.kind!=='bonus') return s.pact.meal?asides.soupPact:asides.payPact
 }
 
 function authorityGreeting(s,authority) {

@@ -16,16 +16,38 @@ test('a collective agreement uses relative raises, costs money and cannot be far
     const during=[s.wage,s.money-initial,after===s.mood,s.strike,activePact(s).until]
     s.month+=6
     bargain(s,'raise')
-    ;[...during,s.wage]
+    const unchanged=s.wage
+    s.month+=18
+    s.mood=40
+    bargain(s,'raise')
+    ;[...during,unchanged,s.wage]
   `)
-  assert.deepEqual([...result],[78,-30,true,0,6,84.24])
+  assert.deepEqual([...result],[78,-13.5,true,0,24,78,84.24])
 })
-test('delaying the negotiation buys a single month and triggers a strike',()=>{
+test('a paid six-month lunch survives reload, expires on the original date and permits new terms',()=>{
   const result=model(`
-    const s=startShift()
+    let s=startShift()
     s.union=true
-    bargain(s,'delay')
+    s.wage=78
+    s.mood=48
+    s.pact={wage:78,meal:true,cost:30,monthly:payroll(s),until:6}
+    book(s,-30,'Kantinenzuschuss für sechs Monate')
+    s.month=5
+    s=deserialize(serialize(s))
+    bargain(s,'raise')
+    const during=[s.wage,s.money-200,s.mood===48,s.strike,activePact(s).until,s.pact.started,s.pact.meal]
+    s.month++
+    s.mood=38
+    bargain(s,'raise')
+    ;[...during,s.wage,activePact(s).until]
+  `)
+  assert.deepEqual([...result],[78,-30,true,0,6,0,true,84.24,30])
+})
+test('an old one-month deferral cannot be extended and triggers the promised strike after reload',()=>{
+  const result=model(`
+    const s=deserialize(serialize({...startShift(),union:true,delayUntil:1,mood:70}))
     const mood=s.mood
+    if(bargain(s,'meal')) throw Error('legacy date ignored')
     s.month++
     labourMonth(s)
     bargain(s,'delay')
