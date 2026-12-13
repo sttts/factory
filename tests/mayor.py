@@ -87,6 +87,7 @@ def check(engine):
         before = js('state.money')
         click('civic:shelter')
         assert js('state.money') == before-25
+        assert js('townStatus(state).balance===65 && state.mayor.shelterLevel===1 && donationUntil(state)===12')
         assert js('shelterStocked(state) && state.mayor.favor===12 && state.network.reputation===9')
         assert 'dachshund' in mayor.inner_text()
         assert 'Demand from donations' in mayor.inner_text() and '+10 %' in mayor.inner_text()
@@ -125,6 +126,73 @@ def check(engine):
         actual = page.locator('#win-market .goods-quote').inner_text()
         extra = js('state.contracts[0].extraDemand')
         assert extra > 0 and 'Demand from donations' in actual and f'+{extra}' in actual, actual
+
+        # Repeated real donations change both the drawing and the clickable car in the packed game.
+        js("""()=>{
+            enterGame(startShift(state.identity), null, 0)
+            state.money=3000
+            showTown()
+            openPanel('mayor')
+            updateUI(true)
+        }""")
+        fund = mayor.locator('.hall-fund')
+        assert 'Council office' in fund.inner_text()
+        for i, stage in enumerate([2, 3, 4, 4, 5]):
+            js('i=>{state.month=3*i;state.time=state.month*MONTH+1;updateUI(true)}', i)
+            click('civic:donate')
+            assert js("""level=>{
+                render(state)
+                const town=townStatus(state)
+                const car=hits.find(h=>h.id==='mayor'&&h.summary.startsWith('Dienstwagen'))
+                if(town.level!==level||!!car!==!!town.car) return false
+                return !car||car.summary.endsWith(directorBadge(town.car,directorEra(state)).name)
+            }""", stage)
+        assert 'Rolls-Royce' in fund.inner_text()
+        assert js("townStatus(decodeSave(snapshot()).state).balance===200 && saveLocal('resume')")
+        page.reload(timeout=30000)
+        page.wait_for_function(ready)
+        js('setSpeed(0);setHints("off");panels.replaceChildren();showTown();render(state)')
+        assert js('townStatus(state).balance===200')
+
+        # Use the car itself to return to the mayor and read the funding rules on a phone.
+        point = js("""()=>{
+            const h=hits.find(h=>h.id==='mayor'&&h.summary.includes('Rolls-Royce'))
+            const b=world.getBoundingClientRect()
+            return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale]
+        }""")
+        page.mouse.click(*point)
+        fund.locator('summary').click()
+        assert fund.locator('details[open]').is_visible()
+        assert js("""()=>{
+            const win=document.querySelector('#win-mayor')
+            for(const code of Object.keys(languageNames)) {
+                setLanguage(code)
+                win.lastText=null
+                refreshPanel(win)
+                const card=win.querySelector('.hall-fund')
+                if(!card.querySelector('details').open||card.scrollWidth>card.clientWidth+1) throw Error(code+' layout')
+                if(code!=='de'&&/Stadtpalais|Feuerwehr|Bürgermeisterwagen|im Monat|Rückgang ab/.test(card.innerText))
+                    throw Error(code+' '+card.innerText)
+            }
+            setLanguage('en')
+            return true
+        }""")
+
+        # Check the disused square and its repair without relying on a particular random district.
+        js("""()=>{
+            for(let i=13;i<=64;i++) {
+                state.month=i
+                state.time=i*MONTH
+                hallMonth(state)
+            }
+            updateUI(true)
+            render(state)
+        }""")
+        assert 'In disrepair' in fund.inner_text()
+        assert js("!hits.some(h=>h.id==='mayor'&&h.summary.startsWith('Dienstwagen'))")
+        click('civic:shelter')
+        assert 'Civic hall' in fund.inner_text()
+        assert js("townStatus(state).balance===25")
         assert not errors, errors[:2]
         print(engine.name, 'mayor OK')
 

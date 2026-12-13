@@ -1,6 +1,18 @@
 'use strict'
 
 registerLocale(`
+Sanierungsfall|In disrepair|À rénover|Da restaurare|En ruinas|要修繕|年久失修
+Amtsstube|Council office|Bureau municipal|Ufficio comunale|Oficina municipal|役場|市政办事处
+Bürgerhaus|Civic hall|Maison communale|Casa comunale|Casa consistorial|市民会館|市民会堂
+Uhrturm|Clock tower|Tour de l’horloge|Torre dell’orologio|Torre del reloj|時計塔|钟楼
+Ratsflügel|Council wing|Aile du conseil|Ala del consiglio|Ala del concejo|議会棟|议会楼
+Stadtpalais|Civic palace|Palais municipal|Palazzo municipale|Palacio municipal|市庁舎宮殿|市政宫
+Bürgermeisterwagen|Mayor’s car|Voiture du maire|Auto del sindaco|Coche del alcalde|市長専用車|市长座驾
+Rückgang ab {0}|Decline from {0}|Baisse dès {0}|Calo da {0}|Disminuye desde {0}|{0}から減少|从{0}起递减
+Ohne neue Spende|Without new donations|Sans nouveau don|Senza nuove donazioni|Sin nuevas donaciones|新たな寄付がない場合|若无新捐款
+Wie wächst das Rathaus?|How does town hall grow?|Comment agrandir la mairie ?|Come cresce il municipio?|¿Cómo crece el ayuntamiento?|市役所を大きくするには？|如何扩建市政厅？
+Spenden für Feuerwehr, Tierheim und Sammelaktionen zählen. Nach einem Jahr ohne Spende sinkt der Stand monatlich um 5 M. Auch die Sympathie lässt bis zum neutralen Wert nach.|Donations to the fire brigade, shelter and local appeals count. After a year without a donation, the balance falls by 5 M a month. Favour also fades toward neutral.|Les dons aux pompiers, au refuge et aux collectes comptent. Après un an sans don, le solde baisse de 5 M par mois. La sympathie diminue aussi jusqu’au niveau neutre.|Contano le donazioni ai vigili del fuoco, al rifugio e alle raccolte fondi. Dopo un anno senza donazioni il saldo cala di 5 M al mese. Anche la simpatia scende fino al livello neutro.|Cuentan las donaciones a los bomberos, al refugio y a las colectas. Tras un año sin donaciones, el saldo baja 5 M al mes. La simpatía también disminuye hasta el nivel neutral.|消防署、動物保護施設、市の募金への寄付が対象です。寄付が1年間途絶えると、残高は毎月5 Mずつ減り、市長の好感度も中立まで下がります。|向消防队、动物收容所和市政募捐活动捐款均有效。一年没有捐款后，余额每月减少5 M，市长的好感度也会逐渐降至中立。
+{0} im Monat|{0} per month|{0} par mois|{0} al mese|{0} al mes|月額{0}|每月{0}
 Rathaus|Town hall|Mairie|Municipio|Ayuntamiento|市役所|市政厅
 Bürgermeister Bruno Stempel|Mayor Bruno Stempel|Maire Bruno Stempel|Sindaco Bruno Stempel|Alcalde Bruno Stempel|ブルーノ・シュテンペル市長|布鲁诺·施滕佩尔市长
 Tierheim|Animal shelter|Refuge animalier|Rifugio per animali|Refugio de animales|動物保護施設|动物收容所
