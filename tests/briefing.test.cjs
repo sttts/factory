@@ -111,3 +111,40 @@ test('the first edition without visits still loads, invalid phases and unearned 
   `)
   assert.deepEqual([...flags],[undefined,true,false,false,4,'advice',true,4])
 })
+
+test('the preview follows moved stations, local air peaks and the active receiving bay',()=>{
+  const flags=model(`
+    const s=startShift(),v={phase:'talk'}
+    const site=topic=>briefingSite(s,v,topic)
+    const target=primary=>site({report:{primary}})
+    const same=(a,b)=>a.join()===b.join()
+    Object.assign(s.presses[1],{x:2,y:7})
+    s.air={[cell(3,4)]:[800,0],[cell(8,3)]:[0,650]}
+    s.eastGate=true
+    const stock={stage:'feed',target:'stock:0',product:0}
+    const east=target(stock).point
+    s.purchase.dock=8
+    ;[same(target({target:s.presses[1]}).point,equipmentPoint(s.presses[1])),
+      same(site({kind:'heat'}).point,[8.5,3.5,1.3]),same(site({kind:'air'}).point,[3.5,4.5,1.3]),
+      same(east,receivingBay(undefined,s)),same(target(stock).point,receivingBay(8,s)),
+      !site({kind:'cash'}),!site({kind:'shift'}),!site({kind:'patent'})]
+  `,['briefing-ui'])
+  assert.deepEqual([...flags],Array(8).fill(true))
+})
+
+test('an accepted maintenance visit remembers the press without keeping a stale fault or replaying the charge',()=>{
+  const flags=model(`
+    const s=startShift(),p=s.presses[0]
+    service(s,p)
+    const v={serial:3,phase:'advice',key:'wear-0',start:s.time,ordered:true,site:'press:0'}
+    s.briefings={next:0,heard:[],count:0,bonuses:0,current:v}
+    const copy=deserialize(serialize(s))
+    const result=[briefingSite(copy,copy.briefings.current).machine===copy.presses[0],copy.money===s.money]
+    for(const site of ['press:2','door:6','chair']) {
+      v.site=site
+      try {deserialize(serialize(s));result.push(false)} catch {result.push(true)}
+    }
+    result
+  `,['briefing-ui'])
+  assert.deepEqual([...flags],[true,true,true,true,true])
+})

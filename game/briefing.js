@@ -155,6 +155,8 @@ function validateBriefings(s,fail) {
     !Array.isArray(b.heard)||b.heard.length>16||!b.heard.every(key)||b.deferred!=null&&!key(b.deferred)||
     b.watch!==undefined&&(!key(b.watch)||!Number.isFinite(b.since))) fail()
   const v=b.current
+  if(v?.site!==undefined&&(!v.ordered||
+    !s.doors.some(y=>v.site==='door:'+y)&&!s.presses.some((p,i)=>v.site==='press:'+i))) fail()
   if(v!==undefined&&(!v||!natural(v.serial)||!key(v.key)||!briefingPhases.includes(v.phase)||
     v.receptionOnly!==undefined&&typeof v.receptionOnly!=='boolean'||!Number.isFinite(v.start)||v.start>s.time||
     v.ordered!==undefined&&typeof v.ordered!=='boolean'||v.phase==='return'&&![5,15,60].includes(v.delay))) fail()

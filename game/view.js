@@ -185,6 +185,12 @@ function hoveredHit() {
 function findFocus(s) {
   focusIDs.clear()
   focusPoints.length=shopMarkers.length=0
+  const machine=briefingFocus?.site.machine
+  if(machine) {
+    if(s.presses.includes(machine)) focusIDs.add('press'+s.presses.indexOf(machine))
+    else if(machine.fixture!=null) focusIDs.add('table'+(machine.fixture-1))
+    else focusIDs.add('obj:'+s.objects.indexOf(machine))
+  }
   const hover=hoveredHit()
   if(hover) focusIDs.add(hover.id)
   for(const win of panels.children) {
@@ -404,6 +410,7 @@ function drawFactory(s) {
   paintWeather(s,sky)
   drawHandContacts(s)
   if(fire&&sky.night&&fire.heat>0) warmLight(fire.x,fire.y,fire.z+.82,104,sky.night*fire.heat*.86)
+  if(briefingFocus) return
   if(onsite&&!building&&!drawMachineFlow(s)&&!floorPressure(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
@@ -666,6 +673,7 @@ let speed=1, last=0, remaining=0
 function render(s,now=performance.now()) {
   const c=camera
   frameMachine(s)
+  if(briefingFocus) frameBriefing(now)
   projectCamera()
   const ratio=world.width/c.width
   setup(world.getContext('2d',{alpha:false}))
@@ -674,6 +682,7 @@ function render(s,now=performance.now()) {
   ctx.setTransform(c.scale*ratio,0,0,c.scale*ratio,c.x*ratio,c.y*ratio)
   hits.length=0
   drawFactory(s)
+  if(briefingFocus) drawBriefingSite(now)
   drawPayments(s,now)
 }
 

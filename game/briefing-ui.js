@@ -167,12 +167,18 @@ function followBriefing(s,v,win,action) {
   if(!t||v.ordered||v.phase!=='advice') return
   const fix=officeRemedy(s,t)
   if(action!==fix.id&&!(action==='bank'&&t.kind==='credit'&&t.blocked)) return
-  if(action==='door') v.ordered=buildDoor(s,nextPassage(s))
-  else if(action==='service') {
+  if(action==='door') {
+    const y=nextPassage(s)
+    v.ordered=buildDoor(s,y)
+    if(v.ordered) v.site='door:'+y
+  } else if(action==='service') {
     service(s,fix.press)
     v.ordered=true
+    v.site='press:'+s.presses.indexOf(fix.press)
   } else {
+    const site=briefingFocus?.site
     if(decisionDesk.open) {
+      leaveBriefingSite()
       dismissButtonHelp()
       briefingShelf.append(win)
       decisionDesk.close()
@@ -181,13 +187,17 @@ function followBriefing(s,v,win,action) {
     if(action==='bank') openPanel('bank')
     else if(fix.plan) {
       startPlanner(fix.target)
-      const target=fix.target||s.cart
-      focusMap(...iso(target.x+.5,target.y+.5),1.25)
+      const point=site?.point||[s.cart.x+.5,s.cart.y+.5]
+      focusMap(...iso(...point),1.25)
     }
     else {
       if(fix.panel==='market') marketIndex=t.report.primary.product
       if(fix.panel==='overlays') overlay=t.kind==='heat'?'Hitze':'Abluft'
       openPanel(fix.panel)
+      if(site) {
+        following=null
+        focusMap(...iso(...site.point),1.5)
+      }
     }
   }
 }
@@ -220,4 +230,166 @@ function handleBriefing(s,action) {
   win.querySelector('.content').scrollTop=0
   updateUI(true)
   if(action==='show'||action==='back') frameMachine(s,true)
+}
+
+// A briefing points at evidence on this floor plan. Administrative decisions have no map location.
+function briefingSite(s,v,t) {
+  const door=y=>({door:y,point:[wallX+.2,y+.5,.9]})
+  const station=o=>({machine:o,point:equipmentPoint(o)})
+
+  // A work order can clear its own diagnosis before the player reloads the open conversation.
+  if(v.site) {
+    const [kind,key]=v.site.split(':')
+    return kind==='door'?door(+key):station(s.presses[+key])
+  }
+  if(!t) return
+  const root=t.report?.primary
+
+  // Show the people blocking the existing passage first. Mark the new opening only with the proposal.
+  if(t.kind==='chat') {
+    if(v.phase==='advice'&&canAddDoor(s)) return door(nextPassage(s))
+    const [x,y]=s.meeting?.spots[0]||[wallX,5]
+    return {point:[x+.5,y+.5,.8],queue:[[s.cart.x+.5,s.cart.y+.5,.6],staffPoint(s,employee(s,6))]}
+  }
+
+  // Use the active station and entrance after moves and on alternate founding layouts.
+  if(t.press) return station(t.press)
+  if(t.kind==='air'||t.kind==='heat') return {point:airPeak(s,t.kind==='heat'?1:0).point}
+  if(!root) return
+  if(typeof root.target==='object') return station(root.target)
+  if(root.stage==='cart') return {point:[s.cart.x+.5,s.cart.y+.5,.6]}
+  if(root.stage==='pack') {
+    const tables=mainTables(s)
+    return station(tables.find((o,i)=>!employee(s,3+i))||tables[0])
+  }
+  if(root.stage==='lift') {
+    if(root.kind==='out') return {point:shippingBay(s)}
+    const {x,y}=liftPosition(s)
+    return {point:[x,y,.85]}
+  }
+  if(root.target==='feed') {
+    const press=s.presses.find((p,i)=>!p.removed&&!employee(s,i))||s.presses.find(p=>!p.removed)
+    if(press) return station(press)
+  }
+  if(root.target==='stock:'+root.product) {
+    const dock=s.purchase?.product===root.product?s.purchase.dock:s.receipt?.product===root.product?s.unloadAt:undefined
+    return {point:receivingBay(dock,s)}
+  }
+}
+
+// The preview is temporary. Keep the newly commissioned work in view when the visitor leaves.
+let briefingFocus
+function leaveBriefingSite(keep=false) {
+  const focus=briefingFocus
+  if(!focus) return
+  if(!keep&&state===focus.game) {
+    if(focus.before) Object.assign(camera,focus.before)
+    following=focus.tracking
+  }
+  decisionDesk.classList.remove('show-site')
+  briefingFocus=null
+  sceneDirty=true
+}
+
+function syncBriefingSite(s,v) {
+  if(!decisionDesk.open||v.phase==='knock'||decisionDesk.classList.contains('show-floor')) return leaveBriefingSite()
+  const previous=briefingFocus
+  if(previous?.visit===v&&previous.phase===v.phase&&previous.ordered===v.ordered) return
+  const site=briefingSite(s,v,officeNote(s,v))
+  if(!site?.point) return leaveBriefingSite()
+  if(!previous) resetDialogPosition(decisionDesk)
+  decisionDesk.classList.add('show-site')
+  briefingFocus={game:s,visit:v,phase:v.phase,ordered:v.ordered,site,before:previous?.before,
+    tracking:previous?previous.tracking:following,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches}
+  following=null
+  sceneDirty=true
+}
+
+// Measure the real space above a phone dialog or beside a desktop dialog, including the header.
+function frameBriefing(now) {
+  const f=briefingFocus
+  f.start??=now
+  const {width,height}=camera
+  const map=world.getBoundingClientRect(),box=decisionDesk.getBoundingClientRect()
+  const left=Math.max(0,$('#tools').getBoundingClientRect().right-map.left)
+  const side=box.left-map.left-left>200
+  const right=side?box.left-map.left:width
+  const bottom=side?height:Math.min(height,box.top-map.top)
+  const [u,v]=iso(...f.site.point)
+  const size=f.site.door?164:238
+  const scale=Math.max(.32*baseScale(),Math.min(3.2*baseScale(),(right-left-18)/size,(bottom-20)/size,
+    f.ordered?2.12:f.phase==='advice'?1.75:1.39))
+  f.before??=cameraPosition()
+  f.from??=cameraPosition()
+
+  // Use real time while the factory is paused. Jump directly to an order before its receipt appears.
+  const distant=Math.abs(f.from.u-u)*scale>width||Math.abs(f.from.v-v)*scale>height
+  const instant=distant||f.ordered||reduceEffects||f.quiet
+  const t=instant?1:Math.min(1,Math.max(0,(now-f.start)/320))
+  f.arrived=t===1
+  const ease=t*t*(3-2*t)
+  const mix=(a,b)=>a+(b-a)*ease
+  camera.zoom=mix(f.from.zoom,scale/baseScale())
+  camera.u=mix(f.from.u,u+(width-left-right)/(2*scale))
+  camera.v=mix(f.from.v,v+(height-bottom-12)/(2*scale))
+}
+
+// Keep the real sprites and their depth ordering. Only the proposed cut in the wall is drawn in advance.
+function drawBriefingSite(now) {
+  const f=briefingFocus,{point,door,machine,queue}=f.site
+  const [u,v]=iso(...point)
+  const {scale}=camera
+  const radius=Math.max(60,(door&&!f.ordered?78:133)*scale)
+  const x=camera.x+u*scale,y=camera.y+v*scale
+
+  // Keep the pointer off screen while its destination is still outside the visible map.
+  if(!f.arrived&&(x<0||x>camera.width||y<50||y>camera.height)) {
+    sceneDirty=true
+    return
+  }
+  shadeMap(shade=>{
+    spotlight(shade,x,y,radius,radius,.52)
+    for(const p of queue||[]) {
+      const [a,b]=iso(...p)
+      spotlight(shade,camera.x+a*scale,camera.y+b*scale,76*scale)
+    }
+  },'#0b2035a8')
+
+  // Trace only the two visible sides of a machine base, never a line through the machine.
+  const color=f.ordered?'#65ffc5':'#ffda56'
+  if(door) {
+    const outline=[[door,0],[door,1.82],[door+1,1.82],[door+1,0]].flatMap(([a,z])=>iso(wallX+.22,a,z))
+    ctx.save()
+    line(outline,ink,5/scale)
+    if(!f.ordered) ctx.setLineDash([6/scale,4/scale])
+    line(outline,color,2.7/scale)
+    ctx.restore()
+  } else if(machine) {
+    const {x,y,w=2,d=2}=machine
+    const base=[...iso(x,y+d,.04),...iso(x+w,y+d,.04),...iso(x+w,y,.04)]
+    line(base,ink,5/scale)
+    line(base,color,2.7/scale)
+  }
+
+  // A gold pointer becomes a stamped check. The ring expands once, even at speed zero.
+  const duration=reduceEffects?380:f.ordered?1120:680
+  const t=f.quiet?1:Math.max(0,Math.min(1,(now-f.start)/duration))
+  const gap=Math.min(y-23,Math.max(27,(door?62:86)*scale))
+  local(u,v,()=>{
+    ctx.scale(1/scale,1/scale)
+    if(f.ordered&&t<1) {
+      ctx.globalAlpha=1-t
+      const r=12+radius*(1-(1-t)**2)
+      oval(0,0,r,r,null,color,5-3*t)
+      ctx.globalAlpha=1
+    }
+    const bob=Math.sin(t*Math.PI*3)*(1-t)*9
+    ctx.translate(0,-gap-bob)
+    poly([-8,12,0,24,8,12],color,ink,2.4)
+    dot(0,0,16,color,ink,2.5)
+    oval(-3,-8,8,4,'#ffffff8a',null)
+    if(f.ordered) line([-8,0,-2,6,9,-6],ink,4)
+    else line([-7,-3,0,4,7,-3],ink,3.8)
+  })
+  if(t<1) sceneDirty=true
 }

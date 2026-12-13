@@ -31,6 +31,17 @@ def check(engine):
                 js("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
                 page.screenshot(path=Path(gettempdir()) / f'factory-werkbesuch-{name}.png')
 
+        def visible_site():
+            # The canvas is below the toolbar, whereas the modal uses viewport coordinates.
+            page.wait_for_function("""()=>{
+                if(!briefingFocus?.arrived||!decisionDesk.classList.contains('show-site')) return false
+                const [u,v]=iso(...briefingFocus.site.point)
+                const map=world.getBoundingClientRect(),box=decisionDesk.getBoundingClientRect()
+                const x=map.left+camera.x+u*camera.scale,y=map.top+camera.y+v*camera.scale
+                return x>document.querySelector('#tools').getBoundingClientRect().right+24&&x<map.right-24&&
+                    y>map.top+32&&y<map.bottom-24&&(x<box.left-22||y<box.top-22)
+            }""")
+
         js("setHints('off');setSpeed(0)")
         toggle_audio(page)
         js("""async()=>{
@@ -61,25 +72,39 @@ def check(engine):
         page.wait_for_timeout(150)
         assert js('state.time') == before and js('knocks===1&&decisionDesk.open')
         assert 'Durchgang' not in office.inner_text()
+        assert js('!briefingFocus')
+        js('focusMap(...iso(40,25),.8,false)')
         click('admit')
+        visible_site()
+        assert js("briefingFocus.site.queue.length===2&&!briefingFocus.site.door")
         text = office.inner_text()
         assert 'Durchgang' in text and text.count('„') == text.count('“') == 1, text
         capture('report')
         click('show')
-        assert js("decisionDesk.classList.contains('show-floor')&&flowFrame.overview")
+        assert js("!briefingFocus&&decisionDesk.classList.contains('show-floor')&&flowFrame.overview")
         capture('hall')
         click('back')
         click('advice')
         assert 'zweite Tür' in office.inner_text()
+        visible_site()
+        assert js('!flowFrame&&briefingFocus.site.door===nextPassage(state)&&state.doors.size===1')
+        js('window.proposedDoor=briefingFocus.site.door')
         capture('advice')
         assert js("deserialize(serialize(state)).briefings.current.phase==='advice'")
         js("window.balance=state.money;window.spokespersonAtDoor=briefingWorker(state,state.briefings.current)")
         click('door')
         assert js("decisionDesk.open&&state.money===balance-DOOR_COST&&state.doors.size===2&&state.doorWork.length===1")
         assert 'Beauftragt' in office.inner_text()
-        assert js("deserialize(serialize(state)).briefings.current.ordered")
+        visible_site()
+        assert js("""()=>{
+            const s=deserialize(serialize(state)),v=s.briefings.current
+            return v.ordered&&briefingFocus.ordered&&briefingSite(s,v).door===proposedDoor&&
+                state.doorWork[0].y===proposedDoor
+        }""")
+        assert js('state.time') == before
+        capture('commission')
         click('twenty')
-        assert js("!decisionDesk.open&&knocks===1&&state.money===balance-DOOR_COST-20&&spokespersonAtDoor.goodwill===16")
+        assert js("!decisionDesk.open&&!briefingFocus&&knocks===1&&state.money===balance-DOOR_COST-20&&spokespersonAtDoor.goodwill===16")
         assert js("state.ledger[0].reason==='Prämie · '+spokespersonAtDoor.name&&speed===1")
         assert js("!answerBriefing(state,'twenty')&&deserialize(serialize(state)).briefings.bonuses===1")
         assert js("state.messages.some(m=>m.text.startsWith(spokespersonAtDoor.name+' · „'))")
@@ -110,6 +135,8 @@ def check(engine):
         for word in ('Schweißerei', 'Gehäuse', '36 / 36', 'Schweißrahmen', '0 / 36', 'Weg'):
             assert word in text, text
         assert office.locator('[data-action="briefing:advice"]').evaluate('b=>b.getBoundingClientRect().bottom<=innerHeight')
+        visible_site()
+        assert js("briefingFocus.site.machine===state.objects.find(o=>o.type==='join')")
         capture('mobile')
         click('show')
         capture('mobile-hall')
@@ -119,7 +146,7 @@ def check(engine):
         assert 'Bank' in office.inner_text() and 'Weg planen' in office.inner_text()
         js("window.visitWin=document.getElementById('win-briefing')")
         click('open')
-        assert js("briefingShelf.firstElementChild===visitWin&&floorPlan.target.type==='join'")
+        assert js("!briefingFocus&&briefingShelf.firstElementChild===visitWin&&floorPlan.target.type==='join'")
         capture('mobile-action')
         js('closePlanner(false)')
         click('bank')
@@ -140,11 +167,44 @@ def check(engine):
             window.balance=s.money
             updateUI(true)
         }""")
+        visible_site()
+        assert js('briefingFocus.site.machine===state.presses[0]&&!briefingFocus.ordered')
+        capture('service')
         click('service')
+        visible_site()
+        assert js('briefingFocus.ordered&&briefingFocus.site.machine===state.presses[0]')
+        capture('maintenance')
         assert js("state.presses[0].service>0&&state.money===balance-SERVICE_COST&&decisionDesk.open")
         assert 'Beauftragt' in office.inner_text()
         click('five')
         assert js("!decisionDesk.open&&state.money===balance-SERVICE_COST-5&&knocks===2")
+        # A courtesy response without an order should leave the original camera alone.
+        page.emulate_media(reduced_motion='reduce')
+        page.set_viewport_size({'width': 844, 'height': 390})
+        js("""()=>{
+            const s=state=startShift(state.identity)
+            Object.assign(s.presses[1],{health:17,auto:false})
+            const issue=briefingTopics(s).find(t=>t.kind==='wear')
+            s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:issue.key,phase:'advice',start:s.time,serial:3}}
+            focusMap(...iso(-5,21),.8,false)
+            window.beforePeek=cameraPosition()
+            updateUI(true)
+        }""")
+        visible_site()
+        assert js('briefingFocus.quiet&&briefingFocus.site.machine===state.presses[1]')
+        capture('landscape')
+        click('thanks')
+        assert js('!briefingFocus&&Object.keys(beforePeek).every(k=>beforePeek[k]===camera[k])')
+
+        # No physical location for a wage discussion. A new game must not retain the last highlight.
+        js("""()=>{
+            const s=state=startShift(state.identity)
+            s.hours=10
+            s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:'shift-',phase:'advice',start:s.time,serial:3}}
+            updateUI(true)
+        }""")
+        assert js("decisionDesk.open&&!briefingFocus&&!decisionDesk.classList.contains('show-site')")
+        click('thanks')
         assert not errors, errors[:2]
         print(engine.name, 'office visits OK', flush=True)
 
