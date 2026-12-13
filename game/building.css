@@ -1,11 +1,8 @@
 /* Show the footprint next to the in-game sprite even on touch screens. */
-#toolcard { width:min(304px,100% - 104px) }
-#toolcard .title { position:sticky; top:0; z-index:1 }
-#toolcard .build-option,.window .content .build-option {
+.window .content .build-option {
   display:flex; text-align:left; gap:7px; padding:4px 6px; justify-content:space-between;
   align-items:center; width:100%; line-height:1.15;
 }
-.build-tip { margin:5px 3px 7px; font-size:13px }
 .build-option canvas { width:62px; height:50px; flex:none }
 .build-option span { flex:1; min-width:0; overflow-wrap:anywhere }
 .build-option strong,.build-option small { display:block }
@@ -24,11 +21,9 @@
   border-radius:7px; font-weight:700; font-size:14px; padding:7px 10px; text-align:center;
   width:max-content; max-width:calc(100% - 326px);
 }
-main:has(#buildActions:not([hidden])) #windows:not(:has(.lost)) { display:none }
 #buildInstructions.issue { background:#853823; border-color:#ffa95b }
 @media (max-width:760px) {
-  #toolcard { width:min(296px,100% - 63px) }
-  #buildInstructions { bottom:58px; left:auto; right:6px; max-width:calc(100% - 68px); font-size:13px; transform:none }
+  #buildInstructions { display:none }
   .build-option canvas { width:50px; height:40px }
   .build-option em { max-width:30%; overflow-wrap:anywhere }
 }
@@ -44,6 +39,10 @@ main:has(#buildActions:not([hidden])) #windows:not(:has(.lost)) { display:none }
 #project small { font-size:13px; margin:4px 0 7px }
 #project.issue span { color:#983519 }
 #project div { display:flex; gap:5px }
+#project [data-hint=recall] {
+  position:absolute; top:2px; right:3px; padding:0; width:27px; min-height:25px; background:#fff0ac;
+}
+#project b { padding-right:34px }
 #project button { flex:auto; justify-content:center; padding:5px; font-size:13px; min-height:36px }
 @media (max-height:520px) {
   #project { bottom:5px; right:106px; width:min(280px,100% - 270px); padding:4px; font-size:12px }

@@ -267,5 +267,5 @@ function businessItems(s,entries=orderEntries(s)) {
     timed('trip:'+trip.from+':'+trip.to,'Werksverkehr',detail,'fleet',left,duration)
   }
   items.sort((a,b)=>dealPriority(a)-dealPriority(b)||(a.left??Infinity)-(b.left??Infinity))
-  return [orderSummary(s,entries),purchaseSummary(s),researchSummary(s),...items]
+  return [orderSummary(s,entries),purchaseSummary(s),...items]
 }

@@ -49,6 +49,34 @@
 .press-check strong { color:#6b391c }
 
 /* Keep layer switches aligned above the remedies. */
+#layerMenu {
+  position:absolute; z-index:10; left:94px; top:10px; width:min(278px,100% - 104px);
+  max-height:calc(100% - 22px); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  border:2px solid var(--ink); border-radius:9px; background:#f7e1ad; padding:0 6px 6px;
+  box-shadow:2px 3px #14283b66,inset 0 0 0 1px #fffaf1;
+}
+#layerMenu .title { position:sticky; top:0; z-index:1; margin:0 -6px 5px }
+#layerMenu .title button { width:36px; min-height:32px }
+#layerMenu .layer-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px }
+#layerMenu [data-filters] { margin-top:5px; padding-top:5px; border-top:1px solid #aa8d60 }
+#layerMenu [data-filters=conditions] { grid-template-columns:repeat(3,minmax(0,1fr)) }
+#layerMenu [hidden] { display:none }
+#layerMenu button { font-size:13px; padding:3px 4px; min-height:38px; overflow-wrap:anywhere; line-height:1.05 }
+#layerMenu button[data-layer] { text-align:left; justify-content:start; gap:4px; border-radius:13px }
+#layerMenu button[data-layer] svg { width:29px; flex:none }
+#layerMenu button:focus-visible { outline:3px solid #006d79; outline-offset:1px }
+#layerMenu .layer-legend {
+  font-size:13px; line-height:1.25; background:#fff9e7; color:#204153; margin:5px 0;
+  border:1px solid #aa8d60; border-radius:4px; padding:5px; overflow-wrap:anywhere;
+}
+#layerMenu .layer-actions { display:flex; gap:4px }
+#layerMenu .layer-actions button { flex:1 }
+@media (max-width:760px),(max-height:520px) {
+  #layerMenu { top:4px; left:58px; width:min(290px,100% - 64px); max-height:calc(100% - 8px) }
+}
+@media (pointer:coarse) {
+  #layerMenu button { min-height:42px }
+}
 .map-modes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px }
 .window .content .map-modes button { justify-content:center; padding-inline:3px; min-height:32px }
 @media (max-width:390px) {

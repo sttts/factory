@@ -87,6 +87,31 @@ test('a press exchange permits temporary overlaps and charges only final moves',
   assert.deepEqual([...results],['Feld belegt',true,32,'Feld belegt',true,168,6,38,'Umbau',true,true,true])
 })
 
+test('a replacement press can be proposed, moved and ordered exactly once',()=>{
+  const results=model(`
+    const s=startShift(),target=s.presses[1]
+    tradePress(s,target)
+    const cause={id:'replacement',target,stage:'feed',kind:'wear',point:equipmentPoint(target)}
+    const item=remedyOffers(s,cause)[0],ticket=remedyTicket(s,cause,item)
+    const plan=newRemodel(s),initial=serialize(s)
+    const offer=checkedRemedy(s,cause,ticket),instant=enactRemedy(s,cause,ticket)
+    editRemodel(plan,offer.site)
+    const q=reviewRemodel(plan)
+    undoRemodel(plan)
+    const cancelled=reviewRemodel(plan).empty
+    editRemodel(plan,offer.site)
+    editRemodel(plan,{kind:'move',target:plan.draft.presses[1],x:1,y:1})
+    const untouched=serialize(s)===initial
+    s.money=160
+    const blocked=!orderRemodel(s,plan)&&target.removed
+    s.money=200
+    const ordered=orderRemodel(s,plan),again=orderRemodel(s,plan)
+    const copy=deserialize(serialize(s)),p=copy.presses[1]
+    ;[instant,q.cost,q.duration,cancelled,untouched,blocked,ordered,again,copy.money,p.y,p.health,p.removed,p.buildUntil,copy.remodel.jobs.length]
+  `)
+  assert.deepEqual([...results],[false,160,11,true,true,true,true,false,24,1,100,false,11,1])
+})
+
 test('relocation keeps equipment, product, wear and staff intact and pauses only affected work',()=>{
   const result=model(`
     const s=startShift(),plan=newRemodel(s)
@@ -168,8 +193,8 @@ test('utilities track installed machines, capacity and the actual river outlet',
     const fee=costOfEnergy(s)-base
     installBuilding(s,footprint('transformer',1,12,0),[1,12,1])
     const after=gridBalance(s)
-    const water=supplyLinks(s,'water'),drain=supplyLinks(s,'drain')
-    ;[before.demand,before.capacity,fee,after.capacity,after.peak,water.length,drain[0].at(-1)[1]]
+    const water=servicePoints(s,'water'),drain=servicePoints(s,'drain')
+    ;[before.demand,before.capacity,fee,after.capacity,after.peak,water.length,drain[0].point[1]]
   `)
   assert.deepEqual([...results],[120,100,4,200,0,5,24.53])
 })

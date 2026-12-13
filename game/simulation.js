@@ -112,6 +112,7 @@ function serviceRate(s,p) {
 function service(s,p,automatic=false) {
   if (serviceIssue(s,p)) return
   const cause=automatic?null:manualCause(s,'service',p)
+  if(!automatic) manualRoutine(s,'technical')
   p.service=serviceDuration(deviceActive(s,'spares'))
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
   p.state = 'Wartung'
@@ -120,7 +121,7 @@ function service(s,p,automatic=false) {
   if(lot) recordLotCost(lot,'upkeep',SERVICE_COST)
   book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(serviceMachine(s,p)))
   const name=p.name||'Linie '+p.id
-  announce(s,name+' wird gewartet. Kosten 12 M.','info',p.name?'press'+s.presses.indexOf(p):'overlays',name)
+  if(!automatic||!supervision(s,0,'technical')) announce(s,name+' wird gewartet. Kosten 12 M.','info',p.name?'press'+s.presses.indexOf(p):'overlays',name)
 }
 
 // Use the same stroke length for actual production and the stock forecast.
@@ -259,6 +260,8 @@ function ship(s, dt) {
       s.waiting--
       const worker=packingInventor(s)
       firstPack(s,worker)
+      careerPack(s,s.job,worker)
+      packedForRecord(s,s.product,worker)
       s.packed++
       recordPatentWork(s,'bench',worker,s.product)
       recordThroughput(s)
@@ -347,7 +350,7 @@ function tick(s, dt = step, observe=true) {
     updateSpeed(s)
     s.nextCheck=s.time+.2
     for (const p of s.presses) {
-      if (!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p,true)
+      if(!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto!==false&&p.health<serviceThreshold(s,p)&&!p.service) service(s,p,true)
     }
   }
 
@@ -371,23 +374,23 @@ function tick(s, dt = step, observe=true) {
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.
 function pressResale(p) {
-  return Math.round(160*.85*(p.health/100))
+  return Math.round(buildables.press[1]*.85*(p.health/100))
 }
-function tradePress(s,p) {
+function newPressState(s) {
+  return {health:100,grime:0,age:s.month,removed:false,state:'Umbau'}
+}
+function tradePress(s,p,duration=buildSeconds(p)) {
   if(s.lost||p.service>0||p.buildUntil>s.time) return
+  const cost=buildables.press[1]
   if(p.removed) {
-    if(s.money<160) return
-    book(s,-160,'Ersatz · '+p.name,'capital',equipmentPoint(p))
-    s.assetValue+=160
-    p.health=100
-    p.grime=0
-    p.age=s.month
-    p.removed=false
-    startAssembly(s,p,buildSeconds(p))
-    p.state='Umbau'
+    if(s.money<cost) return
+    book(s,-cost,'Ersatz · '+p.name,'capital',equipmentPoint(p))
+    s.assetValue+=cost
+    Object.assign(p,newPressState(s))
+    startAssembly(s,p,duration)
   } else {
     book(s,pressResale(p),'Verkauf · '+p.name,'capital',equipmentPoint(p))
-    s.assetValue-=160
+    s.assetValue-=cost
     delete p.favorite
     p.removed=true
     p.state='Verkauft'

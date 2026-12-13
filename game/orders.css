@@ -21,9 +21,6 @@
 #orderRows [data-stage=queued] { display:grid; grid-template-columns:minmax(0,1fr) auto }
 .order-effect { grid-column:1/-1; text-align:left; font-size:11px; white-space:pre-line; color:#884015; padding:2px 6px; overflow-wrap:anywhere }
 .order-effect:empty { display:none }
-.memo .launch-card { margin:0; font-size:13px }
-.memo .launch-card button { font-size:12px; min-height:32px; padding:3px 5px }
-#notifications.compact .launch-card { display:none }
 .window.clients { width:min(510px,97vw); overflow-wrap:anywhere }
 .client-card { border:1px solid #977749; padding:7px; background:#fffbe8; margin-bottom:5px }
 .client-card summary { font-weight:bold; cursor:pointer; color:#155951 }

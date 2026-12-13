@@ -339,6 +339,17 @@ function cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,upset) {
   })
 }
 
+// A short hand-held pennant rides the same depth layer as its worker. Nothing is scheduled on the shop floor.
+function thousandPennant(s,w,face) {
+  const e=s.achievements?.thousand
+  if(!liveThousands.has(e)||evacuation(s)||w.serial!==e.serial&&![0,1,3,4,5,6].includes(w.post)) return
+  const age=motionSeconds(s.time-e.time)
+  if(age<0||age>=7) return
+  const show=reduceEffects?1:Math.min(1,age*3,(7-age)*2)
+  const wave=reduceEffects?0:Math.sin(age*5+w.serial)
+  return {id:'thousand',show,tilt:wave*.16,snap:0,wind:wave,reverse:face<0}
+}
+
 function paintWorker(s,w,index,x,y,bed) {
   const a=w.agent
   const task=atStation(a)?a.activity:a.wait?'wait':'walk'
@@ -389,9 +400,10 @@ function paintWorker(s,w,index,x,y,bed) {
 
     // Play a reaction in the same depth layer as the worker's body and hands.
     const role=task==='talk'?'break':task==='smoke'?'smoke':pose
+    const free=!back&&!cargo&&!bed&&atStation(a)&&air[0]<coughLevel&&air[1]<sweatLevel
+    const flag=free&&!w.pastime&&task!=='talk'&&thousandPennant(s,w,face)
     const proud=(task==='pack'||task==='assist')&&!bed&&!cargo&&!w.pastime&&sceneGesture(s,'product',w)
-    const cue=proud||visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!back&&!cargo&&!rushed&&!bed&&
-      atStation(a)&&air[0]<coughLevel&&air[1]<sweatLevel&&visualFor(s,w,role,x+offset,y)
+    const cue=proud||flag||free&&visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!rushed&&visualFor(s,w,role,x+offset,y)
     crewSprite(s,w,x+offset,y,face,pose,{stride,reach,cargo,back,air,cache,rushed,cue})
   }
   const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
@@ -440,7 +452,6 @@ function drawFactory(s) {
   endVisuals()
   if(onsite) {
     installedPipes(s)
-    if(building&&project) drawProject(s)
     incidents(s)
   }
   paintWeather(s,sky)
@@ -448,7 +459,7 @@ function drawFactory(s) {
   if(fire&&sky.night&&fire.heat>0) warmLight(fire.x,fire.y,fire.z+.82,104,sky.night*fire.heat*.86)
   if(briefingFocus) return
   if(heat) drawProblemMarks(s,heat)
-  else if(onsite&&!building&&!drawMachineFlow(s)&&!floorPressure(s)) conversation(s)
+  else if(onsite&&!building&&!drawMachineFlow(s)&&visibleLayer()==='Keine'&&!floorPressure(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
   highlightFocus()
@@ -495,10 +506,6 @@ function drawYard(s,enqueue,sky,fire) {
   infrastructure(s)
   floorMarkings(s)
   hallAtmosphere(s,enqueue)
-  if(building&&building!=='door') {
-    drawBuildSites(s)
-    plotPreview(s)
-  }
   if(rescueGear.includes(selected?.type)&&document.getElementById('win-object')&&!building) drawSafetyRange(s,selected.x,selected.y)
   if(document.getElementById('win-worker')) {
     for(const [x,y] of plannedWalk(s,s.workers[personIndex])) {

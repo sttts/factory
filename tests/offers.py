@@ -18,7 +18,15 @@ def check_deals(page):
     js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity);updateUI(true)""")
     assert not page.locator('footer #notice,footer #alarmBand').count()
     assert page.locator('#counter b').inner_text() == '9:00'
-    assert js("Array.from($('#deals').children).every(btn=>buttonHelp(btn))")
+    assert js("Array.from(document.querySelectorAll('#business [data-deal]')).every(btn=>buttonHelp(btn))")
+    assert js("[...$('#deals').children].map(b=>b.dataset.deal)") == [
+        'order', 'purchase', 'production', 'holiday', 'offers', 'tender'
+    ]
+    lab = page.locator('[data-deal=lab]')
+    assert lab.count() == 1 and js("""()=>{
+        const lab=$('[data-deal=lab]').getBoundingClientRect()
+        return lab.left>=$('#deals').getBoundingClientRect().right && lab.right<=$('#guide').getBoundingClientRect().left
+    }""")
 
     # Speed affects the countdown, never the portion of the contract already used.
     assert js("""()=>{
@@ -58,12 +66,22 @@ def check_deals(page):
     assert js("$('footer').inert")
     page.locator('#win-land [data-action=close]').click()
     assert not js("$('footer').inert")
-    for key in ['lab', 'production', 'purchase', 'order']:
+
+    # Research stays on the right, outside the paged orders, even during bidding.
+    pinned = lab.bounding_box()
+    assert pinned['x'] + pinned['width'] <= 320 and pinned['width'] >= 44
+    for key in ['production', 'purchase', 'order']:
         page.locator('#earlierDeals').click()
         page.wait_for_function(in_view, arg=key)
-    for key in ['purchase', 'production', 'lab', 'auction']:
+        assert lab.bounding_box() == pinned
+    for key in ['purchase', 'production', 'auction']:
         page.locator('#laterDeals').click()
         page.wait_for_function(in_view, arg=key)
+        assert lab.bounding_box() == pinned
+    lab.click()
+    assert page.locator('#win-lab').is_visible()
+    page.keyboard.press('Escape')
+    page.wait_for_function(in_view, arg='auction')
     js("state.time=39;advanceAuction(state);updateUI(true)")
     assert not auction.count() and js('state.money===720')
 

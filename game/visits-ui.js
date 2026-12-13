@@ -34,7 +34,7 @@ function updateVisitDesk(s,tour) {
   }
 
   // A meeting can still request a decision without taking the map away from the active tool.
-  if(building||activeGroup||toolView) return
+  if(building||toolView) return
   if(trip.stage!=='meeting'||following===trip) {
     following=trip
     camera.zoom=1.48
@@ -188,7 +188,9 @@ function visitAction(s,action) {
   const [prefix,cmd,arg]=action.split(':')
   if(prefix!=='appointment') return false
   if(Object.hasOwn(visitRoles,cmd)) beginVisit(s,+arg,cmd)
-  else if(cmd==='resume') setSpeed(1)
+  else if(['meet','decline','agree'].includes(cmd)) {
+    if(answerOwner(s,cmd,arg)) saveLocal('resume')
+  } else if(cmd==='resume') setSpeed(1)
   else if(cmd==='follow'&&s.visit) {
     following=s.visit
     centerVisit(s)

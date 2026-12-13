@@ -27,7 +27,7 @@ function passageAction(s) {
 
 function stationAction(s,d) {
   const {cause,status,product,drive,o,crew,line,part}=d
-  if(o.removed) return button(o.name+' · 160 M','tradePress',s.money<160)
+  if(o.removed) return button(o.name+' · '+mark(buildables.press[1]),'tradePress',!!s.remodel)
   if(s.incident) return s.incident.victim!==undefined?link('Erste Hilfe','safety'):
     s.money>=s.incident.cost?button('Soforthilfe · '+mark(s.incident.cost),'repair'):''
   if(s.strike) return link('Schicht & Lohn','shift')
@@ -164,9 +164,9 @@ function pressPanel(s,index) {
     (s.product&&!(line&&index)?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')+
     group(p.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
-      button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'),
+      button('Wagen zeigen','find'),
       p.state==='Wartet auf Freigabe'?'':link('Materialfluss','production'))+
-    (p.auto?row('Automatisch warten unter',choices([10,20,40],p.threshold||20,'threshold',' %')):'')+
+    maintenanceControls(s,p)+
     group(button('Versetzen','relocate',!!s.remodel),button('Maschine verkaufen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0))
 }
 

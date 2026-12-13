@@ -32,17 +32,11 @@ function tileUnderPointer() {
   return unproject(...screenToMap(pointer.x,pointer.y)).map(Math.floor)
 }
 function beginConstruction(type) {
-  if(!floorPlan&&['tree','pane','gate','wall'].includes(type)) startPlanner()
-  if(floorPlan) {
-    clearPlanTool()
-    floorPlan.folded=false
-    floorPlan.layer=sourceLayer(type)
-  }
-  if(!inDistrictView(6,5,0)&&type!=='hall'&&type!=='road') showSite(0)
+  if(!preparePlan()) return
+  floorPlan.layer=sourceLayer(type)
+  if(!inDistrictView(6,5,0)||toolView.parent?.key==='fleet') showSite(0)
   if(type==='duct') type='fan'
   beginProject(type)
-  activeGroup=''
-  placementError=''
   building=type
   if(type==='buffer') rackTarget=paceSetter(state)
 }
@@ -56,83 +50,19 @@ function proposal() {
   }
   return plan
 }
-function buildHint() {
-  if(project) {
-    const quote=projectPreview(project.positions.length<2)
-    return quote.issue||buildables[building][0]+' · '+sizeLabel(building,state.rot)+' · '+mark(quote.cost)
-  }
-  if(pointer.x<0) {
-    if(building==='plot') return 'Grundstück anklicken · Kaufpreis '+mark(plotPrice(state))
-    if(building==='door') return 'Durchgang bauen'
-    const [label,price]=buildables[building]
-    return label+' · '+mark(price)+' · '+(strokes.includes(building)?'Ziehen zum Bauen':'Zum Bauen antippen')
-  }
-  if (building==='plot') return 'Grundstück anklicken · Kaufpreis '+mark(plotPrice(state))+' · Esc beendet'
-  if (building==='door') return 'Freien Durchgang anklicken · Esc beendet'
-  const {cost,cells,issue}=proposal()
-  if(building==='buffer') {
-    const q=queueMap(state).queues[cells[0].station]
-    const hint=issue||(q?'Vor '+q.name+' · +'+rackSize+' Plätze':'Kein Anschluss in vier Schritten')
-    return 'Zwischenlager · '+mark(cost)+' · '+hint+' · Grün für '+stages[rackTarget].name
-  }
-  return buildables[building][0]+' × '+cells.length+' · '+(issue||mark(cost))+
-    (strokes.includes(building)?' · Ziehen zum Bauen':' · Drehen mit Rechtsklick, R oder Leertaste')+' · Esc beendet'
-}
 function place(plan) {
   if(project) return pinProject()
-  if(floorPlan) return planPlacement(plan)
-  placementError=plan?.issue||''
-  if (building==='door') {
-    if (pointer.over?.id.startsWith('door')&&buildDoor(state,+pointer.over.id.slice(4))) building=false
-  } else if (building==='plot') {
-    const i=plotAt(...tileUnderPointer())
-    if(i>=0&&!state.parcels.includes(i)) {
-      buyPlot(state,i)
-      if(state.parcels.includes(i)) building=false
-    }
-  } else if(!plan.issue) {
-    // A continuous build stroke gets one price at the end of the drag.
-    buildRow(state,plan.cells)
-    if(!strokes.includes(building)) {
-      building=false
-      selected=state.objects.at(-1)
-      openPanel('object')
-    }
-  }
+  planPlacement(plan)
 }
 
 function plotPreview(s) {
-  if(project) return
-  if (building==='plot') {
-    const hover=pointer.x>=0?plotAt(...tileUnderPointer()):-1
-    plots.forEach(([x,y,w,d],i)=>{
-      if(s.parcels.includes(i)) return
-      tile(x,y,.02,w,d,hover===i?'#fff5679c':'#56ebbc6a','#ffe581',3)
-      if(hover===i&&!pointer.touch&&!drag) neonPlot(x,y,w,d)
-      if(floorPlan) parcelLabel(s,i)
-    })
-  } else {
-    if(pointer.x<0) return
-    const {cells,issue}=proposal()
-    for(const o of cells) {
-      tile(o.x,o.y,.08,o.w,o.d,issue?'#ff473fb0':'#44efc8b0',ink,2)
-      if(!issue&&!strokes.includes(o.type)) {
-        ctx.save()
-        ctx.globalAlpha=.72
-        paintBuildSample(s,o)
-        ctx.restore()
-      }
-      if(!issue&&o.type==='buffer') {
-        const target=queueMap(s).queues[o.station]
-        if(target) drawRackLink(s,o,target)
-        else tile(o.x,o.y,.09,1,1,'#ffb139cc',ink,2)
-      }
-      if(!issue&&['press','bench'].includes(o.type)) {
-        const points=workSpots(mapOf(s),o,new Set(stationPoints(s).map(a=>cell(...a))))
-        for(const [x,y] of points.slice(0,2)) tile(x,y,.1,1,1,'#ffe045bd','#7a5524',2)
-      }
-    }
-  }
+  const hover=pointer.x>=0?plotAt(...tileUnderPointer()):-1
+  plots.forEach(([x,y,w,d],i)=>{
+    if(s.parcels.includes(i)) return
+    tile(x,y,.02,w,d,hover===i?'#fff5679c':'#56ebbc6a','#ffe581',3)
+    if(hover===i&&!pointer.touch&&!drag) neonPlot(x,y,w,d)
+    parcelLabel(s,i)
+  })
 }
 
 const yardSurfaces=['path','road','hall','dock']
@@ -324,54 +254,67 @@ function incidents(s) {
 // The foreground spotlight uses exactly the route painted under the cart this frame.
 let cartTrail=[]
 
+// Show the next reserved step of each walking employee. Cap painting at one mark per occupied tile.
+function trafficFloor(s) {
+  const c=s.cart
+  const next=c.next||[c.x,c.y]
+  cartTrail=[next,...route(s,next,cartTarget(s))]
+  for(const [x,y] of cartTrail) tile(x,y,.06,1,1,'#4bdfc595','#007775')
+  const positions=new Set()
+  for(const w of s.workers) {
+    const a=w.agent
+    if(!a||!a.wait&&!a.dx&&!a.dy) continue
+    const key=cell(a.x,a.y)+(a.wait?4096:0)
+    if(positions.has(key)) continue
+    positions.add(key)
+    if(a.wait) tile(a.x,a.y,.07,1,1,a.wait>.55?'#e737249f':'#e3902f82')
+    else {
+      const [x,y]=iso(a.x+.5,a.y+.5,.09)
+      const [u,v]=iso(a.dx,a.dy)
+      local(x+u*.72,y+v*.72,()=>{
+        ctx.rotate(Math.atan2(v,u))
+        poly([-7,-5,6,0,-7,5,-4,0],'#e8fdff',ink,1.4)
+      })
+    }
+  }
+  if(s.chatting) tile(wallX,5,.06,1,1,'#e22a23c5')
+  if(c.stopped&&!floorPlan) {
+    const [x,y]=s.chatting?[wallX,5]:[c.x,c.y]
+    addMarker('passage',x+.5,y+.5,2.1,36,6,{id:'cart',summary:'Wagen',detail:'Durchgang blockiert'},()=>pressurePin('road'))
+  }
+}
+
 // Floor markings are part of the ground, below vehicles, machinery and staff.
 function floorMarkings(s) {
   const overlay=visibleLayer()
+  const hazards=layerEnabled('Gefahren',overlay)
 
-  // The left palettes preview accessible land, busy stations and buffer locations.
-  if(activeGroup==='hall') {
-    for(const [x,y,w,d] of [[-6,-1,22,16],...s.parcels.map(i=>plots[i])]) {
-      tile(x,y,.01,w,d,'#62e3cd25','#116653',4)
-      for(let a=1;a<w;a++) line([...iso(x+a,y),...iso(x+a,y+d)],'#0c735866',1)
-      for(let b=1;b<d;b++) line([...iso(x,y+b),...iso(x+w,y+b)],'#0c735866',1)
-    }
-  }
   if(overlay==='Wartung') for(const o of s.objects) {
     if(toolGroups.machines.includes(o.type)) tile(o.x,o.y,.08,o.w,o.d,null,o.health<40?'#e4351f':'#28c46d',5)
   }
-  if(activeGroup==='cargo') {
-    drawRackSites(s,paceSetter(s))
-    for(const o of s.objects) if(toolGroups.cargo.includes(o.type)) tile(o.x,o.y,.08,o.w,o.d,null,'#007775',5)
-  }
-  if(overlay==='Verkehr') {
-    const c=s.cart
-    cartTrail=route(s,c.next||[c.x,c.y],cartTarget(s))
-    for(const [x,y] of cartTrail) tile(x,y,.06,1,1,'#4bdfc595','#007775')
-    for(const w of s.workers) {
-      const a=w.agent
-      if(a?.wait) tile(a.x,a.y,.07,1,1,a.wait>.55?'#e737249f':'#e3902f82')
-    }
-    if(s.chatting) tile(5,5,.06,1,1,'#e22a23c5')
-  }
-  if(overlay==='Wartung') for(const p of s.presses) tile(p.x,p.y,.1,2,2,null,p.health<40?'#e4351f':'#28c46d',5)
-  if(overlay==='Gefahren'||building==='fence') {
+  if(overlay==='Verkehr') trafficFloor(s)
+  if(overlay==='Wartung') for(const p of s.presses) if(!p.removed) tile(p.x,p.y,.1,2,2,null,p.health<40?'#e4351f':'#28c46d',5)
+  if(hazards||building==='fence') {
     tile(4,10,.05,8,1,'#ffb12270','#ff5811',3)
     for(const row of [9,11]) tile(4,row,.06,8,1,'#45e88e38','#1a9968',2)
+    if(!floorPlan&&protection(s)<3) {
+      addMarker('hazard',7.5,10.5,1.25,36,4,{id:'safety',summary:'Arbeitsschutz',detail:'Schutzzaun'},()=>pressurePin('stop'))
+    }
   }
-  if(overlay==='Verkehr'||overlay==='Gefahren') {
+  if(overlay==='Verkehr'||hazards) {
     const points=s.lift.route?.points||[[liftRamp(s),liftLane],[liftBay,liftLane]]
     const aisle=s.lift.route&&s.lift.load?[...points].reverse():points
     const trail=[...aisle,...pickupCurve,[forkStop,handoverLane]].flatMap(([x,y])=>iso(x,y,.06))
     line(trail,'#52382599',7)
     line(trail,s.lift.blocked?'#ff6436':'#ffce38',4)
+    if(s.lift.blocked&&!floorPlan) {
+      const {x,y}=liftPosition(s)
+      addMarker('liftBlock',x,y,2.4,36,5,null,()=>pressurePin('road'))
+    }
   }
-  if(overlay==='Hitze'||overlay==='Abluft') airOverlay(s,overlay==='Hitze')
-  if(overlay==='Abluft'||building==='fan'||building==='duct'||building==='stack') {
-    const {sources,leaks,fans}=exhaustMap(s)
-    for(const p of sources) tile(p.x,p.y,.1,p.w??2,p.d??2,null,leaks.includes(p)?'#d84126':'#5adc42',5)
-    for(const f of fans) tile(f.x,f.y,.1,1,1,null,'#5adc42',4)
-  }
-  if(toolView&&!building&&(activeGroup||toolView.key==='overlays')) drawToolPreview(s,toolView)
+  const hot=layerEnabled('Hitze',overlay),air=layerEnabled('Abluft',overlay)
+  if(hot||air) airOverlay(s,hot,air)
+  if(utilityModes.includes(overlay)) serviceMarks(s,overlay)
 }
 
 // The steel uprights straddle the load. Paint the near pair after all stocked shelves.

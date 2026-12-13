@@ -115,18 +115,24 @@ function toolHighlights(shade,s,mode) {
   } else if(mode==='Wartung') {
     highlight(/^(press|table)/,toolGroups.machines)
   } else if(mode==='Verkehr') {
-    highlight(/^(cart|door|order)/,toolGroups.ways)
+    highlight(/^(cart|door|order|fleet)/,toolGroups.ways)
+    area(4,9,10,5)
+    area(-32,14.7,148,4)
     for(const [x,y] of cartTrail) area(x,y)
     for(const y of s.doors) area(4,y,3,1)
-    for(const w of s.workers) if(w.agent?.wait) area(w.agent.x,w.agent.y)
+    area(0,0,13,10)
   } else if(mode==='cargo') {
     highlight(/^(storage|cart|order|table)/,toolGroups.cargo)
     for(const [x,y] of queueMap(s).queues[paceSetter(s)].sites||[]) area(x,y)
   } else if(mode==='Gefahren') {
     area(4,9,8,3)
     highlight(/^order$/,toolGroups.safe)
+  } else if(utilityModes.includes(mode)) {
+    highlight(/^(press|water)/,[...toolGroups.machines,'transformer','gen','fan','stack','duct','well','treatment','filter'])
+    if(mode==='drain') spotlight(shade,...iso(...riverOutlet),90,74)
   } else {
     area(0,0,13,10)
+    if(layerEnabled('Gefahren',mode)) area(4,9,8,3)
     for(const o of s.objects) if(o.type==='hall') area(o.x,o.y)
     highlight(/^press/,['fan','duct','stack','filter',...toolGroups.machines])
   }
@@ -297,6 +303,7 @@ function drawPlant(s,p,x,y,light) {
   at(x,y,0,()=>{
     cached('works-'+p.id+'-'+level+'-'+era,-188,-184,427,420,()=>worksBuilding(site,level,era))
     if(light) worksLights(x,y,5,3.8,era,light,p.id,true)
+    groupNameplate(s,p,true)
     if(p.buildUntil>s.time) roofCrew(s,p,false)
   })
   if(p.id===3) worksAnnex(s,p,x,y)
@@ -360,6 +367,26 @@ function worksName(site,x,y,width,size) {
   ctx.textBaseline='middle'
   ctx.fillText(tr(site.name),x-size/2-3,y+1,width-size-6)
   worksBadge(site,x+(width-size)/2,y,size)
+}
+
+// A brass strip fastens to the existing sign. Lettering stays live across takeovers, renames and cached roofs.
+function groupNameplate(s,p,office=false) {
+  if(!p.owned) return
+  const site=siteFor(p),w=office?237:306
+  const x=office?.02:3.35,y=office?3.54:.14,z=office?4.04+(site.product===14?.84:0):3.98
+  face(x,y,z,1,()=>{
+    const top=office?38:45
+    rect(5,top,w-10,23,gradient(5,top,5,top+23,'#fff2b0','#ebb755','#fff6b8'),ink,1.8,3)
+    for(const i of [13,w-13]) {
+      dot(i,top+11,3,'#945327',ink,1)
+      line([i-1,top+10,i+1,top+12],'#ffe19a',1)
+    }
+    ctx.font='900 16px Trebuchet MS,sans-serif'
+    ctx.textAlign='center'
+    ctx.textBaseline='middle'
+    ctx.fillStyle=ink
+    ctx.fillText((s.identity?.companyName||'FACTORY AG')+' · '+holding(p)+' %',w/2,top+12,w-46)
+  })
 }
 
 // Map labels stay readable over roofs and trees. Only the public offer is visible outside the gate.
@@ -1028,6 +1055,7 @@ function drawWorkshop(s,p,x,y,light) {
     const key=['workshop',p.id,site.product,productEdition(site.product),p.founder||0,level,era].join('-')
     cached(key,-352,-176,810,678,()=>worksShell(site,level,plan,era),1.25)
     if(light&&!plan.joined) bayLights(plan.w,0,true,era,light)
+    if(!plan.joined) groupNameplate(s,p)
     if(p.buildUntil>s.time&&!plan.joined) roofCrew(s,p,true)
     if(plan.stations.length!==2) sprite('werkbank',7.9,1.12,147,.73)
     const feed=p.stock[site.material]
@@ -1118,6 +1146,7 @@ function drawShipyard(s,p,x,y,light) {
       })
     })
     if(light) worksLights(x,y,5,3.8,era,light,p.id,true)
+    groupNameplate(s,p,true)
     if(p.buildUntil>s.time) roofCrew(s,p,false)
     for(let i=0;i<3;i++) block(.22,4.01,.12*i,1.48,.61,.12,steel)
     if(!canSeeWorks(s,p)) return

@@ -152,7 +152,6 @@ function updateLanguage() {
   // Rebuild visible labels in place without pausing, reloading or touching any save slot.
   for(const element of document.querySelectorAll('header,#playMenu,#tools,.zoom,#buildActions,#world,footer [data-panel=help]')) translateTree(element,true)
   labelSound()
-  $('#toolcard').lastHTML=null
   panels.layoutKey=null
   dismissButtonHelp()
   for(const win of document.querySelectorAll('.window')) {

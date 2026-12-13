@@ -68,7 +68,7 @@ function newRemodel(s) {
 
   // An unlimited planning budget must not bring a retired monument back into the yard.
   draft.donation=visibleTribute(s)
-  return {base:s,draft,history:[]}
+  return {base:s,revision:s.revision,draft,history:[]}
 }
 function movable(o) {
   return o&&!o.removed&&!o.raised&&!['tree','hall','duct'].includes(o.type)
@@ -99,6 +99,10 @@ function editRemodel(plan,edit) {
   } else if(kind==='cut') {
     if(!owned(d,edit.x,edit.y)||!standingTree(d,edit.x,edit.y)) return 'Bauteil wählen'
     d.felled=[...(d.felled||[]),cell(edit.x,edit.y)]
+  } else if(kind==='replace') {
+    const p=d.presses[edit.i]
+    if(!p?.removed||p.service>0||p.buildUntil>d.time) return 'Nicht verfügbar'
+    d.presses[edit.i]={...p,...newPressState(d)}
   } else if(kind==='move') {
     const list=target.fixture!==undefined?d.fittings:target.type?d.objects:d.presses
     if(!movable(target)||!list.includes(target)) return 'Maschine wählen'
@@ -189,7 +193,8 @@ function remodelingChanges(plan) {
   s.fittings.forEach((o,i)=>move(o,d.fittings[i],i))
   s.objects.forEach((o,i)=>move(o,placed.get(i),i))
   s.presses.forEach((p,i)=>move(p,d.presses[i],i))
-  const purchase=added.reduce((n,o)=>n+o.cost,0)+doorsAdded.length*DOOR_COST+
+  const replacements=s.presses.flatMap((p,i)=>p.removed&&!d.presses[i].removed?[i]:[])
+  const purchase=added.reduce((n,o)=>n+o.cost,0)+doorsAdded.length*DOOR_COST+replacements.length*buildables.press[1]+
     land.reduce((n,id,i)=>n+plotPrice(s)+30*i,0)+(rail?railCost:0)+(harbor?dockCost:0)
   const resale=sales.reduce((n,{before})=>n+valueOf(s,before),0)
   const openings=(d.openings||[]).slice(s.openings?.length||0)
@@ -197,14 +202,17 @@ function remodelingChanges(plan) {
   const fees=felled.length*2+moves.reduce((n,m)=>n+m.fee,0)+(gaps.length+openings.length)*4
   const cost=purchase+fees-resale
   const work=4+3*moves.length+Math.ceil((sales.length+added.length+doorsAdded.length+gaps.length)/2)
-  const duration=Math.max(...added.map(buildSeconds),Math.min(28,work+(rail||harbor?12:0)))
+  const duration=Math.max(...added.map(buildSeconds),...replacements.map(i=>buildSeconds(d.presses[i])),Math.min(28,work+(rail||harbor?12:0)))
   const empty=!purchase&&!fees&&!sales.length&&!lines.length
-  return {felled,openings,moves,sales,added,doorsAdded,gaps,land,rail,harbor,lines,purchase,fees,resale,cost,duration,empty}
+  return {felled,openings,replacements,moves,sales,added,doorsAdded,gaps,land,rail,harbor,lines,purchase,fees,resale,cost,duration,empty}
 }
 
 // Check completed geometry. Temporary overlaps allow two machines to exchange places in two clicks.
 function reviewRemodel(plan) {
   const {base:s,draft:d}=plan
+
+  // A stale order must never sell a new object that happens to occupy an old index.
+  if(s.revision!==plan.revision) return {...plan.result,cost:plan.result?.cost||0,issue:'Vorschlag veraltet. Bitte erneut prüfen.'}
   const q=remodelingChanges(plan)
   const fail=(issue,o)=>({...q,issue,problem:o})
   if(q.empty) return fail('')
@@ -323,6 +331,10 @@ function applyRemodel(s,d,q,site=true) {
     releaseBuilding(s,originals[i])
     jobs.push({x:before.x,y:before.y,w:before.w,d:before.d,type:before.type,removed:true})
   }
+  for(const i of q.replacements) {
+    tradePress(s,s.presses[i],0)
+    if(!q.moves.some(m=>!m.before.type&&m.i===i)) job(s.presses[i])
+  }
   for(const i of q.land) buyPlot(s,i)
   const duration=site?q.duration:0
   if(q.rail) buildRail(s,Math.min(duration,railRun))
@@ -351,6 +363,7 @@ function applyRemodel(s,d,q,site=true) {
     book(s,-4,'Umbau','expense',[5,y,1])
     jobs.push({x:5,y,w:1,d:1,type:'wall',removed:true})
   }
+
   // Retarget each cart once, including a swap of two machines.
   if(s.partLoads) for(const b of s.partLoads) if(b.to<0) {
     const move=q.moves.find(({before:o})=>departments[o.type]&&-cell(o.x,o.y)===b.to)
@@ -366,11 +379,15 @@ function applyRemodel(s,d,q,site=true) {
   assignWorkplaces(s,q)
   if(q.moves.some(m=>m.before.fixture!==undefined||!m.before.type)||q.gaps.length||q.openings.length) s.remodeled=true
   s.cart.pickup=0
+
+  // A continuous stroke has one cash overlay, independent of how many pieces it buys.
+  const strokesAt=new Map()
+  for(const o of q.added) if(strokes.includes(o.type)) strokesAt.set(o.type,equipmentPoint(o))
   let run=0,last
   for(const o of q.added) {
     const item={...o}
     delete item.lineId
-    const placed=installBuilding(s,item,equipmentPoint(o))
+    const placed=installBuilding(s,item,strokesAt.get(o.type)||equipmentPoint(o))
     byDraft.set(o,placed)
     run=strokes.includes(o.type)&&o.type===last?(run+1)%8:0
     last=o.type

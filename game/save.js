@@ -4,7 +4,17 @@
 const saveVersion=4
 const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
-const mapModes=['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze']
+
+// Preserve the original single-layer IDs. Abluft measured the air in the hall, exhaust traces the pipe.
+const airFilters=['Hitze','Abluft','Gefahren']
+const utilityModes=['power','water','drain','exhaust']
+const mapModes=['Keine','Verkehr','Wartung',...airFilters,...utilityModes]
+function validLayer(mode) {
+  if(mapModes.includes(mode)) return true
+  if(typeof mode!=='string'||!mode||mode.length>airFilters.join('+').length) return false
+  const filters=mode.split('+')
+  return airFilters.filter(id=>filters.includes(id)).join('+')===mode
+}
 
 // Names are plain text. Keep punctuation like O'Neill and Müller & Söhne intact.
 const nameLimits={directorName:36,companyName:48}
@@ -94,6 +104,7 @@ function decodeSave(text) {
   restoreIntervention(data.state)
   restoreAchievements(data.state)
   restoreWealthGoals(data.state)
+  restoreCareer(data.state,fail)
   adoptStandards(data.state)
 
   // Before public records, only the last audience and an open collection carried evidence of a gift.
@@ -108,7 +119,7 @@ function decodeSave(text) {
 
   const session=data.session
   if(session!==undefined) {
-    if(!session||![0,1,2,4].includes(session.speed)||!mapModes.includes(session.overlay)||
+    if(!session||![0,1,2,4].includes(session.speed)||!validLayer(session.overlay)||
        session.playMode!==undefined&&!playModes.includes(session.playMode)||
        ![session.u,session.v,session.zoom].every(Number.isFinite)||session.zoom<.32||session.zoom>3.2||
        Math.max(Math.abs(session.u),Math.abs(session.v))>10000) fail()
@@ -269,6 +280,7 @@ function validateState(s,fail) {
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
   validateBrands(s,fail)
+  validateMemories(s,fail)
   validateLoads(s,fail)
   validateLift(s.lift,fail)
   if(!validRemodel(s)) fail()

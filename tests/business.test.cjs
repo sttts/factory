@@ -19,7 +19,7 @@ test('the first order lasts through its due month and older saves keep the same 
     copy.time=(copy.job.due+1)*MONTH
     ;[...items.map(t=>t.key+':'+t.left),items[0].duration,remaining,extension,businessItems(copy)[0].left]
   `)
-  assert.deepEqual([...result],['order:538','purchase:2','lab:null','holiday:118','offers:58','tender:178',540,60,240,0])
+  assert.deepEqual([...result],['order:538','purchase:2','holiday:118','offers:58','tender:178',540,60,240,0])
 })
 
 test('one summary tracks the nearest deadline while bids and spot lots remain available',()=>{
@@ -118,8 +118,8 @@ test('decisions precede timed work, with open offers last and a single card for 
     ;[before,first.left,first.detail,first.progress,after.map(i=>i.key).join(','),work.left,work.atPond,done.ready,!pondDeal(s)]
   `)
   assert.deepEqual([...result],[
-    'order,purchase,lab,auction,pond,plant:1,visit,cash,credit,offers,tender',112,'Fehlbetrag · 20 M',5/6,
-    'order,purchase,lab,auction,plant:1,visit,pond,cash,credit,offers,tender',20,true,true,true
+    'order,purchase,auction,pond,plant:1,visit,cash,credit,offers,tender',112,'Fehlbetrag · 20 M',5/6,
+    'order,purchase,auction,plant:1,visit,pond,cash,credit,offers,tender',20,true,true,true
   ])
 })
 

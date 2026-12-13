@@ -103,7 +103,7 @@ function windowHint(win,s) {
   const variant=id==='object'?selected?.type:id==='overlays'?overlay:id==='audit'?waitingFor?.authority:
     id==='visit'?s.visit?.stage:id==='plant'&&plantAt(s,siteIndex)?.owned?'owned':null
   const key='panel:'+id+(variant?':'+variant:'')
-  const text=id==='overlays'&&overlay!=='Keine'?actionHelp('overlay',overlay):panelAdvice(id,s)
+  const text=id==='overlays'&&overlay!=='Keine'?actionHelp('overlay',overlay.split('+')[0]):panelAdvice(id,s)
   return {key,host:win,text,who:['crew','hire','worker','shift'].includes(id)?3:0}
 }
 
@@ -128,10 +128,10 @@ function surfaceHint(s) {
     const key=activeMenu===orderMenu?'orderList':'supplierList'
     return {key,host:activeMenu,text:actionHelp(key),who:key==='orderList'?6:8}
   }
-  if(activeGroup) return {key:'tools:'+activeGroup,host:$('#toolcard'),text:actionHelp('tool',activeGroup),who:1}
+  if(floorPlan?.visit) return windowHint(panels.lastElementChild,s)
   if(floorPlan&&!project) {
     if(floorPlan.confirmExit) return
-    const text=floorPlan.target?actionHelp('relocate'):building?constructionHelp(building):actionHelp('edit',floorPlan.mode)
+    const text=floorPlan.target?actionHelp('relocate'):building==='plot'?actionHelp('mapLots'):building?constructionHelp(building):actionHelp('edit',floorPlan.mode)
     return {key:'plan:'+(building||floorPlan.mode),host:$('#planner'),text,who:1}
   }
   if(building) {
@@ -223,7 +223,7 @@ function* availableEvents(s,include) {
   // A new kind of business or a changed decision gets one introduction, independent of company and route IDs.
   for(const btn of $('#deals').children) {
     const item=btn.deal
-    if(!item||['order','purchase','lab','cash'].includes(item.key)) continue
+    if(!item||['order','purchase','cash'].includes(item.key)) continue
     const type=item.key.split(':')[0]
     const key=type+':'+item.title
     if(!fresh(key)) continue
@@ -244,7 +244,7 @@ function placeTooltip(note,anchor,button,touch) {
   const x=button?anchor.left+(anchor.width-w)/2:anchor.left+14
   const y=button?(touch&&above>=5||below+h>innerHeight-5?above:below):anchor.top+18
   const left=hintClamp(x,5,innerWidth-w-5),top=hintClamp(y,5,innerHeight-h-5)
-  let host=button?.closest('.window,.deal-menu,dialog,#toolcard,#planner,#catalogue')
+  let host=button?.closest('.window,.deal-menu,dialog,#planner,#catalogue')
   if(!host&&(activeMenu||panels.childElementCount)) {
     host=[activeMenu,...panels.children].find(el=>{
       if(!el||el.classList.contains('stowed')) return false
@@ -263,7 +263,7 @@ function placeByPanel(note,host,anchor) {
   const area=modal?{top:0,bottom:innerHeight}:$('main').getBoundingClientRect()
   const box=host.getBoundingClientRect(),gap=note===coach?18:9
   const x=anchor.left+anchor.width/2,y=anchor.top+anchor.height/2
-  const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#toolcard,#notifications,#planner,#catalogue,.zoom,#coach'
+  const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#layerMenu,#notifications,#planner,#catalogue,.zoom,#coach'
   const blocks=[]
   let west=box.left,east=box.right
   for(const el of (modal||document).querySelectorAll(obstacles)) {
@@ -332,7 +332,7 @@ function placeHint() {
   if(!tip?.anchor) return
   let anchor=tip.anchor
   let box=anchor.getBoundingClientRect()
-  if(anchor.dataset.deal) {
+  if(anchor.parentElement===$('#deals')) {
     const strip=$('#deals').getBoundingClientRect()
     if(box.left<strip.left-1) anchor=$('#earlierDeals')
     if(box.right>strip.right+1) anchor=$('#laterDeals')
@@ -416,7 +416,7 @@ function hintKeys(e) {
   if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey) {
     e.preventDefault()
     if(!e.repeat) {
-      if(activeMenu||panels.childElementCount||decisionDesk.open||building||activeGroup||floorPlan) updateHints(state,true)
+      if(activeMenu||panels.childElementCount||decisionDesk.open||building||floorPlan) updateHints(state,true)
       else openPanel('help')
     }
     return true
@@ -440,7 +440,6 @@ function addHintButton(head) {
     const win=head.closest('.window')
     if(win?.parentElement===panels) {
       panels.append(win)
-      activeGroup=''
       arrangeDesk()
     }
     updateHints(state,true)

@@ -59,7 +59,7 @@ function industryAction(s,command,arg,win) {
     case 'partSale':sellParts(s,arg);break
     case 'waterFocus':focusHarbor(win);break
     case 'wellUse':if(count(s,'well')) s.water.well=!s.water.well;break
-    case 'buildDock':if(buildDock(s)) focusHarbor();break
+    case 'buildDock':planFixed('harbor');break
     case 'panel':
       if(!['water','rail','catalog'].includes(arg)) return false
       openPanel(arg)
@@ -161,7 +161,7 @@ function catalogPanel(s) {
   const browse='<div class="sectors">'+family.join('')+'</div><div class="models">'+items.map(i=>
     '<button data-action="catalog:'+i+'" class="'+(id===i?'current':'')+'">'+researchSample(productTech(i))+
     '<span>'+products[i].name+'</span><small>'+(s.skills.includes(i)?'✓ ':'')+research[i][1]+'</small></button>').join('')+'</div>'
-  return '<div class="catalog-head">'+productSearch()+button('Marktübersicht','boardOpen:'+id)+'</div>'+graphPanel(s,id)+modelCatalogue(s,id)+'<div class="sheets">'+productMargin(s,id)+assemblyPanel(s,id)+'</div>'+browse+
+  return '<div class="catalog-head">'+productSearch()+button('Marktübersicht','boardOpen:'+id)+'</div>'+graphPanel(s,id)+modelCatalogue(s,id)+houseLabel(s,id)+'<div class="sheets">'+productMargin(s,id)+assemblyPanel(s,id)+'</div>'+browse+
     productOffers(s,id)+preparation(s,id)+toolPanel(s,id)+marketPanelLink(s,id)
 }
 

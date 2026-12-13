@@ -135,8 +135,8 @@ function renderDeal(btn,item) {
 
 // Use whole cards at every width, with swiping and paging for narrow screens.
 function sizeDeals() {
-  const strip=$('#business'),list=$('#deals'),count=list.childElementCount
-  const min=182,overflow=strip.clientWidth<count*min
+  const strip=$('#dealPages'),list=$('#deals'),count=list.childElementCount
+  const min=170,overflow=strip.clientWidth<count*min
   const before=$('#earlierDeals'),after=$('#laterDeals')
   before.hidden=after.hidden=!overflow
   const visible=overflow?Math.max(1,Math.floor(list.clientWidth/min)):count
@@ -157,15 +157,19 @@ function installDeals() {
   }
   $('#earlierDeals').onclick=()=>list.scrollBy(-list.clientWidth,0)
   $('#laterDeals').onclick=()=>list.scrollBy(list.clientWidth,0)
-  new ResizeObserver(sizeDeals).observe($('#business'))
+  new ResizeObserver(sizeDeals).observe($('#dealPages'))
 }
 
 // Update existing buttons in place so the clock never interrupts a tap, hover or keyboard focus.
 function updateDeals(s,report) {
   const list=$('#deals'),entries=orderEntries(s),items=businessItems(s,entries)
 
-  // Keep the contract, its supplies and the production floor adjacent before research.
+  // Keep the three workshop cards together. Research has a permanent place next to the goal.
   items.splice(2,0,productionItem(s,report))
+  const lab=$('[data-deal=lab]'),research=researchSummary(s)
+  if(!lab.deal) initDeal(lab,research)
+  renderDeal(lab,research)
+
   if(activeMenu) {
     if(activeMenu.game!==s||games.open||registry.open||decisionDesk.open) closeDealMenu()
     else if(activeMenu===orderMenu) refreshOrders(entries)

@@ -155,14 +155,15 @@ def check(engine):
         js('delete state.completedResearch;updateUI(true)')
 
         # Recalling the placement tip must not drop the preview or purchase a machine.
-        page.locator('[data-tool=machines]').click()
-        page.locator('[data-choice=bench]').click()
+        page.locator('#planToggle').click()
+        page.locator('[data-category=machines]').click()
+        page.locator('#catalogue [data-plan=bench]').click()
         topic('build:bench')
         page.locator('#coach .dismiss').click()
-        page.locator('footer [data-panel=help]').click()
+        page.locator('#project [data-hint=recall]').click()
         topic('build:bench')
         assert js("building==='bench' && state.money===200")
-        page.locator('#cancelBuild').click()
+        page.locator('#planToggle').click()
 
         # Check the explanation catalogue in every language and replay the current goal on a narrow phone.
         page.set_viewport_size({'width': 320, 'height': 480})
