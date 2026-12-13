@@ -85,7 +85,7 @@ test('a latecomer sees exactly the historical launch, an early lab sees only its
     printBrands(s,issue)
     const frozen=JSON.stringify(issue)
     s.month=releaseMonth(1983)
-    const matched=brandMatch(s,12,x=>x==='Wolf I')&&brandMatch(s,45,x=>x==='Birne II')
+    const matched=brandMatch(s,12,x=>x==='Kolf I')&&brandMatch(s,45,x=>x==='Birne II')
     const noFuture=!brandMatch(s,55,x=>x==='iBirne')
     ;[early,pear,car,modelFor(s,12),matched,noFuture,JSON.stringify(issue)===frozen,issue.completedModel]
   `)

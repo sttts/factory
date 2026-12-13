@@ -14,7 +14,7 @@ def run(engine):
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto((Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri(), timeout=30000)
-        found_company(page, 'Rosa Reuß', "Wolfswerk Wolf I & O'Neil")
+        found_company(page, 'Rosa Reuß', "Wolfswerk Kolf I & O'Neil")
         js = page.evaluate
 
         def click(action, scope=''):
@@ -54,23 +54,23 @@ def run(engine):
           state.autoOrder=false
           openPanel('market',marketBoard(12))
         }""")
-        assert js("!brandMatch(state,12,productMatcher('Wolf I'))")
+        assert js("!brandMatch(state,12,productMatcher('Kolf I'))")
         month(278)
         js("openPanel('market',marketBoard(12))")
-        page.locator('.market-tools input').fill('Wolf I')
+        page.locator('.market-tools input').fill('Kolf I')
         assert page.locator('.goods-row').count() == 1
         assert 'Autos' in page.locator('.goods-row').inner_text()
         assert 'Wolfswerk' in page.locator('.goods-sheet').inner_text()
         capture('market', '#win-market')
         click('reviewOffer:12', '#win-market')
         card = page.locator('#win-product [data-offer="12"]')
-        assert 'Wolf I' in card.inner_text() and 'unverbindlich' in card.inner_text()
+        assert 'Kolf I' in card.inner_text() and 'unverbindlich' in card.inner_text()
         assert '20 %' in card.inner_text()
         capture('contract', '#win-product [data-offer="12"]')
         click('accept:12', '#win-product')
         assert js("state.job.requestKey==='wolfFleet' && state.job.modelKey==='wolf1'")
         js("panels.replaceChildren();openPanel('order')")
-        assert 'Wolf I' in page.locator('#win-order').inner_text()
+        assert 'Kolf I' in page.locator('#win-order').inner_text()
         ship()
         buyer = js('state.lastBill.name')
         month(327)
@@ -98,7 +98,7 @@ def run(engine):
         js('showOffer(20)')
         mirror = page.locator('#win-product [data-offer="20"]')
         assert 'Rückspiegel' in mirror.inner_text() and buyer in mirror.inner_text()
-        assert 'Wolf II' in mirror.inner_text()
+        assert 'Kolf II' in mirror.inner_text()
         capture('spare', '#win-product [data-offer="20"]')
         click('accept:20', '#win-product')
         ship()
@@ -109,7 +109,7 @@ def run(engine):
         js('panels.replaceChildren();openPanel("clients")')
         letter = page.locator('.buyer-mail details').first
         letter.locator('summary').click()
-        assert 'Rückspiegel' in letter.inner_text() and 'Wolf I' in letter.inner_text()
+        assert 'Rückspiegel' in letter.inner_text() and 'Kolf I' in letter.inner_text()
         capture('mail', '#win-clients')
 
         # Original case, refusal, cancellation and another current quote, all using real buttons.

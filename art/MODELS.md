@@ -28,7 +28,7 @@ Each line keeps its numeric recipe ID. A model is a sales name. Inputs, producti
 | 9 | Sawn timber | wood | 1950s | Logs | — | knots, yard, length |
 | 10 | Wooden chairs | wood | 1950s | Sawn timber | 1950 · Long Bench Furniture · Coffeehouse 14½ | wait, feet, choir |
 | 11 | Motorcycles | road | 1950s | Steel tubes | — | mileage, helmet |
-| 12 | Cars | road | 1950s | Body sheet metal | 1956 · Royston & Rollsby · Silver Spectre<br>1974 · Wolfsworks · Wolf I<br>1983 · Wolfsworks · Wolf II | leather, wolfFleet, taxi |
+| 12 | Cars | road | 1950s | Body sheet metal | 1956 · Royston & Rollsby · Silver Spectre<br>1974 · Wolfsworks · Kolf I<br>1983 · Wolfsworks · Kolf II | leather, wolfFleet, taxi |
 | 13 | Propeller aircraft | air | 1950s | Aircraft aluminium | — | range, hangar |
 | 14 | Coastal freighters | sea | 1960s | Marine steel | — | baptism, tide |
 | 15 | Steel beams | steel | 1950s | Crude steel | — | span, beam |
