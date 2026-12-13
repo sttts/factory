@@ -29,12 +29,17 @@ function intakeSource(s,fan) {
   return candidates.filter(p=>fanDistance(fan,p)<=fanReach).sort((a,b)=>fanDistance(fan,a)-fanDistance(fan,b))[0]
 }
 
+// Wall sleeves are part of the overhead joint. A sleeve never opens a walking route.
+function wallCrossings(s,path) {
+  return path.slice(1).filter((o,i)=>hallTile(s,o.x,o.y)!==hallTile(s,path[i].x,path[i].y))
+}
+
 // During a repair, traverse connected pipework first. Each new section costs one step.
 // For new construction the same search still picks the shortest legal overhead route.
-function pipeRoute(s,fan,stack,repair=false) {
+function pipeRoute(s,fan,stack,repair=false,avoid=[]) {
   const vents=new Map(s.objects.filter(o=>['fan','stack','duct'].includes(o.type)).map(o=>[cell(o.x,o.y),o]))
   const targets=new Map((Array.isArray(stack)?stack:[stack]).map(o=>[cell(o.x,o.y),o]))
-  const seen=new Set([cell(fan.x,fan.y)])
+  const seen=new Set([cell(fan.x,fan.y),...avoid])
   let queue=[fan]
   while(queue.length) {
     const next=[]
@@ -60,6 +65,23 @@ function pipeRoute(s,fan,stack,repair=false) {
   return null
 }
 
+// Drag one overhead joint to route its branches around a particular tile. Leave unrelated runs alone.
+function divertDuct(s,before,after) {
+  const vents=s.objects.filter(o=>o!==after&&['fan','stack','duct'].includes(o.type))
+  if(!owned(s,after.x,after.y)) return 'Grundstück kaufen'
+  if(onMap(s.fittings[0],after.x,after.y)||vents.some(o=>onMap(o,after.x,after.y))) return 'Feld belegt'
+  const avoid=[cell(before.x,before.y)]
+  for(const o of vents) {
+    if(Math.abs(o.x-before.x)+Math.abs(o.y-before.y)!==1) continue
+    const path=pipeRoute(s,o,after,false,avoid)
+    if(!path) return 'Kein Weg zum Schornstein.'
+    for(const node of path.slice(0,-1)) {
+      avoid.push(cell(node.x,node.y))
+      if(!s.objects.includes(node)) s.objects.push({...node,age:s.month,health:100})
+    }
+  }
+}
+
 function projectQuote(s,type,positions) {
   const plan={items:[],cost:0,issue:''}
   const preview={...s,objects:[...s.objects],money:Infinity}
@@ -80,7 +102,7 @@ function projectQuote(s,type,positions) {
   if(plan.fan) plan.source=intakeSource(s,plan.fan)
   if(positions.length<2) return plan
   if(plan.fan) {
-    plan.path=pipeRoute(s,plan.fan,plan.stack)
+    plan.path=pipeRoute(s,plan.fan,plan.stack,true)
     if(!plan.path) plan.issue='Kein Weg zum Schornstein.'
     else {
       for(const o of plan.path) if(o.type==='duct') add(o)
@@ -123,8 +145,7 @@ function rerouteDucts(s) {
   const stacks=s.objects.filter(o=>o.type==='stack')
   const used=new Set()
   for(const fan of s.objects.filter(o=>o.type==='fan')) {
-    const paths=stacks.map(stack=>pipeRoute(s,fan,stack)).filter(Boolean)
-    const best=paths.sort((a,b)=>a.length-b.length)[0]
+    const best=stacks.length&&pipeRoute(s,fan,stacks,true)
     if(!best) continue
     for(const o of best) if(o.raised) {
       if(!s.objects.includes(o)) {

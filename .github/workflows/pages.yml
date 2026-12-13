@@ -78,6 +78,7 @@ jobs:
           python tests/hints.py --packed
           python tests/inspection.py --packed
           python tests/layers.py
+          python tests/utilities.py
           python tests/briefing.py
           python tests/safety.py
           python tests/construction.py --packed

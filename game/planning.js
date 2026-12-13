@@ -79,9 +79,6 @@ function projectSites(s) {
   for(const [x,y,old] of project.sites) tile(x+.05,y+.05,.03,.9,.9,old?'#ffcd578c':'#40deaf78','#166e61',1.8)
 }
 
-function wallCrossings(s,path) {
-  return path.slice(1).filter((o,i)=>hallTile(s,o.x,o.y)!==hallTile(s,path[i].x,path[i].y))
-}
 function joint(o,h=2.06) {return iso(o.x+.5,o.y+.5,h)}
 function drawConnection(s,path,draft,connected=true) {
   const points=path.map(o=>joint(o))
@@ -135,7 +132,7 @@ function installedPipes(s) {
   if(!s.objects.some(o=>o.raised||o.type==='fan')) return
   const parts=s.objects.filter(o=>['fan','stack','duct'].includes(o.type))
   const grid=new Map(parts.map(o=>[cell(o.x,o.y),o]))
-  const {serving}=exhaustMap(s,climateSources(s))
+  const {serving}=s.design?draftExhaust(s):exhaustMap(s,climateSources(s))
   const connected=visibleLayer()==='exhaust'?connectedVents(s,!floorPlan):null
   for(const o of parts) {
     const progress=assemblyProgress(s,o)

@@ -7,10 +7,33 @@ function gridLoad(o) {
   if(departments[o.type]) return 20
   return ({well:5,treatment:15,filter:5,fan:5,crane:10,conveyor:5})[o.type]||0
 }
+const connectionKW=100
 function gridBalance(s) {
-  const capacity=100+100*count(s,'transformer')
+  const capacity=connectionKW*(1+availableUnits(s,'transformer'))
   const demand=[...s.presses,...s.objects].reduce((n,o)=>n+gridLoad(o),0)
   return {capacity,demand,peak:Math.ceil(Math.max(0,demand-capacity)/10)*2}
+}
+
+// Show actual fallback and untreated volumes even if a plant was added partway through the month.
+const serviceUpgrade={power:'transformer',water:'well',drain:'treatment',exhaust:'filter'}
+function serviceBalance(s,mode) {
+  const type=serviceUpgrade[mode]
+  const energy=costOfEnergy(s)
+  const after=costOfEnergy({...s,objects:s.objects.concat({type})})
+  if(mode==='power') {
+    const {capacity,demand,peak}=gridBalance(s)
+    return {type,demand,capacity,reserve:Math.max(0,capacity-demand),shortfall:Math.max(0,demand-capacity),
+      cost:energy,peak,energy,after}
+  }
+  const m=s.water.current
+  const demand=type==='filter'?m.smoke:m.volume
+  const used=m[waterMeter[type]]
+  const fees=waterFees(m,year(s))
+  const charge=label=>Math.round(fees[label]*100)
+  const cost=mode==='water'?charge('Leitungswasser')+charge('Grundwasser'):
+    charge(mode==='drain'?'Abwasser':'Schornsteinabgabe')
+  return {type,demand,capacity:monthlyCapacity[type]*availableUnits(s,type),reserve:waterReserve(s,type),
+    used,shortfall:demand-used,cost:cost/100,energy,after}
 }
 
 const serviceLayers={power:'Strom',water:'Frischwasser',drain:'Abwasser',flow:'Materialfluss'}
@@ -19,32 +42,55 @@ function sourceLayer(type) {
     duct:'exhaust',fan:'exhaust',stack:'exhaust',filter:'exhaust'})[type]
 }
 function serviceSummary(s,layer) {
-  const m=s.water.current
-  const water=n=>numberFormat.format(n)+' m³'
-  if(layer==='water') return tr('Leitungswasser')+' '+water(m.city)+' · '+tr('Grundwasser')+' '+
-    numberFormat.format(m.pumped)+' / '+water(s.water.well?count(s,'well')*45:0)
-  if(layer==='drain') return tr('Abwasser')+' '+water(m.volume)+' · '+tr('Abwasser gereinigt')+' '+
-    numberFormat.format(m.treated)+' / '+water(count(s,'treatment')*60)
-  if(layer==='power') {
-    const {demand,capacity,peak}=gridBalance(s)
-    return tr('Netzanschluss')+' '+demand+' / '+capacity+' kW · '+tr('Spitzenlast')+' '+tr(mark(peak))
-  }
   if(layer==='exhaust') {
-    const {fans,leaks}=floorPlan?exhaustMap(s):liveExhaust(s)
+    const {fans,leaks}=s.design?draftExhaust(s):liveExhaust(s)
     return tr('Angeschlossene Absaugungen')+' '+fans.length+' · '+tr('Ohne Abzug')+' '+leaks.length+' · '+
-      tr('Rauch gefiltert')+' '+m.filtered+' / '+count(s,'filter')*40
+      tr('Rauch gefiltert')+' '+s.water.current.filtered+' / '+availableUnits(s,'filter')*monthlyCapacity.filter
+  }
+  if(serviceUpgrade[layer]) {
+    const b=serviceBalance(s,layer),power=layer==='power'
+    const unit=n=>numberFormat.format(n)+(power?' kW':' m³')
+    return tr(power?'Netzanschluss':serviceLayers[layer])+' '+numberFormat.format(b.demand)+' / '+unit(b.capacity)+' · '+
+      tr(b.shortfall?shortageLabel[layer]:'Reserve')+' '+unit(b.shortfall||b.reserve)+' · '+tr(unitMark(b.cost))
   }
   return layer==='flow'?tr('Engpass')+' · '+tr(stages[paceSetter(s)].name):''
+}
+
+const shortageLabel={power:'Über Netzanschluss',water:'Leitungswasser',drain:'Ungeklärt',exhaust:'Ungefiltert'}
+function utilityAdvice(s,mode) {
+  const {type,demand,capacity,reserve,shortfall,used,cost,peak,energy,after}=serviceBalance(s,mode)
+  const [name,price,,benefit]=devices[type],power=mode==='power',water=mode==='water'
+  const volume=n=>numberFormat.format(n)+(power?' kW':mode==='exhaust'?'':' m³')
+  const w=s.water,limit=waterLimits(year(s))
+  const low=water&&w.level<=limit.level
+  const warning=low?'Leitungswasser nutzen, bis der Pegel steigt.':
+    mode==='drain'&&year(s)>=1970&&w.current.dirt>limit.dirt?'Zu viel Schmutzfracht. Abwasser reinigen.':''
+  const detail=power?row('Spitzenlast',mark(peak))+paragraph('Je angefangene 10 kW über dem Anschluss kosten 2 M im Monat.'):
+    row(({water:'Grundwasser',drain:'Abwasser gereinigt',exhaust:'Rauch gefiltert'})[mode],volume(used))+
+    (mode==='exhaust'?'':row('Schmutzfracht',numberFormat.format(w.current.dirt))+waterGauge(s))+
+    paragraph('Neue Anlagen wirken erst ab der Übergabe.')+
+    [1970,1980,2000].map(y=>'<small>'+y+' · '+waterNews[y]+'</small>').join('<br>')
+  const switchWell=water&&count(s,'well')?button(w.well?'Brunnen abstellen':'Brunnen einschalten','wellUse'):''
+  const next=low||water&&!w.well&&count(s,'well')?'':button(name+' · '+mark(price),'construct:'+type)
+  const detailLabel=power?'Monatlich':mode==='exhaust'?'Schornsteinabgabe':'Laufende Kosten'
+  return row('Bedarf',volume(demand))+row((power?'Netzanschluss':name)+' · Kapazität',volume(capacity))+
+    row('Reserve',volume(reserve))+row(shortageLabel[mode],volume(shortfall))+row(detailLabel,unitMark(cost))+
+    (water?row('Grundwasser',Math.round(w.level)+' %'+(limit.level?' · ≥ '+limit.level+' %':'')):'')+
+    (warning?paragraph(warning):'')+
+    (next?paragraph(benefit)+row('Energie und Unterhalt',mark(energy)+' → '+mark(after)):'')+
+    group(switchWell,next,power?link('Finanzen','account'):link('Hafen & Umwelt','water'))+
+    '<details data-fold="supply-'+mode+'"><summary>Messwerte und Gebühren</summary>'+
+    paragraph('Strom und Wasser werden für das ganze Werk berechnet. Die Markierungen zeigen Anlagen und Verbraucher.')+detail+'</details>'
 }
 
 // Only ventilation has a routed network. Power and water equipment share a site-wide capacity.
 function servicePoints(s,layer,draft=false) {
   const points=[]
   const add=(o,label,warning=false)=>points.push({o,label,warning})
-  if(layer==='power') add(s.fittings[6],'+100 kW',s.incident?.kind==='Stromausfall')
+  if(layer==='power') add(s.fittings[6],'+'+connectionKW+' kW',s.incident?.kind==='Stromausfall')
   if(layer==='drain') points.push({point:riverOutlet,label:'Fluss',warning:s.water.current.dirt>waterLimits(year(s)).dirt})
   if(layer==='exhaust') {
-    const {sources,leaks,fans}=draft?exhaustMap(s):liveExhaust(s)
+    const {sources,leaks,fans}=draft?draftExhaust(s):liveExhaust(s)
     for(const o of sources) add(o,leaks.includes(o)?'Ohne Abzug':'Angeschlossen',leaks.includes(o))
     for(const o of s.objects) {
       if(o.type==='fan') add(o,fans.includes(o)?'Absaugung':'Anschluss fehlt',!fans.includes(o))
@@ -57,10 +103,10 @@ function servicePoints(s,layer,draft=false) {
     if(layer==='power') {
       const demand=gridLoad(o)
       if(demand) add(o,'−'+demand+' kW')
-      if(o.type==='transformer') add(o,'+100 kW')
+      if(o.type==='transformer') add(o,'+'+connectionKW+' kW')
       if(o.type==='gen') add(o,'Notstrom')
-    } else if(layer==='water'&&o.type==='well') add(o,s.water.well?'+45 m³':'Ausgeschaltet',!s.water.well)
-    else if(layer==='drain'&&o.type==='treatment') add(o,'60 m³')
+    } else if(layer==='water'&&o.type==='well') add(o,s.water.well?'+'+monthlyCapacity.well+' m³':'Ausgeschaltet',!s.water.well)
+    else if(layer==='drain'&&o.type==='treatment') add(o,monthlyCapacity.treatment+' m³')
     else if(!o.type||o.type==='press'||departments[o.type]) add(o,serviceLayers[layer])
   }
   return points

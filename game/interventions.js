@@ -4,7 +4,7 @@
 // Keep the rolling baseline out of saves until the player actually commits to a remedy.
 const followupWindow=24
 const followupSamples=new WeakMap()
-const followupBuild=['bench','conveyor','buffer','door','route','store','replace','harbor']
+const followupBuild=['bench','conveyor','buffer','door','route','store','replace','harbor','exhaust']
 const followupActions=[...followupBuild,'assign','hire','advert','rope','reuse','service',
   'buy0','buy1','buy2','stagger','respond','power','parts']
 
@@ -65,6 +65,7 @@ function recordIntervention(s,cause,action) {
 
 function followupPending(s,f) {
   if(f.until>s.time) return 'Umbau läuft'
+  if(f.action==='exhaust'&&s.fumes>90&&clearingAir(s)) return 'Abgase im Monatsbericht'
   if(f.expected) return 'Wartet auf Lieferung'
   if(f.action==='service') {
     const machine=f.line?s.lines.find(l=>l.id===f.line):s.presses[+f.id.split(':')[1]]
@@ -198,6 +199,7 @@ function problemFollowup(s,ranked) {
     evidence='Stück pro Monat · '+old+followupRate(f,f.after)+' · Messdauer '+f.span+' s'
   }
   if(pending&&f.until>s.time) evidence+=' · noch '+Math.ceil(motionSeconds(f.until-s.time))+' s'
+  else if(pending&&f.action==='exhaust') evidence=s.fumes+' % · noch '+Math.ceil(motionSeconds((s.month+1)*MONTH-s.time))+' s'
   const progress=f.result||pending?'':'<progress aria-label="Durchsatz messen" value="'+f.elapsed+
     '" max="'+f.span+'"></progress> '+f.elapsed+' / '+f.span+' s'
   const next=f.result&&(ranked||productionDiagnosis(s).ranked).find(r=>r.id!==f.id&&r.level==='fault')

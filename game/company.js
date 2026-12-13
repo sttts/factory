@@ -565,9 +565,9 @@ const fanReach=5
 function fanDistance(f,p) {
   return Math.hypot(f.x+.5-p.x-(p.w??2)/2,f.y+.5-p.y-(p.d??2)/2)
 }
-function exhaustMap(s,active) {
+function exhaustMap(s,active,live=!!active) {
   const sources=(active||climateSources(s,true)).filter(a=>a.dirty).map(a=>a.p)
-  const fans=connectedFans(s,!!active)
+  const fans=connectedFans(s,live)
   const serving=new Map()
 
   // Reassign a shared fan when another source has no other fan in reach.
@@ -665,12 +665,13 @@ function disaster(s,kind) {
 }
 function factoryMonth(s,completed) {
   labourMonth(s)
-  const leaks=uncovered(s).length
+  const air=exhaustMap(s,climateSources(s,true))
+  const leaks=air.leaks.length
   s.fumes=Math.min(100,Math.max(0,s.fumes+(leaks?23*leaks:-30)))
   const machines=[...s.presses,...s.lines,...s.objects.filter(o=>departments[o.type])]
   const worked=machines.some(p=>p.worked)
   const hot=machines.filter(p=>p.worked&&p.speed>1)
-  s.heat=Math.min(100,Math.max(0,(s.heat||0)+leaks*18+hot.length*6-7-ventilation(s)*9))
+  s.heat=Math.min(100,Math.max(0,(s.heat||0)+leaks*18+hot.length*6-7-air.fans.length*9))
   for(const p of machines) p.worked=false
   for(const c of s.checks.filter(c=>c.due===s.month)) {
     const report=reportFor(s,c)

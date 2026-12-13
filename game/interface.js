@@ -298,7 +298,7 @@ function act(win,action) {
   }
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='traceAir') return inspectExhaust(s,win.objectTarget||inspectedMachine(s,win))
-  if(command==='ductQuote') return planDucts(s,win)
+  if(command==='ductQuote') return planDucts(s,win,arg==='filter')
   if(command==='blueprint'||command==='construct') {
     if(arg) beginConstruction(arg)
     else startPlanner()
