@@ -499,16 +499,61 @@ function directorHands(t,tier,suit,breathe,[tipX,tipY]) {
   })
 }
 
-function office(t,tier,period,s) {
-  const away=s?.visit
+// The steel stringers span nine open treads. The director follows the same pitch on business visits.
+function officeSteps(era) {
+  const edge=['#b77a3f','#e8912c','#f9bb23','#57c8b4'][era]
+  const step=i=>2.18-i*.234
+  const point=(x,i,h)=>iso(x,.35*i,step(i)+h)
+  const rail=x=>{
+    for(const i of [0,4,8]) {
+      pipe([...point(x,i,-.04),...point(x,i,.66)],1.5)
+      dot(...point(x,i,.67),2.65,edge,ink,1)
+    }
+    line([...point(x,0,.33),...point(x,8,.33)],ink,1.8)
+    line([...point(x,0,.67),...point(x,8,.67)],ink,5.2)
+    line([...point(x,0,.68),...point(x,8,.68)],edge,2.7)
+  }
+  for(const x of [.02,.91]) {
+    const start=point(x,0,-.04),end=point(x,8.64,-.04)
+    line([...start,...end],ink,10)
+    line([...start,...end],darkSteel[1],6.5)
+    block(x-.06,3.01,0,.13,.17,.07,steel)
+    pipe([...point(x,0,-.05),...iso(x,0,.06)],2.8)
+  }
+  rail(0)
+  for(let i=0;i<9;i++) {
+    const y=i*.35,h=step(i)
+    block(0,y,h-.074,.96,.35,.074,era?steel:wood,ink,1.1)
+    for(const v of [.09,.17,.25]) line([...iso(.15,y+v,h),...iso(.81,y+v,h)],era?'#49687f':'#a55d32',.88)
+    line([...iso(.02,y+.33,h),...iso(.94,y+.33,h)],edge,1.9)
+    for(const x of [.07,.89]) dot(...iso(x,y+.16,h),1.2,ink,null)
+  }
+  rail(.94)
+}
+
+function officeShell(era) {
   for(const x of [6,8.85]) for(const y of [.25,2.65]) {
     block(x,y,0,.14,.14,2,darkSteel)
     block(x-.04,y-.04,0,.22,.22,.12,steel)
+    pipe([...iso(x+.07,y+.07,1.63),...iso(x+(x===6?.47:-.33),y+.07,1.99)],2.8)
   }
   block(6,.2,2,3,2.6,.18,darkSteel)
   block(6,.2,2.18,3,2.6,.03,wood)
   block(6,.2,2.21,3,.12,2.19,['#f7dda1','#ffe9b8','#d3ac83'])
   block(6,.2,2.21,.1,2.6,2.19,['#f7dda1','#ffe9b8','#f6d69d'])
+
+  // Wallpaper gives way to wood panelling, then coloured acoustic panels.
+  const pitch=[8,13,22,37][era]
+  const tone=['#f5deaa','#eec88b','#bbe0e0','#e8f4ec'][era]
+  const trim=['#728776','#a0643e','#497186','#387871'][era]
+  for(const side of [1,-1]) face(6.11,side===1?.33:2.79,4.38,side,()=>{
+    const w=side===1?138:118
+    rect(0,0,w,104,gradient(0,0,0,104,'#827567',tone,tone),null)
+    rect(0,67,w,37,trim,null)
+    for(let i=6;i<w;i+=pitch) line([i,0,i,103],era===1?'#824e305c':'#28455430',1)
+    for(const y of [65,100]) rect(0,y,w,4,era>=2?steel[1]:'#ab7349',ink,.85)
+  })
+
   // Rear beams belong behind the director, even at maximum office zoom.
   block(6,.2,2.18,.09,.09,2.25,darkSteel)
   block(6,.2,4.4,3,.1,.1,darkSteel)
@@ -516,8 +561,55 @@ function office(t,tier,period,s) {
   face(6.28,.33,4.23,1,() => {
     rect(0,0,52,30,'#9b5631',ink,2)
     rect(3,3,46,24,'#fff6db',ink,1)
-    poly([6,22,6,13,11,13,11,18,22,12,22,18,34,13,34,23],'#94663c','#7e5a36',1)
+    rect(5,5,42,19,gradient(0,5,0,24,'#779eaa','#f9d79c'),null)
+    dot(39,12,4,'#fffae2',null)
+    poly([6,23,6,9,10,9,11,18,21,13,21,18,31,13,31,18,41,13,41,23],'#94663c','#7e5a36',1)
+    for(let x=14;x<39;x+=5) rect(x,19,3,2,gold[0],null)
   })
+}
+
+function officeSafe(tier) {
+  block(-.02,-.02,0,.78,.76,.08,steel)
+  block(0,0,.08,.74,.72,.93,darkSteel)
+  face(.74,.72,1.01,-1,()=>{
+    rect(2,2,30,40,null,steel[2],1.2,3)
+    for(const x of [5,29]) for(const y of [5,39]) dot(x,y,1.4,steel[1],ink,.6)
+  })
+  face(0,.72,1.01,1,()=>{
+    rect(0,0,35,46,'#506873',ink,2,3)
+    rect(4,4,27,38,gradient(0,0,27,40,ink,'#452e25'),gold[1],1.2,2)
+    for(let i=0;i<Math.min(5,tier-8);i++) {
+      const y=40-i*7
+      poly([6,y,8,y-6,26,y-6,28,y],gold[1],'#a85e1d',.9)
+      line([9,y-5,25,y-5],gold[0],1.4)
+    }
+
+    // The safe door swings away from the glass, exposing the combination dial and hinge pins.
+    for(const y of [3,32]) rect(31,y,6,9,steel[0],ink,1,1.6)
+    ctx.transform(.63,.45,0,1,34,2)
+    rect(0,0,27,42,gradient(0,0,27,42,steel[0],steel[1],steel[2]),ink,1.8,2)
+    rect(3,3,21,36,null,ink,1,2)
+    dot(13,16,7,ink)
+    dot(13,16,5.3,gold[1])
+    line([13,12,13,16],ink,1.7)
+    line([9,29,18,29],ink,4)
+    line([9,28,18,28],gold[0],2)
+  })
+}
+
+// Sloping moulds make the bullion distinct from cartons even at the smallest zoom.
+function officeIngot(x,y,z) {
+  const corner=iso(x+.28,y+.52,z),top=iso(x+.24,y+.48,z+.14)
+  poly([...iso(x,y+.52,z),...corner,...top,...iso(x+.04,y+.48,z+.14)],gold[1],'#934b1b',.9)
+  poly([...corner,...iso(x+.28,y,z),...iso(x+.24,y+.04,z+.14),...top],gold[2],'#934b1b',.9)
+  tile(x+.04,y+.04,z+.14,.2,.44,gold[0],'#a35b14',.9)
+  line([...iso(x+.04,y+.04,z+.14),...iso(x+.04,y+.48,z+.14)],'#ffffd9',1.2)
+}
+
+function office(t,tier,period,s) {
+  const away=s?.visit,era=architectureEra(period)
+  const [u,v]=iso(6,.2)
+  cached('office-shell-'+era,u-115,v-222,251,367,()=>officeShell(era),2)
   if (tier>=4) {
     tile(6.15,.59,2.22,2.64,1.94,'#be3d3f','#fcbd4a',2)
     tile(6.27,.71,2.23,2.39,1.7,null,'#ffb640',1.7)
@@ -550,15 +642,9 @@ function office(t,tier,period,s) {
       }
     })
   }
-  if(tier>=9) {
-    block(8.06,.5,2.21,.74,.72,1.01,darkSteel)
-    face(8.06,1.22,3.22,1,() => {
-      rect(3,3,30,42,'#263543',ink,2)
-      for(let i=0;i<Math.min(5,tier-8);i++) rect(6,36-i*7,19,6,'#fdc234','#b27721',1)
-      rect(29,2,18,45,'#8f9ea1')
-      dot(39,23,5,'#e5af39')
-    })
-  }
+  if(tier>=9) at(8.06,.5,2.21,()=>{
+    cached('office-safe-'+Math.min(13,tier),-39,-53,90,104,()=>officeSafe(tier),2)
+  })
   if(tier>=15) at(6.51,1.39,2.23,()=>{
     const bob=Math.sin(t*2)*2
     limb([0,-8,0,-36],'#2d3740',14)
@@ -628,7 +714,7 @@ function office(t,tier,period,s) {
   })
   if (tier>=10) {
     for(let i=0;i<Math.min(8,2*(tier-9));i++) {
-      block(8.49-i%2*.31,1.36,2.21+Math.floor(i/2)*.14,.28,.52,.14,gold,'#ad6806',1)
+      officeIngot(8.49-i%2*.31,1.36,2.21+Math.floor(i/2)*.14)
     }
   }
   if(tier>=13) {
@@ -655,8 +741,15 @@ function office(t,tier,period,s) {
       rect(8,10,9,3,'#627e88',null,0,1.4)
     })
   } else if (period>=1980) {
-    block(6.56,1.92,2.96,.5,.56,.45,steel)
-    face(6.56,2.48,3.41,1,()=>{
+    // The narrow tube widens into a rounded ivory bezel over the swivel stand.
+    at(6.81,2.21,2.96,()=>{
+      oval(0,0,12,6,steel[2])
+      curvedBand(0,7,8,steel[1])
+    })
+    face(6.56,2.48,3.54,1,()=>{
+      poly([0,2,22,-18,34,-18,47,-12,47,0,23,20],gradient(19,-16,22,18,'#fff6d8','#a38d72','#67594e'))
+      for(let i=0;i<4;i++) line([29+i*4,5-i*3,29+i*4,10-i*3],ink,1.3)
+      rect(0,0,24,22,'#efe3c0',ink,1.5,3)
       rect(2,2,19,15,'#173333',ink,1.3,3)
       for(let i=0;i<4;i++) line([5,5+i*2,17-i*2,5+i*2],'#88e692',1)
       if(t%1<.5) rect(5,13,3,1.5,'#c7ff9a',null)
@@ -693,12 +786,7 @@ function office(t,tier,period,s) {
     ctx.fillStyle='#ffefbf'
     ctx.fillText(s.identity.companyName,66.5,13.8,120)
   })
-  for(let i=0;i<9;i++) block(9.06,.4+i*.35,0,.95,.35,2.18-i*.234,steel)
-  for(const x of [9.06,10]) {
-    for(const i of [0,4,8]) block(x,.4+i*.35,2.18-i*.234,.04,.04,.64,steel)
-    line([...iso(x,.4,2.82),...iso(x,3.2,.948)],ink,4)
-    line([...iso(x,.4,2.84),...iso(x,3.2,.968)],'#d9dbcc',1.6)
-  }
+  at(9.06,.4,0,()=>cached('office-steps-'+era,-139,-144,187,248,()=>officeSteps(era),2))
 }
 
 // New techniques add separate animated tooling to the original cast-iron press.
