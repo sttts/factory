@@ -96,6 +96,9 @@ def check(browser, width, height, touch):
     spot.scroll_into_view_if_needed()
     top = content.evaluate('el=>el.scrollTop')
     choose(spot)
+
+    # Map focus changes the centre immediately. The next frame projects it to screen coordinates.
+    page.wait_for_function('!sceneDirty')
     assert abs(content.evaluate('el=>el.scrollTop') - top) < 2
     assert machine.locator('details').evaluate('el=>el.open')
     assert js("""()=>{
