@@ -772,8 +772,8 @@ function objectPanel(s,o,d) {
     (o.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
     (o.type==='seat'?link('Werkskantine','canteen'):'')+
     lineInfo(s,o)+equipmentDetails(s,o)+(d?'':machineUpgrades(s,o))+(d?.part?machineLinks(o.type):'')+
-    '<hr>'+group(movable(o)?button('Versetzen','relocate',!!s.remodel):'',
-      button(buildables[o.type][0]+' verkaufen · '+mark(valueOf(s,o)),'reviewSale',o.type==='buffer'&&rackLoad(s,o)>0))
+    '<hr>'+group(movable(o)?button('Versetzen','relocate',!!s.remodel||!!o.fitting):'',
+      button(buildables[o.type][0]+' verkaufen · '+mark(valueOf(s,o)),'reviewSale',!!o.fitting||o.type==='buffer'&&rackLoad(s,o)>0))
 }
 
 function panelText(id,s,win) {
@@ -1114,7 +1114,11 @@ function refreshPanel(win) {
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   if(win.interview) streetPortrait(content.querySelector('.speech canvas'),win.interview.person)
   const portraitCanvas=content.querySelector('.machine-head canvas')
-  if(portraitCanvas) stationPortrait(portraitCanvas,state,inspectedMachine(state,win))
+  if(portraitCanvas) {
+    const o=inspectedMachine(state,win)
+    stationPortrait(portraitCanvas,state,o)
+    for(const canvas of content.querySelectorAll('.retrofit-stage canvas')) retrofitPreview(canvas,state,o,+canvas.dataset.stage)
+  }
   if(win.id==='win-safety') {
     const prior=ctx
     setup(content.querySelector('.brigade-head canvas').getContext('2d'))

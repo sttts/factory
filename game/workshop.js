@@ -210,7 +210,7 @@ function equipment(s,i,o) {
     const height=cell?planHeight(o)*unit+(w+d)*dy/2:type==='press'?176:machine?142:72
     const hit=hitBox('obj:'+i,u,v,-.3,span,height,buildables[type][0],
       l?l.state:o.status||o.state||'Verkauf · '+mark(valueOf(s,o)))
-    if(type==='bench') hit.bench=o
+    if(type==='bench') benchMarker(s,o,hit)
     if(machine) machineGauges(s,o,u,v,cell?planHeight(o)+.66:type==='press'?2.95:2.24,hit)
 }
 

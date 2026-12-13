@@ -256,13 +256,12 @@ function placeTooltip(note,anchor,button,touch) {
 }
 
 // Both first-use tips and hover help can use the space alongside the active window.
-function placeByPanel(note,host,anchor) {
+function placeByPanel(note,host,anchor,box=host.getBoundingClientRect(),blocks=[]) {
   const modal=host.closest('dialog')
   const area=modal?{top:0,bottom:innerHeight}:$('main').getBoundingClientRect()
-  const box=host.getBoundingClientRect(),gap=note===coach?18:9
+  const gap=note===coach?18:9
   const x=anchor.left+anchor.width/2,y=anchor.top+anchor.height/2
   const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#layerMenu,#notifications,#planner,#catalogue,.zoom,#coach'
-  const blocks=[]
   let west=box.left,east=box.right
   for(const el of (modal||document).querySelectorAll(obstacles)) {
     if(el===note||el===host) continue
@@ -279,11 +278,12 @@ function placeByPanel(note,host,anchor) {
 
   // Try the closest side first. A narrow gutter can still fit a wrapped explanation.
   const sides=x-west<east-x?['right','left']:['left','right']
-  for(const edge of [...sides,'top','bottom']) {
+  const edges=host===world&&pointer.over?.marker?['top',...sides,'bottom']:[...sides,'top','bottom']
+  for(const edge of edges) {
     const side=edge==='left'||edge==='right'
     const room=edge==='left'?innerWidth-east-gap:edge==='right'?west-gap:innerWidth
     if(room<216) continue
-    note.style.maxWidth=Math.min(320,Math.floor(room)-6)+'px'
+    note.style.maxWidth=Math.min(host===world?452:320,Math.floor(room)-6)+'px'
     const w=note.offsetWidth,h=note.offsetHeight
     const left=edge==='left'?east+gap:edge==='right'?west-w-gap:hintClamp(x-w/2,6,innerWidth-w-6)
     const top=edge==='top'?box.bottom+gap:edge==='bottom'?box.top-h-gap:hintClamp(y-h/2,area.top+6,area.bottom-h-6)

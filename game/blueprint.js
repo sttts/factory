@@ -54,7 +54,10 @@ function drawFittings(s,enqueue,tier) {
       else paintFitting(s,o,tier)
       if(type==='shed') hitBox('storage',x+1.9,y+1,-.68,217,134,'Lagerschuppen',s.stock[s.product]+' × '+products[s.product].material)
       if(type==='office') officeHits(s,o,tier)
-      if(type==='bench') hitBox('table'+(o.fixture-1),x+w/2,y+d/2,-.36,122,98,'Packtisch '+o.fixture,s.waiting+' ungepackt').bench=o
+      if(type==='bench') {
+        const hit=hitBox('table'+(o.fixture-1),x+w/2,y+d/2,-.36,122,98,'Packtisch '+o.fixture,s.waiting+' ungepackt')
+        benchMarker(s,o,hit)
+      }
     })
   }
 }
