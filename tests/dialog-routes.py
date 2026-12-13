@@ -1,0 +1,218 @@
+"""Reach each registered Factory window from the packed game's controls or an actual event."""
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+from founding import found_workshop
+
+root = Path(__file__).resolve().parents[1]
+url = (root / 'dist/Factory.html').as_uri()
+
+
+def check(engine, touch=False):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1440, 'height': 920}, locale='de-DE', has_touch=touch)
+        page.set_default_timeout(8000)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(url, timeout=30000)
+        js = page.evaluate
+        found_workshop(page)
+        js("setHints('off');updateUI(true);render(state)")
+        assert set(js("[...document.querySelectorAll('dialog')].map(d=>d.id)")) == {
+            'games', 'about', 'imprint', 'registry', 'decisionDesk'
+        }
+        names = set(js("Object.keys(titles)"))
+        menus = js("deskMenus")
+        routes = set()
+        events = set()
+        links = set()
+
+        def click(selector):
+            button = page.locator(selector + ':visible').first
+            (button.tap if touch else button.click)()
+
+        def expect(name, event=False):
+            assert not errors, (name, errors[:2])
+            win = page.locator(f'.window[data-kind="{name}"]:visible').last
+            win.wait_for()
+            assert win.locator('.content').inner_text().strip(), name
+            assert js("""()=>{const win=decisionDesk.querySelector('.window')||panels.lastElementChild
+                return win?.dataset.kind}""") == name, name
+            for target in win.locator('[data-action^="panel:"]').evaluate_all("bs=>bs.map(b=>b.dataset.action.slice(6))"):
+                assert target in names or target == 'clock', (name, target)
+                links.add((name, target))
+            (events if event else routes).add(name)
+
+        def action(command, target):
+            click(f'#windows > .window:last-child [data-action="{command}"]')
+            expect(target)
+
+        def clear():
+            js("if(toolView)leaveTool();panels.replaceChildren();updateUI(true)")
+
+        def menu(desk, dest):
+            click('#counter .order-shortcut' if desk == 'order' else f'header [data-panel="{desk}"]')
+            click(f'#deskMenu [data-destination="{dest}"]')
+            expect({'buying': 'market', 'staffLetter': 'paper'}.get(dest, dest))
+
+        # Verify the native dialogs, including both ways out of the system menu.
+        click('#gameMenu')
+        for opener, closer, name in [('showAbout', 'closeAbout', 'about'), ('showImprint', 'closeImprint', 'imprint')]:
+            click('#' + opener)
+            assert page.locator('#' + name).is_visible()
+            click('#' + closer)
+        click('#newCompany')
+        assert page.locator('#registry').is_visible()
+        click('#registrySecondary')
+        if page.locator('#games').is_visible():
+            click('#leaveGames')
+        assert js("!document.querySelector('dialog[open]')")
+
+        # Check both popovers that share the edges of the screen with the main menus.
+        click('#playButton span')
+        assert page.locator('#playMenu').is_visible()
+        click('#playMenu [data-play=focus]')
+        click('[data-deal=purchase]')
+        assert page.locator('#supplierMenu').is_visible()
+        click('#supplierMenu [data-queue=close]')
+
+        # Include the two contextual shortcuts that are normally hidden in November 1950.
+        js("state.union=true;state.news[0].postcard=staffLetters[0];updateUI(true)")
+        for desk, destinations in menus.items():
+            for dest in destinations:
+                menu(desk, dest)
+                if dest == 'crew':
+                    action('worker:0', 'worker')
+                elif dest == 'market':
+                    action('prepare:0', 'prepare')
+                elif dest == 'catalog':
+                    # Search results must enter a draft without paying or losing the original query.
+                    query = page.locator('#win-catalog .catalog-search input')
+                    query.fill('Pausenbank')
+                    balance = js('state.money')
+                    click('#win-catalog .catalog-results [data-action="construct:seat"]')
+                    assert js("!!floorPlan && building==='seat' && !state.remodel")
+                    assert js('state.money') == balance
+                    page.keyboard.press('Escape')
+                    page.keyboard.press('Escape')
+                    expect('catalog')
+                    assert query.input_value() == 'Pausenbank'
+                    assert js("!floorPlan && !state.remodel") and js("state.money") == balance
+                elif dest == 'account':
+                    action('panel:audit', 'audit')
+                clear()
+        js("state.union=false;delete state.news[0].postcard;updateUI(true)")
+
+        # Open the five map tools and the permanent controls outside the department menus.
+        click('[data-tool=plan]')
+        assert page.locator('#planner').is_visible()
+        page.keyboard.press('Escape')
+        assert js('!floorPlan')
+        for selector, name in [
+            ('#guide', 'guide'), ('[data-panel=help]', 'help'), ('[data-panel=shortcuts]', 'shortcuts'),
+            ('[data-deal=lab]', 'lab'), ('[data-tool=constraints]', 'constraints'), ('[data-tool=fleet]', 'fleet')
+        ]:
+            click(selector)
+            expect(name)
+            if name == 'help':
+                action('panel:parts', 'parts')
+                action('component:stamp', 'component')
+            elif name == 'guide':
+                action('panel:career', 'career')
+            elif name == 'lab':
+                action('patentOffice', 'patents')
+            elif name == 'fleet':
+                action('panel:shipping', 'shipping')
+            clear()
+        click('[data-tool=overlays]')
+        click('[data-layer-details]')
+        expect('overlays')
+        clear()
+
+        # Every branch starts in the real atlas so a broken parent would fail the entire route.
+        for target in ['district', 'land', 'groupDesk', 'mayor', 'rail', 'water', 'plant']:
+            click('[data-tool=region]')
+            expect('region')
+            action('visit:1' if target == 'plant' else 'panel:' + target, target)
+            if target == 'groupDesk':
+                action('invest:list', 'invest')
+            clear()
+
+        # Use the projected hotspot, never an injected click handler or an assumed screen position.
+        def map_click(item, target):
+            point = js("""id=>{
+                render(state)
+                const r=world.getBoundingClientRect()
+                for(const h of hits.filter(h=>h.id===id)){
+                    for(const dy of [.5,.3,.7])for(const dx of [.5,.3,.7]){
+                        const u=h.u+h.w*dx, v=h.v+h.h*dy
+                        const x=r.x+camera.x+u*camera.scale, y=r.y+camera.y+v*camera.scale
+                        if(document.elementFromPoint(x,y)===world&&mapHit(u,v)?.id===id) return [x,y]
+                    }
+                }
+            }""", item)
+            assert point, item
+            (page.touchscreen.tap if touch else page.mouse.click)(*point)
+            expect(target)
+
+        click('#center')
+        assert js("addBuilding(state,footprint('bench',9,7,0))")
+        for item in ['press0', 'press1', 'table0', 'table1', 'cart', 'office', 'reception', 'estate', 'obj:0', 'street']:
+            map_click(item, 'object' if item == 'obj:0' else item)
+            if item.startswith('press'):
+                action('panel:trade' + item[-1], 'trade' + item[-1])
+            clear()
+        map_click('press0', 'press0')
+        action('traceAir', 'exhaust')
+        clear()
+
+        # Request an appointment through a neighbouring works, including the actual departure.
+        click('[data-tool=region]')
+        action('visit:1', 'plant')
+        action('appointment:boss:1', 'visit')
+        assert js("state.visit?.stage==='out'")
+        clear()
+
+        # Trigger isolated scenarios through the same event dispatcher as a normal shift.
+        def event(name, setup):
+            js("""()=>{
+                setSpeed(0)
+                state=startShift(state.identity)
+                """ + setup + """
+                updateUI(true)
+                setSpeed(0)
+            }""")
+            expect(name, event=True)
+            if name in ['boycott', 'briefing', 'audit']:
+                assert page.locator('#decisionDesk').is_visible()
+            js("closeDecision();panels.replaceChildren()")
+
+        event('winter', 'state.month=11;state.time=11*MONTH;setSpeed(1)')
+        event('audit', "audit(state,'Gewerbeaufsicht')")
+        event('boycott', """state.month=state.network.lastMonth=24;state.time=24*MONTH
+            finishTalks(state,{from:2,to:6,kind:'alliance'})""")
+        event('briefing', """state.briefings={count:0,bonuses:0,heard:[],next:0,
+            current:{key:'shift-',phase:'advice',start:state.time,serial:3}}""")
+        event('lost', 'state.lost=true')
+
+        # A future-format resume must open recovery while retaining the last supported checkpoint.
+        js("""()=>{
+            state=startShift(state.identity)
+            if(!saveLocal('autosave')) throw Error('No recovery checkpoint')
+            localStorage.setItem(slotKey('resume'),'{"format":"factory","version":999,"state":{}}')
+        }""")
+        page.reload(timeout=30000)
+        expect('welcome', event=True)
+        assert js("protectedSlot==='resume'")
+        assert not errors, errors[:2]
+        assert routes | events == names, (names - routes - events, (routes | events) - names)
+        print(engine.name, len(routes), 'interactive windows,', len(events), 'event variants,',
+              len(names), 'distinct destinations and', len(links), 'verified panel references')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium)
+    if '--all' in sys.argv:
+        check(pw.webkit, touch=True)
+        check(pw.firefox)
