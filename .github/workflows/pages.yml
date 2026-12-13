@@ -125,6 +125,17 @@ jobs:
           python tests/patents.py --packed
           python tests/newspaper.py
           python tests/lottery.py
+      - name: Check staffing, bargaining and the return to work across browsers
+        run: |
+          python -m playwright install --with-deps firefox webkit
+          python tests/dialog-routes.py --all
+          python tests/staff-desk.py --all
+          python tests/pay.py
+          python tests/raises.py --all
+          python tests/union.py
+          python tests/picket.py
+          python tests/pay-voices.py
+          python tests/staff-workload.py
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
