@@ -4,7 +4,7 @@
 // Keep the rolling baseline out of saves until the player actually commits to a remedy.
 const followupWindow=24
 const followupSamples=new WeakMap()
-const followupBuild=['bench','conveyor','buffer','door','route','store','replace','harbor','exhaust']
+const followupBuild=['capacity','bench','conveyor','buffer','door','route','store','replace','harbor','exhaust']
 const followupActions=[...followupBuild,'assign','hire','advert','rope','reuse','service',
   'buy0','buy1','buy2','stagger','respond','power','parts']
 
@@ -214,7 +214,9 @@ function problemAdvice(s,r,choice) {
   if(!r||s.problemFollowup?.id===r.id||r.age<3&&!r.repeats&&r.level!=='risk') return ''
   const variant=(s.month+r.repeats)%2
   let face='brow',line
-  if(r.kind==='delivery'&&r.cover!=null&&r.incoming?.left>r.cover) {
+  if(r.demand?.orders.length>1&&r.demand.staffed===1) {
+    line='Aufträge haben wir mehrere. Die Maschine hat trotzdem nur einen Montagmorgen.'
+  } else if(r.kind==='delivery'&&r.cover!=null&&r.incoming?.left>r.cover) {
     face='listen'
     line='Der Vorrat geht vor der Lieferung in Feierabend. Prüfen Sie den Fahrplan.'
   } else if(r.kind==='overload') {

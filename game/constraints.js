@@ -1,5 +1,45 @@
 'use strict'
 
+// Reserve stocked parts and substitutes in dispatch order. Queued work competes for the same
+// workshop, but must never contribute to a running line's lost output or worker count.
+function partCommitments(s,type) {
+  const orders=[],kits={},blanks={}
+  let loose=freeParts(s,type),needed=0,capacity=0,staffed=0
+  for(const o of s.objects) {
+    if(o.type!==type||o.stopped||o.health<=0||o.buildUntil>s.time||o.operator==null) continue
+    const worker=s.workers.find(w=>w.serial===o.operator)
+    if(!worker||worker.onDuty===false) continue
+    staffed++
+    capacity+=MONTH*departmentRate(s,o,worker)
+  }
+  function request(lot,n,to) {
+    const id=lot.product
+    if(!partLists[id].includes(type)||n<=0) return
+    if(to!==undefined) n=Math.max(0,n-stagedInputs(s,id,type,to))
+    if(substitutesRaw(id,type)) {
+      const owned=blanks[id]??unassigned(s,'blank',id,s.stock[id])+inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+      const used=Math.min(n,owned)
+      blanks[id]=owned-used
+      n-=used
+    }
+    const source=componentFor(id,type)
+    const stock=kits[source]??freeKits(s,source)
+    const used=Math.min(n,stock)
+    kits[source]=stock-used
+    n-=used
+    const ready=Math.min(loose,n)
+    loose-=ready
+    n-=ready
+    if(!n) return
+    orders.push({lot,qty:n,queued:to===undefined})
+    needed+=n
+  }
+  if(s.job) request(s.job,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),0)
+  for(const l of s.lines) request(l,l.remaining-l.parts-l.packed-(l.transit||0),l.id)
+  for(const lot of s.orderQueue) request(lot,lot.qty)
+  return {orders,needed,capacity,staffed}
+}
+
 // A supply, station or route is a cause. Blocked outputs and empty inputs are consequences.
 function problemCauses(s,capacity) {
   const causes=new Map()
@@ -25,6 +65,8 @@ function problemCauses(s,capacity) {
   const missing=line=>{
     const id=line?.product??s.product
     const incoming=nextSupply(s,id)
+    const substitute=rawSlots[id]
+    if(!incoming&&s.receipt?.product!==id&&substitute&&s.objects.some(o=>o.type===substitute)) return partCause(substitute,line)
     const issue=s.receipt?.product===id?'Material einlagern':supplyIssue(s,id)
     const reason=issue||(incoming?'Wartet auf Lieferung':'Material fehlt')
     const root=add(line,'stock:'+id,'feed',reason,incoming?'delivery':'material')
@@ -45,8 +87,8 @@ function problemCauses(s,capacity) {
         continue
       }
       const reason=source&&source.status!=='Läuft'&&source.status||'Fehlt · '+departments[type][3]
-      const root=add(line,'part:'+type,'feed',reason,source?.health<=0?'repair':'material',
-        source||'stock:'+(line?.product??s.product))
+      const kind=source?.health<=0?'repair':reason==='Wartet auf freien Weg'||reason==='Zugang fehlt'?'road':'material'
+      const root=add(line,'part:'+type,'feed',reason,kind,source||'stock:'+(line?.product??s.product))
       root.part=type
       for(const o of s.objects) if(o!==source&&seen.has(o.type)&&o.status?.startsWith('Fehlt · ')) root.effects.set(o,'waiting')
       return root
@@ -402,6 +444,7 @@ function rankProblems(s,causes,main) {
   const byLine=new Map()
   const severity={stop:18,repair:17,staff:16,road:12,traffic:11,out:10,overload:7,busy:5}
   for(const root of ranked) {
+    if(root.part) root.demand=partCommitments(s,root.part)
     problemTiming(s,root)
     problemPeople(s,root)
     root.point=problemPoint(s,root)
