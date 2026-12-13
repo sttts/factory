@@ -89,4 +89,15 @@ body.planning #briefingShelf .group:has([data-action="briefing:open"]) { display
 @media (max-width:760px) and (min-width:470px) and (max-height:490px) {
   #decisionDesk.show-site { margin:auto 6px auto auto }
   #decisionDesk.show-site #win-briefing { width:48vw; max-height:96dvh }
+  body:has(#decisionDesk.show-site) .zoom { visibility:hidden }
+}
+@media (min-width:470px) and (max-width:620px) and (max-height:490px) {
+  .show-site #win-briefing .title canvas { display:none }
+  .show-site #win-briefing .title { font-size:14px }
+  .show-site #win-briefing .title::after { max-width:56px }
+  .show-site #win-briefing .content { padding:5px 9px }
+  .show-site #win-briefing .briefing-speaker { display:grid; grid-template-columns:auto 1fr }
+  .show-site #win-briefing .briefing-options { grid-column:1/-1; display:flex; max-width:none; margin:0; justify-content:space-between }
+  .show-site #win-briefing :is(.briefing-knock,button[data-action="briefing:fire"]) { font-size:12px; padding-inline:4px }
+  .show-site #win-briefing :is(.group,.briefing-quote) { margin-top:5px }
 }
