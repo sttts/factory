@@ -131,6 +131,11 @@ function problemCounts(r) {
   return counts
 }
 
+function problemStock(r) {
+  if(r.part) return departments[r.part][3]
+  return r.id.startsWith('stock:')?'Vorrat':stages[r.stage].stock
+}
+
 function problemSummary(s,r) {
   const parts=[]
   if(r.id.startsWith('stock:')) {
@@ -140,7 +145,7 @@ function problemSummary(s,r) {
   else if(r.target?.health!=null&&['repair','wear'].includes(r.kind)) parts.push(tr('Zustand')+' '+Math.round(r.target.health)+' %')
   else if(r.kind==='traffic'||r.kind==='road') parts.push(tr('Wartezeit')+' '+clockText(Math.floor(r.age)))
   else if(r.target?.observed||s.gauge?.[r.stage]?.observed||r.usage) parts.push(tr('Auslastung')+' '+r.usage+' %')
-  else if(r.limit) parts.push(tr(stages[r.stage].stock)+' '+r.stock+' / '+r.limit)
+  else if(r.limit) parts.push(tr(problemStock(r))+' '+r.stock+' / '+r.limit)
   const counts=problemCounts(r)
   if(counts.back) parts.push(tr('Rückstau')+' '+counts.back)
   if(counts.waiting) parts.push(tr('Wartet')+' '+counts.waiting)
@@ -167,6 +172,18 @@ function problemList(s,ranked) {
 }
 
 // Distinguish a measured queue from the possible monthly loss at constant demand.
+// The component sheet and heatmap compare the same orders against one shared production rate.
+function sharedPartPanel(type,demand) {
+  if(!demand||demand.orders.length<2) return ''
+  const {orders,needed,capacity,staffed}=demand
+  const queue=orders.some(o=>o.queued)
+  return '<section class="pressure-stages">'+row('Bedarf',needed+' × '+departments[type][3])+
+    row('Kapazität bei freiem Zulauf',Math.round(capacity)+' · Stück pro Monat')+
+    orders.map(({lot,queued,qty})=>row((queued?'Vorgemerkt':'Aktiv')+' · '+products[lot.product].name,qty)).join('')+
+    (queue?paragraph('Gleiche Lose sparen Rüstzeit. Prüfe vor dem Vorziehen die Liefertermine.')+link('Auftragsbuch','order'):'')+
+    (!staffed?link('Belegschaft','crew'):'')+'</section>'
+}
+
 function problemEvidence(s,r) {
   const {capacity,stock,limit,stage,impact,incoming}=r
   const packing=stage==='pack'&&capacity?.feed>capacity?.pack&&capacity.pack>0
@@ -183,7 +200,8 @@ function problemEvidence(s,r) {
     row('Aufträge',r.orders.size)+(r.deadline!=null?row('Liefertermin',dealClock(r.deadline)):'')+
     row('Seit Beginn der Störung',clockText(Math.floor(r.age)))+row('Zeit im Stillstand',Math.round(r.waitingShare*100)+' %')+
     row('Wiederholungen',r.repeats)
-  return '<div class="pressure-stages">'+arrival+bottleneck+(limit?row(r.id.startsWith('stock:')?'Vorrat':stages[stage].stock,stock+' / '+limit):'')+loss+
+  const bin=limit?row(problemStock(r),stock+' / '+limit):''
+  return sharedPartPanel(r.part,r.demand)+'<div class="pressure-stages">'+arrival+bottleneck+bin+loss+
     '<details data-fold="measure-'+r.id+'"><summary>Messwerte und Verlauf</summary>'+detail+
     (rates?'<small>Stück pro Monat</small>'+rates:'')+'</details></div>'
 }

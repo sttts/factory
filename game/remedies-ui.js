@@ -27,7 +27,7 @@ function remedyCard(s,cause,o,first) {
   const kind=planning?'plan':view?'view':'apply'
   const command='remedy:'+kind+':'+key+':'+ticket.serial
   const price=o.cost?' · '+mark(o.cost):''
-  const text=o.vendor!==undefined?'Bestellen':remedyLabels[key]
+  const text=o.vendor!==undefined?'Bestellen':key==='capacity'?departments[o.build][0]:remedyLabels[key]
   const label=planning&&o.build?'Planen · '+text:text
   const blocked=o.blocked||o.tech!==undefined
   const control=o.tech!==undefined?button('Forschung · '+techniques[o.tech][0],'upgradePath:'+o.tech):
@@ -42,6 +42,7 @@ function remedyCard(s,cause,o,first) {
   if(o.site?.duration) details.push(tr('Umbau')+' · '+dealClock(motionSeconds(o.site.duration)))
   if(key==='service') details.push(tr('Wartung')+' · '+dealClock(motionSeconds(serviceDuration(deviceActive(s,'spares')))))
   if(o.arrival!==undefined) details.push(tr('Lieferzeit')+' '+dealClock(o.arrival))
+  if(key==='capacity') details.push(tr('Kapazität bei freiem Zulauf')+' +'+o.rate+' '+tr('Stück pro Monat'))
   if(o.gain!==undefined) details.push(tr('Schätzung')+' +'+o.gain+' '+tr('Stück pro Monat'))
   if(o.perUnit) details.push(tr(unitMark(o.perUnit))+' × '+tr(departments[cause.part][3]))
   const clue=first&&!blocked?'<strong>'+tr('Empfohlene Maßnahme')+'</strong>':''

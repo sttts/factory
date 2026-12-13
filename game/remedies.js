@@ -145,7 +145,7 @@ function materialProposals(s,cause,rows) {
 }
 
 function bufferProposals(s,cause,rows) {
-  const station=cause.target?.lineId?'line-'+cause.target.lineId:cause.stage
+  const station=cause.part?'part-'+cause.part:cause.target?.lineId?'line-'+cause.target.lineId:cause.stage
   const {links,queues}=queueMap(s)
   if(!queues[station]) return
   const note='Der Puffer nimmt zwölf Teile auf. Der Maschinentakt bleibt gleich.'
@@ -173,9 +173,9 @@ function remedyOffers(s,cause) {
     if(drive&&typeof drive==='object') rows.push({key:'service',drive,cost:SERVICE_COST,blocked:serviceIssue(s,drive),
       note:part||isFinisher(target?.type)?'Maschine auf 100 % instand setzen.':'Während der Wartung ruht die Presse.'})
   } else if(kind==='road'||kind==='traffic') {
-    rows.push({key:'door',build:'door',note:'Ein zweiter Durchgang entlastet den Teilewagen.'},
-      {key:'route',note:'Am Hindernis den Weg anpassen. Kosten laut Bauplan.'})
-    if(s.talks) rows.push({key:'stagger',note:'Versetzte Pausen halten den Durchgang frei.'})
+    if(!part) rows.push({key:'door',build:'door',note:'Ein zweiter Durchgang entlastet den Teilewagen.'})
+    rows.push({key:'route',note:'Am Hindernis den Weg anpassen. Kosten laut Bauplan.'})
+    if(!part&&s.talks) rows.push({key:'stagger',note:'Versetzte Pausen halten den Durchgang frei.'})
   } else if(cause.reason==='Baudock fehlt') {
     if(!s.skills.includes(14)) rows.push({key:'shipbuilding',note:'Das Baudock ermöglicht Schiffbau.'})
     else rows.push({key:'harbor',build:'harbor',cost:dockCost,note:'Das Baudock ermöglicht Schiffbau.'})
@@ -183,8 +183,17 @@ function remedyOffers(s,cause) {
     rows.push({key:'exhaust',note:'Absaugung und Schornstein gemeinsam planen.'})
   } else if(part) {
     if(target?.stopped) rows.push({key:'power',note:'Die Maschine braucht eine freie Bedienung.'})
-    if(!s.network.buyParts) rows.push({key:'parts',perUnit:purchasePrice(s,cause.product,part),
+    if(substitutesRaw(cause.product,part)) materialProposals(s,cause,rows)
+    else if(!s.network.buyParts) rows.push({key:'parts',perUnit:purchasePrice(s,cause.product,part),
       note:'Der Zukauf gilt für alle fehlenden Komponenten.'})
+
+    // Compare another staffed machine with local storage. Neither increases the upstream supply.
+    const demand=cause.demand
+    if(demand?.orders.length>1&&demand.staffed) {
+      rows.push({key:'capacity',build:part,rate:Math.round(demand.capacity/demand.staffed),
+        note:'Gleiche Besetzung vorausgesetzt. Personal und Nachschub werden zusätzlich gebraucht.'})
+      bufferProposals(s,cause,rows)
+    }
   } else if(kind==='delivery'||kind==='material') materialProposals(s,cause,rows)
   else if(stage==='pack'&&!target?.lineId) packingProposal(s,cause,rows)
   else if(kind==='staff'||kind==='overload') {

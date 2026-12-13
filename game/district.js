@@ -689,7 +689,7 @@ function departmentSheet(s,o,d) {
     (input?row('Eingang · '+departments[input][3]+' · '+readyQty(inputLoad(s,key,input)),processStep(s,input)):'')+
     deliveryRows(s,key,o.type)+
     row('Ausgabe · '+part,qty+' / '+partsTarget(s,o.type))+reason+partInventory(s,o.type,true)+
-    partDestination(s,o.type)+'</section>'+
+    sharedPartPanel(o.type,partCommitments(s,o.type))+partDestination(s,o.type)+'</section>'+
     group(o.stopped?'':button('Anhalten','machinePower'),
       status==='Wartung nötig'?'':button('Warten · '+mark(SERVICE_COST),'machineCare',o.health>=99||s.money<SERVICE_COST),
       link('Materialfluss','production'),link('Vorfertigung','parts'))+
