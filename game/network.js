@@ -160,7 +160,7 @@ function answerOffer(s,p) {
   }
   takeShares(s,p,100-holding(p),amount)
   p.handover=true
-  announce(s,site.name+' gehört uns. '+site.owner+' übergibt die Schlüssel. Jetzt Werksverkehr einrichten.','success','fleet')
+  celebrate(s,site.name+' gehört uns. '+site.owner+' übergibt die Schlüssel. Jetzt Werksverkehr einrichten.','fleet','takeover:'+p.id)
 }
 
 function activeHalls(s,p) {
@@ -703,8 +703,8 @@ function holidayDelivery(s) {
     changeReputation(s,5)
     book(s,32,'Weihnachtsprämie · '+buyer,'sale',shippingBay(s))
     noteAchievement(s,'premium',{qty:24,amount:32,customer:buyer})
-    announce(s,s.foundingProduct?buyer+' · 24 × '+products[s.foundingProduct].name+' · Weihnachtsprämie · +32 M':
-      '24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.','success','account','firsts')
+    celebrate(s,s.foundingProduct?buyer+' · 24 × '+products[s.foundingProduct].name+' · Weihnachtsprämie · +32 M':
+      '24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.','account','premium')
   }
 }
 

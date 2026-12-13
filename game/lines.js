@@ -320,7 +320,8 @@ function handlePickups(s,dt) {
   recordSales(s,cargo.product,cargo.qty)
   s.freight.shift()
   if(!cargo.spot) book(s,-3,'Fracht · Linie '+cargo.line,'expense',sideGate)
-  announce(s,'Linie '+cargo.line+' hat '+cargo.qty+' Stück ausgeliefert.'+(late?' 20 % Abzug wegen Verspätung.':''),late?'warning':'success',first?'account':'cash',first?'firsts':'line:'+cargo.line)
+  announce(s,'Linie '+cargo.line+' hat '+cargo.qty+' Stück ausgeliefert.'+(late?' 20 % Abzug wegen Verspätung.':''),
+    late?'warning':'success',first?'account':'cash',first?'invoice':'line:'+cargo.line,s.month)
 }
 
 function lineInfo(s,o) {

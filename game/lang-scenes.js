@@ -10,6 +10,11 @@ An die Belegschaft von {0}|To the team at {0}|À toute l’équipe de {0}|A tutt
 Erste Rechnung beglichen|First invoice paid|Première facture réglée|Prima fattura saldata|Primera factura cobrada|初の請求分を入金|首笔货款到账
 Gebucht|Posted|Comptabilisé|Registrato|Registrado|記帳済|已入账
 Rechnung vom|Invoice date|Date de facture|Data fattura|Fecha de factura|請求日|开票日期
+{0} neue Mehrheiten|Control of {0} plants|{0} prises de contrôle|Controllo di {0} fabbriche|Control de {0} fábricas|{0}社の経営権を獲得|新控股{0}家工厂
+Stück Nr. 1.000 und Platz eins!|1,000 sold and in first place!|1 000 pièces et la première place !|Mille pezzi e il primo posto!|¡Mil unidades y el primer puesto!|販売千個で市場首位！|售出千件，跃居第一！
+Geliefert und bezahlt!|Delivered and paid for!|Livré et payé !|Consegnato e pagato!|¡Entregado y cobrado!|納品も入金も完了！|货已送达，款已到账！
+Erste Lieferung unter eigener Marke|First own-brand delivery|Première livraison sous notre marque|Prima consegna a marchio nostro|Primer envío con marca propia|自社ブランドで初出荷|首次交付自有品牌产品
+{0} Erfolge auf einmal|{0} wins at once|{0} succès d’un coup|{0} successi in un colpo|{0} logros de golpe|一度に{0}件達成！|一下子达成{0}项成就
 `)
 
 // A different buyer wrote to each founding trade.

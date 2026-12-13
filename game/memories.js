@@ -11,7 +11,7 @@ function soldAtHome(s,qty,product,order={},part) {
     customer:order.customer||order.name||'',serial:w?.serial,name:w?.name,total:s.totalSales})
   if(!e) return
   liveThousands.add(e)
-  announce(s,'Stammwerk · Verkaufsstück Nr. 1.000 · '+shipmentItem(e),'success','archive','thousand')
+  celebrate(s,'Stammwerk · Verkaufsstück Nr. 1.000 · '+shipmentItem(e),'archive','thousand')
 }
 function shipmentItem(e) {
   return e.part?departments[e.part][3]:products[e.product].name
@@ -83,7 +83,7 @@ function closePackingBook(s,issue) {
   if(headline&&s.month-(book.reported??-3)>=3) {
     issue.packingRecord={...headline}
     book.reported=s.month
-    announce(s,'Monatsrekord beim Verpacken · '+recordLabel(headline),'success','archive','record')
+    celebrate(s,'Monatsrekord beim Verpacken · '+recordLabel(headline),'archive','record',headline.month)
   }
 }
 
@@ -114,7 +114,7 @@ function rememberWorkshop(s) {
   const veteran=freshSource(s.workers,w=>w.joined===0,w=>'worker/'+w.serial,recentSubjects(s))
   const e=noteAchievement(s,'anniversary',{product:memory?.product??s.foundingProduct??s.product,
     memory:memory?.key,serial:veteran?.serial,name:veteran?.name,joined:veteran?.joined})
-  if(e) announce(s,'20 Jahre Stammwerk · '+(e.name||'Hilde Band'),'success','archive','anniversary')
+  if(e) celebrate(s,'20 Jahre Stammwerk · '+(e.name||'Hilde Band'),'archive','anniversary')
 }
 
 // A worker can tell a story only about a deal they witnessed. Keep the true founding firm even after a later rename.

@@ -16,7 +16,7 @@ function careerFirst(s,key,facts) {
   if(!event||['regular','stake','control'].includes(key)) return
   const subject=key==='profit'?unitMark(event.amount):key==='magnate'?event.qty+' / '+magnateGoal:
     event.works||products[event.product].name
-  announce(s,careerTitles[key]+' · '+subject,'success','career','career')
+  celebrate(s,careerTitles[key]+' · '+subject,'career','career:'+key,event.month)
 }
 
 // The monthly report is denominated in booked receipts and expenses. A draw, share issue

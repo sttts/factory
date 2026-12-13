@@ -325,3 +325,33 @@ test('only information expires, and accepting an offer clears only the matching 
   `)
   assert.deepEqual([...results],['Be ready,Updated,Product',2,'Updated',3])
 })
+
+test('one tick can announce last month’s profit and this month’s gifts without redating an old notice',()=>{
+  const results=model(`
+    const s=startShift()
+    s.noticeBoard=[{key:'career',text:'Marktführer',level:'success',panel:'career'}]
+    s.time=MONTH
+    s.month=1
+    s.money=100000
+    recordPosting(s,42.58,'sale')
+    publish(s)
+    const copy=deserialize(serialize(s))
+    const [old,profit,extra,gift]=copy.noticeBoard
+    ;[old.time,old.month,profit.time===extra.time&&gift.time===profit.time,profit.month,extra.month,gift.month,
+      copy.achievements.profit.amount,copy.achievements.profit.month,copy.noticeBoard.length]
+  `)
+  assert.deepEqual([...results],[undefined,undefined,true,0,1,1,42.58,0,4])
+})
+
+test('reject invalid dates, dated warnings and synthetic celebration cards on reload',()=>{
+  for(const change of ['delete n.time','delete n.month','n.time=1','n.month=-1','n.month=1',
+    "n.level='warning'","n.key='moment:0'",'n.events=[]']) {
+    assert.throws(()=>model(`
+      const s=startShift()
+      celebrate(s,'Marktführer','career','career:lead')
+      const n=s.noticeBoard[0]
+      ${change}
+      deserialize(serialize(s))
+    `),/Dateiformat/)
+  }
+})
