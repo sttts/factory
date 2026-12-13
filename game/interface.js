@@ -512,7 +512,9 @@ function act(win,action) {
       break
     }
     case 'reject': s.applicants.splice(n,1); break
-    case 'pact': bargain(s,arg); break
+    case 'pact':
+      if(win.unionQuote&&!bargain(s,arg,win.unionQuote)) announce(s,'Angebot geändert. Bitte erneut prüfen.','warning','union','union')
+      break
     case 'dinner': serveDinner(s,n); break
     case 'advisor': hireAdvisor(s); break
     case 'hilde': hildeAction(s,win,arg); break
