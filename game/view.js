@@ -443,6 +443,7 @@ function drawFactory(s) {
   drawRegion(s,enqueue,sky)
   drawRail(s,enqueue,sky.season)
   drawHarbor(s,enqueue,sky.season)
+  drawDepartures(s,enqueue)
   surroundings(s,enqueue)
   drawEstate(s,enqueue,sky)
   drawTown(s,enqueue,sky)
@@ -666,8 +667,10 @@ function drawYard(s,enqueue,sky,fire) {
     const bounce=s.lift.load&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
     const cargo=departure<2.5?s.shipment||{id:s.product,n:s.delivered}:{id:s.product,n:s.job?s.delivered:0}
     const load={...cargo,total:departure<2.5?cargo.n:s.job?.qty,last:departure<2.5}
-    local(0,bounce,()=>freightTruck(truckX,truckY,290,year(s),load))
-    hitBox('order',truckX,truckY,-1.3,210,177,'Lkw · '+(s.job?.name||'Versand'),load.n+' Stück verladen'+(load.n?' · '+products[load.id].name:''))
+    const leaving=departure<2.5&&s.lastBill?.product===load.id
+    local(0,bounce,()=>outgoingVehicle(s,truckX,truckY,load,leaving))
+    const label=leaving&&productionRecipe(load.id).family==='vehicle'?products[load.id].name:'Lkw'
+    hitBox('order',truckX,truckY,-1.3,210,177,label+' · '+((leaving?s.lastBill:s.job)?.name||'Versand'),load.n+' Stück verladen'+(load.n?' · '+products[load.id].name:''))
   })
   if(departure>=5&&!evacuation(s)&&inDistrictView(truckX+1.15,truckY+.52,125)) enqueue(truckX+truckY+1.6,()=>{
     visualHost(s,s.job||s,'dispatch',truckX+1.15,truckY+.52,-1,'receive',1)
