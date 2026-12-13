@@ -184,10 +184,14 @@ function validateState(s,fail) {
   if(s.jobAds!==undefined&&(!Array.isArray(s.jobAds)||!s.jobAds.every(job=>jobs.includes(job))||
      new Set(s.jobAds).size!==s.jobAds.length)) fail()
   const validStory=id=>Number.isInteger(id)&&id>=0&&id<interviewCount
-  if(s.interviews!==undefined&&(!Array.isArray(s.interviews)||s.interviews.length>=interviewCount||
-     !s.interviews.every(validStory)||new Set(s.interviews).size!==s.interviews.length)) fail()
+  for(const history of [s.interviews,s.letterHistory]) {
+    if(history!==undefined&&(!Array.isArray(history)||history.length>=interviewCount||
+       !history.every(validStory)||new Set(history).size!==history.length)) fail()
+  }
   for(const w of [...s.workers,...s.applicants]) {
-    const q=w.interview
+    const q=w.interview,letter=w.application
+    if(letter!==undefined&&(!validStory(letter?.story)||!jobs.includes(letter.job)||
+       q&&letter.story!==q.story)) fail()
     if(q!==undefined&&(!validStory(q?.story)||!Array.isArray(q.asked)||!q.asked.length||q.asked.length>2||
        new Set(q.asked).size!==q.asked.length||
        !q.asked.every(key=>key==='how'||key==='why'))) fail()

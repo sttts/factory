@@ -47,25 +47,65 @@ function closePlantMonth(s) {
 // An open tray keeps the actual applications in place. It never advances the random sequence.
 const readingPost=new WeakSet()
 
-// Each signed letter remembers its interview. Prefer an unasked story matching the trait,
-// then draw from the general pool. No story repeats until all have been heard.
-const interviewCount=55
+// Archive order is part of the save format. A former trade need not be the job applied for.
+const previousTrades=[
+  0,0,5,6,2,3,0,6,5,7, 3,7,6,4,5,0,0,5,7,7,
+  4,7,0,6,2,1,1,2,3,0, 3,0,6,2,7,5,1,6,7,2,
+  3,6,0,5,7,1,4,0,7,1, 0,4,5,0,7,1,0,3,4,2,
+  4,4,6,6,5,3,3,6,4,7, 0,7,6,6,1,0,0,5,6,2,
+  0,6,4,4,2,3,7,6,4,1, 1,0,5,6,1,0,6,5,4,7
+].map(i=>jobs[i])
+const interviewCount=previousTrades.length
+
+// Unopened letters rotate too. Reserve each story for one person before the tray is displayed.
+function signApplications(s) {
+  const history=s.letterHistory??=[]
+  const heard=s.interviews||[]
+  const occupied=new Set(s.applicants.map(w=>w.application?.story??w.interview?.story))
+  for(const w of s.applicants) {
+    if(w.application||w.interview) continue
+
+    // Skipping every interview for months must still yield fresh letters.
+    const recent=new Set(history.slice(-24))
+    let story,best=Infinity
+    for(let i=0;i<interviewCount;i++) {
+      if(occupied.has(i)||recent.has(i)) continue
+      const priority=heard.indexOf(i)*interviewCount+history.indexOf(i)
+      const score=priority*4+(previousTrades[i]!==w.job?2:0)+(i%traits.length!==w.trait?1:0)
+      if(score<best) {story=i;best=score}
+    }
+    if(story===undefined) continue
+    w.application={story,job:w.job}
+    occupied.add(story)
+    rememberLetter(history,story)
+  }
+}
+
+function rememberLetter(list,story) {
+  const index=list.indexOf(story)
+  if(index!==-1) list.splice(index,1)
+  list.push(story)
+  if(list.length===interviewCount) list.shift()
+}
+
 function askApplicant(s,serial,question) {
   const w=s.applicants.find(candidate=>candidate.serial===serial)
   if(!w||s.lost||!['how','why'].includes(question)) return
   if(!w.interview) {
-    const seen=s.interviews??=[]
-    const open=Array.from({length:interviewCount},(_,i)=>i).filter(i=>!seen.includes(i))
-    const match=open.find(i=>i%traits.length===w.trait)
-    const story=match??open[Math.abs(w.serial)%open.length]
-    seen.push(story)
-    if(seen.length===interviewCount) seen.shift()
+    // Older games may still have unsigned mail.
+    if(!w.application) signApplications(s)
+    if(!w.application) return
+    const {story}=w.application
+    rememberLetter(s.interviews??=[],story)
     w.interview={story,asked:[]}
   }
   const {asked}=w.interview
   if(!asked.includes(question)) asked.push(question)
 }
 function application(w) {
+  if(w.application&&typeof asides!=='undefined') return asides['letter'+w.application.story]
+
+  // Preserve the signed wording of applications in old games.
   const starters=[
     ['Am Band arbeite ich beidhändig.','Ich falte Kartons nach Gehör.','Mein Wagen quietscht in Fis.','Eine Mutter fehlt mir nie.','Versuche wiederhole ich grundsätzlich.'],
     ['Ich kenne jede Stimme in der Presserei.','Ich schreibe auf jedes Paket einen Gruß.','Ich kenne alle Schleichwege.','Auch mit Maschinen rede ich.','Ich habe eine Entdeckung gemacht.'],
@@ -363,12 +403,32 @@ function frontPage(s,completed=null) {
     demand:Math.round(s.demand*100),rate:s.baseRate}
 }
 
+// Previous experience stays with a person after a transfer. Reply only to a live condition.
+function tradeMemory(s,w) {
+  if(!w.application||w.onDuty===false) return
+  const {story}=w.application
+  const trade=previousTrades[story]
+  if(trade==='Instandhaltung'&&s.presses.some(p=>!p.removed&&p.health<40)) {
+    if(story===5) return 'Zwei Pumpen habe ich zu einer gemacht. Hier würde ich vorher warten.'
+    if(story===65) return 'Die Bahnhofsuhr kannte diesen unrunden Takt auch. Zeit für Wartung.'
+    return 'Das Rattern kenne ich aus der Instandhaltung. Bitte den Zustand prüfen.'
+  }
+  if(trade==='Transport'&&s.cart.stopped) return 'Eine gute Route endet nicht vor einer Menschentraube. Ist eine zweite Tür drin?'
+  if(trade==='Lager'&&s.job&&!s.stock[s.product]) return 'Beim Zählen war ich immer gut. Für den Auftrag zähle ich jetzt genau null im Lager.'
+  if(story===52&&count(s,'seat')) return 'Die Bank steht diesmal richtig. Versprechen Sie mir, dass hier kein Haus hinkommt?'
+  if(story===31&&s.wage>100) return 'Ich habe den Zuschlag nachgerechnet. Diesmal bleibt er wirklich bei uns.'
+  if(story===22&&s.smoking==='Verbot') return 'Mit Ablösungen kenne ich mich aus. Das Rauchverbot erspart mir den Plan.'
+  if(story===21&&s.deliveries>0) return 'Ich frage beim Kunden lieber gleich nach. Auf die Reklamation habe ich früher schon gewartet.'
+}
+
 // A remark in a dossier should tell the player something about this person, on this shift.
 function workerRemark(s,w) {
   if(w.sick) return 'Den Krankenschein habe ich abgegeben. Den Husten behalte ich wohl noch ein paar Tage.'
   if(w.training) return 'Im ersten Kapitel geht es um Fehler, die ich schon alle kenne.'
   if(s.strike) return 'Wenn Sie die Pressen wieder hören wollen, müssen Sie jetzt mal uns zuhören.'
   if(w.pastime) return idleTasks[w.pastime][1]
+  const memory=tradeMemory(s,w)
+  if(memory) return memory
   if(w.post===2&&s.cart.stopped) return 'Ich kenne die ganze Geschichte schon. Darf ich wenigstens mit dem Wagen durch?'
   if(w.post===2&&s.doors.size>1) return 'Der neue Durchgang ist Gold wert. Ich komme noch vor der Pointe am Packtisch an.'
   if(w.post===5&&count(s,'seat')) return 'Die Bank ist prima. Wir haben lange darüber gesprochen, wie viel Zeit wir damit sparen.'

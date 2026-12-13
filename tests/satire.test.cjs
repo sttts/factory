@@ -4,7 +4,7 @@ const model=require('./model.cjs')
 const dictionary=['i18n','lang-action-help','lang-satire']
 const panels=[...dictionary,'windows','satire-ui','rivals-ui']
 
-test('55 interview stories each have two distinct replies in all seven languages',()=>{
+test('100 application letters each have two distinct replies in all seven languages',()=>{
   const counts=model(`
     compileMessages()
     const lines=Object.values(asides)
@@ -12,7 +12,7 @@ test('55 interview stories each have two distinct replies in all seven languages
     for(const lang of Object.keys(languageNames)) {
       setLanguage(lang)
       const answers=[]
-      for(let i=0;i<interviewCount;i++) for(const key of ['how','why']) {
+      for(let i=0;i<interviewCount;i++) for(const key of ['letter','how','why']) {
         const reply=asides[key+i]
         if(!reply) throw Error(key+i)
         answers.push(tr(reply))
@@ -22,10 +22,10 @@ test('55 interview stories each have two distinct replies in all seven languages
     }
     totals
   `,dictionary)
-  assert.deepEqual([...counts],Array(7).fill(110))
+  assert.deepEqual([...counts],Array(7).fill(300))
 })
 
-test('interviews follow the right letter across saves, do not advance the economy RNG and avoid the last 54 stories',()=>{
+test('interviews follow the right letter across saves, do not advance the economy RNG and avoid the last 96 stories',()=>{
   const result=model(`
     let s=startShift()
     const heard=[]
@@ -38,7 +38,7 @@ test('interviews follow the right letter across saves, do not advance the econom
       askApplicant(s,w.serial,'invalid')
       if(w.interview.asked.length!==1||seed!==s.seed) throw Error('repeated click')
       const id=w.interview.story
-      if(heard.slice(-54).includes(id)) throw Error('repeat '+i)
+      if(heard.slice(-96).includes(id)) throw Error('repeat '+i)
       heard.push(id)
       if(i%11===0) s=deserialize(serialize(s))
       askApplicant(s,w.serial,'how')
@@ -49,7 +49,7 @@ test('interviews follow the right letter across saves, do not advance the econom
     }
     ;[new Set(heard).size,s.interviews.length]
   `)
-  assert.deepEqual([...result],[55,54])
+  assert.deepEqual([...result],[100,99])
 })
 
 test('a meal and a bottleneck report are optional one-off expenses, even across a reload',()=>{
@@ -232,4 +232,41 @@ test('old customer keys, renewals and unpaid invoices stay together without rena
       serialize(s)===serialize(loaded)]
   `)
   assert.deepEqual([...result],[true,true,7,1,true,true,true,true,true,true,true])
+})
+
+test('the original letter, interview and specialist knowledge travel with a hire through reassignment and training',()=>{
+  const results=model(`
+    let s=startShift()
+    const applicant=s.applicants[0]
+    applicant.application={story:65,job:applicant.job}
+    askApplicant(s,applicant.serial,'how')
+    const letter=application(applicant),ability=applicant.ability
+    hire(s,0)
+    applicant.job='Transport'
+    train(s,applicant)
+    labourMonth(s)
+    s=deserialize(serialize(s))
+    const worker=s.workers.find(w=>w.serial===applicant.serial)
+    s.presses[0].health=20
+    const advice=workerRemark(s,worker)
+    if(!messages.has(advice)) throw Error(advice)
+    s.presses[0].health=100
+    ;[worker.look===applicant.look,worker.name===applicant.name,worker.application.job,
+      worker.job,application(worker)===letter,worker.ability===ability+1,
+      worker.interview.asked.join(),advice.includes('Bahnhofsuhr'),workerRemark(s,worker)!==advice]
+  `,dictionary)
+  assert.deepEqual([...results],[true,true,'Fertigung','Transport',true,true,'how',true,true])
+})
+
+test('the tray rotates even when no one interviews the applicants',()=>{
+  const result=model(`
+    const s=startShift()
+    const stories=new Set()
+    for(let i=0;i<34;i++) {
+      for(const w of s.applicants) stories.add(w.application.story)
+      labourMonth(s)
+    }
+    stories.size
+  `)
+  assert.equal(result,100)
 })

@@ -109,6 +109,24 @@ def run(engine):
                     assert js("document.getElementById('win-canteen').innerText.includes(tr(asides.dish2))"), lang
                     if lang == 'ja':
                         capture('mobile')
+        # A signed letter follows the new hire to the personnel file, including the answers actually heard.
+        js("panels.replaceChildren();openPanel('hire')")
+        serial = js('state.applicants[0].serial')
+        click('hire', f'askApplicant:{serial}:how')
+        click('hire', 'hire:0')
+        js(f'panels.replaceChildren();state=deserialize(serialize(state));personIndex=state.workers.findIndex(w=>w.serial==={serial})')
+        for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
+            js(f"panels.replaceChildren();setLanguage('{lang}');openPanel('worker');updateUI(true)")
+            dossier = page.locator('#win-worker .dossier')
+            dossier.locator('summary').click()
+            assert dossier.evaluate("""el=>{
+              const w=state.workers.find(a=>a.serial===personSerial)
+              const id=w.application.story
+              return [w.name,asides.record,asides['letter'+id],asides['how'+id]].every(t=>el.innerText.includes(tr(t))) &&
+                !el.innerText.includes(tr(asides['why'+id])) && el.scrollWidth<=el.clientWidth+1
+            }"""), lang
+            if lang == 'de':
+                capture('dossier')
         assert not errors, errors
         print(engine.name, 'interviews, advice, staff dinner, compact layout and language switches OK')
 
