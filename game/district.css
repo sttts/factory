@@ -245,3 +245,10 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 .window .policy-line button { min-width:30px; padding:4px }
 .window.management .content button[data-action^="authorize:"] { background:linear-gradient(#adf2d2,#55c9b4) }
 .window.management .content button { max-width:100%; overflow-wrap:anywhere }
+
+.groupDesk .siteLine {padding-bottom:8px}
+.groupDesk summary {cursor:pointer; padding:4px 0}
+.groupDesk .report-heading {padding:2px 0 6px; border:none; background:none}
+.work-totals {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:6px}
+.work-totals div {padding:5px 3px; background:#e9efdb; text-align:center; font-size:12px; overflow-wrap:anywhere; border-radius:4px}
+.work-totals b {display:block; font-size:14px; font-variant-numeric:tabular-nums}

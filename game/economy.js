@@ -139,10 +139,12 @@ function flowHistory(s,trend) {
 // The display observes actual cash movements. Unpaid invoices and production never trigger it.
 const officeDesk=[7.4,1.4,2.9]
 let onPayment
-function book(s,amount,reason,type='expense',point=officeDesk) {
+function book(s,amount,reason,type='expense',point=officeDesk,site=0) {
   recordPosting(s,amount,type)
   const balance=Math.round((s.money+amount)*100)
-  recordCash(s,balance-Math.round(s.money*100),type==='loan')
+  const delta=balance-Math.round(s.money*100)
+  recordCash(s,delta,type==='loan')
+  recordSitePosting(s,site,delta,type)
   s.money=balance/100
   if (type==='expense') {
     s.expenses-=amount

@@ -478,7 +478,7 @@ function objectPanel(s,o,d) {
 function panelText(id,s,win) {
   const target=inspectedMachine(s,win||{dataset:{kind:id}})
   if(target) return machineWindow(s,target,win)
-  if(isNetworkPanel(id)) return networkPanel(id,s)
+  if(isNetworkPanel(id)) return networkPanel(id,s,win)
   const j=s.job, p=products[s.product]
   if (id.startsWith('trade')) {
     const press=s.presses[+id.slice(-1)]
@@ -666,7 +666,7 @@ function arrangeDesk() {
 }
 function panelIcon(id) {
   const keys={
-    chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
+    groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
     help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'

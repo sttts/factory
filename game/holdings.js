@@ -165,8 +165,73 @@ function settleInvestment(s,p,output) {
   p.dividend=p.profit>0?Math.round(p.profit*share)/100:0
   if(p.dividend) {
     const line=p.owned?'Gewinnanteil Dritter':'Dividende'
-    book(s,p.dividend,line+' · '+site.name,p.owned?'expense':'sale',plantPoint(p.id))
+    book(s,p.dividend,line+' · '+site.name,p.owned?'expense':'sale',plantPoint(p.id),p.owned?p.id:0)
     if(p.owned) p.net+=p.dividend
   }
   if(p.owned) p.opening=balance+p.dividend
+}
+
+// Keep two calendar months in cents. The 120-entry journal can roll over several times in one month.
+function recordSitePosting(s,id,cents,type) {
+  if(type==='loan'||!cents) return
+  const books=s.siteBooks??=[]
+  if(books[0]?.month!==s.month) {
+    books.unshift({month:s.month,sites:{}})
+    books.length=Math.min(books.length,2)
+  }
+  const site=books[0].sites[id]??={profit:0,cash:0}
+  site.cash+=cents
+  if(type==='sale'||type==='expense') site.profit+=cents
+}
+
+function validateSiteBooks(s,fail) {
+  if(s.siteBooks===undefined) return
+  if(!Array.isArray(s.siteBooks)||s.siteBooks.length>2) fail()
+  let month=s.month+1
+  for(const entry of s.siteBooks) {
+    if(!Number.isSafeInteger(entry?.month)||entry.month<0||entry.month>=month||
+       !entry.sites||typeof entry.sites!=='object'||Array.isArray(entry.sites)) fail()
+    month=entry.month
+    for(const [key,r] of Object.entries(entry.sites)) {
+      if(key!==String(+key)||!addresses[key]||!Number.isSafeInteger(r?.profit)||!Number.isSafeInteger(r.cash)) fail()
+    }
+  }
+}
+
+// Only raw lots and the sawmill's finished boards can feed another plant directly.
+function groupSupply(s,p) {
+  const suppliers=[p,...allPlants(s).filter(q=>q.owned&&q!==p)]
+  const main=[s.product,...s.lines.filter(l=>l.remaining).map(l=>l.product),...s.orderQueue.map(o=>o.product)]
+  for(const source of suppliers) {
+    const site=siteFor(source)
+    if(site.product!==undefined&&site.product!==9) continue
+    const material=site.product===9?10:site.material
+    const from=source.id
+    if(source===p&&main.includes(material)) return {from,to:0,material}
+    for(const dest of suppliers) {
+      if(dest===source||source!==p&&dest!==p) continue
+      const next=siteFor(dest)
+      if(next.product!==undefined?next.material===material:material===0&&next.material!==0) {
+        return {from,to:dest.id,material}
+      }
+    }
+    if(source===p&&s.skills.includes(material)) return {from,to:0,material}
+  }
+}
+
+function sectorReport(s,key) {
+  let total=0,own=0,now=0,later=0
+  const rows=[]
+  for(const [id,p] of products.entries()) {
+    if((p.sector||'classic')!==key) continue
+    const report=marketShare(s,id)
+    if(!report.total&&!s.skills.includes(id)&&research[id][1]>year(s)) continue
+    total+=report.total
+    own+=report.own
+    const weight=62/cycleTime(id)
+    now+=weight*sectorOutlook(s,id)
+    later+=weight*sectorOutlook({month:s.month+120},id)
+    rows.push({id,share:report.percent})
+  }
+  return {rows,share:total?100*own/total:null,trend:now?100*(later/now-1):0}
 }

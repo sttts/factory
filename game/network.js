@@ -138,7 +138,7 @@ function enlargePlant(s,p) {
   if(!p?.owned||p.level>=3||p.buildUntil>s.time) return
   const cost=siteFor(p).base*p.level
   if(s.money<cost) return
-  book(s,-cost,'Neue Halle · '+siteFor(p).name,'capital',plantPoint(p.id))
+  book(s,-cost,'Neue Halle · '+siteFor(p).name,'capital',plantPoint(p.id),p.id)
   s.assetValue+=cost
   p.level++
   startAssembly(s,p,16)
@@ -151,7 +151,7 @@ function sellDepot(s,id,m,qty) {
   const revenue=depotProceeds(s,m,qty)
   p.stock[m]-=qty
   p.net+=revenue
-  book(s,revenue,addresses[id].name+' · '+products[m].material,'sale',addresses[id].gate)
+  book(s,revenue,addresses[id].name+' · '+products[m].material,'sale',addresses[id].gate,id)
 }
 
 // The head office is always run by the player. A mandate belongs to a single controlled plant.
@@ -210,7 +210,7 @@ function directorPlan(s,p,site) {
 function settleDirector(s,p,site) {
   const wage=directorSalary(p)
   p.net-=wage
-  book(s,-wage,site.name+' · Werksleitung','expense',plantPoint(p.id))
+  book(s,-wage,site.name+' · Werksleitung','expense',plantPoint(p.id),p.id)
   if(!p.open) return 0
   if(site.product!==undefined&&site.product!==9) return 0
   const {material,express}=directorOrders(s,p,site)
@@ -247,7 +247,7 @@ function sellFinished(s,p,reserve=0) {
   recordSales(s,site.product,qty,p.id)
   p.nextSales-=qty
   p.net+=revenue
-  book(s,revenue,site.name+' · '+products[site.product].name+' × '+qty,'sale',site.gate)
+  book(s,revenue,site.name+' · '+products[site.product].name+' × '+qty,'sale',site.gate,p.id)
 }
 
 function startWorkshop(s,p,site) {
@@ -259,7 +259,7 @@ function startWorkshop(s,p,site) {
   if(s.money<cost) return false
   if(local) s.available[m]--
   else p.stock[m]--
-  if(cost) book(s,-cost,site.name+' · '+(local?'Material und Bearbeitung':'Bearbeitung'),'expense',plantPoint(p.id))
+  if(cost) book(s,-cost,site.name+' · '+(local?'Material und Bearbeitung':'Bearbeitung'),'expense',plantPoint(p.id),p.id)
   p.net-=cost
   p.started=true
   return true
@@ -370,7 +370,7 @@ function closeWorkshop(s,p,site,reserve=0) {
   if(p.wholesale&&!supervision(s,p.id,'sales')) sellFinished(s,p,reserve)
   const fee=p.open?site.fee*activeHalls(s,p):1
   p.net-=fee
-  book(s,-fee,site.name+' · Fixkosten','expense',plantPoint(p.id))
+  book(s,-fee,site.name+' · Fixkosten','expense',plantPoint(p.id),p.id)
 }
 
 function supplierUnitCost(m) {
@@ -412,7 +412,7 @@ function operatePlant(s,p) {
     p.stock[m]+=qty
   }
   const charge=fee+(qty?costs:0)
-  book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id))
+  book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id),p.id)
   p.net-=charge
   if(!p.director&&p.wholesale&&!supervision(s,p.id,'sales')&&p.stock[m]>site.lot) sellDepot(s,p.id,m,p.stock[m]-site.lot)
 }
@@ -476,7 +476,7 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
 
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
-  if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate)
+  if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate,from)
   const trip={from,to,material,qty,type,leg:0,offset:0,wait:loadingSeconds,returning:false}
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)

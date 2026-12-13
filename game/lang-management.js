@@ -45,3 +45,23 @@ limitDown limitUp|Passt die Freigabegrenze an. Eigene Werkswerte gehen vor.|Adju
 limitReset|Entfernt die Ausnahme und übernimmt den übergeordneten Wert.|Clear the override and inherit the default.|Supprime la dérogation et reprend la valeur supérieure.|Rimuove l’eccezione e ripristina il valore ereditato.|Quita la excepción y hereda el valor.|例外を削除して上位の値を使用。|清除特殊设置并继承上级值。
 authorize|Erlaubt diesen einzelnen Vorgang. Das Limit bleibt bestehen.|Approve this action once. The limit stays in force.|Autorise cette action une fois. La limite reste en vigueur.|Approva solo questa operazione. Il limite resta valido.|Autoriza esta operación una vez. Se mantiene el límite.|この処理だけ承認。制限は変わりません。|仅批准本次操作，限额保持不变。
 `)
+
+registerLocale(`
+Konzernübersicht|Group overview|Vue du groupe|Quadro del gruppo|Resumen del grupo|グループ一覧|集团概览
+Übernahmekandidaten|Acquisition targets|Cibles de rachat|Possibili acquisizioni|Posibles compras|買収候補|收购目标
+Branchen|Industries|Secteurs|Settori|Sectores|業種|行业
+Kapazität|Capacity|Capacité|Capacità|Capacidad|生産能力|产能
+Gewinn|Profit|Bénéfice|Utile|Beneficio|利益|利润
+Patentschutz bis|Patent valid until|Brevet valable jusqu’au|Brevetto valido fino al|Patente válida hasta|特許満了|专利到期
+Marktanteile nach Stückzahl · Nachfrage in 10 Jahren, geschätzt.|Unit market shares · Estimated demand in 10 years.|Parts en volume · Demande estimée dans 10 ans.|Quote in unità · Domanda stimata fra 10 anni.|Cuotas por unidades · Demanda estimada en 10 años.|数量シェア · 10年後の需要予測。|按销量计算份额 · 预计十年后的需求。
+Zentrale Kosten im Stammwerk. Cashflow ohne neue Kredite.|Head office costs belong to the main plant. Cash flow excludes new loans.|Frais centraux à l’usine principale. Trésorerie hors nouveaux prêts.|Costi centrali nella sede principale. Flussi al netto dei nuovi prestiti.|Gastos centrales en la sede. Flujo de caja sin créditos nuevos.|本社費用は本工場に計上。新規借入を除く資金収支。|总部费用计入总厂，现金流不含新增贷款。
+Ausfall droht|Breakdown risk|Risque de panne|Rischio di guasto|Riesgo de avería|故障のおそれ|可能故障
+Auftrag wartet|Order on hold|Commande en attente|Ordine in attesa|Pedido en espera|注文保留中|订单待处理
+`)
+
+registerDialogHelp(`
+panel:management|Zeigt offene Rückfragen und bisherige Entscheidungen der Leitung.|See pending approvals and management decisions.|Voir les demandes et les décisions de la direction.|Mostra richieste e decisioni della direzione.|Ver solicitudes pendientes y decisiones de dirección.|承認待ちと経営陣の決定を表示。|查看待审批事项和管理决策。
+panel:groupDesk groupView|Vergleicht Ergebnisse, Übernahmen und Branchen ohne Kauf.|Compare results, takeovers and industries without buying.|Comparer résultats, acquisitions et secteurs sans achat.|Confronta risultati, acquisizioni e settori senza acquistare.|Compara resultados, adquisiciones y sectores sin comprar.|業績、買収、業種を比較。購入はしません。|比较业绩、并购和行业，不会购买。
+resumeDesk|Kehrt zum vorigen Fenster zurück. Offene Gebote laufen weiter.|Return to the previous window. Bids stay open.|Retour à la fenêtre précédente sans annuler les offres.|Torna alla finestra precedente senza ritirare le offerte.|Vuelve sin retirar las ofertas pendientes.|前の画面へ戻る。入札は続きます。|返回上一窗口，出价仍有效。
+supplyRoute|Bereitet die Strecke vor. Erst beim Versand wird Fracht berechnet.|Preview the route. Freight is charged on dispatch.|Prépare le trajet. Le fret est payé à l’envoi.|Prepara il tragitto. Il trasporto si paga alla partenza.|Prepara la ruta. Se paga al enviar.|経路を準備。発送時に運賃を支払います。|预览路线，发货时才扣运费。
+`)

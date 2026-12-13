@@ -143,11 +143,11 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 4.3 Konzernübersicht und Meldungen
 
-- [ ] Pro Werk Gewinn, Cashflow, Auslastung, Hauptengpass, offene Liefertermine und anstehende Investitionen in einer vergleichbaren Übersicht zeigen. Ein Klick springt direkt zum betroffenen Werk.
-- [ ] Bei Übernahmekandidaten neben dem Preis für die Mehrheit auch Rendite, freie Kapazität, passende Vorprodukte und mögliche Transportkosten zeigen. Die Reserve für die nächste Lohnzahlung sichtbar lassen.
-- [ ] Marktanteile nach Produkt und Branche, wichtige Patente mit Ablaufdatum und langfristige Nachfrageentwicklung gemeinsam zugänglich machen.
-- [ ] Routineberichte bündeln. Wiederholte Warnungen zur selben Ursache zusammenfassen. Eine dringende Entscheidung zeigt die Folgen des Wartens und führt unmittelbar zur betroffenen Stelle.
-- [ ] Beim Wechsel zwischen Werken den letzten Kartenausschnitt behalten. Nach einer Rückfrage wieder zur laufenden Verhandlung oder zum zuvor betrachteten Werk zurückkehren.
+- [x] Pro Werk Gewinn, Cashflow, Auslastung, Hauptengpass, offene Liefertermine und anstehende Investitionen in einer vergleichbaren Übersicht zeigen. Ein Klick springt direkt zum betroffenen Werk.
+- [x] Bei Übernahmekandidaten neben dem Preis für die Mehrheit auch Rendite, freie Kapazität, passende Vorprodukte und mögliche Transportkosten zeigen. Die Reserve für die nächste Lohnzahlung sichtbar lassen.
+- [x] Marktanteile nach Produkt und Branche, wichtige Patente mit Ablaufdatum und langfristige Nachfrageentwicklung gemeinsam zugänglich machen.
+- [x] Routineberichte bündeln. Wiederholte Warnungen zur selben Ursache zusammenfassen. Eine dringende Entscheidung zeigt die Folgen des Wartens und führt unmittelbar zur betroffenen Stelle.
+- [x] Beim Wechsel zwischen Werken den letzten Kartenausschnitt behalten. Nach einer Rückfrage wieder zur laufenden Verhandlung oder zum zuvor betrachteten Werk zurückkehren.
 
 **Spielprobe**
 

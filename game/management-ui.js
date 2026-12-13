@@ -92,10 +92,12 @@ function executiveReport(s) {
     }).join(''):paragraph('Noch keine Entscheidungen.'))
 }
 
-function managementPanel(s) {
+function managementPanel(s,win) {
   const ids=managementSites(s)
   if(!ids.includes(deskUnit)) deskUnit=0
-  const tabs=group(...Object.entries(mandates).map(([role,[name]])=>button(name,'manageTab:'+role,role===deskRole)),
+  const source=win?.decisionSource
+  const back=source?.isConnected?titles[source.dataset.kind]:s.visit?'Geschäftsbesuch':''
+  const tabs=(back?button('← '+back,'resumeDesk'):'')+group(...Object.entries(mandates).map(([role,[name]])=>button(name,'manageTab:'+role,role===deskRole)),
     button('Vorgaben','manageTab:limits',deskRole==='limits'),button('Werksbericht','manageTab:report',deskRole==='report'))
   if(deskRole==='report') return tabs+executiveReport(s)
   const select=group(...ids.map(id=>button(addresses[id].name,'manageSite:'+id,id===deskUnit)))

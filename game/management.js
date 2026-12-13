@@ -224,7 +224,7 @@ function executeProposal(s,q,once=false) {
       p.stock[product]+=qty
       s.available[product]-=qty
       p.net-=q.cost
-      book(s,-q.cost,siteFor(p).name+' · Einkauf','expense',plantPoint(id))
+      book(s,-q.cost,siteFor(p).name+' · Einkauf','expense',plantPoint(id),id)
       break
     case 'raw':
       unit.batch={month:s.month+1,qty,cost:q.cost}

@@ -8,7 +8,7 @@ const noticeLifetime={info:30000,success:45000,warning:60000,critical:60000}
 const noticeRank={critical:3,warning:2,success:1,info:1}
 const noticeCaptions={
   safety:'Arbeitsschutz',guide:'Hilfe',archive:'Chronik',account:'Kasse',cash:'Kasse',bank:'Bank',hire:'Bewerbungen',market:'Einkauf',
-  region:'Werke',land:'Bauland',overlays:'Ansichten',order:'Auftrag',shift:'Belegschaft',press0:'Wartung',
+  management:'Werksbericht',region:'Werke',land:'Bauland',overlays:'Ansichten',order:'Auftrag',shift:'Belegschaft',press0:'Wartung',
   press1:'Wartung',tax:'Steuern',water:'Hafen & Umwelt',audit:'Prüfbericht',fleet:'Fuhrpark',rail:'Gleisanschluss'
 }
 let noticeTimer,noticeDeadline
@@ -31,9 +31,13 @@ onAnnouncement=(s,text,level,panel,key=text)=>{
 function outstandingNotices(s) {
   const actions=[]
   const add=(key,level,title,detail,panel,caption)=>actions.push({key,level,title,detail,panel,caption})
-  const first=executiveExceptions(s)[0]
-  if(first) add('management','warning',addresses[first.id].name+' · '+first.issue,
-    mandates[first.role][0]+' · '+unitMark(first.cost),'management','Werksbericht')
+  const exceptions=executiveExceptions(s),first=exceptions[0]
+  if(first) {
+    const effect=first.role==='buying'?'Ohne Nachschub droht Stillstand.':first.role==='technical'?'Ausfall droht':'Auftrag wartet'
+    const extra=exceptions.length>1?' +'+(exceptions.length-1):''
+    add('management','warning',addresses[first.id].name+' · '+first.issue+extra,
+      effect+' · '+unitMark(first.cost),'management','Werksbericht')
+  }
   const event=s.incident
   if(event?.victim!==undefined) {
     add('accident','critical',event.kind+' · '+event.name,'Stillstand · noch '+countdown(event.until-s.time)+' s','safety','Erste Hilfe')

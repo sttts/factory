@@ -131,6 +131,7 @@ function openPanel(id,upgradeGoal) {
     readPaper(unreadExtra??state.month)
     rustle()
   }
+  const previous=panels.lastElementChild
   let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
   if (!win) {
     win=document.createElement('section')
@@ -166,6 +167,8 @@ function openPanel(id,upgradeGoal) {
   }
   delete win.returnTo
   if(id==='lab') win.upgradeGoal=upgradeGoal
+  if(id==='groupDesk') win.groupPage=upgradeGoal
+  if(id==='management'&&previous!==win) win.decisionSource=previous
   if(id==='object') {
     if(win.objectTarget!==selected) delete win.stationTab
     win.objectTarget=selected
