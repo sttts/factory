@@ -2,6 +2,68 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('an old yard can move its receiving bays during a delivery and finish the order after reload',()=>{
+  const results=model(`
+    const results=[]
+    for(const [layout,x,y,rot] of [[0,1,-4,1],[1,-2,7,0],[2,-2,11,0]]) {
+      const start=startShift()
+      arrangeWorkshop(start,layout)
+      start.autoOrder=false
+      const old=JSON.parse(serialize(start))
+      old.state.fittings=start.fittings.slice(0,7)
+      const s=deserialize(JSON.stringify(old)),plan=newRemodel(s)
+      const former=stockArea(s)
+      const oldBay=cell(former.x,former.y)
+      results.push(!mapOf(s).costs[oldBay]&&former.w===(layout===1?1:2))
+      editRemodel(plan,{kind:'move',target:stockArea(plan.draft),x,y,rot})
+      results.push(orderRemodel(s,plan))
+      for(let i=0;i<60*3;i++) tick(s)
+      const c=deserialize(serialize(s)),area=stockArea(c)
+      results.push(c.remodel&&!!c.receipt&&area.w*area.d===6&&!!mapOf(c).costs[oldBay])
+      const slots=new Set()
+      for(let i=0;i<6;i++) {
+        const [u,v]=stockPallet(area,i)
+        const k=cell(Math.floor(u),Math.floor(v))
+        if(!mapOf(c).costs[k]) slots.add(k)
+      }
+      results.push(slots.size===6)
+      const arrived=(post,task,[x,y])=>{
+        const w=employee(c,post)
+        return atWork(w,task)&&w.agent.x===x&&w.agent.y===y
+      }
+      let unloaded=false,collected=false
+      for(let t=0;t<60*350&&c.job;t++) {
+        tick(c)
+        unloaded||=arrived(8,'unload',stockDrop(c))
+        collected||=arrived(5,'fetch',stockPoint(c))
+      }
+      results.push(unloaded&&collected&&!c.remodel&&!c.receipt&&c.totalSales===120&&!c.stock[0])
+    }
+    results
+  `)
+  assert.deepEqual([...results],Array(15).fill(true))
+})
+
+test('receiving must have a walkable side and cannot replace a press or block a lorry',()=>{
+  const results=model(`
+    const s=startShift()
+    arrangeWorkshop(s,0)
+    const plan=newRemodel(s)
+    const move=(x,y)=>{
+      editRemodel(plan,{kind:'move',target:stockArea(plan.draft),x,y,rot:1})
+      return reviewRemodel(plan).issue
+    }
+    const result=[move(-5,7),move(1,3),move(1,-4)]
+    const ring=[...[1,2,3].flatMap(x=>[[x,-5],[x,-2]]),[4,-4],[4,-3]]
+    editRemodel(plan,{kind:'add',cells:ring.map(([x,y])=>footprint('wall',x,y,0))})
+    result.push(reviewRemodel(plan).issue,orderRemodel(s,plan),stockArea(s).x)
+    undoRemodel(plan)
+    result.push(reviewRemodel(plan).issue,buildingIssue(s,footprint('store',-2,7,0)))
+    result
+  `)
+  assert.deepEqual([...results],['Lkw-Zufahrt freihalten','Feld belegt','','Zugang fehlt',false,-2,'','Materialanlieferung'])
+})
+
 test('a press exchange permits temporary overlaps and charges only final moves',()=>{
   const results=model(`
     const s=startShift(),plan=newRemodel(s),initial=serialize(s)

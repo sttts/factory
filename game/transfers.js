@@ -72,7 +72,7 @@ function collectionPoint(s,m,type,available,drop,agent) {
       if(!(o.buildUntil>s.time)) for(const p of workSpots(m,o,new Set())) consider(p,o.output,o)
     }
   }
-  if(available>0) consider(stockPoint(s),available)
+  if(available>0&&!(stockArea(s).buildUntil>s.time)) consider(stockPoint(s),available)
   return best
 }
 

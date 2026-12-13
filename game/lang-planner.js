@@ -4,6 +4,8 @@ registerLocale(`
 Konstruktionsmodus|Construction mode|Mode construction|Modalità costruzione|Modo construcción|設計モード|建设模式
 Bauteile|Parts|Éléments|Elementi|Elementos|パーツ|构件
 Kartonlager|Carton rack|Cartons|Cartoni|Cartones|箱棚|纸箱架
+Für Lieferungen nötig. Zum Versetzen am Doppelpfeil ziehen.|Required for deliveries. Drag the double arrow to move it.|Indispensable aux livraisons. Déplace la zone avec la double flèche.|Serve per le consegne. Trascina la doppia freccia per spostare l’area.|Necesaria para las entregas. Arrastra la flecha doble para moverla.|納品に必要です。両矢印をドラッグして移動します。|收货需要此区域。拖动双向箭头即可移动。
+Materialanlieferung|Inbound pallets|Palettes reçues|Arrivo materiali|Recepción de material|資材受入場|物料收货区
 Versandlager|Dispatch stock|Expédition|Spedizioni|Expedición|出荷倉庫|发货仓
 Baum|Tree|Arbre|Albero|Árbol|木|树
 Baum fällen|Fell tree|Abattre|Abbatti albero|Talar árbol|伐採|砍树

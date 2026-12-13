@@ -295,25 +295,33 @@ function carriedLot(s,w) {
   return {id:s.product,modelKey:s.job?.modelKey,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}
 }
 
-function stockPile(s,enqueue,depthAt) {
+function stockPile(s,o,enqueue) {
   const stored=availableBlanks(s,s.product)-(s.feeder?.qty||0)
   const size=Math.min(6,Math.ceil(stored/16))
-  // The receiving bay keeps the first pallet even after the last coil has gone.
-  for(let i=0;i<Math.max(s.job?1:0,size);i++) {
-    const x=s.eastGate?12.08:-1.85+Math.floor(i/3)*.95
-    const y=s.eastGate?eastStorageRows[i%3]+.08:8.9-i%3*.96
-    const z=s.eastGate&&i>=3?.98:0
+
+  // Mark the empty bays too. The planner and the yard share the same six pallet centres.
+  const pallets=[]
+  for(let i=0;i<6;i++) {
+    const [a,b,z]=stockPallet(o,i)
+    if(!z) {
+      tile(a-.46,b-.46,.025,.92,.92,'#725b3b22','#fffadc',2.4)
+      tile(a-.46,b-.46,.025,.92,.92,null,'#df952c',1.15)
+    }
+    if(i>=Math.max(s.job?1:0,size)) continue
+    const x=a-.41,y=b-.415
     if(!z) shade(x,y,.82,.83)
-    enqueue(depthAt(x+.4,y+.4)+z*.01,()=>local(0,-z*unit,()=>{
+    pallets.push({depth:depthAt(a,b)+z*.01,draw:()=>local(0,-z*unit,()=>{
       for(const v of [.04,.38,.72]) block(x,y+v,0,.82,.085,.075,wood,ink,.8)
       for(let j=0;j<5;j++) {
         const u=x+j*.17
         block(u,y,.075,.142,.83,.055,wood,ink,.8)
         for(const v of [.08,.76]) at(u+.07,y+v,.13,()=>dot(0,0,.95,'#88502a',null))
       }
-      if(i<size) at(x+.41,y+.41,.13,()=>materialLot(s.product))
-    }))
+      if(i<size) at(a,b,.13,()=>materialLot(s.product))
+    })})
   }
+  if(enqueue) for(const p of pallets) enqueue(p.depth,p.draw)
+  else for(const p of pallets.sort((a,b)=>a.depth-b.depth)) p.draw()
 }
 
 // Separate the original cab and side panel from the load, in the coordinates of the truck.
@@ -369,9 +377,10 @@ function receiving(s,enqueue,depthAt) {
   const f=progress*progress*(3-2*progress)
   const lift=Math.sin(progress*Math.PI)
 
-  // The receiving beds differ in cab length and deck height. The hoist always lands at the same stockpile.
+  // After a move the hoist hands off beside the lorry. The receiver carries the load to the new bays.
   const vintage=year(s)<1980,bedX=x-(vintage?.44:.11),bedY=y-.94
-  const [targetX,targetY]=dock?[x+1.2,y-1.9]:east?[12.49,eastStorageRows[0]+.49]:[-1.44,9.31]
+  const area=stockArea(s)
+  const [targetX,targetY]=dock?[x+1.2,y-1.9]:area.drop?[x+(east?-1:1),y+.5]:stockPallet(area,0)
   const a=bedX+(targetX-bedX)*f
   const b=bedY+(targetY-bedY)*f
   const z=.1+(vintage?1.76:1.51)*(1-f)+.97*lift
