@@ -476,6 +476,12 @@ def check(engine):
             for(const a of hits.filter(item=>item.marker&&item!==h)) {
                 if(a.u+a.w>h.u&&h.u+h.w>a.u&&a.v+a.h>h.v&&h.v+h.h>a.v) throw Error('Hover covers warning')
             }
+
+            // An expense rising from the same press must not cross its smog reading.
+            const payment={u:h.u+h.w/2,v:h.v+h.h+50/camera.scale,cents:-500}
+            const [label]=paymentPositions([payment],camera)
+            const left=camera.x+h.u*camera.scale,bottom=camera.y+(h.v+h.h)*camera.scale
+            if(label.x>left-90&&label.x<left+h.w*camera.scale+90&&label.y<bottom+90) throw Error('Expense covers gauges')
             return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
         }""")
         page.mouse.move(*badge)

@@ -129,6 +129,12 @@ function paymentPositions(list,c) {
   const covers=[...document.querySelectorAll('.window:not(.stowed),#tools,#toolcard:not([hidden])')].map(el=>el.getBoundingClientRect())
   const alerts=[...document.querySelectorAll('#notifications:not([hidden])')].map(el=>el.getBoundingClientRect())
   const obstacles=covers.concat(alerts)
+
+  // The animation canvas sits above the factory. Reserve the actual hit box of the sign being read.
+  const hover=hoveredHit()
+  const sign=hover&&hits.find(h=>h.marker&&h.id===hover.id)
+  if(sign) obstacles.push(new DOMRect(c.x+sign.u*c.scale,top+c.y+sign.v*c.scale,sign.w*c.scale,sign.h*c.scale))
+
   const range=c.scale<.65?118:0
   const used=[]
   for(const b of list) {
