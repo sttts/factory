@@ -756,7 +756,8 @@ function partsPanel(s,win) {
   const order=note?.order
   const active=order&&(order===s.job||s.lines.includes(order)&&order.remaining)
   const focus=active&&order.product===note.id?note:null
-  const id=focus?.id??s.product,to=focus&&order!==s.job?order.id:0,product=products[id].name
+  const id=note?.proposal??focus?.id??s.product,product=products[id].name
+  const to=note?.proposal!=null?undefined:focus&&order!==s.job?order.id:0
   const needs=partLists[id],tools=toolChains[id]
   const highlighted=focus&&needs.find(key=>machineChain(key).includes(focus.type))
   const list=highlighted?[highlighted,...needs.filter(t=>t!==highlighted)]:needs
@@ -770,7 +771,7 @@ function partsPanel(s,win) {
     const recommended=type===highlighted
     const chain=machineChain(type)
     const title=recipeInputName(id,type)
-    const q=payback(s,id,type,focus?.order||s.job||s.contracts[id])
+    const q=payback(s,id,type,note?.proposal!=null?s.contracts[id]:focus?.order||s.job||s.contracts[id])
     const next=recommended&&q.extra>0?q.missing[0]:null
     const comparison='Zukauf / Eigenfertigung'+(recommended?' · '+unitMark(q.buying)+' / '+unitMark(q.unit):'')
     return '<section class="part-chain'+(recommended?' part-focus':'')+'" data-output="'+type+'">'+

@@ -1,11 +1,11 @@
 'use strict'
 
-// A tab only displays events it witnessed. Changing companies never replays the saved journal.
+// The company carries unresolved messages. Only the short-lived information belongs to this tab.
 const inboxes=new WeakMap()
 const notificationShelf=document.getElementById('notifications')
 const nextNotice=document.getElementById('nextNotice')
-const noticeLifetime={info:30000,success:45000,warning:60000,critical:60000}
-const noticeRank={critical:3,warning:2,success:1,info:1}
+const infoLifetime=30000
+const noticeRank={critical:4,warning:3,success:2,info:1}
 const noticeCaptions={
   worker:'Akte',safety:'Arbeitsschutz',guide:'Hilfe',archive:'Chronik',account:'Kasse',cash:'Kasse',bank:'Bank',hire:'Bewerbungen',market:'Einkauf',
   management:'Werksbericht',region:'Werke',land:'Bauland',overlays:'Ansichten',order:'Auftrag',shift:'Belegschaft',press0:'Wartung',
@@ -15,15 +15,22 @@ let noticeTimer,noticeDeadline
 
 function inbox(s) {
   if(!inboxes.has(s)) inboxes.set(s,{notes:new Map(),deadlines:new Map()})
-  return inboxes.get(s)
+  const box=inboxes.get(s)
+
+  // Reconcile on a new issue, acknowledgement or load, never replay the entire journal.
+  if(box.board!==s.noticeBoard) {
+    for(const n of box.board||[]) box.notes.delete(n.key)
+    for(const n of s.noticeBoard||[]) box.notes.set(n.key,n)
+    box.board=s.noticeBoard
+  }
+  return box
 }
 
-// Each auction, delivery stream or repair gets one updated card. Its original entries stay in the log.
-onAnnouncement=(s,text,level,panel,key=text)=>{
+onInfo=(s,text,panel,key)=>{
   const items=inbox(s).notes
+  if(items.has(key)&&!items.get(key).until) return
   items.delete(key)
-  items.set(key,{text,level,panel,key,until:performance.now()+noticeLifetime[level]})
-  if(items.size>40) items.delete(items.keys().next().value)
+  items.set(key,{text,level:'info',panel,key,until:performance.now()+infoLifetime})
 }
 
 // The alarm shelf and the optional guide offer the same immediate aid.
@@ -55,7 +62,6 @@ function outstandingNotices(s,report) {
       effect+' · '+unitMark(first.cost),'management','Werksbericht')
   }
   if(s.incident||s.strike) actions.push(...emergencyNotices(s))
-  if(s.strike) inbox(s).notes.delete('union')
   const appeal=s.mayor?.appeal
   if(collectingDonations(s,appeal)&&!appeal.answer) {
     const cause=townCauses[appeal.kind]
@@ -150,7 +156,7 @@ function noticeCard() {
 function showNotice(card,item) {
   if(card.language===language&&card.item?.text===item.text&&card.item.level===item.level&&card.item.panel===item.panel) return
   card.language=language
-  const {text,level,panel,until}=item
+  const {text,level,panel}=item
   const button=card.firstElementChild,close=card.querySelector('.clear-notice')
   button.disabled=!panel
   button.dataset.panel=panel||''
@@ -158,14 +164,17 @@ function showNotice(card,item) {
   button.classList.toggle('jam',item.jam===true)
   alertLevel(button,level)
   setLabel(button.querySelector('span'),tr(text))
-  close.hidden=!until&&!item.plantId
+  close.hidden=!item.panel
   close.setAttribute('aria-label',tr('Schließen')+' · '+tr(text))
+
+  // Reuse the same row for the product art and the link to its offer.
   if(String(item.key).startsWith('launch:')) {
     const id=Number(item.key.slice(7))
-    card.querySelector('.launch-card')?.remove()
-    card.insertAdjacentHTML('beforeend',launchCard(state,id))
-    card.lastElementChild.dataset.level=button.dataset.level
-    translateTree(card.lastElementChild)
+    delete button.dataset.panel
+    button.dataset.action='prepare:'+id
+    button.dataset.caption=tr('Ansehen')
+    button.innerHTML=sampleImage(id,false)+'<span></span>'
+    setLabel(button.querySelector('span'),tr('Serienreif')+' · '+tr(products[id].name))
   }
   card.item=item
 }
@@ -175,15 +184,16 @@ notificationShelf.addEventListener('click',e=>{
   if(!button) return
   const item=button.closest('.memo')?.item
   const panel=button.dataset.panel
+  if(item&&button.classList.contains('clear-notice')) {
+    if(item.plantId) inbox(state).deadlines.set(item.key,0)
+    else if(item.until) inbox(state).notes.delete(item.key)
+    else dismissNotice(state,item.key)
+    return updateUI(true)
+  }
   if(item?.plantId) {
-    // Dismiss only this stage of the case. The live deadline remains on the business strip.
-    inbox(state).deadlines.set(item.key,0)
-    if(panel==='plant') {
-      e.stopPropagation()
-      buttonSound()
-      showBoycott(item.plantId)
-    }
-    updateUI(true)
+    e.stopPropagation()
+    buttonSound()
+    showBoycott(item.plantId)
     return
   }
   if(panel==='worker'&&String(item?.key).startsWith('notice:')) {
@@ -193,11 +203,11 @@ notificationShelf.addEventListener('click',e=>{
   if(panel==='land'&&state.network.auction) selectedLot=state.network.auction.id
   if(panel==='market') marketIndex=state.product
   if(panel==='management') deskRole='report'
-  if(item&&button.closest('.launch-card')) {
+  if(item&&button.dataset.action) {
     e.stopPropagation()
+    buttonSound()
     const [command,arg]=button.dataset.action.split(':')
-    if(command==='catalog') showCatalog(+arg)
-    else industryAction(state,command,arg)
+    return industryAction(state,command,arg)
   }
   if(item?.until) {
     inbox(state).notes.delete(item.key)
@@ -231,6 +241,7 @@ function updateNotices(s,report) {
   const now=performance.now()
   let next=Infinity
   for(const [key,item] of items) {
+    if(!item.until) continue
     if(item.until<=now) items.delete(key)
     else next=Math.min(next,item.until)
   }
@@ -239,13 +250,14 @@ function updateNotices(s,report) {
     if(placementError) cards.push({key:'build',text:placementError,level:'warning'})
   }
   if(!floorPlan&&!s.lost) {
-    // An early audit reminder can time out. The same case returns in red as its deadline approaches.
+    // Live warnings stay until their cause clears. Only routine information has a timer.
     const open=outstandingNotices(s,report)
     const front=innerHeight<=420&&panels.lastElementChild?.dataset.kind
     for(const key of deadlines.keys()) if(!open.some(a=>a.key===key)) deadlines.delete(key)
     for(const action of open) {
-      if(action.level!=='critical') {
-        const until=deadlines.get(action.key)??now+noticeLifetime[action.level]
+      if(action.plantId&&deadlines.has(action.key)) continue
+      if(action.level==='info') {
+        const until=deadlines.get(action.key)??now+infoLifetime
         deadlines.set(action.key,until)
         if(until<=now) continue
         next=Math.min(next,until)
@@ -262,9 +274,9 @@ function updateNotices(s,report) {
     }
     if(!building) {
       // The first operator and the guide share a single shelf slot. Every entry remains in the journal.
-      const notes=[...items.values()].reverse()
+      const notes=[...items.values()].reverse().filter(n=>n.key!=='union'||!s.strike)
       if(!hintBook.off&&!s.deliveries&&s.month<=2) {
-        const urgent=notes.filter(n=>noticeRank[n.level]>1)
+        const urgent=notes.filter(n=>n.level!=='info')
         const story=notes.find(n=>n.key==='firsts'||n.key==='intervention')
         cards.push(...urgent)
         if(!cards.length&&notes.length) cards.push(story||notes[0])

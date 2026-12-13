@@ -45,12 +45,13 @@ function orderEntries(s) {
 // The strip shows the closest contractual deadline, including work still waiting for a free line.
 function orderSummary(s,entries) {
   const item={key:'order',title:'Aufträge',panel:'order',left:null}
-  if(!entries.length&&s.lastBill) return {...item,detail:'Angebote',ready:true}
+  const saved=s.proposals?.length||0
+  if(!entries.length&&s.lastBill&&!saved) return {...item,detail:'Angebote',ready:true}
   let first=null
   for(const entry of entries) if(entry.left!==null&&(!first||entry.left<first.left)) first=entry
   const queued=s.orderQueue.length
   return {...item,left:first?.left??null,duration:first?.duration??null,
-    detail:(entries.length-queued)+' aktiv · '+queued+' vorgemerkt'}
+    detail:(entries.length-queued)+' aktiv · '+(!queued&&saved?saved+' Vorhaben':queued+' vorgemerkt')}
 }
 
 // Serial lines take blanks at the first station. For cans the leading half draws the blank.

@@ -79,6 +79,7 @@ function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
 
 // Reserve each kit and loose part separately. Chairs and wardrobes can draw from the same shelf.
 function quoteInputs(s,id,qty,stock,to) {
+  const components=[]
   let raw=qty,parts=0,owned=0,issue=''
   const take=(key,available,n)=>{
     const balance=stock[key]??available
@@ -102,15 +103,16 @@ function quoteInputs(s,id,qty,stock,to) {
       raw=left
       continue
     }
-    if(!left) continue
-    const make=machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
+    const make=left>0&&machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
       (o.operator!==undefined||o.buildUntil>s.time)))
+    components.push({type,left,make})
+    if(!left) continue
     const unit=make?materialRate(type):purchasePrice(s,id,type)
     parts+=left*unit
     if(!make&&!s.network.buyParts) issue||='Fehlt · '+departments[type][3]+' · Teilezukauf aus'
     if(s.money<unit) issue||='Zulieferer wartet auf Geld'
   }
-  return {raw,owned,parts:parts+owned,issue}
+  return {raw,owned,parts:parts+owned,issue,components}
 }
 
 // Compare absolute days. The due month is inclusive, the customer pays after collection.
@@ -275,6 +277,32 @@ function extendedOrder(o) {
 function signedOrder(s,order) {
   const {income,net}=orderCost(s,order)
   return labelOrder(s,{...order,since:s.time,estimate:{income,cost:income-net}})
+}
+
+// A saved proposal is a comparison with the current quote. It never joins the dispatch queue.
+function savedProposal(s,id) {
+  return s.proposals?.find(item=>item.product===id)
+}
+
+function rememberOffer(s,id) {
+  const quote=s.contracts[id]
+  if(!s.skills.includes(id)||quote.declined||quoteTaken(s,quote)) return
+  dismissNotice(s,'launch:'+id)
+  const {product,qty,price,due,name}=quote
+  const item=savedProposal(s,id)
+  const snapshot={product,qty,price,due,name}
+  if(item) Object.assign(item,snapshot)
+  else (s.proposals??=[]).push(snapshot)
+}
+
+function forgetOffer(s,id) {
+  if(s.proposals) s.proposals=s.proposals.filter(item=>item.product!==id)
+}
+
+function proposalChanged(s,id) {
+  const item=savedProposal(s,id)
+  const quote=s.contracts[id]
+  return item&&['name','qty','price','due'].some(key=>item[key]!==quote[key])
 }
 
 // The project effort stays in laboratory months. Only scientists actually present speed up a settlement.

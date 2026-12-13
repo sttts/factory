@@ -263,13 +263,16 @@ def check(engine):
         assert js('state.research?.id===2 && state.research.months===4')
         js('state=deserialize(serialize(state));panels.replaceChildren();updateUI(true)')
         run_until('state.skills.includes(2)', 121)
-        memo = page.locator('#notifications .launch-card')
-        assert memo.count() == 1 and 'Absaugung fehlt' in memo.inner_text() and memo.locator('img').count() == 1
+        memo = page.locator('#notifications .notice[data-action="prepare:2"]')
+        assert memo.count() == 1 and 'Schmuckdosen' in memo.inner_text() and memo.locator('img').count() == 1
         if page.locator('#win-patents').count():
             click('patents', 'close')
         before = js('serialize(state)')
-        memo.locator('[data-action="prepare:2"]').click()
+        memo.click()
+        assert memo.count() and before == js('serialize(state)')
+        page.locator('#notifications .memo:has([data-action="prepare:2"]) .clear-notice').click()
         assert not memo.count()
+        before = js('serialize(state)')
         prep = page.locator('#win-prepare')
         assert 'Lackblech' in prep.inner_text() and 'Lackhülsen' in prep.inner_text()
         assert 'Absaugung fehlt' in prep.inner_text() and 'Hausbank' in prep.inner_text()

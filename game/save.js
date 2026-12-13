@@ -447,6 +447,28 @@ function validateState(s,fail) {
     if(n.idea!=null&&n.idea!==-1&&!product(n.idea)) fail()
   }
   for(const o of [s.job,s.purchase,...s.contracts]) if(o&&!product(o.product)) fail()
+  // Timers and transient items are never saved. A release must refer to an actual product.
+  if(s.noticeBoard!==undefined) {
+    if(!Array.isArray(s.noticeBoard)) fail()
+    const seen=new Set()
+    for(const n of s.noticeBoard) {
+      if(typeof n?.key!=='string'||seen.has(n.key)||typeof n.text!=='string'||typeof n.panel!=='string'||
+        !['success','warning','critical'].includes(n.level)) fail()
+      if(n.key.startsWith('launch:')&&!product(Number(n.key.slice(7)))) fail()
+      seen.add(n.key)
+    }
+  }
+
+  // Earlier saves have no proposals. Unaccepted terms are kept apart from signed work.
+  if(s.proposals!==undefined) {
+    if(!Array.isArray(s.proposals)||s.proposals.length>products.length) fail()
+    const seen=new Set()
+    for(const o of s.proposals) {
+      if(!product(o?.product)||seen.has(o.product)||!s.skills.includes(o.product)||typeof o.name!=='string'||
+        !Number.isSafeInteger(o.qty)||o.qty<1||!Number.isSafeInteger(o.due)||!Number.isFinite(o.price)||o.price<0) fail()
+      seen.add(o.product)
+    }
+  }
   for(const o of s.contracts) {
     if(o?.extraDemand!==undefined&&(!Number.isSafeInteger(o.extraDemand)||o.extraDemand<1||o.extraDemand>=o.qty)) fail()
   }

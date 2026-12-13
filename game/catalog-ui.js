@@ -26,7 +26,13 @@ function industryAction(s,command,arg,win) {
       break
     case 'reviewOffer':showOffer(id);break
     case 'returnProduct':returnToProduct(win);break
-    case 'reviewTerms':reviewedOffers.get(s)?.set(id,s.contracts[id]);break
+    case 'reviewTerms':
+      reviewedOffers.get(s)?.set(id,s.contracts[id])
+      if(savedProposal(s,id)) rememberOffer(s,id)
+      break
+    case 'rememberOffer': if(currentTerms(s,id)) rememberOffer(s,id);break
+    case 'forgetOffer': forgetOffer(s,id);break
+    case 'proposalParts': openPanel('parts',{proposal:id});break
     case 'prepare':prepareId=id;openPanel('prepare');break
     case 'planAir':inspectExhaust(s,arg?installedFinish(s,id):s.presses[0]);break
     case 'locateTool': {

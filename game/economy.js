@@ -76,13 +76,23 @@ function company(product=0) {
   }
 }
 
-// The journal survives a reload. Only live announcements belong on the current desktop.
-let onAnnouncement
+// Only blue information is transient. A later update to the same event replaces its card.
+let onInfo
+function onAnnouncement(s,text,level,panel,key=text) {
+  if(level==='info') return onInfo?.(s,text,panel,key)
+  const note={text,level,panel,key}
+  s.noticeBoard=[...(s.noticeBoard||[]).filter(n=>n.key!==key),note]
+}
+
+function dismissNotice(s,key) {
+  if(s.noticeBoard?.some(note=>note.key===key)) s.noticeBoard=s.noticeBoard.filter(note=>note.key!==key)
+}
+
 function announce(s,text,level='info',panel='archive',group) {
   s.message=text
   s.messages.unshift({time:s.time,text,level})
   if (s.messages.length>40) s.messages.pop()
-  if(panel) onAnnouncement?.(s,text,level,panel,group)
+  if(panel) onAnnouncement(s,text,level,panel,group)
 }
 
 // Keep two months in cents even when the journal rolls over.
@@ -463,6 +473,10 @@ function bindingOrder(o) {
 function selectOrder(s,order,automatic=false) {
   if(!order||order.declined||s.lost||!s.skills.includes(order.product)) return
   if(!order.spot&&!bindingOrder(order)&&quoteTaken(s,order)) return
+  if(order===s.contracts[order.product]) {
+    forgetOffer(s,order.product)
+    dismissNotice(s,'launch:'+order.product)
+  }
   if(!automatic&&!order.internal&&!bindingOrder(order)) manualRoutine(s,'sales')
   if(!s.job&&!s.orderQueue.length) return startJob(s,order,automatic)
 

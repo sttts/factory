@@ -59,7 +59,9 @@ def check_boycott(page):
         }""")
         getattr(notice, hit)()
         assert js('siteIndex===2 && !decisionDesk.open && state.money===1000')
-        assert not notice.count() and not page.locator('#win-region').count()
+        assert notice.count() == 1 and not page.locator('#win-region').count()
+        getattr(notice.locator('..').locator('.clear-notice'), hit)()
+        assert not notice.count()
         assert 'Letzter Boykottmonat' in plant.inner_text() and not plant.locator('[data-action="aid:pay"]').count()
         page.wait_for_function("""()=>{
             const [u,v]=iso(...plantPoint(2)),map=world.getBoundingClientRect()

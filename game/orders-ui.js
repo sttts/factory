@@ -52,10 +52,10 @@ document.addEventListener('input',e=>{
 function productNavigation(win,action) {
   const [command,target]=action.split(':')
   if(command==='volumes'&&win.dataset.kind==='volumes') return
-  const routes=['boardOpen','volumes','showMachine','catalog','component','supplyFor','reviewOffer','prepare','readTech','upgradePath','locateTool','sector']
+  const routes=['boardOpen','volumes','showMachine','catalog','component','supplyFor','reviewOffer','prepare','proposalParts','readTech','upgradePath','locateTool','sector']
   if(win.dataset.kind==='lab') routes.push('visit')
   if(command==='panel') {
-    if(!['catalog','product','press0','press1','table0','table1','bank','crew','parts','lab','storage','clients','water'].includes(target)) return
+    if(!['catalog','product','press0','press1','table0','table1','bank','crew','hire','parts','lab','storage','clients','water'].includes(target)) return
     if(!['catalog','product','order','prepare','component','market','lab','clients'].includes(win.dataset.kind)) return
   } else if(!routes.includes(command)) return
   const content=win.querySelector('.content'),book=offerBooks.get(state)
@@ -191,10 +191,10 @@ function launchText(s,id) {
   return current+(needsExtraction(s,id)?' · '+(tools[0]?.name||buildables[finishType(id)][0])+' · Abgase · Absaugung fehlt':'')
 }
 
-function launchCard(s,id,preparing=false,key=modelFor(s,id)) {
+function launchCard(s,id,key=modelFor(s,id)) {
   return '<section class="launch-card">'+researchSample(productTech(id))+'<div><b>Serienreif · '+products[id].name+'</b>'+
-    brandHint(key)+'<small>'+launchText(s,id)+'</small></div>'+group(button('Angebot ansehen','reviewOffer:'+id),
-      preparing?'':button('Produktion vorbereiten','prepare:'+id),button('Produktkatalog','catalog:'+id))+'</section>'
+    brandHint(key)+'<small>'+launchText(s,id)+'</small></div>'+group(button('Vorhaben ansehen','prepare:'+id),
+      button('Produktkatalog','catalog:'+id))+'</section>'
 }
 function machineReadiness(s,o,busy) {
   if(o.removed) return 'Nicht vorhanden'
@@ -235,7 +235,7 @@ function materialRows(s,id,qty) {
     row(componentLink(type,id),sets-kits+' · '+unitMark(materialRate(type)))+
     '<small>Eigene Sätze ersetzen die Lieferung Stück für Stück.</small>'
 }
-function preparation(s,id,featured=false) {
+function preparation(s,id) {
   const p=products[id],qty=s.contracts[id].qty
   const estimate=orderCost(s,s.contracts[id])
   const {buy}=estimate.plan
@@ -250,12 +250,11 @@ function preparation(s,id,featured=false) {
     if(substitutesRaw(id,type)) return ''
     const available=partAvailability(s,id,type,0)
     return row(componentLink(type,id),available+' / '+qty+' · '+unitMark(purchasePrice(s,id,type)))+
-      (available>=qty?'':group(button((s.network.buyParts?'✓ ':'')+'Zukaufen','buyParts'),link('Selbst herstellen','parts')))
+      (available>=qty?'':group(button((s.network.buyParts?'✓ ':'')+'Zukaufen','buyParts'),button('Selbst herstellen','proposalParts:'+id)))
   }).join('')
   return '<section class="preparation">'+row('<strong>'+p.name+'</strong>','Produktion vorbereiten')+
-    (featured?finishAdvice(s,s.contracts[id],estimate):'')+materialRows(s,id,qty)+
-    (featured?'':row('Finanzbedarf · Schätzung',mark(cash)))+
-    (cash>s.money&&(!featured||finishBudget(s,id)<=s.money)?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
+    materialRows(s,id,qty)+row('Finanzbedarf · Schätzung',mark(cash))+
+    (cash>s.money?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
     (buy?group(button(s.autoBuy?'Einkauf':'Einkauf · Einkaufsautomatik','supplyFor:'+id)):'')+
     parts+press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
     (products[id].exhaust?row(names[0]+' · Abgase',finishInvestment(s,id)?'Abluftanlage planen':
@@ -268,9 +267,104 @@ function machineRoutes(id) {
   return partLists[id].map(type=>'<div class="make-route">'+machineChain(type).map(key=>
     buildables[key][0]+' → '+recipeInputName(id,key)).join(' → ')+'</div>').join('')
 }
+// The checklist and the short list in Orders read the same live reservations and machinery.
+function proposalChecks(s,id,e) {
+  const {plan,order}=e
+  const checks=[]
+  const add=(ready,name,detail,label,action)=>checks.push({ready,name,detail,label,action})
+  const base=usesFoundingLine(s,id)
+  const machine=installedFinish(s,id)
+  const tools=base?s.presses:machine?[machine]:[]
+  const line=base?s.presses.map(o=>o.name).join(' + '):buildables[finishType(id)][0]
+  const investment=finishBudget(s,id)
+  const staff=s.posts.filter(n=>n!==null).length
+
+  // Having the research alone does not provide a production cell, a dock or an operator.
+  const known=s.skills.includes(id)
+  add(known,'Forschung',known?'Serienreif':'Forschung fehlt',known?'':'Zum Labor','readTech:'+productTech(id))
+  if(investment) {
+    const site=productionRecipe(id).site
+    const name=siteInvestment(s,site)?line+' · '+dispatchLabels[site]:line
+    add(false,name,mark(investment),known&&!s.remodel?'Bau planen':'','finishPlan:'+id)
+  } else {
+    const unavailable=tools.find(o=>machineReadiness(s,o,false)!=='Frei')
+    const o=unavailable||tools[0]
+    const command=base?'panel:press'+s.presses.indexOf(o):'showMachine:'+o.type
+    add(!unavailable,line,unavailable?machineReadiness(s,o,false):'Vorhanden','Details',command)
+  }
+  const supplied=order.qty-plan.buy
+  const arriving=nextSupply(s,id)
+  const material=rawSlots[id]?'Ein Satz je Stück':products[id].material
+  const delivery=arriving?' · '+tr('Unterwegs')+' '+dealClock(arriving.left):''
+  add(!plan.buy,material,supplied+' / '+order.qty+delivery,plan.buy?'Einkauf':'','supplyFor:'+id)
+  for(const {type,left,make} of plan.inputs.components) {
+    const source=make?'Eigenfertigung':s.network.buyParts?'Zukauf':'Fehlt'
+    const detail=(order.qty-left)+' / '+order.qty+(left?' · '+tr(source):'')
+    add(!left||make||s.network.buyParts,recipeInputName(id,type),detail,'Vorfertigung','proposalParts:'+id)
+  }
+  add(staff===s.posts.length,'Personal',staff+' / '+s.posts.length,staff<s.posts.length?'Einstellen':'','panel:hire')
+  if(products[id].exhaust) {
+    const ready=!!tools.length&&!tools[0].removed
+    const leak=ready&&needsExtraction(s,id)
+    add(ready&&!leak,'Abluft',!ready?'Nach dem Bau prüfen':leak?'Absaugung fehlt':'In Ordnung',
+      leak?'Abluftanlage planen':'',base?'planAir':'planAir:'+id)
+  }
+  const grid=gridBalance(s)
+  add(!grid.peak,'Netzanschluss',grid.demand+' / '+grid.capacity+' kW',grid.peak?'Transformator':'','construct:transformer')
+  const cash=investment+startFunds(s,id,e)
+  add(cash<=s.money,'Finanzbedarf · Schätzung',mark(cash),cash>s.money?'Hausbank':'','panel:bank')
+  return checks
+}
+
+function proposalProgress(checks) {
+  const done=checks.filter(c=>c.ready).length
+  return '<span class="proposal-progress">'+done+' / '+checks.length+
+    '<progress value="'+done+'" max="'+checks.length+'"></progress></span>'
+}
+
+function proposalList(s) {
+  if(!s.proposals?.length) return ''
+  return '<b>Vorhaben</b> · <small>Unverbindlich</small>'+s.proposals.map(({product:id})=>{
+    const checks=proposalChecks(s,id,offerQuote(s,id))
+    const next=checks.find(c=>!c.ready)
+    const detail=proposalChanged(s,id)?'Konditionen geändert · Prüfen':next?.name||'In Ordnung'
+    return button('<span><b>'+products[id].name+'</b><small>'+detail+'</small></span>'+
+      proposalProgress(checks)+' ↗','prepare:'+id)
+  }).join('')
+}
+
 let prepareId=0
 function preparePanel(s) {
-  return launchCard(s,prepareId,true)+preparation(s,prepareId,true)+toolPanel(s,prepareId)
+  const id=prepareId,e=offerQuote(s,id)
+  const {order,plan,net}=e
+  const saved=savedProposal(s,id)
+  const taken=quoteTaken(s,order)
+  const reviewed=currentTerms(s,id)
+  const checks=proposalChecks(s,id,e)
+  const next=checks.find(c=>!c.ready&&c.label)
+  const steps=checks.map(c=>{
+    const action=c.label?button(c.label,c.action):''
+    return '<div class="proposal-step '+(c.ready?'done':'pending')+(c===next?' proposal-next':'')+'">'+
+      '<b aria-hidden="true">'+(c.ready?'✓':'!')+'</b><div><strong>'+c.name+'</strong>'+
+      '<small>'+c.detail+'</small></div>'+action+'</div>'
+  }).join('')
+  const pin=saved?button('Nicht mehr merken','forgetOffer:'+id):
+    !taken&&!order.declined&&reviewed?button('Vorhaben merken','rememberOffer:'+id):''
+  const decision=taken?link('Aufträge','order'):order.declined?'':!reviewed?
+    button('Konditionen geändert · Prüfen','reviewTerms:'+id):
+    button('Auftrag annehmen','accept:'+id,!s.skills.includes(id)||dockMissing(s,id)&&!s.job&&!s.orderQueue.length)
+  const warning=plan.issue||(plan.late?'Verzugsabzug · −'+mark(plan.penalty):'')
+  const old=proposalChanged(s,id)?row('Bisher',properName(tr(saved.name))+' · '+orderLabel(saved)):''
+  return '<section class="proposal"><div class="proposal-header">'+sampleImage(id,false)+
+    '<div><strong>'+products[id].name+'</strong><small>'+order.name+'</small></div>'+
+    '<div><small>Geschätzter Gewinn</small><b class="'+flowSign(net)+'">'+flowAmount(net,true)+'</b></div></div>'+
+    old+row('Liefertermin',orderLabel(order))+row('Investition',mark(finishBudget(s,id)))+
+    (warning?'<small class="loss">⚠ '+warning+'</small>':'')+
+    group(pin,decision)+
+    '<small>'+(taken?'Angenommen':order.declined?tradeCopy.declined:saved?'Unter Aufträge gespeichert. Noch kein Auftrag.':'Merken ist unverbindlich. Die Lieferfrist läuft ab Annahme.')+'</small>'+
+    '<div class="proposal-heading"><b>Produktionsbereitschaft</b>'+proposalProgress(checks)+'</div>'+steps+
+    panelFold('quote-'+id,'Kalkulation',orderDates(s,order,e)+routeDetails(s,order,e,finishBudget(s,id)))+
+    group(button('Angebote vergleichen','reviewOffer:'+id),button('Produktkatalog','catalog:'+id))+'</section>'
 }
 function productOffers(s,id) {
   if(!s.skills.includes(id)) return row('Forschung fehlt',button('Forschungsweg','upgradePath:'+productTech(id)))
@@ -306,7 +400,7 @@ function currentTerms(s,id) {
   if(!reviewedOffers.has(s)) reviewedOffers.set(s,new Map())
   const seen=reviewedOffers.get(s)
   if(!seen.has(id)) seen.set(id,s.contracts[id])
-  return seen.get(id)===s.contracts[id]
+  return seen.get(id)===s.contracts[id]&&!proposalChanged(s,id)
 }
 function offerActions(s,id,taken) {
   const queued=s.job||s.orderQueue.length
@@ -318,9 +412,9 @@ function offerActions(s,id,taken) {
   const decline=o.requestKey&&!taken&&!o.declined?button(tradeCopy.decline,'declineQuote:'+id):''
   return {
     main:(queued&&!taken&&!o.declined?'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
-      group(accept,taken||o.declined?spot:''),
+      group(taken||o.declined?'':button('Vorhaben ansehen','prepare:'+id),accept,taken||o.declined?spot:''),
     more:group(taken||o.declined?'':spot,decline,taken?button('Warteliste zeigen','orderList:queued'):'',
-      button('Produktion vorbereiten','prepare:'+id))
+      taken||o.declined?button('Produktion vorbereiten','prepare:'+id):'')
   }
 }
 function firstDelivery(s) {
@@ -343,7 +437,7 @@ function orderBook() {
   const tabs=['all','active','queued'].map(key=>'<button data-queue="'+key+'" data-intent="filter"></button>')
   return '<div class="order-tools" hidden><label class="order-search">Suche'+
     '<input type="search" maxlength="64" aria-label="Kunde oder Produkt"></label>'+
-    '<div class="order-links">'+tabs.join('')+'</div></div><div id="orderRows"></div>'+
+    '<div class="order-links">'+tabs.join('')+'</div></div><div class="proposals"></div><div id="orderRows"></div>'+
     '<p class="order-empty" hidden></p>'+
     '<details data-fold="order-history"><summary>Kunden und Abrechnung</summary><div class="order-history"></div></details>'+
     '<div class="order-new">'+button('<span aria-hidden="true">＋</span> Neue Aufträge','panel:product')+'</div>'
