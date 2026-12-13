@@ -110,17 +110,52 @@ function evacuation(s) {
   return s.incident?.kind==='Feuer'||s.strike>0
 }
 
+// The delegate takes the open side of the gate. Leave the pavement and the loading lane clear.
+// Give larger shifts distinct, reachable places behind the front row, even after a remodel.
+const picketFront=[[4,13],[6,12],[9,12],[5,13],[5,12],[7,12],[8,12],[10,12],[11,12]]
+function picketPoint(s,w,m) {
+  if(!m.picket||m.picket.crew!==m.roster||m.picket.serial!==s.unionSerial) {
+    const gate=flow(m,cell(...nearGoal(m,[4,13])))
+    const rank=([x,y])=>{
+      const i=picketFront.findIndex(([u,v])=>u===x&&v===y)
+      return i<0?10+Math.abs(x-6)+2*Math.abs(y-12):i
+    }
+    const spots=m.spots.filter(([x,y])=>y<10||y===12||y===13&&(x===4||x===5))
+      .filter(([x,y])=>gate[cell(x,y)]<65535).sort((a,b)=>rank(a)-rank(b))
+    const delegate=m.roster.find(p=>p.serial===s.unionSerial)
+    m.picket={crew:m.roster,serial:s.unionSerial,first:delegate?.slot??0,spots}
+  }
+  const {spots,first}=m.picket
+  const i=w.slot===first?0:w.slot===0?first:w.slot
+  return spots[i%spots.length]||shiftGate(m,w)
+}
+
+// Use the parked vehicle's actual position for both the walkout and the return.
+function driverStep(s,w,m) {
+  if(w.post===2) return nearGoal(m,[Math.round(s.cart.x),Math.round(s.cart.y)])
+  const p=liftPosition(s)
+  const x=Math.floor(p.x),y=Math.floor(p.y)
+  for(const [a,b] of [[0,1],[1,0],[0,-1],[-1,0],[0,2],[2,0],[0,-2],[-2,0]]) {
+    const u=x+a,v=y+b
+    if(m.costs[cell(u,v)]&&!liftOverlap(p,walkerBody({},u,v),.08)) return [u,v]
+  }
+  return nearGoal(m,[x,y])
+}
+
 function staffGoal(s,w,m) {
   const t=s.time
   const serial=w.post>=0?w.post:9+w.serial
   const resting=(t+serial*7)%58
   const target=(x,y,task,action='idle',face=1)=>({x,y,task,action,face})
   const taskGoal=([x,y,task,action,cargo],face=1)=>({x,y,task,action,face,cargo})
-  if (evacuation(s)) {
-    const row=Math.floor(serial/8)%2
-    return target(4+serial%8,13-row,s.strike?'Streik':'Sammelplatz','talk',serial%2?1:-1)
+  if(s.strike) {
+    const [x,y]=picketPoint(s,w,m)
+    return target(x,y,'Streik','talk',x%2?1:-1)
   }
-  if(s.briefings?.current?.serial===w.serial) return target(...officeExit(s),'Direktion','report')
+  if(evacuation(s)) return target(4+serial%8,13-Math.floor(serial/8)%2,'Sammelplatz','talk',serial%2?1:-1)
+  if(w.post===2||w.post===7) return target(...driverStep(s,w,m),w.post===2?'Teilewagen':'Stapler','board')
+  const briefing=s.briefings?.current
+  if(briefing?.serial===w.serial) return target(...officeExit(s),briefing.key==='union-letter'?'Gewerkschaft':'Direktion','report')
   const transfer=partsRun(s,w,m)
   if(transfer) return transfer
   if(s.meeting&&(serial===5||serial===6)) return taskGoal(meetingGoal(s,serial),serial===5?1:-1)
@@ -234,7 +269,7 @@ function advanceDepartures(s,m,dt) {
 }
 
 function initAgent(s,w,m) {
-  const exit=w.post===2?[Math.round(s.cart.x),Math.round(s.cart.y)]:w.post===7?[6,11]:null
+  const exit=w.post===2||w.post===7?driverStep(s,w,m):null
   const [x,y]=w.entryAt?shiftGate(m,w):exit||stationPoint(s,w.post)||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
   w.agent={x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
   setTask(s,w,m)
@@ -389,8 +424,12 @@ function advanceStaff(s,dt) {
   m.busy.fill(0)
   for(const w of workers) {
     if (!evacuation(s)&&(w.post===2||w.post===7)) {
-      delete w.agent
-      continue
+      // A settled strike releases the person first. The vehicle moves once its driver is back.
+      const returning=w.agent?.task==='Streik'||w.agent?.activity==='board'
+      if(!returning||atWork(w,'board')) {
+        delete w.agent
+        continue
+      }
     }
     if(w.entryAt>s.time&&!evacuation(s)) continue
     if(!w.agent) initAgent(s,w,m)

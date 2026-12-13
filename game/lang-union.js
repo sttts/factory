@@ -1,6 +1,10 @@
 'use strict'
 
 registerLocale(`
+PRESSE STILL./WIR NICHT.|PRESS QUIET./WE AREN’T.|PRESSE MUETTE./PAS NOUS.|PRESSA ZITTA./NOI NO.|PRENSA MUDA./NOSOTROS NO.|プレスは無言。/私たちは違う。|冲床不吭声。/我们要发声。
+LOHN AUF EIS./WIR AUCH.|PAY FROZEN./SO ARE WE.|SALAIRES GELÉS./NOUS AUSSI.|PAGHE GELATE./NOI PURE.|SUELDO HELADO./Y NOSOTROS.|凍結は給料も/私たちも。|工资冻住了，/我们也是。
+KEIN ABRIEB./BITTE SEHR.|ZERO WEAR./YOU’RE WELCOME.|ZÉRO USURE./DE RIEN.|ZERO USURA./PREGO.|CERO DESGASTE./DE NADA.|摩耗ゼロ。/どういたしまして。|今日零磨损。/不客气。
+WIR SPAREN/JETZT STROM.|NOW SAVING/POWER.|ON ÉCONOMISE/LE COURANT.|RISPARMIAMO/CORRENTE.|HOY AHORRAMOS/LUZ.|節電中。/全員参加。|全员节电，/说到做到。
 Gewerkschaft im Gespräch|Workers may organise|Un syndicat en vue|Si parla di sindacato|Se habla de formar un sindicato|組合結成の動き|工人正商议成立工会
 Zu lange Schichten|Shifts are too long|Journées trop longues|Turni troppo lunghi|Turnos demasiado largos|長すぎる勤務時間|班次太长
 Abgase in der Halle|Fumes on the shop floor|Fumées dans l’atelier|Fumi in officina|Humos en el taller|工場内の排気ガス|车间废气

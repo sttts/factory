@@ -240,15 +240,6 @@ function incidents(s) {
     if(kind==='Wasserschaden') at(4,7,0,()=>oval(0,0,52+Math.sin(t*5)*6,19,'#729ee0aa','#c3f6ff'))
     if(kind!=='Feuer'&&s.incident.victim===undefined) hitBox('paper',2,4,0,114,129,kind,'Soforthilfe am oberen Bildschirmrand')
   }
-  if (s.strike) {
-    at(7.5,14,1.9,()=>{
-      rect(-62,-20,124,36,'#fffce4')
-      ctx.fillStyle='#be3126'
-      ctx.font='bold 23px Impact, sans-serif'
-      ctx.textAlign='center'
-      ctx.fillText(tr('STREIK'),0,7,114)
-    })
-  }
 }
 
 // The foreground spotlight uses exactly the route painted under the cart this frame.
@@ -844,8 +835,9 @@ function departmentSprite(s,o) {
       if(type==='seat') breakBench(era)
       if(type==='store'||type==='spares') supplyRack(type,era)
     },2.2)
-    if(type==='seat'&&s.dinner&&s.dinner.month===s.month&&!(o.buildUntil>s.time)) {
-      at(.34,.55,.44,()=>lunchTray(motionTime(s),s.dinner.tier))
+    if(type==='seat'&&!(o.buildUntil>s.time)) {
+      const tier=s.dinner?.month===s.month?s.dinner.tier:activePact(s)?.meal?1:null
+      if(tier!==null) at(.34,.55,.44,()=>lunchTray(motionTime(s),tier))
     }
   })
 }

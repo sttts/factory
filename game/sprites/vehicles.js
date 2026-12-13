@@ -295,7 +295,8 @@ function forklift(s,pose=liftPosition(s)) {
   const reach=pose.reach
   const turn=pose.steer||0
   const spin=pose.roll===undefined?d*20:pose.roll*3.8
-  const driver=employee(s,7)
+  const operator=employee(s,7)
+  const driver=operator?.agent?null:operator
   const era=shopEra(s),electric=era===3
   const moving=s.lift.progress&&gear&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
   const stripe=(a,b,h,u,w,z,color,width)=>line([...point(a,b,h),...point(u,w,z)],color,width)

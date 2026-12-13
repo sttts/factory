@@ -264,7 +264,7 @@ function breakPose(s,w,task) {
 
 // Keep the gauge in the worker's depth layer, clear of hats, signs and the forklift roof.
 const moodColors={bad:'#ff483a',mixed:'#ffbf31',good:'#7de769'}
-const moodHeight={idle:84,drive:150,wait:93,picket:112,cot:75,tucked:125,doze:108}
+const moodHeight={idle:84,drive:150,wait:93,picket:152,cot:75,tucked:125,doze:108}
 function moodBar(x,y,pose,mood,tone,notice) {
   if(ctx.canvas!==world||camera.zoom<.65||camera.scale<.46||building) return
   const [u,v]=iso(x,y)
@@ -307,7 +307,7 @@ function workerVariant(w) {return w.serial<9?0:1+w.serial%6}
 
 function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=workerVariant(w),cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false,rushed=false,feet,showMood=true,cue}={}) {
   const {mood,expression,modern}=workerAppearance(s,w,air)
-  const t=motionTime(s)
+  const t=cue?.quiet?0:motionTime(s)
   if(cache&&!cue) cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,expression)
   else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,expression,rushed,cue,feet)
   if(showMood&&(!flowFrame?.overview||flowFrame.problemStaff?.has(w.serial))) moodBar(x,y,pose,mood,moodTone(mood),w.notice)
@@ -370,9 +370,21 @@ function paintWorker(s,w,index,x,y,bed) {
   const shortage=press&&['Material fehlt','Wartet auf Lager'].includes(press.state)&&!availableBlanks(s,s.product)
   const checking=shortage&&!bed&&!a.cargo&&(t+w.serial*2)%7<3.2
   if(checking) pose='watch'
-  if(evacuation(s)&&atStation(a)) pose=s.strike?'picket':'alarm'
+
+  // A handbill and a shared lunch use the existing break, never a second unscheduled stop.
+  const meeting=task==='talk'&&s.meeting?.until>s.time&&(w.post===5||w.post===6)
+  let unionProp
+  if(s.strike&&a.task==='Streik'&&atStation(a)) {
+    unionProp=picketCue(s,w)
+    pose=unionProp?'picket':'talk'
+  } else if(evacuation(s)&&atStation(a)) pose='alarm'
+  else if(meeting&&activePact(s)?.meal) pose='lunch'
+  else if(meeting&&(s.union?unionDemand(s):s.unionWarned&&s.mood<58)) {
+    if(w.post===5) unionProp=unionLeaflet(s,a.face)
+    pose=unionProp?'talk':'lunch'
+  }
   if(task==='wait'&&s.workers.length>60&&w.serial%9) pose='idle'
-  const offset=task==='talk'?.12*a.face:task==='press'?-.36:0
+  const offset=task==='talk'&&!s.strike ? .12*a.face : task==='press'?-.36:0
   if(task==='pack'&&!bed) y-=.44
   if(press&&!press.removed&&!w.pastime) at(x+offset,y,0,()=>{
     const u=-4-reach*16
@@ -404,7 +416,7 @@ function paintWorker(s,w,index,x,y,bed) {
     const free=!back&&!cargo&&!bed&&atStation(a)&&air[0]<coughLevel&&air[1]<sweatLevel
     const flag=free&&!w.pastime&&task!=='talk'&&thousandPennant(s,w,face)
     const proud=(task==='pack'||task==='assist')&&!bed&&!cargo&&!w.pastime&&sceneGesture(s,'product',w)
-    const cue=proud||flag||free&&visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!rushed&&visualFor(s,w,role,x+offset,y)
+    const cue=unionProp||proud||flag||free&&visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!rushed&&visualFor(s,w,role,x+offset,y)
     crewSprite(s,w,x+offset,y,face,pose,{stride,reach,cargo,back,air,cache,rushed,cue})
   }
   const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
@@ -577,7 +589,7 @@ function drawYard(s,enqueue,sky,fire) {
     const bed=sleepingBench(s,w,benches)
     const x=bed?bed.x+(bed.rot?1.3:1):a.x+.5+a.dx*a.frac
     const y=bed?bed.y+(bed.rot?1:1.3):a.y+.5+a.dy*a.frac
-    if(!inDistrictView(x,y,60,115,40)) continue
+    if(!inDistrictView(x,y,75,160,40)) continue
     const depth=bed?benchDepth(bed)-.01:walkingDepth(x,y,benches)
     if(w.leaving) {
       const pose=s.time<a.start?'wipe':a.wait?'wait':'walk'
