@@ -266,6 +266,7 @@ def check(engine):
         tap('[data-plan=fence]')
 
         if engine.name == 'chromium':
+            assert js("!coach.hidden && coach.tip?.key==='plan:fence'")
             touch('touchStart', [(130, 430)])
             touch('touchStart', [(130, 430), (250, 430)])
             touch('touchMove', [(88, 440), (328, 440)])
@@ -275,13 +276,17 @@ def check(engine):
             assert js("Math.abs(screenToMap(208,440-world.getBoundingClientRect().top)[0]+5/baseScale())<2")
             tap('#center')
             page.wait_for_function('camera.zoom===1 && !sceneDirty')
+
+            # Both ends of the fence must be on the map after the pinch, even with a wrapped tip.
             positions = js("""()=>[[5.5,9.5],[7.5,9.5]].map(([x,y])=>{
                 const [u,v]=iso(x,y),r=world.getBoundingClientRect()
                 return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
             })""")
+            assert js("points=>coach.hidden && points.every(([x,y])=>document.elementFromPoint(x,y)===world)", positions)
             touch('touchStart', positions[:1])
             touch('touchMove', positions[1:])
             touch('touchEnd', [])
+            page.wait_for_function('!drag && !fingers.size && !sceneDirty')
             assert js("count(worksite(),'fence')===3 && !count(state,'fence') && state.money===200")
             tap('[data-edit=order]')
             assert js("count(state,'fence')===3 && state.money===191"), js('[state.money,state.objects]')
