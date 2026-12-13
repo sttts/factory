@@ -167,33 +167,42 @@ function lamp(x,y,z,era=0) {
   })
 }
 
+// Removing one outside panel must not strip the other walls of their windows, trim and fixtures.
 function boundary(s) {
   const era=shopEra(s)
-  if(s.openings?.length) {
-    for(let i=0;i<13;i++) {
-      if(i<10&&!wallGap(s,0,i)) wall(0,i,1,-1,3,false,era)
-      if(!wallGap(s,i,0)) wall(i,0,1,1,3,false,era)
+  if(!s.openings?.length) return hallWalls(s,era)
+  cached('hall-open-'+era+'-'+s.openings.join('-'),-458,-192,1060,670,()=>hallWalls(s,era))
+}
+
+function hallWalls(s,era) {
+  for(const side of [-1,1]) {
+    const back=side===1,limit=back?13:10
+    let start=0
+    for(let i=0;i<=limit;i++) {
+      if(i<limit&&!wallGap(s,back?i:0,back?0:i)) continue
+      if(i>start) {
+        const length=i-start,inset=back&&start===0 ? .2 : 0
+        at(back?start:0,back?0:start,0,()=>{
+          wall(inset,0,length-inset,side,3,true,era)
+          if(era) {
+            ctx.scale(side,1)
+            roofTrim(length,era)
+          }
+        })
+      }
+      start=i+1
     }
-    return
-  }
-  wall(0,0,10,-1,3,true,era)
-  wall(.2,0,12.8,1,3,true,era)
-  if(era) {
-    local(0,0,()=>{
-      ctx.scale(-1,1)
-      roofTrim(10,era)
-    })
-    roofTrim(13,era)
   }
   for(const y of [2.05,5.98,9.78]) {
+    if(wallGap(s,0,Math.floor(y))) continue
     const [u,v]=iso(.24,y,2.96)
     pipe([u,v,u+22,v+11,u+22,v+26],2)
     lamp(.77,y,2.39,era)
   }
-  for(const x of [3.99,10.05]) lamp(x,.75,2.48,era)
+  for(const x of [3.99,10.05]) if(!wallGap(s,Math.floor(x),0)) lamp(x,.75,2.48,era)
 
   // Tool board and lockers sit against the existing rear wall.
-  face(.25,3,1.58,-1,()=>{
+  if(!wallGap(s,0,1)&&!wallGap(s,0,2)) face(.25,3,1.58,-1,()=>{
     rect(0,0,76,45,'#9b6642',ink,2,2)
     rect(3,3,70,39,'#714334',ink,1)
     for(let i=0;i<4;i++) {
@@ -207,6 +216,7 @@ function boundary(s) {
   })
   for(let i=0;i<3;i++) {
     const x=3.74+i*.46
+    if(wallGap(s,Math.floor(x),0)||wallGap(s,Math.floor(x+.46),0)) continue
     block(x,.24,0,.46,.53,1.42,['#96b6a8','#578981','#356668'])
     face(x,.78,1.42,1,()=>{
       rect(2,2,18,64,'#67958c',ink,1)
@@ -216,7 +226,7 @@ function boundary(s) {
       line([4,64,16,64],'#b6cb92',1.2)
     })
   }
-  face(2.65,.24,2.26,1,() => {
+  if(clockMounted(s)) face(2.65,.24,2.26,1,() => {
     dot(0,0,19,'#fff7d4',ink,3)
     for(let i=0;i<12;i++) {
       line([0,-14,0,-16],ink,1.7)
@@ -379,20 +389,48 @@ function fence(x,y,side,grade) {
   })
 }
 
-function pillar(x,y,grade) {
+function gatePost(grade) {
   if(!grade) {
-    block(x+.09,y+.09,0,.31,.31,.93,wood)
-    block(x+.04,y+.04,.93,.41,.41,.1,darkSteel)
+    block(.09,.09,0,.31,.31,.93,wood)
+    for(const side of [1,-1]) face(side===1?.09:.4,.4,.92,side,()=>{
+      for(let x=3;x<14;x+=4) line([x,3,x-1,12,x+1,19,x,40],'#74371c90',1)
+      oval(5,19,1.8,3.8,'#955025','#85482e',.9)
+      rect(0,36,15,8,darkSteel[1],ink,1)
+      dot(7,40,1.6,steel[0],ink,.6)
+    })
+    block(.04,.04,.93,.41,.41,.07,darkSteel)
+    const apex=iso(.245,.245,1.15),corner=iso(.45,.45,1)
+    poly([...iso(.04,.45,1),...corner,...apex],steel[1],ink,1.2)
+    poly([...iso(.45,.04,1),...corner,...apex],steel[2],ink,1.2)
     return
   }
-  block(x,y,0,.49,.5,1.11,brick)
-  for(let i=1;i<=4;i++) tile(x,y,i*.22,.49,.5,null,'#8e4d35',.86)
-  block(x-.04,y-.04,1.12,.57,.58,.11,grade===3?gold:['#fff7dd','#e3c88e','#c19463'])
-  at(x+.22,y+.22,1.24,() => {
-    rect(-4,-9,8,7,'#866e50')
-    dot(0,-14,8,'#fff8c4',ink,1.7)
-    dot(-2,-17,2.6,'white',null)
+  const stone=grade===3?gold:['#fff7dd','#e3c88e','#c19463']
+  block(-.02,-.02,0,.53,.54,.12,stone)
+  block(0,0,.12,.49,.5,.99,brick)
+  for(const side of [1,-1]) face(side===1?0:.49,.5,1.11,side,()=>{
+    for(let i=0;i<6;i++) {
+      const x=6+10*(i%2),y=7.9*i
+      rect(0,y,23.5,7.9,i%2?'#8330202d':'#fff4d51f','#8e4d35',.86)
+      line([x,y,x,y+7.9],'#914d3b',1.1)
+      line([1,y+1,22,y+1],'#ffda9088',.8)
+    }
   })
+  block(-.04,-.04,1.12,.57,.58,.11,stone)
+  block(.04,.04,1.23,.41,.42,.07,stone)
+  at(.245,.25,1.3,()=>{
+    oval(0,0,7,3,steel[2],ink,1.2)
+    rect(-4,-9,8,7,'#866e50')
+    dot(0,-14,8,gradient(-7,-17,7,-9,'#ffffe4','#fff4ae','#f3ac4a'),ink,1.7)
+    dot(-2,-17,2.6,'white',null)
+    if(grade>=2) {
+      poly([-8,-20,0,-26,8,-20,0,-18],grade===3?gold[1]:darkSteel[1],ink,1.2)
+      dot(0,-26,2.4,gold[1],ink,1)
+    }
+  })
+}
+
+function pillar(x,y,grade) {
+  at(x,y,0,()=>cached('gate-post-'+grade,-27,-83,54,112,()=>gatePost(grade),2))
 }
 
 // A fence is deeper than the yard, but shallower than the adjacent traffic lane.
@@ -432,10 +470,14 @@ function yardEdges(s,enqueue,target) {
   }
 }
 
+function clockMounted(s) {
+  return !wallGap(s,2,0)&&!wallGap(s,3,0)
+}
+
 // Small background motions have their own clocks and freeze with the shift.
 function workshopDetails(s) {
   const t=motionTime(s)
-  face(2.65,.24,2.26,1,()=>{
+  if(clockMounted(s)) face(2.65,.24,2.26,1,()=>{
     ctx.rotate(Math.floor(t)*Math.PI/30)
     line([0,2,0,-16],'#b62f22',1.4)
   })
@@ -448,7 +490,7 @@ function workshopDetails(s) {
       for(let i=-1;i<=1;i++) oval(i*5,-27+i*2,4,3,'#fff5d5','#946f5c',1)
     })
   }
-  face(4.09,.24,1.77,1,()=>{
+  if(!wallGap(s,4,0)) face(4.09,.24,1.77,1,()=>{
     rect(0,0,34,41,'#ffe7a7',ink,1.5,2)
     rect(0,0,34,11,'#aa4030',ink,1.2,2)
     for(let i=0;i<3;i++) line([5,17+i*6,28,17+i*6],'#a3885e',1)

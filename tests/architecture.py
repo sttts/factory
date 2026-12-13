@@ -68,6 +68,18 @@ def check(engine):
                     return canvas.toDataURL()
                 }
                 if(blades(0)===blades(.08)) throw Error('Frozen fan')
+
+                // Cutting an opening must preserve glazing on the opposite wall and never leave a floating clock.
+                const probe=(gap,x,y,z)=>{
+                    const s={...state,openings:[cell(gap,0)]}
+                    const [u,v]=iso(x,y,z)
+                    ctx.clearRect(0,0,128,196)
+                    local(64-u,98-v,()=>{boundary(s);workshopDetails(s)})
+                    return ctx.getImageData(64,98,1,1).data
+                }
+                if(probe(11,11.5,.2,1.6)[3]||probe(2,2.65,.24,2.26)[3]) throw Error('Obstructed opening')
+                const [r,g,b,a]=probe(11,.2,9.17,2.49)
+                if(!a||r>=b) throw Error('Lost window in unmodified wall')
             } finally {setup(original)}
         }""")
 

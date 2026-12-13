@@ -160,6 +160,13 @@ function estateBuilding(n,plan) {
   } else {
     const [u,v,z]=chimney
     block(u-.16,v-.16,z-.95,.32,.32,.93,brick)
+    for(const side of [1,-1]) face(u-.16*side,v+.16,z-.14,side,()=>{
+      for(let i=0;i<6;i++) {
+        const y=i*6.4,x=5+i%2*5
+        line([0,y,15,y],'#8a412d',.8)
+        line([x,y,x,y+6.4],'#8a412d',.9)
+      }
+    })
     block(u-.2,v-.2,z-.14,.4,.4,.15,estateStone)
     tile(u-.11,v-.11,z+.016,.22,.22,ink)
   }
@@ -199,11 +206,28 @@ function estateChimney(plan) {
 // A clipped evergreen with its own shadow reads even at district scale.
 function estateTree(x,y,height,winter) {
   at(x,y,0,()=>{
-    oval(8,3,17,7,'#233a323f',null)
+    const rand=randomStream(Math.round(height*13))
+    oval(8,3,19,7,'#233a323f',null)
     limb([0,2,0,-height*.64],'#895430',5)
-    oval(0,-height*.63,15,height*.45,'#26604a',ink,1.3)
-    oval(-3,-height*.68,12,height*.39,gradient(-14,-height,-4,-7,'#a6d44a','#598d39','#397645'),null)
-    for(let i=0;i<14;i++) dot(Math.sin(i*2.7)*7-3,-height*(.45+i*.036),2.6,winter?'#f4fcfd':i%3?'#98c04e':'#d5e25a',null)
+    line([-1,1,-1,-height*.27],'#dfae6d',1.4)
+    oval(0,-height*.63,17,height*.45,'#22584b',ink,1.2)
+    oval(-3,-height*.68,14,height*.4,gradient(-14,-height,-4,-7,'#a6d44a','#598d39','#397645'),null)
+    for(let i=0;i<90;i++) {
+      const y=2*rand()-1,x=(2*rand()-1)*Math.sqrt(1-y*y)
+      const u=x*16,v=height*(y*.442-.63),r=2+rand()*2.5
+      const light=x+y*.3<-.17
+      const hue=light?i%2?'#95bb39':'#bcd559':i%2?'#658837':'#345d36'
+      oval(u,v,r,r*1.22,winter&&light?'#ddebf1':hue,null)
+      if(i%3===0) line([u-r*.7,v-1,u,v-r*.62,u+r*.6,v-1],light?'#fbffd099':'#97be6599',1.25)
+    }
+  })
+}
+
+// Stagger round logs on the ground behind the kitchen garden, with the cut ends facing the gate.
+function estateWoodpile() {
+  at(.47,2.14,0,()=>{
+    ctx.scale(.62,.62)
+    for(let i=0;i<3;i++) for(let j=0;j<5-i;j++) timberRoll(0,(j+i*.5)*.436,i*.373)
   })
 }
 
@@ -251,10 +275,7 @@ function estateGarden(n,plan,winter,building=false) {
       })
     }
     for(const a of [4.57,6.06]) block(a,4.73,0,.07,.07,1.31,wood)
-    if(n===0) {
-      for(let j=0;j<5;j++) block(.47,2.14+j*.29,0,1.07,.26,.23,wood)
-      for(let j=0;j<4;j++) block(.47,2.28+j*.29,.23,1.07,.26,.23,wood)
-    }
+    if(n===0) estateWoodpile()
     if(!winter) estateRoses(4.43,5.55,1.57,.52,192)
   } else {
     at(1.47,5.09,0,()=>{

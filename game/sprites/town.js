@@ -19,11 +19,22 @@ function townSquare(winter) {
   block(2.42,1.8,4,1.66,1.66,2.38,estateStone)
   for(const z of [4.85,6.23]) block(2.32,1.7,z,1.86,1.86,.14,estateStone)
   clockFaces(()=>{
+    // Louvered belfry openings beneath the clock, flanked by dressed limestone quoins.
+    for(const x of [-24,0,24]) {
+      rect(x-8,43,16,26,'#2b4240',ink,1.7,7)
+      for(let y=48;y<=64;y+=4) line([x-6,y,x+6,y],copper[1],1.8)
+      rect(x-10,68,20,3,estateStone[0],ink,1)
+    }
+    for(const side of [-1,1]) for(let i=0;i<7;i++) {
+      const w=i%2?7:5
+      rect(side<0?-40:40-w,-31+i*9,w,9,estateStone[0],'#966d4c',.85)
+    }
     dot(0,0,31,'#af7342',ink,2)
     dot(0,0,28,'#fff2c6',ink,1.6)
     for(let i=0;i<12;i++) {
       const a=i*Math.PI/6,x=Math.cos(a),y=Math.sin(a)
       line([x*21,y*21,x*25,y*25],ink,i%3?1.6:3)
+      if(i%3===0) dot(x*29.5,y*29.5,2.3,gold[1],ink,.85)
     }
   })
   const apex=iso(3.25,2.63,8.27)
@@ -36,6 +47,10 @@ function townSquare(winter) {
       line([...apex,...other.map(mix)],copper[0],1.2)
     }
   }
+  for(const [x,y] of [[2.21,3.67],[4.29,3.67],[4.29,1.59]]) at(x,y,6.38,()=>{
+    poly([-5,0,0,-21,5,0,0,3],copper[2],ink,1.4)
+    dot(0,-17,3.3,gold[1],ink,1.2)
+  })
   at(3.25,2.63,8.27,()=>{
     line([0,2,0,-52],ink,3)
     dot(0,0,6,gold[1])
