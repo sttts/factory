@@ -33,7 +33,7 @@ const staffStories={
   gateLetter:(s,c)=>gateStory(s,c)==='gateLetter',
   ...Object.fromEntries(staffDinners.map(({topic},tier)=>[topic,s=>s.dinner?.month===s.month&&s.dinner.tier===tier&&s.missedMeal?.month!==s.month])),
   slides:s=>s.advisorMonth===s.month,
-  noTime:s=>s.visits?.refusals&&s.network.plants.some(p=>s.visits.refusals[p.id]!==undefined&&
+  noTime:s=>s.visits?.refusals&&s.network.plants.some(p=>visitRecord(s,p,'refusals')!==undefined&&
     p.rival?.deal?.kind==='help'&&!p.rival.deal.declined),
   lateLunch:s=>s.pact?.meal&&s.pact.until===s.month
 }

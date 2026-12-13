@@ -84,6 +84,7 @@ function decodeSave(text) {
   validateState(data.state,fail)
   restoreShelter(data.state)
   restoreHilde(data.state)
+  restoreRivalOffices(data.state)
   restoreStations(data.state)
   adoptStandards(data.state)
 

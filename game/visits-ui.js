@@ -53,6 +53,11 @@ function worksAccessPanel(s,p) {
     (p.founder?row(button('Direktion · '+siteFor(host).name,'visit:'+host.id),'Vertrauen · '+(host.rival?.trust||0)+' / 10'):'')+'</section>'
 }
 
+function visitorQuestion(s,question) {
+  const who=s.identity?properName(s.identity.directorName):'Direktion'
+  return '<div class="visit-question"><b>'+who+'</b> <span>„'+question+'“</span></div>'
+}
+
 function visitLinks(s,id) {
   const p=plantAt(s,id)
   if(s.visit) return group(link(visitTitle+' · '+siteAt(s,s.visit.id).name,'visit'))
@@ -60,11 +65,13 @@ function visitLinks(s,id) {
   if(a.banned) return paragraph('Hausverbot bis '+dateAt(a.banned))
   const contact=(kind,detail)=>button((kind==='boss'?'Direktion':visitRoles[kind])+'<small>'+detail+'</small>','appointment:'+kind+':'+id)
   const role=p.owned?'Weisung erteilen':offersTour(s,p,id)?'Werksführung':'Chefgespräch'
+  const refusal=!a.accepted&&rivalLines.get(rivalContact(s,p)?.door)
+  const reply=refusal?visitorQuestion(s,refusal[0])+'<div class="visit-answer"><b>Am Empfang</b> <span>„'+refusal[1]+'“</span></div>':''
   const info=a.accepted?(a.carpet?'Empfang auf dem roten Teppich':'Chefgespräch möglich'):declinedAppointment(id,s)
   return '<section class="visit-links"><b>'+visitTitle+'</b><div class="visit-contacts">'+
     contact('buy',p.owned?'Anlieferung':'Wir liefern')+contact('sell',p.owned?'Abholung':'Wir kaufen')+
     contact('boss',role)+'</div><small>'+info+'</small>'+
-    (!a.accepted?row('Firmenwert ab',mark(a.required))+'<small>Anteile und gute Gebote öffnen Türen.</small>':'')+'</section>'
+    reply+(!a.accepted?row('Firmenwert ab',mark(a.required))+'<small>Anteile und gute Gebote öffnen Türen.</small>':'')+'</section>'
 }
 
 function visitPortrait(s,v) {
@@ -78,16 +85,13 @@ function visitPortrait(s,v) {
 function visitSpeech(s,v) {
   if(v.result?.type==='caught') return speech(official('audit',false),'Betriebsprüfung','Der Umschlag war zu dick für den Briefschlitz. Jetzt liegt er bei uns.')
   const [image,person]=visitPortrait(s,v)
-  const line=v.result?.type==='refused'?'Ich glaube, wir sind uns einig. Wir sind uns nicht einig.':
-    v.result?'Abgemacht. Den Durchschlag bekommen Sie, sobald wir das Kohlepapier finden.':
-    v.bribe?'Was für ein hübscher Umschlag. Wo waren wir beim Preis?':
-    v.counter?'Das ist mein letztes Angebot. Noch einmal pokern und der Kaffee geht auf Sie.':
-    plantAt(s,v.id).owned?'Sie haben die Mehrheit. Wir haben die Maschinen. Was soll laufen?':
-    v.kind==='buy'?'Wir brauchen Nachschub. Den Preis schreiben Sie bitte mit Bleistift.':
-    v.kind==='sell'?'Wir haben Material übrig. Mein Lagermeister nennt es seinen freien Montag.':
-    v.carpet&&s.visits?.refusals?.[v.id]!==undefined?'Sie haben ja doch einen Termin! Er lag die ganze Zeit unter dem roten Teppich.':
-    v.carpet?'Der Teppich ist frisch gebürstet. Sprechen wir über meine Anteile.':siteAt(s,v.id).greeting
-  return speech(image,person+' · '+visitRoles[v.kind],line)
+  const who=person+' · '+visitRoles[v.kind]
+  const exchange=rivalLines.get(liveMeetingLine(s,v))
+  if(exchange) return visitorQuestion(s,exchange[0])+speech(image,who,exchange[1])
+  if(v.bribe&&!v.result) return speech(image,who,'Was für ein hübscher Umschlag. Wo waren wir beim Preis?')
+
+  // No joke is better than a repetition or a price hint about a resolved issue.
+  return '<div class="speech">'+image+'<b>'+who+'</b></div>'
 }
 
 function visitReceipt(s,v) {
@@ -104,11 +108,14 @@ function visitReceipt(s,v) {
 
 function visitControl(s,v,terms) {
   const p=plantAt(s,v.id)
-  if(terms.type==='control') return row('Beteiligung',holding(p)+' %')+
+  const card=rivalContact(s,p)
+  const memory=v.kind==='boss'&&card?.insult!==undefined&&card.apology===undefined?row('Kränkendes Gebot',dateAt(card.insult)):
+    v.kind==='buy'&&card?.rescue!==undefined?row('Hilfe in der Krise',dateAt(card.rescue)):''
+  if(terms.type==='control') return memory+row('Beteiligung',holding(p)+' %')+
     group(button('Auf Vorrat','appointment:stock',p.open&&!p.wholesale),
       button('Monatsverkauf','appointment:market',p.open&&p.wholesale),
       button(p.open?'Stilllegen':'Anfahren',p.open?'appointment:pause':'appointment:run'))
-  return row(siteAt(s,terms.from).name+' → '+siteAt(s,terms.to).name,unitMark(tripPrice(s,1)))+
+  return memory+row(siteAt(s,terms.from).name+' → '+siteAt(s,terms.to).name,unitMark(tripPrice(s,1)))+
     row(products[terms.product].material,terms.qty+' Stück')+
     button(terms.issue||'Jetzt losschicken','appointment:transfer',!!terms.issue)
 }
@@ -125,6 +132,8 @@ function visitOffer(s,v,terms) {
     return button(label+'<small>'+unitMark(total)+'</small>','appointment:sign:'+rate,!!terms.issue||!sale&&s.money<total)
   }
   const rates=v.counter?[v.counter,15]:visitRates
+  const difference=visitLimit(s,v)-visitLimit(s,v,false)
+  const cause=stake?'Kränkendes Gebot':difference>0?'Hilfe in der Krise':'Verspätete Lieferung'
   return '<section class="visit-sheet"><b>'+visitOutcomes[terms.type]+'</b>'+
     (!v.bribe&&plantAt(s,v.id).rival?.insight>s.month?row('Verhandlungslimit · 1 %','Interna'):'')+
     (terms.options?.length>1?group(...terms.options.map(k=>button(option(k),'appointment:pick:'+k,
@@ -132,6 +141,7 @@ function visitOffer(s,v,terms) {
     (stake?row('Beteiligung',holding(plantAt(s,v.id))+' % '+option(terms.qty)):
       row(products[terms.product][sale?'name':'material'],terms.qty+' × '+unitMark(unit)))+
     (order?row('Liefertermin',dateAt(terms.due))+'<small>Zahlung nach Auslieferung.</small>':'')+
+    (difference?row(cause+' · Spielraum beim Preis',(difference>0?'+':'−')+Math.abs(difference)+' %'):'')+
     (warning?paragraph(warning):'')+
     (v.counter?row('Gegenangebot',(sale?'+':'−')+v.counter+' %'):'')+
     '<div class="visit-contacts">'+rates.map(offer).join('')+'</div>'+
@@ -164,6 +174,7 @@ function visitPanel(s) {
       group(speed?'':button('Normaltempo','appointment:resume'),following===v?'':button('Mitfahren','appointment:follow'))
   }
   const terms=visitTerms(s)
+  if(terms.type==='cancelled') return paragraph(terms.issue)+button('Rückfahrt','appointment:return')
   return '<div class="visit-banner" style="--plant:'+site.color+'">'+site.name+'</div>'+
     visitSpeech(s,v)+tourChoices(s,v)+(v.result?visitReceipt(s,v):terms.price?visitOffer(s,v,terms):visitControl(s,v,terms))+
     group(button('Rückfahrt','appointment:return'))

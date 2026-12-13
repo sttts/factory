@@ -48,7 +48,7 @@ function hildeTakeover(s,p) {
   const h=s.hilde??={}
   const deals=h.deals??={}
   const caller=hildeCaller(p)
-  const friend=p.rival?.trust>=tourTrust||s.visits?.trust[p.id]>=tourTrust||activeAccord(s,p)
+  const friend=p.rival?.trust>=tourTrust||visitRecord(s,p,'trust')>=tourTrust||activeAccord(s,p)
   const tone=friend?'ally':h.refused?.[p.id]?.caller===caller?'snub':'majority'
   deals[p.id]={month:s.month,caller,tone}
 }
@@ -136,7 +136,7 @@ function hildeOptions(s) {
     if(p.offer) note('offer',56)
     else if(p.counter) note('counter',57)
     if(holding(p)) note('minority',29)
-    if(s.visits?.bans[id]>s.month) note('ban',55)
+    if(visitRecord(s,p,'bans')>s.month) note('ban',55)
     else if(refused?.month===s.month&&refused.caller===hildeCaller(p)&&!visitAccess(s,p).accepted) note('refused',77)
     else if(r?.tourUntil>s.month) note('tour',46)
     else if(r?.trust>=tourTrust) note('friend',32)
