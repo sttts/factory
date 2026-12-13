@@ -32,6 +32,13 @@ function followupQueue(s,f) {
   return queueStock(s,f.line?'line-'+f.line:f.stage)
 }
 
+// Capture the fault before a manual change can clear it. A later plan review may supply a more precise cause.
+function manualCause(s,action,drive) {
+  if(s.trial||s.design||s.lost) return
+  return productionDiagnosis(s).ranked.find(r=>r.level==='fault'&&remedyOffers(s,r).some(o=>
+    o.key===action&&(!drive||o.drive===drive)))
+}
+
 // Keep no object references. A reload must resume the same order and the same machine.
 function recordIntervention(s,cause,action) {
   if(!cause||!followupActions.includes(action)) return
@@ -91,6 +98,8 @@ function finishFollowup(s,f,result,ranked) {
   f.keep=followupWindow
   f.result=result
   if(result!=='gain') return
+  noteAchievement(s,'relief',{action:f.action,stage:f.stage,before:f.before,after:f.after,span:f.span,
+    product:f.product,line:f.line,queue:f.queue})
   const next=ranked.find(r=>r.level==='fault')
   const change=followupRate(f,f.before)+' → '+followupRate(f,f.after)
   const text=followupName(f)+' · '+change+' · Stück pro Monat'+(next?' · Nächster Engpass · '+followupName(next):'')

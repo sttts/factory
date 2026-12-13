@@ -6,6 +6,10 @@ const conversationPlaces={door:'Am Durchgang',bench:'Auf der Pausenbank',pack:'A
 
 // Keep the complaint within earshot of the same shift. The paper cannot invent the missed meal.
 function sharedBreaks(s,shared) {
+  if(s.talks&&!shared) {
+    recordIntervention(s,manualCause(s,'stagger'),'stagger')
+    noteAchievement(s,'stagger')
+  }
   s.talks=shared
   if(!shared&&s.missedMeal&&s.month-s.missedMeal.month<=3) s.missedMeal.resolved??=s.month
 }
