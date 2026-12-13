@@ -56,15 +56,21 @@ def check(engine):
                     'type': event, 'touchPoints': [dict(x=x, y=y, id=i+1) for i, (x, y) in enumerate(points)]
                 })
 
+        # Wait for the quote to fold and hit-test the bench against the current canvas layout.
+        def tap_bench():
+            page.wait_for_function('!sceneDirty')
+            pos = js("""()=>{
+                const [u,v]=iso(8,5.5,.75)
+                return {x:camera.x+u*camera.scale,y:camera.y+v*camera.scale}
+            }""")
+            assert js("({x,y})=>document.elementFromPoint(x,y+world.getBoundingClientRect().top)===world", pos)
+            page.locator('#world').tap(position=pos)
+            assert js('floorPlan.selection?.fixture===1'), js('[floorPlan.selection,camera]')
+
         # Both views must be usable without mouse hover, even on a narrow phone.
         tap('#planToggle')
-        pos = js("""()=>{
-            const [u,v]=iso(8,5.5,.75),r=world.getBoundingClientRect()
-            return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
-        }""")
-        assert js("([x,y])=>document.elementFromPoint(x,y)===world", pos)
         if engine.name == 'chromium':
-            page.touchscreen.tap(*pos)
+            tap_bench()
             grip = page.locator('#moveHandle').bounding_box()
             start = [(grip['x'] + grip['width']/2, grip['y'] + grip['height']/2)]
             dx, dy = js('iso(0,2).map(d=>d*camera.scale)')
@@ -89,8 +95,7 @@ def check(engine):
         tap('#cancelBuild')
         tap('[data-edit=fold]')
         assert js("floorPlan.folded")
-        page.touchscreen.tap(*pos)
-        assert js('floorPlan.selection?.fixture===1'), js('[floorPlan.selection,camera]')
+        tap_bench()
         tap('[data-edit=move]')
         assert js("building==='relocate'")
         tap('#cancelBuild')
