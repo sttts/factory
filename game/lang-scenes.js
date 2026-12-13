@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+{0} % Maschinentakt|{0}% machine rate|Cadence machine {0} %|Ritmo macchina {0}%|Ritmo de máquina {0} %|機械の生産速度 {0}%|机器节拍 {0}%
 Erster Auftrag ausgeliefert|First order delivered|Première commande livrée|Primo ordine consegnato|Primer pedido entregado|初受注分を出荷|首笔订单交付
 Das Werk am Tag der Auslieferung|The works on dispatch day|L’usine le jour de l’expédition|Lo stabilimento il giorno della spedizione|La fábrica el día del envío|出荷当日の工場|发货当天的工厂
 Die letzte Kiste ging an {0}. Für die Rechnung über {1} genügte ein Umschlag.|The last crate went to {0}. The invoice for {1} took just one envelope.|La dernière caisse est partie chez {0}. Pour la facture de {1}, une enveloppe a suffi.|L’ultima cassa è partita per {0}. Per la fattura di {1} è bastata una busta.|La última caja salió para {0}. Para la factura de {1} bastó un sobre.|最後の一箱を{0}に出荷した。{1}の請求書は封筒一通に収まった。|最后一箱货发往{0}。金额为{1}的发票倒是一个信封就装下了。

@@ -19,7 +19,7 @@ function cellWork(s,o) {
   const work=steps.find(job=>job.state==='Läuft')||steps.find(job=>job.phase)||steps[0]
   const setup=main?s.setup:line?.setup
   const service=line?.service||o.service
-  const running=work?.state==='Läuft'&&!setup&&!o.stopped&&!(service>0)&&o.health>0
+  const running=work?.state==='Läuft'&&!o.fitting&&!setup&&!o.stopped&&!(service>0)&&o.health>0
   const id=line?.product??(main&&!setup?s.product:o.tooling)??finishFamilies[family].products[0]
   const phase=work?.phase||0
   return {family,id,setup,service,running,phase,second:!!work&&steps[1]===work,p:motionPhase(phase),era:machineEra(o)}
@@ -251,6 +251,7 @@ function drawFinishCell(s,o) {
       else tool()
     }
     toolPlate(o,job,t,w>2?.52:.55)
+    fitAttachments(mountingKit(o),p*Math.PI*2,running)
   })
   if(w<=2) machinePatina({...o,type:finishingArt[family][0]},t)
 }

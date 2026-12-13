@@ -870,7 +870,7 @@ function machineEra(o) {
 }
 
 function industryStation(o,[palette,draw]=industryStations[o.type]) {
-  const running=o.status==='Läuft'&&!o.stopped
+  const running=o.status==='Läuft'&&!o.stopped&&!o.fitting&&!o.service&&!(o.health<=0)
   const progress=o.progress||0
   at(o.x,o.y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
@@ -889,6 +889,7 @@ function industryStation(o,[palette,draw]=industryStations[o.type]) {
       dot(44,11,4.2,light,ink,1.2)
       dot(43,10,1,'#fffde0',null)
     })
+    fitAttachments(mountingKit(o),motionPhase(progress)*Math.PI*2,running)
   })
 }
 

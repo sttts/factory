@@ -17,8 +17,10 @@ const toolHits={
   coat:'air',mirror:'air',solar:'air'
 }
 
-function machineSound(machine,point,cycle,health,drive,hit) {
-  const [name,level,rate=1]=drive
+function machineSound(machine,point,cycle,health,drive,hit,asset=machine) {
+  if(asset.fitting) return
+  const [name,level,base=1]=drive
+  const rate=base*(1+.04*((asset.retrofit?.stage||1)-1))
   sustain(machine,name,point,level,rate)
   const phase=motionPhase(cycle)
   const phases=soundScene.phases
@@ -65,7 +67,7 @@ function workshopSounds(s,previous) {
       const tools=finishingArt[o.type.slice(7)]
       for(const [i,p] of jobs.entries()) if(p.state==='Läuft') {
         const tool=tools[i]||tools[0]
-        machineSound(p,equipmentPoint(o),p.phase,o.health,machineSounds[tool]||['workshop',.12],toolHits[tool])
+        machineSound(p,equipmentPoint(o),p.phase,o.health,machineSounds[tool]||['workshop',.12],toolHits[tool],o)
       }
     } else if(o.type==='press'&&o.lineId!=null) {
       const line=s.lines.find(l=>l.id===o.lineId)

@@ -178,10 +178,10 @@ function equipment(s,i,o) {
       }
       case 'press':
         drawPress({...o,...(l?{...l,buffer:l.parts}:{state:'Unbesetzt',phase:0,buffer:0})},motionTime(s),false,l?.product)
-        if(l) tooling({...l,x,y},l.product,motionTime(s))
+        if(l) tooling({...o,...l,x,y},l.product,motionTime(s))
         break
       case 'bench':
-        drawTable(o)
+        drawTable(o,s,l)
         if(l?.packed) {
           if(l.packing>.68) packingPiece(l.product,u,v,.88,motionTime(s))
           else blankPair(l.product,u,v,.88,13)

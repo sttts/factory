@@ -154,12 +154,14 @@ function drawPress(p,t,vent=true,product=0) {
   // Unlike the building, the control panel belongs to the machine's installation year.
   const built={month:p.age??0},period=year(built)
   const blank=(x,y,z,r)=>blankPair(product,x,y,z,r)
-  const running=p.state==='Läuft'
+  const running=p.state==='Läuft'&&!p.fitting&&!p.service&&!p.stopped&&p.health>0
+  const kit=mountingKit(p)
   const angle=motionPhase(p.phase)*Math.PI*2
   const down=(1-Math.cos(angle))*.5
   const strain=running&&(p.speed>1||utilization(p)>92)
   const shake=running?Math.pow(down,7)*(.6+(1-p.health/100)*1.8+(strain?1.6:0)):0
   at(p.x,p.y,0,() => {
+    if(p.rot) ctx.scale(-1,1)
     ctx.translate(shake*.6,shake)
     const [u,v]=iso(.78,.72,2.36)
     const [a,b]=iso(.24-p.x,.72,2.83)
@@ -174,10 +176,12 @@ function drawPress(p,t,vent=true,product=0) {
         oval(age*8+Math.sin(age*7)*4,-age*32,3+age*7,4+age*6,'#fff6d8',null)
       }
     })
-    flywheel(...iso(1.13,.09,2.04),angle)
+    dieTransmission(kit,angle)
     cached('press',-112,-144,228,260,pressBody)
+    if(period>=2005) modernDie()
+
     // Original cast iron keeps its brass plate. Newly installed drives have a guarded control pod.
-    if(shopEra(built)>=2) {
+    if(shopEra(built)>=2&&!(kit?.stage>=5)) {
       face(.18,1.78,2.52,1,()=>{
         rect(8,7,48,25,'#cddbdd',ink,2,5)
         rect(12,10,32,18,'#113951',ink,1,2)
@@ -206,8 +210,8 @@ function drawPress(p,t,vent=true,product=0) {
       dot(36,8,4,running?'#8cff6d':'#eb5935')
     })
     if(period>=2005) {
-      block(.42,1.32,2.4,.15,.15,.45,darkSteel)
-      at(.5,1.4,2.87,()=>{
+      block(.3,1.43,2.3,.15,.15,.55,darkSteel)
+      at(.38,1.51,2.87,()=>{
         rect(-5,-19,10,21,ink,ink,1,2)
         for(let i=0;i<3;i++) rect(-4,-17+6*i,8,5,i===(running?2:p.service?1:0)?['#ff5539','#ffcc15','#63ff92'][i]:'#405462',null)
       })
@@ -235,6 +239,7 @@ function drawPress(p,t,vent=true,product=0) {
       local(9,8,()=>wornEnamel(46,p.health))
       local(1,96,()=>wornEnamel(68,p.health))
     })
+    fitAttachments(kit,angle,running)
     if(p.service>0) at(.65,1.85,1.43,()=>wrenchStroke(t))
     if (p.health < 42) {
       at(1.92,1.64,.16,() => {
@@ -251,7 +256,7 @@ function drawPress(p,t,vent=true,product=0) {
       rect(-16,-3,32*(1-p.service/6),6,'#24b1ac',null,0,2)
     })
   })
-  for(let i=0;i<Math.min(6,p.buffer);i++) blank(p.x+1.6,p.y+2.25,.04+i*.125,13)
+  for(let i=0;i<Math.min(6,p.buffer);i++) blank(p.x+(p.rot?2.25:1.6),p.y+(p.rot?1.6:2.25),.04+i*.125,13)
 }
 
 function tin(x,y,z,painted=true,r=13) {
@@ -736,9 +741,11 @@ function directorRoom(t,tier,period,away,behindDesk,cue,s) {
 // New techniques add separate animated tooling to the original cast-iron press.
 function tooling(p,product,t) {
   if(product===0||p.operation) return
-  const working=p.state==='Läuft'
+  const working=p.state==='Läuft'&&!p.fitting
   const f=motionPhase(p.phase)*Math.PI*2
-  at(p.x+.79,p.y+.85,2.52,()=>{
+  at(p.x+(p.rot?.85:.79),p.y+(p.rot?.79:.85),2.52,()=>{
+    if(p.rot) ctx.scale(-1,1)
+    if(p.retrofit) ctx.translate(-28,-7)
     if(product===1) {
       rect(-13,-12,28,12,'#63757e',ink,2,2)
       line([-7,-7,7,-7],'#ffe7a4',2)

@@ -645,7 +645,8 @@ function drawYard(s,enqueue,sky,fire) {
   if(inDistrictView(palletStand.x,palletStand.y-run/2,125)) {
     enqueue(depthAt(palletStand.x,palletStand.y-run/2),()=>loadingCart(s,lift,run))
   }
-  if(s.remodel||s.nextWork) drawWorksite(s,enqueue)
+  if(s.remodel||s.nextWork||s.fittingKeys) drawWorksite(s,enqueue)
+  drawRetrofitMoments(s,enqueue)
 
   const pickup=s.freight?.[0]
   if(pickup) {
