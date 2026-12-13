@@ -44,11 +44,13 @@ function productNavigation(win,action) {
   const [command,target]=action.split(':')
   const routes=['catalog','component','supplyFor','reviewOffer','prepare','readTech','upgradePath','locateTool','sector']
   if(command==='panel') {
-    if(!['catalog','product','press0','press1','table0','table1','bank'].includes(target)) return
+    if(!['catalog','product','press0','press1','table0','table1','bank','crew','parts','lab','storage'].includes(target)) return
+    if(!['catalog','product','order','prepare','component','market','lab'].includes(win.dataset.kind)) return
   } else if(!routes.includes(command)) return
-  const content=win.querySelector('.content')
+  const content=win.querySelector('.content'),book=offerBooks.get(state)
   return {kind:win.dataset.kind,goal:win.upgradeGoal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,
-    query:content.querySelector('input[type=search]')?.value,top:content.scrollTop,view:cameraPosition(),book:offerBooks.get(state),
+    query:content.querySelector('input[type=search]')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
+    models:content.querySelector('.models')?.scrollLeft||0,
     results:content.querySelector('.catalog-results')?.scrollTop||0,
     open:[...content.querySelectorAll('details[open]')].map(el=>el.dataset.fold),previous:win.previousProduct}
 }
@@ -82,6 +84,8 @@ function returnToProduct(win) {
     content.querySelector('.catalog-results').scrollTop=entry.results
   }
   for(const el of content.querySelectorAll('details')) el.open=entry.open.includes(el.dataset.fold)
+  const models=content.querySelector('.models')
+  if(models) models.scrollLeft=entry.models
   content.scrollTop=entry.top
   frameMachine(state)
   Object.assign(camera,entry.view)

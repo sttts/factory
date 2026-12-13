@@ -189,6 +189,10 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(command==='back'&&win.previousProduct) {
+    returnToProduct(win)
+    return updateUI(true)
+  }
   if(['close','back','closeAll'].includes(command)) {
     if(win.parentElement!==panels||id==='lost') return
     if(toolView&&(id===toolView.key||command==='closeAll')) leaveTool()
@@ -724,7 +728,10 @@ world.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(registry.open||games.open||e.target===document.getElementById('language')) return
   if(e.target.matches('.catalog-search input')) {
-    if(e.key==='Enter') e.target.closest('.window').querySelector('.catalog-results button')?.click()
+    if(e.key==='Enter') {
+      const first=e.target.closest('.window').querySelector('.catalog-results button')
+      if(first) {e.target.blur();first.click()}
+    }
     return
   }
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return

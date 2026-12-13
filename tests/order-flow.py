@@ -10,6 +10,72 @@ root = Path(__file__).resolve().parents[1]
 url = (root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')).as_uri()
 
 
+def check_navigation(page, click):
+    js = page.evaluate
+    page.set_viewport_size({'width': 744, 'height': 800})
+    js("""panels.replaceChildren();state=startShift(state.identity);state.skills=products.map((p,id)=>id)
+          state.stock[2]=6;openPanel('storage');updateUI(true)""")
+    before = js('serialize(state)')
+    click('storage', 'catalog:2')
+    catalog = page.locator('#win-catalog')
+    assert 'Lackblech' in catalog.inner_text()
+    click('catalog', 'returnProduct')
+    assert page.locator('#win-storage').is_visible()
+
+    # Enter the same catalogue twice from a local query and restore its previous selection and query.
+    click('storage', 'catalog:2')
+    search = catalog.locator('input')
+    search.fill('Blechdosen')
+    search.press('Enter')
+    assert js('catalogId===0') and 'Weißblech' in catalog.inner_text()
+    click('catalog', 'returnProduct')
+    assert js('catalogId===2') and search.input_value() == 'Blechdosen'
+    search.fill('')
+    click('catalog', 'component:coat')
+    assert 'Lackhülsen' in page.locator('#win-component').inner_text()
+    click('component', 'returnProduct')
+    click('catalog', 'panel:press0')
+    page.wait_for_function('!!flowFrame')
+    click('press0', 'returnProduct')
+    assert js('catalogId===2')
+    assert before == js('serialize(state)')
+
+    # A nested product lookup may replace the whole circular. Keep the original ranking and page.
+    js("panels.replaceChildren();openPanel('order');updateUI(true)")
+    click('order', 'panel:product')
+    click('product', 'offerFilter')
+    click('product', 'offerSector:road')
+    click('product', 'offerSort:quick')
+    click('product', 'offerPage:1')
+    book = page.locator('#win-product')
+    row = book.locator('article[data-offer]').last
+    row.locator('[data-action^="catalog:"]').scroll_into_view_if_needed()
+    inspect = """()=>{
+      const {list,page,mode,filter}=offerBook(state)
+      return [list,page,mode,filter,$('#win-product .content').scrollTop,cameraPosition()]
+    }"""
+    snapshot = js(inspect)
+    assert snapshot[1:4] == [1, 'quick', 'road'] and snapshot[4] > 100
+    chosen = row.get_attribute('data-offer')
+    click('product', 'catalog:'+chosen)
+    assert js('catalogId') == int(chosen)
+    click('catalog', 'reviewOffer:'+chosen)
+    assert js('offerBook(state).pick') == int(chosen)
+    click('product', 'returnProduct')
+    js("camera.u+=80;camera.v+=50")
+    click('catalog', 'returnProduct')
+    restored = js(inspect)
+    assert restored == snapshot, (restored, snapshot)
+    assert before == js('serialize(state)')
+
+    # The next month can change all terms, but cannot reorder the displayed page.
+    previous = row.inner_text()
+    js("state.month++;state.time+=MONTH;refreshMarket(state);updateUI(true)")
+    assert row.get_attribute('data-offer') == chosen and row.inner_text() != previous
+    assert 'Konditionen geändert' in row.inner_text() and js(inspect)[:4] == snapshot[:4]
+    assert js("Array.from(document.querySelectorAll('#win-product [data-offer]')).every(el=>el.innerText.includes(state.contracts[+el.dataset.offer].name))")
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1440, 'height': 904}, locale='de-DE', has_touch=True)
@@ -92,6 +158,19 @@ def check(engine):
         run_until('state.month===state.firstDecorated.due', 64)
         assert 'Zahlungseingang' in bill.inner_text() and js('!state.accounts.length')
 
+        # The research result remains accessible from both the lab and the newspaper.
+        js("panels.replaceChildren();openPanel('lab');updateUI(true)")
+        page.locator('#win-lab .launch-card [data-action="catalog:2"]').click()
+        assert js('catalogId===2')
+        click('catalog', 'returnProduct')
+        assert page.locator('#win-lab .launch-card').is_visible()
+        js("panels.replaceChildren();openPanel('paper');readPaper(state.news.find(n=>n.completed===2).month);updateUI(true)")
+        edition = js('issue')
+        page.locator('#win-paper .launch-card [data-action="catalog:2"]').click()
+        assert js('catalogId===2')
+        click('catalog', 'returnProduct')
+        assert js('issue') == edition and page.locator('#win-paper .launch-card').is_visible()
+
         # Locked recipes, an occupied lab and no funds each leave an actionable explanation.
         js("""panels.replaceChildren();state=startShift(state.identity);state.month=2;state.time=60
               learn(state,1);showCatalog(2);updateUI(true)""")
@@ -124,6 +203,8 @@ def check(engine):
         page.locator('#orderMenu [data-queue=active]').click()
         assert page.locator('#orderRows [data-stage=queued]').count() == 0
         page.keyboard.press('Escape')
+
+        check_navigation(page, click)
 
         # Local text fragments work on a small touch screen. Switching languages keeps state unchanged.
         js('panels.replaceChildren();showCatalog(2);updateUI(true)')
