@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [opening, controls, industry, transport, navigation, staff, research, persistence]
+        suite: [opening, controls, goals, industry, transport, navigation, staff, research, persistence]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,6 +92,12 @@ jobs:
           python tests/chronicles.py
           python tests/rival-talk.py
           python tests/visuals.py
+      - name: Follow workshop goals through delivery, payment and expansion
+        if: matrix.suite == 'goals'
+        run: |
+          python tests/guide.py --packed
+          python tests/goal-journey.py
+          python tests/guide-stages.py
           python tests/career.py
           python tests/career-goals.py
           python tests/memories.py
@@ -106,8 +112,6 @@ jobs:
           python tests/briefing.py
           python tests/safety.py
           python tests/construction.py --packed
-          python tests/guide.py --packed
-          python tests/guide-stages.py
           python tests/departments.py
           python tests/talk.py --packed
           python tests/offers.py --packed
