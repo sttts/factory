@@ -607,17 +607,17 @@ function workshopDetails(s) {
 }
 
 // The runners leave two open channels for the tines.
-function pallet(x,y,z,n,id,last=false) {
+function pallet(x,y,z,n,id,last=false,modelKey) {
   if(!n) return
   for(const a of [.015,.335,.655]) block(x,y+a,z-.07,.77,.1,.07,wood)
   block(x,y,z,.77,.77,.083,wood)
-  at(x+.385,y+.385,z+.087,()=>printedCarton(id,n,last))
+  at(x+.385,y+.385,z+.087,()=>printedCarton(id,n,last,0,null,modelKey))
 }
 
 function waitingPallet(s,offset=0) {
   const {x,y,w,d}=palletStand
   const n=s.atLift||0
-  pallet(x-w,y-d-offset,.34,Math.min(n,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=12)
+  pallet(x-w,y-d-offset,.34,Math.min(n,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=12,s.job?.modelKey)
 }
 
 function loadingCart(s,lift,run) {
@@ -634,7 +634,7 @@ function loadingCart(s,lift,run) {
   for(const u of [.04,.68]) block(x+u,y+.76,.24,.1,.06,.09,red)
   const n=s.atLift||0
   const feed=s.lift.load?liftPace(Math.max(0,Math.min(1,(s.lift.progress-.59)/.08)),.2):1
-  if(n>12&&feed===1&&run) pallet(x,y-run,.34,Math.min(n-12,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=24)
+  if(n>12&&feed===1&&run) pallet(x,y-run,.34,Math.min(n-12,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=24,s.job?.modelKey)
   if((run||feed===1)&&(!lift.inserting||lift.loaded)) waitingPallet(s,run*(1-feed))
   hitBox('order',x+.37,y+.37,-.22,68,84,'Übergabe an den Stapler',n+' Stück bereit · '+(s.toLift||0)+' unterwegs')
 }

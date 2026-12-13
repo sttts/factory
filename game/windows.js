@@ -211,7 +211,7 @@ function reservation(s) {
   const [o]=s.orderQueue
   if(!o) return ''
   return '<button class="reserved" data-action="orderList"><span><b>Vorgemerkt · '+s.orderQueue.length+
-    '</b><br>'+products[o.product].name+' · '+o.name+'<br>'+orderLabel(o)+'</span><b>▴</b></button>'
+    '</b><br>'+products[o.product].name+' · '+o.name+brandHint(o.modelKey)+'<br>'+orderLabel(o)+'</span><b>▴</b></button>'
 }
 
 // Rank the monthly circular once. A delivery or a change in wages must not move a button under the pointer.
@@ -256,7 +256,7 @@ function offerCard(s,id,picked) {
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
     row(order.name,orderLabel(order))+
-    customerNote(id,order)+
+    requestCard(s,order,true,customerNote(id,order))+
     row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')+dockAdvice(s,id)+
     orderDates(s,order,e)+standingImpact(s,e.plan,id)+(blocked?'':offerActions(s,id,taken))+
     '</article>'
@@ -282,7 +282,7 @@ function productPanel(s) {
   const note=s.job||s.orderQueue.length?'':'Wähle ein freigeschaltetes Produkt.'
   return '<div class="offer-book">'+productSearch()+reservation(s)+offerHeader(s,book)+(note?paragraph(note):'')+sort+pager+
     list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id)).join('')+pager+
-    paragraph('Tagespreis · 24 Stück · Zahlung bei Abholung.')+
+    paragraph('Tagespreis · 24 Stück · Zahlung bei Abholung.')+link(tradeCopy.mail,'clients')+
     group(button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+'</div>'
 }
 function labPanel(s) { return labLinks(s)+techTree(s) }
@@ -305,7 +305,7 @@ function labColumn(n,previous) {
   if(n.completed!=null) {
     const tech=n.completed
     text='<h4>Serienreif</h4>'+button(techniques[tech][0],'readTech:'+tech)+projectBenefit(tech)+
-      (techProduct(tech)!=null?launchCard(state,techProduct(tech)):'')
+      (techProduct(tech)!=null?launchCard(state,techProduct(tech),false,n.completedModel??null):'')
   }
   if(id===null) return text+(n.progress?'<h4>Aus dem Labor</h4>'+paragraph(noticeTrends(n.progress,[previous?.progress]))+link('Zum Labor','lab'):'')
   const [name,,cost,months]=techniques[id]
@@ -392,7 +392,7 @@ function paperPanel(s) {
     '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n,s.conversations)+financialColumn(s,n,previous?.finance)+'</article>'+
     '<article>'+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
     row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
-    (n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
+    brandColumn(n)+(n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
     '</article></div>'+link('Prüfbericht','audit')
 }
 let personSerial=null, staffJob='', staffSort='Eintritt', fireSerial=null
@@ -593,13 +593,13 @@ function panelText(id,s,win) {
         row('Kalkulation bei '+e.months+' Monaten',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
         row('Lohnanteil',mark(-e.labour))+row('Energieanteil',mark(-e.energy))+row('Fracht und Wartung',mark(-e.transport-e.upkeep))+
         row('Vor Zinsen und Steuern',mark(e.net))+
-        (b?'<hr>'+row('Letzte Lieferung',b.qty+' Stück')+row('Rechnungsbetrag',mark(b.income))+
+        (b?'<hr>'+row('Letzte Lieferung',b.qty+' Stück')+brandHint(b.modelKey)+row('Rechnungsbetrag',mark(b.income))+
           row('Verzugsabzug',mark(Math.max(0,b.penalty)))+row('Eingang',dateAt(b.due))+
           row('Betriebsausgaben seit voriger Lieferung',mark(b.costs)):'')+link('Zahlungskalender','cash')
     }
     case 'order':
       return productSearch()+orderNavigation(s)+(employee(s,7)?'':stationStaff(s,7,'Stapler'))+
-        (j?row(j.name,j.qty+' × '+p.name)+orderSteps(s)+problemCard(s)+
+        (j?row(j.name,j.qty+' × '+p.name)+requestCard(s,j)+orderSteps(s)+problemCard(s)+
         row('Auftragswert',mark(j.qty*j.price))+row('Liefertermin',j.spot?'Offen':dateAt(j.due))+
         (j.internal?'':paragraph(j.spot?'Zahlung bei Abholung.':!j.standing&&s.crisis?'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'))+
         group(link('Kalkulation','estimate'),j.spot||j.extended||bindingOrder(j)?'':button('Frist +3 Monate · Preis −8 %','extend'))+

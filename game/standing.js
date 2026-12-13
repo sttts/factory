@@ -5,8 +5,9 @@ function recordInvoice(s,client,j,late) {
   const {product,qty,price}=j
   if(!products[product]||!qty||!Number.isFinite(price)) return
   const {income,penalty}=settlement(s,j,s.month*MONTH)
+  buyerResult(s,j,late?'late':'met')
   const history=client.history??=[]
-  history.unshift({month:s.month,product,qty,price,income,penalty,late})
+  history.unshift({month:s.month,product,qty,price,income,penalty,late,...modelFields(j)})
   if(history.length>8) history.pop()
   if(client.orders===2) announce(s,'Stammkunde · '+j.name+' · Liefervertrag','success','clients','customer:'+j.name)
 }

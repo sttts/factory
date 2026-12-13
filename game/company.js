@@ -586,6 +586,7 @@ function publish(s,completed) {
   boardMonth(s)
   s.milestones??=[]
   const issue=frontPage(s,completed)
+  printBrands(s,issue)
   townStory(s,issue)
   lotteryMonth(s,issue)
   appealStory(s,issue)

@@ -306,6 +306,9 @@ function act(win,action) {
     case 'vendor': chooseVendor(s,n); break
     case 'orderList': showDealMenu(orderMenu,arg); break
     case 'accept': if(currentTerms(s,n)) selectOrder(s,s.contracts[n]); break
+    case 'declineQuote': if(currentTerms(s,n)) declineQuote(s,n); break
+    case 'findFitting': findFitting(s); break
+    case 'repeatSale': repeatSale(s,n); break
     case 'spot': if(currentTerms(s,n)) selectOrder(s,marketLot(s,n)); break
     case 'extend': extendContract(s); break
     case 'focusWorker': {

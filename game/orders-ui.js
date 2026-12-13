@@ -16,7 +16,7 @@ function searchResults(query) {
   const section=(title,rows)=>rows.length?'<strong>'+title+'</strong>'+group(...rows):''
   const goods=[],raw=[],inputs=[],machines=[],projects=[]
   for(const [id,p] of products.entries()) {
-    if(match(p.name)) goods.push(button(p.name,'catalog:'+id))
+    if(match(p.name)||brandMatch(state,id,match)) goods.push(button(p.name+brandHint(modelFor(state,id)),'catalog:'+id))
     if(match(p.material)) raw.push(button(p.material+' · '+p.name,'catalog:'+id))
   }
   for(const [key,[name,,,item]] of Object.entries(departments)) {
@@ -106,8 +106,8 @@ function researchSummaryCard(s,id) {
   const issue=techIssue(s,tech)
   const missing=researchPath(s,tech).steps.filter(t=>t!==tech)
   const duration=labDuration(s,tech)
-  if(ready) return row(name,standardTechnology(s,tech)?'✓ '+standardLabel(s,tech):'✓ Serienreif')
-  return row(button('Forschungsweg · '+name,'upgradePath:'+tech),'Ab '+when)+
+  if(ready) return row(name+brandHint(modelFor(s,id)),standardTechnology(s,tech)?'✓ '+standardLabel(s,tech):'✓ Serienreif')
+  return row(button('Forschungsweg · '+name+brandHint(modelFor(s,id)),'upgradePath:'+tech),'Ab '+when)+
     row('Marktstart · '+debut,standardLabel(s,tech))+
     (missing.length?row('Vorstufen fehlen',missing.map(k=>techniques[k][0]).join(' · ')):'')+
     row('Maschinenbonus',mark(saving)+' · '+machineMonths+' Mon.')+
@@ -159,9 +159,9 @@ function launchText(s,id) {
   return current+(needsExtraction(s,id)?' · '+(finishingLine(s,id)?.names||pairedDies)[0]+' · Abgase · Absaugung fehlt':'')
 }
 
-function launchCard(s,id,preparing=false) {
+function launchCard(s,id,preparing=false,key=modelFor(s,id)) {
   return '<section class="launch-card">'+researchSample(productTech(id))+'<div><b>Serienreif · '+products[id].name+'</b>'+
-    '<small>'+launchText(s,id)+'</small></div>'+group(button('Angebot ansehen','reviewOffer:'+id),
+    brandHint(key)+'<small>'+launchText(s,id)+'</small></div>'+group(button('Angebot ansehen','reviewOffer:'+id),
       preparing?'':button('Produktion vorbereiten','prepare:'+id),button('Produktkatalog','catalog:'+id))+'</section>'
 }
 function machineReadiness(s,o,busy) {
@@ -262,11 +262,12 @@ function currentTerms(s,id) {
 }
 function offerActions(s,id,taken) {
   const queued=s.job||s.orderQueue.length
-  const action=taken?'Angenommen':queued?'In Warteliste aufnehmen':'Jetzt annehmen'
+  const o=s.contracts[id]
+  const action=o.declined?tradeCopy.declined:taken?'Angenommen':queued?'In Warteliste aufnehmen':'Jetzt annehmen'
   const spot=button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)
   if(!currentTerms(s,id)) return group(button('Konditionen geändert · Prüfen','reviewTerms:'+id))
-  return (queued&&!taken?'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
-    group(button(action,'accept:'+id,taken),spot,taken?button('Warteliste zeigen','orderList:queued'):'',
+  return (queued&&!taken&&!o.declined?'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
+    group(button(action,'accept:'+id,taken||o.declined),spot,o.requestKey&&!taken&&!o.declined?button(tradeCopy.decline,'declineQuote:'+id):'',taken?button('Warteliste zeigen','orderList:queued'):'',
     button('Produktion vorbereiten','prepare:'+id))
 }
 function firstDelivery(s) {

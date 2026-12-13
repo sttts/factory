@@ -163,7 +163,7 @@ function catalogPanel(s) {
   const browse='<div class="sectors">'+family.join('')+'</div><div class="models">'+items.map(i=>
     '<button data-action="catalog:'+i+'" class="'+(id===i?'current':'')+'">'+researchSample(productTech(i))+
     '<span>'+products[i].name+'</span><small>'+(s.skills.includes(i)?'✓ ':'')+research[i][1]+'</small></button>').join('')+'</div>'
-  return '<div class="catalog-head">'+productSearch()+button('Marktübersicht','boardOpen:'+id)+'</div>'+graphPanel(s,id)+'<div class="sheets">'+productMargin(s,id)+assemblyPanel(s,id)+'</div>'+browse+
+  return '<div class="catalog-head">'+productSearch()+button('Marktübersicht','boardOpen:'+id)+'</div>'+graphPanel(s,id)+modelCatalogue(s,id)+'<div class="sheets">'+productMargin(s,id)+assemblyPanel(s,id)+'</div>'+browse+
     productOffers(s,id)+preparation(s,id)+toolPanel(s,id)+marketPanelLink(s,id)
 }
 

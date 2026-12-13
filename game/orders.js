@@ -193,7 +193,7 @@ function extendedOrder(o) {
 // Keep the estimate at signing. A later change of price or operator cannot rewrite it.
 function signedOrder(s,order) {
   const {income,net}=orderCost(s,order)
-  return {...order,since:s.time,estimate:{income,cost:income-net}}
+  return labelOrder(s,{...order,since:s.time,estimate:{income,cost:income-net}})
 }
 
 // The project effort stays in laboratory months. Only scientists actually present speed up a settlement.
