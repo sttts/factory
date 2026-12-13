@@ -62,12 +62,34 @@ function trialDelta(s,start,months) {
 function trialCopies({base,draft,result:q}) {
   const doorOnly=base.talks&&q.doorsAdded.length===1&&!q.added.length&&!q.sales.length&&!q.fees&&q.cost===DOOR_COST
   const copies=Array.from({length:doorOnly?3:2},()=>structuredClone(base))
+  for(const s of copies) s.trial=true
   applyRemodel(copies[1],draft,q)
+  if(doorOnly) sharedBreaks(copies[2],false)
   for(const s of copies) {
     s.autoOrder=false
-    s.trial=true
     for(const l of s.lines) l.next=Infinity
   }
-  if(doorOnly) copies[2].talks=false
   return copies
+}
+
+// Keep the monthly sample comparable even when Christmas falls outside it. Read the actual
+// deadline outcome on each copy before the next month's first shipment can inflate its count.
+function* planTrial(plan) {
+  const {base}=plan
+  const months=hasTech(base,14)?3:1
+  const copies=trialCopies(plan),start=copies.map(trialMetrics)
+  const frame=step/secondsPerDay
+  const regular=Math.round(months*MONTH/frame)
+  const christmas=copies.length===3&&base.job&&base.network.holiday==='offen'
+  const frames=christmas?Math.max(regular,Math.ceil((2*MONTH-base.time)/frame)+1):regular
+  let results,holiday
+  for(let i=1;i<=frames;i++) {
+    const closing=christmas&&!holiday&&copies[0].time+frame>=2*MONTH
+    const shipped=closing&&copies.map((s,k)=>Math.min(base.job.qty,base.delivered+(s.lineLog?.loaded||0)-start[k].delivered))
+    for(const s of copies) tick(s,frame)
+    if(i===regular) results=copies.map((s,k)=>trialDelta(s,start[k],months))
+    if(closing) holiday=copies.map((s,k)=>({shipped:shipped[k],earned:s.network.holiday==='geliefert',mood:s.mood}))
+    if(i%10===0) yield Math.floor(i/frames*100)
+  }
+  return {months,results,holiday}
 }

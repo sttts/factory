@@ -268,7 +268,11 @@ function benchStock(s,i) {
 }
 function packingBench(s,i) {
   const waiting=benchStock(s,i)
-  const ready=Math.ceil((s.packed-(s.atLift||0)-(s.toLift||0)-i)/2)
+
+  // Keep the first batch at the working table until collection, even if a save ends the reaction.
+  const second=s.achievements?.product?.table===2&&!s.deliveries&&!s.delivered&&!s.lift.load&&!s.atLift&&!s.toLift
+  const slot=second?1-i:i
+  const ready=Math.ceil((s.packed-(s.atLift||0)-(s.toLift||0)-slot)/2)
   const stroke=waiting&&i===0&&!packingBelt(s)?Math.max(0,1-motionSeconds(1-s.packing)/.35):0
   for(let n=0;n<waiting;n++) {
     const z=.9+.175*(waiting-1-n)
@@ -276,7 +280,11 @@ function packingBench(s,i) {
     else for(const h of [0,.086]) blankPair(s.product,.35,5.56,z+h)
   }
   if(ready>1) at(1.47,5.39,.86,()=>printedCarton(s.product,ready-1,false,0,null,s.job?.modelKey))
-  if(ready>0) goods(s.product,.93,5.65,.91,motionTime(s))
+  if(ready>0) at(.93,5.65,.91,()=>{
+    goods(s.product,0,0,0,motionTime(s))
+    const first=!slot&&sceneMoment(s,'product')
+    if(first) sceneGlint(first)
+  })
   if(ready<=1) at(1.57,5.23,.89,()=>{
     poly([-13,-4,9,-8,17,-2,-6,5],'#fff9dd',ink,1)
     line([-4,-3,6,-5],'#966745',1)

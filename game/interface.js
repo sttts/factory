@@ -320,6 +320,7 @@ function act(win,action) {
   if(guideAction(s,command,arg,win)||inspectionAction(s,command,arg,win)) return updateUI(true)
   if(townAction(s,command,arg,win)||patentAction(s,command,arg,win)||networkAction(s,command,arg,win)) return updateUI(true)
   switch(command) {
+    case 'wealthPick': case 'wealthShow': case 'wealthReturn': wealthAction(s,win,command,arg); break
     case 'service': service(state,p); break
     case 'panel': openPanel(arg); break
     case 'tradePress': tradePress(s,p); if(id.startsWith('trade'))win.remove(); break
@@ -654,16 +655,18 @@ function updateUI(force=false) {
   }
   if(!force&&speed&&performance.now()<nextUpdate) return
   nextUpdate=performance.now()+(compactGraphics?160:95)
+  // One snapshot keeps the production strip, urgent actions and next goal in agreement.
+  const report=readPressure(state)
   updateTools()
-  updateNotices(state)
+  updateNotices(state,report)
   arrangeDesk()
   if(!$('#win-hire')) readingPost.delete(state)
   if($('#win-worker')) personIndex=state.workers.findIndex(w=>w.serial===personSerial)
   setLabel($('#date'),tr(dateAt(state.month)))
   updateAccount(state,force)
 
-  updateDeals(state)
-  updateGuide(state)
+  updateDeals(state,report)
+  updateGuide(state,report)
   if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
   updateHints(state)
 }

@@ -156,11 +156,11 @@ function installDeals() {
 }
 
 // Update existing buttons in place so the clock never interrupts a tap, hover or keyboard focus.
-function updateDeals(s) {
+function updateDeals(s,report) {
   const list=$('#deals'),entries=orderEntries(s),items=businessItems(s,entries)
 
   // Keep the contract, its supplies and the production floor adjacent before research.
-  items.splice(2,0,productionItem(s))
+  items.splice(2,0,productionItem(s,report))
   if(activeMenu) {
     if(activeMenu.game!==s||games.open||registry.open||decisionDesk.open) closeDealMenu()
     else if(activeMenu===orderMenu) refreshOrders(entries)

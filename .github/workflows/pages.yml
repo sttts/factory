@@ -104,6 +104,9 @@ jobs:
           python tests/land.py
           python tests/mayor.py
           python tests/estate.py
+          python tests/wealth.py
+          python tests/scenes.py
+          python tests/opening.py
           python tests/visits.py
           python tests/signals.py
           python tests/street.py

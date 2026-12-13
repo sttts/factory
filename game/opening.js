@@ -1,0 +1,145 @@
+'use strict'
+
+// Names, machines and contact points come from this order and floor plan, including moved benches.
+function openingCaption(order) {
+  const model=modelCards.get(order.modelKey)
+  return order.name+' · '+order.qty+' × '+products[order.product].name+(model?' · '+model.model:'')
+}
+function openingMachines(s) {
+  const tools=toolChains[s.product].map(type=>s.objects.find(o=>o.type===type&&!o.lineId)).filter(Boolean)
+  return [...tools,...s.presses.filter(p=>!p.removed)]
+}
+function machineRoute(s) {
+  const names=openingMachines(s).map(o=>o.type?buildables[o.type][0]:o.name)
+  const route=finishingLine(s)?names:[names.join(' / ')]
+  return [products[s.product].material+' · Bezahlt',...route,'Wagen','Packtisch','Versand'].join(' → ')
+}
+function openingFocus(s,win,arg) {
+  let point
+  if(arg==='truck') point=receivingBay(s.purchase?.dock,s)
+  if(arg==='machine') {
+    const o=openingMachines(s)[0]
+    if(o) point=[o.x+(o.w||2)/2,o.y+(o.d||2)/2,1.3]
+  }
+  if(arg==='cart') point=[s.cart.x+.5,s.cart.y+.5,.8]
+  if(arg==='table') point=[...deliveryPoint(s),.7]
+  if(arg==='shipping') point=shippingBay(s)
+  if(point) focusLocation(win,...iso(...point),1.6,240,160)
+}
+function openingHelp(arg) {
+  return {truck:'Zeigt den Wareneingang für die bezahlte Lieferung.',machine:'Zeigt die erste Maschine dieser Serie.',
+    cart:'Zeigt den Wagen auf dem Weg zum Packtisch.',table:'Zeigt die Übergabe am Packtisch.',shipping:'Zeigt den Verladeplatz.'}[arg]
+}
+
+// A shared break can stop the cart only at this particular crossing.
+function openingJam(s) {
+  if(!s.chatting||!s.cart.stopped||!s.talks) return ''
+  const pair=[employee(s,5),employee(s,6)]
+  if(!pair.every(Boolean)) return 'Durchgang blockiert'
+  return pair.map(w=>w.name).join(' und ')+' plaudern im Durchgang. Der Wagen kommt nicht zum Packtisch.'
+}
+function openingChoice(s) {
+  return s.talks&&singlePassage(s)&&!s.remodel
+}
+function openingDoor(s) {
+  const plan=newRemodel(s)
+  const issue=editRemodel(plan,{kind:'door',y:6})
+  if(issue) return {issue}
+  const quote=reviewRemodel(plan)
+  if(quote.issue) return quote
+
+  // A legal opening is no help if it doesn't connect the two sides of this route.
+  const draft={...plan.draft,chatting:true}
+  const fits=cartStops(draft).every(p=>route(draft,p,deliveryPoint(draft)).length)
+  return fits?quote:{issue:'Transportweg zum Packtisch blockiert.'}
+}
+function openingAlternatives(quote) {
+  const cost=quote.issue||mark(quote.cost)+' · '+countdown(quote.duration)+' s'
+  return '<section class="opening-choice">'+row('Abwarten','0 M · Prämie in Gefahr')+
+    row('Durchgang planen',cost)+row('Pausen versetzen','0 M · Stimmung kann sinken')+'</section>'
+}
+function openingOutcome(s) {
+  if(s.network.holiday==='geliefert') return row('✓ Weihnachtsprämie','+32 M')
+  if(s.network.holiday==='verpasst'&&s.month===2) return paragraph(s.foundingProduct?
+    'Die Weihnachtsprämie ist weg. Der Auftrag bleibt bestehen.':
+    'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
+  if(s.network.holiday!=='offen') return ''
+  return row('Bis Ende Dezember · +32 M',s.delivered+' / 24 · '+clockText(countdown(2*MONTH-s.time)))+meter(100*s.delivered/24)
+}
+
+// Cash is only due on the full consignment. A forecast may change after a repair or a faster run.
+function openingOrder(s) {
+  const j=s.job,plan=orderPlan(s,j)
+  const due=plan.issue||'≈ '+mark(plan.income)+' · '+dateAt(plan.payment)
+  return orderSteps(s)+row('Noch zu verladen',Math.max(0,j.qty-s.delivered)+' · '+dateAt(j.due))+
+    row('Zahlung nach der letzten Palette',due)+group(link('Auftragsbuch','order'),link('Kalkulation','estimate'))
+}
+function openingPayment(s) {
+  const first=s.deliveries<=1&&s.achievements?.invoice
+  const invoice=first||s.lastBill
+  if(!invoice) return ''
+  const paid=first?!!s.achievements.receipt:s.month>=invoice.due
+  return row('Rechnung gestellt · '+dateAt(invoice.month),properName(tr(invoice.customer||invoice.name||'')))+
+    row(paid?'Zahlung erhalten':'Eingang '+dateAt(invoice.due),'+'+mark(invoice.amount??invoice.income))
+}
+
+// Reserve the next payroll and compare the current line with a real, priced laboratory project.
+function openingInvestment(s) {
+  const id=s.product,o=automaticOrder(s,id),plan=orderPlan(s,o)
+  const cash=forecastCash(s).next,raw=blankCost(s,id,plan.buy,100,plan.vendor)
+  const tech=guideResearch(s),other=techProduct(tech)
+  const project=other==null?techniques[tech][0]:products[other].name
+  const cost=researchQuote(s,tech).cost
+  const issue=techIssue(s,tech)
+  const time=labDuration(s,tech)+' Mon.'
+  const ready=hasTech(s,tech)
+  const lab=ready?button('Produktion vorbereiten','prepare:'+other):button('Zum Labor','followGoal:lab')
+  const offer=button('Angebot ansehen','reviewOffer:'+id)
+  const repeat=s.research||issue||cash<cost
+  const details='<section class="opening-investment">'+row('Nach Löhnen und Fälligkeiten · '+dateAt(s.month+1),unitMark(cash))+
+    row(o.name,o.qty+' × '+products[id].name)+
+    (plan.issue?row('Termin offen',plan.issue):row('Geschätzter Gewinn',unitMark(orderCost(s,o,plan).net)))+
+    row('Rest nach Rohstoffkauf · '+mark(raw),unitMark(cash-raw))+
+    row(project,ready?'✓ Serienreif':(s.research?'In Arbeit':mark(cost))+' · '+time)+
+    (ready||s.research?'':row('Rest nach Forschung',unitMark(cash-cost))+(issue?paragraph(issue):''))+'</section>'
+  return {details,actions:repeat?[offer,lab]:[lab,offer]}
+}
+
+function openingGuide(s,goal,card) {
+  const open=s.network.holiday==='offen'
+  const jam=openingJam(s),quote=jam&&openingChoice(s)?openingDoor(s):null
+  const compare=quote&&!quote.issue?button('Tür und Pausen vergleichen','compareDoor'):''
+  const focus=(label,key)=>button(label,'followGoal:'+key)
+  const cart=focus('Wagen zeigen','cart')
+  const head=row(s.job.name,s.job.qty+' × '+products[s.product].name)+openingOutcome(s)
+  const observe=group(s.purchase?focus('Anlieferung','truck'):'',focus('Maschinen','machine'),cart,
+    focus('Packtisch','table'),focus('Versand','shipping'))
+  let tip,actions,details=''
+  if(jam&&quote) {
+    tip=jam
+    actions=[compare,cart,compare?'':button('Pausen versetzen · 0 M','talks')]
+    details=open?openingAlternatives(quote):''
+  } else if(s.cart.stopped&&!s.chatting&&!s.doorWork?.length) {
+    tip='Transportweg zum Packtisch blockiert.'
+    actions=[link('Engpässe','constraints'),cart]
+  } else if(open) {
+    const inbound=s.purchase&&s.lastReceipt<0
+    const action=inbound?focus('Anlieferung','truck'):s.cart.load||s.waiting?cart:focus('Maschinen','machine')
+    tip=s.doorWork?.length?'Durchgang im Bau · '+countdown(s.doorWork[0].buildUntil-s.time)+' s':
+      !s.talks?'✓ Pausen versetzt':openDoorCount(s)>1?'✓ Zweiter Durchgang':
+      s.packed+s.lift.load+s.delivered?'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.':
+      'Folge dem Wagen von der Fertigung zum Packtisch.'
+    actions=s.packed+s.lift.load+s.delivered?[focus('Versand','shipping'),link('Angebote','product')]:
+      [action,link('Auftrag','order')]
+  } else {
+    tip='Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.'
+    actions=[link('Engpässe','constraints'),link('Angebote','product')]
+  }
+  details+=problemFollowup(s)+openingOrder(s)+brandHint(s.job.modelKey)+
+    '<details data-fold="material"><summary>Materialfluss</summary>'+paragraph(machineRoute(s))+observe+'</details>'
+  if(!open) {
+    const next=openingInvestment(s)
+    details+=next.details+group(...next.actions)
+  }
+  return card('fleet',goal,tip,actions,head,details)
+}

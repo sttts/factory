@@ -11,8 +11,8 @@ function currentGuideStage(s) {
 }
 
 // The guide follows the same emergency card as the notification shelf, even without an open order.
-function guideProblem(s) {
-  if(!s.incident&&!s.strike) return workProblem(s)
+function guideProblem(s,report) {
+  if(!s.incident&&!s.strike) return workProblem(s,report)
   const alert=emergencyNotices(s)[0]
   const bank=alert.key==='incident'&&s.money<s.incident.cost
   const action=bank?'panel:bank':alert.panel?'panel:'+alert.panel:'repair'
@@ -27,7 +27,8 @@ function otherStops(s,problem) {
     const issue=remedyFor(s,reason)
     if(!issue||seen.has(issue.action)) continue
     seen.add(issue.action)
-    hints.push(button(issue.title,issue.action))
+    if(issue.action==='find'&&openingJam(s)) hints.push(button('Tür und Pausen vergleichen','compareDoor'))
+    else hints.push(button(issue.title,issue.action))
   }
   return hints.length?'<b>Weitere Hinweise</b>'+group(...hints):''
 }
@@ -43,17 +44,11 @@ function guideView(s,problem) {
 
 // The holiday bonus is a partial shipment. The principal invoice follows the last pallet.
 function workshopGuide(s) {
-  const order=s.network.holiday
-  const bill=s.lastBill
-  const paid=bill&&s.month>=bill.due
-  const first=bill?row(paid?'Zahlung erhalten':'Eingang '+dateAt(bill.due),unitMark(bill.income)):''
-  const compare=order==='offen'&&s.talks&&canAddDoor(s)&&!s.remodel
+  const compare=!s.deliveries&&!s.packed&&!s.delivered&&openingChoice(s)&&canAddDoor(s)&&!openingJam(s)
   const seats=s.posts.filter(serial=>serial!==null).length
   const crew=link('Personal · '+seats+' / '+duties.length,'crew')
-  return first+(order==='offen'?paragraph('Eine freie Tür ermöglicht mehr Fahrten. Im Probelauf siehst du, wie viele Stücke den Versand erreichen.'):
-    paragraph(order==='geliefert'?'Die Prämie kommt sofort. Der Kunde bezahlt den ganzen Auftrag nach der letzten Palette.':
-      'Die Weihnachtsprämie ist weg. Der Auftrag bleibt bestehen.'))+
-    comparisonSummary(s)+group(compare?button('Tür und Pausen vergleichen','compareDoor'):'',
+  const past=s.deliveries?openingPayment(s):''
+  return past+comparisonSummary(s)+group(compare?button('Tür und Pausen vergleichen','compareDoor'):'',
       button('Verkehr','guideView:Verkehr'),crew,link('Zahlungskalender','cash'))
 }
 

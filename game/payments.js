@@ -6,8 +6,8 @@ const reducedPayments=matchMedia('(prefers-reduced-motion: reduce)')
 const receipts=new WeakMap()
 onPayment=(s,amount,reason,point,type)=>{
   const cents=Math.round(amount*100)
-  if(!cents) return
-  if(cents>0&&type==='sale') cashSound(s)
+  if(!cents||s.trial||document.hidden||!focused) return
+  if(cents>0&&type==='sale') cashSound(s,reason.startsWith('Weihnachtsprämie · '))
   const [u,v]=iso(...point)
   if(!receipts.has(s)) receipts.set(s,[])
   const list=receipts.get(s)

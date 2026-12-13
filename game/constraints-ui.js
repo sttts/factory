@@ -16,8 +16,8 @@ function readPressure(s) {
   return report
 }
 
-function productionItem(s) {
-  const report=readPressure(s),root=report.ranked.find(r=>r.level!=='opportunity')
+function productionItem(s,report=readPressure(s)) {
+  const root=report.ranked.find(r=>r.level!=='opportunity')
   const count=report.ranked.filter(r=>r.level!=='opportunity').length
   const tool=$('#tools [data-tool=constraints]')
   if(tool) {

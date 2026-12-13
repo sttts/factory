@@ -93,6 +93,10 @@ Tilgen|Repay|Rembourser|Rimborsa|Amortizar|返済|还本
 Umschulden|Refinance|Renégocier|Rifinanzia|Refinanciar|借り換え|转贷
 {0} % fest|{0}% fixed|{0} % fixe|{0}% fisso|{0} % fijo|固定{0}%|固定{0}%
 Neuer Tilgungsplan über bis zu 36 Monate. Die Gebühr kann die Bonität verändern.|New repayment plan of up to 36 months. The fee may affect your credit rating.|Nouvel échéancier sur 36 mois maximum. Les frais peuvent modifier votre solvabilité.|Nuovo piano fino a 36 mesi. La commissione può incidere sulla solvibilità.|Nuevo plan de hasta 36 meses. La comisión puede afectar a tu solvencia.|最長36か月の新しい返済計画です。手数料で信用度が変わる場合があります。|新还款计划最长36个月。手续费可能影响信用评分。
+Nach Fixkosten und Löhnen|After bills and payroll|Après frais fixes et salaires|Dopo spese fisse e salari|Tras gastos fijos y nóminas|固定費・給与支払後|扣除固定开销和工资后
+Kasse danach|Cash left|Caisse après opération|Cassa residua|Saldo resultante|取引後の現金|交易后现金
+Automatische Erklärung|Automatic tax return|Déclaration automatique|Dichiarazione automatica|Declaración automática|自動申告|自动申报
+Nächste Abbuchung|Next debit|Prochain prélèvement|Prossimo addebito|Próximo cargo|次の引き落とし|下次扣款
 Verfügbarer Kreditrahmen|Available credit|Crédit disponible|Credito disponibile|Crédito disponible|融資可能額|可用额度
 Bis zu 36 Monate. Festzins bleibt gleich, variabler Zins ändert sich vierteljährlich.|Up to 36 months. A fixed rate stays put. A variable rate changes quarterly.|Jusqu’à 36 mois. Le taux fixe reste stable, le taux variable est révisé chaque trimestre.|Fino a 36 mesi. Il tasso fisso resta invariato, quello variabile cambia ogni trimestre.|Hasta 36 meses. El tipo fijo se mantiene y el variable se revisa cada trimestre.|最長36か月。固定金利は一定、変動金利は3か月ごとに変わります。|最长36个月。固定利率不变，浮动利率每季度调整。
 Erste Rate {0}|First payment {0}|1ʳᵉ échéance {0}|Prima rata {0}|Primera cuota {0}|初回返済 {0}|首期 {0}
@@ -198,6 +202,7 @@ Alle|All|Tous|Tutti|Todos|全員|全部
 Eintritt|Hire date|Embauche|Assunzione|Ingreso|入社日|入职时间
 Name|Name|Nom|Nome|Nombre|名前|姓名
 Können|Skill|Niveau|Abilità|Destreza|技能|技能
+Zufriedenheit|Satisfaction|Satisfaction|Soddisfazione|Satisfacción|満足度|满意度
 Wartezeit|Wait time|Attente|Attesa|Espera|待ち時間|等待时间
 Akte|File|Dossier|Scheda|Ficha|記録|档案
 In dieser Abteilung arbeitet noch niemand.|Nobody works in this department yet.|Ce service n’a encore personne.|Questo reparto è ancora vuoto.|Aún no trabaja nadie en este departamento.|この部署にはまだ誰もいません。|这个部门还没有人。

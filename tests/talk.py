@@ -12,6 +12,53 @@ root = Path(__file__).resolve().parents[1]
 game = root / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
 
 
+def check_roster(page):
+    js = page.evaluate
+
+    # Use the same individual morale as the shop floor without adding height to the staff list.
+    js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
+          state.mood=63;state.smoking='Verbot';updateUI(true)""")
+    page.locator('header [data-panel=crew]').click()
+    roster = page.locator('#win-crew')
+    smoker = roster.locator('.row:has([data-action="worker:0"]) [role=meter]')
+    assert smoker.get_attribute('aria-valuenow') == '41'
+    assert roster.locator('.staff-portrait [role=meter]').count() == js('state.workers.length')
+    assert smoker.evaluate("""bar=>{
+        const row=bar.closest('.row'), photo=row.querySelector('img')
+        const height=row.offsetHeight, box=bar.getBoundingClientRect()
+        bar.style.display='none'
+        const plain=row.offsetHeight
+        bar.style.removeProperty('display')
+        return height===plain && box.bottom<=photo.getBoundingClientRect().top &&
+            bar.classList.contains('bad') && bar.querySelector('i').style.width==='41%'
+    }""")
+
+    # Up to five earned stars end at the same right edge after a live update and sort.
+    js("state.mood=100;state.workers[1].ability=5;updateUI(true)")
+    roster.locator('[data-action="staffSort:Können"]').tap()
+    stars = roster.locator('.staff-stars')
+    assert stars.first.get_attribute('title') == 'Fähigkeit 5/5'
+    assert stars.first.locator('svg').count() == 5
+    assert stars.nth(1).locator('svg').count() == 2
+    assert stars.evaluate_all("""list=>list.every(el=>
+        Math.abs(el.getBoundingClientRect().right-list[0].getBoundingClientRect().right)<1)
+    """)
+    assert smoker.get_attribute('aria-valuenow') == '78'
+    assert smoker.evaluate("bar=>bar.classList.contains('good') && bar.parentElement.title==='Stimmung 78 % · Raucher'")
+
+    # Keep traits in the tooltip and dossier. Sort by individual morale.
+    js("state.workers[1].sick=1;state.workers[3].training=1;updateUI(true)")
+    roster.locator('[data-action="staffSort:Zufriedenheit"]').tap()
+    values = roster.get_by_role('meter').evaluate_all("bars=>bars.map(b=>Number(b.ariaValueNow))")
+    assert values == sorted(values) and values[0] == 78 and values[-1] == 100
+    assert 'Raucher' not in roster.inner_text()
+    assert 'Krankgeschrieben' in roster.inner_text() and 'Im Lehrgang' in roster.inner_text()
+    roster.locator('[data-action="worker:0"]').tap()
+    assert 'Raucher' in page.locator('#win-worker .dossier').inner_text()
+    page.locator('#win-worker [data-action=close]').tap()
+    roster.locator('[data-action="staffSort:Eintritt"]').tap()
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1280, 'height': 820}, locale='de-DE', has_touch=True)
@@ -30,6 +77,8 @@ def check(engine):
             }""")
             page.touchscreen.tap(*point)
             panel.wait_for()
+
+        check_roster(page)
 
         # The bubble must remain clickable on the map in the middle of the opening traffic jam.
         js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren();

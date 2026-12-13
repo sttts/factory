@@ -1,11 +1,17 @@
 'use strict'
 
 // Only call for help when the player can act. Routine refills, repairs and freight need no intervention.
-function workProblem(s) {
+function workProblem(s,report) {
   if(s.incident||s.strike) return
+
   // Prefer the same root as the heatmap. A truck already en route needs no second purchase.
-  const root=productionDiagnosis(s).primary
-  if(root?.kind==='delivery'&&root.incoming&&!root.incoming.late) return
+  const root=(report||productionDiagnosis(s)).primary
+  if(root?.kind==='delivery'&&root.incoming) {
+    // Let routine unloading finish quietly. A persistent delay has one route to the truck.
+    if(root.age<5||root.incoming.left<=0) return
+    return {title:root.reason,tip:products[root.product].material+' · '+dealClock(root.incoming.left),
+      label:'Engpässe',action:'problem:'+root.id}
+  }
   if(root) {
     const lead=remedyFor(s,root.reason)
     if(lead) return lead
@@ -46,15 +52,12 @@ function remedyFor(s,reason) {
   }
 }
 
-function extraDoor() {
-  return button('Zweiten Durchgang bauen · '+mark(DOOR_COST),'followGoal:door')
-}
 function problemCard(s) {
   const problem=workProblem(s)
   if(!problem) return ''
   const door=problem.action==='find'&&s.chatting&&canAddDoor(s)
   return '<section class="work-problem"><strong>'+problem.title+'</strong>'+paragraph(problem.tip)+
-    group(door?extraDoor():'',button(problem.label,problem.action))+'</section>'
+    group(door?button('Tür und Pausen vergleichen','compareDoor',!!s.remodel):'',button(problem.label,problem.action))+'</section>'
 }
 
 // Completed pairs, boxes and deliveries are cumulative counts of the same order.
@@ -66,8 +69,11 @@ function orderSteps(s) {
     '<div><small>'+label+'</small><b>'+qty+'</b>'+meter(100*qty/s.job.qty)+'</div>').join('')+'</div>'
 }
 
+function singlePassage(s) {
+  return s.doors.size===1&&s.doors.has(5)&&!s.gaps?.length
+}
 function canAddDoor(s) {
-  return s.doors.size===1&&s.doors.has(5)&&!s.gaps?.length&&s.money>=DOOR_COST
+  return singlePassage(s)&&s.money>=DOOR_COST
 }
 
 // Extra founding products and the standard tin are known on the first day.
@@ -77,7 +83,7 @@ function secondProduct(s) {
 
 // Read the same milestones as the simulation, including on an old save. Nothing here gates play.
 function guideGoal(s,count=controlledPlants(s),problem=guideProblem(s)) {
-  const firstJam=problem?.action==='find'&&!s.deliveries&&s.network.holiday==='offen'
+  const firstJam=problem?.action==='find'&&!s.deliveries&&s.job
   if(problem&&!firstJam) return problem.title
   if(!s.job&&!s.orderQueue.length&&!s.autoOrder) return 'Aufträge'
   if(count>=magnateGoal) return 'Industriemagnat'
@@ -87,7 +93,7 @@ function guideGoal(s,count=controlledPlants(s),problem=guideProblem(s)) {
   return 'Erste Mehrheit'
 }
 
-function updateGuide(s) {
+function updateGuide(s,report) {
   const el=$('#guide')
   if(!el.firstElementChild) {
     el.innerHTML='<svg viewBox="0 0 28 28" aria-hidden="true" stroke="#14283b" stroke-linejoin="round" stroke-width="1.7">'+
@@ -95,9 +101,10 @@ function updateGuide(s) {
       '<path fill="#e35232" d="M6 5Q12 1 17 5T27 5L24 11L27 17Q21 21 16 17T6 17Z"/>'+
       '<path fill="#ffe664" stroke="none" d="M12 5L13 8L17 9L14 11L15 14L12 12L9 14L10 11L7 9L11 8Z"/></svg><span></span>'
   }
-  const count=controlledPlants(s),problem=guideProblem(s),goal=guideGoal(s,count,problem)
+  const count=controlledPlants(s),problem=guideProblem(s,report),goal=guideGoal(s,count,problem)
   el.classList.toggle('urgent',!!problem)
   const score=goal==='Weihnachtsprämie'?s.delivered+' / 24':
+    goal==='Erste Lieferung'?s.delivered+' / '+s.job.qty:
     goal==='Erste Mehrheit'||goal==='Nächste Mehrheit'?count+' / '+magnateGoal:''
   const label=tr('Nächstes Ziel')+' · '+tr(goal)+(score?' · '+score:'')
   if(el.getAttribute('aria-label')===label) return
@@ -122,9 +129,9 @@ function guidePanel(s,win) {
   const goal=guideGoal(s,controlledPlants(s),problem)
   const orders=link('Angebote','product')
   const map=link('Werkskarte','region')
-  const card=(icon,headline,tip,actions,details='')=>
+  const card=(icon,headline,tip,actions,details='',more='')=>
     '<div class="guide-head">'+toolMark(icon)+'<b>'+headline+'</b></div>'+
-    details+paragraph(tip)+group(...actions)+guidePages(s,win,problem)+magnateProgress(s)
+    details+paragraph(tip)+group(...actions)+more+guidePages(s,win,problem)+magnateProgress(s)
 
   // A stopped line takes precedence over suggesting an investment.
   if(problem&&goal===problem.title) {
@@ -139,34 +146,15 @@ function guidePanel(s,win) {
       [button('Marktanteile','volumes:'+s.product),button('Anwesen zeigen','focusEstate')])
   }
   if(goal==='Aufträge') {
-    return card('cargo',goal,'Die Halle wartet. Such dir einen Auftrag aus oder verkaufe 24 Stück zum Tagespreis.',[orders])
+    return card('cargo',goal,'Die Halle wartet. Such dir einen Auftrag aus oder verkaufe 24 Stück zum Tagespreis.',[orders],openingPayment(s))
   }
 
-  if(goal==='Weihnachtsprämie') {
-    const door=canAddDoor(s)
-    const tip='24 Stück bis Ende Dezember bringen 32 M extra. '+(door?
-      'Mit einer zweiten Tür kommt der Wagen am Kaffeeklatsch vorbei.':'Folge dem Wagen von der Fertigung zum Packtisch.')
-    const actions=[button('Wagen zeigen','find')]
-    if(door) actions.unshift(extraDoor())
-    if(s.cart.stopped) actions.push(link('Pausen regeln','shift'))
-    return card('fleet',goal,tip,actions,
-      row(s.job.name+' · '+products[s.product].name,s.delivered+' / 24')+meter(100*s.delivered/24))
-  }
-  if(goal==='Erste Lieferung') {
-    const bonus=s.network.holiday==='geliefert'?row('✓ Weihnachtsprämie','+32 M'):''
-    return card('fleet',goal,'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.',
-      [orders,link('Materialfluss & Engpässe','production')],bonus+row(s.job.name,s.job.qty+' × '+products[s.product].name)+orderSteps(s))
-  }
+  if(goal==='Weihnachtsprämie'||goal==='Erste Lieferung') return openingGuide(s,goal,card)
   if(goal==='Zweites Produkt') {
-    const tech=guideResearch(s)
+    const next=openingInvestment(s)
     const tip=s.research?'Während das Labor arbeitet, kannst du den nächsten Auftrag sichern.':
-      'Als Nächstes kannst du '+products[techProduct(tech)].name+' erforschen. Das Labor zeigt dir Kosten und Dauer.'
-    const lab=button('Zum Labor','followGoal:lab')
-    const bill=s.accounts[0]
-    const receipt=bill?row('Eingang '+dateAt(bill.month),'+'+mark(bill.amount)):
-      s.lastBill&&s.month>=s.lastBill.due?row('Zahlung erhalten','+'+mark(s.lastBill.income)):''
-    return card('machines',goal,tip,techIssue(s,tech)?[orders,lab]:[lab,orders],
-      receipt+(techProduct(tech)==null?row(techniques[tech][0],dateAt(s.month+labDuration(s,tech))):''))
+      'Vergleiche eine weitere Serie mit dem nächsten Forschungsprojekt.'
+    return card('machines',goal,tip,next.actions,openingPayment(s),next.details)
   }
 
   // Offer a comparison, never a one-click takeover. Profitability is visible before a purchase.
@@ -191,6 +179,9 @@ function guideProduct(s) {
   const learned=secondProduct(s)
   if(learned!==undefined) return learned
   const preferred=startingIndustries[s.foundingProduct??0].next
+
+  // Keep the first toolbox quote in view even if payroll temporarily puts it out of reach.
+  if(!s.foundingProduct&&s.network.holiday!=='offen'&&s.deliveries<=1) return preferred
   const choices=[preferred,...Object.keys(startingIndustries).map(Number)].filter(i=>!s.skills.includes(i))
   const ready=choices.find(i=>!techIssue(s,productTech(i)))
   if(ready!==undefined) return ready
@@ -218,9 +209,8 @@ function guideAction(s,command,arg,win) {
   }
   if(command.startsWith('guide')) return guidePageAction(s,command,arg,win)
   if(command!=='followGoal') return false
-  if(arg==='door') {
-    const jam=s.cart.stopped&&s.chatting
-    if((jam||guideGoal(s)==='Weihnachtsprämie')&&canAddDoor(s)&&buildDoor(s,6)) showSite(0)
+  if(openingHelp(arg)) {
+    openingFocus(s,win,arg)
     return true
   }
   if(arg==='compare') showOffer()
@@ -251,7 +241,7 @@ function goalHelp(arg='') {
   if(arg==='compare') return tr('Sortiert die Angebote nach Gewinn pro Monat. Du entscheidest, was du annimmst.')
   if(arg==='air') return actionHelp('overlay','Abluft')
   if(arg==='dock') return actionHelp('panel','water')
-  if(arg==='door') return tr('Baut sofort für 25 M eine zweite Tür neben der ersten. Der Wagen kann ausweichen.')
+  if(openingHelp(arg)) return tr(openingHelp(arg))
   if(arg==='lab') return tr('Zeigt das Projekt im Labor. Du entscheidest dort, ob du es finanzierst.')
   if(arg==='market') return tr('Zeigt die Lieferangebote für das fehlende Material.')
   if(arg.startsWith('site-')) return tr('Zeigt Rendite und Kaufpreise dieses Werks. Du kaufst noch keine Anteile.')

@@ -199,8 +199,26 @@ function rustle(turn=0) {
   if(turn) cue('paper',.68,turn*.22,1.24,.09)
   else if(cue('paper',.85,-.22,.84,.18)) cue('paper',.46,.28,1.12,0)
 }
-function cashSound(s) {
-  if(s===state&&hasControl) cue('register',.73,0,1,.75)
+function cashSound(s,christmas=false) {
+  if(s!==state||!hasControl) return
+  const till=cue('register',.73,0,christmas?1.08:1,christmas?0:.75)
+  if(!till||!christmas) return
+
+  // Two quick brass chimes answer the till. The mixer can stop both tails on mute or blur.
+  for(const [offset,hz] of [[.11,880],[.25,1318.51]]) {
+    const source=audio.createOscillator(),gain=audio.createGain()
+    const start=audio.currentTime+offset
+    source.frequency.value=hz
+    gain.gain.setValueAtTime(0,start)
+    gain.gain.linearRampToValueAtTime(.094,start+.008)
+    gain.gain.exponentialRampToValueAtTime(.0001,start+.54)
+    source.connect(gain).connect(master)
+    const voice={name:'chime',source,world:false}
+    effects.add(voice)
+    source.onended=()=>effects.delete(voice)
+    source.start(start)
+    source.stop(start+.56)
+  }
 }
 
 function fadeVoice(voice) {

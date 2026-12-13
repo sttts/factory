@@ -133,12 +133,10 @@ function officeRemedy(s,t) {
 // Confirm in the same visit. A new visitor or a reload always requires a fresh confirmation.
 let dismissalVisitor
 function briefingHeader(s,v,w,mood) {
-  const meter='<span class="briefing-meter" role="meter" aria-label="'+tr('Stimmung')+'" aria-valuenow="'+mood+
-    '" aria-valuemin="0" aria-valuemax="100"><i style="width:'+mood+'%;background:'+moodColors[moodTone(mood)]+'"></i></span>'
   const knock=v.phase==='knock'?'<div class="briefing-knock">Klopf, klopf!</div>':''
   const controls=dismissalVisitor===v?'':'<div class="briefing-options">'+knock+officeChoice('Kündigung prüfen','fire',!canGiveNotice(s,w))+'</div>'
   return '<div class="briefing-speaker">'+personnelFace(w,s,mood)+'<div><strong>'+properName(w.name)+'</strong>'+
-    '<div>'+w.job+' · '+traits[w.trait]+'</div><div class="briefing-mood"><span>Stimmung</span>'+meter+mood+' %</div></div>'+controls+'</div>'
+    '<div>'+w.job+' · '+traits[w.trait]+'</div><div class="briefing-mood"><span>Stimmung</span>'+moodMeter(mood)+mood+' %</div></div>'+controls+'</div>'
 }
 
 function demandPanel(s,t,w) {

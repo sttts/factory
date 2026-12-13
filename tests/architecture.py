@@ -7,6 +7,60 @@ from playwright.sync_api import sync_playwright
 from founding import found_company
 
 
+def check_lighting(js):
+    # Compare identical pixels with the shift running and stopped, keeping ambient light constant.
+    js("""()=>{
+        const s=startShift(state.identity),p=plantAt(s,2),[x,y]=worksOrigin(2)
+        const front=y+worksPlan(siteFor(p)).front
+        const sample=([u,v])=>{
+            const point=ctx.getTransform().transformPoint({x:u,y:v})
+            const data=ctx.getImageData(point.x-2,point.y-2,5,5).data
+            const rgb=[0,0,0]
+            for(let i=0;i<data.length;i+=4) for(let j=0;j<3;j++) rgb[j]+=data[i+j]/25
+            return rgb
+        }
+        const windowPoint=iso(x+2.74,front,2.06)
+        focusMap(...windowPoint,2,false)
+        function glazing(time,open) {
+            s.time=time
+            p.open=open
+            render(s)
+            return sample(windowPoint)
+        }
+        const day=glazing(0,false),runningDay=glazing(0,true)
+        if(day.some((v,i)=>Math.abs(v-runningDay[i])>2)) throw Error('Daytime glazing changed')
+        const off=glazing(25,false),on=glazing(25,true)
+        if(off[2]<off[0]+10||on[0]<on[2]+30||off[2]-on[2]<20) throw Error('Dark factory window: '+[off,on])
+        if(canSeeWorks(s,p)) throw Error('Window lighting granted access')
+
+        // A single pane must survive different twilight strengths without allocating more sprites.
+        const panes=()=>Array.from(layers).filter(([id])=>id.startsWith('pane-'))
+        const warm=panes()
+        for(const t of [16,18,21,24,28]) glazing(t,true)
+        if(!warm.length||warm.length!==panes().length||warm.some(([id,img])=>layers.get(id)!==img))
+            throw Error('Glazing cache churn at dusk')
+
+        // Isolate both lamp heads from the ambient tint, once per road and generation.
+        const lamps=drawStreetLamps
+        try {
+            for(const modern of [false,true]) for(const axis of [0,1]) {
+                s.month=modern?releaseMonth(2025,11):0
+                const {u,v,side}=streetLamps.find(lamp=>lamp.side===(axis?1:-1)&&lamp.depth>18)
+                const beam=[u+side*35,v-98]
+                focusMap(...beam,1.9,false)
+                drawStreetLamps=(state,enqueue)=>lamps(state,enqueue,0)
+                render(s)
+                const dark=sample(beam)
+                drawStreetLamps=lamps
+                render(s)
+                const bright=sample(beam)
+                const channel=modern?2:0
+                if(bright[channel]<dark[channel]+10) throw Error('Unlit street lamp: '+[axis,modern,dark,bright])
+            }
+        } finally { drawStreetLamps=lamps }
+    }""")
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1366, 'height': 820}, locale='de-DE')
@@ -122,6 +176,8 @@ def check(engine):
                 if(!a||r>=b) throw Error('Lost window in unmodified wall')
             } finally {setup(original)}
         }""")
+
+        check_lighting(js)
 
         # Revisit the works after changing decades. Keep reusable views inside the cache budget.
         for year in (1950, 1975, 1995, 2025):

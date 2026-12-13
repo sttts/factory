@@ -382,6 +382,11 @@ function officeHits(s,o,tier) {
   const {chair,secretary,wait,level}=officePlan
   const hit=([u,v],w,h,id,title,detail)=>hitBox(id,o.x+u,o.y+v,level-.32,w,h,title,detail)
   hit(chair,134,115,'office','Direktion · '+officeRewards[tier],mark(wealth(s))+' Firmenvermögen')
+  const card=wealthCard(s)
+  if(card) {
+    const [x,y]=officePlan.desk
+    hitBox('office',o.x+x+.43,o.y+y+.94,level+.16,42,45,'Wunschzettel',wealthName(s,card))
+  }
   for(const point of [secretary,wait]) hit(point,point===wait?86:95,110,'reception','Hilde Band','Vorzimmer')
 }
 
@@ -440,7 +445,7 @@ function office(t,tier,period,s) {
   const cue=visualFor(s,o,'director',o.x+u,o.y+v,level,tier)
   const anchor=[desk[0]-6.52,desk[1]-1.61]
   local(...iso(...anchor),()=>directorRoom(t,tier,period,s.visit,inPrivate(boss)?
-    ()=>local(...iso(-anchor[0],-anchor[1]),()=>draw(boss)):null,cue))
+    ()=>local(...iso(-anchor[0],-anchor[1]),()=>draw(boss)):null,cue,s))
   if(inPrivate(visitor)) draw(visitor)
   officeDoor(false,openness(flight,entry),rich)
   // A brass-edged sign hangs on the front beam of the glass office.
