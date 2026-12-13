@@ -429,6 +429,9 @@ function drawFactory(s) {
   const fire=onsite&&s.incident?.kind==='Feuer'?pressFire(s):null
   if(onsite) drawYard(s,enqueue,sky,fire)
   if(s.visit) drawVisit(s,enqueue,sky)
+
+  // Paint diagnostics on the floor before a single person, wall, machine or lorry is drawn.
+  const heat=onsite&&!building&&!briefingFocus&&flowFrame?.overview&&drawProblemFloor(s)
   visitingHands.length=0
   items.sort((a,b)=>a.depth-b.depth)
   for(const item of items) item.draw()
@@ -442,7 +445,8 @@ function drawFactory(s) {
   drawHandContacts(s)
   if(fire&&sky.night&&fire.heat>0) warmLight(fire.x,fire.y,fire.z+.82,104,sky.night*fire.heat*.86)
   if(briefingFocus) return
-  if(onsite&&!building&&!drawMachineFlow(s)&&!floorPressure(s)) conversation(s)
+  if(heat) drawProblemMarks(heat)
+  else if(onsite&&!building&&!drawMachineFlow(s)&&!floorPressure(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
   highlightFocus()
