@@ -104,7 +104,7 @@ function windowHint(win,s) {
     id==='visit'?s.visit?.stage:id==='plant'&&plantAt(s,siteIndex)?.owned?'owned':null
   const key='panel:'+id+(variant?':'+variant:'')
   const text=id==='overlays'&&overlay!=='Keine'?actionHelp('overlay',overlay.split('+')[0]):panelAdvice(id,s)
-  return {key,host:win,text,who:['crew','hire','worker','shift'].includes(id)?3:0}
+  return {key,host:win,text,who:['crew','hire','worker','shift','pay','union'].includes(id)?3:0}
 }
 
 // The founding tip expires when the material has reached the trolley. A replay uses today's goal.
@@ -213,7 +213,7 @@ function* availableEvents(s,include) {
   if(purchasedPlots(s)&&fresh('plot')) yield tip('plot',toolButton('hall'),'Halle',actionHelp('construct','hall'),1)
   if(s.remodel&&fresh('remodel')) yield tip('remodel',$('#planToggle'),'Umbau',actionHelp('edit','order'),1)
   if(s.applicants.length&&fresh('hire')) yield tip('hire',$('header [data-panel=crew]'),'Bewerbungspost',actionHelp('panel','hire'),3)
-  if(s.union&&fresh('union')) yield tip('union',$('header [data-panel=crew]'),'Gewerkschaft',actionHelp('panel','shift'),3)
+  if(s.union&&fresh('union')) yield tip('union',$('header [data-panel=crew]'),'Gewerkschaft',actionHelp('panel','union'),3)
   if(s.crisis&&fresh('crisis')) yield tip('crisis',$('header [data-panel=paper]'),'Wirtschaftskrise',actionHelp('panel','paper'),6)
   if(s.shortage&&fresh('shortage')) yield tip('shortage',$('header [data-panel=market]'),'Lieferengpass',actionHelp('supplierList'),8)
 

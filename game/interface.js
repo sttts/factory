@@ -221,6 +221,7 @@ function openPanel(id,subject) {
   panels.append(win)
   delete win.returnTo
   delete win.fileView
+  delete win.raiseQuote
   if(id==='market') {
     setProductReturn(win)
     win.classList.toggle('overview',!!subject)
@@ -293,6 +294,9 @@ function act(win,action) {
     return updateUI(true)
   }
   if(lotteryAction(s,win,command,arg)) return updateUI(true)
+  if(command==='offerRaise'||command==='briefing'&&Object.hasOwn(payOffers,arg)||command==='grantRaise'||command==='cancelRaise') {
+    return handleRaise(s,win,command,arg)
+  }
   if(command==='briefing') return handleBriefing(s,arg)
   if(command==='problem') return showProblem(action.slice(8))
   if(command==='problemList') return showProblem(null)
@@ -410,7 +414,15 @@ function act(win,action) {
     case 'autoBuy': case 'autoOrder':
       if(!supervision(s,0,command==='autoBuy'?'buying':'sales')) s[command]=!s[command]
       break
-    case 'wage': if(n>=(activePact(s)?.wage||0)) s.wage=n; break
+    case 'wage':
+      win.payReview=payReview(s,n)
+      updateUI(true)
+      win.querySelector('.primary-action')?.scrollIntoView({block:'nearest'})
+      return
+    case 'wageCancel': delete win.payReview; break
+    case 'wageApply':
+      if(win.payReview?.wage===n&&applyPayLevel(s,win.payReview)) delete win.payReview
+      break
     case 'hours': s.hours=n; break
     case 'smoking': s.smoking=arg; break
     case 'declare': s.declaration=n; break
@@ -475,12 +487,16 @@ function act(win,action) {
       hire(s,n)
       roster(s,mapOf(s))
       break
-    case 'groupHire':
-      for(let i=0;i<n&&s.workers.length<staffLimit(s);i++) {
-        s.applicants.push(candidate(s))
+    case 'groupHire': {
+      const {workers,monthly,seed,serial}=recruitmentGroup(s,n)
+      if(action!=='groupHire:'+n+':'+monthly) break
+      Object.assign(s,{seed,serial})
+      for(const w of workers) {
+        s.applicants.push(w)
         hire(s,s.applicants.length-1)
       }
       break
+    }
     case 'dock': selected.mode=arg; break
     case 'rack': assignRack(s,selected,arg); break
     case 'productionMode':
@@ -512,7 +528,9 @@ function act(win,action) {
       break
     }
     case 'reject': s.applicants.splice(n,1); break
-    case 'pact': bargain(s,arg); break
+    case 'pact':
+      if(win.unionQuote&&!bargain(s,arg,win.unionQuote)) announce(s,'Angebot geändert. Bitte erneut prüfen.','warning','union','union')
+      break
     case 'dinner': serveDinner(s,n); break
     case 'advisor': hireAdvisor(s); break
     case 'hilde': hildeAction(s,win,arg); break

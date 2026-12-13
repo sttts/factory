@@ -19,10 +19,84 @@ function raisedWage(s,w,extra) {
   return (payslipCents(w,rate)+extra*100)/rate
 }
 
+// A quote lives only in the open window. Reloading a game always requires a fresh signature.
+function raiseQuote(s,w,action) {
+  if(s.lost||!Object.hasOwn(payOffers,action)||!w||w.notice||!s.workers.includes(w)) return
+  const {serial,wage,job,ability}=w
+  return {worker:w,serial,wage,job,ability,action,rate:s.wage,hours:s.hours,month:s.month}
+}
+
+function validRaise(s,w,q) {
+  if(!q||w!==q.worker) return false
+  const live=raiseQuote(s,w,q.action)
+  return !!live&&Object.keys(live).every(key=>live[key]===q[key])
+}
+
+// The tooltip and the actual payslip use the same personal response. No cash changes hands today.
+function payResponse(s,w,action,voluntary) {
+  const extra=payOffers[action],goodwill=briefingGoodwill(w,action)
+  if(!extra) return {goodwill,payRefused:s.month}
+  return {goodwill,wage:raisedWage(s,w,extra),payRefused:undefined,lastRaise:{month:s.month,extra,voluntary}}
+}
+
+function grantRaise(s,w,q,voluntary=true) {
+  if(!validRaise(s,w,q)) return false
+  Object.assign(w,payResponse(s,w,q.action,voluntary))
+
+  // Credit the same request only once, even if it also came up in a private conversation.
+  if(w.request?.key==='wage') {
+    w.answerMonth=s.month
+    w.answerKey='wage'
+    w.heard=true
+    delete w.request
+  }
+
+  // Let a visitor already on the stairs reach reception and take the ordinary path back.
+  const b=s.briefings,key='raise-'+w.serial
+  if(b?.deferred===key) {
+    b.deferred=null
+    b.payReview=s.month+12
+  }
+  if(b?.current?.key===key&&voluntary) {
+    const v=b.current
+    if(v.phase==='walk') endBriefing(s,60)
+    if(v.phase==='knock'||v.phase==='talk') Object.assign(v,{phase:'return',start:s.time,receptionOnly:v.phase==='knock',delay:60})
+    b.payReview=s.month+12
+  }
+  return true
+}
+
 // A negotiated starting rate can fall behind after a promotion or a cut to the general wage.
 function payGap(s,w) {
   if(s.wage>=100&&s.month-w.joined<6) return 0
   return Math.max(0,usualWage(s,w)-monthlyWage(s,w))*100/shiftPercent(s)
+}
+
+// Index recent recruits once per review, never once for every veteran in a large workforce.
+function recentRecruits(s) {
+  const hires=new Map()
+  for(const w of s.workers) {
+    if(w.notice||s.month-w.joined>=6) continue
+    const key=department(w)+'-'+w.ability
+    if(!hires.has(key)||hires.get(key).wage<w.wage) hires.set(key,w)
+  }
+  return hires
+}
+
+function payComparison(s,w,hires=recentRecruits(s)) {
+  if(s.month-w.joined<6) return
+  const peer=hires.get(department(w)+'-'+w.ability)
+  if(peer&&monthlyWage(s,peer)>monthlyWage(s,w)) return peer
+}
+
+function payComplaint(s,w,hires) {
+  if(w.lastRaise?.month>s.month-12) return
+  const approach=s.network.approach
+  if(approach?.serial===w.serial&&approach.due>s.month&&openToOffer(s,w)) return {cause:'rival'}
+  const peer=payComparison(s,w,hires)
+  if(peer) return {cause:'newcomer',peer,gap:monthlyWage(s,peer)-monthlyWage(s,w)}
+  const gap=payGap(s,w)
+  if(gap) return {cause:w.advancement?.month>s.month-6&&w.advancement.level===w.ability?'promotion':'market',gap}
 }
 
 function canReport(s,w) {
@@ -39,17 +113,19 @@ function staffDemand(s) {
   // Give the first customer payment a moment before a routine salary visit.
   // A cut in wages, a reminder or a missing colleague still warrants an immediate conversation.
   const firstPayday=s.month<8&&!s.achievements?.receipt&&s.wage>=100&&!key?.startsWith('raise-')
+  const review=!firstPayday&&!(b?.payReview>s.month)
+  const hires=review&&recentRecruits(s)
   let best,score=0
   for(const w of s.workers) {
     if(!canReport(s,w)) continue
     const burden=b?.teamReview>s.month?null:teamBurden(s,w)
-    const gap=firstPayday||b?.payReview>s.month?0:payGap(s,w)
-    if(!burden&&!gap) continue
+    const pay=review&&!burden&&payComplaint(s,w,hires)
+    if(!burden&&!pay) continue
     const kind=burden?.kind||'raise'
     const id=kind+'-'+w.serial+(burden?'-'+(burden.peer?.serial??burden.post):'')
-    const rank=burden?Infinity:gap
+    const rank=burden||pay.cause==='rival'?Infinity:pay.gap
     if(rank<=score&&key!==id) continue
-    const demand={kind,key:id,speaker:w.serial,...burden}
+    const demand={kind,key:id,speaker:w.serial,...burden,...pay}
     if(key===id) return demand
     best=demand
     score=rank
@@ -66,21 +142,23 @@ function staffOffer(s,t) {
   return {action:'advert',disabled:s.jobAds?.includes(t.job)||s.workers.length>=staffLimit(s)}
 }
 
-function settleDemand(s,v,w,action) {
+function settleDemand(s,v,w,action,quote) {
   if(!personalVisit(v)) return false
+  const t=staffDemand(s)
+  if(!t||t.key!==v.key||t.speaker!==w.serial) return false
   if(action!=='decline') {
-    const t=staffDemand(s)
-    if(!t||t.key!==v.key||t.speaker!==w.serial) return false
     const offer=staffOffer(s,t)
     const raise=payOffers[action]
     if(offer.action!==(raise?'raise':action)||offer.disabled) return false
-    if(raise) w.wage=raisedWage(s,w,raise)
+    if(raise&&(quote?.action!==action||!grantRaise(s,w,quote,false))) return false
     if(action==='coach') train(s,t.peer)
     if(action==='recruit') hire(s,s.applicants.indexOf(offer.candidate))
     if(action==='advert') advertiseJob(s,t.job)
   }
-  if(v.key.startsWith('raise-')) s.briefings.payReview=s.month+12
-  else s.briefings.teamReview=s.month+3
+  if(t.kind==='raise') {
+    if(action==='decline') w.payRefused=s.month
+    s.briefings.payReview=s.month+12
+  } else s.briefings.teamReview=s.month+3
   return true
 }
 
@@ -211,9 +289,17 @@ const demandResponses={raise:8,raise2:12,raise3:16,coach:9,recruit:10,advert:5,d
 const briefingResponses={thanks:4,five:9,twenty:16,dismiss:-8,later:0,...demandResponses}
 const briefingGoodwill=(w,action)=>Math.max(-28,Math.min(40,(w.goodwill||0)+briefingResponses[action]))
 const personalVisit=v=>/^(raise|relief|mentor)-/.test(v.key)
-function answerBriefing(s,action) {
+function answerBriefing(s,action,quote) {
   const b=s.briefings,v=b?.current
   if(!v||s.lost) return false
+
+  // A stale request requires no further payment and is never treated as a refusal.
+  if(personalVisit(v)&&['knock','talk'].includes(v.phase)&&staffDemand(s)?.key!==v.key) {
+    if(action!=='resolved') return false
+    b.deferred=null
+    Object.assign(v,{phase:'return',start:s.time,receptionOnly:v.phase==='knock',delay:60})
+    return true
+  }
   if(v.phase==='knock'&&action==='admit'||v.phase==='talk'&&!personalVisit(v)&&action==='advice') {
     v.phase=action==='admit'?'talk':'advice'
     return true
@@ -225,13 +311,13 @@ function answerBriefing(s,action) {
   const w=briefingWorker(s,v)
   const bonus=action==='five'?5:action==='twenty'?20:0
   if(!w||bonus&&s.money<bonus||action==='later'&&b.deferred===v.key) return false
-  if(personal&&!settleDemand(s,v,w,action)) return false
-  if(action==='dismiss'&&personalVisit(v)) settleDemand(s,v,w,'decline')
+  if(personal&&!settleDemand(s,v,w,action,quote)) return false
+  if(action==='dismiss'&&personalVisit(v)&&!settleDemand(s,v,w,'decline')) return false
   if(bonus) {
     book(s,-bonus,'Prämie · '+w.name)
     b.bonuses++
   }
-  w.goodwill=briefingGoodwill(w,action)
+  if(!payOffers[action]) w.goodwill=briefingGoodwill(w,action)
   if(bonus) s.mood=staffScore(s.mood+1)
 
   // Postponing buys one reminder, all other decisions stand until the fault clears.

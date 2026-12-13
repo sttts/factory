@@ -9,7 +9,7 @@ from founding import department, department_menu, found_workshop, select_languag
 
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 destinations = {
-    'crew': ['crew', 'hire', 'shift', 'safety', 'canteen', 'management'],
+    'crew': ['crew', 'hire', 'shift', 'pay', 'safety', 'canteen', 'management'],
     'order': ['order', 'product', 'clients', 'tender', 'estimate', 'production'],
     'market': ['market', 'buying', 'storage', 'catalog', 'volumes'],
     'bank': ['bank', 'account', 'cash', 'exchange', 'tax', 'stats'],

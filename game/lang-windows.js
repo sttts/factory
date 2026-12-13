@@ -196,6 +196,12 @@ Weiter ›|Next ›|Suite ›|Avanti ›|Siguiente ›|次へ ›|下一页 ›
 {0} im Dienst|{0} on shift|{0} en service|{0} in turno|{0} de turno|勤務中{0}人|在岗 {0} 人
 Stimmung {0} %|Morale {0}%|Moral {0} %|Morale {0}%|Ánimo {0} %|士気 {0}%|士气 {0}%
 Bewerbungen|Applications|Candidatures|Candidature|Candidaturas|応募者|求职信
+Schicht & Pausen|Shifts & breaks|Horaires et pauses|Turni e pause|Turnos y descansos|勤務と休憩|班次与休息
+Löhne & Gehälter|Pay & salaries|Salaires|Retribuzioni|Sueldos y salarios|賃金・給与|工资与薪酬
+Tarifessen|Lunch included|Repas inclus|Pasto incluso|Comida incluida|昼食付き|含工作餐
+Neu|New|Nouveau|Nuovo|Nuevo|新着|新消息
+Pausenplan|Break schedule|Organisation des pauses|Orario delle pause|Horario de descansos|休憩の取り方|休息安排
+Versetzte Pausen|Staggered breaks|Pauses décalées|Pause scaglionate|Descansos escalonados|交代で休憩|错峰休息
 Schicht & Lohn|Shifts & pay|Horaires et paie|Turni e paga|Turnos y sueldos|勤務と賃金|班次与工资
 Hier steht die Arbeit|Work has stopped here|Travail à l’arrêt|Lavoro fermo qui|Trabajo detenido|ここで作業停止中|这里停工了
 Öffne eine Akte und ändere den Arbeitsplatz.|Open a staff file to reassign someone.|Ouvre un dossier et change l’affectation.|Apri una scheda e cambia mansione.|Abre una ficha y cambia el puesto.|人事記録を開いて担当を変えましょう。|打开员工档案，调整岗位。

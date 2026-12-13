@@ -134,6 +134,30 @@ function decodeSave(text) {
   return {state:data.state,session}
 }
 
+// A legacy agreement was already paid. Infer its term, never a signature or a new charge.
+function restoreUnion(s,fail) {
+  const valid=n=>Number.isSafeInteger(n)&&n>=0
+  for(const key of ['unionSerial','unionSince','strikeSince','unionQuietUntil','delayUntil']) {
+    if(s[key]!==undefined&&!valid(s[key])) fail()
+  }
+  if(s.unionSince>s.month||s.strikeSince>s.month||s.delayUntil>s.month+1||
+    s.unionWarned!==undefined&&typeof s.unionWarned!=='boolean') fail()
+  const r=s.refusal
+  if(r!==undefined&&(!valid(r?.month)||r.month>s.month||r.due!==r.month+1||!valid(r.serial)||
+    !valid(r.risk)||r.risk>100||typeof r.walkout!=='boolean')) fail()
+  const p=s.pact
+  if(p!=null) {
+    if(!valid(p.until)||!Number.isFinite(p.wage)||p.wage<0||typeof p.meal!=='boolean') fail()
+    if(p.kind===undefined) Object.assign(p,{kind:p.meal?'meal':'raise',started:p.until-6,serial:null})
+    const length=p.serial===null?6:p.kind==='bonus'?12:24
+    if(!valid(p.started)||p.started>s.month||p.started+length!==p.until||
+      !['meal','raise','bonus'].includes(p.kind)||p.meal!==(p.kind==='meal')||(p.kind==='bonus')!==(p.wage===0)||
+      p.serial!==null&&!valid(p.serial)||p.cost!==undefined&&(!Number.isFinite(p.cost)||p.cost<0)) fail()
+  }
+  if(s.strike) s.strikeSince??=s.month
+  if(s.union||s.strike) electRepresentative(s)
+}
+
 function validateState(s,fail) {
   validateIdentity(s.identity,fail)
   validateBank(s,fail)
@@ -256,8 +280,13 @@ function validateState(s,fail) {
     if(w.request&&(!Object.hasOwn(concerns,w.request.key)||!Number.isInteger(w.request.month))) fail()
     if(w.answerKey!==undefined&&!Object.hasOwn(concerns,w.answerKey)) fail()
     if(w.goodwill!==undefined&&!Number.isFinite(w.goodwill)) fail()
+    const raise=w.lastRaise
+    if(raise!==undefined&&(!Number.isSafeInteger(raise?.month)||raise.month<0||raise.month>s.month||
+       !Object.values(payOffers).includes(raise.extra)||typeof raise.voluntary!=='boolean')) fail()
+    if(w.payRefused!==undefined&&(!Number.isSafeInteger(w.payRefused)||w.payRefused<0||w.payRefused>s.month)) fail()
     if(w.pastime&&(!Object.hasOwn(idleTasks,w.pastime)||!Number.isFinite(w.idleSince))) fail()
   }
+  restoreUnion(s,fail)
   for(const o of [...s.presses,...s.objects]) {
     if(o.grime!==undefined&&(!Number.isFinite(o.grime)||o.grime<0||o.grime>1)) fail()
     if(o.repairedAt!==undefined&&(!Number.isFinite(o.repairedAt)||o.repairedAt>s.time)) fail()

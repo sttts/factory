@@ -11,7 +11,7 @@ const titles = {
   table0:'Packtisch',table1:'Packtisch',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   clients:'Kundenkartei',market:'Markt',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   street:'Straßenumfrage',briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
-  safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
+  safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Schicht & Pausen',pay:'Löhne & Gehälter',union:'Gewerkschaft'
 }
 
 // Keep player-supplied names out of the translation dictionary and markup.
@@ -511,36 +511,71 @@ function staffPanel(s) {
     '<span>'+(staffPage+1)+' / '+pages+'</span>'+button('Weiter ›','nextStaff',staffPage+1===pages)+button('»','lastStaff',staffPage+1===pages)+'</div>'
   return row(s.workers.length+' Beschäftigte · '+(s.shiftSize??s.workers.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
-    group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),link('Arbeitsschutz','safety'),link('Werkskantine','canteen'))+
+    group(link('Bewerbungen','hire'),link('Schicht & Pausen','shift'),link('Löhne & Gehälter','pay'),
+      s.union?link('Gewerkschaft','union'):'',link('Arbeitsschutz','safety'),link('Werkskantine','canteen'))+
+    group(button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
     (s.vacancies?'<div class="dismiss"><b>Hier steht die Arbeit</b><br>'+s.vacancies+'<br>Öffne eine Akte und ändere den Arbeitsplatz.</div>':'')+
     '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
     choices(['Eintritt','Name','Können','Wartezeit','Zufriedenheit'],staffSort,'staffSort')+
     pager+
     (list.slice(first,first+10).map(entry=>staffRow(s,entry)).join('')||paragraph('In dieser Abteilung arbeitet noch niemand.'))
 }
-function bargainingPanel(s) {
-  if(!s.union) return ''
-  const w=spokesperson(s)
+function bargainingPanel(s,win={}) {
+  const w=s.union&&unionRepresentative(s)
+  delete win.unionQuote
+  if(!w) return paragraph('Keine Vertretung im Werk.')
+  const speaker=properName(w.name)+' · '+department(w)
+  const say=text=>speech(personnelFace(w,s),speaker,text)
+  const level=wage=>wage.toLocaleString('de-DE')+' %'
   const pact=activePact(s)
-  const name=properName(w.name)+' '+staffStars(w)
-  if(pact) return speech(personnelFace(w,s),name+' · Tarifvertrag','Abgemacht. Bis '+dateAt(pact.until-1)+' gilt ein Mindestlohn von '+pact.wage.toLocaleString('de-DE')+' %'+(pact.meal?' und ein warmes Mittagessen.':'.'))
-  if(s.delayUntil>s.month) return speech(personnelFace(w,s),name+' · Gewerkschaft','Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')
-  const action=meal=>{
-    const a=wageProposal(s,meal)
-    return button((meal?'4 % mehr + Mittagessen · '+mark(a.cost)+' einmalig':'8 % mehr Lohn')+' · '+unitMark(a.monthly)+'/Monat','pact:'+(meal?'meal':'raise'),meal&&a.cost>s.money)
+  const status=s.strike?'Streik seit '+dateAt(s.strikeSince??s.month):'Kein Streik'
+  const head=row(status,'Stimmung '+s.mood+' %')
+  if(pact) {
+    const terms=pact.wage?'Abgemacht. Bis '+dateAt(pact.until-1)+' gilt ein Mindestlohn von '+level(pact.wage)+
+      (pact.meal?' und ein warmes Mittagessen.':'.'):'Die Prämie ist da. Die Löhne bleiben, wie sie sind.'
+    return say(terms)+head+row('Arbeitsfrieden',dateAt(pact.started)+' → '+dateAt(pact.until-1))+
+      row('Lohnniveau',level(s.wage))+(pact.cost?row(pact.meal?'Mittagessen bezahlt':'Tarifliche Einmalzahlung',unitMark(pact.cost)):'')+
+      group(link('Löhne','pay'),pact.meal?link('Werkskantine','canteen'):'')
   }
-  const quote=unionReply(s,w)||(s.hours>8?s.hours+' Stunden am Stück schafft hier nur die Stechuhr.':'Die Dosen werden voller. Wann sind unsere Lohntüten dran?')
-  return speech(personnelFace(w,s),name+' · '+(s.strike?'Streik!':'Gewerkschaft'),quote)+
-    paragraph('Sechs Monate Lohnbindung und Arbeitsfrieden. Mit Essen steigt die Stimmung stärker.')+
-    group(action(false),action(true),s.delayUntil===undefined?button('Einen Monat vertagen · −8 Stimmung, dann Streik','pact:delay'):'')
+  if(s.delayUntil>s.month) return say('Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')+head
+  if(!unionDemand(s)) return say('Heute habe ich nur die Zeitung dabei.')+head+
+    (s.pact?row('Vertrag abgelaufen',dateAt(s.pact.until)):'')+row('Lohnniveau',level(s.wage))+link('Löhne','pay')
+
+  // All settlements share one payday and one workforce. Keep the four lines comparable.
+  const quote=win.unionQuote=unionQuote(s,w)
+  const till=a=>'Arbeitsfrieden bis '+dateAt(a.until-1)
+  const line=(kind,title,facts,disabled=false)=>button('<strong>'+title+'</strong><span>'+facts.join(' · ')+'</span>','pact:'+kind,disabled)
+  function proposal(kind,title) {
+    const a=unionOffer(s,kind)
+    const terms=a.wage?[level(a.wage),'+'+unitMark(bankAmount(a.monthly-quote.payroll))+'/Monat']:[]
+    if(a.cost) {
+      terms.push(unitMark(a.cost)+' sofort')
+      if(a.cost>s.money) terms.push('Zu wenig Geld')
+      else terms.push('Kasse danach '+unitMark(s.money-a.cost))
+    }
+    return line(kind,title,[...terms,till(a)],!!a.cost&&a.cost>s.money)
+  }
+
+  const pending=s.refusal?.due>s.month
+  const cause=unionGrievance(s)
+  const demand=unionReply(s,w)||'Wir wollen mehr in der Lohntüte.'
+  const stoppage=s.strike?paragraph('Fertigung und Versand stehen. Ein Abschluss beendet den Streik.'):''
+  const risk=(pending?s.refusal.risk:quote.risk)+' % Streikrisiko'
+  const refusal=canRefusePact(s)?line('refuse','Ablehnen',[risk,dateAt(s.month+1),'Ein Monat Stillstand','−8 Stimmung']):''
+  return say(demand)+head+row(cause.reason,'Kasse · '+unitMark(s.money))+stoppage+
+    (pending?row('Abstimmung über Streik',dateAt(s.refusal.due)+' · '+risk):'')+
+    row('Zahltag · '+dateAt(s.month+1),level(s.wage)+' · '+unitMark(quote.payroll))+
+    '<div class="union-offers">'+proposal('raise','8 % mehr Lohn')+proposal('meal','4 % mehr + Mittagessen')+
+    proposal('bonus','Einmalzahlung ohne Lohnerhöhung')+refusal+'</div>'
 }
+
 function shiftPanel(s) {
-  const minimum=activePact(s)?.wage||0
-  return bargainingPanel(s)+row('Lohnniveau · '+s.wage.toLocaleString('de-DE')+' %',unitMark(payroll(s))+' / Monat')+
-    group(...[75,100,125,150].map(n=>button(n+' %','wage:'+n,n===s.wage||n<minimum)))+
-    row('Schichtlänge','Stunden')+choices([6,8,10,12],s.hours,'hours')+'<hr>Rauchen'+choices(['Halle','Hof','Verbot'],s.smoking,'smoking')+
-    group(button(s.talks?'Pausen versetzen':'Gemeinsame Pause','talks'),button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
-    row('Stimmung',s.mood+' %')+meter(s.mood)+link('Werkskantine','canteen')+paragraph('Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.')
+  return row('Schichtlänge','Stunden')+choices([6,8,10,12],s.hours,'hours')+
+    row('Pausenplan',s.talks?'Gemeinsame Pause':'Versetzte Pausen')+
+    group(button(s.talks?'Pausen versetzen':'Gemeinsame Pause','talks'))+
+    paragraph('Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.')+
+    row('Stimmung',s.mood+' %')+meter(s.mood)+'<hr>Rauchen'+choices(['Halle','Hof','Verbot'],s.smoking,'smoking')+
+    group(link('Löhne & Gehälter','pay'),link('Werkskantine','canteen'))
 }
 function applicationRecord(w) {
   if(!w.application) return ''
@@ -556,12 +591,13 @@ function applicationNote(w) {
 
 function mailPanel(s) {
   const seen=new Set()
+  const places=staffLimit(s)-s.workers.length
   const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
   return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+routineOffer(s,'staff')+
     (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
     (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
-    (s.plots?group(button('Gruppe einstellen · 10','groupHire:10'),button('Gruppe einstellen · 50','groupHire:50')):'')+
+    (s.plots&&places>0?group(groupHireButton(s,10),places>10?groupHireButton(s,50):''):'')+
     s.applicants.map((w,i)=>{
       const letter=application(w)
       const unique=!seen.has(letter)
@@ -569,7 +605,7 @@ function mailPanel(s) {
       const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
       seen.add(body)
       return '<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
-        row('Grundlohn pro Monat',unitMark(w.wage))+
+        hiringPay(s,w)+
         interviewPanel(w)+
         group(button('Einstellen','hire:'+i,s.workers.length>=staffLimit(s)),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
     }).join('')
@@ -578,8 +614,7 @@ function mailPanel(s) {
 // The same personnel file can be read during a mandatory visit without granting a raise or ending it.
 function staffDossier(s,w,candidate=false) {
   const heading=candidate?'Bewerbungsakte':'PERSONALAKTE'
-  const status=candidate?row('Grundlohn',unitMark(w.wage)):
-    row('Eintritt',dateAt(w.joined))+row('Aktueller Monatslohn',unitMark(monthlyWage(s,w)))
+  const status=candidate?hiringPay(s,w):row('Eintritt',dateAt(w.joined))
   const letter=candidate&&!w.application?paragraph(application(w)):applicationRecord(w)
   return '<div class="letter dossier">'+personnelFace(w,candidate?undefined:s)+'<small>'+heading+' · NR. '+(w.serial+1)+'</small>'+
     '<h3>'+properName(w.name)+' '+staffStars(w,null)+'</h3>'+(candidate?paragraph(w.job+' · '+traits[w.trait]):skillDetails(s,w))+
@@ -593,7 +628,8 @@ function staffFilePreview(s,{serial,candidate}) {
   const record=staffDossier(s,w,candidate)
   if(candidate) return back+record
   const {trust,mood}=rapport(s,w)
-  return back+record+row('Stimmung',mood+' %')+row('Vertrauen',trust+' %')+
+  return back+record+row('Aktueller Monatslohn',unitMark(monthlyWage(s,w)))+
+    row('Stimmung',mood+' %')+row('Vertrauen',trust+' %')+
     (w.notice?paragraph(noticeLabel(w)):'')
 }
 
@@ -626,10 +662,10 @@ function inspectStaffFile(s,win,action) {
   content.querySelector('[data-action=fileBack]')?.focus({preventScroll:true})
 }
 
-function workerPanel(s) {
+function workerPanel(s,win) {
   const w=s.workers.find(a=>a.serial===personSerial)
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
-  return staffDossier(s,w)+
+  return staffDossier(s,w)+personalPayPanel(s,w,win)+
     workerMemory(s,w)+(w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
@@ -701,7 +737,7 @@ function panelText(id,s,win) {
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
     case 'street': return streetPanel(s,win)
-    case 'briefing': return briefingPanel(s)
+    case 'briefing': return briefingPanel(s,win)
     case 'constraints': return constraintPanel(s,win)
     case 'production': return productionPanel(s)
     case 'safety': return safetyPanel(s)
@@ -740,14 +776,16 @@ function panelText(id,s,win) {
     case 'audit': return inspectionPanel(s,win)
     case 'crew': return staffPanel(s)
     case 'reception': return receptionPanel(s,win)
+    case 'union': return bargainingPanel(s,win)
     case 'canteen': return canteenPanel(s)
     case 'shift': return managementLink()+shiftPanel(s)
+    case 'pay': return payPanel(s,win)
     case 'hire': return mailPanel(s)
-    case 'worker': return workerPanel(s)
+    case 'worker': return workerPanel(s,win)
     case 'cash': {
       const c=forecastCash(s)
       return firstDelivery(s)+row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
-        row('Zahlungseingänge',mark(c.receipts))+row('Löhne',unitMark(-payroll(s)))+(patentPayroll(s)?row('Patentanwälte',mark(-patentPayroll(s))):'')+
+        row('Zahlungseingänge',mark(c.receipts))+salaryRows(s,-1)+
         row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',unitMark(-c.interest))+
         (s.lottery?.auto?row('6 aus 49 · Abo',mark(-lottoPrice)):'')+
         row('Tilgung',bankMark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+
@@ -939,7 +977,7 @@ function panelIcon(id) {
     career:'paper',reception:'account',canteen:'crew',boycott:'order',
     clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
-    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
+    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',pay:'account',union:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
     street:'crew',briefing:'crew',help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'
   }
