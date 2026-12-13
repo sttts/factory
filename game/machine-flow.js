@@ -3,8 +3,10 @@
 // A machine inspection is a temporary map layer. It never changes production or the saved overlay.
 function inspectedMachine(s,win) {
   const kind=win?.dataset.kind
-  if(kind==='object'&&selected&&s.objects.includes(selected)&&!win.saleTarget&&
-      (departments[selected.type]||['press','bench'].includes(selected.type))) return selected
+  if(kind==='object') {
+    const o=win.objectTarget||selected
+    if(o&&s.objects.includes(o)&&!win.saleTarget&&(departments[o.type]||['press','bench'].includes(o.type))) return o
+  }
   if(kind==='cart') return s.cart
   if(kind==='press0'||kind==='press1') return s.presses[+kind.at(-1)]
   if(kind==='table0'||kind==='table1') return s.fittings[1+Number(kind.at(-1))]
@@ -167,6 +169,15 @@ function machineFlow(s,target) {
     connect(b,gate)
   }
   if(!part&&!main&&!lines.length) station(target,obj(target),buildables[root][0],'Anschluss fehlt','selected')
+  const d=stationData(s,target)
+  const inspected=nodes.find(n=>n.level==='selected')
+  if(inspected) {
+    if(d.reason) inspected.source=[...new Set([...(inspected.source||[]),d.reason])]
+    if(d.cart&&d.status==='Durchgang blockiert') inspected.breakAt=[wallX+.5,5.5,.25]
+    inspected.status=d.status
+    if(d.cause==='access') inspected.breakAt=[d.crew.spot[0]+.5,d.crew.spot[1]+.5,.3]
+    inspected.workplace=d.crew.spot
+  }
   for(const n of nodes) {
     if(n.pose&&departments[n.pose.type]&&!n.hasConsumer) n.exit='Kein Abnehmer im Werk'
     n.blocked=!!(n.status&&!normalFlowStates.has(n.status)||n.source?.some(text=>text.startsWith('Fehlt')))
@@ -184,7 +195,19 @@ function flowRoom(win) {
     else room.top=win.offsetTop+win.offsetHeight+5
   } else if(win.offsetLeft+win.offsetWidth/2>width/2) room.right=win.offsetLeft-8
   else room.left=win.offsetLeft+win.offsetWidth+8
+  if(width>760) {
+    for(const sibling of panels.children) if(sibling!==win&&sibling.pinned&&!sibling.classList.contains('stowed')) {
+      room.left=Math.max(room.left,sibling.offsetLeft+sibling.offsetWidth+8)
+    }
+  }
   return room
+}
+function focusFlow(win,u,v,zoom) {
+  const {left,right,top,bottom}=flowRoom(win)
+  camera.zoom=zoom
+  camera.u=u+(camera.width-left-right)/2/(baseScale()*zoom)
+  camera.v=v+(camera.height-top-bottom)/2/(baseScale()*zoom)
+  following=null
 }
 function cameraPosition() {
   const {u,v,zoom}=camera
@@ -205,14 +228,13 @@ function frameMachine(s,force=false) {
   const data=machineFlow(s,target)
   const {left,right,top,bottom}=flowRoom(win)
   const points=data.nodes.map(n=>iso(...n.point))
+  const spot=data.nodes.find(n=>n.workplace)?.workplace
+  if(spot) points.push(iso(spot[0]+.5,spot[1]+.5,.3))
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
   const a=Math.min(...xs)-85,b=Math.max(...xs)+85,c=Math.min(...ys)-100,d=Math.max(...ys)+80
   const scale=Math.min((right-left-52)/(b-a),(bottom-top-64)/(d-c),Math.max(baseScale()*camera.zoom,1.25))
   const before=cameraPosition()
-  camera.zoom=Math.max(.32,Math.min(3.2,scale/baseScale()))
-  camera.u=(a+b)/2+(camera.width-left-right)/2/(baseScale()*camera.zoom)
-  camera.v=(c+d)/2+(camera.height-top-bottom)/2/(baseScale()*camera.zoom)
-  following=null
+  focusFlow(win,(a+b)/2,(c+d)/2,Math.max(.32,Math.min(3.2,scale/baseScale())))
   flowFrame={target,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
     revision:s.revision,next:motionTime(s)+.125}
 }
@@ -285,7 +307,8 @@ function flowArrow(points,color,time,blocked) {
 function flowBadge(n,room,taken) {
   if(!n.name) return
   const selected=n.level==='selected',color=flowColors[n.blocked?'blocked':n.level]
-  const rows=[tr(n.name)]
+  const symbol=n.blocked?'! ':n.level==='input'?'↘ ':n.level==='output'?'↗ ':'◆ '
+  const rows=[symbol+tr(n.name)]
   if(n.detail) rows.push(tr(n.detail))
   if(n.status&&(n.blocked||selected||n.status==='Unterwegs')) rows.push((n.blocked?'! ':'')+tr(n.status))
   for(const source of n.source||[]) if(source!==n.status) rows.push('↳ '+tr(source))
@@ -367,6 +390,12 @@ function drawMachineFlow(s) {
   const taken=[]
   const shelf=notificationShelf
   if(!shelf.hidden) taken.push({x:shelf.offsetLeft,y:shelf.offsetTop,w:shelf.offsetWidth,h:shelf.offsetHeight})
+  for(const n of nodes) if(n.workplace&&!n.breakAt) {
+    const [x,y]=screen([n.workplace[0]+.5,n.workplace[1]+.5,.25])
+    dot(x,y,9,'#16775f','#fff0bc',2)
+    line([x-4,y,x-1,y+3,x+4,y-4],'white',2)
+    taken.push({x:x-10,y:y-10,w:20,h:20})
+  }
   for(const n of nodes) if(n.breakAt) {
     const [x,y]=screen(n.breakAt)
     taken.push({x:x-11,y:y-11,w:22,h:22})

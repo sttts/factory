@@ -116,8 +116,7 @@ function assignRack(s,rack,id) {
 }
 
 // A train or a works truck unloads directly. A supplier's lorry needs the receiving clerk.
-function supplyIssue(s) {
-  const id=s.product
+function supplyIssue(s,id=s.product) {
   if(availableBlanks(s,id)>0) return s.posts[5]===null?'Lager · unbesetzt':'Nachschub aus dem Lager fehlt'
   if(inbound(s,0,id)) return ''
   if(s.posts[8]===null) return 'Anlieferung · unbesetzt'
@@ -132,17 +131,23 @@ function supplyIssue(s) {
 function stoppage(s) {
   if(!s.job) return null
   if(s.incident||s.strike) return ['feed',s.incident?.kind||'Streik']
-  if(s.cart.stopped||s.posts[2]===null) return ['cart',s.cart.stopped?'Durchgang blockiert':'Fahrer fehlt']
-  if(s.posts[3]===null&&s.posts[4]===null) return ['pack','Verpackung unbesetzt']
-  if(s.posts[6]===null||s.posts[7]===null) return ['lift','Versand unbesetzt']
-  if(s.lift.blocked) return ['lift','Wartet auf freien Weg']
+  const transfer=blockedTransfer(s)
+  if(transfer) return transfer
   for(const [i,p] of s.presses.entries()) {
     if(p.made>=s.job.qty) continue
     if(p.buildUntil>s.time) return ['feed',p.name+' · Umbau']
-    if(p.removed||p.health<=0||p.service||s.posts[i]===null)
-      return ['feed',p.name+' · '+(p.removed?'verkauft':p.service?'Wartung':p.health<=0?'defekt':'unbesetzt')]
+    if(p.removed||p.health<=0||p.service)
+      return ['feed',p.name+' · '+(p.removed?'verkauft':p.service?'Wartung':'defekt')]
+    if(s.posts[i]===null) {
+      const {status}=operatorSlot(s,p)
+      return ['feed',p.name+' · '+(status==='Unbesetzt'?'unbesetzt':status)]
+    }
     if(dockMissing(s,s.product)) return ['feed','Baudock fehlt']
     if(s.fumes>90) return ['feed','Abgase']
+    if(p.state==='Wartet auf Personal') {
+      const {status}=operatorSlot(s,p)
+      if(status) return ['feed',p.name+' · '+status]
+    }
     if(p.state==='Wartet auf freien Weg') return ['feed',p.state]
     if(p.state==='Wartet auf Lager'&&!employee(s,5)) return ['feed','Lager · unbesetzt']
     if(p.state.startsWith('Fehlt · ')||p.state==='Zulieferer wartet auf Geld') return ['feed',p.state]
@@ -231,7 +236,12 @@ function sampleProduction(s,dt) {
   for(const p of s.presses) sampleUsage(p,!p.removed&&p.state==='Läuft'&&!p.service,dt)
   const open=s.job&&!s.incident&&!s.strike
   sampleUsage(gauge.cart,open&&(s.cart.next||s.cart.handoff)&&s.posts[2]!==null,dt)
-  sampleUsage(gauge.pack,open&&s.waiting&&s.packSpeed>0&&canPack(s),dt)
+  const packing=open&&s.waiting&&s.packSpeed>0&&canPack(s)
+  sampleUsage(gauge.pack,packing,dt)
+  for(let i=1;i<=2;i++) {
+    const table=s.fittings[i]
+    sampleUsage(table,packing&&!(table.buildUntil>s.time)&&atWork(employee(s,i+2),'pack'),dt)
+  }
   sampleUsage(gauge.lift,open&&s.lift.progress&&!s.lift.blocked&&s.posts[7]!==null,dt)
   if(s.time<(s.measureAt||0)) return
   s.measureAt=s.time+1

@@ -61,6 +61,7 @@ jobs:
           python tests/works.py
           python tests/management.py
           python tests/graphics.py
+          python tests/machines.py
           python tests/investment.py
           python tests/rivals.py
           python tests/land.py

@@ -11,7 +11,7 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 - [x] In der oberen Leiste **Aufträge** eindeutig als Einstieg kennzeichnen. Im vorhandenen Auftragsmenü **Angebote**, **In Produktion** und **Warteliste** direkt anwählbar machen. Die Anzahl offener Aufträge und die nächste gefährdete Frist zeigen.
 - [x] Die Bezeichnungen vereinheitlichen. **Angebote** sind verfügbare Kundenaufträge, **Auftragsbuch** zeigt angenommene Aufträge, **Einkauf** führt zu Rohstoffen und Zulieferern. **Tagespreis** kennzeichnet den Verkauf ohne festen Kundenauftrag.
 - [x] Die Produktauswahl von **Markt** nach **Angebote** übernehmen. Wer Lackblech für Schmuckdosen betrachtet, soll mit einem Klick zu den Schmuckdosenaufträgen gelangen. Dafür die vorhandene Funktion zum Hervorheben eines Produktangebots nutzen.
-- [ ] Von einer Presse, einem Lagerplatz, dem Forschungsergebnis und einem Zeitungsartikel zum jeweils gemeinten Produkt springen. Bei der Rückkehr Auswahl, Filter, Listenposition und Kartenausschnitt wiederherstellen.
+- [x] Von einer Presse, einem Lagerplatz, dem Forschungsergebnis und einem Zeitungsartikel zum jeweils gemeinten Produkt springen. Bei der Rückkehr Auswahl, Filter, Listenposition und Kartenausschnitt wiederherstellen.
 - [x] Beim Monatswechsel Preise und Verfügbarkeit aktualisieren. Ein Angebot unter dem Mauszeiger darf sich dabei nicht unbemerkt in einen anderen Auftrag verwandeln. Geänderte Konditionen vor der Annahme neu anzeigen.
 
 ### 1.2 Gemeinsame Suche und Produktfenster
@@ -53,24 +53,24 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 2.1 Maschinenfenster und Werkzeuge
 
-- [ ] Den Kopf des Maschinenfensters mit dem echten Maschinenbild, Namen, laufenden Produkt, Zustand und Auslastung gestalten. Bei Stillstand bleiben Ursache und wichtigste Aktion auch beim Wechsel der Ansicht sichtbar.
-- [ ] **Betrieb** zeigt Takt, Ein- und Ausgangsbestand, Auslastung, Wartung, Ausschuss und Geschwindigkeit. Bei höherem Tempo den erwarteten Nutzen und die Folgen für Verschleiß und Arbeitsbedingungen anzeigen.
-- [ ] **Ausbau** bündelt die vorhandenen Maschinenverbesserungen, Prozessforschung und Patente. Zu jeder Verbesserung Wirkung, Voraussetzung, Preis, Dauer und Zustand von „Vorstufe fehlt“ bis „Aktiv“ nennen.
-- [ ] Forschung und Einbau auseinanderhalten. Nach Werkzeugbau führt die Presse zum Platzieren des Ersatzteillagers. Während des Baus erscheint die Restzeit. Nach der Übergabe zeigt die Presse die verkürzte Wartung an.
-- [ ] Nur tatsächlich wirksame Verbesserungen empfehlen. Zum Beispiel an Haupt- und Zusatzpacktischen getrennt prüfen, ob Förderband und Robotik dort den Durchsatz verändern.
-- [ ] **Personal** zeigt Besetzung, Schicht, Eignung, Stimmung, Belastung und fehlende Qualifikationen. **Gespräch**, **Versetzen**, **Schulen** oder **Einstellen** passend zur Situation anbieten.
-- [ ] Fenster anheftbar machen. Beim Anklicken einer zweiten Maschine beide Ansichten nebeneinander oder auf kleinen Bildschirmen über die Fensterleiste erreichbar halten.
-- [ ] Häufige Aktionen und ausgewählte Werke als persönliche Schnellzugriffe ablegen lassen. Verknüpfungen nach Verkauf, Umbau oder Laden aktualisieren. Eine verschwundene Maschine darf nie auf ein anderes Objekt verweisen.
+- [x] Den Kopf des Maschinenfensters mit dem echten Maschinenbild, Namen, laufenden Produkt, Zustand und Auslastung gestalten. Bei Stillstand bleiben Ursache und wichtigste Aktion auch beim Wechsel der Ansicht sichtbar.
+- [x] **Betrieb** zeigt Takt, Ein- und Ausgangsbestand, Auslastung, Wartung, Ausschuss und Geschwindigkeit. Bei höherem Tempo den erwarteten Nutzen und die Folgen für Verschleiß und Arbeitsbedingungen anzeigen.
+- [x] **Ausbau** bündelt die vorhandenen Maschinenverbesserungen, Prozessforschung und Patente. Zu jeder Verbesserung Wirkung, Voraussetzung, Preis, Dauer und Zustand von „Vorstufe fehlt“ bis „Aktiv“ nennen.
+- [x] Forschung und Einbau auseinanderhalten. Nach Werkzeugbau führt die Presse zum Platzieren des Ersatzteillagers. Während des Baus erscheint die Restzeit. Nach der Übergabe zeigt die Presse die verkürzte Wartung an.
+- [x] Nur tatsächlich wirksame Verbesserungen empfehlen. Zum Beispiel an Haupt- und Zusatzpacktischen getrennt prüfen, ob Förderband und Robotik dort den Durchsatz verändern.
+- [x] **Personal** zeigt Besetzung, Schicht, Eignung, Stimmung, Belastung und fehlende Qualifikationen. **Gespräch**, **Versetzen**, **Schulen** oder **Einstellen** passend zur Situation anbieten.
+- [x] Fenster anheftbar machen. Beim Anklicken einer zweiten Maschine beide Ansichten nebeneinander oder auf kleinen Bildschirmen über die Fensterleiste erreichbar halten.
+- [x] Häufige Aktionen und ausgewählte Werke als persönliche Schnellzugriffe ablegen lassen. Verknüpfungen nach Verkauf, Umbau oder Laden aktualisieren. Eine verschwundene Maschine darf nie auf ein anderes Objekt verweisen.
 
 ### 2.2 Vom Symptom zur Ursache
 
-- [ ] Den vorhandenen Materialfluss und den Ratgeber auf dieselbe Ursache verweisen lassen. Eine volle Presse kann etwa auf einen blockierten Wagen, einen vollen Packtisch oder fehlende Abholung zurückgehen.
-- [ ] Eingänge, Ausgänge und Störungen auf der Karte mit Richtungspfeilen und Symbolen unterscheiden. **Ursache zeigen** springt zur blockierenden Station. **Zurück** bringt den Spieler zur untersuchten Maschine.
-- [ ] Bei Materialmangel zwischen leerem Lager, ausstehender Lieferung, gesperrtem Lieferanten, fehlendem Geld und abgeschaltetem Teilezukauf unterscheiden. Bereits bezahlte Lieferungen mit Ankunftszeit anzeigen.
-- [ ] Bei Personalproblemen zwischen unbesetzter Stelle, Pause, Schulung und versperrtem Bedienplatz unterscheiden. Den erreichbaren Arbeitsplatz oder die blockierte Stelle auf der Karte markieren.
+- [x] Den vorhandenen Materialfluss und den Ratgeber auf dieselbe Ursache verweisen lassen. Eine volle Presse kann etwa auf einen blockierten Wagen, einen vollen Packtisch oder fehlende Abholung zurückgehen.
+- [x] Eingänge, Ausgänge und Störungen auf der Karte mit Richtungspfeilen und Symbolen unterscheiden. **Ursache zeigen** springt zur blockierenden Station. **Zurück** bringt den Spieler zur untersuchten Maschine.
+- [x] Bei Materialmangel zwischen leerem Lager, ausstehender Lieferung, gesperrtem Lieferanten, fehlendem Geld und abgeschaltetem Teilezukauf unterscheiden. Bereits bezahlte Lieferungen mit Ankunftszeit anzeigen.
+- [x] Bei Personalproblemen zwischen unbesetzter Stelle, Pause, Schulung und versperrtem Bedienplatz unterscheiden. Den erreichbaren Arbeitsplatz oder die blockierte Stelle auf der Karte markieren.
 - [ ] Bei schlechter Luft und Hitze die Quelle, Reichweite der Absaugung und unterbrochene Verbindungen zeigen. Beim Prüfen eines Anschlusses bis zum Schornstein verfolgen können, wo die Verbindung endet.
-- [ ] Bei kurzfristigen Wartezeiten wie einer bereits laufenden Reparatur die verbleibende Zeit anzeigen. Nur dann zum Eingreifen auffordern, wenn der Spieler etwas verbessern kann.
-- [ ] Einen Puffer vor dem Engpass empfehlen, wenn die Station auf Material wartet. Bei Rückstau zuerst den Abnehmer prüfen. Zeigen, wenn zusätzliche Lagerfläche lediglich mehr Kapital bindet.
+- [x] Bei kurzfristigen Wartezeiten wie einer bereits laufenden Reparatur die verbleibende Zeit anzeigen. Nur dann zum Eingreifen auffordern, wenn der Spieler etwas verbessern kann.
+- [x] Einen Puffer vor dem Engpass empfehlen, wenn die Station auf Material wartet. Bei Rückstau zuerst den Abnehmer prüfen. Zeigen, wenn zusätzliche Lagerfläche lediglich mehr Kapital bindet.
 - [x] **Probelauf** um den Vergleich von Durchsatz, Wegstrecke, Wartezeit, Lagerbestand und geschätztem Gewinn erweitern. Ausgangslage und Umbau mit denselben Aufträgen und über denselben Zeitraum vergleichen.
 - [x] Nach dem Umbau eine kurze Ergebniszeile anbieten, etwa „Seit dem Umbau liefern wir 23 % mehr Dosen pro Monat.“ Bei zu kurzer Messzeit, verändertem Produkt oder fehlender Vergleichsbasis die absoluten Werte zeigen und die Unsicherheit erklären.
 

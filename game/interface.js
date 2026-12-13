@@ -131,7 +131,7 @@ function openPanel(id,upgradeGoal) {
     readPaper(unreadExtra??state.month)
     rustle()
   }
-  let win=document.getElementById('win-'+id)
+  let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
   if (!win) {
     win=document.createElement('section')
     win.id='win-'+id
@@ -164,8 +164,14 @@ function openPanel(id,upgradeGoal) {
     panels.append(win)
     win.querySelector('.content').scrollTop=0
   }
+  delete win.returnTo
   if(id==='lab') win.upgradeGoal=upgradeGoal
-  if(id==='object') delete win.saleTarget
+  if(id==='object') {
+    if(win.objectTarget!==selected) delete win.stationTab
+    win.objectTarget=selected
+    win.owner=state
+    delete win.saleTarget
+  }
   const inspect=!!inspectedMachine(state,win)
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
@@ -195,6 +201,11 @@ function act(win,action) {
     return updateUI(true)
   }
   if(s.lost&&!['lost','welcome'].includes(id)) return
+  if(id==='object') {
+    if(!s.objects.includes(win.objectTarget)) return
+    selected=win.objectTarget
+  }
+  if(shortcutAction(s,win,command,arg)||stationCommand(s,win,command,arg)) return updateUI(true)
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='blueprint') return startPlanner()
   if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)

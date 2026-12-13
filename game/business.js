@@ -91,7 +91,7 @@ function stockForecast(s,id) {
 function nextSupply(s,id) {
   const p=s.purchase,t=s.rail?.train
   let next=null
-  if(p) {
+  if(p?.product===id) {
     const start=Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
     next={incoming:p.qty,source:'Lieferant',...dealTiming(s,p.arrives,start)}
   }

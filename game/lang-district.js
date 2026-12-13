@@ -153,7 +153,7 @@ Neues Produkt|New product|Nouveau produit|Nuovo prodotto|Nuevo producto|新製�
 Vorstufen fehlen|Prerequisites needed|Prérequis manquants|Requisiti mancanti|Faltan requisitos|前提未達成|缺少前置研究
 Forschungsweg|Research path|Parcours de recherche|Percorso di ricerca|Ruta de investigación|研究ルート|研究路线
 Nächster Schritt|Next step|Prochaine étape|Prossimo passo|Siguiente paso|次のステップ|下一步
-Wartung in 14 statt 24 Sekunden bei 1×|Service in 14 s instead of 24 s at 1×|Entretien en 14 s au lieu de 24 s à 1×|Manutenzione in 14 anziché 24 secondi a 1×|Mantenimiento en 14 s en vez de 24 s a 1×|等速での整備が24秒から14秒に短縮|原速维护从24秒缩短至14秒
+Wartung in {0} statt {1} Sekunden bei 1×|Service in {0} s instead of {1} s at 1×|Entretien en {0} s au lieu de {1} s à 1×|Manutenzione in {0} anziché {1} secondi a 1×|Mantenimiento en {0} s en vez de {1} s a 1×|等速での整備が{1}秒から{0}秒に短縮|原速维护从{1}秒缩短至{0}秒
 Kein Ausschuss im Schnelllauf|No scrap at high speed|Aucun rebut à grande vitesse|Niente scarti ad alta velocità|Sin defectos a alta velocidad|高速運転時の不良を解消|高速运行时无废品
 30 % schneller verpacken|Packing speed +30%|Emballage 30 % plus rapide|Imballaggio più veloce del 30%|Embalaje un 30 % más rápido|梱包速度が30%上昇|包装速度提高30%
 20 % kürzere Staplerfahrt|Forklift trips take 20% less time|Trajets du chariot 20 % plus courts|Tempi del carrello ridotti del 20%|El montacargas tarda un 20 % menos|フォークリフトの移動時間を20%短縮|叉车行驶时间缩短20%

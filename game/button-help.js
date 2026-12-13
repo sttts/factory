@@ -79,6 +79,7 @@ function unavailableReason(btn) {
     if(arg==='service0'||arg==='service1') return serviceIssue(state,state.presses[+arg.slice(-1)])
     return 'Zu wenig Geld'
   }
+  if(command==='stationTrain') return 'Zu wenig Geld'
   if(command==='service') return serviceIssue(state,state.presses[+btn.closest('.window').dataset.kind.slice(-1)])
   const type=command==='construct'?arg:choice
   return buildables[type]?.[1]>state.money?'Zu wenig Geld':'Nicht verfügbar'

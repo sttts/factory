@@ -15,3 +15,46 @@ registerDialogHelp(`
 compareDoor|Vergleiche eine zweite Tür mit versetzten Pausen im Probelauf. Bezahlt wird erst beim Bau.|Compare a second door with staggered breaks in a test run. Pay only when ordering construction.|Compare un second passage avec des pauses décalées. Paiement à la commande des travaux.|Confronta un secondo varco con le pause scaglionate. Paghi solo se ordini i lavori.|Compara una segunda puerta con descansos escalonados. Pagas al encargar la obra.|通路の追加と休憩の時差制を試運転で比較。工事発注時に支払います。|试运行比较增设通道与错峰休息。确认施工后才付款。
 edit:stagger|Versetzt sofort die Pausen. Die Tür wird nicht gebaut. Die Stimmung kann sinken.|Stagger breaks now and leave the door unbuilt. Morale may fall.|Décale les pauses sans créer de passage. Le moral peut baisser.|Scagliona le pause senza aggiungere il varco. Il morale può calare.|Escalona los descansos sin construir la puerta. Puede bajar el ánimo.|通路は増設せず休憩をずらします。士気が低下する場合があります。|立即错峰休息，不建通道。士气可能下降。
 `)
+
+registerLocale(`
+Betrieb|Operation|Exploitation|Attività|Operación|運転|运行
+Ausbau|Upgrades|Améliorations|Migliorie|Mejoras|改良|升级
+Erst die Abnahme prüfen. Mehr Lager bindet Kapital.|Check the next station first. More storage ties up capital.|Vérifie d’abord le poste suivant. Un stockage accru immobilise du capital.|Verifica prima la stazione successiva. Le scorte extra immobilizzano capitale.|Revisa primero el siguiente puesto. Más existencias inmovilizan capital.|まず次の工程を確認。過剰在庫は資金を圧迫します。|先检查下游工位。额外库存会占用资金。
+Puffer vor dem Engpass prüfen|Check the buffer before the bottleneck|Vérifier la réserve avant le goulot|Verifica la scorta a monte del collo di bottiglia|Revisa el almacén previo al cuello de botella|ボトルネックの前の在庫を確認|检查瓶颈前的缓冲库存
+Zwölf Plätze pro Regal, höchstens vier Schritte entfernt.|Twelve slots per rack, up to four steps away.|Douze places par étagère à quatre pas au plus.|Dodici posti per scaffale a quattro passi al massimo.|Doce plazas por estante, a cuatro pasos como máximo.|棚1台につき12個、4歩以内に設置。|每个货架12格，距离不超过4步。
+Packtisch voll|Packing table full|Table d’emballage pleine|Banco imballaggio pieno|Mesa de embalaje llena|梱包台が満杯|包装台已满
+Abholung fehlt|Waiting for collection|En attente d’enlèvement|In attesa di ritiro|Falta recogida|集荷待ち|等待提货
+Wartet auf Teile|Waiting for parts|En attente de pièces|In attesa di pezzi|Esperando piezas|部品待ち|等待零件
+Bedienplatz zeigen|Show workstation|Voir le poste|Mostra postazione|Ver puesto|操作位置を表示|查看操作位置
+Ursache zeigen|Show cause|Voir la cause|Mostra causa|Ver causa|原因を表示|查看原因
+Bezahlt|Prepaid|Payé|Pagato|Pagado|支払い済み|已付款
+Takt|Cycle time|Temps de cycle|Tempo di ciclo|Tiempo de ciclo|サイクル時間|节拍
+Verschleiß je Stück|Wear per unit|Usure par pièce|Usura per pezzo|Desgaste por unidad|1個当たりの摩耗|每件磨损
+Mehr Hitze belastet das Personal. Der Engpass begrenzt den Gewinn.|Extra heat strains staff. The bottleneck limits gains.|La chaleur fatigue l’équipe. Le goulot limite les gains.|Il calore affatica il personale. Il collo di bottiglia limita il guadagno.|El calor agota al personal. El cuello de botella limita la mejora.|熱で作業者の負担が増えます。効果はボトルネック次第です。|热量增加会加重员工负担。收益受瓶颈限制。
+Eignung|Suitability|Aptitude|Idoneità|Aptitud|適性|适配度
+Belastung|Workload|Charge|Carico|Carga|負担|工作负荷
+Überstunden|Overtime|Heures supplémentaires|Straordinari|Horas extra|残業|加班
+Gespräch|Talk|Discuter|Colloquio|Hablar|面談|交谈
+Schulen|Train|Former|Forma|Capacitar|研修|培训
+Anheften|Pin window|Épingler la fenêtre|Fissa finestra|Fijar ventana|ウィンドウを固定|固定窗口
+Schnellzugriff|Shortcuts|Raccourcis|Scorciatoie|Accesos rápidos|ショートカット|快捷方式
+Mit dem Stern am Fenster merkst du dir Maschinen, Werke und Menüs.|Use the star in a window to save machines, plants and menus.|L’étoile de la fenêtre permet d’enregistrer machines, usines et menus.|Usa la stella nella finestra per salvare macchine, stabilimenti e menu.|Usa la estrella de la ventana para guardar máquinas, fábricas y menús.|ウィンドウの星印で機械、工場、メニューを登録できます。|点击窗口中的星号即可收藏机器、工厂和菜单。
+`)
+
+registerDialogHelp(`
+stationTab:run|Zeigt Bestand, Takt und Auslastung.|View stock, cycle time and utilisation.|Consulte le stock, la cadence et l’utilisation.|Mostra scorte, tempi e utilizzo.|Consulta existencias, ritmo y uso.|在庫、サイクル時間、稼働率を表示。|查看库存、节拍及利用率。
+stationTab:improve|Prüfe Wirkung, Preis und Dauer vor Forschung oder Einbau.|Check effect, cost and timing before research or installation.|Vérifie l’effet, le coût et le délai avant la recherche ou l’installation.|Verifica effetto, prezzo e durata prima di ricerca o montaggio.|Revisa efecto, precio y plazo antes de investigar o instalar.|研究・設置の前に効果、価格、所要時間を確認。|研发或安装前检查效果、价格和耗时。
+stationTab:staff|Zeigt Besetzung, Eignung und Arbeitsbedingungen an diesem Platz.|See staffing, suitability and conditions at this station.|Consulte l’équipe, ses aptitudes et ses conditions de travail.|Mostra personale, idoneità e condizioni di lavoro.|Revisa personal, aptitud y condiciones del puesto.|この持ち場の配置、適性、労働環境を確認。|查看该工位的人员、适配度和工作环境。
+stationSpot|Markiert den Bedienplatz und zeigt einen versperrten Zugang rot an.|Mark the operator’s position and flag a blocked path in red.|Indique le poste et marque l’accès bloqué en rouge.|Indica il posto e l’accesso bloccato in rosso.|Señala el puesto y el acceso bloqueado en rojo.|作業位置を示し、通行不可の場所を赤く表示。|标出操作位置，以红色标识被堵的入口。
+stationCause|Öffnet die Station, die den Materialfluss blockiert.|Open the station blocking the flow of goods.|Ouvre le poste qui bloque le flux des marchandises.|Apri la postazione che blocca il flusso di materiali.|Abre el puesto que bloquea el flujo de materiales.|物流を止めている工程を開きます。|打开阻塞物料流动的工位。
+panel:shipping|Zeigt Versand, Stapler und wartende Paletten.|Check dispatch, forklift and queued pallets.|Vérifie les expéditions, le chariot et les palettes en attente.|Controlla spedizione, muletto e pallet in attesa.|Revisa los envíos, la carretilla y los palés en espera.|出荷、フォークリフトと待機中のパレットを確認。|查看发货、叉车及待运托盘。
+stationBack switchWindow|Zeigt das bisherige Fenster erneut.|Return to the previous window.|Réaffiche la fenêtre précédente.|Torna alla finestra precedente.|Vuelve a la ventana anterior.|前のウィンドウを再表示。|重新显示之前的窗口。
+stationTalk|Öffnet das Gespräch in der Personalakte.|Open the conversation in the employee file.|Ouvre l’entretien dans le dossier du personnel.|Apri il colloquio nella scheda personale.|Abre la conversación en la ficha personal.|人事記録で面談を開く。|打开员工档案中的谈话。
+stationAssign|Wähle die neue Aufgabe in der Personalakte.|Choose a new job in the employee file.|Choisis un nouveau poste dans le dossier du personnel.|Scegli un nuovo ruolo nella scheda personale.|Elige otro puesto en la ficha personal.|人事記録で新しい仕事を選ぶ。|在员工档案中选择新岗位。
+stationTrain|Startet für 16 M einen Lehrgang bis zum nächsten Monat. Der Platz kann frei bleiben.|Spend 16 M on training until next month. The post may be vacant.|Lance une formation à 16 M jusqu’au mois prochain. Le poste peut rester vacant.|Avvia un corso da 16 M fino al mese prossimo. Il posto può restare vacante.|Inicia un curso de 16 M hasta el mes siguiente. El puesto puede quedar vacío.|16 Mで来月まで研修します。持ち場が空くことがあります。|支付16 M培训至下月。岗位可能空缺。
+stationPin|Hält diese Maschine beim Wechsel erreichbar. Erneut drücken zum Lösen.|Keep this machine accessible when switching. Press again to unpin.|Garde cette machine accessible. Appuie à nouveau pour détacher.|Mantieni la macchina accessibile. Premi di nuovo per sbloccare.|Mantiene accesible la máquina. Vuelve a pulsar para soltarla.|この機械を固定します。再度押すと解除。|切换时保留该机器。再次点击取消固定。
+panelStar|Legt einen Schnellzugriff an oder entfernt ihn.|Add or remove a shortcut.|Ajoute ou retire un raccourci.|Aggiungi o rimuovi una scorciatoia.|Añade o quita un acceso rápido.|ショートカットを登録または解除。|添加或移除快捷方式。
+panel:shortcuts|Öffnet deine gespeicherten Maschinen, Werke und Menüs.|Open saved machines, plants and menus.|Ouvre les machines, usines et menus enregistrés.|Apri macchine, stabilimenti e menu salvati.|Abre máquinas, fábricas y menús guardados.|登録した機械、工場、メニューを開きます。|打开收藏的机器、工厂和菜单。
+jumpFavorite|Öffnet das gespeicherte Ziel.|Open the bookmarked item.|Ouvre le favori.|Apri il preferito.|Abre el favorito.|登録した項目を開きます。|打开收藏项。
+unstar|Entfernt nur den Schnellzugriff.|Remove just the shortcut.|Supprime uniquement le raccourci.|Rimuovi solo la scorciatoia.|Quita solo el acceso rápido.|ショートカットのみを解除。|仅移除快捷方式。
+`)
