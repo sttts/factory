@@ -79,19 +79,24 @@ def check(engine):
             dx, dy = js('iso(0,2).map(d=>d*camera.scale)')
             end = [(start[0][0]+dx, start[0][1]+dy)]
             before = js('[state.money,camera.u,camera.v]')
+            assert js("!coach.hidden && coach.tip?.key==='plan:select'")
             touch('touchStart', start)
             touch('touchMove', end)
             page.wait_for_function('handlePreview()?.cells[0].y===7')
+            assert js("([x,y])=>coach.hidden && document.elementFromPoint(x,y)===world", end[0])
             touch('touchCancel', [])
             page.wait_for_function('!drag && !sceneDirty')
             assert js("floorPlan.selection?.fixture===1 && !floorPlan.history.length && !moveHandle.hidden")
 
-            # Follow the snapped preview from one row to the next before letting go.
+            # Even a recalled tip above the folded quote must leave the drop target clear.
+            tap('#planner [data-hint=recall]')
+            assert js("!coach.hidden && coach.tip?.key==='plan:select'")
             touch('touchStart', start)
             touch('touchMove', [(start[0][0]+dx/2, start[0][1]+dy/2)])
             page.wait_for_function('!sceneDirty && handlePreview()?.cells[0].y===6')
             touch('touchMove', end)
             page.wait_for_function('!sceneDirty && handlePreview()?.cells[0].y===7')
+            assert js("([x,y])=>coach.hidden && document.elementFromPoint(x,y)===world", end[0])
             touch('touchEnd', [])
             page.wait_for_function('!drag && !sceneDirty')
             assert js("worksite().fittings[1].y===7 && floorPlan.history.length===1 && state.fittings[1].y===5")

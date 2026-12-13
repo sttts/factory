@@ -607,8 +607,11 @@ function trackPointer(e) {
   if(!speed||floorPlan) sceneDirty=true
   if(pointer.touch&&e.type!=='pointerup') fingers.set(e.pointerId,[pointer.x,pointer.y])
 
-  // Returning to the starting point after a drag must not select the object underneath.
-  if(drag?.id===e.pointerId&&Math.hypot(pointer.x-drag.x,pointer.y-drag.y)>(pointer.touch?10:5)) drag.moved=true
+  // Once the grip moves, clear the planning tip before hit-testing a drop, even within a single frame.
+  if(drag?.id===e.pointerId&&!drag.moved&&Math.hypot(pointer.x-drag.x,pointer.y-drag.y)>(pointer.touch?10:5)) {
+    drag.moved=true
+    if(drag.handle) hideHint()
+  }
 }
 function fingerSpan() {
   const [[a,b],[x,y]]=fingers.values()
