@@ -222,6 +222,8 @@ Das Bauschild zeigt Ziel und Fortschritt. In der Objektansicht stehen Prozent un
 
 Jede Person hat einen Namen, eine Schicht, einen aktuellen Auftrag und ein Ziel. Wer Material holen soll, sucht einen begehbaren Weg zum Lager, nimmt die Ware auf und bringt sie tatsächlich zur Maschine. Ein Wagen braucht mehr Platz als eine Person. Ein Stapler kann durch ein Hallentor fahren, durch die Tür zur Buchhaltung passt er zum Glück nicht.
 
+Ein schmaler Balken über dem Kopf zeigt die persönliche Stimmung aus der Personalakte. Ab 70 % ist er grün, darunter gelb. Unter 42 % wird er rot, und die Person läuft rot an und zieht die Brauen zusammen. Nach einem Rauchverbot kann an derselben Presse ein Kollege schon knallrot sein, während die Kollegin noch zufrieden ist. Beim Bauen und in der Bezirksübersicht verschwinden die Balken.
+
 **Platz ist begrenzt.** Wer sich begegnet, weicht aus, wartet oder reiht sich ein. An schmalen Türen muss eine Seite zuerst durch. Von einer vollen Kreuzung kann sich der Verkehr bis zur Rampe stauen. Die Wegsuche berücksichtigt neben der Entfernung auch die erwartete Wartezeit. Bleibt ein Weg länger dicht, probieren die Leute einen Umweg. Bei Gegenverkehr gibt jemand nach und geht bis zur nächsten Ausweichstelle zurück.
 
 **Arbeit ist gesellig.** Bekannte bleiben gelegentlich zum Quatschen stehen. Wer sich gut versteht, geht auch mal zusammen in die Pause. Kurze Gespräche heben die Stimmung, kosten Zeit und belegen genau den Platz, auf dem die Beteiligten stehen. Eine Bank neben dem Hauptweg kann eine bessere Investition sein als ein Schild mit der Aufschrift „Hier nicht stehen bleiben“.

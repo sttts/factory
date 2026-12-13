@@ -205,12 +205,13 @@ function firstResponse(s,event) {
 }
 
 // Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
-function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir) {
+function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=false) {
   const [, ,base,hat,scarf]=crew[id]
   const cloth=variant?['#32898b','#b4442a','#82683b','#3c6b97','#386055'][variant%5]:base
   const helmet=modern===true||modern>=2
   const cap=helmet?['#f5ba31','#fff4c2','#f8783a'][(id+variant)%3]:hat
   const skin=['#ffbe85','#d79762','#a45f3d','#ffc493'][variant%4]
+  const face=upset?['#ff7350','#e8593c','#bd3929','#ff795d'][variant%4]:skin
   const light=modern===3?'#c8fa85':helmet?'#efb439':modern===1?'#98c6ce':['#fff5d5','#b2d8d2','#f6e1bb'][variant%3]
   const detail=fineDetail()
   const cycle=t+id*1.73+variant*.84
@@ -231,7 +232,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
   const pant=cloth
   at(x,y,z,() => {
     if(action==='cot') {
-      fieldBed(cycle,cloth,cap,skin,facing)
+      fieldBed(cycle,cloth,cap,face,facing)
       return
     }
     if(action==='doze') local(5,-72,()=>snore(cycle))
@@ -302,15 +303,16 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         if(reverse) ctx.scale(-1,1)
         const hair=['#86462a','#683521','#ab732e','#402821','#aca7a0'][profile]
         oval(-3,-2,10.5,10,hair)
-        oval(2,1,9.7,10.6,skin,ink,1.45)
-        dot(-6,2,3.1,skin,ink,1.2)
-        oval(11,2,2.3+profile*.44,1.9+(profile%3)*.5,skin,ink,1.1)
-        if(hot) oval(2,1,9.3,10.1,'#f2382170',null)
-        dot(4,4,hot?3.5:2.5,hot?'#de4428':'#f39868',null)
+        oval(2,1,9.7,10.6,face,ink,1.45)
+        dot(-6,2,3.1,face,ink,1.2)
+        oval(11,2,2.3+profile*.44,1.9+(profile%3)*.5,face,ink,1.1)
+        if(hot&&!upset) oval(2,1,9.3,10.1,'#f2382170',null)
+        dot(4,4,hot||upset?3.5:2.5,upset?'#d82d23':hot?'#de4428':'#f39868',null)
         const blink=cough||wipe||action==='doze'||detail&&cycle%3.7<.14
         oval(7,-1,1.15,blink?.3:2,ink,null)
         if(detail&&!back) {
-          line([4,anxious?-4:-5,9,anxious?-6:-4],ink,1.1)
+          if(upset) line([3,-5,9,-2.5],ink,1.8)
+          else line([4,anxious?-4:-5,9,anxious?-6:-4],ink,1.1)
           if(!blink) dot(7.5,-1.7,.58,'#fff8dc',null)
           if(hot) {
             const drop=(cycle*1.4)%1
@@ -319,11 +321,12 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         }
         if(cough) oval(8,6,2.6,1.5+bend,'#782722',ink,1)
         else if (talk&&detail) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
+        else if(upset) line([4,7,6,5.5,9,6],ink,1.5)
         else line([5,6,7,anxious?4:7,9,6],ink,1)
         if(profile===2&&!scarf) line([-3,6,1,10,7,10],hair,3)
         if(back) {
           oval(-1,0,11,10,hair,ink,1.3)
-          dot(9,3,2.7,skin,ink,.8)
+          dot(9,3,2.7,face,ink,.8)
           line([-8,2,-7,4,-4,5],'#fff4d260',1.6)
         }
         if(!back&&(id===5||variant===4)) {
@@ -387,7 +390,7 @@ function trolley(s) {
   const driverPose=()=>{
     if(!driver||action==='idle'&&driver.pastime) return
     const reach=Math.sin(handoff*Math.PI*2)**2
-    person(driver.look,x-a*.82,y-b*.82,motionTime(s),c.heading,action,c.distance*5.6,reach,0,0,shopEra(s),null,away,false,workerAir(s,driver))
+    crewSprite(s,driver,x-a*.82,y-b*.82,c.heading,action,{stride:c.distance*5.6,reach,back:away})
   }
   if(!away) driverPose()
   partsCart({face:c.heading,distance:c.distance},null,x,y,away)
@@ -442,8 +445,13 @@ function conversation(s) {
   const turn=Math.min(lines.length-1,Math.max(0,Math.floor((s.time-chat.time)/interval)))
   const side=(turn+chat.voice)%2
   const speaker=pair[side],a=speaker.agent
-  const [u,v]=iso(a.x+.5,a.y+(task==='pack'?.06:.5),1.68)
+  const [u,base]=iso(a.x+.5,a.y+(task==='pack'?.06:.5))
   const scale=Math.max(.85,Math.min(2.35,.95/camera.scale))
+
+  // Leave the two gauges visible whichever colleague has the floor.
+  const other=pair[1-side].agent
+  const rise=Math.max(0,a.x+a.y-other.x-other.y)*dy
+  const v=base-moodHeight.idle-rise-16*scale
   const show=camera.zoom>=.92
   local(u,v,()=>{
     ctx.scale(scale,scale)

@@ -347,7 +347,7 @@ function forklift(s,pose=liftPosition(s)) {
         limb([-2,1,-14*near,-2,-18*near,4],crew[driver.look][2],7)
         oval(-20*near,5,5,2.7,'#65412e',null)
       })
-      person(driver.look,-.15*c,-.15*v,motionTime(s),-near,'drive',0,0,.315,0,shopEra(s),null,false,gear>0&&!!moving)
+      crewSprite(s,driver,-.15*c,-.15*v,-near,'drive',{reverse:gear>0&&!!moving})
     }
     if(!front) seat()
     posts(near)

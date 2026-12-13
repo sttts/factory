@@ -51,11 +51,12 @@ function staffViews(s,w,{mood,trust}=rapport(s,w),privateTalk=false) {
   if(s.wage>100) choices.push('reward')
   if(!s.talks) choices.push('alone')
   if(trust<35) choices.push('suspicion','silent')
-  const outlook=mood<42?['leave','tired','sunday','rain','listen','ideas']:
-    mood<70?['mixed','fair','team','ideas','listen','laugh']:
+  const tone=moodTone(mood)
+  const outlook=tone==='bad'?['leave','tired','sunday','rain','listen','ideas']:
+    tone==='mixed'?['mixed','fair','team','ideas','listen','laugh']:
     ['home','friends','quality','laugh','gate','apprentice']
-  if(mood>=70&&trust>=70) outlook.push('recommend','stay','respect')
-  if(mood>=70&&s.job?.product===0) outlook.push('craft')
+  if(tone==='good'&&trust>=70) outlook.push('recommend','stay','respect')
+  if(tone==='good'&&s.job?.product===0) outlook.push('craft')
 
   // Give colleagues on equal pay different answers, even on their first shift.
   const start=(w.serial+w.trait+Math.floor(s.month/3))%outlook.length

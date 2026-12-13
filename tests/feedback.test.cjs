@@ -35,3 +35,19 @@ test('personal discomfort, distrust and ignored suggestions produce different re
   `)
   assert.deepEqual([...results],['shift',true,-6,true])
 })
+
+test('the mood gauge follows personal feedback, including smoke rules and local heat',()=>{
+  const results=model(`
+    const s=startShift(),smoker=s.workers[0],other=s.workers[1]
+    s.mood=63
+    s.smoking='Verbot'
+    const personal=[smoker,other].map(w=>rapport(s,w).mood)
+    const saved=serialize(s)
+    const tones=[0,41,42,69,70,100].map(moodTone)
+    const hot=workerMood(s,other,[coughLevel,sweatLevel])
+    const unchanged=saved===serialize(s)
+    s.smoking='Hof'
+    ;[...personal,hot,unchanged,workerMood(s,smoker),...tones]
+  `)
+  assert.deepEqual([...results],[41,63,49,true,63,'bad','bad','mixed','mixed','good','good'])
+})

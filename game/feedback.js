@@ -14,12 +14,19 @@ const concerns={
   stock:{open:s=>!!s.job&&!s.stock[s.product]&&s.purchase?.product!==s.product&&!railInbound(s,s.product),panel:'market',text:'Das Lager ist wunderbar aufgeräumt. Wenn jetzt noch jemand Material bestellen würde.'},
   rest:{open:s=>!count(s,'seat'),panel:'blueprint',text:'Wie wär’s mit einer Pausenbank? Auf der leeren Kiste steht schon „Versand“.'}
 }
-function rapport(s,w) {
-  const score=n=>Math.max(0,Math.min(100,Math.round(n)))
-  const [smog,heat]=workerAir(s,w)
+
+// Conversations, the personnel file and the moving crew all use the same individual score.
+function moodTone(mood) {
+  return mood<42?'bad':mood<70?'mixed':'good'
+}
+const staffScore=n=>Math.max(0,Math.min(100,Math.round(n)))
+function workerMood(s,w,[smog,heat]=workerAir(s,w)) {
   const exposure=(smog>=coughLevel?8:0)+(heat>=sweatLevel?6:0)
-  const mood=score(s.mood-exposure+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-(concerns.smoke.open(s,w)?22:0)-(w.sick?12:0))
-  const trust=score(38+Math.min(22,(s.month-w.joined)*2)+(w.trait===1?10:0)+(w.goodwill||0)+(mood-50)*.5)
+  return staffScore(s.mood-exposure+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-(concerns.smoke.open(s,w)?22:0)-(w.sick?12:0))
+}
+function rapport(s,w) {
+  const mood=workerMood(s,w)
+  const trust=staffScore(38+Math.min(22,(s.month-w.joined)*2)+(w.trait===1?10:0)+(w.goodwill||0)+(mood-50)*.5)
   return {mood,trust}
 }
 function followUp(s,w) {
@@ -95,7 +102,7 @@ function chatPanel(s) {
   const index=Math.max(0,log.findIndex(c=>c.id===listeningTo))
   const chat=log[index],{people}=chat
   const peopleBar=people.map(w=>{
-    const tone=w.mood<42?'bad':w.mood<70?'mixed':'good'
+    const tone=moodTone(w.mood)
     const i=s.workers.findIndex(p=>p.serial===w.serial)
     const photo=i<0?personnelFace(w):'<button aria-label="Personalakte" data-action="worker:'+i+'">'+personnelFace(w)+'</button>'
     return '<div class="chat-person '+tone+'">'+photo+'<div>'+properName(w.name)+

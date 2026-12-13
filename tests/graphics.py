@@ -166,6 +166,36 @@ def check(engine):
             if "--capture" in sys.argv and engine.name == "chromium":
                 page.screenshot(path=Path(gettempdir()) / f"factory-graphics-{name}.png")
 
+        # Reuse a single walking frame across changes of mood. Only the face and its slender gauge change.
+        js("""()=>{
+            const s=startShift(),w=s.workers[0],old=camera.scale
+            const paint=(mood,cache)=>{
+                s.mood=mood
+                ctx.fillStyle='white'
+                ctx.fillRect(-50,-120,100,130)
+                crewSprite(s,w,0,0,1,'walk',{cache})
+                const pixels=(y,height,color)=>{
+                    const data=ctx.getImageData(80,130+y,40,height).data
+                    let count=0
+                    for(let i=0;i<data.length;i+=4) if((data[i]*65536+data[i+1]*256+data[i+2])===color) count++
+                    return count
+                }
+                return [pixels(-90,12,0xff483a),pixels(-90,12,0xffbf31),pixels(-90,12,0x7de769),pixels(-72,24,0xff7350)]
+            }
+            ctx.save()
+            ctx.setTransform(1,0,0,1,100,130)
+            try {
+                for(const cache of [false,true]) {
+                    camera.scale=1
+                    const red=paint(35,cache),yellow=paint(52,cache),green=paint(90,cache)
+                    if(!red[0]||red[3]<8||yellow[3]||green[3]||yellow[1]<=red[0]||green[2]<=yellow[1])
+                        throw Error('Wrong bar or stale face '+JSON.stringify([cache,red,yellow,green]))
+                    camera.scale=.32
+                    if(paint(90,cache)[2]) throw Error('Gauge crowded the district')
+                }
+            } finally {ctx.restore();camera.scale=old}
+        }""")
+
         # The rollers and a queued pallet must both stay behind the adjacent wooden crate.
         js("""()=>{
             const s=startShift(),old={...camera}

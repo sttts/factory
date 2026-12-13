@@ -229,15 +229,48 @@ function breakPose(s,w,task) {
   return (w.serial+Math.floor(until))%2?'coffee':'lunch'
 }
 
-function cachedWorker(w,a,x,y,t,pose,stride,variant,modern,back) {
+// Keep the gauge in the worker's depth layer, clear of hats, signs and the forklift roof.
+const moodColors={bad:'#ff483a',mixed:'#ffbf31',good:'#7de769'}
+const moodHeight={idle:84,drive:150,wait:93,picket:112,cot:75,doze:108}
+function moodBar(x,y,pose,mood,tone) {
+  if(ctx.canvas!==world||camera.zoom<.65||camera.scale<.46||building) return
+  const [u,v]=iso(x,y)
+  const k=Math.min(1.25,Math.max(.74,camera.scale))/camera.scale
+  const top=v-(moodHeight[pose]||moodHeight.idle)
+
+  // A queue at the door can put the waiting sign right next to a colleague's face.
+  let center=u
+  if(pose==='wait') for(const h of hits) {
+    if(Math.abs(h.v+12-top)>16||!h.id.startsWith('worker:')) continue
+    const gap=u-h.u-h.w/2
+    if(Math.abs(gap)<15+13*k) center=u+Math.sign(gap)*Math.min(12,15+13*k-Math.abs(gap))
+  }
+  local(center,top,()=>{
+    ctx.scale(k,k)
+    rect(-13,-3.5,26,7,ink,tone==='bad'?'#ff7562':'#fff3c9',1,3)
+    rect(-11,-1.7,22,3.4,tone==='bad'?'#772c30':'#485a68',null,0,1.7)
+    if(mood) rect(-11,-1.7,22*mood/100,3.4,moodColors[tone],null,0,1.7)
+  })
+}
+
+// Store only the expression in the animation cache. The bar follows the current value on every frame.
+function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=0,cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false}={}) {
+  const mood=workerMood(s,w,air),tone=moodTone(mood)
+  const t=motionTime(s),modern=shopEra(s)
+  if(cache) cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,tone==='bad')
+  else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,tone==='bad')
+  moodBar(x,y,pose,mood,tone)
+}
+
+function cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,upset) {
   // At large headcounts cache the character's gait rather than painting each limb thousands of times.
   const cycle=pose==='walk'?stride:t*3
   const step=reducedDetail()?3:1
   const idle=reduceEffects?0:Math.floor(t*3)%3*4
   const phase=pose==='idle'?idle:Math.floor(cycle*6/Math.PI/step)*step%12
   const mirror=pose==='idle'||pose==='walk'
-  const facing=mirror?1:a.face
-  const key=['actor',w.look,facing,pose,phase,variant,modern,back].join('-')
+  const facing=mirror?1:face
+  const key=['actor',w.look,facing,pose,phase,variant,modern,back,upset].join('-')
 
   // Keep a bounded set across shifts, decades and changes of uniform.
   actorFrames.delete(key)
@@ -249,9 +282,9 @@ function cachedWorker(w,a,x,y,t,pose,stride,variant,modern,back) {
   }
   const angle=phase*Math.PI/6
   at(x,y,0,()=>{
-    if(mirror) ctx.scale(a.face,1)
+    if(mirror) ctx.scale(face,1)
     cached(key,-38,-106,82,120,
-      ()=>person(w.look,0,0,angle/3,facing,pose,angle,.5+.46*Math.sin(angle),0,variant,modern,null,back),1)
+      ()=>person(w.look,0,0,angle/3,facing,pose,angle,.5+.46*Math.sin(angle),0,variant,modern,null,back,false,clearAir,upset),1)
   })
 }
 
@@ -279,7 +312,6 @@ function paintWorker(s,w,index,x,y) {
     dot(u,-32,4,'#e44723')
   })
   const variant=w.serial<9?0:1+w.serial%6
-  const modern=shopEra(s)
   const stride=a.distance*(5.2+w.serial%5*.19)
   const cargo=evacuation(s)?null:carriedLot(s,w)
   const back=task==='walk'&&a.dx+a.dy<0
@@ -290,13 +322,12 @@ function paintWorker(s,w,index,x,y) {
     const u=(dir+a.face)/2,v=(dir-a.face)/2
     const cart=()=>partsCart(a,load,x+u*.44,y+v*.44,away)
     if(away) cart()
-    person(w.look,x-u*.38,y-v*.38,t,a.face,'push',stride,0,0,variant,modern,null,away,false,air)
+    crewSprite(s,w,x-u*.38,y-v*.38,a.face,'push',{stride,variant,back:away,air})
     if(!away) cart()
-  } else if(cargo||w.post>=0||air[0]>=coughLevel||air[1]>=sweatLevel||focusIDs.has('worker:'+index)||
-            s.workers.length<=60&&!reducedDetail()) {
-    person(w.look,x+offset,y,t,a.face,pose,stride,reach,0,variant,modern,cargo,back,false,air)
   } else {
-    cachedWorker(w,a,x+offset,y,t,pose,stride,variant,modern,back)
+    const cache=!cargo&&w.post<0&&air[0]<coughLevel&&air[1]<sweatLevel&&!focusIDs.has('worker:'+index)&&
+      (s.workers.length>60||reducedDetail())
+    crewSprite(s,w,x+offset,y,a.face,pose,{stride,reach,variant,cargo,back,air,cache})
   }
   const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
   const signs=airSymptoms(air)
@@ -422,7 +453,7 @@ function drawYard(s,enqueue,sky,fire) {
       const {x,y}=byCart?{x:s.cart.x+.85,y:s.cart.y+1.6}:liftPosition(s)
       const u=byCart?x:x+1.25
       enqueue(u+y,()=>{
-        person(w.look,u,y,t,byCart?1:-1,w.pastime,0,0,0,0,shopEra(s),null,false,false,workerAir(s,w))
+        crewSprite(s,w,u,y,byCart?1:-1,w.pastime)
         hitBox('worker:'+index,u,y,-.25,56,74,w.name,activityName(w))
       })
     }
@@ -432,7 +463,7 @@ function drawYard(s,enqueue,sky,fire) {
     if(Math.abs(u-camera.u)>camera.width/(2*camera.scale)+60||Math.abs(v-camera.v)>camera.height/(2*camera.scale)+115) continue
     if(w.leaving) {
       const pose=s.time<a.start?'wipe':a.wait?'wait':'walk'
-      enqueue(depthAt(x,y),()=>cachedWorker(w,a,x,y,t,pose,a.distance*5.4,w.serial%6,shopEra(s),a.dx+a.dy<0))
+      enqueue(depthAt(x,y),()=>crewSprite(s,w,x,y,a.face,pose,{stride:a.distance*5.4,variant:w.serial%6,back:a.dx+a.dy<0,cache:true}))
     } else enqueue(depthAt(x,y),()=>paintWorker(s,w,index,x,y))
   }
   enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{

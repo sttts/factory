@@ -151,7 +151,7 @@ function drawEnvelope(s) {
   const index=s.workers.findIndex(w=>w.serial===s.network.approach.serial)
   const hit=hits.find(h=>h.id==='worker:'+index)
   if(!hit) return
-  const u=hit.u+hit.w/2,v=hit.v-20+Math.sin(motionTime(s)*4)*2
+  const u=hit.u+hit.w/2,v=hit.v-37+Math.sin(motionTime(s)*4)*2
   local(u,v,()=>{
     rect(-18,-11,36,23,'#ffe9b2',ink,2,3)
     line([-16,10,0,-1,16,10],'#b17f4b',1.6)
