@@ -2,6 +2,9 @@
 
 // Comparison readings and Hilde's remarks share the ordinary panel and notice translations.
 registerLocale(`
+Empfohlene Maßnahme|Recommended action|Action conseillée|Intervento consigliato|Medida recomendada|おすすめの対策|建议措施
+Personal versetzen|Reassign staff|Réaffecter le personnel|Riassegna personale|Reasignar personal|担当を変更|调配人员
+Keine freie Kraft|No staff available|Personne de disponible|Nessun addetto disponibile|No hay personal disponible|空いている人がいません|暂无空闲员工
 Umbau läuft|Construction in progress|Travaux en cours|Lavori in corso|Obras en curso|工事中|正在施工
 Durchsatz messen|Measuring throughput|Mesure du débit|Misura della produttività|Midiendo la producción|生産量を計測中|正在测量产量
 Teile im Puffer|Pieces in buffer|Pièces en attente|Pezzi in attesa|Piezas en espera|待機中の部品数|缓冲区件数
