@@ -69,8 +69,14 @@ test('every ship requires a dock at the assembly line, even with ample materials
       s.stock[id]=24
       selectOrder(s,marketLot(s,id))
       for(let i=0;i<60*20;i++) tick(s)
-      const waiting=s.stock[id]===24&&s.presses.every(p=>p.made===0&&p.state==='Baudock fehlt')
-      if(waiting&&buildDock(s)&&processReady(s,s.presses[0],true)) tests.push(id)
+      const waiting=s.stock[id]===24&&activeStations(s).every(p=>p.made===0&&p.state==='Baudock fehlt')
+      if(!waiting||!buildDock(s)||!processReady(s,activeStations(s)[0],true)) continue
+      for(let i=0;i<60*20;i++) tick(s)
+      if(s.stock[id]!==24||!equipmentRequired(s)) throw Error('A dock alone built a ship')
+      if(!orderRemodel(s,finishPlan(s,id).plan)) throw Error('No shipyard for '+id)
+      for(let i=0;i<60*360&&s.job;i++) tick(s)
+      if(s.job) throw Error(JSON.stringify([id,s.delivered,s.fumes,s.money,s.cart,activeStations(s).map(p=>p.state)]))
+      if(s.lastBill?.product===id&&s.lastBill.delivery==='launch'&&s.totalSales===24) tests.push(id)
     }
     tests
   `)
@@ -79,16 +85,51 @@ test('every ship requires a dock at the assembly line, even with ample materials
 
 test('one company can fund research, manufacture and sell all 62 products from the initial 200 M',()=>{
   const values=model(`
+    ${require('./campaign.cjs')}
     const s=startShift(),sold=new Set()
+    arrangeWorkshop(s,0)
     buildDoor(s,6)
-    let month=-1
+    const reports=new Map(),unpaid=[]
+    const audit=(ok,what)=>{
+      if(!ok) throw Error(JSON.stringify({what,month:s.month,product:s.product,job:s.job?.name,stock:s.stock[s.product],
+        cash:s.money,stages:activeStations(s).map(p=>[p.made,p.state,p.buffer]),cart:s.cart.load,delivered:s.delivered}))
+    }
+
+    // Observe real sales and correlate the ledger entry with the customer's unpaid invoice.
+    onPayment=(state,amount,reason,point,type)=>{
+      if(type!=='sale'||state!==s||reason.startsWith('Weihnachtsprämie · ')) return
+      const i=unpaid.findIndex(item=>item.customer===reason&&item.income===amount&&item.due===s.month)
+      audit(i>=0&&s.ledger[0].amount===amount&&s.ledger[0].reason===reason,'duplicate or unrecognised receipt')
+      const [paid]=unpaid.splice(i,1)
+      paid.receipt=s.month
+      reports.set(paid.id,reports.get(paid.id)||paid)
+    }
+
+    const send=dispatch
+    dispatch=state=>{
+      const id=s.product,j=s.job,route=productionRecipe(id),steps=activeStations(s)
+      const machine=activeFinisher(s)
+      const assets=machine?[machine.assetId]:s.presses.map(p=>p.assetId)
+      audit(!j.internal&&!j.spot&&!j.legacyFinish&&j.qty===s.delivered&&steps.every(p=>p.made===j.qty&&!p.buffer),'partial order')
+      audit(!s.waiting&&!s.packed&&!s.cart.load&&!s.lift.load&&assets.every(Boolean),'stock still in transit')
+      audit(machine?machine.type===finishType(id)&&machine.tooling===id&&steps.every((p,i)=>p.operation===route.operations[i].key):
+        usesFoundingLine(s,id)&&route.paired,'wrong equipment')
+      audit(handoverReady(s,route.delivery),'wrong exit')
+      const before=s.totalSales,charges=s.costs
+      send(state)
+      const b=s.lastBill,invoice=s.accounts.at(-1)
+      audit(b.product===id&&b.qty===j.qty&&b.name===j.name&&b.costs===charges+3&&b.income>0&&
+        b.income===Math.round(j.price*j.qty*(s.month>j.due?.8:1))&&s.totalSales===before+j.qty,'incorrect sale')
+      audit(invoice.product===id&&invoice.amount===b.income&&invoice.name===b.name&&invoice.month===b.due,'wrong invoice')
+      unpaid.push({id,name:products[id].name,month:s.month,assets,stages:steps.map(p=>p.made),
+        delivery:b.delivery,qty:j.qty,customer:b.name,costs:b.costs,income:b.income,due:b.due})
+    }
+    let month=-1,firstBlock
 
     // Keep an operating reserve and invest only actual cash earned in this campaign.
     function invest() {
       if(s.embargo===s.vendor) s.vendor=(s.vendor+1)%3
-      if(s.money>650&&!count(s,'fan')) {
-        for(const [type,x,y] of [['fan',1,2],['duct',1,1],['stack',2,1]]) addBuilding(s,footprint(type,x,y,0))
-      }
+      ventilate(s)
       if(s.money>350&&!protection(s)) {
         for(const o of layout(s,'fence',[5,9],[7,9]).cells) addBuilding(s,o)
       }
@@ -106,9 +147,16 @@ test('one company can fund research, manufacture and sell all 62 products from t
         const fresh=!sold.has(id)
         if(launch&&!fresh) continue
         const order=s.contracts[id],c=orderCost(s,order)
-        if(c.materials>s.money-180) continue
+        if(c.materials+finishBudget(s,id)>s.money-230||quoteTaken(s,order)) continue
         const value=c.net/c.months
         if(fresh&&!launch||value>score) {best=order;score=value;launch=fresh}
+      }
+      if(finishBudget(s,best.product)) {
+        const q=finishPlan(s,best.product)
+        if(q.issue||!orderRemodel(s,q.plan)) {
+          firstBlock??={month:s.month,id:best.product,issue:q.issue,cash:s.money}
+          best=s.contracts[0]
+        }
       }
       selectOrder(s,best)
     }
@@ -120,10 +168,20 @@ test('one company can fund research, manufacture and sell all 62 products from t
       if(s.deliveries>deliveries&&s.lastBill?.income>0) sold.add(s.product)
       if(month!==s.month) {
         month=s.month
+        if(s.job&&s.time-s.job.started>18*MONTH) audit(false,'lot stalled for 18 months')
         invest()
       }
-      if(!s.job) nextContract()
+      if(!s.job&&sold.size<products.length) nextContract()
     }
+
+    audit(sold.size===products.length,{firstBlock,missing:products.flatMap((p,id)=>sold.has(id)?[]:[p.name])})
+
+    // Retain the sales deadline, then wait only for the agreed payment dates.
+    s.autoOrder=false
+    const deadline=Math.max(s.month,...unpaid.map(item=>item.due))
+    while(!s.lost&&s.month<deadline) tick(s)
+    audit(!unpaid.length&&!s.accounts.length&&reports.size===products.length,'missing payments')
+    for(const item of [...reports.values()].sort((a,b)=>a.id-b.id)) console.log('verified',JSON.stringify(item))
     const copy=deserialize(serialize(s))
     ;[s.lost,s.money>200,copy.skills.length,copy.network.upgrades.length,hasDock(copy),
       products.filter((p,id)=>!sold.has(id)).map(p=>p.name).join(', ')]

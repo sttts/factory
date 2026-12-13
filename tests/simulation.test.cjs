@@ -385,7 +385,9 @@ test('stale or malformed imports are rejected before replacing the running simul
 
 test('all nine original products can be researched, funded, made and sold during a single 75-year game', () => {
   const values=model(`
+    ${require('./campaign.cjs')}
     const s=startShift()
+    arrangeWorkshop(s,0)
     buildDoor(s,6)
     let month=-1
     const sold=new Set(),funded=new Set()
@@ -396,9 +398,7 @@ test('all nine original products can be researched, funded, made and sold during
       if(s.month===month)continue
       month=s.month
       if(s.embargo===s.vendor)s.vendor=(s.vendor+1)%3
-      if(s.money>650&&!count(s,'fan')) {
-        for(const [type,x,y] of [['fan',1,2],['duct',1,1],['stack',2,1]])addBuilding(s,footprint(type,x,y,0))
-      }
+      ventilate(s)
       if(s.money>350&&!protection(s)) {
         for(const o of layout(s,'fence',[5,9],[7,9]).cells)addBuilding(s,o)
       }
@@ -407,7 +407,15 @@ test('all nine original products can be researched, funded, made and sold during
       const next=s.skills.filter(id=>id<classicCount).length
       if(next<classicCount&&s.money>research[next][2]+400) learn(s,productTech(next))
       if(s.research) funded.add(s.research.id)
-      if(s.product!==next-1)selectOrder(s,s.contracts[next-1])
+
+      // A quick research result must not skip the preceding launch while its cell is being installed.
+      const id=s.skills.find(i=>i<classicCount&&!sold.has(i)&&s.job?.product!==i)
+      if(id!==undefined&&!s.orderQueue.length) {
+        const budget=finishBudget(s,id)
+        if(budget&&s.money<=budget+400) continue
+        if(budget&&!orderRemodel(s,finishPlan(s,id).plan)) continue
+        selectOrder(s,s.contracts[id])
+      }
     }
     ;[s.month,s.lost,s.skills.filter(id=>id<classicCount).length,funded.size,sold.size,s.milestones.includes('Jubiläum'),s.money>200]
   `)
