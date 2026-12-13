@@ -80,8 +80,21 @@ function localMailbox(n) {
 
 function unionReply(s,w) {
   if(s.delayUntil!==undefined) return asides.postponed
+  if(ballotStory(s,w)) return s.strike?asides.gateAnswer:asides.gateVote
   if(s.strike) return asides.coffee
-  if(s.pact?.serial===w.serial&&s.pact.kind!=='bonus') return s.pact.meal?asides.soupPact:asides.payPact
+  const car=s.hilde?.car
+  if(car?.curb&&recentPayEvent(s,car.month,2)&&s.wage<100&&!s.visit&&wealth(s)>=directorCars.at(-1).at)
+    return asides.seatLeather
+
+  // Both colleagues must still be here and the course must actually have finished.
+  const lesson=s.mentoring
+  if(lesson&&recentPayEvent(s,lesson.month,12)&&lesson.month<s.month) {
+    const present=id=>s.workers.find(a=>a.serial===id&&!a.notice)
+    const teacher=present(lesson.serial),pupil=present(lesson.peer)
+    if(teacher&&pupil&&!pupil.training) return teacher===w?asides.ourTeacher:asides.theirTeacher.replace('{0}',teacher.name)
+  }
+  if(s.pact?.serial===w.serial&&s.pact.started>=(s.voiceSince||0)&&recentPayEvent(s,s.pact.until,3))
+    return s.pact.kind==='bonus'?asides.lastBonus:s.pact.meal?asides.soupPact:asides.payPact
 }
 
 function authorityGreeting(s,authority) {
@@ -156,7 +169,15 @@ function advisoryReport(s,report) {
 
 function cookGreeting(s) {
   if(s.missedMeal?.month===s.month-1&&!s.missedMeal.resolved) return asides.latePlate
-  if(activePact(s)?.meal&&s.month%2===0) return asides.cookPact
+  const pact=activePact(s)
+  if(pact?.meal&&s.workers.length) {
+    const age=s.month-pact.started
+    if(pact.serial!=null&&recentPayEvent(s,pact.started,2)) {
+      if(!age) return asides.cookInk
+      if(!s.strike) return asides.cookBowls
+    }
+    if(s.month%6===0) return asides.cookPact
+  }
   if(s.workers.some(w=>w.application&&w.joined===s.month)) return asides.newApron
   if(s.dinner?.month===s.month-1) return [asides.cookThin,asides.cookPlain,asides.cookFine][s.dinner.tier]
   return asides['cook'+(s.month%6||'')]
