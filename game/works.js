@@ -117,11 +117,7 @@ function worksTool(s,p,station,x,y) {
   if(tool?.stock&&bay) {
     const u=x+1.98,v=y+d+.32
     for(let i=0;i<3;i++) block(u-.41,v-.38+i*.29,0,.82,.22,.11,wood,ink,1)
-    const product=componentSource[station.type]??(station.type==='steel'?15:null)
-    for(let j=0;j<tool.stock;j++) {
-      if(product===null) componentTray(siteFor(p).product,u,v,.12+j*.1)
-      else at(u,v,.12+j*.22,()=>industryProduct(product,0))
-    }
+    at(u,v,.12,()=>partBundle(station.type,tool.stock))
   }
 
   // Enamel number on the control cabinet, with the corresponding number in the works card.

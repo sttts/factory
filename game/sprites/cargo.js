@@ -196,33 +196,6 @@ function carriedLot(s,w) {
   return {id:s.product,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}
 }
 
-function materialLot(id) {
-  if(id>=classicCount) return industryLot(id)
-  if(id>=3) {
-    if(id===4) return sampleEngine(0)
-    if(id===3) return sampleRoll(0,0,enamelMint,false)
-    if(id===8) return sampleComputer(45,0)
-    return sampleBoard(0)
-  }
-  const material=gradient(-19,0,19,0,'#67727d','#e3edf2','#fffcee','#aebec1','#627989')
-  rect(-19,-29,38,28,material)
-  oval(0,-1,19,9,material)
-  rect(-18,-29,36,28,material,null)
-  for(let j=0;j<4;j++) {
-    ctx.beginPath()
-    ctx.ellipse(0,-5-j*6,18,8,0,0,Math.PI)
-    paint(null,'#4f5c644e',1)
-  }
-  oval(0,-29,19,10,'#d7e5df')
-  oval(0,-29,13,7,'#95aab0','#4a6972',1)
-  oval(0,-29,7,4,'#2a4452')
-  line([6,-19,6,6],id===2?'#06747f':'#283446',3.3)
-  if(id===2) {
-    oval(0,-29,18,9,null,lacquer[1],2)
-    local(-5,-10,()=>rosette(6))
-  }
-}
-
 function stockPile(s,enqueue,depthAt) {
   const stored=availableBlanks(s,s.product)-(s.feeder?.qty||0)
   const size=Math.min(6,Math.ceil(stored/16))
@@ -361,21 +334,39 @@ function partBundle(type,qty) {
   }
   if(type==='turn'||type==='mould') {
     for(let i=0;i<count;i++) local(0,-i*4,()=>{
-      oval(0,0,14,7,null,type==='turn'?steel[2]:red[1],5)
-      oval(0,-2,14,7,null,type==='turn'?steel[0]:red[0],2)
-      if(type==='turn') line([-10,6,10,-6],ink,3)
+      if(type==='mould') {
+        const path='M-14 3L-9 -5Q-4 -9 0 -7L12 0Q15 2 11 7'
+        coachwork(path,null,ink,6)
+        coachwork(path,null,red[1],3.7)
+        line([-8,-6,-3,-7,8,-1],red[0],1.3)
+      } else {
+        oval(0,0,14,7,steel[2],ink,1.3)
+        oval(0,-4,14,7,steel[0],ink,1.3)
+        for(let j=0;j<6;j++) floor(0,0,.1,()=>{
+          ctx.rotate(j*Math.PI/3)
+          line([3,0,9,3],steel[2],2.65)
+        })
+        limb([0,-4,0,-13],steel[1],3.5)
+      }
     })
     return
   }
-  if(type==='sensor'||type==='optics') return goods(type==='sensor'?7:6,0,0,0)
+  if(type==='sensor'||type==='optics') return sensorHead(type==='sensor')
+  if(type==='wing') return wingPair(false)
+  if(type==='auto') return bareChassis()
+  if(type==='hull') return bareHull(brick)
+  if(type==='weld') return truss(false)
+  if(type==='wire') return windingMotor(false)
   if(type==='saw') return industryProduct(9,0)
-  if(['loom','dye'].includes(type)) return industryProduct(16,0)
-  const id=componentSource[type]??({steel:15,auto:12,wing:13,hull:14,print:56,mill:41,recover:8})[type]
-  if(id!=null) return goods(id,0,0,0)
-  local(0,0,()=>{
-    ctx.scale(.68,.68)
-    crate(-.37,-.37,0,.74)
-  })
+  if(type==='plane') return flatStock(wood,2,darkSteel[2],true)
+  if(type==='loom') return fabricStock([enamelIvory,steel,enamelIvory],'seam')
+  if(type==='dye') return industryProduct(16,0)
+  if(type==='sew') return flatStock(denim,3,gold[1],true)
+  if(type==='mill') return casting(false,true)
+  if(type==='print') return printedPart()
+  if(type==='recover') return granules(enamelMint,green)
+  if(type==='circuit') return chips(false)
+  goods(type==='steel'?15:componentSource[type],0,0,0)
 }
 
 // Align the wheelbase and handle with the current 120° ground axes. The near wheels

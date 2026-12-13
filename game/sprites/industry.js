@@ -628,38 +628,13 @@ function industryProduct(id,t) {
   }
 }
 
-// A stack of unassembled parts has the material colour of its sector, not a finished product.
-const sectorStock={wood,textile:enamelMint,steel,road:darkSteel,sea:enamelBlue,air:enamelIvory,electric:green,future:gold}
+// The same unfinished piece is shown on the feed tray, on the parts cart and in the buffer.
 function componentTray(id,x,y,z) {
-  const palette=sectorStock[products[id].sector]||steel
-  block(x-.2,y-.19,z,.4,.38,.09,palette,ink,1)
-  tile(x-.1,y-.16,z+.092,.11,.32,'#fff3c9',ink,.65)
-}
-
-function industryLot(id) {
-  const sector=products[id].sector
-  if(id===10) return industryProduct(9,0)
-  if(sector==='wood') {
-    for(let i=0;i<4;i++) local((i%2)*14-9,-10*Math.floor(i/2),()=>{
-      poly([-7,0,9,-12,22,-14,7,0],wood[1],ink,1.3)
-      oval(15,-13,7,5,wood[2],ink,1.25)
-      oval(0,0,7,5,wood[0],ink,1.35)
-      oval(0,0,4,2.9,null,'#975339',1)
-      line([-3,-5,9,-14],ink,1)
-    })
-  } else if(sector==='textile') {
-    local(0,0,()=>{
-      ctx.scale(1.25,1.25)
-      industryProduct(16,0)
-    })
-  } else if(sector==='steel'||sector==='road'||sector==='sea'||sector==='air') {
-    for(let j=0;j<4;j++) block(-.36,-.36,j*.11,.72,.72,.105,steel,ink,1)
-    for(const i of [-.22,.19]) block(i,-.37,.01,.065,.75,.45,sectorStock[sector],ink,.85)
-  } else {
-    crate(-.37,-.37,0,.74)
-    tile(-.24,-.24,.67,.48,.48,sectorStock[sector]?.[0]||'#fff5ca')
-    at(0,0,.68,()=>poly([-5,1,1,-7,0,-1,5,0,-2,6,-1,1],ink,ink,.5))
-  }
+  at(x,y,z,()=>{
+    ctx.scale(.68,.68)
+    oval(0,0,20,9,'#12263842',null)
+    partBundle(partLists[id][0],1)
+  })
 }
 
 // All machines are drawn in a two-by-one local footprint. Flipping the screen X axis
