@@ -91,7 +91,8 @@ function inspectionPanel(s) {
   const inspector=(good,text)=>speech(official('audit',good),'Prüfer Ernst Recht',text)
 
   // A summons asks for one decision. Other warnings belong in the ordinary report.
-  if(pending) return inspector(false,'Sofort anpacken oder die Frist annehmen? Ich brauche Ihre Antwort.')+
+  if(pending) return authorityGreeting(s,pending.authority)+
+    '<strong>Sofort anpacken oder die Frist annehmen? Ich brauche Ihre Antwort.</strong>'+
     inspectionCard(s,pending.authority,pending,true)
 
   const authorities=Object.keys(faults)
@@ -101,10 +102,10 @@ function inspectionPanel(s) {
   const quote=open.some(due)?'Ihre Frist läuft. Der Kalender kennt keine Überstunden.':
     open.length?'Noch keine Frist. Wer jetzt nachbessert, spart sich später mein Formular.':'Ohne Beanstandung.'
   const ok=authorities.filter(a=>!faults[a])
-  return inspector(!open.length,quote)+
+  const taxVisit=s.lastAudit?.authority==='Finanzamt'&&s.lastAudit.fault&&s.time-s.lastAudit.time<19
+  return (taxVisit?authorityGreeting(s,'Finanzamt'):inspector(!open.length,quote))+
     open.map(a=>inspectionCard(s,a,due(a),false)).join('')+
-    (s.lastAudit?.authority==='Finanzamt'&&s.lastAudit.fault&&s.time-s.lastAudit.time<19?
-      paragraph('Finanzamt · Nachzahlung und Strafe'):'')+
+    (taxVisit?paragraph('Finanzamt · Nachzahlung und Strafe'):'')+
     '<div class="passed">'+ok.map(a=>row(a,due(a)?'✓ Behoben':'✓ In Ordnung')).join('')+'</div>'+
     group(link('Ansichten','overlays'),link('Rathaus','mayor'),link('Bank','bank'))
 }

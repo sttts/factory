@@ -398,3 +398,15 @@ header [data-panel=paper].unread::after {
   .window.bank .group:has(button[data-intent=filter]) { row-gap:8px }
   .window.bank button[data-intent=filter]::after { content:""; position:absolute; inset:-5px 0 }
 }
+
+/* The handwritten order slip, interview and tiny advertisements stay on their original paper. */
+.window .customer-note { display:block; font:italic 14px/1.2 Georgia,serif; color:#68451e; margin:4px 0 }
+.window .interview { padding:3px 8px; border-left:3px solid #986539; background:#e9d39b55; margin:6px 0; clear:both }
+.window .interview p { margin:4px 0; font:italic 15px/1.25 Georgia,serif }
+.window .interview button { font-size:13px }
+.window .classified { padding:6px 9px; border:3px double currentColor; margin:8px 0; font:14px/1.22 Georgia,serif }
+.window .classified b { display:block; text-align:center; font-variant:small-caps; letter-spacing:.06em }
+.window .classified p { margin:3px 0 }
+.window .menu-dish { border-top:1px dashed #9f7956; padding:6px 0 }
+.window .menu-dish .row>span { font:bold 17px Georgia,serif }
+.window .menu-dish button { min-width:94px; background:linear-gradient(#c0f1d6,#61c6aa) }

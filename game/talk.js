@@ -3,10 +3,20 @@
 // Once a break starts, its topic, speakers and their feelings belong to that moment in the shift.
 const conversationLimit=12
 const conversationPlaces={door:'Am Durchgang',bench:'Auf der Pausenbank',pack:'An den Packtischen',press:'An den Pressen',floor:'In der Halle'}
+// These conversations have their own endings. The paper can continue the story next month.
+const staffStories={
+  ...Object.fromEntries(staffLetters.map(key=>[key,s=>s.news[0]?.postcard===key])),
+  ...Object.fromEntries(staffDinners.map(({topic},tier)=>[topic,s=>s.dinner?.month===s.month&&s.dinner.tier===tier])),
+  slides:s=>s.advisorMonth===s.month,
+  noTime:s=>s.visits?.refusals&&s.network.plants.some(p=>s.visits.refusals[p.id]!==undefined&&
+    p.rival?.deal?.kind==='help'&&!p.rival.deal.declined),
+  lateLunch:s=>s.pact?.meal&&s.pact.until===s.month
+}
 const breakTopics={
   jam:s=>s.chatting&&s.cart.stopped,
   suggestion:(s,{heard})=>heard>=0,
   quit:(s,{people})=>people.some(p=>p.mood<35),
+  ...staffStories,
   loyal:(s,{people})=>people.every(p=>p.mood>=72&&p.trust>=75),
   overtime:s=>s.hours>8,
   wages:s=>s.wage<100,
@@ -88,7 +98,7 @@ function recordTalk(s,a,b,until,place) {
   // Some stories have their own ending. Otherwise let a colleague change the subject.
   if(topic==='jam') view=people[first].mood>=65?'jamGood':'jamBad'
   else if(topic==='suggestion') voice=heard
-  else if(topic!=='quit'&&topic!=='loyal') {
+  else if(topic!=='quit'&&topic!=='loyal'&&!Object.hasOwn(staffStories,topic)) {
     const views=pair.map((w,i)=>staffViews(s,w,people[i],true))
     view=freshStory(log,'view',[...views[first],...views[1-first]])
     if(!views[first].includes(view)) voice=1-first

@@ -140,7 +140,7 @@ function insiderPanel(s,p,talk) {
   const outcome=result==='caught'?row('Geldstrafe',mark(-150)) :
     result==='copied'?row('Fremde Pläne',button(products[product].name,'catalog:'+product)):
     r?.incident?row(mishaps[r.incident.kind],dateAt(r.incident.until)):''
-  const info=head+outcome+(status==='paid'?worksAccessPanel(s,p):''),report=insiderReport(s,p)
+  const info=head+outcome+detectiveNote(result)+(status==='paid'?worksAccessPanel(s,p):''),report=insiderReport(s,p)
   if(status==='loyal'||status==='away') return info+report+back
 
   function action(kind,label,id) {

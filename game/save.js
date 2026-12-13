@@ -183,7 +183,14 @@ function validateState(s,fail) {
   validateSafety(s,fail)
   if(s.jobAds!==undefined&&(!Array.isArray(s.jobAds)||!s.jobAds.every(job=>jobs.includes(job))||
      new Set(s.jobAds).size!==s.jobAds.length)) fail()
+  const validStory=id=>Number.isInteger(id)&&id>=0&&id<interviewCount
+  if(s.interviews!==undefined&&(!Array.isArray(s.interviews)||s.interviews.length>=interviewCount||
+     !s.interviews.every(validStory)||new Set(s.interviews).size!==s.interviews.length)) fail()
   for(const w of [...s.workers,...s.applicants]) {
+    const q=w.interview
+    if(q!==undefined&&(!validStory(q?.story)||!Array.isArray(q.asked)||!q.asked.length||q.asked.length>2||
+       new Set(q.asked).size!==q.asked.length||
+       !q.asked.every(key=>key==='how'||key==='why'))) fail()
     if(!Number.isInteger(w.serial)||!crew[w.look]||!Number.isInteger(w.look)||typeof w.name!=='string'||!Number.isFinite(w.wage)) fail()
     if(w.entryAt!==undefined&&!Number.isFinite(w.entryAt)) fail()
     if(w.leaving&&![w.leaving.start,w.leaving.targetX,w.leaving.targetY,w.leaving.distance,w.leaving.face].every(Number.isFinite)) fail()
@@ -210,6 +217,7 @@ function validateState(s,fail) {
   if(s.milestones!==undefined&&(!Array.isArray(s.milestones)||s.milestones.some(key=>typeof key!=='string'))) fail()
   const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length
   for(const n of s.news) {
+    if(n.postcard!==undefined&&!staffLetters.includes(n.postcard)) fail()
     validateIdentity(n.identity,fail)
     if(n.town!==undefined&&typeof n.town!=='string') fail()
     if(!Array.isArray(n.stories)||!Number.isInteger(n.month)) fail()
@@ -233,6 +241,10 @@ function validateState(s,fail) {
   validateVolumes(s,fail)
   validatePatents(s,fail)
   if(!validateVisits(s)) fail()
+  const pastMonth=m=>Number.isSafeInteger(m)&&m>=0&&m<=s.month
+  if(s.advisorMonth!==undefined&&!pastMonth(s.advisorMonth)) fail()
+  if(s.dinner!==undefined&&(!pastMonth(s.dinner?.month)||!Number.isInteger(s.dinner.tier)||!staffDinners[s.dinner.tier])) fail()
+  if(s.dinner?.serving!==undefined&&![0,1,2,3].includes(s.dinner.serving)) fail()
   validateBoard(s,fail)
   validateMayor(s,fail)
   validateRail(s,fail)

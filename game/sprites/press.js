@@ -634,6 +634,59 @@ function officeIngot(x,y,z) {
   line([...iso(x+.04,y+.04,z+.14),...iso(x+.04,y+.48,z+.14)],'#ffffd9',1.2)
 }
 
+// Hilde takes calls at the open end of the desk. A red ledger brings out the job pages.
+function officeSecretary(t,overdrawn,period) {
+  const skin='#ffbf8e',jacket=period>=1990?'#377e86':'#963956'
+  const bob=Math.sin(t*3)*.65,call=!overdrawn&&t%11<5.5
+  const lift=call?Math.min(1,t%11*4,(5.5-t%11)*4):0
+  oval(0,0,13,5,'#3524384a',null)
+  for(const x of [-4,4]) {
+    limb([x,-24,x,-4],skin,4.2)
+    oval(x+2,-3,5,2.7,'#4e2833')
+  }
+  coachwork('M-8 -42 Q-11 -41 -10 -32 L-12 -16 Q-4 -12 10 -16 L8 -36 Q6 -44 -8 -42Z',jacket)
+  poly([-7,-42,6,-43,3,-32],'#fff4cf',ink,1)
+  dot(0,-37,2,'#efb63b',ink,1)
+  local(0,-51+bob,()=>{
+    oval(-9,-7,6,6,'#6f3727')
+    oval(0,0,10,10,skin)
+    coachwork('M-9 5Q-16 -11 -3 -12Q9 -14 11 -6Q4 -4 1 -7Q-1 -3 -7 -1L-7 5Z','#8f4430')
+    line([-9,-6,-5,-9,-1,-10],'#da8543',1.6)
+    for(const x of [1,8]) {
+      oval(x,-1,3.55,3,'#e1f3e7',ink,1.3)
+      dot(x+1,-.8,1,ink,null)
+    }
+    line([-7,-3,-2,-2],ink,1.4)
+    dot(-7,4,1.8,'#fff5b0',ink,1)
+    oval(5,5,2.2,call?1.1+.8*Math.sin(t*14):.8,'#b52f38',null)
+  })
+
+  // The sleeve follows the receiver between the folder and her ear.
+  const y=-32-lift*17+bob
+  limb([-8,-37,-16,-28,-12,y],jacket,5)
+  if(overdrawn) {
+    local(7,-32+bob,()=>{
+      ctx.rotate(.14)
+      poly([-12,-8,0,-6,12,-10,11,7,0,11,-11,8],'#fff9e6')
+      line([-9,-5,-2,-4,9,-7],ink,2)
+      for(let i=0;i<4;i++) line([-9,-1+2*i,0,1+2*i,9,-2+2*i],'#866b59',.8)
+      oval(5,1,4,3,null,'#bd352a',1)
+    })
+  } else {
+    local(-11,y,()=>{
+      ctx.rotate(-.25-lift*.38)
+      const plastic=period<1990?'#263944':'#417875'
+      coachwork('M-2 -10Q-6 -1 -2 9L5 9L5 4L1 3L1 -4L5 -5L5 -10Z',plastic,ink,1)
+      line([-2,-7,-3,0,-2,5],'#93bab4',1)
+    })
+    poly([1,-31,17,-37,20,-23,5,-18],'#efa747')
+    line([3,-31,16,-35],'#fff5d4',2)
+  }
+  dot(-12,y+1,3.2,skin)
+  limb([6,-35,12,-25,7,-24+bob],jacket,4)
+  dot(6,-25+bob,3,skin)
+}
+
 function office(t,tier,period,s) {
   const away=s?.visit,era=architectureEra(period)
   const [u,v]=iso(6,.2)
@@ -789,6 +842,8 @@ function office(t,tier,period,s) {
     rect(-10,-19,21,10,'#159563',ink,1.5,4)
     line([-8,-16,3,-16],'#9dd959',1.7)
   })
+  if(s) at(6.32,2.37,2.24,()=>officeSecretary(t,s.money<0,period))
+
   // The cutaway glass corner has no mullion in front of the boss's face or writing hand.
   for(const [x,y] of [[6,2.7],[8.9,.2]]) block(x,y,2.18,.07,.07,2.25,darkSteel)
   block(6,2.7,4.4,.51,.07,.07,darkSteel)

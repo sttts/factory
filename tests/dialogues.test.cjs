@@ -102,7 +102,7 @@ test('front-page tips respect secondary requirements, current research and archi
 
 // Exercise the same panel renderers used by the browser without needing a canvas for these paths.
 const windows='const document={addEventListener(){}}\n'+
-  ['catalog-ui','orders-ui','standing-ui','windows'].map(file=>require('node:fs').readFileSync(require.resolve('../game/'+file+'.js'),'utf8')).join('\n')+
+  ['i18n','lang-action-help','lang-satire','catalog-ui','orders-ui','standing-ui','windows','satire-ui'].map(file=>require('node:fs').readFileSync(require.resolve('../game/'+file+'.js'),'utf8')).join('\n')+
   '\nfunction researchSample(){ return "" }\n'
 test('the catalogue lists copied plans separately from machine savings and still shows missing skills',()=>{
   const text=model(windows+`

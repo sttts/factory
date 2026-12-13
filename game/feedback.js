@@ -119,6 +119,8 @@ function chatPanel(s) {
   if(chat.view&&chat.topic!=='jam') lines.splice(shopScenes.get(chat.topic).length,0,'<div class="chat-beat" aria-hidden="true">• • •</div>')
   const other=(label,c)=>button(label,'listen:'+(c?.id||chat.id),!c)
   const pager=log.length>1?group(other('Älteres Gespräch',log[index+1]),other('Neueres Gespräch',log[index-1])):''
-  return '<div class="chat-place"><span>'+conversationPlaces[chat.place]+'</span><span>'+dateAt(Math.floor(chat.time/MONTH))+
-    '</span></div><div class="chat-pair">'+peopleBar+'</div>'+lines.join('')+pager
+  const month=Math.floor(chat.time/MONTH)
+  const letter=staffLetters.includes(chat.topic)?button('Leserbrief lesen','staffLetter:'+month):''
+  return '<div class="chat-place"><span>'+conversationPlaces[chat.place]+'</span><span>'+dateAt(month)+
+    '</span></div><div class="chat-pair">'+peopleBar+'</div>'+lines.join('')+letter+pager
 }

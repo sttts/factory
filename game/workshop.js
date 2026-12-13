@@ -5,16 +5,22 @@ let rackTarget
 const portraits=new Map()
 function portrait(id,serial) {
   const variant=serial<9?0:1+serial%6
-  const key=id*10+variant
+  return portraitSource(id*10+variant,()=>{
+    ctx.translate(74,320)
+    ctx.scale(4.5,4.5)
+    person(id,0,0,.4,id%2===0?-1:1,'idle',0,0,0,variant)
+  })
+}
+
+// Keep the full-detail staff portraits out of the per-frame painting path.
+function portraitSource(key,draw) {
   if(!portraits.has(key)) {
     const target=ctx
     const picture=document.createElement('canvas')
     picture.width=146
     picture.height=160
     setup(picture.getContext('2d'))
-    ctx.translate(74,320)
-    ctx.scale(4.5,4.5)
-    person(id,0,0,.4,id%2===0?-1:1,'idle',0,0,0,variant)
+    draw()
     portraits.set(key,picture.toDataURL())
     setup(target)
   }
@@ -844,6 +850,33 @@ function portalCrane(s,era) {
   })
 }
 
+// Draw lunch after the cached bench so steam and the circling fly stay in motion.
+function lunchTray(t,tier) {
+  oval(0,0,12,6,'#4435316b',null)
+  oval(0,-2,12,6,'#fff5d6',ink,1.1)
+  oval(0,-3,9,4,['#a89c83','#cf8c36','#974225'][tier],'#567478',.9)
+  if(tier===0) {
+    dot(-2,-3,1.4,'#759b43',ink,.65)
+    local(8*Math.cos(t*4),-12+Math.sin(t*6)*4,()=>{
+      for(const x of [-1,1]) oval(x,-1,1,1.6,'#f3ffff',ink,.55)
+      dot(0,0,1.2,ink,null)
+    })
+  } else if(tier===1) {
+    for(const x of [-4,3]) {
+      oval(x,-4,4,2.5,'#fff9dc','#976023',.6)
+      dot(x,-5,1.5,'#ffa800',null)
+    }
+  } else {
+    oval(-2,-5,6,3,'#bc5a28','#692b23',1)
+    for(const x of [-5,-2,1]) line([x,-6,x+2,-4],'#efab78',1.2)
+    for(const y of [-6,-3]) dot(5,y,1.6,'#7bae32',ink,.7)
+  }
+  for(let i=0;i<3;i++) {
+    const f=(t*.7+i/3)%1
+    dot(-2+Math.sin(f*7+i)*3,-8-f*13,1+f,'rgba(255,255,255,'+(.8-f*.8)+')',null)
+  }
+}
+
 function departmentSprite(s,o) {
   const {type}=o
   if(['well','treatment','filter'].includes(type)) return waterDevice(s,o)
@@ -860,5 +893,8 @@ function departmentSprite(s,o) {
       if(type==='seat') breakBench(era)
       if(type==='store'||type==='spares') supplyRack(type,era)
     },2.2)
+    if(type==='seat'&&s.dinner&&s.dinner.month===s.month&&!(o.buildUntil>s.time)) {
+      at(.34,.55,.44,()=>lunchTray(motionTime(s),s.dinner.tier))
+    }
   })
 }

@@ -46,6 +46,25 @@ function closePlantMonth(s) {
 
 // An open tray keeps the actual applications in place. It never advances the random sequence.
 const readingPost=new WeakSet()
+
+// Each signed letter remembers its interview. Prefer an unasked story matching the trait,
+// then draw from the general pool. No story repeats until all have been heard.
+const interviewCount=55
+function askApplicant(s,serial,question) {
+  const w=s.applicants.find(candidate=>candidate.serial===serial)
+  if(!w||s.lost||!['how','why'].includes(question)) return
+  if(!w.interview) {
+    const seen=s.interviews??=[]
+    const open=Array.from({length:interviewCount},(_,i)=>i).filter(i=>!seen.includes(i))
+    const match=open.find(i=>i%traits.length===w.trait)
+    const story=match??open[Math.abs(w.serial)%open.length]
+    seen.push(story)
+    if(seen.length===interviewCount) seen.shift()
+    w.interview={story,asked:[]}
+  }
+  const {asked}=w.interview
+  if(!asked.includes(question)) asked.push(question)
+}
 function application(w) {
   const starters=[
     ['Am Band arbeite ich beidhändig.','Ich falte Kartons nach Gehör.','Mein Wagen quietscht in Fis.','Eine Mutter fehlt mir nie.','Versuche wiederhole ich grundsätzlich.'],
@@ -73,6 +92,36 @@ function negotiatePay(s,index) {
     'Für fünfzig Pfennig weniger muss sich die Presse schon selbst bewerben.'}
 }
 function activePact(s) { return s.pact?.until>s.month?s.pact:null }
+
+// A staff dinner is a one-off treat. The union's daily lunch remains a separate benefit.
+const staffDinners=[
+  {name:'Sparmenü',cost:.25,mood:2,topic:'thinSoup',letter:'sausage'},
+  {name:'Hausmannskost',cost:.6,mood:5,topic:'eggs',letter:'yolk'},
+  {name:'Direktionsmenü',cost:1.5,mood:9,topic:'linen',letter:'laundry'}
+]
+const staffLetters=[...staffDinners.map(meal=>meal.letter),'overhead']
+function dinnerPrice(s,tier) {
+  return Math.ceil(staffDinners[tier].cost*s.workers.length)
+}
+function serveDinner(s,tier) {
+  if(s.lost||!s.workers.length||s.dinner?.month===s.month||!Number.isInteger(tier)||!staffDinners[tier]) return false
+  const meal=staffDinners[tier],price=dinnerPrice(s,tier)
+  if(s.money<price||s.mood>=100) return false
+  book(s,-price,'Werksessen · '+meal.name)
+  const serving=s.dinner?.tier===tier?((s.dinner.serving||0)+1)%4:0
+  s.dinner={month:s.month,tier,serving}
+  s.mood=Math.min(100,s.mood+meal.mood)
+  return true
+}
+
+// A retainer buys the current month's advice. A second click or a reload never bills twice.
+const advisoryFee=18
+function hireAdvisor(s) {
+  if(s.lost||s.advisorMonth===s.month||s.money<advisoryFee||!productionDiagnosis(s).primary) return false
+  book(s,-advisoryFee,'Betriebsberatung')
+  s.advisorMonth=s.month
+  return true
+}
 function wageProposal(s,meal) {
   const wage=Math.round(s.wage*(meal?1.04:1.08)*100)/100
   const cost=meal?Math.max(30,s.workers.length*2):0
@@ -116,6 +165,38 @@ function respondToIncident(s) {
   s.revision++
 }
 
+// The canteen, the paper and the next shift share an anecdote. Only its key goes into a save.
+function staffPostcard(s) {
+  const recent=s.news.slice(0,12)
+  const candidates=[]
+  if(s.dinner?.month===s.month-1) candidates.push(staffDinners[s.dinner.tier].letter)
+  if(s.advisorMonth===s.month-1) candidates.push('overhead')
+  return candidates.find(key=>!recent.some(n=>n.postcard===key))
+}
+
+// Keep each supplier's sales pitch tied to its delivery time.
+const worksAds=[
+  'Gute Dosen sucht die Keksfabrik. Inhalt besorgen wir selbst.',
+  'Meyer & Söhne • Vater macht die Preise. Wir erklären die Lieferzeit.',
+  'Kroll & Söhne • Seit zwei Generationen in Familienhand. Ihre Frieda Kroll.',
+  'Fa. Mittelmaß • Wir liefern zum halben Aufpreis unserer schnellsten Konkurrenz.',
+  'Eil & Teuer • Ihre Ware ist schon da, wenn Sie den Preis mit dem Einkauf klären.',
+  'Schön & Färber • Wir treffen jeden Farbton. Bringen Sie bitte die ganze Tür mit.',
+  'Kaufhaus Soll & Haben • Ratenzahlung im dritten Stock. Reklamationen bitte im Erdgeschoss.',
+  'Friseur am Werkstor • Wir kürzen alles außer der Pause.',
+  'Versandhaus Eil & Weile • Bitte bestellen Sie Ihre Weihnachtsgeschenke vor dem ersten Schnee. Im Vorjahr.',
+  'Großmarkt Winzig • Das kostenlose Muster holen Sie bitte mit einem Lastwagen ab.',
+  'Handel Klein & Menge • Einzelstücke ab hundert Stück.'
+]
+
+// The byline belongs to this district, including after a change of ownership.
+function worksAd(s) {
+  const index=s.month%newspaperAds.length
+  if(index===2&&plantAt(s,1).charter?.variant) return 'Walzwerk Glatt • Bei uns ist nur das Blech dünn. Fragen Sie unsere Buchhaltung.'
+  if(index===5&&plantAt(s,2).charter?.variant) return 'Lacke Matt & Glanz • Der erste Anstrich ist im Preis. Den zweiten empfiehlt der Gutachter.'
+  return newspaperAds[index]
+}
+
 // Front pages are frozen when printed. Later market swings cannot rewrite back issues.
 function localColumn(s,w) {
   const name=w.name
@@ -123,22 +204,22 @@ function localColumn(s,w) {
   if(s.incident?.kind==='Feuer') return name+' brachte das Kassenbuch ins Freie. Die Direktion hatte dafür schon einen anderen Plan.'
   if(s.cart.stopped) return (employee(s,2)?.name||name)+' meldet den kürzesten Stau der Stadt. Er reicht von einem Türpfosten zum anderen.'
   const quips=[
-    'hat eine Stechuhr bekommen und stempelt sie jetzt jeden Morgen pünktlich ein.',
+    'war beim Probelauf der Stechuhr als einziger Mensch im Werk pünktlich. Die Uhr ging nach.',
     'spart Papier. Der entsprechende Erlass umfasst vierzehn Seiten.',
     'vertagte die Eilversammlung im Pausenraum einstimmig. Die Pause ging vor.',
-    'stellt die Bürouhr eine Stunde vor. Der Feierabend zeigt sich unbeeindruckt.',
-    'hat die gesuchte Schraube gefunden. Sie gehörte zum Suchscheinwerfer.',
+    'weist auf die zwei Werksuhren hin. Eine gilt für den Arbeitsbeginn, die andere für den Feierabend.',
+    'hat den Ersatzschlüssel gefunden. Er hing am selben Ring wie das Original.',
     'sucht einen Zeitnehmer. Bewerbungen bitte bis gestern.',
-    'hat den dritten Füller verlegt. Die Polizei vermutet eine Serie.',
-    'verteilt die Freitagsausgabe schon am Donnerstag. Freitag ist jetzt frei.',
-    'gründete einen Ausschuss gegen Ausschuss und bestand die Eingangskontrolle nicht.',
-    'meldet weniger Keksbruch. Das Personal hat die Beweisstücke verzehrt.',
-    'probt mit dem Gesangverein in der Presserei. Die Nachbarn bedanken sich.',
-    'hat den Pausenpfiff verlängert. Erst beim Ausatmen fiel es auf.',
-    'hat ein schwarzes Brett beantragt. Der Antrag hängt seit Montag in der Luft.',
-    'liefert den neuen Musterkoffer leer. „Damit man sich etwas vorstellen kann.“',
-    'testet geräuscharme Deckel. Die Kollegen sollen bitte leiser zuhören.',
-    'bemängelt die Qualität der Suppe. Der Löffel sei schon wieder zu kurz.'
+    'bittet um einen zweiten Stift am Tor. Die Fahrer stehen inzwischen zu zweit an.',
+    'möchte den Dienstplan für Freitag gern am Donnerstag lesen. Die Direktion prüft den Vorschlag bis Montag.',
+    'schlägt vor, Ausschuss nach Gewicht zu erfassen. Der Einkauf bezahlt ihn schließlich auch so.',
+    'hat die Inventur beendet. Nur die geliehene Leiter fehlt. Sie steht noch beim Verleiher im Buch.',
+    'hat beim Pförtner einen Wecker abgegeben. Der Besitzer kann ihn täglich um fünf Uhr hören.',
+    'beantragt eine längere Mittagspause. Die bisherige reiche genau bis zum Anfang der Schlange.',
+    'hat ein zweites schwarzes Brett beantragt. Auf dem ersten hängen nur noch Anweisungen zur Benutzung.',
+    'bekam für einen Verbesserungsvorschlag eine Urkunde. Den Rahmen steuert die Schicht bei.',
+    'fand die Ursache für den kurzen Weg im neuen Hallenplan. Der Zeichner hatte die Wand vergessen.',
+    'braucht für den Weg zur Stechuhr jetzt zwei Minuten weniger. Sie hängt inzwischen am Werkstor. Auf der Außenseite.'
   ]
   return name+' '+quips[s.month%quips.length]
 }
@@ -230,13 +311,7 @@ const localAdverts=[
 ]
 
 // Index by issue number so the newspaper never consumes a simulation random draw.
-const newspaperAds=[
-  'Gute Dosen sucht die Keksfabrik. Inhalt besorgen wir selbst.',
-  'Meyer & Söhne • Blech in Bestform, auf Wunsch auch flach.',
-  ...localAdverts,
-  'Friseur am Werkstor • Wir kürzen alles außer der Pause.',
-  'Nordhandel • Wir liefern auch an Hintertüren.'
-]
+const newspaperAds=[...worksAds,...localAdverts]
 
 function frontPage(s,completed=null) {
   const witness=s.strike?spokesperson(s):s.incident?.kind==='Feuer'?employee(s,0):s.cart.stopped?employee(s,2):null
@@ -281,7 +356,9 @@ function frontPage(s,completed=null) {
     s.month%12===10?'Im Lager liegen '+s.stock[s.product]+' Einheiten '+goods.material+'. Noch '+storage(s).free+' Plätze sind frei.':''
   const forecast=s.baseRate>=5?'Die Wirtschaftsweisen warnen vor hohen Zinsen. Vor einem Kredit lohne ein Blick auf die nächste Rate.':
     s.demand<1?'Die Händler bauen Vorräte ab. Kleine Lose binden weniger Kapital.':'Die Hausbank erwartet günstige Investitionsbedingungen.'
-  return {month:s.month,headline,lead,forecast,alert,extra,...science,humor:localColumn(s,w),ad:newspaperAds[s.month%newspaperAds.length],
+  const postcard=staffPostcard(s)
+  return {month:s.month,headline,lead,forecast,alert,extra,...science,humor:localColumn(s,w),ad:worksAd(s),
+    ...(postcard?{postcard}:{}),
     author:{name:people,look:w.look,serial:w.serial,job:w.job,wage:w.wage},ticker:marketStory(s),
     demand:Math.round(s.demand*100),rate:s.baseRate}
 }

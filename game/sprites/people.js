@@ -127,6 +127,18 @@ function fieldBed(t,cloth,cap,skin,facing,tucked) {
     oval(2,-7,9,2,cap)
     line([1,-1,3,0,5,-1],ink,1.4)
     oval(5,3,1.6,1+Math.sin(t*2.6)*.6,'#913831',ink,1)
+    // A soap bubble swells on the snore and bursts before the next breath.
+    const phase=t%9
+    if(phase<2.8) {
+      const r=phase*2.3
+      oval(8+r,1-r,r,r,'#b4eaf284','#486478',.75)
+      if(r>2) dot(8+r*.67,1-r*1.35,r*.24,'#ffffff',null)
+    } else if(phase<3.12) {
+      for(const [x,y] of [[0,-1],[.9,.4],[-.7,.6]]) {
+        const distance=(phase-2.8)*22
+        line([14+x*distance,-5+y*distance,14+x*(distance+3),-5+y*(distance+3)],'#fff6cc',1.3)
+      }
+    }
   })
   const breath=1.6*Math.sin(t*2.6)
   poly([-28,-8,-21,-17,4,-31+breath,16,-24+breath,21,-14,-13,4,-15,-5],cloth)

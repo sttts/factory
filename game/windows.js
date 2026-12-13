@@ -1,6 +1,7 @@
 'use strict'
 
 const titles = {
+  reception:'Vorzimmer',canteen:'Werkskantine',
   constraints:'Engpässe',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
@@ -254,6 +255,7 @@ function offerCard(s,id,picked) {
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
     row(order.name,orderLabel(order))+
+    customerNote(id,order)+
     row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')+dockAdvice(s,id)+
     orderDates(s,order,e)+standingImpact(s,e.plan,id)+(blocked?'':offerActions(s,id,taken))+
     '</article>'
@@ -385,7 +387,7 @@ function paperPanel(s) {
     exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+worldColumn(n.month)+
     (n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
-    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+financialColumn(s,n,previous?.finance)+'</article>'+
+    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n,s.conversations)+financialColumn(s,n,previous?.finance)+'</article>'+
     '<article>'+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
     row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
     (n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
@@ -425,7 +427,8 @@ function bargainingPanel(s) {
     const a=wageProposal(s,meal)
     return button((meal?'4 % mehr + Mittagessen · '+mark(a.cost)+' einmalig':'8 % mehr Lohn')+' · '+mark(a.monthly)+'/Monat','pact:'+(meal?'meal':'raise'),meal&&a.cost>s.money)
   }
-  return speech(personnelFace(w),w.name+' · '+(s.strike?'Streik!':'Gewerkschaft'),s.hours>8?s.hours+' Stunden am Stück schafft hier nur die Stechuhr.':'Die Dosen werden voller. Wann sind unsere Lohntüten dran?')+
+  const quote=unionReply(s,w)||(s.hours>8?s.hours+' Stunden am Stück schafft hier nur die Stechuhr.':'Die Dosen werden voller. Wann sind unsere Lohntüten dran?')
+  return speech(personnelFace(w),w.name+' · '+(s.strike?'Streik!':'Gewerkschaft'),quote)+
     paragraph('Sechs Monate Lohnbindung und Arbeitsfrieden. Mit Essen steigt die Stimmung stärker.')+
     group(action(false),action(true),s.delayUntil===undefined?button('Einen Monat vertagen · −8 Stimmung, dann Streik','pact:delay'):'')
 }
@@ -435,7 +438,7 @@ function shiftPanel(s) {
     group(...[75,100,125,150].map(n=>button(n+' %','wage:'+n,n===s.wage||n<minimum)))+
     row('Schichtlänge','Stunden')+choices([6,8,10,12],s.hours,'hours')+'<hr>Rauchen'+choices(['Halle','Hof','Verbot'],s.smoking,'smoking')+
     group(button(s.talks?'Pausen versetzen':'Gemeinsame Pause','talks'),button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
-    row('Stimmung',s.mood+' %')+meter(s.mood)+paragraph('Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.')
+    row('Stimmung',s.mood+' %')+meter(s.mood)+link('Werkskantine','canteen')+paragraph('Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.')
 }
 function mailPanel(s) {
   const seen=new Set()
@@ -452,6 +455,7 @@ function mailPanel(s) {
       seen.add(body)
       return '<div class="letter">'+personnelFace(w)+'<b>'+w.name+'</b> · '+w.job+'<br>'+traits[w.trait]+' · Erfahrung '+w.ability+'/5'+paragraph(body)+
         row('Grundlohn pro Monat',unitMark(w.wage))+
+        interviewPanel(w)+
         group(button('Einstellen','hire:'+i,s.workers.length>=staffLimit(s)),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
     }).join('')
 }
@@ -505,6 +509,7 @@ function objectPanel(s,o,d) {
       paragraph(dockReady(s,o)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
     (rescueGear.includes(o.type)?paragraph(actionHelp('construct',o.type))+link('Arbeitsschutz','safety'):'')+
     (o.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
+    (o.type==='seat'?link('Werkskantine','canteen'):'')+
     lineInfo(s,o)+equipmentDetails(s,o)+(d?'':machineUpgrades(s,o))+(d?.part?machineLinks(o.type):'')+
     '<hr>'+group(movable(o)?button('Versetzen','relocate',!!s.remodel):'',
       button(buildables[o.type][0]+' verkaufen · '+mark(valueOf(s,o)),'reviewSale',o.type==='buffer'&&rackLoad(s,o)>0))
@@ -560,6 +565,8 @@ function panelText(id,s,win) {
     case 'audit': return inspectionPanel(s)
     case 'chats': return chatPanel(s)
     case 'crew': return staffPanel(s)
+    case 'reception': return receptionPanel(s)
+    case 'canteen': return canteenPanel(s)
     case 'shift': return managementLink()+shiftPanel(s)
     case 'hire': return mailPanel(s)
     case 'worker': return workerPanel(s)
@@ -609,7 +616,7 @@ function panelText(id,s,win) {
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
       const era=directorEra(s),badge=directorBadge(car,era)
       const collection=sportsCollection(s,directorCars.indexOf(car))
-      return identityPanel(s)+button('Versetzen','relocate',!!s.remodel||!!s.visit)+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
+      return identityPanel(s)+group(link('Vorzimmer','reception'),button('Versetzen','relocate',!!s.remodel||!!s.visit))+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),directorBadge(upgrade,era).name):'')+
         (collection.length?row('Sportwagen',collection.map(c=>c.name).join('<br>')):'')+
         group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'),link('Rathaus','mayor'))+magnateProgress(s)+'<hr>'+
@@ -765,6 +772,7 @@ function arrangeDesk() {
 function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
+    reception:'account',canteen:'crew',
     clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',

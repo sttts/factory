@@ -512,3 +512,90 @@ Was war beim vierten Mal anders?|What changed the fourth time?|Et la quatrième 
 Die Direktion kam runter.|Management came down.|La direction est descendue.|La direzione è scesa.|La dirección bajó.|向こうが下りてきた。|领导自己下来了。
 Das sollten die öfter machen.|They should do that more often.|Ils devraient faire ça plus souvent.|Dovrebbero farlo più spesso.|Deberían hacerlo más a menudo.|もっと来てほしいね。|应该常下来走走。
 `)
+
+// A works dinner often outlives the food. The sequel starts when the local paper arrives.
+shopScene('thinSoup',`
+Hast du noch was Warmes gekriegt?|Did you get a hot meal?|Tu as pu manger chaud ?|Hai trovato qualcosa di caldo?|¿Te quedó algo caliente?|温かいもの食べられた？|吃上热饭了吗？
+Gerade noch. Gustav hat mir einen Teller aufgehoben.|Just. Gus saved me a plate.|De justesse. Gustave m’a gardé une assiette.|Appena in tempo. Gustavo mi ha tenuto un piatto.|Por poco. Gustavo me guardó un plato.|ぎりぎり。グスタフが一皿取ってくれた。|差一点没赶上。古斯塔夫给我留了一份。
+Wir standen noch am Tor. Der Wagen war zu spät.|We were still at the gate. The truck was late.|On était encore au portail. Le camion avait du retard.|Eravamo ancora al cancello. Il camion era in ritardo.|Seguíamos en la puerta. El camión se retrasó.|まだ門にいたよ。トラックが遅れてね。|我们还在门口，车来晚了。
+Sag mir das nächste Mal Bescheid.|Let me know next time.|Préviens-moi la prochaine fois.|Avvisami la prossima volta.|Avísame la próxima vez.|次は声かけて。|下次跟我说一声。
+Du kannst doch nicht für die ganze Schicht anstehen.|You can’t queue for the whole shift.|Tu ne peux pas faire la queue pour toute l’équipe.|Non puoi fare la fila per tutto il turno.|No puedes hacer cola por todo el turno.|全員分並ぶわけにもいかないだろ。|你总不能替整个班排队吧。
+Nein. Aber ich kann mal mit Gustav reden.|No. But I can talk to Gus.|Non. Mais je peux en parler à Gustave.|No. Però posso parlarne con Gustavo.|No. Pero puedo hablar con Gustavo.|うん。でもグスタフに相談できるよ。|是不行，不过我可以跟古斯塔夫商量。
+`)
+
+shopScene('eggs',`
+Du sitzt ja noch hier.|You’re still here.|Tu es encore là ?|Sei ancora qui?|¿Sigues aquí?|まだいたの？|你还在这儿啊？
+Zum ersten Mal seit Wochen ist die ganze Schicht am Tisch.|First time in weeks we’ve all sat down together.|Ça fait des semaines qu’on n’a pas mangé tous ensemble.|Era da settimane che non mangiavamo tutti insieme.|Hacía semanas que no comíamos juntos.|班全員で食べるのは何週間ぶりだろう。|好几个星期没全班一起吃饭了。
+Sonst seh ich die vom Lager nur im Vorbeigehen.|Usually I only see the warehouse crew in passing.|D’habitude je ne fais que croiser ceux du dépôt.|Di solito quelli del magazzino li vedo solo di sfuggita.|A los del almacén solo los veo de pasada.|いつも倉庫の人とはすれ違うだけだし。|平时跟仓库的人都只能打个照面。
+Jetzt weiß ich wenigstens, warum die unsere Kisten zurückschicken.|Now I know why they send our crates back.|Au moins je sais pourquoi ils renvoient nos caisses.|Ora so perché ci rimandano le casse.|Al menos ya sé por qué devuelven las cajas.|やっと箱を返される理由が分かった。|现在总算知道他们为什么把箱子退回来了。
+Warum denn?|Why’s that?|Pourquoi donc ?|Per quale motivo?|¿Por qué será?|どうして？|为什么啊？
+Wir schreiben die Nummer auf die Seite, die an der Wand steht.|We put the number on the side facing the wall.|On écrit le numéro du côté du mur.|Scriviamo il numero sul lato contro il muro.|Ponemos el número en el lado que da a la pared.|番号を書いた面が壁に向いてるんだ。|咱们把编号写在了靠墙那面。
+`)
+
+shopScene('linen',`
+Kalbsbraten. Weißt du noch, wann es den zuletzt gab?|Roast veal. Remember the last time we had that?|Du rôti de veau. Tu te souviens de la dernière fois ?|Arrosto di vitello. Ricordi l’ultima volta?|Ternera asada. ¿Recuerdas la última vez?|子牛のロースト。前はいつだっけ。|烤小牛肉。还记得上回吃是什么时候吗？
+Als die Bank hier war.|When the bank came round.|Quand la banque est venue.|Quando è venuta la banca.|Cuando vino el banco.|銀行が来た時。|银行来人的时候。
+Wer kommt denn heute?|Who’s coming today?|Qui vient aujourd’hui ?|Chi viene oggi?|¿Quién viene hoy?|今日は誰が来るの？|今天谁来？
+Keiner. Heute ist der für uns.|Nobody. Today it’s for us.|Personne. Aujourd’hui c’est pour nous.|Nessuno. Oggi è per noi.|Nadie. Hoy es para nosotros.|誰も。今日は私たちのだよ。|没人。今天是给咱们吃的。
+`)
+
+shopScene('slides',`
+Der Berater hat mich gefragt, wo es klemmt.|The consultant asked me what’s holding us up.|Le consultant m’a demandé où ça coince.|Il consulente mi ha chiesto dove siamo bloccati.|El consultor me preguntó dónde nos atascamos.|コンサルにどこが詰まるか聞かれた。|顾问问我哪里堵了。
+Und dann?|Then what?|Et après ?|E poi?|¿Y después?|それで？|然后呢？
+Hab’s ihm gezeigt.|I showed him.|Je lui ai montré.|Gliel’ho mostrato.|Se lo enseñé.|案内したよ。|我带他去看了。
+Und er?|And him?|Et lui ?|E lui?|¿Y él?|向こうは？|他呢？
+Hat es dem Chef gezeigt.|He showed the boss.|Il l’a montré au patron.|L’ha mostrato al capo.|Se lo enseñó al jefe.|社長を案内した。|他带老板去看了。
+So einfach kommt man also ins Büro.|So that’s how you get an office job.|C’est donc ça, le travail de bureau.|Ecco come si fa carriera in ufficio.|Así se consigue un despacho.|そうやって事務職になるのか。|原来这样就能坐办公室。
+`)
+
+shopScene('sausage',`
+Hast du den Leserbrief über die Kantine gelesen?|Did you read the letter about the canteen?|Tu as lu la lettre sur la cantine ?|Hai letto la lettera sulla mensa?|¿Leíste la carta sobre el comedor?|食堂の投書、読んだ？|看到那封说食堂的来信了吗？
+Ja. Den hab ich geschrieben.|Yes. I wrote it.|Oui. C’est moi qui l’ai écrite.|Sì. L’ho scritta io.|Sí. La escribí yo.|うん。書いたのは私。|看到了，我写的。
+Du hättest doch mit dem Meister reden können.|You could have talked to the foreman.|Tu aurais pu en parler au chef.|Potevi parlarne col caporeparto.|Podías haber hablado con el encargado.|職長に話せばよかったのに。|你可以直接跟工头说啊。
+Hab ich. Zweimal.|I did. Twice.|Je l’ai fait. Deux fois.|L’ho fatto. Due volte.|Lo hice. Dos veces.|話したよ。二回。|说过了。两次。
+Und jetzt?|And now?|Et maintenant ?|E adesso?|¿Y ahora?|それで今は？|那现在呢？
+Heute früh wollte er wissen, wann wir Pause machen.|This morning he asked when we take our break.|Ce matin, il m’a demandé à quelle heure on part en pause.|Stamattina mi ha chiesto quando facciamo pausa.|Esta mañana me preguntó cuándo descansamos.|今朝、休憩は何時かって聞かれた。|今天早上他倒来问我们几点休息了。
+`)
+
+shopScene('yolk',`
+Der Brief in der Zeitung ist aus dem Lager.|That letter in the paper came from the warehouse.|La lettre dans le journal vient du dépôt.|La lettera sul giornale viene dal magazzino.|La carta del diario viene del almacén.|新聞の投書、倉庫からだよ。|报上那封信是仓库写的。
+Wegen der Kisten?|About the crates?|À propos des caisses ?|Per le casse?|¿Por las cajas?|箱の件？|因为箱子？
+Wegen der gemeinsamen Pause.|About taking breaks together.|À propos de la pause commune.|Per la pausa insieme.|Por el descanso juntos.|一緒に休憩する件。|因为大家一起休息。
+Ach, dann hat ihnen das Essen auch geschmeckt.|So they liked the food too.|Alors ils ont aimé le repas aussi.|Allora è piaciuto anche a loro.|Entonces también les gustó la comida.|向こうも食事が気に入ったのか。|看来他们也觉得饭不错。
+Vom Essen steht da gar nichts.|They don’t even mention the food.|Ils ne disent rien du repas.|Non parlano neanche del cibo.|No dicen nada de la comida.|食事の話は一言もないよ。|里面压根没提吃的。
+Dann haben sie wohl die Kisten gemeint.|Must be about the crates after all.|Alors c’était bien les caisses.|Allora erano le casse.|Entonces sí era por las cajas.|やっぱり箱の件だね。|那说的还是箱子。
+`)
+
+shopScene('laundry',`
+Die aus der Küche haben an die Zeitung geschrieben.|The kitchen crew wrote to the paper.|La cuisine a écrit au journal.|Hanno scritto al giornale dalla cucina.|Los de cocina escribieron al periódico.|厨房の人が新聞に投書したよ。|厨房的人给报社写信了。
+Wegen dem Braten?|About the roast?|À cause du rôti ?|Per l’arrosto?|¿Por el asado?|ローストの件？|因为烤肉？
+Die haben erst gegessen, als wir längst zu Hause waren.|They ate long after we’d gone home.|Ils ont mangé bien après notre départ.|Hanno mangiato quando eravamo già a casa.|Comieron cuando ya estábamos en casa.|私たちが帰ってずいぶん経ってから食べたって。|咱们到家好久了他们才吃上饭。
+Und wir haben nicht mal die Tische abgeräumt.|We didn’t even clear the tables.|Et on n’a même pas débarrassé.|E non abbiamo neanche sparecchiato.|Y ni recogimos las mesas.|こっちは食器も片付けずに帰ったね。|我们连桌子都没收。
+Das machen wir nächstes Mal anders.|Next time we’ll do our share.|La prochaine fois, on s’en charge.|La prossima volta ci pensiamo noi.|La próxima vez nos encargamos.|次は手伝おう。|下次咱们来收。
+Wieso nächstes Mal? Ich geh nachher noch rüber.|Why wait? I’ll drop by later today.|Pourquoi attendre ? J’y passe tout à l’heure.|Perché aspettare? Ci passo dopo.|¿Para qué esperar? Paso luego.|次まで待つの？あとで行くよ。|干吗等下次？我一会儿就去。
+`)
+
+shopScene('overhead',`
+Für die Sache mit dem Engpass gab’s jetzt doch Geld.|Turns out there was money for that bottleneck idea.|Finalement l’idée sur le goulot a rapporté.|Alla fine l’idea sul collo di bottiglia ha reso.|Al final sí había dinero por lo del cuello de botella.|例の改善案、お金が出たって。|瓶颈那事还真给钱了。
+Wie viel?|How much?|Combien ?|Quanto?|¿Cuánto?|いくら？|多少钱？
+Achtzehn Mark.|Eighteen marks.|Dix-huit marks.|Diciotto marchi.|Dieciocho marcos.|十八マルク。|十八马克。
+Für die ganze Schicht zusammen?|Split between the whole shift?|À partager entre toute l’équipe ?|Per tutto il turno?|¿Para todo el turno?|班全員で分けるの？|全班一起分？
+Für den Berater. Steht im Leserbrief.|For the consultant. It’s in the letters column.|Pour le consultant. C’est dans le courrier des lecteurs.|Per il consulente. È nelle lettere al giornale.|Para el consultor. Lo cuenta la carta al director.|顧問に。投書欄に出てるよ。|给顾问的。读者来信里写着呢。
+Nächstes Mal schreiben wir rechts oben gleich den Preis drauf.|Next time we’ll put a price in the top corner.|La prochaine fois on marquera le prix en haut à droite.|La prossima volta scriviamo il prezzo in alto a destra.|La próxima vez ponemos el precio arriba a la derecha.|次は提案書の右上に値段も書こう。|下次咱们直接把价格写在提案右上角。
+`)
+
+shopScene('noTime',`
+Die nebenan brauchen jetzt Geld von uns.|Next door needs our money.|Les voisins ont besoin de notre argent.|I vicini vogliono i nostri soldi.|Los vecinos necesitan nuestro dinero.|隣がうちに融資を頼んでる。|隔壁现在要找我们借钱。
+Die hatten doch nie Zeit für uns.|They never had time for us.|Ils n’avaient jamais le temps pour nous.|Non avevano mai tempo per noi.|Nunca tenían tiempo para nosotros.|前は会う暇もなかったのに。|以前他们不是没空见咱们吗？
+Hilde hat den alten Terminkalender rausgelegt.|Hilde put the old diary out.|Hilde a sorti le vieil agenda.|Hilde ha tirato fuori la vecchia agenda.|Hilde sacó la agenda vieja.|ヒルデが昔の手帳を出したよ。|希尔德翻出了旧日程本。
+Dann wird das ein kurzes Gespräch.|This’ll be a short meeting.|La réunion sera courte.|Sarà una riunione breve.|Será una reunión corta.|すぐ終わりそうな会議だ。|看来这次会谈长不了。
+`)
+
+shopScene('lateLunch',`
+Der Tarifvertrag ist gestern ausgelaufen.|Our pay deal ended yesterday.|L’accord a pris fin hier.|L’accordo è scaduto ieri.|El convenio terminó ayer.|労働協約、昨日までだったね。|工资协议昨天到期了。
+Dann zahlen wir mittags wieder selbst?|So we’re paying for lunch again?|On repaie nos repas ?|Tocca di nuovo pagare il pranzo?|¿Volvemos a pagar la comida?|また昼食は自腹？|又得自己掏饭钱了？
+Bis sie sich einig sind, ja.|Until they agree, yes.|Oui, le temps qu’ils se mettent d’accord.|Finché non si mettono d’accordo, sì.|Hasta que se pongan de acuerdo, sí.|合意するまではね。|是啊，得等他们谈妥。
+Weißt du, wo die heute verhandeln?|Know where they’re meeting today?|Tu sais où ils négocient ?|Sai dove trattano oggi?|¿Sabes dónde negocian hoy?|今日の交渉場所、知ってる？|知道他们今天在哪儿谈吗？
+Wo denn?|Where?|Où ça ?|Dove?|¿Dónde?|どこ？|哪儿？
+Beim Mittagessen. Auf Firmenkosten.|Over lunch. On the company.|Au restaurant. Aux frais de la boîte.|A pranzo. Paga la ditta.|En el almuerzo. Paga la empresa.|昼食会。会社持ち。|饭桌上。公司报销。
+`)

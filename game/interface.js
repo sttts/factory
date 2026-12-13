@@ -175,7 +175,7 @@ function openPanel(id,subject) {
     fireSerial=null
   }
   if(id==='hire') readingPost.add(state)
-  if(id==='paper') readPaper(unreadExtra??state.month,true)
+  if(id==='paper') readPaper(Number.isInteger(subject)?subject:unreadExtra??state.month,true)
   const previous=panels.lastElementChild
   let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
   if (!win) {
@@ -344,6 +344,12 @@ function act(win,action) {
     case 'smoking': s.smoking=arg; break
     case 'declare': s.declaration=n; break
     case 'listen': listen(n); break
+    case 'staffLetter':
+      if(s.news.some(issue=>issue.month===n&&issue.postcard)) {
+        openPanel('paper',n)
+        document.querySelector('#win-paper [data-letter]')?.scrollIntoView({block:'center'})
+      }
+      break
     case 'interview': {
       const w=s.workers.find(a=>a.serial===personSerial)
       if(w) personReply=askWorker(s,w,arg,personReply)
@@ -445,6 +451,9 @@ function act(win,action) {
     }
     case 'reject': s.applicants.splice(n,1); break
     case 'pact': bargain(s,arg); break
+    case 'dinner': serveDinner(s,n); break
+    case 'advisor': hireAdvisor(s); break
+    case 'askApplicant': askApplicant(s,n,action.split(':')[2]); break
     case 'repair': respondToIncident(s); break
     case 'unlock': readTechnology(n);break
     case 'construct':
