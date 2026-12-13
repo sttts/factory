@@ -4,7 +4,7 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import found_company
+from founding import found_company, found_workshop
 
 
 root = Path(__file__).resolve().parents[1]
@@ -20,13 +20,14 @@ def capture(page, name):
 
 
 def prepare(page, start):
+    page.evaluate('leaveTool()')
+    found_workshop(page, {'bench': 'Tisch & Co.', 'staff': 'Blech & Co.', 'delivery': 'Blechpost'}[start])
+
     # Use the same full trolley and eight unwrapped cans. Only the staffing changes.
     page.evaluate("""scenario => {
-        leaveTool()
-        setSpeed(0)
         setHints('off')
         panels.replaceChildren()
-        const s=state=startShift(state.identity)
+        const s=state
         if(scenario==='delivery') {
             s.purchase.arrives=4
             for(const press of s.presses) press.state='Material fehlt'

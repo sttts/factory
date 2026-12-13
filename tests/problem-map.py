@@ -4,7 +4,7 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import found_company, select_language
+from founding import found_workshop, select_language
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
@@ -16,7 +16,6 @@ def block_door(js):
         setHints('off')
         setSpeed(0)
         panels.replaceChildren()
-        state=startShift(state.identity)
         for(let i=0;i<5000&&!(state.cart.stopped&&state.presses[0].state==='Ausgabe voll');i++)
             tick(state,step/secondsPerDay)
         render(state)
@@ -31,7 +30,7 @@ def check(engine):
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(game.as_uri(), timeout=30000)
-        found_company(page)
+        found_workshop(page)
         js = page.evaluate
 
         block_door(js)
@@ -231,7 +230,7 @@ def check_devices(engine):
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.set_default_timeout(10000)
             page.goto(game.as_uri(), timeout=30000)
-            found_company(page)
+            found_workshop(page)
             js = page.evaluate
             block_door(js)
 
