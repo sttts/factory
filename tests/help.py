@@ -276,6 +276,8 @@ def check(engine):
             js("state.money=200;openPanel('overlays')")
             page.locator('[data-action="overlay:Gefahren"]').tap()
             buy = page.locator('[data-action="inspection:fence"]')
+            # Raw CDP coordinates bypass Playwright's scrolling, stability and hit testing.
+            buy.tap(trial=True)
             pos = buy.bounding_box()
             point = {'x': pos['x'] + pos['width']/2, 'y': pos['y'] + pos['height']/2}
             session = page.context.new_cdp_session(page)
