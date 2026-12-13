@@ -197,7 +197,8 @@ function parkSportsCars(s,id,rank,sky,enqueue,capital) {
       const title='Sportwagen · '+car.name
       const detail=id?siteFor(plantAt(s,id)).name:'Zur Direktion'
       for(const offset of [-.85,0,.85]) {
-        hitBox(id?'site:'+id:'office',x+(horizontal?offset:0),y+(horizontal?0:offset),-.32,65,68,title,detail)
+        const hit=hitBox(id?'site:'+id:'office',x+(horizontal?offset:0),y+(horizontal?0:offset),-.32,65,68,title,detail)
+        if(!id) hit.fold='possessions'
       }
     })
   }

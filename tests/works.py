@@ -80,6 +80,7 @@ def check_collection(page):
             if addr:
                 assert js('siteIndex') == addr
             else:
+                assert panel.locator('[data-fold=possessions]').evaluate('el=>el.open')
                 assert name in panel.inner_text()
 
     assert js("""()=>{

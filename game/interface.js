@@ -848,10 +848,18 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   if(citizen) return openPanel('street',citizen)
   if(regionClick(pointer.over?.id)||pointer.over?.citizen) return
   if (!pointer.over) return
-  const id=pointer.over.id
+  const {id,fold}=pointer.over
   if (id.startsWith('worker:')) {personIndex=+id.slice(7);openPanel('worker')}
   else if (id.startsWith('obj:')) {selected=state.objects[+id.slice(4)];openPanel('object')}
   else openPanel(id)
+
+  // Reveal the collection when a car itself was the way into the office.
+  if(!fold) return
+  const section=panels.lastElementChild?.querySelector('[data-fold="'+fold+'"]')
+  if(section) {
+    section.open=true
+    section.scrollIntoView({block:'start'})
+  }
 }
 
 // Keep the same map point under the cursor or the moving midpoint of two fingers.
