@@ -149,6 +149,21 @@ test('an accepted maintenance visit remembers the press without keeping a stale 
   assert.deepEqual([...flags],[true,true,true,true,true])
 })
 
+test('ordinary pay reviews wait for the first payment but never beyond the eighth month',()=>{
+  const flags=model(hall+`
+    for(let i=0;i<30;i++) tick(s)
+    s.time=(s.month=6)*MONTH
+    for(const w of s.workers) w.wage=1
+    const waiting=staffDemand(s)
+    s.achievements={receipt:{month:6}}
+    const paid=staffDemand(s)
+    delete s.achievements.receipt
+    s.time=(s.month=8)*MONTH
+    ;[!!waiting,paid?.kind,staffDemand(s)?.kind]
+  `)
+  assert.deepEqual([...flags],[false,'raise','raise'])
+})
+
 test('a personal pay request reaches reception and offers three permanent raises, once only',()=>{
   const flags=model(hall+`
     s.talks=false

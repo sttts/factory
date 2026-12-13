@@ -29,11 +29,15 @@ function staffDemand(s) {
   const b=s.briefings
   if(b?.payReview>s.month&&b?.teamReview>s.month) return
   const key=b?.current?.key||b?.deferred||b?.watch
+
+  // Give the first customer payment a moment before a routine salary visit.
+  // A cut in wages, a reminder or a missing colleague still warrants an immediate conversation.
+  const firstPayday=s.month<8&&!s.achievements?.receipt&&s.wage>=100&&!key?.startsWith('raise-')
   let best,score=0
   for(const w of s.workers) {
     if(!canReport(s,w)) continue
     const burden=b?.teamReview>s.month?null:teamBurden(s,w)
-    const gap=b?.payReview>s.month?0:payGap(s,w)
+    const gap=firstPayday||b?.payReview>s.month?0:payGap(s,w)
     if(!burden&&!gap) continue
     const kind=burden?.kind||'raise'
     const id=kind+'-'+w.serial+(burden?'-'+(burden.peer?.serial??burden.post):'')

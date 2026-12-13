@@ -94,10 +94,12 @@ function openingInvestment(s) {
   const time=labDuration(s,tech)+' Mon.'
   const ready=hasTech(s,tech)
   const lab=ready?button('Produktion vorbereiten','prepare:'+other):button('Zum Labor','followGoal:lab')
-  const offer=button('Angebot ansehen','reviewOffer:'+id)
+  const active=s.deliveries&&s.job
+  const offer=button(active?'Weitere Serie prüfen':'Angebot ansehen','reviewOffer:'+id)
   const repeat=s.research||issue||cash<cost
   const details='<section class="opening-investment">'+row('Nach Löhnen und Fälligkeiten · '+dateAt(s.month+1),unitMark(cash))+
-    row(o.name,o.qty+' × '+products[id].name)+
+    (active?row('Bereits in Arbeit',s.delivered+' / '+active.qty+' × '+products[active.product].name):'')+
+    row('Weitere Serie · '+o.name,o.qty+' × '+products[id].name)+
     (plan.issue?row('Termin offen',plan.issue):row('Geschätzter Gewinn',unitMark(orderCost(s,o,plan).net)))+
     row('Rest nach Rohstoffkauf · '+mark(raw),unitMark(cash-raw))+
     row(project,ready?'✓ Serienreif':(s.research?'In Arbeit':mark(cost))+' · '+time)+

@@ -1,6 +1,9 @@
 'use strict'
 
 registerLocale(`
+Bereits in Arbeit|Already in production|Déjà en production|Già in produzione|Ya en producción|生産中|正在生产
+Weitere Serie|Extra batch|Série supplémentaire|Lotto aggiuntivo|Lote adicional|追加ロット|额外批次
+Weitere Serie prüfen|Review extra batch|Étudier une autre série|Valuta un altro lotto|Evaluar otro lote|追加ロットを検討|评估额外批次
 Zeigt den Wareneingang für die bezahlte Lieferung.|Show where the prepaid load arrives.|Montre où arrive la livraison déjà payée.|Mostra dove arriva la merce già pagata.|Muestra dónde llega el material ya pagado.|支払い済みの資材の搬入口を表示します。|查看已付款物资的收货地点。
 Zeigt die erste Maschine dieser Serie.|Show the first machine for this batch.|Montre la première machine de cette série.|Mostra la prima macchina di questo lotto.|Muestra la primera máquina de este lote.|このロットの最初の機械を表示します。|查看这批货的第一台加工设备。
 Zeigt den Wagen auf dem Weg zum Packtisch.|Find the cart on its way to packing.|Montre le chariot en route vers l’emballage.|Mostra il carrello diretto all’imballaggio.|Muestra la carretilla camino del embalaje.|梱包台に向かう台車を表示します。|查看送货到包装台的推车。

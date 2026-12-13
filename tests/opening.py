@@ -145,6 +145,8 @@ def play(browser, choice, width, height):
         }""")
         assert js("state.achievements.receipt.amount===360 && !speed")
         assert 'Zahlung erhalten' in guide.inner_text()
+        assert js('!!state.job')
+        assert 'Bereits in Arbeit' in guide.inner_text() and 'Weitere Serie prüfen' in guide.inner_text()
         capture('receipt')
         before = js('state.money')
         activate(guide.locator('[data-action="followGoal:lab"]').first)
