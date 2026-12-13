@@ -23,8 +23,8 @@ function companyLabel(identity) {
   return identity?properName(identity.companyName):'FACTORY AG'
 }
 function identityPanel(s) {
-  const info=s.identity?'<div><strong>'+companyLabel(s.identity)+'</strong><br>'+properName(s.identity.directorName)+'</div>':''
-  return '<div class="identity">'+info+button(s.identity?'Namen ändern':'Namen eintragen','rename',s.lost)+'</div>'
+  if(!s.identity) return ''
+  return '<div class="identity"><div><strong>'+companyLabel(s.identity)+'</strong><br>'+properName(s.identity.directorName)+'</div></div>'
 }
 
 function button(label,command,disabled=false,map) {
@@ -33,6 +33,9 @@ function button(label,command,disabled=false,map) {
 }
 function row(left,right) { return '<div class="row"><span>'+left+'</span><b>'+right+'</b></div>' }
 function group(...items) { return '<div class="group">'+items.join('')+'</div>' }
+function panelFold(key,title,content) {
+  return '<details class="desk-fold" data-fold="'+key+'"><summary>'+title+'</summary>'+content+'</details>'
+}
 function meter(value) { return '<div class="meter"><i style="width:'+Math.max(0,Math.min(100,value))+'%"></i></div>' }
 function paragraph(text) { return '<p>'+text+'</p>' }
 function link(label,panel) { return button(label,'panel:'+panel) }
@@ -184,23 +187,54 @@ function purchaseLots(limit) {
   return limit>0&&limit<12?[limit,12,36,72]:[12,36,72]
 }
 
+// The desk and the supplier popup quote the same first usable delivery and the same affordable lot.
+function supplyAdvice(s,id) {
+  const stock=stockForecast(s,id),next=nextSupply(s,id),p=s.purchase
+  const limit=affordableBlanks(s,id),waiting=p&&p.arrives<=s.time
+  const issue=s.embargo===s.vendor?'Lieferant gesperrt':!storage(s).free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
+  const need=Math.max(0,stock.needed-stock.qty-inbound(s,0,id))
+  const suggested=Math.min(purchaseLot(s,id,need),limit,72)
+  const lots=purchaseLots(limit)
+  if(suggested&&!lots.includes(suggested)) lots.unshift(suggested)
+  const lead=motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang')))
+  const arrival=waiting&&next?.source==='Lieferant'?null:next?.left??(suggested?lead:null)
+  const cover=stock.cover
+  const gap=cover===null||arrival===null||stock.needed<=stock.qty?null:secondsLeft(cover)-secondsLeft(arrival)
+  const times=[cover===null?'':tr('Vorratsdauer')+' ≈ '+dealClock(cover),
+    arrival===null?'':tr(next?'Unterwegs':'Lieferzeit')+' '+dealClock(arrival)]
+  const balance=gap===null?'':'\n'+tr(gap<0?'Lieferlücke':'Zeitpuffer')+' '+clockText(Math.abs(gap))
+  return {stock,next,limit,waiting,issue,suggested,lots,gap,timing:times.filter(Boolean).join(' · ')+balance}
+}
+
 function marketPanel(s) {
-  const i=marketIndex??s.product, p=products[i]
-  const unitPrice=offer(s,i)
-  const limit=affordableBlanks(s,i)
-  return group(button('Marktübersicht','boardOpen:'+i),marketPanelLink(s,i),shipmentLink(s,i))+
-    group(button('Angebote · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),button('Produktkatalog','catalog:'+i),link('Gleisanschluss','rail'))+
-    buyingChoice(s,i)+
-    row('Lagerplätze frei',storage(s).free)+row('Einkauf',p.material)+row('Vorrat',s.stock[i]+' Stück')+row('Angebot',s.available[i]+' Stück')+
-    row('Stückpreis',unitMark(unitPrice))+row('Lieferant',vendors[s.vendor])+
-    group(...vendors.map((v,k)=>button(v+(k===s.embargo?' · pleite':''),'vendor:'+k,k===s.embargo||k===s.vendor)))+
-    (s.purchase?paragraph(s.purchase.qty+' × '+products[s.purchase.product].material+
-      (s.purchase.arrives>s.time?' unterwegs. Lieferung in '+countdown(s.purchase.arrives-s.time)+' s.':' wartet an der Rampe.'))+
-      (s.purchase.arrives<=s.time?link('Anlieferung prüfen','crew'):''):
-    group(...purchaseLots(limit).map(n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n,n>limit))))+
-    reorderPanel(s,i)+
-    '<hr>'+row('Nachfrage',Math.round(s.demand*100)+' %')+localDemandRow(s)+row('Tagespreis',unitMark(s.prices[i]))+
-    priceChart(s,i)+link('Auftragsbuch','order')
+  const i=marketIndex??s.product,p=products[i],delivery=s.purchase
+  const {stock,next,limit,waiting,issue,suggested,lots,gap,timing}=supplyAdvice(s,i)
+  const quote=n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n)
+  const cargo=delivery?delivery.qty+' × '+products[delivery.product].material:''
+  const others=lots.filter(n=>n!==suggested&&n<=limit)
+  const cause=issue==='Geld fehlt'?link('Hausbank','bank'):issue==='Ziellager voll'?link('Lager','storage'):''
+  const action=delivery?
+    row(cargo,waiting?link('Anlieferung prüfen','crew'):button('Transport · '+dealClock(motionSeconds(delivery.arrives-s.time)),'supplyTrip:purchase')):
+    !limit?row(issue,cause):suggested?row('Bestellen',quote(suggested)):''
+  const options=group(...others.map(quote))
+  const dock=activeDock(s,'Eingang')
+  const suppliers=vendors.map((v,k)=>button('<span>'+v+'</span><b>'+(k===s.embargo?'Lieferant gesperrt':
+    unitMark(offer(s,i,k))+' · '+dealClock(motionSeconds(deliveryDays(k,dock))))+'</b>','vendor:'+k,k===s.embargo||k===s.vendor))
+  const compare='<div class="vendor-options">'+suppliers.join('')+'</div>'
+  return buyingChoice(s,i)+'<section class="desk-focus">'+
+    row('<strong>'+p.material+'</strong>',button('Produktkatalog','catalog:'+i))+
+    row('Vorrat',stock.qty+' Stück')+meter(100*stock.qty/Math.max(1,stock.lot))+
+    (timing?'<small class="'+(gap<0?'loss':'')+'">'+timing+'</small>':'')+
+    (next&&next.source!=='Lieferant'?row(next.source,'+'+next.incoming+' Stück'):'')+
+    '<div class="supply-action">'+action+'</div>'+
+    (!delivery&&others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
+    row('Lieferant',vendors[s.vendor]+' · '+unitMark(offer(s,i)))+
+    (s.embargo===s.vendor?compare:panelFold('vendors','Lieferanten vergleichen',compare))+
+    panelFold('reorder','Einkaufsautomatik',reorderPanel(s,i))+
+    panelFold('prices','Preise und Nachfrage',row('Lagerplätze frei',storage(s).free)+row('Angebot',s.available[i]+' Stück')+
+      row('Nachfrage',Math.round(s.demand*100)+' %')+localDemandRow(s)+row('Tagespreis',unitMark(s.prices[i]))+
+      priceChart(s,i)+group(marketPanelLink(s,i),link('Gleisanschluss','rail')))+
+    group(button('Marktübersicht','boardOpen:'+i),button('Angebote · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),!delivery?shipmentLink(s,i):'',link('Auftragsbuch','order'))
 }
 
 function orderLabel(o) {
@@ -247,19 +281,23 @@ function offerQuote(s,id) {
   const e=orderCost(s,order)
   return {order,...e,rate:e.net/e.months}
 }
-function offerCard(s,id,picked) {
+function offerCard(s,id,picked,compact=false) {
   const e=offerQuote(s,id)
-  const {order,net,months,rate}=e
+  const {order,net,months,rate,plan}=e
   const taken=quoteTaken(s,order)
   const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
   const badge=taken?' queued':picked?' picked':''
+  const warning=plan.issue||(plan.late?'Verzugsabzug · −'+mark(plan.penalty):'')
+  const facts=row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')
+  const details=requestCard(s,order,true,customerNote(id,order))+orderDates(s,order,e)
+  const actions=blocked?{}:offerActions(s,id,taken)
+  const full=picked||!compact
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
-    row(order.name,orderLabel(order))+
-    requestCard(s,order,true,customerNote(id,order))+
-    row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')+dockAdvice(s,id)+
-    orderDates(s,order,e)+standingImpact(s,e.plan,id)+(blocked?'':offerActions(s,id,taken))+
-    '</article>'
+    row(order.name,orderLabel(order))+facts+dockAdvice(s,id)+
+    (!full&&warning?'<div class="loss">⚠ '+warning+'</div>':'')+standingImpact(s,plan,id)+
+    (full?details:'')+(actions.main||'')+
+    (full?(actions.more||''):panelFold('offer-'+id,'Kalkulation und Alternativen',details+(actions.more||'')))+'</article>'
 }
 function offerHeader(s,book) {
   const date=dateAt(s.month)
@@ -281,7 +319,7 @@ function productPanel(s) {
   const pager=pages<2?'':group(button('‹ Zurück','offerPage:-1',!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:1',page+1>=pages))
   const note=s.job||s.orderQueue.length?'':'Wähle ein freigeschaltetes Produkt.'
   return '<div class="offer-book">'+productSearch()+reservation(s)+offerHeader(s,book)+(note?paragraph(note):'')+sort+pager+
-    list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id)).join('')+pager+
+    list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id,true)).join('')+pager+
     paragraph('Tagespreis · 24 Stück · Zahlung bei Abholung.')+link(tradeCopy.mail,'clients')+
     group(supervision(s,0,'sales')?button('Vertriebsleitung','routineDesk:sales'):
       button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+
@@ -494,29 +532,35 @@ function staffRow(s,{w,i,mood=workerMood(s,w)}) {
 }
 
 function staffPanel(s) {
-  const list=s.workers.map((w,i)=>({w,i})).filter(({w})=>!staffJob||department(w)===staffJob)
+  // Use the same moods and missing partners as the portraits and conversations.
+  const team=s.workers.map((w,i)=>({w,i,mood:workerMood(s,w)}))
+  const low=team.filter(entry=>moodTone(entry.mood)==='bad')
+  const strained=team.filter(({w})=>teamBurden(s,w)?.kind==='relief')
+  const list=staffJob?team.filter(({w})=>department(w)===staffJob):team
   if(staffSort==='Name') list.sort((a,b)=>a.w.name.localeCompare(b.w.name,'de'))
   if(staffSort==='Können') list.sort((a,b)=>b.w.ability-a.w.ability)
   if(staffSort==='Wartezeit') list.sort((a,b)=>(b.w.agent?.totalWait||0)-(a.w.agent?.totalWait||0))
-
-  // Sample each person once when comparing the entire team, otherwise only the visible page.
-  if(staffSort==='Zufriedenheit') {
-    for(const entry of list) entry.mood=workerMood(s,entry.w)
-    list.sort((a,b)=>a.mood-b.mood)
-  }
+  if(staffSort==='Zufriedenheit') list.sort((a,b)=>a.mood-b.mood)
   const pages=Math.max(1,Math.ceil(list.length/10))
   staffPage=Math.max(0,Math.min(staffPage,pages-1))
   const first=staffPage*10
   const pager=pages===1?'':'<div class="pager">'+button('«','firstStaff',!first)+button('‹ Zurück','prevStaff',!first)+
     '<span>'+(staffPage+1)+' / '+pages+'</span>'+button('Weiter ›','nextStaff',staffPage+1===pages)+button('»','lastStaff',staffPage+1===pages)+'</div>'
-  return row(s.workers.length+' Beschäftigte · '+(s.shiftSize??s.workers.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
-    (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
-    group(link('Bewerbungen','hire'),link('Schicht & Pausen','shift'),link('Löhne & Gehälter','pay'),
-      s.union?link('Gewerkschaft','union'):'',link('Arbeitsschutz','safety'),link('Werkskantine','canteen'))+
+  const affected=(label,people)=>people.length?row(label,people.slice(0,2).map(({w})=>w.name).join(', ')+
+    (people.length>2?' +'+(people.length-2):'')):''
+  const alert=(s.vacancies?row('Hier steht die Arbeit',s.vacancies):'')+
+    affected('Personal am Limit',strained)+affected('Unzufrieden',low)
+  const filters='<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
+    choices(['Eintritt','Name','Können','Wartezeit','Zufriedenheit'],staffSort,'staffSort')
+  return row(team.length+' Beschäftigte · '+(s.shiftSize??team.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
+    (alert?'<div class="desk-focus staff-warning">'+alert+
+      (s.vacancies?'<small>Öffne eine Akte und ändere den Arbeitsplatz.</small>':'')+'</div>':'')+
+    '<div class="staff-links">'+link('Bewerbungen','hire')+link('Schicht & Pausen','shift')+
+      link('Löhne & Gehälter','pay')+(s.union?link('Gewerkschaft','union'):'')+
+      link('Arbeitsschutz','safety')+link('Werkskantine','canteen')+'</div>'+
     group(button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
-    (s.vacancies?'<div class="dismiss"><b>Hier steht die Arbeit</b><br>'+s.vacancies+'<br>Öffne eine Akte und ändere den Arbeitsplatz.</div>':'')+
-    '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
-    choices(['Eintritt','Name','Können','Wartezeit','Zufriedenheit'],staffSort,'staffSort')+
+    (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
+    panelFold('staff-filters','Filtern und sortieren · '+(staffJob||'Alle')+' · '+staffSort,filters)+
     pager+
     (list.slice(first,first+10).map(entry=>staffRow(s,entry)).join('')||paragraph('In dieser Abteilung arbeitet noch niemand.'))
 }
@@ -817,15 +861,21 @@ function panelText(id,s,win) {
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
       const era=directorEra(s),badge=directorBadge(car,era)
       const collection=sportsCollection(s,directorCars.indexOf(car))
-      return identityPanel(s)+wealthPanel(s,win)+group(careerLink(),link('Vorzimmer','reception'),link('Chronik','archive'),button('Versetzen','relocate',!!s.remodel||!!s.visit))+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
-        (upgrade?row('Ab '+mark(upgrade.at),directorBadge(upgrade,era).name):'')+
+      const holdings=(upgrade?row('Ab '+mark(upgrade.at),directorBadge(upgrade,era).name):'')+
         (collection.length?row('Sportwagen',collection.map(c=>c.name).join('<br>')):'')+
-        group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'),link('Rathaus','mayor'))+magnateProgress(s)+'<hr>'+
         row('Direktion',officeRewards[tier])+row('Werkszaun',fences[fenceGrade(capital)])+
         (!next?paragraph('Im Tresor ist kein Platz mehr.'):next>capital?row('Ab '+mark(next),officeRewards[tier+1]):'')+
-        row('Firmenvermögen',mark(capital))+row('Gebundene Werte',mark(s.assetValue))+
-        (stakes?row('Beteiligung',unitMark(stakes)):'')+row('Aufträge',s.deliveries)+
-        row('Schulden',bankMark(s.debt))+tributePanel(s,gift)+group(link('Kasse','account'),link('Bank','bank'),link('Börse','exchange'),link('Forschung','lab'))
+        row('Gebundene Werte',mark(s.assetValue))+(stakes?row('Beteiligung',unitMark(stakes)):'')+
+        row('Aufträge',s.deliveries)+row('Schulden',bankMark(s.debt))
+      const administration=group(button(s.identity?'Namen ändern':'Namen eintragen','rename',s.lost),
+        button('Versetzen','relocate',!!s.remodel||!!s.visit),link('Rathaus','mayor'),
+        link('Chronik','archive'),link('Kasse','account'),link('Bank','bank'),link('Börse','exchange'),link('Forschung','lab'))
+      return identityPanel(s)+row('Firmenvermögen',bankMark(capital))+
+        wealthPanel(s,win)+magnateProgress(s)+group(careerLink(),link('Vorzimmer','reception'))+
+        speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
+        group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'))+
+        tributePanel(s,gift)+panelFold('possessions','Besitz und Schulden',holdings)+
+        panelFold('administration','Namen und Verwaltung',administration)
     }
     case 'welcome': return paragraph(saveWarning)+paragraph('Das Original bleibt bis zur Auswahl geschützt.')+
       group(button('Letzte Automatik','autosave',!readSlot('autosave')),button('Manueller Stand','load',!readSlot('manual')),
@@ -1020,6 +1070,7 @@ function refreshPanel(win) {
     win.objectTarget=selected
   }
   updateWindowControls(state,win)
+  if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)
   if(win.id==='win-order'&&win.lastText) return refreshOrders(win,state)
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)

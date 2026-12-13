@@ -272,10 +272,15 @@ function offerActions(s,id,taken) {
   const o=s.contracts[id]
   const action=o.declined?tradeCopy.declined:taken?'Angenommen':queued?'In Warteliste aufnehmen':'Jetzt annehmen'
   const spot=button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)
-  if(!currentTerms(s,id)) return group(button('Konditionen geändert · Prüfen','reviewTerms:'+id))
-  return (queued&&!taken&&!o.declined?'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
-    group(button(action,'accept:'+id,taken||o.declined),spot,o.requestKey&&!taken&&!o.declined?button(tradeCopy.decline,'declineQuote:'+id):'',taken?button('Warteliste zeigen','orderList:queued'):'',
-    button('Produktion vorbereiten','prepare:'+id))
+  if(!currentTerms(s,id)) return {main:group(button('Konditionen geändert · Prüfen','reviewTerms:'+id))}
+  const accept=button(action,'accept:'+id,taken||o.declined)
+  const decline=o.requestKey&&!taken&&!o.declined?button(tradeCopy.decline,'declineQuote:'+id):''
+  return {
+    main:(queued&&!taken&&!o.declined?'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
+      group(accept,taken||o.declined?spot:''),
+    more:group(taken||o.declined?'':spot,decline,taken?button('Warteliste zeigen','orderList:queued'):'',
+      button('Produktion vorbereiten','prepare:'+id))
+  }
 }
 function firstDelivery(s) {
   const b=s.firstDecorated

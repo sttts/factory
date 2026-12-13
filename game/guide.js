@@ -52,8 +52,7 @@ function remedyFor(s,reason) {
   }
 }
 
-function problemCard(s) {
-  const problem=workProblem(s)
+function problemCard(s,problem=workProblem(s)) {
   if(!problem) return ''
   const door=problem.action==='find'&&s.chatting&&canAddDoor(s)
   return '<section class="work-problem"><strong>'+problem.title+'</strong>'+paragraph(problem.tip)+

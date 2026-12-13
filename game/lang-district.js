@@ -94,7 +94,6 @@ max. {0}|max. {0}|max. {0}|max {0}|máx. {0}|最大{0}|最多 {0}
 {0} je Fahrt|{0} per trip|{0} par trajet|{0} a viaggio|{0} por viaje|1便 {0}|每趟 {0}
 Unterwegs|En route|En route|In viaggio|En ruta|輸送中|在途
 Jetzt losschicken|Dispatch now|Expédier|Invia ora|Enviar ahora|今すぐ出発|立即发车
-Linie einstellen|Cancel route|Supprimer la ligne|Annulla tratta|Cancelar ruta|定期便を廃止|取消路线
 Monatlich fahren|Run monthly|Trajet mensuel|Viaggio mensile|Viaje mensual|毎月運行|每月发车
 Jeden Monat per {0} bis zu {1} × {2}, solange Vorrat und Platz reichen.|Each month, {0} carries up to {1} × {2}, subject to stock and storage space.|Chaque mois par {0}, jusqu’à {1} × {2} selon le stock et la place disponible.|Ogni mese con {0}, fino a {1} × {2} se scorte e spazio bastano.|Cada mes en {0}, hasta {1} × {2} si hay existencias y espacio.|毎月{0}で{2}を最大{1}個輸送。在庫と空き容量に応じて調整します。|每月由{0}运输最多 {1} 件{2}，视库存和仓储空间而定。
 Leerfahrt|Empty return|Retour à vide|Ritorno a vuoto|Regreso de vacío|空車回送|空车返程
@@ -279,6 +278,7 @@ Halte fertige Paletten vor dem Stapler bereit. Ein zweiter Versandanschluss verk
 ◆ Engpass|◆ Bottleneck|◆ Goulot|◆ Collo di bottiglia|◆ Cuello de botella|◆ ボトルネック|◆ 瓶颈
 Engpass|Bottleneck|Goulot|Collo di bottiglia|Cuello de botella|ボトルネック|瓶颈
 Kein laufender Auftrag|No active order|Aucune commande en cours|Nessun ordine in corso|Sin pedido en curso|受注なし|暂无进行中的订单
+Takt und Puffer|Pace and buffers|Cadence et stocks tampons|Ritmo e scorte|Ritmo y reservas|生産ペースとバッファー|节拍与缓冲
 Taktgeber wählen|Set the pace|Choisir le poste pilote|Scegli il ritmo|Fijar el ritmo|基準工程を選択|选择节拍工位
 Puffer davor|Input buffer|Réserve amont|Scorta a monte|Reserva previa|手前の在庫|前置缓冲
 {0} zeigen|Show {0}|Voir {0}|Mostra {0}|Mostrar {0}|{0}を表示|查看{0}
@@ -449,6 +449,10 @@ Vorrang|Priority|Prioritaire|Prioritario|Prioritaria|優先|优先
 Automatische Wahl|Automatic choice|Choix automatique|Scelta automatica|Elección automática|自動選択|自动选择
 Fahrplan ändern|Update schedule|Modifier l’horaire|Modifica orario|Actualizar horario|運行予定を変更|更新班次
 Nächste Fahrt|Next departure|Prochain départ|Prossima partenza|Próxima salida|次回の出発|下次发车
+Einzelfahrt|Single trip|Trajet unique|Corsa singola|Viaje único|単発便|单次运输
+Regelmäßige Linie|Regular service|Ligne régulière|Linea regolare|Línea regular|定期便|定期运输
+Fahrzeug wählen|Choose vehicle|Choisir le véhicule|Scegli veicolo|Elegir vehículo|車両を選択|选择车辆
+Linie beenden|Stop service|Arrêter la ligne|Disattiva linea|Cancelar ruta|定期便を廃止|取消路线
 Linie einrichten|Schedule service|Créer la liaison|Attiva tratta|Crear ruta|定期便を設定|开通线路
 Jetzt starten|Start now|Démarrer|Avvia ora|Iniciar ahora|今すぐ開始|立即启动
 Werk nicht erreichbar|Plant unavailable|Usine inaccessible|Stabilimento irraggiungibile|Fábrica inaccesible|工場に到達できません|无法到达工厂

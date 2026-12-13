@@ -279,7 +279,7 @@ function act(win,action) {
   }
   if(['close','back','closeAll'].includes(command)) {
     if(win.parentElement!==panels||id==='lost') return
-    if(command!=='closeAll'&&win.atlasPage?.win===win.previousElementSibling) return returnAtlas(win)
+    if(command!=='closeAll'&&win.atlasPage&&(id==='plant'||win.atlasPage.win===win.previousElementSibling)) return returnAtlas(win)
     if(toolView&&!floorPlan&&(id===toolView.key||command==='closeAll')) leaveTool()
     else if(command==='closeAll') panels.replaceChildren()
     else win.remove()
@@ -729,7 +729,8 @@ document.addEventListener('click',e=>{
     act(win,btn.dataset.action)
 
     // On a phone the map shares the screen with a shorter version of the same panel.
-    if(camera.width<=760&&btn.isConnected&&win?.matches('.map-preview:last-child')) {
+    const opensRoute=/^(supplyRoute|editRoute):/.test(btn.dataset.action)
+    if(!opensRoute&&camera.width<=760&&btn.isConnected&&win?.matches('.map-preview:last-child')) {
       btn.scrollIntoView({block:'nearest',inline:'nearest'})
     }
     if(entry) setProductReturn(panels.lastElementChild,entry)

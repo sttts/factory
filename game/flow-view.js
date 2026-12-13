@@ -253,12 +253,12 @@ function flowAdvice(s,id) {
 
 function productionPanel(s) {
   const mode=s.productionMode||'push',drum=paceSetter(s)
-  const root=pressureHistory.get(s)?.primary
-  const constraint=root?.lines.has(0)?root.stage:s.constraint||'feed'
+  const report=readPressure(s),root=report.primary
+  const constraint=root?.lines.has(0)&&stages[root.stage]?root.stage:s.constraint||'feed'
   const stage=stages[drum]
   const jit=hasTech(s,jitTech)
   const reserve=reserveAdvice(s,constraint)
-  const problem=problemCard(s)
+  const problem=workProblem(s,report)
   const rows=stageKeys.map(id=>{
     const item=queueMap(s).queues[id],qty=queueStock(s,id),max=bufferLimit(s,id)
     const ratio=Math.min(100,qty*100/max)
@@ -268,12 +268,10 @@ function productionPanel(s) {
       '<span><b>'+qty+' / '+max+'</b><i'+(!qty&&s.job?' style="background:#fcc3a5;border-color:#bf3826"':'')+'><em style="background:'+color+';width:'+ratio+'%"></em></i></span>'+
       '<span><b>'+stageUsage(s,id)+' %</b><i><em style="width:'+stageUsage(s,id)+'%"></em></i></span></button>'
   }).join('')
-  return group(link('Engpässe','constraints'))+comparisonSummary(s)+(problem||'<div class="treeIntro"><b>'+(s.job?'◆ Engpass · '+stages[constraint].name:'Kein laufender Auftrag')+
-    '</b>'+paragraph(flowAdvice(s,constraint))+'</div>')+
-    (reserve&&!problem.includes(reserve)?paragraph(reserve):'')+
+  const settings=
     '<div class="flowStep"><small>Taktgeber wählen</small><small>Puffer davor</small><small>Auslastung</small></div>'+rows+
     group(button(s.paceStation?'Automatik':'✓ Automatik','pace:auto'),button(stage.name+' zeigen','focusStage:'+drum))+
-    routineOffer(s,'production')+'<hr><b>Auftragsfreigabe</b>'+group(...Object.entries(productionModes).map(([id,name])=>
+    '<hr><b>Auftragsfreigabe</b>'+group(...Object.entries(productionModes).map(([id,name])=>
       button((mode===id?'✓ ':'')+name,'productionMode:'+id,id==='jit'&&!jit)))+
     (mode==='push'?paragraph('Jede Station arbeitet, bis der nächste Platz voll ist. Im Engpasstakt bestimmt der Taktgeber, wann die Fertigung neues Material verbraucht.'):
       drum==='feed'?row('Rohlinge am Taktgeber',s.feeder.qty+' / '+feederTarget(s))+paragraph('Das Lager füllt den Vorrat nach Verbrauch wieder auf.'):
@@ -283,4 +281,18 @@ function productionPanel(s) {
       (s.autoBuy?' Die Bestellung berücksichtigt die Lieferzeit.':' Die Einkaufsautomatik ist aus.')):'')+
     group(button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]),link('Lager','storage'),link('Auftrag','order'))+
     paragraph('Zwölf Plätze pro Regal, höchstens vier Schritte entfernt.')
+
+  // Keep the cause and its effects together, independently of the chosen pace setter.
+  const title=root?problemName(s,root):s.job?'◆ Engpass · '+stages[constraint].name:'Kein laufender Auftrag'
+  const summary=root?problemSummary(s,root):''
+  const advice=flowAdvice(s,constraint)
+  const details=problem?problemCard(s,problem):'<div class="treeIntro"><b>'+title+'</b>'+paragraph(advice)+'</div>'
+  const remedy=!s.job?link('Angebote','product'):advice==='Nachschub aus dem Lager fehlt'?
+    link('Lager','storage'):button(stages[constraint].name+' zeigen','focusStage:'+constraint)
+  return details+(summary?paragraph(summary):'')+
+    (root?.impact?.gap?row('Verlustrisiko pro Monat','≈ '+root.impact.gap+' Stück'):'')+
+    (reserve&&!problem?.tip.includes(reserve)?paragraph(reserve):'')+
+    group(problem?.action.startsWith('problem:')?'':link('Engpässe','constraints'),remedy)+
+    comparisonSummary(s)+routineOffer(s,'production')+
+    panelFold('flow-settings','Takt und Puffer · '+productionModes[mode]+' · '+stage.name,settings)
 }
