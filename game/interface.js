@@ -159,7 +159,7 @@ function checkpointMonth() {
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
-  const busy=!speed||decisionDesk.open||pendingBriefing(state)||pendingInspection(state)||state.patents?.popup||state.visit||document.hidden||building||activeGroup||toolView||drag||panels.childElementCount||keys.size
+  const busy=!speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||building||activeGroup||toolView||drag||panels.childElementCount||keys.size
   bookmarkPaper(n.month)
   if(!automaticPaper||busy||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
   openPanel('paper')

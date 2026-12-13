@@ -125,6 +125,9 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   content:attr(data-caption) " ↗"; max-width:32%; padding:3px 4px; overflow:hidden; text-overflow:ellipsis;
   color:#fffbee; background:var(--signal); border-radius:5px; font-size:11.5px; white-space:nowrap;
 }
+/* Keep the firm and our trading relationship on their own line below the warning. */
+.notice[data-panel=plant] span { display:block; white-space:pre; text-overflow:ellipsis; font:600 12px/1.32 "Trebuchet MS",sans-serif }
+.notice[data-panel=plant]:enabled:not(.jam)::after { content:"↗" }
 .notice:disabled { opacity:1; cursor:default; filter:none }
 .notice:enabled:hover { background:var(--wash); box-shadow:inset 0 0 0 1px var(--signal),2px 3px #16233445 }
 .clear-notice {

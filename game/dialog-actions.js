@@ -2,7 +2,7 @@
 
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const confirmations=new Set([
-  'dinner','advisor','hilde:promise',
+  'dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch','civic:shelter'

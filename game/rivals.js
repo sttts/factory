@@ -43,8 +43,8 @@ const rivalStories={
   bribe:'Ein Umschlag wechselt im Rathaus den Besitzer. Die Konkurrenz hat plötzlich bessere Karten.',
   caught:'Der Bürgermeister gibt den Umschlag zurück. Das Geld bleibt als Geldstrafe im Rathaus.',
   alliance:'Zwei Chefs, ein Mittagessen. Beim Dessert einigt man sich auf gemeinsame Einkaufspreise.',
-  squeeze:'Zwei Firmen machen Druck. Die Direktion verlangt eine Zahlung und droht mit einem Lieferboykott.',
-  boycott:'Der Lieferboykott beginnt. Freie Ware wird knapp.',
+  squeeze:'Zwei Nachbarwerke verlangen Geld von deiner Firma. Sonst verknappen sie den Rohstoff auf dem freien Markt.',
+  boycott:'Der Lieferboykott gegen deine Firma beginnt. Drei Monate lang steht nur ein Viertel der freien Ware zum Kauf.',
   pact:'Ein Liefervertrag besiegelt die Zusammenarbeit. Die Konkurrenz zählt die Sektgläser.',
   bust:'Das Kartellamt findet zwei identische Preislisten. Sogar der Kaffeefleck stimmt überein.',
   break:'Die Preisabsprache platzt. Ein Partner unterbietet den anderen.',
@@ -180,6 +180,48 @@ function negotiatePact(s,p,kind) {
   if(product===null) rivalNews(s,p,'pact')
   return true
 }
+
+function rivalAuditMonth(s) {
+  return s.month+(mayorMood(s).standing<0?2:1)
+}
+
+// A timely investigation of either ally is a real response. Do not pause again while the mayor checks.
+function boycottAudit(s,p) {
+  const r=p.rival
+  const partner=r.ally&&plantAt(s,r.ally.id)
+  return Math.min(r.audit?.due??Infinity,partner?.rival?.audit?.due??Infinity)
+}
+
+function pendingBoycott(s) {
+  if(s.lost) return
+  return s.network.plants.find(p=>{
+    const d=p.rival?.deal
+    return d?.kind==='pressure'&&!p.offer&&d.until>s.month&&boycottAudit(s,p)>=d.until
+  })
+}
+
+// A threat concerns our input market even when the neighbour has never traded with us.
+function boycottAt(s,p) {
+  const d=p?.rival?.deal,b=s.network.boycott
+  if(d?.kind==='pressure'&&d.until>s.month) return d
+  if(b&&b.id===p?.id&&b.until>s.month) return b
+}
+
+function boycottHeadline(d) {
+  const effect=d.kind==='pressure'?'Dir droht ein Boykott · '+mark(d.amount):'Boykott gegen dich'
+  return effect+' · '+products[d.product].material
+}
+
+// Count signed business only. A past invoice, an unsigned quote or an old tenant is not a customer.
+function boycottTrade(s,p) {
+  const name=siteFor(p).name
+  const matches=order=>order?.name===name&&(!order.office||order.office===rivalOffice(p))
+  const buyer=matches(s.job)||s.orderQueue.some(matches)||s.network.clients[name]?.contract?.end>s.month||
+    s.lines.some(l=>l.remaining&&l.customer===name)||s.freight?.some(f=>f.customer===name)
+  if(s.purchase?.source===p.id) return buyer?'Kunde und Lieferant':'Dein Lieferant'
+  return buyer?'Dein Kunde':'Kein Handel'
+}
+
 function startBoycott(s,p) {
   const r=p.rival
   const product=r.deal.product
@@ -187,7 +229,8 @@ function startBoycott(s,p) {
     s.available[product]=Math.floor(s.available[product]/4)
   }
   s.network.boycott={until:s.month+3,id:p.id,product}
-  rivalNews(s,p,'boycott',0,0,r.deal.product)
+  rivalNews(s,p,'boycott',0,0,product)
+  announce(s,siteFor(p).name+' · '+boycottHeadline(s.network.boycott),'warning',null)
   changeTrust(p,-2)
   delete r.deal
 }
@@ -376,7 +419,7 @@ function influenceRival(s,p,kind) {
   if(kind==='report') {
     if(r.audit||s.network.reportAfter>s.month) return false
     s.network.reportAfter=s.month+3
-    r.audit={due:s.month+(mayorMood(s).standing<0?2:1),tip:r.rumor>s.month}
+    r.audit={due:rivalAuditMonth(s),tip:r.rumor>s.month}
     announce(s,siteFor(p).name+' · Prüfung · '+dateAt(r.audit.due),'info','mayor','rival-audit')
     changeTrust(p,-2)
     return true
@@ -458,7 +501,7 @@ function finishTalks(s,t) {
       const amount=Math.max(10,Math.min(150,Math.ceil(s.money*.04)))
       r.deal={kind:'pressure',until:s.month+2,amount,product:s.product}
       rivalNews(s,p,'squeeze',q.id,amount,s.product)
-      announce(s,siteFor(p).name+' · Lieferboykott · '+mark(amount),'warning','region','pressure')
+      announce(s,siteFor(p).name+' · '+boycottHeadline(r.deal),'warning',null)
     }
   }
 }

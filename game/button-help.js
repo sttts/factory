@@ -41,6 +41,8 @@ function buttonHelp(btn) {
   if(command==='supplyFor'&&products[arg]) return tr(products[arg].material)+' · '+actionHelp(command,arg)
   if(panel==='guide'||action==='panel:guide') return goalHelp()
   if(command==='followGoal') return goalHelp(arg)
+  if(panel==='plant'&&btn.classList.contains('notice')) return tr('Zeigt die Firma und die Folgen für deinen Einkauf.')
+  if(action==='aid:decline'&&btn.closest('.boycott-case')) return tr('Lehnt die Forderung ab. Der Boykott beginnt sofort.')
   if(btn.classList.contains('clear-notice')) return actionHelp('clearNotice')
   if(btn.classList.contains('notice')&&btn.disabled) return btn.textContent
   if(choice==='close'||command==='close') return actionHelp('close')

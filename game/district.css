@@ -32,6 +32,11 @@
 .site-offer img { width:32px; height:30px; object-fit:contain; pointer-events:none }
 .bid { background:#ffe2a3; border:1px solid #b68b53; padding:4px 10px 0 }
 .bid p {font-size:13px;margin-top:8px}
+.window.boycott { width:min(402px,96vw) }
+.boycott-case { margin:6px 0; padding-bottom:7px; border-radius:6px }
+.boycott-case .row { font-size:14px; gap:6px }
+.boycott-case small { display:block; font-size:12px; line-height:1.3; color:#684126 }
+.boycott-case .group button { flex:auto; min-height:40px }
 .plant-director { display:block; margin:4px 0 10px; padding:9px; background:#fff6da; border:1px solid #aa8555; border-radius:6px }
 .plant-director.appointed { background:#e4f7e6; border-color:#358579 }
 .plant-director .speech { margin:0 0 7px; padding-bottom:7px }
