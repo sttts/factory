@@ -306,3 +306,16 @@ afterRepair('conditions','coolRoom','heat coldWater butterPaper coolSide saltLin
 afterRepair('conditions','safeWalk','safety yellowPaint mirrorHalf shoePrint',s=>protection(s)>=3)
 afterRepair('conditions','courtyard','matchbook spareMinute coatPocket',s=>s.smoking==='Hof')
 afterRepair('conditions','firstSeat','stool',breakTopics.seat)
+
+// Short greetings turn into familiar rituals only after the two people have met.
+const breakScene=(...args)=>exchangeGroup('breaks',...args)
+const newestHire=(s,c)=>c.pair.findIndex((w,i)=>w.joined>c.pair[1-i].joined&&s.month-w.joined<3)
+breakScene('benchSlat cushion seatMark lunchBox carvedHeart crumbTrail longSeat',breakTopics.seat)
+breakScene('forgottenKey spoon cocoa raincoat parcelString quietBook pickle',(_,c)=>['door','bench'].includes(c.place))
+breakScene('firstDay wrongName coatHook lunchBell',(s,c)=>newestHire(s,c)>=0,{speaker:newestHire,roles:'New arrival and veteran'})
+breakScene('chessMove radioPlay spareTicket musicLesson pictureFrame borrowedCup',(_,c)=>c.prior.length>=2)
+breakScene('hardDay halfBread emptyChair',(_,c)=>c.people.some(p=>p.mood<45))
+breakScene('braveFace',(_,c)=>c.people.some(p=>p.trust<40),
+  {speaker:(_,c)=>c.people.findIndex(p=>p.trust<40),roles:'Wary employee and confidant'})
+breakScene('newTune picnic cookBook halfway',(_,c)=>c.people.every(p=>p.mood>=70))
+breakScene('secretPlan keepsake',(_,c)=>c.people.every(p=>p.trust>=65))

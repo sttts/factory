@@ -152,3 +152,36 @@ test('all work conditions have observable triggers. Symptoms, certificates and c
   assert.deepEqual([...results[0]],[])
   assert.deepEqual([...results[1]],[])
 })
+
+test('newcomers speak first about joining, friends recognise each other, and wary employees can confide in private',()=>{
+  const results=model(`
+    let s=startShift()
+    s.month=2
+    s.time=MONTH*2
+    s.objects.push(footprint('seat',3,4,0))
+    hire(s,0)
+    const newcomer=s.workers.at(-1),veteran=employee(s,5)
+    newcomer.goodwill=-22
+    const seen=new Set()
+    for(const mood of [30,90]) {
+      s.mood=mood
+      if(mood>50) newcomer.goodwill=28
+      for(let i=0;i<200;i++) {
+        const c=recordTalk(s,veteran,newcomer,s.time+15,'bench')
+        const rule=scriptRules.get(c.topic)
+        if(rule?.section!=='breaks') continue
+        if(rule.speaker===newestHire&&c.people[c.voice].serial!==newcomer.serial) throw Error(c.topic)
+        if(c.topic==='braveFace'&&c.people[c.voice].trust>=40) throw Error('wrong speaker')
+        seen.add(c.topic)
+      }
+    }
+    const missing=[...scriptRules].filter(([key,rule])=>rule.section==='breaks'&&!seen.has(key))
+    s.month+=4
+    s.time+=4*MONTH
+    const eligible=eligibleScripts(s,{pair:[veteran,newcomer],people:[rapport(s,veteran),rapport(s,newcomer)],
+      place:'floor',air:[[0,0],[0,0]],heard:-1},s.conversations)
+    ;[missing.map(([key])=>key),eligible.includes('firstDay'),eligible.includes('benchSlat'),eligible.includes('braveFace')]
+  `)
+  assert.deepEqual([...results[0]],[])
+  assert.deepEqual([...results].slice(1),[false,false,false])
+})

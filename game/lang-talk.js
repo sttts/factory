@@ -1281,3 +1281,263 @@ Was gefällt dir daran?|What’s better about it?|Qu’a-t-il de mieux ?|Cos’h
 Sie wird nicht verschickt.|It won’t get shipped.|On ne l’expédie pas.|Non viene spedita.|No se envía.|出荷されない。|不会发走。
 Dann bleiben wir noch kurz sitzen.|Let’s sit a little longer.|Restons encore un peu.|Restiamo ancora un po’.|Quedémonos un rato más.|もう少し座ろう。|再坐一会儿。
 `)
+
+shopScene('benchSlat',`
+Die Bank knarzt nur bei mir.|This bench only creaks for me.|Le banc ne grince que pour moi.|La panca scricchiola solo con me.|El banco solo cruje conmigo.|私が座るとベンチが鳴る。|这长凳就我坐着响。
+Rutsch mal ein Stück.|Move along a bit.|Pousse-toi un peu.|Spostati un po’.|Muévete un poco.|少しずれて。|挪一点。
+Jetzt knarzt sie bei dir.|Now it creaks for you.|Maintenant c’est pour toi.|Adesso tocca a te.|Ahora cruje contigo.|今度は君の方。|现在换你响了。
+Das nenn ich gerechte Verteilung.|Fair distribution.|Répartition équitable.|Equa distribuzione.|Reparto justo.|公平な配分だ。|公平分配。
+`)
+
+shopScene('cushion',`
+Du hast ein Kissen mitgebracht?|Brought a cushion?|Tu as apporté un coussin ?|Hai portato un cuscino?|¿Trajiste un cojín?|座布団持参？|带了坐垫？
+Ein gefaltetes Handtuch.|Folded towel.|Une serviette pliée.|Un asciugamano piegato.|Una toalla doblada.|畳んだタオル。|折起来的毛巾。
+Sieht bequem aus.|Looks comfy.|Ça semble confortable.|Sembra comodo.|Parece cómodo.|座り心地よさそう。|看着舒服。
+Eine Hälfte ist für dich.|Half is yours.|La moitié est pour toi.|Metà è per te.|La mitad es tuya.|半分どうぞ。|一半给你。
+`)
+
+shopScene('seatMark',`
+Wer legt hier immer die Mütze hin?|Who keeps leaving that cap?|Qui laisse toujours cette casquette ?|Chi lascia sempre il berretto?|¿Quién deja aquí la gorra?|いつも帽子を置くのは誰？|谁老把帽子放这儿？
+Ich halte dir den Platz frei.|I’m saving your seat.|Je garde ta place.|Ti tengo il posto.|Te guardo el sitio.|君の席を取ってる。|我给你占座。
+Seit wann trag ich eine Mütze?|Since when do I wear a cap?|Depuis quand j’en porte une ?|Da quando porto il berretto?|¿Desde cuándo llevo gorra?|いつから私が帽子を？|我什么时候戴帽子了？
+Seit ich eine übrig habe.|Since I had a spare.|Depuis que j’en ai une en trop.|Da quando me ne avanza uno.|Desde que me sobra una.|一つ余った時から。|从我多出一顶开始。
+`)
+
+shopScene('lunchBox',`
+Die Dose geht nicht auf.|This lunch tin won’t open.|La boîte ne s’ouvre pas.|La scatola non si apre.|La fiambrera no abre.|弁当箱が開かない。|饭盒打不开。
+Setz dich erst mal.|Sit down first.|Assieds-toi d’abord.|Prima siediti.|Siéntate primero.|まず座って。|先坐下。
+Ich sitze doch schon.|I am sitting.|J’y suis déjà.|Sono già qui.|Ya estoy en el banco.|座ってるよ。|已经坐了。
+Dann lass los.|Then let go.|Alors lâche.|Allora lascia.|Entonces suelta.|じゃ、手を離して。|那松手。
+Jetzt hast du mein Brot.|Now you’ve got my lunch.|Tu as mon déjeuner.|Ora tu hai il mio pranzo.|Ahora tienes mi comida.|私のお弁当がそっちに。|现在你拿着我的饭。
+Nein. Du hast meine Dose.|No. You’ve got my tin.|Non. Tu as ma boîte.|No. Tu hai la mia scatola.|No. Tú tienes mi fiambrera.|違う。君の手に私の箱。|不，你拿着我的饭盒。
+`)
+
+shopScene('carvedHeart',`
+Was malst du auf die Bank?|Drawing on the bench?|Tu dessines sur le banc ?|Disegni sulla panca?|¿Dibujas en el banco?|ベンチに何を描いてる？|在长凳上画什么？
+Ein Herz. Mit Kreide.|A chalk heart.|Un cœur à la craie.|Un cuore col gesso.|Un corazón de tiza.|チョークでハート。|粉笔画个心。
+Für wen ist die andere Hälfte?|Who’s the other half for?|L’autre moitié est pour qui ?|Per chi è l’altra metà?|¿Para quién es la otra mitad?|半分は誰の？|另一半给谁？
+Noch frei.|Still vacant.|Encore libre.|Ancora libera.|Aún libre.|まだ空き。|还空着。
+Die Kreide auch?|Can I borrow the chalk?|La craie aussi ?|Anche il gesso?|¿Y la tiza?|チョーク借りていい？|粉笔也空着吗？
+Hier.|Here.|Tiens.|Tieni.|Toma.|どうぞ。|给。
+`)
+
+shopScene('crumbTrail',`
+Die Spatzen finden uns überall.|Sparrows find us everywhere.|Les moineaux nous trouvent partout.|I passeri ci trovano ovunque.|Los gorriones nos encuentran siempre.|スズメがどこでも見つけるね。|麻雀总能找到咱们。
+Seit wann?|Since when is that?|Depuis quand ça ?|Da quanto tempo?|¿Desde cuándo pasa?|いつからそう？|从什么时候起？
+Seit du auf der Bank frühstückst.|Since you started eating on the bench.|Depuis ton petit déjeuner sur le banc.|Da quando fai colazione sulla panca.|Desde que desayunas en el banco.|君がここで朝食を始めてから。|从你在长凳上吃早饭起。
+Ich sollte kleinere Brötchen kaufen.|I should buy smaller rolls.|Je devrais acheter des pains plus petits.|Comprerò panini più piccoli.|Compraré bollos menores.|小さいパンにしよう。|我得买小点的面包。
+`)
+
+shopScene('longSeat',`
+Zwei sitzen hier bequem.|Room for two in comfort.|Deux à l’aise ici.|In due si sta comodi.|Dos caben bien aquí.|二人ならゆったり。|坐两人宽敞。
+Drei mit gutem Willen.|Three with good will.|Trois avec de la bonne volonté.|In tre con buona volontà.|Tres con buena voluntad.|譲れば三人。|让让能坐三个。
+Vier mit einem Lied.|Four with a song.|Quatre avec une chanson.|In quattro con una canzone.|Cuatro con una canción.|歌えば四人。|唱首歌就能坐四个。
+Du fängst an, ich rutsche.|You sing. I’ll move over.|Tu chantes, je me pousse.|Tu canta, io mi sposto.|Tú canta, yo me muevo.|君が歌って、私が詰める。|你唱，我挪。
+`)
+
+shopScene('forgottenKey',`
+Ich hab meinen Schlüssel vergessen.|Forgot my key.|J’ai oublié ma clé.|Ho dimenticato la chiave.|Olvidé la llave.|鍵を忘れた。|忘带钥匙了。
+Dann komm nachher zu uns.|Come over after work.|Viens chez nous ce soir.|Dopo vieni da noi.|Luego vienes a casa.|帰りにうちへおいで。|下班来我家。
+Bis jemand heimkommt?|Until someone gets home?|En attendant le retour des autres ?|Finché torna qualcuno?|¿Hasta que vuelva alguien?|家の人が戻るまで？|等有人回家？
+Bis du den Abwasch fertig hast.|Until you finish the dishes.|Le temps de faire la vaisselle.|Finché finisci i piatti.|Hasta que friegues los platos.|皿洗いが終わるまで。|等你洗完碗。
+`)
+
+shopScene('spoon',`
+Du rührst mit dem Bleistift um?|Stirring with a pencil?|Tu remues avec un crayon ?|Giri con la matita?|¿Remueves con lápiz?|鉛筆で混ぜるの？|用铅笔搅？
+Löffel vergessen.|Forgot my spoon.|Oublié ma cuillère.|Dimenticato il cucchiaio.|Olvidé la cuchara.|スプーン忘れた。|忘带勺子。
+Mit dem Ende schreibt er nicht mehr.|That end won’t write now.|Ce bout n’écrira plus.|Così non scrive più.|Esa punta ya no escribe.|その先じゃもう書けない。|这头写不了字了。
+Mit dem anderen schmeckt’s nach Gummi.|Other end tastes of rubber.|L’autre a goût de gomme.|L’altra punta sa di gomma.|La otra sabe a goma.|逆だとゴム味だよ。|另一头有橡皮味。
+`)
+
+shopScene('cocoa',`
+Das riecht nach Kakao.|Smells like cocoa.|Ça sent le cacao.|Sa di cacao.|Huele a cacao.|ココアの匂い。|可可的味道。
+Hat mein Junge eingepackt.|My boy packed it.|Mon fils a préparé ça.|L’ha preparato mio figlio.|Lo preparó mi hijo.|息子が詰めたんだ。|儿子装的。
+Und was hat er mitgenommen?|What’s he got then?|Et lui, il a quoi ?|E lui cosa ha preso?|¿Y él qué se llevó?|息子は何を持ってった？|他带走什么？
+Meinen schwarzen Kaffee.|My black coffee.|Mon café noir.|Il mio caffè nero.|Mi café solo.|私のブラックコーヒー。|我的黑咖啡。
+Dann lernt er heute was.|He’ll learn something today.|Il va apprendre quelque chose.|Oggi impara qualcosa.|Hoy aprenderá algo.|今日は勉強になるね。|今天长见识了。
+Ich ruf lieber an.|I’d better call.|Je vais appeler.|Meglio telefonare.|Mejor llamo.|電話しよう。|我还是打个电话吧。
+`)
+
+shopScene('raincoat',`
+Du hast meinen Mantel an.|You’re wearing my coat.|Tu portes mon manteau.|Hai il mio cappotto.|Llevas mi abrigo.|それ私のコートだ。|你穿着我的大衣。
+Woran siehst du das?|How can you tell that?|Tu le reconnais à quoi ?|Da cosa lo vedi?|¿En qué lo notas?|どこでわかる？|凭什么说？
+Meiner hat innen eine Tasche.|Mine has an inside pocket.|Une poche intérieure.|Una tasca interna.|Tiene bolsillo interior.|内ポケットがある。|里面有个兜。
+Und fünf Mark drin?|With five marks in it?|Avec cinq marks ?|Con cinque marchi?|¿Con cinco marcos?|五マルク入り？|还有五马克？
+Jetzt weiß ich’s genau.|Now I’m sure.|Maintenant plus de doute.|Ora è certo.|Ya no hay duda.|これで確実。|这下确定了。
+Wir teilen uns den Finderlohn.|We’ll split the reward.|On partage la récompense.|Dividiamo la ricompensa.|Compartimos la recompensa.|お礼は山分けね。|酬金平分。
+`)
+
+shopScene('parcelString',`
+Sammelst du den Bindfaden?|Saving that string?|Tu gardes la ficelle ?|Tieni lo spago?|¿Guardas el cordel?|ひもを集めてるの？|攒细绳干吗？
+Für einen Drachen.|For a kite.|Pour un cerf-volant.|Per un aquilone.|Para una cometa.|たこを揚げる。|放风筝。
+Wie hoch soll der steigen?|How high should it go?|Il doit monter à quelle hauteur ?|Quanto deve salire?|¿Hasta dónde subirá?|どこまで高く？|要飞多高？
+Bis mein Sohn aufhört, mehr zu verlangen.|Until my son stops asking for more.|Jusqu’à ce que mon fils dise assez.|Finché mio figlio dice basta.|Hasta que mi hijo diga basta.|息子がもっとって言わなくなるまで。|飞到儿子不喊再高点为止。
+`)
+
+shopScene('quietBook',`
+Was liest du da Schönes?|What are you reading?|Tu lis quoi de beau ?|Che leggi di bello?|¿Qué lees por ahí?|何を読んでるの？|读什么好书？
+Einen Krimi.|A mystery.|Un polar.|Un giallo.|Una novela negra.|推理小説。|侦探小说。
+Weißt du schon, wer es war?|Know who did it yet?|Tu connais le coupable ?|Sai già chi è stato?|¿Ya sabes quién fue?|もう犯人はわかった？|知道凶手了吗？
+Der Mensch, der hinten den Namen unterstrichen hat.|The person who underlined the name at the back.|La personne qui a souligné le nom à la fin.|Chi ha sottolineato il nome in fondo.|Quien subrayó el nombre al final.|最後のページで名前に線を引いた人。|就是在最后一页给名字画线的人。
+`)
+
+shopScene('pickle',`
+Tausche Gurke gegen Apfel.|Pickle for an apple?|Cornichon contre pomme ?|Cetriolo per una mela?|¿Pepinillo por manzana?|ピクルスとりんごを交換？|黄瓜换苹果？
+Eine ganze Gurke?|A whole pickle?|Un cornichon entier ?|Un cetriolo intero?|¿Un pepinillo entero?|一本丸ごと？|整根黄瓜？
+Zwei Hälften.|Two halves.|Deux moitiés.|Due metà.|Dos mitades.|半分が二つ。|两个半根。
+Mit Bissspuren?|With bite marks?|Avec des marques de dents ?|Con segni di denti?|¿Con mordiscos?|歯形付き？|还有牙印？
+Dann leg ich noch eine halbe drauf.|I’ll add another half.|Je rajoute une moitié.|Aggiungo un’altra metà.|Añado otra mitad.|もう半分つける。|再加半根。
+Abgemacht.|Deal.|Marché conclu.|Affare fatto.|Trato hecho.|成立。|成交。
+`)
+
+shopScene('firstDay',`
+Wie lange dauert es, bis man hier alle kennt?|How long till I know everyone?|Combien de temps pour connaître tout le monde ?|Quanto ci vuole per conoscere tutti?|¿Cuánto se tarda en conocer a todos?|全員覚えるまでどれくらい？|多久能认全大家？
+Die Namen oder die Stimmen?|Names or voices?|Noms ou voix ?|Nomi o voci?|¿Nombres o voces?|名前？声？|名字还是声音？
+Beides wär gut.|Both would be nice.|Les deux seraient bien.|Entrambi sarebbe bello.|Ambos estaría bien.|両方だと助かる。|都想记住。
+Stimmen einen Tag. Namen frag ich heute noch.|Voices a day. I still ask names.|Les voix, un jour. Les noms, je demande encore.|Le voci un giorno. I nomi li chiedo ancora.|Las voces un día. Los nombres aún los pregunto.|声は一日。名前は今も聞く。|声音一天。名字我现在还在问。
+`)
+
+shopScene('wrongName',`
+Ich sag immer noch Sie.|I keep calling everyone sir.|Je vouvoie encore tout le monde.|Do ancora del lei a tutti.|A todos les digo usted.|まだ皆さんに敬語で。|我还是管大家叫您。
+Das legt sich.|You’ll stop.|Ça passera.|Passerà.|Ya se te pasará.|そのうち慣れる。|慢慢就改了。
+Wann war das bei dir?|When did you?|Quand pour toi ?|A te quando?|¿Cuándo se te pasó a ti?|いつ慣れたの？|你什么时候改的？
+Als mir der Meister auf den Fuß trat.|When the foreman trod on my foot.|Quand le chef m’a marché sur le pied.|Quando il capo mi ha pestato il piede.|Cuando el encargado me pisó.|職長に足を踏まれた時。|工长踩我脚时。
+Was hast du gesagt?|What did you call him?|Tu lui as dit quoi ?|Che gli hai detto?|¿Qué le dijiste?|何て言ったの？|你怎么叫他的？
+Das heben wir uns für später auf.|We’ll save that for later.|On verra ça plus tard.|Questo lo teniamo per dopo.|Eso lo dejamos para luego.|それはまた今度。|以后再说。
+`)
+
+shopScene('coatHook',`
+Ist der Haken noch frei?|Is this hook free?|Ce crochet est libre ?|È libero il gancio?|¿Está libre la percha?|このフック空いてる？|这挂钩空着吗？
+Ja, der wurde nie benutzt.|Yes, it’s never been used.|Oui, il n’a jamais servi.|Sì, mai usato.|Sí, nunca se usó.|うん、未使用だよ。|对，没人用过。
+Soll ich das Schild „frei“ abmachen?|Remove the vacant tag?|J’enlève la fiche « libre » ?|Tolgo il cartello «libero»?|¿Quito el letrero de libre?|「空き」の札を取ろうか？|去掉空位牌吗？
+Dreh es um. Hinten ist Platz für dich.|Turn it over. Room for you on the back.|Retourne-la. Il reste le dos pour toi.|Girala. Dietro c’è spazio per te.|Dale la vuelta. Detrás cabes tú.|裏返して。君の分は裏に。|翻过来。背面留给你。
+`)
+
+shopScene('lunchBell',`
+Woran merk ich, dass Pause ist?|How do I know it’s break time?|Je reconnais la pause comment ?|Come capisco che è pausa?|¿Cómo sé cuándo es el descanso?|休憩はどう見分けるの？|怎么知道该休息了？
+Alle hören gleichzeitig auf zu fragen.|Everyone stops asking at once.|Tout le monde cesse de poser des questions.|Smettono tutti di fare domande.|Todos dejan de preguntar a la vez.|一斉に質問が止む。|大家同时不再提问。
+Und wenn ich noch eine Frage hab?|What if I’ve another question?|Et si j’en ai encore une ?|E se ne ho un’altra?|¿Y si tengo otra pregunta?|まだ質問があったら？|我还有个问题呢？
+Dann setz dich zu mir.|Come sit with me.|Viens t’asseoir avec moi.|Siediti con me.|Siéntate conmigo.|隣に座って。|来坐我旁边。
+`)
+
+shopScene('chessMove',`
+Dein König steht noch im Schach.|Your king’s still in check.|Ton roi est toujours en échec.|Il tuo re è ancora sotto scacco.|Tu rey sigue en jaque.|まだ王手だよ。|你的王还被将着。
+Seit vorgestern?|Since the day before yesterday?|Depuis avant-hier ?|Dall’altro ieri?|¿Desde anteayer?|一昨日から？|从前天？
+Seit deiner letzten Pause.|Since your last break.|Depuis ta dernière pause.|Dall’ultima pausa.|Desde tu último descanso.|前の休憩から。|从上次休息起。
+Dann hatte er Zeit zum Nachdenken.|Time to think then.|Il a eu le temps de réfléchir.|Ha avuto tempo di riflettere.|Ha tenido tiempo de pensar.|考える時間はあった。|有时间想了。
+Was tut er?|What’ll he do?|Il fait quoi ?|Che fa?|¿Qué hará?|王様はどうする？|他打算怎么办？
+Abdanken.|Abdicate.|Il abdique.|Abdica.|Abdicar.|退位する。|退位。
+`)
+
+shopScene('radioPlay',`
+Hast du das Hörspiel zu Ende gehört?|Hear the end of the radio play?|Tu as entendu la fin du feuilleton ?|Hai sentito la fine del radiodramma?|¿Oíste el final de la radionovela?|ラジオ劇、最後まで聞いた？|广播剧听完了吗？
+Der Gärtner war’s.|The gardener did it.|C’était le jardinier.|È stato il giardiniere.|Fue el jardinero.|犯人は庭師。|园丁干的。
+Den gab’s doch gar nicht.|There was no gardener.|Il n’y en avait pas.|Non c’era nessun giardiniere.|No había jardinero.|庭師なんていないよ。|里面哪有园丁？
+Dann hab ich den falschen Sender erwischt.|I had the wrong station.|J’ai dû me tromper de station.|Ho sbagliato stazione.|Me equivoqué de emisora.|局を間違えた。|我调错台了。
+`)
+
+shopScene('spareTicket',`
+Die zweite Karte ist noch da.|Still got the second ticket.|J’ai encore le deuxième billet.|Ho ancora il secondo biglietto.|Aún tengo la segunda entrada.|二枚目、まだあるよ。|第二张票还在。
+Fürs Konzert?|For the concert?|Du concert ?|Per il concerto?|¿Para el concierto?|演奏会の？|音乐会的？
+Du wolltest doch mit.|You wanted to come.|Tu voulais venir.|Volevi venire.|Querías venir.|行きたいって。|你说想去。
+Ich kann erst nach der Schicht.|Only after my shift.|Après le travail seulement.|Posso solo dopo il turno.|Solo puedo tras el turno.|勤務後なら。|下班后才行。
+Das Konzert auch.|Same for the concert.|Le concert aussi.|Anche il concerto.|El concierto también.|演奏会もその後。|音乐会也得等下班。
+Dann heb sie mir auf.|Save it for me.|Garde-le-moi.|Tienimelo.|Guárdamela.|取っておいて。|给我留着。
+`)
+
+shopScene('musicLesson',`
+Übst du noch Akkordeon?|Still practising accordion?|Tu travailles toujours l’accordéon ?|Studi ancora la fisarmonica?|¿Sigues con el acordeón?|アコーディオン続けてる？|还练手风琴吗？
+Jeden Abend zehn Minuten.|Ten minutes every evening.|Dix minutes chaque soir.|Dieci minuti ogni sera.|Diez minutos cada tarde.|毎晩十分。|每晚十分钟。
+Hört man schon Fortschritte?|Any audible progress?|On entend les progrès ?|Si sentono i progressi?|¿Se notan los avances?|上達した？|有进步吗？
+Der Nachbar bleibt jetzt bis zum Ende.|Next door stays till the end now.|Le voisin reste jusqu’au bout.|Il vicino resta fino alla fine.|El vecino ya se queda hasta el final.|隣の人が最後までいるよ。|邻居肯听到最后了。
+`)
+
+shopScene('pictureFrame',`
+Das Foto von uns beiden ist fertig.|Our photo’s ready.|Notre photo est prête.|La nostra foto è pronta.|Nuestra foto está lista.|二人の写真できた。|咱俩照片洗好了。
+Hast du es gerahmt?|Did you frame it?|Tu l’as encadrée ?|L’hai incorniciata?|¿La enmarcaste?|額に入れた？|装框了？
+Meine Mutter hat’s eingerahmt.|My mother did.|Ma mère l’a fait.|L’ha fatto mia madre.|Lo hizo mi madre.|母がね。|我妈装的。
+Kennt sie mich denn?|Does she know me?|Elle me connaît ?|Mi conosce?|¿Me conoce?|私を知ってるの？|她认识我？
+Vom Erzählen.|From my stories.|Par mes histoires.|Dai miei racconti.|Por lo que le cuento.|いつも話すから。|常听我提你。
+Dann muss ich mal richtig Guten Tag sagen.|I should come and say hello properly.|Je viendrai lui dire bonjour pour de vrai.|Allora passerò a salutarla di persona.|Iré a saludarla en persona.|ちゃんと挨拶に行こう。|那我得亲自去问声好。
+`)
+
+shopScene('borrowedCup',`
+Deine Tasse hab ich immer noch.|I still have your cup.|J’ai encore ta tasse.|Ho ancora la tua tazza.|Sigo teniendo tu taza.|君のカップまだ持ってる。|你的杯子还在我这。
+Die blaue mit dem Sprung?|Blue one with the crack?|La bleue fêlée ?|Quella blu crepata?|¿La azul agrietada?|ひびの入った青いの？|裂了的蓝杯子？
+Ich bring sie morgen mit.|I’ll bring it tomorrow.|Je la rapporte demain.|La riporto domani.|La traigo mañana.|明日返す。|明天带来。
+Behalt sie. Der Sprung passt zu meiner Untertasse.|Keep it. The crack matches my saucer.|Garde-la. La fêlure va avec ma soucoupe.|Tienila. La crepa si abbina al mio piattino.|Quédatela. La grieta combina con mi plato.|持ってて。ひびが私の受け皿とお揃い。|留着吧。裂纹跟我的小碟正配。
+`)
+
+shopScene('hardDay',`
+Ich mag heute nichts erzählen.|I don’t feel like talking today.|Pas envie de parler aujourd’hui.|Oggi non ho voglia di parlare.|Hoy no me apetece hablar.|今日は話したくない。|今天不想说话。
+Soll ich gehen?|Should I go?|Je m’en vais ?|Me ne vado?|¿Me voy?|行こうか？|要我走吗？
+Bleib ruhig da.|Stay, please.|Reste un peu.|Resta pure.|Quédate, por favor.|いてほしい。|留下吧。
+Dann machen wir einfach Pause.|We’ll just take our break.|On fait juste une pause.|Facciamo solo pausa.|Descansemos sin más.|じゃ一緒に休もう。|那就一起歇着。
+`)
+
+shopScene('halfBread',`
+Ich hab das Essen vergessen.|I forgot my lunch.|J’ai oublié mon repas.|Ho dimenticato il pranzo.|Olvidé la comida.|お昼を忘れた。|忘带饭了。
+Hier ist eine Hälfte.|Have half of mine.|Tiens, la moitié.|Tieni metà del mio.|Toma la mitad.|半分あげる。|分你一半。
+Du hast doch selber wenig.|You hardly have any.|Tu en as déjà si peu.|Hai già poco.|Apenas tienes.|君の分も少ないのに。|你自己也没多少。
+Jetzt haben beide gleich viel.|Now we’ve got the same.|Maintenant on a autant.|Adesso abbiamo lo stesso.|Ahora tenemos lo mismo.|これでお互い同じ。|现在一样多了。
+`)
+
+shopScene('emptyChair',`
+Zu Hause frag ich mich, warum ich noch hier bin.|At home I wonder why I still work here.|Chez moi je me demande pourquoi je reste ici.|A casa mi chiedo perché resto qui.|En casa me pregunto por qué sigo aquí.|家で、なぜここで働くのか考える。|回家总想为什么还留在这儿。
+Findest du eine Antwort?|Any answers?|Une réponse ?|Trovi una risposta?|¿Alguna respuesta?|答えは出た？|有答案吗？
+Heute hast du mir den Platz freigehalten.|You saved my place today.|Tu m’as gardé ma place aujourd’hui.|Oggi mi hai tenuto il posto.|Hoy me guardaste el sitio.|今日は君が場所を取ってくれた。|今天你给我留了位置。
+Das tu ich morgen auch.|I will tomorrow too.|Demain aussi.|Anche domani.|Mañana también.|明日も取るよ。|明天也留。
+`)
+
+shopScene('braveFace',`
+Wenn der Chef fragt, sag ich wieder „gut“.|If the boss asks I’ll say fine again.|Au patron je dirai encore que ça va.|Al capo dirò ancora che va bene.|Al jefe le volveré a decir que bien.|社長にはまた順調ですって言う。|老板问我还说挺好。
+Und wenn ich nachfrage?|And if I ask?|Et si c’est moi ?|E se chiedo io?|¿Y si pregunto yo?|私が聞いたら？|我问呢？
+Setz dich. Das dauert.|Sit down. It’s a long story.|Assieds-toi. Ça va être long.|Siediti. Ci vuole tempo.|Siéntate. Va para largo.|座って。長くなる。|坐下吧。说来话长。
+Ich höre zu.|I’m listening.|Je t’écoute.|Ti ascolto.|Te escucho.|聞くよ。|我听着。
+`)
+
+shopScene('newTune',`
+Woher kennst du das Lied?|How do you know that song?|Tu connais cette chanson d’où ?|Dove hai sentito la canzone?|¿De dónde conoces la canción?|その歌、どこで覚えた？|这歌哪儿学的？
+Du summst es seit Montag.|You’ve hummed it since Monday.|Tu la fredonnes depuis lundi.|La canticchi da lunedì.|La tarareas desde el lunes.|月曜から君が口ずさんでる。|从周一你就一直哼。
+Ich kenne nur die erste Zeile.|I only know one line.|Je ne connais qu’une ligne.|So solo il primo verso.|Solo sé la primera frase.|一行目しか知らない。|我只会第一句。
+Die zweite hab ich schon erfunden.|I’ve made up the second.|J’ai inventé la suivante.|Ho inventato il secondo.|Me inventé la segunda.|二行目は作ったよ。|第二句我编好了。
+`)
+
+shopScene('picnic',`
+Sonntag an den Kanal?|Canal on Sunday?|Dimanche au canal ?|Domenica al canale?|¿El domingo al canal?|日曜は運河へ？|周日去运河边？
+Ich bring den Kuchen.|I’ll bring cake.|J’apporte le gâteau.|Porto la torta.|Llevo tarta.|ケーキ持ってくよ。|我带蛋糕。
+Wer bringt die Decke?|Who’s bringing the blanket?|Qui apporte la couverture ?|Chi porta la coperta?|¿Quién lleva la manta?|敷物は誰が？|谁带垫子？
+Die Leute, die nichts backen können.|Those who can’t bake.|Ceux qui ne savent pas cuire.|Chi non sa fare torte.|Quien no sepa hacer tartas.|お菓子作りが苦手な人。|不会烤蛋糕的人。
+Also ich.|Me, then.|Donc moi.|Quindi io.|Yo entonces.|つまり私。|那就是我。
+Deinen Kuchen essen wir trotzdem gern.|We love your cake anyway.|On aime quand même tes gâteaux.|Le tue torte ci piacciono lo stesso.|Tus tartas nos gustan igual.|それでも君のケーキは好きだよ。|我们还是爱吃你的蛋糕。
+`)
+
+shopScene('cookBook',`
+Ich hab dein Rezept probiert.|I tried your recipe.|J’ai essayé ta recette.|Ho provato la tua ricetta.|Probé tu receta.|君のレシピ、試した。|试了你的菜谱。
+Hat’s geklappt?|Did it work?|Réussie ?|È riuscita?|¿Salió bien?|うまくいった？|成功了吗？
+Der Topf war am Ende leer.|The pot was empty at the end.|La marmite était vide à la fin.|Alla fine pentola vuota.|Al final la olla quedó vacía.|最後に鍋が空っぽ。|最后锅都空了。
+Dann war’s richtig.|Then it worked.|Alors c’est réussi.|Quindi sì.|Entonces sí.|なら成功だね。|那就成了。
+`)
+
+shopScene('halfway',`
+Heute lächelst du schon am Tor.|You’re smiling at the gate today.|Tu souris dès le portail aujourd’hui.|Oggi sorridi già al cancello.|Hoy sonríes ya en la entrada.|今日は門でもう笑ってたね。|今天到门口就笑了。
+Ich hab dich kommen sehen.|I saw you coming.|Je te voyais arriver.|Ti vedevo arrivare.|Te vi llegar.|君が来るのが見えたから。|看见你来了。
+Was ist daran so lustig?|What’s so funny?|Qu’est-ce qui est drôle ?|Che c’è da ridere?|¿Qué tiene de gracioso?|何がおかしいの？|有什么好笑的？
+Du lächelst schon an der Ecke.|You start smiling at the corner.|Toi, tu souris dès le coin.|Tu sorridi già all’angolo.|Tú sonríes desde la esquina.|君は角から笑ってた。|你从拐角就开始笑了。
+`)
+
+shopScene('secretPlan',`
+Ich hab meine Schwester hier empfohlen.|I told my sister to apply here.|J’ai conseillé cet atelier à ma sœur.|Ho suggerito a mia sorella di venire qui.|Recomendé a mi hermana que viniera.|姉にここを勧めた。|我推荐我姐来这儿。
+Weiß sie von unseren Pausen?|Does she know about our breaks?|Elle sait pour nos pauses ?|Sa delle pause?|¿Sabe lo de las pausas?|休憩の話した？|她知道休息的事？
+Die waren der Grund.|That was the selling point.|C’était l’argument.|Era l’argomento migliore.|Esa fue la razón.|それが決め手。|这就是卖点。
+Und die Arbeit?|And the work?|Et le travail ?|E il lavoro?|¿Y el trabajo?|仕事は？|工作呢？
+Hab ich auch erwähnt.|I mentioned it.|Je l’ai mentionné.|L’ho menzionato.|Lo mencioné.|触れたよ。|也提了。
+Kleingedruckt?|In small print?|En petits caractères ?|In piccolo?|¿En letra pequeña?|小さい字で？|小字写的？
+`)
+
+shopScene('keepsake',`
+Darf ich das Gruppenbild mitnehmen?|May I take that group photo?|Je peux prendre la photo de groupe ?|Posso prendere la foto di gruppo?|¿Puedo llevarme la foto de grupo?|集合写真借りていい？|能拿走合影吗？
+Es hängt doch nur einmal da.|It’s the only one.|Il n’y en a qu’une.|Ne abbiamo solo una.|Solo hay una.|一枚しかないよ。|就这一张。
+Für den Fotografen. Zum Abziehen.|To the photographer. For copies.|Chez le photographe. Pour des copies.|La porto dal fotografo per le copie.|Al fotógrafo. Para hacer copias.|写真屋で焼き増すよ。|拿去照相馆加印。
+Dann bestell mir eins mit.|Order one for me too.|Commandes-en une pour moi.|Ordinane una anche per me.|Pídeme una también.|私の分もお願い。|替我也洗一张。
+`)
