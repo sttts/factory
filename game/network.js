@@ -280,7 +280,8 @@ function settleDirector(s,p,site) {
 
 // Local workshops come with their own tooling. Owning one does not unlock research at headquarters.
 function plantUnitFee(id) {
-  return Math.round(partLists[id].reduce((sum,type)=>sum+materialRate(type),0)*100)/100
+  const {stages}=worksRecipes[id]
+  return Math.round(stages.reduce((sum,{type,count})=>sum+departments[type][4]*count,0)*100)/100
 }
 function plantSale(s,p,reserve=0) {
   const product=siteFor(p).product
@@ -396,21 +397,11 @@ function runNeighbour(s,p,site,dt) {
 }
 
 function stagedWorkshop(p) {
-  return sites[p.id]?.product!==undefined||!!p.founder
+  return siteFor(p).product!==undefined
 }
-function runWorkshop(s,p,site,dt) {
-  if(stagedWorkshop(p)) return runNeighbour(s,p,site,dt)
-  if(!p.open) return
-  if(!p.started&&!startWorkshop(s,p,site)) return
-  p.work+=dt*site.lot*activeHalls(s,p)/MONTH
-  if(p.work<1-1e-9) return
-  p.work=Math.max(0,p.work-1)
-  p.started=false
-  p.finished++
-  p.completed++
-  p.produced++
-  recordWaste(s,site.product,1)
-}
+
+// The same workshop keeps its batch, machine switches and inventory across a change of ownership.
+const runWorkshop=runNeighbour
 
 // First reserve the goods for the company's trucks. Only remaining stock goes to market.
 function closeWorkshop(s,p,site,reserve=0) {

@@ -106,3 +106,75 @@ test('every upstream branch contributes once to a complete kit, including shared
   `)
   assert.deepEqual([...counts],[2,2])
 })
+
+test('all branch routes use their listed tools, charge once and finish one kit at the quoted rate',()=>{
+  const counts=model(`
+    const s=startShift()
+    s.money=100000
+    let made=0
+    for(const {id,workshop} of productionRecipes) {
+      const site=branchSpec(105,id)
+      const p=Object.assign(newPlant(105,site),{product:id,owned:true})
+      s.network.branches=[p]
+      const cost=Math.round(partLists[id].reduce((sum,type)=>sum+materialRate(type),0)*100)/100
+      const paid=s.money
+      const interval=MONTH/site.lot
+      runWorkshop(s,p,site,interval*.75)
+      if(!p.started||p.finished||!stagedWorkshop(p)||p.shop.tools.length!==workshop.stages.length) throw Error('Setup '+id)
+      validateShop(p,()=>{throw Error('Incorrect intermediate stock '+id)})
+      runWorkshop(s,p,site,interval*.25)
+      if(p.started||p.finished!==1||p.stock[id]!==site.lot-1||Math.abs(paid-s.money-cost)>.0001) throw Error('Kit '+id)
+      validateShop(p,()=>{throw Error('Remaining parts '+id)})
+      made+=p.produced
+    }
+    made
+  `)
+  assert.equal(counts,62)
+})
+
+test('a wardrobe branch waits for its own hardware after reload and finishes without paying twice',()=>{
+  const result=model(`
+    const s=startShift()
+    s.money=100000
+    s.skills.push(9,10,23,24)
+    if(!bidForLand(s,105)||!buildBranch(s,105,24)) throw Error('Branch')
+    s.month=2
+    s.time=2*MONTH
+    advanceNetwork(s,step)
+    const p=plantAt(s,105),site=siteFor(p)
+    s.available[24]=1
+    plantShop(p).tools.find(t=>t.type==='stamp').paused=true
+    runWorkshop(s,p,site,MONTH)
+    const copy=deserialize(serialize(s)),q=plantAt(copy,105)
+    runWorkshop(copy,q,site,MONTH)
+    if(q.finished||!q.started||q.shop.tools.find(t=>t.type==='plane').stock!==1) throw Error('Missing hinge')
+    q.shop.tools.find(t=>t.type==='stamp').paused=false
+    runWorkshop(copy,q,site,MONTH)
+    ;[p.finished,q.finished,q.started,copy.available[24],copy.money===s.money]
+  `)
+  assert.deepEqual([...result],[0,1,false,0,true])
+})
+
+test('a prepaid old workshop keeps its partial operations, pause switches and one output after conversion',()=>{
+  const count=model(`
+    let resumed=0
+    for(const [key,parts] of Object.entries(legacySlots)) {
+      const id=Number(key),old=preparationStages([...new Set(parts.flatMap(machineChain))],parts)
+      for(const amount of [.1,.5,.95]) {
+        const tools=old.stages.map(({type})=>({type,progress:0,stock:0,paused:false}))
+        const p={id:105,product:id,started:true,work:0,shop:{tools,assembly:0}}
+        processKit(p,old,amount)
+        const assembly=p.shop.assembly
+        tools.at(-1).paused=true
+        convertWorkshopTools(p.shop,id)
+        if(!p.shop.tools.some(t=>t.paused)||p.shop.assembly!==assembly||!p.shop.tools.some(t=>t.progress>0)) throw Error('Lost work '+id)
+        validateShop(p,()=>{throw Error('Invalid conversion '+id)})
+        for(const t of p.shop.tools) t.paused=false
+        if(processKit(p,worksRecipes[id],1)===undefined||p.shop.tools.some(t=>t.stock||t.progress)) throw Error('Partial kit '+id)
+        resumed++
+      }
+    }
+    resumed
+  `)
+  assert.equal(count,12)
+})
