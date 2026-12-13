@@ -116,10 +116,14 @@ function coachLetters(label,x,y,size,lane) {
   })
 }
 
+// The cached paint and the night lights use the same body heights.
+function coachShoulder(c) {return c.bus?39:c.offroad?37:c.open?29:33}
+function coachNose(c) {return coachShoulder(c)-(c.offroad||c.split?0:c.round||c.open?7:3)}
+
 // Chrome, wood strips, the fabric top and the shape of the cab distinguish cars even at district zoom.
 function coachBody(c,lane) {
   const {paint:[light,base,dark],length:l,axle,roof:h,bus,split,round,offroad,open}=c
-  const p=coachPoint,w=25,high=bus?39:offroad?37:open?29:33
+  const p=coachPoint,w=25,high=coachShoulder(c)
   const hood=split?-l:bus?10-l:open?-14:offroad?-23:round?-31:-26
   const rear=c.fast?l-12:c.taxi?l-23:l-5
   const a=hood+(split?3:round?23:offroad?5:13),b=rear-(c.fast?22:round?10:4)
@@ -129,7 +133,7 @@ function coachBody(c,lane) {
   for(const x of [-axle,axle]) carTyre(x,5-w,false)
 
   // The bonnet curves into the wings. Leave room for tyre travel beneath the flared arches.
-  const nose=high-(offroad||split?0:round||open?7:3)
+  const nose=coachNose(c)
   coachwork(`M${p(-l,-w+7,nose)} Q${p(-l,-w,high)} ${p(8-l,-w,high)}
     L${p(l-8,-w,high)} Q${p(l,-w,high)} ${p(l,5-w,high)}
     L${p(l,w-6,high)} Q${p(l,w,high)} ${p(l-6,w,high)}
@@ -278,7 +282,7 @@ function coachBody(c,lane) {
   })
 }
 
-function streetCoach(model,lane,spin) {
+function streetCoach(model,lane,spin,night=0) {
   const c=coachModels[model],k=.88
   ctx.scale(-k,k)
   const variant=c.taxi||c.rally?model+lane:model
@@ -286,6 +290,11 @@ function streetCoach(model,lane,spin) {
     floor(0,0,0,()=>rect(-27,-c.length*unit/dx,54,2*c.length*unit/dx,'#11162772',null,0,14))
     coachBody(c,lane)
   },compactGraphics?2:2.5)
+  if(night) {
+    const height=c.split?22:coachNose(c)-(c.round&&!c.offroad?6:7)
+    for(const a of [-18,18]) vehicleLamp(...coachPoint(-c.length,a,height),night)
+    vehicleLamp(...coachPoint(c.length-2.5,25,coachShoulder(c)-9),night,true)
+  }
   if(c.round||c.rally||c.open) wireWheels(c.axle,25,spin)
   else for(const a of [-c.axle,c.axle]) local(...coachPoint(a,25,12),()=>{
     ctx.transform(dx/unit,-.5,0,1,0,0)

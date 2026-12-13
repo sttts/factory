@@ -15,18 +15,18 @@ function wheel(x,y,z,r,spin,side=1) {
 }
 
 // Wheel centres, outside tyre radius and slope of a transverse edge, in original artwork pixels.
-// Use the same calibration for a loaded vehicle and its empty return.
+// Lamp positions are projected body pixels, shared by a loaded vehicle and its empty return.
 const fleetSheets=[
   {name:'kleinlaster',width:656,height:599.5,span:166,
-    front:{top:90,center:327,axles:[[128,331],[344,487]],radius:59,cross:.42},
-    rear:{top:90,center:309,axles:[[90,302],[299,448]],radius:58,cross:.41},
-    side:{crop:[75,862,516,314],stride:334,width:148,top:82,bottom:22},
-    tail:{crop:[740,841,226,327],stride:334,width:76,top:106,bottom:40}},
+    front:{lamps:[24,-4,62,-24],top:90,center:327,axles:[[128,331],[344,487]],radius:59,cross:.42},
+    rear:{lamps:[25,3,64,-19],top:90,center:309,axles:[[90,302],[299,448]],radius:58,cross:.41},
+    side:{lamps:[-62,-11,65,-5],crop:[75,862,516,314],stride:334,width:148,top:82,bottom:22},
+    tail:{lamps:[-20,21,21,21],crop:[740,841,226,327],stride:334,width:76,top:106,bottom:40}},
   {name:'werklaster',width:768,height:512,span:224,
-    front:{top:123,center:381,axles:[[180,292],[447,442]],radius:54,cross:.47},
-    rear:{top:105,center:379,axles:[[149,236],[381,397]],radius:56,cross:.48},
-    side:{crop:[47,58,606,350],stride:403,width:198,top:108,bottom:26},
-    tail:{crop:[739,20,229,402],stride:403,width:86,top:127,bottom:53}}
+    front:{lamps:[41,9,83,-12],top:123,center:381,axles:[[180,292],[447,442]],radius:54,cross:.47},
+    rear:{lamps:[44,12,78,-7],top:105,center:379,axles:[[149,236],[381,397]],radius:56,cross:.48},
+    side:{lamps:[-86,-18,91,-10],crop:[47,58,606,350],stride:403,width:198,top:108,bottom:26},
+    tail:{lamps:[-24,41,24,41],crop:[739,20,229,402],stride:403,width:86,top:127,bottom:53}}
 ]
 
 function wheelSlope({axles:[[a,b],[x,y]]}) {
@@ -78,18 +78,18 @@ function hubBolts(frame,spin) {
 // The new works fleet keeps its original load limits. All four headings use the same empty bed
 // and actual goods, with the near rail and the cab masking the bottom and front of the load.
 const cabOverSheets=[
-  {front:{crop:[33,35,403,330],top:110,center:228,axles:[[106,210],[241,315]],radius:32,cross:.42,
+  {front:{lamps:[30,8,66,-10],crop:[33,35,403,330],top:110,center:228,axles:[[106,210],[241,315]],radius:32,cross:.42,
       bed:[[166,141]],rail:[52,102,197,208,208,208,213,181,232,146,304,110]},
-    rear:{crop:[32,396,413,360],top:117,center:235,axles:[[107,610],[248,705]],radius:34,cross:.46,
+    rear:{lamps:[33,11,63,-7],crop:[32,396,413,360],top:117,center:235,axles:[[107,610],[248,705]],radius:34,cross:.46,
       bed:[[277,583]],rail:[143,551,305,667,429,609]},
-    side:{crop:[19,813,413,252],top:84,width:151,bottom:23,bed:[[290,939]],rail:[173,966,419,966]},
-    tail:{crop:[113,1126,212,386],top:100,width:78,bottom:43,bed:[[220,1371]],rail:[139,1430,307,1430]}},
-  {front:{crop:[518,12,486,367],top:139,center:757,axles:[[609,198],[796,333]],radius:36,cross:.43,
+    side:{lamps:[-68,-6,68,-3],crop:[19,813,413,252],top:84,width:151,bottom:23,bed:[[290,939]],rail:[173,966,419,966]},
+    tail:{lamps:[-19,33,19,33],crop:[113,1126,212,386],top:100,width:78,bottom:43,bed:[[220,1371]],rail:[139,1430,307,1430]}},
+  {front:{lamps:[46,24,89,3],crop:[518,12,486,367],top:139,center:757,axles:[[609,198],[796,333]],radius:36,cross:.43,
       bed:[[650,111],[736,170]],rail:[536,78,759,238,770,236,781,158,796,131,897,93]},
-    rear:{crop:[513,386,480,382],top:141,center:730,axles:[[588,596],[771,724]],radius:35,cross:.43,
+    rear:{lamps:[53,20,94,-3],crop:[513,386,480,382],top:141,center:730,axles:[[588,596],[771,724]],radius:35,cross:.43,
       bed:[[746,559],[839,621]],rail:[611,528,837,699,977,644]},
-    side:{crop:[489,786,521,286],top:94,width:207,bottom:27,bed:[[734,932],[885,932]],rail:[633,966,1000,966]},
-    tail:{crop:[628,1093,228,429],top:137,width:89,bottom:54,bed:[[740,1299],[740,1389]],rail:[645,1434,836,1434]}}
+    side:{lamps:[-96,-4,95,-3],crop:[489,786,521,286],top:94,width:207,bottom:27,bed:[[734,932],[885,932]],rail:[633,966,1000,966]},
+    tail:{lamps:[-24,39,24,39],crop:[628,1093,228,429],top:137,width:89,bottom:54,bed:[[740,1299],[740,1389]],rail:[645,1434,836,1434]}}
 ]
 
 function cabOverTruck(t,pose,frame) {
@@ -165,7 +165,7 @@ function fleetCargo(t,frame) {
   })
 }
 
-function worksTruck(t,pose,frame) {
+function worksTruck(t,pose,frame,night=0) {
   const length=(t.type?3.2:2.38)*unit
 
   // Ground contacts use the same local origin as the road simulation. Only the horizontal axis mirrors.
@@ -175,7 +175,19 @@ function worksTruck(t,pose,frame) {
     rect(-length/2,-25,length,52,'#17202e42',null,0,13)
     rect(-length/2+6,-21,length-12,44,'#14152944',null,0,11)
   })
-  if(frame.bed) return local(0,0,()=>cabOverTruck(t,pose,frame))
+  if(frame.bed) local(0,0,()=>cabOverTruck(t,pose,frame))
+  else classicWorksTruck(t,pose,frame)
+
+  // The side view shows one light of each colour, the end-on views a matched pair.
+  if(night) {
+    const [x,y,a,b]=frame.lamps
+    const rear=pose.turn?pose.turn<0:(pose.vx||pose.vy)<0
+    vehicleLamp(x,y,night,rear)
+    vehicleLamp(a,b,night,rear||pose.turn>0)
+  }
+}
+
+function classicWorksTruck(t,pose,frame) {
   const empty=t.returning||t.qty<vehicles[t.type].lot
   if(pose.turn) {
     turningTruck(empty?{...t,returning:true}:t,frame)
@@ -476,18 +488,19 @@ function forklift(s,pose=liftPosition(s)) {
 
 // The near edge follows the roof, windscreen, bonnet and grille. The width and rise
 // correct the different camera angles in the illustrations without stretching the wheels.
+// Lamp centres after projection, in body pixels before the lane mirror. Two headlights and the near tail.
 const classicSaloon={span:154,axles:[[247,580],[807,870]],radius:137,cross:.397,
-  width:.89,rise:.93,profile:[326,245,640,348,704,542,1004,689]}
+  width:.89,rise:.93,profile:[326,245,640,348,704,542,1004,689],lamps:[29,6,61,-12,-71,-43]}
 
 const streetFrames=[
   [{span:191,axles:[[125,195],[321,348]],radius:44,cross:.34,
-    width:.93,rise:.9,profile:[160,50,270,131,288,221,395,314]},
+    width:.93,rise:.9,profile:[160,50,270,131,288,221,395,314],lamps:[32,11,77,-14,-65,-43]},
    {span:191,axles:[[103,216],[295,358]],radius:49,cross:.32,
-    width:.91,rise:.9,profile:[127,45,250,134,277,236,362,322]}],
+    width:.91,rise:.9,profile:[127,45,250,134,277,236,362,322],lamps:[35,8,79,-18,-62,-46]}],
   [{span:191,axles:[[104,598],[324,741]],radius:52,cross:.28,
-    width:.81,rise:.86,profile:[107,457,235,514,315,628,377,701]},
+    width:.81,rise:.86,profile:[107,457,235,514,315,628,377,701],lamps:[39,9,83,-12,-72,-40]},
    {span:191,axles:[[78,609],[288,748]],radius:52,cross:.27,
-    width:.8,rise:.84,profile:[126,444,247,518,294,628,360,701]}],
+    width:.8,rise:.84,profile:[126,444,247,518,294,628,360,701],lamps:[40,11,84,-13,-68,-45]}],
   [{center:308,axles:[[75,995],[304,1157]],radius:54,cross:.40,beacons:[[215,809]]},
    {center:309,axles:[[117,1065],[293,1178]],radius:50,cross:.39,beacons:[[128,812],[210,790],[389,1013],[533,960]]}]
 ]
@@ -503,21 +516,21 @@ function streetSprite(row,column) {
 // Axles and crop bounds in the 1024 × 1536 original. Narrow gutters keep the aerials in their own row.
 const compactFrames={
   beetle:{crop:[0,0,501,390],span:139,axles:[[66,217],[253,326]],radius:52,cross:.273,
-    width:.78,rise:.92,profile:[107,61,217,108,228,183,300,248]},
+    width:.78,rise:.92,profile:[107,61,217,108,228,183,300,248],lamps:[27,5,58,-13,-60,-46]},
   fins:{crop:[505,0,519,390],span:157,axles:[[581,220],[756,329]],radius:49,cross:.215,
-    width:.72,rise:.86,profile:[594,63,708,113,713,191,804,263]},
+    width:.72,rise:.86,profile:[594,63,708,113,713,191,804,263],lamps:[29,-1,71,-25,-72,-45]},
   compact1:{crop:[0,390,502,384],span:137,axles:[[49,615],[222,718]],radius:50,cross:.19,
-    width:.7,rise:.79,profile:[62,424,181,475,199,576,286,651]},
+    width:.7,rise:.79,profile:[62,424,181,475,199,576,286,651],lamps:[30,6,65,-13,-59,-42]},
   compact2:{crop:[505,390,519,384],span:143,axles:[[552,614],[722,715]],radius:53,cross:.178,
-    width:.7,rise:.79,profile:[578,424,690,477,704,572,793,651]},
+    width:.7,rise:.79,profile:[578,424,690,477,704,572,793,651],lamps:[32,5,69,-15,-58,-42]},
   compact3:{crop:[0,774,502,382],span:149,axles:[[47,1000],[229,1098]],radius:52,cross:.162,
-    width:.7,rise:.78,profile:[64,808,183,862,212,961,297,1033]},
+    width:.7,rise:.78,profile:[64,808,183,862,212,961,297,1033],lamps:[36,5,73,-15,-61,-40]},
   compact4:{crop:[506,774,518,382],span:153,axles:[[547,1000],[720,1096]],radius:52,cross:.156,
-    width:.7,rise:.78,profile:[571,811,688,869,711,962,794,1034]},
+    width:.7,rise:.78,profile:[571,811,688,869,711,962,794,1034],lamps:[39,5,77,-15,-60,-41]},
   compact5:{crop:[0,1156,502,380],span:155,axles:[[39,1377],[225,1476]],radius:52,cross:.134,
-    width:.7,rise:.76,profile:[61,1193,180,1250,217,1343,285,1420]},
+    width:.7,rise:.76,profile:[61,1193,180,1250,217,1343,285,1420],lamps:[40,5,77,-15,-63,-41]},
   compact7:{crop:[506,1156,518,380],span:159,axles:[[545,1380],[734,1478]],radius:51,cross:.129,
-    width:.7,rise:.75,profile:[566,1193,689,1250,736,1350,795,1422]}
+    width:.7,rise:.75,profile:[566,1193,689,1250,736,1350,795,1422],lamps:[38,6,81,-14,-65,-42]}
 }
 
 // The atlas stays in its original coordinate system even in the smaller offline WebP.
@@ -586,8 +599,48 @@ function carBody(frame,left,right,draw) {
   draw()
 }
 
-function motor(model,lane,spin) {
-  if(coachModels[model]) return streetCoach(model,lane,spin)
+// The lens travels in the body's depth layer. Only the small reusable light brushes need gradients.
+function vehicleLamp(x,y,night,tail=false,size=1) {
+  local(x,y,()=>{
+    ctx.globalAlpha*=night
+    if(size!==1) ctx.scale(size,size)
+    cached(tail?'tail-lens':'head-lens',-23,-23,46,46,()=>{
+      const r=tail?16:23
+      const glow=ctx.createRadialGradient(0,0,0,0,0,r)
+      glow.addColorStop(0,tail?'#ffb559':'#ffffff')
+      glow.addColorStop(.14,tail?'#ff3925':'#fffad1')
+      glow.addColorStop(.35,tail?'#ff180f9c':'#ffce619e')
+      glow.addColorStop(1,tail?'#ee100000':'#ffb33800')
+      dot(0,0,r,glow,null)
+      dot(0,0,tail?1.8:3,tail?'#ffad79':'#fffffa',null)
+    },2)
+  })
+}
+
+// Project the light onto the lane before the depth pass, underneath tyres, pedestrians and kerbs.
+function roadLight(x,y,vx,vy,night,reach,cycle=false) {
+  if(!night||reducedDetail()) return
+  floor(x,y,0,()=>{
+    const k=vx&&vy?1/Math.hypot(vx,vy):1
+    ctx.transform(vx*k,vy*k,-vy*k,vx*k,0,0)
+    ctx.translate(reach,0)
+    ctx.globalAlpha*=night
+    if(cycle) ctx.scale(.7,.57)
+    cached(cycle?'cycle-beam':'motor-beam',-4,-52,128,104,()=>{
+      for(const offset of cycle?[0]:[-17,17]) local(55,offset,()=>{
+        ctx.scale(1,cycle?.45:.54)
+        const beam=ctx.createRadialGradient(-32,0,0,0,0,58)
+        beam.addColorStop(0,'#fff6b8bf')
+        beam.addColorStop(.45,'#ffec8670')
+        beam.addColorStop(1,'#ffed9200')
+        dot(0,0,58,beam,null)
+      })
+    },1)
+  })
+}
+
+function motor(model,lane,spin,night=0) {
+  if(coachModels[model]) return streetCoach(model,lane,spin,night)
   const compact=compactFrames[model],classic=model==='classic'
   const img=compact?assets.jahrgaenge:classic?assets.limousine:assets.strassenverkehr
   if(!img.naturalWidth) return
@@ -600,7 +653,7 @@ function motor(model,lane,spin) {
   const track=.51
   const key='motor-'+model+'-'+column
 
-  // Only spin the hubs per frame. The body and its contact shadows travel together.
+  // Cache the body and its contact shadows together. Light and wheel spin vary independently.
   cached(key,-98,-124,196,176,()=>{
     const base=(axles[1][0]-axles[0][0])*scale*unit/dx
     const tyre=radius*scale
@@ -615,6 +668,12 @@ function motor(model,lane,spin) {
       else streetSprite(row,column)
     })
   },compactGraphics?2:2.5)
+  if(night) {
+    const [x,y,a,b,u,v]=frame.lamps
+    vehicleLamp(x,y,night)
+    vehicleLamp(a,b,night)
+    vehicleLamp(u,v,night,true,.74)
+  }
   alignVehicle(frame,scale,track)
   hubBolts(frame,spin)
   return frame
@@ -805,21 +864,24 @@ function cycleLane() {
   }
 }
 
-function traffic(t,period,enqueue,s) {
+function traffic(t,period,enqueue,s,night=0) {
   cycleLane()
   junctionLights(t,enqueue,period>=2005)
   const saved=s.network.traffic
   const road=saved?.seconds===t?saved:initialTraffic(t,period>=1980,roadOccupants(s),s.month)
   pavementScene(t,road,enqueue)
+  const pools=night&&!reducedDetail()
   for(const car of road.cars) {
     const {x,y}=streetBody(car,period>=1980)
-    if(!inDistrictView(x,y,112)) continue
+    if(!inDistrictView(x,y,pools?190:112)) continue
+    const {vertical,dir}=streetLanes[car.lane]
+    const cycle=car.lane>=2
+    if(pools) roadLight(x,y,vertical?0:dir,vertical?dir:0,night,streetLength(car,period>=1980)*unit/2,cycle)
     enqueue(depthAt(x,y),()=>at(x,y,0,()=>{
       streetPassenger(car,x,y,t,period)
-      const {vertical,dir}=streetLanes[car.lane]
       ctx.scale(vertical?-dir:dir,1)
-      if(car.lane>=2) return car.scooter?electricScooter(car):cyclist(car.p,period,dir)
-      motor(car.model??streetModel(s.month,car.lane*2),car.lane,car.p*unit/14)
+      if(cycle) return car.scooter?electricScooter(car,night):cyclist(car.p,period,dir,night)
+      motor(car.model??streetModel(s.month,car.lane*2),car.lane,car.p*unit/14,night)
     }))
   }
 }
