@@ -1,0 +1,133 @@
+'use strict'
+
+let diplomacyId=0
+const mishaps={fire:'Feuer',water:'Wasserschaden',accident:'Arbeitsunfall',sabotage:'Sabotage'}
+function rivalStatus(p) {
+  const r=p.rival
+  if(r?.incident) return mishaps[r.incident.kind]
+  if(p.owned) return ''
+  if(!p.open) return 'Zum Verkauf'
+  if(r?.deal&&!r.deal.declined) return r.deal.kind==='help'?'Kapital gesucht':'Lieferboykott'
+  return ''
+}
+
+function rescuePanel(s,p) {
+  const r=p.rival,d=r?.deal
+  if(!d||p.offer||d.declined) return ''
+  const help=d.kind==='help'
+  const choice=(label,key,cost,disabled=false)=>button(label+' · '+mark(cost),'aid:'+key,disabled||cost>s.money)
+  const {need,stake,invest,control,buy}=rivalTerms(s,p)
+  const options=help?
+    paragraph('„Die Bank will Sicherheiten. Ich hatte auf Ihr gutes Herz gehofft.“')+
+    group(d.counter?row('Nachlass',Math.round((1-d.counter)*100)+' %'):button('Preis drücken','aid:haggle'),
+      !r.loan?choice('Kredit · 12 Mon. · 8 %','loan',need):'',
+      stake>holding(p)?choice('Auf '+stake+' % erhöhen','invest',invest):'',
+      choice('Kontrolle · 51 %','control',control),choice('Übernahme · 100 %','buy',buy))+
+    '<small>Der Kredit kann ausfallen. Bei einer Absage können andere Firmen zugreifen.</small>':
+    paragraph('„Grüße vom Einkauf. Wäre doch schade, wenn drei Monate lang nur ein Viertel der Ware käme.“')+
+    row('Betroffen',products[d.product].material)+choice('Zahlen','pay',d.amount)
+  return '<div class="bid">'+row(rivalStatus(p),dateAt(d.until))+meter((d.until*MONTH-s.time)*100/(MONTH*(help?4:2)))+
+    options+group(button(help?'Absagen':'Boykott riskieren','aid:decline'))+'</div>'
+}
+
+function reportButton(s,p) {
+  const r=p.rival
+  if(r?.audit) return row('Prüfung',dateAt(r.audit.due))
+  return button('Prüfung beantragen','requestAudit:'+p.id,s.network.reportAfter>s.month)
+}
+function rivalReports(s) {
+  const entries=allPlants(s).filter(p=>!p.owned&&(p.rival?.rumor>s.month||p.rival?.audit))
+  if(!entries.length) return ''
+  return '<div class="siteLine"><b>Hinweise aus der Stadt</b>'+
+    paragraph('Ein Treffen allein ist kein Beweis. Ein falscher Verdacht kostet Sympathie.')+
+    entries.map(p=>row(siteFor(p).name,reportButton(s,p))).join('')+'</div>'
+}
+function rivalPanel(s,p) {
+  const r=p.rival||{},t=s.network.meeting
+  const stop=r.incident?row(mishaps[r.incident.kind],dateAt(r.incident.until)):''
+  if(p.owned) return stop
+  const groupLinks=allPlants(s).filter(q=>q.parent===p.id)
+  const contact=t&&(t.from===p.id||t.to===p.id)?row('Geschäftsbesuch',sites[t.from].owner+' → '+sites[t.to].owner):''
+  const parent=p.parent?row('Mutterfirma',button(sites[p.parent].name,'visit:'+p.parent)):''
+  const children=groupLinks.length?row('Tochterwerke',group(...groupLinks.map(q=>button(siteFor(q).name,'visit:'+q.id)))):''
+  const header=stop+contact+parent+children+rescuePanel(s,p)+insiderLink(s,p)+
+    (r.loan?row('Rückzahlung · '+dateAt(r.loan.due),mark(Math.ceil(r.loan.amount*1.08))):'')+
+    (s.network.boycott?.id===p.id&&s.network.boycott.until>s.month?row('Lieferboykott',dateAt(s.network.boycott.until)):'')+
+    group(button('<span>'+(diplomacyId===p.id?'▴':'▾')+'</span> Diplomatie','diplomacy'),row('Vertrauen',(r.trust||0)+' / 10'))
+  if(diplomacyId!==p.id) return header
+  const profile=directors[ownerId(p)]
+  const shared=rivalProduct(s,p),pact=activeAccord(s,p)
+  const blocked=!p.open||!!r.deal||r.trust< -3
+  const gift=r.contact>s.month
+  const deals=pact?row(pact.product===null?'Lieferpakt':'Preisabsprache · '+products[pact.product].name,dateAt(pact.until))+
+    (pact.product!==null?row(pactPrice(s,pact.product)>1.1?'Duopol':'Kartell','+'+Math.round((pactPrice(s,pact.product)-1)*100)+' %'):'')+
+    button('Abkommen lösen','accord:break'):
+    group(!p.founder?button('Lieferpakt · 15 M','accord:pact',blocked||s.money<15):'',
+      shared!==null?button('Preisabsprache · 30 M','accord:ring',blocked||s.money<30||!!priceRing(s,shared)||
+        !(r.trust>=1||holding(p)>=10)):'')+
+    (!p.founder?'<small>Ein Jahr lang 10 % Rabatt im Vertrieb. Der Partner bietet bei Grundstücken nicht gegen dich.</small>':'')+
+    (shared!==null?paragraph('Preisabsprache ab Vertrauen 1 oder 10 % Anteil. Höhere Preise, weniger Nachfrage. Verrat und Geldstrafen drohen.'):'')
+  return header+'<div class="siteLine rival-file">'+paragraph(profile.bio)+
+    row('Kasse',mark(r.cash??Math.round(siteFor(p).base*.19)))+row('Kredite',mark(r.debt||0))+
+    (r.study?row('Forschung',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
+    (r.ally?.until>s.month?row('Verbündet mit',button(sites[r.ally.id].name,'visit:'+r.ally.id)):'')+
+    (r.bought>s.month?row('Unter vier Augen',dateAt(r.bought)):'')+
+    (gift?row('Nächste Einladung',dateAt(r.contact)):'')+
+    group(button('Pralinen · 12 M','gesture:gift',gift||s.money<12),button('Bestechung · 50 M','gesture:bribe',gift||s.money<50))+
+    row('Entdeckungsrisiko',rivalRisk(s)+' % · '+mark(150))+deals+
+    paragraph(r.rumor>s.month?'Es gibt ein Gerücht. Der Bürgermeister könnte eine Prüfung ansetzen.':'Ohne Hinweis kostet ein Fehlalarm fünf Sympathiepunkte.')+
+    group(reportButton(s,p),link('Rathaus','mayor'))+
+    (s.network.reportAfter>s.month?row('Nächster Hinweis',dateAt(s.network.reportAfter)):'')+'</div>'
+}
+
+function rivalColumn(s,n) {
+  if(!n.industry?.length) return ''
+  return '<h4>Aus den Chefetagen</h4>'+n.industry.map(item=>{
+    const site=siteFor(plantAt(s,item.id))
+    const target=item.target?addresses[item.target]:null
+    const details=[target?.owner||target?.town,products[item.product]?.name,item.amount?unitMark(item.amount):''].filter(Boolean)
+    return '<aside><img class="manager" src="'+portrait(site.look,site.look)+'" alt=""><b>'+site.owner+'</b>'+
+      paragraph(rivalStories[item.kind])+(details.length?'<small>'+details.join(' · ')+'</small>':'')+
+      group(button(site.name,'visit:'+item.id),target?button(target.town,(plantAt(s,item.target)?'visit:':'lot:')+item.target):'')+'</aside>'
+  }).join('')
+}
+
+function drawRivalEvents(s,enqueue,sky) {
+  const t=s.network.meeting
+  if(t&&!t.queued) {
+    const pose=tripPose(t),{x,y}=pose
+    if(inDistrictView(x,y,190)) {
+      const route=sites[t.from].owner+(t.returning&&t.wait<=0?' ← ':' → ')+sites[t.to].owner
+      const car={...pose,vy:pose.turn||pose.vy,distance:t.offset}
+      enqueue(x+y+.03,()=>visitCar(s,{stage:t.wait>0?'meeting':'road',car},sky,t.car))
+      enqueue(205,()=>at(x,y,1.52,()=>{
+        ctx.font='bold 14px Trebuchet MS,sans-serif'
+        const w=ctx.measureText(route).width+18
+        rect(-w/2,-20,w,23,'#fff0b5',ink,2,5)
+        ctx.textAlign='center'
+        ctx.fillStyle=ink
+        ctx.fillText(route,0,-4)
+        hitBox('site:'+t.from,x,y,-.64,163,146,route,'Geschäftsbesuch')
+      }))
+    }
+  }
+  for(const p of allPlants(s)) {
+    const issue=p.rival?.incident
+    if(!issue) continue
+    const [x,y]=plantPoint(p.id)
+    if(!inDistrictView(x,y,340)) continue
+    enqueue(x+y+5.1,()=>{
+      const time=motionTime(s)
+      if(issue.kind==='fire') {
+        const fire={x,y,z:1.55,point:iso(x,y,1.55),t:time,heat:.84,steam:.24,front:1,tail:0,localCrew:true}
+        drawPressFire(fire)
+        plantFirefighters(s,x+1.15,y+1.3,fire)
+      } else {
+        if(issue.kind==='water') at(x,y+1,0,()=>oval(0,0,67+Math.sin(time*5)*5,24,'#72bde1bb','#ddfdff'))
+        person(8,x,y+1,time,1,'notes')
+        craftsperson(time,x+1,y+1,0,-1,true)
+      }
+      hitBox('site:'+p.id,x,y,-.75,130,185,mishaps[issue.kind],siteFor(p).name+' · '+dateAt(issue.until))
+    })
+  }
+}

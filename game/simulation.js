@@ -71,6 +71,7 @@ function route(s, start, end) {
 
 function buildDoor(s,y,seconds=6) {
   if (s.lost || !doors.includes(y) || s.doors.has(y) || s.gaps?.includes(y) || s.money < DOOR_COST) return false
+  startComparison(s)
   s.doors.add(y)
   if(seconds) {
     const door={y}
@@ -86,19 +87,29 @@ function buildDoor(s,y,seconds=6) {
 }
 
 // Use the same rule for the machine, the inspection report and automatic maintenance.
+function serviceMachine(s,p) {
+  return p.x===undefined?s.objects.find(o=>o.lineId===p.id&&o.type==='press'):p
+}
 function serviceIssue(s,p) {
   if(s.lost||p.removed) return 'Nicht verfügbar'
   if(p.service>0) return 'Wartung läuft'
-  if(p.health>=99) return 'Keine Wartung nötig'
+  if(serviceMachine(s,p)?.health>=99) return 'Keine Wartung nötig'
   return s.money<SERVICE_COST?'Zu wenig Geld':''
+}
+function serviceDuration(spares) { return spares?3.5:6 }
+function serviceRate(s,p) {
+  if(p.mechanic===undefined||p.x===undefined) return 1
+  const tech=s.workers.find(w=>w.serial===p.mechanic&&w.onDuty)
+  return tech?.agent?.task==='Wartet die Presse'&&atStation(tech.agent)?1.9:1
 }
 function service(s, p) {
   if (serviceIssue(s,p)) return
-  p.service = deviceActive(s,'spares')?3.5:6
+  p.service=serviceDuration(deviceActive(s,'spares'))
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
   p.state = 'Wartung'
-  const machine=p.x===undefined?s.objects.find(o=>o.type==='press'&&o.lineId===p.id):p
-  book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(machine))
+  const lot=p.name?s.job:p.remaining?p:null
+  if(lot) lot.actual=(lot.actual||0)+SERVICE_COST
+  book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(serviceMachine(s,p)))
   const name=p.name||'Linie '+p.id
   announce(s,name+' wird gewartet. Kosten 12 M.','info',p.name?'press'+s.presses.indexOf(p):'overlays',name)
 }
@@ -109,6 +120,8 @@ function pressAdvance(s,p,first,dt=1) {
   return dt*p.speed*(s.output??1)*pace/cycleTime(s.product)*(first?1.22:1.13)
 }
 
+function scrapRisk(health) { return .016+(100-health)/1250 }
+function pressWear(speed) { return .16*speed*speed }
 function runPress(s, p, dt) {
   if(p.removed) return
   if(p.buildUntil>s.time) {p.state='Umbau';return}
@@ -118,9 +131,7 @@ function runPress(s, p, dt) {
   }
   if (p.service > 0) {
     p.state='Wartung'
-    const tech=p.mechanic===undefined?null:s.workers.find(w=>w.serial===p.mechanic&&w.onDuty)
-    const fixing=tech&&tech.agent?.task==='Wartet die Presse'&&atStation(tech.agent)
-    p.service = Math.max(0, p.service-dt*(fixing?1.9:1))
+    p.service=Math.max(0,p.service-dt*serviceRate(s,p))
     if (!p.service) {
       p.health = 100
       announce(s,p.name+' ist wieder einsatzbereit.','success','press'+s.presses.indexOf(p),p.name)
@@ -149,7 +160,7 @@ function runPress(s, p, dt) {
       s.stock[s.product]--
       consumeParts(s,s.product,p,0)
       s.feeder.qty--
-      if(p.speed>1&&!deviceActive(s,'control')&&random(s)<.016+(100-p.health)/1250) {
+      if(p.speed>1&&!deviceActive(s,'control')&&random(s)<scrapRisk(p.health)) {
         p.scrap=(p.scrap||0)+1
         p.state='Ausschuss'
         p.health=Math.max(0,p.health-.36)
@@ -159,7 +170,7 @@ function runPress(s, p, dt) {
     p.made++
     p.worked=true
     p.buffer++
-    p.health = Math.max(0, p.health - .16 * p.speed * p.speed)
+    p.health = Math.max(0, p.health - pressWear(p.speed))
   }
 }
 
@@ -232,6 +243,7 @@ function ship(s, dt) {
       s.packing -= 1
       s.waiting--
       s.packed++
+      recordThroughput(s)
       s.boxes=Math.max(0,s.boxes-1)
     }
   }
@@ -239,7 +251,7 @@ function ship(s, dt) {
   const lift = s.lift
   if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < s.job.qty) return
   const old = lift.progress
-  lift.progress += motionSeconds(dt) * s.liftSpeed * (crossing(s)?.35:1) / 9
+  lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
     lift.load = Math.min(12,s.atLift)
     s.atLift -= lift.load
@@ -247,6 +259,10 @@ function ship(s, dt) {
   }
   if (lift.progress >= 1) {
     const lifted=lift.load
+    if(!s.job.internal) {
+      measureLine(s)
+      s.lineLog.loaded+=lifted
+    }
     s.delivered += lifted
     lift.load = lift.progress = 0
     if (s.delivered === s.job.qty) {
@@ -305,7 +321,7 @@ function tick(s, dt = step) {
     updateSpeed(s)
     s.nextCheck=s.time+.2
     for (const p of s.presses) {
-      if (!s.incident&&!s.strike&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p)
+      if (!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p)
     }
   }
 
@@ -316,7 +332,11 @@ function tick(s, dt = step) {
   ship(s,dt)
   sampleProduction(s,dt)
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)
-  if(Math.floor(s.time)!==Math.floor(before)) checkLandmarks(s)
+  if(Math.floor(s.time)!==Math.floor(before)) {
+    measureLine(s)
+    if(s.management) runExecutives(s)
+    checkLandmarks(s)
+  }
 }
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.
@@ -338,6 +358,7 @@ function tradePress(s,p) {
   } else {
     book(s,pressResale(p),'Verkauf · '+p.name,'capital',equipmentPoint(p))
     s.assetValue-=160
+    delete p.favorite
     p.removed=true
     p.state='Verkauft'
   }

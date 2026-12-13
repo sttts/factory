@@ -80,13 +80,16 @@ function reverseAlarm(key,point,distance,rate) {
 
 function yardSounds(s,previous,frame) {
   const lift=liftPosition(s),point=[lift.x,lift.y,1]
-  frame.liftX=lift.x
-  if(s.lift.progress&&!s.incident&&!s.strike) {
+  frame.lift=lift
+  if(s.lift.progress&&!s.lift.blocked&&!s.incident&&!s.strike) {
     const travel=Math.abs(Math.sin(s.lift.progress*2*Math.PI))
     sustain(s.lift,'forklift',point,.17,.75+.38*travel)
 
-    // The forks always face -X, including when a new ramp is beyond the pickup point.
-    if(s.posts[7]!==null) reverseAlarm('lift',point,lift.x-previous?.liftX,1.12)
+    // Project movement onto the counterweight direction, including during a turn.
+    if(s.posts[7]!==null&&previous?.lift) {
+      const backing=(lift.x-previous.lift.x)*Math.cos(lift.angle)+(lift.y-previous.lift.y)*Math.sin(lift.angle)
+      reverseAlarm('lift',point,backing,1.12)
+    }
   }
   if(previous&&s.lift.load!==previous.load) {
     impact('wood',point,.4,s.lift.load?1.13:.83)

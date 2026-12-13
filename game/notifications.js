@@ -31,6 +31,9 @@ onAnnouncement=(s,text,level,panel,key=text)=>{
 function outstandingNotices(s) {
   const actions=[]
   const add=(key,level,title,detail,panel,caption)=>actions.push({key,level,title,detail,panel,caption})
+  const first=executiveExceptions(s)[0]
+  if(first) add('management','warning',addresses[first.id].name+' · '+first.issue,
+    mandates[first.role][0]+' · '+unitMark(first.cost),'management','Werksbericht')
   const event=s.incident
   if(event?.victim!==undefined) {
     add('accident','critical',event.kind+' · '+event.name,'Stillstand · noch '+countdown(event.until-s.time)+' s','safety','Erste Hilfe')
@@ -111,7 +114,7 @@ function showNotice(card,item) {
   if(card.language===language&&card.item?.text===item.text&&card.item.level===item.level&&card.item.panel===item.panel) return
   card.language=language
   const {text,level,panel,until}=item
-  const button=card.firstElementChild,close=card.lastElementChild
+  const button=card.firstElementChild,close=card.querySelector('.clear-notice')
   button.disabled=!panel
   button.dataset.panel=panel||''
   button.dataset.caption=tr(noticeCaptions[panel]||titles[panel]||'Chronik')
@@ -120,6 +123,12 @@ function showNotice(card,item) {
   setLabel(button.querySelector('span'),tr(text))
   close.hidden=!until
   close.setAttribute('aria-label',tr('Schließen')+' · '+tr(text))
+  if(String(item.key).startsWith('launch:')) {
+    const id=Number(item.key.slice(7))
+    card.querySelector('.launch-card')?.remove()
+    card.insertAdjacentHTML('beforeend',launchCard(state,id))
+    translateTree(card.lastElementChild)
+  }
   card.item=item
 }
 
@@ -130,6 +139,13 @@ notificationShelf.addEventListener('click',e=>{
   const panel=button.dataset.panel
   if(panel==='land'&&state.network.auction) selectedLot=state.network.auction.id
   if(panel==='market') marketIndex=state.product
+  if(panel==='management') deskRole='report'
+  if(item&&button.closest('.launch-card')) {
+    e.stopPropagation()
+    const [command,arg]=button.dataset.action.split(':')
+    if(command==='catalog') showCatalog(+arg)
+    else industryAction(state,command,arg)
+  }
   if(item?.until) {
     inbox(state).notes.delete(item.key)
     updateUI(true)

@@ -16,12 +16,6 @@ function drawIcon(button) {
   ctx.scale(2,2)
   ctx.translate(33,28)
   switch(button.dataset.panel) {
-    case 'build':
-      ctx.rotate(.72)
-      rect(-4,-14,8,39,'#b16934',ink,2.4,2)
-      rect(-18,-17,34,11,'#8997a2',ink,2.3,2)
-      rect(-18,-18,7,14,'#b3c2c8',ink,2)
-      break
     case 'order':
       ctx.scale(.73,.73)
       crate(-.25,-.25,0,.8)
@@ -137,7 +131,7 @@ function openPanel(id,upgradeGoal) {
     readPaper(unreadExtra??state.month)
     rustle()
   }
-  let win=document.getElementById('win-'+id)
+  let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
   if (!win) {
     win=document.createElement('section')
     win.id='win-'+id
@@ -170,8 +164,14 @@ function openPanel(id,upgradeGoal) {
     panels.append(win)
     win.querySelector('.content').scrollTop=0
   }
+  delete win.returnTo
   if(id==='lab') win.upgradeGoal=upgradeGoal
-  if(id==='object') delete win.saleTarget
+  if(id==='object') {
+    if(win.objectTarget!==selected) delete win.stationTab
+    win.objectTarget=selected
+    win.owner=state
+    delete win.saleTarget
+  }
   const inspect=!!inspectedMachine(state,win)
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
@@ -189,6 +189,10 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  if(command==='back'&&win.previousProduct) {
+    returnToProduct(win)
+    return updateUI(true)
+  }
   if(['close','back','closeAll'].includes(command)) {
     if(win.parentElement!==panels||id==='lost') return
     if(toolView&&(id===toolView.key||command==='closeAll')) leaveTool()
@@ -197,6 +201,11 @@ function act(win,action) {
     return updateUI(true)
   }
   if(s.lost&&!['lost','welcome'].includes(id)) return
+  if(id==='object') {
+    if(!s.objects.includes(win.objectTarget)) return
+    selected=win.objectTarget
+  }
+  if(shortcutAction(s,win,command,arg)||stationCommand(s,win,command,arg)) return updateUI(true)
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='blueprint') return startPlanner()
   if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)
@@ -245,9 +254,9 @@ function act(win,action) {
       break
     }
     case 'vendor': chooseVendor(s,n); break
-    case 'orderList': showDealMenu(orderMenu); break
-    case 'accept': selectOrder(s,s.contracts[n]); break
-    case 'spot': selectOrder(s,marketLot(s,n)); break
+    case 'orderList': showDealMenu(orderMenu,arg); break
+    case 'accept': if(currentTerms(s,n)) selectOrder(s,s.contracts[n]); break
+    case 'spot': if(currentTerms(s,n)) selectOrder(s,marketLot(s,n)); break
     case 'extend': extendContract(s); break
     case 'refinance': refinance(s); break
     case 'focusWorker': {
@@ -404,7 +413,8 @@ function act(win,action) {
       break
     case 'autosave': case 'load': restore(readSlot(command==='load'?'manual':'autosave')); break
     case 'boost': p.speed=p.speed===1?1.6:1; break
-    case 'talks': state.talks=!state.talks; break
+    case 'compareDoor': compareDoor(); break
+    case 'talks': startComparison(s); s.talks=!s.talks; break
     case 'find': {
       const [u,v]=iso(s.cart.x+.5,s.cart.y+.5,.8)
       following=null
@@ -563,7 +573,12 @@ document.addEventListener('click',e=>{
   if (btn.dataset.speed) setSpeed(+btn.dataset.speed)
   if (btn.dataset.panel==='help'&&(building||floorPlan)) return updateHints(state,true)
   if (btn.dataset.panel) openPanel(btn.dataset.panel)
-  if (btn.dataset.action) act(btn.closest('.window'),btn.dataset.action)
+  if (btn.dataset.action) {
+    const win=btn.closest('.window')
+    const entry=win&&productNavigation(win,btn.dataset.action)
+    act(win,btn.dataset.action)
+    if(entry) setProductReturn(panels.lastElementChild,entry)
+  }
 })
 let drag=null,pinch=null
 const fingers=new Map()
@@ -720,6 +735,13 @@ window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(registry.open||games.open||e.target===document.getElementById('language')) return
+  if(e.target.matches('.catalog-search input')) {
+    if(e.key==='Enter') {
+      const first=e.target.closest('.window').querySelector('.catalog-results button')
+      if(first) {e.target.blur();first.click()}
+    }
+    return
+  }
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}

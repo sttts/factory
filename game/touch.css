@@ -22,11 +22,11 @@
   footer button,.language { min-width:42px }
 }
 
-/* Keep the seven illustrated buttons in order. The clock, cash and speed keys share a second line in portrait. */
+/* The clock, cash and speed keys share a second line below the illustrated buttons in portrait. */
 @media (max-width:960px) {
-  header { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)) 154px 82px 100px; height:46px }
-  header > button:nth-child(-n+7) { font-size:0; gap:0; padding:0 }
-  header > button:nth-child(-n+7) canvas { display:block; width:min(6vw,40px) }
+  header { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) 154px 82px 100px; height:46px }
+  header > button:nth-child(-n+6) { font-size:0; gap:0; padding:0 }
+  header > button:nth-child(-n+6) canvas { display:block; width:min(6vw,40px) }
   header > button:nth-last-child(-n+2) canvas { display:none }
   header > button,header > .speeds { margin:0; font-size:14px; padding:1px; min-width:0 }
   .speeds button { flex:1; min-width:0; height:100%; font-size:12px; padding:0 }
@@ -48,12 +48,13 @@
   #toolcard { left:58px }
 }
 @media (max-width:650px) {
-  header { grid-template-columns:repeat(14,minmax(0,1fr)); grid-template-rows:44px 40px; height:84px }
-  header > button:nth-child(-n+7) { grid-column:span 2 }
-  header > button:nth-child(-n+7) canvas { width:min(10vw,40px) }
-  header > button:nth-last-child(-n+2) { grid-column:span 4 }
+  header { grid-template-columns:repeat(12,minmax(0,1fr)); grid-template-rows:44px 40px; height:84px }
+  header > button:nth-child(-n+6) { grid-column:span 2 }
+  header > button:nth-child(-n+6) canvas { width:min(10vw,40px) }
+  header > [data-panel=clock] { grid-column:span 3 }
+  header > #account { grid-column:span 4 }
   header > button,header > .speeds { height:100% }
-  header > .speeds { grid-column:span 6 }
+  header > .speeds { grid-column:span 5 }
   #audio { min-width:74px }
   .language { height:100%; justify-content:center }
   .window { bottom:5px; max-height:calc(100% - 10px) }
@@ -72,8 +73,8 @@
   .window { bottom:4px; max-height:calc(100% - 8px) }
 }
 @media (min-width:520px) and (max-width:650px) and (max-height:490px) {
-  header { grid-template-columns:repeat(7,minmax(0,1fr)) 146px 72px 92px; height:44px; grid-template-rows:44px }
+  header { grid-template-columns:repeat(6,minmax(0,1fr)) 146px 72px 92px; height:44px; grid-template-rows:44px }
   #date,#money { font-size:12px }
-  header > button:nth-child(-n+7), header > .speeds,header > button:nth-last-child(-n+2) { grid-column:auto }
-  header > button:nth-child(-n+7) canvas { width:min(6vw,33px) }
+  header > button:nth-child(-n+6), header > .speeds, header > [data-panel=clock], header > #account { grid-column:auto }
+  header > button:nth-child(-n+6) canvas { width:min(6vw,33px) }
 }

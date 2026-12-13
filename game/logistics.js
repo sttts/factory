@@ -4,6 +4,9 @@
 const sideGate=[13.72,10.3,1.3]
 function sharedLane(a,b) { return a&&b&&Math.abs(a-b)<=2 }
 function shippingDock(s) {
+  // Keep the handover point fixed until the driver has returned with the load.
+  if(s.lift.targetDock!==undefined) return s.lift.targetDock||undefined
+
   // Keep the lane of a moving truck, even if a purchase is made while it is backing out.
   const trip=s.network.traffic?.shipment
   if(trip?.event===s.lastShipment&&gateTime(s,'shipment',s.lastShipment)<5) return trip.dock
@@ -73,6 +76,7 @@ function atWork(w,activity) {
 function receiveBlanks(s,p) {
   const receiver=employee(s,8)
   if(s.receipt||s.incident||s.strike||!atWork(receiver,'receive')) return false
+  valueDelivery(s,p)
   s.stock[p.product]+=p.qty
 
   // The first lorry drops a starter pallet directly at the presses.
@@ -234,22 +238,19 @@ function encounters(s,workers) {
   }
 }
 
-// The drawing and collision checks use the same forklift position.
-function liftPosition(s) {
-  const d=(1-Math.cos(2*Math.PI*s.lift.progress))*.5
-  const dock=shippingDock(s),ramp=dock?dock+1.4:5.52
-  return {x:ramp+d*(10.77-ramp),y:10.73,d}
-}
-
-// Slow down for a crossing pedestrian. Count an encounter once, even over many frames.
-function crossing(s) {
-  const vehicle=liftPosition(s)
-  for(const w of mapOf(s).roster) {
+// A crossing worker has priority. Keep the actual near miss for the safety report.
+function crossing(s,vehicle=liftPosition(s),ahead) {
+  for(const w of mapOf(s).roster||[]) {
     const a=w.agent
-    if(!a||a.y<9||a.y>11) continue
+    if(!a||Math.abs(a.y+.5-vehicle.y)>3||Math.abs(a.x+.5-vehicle.x)>3) continue
     const x=a.x+.5+a.dx*a.frac
     const y=a.y+.5+a.dy*a.frac
-    if(Math.abs(x-vehicle.x)>1.3||Math.abs(y-vehicle.y)>.85) continue
+    const size=a.cargo==='trolley'?.51:.23
+    const body={x,y,w:size,d:size}
+    if(!liftOverlap(vehicle,body,.08)) {
+      if(ahead&&liftOverlap(ahead,body,.08)) return body
+      continue
+    }
     if(s.lift.crossing!==w.serial) {
       s.lift.crossing=w.serial
       s.endangered=w.serial
@@ -257,7 +258,7 @@ function crossing(s) {
       s.closeCalls=(s.closeCalls||0)+1
       if(s.closeCalls===1&&protection(s)<3) announce(s,'Beinaheunfall · '+w.name+' kreuzt die Staplerspur. Schutzzaun bauen!','warning','overlays')
     }
-    return true
+    return body
   }
   s.lift.crossing=null
   return false

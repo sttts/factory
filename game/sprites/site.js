@@ -409,14 +409,16 @@ function pallet(x,y,z,n,id,last=false) {
   at(x+.385,y+.385,z+.087,()=>printedCarton(id,n,last))
 }
 
-const loadingBay={x:8.99,y:10.32}
-function loadingCart(s) {
-  const {x,y}=loadingBay
+function loadingCart(s,cart) {
+  const x=cart.x-cart.w,y=cart.y-cart.d
   shade(x,y,.81,.82)
   for(const u of [.1,.73]) wheel(x+u,y+.79,.105,5,0)
   block(x,y,.14,.82,.82,.09,gold)
   const n=s.atLift||0
   pallet(x,y,.34,Math.min(n,12),s.product,isFinalPallet(s,Math.min(n,12)+s.lift.load)&&n<=12)
-  if(n>12) pallet(x+.88,y,.1,Math.min(n-12,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=24)
+  if(n>12) {
+    const stand=liftTrolley(0)
+    pallet(stand.x+.47,stand.y-.41,.1,Math.min(n-12,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=24)
+  }
   hitBox('order',x+.37,y+.37,-.22,68,84,'Übergabe an den Stapler',n+' Stück bereit · '+(s.toLift||0)+' unterwegs')
 }

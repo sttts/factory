@@ -1,13 +1,13 @@
 'use strict'
 
 const titles = {
-  chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
+  shortcuts:'Schnellzugriff',shipping:'Versand',chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
-  trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',build:'Werk ausbauen',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
+  trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   table0:'Packtisch',table1:'Packtisch',press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
-  market:'Einkauf und Absatz',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
+  market:'Einkauf',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
-  safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Produkte',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
+  safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
 }
 
 // Keep player-supplied names out of the translation dictionary and markup.
@@ -57,32 +57,6 @@ function stationStaff(s,index,label='Bedienung') {
   return worker?row(label,worker.name):staffingAction(s,duties[index],label+' · Unbesetzt')
 }
 
-function machineHeading(o,name,status,type=o.type||'press') {
-  const level=status==='Läuft'?'success':status==='Defekt'||status==='Wartung nötig'?'critical':'warning'
-  const health=Math.ceil(o.health),usage=utilization(o)
-  return '<div class="machine-head" data-level="'+level+'"><span data-plan="'+type+'"><canvas aria-hidden="true"></canvas></span>'+
-    '<div><strong>'+name+'</strong><b>'+status+'</b></div></div>'+
-    '<div class="machine-gauges"><div class="'+(health<20?'critical':'')+'">Zustand · '+health+' %'+meter(health)+'</div>'+
-    '<div>Auslastung · '+usage+' %'+meter(usage)+'</div></div>'
-}
-
-// Keep the remedy next to the reason, including on an auxiliary line using a different material.
-function machineRemedy(s,status,product) {
-  if(status==='Zugang fehlt') return button('Versetzen','relocate',!!s.remodel)
-  if(status==='Kein Auftrag') return button('Aufträge · '+products[product].name,'reviewOffer:'+product)
-  if(status==='Material fehlt') return button('Zum Einkauf · '+products[product].material,'supplyFor:'+product)
-  if(status==='Baudock fehlt') return button('Baudock','followGoal:dock')
-  if(status==='Wartet auf Lager'&&!employee(s,5)) return stationStaff(s,5,'Lager')
-  if(status==='Ausgabe voll'||status==='Wartet auf Freigabe') return link('Materialfluss & Engpässe','production')
-  if(status==='Betriebsmittel fehlen'||status==='Zulieferer wartet auf Geld'||
-     (status==='Wartung nötig'||status==='Defekt')&&s.money<SERVICE_COST) return link('Hausbank','bank')
-  if(s.incident&&[s.incident.kind,'Stillstand'].includes(status))
-    return s.incident.victim!==undefined?link('Erste Hilfe','safety'):button('Soforthilfe · '+mark(s.incident.cost),'repair',s.money<s.incident.cost)
-  if(s.strike&&(status==='Streik'||status==='Stillstand')) return link('Schicht & Lohn','shift')
-  if(status==='Abgase'||status==='Stillstand'&&s.fumes>90) return button('Abluft','followGoal:air')
-  return ''
-}
-
 // The input shelf and the cart are two places for the same parts, never two sales.
 function deliveryRows(s,to,output) {
   let text=''
@@ -97,35 +71,6 @@ function deliveryRows(s,to,output) {
     if(readyQty(b)) text+=row(name+' · '+loadDestination(s,b.to),'Bereit · '+readyQty(b))
   }
   return text
-}
-
-function lineSheet(s,o,line) {
-  const press=s.objects.find(it=>it.lineId===line.id&&it.type==='press')
-  const job=line.state==='Personal fehlt'&&lineJobs[line.crew.length]
-  return '<section class="machine-sheet">'+machineHeading(press,'Linie '+line.id+' · '+buildables[o.type][0],line.state,o.type)+
-    (job?staffingAction(s,job):'')+machineRemedy(s,line.state,line.product)+
-    (line.state.startsWith('Fehlt · ')?link('Vorfertigung','parts'):'')+
-    row('Produkt',button(products[line.product].name,'catalog:'+line.product))+deliveryRows(s,line.id)+'</section>'
-}
-
-function pressPanel(s,index) {
-  const p=s.presses[index]
-  if(p.removed) return paragraph('Der Auftrag wartet auf eine neue Presse.')+button('Neue Presse · 160 M','tradePress',s.money<160)
-  return '<section class="machine-sheet">'+machineHeading(p,p.name,p.state)+
-    (p.buildUntil>s.time?paragraph(workDetails(s,p)):'')+stationStaff(s,index)+machineRemedy(s,p.state,s.product)+
-    (s.job?row(products[s.product].name+' · '+p.made+' / '+s.job.qty,link('Auftragsbuch','order')):'')+'</section>'+
-    deliveryRows(s,0)+row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
-    row('Ausschuss',p.scrap||0)+
-    (s.product?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')+
-    (p.state==='Wartet auf Personal'?link('Zur Belegschaft','crew'):'')+
-    (s.cart.stopped?paragraph((employee(s,2)?.name||'Der Transport')+' kommt nicht durch die Tür.'): '')+
-    group(button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
-      button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
-      button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'),
-      p.state==='Ausgabe voll'||p.state==='Wartet auf Freigabe'?'':link('Materialfluss','production'))+
-    machineUpgrades(s,p)+
-    (p.auto?row('Automatisch warten unter',choices([10,20,40],p.threshold||20,'threshold',' %')):'')+
-    group(button('Versetzen','relocate',!!s.remodel),button('Presse verkaufen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0))
 }
 
 // The banker and inspector have their own portraits. Eyebrows and posture reflect the decision.
@@ -268,7 +213,7 @@ function marketPanel(s) {
   const i=marketIndex??s.product, p=products[i]
   const unitPrice=offer(s,i)
   const limit=affordableBlanks(s,i)
-  return marketPanelLink(s,i)+group(link('Produktkatalog','catalog'),link('Gleisanschluss','rail'))+(s.skills.length>1?group(...s.skills.map(k=>button(products[k].name,'marketItem:'+k,i===k))):'')+
+  return marketPanelLink(s,i)+group(button('Angebote · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),button('Produktkatalog','catalog:'+i),link('Gleisanschluss','rail'))+(s.skills.length>1?group(...s.skills.map(k=>button(products[k].name,'marketItem:'+k,i===k))):'')+
     row('Lagerplätze frei',storage(s).free)+row('Einkauf',p.material)+row('Vorrat',s.stock[i]+' Stück')+row('Angebot',s.available[i]+' Stück')+
     row('Stückpreis',unitMark(unitPrice))+row('Lieferant',vendors[s.vendor])+
     group(...vendors.map((v,k)=>button(v+(k===s.embargo?' · pleite':''),'vendor:'+k,k===s.embargo||k===s.vendor)))+
@@ -278,12 +223,12 @@ function marketPanel(s) {
     group(...purchaseLots(limit).map(n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n,n>limit))))+
     group(button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy'),link('Lager','storage'))+
     '<hr>'+row('Nachfrage',Math.round(s.demand*100)+' %')+row('Tagespreis',unitMark(s.prices[i]))+
-    priceChart(s,i)+group(link('Aufträge','product'),link('Verkauf','order'))
+    priceChart(s,i)+link('Auftragsbuch','order')
 }
 
 function orderLabel(o) {
   if(o.internal) return o.qty+' × Eigenbedarf'
-  return o.qty+' × '+unitMark(o.price)+' · '+(o.spot?'Sofortverkauf':dateAt(o.due))
+  return o.qty+' × '+unitMark(o.price)+' · '+(o.spot?'Tagespreis':dateAt(o.due))
 }
 function reservation(s) {
   const [o]=s.orderQueue
@@ -297,7 +242,11 @@ const offerBooks=new WeakMap()
 const offersPerPage=6
 function offerBook(s,change) {
   const prior=offerBooks.get(s)
-  if(!change&&prior?.contracts===s.contracts&&prior.count===s.skills.length) return prior
+  if(!change&&prior) {
+    for(const id of s.skills) if(!prior.list.includes(id)&&(prior.filter==='all'||(products[id].sector||'classic')===prior.filter)) prior.list.push(id)
+    prior.count=s.skills.length
+    return prior
+  }
   const {mode=prior?.mode||'all',filter=prior?.filter||'all',pick}=change||{}
   const list=s.skills.filter(id=>filter==='all'||(products[id].sector||'classic')===filter)
   if(mode!=='all') {
@@ -306,7 +255,7 @@ function offerBook(s,change) {
     list.sort((a,b)=>compare(quotes.get(a),quotes.get(b)))
   }
   if(pick!=null) list.sort((a,b)=>Number(b===pick)-Number(a===pick))
-  const book={mode,pick,list,filter,count:s.skills.length,contracts:s.contracts,page:change?0:prior?.page||0}
+  const book={mode,pick,list,filter,count:s.skills.length,page:0}
   offerBooks.set(s,book)
   return book
 }
@@ -318,27 +267,27 @@ function showOffer(id) {
 // Refresh the visible estimates when wages, stock or material costs change.
 function offerQuote(s,id) {
   const order=s.contracts[id]
-  const {net,months}=orderCost(s,order)
-  return {order,net,months,rate:net/months}
+  const e=orderCost(s,order)
+  return {order,...e,rate:e.net/e.months}
 }
 function offerCard(s,id,picked) {
-  const {order,net,months,rate}=offerQuote(s,id)
+  const e=offerQuote(s,id)
+  const {order,net,months,rate}=e
   const taken=quoteTaken(s,order)
-  const action=taken?'Angenommen':s.job||s.orderQueue.length?'Vormerken':'Annehmen'
   const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
   const badge=taken?' queued':picked?' picked':''
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
     row(order.name,orderLabel(order))+
     row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')+dockAdvice(s,id)+
-    (blocked?'':group(button(action,'accept:'+id,taken),button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)))+
+    orderDates(s,order,e)+(blocked?'':offerActions(s,id,taken))+
     '</article>'
 }
 function offerHeader(s,book) {
   const date=dateAt(s.month)
-  if(book.count<=offersPerPage) return row('Marktangebote',date)
+  if(book.count<=offersPerPage) return row('Angebote',date)
   const label=sectors[book.filter]||'Alle Branchen'
-  const title=row('Marktangebote<br><small>'+date+'</small>',button('<span>'+label+'</span> ▾','offerFilter'))
+  const title=row('Angebote<br><small>'+date+'</small>',button('<span>'+label+'</span> ▾','offerFilter'))
   if(!book.filterOpen) return title
   const available=new Set(s.skills.map(id=>products[id].sector||'classic'))
   return title+group(button('Alle Branchen','offerSector:all',book.filter==='all'),
@@ -352,10 +301,10 @@ function productPanel(s) {
   const sort=list.length<2?'':'<div class="offer-sort">'+[['all','Alle'],['profit','Gewinn / Monat'],['quick','Kurze Laufzeit']].map(([key,label])=>
     '<button data-action="offerSort:'+key+'" aria-pressed="'+(mode===key&&pick==null)+'">'+label+'</button>').join('')+'</div>'
   const pager=pages<2?'':group(button('‹ Zurück','offerPage:-1',!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:1',page+1>=pages))
-  const note=s.job||s.orderQueue.length?'Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.':'Wähle ein freigeschaltetes Produkt.'
-  return '<div class="offer-book">'+reservation(s)+offerHeader(s,book)+paragraph(note)+sort+pager+
+  const note=s.job||s.orderQueue.length?'':'Wähle ein freigeschaltetes Produkt.'
+  return '<div class="offer-book">'+productSearch()+reservation(s)+offerHeader(s,book)+(note?paragraph(note):'')+sort+pager+
     list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id)).join('')+pager+
-    paragraph('Sofortverkauf liefert 24 Stück zum Marktpreis. Zahlung bei Abholung.')+
+    paragraph('Tagespreis · 24 Stück · Zahlung bei Abholung.')+
     group(button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),link('Produktkatalog','catalog'))+'</div>'
 }
 function labPanel(s) { return labLinks(s)+techTree(s) }
@@ -376,14 +325,15 @@ function labColumn(n) {
   let text=''
   if(n.completed!=null) {
     const tech=n.completed
-    text='<h4>Serienreif</h4>'+button(techniques[tech][0],'readTech:'+tech)+projectBenefit(tech)
+    text='<h4>Serienreif</h4>'+button(techniques[tech][0],'readTech:'+tech)+projectBenefit(tech)+
+      (techProduct(tech)!=null?launchCard(state,techProduct(tech)):'')
   }
   if(id===null) return text+(n.progress?'<h4>Aus dem Labor</h4>'+paragraph(n.progress)+link('Zum Labor','lab'):'')
   const [name,,cost,months]=techniques[id]
   return text+'<section class="lab-column"><h4>Forschungsidee</h4>'+researchSample(id)+'<strong>'+name+'</strong>'+
     projectBenefit(id)+(n.buyer?paragraph(n.buyer):'')+
     '<div class="lab-quote">'+mark(n.ideaCost??cost)+' · '+(n.ideaMonths??months)+' Mon.</div>'+
-    button('Zum Labor','readTech:'+id)+'</section>'
+    button('Zum Labor','readTech:'+id)+'</section>'+(techProduct(id)!=null?button(products[techProduct(id)].name,'catalog:'+techProduct(id)):'')
 }
 function exhibitionColumn(n) {
   if(!n.inventions?.length) return ''
@@ -399,12 +349,12 @@ function paperPanel(s) {
       (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     paragraph(n.lead||n.ticker||n.forecast)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
-    exhibitionColumn(n)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
+    exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+
     (n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
     '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+financialColumn(s,n)+'</article>'+
     '<article>'+labColumn(n)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n)+
-    row('Marktzins',n.rate+' %')+row('Nachfrage',n.demand+' %')+group(link('Markt','market'),link('Hausbank','bank'))+
+    row('Marktzins',n.rate+' %')+row('Nachfrage',n.demand+' %')+group(link('Einkauf','market'),link('Hausbank','bank'))+
     (n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':'')+
     '</article></div>'+link('Prüfbericht','audit')
 }
@@ -507,23 +457,27 @@ function saleReview(s,o) {
     group(button('Abbrechen','cancelSale'),button('Jetzt verkaufen · '+mark(valueOf(s,o)),'sell'))+'</section>'
 }
 
-function objectPanel(s,o) {
+function objectPanel(s,o,d) {
   if(!o||!s.objects.includes(o)) return 'Objekt verkauft.'
-  const department=departments[o.type],line=o.lineId&&s.lines.find(l=>l.id===o.lineId)
-  const details=department?departmentSheet(s,o):line?lineSheet(s,o,line):
+  const line=d?.line
+  const details=d?.part?departmentSheet(s,o,d):line&&o.type==='bench'?
+    row('Eingang',line.packed+' / '+bufferLimit(s,'line-'+line.id))+row('Ausgabe',line.done):line?
+    row('Eingang · '+products[line.product].material,readyQty(inputLoad(s,line.id,'blank')))+
+    row('Ausgabe',line.parts+' / 6')+deliveryRows(s,line.id):
     row(buildables[o.type][0],dateAt(o.age))+row('Zustand',Math.ceil(o.health)+' %')
-  const accessBlocked=(line?.state||o.status)==='Zugang fehlt'
-  return (!department&&o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+details+
+  return (!d&&o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+details+
     (o.type==='dock'?choices(['Eingang','Versand','Beides'],o.mode,'dock')+
       paragraph(dockReady(s,o)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
     (rescueGear.includes(o.type)?paragraph(actionHelp('construct',o.type))+link('Arbeitsschutz','safety'):'')+
     (o.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
-    lineInfo(s,o)+equipmentDetails(s,o)+machineUpgrades(s,o)+(department?machineLinks(o.type):'')+
-    '<hr>'+group(movable(o)&&!accessBlocked?button('Versetzen','relocate',!!s.remodel):'',
+    lineInfo(s,o)+equipmentDetails(s,o)+(d?'':machineUpgrades(s,o))+(d?.part?machineLinks(o.type):'')+
+    '<hr>'+group(movable(o)?button('Versetzen','relocate',!!s.remodel):'',
       button(buildables[o.type][0]+' verkaufen · '+mark(valueOf(s,o)),'reviewSale',o.type==='buffer'&&rackLoad(s,o)>0))
 }
 
-function panelText(id,s) {
+function panelText(id,s,win) {
+  const target=inspectedMachine(s,win||{dataset:{kind:id}})
+  if(target) return machineWindow(s,target,win)
   if(isNetworkPanel(id)) return networkPanel(id,s)
   const j=s.job, p=products[s.product]
   if (id.startsWith('trade')) {
@@ -531,23 +485,15 @@ function panelText(id,s) {
     return paragraph(press.name+' verkaufen? Der laufende Auftrag benötigt beide Pressen. Das Fundament und vorhandene Teile bleiben erhalten.')+
       button('Jetzt verkaufen · '+mark(pressResale(press)),'tradePress',press.service>0||press.removed)
   }
-  if(id.startsWith('table')) return row('Packtisch',+id.slice(-1)+1)+stationStaff(s,3+Number(id.slice(-1)))+
-    row('Wartet am Packtisch',s.waiting)+machineUpgrades(s,mainTables(s)[+id.slice(-1)])+
-    group(button('Versetzen','relocate',!!s.remodel),link('Materialfluss','production'))
-  if (id.startsWith('press')) return pressPanel(s,+id.slice(-1))
   switch(id) {
-    case 'cart':
-      return (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+stationStaff(s,2,'Transport')+row('Ladung',s.cart.load+' Paar')+row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
-        paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
-        group(button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))+
-        machineUpgrades(s,{type:'cart'})
-    case 'build': return buildPanel(s)
+    case 'shortcuts': return shortcutsPanel(s,win)
+    case 'shipping': return (win?.returnTo?.isConnected?button('← Zurück','stationBack'):'')+shippingPanel(s)
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
     case 'production': return productionPanel(s)
     case 'safety': return safetyPanel(s)
     case 'overlays': return viewsPanel(s)
-    case 'object': return objectPanel(s,selected)
+    case 'object': return objectPanel(s,win?.objectTarget||selected)
     case 'lab': return labPanel(s)
     case 'patents': return patentPanel(s)
     case 'visit': return visitPanel(s)
@@ -556,9 +502,10 @@ function panelText(id,s) {
     case 'storage': return row('Lagerbelegung',storage(s).used+' / '+storage(s).capacity)+
       group(link('Materialfluss','production'),button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]))+
       products.map((p,i)=>componentStock(s,i)).join('')+Object.keys(departments).map(type=>partInventory(s,type)).join('')+
-      (products.map((p,i)=>s.stock[i]?row(p.material+' · '+s.stock[i],button('Verkaufen · '+freeStock(s,0,i),'stock:'+i,!freeStock(s,0,i))):'').join('')||
+      (products.map((p,i)=>s.stock[i]?row(button(p.material+' · '+s.stock[i],'catalog:'+i),button('Verkaufen · '+freeStock(s,0,i),'stock:'+i,!freeStock(s,0,i))):'').join('')||
       'Der Materialvorrat ist aufgebraucht.')
     case 'product': return productPanel(s)
+    case 'prepare': return preparePanel(s)
     case 'exchange': return exchangePanel(s)
     case 'bank': return bankPanel(s)
     case 'paper': return paperPanel(s)
@@ -573,12 +520,12 @@ function panelText(id,s) {
     case 'audit': return inspectionPanel(s)
     case 'chats': return chatPanel(s)
     case 'crew': return staffPanel(s)
-    case 'shift': return shiftPanel(s)
+    case 'shift': return managementLink()+shiftPanel(s)
     case 'hire': return mailPanel(s)
     case 'worker': return workerPanel(s)
     case 'cash': {
       const c=forecastCash(s)
-      return row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
+      return firstDelivery(s)+row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
         row('Zahlungseingänge',mark(c.receipts))+row('Löhne',mark(-payroll(s)))+(patentPayroll(s)?row('Patentanwälte',mark(-patentPayroll(s))):'')+
         row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',mark(-c.interest))+
         row('Tilgung',mark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+
@@ -589,7 +536,7 @@ function panelText(id,s) {
       const o=j||s.orderQueue[0]||s.contracts[s.product]
       const e=orderCost(s,o)
       const b=s.lastBill
-      return row(o.name,o.qty+' × '+products[o.product].name)+
+      return row(o.name,o.qty+' × '+products[o.product].name)+orderDates(s,o,e)+
         row('Kalkulation bei '+e.months+' Monaten',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
         row('Lohnanteil',mark(-e.labour))+row('Energieanteil',mark(-e.energy))+row('Fracht und Wartung',mark(-e.transport-e.upkeep))+
         row('Vor Zinsen und Steuern',mark(e.net))+
@@ -598,18 +545,18 @@ function panelText(id,s) {
           row('Betriebsausgaben seit voriger Lieferung',mark(b.costs)):'')+link('Zahlungskalender','cash')
     }
     case 'order':
-      return (employee(s,7)?'':stationStaff(s,7,'Stapler'))+
+      return productSearch()+orderNavigation(s)+(employee(s,7)?'':stationStaff(s,7,'Stapler'))+
         (j?row(j.name,j.qty+' × '+p.name)+orderSteps(s)+problemCard(s)+
         row('Auftragswert',mark(j.qty*j.price))+row('Liefertermin',j.spot?'Offen':dateAt(j.due))+
         (j.internal?'':paragraph(j.spot?'Zahlung bei Abholung.':s.crisis?'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'))+
-        group(link('Angebote','product'),link('Kalkulation','estimate'),j.spot||j.extended?'':button('Frist +3 Monate · Preis −8 %','extend'))+
+        group(link('Kalkulation','estimate'),j.spot||j.extended||j.tender?'':button('Frist +3 Monate · Preis −8 %','extend'))+
         (s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):''):
-        paragraph('Alle Stücke verladen. Der nächste Auftrag kann beginnen.')+group(link('Angebote','product'),link('Zahlungskalender','cash')))+
+        paragraph('Alle Stücke verladen. Der nächste Auftrag kann beginnen.')+group(link('Zahlungskalender','cash')))+
         group(link('Materialfluss & Engpässe','production'),button('Produktkatalog','catalog:'+s.product))+
         (j?row('Stückpreis',unitMark(j.price))+row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
         row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load):'')+
         (s.freight||[]).map(c=>row('Seitentor · Linie '+c.line,c.qty+' × '+products[c.product].name)).join('')+
-        reservation(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
+        reservation(s)+firstDelivery(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
     case 'account':
       return row('Verfügbar',unitMark(s.money))+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
@@ -672,6 +619,9 @@ function arrangeDesk() {
   let left=tools.offsetLeft+tools.offsetWidth+8,hidden=false
   for(const win of wins) win.style.maxWidth=''
   const [current,previous]=wins.reverse()
+  if(current?.classList.contains('flow-view')) {
+    wins.splice(1,wins.length,...wins.slice(1).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)))
+  }
   const wasCompact=notificationShelf.classList.contains('compact')
   const compact=!!current&&!notificationShelf.hidden&&left+current.offsetWidth+8>notificationShelf.offsetLeft
   notificationShelf.classList.toggle('compact',compact)
@@ -685,7 +635,8 @@ function arrangeDesk() {
     if(available>=current.offsetWidth*.88) current.style.maxWidth=available+'px'
   }
   for(const win of wins) {
-    hidden||=win!==current&&(!!toolView||current.classList.contains('flow-view')||left+win.offsetWidth+8>width)
+    const inspecting=current.classList.contains('flow-view')
+    hidden||=win!==current&&(!!toolView||inspecting&&!win.pinned||left+win.offsetWidth+8+(inspecting?140:0)>width)
     win.classList.toggle('stowed',hidden)
     if(hidden) continue
     const room=width-win.offsetWidth
@@ -704,16 +655,25 @@ function arrangeDesk() {
   nav.innerHTML=button('<span></span>','back')+button(tr('Alle schließen'),'closeAll')
   nav.querySelector('span').textContent='← '+tr('Zurück')+' · '+destination
   nav.firstElementChild.setAttribute('aria-description',destination)
+  const pinned=wins.filter(w=>w.pinned&&w!==current&&w.classList.contains('stowed'))
+  for(const w of pinned) {
+    const target=inspectedMachine(state,w)
+    if(!target) continue
+    const name=stationData(state,target).name
+    nav.insertAdjacentHTML('beforeend',button('⚑ '+tr(name),'switchWindow:'+w.id))
+  }
   current.querySelector('.title').after(nav)
 }
 function panelIcon(id) {
   const keys={
-    chats:'crew',guide:'order',mayor:'bank',production:'build',component:'build',water:'lab',rail:'order',catalog:'market',
-    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',trade0:'build',
-    trade1:'build',press0:'build',press1:'build',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'build',land:'build',
-    help:'paper',archive:'paper',lost:'account',object:'build',safety:'crew',overlays:'lab',region:'build',fleet:'order',plant:'build',tender:'paper',parts:'build'
+    chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
+    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
+    trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
+    help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'
   }
-  const source=document.querySelector('header [data-panel="'+(keys[id]||id)+'"] canvas')
+  const key=keys[id]||id
+  if(key==='plan') return $('#planToggle svg').cloneNode(true)
+  const source=document.querySelector('header [data-panel="'+key+'"] canvas')
   if(!source) return
   const icon=document.createElement('canvas')
   icon.width=source.width
@@ -742,20 +702,31 @@ function alertLevel(el,level) {
 }
 
 function refreshPanel(win) {
-  if(win.classList.contains('stowed')||win===pressedPanel) return
+  if(win.classList.contains('stowed')||win===pressedPanel||win.querySelector('.catalog-search input:focus')) return
   const route=win.upgradeGoal===undefined?'':upgradePath(state,win.upgradeGoal)
-  const reviewing=win.saleTarget&&win.saleTarget===selected&&state.objects.includes(selected)
-  const key=win===panels.lastElementChild&&inspectedMachine(state,win)?flowKey():''
-  const text=reviewing?saleReview(state,selected):key+route+panelText(win.dataset.kind,state)
+  if(win.dataset.kind==='object'&&win.owner!==state&&state.objects.includes(selected)) {
+    if(win.pinned) return win.remove()
+    win.owner=state
+    win.objectTarget=selected
+  }
+  updateWindowControls(state,win)
+  const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)
+  const text=reviewing?saleReview(state,win.saleTarget):route+panelText(win.dataset.kind,state,win)
   if(text===win.lastText) return
   const content=win.querySelector('.content')
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
+  const search=content.querySelector('.catalog-search input')?.value
+  const folds=[...content.querySelectorAll('details[open][data-fold]')].map(el=>el.dataset.fold)
   content.innerHTML=text
+  for(const el of content.querySelectorAll('details[data-fold]')) el.open=folds.includes(el.dataset.fold)
   if(win.id==='win-paper') win.querySelector('.title span').textContent=tr(content.querySelector('.folio b')?'Sonderausgabe':'Morgenausgabe')
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
-  if(win.id==='win-build'||content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
+  if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
+  if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
+  const portraitCanvas=content.querySelector('.machine-head canvas')
+  if(portraitCanvas) stationPortrait(portraitCanvas,state,inspectedMachine(state,win))
   if(win.id==='win-safety') {
     const prior=ctx
     setup(content.querySelector('.brigade-head canvas').getContext('2d'))

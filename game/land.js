@@ -4,8 +4,21 @@
 const industrialLots=[
   [100,'Lindenau',31,170],[101,'Heidefeld',45,160],[102,'Mühlbach',59,150],
   [103,'Eichenried',73,140],[104,'Birkenhof',87,120],[105,'Weitblick',101,100]
-].map(([id,town,x,price])=>({id,town,name:'Zweigwerk · '+town,frontage:[x,19.5],gate:[x,30.5],price,color:'#197a72',look:id%5}))
-const addresses={...sites,...Object.fromEntries(industrialLots.map(lot=>[lot.id,lot]))}
+].map(lotAddress)
+
+// The municipality opens a new strip of land as the road and power grid reach it.
+const newDistricts=[
+  [106,'Erlengrund',-84,175,1956,true],[107,'Kupferhain',95,185,1962,true],[108,'Neukirchen',-98,210,1970,true],
+  [109,'Birkental',109,220,1980,true],[110,'Westend',-112,235,1990,true],[111,'Morgenrot',-114,245,2000],
+  [112,'Osttor',115,275,2010]
+].map(lotAddress)
+function lotAddress([id,town,x,price,opens=1950,north=false]) {
+  return {id,town,name:'Zweigwerk · '+town,frontage:[x,north?3:19.5],gate:[x,north?13.4:30.5],price,opens,north,color:'#197a72',look:id%5}
+}
+function activeLots(s) {
+  return industrialLots.concat(newDistricts.filter(lot=>lot.opens<=year(s)))
+}
+const addresses={...sites,...Object.fromEntries([...industrialLots,...newDistricts].map(lot=>[lot.id,lot]))}
 const raises=[10,30,100]
 const bidStep=raises[0]
 const bidWindow=20
@@ -17,19 +30,24 @@ function allPlants(s) {
 
 // Match existing lines for comparable products. Size other workshops by output and selling price.
 const branchSpecs=new Map()
-function branchSpec(id,product) {
-  const key=id+':'+product
+function branchSpec(id,product,founder=0) {
+  const key=id+':'+product+':'+founder
   if(!branchSpecs.has(key)) {
     const peer=sites.find(site=>site.product===product)
     const lot=peer?.lot??Math.round(24/cycleTime(product))
     const base=peer?.base??Math.ceil(20+lot*products[product].price)*10
     const fee=peer?.fee??Math.ceil(base/80)
-    branchSpecs.set(key,{...addresses[id],material:product,product,base,fee,lot})
+    const site={...addresses[id],material:product,product,base,fee,lot}
+    if(founder) {
+      const {name,owner,color,look,greeting}=sites[founder]
+      Object.assign(site,{founder,name:name+' · '+site.town,owner,color,look,greeting})
+    }
+    branchSpecs.set(key,site)
   }
   return branchSpecs.get(key)
 }
 function siteFor(p) {
-  return sites[p.id]||branchSpec(p.id,p.product)
+  return sites[p.id]||branchSpec(p.id,p.product,p.founder)
 }
 function branchProducts(s) {
   return s.skills.filter(id=>products[id].sector!=='sea')
@@ -59,9 +77,12 @@ function awardLand(s,lot,owner,price) {
   land[lot.id]={owner,price}
 
   // Only delayed bids need a link back to the outcome. A direct sale already shows the building choices.
-  if(s.network.auction) land[lot.id].showResult=true
+  if(s.network.auction&&(!owner||!s.network.auction.initiated)) land[lot.id].showResult=true
   delete s.network.auction
-  if(!owner) {
+  if(owner) {
+    const p=plantAt(s,owner)
+    rivalAccount(p).cash-=price
+  } else {
     book(s,-price,'Bauland · '+lot.town,'capital',plantPoint(lot.id))
     s.assetValue+=price
   }
@@ -73,14 +94,20 @@ function setLandBid(s,a,leader,price) {
   a.next=s.time+3
   a.ends=s.time+bidWindow
 }
-function bidForLand(s,id) {
-  const n=s.network,lot=addresses[id]
-  if(!Number.isSafeInteger(id)||!lot?.price||s.lost||n.land?.[id]||n.auction||s.money<lot.price) return false
-  const bidders=neighbours(s,lot).map(p=>{
+function landBidders(s,lot) {
+  const local=neighbours(s,lot)
+  const entrants=lot.opens>1950?s.network.plants.filter(p=>!p.owned&&p.open&&
+    (local.includes(p)||p.rival?.known.length&&rivalProject(s,p,lot)!==null)):local
+  return entrants.filter(p=>!activeAccord(s,p)&&!p.parent&&!p.rival?.deal).map(p=>{
     const distance=Math.abs(sites[p.id].gate[0]-lot.frontage[0])
-    const premium=1+plantRank(s,p)+Math.round((10-distance)*s.demand)
+    const premium=1+plantRank(s,p)+Math.round(Math.max(0,10-distance)*s.demand)+(p.rival?.influence>s.month?4:0)
     return {id:p.id,limit:lot.price+bidStep*premium,bid:0}
   })
+}
+function bidForLand(s,id) {
+  const n=s.network,lot=addresses[id]
+  if(!Number.isSafeInteger(id)||!lot?.price||lot.opens>year(s)||s.lost||n.land?.[id]||n.auction||s.money<lot.price) return false
+  const bidders=landBidders(s,lot)
   if(bidders.length) {
     n.auction={id,bidders}
     setLandBid(s,n.auction,0,lot.price)
@@ -101,7 +128,10 @@ function advanceAuction(s,pass=false) {
   const a=s.network.auction
   if(!a||s.lost||(pass?!a.leader:s.time<a.next)) return
   const lot=addresses[a.id]
-  const rivals=a.bidders.filter(b=>!siteOwned(s,b.id)&&plantAt(s,b.id).open)
+  const rivals=a.bidders.filter(b=>{
+    const p=plantAt(s,b.id)
+    return !p.owned&&p.open&&!p.parent&&!activeAccord(s,p)
+  })
   if(a.leader&&!rivals.some(b=>b.id===a.leader)) {
     // An acquisition must not force a new bid on behalf of the player.
     delete s.network.auction
@@ -149,10 +179,18 @@ function buildingProgress(s,plan) {
 function openBranches(s) {
   for(const [key,title] of Object.entries(s.network.land)) {
     if(!title.plan||title.plan.opening>s.month) continue
-    const id=Number(key),product=title.plan.product,site=branchSpec(id,product)
+    const id=Number(key),{product,founder}=title.plan,site=branchSpec(id,product,founder)
     const p=newPlant(id,site)
-    p.stock.fill(0)
-    Object.assign(p,{product,owned:true,shares:100,paid:site.base,bought:s.month,opening:0,handover:true})
+    p.product=product
+    if(founder) {
+      delete title.showResult
+      p.founder=founder
+      rivalNews(s,plantAt(s,founder),'open',id,0,product)
+    }
+    if(siteOwned(s,title.owner)) {
+      p.stock.fill(0)
+      Object.assign(p,{owned:true,shares:100,paid:site.base,bought:s.month,opening:0,handover:true})
+    } else p.parent=title.owner
     const branches=s.network.branches??=[]
     branches.push(p)
     delete title.plan
@@ -163,21 +201,25 @@ function openBranches(s) {
 // Historical titles and live bids refer only to the original firms, never to another branch.
 function validateLand(s,fail) {
   const {land={},branches=[],auction:a}=s.network
-  const validLot=id=>Number.isSafeInteger(id)&&!!addresses[id]?.price
+  const validLot=id=>Number.isSafeInteger(id)&&!!addresses[id]?.price&&addresses[id].opens<=year(s)
   const rival=id=>Number.isSafeInteger(id)&&id>0&&id<=s.network.plants.length
   const price=n=>Number.isSafeInteger(n)&&n>0
-  if(!land||typeof land!=='object'||Array.isArray(land)||!Array.isArray(branches)||branches.length>industrialLots.length) fail()
+  if(!land||typeof land!=='object'||Array.isArray(land)||!Array.isArray(branches)||branches.length>activeLots(s).length) fail()
+  const validProduct=(o,founder)=>founder===undefined?branchProducts(s).includes(o.product):
+    rival(founder)&&directors[founder].fields.includes(o.product)&&products[o.product].sector!=='sea'
   const seen=new Set()
   for(const [key,title] of Object.entries(land)) {
     if(String(+key)!==key||!validLot(+key)||!price(title?.price)||title.owner!==0&&!rival(title.owner)) fail()
     const plan=title.plan
-    if(plan!==undefined&&(!plan||!siteOwned(s,title.owner)||!branchProducts(s).includes(plan.product)||
+    if(plan!==undefined&&(!plan||!validProduct(plan,plan.founder)||plan.founder&&!title.owner||
+       !plan.founder&&!siteOwned(s,title.owner)||
        !Number.isFinite(plan.start)||plan.start<0||plan.start>s.time||!Number.isSafeInteger(plan.opening)||
        plan.opening<=s.month||plan.opening>s.month+3)) fail()
   }
   for(const p of branches) {
-    if(!validLot(p?.id)||seen.has(p.id)||!land[p.id]||land[p.id].plan||!siteOwned(s,land[p.id].owner)||
-       !p.owned||p.shares!==100||!branchProducts(s).includes(p.product)) fail()
+    if(!validLot(p?.id)||seen.has(p.id)||!land[p.id]||land[p.id].plan||!validProduct(p,p.founder)||
+       p.owned!==siteOwned(s,land[p.id].owner)||(!p.founder&&p.shares!==100)||
+       !p.owned&&p.parent!==land[p.id].owner) fail()
     seen.add(p.id)
   }
   if(a===undefined) return

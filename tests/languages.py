@@ -46,7 +46,8 @@ def run(engine):
               window.dispatchEvent(new Event('languagechange'))
             }""", tag)
             assert js("document.documentElement.lang") == ('zh-Hans' if code == 'zh' else code)
-            assert page.locator('header [data-panel=build]').text_content() == build
+            hammer = page.locator('#tools #planToggle')
+            assert hammer.text_content() == hammer.get_attribute('aria-label') == build
             assert cans in page.locator('#orderRows').text_content()
             assert cans not in page.locator('#counter').text_content()
             assert page.locator('#counter strong').text_content() == js("tr('Aufträge')")

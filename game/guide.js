@@ -8,6 +8,13 @@ function workProblem(s) {
   if(reason==='Durchgang blockiert') {
     return issue('find','Wagen zeigen',s.chatting?'Eine zweite Tür verkürzt den Umweg.':'Transportweg zum Packtisch blockiert.')
   }
+  if(reason==='Abholung fehlt') return issue('panel:shipping','Versand','Erst die Abnahme prüfen. Mehr Lager bindet Kapital.')
+  if(reason==='Packtisch voll') return issue('panel:table0','Packtisch','Erst die Abnahme prüfen. Mehr Lager bindet Kapital.')
+  if(reason==='Wartet auf freien Weg'&&s.lift.blocked) return issue('panel:shipping','Versand','Zugang fehlt')
+  if(reason==='Wartet auf freien Weg'||reason.endsWith('Zugang fehlt')) {
+    const index=Math.max(0,s.presses.findIndex(p=>p.state===reason||reason.startsWith(p.name)))
+    return issue('panel:press'+index,s.presses[index].name,'Zugang fehlt')
+  }
   if(reason==='Baudock fehlt') return issue('followGoal:dock','Baudock · '+mark(dockCost),'Erst mit Baudock bestellt der Einkauf Material für das Schiff.')
   if(reason==='Abgase') return issue('followGoal:air','Abluft','Absaugung über Leitungen an einen Schornstein anschließen.')
   if(reason.startsWith('Fehlt · ')) return issue('panel:parts','Vorfertigung','Stelle die fehlenden Teile her oder schalte den Zukauf ein.')

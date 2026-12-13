@@ -5,8 +5,8 @@ function updateVolumes(s) {
   const history=s.volumes??=[]
   if(history[0]?.month===s.month) return history[0]
   const local={},outside={}
-  for(const p of s.network.plants) {
-    const id=sites[p.id].product
+  for(const p of allPlants(s)) {
+    const id=siteFor(p).product
     if(!p.owned&&id!==undefined) local[id]=(local[id]||0)+(p.shop?p.output:independentOutput(s,p))
   }
   for(const [id] of products.entries()) {

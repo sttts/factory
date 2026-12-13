@@ -225,65 +225,136 @@ function modernTruck(flat,period,width=260) {
   vehicleFrame(img,column,768,1024,carrierRows[row],carrierRows[row+1])
 }
 
-// The lift travels along a tile row. The carriage rises just before the pallet reaches the deck.
-function forklift(s) {
-  const {x,y,d}=liftPosition(s)
-  const z=.14+.46*(1-d)**8+.13*d**10
-  shade(x-.83,y-.52,1.58,1.08)
-
-  // The forks point down the negative X axis, away from the viewer even when reversing.
-  for(const v of [-.28,.13]) block(x-1.81,y+v,z,.87,.1,.07,darkSteel)
-  pallet(x-1.78,y-.41,z+.07,s.lift.load,s.product,isFinalPallet(s,s.lift.load))
-  block(x-1.01,y-.36,z,.07,.75,.49,steel)
-  for(const v of [-.38,.29]) block(x-.94,y+v,.12,.087,.1,1.94,darkSteel)
-  pipe([...iso(x-.91,y,.23),...iso(x-.91,y,1.89)],2)
-
-  // Both the chassis and the far side of the cab are closer than the mast.
-  block(x-.85,y-.48,.21,1.52,1,.43,gold)
-  block(x-.49,y-.39,.64,.78,.85,.1,darkSteel)
-  block(x+.29,y-.46,.64,.39,.98,.32,gold)
-  const roof=2.29
-  const cabPosts=v=>{
-    block(x-.59,y+v,.64,.055,.07,roof-.64,darkSteel)
-    block(x+.59,y+v,.96,.055,.07,roof-.96,darkSteel)
-  }
-  cabPosts(-.44)
-  face(x+.68,y+.52,.84,-1,()=>{
-    rect(2,1,39,15,'#f88d17',ink,1,3)
-    for(let i=4;i<15;i+=4) line([7,i,36,i],ink,1.8)
-    for(const i of [4,39]) rect(i,19,7,5,'#ff4328')
-  })
-  for(const u of [-.6,.39]) wheel(x+u,y+.54,.25,13,d*20)
-  face(x-.86,y+.53,.64,1,()=>{
-    rect(0,1,65,13,gradient(0,0,0,15,'#ffdc50','#ec811c'),ink,1.6,2)
-    for(let i=0;i<4;i++) poly([19+7*i,11,23+7*i,3,26+7*i,3,22+7*i,11],ink,null)
-    rect(41,15,12,3,'#696a64',ink,1)
-  })
-  pipe([...iso(x-.74,y+.05,.62),...iso(x-.59,y+.05,.9)],1.8)
-  at(x-.59,y+.05,.9,()=>{
-    oval(0,0,9,4,null,ink,2)
-    line([-7,-1,7,1],ink,1.8)
-  })
-
-  // The driver sits between the two rows of cab posts, in front of the steering wheel.
+// Project each part independently. A screen-space rotation would tip the driver
+// and mast over and put the pallet in front of the cab on the far side of a turn.
+function forklift(s,pose=liftPosition(s)) {
+  const {x,y,d,angle,gear}=pose
+  const c=Math.cos(angle),v=Math.sin(angle)
+  const point=(a,b,h)=>iso(a*c-b*v,a*v+b*c,h)
+  const near=c-v>=0?1:-1,front=c+v<0
+  const reach=.14+.46*(1-d)**8+.13*d**10
+  const turn=pose.steer||0
+  const spin=pose.roll===undefined?d*20:pose.roll*3.8
   const driver=employee(s,7)
-  const reversing=s.lift.progress>0&&s.lift.progress<.47
-  if(driver&&!evacuation(s)&&!(driver.pastime&&!s.lift.progress)) {
-    at(x-.15,y,.74,()=>{
-      limb([-2,1,-14,-2,-18,4],crew[driver.look][2],7)
-      oval(-20,5,5,2.7,'#65412e',ink,1.5)
-    })
-    person(driver.look,x-.15,y,motionTime(s),-1,'drive',0,0,.315,0,shopEra(s),null,false,reversing)
+  const moving=s.lift.progress&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
+  const stripe=(a,b,h,u,w,z,color,width)=>line([...point(a,b,h),...point(u,w,z)],color,width)
+
+  // Round the counterweight, wheel guards and roof in plan view. Draw only the
+  // exposed vertical faces, then the top, in the vehicle's current orientation.
+  function shell(a,b,h,w,l,rise,palette,r=0) {
+    const corners=[[a+r,b],[a+w-r,b],[a+w,b+r],[a+w,b+l-r],
+      [a+w-r,b+l],[a+r,b+l],[a,b+l-r],[a,b+r]]
+    const top=corners.map(([u,t])=>point(u,t,h+rise))
+    const bottom=corners.map(([u,t])=>point(u,t,h))
+    for(let i=0;i<8;i++) {
+      const j=(i+1)%8
+      if(top[i][0]<=top[j][0]+.001) continue
+      poly([...bottom[i],...bottom[j],...top[j],...top[i]],palette[bottom[i][1]>bottom[j][1]?1:2],ink,1.15)
+    }
+    poly(top.flat(),palette[0],ink,1.15)
   }
-  block(x+.18,y-.39,.64,.12,.8,.54,darkSteel)
-  cabPosts(.37)
-  block(x-.69,y-.51,roof,1.36,1.08,.085,gold)
-  for(let i=0;i<3;i++) tile(x-.5,y-.4+.3*i,roof+.09,.96,.13,'#c18220',ink,.8)
-  at(x+.15,y,roof+.13,() => {
-    const on=s.lift.progress&&Math.sin(motionTime(s)*9)>.3
-    if(on) dot(0,-5,13,'#ffd44b80',null)
-    rect(-5,-9,10,9,on?'#fff5b4':'#ed7119',ink,1.7,4)
-    rect(-6,-2,12,3,'#344552',ink,1)
+  function tyre(a,side) {
+    const steer=a>0?turn:0
+    const u=Math.cos(angle+steer),w=Math.sin(angle+steer)
+    const b=side*.45
+    const r=a>0?11.2:13
+    const [px,py]=point(a,b,r/unit)
+    const width=Math.abs(u-w)*dx/unit
+    const outer=u+w
+    const faceSide=u-w>=0?1:-1
+
+    // At an end-on view the wheel faces collapse to lines. Keep the tread solid.
+    if(width<.24) {
+      rect(px-5,py-r-3,10,2*r+6,'#323440',ink,1,3)
+      for(let j=-r;j<r;j+=4) line([px-4,py+j,px,py+j+1,px+4,py+j],'#565964',1.25)
+    }
+    for(let i=-4;i<=4;i++) {
+      const j=i*faceSide
+      local(px-outer*dx/unit*j,py+(u-w)*.5*j,()=>{
+        ctx.transform(Math.max(.04,width),outer*.5*faceSide,0,1,0,0)
+        dot(0,0,r,i===4?'#37394a':i%2?'#383844':'#242632',ink,1.1)
+        if(i!==4) return
+        dot(0,0,r*.75,null,'#7f7a76',1.45)
+        dot(0,0,r*.57,'#b7c8ce',ink,1.4)
+        ctx.rotate(spin)
+        for(let j=0;j<5;j++) {
+          dot(0,r*.39,1,'#24394a',null)
+          ctx.rotate(Math.PI*2/5)
+        }
+        dot(0,0,r*.24,'#ffb229',ink,1)
+      })
+    }
+  }
+  function forks() {
+    for(const b of [-.26,.2]) {
+      stripe(-1.81,b,reach,-.92,b,reach,ink,5.6)
+      stripe(-1.79,b,reach+.036,-.92,b,reach+.036,'#96acb7',2.7)
+    }
+    const cargo=()=>{
+      const count=s.lift.load
+      if(!count) return
+      for(const b of [-.395,-.075,.245]) shell(-1.78,b,reach,.77,.1,.07,wood)
+      shell(-1.78,-.41,reach+.07,.77,.77,.083,wood)
+      local(...point(-1.395,-.025,reach+.157),()=>printedCarton(s.product,count,isFinalPallet(s,count),angle,shell))
+    }
+    if(!front) cargo()
+    shell(-1.01,-.36,reach+.07,.07,.75,.49,steel)
+    for(const b of [-.38,.29]) {
+      stripe(-.896,b+.05,.14,-.896,b+.05,2.04,darkSteel[2],5)
+      shell(-.94,b,.12,.087,.1,1.94,darkSteel)
+    }
+    pipe([...point(-.91,.05,.23),...point(-.91,.05,1.89)],2)
+    if(front) cargo()
+  }
+  function posts(side) {
+    for(const a of [-.59,.59]) {
+      stripe(a,.44*side,.63,a,.44*side,2.29,ink,4.7)
+      stripe(a,.44*side,.65,a,.44*side,2.27,'#667d84',1.8)
+    }
+  }
+  const seat=()=>shell(.15,-.35,.67,.15,.7,.54,darkSteel,.055)
+  at(x,y,0,()=>{
+    const shadow=[[-.84,-.54],[.75,-.54],[.75,.54],[-.84,.54]]
+    poly(shadow.flatMap(([u,w])=>point(u,w,0)),'#16263a4f',null)
+    if(!front) forks()
+    for(const a of [-.56,.45]) tyre(a,-near)
+    shell(-.85,-.48,.21,1.56,.96,.43,gold,.12)
+    shell(-.49,-.39,.64,.78,.85,.1,darkSteel,.045)
+    shell(.27,-.46,.63,.46,.94,.33,gold,.12)
+    if(!front) {
+      for(let i=0;i<4;i++) stripe(.735,-.19,.67+i*.065,.735,.19,.67+i*.065,ink,1.7)
+      for(const b of [-.27,.27]) {
+        stripe(.73,b-.065,.56,.73,b+.065,.56,ink,5.5)
+        stripe(.73,b-.05,.56,.73,b+.05,.56,moving&&gear>0?'#fffbd9':'#ff4328',3)
+      }
+    }
+    for(let i=0;i<4;i++) stripe(-.31+i*.14,.49*near,.39,-.23+i*.14,.49*near,.61,ink,3.8)
+    for(const a of [-.56,.45]) tyre(a,near)
+    posts(-near)
+    if(front) seat()
+    pipe([...point(-.74,.05,.62),...point(-.59,.05,.9)],1.8)
+    local(...point(-.59,.05,.9),()=>{
+      oval(0,0,9,4,null,ink,2)
+      line([-7,-1,7,1],ink,1.8)
+    })
+    if(driver&&!evacuation(s)&&!(driver.pastime&&!s.lift.progress)) {
+      local(...point(-.15,0,.74),()=>{
+        limb([-2,1,-14*near,-2,-18*near,4],crew[driver.look][2],7)
+        oval(-20*near,5,5,2.7,'#65412e',null)
+      })
+      person(driver.look,-.15*c,-.15*v,motionTime(s),-near,'drive',0,0,.315,0,shopEra(s),null,false,gear>0&&!!moving)
+    }
+    if(!front) seat()
+    posts(near)
+    shell(-.69,-.51,2.29,1.36,1.08,.085,gold,.09)
+    for(const b of [-.345,-.045,.255]) stripe(-.5,b,2.38,.46,b,2.38,'#bc7919',4)
+    local(...point(.15,0,2.42),()=>{
+      const on=moving&&Math.sin(motionTime(s)*9)>.3
+      if(on) dot(0,-5,13,'#ffd44b80',null)
+      rect(-5,-9,10,9,on?'#fff5b4':'#ed7119',ink,1.7,4)
+      rect(-6,-2,12,3,'#344552',ink,1)
+    })
+    if(front) forks()
   })
 }
 

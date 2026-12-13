@@ -127,9 +127,11 @@ function processReady(s,p,needsStock,id=s.product,to) {
   return false
 }
 function consumeParts(s,id=s.product,press=s.presses[0],to) {
+  const water=waterCost(s.water.current,year(s))
   recordWaste(s,id,1)
-  if(!id) return
   const fee=partsCost(s,id,to)
+  consumeOrderInput(s,id,to,fee,waterCost(s.water.current,year(s))-water)
+  if(!id) return
   if(fee) book(s,-fee,'Zulieferteile · '+products[id].name,'expense',equipmentPoint(press))
   for(const type of partLists[id]) {
     const load=inputLoad(s,to,type)
@@ -191,6 +193,10 @@ function departmentStatus(s,o,w) {
   return o.health<=0?'Wartung nötig':'Läuft'
 }
 
+function departmentRate(s,o,w) {
+  return airPace(s,w)*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
+}
+
 function runDepartments(s,dt) {
   const parts=s.network.parts
   for(const o of s.objects) {
@@ -201,7 +207,7 @@ function runDepartments(s,dt) {
     o.status=departmentStatus(s,o,w)
     sampleUsage(o,o.status==='Läuft',dt)
     if(o.status==='Läuft') {
-      o.progress=(o.progress||0)+dt*airPace(s,w)*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
+      o.progress=(o.progress||0)+dt*departmentRate(s,o,w)
       if(o.progress>=1) {
         recordWaste(s,techProduct(departments[o.type][2]),1,o.type)
         o.worked=true

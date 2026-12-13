@@ -2,7 +2,7 @@
 
 // Match the scope of the simulation. The main and auxiliary lines have different bottlenecks.
 const upgradeEffects={
-  spares:'Wartung in 14 statt 24 Sekunden bei 1×',
+  spares:'Wartung in '+motionSeconds(serviceDuration(true))+' statt '+motionSeconds(serviceDuration(false))+' Sekunden bei 1×',
   control:'Kein Ausschuss im Schnelllauf',
   conveyor:'30 % schneller verpacken',
   crane:'20 % kürzere Staplerfahrt',
@@ -72,7 +72,13 @@ function upgradeRow(s,option) {
   }
   const icon=device?'<span data-plan="'+device+'"><canvas aria-hidden="true"></canvas></span>':researchSample(tech)
   const action=upgradeAction(s,device,tech,name)
-  return '<div class="upgrade">'+icon+'<div><b>'+name+'</b><small>'+effect+'</small></div><div>'+action+'</div></div>'
+  const missing=requirements(tech).filter(id=>!hasTech(s,id))
+  const terms=[]
+  if(missing.length) terms.push('Braucht '+missing.map(id=>techniques[id][0]).join(' und '))
+  if(!hasTech(s,tech)) terms.push(researchTerms(s,tech))
+  if(device) terms.push('Einbau · '+mark(buildables[device][1])+' · '+motionSeconds(buildSeconds({type:device}))+' s · 1×')
+  return '<div class="upgrade">'+icon+'<div><b>'+name+'</b><small>'+effect+'</small>'+
+    terms.map(text=>'<small>'+text+'</small>').join('')+'</div><div>'+action+'</div></div>'
 }
 
 function upgradeAction(s,device,tech,name) {
@@ -100,10 +106,14 @@ function machinePatents(s,type) {
     const file=s.patents.cases[key]
     if(!file) continue
     const status=patentState(s,file)
-    if(['idea','pending','active'].includes(status)) links.push(button(patentTitle(key)+' · '+patentLabels[status],'patentCase:'+key))
+    if(!['idea','pending','active'].includes(status)) continue
+    const term=status==='idea'?mark(patentCost(key))+' · '+patentReview+' Mon.':
+      dateAt(file.filed+patentReview+(status==='active'?patentTerm:0))
+    links.push(button(patentTitle(key)+' · '+patentLabels[status]+' · '+term,'patentCase:'+key))
   }
   if(!links.length) return ''
-  return '<div class="upgrade-patent">'+row('Patentbüro',patentSpeed(s,stage,type)>1?'✓ +15 %':'')+group(...links)+'</div>'
+  return '<div class="upgrade-patent">'+row('Patentbüro',patentSpeed(s,stage,type)>1?'✓ +15 %':'+15 %')+
+    row('Patentanwalt',s.patents.lawyers>patentWorkload(s)?'Bereit':'Fehlt')+group(...links)+'</div>'
 }
 
 function machineUpgrades(s,o) {

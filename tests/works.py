@@ -96,6 +96,7 @@ def check(engine):
                 assert not plant.locator('[data-action^="worksPause:"]').count()
 
         # Switch from inspecting the competitor to controlling the same equipment.
+        assert not plant.locator('[data-action^="managePlant:"]').count()
         before = js('JSON.stringify(plantAt(state,7).shop)')
         plant.locator('[data-action="shares:51"]').click()
         assert js('JSON.stringify(plantAt(state,7).shop)') == before
@@ -106,6 +107,15 @@ def check(engine):
         assert power.inner_text() == 'Einschalten'
         power.click()
         assert not js('plantAt(state,7).shop.tools[3].paused')
+        # A director only runs this plant, and the position survives a save and reload.
+        plant.locator('[data-action="managePlant:on"]').click()
+        assert js('plantAt(state,7).director && !plantAt(state,6).director')
+        js('state=deserialize(serialize(state)); visitSite(7); updateUI(true)')
+        resign = plant.locator('[data-action="managePlant:off"]')
+        resign.hover()
+        page.get_by_role('tooltip').filter(has_text='Gehalt').wait_for()
+        resign.click()
+        assert not js('!!plantAt(state,7).director')
         assert not errors, errors[:2]
         print(engine.name, 'neighbouring works OK')
 

@@ -78,15 +78,28 @@ function packingInk(id) {
   if(id===0) return red
   return cartonPrint[products[id].sector]||[gold,steel,green,enamelBlue,darkSteel][id%5]
 }
-function printedCarton(id,n,last=false) {
+function printedCarton(id,n,last=false,angle=0,shell) {
   const colors=packingInk(id)
   const tiers=Math.ceil(Math.min(n,12)/4)
   const h=tiers*.217
+
+  // Two adjacent printed faces stay upright even when a pallet turns under the camera.
+  const tilt=angle-Math.round(angle/(Math.PI/2))*Math.PI/2
+  const c=Math.cos(tilt),v=Math.sin(tilt)
+  function side(dir,z,draw) {
+    if(!tilt) return face(-dir*.36,.36,z,dir,draw)
+    if(c-dir*v<.001) return
+    at(-.36*(dir*c+v),.36*(c-dir*v),z,()=>{
+      ctx.transform((c-dir*v)*dx/unit,(dir*c+v)*dy/unit,0,1,0,0)
+      draw()
+    })
+  }
   for(let i=0;i<tiers;i++) {
     const z=i*.217
-    block(-.36,-.36,z,.72,.72,.206,colors,ink,1.05)
+    if(shell) shell(-.36,-.36,z,.72,.72,.206,colors)
+    else block(-.36,-.36,z,.72,.72,.206,colors,ink,1.05)
     if(!fineDetail()) continue
-    face(-.36,.36,z+.206,1,()=>{
+    side(1,z+.206,()=>{
       line([1,1,33,1],colors[0],1)
       for(const x of [3,28]) rect(x,0,3,10,'#ffe9b0',null)
       rect(10,1,14,8,'#fff8dd',ink,.8,1)
@@ -95,12 +108,13 @@ function printedCarton(id,n,last=false) {
       ctx.fillStyle=ink
       ctx.fillText('F'+String(id+1).padStart(2,'0'),17,7.8)
     })
-    face(.36,.36,z+.206,-1,()=>{
+    side(-1,z+.206,()=>{
       for(const x of [3,9]) line([x,8,x,2,x-2,4,x,2,x+2,4],colors[0],1.2)
       line([18,4,31,4],'#ffdc87',2)
     })
   }
   floor(0,0,h,()=>{
+    ctx.rotate(tilt)
     rect(-17,-2,34,4,'#ffecb3',null)
     line([-17,0,17,0],'#9c733c',.85)
     if(id===2) {
@@ -112,7 +126,7 @@ function printedCarton(id,n,last=false) {
     ctx.scale(.48,.48)
     goods(id,0,0,0)
   })
-  at(-.14,.18,h+.03,()=>{
+  at(-.14*c-.18*v,.18*c-.14*v,h+.03,()=>{
     rect(-6,-5,13,10,'#fff7dd',ink,.9,1)
     ctx.font='bold 9px sans-serif'
     ctx.textAlign='center'
@@ -121,7 +135,8 @@ function printedCarton(id,n,last=false) {
   })
 
   // A chequered dispatch seal travels with the final pallet and stays on the loaded truck.
-  if(last) face(-.31,.36,h,1,()=>{
+  if(last) side(c-v<.5?-1:1,h,()=>{
+    ctx.translate(.05*unit,0)
     rect(0,-1,15,10,'#fff5cf',ink,.9)
     for(let i=0;i<3;i++) rect(5*i,-1+5*(i%2),5,5,ink,null)
   })

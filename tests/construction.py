@@ -68,14 +68,44 @@ def check(engine):
             } finally {setup(previous)}
         }""")
 
+        # Drive through two real turns with the posts and pallet visible at both zoom levels.
+        assert js("""()=>{
+            const s=startShift(),old={...camera}
+            if(!addBuilding(s,footprint('extinguisher',7,10,0))) return false
+            s.atLift=s.packed=12
+            const views=new Set()
+            try {
+                for(let i=0;i<1000&&!s.delivered;i++) {
+                    tick(s,step/secondsPerDay)
+                    const p=liftPosition(s)
+                    if(Math.abs(p.angle)<.35||Math.abs(p.steer)<.3) continue
+                    for(const zoom of [.8,2]) {
+                        const key=[p.loaded,Math.sign(p.steer),zoom].join('/')
+                        if(views.has(key)) continue
+                        const [u,v]=iso(p.x,p.y,1)
+                        Object.assign(camera,{u,v,zoom})
+                        projectCamera()
+                        render(s)
+                        const h=hits.find(item=>item.summary?.endsWith('· Stapler'))
+                        if(!h||u<h.u||u>h.u+h.w||v<h.v||v>h.v+h.h) return false
+                        views.add(key)
+                    }
+                }
+                return views.size===8&&s.delivered===12
+            } finally {Object.assign(camera,old)}
+        }""")
+
         # Open the machine on the map. Inspecting its prerequisites must never place a paid order.
         js('render(state)')
         page.mouse.click(*js("""()=>{
             const h=hits.find(item=>item.id==='press0'),r=world.getBoundingClientRect()
             return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
         }"""))
+        upgrades = page.locator('#win-press0 [data-action="stationTab:improve"]')
+        upgrades.click()
         press = page.locator('#win-press0 .upgrades')
-        assert '14 statt 24 Sekunden' in press.inner_text()
+        assert '7 statt 12 Sekunden' in press.inner_text()
+        assert js("motionSeconds(serviceDuration(true))===7 && motionSeconds(serviceDuration(false))===12")
         press.locator('[data-action="upgradePath:11"]').click()
         route = page.locator('#win-lab .upgrade-route')
         assert route.locator('.upgrade-steps button').count() == 4
@@ -88,11 +118,16 @@ def check(engine):
         # With the technology ready, place the upgrade and see when the service bonus starts.
         js("""panels.replaceChildren();state=startShift(state.identity);state.money=800;
               state.network.upgrades.push(11);openPanel('press0');render(state);updateUI(true)""")
+        upgrades.click()
         press.locator('[data-action="construct:spares"]').click()
         assert js("building==='spares' && state.money===800")
+
+        # The first construction frame restores the camera from the press inspection.
+        page.wait_for_function("!flowFrame")
         page.mouse.click(*point(8, 8))
         assert js("!building && state.money===620 && selected.type==='spares'")
         js("panels.replaceChildren();openPanel('press0')")
+        upgrades.click()
         assert 'Im Bau' in press.inner_text()
         js("state.time=state.objects[0].buildUntil;updateUI(true)")
         assert '✓ Aktiv' in press.inner_text()
@@ -143,15 +178,7 @@ def check(engine):
         assert js("!building && state.money===105 && selected.type==='stamp' && selected.x===8")
         assert js("selected.rot===1 && selected.w===1 && selected.d===2")
         page.locator('#win-object [data-action=close]').click()
-        page.locator('header [data-panel=build]').click()
-        assert not page.locator('#win-build [data-plan=coat]').count()
-        js('state.month=2;updateUI(true)')
-        assert page.locator('#win-build [data-plan=coat]').count()
-        js('state.month=0;state.skills.push(2);updateUI(true)')
-        assert page.locator('#win-build [data-action="construct:coat"]').count()
-        js('state.month=900;updateUI(true)')
-        assert js("document.querySelectorAll('#win-build [data-plan]').length===Object.keys(buildables).length")
-        page.locator('#win-build [data-action=close]').click()
+
         # A draft can be corrected or abandoned without buying a single component.
         js("state=startShift(state.identity);state.money=800;updateUI(true)")
         page.locator('[data-tool=safe]').click()
@@ -204,16 +231,29 @@ def check(engine):
         assert js("!state.nextWork && !state.lines[0].buildUntil && connectedFans(state,true).length===1")
         assert js("!hits.some(h=>h.id.startsWith('obj:')&&h.detail?.includes('Im Bau'))")
 
-        # A new draft reflects the current year and research, even with no change in land holdings.
+        # The hammer opens the full catalogue. Each draft reflects the current year and research.
         js("state=startShift(state.identity);updateUI(true)")
-        page.locator('#planToggle').click()
+        assert not page.locator('header [data-panel=build]').count()
+        hammer = page.locator('#tools > button:first-child')
+        assert hammer.get_attribute('aria-label') == 'Bauen'
+        hammer.click()
+        assert page.locator('#planner .plan-head').inner_text().startswith('Bauen')
         join = page.locator('.matrix [data-plan=join]')
+        coat = page.locator('.matrix [data-plan=coat]')
         assert join.is_disabled() and 'Biegen und Fügen' in join.inner_text()
-        assert not page.locator('.matrix [data-plan=coat]').count()
+        assert not coat.count()
         page.keyboard.press('Escape')
         js('state.month=2;state.skills.push(1);updateUI(true)')
-        page.locator('#planToggle').click()
-        assert join.is_enabled() and page.locator('.matrix [data-plan=coat]').is_disabled()
+        hammer.click()
+        assert join.is_enabled() and coat.is_disabled()
+        page.keyboard.press('Escape')
+        js('state.month=0;state.skills.push(2);updateUI(true)')
+        hammer.click()
+        assert coat.is_enabled()
+        page.keyboard.press('Escape')
+        js('state.month=900;updateUI(true)')
+        hammer.click()
+        assert js("document.querySelectorAll('.matrix [data-plan]').length===Object.keys(buildables).length")
         page.keyboard.press('Escape')
         assert not js('floorPlan')
 
@@ -268,6 +308,12 @@ def check(engine):
         page.locator('.matrix [data-plan=fan]').click()
         page.mouse.click(*point(1, 2))
         assert js("project.positions.length===1")
+
+        # Switching the toolbar must not discard a draft or an unfinished connection.
+        page.locator('[data-tool=machines]').click()
+        page.locator('[data-edit=resume]').click()
+        assert js("project.positions.length===1 && floorPlan.history.length===1")
+        assert page.locator('#tools button.active').get_attribute('id') == 'planToggle'
         page.keyboard.press('Control+z')
         assert js("!project.positions.length && worksite().fittings[1].y===7")
         page.keyboard.press('Escape')
@@ -303,8 +349,12 @@ def check(engine):
         assert page.locator('[data-edit=order]').is_disabled()
         page.keyboard.press('Escape')
         assert page.locator('[data-edit=resume]').is_visible()
+        page.locator('[data-edit=resume]').click()
+        page.locator('[data-tool=ways]').click()
         page.locator('[data-edit=discard]').click()
         assert js("!floorPlan && !state.objects.length")
+        assert page.locator('#tools button.active').get_attribute('data-tool') == 'ways'
+        page.keyboard.press('Escape')
 
         # A first-hand observation should lead to the relevant machine or the plan.
         js("personIndex=0;openPanel('worker')")

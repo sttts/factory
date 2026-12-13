@@ -29,6 +29,7 @@ function mapOf(s) {
     else block(o.x,o.y,o.w,o.d)
   }
   block(9,10,1,1)
+  block(...trolleyStand,1,1)
   block(11,3,1,1)
   const place=tributeLocation(s)
   block(Math.floor(place.x),Math.floor(place.y),1,1)
@@ -222,6 +223,13 @@ function nextTile(a,m) {
     const i=cell(a.x+x,a.y+y)
     if (!m.costs[i]||field[i]===65535) continue
 
+    // Let a pedestrian clear the lane, but don't step into a turning forklift.
+    if(m.lift&&Math.abs(a.x-m.lift.x)<4&&Math.abs(a.y-m.lift.y)<4) {
+      const size=a.cargo==='trolley'?.51:.23
+      const occupied=(u,v)=>liftOverlap(m.lift,{x:u+.5,y:v+.5,w:size,d:size},.08)
+      if(occupied(a.x+x,a.y+y)&&!occupied(a.x,a.y)) continue
+    }
+
     // At a jam allow a sideways step, then finish the detour before trying another.
     const side=field[i]>=field[from]
     if(side&&(a.wait<.35||a.detour||i===a.previous||m.busy[i])) continue
@@ -321,6 +329,7 @@ function advanceStaff(s,dt) {
   roster(s,m)
   handovers(s)
   const workers=m.roster
+  m.lift=s.lift.progress?liftPosition(s):null
   const plan=s.time>=(s.nextPlan||0)||s.revision!==s.planned
   if(plan) {
     s.nextPlan=s.time+.26

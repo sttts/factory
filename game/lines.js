@@ -97,6 +97,10 @@ function lineAdvance(s,l,operator,dt=1) {
   return dt*l.speed*airPace(s,operator)*patentSpeed(s,'press','press')/cycleTime(l.product)*(.84+operator.ability*.07)
 }
 
+function linePackingRate(s,packer) {
+  return airPace(s,packer)*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
+}
+
 function operateLines(s,dt) {
   handlePickups(s,motionSeconds(dt))
   if(!s.lines.length) return
@@ -135,6 +139,8 @@ function operateLines(s,dt) {
     if(!l.remaining) {
       // One contract per buyer and month. Surplus lines sell smaller lots on the spot market.
       const bid=automaticOrder(s,l.product)
+      l.actual=0
+      l.estimate=signedOrder(s,bid).estimate
       l.accepted=s.month
       l.since=s.time
       l.remaining=bid.qty
@@ -172,7 +178,7 @@ function operateLines(s,dt) {
         consumeParts(s,l.product,press,l.id)
         l.worked=true
         l.parts++
-        press.health=Math.max(0,press.health-.16*l.speed*l.speed)
+        press.health=Math.max(0,press.health-pressWear(l.speed))
       }
     }
     if(onSite(runner)) {
@@ -184,8 +190,10 @@ function operateLines(s,dt) {
         l.parts-=l.transit
       }
     }
+    const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
+    sampleUsage(bench,l.packed&&onSite(packer),dt)
     if(l.packed&&onSite(packer)) {
-      l.packing+=dt*airPace(s,packer)*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
+      l.packing+=dt*linePackingRate(s,packer)
       if (l.packing>=1) {
         l.packing--
         l.packed--
@@ -194,7 +202,7 @@ function operateLines(s,dt) {
         if (!l.remaining) {
           s.freight??=[]
           s.freight.push({line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
-            since:l.since,due:l.due,spot:l.spot,elapsed:0})
+            since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,estimate:l.estimate})
           announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
         }
       }
@@ -209,13 +217,13 @@ function handlePickups(s,dt) {
   if((cargo.elapsed<3||cargo.elapsed+dt>6)&&gateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)))) return
   cargo.elapsed+=dt
   if(cargo.elapsed<9) return
-  const late=!cargo.spot&&s.month>cargo.due
-  const amount=Math.round(cargo.price*cargo.qty*(late?.8:1))
+  const {late,income:amount,payment:due,penalty}=settlement(s,cargo,s.month*MONTH)
   if(cargo.spot) book(s,amount,cargo.customer,'sale',sideGate)
   else {
-    customerResult(s,{name:cargo.customer},late)
-    s.accounts.push({amount,name:cargo.customer,month:s.month+(s.crisis?2:1),since:s.time})
+    customerResult(s,{...cargo,name:cargo.customer},late)
+    s.accounts.push({amount,name:cargo.customer,month:due,since:s.time})
   }
+  recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})
   s.deliveries++
   s.totalSales+=cargo.qty
   recordSales(s,cargo.product,cargo.qty)
@@ -236,7 +244,7 @@ function lineInfo(s,o) {
     row(products[l.product].name,l.done+' gefertigt')+meter(press.health)+
     row('Nächstes Los',products[l.nextProduct??l.product].name)+
     group(...s.skills.map(i=>button(products[i].name,'lineProduct:'+i,i===(l.nextProduct??l.product))))+
-    group(button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
+    group(press.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
       button(l.speed===1?'Beschleunigen':'Normaltempo','lineBoost'),button('Linie trennen','retire'))+
     (dockMissing(s,l.nextProduct??l.product)?link('Baudock fehlt','water'):'')
 }

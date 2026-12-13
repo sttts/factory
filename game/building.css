@@ -14,7 +14,6 @@
 .build-option.locked em { color:#7e4c17 }
 .build-option.locked { background:#ebd4ad }
 .build-list { display:grid; gap:5px; margin-top:9px }
-.window.build { width:min(410px,96vw) }
 #buildActions:not([hidden]) { display:flex; position:absolute; bottom:7px; right:6px; gap:5px; z-index:7 }
 #buildActions button { justify-content:center; width:44px; height:44px; font-size:24px }
 #cancelBuild { background:#b73628; color:#fff }

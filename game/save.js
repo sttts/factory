@@ -135,6 +135,9 @@ function validateState(s,fail) {
   if (lists.some(k=>!Array.isArray(s[k]))||s.presses.length!==2||!s.news.length||
       !s.workers.length||s.workers.length>2000||s.objects.length>800||s.lines.length>160) fail()
   if (!s.doors.every(n=>doors.includes(n))||!s.doors.includes(5)||!s.skills.every(product)) fail()
+  if(!validLineLog(s)) fail()
+  if(s.quickPanels!==undefined&&(!Array.isArray(s.quickPanels)||s.quickPanels.length>64||
+      s.quickPanels.some(k=>typeof k!=='string')||new Set(s.quickPanels).size!==s.quickPanels.length)) fail()
   if(!Array.isArray(s.orderQueue)) fail()
   if(s.shipment!==undefined&&(!product(s.shipment?.id)||!Number.isSafeInteger(s.shipment.n)||s.shipment.n<1)) fail()
   for(const order of s.orderQueue) {
@@ -151,6 +154,10 @@ function validateState(s,fail) {
       c.answered!==undefined&&typeof c.answered!=='boolean') fail()
   }
   for(const name of quoteFields) if(s[name].length!==products.length) fail()
+  if(s.rates!==undefined&&(!s.rates||Object.entries(s.rates).some(([id,values])=>!product(+id)||
+    !Array.isArray(values)||values.length>6||!values.every(n=>Number.isFinite(n)&&n>0)))) fail()
+  if(s.stockPrices!==undefined&&(!s.stockPrices||Object.entries(s.stockPrices).some(([id,value])=>
+    !product(+id)||!Number.isFinite(value)||value<0))) fail()
   validateComponents(s,fail)
   validateTalk(s,fail)
   validateSafety(s,fail)
@@ -201,6 +208,7 @@ function validateState(s,fail) {
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
   validateLoads(s,fail)
+  validateLift(s.lift,fail)
   if(!validRemodel(s)) fail()
   validateVolumes(s,fail)
   validatePatents(s,fail)
@@ -231,7 +239,7 @@ function validateState(s,fail) {
 
 // A kit can be in a machine, in its output bin, or consumed downstream, never in two places.
 function validateShop(p,fail) {
-  const recipe=worksRecipes[sites[p.id]?.product]
+  const recipe=worksRecipes[siteFor(p).product]
   if(!recipe||!p.shop) fail()
   const {tools,assembly}=p.shop
   if(!Array.isArray(tools)||tools.length!==recipe.stages.length||
@@ -277,9 +285,12 @@ function validateDistrict(s,fail) {
   if(n.worksElapsed!==undefined&&(!Number.isFinite(n.worksElapsed)||n.worksElapsed<0||n.worksElapsed>=.125)) fail()
   if(n.worksDays!==undefined&&(!Number.isFinite(n.worksDays)||n.worksDays<0)) fail()
   validateLand(s,fail)
+  validateManagement(s,fail)
+  validateCompetition(s,fail)
   for(const [i,p] of allPlants(s).entries()) {
     if(i<n.plants.length&&p.id!==i+1) fail()
     if(p.shop!==undefined) validateShop(p,fail)
+    if(p.director!==undefined&&(p.director!==true||!p.owned)) fail()
     if(!stock(p.stock)||![1,2,3].includes(p.level)||!natural(p.ask)||!p.ask||typeof p.owned!=='boolean'||!natural(p.counter)) fail()
     if(sites[p.id]&&p.id>foundingWorks&&year(s)<openingYear(sites[p.id])) fail()
     if(p.shares!==undefined&&(!natural(p.shares)||p.shares>100||p.owned!==(p.shares>=51))) fail()

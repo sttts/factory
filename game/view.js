@@ -170,11 +170,12 @@ function findFocus(s) {
   focusPoints.length=shopMarkers.length=0
   if(!pointer.touch&&pointer.x>=0&&!drag&&pointer.over) focusIDs.add(pointer.over.id)
   for(const win of panels.children) {
-    const id=win.id.slice(4)
+    if(win.classList.contains('stowed')) continue
+    const id=win.dataset.kind
     if(id==='worker') focusIDs.add('worker:'+personIndex)
-    else if(id==='object') focusIDs.add('obj:'+s.objects.indexOf(selected))
+    else if(id==='object') focusIDs.add('obj:'+s.objects.indexOf(win.objectTarget||selected))
     else if(id==='plant') focusIDs.add('site:'+siteIndex)
-    else if(id==='cart'||id.startsWith('press')||id.startsWith('table')) focusIDs.add(id)
+    else if(id==='cart'||id?.startsWith('press')||id?.startsWith('table')) focusIDs.add(id)
   }
 }
 function obscuresFocus(x,y,r,h) {
@@ -331,6 +332,7 @@ function drawFactory(s) {
   const fire=onsite&&s.incident?.kind==='Feuer'?pressFire(s):null
   if(onsite) drawYard(s,enqueue,sky,fire)
   if(s.visit) drawVisit(s,enqueue,sky)
+  visitingHands.length=0
   items.sort((a,b)=>a.depth-b.depth)
   for(const item of items) item.draw()
   if(onsite) {
@@ -339,6 +341,7 @@ function drawFactory(s) {
     incidents(s)
   }
   paintWeather(s,sky)
+  drawHandContacts(s)
   if(fire&&sky.night&&fire.heat>0) warmLight(fire.x,fire.y,fire.z+.82,104,sky.night*fire.heat*.86)
   if(onsite&&!building&&!drawMachineFlow(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
@@ -468,7 +471,8 @@ function drawYard(s,enqueue,sky,fire) {
   parkDirectorCar(s,capital,sky,enqueue)
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
-  enqueue(depthAt(loadingBay.x+.41,loadingBay.y+.41),()=>loadingCart(s))
+  const handover=liftTrolley(s.lift.progress)
+  enqueue(depthAt(handover.x,handover.y)-.14,()=>loadingCart(s,handover))
   if(s.remodel||s.nextWork) drawWorksite(s,enqueue)
 
   const pickup=s.freight?.[0]
@@ -499,8 +503,11 @@ function drawYard(s,enqueue,sky,fire) {
   })
   const lift=liftPosition(s)
   enqueue(depthAt(lift.x,lift.y),()=>{
-    forklift(s)
-    hitBox('order',lift.x,lift.y,-.35,130,110,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',s.lift.load+' Stück auf der Gabel')
+    forklift(s,lift)
+    const c=Math.cos(lift.angle),v=Math.sin(lift.angle)
+    const width=dx*(2.56*Math.abs(c-v)+1.08*Math.abs(c+v))
+    const status=s.lift.blocked?'Wartet auf freien Weg':s.lift.load+' Stück auf der Gabel'
+    hitBox('order',lift.x-.54*c,lift.y-.54*v,-1,width,165,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',status)
   })
   for(const [i,o] of s.objects.entries()) {
     const pose=constructionPose(s,o)

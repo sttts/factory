@@ -1,0 +1,280 @@
+'use strict'
+
+// Text input lives outside the periodic panel refresh. Treat the query strictly as text.
+function productSearch() {
+  return '<label class="catalog-search"><span>Suche</span><input type="search" maxlength="64" aria-label="Produkte und Technik suchen"></label>'+
+    '<div class="catalog-results" aria-live="polite"></div>'
+}
+function searchResults(query) {
+  const clean=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('ß','ss')
+  const term=clean(query.trim())
+  if(!term) return ''
+  const match=label=>clean(tr(label)).includes(term)||clean(label).includes(term)
+  const section=(title,rows)=>rows.length?'<strong>'+title+'</strong>'+group(...rows):''
+  const goods=[],raw=[],inputs=[],machines=[],projects=[]
+  for(const [id,p] of products.entries()) {
+    if(match(p.name)) goods.push(button(p.name,'catalog:'+id))
+    if(match(p.material)) raw.push(button(p.material+' · '+p.name,'catalog:'+id))
+  }
+  for(const [key,[name,,,item]] of Object.entries(departments)) {
+    if(match(item)) inputs.push(componentLink(key))
+    if(match(name)) machines.push(button(name,'component:'+key))
+  }
+  for(const [key,[name]] of Object.entries(buildables)) if(!departments[key]&&match(name)) {
+    const tech=buildTech(key)
+    machines.push(button(name,tech==null?'panel:build':'upgradePath:'+tech))
+  }
+  for(const [i,p] of state.presses.entries()) if(match(p.name)) machines.push(link(p.name,'press'+i))
+  for(const [tech,[name]] of techniques.entries()) if(match(name)) projects.push(button(name,'upgradePath:'+tech))
+  return section('Produkte',goods)+section('Rohstoff',raw)+section('Vorprodukte',inputs)+section('Maschinen',machines)+section('Forschung',projects)||
+    paragraph('Keine Treffer')
+}
+function updateSearch(input,query) {
+  const results=input.closest('.window').querySelector('.catalog-results')
+  input.value=query
+  results.innerHTML=searchResults(query)
+  translateTree(results)
+}
+document.addEventListener('input',e=>{
+  if(e.target.matches('.catalog-search input')) updateSearch(e.target,e.target.value)
+})
+
+// Keep a short history on the window, never on a saved company or on a machine index.
+function productNavigation(win,action) {
+  const [command,target]=action.split(':')
+  const routes=['catalog','component','supplyFor','reviewOffer','prepare','readTech','upgradePath','locateTool','sector']
+  if(command==='panel') {
+    if(!['catalog','product','press0','press1','table0','table1','bank','crew','parts','lab','storage'].includes(target)) return
+    if(!['catalog','product','order','prepare','component','market','lab'].includes(win.dataset.kind)) return
+  } else if(!routes.includes(command)) return
+  const content=win.querySelector('.content'),book=offerBooks.get(state)
+  return {kind:win.dataset.kind,goal:win.upgradeGoal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,
+    query:content.querySelector('input[type=search]')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
+    models:content.querySelector('.models')?.scrollLeft||0,
+    results:content.querySelector('.catalog-results')?.scrollTop||0,
+    open:[...content.querySelectorAll('details[open]')].map(el=>el.dataset.fold),previous:win.previousProduct}
+}
+function setProductReturn(win,entry) {
+  if(!win) return
+  win.previousProduct=entry
+  const title=win.querySelector('.title')
+  title.querySelector('.return-product')?.remove()
+  if(entry) {
+    title.insertAdjacentHTML('afterbegin','<button class="return-product" data-action="returnProduct" aria-label="Zurück">←</button>')
+    translateTree(title.firstElementChild,true)
+  }
+}
+function returnToProduct(win) {
+  const entry=win.previousProduct
+  if(!entry) return
+  if(entry.kind!==win.dataset.kind) win.remove()
+  ;({catalogId,selectedPart,selected,marketIndex,prepareId}=entry)
+  if(entry.book) offerBooks.set(state,entry.book)
+  openPanel(entry.kind,entry.goal)
+  const target=panels.lastElementChild
+  setProductReturn(target,entry.previous)
+  if(entry.kind==='paper') {
+    issue=entry.issue
+    refreshPanel(target)
+  }
+  const content=target.querySelector('.content')
+  const input=content.querySelector('input[type=search]')
+  if(input) {
+    updateSearch(input,entry.query||'')
+    content.querySelector('.catalog-results').scrollTop=entry.results
+  }
+  for(const el of content.querySelectorAll('details')) el.open=entry.open.includes(el.dataset.fold)
+  const models=content.querySelector('.models')
+  if(models) models.scrollLeft=entry.models
+  content.scrollTop=entry.top
+  frameMachine(state)
+  Object.assign(camera,entry.view)
+}
+
+function researchSummaryCard(s,id) {
+  const tech=productTech(id),ready=hasTech(s,tech)
+  const [name,debut]=techniques[tech]
+  const {cost,machineMonths,early,saving}=researchQuote(s,tech)
+  const when=researchYear(s,tech)
+  const lead=Math.max(0,debut-Math.max(year(s),1950,debut-researchLead(s)))
+  const issue=techIssue(s,tech)
+  const missing=researchPath(s,tech).steps.filter(t=>t!==tech)
+  const duration=labDuration(s,tech)
+  if(ready) return row(name,'✓ Serienreif')
+  return row(button('Forschungsweg · '+name,'upgradePath:'+tech),'Ab '+when)+
+    (missing.length?row('Vorstufen fehlen',missing.map(k=>techniques[k][0]).join(' · ')):'')+
+    row('Maschinenbonus',mark(saving)+' · '+machineMonths+' Mon.')+
+    (s.network.dossiers?.includes(id)?row('Fremde Pläne','−75 %'):'')+
+    (lead?row('Vorlaufforschung',early?'+'+early*20+' %':'Ab '+(debut-lead)):'')+
+    group(button(s.research?.id===tech?'Noch '+duration+' Mon.':'Erforschen · '+mark(cost)+' · '+duration+' Mon.','research:'+tech,!!issue),
+      link('Forschung öffnen','lab'),cost>s.money?link('Hausbank','bank'):'')+
+    (issue?'<small>'+issue+'</small>':'')+(s.research?.id===tech?meter(Math.floor(researchProgress(s)*100)):'')
+}
+function productionInvestment(s,id) {
+  const required=(dockMissing(s,id)&&!s.water.buildUntil?dockCost:0)+160*s.presses.filter(p=>p.removed).length
+  const optional=toolChains[id].filter(key=>!count(s,key)).reduce((sum,key)=>sum+buildables[key][1],0)
+  return row('Pflichtanschaffungen',mark(required))+(optional?row('Selbst herstellen',mark(optional)):'')
+}
+
+function productMargin(s,id) {
+  const job=s.contracts[id],e=orderCost(s,job)
+  const profit=e.net/job.qty
+  const trend=s.sales[1]?.prices[id]??s.prices[id]
+  const change=trend===s.prices[id]?'→':trend>s.prices[id]?'↘':'↗'
+  return '<div class="catalogSheet"><strong>Auftragskalkulation · Schätzung</strong>'+
+    industryIndex(sectorOutlook(s,id))+row('Nachfrage',job.qty+' Stück')+
+    row('Verkaufspreis',unitMark(job.price)+' '+change)+
+    '<details data-fold="margin"><summary><span class="margin '+(profit<0?'negative':'')+'">'+
+    row('Marge',unitMark(profit)+' · '+Math.round(100*profit/job.price)+' %')+'</span></summary>'+
+    row('Material zum Tagespreis',unitMark(e.materials/job.qty))+row('Lohnanteil',unitMark(e.labour/job.qty))+
+    row('Energieanteil',unitMark(e.energy/job.qty))+row('Fracht und Wartung',unitMark((e.transport+e.upkeep)/job.qty))+
+    row('Verzugsabzug',unitMark(e.plan.penalty/job.qty))+row('Ausgaben je Stück',unitMark((e.income-e.net)/job.qty))+
+    row('Technische Schwierigkeit','◆'.repeat(difficulty(id))+'◇'.repeat(5-difficulty(id)))+'</details>'+
+    productionInvestment(s,id)+'</div>'
+}
+
+// Test the intended product even when the previous order still uses clean sheet metal.
+function needsExtraction(s,id) {
+  const p=s.presses[0]
+  if(!products[id].exhaust||p.removed) return false
+  const active=climateSources(s).filter(a=>a.p!==p)
+  return exhaustMap(s,[...active,{p,dirty:true}]).leaks.includes(p)
+}
+function launchText(s,id) {
+  const job=s.contracts[id]
+  const available=job&&!quoteTaken(s,job)?1:0
+  const ready=s.presses.filter((p,i)=>!p.removed&&p.health>0&&!p.service&&!(p.buildUntil>s.time)&&employee(s,i)).length
+  const current='Angebote · '+available+' · Pressen · '+ready+' / 2'
+  return current+(needsExtraction(s,id)?' · Bodenpresse · Abgase · Absaugung fehlt':'')
+}
+
+function launchCard(s,id,preparing=false) {
+  return '<section class="launch-card">'+researchSample(productTech(id))+'<div><b>Serienreif · '+products[id].name+'</b>'+
+    '<small>'+launchText(s,id)+'</small></div>'+group(button('Angebot ansehen','reviewOffer:'+id),
+      preparing?'':button('Produktion vorbereiten','prepare:'+id),button('Produktkatalog','catalog:'+id))+'</section>'
+}
+function machineReadiness(s,o,busy) {
+  if(o.removed) return 'Nicht vorhanden'
+  if(o.buildUntil>s.time) return 'Im Bau'
+  if(o.service) return 'Wartung'
+  if(o.health<=0) return 'Defekt'
+  if(o.stopped) return 'Ausgeschaltet'
+  return busy?'Ausgelastet':'Frei'
+}
+function toolReadiness(s,key) {
+  const [name]=departments[key]
+  const machines=s.objects.filter(o=>o.type===key)
+  const list=machines.map(o=>{
+    const active=o.operator!==undefined&&o.status==='Läuft'
+    const status=machineReadiness(s,o,active)
+    const free=active||status==='Frei'&&o.operator!==undefined?100-utilization(o):0
+    const location=name+' · '+o.x+' / '+o.y
+    return row(button(location,'locateTool:'+key+'-'+cell(o.x,o.y)),
+      (status==='Frei'&&o.operator===undefined?o.status||'Personal fehlt':status)+' · '+free+' %')
+  }).join('')
+  return row(componentLink(key),freeParts(s,key)+' Stück')+
+    (list||row(processStep(s,key),'Nicht vorhanden'))
+}
+
+function preparation(s,id) {
+  const p=products[id],qty=s.contracts[id].qty
+  const have=availableBlanks(s,id),paid=(s.purchase?.product===id?s.purchase.qty:0)+inbound(s,0,id)
+  const shortage=have+paid<qty
+  const estimate=orderCost(s,s.contracts[id])
+  const cash=Math.max(0,estimate.income-estimate.net-Math.min(have+paid,qty)*offer(s,id))
+  const raw=button(p.material+' · '+have+' / '+qty,'supplyFor:'+id)
+  const press=s.presses.map((o,i)=>row(link(o.name,'press'+i),machineReadiness(s,o,!!s.job)+
+    (o.removed?' · '+mark(160):''))).join('')
+  const pack=mainTables(s).map((o,i)=>row(link('Packtisch '+(i+1),'table'+i),machineReadiness(s,o,!!s.job))).join('')
+  const workers=s.posts.map((serial,i)=>serial===null?stationStaff(s,i,duties[i]):'').join('')
+  const parts=partLists[id].map(type=>{
+    const available=freeParts(s,type)+freeKits(s,componentFor(id,type))+(inputLoad(s,0,type)?.qty||0)
+    return row(componentLink(type),available+' / '+qty+' · '+unitMark(purchasePrice(s,id,type)))+
+      (available>=qty?'':group(button((s.network.buyParts?'✓ ':'')+'Zukaufen','buyParts'),link('Selbst herstellen','parts')))
+  }).join('')
+  return '<section class="preparation">'+row('<strong>'+p.name+'</strong>','Produktion vorbereiten')+
+    row(raw,unitMark(offer(s,id))+' · '+vendors[s.vendor])+(paid?row('Unterwegs',paid+' Stück'):'')+
+    row('Finanzbedarf · Schätzung',mark(cash))+
+    (cash>s.money?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
+    (shortage?group(button('Einkauf','supplyFor:'+id),
+      !s.autoBuy?button('Einkaufsautomatik','autoBuy'):''):'')+
+    parts+press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
+    (products[id].exhaust?row('Bodenpresse · Abgase',needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen','planAir'): '✓ Abluft'):'')+
+    (toolChains[id].length?'<hr><strong>Selbst herstellen · Freie Kapazität</strong>'+
+      machineRoutes(id)+
+      toolChains[id].map(key=>toolReadiness(s,key)).join(''):'')+'</section>'
+}
+function machineRoutes(id) {
+  return partLists[id].map(type=>'<div class="make-route">'+machineChain(type).map(key=>
+    buildables[key][0]+' → '+departments[key][3]).join(' → ')+'</div>').join('')
+}
+let prepareId=0
+function preparePanel(s) {
+  return launchCard(s,prepareId,true)+preparation(s,prepareId)+toolPanel(s,prepareId)
+}
+function productOffers(s,id) {
+  if(!s.skills.includes(id)) return row('Forschung fehlt',button('Forschungsweg','upgradePath:'+productTech(id)))
+  const filter=offerBooks.get(s)?.filter
+  const reset=filter&&filter!=='all'&&filter!==(products[id].sector||'classic')?
+    button('Filter zurücksetzen','offerSector:all'):''
+  return reset+offerCard(s,id,false)
+}
+
+function orderDates(s,o,e) {
+  const plan=e.plan,cost=e.income-e.net
+  const alternative=income=>mark(income)+' · Geschätzter Gewinn · '+flowAmount(income-cost,true)
+  const extended=o.spot||o.tender||o.extended?null:settlement(s,extendedOrder(o),plan.load)
+  const day=d=>dateAt(Math.floor(d/MONTH))+' · Tag '+(1+Math.floor(d%MONTH))
+  const load=plan.range?plan.range.map(day).join(' – '):day(plan.load)
+  return (plan.issue?row('Termin offen',plan.issue):
+    row('Produktionsbeginn',day(plan.start))+row('Fertigstellung',day(plan.finish))+
+    row('Verladung',load)+row('Zahlungseingang',o.spot?day(plan.load):dateAt(plan.payment)))+
+    (o.spot?'':row('Lieferfrist',dateAt(o.due)))+
+    (plan.penalty?row('Verzugsabzug','−'+mark(plan.penalty)):'')+
+    '<details data-fold="dates-'+o.product+'"><summary>'+(plan.measured?'Gemessener Takt':'Theoretischer Takt')+
+    ' · '+Math.round(plan.rate)+' Stück / Monat</summary>'+
+    row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.months+' Mon.')+
+    row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(cost))+
+    (o.spot?'':row('Verzugsabzug · 20 %',alternative(Math.round(o.qty*o.price*.8))))+
+    (extended?row('Frist +3 Monate · Preis −8 %',alternative(extended.income)):'')+
+    '</details>'
+}
+
+// An offer on screen survives month-end in the same position, with a review step for changed terms.
+const reviewedOffers=new WeakMap()
+function currentTerms(s,id) {
+  if(!reviewedOffers.has(s)) reviewedOffers.set(s,new Map())
+  const seen=reviewedOffers.get(s)
+  if(!seen.has(id)) seen.set(id,s.contracts[id])
+  return seen.get(id)===s.contracts[id]
+}
+function offerActions(s,id,taken) {
+  const queued=s.job||s.orderQueue.length
+  const action=taken?'Angenommen':queued?'In Warteliste aufnehmen':'Jetzt annehmen'
+  const spot=button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)
+  if(!currentTerms(s,id)) return group(button('Konditionen geändert · Prüfen','reviewTerms:'+id))
+  return (queued&&!taken?'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
+    group(button(action,'accept:'+id,taken),spot,taken?button('Warteliste zeigen','orderList:queued'):'',
+    button('Produktion vorbereiten','prepare:'+id))
+}
+function firstDelivery(s) {
+  const b=s.firstDecorated
+  if(!b) return ''
+  const pending=b.due>s.month
+  return '<section class="launch-bill"><b>Schmuckdosen · '+b.qty+' Stück</b>'+
+    (b.estimate?row('Vorkalkulation',flowAmount(b.estimate.income-b.estimate.cost,true)):'')+
+    row('Auftragswert',mark(b.income+b.penalty))+row('Verzugsabzug',mark(-b.penalty))+
+    row('Rechnungsbetrag',mark(b.income))+row('Produktionskosten',unitMark(-b.actual))+
+    row('Vor Zinsen und Steuern',flowAmount(b.income-b.actual,true))+
+    row(pending?'Ausstehend':'Zahlungseingang',mark(b.income)+' · '+dateAt(b.due))+'</section>'
+}
+
+function orderNavigation(s) {
+  const entries=orderEntries(s),plans=scheduleOrders(s)
+  const risk=entries.filter(e=>{
+    const p=plans.get(e.order)
+    return !e.order.spot&&(p?.issue||p?.late||e.left!==null&&e.left<=motionSeconds(MONTH))
+  }).sort((a,b)=>a.left-b.left)[0]?.order
+  return row('Aufträge · '+entries.length,risk?'⚠ '+(risk.name||risk.customer)+' · '+dateAt(risk.due):'')+
+    group(link('Angebote','product'),button('In Produktion','orderList:active'),button('Warteliste · '+s.orderQueue.length,'orderList:queued'))
+}
