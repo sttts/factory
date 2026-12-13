@@ -527,75 +527,6 @@ function directorHands(t,tier,suit,breathe,[tipX,tipY]) {
   })
 }
 
-// The steel stringers span nine open treads. The director follows the same pitch on business visits.
-function officeSteps(era) {
-  const edge=['#b77a3f','#e8912c','#f9bb23','#57c8b4'][era]
-  const step=i=>2.18-i*.234
-  const point=(x,i,h)=>iso(x,.35*i,step(i)+h)
-  const rail=x=>{
-    for(const i of [0,4,8]) {
-      pipe([...point(x,i,-.04),...point(x,i,.66)],1.5)
-      dot(...point(x,i,.67),2.65,edge,ink,1)
-    }
-    line([...point(x,0,.33),...point(x,8,.33)],ink,1.8)
-    line([...point(x,0,.67),...point(x,8,.67)],ink,5.2)
-    line([...point(x,0,.68),...point(x,8,.68)],edge,2.7)
-  }
-  for(const x of [.02,.91]) {
-    const start=point(x,0,-.04),end=point(x,8.64,-.04)
-    line([...start,...end],ink,10)
-    line([...start,...end],darkSteel[1],6.5)
-    block(x-.06,3.01,0,.13,.17,.07,steel)
-    pipe([...point(x,0,-.05),...iso(x,0,.06)],2.8)
-  }
-  rail(0)
-  for(let i=0;i<9;i++) {
-    const y=i*.35,h=step(i)
-    block(0,y,h-.074,.96,.35,.074,era?steel:wood,ink,1.1)
-    for(const v of [.09,.17,.25]) line([...iso(.15,y+v,h),...iso(.81,y+v,h)],era?'#49687f':'#a55d32',.88)
-    line([...iso(.02,y+.33,h),...iso(.94,y+.33,h)],edge,1.9)
-    for(const x of [.07,.89]) dot(...iso(x,y+.16,h),1.2,ink,null)
-  }
-  rail(.94)
-}
-
-function officeShell(era) {
-  for(const x of [6,8.85]) for(const y of [.25,2.65]) {
-    block(x,y,0,.14,.14,2,darkSteel)
-    block(x-.04,y-.04,0,.22,.22,.12,steel)
-    pipe([...iso(x+.07,y+.07,1.63),...iso(x+(x===6?.47:-.33),y+.07,1.99)],2.8)
-  }
-  block(6,.2,2,3,2.6,.18,darkSteel)
-  block(6,.2,2.18,3,2.6,.03,wood)
-  block(6,.2,2.21,3,.12,2.19,['#f7dda1','#ffe9b8','#d3ac83'])
-  block(6,.2,2.21,.1,2.6,2.19,['#f7dda1','#ffe9b8','#f6d69d'])
-
-  // Wallpaper gives way to wood panelling, then coloured acoustic panels.
-  const pitch=[8,13,22,37][era]
-  const tone=['#f5deaa','#eec88b','#bbe0e0','#e8f4ec'][era]
-  const trim=['#728776','#a0643e','#497186','#387871'][era]
-  for(const side of [1,-1]) face(6.11,side===1?.33:2.79,4.38,side,()=>{
-    const w=side===1?138:118
-    rect(0,0,w,104,gradient(0,0,0,104,'#827567',tone,tone),null)
-    rect(0,67,w,37,trim,null)
-    for(let i=6;i<w;i+=pitch) line([i,0,i,103],era===1?'#824e305c':'#28455430',1)
-    for(const y of [65,100]) rect(0,y,w,4,era>=2?steel[1]:'#ab7349',ink,.85)
-  })
-
-  // Rear beams belong behind the director, even at maximum office zoom.
-  block(6,.2,2.18,.09,.09,2.25,darkSteel)
-  block(6,.2,4.4,3,.1,.1,darkSteel)
-  block(6,.2,4.4,.1,2.6,.1,darkSteel)
-  face(6.28,.33,4.23,1,() => {
-    rect(0,0,52,30,'#9b5631',ink,2)
-    rect(3,3,46,24,'#fff6db',ink,1)
-    rect(5,5,42,19,gradient(0,5,0,24,'#779eaa','#f9d79c'),null)
-    dot(39,12,4,'#fffae2',null)
-    poly([6,23,6,9,10,9,11,18,21,13,21,18,31,13,31,18,41,13,41,23],'#94663c','#7e5a36',1)
-    for(let x=14;x<39;x+=5) rect(x,19,3,2,gold[0],null)
-  })
-}
-
 function officeSafe(tier) {
   block(-.02,-.02,0,.78,.76,.08,steel)
   block(0,0,.08,.74,.72,.93,darkSteel)
@@ -634,67 +565,12 @@ function officeIngot(x,y,z) {
   line([...iso(x+.04,y+.04,z+.14),...iso(x+.04,y+.48,z+.14)],'#ffffd9',1.2)
 }
 
-// Hilde takes calls at the open end of the desk. A red ledger brings out the job pages.
-function officeSecretary(t,overdrawn,period) {
-  const skin='#ffbf8e',jacket=period>=1990?'#377e86':'#963956'
-  const bob=Math.sin(t*3)*.65,call=!overdrawn&&t%11<5.5
-  const lift=call?Math.min(1,t%11*4,(5.5-t%11)*4):0
-  oval(0,0,13,5,'#3524384a',null)
-  for(const x of [-4,4]) {
-    limb([x,-24,x,-4],skin,4.2)
-    oval(x+2,-3,5,2.7,'#4e2833')
-  }
-  coachwork('M-8 -42 Q-11 -41 -10 -32 L-12 -16 Q-4 -12 10 -16 L8 -36 Q6 -44 -8 -42Z',jacket)
-  poly([-7,-42,6,-43,3,-32],'#fff4cf',ink,1)
-  dot(0,-37,2,'#efb63b',ink,1)
-  local(0,-51+bob,()=>{
-    oval(-9,-7,6,6,'#6f3727')
-    oval(0,0,10,10,skin)
-    coachwork('M-9 5Q-16 -11 -3 -12Q9 -14 11 -6Q4 -4 1 -7Q-1 -3 -7 -1L-7 5Z','#8f4430')
-    line([-9,-6,-5,-9,-1,-10],'#da8543',1.6)
-    for(const x of [1,8]) {
-      oval(x,-1,3.55,3,'#e1f3e7',ink,1.3)
-      dot(x+1,-.8,1,ink,null)
-    }
-    line([-7,-3,-2,-2],ink,1.4)
-    dot(-7,4,1.8,'#fff5b0',ink,1)
-    oval(5,5,2.2,call?1.1+.8*Math.sin(t*14):.8,'#b52f38',null)
-  })
-
-  // The sleeve follows the receiver between the folder and her ear.
-  const y=-32-lift*17+bob
-  limb([-8,-37,-16,-28,-12,y],jacket,5)
-  if(overdrawn) {
-    local(7,-32+bob,()=>{
-      ctx.rotate(.14)
-      poly([-12,-8,0,-6,12,-10,11,7,0,11,-11,8],'#fff9e6')
-      line([-9,-5,-2,-4,9,-7],ink,2)
-      for(let i=0;i<4;i++) line([-9,-1+2*i,0,1+2*i,9,-2+2*i],'#866b59',.8)
-      oval(5,1,4,3,null,'#bd352a',1)
-    })
-  } else {
-    local(-11,y,()=>{
-      ctx.rotate(-.25-lift*.38)
-      const plastic=period<1990?'#263944':'#417875'
-      coachwork('M-2 -10Q-6 -1 -2 9L5 9L5 4L1 3L1 -4L5 -5L5 -10Z',plastic,ink,1)
-      line([-2,-7,-3,0,-2,5],'#93bab4',1)
-    })
-    poly([1,-31,17,-37,20,-23,5,-18],'#efa747')
-    line([3,-31,16,-35],'#fff5d4',2)
-  }
-  dot(-12,y+1,3.2,skin)
-  limb([6,-35,12,-25,7,-24+bob],jacket,4)
-  dot(6,-25+bob,3,skin)
-}
-
-function office(t,tier,period,s) {
-  const away=s?.visit,era=architectureEra(period)
-  const [u,v]=iso(6,.2)
-  cached('office-shell-'+era,u-115,v-222,251,367,()=>officeShell(era),2)
+// Preserve the director's hand animation in the original illustration's coordinates.
+function directorRoom(t,tier,period,away,behindDesk) {
   if (tier>=4) {
-    tile(6.15,.59,2.22,2.64,1.94,'#be3d3f','#fcbd4a',2)
-    tile(6.27,.71,2.23,2.39,1.7,null,'#ffb640',1.7)
-    if(tier>=13) face(6.14,2.67,4.22,-1,()=>{
+    tile(6.4,.8,2.22,2.74,1.72,'#be3d3f','#fcbd4a',2)
+    tile(6.5,.9,2.23,2.54,1.52,null,'#ffb640',1.7)
+    if(tier>=13) face(6.37,2.48,4.22,-1,()=>{
       ctx.translate(7,6)
       ctx.scale(.77,.8)
       const ochre='#efa133'
@@ -723,7 +599,7 @@ function office(t,tier,period,s) {
       }
     })
   }
-  if(tier>=9) at(8.06,.5,2.21,()=>{
+  if(tier>=9) at(6.47,.76,2.21,()=>{
     cached('office-safe-'+Math.min(13,tier),-39,-53,90,104,()=>officeSafe(tier),2)
   })
   if(tier>=15) at(6.51,1.39,2.23,()=>{
@@ -742,7 +618,8 @@ function office(t,tier,period,s) {
   })
 
   // The desk hides his torso. Both sleeves use the same seat and breathing motion.
-  const seat=[7.43,1.29,2.22],sheet=[7.28,1.73,2.94]
+  const {chair,desk,level}=officePlan
+  const seat=[6.52+chair[0]-desk[0],1.61+chair[1]-desk[1],level],sheet=[7.28,1.73,2.94]
   const breathe=Math.sin(t*2)*.7
   const suit=directorSuit(tier)
   at(...seat,()=>{
@@ -754,11 +631,7 @@ function office(t,tier,period,s) {
     }
     if(!away) seatedDirector(t,tier,suit,breathe)
   })
-  if(away) {
-    // The safe stays behind the director while the desk and its lamp cover his shoes.
-    const pose=visitWhere(s)
-    if(atDirectorDesk(pose)) visitDirector(s,pose,visitGeometry(s,away),tier)
-  }
+  if(behindDesk) behindDesk()
   if(tier) block(6.55,1.65,2.21,1.9,.85,.66,['#e2a35a','#ab6333','#723820'])
   else for(const y of [1.73,2.41]) {
     for(const i of [0,1]) limb([...iso(6.7+i*1.52,y,2.22),...iso(8.22-i*1.52,y,2.87)],'#91999b',3)
@@ -795,11 +668,11 @@ function office(t,tier,period,s) {
   })
   if (tier>=10) {
     for(let i=0;i<Math.min(8,2*(tier-9));i++) {
-      officeIngot(8.49-i%2*.31,1.36,2.21+Math.floor(i/2)*.14)
+      officeIngot(8.44-i%2*.31,2.05,2.96+Math.floor(i/2)*.14)
     }
   }
   if(tier>=13) {
-    for(let i=0;i<14;i++) at(8.65+(i%3)*.06,1.98+(i%4)*.13,2.23+.065*Math.floor(i/4),()=>{
+    for(let i=0;i<14;i++) at(8.3+(i%3)*.06,2.25+(i%4)*.06,2.96+.065*Math.floor(i/4),()=>{
       oval(0,0,5,2.7,'#ffb20e','#966223',1)
       oval(0,-2,5,2.7,'#fff5a8','#a3741e',1)
     })
@@ -842,34 +715,6 @@ function office(t,tier,period,s) {
     rect(-10,-19,21,10,'#159563',ink,1.5,4)
     line([-8,-16,3,-16],'#9dd959',1.7)
   })
-  if(s) at(6.32,2.37,2.24,()=>officeSecretary(t,s.money<0,period))
-
-  // The cutaway glass corner has no mullion in front of the boss's face or writing hand.
-  for(const [x,y] of [[6,2.7],[8.9,.2]]) block(x,y,2.18,.07,.07,2.25,darkSteel)
-  block(6,2.7,4.4,.51,.07,.07,darkSteel)
-  block(8.9,.2,4.4,.07,1.3,.07,darkSteel)
-
-  // The tinted glass fades out at the cutaway instead of drawing a post through the desk.
-  for(const [x,y,side,span] of [[6,2.77,1,3],[8.94,away?1.39:.2,-1,away?1.38:2.57]]) {
-    face(x,y,4.38,side,()=>{
-      ctx.scale(side,1)
-      rect(0,0,span*unit,2.2*unit,gradient(0,0,span*unit,0,'#72d5e243','#a4eeee00'),null)
-    })
-  }
-  block(8.9,2.69,2.18,.08,.08,.66,darkSteel)
-  block(6,2.7,2.23,3,.07,.06,darkSteel)
-  block(8.9,away?1.39:.2,2.23,.07,away?1.41:2.6,.06,darkSteel)
-  for(const x of [6.18,6.34]) line([...iso(x,2.81,3.51),...iso(x+.29,2.81,4.17)],'#fff9e289',2.2)
-  // A brass-edged sign hangs on the front beam of the glass office.
-  if(s?.identity) face(6.11,2.81,2.32,1,()=>{
-    rect(0,0,133,19,'#155955',ink,1.7,2)
-    rect(2,2,129,15,null,'#efca75',1)
-    ctx.textAlign='center'
-    ctx.font='bold 12px Georgia,serif'
-    ctx.fillStyle='#ffefbf'
-    ctx.fillText(s.identity.companyName,66.5,13.8,120)
-  })
-  at(9.06,.4,0,()=>cached('office-steps-'+era,-139,-144,187,248,()=>officeSteps(era),2))
 }
 
 // New techniques add separate animated tooling to the original cast-iron press.

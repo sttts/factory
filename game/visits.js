@@ -66,6 +66,10 @@ function beginVisit(s,id,kind) {
     announce(s,siteAt(s,id).name+' · '+(access.banned?'Hausverbot bis '+dateAt(access.banned):declinedAppointment(id,s)))
     return false
   }
+  if(s.fittings[0].buildUntil>s.time) {
+    announce(s,'Im Bau')
+    return false
+  }
   const trip=typeof visitTrip==='function'?visitTrip(s,id):{toCar:4,road:7,toDoor:1.75,total:12.75}
   if(!trip) {
     announce(s,'Durchgang blockiert')
@@ -81,6 +85,9 @@ function beginVisit(s,id,kind) {
 function advanceVisits(s,dt) {
   const v=s.visit
   if(!v||v.stage==='meeting'||s.lost) return null
+
+  // A colleague already on the narrow flight has priority on the way down.
+  if(v.stage==='out'&&!v.elapsed&&s.briefings?.current&&s.briefings.current.phase!=='walk') return null
   const elapsed=Math.min(v.trip.total,v.elapsed+dt)
   if(s.network.traffic&&typeof visitWhere==='function') {
     const car=directorBody(s),next=directorBody(s,elapsed)

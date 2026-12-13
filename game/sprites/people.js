@@ -217,7 +217,7 @@ function firstResponse(s,event) {
 }
 
 // Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
-function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=false,rushed=false) {
+function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=false,rushed=false,feet) {
   const [, ,base,hat,scarf]=crew[id]
   const cloth=variant?['#32898b','#b4442a','#82683b','#3c6b97','#386055'][variant%5]:base
   const helmet=modern===true||modern>=2
@@ -249,14 +249,15 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
     }
     if(action==='doze') local(5,-72,()=>snore(cycle))
     const scale=1-((id+variant)%3)*.028
-    ctx.scale(facing*scale*(.95+profile*.034),scale)
+    const scaleX=facing*scale*(.95+profile*.034)
+    ctx.scale(scaleX,scale)
     if (action!=='drive') oval(2,0,15,6,'#22314242',null)
     const hip=-28+Math.abs(walk)*(1.3+profile*.35)+(action==='drive'?6:cargo?2:0)
     if (action!=='drive') {
       for(const side of [1,-1]) {
         const swing=side*walk
-        const ankle=side*4+swing*(back?6:cargo?7:10)
-        const high=walking ? Math.max(0,side*Math.cos(stride))*(4.4+.65*profile) : 0
+        const ankle=feet?feet[side][0]/scaleX-2:side*4+swing*(back?6:cargo?7:10)
+        const high=feet?-feet[side][1]/scale:walking ? Math.max(0,side*Math.cos(stride))*(4.4+.65*profile) : 0
         limb([side*4,hip,side*4+swing*4+high*.6,-15-high*.7,ankle,-5-high],pant,7)
         oval(ankle+2,-3-high,6.1,3.3,'#65412e',ink,1.65)
       }

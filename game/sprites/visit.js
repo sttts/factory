@@ -1,25 +1,5 @@
 'use strict'
 
-// The director and staff use the same nine treads, even after moving the office.
-function officeStairs(s) {
-  const stairs=[[7.43,1.29,2.22],[8.79,1.38,2.22],[9.54,.59,2.18]]
-  for(let i=1;i<9;i++) stairs.push([9.54,.59+.35*i,2.18-i*.234])
-  stairs.push([9.54,3.69,0],[9.5,4.5,0])
-  const [x,y]=officeExit(s)
-  for(const step of stairs) {
-    step[0]+=x-9
-    step[1]+=y-4
-  }
-  return stairs
-}
-
-// Paint the near handrail after the person on the stairs.
-function officeHandrail(s) {
-  const {x,y}=s.fittings[0]
-  line([...iso(x+4,y+.4,2.82),...iso(x+4,y+3.2,.948)],ink,4)
-  line([...iso(x+4,y+.4,2.84),...iso(x+4,y+3.2,.968)],'#d9dbcc',1.6)
-}
-
 function visitWalk(s,bay) {
   const m=mapOf(s),main=bay[0]===staffParking.x+staffParking.w/2
   const stairs=officeStairs(s),walk=[]
@@ -147,10 +127,17 @@ function visitGeometry(s,v) {
   if(cached) return cached
   const park=directorParking(s),gate=visitGate(v.id)
   const bay=v.trip.bay||[park.x+park.w/2,park.y+park.d/2]
-  const points=v.trip.walk||visitWalk(s,bay)
+
+  // A pre-reception save may still carry the old, shorter staircase. Keep its saved
+  // floor route and trip time while replacing the part above the foot of the stairs.
+  const path=v.trip.walk||visitWalk(s,bay)
+  const stairs=officeStairs(s)
+  const [exitX,exitY]=stairs.at(-1)
+  const atExit=path?.findIndex(([x,y,z])=>!z&&x===exitX&&y===exitY)
+  const points=atExit>=0?stairs.concat(path.slice(atExit+1)):path
   const home=points&&visitPath(points)
   const geometry={
-    home:home?.length?home:visitPath([[7.43,1.29,2.22],[9.54,.59,2.18],[9.5,4.5,0],[bay[0]+.91,bay[1],0]]),
+    home:home?.length?home:visitPath([...stairs,[bay[0]+.91,bay[1],0]]),
     near:{x:bay[0],y:bay[1],vx:0,vy:1},
     far:{x:gate.bay[0],y:gate.bay[1],vx:gate.vx,vy:gate.vy},
     reception:visitPath([gate.door,gate.meet]),
@@ -412,19 +399,19 @@ function visitCarDoor(pose,model) {
   })
 }
 
-function atDirectorDesk(pose) {
-  return pose?.stage==='toCar'&&pose.x<9.09&&pose.z>1.9
+function inOffice(pose) {
+  return pose?.stage==='toCar'&&pose.z>0
 }
 
 // The director keeps his office silhouette. A leather document case swings from the near wrist.
-function visitDirector(s,pose,g,tier) {
+function visitDirector(s,pose,g,tier,feet) {
   const {x,y,z,stage,seat,distance}=pose
   if(seat>=.76) return
   const talk=stage==='meeting'
   const t=motionTime(s)
   const [u,v]=g.gate.host
   const facing=talk?Math.sign(u-x-v+y):Math.sign(pose.vx-pose.vy)||-1
-  const stride=distance*5.25
+  const stride=feet?.stride??distance*5.25
   const sway=talk?0:Math.sin(stride)
   const jacket=tier>=12?'#581a37':tier>=6?'#242b3f':tier>=2?'#645141':'#b49167'
   at(x,y,z,()=>{
@@ -437,8 +424,8 @@ function visitDirector(s,pose,g,tier) {
     }
     const bob=Math.abs(sway)*2+Math.sin(t*3)*.74+seat*9
     for(const a of [-1,1]) {
-      const lifted=talk?0:Math.max(0,a*Math.cos(stride))*5
-      const foot=a*5-a*sway*10.6
+      const lifted=feet?-feet[a][1]:talk?0:Math.max(0,a*Math.cos(stride))*5
+      const foot=feet?-facing*feet[a][0]+2:a*5-a*sway*10.6
       limb([a*5,-24+bob,foot*.63-lifted*.7,-15-lifted,foot,-4-lifted],jacket,7.8)
       oval(foot-2,-3-lifted,6.4,3.3,'#49302a',ink,1.3)
       line([foot-6,-4-lifted,foot-4,-5-lifted],'#ffdd9e',.9)
@@ -552,11 +539,10 @@ function drawVisit(s,enqueue,sky) {
   })
   if(pose.stage==='road'||!inDistrictView(pose.x,pose.y,134)) return
   const {x,y,z}=pose
-  const upstairs=pose.stage==='toCar'&&x<=10&&y<4
-  const depth=upstairs?12.01:Math.max(destination?receptionDepth(v.id,x,y):x+y,pose.seat?car.x+car.y+.14:-Infinity)
+  const upstairs=inOffice(pose)
+  const depth=upstairs?officeDepth(s.fittings[0]):Math.max(destination?receptionDepth(v.id,x,y):x+y,pose.seat?car.x+car.y+.14:-Infinity)
   enqueue(depth+.07,()=>{
-    if(!atDirectorDesk(pose)) visitDirector(s,pose,g,officeStatus(s).tier)
-    if(upstairs&&x>9.14) officeHandrail(s)
+    if(!upstairs) visitDirector(s,pose,g,officeStatus(s).tier)
     if(pose.seat) visitCarDoor(pose,v.car)
     if(pose.seat<.65) hitBox('visit',x,y,z-.12,47,90,info,visitRoles[v.kind])
   })

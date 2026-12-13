@@ -8,22 +8,43 @@ function pendingBriefing(s) {
   if(v&&!s.lost&&['knock','talk','advice'].includes(v.phase)&&briefingWorker(s,v)&&(v===waitingFor||!briefingBusy(s))) return v
 }
 
-// The agent walks the ordinary network to the stairs. Draw that same person on the upper floor.
-function drawBriefingVisitor(s,w,enqueue) {
-  const v=s.briefings.current
-  if(v.phase==='walk'||!atWork(w,'report')) return false
-  const down=v.phase==='return',walking=down||v.phase==='climb'
-  const inside=v.phase==='talk'||v.phase==='advice'
-  const stairs=officeStairs(s).slice(1)
-  const fraction=(s.time-v.start)/stairDays
-  const {x,y,z,distance}=visitSample(visitPath(stairs),walking?(down?fraction:1-fraction):0)
-  const o=s.fittings[0]
-  enqueue(depthAt(o.x,o.y)+(o.w+o.d)/2+1.95,()=>{
-    local(0,-z*unit,()=>crewSprite(s,w,x-(inside?.4:0),y,down?-1:1,walking?'walk':inside?'talk':'idle',
-      {back:!down,stride:distance*5,variant:w.serial%6}))
-    if(x>o.x+3.14) officeHandrail(s)
-  })
-  return true
+// Admission is a short UI animation during the paused conversation. The saved
+// phase still fully determines where to resume after a reload.
+const admissions=new WeakMap()
+function animateAdmission(s,elapsed) {
+  const v=s.briefings?.current
+  if(!admissions.has(v)) return
+  const progress=admissions.get(v)+elapsed/.8
+  if(progress>=1) admissions.delete(v)
+  else admissions.set(v,progress)
+  sceneDirty=true
+}
+
+function briefingPose(s) {
+  const v=s.briefings?.current
+  if(!v||v.phase==='walk') return
+  const worker=briefingWorker(s,v)
+  if(!worker) return
+  const returning=v.phase==='return',elapsed=s.time-v.start
+  const {x,y}=s.fittings[0],{guest,level}=officePlan
+  const stand=[x+guest[0],y+guest[1],level]
+  const stairs=officeStairs(s).slice(2)
+  let path=stairs,progress
+  if(returning) {
+    if(!v.receptionOnly) path=[stand,...stairs]
+    progress=elapsed/stairDays
+  } else if(v.phase==='climb') {
+    progress=Math.max(0,1-elapsed/(stairDays-receptionWait))
+  } else {
+    path=[stand,stairs[0]]
+    progress=v.phase==='knock'?1:1-(admissions.get(v)??1)
+  }
+  const pos=visitSample(visitPath(path),progress)
+  const walking=returning||progress>0&&(v.phase==='climb'||progress<1)
+  const sign=returning?1:-1
+  const face=walking?Math.sign(sign*(pos.vx-pos.vy))||1:-1
+  const back=walking&&sign*(pos.vx+pos.vy)<0
+  return {...pos,worker,face,back,walking,waiting:!walking&&pos.y-y<officePlan.partition}
 }
 
 const briefingHelp={
@@ -183,6 +204,7 @@ function handleBriefing(s,action) {
     readPressure(s)
   } else {
     if(!answerBriefing(s,action)) return
+    if(action==='admit') admissions.set(v,0)
     if(v.phase==='return') {
       closeDecision()
       if(action!=='later') {

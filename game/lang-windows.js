@@ -45,6 +45,9 @@ Gerade eben|Just now|À l’instant|Adesso|Ahora mismo|たった今|刚刚
 Die bisherige Firma bleibt unter Spielstände erhalten.|Your current company stays in Saved games.|Ton entreprise reste dans les parties sauvegardées.|La tua azienda rimane nelle partite salvate.|Tu empresa se conserva en las partidas guardadas.|今の会社はセーブデータに残ります。|当前公司会保留在游戏存档中。
 Neue Firma|New company|Nouvelle société|Nuova impresa|Nueva empresa|新会社を設立|新建公司
 Insolvenz|Bankruptcy|Faillite|Fallimento|Quiebra|倒産|破产
+Das Feld vor der Bürotreppe freihalten.|Clear the tile at the foot of the office stairs.|Libérez la case au pied de l’escalier des bureaux.|Libera la casella ai piedi della scala degli uffici.|Despeja la casilla al pie de la escalera de la oficina.|事務所の階段の下を1マス空けてください。|请空出办公室楼梯口的一格。
+Einen Weg vom Hallengang zur Bürotreppe öffnen.|Open a path from the shop aisle to the office stairs.|Dégagez le passage entre l’allée de l’atelier et l’escalier des bureaux.|Apri un passaggio dal corridoio del reparto alla scala degli uffici.|Abre un paso desde el pasillo de la nave hasta la escalera de la oficina.|工場の通路から事務所の階段へ通れるようにしてください。|请打通车间过道到办公室楼梯的通路。
+Erst die Treppe räumen lassen. Nach dem Besuch umbauen.|Wait for the visit to end before moving the stairs.|Attendez la fin de la visite avant de déplacer l’escalier.|Aspetta la fine della visita prima di spostare la scala.|Espera a que termine la visita antes de mover la escalera.|訪問が終わってから階段を移設してください。|请等会面结束后再移动楼梯。
 Direktion|Boss’s office|Direction|Direzione|Dirección|社長室|老板办公室
 Chronik|Company log|Chronique|Cronaca|Historial|社史|大事记
 Betriebsansichten|Factory views|Vues de l’usine|Viste di fabbrica|Vistas de fábrica|工場の表示切替|工厂视图

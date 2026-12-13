@@ -156,7 +156,7 @@ function book(s,amount,reason,type='expense',point=officeDesk,site=0) {
   if (type==='sale') s.revenue+=amount
   s.ledger.unshift({amount,reason,month:s.month})
   if (s.ledger.length>120) s.ledger.pop()
-  if(point===officeDesk&&s.fittings) point=[s.fittings[0].x+1.4,s.fittings[0].y+1.4,2.9]
+  if(point===officeDesk&&s.fittings) point=[s.fittings[0].x+officePlan.chair[0],s.fittings[0].y+officePlan.desk[1],2.9]
   if(amount) onPayment?.(s,amount,reason,point,type)
 
   // A draw brings the account to zero or exhausts the line. Receipts repay it first.

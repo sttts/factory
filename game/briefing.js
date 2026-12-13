@@ -33,7 +33,8 @@ function briefingTopics(s) {
 }
 
 const briefingPhases=['walk','climb','knock','talk','advice','return']
-const stairDays=1.15
+const stairDays=1.95
+const receptionWait=.42
 function briefingWorker(s,v) {
   return s.workers.find(w=>w.serial===v.serial)
 }
@@ -71,27 +72,27 @@ function advanceBriefings(s,busy=false) {
   const v=b.current
   if(v) {
     const w=briefingWorker(s,v),elapsed=s.time-v.start
-    if(!w?.agent||!w.onDuty||s.lost||s.incident||s.strike||s.visit||s.remodel) return endBriefing(s,5)
+    if(!w?.agent||!w.onDuty||s.lost||s.incident||s.strike) return endBriefing(s,5)
     if(v.phase==='return') {
       if(elapsed>=stairDays) endBriefing(s,v.delay)
       return
     }
     if(v.phase==='walk') {
-      if(elapsed>14) return endBriefing(s,10)
+      if(s.visit||s.fittings[0].buildUntil>s.time||elapsed>14) return endBriefing(s,10)
       if(!atWork(w,'report')) return
       v.phase='climb'
       v.start=s.time
-    } else if(v.phase==='climb'&&elapsed>=stairDays&&!busy) {
+    } else if(v.phase==='climb'&&elapsed>=stairDays&&(!busy||s.visit)) {
       // A late lorry can have arrived while the employee was walking upstairs.
-      if(!briefingTopics(s).some(t=>t.key===v.key)) {
-        Object.assign(v,{phase:'return',start:s.time,delay:5})
+      if(s.visit||!briefingTopics(s).some(t=>t.key===v.key)) {
+        Object.assign(v,{phase:'return',start:s.time,receptionOnly:true,delay:5})
         return
       }
       v.phase='knock'
     }
     return
   }
-  if(s.time<b.next||busy||s.lost||s.incident||s.strike||s.visit) return
+  if(s.time<b.next||s.fittings[0].buildUntil>s.time||busy||s.lost||s.incident||s.strike||s.visit) return
   b.next=s.time+1
   const topics=briefingTopics(s)
   const stillOpen=key=>topics.some(t=>t.key===key)
@@ -141,7 +142,7 @@ function answerBriefing(s,action) {
   b.deferred=retry?v.key:null
   b.last=w.serial
   b.count++
-  Object.assign(v,{phase:'return',start:s.time,delay:retry?15:60})
+  Object.assign(v,{phase:'return',start:s.time,receptionOnly:waiting,delay:retry?15:60})
   return true
 }
 
@@ -155,5 +156,6 @@ function validateBriefings(s,fail) {
     b.watch!==undefined&&(!key(b.watch)||!Number.isFinite(b.since))) fail()
   const v=b.current
   if(v!==undefined&&(!v||!natural(v.serial)||!key(v.key)||!briefingPhases.includes(v.phase)||
-    !Number.isFinite(v.start)||v.start>s.time||v.ordered!==undefined&&typeof v.ordered!=='boolean'||v.phase==='return'&&![5,15,60].includes(v.delay))) fail()
+    v.receptionOnly!==undefined&&typeof v.receptionOnly!=='boolean'||!Number.isFinite(v.start)||v.start>s.time||
+    v.ordered!==undefined&&typeof v.ordered!=='boolean'||v.phase==='return'&&![5,15,60].includes(v.delay))) fail()
 }

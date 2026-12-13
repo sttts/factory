@@ -228,9 +228,16 @@ function reviewRemodel(plan) {
   }
   const m=mapOf(d),field=flow(m,cell(...home))
   const clear=pos=>m.costs[cell(...pos)]&&field[cell(...pos)]<65535
-  const aisles=[home,[3,5],stockPoint(d),[9,9],officeExit(d)]
+  const [x,y]=officeExit(d)
+  const guest=s.briefings?.current
+  if(q.moves.some(m=>m.after.type==='office')&&(s.visit||guest&&guest.phase!=='walk')) {
+    return fail('Erst die Treppe räumen lassen. Nach dem Besuch umbauen.',d.fittings[0])
+  }
+  if(!m.costs[cell(x,y)]) return fail('Das Feld vor der Bürotreppe freihalten.',{x,y})
+  if(!clear([x,y])) return fail('Einen Weg vom Hallengang zur Bürotreppe öffnen.',{x,y})
+  const aisles=[home,[3,5],stockPoint(d),[9,9]]
   if(d.eastGate) aisles.push(stationPoint(d,8))
-  const reserved=new Set(aisles.map(p=>cell(...p)))
+  const reserved=new Set([...aisles,[x,y]].map(p=>cell(...p)))
   const access=[]
   for(const [i,p] of d.presses.entries()) {
     const preferred=p.access||stations[i]
@@ -457,7 +464,7 @@ function arrangeWorkshop(s,index) {
 // The original furniture predates the catalogue. Give it real footprints without charging old saves.
 function originalFurniture() {
   return [
-    {type:'office',x:6,y:0,w:4,d:4,cost:300},
+    {type:'office',x:6,y:0,w:officePlan.width,d:officePlan.depth,cost:300},
     footprint('bench',7,5,0),footprint('bench',10,5,0),
     {type:'cartons',x:10,y:1,w:3,d:1,cost:50},
     {type:'crates',x:10,y:8,w:3,d:1,cost:30},
@@ -468,10 +475,40 @@ function originalFurniture() {
 function mainTables(s) {return s.fittings.slice(1,3)}
 function deliveryPoint(s) {return s.fittings[1].drop||delivery}
 function cartonPoint(s) {return s.fittings[3].access||[11,2]}
+
+// All upstairs positions refer to the original 4 × 4 fixture. The extra approach square
+// belongs to the walking network, not to the building or the construction bill.
+const officePlan={
+  width:4,depth:4,level:2.22,partition:2.14,
+  flight:3,landing:1.13,steps:10,entry:.69,aisle:2.55,
+  chair:[1.14,2.73],desk:[.23,3.05],secretary:[1.22,.78],
+  wait:[2.56,1.21],guest:[2.55,2.94]
+}
+
+function stairPoint(i) {
+  const {flight,landing,depth,steps,level}=officePlan
+  return [flight+.5,landing+(i-.5)*(depth-landing)/steps,level*(1-i/(steps+1))]
+}
+
 function officeExit(s) {
   const {x,y}=s.fittings[0]
-  return [x+3,y+4]
+  return [x+officePlan.flight,y+officePlan.depth]
 }
+
+// Walk from the leather chair to the street via the same two doors and landing as the visitor.
+function officeStairs(s) {
+  const {x,y}=s.fittings[0]
+  const {level,steps,chair,wait,aisle,flight,entry,depth}=officePlan
+  const path=[chair,[aisle,chair[1]],wait,[aisle,entry],[flight+.5,entry],stairPoint(0)]
+  for(let i=1;i<=steps;i++) path.push(stairPoint(i))
+  path.push(stairPoint(steps+1),[flight+.5,depth+.5,0])
+  return path.map(([u,v,z=level])=>[x+u,y+v,z])
+}
+
+function belowOffice(o,x,y) {
+  return o.type==='office'&&(x<o.x+officePlan.flight||y<o.y+1)
+}
+
 function closeToTable(s,o) {
   return mainTables(s).some(b=>o.x>=b.x-2&&o.x<b.x+b.w+2&&o.y>=b.y-1&&o.y<=b.y+b.d+1)
 }
@@ -493,7 +530,8 @@ function fittingsIssue(s,o) {
   for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
     if(!hallTile(s,x,y)) return 'Kein Platz im Werk.'
     if(fixedWall(s,x,y)&&!(o.type==='office'&&y===hallBack(s))) return 'Feld belegt'
-    if(s.objects.some(b=>b.type!=='hall'&&(!b.raised||o.type==='office')&&onMap(b,x,y))) return 'Feld belegt'
+    if(s.objects.some(b=>b.type!=='hall'&&(!b.raised||o.type==='office')&&onMap(b,x,y)&&
+      !(b.type==='path'&&belowOffice(o,x,y)))) return 'Feld belegt'
     if(s.presses.some(p=>x>=p.x&&x<p.x+2&&y>=p.y&&y<p.y+2)) return 'Feld belegt'
     if(s.fittings.some(b=>b!==o&&onMap(b,x,y))) return 'Feld belegt'
   }

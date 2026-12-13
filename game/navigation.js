@@ -26,7 +26,7 @@ function mapOf(s) {
   for(const y of [...s.doors,...(s.gaps||[])]) costs[cell(5,y)]=10
   for(const p of s.presses) block(p.x,p.y,2,2)
   for(const o of s.fittings) {
-    if(o.type==='office') block(o.x+3,o.y,1,4)
+    if(o.type==='office') block(o.x+officePlan.flight,o.y+1,1,officePlan.depth-1)
     else block(o.x,o.y,o.w,o.d)
   }
   block(9,10,1,1)
