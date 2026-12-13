@@ -357,10 +357,10 @@ function forklift(s,pose=liftPosition(s)) {
       // and behind the mast. It follows the carriage only after the lift starts.
       if(pose.inserting&&!count) return local(...iso(-x,-y),()=>waitingPallet(s))
       if(!count) return
-      if(pose.inserting) return pallet(-1.78,-.41,reach+.07,count,s.product,isFinalPallet(s,count))
+      if(pose.inserting) return pallet(-1.78,-.41,reach+.07,count,s.product,isFinalPallet(s,count),s.job?.modelKey)
       for(const b of [-.395,-.075,.245]) shell(-1.78,b,reach,.77,.1,.07,wood)
       shell(-1.78,-.41,reach+.07,.77,.77,.083,wood)
-      local(...point(-1.395,-.025,reach+.157),()=>printedCarton(s.product,count,isFinalPallet(s,count),angle,shell))
+      local(...point(-1.395,-.025,reach+.157),()=>printedCarton(s.product,count,isFinalPallet(s,count),angle,shell,s.job?.modelKey))
     }
     if(!front) cargo()
     shell(-1.01,-.36,reach+.07,.07,.75,.49,steel)

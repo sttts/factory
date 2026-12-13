@@ -594,6 +594,7 @@ function publish(s,completed) {
   const issue=frontPage(s,completed)
   const column=pressColumn(s)
   if(column) issue.column=column
+  printBrands(s,issue)
   townStory(s,issue)
   lotteryMonth(s,issue)
   appealStory(s,issue)

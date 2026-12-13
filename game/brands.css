@@ -1,0 +1,52 @@
+/* A short catalogue strip on the quote and a larger, framed advertisement in print. */
+.model-stamp {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-width:0;
+  overflow-wrap:anywhere;
+  padding:4px 0;
+  color:#733725;
+}
+.model-stamp .model-art {
+  display:grid;
+  place-items:center;
+  flex:0 0 46px;
+  aspect-ratio:1;
+  background:#fff0d4;
+  border:1px solid #aa8155;
+  border-radius:5px;
+  overflow:hidden;
+}
+.model-art i { display:block; background:url(models.webp) no-repeat }
+.model-stamp > div { min-width:0; flex:1 }
+.model-stamp small,.model-stamp b,.model-hint,.buyer-letter summary small { display:block }
+.model-stamp b { font:900 18px/1.05 Georgia,serif }
+.model-stamp:is([data-model^="wolf"],[data-model="willi"],[data-model="mobile"]) b {
+  font:900 18px/1.05 system-ui,sans-serif;
+  color:#14547a;
+  letter-spacing:.03em;
+}
+.model-stamp:is([data-model="pear"],[data-model="touch"]) b { color:#1e684f }
+.model-catalogue { display:flex; flex-wrap:wrap; gap:4px 12px; margin:4px 0 }
+.model-catalogue .model-stamp { flex:1 1 270px }
+.model-catalogue .model-art,.trade-ad .model-art { flex-basis:72px }
+.window .model-stamp p { margin:2px 0; font:italic 15px/1.15 Georgia,serif }
+.buyer-note { margin:4px 0; padding:4px 7px; border-left:3px solid #a87b41; background:#fff8e4 }
+.buyer-note small { display:block; font-size:12px; line-height:1.2 }
+.buyer-note .customer-note { margin:2px 0; font:italic 15px/1.18 Georgia,serif }
+.buyer-mail { margin:7px 0 }
+.buyer-letter,.trade-ad {
+  margin:6px 0;
+  padding:7px;
+  background:#fff4d9;
+  border:3px double #956b39;
+  overflow-wrap:anywhere;
+  break-inside:avoid;
+}
+.buyer-letter summary { cursor:pointer; padding:4px 0 }
+.trade-ad { text-align:center; font-family:Georgia,serif }
+.trade-ad .model-stamp { text-align:left }
+.window .trade-ad p { font:italic bold 16px/1.16 Georgia,serif; margin:5px 0 }
+.goods-sheet .model-stamp { margin:0 3px }
+.model-hint { font-size:12px; color:#864c29; font-weight:bold; overflow-wrap:anywhere }

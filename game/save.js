@@ -252,6 +252,7 @@ function validateState(s,fail) {
   if(s.cart.handoff!==undefined&&(!Number.isFinite(s.cart.handoff)||s.cart.handoff<0||s.cart.handoff>=1)) fail()
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()
   validateDistrict(s,fail)
+  validateBrands(s,fail)
   validateLoads(s,fail)
   validateLift(s.lift,fail)
   if(!validRemodel(s)) fail()

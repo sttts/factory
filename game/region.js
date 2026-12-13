@@ -369,7 +369,9 @@ function siteLabel(s,p) {
   const scale=Math.max(.35,camera.scale)
   const status=p.owned?(p.open?'Eigenes Werk':'Ruht'):mark(remainingPrice(p))
   const stake=holding(p)?holding(p)+' % · ':''
-  const name=tr(site.name+' · '+stake+(rivalStatus(p)||status)),output=siteOutput(site)
+  const name=tr(site.name+' · '+stake+(rivalStatus(p)||status))
+  const model=modelFor(s,site.product)
+  const output=siteOutput(site)+(model?' · '+modelLabel(model):'')
   const selected=toolView?.hover===p.id
   at(a,b,z,()=>{
     ctx.scale(1/scale,1/scale)

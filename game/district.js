@@ -235,6 +235,7 @@ function showSite(id) {
 function visitSite(id,index=-1,slot=null) {
   const p=plantAt(state,id)
   if(!p) return
+  if(slot===null) meetMaker(state,p)
   delete p.handover
   siteIndex=id
   diplomacyId=0
@@ -506,7 +507,7 @@ function plantIntro(s,p,site) {
     speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
       p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
       p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)
-  return greeting+rivalPanel(s,p)+(sites[p.id]?visitLinks(s,p.id):'')+stakePanel(s,p)
+  return greeting+producerLine(s,p)+rivalPanel(s,p)+(sites[p.id]?visitLinks(s,p.id):'')+stakePanel(s,p)
 }
 
 function plantPanel(s,p) {

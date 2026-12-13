@@ -50,7 +50,7 @@ function customerTale(id,route,months,match,settle) {
     for(const [name,c] of Object.entries(s.network.clients)) {
       const invoice=c.history?.[0]
       if(invoice&&match(c,invoice,s)) return {name,product:invoice.product,orders:c.orders,late:c.late||0,
-        invoice:invoice.month,qty:invoice.qty}
+        invoice:invoice.month,qty:invoice.qty,...modelFields(invoice)}
     }
   },(s,e)=>settle(s.network.clients[e.name],e,s),2)
 }

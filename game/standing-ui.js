@@ -37,7 +37,7 @@ function standingRemedies(s,o) {
 
 function clientsPanel(s) {
   const clients=Object.entries(s.network.clients)
-  if(!clients.length) return paragraph('Noch keine Aufträge abgerechnet.')+link('Angebote','product')
+  if(!clients.length) return buyerMail(s)+paragraph('Noch keine Aufträge abgerechnet.')+link('Angebote','product')
   const cards=clients.map(([name,client],index)=>{
     const c=client.contract
     const missed=[s.job,...s.orderQueue].filter(o=>o?.name===name&&o.complaint).length
@@ -49,7 +49,7 @@ function clientsPanel(s) {
       return '<b>'+(mode==='sign'?'Liefervertrag':agreementLabels[mode])+'</b>'+agreementTerms(s,index,offer,mode)
     }).join('')
     const record=(client.history||[]).map(h=>
-      row(dateAt(h.month)+' · '+h.qty+' × '+products[h.product].name,mark(h.income)+(h.late?' · −'+mark(h.penalty):' · ✓'))).join('')
+      row(dateAt(h.month)+' · '+h.qty+' × '+products[h.product].name+brandHint(h.modelKey),mark(h.income)+(h.late?' · −'+mark(h.penalty):' · ✓'))).join('')
     return '<details class="client-card" data-fold="client-'+index+'"><summary>'+header+'</summary>'+
       (s.chronicle?diaryAside(s,e=>e.invoice!=null&&e.name===name):'')+
       row('Zuverlässigkeit',reliability(client)+' % · '+(client.orders-client.late)+' von '+client.orders+' pünktlich')+
@@ -58,7 +58,7 @@ function clientsPanel(s) {
       terms+proposals+(c?.renewal?row('Vertrag unterzeichnet',dateAt(c.renewal.start)+' · '+unitMark(c.renewal.price)):'')+
       (record?'<hr><b>Letzte Geschäfte</b>'+record:'')+'</details>'
   })
-  return cards.join('')+group(link('Zum Auftragsbuch','order'),link('Ausschreibungen','tender'))
+  return buyerMail(s)+cards.join('')+group(link('Zum Auftragsbuch','order'),link('Ausschreibungen','tender'))
 }
 
 function standingWarning(o) {

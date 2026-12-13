@@ -305,7 +305,7 @@ function renderOrderRow(row,entry,n) {
   const slip=row.firstElementChild
   const queued=stage==='queued'
   const title=queued?n+'. ':line?tr('Linie '+line)+' · ':''
-  const product=tr(products[order.product].name)
+  const product=tr(products[order.product].name)+(order.modelKey?' · '+tr(modelLabel(order.modelKey)):'')
   const quantity=(queued?'':done+' / ')+order.qty
   const customer=tr(order.name||order.customer)
   const price=order.internal?'':' · '+tr(unitMark(order.price??order.rate))

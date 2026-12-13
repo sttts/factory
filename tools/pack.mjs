@@ -36,6 +36,7 @@ const html=read('index.html')
   .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>'+read(file)+'</style>')
   .replace('url(title.webp)','url(data:image/webp;base64,'+readFileSync(new URL('game/title.webp',root)).toString('base64')+')')
   .replace('url(hilde.webp)','url(data:image/webp;base64,'+readFileSync(new URL('game/hilde.webp',root)).toString('base64')+')')
+  .replace('url(models.webp)','url(data:image/webp;base64,'+readFileSync(new URL('game/models.webp',root)).toString('base64')+')')
   .replace(/<script defer src="([^"]+)"><\/script>/g,(_,file)=>{
     scripts.push(read(file))
     return ''

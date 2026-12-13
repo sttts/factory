@@ -46,7 +46,7 @@ document.addEventListener('input',e=>{
 
 function boardMatches(s,id,match) {
   const p=products[id]
-  if(match(p.name)||match(p.material)||match(techniques[productTech(id)][0])) return true
+  if(match(p.name)||match(p.material)||match(techniques[productTech(id)][0])||brandMatch(s,id,match)) return true
   if(!toolChains[id].length&&s.presses.some(press=>match(press.name))) return true
   return toolChains[id].some(key=>match(departments[key][0])||match(departments[key][3]))
 }
@@ -111,7 +111,7 @@ function boardRows(b,{rows,pages,counts}) {
       '<span class="no-price">Noch kein Handel</span>'
     return '<button class="goods-row" data-action="boardPick:'+id+'" aria-pressed="'+(b.id===id)+'">'+
       '<span class="goods-name">'+researchSample(productTech(id))+'<span><b>'+products[id].name+'</b>'+
-      '<small class="'+(ready?'ready':listed?'locked':'')+'">'+status+'</small></span></span>'+figures+'</button>'
+      '<small class="'+(ready?'ready':listed?'locked':'')+'">'+status+(quote?.job.modelKey?' · '+modelCards.get(quote.job.modelKey).model:'')+'</small></span></span>'+figures+'</button>'
   }).join('')
   const paging=pages<=1?'':'<div class="board-pager">'+button('‹ Zurück','boardPage:-1',b.page===0)+
     '<b>'+(b.page+1)+' / '+pages+'</b>'+button('Weiter ›','boardPage:1',b.page===pages-1)+'</div>'
@@ -166,7 +166,7 @@ function boardDetails(s,item) {
   const when=first>year(s)?'Ab '+first:'Heute'
   const early=!ready&&first<research[id][1]?row(earlySwitch(s),when+' · +'+(research[id][1]-first)*advanceSurcharge+' %'):''
   const head='<div class="goods-preview">'+researchSample(tech)+'<div><small>'+sectors[p.sector||'classic']+'</small>'+
-    '<strong>'+p.name+'</strong><span>'+status+release+'</span></div></div>'
+    '<strong>'+p.name+'</strong><span>'+status+release+'</span></div></div>'+modelStamp(modelFor(s,id))
   let numbers=paragraph('Noch kein Handel')
   if(quote) {
     const {job,estimate,profit,margin}=quote

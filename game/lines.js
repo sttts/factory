@@ -25,6 +25,8 @@ function holdLine(line,until) {
 }
 
 function retireLine(s,id) {
+  const line=s.lines.find(l=>l.id===id)
+  if(line?.remaining) buyerResult(s,{...line,price:line.rate},'failed')
   s.lines=s.lines.filter(l=>l.id!==id)
   if(s.partLoads) s.partLoads=s.partLoads.filter(b=>b.to!==id)
   for(const o of s.objects) if(o.lineId===id) {
@@ -155,6 +157,8 @@ function operateLines(s,dt) {
       l.qty=bid.qty
       l.due=bid.due
       l.spot=!!bid.spot
+      l.modelKey=bid.modelKey
+      l.requestKey=bid.requestKey
     }
     const blanks=inputLoad(s,l.id,'blank')
     const stock=freeStock(s,0,l.product)+(blanks?.qty||0)
@@ -208,8 +212,10 @@ function operateLines(s,dt) {
         l.done++
         if (!l.remaining) {
           s.freight??=[]
-          s.freight.push({line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
+          s.freight.push({...modelFields(l),line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
             since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,charges:l.charges,estimate:l.estimate})
+          delete l.modelKey
+          delete l.requestKey
           announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
         }
       }
@@ -231,7 +237,7 @@ function handlePickups(s,dt) {
   if(cargo.spot) book(s,amount,cargo.customer,'sale',sideGate)
   else {
     customerResult(s,{...cargo,name:cargo.customer},late)
-    s.accounts.push({amount,name:cargo.customer,month:due,since:s.time})
+    s.accounts.push({amount,name:cargo.customer,month:due,since:s.time,product:cargo.product,...modelFields(cargo)})
   }
   recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})
   s.deliveries++

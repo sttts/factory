@@ -176,7 +176,7 @@ function packingInk(id) {
   if(id===0) return red
   return cartonPrint[products[id].sector]||[gold,steel,green,enamelBlue,darkSteel][id%5]
 }
-function printedCarton(id,n,last=false,angle=0,shell) {
+function printedCarton(id,n,last=false,angle=0,shell,modelKey) {
   const colors=packingInk(id)
   const tiers=Math.ceil(Math.min(n,12)/4)
   const h=tiers*.217
@@ -204,7 +204,8 @@ function printedCarton(id,n,last=false,angle=0,shell) {
       ctx.textAlign='center'
       ctx.font='bold 8px monospace'
       ctx.fillStyle=ink
-      ctx.fillText('F'+String(id+1).padStart(2,'0'),17,7.8)
+      const card=modelCards.get(modelKey)
+      ctx.fillText(card?tr(card.model):'F'+String(id+1).padStart(2,'0'),17,7.8,13)
     })
     side(-1,z+.206,()=>{
       for(const x of [3,9]) line([x,8,x,2,x-2,4,x,2,x+2,4],colors[0],1.2)
@@ -274,7 +275,7 @@ function packingBench(s,i) {
     if(!n&&stroke) goods(s.product,.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),motionTime(s))
     else for(const h of [0,.086]) blankPair(s.product,.35,5.56,z+h)
   }
-  if(ready>1) at(1.47,5.39,.86,()=>printedCarton(s.product,ready-1))
+  if(ready>1) at(1.47,5.39,.86,()=>printedCarton(s.product,ready-1,false,0,null,s.job?.modelKey))
   if(ready>0) goods(s.product,.93,5.65,.91,motionTime(s))
   if(ready<=1) at(1.57,5.23,.89,()=>{
     poly([-13,-4,9,-8,17,-2,-6,5],'#fff9dd',ink,1)
@@ -291,7 +292,7 @@ function carriedLot(s,w) {
   const l=w.lineId&&s.lines.find(line=>line.id===w.lineId)
   if(l) return {parts:true,id:l.product,n:l.transit}
   if(!s.toLift) return null
-  return {id:s.product,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}
+  return {id:s.product,modelKey:s.job?.modelKey,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}
 }
 
 function stockPile(s,enqueue,depthAt) {

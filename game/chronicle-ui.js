@@ -14,7 +14,7 @@ function diaryEntry(s,e,compact=false) {
   const {section,route,months}=factoryTales.get(e.id)
   const [first,yes,no]=diaryPages.get(e.id),outcome=taleOutcome(s,e)
   const label=section==='client'?clientLabel(e.name):e.name?properName(e.name):section==='town'?'Stimmen aus der Stadt':'Werkstattbuch'
-  const context=[e.firm,e.product!=null?products[e.product].name:'',e.invoice!=null?dateAt(e.invoice)+' · '+e.qty+' ×':'']
+  const context=[e.firm,modelLabel(e.modelKey),e.product!=null?products[e.product].name:'',e.invoice!=null?dateAt(e.invoice)+' · '+e.qty+' ×':'']
   const note=outcome==='yes'?yes:outcome==='no'?no:'Vorgang beendet. Der Bezug zur ursprünglichen Situation ist entfallen.'
   const date=outcome?e.end??s.month:e.month+months
   const head='<small>'+dateAt(e.month)+' · <b>'+label+'</b></small>'

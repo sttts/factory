@@ -255,7 +255,7 @@ function equipment(s,i,o) {
           if(l.packing>.68) goods(l.product,u,v,.88,motionTime(s))
           else blankPair(l.product,u,v,.88,13)
         }
-        if(l?.remaining&&l.done) at(u+.33,v,.88,()=>printedCarton(l.product,l.done))
+        if(l?.remaining&&l.done) at(u+.33,v,.88,()=>printedCarton(l.product,l.done,false,0,null,l.modelKey))
         break
       case 'kit': case 'aed': case 'extinguisher':
         at(u,v,0,()=>drawSafetyGear(type,o.rot))

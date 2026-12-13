@@ -213,8 +213,8 @@ function refreshMarket(s) {
   s.contracts=products.map((p,i)=>{
     let qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
     if(priceRing(s,i)) qty=Math.max(1,Math.floor(qty*.8))
-    return localOffer(s,{name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price:Math.round(s.prices[i]*115)/100,
-      qty,product:i,due:s.month+contractMonths(qty,i)})
+    return annotateQuote(s,localOffer(s,{name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price:Math.round(s.prices[i]*115)/100,
+      qty,product:i,due:s.month+contractMonths(qty,i)}))
   })
   s.sales.unshift({month:s.month,prices:[...s.prices],costs:[...s.materials]})
   if (s.sales.length>12) s.sales.pop()
@@ -304,9 +304,9 @@ function dispatch(s) {
   if(j.spot) book(s,income,j.name,'sale',shippingBay(s))
   else {
     book(s,-3,'Fracht','expense',shippingBay(s))
-    s.accounts.push({amount:income,month:due,name:j.name,since:s.time})
+    s.accounts.push({amount:income,month:due,name:j.name,since:s.time,product:j.product,...modelFields(j)})
   }
-  s.lastBill={month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
+  s.lastBill={...modelFields(j),month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
   recordFirstDelivery(s,j,s.lastBill)
   s.costs=0
@@ -434,7 +434,7 @@ function forecastCash(s) {
 
 // Cash sales are smaller lots without a deadline or contract premium.
 function marketLot(s,i) {
-  return {name:'Freier Markt',qty:24,price:s.prices[i],due:s.month,product:i,spot:true}
+  return labelOrder(s,{name:'Freier Markt',qty:24,price:s.prices[i],due:s.month,product:i,spot:true})
 }
 
 // A monthly quote belongs to one line. Spot lots and separate negotiations can repeat.
@@ -446,7 +446,7 @@ function quoteTaken(s,quote) {
 }
 function automaticOrder(s,id) {
   const quote=s.contracts[id]
-  return quoteTaken(s,quote)?marketLot(s,id):quote
+  return quote.declined||quoteTaken(s,quote)?marketLot(s,id):quote
 }
 
 function bindingOrder(o) {
@@ -454,7 +454,7 @@ function bindingOrder(o) {
 }
 
 function selectOrder(s,order) {
-  if(!order||s.lost||!s.skills.includes(order.product)) return
+  if(!order||order.declined||s.lost||!s.skills.includes(order.product)) return
   if(!order.spot&&!bindingOrder(order)&&quoteTaken(s,order)) return
   if(!s.job&&!s.orderQueue.length) return startJob(s,order)
 
@@ -468,7 +468,10 @@ function editOrder(s,order,action) {
   const queue=s.orderQueue,i=queue.indexOf(order)
   if(s.lost||i<0) return
   if(action==='remove') {
-    if(!bindingOrder(order)) queue.splice(i,1)
+    if(!bindingOrder(order)) {
+      buyerResult(s,order,'failed')
+      queue.splice(i,1)
+    }
     return
   }
   const to=action==='up'?i-1:action==='down'?i+1:i
