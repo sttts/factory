@@ -63,6 +63,7 @@ function seriesGuide(s,goal,card) {
   if(!order) actions.push(button('Angebot ansehen','reviewOffer:'+id))
   actions.push(button('Vorhaben ansehen','prepare:'+id))
   const tip=plan&&s.remodel?'Erst den laufenden Umbau abschließen.':
+    spot?.affordable?'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.':
     plan&&short?'Halte genug Geld für Material und Löhne zurück. Du kannst den Bau schon planen.':
     plan?'Lege den Standort fest. Erst die Bauzusage kostet Geld.':
     short?'Halte genug Geld für Material und Löhne zurück.':

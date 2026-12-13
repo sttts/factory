@@ -183,7 +183,8 @@ def play(browser, touch):
     if touch:
         click('#win-guide .desk-fold[data-fold=series-spot] summary')
         spot = guide.locator('[data-fold=series-spot]')
-        assert '24 Stück' in spot.inner_text() and spot.locator('[data-action="spot:1"]').is_enabled()
+        assert 'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.' in guide.inner_text()
+        assert '24 Stück' in spot.inner_text() and spot.locator('[data-action="spot:1"][data-intent=accept]').is_enabled()
         capture('alternative')
         assert js('!state.orderQueue.length')
     click(primary)

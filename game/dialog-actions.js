@@ -5,7 +5,7 @@ const confirmations=new Set([
   'research','wageApply',
   'buy','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','mandate:2','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
-  'repeatSale','fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
+  'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','pact:bonus','appointment:transfer','buildBranch','civic:shelter'
 ])
 const refusals=new Set(['forgetOffer','clearResearchGoal','wageCancel','pact:refuse','muteRoutine','managePlant:off','mandate:0','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])

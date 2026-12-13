@@ -379,7 +379,10 @@ def check(engine):
         assert book.locator('.offer-slip').first.get_attribute('data-offer') == '1'
         assert 'Geschätzter Gewinn' in book.inner_text()
         assert book.locator('.primary-action').get_attribute('data-action') == 'accept:1'
-        assert book.locator('.picked [data-intent=accept]').is_enabled()
+
+        # Both routes commit to a real lot. Only the selected customer's contract gets the primary rim.
+        assert book.locator('.picked [data-action="accept:1"][data-intent=accept]').is_enabled()
+        assert book.locator('.picked [data-action="spot:1"][data-intent=accept]:not(.primary-action)').is_enabled()
         capture('first')
         click('accept:1')
         assert js('state.orderQueue[0].product===1 && state.job.product===0')
