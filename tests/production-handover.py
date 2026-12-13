@@ -1,0 +1,129 @@
+"""Hand a live production run back and forth without losing equipment, cargo or payments."""
+import json
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_workshop
+
+
+root = Path(__file__).resolve().parents[1]
+url = 'https://factory.test/'
+
+# Start with the necessary skills and cash. Pay for the real bench, two works, stock and research.
+setup = """()=>{
+    const s=state=startShift(state.identity,9)
+    arrangeWorkshop(s,0)
+    s.autoOrder=false
+    s.money=10000
+    s.job=s.purchase=null
+    s.skills.push(24,23)
+    setResearchGoal(s,productTech(12))
+    learn(s,1)
+    if(!orderRemodel(s,finishPlan(s,24).plan)) throw Error('missing bench')
+    for(const id of [1,3]) if(!bidForPlant(s,id,plantBidLimit(s,plantAt(s,id)))) throw Error('missing works')
+    for(const id of [24,23]) selectOrder(s,s.contracts[id])
+    return [s.job.qty+s.orderQueue[0].qty,installedFinish(s,24).assetId,s.researchGoal]
+}"""
+
+# Run the normal simulation up to the next handover point, independent of the order events occur in.
+advance = """seen=>{
+    const s=state
+    if(!hasControl||speed) throw Error('expected a paused owner')
+    for(let i=0;i<6000;i++){
+        tick(s,.1,false)
+        if(!s.network.trips.length&&!s.network.mileage&&plantAt(s,3).owned){
+            if(!dispatchTrip(s,1,3,0,1)) throw Error('missing transfer')
+        }
+        const t=s.network.trips[0]
+        const events={
+            building:s.remodel&&s.time>1,
+            receiving:s.receipt,
+            transit:t&&!t.returning&&t.offset>0,
+            unloaded:t?.returning,
+            machining:activeStations(s).some(p=>p.buffer),
+            cart:s.cart.load,
+            packing:s.packing>0&&s.waiting,
+            loading:s.lift.load,
+            lab:s.research&&s.research.remaining<=1&&s.time%MONTH>MONTH-.25,
+            research:s.completedResearch===1,
+            setup:s.setup&&s.setup.remaining<s.setup.duration,
+            invoice:s.accounts.some(a=>a.product===24&&s.time>a.month*MONTH-.25),
+            paid:s.lastBill?.product===23&&s.accounts.length===0
+        }
+        for(const [name,ready] of Object.entries(events)) {
+            if(!ready||seen.includes(name)) continue
+
+            // Show the completion prompt on the owning page before releasing its lock.
+            if(name==='research') {
+                panels.replaceChildren()
+                updateUI(true)
+            }
+            return [name,serialize(s)]
+        }
+    }
+    throw Error(JSON.stringify({seen,time:s.time,order:s.job?.product,delivered:s.delivered}))
+}"""
+
+
+def check(engine):
+    errors = []
+    with engine.launch() as browser, browser.new_context(locale='de-DE') as context:
+        context.route(url, lambda route: route.fulfill(path=root / 'dist/Factory.html', content_type='text/html'))
+        context.on('page', lambda p: p.on('pageerror', lambda e: errors.append(str(e))))
+        context.set_default_timeout(12000)
+        idle = context.new_page()
+        idle.goto(url)
+        found_workshop(idle)
+        slot = idle.evaluate("setHints('off');gameId")
+        owner = context.new_page()
+        owner.goto(url)
+        owner.locator(f'#gameList [data-game="{slot}"]').click()
+        owner.wait_for_function('hasControl && !games.open')
+        qty, bench, goal = owner.evaluate(setup)
+        seen = []
+        bills = []
+
+        # Let the outgoing page's own lock handler flush unsaved work. Never copy a state into the other tab.
+        while 'paid' not in seen:
+            event, snapshot = owner.evaluate(advance, seen)
+            before = json.loads(snapshot)['state']
+            seen.append(event)
+            if event == 'research':
+                assert owner.locator('#win-patents').count(), owner.evaluate('[decisionDesk.open,state.patents.popup]')
+                assert owner.evaluate("state.messages.filter(m=>m.text===techniques[1][0]+' ist serienreif.').length===1")
+
+            idle.bring_to_front()
+            idle.evaluate("window.dispatchEvent(new Event('focus'))")
+            idle.wait_for_function('hasControl')
+            assert owner.evaluate("!hasControl && !saveLocal('manual')"), event
+            owner, idle = idle, owner
+            after = json.loads(owner.evaluate('serialize(state)'))['state']
+            assert after == before, (event, [k for k in before if before[k] != after.get(k)])
+            assert after['researchGoal'] == goal
+            if event == 'research':
+                assert not owner.locator('#win-patents').count()
+            if event == 'unloaded':
+                assert owner.evaluate('plantAt(state,3).stock[0]===state.network.trips[0].qty')
+            if event in ('setup', 'paid'):
+                bills.append(after['lastBill'])
+
+        # Both signed contracts must settle once, on their respective due dates.
+        assert len(seen) == 13, seen
+        assert [bill['product'] for bill in bills] == [24, 23], bills
+        assert after['totalSales'] == qty and after['deliveries'] == 2 and not after['accounts']
+        assert after['network']['mileage'] == 1 and not after['network']['trips']
+        assert after['skills'].count(1) == 1 and after['completedResearch'] == 1
+        assert owner.evaluate("installedFinish(state,23).assetId") == bench
+        assert owner.evaluate("installedFinish(state,23).tooling===23 && !state.setup")
+        for bill in bills:
+            rows = [r for r in after['ledger'] if r['reason'] == bill['name']]
+            assert rows == [dict(reason=bill['name'], amount=bill['income'], month=bill['due'])], rows
+        assert not errors, errors[:2]
+        print(engine.name, len(seen), 'handovers, 1 transfer, 1 research result and 2 paid orders OK', flush=True)
+
+
+with sync_playwright() as pw:
+    for engine in ([pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]):
+        check(engine)
