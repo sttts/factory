@@ -20,27 +20,112 @@ function trackSection() {
   }
 }
 
-function wagonFrame(x,width,angle) {
-  shade(x-width/2,-.77,width,1.54)
-  block(x-width/2-.16,-.16,.5,width+.32,.32,.11,darkSteel)
-  block(x-width/2,-.7,.56,width,1.4,.15,darkSteel)
-  for(const offset of [-1.22,1.22]) {
-    block(x+offset-.4,-.54,.37,.8,1.08,.22,darkSteel)
-    for(const d of [-.24,.24]) {
-      wheel(x+offset+d,.54,.41,10.8,angle)
-      face(x+offset+d,.58,.41,1,()=>{
-        dot(0,0,6.5,'#66717a')
-        ctx.rotate(angle)
-        line([-5,0,5,0],'#f4b65d',2)
-        dot(0,0,2,'#d7dcde',null)
+// Keep the moving wheel faces independent of the cached body and suspended axle boxes.
+function wagonRunningGear(spin) {
+  floor(0,0,.15,()=>{
+    rect(-92,-32,185,66,'#1623384b',null,0,13)
+    rect(-78,-25,159,55,'#1b243c75',null,0,11)
+  })
+  for(const a of [-1.22,1.22]) {
+    for(const y of [-.54,.54]) for(const d of [-.24,.24]) {
+      wheel(a+d,y,.41,10.8,spin)
+      if(y<0) continue
+      face(a+d,.58,.41,1,()=>{
+        dot(0,0,7,'#485864','#e9d8bb',1.2)
+        ctx.rotate(spin)
+        line([-6,0,6,0],'#efac50',1.8)
+        dot(0,0,2.4,'#e6d7bd')
       })
     }
-    block(x+offset-.4,.6,.48,.8,.09,.11,darkSteel)
+    face(a,.635,.55,1,()=>{
+      poly([-21,-2,21,-2,16,6,8,6,5,9,-5,9,-8,6,-16,6],gradient(0,-2,0,9,'#a8a397','#534943','#272632'))
+      for(const z of [1,3.8,6.6]) line([-5,z,5,z],'#d0b095',1.3)
+      for(const u of [-12,12]) dot(u,2,1.9,'#e7d8b8')
+    })
   }
-  for(const j of [0,1]) {
-    const h=j?width/2:-width/2-.12
-    for(const y of [-.61,.44]) block(x+h,y,.49,.12,.17,.22,darkSteel)
+}
+
+// Planked drop sides gave way to pressed panels, then stake cars and low intermodal decks.
+function wagonBody(era,i,load) {
+  const panel=i%2?['#ec9862','#b94c31','#6d3029']:['#8ac8bc','#237e77','#1f454a']
+  const rim=era===3?'#49c9bf':era===2?'#f8b42d':'#dcc498'
+  const metal=gradient(-40,0,60,8,'#2f3442','#829299','#344655')
+  const board=(x,y,w,sign,outer)=>{
+    const side=sign===1,flat=era>=2&&side
+    const h=flat?0:era===0?19:era===1?22:14
+    face(x,y,.8,sign,()=>{
+      if(h) {
+        const color=gradient(0,-h,0,0,...panel)
+        rect(0,-h,w,h,color,ink,1.4,1.5)
+        if(era===0) {
+          for(const j of [6,12]) {
+            line([1,-j,w-1,-j],panel[2],1.3)
+            line([2,-j+1,w-2,-j+1],panel[0],.7)
+          }
+        } else {
+          const n=side?8:4
+          for(let j=0;j<n;j++) {
+            const u=j*w/n+4
+            rect(u,3-h,w/n-8,h-7,panel[1],panel[2],1.6,3)
+            line([u+2,-5,u+w/n-10,-5],panel[0],1)
+          }
+        }
+        line([1,-h,w-1,-h],ink,3.1)
+        line([1,-h-1,w-1,-h-1],panel[0],1.8)
+      }
+      const n=side?(era===3?2:4):2
+      for(let j=0;j<=n;j++) {
+        const u=3+j*(w-6)/n
+        const rise=flat?(era===2?24:6):h+2
+        poly([u-3,1,u-2,-rise,u+2,-rise,u+3,1],metal,ink,.9)
+        line([u-1,-rise+1,u-1,-2],rim,1)
+        dot(u,-rise+2,1,'#faf1d5',null)
+        rect(u-4,-3,8,4,rim,ink,1,1)
+      }
+      if(outer&&!side) for(const u of [11,w-11]) {
+        rect(u-3,-11,6,9,'#bc3127',ink,1,1)
+        line([u-2,-9,u+2,-6],'#ffeec7',2)
+      }
+    })
   }
+
+  // Coupling shafts extend into the next wagon, buffers stay inside the pitch.
+  block(-2,-.12,.46,4,.24,.1,darkSteel)
+  block(-1.85,-.75,.52,3.7,1.5,.17,darkSteel)
+  for(const side of [-1,1]) for(const y of [-.52,.52]) {
+    pipe([...iso(side*1.82,y,.58),...iso(side*1.97,y,.58)],3)
+    face(side*1.97,y,.58,-1,()=>dot(0,0,5.1,'#47505b','#171c29',1))
+  }
+  face(-1.85,.77,.71,1,()=>{
+    poly([0,0,178,0,178,7,128,7,115,13,64,13,50,7,0,7],metal)
+    for(const u of [4,45,65,112,131,171]) rect(u,2,4,3,rim,null)
+    for(const u of [56,116]) dot(u,5,1.7,'#fef4bd',ink,.8)
+    for(const u of [68,104]) rect(u,4,7,5,'#132738',null,0,2)
+    rect(74,-1,29,12,'#fff0ce',ink,1,1)
+    ctx.fillStyle=ink
+    ctx.font='bold 9px monospace'
+    ctx.textAlign='center'
+    ctx.fillText('G–0'+(i+1),88,8)
+    dot(43,7,5,'#293948','#f3ac25',1.6)
+    line([38,7,48,7,43,7,43,3],'#f4b437',1.5)
+    for(const u of [6,155]) line([u,7,u,14,u+11,14,u+11,7],'#4b403c',1.7)
+  })
+
+  // Recessed floor of oak or pressed steel. Leave it visible on the return trip.
+  floor(0,0,.79,()=>{
+    rect(-89,-39,178,78,gradient(0,-39,0,39,...(era>=2?steel:['#ad603c','#ffe1a0','#b67448'])),ink,2,2)
+    for(let u=-80;u<88;u+=10) {
+      line([u,-38,u,38],'#29364389',1)
+      line([u+1,-38,u+1,38],'#fff4c999',1)
+      for(const v of [-27,27]) dot(u+4,v,.9,'#303141c0',null)
+    }
+    for(const v of [-33,33]) line([-87,v,87,v],era===3?rim:'#3a303573',2.2)
+  })
+  board(-1.85,.79,76,-1,false)
+  board(-1.85,-.79,178,1,false)
+  if(load!=null) railPallet(0,0,.8,load)
+  board(-1.85,.79,178,1,true)
+  board(1.85,.79,76,-1,true)
 }
 
 // The axle line follows the rail, and stack drift reverses during the return trip.
@@ -75,40 +160,40 @@ function shunter(s,x,t) {
 
 // A pallet stays bolted to a car until the crane's hook has lowered to it.
 function railPallet(x,y,z,id) {
-  block(x-1.1,y-.54,z,2.2,1.08,.1,wood)
-  if(id<3) {
-    const paint=id===2?red:steel
-    for(let i=0;i<3;i++) block(x-1.06,y-.5,z+.1+i*.18,2.12,1,.18,paint,ink,1.1)
-    for(const a of [-.75,.65]) {
-      tile(x+a,y-.51,z+.66,.095,1.02,'#3f5961',null)
-      block(x+a,y+.5,z+.09,.095,.012,.56,darkSteel,ink,.8)
+  at(x,y,z,()=>{
+    block(-1.1,-.54,0,2.2,1.08,.1,wood)
+    for(const u of [-.97,-.52,.07,.53]) block(u,.54,.022,.39,.01,.05,darkSteel,ink,.65)
+    if(id>2) {
+      for(const a of [-.97,.04]) {
+        crate(a,-.46,.1,.9)
+        at(a+.45,0,.91,()=>{
+          rect(-13,-10,26,20,'#fff3cc','#85502b',1.2,2)
+          ctx.translate(0,5)
+          ctx.scale(.37,.37)
+          materialLot(id)
+        })
+      }
+      return
     }
-  } else {
-    for(const a of [-.97,.04]) crate(x+a,y-.46,z+.1,.9)
-  }
+
+    // The pair of coils stays at the same pickup height as the hoist slings.
+    for(const a of [-.52,.52]) at(a,0,.1,()=>{
+      oval(1,2,21,11,'#23293563',null)
+      ctx.scale(1.06,.92)
+      materialLot(id)
+    })
+  })
 }
 
-function railWagon(t,x,i) {
-  const body=i%2?['#e28952','#a84d2d','#743523']:['#a6cfad','#428878','#285855']
+// Use the same timestamp on both sides of the transfer. Reconstructing it from the
+// fractional animation phase can duplicate or lose the pallet for a single frame.
+const railPickupTime=i=>railRun+(i+.3)*railCycle
+
+function railWagon(t,x,i,era) {
+  const load=t.elapsed<railPickupTime(i)?t.product:null
   at(x,railY,0,()=>{
-    wagonFrame(0,3.7,(x-railStop)/.225)
-    block(-1.86,-.81,.69,3.72,1.62,.105,wood)
-    block(-1.85,-.8,.79,3.7,.1,.42,body)
-    block(-1.84,-.74,.79,.09,1.46,.44,body)
-    if(i>=t.unloaded&&!(i===t.unloaded&&t.elapsed>=railRun+(i+.3)*railCycle)) railPallet(0,0,.8,t.product)
-    block(-1.85,.69,.79,3.7,.105,.39,body)
-    block(1.76,-.8,.79,.09,1.58,.44,body)
-    face(-1.85,.805,1.18,1,()=>{
-      for(let j=0;j<=8;j++) {
-        rect(.4+21.5*j,-1,4,21,'#485862',ink,1)
-        for(const y of [2,17]) dot(2.4+21.5*j,y,1,'#e1d7b8',null)
-      }
-      rect(29,3,30,13,'#fff1c8',ink,1)
-      ctx.fillStyle=ink
-      ctx.font='bold 9px monospace'
-      ctx.textAlign='center'
-      ctx.fillText('G–0'+(i+1),44,13)
-    })
+    wagonRunningGear((x-railStop)/.225)
+    cached('rail-car-'+[era,i,load].join('-'),-125,-135,250,202,()=>wagonBody(era,i,load),2)
   })
 }
 
@@ -154,8 +239,54 @@ function freightOffice() {
   block(.39,1.38,4.06,.5,.48,.14,darkSteel)
 }
 
+// The static legs and beams travel as a single unit while the trolley crosses them.
+function railGantry(back,rig) {
+  const y=back?-1.55:3.58
+  const base=back?.14:.33
+  block(-1.65,y-.15,base,3.3,.3,.2,darkSteel)
+  face(-1.65,y+.155,base+.2,1,()=>{
+    for(let i=0;i<10;i++) rect(4+i*15.65,2,10,5,'#243242','#9daca9',.85,2)
+  })
+  for(const a of [-1.38,1.38]) {
+    const [u]=iso(a,y)
+    const leg=[rig[0],gradient(u-10,0,u+5,0,...rig),rig[2]]
+    block(a-.11,y-.1,base+.19,.22,.2,3.68-base,leg)
+    face(a,y+.11,3.8,1,()=>{
+      line([-2,6,-2,99],rig[2],1.3)
+      for(let j=0;j<3;j++) line([-4,111+j*9,4,117+j*9],ink,4)
+      for(const v of [2,96,137]) dot(0,v,1.7,'#fff6b8',ink,1)
+    })
+    block(a-.12,y-.12,base+.16,.24,.24,.46,darkSteel)
+    for(const b of [-.16,.16]) face(a+b,y+.16,base+.07,1,()=>{
+      dot(0,0,6,'#35424a')
+      dot(0,0,3.5,'#b3c2c5',ink,1)
+      dot(0,0,1.4,'#e3ac51',null)
+    })
+    pipe([...iso(a,y,2.77),...iso(a*.52,y,3.88)],2.3)
+  }
+  block(-1.65,y-.12,3.86,3.3,.24,.23,rig)
+  if(back) return
+
+  // Shaded I beams and a boarding ladder stand clear of the travelling winch.
+  for(const a of [-1.36,1.36]) {
+    block(a-.11,-1.69,3.62,.22,5.49,.28,rig)
+    face(a+.12,3.8,3.91,-1,()=>{
+      line([1,4,263,4],rig[0],1.6)
+      for(let i=0;i<9;i++) {
+        const u=4+i*31.8
+        line([u,1,u,13],ink,1.5)
+        dot(u,6,1.6,'#ffee9d',ink,.8)
+      }
+    })
+  }
+  at(-1.38,y+.18,3.88,()=>{
+    for(const u of [-7,6]) line([u,0,u,154],ink,2.5)
+    for(let v=4;v<155;v+=10) line([-7,v,6,v],'#889ea2',2)
+  })
+}
+
 // Both bogies ride on the outside of the siding. The hoist crosses to the roller bed.
-function railHoist(t,enqueue,depth) {
+function railHoist(t,enqueue,depth,era) {
   const phase=t?Math.max(0,Math.min(t.cars,(t.elapsed-railRun)/railCycle)):0
   const i=t?Math.min(t.cars-1,Math.floor(phase)):0
   const p=phase-i
@@ -167,44 +298,66 @@ function railHoist(t,enqueue,depth) {
   const x=railStop-railPitch*(1+(i?i-1+ease(0,.22):0)*(1-home))
   const travel=2.35*(ease(.46,.64)-ease(.9,1))
   const z=2.05-1.25*(ease(.2,.3)-ease(.3,.46))-1.43*(ease(.64,railDrop)-ease(railDrop,.9))
-  const carrying=t&&p>=.3&&p<railDrop
-  const rig=['#fff088','#ffb326','#b87526']
+  const carrying=t&&t.unloaded===i&&t.elapsed>=railPickupTime(i)
+  const rig=era>=2?['#a4f3e8','#39a9b0','#256b77']:gold
   const height=t&&t.product>2?.91:.66
 
-  // Keep the rear legs behind every wagon. The bridge and front legs pass in front.
-  for(const back of [true,false]) enqueue(depth+(back?-21:12),()=>at(x,railY,0,()=>{
-    const y=back?-1.55:3.58
-    block(-1.65,y-.15,.14,3.3,.3,.2,darkSteel)
-    for(const a of [-1.38,1.38]) {
-      block(a-.11,y-.1,.32,.22,.2,3.55,rig)
-      block(a-.12,y-.12,.33,.24,.24,.46,darkSteel)
-      for(let j=0;j<3;j++) block(a-.12,y-.13,.94+j*.22,.24,.25,.095,rig,ink,.9)
-      line([...iso(a,y,2.77),...iso(a*.52,y,3.88)],ink,6)
-      line([...iso(a,y,2.77),...iso(a*.52,y,3.88)],'#ffbb27',3.3)
-    }
-    block(-1.65,y-.12,3.86,3.3,.24,.23,rig)
-    if(back) return
+  // The spreader moves in front of the cars and behind the front gantry.
+  enqueue(depth+11,()=>at(x,railY,0,()=>{
     if(carrying) railPallet(0,travel,z,t.product)
-    for(const a of [-1.36,1.36]) block(a-.11,-1.69,3.62,.22,5.49,.28,rig)
     for(const a of [-.74,.74]) {
-      line([...iso(a,travel,3.62),...iso(a,travel,z+height)],ink,2.1)
+      for(const b of [-.05,.05]) line([...iso(a,travel+b,3.98),...iso(a,travel+b,z+height)],ink,1.5)
       if(carrying) line([...iso(a,travel-.5,z+.1),...iso(a,travel,z+height),...iso(a,travel+.5,z+.1)],ink,2.1)
     }
     block(-.91,travel-.1,z+height,1.82,.2,.11,darkSteel)
+    for(const a of [-.74,.74]) cranePulley(...iso(a,travel+.12,z+height+.09),5.5,z*5)
+  }))
+
+  // Keep the rear legs behind every wagon. The bridge and front legs pass in front.
+  for(const back of [true,false]) enqueue(depth+(back?-21:12),()=>at(x,railY,0,()=>{
+    const bounds=back?[-20,-290,175,319]:[-238,-269,390,408]
+    cached('rail-gantry-'+[back,era>=2].join('-'),...bounds,()=>railGantry(back,rig))
+    if(back) return
+
     block(-1.54,travel-.23,3.92,3.08,.46,.21,steel)
-    block(-.52,travel-.36,4.12,1.04,.72,.28,rig)
-    for(let n=0;n<6;n++) line([...iso(-.47+n*.16,travel+.37,4.13),...iso(-.34+n*.16,travel+.37,4.38)],ink,3.8)
-    at(.36,travel,4.52,()=>dot(0,0,5,t&&Math.sin(t.elapsed*12)>0?'#fff9a6':'#ff6236'))
+    face(-1.54,travel+.24,4.13,1,()=>{
+      rect(1,1,146,8,gradient(0,0,0,10,'#afc3cf','#2d4356'),ink,1)
+      for(let u=4;u<147;u+=10) dot(u,5,1.3,'#e7dcb6',ink,.8)
+    })
+    for(let i=0;i<5;i++) tile(.51+i*.18,travel-.22,4.14,.18,.44,i%2?ink:'#ffd135',null)
+    at(-.98,travel,4,()=>{
+      ctx.scale(.55,.55)
+      craneCab(era)
+    })
+    for(let i=0;i<8;i++) {
+      const flange=i===0||i===7
+      face(-.28+i*.1,travel,4.32,-1,()=>dot(0,0,flange?13:10,flange?rig[1]:'#77848b',ink,1))
+    }
+    face(.46,travel,4.32,-1,()=>cranePulley(0,0,9,z*5))
+    at(-.92,travel,4.81,()=>{
+      const on=t&&Math.sin(t.elapsed*12)>0
+      if(on) signalGlow(0,0,16,'#ff852a','ea')
+      dot(0,0,4,on?'#fff9a6':'#ff6236')
+    })
   }))
 }
 
 function railSignal(x,y,open) {
-  block(x-.13,y-.13,.03,.26,.26,.25,steel)
-  block(x-.06,y-.06,.28,.12,.12,1.91,darkSteel)
+  at(x,y,0,()=>{
+    oval(0,0,14,7,'#16263847',null)
+    oval(0,-4,11,5,'#465567')
+    pipe([0,-6,0,-94],4)
+    for(const z of [-18,-42,-66]) rect(-5,z,10,9,'#a72222',ink,.8,1)
+  })
   at(x,y,2.08,()=>{
     rect(-10,-20,20,43,'#243445','#f3e7be',1.8,6)
     dot(0,-10,6.6,open?'#703839':'#ff392c')
     dot(0,11,6.6,open?'#3eff84':'#325d55')
+    for(const v of [-10,11]) {
+      line([-7,v,-7,v-6,-4,v-8,5,v-8,8,v-5,8,v],'#0e1e2d',3)
+      line([-4,v-8,4,v-8],'#97a5a9',1)
+    }
+    signalGlow(0,open?11:-10,16,open?'#3eff84':'#ff392c','b1')
     dot(-1,open?9:-12,2.1,'#fffada',null)
   })
 }
@@ -215,9 +368,18 @@ function railPlatform() {
   block(.14,1.68,.34,20.56,1.34,.22,darkSteel)
   for(let i=0;i<20;i++) {
     tile(i,1.18,.31,.89,.12,'#fff1c1',null)
-    for(let j=0;j<4;j++) block(i+j/4+.14,1.72,.56,.14,1.26,.06,steel,ink,.9)
+    for(let j=0;j<4;j++) {
+      const x=i+j/4+.21
+      pipe([...iso(x,1.76,.54),...iso(x,2.96,.54)],3.8)
+      face(x,3.01,.54,1,()=>dot(0,0,2.7,'#a9b5b4',ink,.7))
+    }
+    if(i%2===0) tile(i+.24,3.1,.31,.64,.12,'#ffb324',null)
   }
-  for(const a of [-1.55,3.58]) block(.08,a-.05,.06,14.55,.1,.08,darkSteel)
+  for(const a of [-1.55,3.58]) {
+    const z=a<0?.06:.3
+    block(.08,a-.05,z,14.55,.1,.08,darkSteel)
+    line([...iso(.08,a,z+.09),...iso(14.63,a,z+.09)],'#eee0ca',1.8)
+  }
 }
 
 // Every moving part shares the factory projection, contact plane and painter's depth queue.
@@ -247,13 +409,13 @@ function drawRail(s,enqueue,season) {
     if(a+4<=end) track()
     else assemblePart({x:a,y:y-1.2,w:4,d:2.4,type:'road'},(end-a)/4,track)
   }
-  const t=r.train
+  const t=r.train,era=shopEra(s)
   if(t) {
     const x=railPosition(t)
     for(let i=0;i<t.cars;i++) {
       const px=x-(i+1)*railPitch
       if(inDistrictView(px,y,185)) enqueue(depth+px,()=>{
-        railWagon(t,px,i)
+        railWagon(t,px,i,era)
         hitBox('rail',px,y,-.35,168,122,'Güterzug',i<t.unloaded?'Leerfahrt':railLoad+' × '+products[t.product].material)
       })
     }
@@ -266,7 +428,7 @@ function drawRail(s,enqueue,season) {
   // Keep the rear embankment behind both the crane and the longest train.
   for(const [a,b,w] of [[-8,4,176],[-5,4.7,148],[-1,5,183],[.6,4.3,136],[5,4.1,151],[6.8,5,187],[10,4,126],[12,4,191]]) {
     at(a,y-b,0,()=>oval(16,6,w*.34,w*.12,'#42362e38',null))
-    enqueue(depth-18,()=>districtTree(a,y-b,w,season))
+    enqueue(depth-24,()=>districtTree(a,y-b,w,season))
   }
   const platform=()=>at(-10,y,0,()=>cached('rail-platform',-190,-60,1240,780,railPlatform,1.2))
   if(f<.6) assemblePart({x:-10,y:y-2,w:25,d:6.5,type:'road'},f/.6,platform)
@@ -284,8 +446,8 @@ function drawRail(s,enqueue,season) {
   if(f<1) {
     // Bridge assembly follows the track gang. Each leg retains its normal depth relative to the train.
     const bridge={x:-.7,y:y-1.7,w:3.4,d:5.5,height:4}
-    railHoist(t,(z,paint)=>enqueue(z,()=>assemblePart(bridge,Math.max(0,2*f-1),paint)),depth)
-  } else railHoist(t,enqueue,depth)
+    railHoist(t,(z,paint)=>enqueue(z,()=>assemblePart(bridge,Math.max(0,2*f-1),paint)),depth,era)
+  } else railHoist(t,enqueue,depth,era)
   const now=motionTime(s)
   if(f<1) enqueue(depth+end+.7,()=>craftsperson(now,end-.23,y+.93,.14,1,false))
   enqueue(depth+15,()=>{

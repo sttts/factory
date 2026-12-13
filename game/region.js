@@ -502,7 +502,7 @@ function drawConstruction(s,project,x,y) {
     })
     person(7,2.97,3.04,t,-1,'repair',0,.52+.43*Math.cos(t*7),.53)
     if(Math.sin(t*2)>.12) hotRivets(2.58,3.16,1.02,t)
-    latticeCrane(t,7.92,2.9)
+    latticeCrane(t,7.92,2.9,false,shopEra(s))
     const phase=t*.94
     person(5,5.43+2.32*Math.sin(phase),6.74,t,Math.cos(phase)>0?1:-1,'walk',t*6,0,0,0,false,'boxes')
     plankPile(7.7,7.5,0,4)

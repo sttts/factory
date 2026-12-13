@@ -34,9 +34,15 @@ def check(engine):
                 camera.zoom=zoom
                 projectCamera()
                 const frames=[],sheet=(modern?cabOverSheets:fleetSheets)[type]
-                let matrix,crop,sprite
+                let matrix,crop,sprite,lots
                 ctx.drawImage=(img,...args)=>{
                     paint(img,...args)
+
+                    // The freight overlay is its own cached image. Count it independently of the chassis.
+                    if(img===layers.get('stock-0')) {
+                        lots++
+                        return
+                    }
                     sprite=img
                     matrix=ctx.getTransform()
                     crop=args
@@ -55,8 +61,11 @@ def check(engine):
                     hits.length=0
                     isolated.resetTransform()
                     isolated.clearRect(0,0,400,400)
+                    lots=0
+                    sprite=null
                     freightCar(state,trip,pose)
                     const detail=JSON.stringify({modern,type,zoom,returning,pose})
+                    if(lots!==(returning?0:type+1)) throw Error('Wrong load '+detail)
 
                     // Compare the painted wheelbase to a real step on the same road, independent of zoom.
                     const next={...trip}
