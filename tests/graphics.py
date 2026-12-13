@@ -440,12 +440,58 @@ def check(engine):
         }""")
         page.mouse.move(*point)
         page.wait_for_function("hits.some(h=>h.marker&&h.id==='press1')", timeout=5000)
+
+        # A hover shows both local readings, even without an overlay or with a different layer selected.
+        badge = js("""()=>{
+            const s=state,p=s.presses[1],r=world.getBoundingClientRect()
+            const [x,y]=equipmentPoint(p)
+            const read=()=>{
+                render(s)
+                const markers=shopMarkers.filter(m=>m.hit?.id==='press1')
+                if(markers.length!==1||markers[0].kind!=='inspect') throw Error('Duplicate or missing gauges')
+                const labels=[],bars=[],text=ctx.fillText,bar=machineBar
+                try {
+                    ctx.save()
+                    ctx.fillText=value=>labels.push(value)
+                    machineBar=(x,y,w,ratio,color)=>bars.push({ratio,color})
+                    markers[0].paint()
+                } finally {
+                    ctx.fillText=text
+                    machineBar=bar
+                    ctx.restore()
+                }
+                if(bars.length!==4||labels[0]!=='Zustand'||labels[2]!=='Auslastung') throw Error(labels)
+                return {climate:labels.slice(4).join(' '),heat:bars[2],air:bars[3]}
+            }
+            const cool=read()
+            if(cool.climate!=='Hitze 20 °C Smog 0 %'||cool.heat.ratio||cool.air.ratio) throw Error(cool.climate)
+            s.air={[cell(x,y)]:[370,480]}
+            for(const view of ['Wartung','Hitze','Abluft','Keine']) {
+                overlay=view
+                const hot=read()
+                if(hot.climate!=='Hitze 34 °C Smog 37 %'||hot.heat.ratio!==.48||hot.air.ratio!==.37||
+                   hot.heat.color===cool.heat.color||hot.air.color===cool.air.color) throw Error(view+' '+hot.climate)
+            }
+            const h=hits.find(item=>item.id==='press1'&&item.marker)
+            for(const a of hits.filter(item=>item.marker&&item!==h)) {
+                if(a.u+a.w>h.u&&h.u+h.w>a.u&&a.v+a.h>h.v&&h.v+h.h>a.v) throw Error('Hover covers warning')
+            }
+            return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
+        }""")
+        page.mouse.move(*badge)
+        page.wait_for_function("pointer.over?.marker && pointer.over.id==='press1' && !sceneDirty", timeout=5000)
+        assert js("""()=>{
+            const h=pointer.over
+            return $('#tip').getBoundingClientRect().top>=world.getBoundingClientRect().top+camera.y+(h.v+h.h)*camera.scale
+        }""")
+        capture("machine-air")
+        js("delete state.air")
         page.mouse.move(10, 10)
         page.wait_for_function("!hits.some(h=>h.marker&&h.id==='press1')", timeout=5000)
         js("""()=>{
             overlay='Wartung'
             render(state)
-            if(!hits.some(h=>h.marker&&h.id==='press1')) throw Error('Missing maintenance gauge')
+            if(!hits.some(h=>h.marker&&h.id==='press1')||shopMarkers.some(m=>m.kind==='inspect')) throw Error('Wrong maintenance gauge')
             overlay='Keine'
             render(state)
         }""")

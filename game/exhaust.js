@@ -110,7 +110,7 @@ function ductPanel(s,win) {
   const location=o=>row(buildables[o.type][0],coords(o))
   const rule='Pro Abgasquelle eine Absaugung im Umkreis von fünf Feldern. Leitungen müssen bis zum Schornstein reichen.'
   const status=issue||(items.length?'Anschluss fehlt':until>s.time?'Im Bau · ≈ '+countdown(until-s.time)+' s':'Angeschlossen')
-  const sourceCard=source?row(stationData(s,source).name,airReading(airAt(s,source.x,source.y))):''
+  const sourceCard=source?row(stationData(s,source).name,airReading(machineAir(s,source))):''
   const range=source&&fan?row('Abstand / Reichweite',cents.format(fanDistance(fan,source))+' / '+fanReach):''
   const parts=path?row('Luftleitung',path.filter(o=>o.type==='duct').length)+row('Wanddurchführung',wallCrossings(s,path).length):''
   const fix=items.length&&!issue?'<section class="finding urgent"><strong>Fehlt</strong>'+items.map(location).join('')+
@@ -128,7 +128,7 @@ function ductFlow(s,target) {
   const nodes=[],links=[],range=[]
   const id=o=>s.presses.includes(o)?'press'+s.presses.indexOf(o):'obj:'+s.objects.indexOf(o)
   if(source) nodes.push({id:id(source),pose:source,point:equipmentPoint(source),level:'selected',
-    name:stationData(s,source).name,detail:airReading(airAt(s,source.x,source.y))})
+    name:stationData(s,source).name,detail:airReading(machineAir(s,source))})
   if(fan) {
     for(let i=0;i<=48;i++) {
       const t=i*Math.PI/24

@@ -165,10 +165,14 @@ function clampCamera() {
 
 // Follow live anchors through the depth queue. Only a sprite in front can hide the chosen object.
 const focusIDs=new Set(),focusPoints=[]
+function hoveredHit() {
+  return !pointer.touch&&pointer.x>=0&&!drag?pointer.over:null
+}
 function findFocus(s) {
   focusIDs.clear()
   focusPoints.length=shopMarkers.length=0
-  if(!pointer.touch&&pointer.x>=0&&!drag&&pointer.over) focusIDs.add(pointer.over.id)
+  const hover=hoveredHit()
+  if(hover) focusIDs.add(hover.id)
   for(const win of panels.children) {
     if(win.classList.contains('stowed')) continue
     const id=win.dataset.kind
@@ -213,7 +217,7 @@ function hitBox(id,x,y,z,w,h,summary,detail) {
 
 function pressHit(s,p,i) {
   const capacity=bufferLimit(s,'cart')
-  return hitBox('press'+i,p.x+1,p.y+1,-.82,134,204,p.name+' · Zustand '+Math.ceil(p.health)+' % · Auslastung '+utilization(p)+' %',
+  return hitBox('press'+i,p.x+1,p.y+1,-.82,134,204,p.name,
     p.state+' · Ausgabe '+p.buffer+'/'+capacity+(p.buffer===capacity&&s.cart.stopped?' · Durchgang blockiert':''))
 }
 

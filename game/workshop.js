@@ -236,8 +236,8 @@ function equipment(s,i,o) {
     }
     if(i<0) return
     const machine=type==='press'||departments[type]
-    const hit=hitBox('obj:'+i,u,v,-.3,machine?120:70,type==='press'?176:machine?142:72,buildables[type][0]+
-      (machine?' · Zustand '+Math.ceil(o.health)+' % · Auslastung '+utilization(o)+' %':''),l?l.state:o.status||'Verkauf · '+mark(valueOf(s,o)))
+    const hit=hitBox('obj:'+i,u,v,-.3,machine?120:70,type==='press'?176:machine?142:72,buildables[type][0],
+      l?l.state:o.status||'Verkauf · '+mark(valueOf(s,o)))
     if(type==='bench') hit.bench=o
     if(machine) machineGauges(s,o,u,v,type==='press'?2.95:2.24,hit)
 }

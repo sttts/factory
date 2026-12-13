@@ -45,12 +45,18 @@ function climateSources(s,monthly=false,inspect=false) {
 }
 
 const clearAir=[0,0]
-const coughLevel=180,sweatLevel=320
+const coughLevel=180,sweatLevel=320,climateLimit=1000
 const degrees=heat=>20+Math.round(heat*.03)
 const smogPercent=smog=>Math.round(smog/10)
 function airAt(s,x,y) {
   return s.air?.[cell(Math.floor(x),Math.floor(y))]||clearAir
 }
+
+// Read the same tile at the centre of the machine on the floor, in its window and along the duct.
+function machineAir(s,o) {
+  return s.air?airAt(s,...equipmentPoint(o)):clearAir
+}
+
 function workerAir(s,w) {
   if(!s.air||!w?.onDuty) return clearAir
   const a=w.agent
@@ -108,8 +114,8 @@ function advanceClimate(s) {
     }
     const [exhaust,power]=feed.get(k)||clearAir
     const draw=fans.some(f=>Math.abs(f.x-x)+Math.abs(f.y-y)<=2)
-    gas=Math.min(1000,Math.floor(gas*(draw?.62:.91)+exhaust))
-    warmth=Math.min(1000,Math.floor(warmth*(draw?.69:.94)+power))
+    gas=Math.min(climateLimit,Math.floor(gas*(draw?.62:.91)+exhaust))
+    warmth=Math.min(climateLimit,Math.floor(warmth*(draw?.69:.94)+power))
     if(gas||warmth) {
       air??={}
       air[k]=[gas,warmth]

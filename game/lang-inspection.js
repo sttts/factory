@@ -3,6 +3,7 @@
 registerLocale(`
 Hustet|Coughing|Tousse|Tossisce|Tose|せき込んでいる|咳嗽中
 Schwitzt|Sweating|Transpire|Suda|Suda|汗をかいている|出汗中
+Smog|Smog|Smog|Smog|Esmog|スモッグ|烟雾
 Smog {0} %|Smog {0}%|Smog {0} %|Smog {0}%|Esmog {0} %|スモッグ {0}%|烟雾 {0}%
 Heißeste Stelle|Hottest spot|Point le plus chaud|Punto più caldo|Punto más caliente|最高温度|最高温度
 Dichtester Smog|Peak smog|Pic de smog|Picco di smog|Pico de esmog|最大スモッグ濃度|最高烟雾浓度

@@ -2,9 +2,9 @@
 
 // World space anchors, fixed-size lettering. Reserve the nearest spot for the most urgent warning.
 const shopMarkers=[]
-function addMarker(kind,x,y,z,width,priority,hit,paint,shift=0) {
+function addMarker(kind,x,y,z,width,priority,hit,paint,shift=0,height=34) {
   const [u,v]=iso(x,y,z)
-  shopMarkers.push({kind,u:u+shift,v,width,priority,hit,paint,count:1})
+  shopMarkers.push({kind,u:u+shift,v,width,height,priority,hit,paint,count:1})
 }
 
 function paintMarkers() {
@@ -25,12 +25,14 @@ function paintMarkers() {
       group.count++
       continue
     }
+    // Let the expanded gauge grow upwards, keeping its lower edge on the same machine.
     const occupied=placed.filter(p=>nearby(p,m))
-    const busy=y=>occupied.some(p=>Math.abs(p.y-y)<35*k)
-    m.y=Math.max(top,Math.min(bottom,m.v))
+    const busy=y=>occupied.some(p=>y-p.y<(m.height+1)*k&&p.y-y<(p.height+1)*k)
+    const ceiling=top+(m.height-34)*k
+    m.y=Math.max(ceiling,Math.min(bottom,m.v))
     while(busy(m.y)) m.y-=36*k
-    if(m.y<top) {
-      m.y=top
+    if(m.y<ceiling) {
+      m.y=ceiling
       while(busy(m.y)) m.y+=36*k
     }
     if(m.y<=bottom) placed.push(m)
@@ -38,24 +40,59 @@ function paintMarkers() {
 
   // Draw all leader lines first, keeping the lettering and the worst machine in front.
   for(const {u,v,x,y} of placed) if(y!==v||x!==u) line([u,v,x,y],'#ffdc7f',1.8*k)
-  for(const {x,y,width,paint,hit,count} of placed) {
+  for(const {x,y,width,height,paint,hit,count} of placed) {
     local(x,y,()=>{
       ctx.scale(k,k)
       paint(count)
     })
-    if(hit) hits.push({...hit,u:x-width*k/2,v:y-20*k,w:width*k,h:34*k,marker:count})
+    if(hit) hits.push({...hit,u:x-width*k/2,v:y+(14-height)*k,w:width*k,h:height*k,marker:count})
   }
+}
+
+function machineBar(x,y,width,ratio,color) {
+  rect(x,y,width,6,'#475660',null,0,1.5)
+  if(ratio>0) rect(x,y,width*ratio,6,color,null,0,1.5)
+  for(let j=1;j<5;j++) line([x+j*width/5,y,x+j*width/5,y+6],'#15223680',.9)
+}
+
+// Use the hall thermometer and smog scale. A notch marks where workers start sweating or coughing.
+function detailedGauges(o,condition,smog,heat) {
+  const alert='#ff6752',paper='#fff4cf'
+  rect(-96,-63,192,75,'#193043',o.health<20?alert:paper,1.8,7)
+  line([-88,-26,88,-26],'#66818a',1)
+  ctx.font='bold 13px "Trebuchet MS",sans-serif'
+  function reading(y,label,value,ratio,color,limit) {
+    ctx.textAlign='left'
+    ctx.fillStyle=paper
+    ctx.fillText(tr(label),-86,y+4,72)
+    machineBar(-9,y-3,53,ratio,color)
+    if(limit) {
+      const x=-9+53*limit/climateLimit
+      line([x,y-4,x,y+4],paper,1.3)
+    }
+    ctx.textAlign='right'
+    ctx.fillStyle=color
+    ctx.fillText(value,89,y+4,41)
+  }
+  reading(-51,'Zustand',Math.ceil(o.health)+' %',o.health/100,condition)
+  reading(-35,'Auslastung',utilization(o)+' %',o.usage||0,'#50dfeb')
+  reading(-16,'Hitze',degrees(heat)+' °C',heat/climateLimit,heat>=sweatLevel?alert:'#ffc05b',sweatLevel)
+  reading(0,'Smog',smogPercent(smog)+' %',smog/climateLimit,smog>=coughLevel?alert:'#bcd4ff',coughLevel)
 }
 
 // Smoke stays in the scene. The warning above a machine survives occlusion and nightfall.
 function machineGauges(s,o,x,y,height,hit,shift=0) {
-  const [smog,heat]=airAt(s,x,y)
+  const [smog,heat]=machineAir(s,o)
   const t=motionTime(s)+x*.81+y*.47
   if(heat>280||smog>120) at(x,y,height,()=>{
     if(heat>280) local(-38,38,()=>heatShimmer(t,(heat-280)/800))
     if(smog>120) local(14,3,()=>smogDrift(t,(smog-120)/910))
   })
   const overlay=visibleLayer(),critical=o.health<20
+  const condition=critical?'#ff4337':o.health<45?'#ffbd33':'#7ee56b'
+  if(!building&&hoveredHit()?.id===hit.id) {
+    return addMarker('inspect',x,y,height,196,10,hit,()=>detailedGauges(o,condition,smog,heat),shift,80)
+  }
   const inspect=focusIDs.has(hit.id)||overlay==='Wartung'||activeGroup==='machines'
   const airView=overlay==='Hitze'||overlay==='Abluft'
   const hot=airView?overlay==='Hitze':heat/sweatLevel>=smog/coughLevel
@@ -74,11 +111,8 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
     rect(-32,-12,64,23,'#193043',critical?'#fb5744':'#fff3c9',1.45,4)
     line([-27,-3,-22,-8,-20,-8,-21,-6,-23,-6],'#ffedbc',1.9)
     for(let i=0;i<3;i++) rect(-28+i*3,7-i*2,2,2+i*2,'#90eef7',null)
-    for(const [v,ratio,color] of [[-8,o.health/100,critical?'#ff4337':o.health<45?'#ffbd33':'#7ee56b'],[1,o.usage||0,'#50dfeb']]) {
-      rect(-16,v,44,6,'#475660',null,0,1.5)
-      rect(-16,v,44*ratio,6,color,null,0,1.5)
-      for(let j=1;j<5;j++) line([-16+j*8.8,v,-16+j*8.8,v+6],'#15223680',.9)
-    }
+    machineBar(-16,-8,44,o.health/100,condition)
+    machineBar(-16,1,44,o.usage||0,'#50dfeb')
     if(critical||count>1) {
       ctx.textAlign='center'
       ctx.font='900 13px sans-serif'

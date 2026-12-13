@@ -124,7 +124,7 @@ function machineWindow(s,o,win) {
     const {post}=d.crew
     const station=d.cart?cartPanel(s,d):o.fixture?tablePanel(s):post>=0?pressPanel(s,post):objectPanel(s,o,d)
     body=speedSheet(s,d)+station
-    if(d.cause!=='exhaust'&&(d.type==='press'||d.part)) body+=row(airReading(airAt(s,o.x,o.y)),button('Leitung prüfen','traceAir'))
+    if(d.cause!=='exhaust'&&(d.type==='press'||d.part)) body+=row(airReading(machineAir(s,o)),button('Leitung prüfen','traceAir'))
   }
   return head+nav+art+body
 }
