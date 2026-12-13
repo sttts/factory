@@ -44,7 +44,10 @@ function workSpots(m,o,reserved) {
   const points=[]
   for(let i=0;i<o.w;i++) points.push([o.x+i,o.y+o.d],[o.x+i,o.y-1])
   for(let i=0;i<o.d;i++) points.push([o.x+o.w,o.y+i],[o.x-1,o.y+i])
+  // Prefer a post outside the forklift lane. Keep a constrained layout usable if there is no other access.
+  const exposed=([x,y])=>x>=3&&Math.abs(y+.5-liftLane)<1
   return points.filter(([x,y])=>m.costs[cell(x,y)]&&!reserved.has(cell(x,y)))
+    .sort((a,b)=>Number(exposed(a))-Number(exposed(b)))
 }
 function lineWorkplaces(m,press,bench,reserved) {
   const intake=workSpots(m,press,reserved)

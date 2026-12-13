@@ -315,13 +315,15 @@ test('a staffed additional line delivers its own batches and survives saving dur
     const copy=deserialize(serialize(s))
     for(let i=0;i<15000;i++){tick(s);tick(copy)}
     const l=s.lines[0]
-    ;[l.crew.length,new Set(l.points.map(p=>cell(...p))).size,l.done,copy.lines[0].done,s.money,copy.money]
+    const clear=l.points.every(([x,y])=>!liftOverlap({x:x+.5,y:liftLane,angle:0,loaded:true},{x:x+.5,y:y+.5,w:.23,d:.23}))
+    ;[l.crew.length,new Set(l.points.map(p=>cell(...p))).size,l.done,copy.lines[0].done,s.money,copy.money,clear]
   `)
   assert.equal(result[0],3)
   assert.equal(result[1],4)
   assert.ok(result[2]>=48)
   assert.equal(result[2],result[3])
   assert.equal(result[4],result[5])
+  assert.ok(result[6])
 })
 
 test('a dismissed driver stops the cart and can be replaced without losing its load', () => {
