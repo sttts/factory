@@ -29,6 +29,35 @@ function freeKits(s,id) {
   if(id==null) return 0
   return unassigned(s,null,id,stores(s,id))
 }
+
+// Incoming and staged goods stay in the inventory until the consuming stroke.
+function stagedInputs(s,id,type,to) {
+  if(to===0&&id!==s.product) return 0
+  return inputLoad(s,to,type)?.qty||0
+}
+function partAvailability(s,id,type,to) {
+  return freeParts(s,type)+freeKits(s,componentFor(id,type))+stagedInputs(s,id,type,to)
+}
+function substitutesOnHand(s,id,to) {
+  const slot=rawSlots[id]
+  return slot?partAvailability(s,id,slot,to):0
+}
+function availableInputs(s,id,to=0) {
+  const raw=to?freeStock(s,0,id)+stagedInputs(s,id,'blank',to):availableBlanks(s,id)
+  return raw+substitutesOnHand(s,id,to)
+}
+function needsBlank(s,id,to) {
+  return !rawSlots[id]||!inputLoad(s,to,rawSlots[id])
+}
+
+// Reservations are subsets of the original goods. Releasing a bin never creates another unit.
+function releaseInputs(s,to) {
+  if(s.partLoads) s.partLoads=s.partLoads.filter(b=>b.to!==to)
+  if(to===0) {
+    s.feeder={product:s.product,qty:0}
+    s.restock=false
+  }
+}
 function partLabel(b) {
   return b.type==='blank'?products[b.product].material:b.type===null?products[b.product].name:departments[b.type][3]
 }
@@ -46,8 +75,13 @@ function useLoad(s,b) {
 
 // The warehouse and the two primary presses share one feed point. A moved press has its own access.
 function feederPoint(s) {
-  if(finishingLine(s)) return s.presses[0].access||stations[5]
-  return s.presses.find(p=>p.access)?.access||stations[5]
+  if(s.finishRun) {
+    const unit=installedFinish(s,s.product)
+    const point=unit&&finishSpots(s,unit)[2]
+    if(point) return point
+  }
+  if(finishingLine(s)) return activeStations(s)[0].access||stations[5]
+  return activeStations(s).find(p=>p.access)?.access||stations[5]
 }
 
 // Choose a walkable face of a producing machine. Stock from a sold shop
@@ -86,7 +120,7 @@ function partsRun(s,w,m) {
     to=0
     product=s.product
     drop=feederPoint(s)
-    wanted=s.job.qty-Math.max(...s.presses.map(p=>p.made))
+    wanted=s.job.qty-Math.max(...activeStations(s).map(p=>p.made))
     types=partLists[product]
   } else if(w.station===0&&w.lineId) {
     const l=s.lines.find(line=>line.id===w.lineId)
@@ -122,10 +156,13 @@ function partsRun(s,w,m) {
     delete moving.carrying
     return
   }
-  if(wanted<=0||w.breakEnd>s.time||to===0&&(s.meeting||s.restock||!s.feeder.qty&&availableBlanks(s,product))) return
+  if(wanted<=0||w.breakEnd>s.time||to===0&&(s.meeting||s.restock)) return
+  const substitutes=to<0?0:substitutesOnHand(s,product,to)
+  if(!to&&!s.feeder.qty&&!substitutes&&availableBlanks(s,product)) return
   for(const slot of types) {
     const bin=inputLoad(s,to,slot)
-    if(bin&&(to<0||bin.qty>=wanted||bin.qty>refillAt)) continue
+    const need=slot==='blank'?wanted-substitutes:wanted
+    if(need<=0||bin&&(to<0||bin.qty>=need||bin.qty>refillAt)) continue
     const kit=product!=null&&slot!=='blank'?componentFor(product,slot):null
     const kits=freeKits(s,kit)
     const type=kits?null:slot
@@ -139,7 +176,7 @@ function partsRun(s,w,m) {
       return goal([a.x,a.y],'Wartet auf freien Weg · '+partLabel(b),'blockedParts')
     }
     if(!here(pickup.point)) return goal(pickup.point,'Teile abholen · '+partLabel(b),'getParts')
-    b.carrying=Math.min(wanted-b.qty,cartCapacity,pickup.qty)
+    b.carrying=Math.min(need-b.qty,cartCapacity,pickup.qty)
     b.qty+=b.carrying
     if(pickup.machine) pickup.machine.output-=b.carrying
     if(!bin) s.partLoads.push(b)
@@ -148,14 +185,32 @@ function partsRun(s,w,m) {
 }
 
 function loadDestination(s,to) {
-  if(!to) return finishingLine(s)?s.presses[0].name:'Pressen'
+  if(!to) return finishingLine(s)?activeStations(s)[0].name:'Pressen'
   if(to>0) return 'Linie '+to
   const o=s.objects.find(o=>-cell(o.x,o.y)===to&&departments[o.type])
   return o?departments[o.type][0]:'Vorfertigung'
 }
 
+// Old reservations hold a subset of the inventory. Return retired inputs to the warehouse
+// without deleting the original stock, charging the player or redirecting it to a new slot.
+function restoreMaterialInputs(s,fail) {
+  if(!s.partLoads?.length) return
+  validateLoads(s,fail,true)
+  s.partLoads=s.partLoads.filter(b=>{
+    if(b.to<0||b.type==='blank') return true
+    const id=b.to?s.lines.find(l=>l.id===b.to).product:s.product
+    const slot=b.slot||b.type
+    return partLists[id].includes(slot)&&(b.type!==null||componentFor(id,slot)===b.product)
+  })
+}
+function previousComponent(id,type) {
+  if(id===38&&type==='rubber') return 19
+  if(type==='wire'&&id>=classicCount&&id!==39&&research[21][1]<=research[id][1]&&!legacyRecipeSlots(id).includes('engine')) return 21
+  return componentFor(id,type)
+}
+
 // Never accept a duplicate consignment or reserve more stock than exists in a save.
-function validateLoads(s,fail) {
+function validateLoads(s,fail,legacy=false) {
   if(s.partLoads!==undefined&&!Array.isArray(s.partLoads)) fail()
   const seen=new Set(),moving=new Set()
   for(const b of s.partLoads||[]) {
@@ -172,11 +227,12 @@ function validateLoads(s,fail) {
     if(b.to<0) {
       const o=s.objects.find(o=>-cell(o.x,o.y)===b.to&&departments[o.type])
       if(!o||departments[o.type][5]!==b.type) fail()
-    } else if(product==null||!(slot==='blank'&&b.to>0)&&!partLists[product].includes(slot)) fail()
+    } else if(product==null||!(slot==='blank'&&b.to>0)&&!(legacy?legacyRecipeSlots(product):partLists[product])?.includes(slot)) fail()
     if(b.type==='blank') {
       if(b.product!==product||!b.to||unassigned(s,'blank',product,s.stock[product])<0) fail()
     } else if(b.type===null) {
-      if(!Number.isInteger(b.product)||componentFor(product,slot)!==b.product||freeKits(s,b.product)<0) fail()
+      const expected=legacy?previousComponent(product,slot):componentFor(product,slot)
+      if(!Number.isInteger(b.product)||expected!==b.product||freeKits(s,b.product)<0) fail()
     } else if(!Object.hasOwn(departments,b.type)||b.product!==undefined||b.slot!==undefined||freeParts(s,b.type)<0) fail()
   }
   const totals={}

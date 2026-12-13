@@ -61,7 +61,7 @@ function retireLine(s,id) {
   const line=s.lines.find(l=>l.id===id)
   if(line?.remaining) buyerResult(s,{...line,price:line.rate},'failed')
   s.lines=s.lines.filter(l=>l.id!==id)
-  if(s.partLoads) s.partLoads=s.partLoads.filter(b=>b.to!==id)
+  releaseInputs(s,id)
   for(const o of s.objects) if(o.lineId===id) {
     delete o.lineId
     delete o.usage
@@ -167,6 +167,7 @@ function operateLines(s,dt) {
       if(s.freight?.some(load=>load.line===l.id)) {l.state='Lkw unterwegs';continue}
       if(s.time<l.next) {l.state='Wartet auf Abholung';continue}
       if(l.nextProduct!==undefined) {
+        if(l.product!==l.nextProduct) releaseInputs(s,l.id)
         l.product=l.nextProduct
         delete l.nextProduct
       }
@@ -194,7 +195,7 @@ function operateLines(s,dt) {
       l.requestKey=bid.requestKey
     }
     const blanks=inputLoad(s,l.id,'blank')
-    const stock=freeStock(s,0,l.product)+(blanks?.qty||0)
+    const stock=availableInputs(s,l.product,l.id)
     const inProcess=l.parts+(l.transit||0)+l.packed
     if(stock<=0||useJit(s)) {
       const unloading=s.receipt?.product===l.product?s.receipt.qty:0
@@ -210,15 +211,13 @@ function operateLines(s,dt) {
     else if(l.parts>=6||inProcess>=l.remaining) l.state='Ausgabe voll'
     else if(useJit(s)&&inProcess>=limit) l.state='Wartet auf Freigabe'
     else if(stock<=0) l.state='Material fehlt'
-    else if(!readyQty(blanks)) l.state='Wartet auf Lager'
+    else if(!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) l.state='Wartet auf Lager'
     else if(processReady(s,l,true,l.product,l.id)) {
       l.state='Läuft'
       l.phase+=lineAdvance(s,l,operator,dt)
       if(l.phase>=1) {
         l.phase--
-        s.stock[l.product]--
-        useLoad(s,blanks)
-        consumeParts(s,l.product,press,l.id)
+        consumeInputs(s,l.product,press,l.id)
         l.worked=true
         l.parts++
         recordPatentWork(s,'press',operator,l.product,l.id)

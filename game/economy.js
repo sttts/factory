@@ -337,7 +337,7 @@ function handleMarket(s) {
     }
   }
   if (s.job) {
-    const stock=unassigned(s,'blank',s.product,s.stock[s.product])
+    const stock=unassigned(s,'blank',s.product,s.stock[s.product])+substitutesOnHand(s,s.product,0)
     if(useJit(s)||stock<16) replenish(s,s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)),stock)
   }
 }
@@ -499,18 +499,10 @@ function extendContract(s) {
 function orderCost(s,order,plan=orderPlan(s,order)) {
   // Only the missing blanks follow the purchasing manager's alternative quote.
   const id=order.product
-  const reserved=order.qty-plan.buy
-  let materials=(reserved*blankRate(s,id)+plan.buy*blankRate(s,id,plan.vendor))/10000
-  for(const type of partLists[id]) {
-    const source=componentFor(id,type)
-    const bin=order===s.job?inputLoad(s,0,type):undefined
-    const stocked=Math.min(order.qty,freeKits(s,source)+(bin?.type===null?bin.qty:0))
-    const local=Math.min(order.qty-stocked,freeParts(s,type)+(bin?.type===type?bin.qty:0))
-    const left=order.qty-stocked-local
-    const make=machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&o.operator!==undefined))
-    materials+=stocked*(products[source]?.cost||0)+local*materialRate(type)+left*(make?materialRate(type):purchasePrice(s,id,type))
-  }
-  materials=Math.ceil(materials)
+  const {raw,parts}=plan.inputs
+  const reserved=raw-plan.buy
+  const consumed=order===s.job?order.charges?.materials||0:0
+  const materials=Math.ceil(consumed+parts+(reserved*blankRate(s,id)+plan.buy*blankRate(s,id,plan.vendor))/10000)
   const {months,income}=plan
   const labour=payroll(s)*months/Math.max(1,s.lines.length+1)
   const profile=waterProfile(id)

@@ -109,7 +109,7 @@ function problemCauses(s,capacity) {
         s.posts[i]===null||reason.endsWith('unbesetzt')?'staff':'stop'
       return add(null,p,'feed',reason,kind)
     }
-    if((p.state==='Material fehlt'||p.state==='Wartet auf Lager')&&!s.feeder.qty&&!availableBlanks(s,s.product)) return missing()
+    if((p.state==='Material fehlt'||p.state==='Wartet auf Lager')&&!s.feeder.qty&&!availableInputs(s,s.product)) return missing()
     if(p.health<25) return add(null,p,'feed','Wartung nötig','wear',p,'risk')
   }
 

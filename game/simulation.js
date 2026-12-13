@@ -151,13 +151,14 @@ function runPress(s, p, dt) {
   const first=s.presses[0]===p
   const other=s.presses[first?1:0]
   const needsStock=p.operation?first:p.made>=other.made
+  const raw=needsStock&&needsBlank(s,s.product,0)
   if(!processReady(s,p,needsStock,s.product,0))return
   if (!s.job) p.state='Kein Auftrag'
   else if (p.made >= s.job.qty) p.state = 'Los fertig'
   else if (!s.operators[first?0:1]) p.state='Wartet auf Personal'
   else if (s.fumes>90) p.state='Abgase'
-  else if (needsStock&&s.stock[s.product]<=0) p.state='Material fehlt'
-  else if (needsStock&&!s.feeder.qty) p.state='Wartet auf Lager'
+  else if (raw&&s.stock[s.product]<=0) p.state='Material fehlt'
+  else if (raw&&!s.feeder.qty) p.state='Wartet auf Lager'
   else if (p.health <= 0) p.state = 'Defekt'
   else if (p.operation&&!first&&!other.buffer) p.state='Wartet auf Teile'
   else if (p.buffer >= bufferLimit(s,'cart')) p.state = 'Ausgabe voll'
@@ -168,9 +169,7 @@ function runPress(s, p, dt) {
   if (p.phase >= 1) {
     p.phase -= 1
     if (needsStock) {
-      s.stock[s.product]--
-      consumeParts(s,s.product,p,0)
-      s.feeder.qty--
+      consumeInputs(s,s.product,p,0)
       if(p.speed>1&&!deviceActive(s,'control')&&random(s)<scrapRisk(p.health)) {
         p.scrap=(p.scrap||0)+1
         p.state='Ausschuss'
