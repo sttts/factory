@@ -138,6 +138,7 @@ Gelb markierte Verfahren können jetzt erforscht werden. Alle Verbindungen von o
 {0} in Arbeit|Researching {0}|Étude de {0}|Ricerca in corso per {0}|Investigando {0}|{0}を研究中|正在研发{0}
 noch {0} Monate|{0} months left|encore {0} mois|ancora {0} mesi|quedan {0} meses|残り{0}か月|还需 {0} 个月
 Noch {0} Mon.|{0} mo. left|Encore {0} mois|Ancora {0} mesi|Faltan {0} meses|残り{0}か月|还需 {0} 个月
+1 Mon.|1 mo.|1 mois|1 mese|1 mes|1か月|1 个月
 {0} Mon.|{0} mo.|{0} mois|{0} mesi|{0} meses|{0}か月|{0} 个月
 Erforschen|Research|Étudier|Ricerca|Investigar|研究開始|开始研发
 Serienreif|Ready|Au point|Pronto|Listo|量産可能|可量产

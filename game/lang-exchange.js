@@ -21,6 +21,6 @@ Schloss mit Park|Palace and park|Château et parc|Palazzo con parco|Palacio con 
 Ziel im Spiel|Game goal|But du jeu|Obiettivo|Objetivo del juego|ゲーム目標|游戏目标
 Industriemagnat|Industrial tycoon|Magnat de l’industrie|Magnate industriale|Magnate industrial|産業王|工业巨头
 Blechstadt hat einen Industriemagnaten|Blechstadt crowns an industrial tycoon|Un magnat règne sur Blechstadt|Un magnate in città|Un magnate en la ciudad|街に産業王が誕生|本市诞生工业巨头
-Sichere dir mindestens 51 % an sieben Nachbarwerken.|Hold at least 51 % of seven neighbouring factories.|Détiens au moins 51 % de sept usines voisines.|Ottieni almeno il 51 % di sette fabbriche vicine.|Controla el 51 % o más de siete fábricas vecinas.|近隣の7工場で51 %以上の株式を取得しよう。|持有七家邻厂各至少51 %的股份。
+Sichere dir mindestens 51 % an sieben Nachbarwerken.|Gain control of seven neighbouring factories with at least 51% of the shares in each.|Prends le contrôle de sept usines voisines avec au moins 51 % des parts dans chacune.|Prendi il controllo di sette fabbriche vicine con almeno il 51% delle quote di ciascuna.|Controla siete fábricas vecinas con al menos el 51 % de las acciones de cada una.|近隣の工場を7つ選び、それぞれの株式を51%以上取得しましょう。|控股七家邻厂，每家的持股比例至少为51%。
 Der Titel gehört dir. Du kannst weiterspielen.|The title is yours. Keep playing.|Le titre est à toi. Tu peux continuer.|Il titolo è tuo. Puoi continuare.|El título es tuyo. Puedes seguir jugando.|称号獲得。プレイを続けられます。|你已获得称号，可以继续游戏。
 `)

@@ -124,6 +124,36 @@ def play(engine, width, height):
         act('repair')
         assert js('!state.incident && state.money===78')
 
+        # A known product still needs a machine. Compare the live goal across all three views after a language switch.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            s.deliveries=1
+            s.skills.push(1)
+            chooseAmbition(s,'series')
+            openPanel('guide')
+            updateUI(true)
+        }""")
+        before = js('serialize(state)')
+        check_plan = """goal=>{
+            const title=tr('Fertigung planen'),body=goal.closest('.content'),star=$('#guide')
+            return star.dataset.goal==='series'&&star.getAttribute('aria-label').includes(title+' · 95 M')&&
+                goal.dataset.goal==='series'&&goal.dataset.score==='95 M'&&goal.textContent.includes(title)&&
+                body.textContent.includes(tr('Werkzeugkästen'))&&body.textContent.includes(tr('Löhne bis zur Zahlung'))&&
+                body.querySelector('[data-action="finishPlan:1"]').textContent.includes(title)&&
+                body.scrollWidth<=body.clientWidth+1
+        }"""
+        for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+            act('panel:career')
+            select_language(page, code)
+            assert page.locator('#win-career .ambition').evaluate(check_plan), code
+            if mobile:
+                page.locator('#win-career [data-action=back]').tap()
+            else:
+                page.keyboard.press('Escape')
+            assert page.locator('#win-guide .guide-head').evaluate(check_plan), code
+        assert js('serialize(state)') == before
+
         # Let the guide find recurring tasks and the purchase/production comparison.
         js("""()=>{
             panels.replaceChildren()

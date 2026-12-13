@@ -45,7 +45,7 @@ const runHeadlines={
 function runCard(s,key) {
   const notes=s.runNotes,e=notes[key]
   const source=key==='supplier'||key==='arrival'
-  const speaker=key==='sample'?e.name||'Packtisch':key==='supplier'?e.owner:'Hilde Band'
+  const speaker=key==='sample'?e.name||tr('Packtisch'):key==='supplier'?e.owner:tr('Hilde Band')
   let detail=source?products[e.product].material:products[e.product].name
   if(key==='sample') detail=products[e.from].name+' → '+detail
   if(source) detail=notes.supplier.firm+' · '+detail

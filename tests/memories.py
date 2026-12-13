@@ -145,7 +145,10 @@ def run(browser, touch):
             heading.press('Enter')
         for key in ('sample', 'sold', 'paid'):
             line = js('key=>tr(runLines[key])', key)
-            assert line in archive.locator(f'[data-run="{key}"]').inner_text(), (lang, key)
+            entry = archive.locator(f'[data-run="{key}"]')
+            speaker = js("state.runNotes.sample.name || tr('Packtisch')" if key == 'sample' else "tr('Hilde Band')")
+            assert speaker == entry.locator('bdi').first.inner_text(), (lang, key)
+            assert line in entry.inner_text(), (lang, key)
         assert archive.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
         assert js("[...Object.values(runLines),...Object.values(runHeadlines)].every(text=>language==='de'||tr(text)!==text)")
         if lang == 'de':
