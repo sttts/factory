@@ -386,15 +386,23 @@ const labMachineFilters={
   waiting:['Wartet',({q})=>!['ready','max'].includes(q.status)],
   installed:['Schon aufgerüstet',({q})=>q.stage>1]
 }
+// Forecast only the selected filter. Reuse its order for redraws, including when inspecting a paused plant.
+const machineRankings=new WeakMap()
+const machineRank={ready:0,funds:1,blocked:2,working:3,research:4,locked:5,max:6}
 function rankedMachines(s,filter='all',list=labMachineList(s)) {
-  const rows=list.filter(labMachineFilters[filter][1])
-  for(const item of rows) if(!['max','working'].includes(item.q.status)) item.q=retrofitQuote(s,item.o)
-  const rank={ready:0,funds:1,blocked:2,working:3,research:4,locked:5,max:6}
-  rows.sort((a,b)=>rank[a.q.status]-rank[b.q.status]||b.q.score-a.q.score||b.q.gain-a.q.gain)
+  const wanted=list.filter(labMachineFilters[filter][1])
+  const prior=machineRankings.get(s)
+  const situation=[s.time,s.job,s.product,s.stock[s.product],s.feeder.qty,s.travel,s.packSpeed,s.demand,s.workers.length,
+    s.waiting,s.packed,s.cart.stopped,s.lift.blocked,...s.posts,...s.presses.map(o=>o.speed)]
+  if(prior&&situation.every((n,i)=>prior.situation[i]===n)&&wanted.length===prior.wanted.length&&
+    wanted.every(({q},i)=>q===prior.wanted[i].q)) return prior.rows
+  const rows=wanted.map(item=>({...item,q:retrofitQuote(s,item.o)}))
+  rows.sort((a,b)=>machineRank[a.q.status]-machineRank[b.q.status]||b.q.score-a.q.score||b.q.gain-a.q.gain)
+  machineRankings.set(s,{situation,wanted,rows})
   return rows
 }
 function labMachineList(s,offer) {
-  return machineAssets(s).map(o=>({o,q:retrofitQuote(s,o,true),fresh:machineOfferMatches(offer,o)})).filter(item=>item.q)
+  return machineAssets(s).map(o=>({o,q:retrofitLabel(s,o),fresh:machineOfferMatches(offer,o)})).filter(item=>item.q)
 }
 function labMachinesPanel(s,win={}) {
   const offer=win.machineOffer

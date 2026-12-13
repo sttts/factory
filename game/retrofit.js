@@ -116,6 +116,21 @@ function retrofitIssue(s,o) {
   if(s.incident) return s.incident.kind
   return ''
 }
+// Rendering reuses a short offer while the asset and its prerequisites stay unchanged.
+// Buying always calls retrofitQuote again so a stale marker can never authorize a purchase.
+const hardwareLabels=new WeakMap()
+function retrofitLabel(s,o) {
+  const prior=hardwareLabels.get(o)
+  const issue=retrofitIssue(s,o)
+  if(prior&&prior.company===s&&prior.revision===s.revision&&prior.installed===o.retrofit&&
+    prior.month===s.month&&prior.skills===s.skills.length&&prior.processes===s.network.upgrades.length&&
+    prior.ahead===s.patents?.ahead&&prior.cash===s.money&&prior.issue===issue&&prior.remaining===o.fitting?.remaining)
+    return prior.q
+  const q=retrofitQuote(s,o,true)
+  hardwareLabels.set(o,{company:s,revision:s.revision,installed:o.retrofit,month:s.month,skills:s.skills.length,
+    processes:s.network.upgrades.length,ahead:s.patents?.ahead,cash:s.money,issue,remaining:o.fitting?.remaining,q})
+  return q
+}
 function retrofitQuote(s,o,quick=false) {
   const path=retrofitPath(s,o)
   if(!path.length) return null

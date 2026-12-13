@@ -32,6 +32,25 @@ def check(engine):
         machines = page.locator('#win-labMachines')
         item = machines.locator('[data-key="w4t0"]')
         assert not item.count()
+
+        # Redraw a paused list, then change stock, staff, research and purchasing power independently.
+        assert js("""()=>{
+            const s=startShift()
+            const key=machineKey(s.presses[0])
+            const label=()=>retrofitLabel(s,s.presses[0])
+            const first=rankedMachines(s)
+            if(rankedMachines(s)!==first||label()!==label()) return false
+            grantTechnology(s,1)
+            if(label().status!=='ready'||rankedMachines(s)===first) return false
+            s.money=1
+            if(label().status!=='funds'||rankedMachines(s,'ready').length) return false
+            s.money=200
+            s.stock[0]=114
+            const ready=rankedMachines(s,'ready')
+            s.posts[2]=null
+            const absent=rankedMachines(s,'ready')
+            return absent!==ready&&absent.find(x=>x.q.key===key).q.nextBottleneck==='Personal'
+        }""")
         assert not js("hits.some(h=>h.id.startsWith('site:4:')&&h.retrofit)")
         before = js("""()=>{
             tradeShares(state,plantAt(state,4),1)

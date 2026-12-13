@@ -124,7 +124,7 @@ function retrofitBadge(s,o,hit,inspect) {
      camera.scale<.5||camera.zoom<.65||!['Keine','Wartung'].includes(visibleLayer())) return
   const {x,y,scale,width,height}=camera
   if(x+(hit.u+hit.w)*scale<0||x+hit.u*scale>width||y+(hit.v+hit.h)*scale<0||y+hit.v*scale>height) return
-  const q=retrofitQuote(s,o,true)
+  const q=retrofitLabel(s,o)
   if(!q||q.status==='max'||q.status==='working') return
   const eligible=q.status==='ready'||q.status==='funds'
   const research=q.status==='research'||q.status==='locked'
