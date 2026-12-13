@@ -44,8 +44,8 @@ const research = [
   ['Vernetzte Sensoren',2005,2500,12,6],
   ['Materialrückgewinnung',2020,2900,12,3]
 ]
-const customers=['Keksfabrik Krümel','Kaufhaus Funk','Vereinigte Handelskontore','Versandhaus Fix','Blechstädter Großmarkt']
-const vendors=['Meyer & Söhne','Westwerke','Nordhandel']
+const customers=['Keksfabrik Krümel','Kaufhaus Soll & Haben','Handel Klein & Menge','Versandhaus Eil & Weile','Großmarkt Winzig']
+const vendors=['Meyer & Söhne','Fa. Mittelmaß','Eil & Teuer']
 function random(s) {
   s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0
   return s.seed/4294967296
@@ -391,6 +391,7 @@ function monthEnd(s) {
   if (s.crisis>0) s.crisis--
   if (s.embargo>=0&&s.month%6===0) s.embargo=-1
   patentMonth(s,completed)
+  renewCompanySigns(s)
   refreshMarket(s)
   standingMonth(s)
   openIndustries(s)

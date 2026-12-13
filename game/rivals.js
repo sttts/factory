@@ -358,9 +358,9 @@ function settleRival(s,p) {
       recordScandal(s,10)
       rivalNews(s,p,'bust',0,fine)
       delete r.accord
-    } else if(roll<.035+.008*directors[ownerId(p)].guile) {
+    } else if(roll<.035+.008*directorProfile(p).guile) {
       rivalNews(s,p,'break')
-      if(directors[ownerId(p)].guile>=3) smear(s,p,'charge')
+      if(directorProfile(p).guile>=3) smear(s,p,'charge')
       delete r.accord
       changeTrust(p,-2)
     }
@@ -454,11 +454,11 @@ function finishTalks(s,t) {
     r.rumor=other.rumor=s.month+6
     rivalNews(s,p,'alliance',q.id)
     const pressure=s.network.boycott?.until>s.month||s.network.plants.some(peer=>peer.rival?.deal?.kind==='pressure')
-    if(!pressure&&r.trust<=0&&s.month>12&&directors[p.id].guile>=3) {
+    if(!pressure&&r.trust<=0&&s.month>12&&directorProfile(p).guile>=3) {
       const amount=Math.max(10,Math.min(150,Math.ceil(s.money*.04)))
       r.deal={kind:'pressure',until:s.month+2,amount,product:s.product}
       rivalNews(s,p,'squeeze',q.id,amount,s.product)
-      announce(s,sites[p.id].name+' · Lieferboykott · '+mark(amount),'warning','region','pressure')
+      announce(s,siteFor(p).name+' · Lieferboykott · '+mark(amount),'warning','region','pressure')
     }
   }
 }
@@ -470,7 +470,7 @@ function planTalks(s,peers,rng) {
   if(target) {
     const buyer=peers.filter(p=>p!==target&&p.open&&!p.rival.deal&&!activeAccord(s,p)&&
       p.rival.cash>=target.ask*.68+Math.max(0,-target.rival.cash))
-      .sort((a,b)=>directors[b.id].risk-directors[a.id].risk||b.rival.cash-a.rival.cash)[0]
+      .sort((a,b)=>directorProfile(b).risk-directorProfile(a).risk||b.rival.cash-a.rival.cash)[0]
     if(buyer&&companyTrip(s,buyer,target,'merger')) return
   }
   if(s.month%4) return
@@ -499,7 +499,7 @@ function rivalProject(s,p,lot) {
   return best
 }
 function creditRoom(p) {
-  return Math.max(0,Math.floor(siteFor(p).base*directors[ownerId(p)].risk*.27)-p.rival.debt)
+  return Math.max(0,Math.floor(siteFor(p).base*directorProfile(p).risk*.27)-p.rival.debt)
 }
 function investRival(p,cost) {
   const r=p.rival
@@ -509,7 +509,7 @@ function investRival(p,cost) {
   return true
 }
 function developRival(s,p) {
-  const r=p.rival,profile=directors[p.id]
+  const r=p.rival,profile=directorProfile(p)
 
   // Public designs in the firm's own industries no longer require a research budget.
   for(const id of profile.fields) {
@@ -551,7 +551,7 @@ function planExpansion(s) {
     n.auction={id:lot.id,bidders,initiated:true}
     setLandBid(s,n.auction,leader.id,lot.price)
     n.nextEstate=s.month+29
-    announce(s,lot.town+' · Bieterrennen · '+sites[leader.id].name,'info','land','auction')
+    announce(s,lot.town+' · Bieterrennen · '+siteAt(s,leader.id).name,'info','land','auction')
     return
   }
 }
@@ -661,7 +661,7 @@ function validateCompetition(s,fail) {
     if(p.parent!==undefined&&(!peer(p.parent)||p.parent===p.id||p.owned||plantAt(s,p.parent).parent||siteOwned(s,p.parent))) fail()
     const r=p.rival
     if(r===undefined) continue
-    const fields=directors[ownerId(p)]?.fields
+    const fields=directorProfile(p)?.fields
     const available=id=>fields.includes(id)||id>0&&s.skills.includes(id)&&products[id]?.sector!=='sea'
     if(!r||!fields||!Number.isFinite(r.cash)||![r.age,r.debt,r.losses].every(natural)||
        !Number.isInteger(r.trust)||Math.abs(r.trust)>10||!Array.isArray(r.known)||r.known.length>products.length||

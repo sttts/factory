@@ -10,9 +10,20 @@ function updateCompanyTitle() {
   document.title=gameId?gameTitle+' · '+(state.identity?.companyName??tr('Blechstadt')):gameTitle
 }
 
+// Examples for empty fields only. Changing trades never overwrites a name.
+const foundingExamples={
+  0:['Willi Falz','Falz & Fertig'],
+  1:['Vera Niet','Niet & Nagel'],
+  9:['Erwin Kern','Kern & Kante'],
+  16:['Grete Saum','Saum & Seide']
+}
+
 // Show the first invoice and the shop that comes with the company before committing.
 function showFirstOrder() {
   const id=+registryForm.elements.industryProduct.value
+  const [director,company]=foundingExamples[id]
+  $('#directorName').placeholder=tr(director)
+  $('#companyName').placeholder=tr(company)
   const {qty}=startingIndustries[id]
   const {name,material,price}=products[id]
   const tools=toolChains[id].map(type=>tr(buildables[type][0]))
@@ -66,7 +77,10 @@ function showLayouts(product) {
 
 function labelIndustries() {
   $('#industry').hidden=!registry.founding
-  if(!registry.founding) return
+  if(!registry.founding) {
+    for(const input of nameInputs) input.removeAttribute('placeholder')
+    return
+  }
   const selected=registry.open?registryForm.elements.industryProduct.value:'0'
   $('#industry legend').textContent=tr('Branche')
   $('#industries').innerHTML=Object.entries(startingIndustries).map(([id,branch])=>

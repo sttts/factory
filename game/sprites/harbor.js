@@ -187,7 +187,7 @@ function cranePulley(x,y,r,spin) {
 }
 
 // The same lattice crane serves the shipyard and new industrial sites.
-function latticeCrane(t,x0,y0,quay=false,era=0) {
+function latticeCrane(t,x0,y0,quay=false,era=0,yard='') {
   const z=4.3
   const station=f=>[1.17-4.66*f,-1.05+3.6*f]
   const f=(1-Math.cos(t*.55))*.5
@@ -266,10 +266,10 @@ function latticeCrane(t,x0,y0,quay=false,era=0) {
     if(era>=1&&Math.sin(t*8)>.2) signalGlow(0,-261,11,'#ff4a26','ff')
   })
   if(!quay) return
-  hitBox('water',x0,y0,-.4,133,296,'Werftkran','Anker & Kiel')
+  hitBox('water',x0,y0,-.4,133,296,'Werftkran',yard)
   const [u,v]=station(.5)
-  hitBox('water',x0+u,y0+v,z-.14,345,40,'Werftkran','Anker & Kiel')
-  hitBox('water',x0+x,y0+y,h-.91,92,124,'Werftkran','Anker & Kiel')
+  hitBox('water',x0+u,y0+v,z-.14,345,40,'Werftkran',yard)
+  hitBox('water',x0+x,y0+y,h-.91,92,124,'Werftkran',yard)
 }
 
 // The ribs stay visible inside the open hull as the shipwrights add successive strakes.
@@ -486,9 +486,9 @@ function drawHarbor(s,enqueue,season) {
     for(const [a,b] of [[-13.87,-13.36],[-8.75,-9.36]]) {
       line([...iso(a,25.09,1.11+bob),...iso((a+b)/2,24.47,.65),...iso(b,23.76,.7)],'#543820',2.4)
     }
-    hitBox('water',-11.13,25.79,-2.14,345,306,'Küstenfrachter','Anker & Kiel')
+    hitBox('water',-11.13,25.79,-2.14,345,306,'Küstenfrachter',siteAt(s,9).name)
   })
-  enqueue(16.3,()=>latticeCrane(t,-6.94,23.69,true,shopEra(s)))
+  enqueue(16.3,()=>latticeCrane(t,-6.94,23.69,true,shopEra(s),siteAt(s,9).name))
   enqueue(21.86,()=>dockConstruction(s))
   enqueue(23.1,()=>effluent(s))
 }

@@ -195,7 +195,7 @@ function drawEnvelope(s) {
 function approachPanel(s,person) {
   const a=s.network.approach,w=approachedWorker(s)
   if(!w||person&&person!==w) return ''
-  const site=sites[a.buyer]
+  const site=siteAt(s,a.buyer)
   const quote=a.kind==='tip'?'Man wollte unseren letzten Einkaufspreis wissen. Sogar für die Antwort gab es ein Angebot.':
     a.kind==='stop'?'Für zwei Monate ohne Auftragsbuch zahlen die mehr als wir für zwei Monate mit.':
     'Die Konkurrenz möchte meine Zeichnungen. Sie hat extra betont, wie gut ihr Kopierer zahlt.'

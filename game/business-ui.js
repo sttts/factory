@@ -411,7 +411,7 @@ function refreshSuppliers(s) {
   const inbound=$('#inbound'),lots=$('#purchaseLots'),p=s.purchase
   lots.hidden=!!p
   if(p) {
-    const name=vendors[p.vendor]??sites[p.source]?.name??tr('Nachbarwerk')
+    const name=vendors[p.vendor]??siteAt(s,p.source)?.name??tr('Nachbarwerk')
     const waiting=p.arrives<=s.time
     const status=waiting?tr('Anlieferung prüfen'):tr('Unterwegs')+' · '+dealClock(motionSeconds(p.arrives-s.time))
     if(!inbound.firstElementChild) inbound.innerHTML='<button data-supply="crew"></button>'

@@ -1,5 +1,6 @@
 """A second shift, covering the interactive district, freight, land and technology."""
 from pathlib import Path
+from math import ceil
 from tempfile import gettempdir
 import sys
 from playwright.sync_api import sync_playwright
@@ -57,14 +58,22 @@ def play(engine):
         tool('region')
         shot('region')
         click('visit:1')
+        # Every district keeps the mill within reach of the first loan. Check its actual director's premium.
+        ask, style, reputation = js("""()=>{
+            const p=state.network.plants[0]
+            return [p.ask,p.charter.style,state.network.reputation]
+        }""")
+        premium = [.024, -.021, -.014, .012][style]
+        counter = ceil(ask * (.978 + premium - reputation / 1000))
+        assert ask - 50 < counter <= 500
         click('adjust:-50')
         click('bid')
         run(days=5)
-        assert js('!state.network.plants[0].owned && state.network.plants[0].counter===451')
+        assert js('!state.network.plants[0].owned && state.network.plants[0].counter') == counter
         shot('offer')
         click('counterBid')
         run(days=5)
-        assert js('state.network.plants[0].owned&&state.money===49')
+        assert js('state.network.plants[0].owned && state.money') == 500 - counter
         click('shipFrom:1')
         click('drive')
         run(seconds=3)

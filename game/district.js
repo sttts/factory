@@ -227,7 +227,7 @@ function showDistrict(land=false) {
 function showSite(id) {
   following=null
   const p=plantAt(state,id)
-  if(p||sites[id]?.product!==undefined) return frameWorks(id,p?siteFor(p):sites[id])
+  if(p||sites[id]?.product!==undefined) return frameWorks(id,p?siteFor(p):incomingSite(state,id)||sites[id])
   const [x,y]=addresses[id].frontage||addresses[id].gate
   const [u,v]=!sites[id]?iso(x,y+5.5):id===9?iso(x,y+3.5):id>=4?iso(x,y-4):id?iso(x-1,y-2):[0,204]
   focusMap(u,v-(id?80:0),id?1.18:1,!!id)
@@ -348,7 +348,8 @@ function regionClick(id) {
     return true
   }
   if(id?.startsWith('construction:')) {
-    showCatalog(sites[+id.split(':')[1]].product)
+    const site=incomingSite(state,+id.split(':')[1])
+    if(site) showCatalog(site.product)
     return true
   }
   if(id?.startsWith('site:')) {
@@ -593,7 +594,7 @@ function fleetPanel(s) {
   const connections=group(link('Gleisanschluss','rail'),link('Hafen & Umwelt','water'))
   if(ownedSites.length===1) return connections+'<div class="maphead">'+toolMark('fleet')+'<b>Fahrbereitschaft</b></div>'+
     paragraph('Der Kombi ist vollgetankt. Jetzt fehlt uns nur noch ein zweites Werk. Das Walzwerk im Westhafen liefert Weißblech für die Dosen.')+
-    group(button('Kroll & Söhne besuchen','visit:1',false,1),link('Alle Werke','region'))
+    group(button(siteAt(s,1).name+' besuchen','visit:1',false,1),link('Alle Werke','region'))
   if(!siteOwned(s,fromSite)||!siteOwned(s,toSite)) {
     fromSite=ownedSites[1]
     toSite=0
@@ -608,7 +609,7 @@ function fleetPanel(s) {
   const qty=Math.min(vehicles[vehicleIndex].lot,freeStock(s,fromSite,shippingMaterial),depotSpace(s,toSite))
   const price=tripPrice(s,vehicleIndex)
   const load=qty?qty+' × '+products[shippingMaterial].material:depotSpace(s,toSite)<=0?'Ziellager voll':'Keine freie Ware'
-  return connections+'<div class="maphead">'+toolMark('fleet')+'<div><b>'+addresses[fromSite].name+' → '+addresses[toSite].name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
+  return connections+'<div class="maphead">'+toolMark('fleet')+'<div><b>'+siteAt(s,fromSite).name+' → '+siteAt(s,toSite).name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
     '<b>Abfahrt</b>'+chooser('from',fromSite)+'<b>Ziel</b>'+chooser('to',toSite)+
     '<b>Freier Bestand</b>'+group(...goods)+
     group(...vehicles.map((v,i)=>button(v.name+' · max. '+v.lot,'vehicle:'+i,i===vehicleIndex)))+

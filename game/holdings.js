@@ -33,10 +33,16 @@ function depotProceeds(s,m,qty) {
   return Math.floor(qty*s.materials[m]*.88*supplierOutlook(s,m))
 }
 
-function openingYear(site) {return research[site.product][1]}
+function openingYear(site) {return site.opens??research[site.product][1]}
+function incomingSite(s,id) {
+  const district=s.network.district
+  if(!district) return sites[id]
+  if(id<=s.network.plants.length) return siteAt(s,id)
+  return district.plan&&id===s.network.plants.length+1?charterSite(id,district.plan):null
+}
 const constructionMonths=24
 function upcomingWorks(s) {
-  const id=s.network.plants.length+1,site=sites[id]
+  const id=s.network.plants.length+1,site=incomingSite(s,id)
   if(!site) return null
   const opening=(openingYear(site)-1950)*12-10
   const left=opening-s.month
@@ -47,9 +53,12 @@ function upcomingWorks(s) {
 function openIndustries(s) {
   const plants=s.network.plants
   while(plants.length<sites.length-1) {
-    const id=plants.length+1,site=sites[id]
-    if(year(s)<openingYear(site)) break
-    plants.push(newPlant(id))
+    const id=plants.length+1,district=s.network.district
+    planDistrict(s,id)
+    const site=incomingSite(s,id)
+    if(!site||year(s)<openingYear(site)) break
+    plants.push(district?charteredPlant(id,district.plan):newPlant(id))
+    if(district) delete district.plan
     rivalNews(s,plants.at(-1),'open',0,0,site.product)
     announce(s,site.name+' eröffnet ein Werk in '+site.town+'.','info','region')
   }

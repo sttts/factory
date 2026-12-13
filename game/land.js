@@ -33,8 +33,8 @@ function allPlants(s) {
 
 // Match existing lines for comparable products. Size other workshops by output and selling price.
 const branchSpecs=new Map()
-function branchSpec(id,product,founder=0) {
-  const key=id+':'+product+':'+founder
+function branchSpec(id,product,founder=0,charter) {
+  const key=id+':'+product+':'+founder+(charter?':'+[charter.kind,charter.variant,charter.style].join(':'):'')
   if(!branchSpecs.has(key)) {
     const peer=sites.find(site=>site.product===product)
     const lot=peer?.lot??Math.round(24/cycleTime(product))
@@ -42,15 +42,20 @@ function branchSpec(id,product,founder=0) {
     const fee=peer?.fee??Math.ceil(base/80)
     const site={...addresses[id],material:product,product,base,fee,lot}
     if(founder) {
-      const {name,owner,color,look,greeting}=sites[founder]
+      const {name,owner,color,look,greeting}=charter?charterSite(founder,charter):sites[founder]
       Object.assign(site,{founder,name:name+' · '+site.town,owner,color,look,greeting})
     }
     branchSpecs.set(key,site)
   }
   return branchSpecs.get(key)
 }
+function plannedBranch(s,id,plan) {
+  const {product,founder}=plan
+  return branchSpec(id,product,founder,founder&&plantAt(s,founder)?.charter)
+}
 function siteFor(p) {
-  return sites[p.id]||branchSpec(p.id,p.product,p.founder)
+  if(!sites[p.id]) return branchSpec(p.id,p.product,p.founder,p.charter)
+  return p.charter?charterSite(p.id,p.charter):sites[p.id]
 }
 function branchProducts(s) {
   return s.skills.filter(id=>products[id].sector!=='sea')
@@ -89,7 +94,7 @@ function awardLand(s,lot,owner,price) {
     book(s,-price,'Bauland · '+lot.town,'capital',plantPoint(lot.id))
     s.assetValue+=price
   }
-  announce(s,lot.town+' · Zuschlag · '+addresses[owner].name+' · '+mark(price),owner?'warning':'success','land','auction')
+  announce(s,lot.town+' · Zuschlag · '+siteAt(s,owner).name+' · '+mark(price),owner?'warning':'success','land','auction')
 }
 function setLandBid(s,a,leader,price) {
   a.leader=leader
@@ -148,7 +153,7 @@ function advanceAuction(s,pass=false) {
     }
     next.bid=a.price+bidStep
     setLandBid(s,a,next.id,next.bid)
-    if(!pass) announce(s,lot.town+' · Überboten · '+sites[next.id].name+' · '+mark(a.price),'warning','land','auction')
+    if(!pass) announce(s,lot.town+' · Überboten · '+siteAt(s,next.id).name+' · '+mark(a.price),'warning','land','auction')
   }
   if(!pass&&s.time<a.ends) return
 
@@ -182,13 +187,16 @@ function buildingProgress(s,plan) {
 function openBranches(s) {
   for(const [key,title] of Object.entries(s.network.land)) {
     if(!title.plan||title.plan.opening>s.month) continue
-    const id=Number(key),{product,founder}=title.plan,site=branchSpec(id,product,founder)
+    const id=Number(key),{product,founder}=title.plan
+    const charter=founder&&plantAt(s,founder)?.charter
+    const site=plannedBranch(s,id,title.plan)
     const p=newPlant(id,site)
     p.product=product
     p.builtMonth=title.plan.opening
     if(founder) {
       delete title.showResult
       p.founder=founder
+      if(charter) p.charter=charter
       rivalNews(s,plantAt(s,founder),'open',id,0,product)
     }
     if(siteOwned(s,title.owner)) {
@@ -212,7 +220,7 @@ function validateLand(s,fail) {
   const validProduct=({product},founder)=>{
     if(founder===undefined) return branchProducts(s).includes(product)
     if(!rival(founder)||!products[product]||products[product].sector==='sea') return false
-    return directors[founder].fields.includes(product)||plantAt(s,founder).rival?.known.includes(product)
+    return directorProfile(plantAt(s,founder)).fields.includes(product)||plantAt(s,founder).rival?.known.includes(product)
   }
   const seen=new Set()
   for(const [key,title] of Object.entries(land)) {

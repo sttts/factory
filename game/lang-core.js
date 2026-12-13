@@ -73,6 +73,10 @@ Kaufhaus Funk|Funk Department Store|Grands magasins Funk|Grandi magazzini Funk|A
 Vereinigte Handelskontore|United Trading Co.|Comptoirs réunis|Empori Riuniti|Comercial Unida|連合商事|联合商贸
 Versandhaus Fix|Fix Mail Order|Vente par correspondance Fix|Vendite per corrispondenza Fix|Venta por correo Fix|フィックス通販|菲克斯邮购
 Blechstädter Großmarkt|Blechstadt Wholesale|Marché de gros de Blechstadt|Mercato all’ingrosso di Blechstadt|Mayoristas de Blechstadt|ブレヒシュタット卸売市場|布莱希施塔特批发市场
+Kaufhaus Soll & Haben|Debit & Credit Stores|Magasins Doit & Avoir|Magazzini Dare & Avere|Almacenes Debe y Haber|貸借百貨店|借贷百货
+Handel Klein & Menge|Small & Bulk Trading|Négoce Petit & Gros|Commercio Poco & Tanto|Comercial Poco y Mucho|小口大口商会|小量大宗商行
+Versandhaus Eil & Weile|Haste & Wait Mail Order|Expéditions Vite & Tard|Spedizioni Presto & Poi|Envíos Prisa y Pausa|急がば便|慢慢加急邮购
+Großmarkt Winzig|Little’s Wholesale|Grossiste Petit|Ingrosso Piccini|Mayorista Menudo|小粒卸売市場|小小批发城
 Meyer & Söhne|Meyer & Sons|Meyer et fils|Meyer e figli|Meyer e Hijos|マイヤー親子商会|迈耶父子公司
 Westwerke|West Works|Usines de l’Ouest|Officine Ovest|Fábricas del Oeste|西部工業|西部工业
 Nordhandel|Northern Trading|Comptoir du Nord|Commercio Nord|Comercial del Norte|北方商事|北方贸易

@@ -277,7 +277,7 @@ function roofCrew(s,p,vent) {
   workSign(x,.5,vent?4.5:5.76,f,tr('Halle')+' '+p.level)
 }
 function drawPlant(s,p,x,y) {
-  const site=sites[p.id]
+  const site=siteFor(p)
   const level=activeHalls(s,p)
   const t=motionTime(s)
   ctx.save()
@@ -533,29 +533,30 @@ function drawRegion(s,enqueue,sky) {
     const [x,y]=worksOrigin(project.id)
     enqueueMachineHall(s,project.site,project.id,x,y,enqueue,null,project.progress)
     if(inDistrictView(x+5,y+4,550)) {
-      worksGround(x,y,project.id,sky.season,enqueue)
+      worksGround(x,y,project.id,sky.season,enqueue,1,project.site)
       enqueue(x+y+13,()=>drawConstruction(s,project,x,y))
     }
   }
   for(const p of s.network.plants) {
     const [x,y]=worksOrigin(p.id)
-    enqueueMachineHall(s,sites[p.id],p.id,x,y,enqueue,p)
-    if(sites[p.id].product!==undefined) {
+    const site=siteFor(p)
+    enqueueMachineHall(s,site,p.id,x,y,enqueue,p)
+    if(site.product!==undefined) {
       if(!inDistrictView(x+5,y+4,550)) continue
       if(p.id===9) {
         worksPad(p.id,x-.35,18,.005,5.75,5.98)
         tile(x+1.6,18,.01,2,1.2,'#8a8b8c','#fff0bd',2)
         if(inDistrictView(x+2.6,y+2,300)) enqueue(x+y+5,()=>drawShipyard(s,p,x,y))
       } else {
-        worksGround(x,y,p.id,sky.season,enqueue,p.level)
-        if(inDistrictView(x+5,y+4,430)) enqueue(x+y+worksPlan(sites[p.id]).front,()=>drawWorkshop(s,p,x,y))
+        worksGround(x,y,p.id,sky.season,enqueue,p.level,site)
+        if(inDistrictView(x+5,y+4,430)) enqueue(x+y+worksPlan(site).front,()=>drawWorkshop(s,p,x,y))
       }
       plantGate(s,p,sky,enqueue)
       continue
     }
     if(!inDistrictView(x+5,y+6,580)) continue
     const [gateX,gateY]=sites[p.id].gate
-    const plan=worksPlan(sites[p.id])
+    const plan=worksPlan(site)
     const frontage=y+plan.front
     worksPad(p.id,x-.3,y-.3,0,p.id===3?16.3-x:plan.w+.6,p.id===3?30.35-y:15.3-y)
     if(p.id!==3) tile(x+plan.w+.3,frontage-.3,0,gateX+5.3-x-plan.w-.3,15.3-frontage,'#d7c8aa','#a59074',2)
@@ -1084,7 +1085,7 @@ function timberBench(t) {
 
 // The quay keeps its apron on the road side. Nothing projects onto the water south of row 24.
 function drawShipyard(s,p,x,y) {
-  const site=sites[p.id]
+  const site=siteFor(p)
   const running=p.open&&p.started
   const t=running?motionTime(s):0
   at(x,y,0,()=>{
@@ -1119,7 +1120,7 @@ function drawIndustrialLots(s,enqueue,sky) {
   for(const lot of activeLots(s)) {
     const [x,y]=worksOrigin(lot.id)
     const title=s.network.land?.[lot.id],plan=title?.plan,p=plantAt(s,lot.id)
-    const site=p?siteFor(p):plan?branchSpec(lot.id,plan.product,plan.founder):null
+    const site=p?siteFor(p):plan?plannedBranch(s,lot.id,plan):null
     const progress=plan?buildingProgress(s,plan):1
     if(site) enqueueMachineHall(s,site,lot.id,x,y,enqueue,p,progress)
     if(!inDistrictView(x+5,y+4,550)) continue

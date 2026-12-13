@@ -19,12 +19,12 @@ function lotSummary(s,lot) {
   const {land,auction}=s.network,title=land?.[lot.id]
   if(auction?.id===lot.id) return ['Bieterrennen',auction.price]
   if(!title) return [landBidders(s,lot).length?'Bieterrennen':'Direktkauf',lot.price]
-  if(!siteOwned(s,title.owner)) return [sites[title.owner].name,title.price]
+  if(!siteOwned(s,title.owner)) return [siteAt(s,title.owner).name,title.price]
   const p=plantAt(s,lot.id)
   return [p?products[p.product].name:title.plan?'Im Bau':'Eigener Bauplatz',title.price]
 }
 function auctionPanel(s,a) {
-  const leader=a.leader?sites[a.leader].name:companyLabel(s.identity)
+  const leader=a.leader?siteAt(s,a.leader).name:companyLabel(s.identity)
   const left=Math.max(0,a.ends-s.time)
   const offers=raises.map(n=>button('+'+mark(n),'raiseLot:'+n,s.money<a.price+n))
   return '<div class="bid">'+row(a.leader?'Überboten':'Führend',leader)+
@@ -60,7 +60,7 @@ function landPanel(s) {
   let detail=''
   if(title) {
     const owned=siteOwned(s,title.owner)
-    detail=row('Zuschlag',owned?companyLabel(s.identity):sites[title.owner].name)+row('Kaufpreis',mark(title.price))
+    detail=row('Zuschlag',owned?companyLabel(s.identity):siteAt(s,title.owner).name)+row('Kaufpreis',mark(title.price))
     if(p) detail+=row('Produkt',products[p.product].name)+button(owned?'Verwalten':'Verhandeln','visit:'+p.id)
     else if(title.plan) {
       const {product,opening}=title.plan
@@ -71,7 +71,7 @@ function landPanel(s) {
       if(!title.owner) detail+=button('Verkaufen · '+mark(landResale(title)),'sellLot:'+lot.id)
     }
   } else {
-    const names=landBidders(s,lot).map(p=>sites[p.id].name)
+    const names=landBidders(s,lot).map(b=>siteAt(s,b.id).name)
     if(names.length) detail+=row('Anlieger',names.join('<br>'))
     if(auction?.id===lot.id) detail+=auctionPanel(s,auction)
     else if(auction) detail+=landLink(s)

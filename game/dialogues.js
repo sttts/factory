@@ -254,13 +254,13 @@ function frontPage(s,completed=null) {
     'Ein Blick ins Lager von Blechstadt',s.research?'Neues aus dem Versuchslabor':'Das Geschäft mit dem nächsten Auftrag'
   ]
   const acquisition=s.network.plants.find(p=>p.bought===s.month-1)
-  const opening=(s.month+10)%12===0&&s.network.plants.find(p=>p.id>foundingWorks&&openingYear(sites[p.id])===year(s))
+  const opening=(s.month+10)%12===0&&s.network.plants.find(p=>p.id>foundingWorks&&openingYear(siteFor(p))===year(s))
   const project=upcomingWorks(s)
   const construction=project?.left===constructionMonths?
     'Baubeginn · '+project.site.name+' · '+products[project.site.product].name+' · Eröffnung · '+dateAt(project.opening):''
-  const regionStory=acquisition?(holding(acquisition)<100?'Mehrheit · '+sites[acquisition.id].name+' · '+holding(acquisition)+' %':
-    sites[acquisition.id].name+' wechselt für '+mark(acquisition.paid)+' den Besitzer'):
-    opening?sites[opening.id].name+' eröffnet ein Werk in '+sites[opening.id].town+'.':construction
+  const regionStory=acquisition?(holding(acquisition)<100?'Mehrheit · '+siteFor(acquisition).name+' · '+holding(acquisition)+' %':
+    siteFor(acquisition).name+' wechselt für '+mark(acquisition.paid)+' den Besitzer'):
+    opening?siteFor(opening).name+' eröffnet ein Werk in '+siteFor(opening).town+'.':construction
   const science=scienceDesk(s,completed)
   const debut=science.inventions[0]
   const feature=debut===undefined?null:exhibition[techniques[debut][0]]

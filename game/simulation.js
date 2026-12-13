@@ -9,7 +9,7 @@ const home = [4, 5]
 const delivery = [7, 6]
 const step = 1 / 60
 
-function startShift(identity,product=0) {
+function startShift(identity,product=0,districtSeed) {
   const presses = [0,1].map(i => ({
     x: 1, y: 3 + 3*i, health: i ? 88 : 38, phase: 0, speed: 1,
     service: 0, auto: true, threshold:20, scrap:0, made: 0, buffer: 0, state: 'Läuft'
@@ -23,6 +23,7 @@ function startShift(identity,product=0) {
   }
   fitStations(s)
   if(identity) s.identity=identity
+  if(districtSeed!==undefined) foundDistrict(s,districtSeed)
   s.message=s.job.name+' · '+s.job.qty+' × '+products[product].name+' · 24 Stück bis Ende Dezember bringen 32 M extra.'
 
   // The founders bring the machinery and one operator per station. No cash changes hands.

@@ -45,6 +45,11 @@ function visitAccess(s,p) {
   return {required,carpet,accepted:p.owned||!!p.rival?.deal||p.rival?.trust>=tourTrust||capital>=required,banned:banned>s.month?banned:0}
 }
 
+// The receptionist names the person the visitor asked for.
+function declinedAppointment(id,s) {
+  return (s?siteAt(s,id):sites[id]).owner+' hat leider keine Zeit für Sie.'
+}
+
 // Pin the route and car at departure. A promotion or a new car park need not teleport the passenger.
 function beginVisit(s,id,kind) {
   if(s.lost||s.visit||!Number.isInteger(id)||!Object.hasOwn(visitRoles,kind)) return false
@@ -52,7 +57,13 @@ function beginVisit(s,id,kind) {
   if(!sites[id]||!p) return false
   const access=visitAccess(s,p)
   if(access.banned||kind==='boss'&&!access.accepted) {
-    announce(s,sites[id].name+' · '+(access.banned?'Hausverbot bis '+dateAt(access.banned):'Der Chef hat leider keine Zeit für Sie.'))
+    // Keep the first rejection, even if it happened in the founding month.
+    if(!access.banned) {
+      s.visits??=newVisits()
+      const refusals=s.visits.refusals??={}
+      refusals[id]??=s.month
+    }
+    announce(s,siteAt(s,id).name+' · '+(access.banned?'Hausverbot bis '+dateAt(access.banned):declinedAppointment(id,s)))
     return false
   }
   const trip=typeof visitTrip==='function'?visitTrip(s,id):{toCar:4,road:7,toDoor:1.75,total:12.75}
@@ -63,7 +74,7 @@ function beginVisit(s,id,kind) {
   const car=directorCars.indexOf(directorCar(wealth(s)))
   s.visits??=newVisits()
   s.visit={id,kind,stage:'out',elapsed:0,trip,car,departure:s.month,carpet:access.carpet,counter:0,bribe:0,result:null}
-  announce(s,'Geschäftsbesuch · '+sites[id].name+' · '+visitRoles[kind])
+  announce(s,'Geschäftsbesuch · '+siteAt(s,id).name+' · '+visitRoles[kind])
   return true
 }
 
@@ -87,7 +98,7 @@ function advanceVisits(s,dt) {
     return 'home'
   }
   v.stage='meeting'
-  announce(s,sites[v.id].name+' · '+(v.carpet?'Empfang auf dem roten Teppich':'Ihr Termin beginnt.'))
+  announce(s,siteAt(s,v.id).name+' · '+(v.carpet?'Empfang auf dem roten Teppich':'Ihr Termin beginnt.'))
   return 'meeting'
 }
 
@@ -96,13 +107,13 @@ function returnFromVisit(s,message) {
   if(!v||v.stage!=='meeting') return false
   v.stage='back'
   v.elapsed=0
-  announce(s,message||'Rückfahrt · '+sites[v.id].name+' → Stammwerk')
+  announce(s,message||'Rückfahrt · '+siteAt(s,v.id).name+' → Stammwerk')
   return true
 }
 
 // Sell a matching subassembly first. Packaging and workshop supplies make useful first jobs.
 function visitProducts(s,id) {
-  const m=sites[id].product
+  const m=siteAt(s,id).product
   const parts=m===undefined?[]:partLists[m].map(type=>componentFor(m,type))
   const offers=[...new Set([...parts,1,2,4,0])].filter(item=>
     item!==null&&s.skills.includes(item)&&(!dockMissing(s,item)||freeKits(s,item)))
@@ -111,7 +122,7 @@ function visitProducts(s,id) {
 
 // A controlling stake turns both sales desks into internal freight offices.
 function visitTerms(s,v=s.visit) {
-  const p=plantAt(s,v.id),site=sites[v.id],held=holding(p)
+  const p=plantAt(s,v.id),site=siteAt(s,v.id),held=holding(p)
   if(v.kind==='boss') {
     if(p.owned) return {type:'control'}
     const options=[...new Set([10,51-held,100-held])].sort((a,b)=>a-b)
@@ -158,10 +169,10 @@ function visitLimit(s,v) {
   if(v.bribe) return 15
   const p=plantAt(s,v.id),trust=s.visits.trust[v.id]||0
   if(p.rival?.insight>s.month) return 1
-  const past=s.network.clients[sites[v.id].name]
+  const past=s.network.clients[siteAt(s,v.id).name]
   const reliability=past?Math.max(-3,Math.min(3,past.orders-past.late*3)):0
   return Math.min(15,Math.max(1,3+Math.floor(s.network.reputation/15)+Math.floor(holding(p)/10)+trust+
-    reliability+(v.carpet?2:0)+(p.rival?.trust||0)+(p.rival?.bought>s.month?10:0)))
+    reliability+(p.charter?directorProfile(p).terms:0)+(v.carpet?2:0)+(p.rival?.trust||0)+(p.rival?.bought>s.month?10:0)))
 }
 
 function bribeTerms(s,terms) {
@@ -183,16 +194,16 @@ function bribeContact(s) {
   const {cost,fine,risk}=bribeTerms(s,terms)
   if(s.money<cost) return false
   v.bribe=cost
-  book(s,-cost,'Bestechung · '+sites[v.id].name,'capital',plantPoint(v.id))
+  book(s,-cost,'Bestechung · '+siteAt(s,v.id).name,'capital',plantPoint(v.id))
   if(random(s)*100<risk) {
     recordScandal(s,16)
     changeTrust(plantAt(s,v.id),-3)
     civicFault(s,12)
     s.visits.bans[v.id]=s.month+6
     s.visits.trust[v.id]=0
-    book(s,-fine,'Geldstrafe · '+sites[v.id].name,'capital',plantPoint(v.id))
+    book(s,-fine,'Geldstrafe · '+siteAt(s,v.id).name,'capital',plantPoint(v.id))
     v.result={type:'caught',amount:fine}
-    announce(s,sites[v.id].name+' · Bestechung aufgeflogen · '+mark(fine))
+    announce(s,siteAt(s,v.id).name+' · Bestechung aufgeflogen · '+mark(fine))
   }
   return true
 }
@@ -201,7 +212,7 @@ function bribeContact(s) {
 function signVisit(s,rate) {
   const v=s.visit
   if(s.lost||v?.stage!=='meeting'||v.result||!visitRates.includes(rate)&&rate!==v.counter) return false
-  const p=plantAt(s,v.id),site=sites[v.id],terms=visitTerms(s)
+  const p=plantAt(s,v.id),site=siteAt(s,v.id),terms=visitTerms(s)
   const {type,product,qty,issue}=terms
   if(issue||!terms.price) return false
   const {unit,total,sale}=visitPrice(terms,rate)
@@ -253,7 +264,7 @@ function directVisit(s,command) {
       p.wholesale=command==='market'
     } else return false
     v.result={type:command}
-    announce(s,sites[v.id].name+' · Weisung erteilt')
+    announce(s,siteAt(s,v.id).name+' · Weisung erteilt')
   }
   return true
 }
@@ -267,6 +278,7 @@ function validateVisits(s) {
   const table=(o,max)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([key,n])=>
     String(+key)===key&&validId(+key)&&natural(n)&&n<=max)
   if(!data||!natural(data.scandals)||!table(data.trust,4)||!table(data.bans,s.month+6)) return false
+  if(data.refusals!==undefined&&!table(data.refusals,s.month)) return false
   if(v==null) return true
   const t=v.trip
   if(!validId(v.id)||typeof v.kind!=='string'||!Object.hasOwn(visitRoles,v.kind)||!['out','meeting','back'].includes(v.stage)||

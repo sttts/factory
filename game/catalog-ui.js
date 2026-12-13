@@ -128,10 +128,10 @@ function dockAdvice(s,id) {
 function assemblyPanel(s,id) {
   const ready=s.skills.includes(id)
   const internal=ready&&downstream[id].length?button('12 × Eigenbedarf','ownBatch:'+id,!batchFits(s,id)):''
-  const site=sites.findIndex(site=>site.product===id)
+  const peer=s.network.plants.find(p=>siteFor(p).product===id)
   return '<div class="catalogSheet"><strong>Entwicklung & Absatz</strong>'+
     researchSummaryCard(s,id)+componentStock(s,id)+patentLink(s,'p'+id)+
-    group(internal,site>0&&plantAt(s,site)?button(sites[site].name+' · Werk ansehen','visit:'+site):'')+
+    group(internal,peer?button(siteFor(peer).name+' · Werk ansehen','visit:'+peer.id):'')+
     (products[id].sector==='sea'&&!ready?dockAdvice(s,id)||group(link('Baudock','water')):'')+'</div>'
 }
 
@@ -205,5 +205,5 @@ function waterPanel(s) {
     group(...buttons)+'<small>'+law+' · '+waterNews[law]+'</small>'+
     '<hr>'+row('Baudock',w.buildUntil>s.time?workDetails(s,w):hasDock(s)?'Vorhanden':mark(dockCost))+
     group(hasDock(s)?'':s.skills.includes(14)?button('Baudock bauen','buildDock',s.money<dockCost):button('Küstenfrachter · Labor','catalog:14'),
-      button('Anker & Kiel','visit:9'),button('Schifffahrt','sector:sea'))
+      button(siteAt(s,9).name,'visit:9'),button('Schifffahrt','sector:sea'))
 }

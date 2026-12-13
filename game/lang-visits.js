@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+{0} hat leider keine Zeit für Sie.|I’m afraid {0} has no time to see you.|Je regrette, {0} n’a pas le temps de vous recevoir.|Purtroppo {0} non ha tempo per riceverla.|Lo siento, {0} no tiene tiempo para recibirle.|あいにく{0}はお会いする時間がございません。|很抱歉，{0}没有时间见您。
 Kein Zutritt|No entry|Accès interdit|Accesso vietato|Acceso restringido|立入禁止|禁止入内
 Zutritt bis {0}|Access until {0}|Accès jusqu’en {0}|Accesso fino a {0}|Acceso hasta {0}|{0}まで見学可|可参观至{0}
 Werksführung|Factory tour|Visite guidée|Visita guidata|Visita guiada|工場見学|参观工厂

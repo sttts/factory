@@ -13,7 +13,7 @@ function worksPlan(site) {
   const product=site.product
   const supplier=product===undefined?supplyShops[site.material]:null
   const stages=supplier?supplier.tools.map((type,i)=>({type,input:i-1,count:1})):worksRecipes[product].stages
-  const quay=site===sites[9],branch=site.id>=100&&!site.north
+  const quay=site.slot===9,branch=site.id>=100&&!site.north
   const columns=quay?4:3
   const rows=supplier||stages.length>2?Math.ceil(stages.length/columns):0
   const pitch=supplier?.pitch??(quay||products[product].sector==='air'?5:4)
@@ -31,8 +31,8 @@ function worksPlan(site) {
   // Keep both gate staff on the pavement beside the shutter, clear of the car park.
   // The motor plant has a narrow passage on the right, the shipyard a separate quay.
   const front=supplier?y+d:quay?3.8:8
-  const door=site===sites[1]?6.85:Math.round(w/2)
-  const contacts=quay?[[2.16,.48],[3.28,.48]]:site===sites[3]?[[door+1.9,1.77],[door+1.9,.67]]:
+  const door=site.slot===1?6.85:Math.round(w/2)
+  const contacts=quay?[[2.16,.48],[3.28,.48]]:site.slot===3?[[door+1.9,1.77],[door+1.9,.67]]:
     [[door-2.2,.83],[door-1.22,.66]]
   const plan={x,y,w,d,rows,pitch,stations,joined:rows>0&&!quay&&!supplier&&!branch,quay,front,door,contacts}
   worksPlans.set(site,plan)
@@ -212,9 +212,9 @@ function bayFloor(s,x,y,w,d,first,stage) {
 function extraBay(site,i) {
   const {x,y,w,d,pitch,quay}=worksPlan(site)
   if(quay) return [x-i*w,y,w,pitch]
-  if(site===sites[1]) return [x,-i*pitch,w,pitch]
-  if(site===sites[2]) return [7.85,y-i*pitch,5,pitch]
-  if(site===sites[3]) return [x,12.4+(i-1)*pitch,w,pitch]
+  if(site.slot===1) return [x,-i*pitch,w,pitch]
+  if(site.slot===2) return [7.85,y-i*pitch,5,pitch]
+  if(site.slot===3) return [x,12.4+(i-1)*pitch,w,pitch]
   if(site.id>=100&&!site.north) return [x,branchBayStart+d+(i-1)*pitch,w,pitch]
   return [x,y-i*pitch,w,pitch]
 }

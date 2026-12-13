@@ -50,7 +50,7 @@ function outstandingNotices(s) {
   if(first) {
     const effect=first.role==='buying'?'Ohne Nachschub droht Stillstand.':first.role==='technical'?'Ausfall droht':'Auftrag wartet'
     const extra=exceptions.length>1?' +'+(exceptions.length-1):''
-    add('management','warning',addresses[first.id].name+' · '+first.issue+extra,
+    add('management','warning',siteAt(s,first.id).name+' · '+first.issue+extra,
       effect+' · '+unitMark(first.cost),'management','Werksbericht')
   }
   if(s.incident||s.strike) actions.push(...emergencyNotices(s))

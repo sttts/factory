@@ -13,22 +13,22 @@ Wartet auf Lieferung|Waiting for delivery|En attente de livraison|In attesa di c
 Fertig|Done|Terminé|Completato|Terminado|完了|完成
 Wartet auf Material|Waiting for input|Attente de matière|Attesa materiale|Espera material|材料待ち|等待来料
 {0} von {1} Betrieben übernommen|{0} of {1} plants acquired|{0} usines sur {1} acquises|{0} stabilimenti acquisiti su {1}|{0} de {1} fábricas adquiridas|全{1}工場のうち{0}工場を買収済み|已收购{0}家，共{1}家工厂
-Sägewerk Stamm|Stamm Sawmill|Scierie Stamm|Segheria Stamm|Aserradero Stamm|シュタム製材所|施塔姆锯木厂
+Sägewerk Ast & Rein|Knot & Sons|Scierie Sans Nœud|Segheria Senza Nodi|Aserradero Sin Nudos|無節製材|无节木业
 Tannengrund|Fir Valley|Val des Sapins|Valle degli Abeti|Valle de los Abetos|モミの谷|冷杉谷
 Wir sägen nur geradeaus. Für krumme Geschäfte fehlt uns die Maschine.|We only cut straight here. No machinery for crooked deals.|Ici, on scie droit. On n’a pas la machine pour les affaires tordues.|Qui tagliamo dritto. Per gli affari storti ci manca il macchinario.|Aquí solo cortamos en línea recta. Para negocios torcidos nos falta la máquina.|うちはまっすぐにしか切れません。曲がった商売に使える機械がないんです。|我们这里只锯直线。做歪门生意的机器，厂里没有。
-Möbel Lehne|Lehne Furniture|Meubles Lehne|Mobili Lehne|Muebles Lehne|レーネ家具工場|莱内家具厂
+Möbel Lange Bank|Long Bench Furniture|Meubles Longbanc|Mobili Bancolungo|Muebles Banco Largo|長椅子家具|长凳家具
 Buchenau|Beech Meadow|Pré aux Hêtres|Prato dei Faggi|Prado de las Hayas|ブナの原|山毛榉镇
-Nehmen Sie Platz. Ach, den haben wir gerade verkauft.|Please take a seat. Oh, we just sold it.|Prenez une chaise. Ah, on vient de la vendre.|Si accomodi sulla sedia. Ah, l’abbiamo appena venduta.|Tome asiento. Ah, acabamos de venderlo.|どうぞお掛けください。あ、たった今その椅子が売れました。|请坐。哎呀，那把椅子刚卖了。
-Motorradwerk Kurve|Kurve Motorcycles|Motos Kurve|Moto Kurve|Motos Kurve|クルヴェ二輪工場|库尔韦摩托车厂
+Die Bank fürs Wartezimmer liefern wir sofort. Für die übrigen Möbel werden Sie sie brauchen.|We can deliver the waiting room bench today. You’ll need it while you wait for the furniture.|Le banc de la salle d’attente est livrable de suite. Il vous servira en attendant les meubles.|La panca per la sala d’attesa è in pronta consegna. Le servirà per aspettare il resto dei mobili.|El banco de la sala de espera lo entregamos hoy. Le vendrá bien hasta que lleguen los muebles.|待合室の長椅子なら即納です。ほかの家具をお待ちの間にお使いください。|候客室的长凳当天就送到。等其他家具的时候，您正好用得上。
+Flink Motorradbau|Swift Motorcycles|Motos Rapide|Moto Veloce|Motos Veloz|速水二輪|飞驰摩托
 Passhöhe|The Summit|Col des Cimes|Cima del Passo|Alto del Puerto|峠の町|山口镇
 Probefahrten kosten nichts. Nur das Grinsen müssen Sie selbst wieder loswerden.|Test rides are free. Getting rid of the grin is up to you.|L’essai est gratuit. Pour effacer ce sourire, il faudra vous débrouiller.|Il giro di prova è gratis. A togliersi quel sorriso dovrà pensarci lei.|La prueba es gratis. Quitarse esa sonrisa ya es cosa suya.|試乗は無料ですよ。その顔のニヤニヤはご自分で何とかしてください。|试骑免费。脸上的笑容可得您自己收回去。
-Autowerk Kolben|Kolben Motors|Automobiles Kolben|Automobili Kolben|Automóviles Kolben|コルベン自動車|科尔本汽车厂
+Sonder & Wunsch Automobile|Custom & Extra Motors|Autos Sur Mesure|Auto Su Misura|Autos A Medida|特注自動車|如愿汽车
 Ringstadt|Ring City|Ville du Circuit|Città del Circuito|Ciudad del Circuito|環状市|环城
-Unsere Wagen springen sofort an. Beim Preis lässt sich auch noch etwas drehen.|Our cars start on the first turn. We can give the price a little twist too.|Nos voitures démarrent au quart de tour. Le prix aussi peut faire un petit tour.|Le nostre auto partono al primo giro di chiave. Anche il prezzo può fare un giro in giù.|Nuestros coches arrancan al primer giro de llave. Al precio también podemos darle una vuelta.|うちの車は一発始動。値段のほうも少しなら融通が利きますよ。|我们的汽车一拧就着。价格嘛，也能再调一调。
-Flugzeugwerft Feder|Feder Aircraft|Avions Feder|Aeroplani Feder|Aeronáutica Feder|フェーダー航空機製作所|费德尔飞机厂
+Der Preis im Prospekt gilt fürs Grundmodell. Das Foto zeigt, was wir Ihnen außerdem empfehlen.|The price is for the base model. The photo shows what else we recommend.|Le prix indiqué est celui du modèle de base. La photo montre les options que nous conseillons.|Il prezzo è per il modello base. La foto mostra anche gli optional che consigliamo.|El precio es del modelo básico. En la foto verá los extras que recomendamos.|お値段は標準車のものです。写真には当社おすすめのオプションも写っています。|标价是基础款的。照片里还有我们推荐您选购的配置。
+Aufwind Flugzeugbau|Updraft Aircraft|Aviation Ascension|Aerei Quota|Aviones Ascenso|上昇航空|升力航空
 Windfeld|Windfield|Champ du Vent|Pian del Vento|Campo del Viento|風の原|风原
 Der Propeller ist für den Vortrieb. Den Auftrieb besorgt unsere Preisliste.|The propeller provides thrust. Our price list takes care of lift.|L’hélice assure la propulsion. Pour faire décoller les chiffres, on a le tarif.|L’elica dà la spinta. A far decollare le cifre ci pensa il listino.|La hélice da empuje. Nuestra lista de precios se encarga de levantar el vuelo.|推進力はプロペラで。浮き上がるほど驚くのは価格表のほうですよ。|螺旋桨负责推进，价目表负责让您一飞冲天。
-Anker & Kiel|Anchor & Keel|Ancre et Quille|Ancora e Chiglia|Ancla y Quilla|アンカー＆キール造船所|锚与龙骨造船厂
+Schott & Dicht|Hull & Seal|Coque & Joint|Scafo e Tenuta|Casco y Sello|船壁造船|舱安船厂
 Kai Süd|South Quay|Quai Sud|Molo Sud|Muelle Sur|南埠頭|南码头
 Vom Stapel gelassen haben wir schon vieles. Darunter auch Schiffe.|We’ve launched many things over the years. Some of them were ships.|On en a lancé, des choses. Même des bateaux.|Ne abbiamo varate di cose. Anche qualche nave.|Hemos lanzado muchas cosas al agua. Entre ellas, algún barco.|これまでいろいろなものを海に送り出しました。中には船もありましたよ。|我们让不少东西下过水。船也在其中。
 Material und Bearbeitung|Materials and processing|Matières et transformation|Materiali e lavorazione|Materiales y elaboración|材料費と加工費|材料与加工
@@ -84,9 +84,9 @@ Anteile kaufen|Buy shares|Acheter des parts|Acquista quote|Comprar acciones|株�
 Restanteile|Remaining shares|Parts restantes|Quote rimanenti|Acciones restantes|残りの株式|剩余股份
 Die Hälfte des Gewinns wird ausgeschüttet. Ab 51 % übernimmst du das Werk dauerhaft.|Half the profit goes to shareholders. At 51% you take permanent control.|La moitié des bénéfices est distribuée. À 51 %, tu prends définitivement les commandes.|Metà degli utili va ai soci. Al 51% assumi il controllo definitivo.|Se reparte la mitad del beneficio. Con el 51 % tomas el control definitivo.|利益の半分を配当。51%で経営権を取得し、以後は売却不可。|一半利润用于分红。持股达到51%即永久控股。
 Mehrheit bleibt gebunden. Die übrigen Eigentümer erhalten ihren Gewinnanteil.|Your controlling stake is locked. The other owners get their share of profits.|La majorité reste bloquée. Les autres associés touchent leur part des bénéfices.|La maggioranza resta vincolata. Gli altri soci ricevono la loro quota di utili.|La mayoría queda bloqueada. Los demás socios reciben su parte del beneficio.|経営権取得後は売却不可。他の株主に持分に応じた利益を分配。|控股后股份锁定。其他股东按持股比例分得利润。
-Leiterwerk Funke|Funke Circuits|Circuits Funke|Circuiti Funke|Circuitos Funke|フンケ基板工場|丰克电路厂
-Solarwerk Mittag|Mittag Solar|Solaire Mittag|Mittag Solare|Solar Mittag|ミッターク太陽電池工場|米塔格太阳能厂
-Stromer & Co.|Stromer & Co.|Stromer & Cie|Stromer & C.|Stromer y Cía.|シュトローマー商会|施特罗默公司
+Kurz & Schluss Elektronik|Short & Circuit|Court & Circuit|Corto & Circuito|Corto y Circuito|短絡電子|短路电子
+Solarwerke Mittag|Noon Solar|Solaire Midi|Solare Mezzogiorno|Solar Mediodía|正午太陽光|正午光伏
+Reich & Weite E-Mobile|Miles & Range EV|Loin & Fils|Auto Autonomia|Autos Alcance|遠乗電動車|远程电动
 Silbertal|Silver Valley|Val d’Argent|Valle d’Argento|Valle de Plata|銀の谷|银谷
 Sonnenhang|Sunny Hills|Coteau du Soleil|Poggio del Sole|Ladera del Sol|日向丘|向阳坡
 Neustadt|Newtown|Villeneuve|Città Nuova|Villa Nueva|新町|新城

@@ -85,8 +85,8 @@ function financialColumn(s,n,previous) {
   const listing=f.quotes[0],last=previous?.quotes[0]
   const current=listing?button('<span>'+companyLabel(n.identity)+'<small>Kurs je 1 %</small></span><b>'+unitMark(listing)+'</b>'+
     printedChange(last?(listing-last)*100/last:null),'panel:exchange'):''
-  const local=quotationList(f,previous).map(({i,value,change,relation})=>
-    button('<span>'+sites[i].name+(relation?'<small>'+relation+'</small>':'')+'</span><b>'+mark(value)+'</b>'+
+  const local=quotationList(f,previous,s).map(({i,value,change,relation})=>
+    button('<span>'+siteAt(s,i).name+(relation?'<small>'+relation+'</small>':'')+'</span><b>'+mark(value)+'</b>'+
       printedChange(change),'visit:'+i)).join('')
   return '<section class="quotations"><h4>Börsenblatt</h4><small>Firmenwerte · Vormonat</small>'+current+local+
     (f.warning?paragraph('Letzte Warnung des Aufsichtsrats'):'')+group(link('Börse','exchange'),link('Werke','region'))+'</section>'

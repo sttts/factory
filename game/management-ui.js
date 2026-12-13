@@ -26,7 +26,7 @@ function policyValue(key,value) {
 function limitPanel(s,id) {
   const policy=managementPolicy(s,id)
   const settings=id===-1?s.management?.policy:s.management?.units[id]?.policy
-  return '<div class="share-sheet"><b>'+(id===-1?'Konzernvorgaben':addresses[id].name)+'</b>'+
+  return '<div class="share-sheet"><b>'+(id===-1?'Konzernvorgaben':siteAt(s,id).name)+'</b>'+
     Object.entries(policySteps).map(([key,steps])=>{
       const value=policy[key],n=steps.indexOf(value),arg=key+(id===-1?'-all':'')
       return '<div class="policy-line"><span>'+steps[0]+'</span>'+
@@ -60,7 +60,7 @@ function executiveDecision(s,q) {
     action==='spares'?'Wartung · '+countdown(6)+' s → '+countdown(3.5)+' s':
     role==='production'?'Weniger Wartezeit am Engpass.':role==='sales'?'Lieferzusagen haben Vorrang.':
     role==='buying'?'Ohne Nachschub droht Stillstand.':q.why
-  return '<div class="treeIntro"><b>'+addresses[id].name+' · '+mandates[role][0]+'</b>'+
+  return '<div class="treeIntro"><b>'+siteAt(s,id).name+' · '+mandates[role][0]+'</b>'+
     paragraph(proposalText(s,q))+info+'<small>'+[q.why,detail].filter((v,i,a)=>a.indexOf(v)===i).join(' · ')+'</small>'+
     group(approve,button('Vorgaben','manageLimits:'+id))+'</div>'
 }
@@ -85,7 +85,7 @@ function executiveReport(s) {
   return blocked.map(q=>executiveDecision(s,q)).join('')+
     (reports.length?reports.slice(0,20).map(r=>{
       const [person]=mandates[r.role][r.index]
-      return '<div class="siteLine" style="border-color:#268a83"><b>'+addresses[r.id].name+' · '+person+'</b>'+
+      return '<div class="siteLine" style="border-color:#268a83"><b>'+siteAt(s,r.id).name+' · '+person+'</b>'+
         row(dateAt(r.month),decisionLabels[r.action]+(r.qty?' · '+r.qty:''))+
         row(mandates[r.role][0],profitLabel(r.amount))+
         (r.why?'<small>'+r.why+' · '+r.count+' ×</small>':'')+'</div>'
@@ -100,7 +100,7 @@ function managementPanel(s,win) {
   const tabs=(back?button('← '+back,'resumeDesk'):'')+group(...Object.entries(mandates).map(([role,[name]])=>button(name,'manageTab:'+role,role===deskRole)),
     button('Vorgaben','manageTab:limits',deskRole==='limits'),button('Werksbericht','manageTab:report',deskRole==='report'))
   if(deskRole==='report') return tabs+executiveReport(s)
-  const select=group(...ids.map(id=>button(addresses[id].name,'manageSite:'+id,id===deskUnit)))
+  const select=group(...ids.map(id=>button(siteAt(s,id).name,'manageSite:'+id,id===deskUnit)))
   const head=tabs+select
   if(deskRole==='limits') return head+limitPanel(s,deskUnit)+limitPanel(s,-1)
   const active=executive(s,deskRole)

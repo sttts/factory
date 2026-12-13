@@ -19,12 +19,12 @@ function natureClearings(s,lots) {
       clear.push([x+a,y+b,x+a+w,y+b+d])
     }
   }
-  for(const p of s.network.plants) reserve(p.id,sites[p.id],p.level)
+  for(const p of s.network.plants) reserve(p.id,siteFor(p),p.level)
   const next=upcomingWorks(s)
   if(next) reserve(next.id,next.site)
   for(const lot of lots) {
     const p=plantAt(s,lot.id),plan=s.network.land?.[lot.id]?.plan
-    reserve(lot.id,p?siteFor(p):plan&&branchSpec(lot.id,plan.product,plan.founder),p?.level)
+    reserve(lot.id,p?siteFor(p):plan&&plannedBranch(s,lot.id,plan),p?.level)
   }
   return clear
 }

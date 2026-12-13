@@ -103,10 +103,10 @@ function validateReport(f,fail) {
 }
 
 // A mirror maker follows car makers, a car maker follows its component suppliers.
-function quotationList(f,previous) {
+function quotationList(f,previous,s) {
   const id=f.product
   const ranked=f.quotes.slice(1).map((value,index)=>{
-    const i=index+1,site=sites[i],other=site.product
+    const i=index+1,site=s?siteAt(s,i):sites[i],other=site.product
     const old=previous?.quotes[i]
     const change=old?(value-old)*100/old:null
     const relation=other===id?'Konkurrenz':ingredients[id].includes(other)||

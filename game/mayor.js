@@ -109,7 +109,7 @@ function openAppeal(s,kind) {
   for(const p of s.network.plants) {
     if(p.owned||p.parent) continue
     const account=rivalAccount(p)
-    const willing=(p.id*37+s.month*17)%100<68-5*directors[p.id].guile
+    const willing=(p.id*37+s.month*17)%100<68-5*directorProfile(p).guile
     const paid=p.open&&account.cash>=cost*3&&willing
     if(paid) account.cash-=cost
     replies.push({id:p.id,paid})

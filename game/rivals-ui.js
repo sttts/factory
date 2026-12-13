@@ -15,10 +15,13 @@ function rescuePanel(s,p) {
   const r=p.rival,d=r?.deal
   if(!d||p.offer||d.declined) return ''
   const help=d.kind==='help'
+  const refusal=help?s.visits?.refusals?.[p.id]:undefined
+  const remembered=refusal!==undefined
   const choice=(label,key,cost,disabled=false)=>button(label+' · '+mark(cost),'aid:'+key,disabled||cost>s.money)
   const {need,stake,invest,control,buy}=rivalTerms(s,p)
   const options=help?
-    paragraph('„Die Bank will Sicherheiten. Ich hatte auf Ihr gutes Herz gehofft.“')+
+    (remembered?row('Aus dem Terminkalender',dateAt(refusal))+paragraph('„Damals hatte ich keine Zeit für Sie. Inzwischen hat die Bank sehr viel Zeit für mich.“'):
+      paragraph('„Die Bank will Sicherheiten. Ich hatte auf Ihr gutes Herz gehofft.“'))+
     group(d.counter?row('Nachlass',Math.round((1-d.counter)*100)+' %'):button('Preis drücken','aid:haggle'),
       !r.loan?choice('Kredit · 12 Mon. · 8 %','loan',need):'',
       stake>holding(p)?choice('Auf '+stake+' % erhöhen','invest',invest):'',
@@ -27,7 +30,7 @@ function rescuePanel(s,p) {
     paragraph('„Grüße vom Einkauf. Wäre doch schade, wenn drei Monate lang nur ein Viertel der Ware käme.“')+
     row('Betroffen',products[d.product].material)+choice('Zahlen','pay',d.amount)
   return '<div class="bid">'+row(rivalStatus(p),dateAt(d.until))+meter((d.until*MONTH-s.time)*100/(MONTH*(help?4:2)))+
-    options+group(button(help?'Absagen':'Boykott riskieren','aid:decline'))+'</div>'
+    options+group(button(remembered?'Absagen · Der Chef hat leider keine Zeit für Sie.':help?'Absagen':'Boykott riskieren','aid:decline'))+'</div>'
 }
 
 function reportButton(s,p) {
@@ -47,17 +50,18 @@ function rivalPanel(s,p) {
   const stop=r.incident?row(mishaps[r.incident.kind],dateAt(r.incident.until)):''
   if(p.owned) return stop
   const groupLinks=allPlants(s).filter(q=>q.parent===p.id)
-  const contact=t&&(t.from===p.id||t.to===p.id)?row('Geschäftsbesuch',sites[t.from].owner+' → '+sites[t.to].owner):''
-  const parent=p.parent?row('Mutterfirma',button(sites[p.parent].name,'visit:'+p.parent)):''
+  const contact=t&&(t.from===p.id||t.to===p.id)?row('Geschäftsbesuch',siteAt(s,t.from).owner+' → '+siteAt(s,t.to).owner):''
+  const parent=p.parent?row('Mutterfirma',button(siteAt(s,p.parent).name,'visit:'+p.parent)):''
   const children=groupLinks.length?row('Tochterwerke',group(...groupLinks.map(q=>button(siteFor(q).name,'visit:'+q.id)))):''
-  const header=stop+contact+parent+children+rescuePanel(s,p)+insiderLink(s,p)+
+  const profile=directorProfile(p)
+  const style=profile?.label?row('Verhandlungsstil',profile.label):''
+  const header=stop+contact+parent+children+rescuePanel(s,p)+style+insiderLink(s,p)+
     (r.insight>s.month?row('Verhandlungslimit · 1 %',dateAt(r.insight)):'')+
     (r.study?.copied?row('Fremde Pläne',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
     (r.loan?row('Rückzahlung · '+dateAt(r.loan.due),mark(Math.ceil(r.loan.amount*1.08))):'')+
     (s.network.boycott?.id===p.id&&s.network.boycott.until>s.month?row('Lieferboykott',dateAt(s.network.boycott.until)):'')+
     group(button('<span>'+(diplomacyId===p.id?'▴':'▾')+'</span> Diplomatie','diplomacy'),row('Vertrauen',(r.trust||0)+' / 10'))
   if(diplomacyId!==p.id) return header
-  const profile=directors[ownerId(p)]
   const shared=rivalProduct(s,p),pact=activeAccord(s,p)
   const inside=canSeeWorks(s,p)||r.intelUntil>s.month
   const blocked=!p.open||!!r.deal||r.trust< -3
@@ -73,7 +77,7 @@ function rivalPanel(s,p) {
   return header+'<div class="siteLine rival-file">'+paragraph(profile.bio)+
     (inside?row('Kasse',mark(r.cash??Math.round(siteFor(p).base*.19)))+row('Kredite',mark(r.debt||0)):'')+
     (inside&&r.study?row('Forschung',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
-    (r.ally?.until>s.month?row('Verbündet mit',button(sites[r.ally.id].name,'visit:'+r.ally.id)):'')+
+    (r.ally?.until>s.month?row('Verbündet mit',button(siteAt(s,r.ally.id).name,'visit:'+r.ally.id)):'')+
     (r.bought>s.month?row('Unter vier Augen',dateAt(r.bought)):'')+
     (gift?row('Nächste Einladung',dateAt(r.contact)):'')+
     group(button('Pralinen · 12 M','gesture:gift',gift||s.money<12),button('Bestechung · 50 M','gesture:bribe',gift||s.money<50))+
@@ -87,7 +91,7 @@ function rivalColumn(s,n) {
   if(!n.industry?.length) return ''
   return '<h4>Aus den Chefetagen</h4>'+n.industry.map(item=>{
     const site=siteFor(plantAt(s,item.id))
-    const target=item.target?addresses[item.target]:null
+    const target=item.target?siteAt(s,item.target):null
     const details=[target?.owner||target?.town,products[item.product]?.name,item.amount?unitMark(item.amount):''].filter(Boolean)
     return '<aside><img class="manager" src="'+portrait(site.look,site.look)+'" alt=""><b>'+site.owner+'</b>'+
       paragraph(rivalStories[item.kind])+(details.length?'<small>'+details.join(' · ')+'</small>':'')+
@@ -100,7 +104,7 @@ function drawRivalEvents(s,enqueue,sky) {
   if(t&&!t.queued) {
     const pose=tripPose(t),{x,y}=pose
     if(inDistrictView(x,y,190)) {
-      const route=sites[t.from].owner+(t.returning&&t.wait<=0?' ← ':' → ')+sites[t.to].owner
+      const route=siteAt(s,t.from).owner+(t.returning&&t.wait<=0?' ← ':' → ')+siteAt(s,t.to).owner
       const car={...pose,vy:pose.turn||pose.vy,distance:t.offset}
       enqueue(x+y+.03,()=>visitCar(s,{stage:t.wait>0?'meeting':'road',car},sky,t))
       enqueue(205,()=>at(x,y,1.52,()=>{

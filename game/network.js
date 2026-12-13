@@ -4,30 +4,60 @@
 const sites=[
   {name:'Stammwerk',town:'Blechstadt',gate:[4.75,14],color:'#237c73'},
   {name:'Kroll & Söhne',town:'Westhafen',gate:[-14,13.4],material:0,base:480,lot:24,fee:4,color:'#236d87',owner:'Frieda Kroll',look:0,
-    greeting:'Mein Großvater hat hier das erste Blech gewalzt. Die Delle im Tor ist von mir.'},
-  {name:'Farben Fink',town:'Ostpark',gate:[26,13.4],material:2,base:1150,lot:20,fee:6,color:'#ad443b',owner:'Rudi Fink',look:1,
+    greeting:'Die Söhne? Hab ich ausgezahlt. Wissen Sie, was es kostet, so ein Schild neu vergolden zu lassen?'},
+  {name:'Schön & Färber',former:'Farben Fink',town:'Ostpark',gate:[26,13.4],material:2,base:1150,lot:20,fee:6,color:'#ad443b',owner:'Rudolf Färber',look:1,
     greeting:'Über den Preis können wir reden. Über das Rot am Eingang nicht. Das hat meine Frau ausgesucht.'},
-  {name:'Motoren Blitz',town:'Südbahnhof',gate:[14.2,26],material:4,base:2700,lot:16,fee:12,color:'#995219',owner:'Hedwig Blitz',look:4,
+  {name:'Motoren Ruhiglauf',former:'Motoren Blitz',town:'Südbahnhof',gate:[14.2,26],material:4,base:2700,lot:16,fee:12,color:'#995219',owner:'Hedwig Ratter',look:4,
     greeting:'Bei uns läuft jeder Motor Probe. Die Nachbarn kennen die Seriennummern am Geräusch.'},
-  {name:'Sägewerk Stamm',town:'Tannengrund',gate:[-27,13.4],material:9,product:9,base:760,lot:24,fee:8,color:'#a25629',owner:'Hans Stamm',look:1,
+  {name:'Sägewerk Ast & Rein',former:'Sägewerk Stamm',town:'Tannengrund',gate:[-27,13.4],material:9,product:9,base:760,lot:24,fee:8,color:'#a25629',owner:'Wilhelm Rein',look:1,
     greeting:'Wir sägen nur geradeaus. Für krumme Geschäfte fehlt uns die Maschine.'},
-  {name:'Möbel Lehne',town:'Buchenau',gate:[-41,13.4],material:10,product:10,base:1350,lot:18,fee:12,color:'#227665',owner:'Leni Lehne',look:4,
-    greeting:'Nehmen Sie Platz. Ach, den haben wir gerade verkauft.'},
-  {name:'Motorradwerk Kurve',town:'Passhöhe',gate:[39,13.4],material:11,product:11,base:3650,lot:7,fee:26,color:'#a33330',owner:'Otto Kurve',look:2,
+  {name:'Möbel Lange Bank',former:'Möbel Lehne',town:'Buchenau',gate:[-41,13.4],material:10,product:10,base:1350,lot:18,fee:12,color:'#227665',owner:'Leni Lange',look:4,
+    greeting:'Die Bank fürs Wartezimmer liefern wir sofort. Für die übrigen Möbel werden Sie sie brauchen.'},
+  {name:'Flink Motorradbau',former:'Motorradwerk Kurve',town:'Passhöhe',gate:[39,13.4],material:11,product:11,base:3650,lot:7,fee:26,color:'#a33330',owner:'Ernst Flink',look:2,
     greeting:'Probefahrten kosten nichts. Nur das Grinsen müssen Sie selbst wieder loswerden.'},
-  {name:'Autowerk Kolben',town:'Ringstadt',gate:[53,13.4],material:12,product:12,base:7100,lot:5,fee:45,color:'#225b86',owner:'Inge Kolben',look:3,
-    greeting:'Unsere Wagen springen sofort an. Beim Preis lässt sich auch noch etwas drehen.'},
-  {name:'Flugzeugwerft Feder',town:'Windfeld',gate:[67,13.4],material:13,product:13,base:15500,lot:3,fee:72,color:'#196675',owner:'Emil Feder',look:6,
+  {name:'Sonder & Wunsch Automobile',former:'Autowerk Kolben',town:'Ringstadt',gate:[53,13.4],material:12,product:12,base:7100,lot:5,fee:45,color:'#225b86',owner:'Inge Wunsch',look:3,
+    greeting:'Der Preis im Prospekt gilt fürs Grundmodell. Das Foto zeigt, was wir Ihnen außerdem empfehlen.'},
+  {name:'Aufwind Flugzeugbau',former:'Flugzeugwerft Feder',town:'Windfeld',gate:[67,13.4],material:13,product:13,base:15500,lot:3,fee:72,color:'#196675',owner:'Otto von Fall',look:6,
     greeting:'Der Propeller ist für den Vortrieb. Den Auftrieb besorgt unsere Preisliste.'},
-  {name:'Anker & Kiel',town:'Kai Süd',gate:[-10,19.5],material:14,product:14,base:12400,lot:3,fee:65,color:'#2a5268',owner:'Käthe Anker',look:7,
+  {name:'Schott & Dicht',former:'Anker & Kiel',town:'Kai Süd',gate:[-10,19.5],material:14,product:14,base:12400,lot:3,fee:65,color:'#2a5268',owner:'Käthe Schott',look:7,
     greeting:'Vom Stapel gelassen haben wir schon vieles. Darunter auch Schiffe.'},
-  {name:'Leiterwerk Funke',town:'Silbertal',gate:[-55,13.4],material:40,product:40,base:7600,lot:16,fee:38,color:'#157b68',owner:'Mina Funke',look:3,
+  {name:'Kurz & Schluss Elektronik',former:'Leiterwerk Funke',town:'Silbertal',gate:[-55,13.4],material:40,product:40,base:7600,lot:16,fee:38,color:'#157b68',owner:'Mina Kurz',look:3,
     greeting:'Die Leiterbahnen sind jetzt dünner als der Bleistiftstrich auf dem Schaltplan.'},
-  {name:'Solarwerk Mittag',town:'Sonnenhang',gate:[-69,13.4],material:49,product:49,base:13300,lot:11,fee:54,color:'#3158ae',owner:'Theo Mittag',look:2,
+  {name:'Solarwerke Mittag',former:'Solarwerk Mittag',town:'Sonnenhang',gate:[-69,13.4],material:49,product:49,base:13300,lot:11,fee:54,color:'#3158ae',owner:'Theo Abend',look:2,
     greeting:'Seit die Module auf dem Dach liegen, freut sich sogar die Buchhaltung über Sonnenschein.'},
-  {name:'Stromer & Co.',town:'Neustadt',gate:[80,13.4],material:53,product:53,base:22600,lot:6,fee:95,color:'#16899e',owner:'Ilse Stromer',look:4,
+  {name:'Reich & Weite E-Mobile',former:'Stromer & Co.',town:'Neustadt',gate:[80,13.4],material:53,product:53,base:22600,lot:6,fee:95,color:'#16899e',owner:'Ilse Reich',look:4,
     greeting:'Unser erster Wagen war so leise, dass wir die Hupe gleich zweimal verkauft haben.'}
-]
+].map((site,slot)=>({...site,slot}))
+
+// The first new price list is the point at which old signs change. Opening a save preserves every quote.
+const formerBuyers=[customers[0],'Kaufhaus Funk','Vereinigte Handelskontore','Versandhaus Fix','Blechstädter Großmarkt']
+const formerSigns=new Map(formerBuyers.slice(1).map((name,i)=>[name,customers[i+1]]))
+for(const site of sites) if(site.former) formerSigns.set(site.former,site.name)
+function currentBuyers(s) {
+  return s.contracts.some(o=>formerSigns.has(o.name))?formerBuyers:customers
+}
+
+function renewCompanySigns(s) {
+  const clients=s.network.clients
+  for(const [old,name] of formerSigns) {
+    const client=clients[old]
+    if(!client||clients[name]) continue
+    clients[name]=client
+    delete clients[old]
+    if(client.contract) {
+      client.contract.name=name
+      if(client.contract.renewal) client.contract.renewal.name=name
+    }
+  }
+
+  // Carry live deliveries across the change, leaving old papers and the player's identity alone.
+  for(const order of [s.job,...s.orderQueue,...s.accounts]) {
+    if(formerSigns.has(order?.name)) order.name=formerSigns.get(order.name)
+  }
+  for(const line of [...s.lines,...(s.freight||[])]) {
+    if(formerSigns.has(line.customer)) line.customer=formerSigns.get(line.customer)
+  }
+}
 
 // The original nine works keep their addresses in old saves. Later arrivals join in catalogue order.
 const foundingWorks=9
@@ -102,7 +132,8 @@ function networkValue(s) {
 
 const plantReviewDays=4
 function plantBidLimit(s,p) {
-  return p.counter||Math.max(1,Math.ceil(remainingPrice(p)*(.978-s.network.reputation/1000)))
+  const premium=p.charter?directorProfile(p).bid:0
+  return p.counter||Math.max(1,Math.ceil(remainingPrice(p)*(.978+premium-s.network.reputation/1000)))
 }
 function bidForPlant(s,id,amount) {
   const p=plantAt(s,id)
@@ -151,7 +182,7 @@ function sellDepot(s,id,m,qty) {
   const revenue=depotProceeds(s,m,qty)
   p.stock[m]-=qty
   p.net+=revenue
-  book(s,revenue,addresses[id].name+' · '+products[m].material,'sale',addresses[id].gate,id)
+  book(s,revenue,siteFor(p).name+' · '+products[m].material,'sale',addresses[id].gate,id)
 }
 
 // The head office is always run by the player. A mandate belongs to a single controlled plant.
@@ -563,7 +594,7 @@ function drive(s,t,dt,road) {
   t.leg=0
   t.wait=1.5
   if(road&&!fleetSpace(s,t)) t.queued=true
-  announce(s,addresses[t.to].name+' hat '+t.qty+' × '+products[t.material].material+' erhalten.','info','fleet','freight-in')
+  announce(s,siteAt(s,t.to).name+' hat '+t.qty+' × '+products[t.material].material+' erhalten.','info','fleet','freight-in')
 }
 
 function toggleRoute(s,from,to,material,type) {
@@ -588,7 +619,7 @@ function holidayDelivery(s) {
   } else if(s.delivered>=24) {
     n.holiday='geliefert'
     changeReputation(s,5)
-    const buyer=customers[startingIndustries[s.foundingProduct??0].buyer]
+    const buyer=currentBuyers(s)[startingIndustries[s.foundingProduct??0].buyer]
     book(s,32,'Weihnachtsprämie · '+buyer,'sale',shippingBay(s))
     announce(s,s.foundingProduct?buyer+' · 24 × '+products[s.foundingProduct].name+' · Weihnachtsprämie · +32 M':
       '24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.','success')
@@ -617,7 +648,8 @@ function tenderFor(s) {
   const round=Math.floor(s.month/3)
   const eligible=s.skills.filter(id=>!dockMissing(s,id))
   const m=eligible[round%eligible.length]??0
-  const name=customers[(round+1)%customers.length]
+  const buyers=currentBuyers(s)
+  const name=buyers[(round+1)%buyers.length]
   const qty=96+24*(round%3)
   const price=Math.round(s.prices[m]*1.31*100)/100
   return {round,name,qty,price,product:m,due:s.month+Math.ceil(qty/20)+2,tender:true}
@@ -633,7 +665,7 @@ function submitTender(s,discount) {
   const score=n.reputation+Math.min(12,(partner?.orders||0)*2)+discount*3
   const threshold=opponent?52+Math.round(Math.sin(t.round*4)*12):35
   if(score<threshold) {
-    n.decision='Zuschlag an '+(opponent?sites[opponent.id].name:'einen auswärtigen Anbieter')+'.'
+    n.decision='Zuschlag an '+(opponent?siteFor(opponent).name:'einen auswärtigen Anbieter')+'.'
   } else {
     t.price=Math.round(t.price*(100-discount))/100
     selectOrder(s,t)

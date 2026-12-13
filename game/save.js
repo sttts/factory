@@ -92,7 +92,7 @@ function decodeSave(text) {
 
   // Restore paid work before a paused neighbour can be inspected or acquired.
   for(const p of data.state.network.plants) {
-    if(sites[p.id].product!==undefined&&p.started&&!p.shop) plantShop(p)
+    if(siteFor(p).product!==undefined&&p.started&&!p.shop) plantShop(p)
   }
 
   const session=data.session
@@ -283,6 +283,7 @@ function validateDistrict(s,fail) {
   const stock=a=>Array.isArray(a)&&a.length===products.length&&a.every(natural)
   if(!stock(s.stock)||!Array.isArray(n.plants)||n.plants.length<foundingWorks||n.plants.length>=sites.length||!n.parts||!n.clients||
      !Array.isArray(n.routes)||!Array.isArray(n.trips)||!Array.isArray(n.upgrades)||!Number.isFinite(n.reputation)) fail()
+  validateCharters(s,fail)
   validateClients(s,n.clients,natural,fail)
   if(n.traffic!==undefined) {
     const road=n.traffic
@@ -327,7 +328,7 @@ function validateDistrict(s,fail) {
     if(p.shop!==undefined) validateShop(p,fail)
     if(p.director!==undefined&&(p.director!==true||!p.owned)) fail()
     if(!stock(p.stock)||![1,2,3].includes(p.level)||!natural(p.ask)||!p.ask||typeof p.owned!=='boolean'||!natural(p.counter)) fail()
-    if(sites[p.id]&&p.id>foundingWorks&&year(s)<openingYear(sites[p.id])) fail()
+    if(sites[p.id]&&p.id>foundingWorks&&year(s)<openingYear(siteFor(p))) fail()
     if(p.shares!==undefined&&(!natural(p.shares)||p.shares>100||p.owned!==(p.shares>=51))) fail()
     if(![p.paid,p.opening,p.earnings,p.transfers,p.profit,p.dividend].every(v=>v===undefined||Number.isFinite(v))) fail()
     if(siteFor(p).product!==undefined&&(![p.finished,p.sold,p.completed,p.nextSales].every(natural)||

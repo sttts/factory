@@ -33,13 +33,13 @@ Westhafen|West Harbour|Port ouest|Porto ovest|Puerto oeste|西港|西港
 Ostpark|East Park|Parc est|Parco est|Parque este|東公園|东园
 Südbahnhof|South Station|Gare du Sud|Stazione sud|Estación sur|南駅|南站
 Kroll & Söhne|Kroll & Sons|Kroll et Fils|Kroll e Figli|Kroll e Hijos|クロル親子商会|克罗尔父子公司
-Farben Fink|Fink Paints|Peintures Fink|Vernici Fink|Pinturas Fink|フィンク塗料|芬克涂料
-Motoren Blitz|Blitz Motors|Moteurs Blitz|Motori Blitz|Motores Blitz|ブリッツ電機|布利茨电机
+Schön & Färber|Gloss & Coats|Joly & Teint|Bella & Tinta|Bello y Tinte|美彩塗料|粉饰涂料
+Motoren Ruhiglauf|Hush Motors|Moteurs Silence|Motori Silenzio|Motores Silencio|静音モーター|静音电机
 `)
 
 // A visit to the owner, offers and operating costs.
 registerLocale(`
-Mein Großvater hat hier das erste Blech gewalzt. Die Delle im Tor ist von mir.|Granddad rolled the first sheet of metal here. The dent in the gate is mine.|Mon grand-père a laminé la première tôle ici. Le creux dans le portail, c’est moi.|Mio nonno ha laminato qui la prima lamiera. L’ammaccatura sul cancello è opera mia.|Mi abuelo laminó aquí la primera chapa. La abolladura del portón es cosa mía.|ここで最初の鉄板を圧延したのは祖父です。門をへこませたのは私です。|我祖父在这儿轧出了第一张钢板。大门上的坑是我撞的。
+Die Söhne? Hab ich ausgezahlt. Wissen Sie, was es kostet, so ein Schild neu vergolden zu lassen?|The sons? I bought them out. Have you priced gold leaf for a sign that size?|Les fils ? J’ai racheté leurs parts. Vous savez ce que ça coûte, de redorer une enseigne pareille ?|I figli? Ho comprato le loro quote. Sa quanto costa far dorare di nuovo un’insegna così?|¿Los hijos? Les compré su parte. ¿Sabe lo que cuesta volver a dorar un letrero así?|息子たち？ 株は私が全部買い取りました。あの看板、金箔を張り直すといくらかかるとお思いで？|儿子们？他们的股份我都买下来了。您知道这么大的招牌重新贴金得花多少钱吗？
 Über den Preis können wir reden. Über das Rot am Eingang nicht. Das hat meine Frau ausgesucht.|The price is negotiable. The red at the entrance stays. My wife picked it.|Le prix se discute. Le rouge à l’entrée, non. C’est ma femme qui l’a choisi.|Sul prezzo possiamo trattare. Sul rosso all’ingresso no. L’ha scelto mia moglie.|El precio es negociable. El rojo de la entrada, no. Lo eligió mi mujer.|値段の相談はできます。玄関の赤だけは譲れません。妻が選んだ色ですから。|价钱好商量。门口那抹红可不能改，那是我太太挑的。
 Bei uns läuft jeder Motor Probe. Die Nachbarn kennen die Seriennummern am Geräusch.|We test every motor. The neighbours can tell the serial number by ear.|On essaie chaque moteur. Les voisins reconnaissent les numéros de série à l’oreille.|Collaudiamo ogni motore. I vicini riconoscono i numeri di serie a orecchio.|Probamos cada motor. Los vecinos reconocen el número de serie de oído.|モーターは全台試運転します。ご近所さんは音だけで製造番号まで分かるんですよ。|每台电机都要试转。邻居光听声音就能报出序列号。
 Die Schlüssel hängen beim Pförtner. Die Bücher habe ich Ihnen hier hingelegt.|The keys are at the gatehouse. I’ve left the books here for you.|Les clés sont chez le gardien. Je vous ai posé les comptes ici.|Le chiavi sono in portineria. Le ho lasciato qui i registri.|Las llaves están en portería. Le he dejado aquí los libros de cuentas.|鍵は守衛室に。帳簿はこちらに置いておきました。|钥匙在门卫那儿，账本给您放这儿了。
@@ -336,4 +336,103 @@ Defekt|Broken|En panne|Guasta|Averiada|故障中|故障
 Ausgabe voll|Output full|Sortie pleine|Uscita piena|Salida llena|排出口が満杯|出料口已满
 Material fehlt|Out of material|Matière épuisée|Materiale esaurito|Falta material|材料不足|缺少材料
 Wartet auf Lager|Waiting for stock|En attente de stock|In attesa di scorte|Esperando existencias|倉庫からの補充待ち|等待仓库补货
+`)
+
+// The owner and firm share the wordplay in each market.
+registerLocale(`
+Frieda Kroll|Frieda Kroll|Frida Kroll|Frida Kroll|Frida Kroll|フリーダ・クロル|弗里达·克罗尔
+Rudolf Färber|Roy Coats|René Teint|Rodolfo Tinta|Rodolfo Tinte|染谷 彩人|冯润色
+Hedwig Ratter|Hettie Rattle|Hélène Cliquet|Ada Fracasso|Inés Ruido|轟 静香|雷静
+Wilhelm Rein|Will Knot|Guillaume Dubois|Guglielmo Bosco|Guillermo Robles|木下 節男|林有节
+Leni Lange|Lena Long|Léonie Longbanc|Lina Banchi|Elena Largo|長井 マチ|常等
+Ernst Flink|Ernest Swift|Ernest Rapide|Ernesto Veloce|Ernesto Veloz|速水 慎一|迟迅
+Inge Wunsch|Ivy Extra|Inès Mesure|Ines Misura|Inés Medida|望月 叶|许如愿
+Otto von Fall|Otto Downes|Otto Ladescente|Ottavio Basso|Otto del Valle|落合 翼|陆平
+Käthe Schott|Kate Hull|Catherine Coque|Caterina Scafo|Catalina Casco|船戸 渚|江舱
+Mina Kurz|Mina Short|Mina Court|Mina Corto|Mina Corto|早川 接子|段路
+Theo Abend|Theo Knight|Théo Lenoir|Teo Sera|Teo Noche|日暮 光太|向晚
+Ilse Reich|Iris Miles|Irène Loin|Ilaria Volta|Irene Largo|遠野 充|程远
+`)
+
+// Families, factory signs and introductions in newly founded districts.
+registerLocale(`
+Walzwerk Glatt|Smooth Rolling Mills|Laminoirs Lisse|Laminatoi Lisci|Laminados Liso|平田圧延|平顺轧钢
+Konrad Glatt|Conrad Smooth|Conrad Lisse|Corrado Lisci|Conrado Liso|平田 均|罗平顺
+Lacke Matt & Glanz|Matt & Gloss Paints|Peintures Mat & Brillant|Vernici Opaco & Brillante|Pinturas Mate y Brillo|艶消塗料|哑光亮漆
+Clara Matt|Clara Matt|Claire Mat|Chiara Opaca|Clara Mate|艶野 光|白亚光
+Motoren Drehmoment|Torque Works|Moteurs Plein Couple|Motori Coppia|Motores Par|廻田発動機|劲力引擎
+Erich Kolben|Eric Piston|Éric Piston|Enrico Pistoni|Erico Pistón|廻田 力|马力
+Holzweg & Sohn|Wood & Wrongturn|Dubois & Fils|Legno & Figlio|Madero e Hijo|木路親子製材|林氏父子木业
+Otto Holzweg|Otto Wood|Otto Dubois|Ottavio Legno|Otto Madero|木路 太郎|林木生
+Möbel Sitzfest|Sit Tight Furniture|Meubles Bienassis|Mobili Ben Seduti|Muebles Asiento Firme|腰据家具|坐稳家具
+Henriette Lehne|Harriet Backrest|Henriette Dossier|Enrica Schienali|Enriqueta Respaldo|椅子田 安子|安靠
+Motorräder Kurvenreich|Bend Brothers Motorcycles|Motos Virage|Moto Tornante|Motos Curvas|曲坂二輪|弯道摩托
+Fritz Speiche|Fred Spoke|Frédéric Rayon|Federico Raggi|Federico Radio|曲坂 輪太|车飞轮
+Automobile Aufpreis|Premium Extra Motors|Autos Supplément|Auto Sovrapprezzo|Autos Suplemento|別料金自動車|加价汽车
+Heinz Extra|Henry Extra|Henri Supplément|Enzo Extra|Enrique Extra|加納 増|贾加
+Flugwerke Bodenhaftung|Grounded Aviation|Aviation Terre Ferme|Aeronautica Piedi a Terra|Aviación Tierra Firme|地道航空|脚踏实地航空
+Karla Flügel|Carla Wing|Carla Aile|Carla Ali|Carla Alas|羽田 翼|翟羽
+Werft Tiefgang|Deep Draft Shipyard|Chantiers Grand Tirant|Cantieri Pescaggio|Astilleros Gran Calado|深水造船所|深水船厂
+Heinrich Kiel|Henry Keel|Henri Quille|Enrico Chiglia|Enrique Quilla|深水 航|江龙骨
+Leiterplatten Umweg|Detour Circuits|Circuits Détour|Circuiti Deviazione|Circuitos Desvío|迂回回路|绕路电路
+Lotte Zinn|Lottie Tin|Charlotte Étain|Carlotta Stagno|Carlota Estaño|錫木 線子|田小锡
+Solarwerk Feierabend|Sundown Solar|Solaire Couchant|Solare Tramonto|Solar Ocaso|夕日太陽光|日落光伏
+Claus Schatten|Claude Shade|Claude Ombre|Claudio Ombra|Claudio Sombra|日陰 昇|夏荫
+Stromwagen Kurzstrecke|Short Hop Electric|Électriques Petit Trajet|Elettriche Breve Tratta|Eléctricos Corto Recorrido|近場電動車|短途电动汽车
+Ruth Ladung|Ruth Charge|Ruth Charge|Rita Carica|Ruth Carga|蓄田 充美|储小电
+Weberei Fadenlauf|Straight Grain Weaving|Tissage Droit Fil|Tessitura Drittofilo|Tejidos Al Hilo|糸筋織物|经纬织造
+Hanna Spule|Hannah Spool|Anne Bobine|Anna Spola|Ana Bobina|糸巻 花|苏纱
+Hemden Knopf & Kragen|Button & Collar Shirts|Chemises Bouton & Col|Camicie Bottone & Collo|Camisas Botón y Cuello|襟元シャツ|扣领衬衫
+Otto Knopf|Otto Button|Otto Bouton|Ottavio Bottone|Otto Botón|留目 襟夫|钮正
+Radwerke Rücktritt|Backpedal Cycles|Cycles Rétropédale|Cicli Contropedale|Bicicletas Contrapedal|逆回転自転車|回踏自行车
+Kurt Felge|Curt Rim|Curt Jante|Corrado Cerchi|Curro Llanta|輪島 進|车轮
+Büromöbel Dienstweg|Red Tape Office Furniture|Mobilier Voie Hiérarchique|Mobili Pratica d’Ufficio|Muebles Conducto Oficial|決裁事務家具|流程办公家具
+Ida Platte|Ida Board|Ida Plateau|Ida Tavola|Ida Tablero|板野 文|文平
+Werkzeug Gutgriff|Firm Grip Tools|Outillage Bonne Prise|Utensili Presa Sicura|Herramientas Buen Agarre|握手工具|顺手工具
+Wera Griff|Vera Grip|Véra Poignée|Vera Presa|Vera Mango|取手 妙|钱巧手
+Reifen Profil|Tread Tyres|Pneus Profil|Pneumatici Battistrada|Neumáticos Perfil|溝口タイヤ|深纹轮胎
+Axel Rund|Axel Round|Axel Rond|Axel Tondo|Axel Redondo|丸山 軸|袁周
+Rechner Übertrag|Carry One Computers|Ordinateurs Retenue|Calcolatori Riporto|Ordenadores Acarreo|繰上計算機|进位电脑
+Ada Bitz|Ada Bits|Ada Octet|Ada Bit|Ada Bits|桁田 数美|艾达毕
+Frästechnik Genau|Spot On Milling|Fraisage Juste|Fresatura Esatta|Fresado Exacto|精密切削|准点铣削
+Justus Maß|Justin Gauge|Juste Mesure|Giusto Misura|Justo Medida|目盛 正|程准
+Windwerke Flaute|Still Air Wind Power|Éoliennes Calme Plat|Eolico Bonaccia|Eólica Calma Chicha|凪風力|无风风电
+Willi Böe|Will Gale|Gustave Rafale|Guglielmo Folata|Guillermo Ráfaga|風間 強|杜劲风
+Robotik Feierabend|Clock Out Robotics|Robotique Fin de Poste|Robotica Fine Turno|Robótica Fin de Turno|定時退社ロボット|准点下班机器人
+Eva Takt|Eve Pace|Ève Cadence|Eva Ritmo|Eva Ritmo|時田 歩|齐步
+Räder Rückenwind|Tailwind Cycles|Cycles Vent Arrière|Cicli Vento in Poppa|Bicis Viento a Favor|追風自転車|顺风单车
+Rita Volt|Rita Watts|Rita Volt|Rita Watt|Rita Voltios|電野 光|傅小电
+Wärmewerk Frost|Frost Heating|Chauffage Gelée|Calore Gelo|Calefacción Escarcha|霜田熱工|严寒供暖
+Bruno Grad|Bruno Degrees|Bruno Degré|Bruno Gradi|Bruno Grados|霜田 温|温度
+Verhandelt um jeden Pfennig. Der letzte Lieferant brachte das Wechselgeld gleich mit.|Haggles over every penny. The last supplier brought exact change.|Négocie au centime près. Le dernier fournisseur est venu avec la monnaie.|Tratta fino all’ultimo centesimo. L’ultimo fornitore si è portato il resto.|Regatea hasta el último céntimo. El último proveedor ya traía el cambio.|一円まで値切る。前の業者は釣り銭持参で来た。|一分钱都要谈。上一个供货商来时就备好了零钱。
+Ein Handschlag gilt hier noch. Die Bank hätte ihn trotzdem gern in dreifacher Ausfertigung.|A handshake still counts here. The bank wants it in triplicate.|Ici une poignée de main suffit. La banque l’exige tout de même en trois exemplaires.|Qui basta una stretta di mano. La banca la vuole in triplice copia.|Aquí aún vale un apretón de manos. El banco lo quiere por triplicado.|握手で契約が決まる。ただし銀行には三部提出する。|这里握个手就能成交。不过银行要一式三份。
+Die neue Halle ist schon bestellt. Jetzt fehlt nur noch ein Kunde für die alte.|The new hall is on order. All that’s missing is a customer for the old one.|Le nouveau hall est commandé. Il reste à trouver un client pour l’ancien.|Il capannone nuovo è ordinato. Manca solo un cliente per quello vecchio.|La nave nueva ya está encargada. Solo falta un cliente para la vieja.|新棟は発注済み。あとは旧棟で作る品の買い手だけだ。|新厂房已经订了。现在就差给老厂房找个客户。
+Hat den Betrieb geerbt und verhandelt seitdem über den Wert der Familientradition.|Inherited the business and has been negotiating the value of family tradition ever since.|Depuis son héritage, négocie le prix de la tradition familiale.|Da quando ha ereditato l’impresa, tratta sul prezzo della tradizione di famiglia.|Desde que heredó el negocio negocia el precio de la tradición familiar.|工場を相続して以来、家業の伝統にいくらの値をつけるか交渉中。|继承家业以后，一直在谈家族传统值多少钱。
+Die erste Walze läuft noch. Der Kredit dafür übrigens auch.|Our first roller is still running. So is the loan.|Notre premier laminoir tourne toujours. Le crédit aussi.|Il primo laminatoio gira ancora. Anche il prestito.|El primer rodillo sigue en marcha. El préstamo también.|一号圧延機は今も現役です。借金もです。|第一台轧机还在转。贷款也还在还。
+Wir verkaufen nach Metern. Für einen Rest melden Sie sich bitte beim Einkauf. Dort nennen sie das Reserve.|We sell by the metre. Ask purchasing for offcuts. They call them reserves.|Nous vendons au mètre. Les chutes sont aux achats. Ils appellent ça la réserve.|Vendiamo a metri. Per gli scampoli chieda agli acquisti. Li chiamano riserva.|Vendemos por metros. Los retales están en compras. Allí los llaman reservas.|メートル売りです。端切れは購買部へ。あそこでは予備と呼びます。|按米卖。零头去问采购，他们管那个叫储备。
+Ein Ersatzknopf ist immer dabei. Den zweiten nennen wir Kundendienst.|One spare button is included. The second is after-sales service.|Un bouton de rechange est fourni. Le second relève du service après-vente.|Il primo bottone di scorta è incluso. Il secondo è assistenza clienti.|Incluimos un botón de repuesto. El segundo es servicio posventa.|予備のボタンは一つ付きます。二つ目からはアフターサービスです。|随衬衫送一颗备用扣。第二颗归售后管。
+Der Rücktritt war der Wunsch des Aufsichtsrats. Ich habe ihn erst mal einbauen lassen.|The board wanted me to backpedal. We fitted a brake instead.|Le conseil réclamait un rétropédalage. J’ai fait monter le frein.|Il consiglio chiedeva di fare marcia indietro. Ho fatto montare il contropedale.|El consejo quería que diera marcha atrás. Mandé montar el freno de contrapedal.|取締役会に少し引けと言われたので、ブレーキを引いてみました。|董事会要我退一步。我先给车装了个倒刹。
+Drei Schubladen reichen. Eingang, Ausgang und der Vorgang, für den sich keiner zuständig fühlt.|Three drawers are enough. Incoming, outgoing and nobody’s responsibility.|Trois tiroirs suffisent. Arrivées, départs et dossiers sans responsable.|Bastano tre cassetti. Entrata, uscita e pratiche di nessuno.|Bastan tres cajones. Entrada, salida y asuntos que no le corresponden a nadie.|引き出しは三つで十分。受信、送信、担当者不明です。|三个抽屉就够了。收件、发件、谁也不管的事。
+Unsere Kästen haben ein Schloss. Seitdem kauft die Firma nebenan eigenes Werkzeug.|Our boxes lock. Since then the firm next door buys its own tools.|Nos coffres ferment à clé. Depuis, les voisins achètent leurs propres outils.|Le nostre cassette hanno la serratura. Da allora i vicini comprano i propri attrezzi.|Nuestras cajas tienen cerradura. Desde entonces los vecinos compran sus propias herramientas.|箱に鍵を付けたら、隣の会社も工具を買い始めました。|工具箱加了锁，隔壁厂总算开始自己买工具了。
+Unser bester Testfahrer ist der Mann, der jeden Tag die Straße zum Werk ausbessert.|Our best test driver is the man who patches the road to the factory every day.|Notre meilleur essayeur répare chaque jour la route de l’usine.|Il nostro miglior collaudatore ripara ogni giorno la strada dello stabilimento.|Nuestro mejor piloto de pruebas arregla a diario la carretera de la fábrica.|最高のテストドライバーは毎日工場前の道を直している人です。|我们最好的试车员就是每天来补厂门口那条路的人。
+Die Buchhaltung rechnet jetzt in Sekunden. Auf eine Antwort warten wir weiterhin bis Freitag.|Accounts now does the sums in seconds. We still wait until Friday for a reply.|La comptabilité calcule en quelques secondes. Elle répond toujours le vendredi.|La contabilità ora calcola in pochi secondi. Per la risposta aspettiamo sempre venerdì.|Contabilidad calcula en segundos. La respuesta sigue llegando el viernes.|経理の計算は数秒です。返事は相変わらず金曜まで来ません。|财务几秒钟就能算好。答复照例要等到星期五。
+Die Maschine hält ein Hundertstel. Beim Liefertermin rechnen Sie besser in Wochen.|The machine holds a hundredth of a millimetre. Allow a few weeks on the delivery date.|La machine tient le centième. Pour la livraison, comptez en semaines.|La macchina tiene il centesimo. Per la consegna ragioniamo in settimane.|La máquina respeta la centésima. Para la entrega cuente por semanas.|機械は百分の一ミリの精度です。納期は週単位でお願いします。|机器准到百分之一毫米。交货日期请按周算。
+Der Wind kostet nichts. Das Grundstück, auf dem er am besten weht, gehört dem Bürgermeister.|Wind is free. The mayor owns the windiest plot.|Le vent est gratuit. Le terrain le mieux exposé appartient au maire.|Il vento è gratis. Il terreno più ventoso è del sindaco.|El viento es gratis. La parcela más ventosa es del alcalde.|風はただです。一番風の吹く土地は市長のものです。|风是免费的。风最大的那块地是市长的。
+Der erste Roboter hat uns zwei Schichten gespart. Die dritte schult jetzt die Kundschaft.|Our first robot saved two shifts. The third now trains the customers.|Le premier robot nous a économisé deux équipes. La troisième forme les clients.|Il primo robot ci ha risparmiato due turni. Il terzo forma i clienti.|El primer robot nos ahorró dos turnos. El tercero forma a los clientes.|最初のロボットで二交替分が浮きました。三交替目はお客さんの研修です。|第一台机器人省了两个班。第三个班现在负责培训客户。
+Die Probefahrt beginnt bergauf. Wer zuerst bergab fährt, bestellt das billigere Rad.|Test rides start uphill. Start downhill and people order the cheaper bike.|Les essais commencent en côte. En descente on commande le vélo moins cher.|La prova inizia in salita. In discesa scelgono la bici più economica.|Las pruebas empiezan cuesta arriba. Cuesta abajo todos piden la bici más barata.|試乗は上り坂からです。下りからだと安い方が売れるので。|试骑先上坡。先下坡的都买了便宜那款。
+Wir heizen mit der Abwärme der Produktion. Im Januar nehmen wir deshalb jeden Auftrag an.|We heat with waste heat from production. In January we take every order.|On se chauffe avec la chaleur de l’atelier. En janvier on accepte toutes les commandes.|Ci scaldiamo col calore della produzione. A gennaio accettiamo ogni ordine.|Nos calentamos con el calor de la fábrica. En enero aceptamos cualquier encargo.|工場の排熱で暖房しています。一月はどんな注文でも受けます。|我们用生产余热取暖。所以一月份什么订单都接。
+`)
+
+registerLocale(`
+Walzwerk Glatt besuchen|Visit Smooth Rolling Mills|Visiter les Laminoirs Lisse|Visita Laminatoi Lisci|Visitar Laminados Liso|平田圧延を訪問|拜访平顺轧钢
+Walzwerk Glatt • Bei uns ist nur das Blech dünn. Fragen Sie unsere Buchhaltung.|Smooth Rolling Mills • Only our metal is thin. Ask our accountants.|Laminoirs Lisse • Seules nos tôles sont minces. Demandez à la comptabilité.|Laminatoi Lisci • Solo le nostre lamiere sono sottili. Chiedete alla contabilità.|Laminados Liso • Solo la chapa es fina. Pregunten en contabilidad.|平田圧延 • 薄いのは鋼板だけです。経理にお尋ねください。|平顺轧钢 • 薄的只有钢板。不信问财务。
+Lacke Matt & Glanz • Der erste Anstrich ist im Preis. Den zweiten empfiehlt der Gutachter.|Matt & Gloss Paints • The first coat is included. The second comes recommended by the inspector.|Peintures Mat & Brillant • Première couche comprise. Deuxième conseillée par l’expert.|Vernici Opaco & Brillante • La prima mano è inclusa. La seconda la consiglia il perito.|Pinturas Mate y Brillo • La primera capa está incluida. La segunda la recomienda el perito.|艶消塗料 • 一度塗りは料金込み。二度塗りは検査官のおすすめです。|哑光亮漆 • 报价含第一遍。第二遍由验收员推荐。
+`)
+
+registerLocale(`
+Verhandlungsstil|Negotiating style|Négociation|Stile negoziale|Negociación|交渉姿勢|谈判风格
+Hart im Preis|Firm on price|Prix ferme|Prezzo rigido|Precio firme|値引きに厳しい|寸价不让
+Handschlag zählt|A handshake counts|Sur parole|Sulla parola|De palabra|約束重視|一诺千金
+Auf Expansionskurs|Keen to expand|En expansion|In espansione|En expansión|拡大志向|积极扩张
+Familienerbe|Family heir|Héritage familial|Eredità di famiglia|Herencia familiar|家業を継承|家业传承
 `)

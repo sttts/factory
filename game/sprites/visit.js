@@ -487,7 +487,7 @@ function receptionDepth(id,x,y) {
 }
 
 function visitReception(s,g,enqueue) {
-  const v=s.visit,site=sites[v.id]
+  const v=s.visit,site=siteAt(s,v.id)
   const {host,meet,door}=g.gate
   const [x,y]=host
   if(!inDistrictView(x,y,270)) return
@@ -543,7 +543,7 @@ function drawVisit(s,enqueue,sky) {
   const pose=visitWhere(s)
   if(!pose) return
   const v=s.visit,g=visitGeometry(s,v),car=pose.car
-  const info='Geschäftsbesuch · '+sites[v.id].name
+  const info='Geschäftsbesuch · '+siteAt(s,v.id).name
   const destination=pose.stage==='meeting'||pose.stage==='toDoor'
   if(receivingDirector(s,v.id)) visitReception(s,g,enqueue)
   if(inDistrictView(car.x,car.y,156)) enqueue(car.x+car.y+.03,()=>{

@@ -53,7 +53,7 @@ function appealPanel(s,m) {
   if(!a) return effects+group(pond)
   const cause=townCauses[a.kind],due=a.opened+appealDuration
   const {raised,target,gap}=appealBalance(a)
-  const replies=a.replies.map(r=>row(sites[r.id].owner,r.paid?mark(cause.cost):'Abgesagt')).join('')
+  const replies=a.replies.map(r=>row(siteAt(s,r.id).owner,r.paid?mark(cause.cost):'Abgesagt')).join('')
   const result=s.month>=due
   const director=s.identity?properName(s.identity.directorName):companyLabel(s.identity)
   const own=a.answer>0?mark(a.answer):a.answer<0?'Abgesagt':'Offen'

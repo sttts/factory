@@ -111,7 +111,7 @@ function approachedWorker(s) {
 
 function hostileBuyer(s,p) {
   return p?.open&&!p.owned&&!p.parent&&sites[p.id]&&!p.rival?.deal&&
-    !activeAccord(s,p)&&(p.rival?.trust||0)<2&&directors[p.id].guile>=3
+    !activeAccord(s,p)&&(p.rival?.trust||0)<2&&directorProfile(p).guile>=3
 }
 
 // A copy can shorten an existing project. It cannot displace another one or bypass a patent.
@@ -159,7 +159,7 @@ function refuseApproach(s,w) {
   delete s.network.approach
   const r=rivalAccount(plantAt(s,buyer))
   r.rumor=r.bribery=s.month+4
-  announce(s,w.name+' · Angebot ausgeschlagen · '+sites[buyer].name,'success','mayor','refused-offer')
+  announce(s,w.name+' · Angebot ausgeschlagen · '+siteAt(s,buyer).name,'success','mayor','refused-offer')
 }
 
 function resolveApproach(s) {
@@ -182,7 +182,7 @@ function resolveApproach(s) {
   if(random(rivalStream(s))<risk) {
     r.cash-=150
     rivalNews(s,p,'foiled',0,150)
-    announce(s,sites[p.id].name+' · Bestechung aufgeflogen','success','mayor','counterspy')
+    announce(s,siteFor(p).name+' · Bestechung aufgeflogen','success','mayor','counterspy')
     return
   }
 
@@ -199,7 +199,7 @@ function resolveApproach(s) {
     s.revision++
   }
   rivalNews(s,p,{tip:'leaked',copy:'stolen',stop:'missing'}[kind],0,fee,product)
-  announce(s,w.name+' · '+leakLabels[kind]+' · '+sites[p.id].name,'warning','paper','counterspy')
+  announce(s,w.name+' · '+leakLabels[kind]+' · '+siteFor(p).name,'warning','paper','counterspy')
 }
 
 // Do not consume any random numbers in a contented factory.

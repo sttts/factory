@@ -2,7 +2,8 @@
 
 // Localize the game's customer names and keep any other imported names literal.
 function clientLabel(name) {
-  return customers.includes(name)?name:properName(name)
+  return customers.includes(name)||formerSigns.has(name)||regionalFirms.some(site=>site.name===name)||
+    signVariants.some(sign=>sign?.[0]===name)?name:properName(name)
 }
 const agreementLabels={sign:'Liefervertrag annehmen',renew:'Vertrag verlängern',negotiate:'Neu verhandeln'}
 

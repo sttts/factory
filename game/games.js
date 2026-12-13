@@ -190,7 +190,9 @@ function enterSlot(id,file) {
 function foundCompany(identity,product,layout=0) {
   if(!canLeaveGame()) return
   const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
-  const game={state:startShift(identity,product),session:{...startingView,speed:1}}
+
+  // Only a new save slot draws a district. Loading, switching tabs and previewing saves never reroll it.
+  const game={state:startShift(identity,product,parseInt(id.slice(0,8),16)),session:{...startingView,speed:1}}
   arrangeWorkshop(game.state,layout)
   let resume=serialize(game.state,game.session)
   try {

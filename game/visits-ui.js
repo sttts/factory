@@ -55,21 +55,20 @@ function worksAccessPanel(s,p) {
 
 function visitLinks(s,id) {
   const p=plantAt(s,id)
-  if(s.visit) return group(link(visitTitle+' · '+sites[s.visit.id].name,'visit'))
+  if(s.visit) return group(link(visitTitle+' · '+siteAt(s,s.visit.id).name,'visit'))
   const a=visitAccess(s,p)
   if(a.banned) return paragraph('Hausverbot bis '+dateAt(a.banned))
   const contact=(kind,detail)=>button((kind==='boss'?'Direktion':visitRoles[kind])+'<small>'+detail+'</small>','appointment:'+kind+':'+id)
   const role=p.owned?'Weisung erteilen':offersTour(s,p,id)?'Werksführung':'Chefgespräch'
-  const info=a.accepted?(a.carpet?'Empfang auf dem roten Teppich':'Chefgespräch möglich'):
-    'Der Chef hat leider keine Zeit für Sie.'
+  const info=a.accepted?(a.carpet?'Empfang auf dem roten Teppich':'Chefgespräch möglich'):declinedAppointment(id,s)
   return '<section class="visit-links"><b>'+visitTitle+'</b><div class="visit-contacts">'+
     contact('buy',p.owned?'Anlieferung':'Wir liefern')+contact('sell',p.owned?'Abholung':'Wir kaufen')+
     contact('boss',role)+'</div><small>'+info+'</small>'+
     (!a.accepted?row('Firmenwert ab',mark(a.required))+'<small>Anteile und gute Gebote öffnen Türen.</small>':'')+'</section>'
 }
 
-function visitPortrait(v) {
-  const site=sites[v.id]
+function visitPortrait(s,v) {
+  const site=siteAt(s,v.id)
   if(v.kind==='boss') return ['<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner]
   const look=(site.look+(v.kind==='buy'?2:5))%crew.length
   const names=['Ute Pfennig','Hugo Heller','Max Groschen','Alma Zoll','Else Kasse','Franz Beleg','Erich Ware','Rosa Rabatt','Fritz Fracht']
@@ -78,7 +77,7 @@ function visitPortrait(v) {
 
 function visitSpeech(s,v) {
   if(v.result?.type==='caught') return speech(official('audit',false),'Betriebsprüfung','Der Umschlag war zu dick für den Briefschlitz. Jetzt liegt er bei uns.')
-  const [image,person]=visitPortrait(v)
+  const [image,person]=visitPortrait(s,v)
   const line=v.result?.type==='refused'?'Ich glaube, wir sind uns einig. Wir sind uns nicht einig.':
     v.result?'Abgemacht. Den Durchschlag bekommen Sie, sobald wir das Kohlepapier finden.':
     v.bribe?'Was für ein hübscher Umschlag. Wo waren wir beim Preis?':
@@ -86,7 +85,8 @@ function visitSpeech(s,v) {
     plantAt(s,v.id).owned?'Sie haben die Mehrheit. Wir haben die Maschinen. Was soll laufen?':
     v.kind==='buy'?'Wir brauchen Nachschub. Den Preis schreiben Sie bitte mit Bleistift.':
     v.kind==='sell'?'Wir haben Material übrig. Mein Lagermeister nennt es seinen freien Montag.':
-    v.carpet?'Der Teppich ist frisch gebürstet. Sprechen wir über meine Anteile.':sites[v.id].greeting
+    v.carpet&&s.visits?.refusals?.[v.id]!==undefined?'Sie haben ja doch einen Termin! Er lag die ganze Zeit unter dem roten Teppich.':
+    v.carpet?'Der Teppich ist frisch gebürstet. Sprechen wir über meine Anteile.':siteAt(s,v.id).greeting
   return speech(image,person+' · '+visitRoles[v.kind],line)
 }
 
@@ -108,7 +108,7 @@ function visitControl(s,v,terms) {
     group(button('Auf Vorrat','appointment:stock',p.open&&!p.wholesale),
       button('Monatsverkauf','appointment:market',p.open&&p.wholesale),
       button(p.open?'Stilllegen':'Anfahren',p.open?'appointment:pause':'appointment:run'))
-  return row(sites[terms.from].name+' → '+sites[terms.to].name,unitMark(tripPrice(s,1)))+
+  return row(siteAt(s,terms.from).name+' → '+siteAt(s,terms.to).name,unitMark(tripPrice(s,1)))+
     row(products[terms.product].material,terms.qty+' Stück')+
     button(terms.issue||'Jetzt losschicken','appointment:transfer',!!terms.issue)
 }
@@ -152,7 +152,7 @@ function tourChoices(s,v) {
 function visitPanel(s) {
   const v=s.visit
   if(!v) return paragraph('Der Chef ist zurück im Büro.')+link('Werkskarte','region')
-  const site=sites[v.id]
+  const site=siteAt(s,v.id)
   if(v.stage!=='meeting') {
     const back=v.stage==='back'
     const {total,toDoor,toCar,road}=v.trip

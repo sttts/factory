@@ -186,11 +186,11 @@ function businessItems(s,entries=orderEntries(s)) {
       items.push({key:'lot:'+id,id,panel:'land',title:'Im Bau',detail:town,filling:true,...dealTiming(s,opening*MONTH,start)})
     } else if(title.showResult) {
       const owned=siteOwned(s,title.owner)
-      next('lot:'+id,owned?'Werk bauen':'Zuschlag',owned?town:town+' · '+sites[title.owner].name,'land',id)
+      next('lot:'+id,owned?'Werk bauen':'Zuschlag',owned?town:town+' · '+siteAt(s,title.owner).name,'land',id)
     }
   }
   if(v) {
-    const detail=visitRoles[v.kind]+' · '+sites[v.id].name
+    const detail=visitRoles[v.kind]+' · '+siteAt(s,v.id).name
     if(v.stage==='meeting') next('visit',v.result?'Rückfahrt':'Verhandeln',detail,'visit')
     else timed('visit',v.stage==='back'?'Rückfahrt':'Geschäftsbesuch',detail,'visit',v.trip.total-v.elapsed,v.trip.total)
   }
