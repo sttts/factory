@@ -83,6 +83,8 @@ def check(browser, width, height, touch):
     assert content.locator('[data-stage-part]').evaluate_all('els=>els.map(e=>e.dataset.stagePart)') == ['saw', 'plane', 'stamp']
     assert content.locator('canvas').evaluate_all("""els=>els.length===3&&els.every(c=>
         c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(n=>n))""")
+    assert content.evaluate("""el=>el.querySelector('.part-next button').getBoundingClientRect().bottom
+        <=el.getBoundingClientRect().bottom""")
     assert not win.locator('[data-action="construct:stamp"]').is_visible()
     machine = win.locator('[data-stage-part=stamp]')
     assert all(word in machine.inner_text() for word in ('Vorhanden', '35', 'Auslastung', 'Zustand'))

@@ -51,10 +51,6 @@ main { --tools-width:94px; --tools-edge:calc(var(--tools-width) + 16px) }
 
 /* Each assembly input owns a path from the first process to the finished part. */
 .window:is(.parts,.component) .content,.make-quote { overflow-wrap:anywhere }
-/* Preserve the phone sheet's line lengths when showing an installed machine above it. */
-@media (max-width:479px) {
-  #windows .window.parts.map-preview:last-child { left:8px !important; right:7px }
-}
 .part-chain { margin:9px 0; border:1px solid #aa8558; border-radius:6px; background:#fffbee; padding:8px }
 .part-chain.part-focus { border:2px solid #0b7268; box-shadow:0 2px #0e4b4733 }
 .part-output,.part-tool,.part-note { display:flex; align-items:center; gap:9px }
@@ -78,6 +74,17 @@ main { --tools-width:94px; --tools-edge:calc(var(--tools-width) + 16px) }
 .part-next button { width:100% }
 .part-installed { border-top:1px dotted #ac936e; padding-top:2px }
 .part-join { text-align:center; font:bold 21px/1 system-ui; color:#0a665f; background:linear-gradient(#af9366,#af9366) left center/44% 1px no-repeat,linear-gradient(#af9366,#af9366) right center/44% 1px no-repeat }
+
+/* Keep the first installation in view and avoid rewrapping the whole sheet on a map preview. */
+@media (max-width:479px) {
+  #windows .window.parts.map-preview:last-child { left:8px !important; right:7px; max-height:50% !important }
+  .part-chain.part-focus { margin-top:0 }
+  .part-note { font-size:13px; line-height:1.2; margin-block:3px; gap:6px }
+  .part-note .mug { width:40px; height:42px }
+  .part-chain .desk-fold { margin-top:3px; padding-block:2px }
+  .part-stage { padding:2px 1px }
+  .part-tool canvas { width:65px; height:52px }
+}
 
 .treeIntro { padding:6px 9px; margin-bottom:9px; border-left:4px solid #238a78; background:#fff6da; font-size:14px }
 @media(max-width:750px){
