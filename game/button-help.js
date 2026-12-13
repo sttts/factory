@@ -107,6 +107,7 @@ function dismissButtonHelp() {
 function unavailableReason(btn) {
   const {action}=btn.dataset
   const [command,arg]=(action||'').split(':')
+  if(command==='wage') return +arg===state.wage?'Aktiv':wageFloor(activePact(state))
   if(command==='inspection') {
     if(arg==='service0'||arg==='service1') return serviceIssue(state,state.presses[+arg.slice(-1)])
     return 'Zu wenig Geld'

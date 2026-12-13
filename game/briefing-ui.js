@@ -169,7 +169,7 @@ function demandPanel(s,t,w) {
     facts=row(properName(t.peer.name)+' '+staffStars(t.peer),t.peer.job)+row('Können',t.peer.ability+'/5 → '+(t.peer.ability+1)+'/5')
     label='Lehrgang · 1 Monat · 16 M'
   } else if(candidate) {
-    facts=row(properName(candidate.name)+' '+staffStars(candidate,'candidateFile'),t.job)+row('Grundlohn pro Monat',unitMark(candidate.wage))
+    facts=row(properName(candidate.name)+' '+staffStars(candidate,'candidateFile'),t.job)+hiringPay(s,candidate)
     label='Einstellen'
   } else {
     facts=s.jobAds?.includes(t.job)?advertStatus(s,t.job):row(t.job,dateAt(s.month+1))
