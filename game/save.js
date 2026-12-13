@@ -75,6 +75,8 @@ function migrateThirdEdition(s,fail) {
 }
 
 // Before this schema the active job could overwrite both machine names.
+// Only the founding contract is reliable. Early games without one all began with can presses.
+// Original assets lacking a recorded age date back to the founding month, even if now sold.
 function migrateFourthEdition(s,fail) {
   if(!Array.isArray(s.presses)||s.presses.length!==2||!Array.isArray(s.objects)) fail()
   s.assetSerial=0

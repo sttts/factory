@@ -297,6 +297,7 @@ function startJob(s,job,quiet=false) {
 function dispatch(s) {
   accountLotTime(s)
   const j=s.job
+  delete s.setup
   if(s.finishRun?.legacy) delete s.finishRun
   if(j.internal) return storeBatch(s,j)
   const {late,income,payment:due,penalty}=settlement(s,j,s.month*MONTH)
