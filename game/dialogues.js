@@ -328,7 +328,9 @@ function frontPageAlert(s) {
   if(s.money<0) return ['Defizit','Der Betrieb schreibt rote Zahlen']
   if(s.lastAudit?.fault&&s.time-s.lastAudit.time<MONTH) {
     const name=s.lastAudit.authority
-    return [name,name==='Finanzamt'?'Finanzamt findet Loch in der Keksdose':name+' setzt eine Frist von zwei Monaten.']
+    if(name==='Finanzamt') return [name,'Finanzamt findet Loch in der Keksdose']
+    const check=s.checks.find(c=>c.authority===name&&(s.lastAudit.due==null||c.due===s.lastAudit.due))
+    if(check&&problems(s)[name]) return [name,name+' verlangt Abhilfe bis '+dateAt(check.due)+'.']
   }
   if(s.crisis) return ['Wirtschaftskrise','Handel hält die Luft an']
   if(s.shortage) return ['Lieferengpass','Rohstoffe knapp']

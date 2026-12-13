@@ -65,6 +65,18 @@ def check(engine):
         assert js('state.presses[0].service>0') and js('state.money') == before - 12
         click(audit, 'close')
 
+        # Reopen dated notes after a save. Navigation in a report must lead to the relevant machine.
+        js("state=deserialize(serialize(state));openPanel('audit')")
+        history = audit.locator('details[data-fold=inspections]')
+        history.locator('summary').click()
+        assert 'Frist bestätigt' in history.inner_text() and 'Nachbesserung bestätigt' in history.inner_text()
+        assert 'Norma Maß' in history.inner_text() and 'Ernst Recht' in history.inner_text()
+        history.scroll_into_view_if_needed()
+        capture(audit, 'log')
+        click(history, 'panel:press0')
+        assert page.locator('#win-press0').is_visible()
+        js("panels.replaceChildren()")
+
         # The map stays interactive while comparing layers, with an explicit full-map action.
         js("state=startShift(state.identity);state.money=3000;overlay='Keine';updateUI(true)")
         page.locator('[data-tool=overlays]').click()
@@ -177,6 +189,12 @@ def check(engine):
             assert audit.locator('[data-action="inspection:fence"]').is_disabled()
             assert audit.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth')
             click(audit, 'inspection:accept')
+            js("openPanel('audit')")
+            audit.locator('[data-fold=inspections] summary').click()
+            audit.locator('[data-fold=findings] summary').click()
+            assert audit.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth')
+            assert js("""Object.values(observationRules).every(rules=>Object.values(rules).every(([route])=>titles[route]))""")
+            click(audit, 'close')
             js("overlay='Keine';openPanel('overlays')")
             assert views.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth')
         assert not errors, errors[:2]
