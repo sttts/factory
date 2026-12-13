@@ -63,6 +63,10 @@ jobs:
           python tests/management.py
           python tests/group.py
           python tests/graphics.py
+          python tests/goods.py
+          python tests/build-art.py
+          python tests/machine-art.py --packed
+          python tests/architecture.py
           python tests/machines.py
           python tests/investment.py
           python tests/rivals.py
@@ -72,6 +76,7 @@ jobs:
           python tests/visits.py
           python tests/signals.py
           python tests/freight.py
+          python tests/transport_art.py
           python tests/sound.py
           python tests/board.py
           python tests/patents.py --packed
