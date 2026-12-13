@@ -42,7 +42,7 @@ function dialogIntent(btn,kind) {
     if(['show','bank','advice','open','back','door'].includes(arg)) return 'view'
   }
   if(cmd==='followGoal') return arg==='door'?'':'view'
-  if(cmd==='tradePress') return kind.startsWith('trade')?'danger':''
+  if(cmd==='tradePress') return kind.startsWith('trade')?'danger':'view'
   if(cmd==='officer') return arg.endsWith('-0')?'danger':'accept'
   if(cmd==='standing') return ['sign','renew'].includes(arg.split('-')[1])?'accept':''
   if(cmd==='appointment'&&arg==='tour') return 'view'

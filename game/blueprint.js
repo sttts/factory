@@ -227,7 +227,7 @@ function drawBlueprint(s) {
   }
   for(const o of floorPlan.parts) {
     const hot=hover===o||selection===o||target===o
-    const ghost=q.added.includes(o)||q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
+    const ghost=q.replacements.some(i=>s.presses[i]===o)||q.added.includes(o)||q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
     blueprintPiece(o,hot,ghost)
   }
   const area=stockArea(s)

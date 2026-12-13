@@ -494,6 +494,19 @@ def check(engine):
         assert js("!!floorPlan && building==='door' && !floorPlan.history.length")
         page.locator('[data-edit=discard]').click()
         assert not js('floorPlan') and js('state.money') == money and feedback.is_visible()
+
+        # Replacement on an existing foundation must be editable, cancellable and billed only once.
+        js("panels.replaceChildren();state=startShift(state.identity);tradePress(state,state.presses[0]);openPanel('press0');updateUI(true)")
+        money = js('state.money')
+        click('tradePress')
+        assert js("floorPlan.selection===worksite().presses[0] && !floorPlan.selection.removed && state.presses[0].removed")
+        assert js('state.money') == money
+        page.locator('[data-edit=discard]').click()
+        assert js('state.money') == money and page.locator('#win-press0').is_visible()
+        click('tradePress')
+        order()
+        assert js("!state.presses[0].removed && state.presses[0].buildUntil>state.time")
+        assert js('state.money') == money - 160
         assert not errors, errors[:2]
         print(engine.name, 'construction OK')
 

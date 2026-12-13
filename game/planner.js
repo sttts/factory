@@ -149,6 +149,7 @@ function queueChange(edit) {
   if(camera.width<800||camera.height<510) floorPlan.catalogue=false
   floorPlan.folded=false
   clearPlanTool()
+  if(edit.kind==='replace') floorPlan.selection=worksite().presses[edit.i]
   reviewPlan()
 }
 function canRotate() {
@@ -445,7 +446,7 @@ function planContents() {
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
   const title='<div class="plan-head"><strong>'+tr('Bauen')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
   const canOrder=!q.empty&&!q.issue&&!target&&!building
-  const stopped=q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type])
+  const stopped=q.replacements.length||q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type])
   const work=q.empty?'':'<p class="plan-time">'+tr('Bauzeit')+' · '+countdown(q.duration)+' s<br>'+
     tr('Stillstand der betroffenen Stationen')+' · '+countdown(stopped?q.duration:0)+' s</p>'
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
