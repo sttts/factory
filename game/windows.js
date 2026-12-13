@@ -556,12 +556,13 @@ function applicationNote(w) {
 
 function mailPanel(s) {
   const seen=new Set()
+  const places=staffLimit(s)-s.workers.length
   const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
   return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+routineOffer(s,'staff')+
     (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
     (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
-    (s.plots?group(button('Gruppe einstellen · 10','groupHire:10'),button('Gruppe einstellen · 50','groupHire:50')):'')+
+    (s.plots&&places>0?group(groupHireButton(s,10),places>10?groupHireButton(s,50):''):'')+
     s.applicants.map((w,i)=>{
       const letter=application(w)
       const unique=!seen.has(letter)
@@ -569,7 +570,7 @@ function mailPanel(s) {
       const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
       seen.add(body)
       return '<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
-        row('Grundlohn pro Monat',unitMark(w.wage))+
+        hiringPay(s,w)+
         interviewPanel(w)+
         group(button('Einstellen','hire:'+i,s.workers.length>=staffLimit(s)),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
     }).join('')
@@ -578,7 +579,7 @@ function mailPanel(s) {
 // The same personnel file can be read during a mandatory visit without granting a raise or ending it.
 function staffDossier(s,w,candidate=false) {
   const heading=candidate?'Bewerbungsakte':'PERSONALAKTE'
-  const status=candidate?row('Grundlohn',unitMark(w.wage)):
+  const status=candidate?hiringPay(s,w):
     row('Eintritt',dateAt(w.joined))+row('Aktueller Monatslohn',unitMark(monthlyWage(s,w)))
   const letter=candidate&&!w.application?paragraph(application(w)):applicationRecord(w)
   return '<div class="letter dossier">'+personnelFace(w,candidate?undefined:s)+'<small>'+heading+' · NR. '+(w.serial+1)+'</small>'+
@@ -742,12 +743,13 @@ function panelText(id,s,win) {
     case 'reception': return receptionPanel(s,win)
     case 'canteen': return canteenPanel(s)
     case 'shift': return managementLink()+shiftPanel(s)
+    case 'pay': return payPanel(s,win)
     case 'hire': return mailPanel(s)
     case 'worker': return workerPanel(s)
     case 'cash': {
       const c=forecastCash(s)
       return firstDelivery(s)+row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
-        row('Zahlungseingänge',mark(c.receipts))+row('Löhne',unitMark(-payroll(s)))+(patentPayroll(s)?row('Patentanwälte',mark(-patentPayroll(s))):'')+
+        row('Zahlungseingänge',mark(c.receipts))+salaryRows(s,-1)+
         row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',unitMark(-c.interest))+
         (s.lottery?.auto?row('6 aus 49 · Abo',mark(-lottoPrice)):'')+
         row('Tilgung',bankMark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+

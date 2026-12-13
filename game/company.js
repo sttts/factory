@@ -107,12 +107,47 @@ function assignPosts(s) {
 // Round each payslip before adding it to the bill. A raise changes only that person's share.
 const shiftPercent=s=>100+Math.max(0,s.hours-8)*16
 const monthlyRate=s=>s.wage*shiftPercent(s)/100
-const payslipCents=(w,rate)=>Math.round(w.wage*rate)
+function payslipCents(w,rate) {
+  // Restore exact half cents lost to floating point multiplication of a negotiated rate.
+  const cents=w.wage*rate
+  return Math.round(cents+cents*Number.EPSILON)
+}
 const monthlyWage=(s,w)=>payslipCents(w,monthlyRate(s))/100
 const usualWage=(s,w)=>startingWage(w.ability)*shiftPercent(s)/100
 function payroll(s) {
   const rate=monthlyRate(s)
   return s.workers.reduce((sum,w)=>sum+payslipCents(w,rate),0)/100
+}
+
+// Higher pay helps retention, with smaller gains above the generous rate.
+function nextPayMood(s) {
+  const discomfort=s.smoking==='Verbot'?s.workers.filter(w=>w.trait===2).length*36/Math.max(1,s.workers.length):0
+  const pay=Math.min(15,(s.wage-100)*.7,(s.wage-100)*.3+6)
+  const target=78+(activePact(s)?.meal?10:0)+Math.min(5,count(s,'seat')*2)+pay-
+    (s.hours-8)*9-(s.talks?0:8)-discomfort-s.fumes*.4-(s.money<0?25:0)
+  return Math.round(Math.max(0,Math.min(100,s.mood*.69+target*.31)))
+}
+
+// A policy changes future payslips only. Keep personal agreements and the ledger untouched.
+const payLevels=[85,100,115,130]
+function payReview(s,wage) {
+  if(!payLevels.includes(wage)||wage===s.wage||wage<(activePact(s)?.wage||0)) return
+  const current=payroll(s),monthly=payroll({...s,wage})
+  const key=[s.month,s.hours,s.wage,s.workers.length,current,wage,monthly].join('/')
+  return {wage,current,monthly,key}
+}
+function applyPayLevel(s,review) {
+  if(s.lost||!review?.key||payReview(s,review.wage)?.key!==review.key) return false
+  s.wage=review.wage
+  return true
+}
+
+// Preview the same recruits as an immediate hire without drawing from the simulation's random stream.
+function recruitmentGroup(s,n) {
+  const draft={...s}
+  const size=Math.min(n,staffLimit(s)-s.workers.length)
+  const workers=Array.from({length:size},()=>candidate(draft))
+  return {workers,monthly:payroll({...s,workers}),seed:draft.seed,serial:draft.serial}
 }
 function purchasedPlots(s) {
   return s.plots-(s.extendedHall?deedParcels(s).length:0)
@@ -229,10 +264,7 @@ function labourMonth(s) {
   }
   signApplications(s)
   const pact=activePact(s)
-  const smokers=s.workers.filter(w=>w.trait===2).length
-  const discomfort=s.smoking==='Verbot'?smokers*36/Math.max(1,s.workers.length):0
-  const target=78+(pact?.meal?10:0)+Math.min(5,count(s,"seat")*2)+(s.wage-100)*.7-(s.hours-8)*9-(s.talks?0:8)-discomfort-s.fumes*.4-(s.money<0?25:0)
-  s.mood=Math.round(Math.max(0,Math.min(100,s.mood*.69+target*.31)))
+  s.mood=nextPayMood(s)
   const strike=s.strike>0
   if(strike) s.strike--
   if(s.mood<46&&!s.union) {

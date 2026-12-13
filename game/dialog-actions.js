@@ -2,12 +2,13 @@
 
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const confirmations=new Set([
+  'wageApply',
   'drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','mandate:2','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','appointment:transfer','buildBranch','civic:shelter'
 ])
-const refusals=new Set(['muteRoutine','managePlant:off','mandate:0','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
+const refusals=new Set(['wageCancel','muteRoutine','managePlant:off','mandate:0','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
 const riskyActions=new Set([
   'reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','confide:recruit','civic:bribe',
   'panel:trade0','panel:trade1','unstar'
@@ -28,7 +29,7 @@ const viewCommands=new Set([
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
 const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
-const viewFilters=new Set(['ambition','wealthPick','overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab'])
+const viewFilters=new Set(['ambition','wealthPick','overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
 function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action

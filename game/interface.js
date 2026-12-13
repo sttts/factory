@@ -410,7 +410,15 @@ function act(win,action) {
     case 'autoBuy': case 'autoOrder':
       if(!supervision(s,0,command==='autoBuy'?'buying':'sales')) s[command]=!s[command]
       break
-    case 'wage': if(n>=(activePact(s)?.wage||0)) s.wage=n; break
+    case 'wage':
+      win.payReview=payReview(s,n)
+      updateUI(true)
+      win.querySelector('.primary-action')?.scrollIntoView({block:'nearest'})
+      return
+    case 'wageCancel': delete win.payReview; break
+    case 'wageApply':
+      if(win.payReview?.wage===n&&applyPayLevel(s,win.payReview)) delete win.payReview
+      break
     case 'hours': s.hours=n; break
     case 'smoking': s.smoking=arg; break
     case 'declare': s.declaration=n; break
@@ -475,12 +483,16 @@ function act(win,action) {
       hire(s,n)
       roster(s,mapOf(s))
       break
-    case 'groupHire':
-      for(let i=0;i<n&&s.workers.length<staffLimit(s);i++) {
-        s.applicants.push(candidate(s))
+    case 'groupHire': {
+      const {workers,monthly,seed,serial}=recruitmentGroup(s,n)
+      if(action!=='groupHire:'+n+':'+monthly) break
+      Object.assign(s,{seed,serial})
+      for(const w of workers) {
+        s.applicants.push(w)
         hire(s,s.applicants.length-1)
       }
       break
+    }
     case 'dock': selected.mode=arg; break
     case 'rack': assignRack(s,selected,arg); break
     case 'productionMode':
