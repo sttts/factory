@@ -214,7 +214,10 @@ function problemAdvice(s,r,choice) {
   if(!r||s.problemFollowup?.id===r.id||r.age<3&&!r.repeats&&r.level!=='risk') return ''
   const variant=(s.month+r.repeats)%2
   let face='brow',line
-  if(r.kind==='overload') {
+  if(r.kind==='delivery'&&r.cover!=null&&r.incoming?.left>r.cover) {
+    face='listen'
+    line='Der Vorrat geht vor der Lieferung in Feierabend. Prüfen Sie den Fahrplan.'
+  } else if(r.kind==='overload') {
     face='phone'
     line=choice==='assign'&&!variant?'Die fehlenden zwei Hände stehen schon auf der Lohnliste. Nur am falschen Platz.':
       variant?'Für die eine Person am Packtisch habe ich zwei weitere Arme beantragt. Eine Aushilfe käme früher.':

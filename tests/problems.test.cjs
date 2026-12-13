@@ -192,3 +192,24 @@ test('only an evidenced gap between current stock and the earliest confirmed car
   `)
   assert.deepEqual([...flags],['risk','delivery',4,true,true,true,true,true])
 })
+
+test('a small early delivery extends cover only until the first gap, even if the late shipment is a train',()=>{
+  const flags=model(shop+`
+    s.lastReceipt=0
+    s.stock[0]=4
+    s.purchase={qty:1,product:0,vendor:0,arrives:1}
+    s.rail={received:0,train:{product:0,cars:2,unloaded:0,elapsed:0}}
+    const before=serialize(s)
+    const {ranked:[risk,...other],primary}=productionDiagnosis(s)
+    const item=purchaseSummary(s)
+    const noDuplicate=remedyOffers(s,risk).every(o=>o.vendor===undefined)
+    const retained=before===serialize(s)
+    s.purchase.qty=12
+    const bridged=!productionDiagnosis(s).ranked.length
+    s.purchase=null
+    const train=productionDiagnosis(s).ranked[0]
+    ;[risk.id,other.length,!primary,risk.incoming.source,item.source,item.stock.gap.cover===risk.cover,
+      risk.cover>train.cover,risk.cover<risk.incoming.left,noDuplicate,retained,bridged,train.incoming.source]
+  `)
+  assert.deepEqual([...flags],['stock:0',0,true,'Güterzug','Lieferant',true,true,true,true,true,true,'Güterzug'])
+})
