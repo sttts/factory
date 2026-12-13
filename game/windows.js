@@ -5,7 +5,7 @@ const titles = {
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   table0:'Packtisch',table1:'Packtisch',press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
-  clients:'Kundenkartei',market:'Einkauf',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
+  clients:'Kundenkartei',market:'Markt',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
 }
@@ -213,7 +213,9 @@ function marketPanel(s) {
   const i=marketIndex??s.product, p=products[i]
   const unitPrice=offer(s,i)
   const limit=affordableBlanks(s,i)
-  return marketPanelLink(s,i)+group(button('Angebote · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),button('Produktkatalog','catalog:'+i),link('Gleisanschluss','rail'))+(s.skills.length>1?group(...s.skills.map(k=>button(products[k].name,'marketItem:'+k,i===k))):'')+
+  return group(button('Marktübersicht','boardOpen:'+i),marketPanelLink(s,i))+
+    group(button('Angebote · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),button('Produktkatalog','catalog:'+i),link('Gleisanschluss','rail'))+
+    buyingChoice(s,i)+
     row('Lagerplätze frei',storage(s).free)+row('Einkauf',p.material)+row('Vorrat',s.stock[i]+' Stück')+row('Angebot',s.available[i]+' Stück')+
     row('Stückpreis',unitMark(unitPrice))+row('Lieferant',vendors[s.vendor])+
     group(...vendors.map((v,k)=>button(v+(k===s.embargo?' · pleite':''),'vendor:'+k,k===s.embargo||k===s.vendor)))+
@@ -305,7 +307,7 @@ function productPanel(s) {
   return '<div class="offer-book">'+productSearch()+reservation(s)+offerHeader(s,book)+(note?paragraph(note):'')+sort+pager+
     list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id)).join('')+pager+
     paragraph('Tagespreis · 24 Stück · Zahlung bei Abholung.')+
-    group(button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),link('Produktkatalog','catalog'))+'</div>'
+    group(button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+'</div>'
 }
 function labPanel(s) { return labLinks(s)+techTree(s) }
 
@@ -783,6 +785,7 @@ function refreshPanel(win) {
     win.objectTarget=selected
   }
   updateWindowControls(state,win)
+  if(win.classList.contains('overview')) return refreshMarketBoard(win,state)
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)
   const text=reviewing?saleReview(state,win.saleTarget):route+panelText(win.dataset.kind,state,win)
   if(text===win.lastText) return

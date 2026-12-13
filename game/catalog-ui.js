@@ -20,6 +20,10 @@ function industryAction(s,command,arg,win) {
       if(!acceptStanding(s,name,mode,terms.join('-'))) announce(s,'Konditionen geändert · Prüfen','warning','clients')
       break
     }
+    case 'boardOpen':openPanel('market',arg===undefined?'overview':marketBoard(id,true));break
+    case 'boardPick':case 'boardSort':case 'boardFilter':case 'boardPage':case 'boardList':case 'boardClear':
+      changeMarketBoard(win,command,arg)
+      break
     case 'reviewOffer':showOffer(id);break
     case 'returnProduct':returnToProduct(win);break
     case 'reviewTerms':reviewedOffers.get(s)?.set(id,s.contracts[id]);break
@@ -159,7 +163,7 @@ function catalogPanel(s) {
   const browse='<div class="sectors">'+family.join('')+'</div><div class="models">'+items.map(i=>
     '<button data-action="catalog:'+i+'" class="'+(id===i?'current':'')+'">'+researchSample(productTech(i))+
     '<span>'+products[i].name+'</span><small>'+(s.skills.includes(i)?'✓ ':'')+research[i][1]+'</small></button>').join('')+'</div>'
-  return productSearch()+graphPanel(s,id)+'<div class="sheets">'+productMargin(s,id)+assemblyPanel(s,id)+'</div>'+browse+
+  return '<div class="catalog-head">'+productSearch()+button('Marktübersicht','boardOpen:'+id)+'</div>'+graphPanel(s,id)+'<div class="sheets">'+productMargin(s,id)+assemblyPanel(s,id)+'</div>'+browse+
     productOffers(s,id)+preparation(s,id)+toolPanel(s,id)+marketPanelLink(s,id)
 }
 

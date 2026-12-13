@@ -39,6 +39,11 @@ function marketShare(s,id) {
   return {main,branches,own,local,outside,total,percent:total?100*own/total:null}
 }
 
+// Early production by the player or a local pioneer can create a market before general release.
+function marketListed(s,id,report) {
+  return s.skills.includes(id)||research[id][1]<=year(s)||(report??marketShare(s,id)).total>0
+}
+
 function validateVolumes(s,fail) {
   if(s.volumes===undefined) return
   if(!Array.isArray(s.volumes)||s.volumes.length>12) fail()

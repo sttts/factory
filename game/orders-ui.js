@@ -5,11 +5,14 @@ function productSearch() {
   return '<label class="catalog-search"><span>Suche</span><input type="search" maxlength="64" aria-label="Produkte und Technik suchen"></label>'+
     '<div class="catalog-results" aria-live="polite"></div>'
 }
-function searchResults(query) {
+function productMatcher(query) {
   const clean=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('ß','ss')
   const term=clean(query.trim())
-  if(!term) return ''
-  const match=label=>clean(tr(label)).includes(term)||clean(label).includes(term)
+  return label=>clean(tr(label)).includes(term)||clean(label).includes(term)
+}
+function searchResults(query) {
+  if(!query.trim()) return ''
+  const match=productMatcher(query)
   const section=(title,rows)=>rows.length?'<strong>'+title+'</strong>'+group(...rows):''
   const goods=[],raw=[],inputs=[],machines=[],projects=[]
   for(const [id,p] of products.entries()) {
@@ -43,14 +46,16 @@ document.addEventListener('input',e=>{
 // Keep a short history on the window, never on a saved company or on a machine index.
 function productNavigation(win,action) {
   const [command,target]=action.split(':')
-  const routes=['catalog','component','supplyFor','reviewOffer','prepare','readTech','upgradePath','locateTool','sector']
+  if(command==='volumes'&&win.dataset.kind==='volumes') return
+  const routes=['boardOpen','volumes','showMachine','catalog','component','supplyFor','reviewOffer','prepare','readTech','upgradePath','locateTool','sector']
   if(command==='panel') {
-    if(!['catalog','product','press0','press1','table0','table1','bank','crew','parts','lab','storage','clients'].includes(target)) return
+    if(!['catalog','product','press0','press1','table0','table1','bank','crew','parts','lab','storage','clients','water'].includes(target)) return
     if(!['catalog','product','order','prepare','component','market','lab','clients'].includes(win.dataset.kind)) return
   } else if(!routes.includes(command)) return
   const content=win.querySelector('.content'),book=offerBooks.get(state)
-  return {kind:win.dataset.kind,goal:win.upgradeGoal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,
-    query:content.querySelector('input[type=search]')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
+  const goal=win.classList.contains('overview')?{...win.board}:win.upgradeGoal
+  return {kind:win.dataset.kind,goal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
+    query:content.querySelector('.catalog-search input')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
     models:content.querySelector('.models')?.scrollLeft||0,
     results:content.querySelector('.catalog-results')?.scrollTop||0,
     open:[...content.querySelectorAll('details[open]')].map(el=>el.dataset.fold),previous:win.previousProduct}
@@ -69,7 +74,7 @@ function returnToProduct(win) {
   const entry=win.previousProduct
   if(!entry) return
   if(entry.kind!==win.dataset.kind) win.remove()
-  ;({catalogId,selectedPart,selected,marketIndex,prepareId}=entry)
+  ;({catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct}=entry)
   if(entry.book) offerBooks.set(state,entry.book)
   openPanel(entry.kind,entry.goal)
   const target=panels.lastElementChild
@@ -79,7 +84,7 @@ function returnToProduct(win) {
     refreshPanel(target)
   }
   const content=target.querySelector('.content')
-  const input=content.querySelector('input[type=search]')
+  const input=content.querySelector('.catalog-search input')
   if(input) {
     updateSearch(input,entry.query||'')
     content.querySelector('.catalog-results').scrollTop=entry.results
@@ -111,22 +116,26 @@ function researchSummaryCard(s,id) {
       link('Forschung öffnen','lab'),cost>s.money?link('Hausbank','bank'):'')+
     (issue?'<small>'+issue+'</small>':'')+(s.research?.id===tech?meter(Math.floor(researchProgress(s)*100)):'')
 }
+function toolInvestment(s,id) {
+  return toolChains[id].filter(key=>!count(s,key)).reduce((sum,key)=>sum+buildables[key][1],0)
+}
 function productionInvestment(s,id) {
   const required=(dockMissing(s,id)&&!s.water.buildUntil?dockCost:0)+160*s.presses.filter(p=>p.removed).length
-  const optional=toolChains[id].filter(key=>!count(s,key)).reduce((sum,key)=>sum+buildables[key][1],0)
+  const optional=toolInvestment(s,id)
   return row('Pflichtanschaffungen',mark(required))+(optional?row('Selbst herstellen',mark(optional)):'')
 }
 
+function priceTrend(s,id) {
+  const previous=s.sales[1]?.prices[id]??s.prices[id]
+  return previous===s.prices[id]?'→':previous>s.prices[id]?'↘':'↗'
+}
 function productMargin(s,id) {
-  const job=s.contracts[id],e=orderCost(s,job)
-  const profit=e.net/job.qty
-  const trend=s.sales[1]?.prices[id]??s.prices[id]
-  const change=trend===s.prices[id]?'→':trend>s.prices[id]?'↘':'↗'
+  const {job,estimate:e,profit,margin}=marketQuote(s,id)
   return '<div class="catalogSheet"><strong>Auftragskalkulation · Schätzung</strong>'+
     industryIndex(sectorOutlook(s,id))+row('Nachfrage',job.qty+' Stück')+
-    row('Verkaufspreis',unitMark(job.price)+' '+change)+
+    row('Verkaufspreis',unitMark(job.price)+' '+priceTrend(s,id))+
     '<details data-fold="margin"><summary><span class="margin '+(profit<0?'negative':'')+'">'+
-    row('Marge',unitMark(profit)+' · '+Math.round(100*profit/job.price)+' %')+'</span></summary>'+
+    row('Marge',unitMark(profit)+' · '+margin+' %')+'</span></summary>'+
     row('Material zum Tagespreis',unitMark(e.materials/job.qty))+row('Lohnanteil',unitMark(e.labour/job.qty))+
     row('Energieanteil',unitMark(e.energy/job.qty))+row('Fracht und Wartung',unitMark((e.transport+e.upkeep)/job.qty))+
     row('Verzugsabzug',unitMark(e.plan.penalty/job.qty))+row('Ausgaben je Stück',unitMark((e.income-e.net)/job.qty))+

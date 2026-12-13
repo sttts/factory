@@ -28,6 +28,8 @@ function buttonHelp(btn) {
     return panel?actionHelp('panel',panel):key==='close'?actionHelp('close'):actionHelp('queue',key)
   }
   if(btn.deal) return actionHelp('panel',btn.deal.panel)
+  if(btn.dataset.view==='overview') return actionHelp('boardOpen')
+  if(command==='supplyFor'&&products[arg]) return tr(products[arg].material)+' · '+actionHelp(command,arg)
   if(panel==='guide'||action==='panel:guide') return goalHelp()
   if(command==='followGoal') return goalHelp(arg)
   if(btn.classList.contains('clear-notice')) return actionHelp('clearNotice')

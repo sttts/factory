@@ -14,14 +14,14 @@ function volumesPanel(s) {
   const bars=rows.map(([,n],i)=>'<i class="slice-'+i+'" style="width:'+100*n/(report.total||1)+'%"></i>').join('')
   const detail=rows.map(([name,n],i)=>row('<i class="key slice-'+i+'"></i>'+name,n+' Stück')).join('')
   const items=products.map((p,i)=>({i,share:marketShare(s,i)}))
-    .filter(x=>x.share.own||x.share.local||s.skills.includes(x.i)||x.i===id)
+    .filter(x=>x.i===id||marketListed(s,x.i,x.share))
     .sort((a,b)=>b.share.own-a.share.own)
   const first=s.volumes?.at(-1)?.month??s.month
   return '<div class="report-heading"><b>'+products[id].name+'</b><strong>'+shareText(report.percent)+'</strong></div>'+
     row('Eigener Absatz',report.own+' / '+report.total+' Stück')+'<div class="market-split">'+bars+'</div>'+detail+
     '<small>'+dateAt(first)+' – '+dateAt(s.month)+'</small>'+
     paragraph('Absatz nach Stückzahl. Auswärtige Verkäufe sind geschätzt. Interne Transporte zählen nicht.')+
-    group(button('Produktkatalog','catalog:'+id),link('Werkskarte','region'))+
+    group(button('Marktübersicht','boardOpen:'+id),button('Produktkatalog','catalog:'+id),link('Werkskarte','region'))+
     '<div class="volume-list">'+items.map(({i,share})=>button(products[i].name+'<b>'+shareText(share.percent)+'</b>','volumes:'+i,id===i)).join('')+'</div>'
 }
 

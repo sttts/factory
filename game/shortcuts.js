@@ -94,7 +94,7 @@ function shortcutAction(s,win,command,arg) {
   const target=win.bookmarks?.[+arg]?.[0]
   if(!target||!isFavorite(s,target)) return true
   if(command==='unstar') toggleFavorite(s,target)
-  else if(typeof target==='string') openPanel(target)
+  else if(typeof target==='string') openPanel(target,target==='market'?'overview':undefined)
   else if(allPlants(s).includes(target)) {
     showSite(target.id)
     visitSite(target.id)

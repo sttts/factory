@@ -76,6 +76,7 @@ function panelAdvice(id,s) {
     case 'object': return selected?.type?constructionHelp(selected.type):actionHelp('panel','object')
     case 'worker': return actionHelp('worker')+' '+actionHelp('training')
     case 'chats': return tr('Hör mal, worüber wir in der Pause reden. Tippe auf ein Porträt und frag nach, wo es im Werk hakt.')
+    case 'market': return $('#win-market')?.classList.contains('overview')?actionHelp('boardOpen'):actionHelp('panel','market')
     case 'volumes': return actionHelp('volumes')
     case 'component': return actionHelp('component')
     case 'patents': return actionHelp('patentOffice')+' '+actionHelp('patentFile')

@@ -51,6 +51,10 @@ Im November 2025 feiert das Werk sein 75-jähriges Jubiläum. Du kannst danach b
 
 Übernimm in **sieben Nachbarwerken jeweils mindestens 51 %**. Damit erhältst du den Titel Industriemagnat und kannst weiterspielen. **Werke** zeigt den Fortschritt. Über **Direktion → Anwesen** siehst du, wie sich die [Chefhütte](art/03-spiel/anwesen-0.png) in sechs Stufen bis zum [Schloss mit Park](art/03-spiel/anwesen-5.png) entwickelt. Maßgeblich ist das Firmenvermögen einschließlich gebundener Werte und abzüglich der Schulden.
 
+Öffne **Markt → Im Handel** und klicke auf **Marge**, um die lukrativsten Angebote oben zu sehen. Ein zweiter Klick dreht die Reihenfolge um. **Serienreif** zeigt deine erforschten Produkte, **Ausblick** die späteren Möglichkeiten. Im Suchfeld findest du zum Beispiel mit „Spiegelbeschichtung“ sowohl Rückspiegel als auch Autos.
+
+Wähle ein Produkt. **Forschungsweg** führt zu den fehlenden Verfahren, **Produktkatalog** zu Vorprodukten und den Stückzahlen, ab denen sich eigene Maschinen lohnen. Bei serienreifen Produkten kannst du **Angebot ansehen** oder die **Produktion vorbereiten**. Über **Einkauf** kommst du direkt zu den Lieferanten. Der Pfeil links im Fenstertitel bringt dich zur Auswahl zurück.
+
 **Markt → Marktanteile** zeigt deinen Absatz je Produkt für bis zu zwölf Monate. Den Bericht erreichst du auch im Produktkatalog oder aus der Zeitung. Die erste Lieferung an Krümel geht in die Statistik ein, sobald der Lkw mit dem ganzen Auftrag abfährt. Die Zahlung kann später eintreffen. Zum eigenen Absatz zählen auch beherrschte Zweigwerke. Fahrten zwischen eigenen Werken bleiben außen vor. Auswärtige Verkäufe sind geschätzt.
 
 ![Nach dem ersten Auftrag entfallen 120 von 673 verkauften Blechdosen auf das Stammwerk](art/03-spiel/marktanteile.png)

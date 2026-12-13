@@ -323,7 +323,13 @@ Der Einkauf rechnet Bestände und eintreffende Lieferungen per Bahn und Werksver
 
 Saison, technische Veränderungen und Konjunktur verschieben den Markt. Im Herbst bestellen alle Dosen, im Januar sitzen drei Konkurrenten auf Restbeständen. In einem Aufschwung steigen womöglich Absatz, Blechpreis und Lohnforderungen gleichzeitig. Eine Krise trifft Betriebe mit großen Lagern und hohen laufenden Verpflichtungen besonders hart.
 
-Der Marktbericht zeigt Preisverläufe, verfügbare Mengen, offene Aufträge und eine unsichere Prognose. Von einem angebotenen Produkt kommst du direkt zu den erforderlichen Verfahren und zur Kalkulation mit deinen aktuellen Kosten.
+### Was lohnt sich als Nächstes?
+
+Der **Markt** zeigt alle 62 Produkte. **Im Handel** stehen die Waren, die es schon zu kaufen gibt. Dazu gehören auch Produkte, die ein Pionier vor dem üblichen Startjahr liefert. **Serienreif** grenzt die Auswahl auf das Wissen des eigenen Betriebs ein. Im **Ausblick** sieht man künftige Produkte mit ihrem üblichen Startjahr. Das Labor kann mit Vorlaufforschung früher einsteigen. Die Preise erscheinen im Marktvergleich erst zum Handelsstart.
+
+Die Spalten **Nachfrage** und **Stückpreis** beziehen sich auf das aktuelle Kundenangebot. Im Produktblatt stehen daneben der Tagespreis und der Absatz aller Anbieter über bis zu zwölf Monate. Die geschätzte **Marge** rechnet mit Material, Löhnen, Energie, Umweltkosten, Wartung, Transport und einem möglichen Abzug für verspätete Lieferung. Dafür zählt auch die bestehende Auftragswarteschlange. Die laufende Kalkulation aktualisiert sich, während die Zeilen bis zur nächsten Sortierung oder Angebotsrunde ihre Position behalten.
+
+Wer nach „Spiegelbeschichtung“ sucht, findet Rückspiegel und Autos. Ein Klick zeigt den Rohstoff und die Maschinen zur Eigenfertigung. Häkchen markieren vorhandene Maschinen. Die Investition für fehlende Maschinen und die Forschungskosten stehen getrennt von der Stückmarge. Der **Forschungsweg** führt zur nächsten fehlenden Voraussetzung mit Preis und Dauer. Der **Produktkatalog** zeigt, ab wann sich für ein Teil die eigene Maschine lohnt. Kann das Werk den Artikel schon herstellen, geht es direkt zum Angebot und zur Produktionsvorbereitung.
 
 ### Von Blechdosen zu Schmuckdosen
 

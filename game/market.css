@@ -1,0 +1,98 @@
+/* A short list of comparable offers and the currently selected product sheet. */
+.window.market.overview { width:min(856px,97vw) }
+.market.overview .content {
+  display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:8px;
+  padding:10px; background:#f6e8c5; font-size:14px; align-items:start;
+}
+.market-results { display:contents }
+.market-tools,.market-tools label,.board-bar,.board-filters,.board-pager,.market-next,.board-empty {
+  display:flex; align-items:center; gap:6px; min-width:0;
+}
+.market-tools label { flex:1; font-weight:700 }
+.market-tools :is(input,select),.buy-selector {
+  min-width:0; color:var(--ink); background:#fffbee; padding:5px; font:inherit; font-size:16px;
+  border:1px solid #806c48; border-radius:4px; user-select:text; height:34px;
+}
+.market-tools input { flex:1; width:0; text-overflow:ellipsis }
+.market-tools label span { flex:none }
+.market-tools input::placeholder { font-size:13px }
+.buy-selector { width:100% }
+.market-tools select { width:40%; font-size:14px }
+.board-bar { justify-content:space-between; min-height:34px }
+.board-bar b,.board-pager b { white-space:nowrap; font-size:13px }
+.market.overview .content button { font-size:13px; padding:5px 7px }
+.market .board-bar [data-action=boardList] { display:none }
+.board-grid {
+  display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); align-items:start;
+  grid-column:1/-1; gap:10px;
+}
+.board-filters { gap:4px; margin-bottom:7px }
+.board-filters button { flex:auto; display:flex; justify-content:center; gap:4px; align-items:center }
+.board-filters b { opacity:.86; font-size:12px }
+.market .goods-head,.market button.goods-row {
+  display:grid; grid-template-columns:minmax(0,1fr) 18% 20% 16%; align-items:center;
+  text-align:right; width:100%; gap:0;
+}
+.market.overview .goods-head { background:#234255; border:1px solid var(--ink); border-radius:5px 5px 0 0 }
+.market.overview .goods-head button {
+  justify-content:flex-end; background:none; color:#fff9df; box-shadow:none; border:none;
+  padding:5px 4px; font-size:12px; border-radius:0; line-height:1.15;
+}
+.market .goods-head button:first-child { text-align:left; justify-content:flex-start; padding-left:9px }
+.market .goods-head button[aria-pressed=true],.market .goods-head button:enabled:hover { background:#0d645f; color:#ffe285 }
+.market.overview .content button.goods-row {
+  padding:3px 0; min-height:48px; border:1px solid #ad9470; border-top:none; border-radius:0;
+  background:#fff8df; color:#193448; box-shadow:none; font-size:14px;
+}
+.market.overview .content button.goods-row:nth-child(even) { background:#f8edce }
+.market.overview .content button.goods-row:hover { background:#ffdf8a }
+.market.overview .content button.goods-row[aria-pressed=true] {
+  background:#c7efe4; box-shadow:inset 4px 0 #087567,inset 0 0 0 1px #087567;
+}
+.goods-row>* { padding-inline:5px }
+.goods-name { display:flex; align-items:center; text-align:left; gap:4px; line-height:1.1 }
+.goods-name img { width:40px; height:40px; object-fit:contain; flex:none }
+.goods-name small { display:block; font-size:11px; color:#52586a; margin-top:3px }
+.goods-name .ready,.market .plus { color:#086338 }
+.goods-name .locked { color:#864400 }
+.market .minus { color:#a62315 }
+.goods-row .no-price { grid-column:2/-1; color:#676052; font-weight:500; font-size:13px }
+.board-pager { margin-top:7px; justify-content:space-between }
+.board-note { color:#624626; font-size:12px; grid-column:1/-1 }
+.board-empty { justify-content:center; padding:24px; grid-column:1/-1 }
+.goods-sheet { background:#fffae9; border:1px solid #99754c; border-radius:6px; padding:0 10px 6px }
+.goods-preview { display:flex; gap:8px; align-items:center; margin:0 -10px 6px; padding:3px 7px; background:#e9dfba; border-radius:5px 5px 0 0 }
+.goods-preview img { width:58px; height:58px; object-fit:contain }
+.goods-preview strong { display:block; font-size:18px; line-height:1.1; color:#164453 }
+.goods-preview small,.goods-preview span { color:#76502a; font-size:12px; font-weight:700 }
+.goods-sheet .row { font-size:13px; margin:2px 0 }
+.goods-sheet .group { margin:5px 0 0 }
+.goods-quote { border-bottom:1px dashed #99754c; padding-bottom:4px }
+.goods-quote .row:last-of-type { font-weight:bold; font-size:15px }
+.board-next { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:1px 5px; margin:6px 0; padding:6px 8px; background:#e5efeb; border-left:3px solid #16716a; font-size:13px }
+.board-next small { display:block; font-weight:bold; color:#225769; text-transform:uppercase; font-size:11px; letter-spacing:.03em }
+.market-next { padding:9px 2px }
+.market-next button { flex:auto; gap:4px }
+.board-next .market-next { grid-column:2; grid-row:1/4; max-width:158px; padding:1px }
+.board-next .market-next button { flex-wrap:wrap; justify-content:center }
+.market.overview .content .board-next button { padding:6px; font-size:12px }
+.board-tools { border-top:1px dashed #99754c; margin-top:4px; padding-top:4px; font-size:13px }
+.market.overview .board-tools button { font-size:12px; padding:4px 5px }
+.catalog-head { display:grid; grid-template-columns:1fr auto; align-items:start; gap:0 6px }
+.catalog-head .catalog-results { grid-row:2; grid-column:1/-1 }
+.catalog-head .catalog-search { min-width:0 }
+
+@media (max-width:780px) {
+  .market.overview .content,.board-grid { grid-template-columns:minmax(0,1fr) }
+  .board-grid:not(.details-open) .goods-sheet,.board-grid.details-open .board-list { display:none }
+  .market-tools label span { display:none }
+  .market .board-bar [data-action=boardList] { display:inline-flex }
+  .market .board-bar:has([data-action=boardList]) b { display:none }
+  .market.overview .content button { padding:5px; min-height:34px }
+  .market.overview .content button.goods-row { font-size:13px; min-height:44px }
+  .market .goods-head,.market button.goods-row { grid-template-columns:minmax(0,1fr) 16% 22% 17% }
+  .market.overview .goods-head button { font-size:11px; padding:4px 2px }
+  .goods-name img { width:32px; height:32px }
+  .goods-row>* { padding-inline:3px }
+  .board-filters button { flex-wrap:wrap; gap:2px; min-height:38px; font-size:12px }
+}

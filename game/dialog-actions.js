@@ -16,14 +16,14 @@ const viewCommands=new Set([
   'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause',
   'stationSpot','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
   'townFocus','waterFocus','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guideView',
-  'offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
+  'boardOpen','boardPage','boardList','boardClear','offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
   'older','newer','today','diplomacy','compareDoor','stationTalk','sector','groupView',
   'inspection:show','inspection:heat','inspection:area','inspection:water','inspection:tax','inspection:trace','appointment:follow'
 ])
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
 const choiceFilters=new Set(['staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
-const viewFilters=new Set(['overlay','stationTab','guideStep','offerSort','offerFilter'])
+const viewFilters=new Set(['overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick'])
 function dialogIntent(btn,kind) {
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
@@ -66,6 +66,7 @@ const dialogSteps={
 
 function primaryStep(content,kind) {
   // A blocked product leads to its dependencies before offering to spend money on materials.
+  if(kind==='market') return content.querySelector('.market-next button')
   if(kind==='catalog') {
     return content.querySelector('.catalogSheet [data-action^="research:"]:enabled')||
       content.querySelector('.catalogSheet [data-action^="upgradePath:"]')

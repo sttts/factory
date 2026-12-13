@@ -168,6 +168,12 @@ function openPanel(id,subject) {
     win.querySelector('.content').scrollTop=0
   }
   delete win.returnTo
+  if(id==='market') {
+    setProductReturn(win)
+    win.classList.toggle('overview',!!subject)
+    if(subject) win.board=subject==='overview'?win.board||marketBoard(state.product):subject
+    panels.layoutKey=null
+  }
   if(id==='lab') win.upgradeGoal=subject
   if(id==='exhaust') win.exhaustSource=subject
   if(id==='groupDesk') win.groupPage=subject
@@ -585,7 +591,7 @@ document.addEventListener('click',e=>{
   buttonSound()
   if (btn.dataset.speed) setSpeed(+btn.dataset.speed)
   if (btn.dataset.panel==='help'&&(building||floorPlan)) return updateHints(state,true)
-  if (btn.dataset.panel) openPanel(btn.dataset.panel)
+  if (btn.dataset.panel) openPanel(btn.dataset.panel,btn.dataset.view)
   if (btn.dataset.action) {
     const win=btn.closest('.window')
     const entry=win&&productNavigation(win,btn.dataset.action)
@@ -765,6 +771,15 @@ window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=moveHandle.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(registry.open||games.open||e.target===document.getElementById('language')) return
+  if(e.target.matches('.market-tools input,.market-tools select,.buy-selector')) {
+    if(e.isComposing) return
+    if(e.key==='Escape'&&!e.target.value) e.target.blur()
+    if(e.key==='Enter'&&e.target.type==='search') {
+      e.target.blur()
+      $('#win-market .goods-row')?.click()
+    }
+    return
+  }
   if(e.target.matches('.catalog-search input')) {
     if(e.key==='Enter') {
       const first=e.target.closest('.window').querySelector('.catalog-results button')

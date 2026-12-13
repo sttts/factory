@@ -171,6 +171,13 @@ function orderPlan(s,order) {
   return plan
 }
 
+// Use the buyer's actual lot and the same production queue for the comparison and the product sheet.
+function marketQuote(s,id) {
+  const job=s.contracts[id],estimate=orderCost(s,job)
+  const profit=estimate.net/job.qty
+  return {job,estimate,profit,margin:Math.round(100*profit/job.price)}
+}
+
 // The price is rounded per piece when the customer grants an extension.
 function extendedOrder(o) {
   return {...o,price:Math.round(o.price*92)/100,due:o.due+3,extended:true}
