@@ -78,7 +78,7 @@ function leaveTool(restore=true) {
   sceneDirty=true
 }
 
-function openTool(key,parcel=-1) {
+function openTool(key) {
   if(state.lost||floorPlan||decisionDesk.open||key==='plan'&&state.remodel) return
   if(key==='constraints'&&toolView?.key===key) {
     leaveTool()
@@ -90,7 +90,7 @@ function openTool(key,parcel=-1) {
   updateTools()
   const windows=[...panels.children]
   const button=$('#tools [data-tool="'+(key==='land'?'district':key)+'"]')
-  toolView={key,button,parcel,windows,before:cameraPosition(),layer:overlay,tracking:following}
+  toolView={key,button,windows,before:cameraPosition(),layer:overlay,tracking:following}
   panels.replaceChildren()
   panels.layoutKey=null
   following=null
@@ -110,7 +110,6 @@ function openTool(key,parcel=-1) {
   const dialog=activeGroup?$('#toolcard'):$('#win-'+key)
   frameTool(dialog)
   dialog.querySelector('[data-action=close],[data-choice=close]').focus({preventScroll:true})
-  dialog.querySelector('.lot.chosen')?.scrollIntoView({block:'nearest'})
 }
 
 // Fit the map into the space beside the dialog, or above it on a phone.
@@ -326,16 +325,12 @@ function updateMapHover() {
 }
 
 function regionClick(id) {
-  // A map click may pick a parcel or a neighbouring works, never a worker behind the palette.
-  const parcel=pointedParcel(id)
-  if(toolView?.key==='district'&&parcel>=0) {
+  // Only the open plot register turns ordinary ground into selectable parcels.
+  const parcel=toolView?.key==='district'?pointedParcel(id):-1
+  if(parcel>=0) {
     toolView.parcel=parcel
     updateUI(true)
     $('#win-district .lot.chosen')?.scrollIntoView({block:'nearest'})
-    return true
-  }
-  if(!id&&!toolView&&parcel>=0) {
-    openTool('district',parcel)
     return true
   }
   if(toolView?.key==='constraints') return !/^(press[01]|table[01]|cart|order|storage|obj:\d+|worker:\d+)$/.test(id)

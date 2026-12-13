@@ -83,7 +83,7 @@ def check_tools(page):
         assert page.locator('#win-bank').is_visible()
         assert js("!document.querySelector('header').inert && !document.querySelector('main').hasAttribute('aria-modal')")
 
-    # Open from the grass at normal zoom. Even close up, all labels stay bound to the dialog.
+    # The grass is inert until the player explicitly opens the plot register.
     page.locator('#win-bank [data-action=close]').click()
     js("overlay='Keine';focusMap(0,0,1,false);render(state)")
     original = js(view)
@@ -91,6 +91,13 @@ def check_tools(page):
         const [u,v]=iso(...plotCenter(i)),b=world.getBoundingClientRect()
         return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
     }"""
+    page.mouse.click(*js(plot_point, 2))
+    assert js("!toolView && !building && !document.querySelector('#win-district')")
+    assert js(view) == original
+
+    # In the land view a click selects a parcel and keeps its label tied to the register.
+    page.locator('[data-tool=district]').click()
+    page.wait_for_function("!sceneDirty && toolView?.key==='district'")
     page.mouse.click(*js(plot_point, 2))
     page.locator('#win-district .lot.chosen').wait_for()
     assert page.locator('.lot.chosen b').inner_text() == 'B 3'
@@ -139,8 +146,8 @@ def check(engine):
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(url, timeout=30000)
         found_company(page)
-        ready = 'typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)'
-        page.wait_for_function(ready)
+        ready = 'typeof speed !== "undefined" && hasControl && Object.values(assets).every(a=>a.naturalWidth)'
+        page.wait_for_function(ready, timeout=30000)
         js = page.evaluate
 
         def advance(seconds):
@@ -148,6 +155,15 @@ def check(engine):
 
         def click(action):
             page.locator(f'[data-action="{action}"]:visible').first.click()
+
+        def sign_point(lot):
+            return js("""id=>{
+                showSite(id)
+                render(state)
+                const [x,y]=worksOrigin(id),[u,v]=iso(x+5,y+5.9,1.5)
+                const b=world.getBoundingClientRect()
+                return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+            }""", lot)
 
         def capture(name):
             if '--capture' in sys.argv and engine.name == 'chromium':
@@ -157,10 +173,11 @@ def check(engine):
         def reload():
             assert js('saveLocal("resume")!==false')
             page.reload(timeout=30000)
-            page.wait_for_function(ready)
+            page.wait_for_function(ready, timeout=30000)
             js('panels.replaceChildren();setSpeed(0);render(state);updateUI(true)')
 
-        js('setSpeed(0);state=startShift(state.identity);state.money=3000;updateUI(true)')
+        # Dismiss the introductory tour before testing the sidebar across reloads.
+        js("setHints('off');setSpeed(0);state=startShift(state.identity);state.money=3000;updateUI(true)")
         check_tools(page)
         page.locator('[data-tool=district]').click()
         click('panel:land')
@@ -179,22 +196,34 @@ def check(engine):
         assert js('state.network.land[100].owner>0 && !state.network.auction')
         assert not page.locator('[data-action^="buildBranch"]').count()
 
-        # Select a second site by clicking its actual sign in the game world.
+        # A fixed-price meadow is selectable in the industrial register only.
         click('lot:0')
+        click('lot:105')
+        page.wait_for_function("!sceneDirty && hits.some(h=>h.id==='lot:105')")
+        click('close')
+        point = sign_point(105)
+        assert js("!hits.some(h=>h.id==='lot:105')")
+        page.mouse.click(*point)
+        assert js("!toolView && !document.querySelector('#win-land')")
+
+        # Auction signs still provide direct access from the ordinary map.
+        page.locator('[data-tool=district]').click()
+        click('panel:land')
         click('lot:103')
         origin = js('toolView.before')
         click('close')
         assert js('cameraPosition()') == origin
-        point = js("""()=>{
-            showSite(103)
-            render(state)
-            const h=hits.find(item=>item.id==='lot:103')
-            const b=world.getBoundingClientRect()
-            return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale]
-        }""")
+        point = sign_point(103)
+        assert js("hits.some(h=>h.id==='lot:103')")
         page.mouse.click(*point)
         click('buyLot:103')
         advance(4)
+
+        # Closing and reopening a live auction must still lead to this exact bid.
+        click('close')
+        page.wait_for_function("!sceneDirty && hits.some(h=>h.id==='lot:103')")
+        page.mouse.click(*point)
+        assert js("selectedLot===103 && state.network.auction.id===103")
         click('raiseLot:100')
         advance(21)
         assert js('state.network.land[103].owner===0')

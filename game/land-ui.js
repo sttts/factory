@@ -17,8 +17,11 @@ function showLot(id) {
 }
 function lotSummary(s,lot) {
   const {land,auction}=s.network,title=land?.[lot.id]
-  if(auction?.id===lot.id) return ['Bieterrennen',auction.price]
-  if(!title) return [landBidders(s,lot).length?'Bieterrennen':'Direktkauf',lot.price]
+  if(!title) {
+    const active=auction?.id===lot.id
+    const byAuction=active||landBidders(s,lot).length>0
+    return [byAuction?'Bieterrennen':'Direktkauf',active?auction.price:lot.price,byAuction]
+  }
   if(!siteOwned(s,title.owner)) return [siteAt(s,title.owner).name,title.price]
   const p=plantAt(s,lot.id)
   return [p?products[p.product].name:title.plan?'Im Bau':'Eigener Bauplatz',title.price]
