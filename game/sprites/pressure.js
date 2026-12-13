@@ -322,20 +322,23 @@ function drawProblemFloor(s) {
   }
 
   // Screen-width arrows retain their direction and speed at every zoom level.
-  const scale=camera.scale
+  const scale=camera.scale,rays=[]
   ctx.save()
   ctx.scale(1/scale,1/scale)
   for(const {from,to,points} of paths) {
     const side=!from.cause||selected&&to.cause?.id===selected?to:from
     if(!side.cause) continue
     const route=points.map(([x,y])=>iso(x,y).map(v=>v*scale))
+    if(!selected||side.cause.id===selected) rays.push(route)
     ctx.globalAlpha=strength(side.cause)*.91
     flowArrow(route,problemColors[side.role],now*.65,still||!!from.breakAt)
   }
   ctx.restore()
 
   // Paint selected cells last so a secondary warning cannot steal their pointer targets.
+  const staff=new Set()
   for(const r of causes.reverse()) {
+    if(!selected||r.id===selected) for(const serial of r.workers) staff.add(serial)
     const role=problemRole(r)
     const n=!r.blockage&&data.nodes.find(n=>n.machine===r.target)
     const [x,y,z=0]=n?n.point:r.point
@@ -350,19 +353,53 @@ function drawProblemFloor(s) {
     if(!still) heat.set(r.id,{at:now,areas:footprints.get(r.id)})
   }
   while(heat.size>24) heat.delete(heat.keys().next().value)
-  return {spots,badges,selected,nodes:data.nodes,now,still}
+  flowFrame.problemStaff=staff
+  return {spots,badges,selected,nodes:data.nodes,now,still,rays,staff}
 }
 
-// Desaturate once after compositing. Keep the hit targets and badges in front, never the floor or route arrows.
-function drawProblemMarks({spots,badges,selected,nodes,now,still}) {
-  ctx.save()
-  ctx.resetTransform()
-  ctx.globalCompositeOperation='saturation'
-  ctx.fillStyle='rgba(104,104,104,.28)'
-  ctx.fillRect(0,0,world.width,world.height)
-  ctx.restore()
+// The same low-resolution mask as the station inspector, with a gentler blue-grey wash.
+// Real sprite bounds follow the moving workers, lorry and forklift without another depth pass.
+function shadeProblems(s,{spots,selected,staff,rays},linked) {
+  const active=hit=>hit&&(!selected||hit.id==='problem:'+selected)
+  const {scale}=camera
+  shadeMap(shade=>{
+    shade.translate(camera.x,camera.y)
+    shade.lineCap=shade.lineJoin='round'
+    shade.beginPath()
+    for(const route of rays) {
+      shade.moveTo(...route[0])
+      for(let i=1;i<route.length;i++) shade.lineTo(...route[i])
+    }
+
+    // Use the narrow material line as the core of a soft, continuous highlight.
+    for(const [width,alpha] of [[56,.18],[38,.4],[19,1]]) {
+      shade.lineWidth=width*scale
+      shade.globalAlpha=alpha
+      shade.stroke()
+    }
+    shade.scale(scale,scale)
+    for(const {pose,hit} of spots) if(active(hit)) {
+      const {x,y,w=1,d=1}=pose
+      const size=w+d
+      spotlight(shade,...iso(x+w/2,y+d/2),dx*size,dy*size,.51)
+    }
+    for(const h of hits) {
+      const person=h.id.startsWith('worker:')&&staff.has(s.workers[+h.id.slice(7)]?.serial)
+      if(!person&&!active(linked.get(h.id))) continue
+      spotlight(shade,h.u+h.w/2,h.v+h.h/2,h.w+12,h.h+8,.55)
+    }
+  },selected?'#2439526b':spots.length?'#263b525b':'#41516838')
+}
+
+function drawProblemMarks(s,heat) {
+  const {spots,badges,selected,nodes,now,still}=heat
   const linked=new Map()
-  for(const n of nodes) if(n.cause&&n.pose&&n.stock==null) linked.set(n.id,n.hit)
+  for(const n of nodes) if(n.cause) {
+    if(n.stock!=null) {
+      if(n.stock===s.purchase?.product) linked.set('market',n.hit)
+    } else linked.set(n.id,n.hit)
+  }
+  shadeProblems(s,heat,linked)
   for(const h of hits) if(linked.has(h.id)) Object.assign(h,linked.get(h.id))
   for(const {pose,hit} of spots) heatTarget(pose,hit)
   for(const {r,role,hit,point,root} of badges) {

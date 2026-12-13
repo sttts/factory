@@ -114,7 +114,7 @@ def check(engine):
             const selected=problemSelection,motion=problemReducedMotion,low=reduceEffects
             const ledger=serialize(s)
             const a={...base,id:'gauge:1',kind:'wear',level:'risk',reason:'Wartung nötig',
-                target:machine,stage:'feed',point:equipmentPoint(machine),effects:new Map()}
+                target:machine,stage:'feed',point:equipmentPoint(machine),effects:new Map(),workers:new Set([s.posts[0]])}
             const b={...base,id:'pack:2',kind:'overload',stage:'pack',target:'pack',point:equipmentPoint(s.fittings[1]),
                 level:'fault',workers:new Set([s.posts[3]]),effects:new Map()}
             const [x,y,t,rev]=[machine.x,machine.y,s.time,s.revision]
@@ -124,6 +124,21 @@ def check(engine):
                 problemSelection=()=>a.id
                 problemReducedMotion=()=>false
                 reduceEffects=false
+
+                // Read the small alpha mask at the live centres of a machine and its operator.
+                const mask=flowShade.getContext('2d')
+                const dim=id=>{
+                    const h=hits.find(h=>h.id===id&&!h.marker&&!h.contains)
+                    const x=(camera.x+camera.scale*(h.u+h.w/2))*flowShade.width/camera.width
+                    const y=(camera.y+camera.scale*(h.v+h.h/2))*flowShade.height/camera.height
+                    return mask.getImageData(x,y,1,1).data[3]
+                }
+                render(s)
+                if(dim('problem:'+a.id)>8||dim('worker:0')>8||dim('problem:'+b.id)<60) throw Error('Press focus')
+                problemSelection=()=>b.id
+                render(s)
+                if(dim('problem:'+b.id)>8||dim('worker:3')>8||dim('problem:'+a.id)<60) throw Error('Packing focus')
+                problemSelection=()=>a.id
                 const strong=problemStrength(a,0,null,true)
                 if(problemStrength({...a,age:30,repeats:4},0,null,true)<=strong||
                     problemStrength(b,0,a.id,true)>=strong) throw Error('Intensity or isolation')
@@ -175,12 +190,14 @@ def check(engine):
                 let paths=0,paint=0,maxHits=0
                 flowFrame.graph=()=>{paths++;return graph()}
                 const begin=performance.now()
-                const floor=drawProblemFloor
-                drawProblemFloor=s=>{
-                    const t=performance.now(),data=floor(s)
+                const floor=drawProblemFloor,marks=drawProblemMarks
+                const timed=draw=>(...args)=>{
+                    const t=performance.now(),result=draw(...args)
                     paint+=performance.now()-t
-                    return data
+                    return result
                 }
+                drawProblemFloor=timed(floor)
+                drawProblemMarks=timed(marks)
                 try {
                     for(let i=0;i<60;i++) {
                         tick(s,step/secondsPerDay)
@@ -190,6 +207,7 @@ def check(engine):
                 } finally {
                     setSpeed(0)
                     drawProblemFloor=floor
+                    drawProblemMarks=marks
                     flowFrame.graph=graph
                 }
                 return {ms:(performance.now()-begin)/60,heat:paint/60,paths,maxHits,
@@ -204,6 +222,7 @@ def check(engine):
 def check_devices(engine):
     with engine.launch() as browser:
         for width, height, languages in ((390, 844, ('fr', 'it', 'es', 'zh', 'en', 'ja', 'de')),
+                                         (667, 375, ('es',)), (844, 390, ('fr',)),
                                          (1024, 768, ('ja',)), (1440, 860, ('en',))):
             touch = width < 1300
             page = browser.new_page(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=touch,
@@ -234,6 +253,11 @@ def check_devices(engine):
                     const point=screen(iso(...root.point))
                     if([point,badge].some(p=>document.elementFromPoint(...p)!==world)) throw Error('Obstructed '+[point,badge])
                     if(mapHit(...iso(...root.point.slice(0,2),.035))?.id!==h.id) throw Error('Missed floor')
+                    const shelf=notificationShelf.getBoundingClientRect()
+                    for(const mark of hits) if(mark.id.startsWith('problem:')&&mark.marker) {
+                        const [x,y]=screen([mark.u+mark.w/2,mark.v+mark.h/2])
+                        if(x+14>shelf.left&&x-14<shelf.right&&y-14<shelf.bottom) throw Error('Pin under notification')
+                    }
                     const panel=$('#win-constraints')
                     const clipped=[...panel.querySelectorAll('button,h4,b,small,.problem-back,.problem-row,.content')]
                         .find(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+1)
@@ -280,6 +304,7 @@ def check_devices(engine):
                     activate('#minus')
                     anchor()
                     still = js('problemReducedMotion()')
+                    activate('.problem-guide summary')
                     activate('[data-action=problemMotion]')
                     assert js('problemReducedMotion()') != still
                 activate('#win-constraints [data-action=close]')
