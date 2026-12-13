@@ -324,13 +324,13 @@ function drawPlant(s,p,x,y,light) {
 }
 
 // Keep labels upright when a vehicle turns, and include the full body in its click target.
-function freightCar(s,t,pose) {
+function freightCar(s,t,pose,night=0) {
   const frame=freightFrame(t,pose,year(s)),{top}=frame
   const load=t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material
   const inspect=following===t||focusIDs.has('fleet')&&pointer.over?.trip===t||
     toolView?.key==='fleet'&&toolView.hover==='trip:'+s.network.trips.indexOf(t)
   at(pose.x,pose.y,0,()=>{
-    local(0,0,()=>worksTruck(t,pose,frame))
+    local(0,0,()=>worksTruck(t,pose,frame,night))
     if(!inspect&&toolView?.key!=='fleet'&&visibleLayer()!=='Verkehr') return
     const label=tr(load)
     ctx.font='bold 15px sans-serif'
@@ -612,7 +612,9 @@ function drawRegion(s,enqueue,sky) {
   for(const t of s.network.trips) {
     if(t.queued) continue
     const pose=tripPose(t)
-    if(inDistrictView(pose.x,pose.y,180)) enqueue(depthAt(pose.x,pose.y),()=>freightCar(s,t,pose))
+    if(!inDistrictView(pose.x,pose.y,sky.night?220:180)) continue
+    if(sky.night) roadLight(pose.x,pose.y,pose.vx,pose.turn||pose.vy,sky.night,t.type?78:58)
+    enqueue(depthAt(pose.x,pose.y),()=>freightCar(s,t,pose,sky.night))
   }
 }
 
