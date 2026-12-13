@@ -333,6 +333,17 @@ function worldColumn(month) {
     paragraph(text)+'</section>'
 }
 
+// Link the applications that arrived with this edition. An inbox index may now belong to someone else.
+function paperStories(s,n) {
+  const notice=n.stories.findIndex(text=>/^\d+ neue Bewerbungen$|^Neue Bewerbung · /.test(text))
+  const stories=n.stories.filter((_,i)=>i!==notice).map(paragraph).join('')
+  const letters=s.applicants.filter(w=>w.joined===n.month)
+  if(notice<0&&!letters.length) return stories
+  const links=letters.map(w=>button(properName(w.name)+'<span>'+w.job+'</span>','showApplicant:'+w.serial))
+  return stories+'<section class="paper-post"><h4>'+(n.stories[notice]||'Bewerbungspost')+'</h4>'+
+    (links.length?links.join(''):link('Bewerbungspost · Heute','hire'))+'</section>'
+}
+
 function paperPanel(s) {
   const n=s.news.find(n=>n.month===issue)||s.news[0]
   const edition=n.extra?'<b>Sonderausgabe</b>':'Morgenausgabe'
@@ -342,7 +353,7 @@ function paperPanel(s) {
       (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     paragraph(n.lead||n.ticker||n.forecast)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
-    exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?paragraph(n.ticker):'')+n.stories.map(paragraph).join('')+worldColumn(n.month)+
+    exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?paragraph(n.ticker):'')+paperStories(s,n)+worldColumn(n.month)+
     (n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage))+ '</aside>':'')+
     '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+financialColumn(s,n)+'</article>'+

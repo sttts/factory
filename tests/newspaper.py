@@ -10,6 +10,47 @@ root = Path(__file__).resolve().parents[1]
 url = (root / 'dist/Factory.html').as_uri()
 
 
+def check_applications(page):
+    js = page.evaluate
+    js("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        state=startShift(state.identity)
+        state.month=1
+        state.time=MONTH
+        state.jobAds=['Lager']
+        labourMonth(state)
+        publish(state)
+        unreadExtra=null
+        openPanel('paper')
+        updateUI(true)
+    }""")
+    paper = page.locator('#win-paper')
+    inbox = page.locator('#win-hire')
+    links = paper.locator('.paper-post [data-action^="showApplicant:"]')
+    assert links.count() == 4
+    serial, name = js('[state.applicants[3].serial,state.applicants[3].name]')
+    target = paper.locator(f'[data-action="showApplicant:{serial}"]')
+    assert name in target.inner_text() and 'Lager' in target.inner_text()
+    assert target.evaluate('btn=>buttonHelp(btn)')
+
+    # A previous rejection shifts every index. A link must still focus the original application.
+    js("state.applicants.shift();updateUI(true)")
+    target.click()
+    letter = inbox.locator('.letter:focus')
+    assert name in letter.inner_text() and letter.locator('[data-action="hire:2"]').is_visible()
+    assert js('state.applicants.length===3')
+    letter.locator('[data-action="reject:2"]').click()
+    page.keyboard.press('Escape')
+    assert not target.count() and links.count() == 2
+
+    # Last month's notice stays in the archive without linking to a replacement with the same index.
+    js("state.time=2*MONTH;monthEnd(state);updateUI(true)")
+    assert js('issue===1') and not links.count()
+    paper.locator('.paper-post [data-action="panel:hire"]').click()
+    assert inbox.locator('.letter').count() == 3
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1440, 'height': 904}, locale='de-DE')
@@ -149,6 +190,7 @@ def check(engine):
         tab.click()
         assert 'Vor 75 Jahren' in wire.inner_text() and wire.locator('time').inner_text() == 'Jul 1969'
         assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        check_applications(page)
         assert not errors, errors[:2]
         print(engine.name, 'newspaper OK')
 
