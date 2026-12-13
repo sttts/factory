@@ -65,6 +65,9 @@ function finishWork(s) {
 // A draft owns only the changing floor plan. The clock, workers and ledger stay on the live game.
 function newRemodel(s) {
   const draft={...s,design:true,money:Infinity,objects:s.objects.map((o,lot)=>({...o,lot})),presses:s.presses.map(p=>({...p})),fittings:s.fittings.map(o=>({...o}))}
+
+  // An unlimited planning budget must not bring a retired monument back into the yard.
+  draft.donation=visibleTribute(s)
   return {base:s,draft,history:[]}
 }
 function movable(o) {

@@ -62,12 +62,6 @@ function unveiling(t,h) {
 }
 
 function monument(s,gift,x,y,tier,target='office',scale=1) {
-  // A flower bed marks the reserved square before the first collection.
-  if(!gift) {
-    at(x,y,0,()=>cached('tribute-flowers',-39,-30,82,57,()=>pedestal(26,true,false),2.5))
-    hitBox('office',x,y,-.15,55,34,'Ehrenplatz am Werkstor','Direktion')
-    return
-  }
   const {width,art}=gift
   const img=assets[art]
   if(!img.naturalWidth) return

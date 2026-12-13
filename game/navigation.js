@@ -31,8 +31,11 @@ function mapOf(s) {
   block(9,10,1,1)
   block(...trolleyStand,1,1)
   block(11,3,1,1)
-  const place=tributeLocation(s)
-  block(Math.floor(place.x),Math.floor(place.y),1,1)
+  const monument=!!visibleTribute(s)
+  if(monument) {
+    const place=tributeLocation(s)
+    block(Math.floor(place.x),Math.floor(place.y),1,1)
+  }
   const parking=directorParking(s)
   block(parking.x,parking.y,parking.w,parking.d)
 
@@ -55,7 +58,7 @@ function mapOf(s) {
   for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
     if (costs[cell(x,y)] && (x!==5||y>=10)) spots.push([x,y])
   }
-  m={revision:s.revision,costs,flows:new Map(),busy:new Uint16Array(64*64),spots}
+  m={revision:s.revision,monument,costs,flows:new Map(),busy:new Uint16Array(64*64),spots}
   maps.set(s,m)
   m.motorCourt=motorCourt
   return m

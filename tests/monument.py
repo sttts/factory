@@ -23,6 +23,13 @@ def check(engine):
         js('setSpeed(0);state=startShift();for(let i=0;i<900;i++)tick(state)')
         office = page.locator('#win-office')
         paper = page.locator('#win-paper')
+
+        # A player starting out sees neither a wreath at the gate nor a preview of the surprise.
+        js("render(state);openPanel('office')")
+        assert not js("hits.some(item=>item.summary==='Ehrenplatz am Werkstor')")
+        assert 'Ehrenplatz' not in office.inner_text()
+        assert 'Steinbüste' not in office.inner_text()
+        page.keyboard.press('Escape')
         sizes = []
         for amount, name in [(15000, 'Steinbüste'), (100000, 'Kupferstatue'), (580000, 'Goldstatue')]:
             point = js("""amount=>{

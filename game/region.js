@@ -413,17 +413,10 @@ function plantGate(s,p,sky,enqueue) {
       parkedDirector(s,car,sky,enqueue,a,b,vx,vy,target,siteFor(p).name)
     }
   }
-  if(!inDistrictView(u,v,186)) return
-  const depth=u+v
+  if(!gift||!inDistrictView(u,v,186)) return
   tile(u-1,v-1,0,2,2,'#dbc9a0','#866242',1.8)
   tile(u-.9,v-.9,.01,1.8,1.8,'#86a849','#fff3bd',2)
-  enqueue(depth,()=>{
-    if(gift) monument(s,gift,u,v,tier,target,.61)
-    else at(u,v,0,()=>{
-      cached('tribute-flowers',-39,-30,82,57,()=>pedestal(26,true,false),2.5)
-      if(grade) sprite('busch',0,0,53,.9)
-    })
-  })
+  enqueue(u+v,()=>monument(s,gift,u,v,tier,target,.61))
   for(const fx of [u-1,u]) {
     enqueue(fx+v+1.5,()=>{
       at(fx,v+.5,0,()=>cached('fence-south'+grade,-26,-42,52,86,()=>fence(0,0,1,grade)))

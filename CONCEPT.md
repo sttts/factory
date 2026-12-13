@@ -178,7 +178,7 @@ There’s room for an envelope under the table. It may persuade the other side t
 
 ### Who owns the plant across the street?
 
-Frieda Kroll is driving a Beetle again. Geraniums bloom where her grandfather’s bust stood last year. They still roll sheet metal in West Harbour, but someone has unscrewed the gilded spikes. Across town they’re pouring a second pedestal for Theo Knight. The first couldn’t take the weight of the gold statue.
+Frieda Kroll is driving a Beetle again. Her grandfather’s bust has vanished from the gate. They still roll sheet metal in West Harbour, but someone has unscrewed the gilded spikes. Across town they’re pouring a second pedestal for Theo Knight. The first couldn’t take the weight of the gold statue.
 
 **Read the business climate on the map.** Each neighbor has a forecourt. The company car, fence of boards, iron, wrought iron or gold, and statue of stone, copper or gold tell the story of recent months. The richest directors have coins shooting out of the fountain. Operating return draws on several monthly results. One good order rarely earns a Rolls-Royce. At headquarters, wealth determines the fence. The monument remains a gift from the staff.
 
@@ -440,7 +440,7 @@ When losses mount, the movers come back. Pale rectangles on the wall give away w
 
 ### A gift from the workforce
 
-There’s a little flower bed by the factory gate. One morning confetti covers the yard and the boss is peering out of the flowers. In *The Blechstadt Daily* the staff explain how the [monument](art/03-spiel/chefstatue.mp4) came about.
+At first there’s room to build by the gate. One morning confetti rains down on the yard and suddenly there’s the boss in stone by the door. If you’ve already built on that spot, the staff unveil the bust on the green opposite. In *The Blechstadt Daily* they explain how the [monument](art/03-spiel/chefstatue.mp4) came about.
 
 | Company wealth | In pride of place | From the dedication |
 |---|---|---|

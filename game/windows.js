@@ -474,9 +474,10 @@ function workerPanel(s) {
 
 // Show the workers' dedication with the same portrait as the one standing outside.
 function tributePanel(s,gift) {
+  if(!gift) return ''
   const next=tributes[tributes.indexOf(gift)+1]
-  const plate=gift?'<div class="dedication"><img data-tribute="'+gift.art+'" alt=""><div><b>'+gift.name+'</b>'+
-    '<small>Gestiftet von der Belegschaft</small><p>„'+gift.quote+'“</p>'+button('Denkmal zeigen','focusTribute')+'</div></div>':''
+  const plate='<div class="dedication"><img data-tribute="'+gift.art+'" alt=""><div><b>'+gift.name+'</b>'+
+    '<small>Gestiftet von der Belegschaft</small><p>„'+gift.quote+'“</p>'+button('Denkmal zeigen','focusTribute')+'</div></div>'
   const goal=next?row(next.name,'Ab '+mark(next.at))+
     (s.milestones?.includes(next.art)?'':row('Stimmung',s.mood+' %')+
       '<small>Zum Monatsende ab '+tributeMood+' % Stimmung, ohne Streik und bei gedecktem Konto.</small>'):''

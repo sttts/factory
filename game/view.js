@@ -564,8 +564,10 @@ function drawYard(s,enqueue,sky,fire) {
   }
   drawFittings(s,enqueue,tier)
   parkDirectorCar(s,capital,sky,enqueue)
-  const place=tributeLocation(s)
-  enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
+  if(gift) {
+    const place=tributeLocation(s)
+    enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
+  }
   const lift=liftPosition(s)
 
   // Sort the roller bed by its full footprint, including the feed under the rack.

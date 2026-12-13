@@ -246,18 +246,28 @@ function checkLandmarks(s) {
   }
   upgrade('estate',estateStage(s,capital))
   upgrade('perimeter',fenceGrade(capital))
+
+  // A loss or recovery can remove or restore the plinth without a new donation.
+  const map=maps.get(s)
+  if(map&&map.monument!==!!visibleTribute(s,capital)) s.revision++
 }
 const tributeMood=60
 const tributeSquare={x:0,y:12}
+function visibleTribute(s,capital) {
+  if(s.design) return s.donation
+  if(!s.milestones?.length) return
+  capital??=wealth(s)
+  return tributes.findLast(item=>capital>=item.at&&s.milestones.includes(item.art))
+}
 function tributeLocation(s) {
-  // Keep old player buildings and roads in place. The alternative is on the public green.
+  // Leave the player's buildings and roads in place. The alternative is on the public green.
   const {x,y}=tributeSquare
   return s.objects.some(o=>onMap(o,x,y))?{x:-2.5,y:19.5}:{x:x+.5,y:y+.5}
 }
 function officeStatus(s) {
   const capital=wealth(s)
   const tier=officeThresholds.findLastIndex(n=>capital>=n)+1
-  const gift=tributes.findLast(item=>capital>=item.at&&s.milestones?.includes(item.art))
+  const gift=visibleTribute(s,capital)
 
   // The wreath needs a statue, the fountain needs the gold statue.
   const ceiling=!gift?15:gift===tributes.at(-1)?tier:16
@@ -270,6 +280,7 @@ function staffGift(s) {
   const gift=tributes.find(item=>!s.milestones.includes(item.art))
   if(gift&&wealth(s)>=gift.at) {
     s.milestones.push(gift.art)
+    if(gift===tributes[0]) s.revision++
     return gift
   }
 }
@@ -351,9 +362,9 @@ function buildingIssue(s,o,ignore) {
     if(!owned(s,x,y)) return 'Grundstück kaufen'
     if(standingTree(s,x,y)) return 'Baum fällen'
     if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
-    if(x===tributeSquare.x&&y===tributeSquare.y) return 'Ehrenplatz am Werkstor'
     const indoor=x>=0&&x<13&&y>=0&&y<10
     const resident=s.objects.filter(it=>it!==ignore&&!it.raised&&onMap(it,x,y))
+    if(x===tributeSquare.x&&y===tributeSquare.y&&!resident.length&&visibleTribute(s)) return 'Ehrenplatz am Werkstor'
     const floor=resident.some(it=>it.type==='hall')
     if(o.type==='hall'?resident.some(it=>!ignore||it.type==='hall'):resident.some(it=>it.type!=='hall')) return 'Feld belegt'
     if(s.presses.some(p=>p!==ignore&&x>=p.x&&x<p.x+2&&y>=p.y&&y<p.y+2)&&o.type!=='hall') return 'Feld belegt'

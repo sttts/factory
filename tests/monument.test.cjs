@@ -59,17 +59,33 @@ test('borrowing does not earn a statue and staff wait through a strike, low mora
   assert.deepEqual([...result],[500,undefined,undefined,15,undefined,undefined,'chef-stein'])
 })
 
-test('the gate reserves one square and leaves a road built in an older game usable',()=>{
+test('only a visible gift blocks the gate for construction and pedestrian routes',()=>{
   const result=model(calendar+`
     const {x,y}=tributeSquare,road=footprint('road',x,y,0)
-    const block=buildingIssue(s,road),cost=mapOf(s).costs[cell(x,y)]
-    addBuilding(s,footprint('road',x+1,y,0))
-    s.objects[0].x=x
+    const gate=()=>[buildingIssue(s,road),buildingIssue(newRemodel(s).draft,road),mapOf(s).costs[cell(x,y)]]
+    const before=gate()
+    issue(12000)
+    const after=gate()
+    s.money-=1000
+    checkLandmarks(s)
+    const loss=gate()
+    s.money+=1000
+    checkLandmarks(s)
+    ;[...before,...after,...loss,...gate()]
+  `)
+  const free=['','',10],blocked=['Ehrenplatz am Werkstor','Ehrenplatz am Werkstor',0]
+  assert.deepEqual([...result],[...free,...blocked,...free,...blocked])
+})
+
+test('a road built before the donation stays usable and moves the bust across the street',()=>{
+  const result=model(calendar+`
+    const {x,y}=tributeSquare,road=footprint('road',x,y,0)
+    const built=addBuilding(s,road)
     s=deserialize(serialize(s))
     const gift=issue(12000)
-    ;[gift,block,cost,mapOf(s).costs[cell(x,y)],s.objects[0].type,tributeLocation(s).y>15]
+    ;[built,gift,mapOf(s).costs[cell(x,y)],s.objects[0].type,tributeLocation(s).y>15,buildingIssue(s,road)]
   `)
-  assert.deepEqual([...result],['chef-stein','Ehrenplatz am Werkstor',0,14,'road',true])
+  assert.deepEqual([...result],[true,'chef-stein',14,'road',true,'Feld belegt'])
 })
 
 test('the first actual month end unlocks the gift, and the next month keeps the same statue',()=>{
