@@ -62,6 +62,10 @@ test('a public donation is remembered after later visits and the end of an appea
     meetMayor(s,'gift')
     s=deserialize(serialize(s))
     events.push(kind())
+    s=startShift()
+    meetMayor(s,'shelter')
+    s=deserialize(serialize(s))
+    events.push(kind())
     for(const type of Object.keys(townCauses)) {
       s=startShift()
       openAppeal(s,type)
@@ -77,7 +81,7 @@ test('a public donation is remembered after later visits and the end of an appea
     events.push(kind())
     ;events
   `)
-  assert.deepEqual([...results],['none','none','donate','pond','school','road','election','none'])
+  assert.deepEqual([...results],['none','none','donate','shelter','pond','school','road','election','none'])
 })
 
 test('reputation, sales, price and the canal change answers without changing market share or cash',()=>{

@@ -87,7 +87,7 @@ function decodeSave(text) {
 
   // Before public records, only the last audience and an open collection carried evidence of a gift.
   const m=data.state.mayor
-  if(m?.action==='donate') rememberContribution(data.state,'donate',m.met)
+  if(civicActions[m?.action]?.donation) rememberContribution(data.state,m.action,m.met)
   if(m?.appeal?.answer>0&&m.giving?.[m.appeal.kind]===undefined) rememberContribution(data.state,m.appeal.kind,m.appeal.opened)
 
   // Restore paid work before a paused neighbour can be inspected or acquired.

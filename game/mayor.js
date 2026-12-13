@@ -49,7 +49,7 @@ function meetMayor(s,action) {
   const offer=civicActions[action]
   mayor.met=s.month
   mayor.action=action
-  if(action==='donate') rememberContribution(s,action)
+  if(offer.donation) rememberContribution(s,action)
   delete mayor.fine
   const place=action==='shelter'?'Tierheim':'Rathaus'
   book(s,-offer.cost,offer.name+' · '+place,'capital',action==='shelter'?shelterDoor:townDesk)
@@ -236,7 +236,7 @@ function validateMayor(s,fail) {
   if(m.giving!==undefined) {
     if(!m.giving||typeof m.giving!=='object'||Array.isArray(m.giving)) fail()
     for(const [kind,month] of Object.entries(m.giving)) {
-      if(kind!=='donate'&&!Object.hasOwn(townCauses,kind)||!date(month)||month<0) fail()
+      if(!civicActions[kind]?.donation&&!Object.hasOwn(townCauses,kind)||!date(month)||month<0) fail()
     }
   }
   const a=m.appeal
