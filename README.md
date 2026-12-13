@@ -86,7 +86,8 @@ Select a product. **Research path** shows the processes you still need. **Produc
 | Construction sites | Yellow bars show progress. Click a machine for the time remaining. Pausing also stops construction. |
 | Check a plan | **Undo**, Ctrl+Z or ⌘Z takes back one step. **Show problem** jumps to the affected spot. **Test run** compares two copies of the factory. **Order refit** pays for the entire job. |
 | Cancel | Esc leaves build mode or closes a regular window. A draft stays available until you explicitly discard it. Mandatory decisions wait for your answer. |
-| Shop talk | Tap a speech bubble or open **Staff → Shop talk** to read the last twelve conversations. Select a portrait to open the employee’s file. |
+| Department menus | Click Staff, Orders, Market, Bank or Newspaper. Move the pointer across the open menus or use the arrow keys. Escape closes the menu. Find the canteen and shifts directly under Staff. |
+| Shop talk | Zoom in to overhear colleagues as they talk. Select a worker to ask for feedback. Conversations have no replay. |
 | Staff | Open a file to see the employee’s role, training and route. Dots trace the path to their destination while the file is open. |
 | Sound | Click **Sound off** in the ☰ menu at the top left to enable audio. This browser remembers the setting for all companies. Zoom in to hear machine rhythms and wear. The till rings when payment arrives. |
 | Save | Open the ☰ menu to select a company or start a new one. Factory saves automatically. |
@@ -375,7 +376,8 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 - `python3 tests/district.py --all --packed` plays through a takeover and counteroffer, transport, land purchase, machine construction, research and a buffer rack in the standalone file.
 - `python3 tests/mayor.py --all` visits town hall, tests a bribery fine, reloads and tracks press coverage and rehabilitation until the next donation.
 - `python3 tests/land.py --all` checks bidding, a save after the first counterbid, construction, first sales and outright purchase on a narrow screen.
-- `python3 tests/talk.py --all --packed` checks speech bubbles, conversation history, reactions to poor working conditions and switching among seven languages.
+- `python3 tests/departments.py --all` opens all five header menus with mouse, keyboard and touch, checks the staff canteen shortcut and preserves an unfinished market search.
+- `python3 tests/talk.py --all --packed` checks live speech bubbles, speakers after reloading, reactions to poor working conditions and switching among seven languages.
 - `python3 tests/offers.py --all --packed` checks offer comparison, industry filters, updates after a raise and navigation from the catalog to the building dock.
 - `python3 tests/industry.py --all --packed` checks product dependencies, internal batches, dock and treatment plant construction, pollution and reloading during train unloading.
 - `python3 tests/touch.py --all` checks the `cwebp` build in Chromium and WebKit at simulated phone and tablet sizes from 320 × 480 to 1024 × 768. It cycles through seven languages, rotates parts and checks idle behavior on pause. Chromium also tests two-finger gestures and fences. Add `--capture` for phone and tablet screenshots.

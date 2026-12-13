@@ -77,18 +77,6 @@ function memoryAdvert(s,n) {
   return '<div class="advert"><small>ANZEIGE</small>'+companyLabel(n.identity)+paragraph(item)+line+'</div>'
 }
 
-// A note belongs to one pair at one moment, even when the previous record has since been beaten.
-function chatMemory(chat) {
-  const e=chat.recollection
-  if(!e) return ''
-  const worker=chat.people.find(w=>w.serial===e.serial)
-  if(!worker) return ''
-  const line=e.qty?'Beim Rekord haben wir alles eingepackt. Jetzt suchen wir die Urkunde.':
-    'Beim ersten Stück haben wir nachgemessen. Jetzt messen sie, wie lange wir dafür brauchen.'
-  const label=e.qty?recordLabel(e):dateAt(e.month)+' · '+products[e.product].name
-  return '<div class="diary-entry">'+row(properName(worker.name),label)+paragraph('„'+line+'“')+'</div>'
-}
-
 // The former host comes to our desk. No payment or compulsory pause when opening the letter.
 function appointmentRequest(s) {
   const p=pactCaller(s)

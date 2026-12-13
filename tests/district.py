@@ -5,7 +5,7 @@ from tempfile import gettempdir
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import department, found_company
 
 
 root = Path(__file__).resolve().parents[1]
@@ -62,7 +62,7 @@ def play(engine):
         # The price, counterbid, ownership and cash must all agree. Time advances in fixed steps.
         page.keyboard.press('Space')
         assert js('speed===0')
-        page.locator('header [data-panel=bank]').click()
+        department(page, 'bank')
         click('fixed:300')
         page.keyboard.press('Escape')
         tool('region')
@@ -136,7 +136,7 @@ def play(engine):
         page.keyboard.press('Escape')
         run(days=61)
         assert js('state.skills.includes(1)')
-        page.locator('header [data-panel=order]').click()
+        department(page, 'order')
         click('panel:parts')
         shot('parts')
         click('buyParts')

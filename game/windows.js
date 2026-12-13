@@ -4,7 +4,7 @@ const titles = {
   reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Boykottdrohung',
   constraints:'Engpässe',career:'Ziele & Erinnerungen',
   kiosk:'Kiosk an der Hauptstraße',winter:'Jahresendlotterie',
-  shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
+  shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Maschine verkaufen',trade1:'Maschine verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   get press0(){return state.presses[0].name},get press1(){return state.presses[1].name},
@@ -405,7 +405,7 @@ function paperPanel(s) {
     (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+worldColumn(n.month)+
     (lucky?'':report)+(n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
-    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n,s.conversations)+(s.chronicle?diaryLetter(s,n):'')+memoryColumn(n)+financialColumn(s,n,previous?.finance)+'</article>'+
+    '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n)+(s.chronicle?diaryLetter(s,n):'')+memoryColumn(n)+financialColumn(s,n,previous?.finance)+'</article>'+
     '<article>'+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
     row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
     (n.column?printColumn(s,n):'')+brandColumn(n)+(memoryAdvert(s,n)||(n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':''))+
@@ -509,7 +509,7 @@ function staffPanel(s) {
     '<span>'+(staffPage+1)+' / '+pages+'</span>'+button('Weiter ›','nextStaff',staffPage+1===pages)+button('»','lastStaff',staffPage+1===pages)+'</div>'
   return row(s.workers.length+' Beschäftigte · '+(s.shiftSize??s.workers.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
-    group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),link('Arbeitsschutz','safety'),chatButton(s))+
+    group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),link('Arbeitsschutz','safety'),link('Werkskantine','canteen'))+
     (s.vacancies?'<div class="dismiss"><b>Hier steht die Arbeit</b><br>'+s.vacancies+'<br>Öffne eine Akte und ändere den Arbeitsplatz.</div>':'')+
     '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
     choices(['Eintritt','Name','Können','Wartezeit','Zufriedenheit'],staffSort,'staffSort')+
@@ -633,7 +633,7 @@ function workerPanel(s) {
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
     (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
       w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(staffAbsence(w)||(w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':'')))+
-    group(button('In der Halle zeigen','focusWorker',w.onDuty===false),chatButton(s,w),button('Verkehr','overlay:Verkehr'))+
+    group(button('In der Halle zeigen','focusWorker',w.onDuty===false),button('Verkehr','overlay:Verkehr'))+
     row('Arbeitsplatz',w.job)+jobChoices(s,w)+
     button('Lehrgang · 1 Monat · 16 M','training',!canTrain(s,w))+
     workerSafety(s,w)+
@@ -735,7 +735,6 @@ function panelText(id,s,win) {
     case 'mayor': return mayorPanel(s)
     case 'boycott': return boycottDecision(s)
     case 'audit': return inspectionPanel(s,win)
-    case 'chats': return chatPanel(s)
     case 'crew': return staffPanel(s)
     case 'reception': return receptionPanel(s,win)
     case 'canteen': return canteenPanel(s)
@@ -946,7 +945,7 @@ function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
     career:'paper',reception:'account',canteen:'crew',boycott:'order',
-    clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
+    clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',

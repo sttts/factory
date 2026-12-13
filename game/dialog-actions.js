@@ -14,7 +14,7 @@ const riskyActions=new Set([
 ])
 const viewCommands=new Set([
   'land','mapLots','returnAtlas','stakeAt','editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',
-  'routineDesk','askApplicant','staffLetter','hilde','recall',
+  'routineDesk','askApplicant','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',
   'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
   'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause',
@@ -30,6 +30,7 @@ const viewCommands=new Set([
 const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
 const viewFilters=new Set(['ambition','wealthPick','overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab'])
 function dialogIntent(btn,kind) {
+  if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
   if(cmd==='shares'&&+arg<0) return 'danger'

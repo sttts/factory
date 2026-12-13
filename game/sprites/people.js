@@ -466,7 +466,7 @@ function speechLines(text,width) {
   return lines
 }
 
-// A bubble follows the actual speaker. A change of task ends it, leaving the exchange in the staff window.
+// The words leave the floor with the speakers. Bubbles never intercept a tap on a worker.
 function conversation(s) {
   const chat=s.conversations?.[0]
   if(!chat||chat.until<=s.time||!s.talks||s.incident||s.strike||floorPlan||camera.zoom<.65) return
@@ -475,9 +475,9 @@ function conversation(s) {
   const pair=chat.people.map(p=>s.workers.find(w=>w.serial===p.serial))
   if(pair.some(w=>!w||w.pastime||!atWork(w,task))) return
   const lines=chatLines(chat)
-  const interval=Math.max(1.75,(chat.until-chat.time)/lines.length)
+  const interval=Math.max(1.75/secondsPerDay,(chat.until-chat.time)/lines.length)
   const turn=Math.min(lines.length-1,Math.max(0,Math.floor((s.time-chat.time)/interval)))
-  const side=(turn+chat.voice)%2
+  const side=chatSpeaker(chat,turn)
   const speaker=pair[side],a=speaker.agent
   const [u,base]=iso(a.x+.5,a.y+(task==='pack'?.06:.5))
   const scale=Math.max(.85,Math.min(2.35,.95/camera.scale))
@@ -505,10 +505,5 @@ function conversation(s) {
       ctx.fillStyle=ink
       words.forEach((text,i)=>ctx.fillText(text,0,-h+18+i*16))
     } else for(let i=0;i<3;i++) dot((i-1)*8,-11-Math.max(0,Math.sin(t*8-i))*3,2.1,ink,null)
-
-    // Keep the tap target usable even when the district view reduces the bubble to three dots.
-    const height=Math.max(36,h+6)
-    hits.push({id:'chat:'+chat.id,u:u-half*scale,v:v+(offset-h)*scale,w:2*half*scale,h:height*scale,
-      summary:speaker.name,detail:'Mithören'})
   })
 }

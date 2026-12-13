@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 game = Path(__file__).resolve().parents[1] / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
@@ -103,8 +103,8 @@ def check(engine):
         close_panel('lab')
 
         # Older steps of a stack must not force a tip back into the active window.
-        page.locator('header [data-panel=bank]').click()
-        page.locator('header [data-panel=crew]').click()
+        department(page, 'bank')
+        department(page, 'crew')
         topic('panel:crew')
         beside_dialog()
         close_panel('crew')

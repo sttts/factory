@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -121,7 +121,7 @@ def check_order_menu(page):
     assert menu.is_hidden() and book.is_visible() and counter.evaluate('b=>document.activeElement===b')
     book.locator('[data-action=orderList]').click()
     assert menu.is_visible()
-    page.locator('header [data-panel=order]').click()
+    department(page, 'order')
     assert menu.is_hidden() and page.locator('#win-order').is_visible()
 
     # Finishing a shipment cannot lose a contract, change the next price or close the list.

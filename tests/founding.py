@@ -31,3 +31,17 @@ def toggle_audio(page):
     page.locator('#gameMenu').click()
     page.locator('#audio').click()
     page.locator('#leaveGames').click()
+
+
+def department(page, name, item=None, *, touch=False):
+    """Navigate via the visible header and the same destination a player would select."""
+    def choose(selector):
+        button = page.locator(selector)
+        if touch:
+            button.tap()
+        else:
+            button.click()
+
+    choose(f'header [data-panel="{name}"]')
+    if name not in ('clock', 'account'):
+        choose(f'#deskMenu [data-destination="{item or name}"]')

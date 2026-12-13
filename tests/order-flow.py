@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -177,7 +177,7 @@ def check(engine):
             }}""")
 
         js("""setSpeed(0);setHints('off');state=startShift(state.identity);panels.replaceChildren();updateUI(true)""")
-        page.locator('header [data-panel=order]').tap()
+        department(page, 'order', touch=True)
         search = page.locator('#win-order input[type=search]')
         before = js('serialize(state)')
         search.fill('Lack')
@@ -235,7 +235,7 @@ def check(engine):
         click('product', 'autoOrder')
         js('state=deserialize(serialize(state));panels.replaceChildren();updateUI(true)')
         run_until('state.firstDecorated', 300)
-        page.locator('header [data-panel=order]').click()
+        department(page, 'order')
         bill = page.locator('#win-order .launch-bill')
         assert 'Vorkalkulation' in bill.inner_text() and 'Ausstehend' in bill.inner_text()
         assert js('state.firstDecorated.actual>0 && state.firstDecorated.estimate.cost>0')

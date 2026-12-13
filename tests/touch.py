@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -353,7 +353,7 @@ def check(engine):
                           document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('button')===k
                       })
                 }"""), (engine.name, w, code)
-            tap('header [data-panel=crew]')
+            department(page, 'crew', touch=True)
             tap('#win-crew [data-action=close]')
             tap('[data-speed="2"]')
             assert js('speed===2')

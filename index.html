@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="game/business.css">
   <link rel="stylesheet" href="game/button-help.css">
   <link rel="stylesheet" href="game/playback.css">
+  <link rel="stylesheet" href="game/desk-menu.css">
   <link rel="stylesheet" href="game/building.css">
   <link rel="stylesheet" href="game/planner.css">
   <link rel="stylesheet" href="game/stations.css">
@@ -252,6 +253,7 @@
   <script defer src="game/safety-ui.js"></script>
   <script defer src="game/notifications.js"></script>
   <script defer src="game/scenes.js"></script>
+  <script defer src="game/desk-menu.js"></script>
   <script defer src="game/interface.js"></script>
 </head>
 <body>
@@ -282,6 +284,7 @@
       </span>
     </button>
   </header>
+  <div id="deskMenu" hidden role="menu"></div>
   <div id="playMenu" hidden role="menu" aria-labelledby="playTitle">
     <strong id="playTitle">Wann läuft die Schicht?</strong>
     <button role="menuitemradio" data-play="focus">

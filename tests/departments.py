@@ -1,0 +1,117 @@
+"""Exercise the five department menus over the live game, including a partly edited window."""
+from pathlib import Path
+import sys
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+from founding import department, found_workshop, select_language
+
+
+game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
+destinations = {
+    'crew': ['crew', 'hire', 'shift', 'safety', 'canteen', 'management'],
+    'order': ['order', 'product', 'clients', 'tender', 'estimate', 'production'],
+    'market': ['market', 'buying', 'storage', 'catalog', 'volumes'],
+    'bank': ['bank', 'account', 'cash', 'exchange', 'tax', 'stats'],
+    'paper': ['paper', 'archive', 'kiosk']
+}
+
+
+def check(engine):
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': 1366, 'height': 768}, has_touch=True, locale='de-DE')
+        page.set_default_timeout(10000)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(e.stack))
+        page.goto(game, timeout=30000)
+        found_workshop(page)
+        js = page.evaluate
+        js("setHints('off');updateUI(true)")
+        menu = page.locator('#deskMenu')
+        crew = page.locator('#desk-crew')
+        press = page.keyboard.press
+
+        # No incidental hover opens a menu. Switch only while browsing.
+        crew.hover()
+        assert menu.is_hidden()
+        crew.click()
+        assert menu.is_visible()
+        assert menu.locator('[data-destination=hire] small').inner_text() == str(js('state.applicants.length'))
+        page.locator('#desk-order').hover()
+        assert page.locator('#desk-order').get_attribute('aria-expanded') == 'true'
+        press('Escape')
+        assert menu.is_hidden() and js("document.activeElement.id==='desk-order'")
+        crew.focus()
+        press('ArrowDown')
+        assert js("document.activeElement.dataset.destination==='crew'")
+        press('ArrowRight')
+        assert js("document.activeElement.dataset.destination==='order'")
+        press('ArrowLeft')
+        press('End')
+        press('ArrowUp')
+        press('Enter')
+        assert page.locator('#win-canteen').is_visible() and menu.is_hidden()
+        crew.click()
+        page.locator('#calendar').click()
+        assert menu.is_hidden() and page.locator('#win-canteen').is_visible()
+        press('Escape')
+
+        # Reach every destination without buying, closing the source or resetting its filter.
+        balance = js('state.money')
+        for category, items in destinations.items():
+            for item in items:
+                department(page, category, item)
+                win = page.locator('#win-' + ('market' if item == 'buying' else item))
+                assert win.is_visible() and menu.is_hidden(), (item, errors)
+                if item in ('buying', 'market'):
+                    assert ('overview' in win.get_attribute('class')) == (item == 'market')
+                assert js('state.money') == balance
+                press('Escape')
+                assert win.is_hidden(), item
+        department(page, 'market')
+        search = page.locator('#win-market input[type=search]')
+        search.fill('Blech')
+        department(page, 'crew', 'shift', touch=True)
+        assert search.input_value() == 'Blech'
+        crew.tap()
+        press('Escape')
+        assert page.locator('#win-shift').is_visible() and menu.is_hidden()
+        page.locator('#win-shift [data-action=talks]').tap()
+        assert js('!state.talks') and search.input_value() == 'Blech'
+        press('Escape')
+        assert search.is_visible() and search.input_value() == 'Blech'
+        press('Escape')
+        assert not errors, errors[:2]
+
+        # Labels, the help text and all tap targets survive narrow, short and long-language layouts.
+        for width, height in [(390, 844), (568, 320), (834, 1112)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            for lang in ['de', 'fr', 'it', 'es', 'ja', 'zh', 'en']:
+                select_language(page, lang)
+                for key, items in destinations.items():
+                    page.locator('#desk-' + key).tap()
+                    assert menu.evaluate("""m=>{
+                        const r=m.getBoundingClientRect()
+                        return r.left>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 &&
+                            m.scrollWidth<=m.clientWidth+1 && [...m.querySelectorAll('button:not([hidden])')].every(b=>
+                            b.offsetHeight>=44 && b.scrollWidth<=b.clientWidth+1 && b.innerText.trim() &&
+                            b.querySelector('svg,canvas') && buttonHelp(b))
+                    }"""), (key, lang, width)
+                    assert menu.locator('button:visible').evaluate_all("bs=>bs.map(b=>b.dataset.destination)") == items
+                    if key == 'crew' and lang == 'de' and '--capture' in sys.argv:
+                        page.screenshot(path=Path(gettempdir()) / f'factory-departments-{width}.png')
+                    page.locator('#desk-' + key).tap()
+                    assert menu.is_hidden()
+            department(page, 'crew', 'canteen', touch=True)
+            page.locator('#win-canteen .menu-dish button').first.wait_for()
+            page.locator('#win-canteen [data-action=close]').tap()
+        assert not errors, errors[:2]
+        print(engine.name, 'department menus, live shortcuts and saved input OK')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        check(pw.chromium)
+        if '--all' in sys.argv:
+            check(pw.webkit)
+            check(pw.firefox)
