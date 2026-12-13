@@ -158,6 +158,7 @@ const townCauses={
     failure:'Machtwechsel im Rathaus. Der neue Bürgermeister beginnt mit neutraler Sympathie.'}
 }
 const appealDuration=2,appealFavor=6,appealReputation=2
+const aerationDays=10
 function mayorName(s) {
   return s.mayor?.successor?'Bürgermeister Otto Siegel':'Bürgermeister Bruno Stempel'
 }
@@ -166,6 +167,9 @@ function appealBalance(a) {
   const target=Math.ceil((a.replies.length+1)*.55)*cost
   const raised=a.replies.filter(r=>r.paid).length*cost+Math.max(0,a.answer)
   return {target,raised,gap:Math.max(0,target-raised)}
+}
+function collectingDonations(s,a=s.mayor?.appeal) {
+  return !!a&&a.aeration===undefined&&s.month<a.opened+appealDuration
 }
 function appealPenalty(m) {
   return 4+3*(m.refusals||0)
@@ -183,7 +187,10 @@ function openAppeal(s,kind) {
     replies.push({id:p.id,paid})
   }
   m.appeal={kind,opened:s.month,replies,answer:0}
-  if(kind==='pond') m.pondUntil=s.month+8
+  if(kind==='pond') {
+    m.pondUntil=s.month+8
+    startAeration(s)
+  }
 }
 
 function declineAppeal(s) {
@@ -193,23 +200,51 @@ function declineAppeal(s) {
   m.appeal.answer=-1
 }
 
-// Separate the answer from ordinary audiences. A delayed or double click must never fund a new appeal.
-function answerAppeal(s,opened,choice) {
+// Use game days so pausing, a tab handover or a reload preserves the work on the pier.
+function startAeration(s) {
+  const a=s.mayor?.appeal
+  if(a?.kind==='pond'&&collectingDonations(s,a)&&!appealBalance(a).gap) {
+    a.aeration=Math.max(s.time,s.month*MONTH)
+  }
+}
+
+function pondProgress(s) {
+  const start=s.mayor?.appeal?.aeration
+  if(start===undefined) return 0
+  return Math.min(1,Math.max(0,(Math.max(s.time,s.month*MONTH)-start)/aerationDays))
+}
+
+function checkPond(s) {
+  const m=s.mayor
+  if(!m?.pondUntil||pondProgress(s)<1) return
+  delete m.pondUntil
+  announce(s,townCauses.pond.success,'success','mayor')
+}
+
+// Match the displayed receipt as well as the letter so a stale click cannot pay twice.
+function answerAppeal(s,opened,choice,paid=0) {
   const m=s.mayor,a=m?.appeal
-  if(s.lost||!a||a.answer||opened!==a.opened||s.month>=opened+appealDuration) return false
+  if(s.lost||!collectingDonations(s,a)||opened!==a.opened||a.answer!==paid||paid<0||paid&&a.kind!=='pond') return false
   if(choice==='decline') {
+    if(paid) return false
     declineAppeal(s)
-  } else {
-    const cause=townCauses[a.kind]
-    const amount=choice==='cover'?appealBalance(a).gap:choice==='give'?cause.cost:0
-    if(!amount||s.money<amount) return false
-    book(s,-amount,'Rathaus · '+cause.title,'capital',townDesk)
+    return true
+  }
+  const cause=townCauses[a.kind]
+  const amount=choice==='cover'?appealBalance(a).gap:choice==='give'?cause.cost:0
+  if(!amount||s.money<amount) return false
+  book(s,-amount,'Rathaus · '+cause.title,'capital',townDesk)
+
+  // A second instalment pays for the repair but earns no second publicity bonus.
+  if(paid) m.hall=creditHall(hallLedger(m),s.month,amount)
+  else {
     changeFavor(s,appealFavor)
     if(a.kind!=='election') changeReputation(s,appealReputation)
     publicDonation(s,a.kind,amount)
     m.refusals=0
-    a.answer=amount
   }
+  a.answer+=amount
+  startAeration(s)
   return true
 }
 
@@ -246,10 +281,10 @@ function publicDonation(s,kind,amount) {
 
 function appealMonth(s) {
   const m=s.mayor,a=m?.appeal
-  if(a&&s.month===a.opened+appealDuration) {
+  checkPond(s)
+  if(a&&s.month===a.opened+appealDuration&&a.aeration===undefined) {
     if(!a.answer) declineAppeal(s)
     const funded=appealBalance(a).gap===0
-    if(funded&&a.kind==='pond') delete m.pondUntil
     if(funded&&a.kind==='road') m.roadUntil=s.month+12
     if(funded&&a.kind==='school') m.schoolUntil=s.month+12
     if(!funded&&a.kind==='election') {
@@ -274,7 +309,11 @@ function appealStory(s,issue) {
   if(!a) return
   const cause=townCauses[a.kind]
   const opened=s.month===a.opened
-  if(!opened&&s.month!==a.opened+appealDuration) return
+
+  // A last-minute payment may keep the crew busy beyond the original deadline.
+  if(a.aeration!==undefined) {
+    if(s.month!==Math.max(a.opened+appealDuration,Math.ceil((a.aeration+aerationDays)/MONTH))) return
+  } else if(!opened&&s.month!==a.opened+appealDuration) return
   const text=opened?cause.request:appealBalance(a).gap?cause.failure:cause.success
   issue.town=[issue.town,cause.title,text].filter(Boolean).join(' · ')
 }
@@ -346,5 +385,12 @@ function validateMayor(s,fail) {
     seen.add(r.id)
   }
   const {gap}=appealBalance({...a,answer:0})
-  if(![-1,0,townCauses[a.kind].cost,gap].includes(a.answer)||!a.answer&&s.month>=a.opened+appealDuration) fail()
+  const cost=townCauses[a.kind].cost
+  const partial=a.kind==='pond'&&a.answer>0&&a.answer<gap&&a.answer%cost===0
+  if(!Number.isSafeInteger(a.answer)||!partial&&![-1,0,cost,gap].includes(a.answer)) fail()
+  if(a.aeration!==undefined) {
+    if(a.kind!=='pond'||!Number.isFinite(a.aeration)||a.aeration<a.opened*MONTH||
+       a.aeration>Math.max(s.time,s.month*MONTH)||a.aeration>=(a.opened+appealDuration)*MONTH||
+       appealBalance(a).gap||pondProgress(s)<1&&!m.pondUntil) fail()
+  } else if(!a.answer&&s.month>=a.opened+appealDuration) fail()
 }

@@ -83,6 +83,7 @@ function decodeSave(text) {
   for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
   validateState(data.state,fail)
   restoreShelter(data.state)
+  startAeration(data.state)
   restoreHilde(data.state)
   restoreRivalOffices(data.state)
   restoreStations(data.state)

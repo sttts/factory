@@ -86,7 +86,7 @@ const observationRules={
     feed:['mayor',({m})=>m.action==='shelter'],
     caught:['mayor',({m})=>m.action==='caught'&&m.remaining>0],
     trust:['mayor',({m})=>m.remaining>0&&m.action!=='caught'],
-    appeal:['mayor',({s,m})=>m.appeal&&m.appeal.answer===0&&s.month<m.appeal.opened+appealDuration],
+    appeal:['mayor',({s,m})=>collectingDonations(s,m.appeal)&&m.appeal.answer===0],
     pledge:['mayor',({m})=>m.appeal?.answer>0],
     refuse:['mayor',({m})=>m.appeal?.answer===-1],
     school:['hire',({s,m})=>m.schoolUntil>s.month],
