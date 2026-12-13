@@ -215,6 +215,9 @@ function openPanel(id,subject) {
     win=createPanel(id)
     panels.layoutKey=null
   } else win.querySelector('.content').scrollTop=0
+
+  // The desk already supplies a back button. Keep the route or lot's map while reviewing its facilities.
+  if(previous!==win&&['rail','water','shipping','lab','bank'].includes(id)) win.atlasPage=atlasPage()
   panels.append(win)
   delete win.returnTo
   delete win.fileView
@@ -267,6 +270,7 @@ function act(win,action) {
   }
   if(['close','back','closeAll'].includes(command)) {
     if(win.parentElement!==panels||id==='lost') return
+    if(command!=='closeAll'&&win.atlasPage?.win===win.previousElementSibling) return returnAtlas(win)
     if(toolView&&!floorPlan&&(id===toolView.key||command==='closeAll')) leaveTool()
     else if(command==='closeAll') panels.replaceChildren()
     else win.remove()
