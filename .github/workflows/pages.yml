@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [product-smoke, catalog, endless, simulation, model]
+        suite: [product-smoke, catalog, endless, simulation, reachability, sourcing, model]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,7 +30,8 @@ jobs:
           files=()
           for file in tests/*.test.cjs; do
             case "$file" in
-              tests/product-smoke.test.cjs|tests/catalog.test.cjs|tests/endless.test.cjs|tests/simulation.test.cjs) suite=$(basename "$file" .test.cjs) ;;
+              tests/product-smoke.test.cjs|tests/catalog.test.cjs|tests/endless.test.cjs|tests/simulation.test.cjs|tests/reachability.test.cjs|tests/sourcing.test.cjs)
+                suite=$(basename "$file" .test.cjs) ;;
               *) suite=model ;;
             esac
             if [[ "$suite" == "${{ matrix.suite }}" ]]; then files+=("$file"); fi
@@ -45,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [opening, controls, industry, transport, navigation, staff, research]
+        suite: [opening, controls, industry, transport, navigation, staff, research, persistence]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,12 +72,11 @@ jobs:
         run: |
           python -m pip install playwright==1.58.0
           python -m playwright install --with-deps chromium --only-shell
-      - name: Test automatic resume and touch controls in Chromium
+      - name: Test identity and touch controls in Chromium
         if: matrix.suite == 'opening'
         run: |
           python tests/icons.py
           python tests/identity.py
-          python tests/persistence.py
           python tests/bank.py --packed
           python tests/touch.py
       - name: Check characters, visits and the seven localisations
@@ -154,6 +154,11 @@ jobs:
           python tests/patents.py --packed
           python tests/newspaper.py
           python tests/lottery.py
+      - name: Restore old factories and transfer ownership across browser tabs
+        if: matrix.suite == 'persistence'
+        run: |
+          python -m playwright install --with-deps firefox webkit
+          python tests/persistence.py --all
       - name: Verify the full research tree, resuming production and clearing map filters
         if: matrix.suite == 'research'
         run: |
