@@ -1,788 +1,791 @@
 # Factory
 
-[Browserfassung starten](index.html) · [Spielanleitung](README.md) · [Die erste Schicht in Bewegung](art/03-spiel/erste-schicht.mp4)
+[Play in your browser](index.html) · [Player’s guide](README.md) · [The first shift in motion](art/03-spiel/erste-schicht.mp4)
 
-*Eine Fabrik, ein paar Jahrzehnte und ein Chef, dessen Tresor sich irgendwann nur noch mit dem Knie schließen lässt.*
+*One factory, a few decades and a boss who eventually has to use his knee to shut the safe.*
 
-Factory ist eine isometrische Wirtschaftssimulation für den **Browser**. Du baust eine Fabrik auf, stellst Leute ein, kaufst Rohstoffe und verkaufst fertige Waren. Du kannst einer einzelnen Kiste vom Lkw bis zum Versand folgen. Und wenn du lange genug hinschaust, findest du auch heraus, warum seit einer halben Stunde keine Kiste mehr rausgeht.
+Factory is an isometric business simulation for the **browser**. Build a plant, hire people, buy materials and sell finished goods. You can follow a single crate from the delivery truck to dispatch. Watch long enough and you’ll also work out why no crates have left the place in half an hour.
 
-Über der Halle thront das gläserne Büro des Chefs. Unten wird gerade diskutiert, ob das Geld für eine zweite Tür reicht. Oben probiert er einen größeren Diamantring an.
+The boss presides over the hall from a glass office. Downstairs, the crew is debating whether the firm can afford a second door. Upstairs, he’s trying on a larger diamond ring.
 
-## Stinkreich werden und als Industriemagnat die Stadt prägen
+## Get filthy rich and shape the town as an industrial tycoon
 
-Du fängst 1950 mit einer kleinen Blechdosenfabrik und einer Handvoll Leuten an. Aus dem Schuppen kann über Jahrzehnte ein Werk mit bis zu **2.000 Beschäftigten** werden. Wie groß du dafür bauen musst, hängt davon ab, womit du dein Geld verdienst. Auch eine kleine Fabrik mit einer glänzenden Geschäftsidee kann den Chef in Gold schwimmen lassen.
+Start in 1950 with a tiny tin can factory and a handful of workers. Over the decades the shed can grow into a plant employing up to **2,000 people**. How much space you need depends on what you sell. A small plant with a brilliant idea can still leave the boss swimming in gold.
 
-Den Titel **Industriemagnat** bekommst du, sobald dir in sieben der zwölf möglichen Nachbarwerke mindestens 51 % gehören. Das Stammwerk zählt dabei nicht mit. Die Direktion und der Industrieatlas zeigen, wie viele Mehrheiten noch fehlen. Wer alle sieben früh übernimmt, kann den Titel schon vor der Eröffnung des zehnten Nachbarwerks holen.
+Earn the title of **Industrial tycoon** by holding at least 51% of each of seven of the twelve possible neighboring plants. The main plant doesn’t count. The office and industrial atlas show how many controlling stakes you still need. Move fast enough and you can earn the title before the tenth neighbor opens.
 
-Factory ist ein **Endlosspiel**. Der erste Goldbarren, die erste Million und das 75-jährige Firmenjubiläum sind Anlässe für die Zeitung. Am nächsten Morgen steht der nächste Lkw vor dem Tor. Auch über die Gegenwart hinaus kannst du weiterspielen. Die Partie endet bei Insolvenz oder wenn dich nach einem Börsengang der Aufsichtsrat entlässt.
+Factory is **open-ended**. The first gold bar, first million and 75th anniversary all make the paper. The next morning there’s another truck outside. Play can continue beyond the present day. Insolvency ends the game, as does dismissal by the board after going public.
 
-## Der Eintrag ins Firmenregister
+## The company register
 
-Bevor der erste Lkw vorfährt, fragt das [Firmenregister](art/03-spiel/gruendung.png) nach deinem Namen und dem Namen deiner Firma. Der alte Käfer steht schon bereit. Erst mit der Gründung läuft die Uhr. Der Firmenname steht auf einem Schild am gläsernen Büro und später auf der Aktienurkunde.
+Before the first truck pulls up, the [company register](art/03-spiel/gruendung.png) asks for your name and your company’s name. The old Beetle is waiting. The clock starts when you register the business. The company name appears on a sign outside the glass office and later on the share certificate.
 
-Im Register wählst du den ersten Produktionszweig. Die Verpackungsfabrik erhält einen Auftrag über 120 Blechdosen. Im Metallbau warten 84 Werkzeugkästen auf die Stanzerei und die Schweißerei. Das Sägewerk liefert 72 Einheiten Schnittholz, die Weberei 60 Stoffballen. In jeder kleinen Halle stehen 200 M und das Material für die erste Serie bereit. Die Wahl bestimmt die Ausstattung und den ersten Forschungsvorschlag. Sie bindet dich nicht für den Rest der Partie an die Branche.
+Choose your first industry in the register. Packing starts with 120 tin cans on order. In metalwork, 84 toolboxes await the stamping and welding shops. The sawmill supplies 72 units of sawn timber and the weaving mill 60 rolls of fabric. Every little plant starts with 200 M and enough stock for the first run. Your choice determines the initial equipment and research suggestion. You can enter other industries later.
 
-Beide Namen gehören zum Spielstand. In der Direktion kannst du sie ändern, ohne dass dadurch Zeit vergeht. Der Lokalteil der Zeitung nennt die Firma und die Person an ihrer Spitze. Ein Blick in frühere Ausgaben verrät noch Jahrzehnte später, unter welchem Namen das Werk einmal angefangen hat.
+The save includes both names. Change them in the office without advancing time. The local paper mentions the company and its director. Decades later, old issues still record the name you started with.
 
-## Die erste Schicht in der Verpackungsfabrik
+## First shift at the packing plant
 
-**November 1950. Die Keksfabrik braucht 120 Blechdosen fürs Weihnachtsgeschäft.** Das ist dein erster Auftrag. Die Kekse macht zum Glück jemand anders.
+**November 1950. The biscuit factory needs 120 tin cans for Christmas.** That’s your first order. Luckily, someone else makes the biscuits.
 
-1. Der Auftrag ist angenommen, das Blech bezahlt und die Halle eingerichtet. Zwei Pressen formen Böden und Deckel. Am Packtisch wird aus je einem Teil eine Dose.
-2. Der erste Lkw setzt rückwärts an die Rampe. Ein Stapler holt die Blechpakete. Du siehst, wie die ersten Böden ineinanderfallen und der Stapel wächst.
-3. Nach kurzer Zeit steht die Bodenpresse. Ihr Ausgabefach ist voll. Am Packtisch fehlen Deckel. Die Deckelpresse läuft tadellos.
-4. Du klickst auf den letzten Stapel Deckel. Er steht auf einem Wagen vor der einzigen Tür zum Packraum. Zwei Kollegen sind auf dem Rückweg von der Raucherpause im Türrahmen ins Gespräch gekommen.
-5. Du ziehst einen zweiten Durchgang direkt zum Packtisch. Der Wagen kommt durch, die Stapel schrumpfen, die Bodenpresse springt wieder an. Der Lkw bekommt seine Ladung. Oben bringt ein Möbelpacker einen Ledersessel.
+1. You have the order, prepaid sheet metal and a furnished hall. Two presses form bases and lids. The packing table pairs one of each to make a can.
+2. A truck reverses up to the loading bay. A forklift collects the tinplate bundles. Watch the first bases nest inside each other as the stack grows.
+3. Soon the base press stops. Its output tray is full. The packing table is short of lids. The lid press is running perfectly.
+4. Click the last stack of lids. It sits on a cart outside the only door to the packing room. Two colleagues coming back from a smoke break have stopped in the doorway for a chat.
+5. Cut a second passage straight to the packing table. The cart gets through, the piles shrink and the base press starts up again. The truck gets its load. Upstairs, a mover delivers a leather armchair.
 
-**Das ist der Kern des Spiels.** Du beobachtest den Betrieb, entwickelst eine Vermutung, greifst ein und siehst die Folgen. Eine zweite Bodenpresse hätte in dieser Schicht nur Geld gekostet.
+**That’s the heart of the game.** Watch, form a hunch, make a change and see what happens. A second base press would have been a waste of money on this shift.
 
-Vier Vorbilder geben die Richtung vor. Von *Transport Tycoon* kommt die Freude am Zuschauen mit einem halben Dutzend offener Fenster. *Mad TV* steht Pate für die Bewerber und den Bürohumor, *SimCity* für die großen und kleinen Katastrophen. An *Staplerfahrer Klaus* erinnert der Moment, in dem man schon vor der nächsten Kurve weiß, dass man dort besser einen Zaun gebaut hätte.
+Four games and films set the tone. *Transport Tycoon* captures the joy of watching with half a dozen windows open. *Mad TV* inspires the applicants and office humor, *SimCity* the disasters large and small. *Staplerfahrer Klaus* comes to mind when you know, even before the next bend, exactly where you should have built a fence.
 
-Die Blechdosen sind gesetzt. Stückzahlen, Preise und Kosten des ersten Auftrags probieren wir im Spieltest aus.
+Tin cans are here to stay. Playtesting will help tune the first order’s volume, prices and costs.
 
-### Von der ersten Prämie zur siebten Mehrheit
+### From your first bonus to your seventh controlling stake
 
-Die Fahne am unteren Rand beantwortet immer dieselbe Frage. Was könnte ich jetzt tun, damit meine Firma wächst? Bei Krümel stehen zuerst die 24 Dosen und 32 M Weihnachtsprämie im Vordergrund. Ein zweiter Durchgang bringt den Wagen am Kaffeeklatsch vorbei. Nach dem Versand sieht man, wann das Geld kommt und wie daraus eine zweite Produktlinie werden kann. Im Auftragsbuch stehen drei Zähler nebeneinander. Wie viele Dosen sind gepresst, wie viele verpackt, wie viele verladen? Zehn gepresste Dosen und vier verpackte sind ein guter Anlass, Karl mit dem Wagen zu suchen.
+The flag at the bottom answers one question. What could I do now to grow my company? At Krümel Biscuits the first target is 24 cans and a 32 M Christmas bonus. A second passage gets the cart past the coffee break. After dispatch, see when the money will arrive and how it could fund a second product line. Three counters in the order book track cans pressed, packed and loaded. Ten pressed and four packed is a good reason to go looking for Karl and his cart.
 
-Im Ratgeber sind alle fünf Kapitel von Anfang an lesbar. **Werkstatt** vergleicht den Weg durch die Halle vor und nach dem Umbau. **Fabrik** zeigt ein konkretes Angebot für das nächste Produkt und die Kosten der Forschung. Im **Industriebetrieb** rechnest du nach, wie viele Teile eine eigene Maschine günstiger fertigen müsste, damit sich der Kauf lohnt. **Konzern** verbindet zwei Werke über eine passende Lieferung. Im **Industrieimperium** entscheidest du anhand von Marktanteilen, Nachfrage und Patentlaufzeiten, wo du weiter investieren willst. Mit **Automatik** folgt der Ratgeber wieder dem Fortschritt der Firma.
+All five chapters of the guide are available from the start. **Workshop** compares routes before and after a refit. **Factory** shows an actual offer for the next product and the cost of research. **Industrial plant** calculates how many parts you’d need to make at a saving to cover a machine’s price. **Business group** connects two plants with a suitable shipment. **Industrial empire** helps you choose investments using market shares, demand and patent expiry dates. **Automatic** follows the company’s progress again.
 
-Bei einem Stillstand zeigen Fahne, Auftragsbuch und Materialfluss denselben Grund und bieten eine passende Aktion an. Wer auf die Staumeldung tippt, kann dem Wagen folgen, die Pausen versetzen oder für 25 M einen zweiten Durchgang bauen. Sobald Karl weiterfährt, verschwindet die Warnung. Auf einen bereits bestellten Zug zu warten braucht keinen Alarm.
+During a stoppage, the flag, order book and material flow view show the same cause and offer an appropriate action. Tap a congestion warning to follow the cart, stagger breaks or build a second passage for 25 M. The warning clears as soon as Karl moves again. Waiting for a train already on order needs no alarm.
 
-Später zeigt die Fahne den günstigsten Weg zur nächsten Mehrheit. Wer schon 10 % besitzt, sieht den Preis für die fehlenden 41 %. Vor dem Kauf zeigt das Spiel, was bei 51 % nach den bereits absehbaren Rechnungen und Zahlungseingängen zum Monatswechsel übrig bliebe. Reicht das Geld heute oder zum Monatswechsel nicht, führt der erste Knopf zum Vergleich der Folgeaufträge. Die Besichtigung bleibt möglich. Mit der siebten Mehrheit ist der Titel erreicht. Ab jetzt lädt die Fahne zum Vergleich der Marktanteile und zum Besuch des eigenen Anwesens ein. Kein Schritt sperrt andere Vorhaben.
+Later the flag finds the cheapest route to your next controlling stake. Own 10% and it prices the remaining 41%. Before you buy, it estimates cash left at month-end after reaching 51% and settling known bills and receipts. If cash would run short now or at month-end, the first button compares follow-up orders. You can still visit the plant. The seventh majority earns your title. The flag then invites you to compare market shares and visit your estate. Every step leaves other plans open.
 
-Alle Knöpfe erklären die Wirkung vor dem Klick. Die Hilfe erscheint beim Verweilen mit der Maus, per Tab oder durch langes Drücken auf dem Touchscreen. Ein langer Druck darf keinen Kauf auslösen. In den Betriebsansichten gehören der Messwert, seine Bedeutung auf der Karte und die passende Maßnahme zusammen.
+Buttons explain their effect before you click. Hover, use Tab or hold on a touchscreen for help. A long press must never buy anything. Operating views pair each reading with its meaning on the map and an action you can take.
 
-## Vom Werkstor bis zum Chefbüro
+## From the factory gate to the boss’s office
 
-Das Gelände bleibt beim Bauen und beim Beobachten dieselbe zusammenhängende Ansicht. Draußen siehst du Zufahrt, wartende Lkw, Rangierflächen, Rampen, Lagerplätze und Schornsteine. Durch die aufgeschnittene Halle hindurch kannst du bis ins Büro auf der Galerie schauen. Ein Klick holt den Chef für die feinen Details ganz nah heran.
+Building and watching share one continuous map. Outside are access roads, waiting trucks, turning space, loading bays, stockyards and chimneys. The cutaway hall gives you a clear view of the office on the mezzanine. Click for a closer look at the boss.
 
-### Das Werk wächst mit
+### Growing the plant
 
-Ganz am Anfang teilen sich Wareneingang und Versand eine Rampe. Für die nächste Presse wäre noch Platz, wenn du den Packtisch ans Fenster rückst. Für eine Lackiererei brauchst du Land.
+Receiving and dispatch initially share a loading bay. Move the packing table to the window and there’s room for another press. A paint shop will take more land.
 
-In der Grundstücksansicht siehst du die Grenzen und Kaufpreise der Nachbarparzellen. Du kannst Stück für Stück **Grundstücke dazukaufen und das bestehende Gebäude erweitern**. Auf dem Streifen am Tor wäre Platz für eine zweite Zufahrt. Mit dem Grundstück hinter der Halle könntest du die Linie geradeaus verlängern. Das Geld reicht erst einmal für eines von beiden.
+The land view shows neighboring boundaries and prices. **Buy plots and extend the existing building** a little at a time. The strip by the gate could take a second driveway. The plot behind the hall would let the line run straight on. For now you can afford one or the other.
 
-Die erste Halle bleibt Teil des Werks. Vielleicht steht dort nach fünfzig Jahren die gesamte Ersatzteilversorgung. Vielleicht laufen jeden Morgen achthundert Leute durch die Tür, die du damals für einen einzigen Wagen voller Deckel eingebaut hast.
+The first hall stays part of the plant. Fifty years later it might supply all the spare parts. Or eight hundred people might walk through the door you cut for one cartload of lids every morning.
 
-### Die Nachbarn von Blechstadt
+### The neighbors of Blechstadt
 
-**Was liefert der Nachbar?** Auf dem Firmenschild, der Werkskarte und in den Listen steht hinter dem Namen das Bild der angebotenen Ware. Ein Walzwerk zeigt zum Beispiel eine Rolle Weißblech, ein Autowerk einen Wagen. Das Angebot ist öffentlich. Ein Klick auf das Bild in der Werksliste öffnet bei Rohstoffen den Einkauf, bei Produkten den Marktvergleich mit Kosten und Forschungsweg.
+**What does the neighbor sell?** The company sign, plant card and lists show a picture of the goods after the name. A rolling mill displays a coil of tinplate and a car plant displays a car. Anyone can see the offer. Click the picture in the plant list to buy raw materials or compare products, costs and research paths on the market.
 
-**Am Werkstor ist Schluss.** Für fremde Werke zeigt die Karte geschlossene Hallen mit Sägezahndächern. Schilder, Vorplatz, Lieferverkehr und Statussymbole verraten von außen, wer hier produziert und wie es der Firma geht. Maschinen, Arbeitsplätze und Puffer bleiben verborgen, ebenso die Fertigungsdaten in der Werksakte. Die Simulation läuft hinter den Mauern weiter.
+**Visitors stop at the gate.** Other firms appear as closed halls with sawtooth roofs. Signs, forecourts, traffic and status symbols reveal who makes what and how well they’re doing. Machinery, jobs, buffers and production data in the plant file stay private. The simulation continues behind the walls.
 
-**Besucherpass.** Ab 4 von 10 Vertrauen kannst du die Direktion beim persönlichen Gespräch um eine Werksführung bitten. Gute Geschäfte und Geschenke bauen Vertrauen auf. Für ein Zweigwerk fragst du bei der Mutterfirma an. Die Einladung gilt für das ausgewählte Werk und endet nach drei Monatswechseln. Reichtum, ein roter Teppich oder eine Minderheitsbeteiligung allein verschaffen keinen Einblick. Ab 51 % hast du dauerhaft Zutritt und kannst eingreifen.
+**Visitor passes.** At 4 out of 10 trust, ask the director for a tour in person. Good deals and gifts build trust. For a branch, ask the parent company. The invitation covers the chosen plant until the end of the third month. Wealth, a red carpet or a minority stake alone won’t get you in. At 51% you gain permanent access and control.
 
-Die Halle wächst mit der Zahl der Arbeitsschritte. Das Sägewerk kommt mit 10 × 8 Feldern aus. Das Autowerk Kolben braucht 10 × 20 Felder für sieben Maschinen und die Endmontage. Bei Stromer & Co. stehen elf Maschinen auf 10 × 24 Feldern. Anker & Kiel fertigt die Baugruppen in einer eigenen Halle am Kai.
+The number of operations determines hall size. The sawmill needs 10 × 8 tiles. Custom & Extra Motors needs 10 × 20 for seven machines and final assembly. Miles & Range EV fits eleven machines on 10 × 24. Hull & Seal builds components in a separate hall on the quay.
 
-Am Tor hat jeder Chefwagen einen eigenen Stellplatz mit freier Ausfahrt. Die Wagen haben im ganzen Viertel denselben Maßstab. Bei einer Führung zeigen auch die kleinen Lieferanten ihre Fertigung. Bei Kroll läuft das Blech durch die Walzstraße, bei Fink durch die Lackiererei. Bei Motoren Blitz stehen Dreherei, Elektromontage und Motorenbau nebeneinander. Weitere Hallen entstehen sichtbar mit Baukolonne und zusätzlichen Arbeitsplätzen. Zweigwerke bekommen die Maschinen ihres Produkts und lassen Platz für die Rückfahrt der Lastwagen.
+Each boss has a reserved parking space at the gate with a clear exit. Cars share one scale across the district. Even small suppliers show their production on a tour. At Kroll, sheet metal passes through the rolling mill. At Gloss & Coats it goes through the paint shop. Hush Motors has a machine shop, electrical assembly and motor production side by side. New halls rise in view, with construction crews and extra jobs. Branch plants get product-specific machines and room for trucks to turn back.
 
-Schon als Besucher kann man verfolgen, wie ein Werk einen vollständigen Satz Teile zusammenstellt. Die Walzstraße bedient mehrere Abteilungen. Wenn die Spiegel fehlen, liegen Reifen und Motorblock auf ihren Paletten, bis die Endmontage alle Teile zusammen hat. Wer die Mehrheit erwirbt, übernimmt die Maschinen, Zwischenbestände und angefangenen Produkte genau in diesem Zustand.
+Even as a visitor you can watch a plant assemble a complete set of parts. The rolling mill serves several departments. If mirrors are missing, tires and engine blocks sit on pallets until final assembly has everything. Buying control transfers the equipment, intermediate stocks and unfinished products exactly as they stand.
 
-Westhafen, Ostpark und Südbahnhof liegen im selben Ausschnitt wie das Stammwerk, wenn du weit genug herauszoomst. Auf den Schildern stehen die Namen der Nachbarn und ihre Preisvorstellungen. Ein Klick öffnet die Firmenakte. Dort lassen sich Anteile handeln, Gebote abgeben und persönliche Termine anfragen. Wer die Hausbank bemüht, sollte auch die nächste Lohnzahlung im Blick behalten.
+Zoom out to see West Harbour, East Park and South Station alongside the main plant. Signs show neighbors’ names and asking prices. Click for a company file where you can trade shares, bid or request a meeting. If you ask the bank for help, keep an eye on payday too.
 
-Jedes eigene Werk bekommt einen Lagerbestand und eine Produktion. Alle greifen auf dieselbe Firmenkasse zu. Die erste Entscheidung nach einer Übernahme ist, welche Waren vor Ort verkauft werden und was der eigene Kombi abholen soll. Der kleine Kombi fährt schneller, der Lastwagen trägt viermal so viel. Fahrzeuge fahren beladen über die öffentlichen Straßen zum Ziel und kehren leer zurück. Regelmäßige Lieferungen können unabhängig von den Bestellungen am Markt eingerichtet werden.
+Each plant has its own inventory and production. They share the company account. Your first choice after a takeover is what to sell locally and what the company car should collect. The small estate car is faster. The truck carries four times as much. Vehicles take goods along public roads and return empty. Schedule regular deliveries independently of market purchases.
 
-Das Stammwerk ist die erste Fabrik. Ab 51 % kann die bisherige Chefin oder der Chef jedes übernommenen Werks für ein Monatsgehalt die Werksleitung übernehmen. Im selbst gegründeten Zweigwerk bewirbt sich jemand vor Ort. Die Werksleitung plant nach Bedarf, berücksichtigt unterwegs befindliches Material und lässt verlustreiche neue Lose liegen. Zulieferer und Sägewerke füllen offene Lücken im Stammwerk, ohne bestehende Lieferlinien zu verdoppeln. Eigene Weisungen für Einkauf, Verkauf und Maschinenstopps bleiben gültig. Du kannst jederzeit wieder selbst leiten.
+The main plant is your first factory. Once you own at least 51% of another plant, its former boss can stay on as plant manager for a monthly salary. If you start a new branch yourself, a local candidate applies for the job. Managers plan for demand, account for goods in transit and decline unprofitable new batches. Suppliers and sawmills cover shortages at the main plant without duplicating existing routes. Your orders on purchasing, selling and machine stops remain in force. You can take over at any time.
 
-Die linke Bauleiste verbindet die Werksübersicht mit Bauland, Hallen, Maschinen, Wegen, Logistik, Schutz, Fuhrpark und Ansichten. Flurstücke tragen feste Nummern. Die Preise angrenzender Grundstücke stehen auf der Karte. Niemand kann den einzigen Zugang zu einem bereits erworbenen Grundstück verkaufen.
+The left toolbar connects the plant overview with land, halls, machinery, paths, logistics, safety, fleet and views. Plots have permanent numbers. The map shows prices for adjoining land. Nobody can sell the only access to a plot you already own.
 
-### „Frau Vorrat, warum stehen da fünf Kisten?“
+### “Ms. Vorrat, why are there five crates here?”
 
-In **Werke → Konzernübersicht** stehen Gewinn und Cashflow für denselben Monat nebeneinander. Der Hallenkauf erklärt den hohen Mittelabfluss bei gutem Betriebsergebnis. Neue Kredite bleiben beim Cashflow außen vor. Zentrale Kosten fallen im Stammwerk an. Dazu kommen Auslastung, Engpass, Liefertermine und Ausbau. Der Wechsel zurück zu einer Fabrik stellt den zuvor gewählten Kartenausschnitt wieder her.
+**Plants → Group overview** puts profit and cash flow for the same month side by side. A hall purchase can explain a large cash outflow in a profitable month. Cash flow excludes new loans. Central costs fall to the main plant. The overview also shows utilization, bottlenecks, deadlines and expansion. Returning to a factory restores its previous map view.
 
-Unter **Übernahmekandidaten** stehen Preis der fehlenden Anteile bis 51 %, Rendite und die verbleibende Kasse nach dem Monatswechsel. Die freie Kapazität ist nur mit Zutritt sichtbar. Die Karte zum Sägewerk zeigt schon vor dem Kauf, ob es Bretter für die eigene Stuhlfabrik liefern könnte. Nach dem Kauf lässt sich die passende Fahrt vorbereiten. Erst beim Versand wird Fracht fällig. **Branchen** fasst die Stückzahlen aller Produkte einer Branche zum Marktanteil zusammen. Die Zehnjahresschätzung beschreibt den Strukturwandel beim heutigen Sortiment. Patentfristen stehen direkt daneben.
+**Acquisition targets** lists the price of reaching 51%, operating return and cash left after month-end. Only insiders see spare capacity. Before buying a sawmill you can already see whether it could supply boards to your chair factory. After purchase you can prepare the trip. Freight is charged at dispatch. **Industries** combines unit sales across an industry into a market share. A ten-year estimate shows how structural changes would affect today’s range. Patent expiry dates appear alongside it.
 
-Neben der örtlichen Werksleitung kannst du vier Stellen für den gesamten Betrieb besetzen. Für jede Stelle kommen zwei Bewerbungen. Rosa Vorrat bindet lieber etwas mehr Kapital, als einen Kunden warten zu lassen. Theo Pfennig kauft kleine Mengen günstig ein. Wer zu wem passt, hängt vom Werk und seinen Lieferzeiten ab.
+Alongside local managers you can fill four company-wide roles. Two applicants compete for each. Rosa Vorrat would rather tie up a bit more capital than keep a customer waiting. Theo Pfennig buys small lots cheaply. The best fit depends on the plant and its lead times.
 
-| Stelle | Auftrag |
+| Role | Responsibilities |
 | --- | --- |
-| Produktionsleitung | Auftragsfolge, Schichtlänge, Pausen und Reserven am Engpass abstimmen |
-| Einkaufsleitung | Bedarf, Lieferzeiten und Preisgrenze vor einer Bestellung prüfen |
-| Vertriebsleitung | Gewinn und freie Zeit gegen die Zusagen an Stammkunden abwägen |
-| Technische Direktion | Wartung veranlassen, auf Gefahren und Abgase hinweisen und Investitionen vorschlagen |
+| Head of production | Coordinate order sequence, shift length, breaks and reserves at the bottleneck. |
+| Head of purchasing | Check requirements, lead times and price ceilings before ordering. |
+| Head of sales | Weigh profits and available time against promises to regular customers. |
+| Technical director | Arrange maintenance, flag hazards and exhaust problems, and propose investments. |
 
-Für jedes Werk stellst du je Aufgabe ein, ob du selbst entscheidest, Vorschläge erhältst oder die Leitung innerhalb der Vorgaben handelt. Ein Werk kann eigene Grenzen für Budget, Einkaufspreis, Bestand, Marge und Lieferpuffer erhalten. Kostet das benötigte Material 33,50 M je Stück bei einer Grenze von 20 M, zeigt der Werksbericht die Rückfrage. **Einmal freigeben** deckt nur die angezeigte Bestellung. Der Zurück-Knopf bringt dich zum offenen Übernahmeangebot mit deinem bisherigen Gebot.
+For each plant and task, decide whether to act yourself, receive suggestions or let management act within limits. Set local budgets, purchase prices, stock levels, margins and delivery buffers. If material costs 33.50 M per unit against a 20 M ceiling, the plant report asks you to decide. **Approve once** covers only that order. Back restores your open takeover offer and the bid you entered.
 
-### Wer mit wem und warum
+### Who’s talking to whom, and why?
 
-„Herr Fink hat nur die Reifen abgeholt.“ – „Mit dem Dienstwagen? Und warum ist er dann zum Mittagessen geblieben?“
+“Mr. Coats was just picking up the tires.” “In the company car? And why did he stay for lunch?”
 
-**Ein Besuch ist eine Spur.** Über dem fahrenden Dienstwagen stehen die Namen beider Geschäftsleute. Der Wagen benutzt die öffentlichen Straßen und wartet an der Ampel. Erst am Ziel fällt die Entscheidung. Wenn du dem angeschlagenen Werk rechtzeitig hilfst, findet der Käufer bei seiner Ankunft womöglich keinen Verkäufer mehr. Im Tageblatt steht unter **Aus den Chefetagen**, wer mit wem ins Geschäft kam. Von dort springst du direkt zu den beteiligten Firmen.
+**A visit is a clue.** Both executives’ names appear over the moving car. It takes public roads and waits at traffic lights. The decision comes on arrival. Help a struggling plant in time and the buyer might arrive to find the seller has changed their mind. **Boardroom news** in the Daily reports who did business with whom. Jump straight to the companies involved.
 
-**Die Konkurrenz investiert selbst.** Jede Direktion hat eine Biografie, bevorzugte Branchen, eine eigene Kasse und eine andere Bereitschaft, sich zu verschulden oder schmutzig zu spielen. Inge Kolben hat drei Bergrennen und eine feindliche Übernahme gewonnen. Sie interessiert sich für Reifen, Rückspiegel und später für Elektroautos. Forschung braucht Zeit und Geld. Patente, freie Nachfrage, andere Anbieter und die Marge bestimmen, welcher Standort sich lohnt.
+**Rivals invest for themselves.** Each director has a biography, favorite industries, a cash balance and an appetite for debt or dirty tricks. Ivy Extra has won three hill climbs and one hostile takeover. She likes tires, rear-view mirrors and, later, electric cars. Research takes time and money. Patents, unmet demand, other suppliers and margins determine which sites are worth pursuing.
 
-**Alle zwei bis drei Spieljahre soll sich die Industrielandschaft ändern.** Nach zwei ruhigen Jahren prüfen die Nachbarn neue Vorhaben. Einer bietet auf Land, ein anderer finanziert die nächste Halle. Eine profitable Tochter kann sich sogar wieder freikaufen. Gründungen, Übernahmen, Ausbauten und Pleiten zählen. Ein Gerücht oder ein Unfall allein setzt den Zähler nicht zurück. Die erste Auktion kann schon nach 18 Monaten beginnen. Verwandte Ereignisse wie Pleite und Verkauf dürfen dicht aufeinander folgen. Sind alle Firmen übernommen, tätigt die Konkurrenz keine Investitionen mehr mit deinem Geld.
+**The industrial landscape should change every two to three game years.** After two quiet years, neighbors consider new projects. One bids for land, another funds an extra hall. A profitable subsidiary might buy back its independence. Foundings, acquisitions, expansions and bankruptcies count. A rumor or an accident alone won’t reset the clock. The first auction can begin after 18 months. Related events such as bankruptcy and sale can follow in quick succession. Once you own every firm, rivals stop investing your money.
 
-**Geld gegen Mitsprache.** Nach vier Verlustmonaten oder bei leerer Kasse sucht die Direktion vier Monate lang Hilfe. In der Geschäftsleiste öffnet **Kapital gesucht** die Verhandlung. Du kannst einmal den Preis drücken, einen Kredit für ein Jahr zu 8 % geben, eine Minderheit erwerben, auf 51 % aufstocken oder alle Restanteile kaufen. Wer den Kredit nicht bedienen kann, zahlt nichts zurück. Bleibt die Kasse im Minus, schließt das Werk. Drei Monate lang haben andere Firmen bei der Übernahme einer insolventen Fabrik das Nachsehen. Danach kann ein Konkurrent zuschlagen. Die Maschinen, angefangenen Teile, Grundstücke und Tochterwerke bleiben erhalten.
+**Cash for influence.** After four losing months or when cash runs out, management seeks help for four months. **Capital needed** on the business bar opens negotiations. Haggle once, lend for a year at 8%, acquire a minority, increase to 51% or buy every remaining share. A borrower who defaults repays nothing. A persistent deficit closes the plant. For three months you have priority over rivals in buying an insolvent plant. After that, a rival can move in. Equipment, work in progress, land and subsidiaries survive.
 
-**Diplomatie** steht in der Firmenakte. Pralinen für 12 M verbessern das Verhältnis. Ein Umschlag für 50 M kann für sechs Monate die Verhandlungen erleichtern. Fliegt er auf, kosten die Ermittlungen weitere 150 M, die Sympathie im Rathaus sinkt und der Aufsichtsrat erfährt vom Skandal. Eine neue Einladung ist nach drei Monaten möglich.
+Find **Diplomacy** in the company file. Chocolates for 12 M improve relations. A 50 M envelope may ease negotiations for six months. If exposed, the investigation costs another 150 M, favor at town hall falls and the board hears of the scandal. You can issue another invitation in three months.
 
-- Ein **Lieferpakt** kostet 15 M. Ein Jahr lang gibt es beim Vertrieb des Partners 10 % Rabatt. Bei Grundstücksauktionen hält er sich zurück.
-- Eine **Preisabsprache** kostet 30 M und setzt ein gemeinsames Produkt sowie Vertrauen oder 10 % Beteiligung voraus. Im örtlichen Duopol sind beim nächsten Marktabschluss 18 % Aufschlag möglich, mit weiteren Anbietern 4 %. Die Kunden bestellen weniger. Der Partner kann ausscheren, dich anschwärzen oder mit dir vor dem Kartellamt landen.
-- Verbünden sich zwei Konkurrenten, verbessert das neun Monate lang ihren Einkauf. Manche verlangen Geld von dir und drohen mit einem dreimonatigen Lieferboykott. Dann bleibt nur ein Viertel des freien Angebots für deinen aktuellen Rohstoff. Bezahlen, ablehnen oder das Rathaus einschalten – die Frist läuft.
+- A **Supply pact** costs 15 M. For one year the partner’s sales department gives you a 10% discount and the partner holds back at land auctions.
+- **Price fixing** costs 30 M and requires a shared product plus trust or a 10% stake. A local duopoly can raise prices 18% at the next market settlement, falling to 4% with other suppliers. Customers order less. The partner may defect, report you or join you before the competition authority.
+- Two rival firms can ally to improve their purchasing terms for nine months. Some demand money and threaten a three-month supply boycott, leaving just a quarter of the available supply of your current material. Pay, refuse or involve town hall. The clock is ticking.
 
-**„Ich habe da etwas gehört, Herr Bürgermeister.“** In der Firmenakte kannst du eine Prüfung beantragen. Bei einem aktuellen Hinweis bietet das Rathaus den gleichen Knopf an. Nach einem oder zwei Monaten prüft die Behörde, ob eine Absprache, Bestechung oder ein Sicherheitsverstoß vorliegt. Eine bestätigte Meldung bringt dir Sympathie ein und kann einen Erpressungsversuch beenden. Ein Fehlalarm kostet Ansehen, besonders ohne konkreten Hinweis. Die Gegenseite kann ebenfalls Gerüchte streuen, dich bei der Aufsicht melden oder sich im Rathaus Vorteile beim Bieten verschaffen.
+**“Mr. Mayor, I’ve heard something.”** Request an inspection from a company file. With a current tip, town hall offers the same button. After one or two months, officials investigate possible collusion, bribery or safety violations. A confirmed report earns favor and may stop extortion. A false alarm hurts your reputation, especially without a concrete lead. Rivals can spread rumors, report you to inspectors or secure bidding advantages at town hall too.
 
-**Feuer, Rohrbrüche und Arbeitsunfälle** kosten Geld und legen die Produktion für ein bis drei Monate still. Wer mitten in der Krise kauft, übernimmt auch den Stillstand. Der Schaden, die Arbeiten am Werk und der voraussichtliche Wiederanlauf bleiben sichtbar.
+**Fires, burst pipes and workplace accidents** cost money and stop production for one to three months. Buy during a crisis and you inherit the shutdown. You can see the damage, repair work and expected restart date.
 
-### „Sie haben das nicht von mir.“
+### “You didn’t hear it from me.”
 
-Am Tor von Möbel Lehne winkt Friedel Winkel. „Die Prämie fiel dieses Jahr klein aus. Ein Händedruck. Links, weil rechts die Kaffeetasse war.“
+Friedel Winkel waves from the gate at Long Bench Furniture. “The bonus was a bit thin this year. A handshake. Left hand, because the right one was holding the coffee.”
 
-Sprich jemanden am Werkstor an. **Orange Sprechblasen** zeigen, wer reden würde. Zufriedene Leute verweisen dich schon mal an den Werkschutz. Wer gerade Verluste, Geldnot, gefährliche Arbeitsbedingungen oder Umbauchaos miterlebt, ist eher gesprächsbereit. Über die Werksakte erreichst du die Leute auch auf dem Telefon.
+Talk to someone at the gate. **Orange speech bubbles** mark people willing to talk. Happy workers may direct you straight to security. Losses, cash shortages, hazards and chaotic refits loosen tongues. On a phone, you can reach the same people through the plant file.
 
-Für **12 M** erfährst du drei Monate lang, wie lange die Vorräte reichen, wie hoch die Schulden sind und welches Übernahmegebot die Direktion gerade akzeptieren würde. Du kannst direkt bieten. Gibt es Hinweise auf Bestechung, Kartellbildung oder Arbeitsschutzverstöße, kannst du im selben Gespräch das Rathaus einschalten.
+For **12 M**, get three months of information on how long stocks will last, outstanding debt and the takeover bid management would accept today. Bid on the spot. If there are signs of bribery, collusion or safety violations, involve town hall from the same conversation.
 
-Der Bericht allein öffnet die Halle nicht. Für **30 M** lässt sich jemand bestechen und gewährt bis zu sechs Monate Einblick in die Fertigung. Wer einen Auftrag erteilt, verliert den Kontakt und damit diesen Zugang. Ein grünes Häkchen kennzeichnet diese Person. Der Auftrag kostet extra. Preis und Entdeckungsrisiko stehen schon vor der Bestechung im Fenster.
+A report alone leaves the hall closed. A **30 M** bribe can buy up to six months of access to production. A green check identifies the contact. Giving them an assignment ends the relationship and access. Assignments cost extra. The window shows the price and risk of discovery before you offer a bribe.
 
-- **Sabotage** lässt die Auftragsbücher verschwinden. Bis zum übernächsten Monatswechsel ruht die Fertigung. Wer das Werk jetzt übernimmt, kauft den Stillstand mit.
-- **Industriespionage** verschafft dir Kopien abgeschlossener Entwicklungen oder der hier gefertigten Produkte. Die Pläne verkürzen die verbleibende Laborzeit auf ein Viertel, auf volle Monate aufgerundet. Für neue Projekte zahlst du nur ein Viertel der Forschungskosten. Voraussetzungen, Maschinen und bereits bezahlte Rechnungen bleiben bestehen.
+- **Sabotage** makes the order books disappear. Production stops until the second month-end. Buy the plant now and the stoppage comes with it.
+- **Industrial espionage** gets copies of completed research or designs for the plant’s products. The plans cut remaining lab time to a quarter, rounded up to whole months. New projects cost a quarter of the normal price. Prerequisites, equipment requirements and bills already paid stand.
 
-Fliegt die Sache auf, steht sie in der Zeitung. Du verlierst 150 M, Ansehen und Vertrauen im Rathaus und bei der Konkurrenz. Mit jedem Skandal steigt das Risiko. Nach einem Auftrag oder einer Enttarnung herrscht dort sechs Monate Funkstille.
+Get caught and you make the paper. You lose 150 M, reputation and trust at town hall and among competitors. Each scandal increases the risk. An assignment or exposure cuts off contact there for six months.
 
-### „Was hat denn Erna da für einen Umschlag?“
+### “What’s that envelope Erna’s holding?”
 
-„Für zwei Monate ohne Auftragsbuch zahlen die mehr als wir für zwei Monate mit.“
+“They pay more for two months without an order book than we do for two months with one.”
 
-Auch die Konkurrenz kann deine Leute bestechen. Erst wenn die **persönliche Stimmung unter 45 % und das Vertrauen unter 50 %** liegen, kommt ein Angebot infrage. Lohn, Schichtlänge, Luft, Hitze, Rauchverbot und der Umgang mit früheren Bitten spielen mit hinein. Befreundete Firmen und Vertragspartner halten sich zurück. Die erste Anfrage kommt frühestens nach sechs Monaten. Zwischen zwei Angeboten liegen mindestens 14 Monate.
+Rivals can bribe your people too. They consider an approach only when **personal morale falls below 45% and trust below 50%**. Pay, shift length, air quality, heat, smoking bans and your response to earlier requests all matter. Friends and contract partners hold back. The first approach can come after six months. At least 14 months separate offers.
 
-Ein versiegelter Umschlag über der Person und eine Warnung öffnen ihre Personalakte. Du siehst Auftraggeber, Frist und mögliche Folgen. Bis zum übernächsten Monatswechsel kannst du die Arbeitsbedingungen verbessern, eine offene Bitte erfüllen oder einmalig **18 M Treueprämie** zahlen. Wer wieder genug Vertrauen hat oder zufrieden ist, lehnt kostenlos ab. Nach der Absage hast du vier Monate Zeit, im Rathaus eine Prüfung zu beantragen.
+A sealed envelope over the worker and a warning both open the personnel file. See who made the offer, the deadline and possible consequences. Until the second month-end you can improve conditions, grant an outstanding request or pay a one-off **18 M loyalty bonus**. Workers who regain enough trust or satisfaction turn the offer down for free. After a refusal you have four months to request an investigation at town hall.
 
-- **Interna** kosten den Konkurrenten 12 M. Er kennt drei Monate lang deine Schmerzgrenze und lässt höchstens 1 % Verhandlungsspielraum. Bei tatsächlichen Mängeln kann er dir die Aufsicht ins Haus schicken.
-- **Sabotage** kostet ihn 30 M Vorschuss und 60 M bei Übergabe. Deine Auftragsbücher verschwinden für zwei Monate. Für 48 M Soforthilfe läuft die Fertigung sofort wieder.
-- **Industriespionage** kostet ebenfalls 30 M Vorschuss, dazu kommt der Preis der Zeichnungen. Ein fertiger Entwurf verkürzt die verbleibende Forschungszeit auf ein Viertel, aufgerundet auf volle Monate. Deine Entwicklung bleibt dir erhalten. Patente und der Zeitvorsprung vor der Markteinführung schützen dich.
+- **Inside information** costs a rival 12 M. For three months they know your limit and leave at most 1% room to negotiate. If you have real violations, they can send inspectors your way.
+- **Sabotage** costs them 30 M up front and 60 M on delivery. Your order books vanish for two months. Emergency assistance for 48 M restarts production immediately.
+- **Industrial espionage** also costs 30 M up front plus the price of the drawings. A finished design cuts remaining research time to a quarter, rounded up to whole months. You keep your development. Patents and a pre-launch lead protect you.
 
-Die Konkurrenz finanziert das aus ihrer eigenen Kasse. Fliegt eine Sabotage oder Industriespionage auf, zahlt sie weitere 150 M und der Plan scheitert. Die Zeitung berichtet auch über gescheiterte Versuche.
+Rivals fund these operations from their own accounts. Exposed sabotage or espionage fails and costs the rival another 150 M. The newspaper covers failed attempts too.
 
-### „Was will denn Fink mit unserer Wiese?“
+### “What does Coats want with our meadow?”
 
-„Seine Fässer abstellen. Wenn Sie mich fragen, Herr Direktor, zu dem Preis kann er sie auch im Hotel einquartieren.“
+“Somewhere to put his barrels. At that price, sir, he could put them up in a hotel.”
 
-An der Landstraße liegen anfangs sechs eigenständige Bauplätze. 1950 kosten Weitblick und Birkenhof 100 und 120 M zum Festpreis. Die kürzeren Lieferwege in Lindenau, Heidefeld, Mühlbach und Eichenried machen diese Grundstücke auch für die Nachbarn interessant. Mit der Ansiedlung von Stromer & Co. kann später sogar Birkenhof umkämpft sein. Von 1956 bis 2010 kommen sieben Bauplätze hinzu. Dort dürfen auch weiter entfernte Firmen mit einem rentablen Vorhaben mitbieten.
+Six independent building plots initially line the highway. In 1950 Weitblick and Birkenhof sell for fixed prices of 100 M and 120 M. Shorter routes make Lindenau, Heidefeld, Mühlbach and Eichenried attractive to neighbors too. Even Birkenhof may face competing bids when Miles & Range EV arrives. Seven more sites appear between 1956 and 2010. More distant firms with profitable plans can bid there.
 
-- Ein laufendes, unabhängiges Werk im Umkreis von zwölf Feldern um die Straßenfront kann [mitbieten](art/03-spiel/bieterrennen.png). Sein Limit hängt von Entfernung, Betriebsrendite und Konjunktur ab. Die Nachbarn überbieten auch einander. Das Limit bleibt während des Verfahrens und beim Neuladen gleich.
-- Es läuft jeweils eine Auktion. Nach jedem Gebot bleiben 20 Spielsekunden. Bei einem Gegenangebot kann die Direktion erhöhen oder aussteigen. Das Geld bleibt bis zum Zuschlag verfügbar. Fehlt es dann, erhält der letzte Mitbieter das Grundstück zu seinem eigenen Gebot. Ohne zahlungsfähigen Bieter bleibt die Wiese frei.
-- Gewinnt ein Nachbar, stehen bald Kisten und Stapelholz auf seinem Lagerplatz. Sobald sich ein Produkt lohnt, gibt er selbst ein Zweigwerk in Auftrag. Der Bau dauert drei Monate. Wer mindestens 51 % der Mutterfirma hält, übernimmt das Grundstück samt Baustelle oder laufendem Werk. Ist der Platz noch frei, kann man dort selbst bauen. Ein selbst erworbener, unbebauter Platz lässt sich für 85 % des Kaufpreises wieder abgeben.
+- An independent plant operating within twelve tiles of the road frontage can [bid](art/03-spiel/bieterrennen.png). Its ceiling depends on distance, return and the economy. Neighbors outbid each other too. Their limits stay fixed throughout the auction and across reloads.
+- One auction runs at a time. Every bid leaves 20 game seconds to act. Raise or drop out after a counterbid. Cash stays available until the hammer falls. If you can’t pay then, the last competing bidder gets the plot at their own price. If nobody can pay, the meadow stays vacant.
+- A rival winner soon fills the lot with crates and stacked lumber. When a product looks profitable, the rival commissions a branch. Construction takes three months. Acquire at least 51% of the parent and you get the land along with the building site or operating plant. If still vacant, you can build there yourself. Resell an undeveloped plot you bought yourself for 85% of its purchase price.
 
-**Vom Schild zur ersten Lieferung.** Die Direktion wählt aus den serienreifen Produkten. Für den Schiffbau fehlt an der Landstraße der Hafen. Vor der Investition stehen Stückmarge, Kapazität, Fixkosten und Eröffnungstermin fest. Der Kran schwenkt über der Baustelle, bis das [Zweigwerk](art/03-spiel/zweigwerk.png) zum bewilligten Termin öffnet. Je nach Laune im Rathaus dauert das einen bis drei Monatswechsel. Grundstück und Bau binden Firmenkapital.
+**From sale sign to first shipment.** Choose from products ready to manufacture. The highway lacks a harbor for shipbuilding. Before investing you know the unit margin, capacity, fixed costs and opening date. A crane swings over the site until the [branch](art/03-spiel/zweigwerk.png) opens on the approved date, one to three monthly turns away depending on the mayor’s mood. Land and construction tie up company capital.
 
-Wie bei einem übernommenen Montagewerk ist die Linie auf ein Produkt ausgelegt. Die Direktion entscheidet über Zukauf, Anlieferung, Verkauf, Stilllegung und Ausbau auf bis zu drei Hallen. Ein neuer Betrieb beginnt mit leerem Lager. Wer das Sägewerk in Birkenhof und die Stuhlfabrik in Weitblick errichtet, kann den Verkauf von Schnittholz abschalten und die Bretter selbst zur Möbelfabrik fahren lassen. Die verkauften Stühle zählen zum Marktanteil. Für den Titel Industriemagnat zählen weiterhin die Mehrheiten an den Nachbarfirmen.
+As at an acquired assembly plant, the line specializes in one product. Decide what to buy, deliver and sell, when to stop and whether to expand to as many as three halls. A new plant starts with an empty warehouse. Build a sawmill in Birkenhof and a chair factory in Weitblick, turn off timber sales and truck boards to your furniture plant. Chair sales count toward market share. The industrial tycoon title still requires control of neighboring companies.
 
-### „Der Chef hat leider keine Zeit für Sie.“
+### “I’m afraid the boss has no time for you.”
 
-Wer bei Kroll & Söhne anruft, kann dem **Einkauf** eigene Ware anbieten oder beim **Vertrieb** Weißblech bestellen. Die **Direktion** entscheidet selbst, ob sie den Besucher empfängt. Sie vergleicht den Firmenwert mit dem eigenen und berücksichtigt Beteiligungen und finanzierbare Übernahmeangebote. Ein gutes Gebot kann die Tür öffnen. Für besonders vermögende Besucher, große Anteilseigner und die neue Konzernleitung kommt der [rote Teppich](art/03-spiel/besuch-empfang.png) zum Einsatz.
+Call Kroll & Sons to offer your goods to **Purchases** or order tinplate from **Sales**. The **Boss’s office** decides whether to see you by comparing company values, stakes and takeover offers you can afford. A good bid can open the door. Particularly wealthy visitors, large shareholders and the new group management get the [red carpet](art/03-spiel/besuch-empfang.png).
 
-Bei Zusage steht der Chef auf, läuft [die Treppe hinunter](art/03-spiel/besuch-treppe.png), steigt in den [Dienstwagen](art/03-spiel/besuch-fahrt.png) und fährt zum Werk. Die Kamera kann mitfahren. Beim Gespräch zählt der Ruf aus früheren Aufträgen. Wer zu viel verlangt, erhält ein Gegenangebot. Wer erneut überzieht, fährt mit leeren Händen heim. Pro Besuch ist ein Abschluss möglich. Ab 51 % kannst du der Direktion Weisungen geben und Transporte vereinbaren.
+When a meeting is confirmed, the boss gets up, [walks downstairs](art/03-spiel/besuch-treppe.png), gets into the [company car](art/03-spiel/besuch-fahrt.png) and drives over. The camera can follow. Your record on earlier orders matters. Ask too much and you get a counteroffer. Push too far again and you go home empty-handed. You can close one deal per visit. From 51%, you can give management instructions and arrange shipments.
 
-Unter dem Tisch ist Platz für einen Umschlag. Der kann die Gegenseite zu 15 % Preisnachlass oder Aufschlag bewegen. Fliegt die Bestechung auf, folgen Geldstrafe, Rufverlust und sechs Monate Hausverbot. Die nächste Affäre wird wahrscheinlicher. Bei einer börsennotierten Firma landet der Fall zudem auf der Tagesordnung des Aufsichtsrats.
+There’s room for an envelope under the table. It may persuade the other side to accept a 15% discount or premium. Exposure means a fine, lost reputation and a six-month ban. The next scandal becomes more likely. At a listed company the matter also goes before the board.
 
-### Wem gehört die Fabrik gegenüber?
+### Who owns the plant across the street?
 
-Frieda Kroll fährt wieder Käfer. Wo letztes Jahr die Büste ihres Großvaters stand, blühen Geranien. Im Westhafen walzen sie noch Blech, aber am Tor hat jemand die vergoldeten Spitzen abgeschraubt. Auf der anderen Seite der Stadt wird gerade der zweite Sockel für Theo Mittag gegossen. Der erste hat die Goldstatue nicht ausgehalten.
+Frieda Kroll is driving a Beetle again. Geraniums bloom where her grandfather’s bust stood last year. They still roll sheet metal in West Harbour, but someone has unscrewed the gilded spikes. Across town they’re pouring a second pedestal for Theo Knight. The first couldn’t take the weight of the gold statue.
 
-**Die Geschäftslage ist auf der Karte sichtbar.** Jedes Nachbarwerk hat einen eigenen Vorplatz. Dienstwagen, Bretter-, Eisen-, Schmiede- oder Goldzaun und eine Statue aus Stein, Kupfer oder Gold erzählen von den letzten Monaten. Die reichsten Direktoren lassen Münzen aus dem Brunnen springen. Für die Betriebsrendite zählen mehrere Monatsabschlüsse. Ein einzelner guter Auftrag reicht selten für einen Rolls-Royce. Am Stammwerk richtet sich der Zaun nach dem Firmenvermögen. Das Denkmal bleibt ein Geschenk der Belegschaft.
+**Read the business climate on the map.** Each neighbor has a forecourt. The company car, fence of boards, iron, wrought iron or gold, and statue of stone, copper or gold tell the story of recent months. The richest directors have coins shooting out of the fountain. Operating return draws on several monthly results. One good order rarely earns a Rolls-Royce. At headquarters, wealth determines the fence. The monument remains a gift from the staff.
 
-**Einsteigen oder übernehmen.** Schon ein Prozent gibt einen Anspruch auf Dividende. Unabhängige Werke schütten die Hälfte ihres positiven Monatsergebnisses aus. Minderheitsanteile lassen sich zum laufenden Kurs verkaufen. Wer sich bei 50 % noch umentscheidet, kann aussteigen. Mit **51 %** gehen die Schlüssel dauerhaft an den Spieler. Das Werk produziert jetzt für die gemeinsame Kasse, und die übrigen Eigentümer erhalten ihren Anteil am Gewinn. Bestehende Anteile werden beim Zukauf angerechnet. Angebote und Gegenangebote beziehen sich auf die Restanteile. Eine Fahrt zwischen eigenen Werken verschiebt den Warenwert und bringt keinen Gewinn.
+**Buy in or take over.** Even 1% entitles you to dividends. Independent plants distribute half of positive monthly earnings. Sell a minority stake at the current price. Even at 50% you can back out. At **51%** the keys are yours for good. Production now benefits the shared account. Other owners receive their share of profits. Further purchases credit existing holdings. Offers and counteroffers cover the remaining shares. Transfers between your own plants move inventory value without generating profit.
 
-**Wandel über Jahrzehnte.** Im Spiel geraten Stahl, Motoren und Container von 1973 bis 2001 zunehmend unter Druck. Auch klassische Fahrzeuge, Schiffe und die ersten Holzbetriebe verlieren Marktanteile. 1980 eröffnet das Leiterwerk Funke. 1994 folgt das [Solarwerk Mittag](art/03-spiel/beteiligung.png), 2008 steigt Stromer & Co. in den Elektroautobau ein. Bei der Einführung neuer Technologien steigen Preis und Nachfrage für die betreffenden Produkte um bis zu 45 %. Dieser Vorteil nimmt über 25 Jahre ab. Konjunktur, Materialpreise und Engpässe wirken weiterhin. Wer Weißblech für die eigene Dosenfertigung braucht, findet im [angeschlagenen Walzwerk](art/03-spiel/walzwerk.png) vielleicht eine günstige Gelegenheit zur Übernahme.
+**Decades of change.** Steel, motors and containers face increasing pressure from 1973 to 2001. Conventional vehicles, ships and the first wood businesses also lose share. Short & Circuit opens in 1980. [Noon Solar](art/03-spiel/beteiligung.png) follows in 1994 and Miles & Range EV starts building electric cars in 2008. New technologies can raise price and demand for their products by up to 45%. That advantage fades over 25 years. Business cycles, material prices and bottlenecks still matter. A can maker needing tinplate may find a bargain in the [struggling rolling mill](art/03-spiel/walzwerk.png).
 
-Zwei Jahre vor den drei Eröffnungen berichtet die Zeitung vom Baubeginn. Auf der [Baustelle](art/03-spiel/baustelle.png) wächst die Halle in vier Schritten. Der Kran bewegt die Lasten, am Gerüst werden Rohre verschweißt. Ein Klick zeigt im Produktkatalog, welche Teile das neue Werk brauchen wird. Bis zur Eröffnung bleibt Zeit für einen Forschungsvorsprung.
+Two years before each of those three openings, the newspaper announces construction. The hall rises in four stages on the [building site](art/03-spiel/baustelle.png). The crane moves loads and crews weld pipes at the scaffold. Click to see which parts the new plant will need in the catalog. There’s still time to get ahead in research.
 
-### Das Industriegebiet wächst bis ans Wasser
+### The district reaches the waterfront
 
-Auf den Straßen teilen sich Lieferwagen, Chefauto, Pkw und Fahrräder den Platz. Am Werkstor warten sie auf eine Lücke, an der Kreuzung auf Grün und eine freie Ausfahrt. Zwischen den Grünphasen lässt eine kurze Rotphase die Kreuzung frei werden. Mehrere Abfahrten ab demselben Tor warten im Werk aufeinander. Wer eine Fahrt verfolgt, sieht den Stau und kann die Verzögerung bis zum Empfänger nachvollziehen. Beim Laden eines Spielstands bleiben die Positionen und Ampelphasen erhalten.
+Vans, company cars, passenger cars and bicycles share the streets. They wait for gaps at factory gates and for both a green light and a clear exit at the junction. A short all-red interval lets the crossing clear. Vehicles departing from the same gate queue inside the plant. Follow a trip to see congestion delay a delivery all the way to its destination. Saved games preserve positions and signal phases.
 
-Vom Sägewerk kommt das Schnittholz für die Stuhlfabrik. Nebenan brummen Motorräder auf dem Prüfstand, Autos rollen aus der Montage und vor der Flugzeughalle dreht sich ein Propeller. Am Kai schweißt die Werft Anker & Kiel einen Küstenfrachter zusammen. Die sechs Betriebe ergänzen Walzwerk, Lackwerk und Motorenlieferant. Wer sie besucht, sieht, was sie bauen, wie die Teile entstehen und was eine Übernahme kosten würde. Die Betriebe verkaufen Fertigwaren vor Ort. Beim Einkauf kann der neue Eigentümer zwischen Zulieferern und eigenem Werksverkehr wählen.
+The sawmill supplies the chair factory. Next door motorcycles hum on the test stand, cars roll off the assembly line and a propeller spins outside the aircraft hangar. At the quay, Hull & Seal welds a coastal freighter together. These six plants join the rolling mill, paint works and motor supplier. Visit to see their products, how parts take shape and the asking price. They sell finished goods locally. A new owner can buy from suppliers or arrange deliveries from other plants.
 
-Ab 1960 kann die Bahn nach der Hebetechnik erforscht werden. Das Werk investiert in ein eigenes Ladegleis nördlich des Grundstücks. Der Güterzug kauft große Mengen günstiger ein und belegt dabei wertvollen Lagerplatz. Die Bestellung bindet Geld und reserviert Platz bis zum Entladen. Während die Lok rangiert, kann die Produktion noch stehen. Der Lkw bleibt für kleine Lose und kurze Fristen interessant.
+From 1960, rail research follows lifting equipment. A siding north of the property lets you buy large quantities cheaply at the cost of valuable warehouse space. An order ties up cash and reserves space until unloading. The line can still stand idle while the locomotive shunts. Trucks remain attractive for small batches and tight deadlines.
 
-### Bauen auf dem Raster
+### Building on the grid
 
-Im Baumenü erscheinen Maschinen ihres Jahrgangs und vorzeitig erforschte Anlagen. Jede Karte trägt das Maschinenbild, die Grundfläche und die nächste Aktion. Einzelmaschinen werden erst mit der Platzierung gekauft. Zusammenhängende Anlagen bekommen einen Entwurf. Eine zweite Fertigungslinie verbindet genau die geplante Presse mit dem gewählten Tisch. Für die Abluft führt ein Schlauch von der Maschine zur Absaugung und eine Leitung durch die Wand zum Schornstein im Freien. Die Vorschau zeigt Anschlussstellen und den Preis für die fehlenden Teile. Erst der bestätigte Auftrag löst die Zahlung aus.
+The build menu shows machinery available in the current year and equipment you’ve researched early. Each card shows an image, footprint and next action. Placing a single machine buys it. Connected installations get a plan. A second line connects the exact press and table you selected. A hose joins an emitting machine to an extractor and a duct passes through the wall to an outdoor stack. The preview shows connections and the cost of missing parts. Confirm the order to pay.
 
-- **Halle.** Auf dem isometrischen Bodenraster platzierst und drehst du Maschinen, Lager, Arbeitsplätze und Packtische. Die Vorschau zeigt Grundfläche, Ein- und Ausgabe, Bedienplatz und Wartungszugang. Passt die Maschine hin, kommt aber niemand an die Rückseite, erfährst du das schon beim Bauen.
-- **Verkehr.** Wege und Straßen ziehst du mit der Maus. Türen, Tore und Laderampen setzt du an die Hallenwand. Du weist den Rampen Wareneingang, Versand oder beides zu. Ein gemeinsames Tor spart Platz, bis Anlieferung und Abholung gleichzeitig eintreffen.
-- **Schutz.** Zäune trennen Menschen von Staplern, beweglichen Maschinenteilen und heißen Bereichen. Übergänge bündeln den Verkehr. Ein Zaun ohne Durchgang kann den Weg zur Stechuhr beträchtlich verlängern.
-- **Hallenklima.** Die Deckelpresse läuft auf Hochtouren. Horst wischt sich den Schweiß ab. An der Bodenpresse lackiert Erna Schmuckdosen und hustet in einer olivgrauen Wolke. Am Packtisch ist die Luft noch klar. Wärme und Smog breiten sich Feld für Feld aus, ziehen durch offene Durchgänge und bleiben an Trennwänden hängen. Nach dem Abschalten kühlen die Maschinen langsam ab und die Luft klart auf.
-- **Abhilfe.** Mit dem Mauszeiger über einer Maschine siehst du vier Balken für Zustand, Auslastung, Temperatur und Smog an der Maschinenmitte. Die weißen Striche markieren, ab wann die Beschäftigten schwitzen oder husten. Die Betriebsansichten **Hitze** und **Abluft** zeigen jeweils den gewählten Wert an allen Maschinen. Die Karte führt zur stärksten Belastung. Betroffene arbeiten langsamer, und im Gespräch erfährst du, was ihnen helfen würde. Drossle das Tempo oder plane eine Absaugung mit Leitung zum Schornstein. Eine angeschlossene Haube fängt die Abgase einer Maschine im Umkreis von fünf Feldern ab. Die Monatsbilanz des Umweltamts erholt sich langsamer als die Luft am Arbeitsplatz.
+- **Hall.** Place and rotate machines, storage, workstations and packing tables on the isometric grid. The preview shows footprint, input, output, operator position and maintenance access. If the machine fits but nobody can reach the back, you find out while building.
+- **Traffic.** Drag out paths and roads. Place doors, gates and loading bays along walls. Assign bays to receiving, dispatch or both. A shared gate saves space until two trucks arrive at once.
+- **Safety.** Fences separate people from forklifts, moving parts and hot zones. Crossings concentrate traffic. A fence without a gap can make the walk to the time clock considerably longer.
+- **Indoor climate.** The lid press is running flat out. Horst wipes his brow. At the base press Erna paints decorative tins and coughs in an olive-gray cloud. The air at the packing table is still clear. Heat and smog spread tile by tile, flow through open passages and collect against partitions. After shutdown the machines gradually cool and the air clears.
+- **Remedies.** Hover over a machine for four bars showing condition, utilization, temperature and smog at its center. White ticks mark when workers start sweating or coughing. **Heat** and **Ventilation** show the selected reading across all machines. The map leads to the worst exposure. Affected workers slow down and can tell you what would help. Reduce speed or plan an extractor with ducting to the stack. A connected hood captures emissions from a machine within five tiles. The environmental office’s monthly figures recover more slowly than the air at the workstation.
 
-### Konstruktionsmodus
+### Construction mode
 
-Im Werk und auf dem Hof zeigt der Plan die echten Sprites in isometrischen Drahtquadern. Die hellen Kanten zeigen Platzbedarf und Höhe. Gelbe Griffe kennzeichnen das markierte Objekt. Personen und Fahrzeuge geben beim Planen die Sicht frei. Die Uhr steht. Ziehen mit Maus oder Finger verschiebt die Karte, beim Zeichnen eines Weges oder einer Wand bestimmt es den Verlauf. Der Fensterrand bewegt die Kamera nie.
+Inside and out, real sprites sit inside isometric wireframe boxes. Bright edges show space and height. Yellow handles identify the selection. People and vehicles clear the view while planning. The clock stops. Drag with mouse or finger to pan, or drag to draw the course of a path or wall. Screen edges never move the camera.
 
-Links öffnet **Bauteile** die Bildmatrix mit Preisen und Maßen. Ein Klick oder Tipp markiert das Objekt. Bei beweglichen Teilen erscheint darauf ein **Doppelpfeil**. Ziehe ihn zum Ziel oder tippe ihn an und wähle dann das Zielfeld. Ziehen neben dem Pfeil verschiebt die Karte und ein Klick ins Leere hebt die Markierung auf. Im Eigenschaftsfenster startet **Versetzen** direkt die Standortwahl. Beide ursprünglichen Pressen und Packtische, die Direktion samt Treppe, Regale, Trennwände und Hofwege lassen sich umstellen. Fenster und Türen ersetzen Wandstücke. Auf dem Hof sind auch der Lagerschuppen und der alte Schornstein beweglich. Beim Grundstückskauf bleiben die Bäume stehen. Man kann sie fällen oder neu pflanzen. Beim Versetzen einer Absaugung oder eines angeschlossenen Schornsteins berechnet der Plan die Luftleitung neu. Ortsfeste Verkehrsflächen bleiben als schraffierte Flächen erkennbar.
+**Parts** on the left opens a grid of pictures, prices and dimensions. Click or tap an object to select it. A **double arrow** appears on movable objects. Drag it to the destination or tap it, then choose the target tile. Drag beside it to pan and click empty ground to deselect. **Move** in the properties window jumps straight to picking a destination. Move both original presses and packing tables, the office and stairs, racks, partitions and yard paths. Windows and doors replace wall sections. The storage shed and old chimney can move too. Buying land preserves its trees. Fell trees or plant new ones. Moving an extractor or connected chimney recalculates the duct route. Hatching marks fixed traffic areas.
 
-Die alte Position bleibt im Plan sichtbar. Zwei Pressen können die Plätze tauschen, auch wenn sie nach dem ersten Schritt übereinanderstehen. Das Werk prüft den Endzustand auf Platz, Anschlüsse und erreichbare Arbeitsplätze. Der Entwurf fasst Anschaffungen, Verkaufserlöse und Umbaukosten zusammen. Mehrfaches Verschieben derselben Maschine kostet nur den letzten Transport. Bei einer Kollision zeigt **Problem zeigen** die betroffene Stelle. Rückgängig nimmt bei einer Abluftanlage zuerst den letzten gesetzten Punkt zurück. Escape schützt angefangene Entwürfe vor versehentlichem Verwerfen. Nach neuer Forschung oder einem Jahreswechsel aktualisiert sich die Teileauswahl.
+The old position stays visible in the plan. Two presses can swap places even if they overlap after the first move. The plant checks the final layout for space, connections and reachable jobs. The plan totals purchases, sale proceeds and moving costs. Move a machine several times and only the final move counts. **Show problem** locates collisions. Undo first removes the last point of a ventilation route. Escape protects unfinished plans from accidental deletion. New research and the turn of the year refresh the parts list.
 
-Vier zuschaltbare Ansichten machen **Strom, Frischwasser, Abwasser und Materialfluss** sichtbar. Die Versorgungsleitungen werden automatisch unter dem Werk verlegt. Du wählst die Standorte der Anlagen. Für die ersten 100 kW genügt der Netzanschluss. Jede angefangene Überschreitung um 10 kW kostet 2 M im Monat. Ein Transformator erhöht die verfügbare Leistung um 100 kW. Das Notstromaggregat hilft bei einem Stromausfall. Für eine neue Laderampe plant das Spiel die fehlenden Straßenstücke bis zur öffentlichen Straße mit ein.
+Four optional views show **power, fresh water, wastewater and material flow**. Utilities run automatically underground. You choose equipment sites. The grid connection supplies the first 100 kW. Each additional 10 kW or fraction costs 2 M a month. A transformer adds 100 kW of capacity. The backup generator helps in a blackout. Planning a loading bay includes missing road sections to the public street.
 
-Der **Probelauf** vergleicht zwei Kopien des Betriebs über einen Spielmonat, mit Leitstand über drei Monate. Die Rechnung zeigt die Stückzahl, die Wegstrecke und Wartezeit des Wagens, den Personalbedarf, den Engpass und den Monatsgewinn. Sie simuliert den eingespielten Zustand ohne einmalige Umbaukosten. Die Ergebnisse hängen vom laufenden Auftrag ab.
+**Test run** compares two copies of the plant over one game month, or three with a control room. It reports output, cart distance and waiting time, staffing requirements, bottleneck and monthly profit. It simulates normal operation after the refit, excluding one-time costs. Results depend on the current order.
 
-**Umbau beauftragen** löst die Zahlung aus. Monteure sperren die Baustelle ab und rücken die Anlagen um. Während der Arbeiten ruhen betroffene Stationen. Laufende Bauarbeiten werden mit der Partie gespeichert. Der unbestätigte Entwurf ist flüchtig.
+**Order refit** triggers payment. Fitters cordon off the site and move the equipment. Affected stations stop during the work. Saves include construction in progress. Unconfirmed plans are temporary.
 
-Auch ein einzelner Kauf hinterlässt eine sichtbare **Baustelle**. Der Umriss zeigt, was dort entsteht. Bei einer Presse montieren zwei Mechaniker erst den Sockel, dann das Gehäuse und das Schwungrad. Bei Wegen und Zäunen rückt die Kolonne Feld für Feld vor. Am Hafen wachsen die Stege ins Wasser, am Bahnhof werden die Gleise verlegt. Auch beim Ausbau einer weiteren Fabrik, am Chefhaus und vor der Enthüllung einer Statue ist der Bautrupp zu sehen.
+Even one purchase creates a visible **Construction site**. An outline shows what’s coming. Two mechanics fit the press base, housing and flywheel in sequence. Path and fence crews advance one tile at a time. Piers grow into the water and crews lay tracks at the station. Builders also appear during branch expansion, at the boss’s house and before a statue unveiling.
 
-Das Bauschild zeigt Ziel und Fortschritt. In der Objektansicht stehen Prozent und Restzeit. Bei normalem Tempo dauert ein Wegfeld 16 Sekunden, eine Presse 44. Mit der Spieluhr pausieren die Arbeiten. Der Kaufpreis wird einmal bei Auftragserteilung gebucht und der Platz sofort reserviert. Neue Fertigungsmaschinen, Linien und Absaugungen gehen nach der Montage in Betrieb. Wege, Lagerplätze und Sicherheitsmaßnahmen zählen ab der Bestellung.
+The site board shows the project and progress. Object details give percentage and time remaining. At normal speed a path tile takes 16 seconds and a press 44. Work pauses with the clock. Placing the order charges the price once and reserves the space immediately. New production equipment, lines and extractors start after assembly. Paths, storage sites and safety measures count from the time of ordering.
 
-### Die Leute finden ihren eigenen Weg
+### People find their own way
 
-Jede Person hat einen Namen, eine Schicht, einen aktuellen Auftrag und ein Ziel. Wer Material holen soll, sucht einen begehbaren Weg zum Lager, nimmt die Ware auf und bringt sie tatsächlich zur Maschine. Ein Wagen braucht mehr Platz als eine Person. Ein Stapler kann durch ein Hallentor fahren, durch die Tür zur Buchhaltung passt er zum Glück nicht.
+Each person has a name, shift, task and destination. A worker sent for material finds a walkable route to storage, picks up the goods and takes them to the machine. A cart needs more room than a person. A forklift fits through a factory gate. Fortunately it won’t fit through the accounts office door.
 
-Ein schmaler Balken über dem Kopf zeigt die persönliche Stimmung aus der Personalakte. Ab 70 % ist er grün, darunter gelb. Unter 42 % wird er rot, und die Person läuft rot an und zieht die Brauen zusammen. Nach einem Rauchverbot kann an derselben Presse ein Kollege schon knallrot sein, während die Kollegin noch zufrieden ist. Beim Bauen und in der Bezirksübersicht verschwinden die Balken.
+A thin bar above each head reflects morale in the personnel file. It’s green from 70%, yellow below that and red below 42%. Unhappy workers flush and frown. After a smoking ban one operator may be bright red while a colleague at the same press remains content. Bars disappear during construction and in the district overview.
 
-**Platz ist begrenzt.** Wer sich begegnet, weicht aus, wartet oder reiht sich ein. An schmalen Türen muss eine Seite zuerst durch. Von einer vollen Kreuzung kann sich der Verkehr bis zur Rampe stauen. Die Wegsuche berücksichtigt neben der Entfernung auch die erwartete Wartezeit. Bleibt ein Weg länger dicht, probieren die Leute einen Umweg. Bei Gegenverkehr gibt jemand nach und geht bis zur nächsten Ausweichstelle zurück.
+**Space is finite.** People step aside, wait or queue. At a narrow door one side must go first. A blocked crossing can back traffic up to the loading bay. Pathfinding considers distance and expected waiting time. Persistent jams send people looking for detours. When two people meet head-on, one backs up to the nearest passing place.
 
-**Arbeit ist gesellig.** Bekannte bleiben gelegentlich zum Quatschen stehen. Wer sich gut versteht, geht auch mal zusammen in die Pause. Kurze Gespräche heben die Stimmung, kosten Zeit und belegen genau den Platz, auf dem die Beteiligten stehen. Eine Bank neben dem Hauptweg kann eine bessere Investition sein als ein Schild mit der Aufschrift „Hier nicht stehen bleiben“.
+**Work is social.** Acquaintances sometimes stop to chat. Friends take breaks together. A conversation lifts spirits, takes time and occupies the very spot where people are standing. A bench beside the main path might be a better investment than a “Keep moving” sign.
 
-**Raucher haben ihre eigenen Pläne.** Sie unterbrechen die Arbeit für eine Zigarette, treffen sich am Aschenbecher und kommen bisweilen zu dritt zurück. Du kannst Rauchen in der Halle erlauben, einen Raucherbereich ausweisen oder ein betriebliches Rauchverbot erlassen. Der Platz am Hoftor verlängert jeden Pausenweg. Ein Verbot verärgert die Raucher. Wie viele davon gerade in der Spätschicht arbeiten, weiß die Personalabteilung.
+**Smokers have plans of their own.** They interrupt work for a cigarette, meet at the ashtray and sometimes return three abreast. Allow smoking indoors, designate a smoking area or ban it throughout the plant. A spot at the gate lengthens every break. A ban upsets smokers. Ask personnel how many are on the late shift.
 
-Ein Klick auf eine Person zeigt Ziel, geplanten Weg und den Grund für einen Halt. Die Verkehrsansicht färbt Wege nach verlorener Zeit und nennt die häufigste Ursache. So kannst du zwischen einem zu schmalen Durchgang, ungünstigen Pausenzeiten und einem besonders beliebten Kollegen unterscheiden.
+Click a person for their destination, planned route and reason for stopping. The traffic view colors paths by time lost and names the leading cause. You can tell a narrow passage from poor break timing or a particularly popular colleague.
 
-## Wer hier arbeitet
+## The people who work here
 
-Auf dem Schreibtisch landen Bewerbungsschreiben mit Porträt, Gehaltswunsch, Berufserfahrung, Qualifikationen und persönlichen Eigenheiten. Schon der Brief soll etwas über den Menschen verraten.
+Applications land on your desk with a portrait, salary request, experience, qualifications and personal quirks. The letter itself should give you a feel for the person.
 
-> **Erna Kroll · Einrichterin · 320 Mark im Monat**<br>
-> Sehr geehrte Direktion,<br>
-> ich höre bei laufender Presse, welches Lager hinüber ist. Bei meinem letzten Arbeitgeber konnte ich das auch noch drei Straßen weiter. Falls Sie eine Referenz wünschen, fragen Sie die Anwohner.
+> **Erna Kroll · Machine setter · 320 marks a month**<br>
+> Dear Management,<br>
+> I can tell which bearing has gone by listening to a running press. At my last job I could do it from three streets away. For references, please ask the neighbors.
 >
-> **Erkennt Verschleiß früh · gesprächig · Raucherin**
+> **Spots wear early · talkative · smoker**
 
-Du kannst Erna einstellen, über das Gehalt verhandeln oder absagen. Stellst du sie ein, erkennst du sie unten in der Halle am roten Kopftuch aus dem Bewerbungsfoto wieder. Sie entdeckt Schäden, bevor eine Maschine ausfällt. Mit ihr lässt sich eine zweite Schicht aufbauen, wenn sie jemanden anlernt. Setzt du sie dauerhaft an die schnellste Presse, bleibt dafür wenig Zeit. Wer nach Jahren kündigt oder in Rente geht, nimmt Erfahrung mit.
+Hire Erna, negotiate her salary or turn her down. On the floor you’ll recognize the red headscarf from her photo. She catches damage before a machine fails. Let her train a colleague and you can build a second shift around her. Keep her on the fastest press full time and there’s little time for teaching. When someone quits or retires after years on the job, experience walks out the gate.
 
-Du teilst die Leute für Maschinenbedienung, Transport, Instandhaltung oder Forschung ein. Innerhalb ihrer Schicht übernehmen sie passende Aufgaben selbstständig. Ein freier Transportarbeiter sieht zum Beispiel, dass der Packtisch auf Deckel wartet, reserviert den Wagen und holt die Teile. Du kannst einen dringenden Auftrag vorziehen oder eine bestimmte Person fest einer Maschine zuordnen.
+Assign people to operation, transport, maintenance or research. During a shift they pick up suitable work themselves. An available handler notices the packing table is waiting for lids, reserves the cart and fetches them. You can move an urgent job up the list or assign someone to a particular machine.
 
-Du regelst Löhne, Schichten, Pausen, Besetzung und Überstunden. Beschäftigte achten auf Bezahlung, Erholung, Sicherheit und den Umgang mit Beschwerden. Eine zusätzliche Schicht kann den Weihnachtstermin retten. Nach Wochen am Limit häufen sich Fehler, Krankmeldungen und Kündigungen. Wer gut bezahlt und ausbildet, muss die höheren Fixkosten auch bei leerem Auftragsbuch tragen.
+Set wages, shifts, breaks, staffing and overtime. Employees care about pay, rest, safety and how you handle complaints. An extra shift might save Christmas. Weeks at the limit bring mistakes, sick leave and resignations. Generous pay and training mean higher fixed costs even with an empty order book.
 
-### Ein Wort unter vier Augen
+### A word in private
 
-Aus der Personalakte heraus kannst du fragen, was die Arbeit aufhält, wie es der Person geht oder was sie ändern würde. Erna erkennt am Klang ihrer Presse, wann die Wartung fällig ist. Karl kennt jeden Stau am Durchgang. Eine Person mit wenig Vertrauen hält sich bedeckt. Bei guter Stimmung bekommst du konkrete Vorschläge und kannst direkt zum betroffenen Arbeitsplatz oder zur Konstruktion springen.
+From a personnel file, ask what’s holding up work, how someone feels or what they’d change. Erna knows by ear when her press needs servicing. Karl knows every jam at the door. Low trust makes people guarded. Good morale brings specific suggestions and a link straight to the workstation or construction mode.
 
-Jede Person merkt sich ein Anliegen. Kümmerst du dich darum, wächst ihr Vertrauen. Bleibt es drei Monate offen, sinkt es. Wer dieselbe Frage zehnmal stellt, gewinnt dadurch keine Sympathiepunkte.
+Each person remembers an issue. Address it to build trust. Leave it open for three months and trust falls. Asking the same question ten times earns no goodwill.
 
-### Werkgespräche
+### Shop talk
 
-Am Durchgang machen Willi und Emil Witze über den Wagen, der hinter ihnen feststeckt. Bei guter Stimmung bringt einer morgen einen dritten Kaffee für den Fahrer mit. Bei schlechter Stimmung fragen sie sich, warum dieselbe Plauderei oben im Büro als Besprechung gilt. Wer schon länger unzufrieden ist, hat vielleicht ein Kündigungsschreiben in der Tasche. Ob es je abgeschickt wird, bleibt in diesem Gespräch offen.
+Willi and Emil joke about the cart stuck behind them in the doorway. In a good mood, one will bring a third coffee for the driver tomorrow. In a bad mood, they wonder why the same chat upstairs counts as a meeting. Someone unhappy for months might have a resignation letter in their pocket. The conversation leaves you guessing whether they’ll send it.
 
-Die Sprechblase wandert von Person zu Person. Auch an benachbarten Packtischen und Pressen können Beschäftigte miteinander reden, solange keine Wand dazwischenliegt. Dabei arbeiten sie weiter. Auf dem Hof und in der Halle entstehen die Geschichten aus der aktuellen Schicht. Lohn, Überstunden, Luft, Lieferungen, die erste eigene Aktie und selbst ein beantworteter Verbesserungsvorschlag liefern Gesprächsstoff. Dazwischen geht es um Fußball und um die Enttäuschung, wenn in der Keksdose nur Knöpfe liegen.
+The speech bubble follows each speaker. People at neighboring tables and presses can talk while working if no wall separates them. Stories on the floor and in the yard draw on the shift. Pay, overtime, air quality, deliveries, a first share and even a reply to a suggestion give people something to talk about. In between, there’s football and the disappointment of opening a biscuit tin to find buttons.
 
-Ein Tipp auf die Sprechblase zeigt den vollständigen Wortwechsel. Die letzten zwölf Gespräche bleiben mit Ort, Monat, Porträts und damaliger Stimmung im Spielstand erhalten. Ein Porträt öffnet die Personalakte. Dort verrät **Wie findest du die Firma?**, was die Person der Direktion sagen möchte. Bei wenig Vertrauen kann die Antwort deutlich vorsichtiger ausfallen als die Bemerkung unter Kollegen.
+Tap the bubble for the entire exchange. Saves retain the last twelve conversations with location, month, portraits and morale at the time. A portrait opens the personnel file. **How do you like it here?** reveals what someone wants management to hear. With little trust the answer may be far more cautious than a remark to colleagues.
 
-### Wenn die Belegschaft sich organisiert
+### When the workforce organizes
 
-Gespräche können sich von der letzten Fußballpartie auf Lohnunterschiede, schlechte Luft oder den Beinaheunfall am Tor verlagern. Aus gemeinsamen Beschwerden kann eine Gewerkschaft entstehen. Sie stellt Forderungen und verhandelt. Du kannst Zugeständnisse machen, einen Umbau zusagen oder Zeit schinden. Hältst du Zusagen ein, wächst Vertrauen. Scheitern Verhandlungen, drohen Warnstreik und schließlich ein stillstehendes Werk.
+Talk can turn from football to unequal pay, bad air or a near miss at the gate. Shared grievances can lead to a union. It makes demands and negotiates. Offer concessions, promise a refit or stall. Keeping promises builds trust. Failed talks risk a warning strike and eventually a silent factory.
 
-Der Humor trifft vor allem die Direktion. Wenn der Chef aus Kostengründen die zweite Toilette ablehnt, sollte sein neuer Marmorbrunnen vom Pausenraum aus gut zu sehen sein.
+Management takes the brunt of the jokes. When the boss turns down a second toilet on grounds of cost, the break room should have an excellent view of his new marble fountain.
 
-## Maschinen, Material und Verschleiß
+## Machines, materials and wear
 
-Jeder Fertigungsschritt braucht Material, ein passendes Verfahren, eine einsatzfähige Maschine, gegebenenfalls jemanden mit der richtigen Ausbildung und Platz für das Ergebnis. Zwischenlager sind endlich. Fehlt ein Deckel, bleibt der Boden liegen. Ist das Lager voll, kann der Lkw seine Ladung nicht loswerden.
+Every step needs materials, a suitable process, working equipment, a trained operator where required and somewhere to put the output. Buffers are finite. A base waits for its lid. A full warehouse leaves the truck unable to unload.
 
-Du bestimmst pro Maschine Produkt, Arbeitstempo, Priorität und Wartungsplan. Höheres Tempo bringt kurzfristig mehr Stücke, erhöht aber Verschleiß, Abwärme und Ausschuss. Bei einer Wartung steht die Anlage geplant still, bis jemand mit Ersatzteilen den Wartungsplatz erreicht hat. Eine Panne sucht sich den Termin selbst aus.
+Set each machine’s product, speed, priority and maintenance schedule. Higher speed boosts output briefly at the cost of wear, heat and rejects. Planned service stops the machine while someone brings parts to the service point. A breakdown picks its own time.
 
-Die Maschine verrät ihren Zustand. Erst kommt ein unrunder Schlag, dann vibriert das Gehäuse, später wächst ein Ölfleck. Wer mit dem Mauszeiger darüberfährt, sieht die genaue Diagnose. Wer den Ton ausgestellt hat, muss dieselbe Chance haben, das Problem zu entdecken.
+First comes an uneven stroke, then a vibrating housing, then a growing oil stain. Hover for an exact diagnosis. Players with sound off must have the same chance to spot trouble.
 
-Zwei kleine Balken bleiben direkt an der Maschine sichtbar. Oben steht der Zustand, unter 20 Prozent mit rotem Warnzeichen. Unten zeigt Blau, wie viel Zeit die Maschine zuletzt tatsächlich gearbeitet hat. Eine gut gewartete Presse mit leerem blauen Balken ist ein Anlass, den Weg des Materials zu verfolgen.
+Two small bars stay on the machine. The upper one shows condition, with a red warning below 20%. The blue bar below shows how much time the machine has actually worked recently. A well-maintained press with an empty blue bar is a reason to follow the material.
 
-### Warum läuft die Presse nicht?
+### Why has the press stopped?
 
-Das Maschinenbild mit Zustand, Auslastung, Produkt und aktueller Störung bleibt über **Betrieb**, **Ausbau** und **Personal** stehen. Die Nadel hält eine Maschine beim Vergleich offen, der Stern merkt sie im Schnellzugriff vor. Ist die Ausgabe voll, führt **Ursache zeigen** der Ware nach bis zur wartenden Station. Mit dem Probelauf lässt sich prüfen, ob eine zweite Tür oder eine versetzte Pause mehr bringt.
+The machine picture, condition, utilization, product and current fault stay above **Operation**, **Upgrades** and **Staff**. Pin a machine to keep it open for comparison or star it for quick access. When output is full, **Show cause** follows the goods to the waiting station. A test run compares a second door with staggered breaks.
 
-Bei schlechter Luft führt die Spur von der Maschine über die Absaugung bis zum Schornstein. Reichweite, Wanddurchführungen, fehlende Rohrstücke und Kosten sind vor der Bestellung sichtbar. Eine Lücke von einem Feld kostet genau ein Rohrstück, sofern der Rest der Anlage weiterverwendbar ist. Mit der Übergabe endet die Warnung über den fehlenden Anschluss. Der Smog verzieht sich anschließend allmählich.
+For bad air, trace the route from the machine through the extractor to the stack. See the reach, wall openings, missing duct sections and cost before ordering. A one-tile gap costs one pipe section if the rest is reusable. The connection warning clears at handover. Smog then disperses gradually.
 
-Bei der Montage einer Presse folgen Sockel, Antrieb und Gehäuse aufeinander. Auf der Palette erkennt man, welches Teil als Nächstes kommt. Mehrere zusammengehörige Baustellen teilen sich aus der Entfernung eine Fortschrittsanzeige. Die Einzelansicht nennt Phase und Restzeit. Rost, Staub und Reparaturspuren erzählen vom Einsatz der Maschine. Eine Reinigung beseitigt Schmutz, eine Wartung verbessert den technischen Zustand. Auch 2015 kann neben einer modernen Presse noch die grüne Maschine von 1950 stehen.
+A press comes together base first, then drive and housing. The pallet shows which part is next. Related sites share a progress indicator from a distance. Open one for the phase and time remaining. Rust, dust and repair marks tell the machine’s history. Cleaning removes dirt and servicing improves condition. In 2015 the green press from 1950 may still be standing beside a modern one.
 
-### Der Engpass bestimmt den Takt
+### The bottleneck sets the pace
 
-Karl steckt mit dem Teilewagen in der Tür fest. Erna könnte noch sechs Böden pressen. Am Packtisch geht derweil der letzte Deckel durch die Hände. Wo würdest du jetzt ein Regal aufstellen?
+Karl and the parts cart are stuck in the door. Erna could still press six more bases. The packer is handling the last lid. Where would you put a rack?
 
-Das ist die **Theory of Constraints** im Kleinen. Ziel ist, möglichst viele vollständige Aufträge rechtzeitig auszuliefern. Die Auslastung einzelner Maschinen hilft bei der Diagnose. Ein Stapel überzähliger Böden bringt keinen Erlös.
+That’s the **Theory of Constraints** in miniature. Deliver as many complete orders on time as possible. Machine utilization helps diagnose trouble. A stack of surplus bases earns nothing.
 
-1. **Engpass finden.** Im Materialfluss der Hauptlinie siehst du die Pressen, den Teilewagen, den Packtisch und den Stapler. Die Raute folgt einem festgestellten Stillstand oder der höchsten gemessenen Auslastung. Du kannst einen anderen Taktgeber wählen.
-2. **Den Engpass versorgen.** Ein Zwischenlager schützt genau die angeschlossene Übergabe. Zwölf Plätze vor dem Packtisch lassen die Packkräfte bei einem Türstau weiterarbeiten. Dieselben Plätze auf der anderen Seite der Wand erlauben es den Pressen, länger weiterzulaufen. Der Tisch wartet dann immer noch auf Karl.
-3. **Die Freigabe begrenzen.** Im Engpasstakt gibt jede Entnahme am Taktgeber Raum für neue Arbeit frei. Der Bestand unterwegs gehört dazu. Ein angefangener Boden darf seinen Deckel bekommen, auch wenn gerade keine neuen Rohlinge freigegeben werden. Das Prinzip heißt Drum-Buffer-Rope.
-4. **Kapazität schaffen und erneut prüfen.** Eine zweite Tür, mehr Personal oder ein kürzerer Staplerweg können den Engpass verlagern. Ein leeres Regal lässt sich einer anderen erreichbaren Station zuordnen. Seine Verbindung darf höchstens vier begehbare Felder lang sein.
+1. **Find the bottleneck.** Main-line material flow shows the presses, parts cart, packing table and forklift. A diamond follows a detected stoppage or the highest measured utilization. You can select another station to set the pace.
+2. **Feed the bottleneck.** A buffer protects the handoff it connects to. Twelve slots before packing keep the team working during a door jam. Put those slots across the wall and the presses run longer while the table still waits for Karl.
+3. **Limit releases.** In bottleneck mode every withdrawal at the pacing station releases room for more work. Goods in transit count too. A base in progress can still get a lid when the line releases no new blanks. This is Drum-Buffer-Rope.
+4. **Add capacity and check again.** A second door, more staff or a shorter forklift route can move the bottleneck. Reassign an empty rack to another station within four walkable tiles.
 
-Ab 1990 führt der **Leitstand** zur Forschung **Just-in-Time**. Für 1.250 M und regulär fünf Monate Entwicklungszeit lernt das Werk, in kleineren Losen nach Verbrauch nachzubestellen. Die Lieferzeit bestimmt die Bestellschwelle. Die Vorfertigung zieht bereits vorhandene Baugruppen vom Bedarf ab. Bei knapper Kasse kann das den nächsten Auftrag ermöglichen. Bei einer Lieferkrise kann gerade das letzte Regal vor dem Engpass die Schicht retten.
+From 1990 the **Control room** leads to **Just in time**. For 1,250 M and normally five months of development, the plant learns to reorder smaller lots based on consumption. Lead time sets the reorder point. Component production deducts assemblies already in stock. When cash is tight, this may free up enough for the next order. When suppliers fail, that last rack before the bottleneck may save the shift.
 
-### Die Matratze gehört zum Anlagevermögen
+### The mattress counts as a fixed asset
 
-Bleibt die Arbeit aus, nimmt Erna den Schraubenschlüssel zur Hand. Bei einer grundsätzlich einsatzfähigen Maschine bringt die kleine Pflege einmal pro Stillstand 0,6 Prozentpunkte Zustand zurück. Dann wird geputzt. Nach rund zwölf Spielsekunden entfaltet sie das Tageblatt, nach gut zwanzig fallen ihr die Augen zu. Nach gut einer halben Minute steht ein Feldbett neben der Presse. Die Decke hebt und senkt sich. Die Personalakte führt Buch über die Dauer des Leerlaufs.
+When work runs out, Erna picks up a wrench. Once per idle spell, minor care restores 0.6 percentage points of condition on a working machine. Then she cleans. After about twelve game seconds she unfolds the Daily. Just over twenty seconds in, her eyes close. After a little over half a minute there’s a camp bed beside the press. The blanket rises and falls. The personnel file tracks time spent idle.
 
-Ein Stau auf dem Fußweg, eine Lieferung und die Raucherpause haben eigene Tätigkeiten. Sobald wieder Arbeit da ist, gehen die Leute von selbst an ihren Arbeitsplatz. Wer zu viel Personal eingestellt hat, sieht es in der Halle lange vor der nächsten Lohnabrechnung.
+Waiting in foot traffic, waiting for a delivery and taking a smoke break have their own activities. People return to their stations when work resumes. If you’ve hired too many, you’ll see it on the floor long before payday.
 
-## Das Geschäft
+## The business
 
-### Einkauf, Absatz und Konjunktur
+### Purchasing, sales and the economy
 
-Die Volkswirtschaft liefert Angebote für Rohstoffe und Nachfrage nach Produkten. Lieferanten haben begrenzte Mengen, Preise und Lieferzeiten. Kunden unterscheiden sich in Stückzahl, Qualitätsanspruch, Preis und Geduld. Auf dem freien Markt bekommst du kurzfristig Ware los. Ein fester Auftrag gibt Planungssicherheit, hat aber einen Liefertermin und Folgen bei Verzug.
+The economy supplies material offers and product demand. Suppliers have limited quantities, prices and lead times. Customers vary in volume, quality standards, price and patience. The open market lets you sell quickly. A firm order offers certainty with a deadline and consequences for delay.
 
-Unter **Angebote** lassen sich sechs Aufträge pro Seite vergleichen. Auf jeder Karte stehen Produktbild, Stückzahl, Preis, Termin, Laufzeit und geschätzter Gewinn insgesamt und pro Monat. Ein kurzer Auftrag kann trotz kleinerer Rechnung lukrativer sein. Die Schätzungen folgen den aktuellen Kosten. Die Karten behalten ihre Position bis zur nächsten Angebotsrunde oder bis man neu sortiert. Ab sieben Produkten kann man die Auswahl auf eine Branche eingrenzen.
+**Offers** compares six orders per page. Each card shows product art, quantity, price, deadline, duration, total estimated profit and profit per month. A short job with a smaller invoice can pay better. Estimates use current costs. Cards keep their positions until the next round or a new sort. With seven or more products, filter by industry.
 
-Die Hauptlinie nimmt mehrere Aufträge an und fertigt sie nacheinander. Im Menü **Aufträge** kann man die Warteschlange umsortieren und freie Vormerkungen streichen. Ein gewonnener Zuschlag oder ein beim Nachbarn ausgehandelter Auftrag bleibt verbindlich. Für jedes Los laufen die vereinbarten Fristen ab der Annahme. Der Auftrag behält seinen Preis auch beim Monatswechsel. Ein Monatsangebot lässt sich nur einmal gleichzeitig belegen, Lose zum Tagespreis lassen sich mehrfach einplanen. Bei Eigenbedarf zählt der Platzbedarf aller vorgemerkten Lose.
+The main line accepts multiple orders and works through them sequentially. In **Orders**, rearrange the queue and remove optional reservations. Winning bids and orders negotiated with neighbors remain binding. Deadlines start at acceptance for every batch. Prices survive month-end. Each monthly offer can occupy one slot at a time. Spot-price lots can repeat. Internal orders account for the storage needs of all queued batches.
 
-Der Einkauf rechnet Bestände und eintreffende Lieferungen per Bahn und Werksverkehr an. Reicht es für weniger als zwölf Stück, kann man auch diese Restmenge bestellen. Einen Schiffsauftrag kann man während eines laufenden Auftrags vormerken. Der automatische Einkauf dafür wartet auf das Baudock oder die Übernahme der Werft.
+Purchasing counts stocks and deliveries coming by rail or from other plants. If you need fewer than twelve units, you can order just the remainder. Queue a ship contract during another job. Automatic purchasing waits for a building dock or shipyard takeover.
 
-Saison, technische Veränderungen und Konjunktur verschieben den Markt. Im Herbst bestellen alle Dosen, im Januar sitzen drei Konkurrenten auf Restbeständen. In einem Aufschwung steigen womöglich Absatz, Blechpreis und Lohnforderungen gleichzeitig. Eine Krise trifft Betriebe mit großen Lagern und hohen laufenden Verpflichtungen besonders hart.
+Seasons, technology and the business cycle move the market. In autumn everyone orders cans. In January three competitors sit on leftover stock. A boom can raise sales, tinplate prices and wage demands together. A slump hits firms carrying large inventories and heavy commitments hardest.
 
-### Was lohnt sich als Nächstes?
+### What’s worth making next?
 
-Der **Markt** zeigt alle 62 Produkte. **Im Handel** stehen die Waren, die es schon zu kaufen gibt. Dazu gehören auch Produkte, die ein Pionier vor dem üblichen Startjahr liefert. **Serienreif** grenzt die Auswahl auf das Wissen des eigenen Betriebs ein. Im **Ausblick** sieht man künftige Produkte mit ihrem üblichen Startjahr. Das Labor kann mit Vorlaufforschung früher einsteigen. Die Preise erscheinen im Marktvergleich erst zum Handelsstart.
+**Market** lists all 62 products. **On sale** includes anything already trading, even products supplied early by a pioneer. **Ready** limits the list to your know-how. **Upcoming** shows future products and normal launch years. Early research can give your lab a head start. Prices appear in the comparison once trading begins.
 
-Die Spalten **Nachfrage** und **Stückpreis** beziehen sich auf das aktuelle Kundenangebot. Im Produktblatt stehen daneben der Tagespreis und der Absatz aller Anbieter über bis zu zwölf Monate. Die geschätzte **Marge** rechnet mit Material, Löhnen, Energie, Umweltkosten, Wartung, Transport und einem möglichen Abzug für verspätete Lieferung. Dafür zählt auch die bestehende Auftragswarteschlange. Die laufende Kalkulation aktualisiert sich, während die Zeilen bis zur nächsten Sortierung oder Angebotsrunde ihre Position behalten.
+**Demand** and **Unit price** refer to the current customer offer. The product sheet also shows the spot price and up to twelve months of industry-wide sales. Estimated **Margin** accounts for material, wages, energy, environmental costs, maintenance, transport and possible late penalties. It factors in the existing queue. Figures update while rows stay put until a new sort or offer round.
 
-Wer nach „Spiegelbeschichtung“ sucht, findet Rückspiegel und Autos. Ein Klick zeigt den Rohstoff und die Maschinen zur Eigenfertigung. Häkchen markieren vorhandene Maschinen. Die Investition für fehlende Maschinen und die Forschungskosten stehen getrennt von der Stückmarge. Der **Forschungsweg** führt zur nächsten fehlenden Voraussetzung mit Preis und Dauer. Der **Produktkatalog** zeigt, ab wann sich für ein Teil die eigene Maschine lohnt. Kann das Werk den Artikel schon herstellen, geht es direkt zum Angebot und zur Produktionsvorbereitung.
+Search for “mirror coating” to find mirrors and cars. Click for the raw material and machinery needed to make them. Check marks identify equipment you own. Missing equipment and research costs appear separately from unit margin. **Research path** shows the next missing prerequisite, cost and duration. **Product catalog** shows when a machine pays for itself. If your plant can already make the item, go straight to offers and production planning.
 
-### Von Blechdosen zu Schmuckdosen
+### From tin cans to decorative tins
 
-Die Suche nach „Lack“ führt zu Lackblech, Lackhülsen, Lackiererei und Mehrfarblack. Im Katalog steht auch, welche Produkte erst in Zukunft möglich sind. Die Bauleiste zeigt die heute verfügbaren Maschinen. Ohne Vorlauf und Boni kostet Mehrfarblack ab 1951 zunächst 230 M und vier Labormonate. Die konkrete Vorschau berücksichtigt das eigene Labor. Nach dem Abschluss führt eine Meldung zu einem echten Angebot oder zur Vorbereitung der Fertigung.
+Search for coatings to explore coated sheet, coated sleeves, the paint shop and color printing. The catalog includes future products. The build bar shows equipment available today. Without a head start or bonuses, color printing initially costs 230 M and four lab months from 1951. The actual preview accounts for your team. A completion notice leads to a real offer or production planning.
 
-Die Auftragskarte trennt Wartezeit, Produktionsbeginn, Fertigstellung, Verladung, Frist und Zahlungseingang. Solange Messwerte fehlen, dient der theoretische Takt als Anhaltspunkt. Bei stark schwankendem Durchsatz erscheint eine Zeitspanne. Kann die Linie gar nicht anlaufen, steht dort der Grund. Vor dem Umreihen zeigt die Warteliste, welcher andere Auftrag später fertig würde.
+The order card distinguishes waiting time, production start, completion, loading, deadline and payment. Before measurements exist, the theoretical cycle provides an estimate. Variable throughput produces a range. If the line can’t start, you see why. Before reordering, the queue identifies which other job would finish later.
 
-100 Schmuckdosen zu je 6 M bringen regulär 600 M Erlös. Bei Verzug bleiben 480 M. Wer für einen normalen laufenden Auftrag rechtzeitig einmalig drei Monate Aufschub vereinbart und dann liefert, bekommt 552 M. Davon gehen die Produktionskosten ab. Bei der ersten Lieferung von Schmuckdosen kannst du die Vorkalkulation mit den aufgelaufenen Kosten und dem tatsächlichen Zahlungseingang vergleichen. Der Investitionsvergleich zeigt, ab welcher Losgröße sich die eigene Vorfertigung gegenüber dem Zukauf lohnt.
+A hundred decorative tins at 6 M each normally earn 600 M in revenue. Late delivery leaves 480 M. Negotiate a one-off three-month extension in time on a regular active order, then deliver, and you get 552 M. Deduct production costs from that. At the first delivery compare your estimate, accrued costs and actual payment. The investment comparison shows the batch size at which in-house components beat purchasing.
 
-### Vier Lieferungen für einen Stammkunden
+### Four deliveries for a regular customer
 
-Nach zwei abgerechneten Aufträgen kann die **Kundenkartei** einen Liefervertrag anbieten. Sie zeigt Zuverlässigkeit, Reklamationen und die letzten Rechnungen. Erst die Unterschrift verpflichtet zu vier Losen zu je 24 Stück. Preis, Rhythmus, Fristen und ein Monat Zahlungsziel stehen vorher fest. Künftige Lose belegen bereits Kapazität in der Vorschau. Gefährdet ein Eilauftrag die nächste Zusage, erscheint der Name des betroffenen Kunden.
+After two settled orders, **Customer files** may offer a supply contract. Check reliability, complaints and recent invoices. Signing commits you to four batches of 24. Price, frequency, deadlines and one-month payment terms are clear beforehand. Future batches reserve capacity in the preview. If a rush order puts the next commitment at risk, the customer’s name appears.
 
-Verzug kostet 20 % des Erlöses und sieben Punkte Firmenruf. Im letzten Lieferintervall kann die Direktion verlängern oder einen neuen Preis aushandeln. Ohne Zustimmung endet der Vertrag wie vereinbart.
+A delay costs 20% of revenue and seven reputation points. In the last delivery interval you can renew or renegotiate the price. Without agreement the contract expires as planned.
 
-### Welchen Teil des Marktes beliefern wir?
+### How much of the market do we supply?
 
-Die [Marktanteile](art/03-spiel/marktanteile.png) vergleichen je Produkt die ausgelieferten Stückzahlen im laufenden Monat und den elf Monaten davor. Bei einer jungen Firma oder einem älteren Spielstand beginnt die Auswertung mit der ersten vorhandenen Aufzeichnung. Der Balken trennt Stammwerk, eigene Zweigwerke, andere Werke am Ort und auswärtige Anbieter.
+[Market shares](art/03-spiel/marktanteile.png) compares units delivered per product this month and in the preceding eleven months. For a young company or older save, reporting starts with the first available record. The bar separates headquarters, controlled branches, other local plants and outside suppliers.
 
-Der eigene Absatz umfasst Lieferungen an Kunden, direkt verkaufte Vorprodukte und Verkäufe beherrschter Werke. Schon produzierte Lagerware und Transporte innerhalb der Firma zählen nicht. Eine spätere Übernahme lässt frühere Monatszahlen unverändert. Für unabhängige Werke am Ort gilt der simulierte Monatsabsatz. Was von der Nachfrage dann noch offen ist, gilt als geschätzter Absatz auswärtiger Anbieter. Hat im betrachteten Zeitraum niemand etwas verkauft, bleibt der Prozentwert offen.
+Your sales include customer shipments, components sold directly and sales by controlled plants. Goods sitting in stock and internal shipments don’t count. A subsequent acquisition leaves historical figures untouched. Local independent plants use simulated monthly sales. Remaining demand estimates outside sales. If nobody sold anything during the period, the percentage stays blank.
 
-### Gewinn ist noch kein Geld auf dem Konto
+### Profit and cash arrive at different times
 
-**Maschinen verdienen kein Geld.** Wenn die Presse zuschlägt, fällt ein Deckel heraus. Erst wenn der Kunde zahlt, fallen die Münzen. Beim Barverkauf landen sie am Lkw, beim Begleichen einer Rechnung auf dem Schreibtisch des Chefs. Ein grünes Plus zeigt den Eingang. Bei Ausgaben springen die Münzen mit einem roten Minus auseinander, direkt an der Baustelle, der gewarteten Maschine oder dem betroffenen Werk. [Wartung und Weihnachtsprämie im Spiel ansehen](art/03-spiel/muenzen.mp4)
+**Machines don’t earn money.** When a press strikes, out comes a lid. Coins fall when the customer pays. Cash sales appear at the truck, invoice payments on the boss’s desk. A green plus marks receipts. Expenses scatter coins with a red minus at the construction site, serviced machine or plant. [Watch maintenance and the Christmas bonus in the game](art/03-spiel/muenzen.mp4)
 
-Die Auftragskalkulation berücksichtigt Material, Löhne, Energie, Transport, Ausschuss und Wartung. Die Betriebsrechnung erfasst auch laufende Kosten, Zinsen und Steuern. Daneben zeigt ein Zahlungskalender, wann Lieferanten, Löhne, Kreditraten und Steuern fällig werden und wann die Kunden voraussichtlich zahlen.
+Order estimates cover materials, wages, energy, transport, scrap and maintenance. Company accounts also include overhead, interest and taxes. A payment calendar shows when suppliers, wages, loan installments and taxes fall due and when customers are likely to pay.
 
-Für den Dosenauftrag rechnen wir vorläufig in Mark. Die Kosten umfassen nur den Anteil, der auf diesen Auftrag entfällt.
+For now we use marks for the can order. Costs here include only the share attributable to this order.
 
-| Posten | Betrag | Wann fließt das Geld? |
+| Item | Amount | When does the money change hands? |
 |---|---:|---|
-| 120 Dosen zu je 3 Mark | +360 | 30 Tage nach Auslieferung |
-| Blech und Verpackung | −150 | Bei Anlieferung |
-| Löhne | −90 | Am Monatsende |
-| Energie, Transport und Wartung | −50 | Bis Monatsende |
-| **Überschuss vor weiteren Fixkosten, Zinsen und Steuern** | **+70** | |
+| 120 cans at 3 marks each | +360 | 30 days after delivery |
+| Sheet metal and packaging | −150 | On delivery |
+| Wages | −90 | At month-end |
+| Energy, transport and maintenance | −50 | By month-end |
+| **Surplus before other fixed costs, interest and taxes** | **+70** | |
 
-Wenn die Rechnung erst im Dezember bezahlt wird, musst du im November trotzdem 290 Mark aufbringen. Bei 200 Mark in der Kasse fehlen dir 90 Mark, noch bevor du den zweiten Durchgang bezahlst.
+If the customer pays in December, you still have to find 290 marks in November. With 200 marks in the till you’re 90 short before you even pay for the second batch.
 
-### Eine Kasse für alles
+### One account for everything
 
-**Chef und Firma teilen sich eine Kasse.** Oben rechts steht, wie viel du jetzt ausgeben kannst. Kaufst du eine Presse, ist das Geld in der Maschine gebunden. Mit der Presse kannst du verdienen, die Löhne am Freitag musst du aber vom verbleibenden Guthaben zahlen.
+**The boss and the company share one account.** The top right corner shows how much you can spend now. Buy a press and that cash is tied up in machinery. The press can help you earn money, but Friday’s payroll has to come out of the remaining balance.
 
-Neben dem Guthaben zeigt eine Kurve den **Cashflow** über bis zu 24 Monate. Jeden Spieltag kommt ein Punkt dazu. Er fasst die letzten 30 Spieltage zusammen. Beim Monatsabschluss bleiben die Tageswerte erhalten. Der letzte Wert wird bei jeder Zahlung aktualisiert. Ein Überschuss ist über der Nulllinie grün gefüllt, ein Abfluss darunter rot. Eine Kreditauszahlung erhöht den Kontostand und wird in der Firmenkasse getrennt ausgewiesen. Raten und Zinsen zählen als Ausgaben. Über der Kurve kannst du den Spieltag und den Betrag ablesen. Der Pfeil vergleicht die Summe mit den vorherigen 30 Tagen. Auch ein roter Betrag kann einen Aufwärtspfeil haben, wenn der Betrieb weniger Geld verliert. In der [Firmenkasse](art/03-spiel/firmenkasse.png) lassen sich beide Summen und die jüngsten Buchungen nachlesen.
+Next to the balance, a chart tracks **Cash flow** over as many as 24 months. Each game day adds one point covering the last 30 game days. Daily values survive the monthly close. Each payment updates the latest point. Green shading above zero shows a surplus, red below zero a net outflow. A loan payout raises the balance and appears separately in Company funds. Repayments and interest count as expenses. Hover over the chart to see the day and amount. The arrow compares the total with the preceding 30 days. Even a red figure can have an upward arrow if the company is losing less money. [Company funds](art/03-spiel/firmenkasse.png) shows both totals and the latest transactions.
 
-Das meiste lässt sich wieder verkaufen, etwa Maschinen, Stapler, Lagerbestände und freie Grundstücke. Im Eigenschaftsfenster steht, was ein Verkauf heute einbrächte. Bei einer gebrauchten Maschine zählen Zustand, Alter und Nachfrage. Vor dem Verkauf siehst du auch, welche Aufträge ohne die Maschine ins Stocken geraten würden.
+You can sell most things again, including machines, forklifts, inventory and vacant land. The properties window shows what you’d get today. For used machinery, condition, age and demand matter. Before a sale you can also see which orders would stall without the machine.
 
-### Die Bank
+### The bank
 
-Du kannst einen Kredit aufnehmen, um Material vorzufinanzieren, eine Durststrecke zu überstehen oder die Halle auszubauen. Die Bank zeigt vor der Unterschrift Summe, Laufzeit, Zinsbindung, Tilgung, voraussichtliche Gesamtkosten und nächste Fälligkeit.
+Borrow to cover materials up front, ride out a lean spell or expand the factory floor. Before you sign, the bank shows the principal, term, fixed-rate period, repayments, estimated total cost and next payment date.
 
-**Angebotener Jahreszins = Marktzins der Volkswirtschaft + Aufschlag für deine Bonität.**
+**Annual rate offered = market rate + premium for your credit risk.**
 
-Der Marktzins ändert sich mit der gesamtwirtschaftlichen Lage. Für die Bonität zählen unter anderem Schulden im Verhältnis zum Ertrag, Rücklagen und pünktliche Zahlungen. Die Bank begründet ihren Aufschlag und nennt den verfügbaren Kreditrahmen. Zwei Fabriken können am selben Tag sehr unterschiedliche Angebote bekommen.
+The market rate moves with the economy. Debt relative to earnings, reserves and timely payments all affect your credit rating. The bank explains the premium and shows your available credit. Two factories can receive very different offers on the same day.
 
-| Beispiel für 12.000 Mark Restschuld | Marktzins | Aufschlag | Jahreszins | Zinsen im nächsten Monat |
+| Example with 12,000 marks outstanding | Market rate | Premium | Annual rate | Next month’s interest |
 |---|---:|---:|---:|---:|
-| Solider Betrieb | 4 % | 2 % | 6 % | 60 Mark |
-| Gleicher Markt, schwache Bonität | 4 % | 6 % | 10 % | 100 Mark |
-| Schwache Bonität, gestiegener Marktzins | 6 % | 6 % | 12 % | 120 Mark |
+| Sound business | 4% | 2% | 6% | 60 marks |
+| Same market, poor credit | 4% | 6% | 10% | 100 marks |
+| Poor credit, higher market rate | 6% | 6% | 12% | 120 marks |
 
-Die monatlichen Zinsen fallen auf die Restschuld an. Tilgung kommt hinzu und senkt die künftige Restschuld. Beim Festzins gilt der vereinbarte Satz bis zum Ende der Bindung. Bei variablen Krediten prüft die Bank Marktzins und Bonität zu vereinbarten Terminen neu. Eine Warnung zeigt vorher, wie sich die nächste Rate verändert.
+Monthly interest accrues on the outstanding balance. Principal payments come on top and reduce the balance for future months. A fixed rate holds for the agreed period. For variable-rate loans, the bank reassesses the market rate and your credit at agreed intervals. A warning shows the change in your next payment ahead of time.
 
-Eine verpasste Rate schadet der Bonität und verteuert die nächste Finanzierung. Bevor die Bank den Hahn zudreht, kannst du über eine Umschuldung verhandeln, Lagerbestände verramschen oder Maschinen verkaufen. Wenn auch dann fällige Zahlungen nicht mehr zu leisten sind, droht die Insolvenz.
+A missed payment hurts your credit and makes your next loan more expensive. Before the bank cuts you off, you can negotiate refinancing, sell stock at a discount or sell machinery. If you still can’t pay your bills on time, you face insolvency.
 
-### Die eigene Firma an der Börse
+### Taking your company public
 
-Der [Börsengang](art/03-spiel/boerse.png) bringt Geld für die nächste Halle oder eine Übernahme. Du gibst zunächst 10, 25 oder 51 % ab. Danach kannst du einmal im Monat weitere Aktien verkaufen oder zurückkaufen. Die Bank behält je Handel 2 % ein. Der Kurs folgt Firmenvermögen, jüngsten Ergebnissen, Konjunktur, Marktzins und Vertrauen. Frisches Kapital aus der Aktienausgabe hebt den nächsten Kurs nicht von selbst.
+An [initial public offering](art/03-spiel/boerse.png) raises money for the next building or acquisition. Start by selling 10%, 25% or 51% of the company. You can then sell more shares or buy them back once a month. The bank takes 2% of each trade. The share price reflects company wealth, recent results, the business cycle, market rates and confidence. Issuing shares brings in cash without automatically raising the next share price.
 
-Der Aufsichtsrat beginnt mit 75 von 100 Vertrauenspunkten. Alle drei Spielmonate zieht er Bilanz. Ein Gewinnquartal bringt 15 Punkte, ein ausgeglichenes Ergebnis verändert das Vertrauen nicht. Jede aufgedeckte Bestechung kostet weitere 20 Punkte. Kredite und Aktienausgaben zählen beim Quartalsergebnis nicht als Umsatz.
+Board confidence starts at 75 out of 100. The board reviews results every three game months. A profitable quarter earns 15 points, breaking even leaves confidence unchanged. Each bribe that comes to light costs another 20 points. Loans and share issues don’t count as quarterly revenue.
 
-| Streubesitz | Anteil des Gewinns zur Verteilung | Limit für neue Kredite | Vertrauensverlust je Verlustquartal |
+| Public float | Share of profit set aside for distribution | Limit on new borrowing | Confidence lost per quarter in the red |
 |---|---:|---:|---:|
-| 1 bis 24 % | 25 % | 100 % | 12 Punkte |
-| 25 bis 50 % | 50 % | 70 % | 20 Punkte |
-| 51 bis 100 % | 75 % | 40 % | 30 Punkte |
+| 1–24% | 25% | 100% | 12 points |
+| 25–50% | 50% | 70% | 20 points |
+| 51–100% | 75% | 40% | 30 points |
 
-Die außenstehenden Aktionäre erhalten ihren Anteil am ausgeschütteten Gewinn. Bei 40 % Streubesitz und 300 M Quartalsgewinn gehen 60 M aus der Kasse. Droht beim nächsten Verlust die Entlassung, warnt der Aufsichtsrat. Bei null Vertrauen räumt der Chef das Büro, selbst wenn noch Geld im Tresor liegt. Ein vollständiger Rückkauf beendet die Börsennotierung.
+Outside shareholders receive their share of distributed profits. With a 40% float and 300 M in quarterly profit, 60 M leaves the company account. The board warns you when one more loss could cost you your job. At zero confidence the boss clears out the office, even with money left in the safe. Buying back all outstanding shares takes the company private again.
 
-### Steuererklärung mit Gewissensfrage
+### A tax return and a matter of conscience
 
-Zum Jahresabschluss legt die Buchhaltung dem Chef die Steuererklärung vor. Du kannst alle Einnahmen angeben oder einen Teil verschweigen. Das Fenster zeigt, wie viel Steuern du bei vollständigen Angaben zahlen würdest und wie viel Geld durch den **Steuerbetrug** vorerst in der Kasse bliebe. Der Chef schaut abwechselnd auf den Füller und auf den Kostenvoranschlag für die neue Presse.
+At year-end the accountants bring the boss a tax return. You can report all revenue or keep some of it quiet. The window shows the tax bill for a full declaration and how much **tax fraud** would leave in the till for now. The boss looks from the fountain pen to the quote for the new press and back again.
 
-Mit der Unterschrift ist die Sache für dich erst einmal erledigt. Das Spiel merkt sich die verschwiegenen Einnahmen jedes Jahres. Auch wenn du inzwischen wieder alles angibst, kann das Finanzamt bei einer späteren Prüfung frühere Abschlüsse aufrollen. Fliegt der Betrug auf, kommen Nachzahlung und Geldstrafe in den Zahlungskalender. Ausgerechnet in dieser Woche könnte auch die nächste Kreditrate fällig sein.
+Once you sign, that’s it for now. The game remembers undeclared revenue for each year. Even after you go back to reporting everything, the tax office can reopen old accounts during a later audit. If it uncovers fraud, back taxes and a fine go on the payment calendar. Just your luck if the next loan payment falls due that same week.
 
-## Das Büro über der Halle
+## The office above the factory floor
 
-Am Büro erkennst du auf einen Blick, wie reich die Firma ist. Die Einrichtung und die Garderobe des Chefs verändern sich automatisch. Für Teppiche und Diamantringe gibt es weder ein Privatkonto noch einen eigenen Einkauf.
+The office tells you at a glance how rich the company is. The furnishings and the boss’s wardrobe change automatically. Carpets and diamond rings need no private account or shopping trip.
 
-Neben der Fabrik steht zu Beginn eine [Chefhütte](art/03-spiel/anwesen-0.png). Das Firmenvermögen bestimmt, ob dort ein Einfamilienhaus ab 1.800 M, ein Landhaus ab 5.500 M, eine Villa ab 18.000 M, ein Herrenhaus ab 60.000 M oder ein [Schloss mit Park](art/03-spiel/anwesen-5.png) ab 250.000 M steht. Bei Verlusten schrumpft auch das Anwesen. Ein Klick zeigt die nächste Schwelle und den Weg zum Industriemagnaten.
+A [little shack for the boss](art/03-spiel/anwesen-0.png) stands beside the factory at the start. Company wealth determines what takes its place. A detached house appears at 1,800 M, a country house at 5,500 M, a villa at 18,000 M, a mansion at 60,000 M and a [palace with parkland](art/03-spiel/anwesen-5.png) at 250,000 M. Losses shrink the estate. Click to see the next threshold and your progress toward becoming an industrial tycoon.
 
-Am Zaun steht auf einem viel zu großen Parkplatz ein rostiger VW Käfer. Das Schild „CHEF“ ist schon vergoldet. Ab **2.600 M** Firmenvermögen bekommt der Käfer eine Zweifarblackierung und Weißwandreifen. Bei **8.000 M** folgt eine rote Ponton-Limousine, bei **27.000 M** die blaue Direktionslimousine. Ab **90.000 M** flattert der Werkswimpel am schwarz-goldenen **Rolls-Royce**. Sinkt das Vermögen, geht es die ganze Reihe wieder zurück. Das Schild bleibt.
+A rusty VW Beetle occupies an absurdly large parking space by the fence. The “BOSS” sign is already gold-plated. At **2,600 M** in company wealth, the Beetle gets two-tone paint and whitewall tires. A red pontoon sedan follows at **8,000 M**, then a blue executive sedan at **27,000 M**. At **90,000 M** the company pennant flutters on a black-and-gold **Rolls-Royce**. If wealth falls, the cars go back down the ranks. The sign stays.
 
-**Gleiches Vermögen, neuer Jahrgang.** Ab Mai 1974 tritt ein Kompaktwagen an die Stelle des Käfers. Eine Stufe höher steht der Sportkompakte mit Heckspoiler. Die rote Limousine, der blaue Direktionswagen und der schwarz-goldene Rolls behalten ihre Erkennungsfarben. Ab 1991 werden die Karosserien runder, ab 2012 fallen die schmalen Scheinwerfer und Glasdächer auf. Das gilt auch auf den Parkplätzen der Konkurrenz. Zu einem Geschäftsbesuch fährt der Chef mit demselben Wagen hin und zurück, selbst wenn dazwischen ein Modellwechsel liegt.
+**Same wealth, new model year.** From May 1974 a compact hatchback replaces the Beetle. One level up, the sporty compact has a rear spoiler. The red sedan, blue executive car and black-and-gold Rolls keep their signature colors. Bodywork gets rounder in 1991. Slim headlights and glass roofs stand out from 2012 onward. The same goes for competitors’ parking lots. On business trips the boss drives the same car there and back, even if a new model comes out in between.
 
-| Lage | Auf der Galerie | Beim Hineinzoomen |
+| Fortunes | On the mezzanine | Up close |
 |---|---|---|
-| Klamm | Klapptisch, nackte Glühbirne, leerer Safe | Der Chef dreht die abgewetzten Manschetten um. |
-| Es läuft | Ledersessel, Teppich, erste Geldbündel | Er poliert das Namensschild und übt seine Unterschrift. |
-| Prächtig | Goldbarren neben dem Safe, Maßanzug, Hausbar | Beim Telefonieren funkeln die Diamantringe. |
-| Unverschämt reich | Der Safe quillt über. Gold dient als Türstopper. | Der Chef braucht Hilfe, um die Hand aus der Hosentasche zu ziehen. |
+| Strapped | Folding table, bare bulb, empty safe | The boss turns worn cuffs inside out. |
+| Doing well | Leather armchair, carpet, first bundles of cash | The boss polishes the nameplate and practices signing checks. |
+| Thriving | Gold bars beside the safe, tailored suit, cocktail cabinet | Diamond rings sparkle during phone calls. |
+| Filthy rich | The safe overflows. Gold doubles as a doorstop. | The boss needs a hand getting his own out of his pocket. |
 
-Bei Verlusten kommen die Möbelpacker wieder. Die hellen Rechtecke an der Wand verraten, wo die Gemälde hingen. Als Letztes verschwindet der Ring.
+When losses mount, the movers come back. Pale rectangles on the wall give away where the paintings hung. The ring goes last.
 
-**Vorschlag für die Bewertung.** Für das Büro zählt das Firmenvermögen. Zum Guthaben kommen der aktuelle Wert von Grundstücken, Gebäuden, Maschinen und Vorräten sowie offene Kundenforderungen. Davon gehen Schulden und ausstehende Zahlungen ab. Diese Rechnung läuft im Hintergrund. Ein Kredit macht den Chef also ebenso wenig reicher, wie ihn der Bau einer werthaltigen Halle plötzlich zum Bettler macht.
+**Proposed valuation.** The office reflects company wealth. Add the current value of land, buildings, machinery, inventory and outstanding customer invoices to cash. Subtract debt and unpaid bills. This runs in the background. Taking out a loan won’t make the boss rich any more than building a valuable factory will suddenly leave him penniless.
 
-### Gestiftet von der Belegschaft
+### A gift from the workforce
 
-Am Werkstor steht ein kleines Blumenbeet. Eines Morgens liegt Konfetti auf dem Hof und aus den Blumen schaut der Chef. Im *Blechstädter Tageblatt* erklärt die Belegschaft, wie das [Denkmal](art/03-spiel/chefstatue.mp4) zustande kam.
+There’s a little flower bed by the factory gate. One morning confetti covers the yard and the boss is peering out of the flowers. In *The Blechstadt Daily* the staff explain how the [monument](art/03-spiel/chefstatue.mp4) came about.
 
-| Firmenvermögen ab | Auf dem Ehrenplatz | Aus der Widmung |
+| Company wealth | In pride of place | From the dedication |
 |---|---|---|
-| 12.000 M | Kleine Büste aus Kalkstein | „Für den ganzen Chef hat die Sammlung noch nicht gereicht. Die Nase ist aber schon lebensgroß.“ |
-| 90.000 M | Kupferfigur in voller Größe, mit Monokel und Stock | „Den Spazierstock hat die Dreherei spendiert.“ |
-| 500.000 M | Großes goldenes Standbild. Der Chef hält die erste Blechdose wie einen Pokal hoch. | „Die Dose in seiner Hand ist aus purem Gold. Laut Buchhaltung war das unsere teuerste Verpackung.“ |
+| 12,000 M | Small limestone bust | “The collection didn’t stretch to the whole boss. The nose is already life-size.” |
+| 90,000 M | Life-size copper figure with monocle and cane | “The machine shop threw in the walking stick.” |
+| 500,000 M | A great golden statue. The boss holds up the first tin can like a trophy. | “The can in his hand is solid gold. Accounts says it’s our most expensive packaging yet.” |
 
-Die Belegschaft sammelt zum Monatsende, wenn die Stimmung mindestens 60 % beträgt, niemand streikt und das Konto gedeckt ist. Auch nach einem großen Gewinn wird pro Monat höchstens eine Stufe enthüllt. Löhne und Firmenkasse bleiben unberührt. Ab 250.000 M liegt ein Blumenkranz um den Sockel. Ab einer Million sprudeln goldene Münzen in den Brunnen der [Goldstatue](art/03-spiel/chefstatue.png).
+The staff pass the hat at month-end when morale is at least 60%, nobody’s on strike and the account is in the black or at zero. Even after a windfall they unveil at most one new level per month. Wages and company funds stay untouched. At 250,000 M a wreath appears around the pedestal. At one million, gold coins cascade into the fountain of the [gold statue](art/03-spiel/chefstatue.png).
 
-Bei Verlusten holt der Hausmeister die kleinere Figur wieder hervor. Die bereits gestifteten Statuen bleiben im Spielstand erhalten. Wenn das Geschäft wieder läuft, braucht es für dieselbe Statue keine neue Sammlung.
+After losses the caretaker brings the smaller figure out again. The save keeps every statue already donated. Once business picks up, there’s no need for a second collection for the same statue.
 
-## Von 1950 bis heute
+## From 1950 to today
 
-Der **Forschungsbaum wächst mit den Jahren**. Das Einführungsjahr zeigt, wann ein Verfahren allgemein bekannt wird. Das eigene Labor kann es früher entwickeln. Entwicklung bindet Geld, Personal und Zeit. Für die Serienfertigung brauchst du außerdem passende Anlagen, geschulte Leute und einen funktionierenden Materialfluss.
+The **research tree grows over the years**. The introduction year shows when a process becomes widely known. Your lab can develop it earlier. Development ties up money, staff and time. Mass production also takes the right equipment, trained workers and a steady flow of materials.
 
-**Von der Maschine ins Labor.** Wer dem Packtisch beim Arbeiten zusieht und die Warteschlange verkürzen will, findet direkt am Tisch die passenden Verbesserungen. Ein Förderband beschleunigt das Verpacken um 30 %. Dafür musst du erst Rollenbahnen erforschen und dann das Band neben den Tisch bauen. Robotik bringt später weitere 25 % und wirkt gleich nach Abschluss der Forschung. Das Maschinenfenster zeigt den Nutzen und den aktuellen Stand. Ein Klick öffnet den Forschungsweg mit allen fehlenden Vorarbeiten, Kosten und Zeiten. In der Vorfertigung siehst du außerdem, welche Produktentwicklung von vorhandenen Maschinen profitiert.
+**From machine to lab.** If you’re watching the packing table and want to shorten the queue, you’ll find the relevant improvements right there at the table. A conveyor belt speeds up packing by 30%. First research roller conveyors, then build the belt next to the table. Later, robotics adds another 25% as soon as research finishes. The machine window shows the benefit and current status. One click opens the research path with all outstanding prerequisites, costs and times. In parts production you can also see which products your existing machines make easier to develop.
 
-Ein Beispiel für verzweigte Fähigkeiten und Produkte, mit groben Spielzeiträumen.
+Here’s one example of how skills and products branch out, with approximate periods in the game.
 
-| Zeitraum | Was hinzukommt | Was sich damit herstellen lässt |
+| Period | New capabilities | What you can make |
 |---|---|---|
-| 1950er | Blech zuschneiden, pressen, fügen | Dosen, Schalen, einfache Gehäuse |
-| 1960er und 70er | Lackieren, Kunststoff formen, Elektromontage | Bedruckte Dosen, Griffe, Tischventilatoren |
-| 1980er und 90er | Präzisionsfertigung, Elektronikmontage, automatische Prüfung | Steuergeräte, elektronische Haushaltsgeräte |
-| 2000er bis heute | Sensorik, vernetzte Steuerungen, Materialrückgewinnung | Messgeräte, vernetzte Geräte, aufbereitete Baugruppen |
+| 1950s | Cutting, pressing and joining sheet metal | Cans, trays, simple housings |
+| 1960s and 1970s | Coating, plastics molding, electrical assembly | Printed tins, handles, desk fans |
+| 1980s and 1990s | Precision manufacturing, electronics assembly, automated testing | Control units, electronic home appliances |
+| 2000s to today | Sensors, networked controls, material recovery | Measuring instruments, connected devices, refurbished assemblies |
 
-Die Dosenpresse kann später Gehäuse liefern. Mit Elektromontage und zugekauften Motoren entsteht daraus ein neues Geschäft. Oder du bleibst Dosenspezialist, kaufst eine Lackieranlage und verkaufst hochwertige Geschenkverpackungen. Dann braucht die Halle plötzlich mehr Abluft.
+Later the can press can turn out housings. Add electrical assembly and buy motors and you have a new line of business. Or specialize in cans, buy a coating line and sell luxury gift tins. Suddenly the factory needs more ventilation.
 
-**Die Zeit fährt am Werkstor vorbei.** 1950 tuckern Käfer und runde Limousinen durch Blechstadt. In den Sechzigern kommen zweifarbige Wagen mit Heckflossen hinzu. Ab [Mai 1974](https://www.volkswagen-newsroom.com/de/der-neue-golf-das-auto-internationale-fahrvorstellung-2797/der-neue-golf-retrospektive-die-geschichte-des-golf-2852) mischt sich ein orangefarbener Kompaktwagen nach dem Vorbild des ersten Golf darunter. Weitere [Generationen](https://www.volkswagen-newsroom.com/de/golf-19466) folgen 1983, 1991, 1997, 2003 und 2012, später auch Elektroautos. Wer an der Ampel wartet, behält seinen Wagen. Neue Modelle kommen mit dem Verkehr vom Kartenrand, ältere bleiben noch einige Jahre im Straßenbild.
+**Time rolls past the factory gate.** In 1950 Beetles and rounded sedans putter through Blechstadt. Two-tone cars with tail fins join them in the sixties. From [May 1974](https://www.volkswagen-newsroom.com/de/der-neue-golf-das-auto-internationale-fahrvorstellung-2797/der-neue-golf-retrospektive-die-geschichte-des-golf-2852) an orange compact modeled on the first Golf joins the traffic. More [generations](https://www.volkswagen-newsroom.com/de/golf-19466) follow in 1983, 1991, 1997, 2003 and 2012, then electric cars. Anyone waiting at the lights keeps their car. New models arrive from the edge of the map and older ones stay on the road for a few more years.
 
-Vom Fahrrad mit Ledertasche zum E-Bike, von der Glühlampe zur LED-Ampel, von der Schreibtischlampe zum Bildschirm. Der Wandel passiert von selbst und kostet dich nichts. Auch in den Nachbarwerken wechseln Fassaden, Fenster, Beleuchtung und Arbeitskleidung. Auf dem Hof bekommt der Stapler eine Schutzscheibe und später einen elektrischen Antrieb. Im Büro löst ein Laptop den Röhrenmonitor ab. Über den Kauf und das Aufrüsten der Maschinen entscheidest du selbst. Eine alte Presse kann 2020 noch zwischen Robotern stehen und behält dabei die Bedienelemente ihres Baujahrs.
+A bicycle with a leather satchel gives way to an e-bike, traffic lights switch from bulbs to LEDs, a screen takes the place of a desk lamp. This all happens automatically at no charge. Neighboring factories change their facades, windows, lighting and work clothes too. In the yard the forklift gets a protective screen and later an electric drive. In the office a laptop replaces the CRT monitor. You decide when to buy and upgrade machinery. An old press can still stand among robots in 2020 with the controls it had the year it was built.
 
-**Auf Straße, Schiene und Wasser.** Das Autowerk zeigt am Band das aktuelle Modell. Ab 1980 liegt ein Containerfrachter am Kai. Ab 1990 rollen Sportmotorräder aus der Montage und Frontlenker zwischen den Werken. Auf ihrer Pritsche sieht man die tatsächliche Ladung. 2000 kommt der moderne Hafenschlepper hinzu, 2005 eine Rangierlok mit Batterieantrieb. Lieferzeiten, transportierte Mengen und der Wert des Fuhrparks bleiben gleich.
+**By road, rail and water.** The car factory shows the current model on the assembly line. A container ship docks at the quay from 1980. From 1990 sports bikes roll off the line and cab-over trucks shuttle between plants. You can see the actual cargo on their flatbeds. A modern harbor tug arrives in 2000 and a battery-powered switcher locomotive in 2005. Delivery times, freight volumes and fleet value stay the same.
 
-### Der Wettlauf zum Patentamt
+### The race to the patent office
 
-Mit **Vorlaufforschung** kann das Labor zwei Jahre vor dem regulären Termin anfangen. Fachkräfte vergrößern den Vorsprung auf bis zu fünf Jahre. Jedes vorgezogene Jahr erhöht die Kosten um 20 %. Bereits vorhandene Maschinen können die Rechnung senken. Die Abhängigkeiten des Forschungsbaums bleiben bestehen. Vor dem allgemeinen Marktstart bringt ein fertiges Produkt 8 % Preisvorteil.
+**Early research** lets the lab start two years ahead of schedule. Specialists can extend that lead to five years. Each year you gain adds 20% to the cost. Machines you already own can bring the price down. Research prerequisites still apply. Before general release a finished product commands an 8% price premium.
 
-Fünf Jahre nach dem regulären Marktstart wird ein Verfahren zum **Industriestandard**. Im Januar erwirbst du automatisch das Wissen für die betreffenden Produkte und Prozesse. Die Zeitung nennt die neuen Standards. Maschinen, Anschlüsse und Bauarbeiten kosten weiterhin Geld. Auch die Konkurrenz kann die Verfahren ihrer Branche übernehmen. Ein laufender Patentschutz bleibt wirksam.
+Five years after the regular market launch a process becomes an **industry standard**. In January you automatically acquire the knowledge for the relevant products and processes. The newspaper lists new standards. Machines, connections and construction still cost money. Competitors can adopt processes in their industry too. Existing patents remain in force.
 
-Im Markt, im Katalog und im Forschungsbaum kannst du die Termine vergleichen. Verspricht ein Auftrag nach der aktuellen Laborschätzung keinen Zeitgewinn, zeigt das Spiel den kostenlosen Termin und verhindert die Ausgabe. Beim Laden älterer Spielstände werden alle inzwischen fälligen Verfahren ergänzt. Bereits bezahlte Projekte laufen für die eigene Patentchance zu Ende.
+Compare dates in the market, catalog and research tree. If the lab’s current estimate shows no time advantage, the game displays the date the technology becomes free and prevents you from spending the money. Loading an older save adds all processes whose time has come. Projects you already paid for run to completion so you still have a chance to patent them.
 
-Nach einem eigenen Forschungsabschluss öffnet sich die Patentakte. Auch Beschäftigte aus der Produktion reichen eigene Vorschläge zu Produkten und Maschinen ein. Im Patentbüro steht, wer die Idee hatte und wann die Anmeldefrist endet. Pro laufendem Antrag braucht die Firma einen Patentanwalt. Bis zu drei lassen sich für je 10 M einstellen, dazu kommen je 3 M im Monat und die Anmeldegebühr.
+Completing research opens the patent file. Production staff also submit ideas for products and machines. The patent office shows who had the idea and when the filing period ends. The company needs one patent attorney per active application. Hire up to three at 10 M each, plus 3 M per month each and a filing fee.
 
-Für die Anmeldung bleibt ein Jahr. Nach einem weiteren Jahr Prüfung beginnt der zehnjährige Schutz. Beim **Produktpatent** dürfen nur eigene Werke diesen Artikel verkaufen. Der Marktpreis steigt um 12 %. Beim **Maschinen- oder Verfahrenspatent** bleibt die Verbesserung der eigenen Firma vorbehalten. Sie arbeitet im betroffenen Schritt 15 % schneller, Konkurrenten weichen auf ältere Technik aus. Nach Ablauf bleibt die Fähigkeit im Betrieb. Der exklusive Vorteil endet.
+You have one year to file. After another year of review, protection lasts ten years. With a **Product patent** only your plants may sell the item. The market price rises by 12%. A **machine or process patent** reserves the improvement for your company. Your operation runs 15% faster at that step while competitors fall back on older technology. When the patent expires you keep the skill and lose the exclusive advantage.
 
-### Vom Brett zum Stuhl, vom Reifen zum Auto
+### From board to chair, from tire to car
 
-Der Produktkatalog verbindet die Branchen. Ein Eintrag zeigt Einführung im Spiel, Vorgänger, Material, Maschinen, Teile und Verkaufspreis. Die Jahreszahlen steuern den Spielverlauf in Blechstadt. Ein Flugzeug kann also vor der ersten computergesteuerten Fräse vom Band laufen. Wer die Fräse später entwickelt, erschließt sich Präzisionsteile, Leichtmetallfelgen und weitere Fahrzeugtypen.
+The product catalog connects industries. Each entry shows when the product appears in the game, its predecessors, material, machines, parts and selling price. The dates set the pace in Blechstadt. An aircraft can roll off the line before the first computer-controlled mill. Develop that mill later and you gain access to precision parts, alloy wheels and more vehicle types.
 
-* **Holz und Papier.** Sägewerk und Hobelmaschine liefern Zuschnitte für Stühle, Tische und Schränke. Polstermöbel brauchen zusätzlich Stoff. Papierrollen führen zum Buchdruck.
-* **Textilien.** Der Webstuhl verarbeitet Fasern. Über Färberei und Nähmaschine entstehen Kleidung, Bespannungen für Regenschirme und später Jacken aus Recyclingfasern.
-* **Stahl und Fahrzeuge.** Aus Walzstahl entstehen Tragwerke und Karosserieteile. Reifen kommen aus der Vulkanisierpresse, Spiegel aus der Beschichtung. Die Montage verwendet ganze Teilesätze. Pkw, Lastwagen und Motorräder teilen sich Zulieferer. Ein fehlender Reifensatz kann drei Linien auf einmal ausbremsen.
-* **Wasser und Luft.** Die Werft verbindet Stahlbau, Schiffsrümpfe, Antrieb und später Akkus. Ein eigenes Baudock am Hafen oder die Übernahme der Werft ist Voraussetzung für den Schiffbau. In der Flugzeughalle beginnt es mit Propellermaschinen. Später folgen Verkehrsflugzeuge und elektrische Antriebe.
-* **Elektroindustrie.** Platinenbestückung, Sensorik und Akkufertigung führen von Haushaltsgeräten und Rechnern bis zu Robotern, Drohnen und Wärmepumpen.
+* **Wood and paper.** A sawmill and planer supply cut stock for chairs, tables and cabinets. Upholstered furniture also needs fabric. Paper rolls lead to book printing.
+* **Textiles.** The loom turns fibers into cloth. Dyeing and sewing produce clothing, umbrella canopies and eventually jackets made from recycled fibers.
+* **Steel and vehicles.** Rolled steel goes into structures and body panels. Tires come from the vulcanizing press and mirrors from the coating line. Assembly uses complete sets of parts. Cars, trucks and motorcycles share suppliers. A missing set of tires can slow three lines at once.
+* **Water and air.** The shipyard combines structural steel, hulls, propulsion and later batteries. To build ships you need your own building dock at the harbor or control of the shipyard. Aircraft production starts with propeller planes. Airliners and electric propulsion follow.
+* **Electrical equipment.** Circuit board assembly, sensors and battery production take you from household appliances and computers to robots, drones and heat pumps.
 
-Ein Auftrag verbraucht eine Einheit des Hauptmaterials und die angegebenen Teilesätze. Vorprodukte lassen sich zukaufen oder mit eigenem Personal fertigen. Welche Variante sich lohnt, hängt vom Einkaufspreis, der vorhandenen Technik und der Stückzahl ab. Die eigene Abteilung bindet Fläche, Lohn und Wartung. Bei Großprodukten steht eine Einheit im Materialfluss für einen vollständigen Bausatz. Im Stammwerk steht die gemeinsame Endmontage bei großen Produkten für den Abschluss des Auftrags. Am Packtisch sieht man ein Modell der fertigen Ware. Die Beispielwerke zeigen zusätzlich die Montage im größeren Maßstab.
+An order consumes one unit of the main material and the specified sets of parts. You can buy components or make them with your own staff. The better choice depends on purchase price, equipment on hand and volume. An in-house department requires space, wages and maintenance. For large products one unit moving through the factory represents a complete kit. At the main plant the shared final assembly line completes the order for these products. A model of the finished goods appears on the packing table. The example plants also show assembly at a larger scale.
 
-### Wer baut die Rückspiegel?
+### Who makes the rear-view mirrors?
 
-Im [Produktkatalog des Autowerks](art/03-spiel/autowerk.png) stehen links die benötigten Teile, in der Mitte das gewählte Produkt und rechts die Abnehmer. Ein Klick auf **Rückspiegel** wechselt die Perspektive. Links erscheinen das Spiegelglas und die benötigten Teile, rechts die Autos, Lastwagen und später die Elektroautos. Wer im Fenster einer Maschine nachsieht, findet alle Produkte, an denen sie mitarbeiten kann. Der Forschungsbaum beantwortet eine andere Frage. Dort steht, welche Verfahren die Belegschaft erst beherrschen muss.
+The [car factory’s product catalog](art/03-spiel/autowerk.png) shows required parts on the left, the selected product in the middle and its buyers on the right. Click **Rear-view mirrors** to change perspective. Mirror glass and the necessary parts appear on the left, cars, trucks and eventually electric cars on the right. Each machine window lists every product it can help make. The research tree shows which processes the workforce still has to master.
 
-Für den Einstieg als Zulieferer reichen einzelne Arbeitsschritte. Die Glasscheiben aus dem Glasofen lassen sich direkt verkaufen. Wer sie beschichtet, kann Spiegelsätze anbieten. Mit einem eigenen Auftrag für Rückspiegel kommt die Herstellung der kompletten Baugruppe hinzu. Der Autokonzern benötigt außerdem Karosserieblech, Karosserie, Motor und Reifen. Eine Walzstraße kann sowohl dem Stahlbau für Karosserien als auch dem Motorenbau zuarbeiten. Ihr Stillstand trifft also zwei Äste zugleich.
+You can enter the supply chain with a single operation. Sell glass sheets straight from the glass furnace. Coat them and you can offer mirror sets. Take an order for rear-view mirrors and you make the complete assembly. The car company also needs sheet metal, bodies, engines and tires. A rolling mill can supply steel for both bodywork and engines. A stoppage hits two branches at once.
 
-**Eigenbedarf** legt zwölf fertige Sätze ins Regal. Pro Sorte ist Platz für 36. Erst eine spätere Lieferung an einen Kunden bringt Geld. Die Montage nimmt pro Position zuerst eine passende fertige Baugruppe, dann ein Teil aus der Vorfertigung. Fehlt beides, kauft sie zu oder wartet, wenn der Zukauf gesperrt ist. Überzählige Bestände lassen sich verkaufen. Ein belegter Lagerplatz und gebundenes Geld sind der Preis für mehr Liefersicherheit.
+**Internal use** puts twelve finished sets on the rack. There’s room for 36 of each kind. Money comes in only when you deliver to a customer later. For each item, assembly first takes a matching finished assembly, then a part from in-house production. If neither is available, it buys the part or waits if purchasing is disabled. You can sell surplus stock. More reliable delivery comes at the cost of storage space and tied-up cash.
 
-Vorhandene Maschinentypen verbilligen die Entwicklung der 53 neuen Produkte um jeweils zwölf Prozent, höchstens um 45 Prozent. Um denselben Anteil sinkt die Grunddauer, auf volle Monate aufgerundet. Beim späteren Umstieg auf Elektroautos werden so unter anderem Spiegelbeschichtung, Vulkanisierpresse und Montageroboter wieder interessant. CNC-Fräse und Felgenfräse ergänzen die Linie.
+For the 53 new products, each relevant machine type already on hand cuts development costs by 12%, up to 45% in total. The same reduction applies to the base duration, rounded up to whole months. When switching to electric cars later, mirror coating, the vulcanizing press and the assembly robot all come in handy again. A CNC mill and a wheel mill round out the line.
 
-### Rechnet sich die eigene Karosserie?
+### Does making your own car bodies pay?
 
-Die **Nachfrage** ist die Stückzahl des aktuellen Auftrags. Sie schwankt mit Konjunktur und Produkt. Ein bis fünf Rauten zeigen die technische Schwierigkeit. Komplexe Neubauten brauchen länger und werden in kleineren Losen gehandelt. Die Stückmarge ergibt sich aus dem angebotenen Preis abzüglich der geschätzten Kosten für Hauptmaterial, Baugruppen, Löhne, Energie, Wasser, Abgaben, Wartung und Transport. Die Prozentangabe bezieht sich auf den Verkaufspreis. Zinsen, Steuern, Ausfälle und verspätete Lieferungen können das tatsächliche Ergebnis verändern.
+**Demand** is the number of units in the current order. It varies with the economy and the product. One to five diamonds indicate technical difficulty. Complex new designs take longer and trade in smaller batches. Unit margin is the offered price less estimated costs for the main material, assemblies, wages, energy, water, fees, maintenance and transport. The percentage is relative to the selling price. Interest, taxes, breakdowns and late deliveries can change the actual result.
 
-In der abgebildeten Partie fragt der Kunde 37 Autos zu 119,57 M nach. Die erwarteten Stückkosten betragen 72,11 M. Das ergibt **47,46 M je Auto** und rund 40 Prozent Marge. Die eigene Karosseriefertigung spart pro Satz etwa 3,26 M. Die fehlenden Maschinen kosten zusammen 1.220 M. Mit den ungerundeten Werten rechnet sich der Kauf ab **374 Sätzen**. Für diesen einzelnen Auftrag ist der Zulieferer also die bessere Wahl. Hat die Firma schon eine Walzstraße, sinkt die erforderliche Stückzahl.
+In the game shown here the customer wants 37 cars at 119.57 M each. Expected unit cost is 72.11 M. That leaves **47.46 M per car**, a margin of about 40%. Making bodies in-house saves about 3.26 M per set. The missing machines cost 1,220 M altogether. Using unrounded figures, the purchase pays for itself at **374 sets**. For this single order the supplier is the better choice. If you already own a rolling mill you need fewer units to break even.
 
-Der Katalog teilt den Kaufpreis der noch fehlenden Maschinen durch die Ersparnis je Satz und rundet auf. Die Schätzung für Eigenfertigung berücksichtigt Material, anteilige Wartung und den durchschnittlichen Lohn bei 22 Sätzen je Arbeitskraft und Monat. Ist der Zukauf schon im laufenden Betrieb günstiger, zeigt das Spiel das ausdrücklich an. Nutzen mehrere Produkte dieselbe Anlage, sind ihre gemeinsamen Stückzahlen für die Entscheidung wichtig.
+The catalog divides the purchase price of the missing machines by the savings per set and rounds up. The estimate for in-house production includes materials, a share of maintenance and the average wage at 22 sets per worker per month. If buying parts costs less even before you factor in equipment purchases, the game says so. When several products share a machine, consider their combined volume.
 
-### Was im Laufe der Jahrzehnte hinzukommt
+### What each decade brings
 
-Die 62 Produkte sind nach ihrem regulären Einführungsjahr im Spiel gruppiert. Geld, Vorwissen und Zeit im Labor bestimmen, wann die erste Serie wirklich vom Band läuft.
+The 62 products are grouped by their regular introduction year in the game. How soon the first batch rolls off the line depends on funds, prior knowledge and time in the lab.
 
-| Jahrzehnt | Neu | Produkte |
+| Decade | New | Products |
 |---|---:|---|
-| 1950er | 24 | Blechdosen, Werkzeugkästen, Schnittholz, Holzstühle, Stoffballen, Schmuckdosen, Stahlträger, Hemden, Papierrollen, Fensterglas, Reifen, Motoren, Fahrräder, Schreibtische, Motorräder, Regenschirme, Bücher, Rückspiegel, Kleiderschränke, Nähmaschinen, Autos, Jeans, Propellerflugzeuge, Sofas |
-| 1960er | 11 | Isolierkannen, Küstenfrachter, Güterwagen, Regenmäntel, Lastwagen, Schnellboote, Traktoren, Tischventilatoren, Container, Kühlgeräte, Waschmaschinen |
-| 1970er | 3 | Containerschiffe, Verkehrsflugzeuge, Fernseher |
-| 1980er | 6 | Radiowecker, Leiterplatten, CNC-Fräsen, Alufelgen, Computer, Mountainbikes |
-| 1990er | 6 | Messgeräte, Industrieroboter, Mobiltelefone, Solarmodule, Windkraftanlagen, Laptops |
-| 2000er | 5 | Akkupacks, Energiemessgeräte, E-Bikes, Elektroautos, Smartphones |
-| 2010er | 3 | 3D-Drucker, Paketdrohnen, Wärmepumpen |
-| 2020er | 4 | Recyclingmodule, Elektrofähren, Recyclingjacken, Elektroflugzeuge |
+| 1950s | 24 | Tin cans, toolboxes, sawn timber, wooden chairs, bolts of cloth, decorative tins, steel beams, shirts, paper rolls, window glass, tires, engines, bicycles, desks, motorcycles, umbrellas, books, rear-view mirrors, wardrobes, sewing machines, cars, jeans, propeller aircraft, sofas |
+| 1960s | 11 | Vacuum flasks, coastal freighters, freight cars, raincoats, trucks, speedboats, tractors, desk fans, shipping containers, refrigerators, washing machines |
+| 1970s | 3 | Container ships, airliners, TV sets |
+| 1980s | 6 | Clock radios, circuit boards, CNC mills, alloy wheels, computers, mountain bikes |
+| 1990s | 6 | Meters, industrial robots, mobile phones, solar panels, wind turbines, laptops |
+| 2000s | 5 | Battery packs, energy meters, e-bikes, electric cars, smartphones |
+| 2010s | 3 | 3D printers, delivery drones, heat pumps |
+| 2020s | 4 | Recycling modules, electric ferries, recycled jackets, electric aircraft |
 
-### Der Fluss führt Buch
+### The river keeps the books
 
-Am Werftkai mündet das Abwasser der Betriebe in das Hafenbecken. Jeder verarbeitete Satz verbraucht Wasser. Färberei, Stahlwerk und Papierfabrik hinterlassen besonders viel Schmutzfracht. Das Wasser wird grün, Fässer treiben zwischen den Pfählen, tote Fische schwimmen kieloben und am Ufer stehen Totenkopfschilder. Bei geringer Belastung erholt sich das Wasser schrittweise. Nach einer Investition in die Kläranlage kann der Hafen also noch eine Weile stinken.
+Wastewater from the plants flows into the harbor basin by the shipyard quay. Each set processed consumes water. Dye works, steel mills and paper mills discharge particularly heavy pollutant loads. The water turns green, barrels drift between pilings, dead fish float belly up and skull-and-crossbones signs line the bank. Water quality recovers gradually when pollution falls. The harbor may still stink for a while after you invest in treatment.
 
-Das Stadtwerk liefert jederzeit Wasser. Ein Brunnen spart den Bezugspreis, zehrt jedoch vom gemeinsamen Grundwasser. Bei niedrigem Pegel springt das Stadtwerk ein. Eine Kläranlage reinigt Abwasser, ein Rauchfilter entlastet den Schornstein. Abluft in der Halle und Schadstoffe draußen werden getrennt bewertet. Wer den Rauch erfolgreich aus der Halle bläst, hat das Problem womöglich nur ans andere Ende des Rohrs verlegt.
+The municipal utility can always supply water. A well saves the purchase price but draws down shared groundwater reserves. When levels run low the utility steps in. A treatment plant cleans wastewater and a smoke filter cuts stack emissions. Fumes inside the factory and pollution outside count separately. Blowing the smoke out of the building may just move the problem to the other end of the pipe.
 
-| Spielzeit | Änderung in Blechstadt | Entscheidung im Werk |
+| Game period | What changes in Blechstadt | Decision at the plant |
 |---|---|---|
-| Bis 1969 | Die Schäden sind am Hafen sichtbar. | Leitungswasser bezahlen oder einen Werksbrunnen bauen. |
-| Ab 1970 | Die Wasserbehörde nimmt unangemeldet Proben und setzt Fristen. | Abwasser reinigen, bevor das Bußgeld fällig wird. |
-| Ab 1980 | Die Grünen ziehen ins Rathaus ein. Entnahme, Abwasser und Rauch werden gebührenpflichtig. | Durchsatz und Abgaben mit den Kosten zusätzlicher Filter und Becken vergleichen. |
-| Ab 2000 | Engere Auflagen für Wasserqualität und Grundwasser. | Brunnen zeitweise stilllegen und zusätzliche Kapazität schaffen. |
+| Through 1969 | The damage is visible at the harbor. | Pay for tap water or build a well. |
+| From 1970 | The water authority takes unannounced samples and sets deadlines. | Treat wastewater before a fine falls due. |
+| From 1980 | The Greens win seats at town hall. Water extraction, wastewater and smoke incur fees. | Compare throughput and fees with the cost of more filters and tanks. |
+| From 2000 | Stricter water quality and groundwater rules take effect. | Temporarily shut down wells and add capacity. |
 
-Die Betriebe teilen sich eine Umweltbilanz. Jeder Brunnen schafft 45 m³ pro Monat, jede Kläranlage reinigt 60 m³ mit 96 Prozent Wirkung. Ein Filter bindet 40 Raucheinheiten. Was vor der Inbetriebnahme ins Wasser lief, bleibt im Fluss. Ab 1970 sind monatlich höchstens 24 Einheiten Schmutzfracht zulässig, ab 2000 noch zehn. Ab 1980 müssen bei Brunnenbetrieb mindestens 25 Prozent Grundwasser bleiben, ab 2000 sind es 45 Prozent. Diese Werte und die politischen Jahresgrenzen gehören zur erfundenen Stadtgeschichte.
+Plants share one environmental account. Each well supplies 45 m³ per month. Each treatment plant handles 60 m³ at 96% efficiency. A filter captures 40 units of smoke. Anything discharged before the equipment starts up stays in the river. From 1970 the monthly pollution limit is 24 units, falling to ten in 2000. From 1980 wells must leave at least 25% of groundwater reserves intact, rising to 45% in 2000. These figures and policy dates belong to the town’s fictional history.
 
-Das Tageblatt kündigt die Änderungen an. Im Umweltfenster lassen sich Verbrauch, Quellen, tatsächliche Belastung, letzte Gebühren und die Wirkung der Anlagen prüfen. Der Finanzbericht führt die Beträge als laufende Kosten. Stillstand verursacht keinen fiktiven Verbrauch.
+The newspaper announces the changes. The environmental window shows consumption, sources, actual pollution, recent fees and equipment performance. The financial report lists these charges under running costs. Idle equipment creates no fictitious consumption.
 
-### 75 Jahre in 15 Stunden
+### 75 years in 15 hours
 
-Bei Normaltempo dauert ein Monat **eine Minute** und ein Jahr **zwölf Minuten**. Bei doppeltem Tempo dauert der Monat 30 Sekunden, bei vierfachem Tempo 15 Sekunden. Von 1950 bis 2025 vergehen damit je nach Tempo 15, 7½ oder 3¾ Stunden. Danach geht es im selben Werk weiter. Pausen und die Zeit im Hintergrund zählen nicht mit.
+At normal speed a month lasts **one minute** and a year **twelve minutes**. At double speed a month takes 30 seconds, at quadruple speed 15 seconds. From 1950 to 2025 that adds up to 15, 7½ or 3¾ hours depending on speed. You can carry on at the same plant afterward. Pauses and time in the background don’t count.
 
-Der Kalender bestimmt Marktpreise, Lohntermine, Zinsen, Forschung und Produktionsmengen. Für Wege und Animationen zählt die verstrichene Spielzeit in Sekunden. Bei 1× dauert ein Kalendertag zwei Sekunden. In dieser Zeit läuft Erna etwa vier Felder weit. Wählt man 2× oder 4×, beschleunigt sich auch das Treiben auf dem Werksgelände. Eine Pause hält beides an.
+The calendar sets market prices, paydays, interest, research and production volumes. Movement and animation use elapsed game time in seconds. At 1× a calendar day takes two seconds. Erna walks about four tiles in that time. At 2× and 4× the activity on the factory grounds speeds up too. Pausing stops both clocks.
 
-Die Bodenpresse formt einen Rohling in zwei hörbaren Hüben. Erst beim Auswurf landet das Teil im Puffer. Am Packtisch lädt der Fahrer Boden und Deckel paarweise ab. Ein kurzer Transportweg lohnt sich, und ein voller Packtisch hält den Wagen weiterhin auf. Geliefert wird genau die Menge, die auf dem Lkw landet.
+The base press shapes a blank in two audible strokes. The part enters the buffer only on ejection. At the packing table the driver unloads bases and lids in pairs. A short route pays off, and a full packing table still holds up the cart. Only the quantity loaded onto the truck counts as delivered.
 
-## Sprechstunde bei Bürgermeister Bruno Stempel
+## Office hours with Mayor Bruno Stempel
 
-„Willkommen in Blechstadt. Für einen Kaffee brauchen Sie keine Genehmigung. Für die Kanne schon.“
+“Welcome to Blechstadt. You don’t need a permit for a cup of coffee. You do for the pot.”
 
-Der Bürgermeister steht mit goldener Amtskette vor dem [Rathaus](art/03-spiel/rathaus.png). An guten Tagen winkt er den Passanten zu. Im Gespräch verraten die Augenbrauen hinter der Brille, was er von der Direktion hält. Über **Werke**, **Direktion** oder den **Prüfbericht** erreicht man die Sprechstunde.
+The mayor stands outside [town hall](art/03-spiel/rathaus.png) wearing his gold chain of office. On good days he waves at passersby. During a conversation the eyebrows behind his glasses tell you what he thinks of management. Reach him through **Plants**, **Boss’s office** or the **Inspection report**.
 
-**Sympathie, Laune und Firmenruf** haben verschiedene Folgen. Bruno beginnt bei 50 von 100 Sympathiepunkten. Pünktliche Aufträge, bestandene Prüfungen und rechtzeitig behobene Mängel verbessern die Beziehung. Verspätungen, verpasste Fristen, Steuervergehen und Bestechungsskandale bei den Nachbarn belasten sie. Die aktuelle Laune schwankt zusätzlich mit dem Monat und sinkt bei Streiks und Störungen. Der öffentliche Firmenruf wirkt sich auf Ausschreibungen und Verhandlungen aus.
+**Personal favour**, **Mood** and **Reputation** have different effects. Bruno’s goodwill toward you starts at 50 out of 100 points. On-time orders, successful inspections and prompt repairs improve the relationship. Delays, missed deadlines, tax offenses and bribery scandals at neighboring plants sour it. His current mood also varies by month and drops during strikes and disruptions. The company’s public reputation affects tenders and negotiations.
 
-| Brunos Laune | Neue Auflagen der örtlichen Behörden | Eröffnung eines neuen Zweigwerks |
+| Bruno’s mood | Time to meet new local requirements | New branch opens |
 |---|---|---|
-| Unter 30 | Ein Monat Zeit | Dritter Monatswechsel |
-| 30 bis 69 | Zwei Monate Zeit | Zweiter Monatswechsel |
-| Ab 70 | Drei Monate Zeit | Nächster Monatswechsel |
+| Below 30 | One month | Third month-end |
+| 30–69 | Two months | Second month-end |
+| 70 or higher | Three months | Next month-end |
 
-Stichtag ist die Prüfung oder der Baubeginn. Ein späteres Geschenk verschiebt keine laufende Frist. Die Regel gilt für Gewerbeaufsicht, Umweltamt und ab 1970 die Wasserbehörde. Für das Finanzamt und die Qualitätsprüfer gelten eigene Regeln.
+The date of the inspection or the start of construction sets the terms. A later gift won’t move an existing deadline. This rule applies to the workplace inspectorate, the environmental office and, from 1970, the water authority. The tax office and quality auditors have their own rules.
 
-**Alle drei Monate** kann der Chef eine Aufmerksamkeit überreichen. Die Pralinen für 12 M bringen sieben Sympathiepunkte. Eine Feuerwehrspende von 40 M bringt fünf Punkte und drei Punkte Firmenruf. Das Tageblatt berichtet, dass der neue Schlauch erstmals bis zum Brand reicht.
+**Every three months** the boss can offer a token of appreciation. Chocolates for 12 M earn seven goodwill points. A donation of 40 M to the fire brigade earns five goodwill points and three reputation points. The paper reports that for the first time the new hose reaches all the way to the fire.
 
-**Der Umschlag** kostet 50 M und bringt bei Erfolg 28 Sympathiepunkte. Das Entdeckungsrisiko beginnt bei 35 %. Jeder bekannt gewordene Bestechungsfall erhöht das Risiko um zehn Prozentpunkte bis maximal 90 % und die Geldstrafe von anfangs 300 M um weitere 100 M. Die Vorgeschichte aus Geschäftsbesuchen zählt mit.
+**The envelope** costs 50 M and earns 28 goodwill points if it works. The risk of discovery starts at 35%. Each known case of bribery raises the risk by ten percentage points up to 90% and adds 100 M to the initial fine of 300 M. Past business visits count too.
 
-**Nach dem [Skandal](art/03-spiel/rathausskandal.png)** bleibt Bruno bei null Sympathie, vom Firmenruf bleibt ein abgerundetes Zehntel. Das Tageblatt bringt eine Sonderausgabe. Bei einer börsennotierten Firma zieht der Aufsichtsrat bei seiner nächsten Quartalsentscheidung 20 Vertrauenspunkte ab. Zur Bewährung braucht es zwölf Monatsabschlüsse ohne neue oder offene Beanstandungen. Jeder solche Monat bringt zwei Sympathiepunkte und einen Punkt Firmenruf. Nur Spenden bleiben erlaubt. Sie verkürzen die Bewährungszeit nicht.
+**After the [scandal](art/03-spiel/rathausskandal.png)** Bruno’s goodwill drops to zero. You keep one tenth of your reputation, rounded down. The paper runs an extra edition. For a public company, the board deducts 20 confidence points at its next quarterly review. To get through probation you need twelve monthly closes without new or outstanding violations. Each such month earns two goodwill points and one reputation point. Only donations are still allowed. They don’t shorten probation.
 
-## Unangemeldeter Besuch
+## Unannounced visitors
 
-Der Pförtner ruft an. Zwei Herren mit Aktentaschen möchten zur Direktion. Während der Chef noch seine Krawatte richtet, kannst du den Besuchern schon auf ihrem Weg durch die Halle folgen. Eine Stichprobe kann jeden Betrieb treffen. Beschwerden, Unfälle oder frühere Beanstandungen machen einen Besuch wahrscheinlicher.
+The gatekeeper calls. Two gentlemen with briefcases would like to see management. While the boss straightens his tie, you can follow the visitors across the factory floor. Any business can get a spot check. Complaints, accidents or previous violations make a visit more likely.
 
-| Wer vor der Tür steht | Was geprüft wird | Was auf dem Spiel steht |
+| Who’s at the door | What they check | What’s at stake |
 |---|---|---|
-| Finanzamt | Einnahmen und Steuererklärungen mehrerer Jahre | Nachzahlung, Geldstrafe und bei einem großen Skandal die Titelseite |
-| Gewerbeaufsicht zur Sicherheitsprüfung | Schutzzäune, Staplerwege, Fluchtwege und Unfallberichte | Frist zum Umbau, bei akuter Gefahr Stilllegung einzelner Arbeitsplätze |
-| Wasserbehörde | Schmutzfracht und Grundwasserpegel | Frist zur Nachbesserung, danach Bußgeld bei fortdauerndem Verstoß |
-| Umweltamt | Abgase, Absaugung und Schornsteine | Auflagen für die Abluftanlage oder gedrosselte Produktion |
-| Großkunde beim Qualitätsaudit | Ausschuss, Materialqualität und Prüfung der fertigen Ware | Folgeauftrag oder Verlust des Kunden |
+| Tax office | Several years of revenue and tax returns | Back taxes, a fine and, for a big scandal, the front page |
+| Workplace safety inspector | Safety fences, forklift lanes, escape routes and accident reports | A deadline for alterations or, in immediate danger, closure of individual workstations |
+| Water authority | Pollutant load and groundwater level | A deadline for improvements, then a fine if the violation continues |
+| Environmental office | Fumes, extraction and chimneys | Required ventilation upgrades or reduced production |
+| Major customer conducting a quality audit | Scrap, material quality and finished goods inspections | Repeat business or the loss of the customer |
 
-Eine neue Auflage verlangt eine Antwort. Der Prüfer legt den konkreten Mangel, den Termin und das drohende Bußgeld vor. Beim Warten wird er rot und zieht die Brauen zusammen. Die Uhr steht, bis du reagierst. Bei einer Lücke im Schutzzaun kannst du die fehlenden Felder direkt bezahlen, selbst bauen oder erst einmal die Frist annehmen. Die letzte Wahl bleibt auch bei leerer Kasse möglich. Die Zusage übersteht einen Neustart. Das Bußgeld hängt vom tatsächlichen Zustand am Stichtag ab.
+A new requirement calls for an answer. The inspector explains the specific problem, the deadline and the potential fine. As he waits, his face reddens and his eyebrows draw together. The clock stops until you respond. For a gap in a safety fence, you can pay for the missing sections on the spot, build them yourself or accept the deadline for now. That last option stays available even with an empty till. Your commitment survives a restart. The actual condition on the deadline determines the fine.
 
-Der freiwillig geöffnete Prüfbericht bleibt schließbar. Bei einem Geschäftsbesuch im Nachbarwerk hält die Uhr erst am Verhandlungstisch an. Wer kein Geschäft abschließen möchte, wählt die Rückfahrt.
+You can always close an inspection report you opened yourself. On a business visit to another plant the clock stops only when you reach the negotiating table. If you don’t want to make a deal, choose the trip home.
 
-Der Prüfbericht nennt jeden Befund und die Frist zur Behebung. Ein Klick zeigt die entsprechende Stelle in der Halle oder den beanstandeten Abschluss. Wenn die Prüfer zur Nachkontrolle kommen, sehen sie sich genau diese Punkte wieder an. Ist alles in Ordnung, bleibt dem Chef nur die Rechnung für vier Stück Torte.
+The inspection report lists each finding and its deadline. Click to see the relevant spot on the factory floor or the disputed accounts. When the inspectors return, they check those same points again. If everything’s in order the boss is left with just the bill for four slices of cake.
 
-## Wenn etwas schiefgeht
+## When things go wrong
 
-Störungen haben einen Ort, eine Ursache und Handlungsmöglichkeiten. Ein Ereignis kann von außen kommen oder sich lange im eigenen Betrieb anbahnen.
+Each disruption has a location, a cause and ways to respond. It may come from outside or build up over a long time in your own plant.
 
-| Ereignis | Was du bemerkst | Was du tun kannst |
+| Event | What you notice | What you can do |
 |---|---|---|
-| Feuer | An der Presse schlagen Flammen hoch. Die Stadtfeuerwehr fährt mit Blaulicht auf den Hof. Eine einsatzbereite Werkfeuerwehr löscht sofort. | Feuerlöscher in der Nähe aufstellen, eine Brandschutzfachkraft ausbilden und die Bereitschaft finanzieren. |
-| Wasserschaden | Pfützen breiten sich aus, ein Lagergang fällt aus. | Ware umlagern, Wege umleiten, Reparatur beauftragen. |
-| Stromausfall | Die Halle verstummt. Nur das Radio im Büro läuft auf Batterie weiter. | Notstrom zuteilen, wichtige Aufträge vorziehen, Anlagen gestaffelt anfahren. |
-| Staplerunfall | Ein Fußgänger kreuzt die Staplerspur. Auf Beinaheunfälle kann ein Zusammenstoß folgen. | Drei zusammenhängende Zaunfelder trennen die Wege. |
-| Verbrennung oder Kreislaufzusammenbruch | Auf dem Hof trifft der Krankenwagen ein. Hitze, Abgase und lange Schichten verschärfen das Risiko. | Maschinen warten, Abgase abführen und Schichten verkürzen. |
-| Herzstillstand | Der Rettungsdienst rückt automatisch aus. | Ab 2001 verkürzt ein erreichbarer Defibrillator den Ausfall im Spiel. |
-| Hexenschuss, Ausrutscher oder Schnittverletzung | Die Halle steht kurz still. Die Öllache ist aktenkundig, das Formular rutscht noch durch die Abteilungen. | Mannschaft unterweisen, Ersthelfer ausbilden und Verbandskästen an kurzen Wegen platzieren. |
-| Arbeitskampf | Erst kommt eine Petition, später stehen die Leute vor dem Werkstor. | Verhandeln, Bedingungen ändern, Liefertermine neu vereinbaren. |
-| Lieferantenpleite | Das Walzwerk schließt. Alle noch offenen Blechlieferungen fallen aus. | Ersatzlieferanten suchen, Restbestände auf wichtige Aufträge verteilen. |
-| Lieferengpass | Mehrere Anbieter liefern nur Teilmengen. Die Preise für sofort verfügbares Blech steigen. | Teuer zukaufen, einen späteren Liefertermin aushandeln oder vorübergehend andere Produkte fertigen. |
-| Wirtschaftskrise | Bestellungen brechen weg, Rechnungen bleiben länger offen. | Produktmix ändern, Bestände abbauen, Finanzierung sichern. |
+| Fire | Flames leap from the press. The city fire brigade pulls into the yard with blue lights flashing. A plant brigade on standby puts it out immediately. | Install extinguishers nearby, train a fire safety officer and pay for standby coverage. |
+| Water damage | Puddles spread and a warehouse aisle closes. | Move goods, divert traffic and order repairs. |
+| Power outage | The factory falls silent. Only the battery-powered radio in the office plays on. | Allocate backup power, prioritize key orders and restart equipment in stages. |
+| Forklift accident | A pedestrian crosses the forklift lane. Near misses can lead to a collision. | Separate the routes with three connected fence sections. |
+| Burn or collapse | An ambulance arrives in the yard. Heat, fumes and long shifts increase the risk. | Service machines, extract fumes and shorten shifts. |
+| Cardiac arrest | Emergency services set out automatically. | From 2001 an accessible defibrillator shortens downtime in the game. |
+| Back strain, slip or cut | Work stops briefly. The oil slick is on record. The paperwork is still slipping from department to department. | Brief the crew, train first aiders and keep first aid kits within easy reach. |
+| Labor dispute | First a petition, then a crowd at the gate. | Negotiate, change conditions and agree on new delivery dates. |
+| Supplier bankruptcy | The rolling mill shuts down. All outstanding sheet metal deliveries fall through. | Find replacement suppliers and allocate remaining stock to key orders. |
+| Supply shortage | Several suppliers deliver only part of each order. Prices for immediately available sheet metal rise. | Pay a premium, negotiate a later delivery date or temporarily switch products. |
+| Economic crisis | Orders dry up and invoices take longer to settle. | Change the product mix, reduce inventory and secure financing. |
 
-Beim Feuer benutzen alle dieselben Wege wie im Alltag. Die zweite Tür, die im November den Dosenauftrag gerettet hat, kann sich Jahre später noch einmal bezahlt machen.
+During a fire everyone uses the same routes as on ordinary days. The second door that saved the can order in November may pay for itself again years later.
 
-### Arbeitsschutz in der Schicht
+### Safety on shift
 
-Unter **Schutz → Arbeitsschutz** zeigt der Betrieb die aktuelle Gefährdung, die verfügbaren Helfer und den letzten Unfall. Jeder Monat bringt ein eigenes Unfallrisiko mit sich, unabhängig von Prüfungen und Wirtschaftskrisen. In einer laufenden, ungeschulten Startfabrik ist etwa ein Vorfall pro Jahr zu erwarten. Die ersten beiden Monate bleiben zum Einrichten. Nach einem Unfall bleibt Zeit zum Nachbessern.
+**Safety → Workplace safety** shows current risk, available responders and the latest accident. Every month carries a risk of accidents independent of inspections and economic crises. A new factory operating with untrained staff can expect about one incident per year. You get the first two months to set up. After an accident there’s time to make improvements.
 
-Die **Sicherheitsunterweisung** kostet 3 M pro Person. Nach vier Spieltagen wirkt sie für die geschulten Mitarbeiter. Neue Kollegen lernen in der nächsten Runde mit. Einzelne Personen schickst du über ihre Personalakte zu einem Kurs. Qualifikationen gehen beim Ausscheiden verloren.
+The **Safety briefing** costs 3 M per person. It takes effect for participants after four game days. New colleagues join the next round. Send individuals to courses through their personnel files. When they leave, their qualifications go with them.
 
-Der **Erste-Hilfe-Kurs** kostet 18 M und dauert sechs Tage. Ein anderer geschulter Kollege muss in der Schicht verfügbar sein. Der blaue Bereich beim Aufstellen der Geräte zeigt die Reichweite über begehbare Felder. Türen, Trennwände und schnelle Fußwege verändern sie. Der Rettungsdienst fährt bei ernsten Fällen automatisch los, auch bei leerer Kasse. Eine bezahlte Freigabe verkürzt nur den Stillstand. Krankgeschriebene kommen später wieder.
+The **First aid course** costs 18 M and takes six days. Another trained colleague must be available on shift. The blue area when placing equipment shows the distance reachable over walkable tiles. Doors, partitions and fast footpaths change this range. Emergency services set out automatically in serious cases, even with no money in the till. Paying for clearance only shortens the stoppage. Staff on sick leave return later.
 
-Die **Brandschutzfachkraft** braucht zehn Tage Ausbildung für 35 M. Sie begrenzt den Schaden auch ohne eigene Feuerwehr. Für 4 M pro Monat kannst du zusätzlich die **Werkfeuerwehr** in Bereitschaft halten. Ist die Fachkraft im Dienst, beginnt der Löscheinsatz direkt an der Presse. Sonst übernimmt die Stadtfeuerwehr.
+Training a **Fire safety officer** takes ten days and costs 35 M. An officer limits damage even without an in-house brigade. For another 4 M per month you can keep the **Plant fire brigade** on standby. With the officer on duty, firefighting starts right at the press. Otherwise the city brigade takes over.
 
-Der [ASB berichtete im April 2001 über Defibrillationskurse für Laien](https://www.presseportal.de/pm/6532/237518). Daran orientiert sich die Freischaltung des betrieblichen Geräts. Alle Wirkungen und Zeiten sind Spielregeln.
+In April 2001 [ASB reported on defibrillator courses for laypeople](https://www.presseportal.de/pm/6532/237518). This inspired the date when the device becomes available at the plant. All effects and durations are game rules.
 
-## Das Blechstädter Tageblatt
+## The Blechstadt Daily
 
-Zum Schichtbeginn liegt die aktuelle Ausgabe der Tageszeitung auf dem Schreibtisch. Beim Öffnen raschelt Papier. Unter dem Zeitungskopf stehen Datum, Ausgabe und eine Schlagzeile aus der laufenden Partie. Ungelesene Ausgaben wandern ins Archiv. Die wichtigsten Meldungen laufen unten durch die Statusleiste. So kannst du auch bei einem Spielmonat in 15 Sekunden in Ruhe Zeitung lesen, wenn du die Uhr anhältst.
+At the start of the shift the latest edition sits on the desk. Paper rustles as you open it. Below the masthead are the date, edition and a headline from your current game. Unread issues go into the archive. Top stories scroll across the status bar at the bottom. Even at 15 seconds per game month, you can stop the clock and read at leisure.
 
-**Aus aller Welt.** Zwischen die Berichte aus Blechstadt streut die Redaktion höchstens eine kurze Meldung zum Ausgabemonat. Im November 1950 geht es um [die Unterzeichnung der Menschenrechtskonvention in Rom](https://www.coe.int/en/web/human-rights-convention/the-convention-in-1950), im Juni 1974 um [die erste Packung Kaugummi mit Strichcode an einer Supermarktkasse in Ohio](https://support.gs1.org/support/solutions/articles/43000734073-gs1-historical-timeline) und im März 2021 um [die Blockade des Suezkanals](https://www.imo.org/en/mediacentre/secretarygeneral/pages/mv-ever-given-incident.aspx).
+**Around the world.** The editors slip at most one brief item from the month of publication into the local news. November 1950 covers [the signing of the European Convention on Human Rights in Rome](https://www.coe.int/en/web/human-rights-convention/the-convention-in-1950), June 1974 [the first pack of chewing gum scanned at a supermarket checkout in Ohio](https://support.gs1.org/support/solutions/articles/43000734073-gs1-historical-timeline) and March 2021 [the blockage of the Suez Canal](https://www.imo.org/en/mediacentre/secretarygeneral/pages/mv-ever-given-incident.aspx).
 
-In Monaten ohne aktuelle Meldung blättert die Redaktion 10, 25, 50, 75 oder 100 Jahre zurück. Sie druckt den ersten Treffer mit dem damaligen Datum als Rückblick. Gibt es keinen Treffer, entfällt die Rubrik. Das gilt auch im Endlosspiel nach 2026. Die Texte stehen offline in allen sieben Sprachen bereit. Das Datum der gelesenen Ausgabe entscheidet auch im Archiv und in älteren Spielständen. Die Rubrik verändert weder die Wirtschaft noch die Häufigkeit von Sonderausgaben.
+In months with no current item the editors look back 10, 25, 50, 75 or 100 years. They print the first match as a retrospective with its original date. If nothing matches, the column takes a break. This also applies to endless play after 2026. The texts are available offline in all seven languages. The issue date determines the story even in the archive and in older saves. The column has no effect on the economy or the frequency of extra editions.
 
-**Wie die Redaktion auswählt.** Im Januar meldet die Industriemesse alle neuen Produkte und Verfahren des Jahres. Auch eine Firma ohne eigene Dreherei kann lesen, was andere gerade erfinden. Die Rubrik **Forschungsidee** prüft dagegen, welche Voraussetzungen das eigene Werk bereits erfüllt. Die Redaktion nennt die geschätzte Dauer und die Kosten unter Berücksichtigung vorhandener Maschinen. Für Produkte druckt sie auch die Anfrage eines Käufers ab. Sobald das Labor belegt ist, berichtet sie stattdessen vom Fortschritt. Die alten Ausgaben behalten ihre damaligen Preise und Schätzungen.
+**How the editors choose.** In January the industry fair announces all new products and processes for the year. Even a company without its own machine shop can read what others are inventing. The **Research idea** column checks which prerequisites your own plant already meets. The editors estimate time and cost, taking existing machinery into account. For products they also print an inquiry from a buyer. Once the lab is busy they report on its progress instead. Old issues keep their original prices and estimates.
 
-**Börsenblatt und Kreditspalte.** Wer Spiegel fertigt, liest, was ein Autowerk als möglicher Abnehmer heute wert ist. Wer Blechdosen presst, sieht den Kurs des Walzwerks. Daneben stehen auffällige Gewinne und Verluste der Nachbarfirmen und nach dem Börsengang der eigene Kurs je Prozentpunkt. Die Prozentwerte zeigen die Veränderung zum Vormonat. Unter **Geld & Handel** stehen der persönliche Kreditzins und die kalkulierte Marge des aktuellen Marktangebots. Bei einer Krise mahnt die Redaktion, die längere Zahlungsfrist einzuplanen. Die Werte der alten Ausgaben bleiben erhalten.
+**Stocks and loans.** If you make mirrors you’ll read what a car factory, a potential customer, is worth today. If you press tin cans you’ll see the rolling mill’s share price. Nearby are the biggest gains and losses at neighboring companies and, after your IPO, your own price per percentage point. Percentages show the change since last month. **Money & trade** lists your own borrowing rate and the estimated margin on the current market offer. In a crisis the editors remind you to allow for longer payment terms. Old issues retain the original figures.
 
-**Wann der Zeitungsjunge hereinkommt.** Große Erfindungen, abgeschlossene Forschung, Übernahmen, Firmenjubiläen und die Einweihung einer Chefstatue sind eine [Sonderausgabe](art/03-spiel/sonderausgabe.png) wert. Auch über Streiks, Stillstände, Lieferprobleme, Wirtschaftskrisen, beanstandete Prüfungen und den ersten Monat im Minus berichtet das Blatt. Bleibt dieselbe Krise mehrere Monate auf dem Titel, klingelt der Zeitungsjunge nur bei ihrem Ausbruch.
+**When the paperboy comes in.** Major inventions, completed research, acquisitions, company anniversaries and the unveiling of a statue of the boss merit an [extra edition](art/03-spiel/sonderausgabe.png). The paper also covers strikes, stoppages, supply problems, economic crises, failed inspections and the first month in the red. When a crisis stays on the front page for months, the paperboy rings just once, at the start.
 
-Nach dem Öffnen einer Zeitung lässt er der Direktion mindestens sechs Spielmonate und mindestens 90 echte Sekunden Ruhe. Beim Bauen, auf Geschäftsbesuch, beim Kartenverschieben, in der Pause und bei geöffneten Fenstern markiert ein rotes Ausrufezeichen die jüngste verpasste Sonderausgabe. Es gibt keine Warteschlange, die sich nach dem Schließen eines Fensters entlädt. Die Uhr läuft im gewählten Tempo weiter. Wer lieber selbst nachsieht, wählt im Zeitungskopf **Sonderausgaben nur markieren**.
+After you open a newspaper, he gives management at least six game months and at least 90 real seconds of peace. During construction, business visits, map panning, pauses and while windows are open, a red exclamation mark flags the latest missed extra edition. Closing a window won’t unleash a backlog. The clock keeps its selected speed. To check for news yourself, choose **Only flag extra editions** in the masthead.
 
-> **BLECHSTÄDTER TAGEBLATT · Morgenausgabe**
+> **THE BLECHSTADT DAILY · Morning edition**
 >
-> **Wirtschaft · Walzwerk streicht die Nachtschicht**<br>
-> Zwei Großkunden warten bereits auf Weißblech. Die Werksleitung versichert, sämtliche Liefertermine einzuhalten. Auf die Frage, welche, wollte sie sich nicht festlegen.
+> **Business · Rolling mill drops night shift**<br>
+> Two major customers are already waiting for tinplate. Management insists it will meet all delivery dates. Asked which dates, it declined to commit.
 >
-> **Ausblick · Wirtschaftsweise warnen vor steigenden Zinsen**<br>
-> Vier der fünf Sachverständigen raten den Betrieben, Rücklagen zu bilden. Der fünfte hat gestern eine Möbelfabrik gekauft.
+> **Outlook · Economists warn of rising interest rates**<br>
+> Four of the five experts advise companies to build up reserves. The fifth bought a furniture factory yesterday.
 >
-> **Technik · Die Dose lernt Farbe**<br>
-> Auf der Industriemesse lief heute die erste mehrfarbig bedruckte Keksdose vom Band. Drei Biskuitfabrikanten erkundigten sich noch während der Vorführung nach Lieferzeiten.
+> **Technology · Cans come out in color**<br>
+> The first biscuit tin printed in several colors rolled off the line at the industry fair today. Three biscuit makers asked about delivery times before the demonstration was over.
 >
-> **Lokales · Direktor lobt beispiellose Ruhe im Werk**<br>
-> Die Belegschaft befindet sich seit Dienstag im Ausstand.
+> **Local news · Director praises unprecedented calm at plant**<br>
+> The workforce has been on strike since Tuesday.
 
-Die Artikel greifen auf Ereignisse der Spielwelt zurück. Vom Walzwerk kommst du direkt zu deinen offenen Bestellungen, vom Zinsausblick zu den Kreditverträgen und von der Erfindung zum neuen Zweig im Forschungsbaum. Prognosen dürfen danebenliegen. Ob du nach der Meldung über das Walzwerk dein Lager füllst oder die knappe Kasse schonst, musst du selbst entscheiden.
+The articles draw on events in the game world. Go straight from the rolling mill story to outstanding orders, from the interest rate outlook to loan agreements and from an invention to its new branch in the research tree. Forecasts can be wrong. After reading about the rolling mill, you decide whether to fill the warehouse or hold on to scarce cash.
 
-Die Redaktion bleibt an ihren Geschichten dran. Geht das Walzwerk später pleite, berichtet sie über die Folgen für die Stadt. Erholt es sich, erscheint vielleicht ein Foto vom ersten voll beladenen Lkw. Mit etwas Glück erkennst du ihn kurz darauf an deiner Rampe wieder.
+The editors follow up on their stories. If the rolling mill later goes under, they report on the fallout for the town. If it recovers, they may run a photo of the first fully loaded truck. With luck you’ll recognize it at your loading dock a little later.
 
-## Bild, Bewegung und Bedienung
+## Graphics, movement and controls
 
-### Fahrzeuge und Perspektive
+### Vehicles and perspective
 
-Keine Klotzgrafik im Spiel. Schon aus der Entfernung verraten die geschwungene Haube, das helle Dach und die hölzernen Bordwände, welcher Laster gerade um die Ecke kommt. Auf dem Hinweg sitzen zwei festgezurrte Kisten auf der Pritsche, auf dem Rückweg sieht man die Holzplanken. Beim kleinen türkisfarbenen Transporter genügt eine Kiste. An der Rampe wechseln die Lieferwagen mit den Jahrzehnten vom Haubenlaster über den Frontlenker zum Elektro-Lkw.
+No blocky graphics in the game. A curved hood, pale roof and wooden sideboards tell you from a distance which truck is rounding the corner. Two crates sit strapped to its flatbed on the way out. On the way back you can see the planks. One crate fills the little turquoise truck. At the loading dock, conventional trucks give way to cab-overs and then electric trucks over the decades.
 
-Die drei Achsen des Rasters stehen jeweils 120° zueinander. Eine gedachte Linie durch die Radnaben verläuft auf gerader Strecke parallel zur Straße und zur Fahrtrichtung. So bleibt der Wagen auch beim Heranzoomen in seiner Spur. Wo die Laster an den nördlichen Werkstoren die Kurve schneiden, sieht man sie kurz genau von der Seite oder von hinten. Reifen, Schatten und Ladung folgen dem Fahrzeug. Die [einzelnen Ansichten](game/sprites/PROMPTS.md#werksverkehr-und-lieferwagen) lassen sich im Spiel unabhängig von Fahrbahn, Bäumen und Ampeln zeichnen.
+The three grid axes are 120° apart. On a straight stretch, an imaginary line through the front and rear wheel hubs runs parallel to the road and the direction of travel. That keeps the vehicle in its lane even up close. Where trucks cut the corner at the northern factory gates, you briefly see them directly from the side or rear. Tires, shadows and cargo follow the vehicle. The game can draw the [individual views](game/sprites/PROMPTS.md#factory-traffic-and-delivery-vehicles) independently of the road, trees and traffic lights.
 
-### Wie die Fabrik klingt
+### What the factory sounds like
 
-In der Übersicht hörst du das Industriegebiet gedämpft. Wenn du zur Bodenpresse zoomst, kannst du ihren Schlag vom Takt der Deckelpresse unterscheiden. Beginnt sie bei jedem Hub zu quietschen, lohnt sich ein Blick auf den Wartungszustand. Beim Wegschieben der Karte wandern die Geräusche mit ihrer Quelle nach links oder rechts. Wenn die Arbeit ruht, verstummt auch die Maschine.
+From a distance the industrial district sounds muffled. Zoom in on the base press and you can tell its stroke from the rhythm of the lid press. If it starts squeaking on every stroke, check its maintenance status. As you pan, sounds move left or right with their source. When work stops, the machine falls silent.
 
-Am Wareneingang geht der Diesel in den Leerlauf. Die Bremse zischt, dann scheppern die Blechrollen auf dem Lagerplatz. Der Stapler fährt die fertigen Kartons zur Rampe. Bei einem Verkauf auf Rechnung hörst du die Registrierkasse erst, wenn der Kunde bezahlt. Am Kai tutet gelegentlich ein sichtbares Schiff. Die Feuerwehr gibt sich auf der Anfahrt mit einem Martinshorn zu erkennen. Die [Aufnahmen und ihre Herkunft](game/audio/SOURCES.md) gehören zum Spiel.
+At receiving, the diesel engine drops to idle. The brake hisses, then coils of sheet metal clang onto the storage pad. The forklift takes the finished boxes to the dock. For a sale on credit the cash register rings only when the customer pays. A ship in view at the quay occasionally sounds its horn. The fire brigade announces its approach with a two-tone siren. The game includes the [recordings and their sources](game/audio/SOURCES.md).
 
-### Die laufende Fabrik
+### The factory in action
 
-![Ein Gespräch im Türrahmen legt die Presse lahm](art/03-spiel/engpass.png)
+![A conversation in the doorway brings the press to a halt](art/03-spiel/engpass.png)
 
-Dieser Bildschirm stammt aus dem [Spiel](index.html). Der Browser zeichnet das Raster, die Wände, die Einrichtung und jede Figur separat. Die Maschinen bestehen aus einzeln beweglichen Teilen. Der Pressenstempel folgt dem Arbeitszyklus. Der Stapel wächst mit jedem fertigen Teil. Sind sechs Teile im Fach, steht die Presse. Eine zweite Tür verändert die Wegsuche und damit das sichtbare Geschehen.
+This screenshot comes from the [game](index.html). The browser draws the grid, walls, furnishings and each character separately. Machines have individually moving parts. The press ram follows the production cycle. Each finished part adds to the stack. When the tray holds six parts the press stops. A second door changes pathfinding and what you see on screen.
 
-Die [ersten Entwurfsbilder](art/01-dosenfabrik/PROMPTS.md) und die [Rasterstudien](art/02-isometrie/PROMPTS.md) dienen als Stilreferenz. Die [freigestellten Spielgrafiken](game/sprites/PROMPTS.md) und die Zeichenfunktionen unter `game/sprites/` sind die eigentlichen Bausteine im Programm.
+The [first concept images](art/01-dosenfabrik/PROMPTS.md) and [grid studies](art/02-isometrie/PROMPTS.md) provide style references. The program builds the scene from [individual sprites with transparent backgrounds](game/sprites/PROMPTS.md) and the drawing functions in `game/sprites/`.
 
-Im [Rundgang durch das Industriegebiet](art/03-spiel/industrie.mp4) sieht man vier dieser Szenen aus dem laufenden Programm. Der [Sternmotor auf dem Prüfstand](art/03-spiel/flugzeugwerft.png) zeigt das Ziel für den Detailgrad. Die Kühlrippen bleiben fest, die Propellerblätter laufen vor den Zylindern. Am [Hafen](art/03-spiel/werft.png) bewegen sich Schiff, Rauch, Kielwasser und Kranhaken in verschiedenen Rhythmen. Am [Güterbahnhof](art/03-spiel/gueterbahnhof.png) bleibt die Ladung auf dem Waggon, bis der Kran sie greift. Die großen Motive liegen als [einzelne, freigestellte Grafiken](game/sprites/PROMPTS.md) vor. Der Boden bleibt frei für Wege, Personen, Schatten und die wechselnde Reihenfolge beim Zeichnen.
+The [tour of the industrial district](art/03-spiel/industrie.mp4) shows four of these scenes in the running game. The [radial engine on the test stand](art/03-spiel/flugzeugwerft.png) sets the target for detail. The cooling fins stay fixed as the propeller blades spin in front of the cylinders. At the [harbor](art/03-spiel/werft.png), the ship, smoke, wake and crane hook move to different rhythms. At the [freight station](art/03-spiel/gueterbahnhof.png), cargo stays on the railcar until the crane picks it up. The larger subjects are [separate cutouts](game/sprites/PROMPTS.md). That leaves the ground clear for paths, people, shadows and changes in drawing order.
 
-### Die Dosenfabrik als Stilprobe
+### The can factory as a style study
 
-Im [Stilvergleich für den Browser](art/01-dosenfabrik/index.html) lassen sich die Entwürfe der Dosenfabrik, das geometrische Modell und drei Fassungen des *Blechstädter Tageblatts* direkt vergleichen. Die Entwürfe sind Standbilder. Für die spätere Spielwelt gilt die Geometrie des [Grundrasters](art/02-isometrie/grundraster.png).
+The [browser style comparison](art/01-dosenfabrik/index.html) lets you compare the can factory designs, geometric model and three versions of *The Blechstadt Daily* side by side. These designs are still images. The game world follows the geometry of the [base grid](art/02-isometrie/grundraster.png).
 
-**Die gewünschte Richtung verbindet die [gezeichnete Fabrik](art/01-dosenfabrik/b-tusche-weit.png) mit einem gut erkennbaren Kachelraster.** Feine dunkle Konturen, warme Backsteine, grüne Gusseisenpressen, rote Dosen und der gelbe Stapler geben der Halle Farbe. Die Werkzeugleiste erinnert an helles Emaille, aktive Fenster haben eine türkise Titelleiste. Im Vergleich zur [ersten Nahansicht](art/01-dosenfabrik/b-tusche.png) erscheinen Menschen, Fahrzeuge und Maschinen ungefähr halb so groß. So passen Hof, Fertigung, Büro und Versand gleichzeitig ins Bild. Für Gesichter und kleine Gags kann man heranzoomen.
+**The aim is to combine the [illustrated factory](art/01-dosenfabrik/b-tusche-weit.png) with a clearly visible tile grid.** Fine dark outlines, warm brickwork, green cast-iron presses, red cans and a yellow forklift give the shop floor its color. The toolbar looks like pale enamel. Active windows have turquoise title bars. People, vehicles and machines appear about half the size they were in the [first close-up](art/01-dosenfabrik/b-tusche.png). That puts the yard, production floor, office and shipping area on screen together. Zoom in for faces and little visual jokes.
 
-Die Details entwickeln wir in mehreren Runden. Wir behalten jeweils die gleiche Szene bei und ändern gezielt einzelne Dinge.
+We refine the details over several rounds, keeping the scene the same and changing one element at a time.
 
-| Was wir vergleichen | Woran wir es beurteilen |
+| What we compare | How we judge it |
 |---|---|
-| Material, Farben und Licht | Erkennst du auf den ersten Blick, wo das Blech ankommt und wo die fertigen Dosen stehen? |
-| Menschen | Findest du Erna am roten Kopftuch wieder, auch wenn sie vom Packtisch bis zur Rampe läuft? |
-| Fenster und Schalter | Bleibt neben zwei offenen Maschinenfenstern genug von der Halle sichtbar? Sind die Werte und die Symbole auf der hellen Leiste gut lesbar? |
-| Zeitung | Welche Aufmachung trägt die Wirtschaftsmeldung genauso gut wie die Pointe im Lokalteil? |
-| Animation | In kurzen bewegten Varianten vergleichen wir Pressentakt, die Schritte mit und ohne Wagen und die Gesten im Türrahmen. Ist aus der Übersicht zu erkennen, wer arbeitet, wartet oder quatscht? |
+| Materials, colors and light | Can you tell at a glance where sheet metal arrives and where the finished cans go? |
+| People | Can you still pick out Erna by her red headscarf as she walks from the packing table to the dock? |
+| Windows and buttons | Can you see enough of the factory with two machine windows open? Can you read the values and icons on the pale toolbar? |
+| Newspaper | Which layout works equally well for a business story and the punchline on the local page? |
+| Animation | Short clips compare press cycles, footsteps with and without a cart and gestures in the doorway. Can you tell from the overview who’s working, waiting or chatting? |
 
-### Echte Isometrie
+### True isometric projection
 
-Die drei projizierten Raumachsen liegen jeweils **120°** auseinander. Die beiden Bodenachsen laufen mit 30° zur Waagerechten nach links und rechts unten, die Höhe senkrecht nach oben. Ein quadratisches Bodenfeld erscheint als Raute mit dem Verhältnis √3 zu 1. Beim Scrollen und Zoomen bleiben parallele Linien parallel.
+The three projected axes are **120°** apart. The two ground axes slope down to the left and right at 30° to the horizontal. Height runs straight up. A square floor tile appears as a diamond with a width-to-height ratio of √3 to 1. Parallel lines stay parallel as you pan and zoom.
 
-Das Grundraster zieht sich vom Nachbargrundstück über die Straße bis unter den Packtisch. Seine Kanten sieht man in den Betonfugen, den Pflasterreihen und den Markierungen der Fahrwege. Wände und Zäune verlaufen auf den Feldgrenzen. Im ersten Entwurf belegt eine Presse zwei mal zwei Felder, ein Packtisch zwei mal eins. Du kannst im Vorbeiscrollen abschätzen, ob zwischen beiden noch Platz für einen Weg ist.
+The base grid runs from the neighboring lot across the street and under the packing table. Its edges show up in concrete joints, rows of paving stones and lane markings. Walls and fences follow tile boundaries. In the first design a press occupies two by two tiles and a packing table two by one. You can judge whether there’s room for a path between them as you scroll past.
 
-Aus den ursprünglichen Bildvorlagen übernehmen wir die klaren Silhouetten, farbigen Ladungen und gut erkennbaren Fahrzeuge. Im Werk gibt es aus der Nähe viel zu entdecken. Unter der Presse liegen Blechreste, am Tor hängen Ketten, auf der Fensterbank steht eine krumme Topfpflanze. Abgenutzte Laufspuren zeigen, wo die halbe Belegschaft entlanggeht.
+The original reference images lend us their clear silhouettes, colorful loads and recognizable vehicles. There’s plenty to discover up close at the plant. Metal offcuts lie under the press, chains hang from the gate and a crooked potted plant sits on the windowsill. Worn tracks show where half the workforce walks.
 
-Vordere Wände und hohe Einbauten blenden sich aus, wenn sie den ausgewählten Arbeitsplatz verdecken. Im Betrieb bleiben die einzelnen Felder deutlich erkennbar. Beim Bauen hebt die Vorschau zusätzlich die beanspruchten Felder hervor. Beim Platzieren und Versetzen drehen Rechtsklick, Leertaste, R oder die Taste ↻ das Bauteil. Esc bricht den aktuellen Schritt ab. Von weit weg liest du Verkehrsströme und Füllstände, aus der Nähe Gesichter und kleine Geschichten.
+Front walls and tall fixtures fade when they hide the selected workstation. Individual tiles remain visible during normal operation. While building, the preview also highlights occupied tiles. When placing or moving an item, turn it with a right-click, Space, R or the ↻ button. Esc cancels the current step. From a distance you can read traffic flows and stock levels, up close you can see faces and little stories.
 
-### Wuselfaktor
+### A busy factory floor
 
-Die Halle hat einen Rhythmus. Eine Presse holt aus, schlägt zu und wirft ein Teil aus. Das Blechpaket wird kleiner, der Stapel daneben wächst. Ein Stapler hebt die Gabel, ein Rolltor rattert hoch, ein Lkw federt beim Beladen ein. Oben klackert die Rechenmaschine.
+The factory has a rhythm. A press draws back, strikes and ejects a part. The bundle of sheet metal shrinks as the stack beside it grows. A forklift raises its forks, a roller door rattles open and a truck settles on its springs as the load goes on. Upstairs the adding machine clatters away.
 
-Menschen schauen auf die Uhr, schieben Wagen, winken sich durch, gestikulieren beim Quatschen und drücken eine Zigarette aus. Maschinen laufen leicht versetzt. Nebenbewegungen wie flatternde Zettel, rotierende Lüfter und der Dampf über der Kaffeetasse halten das Bild lebendig. **Hört eine bisher regelmäßige Bewegung auf, soll man aufhorchen.**
+People check the clock, push carts, wave each other through, gesture as they talk and stub out cigarettes. Machines run slightly out of sync. Fluttering notes, spinning fans and steam rising from a coffee cup keep the scene alive. **When a regular movement stops, you should take notice.**
 
-Die Geräusche folgen der Kamera. In der Nähe hört man das schadhafte Lager, weiter draußen den Hallentakt und am Tor die ungeduldige Hupe. Beim Stromausfall hört man zum ersten Mal, wie laut die Wanduhr tickt.
+Sounds follow the camera. Up close you can hear a failing bearing, farther out the beat of the factory, at the gate an impatient horn. The first power outage reveals how loudly the wall clock ticks.
 
-### Kleine Fenster, große Spielfläche
+### Small windows, room to play
 
-Die Bedienung orientiert sich an den kompakten Wirtschaftssimulationen der 90er. Bauwerkzeuge, Personal, Markt, Bank, Forschung und Zeitung sind über kleine Schaltflächen erreichbar. Datum, Tempo und der eine Kontostand bleiben sichtbar. Die Mitte gehört der Fabrik.
+The controls take their cue from compact business simulations of the 1990s. Small buttons open construction tools, personnel, the market, the bank, research and the newspaper. Date, speed and the single account balance stay in view. The center belongs to the factory.
 
-Factory übernimmt die erste unterstützte Sprache aus den Browsereinstellungen. Im Spielmenü ☰ oben links stellen Spieler den Ton ein. Über die Weltkugel daneben wechseln sie zwischen Deutsch, Englisch, Französisch, Italienisch, Spanisch, Japanisch und vereinfachtem Chinesisch. Das funktioniert auch mitten in einer Schicht. Die Belegschaft behält ihre Namen, die Zeitung ihre damaligen Nachrichten und die Firma ihre Mark. Auch Bewerbungen, Witze und Gespräche in der Halle erscheinen in der gewählten Sprache.
+Factory picks the first supported language in the browser preferences. Adjust sound in the ☰ game menu at the top left. Use the globe beside it to switch between German, English, French, Italian, Spanish, Japanese and Simplified Chinese, even in mid-shift. Employees keep their names, the newspaper keeps its original stories and the company keeps its marks. Applications, jokes and conversations on the shop floor appear in the selected language too.
 
-- **Sprechblasen.** Die Belegschaft führt nach der Gründung in sieben Schritten durchs Werk. Erna zeigt den ersten Auftrag, Karl erklärt die Zeitsteuerung. Das Dreieck zeigt zum betreffenden Bedienelement. Beim ersten Öffnen erklären die Leute auch Fenster, Bauwerkzeuge und einzelne Anlagentypen. Die Blase folgt dem Fenster beim Verschieben und sucht zuerst neben dem Fensterstapel Platz. Ist ringsum zu wenig frei, bekommt der Tipp einen eigenen Platz im Fenster. Beim ersten Stau, einer Lieferung, einer Erfindung oder einer neuen Art von Geschäft taucht der Tipp dort auf, wo man handeln kann. Nur eine Blase ist sichtbar. Das Fragezeichen am Fenster wiederholt dessen Erklärung. Das Fragezeichen unten rechts holt beim Bauen den aktuellen Bautipp zurück. Im normalen Spiel öffnet es die Hilfe mit den Tipps zu laufenden Ereignissen. Dort kann man die Einführung neu starten, Tipps abschalten oder alle Erklärungen für diese Firma zurücksetzen.
-- **Navigieren.** Mit der Maus oder dem Finger die Karte ziehen oder Pfeiltasten benutzen. An den Bildschirmrändern bleibt die Kamera stehen. Das Mausrad zoomt zum Zeiger. Pause und Zeitraffer sind jederzeit erreichbar. Auch bei angehaltener Uhr kannst du bauen und disponieren.
-- **Nachsehen.** Schon beim Überfahren erscheinen Name, Tätigkeit, Wartungszustand und der konkrete Grund für einen Stillstand.
-- **Geschäfte.** Die untere Leiste gehört dem laufenden Geschäft. Ein einziges Feld zählt alle aktiven und vorgemerkten Aufträge. Die Uhr zeigt die nächste Lieferfrist. Ein Klick öffnet die einzelnen Lose der Hauptlinie und der Zusatzlinien mit ihren Zeitbalken. Direkt daneben stehen die Lieferanten und das laufende Forschungsprojekt. Beim Einkauf siehst du die Stückzahl im Werk und die geschätzte Reichweite bei laufenden Maschinen. Unterwegs zählt die Lieferung noch nicht zum Vorrat. Ein blauer Strich markiert, wann die nächste Lieferung dieses Materials eintrifft. Auch ein eigener Lastwagen oder der nächste Güterwaggon kann schneller sein als der Lieferant. Grün mit Plus bedeutet Zeitpuffer, Gelb eine knappe Ankunft und Rot mit Minus eine Lieferlücke. Die Schraffur zeigt, wie lange voraussichtlich Material fehlt. Im Lieferantenmenü lassen sich Stückpreis und Lieferzeit für jedes benötigte Material vergleichen. Ein Klick auf eine Menge bestellt zum angezeigten Gesamtpreis. Danach folgen Angebote, Ausschreibungen, Gebote und Verhandlungen. Lieferungen und Zahlungstermine zeigen, wann Material oder Geld ankommt. Jeder Eintrag öffnet den zugehörigen Vorgang. Ein Klick auf eine Auktion führt etwa zum konkreten Bauplatz. Eine Zeile nennt die Menge oder den Preis, der schrumpfende Balken beschreibt ausschließlich die Restzeit. Bei einem Gegengebot beginnt die neue Bietfrist. Die Balken für die erste Lieferung und laufende Forschung füllen sich. Ein grüner Haken führt direkt zur nächsten Entscheidung. Nach dem Wareneingang kann man das gelieferte Material nachbestellen. Nach einer Erfindung gelangt man zu den passenden Angeboten, zur Bauvorschau oder zur verbesserten Produktionsfunktion. Nach der letzten Auslieferung führt ein leeres Auftragsbuch zur Angebotsauswahl. Nach einem Zuschlag öffnet der Bauplatz die Produktionsplanung. Während der Bauzeit füllt sich ein Balken. Zur Eröffnung oder nach einer Übernahme geht es direkt in die Werksverwaltung. Auf schmalen Bildschirmen blättert man seitenweise oder wischt durch die Geschäfte.
-- **Meldungen.** Rechts unter der Kasse stehen schmale Karten mit höchstens zwei Zeilen. Ein Klick führt zum passenden Fenster. Beim Ausfall eines Lieferanten gelangst du direkt zum Einkauf. Die rote Karte bleibt, bis wieder ein Lieferant verfügbar ist. So bleiben auch mehrere dringende Aufgaben gleichzeitig im Blick. Eine gelbe Prüfungsfrist kehrt kurz vor Ablauf rot zurück, falls der Mangel noch besteht.
-- **Lesedauer.** Türkise Hinweise verschwinden nach 30 Sekunden, grüne Erfolge nach 45 und gelbe Warnungen nach 60. Das gilt auch bei Pause und im Zeitraffer. Ein × blendet kurze Meldungen sofort aus. Neue Gebote derselben Auktion aktualisieren ihre Karte. In der Zeitung findest du unter „Chronik“ die letzten 40 Meldungen im Wortlaut.
-- **Platz für die Meldungen.** Geöffnete Fenster rücken nach links. Auf dem Telefon lässt sich über dem Fenster durch die Karten wischen oder mit der Zahl der weiteren Meldungen zur nächsten Karte springen. Auf besonders kleinen Displays warten unkritische Hinweise, bis wieder Platz ist.
-- **Einstellen.** Jedes Objekt vom Lkw bis zum Ventilator hat ein verschiebbares Eigenschaftsfenster. Auf dem Rechner öffnet sich jedes weitere Fenster eine Titelleiste tiefer und etwas weiter links. Bis zu vier Titelleisten bleiben sichtbar. Ein Klick holt das Fenster nach vorn, Ziehen löst es aus dem Stapel. Angeheftete Maschinen stehen zum Vergleichen nebeneinander, solange Platz für den Materialfluss bleibt. Bei Platzmangel zeigt „Zurück“ den Namen des vorherigen Fensters an, „Alle schließen“ führt direkt zur Fabrik. Von der Presse springst du zum fehlenden Teil, zum zuständigen Transport und zur blockierten Tür.
-- **Vergleichen.** Zuschaltbare Ansichten zeigen Stau, Wartungsbedarf, Gefahrenstellen, Hitze und Abluft. Symbole und Text ergänzen die Farben.
+- **Speech bubbles.** After you start a company the staff give you a seven-step tour. Erna shows you the first order, Karl explains time controls. The triangle points to the relevant control. The first time you open a window, use a construction tool or select a type of equipment, someone explains it. The bubble follows a window as you move it and first looks for space beside the stack. If there’s too little room, the tip gets its own spot inside the window. At the first traffic jam, delivery, invention or new kind of deal, a tip appears where you can take action. Only one bubble appears at a time. The question mark on a window repeats its explanation. During construction, the question mark at the bottom right brings back the current building tip. During normal play it opens help with tips for active events. There you can restart the introduction, turn off tips or reset all explanations for this company.
+- **Navigation.** Drag the map with a mouse or finger, or use the arrow keys. The camera stays put at screen edges. The mouse wheel zooms toward the pointer. Pause and fast-forward are always within reach. You can build and schedule work while the clock is stopped.
+- **Inspection.** Hover for the name, current activity, maintenance status and specific cause of a stoppage.
+- **Orders.** The bottom bar tracks ongoing business. One field counts all active and queued orders. The clock shows the next delivery deadline. Click to see individual batches on the main and additional lines with their time bars. Suppliers and current research sit alongside.
+- **Supplies.** When buying materials you can see units in stock and how long they should last with machines running. Shipments in transit don’t count as stock. A blue line marks the next arrival of this material. Your own truck or the next freight car may beat the supplier. Green with a plus means time to spare, yellow a close call and red with a minus a supply gap. Hatching shows how long you’re likely to be short. Compare unit prices and delivery times for each required material in the supplier menu. Click a quantity to order at the displayed total price.
+- **Deals and deadlines.** Next come offers, tenders, bids and negotiations. Deliveries and payment dates show when materials or money will arrive. Each entry opens the relevant activity. Click an auction, for instance, to go to that building lot. A line gives the quantity or price. A shrinking bar measures time remaining only. A counterbid starts a new bidding period. The bars for the first delivery and ongoing research fill up.
+- **Next steps.** A green check mark leads straight to the next decision. Once goods arrive you can reorder the same material. An invention takes you to relevant offers, the construction preview or the improved production feature. After the last shipment an empty order book takes you to available offers. Winning a bid opens production planning for that lot. A bar fills during construction. When a plant opens or you take one over, you go straight to plant management. On narrow screens, use the page buttons or swipe through business activities.
+- **Notifications.** Narrow cards of up to two lines appear on the right below the balance. Click to open the relevant window. If a supplier fails, go straight to purchasing. The red card stays until a supplier is available again. You can keep several urgent tasks in sight at once. A yellow inspection deadline returns in red just before it expires if the problem persists.
+- **Reading time.** Turquoise tips disappear after 30 seconds, green successes after 45 and yellow warnings after 60. These times apply even when paused or fast-forwarding. An × dismisses brief notices immediately. New bids update the existing auction card. The newspaper’s **Company log** keeps the full text of the last 40 messages.
+- **Room for notifications.** Open windows shift to the left. On a phone, swipe through cards above the window or tap the count of additional notices to jump to the next one. On very small screens, noncritical tips wait for space.
+- **Settings.** Every object from a truck to a fan has a movable properties window. On desktop each new window opens one title bar lower and slightly farther left. Up to four title bars stay visible. Click to bring a window forward, drag to pull it out of the stack. Pinned machines sit side by side for comparison as long as there’s room to see the material flow. When space runs short, **Back** shows the name of the previous window and **Close all** takes you straight to the factory. From a press you can jump to a missing part, the transport responsible and the blocked door.
+- **Comparison.** Switchable views show congestion, maintenance needs, hazards, heat and exhaust. Symbols and text complement the colors.
 
-So wenig braucht es für den ersten Blick auf eine Maschine.
+Here’s all you need for a first look at a machine.
 
-> **Bodenpresse 2 · Zustand 38 % · Wartung überfällig**<br>
-> Steht seit 7 Minuten. Ausgabe voll (20/20).<br>
-> Packtisch wartet auf Deckel.<br>
-> **[Transport zeigen] [Wartung planen] [Tempo ändern]**
+> **Base press 2 · Condition 38% · Maintenance overdue**<br>
+> Stopped for 7 minutes. Output tray full (20/20).<br>
+> Packing table waiting for lids.<br>
+> **[Show transport] [Schedule maintenance] [Change speed]**
 
-Für den Retro-Look verwenden wir kleine, klar beschriftete Schalter, plastische Kanten, farbige Titelleisten und eigene Piktogramme. Text und Fenster lassen sich unabhängig vom Kartenzoom vergrößern.
+Small buttons with clear labels, raised edges, colored title bars and custom icons give the interface its retro look. You can enlarge text and windows independently of map zoom.
 
-### Was von CView bleibt
+### What we keep from CView
 
-In `cview.tgz` und `cview.tar.gz` steckt die damalige C++-Fensterbibliothek für Allegro. In den untersuchten Quellen und Beispielen ließ sich keine isometrische Spielengine finden. Zwei Ideen lohnen sich für Factory. Die Demo in `CVIEW/CVIEW/EXAMPLES/DEMO.CC` trennt das Aussehen der Rahmen und Menüs von ihrer Funktion. In `CVIEW/CVIEW/SOURCE/V_DIALOG.CC` hebt die Titelleiste das aktive Fenster hervor. Beides passt zu einer Fabrik, bei der man drei Maschinenfenster gleichzeitig im Blick behält. Der Browser braucht dafür keinen alten CView-Code.
+`cview.tgz` and `cview.tar.gz` contain the original C++ window library for Allegro. We found no isometric game engine in the sources and examples we examined. Two ideas stand out for Factory. The demo in `CVIEW/CVIEW/EXAMPLES/DEMO.CC` separates the appearance of frames and menus from their behavior. In `CVIEW/CVIEW/SOURCE/V_DIALOG.CC` the title bar highlights the active window. Both ideas fit a factory where you keep an eye on three machine windows at once. The browser can do this without the old CView code.
 
-## Im Browser spielen
+## Playing in a browser
 
-[Factory läuft auf GitHub Pages](https://sttts.github.io/factory/). Die Bedienung funktioniert mit Maus und Tastatur sowie per Touch auf Telefon und Tablet. Die Fabrik läuft lokal. Für eine Einzelspielerpartie brauchen wir weder Konto noch laufenden Spielserver.
+[Factory runs on GitHub Pages](https://sttts.github.io/factory/). Play with a mouse and keyboard or use touch on a phone or tablet. The factory runs locally. A single-player game needs no account or dedicated game server.
 
-- Im [Hochformat auf dem Telefon](art/03-spiel/telefon.png) zeigt die Kamera beim Start die Pressen und Packtische. Mit einem Finger verschiebt man die Karte oder baut mit dem gewählten Werkzeug. Tippen öffnet die Details. Zwei Finger bewegen und zoomen die Karte auch während des Bauens. Eine noch nicht abgeschlossene Strecke wird dabei kostenlos verworfen. Drehen und Abbrechen haben eigene Tasten.
-- Das Spiel passt die Zeichenauflösung und die Bildrate an die gemessene Last an. Die Simulation berechnet weiterhin die Wege aller Beschäftigten und die Bewegung aller Waren, auch außerhalb des Blickfelds. Häufig gezeichnete Teile wie eine Kiste oder eine Baumkrone bekommen einen Platz im begrenzten Grafikcache. Bei Platzbedarf weichen zuerst die am längsten ungenutzten Bilder.
-- Die Simulation berechnet Arbeit, Wege, Waren und Geld in festen Zeitschritten. Die Darstellung animiert dazwischen flüssig. Ein langsamer Rechner darf keine zusätzlichen Löhne oder Zinsen verursachen.
-- Der Spielstand enthält auch laufende Transporte, Reservierungen, Verträge, Restschulden, Steuererklärungen, offene Auflagen, Marktanteile, Börsennotierung, Geschäftsfahrten, Patentakten und das Zeitungsarchiv. Die laufende Sitzung wird im Browser alle fünf Sekunden und beim Verlassen gesichert. Nach der Rückkehr steht die Kamera wieder am selben Platz und der Stapler setzt seine Fahrt fort. War das Spiel pausiert, bleibt es pausiert. Beim Tabwechsel ruht die Simulation. Die Zeit außerhalb des Spiels zählt nicht als Schicht.
-- Monatsanfang und manuelle Sicherung bleiben unabhängige Rücksprungpunkte. Das Speicherformat hat eine eigene Versionsnummer. Version 3 übernimmt eine bestehende Vormerkung als ersten Eintrag der Auftragsliste. Beim Laden älterer Spielstände werden neue Felder schrittweise ergänzt. Der [Test mit einem früheren Spielstand](tests/save.test.cjs) prüft, dass dabei laufende Aufträge, Konten und Positionen erhalten bleiben. Eine ältere Spielversion darf neuere Daten niemals automatisch überschreiben.
-- Wir testen das Wachstum im Browser von der ersten Handvoll Leute über 200 bis zu 2.000 Beschäftigten. Besonders aufschlussreich ist der Schichtwechsel an einem vollen Werkstor. Auch dann sollen Wegsuche, Scrollen und offene Maschinenfenster flüssig funktionieren. Die Wahl zwischen gezeichneten Sprites, vorgerenderten Ansichten und orthografischem Echtzeit-3D fällt anhand derselben Testszene.
+- In [portrait mode on a phone](art/03-spiel/telefon.png) the camera starts on the presses and packing tables. Use one finger to move the map or build with the selected tool. Tap for details. Two fingers pan and zoom even while building. This discards an unfinished route at no cost. Rotate and cancel have dedicated buttons.
+- The game adjusts rendering resolution and frame rate to measured load. The simulation still calculates every employee’s route and the movement of all goods, even off screen. Frequently drawn elements like crates and treetops get a place in a limited graphics cache. When space runs short, the least recently used images go first.
+- The simulation computes work, travel, goods and money in fixed time steps. The renderer animates smoothly between them. A slow computer must never incur extra wages or interest.
+- Saves include shipments in progress, reservations, contracts, outstanding loan balances, tax returns, open compliance requirements, market shares, stock exchange listing, business trips, patent files and the newspaper archive. The browser saves the current session every five seconds and when you leave. When you return, the camera is back in the same place and the forklift continues its trip. A paused game stays paused. Switching tabs suspends the simulation. Time away from the game doesn’t count toward a shift.
+- The start of the month and manual saves remain independent restore points. The save format has its own version number. Version 3 puts an existing queued order first in the order list. Loading older saves adds new fields step by step. The [test using an earlier save](tests/save.test.cjs) checks that active orders, accounts and positions survive. An older version of the game must never automatically overwrite newer data.
+- We test growth in the browser from the first handful of workers through 200 to 2,000 employees. A shift change at a crowded gate is especially revealing. Pathfinding, scrolling and open machine windows should stay responsive even then. We use the same test scene to choose between drawn sprites, pre-rendered views and orthographic real-time 3D.
 
-## Stand der Browserfassung
+## Current browser version
 
-Die Browserfassung beginnt im November 1950 mit angenommenem Auftrag, vorausbezahltem Weißblech und neun Beschäftigten. Die Zeit bis zur Anlieferung reicht für einen Blick über den Hof. Die Beträge in den Rechenbeispielen dienen zur Orientierung. Im Spiel zählen die laufenden Buchungen. Für 24 bis Weihnachten verladene Dosen gibt es 32 M zusätzlich. Der Forschungsbaum verbindet 62 Produkte und zehn Verbesserungen. Vorprodukte lassen sich zukaufen oder in 31 eigenen Abteilungen herstellen. Zu Beginn rechnen neun Nachbarwerke monatlich ab, später zwölf. Auf dem Gelände des Stammwerks werden einzelne Arbeitsplätze simuliert. Die [Spielanleitung](README.md) beschreibt die Bedienung und die Vereinfachungen der aktuellen Fassung.
+The browser version starts in November 1950 with an accepted order, prepaid tinplate and nine employees. There’s time to look around the yard before the truck arrives. The amounts in the examples are a guide. The game uses actual transactions. Load 24 cans by Christmas for an extra 32 M. The research tree connects 62 products and ten upgrades. You can buy components or make them in 31 in-house departments. Nine neighboring plants close their books monthly at first, later twelve. The main plant simulates individual workstations. The [game guide](README.md) explains the controls and simplifications in the current version.
 
-### Kriterien für den ersten Spieltest
+### Criteria for the first playtest
 
-**Ein Werk, ein Auftrag, eine Schicht.** Die erste Browserfassung beginnt kurz vor Ankunft des Blechlasters. Ein kleiner Aufbau ist vorbereitet. Du kannst ihn umbauen und die Schicht mit anderen Entscheidungen wiederholen.
+**One plant, one order, one shift.** The first browser version begins just before the sheet metal truck arrives. A small production setup is ready. You can rearrange it and replay the shift with different decisions.
 
-1. **Der Betrieb läuft.** Zwei Lkw für Anlieferung und Abholung, Rampe, Stapler, Lager, zwei Pressen, Packtisch, Beschäftigte und ein Transportwagen bilden die komplette Dosenkette. Jede verkaufte Dose lässt sich auf einen Boden und einen Deckel zurückführen.
-2. **Der Betrieb stockt.** Pausenende, Gespräche und Raucherpausen belasten den einzigen Durchgang. Du kannst Wege verbreitern, eine Tür ergänzen, Pausen staffeln und ein Rauchverbot ausprobieren. Die Folgen zeigen sich in Wartezeit, Stimmung und ausgelieferter Menge.
-3. **Du erkennst die Ursache.** Freies Scrollen, Mausinfos und zwei gleichzeitig geöffnete Fenster reichen, um vom vollen Ausgabefach zur blockierten Tür zu gelangen. Wartung und Arbeitstempo beeinflussen denselben Auftrag.
-4. **Es geht um Geld.** Ein Liefertermin, ein knappes Konto und ein Kreditangebot machen den Umbau zur Entscheidung. Am Schichtende zeigt eine Vorschau die Abrechnung bis zum Zahlungseingang mit Stückzahl, Kosten, Zinslast und Kontostand. Im Büro ist ein guter oder schlechter Abschluss sichtbar.
+1. **Production runs.** Two trucks for delivery and pickup, a dock, a forklift, storage, two presses, a packing table, staff and a parts cart make up the complete can production chain. Every can sold can be traced to one base and one lid.
+2. **Production stalls.** The end of a break, conversations and smoke breaks put pressure on the only passage. You can widen paths, add a door, stagger breaks and try a smoking ban. The effects show up in waiting times, morale and units delivered.
+3. **You can spot the cause.** Free scrolling, hover information and two windows open at once are enough to lead you from a full output tray to the blocked door. Maintenance and work speed affect the same order.
+4. **Money matters.** With a delivery deadline, little cash and a loan on the table, you have to decide whether the renovation is worth it. At the end of the shift a preview projects the accounts through to payment, with quantity, costs, interest and balance. A good or bad result shows in the office.
 
-Für den ersten Spieltest ist eine Beobachtung entscheidend. **Findet jemand ohne Erklärung heraus, warum die Presse steht, und bleibt freiwillig zum Zuschauen, wenn sie wieder läuft?** Danach vergleichen wir zwei Lösungen bei gleicher Ausgangslage. Wie viele Dosen schaffen wir mit einer zweiten Tür, wie viele mit versetzten Pausen? Was bleibt nach Baukosten und Zinsen übrig? Wie geht es Erna?
+One observation matters most in the first playtest. **Can someone work out why the press stopped without an explanation, then stick around to watch it run again just for fun?** Next we compare two solutions from the same starting point. How many cans can we make with a second door? How many with staggered breaks? What’s left after construction costs and interest? How’s Erna doing?
 
-Der längere Spieltest umfasst mehrere Monate, konkurrierende Aufträge, Bewerbungen und wechselnde Zinsen. Für die erste Lackiererei kaufen wir das Nachbargrundstück, erweitern die Halle, verkaufen eine alte Presse und bauen die Abluftanlage ein. So lässt sich auch prüfen, wie sich gebundenes Kapital, verfügbares Geld und der Wohlstand im Büro zueinander verhalten.
+The longer playtest spans several months, competing orders, job applications and changing interest rates. For our first coating shop we buy the adjacent lot, expand the building, sell an old press and install ventilation. This also lets us examine the relationship between tied-up capital, available cash and the signs of wealth in the office.
 
-## Was wir noch ausprobieren
+## What we still want to try
 
-| Frage | Erster Versuch |
+| Question | First experiment |
 |---|---|
-| Wie lang fühlt sich eine Schicht an? | Bei einer Minute pro Monat prüfen wir, ob man einen Engpass beobachten und beheben kann, bevor der Auftrag platzt. |
-| Wie schnell verändert sich das Büro? | Eine neue Halle kaufen, einen Kredit aufnehmen und eine alte Presse verkaufen. Prüfen, ob die Reaktion des Chefs zum Vermögen der Firma passt. |
-| Wo spielt Factory? | Eine erfundene deutschsprachige Industriestadt mit eigener Lokalzeitung, Hausbank und wiederkehrenden Kunden. |
-| Wie bewegt sich die gezeichnete Fabrik? | Die erste bewegte Szene zeigt eine laufende Presse und einen Wagen, der am Türrahmen stecken bleibt. |
+| How long does a shift feel? | At one minute per month, see whether you can spot and fix a bottleneck before the order falls through. |
+| How quickly does the office change? | Buy a new factory building, take out a loan and sell an old press. Check whether the boss’s reaction fits the company’s wealth. |
+| Where does Factory take place? | A fictional German-speaking industrial town with its own local paper, bank and regular customers. |
+| How does the illustrated factory move? | The first animated scene shows a working press and a cart stuck in the doorway. |

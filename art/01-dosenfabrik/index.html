@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Factory · Die Dosenfabrik · Stilvergleich</title>
+<title>Factory · The tin factory · Style comparison</title>
 <style>
   * { box-sizing: border-box }
   [hidden] { display: none !important }
@@ -44,7 +44,7 @@
   aside { margin-top: 9px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 15px; font: bold 13px/1.3 Georgia, serif }
   .daily .lead::first-letter { float: left; font: bold 3em/.82 Georgia; padding-right: 4px }
 
-  /* Boulevard uses a red masthead and bold display type. */
+  /* Tabloid uses a red masthead and bold display type. */
   .tabloid { background: #fffaeb; --accent: #b71d10; --ink: #151617; font-family: Arial, sans-serif }
   .tabloid h1 { color: #fffaf0; background: var(--accent); font-family: Arial Black, sans-serif; font-style: italic }
   .tabloid h2 { font-family: Impact, Arial Black, sans-serif; font-size: clamp(38px, 7vw, 74px); text-transform: uppercase }
@@ -78,34 +78,34 @@
   }
 </style>
 <main>
-  <nav aria-label="Stilvergleich">
-    <div class="brand">FACTORY <small>Stilprobe</small></div>
-    <div class="group" id="styles" role="group" aria-label="Dosenfabrik">
-      <button data-image="01-linien" aria-pressed="true"><kbd>A</kbd> Linien mit GUI</button>
-      <button data-image="02-kacheln" aria-pressed="false"><kbd>B</kbd> Kacheln</button>
-      <button data-image="grundraster" aria-pressed="false"><kbd>C</kbd> Geometrie</button>
-      <select id="earlier" aria-label="Frühere Entwürfe" required>
-        <option value="" disabled selected>Frühere Entwürfe</option>
-        <optgroup label="Übersicht">
-          <option value="b-tusche-weit">Tusche · Übersicht</option>
-          <option value="a-pixel-weit">Pixel · Übersicht</option>
-          <option value="c-modell-weit">Modellbau · Übersicht</option>
+  <nav aria-label="Style comparison">
+    <div class="brand">FACTORY <small>Style study</small></div>
+    <div class="group" id="styles" role="group" aria-label="Tin factory">
+      <button data-image="01-linien" aria-pressed="true"><kbd>A</kbd> Linework with UI</button>
+      <button data-image="02-kacheln" aria-pressed="false"><kbd>B</kbd> Tiles</button>
+      <button data-image="grundraster" aria-pressed="false"><kbd>C</kbd> Geometry</button>
+      <select id="earlier" aria-label="Earlier designs" required>
+        <option value="" disabled selected>Earlier designs</option>
+        <optgroup label="Wide view">
+          <option value="b-tusche-weit">Ink · Wide view</option>
+          <option value="a-pixel-weit">Pixel · Wide view</option>
+          <option value="c-modell-weit">Scale model · Wide view</option>
         </optgroup>
-        <optgroup label="Nähe">
-          <option value="b-tusche">Tusche · Nähe</option>
-          <option value="a-pixel">Pixel · Nähe</option>
-          <option value="c-modell">Modellbau · Nähe</option>
+        <optgroup label="Close-up">
+          <option value="b-tusche">Ink · Close-up</option>
+          <option value="a-pixel">Pixel · Close-up</option>
+          <option value="c-modell">Scale model · Close-up</option>
         </optgroup>
       </select>
     </div>
     <div class="group">
-      <button id="gridButton" aria-controls="grid" aria-pressed="false"><kbd>G</kbd> 120°-Raster</button>
-      <button id="paperButton" aria-controls="desk" aria-expanded="false"><kbd>Z</kbd> Zeitung</button>
+      <button id="gridButton" aria-controls="grid" aria-pressed="false"><kbd>G</kbd> 120° grid</button>
+      <button id="paperButton" aria-controls="desk" aria-expanded="false"><kbd>Z</kbd> Newspaper</button>
     </div>
   </nav>
   <div class="stage">
     <div class="scene">
-      <img id="factory" src="../02-isometrie/01-linien.png" alt="Dosenfabrik mit zwei Pressen, Ladestelle, Packtisch und dem Büro über der Halle">
+      <img id="factory" src="../02-isometrie/01-linien.png" alt="Tin factory with two presses, a loading bay, a packing table and an office overlooking the shop floor">
       <div id="grid" hidden>
         <svg viewBox="0 0 1664 936" aria-hidden="true">
           <defs>
@@ -115,39 +115,39 @@
           </defs>
           <rect width="100%" height="100%" fill="url(#tiles)"/>
         </svg>
-        <span>Referenzraster · Bodenachsen bei ±30°</span>
+        <span>Reference grid · Ground axes at ±30°</span>
       </div>
     </div>
-    <section id="desk" aria-label="Zeitungsvorschau" hidden>
-      <div class="tools" role="group" aria-label="Zeitungslayout">
-        <button data-paper="daily" aria-pressed="true"><kbd>1</kbd> Lokalblatt</button>
-        <button data-paper="tabloid" aria-pressed="false"><kbd>2</kbd> Boulevard</button>
-        <button data-paper="market" aria-pressed="false"><kbd>3</kbd> Wirtschaft</button>
-        <button id="close" aria-label="Zeitung schließen">✕</button>
+    <section id="desk" aria-label="Newspaper preview" hidden>
+      <div class="tools" role="group" aria-label="Newspaper layout">
+        <button data-paper="daily" aria-pressed="true"><kbd>1</kbd> Local paper</button>
+        <button data-paper="tabloid" aria-pressed="false"><kbd>2</kbd> Tabloid</button>
+        <button data-paper="market" aria-pressed="false"><kbd>3</kbd> Business</button>
+        <button id="close" aria-label="Close newspaper">✕</button>
       </div>
       <article class="daily">
-        <h1>Blechstädter Tageblatt</h1>
-        <div class="date"><span>Nr. 261</span><span>Dienstag, 7. November 1950</span><span>15 Pfennig</span></div>
-        <h2>Walzwerk streicht die Nachtschicht</h2>
-        <p class="lead">Zwei Großkunden warten bereits auf Weißblech. Die Werksleitung versichert, sämtliche Liefertermine einzuhalten. Auf die Frage, welche, wollte sie sich nicht festlegen.</p>
+        <h1>The Blechstadt Daily</h1>
+        <div class="date"><span>No. 261</span><span>Tuesday, November 7, 1950</span><span>15 Pfennig</span></div>
+        <h2>Rolling mill cuts night shift</h2>
+        <p class="lead">Two major customers are already waiting for tinplate. Management promises to meet all delivery dates. Asked which dates, it declined to commit.</p>
         <div class="columns">
           <section>
-            <strong>Konjunktur</strong>
-            <h3>Wirtschaftsweise warnen vor steigenden Zinsen</h3>
-            <p>Vier der fünf Sachverständigen raten den Betrieben, Rücklagen zu bilden. Der fünfte hat gestern eine Möbelfabrik gekauft.</p>
+            <strong>Economy</strong>
+            <h3>Economists warn of rising interest rates</h3>
+            <p>Four of the five experts advise firms to build up reserves. The fifth bought a furniture factory yesterday.</p>
           </section>
           <section>
-            <strong>Technik</strong>
-            <h3>Die Dose lernt Farbe</h3>
-            <p>Auf der Industriemesse lief heute die erste mehrfarbig bedruckte Keksdose vom Band. Drei Biskuitfabrikanten erkundigten sich noch während der Vorführung nach Lieferzeiten.</p>
+            <strong>Technology</strong>
+            <h3>Tins get a splash of color</h3>
+            <p>The first biscuit tin printed in several colors rolled off the line at the industrial fair today. Three biscuit makers asked about lead times before the demonstration was over.</p>
           </section>
           <section>
-            <strong>Lokales</strong>
-            <h3>Direktor lobt beispiellose Ruhe im Werk</h3>
-            <p>Die Belegschaft befindet sich seit Dienstag im Ausstand.</p>
+            <strong>Local news</strong>
+            <h3>Director praises unprecedented calm on shop floor</h3>
+            <p>The workforce has been on strike since Tuesday.</p>
           </section>
         </div>
-        <aside><span>Rohstoffpreise der Woche</span><span>Weißblech +8 %</span><span>Kupfer +2 %</span><span>Kohle −3 %</span></aside>
+        <aside><span>Weekly commodity prices</span><span>Tinplate +8%</span><span>Copper +2%</span><span>Coal −3%</span></aside>
       </article>
     </section>
   </div>

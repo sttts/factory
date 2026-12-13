@@ -1,12 +1,12 @@
-# Dosenfabrik · Bildvorlagen für Nähe und Übersicht
+# The tin factory · Close-ups and wide views
 
-[Vergleich im Browser](index.html) · [Spielkonzept](../../CONCEPT.md)
+[Compare in your browser](index.html) · [Game concept](../../CONCEPT.md)
 
-Für die sechs Standbilder kam das integrierte Bildwerkzeug Imagegen zum Einsatz. Für die Nahansichten wurde jeweils der gemeinsame Prompt mit dem zugehörigen Stilabschnitt kombiniert. Für die Übersicht diente die jeweilige Nahansicht als Bildvorlage. Die Zeitung im Vergleich ist in HTML und CSS gesetzt.
+The built-in Imagegen tool produced six stills. Each close-up combines the shared prompt with the instructions for that style. Each wide view uses its close-up as a reference. The comparison page renders the newspaper in HTML and CSS. The quoted German labels in the original prompts match the lettering in the artwork.
 
-## Übersicht
+## Wide views
 
-[A · Pixelgrafik](a-pixel-weit.png) · [B · Tusche](b-tusche-weit.png) · [C · Modellbau](c-modell-weit.png)
+[A · Pixel art](a-pixel-weit.png) · [B · Ink](b-tusche-weit.png) · [C · Scale model](c-modell-weit.png)
 
 ```text
 Use case: ui-mockup, edit. Image 1 is the existing art-direction study. Preserve its distinctive illustration style, character appearance, interface styling and palette. Create a NEW 16:9 full-bleed screenshot of the exact same original management game, in which the camera has zoomed WAY OUT. This is a framing correction, not just adding small details or scaling the file.
@@ -15,7 +15,7 @@ Outpaint natural surroundings into all the extra space to the edges of the scree
 Only ONE slim toolbar at the very top of the new frame with the same illustrated icons, pause/play, "Nov 1950", money "1.240 M" shown once. Only ONE small readable compact window bottom right with "Presse 1", "Zustand 38 %" and "Wartung", aim for about 19% of the width. No UI, border, or inset around the old scene. No arrows, explanatory text, comparison views, zoom controls, words about zoom, magnifying glass effect, or watermark. Just a single beautiful zoomed-out gameplay screenshot.
 ```
 
-## Gemeinsamer Prompt
+## Shared prompt
 
 ```text
 Use case: ui-mockup
@@ -26,19 +26,19 @@ Stage the same specific scene: a small German cookie-tin factory. High brick rea
 Game interface superimposed LEVEL, aligned to screen edges. A narrow continuous top toolbar spans the width with small illustrated rectangular tool buttons for build, workforce, market, bank and newspaper, pause/play/time controls, the short date "Nov 1950" and exactly ONE money readout "1.240 M". Show just one small movable square-cornered machine window bottom RIGHT, less than a quarter of screen width, titled "Presse 1" with a tiny close X, a yellow-orange condition meter next to "Zustand 38 %" and a button "Wartung". Keep the playing field dominant. No other words or text. All art and GUI original.
 ```
 
-## [A · Pixelgrafik](a-pixel.png)
+## [A · Pixel art](a-pixel.png)
 
 ```text
 Style direction A: meticulous genuine mid-1990s DOS pixel art, like an extremely well-crafted 640x360 management sim enlarged with nearest-neighbor pixels. Intentional visible square pixel clusters, hard stair-step edges, small hand-shaded sprites, compact silhouettes and embossed steel grey pixel interface with a petrol blue active title bar, tiny square bitmap lettering. Fine dither on the concrete, dark blue shadows, forest green enamel, bright signal yellow and vermilion, warm brick, limited palette with strong contrast. Every fine detail in the image is made of crisp pixels, no anti-aliasing, no drawn outlines at high resolution, no blurry upscaling, no gradients, no voxel cubes.
 ```
 
-## [B · Tusche](b-tusche.png)
+## [B · Ink](b-tusche.png)
 
 ```text
 Style direction B: beautifully precise hand-inked European ligne claire comic and midcentury technical illustration. Bright pale ivory and ice-blue shop floor, fine consistent dark navy outlines on every shape, confident expressive linework, flat limited seafoam turquoise, buttercup and tomato red fills, cool simple pale blue angular cast shadows. Sunlight. A hint of hand-drawn wit. Graphic, smooth and clean, no pixelation, no texture gradients, no 3D. Highly charismatic small cartoon workers with recognizable profiles and slightly larger heads, comic noses, rolled sleeves and expressive raised eyebrows. A delightful original interface as midcentury cream enamel control strip with fine dark blue outlines, turquoise window header and tomato-red close button, perfectly legible bold condensed dark navy type, clear pictorial buttons. Colorful and cheerful but for discerning adults.
 ```
 
-## [C · Modellbau](c-modell.png)
+## [C · Scale model](c-modell.png)
 
 ```text
 Style direction C: richly tactile pre-rendered miniature world for a detailed retro PC simulation. Looks like a beautifully illuminated handmade vintage model railway workshop, with miniature painted figurines, slightly exaggerated hands and faces, individually sculpted expressive working poses. Accurate orthographic camera. All depths sharply in focus, no tilt shift blur. Directional warm late-afternoon light patches cast through real window muntins on a charcoal-and-tan concrete floor. Weathered bottle green cast metal, enamel, honey oak, brick, steel, tiny machine oil stains. Jewel red truck and gold yellow highlighted machinery. Crisp silhouettes and readable paths, realistically dimensional but playful. Use a handsome dark petrol lacquered industrial instrument-panel GUI with small beveled ivory square keys, tiny hand-painted pictograms, brass accents, ivory type and an amber segmented gauge. Keep screen edges thin and functional. No flat illustration and no pixel art.
