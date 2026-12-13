@@ -643,7 +643,7 @@ function panelText(id,s,win) {
       const car=directorCar(capital),upgrade=directorCars[directorCars.indexOf(car)+1]
       const era=directorEra(s),badge=directorBadge(car,era)
       const collection=sportsCollection(s,directorCars.indexOf(car))
-      return identityPanel(s)+group(link('Vorzimmer','reception'),link('Chronik','archive'),button('Versetzen','relocate',!!s.remodel||!!s.visit))+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
+      return identityPanel(s)+wealthPanel(s,win)+group(link('Vorzimmer','reception'),link('Chronik','archive'),button('Versetzen','relocate',!!s.remodel||!!s.visit))+speech(carPortrait(car,era),'Dienstwagen · '+badge.name,badge.quote)+
         (upgrade?row('Ab '+mark(upgrade.at),directorBadge(upgrade,era).name):'')+
         (collection.length?row('Sportwagen',collection.map(c=>c.name).join('<br>')):'')+
         group(...(s.visit?[link('Geschäftsbesuch','visit')]:[button('Auto zeigen','focusCar'),button('Chef aus der Nähe','focusBoss')]),button('Anwesen','focusEstate'),link('Rathaus','mayor'))+magnateProgress(s)+'<hr>'+
@@ -861,6 +861,7 @@ function refreshPanel(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
+  if(win.id==='win-office') drawWealthPreview(content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   if(win.interview) streetPortrait(content.querySelector('.speech canvas'),win.interview.person)

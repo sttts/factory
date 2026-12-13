@@ -13,6 +13,7 @@ const riskyActions=new Set([
   'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
+  'wealthShow','wealthReturn',
   'askApplicant','staffLetter','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',
   'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
@@ -26,7 +27,7 @@ const viewCommands=new Set([
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
 const choiceFilters=new Set(['bankPage','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
-const viewFilters=new Set(['overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab'])
+const viewFilters=new Set(['wealthPick','overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab'])
 function dialogIntent(btn,kind) {
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
