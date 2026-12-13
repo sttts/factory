@@ -13,7 +13,7 @@ function worksPlan(site) {
   const product=site.product
   const supplier=product===undefined?supplyShops[site.material]:null
   const stages=supplier?supplier.tools.map((type,i)=>({type,input:i-1,count:1})):worksRecipes[product].stages
-  const quay=site===sites[9],branch=site.id>=100
+  const quay=site===sites[9],branch=site.id>=100&&!site.north
   const columns=quay?4:3
   const rows=supplier||stages.length>2?Math.ceil(stages.length/columns):0
   const pitch=supplier?.pitch??(quay||products[product].sector==='air'?5:4)
@@ -48,9 +48,9 @@ function worksStatus(s,p,station) {
     if(p.director&&directorPlan(s,p,siteFor(p)).hold) return 'Ruht'
     return p.owned&&depotSpace(s,p.id)<=0?'Ziellager voll':'Läuft'
   }
-  if(!sites[p.id]) return p.started?'Läuft':'Bereit'
+  if(!stagedWorkshop(p)) return p.started?'Läuft':'Bereit'
   if(tool?.progress===1) return 'Fertig'
-  if(!p.started) return !p.stock[sites[p.id].material]&&(!p.owned||!p.sourceLocal)?'Material fehlt':'Bereit'
+  if(!p.started) return !p.stock[siteFor(p).material]&&(!p.owned||!p.sourceLocal)?'Material fehlt':'Bereit'
   if(station.input>=0&&p.shop?.tools[station.input].progress!==1) return 'Wartet auf Material'
   return 'Läuft'
 }
@@ -111,12 +111,12 @@ function worksTool(s,p,station,x,y) {
   person((index+siteFor(p).look)%crew.length,x+.65,y+d+.42,t,-1,busy?'work':'idle',0,arm)
 
   // A downstream hold leaves real parts on the delivery pallet beside their producer.
-  if(tool?.stock&&worksPlan(sites[p.id]).rows) {
+  if(tool?.stock&&worksPlan(siteFor(p)).rows) {
     const u=x+1.98,v=y+d+.32
     for(let i=0;i<3;i++) block(u-.41,v-.38+i*.29,0,.82,.22,.11,wood,ink,1)
     const product=componentSource[station.type]??(station.type==='steel'?15:null)
     for(let j=0;j<tool.stock;j++) {
-      if(product===null) componentTray(sites[p.id].product,u,v,.12+j*.1)
+      if(product===null) componentTray(siteFor(p).product,u,v,.12+j*.1)
       else at(u,v,.12+j*.22,()=>industryProduct(product,0))
     }
   }
@@ -140,7 +140,7 @@ function worksHits(s,p,plan,x,y) {
 
   // Match the material-flow view in the main plant. Only direct production links light up.
   const selected=inspectedStation(p)
-  if(!selected||sites[p.id]?.product===undefined) return
+  if(!selected||!stagedWorkshop(p)) return
   const port=tool=>iso(x+tool.x+1.6,y+tool.y+tool.d+.1,.42)
   function connect(from,to,role) {
     const stopped=!p.open||p.shop?.tools[from.index].paused||to&&p.shop?.tools[to.index].paused
@@ -149,7 +149,7 @@ function worksHits(s,p,plan,x,y) {
   }
   if(selected.input>=0) connect(plan.stations[selected.input],selected,'input')
   for(const tool of plan.stations) if(tool.input===selected.index) connect(selected,tool,'output')
-  if(partLists[sites[p.id].product].includes(selected.type)) connect(selected,null,'output')
+  if(partLists[siteFor(p).product].includes(selected.type)) connect(selected,null,'output')
 }
 
 // A modular four or five tile deep bay keeps the cache budget independent of the number of rows.
@@ -206,7 +206,7 @@ function extraBay(site,i) {
   if(site===sites[1]) return [x,-i*pitch,w,pitch]
   if(site===sites[2]) return [7.85,y-i*pitch,5,pitch]
   if(site===sites[3]) return [x,12.4+(i-1)*pitch,w,pitch]
-  if(site.id>=100) return [x,branchBayStart+d+(i-1)*pitch,w,pitch]
+  if(site.id>=100&&!site.north) return [x,branchBayStart+d+(i-1)*pitch,w,pitch]
   return [x,y-i*pitch,w,pitch]
 }
 
@@ -268,12 +268,12 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
         const {x:u,y:v,index}=station
         const f=Math.max(0,Math.min(1,progress*3-1.5-index*.04))
         if(f) assemblePart({...station,x:x+u,y:y+v},f,()=>{
-          worksTool(s,{id,product:site.product,open:false},station,x+u,y+v)
+          worksTool(s,{id,product:site.product,founder:site.founder,open:false},station,x+u,y+v)
         })
         else crate(x+u,y+v,0,.9)
       }
       craftsperson(motionTime(s),a+2,b+d-.82,0,1,true)
-      hitBox('construction:'+id,a+w/2,b+d/2,-2.4,410,264,site.name+' · Im Bau',products[site.product].name)
+      hitBox((sites[id]?'construction:':'lot:')+id,a+w/2,b+d/2,-2.4,410,264,site.name+' · Im Bau',products[site.product].name)
       return
     }
     if(joined) at(a,b,0,()=>{

@@ -227,12 +227,15 @@ function refreshMarket(s) {
     const p=products[i]
     const holiday=i===0&&[9,10,11].includes((10+s.month)%12)
     const cycle=.11*Math.sin(s.month/3+i*2)
-    s.prices[i]=Math.round(p.price*sectorOutlook(s,i)*patentPremium(s,i)*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
+    s.prices[i]=Math.round(p.price*sectorOutlook(s,i)*patentPremium(s,i)*pactPrice(s,i)*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
     s.materials[i]=Math.round(p.cost*(1+.08*Math.sin(i+s.month*.7))*(s.shortage>0?1.52:1)*100)/100
     s.available[i]=s.shortage>0?18:72+Math.round(random(i<classicCount?s:expansion)*90)
   }
+  const boycott=s.network?.boycott
+  if(boycott?.until>s.month) s.available[boycott.product]=Math.floor(s.available[boycott.product]/4)
   s.contracts=products.map((p,i)=>{
-    const qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
+    let qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
+    if(priceRing(s,i)) qty=Math.max(1,Math.floor(qty*.8))
     return {name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price:Math.round(s.prices[i]*115)/100,
       qty,product:i,due:s.month+contractMonths(qty,i)}
   })

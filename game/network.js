@@ -49,7 +49,7 @@ function plantAt(s,id) {
 // The roof and the loading gate are distinct places on the neighbourhood map.
 function worksOrigin(id) {
   const [x,y]=addresses[id].gate
-  if(!sites[id]) return [x-5.3,y-9.4]
+  if(!sites[id]) return [x-5.3,y-(addresses[id].north?9.2:9.4)]
   if(id===9) return [-12.6,19.2]
   if(sites[id].product!==undefined) return [x-5.3,y-11.4]
   return id===3?[6.15,18.35]:[id===1?-21.5:20.55,2.52]
@@ -92,7 +92,7 @@ function networkValue(s) {
   if(!n) return 0
   let value=railValue(s)+minorityValue(s)
   for(const [type,qty] of Object.entries(n.parts)) value+=materialRate(type)*qty
-  for(const p of allPlants(s)) if(p.owned) value+=plantInventory(p)
+  for(const p of allPlants(s)) value+=p.owned?plantInventory(p):p.rival?.loan?.amount||0
   for(const t of n.trips) if(!t.returning) value+=t.qty*products[t.material].cost
   return value
 }
@@ -104,7 +104,7 @@ function bidForPlant(s,id,amount) {
   const limit=p.counter||Math.max(1,Math.ceil(remainingPrice(p)*(.978-s.network.reputation/1000)))
   p.offer={amount,limit,reply:s.time+plantReviewDays}
   p.counter=0
-  announce(s,sites[id].owner+' prüft dein Angebot über '+mark(amount)+'.','info','region')
+  announce(s,siteFor(p).owner+' prüft dein Angebot über '+mark(amount)+'.','info','region')
   return true
 }
 
@@ -262,7 +262,7 @@ function startWorkshop(s,p,site) {
 // A legacy save already paid for its current kit. Replay only the elapsed processing time.
 function plantShop(p) {
   if(p.shop) return p.shop
-  const recipe=worksRecipes[sites[p.id].product]
+  const recipe=worksRecipes[siteFor(p).product]
   p.shop={assembly:0,tools:recipe.stages.map(({type})=>({type,stock:0,progress:0,paused:false}))}
   if(p.started&&p.work) processKit(p,recipe,p.work)
   return p.shop
@@ -313,7 +313,7 @@ function processKit(p,recipe,amount) {
 }
 
 function runNeighbour(s,p,site,dt) {
-  if(!p.open) return
+  if(!p.open||p.rival?.incident) return
   const rate=p.owned?site.lot*activeHalls(s,p):independentOutput(s,p)
   if(!rate) return
   plantShop(p)
@@ -339,8 +339,11 @@ function runNeighbour(s,p,site,dt) {
   }
 }
 
+function stagedWorkshop(p) {
+  return sites[p.id]?.product!==undefined||!!p.founder
+}
 function runWorkshop(s,p,site,dt) {
-  if(sites[p.id]) return runNeighbour(s,p,site,dt)
+  if(stagedWorkshop(p)) return runNeighbour(s,p,site,dt)
   if(!p.open) return
   if(!p.started&&!startWorkshop(s,p,site)) return
   p.work+=dt*site.lot*activeHalls(s,p)/MONTH
@@ -379,7 +382,7 @@ function operatePlant(s,p) {
       p.output=p.completed
       p.completed=p.finished=0
     }
-    p.stock[m]=Math.round(site.lot*(1.15+.45*Math.sin(s.month/2+p.id)))
+    p.stock[m]=Math.round(site.lot*activeHalls(s,p)*(1.15+.45*Math.sin(s.month/2+p.id)))
     return
   }
   if(site.product!==undefined) return
@@ -422,15 +425,28 @@ const vehicles=[
   {name:'Lastwagen',lot:24,speed:2.1,cost:3}
 ]
 
+// A visiting director leaves the reserved space and stops at the other factory’s gate.
+function forecourt(id) {
+  const [x,y]=addresses[id].gate
+  if(id===3) return {a:13.45,b:y+2.7,vx:1,vy:0,exit:16,garden:[8.15,y+2.95]}
+  if(id===9) return {a:x+3.98,b:20.55,vx:0,vy:-1,exit:18,garden:[x-5.8,20.56]}
+  if(!sites[id]&&!addresses[id].north) return {a:x+3.55,b:y,vx:1,vy:0,exit:x+6.8,garden:[x-3.52,y]}
+  return {a:x-4.18,b:12.58,vx:0,vy:1,exit:15,garden:[x-2.02,13.75]}
+}
+
 // Southern plants need a service road around the wall to reach their loading bays.
-function driveway(id,outbound) {
+function driveway(id,outbound,home) {
+  if(id===home) {
+    const {a,b}=forecourt(id)
+    return id===3?[[a,b],[outbound?18.18:16.8,b]]:[[a,b]]
+  }
   const [x,y]=addresses[id].gate
   if(id===3) return [[x,y],[outbound?18.18:16.8,y]]
-  if(sites[id]) return [[x,y]]
+  if(sites[id]||addresses[id].north) return [[x,y]]
   return [[x,y],[x,y+2],[x+6.8,y+2]]
 }
-function itinerary(from,to) {
-  const start=driveway(from,true),end=driveway(to,false)
+function itinerary(from,to,home) {
+  const start=driveway(from,true,home),end=driveway(to,false,home)
   const x=start.at(-1)[0],a=end.at(-1)[0]
   const lane=a>x?17.15:15.82
   return [...start,[x,lane],[a,lane],...end.reverse()]
@@ -462,7 +478,8 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
 }
 
 function tripPose(t) {
-  const points=t.returning?itinerary(t.to,t.from):itinerary(t.from,t.to)
+  const home=t.kind?t.from:undefined
+  const points=t.returning?itinerary(t.to,t.from,home):itinerary(t.from,t.to,home)
   const [x,y]=points[t.leg],[a,b]=points[t.leg+1]
   const vx=Math.sign(a-x),vy=Math.sign(b-y)
   const length=Math.abs(a-x)+Math.abs(b-y)
@@ -511,6 +528,17 @@ function drive(s,t,dt,road) {
   t.offset=0
   if(!pose.end) {
     t.leg++
+    return
+  }
+  if(t===s.network.meeting) {
+    if(t.returning) delete s.network.meeting
+    else {
+      finishTalks(s,t)
+      t.returning=true
+      t.leg=0
+      t.wait=8
+      if(road&&!fleetSpace(s,t)) t.queued=true
+    }
     return
   }
   if(t.returning) {
@@ -635,6 +663,7 @@ function advanceNetwork(s,dt) {
       settleInvestment(s,p,p.output)
     }
     if(n.land) openBranches(s)
+    rivalMonth(s)
     updateVolumes(s)
 
     // Press time follows settlement, including dividends from the last workshop.

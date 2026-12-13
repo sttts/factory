@@ -195,6 +195,11 @@ function businessItems(s,entries=orderEntries(s)) {
     else timed('visit',v.stage==='back'?'Rückfahrt':'Geschäftsbesuch',detail,'visit',v.trip.total-v.elapsed,v.trip.total)
   }
   for(const p of allPlants(s)) {
+    const d=p.rival?.deal
+    if(d&&!d.declined&&!p.offer) {
+      const help=d.kind==='help'
+      add('rival:'+p.id,help?'Kapital gesucht':'Lieferboykott',siteFor(p).name,'plant',d.until*MONTH,(d.until-(help?4:2))*MONTH,p.id)
+    }
     if(!p.offer&&!p.counter&&!p.handover) continue
     const name=siteFor(p).name,key='plant:'+p.id,bid=p.offer
     if(bid) add(key,'Übernahme',mark(bid.amount)+' · '+name,'plant',bid.reply,bid.reply-plantReviewDays,p.id)

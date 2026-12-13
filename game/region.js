@@ -86,7 +86,7 @@ function toolHighlights(shade,s,mode) {
     for(const plot of plots) area(...plot)
   } else if(mode==='land') {
     highlight(/^lot:/)
-    for(const lot of industrialLots) area(...worksOrigin(lot.id),10,10)
+    for(const lot of activeLots(s)) area(...worksOrigin(lot.id),10,10)
   } else if(mode==='region') {
     highlight(/^(site:|construction:|lot:)/)
     area(-6,-1,22,16)
@@ -283,11 +283,11 @@ function freightCar(s,t,pose) {
 
 // The sign quotes the cost of the shares still for sale.
 function siteLabel(p,x,y,z,info) {
-  const site=addresses[p.id],scale=Math.max(.35,camera.scale)
+  const site=siteFor(p),scale=Math.max(.35,camera.scale)
   const operating=sites[p.id]?'Werk '+p.id:products[p.product].name
   const status=p.owned?(p.open?operating:'Ruht'):mark(remainingPrice(p))
   const stake=holding(p)?holding(p)+' % · ':''
-  const label=tr(site.name+' · '+stake+status)
+  const label=tr(site.name+' · '+stake+(rivalStatus(p)||status))
   at(x,y,z,()=>{
     ctx.scale(1/scale,1/scale)
     ctx.font='bold 13px Trebuchet MS,sans-serif'
@@ -298,15 +298,6 @@ function siteLabel(p,x,y,z,info) {
     ctx.fillText(label,0,-6)
     hitBox('site:'+p.id,x,y,z,w/scale,24/scale,site.name,info)
   })
-}
-
-// The visitors' bay stays on the other side of the truck lane. Only the garden has a fence.
-function forecourt(id) {
-  const [x,y]=addresses[id].gate
-  if(id===3) return {a:13.45,b:y+2.7,vx:1,vy:0,exit:16,garden:[8.15,y+2.95]}
-  if(id===9) return {a:x+3.98,b:20.55,vx:0,vy:-1,exit:18,garden:[x-5.8,20.56]}
-  if(!sites[id]) return {a:x+3.55,b:y,vx:1,vy:0,exit:x+6.8,garden:[x-3.52,y]}
-  return {a:x-4.18,b:12.58,vx:0,vy:1,exit:15,garden:[x-2.02,13.75]}
 }
 
 function plantGate(s,p,sky,enqueue) {
@@ -325,7 +316,9 @@ function plantGate(s,p,sky,enqueue) {
     tile(stopX,stopY,.02,vx?.1:w,vx?d-.26:.1,'#edb131',null)
     const sx=vx?left+.31:a-vy*1.13,sy=vx?back+.2:b+vy*1.28
     enqueue(sx+sy,()=>at(sx,sy,0,parkingSign))
-    parkedDirector(s,car,sky,enqueue,a,b,vx,vy,target,addresses[p.id].name)
+    if(s.network.meeting?.from!==p.id||s.network.meeting.queued) {
+      parkedDirector(s,car,sky,enqueue,a,b,vx,vy,target,siteFor(p).name)
+    }
   }
   if(!inDistrictView(u,v,186)) return
   const depth=u+v
@@ -353,8 +346,8 @@ function worksPad(id,x,y,z,w,d,back=0) {
   if((toolView?.key==='region'||toolView?.key==='fleet')&&toolView.hover===id) neonPlot(x,y-back,w,d+back)
 }
 
-function worksGround(x,y,id,season,enqueue,level=1) {
-  const plan=worksPlan(sites[id])
+function worksGround(x,y,id,season,enqueue,level=1,site=sites[id]) {
+  const plan=worksPlan(site)
   const back=plan.d+(level-1)*plan.pitch
   worksPad(id,x-.3,y-.3,0,10.7,15.3-y,back)
   tile(x+4.3,y+8,.01,2,15-y-8,'#8a8b8c','#fff0bd',2)
@@ -478,6 +471,7 @@ function drawRegion(s,enqueue,sky) {
     enqueue(x+y+4.8,()=>drawPlant(s,p,x,y))
     plantGate(s,p,sky,enqueue)
   }
+  drawRivalEvents(s,enqueue,sky)
   routeTrail(s)
   for(const t of s.network.trips) {
     if(t.queued) continue
@@ -912,14 +906,15 @@ function productOnBench(site,progress,t,busy,visible) {
 function drawWorkshop(s,p,x,y) {
   const site=siteFor(p)
   const plan=worksPlan(site)
-  const progress=sites[p.id]?p.shop?.assembly||0:p.work
-  const visible=sites[p.id]?progress>0:p.started
+  const staged=stagedWorkshop(p)
+  const progress=staged?p.shop?.assembly||0:p.work
+  const visible=staged?progress>0:p.started
   const busy=p.open&&visible
   const t=p.open&&p.started?motionTime(s):0
   const color=['#9ce5df',site.color,'#264c4d']
   at(x,y,0,()=>{
     const level=activeHalls(s,p)
-    cached('workshop-'+p.id+'-'+site.product+'-'+level,-352,-176,810,678,()=>worksShell(site,level,plan),1.25)
+    cached('workshop-'+p.id+'-'+site.product+'-'+(p.founder||0)+'-'+level,-352,-176,810,678,()=>worksShell(site,level,plan),1.25)
     if(p.buildUntil>s.time&&!plan.joined) roofCrew(s,p,true)
     if(plan.stations.length!==2) sprite('werkbank',7.9,1.12,147,.73)
     const feed=p.stock[site.material]
@@ -1025,21 +1020,25 @@ function drawShipyard(s,p,x,y) {
 
 // From the public road, keep a clear path between the halls and around to the loading bay.
 function drawIndustrialLots(s,enqueue,sky) {
-  for(const lot of industrialLots) {
+  for(const lot of activeLots(s)) {
     const [x,y]=worksOrigin(lot.id)
     const title=s.network.land?.[lot.id],plan=title?.plan,p=plantAt(s,lot.id)
-    const site=p?siteFor(p):plan?branchSpec(lot.id,plan.product):null
+    const site=p?siteFor(p):plan?branchSpec(lot.id,plan.product,plan.founder):null
     const progress=plan?buildingProgress(s,plan):1
     if(site) enqueueMachineHall(s,site,lot.id,x,y,enqueue,p,progress)
     if(!inDistrictView(x+5,y+4,550)) continue
-    for(const [a,b,size] of [[-.72,2,141],[.35,-1.2,112],[8.6,-1.25,172],[10.23,-1.4,127]]) {
+    if(lot.north&&site) worksGround(x,y,lot.id,sky.season,enqueue,p?.level,site)
+    else for(const [a,b,size] of [[-.72,2,141],[.35,-1.2,112],[8.6,-1.25,172],[10.23,-1.4,127]]) {
       at(x+a,y+b,0,()=>oval(18,6,size*.34,size*.14,'#48382e36',null))
       enqueue(x+y+a+b,()=>districtTree(x+a,y+b,size,sky.season))
     }
 
     // Dirt and a loading lane replace the meadow as soon as the first crew arrives.
     const yard=title&&!siteOwned(s,title.owner)
-    if(p||plan||yard) {
+    if(lot.north&&yard&&!site) {
+      worksPad(lot.id,x-.3,y-.3,0,10.7,15.3-y)
+      tile(x+4.3,y+8,.01,2,15-y-8,'#8a8b8c','#fff0bd',2)
+    } else if(!lot.north&&(site||yard)) {
       tile(x-.3,y-.3,0,10.7,10.7,'#d7c8aa','#a59074',2)
       const [[a,b],[,v],[u]]=driveway(lot.id)
       tile(u-1,18,.01,2,v-18+1,'#85858a','#fff0bd',2)

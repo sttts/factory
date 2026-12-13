@@ -28,7 +28,8 @@ function streetBody(car,modern) {
   return roadBody(vertical?fixed:car.p,vertical?car.p:fixed,vertical,bike?1.8:modern?2.88:2.52,bike?.46:1.2)
 }
 function fleetBody(t,pose=tripPose(t)) {
-  const body=roadBody(pose.x,pose.y,!!pose.vy,t.type?3.28:2.46,1.18)
+  const length=t.kind&&t.car>=2?[2.7,2.94,3.18][t.car-2]:t.type?3.28:2.46
+  const body=roadBody(pose.x,pose.y,!!pose.vy,length,1.18)
   body.trip=t
   body.gate=pose.gate
   return body
@@ -133,6 +134,8 @@ function directorBody(s,elapsed) {
 function roadOccupants(s,skip) {
   const bodies=[]
   for(const t of s.network.trips) if(!t.queued) bodies.push(fleetBody(t))
+  const meeting=s.network.meeting
+  if(meeting&&!meeting.queued) bodies.push(fleetBody(meeting))
   const delivery=receivingPosition(s)
   if(delivery&&skip!=='receipt') bodies.push(deliveryBody(delivery))
   if(skip!=='shipment') bodies.push(shipmentBody(shippingPosition(s)))
@@ -256,7 +259,7 @@ function advanceRoads(s,dt) {
   const traffic=n.traffic??=initialTraffic(seconds-dt,modern,bodies.slice())
   traffic.seconds=seconds
   moveStreetCars(traffic,bodies,dt,modern)
-  if(!n.trips.length) return
+  if(!n.trips.length&&!n.meeting) return
 
   // Earliest dispatch gets the first free slot. Later drivers see its new position in the same tick.
   const road={bodies,seconds}
@@ -270,4 +273,5 @@ function advanceRoads(s,dt) {
       if(corner) bodies.push(corner)
     }
   }
+  if(n.meeting) drive(s,n.meeting,dt,road)
 }

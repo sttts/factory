@@ -554,6 +554,10 @@ function publish(s,completed) {
   }
   const recent=s.messages.filter(a=>a.time>=(s.month-1)*MONTH&&!a.text.includes('Einheiten')&&a.text!==issue.headline)
   s.news.unshift({...issue,stories:recent.slice(0,3).map(m=>m.text)})
+  for(const item of s.network.industryNews||[]) {
+    rivalNews(s,plantAt(s,item.id),item.kind,item.target,item.amount,item.product)
+  }
+  delete s.network.industryNews
 }
 
 // Build drags are atomic. Roads bend at one right angle and a floor fills the whole rectangle.

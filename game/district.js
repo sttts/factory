@@ -222,6 +222,7 @@ function visitSite(id,index=-1) {
   if(!p) return
   delete p.handover
   siteIndex=id
+  diplomacyId=0
   siteTool=index
   offerValue=p.counter||remainingPrice(p)
   openPanel('plant')
@@ -398,6 +399,7 @@ function regionPanel(s) {
       const town=sites[p.id]?' · '+site.town:''
       return '<div data-map="'+p.id+'" class="siteLine" style="border-color:'+site.color+'"><b>'+site.name+'</b>'+town+
         row(site.product!==undefined?products[site.product].name:products[site.material].material,p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p)))+
+        (rivalStatus(p)?row('Aktuell',rivalStatus(p)):'')+
         (p.director?row('Werksleitung',directorName(site)):'')+
         row('Betriebsrendite p. a.',returnLabel(s,p))+ (holding(p)?row('Beteiligung',holding(p)+' %'):'')+
         group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id))+'</div>'
@@ -412,7 +414,7 @@ function worksToolButton(station) {
 function stationPanel(s,p,site,stations) {
   const station=stations[siteTool]
   if(!station) return row('Halle · '+worksSize(site,activeHalls(s,p)),'Maschinen · '+stations.length)
-  if(sites[p.id]?.product===undefined) return row(worksToolButton(station),worksStatus(s,p,station))+
+  if(!stagedWorkshop(p)) return row(worksToolButton(station),worksStatus(s,p,station))+
     button('Werk zeigen','locate:'+p.id)
   const tool=p.shop?.tools[siteTool]
   const next=stations.filter(other=>other.input===siteTool).map(worksToolButton)
@@ -437,7 +439,8 @@ function worksChain(s,p,site,stations) {
 
 // The previous owner can stay on. Newly founded branches have a local candidate of their own.
 function directorName(site) {
-  return site.owner||['Eva Schicht','Paul Bolz','Hanna Werk','Fritz Hebel','Ida Kern','Leo Stahl'][site.id-100]
+  return site.owner||['Eva Schicht','Paul Bolz','Hanna Werk','Fritz Hebel','Ida Kern','Leo Stahl',
+    'Rita Niete','Jan Winkel','Rosa Dorn','Gerd Draht','Anni Kurbel','Ben Bach','Clara Kern'][site.id-100]
 }
 
 function directorPanel(s,p,site) {
@@ -460,13 +463,13 @@ function directorPanel(s,p,site) {
 
 function plantIntro(s,p,site) {
   const director=p.owned?directorPanel(s,p,site):''
-  if(!sites[p.id]) return '<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
+  if(!sites[p.id]&&!p.founder) return '<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
     director+row('Betriebsrendite p. a.',returnLabel(s,p))
   const greeting=p.owned?director:
     speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
       p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
       p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)
-  return greeting+visitLinks(s,p.id)+stakePanel(s,p)
+  return greeting+rivalPanel(s,p)+(sites[p.id]?visitLinks(s,p.id):'')+stakePanel(s,p)
 }
 
 function plantPanel(s,p) {
@@ -476,7 +479,7 @@ function plantPanel(s,p) {
   const intro=stationPanel(s,p,site,stations)+plantIntro(s,p,site)
   const chain='<div class="siteLine" style="border-color:'+site.color+'">'+
     (final?row('Rohstoff',products[m].material):'')+
-    (final&&sites[p.id]?worksChain(s,p,site,stations):
+    (stagedWorkshop(p)?worksChain(s,p,site,stations):
       stations.map(tool=>row(worksToolButton(tool),worksStatus(s,p,tool))).join(''))+
     (final?button('Produkt im Labor','catalog:'+site.product):'')+'</div>'
   const expansion=p.buildUntil>s.time?row('Halle '+p.level,workDetails(s,p)):
@@ -501,7 +504,7 @@ function plantPanel(s,p) {
       row('Verkaufspreis',unitMark(s.prices[m]))+
       group(button('Verkaufen · '+unitMark(sale.revenue),'finishedSale',!sale.qty),button((p.wholesale?'✓ ':'')+'Monatsverkauf','wholesale'))+
       group(button((p.sourceLocal?'✓ ':'')+'Vor Ort zukaufen','sourceLocal'),button('Anlieferung planen','feedPlant:'+supply),
-        furniture?button('Holz zur Möbelfabrik','plankRoute:'+furniture):'',button(p.open?'Stilllegen':'Anfahren','runPlant'))+
+        furniture?button('Holz zur Möbelfabrik','plankRoute:'+furniture):'',button(p.open?'Stilllegen':'Anfahren','runPlant',!!p.rival?.incident))+
       paragraph('Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.')+
       info+row('Zukauf je Stück',unitMark(s.materials[m]))+row('Bearbeitung',unitMark(plantUnitFee(m)))+
       row('Zuletzt gefertigt',p.output)+row('Verkaufte Stücke',p.sold)+row(sites[p.id]?'Seit Übernahme':'Seit Eröffnung',unitMark(p.net))+
@@ -509,7 +512,7 @@ function plantPanel(s,p) {
       chain+group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))+inventory
   }
   if(p.owned) return intro+info+row('Zuletzt gefertigt',p.output)+row('Seit Übernahme',mark(p.net))+
-    group(button('Transport planen','shipFrom:'+p.id),button(p.open?'Stilllegen':'Anfahren','runPlant'),button((p.wholesale?'✓ ':'')+'Überschüsse verkaufen','wholesale'))+
+    group(button('Transport planen','shipFrom:'+p.id),button(p.open?'Stilllegen':'Anfahren','runPlant',!!p.rival?.incident),button((p.wholesale?'✓ ':'')+'Überschüsse verkaufen','wholesale'))+
     (p.director?paragraph('Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.'):
       paragraph('Automatik verkauft den Bestand über '+site.lot+' Stück. '+(m?'Angeliefertes Weißblech spart je 0,92 M.':'')))+
     (inventory||paragraph('Das Lager ist leer.'))+expansion+chain+
@@ -671,6 +674,11 @@ function networkAction(s,command,arg,win) {
   const p=plantAt(s,siteIndex)
   const i=+arg
   switch(command) {
+    case 'diplomacy': diplomacyId=diplomacyId===p.id?0:p.id;break
+    case 'aid': if(helpRival(s,p,arg)) offerValue=remainingPrice(p);break
+    case 'accord': negotiatePact(s,p,arg);break
+    case 'gesture': influenceRival(s,p,arg);break
+    case 'requestAudit': influenceRival(s,plantAt(s,i),'report');break
     case 'focusEstate': {
       const [u,v]=iso(...estateSpot)
       following=null
@@ -693,7 +701,7 @@ function networkAction(s,command,arg,win) {
       win.querySelector('.content').scrollTop=0
       break
     case 'worksPause': {
-      if(!p?.owned||sites[p.id]?.product===undefined||i!==siteTool) break
+      if(!p?.owned||!stagedWorkshop(p)||i!==siteTool) break
       const tool=plantShop(p).tools[i]
       if(tool) tool.paused=!tool.paused
       break
@@ -730,7 +738,7 @@ function networkAction(s,command,arg,win) {
     case 'managePlant':
       if(arg==='on'||arg==='off') setPlantDirector(s,p,arg==='on')
       break
-    case 'runPlant': if(p.owned) p.open=!p.open;break
+    case 'runPlant': if(p.owned&&!p.rival?.incident) p.open=!p.open;break
     case 'enlarge': enlargePlant(s,p);break
     case 'shipFrom':
       win.remove()
