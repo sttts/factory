@@ -75,7 +75,7 @@ Select a product. **Research path** shows the processes you still need. **Produc
 | Cancel | Esc leaves build mode or closes a regular window. A draft stays available until you explicitly discard it. Mandatory decisions wait for your answer. |
 | Shop talk | Tap a speech bubble or open **Staff → Shop talk** to read the last twelve conversations. Select a portrait to open the employee’s file. |
 | Staff | Open a file to see the employee’s role, training and route. Dots trace the path to their destination while the file is open. |
-| Sound | Click **Sound off** in the ☰ menu at the top left to enable audio. Zoom in to hear machine rhythms and wear. The till rings when payment arrives. |
+| Sound | Click **Sound off** in the ☰ menu at the top left to enable audio. This browser remembers the setting for all companies. Zoom in to hear machine rhythms and wear. The till rings when payment arrives. |
 | Save | Open the ☰ menu to select a company or start a new one. Factory saves automatically. |
 
 ### What if the inspector arrives?
@@ -121,6 +121,8 @@ The [phone view](art/03-spiel/telefon.png) starts closer to the presses. A [tabl
 Choose a tool on the left. In landscape you can scroll the toolbar. Tap a tile or drag out a path or fence. Tap **↻** to rotate the part or **×** to leave build mode. Put a second finger down during a drag to cancel the unfinished stretch at no cost and move the view.
 
 ## Listen to the factory
+
+If your browser blocks audio after a reload, click, tap or press a key to resume playback.
 
 Head to receiving and listen for the air brakes. Tinplate clatters as it lands. Wooden crates thump. Inside, you can tell a press stroke from a saw cut, sewing machine or lathe. A worn press squeals on impact. Vehicles move across the stereo field and engines drop to idle at the lights. The fire engine switches off its siren on arrival. Linger at the harbor to hear water lapping at the quay between blasts of the ship’s horn.
 
@@ -299,7 +301,7 @@ The [language system](game/i18n.js) translates the interface, including text fro
 
 - `node tools/pack.mjs` builds the portable `dist/Factory.html` from current sources. With `cwebp` installed, the packer scales sprites to their in-game size and compresses them with transparency. Otherwise it embeds the PNGs directly.
 - `node --test tests/*.test.cjs` checks material balances, buffers at different stations, just-in-time production, idle time, door congestion, extraction, strikes, credit, tax audits and long games, including developing and selling all 62 products from 200 M in starting cash.
-- `python3 tests/sound.py --all` checks the signal, stereo positioning, event mapping and silence on pause. Add `--source` to test `index.html` directly.
+- `python3 tests/sound.py --all` checks the saved sound preference, playback after a reload, stereo positioning, event mapping and silence on pause. Add `--source` to test `index.html` directly.
 - `python3 tests/browser.py` needs Python with Pillow for pixel comparison, Playwright and local Chromium, WebKit and Firefox browsers. It operates the UI, builds with the mouse, loads saves, checks different workforce sizes, compares tree canopy occlusion of cars on both roads and writes screenshots to `/private/tmp`. Use `python3 tests/browser.py portable --packed` for the standalone file.
 - `python3 tests/district.py --all --packed` plays through a takeover and counteroffer, transport, land purchase, machine construction, research and a buffer rack in the standalone file.
 - `python3 tests/mayor.py --all` visits town hall, tests a bribery fine, reloads and tracks press coverage and rehabilitation until the next donation.

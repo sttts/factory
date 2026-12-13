@@ -23,6 +23,16 @@ def check(engine):
         js("setHints('off');setSpeed(0)")
         assert js("!audio&&!audible")
         toggle_audio(page)
+        page.wait_for_function("audible&&audio.state==='running'")
+
+        # The menu and the mixer must remember the choice independently of the company save.
+        page.reload()
+        page.wait_for_function("hasControl")
+        assert js("audible && document.querySelector('#audio').getAttribute('aria-pressed')==='true'")
+        js("async()=>{if(audio?.state==='running') await audio.suspend()}")
+        page.locator('#gameMenu').click()
+        assert page.locator('#audio span').inner_text() == 'Ton an'
+        page.locator('#leaveGames').click()
         js("async()=>{await soundReady}")
         page.wait_for_function("audio.state==='running'")
         assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length+3&&soundBuffers.has('forkHorn')&&soundBuffers.has('knock')&&
@@ -295,6 +305,14 @@ def check(engine):
         page.wait_for_function('hasControl&&soundScene')
         toggle_audio(page)
         assert js('!audible&&!soundScene&&!effects.size')
+
+        # A muted reload must neither allocate an audio context nor start playback on input.
+        page.reload()
+        page.wait_for_function("hasControl")
+        page.locator('#gameMenu').click()
+        assert page.locator('#audio').get_attribute('aria-pressed') == 'false'
+        assert page.locator('#audio span').inner_text() == 'Ton aus'
+        assert js('!audio&&!audible&&!soundBuffers.size')
         assert not errors, errors[:2]
         print(engine.name, 'audio OK', flush=True)
 

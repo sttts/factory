@@ -1,6 +1,8 @@
 'use strict'
 
-// One mixer per tab. Instantiating and decoding only on a gesture keeps a silent game inexpensive.
+// One mixer per tab, one preference for all companies in this browser.
+const SoundContext=window.AudioContext||window.webkitAudioContext
+const soundKey=slotKey('sound',null)
 let audio=null
 let audible=false
 let soundReady
@@ -62,8 +64,6 @@ function doorKnock() {
 }
 
 async function loadSounds() {
-  const Audio=window.AudioContext||window.webkitAudioContext
-  audio=new Audio()
   master=audio.createDynamicsCompressor()
   master.threshold.value=-16
   master.knee.value=12
@@ -93,18 +93,48 @@ async function loadSounds() {
   soundBuffers.set('knock',doorKnock())
 }
 
-function toggleSound() {
-  if(!window.AudioContext&&!window.webkitAudioContext) return announce(state,'Dieser Browser unterstützt keine Tonausgabe.')
-  soundReady??=loadSounds()
-  audible=!audible
-  if(audible) {
-    audio.resume()
-    soundReady.then(buttonSound)
-  } else {
+function resumeSound() {
+  if(!audible||document.hidden) return
+  if(!audio) {
+    // If the browser blocks creation at startup, retry on the next input.
+    try { audio=new SoundContext() } catch { return }
+    soundReady=loadSounds()
+  }
+  if(audio.state!=='running') audio.resume()
+}
+
+function setSound(enabled) {
+  audible=enabled
+  if(audible) resumeSound()
+  else if(audio) {
     stopSounds()
     audio.suspend()
   }
   labelSound()
+}
+
+function toggleSound() {
+  if(!SoundContext) return announce(state,'Dieser Browser unterstützt keine Tonausgabe.')
+  setSound(!audible)
+  try { localStorage.setItem(soundKey,audible?'on':'off') } catch { /* Keep the choice for this tab. */ }
+  if(audible) soundReady?.then(buttonSound)
+}
+
+function installSound() {
+  if(!SoundContext) return
+  const restore=()=>setSound(readSlot('sound',null)==='on')
+  restore()
+  window.addEventListener('storage',event=>{
+    if(event.key===soundKey||event.key===null) restore()
+  })
+
+  // A browser may keep a restored mixer suspended until the next tap, click or key press.
+  for(const event of ['pointerdown','click','keydown']) window.addEventListener(event,resumeSound,true)
+  window.addEventListener('focus',resumeSound)
+}
+
+function soundActive() {
+  return audible&&focused&&!document.hidden&&audio?.state==='running'
 }
 
 function labelSound() {
@@ -156,7 +186,7 @@ function playClip(name,level,pan,rate,kind) {
 
 // Bundle simultaneous receipts and throttle impacts at fast-forward speed.
 function cue(name,level,pan=0,rate=1,interval=.08,world=false) {
-  if(!audible||document.hidden||!focused||!soundBuffers.has(name)||level<.004) return
+  if(!soundActive()||!soundBuffers.has(name)||level<.004) return
   const now=audio.currentTime
   if(now-lastCue.get(name)<interval||world&&effects.size>=10) return
   lastCue.set(name,now)
@@ -195,7 +225,7 @@ function stopSounds() {
 }
 window.addEventListener('blur',stopSounds)
 window.addEventListener('pagehide',stopSounds)
-document.addEventListener('visibilitychange',()=>{if(document.hidden) stopSounds()})
+document.addEventListener('visibilitychange',()=>document.hidden?stopSounds():resumeSound())
 
 // Project each emitter through the actual camera. The outer edge fades out as the player scrolls.
 function soundAt([x,y,z=0]) {

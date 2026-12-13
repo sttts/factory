@@ -206,7 +206,7 @@ function districtSounds(s) {
 }
 
 function soundFrame(s) {
-  if(!audible||!focused||!soundBuffers.size) return
+  if(!soundActive()||!soundBuffers.size) return
   if(soundScene?.game!==s) {
     stopScene()
     soundScene={game:s,loops:new Map(),sources:[],phases:new WeakMap(),positions:new WeakMap()}

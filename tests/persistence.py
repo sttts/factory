@@ -6,7 +6,7 @@ import sys
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
-from founding import found_company
+from founding import found_company, toggle_audio
 
 
 root = Path(__file__).resolve().parents[1]
@@ -178,6 +178,12 @@ def check_restart(page):
     assert sibling.evaluate('gameId') == slot
     assert sibling.evaluate('state.money===188 && hasControl')
     assert js('state.money===200 && hasControl')
+
+    # Sound follows the browser across companies and tabs, even before the next autosave.
+    toggle_audio(sibling)
+    page.wait_for_function("audible && document.querySelector('#audio').getAttribute('aria-pressed')==='true'")
+    toggle_audio(page)
+    sibling.wait_for_function("!audible && !soundScene && !effects.size")
     sibling.close()
     js("id=>localStorage.setItem(slotKey('saved',id),Date.now()-3*60000)", slot)
     page.locator('header [data-panel=clock]').click()
