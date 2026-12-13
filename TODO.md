@@ -1,3 +1,56 @@
+# Factory – Problem view and bottleneck heatmap
+
+The player should be able to answer three questions at a glance. What is holding up my factory? What can I do here and now? Did it work? Make this a playable troubleshooting mode in the existing factory view. Keep the simulation running while the player observes the hall and preserve manual pause.
+
+Use the existing diagnosis in `game/constraints.js`, station evidence in `game/diagnostics.js`, the production strip and overlay in `game/constraints-ui.js` and the markers in `game/sprites/pressure.js`. Extend them together so that the list, heatmap, station windows and Hilde agree. The current panel mainly explains one leading cause and several buttons open general menus.
+
+## A. Rank causes and measure their effects
+
+- [ ] **BA01** Give each active cause a stable identity, location, duration, supporting measurements and affected stations, workers, lines and orders. Group shared causes across lines. One delayed truck holding up seven machines and twelve workers should produce one entry with nineteen affected entities.
+- [ ] **BA02** Trace blocked output upstream and missing input downstream. Distinguish missing supplies, understaffing, overloaded stations, full buffers, blocked routes, traffic jams, dispatch delays, wear and failures. Show separate independent causes side by side.
+- [ ] **BA03** Rank by likely business impact, deadline risk, severity and persistence. Estimate missed units and lost contribution per month where the data supports it. Cap losses by remaining demand and expected delivery time, avoid counting the same loss twice and label estimates clearly.
+- [ ] **BA04** Keep a bounded history for the last few minutes of active play. Identify recurring delays and the fraction of time spent waiting. Exclude normal batch collection, planned holds, deliberate just-in-time pauses, idle shifts and periods without demand. Freeze the history on pause and in background tabs.
+
+## B. Show the problem in the factory
+
+- [ ] **BB01** Add a warning triangle with the number of open causes to the left toolbar. Link it to the existing production strip and bottleneck view. A single click or tap should open both the map overlay and the problem list. Restore the previous view on exit.
+- [ ] **BB02** Lightly desaturate the animated playfield. Draw translucent heat on the actual isometric floor tiles, machine footprints, buffers and road segments. Respect the 120° projection, correct depth order, camera, zoom and changed layouts. Keep people, vehicles and detailed sprites legible.
+- [ ] **BB03** Use pulsing red for the root cause, orange for backed-up output, blue for waiting, violet for staff overload, yellow for developing risks and muted neutral tones for healthy areas. Combine colour with distinct symbols, a legend and a low-motion option. Keep short transient events from making the map flicker.
+- [ ] **BB04** Let intensity reflect sustained and recurring problems. Animate directional arrows along the actual material flow. Selecting a cause highlights its chain and dims unrelated issues. Mark the precise blocked passage, delivery point or workstation. Hover and tap should explain the measurement behind a highlight.
+
+## C. Make the list useful at a glance
+
+- [ ] **BC01** Open a compact retro panel on the left with a count and a prioritised list. Put the cause, location and most useful consequence on each row. Examples include packing utilisation and blocked presses, stock exhaustion versus delivery, forklift time lost in traffic, or a press nearing failure.
+- [ ] **BC02** Keep selection and scroll position stable while the figures update. Selecting a row frames the cause in the unobstructed map area. Selecting a hot spot opens the same detail. Provide a way back to the overview without losing context.
+- [ ] **BC03** Explain the selected constraint in plain language with live figures. For example, the presses make 480 cans per month and packing can handle 320. Show why an extra press would only fill the buffer. Keep the underlying measurements available on demand.
+- [ ] **BC04** Separate active faults, impending risks and optional improvements. When the factory is healthy, say so and offer a quiet “Optimierungspotenzial” section. A fully utilised machine with no adverse effect should never generate a false alarm.
+
+## D. Offer remedies the player can actually use
+
+- [ ] **BD01** Compare feasible remedies for the selected cause. Show one recommended primary action, alternatives, one-off and ongoing costs, expected effect and trade-offs. Use the actual plant, research, workforce, demand and next constraint. Explain unavailable options and their prerequisites.
+- [ ] **BD02** For packing, compare reassigning an available worker, adding a worktable, installing a conveyor and using bottleneck pacing. Distinguish extra throughput from reduced work in progress. Estimate what the station losing a worker would sacrifice.
+- [ ] **BD03** Offer targeted actions for other problems. Examples include ordering the missing input from a supplier who can arrive in time, scheduling service on the exact press, changing a buffer before the constraint, or opening the blocked route for editing. Show when waiting for a confirmed delivery is sufficient.
+- [ ] **BD04** Give each remedy a concrete button. Reuse existing business actions and preselect the affected object, product or employee. Open construction with the correct tool, a valid proposed location where possible and a visible preview. Let the player adjust or cancel. Charge only on confirmation and retain normal construction time.
+- [ ] **BD05** Recheck availability, prices and the cause at confirmation. Prevent duplicate purchases, stale assignments and actions against a removed machine or another company. A cancelled proposal should return to the same diagnosis without a charge.
+
+## E. Show whether the intervention worked
+
+- [ ] **BE01** Let the player watch the queue drain, the heat fade and waiting workers return to work. Distinguish a remedy under construction from a resolved problem. Keep the next limiting station visible as the bottleneck shifts.
+- [ ] **BE02** Compare before and after over a useful observation period. Show a short, one-time success message with measured throughput change and the next constraint. Only quote a financial benefit when the evidence supports it. Avoid claiming gains from unrelated changes in demand, orders or deliveries.
+- [ ] **BE03** Give Hilde occasional dry, situation-specific advice. For example, she might have applied for two extra arms for the lone packer working behind four presses, or suggest holding the company party in the gap between the last sheet of tinplate and Thursday's delivery. Match facts to the actual game, vary the lines and keep actions visible.
+- [ ] **BE04** Include hints, button help, accessible names, estimates, units, plural forms and Hilde's lines in German, English, French, Italian, Spanish, Japanese and Chinese. Keep the controls usable with a mouse, keyboard or touch.
+
+## F. Integrated acceptance
+
+- [ ] **BF01** Test shared deliveries, independent simultaneous constraints, a full output buffer, worker overload, a blocked crossing, repeated congestion and wear. Verify ranking, affected counts and conservative loss estimates. Include healthy, low-demand, paused and intentional just-in-time cases.
+- [ ] **BF02** Play a can factory from an overloaded packing station through diagnosis, comparison, preview, cancellation, placement, construction and recovery. Confirm the next bottleneck, the throughputs and the cash ledger. Repeat with a staffing intervention and a late delivery.
+- [ ] **BF03** Check the packaged game on desktop, tablet and phone. Verify hit targets, colour-independent cues, long translations, overlays, depth order, zoom and camera framing after a remodel. Measure performance in a busy factory and keep history and rendering costs bounded.
+- [ ] **BF04** Check old saves, reload, company switching and tab handover. Keep observations and follow-up messages tied to the correct company. Run the existing regression suite and record results and representative screenshots here before checking off the integrated work.
+
+**Parallel delivery.** Agree on the shared diagnosis and remedy data first. Split A–F across separate worktrees, with additional owners for the individual remedy families and localisation where useful. Keep one integration owner for shared UI registration and this checklist. Review the combined player journey after merging.
+
+---
+
 # Factory – Characters, industrial satire and a working front office
 
 The player should recognise who is speaking, remember what happened and understand the business behind the joke. Start with **Hilde Band and the staircase**. A worker should be able to walk up from the shop floor, wait at Hilde's desk, enter the director's office when invited and come back down. A player should be able to follow that whole exchange on the map.
