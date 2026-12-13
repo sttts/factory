@@ -607,9 +607,11 @@ function junctionLights(t,enqueue,led=false) {
 
 // The cycle lane continues across the junction. Leave the cross street's markings visible between dashes.
 function cycleLane() {
+  const {x0,x1,y0,y1}=camera.tiles
   const y=streetLanes[2].fixed-.29
-  tile(-130,y,.012,146,.58,'#b87656','#f3d9a6',1.3)
-  tile(19,y,.012,111,.58,'#b87656','#f3d9a6',1.3)
+  if(y1<y||y0>y+.58) return
+  if(x0<16) tile(x0,y,.012,16-x0,.58,'#b87656','#f3d9a6',1.3)
+  if(x1>19) tile(19,y,.012,x1-19,.58,'#b87656','#f3d9a6',1.3)
   for(let i=0;i<6;i++) tile(16.06+i*.5,y,.012,.34,.58,'#c781639f',null)
 }
 

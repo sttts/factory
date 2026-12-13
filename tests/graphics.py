@@ -231,6 +231,42 @@ def dense_floor(browser, engine, viewport, touch, errors):
             throw Error('Missing road scene '+stage)
         }""", stage)
         capture(stage)
+
+    # Aim the camera at each scroll limit and sample the actual canvas close to the far corner.
+    js("""()=>{
+        const s=state=startShift(state.identity)
+        s.network.traffic={seconds:0,cars:[]}
+        const sample=(x,y,test)=>{
+            const [u,v]=iso(x,y)
+            const p=ctx.getTransform().transformPoint({x:u,y:v})
+            const [r,g,b]=ctx.getImageData(Math.round(p.x),Math.round(p.y),1,1).data
+            if(!test(r,g,b)) throw Error('Missing continuation at '+[x,y]+' · '+[r,g,b])
+        }
+        const asphalt=(r,g,b)=>b>g&&r>80&&r<160
+        const water=(r,g,b)=>b>r+38&&g>r+38
+        const scale=baseScale()*.32
+        const [along,across]=unproject(camera.width*.46/scale,camera.height*.46/scale)
+        for(const sign of [-1,1]) {
+            for(const vertical of [false,true]) {
+                const position=(p,q)=>vertical?[q,p]:[p,q]
+                const lane=vertical?17:16
+                focusMap(...iso(...position(sign*250,lane-sign*across)),.32,false)
+                clampCamera()
+                render(s)
+                const edge=unproject(camera.u,camera.v)[Number(vertical)]+sign*along
+                sample(...position(edge,lane),asphalt)
+                if(!vertical) sample(edge,streetLanes[2].fixed,(r,g,b)=>r>g+18&&g>b)
+            }
+        }
+
+        // Both outlets and the curved reach behind Morgenrot must carry water, even at minimum zoom.
+        for(const [x,y,a,b] of [[-85,68,-106,68],[0,115,0,136],[-80,48,-80,48],[0,33,0,33]]) {
+            focusMap(...iso(x,y),.32,false)
+            clampCamera()
+            render(s)
+            sample(a,b,water)
+        }
+    }""")
     page.close()
 
 

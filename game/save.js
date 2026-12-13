@@ -271,7 +271,7 @@ function validateDistrict(s,fail) {
     const road=n.traffic
     if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>256) fail()
     for(const car of road.cars) {
-      if(!car||!natural(car.lane)||!streetLanes[car.lane]||!Number.isFinite(car.p)||Math.abs(car.p)>130||
+      if(!car||!natural(car.lane)||!streetLanes[car.lane]||!Number.isFinite(car.p)||Math.abs(car.p)>streetLimit||
          !Number.isFinite(car.speed)||car.speed<0||car.speed>streetLanes[car.lane].speed) fail()
 
       // Cars saved before the model change pick a contemporary body on their next draw.

@@ -1,6 +1,7 @@
 'use strict'
 
-// Public roads run from -130 to +130. Keep moving vehicles in world coordinates even off camera.
+// Keep arrivals and departures beyond the district, independent of the player's zoom and pan.
+const streetLimit=192
 const streetLanes=[
   {fixed:17.25,vertical:false,start:.28,speed:2.35,spacing:33},
   {fixed:16.75,vertical:true,start:-2.72,speed:2.35,spacing:33},
@@ -22,10 +23,16 @@ function roadBody(x,y,vertical,length,width) {
 function roadOverlap(a,b,gap=0) {
   return Math.abs(a.x-b.x)<a.w+b.w+gap&&Math.abs(a.y-b.y)<a.d+b.d+gap
 }
+function nearDriveways(car) {
+  const reach=gateReach[streetLanes[car.lane].vertical?1:0]
+  return car.p>=-reach&&car.p<=reach
+}
+function streetLength(car,modern) {
+  return car.lane===2?1.8:modern?2.88:2.52
+}
 function streetBody(car,modern) {
   const {fixed,vertical}=streetLanes[car.lane]
-  const bike=car.lane===2
-  return roadBody(vertical?fixed:car.p,vertical?car.p:fixed,vertical,bike?1.8:modern?2.88:2.52,bike?.46:1.2)
+  return roadBody(vertical?fixed:car.p,vertical?car.p:fixed,vertical,streetLength(car,modern),car.lane===2?.46:1.2)
 }
 function fleetBody(t,pose=tripPose(t)) {
   const length=t.kind&&t.car>=2?[2.7,2.94,3.18][t.car-2]:t.type?3.28:2.46
@@ -85,7 +92,7 @@ function streetModel(month,sequence) {
 function streetCar(lane,p,seconds,month) {
   const {speed,spacing}=streetLanes[lane]
   const car={lane,p,speed}
-  if(lane!==2) car.model=streetModel(month,Math.floor((seconds*speed+126-p)/spacing)+lane*2)
+  if(lane!==2) car.model=streetModel(month,Math.floor((seconds*speed+streetLimit-p)/spacing)+lane*2)
   return car
 }
 
@@ -94,8 +101,8 @@ function initialTraffic(seconds,modern,others=[],month=0) {
   const cars=[]
   for(const [lane,route] of streetLanes.entries()) {
     const start=route.start+seconds*route.speed
-    const first=start-Math.floor((start+126)/route.spacing)*route.spacing
-    for(let p=first;p<126;p+=route.spacing) {
+    const first=start-Math.floor((start+streetLimit)/route.spacing)*route.spacing
+    for(let p=first;p<streetLimit;p+=route.spacing) {
       const car=streetCar(lane,p,seconds,month)
       const body=streetBody(car,modern)
       if(others.some(other=>roadOverlap(body,other,.14))) continue
@@ -188,7 +195,10 @@ function roadUsers(s,key,includeCars=true) {
     const body=others[i],corner=body.trip?cornerSpace(body.trip):body.corner
     if(corner) others.push(corner)
   }
-  if(includeCars) for(const car of s.network.traffic?.cars||[]) others.push(streetBody(car,year(s)>=1980))
+  if(includeCars) {
+    const modern=year(s)>=1980
+    for(const car of s.network.traffic?.cars||[]) if(nearDriveways(car)) others.push(streetBody(car,modern))
+  }
   return others
 }
 function gateBlocked(s,key,next,current) {
@@ -239,11 +249,8 @@ function advanceGates(s,dt) {
   }
 }
 
-function streetGap(body,vertical,seconds,bodies,count,leader) {
+function streetGap(body,vertical,seconds,bodies,count) {
   let gap=stopDistance(body,vertical?0:1,vertical?1:0,seconds,bodies)
-
-  // On the long straight runs only the next car on this lane can slow us down.
-  if(leader) gap=Math.min(gap,vertical?leader.y-body.y-2*body.d-.42:leader.x-body.x-2*body.w-.42)
   for(let i=0;i<count;i++) {
     const other=bodies[i]
     const dx=other.x-body.x,dy=other.y-body.y
@@ -255,32 +262,41 @@ function streetGap(body,vertical,seconds,bodies,count,leader) {
       gap=Math.min(gap,dx-body.w-other.w-.42)
     }
   }
-  return Math.max(0,gap)
+  return gap
 }
 
 function moveStreetCars(traffic,bodies,dt,modern,month) {
   const {cars,seconds}=traffic
   const first=bodies.length
-  for(const car of cars) bodies.push(streetBody(car,modern))
+  for(const car of cars) if(nearDriveways(car)) bodies.push(streetBody(car,modern))
+
+  // Beyond the last driveway only the car ahead can slow us down, including a queue backing out of town.
   const leaders=[]
+  let next=bodies.length
   for(let i=cars.length-1;i>=0;i--) {
-    const car=cars[i],route=streetLanes[car.lane],body=bodies[first+i]
-    const space=streetGap(body,route.vertical,seconds,bodies,first,leaders[car.lane])
-    leaders[car.lane]=body
-    const limit=Math.min(route.speed,Math.sqrt(4*space))
-    car.speed=Math.min(limit,car.speed+dt*1.65)
-    const distance=Math.min(space,car.speed*dt)
-    car.p+=distance
+    const car=cars[i],route=streetLanes[car.lane],leader=leaders[car.lane]
+    const body=nearDriveways(car)?bodies[--next]:null
+    leaders[car.lane]=car
+    let space=leader?leader.p-car.p-streetLength(car,modern)-.42:Infinity
+    if(body) space=Math.min(space,streetGap(body,route.vertical,seconds,bodies,first))
+    if(space<0) space=0
+
+    // A car cruising with enough braking distance needs no speed adjustment.
+    if(car.speed<route.speed||4*space<route.speed*route.speed) {
+      car.speed=Math.min(route.speed,Math.sqrt(4*space),car.speed+dt*1.65)
+    }
+    car.p+=Math.min(space,car.speed*dt)
+    if(!body) continue
     if(route.vertical) body.y=car.p
     else body.x=car.p
   }
 
   // Spawn and retire at the map boundary, never at the edge of the viewport.
-  for(let i=cars.length-1;i>=0;i--) if(cars[i].p>126) cars.splice(i,1)
+  for(let i=cars.length-1;i>=0;i--) if(cars[i].p>streetLimit) cars.splice(i,1)
   for(let lane=0;lane<streetLanes.length;lane++) {
     const route=streetLanes[lane]
     const lead=cars.find(c=>c.lane===lane)
-    if(!lead||lead.p>=route.spacing-126) cars.unshift(streetCar(lane,lead?lead.p-route.spacing:-126,seconds,month))
+    if(!lead||lead.p>=route.spacing-streetLimit) cars.unshift(streetCar(lane,lead?lead.p-route.spacing:-streetLimit,seconds,month))
   }
 }
 

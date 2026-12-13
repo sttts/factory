@@ -1,48 +1,92 @@
 'use strict'
 
-// Open water is drawn in short sections so the western reach disappears off-camera cheaply.
+// The canal bends around Morgenrot, leaving room even for a fully expanded plant.
+function canalBank(x) {
+  const t=Math.max(0,Math.min(1,(-52-x)/56))
+  return 24+40*t*t*(3-2*t)
+}
+
+// Shade the water across its width. The two gradients meet diagonally at the corner by the motor works.
+function canalBed(start,end,water) {
+  floor(0,0,0,()=>{
+    ctx.scale(unit,unit)
+    const shades=['#122738a3','#21504f19','#10334d38','#346b7221','#dce5953d']
+    const sections=[start]
+    for(let x=-108;x<=-52;x+=2) if(x>start) sections.push(x)
+    const banks=sections.map(x=>[x,canalBank(x)])
+    const far=banks.map(([x,y])=>[x,y+9]).reverse()
+    poly([...banks.flat(),4,24,4,end,-5,end,-5,33,...far.flat()],water,null)
+
+    // Each short reach uses the local slope of the bend. The long straight stretches need one fill each.
+    for(let i=1;i<banks.length;i++) {
+      const [x,y]=banks[i-1],[a,b]=banks[i]
+      const slope=(b-y)/(a-x)
+      const normal=9/(1+slope*slope)
+      poly([x,y,a,b,a,b+9,x,y+9],gradient(x,y,x-slope*normal,y+normal,...shades),null)
+    }
+    poly([-52,24,4,24,-5,33,-52,33],gradient(0,24,0,33,...shades),null)
+    poly([4,24,4,end,-5,end,-5,33],gradient(4,0,-5,0,...shades),null)
+  })
+}
+
+function canalReeds(x,y,rand) {
+  const [u,v]=iso(x,y)
+  oval(u,v,3+rand()*6,3,'#748878','#506857',1)
+  for(let k=0;k<3;k++) line([u,v,u+rand()*9-4,v-rand()*14-3],k?'#678036':'#a9b640',1.8)
+}
+
+// Keep the concrete cap, rubber fenders and mooring bollards along the working quay.
+function harborQuay(x) {
+  block(x,23.61,-.02,4,.45,.43,['#e7d8b8','#7d7975','#686b68'])
+  for(let k=0;k<8;k++) {
+    tile(x+.5*k,23.84,.42,.49,.21,k%2?ink:'#f3b53d',null)
+    line([...iso(x+.5*k,24.07,.04),...iso(x+.5*k,24.07,.37)],'#374752',1)
+  }
+  for(const n of [x+.66,x+2.64]) {
+    face(n,24.1,.15,1,()=>{
+      dot(0,0,10,'#2d3843',ink,2)
+      dot(0,0,5,'#4e7673')
+    })
+    block(n-.1,23.66,.42,.21,.23,.23,darkSteel)
+    block(n-.15,23.61,.62,.31,.33,.09,steel)
+  }
+}
+
+// Only animate visible four-tile sections. Seeds stay tied to the bank when the camera moves.
 function harborSurface(s) {
+  const {x0,x1,y0,y1}=camera.tiles
   const t=motionTime(s),p=s.water.pollution/100
   const water='hsl('+(186-p*111)+','+(62-p*21)+'%,'+(46-p*17)+'%)'
-  tile(-100,24,0,104,9,water,null)
-  floor(0,24,0,()=>{
-    rect(-100*unit,0,104*unit,9*unit,gradient(0,0,0,9*unit,'#122738a3','#21504f19','#10334d38','#346b7221','#dce5953d'),null)
-  })
-  for(let x=-100;x<4;x+=4) {
-    if(!inDistrictView(x+2,28.5,340)) continue
-    const rand=randomStream(601+x)
+  canalBed(Math.min(-52,2*Math.floor(x0/2)),Math.max(33,y1),water)
+  function section(start,south) {
+    const point=(a,b)=>south?[4-b,start+a]:[start+a,canalBank(start+a)+b]
+    if(!inDistrictView(...point(2,4.5),390)) return
+    const rand=randomStream((south?2301:601)+start)
+    const quay=!south&&start>=-52
+    if(quay) harborQuay(start)
     for(let i=0;i<80;i++) {
-      const px=x+rand()*3.92, py=24.14+8.66*rand()
-      const [u,v]=iso(px,py)
+      const [u,v]=iso(...point(rand()*3.92,.14+8.66*rand()))
       const phase=t*(1.1+rand())+i
       const w=2+rand()*9+2*Math.cos(phase)
       const a=u+4*Math.sin(phase*.64)
       const b=v+1.6*Math.cos(phase)
       line([a-w,b,a,b+Math.sin(phase),a+w,b-.5],i%4?'#ecffef69':'#10364655',i%3?1.35:2.45)
     }
-    // A concrete cap, rubber fenders and mooring bollards along the shipyard side.
-    block(x,23.61,-.02,4,.45,.43,['#e7d8b8','#7d7975','#686b68'])
-    for(let k=0;k<8;k++) {
-      tile(x+.5*k,23.84,.42,.49,.21,k%2?ink:'#f3b53d',null)
-      line([...iso(x+.5*k,24.07,.04),...iso(x+.5*k,24.07,.37)],'#374752',1)
-    }
-    for(const n of [x+.66,x+2.64]) {
-      face(n,24.1,.15,1,()=>{
-        dot(0,0,10,'#2d3843',ink,2)
-        dot(0,0,5,'#4e7673')
-      })
-      block(n-.1,23.66,.42,.21,.23,.23,darkSteel)
-      block(n-.15,23.61,.62,.31,.33,.09,steel)
-    }
-    // The opposite bank is unpaved and overgrown.
+
+    // Leave the outlet open at the inside corner of the harbour.
     for(let j=0;j<21;j++) {
-      const [u,v]=iso(x+rand()*4,33+rand()*.36)
-      oval(u,v,3+rand()*6,3,'#748878','#506857',1)
-      for(let k=0;k<3;k++) line([u,v,u+rand()*9-4,v-rand()*14-3],k?'#678036':'#a9b640',1.8)
+      const a=rand()*4
+      if(south||start+a< -5) canalReeds(...point(a,9+rand()*.36),rand)
+      if(!quay) canalReeds(...point(a,-rand()*.36),rand)
     }
-    for(const y of [25.45,27.75,30.05,32.15]) {
-      for(const a of [1.01,3.01]) hitBox('water',x+a,y,-1.02,116,100,'Hafenbecken','Verschmutzung · '+Math.round(p*100)+' %')
+    for(const b of [1.45,3.75,6.05,8.15]) {
+      for(const a of [1.01,3.01]) hitBox('water',...point(a,b),-1.02,116,100,'Hafenbecken','Verschmutzung · '+Math.round(p*100)+' %')
     }
+  }
+  for(let x=4*Math.floor(x0/4);x<Math.min(x1,4);x+=4) section(x,false)
+  if(x0<4&&x1> -5) {
+    const first=33+4*Math.max(0,Math.floor((y0-33)/4))
+    for(let y=first;y<y1;y+=4) section(y,true)
   }
   block(3.88,24,0,.32,9,.36,steel)
 }
@@ -245,10 +289,8 @@ function effluent(s) {
 
 function drawHarbor(s,enqueue,season) {
   const t=motionTime(s)
-  const [x,y]=unproject(camera.u,camera.v)
-  const span=(camera.width/dx+camera.height/dy)/(4*camera.scale)
-  // The eastern end of the quay is at (4, 23.61). Skip the water, reflections and cranes together.
-  if(x-span>7||y+span<20||y-span>39||camera.u-camera.width/(2*camera.scale)>-19.3*dx) return
+  const {x0,x1,y0,y1}=camera.tiles
+  if(x0>4||y1<23||y0>73&&x1< -5) return
   harborSurface(s)
 
   // The tug also visits the open part of the channel well beyond the shipyard.

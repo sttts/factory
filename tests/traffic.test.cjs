@@ -128,3 +128,22 @@ test('models enter gradually, wait through the launch month and survive a reload
   `)
   assert.deepEqual([...results],['Mai 1974',false,true,'compact1',true,true])
 })
+
+test('traffic continues past the old map edge and respects queues outside the last factory gate',()=>{
+  const results=model(`
+    const s=startShift()
+    s.network.traffic=initialTraffic(0,false)
+    const outer=deserialize(serialize(s)).network.traffic.cars
+    const through=outer.some(c=>c.p>130)&&outer.some(c=>c.p< -130)
+
+    // Only the leading vehicle reaches the area with driveways. The follower must still stop.
+    const lead=streetCar(0,-gateReach[0]+.1,0,0),rear=streetCar(0,lead.p-3,0,0)
+    const traffic={seconds:0,cars:[rear,lead]}
+    const barrier=streetBody({...lead,p:lead.p+2.94},false)
+    for(let i=0;i<60;i++) moveStreetCars(traffic,[barrier],step,false,0)
+    ;[through,nearDriveways(lead),nearDriveways(rear),lead.speed,rear.speed,lead.p-rear.p]
+  `)
+  assert.deepEqual([...results.slice(0,3)],[true,true,false])
+  for(const speed of results.slice(3,5)) assert.ok(speed<.001)
+  assert.ok(Math.abs(results[5]-2.94)<.001)
+})

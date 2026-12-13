@@ -241,7 +241,8 @@ function drawRail(s,enqueue,season) {
   }
   const f=assemblyProgress(s,r)
   const end=-12+20*Math.min(1,f*1.75)
-  for(let a=-112;a<end;a+=4) if(inDistrictView(a+2,y,211)) {
+  const {x0,x1}=camera.tiles
+  for(let a=4*Math.floor(x0/4);a<Math.min(end,x1);a+=4) if(inDistrictView(a+2,y,211)) {
     const track=()=>at(a,y,0,()=>cached('rail-track',-54,-37,278,178,trackSection,1.25))
     if(a+4<=end) track()
     else assemblePart({x:a,y:y-1.2,w:4,d:2.4,type:'road'},(end-a)/4,track)

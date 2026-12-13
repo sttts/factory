@@ -168,6 +168,7 @@ function drawBlueprint(s) {
   ctx.save()
   regionTerrain()
   cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
+  cycleLane()
   const season=factoryWeather(s).season
   for(const [x,y,size] of trees) if(!owned(s,Math.floor(x),Math.floor(y))&&plotClear(s,x,y)&&inDistrictView(x,y,size)) districtTree(x,y,size,season)
   const context=[]

@@ -19,6 +19,9 @@ function activeLots(s) {
   return industrialLots.concat(newDistricts.filter(lot=>lot.opens<=year(s)))
 }
 const addresses={...sites,...Object.fromEntries([...industrialLots,...newDistricts].map(lot=>[lot.id,lot]))}
+
+// Leave braking room beyond the outermost possible driveway on each road.
+const gateReach=[0,1].map(axis=>12+Math.max(...Object.values(addresses).map(site=>Math.abs(site.gate[axis]))))
 const raises=[10,30,100]
 const bidStep=raises[0]
 const bidWindow=20

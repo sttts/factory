@@ -105,6 +105,11 @@ function projectCamera() {
   c.scale=baseScale()*c.zoom
   c.x=c.width/2-c.u*c.scale
   c.y=c.height/2-c.v*c.scale
+
+  // The four viewport corners extend beyond the scroll limits of the centre, especially at minimum zoom.
+  const [x,y]=unproject(c.u,c.v)
+  const span=(c.width/dx+c.height/dy)/(4*c.scale)+3
+  c.tiles={x0:Math.floor(x-span),x1:Math.ceil(x+span),y0:Math.floor(y-span),y1:Math.ceil(y+span)}
 }
 function fit() {
   const bounds=world.getBoundingClientRect()

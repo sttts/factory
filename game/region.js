@@ -24,11 +24,16 @@ function regionTerrain() {
       }
     },1))
   }
-  tile(-130,15,0,260,3,'#757783','#ded6ad',4)
-  tile(16,-130,0,3,260,'#757783','#ded6ad',4)
-  for(let i=-120;i<=120;i+=2) {
-    if(inDistrictView(i,16.45,64)) tile(i,16.45,.01,1,.1,'#fff4cb',null)
-    if(inDistrictView(17.45,i,64)) tile(17.45,i,.01,.1,1,'#fff4cb',null)
+
+  // Continue both roads past the screen. The dashed lines stay anchored to even map tiles as we pan.
+  const {x0,x1,y0,y1}=camera.tiles
+  if(y0<18&&y1>15) {
+    tile(x0,15,0,x1-x0,3,'#757783','#ded6ad',4)
+    for(let i=2*Math.floor(x0/2);i<x1;i+=2) tile(i,16.45,.01,1,.1,'#fff4cb',null)
+  }
+  if(x0<19&&x1>16) {
+    tile(16,y0,0,3,y1-y0,'#757783','#ded6ad',4)
+    for(let i=2*Math.floor(y0/2);i<y1;i+=2) tile(17.45,i,.01,.1,1,'#fff4cb',null)
   }
 }
 

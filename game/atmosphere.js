@@ -31,9 +31,13 @@ function seasonalTree(season) {
 // Leave the yard and streets clear, including the two approach roads to the district.
 function seasonalGround(sky) {
   if(sky.season!==0) return
-  for(const [x,y,w,d] of [[-175,-175,191,174],[-175,-1,169,16],[-175,18,191,157],[19,-175,156,190],[19,18,156,157]]) {
-    tile(x,y,0,w,d,'#e1f4ffce',null)
+  const {x0,x1,y0,y1}=camera.tiles
+  const edge=Math.max(20,-x0,x1,-y0,y1)
+  ctx.beginPath()
+  for(const [x,y,a,b] of [[-edge,-edge,16,-1],[-edge,-1,-6,15],[-edge,18,16,edge],[19,-edge,edge,15],[19,18,edge,edge]]) {
+    tracePlot(ctx,x,y,a-x,b-y)
   }
+  paint('#e1f4ffce')
 }
 
 // Reuse the same small radial brush for the gate lamps, windows and work lights.
