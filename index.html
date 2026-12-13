@@ -325,12 +325,15 @@
   </main>
   <footer>
     <nav id="business">
-      <button id="earlierDeals" hidden>‹</button>
-      <div id="deals">
-        <button id="counter" data-deal="order" aria-haspopup="dialog" aria-controls="orderMenu" aria-expanded="false"></button>
-        <button data-deal="purchase" aria-haspopup="dialog" aria-controls="supplierMenu" aria-expanded="false"></button>
+      <div id="dealPages">
+        <button id="earlierDeals" hidden>‹</button>
+        <div id="deals">
+          <button id="counter" data-deal="order" aria-haspopup="dialog" aria-controls="orderMenu" aria-expanded="false"></button>
+          <button data-deal="purchase" aria-haspopup="dialog" aria-controls="supplierMenu" aria-expanded="false"></button>
+        </div>
+        <button id="laterDeals" hidden>›</button>
       </div>
-      <button id="laterDeals" hidden>›</button>
+      <button data-deal="lab"></button>
     </nav>
     <button id="guide" data-panel="guide" aria-label="Nächstes Ziel"></button>
     <button data-panel="help" aria-label="Hilfe">?</button>

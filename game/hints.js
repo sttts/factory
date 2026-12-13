@@ -223,7 +223,7 @@ function* availableEvents(s,include) {
   // A new kind of business or a changed decision gets one introduction, independent of company and route IDs.
   for(const btn of $('#deals').children) {
     const item=btn.deal
-    if(!item||['order','purchase','lab','cash'].includes(item.key)) continue
+    if(!item||['order','purchase','cash'].includes(item.key)) continue
     const type=item.key.split(':')[0]
     const key=type+':'+item.title
     if(!fresh(key)) continue
@@ -332,7 +332,7 @@ function placeHint() {
   if(!tip?.anchor) return
   let anchor=tip.anchor
   let box=anchor.getBoundingClientRect()
-  if(anchor.dataset.deal) {
+  if(anchor.parentElement===$('#deals')) {
     const strip=$('#deals').getBoundingClientRect()
     if(box.left<strip.left-1) anchor=$('#earlierDeals')
     if(box.right>strip.right+1) anchor=$('#laterDeals')
