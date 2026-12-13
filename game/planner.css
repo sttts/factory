@@ -9,7 +9,7 @@ body.planning header { filter:saturate(.6) }
   color:var(--ink); background:#fff0c8; border:2px solid; border-radius:11px; scrollbar-width:thin;
   padding:7px; box-shadow:inset 0 0 0 2px #fff9dc,2px 4px #071d3370; font-size:14px;
 }
-#catalogue { left:94px; width:min(322px,29%); z-index:7 }
+#catalogue { left:var(--tools-edge); width:min(322px,29%); z-index:7 }
 #catalogue.folded { width:auto; padding:0 }
 #catalogue button,#planner button { padding:5px 6px; min-height:34px; font-size:13px; border-radius:7px; overflow-wrap:anywhere }
 #catalogue [data-edit=palette],.plan-head { width:100%; background:linear-gradient(#95efdc,#47c6b3); font-size:16px }
@@ -64,7 +64,6 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
   #planner { width:240px }
 }
 @media(max-width:750px) {
-  #catalogue { left:60px }
   #catalogue,#planner { max-width:calc(100% - 66px) }
 }
 @media(max-width:800px),(max-height:510px) {

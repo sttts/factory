@@ -102,14 +102,20 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     goal.click()
 
     # The goal stays between News and the clock. Research and Help remain in the business strip.
-    for width, height in [(1366, 768), (768, 1024), (576, 320), (390, 844), (320, 480)]:
+    for width, height in [(1920, 1080), (1366, 768), (768, 1024), (576, 320), (390, 844), (320, 480)]:
         page.set_viewport_size({'width': width, 'height': height})
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
             assert js("""() => {
                 const header=$('header'),footer=$('footer'),content=$('#win-guide .content')
                 const star=header.querySelector('#guide'),r=star.getBoundingClientRect()
-                return header.scrollWidth<=header.clientWidth+1 && footer.scrollWidth<=footer.clientWidth &&
+                const labels=document.querySelectorAll('#tools [data-tool] span')
+                const crew=getComputedStyle(header.querySelector('[data-panel=crew]'))
+                const desktop=header.offsetHeight===footer.offsetHeight && parseFloat(crew.fontSize)<=14 &&
+                  [...labels].every(label=>parseFloat(getComputedStyle(label).fontSize)>=14 &&
+                    label.scrollWidth<=label.parentElement.clientWidth && label.parentElement.scrollHeight<=label.parentElement.clientHeight+1)
+                return (innerWidth<=960 || desktop) &&
+                  header.scrollWidth<=header.clientWidth+1 && footer.scrollWidth<=footer.clientWidth &&
                   star.previousElementSibling.dataset.panel==='paper' && star.nextElementSibling.matches('.speeds') &&
                   star.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)) &&
                   r.height>=40 && content.scrollWidth<=content.clientWidth+1 &&

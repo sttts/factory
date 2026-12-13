@@ -1,12 +1,21 @@
+/* Keep the map filters and building palette one gutter away from the labelled tools. */
+main { --tools-width:100px; --tools-edge:calc(var(--tools-width) + 16px) }
+@media (max-width:960px), (max-height:440px) {
+  main { --tools-edge:60px }
+}
 #tools {
   position:absolute; top:10px; left:10px; border:2px solid var(--ink); border-radius:8px;
   background:#f7e1ad; box-shadow:2px 3px #14283b66, inset 0 0 0 1px #fffaf1;
   overflow:auto; scrollbar-width:thin; max-height:calc(100% - 66px);
+  display:flex; flex-direction:column; padding:3px; gap:2px; width:var(--tools-width); z-index:2;
 }
-#tools { display:flex; flex-direction:column; padding:3px; gap:2px; width:78px; z-index:2 }
-#tools button { padding:1px; border-width:1.6px; border-radius:4px; display:flex; flex-direction:column; flex:1 0 auto; gap:1px; height:clamp(42px,11vh,64px); font:800 11.5px/1 'Trebuchet MS',Arial,sans-serif }
-#tools button svg { width:42px; max-height:calc(100% - 13px); filter:drop-shadow(1px 1px 0px #774e2938) }
-#tools #planToggle:disabled span { font-size:10px; white-space:nowrap; letter-spacing:-.25px }
+#tools button {
+  padding:1px; border:1px solid #526576; border-radius:4px; flex-direction:column; flex:1 0 auto;
+  gap:1px; height:clamp(42px,11vh,64px); font-size:var(--bar-label); font-weight:500; line-height:1.12;
+}
+#tools button svg { width:42px; max-height:calc(100% - 1.2em); filter:drop-shadow(1px 1px 0px #774e2938) }
+#tools button span { max-width:100%; text-wrap:balance; overflow-wrap:anywhere }
+#tools #planToggle:disabled span { font-size:13px }
 #tools button:active { background:#ffdf8d }
 @media (hover:hover) {
   #tools button:hover { background:#ffdf8d; box-shadow:inset 0 0 0 2px #52fff1,0 0 7px #02bfb8 }
@@ -170,10 +179,6 @@
 #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] span { display:none }
 #tools button:focus-visible { outline:3px solid #036373; outline-offset:-4px }
 
-/* Keep the long atlas and transport labels inside their buttons with wider fallback fonts. */
-#tools button span { letter-spacing:-.35px }
-#tools [data-tool=region] span { font-size:10.5px }
-html[lang=en] #tools :is([data-tool=region],[data-tool=constraints]) span { font-size:10px; letter-spacing:-.6px }
 @media (max-width:950px) {
   #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { padding:0; margin-bottom:40px }
   #tools #auctionShortcut { width:calc(100% - 6px); height:38px }
