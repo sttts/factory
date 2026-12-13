@@ -24,7 +24,7 @@ def check(engine):
         assert js("!audio&&!audible")
         toggle_audio(page)
         js("async()=>{await soundReady}")
-        assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length+1&&
+        assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length+2&&soundBuffers.has('forkHorn')&&
                      Object.keys(recordings).every(k=>soundBuffers.has(k))&&soundBuffers.has('reverse')&&
                      [...soundBuffers.values()].every(b=>b.duration>.12&&b.getChannelData(0).some(v=>Math.abs(v)>.1))""")
 
@@ -190,6 +190,11 @@ def check(engine):
             stepSound('lift',true)
             s.lift.blocked=true
             stepSound('lift',false)
+            if(played.includes('forkHorn')) throw Error('Honked at a brief delay')
+            s.time+=3/secondsPerDay
+            soundFrame(s)
+            soundFrame(s)
+            if(played.filter(n=>n==='forkHorn').length!==1) throw Error('Forklift horn must be throttled')
             delete s.lift.route
             delete s.lift.blocked
             s.lift.progress=0

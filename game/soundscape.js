@@ -81,6 +81,10 @@ function reverseAlarm(key,point,distance,rate) {
 function yardSounds(s,previous,frame) {
   const lift=liftPosition(s),point=[lift.x,lift.y,1]
   frame.lift=lift
+  if(s.lift.blocked&&employee(s,7)&&!s.incident&&!s.strike) {
+    frame.blockedSince=previous?.blockedSince??frame.time
+    if(frame.time-frame.blockedSince>2) impact('forkHorn',point,.23,1,16)
+  }
   if(s.lift.progress&&!s.lift.blocked&&!s.incident&&!s.strike) {
     const travel=Math.abs(Math.sin(s.lift.progress*2*Math.PI))
     sustain(s.lift,'forklift',point,.17,.75+.38*travel)

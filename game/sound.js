@@ -27,6 +27,22 @@ function reversingSignal() {
   return buffer
 }
 
+// A vibrating diaphragm with a short attack, uneven harmonics and a decaying metal bell.
+function forkliftHorn() {
+  const hz=audio.sampleRate
+  const buffer=audio.createBuffer(1,Math.floor(hz*.43),hz)
+  const data=buffer.getChannelData(0)
+  let phase=0
+  for(let i=0;i<data.length;i++) {
+    const t=i/hz
+    phase+=2*Math.PI*(374-23*Math.exp(-t*80)-10*t)/hz
+    const level=(1-Math.exp(-t*160))*Math.exp(-Math.max(0,t-.21)*30)
+    const buzz=Math.tanh(2.6*Math.sin(phase)+.8*Math.sin(phase*2+.4))
+    data[i]=level*(.34*buzz+.3*Math.sin(phase*2)+.18*Math.sin(phase*3.012)+.09*Math.sin(phase*5))
+  }
+  return buffer
+}
+
 async function loadSounds() {
   const Audio=window.AudioContext||window.webkitAudioContext
   audio=new Audio()
@@ -55,6 +71,7 @@ async function loadSounds() {
   }))
   if(!soundBuffers.size) announce(state,'Dieser Browser unterstützt keine Tonausgabe.')
   soundBuffers.set('reverse',reversingSignal())
+  soundBuffers.set('forkHorn',forkliftHorn())
 }
 
 function toggleSound() {
