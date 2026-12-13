@@ -3,6 +3,8 @@
 // The harbour, factory wells and the authority all read the same physical balance.
 const dockCost=950, dockPoint=[-5,24,1]
 const riverOutlet=[-1.52,24.53,.86]
+const monthlyCapacity={well:45,treatment:60,filter:40}
+const waterMeter={well:'pumped',treatment:'treated',filter:'filtered'}
 const ecoAssets={
   well:['Werksbrunnen',110,0,'Bis zu 45 m³ Grundwasser im Monat.'],
   treatment:['Kläranlage',270,0,'Reinigt bis zu 60 m³ im Monat.'],
@@ -30,13 +32,24 @@ function waterProfile(id,type) {
   return {volume,smoke,load:wet?1:id===0?.08:.32}
 }
 
+// Paid refits enter service at handover. The preview always shows the completed installation.
+function availableUnits(s,type) {
+  if(!s.remodel||s.design) return count(s,type)
+  return s.objects.filter(o=>o.type===type&&!(o.buildUntil>s.time)).length
+}
+function waterReserve(s,type) {
+  const left=Math.max(0,monthlyCapacity[type]*availableUnits(s,type)-s.water.current[waterMeter[type]])
+  if(type==='well') return s.water.well?Math.min(left,s.water.level*2):0
+  return left
+}
+
 // Apply treatment at production time. A plant installed later cannot clean last week's discharge.
 function recordWaste(s,id,qty,type) {
   const w=s.water,m=w.current,profile=waterProfile(id,type)
   const volume=qty*profile.volume,smoke=qty*profile.smoke
-  const pumped=w.well?Math.min(volume,w.level*2,Math.max(0,45*count(s,'well')-m.pumped)):0
-  const treated=Math.min(volume,Math.max(0,60*count(s,'treatment')-m.treated))
-  const filtered=Math.min(smoke,Math.max(0,40*count(s,'filter')-m.filtered))
+  const pumped=Math.min(volume,waterReserve(s,'well'))
+  const treated=Math.min(volume,waterReserve(s,'treatment'))
+  const filtered=Math.min(smoke,waterReserve(s,'filter'))
   w.level-=pumped/2
   m.city+=volume-pumped
   m.pumped+=pumped

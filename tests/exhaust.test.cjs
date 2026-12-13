@@ -64,3 +64,94 @@ test('a fan in another room does not clear an unserved source during a fumes sto
   `)
   assert.deepEqual([...results],[true,'exhaust',true])
 })
+
+test('all founding layouts quote a continuous route and a separate, optional site filter',()=>{
+  const results=model(`
+    foundingLayouts.map((_,i)=>{
+      ${exhaustSource}
+      arrangeWorkshop(s,i)
+      s.month=releaseMonth(2000)
+      s.time=s.month*MONTH
+      s.presses[0].state='Abgase'
+      s.fumes=95
+      recordWaste(s,2,12)
+      const before=serialize(s)
+      const q=traceExhaust(s)
+      const full=q.withFilter
+      if(!full||q.issue||s.objects.includes(full.filter)||q.cost+devices.filter[1]!==full.cost) throw Error('filter quote '+i)
+      if(!wallCrossings(s,q.path).length||q.path.some((o,j)=>!owned(s,o.x,o.y)||onMap(s.fittings[0],o.x,o.y)||
+        j&&Math.abs(q.path[j-1].x-o.x)+Math.abs(q.path[j-1].y-o.y)!==1)) throw Error('broken route '+i)
+      const plan=newRemodel(s)
+      editRemodel(plan,{kind:'pair',quote:full})
+      const review=reviewRemodel(plan)
+      if(review.issue||review.duration!==full.duration||review.cost!==full.cost||before!==serialize(s)) throw Error('review '+i)
+      if(!orderRemodel(s,plan)||orderRemodel(s,plan)||s.money!==900-full.cost) throw Error('duplicate sale')
+      recordWaste(s,2,2)
+      if(s.water.current.filtered||liveExhaust(s).fans.length) throw Error('premature handover')
+      s.time=s.remodel.until
+      finishWork(s)
+      recordWaste(s,2,5)
+      return !liveExhaust(s).leaks.length&&s.water.current.filtered===5&&!traceExhaust(s).withFilter
+    })
+  `)
+  assert.deepEqual([...results],[true,true,true])
+})
+
+test('a joint can be dragged around a tile and a pickup must still reach the selected press at order time',()=>{
+  const results=model(`
+    ${exhaustSource}
+    const q=traceExhaust(s,s.presses[0]),plan=newRemodel(s)
+    editRemodel(plan,{kind:'pair',quote:q})
+    const move=(type,x,y)=>editRemodel(plan,{kind:'move',target:plan.draft.objects.find(o=>o.type===type),x,y,rot:0})
+    const blocked=move('duct',7,2)
+    if(move('duct',0,1)) throw Error('failed to divert')
+    const diversion=reviewRemodel(plan)
+    const routed=diversion.added.filter(o=>o.raised).map(o=>cell(o.x,o.y))
+    if(diversion.issue||routed.includes(cell(0,2))||!routed.includes(cell(0,1))) throw Error('bad detour')
+    undoRemodel(plan)
+    move('fan',2,9)
+    const invalid=reviewRemodel(plan)
+    if(!invalid.issue.includes('Reichweite')||orderRemodel(s,plan)) throw Error('wrong pickup '+invalid.issue)
+    undoRemodel(plan)
+    s.money=q.cost-1
+    if(orderRemodel(s,plan)) throw Error('stale budget')
+    s.money=900
+    s.revision++
+    if(orderRemodel(s,plan)) throw Error('stale plan')
+    ;[blocked,diversion.cost-q.cost,s.money,s.objects.length]
+  `)
+  assert.deepEqual([...results],['Feld belegt',12,900,0])
+})
+
+test('an occupied extractor cannot be promised twice and a full hall names the constraint',()=>{
+  const result=model(`
+    ${exhaustSource}
+    s.presses[0].state='Läuft'
+    const fan=placeOrder(s,'fan',[[1,2,0],[-1,2,0]])
+    s.time=12
+    finishWork(s)
+    const next=traceExhaust(s,s.presses[1])
+    if(next.issue||next.fan===fan||!next.items.includes(next.fan)||next.items.includes(next.stack)) throw Error('wrong reuse')
+    for(let x=0;x<13;x++) for(let y=0;y<10;y++) s.objects.push(footprint('path',x,y,0))
+    s.revision++
+    traceExhaust(s,s.presses[1]).issue
+  `)
+  assert.match(result,/Kein freier Platz/)
+})
+
+test('a month-end while installers are still on site does not credit a working extractor',()=>{
+  const fumes=model(`
+    ${exhaustSource}
+    s.presses[0].state='Läuft'
+    const plan=newRemodel(s)
+    editRemodel(plan,{kind:'pair',quote:traceExhaust(s,s.presses[0])})
+    if(!orderRemodel(s,plan)) throw Error('refit')
+    factoryMonth(s)
+    const pending=s.fumes
+    s.time=s.remodel.until
+    finishWork(s)
+    factoryMonth(s)
+    ;[pending,s.fumes]
+  `)
+  assert.deepEqual([...fumes],[23,0])
+})

@@ -9,88 +9,195 @@ function clearingAir(s) {
   return !!fans.length&&!leaks.length
 }
 
-function exhaustTarget(s,target) {
-  if(target) return s.objects.includes(target)||s.presses.includes(target)&&!target.removed?target:null
-  return liveExhaust(s).leaks[0]||climateSources(s,true)[0]?.p||s.presses.find(p=>!p.removed)
+// Prefer the actual break, even if its machine is idle or sharing reach with another pickup.
+function damagedVent(s) {
+  const {fans,leaks}=liveExhaust(s)
+  return s.objects.find(o=>o.type==='fan'&&!(o.buildUntil>s.time)&&!fans.includes(o))||leaks[0]
 }
 
-// Suggest only positions the ordinary planning tool permits. The player can undo or revise the quote.
-function ventSite(s,type,at) {
+// A fumes stoppage affects clean machines too. Trace a real emitter if the inspected one just waits.
+function leakingMachine(s,target) {
+  const {leaks}=liveExhaust(s)
+  return leaks.includes(target)?target:leaks[0]
+}
+
+function exhaustTarget(s,target) {
+  if(target) return s.objects.includes(target)||s.presses.includes(target)&&!target.removed?target:null
+  const {leaks}=s.design?draftExhaust(s):liveExhaust(s)
+  return leaks[0]||climateSources(s,true)[0]?.p||s.presses.find(p=>!p.removed)
+}
+
+// Ask the same matching algorithm as production to reserve a pickup even when the job is paused.
+function draftExhaust(s) {
+  const sources=climateSources(s,true,true).filter(a=>a.dirty)
+  for(const p of s.ventTargets||[]) {
+    if(p&&!sources.some(a=>a.p===p)) sources.push({p,dirty:true})
+  }
+  return exhaustMap(s,sources,false)
+}
+
+// Prefer nearby free space. Reject blocked aisles and incompatible equipment before routing.
+function* ventSites(s,type,at) {
+  const sites=[]
   const view={...s,money:Infinity}
-  let choice,best=Infinity
+  const distance=o=>type==='fan'?fanDistance(o,at):Math.abs(o.x-at.x)+Math.abs(o.y-at.y)
   for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
     if(!owned(s,x,y)) continue
     const site=footprint(type,x,y,0)
-    const distance=type==='fan'?fanDistance(site,at):Math.abs(x-at.x)+Math.abs(y-at.y)
-    if(distance>=best||type==='fan'&&distance>fanReach) continue
-    if(s.objects.some(o=>o.raised&&o.x===x&&o.y===y)||projectIssue(view,site)) continue
-    choice=site
-    best=distance
+    if(type==='fan'&&(distance(site)>fanReach||!hallTile(s,x,y))) continue
+    if(type==='stack'&&hallTile(s,x,y)) continue
+    sites.push(site)
   }
-  return choice
+  sites.sort((a,b)=>distance(a)-distance(b))
+  for(const site of sites) {
+    if(s.objects.some(o=>o.raised&&onMap(site,o.x,o.y))||projectIssue(view,site)) continue
+    yield site
+  }
+}
+
+// Test the whole occupied floor, including workplaces and the route from the stairs to the gate.
+// Budget is checked at order time so an unaffordable proposal can still be edited.
+function ventReview(s,q) {
+  const plan=newRemodel(s)
+  editRemodel(plan,{kind:'pair',quote:q})
+  const result=reviewRemodel(plan)
+  if(result.issue==='Zu wenig Geld') result.issue=''
+  return result
+}
+
+function ventProposal(s,source,fan,stacks) {
+  const path=pipeRoute(s,fan,stacks,true)
+  if(!path) return {issue:'Kein Weg zum Schornstein.'}
+  const items=path.filter(o=>!s.objects.includes(o))
+  const pickup={press:s.presses.indexOf(source),object:s.objects.indexOf(source)}
+  const quote={source,fan,path,items,pickup,stack:path.at(-1),cost:0,issue:''}
+  if(items.length) {
+    const {issue,cost,duration}=ventReview(s,quote)
+    Object.assign(quote,{issue,cost,duration})
+  }
+  return quote
+}
+
+// Reuse a suitable extractor or chimney before looking for a new one. A blocked site is not a dead end.
+function findVent(s,origin,live) {
+  const fans=s.objects.filter(o=>o.type==='fan'&&hallTile(s,o.x,o.y))
+  const component=['duct','stack','fan'].includes(origin.type)
+  const fixed=origin.type==='fan'?origin:component&&fans.length?pipeRoute(s,origin,fans,true)?.at(-1):null
+  const source=fixed?live.serving.get(fixed)||intakeSource(s,fixed):component?exhaustTarget(s):origin
+  if(!source) return {fan:fixed,items:[],issue:'Keine Maschine in Reichweite.'}
+  const available=fans.filter(f=>fanDistance(f,source)<=fanReach&&(!live.serving.has(f)||live.serving.get(f)===source))
+  const priority=f=>live.serving.has(f)?0:live.fans.includes(f)?1:2
+  available.sort((a,b)=>priority(a)-priority(b)||fanDistance(a,source)-fanDistance(b,source))
+  const installed=origin.type==='stack'?[origin]:s.objects.filter(o=>o.type==='stack'&&!hallTile(s,o.x,o.y))
+  let stackSites
+  const failure={source,items:[],issue:'Kein freier Platz für eine Absaugung im Umkreis von fünf Feldern.'}
+  function* candidates() {
+    if(fixed) yield fixed
+    else {
+      yield* available
+      yield* ventSites(s,'fan',source)
+    }
+  }
+  for(const fan of candidates()) {
+    failure.fan=fan
+    // Reject a blocked indoor workplace once, before trying every chimney in the yard.
+    if(!s.objects.includes(fan)) {
+      const plan=newRemodel(s)
+      editRemodel(plan,{kind:'add',cells:[fan]})
+      const {issue}=reviewRemodel(plan)
+      if(issue&&issue!=='Kein Weg zum Schornstein.'&&issue!=='Zu wenig Geld') {
+        failure.issue=issue
+        continue
+      }
+    }
+
+    if(installed.length) {
+      const offer=ventProposal(s,source,fan,installed)
+      if(!offer.issue) return offer
+      failure.issue=offer.issue
+      if(origin.type==='stack') continue
+    }
+    stackSites??=Array.from(ventSites(s,'stack',fan))
+    const choices=stackSites.slice()
+    if(!choices.length&&!installed.length) failure.issue='Draußen fehlt ein freies Feld für den Schornstein.'
+    while(choices.length) {
+      const offer=ventProposal(s,source,fan,choices)
+      if(!offer.issue) return offer
+      failure.issue=offer.issue
+      if(!offer.stack||offer.issue==='Absaugung für diese Maschine außer Reichweite oder belegt.'||
+          offer.issue==='Kein Platz im Werk.'||offer.issue==='Nicht verfügbar') break
+      choices.splice(choices.indexOf(offer.stack),1)
+    }
+  }
+  return failure
+}
+
+// A filter treats future emissions across the works. It neither replaces the duct nor erases this month's fees.
+function filterOffer(s,quote) {
+  const view={...s,objects:s.objects.concat(quote.items)}
+  for(const filter of ventSites(view,'filter',quote.stack)) {
+    const items=[...quote.items,filter]
+    const full={...quote,items,filter}
+    const {issue,cost,duration}=ventReview(s,full)
+    if(!issue) return {...full,cost,duration}
+  }
 }
 
 const traces=new WeakMap()
 function traceExhaust(s,target) {
   const origin=exhaustTarget(s,target)
   if(!origin) return
-  const {serving,sources}=liveExhaust(s)
-  const fans=s.objects.filter(o=>o.type==='fan')
-  const component=['duct','stack','fan'].includes(origin.type)
+  const live=s.design?draftExhaust(s):liveExhaust(s)
+  const high=Math.max(s.water.last.smoke,s.water.current.smoke)>count(s,'filter')*monthlyCapacity.filter
+  const filter=year(s)>=1980&&high
+  const key=[s.revision,!!s.remodel,filter,...live.sources.map(o=>cell(o.x,o.y)),...live.fans.map(o=>cell(o.x,o.y))].join('/')
   const prev=traces.get(s)
-  const cached=prev?.origin===origin&&prev.revision===s.revision
-  let source=component?null:origin
-  let fan
-  if(component) {
-    if(origin.type==='fan') fan=origin
-    else if(cached) fan=prev.fan
-    else if(fans.length) fan=pipeRoute(s,origin,fans,true)?.at(-1)
-    source=fan?serving.get(fan)||intakeSource(s,fan):exhaustTarget(s)
-  } else {
-    const near=fans.filter(f=>fanDistance(f,source)<=fanReach).sort((a,b)=>fanDistance(a,source)-fanDistance(b,source))
-    fan=near.find(f=>serving.get(f)===source)||near.find(f=>!serving.has(f))
-    if(!fan&&!sources.includes(source)&&climateSources(s,true).some(a=>a.p===source&&a.fast)) fan=near[0]
+  if(prev?.origin===origin&&prev.key===key) return prev.quote
+  const quote=findVent(s,origin,live)
+  if(!quote.issue&&filter&&!s.remodel) {
+    quote.withFilter=filterOffer(s,quote)
+    if(!quote.withFilter) quote.filterIssue='Kein Platz im Werk.'
   }
-
-  // Site selection and route finding depend on construction changes, not on the animation clock.
-  if(cached&&prev.source===source&&prev.fan===fan) return prev.quote
-  const installed=fan
-  if(!fan&&source) fan=ventSite(s,'fan',source)
-  const stacks=origin.type==='stack'?[origin]:s.objects.filter(o=>o.type==='stack')
-  if(!stacks.length&&fan) {
-    const site=ventSite(s,'stack',fan)
-    if(site) stacks.push(site)
-  }
-  const path=fan&&stacks.length?pipeRoute(s,fan,stacks,true):null
-  const items=path?path.filter(o=>!s.objects.includes(o)):[]
-  const cost=items.reduce((sum,o)=>sum+o.cost,0)
-  const issue=!fan||!source?'Keine Maschine in Reichweite.':!path?'Kein Weg zum Schornstein.':''
-  const quote={source,fan,path,items,cost,issue,stack:path?path.at(-1):stacks[0]}
-  traces.set(s,{origin,source,fan:installed,revision:s.revision,quote})
+  traces.set(s,{origin,key,quote})
   return quote
 }
 
 // Return to the same live connection after ordering. Its countdown ends at the physical handover.
-function inspectExhaust(s,origin) {
+function inspectExhaust(s,origin,remedy) {
   const target=exhaustTarget(s,origin)
   if(!target) return openPanel('overlays')
   const previous=panels.lastElementChild
   openPanel('exhaust',target)
   const win=panels.lastElementChild
-  if(win&&previous&&previous!==win) win.returnTo=previous
+  if(win?.dataset.kind!=='exhaust') return
+  win.exhaustRemedy=remedy
+  if(previous&&previous!==win) win.returnTo=previous
   updateUI(true)
   frameMachine(s,true)
 }
-function planDucts(s,win) {
-  const q=traceExhaust(s,win.exhaustSource)
-  if(!q||q.issue||!q.items.length) return
-  startPlanner()
-  if(!floorPlan) return
-  floorPlan.exhaustSource=win.exhaustSource
+
+// A catalogue visit can inspect a draft whose equipment differs from the live workshop.
+function ductQuote(s,win) {
+  const target=win?.exhaustSource
+  if(!floorPlan?.visit) return traceExhaust(s,target)
+  const d=floorPlan.draft
+  const p=target&&(d.presses[s.presses.indexOf(target)]||d.objects.find(o=>o.lot===s.objects.indexOf(target)))
+  return traceExhaust(d,p)
+}
+function planDucts(s,win,filter=false) {
+  const base=ductQuote(s,win)
+  const q=filter?base?.withFilter:base
+  if(!q||q.issue||!q.items.length||!preparePlan()) return
+  const {press,object}=q.pickup
+  if(win.exhaustRemedy) floorPlan.remedy=win.exhaustRemedy
+  floorPlan.exhaustSource=win.exhaustSource||s.presses[press]||s.objects[floorPlan.draft.objects[object]?.lot]
+  floorPlan.layer='exhaust'
+  const first=floorPlan.draft.objects.length
   queueChange({kind:'pair',quote:q})
 
-  // Centre on the missing part, even if the previous view was a distant works.
-  const part=floorPlan.result.added.find(o=>o.type==='duct')||floorPlan.result.added[0]
+  // Centre on this connection, preserving any earlier edits in the same quote.
+  const added=worksite().objects.slice(first)
+  const part=added.find(o=>o.type==='duct')||added[0]
   if(!part) return
   floorPlan.selection=part
   frameMachine(s)
@@ -101,26 +208,40 @@ function planDucts(s,win) {
 }
 
 function ductPanel(s,win,readOnly=false) {
-  const q=traceExhaust(s,win?.exhaustSource)
+  const q=ductQuote(s,win)
   const manual=button('Abluftanlage planen','construct:fan',!!s.remodel)
   if(!q) return readOnly?climateReport(s,false):manual
-  const {source,fan,stack,path,items,issue,cost}=q
+  const site=floorPlan?.visit?floorPlan.draft:s
+  const {source,fan,stack,path,items,issue,cost,withFilter}=q
   const until=path&&Math.max(...path.map(o=>o.buildUntil||0))
   const coords=o=>(o.x+1)+' / '+(o.y+1)
-  const location=o=>row(buildables[o.type][0],coords(o))
+  const location=o=>row(buildables[o.type][0],coords(o)+' · '+(items.includes(o)?mark(o.cost):'Vorhanden'))
   const rule='Pro Abgasquelle eine Absaugung im Umkreis von fünf Feldern. Leitungen müssen bis zum Schornstein reichen.'
   const status=issue||(items.length?'Anschluss fehlt':until>s.time?'Im Bau · ≈ '+countdown(until-s.time)+' s':'Angeschlossen')
-  const sourceCard=source?row(stationData(s,source).name,airReading(machineAir(s,source))):''
+  const sourceCard=source?row(stationData(site,source).name,airReading(machineAir(site,source))):''
   const range=source&&fan?row('Abstand / Reichweite',cents.format(fanDistance(fan,source))+' / '+fanReach):''
-  const parts=path?row('Luftleitung',path.filter(o=>o.type==='duct').length)+row('Wanddurchführung',wallCrossings(s,path).length):''
+  const sleeves=path?wallCrossings(site,path):[]
+  const ducts=path?.filter(o=>o.type==='duct')||[]
+  const parts=path?row('Luftleitung',ducts.length+' · '+mark(ducts.filter(o=>items.includes(o)).length*buildables.duct[1]))+
+    row('Wanddurchführung',sleeves.length+' · '+mark(0)):''
   const summary='<b>'+status+'</b>'+sourceCard+range+(fan?location(fan):'')+parts+(stack?location(stack):'')
-  if(readOnly) return summary+items.map(location).join('')
-  const fix=items.length&&!issue?'<section class="finding urgent"><strong>Fehlt</strong>'+items.map(location).join('')+
-    group(button('In den Plan · '+mark(cost),'ductQuote',!!s.remodel))+paragraph('Bis zur Bestätigung ist der Plan kostenlos.')+'</section>':''
+  const offer=items.length&&!issue?row('Bauzeit',countdown(q.duration)+' s')+
+    group(button('In den Plan · '+mark(cost),readOnly?'inspection:ductQuote':'ductQuote',!!s.remodel)):''
+  const route=path?'<details data-fold="duct-path"><summary>Leitungsverlauf</summary>'+
+    path.map(o=>(sleeves.includes(o)?row('Wanddurchführung',coords(o)):'')+location(o)).join('')+'</details>':''
+  const fix=offer?'<section class="finding urgent"><strong>Fehlt</strong>'+location(items.find(o=>o.type==='duct')||items[0])+offer+
+    paragraph('Bis zur Bestätigung ist der Plan kostenlos.')+'</section>':''
+  if(readOnly) return summary+fix+route
   const back=win?.returnTo?.isConnected?button('← Zurück','stationBack'):''
-  return summary+fix+group(back,button('Übersicht','flowFit'),issue?manual:'')+paragraph(rule)+
-    climateReport(s,false)+row('Heißeste Stelle',degrees(airPeak(s,1).peak)+' °C')+
-    group(hotMachines(s).length?inspectionButton('Alle auf Normaltempo','slow'):'',link('Ansichten','overlays'))
+  const filter=withFilter?paragraph('Der Filter senkt künftige Rauchabgaben im ganzen Werk.')+
+    row('Rauchfilter',coords(withFilter.filter)+' · '+mark(withFilter.filter.cost))+
+    group(button((items.length?'Mit Rauchfilter':'Rauchfilter')+' · '+mark(withFilter.cost)+' · '+countdown(withFilter.duration)+' s','ductQuote:filter')):''
+  const progress=win?.exhaustRemedy&&s.problemFollowup?.action==='exhaust'?problemFollowup(s):''
+  return summary+progress+fix+filter+(q.filterIssue?paragraph('Rauchfilter · '+q.filterIssue):'')+
+    (count(site,'filter')?row('Rauchfilter · Vorhanden',count(site,'filter')):'')+route+
+    group(back,floorPlan?.visit?'':button('Übersicht','flowFit'),manual)+paragraph(rule)+
+    climateReport(site,false)+row('Heißeste Stelle',degrees(airPeak(site,1).peak)+' °C')+
+    group(hotMachines(site).length?inspectionButton('Alle auf Normaltempo','slow'):'',link('Ansichten','overlays'))
 }
 
 // Use the material flow map keys and show the capture radius in floor space.

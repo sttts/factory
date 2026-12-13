@@ -68,10 +68,11 @@ function newRemodel(s) {
 
   // An unlimited planning budget must not bring a retired monument back into the yard.
   draft.donation=visibleTribute(s)
+  if(s.ventTargets) draft.ventTargets=s.ventTargets.map(o=>draft.presses[s.presses.indexOf(o)]||draft.objects[s.objects.indexOf(o)])
   return {base:s,revision:s.revision,draft,history:[]}
 }
 function movable(o) {
-  return o&&!o.removed&&!o.raised&&!['tree','hall','duct'].includes(o.type)
+  return o&&!o.removed&&!['tree','hall'].includes(o.type)&&(o.type!=='duct'||o.raised)
 }
 function shiftPart(o,x,y,rot) {
   if(o.type==='receiving') return {...o,x,y,w:rot?3:2,d:rot?2:3,rot,access:undefined,drop:undefined}
@@ -102,7 +103,13 @@ function editRemodel(plan,edit) {
   } else if(kind==='move') {
     const list=target.fixture!==undefined?d.fittings:target.type?d.objects:d.presses
     if(!movable(target)||!list.includes(target)) return 'Maschine wählen'
-    list[list.indexOf(target)]=shiftPart(target,edit.x,edit.y,edit.rot)
+    const moved=shiftPart(target,edit.x,edit.y,edit.rot)
+    list[list.indexOf(target)]=moved
+    if(target.raised&&(moved.x!==target.x||moved.y!==target.y)) {
+      const issue=divertDuct(d,target,moved)
+      if(issue) return issue
+    }
+    if(d.ventTargets?.includes(target)) d.ventTargets=d.ventTargets.map(o=>o===target?moved:o)
   } else if(kind==='remove') {
     if(!d.objects.includes(target)) return 'Bauteil wählen'
     d.objects.splice(d.objects.indexOf(target),1)
@@ -133,6 +140,14 @@ function editRemodel(plan,edit) {
   } else if(kind==='pair') {
     const q=edit.quote
     if(q.issue||!q.path&&!q.points) return q.issue||'Kein Anschluss'
+
+    // Keep a suggested pickup bound to its machine through moves and undo, never in the save.
+    if(q.pickup) {
+      const {press,object}=q.pickup
+      const source=press>=0?d.presses[press]:d.objects[object]
+      if(!source) return 'Vorschlag veraltet. Bitte erneut prüfen.'
+      d.ventTargets=[...new Set([...(d.ventTargets||[]),source])]
+    }
     const parts=new Map()
     for(const o of q.items) {
       add(o)
@@ -301,6 +316,13 @@ function reviewRemodel(plan) {
     if(o.type==='fan'&&!intakeSource(d,o)&&(!original||intakeSource(s,original))) return fail('Keine Maschine in Reichweite.',o)
     if(o.type==='fan'&&!fans.includes(o)&&(!original||oldFans.includes(original))) return fail('Kein Weg zum Schornstein.',o)
     if(o.type==='dock'&&!dockReady(d,o)&&(!original||dockReady(s,original))) return fail('Kein Anschluss',o)
+  }
+  if(d.ventTargets) {
+    const leaks=draftExhaust(d).leaks
+    for(const o of d.ventTargets) {
+      if(!d.objects.includes(o)&&!d.presses.includes(o)) return fail('Maschine wählen',o)
+      if(leaks.includes(o)) return fail('Absaugung für diese Maschine außer Reichweite oder belegt.',o)
+    }
   }
   if(d.objects.some(o=>o.type==='duct'&&o.raised&&onMap(d.fittings[0],o.x,o.y))) return fail('Feld belegt',d.fittings[0])
   if(q.cost>s.money) return fail('Zu wenig Geld')

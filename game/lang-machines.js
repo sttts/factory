@@ -1,6 +1,12 @@
 'use strict'
 
 registerLocale(`
+Leitungsverlauf|Duct route|Tracé du conduit|Percorso del condotto|Recorrido del conducto|ダクトの経路|管道路线
+Mit Rauchfilter|Include smoke filter|Avec filtre à fumée|Con filtro fumi|Con filtro de humos|集煙フィルター付き|加装烟气过滤器
+Der Filter senkt künftige Rauchabgaben im ganzen Werk.|The filter cuts future smoke fees across the works.|Le filtre réduit les futures taxes sur les fumées de l’usine.|Il filtro riduce le future tasse sui fumi in tutto lo stabilimento.|El filtro reduce las futuras tasas por emisiones de toda la fábrica.|フィルターは工場全体の今後の排煙賦課金を抑えます。|过滤器可减少全厂今后的烟气排污费。
+Absaugung für diese Maschine außer Reichweite oder belegt.|The extractor is out of range or busy with another machine.|L’extracteur est trop loin ou dessert déjà une autre machine.|L’aspiratore è fuori portata o serve già un’altra macchina.|El extractor queda lejos o ya sirve a otra máquina.|排気装置が遠すぎるか、別の機械に使われています。|抽风机距离过远或正供其他机器使用。
+Kein freier Platz für eine Absaugung im Umkreis von fünf Feldern.|No room for an extractor within five tiles.|Pas de place pour un extracteur à cinq cases ou moins.|Nessuno spazio per un aspiratore entro cinque caselle.|No hay espacio para un extractor en un radio de cinco casillas.|5マス以内に排気装置を置く空きがありません。|五格内没有空位安装抽风机。
+Draußen fehlt ein freies Feld für den Schornstein.|The chimney needs a free tile outside.|Il faut une case libre à l’extérieur pour la cheminée.|Serve una casella libera all’aperto per il camino.|La chimenea necesita una casilla libre fuera.|屋外に煙突を置く空きマスが必要です。|室外需要一个空格来建烟囱。
 Endbestand|Closing stock|Stock final|Scorte finali|Existencias finales|終了時在庫|期末库存
 Produkt gewechselt|Product changed|Produit modifié|Prodotto cambiato|Cambio de producto|製品の変更あり|产品已更换
 Keine Vergleichslieferung|No earlier shipment|Aucune livraison de référence|Nessuna consegna precedente|Sin envíos de referencia|比較用の出荷なし|没有可比较的发货记录
@@ -65,7 +71,7 @@ Abstand / Reichweite|Distance / range|Distance / portée|Distanza / raggio|Dista
 
 registerDialogHelp(`
 traceAir panel:exhaust inspection:trace inspection:heat|Verfolge den Weg von der Maschine bis zum Schornstein.|Trace the route from the machine to the chimney.|Suis le trajet de la machine à la cheminée.|Segui il percorso dalla macchina al camino.|Sigue la ruta desde la máquina hasta la chimenea.|機械から煙突までの経路を確認。|追踪从机器到烟囱的管道。
-ductQuote|Übernimm nur die fehlenden Bauteile in den Bauplan. Prüfe den Preis vor der Bestellung.|Add only missing parts to the plan. Check the price before ordering.|Ajoute uniquement les éléments manquants au plan. Vérifie le prix avant de commander.|Aggiungi al piano solo i pezzi mancanti. Verifica il prezzo prima dell’ordine.|Añade al plano solo las piezas que faltan. Revisa el precio antes de pedirlas.|不足分のみを設計図に追加します。発注前に費用を確認してください。|只把缺少的部件加入图纸。下单前请核对价格。
+ductQuote inspection:ductQuote|Übernimm nur die fehlenden Bauteile in den Bauplan. Prüfe den Preis vor der Bestellung.|Add only missing parts to the plan. Check the price before ordering.|Ajoute uniquement les éléments manquants au plan. Vérifie le prix avant de commander.|Aggiungi al piano solo i pezzi mancanti. Verifica il prezzo prima dell’ordine.|Añade al plano solo las piezas que faltan. Revisa el precio antes de pedirlas.|不足分のみを設計図に追加します。発注前に費用を確認してください。|只把缺少的部件加入图纸。下单前请核对价格。
 `)
 
 // The same diagnosis appears in the strip, at the bottleneck and in short shop-floor remarks.

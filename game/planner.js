@@ -123,9 +123,9 @@ function closePlanner(commit,nextTool) {
   updateUI(true)
   if(commit) {
     saveLocal('resume')
-    if(trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)
+    if(!remedy&&trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)
   } else if(nextTool&&nextTool!=='plan') return openTool(nextTool)
-  if(remedy&&hasControl&&base===state) showProblem(remedy.cause.id)
+  if(remedy&&!trace&&hasControl&&base===state) showProblem(remedy.cause.id)
 }
 function reviewPlan() {
   floorPlan.parts=buildParts(worksite())
@@ -382,7 +382,7 @@ function planShortcuts(site,category) {
   const actions=[]
   if(category==='machines') actions.push(inspect('catalog'),inspect('lab'))
   if(category==='safe') actions.push(inspect('safety'))
-  if(category==='utilities') actions.push(inspect('water'))
+  if(category==='utilities') actions.push(inspect('exhaust'),inspect('water'))
   if(category==='cargo') actions.push(inspect('production'),inspect('rail'),inspect('water'))
   if(category==='hall'||category==='all') actions.push(planControl('office','Direktion'),planControl('plot','Bauland'))
   if(category==='cargo'||category==='all') {
