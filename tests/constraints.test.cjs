@@ -13,14 +13,17 @@ test('a single missing shipment stops four lines and eight workstations, without
       Object.assign(s.lines.at(-1),{remaining:20,state:'Material fehlt'})
     }
     const {causes,primary}=productionDiagnosis(s)
-    const result=[causes.size,primary.kind,primary.lines.size,primary.effects.size]
+    const {nodes}=machineFlow(s,s.cart,true)
+    const roles=nodes.map(n=>pressureRole(s,n,primary))
+    const result=[causes.size,primary.kind,primary.lines.size,primary.effects.size,
+      roles.filter(r=>r==='limit').length,roles.filter(r=>r==='waiting').length]
     s.lines[0].packed=4
     result.push(productionDiagnosis(s).primary.effects.size)
     s.lines[0].product=1
     result.push(productionDiagnosis(s).causes.size)
     result
-  `)
-  assert.deepEqual([...flags],[1,'delivery',4,8,7,2])
+  `,['blueprint','machine-flow','constraints-ui'])
+  assert.deepEqual([...flags],[1,'delivery',4,8,1,8,7,2])
 })
 
 test('a bottleneck in a separate line uses its own operators and never charges the main order',()=>{

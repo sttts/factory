@@ -106,6 +106,7 @@ function pressureRole(s,n,r) {
     const role=r.effects.get(key)||r.effects.get(stage)
     if(role) return role
   }
+  if(!s.job&&stage==='feed') return 'free'
   if(n.status==='Ausgabe voll'||n.status==='Fach voll') return 'back'
   if(n.status==='Material fehlt'||n.status?.startsWith('Fehlt · ')) return 'waiting'
   const usage=n.machine?utilization(n.machine):stageKeys.includes(stage)?stageUsage(s,stage):0

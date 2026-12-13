@@ -68,8 +68,10 @@ function machineFlow(s,target,overview=false) {
     return b?b.type===null:freeKits(s,componentFor(id,key))>0
   }
   const needs=(id,to)=>partLists[id].some(key=>downstream.has(key)&&!usesKit(id,key,to))
-  const showMain=main||part&&s.job&&needs(s.product,0)
   const lines=s.lines.filter(l=>overview&&l.remaining||target.lineId===l.id||part&&needs(l.product,l.id))
+
+  // An idle main line may still have the last contract's status. Focus on the lines with work.
+  const showMain=overview?s.job||!lines.length:main||part&&s.job&&needs(s.product,0)
   const productsInUse=lines.map(l=>[l.product,l.id])
   if(showMain&&s.job) productsInUse.push([s.product,0])
   for(const [id,to] of productsInUse) for(const key of partLists[id]) if(!downstream.has(key)&&!usesKit(id,key,to)) sources(key)
