@@ -193,6 +193,10 @@ function editRemodel(plan,edit) {
 function undoRemodel(plan) {
   if(plan.history.length) plan.draft=plan.history.pop()
 }
+function remodelDuration(added,replacements,facility,moves=0,extra=0) {
+  const work=4+3*moves+Math.ceil((added.length+extra)/2)+(facility?12:0)
+  return Math.max(...added.map(buildSeconds),...replacements.map(buildSeconds),Math.min(28,work))
+}
 function remodelingChanges(plan) {
   const {base:s,draft:d}=plan
   const placed=new Map(d.objects.map(o=>[o.lot,o]))
@@ -217,8 +221,8 @@ function remodelingChanges(plan) {
   const felled=(d.felled||[]).slice(s.felled?.length||0)
   const fees=felled.length*2+moves.reduce((n,m)=>n+m.fee,0)+(gaps.length+openings.length)*4
   const cost=purchase+fees-resale
-  const work=4+3*moves.length+Math.ceil((sales.length+added.length+doorsAdded.length+gaps.length)/2)
-  const duration=Math.max(...added.map(buildSeconds),...replacements.map(i=>buildSeconds(d.presses[i])),Math.min(28,work+(rail||harbor?12:0)))
+  const extra=sales.length+doorsAdded.length+gaps.length
+  const duration=remodelDuration(added,replacements.map(i=>d.presses[i]),rail||harbor,moves.length,extra)
   const empty=!purchase&&!fees&&!sales.length&&!lines.length
   return {felled,openings,replacements,moves,sales,added,doorsAdded,gaps,land,rail,harbor,lines,purchase,fees,resale,cost,duration,empty}
 }
