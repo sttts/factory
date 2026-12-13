@@ -209,7 +209,7 @@ function remodelingChanges(plan) {
   s.objects.forEach((o,i)=>move(o,placed.get(i),i))
   s.presses.forEach((p,i)=>move(p,d.presses[i],i))
   const replacements=s.presses.flatMap((p,i)=>p.removed&&!d.presses[i].removed?[i]:[])
-  const purchase=added.reduce((n,o)=>n+o.cost,0)+doorsAdded.length*DOOR_COST+replacements.length*buildables.press[1]+
+  const purchase=added.reduce((n,o)=>n+o.cost,0)+doorsAdded.length*DOOR_COST+replacements.reduce((n,i)=>n+s.presses[i].cost,0)+
     land.reduce((n,id,i)=>n+plotPrice(s)+30*i,0)+(rail?railCost:0)+(harbor?dockCost:0)
   const resale=sales.reduce((n,{before})=>n+valueOf(s,before),0)
   const openings=(d.openings||[]).slice(s.openings?.length||0)

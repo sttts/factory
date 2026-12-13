@@ -10,9 +10,10 @@ test('the first release migrates without rerolling the market, workers, position
   const text=model(`serialize(deserialize(${JSON.stringify(first)}))`)
   const copy=JSON.parse(text)
   assert.equal(copy.format,'factory')
-  assert.equal(copy.version,4)
+  assert.equal(copy.version,5)
   const {credit,...old}=JSON.parse(first).state
-  assert.deepEqual(copy.state,{...old,orderQueue:[],loans:[{...credit,id:1,balance:old.debt}],
+  const presses=old.presses.map((p,i)=>({...p,assetId:i+1,kind:i?'dieLid':'dieBase',age:0,w:2,d:2,cost:160}))
+  assert.deepEqual(copy.state,{...old,presses,assetSerial:2,orderQueue:[],loans:[{...credit,id:1,balance:old.debt}],
     lastLoan:1,overdraft:{limit:0,used:0}})
   assert.equal(copy.state.debt,100)
   assert.deepEqual(copy.state.doors,[5,6])

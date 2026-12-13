@@ -65,7 +65,9 @@ test('wood, textiles and metal use a serial handover and the trolley only takes 
       const fresh=startShift(null,id)
       fresh.job=null
       startJob(fresh,startShift().job)
-      if(fresh.presses.some(p=>p.operation)||fresh.presses[0].name!=='Bodenpresse') throw Error('Umrüsten '+id)
+      for(const [i,p] of fresh.presses.entries()) {
+        if(p.name!==names[i]||p.kind!==s.presses[i].kind||p.operation!==s.presses[i].operation) throw Error('Umbau '+id)
+      }
       return names.join(' → ')
     })
   `)

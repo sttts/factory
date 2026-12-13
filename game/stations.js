@@ -27,7 +27,7 @@ function passageAction(s) {
 
 function stationAction(s,d) {
   const {cause,status,product,drive,o,crew,line,part}=d
-  if(o.removed) return button(o.name+' · '+mark(buildables.press[1]),'tradePress',!!s.remodel)
+  if(o.removed) return button(o.name+' · '+mark(o.cost),'tradePress',!!s.remodel)
   if(s.incident) return s.incident.victim!==undefined?link('Erste Hilfe','safety'):
     s.money>=s.incident.cost?button('Soforthilfe · '+mark(s.incident.cost),'repair'):''
   if(s.strike) return link('Gewerkschaft','union')

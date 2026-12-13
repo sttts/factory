@@ -561,6 +561,7 @@ function installBuilding(s,o,point) {
   if(o.type==='well') s.water.well=true
   if(o.type==='buffer') o.station=rackDestination(s,o,o.station)?.id
   const placed={...o,age:s.month,health:100}
+  if(registeredTool(placed)) commissionAsset(s,placed)
   s.objects.push(placed)
   s.revision++
   return placed
@@ -579,7 +580,9 @@ function sellBuilding(s,o) {
 function releaseBuilding(s,o) {
   if(o.lineId) retireLine(s,o.lineId)
   if(s.partLoads&&departments[o.type]) s.partLoads=s.partLoads.filter(b=>b.to!==-cell(o.x,o.y))
-  book(s,valueOf(s,o),'Verkauf · '+buildables[o.type][0],'capital',equipmentPoint(o))
+  const proceeds=valueOf(s,o)
+  retireAsset(s,o,proceeds)
+  book(s,proceeds,'Verkauf · '+buildables[o.type][0],'capital',equipmentPoint(o))
   s.assetValue-=o.cost
   s.objects.splice(s.objects.indexOf(o),1)
   if(o.type==='well'&&!count(s,'well')) s.water.well=false

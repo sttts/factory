@@ -29,7 +29,7 @@ function startShift(identity,product=0,districtSeed) {
   // The founders bring the machinery and one operator per station. No cash changes hands.
   for(const [i,type] of toolChains[product].entries()) {
     const machine=footprint(type,1+2*i,1,0)
-    s.objects.push({...machine,age:0,health:100})
+    s.objects.push(commissionAsset(s,{...machine,age:0,health:100}))
     s.assetValue+=machine.cost
     s.workers.push({...candidate(s),job:'Fertigung',wage:2})
   }
@@ -144,6 +144,8 @@ function runPress(s, p, dt) {
     p.service=Math.max(0,p.service-dt*serviceRate(s,p))
     if (!p.service) {
       p.health = 100
+      p.lastService=s.time
+      p.serviceCount=(p.serviceCount||0)+1
       announce(s,p.name+' ist wieder einsatzbereit.','success','press'+s.presses.indexOf(p),p.name)
     }
     return
@@ -377,22 +379,30 @@ function tick(s, dt = step, observe=true) {
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.
 function pressResale(p) {
-  return Math.round(buildables.press[1]*.85*(p.health/100))
+  return Math.round(p.cost*.85*(p.health/100))
 }
 function newPressState(s) {
   return {health:100,grime:0,age:s.month,removed:false,state:'Umbau'}
 }
 function tradePress(s,p,duration=buildSeconds(p)) {
   if(s.lost||p.service>0||p.buildUntil>s.time) return
-  const cost=buildables.press[1]
+  const cost=p.cost
   if(p.removed) {
     if(s.money<cost) return
     book(s,-cost,'Ersatz · '+p.name,'capital',equipmentPoint(p))
     s.assetValue+=cost
-    Object.assign(p,newPressState(s))
+
+    // A replacement inherits the order counts and paid blanks, not the old motor's odometer.
+    Object.assign(p,newPressState(s),{phase:0,usage:0,observed:0,scrap:0})
+    delete p.lastService
+    delete p.serviceCount
+    delete p.repairedAt
+    commissionAsset(s,p)
     startAssembly(s,p,duration)
   } else {
-    book(s,pressResale(p),'Verkauf · '+p.name,'capital',equipmentPoint(p))
+    const proceeds=pressResale(p)
+    retireAsset(s,p,proceeds)
+    book(s,proceeds,'Verkauf · '+p.name,'capital',equipmentPoint(p))
     s.assetValue-=cost
     delete p.favorite
     p.removed=true
