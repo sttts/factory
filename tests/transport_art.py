@@ -44,6 +44,25 @@ def check(engine):
                 railPallet=pallet
                 Object.assign(t,{elapsed:1,unloaded:0})
                 s.water.dock=true
+
+                // The pedal path drives both knees through a full revolution.
+                const length=([x,y],[a,b])=>Math.hypot(a-x,b-y)
+                for(let i=0;i<64;i++) {
+                    const {hip,knee,ankle,x,y}=cyclingPose(i*Math.PI/32)
+                    if(!(Math.abs(length(hip,knee)-14)<1e-6&&Math.abs(length(knee,ankle)-14)<1e-6&&
+                         Math.abs(Math.hypot(x+2,y+13)-6)<1e-6)) throw Error('Rider lost a pedal')
+                }
+
+                // A quarter wheel turn follows a quarter circumference on the road.
+                const wheel=cycleWheel,turns=[]
+                try {
+                    cycleWheel=(axle,angle,era)=>{
+                        turns.push(angle)
+                        wheel(axle,angle,era)
+                    }
+                    cyclist(Math.PI*cycleRadius/(2*unit),1955)
+                } finally {cycleWheel=wheel}
+                if(turns.length!==2||turns.some(a=>Math.abs(a-Math.PI/2)>.0001)) throw Error('Sliding bicycle')
                 for(const zoom of [.6,1.7]) {
                     const frame=draw=>{
                         ctx.resetTransform()
@@ -74,6 +93,19 @@ def check(engine):
                             dock:frame(()=>at(4.7,-26,0,()=>dockConstruction(s))),
                             cyclist:frame(()=>cyclist(1,year))
                         }
+
+                        // A stopped rider holds the same pose. The stem joins the handlebars
+                        // and the frame even at the extremes of the weight shift.
+                        if(frame(()=>cyclist(1,year))!==samples.cyclist) throw Error('Pedals moved at rest')
+                        unique('pedalling',[0,.47,1.2].map(d=>{
+                            const image=frame(()=>cyclist(d,year))
+                            if(zoom>1) for(let height=43;height<=46;height++) {
+                                const [x,y]=iso(10/unit,0,height/unit)
+                                if(ctx.getImageData(350+x*zoom,348+y*zoom,1,1).data[3]<160)
+                                    throw Error('Detached handlebar '+year)
+                            }
+                            return image
+                        }))
                         for(const [key,value] of Object.entries(samples)) (captures[key]??=[]).push(value)
                     }
                     for(const [label,images] of Object.entries(captures)) unique(label,images)
@@ -85,7 +117,7 @@ def check(engine):
                 }
             } finally {railPallet=pallet;setup(previous)}
         }""")
-        print(engine.name, 'transport eras, turning forklift and cargo transfer OK')
+        print(engine.name, 'transport eras, cycling, turning forklift and cargo transfer OK')
 
 
 with sync_playwright() as pw:
