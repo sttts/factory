@@ -193,6 +193,7 @@ def run(engine):
         # Prices and input costs are shown together on the selected product's purchasing sheet.
         tab('market')
         page.locator('#win-market .board-bar [data-action^="supplyFor:"]').click()
+        page.locator('#win-market [data-fold=prices] > summary').click()
         history = page.locator('#win-market svg[role=img]')
         history.wait_for()
         assert history.locator('polyline').count() == 2

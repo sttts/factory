@@ -148,6 +148,9 @@ def play(engine):
         page.locator('#center').click()
         category('cargo')
         page.locator('[data-prerequisite=production]').click()
+        settings = page.locator('#win-production [data-fold=flow-settings]')
+        assert not settings.evaluate('el=>el.open')
+        settings.locator('summary').click()
         assert page.locator('[data-action="productionMode:jit"]').is_disabled()
         click('productionMode:rope')
         click('pace:pack')
@@ -163,6 +166,8 @@ def play(engine):
         assert js("bufferLimit(state,'pack')===8&&bufferLimit(state,'lift')===36")
         shot('rack')
         click('panel:production')
+        if not settings.evaluate('el=>el.open'):
+            settings.locator('summary').click()
         click('pace:auto')
         js('state.network.upgrades.push(14,17);updateUI(true)')
         click('productionMode:jit')

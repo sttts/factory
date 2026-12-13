@@ -93,6 +93,7 @@ def run(engine):
         production = page.locator('[data-prerequisite=production]')
         assert 'Flujo' in production.text_content()
         production.click()
+        page.locator('#win-production [data-fold=flow-settings] > summary').click()
         page.locator('[data-action="productionMode:rope"]').click()
         assert js("state.productionMode==='rope'")
         page.locator('#win-production [data-action=close]').click()

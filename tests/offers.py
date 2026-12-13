@@ -98,6 +98,7 @@ def check_order_menu(page):
     counter = page.locator('#counter')
     queued = menu.locator('[data-stage=queued]')
     book.locator('[data-action="accept:1"]').click()
+    book.locator('[data-fold="offer-0"] > summary').click()
     book.locator('[data-action="spot:0"]').click()
     book.locator('[data-action="spot:0"]').click()
     js('submitTender(state,10);updateUI(true)')
@@ -381,6 +382,8 @@ def check(engine):
         assert js('state.orderQueue[0].product===1 && state.job.product===0')
         assert book.locator('[data-action="accept:1"]').is_disabled()
         assert not book.locator('.primary-action:disabled').count()
+        assert book.locator('[data-action="spot:0"]').is_hidden()
+        book.locator('[data-fold="offer-0"] > summary').click()
         click('spot:0')
         assert js('state.orderQueue[0].product===1 && state.orderQueue[1].spot && state.orderQueue[1].qty===24 && state.job.qty===120')
 

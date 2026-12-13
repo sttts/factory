@@ -153,10 +153,10 @@ function fleetPanel(s,win={}) {
   const loading=activeShipments(s,win)
   const connections=group(link('Gleisanschluss','rail'),link('Hafen & Umwelt','water'),link('Versand','shipping'))
   const build=['dock','road','crane'].filter(type=>listedForConstruction(s,type)).map(type=>buildOption(s,type))
-  const facilities='<details data-fold="freight-build"><summary>Bauen</summary>'+group(...build)+'</details>'
-  if(ownedSites.length===1) return loading+connections+facilities+'<div class="maphead">'+toolMark('fleet')+'<b>Fahrbereitschaft</b></div>'+
+  const facilities=panelFold('freight-build','Bauen',group(...build))
+  if(ownedSites.length===1) return loading+'<div class="maphead">'+toolMark('fleet')+'<b>Fahrbereitschaft</b></div>'+
     paragraph('Der Kombi ist vollgetankt. Jetzt fehlt uns nur noch ein zweites Werk. Das Walzwerk im Westhafen liefert Weißblech für die Dosen.')+
-    group(button(siteAt(s,1).name+' besuchen','visit:1',false,1),link('Alle Werke','region'))
+    group(button(siteAt(s,1).name+' besuchen','visit:1',false,1),link('Alle Werke','region'))+connections+facilities
 
   if(!siteOwned(s,fromSite)||!siteOwned(s,toSite)) selectService(s,win,ownedSites[1],0)
   else if(!win.schedule) selectService(s,win,fromSite,toSite,freightTerms())
@@ -176,28 +176,35 @@ function fleetPanel(s,win={}) {
   const vehicle=vehicles.map((v,i)=>button(v.name+' · max. '+v.lot,'vehicle:'+i,!rules.auto&&i===vehicleIndex))
   const active=route&&{...route,...scheduleSettings(route)}
   const changed=active&&Object.keys(draft).some(k=>draft[k]!==active[k])
-  const first=route?'Linie einstellen':issue?'Linie einrichten':'Jetzt starten · '+serviceLabel(draft)
-  return loading+connections+'<div class="route-links">'+serviceLinks(s)+'</div>'+
-    '<div class="maphead route-head">'+toolMark('fleet')+'<div><b>'+siteAt(s,fromSite).name+' → '+siteAt(s,toSite).name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
-    '<b>Abfahrt</b>'+chooser('from',fromSite)+'<b>Ziel</b>'+chooser('to',toSite)+
-    '<b>Freier Bestand</b>'+group(...goods)+
-    group(...vehicle,button('Automatische Wahl','vehicle:auto',rules.auto))+
-    '<details data-fold="service"><summary>Fahrplan · '+serviceLabel(draft)+' · '+(rules.priority?'Vorrang':'Normal')+'</summary>'+
-    group(...serviceIntervals.map(n=>button(serviceLabel({interval:n}),'interval:'+n,n===rules.interval)))+
+  const schedule=group(...serviceIntervals.map(n=>button(serviceLabel({interval:n}),'interval:'+n,n===rules.interval)))+
     (vehicleIndex?'<b>Ladegrenze</b>'+choices(serviceLimits,rules.limit,'loadLimit'):'')+
     '<b>Mindestbestand · Abfahrt</b>'+choices(serviceReserves,rules.reserve,'keepStock')+
-    group(button('Normal','freightPriority:0',!rules.priority),button('Vorrang','freightPriority:1',rules.priority))+'</details>'+
-    row(load,price)+(qty?row(vehicles[type].name,'≈ '+eta):'')+
+    group(button('Normal','freightPriority:0',!rules.priority),button('Vorrang','freightPriority:1',rules.priority))
+  const action=route?'Linie beenden':issue?'Linie einrichten':'Jetzt starten · '+serviceLabel(draft)
+
+  // Both dispatch options share the selected cargo, load limits and quoted trip.
+  const ticket='<section class="desk-focus">'+row(load,price)+(qty?row(vehicles[type].name,'≈ '+eta):'')+
     (issue&&qty?row('Abfahrt',issue==='busy'?'Unterwegs':missedTrips[issue]):'')+
-    group(button('Jetzt losschicken','drive',!!issue),button(first,'shuttle'),changed?button('Fahrplan ändern','saveRoute'):'')+
+    '<div class="dispatch-options">'+row('Einzelfahrt',button('Jetzt losschicken','drive',!!issue))+
+    row('Regelmäßige Linie',button(action,'shuttle'))+'</div>'+
     (route?row('Nächste Fahrt',serviceLabel(route)+' · '+dateAt(route.next??s.month+1)):'')+
-    group(button('Abfahrt','locate:'+fromSite),button('Ziel','locate:'+toSite),button('Übersicht','wide'),link('Alle Werke','region'))+facilities
+    (changed?group(button('Fahrplan ändern','saveRoute')):'')+'</section>'
+  return loading+'<div class="maphead route-head">'+toolMark('fleet')+'<div><b>'+siteAt(s,fromSite).name+' → '+siteAt(s,toSite).name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
+    '<div class="route-pair"><div><b>Abfahrt</b>'+chooser('from',fromSite)+'</div><div><b>Ziel</b>'+chooser('to',toSite)+'</div></div>'+
+    '<b>Freier Bestand</b>'+group(...goods)+
+    '<b>Fahrzeug wählen</b>'+group(...vehicle,button('Automatische Wahl','vehicle:auto',rules.auto))+
+    panelFold('service','Fahrplan · '+serviceLabel(draft)+' · '+(rules.priority?'Vorrang':'Normal'),schedule)+ticket+
+    group(button('Abfahrt','locate:'+fromSite),button('Ziel','locate:'+toSite),button('Übersicht','wide'),link('Alle Werke','region'))+
+    '<div class="route-links">'+serviceLinks(s)+'</div>'+connections+facilities
 }
 
 function fleetAction(s,command,arg,win) {
   const i=+arg
   switch(command) {
-    case 'supplyTrip': openSupply(i);break
+    case 'supplyTrip':
+      if(arg==='purchase') openFreight(null,'purchase')
+      else openSupply(i)
+      break
     case 'cargoSpot': {
       const point=arg==='pickup'?sideGate:receivingBay(s.purchase?.dock,s)
       focusLocation(win,...iso(...point),1.6)

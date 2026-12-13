@@ -287,6 +287,11 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 .window.fleet summary { cursor:pointer; padding:6px 0; font-weight:bold }
 .window.fleet .maphead { margin:4px 0 9px }
 .window.fleet .content,.window.fleet .content button { overflow-wrap:anywhere }
+.window.fleet .dispatch-options .row { flex-wrap:wrap }
+.dispatch-options .row > b { margin-left:auto }
+.route-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.route-pair > div + div { border-left:1px dashed #aa8558; padding-left:9px }
+.route-pair .group button { width:100% }
 .window.fleet .route-links button { flex:auto; display:block; text-align:left }
 .window.fleet .group .build-option { width:100% }
 
