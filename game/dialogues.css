@@ -244,8 +244,18 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .mood-meter i { display:block; height:100%; border-radius:6px }
 .crew .staff-portrait { float:left; display:grid; width:32px; gap:1px; margin:-3px 7px -1px 0 }
 .crew .mug { width:32px; border:1px solid #7d613d; background:#a1cfc3 }
-.crew .staff-stars { float:right; display:flex; margin:2px 0 0 4px }
-.crew .staff-stars svg { width:15px; height:15px }
+
+/* Keep the small enamel stars together beside the name. The whole row of stars is one target. */
+.window .content .staff-stars {
+  display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; position:relative;
+  padding:0; border:0; border-radius:4px; background:none; box-shadow:none; min-height:18px; min-width:22px;
+}
+.staff-stars svg { width:15px; height:15px; flex:none }
+.window .content button.staff-stars:is(:hover,:focus-visible) { background:#fffbe4; outline:2px solid #19728b }
+.window .content .staff-stars::after { content:""; position:absolute; inset:-4px 0 }
+.crew .staff-stars,.dismiss .staff-stars { float:right; margin:0 0 0 4px }
+.chat-person .staff-stars svg { width:13px; height:13px }
+.dossier .staff-stars { cursor:help }
 .crew .row:has(img) { border-top: 1px solid #d5ba89; padding-top: 4px }
 .reserved, .dismiss { margin-block: 8px; padding: 7px; background: #e9f1ce; border-left: 5px solid #177760 }
 .dismiss { background:#ffdfb4; border-color:#a83221 }

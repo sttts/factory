@@ -208,7 +208,7 @@ function approachPanel(s,person) {
   const response=willing?button('Treueprämie · '+mark(retentionBonus),'retain:'+w.serial,s.money<retentionBonus):
     button('Angebot ablehnen','refuseOffer:'+w.serial)
   return '<section class="siteLine">'+row('Fragwürdiges Angebot',site.name)+
-    (person?paragraph('„'+quote+'“'):row(w.name,button('Akte','worker:'+s.workers.indexOf(w))))+
+    (person?paragraph('„'+quote+'“'):row(properName(w.name)+' '+staffStars(w),button('Akte','worker:'+s.workers.indexOf(w))))+
     row(subject,'Frist bis '+dateAt(a.due))+
     (willing?paragraph(risk[a.kind])+paragraph('Stimmung auf 45 % oder Vertrauen auf 50 % bringen, eine Bitte erfüllen oder die Treueprämie zahlen.'):'')+
     group(response,link('Schicht & Lohn','shift'),button('Werk ansehen','visit:'+a.buyer))+'</section>'

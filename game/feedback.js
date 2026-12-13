@@ -177,7 +177,7 @@ function chatPanel(s) {
     const i=s.workers.findIndex(p=>p.serial===w.serial)
     const face=personnelFace(w,s,w.mood)
     const photo=i<0?face:'<button aria-label="Personalakte" data-action="worker:'+i+'">'+face+'</button>'
-    return '<div class="chat-person '+tone+'">'+photo+'<div>'+properName(w.name)+
+    return '<div class="chat-person '+tone+'">'+photo+'<div>'+properName(w.name)+' '+staffStars(s.workers[i])+
       '<small>Stimmung · '+w.mood+' %</small></div></div>'
   }).join('')
   const lines=chatLines(chat).map((text,i)=>{
