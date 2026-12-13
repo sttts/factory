@@ -159,9 +159,20 @@ def play(engine, width, height):
         guide()
         assert 'Konzern' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
         capture('group')
+        before = js('[state.money,camera.u,camera.v,camera.zoom]')
         act('supplyRoute:1')
         assert js("fromSite===1 && toSite===0 && shippingMaterial===0 && !state.network.trips.length")
-        guide()
+
+        # Freight takes the map temporarily. Closing it must restore the guide on the same chapter.
+        assert js("toolView.key==='fleet' && document.querySelector('footer').inert")
+        close = page.locator('#win-fleet [data-action=close]')
+        if mobile:
+            close.tap()
+        else:
+            close.click()
+        assert js("!toolView && panels.lastElementChild.id==='win-guide' && !document.querySelector('footer').inert")
+        assert js('[state.money,camera.u,camera.v,camera.zoom]') == before
+        assert 'Konzern' in chapter.locator('h4').inner_text()
         act('groupView:bids')
         assert js("$('#win-groupDesk').groupPage==='bids'")
 
