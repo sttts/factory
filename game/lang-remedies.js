@@ -4,7 +4,7 @@ registerLocale(`
 Die Ersatzpresse läuft erst nach dem Einbau.|The new press starts after installation.|La nouvelle presse démarre après installation.|La nuova pressa parte dopo il montaggio.|La prensa nueva arrancará tras el montaje.|交換用プレス機は設置後に稼働します。|替换冲床安装后才能运转。
 Die Rampe ist noch für eine andere Lieferung reserviert.|The bay is reserved for another delivery.|Le quai est réservé à une autre livraison.|La banchina è riservata a un’altra consegna.|El muelle está reservado para otra entrega.|荷受け場は別の納品で使用中です。|卸货区仍由另一批来货占用。
 Einmalig|Up front|À payer une fois|Una tantum|Pago único|初期費用|一次性
-Monatlich|Monthly|Par mois|Al mese|El mes|月額|每月
+Monatlich|Monthly|Par mois|Al mese|Al mes|月額|每月
 Puffer umwidmen|Reassign buffer|Réaffecter le tampon|Riassegna il buffer|Reasignar el pulmón|バッファの振り替え|改派缓冲区
 Weg bearbeiten|Edit route|Modifier le passage|Modifica percorso|Editar ruta|通路を編集|编辑路线
 Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.|Opens an editable plan. Only placing the order costs money.|Ouvre un plan modifiable. Seule la commande est payante.|Apre un progetto modificabile. Paghi solo alla conferma.|Abre un plano editable. Solo se cobra al confirmar la obra.|変更できる図面を開きます。費用は発注時に発生します。|打开可编辑的方案。确认施工时才扣款。

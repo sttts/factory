@@ -4,9 +4,9 @@
 // Keep the rolling baseline out of saves until the player actually commits to a remedy.
 const followupWindow=24
 const followupSamples=new WeakMap()
-const followupActions=['assign','hire','advert','bench','conveyor','rope','reuse','buffer','service',
-  'buy0','buy1','buy2','door','route','stagger','store','respond','power','parts']
-const followupBuild=['bench','conveyor','buffer','door','route','store','power']
+const followupBuild=['bench','conveyor','buffer','door','route','store','replace','harbor']
+const followupActions=[...followupBuild,'assign','hire','advert','rope','reuse','service',
+  'buy0','buy1','buy2','stagger','respond','power','parts']
 
 function packedOnLine(s,lot) {
   return lot===s.job?s.delivered+s.packed+s.lift.load:lot.qty-lot.remaining
@@ -198,13 +198,14 @@ function problemFollowup(s,ranked) {
 }
 
 // Keep a remark stable while the player weighs the options. Vary it on the next incident.
-function problemAdvice(s,r) {
+function problemAdvice(s,r,choice) {
   if(!r||s.problemFollowup?.id===r.id||r.age<3&&!r.repeats&&r.level!=='risk') return ''
   const variant=(s.month+r.repeats)%2
   let face='brow',line
   if(r.kind==='overload') {
     face='phone'
-    line=variant?'Für die eine Person am Packtisch habe ich zwei weitere Arme beantragt. Eine Aushilfe käme früher.':
+    line=choice==='assign'&&!variant?'Die fehlenden zwei Hände stehen schon auf der Lohnliste. Nur am falschen Platz.':
+      variant?'Für die eine Person am Packtisch habe ich zwei weitere Arme beantragt. Eine Aushilfe käme früher.':
       'Am Packtisch soll jemand gleichzeitig falten und stapeln. Ich würde die zweite Stelle ausschreiben.'
   } else if(r.stage==='pack'&&r.kind==='busy'&&!finishingLine(s)) {
     line=variant?'Noch eine Presse? Dann brauchen wir bald Hausnummern für die Schlange am Packtisch.':

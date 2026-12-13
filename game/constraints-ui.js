@@ -117,7 +117,7 @@ function problemLocation(s,r) {
 function problemName(s,r) {
   const location=tr(problemLocation(s,r))
   const reason=tr(r.kind==='overload'?'Personal am Limit':r.kind==='busy'?'Engpass':r.reason)
-  return location===reason?location:location+' · '+reason
+  return reason===location||reason.startsWith(location+' · ')?reason:location+' · '+reason
 }
 
 function problemCounts(r) {
@@ -134,7 +134,8 @@ function problemSummary(s,r) {
   }
   else if(r.target?.health!=null&&['repair','wear'].includes(r.kind)) parts.push(tr('Zustand')+' '+Math.round(r.target.health)+' %')
   else if(r.kind==='traffic'||r.kind==='road') parts.push(tr('Wartezeit')+' '+clockText(Math.floor(r.age)))
-  else parts.push(tr('Auslastung')+' '+r.usage+' %')
+  else if(r.target?.observed||s.gauge?.[r.stage]?.observed||r.usage) parts.push(tr('Auslastung')+' '+r.usage+' %')
+  else if(r.limit) parts.push(tr(stages[r.stage].stock)+' '+r.stock+' / '+r.limit)
   const counts=problemCounts(r)
   if(counts.back) parts.push(tr('Rückstau')+' '+counts.back)
   if(counts.waiting) parts.push(tr('Wartet')+' '+counts.waiting)
@@ -203,14 +204,15 @@ function constraintPanel(s,win) {
   let body
   if(lead) {
     const compare=lead.reason==='Durchgang blockiert'&&s.chatting?group(passageAction(s)):''
-    body=problemEvidence(s,lead)+remedyPanel(s,lead)+compare+problemAdvice(s,lead)
+    body=problemEvidence(s,lead)+remedyPanel(s,lead)+compare
   } else {
     const next=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
     body='<h4 class="problem-heading">Optimierungspotenzial</h4>'+
       paragraph(s.job?flowAdvice(s,next):'Der nächste Auftrag zeigt, wo Zeit verloren geht.')+
       group(pressureActions(s))
   }
-  return problemFollowup(s,ranked)+head+body+problemLegend()
+  const guide='<details class="problem-guide" data-fold="problem-guide"><summary>Kartenzeichen</summary>'+problemLegend()+'</details>'
+  return problemFollowup(s,ranked)+head+guide+body
 }
 
 // The same graph supplies both station inspections and the full, coloured factory view.

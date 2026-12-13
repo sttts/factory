@@ -145,3 +145,19 @@ test('a valid new door, an edited route and a reusable upstream buffer carry ind
     ;[q.issue,q.doorsAdded.length,path.cost,s.money,before,moved,o.station]
   `,['',1,0,155,'pack',true,'lift'])
 })
+
+test('a dock points to shipbuilding research first and keeps the fixed berth on revalidation',()=>{
+  check(`
+    s.money=1000
+    const c={id:'feed',stage:'feed',reason:'Baudock fehlt',target:'feed',point:dockPoint}
+    const study=remedyOffers(s,c)[0].key
+    s.skills.push(14)
+    const t=ticket('harbor',c)
+    const active=checkedRemedy(s,c,t)
+    const plan=newRemodel(s)
+    editRemodel(plan,active.site)
+    const quoteNow=reviewRemodel(plan)
+    const ok=orderRemodel(s,plan)
+    ;[study,active.cost,quoteNow.harbor,ok,s.money,hasDock(s)]
+  `,['shipbuilding',950,true,true,50,true])
+})

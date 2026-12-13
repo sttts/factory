@@ -48,13 +48,13 @@ html:is([lang=es],[lang=it]) #tools [data-tool=constraints] span { font-size:10p
 .problem-back {color:inherit; border-color:#a7804d; background:#ffe5af}
 .problem-back strong {display:block; font-size:16px; margin-top:5px}
 .pressure-stages { margin:6px 0 }
-.pressure-stages summary { cursor:pointer; padding:6px 0 2px; color:#075d5b; font-weight:bold; font-size:13px }
+.problem-guide summary,.pressure-stages summary { cursor:pointer; padding:6px 0 2px; color:#075d5b; font-weight:bold; font-size:13px }
 .pressure-stages p { font-size:13px; margin:2px 0 }
 .pressure-stages .row { gap:5px; align-items:baseline }
 .pressure-stages .row b { flex-shrink:0; max-width:57% }
 .pressure-stages .row span { min-width:0 }
 .window.constraints .problem-controls button {font-size:12px; min-height:34px}
 @media (pointer:coarse) {
-  .pressure-stages summary,.window.constraints .problem-controls button,.window.constraints .problem-back button { min-height:44px }
-  .pressure-stages summary { padding-top:12px }
+  .problem-guide summary,.pressure-stages summary,.window.constraints .problem-controls button,.window.constraints .problem-back button { min-height:44px }
+  .problem-guide summary,.pressure-stages summary { padding-top:12px }
 }

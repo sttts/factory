@@ -207,7 +207,8 @@ test('Hilde speaks about the current problem, varies on recurrence and has all s
     result.push(data===serialize(s),new Set(lines).size)
     for(const code of Object.keys(languageNames)) {
       setLanguage(code)
-      const texts=[...lines,...Object.values(followupResults),'Messdauer 12 s','Teile im Puffer','Durchsatz messen',
+      const spare=problemAdvice(s,r,'assign').match(/„(.+)“/)[1]
+      const texts=[spare,...lines,...Object.values(followupResults),'Messdauer 12 s','Teile im Puffer','Durchsatz messen',
         'Betroffene Personen','Umbau läuft','Stück pro Monat','Nächster Engpass','Hilde Band']
       result.push(texts.every(text=>tr(text)&&!tr(text).includes('{')&&(code==='de'||tr(text)!==text)))
     }

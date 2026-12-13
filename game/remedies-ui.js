@@ -2,7 +2,7 @@
 
 // Buttons use stable command IDs. Ticket numbers change only when terms or the selected object change.
 const remedyLabels={
-  replace:'Ersatz kaufen',assign:'Versetzen',hire:'Einstellen',advert:'Stelle ausschreiben',bench:'Packtisch',conveyor:'Förderband',
+  replace:'Ersatz kaufen',assign:'Personal versetzen',hire:'Einstellen',advert:'Stelle ausschreiben',bench:'Packtisch',conveyor:'Förderband',
   rope:'Engpasstakt',reuse:'Puffer umwidmen',buffer:'Zwischenlager',service:'Wartung',door:'Durchgang',
   route:'Weg bearbeiten',stagger:'Pausen versetzen',store:'Materiallager',respond:'Soforthilfe',power:'Einschalten',
   parts:'Zukauf',watch:'Anlieferung',shift:'Schicht & Lohn',harbor:'Baudock',exhaust:'Abgase'
@@ -18,6 +18,8 @@ function remedyHelp(action) {
     (key.startsWith('buy')?'buy':key))
 }
 function remedyCard(s,cause,o,first) {
+  if(o.key==='shipbuilding') return '<article class="fix-option">'+button('Küstenfrachter · Labor','catalog:14')+
+    '<div>'+o.note+'</div></article>'
   const ticket=remedyTicket(s,cause,o)
   const {key,person,job}=o
   const planning=o.build||key==='route'
@@ -40,7 +42,7 @@ function remedyCard(s,cause,o,first) {
   if(o.arrival!==undefined) details.push(tr('Lieferzeit')+' '+dealClock(o.arrival))
   if(o.gain!==undefined) details.push(tr('Schätzung')+' +'+o.gain+' '+tr('Stück pro Monat'))
   if(o.perUnit) details.push(tr(unitMark(o.perUnit))+' × '+tr(departments[cause.part][3]))
-  const clue=first&&!blocked?'<strong>'+tr('Empfehlung')+'</strong>':''
+  const clue=first&&!blocked?'<strong>'+tr('Empfohlene Maßnahme')+'</strong>':''
   const costs=key==='route'||view?'':tr('Einmalig')+' '+tr(mark(o.cost))+' · '+tr('Monatlich')+' '+tr(mark(o.monthly))
   return '<article class="fix-option'+(clue?' best':'')+'">'+clue+control+
     '<div translate="no">'+(details.length?'<b>'+details.join(' · ')+'</b>':'')+
@@ -49,7 +51,11 @@ function remedyCard(s,cause,o,first) {
 }
 function remedyPanel(s,cause) {
   const offers=remedyOffers(s,cause)
-  return offers.length?'<section class="fix-options">'+offers.map((o,i)=>remedyCard(s,cause,o,i===0)).join('')+'</section>':''
+  const advice=problemAdvice(s,cause,offers[0]?.key)
+  if(!offers.length) return advice
+  const cards=offers.map((o,i)=>remedyCard(s,cause,o,i===0))
+  cards.splice(1,0,advice)
+  return '<section class="fix-options">'+cards.join('')+'</section>'
 }
 
 // The order button uses a fresh diagnosis too. Moving the proposed bench or rack is allowed.

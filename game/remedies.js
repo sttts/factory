@@ -2,6 +2,7 @@
 
 // Reuse legal construction quotes. A recommendation never occupies a tile or touches the ledger.
 const remedySites=new WeakMap()
+const harborSite={kind:'harbor'}
 function remedySite(s,type,station,point) {
   const [a,b]=point.map(Math.floor)
   let cache=remedySites.get(s)
@@ -113,7 +114,8 @@ function materialProposals(s,cause,rows) {
   if(!employee(s,8)) staffProposal(s,rows,'Anlieferung')
   else if(!employee(s,5)) staffProposal(s,rows,'Lager')
   if(incoming) rows.push({key:'watch',arrival:incoming.left,note:!missing?
-    'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.':'Unterwegs. Die Produktion wartet auf die Entladung.'})
+    'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.':
+    qty?'Bis zur Ankunft reicht der Vorrat nicht.':'Unterwegs. Die Produktion wartet auf die Entladung.'})
   else if(s.receipt?.product===id) rows.push({key:'watch',note:'Material einlagern'})
   else if(s.purchase) rows.push({key:'watch',note:'Die Rampe ist noch für eine andere Lieferung reserviert.'})
   if(!missing||s.purchase||s.receipt?.product===id) return
@@ -169,7 +171,8 @@ function remedyOffers(s,cause) {
       {key:'route',note:'Am Hindernis den Weg anpassen. Kosten laut Bauplan.'})
     if(s.talks) rows.push({key:'stagger',note:'Versetzte Pausen halten den Durchgang frei.'})
   } else if(cause.reason==='Baudock fehlt') {
-    rows.push({key:'harbor',build:'harbor',cost:dockCost,note:'Das Baudock ermöglicht Schiffbau.'})
+    if(!s.skills.includes(14)) rows.push({key:'shipbuilding',note:'Das Baudock ermöglicht Schiffbau.'})
+    else rows.push({key:'harbor',build:'harbor',cost:dockCost,note:'Das Baudock ermöglicht Schiffbau.'})
   } else if(cause.reason==='Abgase') {
     rows.push({key:'exhaust',note:'Absaugung und Schornstein gemeinsam planen.'})
   } else if(part) {
@@ -200,7 +203,7 @@ function remedyOffers(s,cause) {
     if(!o.blocked&&o.cost>s.money) o.blocked='Zu wenig Geld'
     if(o.build&&o.tech===undefined&&!o.blocked) {
       const point=o.build==='buffer'?queueMap(s).queues[o.station].at:cause.point
-      o.site=o.build==='harbor'?{kind:'harbor'}:remedySite(s,o.build,o.station,point||cause.point||stages[stage].at)
+      o.site=o.build==='harbor'?harborSite:remedySite(s,o.build,o.station,point||cause.point||stages[stage].at)
       if(!o.site) o.blocked='Kein Platz im Werk.'
     }
   }
