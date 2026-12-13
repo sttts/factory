@@ -30,10 +30,13 @@ function updateDecision(s) {
     closeDecision()
     if(!request||registry.open) return
 
-    // A window may have been open behind other windows when the visitor arrived.
+    // Continue a trip in its travel card, but never borrow an open report for a summons.
     const id=request===s.visit?'visit':briefing?'briefing':'audit'
-    if(!$('#win-'+id)) openPanel(id)
-    const win=$('#win-'+id)
+    const prior=$('#win-'+id)
+    const win=id==='visit'&&prior?prior:createPanel(id)
+    if(prior&&prior!==win) win.id+='-decision'
+    sceneDirty=true
+    hideHint()
     dismissButtonHelp()
     keys.clear()
     fingers.clear()

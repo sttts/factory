@@ -77,6 +77,30 @@ def check(engine):
         assert page.locator('#win-press0').is_visible()
         js("panels.replaceChildren()")
 
+        # A summons must leave an open report in place, even behind another window.
+        js("""()=>{
+            state=startShift(state.identity)
+            openPanel('audit')
+            openPanel('bank')
+            window.priorDesk=[...panels.children]
+            audit(state,'Gewerbeaufsicht')
+            updateUI(true)
+        }""")
+        assert js("decisionDesk.open && priorDesk.every((w,i)=>w===panels.children[i])")
+        assert audit.is_visible() and page.locator('#win-bank').is_visible()
+        click(page.locator('#decisionDesk'), 'inspection:accept')
+        assert js("!decisionDesk.open && priorDesk.every((w,i)=>w===panels.children[i])")
+        assert audit.locator('[data-action="inspection:accept"]').count() == 0
+
+        # A mandatory popup must not dismiss a palette or consume its suspended desktop.
+        js("state.presses[0].health=18;openTool('machines');audit(state,'Qualitätsaudit');updateUI(true)")
+        assert js("decisionDesk.open && activeGroup==='machines' && !$('#toolcard').hidden")
+        click(page.locator('#decisionDesk'), 'inspection:accept')
+        assert js("!decisionDesk.open && activeGroup==='machines' && !$('#toolcard').hidden")
+        page.keyboard.press('Escape')
+        assert js("priorDesk.every((w,i)=>w===panels.children[i])")
+        js("panels.replaceChildren()")
+
         # The map remains interactive while comparing layers and locating the marked area.
         js("state=startShift(state.identity);state.money=3000;overlay='Keine';updateUI(true)")
         page.locator('[data-tool=overlays]').click()

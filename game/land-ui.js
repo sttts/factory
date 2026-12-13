@@ -88,7 +88,7 @@ function landPanel(s) {
     '<div class="maphead">'+toolMark('district')+'<b>'+lot.town+'</b></div>'+detail+
     group(link('Rathaus','mayor'),link('Hausbank','bank'),link('Werkskarte','region'))
 }
-function landAction(s,command,arg,win) {
+function landAction(s,command,arg) {
   const n=Number(arg)
   switch(command) {
     case 'panel':

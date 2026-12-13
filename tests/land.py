@@ -83,6 +83,13 @@ def check_tools(page):
         assert page.locator('#win-bank').is_visible()
         assert js("!document.querySelector('header').inert && !document.querySelector('main').hasAttribute('aria-modal')")
 
+    # The catalogue is a separate window. Closing it returns to the original bank window.
+    bank = page.locator('#win-bank').element_handle()
+    page.locator('[data-tool=machines]').click()
+    page.locator('[data-choice=catalog]').click()
+    page.locator('#win-catalog [data-action=close]').click()
+    assert bank.is_visible() and js('!toolView')
+
     # The grass is inert until the player explicitly opens the plot register.
     page.locator('#win-bank [data-action=close]').click()
     js("overlay='Keine';focusMap(0,0,1,false);render(state)")
@@ -265,6 +272,7 @@ def check(engine):
         assert js('state.network.land[105].plan.product===9 && !state.network.auction')
         advance(64)
         page.locator('#win-land [data-action=close]').click()
+        assert page.locator('#win-plant').is_visible()
         page.locator('[data-tool=fleet]').click()
         click('from:105')
         assert js('shippingMaterial===10 && freeStock(state,105,10)>0')

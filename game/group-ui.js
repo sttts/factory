@@ -7,7 +7,7 @@ function switchWorks(s,id,win) {
   siteViews.set(s,view)
   const before=toolView?.before||cameraPosition()
   if(view.current!==id&&!following&&!flowFrame) view.sites.set(view.current,before)
-  if(toolView) leaveTool(false)
+  leaveTool()
   const pos=view.sites.get(id)
   if(pos&&id!==view.current) {
     following=null

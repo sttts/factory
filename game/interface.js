@@ -159,7 +159,7 @@ function checkpointMonth() {
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
-  const busy=!speed||decisionDesk.open||pendingBriefing(state)||pendingInspection(state)||state.patents?.popup||state.visit||document.hidden||building||drag||panels.childElementCount||keys.size
+  const busy=!speed||decisionDesk.open||pendingBriefing(state)||pendingInspection(state)||state.patents?.popup||state.visit||document.hidden||building||activeGroup||toolView||drag||panels.childElementCount||keys.size
   bookmarkPaper(n.month)
   if(!automaticPaper||busy||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
   openPanel('paper')
@@ -176,6 +176,20 @@ function readTechnology(id) {
   $('#win-lab .press-pick')?.classList.remove('press-pick')
   card.classList.add('press-pick')
   card.scrollIntoView({block:'center',inline:'nearest'})
+}
+
+// Construct a window without touching the map tools or the existing desktop.
+function createPanel(id) {
+  const win=document.createElement('section')
+  win.id='win-'+id
+  win.dataset.kind=id
+  win.className='window '+id
+  win.innerHTML='<div class="title"><span></span><button aria-label="Schließen" data-action="close">×</button></div><div class="content"></div>'
+  win.querySelector('.title span').textContent=id==='lost'&&state.listing?.dismissed?'Abberufung':titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
+  translateTree(win.querySelector('.title'),true)
+  titleArt(win,id)
+  addHintButton(win.querySelector('.title'))
+  return win
 }
 
 function openPanel(id,subject) {
@@ -199,22 +213,11 @@ function openPanel(id,subject) {
   if(id==='paper') readPaper(Number.isInteger(subject)?subject:unreadExtra??state.month,true)
   const previous=panels.lastElementChild
   let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
-  if (!win) {
-    win=document.createElement('section')
-    win.id='win-'+id
-    win.dataset.kind=id
-    win.className='window '+id
-    win.innerHTML='<div class="title"><span></span><button aria-label="Schließen" data-action="close">×</button></div><div class="content"></div>'
-    win.querySelector('.title span').textContent=id==='lost'&&state.listing?.dismissed?'Abberufung':titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
-    translateTree(win.querySelector('.title'),true)
-    titleArt(win,id)
-    addHintButton(win.querySelector('.title'))
-    panels.append(win)
+  if(!win) {
+    win=createPanel(id)
     panels.layoutKey=null
-  } else {
-    panels.append(win)
-    win.querySelector('.content').scrollTop=0
-  }
+  } else win.querySelector('.content').scrollTop=0
+  panels.append(win)
   delete win.returnTo
   if(id==='market') {
     setProductReturn(win)
@@ -641,7 +644,7 @@ function updateUI(force=false) {
 
   updateDeals(state)
   updateGuide(state)
-  for (const win of panels.children) refreshPanel(win)
+  if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
   updateHints(state)
 }
 

@@ -189,13 +189,21 @@ def check(engine):
             s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:issue.key,phase:'advice',start:s.time,serial:3}}
             focusMap(...iso(-5,21),.8,false)
             window.beforePeek=cameraPosition()
+            openPanel('lab')
+            window.researchDesk=$('#win-lab')
+            const list=researchDesk.querySelector('.content')
+            list.scrollTop=178
+            window.researchTop=list.scrollTop
             updateUI(true)
         }""")
         visible_site()
         assert js('briefingFocus.quiet&&briefingFocus.site.machine===state.presses[1]')
+        assert page.locator('#win-lab').is_visible()
         capture('landscape')
         click('thanks')
         assert js('!briefingFocus&&Object.keys(beforePeek).every(k=>beforePeek[k]===camera[k])')
+        assert js("researchTop>0 && $('#win-lab')===researchDesk && researchDesk.querySelector('.content').scrollTop===researchTop")
+        page.locator('#win-lab [data-action=close]').click()
 
         # No physical location for a wage discussion. A new game must not retain the last highlight.
         js("""()=>{

@@ -167,7 +167,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert primary.get_attribute('data-action') == 'followGoal:site-1'
     before = js('state.money')
     primary.click()
-    assert js('state.money') == before
+    assert js('state.money') == before and panel.count() == 1
     page.locator('#win-plant [data-action="shares:41"]').click()
     flag.click()
     assert 'Nächste Mehrheit' in panel.inner_text() and '1 / 7' in panel.inner_text()

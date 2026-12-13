@@ -158,11 +158,13 @@ function installTools() {
     const choice=e.target.closest('button')?.dataset.choice
     if(!choice||state.lost) return
     activeGroup=''
-    if(choice==='close') leaveTool()
-    else if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
-    else if(choice==='water') {openPanel(choice);focusHarbor()}
-    else if(['lab','production','rail','catalog','safety'].includes(choice)) openPanel(choice)
-    else {
+    if(!buildables[choice]) {
+      // Restore the desktop before opening the window linked from a temporary palette.
+      leaveTool()
+      if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
+      else if(choice!=='close') openPanel(choice)
+      if(choice==='water') focusHarbor()
+    } else {
       // Removing the palette frees up the whole canvas. Respect any manual pan or zoom.
       if(toolView&&Object.entries(toolView.framed).every(([k,v])=>camera[k]===v)) {
         Object.assign(camera,toolView.before)
@@ -715,7 +717,7 @@ function partsPanel(s) {
 
 function networkAction(s,command,arg,win) {
   if(groupAction(s,command,arg,win)||managementAction(s,command,arg,win)) return true
-  if(landAction(s,command,arg,win)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
+  if(landAction(s,command,arg)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
   const p=plantAt(s,siteIndex)
   const i=+arg
   switch(command) {
