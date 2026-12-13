@@ -172,7 +172,7 @@ test('a personal pay request reaches reception and offers three permanent raises
     const result=[v.key==='raise-'+v.serial,answerBriefing(s,'raise'),answerBriefing(s,'admit'),answerBriefing(s,'advice')]
     for(const action of ['raise','raise2','raise3','decline']) {
       const copy=deserialize(serialize(s)),w=briefingWorker(copy,v),money=copy.money
-      result.push(answerBriefing(copy,action),monthlyWage(copy,w),payroll(copy),w.goodwill,copy.money===money,copy.briefings.bonuses,
+      result.push(answerBriefing(copy,action,raiseQuote(copy,w,action)),monthlyWage(copy,w),payroll(copy),w.goodwill,copy.money===money,copy.briefings.bonuses,
         copy.workers.every(other=>other===w||other.wage===2),answerBriefing(copy,'raise'),!!staffDemand(copy))
     }
     result
@@ -195,7 +195,7 @@ test('personal raises match the payslip and the next ledger entry after saving, 
       copy.hours=hours
       w.joined=copy.month-6
       const total=payroll(copy)
-      const accepted=answerBriefing(copy,'raise')
+      const accepted=answerBriefing(copy,'raise',raiseQuote(copy,w,'raise'))
       const loaded=deserialize(serialize(copy)),paid=briefingWorker(loaded,v)
       result.push(accepted,monthlyWage(loaded,paid),usualWage(loaded,paid))
       monthEnd(loaded)

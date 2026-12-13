@@ -253,7 +253,7 @@ function visitWheel(u,v,angle) {
 
 // Halfway through a bend the roof remains visible. Project the same axles and body onto
 // the horizontal or vertical road diagonal instead of rotating a flat profile on screen.
-function visitBend(model,x,y,spin,era) {
+function visitBend(model,x,y,spin,era,night=0) {
   const [trim,mid,dark]=visitPaint[model],hatch=model<2,beetle=!era&&hatch
   const side=x*y<0,front=x>0
   const long=tourLength[model]*(side?Math.SQRT2:Math.SQRT2*carSlope)
@@ -308,6 +308,7 @@ function visitBend(model,x,y,spin,era) {
     for(const i of [-1,1]) {
       rect(i*(l-6)-4,-8,8,7,i>0?'#fffbd8':'#fb4038',ink,1.2,3)
       rect(i*(l-6)-6,4,12,4,carChrome(),ink,1,2)
+      if(night) vehicleLamp(i*(l-6),-4.5,night,i<0)
     }
     return
   }
@@ -337,12 +338,33 @@ function visitBend(model,x,y,spin,era) {
       const light=front?'#fff4aa':'#e83b32'
       if(era>=2) rect(a*(w-13)-8,-5,16,era===3?5:9,light,ink,1.5,2)
       else dot(a*(w-12),-1,6,light)
+      if(night) vehicleLamp(a*(w-(era>=2?13:12)),-1,night,!front)
     }
     if(!front) line([6-w,-5,w-6,-5],era===3?'#eb2442':chrome,1.7)
     rect(-w,7,w*2,6,carChrome(),ink,1.2,3)
     rect(-11,5,22,9,'#fff5ce',ink,1.1,1)
     line([-7,9,7,9],ink,1.3)
   })
+}
+
+// The bonnet keeps its direction even when the director backs into a parking space.
+function directorBeam(car,model,night) {
+  roadLight(car.x,car.y,car.vx,car.vy,night,tourLength[model]*directorScale*unit/dx)
+}
+
+function directorLamps(model,era,rear,night) {
+  if(!era&&model<2) {
+    vehicleLamp(-69,-12,night,rear)
+    vehicleLamp(-26,12,night,rear)
+    return
+  }
+  let side=tourWidth[model]-8
+  let height=era===1||rear||model===4?26:24
+  if(!era) {
+    side=rear?tourWidth[model]-6:model===2?21:22.5
+    height=rear?24:27
+  }
+  for(const i of [-side,side]) vehicleLamp(...coachPoint(-tourLength[model],i,height),night,rear)
 }
 
 function visitCar(s,pose,sky,trip=s.visit) {
@@ -352,7 +374,7 @@ function visitCar(s,pose,sky,trip=s.visit) {
   const spin=moving?distance*4.44*(pose.reverse?-1:1):0
   at(x,y,0,()=>{
     ctx.scale(directorScale,directorScale)
-    if(Math.min(Math.abs(vx),Math.abs(vy))>.42) return visitBend(model,vx,vy,spin,era)
+    if(Math.min(Math.abs(vx),Math.abs(vy))>.42) return visitBend(model,vx,vy,spin,era,moving?sky.night:0)
     if(Math.abs(vx)>Math.abs(vy)) ctx.scale(-1,1)
     const rear=vx+vy<0
     const length=[2.36,2.36,2.7,2.94,3.18][model]
@@ -369,14 +391,7 @@ function visitCar(s,pose,sky,trip=s.visit) {
         directorHead(0)
         line([-11,5,5,9],'#cef5ff61',2.8)
       })
-      if(sky.night>.1&&!rear) {
-        const a=tourLength[model]
-        for(const i of [-1,1]) local(-a+i*21,(a+i*21)*carSlope-24,()=>{
-          ctx.globalAlpha=sky.night*.6
-          dot(0,0,10,'#fff6a774',null)
-          poly([-2,1,-17,32,-62,7],'#ffe89761',null)
-        })
-      }
+      if(sky.night) directorLamps(model,era,rear,sky.night)
     }
   })
 }
@@ -533,6 +548,7 @@ function drawVisit(s,enqueue,sky) {
   const info='Geschäftsbesuch · '+siteAt(s,v.id).name
   const destination=pose.stage==='meeting'||pose.stage==='toDoor'
   if(receivingDirector(s,v.id)) visitReception(s,g,enqueue)
+  if(sky.night&&pose.stage==='road'&&inDistrictView(car.x,car.y,205)) directorBeam(car,v.car,sky.night)
   if(inDistrictView(car.x,car.y,156)) enqueue(directorDepth(car.x,car.y)+.03,()=>{
     visitCar(s,pose,sky)
     hitBox('visit',car.x,car.y,-.63,116,112,info,'Dienstwagen · '+directorBadge(directorCars[v.car],directorEra(s,v)).name)

@@ -30,7 +30,7 @@ function stationAction(s,d) {
   if(o.removed) return button(o.name+' · '+mark(buildables.press[1]),'tradePress',!!s.remodel)
   if(s.incident) return s.incident.victim!==undefined?link('Erste Hilfe','safety'):
     s.money>=s.incident.cost?button('Soforthilfe · '+mark(s.incident.cost),'repair'):''
-  if(s.strike) return link('Schicht & Lohn','shift')
+  if(s.strike) return link('Gewerkschaft','union')
   if(status==='Kein Auftrag') return button('Aufträge · '+products[product].name,'reviewOffer:'+product)
   if(status==='Ausgeschaltet') return button('Einschalten','machinePower')
   if(status==='Defekt'||status==='Wartung nötig') return s.money<SERVICE_COST?link('Hausbank','bank'):
@@ -97,7 +97,7 @@ function stationStaffSheet(s,d) {
   const {worker:w,job,status}=d.crew
   const vacancy=status==='Im Lehrgang'||status==='Krankgeschrieben'
   const role=row('Arbeitsplatz',job)+row('Schicht',s.hours+' Stunden · '+(status||'Aktiv'))
-  const assign=group(d.cause==='access'?'':button('Bedienplatz zeigen','stationSpot'),link('Schicht & Lohn','shift'))
+  const assign=group(d.cause==='access'?'':button('Bedienplatz zeigen','stationSpot'),link('Schicht & Pausen','shift'))
   if(!w) return role+row('Besetzung','Unbesetzt')+assign+link('Zur Belegschaft','crew')
   const mismatch=w.job!==job&&!(w.serial===d.crew.post&&w.job===crew[w.serial][1])
   const air=workerAir(s,w)

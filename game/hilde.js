@@ -32,6 +32,7 @@ function hildeDay(s,capital) {
   if(s.visit||s.hilde?.car||directorCar(capital)!==directorCars.at(-1)) return
   const h=s.hilde??={}
   h.car={month:s.month,late:!!h.arrears}
+  if(s.wage<100&&!h.arrears) h.car.curb=true
 }
 
 // A plot can change hands. Remember the director behind the door, not just the street address.
@@ -80,7 +81,7 @@ function hildeOptions(s) {
   if(h.arrears) add('staff.arrears',92,s.month,'Löhne',unitMark(h.arrears))
   else if(h.paid===s.month) add('staff.paid',81,s.month,'Löhne',cash)
   if(s.strike) add('staff.strike',85,'','Streik')
-  else if(s.union&&!(s.pact?.until>s.month)) add('staff.union',56)
+  else if(unionDemand(s)) add('staff.union',56)
   if(s.hours>8) add('staff.hours',42,'','Arbeitsbedingungen',s.hours+' h')
   if(s.wage<100) add('staff.wage',43,'','Löhne',s.wage+' %')
   if(s.mood>=85&&!s.strike&&!h.arrears) add('staff.happy',19,'','Stimmung',s.mood+' %')
@@ -170,8 +171,13 @@ function hildeOptions(s) {
   if(s.crisis) add('public.crisis',40)
 
   const capital=wealth(s)
-  if(h.car?.month===s.month&&h.car.late===!!h.arrears&&!s.visit&&capital>=directorCars.at(-1).at)
-    add(h.car.late?'memory.carLate':'memory.car',105,s.month,h.car.late?'Löhne':'Dienstwagen',h.car.late?unitMark(h.arrears):'')
+  if(h.car&&recentPayEvent(s,h.car.month,3)&&h.car.late===!!h.arrears&&!s.visit&&capital>=directorCars.at(-1).at) {
+    if(h.car.curb&&s.wage<100) add('memory.carKeys',84,h.car.month,'Löhne',s.wage+' %')
+    else if(h.car.curb&&h.seen?.['hilde.memory.carKeys.drawer']!==undefined)
+      add('memory.keysBack',72,h.car.month,'Löhne',s.wage+' %')
+    else if(h.car.month===s.month)
+      add(h.car.late?'memory.carLate':'memory.car',105,s.month,h.car.late?'Löhne':'Dienstwagen',h.car.late?unitMark(h.arrears):'')
+  }
   const gift=visibleTribute(s,capital)
   if(tributes.includes(gift)) add('memory.'+['stone','copper','gold'][tributes.indexOf(gift)],52,'',gift.name)
   const stage=estateStage(s,capital)
@@ -199,7 +205,7 @@ function hildeOptions(s) {
 // The archive contains only facts that were actually discussed. It is also the short repeat buffer.
 // Keep the last reading month of every punchline even after that note leaves the archive.
 const hildeArchive=24
-const hildeOnce=new Set(['memory.open','memory.stone','memory.copper','memory.gold','memory.estate','memory.manor',
+const hildeOnce=new Set(['memory.carKeys','memory.keysBack','memory.open','memory.stone','memory.copper','memory.gold','memory.estate','memory.manor',
   'memory.fence','memory.magnate','memory.first','memory.hundred','memory.harbour'])
 function hildeMatches(note,item) {
   return hildeLines.get(note.id).topic===item.topic.key&&note.ref===item.ref&&note.subject===item.subject
@@ -292,7 +298,8 @@ function validateHilde(s,fail) {
   if(!object(h)||h.arrears!==undefined&&(!Number.isFinite(h.arrears)||h.arrears<0)) fail()
   for(const key of ['promise','kept','broken','paid','recovered']) if(h[key]!==undefined&&!month(h[key])) fail()
   for(const key of ['called','excused']) if(h[key]!==undefined&&typeof h[key]!=='boolean') fail()
-  if(h.car!==undefined&&(!object(h.car)||h.car.month!==-1&&!month(h.car.month)||typeof h.car.late!=='boolean')) fail()
+  if(h.car!==undefined&&(!object(h.car)||h.car.month!==-1&&!month(h.car.month)||typeof h.car.late!=='boolean'||
+    h.car.curb!==undefined&&h.car.curb!==true)) fail()
   if(h.call!==undefined&&(!month(h.call?.month)||!['first','again','return','deficit','excused'].includes(h.call.key))) fail()
   for(const key of ['refused','deals','seen']) if(h[key]!==undefined&&!object(h[key])) fail()
   for(const table of [h.refused,h.deals]) {

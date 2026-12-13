@@ -378,6 +378,11 @@ def check(engine):
         capture('pay')
         assert office.locator('[data-action^="briefing:raise"]').count() == 3
         click('raise2')
+        assert js('serialize(state)') == before
+        office.locator('[data-action=cancelRaise]').click()
+        assert js('serialize(state)') == before
+        click('raise2')
+        office.locator('[data-action=grantRaise]').press('Enter')
         assert js("monthlyWage(state,speaker)===2.5&&state.money===balance&&!decisionDesk.open")
         after = js('rapport(state,speaker)')
         assert f"→ {after['mood']} %" in tip and f"→ {after['trust']} %" in tip

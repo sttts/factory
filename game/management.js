@@ -266,7 +266,9 @@ function staffingProposal(s) {
     return
   }
   const cost=monthlyWage(s,person)
-  return {action:'recruit',trade,at:person.serial,wage:person.wage,cost,why:'Personal fehlt'}
+
+  // A discount cannot hide a high base commitment. Overtime also counts against the ceiling.
+  return {action:'recruit',trade,at:person.serial,wage:Math.max(person.wage,cost),cost,why:'Personal fehlt'}
 }
 
 function serviceThreshold(s,drive) {

@@ -25,7 +25,8 @@ function searchResults(query) {
   }
   for(const [key,[name]] of Object.entries(buildables)) if(!departments[key]&&match(name)) {
     const tech=buildTech(key)
-    machines.push(button(name,tech==null?'panel:build':'upgradePath:'+tech))
+    if(tech!=null&&!hasTech(state,tech)) machines.push(button(name,'upgradePath:'+tech))
+    else if(listedForConstruction(state,key)) machines.push(button(name,'construct:'+key))
   }
   for(const [i,p] of state.presses.entries()) if(match(p.name)) machines.push(link(p.name,'press'+i))
   for(const [tech,[name]] of techniques.entries()) if(match(name)) projects.push(button(name,'upgradePath:'+tech))

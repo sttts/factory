@@ -222,6 +222,14 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   border: 1.5px solid var(--ink);
   border-radius: 50% 50% 8px 8px;
 }
+/* Each complete settlement occupies one touch target with the same emphasis. */
+.window.union { width:min(415px,96vw); overflow-wrap:anywhere }
+.window.union .row { font-size:14px; margin-block:3px; flex-wrap:wrap }
+.window.union .speech { margin-bottom:5px }
+.union-offers { display:grid; gap:6px; margin-top:7px }
+.window .union-offers button { display:block; min-height:44px; text-align:left }
+.union-offers strong { display:block; margin-bottom:2px }
+.union-offers span { font-size:13px; font-weight:500; line-height:1.2 }
 .window .letter {
   display: flow-root;
   border: 1px solid #9b835f;

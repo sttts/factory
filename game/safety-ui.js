@@ -46,7 +46,7 @@ function safetyPanel(s) {
     s.lastAccident?accidentReport(s,s.lastAccident):'')+
     row('Unfallrisiko',risk>1.3?'Erhöht':risk<.7?'Gering':'Normal')+
     paragraph('Lange Schichten, Hitze, Abgase und verschlissene Pressen erhöhen das Risiko.')+
-    group(link('Schicht & Lohn','shift'),link('Betriebsansichten','overlays'))+
+    group(link('Schicht & Pausen','shift'),link('Betriebsansichten','overlays'))+
     '<section class="finding">'+row('Sicherheitsunterweisung',qualified('induction')+' / '+staff.length)+
       row('Ersthelfer im Dienst',qualified('firstAid'))+row('Brandschutzfachkraft',qualified('fireSafety'))+
       courseButtons(s)+'</section>'+

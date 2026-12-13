@@ -2,13 +2,13 @@
 
 // A destination reuses the same panel and status as the corresponding shortcut in a window.
 const deskMenus={
-  crew:['crew','hire','shift','safety','canteen','management'],
+  crew:['crew','hire','shift','pay','union','safety','canteen','management'],
   order:['order','product','clients','tender','estimate','production'],
   market:['market','buying','storage','catalog','volumes'],
   bank:['bank','account','cash','exchange','tax','stats'],
   paper:['paper','staffLetter','archive','kiosk']
 }
-const deskLabels={crew:'Mitarbeiter',hire:'Bewerbungen',shift:'Schicht & Lohn',market:'Marktübersicht',
+const deskLabels={crew:'Mitarbeiter',hire:'Bewerbungen',market:'Marktübersicht',
   buying:'Einkauf',bank:'Hausbank',staffLetter:'Leserbrief lesen'}
 const deskSymbols={safety:'safe',production:'machines',storage:'cargo',catalog:'overlays'}
 const deskMenu=document.getElementById('deskMenu')
@@ -17,6 +17,7 @@ let deskTrigger=null
 const deskButton='header button[aria-controls=deskMenu]'
 
 function deskMenuHelp(key) {
+  if(key==='crew') return rosterHelp(state)
   if(key==='market') return actionHelp('boardOpen')
   if(key==='volumes'||key==='staffLetter') return actionHelp(key)
   return actionHelp('panel',key==='buying'?'market':key)
@@ -54,24 +55,84 @@ function closeDeskMenu(restore=false) {
   if(restore) trigger.focus({preventScroll:true})
 }
 
-// Derive counts only for the open menu. No extra production or routing forecasts per frame.
+// The menu count stays O(1). Only an open tooltip or roster needs the breakdown.
+function shiftSummary(s) {
+  const away={'Im Lehrgang':0,'Krankgeschrieben':0,'Schichtfrei':0}
+  let onDuty=0
+  for(const w of s.workers) {
+    const reason=staffAbsence(w)
+    if(reason) away[reason]++
+    else onDuty++
+  }
+  return {onDuty,away}
+}
+
+function rosterHelp(s) {
+  const {onDuty,away}=shiftSummary(s)
+  return [tr('Stammwerk')+' · '+tr(s.workers.length+' Beschäftigte'),tr(onDuty+' im Dienst'),
+    ...Object.entries(away).map(([label,count])=>tr(label)+' · '+count),actionHelp('panel','crew')].join('\n')
+}
+
+// Numbers refer to the open destination. Count a hazard once even if it has several alerts.
+function staffBadges(s) {
+  const pact=activePact(s)
+  const incident=s.incident?.kind==='Feuer'||s.incident?.victim!==undefined
+  const findings=Number(incident)+Number(protection(s)<3)
+  const approvals=executiveExceptions(s).length
+  const badges={
+    crew:[s.workers.length],
+    shift:[s.hours+' h'],
+    pay:[s.wage.toLocaleString(language,{maximumFractionDigits:4})+' %']
+  }
+  if(s.applicants.length) badges.hire=[s.applicants.length]
+  if(findings) badges.safety=[findings,incident?'urgent':'review']
+  if(approvals) badges.management=[approvals,'review']
+  if(s.union) {
+    const due=s.refusal?.due>s.month?s.refusal.due:s.delayUntil
+    if(s.strike) badges.union=[tr('Streik'),'urgent']
+    else if(pact) badges.union=[pact.until===s.month+1?tr(dateAt(s.month)):tr((pact.until-s.month)+' Monate')]
+    else if(due>s.month) badges.union=[tr(dateAt(due)),'review']
+    else if(unionDemand(s)) badges.union=[tr('Verhandeln'),'review']
+    if(pact?.meal) badges.canteen=['✓ '+tr('Tarifessen')]
+  }
+  return badges
+}
+
+function deskBadges(key,s) {
+  if(key==='crew') {
+    deskMenu.querySelector('[data-destination=union]').hidden=!s.union
+    return staffBadges(s)
+  }
+  if(key==='order') {
+    const due=orderEntries(s).filter(e=>e.left!=null&&e.left<=motionSeconds(MONTH))
+    if(due.length) return {order:[due.length,due.some(e=>e.left<=0)?'urgent':'review']}
+  }
+  if(key==='bank') {
+    const due=s.accounts.filter(a=>a.month<=s.month+1)
+    if(due.length) return {cash:[due.length,'review']}
+  }
+  if(key==='paper') {
+    deskMenu.querySelector('[data-destination=staffLetter]').hidden=!s.news.some(n=>n.postcard)
+    if(unreadExtra!==null) return {paper:[tr('Neu'),'review']}
+  }
+  if(key==='market'&&s.purchase) return {buying:[tr('Unterwegs')]}
+  return {}
+}
+
 function updateDeskMenu(s,force=false) {
   if(!deskTrigger) return
   if(decisionDesk.open||registry.open||games.open||floorPlan||state.lost||toolView||!hasControl) return closeDeskMenu()
-  if(!force&&s.time===deskMenu.checkedAt) return
-  deskMenu.checkedAt=s.time
-  const key=deskMenu.dataset.department
-  let badges={}
-  if(key==='crew') badges={hire:s.applicants.length,management:executiveExceptions(s).length}
-  if(key==='order') badges={order:orderEntries(s).filter(e=>e.left!=null&&e.left<=motionSeconds(MONTH)).length}
-  if(key==='bank') badges={cash:s.accounts.filter(a=>a.month<=s.month+1).length}
-  if(key==='paper') {
-    badges={paper:Number(unreadExtra!==null)}
-    deskMenu.querySelector('[data-destination=staffLetter]').hidden=!s.news.some(n=>n.postcard)
-  }
+
+  // Poll each game day and immediately after a player action.
+  const day=Math.floor(s.time)
+  if(!force&&day===deskMenu.checkedAt) return
+  deskMenu.checkedAt=day
+  const badges=deskBadges(deskMenu.dataset.department,s)
   for(const badge of deskMenu.querySelectorAll('small')) {
-    const n=badges[badge.parentNode.dataset.destination]
-    setLabel(badge,n?String(n):'')
+    const [label='',level='']=badges[badge.parentNode.dataset.destination]||[]
+    if(badge.className!==level) badge.className=level
+    const symbol=level==='urgent'?'! ':level==='review'?'◆ ':''
+    setLabel(badge,symbol+label)
   }
 }
 
@@ -146,10 +207,12 @@ function deskKeys(e) {
     e.preventDefault()
     const entries=[...deskMenu.querySelectorAll('button:not([hidden])')]
     const i=entries.indexOf(document.activeElement)
-    if(e.key==='Home') entries[0].focus()
-    if(e.key==='End') entries.at(-1).focus()
-    if(e.key==='ArrowUp') entries[i<=0?entries.length-1:i-1].focus()
-    if(e.key==='ArrowDown') entries[(i+1)%entries.length].focus()
+    const target=e.key==='Home'?entries[0]:e.key==='End'?entries.at(-1):
+      e.key==='ArrowUp'?entries[i<=0?entries.length-1:i-1]:entries[(i+1)%entries.length]
+    target.focus()
+
+    // WebKit on touch screens can omit :focus-visible for a keyboard move within a menu.
+    queueButtonHelp({target},'focus',160)
   }
   return true
 }
@@ -184,6 +247,8 @@ function installDeskMenus() {
 
 // Small enamel illustrations share the navy outline and the 48 by 40 drawing area of the building tools.
 const deskArt={
+  pay:'<path fill="#447369" d="M3 9 39 5l3 23-36 4z"/><path fill="#aad589" d="M6 11l30-3 2 17-30 4z"/><circle fill="#f3f5b2" cx="21" cy="18" r="7"/><path fill="none" d="M18 21v-6l3 4 3-4v6"/><path fill="#f1b122" d="M25 25h20v9q-10 6-20 0z"/><path fill="none" d="M25 29q10 6 20 0"/><ellipse fill="#ffda59" cx="35" cy="25" rx="10" ry="4"/><path d="M30 25q4-3 9-1" stroke="#fff5a8" fill="none"/>',
+  union:'<path d="M20 24 24 36h7l-4-12" fill="#9c523d"/><path d="M5 14h12Q28 13 38 4v28Q28 23 17 23H5z" fill="#e2523b"/><path d="M6 14h9v9H6q-4-5 0-9z" fill="#f4cb76"/><ellipse fill="#ffcd9a" cx="38" cy="18" rx="6" ry="14"/><ellipse fill="#953627" cx="39" cy="18" rx="3" ry="7"/><path stroke="#ffb766" d="M18 16 31 12"/>',
   hire:'<path fill="#edb45c" d="M3 16 24 2l21 14v20H3z"/><path fill="#fffdf1" d="M9 29V5h30v24"/><circle fill="#f3b990" cx="16" cy="12" r="3"/><path fill="#398a83" d="M11 21q0-8 10-4v4"/><path d="M25 11h10M25 16h9M25 21h5"/><path fill="#ffdc87" d="M3 16l21 12 21-12v20H3z"/><path d="m3 36 15-11m27 11L30 25"/>',
   shift:'<circle fill="#57b9ab" cx="20" cy="20" r="17"/><circle fill="#fffbde" cx="20" cy="20" r="14"/><path d="M20 8v2m0 20v2M8 20h2m20 0h2m-12-9v9l6 4" stroke-width="2.6"/><path fill="#e69c22" d="M29 27h16v7q-8 5-16 0z"/><ellipse fill="#ffdc47" cx="37" cy="27" rx="8" ry="3"/><path stroke="#90580f" d="M30 31q7 3 14 0"/>',
   canteen:'<path stroke="#8e5944" fill="none" d="M15 12q-5-3 0-8m8 7q-5-4 0-9m8 10q-4-4 1-7"/><path fill="#83d8c6" d="M3 20q4 17 21 17t21-17z"/><ellipse fill="#fff8d9" cx="24" cy="19" rx="21" ry="7"/><ellipse fill="#e99036" cx="24" cy="20" rx="17" ry="4"/><path stroke="#458432" stroke-width="3" d="m14 19 3 1m11-2 2 2"/><path fill="#b3c5ca" d="M31 19 42 5q6-3 3 3L33 20z"/><path stroke="#fffadf" d="M11 28l5 4"/>',

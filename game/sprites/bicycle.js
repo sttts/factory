@@ -74,7 +74,12 @@ function bicycleChassis(era) {
   dot(-2,-13,2.7,null,electric?'#4befe1':dark,1)
 
   // A wired dynamo lamp gives way to a recessed LED headlight.
-  if(era!==2) {
+  if(era===2) {
+    rect(15,-34,8,4,ink,ink,.7,1.5)
+    dot(22.5,-32,1.8,'#fffada',ink,.8)
+    line([-9,-32,-20,-32],ink,2.4)
+    dot(-20,-32,1.85,'#f0371a',ink,.8)
+  } else {
     line([15,-31,19,-31],ink,2)
     oval(20,-31,4,3.2,electric?dark:metal,ink,1)
     oval(22.5,-31,1.9,2.75,electric?'#b8ffff':'#ffd765',ink,.9)
@@ -185,7 +190,12 @@ function cyclingEra(period) {
   return period>=2015?3:period>=1992?2:period>=1975?1:0
 }
 
-function cyclist(distance,period,dir=1) {
+// The fittings sit on the frame. Project their centres, keeping the halos round in both directions.
+function cycleLamp(x,y,dir,night,tail=false) {
+  vehicleLamp(x*dx/unit,y+dir*x*dy/unit,night,tail,.68)
+}
+
+function cyclist(distance,period,dir=1,night=0) {
   const rider=dir>0?assets.radfahrer:assets['radfahrer-ruecken']
   if(!rider.naturalWidth) return
   const era=cyclingEra(period)
@@ -206,6 +216,10 @@ function cyclist(distance,period,dir=1) {
     for(const axle of cycleAxles) cycleWheel(axle,spin,era)
     cached('cycle-'+era,-40,-52,80,56,()=>bicycleChassis(era),3)
   })
+  if(night) {
+    cycleLamp(22.5,era===2?-32:-31,dir,night)
+    cycleLamp(era===2?-20:-36,era===2?-32:-30,dir,night,true)
+  }
   leg(true)
 
   // Each rider grips a real stem at the same pivot as the fork. The small
@@ -329,7 +343,7 @@ function scooterLeg(near,id,brake) {
   })
 }
 
-function electricScooter(car) {
+function electricScooter(car,night=0) {
   if(!assets.eroller.naturalWidth) return
   const id=car.scooter-1,brake=1-car.speed/streetLanes[car.lane].speed
   const spin=car.p*unit/scooterRadius
@@ -346,6 +360,10 @@ function electricScooter(car) {
     dot(-24,-10,1.8,brake>.4?'#ff3217':'#9e3026',ink,.7)
     dot(-24.4,-10.5,.65,'#ffc091',null)
   })
+  if(night) {
+    cycleLamp(14.5,-45,1,night)
+    cycleLamp(-24,-10,1,night,true)
+  }
   scooterLeg(false,id,brake)
   scooterLeg(true,id,brake)
   at(12/unit,0,47/unit,()=>{
