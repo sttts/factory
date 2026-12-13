@@ -234,6 +234,7 @@ function operateLines(s,dt) {
       l.actual=0
       l.estimate=signedOrder(s,bid).estimate
       l.accepted=s.month
+      delete l.duoPack
       l.since=s.time
       l.remaining=bid.qty
       l.customer=bid.name
