@@ -19,10 +19,18 @@ const concerns={
 function moodTone(mood) {
   return mood<42?'bad':mood<70?'mixed':'good'
 }
+function moodExpression(mood) {
+  return mood<25?3:mood<42?2:mood<60?1:0
+}
 const staffScore=n=>Math.max(0,Math.min(100,Math.round(n)))
 function workerMood(s,w,[smog,heat]=workerAir(s,w)) {
   const exposure=(smog>=coughLevel?8:0)+(heat>=sweatLevel?6:0)
-  return staffScore(s.mood-exposure+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-(concerns.smoke.open(s,w)?22:0)-(w.sick?12:0))
+  const burden=teamBurden(s,w)
+  const strain=burden?.kind==='relief'?20:burden?12:0
+  const underpaid=Math.min(15,Math.round(payGap(s,w)*8))
+  const notice=w.notice?(w.notice.voluntary?10:25):0
+  return staffScore(s.mood-exposure-strain-underpaid-notice+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-
+    (concerns.smoke.open(s,w)?22:0)-(w.sick?12:0))
 }
 function rapport(s,w) {
   const mood=workerMood(s,w)
@@ -121,7 +129,8 @@ function chatPanel(s) {
   const peopleBar=people.map(w=>{
     const tone=moodTone(w.mood)
     const i=s.workers.findIndex(p=>p.serial===w.serial)
-    const photo=i<0?personnelFace(w):'<button aria-label="Personalakte" data-action="worker:'+i+'">'+personnelFace(w)+'</button>'
+    const face=personnelFace(w,s,w.mood)
+    const photo=i<0?face:'<button aria-label="Personalakte" data-action="worker:'+i+'">'+face+'</button>'
     return '<div class="chat-person '+tone+'">'+photo+'<div>'+properName(w.name)+
       '<small>Stimmung · '+w.mood+' %</small></div></div>'
   }).join('')

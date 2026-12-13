@@ -1,5 +1,79 @@
 'use strict'
 
+// The presses form one pair, the packing tables another. Only a colleague on this pair can speak for it.
+const pairedPost=[1,0,null,4,3]
+function teamBurden(s,w) {
+  if(!s.job||!w.onDuty||w.training||w.sick) return
+  const post=pairedPost[w.post]
+  if(post==null||post<2&&s.presses[post].removed) return
+  const peer=employee(s,post)
+  if(!peer) return {kind:'relief',post,job:duties[post]}
+  const required=Math.max(2,difficulty(s.product))
+  if(!peer.notice&&peer.ability<required&&w.ability>peer.ability) return {kind:'mentor',post,peer}
+}
+
+// A negotiated starting rate can fall behind after a promotion or a cut to the general wage.
+const payOffers={raise:.5,raise2:1,raise3:1.5}
+function payGap(s,w) {
+  if(s.wage>=100&&s.month-w.joined<6) return 0
+  return Math.max(0,startingWage(w.ability)-w.wage*s.wage/100)
+}
+
+function canReport(s,w) {
+  return w.agent&&w.onDuty&&!w.notice&&!w.lineId&&!w.department&&!w.sick&&!w.training&&!w.leaving&&!w.agent.cargo&&
+    ![2,5,6,7,8].includes(w.post)&&!(w.post===4&&s.bringBoxes)
+}
+
+// One personal demand per round. Keep the same speaker on the stairs, on a reminder and after reloading.
+function staffDemand(s) {
+  const b=s.briefings
+  if(b?.payReview>s.month&&b?.teamReview>s.month) return
+  const key=b?.current?.key||b?.deferred||b?.watch
+  let best,score=0
+  for(const w of s.workers) {
+    if(!canReport(s,w)) continue
+    const burden=b?.teamReview>s.month?null:teamBurden(s,w)
+    const gap=b?.payReview>s.month?0:payGap(s,w)
+    if(!burden&&!gap) continue
+    const kind=burden?.kind||'raise'
+    const id=kind+'-'+w.serial+(burden?'-'+(burden.peer?.serial??burden.post):'')
+    const rank=burden?Infinity:gap
+    if(rank<=score&&key!==id) continue
+    const demand={kind,key:id,speaker:w.serial,...burden}
+    if(key===id) return demand
+    best=demand
+    score=rank
+  }
+  return best
+}
+
+// Recheck the exact person and cost on acceptance. Attendance and pay use the ordinary factory rules.
+function staffOffer(s,t) {
+  if(t.kind==='raise') return {action:'raise'}
+  if(t.kind==='mentor') return {action:'coach',disabled:!canTrain(s,t.peer)}
+  const candidate=s.applicants.filter(w=>w.job===t.job).sort((a,b)=>b.ability-a.ability)[0]
+  if(candidate) return {action:'recruit',candidate,disabled:s.workers.length>=staffLimit(s)}
+  return {action:'advert',disabled:s.jobAds?.includes(t.job)||s.workers.length>=staffLimit(s)}
+}
+
+function settleDemand(s,v,w,action) {
+  if(!personalVisit(v)) return false
+  if(action!=='decline') {
+    const t=staffDemand(s)
+    if(!t||t.key!==v.key||t.speaker!==w.serial) return false
+    const offer=staffOffer(s,t)
+    const raise=payOffers[action]
+    if(offer.action!==(raise?'raise':action)||offer.disabled) return false
+    if(raise) w.wage+=raise
+    if(action==='coach') train(s,t.peer)
+    if(action==='recruit') hire(s,s.applicants.indexOf(offer.candidate))
+    if(action==='advert') advertiseJob(s,t.job)
+  }
+  if(v.key.startsWith('raise-')) s.briefings.payReview=s.month+12
+  else s.briefings.teamReview=s.month+3
+  return true
+}
+
 // Recompute the evidence from the running works. Only the identity of a problem goes in a save.
 function briefingTopics(s) {
   const topics=[]
@@ -16,12 +90,16 @@ function briefingTopics(s) {
     if(kind!=='busy'&&reason!=='Wartung'&&!root.target?.service) add(topic,key,{report,bill:purchase?bill:null,blocked})
   }
   if(topics[0]?.kind!=='credit'&&(s.money<0||bill.next<0&&s.month>0)) add('cash','',{bill})
+
+  // Keep the immediate cash emergency ahead of a personal request.
+  const demand=staffDemand(s)
+  if(demand) topics.splice(['credit','cash'].includes(topics[0]?.kind)?1:0,0,demand)
   for(const [i,p] of s.presses.entries()) {
     if(!p.removed&&!p.service&&p.health>0&&p.health<25&&(!p.auto||p.health<=p.threshold)) add('wear',i,{press:p})
   }
   if(airPeak(s,0).peak>=coughLevel) add('air')
   if(airPeak(s,1).peak>=sweatLevel) add('heat')
-  if(s.hours>8||s.wage<100) add('shift')
+  if(s.hours>8||s.wage<100&&(!demand||s.briefings?.current?.key==='shift-')) add('shift')
   if(root?.kind==='busy') add('busy',root.product+'-'+root.stage,{report})
   const patent=Object.keys(s.patents?.cases||{}).find(key=>patentState(s,s.patents.cases[key])==='idea')
   if(patent) add('patent',patent,{patent})
@@ -39,7 +117,7 @@ function briefingWorker(s,v) {
   return s.workers.find(w=>w.serial===v.serial)
 }
 
-function briefingCandidate(s,b) {
+function briefingCandidate(s,b,topic) {
   const m=mapOf(s),exit=cell(...officeExit(s))
   if(!m.costs[exit]) return
   const distance=flow(m,exit)
@@ -47,8 +125,7 @@ function briefingCandidate(s,b) {
   for(const w of s.workers) {
     // Never pull a driver, a porter carrying parts, or a special-line operator off the job.
     const a=w.agent
-    if(!a||!w.onDuty||w.lineId||w.department||w.sick||w.training||w.leaving||a.cargo||
-      [2,5,6,7,8].includes(w.post)||w.post===4&&s.bringBoxes||distance[cell(a.x,a.y)]===65535) continue
+    if(topic?.speaker!=null&&topic.speaker!==w.serial||!canReport(s,w)||distance[cell(a.x,a.y)]===65535) continue
     if(b.deferred===b.watch&&b.last===w.serial) return w
     const {trust,mood}=rapport(s,w)
     const rank=trust+Math.min(10,w.ability*2)+(w.post<0?14:w.post>=3?9:0)+(mood-50)*.2-
@@ -104,31 +181,36 @@ function advanceBriefings(s,busy=false) {
     b.since=s.time
     return
   }
-  const w=briefingCandidate(s,b)
+  const w=briefingCandidate(s,b,topic)
   if(!w) return
   const {trust}=rapport(s,w)
   const urgent=topic.kind==='credit'||topic.kind==='cash'&&s.money<0
   const shy=Math.max(0,55-trust-Math.min(10,b.bonuses*2))
-  const delay=urgent?3:['busy','make','patent','shift'].includes(topic.kind)?24:8
+  const delay=urgent?3:['busy','make','patent','shift','raise','mentor','relief'].includes(topic.kind)?24:8
   if(s.time-b.since<delay+shy*.3) return
   b.current={serial:w.serial,key:topic.key,phase:'walk',start:s.time}
   s.nextPlan=0
 }
 
-const briefingResponses={thanks:4,five:9,twenty:16,dismiss:-8,later:0}
+const demandResponses={raise:8,raise2:12,raise3:16,coach:9,recruit:10,advert:5,decline:-8}
+const briefingResponses={thanks:4,five:9,twenty:16,dismiss:-8,later:0,...demandResponses}
+const personalVisit=v=>/^(raise|relief|mentor)-/.test(v.key)
 function answerBriefing(s,action) {
   const b=s.briefings,v=b?.current
   if(!v||s.lost) return false
-  if(v.phase==='knock'&&action==='admit'||v.phase==='talk'&&action==='advice') {
+  if(v.phase==='knock'&&action==='admit'||v.phase==='talk'&&!personalVisit(v)&&action==='advice') {
     v.phase=action==='admit'?'talk':'advice'
     return true
   }
   if(!Object.hasOwn(briefingResponses,action)) return false
   const waiting=action==='later'||action==='dismiss'
-  if(waiting?v.phase!=='knock':v.phase!=='advice') return false
+  const personal=Object.hasOwn(demandResponses,action)
+  if(waiting?v.phase!=='knock':personal?v.phase!=='talk':v.phase!=='advice') return false
   const w=briefingWorker(s,v)
   const bonus=action==='five'?5:action==='twenty'?20:0
   if(!w||bonus&&s.money<bonus||action==='later'&&b.deferred===v.key) return false
+  if(personal&&!settleDemand(s,v,w,action)) return false
+  if(action==='dismiss'&&personalVisit(v)) settleDemand(s,v,w,'decline')
   if(bonus) {
     book(s,-bonus,'Prämie · '+w.name)
     b.bonuses++
@@ -154,6 +236,7 @@ function validateBriefings(s,fail) {
   if(!b||!Number.isFinite(b.next)||!natural(b.count)||!natural(b.bonuses)||b.bonuses>b.count||
     !Array.isArray(b.heard)||b.heard.length>16||!b.heard.every(key)||b.deferred!=null&&!key(b.deferred)||
     b.watch!==undefined&&(!key(b.watch)||!Number.isFinite(b.since))) fail()
+  if(b.payReview!==undefined&&!natural(b.payReview)||b.teamReview!==undefined&&!natural(b.teamReview)) fail()
   const v=b.current
   if(v?.site!==undefined&&(!v.ordered||
     !s.doors.some(y=>v.site==='door:'+y)&&!s.presses.some((p,i)=>v.site==='press:'+i))) fail()

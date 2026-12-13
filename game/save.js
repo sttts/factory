@@ -195,6 +195,7 @@ function validateState(s,fail) {
     if(history!==undefined&&(!Array.isArray(history)||history.length>=interviewCount||
        !history.every(validStory)||new Set(history).size!==history.length)) fail()
   }
+  if(s.workers.every(w=>w.notice)||s.applicants.some(w=>w.notice)) fail()
   for(const w of [...s.workers,...s.applicants]) {
     const q=w.interview,letter=w.application,step=w.advancement
     if(step!==undefined&&(!Number.isSafeInteger(step?.month)||step.month<0||step.month>s.month||
@@ -205,6 +206,8 @@ function validateState(s,fail) {
        new Set(q.asked).size!==q.asked.length||
        !q.asked.every(key=>key==='how'||key==='why'))) fail()
     if(!Number.isInteger(w.serial)||!crew[w.look]||!Number.isInteger(w.look)||typeof w.name!=='string'||!Number.isFinite(w.wage)) fail()
+    if(w.notice!==undefined&&(!Number.isSafeInteger(w.notice?.until)||w.notice.until<=s.month||
+       w.notice.until>s.month+noticeMonths||typeof w.notice.voluntary!=='boolean')) fail()
     if(w.entryAt!==undefined&&!Number.isFinite(w.entryAt)) fail()
     if(w.leaving&&![w.leaving.start,w.leaving.targetX,w.leaving.targetY,w.leaving.distance,w.leaving.face].every(Number.isFinite)) fail()
     for(const a of [w.agent,w.leaving]) {

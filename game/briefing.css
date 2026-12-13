@@ -11,10 +11,27 @@
   box-shadow:2px 2px 0 #b59663; border-radius:42% 42% 9px 9px;
 }
 #win-briefing strong { font-size:1.15em }
+#win-briefing .raise-title { display:block; font-size:15px; margin-top:9px }
+#win-briefing .raise-title+.group { margin-top:4px }
+#win-briefing .raise-title+.group button { flex:1; font-size:13px; padding:5px; line-height:1.35 }
+#win-crew .notice-date { color:#a32e19 }
+#win-briefing .briefing-mood {
+  display:flex; align-items:center; gap:6px; margin-top:3px; font-size:14px; font-weight:700;
+}
+#win-briefing .briefing-meter {
+  width:76px; min-width:32px; height:12px; border:2px solid var(--ink); border-radius:8px;
+  overflow:hidden; background:#485a68; box-shadow:0 1px #fff3c9;
+}
+#win-briefing .briefing-meter i { display:block; height:100%; border-radius:6px }
+#win-briefing .briefing-options { display:grid; justify-items:end; gap:5px; margin-left:auto; max-width:32% }
+#win-briefing button[data-action="briefing:fire"] {
+  font-size:13px; padding:4px 7px; color:#8d2716; border-color:#a04a32; background:#fff0d3; white-space:normal;
+}
+#win-briefing button[data-action="briefing:fire"]:enabled:hover { background:#ffd3b3 }
 #win-briefing .briefing-quote { font:italic 600 17px/1.26 Georgia,serif; margin:9px 0 }
 #win-briefing .briefing-knock {
   background:#933c20; color:#fff9d6; padding:4px 12px; border:2px solid var(--ink);
-  float:right; border-radius:14px 14px 14px 2px; margin:0 0 3px 4px; font-weight:800;
+  border-radius:14px 14px 14px 2px; font-weight:800; text-align:center;
 }
 #win-briefing .briefing-facts {
   border:1px solid #bd9f69; border-left:5px solid #d88b22; padding:5px 9px;
@@ -48,10 +65,14 @@ body.planning #briefingShelf .group:has([data-action="briefing:open"]) { display
   #decisionDesk:is(.show-floor,.show-site) { margin:auto auto 6px }
   #decisionDesk.show-site #win-briefing { width:96vw; max-height:56dvh }
   #win-briefing .content { padding:9px }
-  #win-briefing .briefing-knock { float:none; width:fit-content; margin:0 0 6px }
+  #win-briefing .briefing-knock { font-size:14px; padding:3px 5px }
+  #win-briefing .briefing-speaker { gap:8px; padding-bottom:6px; font-size:14px }
+  #win-briefing .mug { width:56px; height:60px }
+  #win-briefing .briefing-meter { width:52px }
+  #win-briefing .briefing-mood { font-size:13px; gap:4px }
   #win-briefing .briefing-quote { font-size:16px; margin:7px 0 }
   #win-briefing .row { font-size:13px }
-  #briefingShelf #win-briefing .briefing-speaker div { display:none }
+  #briefingShelf #win-briefing .briefing-mood span:first-child { display:none }
   #briefingShelf #win-briefing .group { flex-basis:100% }
 }
 @media (prefers-reduced-motion:no-preference) {

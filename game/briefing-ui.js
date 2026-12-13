@@ -50,6 +50,8 @@ function briefingPose(s) {
 }
 
 const briefingHelp={
+  raise:'Erhöht nur den Grundlohn dieser Person dauerhaft. Das Lohnniveau gilt weiterhin.',
+  decline:'Die Forderung ablehnen. Das kostet Vertrauen.',
   admit:'Den Bericht anhören. Das Spiel bleibt pausiert.',later:'Bei anhaltendem Problem noch einmal anklopfen lassen.',
   dismiss:'Fortschicken. Das kostet Vertrauen.',show:'Den Engpass in der Halle zeigen.',back:'Zurück zum Gespräch.',
   advice:'Lösung anhören und über eine Prämie entscheiden.',thanks:'Loben stärkt das Vertrauen und kostet nichts.',
@@ -127,26 +129,66 @@ function officeRemedy(s,t) {
   return {id:'open',label:titles[panel],panel}
 }
 
+// Confirm in the same visit. A new visitor or a reload always requires a fresh confirmation.
+let dismissalVisitor
+function briefingHeader(s,v,w,mood) {
+  const meter='<span class="briefing-meter" role="meter" aria-label="'+tr('Stimmung')+'" aria-valuenow="'+mood+
+    '" aria-valuemin="0" aria-valuemax="100"><i style="width:'+mood+'%;background:'+moodColors[moodTone(mood)]+'"></i></span>'
+  const knock=v.phase==='knock'?'<div class="briefing-knock">Klopf, klopf!</div>':''
+  const controls=dismissalVisitor===v?'':'<div class="briefing-options">'+knock+officeChoice('Kündigung prüfen','fire',!canGiveNotice(s,w))+'</div>'
+  return '<div class="briefing-speaker">'+personnelFace(w,s,mood)+'<div><strong>'+properName(w.name)+'</strong>'+
+    '<div>'+w.job+' · '+traits[w.trait]+'</div><div class="briefing-mood"><span>Stimmung</span>'+meter+mood+' %</div></div>'+controls+'</div>'
+}
+
+function demandPanel(s,t,w) {
+  const {action,candidate,disabled}=staffOffer(s,t)
+  const decline=officeChoice('Forderung ablehnen','decline')
+  if(action==='raise') {
+    const choices=Object.entries(payOffers).map(([id,extra])=>
+      officeChoice('+'+unitMark(extra)+' → '+unitMark(w.wage+extra),id))
+    return '<div class="briefing-facts">'+row('Grundlohn pro Monat',unitMark(w.wage))+row('Lohnniveau',s.wage+' %')+
+      '</div><strong class="raise-title">Grundlohn erhöhen</strong>'+group(...choices)+group(decline)
+  }
+  let label,facts
+  if(action==='coach') {
+    facts=row(properName(t.peer.name),t.peer.job)+row('Können',t.peer.ability+'/5 → '+(t.peer.ability+1)+'/5')
+    label='Lehrgang · 1 Monat · 16 M'
+  } else if(candidate) {
+    facts=row(properName(candidate.name),t.job+' · '+candidate.ability+'/5')+row('Grundlohn pro Monat',unitMark(candidate.wage))
+    label='Einstellen'
+  } else {
+    facts=s.jobAds?.includes(t.job)?advertStatus(s,t.job):row(t.job,dateAt(s.month+1))
+    label='Stelle ausschreiben'
+  }
+  if(disabled&&action==='coach') facts+=row('Kasse',unitMark(s.money))
+  if(disabled&&s.workers.length>=staffLimit(s)) facts+=row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))
+  return '<div class="briefing-facts">'+facts+'</div>'+group(officeChoice(label,action,disabled),decline)
+}
+
 function briefingPanel(s) {
   const b=s.briefings,v=b?.current
   if(!v) return ''
   const w=briefingWorker(s,v)
   if(!w) return ''
-  const header='<div class="briefing-speaker">'+personnelFace(w)+'<div><strong>'+properName(w.name)+'</strong>'+
-    '<div>'+w.job+' · '+traits[w.trait]+'</div></div></div>'
+  const mood=workerMood(s,w),header=briefingHeader(s,v,w,mood)
+  if(dismissalVisitor===v) return header+confirmDismissal(s,w,'briefing:terminate','briefing:cancel')
 
   // A single pair of quotation marks belongs to the entire speech.
   const say=text=>'<p class="briefing-quote">„'+text+'“</p>'
   const voice=w.serial+2*w.trait+b.count
   if(v.phase==='knock') {
     const retry=b.deferred===v.key
-    return '<div class="briefing-knock">Klopf, klopf!</div>'+header+say(briefingLines.door[retry&&b.last===w.serial?4:voice%4])+
+    return header+say(briefingLines.door[retry&&b.last===w.serial?4:voice%4])+
       group(officeChoice('Reinlassen','admit'),retry?'':officeChoice('Später','later'),officeChoice('Abwimmeln','dismiss'))
   }
 
   const t=officeNote(s,v),root=t?.report?.primary
   const lines=briefingLines[t?.kind]
   if(decisionDesk.classList.contains('show-floor')) return row('Engpass',root.reason)+group(officeChoice('Zurück','back'))
+  if(v.phase==='talk'&&personalVisit(v)) {
+    if(!t) return header+officeChoice('Forderung ablehnen','decline')
+    return header+say(lines[mood<42?2:voice%2])+demandPanel(s,t,w)
+  }
   if(v.phase==='talk'&&!t) return header+officeChoice('Was schlägst du vor?','advice')
   if(v.phase==='talk') {
     const quip=lines[2]&&(voice+Math.floor(s.time/MONTH))%2===0?lines[2]:lines[0]
@@ -208,7 +250,13 @@ function handleBriefing(s,action) {
   const v=pendingBriefing(s)
   if(!hasControl||!v||waitingFor!==v) return
   const win=$('#win-briefing')
-  if(['door','service','open','bank'].includes(action)) {
+  if(action==='fire'||action==='cancel') {
+    dismissalVisitor=action==='fire'?v:null
+  } else if(action==='terminate') {
+    if(dismissalVisitor!==v||!giveNotice(s,v.serial)) return
+    dismissalVisitor=null
+    closeDecision()
+  } else if(['door','service','open','bank'].includes(action)) {
     followBriefing(s,v,win,action)
   } else if(action==='show'||action==='back') {
     resetDialogPosition(decisionDesk)
@@ -223,12 +271,12 @@ function handleBriefing(s,action) {
         const w=briefingWorker(s,v)
         const positive=briefingResponses[action]>0
         const replies=action==='thanks'?briefingLines.thanked:positive?briefingLines.grateful:briefingLines.snubbed
-        const reply=replies[(w.serial+s.briefings.count)%replies.length]
+        const reply=demandReplies[payOffers[action]?'raise':action]||replies[(w.serial+s.briefings.count)%replies.length]
         announce(s,w.name+' · „'+reply+'“',positive?'success':'info','crew','briefing')
       }
     }
   }
-  if(action!=='show'&&action!=='back') saveLocal('resume')
+  if(!['show','back','fire','cancel'].includes(action)) saveLocal('resume')
   win.querySelector('.content').scrollTop=0
   updateUI(true)
   if(action==='show'||action==='back') frameMachine(s,true)
@@ -255,7 +303,12 @@ function briefingSite(s,v,t) {
   }
 
   // Use the active station and entrance after moves and on alternate founding layouts.
+  if(t.kind==='raise') {
+    const {x,y}=s.fittings[0]
+    return {office:true,point:[x+2,y+2,officePlan.level]}
+  }
   if(t.press) return station(t.press)
+  if(t.kind==='mentor'||t.kind==='relief') return station(t.post<2?s.presses[t.post]:s.fittings[t.post-2])
   if(t.kind==='air'||t.kind==='heat') return {point:airPeak(s,t.kind==='heat'?1:0).point}
   if(!root) return
   if(typeof root.target==='object') return station(root.target)

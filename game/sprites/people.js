@@ -217,13 +217,16 @@ function firstResponse(s,event) {
 }
 
 // Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
-function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=false,rushed=false,cue,feet) {
+function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=0,rushed=false,cue,feet) {
   const [, ,base,hat,scarf]=crew[id]
   const cloth=variant?['#32898b','#b4442a','#82683b','#3c6b97','#386055'][variant%5]:base
   const helmet=modern===true||modern>=2
   const cap=helmet?['#f5ba31','#fff4c2','#f8783a'][(id+variant)%3]:hat
   const skin=['#ffbe85','#d79762','#a45f3d','#ffc493'][variant%4]
-  const face=upset?['#ff7350','#e8593c','#bd3929','#ff795d'][variant%4]:skin
+  const furious=upset===3
+  const red=upset>=2
+  const face=furious?['#f33726','#dd2b22','#b52120','#ff4231'][variant%4]:
+    red?['#ff7350','#e8593c','#bd3929','#ff795d'][variant%4]:skin
   const light=modern===3?'#c8fa85':helmet?'#efb439':modern===1?'#98c6ce':['#fff5d5','#b2d8d2','#f6e1bb'][variant%3]
   const detail=fineDetail()
   const cycle=t+id*1.73+variant*.84
@@ -328,13 +331,12 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         oval(2,1,9.7,10.6,face,ink,1.45)
         dot(-6,2,3.1,face,ink,1.2)
         oval(11,2,2.3+profile*.44,1.9+(profile%3)*.5,face,ink,1.1)
-        if(hot&&!upset) oval(2,1,9.3,10.1,'#f2382170',null)
-        dot(4,4,hot||upset?3.5:2.5,upset?'#d82d23':hot?'#de4428':'#f39868',null)
+        if(hot&&!red) oval(2,1,9.3,10.1,'#f2382170',null)
         const blink=cough||wipe||(cue?cue.snap>.8:action==='doze')||detail&&cycle%3.7<.14
         oval(7,-1,1.15,blink?.3:2,ink,null)
+        if(upset&&!back) line([3,furious?-6:-5,9,red?-2:-3],ink,furious?2.3:red?1.8:1.35)
         if(detail&&!back) {
-          if(upset) line([3,-5,9,-2.5],ink,1.8)
-          else line([4,anxious?-4:-5,9,anxious?-6:-4],ink,1.1)
+          if(!upset) line([4,anxious?-4:-5,9,anxious?-6:-4],ink,1.1)
           if(!blink) dot(7.5,-1.7,.58,'#fff8dc',null)
           if(hot) {
             const drop=(cycle*1.4)%1
@@ -343,8 +345,11 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         }
         if(cue&&cue.snap>.3) oval(8,6,1.5,2.5*cue.snap,'#943433',ink,.85)
         else if(cough) oval(8,6,2.6,1.5+bend,'#782722',ink,1)
-        else if (talk&&detail) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
-        else if(upset) line([4,7,6,5.5,9,6],ink,1.5)
+        else if(talk&&detail&&(!upset||Math.sin(t*15)>.55)) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
+        else if(furious) {
+          poly([3,7,5,4.7,9,5,10,7.2,6,6.6],'#fff4d8',ink,1.1)
+          line([6.5,5,6.5,6.5],ink,.6)
+        } else if(upset) line([4,7,6,red?5:6,9,6],ink,1.5)
         else line([5,6,7,anxious?4:7,9,6],ink,1)
         if(profile===2&&!scarf) line([-3,6,1,10,7,10],hair,3)
         if(back) {

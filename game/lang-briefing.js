@@ -149,3 +149,48 @@ Beim nächsten Mal schicke ich eine Ansichtskarte.|Next time I’ll send a postc
 Gut. Dann weiß ich jetzt, wofür die Tür da ist.|Right. Now I know what the door is for.|Bon. Je sais à quoi sert la porte.|Bene. Ora so a cosa serve la porta.|Bien. Ya sé para qué sirve la puerta.|なるほど。扉の意味が分かりました。|好吧。现在知道这门是干什么的了。
 Das nächste Problem kommt allein hoch.|The next problem can walk up on its own.|Le prochain problème montera seul.|Il prossimo problema salirà da solo.|El próximo problema subirá solo.|次の問題には自分で来てもらいます。|下个问题让它自己上楼吧。
 `)
+
+/* Personal requests have two ordinary readings and one for someone at the end of their tether. */
+briefingLines.raise=officeSpeech(`
+Was ich heute kann, kostet auf dem Arbeitsmarkt mehr. Ich hätte gern eine Lohnerhöhung.|My skills are worth more on the job market now. I’d like a raise.|Avec mon savoir-faire, je gagnerais plus ailleurs. Je voudrais une augmentation.|Con quello che so fare oggi guadagnerei di più altrove. Vorrei un aumento.|Con lo que sé hacer hoy ganaría más en otra parte. Quiero un aumento.|今の腕なら、よそでもっと稼げます。昇給をお願いします。|凭我现在的手艺，换个厂能挣更多。我想加薪。
+Ich hab die Stellenanzeigen gelesen. Könnten wir meinen Lohn auch mal auf den neuesten Stand bringen?|I read the job ads. Could we bring my pay up to date too?|J’ai lu les offres d’emploi. On pourrait actualiser mon salaire aussi ?|Ho letto gli annunci. Possiamo aggiornare anche la mia paga?|He leído los anuncios de empleo. ¿Podemos poner al día también mi sueldo?|求人欄を読みました。私の給料もそろそろ改訂しませんか？|我看了招聘广告。我的工资是不是也该更新一下了？
+Für den Lohn finden Sie nicht mal meinen Ersatz. Ich will mehr Geld!|You couldn’t even replace me at this rate. I want a raise!|À ce tarif, vous ne trouverez même pas qui me remplacer. Je veux une augmentation !|Con questa paga non trova nemmeno chi mi sostituisce. Voglio un aumento!|Por este sueldo ni siquiera encontrará quien me sustituya. ¡Quiero un aumento!|この給料じゃ代わりの人も来ませんよ。賃上げしてください！|这点工资，您连个顶替我的人都招不到。我要加薪！
+`)
+
+briefingLines.relief=officeSpeech(`
+Der zweite Platz ist leer. Ich springe ständig hin und her. Können wir jemanden dazuholen?|The other station’s empty. I keep running between the two. Can we get someone in?|L’autre poste est vide. Je fais la navette sans arrêt. On peut embaucher ?|L’altra postazione è vuota. Faccio la spola tutto il giorno. Possiamo assumere qualcuno?|El otro puesto está vacío. No paro de ir y venir. ¿Podemos contratar a alguien?|隣の持ち場に誰もいなくて、行ったり来たりです。一人増やせませんか？|旁边的岗位空着，我一直两头跑。能再招个人吗？
+Mein Schatten besetzt jetzt den zweiten Platz. Er packt nur leider nicht mit an. Ich brauche Verstärkung.|My shadow’s covering the other station. It’s all thumbs. I need a hand.|Mon ombre tient l’autre poste. Elle ne lève pas le petit doigt. Il me faut du renfort.|All’altra postazione ho messo la mia ombra. Non muove un dito. Mi serve aiuto.|Mi sombra cubre el otro puesto. No mueve ni un dedo. Necesito ayuda.|隣は私の影に任せました。指一本動かしてくれません。助っ人をください。|我让影子去顶旁边的岗了。它一根手指都不动。得给我加个人手。
+Ich schaffe die Arbeit für zwei nicht mehr! Besetzen Sie endlich die freie Stelle!|I can’t keep doing two jobs! Fill that vacancy already!|Je n’en peux plus de travailler pour deux ! Pourvoyez enfin ce poste !|Non ce la faccio più a lavorare per due! Copra quel posto vacante!|¡No puedo seguir trabajando por dos! ¡Cubra ya la vacante!|もう二人分は働けません！早く空いた持ち場に人を入れてください！|我干不动两个人的活了！赶紧把空缺补上！
+`)
+
+briefingLines.mentor=officeSpeech(`
+Nebenan fehlt noch Übung. Ich erkläre jeden Handgriff und komme selbst kaum hinterher. Ein Lehrgang würde uns beiden helfen.|My neighbour needs practice. I explain every step and can barely keep up. Training would help us both.|À côté, il manque de la pratique. J’explique chaque geste et je prends du retard. Une formation nous aiderait tous les deux.|Alla postazione accanto manca pratica. Spiego ogni gesto e resto indietro. Un corso aiuterebbe entrambi.|Al lado falta práctica. Explico cada paso y apenas doy abasto. Un curso nos ayudaría a los dos.|隣の人はまだ不慣れで、一つずつ教えると自分の仕事が遅れます。研修があれば二人とも助かります。|旁边的同事还不熟练。每一步都得我教，自己的活快跟不上了。安排一次培训对我们俩都有好处。
+Ich geb nebenbei Unterricht. Die Arbeit hat sich leider nicht vom Unterricht freistellen lassen. Wie wär’s mit einem Lehrgang?|I’m teaching on the side. My work hasn’t been excused from class. How about a training course?|Je donne des cours en plus de mon travail. Lui n’a pas de mot d’excuse. On prévoit une formation ?|Faccio anche da insegnante. Il lavoro però non ha portato la giustificazione. Che ne dice di un corso?|También doy clases. Por desgracia, mi trabajo no tiene justificante para faltar. ¿Qué tal un curso?|仕事の合間に先生もしています。でも仕事のほうは休んでくれません。研修はどうです？|我还兼着教员，可我的活儿又不会请假。安排个培训班怎么样？
+Ich kann nicht dauernd nebenan nachbessern und meine Arbeit schaffen! Wir brauchen endlich einen Lehrgang!|I can’t keep fixing the work next door and doing mine! Send my teammate for training!|Je ne peux pas tout reprendre à côté et faire mon travail ! Envoyez mon collègue en formation !|Non posso rifare il lavoro accanto e finire il mio! Mandate il collega a un corso!|¡No puedo corregir todo lo de al lado y hacer mi trabajo! ¡Mande a mi compañero a un curso!|隣の手直しばかりで自分の仕事が終わりません！相棒を研修に出してください！|我总得替旁边的人返工，自己的活还怎么干！让同事去培训吧！
+`)
+
+registerLocale(`
+Kündigung|Dismissal|Licenciement|Licenziamento|Despido|解雇予告|解雇通知
+Eigenkündigung|Resignation|Démission|Dimissioni|Dimisión|退職届|辞职通知
+Kündigungsfrist|Notice period|Préavis|Preavviso|Preaviso|予告期間|通知期
+Ja, kündigen|Give notice|Notifier le départ|Conferma licenziamento|Confirmar despido|解雇を予告|确认通知
+Grundlohn erhöhen|Raise base pay|Augmenter le salaire de base|Aumenta la paga base|Subir el sueldo base|基本給を上げる|提高基本工资
+Forderung ablehnen|Decline request|Refuser la demande|Respingi la richiesta|Rechazar petición|要求を断る|拒绝要求
+Erhöht nur den Grundlohn dieser Person dauerhaft. Das Lohnniveau gilt weiterhin.|Permanently raise this person’s base pay. The general pay rate still applies.|Augmente durablement le salaire de base de cette personne. Le taux général reste applicable.|Aumenta in modo permanente la paga base individuale. Resta in vigore il livello salariale generale.|Sube de forma permanente el sueldo base individual. Sigue aplicándose el nivel salarial general.|この人の基本給だけを恒久的に引き上げます。全体の賃金水準も引き続き適用されます。|永久提高该员工的基本工资。全厂工资水平仍然适用。
+Die Forderung ablehnen. Das kostet Vertrauen.|Turn down the request at a cost to trust.|Refuser la demande réduit la confiance.|Respingere la richiesta riduce la fiducia.|Rechazar la petición reduce la confianza.|要求を断ると信頼が下がります。|拒绝要求会降低信任。
+`)
+
+const demandReplies={
+  raise:'Das sieht auf dem Lohnzettel gleich viel besser aus.',
+  coach:'Gut. Dann kann ich bald wieder meine eigene Arbeit machen.',
+  recruit:'Endlich sind wir wieder zu zweit!',
+  advert:'Danke. Ich halte die Augen nach der Bewerbung offen.',
+  decline:'Aha. Dann weiß ich, woran ich bin.'
+}
+registerLocale(`
+Das sieht auf dem Lohnzettel gleich viel besser aus.|That’ll look much better on my payslip.|Voilà qui sera plus joli sur ma fiche de paie.|Così la busta paga avrà un aspetto migliore.|Eso quedará mucho mejor en mi nómina.|給料明細を見るのが楽しみです。|这下工资条好看多了。
+Gut. Dann kann ich bald wieder meine eigene Arbeit machen.|Good. Soon I’ll be able to get back to my own work.|Bien. Je vais bientôt pouvoir me consacrer à mon travail.|Bene. Presto potrò tornare al mio lavoro.|Bien. Pronto podré volver a lo mío.|よかった。もうすぐ自分の仕事に専念できます。|好，我很快就能专心干自己的活了。
+Endlich sind wir wieder zu zweit!|There are two of us again at last!|Enfin, on est de nouveau deux !|Finalmente siamo di nuovo in due!|¡Por fin volvemos a ser dos!|やっと二人に戻れます！|终于又是两个人了！
+Danke. Ich halte die Augen nach der Bewerbung offen.|Thanks. I’ll watch for the application.|Merci. Je vais guetter la candidature.|Grazie. Terrò d’occhio le candidature.|Gracias. Estaré pendiente de la solicitud.|ありがとう。応募を楽しみにしています。|谢谢。我会留意应聘信的。
+Aha. Dann weiß ich, woran ich bin.|Right. Now I know where I stand.|Bon. Je sais à quoi m’en tenir.|Ah. Ora so come stanno le cose.|Ya veo. Ahora sé a qué atenerme.|そうですか。よくわかりました。|好吧。我心里有数了。
+`)

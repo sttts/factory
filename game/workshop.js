@@ -3,12 +3,13 @@
 let overlay='Keine'
 let rackTarget
 const portraits=new Map()
-function portrait(id,serial) {
-  const variant=serial<9?0:1+serial%6
-  return portraitSource(id*10+variant,()=>{
+function portrait(id,serial,{expression=0,modern=0,hot=false}={}) {
+  const variant=workerVariant({serial})
+  const key=['staff',id,variant,expression,modern,hot].join('-')
+  return portraitSource(key,()=>{
     ctx.translate(74,320)
     ctx.scale(4.5,4.5)
-    person(id,0,0,.4,id%2===0?-1:1,'idle',0,0,0,variant)
+    person(id,0,0,.4,id%2===0?-1:1,'idle',0,0,0,variant,modern,null,false,false,clearAir,expression,hot)
   })
 }
 

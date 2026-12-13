@@ -148,3 +148,93 @@ test('an accepted maintenance visit remembers the press without keeping a stale 
   `,['briefing-ui'])
   assert.deepEqual([...flags],[true,true,true,true,true])
 })
+
+test('a personal pay request reaches reception and offers three permanent raises, once only',()=>{
+  const flags=model(hall+`
+    s.talks=false
+    s.wage=75
+    const v=runTo('knock',50)
+    const result=[v.key==='raise-'+v.serial,answerBriefing(s,'raise'),answerBriefing(s,'admit'),answerBriefing(s,'advice')]
+    for(const action of ['raise','raise2','raise3','decline']) {
+      const copy=deserialize(serialize(s)),w=briefingWorker(copy,v),money=copy.money
+      result.push(answerBriefing(copy,action),w.wage,w.goodwill,copy.money===money,copy.briefings.bonuses,
+        copy.workers.every(other=>other===w||other.wage===2),answerBriefing(copy,'raise'),!!staffDemand(copy))
+    }
+    result
+  `)
+  assert.deepEqual([...flags],[true,false,true,false,
+    true,2.5,8,true,0,true,false,false,true,3,12,true,0,true,false,false,
+    true,3.5,16,true,0,true,false,false,true,2,-8,true,0,true,false,false])
+})
+
+test('a lone packer requests a second pair of hands and can advertise or hire by trade',()=>{
+  const flags=model(hall+`
+    s.workers.splice(4,1)
+    s.talks=false
+    const v=runTo('knock',50)
+    answerBriefing(s,'admit')
+    s.applicants=[]
+    const copy=deserialize(serialize(s))
+    const result=[v.key,staffDemand(s).job,answerBriefing(copy,'advert'),copy.jobAds[0]]
+    const newcomer={...candidate(s),job:'Verpackung',ability:4}
+    s.applicants.push({...candidate(s),job:'Fertigung'},newcomer)
+    result.push(answerBriefing(s,'advert'),answerBriefing(s,'recruit'))
+    tick(s,step/secondsPerDay)
+    result.push(employee(s,4)===newcomer,!!teamBurden(s,employee(s,3)))
+    result
+  `)
+  assert.deepEqual([...flags],['relief-3-4','Verpackung',true,'Verpackung',false,true,true,false])
+})
+
+test('the experienced colleague asks for a real course and cannot charge for it twice',()=>{
+  const flags=model(hall+`
+    s.talks=false
+    const peer=employee(s,1)
+    peer.ability=1
+    const v=runTo('knock',50)
+    answerBriefing(s,'admit')
+    s.money=15
+    const result=[v.key,answerBriefing(s,'coach'),peer.training]
+    s.money=16
+    result.push(answerBriefing(s,'coach'),answerBriefing(s,'coach'),s.money,peer.training)
+    labourMonth(s)
+    result.push(peer.ability,peer.training)
+    result
+  `)
+  assert.deepEqual([...flags],['mentor-0-1',false,undefined,true,false,0,1,2,0])
+})
+
+test('dismissal and resignation keep three paydays, survive a save and protect the final employee',()=>{
+  const flags=model(hall+`
+    const w=employee(s,3),pay=payroll(s)
+    const result=[giveNotice(s,w.serial),giveNotice(s,w.serial),w.notice.until,w.notice.voluntary]
+    const copy=deserialize(serialize(s))
+    for(let i=0;i<3;i++) {
+      monthEnd(copy)
+      result.push(copy.ledger.find(entry=>entry.reason==='Löhne').amount===-pay,!!employee(copy,3))
+    }
+    result.push(payroll(copy)===pay-w.wage,copy.messages.some(m=>m.text===w.name+' verlässt den Betrieb.'))
+    s.mood=0
+    labourMonth(s)
+    result.push(s.workers.length,s.workers.at(-1).notice.voluntary,s.workers.at(-1).notice.until)
+    for(const other of s.workers) giveNotice(s,other.serial)
+    result.push(s.workers.filter(w=>!w.notice).length)
+    result
+  `)
+  assert.deepEqual([...flags],[true,false,3,false,true,true,true,true,true,false,true,true,9,true,3,1])
+})
+
+test('invalid notice periods and altered pay deadlines cannot enter a save',()=>{
+  for(const field of ['until=0','until=4','until=1.5','voluntary=1']) {
+    assert.throws(()=>model(hall+`
+      giveNotice(s,0)
+      s.workers[0].notice.${field}
+      deserialize(serialize(s))
+    `))
+  }
+  assert.throws(()=>model(hall+`
+    advanceBriefings(s)
+    s.briefings.payReview=-1
+    deserialize(serialize(s))
+  `))
+})

@@ -405,12 +405,7 @@ function act(win,action) {
     case 'fire': fireSerial=personSerial; break
     case 'cancelDismiss': fireSerial=null; break
     case 'dismiss': {
-      const i=s.workers.findIndex(w=>w.serial===n)
-      if(i<0||personSerial!==n||fireSerial!==n||s.workers.length<=1) break
-      announce(s,s.workers[i].name+' verlässt den Betrieb.')
-      s.workers.splice(i,1)
-      s.revision++
-      win.remove()
+      if(personSerial===n&&fireSerial===n&&giveNotice(s,n)) fireSerial=null
       break
     }
     case 'staffJob': staffJob=arg==='Alle'?'':arg;staffPage=0;break

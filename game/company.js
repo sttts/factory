@@ -5,6 +5,7 @@ const firstNames = ['Helga','Theo','Agnes','Henri','Else','Hein','Irene','Kurt',
 const surnames = ['Dorn','Schulze','Schmitz','Töpfer','Fricke','Blecher','Bergmann','Kurz','Sommer','Winter','Glanz']
 const jobs = ['Fertigung','Verpackung','Transport','Instandhaltung','Forschung','Lager','Anlieferung','Versand']
 const traits = ['Geschickt','Gesprächig','Raucher','Gewissenhaft','Schnell']
+const startingWage=ability=>2+.5*ability
 function candidate(s) {
   const serial=s.serial++
   const pick=list=>list[Math.floor(random(s)*list.length)]
@@ -13,7 +14,7 @@ function candidate(s) {
   const first=pick(firstNames)
   const looks=firstNames.indexOf(first)%2?[1,2,5,6,8]:[0,3,4,7]
   return {serial,name:first+' '+pick(surnames),trait:Math.floor(random(s)*traits.length),
-    job:pick(jobs),ability,wage:2+.5*ability,joined:s.month,look:looks[serial%looks.length]}
+    job:pick(jobs),ability,wage:startingWage(ability),joined:s.month,look:looks[serial%looks.length]}
 }
 
 function newStaff() {
@@ -83,8 +84,12 @@ function counterOffer(s,index) {
   }
 }
 
+function canTrain(s,w) {
+  return w&&s.money>=16&&w.ability<5&&!w.training&&!w.sick
+}
+
 function train(s,w) {
-  if(s.money<16||!w||w.ability>=5||w.training||w.sick) return
+  if(!canTrain(s,w)) return
   w.training=1
   w.absentPost=w.post??s.posts.indexOf(w.serial)
   const station=s.objects.find(o=>o.operator===w.serial||w.lineId===o.lineId&&w.lineId&&o.type===(w.station?'bench':'press'))
@@ -102,7 +107,45 @@ function hire(s,index) {
   announce(s,p.name+' fängt heute an.','success','crew')
 }
 
+// Notice is tied to a person, not a row in the personnel list. At least one employee must stay.
+const noticeMonths=3
+function canGiveNotice(s,w) {
+  return !s.lost&&w&&!w.notice&&s.workers.some(other=>other!==w&&!other.notice)
+}
+
+function noticeLabel(w) {
+  return (w.notice.voluntary?'Eigenkündigung':'Kündigung')+' · '+dateAt(w.notice.until)
+}
+
+function giveNotice(s,serial,voluntary=false) {
+  const w=s.workers.find(person=>person.serial===serial)
+  if(!canGiveNotice(s,w)) return false
+  w.notice={until:s.month+noticeMonths,voluntary}
+  announce(s,w.name+' · '+noticeLabel(w),'warning','worker','notice:'+serial)
+
+  // Visitors take the stairs back to work, including those turned away at reception.
+  const v=s.briefings?.current
+  if(v?.serial===serial&&v.phase!=='return') {
+    s.briefings.deferred=null
+    if(v.phase==='walk'||v.phase==='climb') endBriefing(s,60)
+    else Object.assign(v,{phase:'return',start:s.time,receptionOnly:v.phase==='knock',delay:60})
+  }
+  return true
+}
+
+// Payroll for the final month is already booked when the monthly roster is updated.
+function finishNotice(s,w) {
+  s.workers.splice(s.workers.indexOf(w),1)
+  if(s.network.approach?.serial===w.serial) delete s.network.approach
+  if(s.briefings?.current?.serial===w.serial) endBriefing(s,60)
+  s.revision++
+  s.nextPlan=0
+  announce(s,w.name+' verlässt den Betrieb.','warning','crew','notice:'+w.serial)
+}
+
 function labourMonth(s) {
+  for(const w of s.workers.filter(w=>w.notice?.until<=s.month)) finishNotice(s,w)
+
   // Keep the letters in place while they are being read, including at the end of the month.
   const next=[candidate(s),candidate(s),candidate(s)]
   if(!readingPost.has(s)||!s.applicants.length) {
@@ -131,7 +174,7 @@ function labourMonth(s) {
     s.strike=1
     announce(s,'Warnstreik am Werkstor. Die Gewerkschaft erwartet ein Angebot.','critical',null)
   }
-  if(s.mood<30&&s.workers.length>1) announce(s,s.workers.pop().name+' hat gekündigt.','warning','crew')
+  if(s.mood<30) giveNotice(s,s.workers.findLast(w=>!w.notice)?.serial,true)
   for(const w of [...s.workers]) {
     followUp(s,w)
     if(w.training) {
@@ -153,9 +196,9 @@ function labourMonth(s) {
       s.revision++
       announce(s,w.name+' fällt vor Erschöpfung aus.','warning','shift')
     }
-    if(s.month-w.joined>=420+w.serial%120) {
+    if(!w.notice&&s.month-w.joined>=420+w.serial%120) {
       const i=s.workers.indexOf(w)
-      if(!s.replacement&&s.workers.length===1) continue
+      if(!s.replacement&&!canGiveNotice(s,w)) continue
       s.workers.splice(i,1)
       let message=w.name+' geht in Rente.'
       if(s.replacement) {
