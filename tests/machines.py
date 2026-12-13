@@ -55,6 +55,14 @@ def play(engine):
         assert 'Durchgang blockiert' in pressure.inner_text()
         act('close', '#win-constraints').click()
         assert js('serialize(state)') == before
+        assert page.locator('#win-press0').is_visible()
+
+        # The proposed door is a trial. Only an explicit order may change cash or the layout.
+        page.locator('#tools [data-tool=constraints]').click()
+        act('compareDoor', '#win-constraints').click()
+        page.locator('.projection.routes').wait_for(timeout=20000)
+        assert js('serialize(state)') == before
+        js("closePlanner(false);openPanel('press0');updateUI(true)")
         head = page.locator('#win-press0 .station-summary')
         assert 'Durchgang blockiert' in head.inner_text()
         capture('jam')

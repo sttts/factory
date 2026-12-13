@@ -19,6 +19,12 @@ function stationPortrait(canvas,s,o) {
   setup(prior)
 }
 
+// A blocked trolley can be rerouted or used to compare a second door with staggered breaks.
+function passageAction(s) {
+  if(!s.chatting) return button('Konstruktion','blueprint',!!s.remodel)
+  return canAddDoor(s)?button('Tür und Pausen vergleichen','compareDoor',!!s.remodel):''
+}
+
 function stationAction(s,d) {
   const {cause,status,product,drive,o,crew,line,part}=d
   if(o.removed) return button('Neue Presse · 160 M','tradePress',s.money<160)
@@ -30,8 +36,7 @@ function stationAction(s,d) {
   if(status==='Defekt'||status==='Wartung nötig') return s.money<SERVICE_COST?link('Hausbank','bank'):
     button('Wartung · '+mark(SERVICE_COST),part?'machineCare':line?'lineMaintain':'service',!!serviceIssue(s,drive))
   if(status==='Baudock fehlt') return button('Baudock','followGoal:dock')
-  if(status==='Durchgang blockiert'&&s.chatting&&canAddDoor(s)) return button('Tür und Pausen vergleichen','compareDoor',!!s.remodel)
-  if(status==='Durchgang blockiert'&&!s.chatting) return button('Konstruktion','blueprint',!!s.remodel)
+  if(status==='Durchgang blockiert') return passageAction(s)
   if(cause==='staff') return staffingAction(s,line&&line.crew.length<3?lineJobs[line.crew.length]:crew.job)
   if(cause==='warehouse'||cause==='receive') return staffingAction(s,cause==='warehouse'?'Lager':'Anlieferung')
   if(cause==='money'||d.reason==='Zu wenig Geld') return link('Hausbank','bank')

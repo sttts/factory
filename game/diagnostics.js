@@ -58,7 +58,7 @@ function stationData(s,o) {
   else if(!main&&!line&&!part) status='Anschluss fehlt'
   else if(s.incident||s.strike) status=s.incident?.kind||'Streik'
   else if(drive.service) status='Wartung läuft'
-  else if(o.stopped) status='Ausgeschaltet'
+  else if(o.stopped&&!cart) status='Ausgeschaltet'
   else if(main&&!s.job) status='Kein Auftrag'
   else if(crew.status) status=crew.status
   else if(['Bedienung fehlt','Wartet auf Personal'].includes(status)) status='Bedienung unterwegs'

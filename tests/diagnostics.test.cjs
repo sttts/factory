@@ -13,7 +13,7 @@ test('the guide, map and press trace a blocked transfer to the same downstream s
       return [d.cause===target,d.reason,workProblem(s)?.title===d.reason,n.source.includes(d.reason)]
     }
     s.cart.stopped=true
-    const jam=sample(s.cart)
+    const jam=[...sample(s.cart),stationData(s,s.cart).status]
     s.cart.stopped=false
     s.waiting=bufferLimit(s,'pack')
     const table=sample(s.fittings[1])
@@ -21,7 +21,7 @@ test('the guide, map and press trace a blocked transfer to the same downstream s
     const pickup=sample('dispatch')
     ;[...jam,...table,...pickup,reserveAdvice(s,'pack').includes('Kapital')]
   `)
-  assert.deepEqual([...results],[true,'Durchgang blockiert',true,true,true,'Packtisch voll',true,true,true,'Abholung fehlt',true,true,true])
+  assert.deepEqual([...results],[true,'Durchgang blockiert',true,true,'Durchgang blockiert',true,'Packtisch voll',true,true,true,'Abholung fehlt',true,true,true])
 })
 
 test('receiving does not propose a second purchase, confuse products or conceal an embargo',()=>{

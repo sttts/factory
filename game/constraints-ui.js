@@ -37,7 +37,10 @@ function pressureActions(s,r) {
   if(r.key==='plant') return link(s.incident?'Arbeitsschutz':'Belegschaft',s.incident?'safety':'crew')
   if(r.kind==='staff') return link('Belegschaft','crew')+link('Einstellen','hire')
   if(r.target?.lineId) return button('Maschine zeigen','locateTool:'+r.target.type+'-'+cell(r.target.x,r.target.y))
-  if(r.stage==='cart') return (s.chatting&&canAddDoor(s)?extraDoor():'')+link('Teilewagen','cart')+link('Materialfluss','production')
+  if(r.stage==='cart') {
+    const plan=r.reason==='Durchgang blockiert'?passageAction(s):''
+    return plan+link('Teilewagen','cart')+link('Materialfluss','production')
+  }
   if(r.stage==='pack') {
     const belt=hasTech(s,9)?button('Förderband','construct:conveyor'):button('Rollenbahnen','upgradePath:9')
     return link('Packtisch','table0')+link('Einstellen','hire')+(deviceActive(s,'conveyor')?'':belt)
