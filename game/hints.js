@@ -343,10 +343,15 @@ function placeHint() {
   const width=coach.offsetWidth,height=coach.offsetHeight
   const x=box.left+box.width/2,y=box.top+box.height/2
   const zoom=$('.zoom').getBoundingClientRect()
-  const start=anchor.dataset.deal&&innerWidth>760?Math.min(box.right-24,zoom.right+4):6
-  const left=hintClamp(side?box.right+17:x-width/2,Math.max(6,start),innerWidth-width-6)
+
+  // Keep the welcome clear of the construction tools and both rows of phone controls.
+  const edge=anchor.closest('header,footer')?.getBoundingClientRect()||box
+  const end=innerWidth-width-6
+  const start=anchor.id==='guide'?Math.min(end,$('#tools').getBoundingClientRect().right+6):
+    anchor.dataset.deal&&innerWidth>760?Math.min(box.right-24,zoom.right+4):6
+  const left=hintClamp(side?box.right+17:x-width/2,Math.max(6,start),end)
   const limit=left<zoom.right?zoom.top:innerHeight
-  const top=hintClamp(side?y-height/2:below?box.bottom+16:box.top-height-16,6,limit-height-6)
+  const top=hintClamp(side?y-height/2:below?edge.bottom+16:edge.top-height-16,6,limit-height-6)
   coach.dataset.edge=side?'left':below?'top':'bottom'
   coach.classList.toggle('corner',!side&&!below&&x<left)
   coach.style.left=left+'px'
