@@ -49,7 +49,7 @@ const breakTopics={
   smoke:(s,{pair})=>s.smoking==='Verbot'&&pair.some(w=>w.trait===2),
   fumes:(s,c)=>c.air.some(a=>a[0]>=coughLevel),
   heat:(s,c)=>c.air.some(a=>a[1]>=sweatLevel),
-  safety:s=>s.closeCalls&&protection(s)<3,
+  safety:(s,c)=>s.closeCalls&&protection(s)<3&&c.pair.some(w=>w.serial===s.endangered),
   press:s=>!finishingLine(s)&&wornPress(s)>=0,
   money:s=>s.money<0,
   crisis:s=>s.crisis,
@@ -138,10 +138,15 @@ function recordTalk(s,a,b,until,place) {
     else s.missedMeal.read=true
   } else if(topic==='jam') view=people[first].mood>=65?'jamGood':'jamBad'
   else if(topic==='suggestion') voice=heard
-  else if(!script&&topic!=='quit'&&topic!=='loyal'&&!Object.hasOwn(staffStories,topic)) {
+  else if(!script&&!['quit','loyal','safety','heat','fumes'].includes(topic)&&!Object.hasOwn(staffStories,topic)) {
     const views=pair.map((w,i)=>staffViews(s,w,people[i],true))
     view=freshStory(log,'view',[...views[first],...views[1-first]])
     if(!views[first].includes(view)) voice=1-first
+  }
+  if(topic==='safety') voice=pair.findIndex(w=>w.serial===s.endangered)
+  if(topic==='fumes'||topic==='heat') {
+    const index=topic==='heat'?1:0
+    voice=context.air[0][index]>=context.air[1][index]?0:1
   }
   const entry={id,time:s.time,until,place,people,topic,view,voice}
   // Keep the entire rotation once, even though only twelve transcripts remain in the player’s notebook.
@@ -196,10 +201,11 @@ function validateTalk(s,fail) {
 const coreSubjects=Object.keys(breakTopics)
 const originalIssues={press:'press',jam:'traffic',heat:'heat',fumes:'air',safety:'crossing',
   overtime:'hours',wages:'wage',smoke:'smoke',stool:'rest'}
-const scriptRules=new Map()
+const scriptRules=new Map(),scriptGroups=[]
 function exchangeGroup(section,names,when,attributes={}) {
   const keys=names.split(' ')
   const rule={section,keys,when,...attributes}
+  scriptGroups.push(rule)
   for(const key of keys) {
     if(Object.hasOwn(breakTopics,key)||smallTalk.includes(key)) throw Error('Duplicate scene '+key)
     scriptRules.set(key,rule)
@@ -217,7 +223,7 @@ function eligibleScripts(s,context,log) {
   context.prior=log.filter(chat=>sameCrew(chat,context.pair))
 
   // Evaluate shared conditions once per group. Do not mix the end of one scene with another.
-  for(const rule of new Set(scriptRules.values())) {
+  for(const rule of scriptGroups) {
     if(!rule.when(s,context)) continue
     if(rule.speaker&&rule.speaker(s,context)<0) continue
     const pool=rule.followUp?resolved:extra
@@ -261,3 +267,42 @@ afterRepair('production','steadyBeat','press pressBeat chalkTurn earTest',s=>s.p
 afterRepair('production','newShortcut','jam cartWhistle palletLane detour singleFile',s=>openDoorCount(s)>1&&!s.cart.stopped)
 afterRepair('production','fullBin','emptyBin orderBook lastBlank',s=>s.stock[s.product]>0)
 afterRepair('production','clearTable','jammed shelfCount parcelTower fastSide',s=>s.job&&s.waiting===0&&s.deliveries>0)
+
+// The same light cycle, roster, breathing zone and idle poses as the people drawn on the floor.
+function nightCrew(s) {
+  return Math.cos(motionTime(s)*Math.PI/60)<0&&s.workers.some(w=>w.onDuty===false&&!w.training&&!w.sick)
+}
+function neighbourAtRest(s,c,activity) {
+  return s.workers.some(w=>w.onDuty&&w.agent&&w.pastime===activity&&!c.pair.includes(w)&&
+    c.pair.some(({agent:a})=>a&&Math.abs(a.x-w.agent.x)+Math.abs(a.y-w.agent.y)<=5))
+}
+const conditionsScene=(...args)=>exchangeGroup('conditions',...args)
+const affectedBy=(issue,index)=>({issue,roles:'Exposed worker and colleague',
+  speaker:(_,c)=>c.air.findIndex(a=>a[index]>=(index?sweatLevel:coughLevel))})
+const smokerSpeaks={roles:'Smoker and colleague',speaker:(_,c)=>c.pair.findIndex(w=>w.trait===2)}
+conditionsScene('lastTram soupKeys spareApron schoolGate inkSleeve',s=>s.hours>8,{issue:'hours'})
+conditionsScene('doubleEntry longDivision tiredHands',s=>s.hours===12,{issue:'hours'})
+conditionsScene('moonClock bakery silentHall nightBus',s=>nightCrew(s))
+conditionsScene('matchbook spareMinute coatPocket',s=>s.smoking==='Verbot',{...smokerSpeaks,issue:'smoke'})
+conditionsScene('rainRoof outsideOnly',s=>s.smoking==='Hof',smokerSpeaks)
+conditionsScene('ashTray',s=>s.smoking==='Halle',smokerSpeaks)
+conditionsScene('greySleeve chalkCloud finePrint scarf',breakTopics.fumes,affectedBy('air',0))
+conditionsScene('coldWater butterPaper coolSide saltLine',breakTopics.heat,affectedBy('heat',1))
+conditionsScene('yellowPaint shoePrint',s=>s.closeCalls>0&&protection(s)<3,{issue:'crossing'})
+conditionsScene('mirrorHalf',breakTopics.safety,{issue:'crossing',roles:'Worker at the crossing and colleague',
+  speaker:(s,c)=>c.pair.findIndex(w=>w.serial===s.endangered)})
+conditionsScene('firstAidBox bandage',(_,c)=>c.pair.some(w=>w.firstAid),
+  {speaker:(_,c)=>c.pair.findIndex(w=>w.firstAid),roles:'First aider and colleague'})
+conditionsScene('rollCall',(_,c)=>c.pair.some(w=>w.fireSafety),
+  {speaker:(_,c)=>c.pair.findIndex(w=>w.fireSafety),roles:'Fire warden and colleague'})
+conditionsScene('sportsPage', (s,c)=>neighbourAtRest(s,c,'read'))
+conditionsScene('cotRental', (s,c)=>neighbourAtRest(s,c,'cot'))
+conditionsScene('dustMap', (s,c)=>neighbourAtRest(s,c,'wipe'))
+conditionsScene('lullaby', (s,c)=>neighbourAtRest(s,c,'doze'))
+conditionsScene('oilCan', (s,c)=>neighbourAtRest(s,c,'care'))
+afterRepair('conditions','earlyHome','overtime lastTram soupKeys spareApron schoolGate inkSleeve doubleEntry longDivision tiredHands',s=>s.hours<=8)
+afterRepair('conditions','freshShirt','fumes greySleeve chalkCloud finePrint scarf',(s,c)=>!breakTopics.fumes(s,c)&&airPeak(s,0).peak<coughLevel)
+afterRepair('conditions','coolRoom','heat coldWater butterPaper coolSide saltLine',(s,c)=>!breakTopics.heat(s,c)&&airPeak(s,1).peak<sweatLevel)
+afterRepair('conditions','safeWalk','safety yellowPaint mirrorHalf shoePrint',s=>protection(s)>=3)
+afterRepair('conditions','courtyard','matchbook spareMinute coatPocket',s=>s.smoking==='Hof')
+afterRepair('conditions','firstSeat','stool',breakTopics.seat)

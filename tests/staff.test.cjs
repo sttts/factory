@@ -89,3 +89,66 @@ test('the save remembers previously heard scripts for longer than the transcript
   `)
   assert.equal(count,25)
 })
+
+test('all work conditions have observable triggers. Symptoms, certificates and complaints stay with the right person',()=>{
+  const results=model(`
+    const seen=new Set()
+    const base=()=>{
+      const s=startShift()
+      for(const post of [5,6]) Object.assign(employee(s,post),{onDuty:true,agent:{x:post,y:5,dx:0,dy:0,frac:0}})
+      return s
+    }
+    const speak=(s,place='door')=>{
+      const c=recordTalk(s,employee(s,5),employee(s,6),s.time+12,place)
+      const script=scriptRules.get(c.topic)
+      if(script?.roles&&c.people[c.voice].serial!==6) throw Error(c.topic+' '+script.roles)
+      seen.add(c.topic)
+      return c.topic
+    }
+    const s=base()
+    Object.assign(s,{hours:12,closeCalls:1,endangered:6,smoking:'Verbot',time:30,
+      air:{[cell(6,5)]:[coughLevel,sweatLevel]}})
+    Object.assign(employee(s,6),{trait:2,firstAid:true,fireSafety:true})
+    const extra=candidate(s)
+    s.workers.push({...extra,onDuty:false})
+    for(let i=0;i<200;i++) speak(s)
+    s.smoking='Halle'
+    for(let i=0;i<150;i++) speak(s)
+    s.smoking='Hof'
+    for(let i=0;i<150;i++) speak(s)
+    for(const pastime of ['wipe','care','read','doze','cot']) {
+      const idle=employee(s,1)
+      Object.assign(idle,{agent:{x:4,y:4},onDuty:true,pastime})
+      for(let i=0;i<150;i++) speak(s)
+    }
+    const fix=(before,after,source,target,place)=>{
+      const s=base()
+      before(s)
+      for(let i=0;i<180;i++) {
+        if(speak(s)!==source) continue
+        after(s)
+        if(speak(s,place)!==target) throw Error(target)
+        return
+      }
+      throw Error(source)
+    }
+    fix(s=>s.hours=10,s=>s.hours=8,'overtime','earlyHome')
+    fix(s=>s.air={[cell(6,5)]:[coughLevel,0]},s=>delete s.air,'fumes','freshShirt')
+    fix(s=>s.air={[cell(6,5)]:[0,sweatLevel]},s=>delete s.air,'heat','coolRoom')
+    fix(s=>{s.closeCalls=1;s.endangered=6},s=>s.objects.push(...[5,6,7].map(x=>({type:'fence',x,y:9}))), 'safety','safeWalk')
+    fix(s=>{s.smoking='Verbot';employee(s,6).trait=2},s=>s.smoking='Hof','spareMinute','courtyard')
+    fix(()=>{},s=>s.objects.push({type:'seat'}),'stool','firstSeat','bench')
+    const missing=[...scriptRules].filter(([key,rule])=>rule.section==='conditions'&&!seen.has(key)).map(([key])=>key)
+    const clean=base()
+    clean.air={[cell(1,1)]:[coughLevel,sweatLevel]}
+    clean.workers.push({...extra,onDuty:false})
+    const unrelated=new Set()
+    for(let i=0;i<180;i++) {
+      const key=speak(clean)
+      if(['heat','fumes'].includes(key)||scriptRules.get(key)?.section==='conditions') unrelated.add(key)
+    }
+    ;[missing,Array.from(unrelated)]
+  `)
+  assert.deepEqual([...results[0]],[])
+  assert.deepEqual([...results[1]],[])
+})

@@ -960,3 +960,324 @@ Die letzte Kiste ist weg.|Last box gone.|Dernière caisse partie.|Via l’ultima
 Jetzt gleich wieder mehr drauf?|Pile it up again?|On la remplit à nouveau ?|Lo riempiamo di nuovo?|¿La llenamos de nuevo?|また山積みにする？|马上再堆满？
 Eine nach der anderen reicht.|One at a time will do.|Une à la fois, ça suffit.|Una alla volta basta.|De una en una basta.|一箱ずつで十分。|一箱一箱来就好。
 `)
+
+shopScene('lastTram',`
+Die letzte Bahn kennt mich jetzt.|The last tram knows me now.|Le dernier tram me connaît.|L’ultimo tram mi conosce.|Ya me conoce el último tranvía.|終電とは顔なじみだよ。|末班电车都认识我了。
+Der Schaffner?|The conductor?|Le contrôleur ?|Il bigliettaio?|¿El revisor?|車掌と？|售票员？
+Die Rücklichter.|The tail lights.|Les feux arrière.|I fanali dietro.|Las luces traseras.|尾灯と。|尾灯。
+Schon wieder Überstunden?|Overtime again?|Encore des heures sup ?|Ancora straordinari?|¿Más horas extra?|また残業？|又加班？
+Ich krieg den Zuschlag.|I get extra pay.|J’ai la prime.|Mi danno la maggiorazione.|Cobro el plus.|手当は出る。|有补贴。
+Aber kein Taxi dafür.|Won’t buy a cab ride.|Pas de quoi payer un taxi.|Non basta per il taxi.|No da para un taxi.|タクシー代には足りないね。|不够打车的。
+`)
+
+shopScene('soupKeys',`
+Zu Hause steht mein Essen bereit.|My dinner’s waiting at home.|Mon dîner m’attend chez moi.|La cena mi aspetta a casa.|Mi cena me espera en casa.|家で夕飯が待ってる。|晚饭在家等我。
+Wie nett von ihnen.|That’s kind of them.|C’est gentil.|Che gentili.|Qué detalle.|優しいね。|真体贴。
+Direkt neben dem Frühstück.|Right next to breakfast.|Juste à côté du petit déjeuner.|Proprio accanto alla colazione.|Al lado del desayuno.|朝食の隣にね。|就在早饭旁边。
+Zeit für kürzere Schichten.|Time for shorter shifts.|Il faut raccourcir les journées.|Servono turni più corti.|Toca acortar turnos.|勤務を短くしよう。|该缩短工时了。
+`)
+
+shopScene('spareApron',`
+Wofür die zweite Schürze?|Why two aprons?|Pourquoi deux tabliers ?|Perché due grembiuli?|¿Por qué dos delantales?|エプロン二枚？|怎么两条围裙？
+Eine für jede Hälfte der Schicht.|One per half shift.|Un par demi-journée.|Uno per metà turno.|Uno por cada medio turno.|前半と後半用。|前后半班各一条。
+Früher reichte eine.|One used to last.|Un seul suffisait.|Prima bastava uno.|Antes bastaba uno.|昔は一枚で足りた。|以前一条就够。
+Früher reichten acht Stunden.|So did eight hours.|Huit heures aussi.|Prima bastavano otto ore.|Antes bastaban ocho horas.|八時間で足りたから。|以前八小时也够。
+`)
+
+shopScene('schoolGate',`
+Ich muss heute pünktlich los.|I need to leave on time.|Je dois partir à l’heure.|Devo uscire in orario.|Hoy salgo a mi hora.|今日は定時に出たい。|今天得准点走。
+Wir machen länger.|We’re working late.|On finit tard.|Si finisce tardi.|Alargamos turno.|残業だよ。|还得加班。
+Meine Tochter liest vor.|My daughter’s reading on stage.|Ma fille lit sur scène.|Mia figlia legge sul palco.|Mi hija lee en el escenario.|娘の朗読会でね。|女儿上台朗读。
+Dann übernehme ich die letzte Stunde.|I’ll cover the last hour.|Je prends la dernière heure.|Copro l’ultima ora.|Te cubro la última hora.|最後の一時間は代わる。|最后一小时我顶。
+Das hast du gestern auch schon gemacht.|You did that yesterday.|Déjà hier.|Anche ieri l’hai fatto.|Ya lo hiciste ayer.|昨日も代わってくれたね。|昨天你就替过我。
+Morgen bist du dran. Elternabend.|Your turn tomorrow. Parents’ evening.|À toi demain. Réunion de parents.|Domani tocca a te. Riunione dei genitori.|Mañana tú. Reunión de padres.|明日はお願い。保護者会だ。|明天换你。我开家长会。
+`)
+
+shopScene('inkSleeve',`
+Die Stechuhr geht nach.|Time clock’s slow.|La pointeuse retarde.|L’orologio del cartellino ritarda.|El reloj de fichar atrasa.|タイムカードの時計、遅いよ。|打卡钟慢了。
+Woran merkst du das?|How can you tell?|Comment tu le sais ?|Da cosa lo capisci?|¿Cómo lo sabes?|なぜわかる？|怎么看的？
+An meinem Ärmel steht schon Feierabend.|My sleeve says quitting time.|Ma manche dit sortie.|Sulla manica c’è già l’uscita.|Mi manga ya marca la salida.|袖には退勤の印が。|袖子上都印下班了。
+Das ist der Abdruck von gestern.|That’s yesterday’s stamp.|C’est le tampon d’hier.|È il timbro di ieri.|Es el sello de ayer.|それは昨日の。|那是昨天的章。
+`)
+
+shopScene('doubleEntry',`
+Ich hab die letzte Zahl doppelt geschrieben.|I wrote the last number twice.|J’ai écrit deux fois le dernier chiffre.|Ho scritto due volte l’ultimo numero.|Escribí dos veces la última cifra.|最後の数を二回書いた。|最后一个数我写了两遍。
+Welche von beiden ist richtig?|Which one’s right?|Lequel est bon ?|Qual è giusto?|¿Cuál es correcta?|どっちが正しい？|哪个对？
+Beide. Ich hab zweimal gezählt.|Both. I counted twice.|Les deux. J’ai compté deux fois.|Entrambi. Ho contato due volte.|Ambas. Conté dos veces.|両方。二回数えた。|都对。数了两次。
+Nach zwölf Stunden zählen wir zu zweit.|On twelve-hour shifts we count in pairs.|En douze heures on compte à deux.|Nei turni da dodici ore contiamo in due.|En turnos de doce contamos en pareja.|十二時間勤務では二人で数えよう。|十二小时的班咱俩一起数。
+`)
+
+shopScene('longDivision',`
+Zwölf Stunden hier, acht im Bett.|Twelve hours here, eight in bed.|Douze heures ici, huit au lit.|Dodici ore qui, otto a letto.|Doce horas aquí, ocho en cama.|ここで十二時間、寝るのに八時間。|这儿十二小时，睡觉八小时。
+Bleiben vier für dich.|Four to yourself.|Il t’en reste quatre.|Ne restano quattro per te.|Te quedan cuatro.|自由時間は四時間。|还剩四小时。
+Zwei davon im Bus.|Two on the bus.|Dont deux en bus.|Due in autobus.|Dos en autobús.|二時間はバス。|两小时坐公交。
+Dann lern den Fahrer kennen.|Get to know the driver.|Fais connaissance avec le chauffeur.|Fai amicizia con l’autista.|Haz amistad con el conductor.|運転手と仲良くなろう。|跟司机交个朋友吧。
+`)
+
+shopScene('tiredHands',`
+Meine Hände zittern.|My hands are shaking.|Mes mains tremblent.|Mi tremano le mani.|Me tiemblan las manos.|手が震える。|我手发抖。
+Seit wann denn?|Since when?|Depuis quand ?|Da quando?|¿Desde cuándo?|いつから？|从什么时候开始？
+Immer bei den Zwölfstundenschichten.|Every twelve-hour shift.|À chaque poste de douze heures.|Ogni turno da dodici ore.|Cada turno de doce horas.|十二時間勤務のたび。|每次上十二小时班都这样。
+Wir holen jetzt Ablösung.|We’ll get relief now.|On va chercher la relève.|Cerchiamo subito un cambio.|Busquemos relevo ya.|すぐ交代を頼もう。|马上找人替。
+`)
+
+shopScene('moonClock',`
+Die Uhr draußen ist kaputt.|Outside clock’s broken.|L’horloge dehors est cassée.|L’orologio fuori è rotto.|Se rompió el reloj de fuera.|外の時計が壊れた。|外面的钟坏了。
+Welche Uhr draußen?|Which outside clock?|Quelle horloge dehors ?|Quale orologio fuori?|¿Qué reloj de fuera?|外に時計？|外面哪来的钟？
+Der Mond steht immer noch da.|Moon hasn’t moved.|La lune n’a pas bougé.|La luna non si è mossa.|La luna sigue ahí.|月が動かない。|月亮还在原地。
+Der hat auch Nachtschicht.|It’s on nights too.|Elle est de nuit aussi.|Fa la notte anche lei.|También hace noches.|月も夜勤だ。|它也上夜班。
+`)
+
+shopScene('bakery',`
+Riechst du das Brot?|Smell the bread?|Tu sens le pain ?|Senti il pane?|¿Hueles el pan?|パンの匂いがする？|闻到面包香了吗？
+Die Bäckerei fängt an.|Bakery’s starting up.|Le boulanger commence.|Il forno comincia.|Empieza la panadería.|パン屋が仕事を始めた。|面包房开工了。
+Und wir hören bald auf.|We’re nearly done.|Et nous on va finir.|Noi quasi finito.|Nosotros ya casi acabamos.|こっちはもうすぐ終わり。|咱们快收工了。
+Einmal tauschen?|Swap for once?|On échange un jour ?|Facciamo cambio?|¿Cambiamos un día?|一度交代する？|换一天试试？
+Nein, ich bleibe lieber Kundschaft.|I’d rather stay a customer.|Je préfère acheter le pain.|Preferisco comprare il pane.|Prefiero comprar el pan.|お客でいたいな。|我还是当顾客吧。
+Dann bring ich Brötchen mit.|I’ll bring rolls then.|Je rapporterai des petits pains.|Porterò i panini.|Traeré panecillos.|じゃパン買ってくる。|那我去买面包。
+`)
+
+shopScene('silentHall',`
+Nachts hört man die Halle besser.|You hear the hall better at night.|La nuit on entend mieux l’atelier.|Di notte si sente meglio il reparto.|De noche se oye mejor la nave.|夜は工場の音がよく聞こえる。|夜里听厂房动静更清楚。
+Sogar das Tor hinten.|Even the back gate.|Même le portail du fond.|Perfino il cancello dietro.|Hasta el portón trasero.|奥の門まで。|连后门都听得见。
+Woran erkennst du das?|How can you tell?|Comment tu le reconnais ?|Come lo riconosci?|¿Cómo lo distingues?|どう見分ける？|怎么认出来的？
+Es quietscht in zwei Sprachen.|It squeaks in two languages.|Il grince en deux langues.|Cigola in due lingue.|Chirría en dos idiomas.|二か国語できしむ。|它用两种语言吱呀响。
+`)
+
+shopScene('nightBus',`
+Fährst du nachher mit dem Nachtbus?|Taking the night bus later?|Tu prends le bus de nuit ?|Prendi il notturno dopo?|¿Luego coges el nocturno?|帰りは深夜バス？|下班坐夜班车吗？
+Ich laufe am Kanal entlang.|I walk along the canal.|Je longe le canal à pied.|Cammino lungo il canale.|Voy andando por el canal.|運河沿いを歩く。|我沿运河走。
+Allein?|Alone?|Sans compagnie ?|Senza compagnia?|¿Sin compañía?|一人で？|一个人？
+Zu zweit wär mir lieber.|I’d prefer company.|À deux ce serait mieux.|Preferirei in due.|Prefiero ir en pareja.|二人がいいな。|两个人更好。
+`)
+
+shopScene('matchbook',`
+Mein Streichholzheft ist noch voll.|My matchbook’s still full.|Mon carnet d’allumettes est plein.|Ho ancora tutti i fiammiferi.|Tengo la caja de cerillas llena.|マッチが減らない。|火柴还是满的。
+Seit dem Verbot?|Since the ban?|Depuis l’interdiction ?|Da quando è vietato?|¿Desde la prohibición?|禁煙になって？|从禁烟开始？
+Ja. Jetzt notier ich meine Pausen drauf.|Yes. I mark breaks on it now.|Oui. J’y note mes pauses.|Sì. Segno le pause sul blocchetto.|Sí. Ahora anoto las pausas ahí.|うん。箱に休憩を記録してる。|嗯。现在盒上记休息。
+Sind das Striche oder Zigaretten?|Are those marks or cigarettes?|Des traits ou des cigarettes ?|Trattini o sigarette?|¿Rayas o cigarrillos?|線？たばこ？|这是竖线还是香烟？
+Minuten.|Minutes.|Des minutes.|Minuti.|Minutos.|分数だよ。|分钟。
+Dann fehlen dir welche.|You’re short a few.|Il t’en manque.|Te ne mancano.|Te faltan unos cuantos.|何分か足りないね。|那你少歇了几分钟。
+`)
+
+shopScene('spareMinute',`
+Ohne Zigarette weiß ich nicht, wohin mit der Hand.|Without a cigarette my hand feels empty.|Sans cigarette j’ai la main vide.|Senza sigaretta ho la mano vuota.|Sin cigarrillo me sobra una mano.|たばこがないと手持ち無沙汰。|没烟抽，手没处放。
+Hier, mein Becher.|Here, hold my mug.|Tiens ma tasse.|Tieni la tazza.|Sujeta mi taza.|私のカップ持って。|帮我拿杯子。
+Jetzt hast du beide Hände frei.|Now you have both hands free.|Tu as les mains libres maintenant.|Ora hai le mani libere.|Ahora tienes las dos libres.|両手が空いたね。|这下你腾出两只手了。
+Für deinen Kaffee.|To pour your coffee.|Pour te servir du café.|Per versarti il caffè.|Para servirte café.|君にコーヒーを注ぐため。|给你倒咖啡。
+`)
+
+shopScene('coatPocket',`
+Was raschelt in meiner Tasche?|Hear my pocket rustle?|Tu entends ma poche ?|Senti il fruscio in tasca?|¿Oyes mi bolsillo?|ポケットの音、聞こえる？|听我口袋里这声响？
+Die letzte Packung?|Last pack?|Dernier paquet ?|Ultimo pacchetto?|¿El último paquete?|最後の一箱？|最后一包？
+Pfefferminz. Seit dem Rauchverbot.|Mints since the ban.|Des menthes depuis l’interdiction.|Mentine da quando è vietato fumare.|Mentas desde la prohibición.|禁煙になってからミント。|禁烟后换薄荷糖了。
+Dann bitte eins für mich.|One for me, please.|Une pour moi alors.|Allora una per me.|Una para mí, por favor.|一つちょうだい。|给我一颗吧。
+`)
+
+shopScene('rainRoof',`
+Zum Rauchen muss ich in den Hof.|I have to smoke in the yard.|Je dois fumer dans la cour.|Devo fumare in cortile.|Solo puedo fumar en el patio.|吸うなら中庭だ。|抽烟只能去院里。
+Auch bei Regen?|Even in rain?|Même sous la pluie ?|Anche con la pioggia?|¿Aunque llueva?|雨でも？|下雨也去？
+Der Hof ist bei jedem Wetter geöffnet.|Yard’s open in all weathers.|Elle ouvre par tous les temps.|È aperto con ogni tempo.|Abre haga el tiempo que haga.|全天候営業だからね。|院子风雨无休。
+Ein Dach wär ein Anfang.|A roof would help.|Un toit aiderait.|Servirebbe un tetto.|Un techo ayudaría.|屋根が欲しいね。|有个棚就好。
+`)
+
+shopScene('outsideOnly',`
+Ich geh kurz in den Hof.|I’m stepping into the yard.|Je sors dans la cour.|Vado in cortile un attimo.|Salgo un momento al patio.|ちょっと中庭へ。|我去院子一趟。
+Warte, ich komm mit.|Wait, I’m coming.|Attends, je viens.|Aspetta, vengo.|Espera, voy contigo.|待って、一緒に行く。|等等，我也去。
+Du rauchst doch gar nicht.|You don’t even smoke.|Mais tu ne fumes pas.|Tu non fumi mica.|Pero tú no fumas.|たばこ吸わないよね。|你又不抽烟。
+Ich hör dir gern zu.|I like listening to you.|J’aime t’écouter.|Mi piace ascoltarti.|Me gusta escucharte.|話を聞くのが好きなんだ。|我喜欢听你说话。
+`)
+
+shopScene('ashTray',`
+Hier drin darf ich rauchen.|I’m allowed to smoke in here.|J’ai le droit de fumer ici.|Qui posso fumare.|Aquí puedo fumar.|ここでは吸っていい。|这里允许抽烟。
+Ich würde gern atmen.|I’d like to breathe.|J’aimerais respirer.|Vorrei respirare.|Quisiera respirar.|息がしたいな。|我想喘口气。
+Ich geh raus.|I’ll go outside.|Je vais sortir.|Esco fuori.|Salgo fuera.|外に行くよ。|我去外面。
+Danke. Ich halt dir den Platz frei.|Thanks. I’ll save your seat.|Merci. Je garde ta place.|Grazie. Ti tengo il posto.|Gracias. Te guardo el sitio.|ありがとう。場所取っとく。|谢谢。给你留位。
+`)
+
+shopScene('greySleeve',`
+Mein Ärmel war heute früh weiß.|My sleeve was white this morning.|Ma manche était blanche ce matin.|La manica era bianca stamattina.|Mi manga era blanca esta mañana.|今朝は袖が白かった。|早上袖子还是白的。
+Da am Saum sieht man’s noch.|Still is at the cuff.|Encore au poignet.|Lo è ancora al polso.|El puño aún lo es.|手首はまだ白い。|袖口还是白的。
+Der hing unterm Handschuh.|That part was under my glove.|Sous le gant.|Era sotto il guanto.|Estaba bajo el guante.|手袋の下だから。|手套遮着嘛。
+Zeig das der Leitung.|Show management.|Montre ça à la direction.|Mostralo alla direzione.|Enséñaselo a dirección.|上に見せよう。|拿给领导看。
+Die sagt wieder Wäscherei.|They’ll send me to laundry again.|Encore la blanchisserie.|Mi manderanno in lavanderia.|Otra vez a la lavandería.|また洗濯に回される。|又得去洗衣房。
+Nimm den sauberen Handschuh als Vergleich.|Take the clean glove as evidence.|Apporte le gant propre pour comparer.|Porta il guanto pulito per confronto.|Lleva el guante limpio para comparar.|比べるため清潔な手袋も持って。|带只干净手套作对照。
+`)
+
+shopScene('chalkCloud',`
+Meine Stimme kratzt schon.|My voice is going rough.|Ma voix s’enroue.|Mi si abbassa la voce.|Se me pone ronca la voz.|声がかすれる。|我嗓子都哑了。
+Seit dem Kreidestaub?|Since that chalk dust?|Depuis la poussière de craie ?|Dalla polvere di gesso?|¿Desde el polvo de tiza?|チョークの粉のせい？|粉笔灰呛的？
+Die Kreide ist längst weg.|Chalk’s long gone.|La craie est partie depuis longtemps.|Il gesso è finito da tempo.|La tiza se acabó hace tiempo.|チョークはとっくに片付けた。|粉笔早就收了。
+Dann schauen wir nach der Absaugung.|Let’s check extraction.|Vérifions l’aspiration.|Controlliamo l’aspirazione.|Revisemos la extracción.|排気を確認しよう。|查查排风。
+`)
+
+shopScene('finePrint',`
+Lies mir bitte die letzte Zeile vor.|Read me the last line, please.|Lis-moi la dernière ligne.|Leggimi l’ultima riga.|Léeme la última línea.|最後の行、読んで。|请念最后一行。
+Zu klein gedruckt?|Print too small?|Trop petit ?|Caratteri piccoli?|¿Letra pequeña?|字が小さい？|字太小？
+Zu viel Dunst.|Too much haze.|Trop de brume.|Troppa foschia.|Demasiada neblina.|煙でかすむ。|烟雾太重。
+Komm mit raus, da lesen wir beide.|Come outside. We’ll both read it.|Sortons. On lira ensemble.|Usciamo, leggiamo insieme.|Salgamos a leer juntos.|外で一緒に読もう。|出去一起看吧。
+`)
+
+shopScene('scarf',`
+Bei dem Husten denken alle, ich sei erkältet.|Everyone thinks I’ve caught a cold.|Tout le monde croit que j’ai un rhume.|Pensano tutti che abbia il raffreddore.|Todos creen que tengo un resfriado.|咳で風邪だと思われてる。|咳得大家都以为我感冒了。
+Bist du das denn?|Have you?|C’est vrai ?|Ce l’hai?|¿Lo tienes?|風邪なの？|真感冒了？
+Nur hier drin.|Only in here.|Seulement ici.|Solo qui dentro.|Solo aquí dentro.|ここにいる間だけ。|只在这儿。
+Das gehört ins Betriebsbuch.|Put that in the log.|Il faut le noter au registre.|Va messo a verbale.|Que conste en el parte.|日誌に書こう。|得记到日志上。
+`)
+
+shopScene('coldWater',`
+Ich hab schon wieder Durst.|I’m thirsty again.|J’ai encore soif.|Ho di nuovo sete.|Vuelvo a tener sed.|また喉が渇いた。|我又渴了。
+Hier, nimm meine Flasche.|Take my bottle.|Prends ma bouteille.|Tieni la mia bottiglia.|Toma mi botella.|私の水筒どうぞ。|喝我的水。
+Dann hast du keine mehr.|You’ll be out too.|Tu n’auras plus rien.|Tu resti senza.|Y tú te quedas sin agua.|君の分がなくなる。|那你就没了。
+Wir gehen beide zum Hahn.|Let’s both go to the tap.|Allons au robinet ensemble.|Andiamo insieme al rubinetto.|Vamos al grifo juntos.|一緒に水をくもう。|一起去接水吧。
+`)
+
+shopScene('butterPaper',`
+Das Papier klebt an meinem Arm.|Paper’s stuck to my arm.|Le papier me colle au bras.|La carta mi resta sul braccio.|Se me pega el papel al brazo.|紙が腕に張り付く。|纸粘胳膊上了。
+War da Leim dran?|Glue on it?|De la colle ?|C’era colla?|¿Llevaba cola?|のりが付いた？|有胶水？
+Nee. Schweiß.|No. Sweat.|Non. La sueur.|No. Sudore.|No. Sudor.|違う。汗だ。|不是。汗。
+Ich hol dir ein Tuch und die Ablösung.|I’ll get a towel and someone to cover.|Je cherche une serviette et la relève.|Cerco un asciugamano e un cambio.|Traigo una toalla y relevo.|タオルと交代を頼んでくる。|我去拿毛巾，找人替你。
+`)
+
+shopScene('coolSide',`
+Wo ist die kühle Seite hier?|Where’s the cool side?|Où est le côté frais ?|Dov’è il lato fresco?|¿Dónde hace fresco?|涼しい所は？|哪边凉快？
+Drei Schritte weiter.|Three steps over.|Trois pas plus loin.|Tre passi più in là.|Tres pasos más allá.|三歩先。|再走三步。
+Da ist es genauso heiß.|Just as hot there.|Il fait aussi chaud.|Fa caldo uguale.|Hace el mismo calor.|ここも暑い。|一样热。
+Dann gehen wir noch drei.|Three more, then.|Encore trois pas.|Altri tre allora.|Otros tres entonces.|あと三歩。|再来三步。
+So landen wir am Tor.|We’ll reach the gate like this.|On va finir au portail.|Finiremo al cancello.|Así llegamos al portón.|門まで行っちゃうよ。|要走到厂门口了。
+Das war der Plan.|That was the plan.|C’était prévu.|Era il piano.|Ese era el plan.|そのつもり。|就是这个打算。
+`)
+
+shopScene('saltLine',`
+Siehst du den Rand am Kragen?|See the rim on my collar?|Tu vois cette trace au col ?|Vedi l’alone sul colletto?|¿Ves el cerco del cuello?|襟の輪、見える？|看见衣领这圈了吗？
+Salz vom Schwitzen.|Salt from sweating.|Le sel de la sueur.|Sale del sudore.|Sal del sudor.|汗の塩だ。|汗里的盐。
+Oben messen sie nur die Raumtemperatur.|Upstairs they measure the room average.|En haut ils prennent la moyenne.|Sopra misurano la media.|Arriba miden la media.|上は室温の平均しか測らない。|楼上只测平均室温。
+Dann sollen sie mal hier unten messen.|Have them measure down here.|Qu’ils mesurent ici en bas.|Che misurino qui sotto.|Que midan aquí abajo.|今度はここで測ってもらおう。|让他们到下面来测。
+`)
+
+shopScene('yellowPaint',`
+Gelb ist eine schöne Farbe.|Yellow’s a nice colour.|Le jaune est joli.|Il giallo è bello.|Bonito el amarillo.|黄色はきれいだね。|黄色挺好看。
+Für die Staplerspur?|For the forklift lane?|Pour la voie des chariots ?|Per la corsia dei muletti?|¿Para el carril de carretillas?|フォークリフト用に？|叉车道？
+Ja. Nur hält Farbe keinen Stapler auf.|Yes. Paint won’t stop a forklift though.|Oui. Mais la peinture ne les arrête pas.|Sì. Ma la vernice non li ferma.|Sí. Pero la pintura no las frena.|でも塗料じゃ車両は止まらない。|可油漆拦不住叉车。
+Ein Zaun trennt wenigstens die Wege.|A fence would separate traffic.|Une barrière séparerait les parcours.|Una barriera separa i percorsi.|Una valla separaría los caminos.|柵で通路を分けよう。|护栏至少能分道。
+`)
+
+shopScene('mirrorHalf',`
+Der Stapler kam mir ziemlich nah.|That forklift came close to me.|Le chariot est passé tout près.|Il muletto è passato vicino.|Pasó muy cerca la carretilla.|リフト、近かったね。|叉车刚才离得真近。
+Ich hab dich gar nicht gesehen.|I didn’t even see you.|Je ne te voyais même pas.|Non ti vedevo neanche.|Ni te veía.|君が見えなかった。|都没看见你。
+Das ist das Problem.|That’s the problem.|C’est bien le problème.|È questo il problema.|Ese es el problema.|そこが問題。|这就是问题。
+Melden wir das zusammen.|Let’s report it together.|Signalons-le ensemble.|Segnaliamolo insieme.|Avisemos juntos.|一緒に報告しよう。|咱俩一起报告。
+`)
+
+shopScene('shoePrint',`
+Ist das im Unfallbuch?|Is it in the accident log?|C’est au registre des accidents ?|È nel registro infortuni?|¿Está en el registro de accidentes?|事故記録に書いた？|登记事故了吗？
+Es ist doch gut gegangen.|Nothing happened though.|On s’en est bien tirés.|È andata bene.|No pasó nada.|無事だったよ。|不是没出事吗？
+Dann steht da seit Wochen nichts.|So the book’s been empty for weeks.|Donc rien d’écrit depuis des semaines.|Allora è vuoto da settimane.|Entonces lleva semanas vacío.|なら何週間も空欄だ。|那册子几周都空着。
+Genau.|Exactly.|Exact.|Esatto.|Exacto.|そうだね。|对啊。
+Wie sollen sie oben davon wissen?|How will management know?|Comment le sauront-ils en haut ?|Come lo sapranno in direzione?|¿Cómo se enterarán arriba?|上はどうやって知る？|领导怎么知道？
+Ich trag den Beinaheunfall ein.|I’ll log the near miss.|Je note le quasi-accident.|Segno il mancato incidente.|Anotaré el susto.|ヒヤリハットで記録する。|我记成险情。
+`)
+
+shopScene('firstAidBox',`
+Seit dem Kurs seh ich überall Verbandskästen.|Since training I notice every first aid box.|Depuis le stage je vois toutes les trousses.|Dal corso noto ogni cassetta di pronto soccorso.|Desde el curso me fijo en cada botiquín.|講習以来、救急箱が目につく。|培训后我总留意急救箱。
+Und hier?|And here?|Et ici ?|E qui?|¿Y aquí?|ここでは？|这儿呢？
+Da schau ich zuerst, wer den Schlüssel hat.|First I check who has the key.|Je cherche d’abord qui a la clé.|Cerco prima chi ha la chiave.|Primero averiguo quién tiene la llave.|まず鍵の持ち主を確認。|先看谁拿着钥匙。
+Zeig mir das auch.|Show me too.|Montre-moi aussi.|Mostralo anche a me.|Enséñamelo también.|私にも教えて。|也教教我。
+`)
+
+shopScene('bandage',`
+Bei der Erste-Hilfe-Prüfung hab ich gezittert.|My hands shook in the first aid test.|Je tremblais à l’examen de secourisme.|Tremavo all’esame di primo soccorso.|Me temblaban las manos en el examen de primeros auxilios.|救護の試験で手が震えた。|急救考试时我手发抖。
+Vor Aufregung?|Nerves?|Le trac ?|L’emozione?|¿Nervios?|緊張して？|紧张？
+Meine Prüfperson war der Meister.|My patient was the foreman.|Le patient était le chef.|Il paziente era il capo.|El paciente era el encargado.|患者役が職長でね。|扮病人的是工长。
+Hast du bestanden?|Did you pass?|Tu as réussi ?|Hai superato l’esame?|¿Aprobaste?|合格した？|你过了吗？
+Ich ja.|I did.|Moi oui.|Io sì.|Yo sí.|私はね。|我过了。
+Und er hat stillgehalten?|And did he keep still?|Et lui, il a su rester tranquille ?|E lui è stato fermo?|¿Y él se quedó quieto?|職長はじっとできた？|他坐得住吗？
+`)
+
+shopScene('rollCall',`
+Im Brandschutzkurs fehlte einer beim Zählen.|We were one short at fire training.|Il en manquait un au cours incendie.|Ne mancava uno al corso antincendio.|Faltaba uno en el curso contra incendios.|防火講習の点呼で一人足りなかった。|消防课点名少了一个人。
+Verlaufen?|Someone lost?|Perdu ?|Perso?|¿Se perdió?|迷子？|迷路了？
+Er führte die Liste.|He was taking attendance.|Il faisait l’appel.|Faceva l’appello.|Pasaba lista.|点呼係本人。|他在点名。
+Hat sich selbst vergessen?|Forgot to count himself?|Il s’est oublié ?|Si è dimenticato di contarsi?|¿Olvidó contarse?|自分を数え忘れた？|忘了数自己？
+`)
+
+shopScene('sportsPage',`
+Da liest jemand schon den Sportteil.|Someone’s on the sports page already.|Quelqu’un lit déjà les sports.|Qualcuno legge già lo sport.|Alguien ya lee deportes.|もうスポーツ欄を読んでる人が。|有人都看上体育版了。
+Ist die Arbeit alle?|Out of work?|Plus de travail ?|Finito il lavoro?|¿Se acabó el trabajo?|仕事終わった？|没活了？
+An dem Platz offenbar ja.|At that station, apparently.|À ce poste, apparemment.|Lì pare di sì.|En ese puesto parece que sí.|あの持ち場はね。|那个岗位好像是。
+Ich frag mal, ob wir tauschen können.|I’ll ask about swapping.|Je vais proposer un échange.|Chiedo se facciamo cambio.|Preguntaré si cambiamos.|交代できるか聞こう。|问问能不能换。
+`)
+
+shopScene('cotRental',`
+Seit wann steht da ein Feldbett?|Since when is there a camp bed?|Depuis quand ce lit de camp ?|Da quando c’è una branda?|¿Desde cuándo hay un catre?|いつから簡易ベッドが？|哪来的行军床？
+Seit die Arbeit ausgegangen ist.|Since the work ran out.|Depuis la fin du travail.|Da quando manca il lavoro.|Desde que se acabó la tarea.|仕事が切れてから。|没活后搬来的。
+Wer hat das genehmigt?|Who approved that?|Qui a autorisé ça ?|Chi l’ha autorizzata?|¿Quién lo autorizó?|誰の許可？|谁批准的？
+Die lange Wartezeit.|The long wait.|La longue attente.|La lunga attesa.|La larga espera.|長い待ち時間。|漫长的等待。
+`)
+
+shopScene('dustMap',`
+Da wird schon zum zweiten Mal gewischt.|Another wipe over there.|On essuie encore là-bas.|Lì puliscono di nuovo.|Allí limpian otra vez.|向こうはまた拭いてる。|那边又在擦。
+Sonst nichts zu tun?|Nothing else to do?|Rien d’autre à faire ?|Nient’altro da fare?|¿Nada más que hacer?|ほかの仕事は？|没别的活？
+Nichts bis zum nächsten Teil.|Not until the next part arrives.|En attendant la pièce suivante, non.|Fino al prossimo pezzo, no.|Hasta la pieza siguiente, no.|次の部品が来るまでなし。|等下个零件呢。
+Dann wissen wir, wo wir Hilfe bekommen.|Now we know where to find help.|On sait où trouver du renfort.|Sappiamo dove trovare aiuto.|Ya sabemos dónde buscar ayuda.|手伝いを頼めるね。|知道去哪儿找帮手了。
+`)
+
+shopScene('lullaby',`
+Hörst du das Sägen?|Hear that sawing?|Tu entends scier ?|Senti la sega?|¿Oyes esa sierra?|のこぎりの音？|听见拉锯声没？
+Hier schläft jemand ein.|Someone’s nodding off.|Quelqu’un somnole.|Qualcuno sonnecchia.|Alguien cabecea.|誰か居眠りしてる。|有人打盹。
+So lang warten wir schon?|Waiting that long?|On attend depuis si longtemps ?|Si aspetta da tanto?|¿Tanto llevamos esperando?|そんなに待ってる？|等这么久了？
+Für einen kleinen Traum reicht’s.|Enough for a little dream.|Assez pour un petit rêve.|Abbastanza per un sogno breve.|Da para un sueño corto.|短い夢くらいは。|够做个小梦。
+`)
+
+shopScene('oilCan',`
+Wieso wird drüben geölt?|Why are they oiling over there?|Pourquoi on huile là-bas ?|Perché lubrificano laggiù?|¿Por qué engrasan allí?|向こうはなぜ注油を？|那边怎么在上油？
+Gerade nichts zu tun.|No work right now.|Pas de travail pour l’instant.|Per ora niente lavoro.|Ahora no hay trabajo.|今は暇だから。|暂时没活。
+Die Wartung freut sich.|Maintenance will be pleased.|L’entretien va apprécier.|La manutenzione sarà contenta.|Mantenimiento se alegrará.|整備係が喜ぶ。|维修班会高兴。
+Noch mehr, wenn bald wieder Arbeit kommt.|Even happier when work picks up.|Encore plus si le travail reprend.|Ancora di più se torna il lavoro.|Más si vuelve el trabajo.|仕事が戻ればもっとね。|有活了更高兴。
+`)
+
+shopScene('earlyHome',`
+Heute komm ich bei Tageslicht heim.|I’ll get home in daylight today.|Je rentrerai de jour aujourd’hui.|Oggi torno con la luce.|Hoy llegaré de día.|今日は明るいうちに帰れる。|今天能趁天亮到家。
+Mit dem kürzeren Dienst?|On the shorter shift?|Avec la journée réduite ?|Col turno più corto?|¿Con el turno más corto?|勤務が短くなったから？|工时缩短了？
+Ich muss mir den Weg neu merken.|I have to learn the way again.|Je dois réapprendre le chemin.|Devo imparare di nuovo la strada.|Tendré que reaprender el camino.|道を覚え直さなきゃ。|得重新认路了。
+Nimm die Straße mit den Kindern.|Take the street with the kids.|Prends la rue des enfants.|Prendi quella dei bambini.|Ve por la calle de los niños.|子どものいる道を通って。|走孩子们玩的那条街。
+Da ist meine auch dabei.|My daughter plays there too.|Ma fille y joue aussi.|Ci gioca anche mia figlia.|Mi hija también juega allí.|娘もそこで遊んでるよ。|我女儿也在那儿玩。
+Eben.|Exactly.|Justement.|Appunto.|Por eso.|だからさ。|对呀。
+`)
+
+shopScene('freshShirt',`
+Endlich wieder Luft hier.|Air we can breathe again.|On respire de nouveau.|Si respira di nuovo.|Volvemos a respirar.|やっと空気が良くなった。|总算能好好呼吸了。
+Du hast den ganzen Satz geschafft.|You got through a whole sentence.|Tu as fini ta phrase.|Hai finito la frase.|Terminaste la frase.|最後まで言えたね。|你说完一整句了。
+Ohne Husten.|Without coughing.|Sans tousser.|Senza tossire.|Sin toser.|せきこまずに。|没咳嗽。
+Den Satz hängen wir oben aus.|Let’s post that sentence upstairs.|On l’affiche à la direction.|Appendiamola in direzione.|Colguemos esa frase en dirección.|上にその言葉を貼ろう。|这句话贴到楼上吧。
+`)
+
+shopScene('coolRoom',`
+Der Kragen bleibt trocken.|My collar’s staying dry.|Mon col reste sec.|Il colletto resta asciutto.|El cuello sigue seco.|襟が乾いたままだ。|衣领还是干的。
+Endlich kühler.|Cooler at last.|Enfin plus frais.|Finalmente più fresco.|Por fin refresca.|涼しくなったね。|总算凉快了。
+Ich hatte zwei Hemden dabei.|I brought two shirts.|J’avais pris deux chemises.|Avevo due camicie.|Traje dos camisas.|シャツを二枚持ってきた。|我带了两件衬衫。
+Lass eins im Schrank.|Leave one in the locker.|Laisse-en une au casier.|Lasciane una nell’armadietto.|Deja una en la taquilla.|一枚はロッカーに置こう。|留一件在柜里吧。
+`)
+
+shopScene('safeWalk',`
+Jetzt steht der Zaun an der Spur.|The lane’s fenced now.|La voie a sa barrière.|Ora la corsia ha il recinto.|Ya hay valla en el carril.|通路に柵が付いた。|车道装上护栏了。
+Ich seh dich wieder gehen.|You’re walking again.|Tu marches à nouveau.|Ti rivedo camminare.|Vuelves a caminar.|また歩いてるね。|你又能正常走路了。
+Was hab ich vorher gemacht?|What was I doing before?|Je faisais quoi avant ?|Prima cosa facevo?|¿Qué hacía antes?|前は何してた？|以前怎么了？
+Bei jedem Stapler einen Satz zurück.|Jumping back at each forklift.|Un bond à chaque chariot.|Un salto indietro a ogni muletto.|Saltar atrás con cada carretilla.|リフトのたびに飛びのいてた。|每过一辆叉车就往后跳。
+`)
+
+shopScene('courtyard',`
+Im Hof darf ich wieder rauchen.|I can smoke in the yard again.|Je peux refumer dans la cour.|Posso rifumare in cortile.|Vuelvo a poder fumar en el patio.|中庭でまた吸える。|院里又能抽烟了。
+Benutzt du das gleich aus?|Taking advantage already?|Tu en profites déjà ?|Ne approfitti subito?|¿Ya lo aprovechas?|さっそく吸う？|这就抽？
+Erst mal stell ich mich hin.|First I’ll just stand there.|Je vais juste y rester debout.|Prima resto lì un po’.|Primero me quedaré de pie allí.|まずは立ってみるだけ。|先去站一会儿。
+Ohne Zigarette?|Without a cigarette?|Sans cigarette ?|Senza sigaretta?|¿Sin cigarrillo?|たばこなしで？|不点烟？
+Nur mal so.|Just for a bit.|Un petit moment.|Solo un attimo.|Solo un momento.|ちょっとね。|就一会儿。
+Dann komm ich mit raus.|I’ll join you outside.|Je viens avec toi.|Allora vengo fuori anch’io.|Entonces te acompaño.|私も行こう。|那我也出去。
+`)
+
+shopScene('firstSeat',`
+Die neue Bank ist besser als die Kiste.|The new bench beats that crate.|Ce banc vaut mieux que la caisse.|La nuova panca batte la cassa.|El banco nuevo supera a la caja.|新しいベンチ、箱よりいい。|新长凳比箱子强。
+Was gefällt dir daran?|What’s better about it?|Qu’a-t-il de mieux ?|Cos’ha di meglio?|¿Qué tiene de mejor?|どこが？|强在哪儿？
+Sie wird nicht verschickt.|It won’t get shipped.|On ne l’expédie pas.|Non viene spedita.|No se envía.|出荷されない。|不会发走。
+Dann bleiben wir noch kurz sitzen.|Let’s sit a little longer.|Restons encore un peu.|Restiamo ancora un po’.|Quedémonos un rato más.|もう少し座ろう。|再坐一会儿。
+`)
