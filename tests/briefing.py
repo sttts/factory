@@ -232,7 +232,27 @@ def check(engine):
                 const mood=workerMood(state,speaker)
                 return Number(meter.getAttribute('aria-valuenow'))===mood&&meter.firstElementChild.style.width===mood+'%'
             }""")
+            assert js("""()=>{
+                const win=document.getElementById('win-briefing')
+                for(const code of Object.keys(languageNames)) {
+                    setLanguage(code)
+                    win.lastText=null
+                    refreshPanel(win)
+                    const gauge=win.querySelector('.briefing-mood')
+                    if(gauge.offsetHeight>23||gauge.scrollWidth>gauge.clientWidth+1) throw Error('Meter wraps '+code)
+                    if(code==='de') continue
+                    const messages=[...briefingLines.raise,...briefingLines.mentor,...briefingLines.relief,
+                        ...Object.values(demandReplies),'Kündigung','Eigenkündigung','Kündigungsfrist','Grundlohn erhöhen',
+                        'Forderung ablehnen','Ja, kündigen',briefingHelp.raise,briefingHelp.decline]
+                    for(const line of messages) if(tr(line)===line) throw Error(code+' · '+line)
+                }
+                setLanguage('de')
+                win.lastText=null
+                refreshPanel(win)
+                return true
+            }""")
             if kind == 'raise':
+                visible_site()
                 capture('angry')
             click('admit')
             page.wait_for_function('!admissions.has(state.briefings.current)')

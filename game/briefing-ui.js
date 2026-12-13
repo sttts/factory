@@ -303,10 +303,6 @@ function briefingSite(s,v,t) {
   }
 
   // Use the active station and entrance after moves and on alternate founding layouts.
-  if(t.kind==='raise') {
-    const {x,y}=s.fittings[0]
-    return {office:true,point:[x+2,y+2,officePlan.level]}
-  }
   if(t.press) return station(t.press)
   if(t.kind==='mentor'||t.kind==='relief') return station(t.post<2?s.presses[t.post]:s.fittings[t.post-2])
   if(t.kind==='air'||t.kind==='heat') return {point:airPeak(s,t.kind==='heat'?1:0).point}
@@ -349,13 +345,13 @@ function leaveBriefingSite(keep=false) {
 function syncBriefingSite(s,v) {
   if(!decisionDesk.open||decisionDesk.classList.contains('show-floor')) return leaveBriefingSite()
 
-  // Keep the doorway in view through admission. Only then show the workplace being discussed.
+  // Wage negotiations stay in the office. Other visits move to the workplace after admission.
   const previous=briefingFocus
-  const arrival=v.phase==='knock'||v.phase==='talk'&&admissions.has(v)
-  const phase=arrival?'knock':v.phase
+  const atOffice=v.phase==='knock'||v.phase==='talk'&&(admissions.has(v)||v.key.startsWith('raise-'))
+  const phase=atOffice?'knock':v.phase
   if(previous?.visit===v&&previous.phase===phase&&previous.ordered===v.ordered) return
   const office=s.fittings[0]
-  const site=arrival?{office:true,point:[office.x+2,office.y+2,officePlan.level]}:briefingSite(s,v,officeNote(s,v))
+  const site=atOffice?{office:true,point:[office.x+2,office.y+2,officePlan.level]}:briefingSite(s,v,officeNote(s,v))
   if(!site?.point) return leaveBriefingSite()
   if(!previous) resetDialogPosition(decisionDesk)
   decisionDesk.classList.add('show-site')

@@ -15,8 +15,12 @@
 #win-briefing .raise-title+.group { margin-top:4px }
 #win-briefing .raise-title+.group button { flex:1; font-size:13px; padding:5px; line-height:1.35 }
 #win-crew .notice-date { color:#a32e19 }
+#decisionDesk .briefing-speaker>div:first-of-type { flex:1; container-type:inline-size }
 #win-briefing .briefing-mood {
-  display:flex; align-items:center; gap:6px; margin-top:3px; font-size:14px; font-weight:700;
+  display:flex; align-items:center; gap:5px; margin-top:3px; font-size:14px; font-weight:700; white-space:nowrap;
+}
+@container (max-width:145px) {
+  #win-briefing .briefing-mood span:first-child { display:none }
 }
 #win-briefing .briefing-meter {
   width:76px; min-width:32px; height:12px; border:2px solid var(--ink); border-radius:8px;
