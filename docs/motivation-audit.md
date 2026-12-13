@@ -1,5 +1,7 @@
 # Factory motivation audit
 
+The findings below are historical. See the [follow-up playthroughs](motivation-verification.md) for the updated game.
+
 The review compares [318052c](https://github.com/sttts/factory/tree/318052c) with the [original acceptance criteria](https://github.com/sttts/factory/blob/8804b4a/TODO.md#L196-L313). Source references use the audited revision. Historical references name their own revision. The original list had 41 boxes checked. GG06 was still open and was checked later in dcd43fc, TODO.md lines 5–15.
 
 **32 complete, 10 partial, 0 missing and 0 unproven.** The ten partial requirements are GA05, GA07, GB06, GD01, GD02, GD06, GE01, GE06, GG02, GG05. The most consequential gap is GE01 in combination with GD01 and GA07.
