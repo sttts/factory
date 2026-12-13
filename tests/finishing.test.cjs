@@ -48,6 +48,31 @@ test('single-pallet queues include handling time and warn before the urgent ward
   assert.deepEqual([...results],[48,true,true,true])
 })
 
+test('raw material and bought parts cannot replace any missing finishing line',()=>{
+  const results=model(`
+    const blocked=[]
+    for(const id of products.keys()) {
+      if(productionRecipe(id).paired) continue
+      const s=startShift()
+      s.job=s.purchase=null
+      s.skills.push(id)
+      s.money=100000
+      s.network.buyParts=true
+      s.operators=[true,true]
+      selectOrder(s,marketLot(s,id))
+      s.stock[id]=s.feeder.qty=24
+      const before=s.money
+
+      // Exercise the line rather than the offer filter. No stroke may claim an input.
+      for(let i=0;i<80;i++) runMainLine(s,.25)
+      if(!equipmentRequired(s,id)||activeStations(s).some(p=>p.made||p.phase||p.buffer)||
+        s.stock[id]!==24||s.money!==before||s.delivered||s.totalSales) blocked.push([id,products[id].name])
+    }
+    blocked
+  `)
+  assert.deepEqual([...results],[])
+})
+
 test('a second line cannot borrow the main bench or sign an incompatible contract',()=>{
   const result=model(`
     const s=startShift()
