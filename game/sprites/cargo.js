@@ -295,6 +295,16 @@ function carriedLot(s,w) {
   return {id:s.product,modelKey:s.job?.modelKey,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}
 }
 
+// The receiving pallets share the same boards and nails, regardless of load or stack height.
+function receivingPallet() {
+  for(const v of [.04,.38,.72]) block(0,v,0,.82,.085,.075,wood,ink,.8)
+  for(let j=0;j<5;j++) {
+    const u=j*.17
+    block(u,0,.075,.142,.83,.055,wood,ink,.8)
+    for(const v of [.08,.76]) at(u+.07,v,.13,()=>dot(0,0,.95,'#88502a',null))
+  }
+}
+
 function stockPile(s,enqueue,depthAt) {
   const stored=availableBlanks(s,s.product)-(s.feeder?.qty||0)
   const size=Math.min(6,Math.ceil(stored/16))
@@ -305,14 +315,9 @@ function stockPile(s,enqueue,depthAt) {
     const z=s.eastGate&&i>=3?.98:0
     if(!inDistrictView(x+.41,y+.41,60,58+z*unit,40)) continue
     if(!z) shade(x,y,.82,.83)
-    enqueue(depthAt(x+.4,y+.4)+z*.01,()=>local(0,-z*unit,()=>{
-      for(const v of [.04,.38,.72]) block(x,y+v,0,.82,.085,.075,wood,ink,.8)
-      for(let j=0;j<5;j++) {
-        const u=x+j*.17
-        block(u,y,.075,.142,.83,.055,wood,ink,.8)
-        for(const v of [.08,.76]) at(u+.07,y+v,.13,()=>dot(0,0,.95,'#88502a',null))
-      }
-      if(i<size) at(x+.41,y+.41,.13,()=>materialLot(s.product))
+    enqueue(depthAt(x+.4,y+.4)+z*.01,()=>at(x,y,z,()=>{
+      cached('receiving-pallet',-40,-12,80,58,receivingPallet,2.25)
+      if(i<size) at(.41,.41,.13,()=>materialLot(s.product))
     }))
   }
 }

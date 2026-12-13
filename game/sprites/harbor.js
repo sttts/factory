@@ -52,6 +52,22 @@ function harborQuay(x) {
   }
 }
 
+// Keep a narrow strip per bank. The bend spreads the same four tiles across twice the usual width.
+function reedBank(start,south,point,far) {
+  if(far&&!south&&start>=-4) return
+  const [u,v]=iso(...point(2,far?9:0))
+  const half=!south&&start< -52?206:116
+  if(!projectedInView(u,v,half,80,68)) return
+  cached(['reeds',south,start,far].join('-'),u-half,v-80,2*half,148,()=>{
+    const rand=randomStream((south?2301:601)+start+(far?4000:0))
+    for(let i=0;i<21;i++) {
+      const a=rand()*4
+      if(far&&!south&&start+a>=-5) continue
+      canalReeds(...point(a,far?9+rand()*.36:-rand()*.36),rand)
+    }
+  },1.75)
+}
+
 // Only animate visible four-tile sections. Seeds stay tied to the bank when the camera moves.
 function harborSurface(s) {
   const {x0,x1,y0,y1}=camera.tiles
@@ -63,22 +79,23 @@ function harborSurface(s) {
     if(!inDistrictView(...point(2,4.5),390)) return
     const rand=randomStream((south?2301:601)+start)
     const quay=!south&&start>=-52
-    if(quay) harborQuay(start)
+    if(quay) {
+      const [u,v]=iso(start,24)
+      if(projectedInView(u+90,v+35,104,78)) cached('harbor-quay',u-10,v-40,202,150,()=>harborQuay(start),2)
+    }
     for(let i=0;i<80;i++) {
       const [u,v]=iso(...point(rand()*3.92,.14+8.66*rand()))
       const phase=t*(1.1+rand())+i
-      const w=2+rand()*9+2*Math.cos(phase)
+      const width=2+rand()*9
+      if(!projectedInView(u,v,21,6)) continue
+      const w=width+2*Math.cos(phase)
       const a=u+4*Math.sin(phase*.64)
       const b=v+1.6*Math.cos(phase)
       line([a-w,b,a,b+Math.sin(phase),a+w,b-.5],i%4?'#ecffef69':'#10364655',i%3?1.35:2.45)
     }
 
-    // Leave the outlet open at the inside corner of the harbour.
-    for(let j=0;j<21;j++) {
-      const a=rand()*4
-      if(south||start+a< -5) canalReeds(...point(a,9+rand()*.36),rand)
-      if(!quay) canalReeds(...point(a,-rand()*.36),rand)
-    }
+    reedBank(start,south,point,true)
+    if(!quay) reedBank(start,south,point,false)
     for(const b of [1.45,3.75,6.05,8.15]) {
       for(const a of [1.01,3.01]) hitBox('water',...point(a,b),-1.02,116,100,'Hafenbecken','Verschmutzung · '+Math.round(p*100)+' %')
     }

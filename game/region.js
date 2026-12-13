@@ -427,7 +427,7 @@ function plantGate(s,p,sky,enqueue) {
   enqueue(u+v,()=>monument(s,gift,u,v,tier,target,.61))
   for(const fx of [u-1,u]) {
     enqueue(fx+v+1.5,()=>{
-      at(fx,v+.5,0,()=>cached('fence-south'+grade,-26,-42,52,86,()=>fence(0,0,1,grade)))
+      at(fx,v+.5,0,()=>fencePanel(1,grade))
       if(fx===u) pillar(fx+.68,v+.75,grade)
       else if(rank>=4) at(fx+.5,v+1,.7,()=>glint(0,0,t+p.id))
     })
@@ -1169,7 +1169,7 @@ function drawIndustrialLots(s,enqueue,sky) {
         block(u,v,0,.12,.12,.75,wood)
         block(u,v,.58,.12,.12,.18,red)
       })
-      for(const u of [0,1,2,7,8,9]) enqueue(x+y+u+10,()=>fence(x+u,y+9.5,1,0))
+      for(const u of [0,1,2,7,8,9]) enqueue(x+y+u+10,()=>at(x+u,y+9.5,0,()=>fencePanel(1,0)))
       enqueue(depth,()=>drawLotSign(s,lot,x,y,yard))
     }
     if(toolView?.hover===lot.id) neonPlot(x,y,10,10)

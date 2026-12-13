@@ -158,6 +158,33 @@ def check(engine):
             if(!projectedInView(camera.u,bottom+75,58,112,16)) throw Error('Clipped antlers')
         }""")
 
+        # Reuse the bank as the water changes. Rebuilding the cache must reproduce the same reeds.
+        js("""()=>{
+            const s=state=startShift(state.identity)
+            focusMap(...iso(-15,28),1.2,false)
+            projectCamera()
+            const ratio=world.width/camera.width
+            const frame=()=>{
+                ctx.resetTransform()
+                ctx.clearRect(0,0,world.width,world.height)
+                ctx.setTransform(camera.scale*ratio,0,0,camera.scale*ratio,camera.x*ratio,camera.y*ratio)
+                harborSurface(s)
+                return world.toDataURL()
+            }
+            layers.clear()
+            const before=frame()
+            const bank=[...layers.keys()].find(k=>k.includes('reeds-'))
+            const reeds=layers.get(bank)
+            s.time+=1
+            if(before===frame()) throw Error('Canal stopped moving')
+            if(!reeds||layers.get(bank)!==reeds) throw Error('Missing or rebuilt bank')
+            s.time-=1
+            layers.clear()
+            if(before!==frame()) throw Error('Canal changed after rebuilding the cache')
+            s.water.pollution=90
+            if(before===frame()) throw Error('Water colour did not respond to pollution')
+        }""")
+
         # An appeal opens from the notification and also from the closed pond itself.
         js("""()=>{
             const s=state=startShift(state.identity)

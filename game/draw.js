@@ -150,10 +150,14 @@ class SpriteCache extends Map {
 }
 const layers=new SpriteCache()
 function cached(id,left,top,w,h,draw,scale=1.5) {
-  // A district can show a dozen halls. Cache their distant views separately from the close-ups.
-  if(ctx.canvas===world&&camera.zoom<.65&&w*h*scale*scale>180000) {
-    id='district:'+id
-    scale=.75
+  // Keep the visible set in memory when the first neighbouring halls enter the frame.
+  // Stable resolution bands let adjacent zoom steps reuse the same canvases.
+  if(ctx.canvas===world&&camera.zoom<1.2&&w*h*scale*scale>85000) {
+    const limit=camera.zoom<.65?.75:compactGraphics?1:1.25
+    if(scale>limit) {
+      id=limit+':'+id
+      scale=limit
+    }
   } else if(compactGraphics&&w*h>120000) scale=Math.min(1,scale)
   let img = layers.get(id)
   if (!img) {

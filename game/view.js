@@ -271,9 +271,11 @@ function moodBar(x,y,pose,mood,tone,notice) {
   }
   local(center,top,()=>{
     ctx.scale(k,k)
-    rect(-13,-3.5,26,7,ink,tone==='bad'?'#ff7562':'#fff3c9',1,3)
-    rect(-11,-1.7,22,3.4,tone==='bad'?'#772c30':'#485a68',null,0,1.7)
-    if(mood) rect(-11,-1.7,22*mood/100,3.4,moodColors[tone],null,0,1.7)
+    cached('mood-'+tone+'-'+mood,-15,-5,30,10,()=>{
+      rect(-13,-3.5,26,7,ink,tone==='bad'?'#ff7562':'#fff3c9',1,3)
+      rect(-11,-1.7,22,3.4,tone==='bad'?'#772c30':'#485a68',null,0,1.7)
+      if(mood) rect(-11,-1.7,22*mood/100,3.4,moodColors[tone],null,0,1.7)
+    },2.5)
 
     // A sealed letter stays with the worker through the last shift.
     if(notice) {
