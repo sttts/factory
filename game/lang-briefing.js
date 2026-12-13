@@ -88,8 +88,8 @@ Patent vor Fristablauf beantragen.|File before the deadline.|Déposez le brevet 
 `)
 
 briefingLines.make=officeSpeech(`
-Unser Zulieferer grüßt schon mit beiden Händen.|Our supplier waves with both hands.|Le fournisseur salue des deux mains.|Il fornitore saluta con due mani.|El proveedor saluda con ambas manos.|仕入先が両手で挨拶します。|供应商双手挥舞着打招呼。
-Eigenfertigung prüfen. Lohn und Maschine mitrechnen.|Check making it here, including wages and machinery.|Comparez avec la production interne, salaires et machines inclus.|Confronti la produzione interna, paghe e macchine incluse.|Compare fabricar aquí, con sueldos y máquinas.|賃金と設備費を含めて内製と比較。|对比自制成本，别漏了工资和设备。
+Wir kaufen {0} für {1} im Großhandel. Ein Stück kostet {2}.|We buy {0} for {1} from the wholesaler at {2} each.|Pour les {1}, nous achetons des {0} au grossiste à {2} pièce.|Per {1} compriamo {0} dal grossista a {2} al pezzo.|Para fabricar {1} compramos {0} al mayorista a {2} por unidad.|{1}用の{0}は卸売業者から1個{2}で仕入れています。|我们为生产{1}从批发商采购{0}，每件{2}。
+Sollen wir {0} für {1} selbst fertigen? Ich habe Lohn und Maschinen mitgerechnet.|Should we make {0} for {1} ourselves? I’ve included wages and equipment.|Et si on fabriquait les {0} pour les {1} ici ? J’ai compté les salaires et les machines.|Produciamo noi {0} per {1}? Ho incluso salari e macchinari.|¿Fabricamos aquí los componentes de {1} ({0})? He incluido los salarios y las máquinas.|{1}用の{0}を内製しませんか？ 人件費と設備費も計算しました。|要自己生产{1}所需的{0}吗？我把工资和机器费用都算进去了。
 `)
 
 briefingLines.air=officeSpeech(`

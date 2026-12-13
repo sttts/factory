@@ -199,9 +199,9 @@ function briefingTopics(s) {
     const author=c.author&&s.workers.find(w=>w.serial===c.author.serial)
     add('patent',patent,{patent,speaker:author&&canReport(s,author)?author.serial:undefined})
   }
-  if(s.job&&s.network.buyParts) {
-    const type=missingParts(s,s.product,0).find(t=>!s.objects.some(o=>o.type===t)&&purchasePrice(s,s.product,t)>materialRate(t))
-    if(type) add('make',type,{type})
+  if(s.job&&s.network.buyParts&&activeStations(s).every(p=>p.made<s.job.qty)) {
+    const type=missingParts(s,s.product,0).find(t=>machineChain(t).some(k=>!count(s,k))&&purchasePrice(s,s.product,t)>materialRate(t))
+    if(type) add('make',type,{type,product:s.product})
   }
   return topics
 }

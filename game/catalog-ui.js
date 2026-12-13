@@ -84,12 +84,11 @@ function componentLink(type,id) {
 }
 function componentPanel(s) {
   const type=selectedPart
-  const [name,cost,tech,item,fee,source]=departments[type]
+  const [,,,,fee,source]=departments[type]
   const users=Object.keys(departments).filter(k=>departments[k][5]===type)
-  const link=hasTech(s,tech)?button(name+' · '+mark(cost),'construct:'+type,s.money<cost):techLink(tech,name+' · Labor')
-  return row('<strong>'+item+'</strong>',s.network.parts[type]||0)+
+  return partStage(s,type)+
     (source?row('Eingang',componentLink(source)):'')+row('Materialkosten',unitMark(fee)+' / Stück')+
-    row('Maschinen',link)+(users.length?group(...users.map(key=>componentLink(key))):'')+
+    (users.length?group(...users.map(key=>componentLink(key))):'')+
     patentLink(s,'m'+type)+partInventory(s,type)+machineLinks(type)+group(button('Vorfertigung','panel:parts'),button('Personal','panel:hire'))
 }
 function productChip(id,label=products[id].name) {
@@ -144,7 +143,8 @@ function toolPanel(s,id) {
     const {investment,unit,missing,buying,quantity}=payback(s,id,type)
     const links=machineChain(type).map(key=>{
       const [name,cost,tech]=departments[key]
-      return hasTech(s,tech)?button((count(s,key)?'✓ ':'')+name+' · '+mark(cost),'construct:'+key,cost>s.money):techLink(tech,name+' · Labor')
+      if(count(s,key)) return button(name+' · '+tr('Vorhanden'),'showMachine:'+key)
+      return hasTech(s,tech)?button(name+' · '+mark(cost),'construct:'+key,cost>s.money):techLink(tech,name+' · Labor')
     })
     const threshold=!Number.isFinite(quantity)?'Zukauf günstiger':missing.length?quantity+' Stück':'Vorhanden'
     return '<div class="toolLine"><div><div class="stockLink">'+componentLink(type,id)+' · '+partAvailability(s,id,type,0)+'</div>'+group(...links)+'</div><div>'+unitMark(buying)+'<br>'+unitMark(unit)+'</div>'+

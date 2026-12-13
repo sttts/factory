@@ -32,7 +32,7 @@ function toolMark(key) {
   return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolIcons.find(i=>i[0]===key)[2]+'</svg>'
 }
 
-const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Umgebung',plant:'Betriebsbesuch',fleet:'Transport',tender:'Ausschreibungen',parts:'Vorfertigung'}
+const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Bauteile',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Umgebung',plant:'Betriebsbesuch',fleet:'Transport',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
 let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
@@ -48,7 +48,7 @@ function networkPanel(id,s,win) {
   if(id==='region') return regionPanel(s)
   if(id==='plant') return plantPanel(s,plantAt(s,siteIndex))
   if(id==='fleet') return fleetPanel(s,win)
-  if(id==='parts') return partsPanel(s)
+  if(id==='parts') return partsPanel(s,win)
   return tenderPanel(s)
 }
 
@@ -706,18 +706,84 @@ function equipmentDetails(s,o) {
   return devices[o.type]?paragraph(devices[o.type][3])+(ecoAssets[o.type]?link('Hafen & Umwelt','water'):''):''
 }
 
-function partsPanel(s) {
-  const n=s.network
-  const needs=toolChains[s.product]
-  return row('Aktiv',products[s.product].name)+
-    paragraph(rawSlots[s.product]?'Eigene Sätze ersetzen die Lieferung Stück für Stück.':needs.length?'Je Stück wird ein Teil jeder genannten Sorte gebraucht. Fehlende Teile liefert der Großhandel, solange der Zukauf an ist.':'Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.')+
-    row('Zukauf je Stück',unitMark(partsCost(s,s.product,0)))+button((n.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts')+
-    button('Produktkatalog','catalog:'+s.product)+Object.entries(departments).filter(([type])=>listedForConstruction(s,type))
-      .sort(([a],[b])=>Number(needs.includes(b))-Number(needs.includes(a)))
-      .map(([type,[name,cost,skill,item,fee,source]])=>'<hr>'+row(button((needs.includes(type)?'★ ':'')+item+' · '+(n.parts[type]||0),'component:'+type),
-        hasTech(s,skill)?button(name+' · '+mark(cost),'construct:'+type,cost>s.money):techLink(skill,'Labor · '+techniques[skill][1]))+
-      '<small>'+(source?departments[source][3]+' + ':'')+unitMark(fee)+' je Stück</small>').join('')+
-    paragraph('Jede Abteilung braucht eine freie Kraft in der Fertigung und einen freien Zugang.')
+function partQuote(q,type) {
+  const {buying,unit,investment,lot,missing}=q
+
+  // Subtract the displayed cents so the visible prices reconcile.
+  const difference=bankAmount(buying)-bankAmount(unit)
+  const tools=missing.map(key=>departments[key][0])
+  const recovery=investment?paybackSummary(q)+(Number.isFinite(q.quantity)&&q.quantity>lot?
+    '<small>Die Investition braucht Folgeaufträge.</small>':''):''
+  return '<div class="make-quote">'+
+    row('Großhandel',unitMark(buying))+row('Eigenfertigung',unitMark(unit))+
+    row(difference<0?'Mehrkosten je Stück':'Ersparnis je Stück','<span class="'+(difference<0?'loss':'gain')+'">'+unitMark(Math.abs(difference))+'</span>')+
+    (tools.length?row('Fehlt',tools.join(' → '))+row('Investition',mark(investment)):'')+
+    recovery+panelFold('cost-'+type,'Kalkulation',row('Offener Bedarf',lot+' Stück')+
+      row('Materialkosten',unitMark(q.material))+row('Löhne',unitMark(q.labour))+
+      row('Transport',unitMark(q.transport))+row('Wartung',unitMark(q.upkeep))+
+      row('Energie und Unterhalt',unitMark(q.power))+
+      (q.loss?row('Engpassverlust',unitMark(q.loss)+' / Monat'):'')+
+      paragraph('Stückkosten geschätzt. Die Amortisation berücksichtigt Auslastung und Ausschuss.'))+'</div>'
+}
+
+function partStage(s,type,{id,output,next}={}) {
+  const [name,cost,skill,item]=departments[type]
+  const installed=s.objects.filter(o=>o.type===type)
+  const known=hasTech(s,skill)
+  const build=button((installed.length?'Weitere Maschine planen':'Bau planen')+' · '+mark(cost),'construct:'+type,cost>s.money||!!s.remodel)
+  const plan=known?build:techLink(skill,'Forschung · '+techniques[skill][0])
+  const tools=installed.map((o,i)=>{
+    const spot=cell(o.x,o.y)
+    const {usage,health,status}=stationData(s,o)
+    const location=installed.length>1?'#'+(i+1)+' · ':''
+    return '<div class="part-installed">'+row(location+tr('Auslastung'),usage+' %')+
+      row('Zustand',Math.floor(health)+' %')+'<small>'+status+'</small>'+
+      group(button('Zeigen','partSpot:'+spot),button('Details','locateTool:'+type+'-'+spot))+'</div>'
+  }).join('')
+  const image=listedForConstruction(s,type)?'<span aria-hidden="true" data-plan="'+type+'"><canvas></canvas></span>':''
+  const stock=freeParts(s,type)
+  return '<div class="part-stage" data-stage-part="'+type+'">'+
+    '<div class="part-tool">'+image+'<div><b>'+name+'</b><small>'+(installed.length?tr('Vorhanden')+' · '+installed.length:'Fehlt')+
+      '</small></div></div>'+
+    row(output?componentLink(type,id):item,'Freier Bestand · '+stock)+tools+
+    (installed.length?panelFold('expand-'+(output||type)+'-'+type,'Kapazität erweitern',plan):
+      '<div class="'+(next===type?'part-next':'')+'">'+plan+'</div>')+'</div>'
+}
+
+function partsPanel(s,win) {
+  // A visit refers to one order. A later product must never inherit its highlighted chain.
+  const note=win?.partAdvice
+  const order=note?.order
+  const active=order&&(order===s.job||s.lines.includes(order)&&order.remaining)
+  const focus=active&&order.product===note.id?note:null
+  const id=focus?.id??s.product,to=focus&&order!==s.job?order.id:0,product=products[id].name
+  const needs=partLists[id],tools=toolChains[id]
+  const highlighted=focus&&needs.find(key=>machineChain(key).includes(focus.type))
+  const list=highlighted?[highlighted,...needs.filter(t=>t!==highlighted)]:needs
+  const other=Object.keys(departments).filter(type=>!tools.includes(type)&&listedForConstruction(s,type))
+  const controls=row('Produkt',button(product,'catalog:'+id))+
+    (rawSlots[id]?paragraph('Eigene Sätze ersetzen die Lieferung Stück für Stück.'):'')+
+    (needs.length?row('Zukauf je Stück',unitMark(partsCost(s,id,to))):
+      paragraph('Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.'))+
+    group(button((s.network.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts'))
+  const sections=list.map(type=>{
+    const recommended=type===highlighted
+    const chain=machineChain(type)
+    const title=recipeInputName(id,type)
+    const q=payback(s,id,type,focus?.order||s.job||s.contracts[id])
+    const next=recommended&&q.extra>0?q.missing[0]:null
+    const comparison='Zukauf / Eigenfertigung'+(recommended?' · '+unitMark(q.buying)+' / '+unitMark(q.unit):'')
+    return '<section class="part-chain'+(recommended?' part-focus':'')+'" data-output="'+type+'">'+
+      '<div class="part-output"><b>1 × '+title+'</b><small>→ <span>'+product+'</span></small></div>'+
+      (recommended?'<div class="part-note">'+personnelFace(focus.worker,s,workerMood(s,focus.worker))+
+        '<div><b>'+properName(focus.worker.name)+'</b><br>'+focus.text+'</div></div>':'')+
+      panelFold('compare-'+type,comparison,partQuote(q,type))+
+      chain.map(key=>partStage(s,key,{id,output:type,next})).join('<div class="part-join" aria-hidden="true">↓</div>')+
+      '</section>'
+  })
+  return (highlighted?sections.shift():'')+controls+sections.join('')+
+    (needs.length?paragraph('Jede Abteilung braucht eine freie Kraft in der Fertigung und einen freien Zugang.'):'')+
+    (other.length?panelFold('other-parts','Andere Teile',group(...other.map(key=>componentLink(key)))):'')
 }
 
 function networkAction(s,command,arg,win) {
@@ -831,6 +897,11 @@ function networkAction(s,command,arg,win) {
     case 'mapLots': planFixed('plot');break
     case 'tenderBid': submitTender(s,i);break
     case 'buyParts': s.network.buyParts=!s.network.buyParts;break
+    case 'partSpot': {
+      const o=s.objects.find(o=>departments[o.type]&&cell(o.x,o.y)===i)
+      if(o) focusLocation(win,...iso(...equipmentPoint(o)),1.6,240,160)
+      break
+    }
     case 'showMachine': {
       const machine=s.objects.find(o=>o.type===arg)
       if(!machine) break

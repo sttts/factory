@@ -34,6 +34,51 @@ test('inventory reservations, a second customer, payroll and scrap are accounted
   assert.deepEqual([...values],[true,true,true,true,true,true,true,Infinity,true])
 })
 
+test('advice prices just the missing upstream equipment and the unfinished share of a live order',()=>{
+  const values=model(`
+    const s=startShift(undefined,1)
+    s.product=s.job.product=24
+    s.job.qty=80
+    s.network.parts.stamp=35
+    s.network.parts.join=6
+    s.materials[9]=1.44
+    const machine=footprint(finishType(s.product),1,8,0)
+    s.objects.push(commissionAsset(s,{...machine,age:0,health:100}))
+    startStations(s,true)
+    const quote=()=>payback(s,24,'plane',s.job)
+    const advice=()=>briefingTopics(s).find(t=>t.kind==='make')?.key
+    const first=quote()
+    s.objects.push(footprint('plane',7,8,0))
+    const second=quote(),upstream=advice()
+    activeStations(s)[0].made=76
+    activeStations(s)[1].made=74
+    s.network.parts.plane=3
+    const end=quote()
+    activeStations(s)[0].made=80
+    s.network.parts.plane=0
+    const complete=advice()
+    activeStations(s)[0].made=76
+    s.objects.push(footprint('saw',9,8,0))
+    ;[first.missing.join(','),first.investment,bankAmount(first.buying),second.missing.join(','),
+      second.investment,upstream,end.lot,end.stocked,complete,advice(),quote().investment]
+  `)
+  assert.deepEqual([...values],['saw,plane',240,2.1,'saw',105,'make-plane',1,3,undefined,undefined,0])
+})
+
+test('the side line gets its own staged parts after reserving the main order',()=>{
+  const values=model(`
+    const s=startShift(undefined,1)
+    s.job.qty=4
+    const line={id:1,product:1,qty:20,remaining:16,packed:1,transit:2,parts:3}
+    s.lines.push(line)
+    s.network.parts.join=9
+    s.partLoads=[{type:'join',to:1,qty:3}]
+    const a=payback(s,1,'join',s.job),b=payback(s,1,'join',line)
+    ;[a.lot,a.stocked,b.lot,b.stocked]
+  `)
+  assert.deepEqual([...values],[0,4,5,5])
+})
+
 test('a change in the bottleneck changes the suggested upgrade while small lots cannot fund a mirror shop',()=>{
   const values=model(`
     const s=startShift()

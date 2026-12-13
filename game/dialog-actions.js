@@ -21,7 +21,7 @@ const viewCommands=new Set([
   'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
   'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause',
   'stationSpot','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
-  'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guideView',
+  'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','partSpot','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guideView',
   'boardOpen','boardPage','boardList','boardClear','offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
   'staffFile','candidateFile','fileBack',
   'older','newer','today','diplomacy','compareDoor','stationTalk','sector','groupView',
@@ -95,6 +95,8 @@ function primaryStep(content,kind) {
 
   // A blocked product leads to its dependencies before offering to spend money on materials.
   if(kind==='market') return content.querySelector('.market-next button,.supply-action button:enabled')
+  if(kind==='parts') return content.querySelector('.part-focus .part-next button:enabled')
+  if(kind==='briefing'&&content.querySelector('.make-quote')) return content.querySelector('[data-action="briefing:open"],[data-action="briefing:advice"]')
   if(kind==='catalog') {
     return content.querySelector('.catalogSheet [data-action^="research:"]:enabled')||
       content.querySelector('.catalogSheet [data-action^="upgradePath:"]')

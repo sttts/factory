@@ -65,21 +65,38 @@ const briefingHelp={
   open:'Öffnet das passende Fenster. Der Vorschlag bleibt sichtbar.',bank:'Öffnet das passende Fenster. Der Vorschlag bleibt sichtbar.'
 }
 
+// Orders for missing components go through wholesale. Raw deliveries keep the booked supplier.
+function briefingSupplier(s,r,kind) {
+  if((r.part&&kind==='credit')||r.reason==='Zulieferer wartet auf Geld') return 'Großhandel'
+  if(r.key!=='stock:'+r.product) return ''
+  const incoming=r.incoming
+  if(incoming?.trip) return siteAt(s,incoming.trip.from).name
+  const p=incoming?.source==='Güterzug'?s.rail?.train:s.purchase
+  if(p?.product===r.product) return vendors[p.vendor]??siteAt(s,p.source)?.name??'Nachbarwerk'
+  return vendors[s.vendor]
+}
+
+function makeLine(s,t,step) {
+  const part=recipeInputName(t.product,t.type),product=products[t.product].name
+  return briefingLines.make[step].replace('{0}',part).replace('{1}',product).replace('{2}',unitMark(purchasePrice(s,t.product,t.type)))
+}
+
 function briefingFacts(s,topic) {
-  const {bill,report,press,type,kind}=topic
+  const {bill,report,press,type,kind,supplier}=topic
   let facts=''
   if(report) {
     const {primary:r}=report
     const station=r.part?departments[r.part][0]:r.target?.name||stages[r.stage].name
     const source=r.key==='stock:'+r.product?products[r.product].material:station
     facts+=row(source,r.kind==='busy'?'Engpass':r.reason)
+    if(supplier) facts+=row('Lieferant',supplier)
     if(r.part) {
       // Read upstream stock and missing output together. A full input bin is not a shortage.
       for(const t of [departments[r.part][5],r.part]) if(t) {
-        facts+=row(departments[t][3],freeParts(s,t)+' / '+bufferLimit(s,'part-'+t))
+        facts+=row(recipeInputName(r.product,t),freeParts(s,t)+' / '+bufferLimit(s,'part-'+t))
       }
     }
-    if(r.incoming) facts+=row(r.incoming.source,dealClock(r.incoming.left))
+    if(r.incoming) facts+=row(r.incoming.source==='Lieferant'?'Liefertermin':r.incoming.source,dealClock(r.incoming.left))
     const impact=!r.part&&constraintImpact(s,report)
     if(impact?.gap) facts+=row('Entgangene Stückzahl','≈ '+impact.gap+' × '+products[r.product].name)
   }
@@ -88,11 +105,14 @@ function briefingFacts(s,topic) {
     if(kind==='cash') {
       facts+=row('Zahlungseingänge',unitMark(bill.receipts))+row('Zahlungen',unitMark(bill.payments))
       facts+=row('Monatsprognose',unitMark(bill.next))
-    } else if(report.primary.part) facts+=row('Zukauf',unitMark(partsCost(s,s.product,0)))
+    } else if(report.primary.part) {
+      const [to]=report.primary.lines
+      facts+=row('Zukauf',unitMark(partsCost(s,report.primary.product,to)))
+    }
   }
   if(press) facts+=row(press.name||buildables[press.type][0],Math.floor(press.health)+' %')
-  if(type) facts+=row(departments[type][0],departments[type][3])+row('Zukauf',unitMark(purchasePrice(s,s.product,type)))+
-    row('Materialkosten',unitMark(materialRate(type)))
+  if(type) facts+=row('Produkt',products[topic.product].name)+row('Bauteile',recipeInputName(topic.product,type))+
+    row('Freier Bestand',freeParts(s,type)+' Stück')
   if(kind==='shift') facts+=row('Schicht',s.hours+' h')+row('Lohnniveau',s.wage+' %')
   if(kind==='air') facts+=row('Abgase',smogPercent(airPeak(s,0).peak)+' %')
   if(kind==='heat') facts+=row('Hitze',degrees(airPeak(s,1).peak)+' °C')
@@ -104,6 +124,7 @@ const officeNotes=new WeakMap()
 function officeNote(s,v) {
   if(!officeNotes.has(v)) {
     const topic=briefingTopics(s).find(t=>t.key===v.key)
+    if(topic?.report) topic.supplier=briefingSupplier(s,topic.report.primary,topic.kind)
     if(topic) officeNotes.set(v,topic)
   }
   return officeNotes.get(v)
@@ -116,6 +137,7 @@ function officeChoice(label,id,off=false) {
 // Direct work orders use the same pricing and eligibility checks as the station windows.
 function officeRemedy(s,t) {
   const root=t.report?.primary
+  if(t.kind==='make') return {id:'open',label:'Eigenfertigung vergleichen',panel:'parts'}
   if(t.kind==='chat'&&canAddDoor(s)) return {id:'door',label:'Zweiten Durchgang bauen · '+mark(DOOR_COST)}
   const press=t.press||root?.target
   if(activeMachines(s).includes(press)&&!serviceIssue(s,press)&&['wear','repair'].includes(t.kind)) {
@@ -126,7 +148,7 @@ function officeRemedy(s,t) {
     const target=s.objects.includes(station)||s.presses.includes(station)?station:undefined
     return {id:'open',label:'Weg planen',plan:true,target}
   }
-  const panelsByIssue={credit:'bank',cash:'bank',chat:'shift',staff:'crew',busy:'production',part:'parts',make:'parts',
+  const panelsByIssue={credit:'bank',cash:'bank',chat:'shift',staff:'crew',busy:'production',part:'parts',
     shift:s.hours>8?'shift':'pay',air:'overlays',heat:'overlays',out:'shipping',material:'market',delivery:'market'}
   const fix=root&&remedyFor(s,root.reason)
   const panel=fix?.action.startsWith('panel:')?fix.action.slice(6):panelsByIssue[t.kind]||'bank'
@@ -267,16 +289,25 @@ function briefingPanel(s,win) {
   }
   if(v.phase==='talk'&&!t) return header+officeChoice('Was schlägst du vor?','advice')
   if(v.phase==='talk') {
-    const quip=lines[2]&&(voice+Math.floor(s.time/MONTH))%2===0?lines[2]:lines[0]
+    const quip=t.kind==='make'?makeLine(s,t,0):lines[2]&&(voice+Math.floor(s.time/MONTH))%2===0?lines[2]:lines[0]
     return header+say(quip)+briefingFacts(s,t)+group(officeChoice('Was schlägst du vor?','advice'),
       root?officeChoice('Zeig mir das!','show'):'')
   }
 
   const remedy=t&&!v.ordered&&!s.remodel&&officeRemedy(s,t)
-  const advice=t?say((t.blocked?briefingLines.road:lines)[1]):''
+  const make=t?.kind==='make',shelved=win.parentElement===briefingShelf
+
+  // The parts window repeats the advice. A buyer browsing offers still needs the booked supplier.
+  if(shelved&&make&&panels.lastElementChild?.partAdvice?.order===s.job) return header+answer
+  const advice=t?say(make?makeLine(s,t,1):(t.blocked?briefingLines.road:lines)[1]):''
+  let evidence=''
+  if(t&&!v.ordered) {
+    if(!shelved) evidence=make?partQuote(payback(s,t.product,t.type,s.job),t.type):briefingFacts(s,t)
+    else if(t.supplier) evidence=row(root.part?recipeInputName(root.product,root.part):products[root.product].material,t.supplier)
+  }
   const action=remedy?officeChoice(remedy.label,remedy.id):'<b>✓ '+(v.ordered||s.remodel?'Beauftragt':'Fertig')+'</b>'
   const bank=remedy&&t.kind==='credit'&&t.blocked?officeChoice('Bank','bank'):''
-  return header+advice+group(action,bank)+answer
+  return header+advice+evidence+group(action,bank)+answer
 }
 
 // Move the same window into the page layout. The working controls remain usable beside it.
@@ -311,7 +342,13 @@ function followBriefing(s,v,win,action) {
     else {
       if(fix.panel==='market') marketIndex=t.report.primary.product
       if(fix.panel==='overlays') overlay=t.kind==='heat'?'Hitze':'Abluft'
-      openPanel(fix.panel)
+      if(fix.panel==='parts') {
+        const root=t.report?.primary
+        const [order]=root?.orders||[s.job]
+        const type=t.type||root?.part
+        const text=t.kind==='make'?makeLine(s,t,1):root.reason
+        openPanel('parts',{order,id:order?.product,type,worker:briefingWorker(s,v),text})
+      } else openPanel(fix.panel)
       if(site) {
         following=null
         focusMap(...iso(...site.point),1.5)
