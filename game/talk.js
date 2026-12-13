@@ -60,7 +60,7 @@ const breakTopics={
   stool:s=>!count(s,'seat'),
   meal:s=>activePact(s)?.meal,
   union:s=>s.union,
-  train:s=>s.rail,
+  train:s=>s.rail?.received>0,
   lab:s=>s.research,
   shares:s=>s.listing,
   expansion:s=>controlledPlants(s)>0,
@@ -381,3 +381,31 @@ customerScene('driverKnot rearDoor',(s,c)=>s.job&&['Transport','Verpackung'].eve
   {speaker:(s,c)=>c.pair.findIndex(w=>w.job==='Transport'),roles:'Driver and packer'})
 afterRepair('customers','fullLot','halfLot reserveSheet supplierCall',s=>!s.shortage&&s.lastReceipt>=0&&s.time-s.lastReceipt<=MONTH)
 afterRepair('customers','paidInFull','shortCheque lateStamp promise',s=>currentInvoice(s)&&!s.lastBill.penalty)
+
+// The district has its own calendar. New processes can arrive early through the actual research tree.
+const localScene=(...args)=>exchangeGroup('district',...args)
+const thisMonth=s=>s.news[0]?.month===s.month?s.news[0]:null
+const hasPatentStatus=(s,state)=>Object.values(s.patents?.cases||{}).some(p=>patentState(s,p)===state)
+localScene('testBatch chalkBoard labCoat',breakTopics.lab)
+localScene('tomorrowPaper aheadClock',s=>s.research&&year(s)<techniques[s.research.id][1])
+localScene('testPassed newManual',s=>thisMonth(s)?.completed!=null)
+localScene('inventorName legalWait stampFee',s=>hasPatentStatus(s,'pending'))
+localScene('exclusiveDoor lastPage',s=>hasPatentStatus(s,'active'))
+localScene('publicPlan standardSheet',s=>(s.month+10)%12===0&&standardsIn(year(s)).some(id=>hasTech(s,id)))
+localScene('railWatch',s=>s.rail?.train?.cars>1&&railInbound(s)>0,{era:'1955+'})
+localScene('freightBell railCount',s=>s.rail?.train&&!(s.rail.buildUntil>s.time),{era:'1955+'})
+localScene('rollerSong backwards',s=>deviceActive(s,'conveyor'))
+localScene('craneHook signalHands',s=>deviceActive(s,'crane'),{era:'1952+'})
+localScene('justEnough smallPiles lateMinute',s=>useJit(s),{era:'1985+'})
+localScene('robotName steadyArm',s=>hasTech(s,16),{era:'2007+'})
+localScene('drawerKey',s=>deviceActive(s,'spares'),{era:'1957+'})
+localScene('secondSpare',s=>deviceActive(s,'spares')&&s.presses.some(p=>p.service),{era:'1957+'})
+localScene('canalRace newSign',s=>s.network.plants.some(p=>p.open))
+localScene('wireless dayTrip repairCafe',s=>year(s)<1960,{era:'1950–1959'})
+localScene('television transistor',s=>year(s)>=1960&&year(s)<1970,{era:'1960–1969'})
+localScene('carPool cassette',s=>year(s)>=1970&&year(s)<1980,{era:'1970–1979'})
+localScene('homeComputer floppy',s=>year(s)>=1980&&year(s)<1990,{era:'1980–1989'})
+localScene('dialTone faxPaper',s=>year(s)>=1990&&year(s)<2000,{era:'1990–1999'})
+localScene('messageLimit streetMap',s=>year(s)>=2000&&year(s)<2010,{era:'2000–2009'})
+localScene('phoneLens chatGroup',s=>year(s)>=2010&&year(s)<2020,{era:'2010–2019'})
+localScene('scooterPark videoCall',s=>year(s)>=2020,{era:'2020+'})

@@ -2147,3 +2147,370 @@ Dann hebe ich beide Rechnungen auf.|I’ll keep both invoices.|Je garde les deux
 Für die Buchhaltung?|For accounts?|Pour la compta ?|Per la contabilità?|¿Para contabilidad?|経理用？|会计要？
 Für die nächste Terminbesprechung.|For the next scheduling meeting.|Pour la prochaine réunion de planning.|Per la prossima riunione sulle scadenze.|Para la próxima reunión de plazos.|次の納期会議用。|下次排期会上用。
 `)
+
+shopScene('testBatch',`
+Die Forschung will ein schlechtes Stück.|Research wants a bad part.|Le labo veut une mauvaise pièce.|Il laboratorio vuole un pezzo difettoso.|El laboratorio quiere una pieza mala.|研究室が不良品を欲しいって。|研究室要个次品。
+Sollen wir eins machen?|Make one for them?|On leur en fait une ?|Lo facciamo apposta?|¿Fabricamos una?|作ってあげる？|特地做一个？
+Sie wollen wissen, warum es schiefgeht.|They want to see what goes wrong.|Ils veulent comprendre les défauts.|Vogliono capire il difetto.|Quieren saber qué falla.|原因を知りたいんだ。|想知道哪儿出了错。
+Dann geb ich ihnen auch ein gutes.|I’ll give them a good one too.|J’en donne une bonne aussi.|Ne do anche uno buono.|Les daré una buena también.|良品も一緒に渡そう。|那再送个好的。
+Wozu das gute?|Why a good one?|Pourquoi la bonne ?|Perché quello buono?|¿Para qué la buena?|良品はなぜ？|好的干吗？
+Sie sollen sehen, wie’s gemeint war.|So they know what we meant.|Pour montrer notre intention.|Per far vedere l’intenzione.|Para enseñarles la intención.|目指した姿がわかるように。|让他们知道本来想做成什么。
+`)
+
+shopScene('chalkBoard',`
+An der Tafel steht „Versuch sieben“.|Board says “test seven”.|Au tableau « essai sept ».|Sulla lavagna «prova sette».|En la pizarra pone «prueba siete».|黒板に「実験七」。|黑板写着“试验七”。
+Was war mit sechs?|What happened to six?|Et le sixième ?|E la sesta?|¿Y la sexta?|六は？|第六次呢？
+Die ersten fünf waren besser.|First five were better.|Les cinq premiers étaient meilleurs.|Le prime cinque erano meglio.|Las cinco primeras eran mejores.|五までの方がよかった。|前五次更好。
+Dann weiß man jetzt mehr.|Now we know more.|On en sait plus.|Ora ne sappiamo di più.|Ahora sabemos más.|一つ学んだね。|现在又懂了一点。
+`)
+
+shopScene('labCoat',`
+Im Labor fragt man nach Ideen.|The lab’s asking for ideas.|Le labo cherche des idées.|Il laboratorio cerca idee.|El laboratorio pide ideas.|研究室が意見募集中。|实验室征集点子。
+Hast du eine eingereicht?|Sent one in?|Tu en as soumis une ?|Ne hai proposta una?|¿Enviaste alguna?|何か出した？|提交了吗？
+Ja. Die Entwürfe mit Handschuhen testen.|Yes. Test designs wearing gloves.|Oui. Tester les modèles avec des gants.|Sì. Provare i modelli coi guanti.|Sí. Probar diseños con guantes.|手袋をして試作を試すこと。|戴手套测试设计。
+Den Stift sollen sie gleich mitprüfen.|Have them test the pen too.|Qu’ils testent aussi le stylo.|Che provino anche la penna.|Que prueben también el bolígrafo.|ペンも試してほしい。|顺便也试试笔。
+`)
+
+shopScene('tomorrowPaper',`
+Wir bauen etwas, das es noch gar nicht gibt?|Making something that doesn’t exist yet?|On fabrique ce qui n’existe pas encore ?|Facciamo qualcosa che ancora non esiste?|¿Fabricamos algo que aún no existe?|まだ世にないものを作るの？|做还不存在的东西？
+Wir probieren’s.|Trying to.|On essaie.|Proviamo.|Lo intentamos.|試してる。|试试看。
+Woher wisst ihr, ob es richtig ist?|How do you know it’s right?|Comment savoir si c’est bon ?|Come sapete se è giusto?|¿Cómo sabéis si está bien?|正解はどうわかる？|怎么知道对不对？
+Wir heben das erste auf, das funktioniert.|We keep the first one that works.|On garde le premier qui marche.|Teniamo il primo che funziona.|Guardamos el primero que funcione.|最初に動いたのを残す。|先把第一个能用的留下。
+`)
+
+shopScene('aheadClock',`
+Der Prospekt kommt erst in ein paar Jahren.|Brochure’s years away.|Le catalogue attendra quelques années.|Il catalogo arriverà fra anni.|El catálogo tardará años.|カタログは何年も先だよ。|目录几年后才出。
+Und wir forschen jetzt daran?|And we’re researching it now?|Et on cherche déjà ?|Studiamo già il progetto?|¿Ya investigamos eso?|もう研究？|现在就研究？
+Damit wir drinstehen.|To be in it.|Pour y figurer.|Per esserci.|Para figurar en él.|そこに載るため。|为了登上去。
+Als Hersteller?|As manufacturers?|Comme fabricant ?|Come produttori?|¿Como fabricantes?|製造元として？|当厂家？
+Das wär mir lieber.|Preferably.|De préférence.|Preferirei.|Preferiblemente.|できればね。|最好是。
+Als warnendes Beispiel ist man schneller drin.|Cautionary tales get in faster.|Un mauvais exemple y entre plus vite.|Come cattivo esempio si entra prima.|Como mal ejemplo se entra antes.|失敗例ならもっと早く載る。|反面教材上得更快。
+`)
+
+shopScene('testPassed',`
+Der Versuch ist durch.|The trial passed.|L’essai a réussi.|Prova superata.|Superó la prueba.|実験成功。|试验通过了。
+Wie nennen sie es jetzt?|What do they call it now?|Comment on appelle ça maintenant ?|Come la chiamano ora?|¿Cómo lo llaman ahora?|今の呼び名は？|现在叫什么？
+Serienreif.|Ready for production.|Prêt pour la série.|Pronta per la serie.|Listo para la serie.|量産可能。|可以量产。
+Dann feiern wir, bevor die Serie anfängt.|Celebrate before production starts.|Fêtons avant le lancement.|Festeggiamo prima di iniziare.|Celebremos antes de empezar.|量産前に祝おう。|量产前先庆祝。
+`)
+
+shopScene('newManual',`
+Die Forschung ist fertig.|Research is finished.|La recherche est terminée.|Ricerca conclusa.|Investigación terminada.|研究は終わった。|研究完成了。
+Ist die Anleitung auch fertig?|Manual finished too?|La notice aussi ?|Anche il manuale?|¿Y el manual?|説明書も？|说明书也好了？
+Die erste Seite.|First page.|La première page.|La prima pagina.|La primera página.|一ページ目は。|第一页好了。
+Was steht drauf?|What’s on it?|Il y a quoi dessus ?|Cosa c’è scritto?|¿Qué dice?|内容は？|写了什么？
+Ein Dank an alle Beteiligten.|Thanks to everyone involved.|Merci à toute l’équipe.|Grazie a tutti i partecipanti.|Gracias a todos los participantes.|関係者への謝辞。|感谢全体参与人员。
+Die zweite schreiben wieder wir.|We’ll write page two again.|On écrira encore la deuxième.|La seconda la scriviamo di nuovo noi.|La segunda la escribimos otra vez nosotros.|二ページ目はまた私たちか。|第二页又得我们写。
+`)
+
+shopScene('inventorName',`
+Steht der richtige Name im Patentantrag?|Right name on the patent application?|Le bon nom sur la demande de brevet ?|Nome giusto sulla domanda di brevetto?|¿Nombre correcto en la patente?|特許出願の名前、合ってる？|专利申请名字写对了吗？
+Welcher wäre falsch?|Which would be wrong?|Lequel serait faux ?|Quale sarebbe sbagliato?|¿Cuál sería incorrecto?|違うとしたら？|哪个会错？
+Der vom Aktenordner.|The binder maker’s.|Celui du classeur.|Quello del raccoglitore.|El del archivador.|ファイルのメーカー名。|文件夹厂家的。
+Dann lesen wir die erste Seite noch mal.|Let’s reread page one.|Relisons la première page.|Rileggiamo la prima pagina.|Releamos la primera página.|表紙を読み直そう。|再读一遍首页吧。
+`)
+
+shopScene('legalWait',`
+Zwölf Monate Prüfung fürs Patent.|Twelve months to review the patent.|Douze mois pour examiner le brevet.|Dodici mesi per esaminare il brevetto.|Doce meses para revisar la patente.|特許審査に十二か月。|专利审查十二个月。
+Woran prüfen sie so lange?|What takes that long?|Pourquoi si longtemps ?|Perché tanto?|¿Qué tarda tanto?|何をそんなに？|什么要查这么久？
+Ob vorher jemand dieselbe Idee hatte.|Checking who else thought of it before.|Vérifier qui y avait déjà pensé.|Controllano chi ci aveva pensato prima.|Comprobar quién lo pensó antes.|先に考えた人がいないか。|看谁先想到的。
+Jetzt haben alle ein Jahr Zeit zum Nachdenken.|A whole year to jog their memories.|Un an pour se rafraîchir la mémoire.|Un anno per rinfrescarsi la memoria.|Un año para hacer memoria.|思い出す時間が一年あるね。|有一年时间回忆。
+`)
+
+shopScene('stampFee',`
+Das Patent ist eingereicht.|Patent filed.|Brevet déposé.|Brevetto depositato.|Patente presentada.|特許出願済み。|专利交上去了。
+Und schon was verdient?|Anyone earned anything yet?|Qui a déjà gagné quelque chose ?|Qualcuno ha già guadagnato?|¿Alguien ha cobrado ya?|もう誰か儲けた？|有人赚到钱了吗？
+Das Amt schon.|The office has.|L’office.|L’ufficio sì.|La oficina sí.|特許庁はね。|专利局赚了。
+Dann sind wir als Nächste dran.|Our turn next then.|À nous ensuite.|Ora tocca a noi.|Luego nos toca.|次はこっちだ。|下个该我们了。
+`)
+
+shopScene('exclusiveDoor',`
+Ist das Patent jetzt unseres?|Is the patent ours now?|Le brevet est à nous ?|Il brevetto è nostro adesso?|¿La patente es nuestra ya?|特許はうちのもの？|专利归咱们了？
+Solange der Schutz läuft.|While protection lasts.|Tant que dure la protection.|Finché dura la protezione.|Mientras dure la protección.|保護期間中は。|保护期内是。
+Dann zeig es meinem Vater.|Show my father.|Montre-le à mon père.|Mostralo a mio padre.|Enséñasela a mi padre.|父に見せて。|给我爸看看。
+Will er es nachbauen?|Will he copy it?|Il veut le copier ?|Vuole copiarlo?|¿Quiere copiarla?|まねしたいの？|他想仿制？
+Er sagte, daraus wird nie was.|He said it’d never work.|Il disait que ça ne marcherait jamais.|Diceva che non avrebbe mai funzionato.|Dijo que nunca funcionaría.|絶対に無理だって言われた。|他说肯定做不成。
+Dann zeig ihm den Stempel zuerst.|Show him the seal first.|Montre le sceau d’abord.|Prima mostragli il timbro.|Primero enséñale el sello.|まず印を見せよう。|先给他看公章。
+`)
+
+shopScene('lastPage',`
+Beim Patent lese ich zuerst das Ende.|I read the patent backwards.|Je lis d’abord la fin du brevet.|Del brevetto leggo prima la fine.|De la patente leo primero el final.|特許は最後から読む。|专利我先读结尾。
+Da steht der Ablauf.|Expiry date first?|La date d’expiration.|La scadenza.|Ahí pone cuándo vence.|期限の所だ。|上面写着期限。
+Eben. Wir brauchen die nächste Idee.|Yes. We need the next idea.|Oui. Il faut une nouvelle idée.|Sì. Serve la prossima idea.|Sí. Necesitamos otra idea.|次の案が必要だから。|对，得想下个点子。
+Möglichst vor dem letzten Tag.|Preferably before the last day.|De préférence avant le dernier jour.|Meglio prima dell’ultimo giorno.|Mejor antes del último día.|最終日より前がいい。|最好赶在最后一天前。
+`)
+
+shopScene('publicPlan',`
+Jetzt ist das Verfahren Standard.|Process is standard now.|Le procédé est standard maintenant.|Il processo è standard ormai.|El proceso ya es estándar.|技術が標準になった。|工艺成了标准。
+Auch für die Nachbarn?|Next door too?|Même chez les voisins ?|Anche dai vicini?|¿También para los vecinos?|隣も？|邻厂也能用？
+Für alle.|For everyone.|Pour tous.|Per tutti.|Para todos.|みんなだよ。|大家都能。
+Dann müssen wir’s nur noch besser machen.|Just have to do it better.|Il reste à faire mieux.|Bisogna solo farlo meglio.|Solo queda hacerlo mejor.|あとはもっと上手に作るだけ。|那就比谁做得好。
+`)
+
+shopScene('standardSheet',`
+Der neue Bauplan kostet nichts.|The new plans are free.|Le nouveau plan est gratuit.|Il progetto nuovo è gratis.|El plano nuevo sale gratis.|新しい図面は無料。|新图纸免费。
+Wo ist der Haken?|What’s the catch?|Où est le piège ?|Dov’è la fregatura?|¿Dónde está la trampa?|落とし穴は？|有什么条件？
+Wir müssen immer noch bauen.|We still have to build it.|Il faut encore construire.|Dobbiamo ancora costruire.|Aún hay que construir.|作るのはこっち。|还得自己建。
+Ich wusste es.|I knew it.|Je le savais.|Lo sapevo.|Lo sabía.|やっぱり。|就知道。
+`)
+
+shopScene('railWatch',`
+Der Güterzug ist unterwegs.|Freight train’s coming.|Le train de marchandises arrive.|Arriva il treno merci.|Viene el tren de mercancías.|貨物列車が来る。|货运列车来了。
+Hast du Platz gemacht?|Made room?|Tu as fait de la place ?|Hai fatto spazio?|¿Hiciste sitio?|場所は空けた？|腾地方了吗？
+Für die erste Ladung.|For the first load.|Pour le premier chargement.|Per il primo carico.|Para la primera carga.|一便分。|够第一批。
+Und die nächste?|And the next?|Et le suivant ?|E il prossimo?|¿Y la siguiente?|次は？|下一批呢？
+Ich dachte, die Lok kommt allein zurück.|Thought only the engine came back.|Je pensais que la locomotive revenait seule.|Pensavo tornasse solo la locomotiva.|Creí que volvía sola la locomotora.|機関車だけ戻るのかと。|我以为只回来个车头。
+Schau mal auf den Frachtbrief.|Check the waybill.|Regarde la lettre de voiture.|Controlla la lettera di vettura.|Mira la carta de porte.|運送状を見て。|看看运单。
+`)
+
+shopScene('freightBell',`
+Das Pfeifen höre ich bis hierher.|I hear the whistle from here.|J’entends le sifflet d’ici.|Sento il fischio fin qui.|Oigo el silbato desde aquí.|ここまで汽笛が聞こえる。|这儿都听得见汽笛。
+Freust du dich so über Material?|That pleased about materials?|Tant de joie pour la matière ?|Tutta questa gioia per il materiale?|¿Tanta alegría por el material?|材料がそんなにうれしい？|来料这么高兴？
+Über den Zug. Mein Großvater fuhr einen.|About the train. Grandpa drove one.|Pour le train. Mon grand-père en conduisait un.|Per il treno. Mio nonno ne guidava uno.|Por el tren. Mi abuelo conducía uno.|列車だよ。祖父が運転してた。|是火车。爷爷以前开过。
+Dann wink für mich mit.|Wave for me too.|Salue pour moi aussi.|Saluta anche per me.|Saluda de mi parte.|私の分も手を振って。|替我也挥挥手。
+`)
+
+shopScene('railCount',`
+Wie viel passt in einen Waggon?|How much in one wagon?|Combien par wagon ?|Quante unità per vagone?|¿Cuánto cabe en un vagón?|貨車一両でいくつ？|一节车皮装多少？
+Vierundzwanzig Einheiten.|Twenty-four units.|Vingt-quatre unités.|Ventiquattro.|Veinticuatro unidades.|二十四個。|二十四个单位。
+Und in zwei?|How about two?|Et pour deux ?|E per due?|¿Y en dos?|二両なら？|两节呢？
+Bald kannst du selber disponieren.|You’ll be dispatching soon.|Bientôt tu organiseras les transports.|Presto gestirai le spedizioni.|Pronto organizarás los transportes.|もう配車係になれるね。|快能当调度员了。
+`)
+
+shopScene('rollerSong',`
+Seit der Rollenbahn bin ich schneller.|Faster with the rollers.|Je vais plus vite avec les rouleaux.|Con i rulli faccio prima.|Con los rodillos voy más rápido.|ローラーで速くなった。|有了滚道快多了。
+Beim Packen?|At packing?|Pour emballer ?|A imballare?|¿Embalando?|包装が？|打包？
+Beim Leermachen vom Tisch.|Clearing the table.|Pour vider la table.|A liberare il tavolo.|Despejando la mesa.|台を空けるのが。|腾桌子。
+Das zählt auch.|That counts too.|Ça compte aussi.|Conta anche quello.|Eso también cuenta.|それも大事。|那也算。
+`)
+
+shopScene('backwards',`
+Auf dem Band ist mein Stift weggefahren.|My pencil went off on the belt.|Mon crayon est parti sur le tapis.|La matita è partita sul nastro.|Mi lápiz se fue en la cinta.|鉛筆がベルトで流れた。|铅笔顺着传送带走了。
+Der hatte keinen Lieferschein.|No delivery slip.|Sans bon de livraison.|Senza bolla.|Sin albarán.|納品書なしで。|没带送货单。
+Ist er weit gekommen?|Get far?|Il est allé loin ?|Ha fatto strada?|¿Llegó lejos?|遠くまで行った？|走远了吗？
+Bis zur ersten Unterschrift.|As far as the first signature.|Jusqu’à la première signature.|Fino alla prima firma.|Hasta la primera firma.|最初の署名まで。|到第一处签字的地方。
+`)
+
+shopScene('craneHook',`
+Der Kran hebt die schwere Last.|Crane takes the weight.|La grue porte la charge.|La gru solleva il peso.|La grúa levanta el peso.|重さはクレーンが持つ。|重量给吊车。
+Und wer trägt die Verantwortung?|Who bears responsibility?|Qui porte la responsabilité ?|E la responsabilità?|¿Y la responsabilidad?|責任は誰が持つ？|责任谁担？
+Die bleibt unten.|That stays on the ground.|Elle reste au sol.|Resta a terra.|Esa se queda abajo.|それは地上に残る。|那个留在地面。
+Dann sprechen wir uns vorher ab.|Let’s agree before we lift.|Alors parlons avant de lever.|Mettiamoci d’accordo prima.|Hablemos antes de levantar.|先に相談しよう。|先商量好。
+`)
+
+shopScene('signalHands',`
+Mein Vater fragt nach dem Portalkran.|Dad asked about the gantry crane.|Mon père demande des nouvelles du portique.|Papà chiede del carroponte.|Papá pregunta por la grúa pórtico.|父がガントリークレーンの話を。|爸爸问起龙门吊。
+Ob der schnell ist?|How fast it is?|Sa vitesse ?|Se è veloce?|¿Si es rápida?|速さ？|问快不快？
+Ob ich abends noch mit ihm kegle.|Can I still bowl with him tonight?|Si on joue encore aux quilles ce soir.|Se gioco a birilli con lui stasera.|Si jugamos a los bolos esta noche.|夜また一緒にボウリングできるかって。|问今晚能不能陪他打保龄。
+Und?|Can you?|Alors ?|E allora?|¿Y bien?|どうなの？|能吗？
+Seit der Kran hebt, geht’s wieder.|Since the crane took over, yes.|Depuis qu’il soulève, oui.|Da quando solleva lui, sì.|Desde que levanta ella, sí.|クレーンのおかげでね。|有它帮忙，又能了。
+Dann grüß ihn von der Rampe.|Regards from the dock.|Salutations du quai.|Saluti dalla banchina.|Saludos del muelle.|荷受けからよろしく。|货台向他问好。
+`)
+
+shopScene('justEnough',`
+Unser Lager soll kleiner werden.|Our stockroom’s meant to shrink.|Le stock doit diminuer.|Il magazzino deve ridursi.|Hay que reducir existencias.|在庫を減らすって。|库存要减。
+Wir bestellen jetzt nach Verbrauch.|We order as we use things now.|On commande selon la consommation.|Ordiniamo in base al consumo.|Pedimos según gastamos.|使った分だけ注文。|用多少订多少。
+Dann brauche ich genaue Zahlen.|Then I need accurate counts.|Il me faut des chiffres précis.|Mi servono cifre esatte.|Necesito cifras exactas.|正確な数字がいるね。|得有准数。
+Das war schon vorher so.|You always did.|Comme avant.|Anche prima.|Igual que antes.|前からだよ。|以前也得有。
+`)
+
+shopScene('smallPiles',`
+Kleine Lose, kurze Wege.|Small batches, short routes.|Petits lots, courts trajets.|Piccoli lotti, tragitti brevi.|Lotes pequeños, rutas cortas.|小ロット、短い動線。|小批量，短路线。
+Das klingt gut.|Sounds good.|Ça sonne bien.|Sembra bello.|Suena bien.|よさそう。|听着好。
+Bis jemand die letzte Kiste nicht meldet.|Until someone forgets to report the last box.|Sauf si on oublie de signaler la dernière caisse.|Finché qualcuno non segnala l’ultima cassa.|Hasta que olviden avisar de la última caja.|最後の箱の報告を忘れるまで。|就怕最后一箱没人报。
+Ich melde lieber die vorletzte.|I’ll flag the one before.|Je préfère signaler l’avant-dernière.|Io segnalo la penultima.|Yo aviso en la penúltima.|私は一つ前に知らせる。|倒数第二箱我就报。
+`)
+
+shopScene('lateMinute',`
+Just-in-Time. Was heißt das für mich?|Just in time. What changes for me?|Juste à temps, ça change quoi ?|Cosa cambia col just-in-time?|¿Qué cambia con el justo a tiempo?|ジャストインタイムって私には何？|准时生产对我意味什么？
+Die Teile sollen genau dann da sein, wenn du zugreifst.|Parts arrive when you reach for them.|Les pièces arrivent quand tu tends la main.|I pezzi arrivano quando allunghi la mano.|Las piezas llegan cuando alargas la mano.|手を伸ばした時に部品が来る。|你一伸手零件就到。
+Und wenn ich früher zugreife?|What if I reach early?|Et si je la tends trop tôt ?|E se anticipo?|¿Y si me adelanto?|早く伸ばしたら？|早伸手呢？
+Dann müssen wir das vorher wissen.|Tell us beforehand.|Préviens avant.|Avvisa prima.|Avisa antes.|先に知らせて。|提前通知。
+Und wenn ich später zugreife?|And if I reach late?|Et trop tard ?|E se ritardo?|¿Y si me retraso?|遅かったら？|晚伸手呢？
+Dann heißen sie wieder Lagerbestand.|Then it’s inventory again.|Ça redevient du stock.|Diventano di nuovo scorte.|Vuelven a ser existencias.|また在庫になる。|又成库存了。
+`)
+
+shopScene('robotName',`
+Wie nennen wir die Robotik am Packtisch?|What shall we call the packing robot?|Quel nom pour le robot d’emballage ?|Come chiamiamo il robot d’imballaggio?|¿Cómo llamamos al robot de embalaje?|包装ロボットの名前は？|包装机器人叫什么？
+Feierabend.|Quitting Time.|Fin de service.|Fine turno.|Fin de turno.|定時。|下班。
+Weil sie uns die Arbeit abnimmt?|Because it takes our jobs?|Il nous prend le travail ?|Perché ci toglie il lavoro?|¿Porque nos quita el trabajo?|仕事を取るから？|因为抢了我们的活？
+Weil sie pünktlich damit fertig wird.|Because it finishes on time.|Il le finit à l’heure.|Perché lo finisce in orario.|Porque acaba a su hora.|時間通り終わるから。|因为准点干完。
+`)
+
+shopScene('steadyArm',`
+Beim Packen sind wir jetzt schneller.|We’re packing faster now.|On emballe plus vite.|Ora imballiamo più in fretta.|Embalamos más rápido.|包装が速くなった。|打包现在快了。
+Seit der Robotik?|Since robotics?|Depuis la robotique ?|Dalla robotica?|¿Desde la robótica?|ロボット導入から？|用了机器人以后？
+Ja. Jetzt muss der Versand mithalten.|Yes. Dispatch has to keep up.|Oui. L’expédition doit suivre.|Sì. Le spedizioni dovranno tenere il passo.|Sí. Expedición ha de seguir el ritmo.|うん。発送も頑張らないと。|对，发货得跟上。
+Ich bring die gute Nachricht rüber.|I’ll break the good news.|Je vais annoncer la bonne nouvelle.|Porto la bella notizia.|Daré la buena noticia.|朗報を伝えてこよう。|我去报喜。
+`)
+
+shopScene('drawerKey',`
+Im Ersatzteillager ist jedes Fach beschriftet.|Every spares drawer is labelled.|Chaque tiroir des pièces est étiqueté.|Ogni cassetto dei ricambi ha l’etichetta.|Cada cajón de repuestos tiene etiqueta.|部品の引出し全部に札。|备件抽屉都有标签。
+Wie lange sucht ihr jetzt?|Still searching?|Vous cherchez encore ?|Cercate ancora?|¿Aún buscáis?|まだ探してる？|还找吗？
+Nur noch den Schlüssel.|Only for the key.|Juste la clé.|Solo la chiave.|Solo la llave.|鍵だけ。|只找钥匙。
+Und wo ist der?|Where’s that?|Elle est où ?|E dov’è?|¿Y dónde está?|どこにある？|钥匙在哪儿？
+In einem beschrifteten Fach.|In a labelled drawer.|Dans un tiroir étiqueté.|In un cassetto etichettato.|En un cajón etiquetado.|札付きの引出し。|贴标签的抽屉里。
+Das ist gründlich.|Thorough.|Méticuleux.|Scrupoloso.|Qué rigor.|徹底してる。|真周到。
+`)
+
+shopScene('secondSpare',`
+Früher warteten wir auf Ersatzteile.|We used to wait for spares.|Avant on attendait les pièces.|Prima aspettavamo i ricambi.|Antes esperábamos repuestos.|前は部品待ちだった。|以前等备件。
+Und heute warten wir kürzer.|Shorter wait now.|Moins longtemps maintenant.|Ora aspettiamo meno.|Ahora esperamos menos.|今は短いね。|现在等得短了。
+Worauf eigentlich?|What are we waiting for?|On attend quoi au juste ?|Cosa di preciso?|¿Esperamos qué?|何を待つの？|到底等什么？
+Auf das Ende der Wartung.|End of maintenance.|La fin de la révision.|La fine della manutenzione.|Que termine el mantenimiento.|整備が終わるまで。|等保养结束。
+`)
+
+shopScene('canalRace',`
+Drüben am Kanal arbeiten sie auch.|They work by the canal too.|On travaille aussi au canal.|Lavorano anche al canale.|También trabajan junto al canal.|運河のそばでも働いてるね。|运河边也有人上班。
+Woran merkst du’s?|How can you tell that one?|Comment tu le vois ?|Da cosa lo noti?|¿En qué te fijas?|どうしてわかる？|你怎么看出来的？
+Die Brottüten haben dieselbe Farbe.|Same colour sandwich bags.|Même couleur de sacs à pain.|Sacchetti del pane uguali.|Bolsas de pan iguales.|パンの袋が同じ色。|面包袋颜色一样。
+Wir teilen uns den Bäcker.|We share a baker.|Même boulanger.|Stesso fornaio.|Compartimos panadero.|パン屋が同じ。|同一家面包店。
+`)
+
+shopScene('newSign',`
+Die Nachbarn haben ein schönes Schild.|Neighbours have a nice sign.|Belle enseigne chez les voisins.|Bella insegna dei vicini.|Bonito letrero el de los vecinos.|隣の看板いいね。|邻厂的招牌不错。
+Kann man lesen, was sie machen?|Can you read what they do?|Tu vois ce qu’ils font ?|Si legge cosa fanno?|¿Se lee lo que hacen?|製品が読める？|看得出做什么的？
+Von hier nur den Namen.|Just the name from here.|D’ici juste le nom.|Da qui solo il nome.|Desde aquí solo el nombre.|ここからは名前だけ。|从这儿只看到名字。
+Wir könnten mal fragen.|We could ask.|On pourrait demander.|Potremmo chiedere.|Podríamos preguntar.|聞いてみよう。|可以去问问。
+`)
+
+shopScene('wireless',`
+Der neue Rundfunkempfänger ist da.|New wireless has arrived.|Le nouveau poste est là.|La radio nuova è arrivata.|Ya llegó la radio nueva.|新しいラジオが来た。|新收音机到了。
+Was hörst du zuerst?|First thing you hear?|Qu’entends-tu d’abord ?|Che senti per primo?|¿Qué oyes primero?|最初に何が聞こえた？|最先听到什么？
+Die Stimme aus dem Laden.|The voice from the shop.|La voix du magasin.|La voce del negozio.|La voz de la tienda.|店の声。|店里的声音。
+Wie kommt die da rein?|How’d it get in there?|Comment ça ?|Come ci arriva?|¿Cómo entra ahí?|どうやって入った？|怎么进去的？
+Der Händler wohnt unter uns.|Shopkeeper lives downstairs.|Le vendeur habite en dessous.|Il venditore abita sotto.|El vendedor vive debajo.|店主が下の階に住んでる。|店主住楼下。
+Dann dreh mal lauter.|Turn it up then.|Monte le son alors.|Alza il volume allora.|Sube el volumen entonces.|じゃ音を上げよう。|那开大声点。
+`)
+
+shopScene('dayTrip',`
+Sonntag fahren wir mit dem Omnibus raus.|Taking the bus out on Sunday.|Dimanche on sort en autocar.|Domenica gita in corriera.|El domingo salimos en autocar.|日曜はバスで遠出。|周日坐大巴郊游。
+Wohin geht’s?|Where to?|Où allez-vous ?|Dove andate?|¿Adónde vais?|行き先は？|去哪儿？
+Bis die Fahrkarte nicht mehr gilt.|End of our ticket.|Jusqu’au bout du billet.|Fin dove vale il biglietto.|Hasta donde vale el billete.|切符で行ける所まで。|车票能到的最远处。
+Was macht ihr dort?|What then?|Et là ?|E lì?|¿Y allí?|それから？|然后呢？
+Picknick neben dem Haltestellenschild.|Picnic by the bus stop sign.|Pique-nique à l’arrêt.|Picnic alla fermata.|Merendamos junto a la parada.|停留所の看板でピクニック。|车站牌旁野餐。
+Dann findet ihr den Rückweg.|You’ll find the way back.|Vous retrouverez le retour.|Così ritrovate la via.|Sabréis volver.|帰り道はわかるね。|回程不会迷路了。
+`)
+
+shopScene('repairCafe',`
+Beim Schuster steht jetzt ein Schild.|Cobbler’s put up a sign.|Nouvelle pancarte du cordonnier.|Cartello nuovo dal calzolaio.|El zapatero puso un cartel.|靴屋に貼り紙。|鞋匠挂了块牌。
+„Heute geschlossen“?|“Closed today”?|« Fermé aujourd’hui » ?|«Oggi chiuso»?|¿«Hoy cerrado»?|「本日休業」？|“今日休息”？
+„Absätze gegen Kaffee“.|“Heels in exchange for coffee.”|« Talons contre café ».|«Tacchi in cambio di caffè».|«Tacones por café».|「かかと修理、代金はコーヒー」。|“咖啡换修鞋跟”。
+Dann schläft er bald nicht mehr.|He won’t be sleeping much.|Toute la rue le tiendra debout.|Mezza via lo terrà sveglio.|Media calle lo mantendrá despierto.|通りのみんなで眠れなくするね。|半条街能让他睡不着。
+`)
+
+shopScene('television',`
+Wir haben jetzt Fernsehen.|We’ve got television now.|On a la télé.|Ora abbiamo la TV.|Ya tenemos televisión.|テレビを買った。|家里买电视了。
+Wie ist das Bild?|How’s the picture?|Et l’image ?|Com’è l’immagine?|¿Qué tal la imagen?|映りは？|画面如何？
+Kann ich nicht sagen.|Couldn’t say.|Je ne sais pas.|Non saprei.|No sabría decir.|わからない。|说不上。
+Kein Empfang?|No reception?|Pas de signal ?|Niente segnale?|¿Sin señal?|電波がない？|没信号？
+Die Nachbarn sitzen davor.|Neighbours sit in front.|Les voisins sont devant.|I vicini siedono davanti.|Los vecinos se sientan delante.|近所の人が前に座ってる。|邻居全坐在前面。
+Dann bring ich einen hohen Stuhl.|I’ll bring a tall chair.|J’apporte une chaise haute.|Porto una sedia alta.|Llevaré una silla alta.|高い椅子を持ってくよ。|我带把高椅子。
+`)
+
+shopScene('transistor',`
+Mein neues Radio passt in die Tasche.|My new radio fits in a pocket.|Mon nouveau poste tient en poche.|La radio nuova entra in tasca.|La radio nueva cabe en el bolsillo.|新しいラジオはポケットに入る。|新收音机能装进口袋。
+Mit Batterie?|With battery?|Avec la pile ?|Con la pila?|¿Con pila?|電池込み？|连电池？
+Mit Batterie. Nur der Empfang bleibt draußen.|Battery too. Reception stays outside.|Oui. La réception reste dehors.|Sì. Il segnale resta fuori.|Sí. La señal se queda fuera.|電池込み。電波は外。|连电池。信号留在外头。
+Dann stell die Tasche ans Fenster.|Put the pocket by the window.|Pose la poche à la fenêtre.|Metti la tasca alla finestra.|Pon el bolsillo en la ventana.|窓際にポケットを置こう。|口袋放窗边吧。
+`)
+
+shopScene('carPool',`
+Seit Benzin so teuer ist, fahren wir zusammen.|Petrol’s dear, so we share a ride.|Avec le prix de l’essence on partage la voiture.|Con la benzina cara dividiamo l’auto.|Con la gasolina cara compartimos coche.|ガソリンが高いから相乗り。|油价贵就拼车。
+Wer sitzt vorne?|Who sits up front?|Qui s’assied devant ?|Chi sta davanti?|¿Quién va delante?|前席は誰？|谁坐前面？
+Die Person mit dem Stadtplan.|Whoever holds the map.|La personne avec le plan.|Chi ha la cartina.|Quien lleva el mapa.|地図係。|拿地图的。
+Und hinten?|And in back?|Et derrière ?|E dietro?|¿Y detrás?|後ろは？|后面呢？
+Die wissen den Weg.|Those who know the way.|Ceux qui connaissent le chemin.|Chi conosce la strada.|Los que saben el camino.|道を知ってる人。|认路的。
+Natürlich.|Of course.|Évidemment.|Certo.|Claro.|やっぱり。|果然。
+`)
+
+shopScene('cassette',`
+Leihst du mir deinen Bleistift?|Lend me your pencil?|Tu me prêtes ton crayon ?|Mi presti la matita?|¿Me prestas el lápiz?|鉛筆貸して。|借支铅笔？
+Zum Schreiben etwa?|For writing, surely?|Pour écrire, peut-être ?|Per scrivere magari?|¿Para escribir acaso?|まさか書くため？|用来写字？
+Meine Kassette hat Bandsalat.|My cassette tape’s tangled.|Ma cassette s’est déroulée.|Il nastro si è ingarbugliato.|Se enredó la cinta del casete.|カセットのテープが絡んだ。|磁带绞了。
+Dann nimm den sechseckigen.|Take the hexagonal one.|Prends celui à six côtés.|Prendi quella esagonale.|Coge el hexagonal.|六角のを使って。|拿六角那支。
+`)
+
+shopScene('homeComputer',`
+Mein Sohn hat einen Heimcomputer.|My son’s got a home computer.|Mon fils a un micro-ordinateur.|Mio figlio ha un computer a casa.|Mi hijo tiene un ordenador en casa.|息子が家庭用コンピューターを買った。|儿子买了家用电脑。
+Was rechnet der?|What’s it calculating?|Il calcule quoi ?|Cosa calcola?|¿Qué calcula?|何を計算？|算什么？
+Wie lange er für einen zweiten sparen muss.|How long to save for another one.|Le temps d’épargner pour un deuxième.|Quanto risparmiare per un altro.|Cuánto tardará en ahorrar para otro.|二台目までの貯金期間。|多久攒够第二台的钱。
+Und das Ergebnis?|And the answer?|Et le résultat ?|E il risultato?|¿Y el resultado?|答えは？|答案呢？
+Das lädt noch.|Still loading.|Ça charge encore.|Caricamento in corso.|Sigue cargando.|まだ読み込み中。|还在读取。
+Wir haben Zeit.|We’ve got time.|On a le temps.|Abbiamo tempo.|Tenemos tiempo.|時間はあるね。|有的是时间。
+`)
+
+shopScene('floppy',`
+Auf eine Diskette passt ein ganzer Ordner.|A floppy holds a whole binder.|Un classeur entier sur une disquette.|Un raccoglitore su un dischetto.|Un archivador entero en un disquete.|フロッピー一枚でファイル一冊分。|软盘能装下整本文件夹。
+Und wohin mit der Diskette?|Where do we keep the floppy?|Où ranger la disquette ?|Dove va il dischetto?|¿Dónde va el disquete?|フロッピーの置き場は？|软盘放哪儿？
+Die hefte ich ab.|I’ll file it away.|Je vais la classer.|Lo archivio.|Lo archivo.|とじておく。|归档。
+Dafür brauchen wir einen Ordner.|We’ll need a binder.|Il faut un classeur.|Serve un raccoglitore.|Hace falta un archivador.|ファイルが要るね。|得有本文件夹。
+`)
+
+shopScene('dialTone',`
+Ich war gestern im Internet.|I went online yesterday.|Hier j’étais sur Internet.|Ieri ero su Internet.|Ayer entré en internet.|昨日ネットにつないだ。|昨天上网了。
+Und wie war’s?|How was it?|C’était comment ?|Com’era?|¿Cómo fue?|どうだった？|感觉如何？
+Laut beim Einwählen.|Loud when dialling up.|Bruyant à la connexion.|Rumoroso alla connessione.|Ruidoso al conectar.|接続音が大きい。|拨号声很吵。
+Ich hab versucht, dich anzurufen.|I tried to call you.|Je voulais t’appeler.|Ho provato a chiamarti.|Intenté llamarte.|電話かけたんだけど。|我给你打了电话。
+Und bist du durchgekommen?|Did you get through?|Tu as réussi à me joindre ?|Ci sei riuscito?|¿Pudiste llamar?|つながった？|打通了吗？
+Heute früh.|This morning.|Ce matin.|Stamattina.|Esta mañana.|今朝ね。|今天早上。
+`)
+
+shopScene('faxPaper',`
+Die Schrift auf dem Fax ist weg.|The fax went blank.|Le fax s’est effacé.|Il fax è sbiadito.|El fax se ha borrado.|ファクスの文字が消えた。|传真上的字没了。
+Wann kam das?|When did it arrive?|Il date de quand ?|Quando è arrivato?|¿Cuándo llegó?|いつの？|什么时候收到的？
+Letzten Sommer.|Last summer.|De l’été dernier.|L’estate scorsa.|El verano pasado.|去年の夏。|去年夏天。
+Zum Glück hab ich gleich eine Kopie gemacht.|Good thing I copied it straight away.|Heureusement que je l’ai copié tout de suite.|Per fortuna ho fatto subito una copia.|Menos mal que lo copié enseguida.|すぐコピーしておいてよかった。|幸好我当时就复印了。
+`)
+
+shopScene('messageLimit',`
+Ich hab eine Kurznachricht bekommen.|Got a text message.|J’ai reçu un SMS.|Ho ricevuto un SMS.|Me llegó un mensaje de texto.|短いメールが来た。|收到短信了。
+Von wem kam die?|Who sent it?|De qui ?|Da chi era?|¿De quién era?|誰から来た？|谁发的？
+Vom Chef. „Bitte kurz melden.“|The boss. “Brief update please.”|Du patron. « Bref rapport SVP. »|Il capo. «Breve rapporto.»|Del jefe. «Informe breve».|社長。「簡潔に報告せよ」|老板。“简短汇报。”
+Wie kurz war deine Antwort?|How brief was your reply?|Réponse brève ?|Quanto hai scritto?|¿Cómo de breve respondiste?|返信はどれだけ短く？|回得多简短？
+„Hier.“|“Here.”|« Ici. »|«Qui.»|«Aquí».|「在席」。|“在。”
+Beförderung in Sicht.|Promotion coming up.|Promotion en vue.|Promozione in vista.|Ascenso a la vista.|昇進しそう。|升职有望。
+`)
+
+shopScene('streetMap',`
+Das Navi kennt jetzt unser Werk.|Satnav knows our plant now.|Le GPS connaît l’usine.|Il navigatore conosce la fabbrica.|El GPS ya conoce la fábrica.|ナビが工場を覚えた。|导航认识咱厂了。
+Findet es auch die Einfahrt?|Finds the driveway too?|Et l’entrée aussi ?|Anche l’ingresso?|¿Encuentra la entrada?|入口もわかる？|找得到入口吗？
+Es sagt, ich hätte mein Ziel erreicht.|It says I’ve arrived.|Il dit destination atteinte.|Dice destinazione raggiunta.|Dice destino alcanzado.|「目的地です」って。|提示已到目的地。
+Wo stehst du dann?|Where does that leave you?|Et tu es où ?|Dove ti lascia?|¿Dónde te deja?|どこに着いた？|人在哪儿？
+Auf der anderen Seite vom Kanal.|Across the canal.|De l’autre côté du canal.|Dall’altra parte del canale.|Al otro lado del canal.|運河の向こう。|运河对岸。
+Besorg ein Boot.|Get a boat.|Achète une barque.|Prendi una barca.|Consigue una barca.|船を買おう。|买条船吧。
+`)
+
+shopScene('phoneLens',`
+Warum fotografierst du dein Mittagessen?|Why photograph your lunch?|Pourquoi photographier ton repas ?|Perché fotografi il pranzo?|¿Por qué le haces fotos al almuerzo?|なぜ昼食を撮る？|干吗拍午饭？
+Damit ich morgen weiß, was es gab.|So I remember tomorrow what I had.|Pour savoir demain ce que j’ai mangé.|Per ricordarlo domani.|Para recordarlo mañana.|明日何を食べたか思い出すため。|明天能记得吃了啥。
+Vergisst du das so schnell?|Forget that fast?|Tu oublies si vite ?|Dimentichi così presto?|¿Se te olvida tan rápido?|もう忘れるの？|这么快就忘？
+Das Foto geht an die Einkaufsliste.|Photo goes on my shopping list.|La photo va dans ma liste de courses.|La foto va nella lista della spesa.|La foto va a la lista de la compra.|買い物リストに貼るんだ。|照片要放购物清单上。
+`)
+
+shopScene('chatGroup',`
+Wie heißt die neue Gruppe auf dem Handy?|New phone group’s name?|Le nom du nouveau groupe sur le portable ?|Nome del gruppo sul telefono?|¿Cómo se llama el grupo del móvil?|新しいグループ名は？|手机新群叫什么？
+„Nur wichtige Meldungen“.|“Important messages only.”|« Messages importants uniquement ».|«Solo messaggi importanti».|«Solo mensajes importantes».|「重要連絡のみ」。|“仅限重要通知”。
+Warum blinkt es dauernd?|Why’s it flashing constantly?|Pourquoi ça clignote sans arrêt ?|Perché lampeggia sempre?|¿Por qué parpadea tanto?|ずっと光ってるね。|怎么一直闪？
+Jemand hat Geburtstag.|Someone’s birthday.|Un anniversaire.|Un compleanno.|Un cumpleaños.|誕生日の人がいる。|有人过生日。
+Und alle gratulieren?|Everyone wishing them well?|Tout le monde félicite ?|Tutti fanno gli auguri?|¿Todos felicitan?|みんなでお祝い？|都在祝贺？
+Sogar der Pförtner schickt Torten.|Even the gatekeeper sends cakes.|Même le gardien envoie des gâteaux.|Perfino il portiere manda torte.|Hasta el portero manda tartas.|門番までケーキを送ってる。|门卫也在发蛋糕。
+`)
+
+shopScene('scooterPark',`
+Mein Roller meldet, ich hätte falsch geparkt.|My scooter says I parked wrong.|Ma trottinette signale un mauvais stationnement.|Il monopattino dice che ho parcheggiato male.|Mi patinete dice que aparqué mal.|電動キックボードから駐車違反の通知。|电动滑板车说我停错了。
+Wo steht er?|Where is it?|Elle est où ?|Dove sta?|¿Dónde está?|どこに置いた？|停哪儿了？
+Im Fahrradständer.|In the bicycle rack.|Au garage à vélos.|Nella rastrelliera.|En el aparcabicis.|駐輪場。|自行车架里。
+Und dein Rad?|And your bike?|Et ton vélo ?|E la bici?|¿Y tu bici?|自転車は？|你的自行车呢？
+Daneben.|Next to it.|À côté.|Accanto.|Al lado.|隣。|旁边。
+Das meldet sich wenigstens nicht.|At least that won’t complain.|Lui ne dira rien.|Almeno lei non protesta.|Al menos ella no protesta.|そっちは文句言わないね。|至少它不会投诉。
+`)
+
+shopScene('videoCall',`
+Die Besprechung war heute per Video.|Meeting by video today.|Réunion en vidéo aujourd’hui.|Riunione in video oggi.|Reunión por vídeo hoy.|今日はビデオ会議。|今天视频开会。
+Auch der Rundgang?|Tour too?|La visite aussi ?|Anche il giro?|¿También la visita?|見学も？|参观也视频？
+Den hab ich mit dem Telefon gemacht.|I used my phone for that.|Avec mon téléphone.|Col telefono.|Con mi teléfono.|スマホでね。|我用手机拍的。
+Hat oben jemand die Halle gesehen?|Did management see the hall?|La direction a vu l’atelier ?|La direzione ha visto il reparto?|¿Vieron la nave desde dirección?|上は工場を見た？|楼上看到厂房了吗？
+Vor allem mein linkes Ohr.|Mostly my left ear.|Surtout mon oreille gauche.|Soprattutto il mio orecchio sinistro.|Sobre todo mi oreja izquierda.|主に私の左耳。|主要是我的左耳。
+Dann haben sie wenigstens zugehört.|At least they listened.|Au moins ils ont écouté.|Almeno hanno ascoltato.|Al menos escucharon.|少しは耳を傾けたかな。|至少有耳朵听了。
+`)

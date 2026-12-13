@@ -10,6 +10,9 @@ test('each person has three lines and each independent exchange has at least two
   assert.equal(new Set(rows.map(r=>r.id)).size,rows.length)
   assert.equal(rows.filter(r=>r.category==='application').length,100)
   const talks=rows.filter(r=>r.category==='conversation')
+  for(const section of ['production','pay','breaks','conditions','customers','district']) {
+    assert.ok(talks.filter(r=>r.section===section).length>=50,section)
+  }
   for(const row of rows) {
     if(row.category==='application') assert.equal(row.lines.length,3)
     else assert.ok(row.lines.length>=4&&row.lines.length%2===0,row.id)
@@ -297,4 +300,57 @@ test('customers remember repeated orders, penalty deductions differ from receiva
   assert.deepEqual([...results[0]],[])
   assert.deepEqual([...results[1]],['fullLot','paidInFull'])
   assert.deepEqual([...results].slice(2),[false,false])
+})
+
+test('the changing district uses the actual calendar, research lead, patent office and installed machinery',()=>{
+  const results=model(`
+    const seen=new Set(),s=startShift()
+    const meet=()=>{
+      const c=recordTalk(s,employee(s,5),employee(s,6),s.time+15,'door')
+      const script=scriptRules.get(c.topic)
+      if(script?.section==='district') {
+        if(script.era) {
+          const [first,end]=script.era.split('–').map(n=>parseInt(n))
+          if(year(s)<first||year(s)>end) throw Error(c.topic+' in '+year(s))
+        }
+        seen.add(c.topic)
+      }
+    }
+    const run=()=>{for(let i=0;i<200;i++) meet()}
+    const january=y=>{
+      s.month=releaseMonth(y)
+      s.time=s.month*MONTH
+      adoptStandards(s)
+      publish(s)
+    }
+    run()
+    const tooSoon=['phoneLens','scooterPark','craneHook','robotName','railWatch','rollerSong','stampFee','exclusiveDoor'].some(k=>seen.has(k))
+    s.money=10000
+    patentOffice(s).ahead=true
+    learn(s,9)
+    run()
+    s.research.remaining=0
+    s.time=MONTH
+    monthEnd(s)
+    run()
+    patentOffice(s).cases.t9={filed:s.month,created:s.month}
+    run()
+    january(1955)
+    run()
+    for(const y of [1960,1970,1980,1990,2000,2010,2020,2050]) {
+      january(y)
+      run()
+    }
+    const table=mainTables(s)[0]
+    s.objects.push({type:'conveyor',x:table.x,y:table.y-1},{type:'crane',x:2,y:11},{type:'spares'})
+    s.presses[0].service=4
+    s.productionMode='jit'
+    s.available[s.product]=120
+    s.purchase=null
+    if(!buildRail(s,0)||!orderRail(s)) throw Error('rail')
+    run()
+    ;[tooSoon,[...scriptRules].filter(([key,rule])=>rule.section==='district'&&!seen.has(key)).map(([key])=>key)]
+  `)
+  assert.equal(results[0],false)
+  assert.deepEqual([...results[1]],[])
 })
