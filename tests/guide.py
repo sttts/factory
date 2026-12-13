@@ -204,6 +204,16 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         Math.min(...state.presses.map(p=>p.made)),
         state.packed+state.lift.load+state.delivered,state.delivered].map(String)""")
 
+    # The jam alert should still solve the obstruction when we own several factories.
+    js("""panels.replaceChildren();state=startShift(state.identity);state.money=100000;
+          for(let id=1;id<=3;id++) tradeShares(state,plantAt(state,id),51);
+          for(let i=0;i<60*12;i++) tick(state);updateUI(true)""")
+    assert js('state.cart.stopped && controlledPlants(state)===3')
+    notice.click()
+    assert primary.get_attribute('data-action') == 'compareDoor'
+    js('state.deliveries=2;updateUI(true)')
+    assert primary.get_attribute('data-action') == 'compareDoor'
+
     # The next majority is affordable today, but payroll would take us into the red.
     js("""panels.replaceChildren();state=startShift(state.identity);
           state.skills.push(1);state.deliveries=1;state.money=guidePlant(state).price+1;updateUI(true)""")

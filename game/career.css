@@ -1,0 +1,30 @@
+/* Display the originals as individual folded papers in the office collection. */
+.window.career { width:min(402px,96vw) }
+.career .content,.first-decision { overflow-wrap:anywhere }
+.career .row b { flex:0 1 auto; max-width:58%; text-align:right }
+.career .group { gap:5px }
+.career button,.career summary { min-height:40px }
+.career summary { cursor:pointer; padding:9px 5px }
+.career summary:focus-visible { outline:3px solid #0074b6; outline-offset:1px }
+.ambition { padding:10px 11px 2px; margin:9px 0; border:1px solid #ba975a; border-left:5px solid #0e726c; background:#fff8dc }
+.ambition strong { font:700 21px Georgia,serif; color:#134f51 }
+.ambition p { margin:5px 0 }
+.ambition details { margin-top:7px; border-top:1px solid #bdab85 }
+.ambition summary { font-weight:700; color:#255a6a }
+.keepsakes details {
+  margin:7px 0; padding:3px 9px; border:3px double #9b7234; color:#523919;
+  background:linear-gradient(112deg,#f6dfad,#fffef0 42%,#fff5cd); box-shadow:0 1px 2px #4e320d42;
+}
+.keepsakes .clipping {
+  background:linear-gradient(164deg,#fffef0,#f1e7cd); border:1px solid #b5a990; border-top:4px double #544333; color:#392c23;
+}
+.keepsakes .sample {
+  border:5px ridge #bb7e3d; background:radial-gradient(ellipse at 30% 10%,#23756d,#164c48); color:#fff3ca;
+}
+.keepsakes summary { position:relative; font:bold 17px Georgia,serif; padding:3px 0 }
+.keepsakes summary img { object-fit:contain; height:48px; width:48px; vertical-align:middle; margin-right:7px }
+.keepsakes summary span { display:inline-block; width:calc(100% - 94px); vertical-align:middle }
+.keepsakes summary small { display:block; font:600 13px system-ui }
+.keepsakes section { padding:7px; margin-bottom:5px; background:#fffbec; color:#32271c }
+.keepsakes .certificate summary::after { content:'✦'; position:absolute; right:0; top:12px; color:#973f25 }
+.first-decision { margin:8px 0; border-top:3px double #ad873c; padding:4px; background:#fff6ce }

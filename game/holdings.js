@@ -102,6 +102,7 @@ function takeShares(s,p,points,amount) {
     hildeTakeover(s,p)
     p.owned=true
     p.bought=s.month
+    takeoverWork(s,p)
     p.net=p.produced=0
     p.opening=plantInventory(p)
     s.assetValue+=stakeValue(p,p.shares)-p.opening
@@ -109,6 +110,7 @@ function takeShares(s,p,points,amount) {
   }
   const action=before<51&&p.owned?'Übernahme':'Anteilskauf'
   book(s,-amount,action+' · '+siteFor(p).name,'capital',plantPoint(p.id))
+  careerDeal(s,p,before,amount)
 }
 function tradeShares(s,p,points) {
   if(!p||s.lost||p.offer||!Number.isInteger(points)||!points) return false

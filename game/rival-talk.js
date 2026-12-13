@@ -160,5 +160,7 @@ function validReception(s) {
   return !!d.contacts&&typeof d.contacts==='object'&&!Array.isArray(d.contacts)&&Object.entries(d.contacts).every(([id,n])=>
     +id>0&&String(+id)===id&&!!sites[id]&&!!plantAt(s,+id)&&n&&key(n.office)&&n.office.startsWith(id+'/')&&
     (n.apology===undefined||n.apology>=n.insult)&&
-    [n.insult,n.apology,n.late,n.rescue].every(date)&&(n.door===undefined||/^snub[0-3]$/.test(n.door)))
+    [n.insult,n.apology,n.late,n.rescue,n.invited].every(date)&&
+    (n.met===undefined||n.met===true&&n.invited!==undefined)&&
+    (n.reply===undefined||n.invited!==undefined&&['signed','declined'].includes(n.reply))&&(n.door===undefined||/^snub[0-3]$/.test(n.door)))
 }

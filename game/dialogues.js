@@ -38,6 +38,7 @@ function closePlantMonth(s) {
     const cash=trend.partial?undefined:trend.series.at(-2)
     s.history.unshift({month:s.month-1,cash,dailyCash,units,profit:m.income-m.expenses,down:m.down,
       unitCost:units?m.expenses/units:null,productivity:units/staff})
+    careerProfit(s,s.history[0],m)
     s.history.length=Math.min(statementMonths,s.history.length)
   }
   s.lastPacked=packed

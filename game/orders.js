@@ -114,6 +114,7 @@ function scheduleLot(s,o,slot) {
       slot.blocked||=limitIssue(s,0,terms)||(mode===1?'Einkaufsleitung · Vorschläge':'')
     } else if(!s.autoBuy) slot.blocked||='Einkaufsautomatik aus'
     else if(s.vendor===s.embargo) slot.blocked||='Lieferant gesperrt'
+    else slot.blocked||=reorderIssue(s,id)
     if(!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
     else if(!slot.room&&!available) slot.blocked||='Zu wenig Lagerplatz'
     else if(s.money<blankCost(s,id,1,100,vendor)) slot.blocked||='Zu wenig Geld'
@@ -133,8 +134,8 @@ function scheduleLot(s,o,slot) {
     for(const [i,p] of s.presses.entries()) {
       start=Math.max(start,(p.buildUntil||s.time)+(p.service||0))
       const wear=blanks*pressWear(p.speed)
-      if(p.auto&&health[i]-wear<(p.threshold||20)) {
-        if(health[i]<(p.threshold||20)) start=Math.max(start,s.time+service)
+      if(p.auto!==false&&supervision(s,0,'technical')!==1&&health[i]-wear<serviceThreshold(s,p)) {
+        if(health[i]<serviceThreshold(s,p)) start=Math.max(start,s.time+service)
         else stopped=service
         health[i]=100
       }
@@ -252,6 +253,7 @@ function consumeOrderInput(s,id,to,fee,water) {
 }
 
 function recordFirstDelivery(s,order,bill) {
+  careerSale(s,order,bill.income)
   if(order.product!==2||s.firstDecorated) return
   const transport=order.spot?0:3
   const actual=Math.round(((order.actual||0)+transport)*100)/100

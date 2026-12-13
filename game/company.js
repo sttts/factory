@@ -64,11 +64,11 @@ function staffLimit(s,selling=0) {
 }
 
 // One advert per trade covers all machines looking for the same qualification.
-function advertiseJob(s,job) {
+function advertiseJob(s,job,automatic=false) {
   if(!jobs.includes(job)||s.jobAds?.includes(job)||s.applicants.some(w=>w.job===job)) return
   s.jobAds??=[]
   s.jobAds.push(job)
-  announce(s,'Stelle ausgeschrieben · '+job+' · '+dateAt(s.month+1),'info','hire')
+  if(!automatic) announce(s,'Stelle ausgeschrieben · '+job+' · '+dateAt(s.month+1),'info','hire')
 }
 
 function counterOffer(s,index) {
@@ -98,13 +98,17 @@ function train(s,w) {
   book(s,-16,'Lehrgang · '+w.name,'expense',staffPoint(s,w))
 }
 
-function hire(s,index) {
-  if(s.workers.length>=staffLimit(s)||!s.applicants[index]) return
+function hire(s,index,automatic=false) {
+  if(s.lost||s.workers.length>=staffLimit(s)||!s.applicants[index]) return false
   const p=s.applicants.splice(index,1)[0]
   p.joined=s.month
   s.workers.push(p)
   s.revision++
-  announce(s,p.name+' fängt heute an.','success','crew')
+  if(!automatic) {
+    manualRoutine(s,'staff')
+    announce(s,p.name+' fängt heute an.','success','crew')
+  }
+  return true
 }
 
 // Notice is tied to a person, not a row in the personnel list. At least one employee must stay.
@@ -151,13 +155,13 @@ function labourMonth(s) {
   if(!readingPost.has(s)||!s.applicants.length) {
     s.applicants=next
     delete s.mailReply
-    if(s.month&&!s.jobAds) announce(s,next.length+' neue Bewerbungen','info','hire','applicants')
+    if(s.month&&!s.jobAds&&supervision(s,0,'staff')!==2) announce(s,next.length+' neue Bewerbungen','info','hire','applicants')
   }
 
   // Append replies so the letter under the player's pointer keeps its index.
   if(s.jobAds) {
     for(const job of s.jobAds) s.applicants.push({...candidate(s),job})
-    announce(s,'Neue Bewerbung · '+s.jobAds.join(', '),'info','hire','applicants')
+    if(supervision(s,0,'staff')!==2) announce(s,'Neue Bewerbung · '+s.jobAds.join(', '),'info','hire','applicants')
     delete s.jobAds
   }
   signApplications(s)
@@ -638,6 +642,8 @@ function factoryMonth(s,completed) {
   s.closeCalls=0
   s.endangered=null
   delete s.crossingPoint
+  rememberWorkshop(s)
+  inviteOwner(s)
   advanceChronicle(s)
   publish(s,completed)
 }
@@ -648,6 +654,8 @@ function publish(s,completed) {
   const issue=frontPage(s,completed)
   const column=pressColumn(s)
   if(column) issue.column=column
+  closePackingBook(s,issue)
+  workshopAdvert(s,issue)
   printBrands(s,issue)
   townStory(s,issue)
   lotteryMonth(s,issue)
@@ -738,6 +746,7 @@ function activeDock(s,mode) {
 // Milestones make the front page once, then normal production continues.
 function anniversary(s) {
   const value=wealth(s)
+  checkMagnate(s)
   const firsts=[
     [controlledPlants(s)>=magnateGoal,'Magnat','Blechstadt hat einen Industriemagnaten'],
     [s.month===900,'Jubiläum','75 Jahre Blechstadt · Der erste Deckel sitzt noch'],

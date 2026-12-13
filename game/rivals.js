@@ -283,6 +283,7 @@ function takeGroup(s,p,amount) {
     takeGroup(s,other,0)
   }
   if(s.network.boycott?.id===p.id) delete s.network.boycott
+  markAcquisition(s,p)
   rivalNews(s,p,'buy',0,amount)
 }
 

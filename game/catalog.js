@@ -143,7 +143,7 @@ function sellComponents(s,id) {
   const n=freeKits(s,id)
   if(!n||s.lost) return
   s.components[id]-=n
-  s.totalSales+=n
+  soldAtHome(s,n,id)
   recordSales(s,id,n)
   book(s,Math.round(n*s.prices[id]*100)/100,products[id].name+' × '+n,'sale',shippingBay(s))
 }
@@ -211,7 +211,7 @@ function sellParts(s,type) {
   const qty=freeParts(s,type)
   if(!qty) return
   book(s,partProceeds(s,type),departments[type][3]+' × '+qty,'sale',shippingBay(s))
-  s.totalSales+=qty
+  soldAtHome(s,qty,componentSource[type]??s.product,{},type)
   if(componentSource[type]!==undefined) recordSales(s,componentSource[type],qty)
   s.network.parts[type]-=qty
   for(const o of s.objects) if(o.type===type) delete o.output
