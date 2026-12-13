@@ -86,7 +86,43 @@ test('even a known product and a minority do not recommend control at the expens
     ;[initial.key!=='control',tight.key!=='control',explicit.key,explicit.score,investor.key,
       director.key,line.key,route.from,route.to,s.ambition,after.key!=='link']
   `)
-  assert.deepEqual([...results],[true,true,'control','10 / 51 %','control','director','link',1,0,undefined,true])
+  assert.deepEqual([...results],[true,true,'control','10 / 51 %','series','director','link',1,0,undefined,true])
+})
+
+test('a standard is not research and a new product is not an extra production line',()=>{
+  const results=run(`
+    const s=startShift()
+    s.money=10000
+    s.deliveries=2
+    s.lastBill={product:1}
+    s.runNotes={paid:{product:1}}
+    s.month=120
+    s.time=s.month*MONTH
+    adoptStandards(s)
+    const choice=()=>nextGuideGoal(s,null).key
+    const passive=choice()
+    const blocked=!careerOptions(s).has('stake')&&!careerOptions(s).has('control')
+    const tech=workshopResearch(s)
+    learn(s,tech)
+    const running=choice()
+    for(let i=0;i<60*360&&s.research;i++) tick(s)
+    delete s.completedResearch
+    const developed=researchEvidence(s)===tech
+    const one=choice()
+    const press=installBuilding(s,footprint('press',8,8,0))
+    const table=installBuilding(s,footprint('bench',9,5,0))
+    if(!commission(s,press,table)) throw Error('missing line')
+    const line=s.lines[0]
+    const waiting=choice()
+    line.done++
+    const options=careerOptions(s)
+    const two=options.get('third').score
+    const equity=options.has('stake')&&options.has('control')
+    tradeShares(s,plantAt(s,1),10)
+    const investor=choice()
+    ;[passive,blocked,running,developed,one,waiting,two,equity,investor]
+  `)
+  assert.deepEqual([...results],['invention',true,'invention',true,'parallel','parallel','2 / 3',true,'control'])
 })
 
 test('the magnate can chase an actual market gap, then receives the next live opportunity',()=>{

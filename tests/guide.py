@@ -192,7 +192,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           plantAt(state,1).offer={amount:200,reply:30};updateUI(true)""")
     goal.click()
     assert js('guidePlant(state).p.id!==1')
-    js("plantAt(state,1).offer=null;updateUI(true)")
+    assert goal.get_attribute('data-goal') == 'series'
+    js("plantAt(state,1).offer=null;chooseAmbition(state,'control');updateUI(true)")
     assert js('guidePlant(state).price===stakeValue(plantAt(state,1),41)')
     assert primary.get_attribute('data-action') == 'followGoal:site-1'
     before = js('state.money')

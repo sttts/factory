@@ -79,6 +79,14 @@ function missingConnection(s,owned) {
   }
 }
 
+// Suggest a real first project even if someone else has already published the original plan.
+function workshopResearch(s) {
+  if(s.research) return s.research.id
+  const goals=[s.researchGoal,9,...techniques.keys()]
+  const possible=id=>id!==undefined&&!hasTech(s,id)&&!waitForStandard(s,id)&&requirements(id).every(p=>hasTech(s,p))
+  return goals.find(id=>possible(id)&&!techIssue(s,id))??goals.find(possible)
+}
+
 // Suggestions are ordered by what the company can actually do next. Other choices remain available.
 function careerOptions(s) {
   const count=controlledPlants(s),owned=allPlants(s).filter(p=>p.owned)
@@ -86,7 +94,10 @@ function careerOptions(s) {
   const connection=missingConnection(s,owned)
   const contract=repeatCustomer(s)
   const expansion=count?linkedPlant(s):guidePlant(s)
-  const investor=expansion&&holding(expansion.p)>0&&expansion.price<=Math.min(s.money,forecastCash(s).next)
+  const lines=productiveLines(s)
+  const developed=researchEvidence(s)!==undefined
+  const ready=developed&&lines>=2
+  const investor=ready&&expansion&&holding(expansion.p)>0&&expansion.price<=Math.min(s.money,forecastCash(s).next)
   const goals=new Map()
   const add=(key,score,fields={})=>{
     if(!goals.has(key)) goals.set(key,{key,title:careerTitles[key],score,...fields})
@@ -103,13 +114,21 @@ function careerOptions(s) {
   if(count>=magnateGoal&&!race.lead) lead()
   if(personal&&!careerDone(s,'director')) director()
   if(connection) add('link',s.network.routes.length+' / '+(s.network.routes.length+1),{comparison,title:'Werke verbinden'})
-  if(investor) control()
+  // Learning by doing comes before financial expansion. A standard design is free to use.
+  if(!developed&&s.deliveries&&!count) {
+    const tech=workshopResearch(s)
+    if(tech!==undefined) add('invention',s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1',
+      {tech,title:'Eigene Forschung'})
+  }
 
   // A drawing is only the beginning of a series. Follow it through its first receipt.
   if(secondProduct(s)!==undefined) {
     const series=nextSeriesGoal(s)
     if(series) goals.set(series.key,series)
   }
+  const parallel=()=>add('parallel',lines+' / 2',{title:'Zweite Fertigung'})
+  if(!count&&s.deliveries&&lines<2) parallel()
+  if(investor) control()
   const regular=()=>add('regular',(s.network.clients[contract.customer]?.orders||0)+' / 2',contract)
   if((contract.signed||contract.repeat)&&!careerDone(s,'regular')) regular()
   if(!careerDone(s,'brand')) {
@@ -125,7 +144,11 @@ function careerOptions(s) {
   if(!careerDone(s,'automatic')&&(hasTech(s,9)||!techIssue(s,9))) belt()
   if(!race.lead) lead()
   if(personal) director()
-  if(expansion) {
+  if(count&&s.deliveries&&lines<2) parallel()
+  if(lines===2) add('third','2 / 3',{title:'Dritte Fertigung'})
+
+  // Manual bids remain available at every plant. Honour a goal pinned by an older company.
+  if(expansion&&(ready||s.ambition==='control'||s.ambition==='stake')) {
     if(!careerDone(s,'stake')) add('stake','0 / 1 %',{expansion})
     control()
   }
@@ -160,9 +183,51 @@ function groupAlternatives(s,goal) {
   return options.length?'<div class="goal-comparison"><b>Andere Ziele</b>'+options.join('')+'</div>':''
 }
 
+// Only the extra table can prove that a new line has started. A second recipe uses the same floor.
+function parallelAdvice(s,goal,card) {
+  const title=goal.title
+  const crew=link('Bewerbungen','hire')
+  const shop=link('Belegschaft','crew')
+  const line=s.lines.find(l=>!l.done)
+  if(line) {
+    const inspect=button('Linie '+line.id,'followGoal:line-'+line.id)
+    const building=line.buildUntil>s.time
+    const status=building?'Im Bau · '+countdown(line.buildUntil-s.time)+' s':line.state
+    const info=row(products[line.product].name,status)+row('Besetzung',line.crew.length+' / 3')
+    const actions=line.crew.length<3?[crew,inspect,shop]:[inspect,shop]
+    return card('machines',title,'Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',actions,info)
+  }
+  if(!s.lastBill) return card('cargo',title,'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.',
+    [link('Auftragsbuch','order'),link('Angebote','product')])
+  const removed=s.presses.findIndex(p=>p.removed)
+  if(removed>=0) return card('machines',title,'Fertigung planen',[link('Werkstatt','press'+removed)])
+  const [name,price]=buildables[parallelTool(s)]
+  const reuse=s.objects.some(looseTable)
+  const cost=price+(reuse?0:buildables.bench[1])
+  const staff=Math.min(3,freeLineStaff(s))
+  const wages=estimatedWage(s)*(3-staff)
+  const budget=forecastCash(s).next-cost-wages
+  const info=row(tr(name)+' + '+tr('Packtisch'),mark(cost))+row('Besetzung',staff+' / 3')+
+    (wages?row('Zusätzliche Löhne','≈ '+unitMark(wages)+' / Monat'):'')+
+    row('Nach Bau und Monatswechsel','≈ '+profitLabel(budget))
+  const plan=button('Fertigungslinie planen','followGoal:parallel')
+  const actions=s.remodel?[shop,crew]:[plan,crew,budget<0?button('Angebote vergleichen','followGoal:compare'):link('Zahlungskalender','cash')]
+  const tip=s.remodel?'Erst den laufenden Umbau abschließen.':
+    budget<0?'Halte genug Geld für Material und Löhne zurück.':
+    'Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.'
+  return card('machines',title,tip,actions,info)
+}
+
 function careerAdvice(s,goal,card) {
   const {key,title,score}=goal
   const compare=button('Angebote vergleichen','followGoal:compare')
+  if(key==='parallel'||key==='third') return parallelAdvice(s,goal,card)
+  if(key==='invention') {
+    const {tech}=goal
+    const info=s.research?dateAt(s.month+labDuration(s,tech)):mark(researchQuote(s,tech).cost)+' · '+labDuration(s,tech)+' Mon.'
+    return card('machines',title,'Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.',
+      [button('Forschungsweg','upgradePath:'+tech),link('Aufträge','order')],row(techniques[tech][0],info))
+  }
   if(key==='regular') {
     const {customer,signed,repeat}=goal
     const order=signed?link('Auftragsbuch','order'):repeat?

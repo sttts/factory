@@ -102,8 +102,8 @@ function nextGuideGoal(s,problem=guideProblem(s),choices) {
     if(first) return {key:holiday?'premium':'delivery',title:holiday?'Weihnachtsprämie':'Erste Lieferung',score:loaded}
     if(secondProduct(s)===undefined) {
       if(!s.deliveries&&!s.job&&!s.orderQueue.length&&!s.autoOrder) return {key:'orders',title:'Aufträge',score:''}
-      const progress=s.research&&techProduct(s.research.id)!=null?Math.floor(100*researchProgress(s))+' %':'1 / 2'
-      return {key:'research',title:'Zweites Produkt',score:progress}
+      const progress=s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1'
+      return {key:'research',title:'Eigene Forschung',score:progress}
     }
   }
   return (choices||careerOptions(s)).values().next().value
@@ -188,7 +188,7 @@ function guideAdvice(s,goal,card) {
     actions.push(guideView(s,problem))
     const status=s.job?row(products[s.product].name,s.delivered+' / '+s.job.qty):''
     const next=s.deliveries===1&&s.achievements?.invoice&&secondProduct(s)===undefined?openingInvestment(s):null
-    const investment=next?group(...next.actions)+panelFold('next-investment','Zweites Produkt',next.details):''
+    const investment=next?group(...next.actions)+panelFold('next-investment','Finanzbedarf · Schätzung',next.details):''
     return card('overlays',title,problem.tip,actions,status,investment)
   }
   if(key==='orders') {
@@ -246,6 +246,14 @@ function guideAction(s,command,arg,win) {
     openingFocus(s,win,arg)
     return true
   }
+  if(arg==='parallel') proposeParallel(s)
+  if(arg.startsWith('line-')) {
+    const machine=lineMachine(s,Number(arg.slice(5)))
+    if(machine) {
+      selected=machine
+      openPanel('object')
+    }
+  }
   if(arg==='compare') showOffer()
   if(arg==='air') {
     focusInspection(s,'Abluft',true)
@@ -276,6 +284,8 @@ function goalHelp(arg='') {
   if(arg==='dock') return actionHelp('panel','water')
   if(openingHelp(arg)) return tr(openingHelp(arg))
   if(arg==='lab') return tr('Zeigt das Projekt im Labor. Du entscheidest dort, ob du es finanzierst.')
+  if(arg==='parallel') return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
+  if(arg.startsWith('line-')) return tr('Zeigt Maschine, Besetzung und Auftrag der neuen Fertigung.')
   if(arg==='market') return tr('Zeigt die Lieferangebote für das fehlende Material.')
   if(arg.startsWith('site-')) return tr('Zeigt Rendite und Kaufpreise dieses Werks. Du kaufst noch keine Anteile.')
 

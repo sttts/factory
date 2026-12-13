@@ -31,7 +31,7 @@ function magnateProgress(s) {
   const count=controlledPlants(s)
   const achieved=count>=magnateGoal
   return '<div class="magnate">'+row(achieved?'Industriemagnat':'Ziel im Spiel · Industriemagnat',count+' / '+magnateGoal)+
-    meter(100*count/magnateGoal)+'<small>'+(achieved?'Der Titel gehört dir. Du kannst weiterspielen.':'Sichere dir mindestens 51 % an sieben Nachbarwerken.')+'</small></div>'
+    meter(100*count/magnateGoal)+'<small>'+(achieved?'Der Titel gehört dir. Du kannst weiterspielen.':'Für den Titel zählen sieben Werke mit je mindestens 51 % Anteil.')+'</small></div>'
 }
 function estatePanel(s) {
   const stage=estateStage(s)

@@ -66,6 +66,22 @@ function proposeFinish(s,id) {
   if(machine) focusPlan(equipmentPoint(machine),1.45)
   else if(q.harbor||q.rail) focusPlan(q.harbor?dockPoint:railDesk,1)
 }
+
+// Open a reversible, connected machine and table. The construction desk owns confirmation.
+function proposeParallel(s) {
+  if(floorPlan||s.remodel) return
+  const q=parallelPlan(s)
+  if(q.issue&&q.issue!=='Zu wenig Geld') {
+    beginConstruction('hall')
+    placementError=q.issue
+    return updateUI(true)
+  }
+  if(!preparePlan()) return
+  const machine=lineMachine(q.plan.draft,q.lines[0].id)
+  Object.assign(floorPlan,q.plan,{selection:machine})
+  reviewPlan()
+  focusPlan(equipmentPoint(machine),1.35)
+}
 function proposeWork(edit,point) {
   if(!preparePlan()) return
   queueChange(edit)

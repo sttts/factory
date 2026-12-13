@@ -303,14 +303,18 @@ def play(browser, touch):
     assert js("""state.runNotes.paid.product===1 && !state.accounts.some(a=>a.product===1) &&
         state.ledger.filter(b=>b.month===state.lastBill.due && b.reason===state.lastBill.name &&
             b.amount===state.lastBill.income).length===1""")
-    if page.locator('#coach[data-topic="event:audit"]').is_visible():
-        capture('audit')
-        click('#coach .dismiss')
-    next_goal = 'regular' if touch else 'lead'
-    goal(next_goal, 'panel:order' if touch else 'volumes:1')
+    next_goal = 'parallel'
+    goal(next_goal, 'followGoal:parallel')
+    assert js("$('#guide').dataset.score==='1 / 2' && !careerOptions(state).has('control')")
     capture('paid')
+
+    # A product change is still a single line. Preview a real second line without spending anything.
+    before = js('[state.money,state.lines.length,state.objects.length]')
     click(primary)
-    assert page.locator('#win-order' if touch else '#win-volumes').is_visible()
+    assert js("""floorPlan.result.cost===230 && floorPlan.result.lines.length===1 &&
+        floorPlan.result.added.some(o=>o.type==='bench') && floorPlan.result.added.some(o=>o.type==='press')""")
+    assert js('[state.money,state.lines.length,state.objects.length]') == before
+    capture('parallel')
     receipt = js('[state.lastBill.qty,state.lastBill.name,state.lastBill.income]')
     assert receipt[:2] == [qty, buyer]
     print(width, 'toolboxes, customer, receipt, next goal', receipt, next_goal, flush=True)
