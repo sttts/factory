@@ -76,6 +76,7 @@ function partName(o) {
 }
 function planHeight(o) {
   if(!o.type||o.type==='press') return 2.82
+  if(isFinisher(o.type)) return o.w+o.d>=4||o.type==='finish-wood'?2.55:2.22
   if(o.raised) return 2.18
   if(o.type==='receiving') return o.w===1?2.16:1.18
   return ({office:4.54,shed:3.3,boiler:2.7,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,door:1.9,dock:2.13,tree:2.75,wall:1.9,
@@ -168,8 +169,8 @@ function blueprintPiece(o,hot,ghost=false) {
   } else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
   else if(!o.type) {
     const t=motionTime(s)
-    drawPress(o,t,false,s.product)
-    tooling(o,s.product,t)
+    drawPress(o,t,false,homeTooling(s))
+    tooling(o,homeTooling(s),t)
   } else if(o.type==='tree') districtTree(x+.5,y+.5,132,factoryWeather(s).season)
   else paintBuildSample(s,o)
   ctx.restore()
