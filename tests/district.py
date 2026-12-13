@@ -132,9 +132,15 @@ def play(engine):
         page.keyboard.press('Escape')
         assert js("!toolView && !document.querySelector('footer').inert")
         page.locator('#business [data-deal=lab]').click()
-        assert page.locator('.tech').count()==18
-        assert page.locator('.tree > svg > path').count()==20
+        # The lab shows a branch at a time. Every edge leads to the same project in either direction.
+        assert js('labIndex.length===72 && labIndex.every(t=>requirements(t.id).every(k=>labIndex[k].next.includes(t.id)))')
+        assert js('labIndex.slice(0,18).reduce((sum,t)=>sum+requirements(t.id).length,0)===20')
+        page.locator('.lab-tools input').fill('Just-in-Time')
+        click('labPick:17')
         assert page.locator('[data-action="research:17"]').is_disabled()
+        assert page.locator('[data-from="14"][data-to="17"]').is_visible()
+        click('labClear')
+        page.locator('.lab-stack [data-action="labPick:1"]').click()
         shot('tree')
         click('research:1')
         assert js('state.research.id===1')

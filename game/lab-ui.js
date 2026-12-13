@@ -1,0 +1,293 @@
+'use strict'
+
+// All edges are derived from the laboratory rules. Keep this catalogue independent of a particular save.
+const labSectors={...sectors,process:'Betriebsverfahren'}
+const labIndex=techniques.map(([name,year,,,,effect],id)=>{
+  const product=techProduct(id)
+  const sector=product===null?'process':products[product].sector||'classic'
+  const {next,machines}=technologyUses[id]
+  const devicesHere=Object.keys(devices).filter(type=>buildTech(type)===id)
+  const tools=machines.concat(devicesHere)
+  const outcome=effect||products[product].name
+  const decade=Math.floor(year/10)*10
+  return {id,name,year,decade,sector,product,outcome,next,tools}
+})
+const labPeriods=[...new Set(labIndex.map(t=>t.decade))].sort()
+const labByDate=[...labIndex].sort((a,b)=>a.year-b.year||a.id-b.id)
+const labSize=6
+
+// Compute both directions once. An unlocked neighbour can still have other missing prerequisites.
+function labClosure(id,links) {
+  const result=new Set()
+  function visit(key) {
+    for(const n of links(key)) if(!result.has(n)) {
+      result.add(n)
+      visit(n)
+    }
+  }
+  visit(id)
+  return result
+}
+for(const t of labIndex) {
+  t.ancestors=labClosure(t.id,requirements)
+  t.future=labClosure(t.id,id=>labIndex[id].next)
+}
+
+function labStyle(s,selected,id) {
+  if(selected===id) return 'selected'
+  const t=labIndex[selected]
+  if(t.ancestors.has(id)) return hasTech(s,id)?'known':'required'
+  if(t.next.includes(id)) return 'direct'
+  return t.future.has(id)?'later':'distant'
+}
+function labFits(s,t) {
+  if(t.product===null) {
+    if(t.id===railTech) return !s.rail
+    return !hasTech(s,t.id)&&(!t.tools.length||t.tools.some(key=>!count(s,key)))
+  }
+  if(finishBudget(s,t.product)) return false
+  const equipment=usesFoundingLine(s,t.product)?s.presses:[installedFinish(s,t.product)]
+  return equipment.every(o=>o&&o.health>0&&!o.stopped&&!o.service&&!(o.buildUntil>s.time))
+}
+function labMatches(s,b,t) {
+  if(b.sector!=='all'&&b.sector!==t.sector||b.period!=='all'&&+b.period!==t.decade) return false
+  const {id,product}=t
+  if(b.match&&!b.match(t.name)&&!b.match(t.outcome)&&!t.tools.some(key=>b.match(buildables[key][0]))&&
+    (product===null||!boardMatches(s,product,b.match)&&!b.match(buildables[finishType(product)][0]))) return false
+  switch(b.filter) {
+    case 'now':return !techIssue(s,id)
+    case 'fits':return labFits(s,t)
+    case 'goods':return product!==null&&!hasTech(s,id)
+    case 'process':return product===null
+    case 'eco':return [8,11,13].includes(id)||t.tools.some(key=>key in ecoAssets)
+    case 'goal':return s.researchGoal===id||labIndex[s.researchGoal]?.ancestors.has(id)
+    default:return true
+  }
+}
+function labBook(id) {
+  return {id,query:'',match:null,sector:'all',period:'all',filter:'all',page:0}
+}
+function labPanel(s) {
+  const b=labBook(guideResearch(s))
+  return labIntro(s)+labTools()+labFilters(b)+labList(s,b)+labDetail(s,b)+labLinks(s)
+}
+function labTools() {
+  const option=([key,name])=>'<option value="'+key+'">'+name+'</option>'
+  return '<div class="lab-tools"><input type="search" maxlength="64" aria-label="Produkte und Technik suchen">'+
+    '<select aria-label="Alle Branchen" name="sector"><option value="all">Alle Branchen</option>'+Object.entries(labSectors).map(option).join('')+'</select>'+
+    '<select aria-label="Alle Jahre" name="period"><option value="all">Alle Jahre</option>'+
+    labPeriods.map(d=>option([d,d+'–'+(d+9)])).join('')+'</select></div>'
+}
+function labFilters(b) {
+  const tabs={all:'Alle',now:'Jetzt möglich',fits:'Passt zum Werk',goods:'Neue Produkte',process:'Produktivität',eco:'Umwelt und Sicherheit',goal:'Mein Forschungsziel'}
+  return '<div class="lab-filters">'+Object.entries(tabs).map(([key,label])=>boardSwitch('labFilter:'+key,label,b.filter===key)).join('')+'</div>'
+}
+
+// A project card is always navigable. Only the separate costed action on the pinned sheet can start work.
+function labCard(s,b,t) {
+  const {id,name,product,outcome}=t
+  const status=hasTech(s,id)?'✓ Serienreif':s.research?.id===id?'In Arbeit':techIssue(s,id)?'○ '+researchYear(s,id):'Jetzt möglich'
+  return '<button class="tech '+labStyle(s,b.id,id)+'" data-action="labPick:'+id+'" aria-pressed="'+(b.id===id)+'">'+
+    researchSample(id)+'<span><strong>'+name+'</strong><small>'+(name===outcome&&product!==null?buildables[finishType(product)][0]:outcome)+'</small>'+
+    '<small><b>'+status+'</b>'+(hasTech(s,id)?'':' · '+(s.research?.id===id?'':mark(researchQuote(s,id).cost)+' · ')+labDuration(s,id)+' Mon.')+'</small></span></button>'
+}
+function labList(s,b) {
+  const results=labByDate.filter(t=>labMatches(s,b,t))
+  const pages=Math.ceil(results.length/labSize)
+  if(b.locate) {
+    b.page=Math.floor(results.findIndex(t=>t.id===b.id)/labSize)
+    delete b.locate
+  }
+  b.page=Math.max(0,Math.min(pages-1,b.page))
+  const rows=results.slice(b.page*labSize,(b.page+1)*labSize)
+  const pager=pages<2?'':button('‹ Zurück','labPage:-1',!b.page)+'<b>'+(b.page+1)+' / '+pages+'</b>'+button('Weiter ›','labPage:1',b.page===pages-1)
+  const count=results.length+' / '+labIndex.length
+  const empty=paragraph(b.filter==='goal'&&s.researchGoal==null?'Noch kein Forschungsziel. Wähle ein Projekt aus und merke es vor.':'Keine Treffer')
+  return '<div class="lab-pages">'+count+button('Filter zurücksetzen','labClear')+'</div>'+
+    (rows.length?rows.map(t=>labCard(s,b,t)).join(''):empty)+'<div class="lab-pages">'+pager+'</div>'
+}
+
+function labProject(s,id) {
+  const {name,outcome,year,sector,product}=labIndex[id]
+  const tool=product===null?'':buildables[finishType(product)][0]
+  const cost=tool&&finishBudget(s,product)
+  return '<div class="lab-project">'+researchSample(id)+'<div><small>'+labSectors[sector]+' · '+year+'</small>'+
+    '<strong>'+name+'</strong>'+(name===outcome?'':'<span>'+outcome+'</span>')+
+    (tool?'<small>'+tool+(cost?' · '+mark(cost):' ✓')+'</small>':'')+'</div></div>'
+}
+function labEdge(s,from,to,forward) {
+  const id=forward?to:from
+  const key=forward?'direct':hasTech(s,id)?'known':'required'
+  const marker=forward?'→ ':hasTech(s,id)?'✓ ':'◇ '
+  return '<button class="lab-edge '+key+'" data-from="'+from+'" data-to="'+to+'" data-action="labPick:'+id+'">'+
+    marker+'<span>'+techniques[id][0]+'</span>'+(forward?'':' →')+'</button>'
+}
+function labConnections(s,t) {
+  const {id,ancestors,next,future}=t
+  const parents=requirements(id)
+  const connections=(label,items)=>items.length?'<div class="lab-edge-group"><b>'+label+'</b>'+group(...items)+'</div>':''
+  const previous=[...ancestors].filter(k=>!parents.includes(k))
+  const later=[...future].filter(k=>!next.includes(k))
+  const fold=(label,ids,links)=>ids.length?panelFold('path-'+label+'-'+id,label+' · '+ids.length,group(...ids.map(links))):''
+  return connections('Voraussetzungen · alle',parents.map(k=>labEdge(s,k,id,false)))+
+    fold('Frühere Schritte',previous,k=>'<button class="lab-edge '+labStyle(s,id,k)+'" data-action="labPick:'+k+'">'+
+      (hasTech(s,k)?'✓ ':'◇ ')+'<span>'+techniques[k][0]+'</span> ⇢</button>')+
+    connections('Direkt danach',next.map(k=>labEdge(s,id,k,true)))+
+    fold('Später möglich',later,k=>'<button class="lab-edge later" data-action="labPick:'+k+'">⇢ <span>'+techniques[k][0]+'</span></button>')
+}
+
+function labMachine(s,type,product) {
+  const [name,cost]=buildables[type]
+  const owned=count(s,type)
+  const uses=isFinisher(type)?finishFamilies[type.slice(7)].products:machineProducts[type]
+  const header='<span data-plan="'+type+'"><canvas aria-hidden="true"></canvas></span><b>'+name+'</b>'
+  const command=owned?'showMachine:'+type:departments[type]?'component:'+type:isFinisher(type)?'catalog:'+product:'construct:'+type
+  const disabled=!departments[type]&&!isFinisher(type)&&!owned&&!hasTech(s,buildTech(type))
+  const list=uses?.length?panelFold('lab-tool-'+type,'Wird gebraucht für · '+uses.length,group(...uses.map(id=>button(products[id].name,'catalog:'+id)))):''
+  return '<section class="lab-tool">'+button(header+'<small>'+(owned?'✓ '+owned:mark(cost))+'</small>',command,disabled)+list+'</section>'
+}
+function labWorkshop(s,t) {
+  const {id,product,tools}=t
+  if(product===null) return tools.map(type=>labMachine(s,type)).join('')+(id===railTech?link('Gleisanschluss','rail'):'')
+  const known=hasTech(s,id),line=finishType(product)
+  const spend=finishBudget(s,product)
+  const sales=marketListed(s,product)?s.contracts[product]:null
+  const rate=productionPace(s,product).rate
+  const risk=productionIssue(s,product,true)
+  const raw=products[product].material
+  const stock=s.stock[product]+substitutesOnHand(s,product,0)
+  const leads=allPlants(s).filter(p=>siteFor(p).product===product)
+  const machines=usesFoundingLine(s,product)?group(...s.presses.map((p,i)=>link(p.name,'press'+i))):labMachine(s,line,product)
+  const launch=known?group(spend?button('Fertigung planen','finishPlan:'+product):button('Angebot ansehen','reviewOffer:'+product),
+    button('Produktion vorbereiten','prepare:'+product)):''
+  return group(productChip(product),button('Marktübersicht','boardOpen:'+product))+
+    row('Investition',spend?mark(spend):'✓ Vorhanden')+machines+launch+
+    (sales?row(button(sales.name,known?'reviewOffer:'+product:'boardOpen:'+product),sales.qty+' × '+unitMark(sales.price)):paragraph('Noch kein Handel'))+
+    row('Kapazität','≈ '+Math.floor(rate)+' / Mon.')+row(raw,stock+' · Vorrat')+
+    (risk?row('Engpässe',risk):'')+
+    (tools.length?'<b>Vorfertigung · optional</b>'+tools.map(key=>labMachine(s,key)).join(''):'')+
+    (leads.length?group(...leads.map(p=>button(siteFor(p).name,'visit:'+p.id))):'')
+}
+
+function labDetail(s,b) {
+  const t=labIndex[b.id],id=t.id
+  const issue=techIssue(s,id)
+  const price=issue?researchTerms(s,id):'Erforschen · '+mark(researchQuote(s,id).cost)+' · '+labDuration(s,id)+' Mon.'
+  const start='<button class="press-pick" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+price+'</button>'
+  const blocked=issue&&!hasTech(s,id)&&!waitForStandard(s,id)&&s.research?.id!==id
+  const prompt=blocked?'<small>'+issue+'</small>':''
+  const forecast=typeof researchOutlook==='function'?researchOutlook(s,id):''
+  return '<div class="lab-back">'+button('‹ Zurück','labList')+'</div>'+
+    labProject(s,id)+'<div class="lab-cost">'+start+prompt+'</div>'+forecast+
+    labConnections(s,t)+'<hr>'+labWorkshop(s,t)
+}
+function labIntro(s) {
+  const goal=s.researchGoal
+  const active=s.research
+  return '<div class="treeIntro"><b>Entwicklungsbüro · '+year(s)+'</b>'+
+    (active?button(techniques[active.id][0]+' · '+researchTerms(s,active.id),'labPick:'+active.id):'')+
+    (goal!=null?button('★ '+techniques[goal][0]+' · '+researchGoalPlan(s).total+' Mon.','labPick:'+goal):'')+
+    (active?meter(Math.floor(researchProgress(s)*100)):'')+'</div>'
+}
+
+// Keep the search and both scroll positions stable while hands are typing or the simulation is ticking.
+function refreshLab(win,s,route) {
+  const b=win.lab??={...labBook(s.research?.id??s.researchGoal??guideResearch(s)),locate:true}
+  const content=win.querySelector('.content')
+  if(!content.querySelector('.lab-tools')||win.labLanguage!==language) {
+    content.innerHTML='<div class="lab-route"></div><div class="lab-header"></div>'+
+      labTools()+'<div class="lab-switches"></div><div class="tree">'+
+      '<div class="lab-stack"></div><aside class="lab-sheet" tabindex="-1"></aside></div><div class="lab-footer"></div>'
+    const tools=content.querySelector('.lab-tools')
+    translateTree(tools)
+    tools.querySelector('input').placeholder=tr('Produkte und Technik suchen')
+    win.labLanguage=language
+  }
+  const input=content.querySelector('.lab-tools input')
+  if(input.value!==b.query) input.value=b.query
+  for(const select of content.querySelectorAll('.lab-tools select')) select.value=b[select.name]
+  const focus=content.contains(document.activeElement)?document.activeElement?.dataset.action:null
+  content.classList.toggle('lab-detail',!!b.detail)
+  function update(selector,text) {
+    const target=content.querySelector(selector)
+    if(target.fragment===text) return
+    const saved=target.scrollTop
+    const folds=[...target.querySelectorAll('details[open]')].map(f=>f.dataset.fold)
+    updateDialogMarkup(target,text)
+    styleDialogActions(target,'lab')
+    translateTree(target)
+    for(const f of target.querySelectorAll('details[data-fold]')) f.open=folds.includes(f.dataset.fold)
+    if(target.querySelector('[data-plan] canvas')) drawBuildSamples(target,s)
+    target.scrollTop=saved
+    target.fragment=text
+  }
+  update('.lab-route',route)
+  update('.lab-header',labIntro(s))
+  update('.lab-switches',labFilters(b))
+  update('.lab-stack',labList(s,b))
+  update('.lab-sheet',labDetail(s,b))
+  update('.lab-footer',labLinks(s)+group(link('Materialfluss','production'),link('Vorfertigung','parts'),link('Forschung einstellen','hire'),link('Aufträge','product')))
+  if(focus&&!content.contains(document.activeElement)) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
+}
+
+function labAction(win,command,arg) {
+  const b=win.lab
+  const keyboard=document.activeElement.matches('.tech:focus-visible')
+  const content=win.querySelector('.content')
+  if(command==='labPick') {
+    if(!b.detail) b.beforePick=content.scrollTop
+    b.id=+arg
+    b.detail=true
+    b.locate=labMatches(state,b,labIndex[b.id])
+  } else if(command==='labList') b.detail=false
+  else if(command==='labPage') b.page+=Number(arg)
+  else if(command==='labClear') Object.assign(b,labBook(b.id),{detail:false})
+  else if(command==='labFilter') {
+    b.filter=arg
+    b.page=0
+  }
+  content.querySelector('.lab-preview')?.remove()
+  refreshPanel(win)
+  if(command==='labFilter'||command==='labPage'||command==='labClear') content.querySelector('.lab-stack').scrollTop=0
+  if(command==='labPick') {
+    const sheet=content.querySelector('.lab-sheet')
+    if(keyboard) sheet.focus({preventScroll:true})
+    sheet.scrollTop=0
+    sheet.scrollIntoView({block:sheet.clientHeight>content.clientHeight?'start':'nearest'})
+  }
+  if(command==='labList') {
+    content.scrollTop=b.beforePick||0
+    content.querySelector('.tech.selected')?.focus({preventScroll:true})
+  }
+}
+
+document.addEventListener('input',e=>{
+  if(!e.target.matches('.lab-tools input,.lab-tools select')) return
+  const win=e.target.closest('.window'),b=win.lab
+  if(e.target.type==='search') {
+    b.query=e.target.value
+    b.match=b.query.trim()?productMatcher(b.query):null
+  } else b[e.target.name]=e.target.value
+  b.page=0
+  b.detail=false
+  refreshPanel(win)
+  win.querySelector('.lab-stack').scrollTop=0
+})
+
+// The preview never replaces a purchase control under the pointer. Touch uses the pinned view directly.
+function previewProject(e) {
+  if(e.sourceCapabilities?.firesTouchEvents) return
+  const card=e.target.closest('#win-lab .tech')
+  if(!card||card.contains(e.relatedTarget)) return
+  const id=Number(card.dataset.action.split(':')[1])
+  const tree=card.closest('.tree')
+  tree.querySelector('.lab-preview')?.remove()
+  if(e.type==='focusout'||e.type==='mouseout'||card.matches('.selected')) return
+  const hint=document.createElement('div')
+  hint.className='lab-preview'
+  hint.innerHTML=labProject(state,id)+'<b>'+researchTerms(state,id)+'</b>'+paragraph(techIssue(state,id)||'Jetzt möglich')+
+    group(...requirements(id).map(parent=>'<span>'+(hasTech(state,parent)?'✓ ':'◇ ')+'<b>'+techniques[parent][0]+'</b> →</span>'))
+  translateTree(hint)
+  tree.append(hint)
+}
+for(const event of ['mouseover','mouseout','focusin','focusout']) document.addEventListener(event,previewProject)

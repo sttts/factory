@@ -170,12 +170,9 @@ function catalogPanel(s) {
 }
 
 function labLinks(s) {
-  const tech=railTech,ready=hasTech(s,tech)
   const latest=s.news.find(n=>n.completed!=null&&techProduct(n.completed)!=null)
-  return (latest?launchCard(s,techProduct(latest.completed)):'')+researchOptions(s)+'<div class="labLinks">'+link('Produktkatalog · '+products.length,'catalog')+
-    '<span>Hebetechnik</span> → '+(ready?link('Gleisanschluss','rail'):
-      '<button data-action="research:'+tech+'" aria-description="'+(techIssue(s,tech)||'Gleisanschluss')+'" '+(techIssue(s,tech)?'disabled':'')+'>'+
-      'Gleisanschluss · '+researchTerms(s,tech)+standardHint(s,tech)+'</button>')+'</div>'
+  return (latest?launchCard(s,techProduct(latest.completed)):'')+researchOptions(s)+
+    '<div class="labLinks">'+link('Produktkatalog · '+products.length,'catalog')+'</div>'
 }
 
 function focusHarbor(win) {

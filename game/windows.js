@@ -325,7 +325,6 @@ function productPanel(s) {
       button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+
     routineOffer(s,'sales')+'</div>'
 }
-function labPanel(s) { return labLinks(s)+techTree(s) }
 
 function personnelFace(w,s,mood) {
   const appearance=s&&workerAppearance(s,w,workerAir(s,w),mood)
@@ -1082,6 +1081,7 @@ function refreshPanel(win) {
   }
   updateWindowControls(state,win)
   if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
+  if(win.id==='win-lab') return refreshLab(win,state,route)
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)
   if(win.id==='win-order'&&win.lastText) return refreshOrders(win,state)
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)
