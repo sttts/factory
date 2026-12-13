@@ -95,7 +95,12 @@ def run(engine):
             state.presses[0].health=0
             updateUI(true)""")
         page.set_viewport_size({'width': 390, 'height': 844})
-        page.locator('[data-event="strike"] button').tap()
+        alarm = page.locator('[data-event="strike"] button')
+        assert alarm.evaluate("""b=>{
+            const r=b.getBoundingClientRect()
+            return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        }""")
+        alarm.tap()
         assert 'Streik seit' in panel.inner_text()
         assert not panel.locator('[data-action="pact:refuse"]').count()
         panel.locator('[data-action="pact:bonus"]').tap()

@@ -52,6 +52,9 @@
   header > button:has(>canvas) canvas { width:min(10vw,40px) }
   header > .speeds { grid-column:span 4; gap:0 }
   header > #calendar { grid-column:span 2 }
+
+  /* Reserve room for a four-digit year and two-digit month in CJK system fonts. */
+  #date { font-size:clamp(11px,3.55vw,14px) }
   header > #account { grid-column:span 3 }
   .window { bottom:5px; max-height:calc(100% - 10px) }
   .alarm,.notice { gap:4px }
