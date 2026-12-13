@@ -85,19 +85,28 @@ function serviceLines(s) {
 }
 
 function transformer(o) {
+  const era=machineEra(o)
   at(o.x,o.y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
-    block(.04,.04,0,1.92,.92,.16,darkSteel)
-    block(.12,.12,.16,1.76,.76,.98,steel)
-    for(let j=0;j<7;j++) block(.14+j*.13,.8,.29,.07,.17,.73,darkSteel)
-    block(.08,.08,1.14,1.84,.84,.12,darkSteel)
-    for(const x of [.38,.88,1.38]) at(x,.52,1.25,()=>{
-      for(let j=0;j<4;j++) oval(0,-j*4,7,3,'#ecddbf',ink,1)
-      dot(0,-16,3,'#b67332')
-    })
-    face(1.11,.9,1,1,()=>{
-      poly([0,24,13,0,26,24],'#ffda57',ink,2)
-      poly([13,6,8,15,14,15,12,22,18,11,12,11],ink,null)
+    cached('transformer'+era,-46,-84,134,159,()=>{
+      const color=era>1?enamelBlue:green
+      block(.04,.04,0,1.92,.92,.16,darkSteel)
+      for(let j=0;j<3;j++) {
+        const x=.4+j*.58
+        turnedDrum(x,.5,.16,17,41,color)
+        for(let i=0;i<5;i++) turnedDrum(x,.5,.29+i*.13,18,2,darkSteel)
+        turnedDrum(x,.5,1.02,18,6,steel)
+        at(x,.5,1.16,()=>{
+          for(let i=0;i<4;i++) oval(0,-i*4,7,3,'#ecddbf',ink,1)
+          dot(0,-16,3,'#b67332')
+        })
+      }
+      pipe([...iso(.4,.26,1.14),...iso(1.56,.26,1.14)],2.5)
+      face(1,.82,.62,1,()=>{
+        rect(-18,-17,36,35,steel[0],ink,1.4,5)
+        poly([-13,11,0,-13,13,11],'#ffda57',ink,1.7)
+        poly([0,-7,-5,2,1,2,-1,9,5,-2,-1,-2],ink,null)
+      })
     })
   })
 }
