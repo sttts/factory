@@ -211,5 +211,5 @@ function approachPanel(s,person) {
     (person?paragraph('„'+quote+'“'):row(properName(w.name)+' '+staffStars(w),button('Akte','worker:'+s.workers.indexOf(w))))+
     row(subject,'Frist bis '+dateAt(a.due))+
     (willing?paragraph(risk[a.kind])+paragraph('Stimmung auf 45 % oder Vertrauen auf 50 % bringen, eine Bitte erfüllen oder die Treueprämie zahlen.'):'')+
-    group(response,link('Schicht & Lohn','shift'),button('Werk ansehen','visit:'+a.buyer))+'</section>'
+    group(response,link('Löhne & Gehälter','pay'),button('Werk ansehen','visit:'+a.buyer))+'</section>'
 }

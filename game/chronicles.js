@@ -15,13 +15,13 @@ function personalTale(id,route,months,match,settle,priority) {
 }
 
 personalTale('evening','shift',2,s=>s.hours>8,s=>s.hours<=8,3)
-personalTale('envelope','shift',3,s=>s.wage<100,s=>s.wage>=100,3)
+personalTale('envelope','pay',3,s=>s.wage<100,s=>s.wage>=100,3)
 personalTale('course','crew',4,(s,w)=>w.ability<4&&w.joined>0,(s,w,e)=>w.ability>e.ability)
 personalTale('coat','shift',3,(s,w)=>w.trait===2&&s.smoking==='Verbot',s=>s.smoking!=='Verbot',2)
 personalTale('bench','safety',4,(s,w)=>w.job==='Verpackung'&&!count(s,'seat'),s=>count(s,'seat')>0)
 personalTale('lunch','canteen',2,(s,w)=>w.job==='Lager'&&s.mood<70&&s.dinner?.month!==s.month,(s,w,e)=>s.dinner?.month>=e.month,2)
 personalTale('veteran','crew',12,(s,w)=>s.month-w.joined>=60&&w.ability<5,(s,w,e)=>w.ability>e.ability)
-personalTale('union','shift',4,s=>s.union&&!activePact(s),s=>!!activePact(s),3)
+personalTale('union','union',4,s=>unionDemand(s),s=>!!activePact(s),3)
 personalTale('listening','crew',3,(s,w)=>!!w.request,(s,w,e)=>w.answerMonth>=e.month&&w.heard,3)
 personalTale('apprentice','hire',6,(s,w)=>w.interview?.asked.length===2&&w.joined>=s.month-1,
   (s,w,e)=>w.ability>e.ability||w.goodwill>0,3)

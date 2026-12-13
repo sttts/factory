@@ -175,7 +175,7 @@ function canteenPanel(s) {
   const ordered=s.dinner?.month===s.month?s.dinner.tier:null
   const quote=ordered===null?cookGreeting(s):asides['meal'+ordered+['','b','c','d'][s.dinner.serving||0]]
   const header=speech(deskPortrait('chef'),'Gustav Kelle',quote)+row('Stimmung',s.mood+' %')+meter(s.mood)
-  const back=group(link('Arbeitsbedingungen','shift'),link('Vorzimmer','reception'))
+  const back=group(link('Schicht & Pausen','shift'),s.union?link('Gewerkschaft','union'):'',link('Vorzimmer','reception'))
   if(ordered!==null) {
     const {seats,gain}=s.dinner
     const receipt=seats?row(seats+' × '+staffDinners[ordered].name,mark(Math.ceil(seats*staffDinners[ordered].cost)))+

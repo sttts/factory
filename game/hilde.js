@@ -80,7 +80,7 @@ function hildeOptions(s) {
   if(h.arrears) add('staff.arrears',92,s.month,'Löhne',unitMark(h.arrears))
   else if(h.paid===s.month) add('staff.paid',81,s.month,'Löhne',cash)
   if(s.strike) add('staff.strike',85,'','Streik')
-  else if(s.union&&!(s.pact?.until>s.month)) add('staff.union',56)
+  else if(unionDemand(s)) add('staff.union',56)
   if(s.hours>8) add('staff.hours',42,'','Arbeitsbedingungen',s.hours+' h')
   if(s.wage<100) add('staff.wage',43,'','Löhne',s.wage+' %')
   if(s.mood>=85&&!s.strike&&!h.arrears) add('staff.happy',19,'','Stimmung',s.mood+' %')

@@ -124,7 +124,7 @@ function officeRemedy(s,t) {
     return {id:'open',label:'Weg planen',plan:true,target}
   }
   const panelsByIssue={credit:'bank',cash:'bank',chat:'shift',staff:'crew',busy:'production',part:'parts',make:'parts',
-    shift:'shift',air:'overlays',heat:'overlays',out:'shipping',material:'market',delivery:'market'}
+    shift:s.hours>8?'shift':'pay',air:'overlays',heat:'overlays',out:'shipping',material:'market',delivery:'market'}
   const fix=root&&remedyFor(s,root.reason)
   const panel=fix?.action.startsWith('panel:')?fix.action.slice(6):panelsByIssue[t.kind]||'bank'
   return {id:'open',label:titles[panel],panel}

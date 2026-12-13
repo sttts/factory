@@ -5,7 +5,7 @@ const concerns={
   hours:{open:s=>s.hours>8,panel:'shift',
     text:'Nach acht Stunden sehe ich jede Dose doppelt. Verkaufen können wir sie trotzdem nur einmal.',
     advice:'Nach acht Stunden ist Feierabend. Dann kriegen Sie morgen wieder zwei wache Augen von mir.'},
-  wage:{open:s=>s.wage<100,panel:'shift',
+  wage:{open:s=>s.wage<100,panel:'pay',
     text:'Die Miete steigt. Mein Lohn übt noch den Aufstieg.',
     advice:'Heben Sie den Lohn wieder auf den vollen Satz. Mein Vermieter nimmt auch keine 90 Prozent.'},
   smoke:{open:(s,w)=>w.trait===2&&s.smoking==='Verbot',panel:'shift',

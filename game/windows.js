@@ -11,7 +11,7 @@ const titles = {
   table0:'Packtisch',table1:'Packtisch',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   clients:'Kundenkartei',market:'Markt',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   street:'Straßenumfrage',briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
-  safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
+  safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Schicht & Pausen',pay:'Löhne & Gehälter',union:'Gewerkschaft'
 }
 
 // Keep player-supplied names out of the translation dictionary and markup.
@@ -511,7 +511,9 @@ function staffPanel(s) {
     '<span>'+(staffPage+1)+' / '+pages+'</span>'+button('Weiter ›','nextStaff',staffPage+1===pages)+button('»','lastStaff',staffPage+1===pages)+'</div>'
   return row(s.workers.length+' Beschäftigte · '+(s.shiftSize??s.workers.length)+' im Dienst','Stimmung '+s.mood+' %')+meter(s.mood)+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
-    group(link('Bewerbungen','hire'),link('Schicht & Lohn','shift'),link('Arbeitsschutz','safety'),link('Werkskantine','canteen'))+
+    group(link('Bewerbungen','hire'),link('Schicht & Pausen','shift'),link('Löhne & Gehälter','pay'),
+      s.union?link('Gewerkschaft','union'):'',link('Arbeitsschutz','safety'),link('Werkskantine','canteen'))+
+    group(button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
     (s.vacancies?'<div class="dismiss"><b>Hier steht die Arbeit</b><br>'+s.vacancies+'<br>Öffne eine Akte und ändere den Arbeitsplatz.</div>':'')+
     '<div class="filters">'+['Alle',...jobs].map(job=>button(job,'staffJob:'+job,(staffJob||'Alle')===job)).join('')+'</div>'+
     choices(['Eintritt','Name','Können','Wartezeit','Zufriedenheit'],staffSort,'staffSort')+
@@ -535,12 +537,12 @@ function bargainingPanel(s) {
     group(action(false),action(true),s.delayUntil===undefined?button('Einen Monat vertagen · −8 Stimmung, dann Streik','pact:delay'):'')
 }
 function shiftPanel(s) {
-  const minimum=activePact(s)?.wage||0
-  return bargainingPanel(s)+row('Lohnniveau · '+s.wage.toLocaleString('de-DE')+' %',unitMark(payroll(s))+' / Monat')+
-    group(...[75,100,125,150].map(n=>button(n+' %','wage:'+n,n===s.wage||n<minimum)))+
-    row('Schichtlänge','Stunden')+choices([6,8,10,12],s.hours,'hours')+'<hr>Rauchen'+choices(['Halle','Hof','Verbot'],s.smoking,'smoking')+
-    group(button(s.talks?'Pausen versetzen':'Gemeinsame Pause','talks'),button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
-    row('Stimmung',s.mood+' %')+meter(s.mood)+link('Werkskantine','canteen')+paragraph('Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.')
+  return row('Schichtlänge','Stunden')+choices([6,8,10,12],s.hours,'hours')+
+    row('Pausenplan',s.talks?'Gemeinsame Pause':'Versetzte Pausen')+
+    group(button(s.talks?'Pausen versetzen':'Gemeinsame Pause','talks'))+
+    paragraph('Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.')+
+    row('Stimmung',s.mood+' %')+meter(s.mood)+'<hr>Rauchen'+choices(['Halle','Hof','Verbot'],s.smoking,'smoking')+
+    group(link('Löhne & Gehälter','pay'),link('Werkskantine','canteen'))
 }
 function applicationRecord(w) {
   if(!w.application) return ''
@@ -939,7 +941,7 @@ function panelIcon(id) {
     career:'paper',reception:'account',canteen:'crew',boycott:'order',
     clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
-    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
+    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',pay:'account',union:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
     street:'crew',briefing:'crew',help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'
   }

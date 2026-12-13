@@ -1,7 +1,7 @@
 'use strict'
 
 // Store a star on the actual asset. Neither a sale nor an array reordering can retarget it.
-const shortcutPanels=['production','order','product','market','storage','crew','shift','hire','guide','overlays',
+const shortcutPanels=['production','order','product','market','storage','crew','shift','pay','hire','guide','overlays',
   'build','region','fleet','account','cash','stats','lab','patents','catalog','audit','parts','safety']
 let heldWindow=0
 function objectWindow(o) {
