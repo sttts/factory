@@ -53,11 +53,17 @@ jobs:
           python tests/guide.py --packed
           python tests/talk.py --packed
           python tests/offers.py --packed
+          python tests/order-flow.py --packed
       - name: Check ownership, market reports, visits and patents in the packaged game
         run: |
           python tests/volumes.py
           python tests/holdings.py
           python tests/works.py
+          python tests/management.py
+          python tests/graphics.py
+          python tests/machines.py
+          python tests/investment.py
+          python tests/rivals.py
           python tests/land.py
           python tests/mayor.py
           python tests/estate.py

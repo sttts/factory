@@ -94,7 +94,7 @@ function returnToProduct(win) {
 function researchSummaryCard(s,id) {
   const tech=productTech(id),ready=hasTech(s,tech)
   const [name,debut]=techniques[tech]
-  const {cost,months,early,saving}=researchQuote(s,tech)
+  const {cost,machineMonths,early,saving}=researchQuote(s,tech)
   const when=researchYear(s,tech)
   const lead=Math.max(0,debut-Math.max(year(s),1950,debut-researchLead(s)))
   const issue=techIssue(s,tech)
@@ -103,7 +103,8 @@ function researchSummaryCard(s,id) {
   if(ready) return row(name,'✓ Serienreif')
   return row(button('Forschungsweg · '+name,'upgradePath:'+tech),'Ab '+when)+
     (missing.length?row('Vorstufen fehlen',missing.map(k=>techniques[k][0]).join(' · ')):'')+
-    row('Maschinenbonus',mark(saving)+' · '+(techniques[tech][3]-months)+' Mon.')+
+    row('Maschinenbonus',mark(saving)+' · '+machineMonths+' Mon.')+
+    (s.network.dossiers?.includes(id)?row('Fremde Pläne','−75 %'):'')+
     (lead?row('Vorlaufforschung',early?'+'+early*20+' %':'Ab '+(debut-lead)):'')+
     group(button(s.research?.id===tech?'Noch '+duration+' Mon.':'Erforschen · '+mark(cost)+' · '+duration+' Mon.','research:'+tech,!!issue),
       link('Forschung öffnen','lab'),cost>s.money?link('Hausbank','bank'):'')+

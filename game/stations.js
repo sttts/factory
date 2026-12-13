@@ -1,0 +1,224 @@
+'use strict'
+
+// Reuse the artwork from the floor, including the actual product, wear and trolley load.
+function stationPortrait(canvas,s,o) {
+  const prior=ctx
+  canvas.width=166
+  canvas.height=142
+  setup(canvas.getContext('2d'))
+  const cart=o===s.cart
+  const w=o.w||2,d=o.d||2
+  const scale=cart?1.52:Math.min(1.05,156/((w+d)*dx),134/((w+d)*dy+100))
+  ctx.translate(83,cart?126:135)
+  ctx.scale(scale,scale)
+  const [u,v]=iso(o.x+(cart?.5:w/2),o.y+(cart?.5:d/2))
+  ctx.translate(-u,-v-(cart?0:(w+d)*dy/2))
+  if(cart) trolley(s)
+  else if(o.type) equipment(s,-1,o)
+  else drawPress(o,motionTime(s),false,year(s),s.product)
+  setup(prior)
+}
+
+function stationAction(s,d) {
+  const {cause,status,product,drive,o,crew,line,part}=d
+  if(o.removed) return button('Neue Presse · 160 M','tradePress',s.money<160)
+  if(s.incident) return s.incident.victim!==undefined?link('Erste Hilfe','safety'):
+    s.money>=s.incident.cost?button('Soforthilfe · '+mark(s.incident.cost),'repair'):''
+  if(s.strike) return link('Schicht & Lohn','shift')
+  if(status==='Kein Auftrag') return button('Aufträge · '+products[product].name,'reviewOffer:'+product)
+  if(status==='Ausgeschaltet') return button('Einschalten','machinePower')
+  if(status==='Defekt'||status==='Wartung nötig') return s.money<SERVICE_COST?link('Hausbank','bank'):
+    button('Wartung · '+mark(SERVICE_COST),part?'machineCare':line?'lineMaintain':'service',!!serviceIssue(s,drive))
+  if(status==='Baudock fehlt') return button('Baudock','followGoal:dock')
+  if(status==='Durchgang blockiert'&&s.chatting&&canAddDoor(s)) return button('Tür und Pausen vergleichen','compareDoor',!!s.remodel)
+  if(status==='Durchgang blockiert'&&!s.chatting) return button('Konstruktion','blueprint',!!s.remodel)
+  if(cause==='staff') return staffingAction(s,line&&line.crew.length<3?lineJobs[line.crew.length]:crew.job)
+  if(cause==='warehouse'||cause==='receive') return staffingAction(s,cause==='warehouse'?'Lager':'Anlieferung')
+  if(cause==='money'||d.reason==='Zu wenig Geld') return link('Hausbank','bank')
+  if(d.reason==='Zu wenig Lagerplatz') return link('Lager','storage')
+  if(cause==='supply') return button('Zum Einkauf · '+products[product].material,'supplyFor:'+product)
+  if(cause==='parts') return link('Vorfertigung','parts')
+  if(cause==='access') return button('Bedienplatz zeigen','stationSpot')
+  if(cause==='exhaust') return button('Abluft','followGoal:air')
+  if(cause) return button('Ursache zeigen','stationCause')
+  if(status==='Wartet auf Freigabe') return link('Materialfluss & Engpässe','production')
+  return ''
+}
+
+function machineHeading(s,d,win) {
+  const {name,status,health,usage,output,product,reason,wait,date}=d
+  const level=status==='Läuft'?'success':health!==null&&health<20?'critical':'warning'
+  const gauge=(label,n)=>'<div class="'+(label==='Zustand'&&n<20?'critical':'')+'">'+label+' · '+n+' %'+meter(n)+'</div>'
+  const timing=wait!==undefined?(status==='Umbau'?'Im Bau · ':d.paid?'Bezahlt · ':'')+'≈ '+secondsLeft(wait)+' s':date
+  const productLink=product===null?output:button(output,'catalog:'+product)
+  const back=win?.returnTo?.isConnected?button('← Zurück','stationBack'):''
+  return '<section class="machine-sheet station-summary">'+
+    '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
+    '<div><strong>'+name+'</strong>'+productLink+'</div></div>'+
+    '<div class="machine-gauges">'+(health===null?'':gauge('Zustand',Math.ceil(health)))+gauge('Auslastung',usage)+'</div>'+
+    '<div class="station-state" data-level="'+level+'"><b>'+[status,reason,timing].filter(Boolean).join(' · ')+'</b>'+
+    stationAction(s,d)+back+'</div></section>'
+}
+
+function speedSheet(s,d) {
+  const {drive,press,part,line,crew,type}=d
+  const worker=crew.worker
+  let rate
+  if(type==='press'&&drive.speed) {
+    rate=line?(worker&&lineAdvance(s,line,worker)):pressAdvance(s,press,press===s.presses[0])
+  } else if(type==='bench') {
+    rate=line?(worker&&linePackingRate(s,worker)):1.44*s.packSpeed
+  } else if(part&&worker) rate=departmentRate(s,press,worker)
+  if(!rate&&!drive.speed) return ''
+  const cycle=value=>value?cents.format(motionSeconds(1/value)):'–'
+  const base=rate/(drive.speed||1)
+  const cadence=type==='press'&&drive.speed?cycle(base)+' → '+cycle(base*1.6):cycle(rate)
+  const sheet=row('Takt · 1×',cadence+' s')
+  if(type!=='press'||!drive.speed) return sheet
+  const wear=speed=>cents.format(pressWear(speed))+' %'
+  const risk=line||deviceActive(s,'control')?0:scrapRisk(press.health)
+  const spare=deviceActive(s,'spares')
+  return sheet+row('Tempo',Math.round(drive.speed*100)+' %')+
+    row('Wartung'+(spare?' · Ersatzteillager':''),motionSeconds(serviceDuration(spare))+' s · 1×')+
+    '<div class="speed-impact"><b>100 % → 160 %</b>'+
+      row('Verschleiß je Stück',wear(1)+' → '+wear(1.6))+
+      row('Ausschuss','0 % → '+cents.format(100*risk)+' %')+
+      '<small>Mehr Hitze belastet das Personal. Der Engpass begrenzt den Gewinn.</small></div>'
+}
+
+function stationStaffSheet(s,d) {
+  const {worker:w,job,status}=d.crew
+  const vacancy=status==='Im Lehrgang'||status==='Krankgeschrieben'
+  const role=row('Arbeitsplatz',job)+row('Schicht',s.hours+' Stunden · '+(status||'Aktiv'))
+  const assign=group(d.cause==='access'?'':button('Bedienplatz zeigen','stationSpot'),link('Schicht & Lohn','shift'))
+  if(!w) return role+row('Besetzung','Unbesetzt')+assign+link('Zur Belegschaft','crew')
+  const mismatch=w.job!==job&&!(w.serial===d.crew.post&&w.job===crew[w.serial][1])
+  const air=workerAir(s,w)
+  const load=[s.hours>8?'Überstunden':'',airSymptoms(air),d.drive.speed>1?'160 %':''].filter(Boolean)
+  const act=(label,key,disabled=false)=>button(label,key+':'+w.serial,disabled)
+  return '<div class="station-person">'+personnelFace(w)+'<b>'+w.name+'</b></div>'+role+
+    row('Eignung',w.job+' · '+w.ability+' / 5')+
+    (mismatch?row('Fehlt',job):'')+
+    row('Stimmung',rapport(s,w).mood+' %')+
+    row('Belastung',load.join(' · ')||'Normaltempo')+row('Abluft',airReading(air))+
+    group(act('Gespräch','stationTalk'),act('Versetzen','stationAssign'),
+      w.ability<5&&!vacancy?act('Schulen · 16 M · 1 Monat','stationTrain',s.money<16):'')+
+    (vacancy||mismatch?staffingAction(s,job):'')+assign
+}
+
+function machineWindow(s,o,win) {
+  const d=stationData(s,o)
+  const tab=win?.stationTab||'run'
+  const head=machineHeading(s,d,win)
+  if(o.removed) return head+paragraph('Der Auftrag wartet auf eine neue Presse.')
+  const tabs=[['run','Betrieb'],['improve','Ausbau'],['staff','Personal']]
+  const nav='<nav class="station-tabs">'+tabs.map(([key,label])=>
+    '<button data-action="stationTab:'+key+'" aria-pressed="'+(tab===key)+'">'+label+'</button>').join('')+'</nav>'
+  const art=win&&win===panels.lastElementChild?flowKey():''
+  let body
+  if(tab==='improve') body=machineUpgrades(s,d.cart?{type:'cart'}:o)+group(link('Patentbüro','patents'),link('Forschung','lab'))
+  else if(tab==='staff') body=stationStaffSheet(s,d)
+  else {
+    const {post}=d.crew
+    const station=d.cart?cartPanel(s,d):o.fixture?tablePanel(s):post>=0?pressPanel(s,post):objectPanel(s,o,d)
+    body=speedSheet(s,d)+station
+  }
+  return head+nav+art+body
+}
+
+// Show physical stock at both sides. A full input bin or a defect is kept distinct from low utilisation.
+function tablePanel(s) {
+  return row('Eingang',s.waiting+' / '+bufferLimit(s,'pack'))+
+    row('Ausgabe',s.packed-s.atLift-s.toLift+' / 18')+
+    group(button('Versetzen','relocate',!!s.remodel),link('Materialfluss','production'))
+}
+function cartPanel(s,d) {
+  return comparisonSummary(s)+
+    (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+
+    row('Eingang',Math.min(...s.presses.map(p=>p.buffer))+' / '+bufferLimit(s,'cart'))+
+    row('Ladung',s.cart.load+' / 6')+row('Ausgabe',s.waiting+' / '+bufferLimit(s,'pack'))+
+    row('Wartezeit',Math.floor(motionSeconds(s.cart.waits))+' s')+
+    paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':
+      s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zu den Pressen')+
+    group(d.status!=='Durchgang blockiert'&&canAddDoor(s)&&s.talks?button('Tür und Pausen vergleichen','compareDoor',!!s.remodel):'',
+      button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),
+      button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))
+}
+function pressPanel(s,index) {
+  const p=s.presses[index]
+  return (s.job?row(products[s.product].name+' · '+p.made+' / '+s.job.qty,link('Auftragsbuch','order')):'')+
+    row('Eingang · '+products[s.product].material,s.feeder.qty+' / '+feederTarget(s))+
+    deliveryRows(s,0)+row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
+    row('Ausschuss',p.scrap||0)+
+    (s.product?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')+
+    group(p.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
+      button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
+      button((p.auto?'✓ ':'')+'Automatik','care'),button('Wagen zeigen','find'),
+      p.state==='Wartet auf Freigabe'?'':link('Materialfluss','production'))+
+    (p.auto?row('Automatisch warten unter',choices([10,20,40],p.threshold||20,'threshold',' %')):'')+
+    group(button('Versetzen','relocate',!!s.remodel),button('Presse verkaufen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0))
+}
+
+// Act on the employee who was displayed. A changed roster must never train a different person.
+function stationCommand(s,win,command,arg) {
+  if(!command.startsWith('station')) return false
+  if(command==='stationBack') {
+    if(win.returnTo?.isConnected) panels.append(win.returnTo)
+    if(!win.pinned) win.remove()
+    return true
+  }
+  const o=inspectedMachine(s,win)
+  if(!o) return true
+  const d=stationData(s,o)
+  if(command==='stationTab') {
+    win.stationTab=arg
+    win.querySelector('.content').scrollTop=0
+  } else if(command==='stationSpot') {
+    const [x,y]=d.crew.spot
+    frameMachine(s,true)
+    focusFlow(win,...iso(x+.5,y+.5,.4),1.7)
+  } else if(command==='stationCause') {
+    const target=d.cause
+    if(target==='dispatch') {
+      openPanel('shipping')
+      frameMachine(s,true)
+      focusMap(...iso(9.5,9.5,.4),1.5)
+    } else if(typeof target==='object') {
+      win.preserve=true
+      openStation(s,target)
+      delete win.preserve
+    }
+    const next=panels.lastElementChild
+    if(next&&next!==win) next.returnTo=win
+  } else if(d.crew.worker&&d.crew.worker.serial===+arg) {
+    const w=d.crew.worker
+    if(command==='stationTrain') {
+      train(s,w)
+      roster(s,mapOf(s))
+    } else {
+      personIndex=s.workers.indexOf(w)
+      openPanel('worker')
+      const target=command==='stationTalk'?'.feedback':'[data-action^="assign:"]'
+      $('#win-worker '+target)?.scrollIntoView({block:'center'})
+    }
+  }
+  return true
+}
+
+function openStation(s,o) {
+  if(o===s.cart) openPanel('cart')
+  else if(s.presses.includes(o)) openPanel('press'+s.presses.indexOf(o))
+  else if(o.fixture) openPanel('table'+(o.fixture-1))
+  else if(s.objects.includes(o)) {
+    selected=o
+    openPanel('object')
+  }
+}
+
+function shippingPanel(s) {
+  return row('Versandbereit',queueStock(s,'lift')+' / '+bufferLimit(s,'lift'))+
+    row('Abholung',s.packed-s.toLift-s.atLift+' / 18')+
+    row('Stapler',s.lift.load+' / 12')+
+    stationStaff(s,6,'Versand')+stationStaff(s,7,'Stapler')+
+    group(link('Zur Belegschaft','crew'),link('Verkehr','overlays'),link('Auftragsbuch','order'))
+}

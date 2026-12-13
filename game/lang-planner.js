@@ -1,7 +1,6 @@
 'use strict'
 
 registerLocale(`
-Konstruktion|Construction|Construction|Costruzione|Construcción|設計|建设
 Konstruktionsmodus|Construction mode|Mode construction|Modalità costruzione|Modo construcción|設計モード|建设模式
 Bauteile|Parts|Éléments|Elementi|Elementos|パーツ|构件
 Kartonlager|Carton rack|Cartons|Cartoni|Cartones|箱棚|纸箱架

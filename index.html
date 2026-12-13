@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="game/button-help.css">
   <link rel="stylesheet" href="game/building.css">
   <link rel="stylesheet" href="game/planner.css">
+  <link rel="stylesheet" href="game/stations.css">
   <link rel="stylesheet" href="game/registry.css">
   <link rel="stylesheet" href="game/orders.css">
   <script defer src="game/i18n.js"></script>
@@ -39,15 +40,19 @@
   <script defer src="game/lang-inspection.js"></script>
   <script defer src="game/lang-guide.js"></script>
   <script defer src="game/lang-action-help.js"></script>
+  <script defer src="game/lang-rivals.js"></script>
   <script defer src="game/lang-help.js"></script>
   <script defer src="game/lang-safety.js"></script>
   <script defer src="game/lang-building.js"></script>
   <script defer src="game/lang-layout.js"></script>
   <script defer src="game/lang-planner.js"></script>
+  <script defer src="game/lang-machines.js"></script>
+  <script defer src="game/lang-management.js"></script>
   <script defer src="game/lang-feedback.js"></script>
   <script defer src="game/lang-orders.js"></script>
   <script defer src="game/economy.js"></script>
   <script defer src="game/catalog.js"></script>
+  <script defer src="game/investment.js"></script>
   <script defer src="game/water.js"></script>
   <script defer src="game/rail.js"></script>
   <script defer src="game/company.js"></script>
@@ -55,8 +60,11 @@
   <script defer src="game/talk.js"></script>
   <script defer src="game/lang-talk.js"></script>
   <script defer src="game/network.js"></script>
+  <script defer src="game/management.js"></script>
   <script defer src="game/traffic.js"></script>
   <script defer src="game/holdings.js"></script>
+  <script defer src="game/rivals.js"></script>
+  <script defer src="game/insiders.js"></script>
   <script defer src="game/land.js"></script>
   <script defer src="game/exchange.js"></script>
   <script defer src="game/technology.js"></script>
@@ -66,11 +74,14 @@
   <script defer src="game/mayor.js"></script>
   <script defer src="game/lines.js"></script>
   <script defer src="game/logistics.js"></script>
+  <script defer src="game/lift.js"></script>
   <script defer src="game/transfers.js"></script>
   <script defer src="game/production.js"></script>
+  <script defer src="game/diagnostics.js"></script>
   <script defer src="game/navigation.js"></script>
   <script defer src="game/layout.js"></script>
   <script defer src="game/remodel.js"></script>
+  <script defer src="game/trials.js"></script>
   <script defer src="game/services.js"></script>
   <script defer src="game/climate.js"></script>
   <script defer src="game/feedback.js"></script>
@@ -106,8 +117,12 @@
   <script defer src="game/machine-flow.js"></script>
   <script defer src="game/windows.js"></script>
   <script defer src="game/district.js"></script>
+  <script defer src="game/rivals-ui.js"></script>
+  <script defer src="game/insiders-ui.js"></script>
   <script defer src="game/land-ui.js"></script>
   <script defer src="game/catalog-ui.js"></script>
+  <script defer src="game/investment-ui.js"></script>
+  <script defer src="game/management-ui.js"></script>
   <script defer src="game/orders-ui.js"></script>
   <script defer src="game/standing-ui.js"></script>
   <script defer src="game/exchange-ui.js"></script>
@@ -122,6 +137,8 @@
   <script defer src="game/button-help.js"></script>
   <script defer src="game/building-ui.js"></script>
   <script defer src="game/upgrades.js"></script>
+  <script defer src="game/stations.js"></script>
+  <script defer src="game/shortcuts.js"></script>
   <script defer src="game/planning.js"></script>
   <script defer src="game/planner.js"></script>
   <script defer src="game/blueprint.js"></script>
@@ -142,7 +159,6 @@
 </head>
 <body>
   <header>
-    <button data-panel="build"><canvas></canvas>Bauen</button>
     <button data-panel="crew"><canvas></canvas>Belegschaft</button>
     <button data-panel="order"><canvas></canvas>Aufträge</button>
     <button data-panel="market"><canvas></canvas>Einkauf</button>
@@ -189,7 +205,7 @@
       <button id="plus" aria-label="Vergrößern">+</button>
       <button id="center" aria-label="Zum Werk">⌂</button>
       <button id="minus" aria-label="Verkleinern">−</button>
-      <button id="planToggle">Konstruktion</button>
+      <button data-panel="shortcuts" aria-label="Schnellzugriff">★</button>
     </div>
   </main>
   <footer>

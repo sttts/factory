@@ -3,14 +3,8 @@
 // The lab and every production line draw the same miniature at different scales.
 function goods(id,x,y,z,t=0) {
   if(id>=classicCount) return at(x,y,z,()=>industryProduct(id,t))
-  if(id===0||id===2) {
-    tin(x,y,z,true)
-    if(id===2) at(x,y,z,()=>{
-      oval(0,-8,8,4,'#236575','#ffd946',1.8)
-      dot(0,-8,2,'#fee831',null)
-    })
-    return
-  }
+  if(id===0) return tin(x,y,z,true)
+  if(id===2) return at(x,y,z,()=>enamelTin(false))
   if(id===1) {
     block(x-.24,y-.14,z,.48,.28,.21,red)
     block(x-.25,y-.15,z+.21,.5,.3,.04,darkSteel)
@@ -45,61 +39,169 @@ function goods(id,x,y,z,t=0) {
   })
 }
 
-// The trolley unloads onto the first bench. The two tables share the visible stock.
-function benchStock(s,i) {
-  return Math.ceil((Math.min(stages.pack.base,s.waiting)-i)/2)
+// The gilt rosette on the lid is also the trademark on the sleeves and shipping cartons.
+const lacquer=['#28e1d7','#06747f','#184063']
+function rosette(r) {
+  for(let i=0;i<6;i++) {
+    oval(0,r*.57,r*.23,r*.43,i%2?'#ffcd55':'#fff5b4',null)
+    ctx.rotate(Math.PI/3)
+  }
+  dot(0,0,r*.42,'#e03d32','#fff1ac',1)
+}
+function enamelTin(lid) {
+  const h=lid?3:10
+  oval(0,0,14,7,gradient(-14,0,14,0,...lacquer),ink,1.4)
+  rect(-14,-h,28,h,gradient(-14,0,14,0,'#27426f','#2bcebf','#036f87','#18375b'),null)
+  line([-14,-h,-14,0],ink,1.5)
+  line([14,-h,14,0],ink,1.5)
+  if(!lid) {
+    line([-12,1,-7,4,0,5,8,4,12,1],'#ffda51',1.7)
+    line([-9,-7,-9,1],'#ddffef',1.5)
+  }
+  oval(0,-h,14,7,'#11536d',ink,2.4)
+  oval(0,-h,13.4,6.6,'#007d87','#ffcf4f',1.8)
+  local(0,-h,()=>{
+    ctx.scale(1,.63)
+    rosette(8)
+  })
 }
 
-// A pair of bare stampings becomes a finished item on the last third of a packing stroke.
+// Every sector has its own printer's ink. Numbers are the catalogue index, independent of language.
+const cartonPrint={
+  wood:['#ffe6a0','#cd8741','#804026'],textile:['#ffc2bc','#d55d7d','#782f57'],
+  road:['#ffce67','#dc551e','#832e24'],steel:['#b8d5dc','#557995','#314562'],
+  sea:['#82dceb','#236baa','#14365a'],air:['#f5feff','#9baac0','#445e75'],
+  electric:['#c9ef9c','#49895b','#194b42'],future:['#cfc7fc','#8363c2','#473775']
+}
+function packingInk(id) {
+  if(id===2) return lacquer
+  if(id===0) return red
+  return cartonPrint[products[id].sector]||[gold,steel,green,enamelBlue,darkSteel][id%5]
+}
+function printedCarton(id,n,last=false,angle=0,shell) {
+  const colors=packingInk(id)
+  const tiers=Math.ceil(Math.min(n,12)/4)
+  const h=tiers*.217
+
+  // Two adjacent printed faces stay upright even when a pallet turns under the camera.
+  const tilt=angle-Math.round(angle/(Math.PI/2))*Math.PI/2
+  const c=Math.cos(tilt),v=Math.sin(tilt)
+  function side(dir,z,draw) {
+    if(!tilt) return face(-dir*.36,.36,z,dir,draw)
+    if(c-dir*v<.001) return
+    at(-.36*(dir*c+v),.36*(c-dir*v),z,()=>{
+      ctx.transform((c-dir*v)*dx/unit,(dir*c+v)*dy/unit,0,1,0,0)
+      draw()
+    })
+  }
+  for(let i=0;i<tiers;i++) {
+    const z=i*.217
+    if(shell) shell(-.36,-.36,z,.72,.72,.206,colors)
+    else block(-.36,-.36,z,.72,.72,.206,colors,ink,1.05)
+    side(1,z+.206,()=>{
+      line([1,1,33,1],colors[0],1)
+      for(const x of [3,28]) rect(x,0,3,10,'#ffe9b0',null)
+      rect(10,1,14,8,'#fff8dd',ink,.8,1)
+      ctx.textAlign='center'
+      ctx.font='bold 8px monospace'
+      ctx.fillStyle=ink
+      ctx.fillText('F'+String(id+1).padStart(2,'0'),17,7.8)
+    })
+    side(-1,z+.206,()=>{
+      for(const x of [3,9]) line([x,8,x,2,x-2,4,x,2,x+2,4],colors[0],1.2)
+      line([18,4,31,4],'#ffdc87',2)
+    })
+  }
+  floor(0,0,h,()=>{
+    ctx.rotate(tilt)
+    rect(-17,-2,34,4,'#ffecb3',null)
+    line([-17,0,17,0],'#9c733c',.85)
+    if(id===2) {
+      dot(0,0,13,colors[2],'#ffe670',1.6)
+      rosette(10)
+    }
+  })
+  if(id!==2) local(0,-h*unit+4,()=>{
+    ctx.scale(.48,.48)
+    goods(id,0,0,0)
+  })
+  at(-.14*c-.18*v,.18*c-.14*v,h+.03,()=>{
+    rect(-6,-5,13,10,'#fff7dd',ink,.9,1)
+    ctx.font='bold 9px sans-serif'
+    ctx.textAlign='center'
+    ctx.fillStyle=ink
+    ctx.fillText(n,0,3,12)
+  })
+
+  // A chequered dispatch seal travels with the final pallet and stays on the loaded truck.
+  if(last) side(c-v<.5?-1:1,h,()=>{
+    ctx.translate(.05*unit,0)
+    rect(0,-1,15,10,'#fff5cf',ink,.9)
+    for(let i=0;i<3;i++) rect(5*i,-1+5*(i%2),5,5,ink,null)
+  })
+}
+
+function isFinalPallet(s,n) {
+  return n>0&&n+s.delivered===s.job?.qty
+}
+function blankPair(id,x,y,z,r=10) {
+  if(id>=classicCount) return componentTray(id,x,y,z)
+  if(id===2) return at(x,y,z,()=>{
+    ctx.scale(r/13,r/13)
+    enamelTin(true)
+  })
+  if(id===0) return tin(x,y,z,false,r)
+  at(x,y,z,()=>{
+    ctx.scale(r/15,r/15)
+    const type=partLists[id][0]
+    if(type) partBundle(type,1)
+  })
+}
+
+// The leading pair travels on one connected belt. It cannot be on a table at the same time.
+function packingBelt(s) {
+  return s.waiting&&s.objects.find(o=>o.type==='conveyor'&&!(o.buildUntil>s.time)&&servesProcess(s,o))
+}
+function benchStock(s,i) {
+  const count=Math.min(stages.pack.base,s.waiting)-(packingBelt(s)?1:0)
+  return Math.max(0,Math.ceil((count-i)/2))
+}
 function packingBench(s,i) {
-  const x=0
   const waiting=benchStock(s,i)
   const ready=Math.ceil((s.packed-(s.atLift||0)-(s.toLift||0)-i)/2)
-  const stroke=waiting&&i===0?Math.max(0,1-motionSeconds(1-s.packing)/.35):0
-  const large=s.product>=classicCount
-  for(let n=0;n<Math.min(8,waiting);n++) {
-    const z=.9+.118*(Math.min(8,waiting)-1-n)
-    if(!n&&stroke) {
-      goods(s.product,x+.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),motionTime(s))
-    } else if(large) {
-      componentTray(s.product,x+.34,5.6,z)
-    } else {
-      for(const h of [0,.061]) tin(x+.35,5.56,z+h,false,10)
-    }
+  const stroke=waiting&&i===0&&!packingBelt(s)?Math.max(0,1-motionSeconds(1-s.packing)/.35):0
+  for(let n=0;n<waiting;n++) {
+    const z=.9+.118*(waiting-1-n)
+    if(!n&&stroke) goods(s.product,.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),motionTime(s))
+    else for(const h of [0,.061]) blankPair(s.product,.35,5.56,z+h)
   }
-  if(large&&ready>0) {
-    // One finished article on display, the rest in the labelled shipping carton.
-    if(ready>1) {
-      crate(x+1.4,5.05,.86,.54)
-      at(x+1.66,5.32,1.35,()=>{
-        rect(-10,-7,20,13,'#fff8d5',ink,1,2)
-        ctx.textAlign='center'
-        ctx.font='bold 10px sans-serif'
-        ctx.fillStyle=ink
-        ctx.fillText(ready-1,0,3)
-      })
-    }
-    goods(s.product,x+1.1,5.6,.91,motionTime(s))
-  } else {
-    for(let j=0;j<Math.min(ready,s.product<3?8:4);j++) {
-      const z=.9+Math.floor(j/2)*(s.product<3?.2:.48)
-      goods(s.product,x+.94+(j%2)*.53,5.56,z,motionTime(s))
-    }
-  }
-  if(!large||ready<=1) at(x+1.57,5.23,.89,()=>{
+  if(ready>1) at(1.47,5.39,.86,()=>printedCarton(s.product,ready-1))
+  if(ready>0) goods(s.product,.93,5.65,.91,motionTime(s))
+  if(ready<=1) at(1.57,5.23,.89,()=>{
     poly([-13,-4,9,-8,17,-2,-6,5],'#fff9dd',ink,1)
     line([-4,-3,6,-5],'#966745',1)
     line([-2,-1,9,-3],'#966745',1)
   })
+}
 
+// Keep the employee's load tied to the same reserved lot, even if a different order is active.
+function carriedLot(s,w) {
+  const cargo=w.agent.cargo
+  if(cargo==='material') return {raw:true,id:w.post===8?s.receipt?.product??s.product:s.product}
+  if(cargo!=='goods') return cargo
+  const l=w.lineId&&s.lines.find(line=>line.id===w.lineId)
+  if(l) return {parts:true,id:l.product,n:l.transit}
+  if(!s.toLift) return null
+  return {id:s.product,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}
 }
 
 function materialLot(id) {
   if(id>=classicCount) return industryLot(id)
   if(id>=3) {
-    crate(-.37,-.37,0,.74)
-    tile(-.19,-.2,.67,.4,.32,id===3?'#49bfc2':'#ffedbe')
-    return
+    if(id===4) return sampleEngine(0)
+    if(id===3) return sampleRoll(0,0,enamelMint,false)
+    if(id===8) return sampleComputer(45,0)
+    return sampleBoard(0)
   }
   const material=gradient(-19,0,19,0,'#67727d','#e3edf2','#fffcee','#aebec1','#627989')
   rect(-19,-29,38,28,material)
@@ -113,7 +215,11 @@ function materialLot(id) {
   oval(0,-29,19,10,'#d7e5df')
   oval(0,-29,13,7,'#95aab0','#4a6972',1)
   oval(0,-29,7,4,'#2a4452')
-  line([6,-19,6,6],id===2?'#b3372a':'#283446',3.3)
+  line([6,-19,6,6],id===2?'#06747f':'#283446',3.3)
+  if(id===2) {
+    oval(0,-29,18,9,null,lacquer[1],2)
+    local(-5,-10,()=>rosette(6))
+  }
 }
 
 function stockPile(s,enqueue,depthAt) {
@@ -191,8 +297,9 @@ function receiving(s,enqueue,depthAt) {
       dot(u,v-66,4,gold[1])
     }
     local(u,v,()=>{
-      for(const diff of [-16,14]) local(diff,diff<0?-5:6,()=>{
-        ctx.scale(.88,.88)
+      const count=Math.min(4,Math.ceil(order.qty/24))
+      for(let i=0;i<count;i++) at((i%2-.5)*.64,(Math.floor(i/2)-.5)*.64,0,()=>{
+        ctx.scale(.84,.84)
         materialLot(order.product)
       })
     })
@@ -237,10 +344,27 @@ function partBundle(type,qty) {
     })
     return
   }
-  if(type==='plane'||type==='saw') return industryProduct(9,0)
-  if(['sew','loom','dye'].includes(type)) return industryProduct(16,0)
-  const id=componentSource[type]
-  if(id!=null) return industryProduct(id,0)
+  if(type==='coat') {
+    for(let i=0;i<count;i++) local(i%2*14-7,Math.floor(i/2)*6-5,()=>{
+      rect(-6,-16,12,16,gradient(-6,0,6,0,...lacquer),ink,1.2,2)
+      oval(0,-16,6,3,ink,'#ffd250',1.5)
+      local(0,-7,()=>rosette(4))
+    })
+    return
+  }
+  if(type==='turn'||type==='mould') {
+    for(let i=0;i<count;i++) local(0,-i*4,()=>{
+      oval(0,0,14,7,null,type==='turn'?steel[2]:red[1],5)
+      oval(0,-2,14,7,null,type==='turn'?steel[0]:red[0],2)
+      if(type==='turn') line([-10,6,10,-6],ink,3)
+    })
+    return
+  }
+  if(type==='sensor'||type==='optics') return goods(type==='sensor'?7:6,0,0,0)
+  if(type==='saw') return industryProduct(9,0)
+  if(['loom','dye'].includes(type)) return industryProduct(16,0)
+  const id=componentSource[type]??({steel:15,auto:12,wing:13,hull:14,print:56,mill:41,recover:8})[type]
+  if(id!=null) return goods(id,0,0,0)
   local(0,0,()=>{
     ctx.scale(.68,.68)
     crate(-.37,-.37,0,.74)
@@ -258,7 +382,7 @@ function partsCart(a,b,x,y,away) {
     for(const side of [-sign,sign]) for(const u of [-.235,.235]) {
       const [x,y]=point(u,.18*side,4.6)
       local(x,y,()=>{
-        ctx.transform(.875,.5*sign,0,1,0,0)
+        ctx.transform(dx/unit,.5*sign,0,1,0,0)
         dot(0,0,4.8,'#324251',ink,1.1)
         dot(0,0,3.2,'#b8d2d3',ink,.8)
         const angle=a.distance*10
@@ -275,9 +399,9 @@ function partsCart(a,b,x,y,away) {
       limb([...point(-.41,-.19,33+sign*9),...point(-.41,.19,33+sign*9)],'#8e4832',2.75)
     }
     if(!away) bar()
-    local(0,-12,()=>{
+    if(b) local(0,-12,()=>{
       if(b.type===null) industryProduct(b.product,0)
-      else if(b.type==='blank') industryLot(b.product)
+      else if(b.type==='blank') materialLot(b.product)
       else partBundle(b.type,b.carrying)
     })
     if(away) bar()

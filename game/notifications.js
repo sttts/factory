@@ -31,6 +31,9 @@ onAnnouncement=(s,text,level,panel,key=text)=>{
 function outstandingNotices(s) {
   const actions=[]
   const add=(key,level,title,detail,panel,caption)=>actions.push({key,level,title,detail,panel,caption})
+  const first=executiveExceptions(s)[0]
+  if(first) add('management','warning',addresses[first.id].name+' · '+first.issue,
+    mandates[first.role][0]+' · '+unitMark(first.cost),'management','Werksbericht')
   const event=s.incident
   if(event?.victim!==undefined) {
     add('accident','critical',event.kind+' · '+event.name,'Stillstand · noch '+countdown(event.until-s.time)+' s','safety','Erste Hilfe')
@@ -136,6 +139,7 @@ notificationShelf.addEventListener('click',e=>{
   const panel=button.dataset.panel
   if(panel==='land'&&state.network.auction) selectedLot=state.network.auction.id
   if(panel==='market') marketIndex=state.product
+  if(panel==='management') deskRole='report'
   if(item&&button.closest('.launch-card')) {
     e.stopPropagation()
     const [command,arg]=button.dataset.action.split(':')

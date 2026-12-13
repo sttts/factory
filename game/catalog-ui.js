@@ -146,11 +146,12 @@ function toolPanel(s,id) {
     const threshold=!Number.isFinite(quantity)?'Zukauf günstiger':missing.length?quantity+' Stück':'Vorhanden'
     return '<div class="toolLine"><div><div class="stockLink">'+componentLink(type)+' · '+(s.network.parts[type]||0)+
       (source!==null?' + '+stores(s,source):'')+'</div>'+group(...links)+'</div><div>'+unitMark(buying)+'<br>'+unitMark(unit)+'</div>'+
-      '<div>'+mark(investment)+'<br><b>'+threshold+'</b></div></div>'
+      '<div>'+mark(investment)+'<br>'+button(threshold,'invest:'+id+'-'+type)+'</div></div>'
   })
   return '<div class="toolLine toolHeader"><b>Spezialmaschinen</b><div>Zukauf<br>Eigenfertigung</div><div>Investition<br>Rentabel ab</div></div>'+
     (list.join('')||paragraph('Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.'))+
     '<small>Schätzung pro Satz bei 22 Stück je Kraft und Monat. Bereits vorhandene Maschinen zählen mit.</small>'+
+    button('Was kann mein Werk noch herstellen?','invest:list')+
     group(button((s.network.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts'),link('Vorfertigung','parts'),link('Lager','storage'))
 }
 

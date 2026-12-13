@@ -101,8 +101,19 @@ test('front-page tips respect secondary requirements, current research and archi
 })
 
 // Exercise the same panel renderers used by the browser without needing a canvas for these paths.
-const windows=['catalog-ui','windows'].map(file=>require('node:fs').readFileSync(require.resolve('../game/'+file+'.js'),'utf8')).join('\n')+
+const windows='const document={addEventListener(){}}\n'+
+  ['catalog-ui','orders-ui','standing-ui','windows'].map(file=>require('node:fs').readFileSync(require.resolve('../game/'+file+'.js'),'utf8')).join('\n')+
   '\nfunction researchSample(){ return "" }\n'
+test('the catalogue lists copied plans separately from machine savings and still shows missing skills',()=>{
+  const text=model(windows+`
+    const s=startShift()
+    s.network.dossiers=[10]
+    researchSummaryCard(s,10)
+  `)
+  assert.match(text,/Vorstufen fehlen[^]*Schnittholz/)
+  assert.match(text,/Maschinenbonus[^]*0 M · 0 Mon\.[^]*Fremde Pläne[^]*−75 %/)
+  assert.match(text,/data-action="research:20" disabled>Erforschen · 31 M · 1 Mon\./)
+})
 test('new quotes never replace the displayed reservation at the turn of the month',()=>{
   const text=model(windows+`
     const s=startShift()
@@ -112,7 +123,7 @@ test('new quotes never replace the displayed reservation at the turn of the mont
     s.contracts[0]={...s.contracts[0],qty:72,price:4.59}
     productPanel(s)
   `)
-  assert.match(text,/Vorgemerkt[^]*84 × 4,43[^]*Marktangebote[^]*72 × 4,59[^]*Vormerken/)
+  assert.match(text,/Vorgemerkt[^]*84 × 4,43[^]*Angebote[^]*72 × 4,59[^]*data-action="accept:0" >In Warteliste aufnehmen/)
 })
 test('retirement cannot silently switch the open personnel record to the replacement',()=>{
   const text=model(windows+`
@@ -133,6 +144,6 @@ test('the product catalogue cannot replace a binding tender',()=>{
     productPanel(s)
   `)
   assert.match(text,/Vorgemerkt · 1/)
-  assert.match(text,/data-action="accept:0" >Vormerken/)
+  assert.match(text,/data-action="accept:0" >In Warteliste aufnehmen/)
   assert.match(text,/data-action="spot:0" >Tagespreis/)
 })

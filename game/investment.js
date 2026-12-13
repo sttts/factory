@@ -1,0 +1,136 @@
+'use strict'
+
+// Buying the same lot is the baseline. A negative margin never produces a payback date.
+function capitalReturn(investment,saving,monthly,loss=0) {
+  const extra=saving*monthly-loss
+  const viable=extra>0&&monthly>0
+  return {extra,quantity:viable?Math.ceil(investment/(extra/monthly)):Infinity,
+    months:viable?investment/extra:Infinity}
+}
+
+function estimatedWage(s) {
+  return payroll(s)/Math.max(1,s.workers.length)
+}
+
+// Only incremental electricity and grid peaks count. An installed machine is sunk capital.
+function buildEstimate(s,added) {
+  const types=added.map(o=>o.type)
+  const missing=new Set()
+  const available=type=>types.includes(type)||count(s,type)
+  for(const type of types) {
+    if(departments[type]) for(const part of machineChain(type)) if(!available(part)) missing.add(part)
+    if(type==='press'&&!types.includes('bench')&&!s.objects.some(o=>o.type==='bench'&&!o.lineId)) missing.add('bench')
+    if(type==='bench'&&!types.includes('press')&&!s.objects.some(o=>o.type==='press'&&!o.lineId)) missing.add('press')
+  }
+  const equipment=[...missing].map(type=>({type,cost:buildables[type][1]}))
+  const machines=added.concat(equipment)
+  const cells=Math.max(machines.filter(o=>o.type==='press').length,machines.filter(o=>o.type==='bench').length)
+  const staff=machines.filter(o=>departments[o.type]).length+cells*lineJobs.length
+  const support=equipment.reduce((n,o)=>n+o.cost,0)
+  const energy=costOfEnergy({...s,objects:s.objects.concat(machines)})-costOfEnergy(s)
+  return {staff,support,energy,equipment,wages:staff*estimatedWage(s)}
+}
+
+function competingRuns(s,id,chain) {
+  const busy=new Set()
+  for(const run of [s.job,...s.lines.filter(l=>l.remaining)]) {
+    if(!run||run.product===id) continue
+    const shared=toolChains[run.product].some(type=>chain.includes(type)&&count(s,type)===1)
+    if(shared) busy.add(run.product)
+  }
+  return [...busy]
+}
+
+// Reserved loads for another line are unavailable. A part already at this order's feeder counts once.
+function openComponents(s,id,type,order) {
+  const raw=componentFor(id,type)
+  const bin=order===s.job?inputLoad(s,0,type):null
+  return Math.min(order.qty,freeKits(s,raw)+freeParts(s,type)+(bin?.qty||0))
+}
+
+function payback(s,id,type,order=s.contracts[id]) {
+  const chain=machineChain(type)
+  const quote=machineQuote(s,type)
+  const {investment,missing}=quote
+  const {energy}=buildEstimate(s,missing.map(type=>({type})))
+  const buying=purchasePrice(s,id,type)
+  const stocked=openComponents(s,id,type,order)
+  const lot=order.qty-stocked
+  const demand=Math.max(0,Math.min(lot,demandFor(s,id)))
+  const rate=Math.min(22,demand)
+  const competing=competingRuns(s,id,chain)
+  const displaced=competing.reduce((sum,key)=>{
+    const job=key===s.job?.product?s.job:s.contracts[key]
+    return sum+Math.max(0,orderCost(s,job).net/job.qty)
+  },0)
+  const power=energy/Math.max(1,rate)
+  const unit=quote.unit+power
+  const scrap=scrapQuote(s)
+  const saving=(buying-unit)/(1-scrap)
+  const loss=displaced*rate
+  return {...quote,unit,buying,saving,power,scrap,
+    stocked,lot,rate,loss,competing,...capitalReturn(investment,saving,rate,loss)}
+}
+
+// Simulated pressing scrap affects purchased and in-house components equally.
+function scrapQuote(s) {
+  if(deviceActive(s,'control')) return 0
+  return Math.max(0,...s.presses.filter(p=>!p.removed&&p.speed>1).map(p=>.016+(100-p.health)/1250))
+}
+
+// Cash obligations through the payment date are different from costs allocated to one order.
+function runway(s,order,cost) {
+  const due=cost.plan?cost.plan.payment:s.month+cost.months+(order.spot?0:s.crisis?2:1)
+  if(due===null||!Number.isFinite(due)) return null
+  const months=Math.max(0,due-s.month)
+  let cash=s.money-cost.materials-cost.transport-cost.upkeep
+  let minimum=cash,debt=s.debt
+  const fixed=forecastCash(s)
+  const monthly=fixed.payments-fixed.interest-fixed.installment-s.taxesDue-(s.liabilities||0)
+  for(let m=s.month+1;m<=due;m++) {
+    cash-=monthly
+    if(m===s.month+1) cash-=s.taxesDue+(s.liabilities||0)
+    if(s.credit&&m>=s.credit.next&&debt>0) {
+      const paid=Math.min(debt,s.credit.installment)
+      cash-=paid+interestFor(debt,s.credit.rate)
+      debt-=paid
+    }
+    for(const bill of s.accounts) if(bill.month===m) cash+=bill.amount
+    minimum=Math.min(minimum,cash)
+  }
+  return {months,due,minimum}
+}
+
+// Keep products and independently saleable components on one comparable monthly scale.
+function investmentOptions(s) {
+  const ready=new Set(s.objects.filter(o=>o.health!==0&&!o.stopped&&!(o.buildUntil>s.time)).map(o=>o.type))
+  const options=products.map((product,id)=>{
+    const order=s.contracts[id],tools=toolChains[id],cost=orderCost(s,order)
+    const monthly=Math.min(demandFor(s,id),order.qty/Math.max(1,cost.months))
+    const profit=cost.plan?.payment===null?0:cost.net/order.qty*monthly
+    const missing=tools.filter(t=>!ready.has(t))
+    const tech=productTech(id)
+    const setup=(hasTech(s,tech)?0:researchQuote(s,tech).cost)+(dockMissing(s,id)?dockCost:0)
+    return {id,tools,missing,tech,setup,profit,monthly,demand:order.qty}
+  })
+  for(const [type,department] of Object.entries(departments)) {
+    const tools=machineChain(type),missing=tools.filter(t=>!ready.has(t))
+    const {investment,unit}=machineQuote(s,type)
+    const demand=machineProducts[type].reduce((n,id)=>n+demandFor(s,id),0)
+    const monthly=Math.min(22,demand)
+    const profit=(materialRate(type)*1.58*s.demand-unit)*monthly
+    options.push({type,tools,missing,tech:department[2],setup:investment,profit,monthly,demand})
+  }
+  return options.sort((a,b)=>b.profit-a.profit)
+}
+
+// An extra bench does not speed up the original table. It needs a counterpart and a line crew.
+function upgradePriority(s) {
+  if(!s.job&&!s.orderQueue.length) return null
+  const service=s.presses.some(p=>!p.removed&&(p.service>0||p.health<=p.threshold))
+  if(service&&!count(s,'spares')) return 'spares'
+  const stage=paceSetter(s)
+  if(stage==='pack') return 'bench'
+  if(stage==='feed') return 'press'
+  return null
+}

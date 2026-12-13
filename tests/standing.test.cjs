@@ -133,3 +133,32 @@ test('automatic repeat orders protect committed capacity until the next lot is r
   `)
   assert.deepEqual([...result],[true,true,3,0])
 })
+
+test('HQ sales advice pauses auto-orders and delegated sales protect signed deliveries before taking safe work',()=>{
+  const result=model(customer+`
+    approve(s,offer)
+    deliver(s)
+    advance(s,1)
+    appointExecutive(s,0,'sales',2)
+    s.autoOrder=true
+    Object.assign(s.contracts[0],{qty:24,price:8,due:14})
+    const safe=executiveProposal(s,0,'sales')
+    handleMarket(s)
+    runExecutives(s)
+    const advisory=!s.job
+    managementUnit(s,0).modes.sales=2
+    s.contracts[0].qty=120
+    const blocked=orderCost(s,s.contracts[0])
+    handleMarket(s)
+    runExecutives(s)
+    const protectedLot=!s.job&&!executiveProposal(s,0,'sales')
+    s.contracts[0].qty=24
+    runExecutives(s)
+    handleMarket(s)
+    const single=s.job?.qty===24&&!s.job.standing&&!s.orderQueue.length
+    advance(s,2)
+    ;[safe?.action,advisory,blocked.net>0,!blocked.plan.late,blocked.plan.risk?.name===name,protectedLot,
+      single,s.orderQueue.length,s.orderQueue[0]?.standing]
+  `)
+  assert.deepEqual([...result],['contract',true,true,true,true,true,true,1,true])
+})

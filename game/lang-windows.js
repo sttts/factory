@@ -23,7 +23,6 @@ Betriebsstatistik|Factory stats|Statistiques de l’usine|Statistiche di fabbric
 Presse verkaufen|Sell press|Vendre la presse|Vendi pressa|Vender prensa|プレス機を売却|出售冲床
 Zahlungskalender|Payment calendar|Échéancier|Scadenziario|Calendario de pagos|入出金予定|收支日历
 Kalkulation|Cost estimate|Devis|Preventivo|Presupuesto|原価見積もり|成本估算
-Werk ausbauen|Expand plant|Agrandir l’usine|Amplia la fabbrica|Ampliar la fábrica|工場を拡張|扩建工厂
 Auftragsbuch|Order book|Carnet de commandes|Registro ordini|Libro de pedidos|受注台帳|订单簿
 Firmenkasse|Company funds|Caisse de l’entreprise|Cassa aziendale|Caja de la empresa|会社の金庫|公司账房
 Zurück im Werk|Back at the factory|Retour à l’usine|Di nuovo in fabbrica|De vuelta en la fábrica|工場へおかえり|重返工厂

@@ -74,17 +74,56 @@ Westhafen, Ostpark und Südbahnhof liegen im selben Ausschnitt wie das Stammwerk
 
 Jedes eigene Werk bekommt einen Lagerbestand und eine Produktion. Alle greifen auf dieselbe Firmenkasse zu. Die erste Entscheidung nach einer Übernahme ist, welche Waren vor Ort verkauft werden und was der eigene Kombi abholen soll. Der kleine Kombi fährt schneller, der Lastwagen trägt viermal so viel. Fahrzeuge fahren beladen über die öffentlichen Straßen zum Ziel und kehren leer zurück. Regelmäßige Lieferungen können unabhängig von den Bestellungen am Markt eingerichtet werden.
 
+Das Stammwerk ist die erste Fabrik. Ab 51 % kann die bisherige Chefin oder der Chef jedes übernommenen Werks für ein Monatsgehalt die Werksleitung übernehmen. Im selbst gegründeten Zweigwerk bewirbt sich jemand vor Ort. Die Werksleitung plant nach Bedarf, berücksichtigt unterwegs befindliches Material und lässt verlustreiche neue Lose liegen. Zulieferer und Sägewerke füllen offene Lücken im Stammwerk, ohne bestehende Lieferlinien zu verdoppeln. Eigene Weisungen für Einkauf, Verkauf und Maschinenstopps bleiben gültig. Du kannst jederzeit wieder selbst leiten.
+
 Die linke Bauleiste verbindet die Werksübersicht mit Bauland, Hallen, Maschinen, Wegen, Logistik, Schutz, Fuhrpark und Ansichten. Flurstücke tragen feste Nummern. Die Preise angrenzender Grundstücke stehen auf der Karte. Niemand kann den einzigen Zugang zu einem bereits erworbenen Grundstück verkaufen.
+
+### Wer mit wem und warum
+
+„Herr Fink hat nur die Reifen abgeholt.“ – „Mit dem Dienstwagen? Und warum ist er dann zum Mittagessen geblieben?“
+
+**Ein Besuch ist eine Spur.** Über dem fahrenden Dienstwagen stehen die Namen beider Geschäftsleute. Der Wagen benutzt die öffentlichen Straßen und wartet an der Ampel. Erst am Ziel fällt die Entscheidung. Wenn du dem angeschlagenen Werk rechtzeitig hilfst, findet der Käufer bei seiner Ankunft womöglich keinen Verkäufer mehr. Im Tageblatt steht unter **Aus den Chefetagen**, wer mit wem ins Geschäft kam. Von dort springst du direkt zu den beteiligten Firmen.
+
+**Die Konkurrenz investiert selbst.** Jede Direktion hat eine Biografie, bevorzugte Branchen, eine eigene Kasse und eine andere Bereitschaft, sich zu verschulden oder schmutzig zu spielen. Inge Kolben hat drei Bergrennen und eine feindliche Übernahme gewonnen. Sie interessiert sich für Reifen, Rückspiegel und später für Elektroautos. Forschung braucht Zeit und Geld. Patente, freie Nachfrage, andere Anbieter und die Marge bestimmen, welcher Standort sich lohnt.
+
+**Alle zwei bis drei Spieljahre soll sich die Industrielandschaft ändern.** Nach zwei ruhigen Jahren prüfen die Nachbarn neue Vorhaben. Einer bietet auf Land, ein anderer finanziert die nächste Halle. Eine profitable Tochter kann sich sogar wieder freikaufen. Gründungen, Übernahmen, Ausbauten und Pleiten zählen. Ein Gerücht oder ein Unfall allein setzt den Zähler nicht zurück. Die erste Auktion kann schon nach 18 Monaten beginnen. Verwandte Ereignisse wie Pleite und Verkauf dürfen dicht aufeinander folgen. Sind alle Firmen übernommen, tätigt die Konkurrenz keine Investitionen mehr mit deinem Geld.
+
+**Geld gegen Mitsprache.** Nach vier Verlustmonaten oder bei leerer Kasse sucht die Direktion vier Monate lang Hilfe. In der Geschäftsleiste öffnet **Kapital gesucht** die Verhandlung. Du kannst einmal den Preis drücken, einen Kredit für ein Jahr zu 8 % geben, eine Minderheit erwerben, auf 51 % aufstocken oder alle Restanteile kaufen. Wer den Kredit nicht bedienen kann, zahlt nichts zurück. Bleibt die Kasse im Minus, schließt das Werk. Drei Monate lang haben andere Firmen bei der Übernahme einer insolventen Fabrik das Nachsehen. Danach kann ein Konkurrent zuschlagen. Die Maschinen, angefangenen Teile, Grundstücke und Tochterwerke bleiben erhalten.
+
+**Diplomatie** steht in der Firmenakte. Pralinen für 12 M verbessern das Verhältnis. Ein Umschlag für 50 M kann für sechs Monate die Verhandlungen erleichtern. Fliegt er auf, kosten die Ermittlungen weitere 150 M, die Sympathie im Rathaus sinkt und der Aufsichtsrat erfährt vom Skandal. Eine neue Einladung ist nach drei Monaten möglich.
+
+- Ein **Lieferpakt** kostet 15 M. Ein Jahr lang gibt es beim Vertrieb des Partners 10 % Rabatt. Bei Grundstücksauktionen hält er sich zurück.
+- Eine **Preisabsprache** kostet 30 M und setzt ein gemeinsames Produkt sowie Vertrauen oder 10 % Beteiligung voraus. Im örtlichen Duopol sind beim nächsten Marktabschluss 18 % Aufschlag möglich, mit weiteren Anbietern 4 %. Die Kunden bestellen weniger. Der Partner kann ausscheren, dich anschwärzen oder mit dir vor dem Kartellamt landen.
+- Verbünden sich zwei Konkurrenten, verbessert das neun Monate lang ihren Einkauf. Manche verlangen Geld von dir und drohen mit einem dreimonatigen Lieferboykott. Dann bleibt nur ein Viertel des freien Angebots für deinen aktuellen Rohstoff. Bezahlen, ablehnen oder das Rathaus einschalten – die Frist läuft.
+
+**„Ich habe da etwas gehört, Herr Bürgermeister.“** In der Firmenakte kannst du eine Prüfung beantragen. Bei einem aktuellen Hinweis bietet das Rathaus den gleichen Knopf an. Nach einem oder zwei Monaten prüft die Behörde, ob eine Absprache, Bestechung oder ein Sicherheitsverstoß vorliegt. Eine bestätigte Meldung bringt dir Sympathie ein und kann einen Erpressungsversuch beenden. Ein Fehlalarm kostet Ansehen, besonders ohne konkreten Hinweis. Die Gegenseite kann ebenfalls Gerüchte streuen, dich bei der Aufsicht melden oder sich im Rathaus Vorteile beim Bieten verschaffen.
+
+**Feuer, Rohrbrüche und Arbeitsunfälle** kosten Geld und legen die Produktion für ein bis drei Monate still. Wer mitten in der Krise kauft, übernimmt auch den Stillstand. Der Schaden, die Arbeiten am Werk und der voraussichtliche Wiederanlauf bleiben sichtbar.
+
+### „Sie haben das nicht von mir.“
+
+Am Band von Möbel Lehne winkt Friedel Winkel. „Die Prämie fiel dieses Jahr klein aus. Ein Händedruck. Links, weil rechts die Kaffeetasse war.“
+
+Klicke in einem fremden Werk einen Menschen an. **Orange Sprechblasen** zeigen, wer reden würde. Zufriedene Leute verweisen dich schon mal an den Werkschutz. Wer gerade Verluste, Geldnot, gefährliche Arbeitsbedingungen oder Umbauchaos miterlebt, ist eher gesprächsbereit. Über die Werksakte erreichst du die Leute auch auf dem Telefon.
+
+Für **12 M** erfährst du drei Monate lang, wie lange die Vorräte reichen, wie hoch die Schulden sind und welches Übernahmegebot die Direktion gerade akzeptieren würde. Du kannst direkt bieten. Gibt es Hinweise auf Bestechung, Kartellbildung oder Arbeitsschutzverstöße, kannst du im selben Gespräch das Rathaus einschalten.
+
+Für **30 M** lässt sich jemand auf einen Auftrag innerhalb von sechs Monaten ein. Ein grünes Häkchen kennzeichnet diese Person. Der Auftrag kostet extra. Preis und Entdeckungsrisiko stehen schon vor der Bestechung im Fenster.
+
+- **Sabotage** lässt die Auftragsbücher verschwinden. Bis zum übernächsten Monatswechsel ruht die Fertigung. Wer das Werk jetzt übernimmt, kauft den Stillstand mit.
+- **Industriespionage** verschafft dir Kopien abgeschlossener Entwicklungen oder der hier gefertigten Produkte. Die Pläne verkürzen die verbleibende Laborzeit auf ein Viertel, auf volle Monate aufgerundet. Für neue Projekte zahlst du nur ein Viertel der Forschungskosten. Voraussetzungen, Maschinen und bereits bezahlte Rechnungen bleiben bestehen.
+
+Fliegt die Sache auf, steht sie in der Zeitung. Du verlierst 150 M, Ansehen und Vertrauen im Rathaus und bei der Konkurrenz. Mit jedem Skandal steigt das Risiko. Nach einem Auftrag oder einer Enttarnung herrscht dort sechs Monate Funkstille.
 
 ### „Was will denn Fink mit unserer Wiese?“
 
 „Seine Fässer abstellen. Wenn Sie mich fragen, Herr Direktor, zu dem Preis kann er sie auch im Hotel einquartieren.“
 
-An der Landstraße liegen sechs eigenständige Bauplätze. 1950 kosten Weitblick und Birkenhof 100 und 120 M zum Festpreis. Die kürzeren Lieferwege in Lindenau, Heidefeld, Mühlbach und Eichenried machen diese Grundstücke auch für die Nachbarn interessant. Mit der Ansiedlung von Stromer & Co. kann später sogar Birkenhof umkämpft sein.
+An der Landstraße liegen anfangs sechs eigenständige Bauplätze. 1950 kosten Weitblick und Birkenhof 100 und 120 M zum Festpreis. Die kürzeren Lieferwege in Lindenau, Heidefeld, Mühlbach und Eichenried machen diese Grundstücke auch für die Nachbarn interessant. Mit der Ansiedlung von Stromer & Co. kann später sogar Birkenhof umkämpft sein. Von 1956 bis 2010 kommen sieben Bauplätze hinzu. Dort dürfen auch weiter entfernte Firmen mit einem rentablen Vorhaben mitbieten.
 
 - Ein laufendes, unabhängiges Werk im Umkreis von zwölf Feldern um die Straßenfront kann [mitbieten](art/03-spiel/bieterrennen.png). Sein Limit hängt von Entfernung, Betriebsrendite und Konjunktur ab. Die Nachbarn überbieten auch einander. Das Limit bleibt während des Verfahrens und beim Neuladen gleich.
 - Es läuft jeweils eine Auktion. Nach jedem Gebot bleiben 20 Spielsekunden. Bei einem Gegenangebot kann die Direktion erhöhen oder aussteigen. Das Geld bleibt bis zum Zuschlag verfügbar. Fehlt es dann, erhält der letzte Mitbieter das Grundstück zu seinem eigenen Gebot. Ohne zahlungsfähigen Bieter bleibt die Wiese frei.
-- Gewinnt ein Nachbar, stehen bald Kisten und Stapelholz auf seinem Lagerplatz. Die Fläche bleibt für uns gesperrt. Wer später mindestens 51 % des Nachbarn hält, kann dort selbst bauen. Ein selbst erworbener, unbebauter Platz lässt sich für 85 % des Kaufpreises wieder abgeben.
+- Gewinnt ein Nachbar, stehen bald Kisten und Stapelholz auf seinem Lagerplatz. Sobald sich ein Produkt lohnt, gibt er selbst ein Zweigwerk in Auftrag. Der Bau dauert drei Monate. Wer mindestens 51 % der Mutterfirma hält, übernimmt das Grundstück samt Baustelle oder laufendem Werk. Ist der Platz noch frei, kann man dort selbst bauen. Ein selbst erworbener, unbebauter Platz lässt sich für 85 % des Kaufpreises wieder abgeben.
 
 **Vom Schild zur ersten Lieferung.** Die Direktion wählt aus den serienreifen Produkten. Für den Schiffbau fehlt an der Landstraße der Hafen. Vor der Investition stehen Stückmarge, Kapazität, Fixkosten und Eröffnungstermin fest. Der Kran schwenkt über der Baustelle, bis das [Zweigwerk](art/03-spiel/zweigwerk.png) zum bewilligten Termin öffnet. Je nach Laune im Rathaus dauert das einen bis drei Monatswechsel. Grundstück und Bau binden Firmenkapital.
 

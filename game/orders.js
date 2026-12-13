@@ -118,7 +118,7 @@ function scheduleLot(s,o,slot) {
     if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
     for(const [i,p] of s.presses.entries()) {
       start=Math.max(start,(p.buildUntil||s.time)+(p.service||0))
-      const wear=blanks*.16*p.speed*p.speed
+      const wear=blanks*pressWear(p.speed)
       if(p.auto&&health[i]-wear<(p.threshold||20)) {
         if(health[i]<(p.threshold||20)) start=Math.max(start,s.time+service)
         else stopped=service
@@ -141,7 +141,7 @@ function scheduleLot(s,o,slot) {
 function scheduleOrders(s,queue=s.orderQueue,swaps) {
   const plans=new Map()
   const health=s.presses.map(p=>p.service?100:p.health)
-  const service=deviceActive(s,'spares')?3.5:6
+  const service=serviceDuration(deviceActive(s,'spares'))
   const slot={next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health,service}
   if(s.job) plans.set(s.job,scheduleLot(s,s.job,slot))
   for(const [index,o] of queue.entries()) {

@@ -51,12 +51,17 @@ function rackSprite(s,o) {
     block(x,y,z,1,1,.08,band)
     for(let j=0;j<4&&i*4+j<n;j++) {
       const a=x+.11+j%2*.41,b=y+.1+Math.floor(j/2)*.41
-      if(['feed','cart','pack'].includes(queue?.id||o.station)) {
-        for(let l=0;l<3;l++) tin(a+.17,b+.17,z+.14+l*.066,false,8)
-      } else {
-        block(a,b,z+.08,.34,.34,.3,wood,ink,1)
-        block(a+.13,b,z+.08,.075,.34,.31,steel,ink,.6)
-      }
+      const id=queue?.id||o.station
+      at(a+.17,b+.17,z+.09,()=>{
+        ctx.scale(.44,.44)
+        if(id==='feed') materialLot(s.product)
+        else if(id==='lift') printedCarton(s.product,1)
+        else if(id?.startsWith('part-')) partBundle(id.slice(5),1)
+        else {
+          const line=id?.startsWith('line-')&&s.lines.find(l=>l.id===+id.slice(5))
+          blankPair(line?line.product:s.product,0,0,0,14)
+        }
+      })
     }
   }
   block(x,y,1.48,1,1,.06,steel)
@@ -123,8 +128,7 @@ function bufferChoices(s,o) {
 function flowAdvice(s,id) {
   if(!s.job) return 'Kein Auftrag. Die Belegschaft hätte Zeit für eine zweite Frühstückspause.'
   const fault=stoppage(s)
-  if(fault) return fault[1]+'. '+(s.cart.stopped?'Eine zweite Tür verkürzt den Umweg.':
-    fault[0]==='feed'&&!s.feeder.qty?'Prüfe Bestand und Wareneingang.':'Behebe zuerst den Stillstand.')
+  if(fault) return fault[1]
   if(!s.gauge||s.time<4) return 'Die erste Schicht läuft an. Wir messen, wo sich die Arbeit staut.'
   return {
     feed:'Halte Rohlinge vor beiden Pressen bereit. Die langsamere Presse bestimmt die Zahl der Paare.',
@@ -138,6 +142,8 @@ function productionPanel(s) {
   const mode=s.productionMode||'push',drum=paceSetter(s),constraint=s.constraint||'feed'
   const stage=stages[drum]
   const jit=hasTech(s,jitTech)
+  const reserve=reserveAdvice(s,constraint)
+  const problem=problemCard(s)
   const rows=stageKeys.map(id=>{
     const item=stages[id],qty=queueStock(s,id),max=bufferLimit(s,id)
     const ratio=Math.min(100,qty*100/max)
@@ -147,8 +153,9 @@ function productionPanel(s) {
       '<span><b>'+qty+' / '+max+'</b><i'+(!qty&&s.job?' style="background:#fcc3a5;border-color:#bf3826"':'')+'><em style="background:'+color+';width:'+ratio+'%"></em></i></span>'+
       '<span><b>'+stageUsage(s,id)+' %</b><i><em style="width:'+stageUsage(s,id)+'%"></em></i></span></button>'
   }).join('')
-  return (problemCard(s)||'<div class="treeIntro"><b>'+(s.job?'◆ Engpass · '+stages[constraint].name:'Kein laufender Auftrag')+
+  return comparisonSummary(s)+(problem||'<div class="treeIntro"><b>'+(s.job?'◆ Engpass · '+stages[constraint].name:'Kein laufender Auftrag')+
     '</b>'+paragraph(flowAdvice(s,constraint))+'</div>')+
+    (reserve&&!problem.includes(reserve)?paragraph(reserve):'')+
     '<div class="flowStep"><small>Taktgeber wählen</small><small>Puffer davor</small><small>Auslastung</small></div>'+rows+
     group(button(s.paceStation?'Automatik':'✓ Automatik','pace:auto'),button(stage.name+' zeigen','focusStage:'+drum))+
     '<hr><b>Auftragsfreigabe</b>'+group(...Object.entries(productionModes).map(([id,name])=>
@@ -160,5 +167,5 @@ function productionPanel(s) {
     (!jit?link('Just-in-Time · Labor ab 1990','lab'):mode==='jit'?paragraph('Kleine Lose nach Verbrauch. Die Vorfertigung baut nur benötigte Teile.'+
       (s.autoBuy?' Die Bestellung berücksichtigt die Lieferzeit.':' Die Einkaufsautomatik ist aus.')):'')+
     group(button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]),link('Lager','storage'),link('Auftrag','order'))+
-    paragraph('Zwölf Plätze pro Regal, höchstens vier Schritte entfernt. Halte den Puffer vor dem Engpass gefüllt.')
+    paragraph('Zwölf Plätze pro Regal, höchstens vier Schritte entfernt.')
 }

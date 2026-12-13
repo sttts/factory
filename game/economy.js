@@ -227,12 +227,15 @@ function refreshMarket(s) {
     const p=products[i]
     const holiday=i===0&&[9,10,11].includes((10+s.month)%12)
     const cycle=.11*Math.sin(s.month/3+i*2)
-    s.prices[i]=Math.round(p.price*sectorOutlook(s,i)*patentPremium(s,i)*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
+    s.prices[i]=Math.round(p.price*sectorOutlook(s,i)*patentPremium(s,i)*pactPrice(s,i)*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
     s.materials[i]=Math.round(p.cost*(1+.08*Math.sin(i+s.month*.7))*(s.shortage>0?1.52:1)*100)/100
     s.available[i]=s.shortage>0?18:72+Math.round(random(i<classicCount?s:expansion)*90)
   }
+  const boycott=s.network?.boycott
+  if(boycott?.until>s.month) s.available[boycott.product]=Math.floor(s.available[boycott.product]/4)
   s.contracts=products.map((p,i)=>{
-    const qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
+    let qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
+    if(priceRing(s,i)) qty=Math.max(1,Math.floor(qty*.8))
     return {name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price:Math.round(s.prices[i]*115)/100,
       qty,product:i,due:s.month+contractMonths(qty,i)}
   })
@@ -264,7 +267,7 @@ function affordableBlanks(s,id=s.product) {
 
 // Both lines use the same supplier and may already have freight on the way by rail or road.
 function replenish(s,id,needed,onHand=s.stock[id]) {
-  if(!s.autoBuy||s.purchase||dockMissing(s,id)) return
+  if(!s.autoBuy||s.purchase||supervision(s,0,'buying')||dockMissing(s,id)) return
   const missing=needed-onHand-inbound(s,0,id)
   if(missing<=0) return
   const lot=purchaseLot(s,id,missing,onHand)
@@ -339,7 +342,7 @@ function handleMarket(s) {
   }
   if (!s.job&&s.time-s.lastShipment>5) {
     if (s.orderQueue.length) startJob(s,s.orderQueue.shift())
-    else if (s.autoOrder&&!dockMissing(s,s.product)) {
+    else if (s.autoOrder&&!supervision(s,0,'sales')&&!dockMissing(s,s.product)) {
       const choice=automaticOrder(s,s.product)
       if(!Object.values(s.network.clients).some(c=>c.contract)||!orderPlan(s,choice).risk) startJob(s,choice)
     }
@@ -382,6 +385,7 @@ function monthEnd(s) {
   const wages=payroll(s),energy=costOfEnergy(s)
   accountLotTime(s,s.month*MONTH,wages,energy)
   book(s,-wages,'Löhne')
+  if(s.management&&managementSalary(s)) book(s,-managementSalary(s),'Geschäftsführung')
   if(s.brigade) book(s,-brigadeFee,'Werkfeuerwehr')
   book(s,-energy,'Energie und Unterhalt','expense',powerPoint(s))
   announce(s,'Löhne · '+unitMark(wages)+' · Energie und Unterhalt · '+unitMark(energy),'info','account','overhead')
@@ -446,7 +450,7 @@ function forecastCash(s) {
   const interest=s.credit?interestFor(s.debt,s.credit.rate):0
   const installment=s.credit?Math.min(s.credit.installment,s.debt):0
   const receipts=s.accounts.filter(a=>a.month===s.month+1).reduce((sum,a)=>sum+a.amount,0)
-  const payments=waterCost(s.water.current,year(s))+payroll(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
+  const payments=waterCost(s.water.current,year(s))+payroll(s)+directorPayroll(s)+managementSalary(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
   return {interest,installment,receipts,payments,next:s.money+receipts-payments}
 }
 

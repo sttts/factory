@@ -294,9 +294,9 @@ function visitBend(model,x,y,spin) {
   rect(-36,h-16,72,5,carChrome(),ink,1.2,2)
 }
 
-function visitCar(s,pose,sky) {
+function visitCar(s,pose,sky,model=s.visit.car) {
   const {x,y,vx,vy,distance}=pose.car
-  const model=s.visit.car,moving=pose.stage==='road'
+  const moving=pose.stage==='road'
   const spin=moving?distance*4.44*(pose.reverse?-1:1):0
   at(x,y,0,()=>{
     ctx.scale(directorScale,directorScale)

@@ -1,0 +1,33 @@
+.window.flow-view .title { gap:4px; font-size:17px }
+.window .title .bookmark { min-width:26px; min-height:26px; flex:none; background:#fff0ac; color:#155f56; font-size:17px }
+.window .title .bookmark[aria-pressed=true] { background:#ffc05a; box-shadow:inset 0 0 0 2px #ad632f }
+.window .title .bookmark svg { width:20px; height:20px; transform:rotate(25deg) }
+.window .title .bookmark[aria-pressed=true] svg { transform:none }
+.window .desk-nav { overflow:auto }
+.window .desk-nav:has([data-action^="switchWindow"]) button:first-child { flex-basis:40% }
+.zoom [data-panel=shortcuts] { background:#ffdf86 }
+.planning .zoom [data-panel=shortcuts],main[aria-modal] .zoom [data-panel=shortcuts] { display:none }
+@media(max-width:420px) {
+  .window .title:has(.bookmark) canvas { display:none }
+  .window .title .bookmark { min-height:36px }
+  .zoom #planToggle { max-width:calc(100vw - 184px); white-space:normal; overflow-wrap:anywhere; font-size:12px }
+}
+.station-summary .machine-head canvas { width:82px; height:70px }
+.station-summary .machine-head button { color:#155f56; min-height:24px; padding:2px 6px; margin-top:3px }
+.station-summary .machine-gauges>div:only-child { grid-column:1/-1 }
+.station-state { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; margin-top:4px }
+.station-state b { color:var(--signal) }
+.station-state button { background:linear-gradient(#acedd9,#52ccaf); padding:3px 6px }
+.station-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:6px }
+.station-tabs button { padding:5px 2px; min-width:0; overflow-wrap:anywhere }
+.station-tabs button[aria-pressed=true] { color:#fff9dd; background:#1c675c }
+.station-person { display:flex; align-items:center; gap:8px }
+.speed-impact { border-left:4px solid #bc6e34; padding:4px 8px; background:#ffdfaa; margin:5px 0 }
+.speed-impact .row { font-size:13px }
+.window.flow-view .content button { max-width:100%; overflow-wrap:anywhere }
+@media(max-width:760px) {
+  #windows .flow-view:last-child { max-height:57% }
+  .station-summary .machine-head canvas { width:56px; height:48px }
+  .station-summary .machine-head strong { font-size:15px }
+  .station-summary .machine-head { padding:3px 7px; margin-bottom:3px }
+}
