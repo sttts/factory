@@ -8,7 +8,7 @@ const confirmations=new Set([
 const refusals=new Set(['reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
 const riskyActions=new Set([
   'reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','confide:recruit','civic:bribe',
-  'panel:trade0','panel:trade1'
+  'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
   'panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare',

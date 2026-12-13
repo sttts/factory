@@ -84,6 +84,7 @@ function drawShortcutIcons(content,s) {
   for(const btn of content.querySelectorAll('[data-action^="jumpFavorite:"],[data-action^="panel:"]')) {
     const [command,id]=btn.dataset.action.split(':')
     const target=command==='panel'?id:bookmarks[id][0]
+    if(command==='jumpFavorite') btn.nextElementSibling.setAttribute('aria-label',actionHelp('unstar')+' '+tr(btn.textContent))
     if(typeof target==='string') {
       const source=target==='guide'?$('#guide svg'):$('#tools [data-tool="'+(tools[target]||target)+'"] svg')
       btn.prepend(source?.cloneNode(true)??panelIcon(target==='cash'?'clock':target))

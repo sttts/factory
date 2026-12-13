@@ -174,6 +174,12 @@ def play(engine):
         assert act('jumpFavorite:0').locator('svg').is_visible()
         assert act('jumpFavorite:1').locator('img').is_visible()
         assert page.locator('#win-shortcuts .group button > :is(canvas,svg)').count() == 3
+        remove = act('unstar:1')
+        assert remove.get_attribute('data-intent') == 'danger'
+        assert remove.evaluate("""b=>{
+            const r=b.getBoundingClientRect()
+            return r.width<=24 && r.height<=24 && document.elementFromPoint(r.left-5,r.top+r.height/2)===b
+        }""")
         act('jumpFavorite:1').click()
         assert js("siteIndex===1&&panels.lastElementChild.id==='win-plant'")
         page.locator('[data-panel="shortcuts"]').click()

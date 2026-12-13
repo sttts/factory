@@ -8,10 +8,14 @@
 .planning .zoom [data-panel=shortcuts],main[aria-modal] .zoom [data-panel=shortcuts] { display:none }
 
 /* Keep the whole illustrated row tappable, with a separate remove key. */
-.shortcut { display:grid; grid-template-columns:minmax(0,1fr) 38px; gap:5px; margin-bottom:5px }
+.shortcut { display:grid; grid-template-columns:minmax(0,1fr) 34px; gap:5px; margin-bottom:5px }
 .shortcuts .content button { min-width:0; overflow-wrap:anywhere; gap:6px; padding:3px 5px }
 .shortcut button:first-child { justify-content:flex-start; text-align:left }
-.shortcut button:last-child { font-size:20px }
+.shortcuts .shortcut button[data-intent=danger] {
+  position:relative; place-self:center; width:22px; height:22px; min-height:0;
+  padding:0; border-radius:50%; font:bold 18px/1 Arial;
+}
+.shortcut button[data-intent=danger]::after { content:""; position:absolute; inset:-12px }
 .shortcuts .content :is(canvas,svg,img) { width:48px; height:40px; flex:none; object-fit:contain; pointer-events:none }
 .shortcuts .group { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
 .shortcuts .group button { flex-direction:column; gap:3px; font-size:12px }
