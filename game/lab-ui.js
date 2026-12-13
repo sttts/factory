@@ -146,6 +146,20 @@ function labMachine(s,type,product) {
   const list=uses?.length?panelFold('lab-tool-'+type,'Wird gebraucht für · '+uses.length,group(...uses.map(id=>button(products[id].name,'catalog:'+id)))):''
   return '<section class="lab-tool">'+button(header+'<small>'+(owned?'✓ '+owned:mark(cost))+'</small>',command,disabled)+list+'</section>'
 }
+
+// A purchased component is an alternative input, never a second compulsory technology.
+function labInputs(s,product,tools) {
+  const sources=productionRecipe(product).inputs.filter(input=>input.type!=='blank')
+  const rows=sources.map(input=>{
+    const {type,product:source}=input
+    const part=button(input.name,'component:'+type)
+    const alternative=source===null?'':button(products[source].name,'catalog:'+source)
+    if(input.replacesRaw) return row('Anstelle des Rohstoffs',input.qty+' × '+part+(alternative?' / '+alternative:''))
+    return row(input.qty+' × '+part,'<span>Zukauf</span> · '+unitMark(purchasePrice(s,product,type))+(alternative?' / '+alternative:''))
+  })
+  const machines=tools.map(key=>labMachine(s,key)).join('')
+  return rows.join('')+(machines?'<b>Vorfertigung · optional</b>'+machines:'')
+}
 function labWorkshop(s,t) {
   const {id,product,tools}=t
   if(product===null) return tools.map(type=>labMachine(s,type)).join('')+(id===railTech?link('Gleisanschluss','rail'):'')
@@ -153,19 +167,23 @@ function labWorkshop(s,t) {
   const spend=finishBudget(s,product)
   const sales=marketListed(s,product)?s.contracts[product]:null
   const rate=productionPace(s,product).rate
-  const risk=productionIssue(s,product,true)
+  const bottleneck=pressureHistory.get(s)?.primary
+  const forecast=known&&!spend&&sales&&!quoteTaken(s,sales)?orderPlan(s,sales):null
+  const risk=forecast?.issue||bottleneck?.reason
   const raw=products[product].material
-  const stock=s.stock[product]+substitutesOnHand(s,product,0)
-  const leads=allPlants(s).filter(p=>siteFor(p).product===product)
+  const stock=availableInputs(s,product)
+  const leads=allPlants(s).filter(p=>p.open&&siteFor(p).product===product)
   const machines=usesFoundingLine(s,product)?group(...s.presses.map((p,i)=>link(p.name,'press'+i))):labMachine(s,line,product)
   const launch=known?group(spend?button('Fertigung planen','finishPlan:'+product):button('Angebot ansehen','reviewOffer:'+product),
     button('Produktion vorbereiten','prepare:'+product)):''
   return group(productChip(product),button('Marktübersicht','boardOpen:'+product))+
     row('Investition',spend?mark(spend):'✓ Vorhanden')+machines+launch+
     (sales?row(button(sales.name,known?'reviewOffer:'+product:'boardOpen:'+product),sales.qty+' × '+unitMark(sales.price)):paragraph('Noch kein Handel'))+
-    row('Kapazität','≈ '+Math.floor(rate)+' / Mon.')+row(raw,stock+' · Vorrat')+
+    row('Kapazität','≈ '+Math.floor(rate)+' / Mon.')+
+    row(known?button(raw,'supplyFor:'+product):raw,stock+' · Vorrat'+(sales?' · '+unitMark(offer(s,product)):''))+
+    (forecast&&!forecast.issue?row('Produktionsbeginn',dateAt(Math.floor(forecast.start/MONTH)))+row('Verladung',dateAt(Math.floor(forecast.load/MONTH))):'')+
     (risk?row('Engpässe',risk):'')+
-    (tools.length?'<b>Vorfertigung · optional</b>'+tools.map(key=>labMachine(s,key)).join(''):'')+
+    labInputs(s,product,tools)+
     (leads.length?group(...leads.map(p=>button(siteFor(p).name,'visit:'+p.id))):'')
 }
 

@@ -34,7 +34,7 @@ function nextRecipe(s,type) {
   return unknown.find(tech=>!techIssue(s,tech))??unknown[0]
 }
 function machineOptions(s,o) {
-  if(s.presses.includes(o)) return processOptions.mainPress
+  if(s.presses.includes(o)||isFinisher(o.type)) return processOptions.mainPress
   if(o.type==='bench'&&o.fixture!==undefined) return processOptions.table
   if(departments[o.type]) {
     const options=[15,jitTech]
@@ -122,7 +122,11 @@ function machinePatents(s,type) {
 function machineUpgrades(s,o) {
   const options=machineOptions(s,o)
   if(!options.length) return ''
+  const family=s.presses.includes(o)?productionRecipe(s.foundingProduct??0).family:isFinisher(o.type)?o.type.slice(7):null
+  const uses=family?finishFamilies[family].products:machineProducts[o.type]
+  const links=uses?.map(id=>button(products[id].name,(s.skills.includes(id)?'catalog:'+id:'readTech:'+productTech(id))))
   return '<section class="upgrades"><h4>Ausbau &amp; Forschung</h4>'+
+    (links?.length?panelFold('compatible','Verwendet für · '+links.length,group(...links)):'')+
     options.map(option=>upgradeRow(s,option)).join('')+machinePatents(s,o.type||'press')+'</section>'
 }
 

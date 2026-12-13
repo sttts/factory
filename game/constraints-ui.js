@@ -35,7 +35,8 @@ function pressureActions(s,r) {
   if(!r) return s.job?link('Materialfluss','production'):link('Angebote','product')
   const fix=remedyFor(s,r.reason)
   const action=fix?button(fix.label,fix.action):''
-  if(r.part) return button(departments[r.part][0],'component:'+r.part)+link('Vorfertigung','parts')
+  const study=id=>hasTech(s,id)?'':button(techniques[id][0],'upgradePath:'+id)
+  if(r.part) return button(departments[r.part][0],'component:'+r.part)+link('Vorfertigung','parts')+study(departments[r.part][2])
   if(r.incoming||r.key==='stock:'+r.product) {
     const priority=['panel:crew','panel:bank','panel:storage'].includes(fix?.action)?action:''
     return priority+button('Einkauf','supplyFor:'+r.product)+(fix?.action==='panel:storage'?'':link('Lager','storage'))
@@ -45,13 +46,13 @@ function pressureActions(s,r) {
   if(r.target?.lineId) return button('Maschine zeigen','locateTool:'+r.target.type+'-'+cell(r.target.x,r.target.y))
   if(r.stage==='cart') {
     const plan=r.reason==='Durchgang blockiert'?passageAction(s):''
-    return plan+link('Teilewagen','cart')+link('Materialfluss','production')
+    return plan+link('Teilewagen','cart')+link('Materialfluss','production')+study(14)
   }
   if(r.stage==='pack') {
     const belt=hasTech(s,9)?button('Förderband','construct:conveyor'):button('Rollenbahnen','upgradePath:9')
-    return link('Packtisch','table0')+link('Einstellen','hire')+(deviceActive(s,'conveyor')?'':belt)
+    return link('Packtisch','table0')+link('Einstellen','hire')+(deviceActive(s,'conveyor')?study(16):belt)
   }
-  if(r.stage==='lift') return link('Versand','shipping')+link('Belegschaft','crew')
+  if(r.stage==='lift') return link('Versand','shipping')+link('Belegschaft','crew')+study(10)
   const index=s.presses.indexOf(r.target)
   if(action) return action
   return index>=0?link(s.presses[index].name,'press'+index):link(s.presses[0].name,'press0')+link(s.presses[1].name,'press1')

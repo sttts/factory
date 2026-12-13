@@ -64,6 +64,29 @@ def check(engine):
             return errors
         }""") == []
 
+        # The public offer links to the lab. Only someone with access can inspect a separate rival project.
+        assert js("""()=>{
+            const s=structuredClone(state)
+            const p=allPlants(s).find(p=>p.open&&!p.owned&&siteFor(p).product!=null)
+            const project=siteFor(p).product===61?60:61
+            p.rival={...p.rival,study:{product:project,until:7,copied:true}}
+            const prior=diplomacyId
+            diplomacyId=p.id
+            const street=rivalPanel(s,p)
+            p.rival.intelUntil=s.month+1
+            const inside=rivalPanel(s,p)
+            diplomacyId=prior
+            return street.includes('readTech:'+productTech(siteFor(p).product)+'"')&&
+              !street.includes('Fremde Pläne')&&inside.includes('readTech:'+productTech(project)+'"')
+        }""")
+        assert js("""finishTypes.every(type=>{
+            const text=machineUpgrades(state,{type})
+            return text.includes('upgradePath:11')&&finishFamilies[type.slice(7)].products.every(k=>
+                text.includes('readTech:'+productTech(k)+'"')||text.includes('catalog:'+k+'"'))
+        })""")
+        assert js("""[['cart',14],['pack',9],['lift',10]].every(([stage,id])=>
+            pressureActions(state,{reason:'',stage}).includes('upgradePath:'+id))""")
+
         # Hover, keyboard focus and a deliberate pin all show the same project without spending.
         controls.locator('[name=sector]').select_option('road')
         controls.locator('[name=period]').select_option('1950')
@@ -85,12 +108,16 @@ def check(engine):
         assert 'Motorräder' in sheet.locator('.lab-project').inner_text()
         assert search.input_value() == 'Autos'
         act(sheet, 'labPick:22').click()
-        act(sheet, 'catalog:12').first.click()
+        target = act(sheet, 'catalog:12').first
+        target.scroll_into_view_if_needed()
+        offset = sheet.evaluate("node=>node.scrollTop")
+        target.click()
         assert js("catalogId===12")
         act(page.locator('#win-catalog'), 'returnProduct').first.click()
         assert search.input_value() == 'Autos' and controls.locator('[name=sector]').input_value() == 'road'
         assert controls.locator('[name=period]').input_value() == '1950'
         assert js("$('#win-lab').lab.id===22")
+        assert abs(sheet.evaluate("node=>node.scrollTop") - offset) <= 1
         act(cards, 'labClear').click()
         for key in ('fits', 'goods', 'eco', 'process', 'goal', 'all', 'now'):
             control = act(lab, 'labFilter:' + key)
@@ -120,6 +147,7 @@ def check(engine):
 
         # Only the named, priced order starts a project. No click on a requirement may pay for it.
         act(cards, 'labPick:20').tap()
+        assert 'Anstelle des Rohstoffs' in sheet.inner_text()
         act(sheet, 'labPick:19').tap()
         assert js('state.money') == cash and js('!state.research')
         act(sheet, 'research:19').tap()

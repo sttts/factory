@@ -53,13 +53,15 @@ function productNavigation(win,action) {
   const [command,target]=action.split(':')
   if(command==='volumes'&&win.dataset.kind==='volumes') return
   const routes=['boardOpen','volumes','showMachine','catalog','component','supplyFor','reviewOffer','prepare','readTech','upgradePath','locateTool','sector']
+  if(win.dataset.kind==='lab') routes.push('visit')
   if(command==='panel') {
     if(!['catalog','product','press0','press1','table0','table1','bank','crew','parts','lab','storage','clients','water'].includes(target)) return
     if(!['catalog','product','order','prepare','component','market','lab','clients'].includes(win.dataset.kind)) return
   } else if(!routes.includes(command)) return
   const content=win.querySelector('.content'),book=offerBooks.get(state)
   const goal=win.classList.contains('overview')?{...win.board}:win.upgradeGoal
-  return {kind:win.dataset.kind,goal,lab:win.lab&&{...win.lab},issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
+  return {kind:win.dataset.kind,goal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
+    lab:win.lab&&{book:{...win.lab},sheet:content.querySelector('.lab-sheet').scrollTop,list:content.querySelector('.lab-stack').scrollTop},
     query:content.querySelector('.catalog-search input')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
     models:content.querySelector('.models')?.scrollLeft||0,
     results:content.querySelector('.catalog-results')?.scrollTop||0,
@@ -95,7 +97,10 @@ function returnToProduct(win) {
   if(entry.book) offerBooks.set(state,entry.book)
   openPanel(entry.kind,entry.goal)
   const target=panels.lastElementChild
-  if(entry.lab) {target.lab=entry.lab;refreshPanel(target)}
+  if(entry.lab) {
+    target.lab=entry.lab.book
+    refreshPanel(target)
+  }
   setProductReturn(target,entry.previous)
   if(entry.kind==='paper') {
     issue=entry.issue
@@ -108,6 +113,10 @@ function returnToProduct(win) {
     content.querySelector('.catalog-results').scrollTop=entry.results
   }
   for(const el of content.querySelectorAll('details')) el.open=entry.open.includes(el.dataset.fold)
+  if(entry.lab) {
+    content.querySelector('.lab-sheet').scrollTop=entry.lab.sheet
+    content.querySelector('.lab-stack').scrollTop=entry.lab.list
+  }
   const models=content.querySelector('.models')
   if(models) models.scrollLeft=entry.models
   content.scrollTop=entry.top
