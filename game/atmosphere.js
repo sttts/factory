@@ -58,7 +58,7 @@ function paintWeather(s,sky) {
   const x=camera.u-width/2,y=camera.v-height/2
   if(dusk) rect(x,y,width,height,'rgba(255,131,49,'+dusk*.14+')',null)
   if(night||shower) rect(x,y,width,height,'rgba(19,31,75,'+(night*.34+shower*.08)+')',null)
-  if(night&&s.incident?.kind!=='Stromausfall') {
+  if(night&&s.incident?.kind!=='Stromausfall'&&inDistrictView(7,7,700)) {
     const cool=shopEra(s)>=2
     for(const a of [2.05,5.98,9.78]) warmLight(.77,a,2.39,86,night*.78,cool)
     for(const a of [3.99,10.05]) warmLight(a,.75,2.48,94,night*.78,cool)
@@ -67,14 +67,15 @@ function paintWeather(s,sky) {
     for(const a of [2,5,8]) warmLight(15.49,a+.22,1.52,49,night*.96)
     warmLight(7.5,1.76,3.54,140,.67*night)
   }
-  if(season===3) leafDrift(t)
+  if(season===3&&!reducedDetail()) leafDrift(t)
   if(shower<=0) return
 
   // Keep the roof cutaway dry. Rain and snow only fall in the yard and along the streets.
   const snow=season===0
   ctx.save()
   ctx.globalAlpha=shower
-  for(let i=0;i<220;i++) {
+  const drops=reducedDetail()?45:220
+  for(let i=0;i<drops;i++) {
     const f=(t*(snow?.13:.95)+i*.741)%1
     const u=x+((i*.618+f*.08)%1)*width+(snow?Math.sin(i+t*2)*9:0)
     const v=y+f*height
@@ -88,7 +89,8 @@ function paintWeather(s,sky) {
 
 // Separate puffs drift away from the funnel as the boat or locomotive changes speed.
 function engineSmoke(t,drift,height,opacity) {
-  for(let i=0;i<10;i++) {
+  const step=reducedDetail()?3:1
+  for(let i=0;i<10;i+=step) {
     const f=(t*.73+i/10)%1
     const radius=4+10*f
     const x=drift*f+Math.sin(19*f)*f*5,y=-f*height
@@ -121,7 +123,8 @@ function smogPuff() {
 
 function smogDrift(t,density) {
   // Overlap rising curls with a long, slower bank of haze. The plume fades in and out at both ends.
-  for(let i=0;i<5;i++) {
+  const step=reducedDetail()?2:1
+  for(let i=0;i<5;i+=step) {
     const f=(t*.22+i/5)%1
     const scale=.55+1.28*f
     local(72*f+Math.sin(7*f)*15,-48*f+4*Math.sin(10*f),()=>{
@@ -129,6 +132,7 @@ function smogDrift(t,density) {
       ctx.scale(scale,scale*(.95-f*.36))
       cached('smog',-42,-27,84,49,smogPuff,2)
     })
+    if(step>1) continue
     const speck=(f*3)%1
     local(-12+Math.sin(i*42+speck*3)*26,-speck*63,()=>{
       ctx.globalAlpha*=density*Math.sin(Math.PI*speck)
@@ -147,6 +151,7 @@ function heatShimmer(t,power) {
     g.addColorStop(1,'#ff320000')
     rect(-62,-68,124,124,g,null)
   },1)
+  if(reducedDetail()) return
   for(let i=-1;i<=1;i++) {
     const f=(t*.75+i*.28+1)%1
     const bend=4*Math.sin(f*7+i)
@@ -168,7 +173,7 @@ function hallAtmosphere(s,enqueue) {
   for(const {x,y,k} of airPassages(s)) {
     const smog=s.air[k]?.[0]
     if(!smog||smog<60||!inDistrictView(x,y,160)) continue
-    const phase=motionTime(s)+k*.618
+    const phase=(reduceEffects?0:motionTime(s))+k*.618
     enqueue(x+y+1.6,()=>at(x+.5,y+.5,1.48,()=>{
       ctx.translate(Math.sin(phase)*10,Math.cos(phase*.75)*6)
       ctx.globalAlpha*=Math.min(.24,smog*.00046)

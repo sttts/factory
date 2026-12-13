@@ -175,16 +175,16 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 5.3 Lesbarkeit und Leistung
 
-- [ ] In der normalen Ansicht dauerhaft schwebende Texte auf ausgewählte Objekte, neue Baustellen und wichtige Störungen begrenzen. Informationen bei Mausberührung, Antippen oder über die passende Betriebsansicht einblenden.
+- [x] In der normalen Ansicht dauerhaft schwebende Texte auf ausgewählte Objekte, neue Baustellen und wichtige Störungen begrenzen. Informationen bei Mausberührung, Antippen oder über die passende Betriebsansicht einblenden.
 - [x] Bei mehreren Baustellen in einer Reihe einen gemeinsamen Fortschritt anzeigen. Beim Auswählen eines einzelnen Abschnitts bleiben genaue Restzeit und Arbeitsphase zugänglich.
-- [ ] Bei großer Entfernung zusammengehörige Hinweise bündeln. Beim Heranzoomen Produktdetails, Werkzeuge, Gesichtsausdrücke und kleine Bewegungen ergänzen. Gefahren bleiben auf jeder Zoomstufe erkennbar.
-- [ ] Fahrzeuge, Menschen, Bäume, Mauern und hohe Maschinen nach ihrem Bodenkontakt sortieren. Bodenmarkierungen liegen unter den Fahrzeugen. Bei verdeckten Objekten hilft eine gezielte Hervorhebung.
-- [ ] Auf schwachen Geräten zuerst entfernte Effekte und dekorative Animationen reduzieren. Simulationstempo, Eingabereaktion und wichtige Warnungen erhalten.
+- [x] Bei großer Entfernung zusammengehörige Hinweise bündeln. Beim Heranzoomen Produktdetails, Werkzeuge, Gesichtsausdrücke und kleine Bewegungen ergänzen. Gefahren bleiben auf jeder Zoomstufe erkennbar.
+- [x] Fahrzeuge, Menschen, Bäume, Mauern und hohe Maschinen nach ihrem Bodenkontakt sortieren. Bodenmarkierungen liegen unter den Fahrzeugen. Bei verdeckten Objekten hilft eine gezielte Hervorhebung.
+- [x] Auf schwachen Geräten zuerst entfernte Effekte und dekorative Animationen reduzieren. Simulationstempo, Eingabereaktion und wichtige Warnungen erhalten.
 
 **Spielprobe**
 
 - [x] Eine Lieferung Schmuckdosen vom Packtisch bis zur Abholung verfolgen und eine verschlissene Presse ohne geöffnetes Eigenschaftenfenster erkennen.
-- [ ] Eine dichte Halle mit mehreren Baustellen auf Desktop, Telefon und Tablet prüfen. An Kreuzungen, hinter Bäumen und beim Abbiegen auf schwebende Fahrzeuge, falsche Überdeckungen und unlesbare Schilder achten.
+- [x] Eine dichte Halle mit mehreren Baustellen auf Desktop, Telefon und Tablet prüfen. An Kreuzungen, hinter Bäumen und beim Abbiegen auf schwebende Fahrzeuge, falsche Überdeckungen und unlesbare Schilder achten.
 - [x] Dieselbe Fabrik in früher und später Epoche vergleichen. Die technische Entwicklung ist auch ohne Blick auf die Jahreszahl erkennbar.
 
 ## Gemeinsame Abnahme

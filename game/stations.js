@@ -49,7 +49,9 @@ function machineHeading(s,d,win) {
   const {name,status,health,usage,output,product,reason,wait,date}=d
   const level=status==='Läuft'?'success':health!==null&&health<20?'critical':'warning'
   const gauge=(label,n)=>'<div class="'+(label==='Zustand'&&n<20?'critical':'')+'">'+label+' · '+n+' %'+meter(n)+'</div>'
-  const timing=wait!==undefined?(status==='Umbau'?'Im Bau · ':d.paid?'Bezahlt · ':'')+'≈ '+secondsLeft(wait)+' s':date
+  // A shared line may still be under construction after this particular bench is ready.
+  const timing=d.o.buildUntil>s.time?workDetails(s,d.o):wait!==undefined?
+    (status==='Umbau'?'Im Bau · ':d.paid?'Bezahlt · ':'')+'≈ '+secondsLeft(wait)+' s':date
   const productLink=product===null?output:button(output,'catalog:'+product)
   const back=win?.returnTo?.isConnected?button('← Zurück','stationBack'):''
   return '<section class="machine-sheet station-summary">'+

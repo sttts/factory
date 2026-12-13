@@ -159,8 +159,8 @@ function* availableEvents(s,include) {
     const event=band.dataset.event.split(':')[0]
     if(!['incident','accident','strike','vacancy','audit'].includes(event)) continue
     const title=band.querySelector('strong').textContent
-    const id=event==='incident'||event==='accident'?s.incident.kind:event
-    if(fresh(id)) yield tip(id,band,title,buttonHelp(band.querySelector('button')))
+    const id=event==='incident'||event==='accident'?s.incident?.kind:event
+    if(id&&fresh(id)) yield tip(id,band,title,buttonHelp(band.querySelector('button')))
   }
   if(s.money<0&&fresh('debit')) yield tip('debit',$('header [data-panel=bank]'),'Hausbank',
     tr('Prüfe die nächsten Zahlungseingänge und deinen Kreditrahmen.'),6)

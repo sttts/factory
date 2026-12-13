@@ -10,6 +10,133 @@ from founding import found_company
 game = Path(__file__).resolve().parents[1] / "dist/Factory.html"
 
 
+def dense_floor(browser, engine, viewport, touch, errors):
+    mobile = touch and engine.name != "firefox"
+    page = browser.new_page(viewport=viewport, has_touch=touch, is_mobile=mobile, locale="de-DE",
+                            device_scale_factor=2 if touch else 1)
+    page.set_default_timeout(6500)
+    page.on("pageerror", lambda error: errors.append(str(error.stack)))
+    page.goto(game.as_uri(), timeout=30000)
+    found_company(page)
+    js = page.evaluate
+    js("setSpeed(0);setHints('off');panels.replaceChildren()")
+    page.wait_for_function("Object.values(assets).every(img=>img.naturalWidth)")
+
+    def capture(name):
+        if "--capture" in sys.argv and engine.name == "chromium":
+            path = Path(gettempdir()) / f"factory-graphics-{name}-{viewport['width']}.png"
+            page.screenshot(path=path, scale="css")
+
+    # The first response to sustained slow paints must preserve display size and the active clock.
+    js("""()=>{
+        const before=serialize(state),initial=mode
+        for(let i=1;i<=12;i++) measurePaint(60*i,48)
+        if(mode!==initial||!reduceEffects||serialize(state)!==before) throw Error('Wrong response to slow frames')
+    }""")
+
+    # Let multiple building crews work at the same time. A whole fence gets one sign.
+    js("""()=>{
+        const s=state=startShift(state.identity)
+        s.money=100000
+        while(s.workers.length<36) s.workers.push(candidate(s))
+        for(let i=0;i<60;i++) tick(s)
+        if(!placeOrder(s,'press',[[8,8,0],[9,7,0]])) throw Error('New line failed')
+        for(const [x,y] of [[1,1],[10,2],[8,4],[4,9],[11,7]]) {
+          if(!addBuilding(s,footprint('stamp',x,y,0))) throw Error('Occupied '+[x,y])
+        }
+        const row=layout(s,'fence',[1,11],[11,11]).cells.filter(o=>!buildingIssue(s,o))
+        buildRow(s,row)
+        for(let i=0;i<60*4;i++) tick(s)
+        s.presses[0].health=6
+        s.presses[1].health=14
+        Object.assign(camera,{zoom:.405/baseScale(),u:-55,v:195})
+        render(s,0)
+        drawPayments(s,1700)
+        updateUI(true)
+        const markers=hits.filter(h=>h.marker)
+        if(!markers.some(h=>h.marker===2&&h.id==='press0')) throw Error('Critical warning hidden')
+        if(!markers.some(h=>h.marker>1&&h.id.startsWith('obj:'))) throw Error('Construction not grouped')
+        for(const a of markers) for(const b of markers) {
+            if(a!==b&&a.u+a.w>b.u&&b.u+b.w>a.u&&a.v+a.h>b.v&&b.v+b.h>a.v) throw Error('Overlapping signs')
+        }
+        for(const m of markers) {
+            const x=camera.x+m.u*camera.scale
+            if(x<0||x+m.w*camera.scale>camera.width) throw Error('Clipped sign')
+        }
+        const fence=hits.filter(h=>h.marker&&h.summary==='Schutzzaun')
+        if(fence.length!==1||!fence[0].detail.includes(' s')) throw Error('Row lost its clock')
+    }""")
+    capture("dense")
+
+    def activate(selector):
+        point = js("""selector=>{
+            const h=hits.find(item=>item.marker&&item.id===selector),r=world.getBoundingClientRect()
+            return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
+        }""", selector)
+        if touch:
+            page.touchscreen.tap(*point)
+        else:
+            page.mouse.click(*point)
+
+    activate("press0")
+    page.locator("#win-press0").wait_for()
+    page.locator("#win-press0 [data-action=close]").click()
+    page.wait_for_function("!flowFrame&&!sceneDirty")
+
+    # Zoom in on the second load. The sign opens the very section it belongs to.
+    index = js("""()=>{
+        const s=state,index=s.objects.findIndex(o=>o.type==='press')
+        const [u,v]=iso(9,9,2)
+        Object.assign(camera,{u,v,zoom:1.12/baseScale()})
+        render(s)
+        const marker=hits.find(h=>h.marker&&h.id==='obj:'+index)
+        if(!marker?.detail.includes('Pressenantrieb')) throw Error('Wrong module')
+        return index
+    }""")
+    capture("near")
+    activate("obj:" + str(index))
+    panel = page.locator("#win-object")
+    panel.wait_for()
+    assert "Pressenantrieb" in panel.inner_text() and "Anlieferung" in panel.inner_text(), panel.inner_text()
+    panel.locator("[data-action=close]").click()
+    page.wait_for_function("!flowFrame&&!sceneDirty")
+
+    # Follow real traffic through an obscured section, a turn and the lights at the east junction.
+    for stage in ("tree", "turn", "junction"):
+        js("""stage=>{
+            if(stage!=='turn') {
+                const s=state=startShift(state.identity)
+                s.autoBuy=false
+                s.purchase=null
+                const id=stage==='tree'?1:2
+                plantAt(s,id).owned=true
+                if(!dispatchTrip(s,id,0,id===1?0:2,1)) throw Error('Dispatch failed')
+                following=s.network.trips[0]
+            }
+            const s=state,t=following
+            camera.zoom=(stage==='tree'?1.25:.85)/baseScale()
+            for(let i=0;i<60*45;i++) {
+                tick(s)
+                const pose=tripPose(t)
+                const found=stage==='tree'?t.leg===1&&pose.x>-1.9:stage==='turn'?t.returning&&pose.turn&&t.offset>.38:
+                    t.leg===1&&pose.x<17.65
+                if(!found) continue
+                scrollMap(.01)
+                const before=serialize(s)
+                render(s,0)
+                drawPayments(s,1700)
+                if(serialize(s)!==before) throw Error('Camera changed traffic')
+                updateUI(true)
+                if(!hits.some(h=>h.trip===t)) throw Error('Lost vehicle')
+                if(stage!=='junction'&&!focusPoints.some(p=>p.hidden)) throw Error('Obscured lorry lost its highlight')
+                return
+            }
+            throw Error('Missing road scene '+stage)
+        }""", stage)
+        capture(stage)
+    page.close()
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={"width": 1510, "height": 935}, locale="de-DE")
@@ -109,6 +236,24 @@ def check(engine):
             updateUI(true)
         }""")
         capture("early")
+
+        # A healthy machine stays quiet until the pointer or maintenance view asks for details.
+        point = js("""()=>{
+            const h=hits.find(item=>item.id==='press1'),r=world.getBoundingClientRect()
+            if(hits.some(item=>item.id==='press1'&&item.marker)) throw Error('Permanent gauge')
+            return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
+        }""")
+        page.mouse.move(*point)
+        page.wait_for_function("hits.some(h=>h.marker&&h.id==='press1')", timeout=5000)
+        page.mouse.move(10, 10)
+        page.wait_for_function("!hits.some(h=>h.marker&&h.id==='press1')", timeout=5000)
+        js("""()=>{
+            overlay='Wartung'
+            render(state)
+            if(!hits.some(h=>h.marker&&h.id==='press1')) throw Error('Missing maintenance gauge')
+            overlay='Keine'
+            render(state)
+        }""")
         js("""()=>{
             const s=state
             const first=world.toDataURL()
@@ -136,6 +281,9 @@ def check(engine):
             }
             if(!poses.has('coffee')||!poses.has('lunch')||breakPose(s,w,'talk')!=='talk') throw Error('Bad break')
         }""")
+        page.close()
+        for width, height in ((1440, 900), (390, 844), (1024, 768)):
+            dense_floor(browser, engine, {"width": width, "height": height}, width < 1400, errors)
         assert not errors, errors[:2]
         print(engine.name, "graphics OK")
 

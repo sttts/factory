@@ -70,11 +70,15 @@ function heldProp(action,cargo,cycle,work) {
     ctx.rotate(work*1.38+.14)
     limb([0,5,0,-18],'#ce7531',3.3)
     rect(-8,-21,17,7,'#708b97',ink,1.7,1.5)
-    line([-6,-19,7,-19],'#edf2e8',1.6)
+    if(fineDetail()) line([-6,-19,7,-19],'#edf2e8',1.6)
   } else if(action==='repair'||action==='care') {
     ctx.rotate(1.3*work-.25)
     limb([0,5,2,-14],'#c4cbd0',3)
     limb([-1,-21,-2,-16,2,-13,7,-16,6,-21],'#e1e9e9',2.2)
+    if(fineDetail()) {
+      line([1,-7,2,-12],'#f4fcff',1.2)
+      dot(0,3,1.35,ink,null)
+    }
   } else if(action==='notes'||action==='receive') {
     ctx.rotate(.35+.07*Math.sin(cycle*2))
     rect(-5,-19,17,22,'#ac6541',ink,1.5,2)
@@ -208,6 +212,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
   const cap=helmet?['#f5ba31','#fff4c2','#f8783a'][(id+variant)%3]:hat
   const skin=['#ffbe85','#d79762','#a45f3d','#ffc493'][variant%4]
   const light=modern===3?'#c8fa85':helmet?'#efb439':modern===1?'#98c6ce':['#fff5d5','#b2d8d2','#f6e1bb'][variant%3]
+  const detail=fineDetail()
   const cycle=t+id*1.73+variant*.84
   const walking=action==='walk'||action==='push'
   const reach=action==='care'?.65+.34*Math.sin(cycle*5):
@@ -249,7 +254,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
       ctx.rotate(.04*Math.sin(cycle*2)+(cough?.13+.32*bend:wipe?-.08:reach*.24)+(action==='push'?.18:cargo?-.09:0))
       const neck=-22+Math.cos(cycle*2.7)*.7
       const salute=action==='wait'||action==='smoke'
-      const pointing=talk ? Math.sin(cycle*5)*5-14 : 0
+      const pointing=talk ? (detail?Math.sin(cycle*5)*5:0)-14 : 0
       const elbow=action==='push'||action==='drive'
       const snack=action==='coffee'||action==='lunch'
       const holding=snack||cargo||action==='notes'||action==='receive'||action==='picket'||action==='read'
@@ -302,11 +307,18 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         oval(11,2,2.3+profile*.44,1.9+(profile%3)*.5,skin,ink,1.1)
         if(hot) oval(2,1,9.3,10.1,'#f2382170',null)
         dot(4,4,hot?3.5:2.5,hot?'#de4428':'#f39868',null)
-        const blink=cough||wipe||action==='doze'||cycle%3.7<.14
+        const blink=cough||wipe||action==='doze'||detail&&cycle%3.7<.14
         oval(7,-1,1.15,blink?.3:2,ink,null)
-        line([5,-5,9,-4],ink,1.1)
+        if(detail&&!back) {
+          line([4,anxious?-4:-5,9,anxious?-6:-4],ink,1.1)
+          if(!blink) dot(7.5,-1.7,.58,'#fff8dc',null)
+          if(hot) {
+            const drop=(cycle*1.4)%1
+            oval(-1,-3+7*drop,1,1.7,'#c4faff','#2982a2',.7)
+          }
+        }
         if(cough) oval(8,6,2.6,1.5+bend,'#782722',ink,1)
-        else if (talk) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
+        else if (talk&&detail) oval(8,6,2,1.3+Math.sin(t*15),'#9e3824',ink,.8)
         else line([5,6,7,anxious?4:7,9,6],ink,1)
         if(profile===2&&!scarf) line([-3,6,1,10,7,10],hair,3)
         if(back) {
