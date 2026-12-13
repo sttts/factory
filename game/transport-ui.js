@@ -147,7 +147,7 @@ function serviceLinks(s) {
 function freightTerms() {
   return {from:fromSite,to:toSite,material:shippingMaterial,type:vehicleIndex}
 }
-function fleetPanel(s,win) {
+function fleetPanel(s,win={}) {
   const n=s.network
   const ownedSites=[0,...allPlants(s).filter(p=>p.owned).map(p=>p.id)]
   const loading=activeShipments(s,win)
