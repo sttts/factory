@@ -28,8 +28,12 @@ function clearPlanTool() {
   if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false})
 }
 function closePlanner(commit,nextTool) {
-  if(!floorPlan||commit&&(building||!orderRemodel(state,floorPlan))) return
-  const trace=floorPlan.exhaustSource
+  if(!floorPlan) return
+  const {remedy,base,exhaustSource:trace}=floorPlan
+  if(commit) {
+    if(building||remedy&&(!hasControl||remedyPlanIssue(floorPlan))||!orderRemodel(state,floorPlan)) return reviewPlan()
+    if(remedy) recordIntervention(state,remedy.cause,remedy.ticket.item.key)
+  }
   floorPlan=null
   clearPlanTool()
   selected=null
@@ -40,12 +44,14 @@ function closePlanner(commit,nextTool) {
   if(commit) {
     saveLocal('resume')
     if(trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)
-  } else if(nextTool&&nextTool!=='plan') openTool(nextTool)
+  } else if(nextTool&&nextTool!=='plan') return openTool(nextTool)
+  if(remedy&&hasControl&&base===state) showProblem(remedy.cause.id)
 }
 function reviewPlan() {
   floorPlan.parts=buildParts(worksite())
   floorPlan.tier=officeStatus(state).tier
   floorPlan.result=reviewRemodel(floorPlan)
+  if(floorPlan.remedy&&!floorPlan.result.issue) floorPlan.result.issue=remedyPlanIssue(floorPlan)
   floorPlan.compare=null
   updateUI(true)
 }
