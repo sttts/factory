@@ -268,6 +268,12 @@ def check(engine):
         page.locator('.matrix [data-plan=fan]').click()
         page.mouse.click(*point(1, 2))
         assert js("project.positions.length===1")
+
+        # Switching the toolbar must not discard a draft or an unfinished connection.
+        page.locator('[data-tool=machines]').click()
+        page.locator('[data-edit=resume]').click()
+        assert js("project.positions.length===1 && floorPlan.history.length===1")
+        assert page.locator('#tools button.active').get_attribute('id') == 'planToggle'
         page.keyboard.press('Control+z')
         assert js("!project.positions.length && worksite().fittings[1].y===7")
         page.keyboard.press('Escape')
@@ -303,8 +309,12 @@ def check(engine):
         assert page.locator('[data-edit=order]').is_disabled()
         page.keyboard.press('Escape')
         assert page.locator('[data-edit=resume]').is_visible()
+        page.locator('[data-edit=resume]').click()
+        page.locator('[data-tool=ways]').click()
         page.locator('[data-edit=discard]').click()
         assert js("!floorPlan && !state.objects.length")
+        assert page.locator('#tools button.active').get_attribute('data-tool') == 'ways'
+        page.keyboard.press('Escape')
 
         # A first-hand observation should lead to the relevant machine or the plan.
         js("personIndex=0;openPanel('worker')")

@@ -9,6 +9,7 @@ const toolList=[
   ['cargo','Logistik','<path fill="#ffc141" d="M5 26H35V32H5ZM7 26V9H23L28 26Z"/><path fill="#b3dfec" d="M12 13H20L24 23H12Z"/><path fill="#748a98" d="M30 30V5H33V27H46V30Z"/><path fill="#d78b4b" d="M34 15H45V27H34Z"/><path d="M35 16L44 26M44 16L35 26"/><circle fill="#445267" cx="11" cy="31" r="5"/><circle fill="#445267" cx="27" cy="31" r="5"/>'],
   ['safe','Schutz','<path fill="#ffc33a" d="M4 25Q4 7 22 6Q41 6 41 25L46 28Q33 40 4 32L2 29Z"/><path fill="#ffe997" d="M16 20L17 5Q21 2 26 5L27 19"/><path d="M5 26Q24 31 41 25" fill="none"/><path d="M11 13L13 21M34 13L32 21"/>'],
   ['fleet','Fuhrpark','<path fill="#e68042" d="M2 8H28V28H2Z"/><path fill="#e1533e" d="M28 13H38L45 22V31H28Z"/><path fill="#a5d6e5" d="M32 16H37L41 22H32Z"/><path fill="#556272" d="M2 28H28V32H2Z"/><circle fill="#678190" cx="11" cy="31" r="5"/><circle fill="#678190" cx="36" cy="31" r="5"/><path d="M8 10V26M22 10V26"/>'],
+  ['plan','Konstruktion','<path fill="#438ac0" d="M3 8L35 3L41 31L8 36Z"/><g fill="none" stroke="#eaffff" stroke-width="1.5"><path d="M9 12L27 9L30 26L12 29ZM10 19L19 17L21 28M24 24L30 23"/></g><path fill="#ffd554" d="M17 29L19 21L37 3Q40 0 44 5L45 8L25 28Z"/><path fill="#ef7961" d="M34 6L37 3Q40 0 44 5L45 8L41 12Z"/><path fill="#ffeac6" d="M17 29L19 21L25 28Z"/><path d="M22 23L36 9M18 28L20 27" fill="none" stroke-width="1.4"/>'],
   ['overlays','Ansichten','<path fill="#75b991" d="M2 25L24 15L46 25L24 37Z"/><path fill="#e7ae4c" d="M2 18L24 8L46 18L24 30Z"/><path fill="#9cd8d7" d="M2 12L24 2L46 12L24 24Z"/><path d="M13 13L20 9L27 14L36 10" fill="none" stroke-width="3"/>']
 ]
 const toolGroups={
@@ -43,7 +44,7 @@ function networkPanel(id,s) {
 let toolView=null
 function toolModal(button) {
   const area=world.parentElement
-  for(const el of document.querySelectorAll('header,footer,#planToggle,#notifications,#nextNotice')) el.inert=!!button
+  for(const el of document.querySelectorAll('header,footer,#notifications,#nextNotice')) el.inert=!!button
   if(!button) {
     for(const attr of ['role','aria-modal','aria-label']) area.removeAttribute(attr)
     return
@@ -74,7 +75,7 @@ function leaveTool(restore=true) {
 }
 
 function openTool(key,parcel=-1) {
-  if(state.lost||floorPlan||decisionDesk.open) return
+  if(state.lost||floorPlan||decisionDesk.open||key==='plan'&&state.remodel) return
   closeDealMenu()
   clearPlanTool()
   leaveTool()
@@ -87,6 +88,7 @@ function openTool(key,parcel=-1) {
   following=null
   overlay='Keine'
   toolModal(button)
+  if(key==='plan') return startPlanner()
 
   // Each palette previews the relevant part of the factory before an item is selected.
   if(toolGroups[key]) {
@@ -135,10 +137,15 @@ function installTools() {
     const dialog=activeGroup?$('#toolcard'):$('#win-'+toolView.key)
     if(dialog) frameTool(dialog)
   })
-  toolbar.innerHTML=toolList.map(([key,label])=>'<button type="button" data-tool="'+key+'" aria-haspopup="dialog" aria-label="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>').join('')
+  toolbar.innerHTML=toolList.map(([key,label])=>{
+    const attrs=key==='plan'?'id="planToggle" aria-controls="planner catalogue"':'aria-haspopup="dialog"'
+    return '<button type="button" data-tool="'+key+'" '+attrs+' aria-label="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>'
+  }).join('')
   toolbar.onclick=e=>{
     const key=e.target.closest('button')?.dataset.tool
-    if(key) openTool(key)
+    if(!key) return
+    if(floorPlan) return switchPlannerTool(key)
+    openTool(key)
   }
   $('#toolcard').onclick=e=>{
     const choice=e.target.closest('button')?.dataset.choice
@@ -163,7 +170,7 @@ function installTools() {
 
 function updateTools() {
   // A placement keeps the return position until the build is finished or cancelled.
-  if(toolView) {
+  if(toolView&&!floorPlan) {
     if(state.lost) leaveTool(false)
     else if(building&&!toolView.placing) {
       toolView.placing=true
@@ -175,13 +182,13 @@ function updateTools() {
   buildInstructions()
   $('#buildActions').hidden=!building
   $('#turnPiece').hidden=!canRotate()
-  if(floorPlan) return
-  const key=toolView?.button.dataset.tool||activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
+  const key=floorPlan?'plan':building==='plot'?'district':
+    toolView?.button.dataset.tool||activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
   const card=$('#toolcard')
   for(const b of $('#tools').children) {
     if(b.dataset.tool==='district') b.classList.toggle('bidding',!!state.network.auction)
-    b.classList.toggle('active',b.dataset.tool===key||building==='plot'&&b.dataset.tool==='district')
-    const expanded=String(b===toolView?.button&&!building)
+    b.classList.toggle('active',b.dataset.tool===key)
+    const expanded=String(b.dataset.tool==='plan'?!!floorPlan:b===toolView?.button&&!building)
     if(b.getAttribute('aria-expanded')!==expanded) b.setAttribute('aria-expanded',expanded)
   }
   card.hidden=!activeGroup

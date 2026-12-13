@@ -1,14 +1,13 @@
-#planToggle[hidden] { display:none }
-#planToggle { width:auto; padding-inline:10px; font-size:14px; background:linear-gradient(#fff0a5,#ffc457) }
 body.planning header { filter:saturate(.6) }
-.planning :is(#windows,#alarmBand,#tools,#toolcard,#tip) { display:none }
+.planning :is(#windows,#alarmBand,#toolcard,#tip) { display:none }
+.planning:has(#planner [data-edit=resume]) :is(#world,#buildActions) { pointer-events:none }
 .planning footer button:not(#audio,[data-panel=help]) { pointer-events:none; opacity:.65 }
 #catalogue,#planner {
   position:absolute; z-index:6; top:9px; max-height:calc(100% - 70px); overflow:auto;
   color:var(--ink); background:#fff0c8; border:2px solid; border-radius:11px; scrollbar-width:thin;
   padding:7px; box-shadow:inset 0 0 0 2px #fff9dc,2px 4px #071d3370; font-size:14px;
 }
-#catalogue { left:9px; width:298px; z-index:7 }
+#catalogue { left:94px; width:298px; z-index:7 }
 #catalogue.folded { width:auto; padding:0 }
 #catalogue button,#planner button { padding:5px 6px; min-height:34px; font-size:13px; border-radius:7px; overflow-wrap:anywhere }
 #catalogue [data-edit=matrix],.plan-head { width:100%; background:linear-gradient(#95efdc,#47c6b3); font-size:16px }
@@ -39,6 +38,10 @@ body.planning header { filter:saturate(.6) }
   .matrix { grid-template-columns:repeat(2,minmax(0,1fr)) }
   #planner { width:240px }
 }
+@media(max-width:960px) {
+  #catalogue { left:60px }
+  #catalogue,#planner { max-width:calc(100% - 66px) }
+}
 @media(max-width:800px),(max-height:510px) {
   #planner { top:auto; bottom:58px; width:min(340px,100% - 16px); right:6px; max-height:46%; scroll-padding-bottom:50px }
   #catalogue:not(.folded) { width:min(304px,100% - 16px) }
@@ -52,7 +55,7 @@ body.planning header { filter:saturate(.6) }
 }
 
 /* The two side panels need room for the 175 px catalogue and the 230 px quote. */
-@media(max-height:510px) and (min-width:430px) {
+@media(max-height:510px) and (min-width:480px) {
   #planner { top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
   #catalogue:not(.folded) { width:175px }
   .matrix { grid-template-columns:repeat(2,minmax(0,1fr)) }

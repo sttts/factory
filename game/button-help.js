@@ -35,6 +35,7 @@ function buttonHelp(btn) {
   if(choice==='close'||command==='close') return actionHelp('close')
   if(command==='construct'||choice&&Object.hasOwn(buildables,choice)) return constructionHelp(choice||arg)
   if(command==='unlock'||choice?.startsWith('unlock:')) return actionHelp('unlock')+' · '+tr(techniques[buildTech(btn.dataset.plan)][0])
+  if(tool==='plan') return actionHelp(floorPlan?'close':'planToggle')
   if(tool&&toolGroups[tool]) return actionHelp('tool',tool)
   if(panel||choice||tool) return actionHelp('panel',panel||choice||tool)
   if(speed) return actionHelp('speed',speed)

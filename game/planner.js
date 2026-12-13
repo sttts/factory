@@ -4,7 +4,7 @@ let floorPlan=null
 function worksite() { return floorPlan?.draft||state }
 function startPlanner(target) {
   if(floorPlan||state.lost||state.remodel||decisionDesk.open) return
-  leaveTool(false)
+  if(toolView?.key!=='plan') leaveTool(false)
   const draft=newRemodel(state)
   floorPlan={...draft,catalogue:camera.width>=800}
   following=null
@@ -25,15 +25,17 @@ function clearPlanTool() {
   placementError=''
   if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false})
 }
-function closePlanner(commit) {
+function closePlanner(commit,nextTool) {
   if(!floorPlan||commit&&(building||!orderRemodel(state,floorPlan))) return
   floorPlan=null
   clearPlanTool()
   selected=null
   document.body.classList.remove('planning')
   document.querySelector('header').inert=false
+  if(toolView?.key==='plan') leaveTool()
   updateUI(true)
   if(commit) saveLocal('resume')
+  else if(nextTool&&nextTool!=='plan') openTool(nextTool)
 }
 function reviewPlan() {
   floorPlan.parts=buildParts(worksite())
@@ -102,14 +104,15 @@ function planPlacement(plan) {
 
 // Step out of the current tool before leaving a draft. Only an explicit discard loses edits.
 function escapePlanner() {
+  if(floorPlan.confirmExit) {
+    floorPlan.confirmExit=false
+    floorPlan.exitTool=null
+    return updateUI(true)
+  }
   if(project?.positions.length) return $('#revisePlan').click()
   if(building||floorPlan.selection||floorPlan.mode==='remove') clearPlanTool()
   else if(floorPlan.compare) floorPlan.compare=null
-  else if(floorPlan.result.empty) return closePlanner(false)
-  else {
-    floorPlan.confirmExit=!floorPlan.confirmExit
-    floorPlan.folded=false
-  }
+  else return switchPlannerTool('plan')
   updateUI(true)
 }
 function showPlanProblem() {
@@ -137,7 +140,8 @@ function plannerAction(action) {
   }
   if(action==='fold') {floorPlan.folded=!floorPlan.folded;return planBoard()}
   if(action==='order') return closePlanner(true)
-  if(action==='discard') return closePlanner(false)
+  if(action==='discard') return closePlanner(false,floorPlan.confirmExit&&floorPlan.exitTool)
+  if(action==='resume') return escapePlanner()
   if(action==='compare') {
     if(!floorPlan.compare) return comparePlans(floorPlan)
     floorPlan.compare=null
@@ -159,8 +163,17 @@ function plannerAction(action) {
   }
   updateUI(true)
 }
+
+// Preserve edits and unfinished connections until the player explicitly discards them.
+function switchPlannerTool(key) {
+  if(floorPlan.result.empty&&!project?.positions.length) return closePlanner(false,key)
+  floorPlan.confirmExit=true
+  floorPlan.exitTool=key
+  floorPlan.folded=false
+  updateUI(true)
+}
+
 function installPlanner() {
-  $('#planToggle').onclick=()=>startPlanner()
   $('#planner').onclick=e=>{
     const action=e.target.closest('button')?.dataset.edit
     if(action) plannerAction(action)
@@ -209,11 +222,12 @@ function planCatalogue(site) {
 }
 function planBoard() {
   const panel=$('#planner'),toggle=$('#planToggle')
-  toggle.hidden=!!floorPlan||!!building
   toggle.disabled=!!state.remodel||state.lost
-  setLabel(toggle,state.remodel?tr('Umbau')+' · '+countdown(state.remodel.until-state.time)+' s':tr('Konstruktion'))
+  const label=state.remodel?tr('Umbau')+' · '+countdown(state.remodel.until-state.time)+' s':tr('Konstruktion')
+  setLabel(toggle.querySelector('span'),label)
+  if(toggle.getAttribute('aria-label')!==label) toggle.setAttribute('aria-label',label)
   $('#catalogue').hidden=!floorPlan||floorPlan.confirmExit
-  panel.hidden=!floorPlan||!!project
+  panel.hidden=!floorPlan||!!project&&!floorPlan.confirmExit
   if(!floorPlan) return
   planCatalogue(worksite())
   if(panel.hidden) return

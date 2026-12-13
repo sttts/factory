@@ -63,7 +63,7 @@ function drawBuildSamples(root,s) {
 let placementError=''
 function buildInstructions() {
   const bar=$('#buildInstructions')
-  $('#project').hidden=!building||!project
+  $('#project').hidden=!building||!project||!!floorPlan?.confirmExit
   if(!$('#project').hidden) projectInstructions()
   bar.hidden=!!floorPlan||!building||building==='plot'||!!project
   if(bar.hidden) return

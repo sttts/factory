@@ -18,12 +18,23 @@ def check_tools(page):
 
     # Every palette owns the map until dismissed. Panning and changing modes must be temporary.
     previews = {'hall': 'door', 'machines': 'press', 'ways': 'wall', 'cargo': 'buffer', 'safe': 'fence'}
+    blue = None
     for i, key in enumerate(js('toolList.map(t=>t[0])')):
         page.locator(f'[data-tool="{key}"]').click()
         page.wait_for_function('!sceneDirty')
         assert js("document.querySelector('main').getAttribute('aria-modal')==='true' && document.querySelector('header').inert")
         assert not page.locator('#win-bank').is_visible()
         assert js(view) != original
+        active = page.locator('#tools .active')
+        assert active.count() == 1 and active.get_attribute('data-tool') == key
+        paint = active.evaluate('b=>getComputedStyle(b).backgroundImage')
+        blue = blue or paint
+        assert paint == blue
+        inactive = page.locator('#tools button:not(.active)').evaluate_all('buttons=>buttons.map(b=>getComputedStyle(b).backgroundImage)')
+        assert len(set(inactive)) == 1 and blue not in inactive
+        if key == 'plan':
+            assert js("floorPlan && document.querySelector('#tools #planToggle.active svg')!==null")
+            assert page.locator('#planner').is_visible()
 
         # Previewing a palette entry must never place a building or choose a route.
         if key in previews:
@@ -68,6 +79,7 @@ def check_tools(page):
             page.keyboard.press('Escape')
         page.wait_for_function('!sceneDirty')
         assert js(view) == original, key
+        assert not page.locator('#tools button.active').count()
         assert page.locator('#win-bank').is_visible()
         assert js("!document.querySelector('header').inert && !document.querySelector('main').hasAttribute('aria-modal')")
 
