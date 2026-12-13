@@ -398,7 +398,10 @@ function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
   const f=i>=activeHalls(s,p)?assemblyProgress(s,p):1
   const title=site.name+' · '+tr('Halle')+' '+(i+1)
   tile(a-.29,b-.29,0,w+.58,d+.58,'#c4b391','#927659',2)
-  enqueue(a+b+5,()=>{
+
+  // Supplier wings start behind the gate pavement. Sort them at the back corner, clear of the two contacts.
+  const depth=site.product===undefined?a+b:a+b+5
+  enqueue(depth,()=>{
     if(f>=1&&!canSeeWorks(s,p)) return closedHall(s,p,a,b,w,d)
     bayFloor(s,a,b,w,d,true,f<1?Math.floor(f*4):-1)
     const t=motionTime(s)

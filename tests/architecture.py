@@ -23,12 +23,14 @@ def check(engine):
             js("""id=>{
                 showSite(id)
                 render(state)
-                const p=plantAt(state,id),site=siteFor(p),[x,y]=worksOrigin(id)
-                const halls=[],people=[]
-                enqueueMachineHall(state,site,id,x,y,depth=>halls.push(depth),p)
-                gateHands(state,p,depth=>people.push(depth))
-                if(!halls.length||!people.length||Math.max(...halls)>=Math.min(...people)) {
-                    throw Error('Gate contacts hidden by '+site.name)
+                const plant=plantAt(state,id),site=siteFor(plant),[x,y]=worksOrigin(id)
+                for(const level of [1,2]) {
+                    const p={...plant,level},halls=[],people=[]
+                    enqueueMachineHall(state,site,id,x,y,depth=>halls.push(depth),p)
+                    gateHands(state,p,depth=>people.push(depth))
+                    if(halls.length!==level||people.length!==2||Math.max(...halls)>=Math.min(...people)) {
+                        throw Error('Gate contacts hidden by '+site.name+' at level '+level)
+                    }
                 }
             }""", plant)
 
