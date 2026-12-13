@@ -267,6 +267,8 @@ let cartTrail=[]
 
 // Floor markings are part of the ground, below vehicles, machinery and staff.
 function floorMarkings(s) {
+  const overlay=visibleLayer()
+
   // The left palettes preview accessible land, busy stations and buffer locations.
   if(activeGroup==='hall') {
     for(const [x,y,w,d] of [[-6,-1,22,16],...s.parcels.map(i=>plots[i])]) {
@@ -303,6 +305,7 @@ function floorMarkings(s) {
     for(const p of sources) tile(p.x,p.y,.1,p.w??2,p.d??2,null,leaks.includes(p)?'#d84126':'#5adc42',5)
     for(const f of fans) tile(f.x,f.y,.1,1,1,null,'#5adc42',4)
   }
+  if(toolView&&!building&&(activeGroup||toolView.key==='overlays')) drawToolPreview(s,toolView)
 }
 
 // Individual machinery remains identifiable at normal zoom. Its visible stroke comes from real production.

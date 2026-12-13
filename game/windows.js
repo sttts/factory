@@ -23,8 +23,9 @@ function identityPanel(s) {
   return '<div class="identity">'+info+button(s.identity?'Namen ändern':'Namen eintragen','rename',s.lost)+'</div>'
 }
 
-function button(label,command,disabled=false) {
-  return '<button data-action="'+command+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+function button(label,command,disabled=false,map) {
+  const target=map===undefined?'':'data-map="'+map+'" '
+  return '<button data-action="'+command+'" '+target+(disabled?'disabled':'')+'>'+label+'</button>'
 }
 function row(left,right) { return '<div class="row"><span>'+left+'</span><b>'+right+'</b></div>' }
 function group(...items) { return '<div class="group">'+items.join('')+'</div>' }

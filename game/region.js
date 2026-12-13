@@ -37,17 +37,42 @@ function inDistrictView(x,y,radius) {
   return Math.abs(u-camera.u)<camera.width/(2*camera.scale)+radius&&Math.abs(v-camera.v)<camera.height/(2*camera.scale)+radius
 }
 
+// Build one contour for both the actual glow and its cutout in the dimmed map.
+function tracePlot(context,x,y,w,d) {
+  context.moveTo(...iso(x,y))
+  context.lineTo(...iso(x+w,y))
+  context.lineTo(...iso(x+w,y+d))
+  context.lineTo(...iso(x,y+d))
+  context.closePath()
+}
+
 // Open clearings for the relevant floor tiles and the actual bounds of signs and vehicles.
 function toolHighlights(shade,s,mode) {
   shade.translate(camera.x,camera.y)
   shade.scale(camera.scale,camera.scale)
   function area(x,y,w=1,d=1) {
     shade.beginPath()
-    shade.moveTo(...iso(x,y))
-    shade.lineTo(...iso(x+w,y))
-    shade.lineTo(...iso(x+w,y+d))
-    shade.lineTo(...iso(x,y+d))
+    tracePlot(shade,x,y,w,d)
     shade.fill()
+  }
+
+  // Keep the hovered station bright from its floor to the working end of the machine.
+  if(!building&&toolView?.marks?.length) {
+    for(const [x,y,w,d] of toolView.marks) {
+      area(x,y,w,d)
+      if(toolView.marks.length>12) continue
+      const [u,v]=iso(x+w/2,y+d/2)
+      const radius=(w+d)*dx/2+20
+      spotlight(shade,u,v-48,radius*1.35,radius+98,.7)
+    }
+    return
+  }
+
+  // A continuous clearing avoids a checkerboard of bright patches across tall sprites.
+  if(mode==='hall'||!building&&toolView?.sites?.length) {
+    area(-6,-1,22,16)
+    for(const i of s.parcels) area(...plots[i])
+    return
   }
 
   // Follow the same projected bounds as the clickable machines, signs and moving vehicles.
@@ -71,9 +96,11 @@ function toolHighlights(shade,s,mode) {
     for(const id of [fromSite,toSite]) {
       if(siteOwned(s,id)) spotlight(shade,...iso(...addresses[id].gate),130,110)
     }
-  } else if(mode==='hall') {
-    area(-6,-1,22,16)
-    for(const i of s.parcels) area(...plots[i])
+    const id=toolView?.hover
+    if(typeof id==='number') {
+      spotlight(shade,...iso(...addresses[id].gate),175,145)
+      if(id) spotlight(shade,...iso(...plantPoint(id)),310,265)
+    }
   } else if(mode==='Wartung') {
     highlight(/^(press|table)/,toolGroups.machines)
   } else if(mode==='Verkehr') {
@@ -95,16 +122,22 @@ function toolHighlights(shade,s,mode) {
 }
 
 // Stroke one projected path at screen-space widths so the core stays crisp at every zoom.
-function neonPlot(x,y,w,d) {
+function neonStroke() {
   const scale=1/camera.scale
   ctx.save()
   ctx.shadowColor='#00ffe3'
   ctx.shadowBlur=10*world.width/camera.width
-  tile(x,y,0,w,d,null,'#004353dd',7*scale)
+  paint(null,'#004353dd',7*scale)
   paint(null,'#00ffe3',4.6*scale)
   ctx.shadowBlur=0
   paint(null,'#efffff',1.8*scale)
   ctx.restore()
+}
+
+function neonPlot(x,y,w,d) {
+  ctx.beginPath()
+  tracePlot(ctx,x,y,w,d)
+  neonStroke()
 }
 
 function parcelOutline(s,i,enqueue) {
@@ -248,7 +281,8 @@ function freightCar(s,t,pose) {
     ctx.fillText(label,0,-top-3)
   })
   const bottom=frame.bottom??36
-  hitBox('fleet',pose.x,pose.y,-bottom/unit,frame.width??(t.type?180:140),top+bottom+19,vehicles[t.type].name,addresses[t.from].town+' ↔ '+addresses[t.to].town)
+  const hit=hitBox('fleet',pose.x,pose.y,-bottom/unit,frame.width??(t.type?180:140),top+bottom+19,vehicles[t.type].name,addresses[t.from].town+' ↔ '+addresses[t.to].town)
+  hit.trip=t
 }
 
 // The sign quotes the cost of the shares still for sale.
@@ -320,7 +354,7 @@ function plantGate(s,p,sky,enqueue) {
 // Paint the border with the yard, underneath the buildings and moving vehicles.
 function worksPad(id,x,y,z,w,d,back=0) {
   tile(x,y,z,w,d,'#d7c8aa','#a59074',2)
-  if(toolView?.key==='region'&&toolView.hover===id) neonPlot(x,y-back,w,d+back)
+  if((toolView?.key==='region'||toolView?.key==='fleet')&&toolView.hover===id) neonPlot(x,y-back,w,d+back)
 }
 
 function worksGround(x,y,id,season,enqueue) {
@@ -406,6 +440,7 @@ function drawConstruction(s,project,x,y) {
 
 function drawRegion(s,enqueue,sky) {
   // Shade the scene after the sprites and before the parcel names.
+  const overlay=visibleLayer()
   const mode=building==='plot'?'district':building?null:overlay!=='Keine'?overlay:toolView?.key
   if(mode&&mode!=='overlays'&&!flowFrame) enqueue(200,()=>shadeMap(shade=>toolHighlights(shade,s,mode),'#0a1e358a'))
   for(let i=0;i<plots.length;i++) parcelOutline(s,i,enqueue)
@@ -502,9 +537,10 @@ function worksAnnex(s,p,x,y) {
 function routeTrail(s) {
   if(!document.getElementById('win-fleet')) return
   const routes=s.network.routes.concat(s.network.trips)
+  const hover=toolView?.key==='fleet'?toolView.hover:null
 
   // Preview the selected connection before the first vehicle is dispatched.
-  if(fromSite!==toSite&&siteOwned(s,fromSite)&&siteOwned(s,toSite)&&
+  if(hover==null&&fromSite!==toSite&&siteOwned(s,fromSite)&&siteOwned(s,toSite)&&
       !routes.some(r=>r.from===fromSite&&r.to===toSite)) {
     const points=itinerary(fromSite,toSite).flatMap(([x,y])=>iso(x,y,.04))
     line(points,'#187977',9)
@@ -519,6 +555,24 @@ function routeTrail(s) {
     line(points,'#ffe253',5)
     ctx.restore()
   }
+
+  // Follow the road under the vehicles. Hovering a destination must never dispatch a truck.
+  if(hover==null) return
+  let pair
+  if(typeof hover==='number') {
+    const [x,y]=addresses[hover].gate
+    neonPlot(x-1,y-1,2,2)
+    if(!siteOwned(s,hover)) return
+    const action=toolView.lit?.dataset.action?.split(':')[0]
+    pair=fleetPair(action||'to',hover)
+    if(!pair.every(id=>siteOwned(s,id))) return
+  } else {
+    const trip=s.network.trips[+hover.split(':')[1]]
+    if(!trip) return
+    pair=trip.returning?[trip.to,trip.from]:[trip.from,trip.to]
+  }
+  path(itinerary(...pair).flatMap(([x,y])=>iso(x,y,.04)))
+  neonStroke()
 }
 
 // A cutaway lets visitors see the actual product, tooling and crew behind each offer.

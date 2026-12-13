@@ -21,7 +21,7 @@ function buildOption(s,type,sidebar=false) {
   const staged=projectPairs[type]||type==='duct'
   const locked=tech!==undefined&&!hasTech(s,tech)
   const pick=locked?'unlock:'+tech:type
-  const attr=sidebar?'data-choice="'+pick+'"':'data-action="'+(locked?pick:'construct:'+type)+'"'
+  const attr=sidebar?'data-choice="'+pick+'" data-map="'+type+'"':'data-action="'+(locked?pick:'construct:'+type)+'"'
   return '<button class="build-option'+(locked?' locked':'')+'" '+attr+' data-plan="'+type+'" '+(!locked&&!staged&&s.money<price?'disabled':'')+'>'+
     '<canvas aria-hidden="true"></canvas><span><strong>'+name+'</strong><small>'+sizeLabel(type)+' · '+(locked?'Forschung':mark(price))+'</small></span>'+
     '<em>'+(locked?'Labor':staged?'Planen':'Platzieren')+'</em></button>'
@@ -73,25 +73,85 @@ function buildInstructions() {
   setLabel(bar,[tr(name),sizeLabel(building,state.rot),tr(mark(price)),tr(instruction)].join(' · '))
 }
 
+// A palette entry points to every installed copy. A map hover picks just one.
+function previewParts(s,view) {
+  const type=view.hover
+  if(view.item) return [view.item]
+  if(/^press\d+$/.test(type)) return [s.presses[+type.slice(5)]]
+  const parts=s.objects.filter(o=>o.type===type)
+  if(type==='press') parts.push(...s.presses.filter(p=>!p.removed))
+  if(type==='bench'||type==='store') parts.push(...s.fittings.filter(o=>paletteType(o)===type))
+  if(type==='hall') parts.push({x:0,y:0,w:13,d:10})
+  if(type==='wall') for(let y=1;y<9;y++) {
+    if(fixedWall(s,5,y)) parts.push({x:5,y,w:1,d:1})
+  }
+
+  // Show the exact remedy the inspection would order, without placing it.
+  if(type==='door') {
+    if(!view.hoverRow) return [...s.doors].map(y=>({x:5,y,w:1,d:1}))
+    const rows=activeGroup?doors:[nextPassage(s)]
+    for(const y of rows) if(y!==undefined&&!s.doors.has(y)&&!s.gaps?.includes(y)) parts.push({x:5,y,w:1,d:1})
+  }
+  if(type==='buffer'&&!parts.length&&s.money>=buildables.buffer[1]) {
+    const sites=queueMap(s).queues[paceSetter(s)].sites||[]
+    for(const [x,y] of sites) parts.push({x,y,w:1,d:1})
+  }
+  if(type==='fence'&&protection(s)<3) parts.push(...(safetyFence(s)?.cells||[]))
+  if(type==='fan'&&!activeGroup) parts.push(...uncovered(s))
+  return parts
+}
+
+function drawToolPreview(s,view) {
+  view.marks=null
+  view.sites=null
+  const type=view.hover
+  if(!type||mapModes.includes(type)) return
+  const parts=previewParts(s,view)
+  if(parts.length) {
+    // Batch the glow into one stroke even for long paths and fences.
+    view.marks=[]
+    ctx.beginPath()
+    for(const part of parts) {
+      const {x,y,w=2,d=2}=constructionPose(s,part)
+      if(!inDistrictView(x+w/2,y+d/2,320)) continue
+      view.marks.push([x,y,w,d])
+      tracePlot(ctx,x,y,w,d)
+    }
+    if(view.marks.length) neonStroke()
+    return
+  }
+
+  // Empty categories preview legal anchors. Buffer sites already use the bottleneck map.
+  if(!activeGroup||type==='buffer'||type==='door'||view.lit?.classList.contains('locked')) return
+  view.sites=drawOpenTiles(s,type==='duct'?'fan':type)
+}
+
 // Reuse the game's placement checks for the green anchor squares. Camera movement costs no new search.
 let openTiles
-function drawBuildSites(s) {
-  if(project) return projectSites(s)
-  if(!building||building==='plot'||building==='door'||strokes.includes(building)) return
-  if(building==='buffer') return drawRackSites(s,rackTarget)
-  const key=[building,s.rot,s.revision,s.money>=buildables[building][1]].join('/')
+function drawOpenTiles(s,type) {
+  const key=[type,s.rot,s.revision,s.money>=buildables[type][1]].join('/')
   if(openTiles?.state!==s||openTiles.key!==key) {
     const tiles=[]
+    const draft=projectPairs[type]?{...s,money:Infinity}:null
     for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
       if(!owned(s,x,y)) continue
-      const o=footprint(building,x,y,s.rot)
-      if(!buildingIssue(s,o)) tiles.push([x,y])
+      const o=footprint(type,x,y,s.rot)
+      const issue=draft?projectIssue(draft,o):buildingIssue(s,o)
+      if(!issue) tiles.push([x,y])
     }
     openTiles={state:s,key,tiles}
   }
   for(const [x,y] of openTiles.tiles) tile(x+.055,y+.055,.025,.89,.89,'#53dfaa93','#227b65',1.8)
+  return openTiles.tiles
+}
+
+function drawBuildSites(s) {
+  if(project) return projectSites(s)
+  if(!building||building==='plot'||building==='door'||strokes.includes(building)) return
+  if(building==='buffer') return drawRackSites(s,rackTarget)
+  const tiles=drawOpenTiles(s,building)
   if(rescueGear.includes(building)&&pointer.x>=0) {
     const [x,y]=tileUnderPointer()
-    if(openTiles.tiles.some(([i,j])=>i===x&&j===y)) drawSafetyRange(s,x,y)
+    if(tiles.some(([i,j])=>i===x&&j===y)) drawSafetyRange(s,x,y)
   }
 }

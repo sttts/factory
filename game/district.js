@@ -57,6 +57,7 @@ function toolModal(button) {
 function leaveTool(restore=true) {
   if(!toolView) return
   const {before,layer,tracking,windows,button,key}=toolView
+  toolView.lit?.classList.remove('lit')
   toolView=null
   activeGroup=''
   toolModal()
@@ -122,12 +123,12 @@ function installTools() {
   const toolbar=$('#tools')
 
   // Repaint even when paused, but only when crossing a register row boundary.
-  for(const event of ['pointerover','pointerout']) panels.addEventListener(event,e=>{
-    if(!toolView||e.pointerType==='touch') return
+  for(const event of ['pointerover','pointerout']) world.parentElement.addEventListener(event,e=>{
+    if(!toolView||building||e.pointerType==='touch') return
     const row=e.target.closest('[data-map]')
     if(!row||row.contains(e.relatedTarget)) return
     toolView.hoverRow=event==='pointerover'?row:null
-    sceneDirty=true
+    updateMapHover()
   })
   window.addEventListener('resize',()=>{
     if(!toolView||toolView.placing) return
@@ -229,21 +230,75 @@ function pointedParcel(id) {
   return id?.startsWith('parcel:')?Number(id.slice(7)):plotAt(...tileUnderPointer())
 }
 
+// Preview a layer without changing the saved layer, the findings or the camera.
+function visibleLayer() {
+  const view=toolView
+  return view?.key==='overlays'&&!building&&mapModes.includes(view.hover)?view.hover:overlay
+}
+
+// The original machines and storeroom predate the build catalogue.
+function paletteObject(s,id) {
+  let o
+  if(id.startsWith('obj:')) o=s.objects[+id.slice(4)]
+  else if(id.startsWith('press')) o=s.presses[+id.slice(5)]
+  else if(id.startsWith('table')) o=s.fittings[1+Number(id.slice(5))]
+  else if(id==='storage') o=s.fittings.find(o=>o.type==='shed')
+  if(o&&!o.removed&&toolGroups[activeGroup].includes(paletteType(o))) return o
+}
+function paletteType(o) {
+  return o.type==='shed'?'store':o.type||'press'
+}
+
+function mapTarget(view,hit) {
+  const id=hit?.id
+  if(view.key==='district') {
+    const index=pointedParcel(id)
+    return index<0?null:index
+  }
+  if(activeGroup) {
+    if(id) return paletteObject(state,id)
+    const [x,y]=tileUnderPointer()
+    if(x===5&&(activeGroup==='ways'||activeGroup==='hall')) {
+      if(state.doors.has(y)) return 'door'
+      if(fixedWall(state,x,y)) return 'wall'
+    }
+    return null
+  }
+  if(view.key==='overlays') return overlay==='Wartung'&&id?.startsWith('press')?id:null
+  if(view.key==='fleet') {
+    if(hit?.trip) return 'trip:'+state.network.trips.indexOf(hit.trip)
+    const [x,y]=unproject(...screenToMap(pointer.x,pointer.y))
+    const [gx,gy]=addresses[0].gate
+    if(Math.abs(x-gx)<1&&Math.abs(y-gy)<1) return 0
+  }
+  if(/^(site|lot|construction):/.test(id)) {
+    const index=Number(id.split(':')[1])
+    if(view.key!=='land'||!sites[index]) return index
+  }
+  return null
+}
+
 // Match the map and its register without changing the selection or moving the scroll bar.
 function updateMapHover() {
   const view=toolView
-  if(!['district','land','region'].includes(view.key)) return
-  let id=null
-  if(pointer.x>=0&&!pointer.touch&&!drag) {
-    const target=pointer.over?.id
-    if(view.key==='district') id=pointedParcel(target)
-    else if(/^(site|lot|construction):/.test(target)) id=Number(target.split(':')[1])
-  } else if(view.hoverRow?.isConnected) id=Number(view.hoverRow.dataset.map)
-  if(id<0||view.key==='land'&&sites[id]) id=null
-  if(view.hover===id&&(!view.lit||view.lit.isConnected)) return
+  const row=view.hoverRow?.isConnected?view.hoverRow:null
+  let target=null
+  if(row) target=row.dataset.map
+  else if(pointer.x>=0&&!pointer.touch&&!drag) target=mapTarget(view,pointer.over)
+  const item=target&&typeof target==='object'?target:null
+  const id=item?paletteType(item):/^\d+$/.test(target)?Number(target):target
+  if(view.hover===id&&view.item===item&&(!view.lit||view.lit.isConnected)&&(!row||row===view.lit)) return
+  const panel=activeGroup?$('#toolcard'):$('#win-'+view.key)
   view.lit?.classList.remove('lit')
-  view.lit=id==null?null:panels.querySelector('[data-map="'+id+'"]')
+  const selector='[data-map="'+id+'"]'
+  view.lit=row
+  if(!row&&id!=null&&panel) {
+    // At a gate, prefer its selected endpoint over the button that would reverse the route.
+    if(view.key==='fleet') view.lit=panel.querySelector(selector+':disabled')
+    view.lit??=panel.querySelector(selector)
+  }
   view.lit?.classList.add('lit')
+  view.item=item
   view.hover=id
   sceneDirty=true
 }
@@ -439,13 +494,18 @@ function freightMaterial(s,from) {
   const site=siteFor(plantAt(s,from))
   return site.product===9?10:site.material
 }
+
+// Preview and commit use the same swap when one end of the journey is already selected.
+function fleetPair(field,id) {
+  return field==='from'?[id,id===toSite?fromSite:toSite]:[id===fromSite?toSite:fromSite,id]
+}
 function fleetPanel(s) {
   const n=s.network
   const ownedSites=[0,...allPlants(s).filter(p=>p.owned).map(p=>p.id)]
   const connections=group(link('Gleisanschluss','rail'),link('Hafen & Umwelt','water'))
   if(ownedSites.length===1) return connections+'<div class="maphead">'+toolMark('fleet')+'<b>Fahrbereitschaft</b></div>'+
     paragraph('Der Kombi ist vollgetankt. Jetzt fehlt uns nur noch ein zweites Werk. Das Walzwerk im Westhafen liefert Weißblech für die Dosen.')+
-    group(button('Kroll & Söhne besuchen','visit:1'),link('Alle Werke','region'))
+    group(button('Kroll & Söhne besuchen','visit:1',false,1),link('Alle Werke','region'))
   if(!siteOwned(s,fromSite)||!siteOwned(s,toSite)) {
     fromSite=ownedSites[1]
     toSite=0
@@ -454,7 +514,7 @@ function fleetPanel(s) {
   const route=n.routes.find(r=>r.from===fromSite&&r.to===toSite)
   const busy=n.trips.find(t=>t.from===fromSite&&t.to===toSite)
   const stock=depot(s,fromSite).stock
-  const chooser=(field,current)=>group(...ownedSites.map(i=>button(addresses[i].town,field+':'+i,i===current)))
+  const chooser=(field,current)=>group(...ownedSites.map(i=>button(addresses[i].town,field+':'+i,i===current,i)))
   const main=freightMaterial(s,fromSite)
   const goods=stock.map((qty,m)=>qty||m===shippingMaterial||m===main?button(products[m].material+' · '+freeStock(s,fromSite,m),'goods:'+m,m===shippingMaterial):'')
   const qty=Math.min(vehicles[vehicleIndex].lot,freeStock(s,fromSite,shippingMaterial),depotSpace(s,toSite))
@@ -472,7 +532,7 @@ function fleetPanel(s) {
       const cargo=t.returning?'Leerfahrt':t.qty+' × '+products[t.material].material
       const status=t.queued?cargo+' · '+tr('Wartet auf freien Weg'):cargo
       return row(addresses[t.from].town+' → '+addresses[t.to].town+'<br><small>'+status+'</small>',
-        button(following===t?'Folge Fahrt':'Mitfahren','track:'+i))
+        button(following===t?'Folge Fahrt':'Mitfahren','track:'+i,false,'trip:'+i))
     }).join('')+
     group(link('Alle Werke','region'),button('Übersicht','wide'))
 }
@@ -639,13 +699,7 @@ function networkAction(s,command,arg,win) {
       openTool('fleet')
       break
     case 'from': case 'to':
-      if(command==='from') {
-        if(i===toSite) toSite=fromSite
-        fromSite=i
-      } else {
-        if(i===fromSite) fromSite=toSite
-        toSite=i
-      }
+      [fromSite,toSite]=fleetPair(command,i)
       shippingMaterial=freightMaterial(s,fromSite)
       break
     case 'goods': shippingMaterial=i;break

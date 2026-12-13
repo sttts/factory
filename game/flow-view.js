@@ -11,6 +11,7 @@ function machineGauges(s,o,x,y,height) {
     if(smog>120) local(14,3,()=>smogDrift(t,(smog-120)/910))
     const k=Math.max(.78,Math.min(1.35,camera.scale))/camera.scale
     ctx.scale(k,k)
+    const overlay=visibleLayer()
     if(overlay==='Hitze'||overlay==='Abluft') {
       const hot=overlay==='Hitze'
       const warning=hot?heat>=sweatLevel:smog>=coughLevel

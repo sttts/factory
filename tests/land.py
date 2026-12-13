@@ -17,14 +17,49 @@ def check_tools(page):
     original = js(view)
 
     # Every palette owns the map until dismissed. Panning and changing modes must be temporary.
+    previews = {'hall': 'door', 'machines': 'press', 'ways': 'wall', 'cargo': 'buffer', 'safe': 'fence'}
     for i, key in enumerate(js('toolList.map(t=>t[0])')):
         page.locator(f'[data-tool="{key}"]').click()
         page.wait_for_function('!sceneDirty')
         assert js("document.querySelector('main').getAttribute('aria-modal')==='true' && document.querySelector('header').inert")
         assert not page.locator('#win-bank').is_visible()
         assert js(view) != original
+
+        # Previewing a palette entry must never place a building or choose a route.
+        if key in previews:
+            before = js('[state.money,state.revision,state.objects.length]')
+            page.locator(f'#toolcard [data-plan="{previews[key]}"]').hover()
+            page.wait_for_function('!sceneDirty && toolView.marks?.length>0')
+            assert js('toolView.hover') == previews[key]
+            if key == 'machines':
+                assert js('toolView.marks.length===2')
+                point = js("""() => {
+                    const h=hits.find(h=>h.id==='table0'),b=world.getBoundingClientRect()
+                    return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale]
+                }""")
+                page.mouse.move(*point)
+                page.wait_for_function("!sceneDirty && toolView.item===state.fittings[1]")
+                assert page.locator('#toolcard .lit').get_attribute('data-plan') == 'bench'
+                assert js('toolView.marks.length===1')
+            if key == 'cargo':
+                page.locator('#toolcard [data-plan=dock]').hover()
+                page.wait_for_function('!sceneDirty && toolView.sites?.length>0')
+                assert js("toolView.sites.every(([x,y])=>!buildingIssue(state,footprint('dock',x,y,state.rot)))")
+            assert not js('building')
+            assert js('[state.money,state.revision,state.objects.length]') == before
         if key == 'overlays':
+            # Hover only previews the map. A click selects the layer and its actions.
+            page.locator('[data-action="overlay:Wartung"]').hover()
+            page.wait_for_function("!sceneDirty && visibleLayer()==='Wartung'")
+            assert js("overlay==='Abluft'")
+            page.mouse.move(5, 5)
+            page.wait_for_function("!sceneDirty && visibleLayer()==='Abluft'")
             page.locator('[data-action="overlay:Hitze"]').click()
+        if key == 'fleet':
+            page.locator('#win-fleet [data-action="visit:1"]').hover()
+            page.wait_for_function('!sceneDirty && toolView.hover===1')
+            assert js('state.network.trips.length===0')
+
         js('zoom(1.2,410,220)')
         assert js('() => {const {u,v,zoom,overlay}=JSON.parse(snapshot()).session;return [u,v,zoom,overlay]}') == original
         if i % 2:
@@ -192,6 +227,10 @@ def check(engine):
         page.locator('[data-tool=fleet]').click()
         click('from:105')
         assert js('shippingMaterial===10 && freeStock(state,105,10)>0')
+        route = js('[fromSite,toSite,state.money,state.network.trips.length]')
+        page.locator('[data-action="to:105"]').hover()
+        page.wait_for_function('!sceneDirty && toolView.hover===105')
+        assert js('[fromSite,toSite,state.money,state.network.trips.length]') == route
         click('drive')
         assert js('state.network.trips[0].from===105 && state.network.trips[0].material===10')
         assert not errors, errors[:2]

@@ -152,7 +152,9 @@ function clampCamera() {
 
 function hitBox(id,x,y,z,w,h,summary,detail) {
   const [u,v]=iso(x,y,z)
-  hits.push({id,u:u-w/2,v:v-h,w,h,summary,detail})
+  const hit={id,u:u-w/2,v:v-h,w,h,summary,detail}
+  hits.push(hit)
+  return hit
 }
 
 function pressHit(s,p,i) {
@@ -373,7 +375,7 @@ function drawYard(s,enqueue,sky,fire) {
         const a=s.workers.find(w=>w.serial===b.worker)?.agent
         return a&&a.x>=2&&a.x<5&&a.y>=first-3&&a.y<=end
       })
-      if(onWall||building||!opening&&(behind||hauling)) ctx.globalAlpha=hauling?.18:.35
+      if(onWall||building||toolView?.hover==='door'||toolView?.hover==='wall'||!opening&&(behind||hauling)) ctx.globalAlpha=hauling?.18:.35
       const paint=()=>cached('wall'+first+'-'+end+'-'+opening,u-18,v-128-(end-first)*dy,length+51,175+(end-first)*dy,()=>partition(first,end,opening))
       const door=opening&&s.doorWork?.find(o=>o.y===first)
       if(door) assemblePart({x:5,y:first,w:1,d:1,type:'door'},assemblyProgress(s,door),paint)

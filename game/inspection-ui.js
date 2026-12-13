@@ -16,7 +16,8 @@ function safetyFence(s) {
   return best
 }
 function inspectionButton(label,key,disabled=false) {
-  return button(label,'inspection:'+key,disabled)
+  const target={door:'door',area:'fence',fence:'fence',fan:'fan'}[key]
+  return button(label,'inspection:'+key,disabled,target)
 }
 function inspectionBuild(s,type) {
   const [name,price]=buildables[type]
@@ -38,7 +39,7 @@ function pressAdvice(s,urgent=false) {
     if(urgent&&(p.removed||p.health>=25)) return ''
     if(p.removed) return group(link(p.name+' · Neue Presse','press'+i))
     const label=p.service?'Wartung läuft':'Wartung · '+mark(SERVICE_COST)
-    return '<div class="press-check"><div><strong>'+p.name+'</strong><br>'+Math.floor(p.health)+' % · '+p.state+'</div>'+
+    return '<div class="press-check" data-map="press'+i+'"><div><strong>'+p.name+'</strong><br>'+Math.floor(p.health)+' % · '+p.state+'</div>'+
       inspectionButton(label,'service'+i,!!serviceIssue(s,p))+'</div>'
   }).join('')
 }
@@ -142,7 +143,7 @@ function suggestedView(s) {
   return s.presses.some(p=>!p.removed&&p.health<40)?'Wartung':'Verkehr'
 }
 function viewsPanel(s) {
-  const modes=mapModes.map(mode=>'<button data-action="overlay:'+mode+'" aria-pressed="'+(overlay===mode)+'">'+
+  const modes=mapModes.map(mode=>'<button data-map="'+mode+'" data-action="overlay:'+mode+'" aria-pressed="'+(overlay===mode)+'">'+
     (mode==='Keine'?'Übersicht':mode)+'</button>')
   const top='<div class="map-modes">'+modes.join('')+'</div>'
   const main=overlay==='Keine'

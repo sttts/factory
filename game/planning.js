@@ -89,7 +89,7 @@ function joint(o,h=2.06) {return iso(o.x+.5,o.y+.5,h)}
 function drawConnection(s,path,draft) {
   const points=path.map(o=>joint(o))
   pipe(points.flat(),5)
-  if(draft||overlay==='Abluft') {
+  if(draft||visibleLayer()==='Abluft') {
     ctx.save()
     ctx.setLineDash([6,7])
     ctx.lineDashOffset=-motionTime(s)*19
