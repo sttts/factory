@@ -30,20 +30,20 @@ These are totals for the finished game across all eras. Count existing material 
 
 Start in `game/sprites/press.js`, `game/sprites/visit.js`, `game/briefing.js`, `game/briefing-ui.js`, `game/navigation.js`, `game/remodel.js` and `game/blueprint.js`. Hilde currently shares the director's office. The existing stair path, staff visits and director's walk to the car are useful starting points. **Deliver the room, stairs, paths and interaction together.**
 
-- [ ] **R01** Give Hilde a visibly separate, glazed front office on the upper floor. Make the sequence legible from a normal playing distance. The stairs lead to a landing, an entrance to reception, Hilde's desk, a waiting area and a separate inner door to the director.
-- [ ] **R02** Design the room around a real aisle. Include her own desk, phone, typewriter, in-tray, filing cabinets, coffee machine and visitor chairs. Keep the doorway, walkable floor and both sides of the desk visible through the cutaway.
-- [ ] **R03** Rebuild the staircase with a believable first step, continuous stringers, evenly spaced treads, a handrail on the open side, headroom and an upper landing flush with the front-office floor. End the rail at an actual opening. No step into glass, a wall or a gap.
-- [ ] **R04** Derive stair treads, feet, handrails, doorways, waiting positions, desk and exit from the same office-local coordinates. Use the 120° projection in `game/draw.js`. Replace absolute position checks for walking upstairs or repainting rails, including those in the director's visit drawing.
-- [ ] **R05** Connect shop-floor pathfinding at `officeExit` to the stair path and upstairs destinations. Walk both ways, planting feet on the steps. Turn on the landing, open the correct door before crossing, close it behind the visitor and keep feet on the same floor at the threshold.
-- [ ] **R06** Route a real employee briefing through reception. The employee approaches Hilde, waits for her acknowledgement, is shown in for the briefing and walks back to work. A visitor who only needs reception should stop there.
-- [ ] **R07** Route the director through both doors and down the same stairs when leaving for a meeting. Show the reverse trip after parking. Keep the existing drive, destination meeting and return-to-desk state in sync. Never show two directors.
-- [ ] **R08** Let Hilde stand, greet someone, answer the phone, cross to the files and return to her chair. Give visitors distinct waiting positions. Handle two people meeting at the door or on the stairs without clipping, deadlock or an endless queue.
-- [ ] **R09** Draw the near rail, far rail, glass, door leaves, stair opening, furniture and moving people in the right depth order at every step. Test a person on the shop floor behind and underneath the stairs at the same time as a visitor above.
-- [ ] **R10** Make Hilde and her room separately selectable from the director. Clicking or tapping either opens reception with her current message and relevant actions. Retain the management-menu route. In construction mode, select the building as one movable unit.
-- [ ] **R11** Show the complete footprint, entrance and required approach in construction previews. Allow temporary conflicts while planning. At confirmation, highlight a blocked entrance or missing route and explain how to restore access. Preserve usable floor below elevated sections.
-- [ ] **R12** Support moving the office as a unit, undoing the plan, commissioning work and resuming after construction. Resolve visits already underway safely. Preserve existing small factories and old saves without moving or deleting neighbouring machines to make room.
-- [ ] **R13** Update furniture and equipment over the decades, from rotary phone and typewriter to later office equipment. Show prosperity and lean times in wear, repairs and furnishings. Keep the same recognisable layout and a clear route in every era.
-- [ ] **R14** Record a browser walkthrough at normal and close zoom in the starter factory and after relocating the office. Follow an employee up and down, the director to the car and back, and a visitor waiting during a call. Verify pointer and touch hits, door transitions, shadows and rail occlusion.
+- [x] **R01** Give Hilde a visibly separate, glazed front office on the upper floor. Make the sequence legible from a normal playing distance. The stairs lead to a landing, an entrance to reception, Hilde's desk, a waiting area and a separate inner door to the director.
+- [x] **R02** Design the room around a real aisle. Include her own desk, phone, typewriter, in-tray, filing cabinets, coffee machine and visitor chairs. Keep the doorway, walkable floor and both sides of the desk visible through the cutaway.
+- [x] **R03** Rebuild the staircase with a believable first step, continuous stringers, evenly spaced treads, a handrail on the open side, headroom and an upper landing flush with the front-office floor. End the rail at an actual opening. No step into glass, a wall or a gap.
+- [x] **R04** Derive stair treads, feet, handrails, doorways, waiting positions, desk and exit from the same office-local coordinates. Use the 120° projection in `game/draw.js`. Replace absolute position checks for walking upstairs or repainting rails, including those in the director's visit drawing.
+- [x] **R05** Connect shop-floor pathfinding at `officeExit` to the stair path and upstairs destinations. Walk both ways, planting feet on the steps. Turn on the landing, open the correct door before crossing, close it behind the visitor and keep feet on the same floor at the threshold.
+- [x] **R06** Route a real employee briefing through reception. The employee approaches Hilde, waits for her acknowledgement, is shown in for the briefing and walks back to work. A visitor who only needs reception should stop there.
+- [x] **R07** Route the director through both doors and down the same stairs when leaving for a meeting. Show the reverse trip after parking. Keep the existing drive, destination meeting and return-to-desk state in sync. Never show two directors.
+- [x] **R08** Let Hilde stand, greet someone, answer the phone, cross to the files and return to her chair. Give visitors distinct waiting positions. Handle two people meeting at the door or on the stairs without clipping, deadlock or an endless queue.
+- [x] **R09** Draw the near rail, far rail, glass, door leaves, stair opening, furniture and moving people in the right depth order at every step. Test a person on the shop floor behind and underneath the stairs at the same time as a visitor above.
+- [x] **R10** Make Hilde and her room separately selectable from the director. Clicking or tapping either opens reception with her current message and relevant actions. Retain the management-menu route. In construction mode, select the building as one movable unit.
+- [x] **R11** Show the complete footprint, entrance and required approach in construction previews. Allow temporary conflicts while planning. At confirmation, highlight a blocked entrance or missing route and explain how to restore access. Preserve usable floor below elevated sections.
+- [x] **R12** Support moving the office as a unit, undoing the plan, commissioning work and resuming after construction. Resolve visits already underway safely. Preserve existing small factories and old saves without moving or deleting neighbouring machines to make room.
+- [x] **R13** Update furniture and equipment over the decades, from rotary phone and typewriter to later office equipment. Show prosperity and lean times in wear, repairs and furnishings. Keep the same recognisable layout and a clear route in every era.
+- [x] **R14** Record a browser walkthrough at normal and close zoom in the starter factory and after relocating the office. Follow an employee up and down, the director to the car and back, and a visitor waiting during a call. Verify pointer and touch hits, door transitions, shadows and rail occlusion.
 
 ## 3. Hilde Band as a lead character
 
@@ -80,15 +80,15 @@ Borrow the pleasure of recognising a slightly altered familiar name. Write origi
 
 Use `game/dialogues.js`, `game/talk.js`, `game/lang-talk.js`, `game/lang-satire.js`, `game/feedback.js` and `game/windows.js`. Extend existing interviews, conversations and letters.
 
-- [ ] **S01** Reach 100 distinct applications with two individually written interview answers each. Review the initial 55 and add at least 45. Give each applicant a concrete work experience, motive, strength or blind spot and a plausible reason for applying.
-- [ ] **S02** Align the photograph, letter, occupation, pay expectation, references and replies. The two questions should reveal different information useful for hiring. Keep the answers stable across reopening, saving and switching languages.
+- [x] **S01** Reach 100 distinct applications with two individually written interview answers each. Review the initial 55 and add at least 45. Give each applicant a concrete work experience, motive, strength or blind spot and a plausible reason for applying.
+- [x] **S02** Align the photograph, letter, occupation, pay expectation, references and replies. The two questions should reveal different information useful for hiring. Keep the answers stable across reopening, saving and switching languages.
 - [ ] **S03** Carry a hired person's history into work. Let a former mechanic recognise a recurring fault, a former rival employee recognise a caller or a proud packer remember a customer's compliment. Retain the identity through transfer and promotion.
 - [ ] **S04** Reach 300 complete conversations. Plan roughly 50 each around production, pay and leadership, working conditions, breaks and friendships, customers and deliveries, and changing technology and local life. Include substantial exchanges with a turn in the middle and a credible ending.
 - [ ] **S05** Give the speakers different reasons for caring. Pair a new hire with a veteran, a driver with a packer, or an optimistic foreman with a sceptical machinist. Maintain who knows what and who said which line when the portraits swap sides.
 - [ ] **S06** Use morale, trust, fatigue and actual working conditions. A trusted employee may name the blocked route. A wary employee may hint at it or change the subject. Let a direct conversation clarify what the player overheard.
 - [ ] **S07** Include quiet positive scenes about a fixed machine, a fair raise, a smoother shift or a first promotion. End stale grievances when the underlying problem is resolved. Acknowledge the fix when the same people meet again.
 - [ ] **S08** Connect breaks, night shifts, smoking rules, overtime, safety, heat, poor air and idle time to observed conditions. Match the place and activity shown on the map. Do not have a worker complain about a nonexistent shift or machine.
-- [ ] **S09** Test a late truck causing a missed meal, the crew discussing it, a letter to the local paper and the next conversation after a change to breaks. Skip the complaint if the meal was served on time. Use this as the editorial test for absurdity with a real cause.
+- [x] **S09** Test a late truck causing a missed meal, the crew discussing it, a letter to the local paper and the next conversation after a change to breaks. Skip the complaint if the meal was served on time. Use this as the editorial test for absurdity with a real cause.
 
 ## 6. Canteen, consultants, spies and customers
 
@@ -124,14 +124,14 @@ Use the existing seeded district in `game/district-roll.js`, the registry and th
 
 ## 9. Recurring stories, memory and variety
 
-- [ ] **M01** Write 50 distinct multi-stage stories. Each needs an initiating event, a recognisable participant, a later decision or change in circumstances and at least two meaningful outcomes. A repeated one-liner is insufficient.
-- [ ] **M02** Spread the stories over personal careers, customer relationships, rivals, authorities and the neighbourhood. Mix short payoffs with encounters years apart. Make the first scene worthwhile even if the player never sees the ending.
-- [ ] **M03** Connect scenes across existing surfaces. For example, an applicant's unusual former job helps solve a complaint, a rejected meeting leads to a later rescue offer, or Hilde remembers who predicted a new product would never sell.
-- [ ] **M04** Define stable speaker, company, product, order, incident and story identifiers. Separate personal memories, company records and public facts. Store dated facts, choices, stage and resolution, with enough context to reconstruct callbacks after renaming.
+- [x] **M01** Write 50 distinct multi-stage stories. Each needs an initiating event, a recognisable participant, a later decision or change in circumstances and at least two meaningful outcomes. A repeated one-liner is insufficient.
+- [x] **M02** Spread the stories over personal careers, customer relationships, rivals, authorities and the neighbourhood. Mix short payoffs with encounters years apart. Make the first scene worthwhile even if the player never sees the ending.
+- [x] **M03** Connect scenes across existing surfaces. For example, an applicant's unusual former job helps solve a complaint, a rejected meeting leads to a later rescue offer, or Hilde remembers who predicted a new product would never sell.
+- [x] **M04** Define stable speaker, company, product, order, incident and story identifiers. Separate personal memories, company records and public facts. Store dated facts, choices, stage and resolution, with enough context to reconstruct callbacks after renaming.
 - [ ] **M05** Select by relevance first, then vary eligible material without replacement. Track recent subjects, openings, punchlines and speaker pairs across windows. Avoid the same incident being repeated verbatim in a chat, a notification and the paper.
-- [ ] **M06** Keep one stable choice per actual encounter. Pause, redraw, zoom, hover, reopen, change language or hand the game to another tab without rerolling a line or advancing a story twice. Use a neutral response or silence when the eligible pool is exhausted.
-- [ ] **M07** Revalidate pending scenes when facts change. A resolved shortage, departed employee, closed company, lost bid or cancelled visit should end the scene, change its outcome or move it into clearly dated history.
-- [ ] **M08** Persist bounded per-game memory and repetition history using the existing save versioning. Retain lasting milestones, prune obsolete short-term facts and initialise old saves without fabricated past events. Keep the story selector independent of economic randomness.
+- [x] **M06** Keep one stable choice per actual encounter. Pause, redraw, zoom, hover, reopen, change language or hand the game to another tab without rerolling a line or advancing a story twice. Use a neutral response or silence when the eligible pool is exhausted.
+- [x] **M07** Revalidate pending scenes when facts change. A resolved shortage, departed employee, closed company, lost bid or cancelled visit should end the scene, change its outcome or move it into clearly dated history.
+- [x] **M08** Persist bounded per-game memory and repetition history using the existing save versioning. Retain lasting milestones, prune obsolete short-term facts and initialise old saves without fabricated past events. Keep the story selector independent of economic randomness.
 
 ## 10. Visual comedy and animation
 
@@ -154,6 +154,15 @@ Use the existing seeded district in `game/district-roll.js`, the registry and th
 - [ ] **Q08** Play an integrated sequence from a small factory to a takeover. Hire a memorable applicant, follow them upstairs to Hilde, ship a named product, read a related letter, resolve a complaint, meet the rival again and see the appropriate callback after reloading.
 - [ ] **Q09** Review the actual presentation in that playthrough. Can a player recognise Hilde from her face and voice, see how to get upstairs, understand the commercial consequence, and laugh without losing the next action? Rewrite or redraw any confusing scene.
 - [ ] **Q10** Record the verified totals, test commands, browser results and representative screenshots with each delivery. Keep unresolved failures and missing material visible here until the integrated result passes.
+
+## Verification log
+
+### Reception, applications and the shift diary
+
+- Replayed the reception work on top of the extended halls, keeping the east gate, its unloading station and the walkable area below the office. The integrated branch passed 33 tests in `node --test tests/{reception,briefing,visits,remodel,chronicles}.test.cjs` and `python tests/reception.py` in Chromium. The recording includes a relocation, two door crossings, a waiting employee, a drive and a return. Use `python tests/reception.py --capture` to recreate the video and stills.
+- Checked 100 letters and 200 distinct answers. The first staff package passed 62 tests in `node --test tests/{satire,dialogues,languages,talk,street,founding,lottery}.test.cjs` and `python tests/satire.py`, including a delayed meal, a letter and changed break arrangements. The 300-dialogue target remains separate.
+- Exercised 50 diary triggers and both outcomes of each with `node --test tests/chronicles.test.cjs`. Tested identity changes, staff departures, lost bids, stale sites, save round trips and a blank legacy diary. Ran `python tests/chronicles.py --capture` in Chromium at 1280, 768 and 390 CSS pixels in seven languages. No modal dialog is opened by a diary update.
+- The full end-to-end pass, including the remaining packages, is tracked in Q01–Q10.
 
 ## Suggested worktree split for the main thread
 
