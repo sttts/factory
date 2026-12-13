@@ -504,6 +504,8 @@ function pendingInspection(s) {
 function acceptInspection(s) {
   const check=pendingInspection(s)
   if(!check) return false
+  const report=reportFor(s,check)
+  if(report) report.answered=true
   check.answered=true
   announce(s,check.authority+' · Frist bis '+dateAt(check.due),'warning',null)
   return true
@@ -512,9 +514,12 @@ function acceptInspection(s) {
 function audit(s,authority) {
   const fault=problems(s)[authority]
   const tax=authority==='Finanzamt'
+  const report=openReport(s,authority,fault)
   s.lastAudit={authority,fault,time:s.time}
   if(fault&&tax) {
     const bill=s.taxes.reduce((sum,a)=>sum+a.hidden*2,0)
+    report.outcome='paid'
+    report.cost=bill
     for(const a of s.taxes) a.hidden=0
     book(s,-bill,'Nachzahlung und Strafe','capital')
     announce(s,'Finanzamt fordert '+mark(bill)+' nach. Der Chef legt den Füller weg.','warning','tax')
@@ -522,6 +527,8 @@ function audit(s,authority) {
     const months=localOffices.includes(authority)?mayorMood(s).deadline:2
     const due=s.month+months
     s.checks.push({authority,due})
+    report.due=due
+    s.lastAudit.due=due
     announce(s,authority+' · Frist bis '+dateAt(due)+' · '+fault,'warning',null)
   } else announce(s,authority+' hat nichts zu beanstanden.','success','audit')
   if(fault) civicFault(s,tax?15:6)
@@ -562,11 +569,14 @@ function factoryMonth(s,completed) {
   s.heat=Math.min(100,Math.max(0,(s.heat||0)+leaks*18+hot.length*6-7-ventilation(s)*9))
   for(const p of machines) p.worked=false
   for(const c of s.checks.filter(c=>c.due===s.month)) {
+    const report=reportFor(s,c)
     if(problems(s)[c.authority]) {
+      if(report) Object.assign(report,{outcome:'fine',cost:inspectionFine})
       book(s,-inspectionFine,'Bußgeld · '+c.authority)
       announce(s,c.authority+' · Bußgeld · '+mark(inspectionFine),'warning','audit')
       civicFault(s,8)
     } else {
+      if(report) report.outcome='repaired'
       announce(s,c.authority+' hat nichts zu beanstanden.','success','audit')
       changeFavor(s,5)
     }

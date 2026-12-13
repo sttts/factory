@@ -115,6 +115,7 @@ function validateState(s,fail) {
   validateIdentity(s.identity,fail)
   validateBank(s,fail)
   validateChronicle(s,fail)
+  validateInspections(s,fail)
   validateHilde(s,fail)
   const product=i=>Number.isInteger(i)&&i>=0&&i<products.length
   if (!Number.isFinite(s.money)||!Number.isFinite(s.time)||

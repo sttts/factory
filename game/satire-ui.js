@@ -91,15 +91,20 @@ function unionReply(s,w) {
 function authorityGreeting(s,authority) {
   const alt=s.month%2
   const inspectors={
-    Gewerbeaufsicht:['Prüfer Ernst Recht',alt?asides.fork:asides.fence],
-    Qualitätsaudit:['Norma Maß',alt?asides.rattle:asides.quality],
-    Umweltamt:['Klara Luft',alt?asides.smog:asides.air],
-    Finanzamt:['Dr. Theodor Pfennig',alt?asides.pool:asides.tax],
-    Wasserbehörde:['Ingeborg Kiesel',s.water.last.dirt>waterLimits(year(s)).dirt?
-      (alt?asides.eel:asides.river):(alt?asides.dry:asides.well)]
+    Gewerbeaufsicht:alt?asides.fork:asides.fence,
+    Qualitätsaudit:alt?asides.rattle:asides.quality,
+    Umweltamt:alt?asides.smog:asides.air,
+    Finanzamt:alt?asides.pool:asides.tax,
+    Wasserbehörde:s.water.last.dirt>waterLimits(year(s)).dirt?
+      (alt?asides.eel:asides.river):(alt?asides.dry:asides.well)
   }
-  const [name,quote]=inspectors[authority]
-  return speech(official('audit',false),name,quote)
+  const pending=pendingInspection(s)
+  const current=pending&&reportFor(s,pending)
+  const past=s.inspectionLedger?.find(e=>e.authority===authority&&e!==current)
+  const unresolved=past?.outcome==='open'||past?.outcome==='fine'
+  const reminder=unresolved?(past.answered?caseCopy.promise:caseCopy.repeatVisit):''
+  const quote=current?.note?caseCopy[current.note]:inspectors[authority]
+  return speech(official('audit',false),agencyStaff[authority],quote)+(reminder?paragraph(reminder):'')
 }
 
 // The detective's note is a postscript, so it never obscures the actual result or its cost.

@@ -77,6 +77,40 @@ function inspectionRemedy(s,authority) {
   }
 }
 
+// A case in the log is a dated observation. The live findings below use today's readings.
+function reportDetails(s,entry) {
+  const {authority,month,due,note,cost}=entry
+  const outstanding=entry.outcome==='open'
+  const status=outstanding&&!problems(s)[authority]?'repaired':outstanding&&entry.answered?'promised':entry.outcome
+  const route=note&&observationRules[authority][note][0]
+  return '<section class="finding"><strong>'+dateAt(month)+' · '+agencyStaff[authority]+'</strong>'+
+    (note?paragraph(caseCopy[note]):'')+'<b>'+caseCopy[status]+'</b>'+
+    (due?paragraph('Frist bis '+dateAt(due)):'')+
+    (cost!=null?row(authority==='Finanzamt'?'Nachzahlung und Strafe':'Bußgeld',mark(cost)):'')+
+    (route?group(link(titles[route],route)):'')+'</section>'
+}
+
+function inspectionNotes(s,offices) {
+  const municipal=offices[0]==='Rathaus'
+  const notes=offices.map(office=>{
+    const ids=observations(s,office)
+    if(!ids.length) return ''
+    const author=municipal?mayorName(s):agencyStaff[office]
+    const routes=new Set(ids.map(id=>observationRules[office][id][0]))
+    routes.delete(municipal?'mayor':'audit')
+    return '<section class="finding"><strong>'+author+'</strong>'+ids.map(id=>paragraph(caseCopy[id])).join('')+
+      (routes.size?group(...Array.from(routes,k=>link(titles[k],k))):'')+'</section>'
+  }).join('')
+  if(!notes) return ''
+  return '<details data-fold="findings"><summary>'+(municipal?caseCopy.municipal:caseCopy.evidence)+'</summary>'+notes+'</details>'
+}
+
+function inspectionHistory(s) {
+  if(!s.inspectionLedger?.length) return ''
+  return '<details data-fold="inspections"><summary>'+caseCopy.notebook+' · '+s.inspectionLedger.length+'</summary>'+
+    s.inspectionLedger.map(e=>reportDetails(s,e)).join('')+'</details>'
+}
+
 function inspectionCard(s,authority,check,required) {
   const stamp=check?'Frist bis '+dateAt(check.due):'Vorsorge'
   return '<section class="finding'+(check?' urgent':'')+'">'+
@@ -107,7 +141,8 @@ function inspectionPanel(s) {
     open.map(a=>inspectionCard(s,a,due(a),false)).join('')+
     (taxVisit?paragraph('Finanzamt · Nachzahlung und Strafe'):'')+
     '<div class="passed">'+ok.map(a=>row(a,due(a)?'✓ Behoben':'✓ In Ordnung')).join('')+'</div>'+
-    group(link('Ansichten','overlays'),link('Rathaus','mayor'),link('Bank','bank'))
+    group(link('Ansichten','overlays'),link('Rathaus','mayor'),link('Bank','bank'))+
+    inspectionHistory(s)+inspectionNotes(s,authorities)
 }
 
 function nextPassage(s) {

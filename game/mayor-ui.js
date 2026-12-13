@@ -124,7 +124,7 @@ function mayorPanel(s) {
     '<small>'+localOffices.filter(k=>k!=='Wasserbehörde'||year(s)>=1970).join(' · ')+'</small></div>'+
     (m.remaining?'<div class="probation">'+row('Bewährung',recoveryMonths-m.remaining+' / '+recoveryMonths)+
       meter(100*(1-m.remaining/recoveryMonths))+'<small>Monate ohne offene Mängel zählen. Liefere pünktlich. Bis dahin sind nur Spenden möglich.</small></div>':'')+
-    privateOffers+rivalReports(s)+group(link('Prüfbericht','audit'),link('Bauland','district'))
+    privateOffers+rivalReports(s)+inspectionNotes(s,['Rathaus'])+group(link('Prüfbericht','audit'),link('Bauland','district'))
 }
 function showTown() {
   following=null
