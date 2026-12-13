@@ -68,7 +68,8 @@ function followupPending(s,f) {
   if(f.action==='exhaust'&&s.fumes>90&&clearingAir(s)) return 'Abgase im Monatsbericht'
   if(f.expected) return 'Wartet auf Lieferung'
   if(f.action==='service') {
-    const machine=f.line?s.lines.find(l=>l.id===f.line):s.presses[+f.id.split(':')[1]]
+    const [type,id]=f.id.split(':')
+    const machine=f.line?s.lines.find(l=>l.id===f.line):type==='asset'?s.objects.find(o=>o.assetId===+id):s.presses[+id]
     if(machine?.service) return 'Wartung läuft'
   }
 }
@@ -225,9 +226,9 @@ function problemAdvice(s,r,choice) {
     face='listen'
     line=variant?'Die Lücke bis zur Lieferung wäre noch frei für die Betriebsfeier. Fragen Sie vorher nach dem Lkw.':
       'Die Lieferung ist unterwegs. Eine zweite Bestellung macht den ersten Lkw nicht schneller.'
-  } else if(r.kind==='wear'&&!r.target?.operation) {
+  } else if(r.kind==='wear') {
     face='worry'
-    line=variant?'Die Presse hätte gern einen Wartungstermin. Sonst legt sie ihn selbst fest.':
+    line=variant&&!r.target?.operation&&!isFinisher(r.target?.type)?'Die Presse hätte gern einen Wartungstermin. Sonst legt sie ihn selbst fest.':
       'Ich hätte noch Platz im Kalender. Für die Wartung. Der Ausfall hat nicht angefragt.'
   } else if(r.stage==='cart'&&r.kind==='road'||r.kind==='traffic') {
     line=variant?'Den Durchgang freihalten wäre günstiger als eine zweite Schlange.':

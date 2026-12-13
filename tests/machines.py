@@ -263,6 +263,37 @@ def play(engine):
         assert js("flowFrame.target===state.presses[1]")
         act('inspection:slow').click()
         assert js("state.presses.every(p=>p.speed===1)")
+        # Inspect the purchased cell using the heatmap link. Neither a tap nor a repair may touch an idle saw.
+        js("""()=>{
+            panels.replaceChildren()
+            state=startShift(state.identity,9)
+            const s=state
+            s.job=null
+            s.skills.push(24)
+            s.money=10000
+            s.network.buyParts=true
+            selectOrder(s,marketLot(s,24))
+            const quote=finishPlan(s,24)
+            if(!orderRemodel(s,quote.plan)) throw Error(quote.issue)
+            tick(s)
+            s.time=s.remodel.until
+            finishWork(s)
+            s.presses[0].health=0
+            activeFinisher(s).health=0
+            runMainLine(s,.2)
+            render(s)
+            showProblem('asset:'+activeFinisher(s).assetId)
+        }""")
+        assert js("flowFrame.data.nodes.every(n=>!state.presses.includes(n.machine))")
+        page.locator('#win-constraints [data-action^="locateTool:finish-"]').tap()
+        assert js("panels.lastElementChild.objectTarget===activeFinisher(state)")
+        page.wait_for_function("flowFrame?.target===activeFinisher(state)")
+        assert 'Defekt' in page.locator('#win-object .station-summary').inner_text()
+        act('boost').click()
+        assert js("activeFinisher(state).speed===1.6&&state.presses.every(p=>p.speed===1)")
+        act('service').tap()
+        assert js("activeFinisher(state).service>0&&!state.presses[0].service")
+        assert 'Wartung läuft' in page.locator('#win-object .station-summary').inner_text()
         assert not errors, errors[:3]
         print(engine.name, 'machine windows and test run OK', actual)
 

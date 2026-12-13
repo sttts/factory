@@ -18,6 +18,8 @@ function workProblem(s,report) {
       label:'Engpässe',action:'problem:'+root.id}
   }
   if(root) {
+    if(isFinisher(root.target?.type)) return {title:root.reason,tip:buildables[root.target.type][0],
+      label:'Engpässe',action:'problem:'+root.id}
     const lead=remedyFor(s,root.reason)
     if(lead) return lead
     if(root.line||root.kind==='material') return {title:root.reason,tip:'Materialfluss & Engpässe',

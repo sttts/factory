@@ -43,7 +43,7 @@ function receptionMessage(s,win={}) {
     if(!filed) {
       const [command,arg]=live.action.split(':')
       const target=command==='panel'?arg:command==='showApplicant'?'hire':command
-      const actions=[button('→ '+titles[target],'hilde:go')]
+      const actions=[button('→ '+(command==='locateTool'?live.subject:titles[target]),'hilde:go')]
       if(hildeAnswers(line.topic)) actions.push(button('Sagen Sie, ich bin bei der Bank.','hilde:excuse'))
       if(hildeAnswers(line.topic)||line.topic==='cash.excused')
         actions.push(button('Bis Monatsende gleiche ich aus.','hilde:promise'))

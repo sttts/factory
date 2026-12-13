@@ -5,7 +5,7 @@ const pairedPost=[1,0,null,4,3]
 function teamBurden(s,w) {
   if(!s.job||!w.onDuty||w.training||w.sick) return
   const post=pairedPost[w.post]
-  if(post==null||post<2&&s.presses[post].removed) return
+  if(post==null||post<2&&activeStations(s)[post].removed) return
   const peer=employee(s,post)
   if(!peer) return {kind:'relief',post,job:duties[post]}
   const required=Math.max(2,difficulty(s.product))
@@ -171,13 +171,13 @@ function briefingTopics(s) {
   const report=productionDiagnosis(s),root=report.primary
   const bill=forecastCash(s)
   const add=(kind,id='',data={})=>topics.push({kind,key:kind+'-'+id,...data})
-  if(root&&(root.kind!=='stop'||root.reason==='Zulieferer wartet auf Geld')) {
+  if(root&&(!['stop','power','equipment'].includes(root.kind)||root.reason==='Zulieferer wartet auf Geld')) {
     const {part,reason,stage,product,kind}=root
     const purchase=reason==='Zulieferer wartet auf Geld'||reason==='Zu wenig Geld'||
-      part&&root.lines.has(0)&&s.presses.some(p=>p.state==='Zulieferer wartet auf Geld')
+      part&&root.lines.has(0)&&activeStations(s).some(p=>p.state==='Zulieferer wartet auf Geld')
     const blocked=reason==='Wartet auf freien Weg'||reason==='Zugang fehlt'
     const topic=purchase?'credit':blocked?'road':part?'part':kind==='road'&&s.chatting?'chat':kind
-    const key=[product,part||stage,s.presses.indexOf(root.target)+1].join('-')
+    const key=[product,part||stage,isFinisher(root.target?.type)?'a'+root.target.assetId:s.presses.indexOf(root.target)+1].join('-')
     if(kind!=='busy'&&reason!=='Wartung'&&!root.target?.service) add(topic,key,{report,bill:purchase?bill:null,blocked})
   }
   if(topics[0]?.kind!=='credit'&&(s.money<0||bill.next<0&&s.month>0)) add('cash','',{bill})
@@ -185,8 +185,8 @@ function briefingTopics(s) {
   // Keep the immediate cash emergency ahead of a personal request.
   const demand=staffDemand(s)
   if(demand) topics.splice(['credit','cash'].includes(topics[0]?.kind)?1:0,0,demand)
-  for(const [i,p] of s.presses.entries()) {
-    if(!p.removed&&!p.service&&p.health>0&&p.health<25&&(!p.auto||p.health<=p.threshold)) add('wear',i,{press:p})
+  for(const [i,p] of activeMachines(s).entries()) {
+    if(!p.removed&&!p.service&&p.health>0&&p.health<25&&(!p.auto||p.health<=p.threshold)) add('wear',isFinisher(p.type)?'a'+p.assetId:i,{press:p})
   }
   if(airPeak(s,0).peak>=coughLevel) add('air')
   if(airPeak(s,1).peak>=sweatLevel) add('heat')
@@ -364,7 +364,8 @@ function validateBriefings(s,fail) {
   if(b.payReview!==undefined&&!natural(b.payReview)||b.teamReview!==undefined&&!natural(b.teamReview)) fail()
   const v=b.current
   if(v?.site!==undefined&&(!v.ordered||
-    !s.doors.some(y=>v.site==='door:'+y)&&!s.presses.some((p,i)=>v.site==='press:'+i))) fail()
+    !s.doors.some(y=>v.site==='door:'+y)&&!s.presses.some((p,i)=>v.site==='press:'+i)&&
+    !s.objects.some(o=>isFinisher(o.type)&&v.site==='asset:'+o.assetId))) fail()
   if(v!==undefined&&(!v||!natural(v.serial)||!key(v.key)||!briefingPhases.includes(v.phase)||
     v.receptionOnly!==undefined&&typeof v.receptionOnly!=='boolean'||!Number.isFinite(v.start)||v.start>s.time||
     v.ordered!==undefined&&typeof v.ordered!=='boolean'||v.phase==='return'&&![5,15,60].includes(v.delay))) fail()

@@ -3,11 +3,16 @@
 // A supply, station or route is a cause. Blocked outputs and empty inputs are consequences.
 function problemCauses(s,capacity) {
   const causes=new Map()
+  const steps=activeStations(s),machine=activeFinisher(s)
+
+  // Both jobs on one finishing cell share the same cause, map marker and repair bill.
+  const physical=p=>s.finishRun?machine||'feed':p
   const add=(line,key,stage,reason,kind,target=key,level='fault')=>{
     let root=causes.get(key)
     if(!root) {
       const product=line?.product??s.product
-      const id=typeof key==='string'?key:key.lineId?'line:'+key.lineId+':'+key.type:'press:'+s.presses.indexOf(key)
+      const id=typeof key==='string'?key:key.lineId?'line:'+key.lineId+':'+key.type:
+        isFinisher(key.type)?'asset:'+key.assetId:'press:'+s.presses.indexOf(key)
       root={id,key,stage,reason,kind,target,product,level,effects:new Map(),lines:new Set(),orders:new Set()}
       causes.set(key,root)
     }
@@ -68,7 +73,7 @@ function problemCauses(s,capacity) {
     }
     if(holdRelease(s)) return
     const queued={
-      cart:s.presses.some((p,i)=>(i||!p.operation)&&p.state==='Ausgabe voll')&&s.waiting<2,
+      cart:steps.some((p,i)=>(i||!p.operation)&&p.state==='Ausgabe voll')&&s.waiting<2,
       pack:s.waiting>=Math.ceil(bufferLimit(s,'pack')/2)&&s.packSpeed>0,
       lift:s.atLift>=12
     }
@@ -86,9 +91,10 @@ function problemCauses(s,capacity) {
 
   function pressCause(p,i) {
     if(p.made>=s.job.qty||p.buildUntil>s.time||p.service||p.state==='Wartet auf Freigabe') return
+    const target=physical(p)
     const blockage=blockedWorker(null,i)
     if(blockage) {
-      add(null,p,'feed','Wartet auf freien Weg','traffic').blockage=blockage
+      add(null,target,'feed','Wartet auf freien Weg','traffic').blockage=blockage
       return
     }
 
@@ -107,21 +113,30 @@ function problemCauses(s,capacity) {
       if(reason==='Lager · unbesetzt') return add(null,'feed','feed',reason,'staff')
       const kind=p.health<=0||p.removed?'repair':reason.includes('Weg')||reason.includes('Zugang')?'road':
         s.posts[i]===null||reason.endsWith('unbesetzt')?'staff':'stop'
-      return add(null,p,'feed',reason,kind)
+      return add(null,target,'feed',reason,kind)
     }
     if((p.state==='Material fehlt'||p.state==='Wartet auf Lager')&&!s.feeder.qty&&!availableInputs(s,s.product)) return missing()
-    if(p.health<25) return add(null,p,'feed','Wartung nötig','wear',p,'risk')
+    if(!s.finishRun&&p.health<25) return add(null,p,'feed','Wartung nötig','wear',p,'risk')
   }
 
   function mainLine() {
     if(!s.job||s.job.qty<=s.delivered) return
+    const blocked=s.finishRun&&cellBlocker(s,machine)
     if(s.incident||s.strike) add(null,'plant','feed',s.incident?.kind||'Streik','stop')
     else if(dockMissing(s,s.product)) add(null,'feed','feed','Baudock fehlt','stop')
     else if(s.fumes>90) add(null,'feed','feed','Abgase','stop')
-    else {
+    else if(blocked==='Gleisanschluss') add(null,'feed','feed',blocked,'stop')
+    else if(blocked&&blocked!=='Umbau'&&blocked!=='Wartung') {
+      if(!machine) add(null,'finish:'+s.product,'feed',blocked,'equipment','feed')
+      else if(machine.stopped) add(null,machine,'feed','Ausgeschaltet','power')
+      else add(null,machine,'feed',blocked,machine.health<=0?'repair':'road')
+    } else {
       transferCause()
       if(s.lift.blocked&&!causes.has('lift')) add(null,'lift','lift','Wartet auf freien Weg','road')
-      for(const [i,p] of s.presses.entries()) pressCause(p,i)
+      if(!blocked) {
+        for(const [i,p] of steps.entries()) pressCause(p,i)
+        if(machine?.health<25) add(null,machine,'feed','Wartung nötig','wear',machine,'risk')
+      }
     }
 
     // Only a genuinely empty downstream station waits for its predecessor.
@@ -132,10 +147,10 @@ function problemCauses(s,capacity) {
         if(o==='pack') for(const table of mainTables(s)) root.effects.set(table,role)
         else root.effects.set(o,role)
       }
-      for(const p of s.presses) {
+      for(const p of steps) {
         if(p.removed||p.made>=s.job.qty) continue
-        if(root.stage==='feed'&&p.state!=='Läuft'&&p.state!=='Wartet auf Freigabe') effect(p,p.state==='Ausgabe voll'?'back':'waiting')
-        if(root.stage!=='feed'&&p.state==='Ausgabe voll') effect(p,'back')
+        if(root.stage==='feed'&&p.state!=='Läuft'&&p.state!=='Wartet auf Freigabe') effect(physical(p),p.state==='Ausgabe voll'?'back':'waiting')
+        if(root.stage!=='feed'&&p.state==='Ausgabe voll') effect(physical(p),'back')
       }
       if(root.stage==='feed'&&!s.cart.load&&!s.cart.next) effect('cart','waiting')
       if(root.stage==='pack'&&s.cart.load&&s.waiting>=bufferLimit(s,'pack')) effect('cart','back')
@@ -188,7 +203,7 @@ function problemCauses(s,capacity) {
           root.incoming=incoming
           root.cover=cover
         }
-        if(s.job?.product===id&&s.presses.some(p=>p.made<s.job.qty)&&!holdRelease(s)) risk()
+        if(s.job?.product===id&&steps.some(p=>p.made<s.job.qty)&&!holdRelease(s)) risk()
         for(const l of s.lines) if(l.product===id&&l.remaining>l.parts+l.packed+(l.transit||0)&&l.state!=='Wartet auf Freigabe') risk(l)
       }
     }
@@ -300,7 +315,8 @@ function problemPoint(s,r) {
     if(r.incoming?.source==='Güterzug') return [railStop,railY,1]
     return receivingBay(s.purchase?.product===r.product?s.purchase.dock:s.unloadAt,s)
   }
-  return equipmentPoint(s.presses[0])
+  if(s.finishRun&&!activeFinisher(s)) return [...(s.finishRun.pickup||stockPoint(s)),.4]
+  return equipmentPoint(activeFinisher(s)||s.presses[0])
 }
 
 // Count an employee only once, even when the same component is missing on several lines.
@@ -323,13 +339,16 @@ function problemPeople(s,r) {
           if(typeof reliefOperator==='function') worker(reliefOperator(s,bench)?.worker?.serial)
         }
       }
-    } else if(o==='plant'||o==='feed') s.presses.forEach(occupied)
+    } else if(o==='plant'||o==='feed') activeMachines(s).forEach(occupied)
     else if(typeof o==='object') {
       stations.add(o)
       if(o.lineId) {
         const line=s.lines.find(l=>l.id===o.lineId)
-        worker(line.crew[o.type==='press'?0:1])
+        worker(line.crew[o.type==='bench'?1:0])
         if(!line.transit&&!line.parts||o.type==='bench'&&line.packed) worker(line.crew[2])
+      } else if(isFinisher(o.type)) {
+        worker(s.posts[0])
+        worker(s.posts[1])
       } else if(o.fixture) worker(s.posts[o.fixture+2])
       else if(o.type) worker(o.operator)
       else worker(s.posts[s.presses.indexOf(o)])

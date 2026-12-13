@@ -90,7 +90,7 @@ function briefingFacts(s,topic) {
       facts+=row('Monatsprognose',unitMark(bill.next))
     } else if(report.primary.part) facts+=row('Zukauf',unitMark(partsCost(s,s.product,0)))
   }
-  if(press) facts+=row(press.name,Math.floor(press.health)+' %')
+  if(press) facts+=row(press.name||buildables[press.type][0],Math.floor(press.health)+' %')
   if(type) facts+=row(departments[type][0],departments[type][3])+row('Zukauf',unitMark(purchasePrice(s,s.product,type)))+
     row('Materialkosten',unitMark(materialRate(type)))
   if(kind==='shift') facts+=row('Schicht',s.hours+' h')+row('Lohnniveau',s.wage+' %')
@@ -118,7 +118,7 @@ function officeRemedy(s,t) {
   const root=t.report?.primary
   if(t.kind==='chat'&&canAddDoor(s)) return {id:'door',label:'Zweiten Durchgang bauen · '+mark(DOOR_COST)}
   const press=t.press||root?.target
-  if(s.presses.includes(press)&&!serviceIssue(s,press)&&['wear','repair'].includes(t.kind)) {
+  if(activeMachines(s).includes(press)&&!serviceIssue(s,press)&&['wear','repair'].includes(t.kind)) {
     return {id:'service',label:'Wartung · '+mark(SERVICE_COST),press}
   }
   const station=root?.target
@@ -288,7 +288,7 @@ function followBriefing(s,v,win,action) {
   if(action==='service') {
     service(s,fix.press)
     v.ordered=true
-    v.site='press:'+s.presses.indexOf(fix.press)
+    v.site=isFinisher(fix.press.type)?'asset:'+fix.press.assetId:'press:'+s.presses.indexOf(fix.press)
   } else {
     const site=briefingFocus?.site
     if(decisionDesk.open) {
@@ -364,6 +364,11 @@ function briefingSite(s,v,t) {
   // A work order can clear its own diagnosis before the player reloads the open conversation.
   if(v.site) {
     const [kind,key]=v.site.split(':')
+    if(kind==='asset') {
+      const o=s.objects.find(o=>o.assetId===+key)
+      if(o) return station(o)
+      return
+    }
     return kind==='door'?door(+key):station(s.presses[+key])
   }
   if(!t) return
@@ -378,7 +383,7 @@ function briefingSite(s,v,t) {
 
   // Use the active station and entrance after moves and on alternate founding layouts.
   if(t.press) return station(t.press)
-  if(t.kind==='mentor'||t.kind==='relief') return station(t.post<2?s.presses[t.post]:s.fittings[t.post-2])
+  if(t.kind==='mentor'||t.kind==='relief') return station(t.post<2?activeFinisher(s)||s.presses[t.post]:s.fittings[t.post-2])
   if(t.kind==='air'||t.kind==='heat') return {point:airPeak(s,t.kind==='heat'?1:0).point}
   if(!root) return
   if(typeof root.target==='object') return station(root.target)
@@ -393,7 +398,7 @@ function briefingSite(s,v,t) {
     return {point:[x,y,.85]}
   }
   if(root.target==='feed') {
-    const press=s.presses.find((p,i)=>!p.removed&&!employee(s,i))||s.presses.find(p=>!p.removed)
+    const press=activeMachines(s).find((p,i)=>!p.removed&&!employee(s,i))||activeMachines(s).find(p=>!p.removed)
     if(press) return station(press)
   }
   if(root.target==='stock:'+root.product) {

@@ -30,8 +30,7 @@ function industryAction(s,command,arg,win) {
     case 'prepare':prepareId=id;openPanel('prepare');break
     case 'planAir':inspectExhaust(s,arg?installedFinish(s,id):s.presses[0]);break
     case 'locateTool': {
-      const [type,spot]=arg.split('-')
-      const o=s.objects.find(o=>o.type===type&&cell(o.x,o.y)===+spot)
+      const o=s.objects.find(o=>o.type+'-'+cell(o.x,o.y)===arg)
       if(o) {selected=o;openPanel('object')}
       break
     }

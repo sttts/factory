@@ -267,7 +267,7 @@ function openPanel(id,subject) {
 function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
-  const id=win.dataset.kind, p=state.presses[+id.slice(-1)]
+  const id=win.dataset.kind, p=id==='object'?win.objectTarget:state.presses[+id.slice(-1)]
   if(command==='staffFile'||command==='candidateFile'||command==='fileBack'||command==='back'&&win.fileView) {
     return inspectStaffFile(s,win,command==='back'?'fileBack':action)
   }
@@ -342,7 +342,7 @@ function act(win,action) {
       if(p.removed) win.remove()
       break
     case 'threshold':case 'care': {
-      const drive=id==='object'?s.lines.find(l=>l.id===selected.lineId):p
+      const drive=p?.lineId?s.lines.find(l=>l.id===p.lineId):p
       if(!drive) break
       if(command==='care') drive.auto=drive.auto===false
       else if([10,20,40].includes(n)) {
@@ -554,7 +554,7 @@ function act(win,action) {
       if(!s.objects.includes(selected)) win.remove()
       break
     case 'autosave': case 'load': restore(readSlot(command==='load'?'manual':'autosave')); break
-    case 'boost': p.speed=p.speed===1?1.6:1; break
+    case 'boost': p.speed=p.speed===1.6?1:1.6; break
     case 'compareDoor': compareDoor(); break
     case 'talks': startComparison(s); sharedBreaks(s,!s.talks); break
     case 'find': {

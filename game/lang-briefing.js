@@ -55,9 +55,9 @@ Die Maschine reparieren lassen.|Repair the machine.|Faites réparer la machine.|
 `)
 
 briefingLines.wear=officeSpeech(`
-Die Presse kann jetzt Walzer.|The press can waltz now.|La presse danse la valse.|La pressa balla il valzer.|La prensa baila el vals.|プレスがワルツを覚えました。|冲床会跳华尔兹了。
+Die Maschine kann jetzt Walzer.|The machine can waltz now.|La machine danse la valse.|La macchina balla il valzer.|La máquina baila el vals.|機械がワルツを覚えました。|机器会跳华尔兹了。
 Jetzt warten, bevor sie ausfällt.|Service it before it fails.|Entretenez-la avant la panne.|Faccia manutenzione prima del guasto.|Revísela antes de que falle.|故障する前に整備を。|趁没坏赶紧保养。
-Die Presse klopft lauter als ich.|The press knocks louder than I do.|La presse frappe plus fort que moi.|La pressa bussa più forte di me.|La prensa llama más fuerte que yo.|プレスのノックは私より大きいです。|冲床敲得比我还响。
+Die Maschine klopft lauter als ich.|The machine knocks louder than I do.|La machine frappe plus fort que moi.|La macchina bussa più forte di me.|La máquina llama más fuerte que yo.|機械のノックは私より大きいです。|机器敲得比我还响。
 `)
 
 briefingLines.delivery=officeSpeech(`
@@ -66,7 +66,7 @@ Ankunft prüfen, bevor wir doppelt bestellen.|Check arrival before ordering twic
 `)
 
 briefingLines.material=officeSpeech(`
-Die Presse hat Hunger.|The press is hungry.|La presse a faim.|La pressa ha fame.|La prensa tiene hambre.|プレスは腹ぺこです。|冲床饿了。
+Die Maschine hat Hunger.|The machine is hungry.|La machine a faim.|La macchina ha fame.|La máquina tiene hambre.|機械は腹ぺこです。|机器饿了。
 Bestand prüfen und Nachschub besorgen.|Check stock and arrange supply.|Vérifiez le stock et ravitaillez.|Verifichi le scorte e rifornisca.|Revise existencias y reponga.|在庫を確認し補充を。|查库存并补货。
 Der Nachschub macht Mittagspause.|Supplies are on lunch break.|Le ravitaillement déjeune.|Le scorte sono in pausa pranzo.|El suministro está comiendo.|補給は昼休みです。|补给在午休。
 `)
