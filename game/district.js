@@ -158,6 +158,7 @@ function installTools() {
     const attrs=key==='plan'?'id="planToggle" aria-controls="planner catalogue"':'aria-haspopup="dialog"'
     return '<button type="button" data-tool="'+key+'" '+attrs+' aria-label="'+label+'">'+toolMark(key)+'<span>'+label+'</span></button>'
   }).join('')
+
   // A live bid has a separate focusable target. The map button always opens the surroundings.
   toolbar.insertAdjacentHTML('beforeend','<button id="auctionShortcut" data-panel="land" aria-label="Bauland" hidden>⚑</button>')
   toolbar.onclick=e=>{
@@ -214,8 +215,12 @@ function updateTools() {
   const card=$('#toolcard')
   const current=toolButton(key)
   const bid=$('#auctionShortcut')
-  bid.hidden=!state.network.auction
-  if(!bid.hidden) bid.setAttribute('aria-label',tr('Bauland')+' · '+tr('Auktion'))
+  const auction=state.network.auction
+  if(bid.hidden!==!auction) bid.hidden=!auction
+  if(!bid.hidden) {
+    const title=tr('Auktion fortsetzen')+' · '+addresses[auction.id].town
+    if(bid.getAttribute('aria-label')!==title) bid.setAttribute('aria-label',title)
+  }
   for(const b of document.querySelectorAll('#tools [data-tool]')) {
     b.classList.toggle('active',b===current)
     const expanded=String(b.dataset.tool==='plan'?!!floorPlan:b===toolView?.button&&!building)

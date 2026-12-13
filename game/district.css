@@ -198,11 +198,22 @@ html:is([lang=en],[lang=it]) #tools [data-tool=region] span { font-size:10px }
   #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { padding:0; margin-bottom:40px }
   #tools #auctionShortcut { width:calc(100% - 6px); height:38px }
 }
-@media (max-height:430px) {
-  #tools { max-height:calc(100% - 54px); width:51px; left:4px; top:3px }
-  #tools button { height:40px; min-height:40px }
+/* A short phone fits five thumb targets beside the zoom row, even with a bid in progress. */
+@media (max-height:440px) {
+  main #tools { width:51px; left:4px; top:2px; max-height:calc(100% - 4px); gap:1px }
+  main #tools button { height:42px; min-height:42px }
   #tools button span { display:none }
   #tools button svg { width:34px; max-height:93% }
+}
+@media (max-height:377px) {
+  main .zoom { left:59px }
+}
+@media (max-height:420px) {
+  main #tools:has(#auctionShortcut:not([hidden])) {
+    width:96px; display:grid; grid-template-columns:repeat(2,1fr); gap:2px;
+  }
+  main #tools:has(#auctionShortcut:not([hidden])) [data-tool=region] { margin:0 }
+  main #tools #auctionShortcut { position:static; width:100% }
 }
 .window.land { width:min(386px,96vw) }
 .landLink { margin:8px 0 }
