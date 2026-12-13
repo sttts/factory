@@ -77,7 +77,7 @@ function scenePhotograph(s,event) {
     }
     for(const p of s.presses) if(!p.removed) {
       shade(p.x,p.y,2,2)
-      enqueue(depthAt(p.x+1,p.y+1),()=>drawPress(p,t,!p.access,s.product))
+      enqueue(depthAt(p.x+1,p.y+1),()=>drawPress(p,t,!p.access,homeTooling(s)))
     }
     for(const o of s.fittings) {
       if(localFiles&&o.type==='shed') continue

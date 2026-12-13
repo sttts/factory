@@ -4,7 +4,8 @@
 function natureClearings(s,lots) {
   const [u,v]=shelterDoor
   const clear=[
-    [-16,-17,16,15],[19,-6,28,2],[19,v-3.2,u+4.3,v+3.3],[-Infinity,railY-2,15,railY+4.5],
+    [-16,-17,16,15],[19,-6,28,2],[19,v-3.2,u+4.3,v+3.3],[-Infinity,railY-4.1,15,railY+4.5],
+    [airfieldPoint[0]-5,airfieldPoint[1]-3,16,airfieldPoint[1]+4],
     [-17,18,4,24],[5,18,16,31]
   ]
   function reserve(id,site,level=1) {

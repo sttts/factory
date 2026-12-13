@@ -131,11 +131,28 @@ function yardSounds(s,previous,frame) {
     const [x,y]=receivingBay(s.unloadAt,s)
     unloadSound(s.receipt?.product??previous.product,[x,y-1,.55])
   }
+  const exit=dispatchMotion(s)
+  if(exit&&exit.delivery!=='heavy') {
+    const point=departurePoint(exit)
+    const {delivery,f,age}=exit
+    if(delivery==='rail') {
+      sustain('axles','tool',point,.17,.62+f*.42)
+      if(!age) impact('clank',point,.18,.76,1.4)
+    } else if(delivery==='launch') {
+      sustain('launch','diesel',point,.21,.53+.26*f)
+      if(age&&age<1) impact('ship',point,.52,1.08,24)
+    } else if(delivery==='flight') {
+      const rate=Math.max(.68,.74+f*.47-age*.08)
+      sustain('flight',exit.product===13?'diesel':'tool',point,.21,rate)
+      sustain('slipstream','harbor',point,.16*f,rate*1.76)
+    }
+  }
   const outbound=shippingPosition(s)
   if(outbound.departure<5) {
     frame.shippingY=outbound.y
     const bay=[outbound.x,outbound.y,1]
-    sustain('outbound','diesel',bay,.2,1.18)
+    const car=outbound.departure<2.5&&[12,53].includes(s.shipment?.id)
+    sustain('outbound',car?'car':'diesel',bay,.2,1.18)
     reverseAlarm('outbound',bay,previous?.shippingY-outbound.y,.89)
   }
   const pickup=pickupPosition(s)

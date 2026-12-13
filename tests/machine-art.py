@@ -70,7 +70,62 @@ def check(engine):
             }
             return signatures.size
         }""")
-        print(engine.name, count, "workshop sprites OK")
+        page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
+        exits = page.evaluate("""()=>{
+            const s=state
+            s.water.dock=true
+            s.rail={product:0,cars:2,auto:false,train:null,received:0}
+            s.month=releaseMonth(2010)
+            s.time=MONTH*s.month
+            const ids=products.map((p,id)=>id).filter(id=>{
+                const r=productionRecipe(id)
+                return r.delivery!=='truck'||r.family==='vehicle'
+            })
+            for(const product of ids) {
+                const {delivery}=productionRecipe(product)
+                const duration=handoverSeconds[delivery]
+                const position=()=>{
+                    if(delivery==='heavy'||delivery==='truck') {
+                        const {x,y}=shippingPosition(s)
+                        return [x,y,1]
+                    }
+                    const exit=dispatchMotion(s)
+                    if(exit.product!==product||exit.delivery!==delivery) throw Error('Wrong handover '+product)
+                    return departurePoint(exit)
+                }
+                const frame=zoom=>{
+                    const [x,y,z]=position()
+                    const [u,v]=iso(x,y,z)
+                    Object.assign(camera,{u,v,zoom})
+                    render(s)
+                }
+                s.product=product
+                s.job={product,qty:12,name:products[product].name}
+                s.delivered=12
+                if(duration) {
+                    s.outbound={product,delivery,duration,remaining:duration*.87}
+                    frame(.75)
+                    s.outbound.remaining=duration*.23
+                    frame(1.55)
+                    s.outbound.remaining=0
+                }
+                const before=position()
+                delete s.outbound
+                s.lastBill={...s.job,delivery}
+                s.job=null
+                s.lastShipment=s.time
+                s.shipment={id:product,n:12}
+                if(String(position())!==String(before)) throw Error('Jump at dispatch '+product)
+                frame(1.55)
+                s.time+=1.75/secondsPerDay
+                if(String(position())===String(before)) throw Error('Stalled departure '+product)
+                frame(.75)
+                s.time+=6/secondsPerDay
+                if(dispatchMotion(s)) throw Error('Stale handover '+product)
+            }
+            return ids.length
+        }""")
+        print(engine.name, count, "workshop sprites and", exits, "dispatch variants OK")
 
 
 with sync_playwright() as pw:
