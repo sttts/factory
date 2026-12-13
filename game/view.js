@@ -423,6 +423,7 @@ function drawFactory(s) {
   drawTown(s,enqueue,sky)
   drawKiosk(s,enqueue,sky)
   traffic(motionTime(s),year(s),enqueue,s)
+  drawStreetLamps(s,enqueue,sky.night)
   for(const [x,y,w] of trees) {
     if(inDistrictView(x,y,w*.55,w,w*.06)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
   }
@@ -506,7 +507,7 @@ function drawYard(s,enqueue,sky,fire) {
   }
 
   const {capital,gift,tier}=officeStatus(s)
-  yardEdges(s,enqueue,fenceGrade(capital))
+  yardEdges(s,enqueue,fenceGrade(capital),s.incident?.kind==='Stromausfall'?0:sky.night)
   enqueue(hallBack(s)-1,()=>{
     ctx.save()
     if(building||s.parcels.length&&camera.v<hallBack(s)*dy+20) ctx.globalAlpha=.42

@@ -121,6 +121,27 @@ function architectureEra(period) {
   return period>=2005?3:period>=1985?2:period>=1970?1:0
 }
 
+// The daytime masonry and the night lights share the same pane openings and steel bars.
+function factoryWindows(w,h,era,draw) {
+  if(!era) {
+    for(let x=14;x<w-62;x+=96) draw(x,13,67,81)
+    return
+  }
+  const n=Math.max(1,Math.floor(w/95)),pitch=w/n
+  for(let i=0;i<n;i++) draw(i*pitch+5,10,pitch-10,h-56)
+}
+
+function windowBars(w,h,era) {
+  if(!era) {
+    for(let i=1;i<4;i++) line([i*w/4,0,i*w/4,h],'#254452',2.4)
+    for(let i=1;i<5;i++) line([0,i*h/5,w,i*h/5],'#254452',2.4)
+    return
+  }
+  const bars=era===1?4:era===2?3:2
+  for(let j=1;j<bars;j++) line([w*j/bars,0,w*j/bars,h],ink,2.2)
+  for(const f of era===1?[.34,.66]:[.32]) line([0,h*f,w,h*f],ink,2.4)
+}
+
 // Keep the original brick plinth under the steel windows and later insulated façade.
 function factoryCladding(w,h,era,windows) {
   const wall=era===3?'#dce9e7':era===2?'#b4d2cc':'#e8c996'
@@ -134,19 +155,15 @@ function factoryCladding(w,h,era,windows) {
   rect(0,h-38,w,10,band,ink,1.1)
   rect(0,h-9,w,9,'#667579',ink,1)
   if(!windows) return
-  const n=Math.max(1,Math.floor(w/95)),pitch=w/n
-  for(let i=0;i<n;i++) local(i*pitch+5,10,()=>{
-    const width=pitch-10,height=h-56
+  factoryWindows(w,h,era,(x,y,width,height)=>local(x,y,()=>{
     rect(0,0,width,height,gradient(0,0,0,height,'#477fa1','#79c7da','#f7fcda'),ink,3.8,1)
     poly([1,height*.61,width*.44,2,width*.7,2,1,height*.91],'#ffffff63',null)
     poly([width*.62,height-1,width-1,height*.42,width-1,height*.69,width*.8,height-1],'#fffee481',null)
-    const bars=era===1?4:era===2?3:2
-    for(let j=1;j<bars;j++) line([width*j/bars,0,width*j/bars,height],ink,2.2)
-    for(const f of era===1?[.34,.66]:[.32]) line([0,height*f,width,height*f],ink,2.4)
+    windowBars(width,height,era)
     rect(-2,height+1,width+4,4,steel[0],ink,1.2)
     rect(-3,-2,5,height+7,steel[1],ink,1.1)
     if(era===3) line([6,3,width-4,3],'#dcfffb',2)
-  })
+  }))
 }
 
 function roofTrim(length,era) {
@@ -179,17 +196,15 @@ function wallTexture(w,h,windows,era) {
   rect(0,h-11,w,11,'#aa8e73')
   rect(0,h-13,w,3,'#ffdea2',ink,1)
   if (!windows) return
-  for(let x=14;x<w-62;x+=96) {
-    const y=13
+  factoryWindows(w,h,era,(x,y,width,height)=>{
     rect(x-4,y-4,75,91,'#9b412f',ink,1.6,2)
-    rect(x,y,67,81,gradient(0,y,0,y+81,'#7eb0c8','#e6fbf2','#fff1b1'),ink,3)
+    rect(x,y,width,height,gradient(0,y,0,y+height,'#7eb0c8','#e6fbf2','#fff1b1'),ink,3)
     poly([x+1,y+27,x+24,y+1,x+42,y+1,x+1,y+55],'#fff9e887',null)
     poly([x+66,y+30,x+66,y+40,x+32,y+80,x+19,y+80],'#ffffe996',null)
-    for(let i=1;i<4;i++) line([x+i*16.75,y,x+i*16.75,y+81],'#254452',2.4)
-    for(let i=1;i<5;i++) line([x,y+i*16.2,x+67,y+i*16.2],'#254452',2.4)
+    local(x,y,()=>windowBars(width,height,era))
     rect(x-5,y+82,77,5,'#efd29a')
     rect(x-5,y-7,77,5,'#ffdca2')
-  }
+  })
 }
 
 function wall(x,y,length,side,h=3,windows=true,era=0) {
@@ -531,12 +546,15 @@ function gatePost(grade) {
   })
 }
 
-function pillar(x,y,grade) {
-  at(x,y,0,()=>cached('gate-post-'+grade,-27,-83,54,112,()=>gatePost(grade),2))
+function pillar(x,y,grade,night=0) {
+  at(x,y,0,()=>{
+    cached('gate-post-'+grade,-27,-83,54,112,()=>gatePost(grade),2)
+    if(grade&&night) warmLight(.245,.25,1.59,50,night)
+  })
 }
 
 // A fence is deeper than the yard, but shallower than the adjacent traffic lane.
-function yardEdges(s,enqueue,target) {
+function yardEdges(s,enqueue,target,night) {
   const t=motionTime(s)
   const f=s.perimeter?.level===target?assemblyProgress(s,s.perimeter):1
   const front=Math.floor(f*14)
@@ -553,7 +571,7 @@ function yardEdges(s,enqueue,target) {
     if(!inDistrictView(i,13.89,100,130,80)) continue
     enqueue(i+.5+14.39,()=>at(i,13.89,0,()=>{
       fencePanel(1,grade)
-      if(i%4===0||i===6||i===-6) pillar(0,.25,grade)
+      if(i%4===0||i===6||i===-6) pillar(0,.25,grade,night)
       if(grade===3&&i%3===0) glint(6,-16,t+i)
       if(i%3!==0) rose(.5,.73,grade)
       if(index===front) craftsperson(t,.32,.49,0,1,false)
@@ -567,7 +585,7 @@ function yardEdges(s,enqueue,target) {
     if(!inDistrictView(14.98,j,100,130,80)) continue
     enqueue(15.48+j+.5,()=>at(14.98,j,0,()=>{
       fencePanel(-1,grade)
-      if((j+1)%3===0&&j!==5) pillar(.29,0,grade)
+      if((j+1)%3===0&&j!==5) pillar(.29,0,grade,night)
       if(grade===3&&j%3===0) glint(1,-16,t+j)
       if(j%2===0) rose(.42,.4,grade)
       if(index===front) craftsperson(t,.49,.32,0,-1,false,2)

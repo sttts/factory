@@ -200,11 +200,18 @@ function machineBay(w,d,first,buildingStage,era) {
   }
 }
 
-function bayFloor(s,x,y,w,d,first,stage) {
+// Light the installed shades before adding machinery and people in front of them.
+function bayLights(w,d,first,era,light) {
+  if(d) warmLight(.82,d-1.08,2.28,85,light,era>=2)
+  if(first) for(let u=d?1.38:1.46;u<w;u+=3) warmLight(u,.81,2.32,88,light,era>=2)
+}
+
+function bayFloor(s,x,y,w,d,first,stage,light=0) {
   const era=shopEra(s)
   at(x,y,0,()=>{
     const key=['machine-bay',w,d,first,stage,era].join('-')
     cached(key,-d*dx-24,-152,(w+d)*dx+50,(w+d)*dy+184,()=>machineBay(w,d,first,stage,era),1.25)
+    if(light&&stage<0) bayLights(w,d,first,era,light)
   })
 }
 
@@ -389,10 +396,53 @@ function roofPlant(s,p,site,w) {
   roofFans(w-2.37,1.09,3.73,shopEra(s),p.open?t:0)
 }
 
-function closedHall(s,p,x,y,w,d,entrance=false) {
+// Project the glass once, then mirror the same small sprite for the return wall.
+function litPane(w,h,era,bars) {
+  const key='pane-'+era+'-'+w+'-'+h
+  cached(key,-3,-3,w*dx/unit+6,h+w*.5+6,()=>face(0,0,0,1,()=>{
+    const cool=era>=2
+    const light=cool?['#6eb6cd','#efffff','#abf4f4','#4a99b6']:['#e58b24','#fff9bd','#ffc34b','#bc501b']
+    rect(1.5,1.5,w-3,h-3,gradient(0,0,0,h,...light),null)
+    line([w*.15,h*.25,w*.85,h*.25],'#fffef7d0',3)
+    bars(w,h,era)
+    local(w/2,h/2,()=>warmLight(0,0,0,Math.min(w,h)*.6,.56,cool))
+  }),1.25)
+}
+
+// Cull individual windows on long façades. Keep the pattern independent of camera position.
+function worksLights(x,y,w,d,era,light,id,depot=false) {
+  const [u,v]=iso(x,y),height=depot?2.66:2.8
+  function wallLights(side) {
+    const [left,top]=iso(side?w:0,d,height)
+    let seed=id+(side?1:0)
+    function pane(a,b,width,h,bars=windowBars) {
+      const dim=++seed%3===0
+      if(dim&&reducedDetail()) return
+      const center=a+width/2
+      const cx=left+center*dx/unit,cy=top+b+(side?-.5:.5)*center
+      if(!projectedInView(u+cx,v+cy,width*dx/unit/2+3,width/4+3,h+width/4+3)) return
+      local(cx,cy,()=>{
+        if(side) ctx.scale(-1,1)
+        ctx.translate(-width*dx/unit/2,-width/4)
+        ctx.globalAlpha*=light*(dim?.38:1)*(side?.84:1)
+        litPane(width,h,era,bars)
+      })
+    }
+
+    // The anchor sign occupies the middle window at the shipyard office.
+    if(!side&&depot) {
+      for(const a of depotWindows) if(id!==9||a!==58) pane(a+3,23,34,75,depotBars)
+    } else factoryWindows((side?d:w)*unit,height*unit,era,pane)
+  }
+  wallLights(false)
+  wallLights(true)
+}
+
+function closedHall(s,p,x,y,w,d,entrance=false,light=0) {
   const site=siteFor(p),era=shopEra(s)
   at(x,y,0,()=>{
     cached(['closed',w,d,era].join('-'),-d*dx-12,-180,(w+d)*dx+42,(w+d)*dy+202,()=>closedBay(w,d,era),1.25)
+    if(light) worksLights(x,y,w,d,era,light,p.id)
     if(!entrance) return
     shutter(site,d,era)
     factoryCrest(site,d)
@@ -401,7 +451,7 @@ function closedHall(s,p,x,y,w,d,entrance=false) {
   hitBox('site:'+p.id,x+w/2,y+d/2,-(w+d)/4,(w+d-1)*dx,(w+d)*dy+143,site.name,siteOutput(site)+' · Kein Zutritt')
 }
 
-function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
+function enqueueExtraHall(s,site,p,x,y,enqueue,i,light) {
   const [u,v,w,d]=extraBay(site,i),a=x+u,b=y+v
   if(!inDistrictView(a+w/2,b+d/2,(w+d)*dx/2+142)) return
   const f=i>=activeHalls(s,p)?assemblyProgress(s,p):1
@@ -411,8 +461,8 @@ function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
   // Supplier wings start behind the gate pavement. Sort them at the back corner, clear of the two contacts.
   const depth=site.product===undefined?a+b:a+b+5
   enqueue(depth,()=>{
-    if(f>=1&&!canSeeWorks(s,p)) return closedHall(s,p,a,b,w,d)
-    bayFloor(s,a,b,w,d,true,f<1?Math.floor(f*4):-1)
+    if(f>=1&&!canSeeWorks(s,p)) return closedHall(s,p,a,b,w,d,false,light)
+    bayFloor(s,a,b,w,d,true,f<1?Math.floor(f*4):-1,light)
     const t=motionTime(s)
     if(f<1) {
       crate(a+w-2,b+1,0,1.1)
@@ -436,9 +486,9 @@ function enqueueExtraHall(s,site,p,x,y,enqueue,i) {
   })
 }
 
-function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
+function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress=1,light=0) {
   const plan=worksPlan(site)
-  for(let i=1;i<p?.level;i++) enqueueExtraHall(s,site,p,x,y,enqueue,i)
+  for(let i=1;i<p?.level;i++) enqueueExtraHall(s,site,p,x,y,enqueue,i,light)
   if(!plan.rows) return
   const {w,d,pitch,joined,quay}=plan
   const a=x+plan.x,b=y+plan.y
@@ -454,8 +504,8 @@ function enqueueMachineHall(s,site,id,x,y,enqueue,p,progress) {
     for(let i=0;i<plan.rows;i++) {
       const v=b+i*pitch
       if(!inDistrictView(a+w/2,v+pitch/2,495)) continue
-      if(closed) closedHall(s,p,a,v,w,pitch,!joined&&i===plan.rows-1)
-      else bayFloor(s,a,v,w,pitch,i===0,stage)
+      if(closed) closedHall(s,p,a,v,w,pitch,!joined&&i===plan.rows-1,light)
+      else bayFloor(s,a,v,w,pitch,i===0,stage,light)
     }
     if(closed) return
     if(!p) {
