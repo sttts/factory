@@ -6,6 +6,7 @@ from tempfile import gettempdir
 from playwright.sync_api import sync_playwright
 
 from founding import found_workshop, select_language
+from outlook import check_goal
 
 
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
@@ -126,6 +127,7 @@ def check(engine):
         assert js('state.research.id===19 && state.money===135 && !speed')
         assert act(sheet, 'research:19').is_disabled()
         assert lab.locator('.treeIntro .meter').is_visible()
+        check_goal(page)
         assert not errors, errors[:2]
         print(engine.name, 'all 72 research projects, dependencies, pinning and translated touch navigation OK')
 
