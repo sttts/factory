@@ -15,6 +15,53 @@ const finishFamilies={
   shipyard:{name:'Werft',products:[]}
 }
 
+// Purchased stock, a prepared set or a kit from another job can fill a single interchangeable slot.
+// Separate grades such as the veneer on a wardrobe or the upholstery on a sofa remain distinct.
+const rawSlots={10:'plane',17:'sew',26:'pulp'}
+function substitutesRaw(id,type) {
+  return rawSlots[id]===type
+}
+
+// Tooling gives a standard blank its final form. Keep the specific job visible in the order and catalogue.
+const partNames={
+  18:{stamp:'Schirmgestänge'},
+  20:{stamp:'Spiegelgehäuse'},
+  23:{stamp:'Tischbeschläge'},
+  24:{stamp:'Scharniere und Griffe'},
+  26:{stamp:'Buchdeckel'},
+  38:{rubber:'Dichtungssätze'},
+  40:{circuit:'Unbestückte Platinen',stamp:'Kontaktleisten'},
+  50:{wire:'Generatoren'}
+}
+function recipeInputName(id,type) {
+  return type==='blank'?products[id].material:partNames[id]?.[type]||departments[type][3]
+}
+
+// A department cycle makes one set per saleable unit. Quantities describe sets, never single tyres or cells.
+function recipeInput(id,type) {
+  const product=type==='blank'?null:componentFor(id,type)
+  const replacesRaw=substitutesRaw(id,type)
+  const raw=type==='blank'||replacesRaw
+  const alternatives=[]
+  if(raw) alternatives.push({kind:'stock',product:id})
+  if(product!==null) alternatives.push({kind:'kit',product})
+  if(type!=='blank') alternatives.push({kind:'parts',type,machines:machineChain(type)})
+  if(!raw) alternatives.push({kind:'purchase',type})
+  return {type,product,raw,replacesRaw,name:recipeInputName(id,type),qty:1,unit:'set',alternatives}
+}
+
+// A shared upstream machine must make a separate blank for each downstream branch that consumes one.
+function preparationStages(types,parts) {
+  const stages=[]
+  for(const type of types) {
+    const input=types.indexOf(departments[type][5])
+    stages.push({type,input,count:0,depth:input<0?0:stages[input].depth+1})
+  }
+  const kit=parts.map(type=>types.indexOf(type))
+  for(const part of kit) for(let i=part;i>=0;i=stages[i].input) stages[i].count++
+  return {stages,kit,duration:Math.max(0,...stages.map(stage=>stage.depth))+2}
+}
+
 // Product IDs, never research IDs. The last two tools are serial except for the two sets of matching dies.
 // Each output counts as one commercial unit, e.g. one roll, a matched tyre set or one finished vehicle.
 const productionRecipes=[]
@@ -26,8 +73,12 @@ function defineRecipe(id,family,first,second,unit='piece',site=null) {
   const operations=[first,second].map((key,i)=>({
     key,station:i,family,after:i&&!paired?[first]:[],labour:1,cycle,yield:1
   }))
-  const inputs=partLists[id].map(type=>({type,product:componentFor(id,type),qty:1,unit:'set'}))
-  productionRecipes[id]={id,tech:productTech(id),family,site,delivery,inputs,operations,
+  const inputs=partLists[id].map(type=>recipeInput(id,type))
+  if(!inputs.some(input=>input.replacesRaw)) inputs.unshift(recipeInput(id,'blank'))
+  const workshop=preparationStages(toolChains[id],partLists[id])
+  const tech=productTech(id)
+  productionRecipes[id]={id,tech,family,site,delivery,inputs,operations,workshop,
+    requirements:requirements(tech),uses:downstream[id],components:ingredients[id],hazards:waterProfile(id),
     unit,yield:1,setup:Math.ceil(4*cycle),cycle,paired}
   finishFamilies[family].products.push(id)
 }
@@ -97,4 +148,26 @@ defineRecipe(61,'textile','dyeReclaimedCloth','cutAndSewJacket')
 
 function productionRecipe(id) {
   return Number.isInteger(id)?productionRecipes[id]??null:null
+}
+
+// Keep reverse indexes next to the definitions. The district simulates batches of the same upstream stages.
+const worksRecipes=productionRecipes.map(route=>route.workshop)
+const machineProducts=Object.fromEntries(Object.keys(departments).map(type=>[
+  type,productionRecipes.filter(route=>route.workshop.stages.some(stage=>stage.type===type)).map(route=>route.id)
+]))
+const technologyUses=techniques.map((_,tech)=>({
+  products:productionRecipes.filter(route=>route.tech===tech).map(route=>route.id),
+  next:techniques.flatMap((_,id)=>requirements(id).includes(tech)?[id]:[]),
+  machines:Object.keys(departments).filter(type=>departments[type][2]===tech)
+}))
+
+// These pre-migration workshops may have a prepaid batch or a partially delivered part on the old route.
+const legacySlots={
+  24:['plane','join'],
+  40:['board'],
+  41:['mill','board','engine'],
+  56:['print','mill','sensor']
+}
+function legacyRecipeSlots(id) {
+  return legacySlots[id]??partLists[id]
 }

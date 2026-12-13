@@ -134,7 +134,16 @@ Felgenfräse|Wheel mill|Fraiseuse de jantes|Fresatrice per cerchi|Fresadora de l
 Felgensätze|Wheel rim sets|Jeux de jantes|Set di cerchi|Juegos de llantas|ホイールセット|轮毂套件
 Spiegelbeschichtung|Mirror coating|Argenture de miroirs|Rivestimento specchi|Revestimiento de espejos|鏡面コーティング|镜面镀膜
 Spiegelsätze|Mirror sets|Jeux de miroirs|Set di specchi|Juegos de espejos|ミラーセット|后视镜套件
-Montageroboter|Assembly robot|Robot d’assemblage|Robot di montaggio|Robot de montaje|組立ロボット|装配机器人
+Schirmgestänge|Umbrella frames|Armatures de parapluie|Telai per ombrelli|Varillajes de paraguas|傘の骨組み|伞骨
+Spiegelgehäuse|Mirror housings|Coques de rétroviseur|Gusci degli specchietti|Carcasas de retrovisor|ミラーケース|后视镜外壳
+Tischbeschläge|Desk fittings|Ferrures de bureau|Ferramenta per scrivanie|Herrajes de escritorio|机用金具|书桌五金件
+Scharniere und Griffe|Hinges and handles|Charnières et poignées|Cerniere e maniglie|Bisagras y tiradores|蝶番と取っ手|合页和拉手
+Buchdeckel|Book covers|Couvertures de livre|Copertine|Cubiertas de libros|本の表紙|书封
+Dichtungssätze|Seal sets|Jeux de joints|Kit di guarnizioni|Juegos de juntas|シール一式|密封件套装
+Unbestückte Platinen|Bare circuit boards|Circuits imprimés nus|Schede non assemblate|Placas sin componentes|未実装基板|裸电路板
+Kontaktleisten|Contact strips|Barrettes de contact|Strisce di contatti|Tiras de contactos|接点列|接触条
+Generatoren|Generators|Générateurs|Generatori|Generadores|発電機|发电机
+Karosseriebau|Body shop|Carrosserie|Carrozzeria|Carrocería|車体工場|车身车间
 Karosserien|Car bodies|Carrosseries|Carrozzerie|Carrocerías|車体|车身
 Flügelbau|Wing assembly|Assemblage d’ailes|Montaggio ali|Montaje de alas|主翼組立|机翼装配
 Tragflächen|Wings|Ailes|Ali|Alas|主翼|机翼
