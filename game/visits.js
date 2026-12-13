@@ -62,6 +62,7 @@ function beginVisit(s,id,kind) {
       s.visits??=newVisits()
       const refusals=s.visits.refusals??={}
       refusals[id]??=s.month
+      hildeRefusal(s,p)
     }
     announce(s,siteAt(s,id).name+' · '+(access.banned?'Hausverbot bis '+dateAt(access.banned):declinedAppointment(id,s)))
     return false

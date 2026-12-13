@@ -243,6 +243,7 @@ function estateStage(s,capital=wealth(s)) {
 // Completed extensions can reappear after a loss without a second construction ceremony.
 function checkLandmarks(s) {
   const capital=wealth(s)
+  hildeDay(s,capital)
   const routes=maps.get(s)
   if(routes&&routes.motorCourt!==homeMotorCourt(s,capital)) s.revision++
 

@@ -99,6 +99,7 @@ function takeShares(s,p,points,amount) {
   p.dividend=0
   if(p.owned) s.assetValue+=amount
   else if(p.shares>=51) {
+    hildeTakeover(s,p)
     p.owned=true
     p.bought=s.month
     p.net=p.produced=0

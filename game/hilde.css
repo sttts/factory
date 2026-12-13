@@ -1,0 +1,41 @@
+/* A photograph, a dated note and one line of figures from the appropriate file. */
+.window.reception { width:min(452px,100%) }
+.hilde-note {
+  padding:0 0 6px;
+  margin-bottom:8px;
+  border-bottom:3px double #95754e;
+  overflow-wrap:anywhere;
+}
+.hilde-speech {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  font-size:17px;
+}
+.hilde-portrait {
+  flex:0 0 36%;
+  max-width:151px;
+  aspect-ratio:1;
+  background:#92ccbf url(hilde.webp) no-repeat;
+  background-size:303% 303%;
+  border:2px solid #142b39;
+  border-radius:42% 42% 16% 16%;
+  box-shadow:1px 2px #c09961;
+}
+.hilde-speech strong { display:block; font-size:18px; color:#7f2e21 }
+.hilde-speech time { display:block; font-size:12px; font-weight:bold; color:#735231 }
+.window .hilde-speech p { margin:5px 0; font:italic 17px/1.26 Georgia,serif }
+.hilde-caption,.hilde-receipt {
+  margin:7px 0;
+  background:#ffdf91;
+  border-left:4px solid #ad6830;
+  padding:5px 8px;
+  font-weight:bold;
+}
+.hilde-note .group { margin:7px 0 0 }
+.hilde-note button[data-action="hilde:go"] { border-width:3px; background:linear-gradient(#c0f6dd,#83dacf) }
+@media (max-width:500px) {
+  .hilde-speech { gap:8px }
+  .window .hilde-speech p { font-size:16px }
+  .hilde-portrait { flex-basis:33% }
+}

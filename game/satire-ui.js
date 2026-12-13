@@ -1,13 +1,8 @@
 'use strict'
 
-// Hilde is drawn by the same sprite as in the office. Gustav and Dr Folie have desk portraits.
+// Gustav and Dr Folie have desk portraits. Hilde has a separate illustrated expression sheet.
 function deskPortrait(role) {
   const image=portraitSource(role,()=>{
-    if(role==='secretary') {
-      ctx.translate(82,272)
-      ctx.scale(3.9,3.9)
-      return officeSecretary(2,false,1950)
-    }
     ctx.scale(2,2)
     const chef=role==='chef'
     const hair=chef?'#804225':'#64584f'
@@ -113,22 +108,10 @@ function detectiveNote(result) {
   return line?'<div class="classified"><b>Detektei Paul Spür</b>'+paragraph(line)+'</div>':''
 }
 
-function receptionMessage(s) {
-  const pick=(...keys)=>asides[keys[s.month%keys.length]]
-  if(s.money<0) return pick('bank','red','coins')
-  if(s.strike) return asides.coffee
-  if(s.water.last.dirt>waterLimits(year(s)).dirt) return pick('window','fish')
-  if(s.checks.length) return pick('inspector','calendar')
-  if(s.crisis) return asides.slump
-  if(s.visit) return asides.away
-  if(s.advisorMonth===s.month) return asides.fee
-  if(s.presses.some(p=>!p.removed&&p.health<25)) return pick('press','clank')
-  return pick('appointments','post','pencils','staff','chair','memo','clock','flowers','noise','stamp')
-}
-function receptionPanel(s) {
+function receptionPanel(s,win) {
   const report=productionDiagnosis(s)
   const paid=s.advisorMonth===s.month
-  const intro=speech(deskPortrait('secretary'),'Hilde Band',receptionMessage(s))+
+  const intro=receptionMessage(s,win)+
     group(link('Werkskantine','canteen'),link('Bewerbungspost','hire'),link('Engpässe','constraints'))+
     '<hr><b>Betriebsberatung</b>'
   if(!report.primary) return intro+paragraph(asides.noWork)
