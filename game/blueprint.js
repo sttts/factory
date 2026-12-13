@@ -81,16 +81,18 @@ function blueprintPick() {
   if(pointer.x<0||!floorPlan.parts) return null
   const [u,v]=screenToMap(pointer.x,pointer.y)
   const [x,y]=unproject(u,v)
-  const inside=o=>x<o.x+(o.w||2)&&y<o.y+(o.d||2)&&x>=o.x&&y>=o.y
-  const conflict=floorPlan.parts.filter(o=>inside(o)&&movable(o))
-  if(conflict.length===1) return conflict[0]
-  if(conflict.length>1) return conflict.find(o=>!floorPlan.result.moves.some(m=>m.after===o))||conflict[0]
-  const floor=floorPlan.parts.findLast(inside)
-  if(floor) return floor
-  return floorPlan.parts.findLast(o=>{
+  const front=floorPlan.parts.findLast(o=>{
     const z=planHeight(o)
     return Math.max(0,o.x-x,o.y-y)<=Math.min(z,o.x+(o.w||2)-x,o.y+(o.d||2)-y)
   })
+
+  // When swapping positions, the part left under a moved part must still be reachable.
+  const inside=o=>x<o.x+(o.w||2)&&y<o.y+(o.d||2)&&x>=o.x&&y>=o.y
+  const moved=o=>floorPlan.result.moves.some(m=>m.after===o)
+  if(front&&moved(front)&&inside(front)) {
+    return floorPlan.parts.findLast(o=>inside(o)&&movable(o)&&!moved(o))||front
+  }
+  return front||null
 }
 function buildParts(s) {
   const parts=[...s.presses,...s.fittings,...s.objects]
@@ -161,7 +163,8 @@ function blueprintPiece(o,hot,ghost=false) {
 }
 function drawBlueprint(s) {
   const {result:q,selection,target}=floorPlan
-  const hover=building?null:blueprintPick()
+  const moving=handlePreview()
+  const hover=building||moving||pointer.touch?null:blueprintPick()
   ctx.save()
   regionTerrain()
   cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
@@ -199,15 +202,17 @@ function drawBlueprint(s) {
   }
   for(const o of floorPlan.parts) {
     const hot=hover===o||selection===o||target===o
-    const ghost=q.added.includes(o)||q.moves.some(m=>m.after===o)||o===target
+    const ghost=q.added.includes(o)||q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
     blueprintPiece(o,hot,ghost)
   }
   installedPipes(s)
   serviceLines(s)
   for(const o of new Set([selection,hover,target])) if(o) {
-    const remove=floorPlan.mode==='remove'
-    wireBox(o,remove?'#ff855f':'#ffe276',true)
-    planLabel(o,partName(o),remove?'#a6412b':'#126950',planHeight(o)+.35)
+    const remove=floorPlan.mode==='remove',selected=o===selection||o===target
+    wireBox(o,remove?'#ff855f':selected?'#ffe276':'#b0faff',true)
+    const label=planHeight(o)+.35
+    const aboveGrip=planHeight(o)/2+38/(unit*camera.scale)
+    planLabel(o,partName(o),remove?'#a6412b':selected?'#126950':'#143b52',selected&&movable(o)?Math.max(label,aboveGrip):label)
   }
   if(q.problem) {
     const o=q.problem
@@ -215,8 +220,8 @@ function drawBlueprint(s) {
     planLabel({...o,w:o.w||1,d:o.d||1},'! '+tr(q.issue),'#a02e24',1.26)
   }
   if(project) drawProject(s)
-  else if(building&&building!=='plot'&&pointer.x>=0) {
-    const {cells,issue}=proposal()
+  else if(moving||building&&building!=='plot'&&pointer.x>=0) {
+    const {cells,issue}=moving||proposal()
     for(const o of cells) {
       blueprintPiece(o,true,true)
       wireBox(o,issue?'#ef754b':'#ffea70',true)

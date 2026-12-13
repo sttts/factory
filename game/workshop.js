@@ -28,6 +28,7 @@ function beginConstruction(type) {
   if(!floorPlan&&['tree','pane','gate','wall'].includes(type)) startPlanner()
   if(floorPlan) {
     clearPlanTool()
+    floorPlan.folded=false
     floorPlan.layer=sourceLayer(type)
   }
   if(!inDistrictView(6,5,0)&&type!=='hall'&&type!=='road') showSite(0)

@@ -20,11 +20,11 @@ def check(engine):
         found_company(page)
         js = page.evaluate
 
-        def point(x, y):
-            return page.evaluate("""([x,y])=>{
-                const [u,v]=iso(x+.5,y+.5),r=world.getBoundingClientRect()
+        def point(x, y, z=0):
+            return page.evaluate("""([x,y,z])=>{
+                const [u,v]=iso(x+.5,y+.5,z),r=world.getBoundingClientRect()
                 return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
-            }""", [x, y])
+            }""", [x, y, z])
 
         def capture(name):
             if '--capture' in sys.argv and engine.name == 'chromium':
@@ -264,7 +264,46 @@ def check(engine):
         page.wait_for_function('floorPlan?.parts?.length && !sceneDirty')
         assert page.locator('.matrix [data-plan=tree]').count() == 1
         assert not page.locator('.matrix [data-plan=sensor]').count()
+        assert not page.locator('#planner [data-edit=move], [data-edit=select]').count()
+        grip = page.locator('#moveHandle')
+
+        # A press in front of the back wall wins over the wall's floor tile.
+        page.mouse.click(*point(1.5, 3.5, 1.45))
+        assert js("floorPlan.selection===worksite().presses[0]")
+        assert 'Bodenpresse' in grip.get_attribute('aria-label')
+
+        # Dragging the map over a bench and back keeps the original selection.
+        x, y = point(7, 5)
+        origin = js('[camera.u,camera.v]')
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x+50, y+20)
+        assert js('camera.u') < origin[0]
+        page.mouse.move(x, y)
+        page.mouse.up()
+        assert js("floorPlan.selection===worksite().presses[0] && !floorPlan.history.length")
+        page.mouse.click(*point(6, 9))
+        assert grip.is_hidden() and js("!floorPlan.selection && !building")
+
+        # The grip moves the draft by a grid delta without panning, purchasing or changing the live factory.
         page.mouse.click(*point(7, 5))
+        grip.hover()
+        page.locator('#buttonHelp').wait_for()
+        assert 'Doppelpfeil' in page.locator('#buttonHelp').inner_text()
+        page.mouse.down()
+        page.mouse.move(*point(7.5, 7, .52), steps=5)
+        assert js("handlePreview().cells[0].y===7 && !floorPlan.history.length")
+        capture('grip')
+        page.mouse.up()
+        assert js('''worksite().fittings[1].y===7 && state.fittings[1].y===5 && floorPlan.history.length===1 &&
+                     !floorPlan.selection && !building && state.money===200''')
+        assert js('[camera.u,camera.v]') == origin
+        page.keyboard.press('Control+z')
+        assert js("worksite().fittings[1].y===5 && !floorPlan.history.length")
+
+        # The same grip accepts a tap followed by a destination, including rotation.
+        page.mouse.click(*point(7, 5))
+        page.wait_for_function('!sceneDirty')
         capture('blueprint')
         for network in ('power', 'water', 'drain', 'flow'):
             page.locator(f'[data-edit="{network}"]').click()

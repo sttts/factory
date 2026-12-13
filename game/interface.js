@@ -590,15 +590,25 @@ document.addEventListener('click',e=>{
     if(entry) setProductReturn(panels.lastElementChild,entry)
   }
 })
+const moveHandle=$('#moveHandle')
 let drag=null,pinch=null
 const fingers=new Map()
 function trackPointer(e) {
   placementError=''
   pointer.touch=e.pointerType==='touch'
-  pointer.x=e.offsetX
-  pointer.y=e.offsetY
+  if(e.currentTarget===moveHandle) {
+    const r=world.getBoundingClientRect()
+    pointer.x=e.clientX-r.left
+    pointer.y=e.clientY-r.top
+  } else {
+    pointer.x=e.offsetX
+    pointer.y=e.offsetY
+  }
   if(!speed||floorPlan) sceneDirty=true
-  if(pointer.touch) fingers.set(e.pointerId,[pointer.x,pointer.y])
+  if(pointer.touch&&e.type!=='pointerup') fingers.set(e.pointerId,[pointer.x,pointer.y])
+
+  // Returning to the starting point after a drag must not select the object underneath.
+  if(drag?.id===e.pointerId&&Math.hypot(pointer.x-drag.x,pointer.y-drag.y)>(pointer.touch?10:5)) drag.moved=true
 }
 function fingerSpan() {
   const [[a,b],[x,y]]=fingers.values()
@@ -611,7 +621,7 @@ function releasePointer(e) {
   drag=null
   sceneDirty=true
 }
-world.onpointerdown=e=>{
+world.onpointerdown=moveHandle.onpointerdown=e=>{
   following=null
   world.setPointerCapture(e.pointerId)
   trackPointer(e)
@@ -625,9 +635,11 @@ world.onpointerdown=e=>{
     return
   }
   const start=e.button===0&&strokes.includes(building)?tileUnderPointer():null
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,u:camera.u,v:camera.v,start}
+  const handle=e.currentTarget===moveHandle&&e.button===0?floorPlan.selection:null
+  drag={id:e.pointerId,x:pointer.x,y:pointer.y,u:camera.u,v:camera.v,start,handle}
 }
-world.onpointermove=e=>{
+world.onpointermove=moveHandle.onpointermove=e=>{
+  if(e.currentTarget===moveHandle&&!drag&&!pinch) return
   if(e.pointerType==='touch'&&!fingers.has(e.pointerId)) return
   trackPointer(e)
   if(pinch) {
@@ -638,9 +650,9 @@ world.onpointermove=e=>{
     camera.u=pinch.u-(x-camera.width/2)/scale
     camera.v=pinch.v-(y-camera.height/2)/scale
   } else {
-    if(!drag||drag.id!==e.pointerId||drag.start) return
-    camera.u=drag.u-(e.clientX-drag.x)/camera.scale
-    camera.v=drag.v-(e.clientY-drag.y)/camera.scale
+    if(!drag?.moved||drag.id!==e.pointerId||drag.start||drag.handle) return
+    camera.u=drag.u-(pointer.x-drag.x)/camera.scale
+    camera.v=drag.v-(pointer.y-drag.y)/camera.scale
   }
   clampCamera()
   projectCamera()
@@ -651,23 +663,24 @@ world.onpointerleave=()=>{
     sceneDirty=true
   }
 }
-world.onpointercancel=releasePointer
+world.onpointercancel=moveHandle.onpointercancel=releasePointer
 world.onlostpointercapture=e=>{
   if(fingers.has(e.pointerId)||drag?.id===e.pointerId) releasePointer(e)
 }
-world.onpointerup=e=>{
+
+// WebKit can deliver a quick tap to the grip even after capture moved to the canvas.
+world.onpointerup=moveHandle.onpointerup=e=>{
   if(state.lost||pinch||drag?.id!==e.pointerId) return releasePointer(e)
+  trackPointer(e)
   fingers.delete(e.pointerId)
-  const moved=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)
-  pointer.x=e.offsetX
-  pointer.y=e.offsetY
+  if(drag.handle) return releaseHandle(e)
 
   // Turn once on release so a drag with the right button still pans the map.
-  if(e.button===2&&moved<=5) {
+  if(!drag.moved&&e.button===2) {
     drag=null
     return turnPiece()
   }
-  const single=moved<=(pointer.touch?10:5)&&e.button===0
+  const single=!drag.moved&&e.button===0
   const build=building&&(drag.start||single)
   const plan=build&&!project&&building!=='plot'&&building!=='door'?proposal():null
   drag=null
@@ -696,10 +709,11 @@ function zoom(factor,x=camera.width/2,y=camera.height/2) {
   clampCamera()
   projectCamera()
 }
-world.onwheel=e=>{
+world.onwheel=moveHandle.onwheel=e=>{
   following=null
   e.preventDefault()
-  zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)
+  trackPointer(e)
+  zoom(Math.exp(-e.deltaY*.0015),pointer.x,pointer.y)
 }
 $('#orderPlan').onclick=confirmProject
 $('#revisePlan').onclick=()=>{
@@ -742,7 +756,7 @@ function scrollMap(dt) {
 }
 window.addEventListener('keyup',e=>keys.delete(e.key))
 window.addEventListener('blur',()=>keys.clear())
-world.oncontextmenu=e=>e.preventDefault()
+world.oncontextmenu=moveHandle.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(registry.open||games.open||e.target===document.getElementById('language')) return
   if(e.target.matches('.catalog-search input')) {

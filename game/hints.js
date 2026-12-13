@@ -108,9 +108,8 @@ function surfaceHint(s) {
   if(activeGroup) return {key:'tools:'+activeGroup,host:$('#toolcard'),text:actionHelp('tool',activeGroup),who:1}
   if(floorPlan&&!project) {
     if(floorPlan.confirmExit) return
-    const mode=floorPlan.target?'move':floorPlan.mode
-    const text=building?constructionHelp(building):mode==='select'?actionHelp('planToggle'):actionHelp('edit',mode)
-    return {key:'plan:'+(building||mode),host:$('#planner'),text,who:1}
+    const text=floorPlan.target?actionHelp('relocate'):building?constructionHelp(building):actionHelp('edit',floorPlan.mode)
+    return {key:'plan:'+(building||floorPlan.mode),host:$('#planner'),text,who:1}
   }
   if(building) {
     const anchor=floorPlan?$('#project'):$('#tools button.active')||$('#tools')

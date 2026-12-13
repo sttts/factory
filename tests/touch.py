@@ -46,18 +46,49 @@ def check(engine):
             resize(1024, 768)
             page.screenshot(path=root / 'art/03-spiel/tablet.png', scale='css')
             resize(390, 844)
+
+        # Use browser touch dispatch so real capture, cancellation and synthetic mouse events run.
+        if engine.name == 'chromium':
+            cdp = page.context.new_cdp_session(page)
+
+            def touch(event, points):
+                cdp.send('Input.dispatchTouchEvent', {
+                    'type': event, 'touchPoints': [dict(x=x, y=y, id=i+1) for i, (x, y) in enumerate(points)]
+                })
+
         # Both views must be usable without mouse hover, even on a narrow phone.
         tap('#planToggle')
+        pos = js("""()=>{
+            const [u,v]=iso(8,5.5,.75),r=world.getBoundingClientRect()
+            return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+        }""")
+        assert js("([x,y])=>document.elementFromPoint(x,y)===world", pos)
+        if engine.name == 'chromium':
+            page.touchscreen.tap(*pos)
+            grip = page.locator('#moveHandle').bounding_box()
+            start = [(grip['x'] + grip['width']/2, grip['y'] + grip['height']/2)]
+            dx, dy = js('iso(0,2).map(d=>d*camera.scale)')
+            end = [(start[0][0]+dx, start[0][1]+dy)]
+            before = js('[state.money,camera.u,camera.v]')
+            touch('touchStart', start)
+            touch('touchMove', end)
+            page.wait_for_function('handlePreview()?.cells[0].y===7')
+            touch('touchCancel', [])
+            page.wait_for_function('!drag && !sceneDirty')
+            assert js("floorPlan.selection?.fixture===1 && !floorPlan.history.length && !moveHandle.hidden")
+            touch('touchStart', start)
+            touch('touchMove', end)
+            touch('touchEnd', [])
+            assert js("worksite().fittings[1].y===7 && floorPlan.history.length===1 && state.fittings[1].y===5")
+            assert js('[state.money,camera.u,camera.v]') == before
+            tap('[data-edit=undo]')
+
         tap('[data-edit=matrix]')
         tap('.matrix [data-plan=tree]')
         assert js("building==='tree' && !floorPlan.catalogue")
         tap('#cancelBuild')
         tap('[data-edit=fold]')
         assert js("floorPlan.folded")
-        pos = js("""()=>{
-            const [u,v]=iso(8,5.5,.75),r=world.getBoundingClientRect()
-            return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
-        }""")
         page.touchscreen.tap(*pos)
         assert js('floorPlan.selection?.fixture===1'), js('[floorPlan.selection,camera]')
         tap('[data-edit=move]')
@@ -81,15 +112,7 @@ def check(engine):
         tap('[data-tool=ways]')
         tap('[data-choice=fence]')
 
-        # Use browser touch dispatch so real capture, cancellation and synthetic mouse events run.
         if engine.name == 'chromium':
-            cdp = page.context.new_cdp_session(page)
-
-            def touch(event, points):
-                cdp.send('Input.dispatchTouchEvent', {
-                    'type': event, 'touchPoints': [dict(x=x, y=y, id=i+1) for i, (x, y) in enumerate(points)]
-                })
-
             touch('touchStart', [(130, 430)])
             touch('touchStart', [(130, 430), (250, 430)])
             touch('touchMove', [(88, 440), (328, 440)])

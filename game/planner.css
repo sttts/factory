@@ -27,7 +27,19 @@ body.planning header { filter:saturate(.6) }
 .plan-cost span { font-size:12px; text-align:center; border-radius:5px; background:#e9d8b8; padding:3px }
 .plan-cost b { font-size:14px; display:block }
 #planner [data-edit=order] { width:100%; padding:8px; margin-top:6px; background:linear-gradient(#83ead1,#2fbeaa); font-size:14px }
-#planner [data-edit=move] { background:#ffc756 }
+#moveHandle {
+  position:absolute; z-index:1; width:48px; height:40px; padding:4px 5px;
+  transform:translate(-50%,-50%); touch-action:none; cursor:grab; border-radius:14px;
+  background:linear-gradient(#fff7b2,#ffbf3e); box-shadow:inset 0 2px #fff9d1,inset 0 -3px #de8628,0 2px 0 #14283b,0 0 0 2px #fff7c0;
+}
+#moveHandle[hidden] { display:none }
+#moveHandle svg { width:100%; pointer-events:none; filter:drop-shadow(0 1px #fff6bf) }
+#moveHandle:is(:hover,:focus-visible) { background:linear-gradient(#fffde1,#ffdc6b); outline:3px solid #6effe2 }
+#moveHandle:active { cursor:grabbing }
+#moveHandle.compact { width:38px; height:30px; padding:2px 3px; border-radius:11px }
+
+/* Keep a generous touch target without covering the whole bench when zoomed out. */
+@media(pointer:coarse) { #moveHandle::before { content:""; position:absolute; inset:-9px -6px } }
 #planner :is([data-edit=problem],[data-edit=resume]) { background:linear-gradient(#a6f2da,#40c5ab) }
 #planner [data-edit=cut],#planner [data-edit=discard] { color:#983021 }
 .plan-error { font-weight:700; color:#992f23 }

@@ -6,7 +6,8 @@ function startPlanner(target) {
   if(floorPlan||state.lost||state.remodel||decisionDesk.open) return
   if(toolView?.key!=='plan') leaveTool(false)
   const draft=newRemodel(state)
-  floorPlan={...draft,catalogue:camera.width>=800}
+  // Keep the factory visible above the quote on a portrait phone.
+  floorPlan={...draft,catalogue:camera.width>=800,folded:!target&&camera.width<800&&camera.height>camera.width}
   following=null
   panels.replaceChildren()
   document.body.classList.add('planning')
@@ -53,6 +54,7 @@ function queueChange(edit) {
     placementError=issue
     return updateUI(true)
   }
+  if(camera.width<800) floorPlan.folded=false
   clearPlanTool()
   reviewPlan()
 }
@@ -67,13 +69,53 @@ function selectMove(target) {
   if(!movable(target)) {placementError='Maschine wählen';return}
   floorPlan.target=target
   worksite().rot=target.rot||0
+  pointer.x=pointer.y=-1
   building='relocate'
   floorPlan.mode='select'
 }
-function moveProposal([x,y]) {
-  const o=shiftPart(floorPlan.target,x,y,worksite().rot)
+function moveProposal([x,y],target=floorPlan.target,rot=worksite().rot) {
+  const o=shiftPart(target,x,y,rot)
   return {cells:[o],issue:!owned(worksite(),x,y)?'Grundstück kaufen':''}
 }
+function queueMove(target,{x,y,rot}) {
+  return queueChange({kind:target.fixed?'wallMove':'move',target,x,y,rot})
+}
+
+// Keep the grabbed point on the object, including tall or multi-tile machines.
+function handlePreview() {
+  const o=drag?.handle
+  if(!o||!drag.moved||floorPlan?.selection!==o) return
+  const [x,y]=unproject((pointer.x-drag.x)/camera.scale,(pointer.y-drag.y)/camera.scale)
+  return moveProposal([o.x+Math.round(x),o.y+Math.round(y)],o,o.rot||0)
+}
+function releaseHandle(e) {
+  const {handle}=drag
+  const preview=handlePreview()
+  releasePointer(e)
+  if(floorPlan?.selection!==handle||floorPlan.confirmExit) return
+  if(!preview) {
+    if(!held) plannerAction('move')
+    return
+  }
+
+  // A drop on the toolbar or back on the starting tile leaves the draft alone.
+  const next=preview.cells[0]
+  if((handle.x!==next.x||handle.y!==next.y)&&document.elementFromPoint(e.clientX,e.clientY)===world) queueMove(handle,next)
+}
+
+// The grip follows the centre of the wireframe in CSS pixels, independent of canvas resolution.
+function positionHandle() {
+  const o=floorPlan?.selection
+  const hidden=!movable(o)||floorPlan.confirmExit||!!(drag?.handle&&drag.moved)
+  if(moveHandle.hidden!==hidden) moveHandle.hidden=hidden
+  if(hidden) return
+  const [u,v]=iso(o.x+(o.w||2)/2,o.y+(o.d||2)/2,planHeight(o)/2)
+  moveHandle.classList.toggle('compact',camera.scale<.7)
+  moveHandle.style.left=camera.x+u*camera.scale+'px'
+  moveHandle.style.top=camera.y+v*camera.scale+'px'
+  moveHandle.setAttribute('aria-label',tr('Versetzen')+' · '+partName(o))
+}
+
 function removePart(o) {
   if(o.wild) return {kind:'cut',x:o.x,y:o.y}
   if(o.fixed) return {kind:o.y===0||o.x===0?'outer':'gap',x:o.x,y:o.y}
@@ -82,18 +124,15 @@ function removePart(o) {
 function planClick() {
   const target=blueprintPick()
   if(floorPlan.mode==='remove'&&target) return queueChange(removePart(target))
-  floorPlan.confirmExit=false
+  clearPlanTool()
   floorPlan.selection=target
-  floorPlan.folded=false
+  if(target&&!movable(target)) floorPlan.folded=false
   updateUI(true)
 }
 function planPlacement(plan) {
   const [x,y]=tileUnderPointer()
   const {target}=floorPlan
-  if(target) {
-    if(target.fixed) return queueChange({kind:'wallMove',target,x,y,rot:worksite().rot})
-    return queueChange({kind:'move',target,x,y,rot:worksite().rot})
-  }
+  if(target) return queueMove(target,{x,y,rot:worksite().rot})
   if(building==='plot') return queueChange({kind:'plot',i:plotAt(x,y)})
   if(building==='door') return queueChange({kind:'door',y:x===5?y:-1})
   if(!plan.cells.length) {placementError=plan.issue;return}
@@ -125,7 +164,7 @@ function showPlanProblem() {
   const [u,v]=iso(o.x+(o.w||1)/2,o.y+(o.d||1)/2,.65)
   Object.assign(camera,{u,v,zoom:Math.max(1.35,Math.min(1.8,camera.zoom))})
 
-  // On a phone the quote covers the lower half of the hall. Tapping the part reopens it.
+  // Leave the problem visible above the quote on a small screen.
   if(camera.width<=800||camera.height<=510) {
     floorPlan.catalogue=false
     floorPlan.folded=true
@@ -134,7 +173,7 @@ function showPlanProblem() {
 }
 function plannerAction(action) {
   if(!floorPlan) return
-  const {selection}=floorPlan
+  const {selection,mode}=floorPlan
   if(action==='undo'&&(project||floorPlan.confirmExit)) return escapePlanner()
   if(action==='problem') return showPlanProblem()
   if(Object.hasOwn(serviceLayers,action)) {
@@ -157,9 +196,12 @@ function plannerAction(action) {
     if(!floorPlan.history.length) delete floorPlan.exhaustSource
     return reviewPlan()
   }
-  if(action==='move') selectMove(selection)
+  if(action==='move') {
+    floorPlan.folded=false
+    selectMove(selection)
+  }
   if(action==='cut') return queueChange(removePart(selection))
-  if(action==='remove') floorPlan.mode='remove'
+  if(action==='remove'&&mode!=='remove') floorPlan.mode='remove'
   if(action==='plot') {building='plot';showDistrict(true)}
   if(action==='rail'||action==='harbor') {
     if(action==='rail') focusRail()
@@ -179,6 +221,10 @@ function switchPlannerTool(key) {
 }
 
 function installPlanner() {
+  // Pointer taps go through the map gesture handler. Keep keyboard activation available.
+  moveHandle.onclick=e=>{
+    if(!e.detail&&movable(floorPlan?.selection)) plannerAction('move')
+  }
   $('#planner').onclick=e=>{
     const action=e.target.closest('button')?.dataset.edit
     if(action) plannerAction(action)
@@ -226,6 +272,7 @@ function planCatalogue(site) {
   for(const b of box.querySelectorAll('[data-plan]')) b.classList.toggle('active',building===b.dataset.plan)
 }
 function planBoard() {
+  positionHandle()
   const panel=$('#planner'),toggle=$('#planToggle')
   toggle.disabled=!!state.remodel||state.lost
   const label=state.remodel?tr('Umbau')+' · '+countdown(state.remodel.until-state.time)+' s':tr('Bauen')
@@ -256,13 +303,14 @@ function planContents() {
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
   const name=o||target
   const details=name?'<b>'+partName(name)+' · '+(name.w||2)+' × '+(name.d||2)+'</b>':''
-  const action=o?(movable(o)?planControl('move','Versetzen'):'')+(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
+  const prompt=o?(movable(o)?'<br>'+tr('Doppelpfeil ziehen oder antippen.'):''):(target?' · ':'')+tr(tip)
+  const action=o?(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
     planControl('remove','Abreißen',false,mode==='remove')
   const compact=!!building&&(camera.width<800||camera.height<460)
   return title+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
-    '<div class="plan-cost">'+totals+'</div><p>'+details+(o?'':(target?' · ':'')+tr(tip))+'</p>'+
+    '<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
-    '<div class="plan-buttons">'+action+planControl('select','Markieren',false,!building&&mode==='select')+planControl('undo','Rückgängig',!history.length)+'</div>'+
+    '<div class="plan-buttons">'+action+planControl('undo','Rückgängig',!history.length)+'</div>'+
     servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+(compare||'')+
     '<div class="plan-buttons">'+planControl('compare','Probelauf',!canOrder,!!compare)+planControl('discard','Verwerfen')+'</div>'+
     planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+countdown(q.duration)+' s')+'</button>')))
