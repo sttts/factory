@@ -67,6 +67,18 @@ def check(engine):
                 return r.top-point+2>=$('header').getBoundingClientRect().bottom &&
                     r.left>=$('#tools').getBoundingClientRect().right && r.bottom<=$('.zoom').getBoundingClientRect().top
             }""")
+
+        # A long translation or a wide system font may need more room than the map provides.
+        large = page.add_style_tag(content='#coach p { font-size: 22px !important }')
+        page.wait_for_function("""()=>{
+            const info=coach.querySelector('.advice')
+            const r=coach.getBoundingClientRect()
+            return info.scrollHeight>info.clientHeight && getComputedStyle(info).overflowY==='auto' &&
+                r.top>=document.querySelector('header').getBoundingClientRect().bottom+15 &&
+                r.bottom<=document.querySelector('.zoom').getBoundingClientRect().top &&
+                [...coach.querySelectorAll('.hint-actions button')].every(b=>b.getBoundingClientRect().bottom<=r.bottom)
+        }""")
+        large.evaluate("el=>el.remove()")
         page.set_viewport_size(size)
         first = js('gameId')
         snapshot = js('snapshot()')

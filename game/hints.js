@@ -340,12 +340,13 @@ function placeHint() {
   anchor.classList.add('hint-target')
   const side=anchor.closest('#tools')
   const below=box.top<innerHeight/2
-  const width=coach.offsetWidth,height=coach.offsetHeight
   const x=box.left+box.width/2,y=box.top+box.height/2
   const zoom=$('.zoom').getBoundingClientRect()
 
   // Keep the welcome clear of the construction tools and both rows of phone controls.
   const edge=anchor.closest('header,footer')?.getBoundingClientRect()||box
+  if(tip.tour) coach.style.setProperty('--tour-space',Math.floor(zoom.top-edge.bottom-22)+'px')
+  const width=coach.offsetWidth,height=coach.offsetHeight
   const end=innerWidth-width-6
   const start=anchor.id==='guide'?Math.min(end,$('#tools').getBoundingClientRect().right+6):
     anchor.dataset.deal&&innerWidth>760?Math.min(box.right-24,zoom.right+4):6
