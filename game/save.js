@@ -255,6 +255,13 @@ function validateState(s,fail) {
   const pastMonth=m=>Number.isSafeInteger(m)&&m>=0&&m<=s.month
   if(s.advisorMonth!==undefined&&!pastMonth(s.advisorMonth)) fail()
   if(s.dinner!==undefined&&(!pastMonth(s.dinner?.month)||!Number.isInteger(s.dinner.tier)||!staffDinners[s.dinner.tier])) fail()
+  const advice=s.advice
+  if(advice!==undefined&&(!advice||s.advisorMonth===undefined||!Object.hasOwn(stages,advice.stage)||
+    !Number.isInteger(advice.product)||!products[advice.product]||typeof advice.reason!=='string'||advice.reason.length>160||
+    !Number.isSafeInteger(advice.gap)||advice.gap<0||advice.started!==null&&!Number.isFinite(advice.started)||
+    advice.order!==null&&(typeof advice.order!=='string'||advice.order.length>160))) fail()
+  if(s.dinner?.seats!==undefined&&(!Number.isSafeInteger(s.dinner.seats)||s.dinner.seats<=0||
+    !Number.isFinite(s.dinner.gain)||s.dinner.gain<=0||s.dinner.gain>staffDinners[s.dinner.tier].mood)) fail()
   if(s.dinner?.serving!==undefined&&![0,1,2,3].includes(s.dinner.serving)) fail()
   if(s.purchase?.lunchDue!==undefined&&!Number.isFinite(s.purchase.lunchDue)) fail()
   if(s.missedMeal!==undefined) {

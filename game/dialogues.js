@@ -149,7 +149,8 @@ function serveDinner(s,tier) {
   if(s.money<price||s.mood>=100) return false
   book(s,-price,'Werksessen · '+meal.name)
   const serving=s.dinner?.tier===tier?((s.dinner.serving||0)+1)%4:0
-  s.dinner={month:s.month,tier,serving}
+  const seats=s.workers.length,gain=Math.min(100-s.mood,meal.mood)
+  s.dinner={month:s.month,tier,serving,seats,gain}
 
   // The receiving shift plans lunch around this particular truck's promised arrival.
   if(s.talks&&s.purchase?.arrives>s.time) s.purchase.lunchDue=s.purchase.arrives
@@ -157,10 +158,21 @@ function serveDinner(s,tier) {
   return true
 }
 
+// Keep a dated point of comparison, never a reference to a live machine or a mutable order.
+function diagnosisRecord(s,report) {
+  const {stage,product,reason}=report.primary
+  const lot=report.line||s.job
+  const gap=constraintImpact(s,report)?.gap??0
+  return {stage,product,reason,gap,started:lot?.started??lot?.since??null,order:lot?.name??null}
+}
+
 // A retainer buys the current month's advice. A second click or a reload never bills twice.
 const advisoryFee=18
 function hireAdvisor(s) {
-  if(s.lost||s.advisorMonth===s.month||s.money<advisoryFee||!productionDiagnosis(s).primary) return false
+  if(s.lost||s.advisorMonth===s.month||s.money<advisoryFee) return false
+  const report=productionDiagnosis(s)
+  if(!report.primary) return false
+  s.advice=diagnosisRecord(s,report)
   book(s,-advisoryFee,'Betriebsberatung')
   s.advisorMonth=s.month
   return true

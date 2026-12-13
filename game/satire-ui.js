@@ -108,9 +108,11 @@ function authorityGreeting(s,authority) {
 }
 
 // The detective's note is a postscript, so it never obscures the actual result or its cost.
-function detectiveNote(result) {
-  const line={tip:asides.tip,recruited:asides.infiltrate,caught:asides.caught,copied:asides.plans,stopped:asides.books}[result]
-  return line?'<div class="classified"><b>Detektei Paul Spür</b>'+paragraph(line)+'</div>':''
+function detectiveNote(result,status,confirmed) {
+  const event={recruited:asides.infiltrate,caught:asides.caught,copied:asides.plans,stopped:asides.books}[result]
+  const line=event||(confirmed?asides.confidential:result==='tip'?asides.expiredLead:
+    status==='willing'||status==='paid'?asides.unconfirmed:asides.noEntry)
+  return '<div class="classified"><b>Detektei Paul Spür</b>'+paragraph(line)+'</div>'
 }
 
 function receptionMessage(s) {
@@ -131,9 +133,29 @@ function receptionPanel(s) {
   const intro=speech(deskPortrait('secretary'),'Hilde Band',receptionMessage(s))+
     group(link('Werkskantine','canteen'),link('Bewerbungspost','hire'),link('Engpässe','constraints'))+
     '<hr><b>Betriebsberatung</b>'
-  if(!report.primary) return intro+paragraph(asides.noWork)
-  if(!paid) return intro+paragraph(asides.terms)+button('Dr. Folie · '+mark(advisoryFee),'advisor',s.money<advisoryFee)
-  return intro+advisoryReport(s,report)
+  const summary=intro+adviceComparison(s,report)
+  if(!report.primary) return summary+paragraph(asides.noWork)
+  if(!paid) return summary+paragraph(asides.terms)+button('Dr. Folie · '+mark(advisoryFee),'advisor',s.money<advisoryFee)
+  return summary+advisoryReport(s,report)
+}
+
+function adviceComparison(s,report) {
+  const saved=s.advice
+  if(!saved||s.month-s.advisorMonth>1) return ''
+  const lot=report.line||s.job
+  const label='<span>'+asides.savedFinding+'</span> · '+dateAt(s.advisorMonth)
+  const details=row(stages[saved.stage].name,saved.reason)+row('Entgangene Stückzahl',saved.gap+' × '+products[saved.product].name)
+  const current=report.primary&&diagnosisRecord(s,report)
+  const same=r=>saved.product===r.product&&saved.stage===r.stage&&saved.reason===r.reason
+  function conclusion() {
+    if(s.month!==s.advisorMonth) return asides.oldFinding
+    if(!lot) return asides.endedLot
+    if(saved.started!==(lot.started??lot.since??null)||saved.order!==(lot.name??null)) return asides.changedLot
+    if(!current) return asides.clearedFinding
+    if(![...report.causes.values()].some(same)) return asides.movedFinding
+    return same(current)&&current.gap<saved.gap?asides.lessFinding:asides.stillFinding
+  }
+  return '<div class="diary-entry"><b>'+label+'</b>'+details+paragraph(conclusion())+'</div>'
 }
 
 function advisoryReport(s,report) {
@@ -148,14 +170,35 @@ function advisoryReport(s,report) {
     estimate+limit+group(pressureActions(s,r))
 }
 
+function cookGreeting(s) {
+  if(s.missedMeal?.month===s.month-1&&!s.missedMeal.resolved) return asides.latePlate
+  if(activePact(s)?.meal&&s.month%2===0) return asides.cookPact
+  if(s.workers.some(w=>w.application&&w.joined===s.month)) return asides.newApron
+  if(s.dinner?.month===s.month-1) return [asides.cookThin,asides.cookPlain,asides.cookFine][s.dinner.tier]
+  return asides['cook'+(s.month%6||'')]
+}
+
+function trayPicture(tier) {
+  const image=portraitSource('canteen:'+tier,()=>{
+    ctx.translate(73,98)
+    ctx.scale(5,5)
+    lunchTray(.6,tier)
+  })
+  return '<img width="58" height="62" alt="" src="'+image+'">'
+}
+
 function canteenPanel(s) {
   const ordered=s.dinner?.month===s.month?s.dinner.tier:null
-  const greeting=activePact(s)?.meal&&s.month%2===0?asides.cookPact:asides['cook'+(s.month%6||'')]
-  const quote=ordered===null?greeting:asides['meal'+ordered+['','b','c','d'][s.dinner.serving||0]]
+  const quote=ordered===null?cookGreeting(s):asides['meal'+ordered+['','b','c','d'][s.dinner.serving||0]]
   const header=speech(deskPortrait('chef'),'Gustav Kelle',quote)+row('Stimmung',s.mood+' %')+meter(s.mood)
   const back=group(link('Arbeitsbedingungen','shift'),link('Vorzimmer','reception'))
-  if(ordered!==null) return header+row(dateAt(s.month),staffDinners[ordered].name)+row('Nächstes Werksessen',dateAt(s.month+1))+back
-  return header+paragraph(asides.dinner)+staffDinners.map((meal,i)=>{
+  if(ordered!==null) {
+    const {seats,gain}=s.dinner
+    const receipt=seats?row(seats+' × '+staffDinners[ordered].name,mark(Math.ceil(seats*staffDinners[ordered].cost)))+
+      row('Stimmung','+'+gain):row(dateAt(s.month),staffDinners[ordered].name)
+    return header+group(trayPicture(ordered),receipt)+row('Nächstes Werksessen',dateAt(s.month+1))+back
+  }
+  return header+paragraph(asides.dinner)+row('Belegschaft',s.workers.length)+staffDinners.map((meal,i)=>{
     const price=dinnerPrice(s,i)
     return '<div class="menu-dish">'+row(meal.name,button('+'+Math.min(100-s.mood,meal.mood)+' · '+mark(price),'dinner:'+i,
       !s.workers.length||s.money<price||s.mood>=100))+'<small>'+asides['dish'+i]+'</small></div>'

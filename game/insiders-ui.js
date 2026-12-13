@@ -97,8 +97,9 @@ function insiderQuote(s,p,slot,status) {
   if(status==='away') return 'Heute ist das Tor zu. Versuchen Sie es nach dem Wiederanlauf.'
   if(status==='loyal') return 'Mein Lohn kommt pünktlich. Und mit dem Pförtner spiele ich Skat. Soll ich ihn mal rufen?'
   if(status==='paid') return 'Einen Gefallen. Dann kennen wir uns wieder nur vom Sehen.'
-  if(r?.cash<0||r?.losses) return 'Die Bank ruft jetzt öfter an als meine Mutter. Wissen Sie, wer hier zuletzt Geld gesehen hat? Der Briefträger.'
-  if(r?.violation>s.month) return 'Nach dem Unfall gab es eine Schweigeminute. Die gilt hier offenbar immer noch.'
+  const confirmed=r?.intelUntil>s.month
+  if(confirmed&&(r.cash<0||r.losses)) return 'Die Bank ruft jetzt öfter an als meine Mutter. Wissen Sie, wer hier zuletzt Geld gesehen hat? Der Briefträger.'
+  if(confirmed&&r.violation>s.month) return 'Nach dem Unfall gab es eine Schweigeminute. Die gilt hier offenbar immer noch.'
   if(p.buildUntil>s.time) return 'Für eine neue Halle reicht es. Für meine Zulage brauchen sie noch einen Kostenvoranschlag.'
   return [
     'Mein Verbesserungsvorschlag hängt am schwarzen Brett. Unter dem Namen vom Meister. Was zahlen Sie für die nächste Idee?',
@@ -139,8 +140,8 @@ function insiderPanel(s,p,talk) {
   const back=group(button('Werk ansehen','visit:'+p.id))
   const outcome=result==='caught'?row('Geldstrafe',mark(-150)) :
     result==='copied'?row('Fremde Pläne',button(products[product].name,'catalog:'+product)):
-    r?.incident?row(mishaps[r.incident.kind],dateAt(r.incident.until)):''
-  const info=head+outcome+detectiveNote(result)+(status==='paid'?worksAccessPanel(s,p):''),report=insiderReport(s,p)
+    r?.incident&&(r.intelUntil>s.month||canSeeWorks(s,p))?row(mishaps[r.incident.kind],dateAt(r.incident.until)):''
+  const info=head+outcome+detectiveNote(result,status,r?.intelUntil>s.month)+(status==='paid'?worksAccessPanel(s,p):''),report=insiderReport(s,p)
   if(status==='loyal'||status==='away') return info+report+back
 
   function action(kind,label,id) {
