@@ -451,9 +451,12 @@ function validateManagement(s,fail) {
        !Array.isArray(r.declined)||r.declined.length>routineRoles.length||!r.declined.every(role=>routineRoles.includes(role))||
        !Array.isArray(r.days)||r.days.length>MONTH||r.days.some(d=>!natural(d?.day)||!natural(d.count))) fail()
     const t=r.takeover,f=t?.first
-    if(t!==undefined&&(!natural(t?.id)||!siteOwned(s,t.id)||!Number.isFinite(t.at)||t.at<0||t.at>s.time||
+    if(t!==undefined&&(!natural(t?.id)||!t.id||!addresses[t.id]||!Number.isFinite(t.at)||t.at<0||t.at>s.time||
        !natural(t.before)||!natural(t.after))) fail()
     if(f!==undefined&&(!['production','sales','dispatch'].includes(f?.action)||!natural(f.qty)||!natural(f.month))) fail()
+
+    // A replacement owner keeps the workshop address, never our director's report.
+    if(t&&!siteOwned(s,t.id)) delete r.takeover
   }
   if(m===undefined) return
   if(!dict(m)||!policy(m.policy)||!dict(m.units)||!Array.isArray(m.reports)||m.reports.length>60||
