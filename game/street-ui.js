@@ -14,9 +14,10 @@ function streetTarget(person,x,y,z,w,h) {
   hitBox('street',x,y,z,w,h,person.name+' · '+streetMode(person),streetStory(person)[0]).citizen=person
 }
 
-function streetPassenger(car,x,y,seconds) {
+function streetPassenger(car,x,y,seconds,period) {
   const {lane,scooter}=car
-  const person=streetResident(car.passenger??passengerNumber(car,seconds),scooter?6+scooter:lane)
+  const rider=lane===2?(scooter?scooter-1:cyclingEra(period)):undefined
+  const person=streetResident(car.passenger??passengerNumber(car,seconds),scooter?6+scooter:lane,rider)
   if(lane===2) {
     streetTarget(person,x,y,-.29,72,49)
     streetTarget(person,x,y,0,43,94)
@@ -31,6 +32,12 @@ function streetPortrait(canvas,person) {
   const previous=ctx
   setup(canvas.getContext('2d'))
   try {
+    if(person.rider!==undefined) {
+      ctx.translate(99,190)
+      ctx.scale(4,4)
+      riderSprite(person.route===2?assets.radfahrer:assets.eroller,person.rider)
+      return
+    }
     ctx.translate(74,303)
     ctx.scale(4,4)
     pedestrian(person,1,0,1,false,true)

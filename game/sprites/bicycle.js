@@ -181,9 +181,13 @@ function riderSprite(img,id) {
   },3)
 }
 
+function cyclingEra(period) {
+  return period>=2015?3:period>=1992?2:period>=1975?1:0
+}
+
 function cyclist(distance,period) {
   if(!assets.radfahrer.naturalWidth) return
-  const era=period>=2015?3:period>=1992?2:period>=1975?1:0
+  const era=cyclingEra(period)
   const spin=distance*unit/cycleRadius,crank=spin*.4
   const leg=near=>face(0,(near?3.5:-3.5)/unit,0,1,()=>{
     cyclingLeg(near?crank:crank+Math.PI,near,era)

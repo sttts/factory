@@ -8,14 +8,14 @@ const streetNames=[
 const streetFamilies=['Feierabend','Kurz','Siebenschön','Yilmaz','Flott','Schuster','Bunt','Weber','Lang','Rossi','Klein',
   'Kupfer','Pfeiffer','König','Schmitz','Blum','Wolke','Nguyen','Krause','Hellwig','Sommer','Müller','Funke','Vogel']
 
-function streetResident(serial,route) {
+function streetResident(serial,route,rider) {
   // A stride coprime to the story count cycles through every story on every route.
   const key=((serial+streetLimit)*11+route)>>>0
   let bits=Math.imul(key^0x7f4a7c15,0x45d9f3b)
   bits=Math.imul(bits^(bits>>>16),0x45d9f3b)>>>0
-  const female=route===8||route!==7&&!!(bits&1)
+  const female=!!((rider??bits)&1)
   const name=streetNames[+female][bits>>>1&15]+' '+streetFamilies[(bits>>>5)%streetFamilies.length]
-  return {key,route,name,female,look:bits>>>10&255,tone:bits>>>18&3,hair:(bits>>>20)%5,voice:bits>>>8}
+  return {key,route,rider,name,female,look:bits>>>10&255,tone:bits>>>18&3,hair:(bits>>>20)%5,voice:bits>>>8}
 }
 
 // Fresh donations make the local news. Regulars remember a favourite cause for years.

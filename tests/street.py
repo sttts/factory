@@ -13,10 +13,10 @@ def check(engine, touch=False):
     with engine.launch() as browser:
         viewport = {'width': 390, 'height': 844} if touch else {'width': 1360, 'height': 850}
         page = browser.new_page(locale='de-DE', viewport=viewport, has_touch=touch)
-        page.set_default_timeout(5500)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(game.as_uri())
+        page.set_default_timeout(5500)
         found_company(page)
         js = page.evaluate
         js("""()=>{
@@ -80,6 +80,12 @@ def check(engine, touch=False):
             panel.wait_for(state='visible')
             assert name in panel.inner_text() and mode in panel.inner_text(), panel.inner_text()
             assert panel.locator('.speech p').inner_text() != teaser
+            if route in (2, 7):
+                assert js("""()=>{
+                    const win=document.getElementById('win-street'),person=win.interview.person
+                    const data=win.querySelector('.speech canvas').getContext('2d').getImageData(0,0,160,160).data
+                    return person.rider===0&&!person.female&&data.filter((alpha,i)=>i%4===3&&alpha>100).length>6000
+                }""")
             for question in ('brand', 'goods', 'town', 'brand'):
                 panel.locator(f'[data-action="askStreet:{question}"]').click()
                 assert panel.locator('blockquote p').inner_text()
