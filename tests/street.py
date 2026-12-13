@@ -9,6 +9,48 @@ from founding import found_company
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
 
 
+def check_fences(page):
+    # Compare the real queue with the same panels painted before the two passing neighbours.
+    page.evaluate("""()=>{
+        const previous=ctx,canvas=document.createElement('canvas'),s=startShift()
+        canvas.width=480
+        canvas.height=320
+        setup(canvas.getContext('2d',{willReadFrequently:true}))
+        try {
+            for(const vertical of [false,true]) for(const zoom of [1,2.4]) {
+                const p=vertical?6:9
+                const [u,v]=vertical?iso(15.5,p,.7):iso(p,14.7,.7)
+                focusMap(u,v,zoom,false)
+                projectCamera()
+                ctx.setTransform(zoom,0,0,zoom,240-u*zoom,160-v*zoom)
+                const sample=items=>{
+                    ctx.clearRect(u-240,v-160,480,320)
+                    for(const item of items) item.draw()
+                    return ctx.getImageData(0,0,480,320).data
+                }
+                const byDepth=(a,b)=>a.depth-b.depth
+                for(const grade of [0,3]) {
+                    const panels=[]
+                    yardEdges(s,(depth,draw)=>panels.push({depth,draw}),grade,0)
+                    panels.sort(byDepth)
+                    if(!panels.length) throw Error('Missing fence')
+                    for(const offset of [0,.28,.62,.94]) {
+                        const walkers=[0,2].map(lane=>({lane:lane+Number(vertical),serial:8+lane,
+                            p:p+offset+(lane?1:-1),waiting:false}))
+                        const people=[]
+                        pavementScene(0,{walkers},(depth,draw)=>people.push({depth,draw}))
+                        const passers=people.slice(-2)
+                        if(passers.length!==2) throw Error('Missing pedestrians')
+                        const expected=sample(panels.concat(passers.sort(byDepth)))
+                        const actual=sample(passers.concat(panels).sort(byDepth))
+                        if(actual.some((n,i)=>n!==expected[i])) throw Error('Fence covered a passer-by '+[vertical,grade,offset])
+                    }
+                }
+            }
+        } finally {setup(previous)}
+    }""")
+
+
 def check(engine, touch=False):
     with engine.launch() as browser:
         viewport = {'width': 390, 'height': 844} if touch else {'width': 1360, 'height': 850}
@@ -31,6 +73,8 @@ def check(engine, touch=False):
         }""")
         if '--capture' in sys.argv and not touch:
             page.screenshot(path='/private/tmp/factory-ped-check.png')
+        if not touch:
+            check_fences(page)
 
         # Use the actual hit map and keep the mouse down while the car moves out from under it.
         for mode, route in [('Im Auto', 0), ('Im Auto', 1), ('Mit dem Rad', 2), ('Zu Fuß', 3), ('Mit dem E-Roller', 7)]:
@@ -44,7 +88,7 @@ def check(engine, touch=False):
                 }
                 const road=state.network.traffic
                 const nearest=items=>items.sort((a,b)=>Math.abs(a.p-14)-Math.abs(b.p-14))[0]
-                const car=nearest(road.cars.filter(c=>c.lane===(route===7?2:route)&&(route!==7||c.scooter===1)))
+                const car=route===3?null:nearest(road.cars.filter(c=>c.lane===(route===7?2:route)&&(route!==7||c.scooter===1)))
                 const walker=nearest(road.walkers.filter(w=>w.lane===route-3))
                 const {x,y}=car?streetBody(car,true):{x:walker.p,y:walkingLanes[walker.lane].fixed}
                 focusMap(...iso(x,y,1),1.55,false)

@@ -135,7 +135,7 @@ let dismissalVisitor
 function briefingHeader(s,v,w,mood) {
   const knock=v.phase==='knock'?'<div class="briefing-knock">Klopf, klopf!</div>':''
   const controls=dismissalVisitor===v?'':'<div class="briefing-options">'+knock+officeChoice('Kündigung prüfen','fire',!canGiveNotice(s,w))+'</div>'
-  return '<div class="briefing-speaker">'+personnelFace(w,s,mood)+'<div><strong>'+properName(w.name)+'</strong>'+
+  return '<div class="briefing-speaker">'+personnelFace(w,s,mood)+'<div><strong>'+properName(w.name)+' '+staffStars(w)+'</strong>'+
     '<div>'+w.job+' · '+traits[w.trait]+'</div><div class="briefing-mood"><span>Stimmung</span>'+moodMeter(mood)+mood+' %</div></div>'+controls+'</div>'
 }
 
@@ -150,10 +150,10 @@ function demandPanel(s,t,w) {
   }
   let label,facts
   if(action==='coach') {
-    facts=row(properName(t.peer.name),t.peer.job)+row('Können',t.peer.ability+'/5 → '+(t.peer.ability+1)+'/5')
+    facts=row(properName(t.peer.name)+' '+staffStars(t.peer),t.peer.job)+row('Können',t.peer.ability+'/5 → '+(t.peer.ability+1)+'/5')
     label='Lehrgang · 1 Monat · 16 M'
   } else if(candidate) {
-    facts=row(properName(candidate.name),t.job+' · '+candidate.ability+'/5')+row('Grundlohn pro Monat',unitMark(candidate.wage))
+    facts=row(properName(candidate.name)+' '+staffStars(candidate,'candidateFile'),t.job)+row('Grundlohn pro Monat',unitMark(candidate.wage))
     label='Einstellen'
   } else {
     facts=s.jobAds?.includes(t.job)?advertStatus(s,t.job):row(t.job,dateAt(s.month+1))

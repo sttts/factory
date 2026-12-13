@@ -553,11 +553,13 @@ function pillar(x,y,grade,night=0) {
   })
 }
 
-// A fence is deeper than the yard, but shallower than the adjacent traffic lane.
+// The fence follows the last full private tile. Leave room for the wide caps
+// and sort each section by its far end so a coat or bag can pass in front.
 function yardEdges(s,enqueue,target,night) {
   const t=motionTime(s)
   const f=s.perimeter?.level===target?assemblyProgress(s,s.perimeter):1
-  const front=Math.floor(f*14)
+  const front=Math.floor(f*13)
+  const south=Math.floor(yardKerb.south),east=Math.floor(yardKerb.east)
   function rose(x,y,grade) {
     if(grade&&assets.busch.naturalWidth) at(x,y,0,()=>{
       cached('rose',-34,-36,68,42,()=>sprite('busch',0,0,68,.93),2)
@@ -565,27 +567,28 @@ function yardEdges(s,enqueue,target,night) {
   }
 
   let section=0
-  for(let i=-6;i<16;i++) {
+  for(let i=-6;i<east;i++) {
     if (i>=1&&i<6||i>=-5&&i<=-3) continue
     const index=section++,grade=index<front?target:target-1
-    if(!inDistrictView(i,13.89,100,130,80)) continue
-    enqueue(i+.5+14.39,()=>at(i,13.89,0,()=>{
+    if(!inDistrictView(i,south,100,130,80)) continue
+    enqueue(i+south,()=>at(i,south-.5,0,()=>{
       fencePanel(1,grade)
       if(i%4===0||i===6||i===-6) pillar(0,.25,grade,night)
       if(grade===3&&i%3===0) glint(6,-16,t+i)
-      if(i%3!==0) rose(.5,.73,grade)
+      if(i%3!==0) rose(.5,.31,grade)
       if(index===front) craftsperson(t,.32,.49,0,1,false)
     }))
   }
   section=0
   const court=target>=2&&homeMotorCourt(s)
-  for(let j=-1;j<14;j++) {
+  for(let j=-1;j<south;j++) {
     if(j>=9&&j<13||court&&j>=0&&j<3) continue
     const index=section++,grade=index<front?target:target-1
-    if(!inDistrictView(14.98,j,100,130,80)) continue
-    enqueue(15.48+j+.5,()=>at(14.98,j,0,()=>{
+    if(!inDistrictView(east,j,100,130,80)) continue
+    enqueue(east+j,()=>at(east-.5,j,0,()=>{
       fencePanel(-1,grade)
-      if((j+1)%3===0&&j!==5) pillar(.29,0,grade,night)
+      if((j+1)%3===0&&j!==5) pillar(.25,0,grade,night)
+      if(j===south-1) pillar(.25,.75,grade,night)
       if(grade===3&&j%3===0) glint(1,-16,t+j)
       if(j%2===0) rose(.42,.4,grade)
       if(index===front) craftsperson(t,.49,.32,0,-1,false,2)

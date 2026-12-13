@@ -243,6 +243,14 @@ LOWER RIGHT: cheerful modern female commuter, rich brown skin, dark curly ponyta
 Visual style: gorgeous finely inked Franco-Belgian cartoon illustration with rich, carefully painted shading and warm highlights, dark navy crisp detailed outlines, soft warm sunlight from upper left, readable shapes, folds, seams, enamel glints on the bell, vintage children's adventure album quality. Charming illustrated real people with distinct personalities. No stick figures, no geometry, no 3D render. Transparent background.
 ```
 
+## [Cyclists from behind](radfahrer-ruecken.png)
+
+Generated with the built-in Imagegen tool using [the front views](radfahrer.png) as a reference.
+
+```text
+Create a companion to the reference radfahrer.png sprite sheet. Keep the four illustrated cyclists, their order, fabrics, headwear, body proportions and finely inked vintage European comic book look. Change the viewing direction for all four characters. We now see their BACKS from behind their LEFT shoulder looking down 30 degrees. EVERY cyclist is riding AWAY toward the UPPER RIGHT of the image. See mainly their backs, backs of heads and their left ears. DO NOT show smiling faces. They lean slightly to the right of the page, hands ahead to the right, belt left of the hands. In this isometric rear three-quarter view the short chrome handlebar runs diagonally from upper left to lower right, the closer hand is on the RIGHT of the image. Show hands holding grips, the bell and a very short central stem. Back of blue workman's overalls with crossed suspenders, red neckerchief and tweed flat cap top left. Back of redheaded woman with white polka dot hairband, burnt orange shirt, yellow scarf top right. Back of sporty cyclist with white-blue helmet and teal purple jersey bottom left. Back of woman with yellow rain jacket, dark backpack and dark blue helmet with yellow stripe and curly ponytail bottom right. Crop EXACTLY at waist, include belt but no legs, no saddle, no bicycle below handlebars. Square 2 by 2 grid of four isolated matching upper body sprites at equal scale, each sprite fully inside its quadrant, keep clear transparent gutters between sprites, no gridlines or shadows or text, true transparent background.
+```
+
 ## [Electric scooters](eroller.png)
 
 ```text

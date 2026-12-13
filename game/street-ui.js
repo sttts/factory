@@ -16,9 +16,13 @@ function streetTarget(person,x,y,z,w,h) {
 
 function streetPassenger(car,x,y,seconds,period) {
   const {lane,scooter}=car
-  const rider=lane===2?(scooter?scooter-1:cyclingEra(period)):undefined
-  const person=streetResident(car.passenger??passengerNumber(car,seconds),scooter?6+scooter:lane,rider)
-  if(lane===2) {
+  const rider=lane>=2?(scooter?scooter-1:cyclingEra(period)):undefined
+  const serial=car.passenger??passengerNumber(car,seconds)
+
+  // Keep the existing bicycle portrait and avoid sharing poll answers across parallel journeys.
+  const passenger=lane>2?-3*serial-(lane-2):serial
+  const person=streetResident(passenger,scooter?6+scooter:Math.min(2,lane),rider)
+  if(lane>=2) {
     streetTarget(person,x,y,-.29,72,49)
     streetTarget(person,x,y,0,43,94)
     return

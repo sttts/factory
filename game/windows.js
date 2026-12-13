@@ -302,7 +302,7 @@ function moodMeter(mood) {
 }
 
 function confirmDismissal(s,w,confirm,cancel) {
-  return '<div class="dismiss">'+paragraph(w.name+' wirklich entlassen? Der Arbeitsplatz muss neu besetzt werden.')+
+  return '<div class="dismiss">'+(confirm.startsWith('briefing:')?'':staffStars(w))+paragraph(w.name+' wirklich entlassen? Der Arbeitsplatz muss neu besetzt werden.')+
     row('Kündigungsfrist · '+noticeMonths+' Monate',dateAt(s.month+noticeMonths))+
     group(button('Ja, kündigen',confirm,!canGiveNotice(s,w)),button('Abbrechen',cancel))+'</div>'
 }
@@ -425,16 +425,34 @@ const skillStar='<svg viewBox="0 0 16 16" aria-hidden="true">'+
   '<path fill="#ffce31" stroke="#66401c" stroke-width="1.25" stroke-linejoin="round" d="M8 1 10.1 5.4 15 6.1 11.5 9.5 12.3 14.5 8 12.1 3.7 14.5 4.5 9.5 1 6.1 5.9 5.4Z"/>'+
   '<path fill="#fff49c" d="M8 2.6V8L3 6.5 6.3 6Z"/><path fill="#e6871e" d="M8 8 13.4 6.5 10.8 9.2 11.5 13.2 8 11.3Z"/></svg>'
 
+// Resolve the target by serial, even if somebody leaves or the roster is sorted during a visit.
+function staffStars(w,kind='staffFile') {
+  if(!w?.ability) return ''
+  const level=Math.max(1,Math.min(5,Math.trunc(w.ability)))
+  const rating='Fähigkeit '+level+'/5'
+  const subject=kind==='candidateFile'?'Bewerbungsakte':'Personalakte'
+  const tag=kind?'button':'span'
+  const command=kind?'data-action="'+kind+':'+w.serial+'"':'role="img" tabindex="0"'
+  return '<'+tag+' class="staff-stars" '+command+' data-rating="'+level+'"'+(w.job==='Forschung'?' data-lab':'')+
+    ' aria-label="'+rating+(kind?' · '+subject:'')+'" title="'+rating+'">'+skillStar.repeat(level)+'</'+tag+'>'
+}
+
+function staffSkillHelp(el) {
+  const level=Number(el.dataset.rating)
+  const effect=el.hasAttribute('data-lab')?
+    'Im Labor bis zu '+Math.round((labSpeed([{ability:level}])-1)*100)+' % mehr Forschungstempo.':
+    'Je höher das Können im Team, desto schneller arbeiten die Pressen.'
+  const caption=el.dataset.action?.startsWith('candidateFile:')?'Bewerbungsakte öffnen':'Personalakte öffnen'
+  return tr('Fähigkeit '+level+'/5')+' · '+tr(effect)+(el.dataset.action?'\n'+tr(caption):'')
+}
+
 function staffRow(s,{w,i,mood=workerMood(s,w)}) {
   const trait=traits[w.trait]
   const face='<span class="staff-portrait" title="Stimmung '+mood+' % · '+trait+'">'+moodMeter(mood)+personnelFace(w,s,mood)+'</span>'
-  const level=Math.max(0,Math.min(5,Math.trunc(w.ability)||0))
-  const skill='Fähigkeit '+level+'/5'
-  const stars='<span class="staff-stars" role="img" aria-label="'+skill+'" title="'+skill+'">'+skillStar.repeat(level)+'</span>'
   const notice=w.notice?'<br><b class="notice-date">'+noticeLabel(w)+'</b>':''
   const wait=staffSort==='Wartezeit'?' · '+Math.floor((w.agent?.totalWait||0)*secondsPerDay)+' s':''
   const role=[w.job,staffAbsence(w)].filter(Boolean).join(' · ')
-  return row(face+stars+'<b title="'+trait+'">'+w.name+'</b>'+notice+'<br><small>'+role+wait+'</small>',button('Akte','worker:'+i))
+  return row(face+staffStars(w)+'<b title="'+trait+'">'+w.name+'</b>'+notice+'<br><small>'+role+wait+'</small>',button('Akte','worker:'+i))
 }
 
 function staffPanel(s) {
@@ -466,14 +484,15 @@ function bargainingPanel(s) {
   if(!s.union) return ''
   const w=spokesperson(s)
   const pact=activePact(s)
-  if(pact) return speech(personnelFace(w,s),w.name+' · Tarifvertrag','Abgemacht. Bis '+dateAt(pact.until-1)+' gilt ein Mindestlohn von '+pact.wage.toLocaleString('de-DE')+' %'+(pact.meal?' und ein warmes Mittagessen.':'.'))
-  if(s.delayUntil>s.month) return speech(personnelFace(w,s),w.name+' · Gewerkschaft','Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')
+  const name=properName(w.name)+' '+staffStars(w)
+  if(pact) return speech(personnelFace(w,s),name+' · Tarifvertrag','Abgemacht. Bis '+dateAt(pact.until-1)+' gilt ein Mindestlohn von '+pact.wage.toLocaleString('de-DE')+' %'+(pact.meal?' und ein warmes Mittagessen.':'.'))
+  if(s.delayUntil>s.month) return speech(personnelFace(w,s),name+' · Gewerkschaft','Noch bis '+dateAt(s.delayUntil)+'. Dann steht die Presse.')
   const action=meal=>{
     const a=wageProposal(s,meal)
     return button((meal?'4 % mehr + Mittagessen · '+mark(a.cost)+' einmalig':'8 % mehr Lohn')+' · '+mark(a.monthly)+'/Monat','pact:'+(meal?'meal':'raise'),meal&&a.cost>s.money)
   }
   const quote=unionReply(s,w)||(s.hours>8?s.hours+' Stunden am Stück schafft hier nur die Stechuhr.':'Die Dosen werden voller. Wann sind unsere Lohntüten dran?')
-  return speech(personnelFace(w,s),w.name+' · '+(s.strike?'Streik!':'Gewerkschaft'),quote)+
+  return speech(personnelFace(w,s),name+' · '+(s.strike?'Streik!':'Gewerkschaft'),quote)+
     paragraph('Sechs Monate Lohnbindung und Arbeitsfrieden. Mit Essen steigt die Stimmung stärker.')+
     group(action(false),action(true),s.delayUntil===undefined?button('Einen Monat vertagen · −8 Stimmung, dann Streik','pact:delay'):'')
 }
@@ -499,9 +518,10 @@ function applicationNote(w) {
 
 function mailPanel(s) {
   const seen=new Set()
+  const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
   return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+routineOffer(s,'staff')+
     (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+
-    (s.mailReply?speech(personnelFace(s.mailReply),s.mailReply.name,s.mailReply.text):'')+
+    (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
     (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
     (s.plots?group(button('Gruppe einstellen · 10','groupHire:10'),button('Gruppe einstellen · 50','groupHire:50')):'')+
     s.applicants.map((w,i)=>{
@@ -510,17 +530,67 @@ function mailPanel(s) {
       const more='Ich komme aus der Abteilung '+w.job+'. '+['Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.','Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.','Ein trockener Platz im Hof genügt mir als Pausenraum.','Mein Zeugnis ist alphabetisch sortiert.','Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.'][w.trait]
       const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
       seen.add(body)
-      return '<div class="letter">'+personnelFace(w)+'<b>'+w.name+'</b> · '+w.job+'<br>'+traits[w.trait]+' · Erfahrung '+w.ability+'/5'+applicationNote(w)+paragraph(body)+
+      return '<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
         row('Grundlohn pro Monat',unitMark(w.wage))+
         interviewPanel(w)+
         group(button('Einstellen','hire:'+i,s.workers.length>=staffLimit(s)),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
     }).join('')
 }
+
+// The same personnel file can be read during a mandatory visit without granting a raise or ending it.
+function staffDossier(s,w,candidate=false) {
+  const heading=candidate?'Bewerbungsakte':'PERSONALAKTE'
+  const status=candidate?'':row('Eintritt',dateAt(w.joined))
+  const letter=candidate&&!w.application?paragraph(application(w)):applicationRecord(w)
+  return '<div class="letter dossier">'+personnelFace(w,candidate?undefined:s)+'<small>'+heading+' · NR. '+(w.serial+1)+'</small>'+
+    '<h3>'+properName(w.name)+' '+staffStars(w,null)+'</h3>'+paragraph(w.job+' · '+traits[w.trait])+
+    status+row('Grundlohn',unitMark(w.wage))+(candidate?'':paragraph('„'+workerRemark(s,w)+'“'))+letter+'</div>'
+}
+
+function staffFilePreview(s,{serial,candidate}) {
+  const w=(candidate?s.applicants:s.workers).find(p=>p.serial===serial)
+  const back=button('‹ Zurück','fileBack')
+  if(!w) return back+paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')
+  const record=staffDossier(s,w,candidate)
+  if(candidate) return back+record
+  const {trust,mood}=rapport(s,w)
+  return back+record+row('Stimmung',mood+' %')+row('Vertrauen',trust+' %')+
+    (w.notice?paragraph(noticeLabel(w)):'')
+}
+
+function inspectStaffFile(s,win,action) {
+  const [key,id]=action.split(':'),serial=Number(id)
+  const content=win.querySelector('.content')
+
+  // Return to the exact letter or request that was being read.
+  if(key==='fileBack') {
+    const view=win.fileView
+    if(!view) return
+    delete win.fileView
+    refreshPanel(win)
+    content.scrollTop=view.scroll
+    content.querySelector('[data-action="'+view.action+'"]')?.focus({preventScroll:true})
+    return
+  }
+
+  // A paused conversation and an unsigned application must retain their own controls.
+  const candidate=key==='candidateFile'
+  const index=(candidate?s.applicants:s.workers).findIndex(p=>p.serial===serial)
+  if(index<0) return
+  if(!candidate&&win.dataset.kind!=='briefing'&&win.dataset.kind!=='worker') {
+    personIndex=index
+    return openPanel('worker')
+  }
+  win.fileView={action,serial,candidate,scroll:content.scrollTop}
+  refreshPanel(win)
+  content.scrollTop=0
+  content.querySelector('[data-action=fileBack]')?.focus({preventScroll:true})
+}
+
 function workerPanel(s) {
   const w=s.workers.find(a=>a.serial===personSerial)
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
-  return '<div class="letter dossier">'+personnelFace(w,s)+'<small>PERSONALAKTE · NR. '+(w.serial+1)+'</small><h3>'+w.name+'</h3>'+
-    paragraph(traits[w.trait]+' · Fähigkeit '+w.ability+'/5')+row('Eintritt',dateAt(w.joined))+row('Grundlohn',unitMark(w.wage))+paragraph('„'+workerRemark(s,w)+'“')+applicationRecord(w)+'</div>'+
+  return staffDossier(s,w)+
     workerMemory(s,w)+(w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
@@ -575,6 +645,7 @@ function objectPanel(s,o,d) {
 }
 
 function panelText(id,s,win) {
+  if(win?.fileView) return staffFilePreview(s,win.fileView)
   const target=inspectedMachine(s,win||{dataset:{kind:id}})
   if(target) return machineWindow(s,target,win)
   if(isNetworkPanel(id)) return networkPanel(id,s,win)
@@ -847,7 +918,7 @@ function panelIcon(id) {
   }
   const key=keys[id]||id
   if(key==='plan') return $('#planToggle svg').cloneNode(true)
-  const source=key==='clock'?$('#calendar canvas'):document.querySelector('header [data-panel="'+key+'"] canvas')
+  const source=panelCanvases.get(key)
   if(!source) return
   const icon=document.createElement('canvas')
   icon.width=source.width

@@ -112,7 +112,7 @@ The main line works down the list. Reorder queued jobs with **↑** and **↓** 
 
 **Suppliers** compares remaining stock with the next delivery. A **+** means the truck should arrive with time to spare. A **−** warns how long the line may run dry. Open the entry to compare prices and order quantities from several suppliers. Trucks already on the road keep their agreed prices and arrival times. After receipt, **Reorder** opens the material you just received.
 
-**Research** shows your current project and progress. Click to find it in the research tree or catalog. Once a green check appears, a click opens the first matching offer, construction preview or improved part of the business. You decide whether to buy or sign. After the last shipment, **Orders** opens fresh offers if the queue is empty.
+**Research** stays on the right of the bottom bar as you browse orders. On small phones, look for the flask and its progress bar. Select it to open the research tree or find your current project in the catalog. Once a green check appears, a click opens the first matching offer, construction preview or improved part of the business. You decide whether to buy or sign. After the last shipment, **Orders** opens fresh offers if the queue is empty.
 
 Other entries cover offers, tenders, auctions, negotiations, acquisitions, deliveries, payments received and loan installments. Click one to open its window. **Auction** takes you to the contested plot to raise your bid. If you win, **Build plant** opens the product list. Track construction, then choose **Manage** to open the new plant. The check mark also leads to plant management after a takeover. On small screens, swipe sideways or page through entries with **‹** and **›**.
 
@@ -388,6 +388,7 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 - `python3 tests/volumes.py --capture` follows the first 120 cans to pickup and checks the market report. `python3 tests/estate.py` checks all six estate stages and the title.
 - `python3 tests/hints.py --all --packed` checks the tour, first events, help buttons and separate preferences for different companies.
 - `python3 tests/help.py --all` checks help, long presses without purchases and saving a pending decision. `python3 tests/inspection.py --packed --all` checks requirements and remedies. `python3 tests/guide.py --packed` plays the first stages through to the seventh controlling stake.
+- `python3 tests/layers.py --all` checks the four map views, draft and diagnosis round trips, seven languages and tab handover in the packaged game. Add `--capture` to save comparison images in the system temporary directory.
 - `python3 tests/visits.py --all` reloads mid-drive, buys shares and returns home. `python3 tests/board.py --all` checks the IPO, final warning and dismissal.
 - `python3 tests/patents.py --all --packed` checks early research, staff proposals, filing with an attorney and patent expiry.
 - `python3 tests/monument.py --all` checks all three statues, newspaper stories, language changes and the alternative location for older saves. `python3 tests/capture_monument.py` films the unveilings with Chromium and FFmpeg.

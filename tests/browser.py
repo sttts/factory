@@ -70,13 +70,13 @@ def check_traffic(page):
         window.originalTrees=trees.slice()
     }""")
     for month in (0, 400):
-        for x,y,time in [(0,19,(33-1.75-.28)/2.35),(20,5,(1.75+2.72)/2.35)]:
+        for x,y,time in [(.35,19.35,(33-1.75-.28)/2.35),(20.35,5.35,(1.75+2.72)/2.35)]:
             region=page.evaluate("""([x,y,time,month])=>{
                 state.time=time/secondsPerDay
                 state.month=savedMonth=month
                 const [u,v]=iso(x,y)
                 // On the eastern road sample the bonnet, clear of the paint works' rooftop sign.
-                Object.assign(camera,{u:x===0?u:u-25,v:v-(x===0?84:145),zoom:2})
+                Object.assign(camera,{u:x<1?u:u-25,v:v-(x<1?94:145),zoom:2})
                 const b=world.getBoundingClientRect()
                 return {x:Math.round(b.left+b.width/2)-5,y:Math.round(b.top+b.height/2)-5,width:10,height:10}
             }""",[x,y,time,month])
@@ -177,7 +177,7 @@ def run(engine):
         assert page.locator('#gameList [aria-current=true]').is_visible()
         page.locator('#leaveGames').click()
         assert page.evaluate("saveLocal('manual') && readSlot('manual')!==null")
-        tab('lab')
+        page.locator('#business [data-deal=lab]').click()
         act('research:1')
         close()
 

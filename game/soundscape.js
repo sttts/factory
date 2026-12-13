@@ -155,7 +155,7 @@ function engineSound(key,pose,diesel,elapsed) {
 function streetSounds(s,previous,frame) {
   const elapsed=previous?frame.time-previous.time:0
   for(const car of s.network.traffic?.cars||[]) {
-    if(car.lane===2) continue
+    if(car.lane>=2) continue
     const pos=streetBody(car,year(s)>=1980)
     if(inDistrictView(pos.x,pos.y,240)) engineSound(car,pos,false,elapsed)
   }

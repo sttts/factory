@@ -79,7 +79,7 @@ def check(engine):
         assert bubble.is_hidden()
 
         # Each panel has its own recall button. Muting tips never disables deliberate help.
-        lab = page.locator('header [data-panel=lab]')
+        lab = page.locator('#business [data-deal=lab]')
         lab.click()
         topic('panel:lab')
         beside_dialog()

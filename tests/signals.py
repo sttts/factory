@@ -50,7 +50,7 @@ def check(engine):
                 if(road&&pavement!==road) throw Error('Signal colours leaked onto the road')
                 road=pavement
                 for(const draw of heads) draw()
-                return [sample(15.69,18.79),sample(19.31,14.68),sample(15.69,14.68),sample(19.31,18.79)]
+                return junctionPosts.map(([x,y])=>sample(x,y))
             })
             setup(original)
             return phases

@@ -121,9 +121,10 @@ function patentFile(s,key,visit) {
   const since=c.filed+patentReview
   const origin=patentOrigin(key,c)
   let story=''
-  if(c.author&&!visit) story='<div class="inventor">'+personnelFace(c.author)+'<div><b>'+properName(c.author.name)+'</b>'+
+  const author=c.author&&s.workers.find(w=>w.serial===c.author.serial)
+  if(c.author&&!visit) story='<div class="inventor">'+personnelFace(c.author)+'<div><b>'+properName(c.author.name)+' '+staffStars(author)+'</b>'+
     paragraph('„'+patentQuip(key,c)+'“')+'</div></div>'
-  if(visit&&c.author&&c.author.serial!==visit.serial) story=row('Idee von',properName(c.author.name))
+  if(visit&&c.author&&c.author.serial!==visit.serial) story=row('Idee von',properName(c.author.name)+' '+staffStars(author))
   const timeline=state==='idea'?patentApplication(s,key,c,visit):
     row('Antrag eingereicht',dateAt(c.filed))+
     (state==='pending'?meter((s.month-c.filed)*100/patentReview)+row('Entscheidung',dateAt(since)):
