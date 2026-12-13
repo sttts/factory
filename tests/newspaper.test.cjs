@@ -51,7 +51,7 @@ test('an original research quote and customer survive discounts, market changes 
     s.skills.push(1,16)
     const n=frontPage(s)
     const product=techProduct(n.project)
-    s.objects.push({...footprint('saw',1,10,0),age:0,health:100})
+    s.objects.push(commissionAsset(s,{...footprint('saw',1,10,0),health:100}))
     s.month++
     refreshMarket(s)
     s.news.unshift({...n,stories:[]})
