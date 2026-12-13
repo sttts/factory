@@ -277,3 +277,51 @@ test('a supplier failure cancels only its own lorry, including after a saved dir
   `)
   assert.deepEqual([...result],[120,true,24,null])
 })
+
+test('plans remember their terms across month-end without signing or reserving any goods',()=>{
+  const results=model(`
+    const s=startShift()
+    grantTechnology(s,1)
+    grantTechnology(s,2)
+    const before=JSON.stringify([s.money,s.stock,s.orderQueue,s.job])
+    for(const id of [1,2,1]) {
+      onAnnouncement(s,'Ready','success','lab','launch:'+id)
+      rememberOffer(s,id)
+    }
+    const saved=deserialize(serialize(s))
+    const uncommitted=JSON.stringify([s.money,s.stock,s.orderQueue,s.job])===before
+    const same=!proposalChanged(saved,1)&&!proposalChanged(saved,2)
+    saved.month++
+    refreshMarket(saved)
+    const changed=proposalChanged(saved,1)&&proposalChanged(saved,2)
+    rememberOffer(saved,1)
+    const separate=!proposalChanged(saved,1)&&proposalChanged(saved,2)
+    selectOrder(saved,saved.contracts[1])
+    selectOrder(saved,saved.contracts[1])
+    const remaining=saved.proposals.map(p=>p.product).join(',')
+    forgetOffer(saved,2)
+    ;[s.proposals.length,s.noticeBoard.length,uncommitted,same,changed,separate,remaining,
+      saved.orderQueue.length,saved.orderQueue[0].product,saved.proposals.length]
+  `)
+  assert.deepEqual([...results],[2,0,true,true,true,true,'2',1,1,0])
+})
+
+test('only information expires, and accepting an offer clears only the matching release',()=>{
+  const results=model(`
+    const s=startShift()
+    grantTechnology(s,1)
+    announce(s,'Old','success','cash','shipment')
+    announce(s,'Be ready','warning','lab','warning')
+    announce(s,'Updated','success','cash','shipment')
+    announce(s,'Ordinary','info','market','delivery')
+    announce(s,'Product','success','lab','launch:1')
+    const copy=deserialize(serialize(s))
+    const all=copy.noticeBoard.map(n=>n.text).join(',')
+    selectOrder(copy,copy.contracts[1])
+    const later=deserialize(serialize(copy))
+    dismissNotice(later,'warning')
+    const after=deserialize(serialize(later))
+    ;[all,copy.noticeBoard.length,after.noticeBoard.map(n=>n.text).join(','),s.noticeBoard.length]
+  `)
+  assert.deepEqual([...results],['Be ready,Updated,Product',2,'Updated',3])
+})
