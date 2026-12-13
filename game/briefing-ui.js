@@ -53,6 +53,9 @@ function briefingPose(s) {
 
 const briefingHelp={
   raise:'100 % entsprechen dem üblichen Monatslohn bei gleicher Qualifikation und Schichtlänge.',
+  grantRaise:'Nur diesen Grundlohn erhöhen. Die erste Zahlung erfolgt am nächsten Zahltag.',
+  cancelRaise:'Zurück zu den Beträgen. Der Lohn bleibt unverändert.',
+  resolved:'Ohne Lohnänderung zurück an die Arbeit.',
   decline:'Die Forderung ablehnen. Das kostet Vertrauen.',
   admit:'Den Bericht anhören. Das Spiel bleibt pausiert.',later:'Bei anhaltendem Problem noch einmal anklopfen lassen.',
   dismiss:'Fortschicken. Das kostet Vertrauen.',show:'Den Engpass in der Halle zeigen.',back:'Zurück zum Gespräch.',
@@ -142,28 +145,65 @@ function briefingHeader(s,v,w,mood) {
 // Preview this decision without changing the visitor or the team's resignation rules.
 function payHelp(s,w,action) {
   const extra=payOffers[action]
-  const wage=extra?raisedWage(s,w,extra):w.wage
-  const before=rapport(s,w),after=rapport(s,{...w,wage,goodwill:briefingGoodwill(w,action)})
+  const before=rapport(s,w),after=rapport(s,{...w,...payResponse(s,w,action,true)})
   const change=key=>before[key]+' % → '+after[key]+' %'
   return tr(extra?briefingHelp.raise:briefingHelp.decline)+'\n'+
     tr('Stimmung')+' '+change('mood')+'\n'+tr('Vertrauen')+' '+change('trust')+'\n'+
     tr('Kündigungsrisiko unverändert. Teamstimmung '+s.mood+' %, kritisch unter '+resignationThreshold+' %.')
 }
 
-function demandPanel(s,t,w) {
-  const {action,candidate,disabled}=staffOffer(s,t)
-  const decline=officeChoice('Forderung ablehnen','decline')
-  if(action==='raise') {
-    const current=monthlyWage(s,w),usual=usualWage(s,w)
-    const level=amount=>Math.round(amount*100/usual)+' %'
+// Both the personnel file and the visitor use the same amounts, preview and explicit approval.
+function personalPayPanel(s,w,win,t) {
+  const current=monthlyWage(s,w),usual=usualWage(s,w)
+  const level=amount=>Math.round(amount*100/usual)+' %'
+  const facts=row('Aktueller Monatslohn',unitMark(current)+' · '+level(current))+
+    row('Üblicher Monatslohn',unitMark(usual)+' · 100 %')+
+    (t?.peer?row(properName(t.peer.name),unitMark(monthlyWage(s,t.peer))+' / Monat'):'')
+  const quote=win?.raiseQuote
+  let body=''
+  if(validRaise(s,w,quote)) {
+    const extra=payOffers[quote.action]
+    body=row(properName(w.name),unitMark(current)+' → '+unitMark(current+extra))+
+      '<small>'+briefingHelp.grantRaise+'</small>'+
+      group(button('Abbrechen','cancelRaise'),button('Lohn erhöhen · +'+unitMark(extra)+' / Monat','grantRaise'))
+  } else if(!w.notice) {
     const choices=Object.entries(payOffers).map(([id,extra])=>{
       const amount=current+extra
-      return officeChoice('<span>+'+unitMark(extra)+' → '+level(amount)+'</span><small>'+unitMark(amount)+' / Monat</small>',id)
+      return button('<span>+'+unitMark(extra)+' → '+level(amount)+'</span><small>'+unitMark(amount)+' / Monat</small>',
+        (t?'briefing:':'offerRaise:')+id)
     })
-    return '<div class="briefing-facts">'+row('Aktueller Monatslohn',unitMark(current)+' · '+level(current))+
-      row('Üblicher Monatslohn',unitMark(usual)+' · 100 %')+
-      '</div><strong class="raise-title">Monatslohn erhöhen</strong>'+group(...choices)+group(decline)
+    body=(quote?paragraph('Vorschlag veraltet. Bitte erneut prüfen.'):'')+
+      '<strong class="raise-title">Monatslohn erhöhen</strong>'+group(...choices)+
+      (t?group(officeChoice('Forderung ablehnen','decline')):'')
   }
+  const last=w.lastRaise
+  return '<section class="personal-pay"><div class="briefing-facts">'+facts+'</div>'+body+
+    (last&&!t?row('Letzte Erhöhung',dateAt(last.month)+' · +'+unitMark(last.extra)):'')+'</section>'
+}
+
+function handleRaise(s,win,command,arg) {
+  const visit=win.dataset.kind==='briefing'
+  if(!hasControl||win.fileView||visit&&waitingFor!==s.briefings?.current) return
+  const w=visit?briefingWorker(s,waitingFor):s.workers.find(a=>a.serial===personSerial)
+  const quote=win.raiseQuote
+  if(command==='grantRaise') {
+    if(!validRaise(s,w,quote)) return updateUI(true)
+    if(visit) return handleBriefing(s,quote.action,quote)
+    if(!grantRaise(s,w,quote)) return
+    if(personReply?.key==='wage') personReply=null
+    saveLocal('resume')
+  }
+  if(command==='cancelRaise'||command==='grantRaise') delete win.raiseQuote
+  else win.raiseQuote=raiseQuote(s,w,arg)
+  updateUI(true)
+  const focus=win.raiseQuote?'grantRaise':(visit?'briefing:':'offerRaise:')+quote?.action
+  win.querySelector('[data-action="'+focus+'"]')?.focus()
+}
+
+function demandPanel(s,t,w,win) {
+  const {action,candidate,disabled}=staffOffer(s,t)
+  const decline=officeChoice('Forderung ablehnen','decline')
+  if(action==='raise') return personalPayPanel(s,w,win,t)
   let label,facts
   if(action==='coach') {
     facts=row(properName(t.peer.name)+' '+staffStars(t.peer),t.peer.job)+row('Können',t.peer.ability+'/5 → '+(t.peer.ability+1)+'/5')
@@ -180,7 +220,7 @@ function demandPanel(s,t,w) {
   return '<div class="briefing-facts">'+facts+'</div>'+group(officeChoice(label,action,disabled),decline)
 }
 
-function briefingPanel(s) {
+function briefingPanel(s,win) {
   const b=s.briefings,v=b?.current
   if(!v) return ''
   const w=briefingWorker(s,v)
@@ -190,6 +230,10 @@ function briefingPanel(s) {
 
   // A single pair of quotation marks belongs to the entire speech.
   const say=text=>'<p class="briefing-quote">„'+text+'“</p>'
+  const personal=personalVisit(v)&&staffDemand(s)
+  if(personalVisit(v)&&personal?.key!==v.key) {
+    return header+say('Das hat sich inzwischen erledigt.')+group(officeChoice('Fertig','resolved'))
+  }
   const voice=w.serial+2*w.trait+b.count
   const key=v.key.startsWith('patent-')?v.key.slice(7):null
   const file=key&&s.patents?.cases[key]
@@ -214,12 +258,12 @@ function briefingPanel(s) {
     return header+draft+note+answer
   }
 
-  const t=officeNote(s,v),root=t?.report?.primary
+  const t=personal||officeNote(s,v),root=t?.report?.primary
   const lines=briefingLines[t?.kind]
   if(decisionDesk.classList.contains('show-floor')) return row('Engpass',root.reason)+group(officeChoice('Zurück','back'))
   if(v.phase==='talk'&&personalVisit(v)) {
-    if(!t) return header+officeChoice('Forderung ablehnen','decline')
-    return header+say(lines[mood<42?2:voice%2])+demandPanel(s,t,w)
+    const quote=payReasons[t.cause]||lines[mood<42?2:voice%2]
+    return header+say(quote)+demandPanel(s,t,w,win)
   }
   if(v.phase==='talk'&&!t) return header+officeChoice('Was schlägst du vor?','advice')
   if(v.phase==='talk') {
@@ -276,7 +320,7 @@ function followBriefing(s,v,win,action) {
   }
 }
 
-function handleBriefing(s,action) {
+function handleBriefing(s,action,quote) {
   const v=pendingBriefing(s)
   if(!hasControl||!v||waitingFor!==v) return
   const win=$('#win-briefing')
@@ -293,11 +337,11 @@ function handleBriefing(s,action) {
     decisionDesk.classList.toggle('show-floor',action==='show')
     readPressure(s)
   } else {
-    if(!answerBriefing(s,action)) return
+    if(!answerBriefing(s,action,quote)) return updateUI(true)
     if(action==='admit') admissions.set(v,0)
     if(v.phase==='return') {
       closeDecision()
-      if(action!=='later') {
+      if(action!=='later'&&action!=='resolved') {
         const w=briefingWorker(s,v)
         const positive=briefingResponses[action]>0
         const replies=action==='thanks'?briefingLines.thanked:positive?briefingLines.grateful:briefingLines.snubbed

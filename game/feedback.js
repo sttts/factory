@@ -5,7 +5,7 @@ const concerns={
   hours:{open:s=>s.hours>8,panel:'shift',
     text:'Nach acht Stunden sehe ich jede Dose doppelt. Verkaufen können wir sie trotzdem nur einmal.',
     advice:'Nach acht Stunden ist Feierabend. Dann kriegen Sie morgen wieder zwei wache Augen von mir.'},
-  wage:{open:s=>s.wage<100,panel:'shift',
+  wage:{open:(s,w)=>s.wage<100&&!(w?.lastRaise?.month>s.month-12),panel:'shift',
     text:'Die Miete steigt. Mein Lohn übt noch den Aufstieg.',
     advice:'Heben Sie den Lohn wieder auf den vollen Satz. Mein Vermieter nimmt auch keine 90 Prozent.'},
   smoke:{open:(s,w)=>w.trait===2&&s.smoking==='Verbot',panel:'shift',
@@ -57,7 +57,8 @@ function workerMood(s,w,[smog,heat]=workerAir(s,w)) {
   const strain=burden?.kind==='relief'?20:burden?12:0
   const underpaid=Math.min(15,Math.round(payGap(s,w)*8))
   const notice=w.notice?(w.notice.voluntary?10:25):0
-  return staffScore(s.mood-exposure-strain-underpaid-notice+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-
+  const response=w.payRefused>s.month-3?-3:w.lastRaise?.month>s.month-3?3:0
+  return staffScore(s.mood+response-exposure-strain-underpaid-notice+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-
     (concerns.smoke.open(s,w)?22:0)-(w.sick?12:0))
 }
 function rapport(s,w) {

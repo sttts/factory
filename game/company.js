@@ -227,7 +227,6 @@ function labourMonth(s) {
     if(supervision(s,0,'staff')!==2) announce(s,'Neue Bewerbung · '+s.jobAds.join(', '),'info','hire','applicants')
     delete s.jobAds
   }
-  signApplications(s)
   const pact=activePact(s)
   const smokers=s.workers.filter(w=>w.trait===2).length
   const discomfort=s.smoking==='Verbot'?smokers*36/Math.max(1,s.workers.length):0
@@ -265,20 +264,27 @@ function labourMonth(s) {
     }
     if(!w.notice&&s.month-w.joined>=420+w.serial%120) {
       const i=s.workers.indexOf(w)
-      if(!s.replacement&&!canGiveNotice(s,w)) continue
+      const managed=supervision(s,0,'staff')
+      if((!s.replacement||managed)&&!canGiveNotice(s,w)) continue
       s.workers.splice(i,1)
       let message=w.name+' geht in Rente.'
       if(s.replacement) {
         const successor=candidate(s)
         successor.job=duties[w.post]||department(w)
-        successor.wage=w.wage
-        s.workers.splice(i,0,successor)
-        message+=' '+successor.name+' übernimmt.'
+        if(managed) {
+          // A nominated successor is still subject to the same wage limit and approval as other recruits.
+          if(!s.applicants.some(a=>a.job===successor.job)) s.applicants.push(successor)
+        } else {
+          if(!w.lastRaise) successor.wage=w.wage
+          s.workers.splice(i,0,successor)
+          message+=' '+successor.name+' übernimmt.'
+        }
       }
       s.revision++
       announce(s,message,'info','crew')
     }
   }
+  signApplications(s)
 }
 
 // A fixed grid cell is the unit of ownership and construction.

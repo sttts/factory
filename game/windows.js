@@ -579,7 +579,7 @@ function mailPanel(s) {
 function staffDossier(s,w,candidate=false) {
   const heading=candidate?'Bewerbungsakte':'PERSONALAKTE'
   const status=candidate?row('Grundlohn',unitMark(w.wage)):
-    row('Eintritt',dateAt(w.joined))+row('Aktueller Monatslohn',unitMark(monthlyWage(s,w)))
+    row('Eintritt',dateAt(w.joined))
   const letter=candidate&&!w.application?paragraph(application(w)):applicationRecord(w)
   return '<div class="letter dossier">'+personnelFace(w,candidate?undefined:s)+'<small>'+heading+' · NR. '+(w.serial+1)+'</small>'+
     '<h3>'+properName(w.name)+' '+staffStars(w,null)+'</h3>'+(candidate?paragraph(w.job+' · '+traits[w.trait]):skillDetails(s,w))+
@@ -593,7 +593,8 @@ function staffFilePreview(s,{serial,candidate}) {
   const record=staffDossier(s,w,candidate)
   if(candidate) return back+record
   const {trust,mood}=rapport(s,w)
-  return back+record+row('Stimmung',mood+' %')+row('Vertrauen',trust+' %')+
+  return back+record+row('Aktueller Monatslohn',unitMark(monthlyWage(s,w)))+
+    row('Stimmung',mood+' %')+row('Vertrauen',trust+' %')+
     (w.notice?paragraph(noticeLabel(w)):'')
 }
 
@@ -626,10 +627,10 @@ function inspectStaffFile(s,win,action) {
   content.querySelector('[data-action=fileBack]')?.focus({preventScroll:true})
 }
 
-function workerPanel(s) {
+function workerPanel(s,win) {
   const w=s.workers.find(a=>a.serial===personSerial)
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
-  return staffDossier(s,w)+
+  return staffDossier(s,w)+personalPayPanel(s,w,win)+
     workerMemory(s,w)+(w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
     (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
@@ -701,7 +702,7 @@ function panelText(id,s,win) {
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
     case 'street': return streetPanel(s,win)
-    case 'briefing': return briefingPanel(s)
+    case 'briefing': return briefingPanel(s,win)
     case 'constraints': return constraintPanel(s,win)
     case 'production': return productionPanel(s)
     case 'safety': return safetyPanel(s)
@@ -743,7 +744,7 @@ function panelText(id,s,win) {
     case 'canteen': return canteenPanel(s)
     case 'shift': return managementLink()+shiftPanel(s)
     case 'hire': return mailPanel(s)
-    case 'worker': return workerPanel(s)
+    case 'worker': return workerPanel(s,win)
     case 'cash': {
       const c=forecastCash(s)
       return firstDelivery(s)+row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
