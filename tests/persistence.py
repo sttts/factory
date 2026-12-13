@@ -281,6 +281,14 @@ def check_playback(browser, origin, errors):
         page.wait_for_function('hasControl && !!backgroundTimer && state.money===9345', polling=100)
         assert not js('speed')
 
+        # Force the last write to arrive after the vacancy notification and acquisition of the lock.
+        sibling.evaluate("""key=>{
+            const saved=JSON.parse(localStorage.getItem(key))
+            saved.state.money=9346
+            localStorage.setItem(key,JSON.stringify(saved))
+        }""", js("slotKey('resume')"))
+        page.wait_for_function('hasControl && state.money===9346', polling=100)
+
         # A forced close can destroy the document without pagehide. Recover the last committed checkpoint.
         sibling.go_back()
         focus(sibling)

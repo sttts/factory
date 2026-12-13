@@ -164,7 +164,12 @@ function installHandover() {
     if(games.open&&e.key?.endsWith('-saved')) listGames()
     if(!gameId) return
     if(e.key===slotKey('control')&&hasControl&&e.newValue===readSlot('control')) releaseGame(false)
-    if(e.key===slotKey('resume')&&!document.hidden) syncGame()
+
+    // The lock and the vacancy message can arrive before the last storage event, even in a hidden owner.
+    if(e.key===slotKey('resume')&&(!document.hidden||hasControl)) {
+      syncGame()
+      if(hasControl&&!eligiblePlayer()) releaseGame()
+    }
   })
 
   // Two visible windows can both report focus. Only a real interaction requests control back.
