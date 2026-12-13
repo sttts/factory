@@ -19,6 +19,7 @@ Zwei Monate Stillstand. Soforthilfe kostet 48 M.|Two months idle. Emergency help
 Mit den Plänen spart das fremde Labor bis zu 75 % der Forschungszeit.|The drawings save the rival lab up to 75% of its research time.|Ces plans font gagner au laboratoire rival jusqu’à 75 % du temps de recherche.|I disegni riducono fino al 75% i tempi di ricerca del laboratorio rivale.|Los planos ahorran al laboratorio rival hasta un 75 % del tiempo de investigación.|図面を渡すと競合の研究期間が最大75%短縮される。|这些图纸能让对手的实验室节省最多75%的研发时间。
 Diplomatie|Diplomacy|Diplomatie|Diplomazia|Diplomacia|外交|外交
 Zum Verkauf|For sale|À vendre|In vendita|En venta|売却中|待售
+Geldnot|Cash trouble|En difficulté|In difficoltà|Falta de liquidez|資金難|资金紧张
 Kapital gesucht|Capital needed|Cherche investisseur|Cercasi capitale|Se busca capital|出資募集|寻求投资
 Lieferboykott|Supply boycott|Boycott des livraisons|Blocco delle forniture|Boicot de suministro|供給停止|断供
 Aktuell|Current events|Actualité|Novità|Actualidad|現状|近况

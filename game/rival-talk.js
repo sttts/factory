@@ -53,10 +53,6 @@ function rememberBid(s,p,amount,limit) {
     if(note?.insult!==undefined) note.apology=s.month
   }
 }
-function rescueWindow(s,p) {
-  const deal=p.rival?.deal
-  return deal?.kind==='help'&&!deal.declined&&deal.until>s.month?deal.until:0
-}
 
 // Stamp the order, then credit the buyer only when the agreed lot actually leaves our factory.
 function rivalDelivery(s,p,late,until) {
@@ -154,7 +150,7 @@ function validReception(s) {
   if(s.visit?.line!==undefined&&!line(s.visit.line)||s.visit?.office!==undefined&&!key(s.visit.office)) return false
   for(const j of [s.job,...s.orderQueue]) {
     if(j?.office===undefined&&j?.relief===undefined) continue
-    if(!j.tender||!key(j.office)||!Number.isInteger(j.relief)||j.relief<0||j.relief>s.month+4) return false
+    if(!j.tender||!key(j.office)||!Number.isInteger(j.relief)||j.relief<0||j.relief>s.month+rescueMonths) return false
   }
   if(d.contacts===undefined) return true
   return !!d.contacts&&typeof d.contacts==='object'&&!Array.isArray(d.contacts)&&Object.entries(d.contacts).every(([id,n])=>

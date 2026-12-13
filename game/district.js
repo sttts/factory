@@ -479,10 +479,13 @@ function atlasPlants(s,owned) {
     const site=siteFor(p)
     const town=sites[p.id]?' · '+site.town:''
     const status=p.owned?(p.open?'Eigenes Werk':'Ruhend'):p.offer?'Prüft Gebot':mark(p.counter||remainingPrice(p))
+    const event=rivalStatus(s,p)
+    const current=rescueWindow(s,p)?row('Kapital gesucht',rescueDetails(rivalTerms(s,p).need,p.rival.deal.until)):
+      event?row('Aktuell',event):''
     const actions=group(button('Zeigen','locate:'+p.id),button(p.owned?'Verwalten':'Verhandeln','visit:'+p.id),
       p.owned?managementLink(p.id):button('Anteile kaufen','stakeAt:'+p.id,!!p.offer))
     return '<div data-map="'+p.id+'" class="siteLine'+(toolView?.chosen===p.id?' chosen':'')+'" style="border-color:'+site.color+'">'+siteHeading(site)+town+
-      row(siteOutput(site),status)+(rivalStatus(p)?row('Aktuell',rivalStatus(p)):'')+
+      row(siteOutput(site),status)+current+
       (p.director?row('Werksleitung',directorName(site)):'')+
       row('Betriebsrendite p. a.',returnLabel(s,p))+(holding(p)?row('Beteiligung',holding(p)+' %'):'')+actions+'</div>'
   }).join('')

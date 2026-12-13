@@ -84,7 +84,7 @@ function panelAdvice(id,s) {
     case 'volumes': return actionHelp('volumes')
     case 'component': return actionHelp('component')
     case 'patents': return actionHelp('patentOffice')+' '+actionHelp('patentFile')
-    case 'plant': return plantAt(s,siteIndex)?.owned?actionHelp('panel','fleet'):actionHelp('visit')+' '+actionHelp('buyStake')
+    case 'plant': return plantAt(s,siteIndex)?.owned?actionHelp('panel','fleet'):actionHelp('visit')
     case 'estate': return actionHelp('focusEstate')
     case 'table0': case 'table1': return tr('Der Packtisch braucht beide Teile und jemanden zum Verpacken. Prüfe bei Stillstand zuerst den Weg des Wagens.')
     case 'cart': return s.cart.stopped?tr('Der Wagen steht im Stau. Ein zweiter Durchgang oder versetzte Pausen können helfen.'):actionHelp('overlay','Verkehr')

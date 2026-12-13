@@ -2,17 +2,18 @@
 
 let diplomacyId=0
 const mishaps={fire:'Feuer',water:'Wasserschaden',accident:'Arbeitsunfall',sabotage:'Sabotage'}
-function rivalStatus(p) {
+function rivalStatus(s,p) {
   const r=p.rival
   if(r?.incident) return mishaps[r.incident.kind]
   if(p.owned) return ''
   if(!p.open) return 'Zum Verkauf'
-  if(r?.deal&&!r.deal.declined) return r.deal.kind==='help'?'Kapital gesucht':'Boykottdrohung'
+  if(rescueWindow(s,p)) return 'Kapital gesucht'
+  if(r?.deal?.kind==='pressure'&&!r.deal.declined&&r.deal.until>s.month) return 'Boykottdrohung'
   return ''
 }
 
 // Open the named firm and frame its yard beside the decision, even after visiting a different site.
-function showBoycott(id) {
+function showRival(id) {
   if(!plantAt(state,id)) return
   switchWorks(state,id)
   visitSite(id)
@@ -61,9 +62,13 @@ function boycottPanel(s,p,decision=false) {
       '<small>Das Rathaus prüft vor der Frist. Bei einem Kartell entfällt die Forderung.</small>':'')+'</section>'
 }
 
+function rescueDetails(amount,until) {
+  return mark(amount)+' · Frist bis '+dateAt(until-1)
+}
 function rescuePanel(s,p) {
-  const r=p.rival,d=r?.deal
-  if(d?.kind!=='help'||p.offer||d.declined) return ''
+  const until=rescueWindow(s,p)
+  if(!until||p.offer) return ''
+  const r=p.rival,d=r.deal
   const refusal=visitRecord(s,p,'refusals')
   const remembered=refusal!==undefined
   const choice=(label,key,cost,disabled=false)=>button(label+' · '+mark(cost),'aid:'+key,disabled||cost>s.money)
@@ -76,7 +81,8 @@ function rescuePanel(s,p) {
       stake>holding(p)?choice('Auf '+stake+' % erhöhen','invest',invest):'',
       choice('Kontrolle · 51 %','control',control),choice('Übernahme · 100 %','buy',buy))+
     '<small>Der Kredit kann ausfallen. Bei einer Absage können andere Firmen zugreifen.</small>'
-  return '<div class="bid">'+row(rivalStatus(p),dateAt(d.until))+meter((d.until*MONTH-s.time)*100/(MONTH*4))+
+  return '<div class="bid">'+row('Kapital gesucht',rescueDetails(need,until))+
+    meter((until*MONTH-s.time)*100/(MONTH*rescueMonths))+
     options+group(button(remembered?'Absagen · Der Chef hat leider keine Zeit für Sie.':'Absagen','aid:decline'))+'</div>'
 }
 
@@ -144,7 +150,8 @@ function rivalColumn(s,n) {
     const target=item.target?siteAt(s,item.target):null
     const product=products[item.product]
     const goods=['squeeze','boycott'].includes(item.kind)?product?.material:product?.name
-    const details=[target?.owner||target?.town,goods,item.amount?unitMark(item.amount):''].filter(Boolean)
+    const details=item.kind==='help'?['Kapital gesucht',rescueDetails(item.amount,n.month+rescueMonths)]:
+      [target?.owner||target?.town,goods,item.amount?unitMark(item.amount):''].filter(Boolean)
     return '<aside><img class="manager" src="'+portrait(site.look,site.look)+'" alt=""><b>'+site.owner+'</b>'+
       paragraph(rivalStories[item.kind])+(details.length?'<small>'+details.join(' · ')+'</small>':'')+
       group(button(site.name,'visit:'+item.id),target?button(target.town,(plantAt(s,item.target)?'visit:':'lot:')+item.target):'')+'</aside>'

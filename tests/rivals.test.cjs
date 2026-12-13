@@ -40,7 +40,7 @@ test('relief offers are negotiable, dated and cannot be accepted twice',()=>{
     const r=rivalAccount(p)
     r.cash=-80
     rescueCall(s,p)
-    const listed=businessItems(s).find(t=>t.key==='rival:1')
+    const listed=s.news[0].industry.find(t=>t.id===p.id&&t.kind==='help')
     const before=rivalTerms(s,p).buy
     if(!helpRival(s,p,'haggle')||helpRival(s,p,'haggle')) throw Error('repeat')
     const cost=rivalTerms(s,p)
@@ -54,9 +54,86 @@ test('relief offers are negotiable, dated and cannot be accepted twice',()=>{
     s.month=r.loan.due
     r.cash=500
     settleRival(s,p)
-    ;[listed.panel,cost.buy<before,...options,s.money===5000-cost.need+Math.ceil(cost.need*1.08),!r.loan]
+    ;[listed.amount,cost.buy<before,...options,s.money===5000-cost.need+Math.ceil(cost.need*1.08),!r.loan]
   `)
-  assert.deepEqual([...result],['plant',true,25,51,100,true,true])
+  assert.deepEqual([...result],[119,true,25,51,100,true,true])
+})
+
+test('capital calls stay in the paper while stale catch-all warnings retire on reload',()=>{
+  const flags=model(`
+    let s=startShift()
+    const first=plantAt(s,1),next=plantAt(s,2)
+    const extra=s.news[0].extra
+    rescueCall(s,first)
+    const quiet=!s.noticeBoard?.length&&!s.messages.length&&s.news[0].extra===extra
+    const strip=businessItems(s).some(t=>t.key.startsWith('rival:'))
+    announce(s,siteFor(first).name+' · Kapital gesucht','warning','region','rival-help')
+    announce(s,'Vertragsende','warning','clients','renew:1')
+    s.month++
+    s.time=s.month*MONTH
+    rescueCall(s,next)
+    s=deserialize(serialize(s))
+    publish(s)
+    const p=plantAt(s,1)
+    ;[quiet,!strip,s.noticeBoard.length===1,s.noticeBoard[0].key==='renew:1',s.messages.some(m=>m.text.includes('Kapital gesucht')),
+      s.news[0].industry[0].id===2,s.news[1].industry[0].id===1,!rescueRisk(s,p),!rescueRisk(s,plantAt(s,2)),
+      tradeShares(s,p,1),holding(p)===1,rescueRisk(s,p)==='Beteiligung · 1 %',tradeShares(s,p,-1),!rescueRisk(s,p)]
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
+
+test('only ongoing commitments expose the player to a neighbour seeking capital',()=>{
+  model(`
+    const s=startShift(undefined,0,45),p=plantAt(s,1),other=plantAt(s,2),name=siteFor(p).name
+    const check=expected=>{
+      const actual=rescueRisk(s,p)
+      if(actual!==expected) throw Error('Expected '+expected+', got '+actual)
+    }
+
+    // No unsigned quote, previous invoice or earlier tenant makes us a trading partner.
+    rescueCall(s,p)
+    s.network.clients[name]={orders:3,contract:{end:s.month}}
+    s.contracts[0].name=name
+    s.orderQueue.push({name,office:rivalOffice(other)})
+    check()
+    s.orderQueue[0].office=rivalOffice(p)
+    check('Dein Kunde')
+    s.purchase.source=p.id
+    check('Kunde und Lieferant')
+    s.orderQueue=[]
+    check('Dein Lieferant')
+    s.purchase=null
+    check()
+
+    // A shipment still counts between packing and the actual handover.
+    s.job.name=name
+    check('Dein Kunde')
+    s.job.name=customers[0]
+    s.lines.push({customer:name,remaining:1})
+    check('Dein Kunde')
+    s.lines[0].remaining=0
+    check()
+    s.freight=[{customer:name}]
+    check('Dein Kunde')
+    s.freight=[]
+
+    // Check ongoing agreements and both ways to end the appeal.
+    s.network.clients[name].contract.end++
+    check('Dein Kunde')
+    s.month++
+    check()
+    p.rival.accord={product:null,until:s.month+1}
+    check('Lieferpakt')
+    s.month++
+    check()
+    p.rival.loan={amount:50,due:s.month+6}
+    check('Kredit · 50 M')
+    s.month=p.rival.deal.until
+    check()
+    s.month--
+    helpRival(s,p,'decline')
+    check()
+  `)
 })
 
 test('a trip reaches the gate before a merger closes and the minority survives',()=>{
