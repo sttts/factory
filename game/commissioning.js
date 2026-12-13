@@ -60,9 +60,11 @@ function finishAdvice(s,o,e,compact=false) {
   if(!s.skills.includes(id)) return ''
   if(o.legacyFinish) return paragraph('Der alte Auftrag wird mit geliehenem Werkzeug fertiggestellt.')
   const {plan}=e
-  const investment=plan.investment??finishBudget(s,id)
-  const setup=plan.setup||0
   const active=o===s.job,queued=active||s.orderQueue.includes(o)
+
+  // A new quote must still open the builder if a signed order reserved the same unbuilt cell.
+  const investment=queued?plan.investment??finishBudget(s,id):finishBudget(s,id)
+  const setup=plan.setup||0
   const base=usesFoundingLine(s,id)
   const tool=base?s.presses[0]:installedFinish(s,id)
   const type=finishType(id)
