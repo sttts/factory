@@ -30,13 +30,40 @@ function forecastLine(s,id) {
 function feedCapacity(s,id,p,i,forecast=false) {
   return MONTH*pressAdvance(s,p,!i,1,forecast)*cycleTime(s.product)/cycleTime(id)
 }
+// Helpers can wrap boxes by hand. Only the extra work done at a relief table benefits from its drive.
+function packingContribution(s,live,forecast=false,selected) {
+  let total=0
+  for(let i=1;i<=2;i++) {
+    const o=s.fittings[i]
+    if(selected&&selected!==o) continue
+    const w=employee(s,i+2)
+    if(live&&(o.buildUntil>s.time||!atWork(w,'pack'))) continue
+    total+=(live?airPace(s,w):1)*packingSkill(w)*hardwareRate(s,o,forecast)
+  }
+  if(selected?.fixture) return total
+  let helpers=0,tables=0
+  if(live) {
+    const m=mapOf(s)
+    for(const w of m.roster) if(atWork(w,'assist')) {
+      helpers++
+      const table=m.relief?.get(w.serial),point=table?.spot
+      if(point&&(!selected||table.bench===selected)&&point[0]===w.agent.x&&point[1]===w.agent.y)
+        tables+=hardwareRate(s,table.bench)
+    }
+  } else if(s.objects.some(reliefTable)) {
+    const assignments=mapOf(s).relief
+    helpers=reservePackers(s).length
+    for(const {bench} of assignments?.values()||[]) if(!selected||bench===selected) tables+=hardwareRate(s,bench,forecast)
+  }
+  return total+(selected?0:Math.min(2,helpers)*.45)+tables*.55
+}
 function tableCapacity(s,o,forecast=false) {
-  const skill=packingSkill(employee(s,o.fixture+2))
-  return MONTH*.72*skill*hardwareRate(s,o,forecast)*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
+  const skill=packingContribution(s,false,forecast,o)
+  return MONTH*.72*skill*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)*patentSpeed(s,'pack','bench')
 }
 function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
   const feed=Math.min(...line.tools.map((p,i)=>feedCapacity(s,id,p,i,forecast)))
-  const pack=mainTables(s).reduce((sum,o)=>sum+tableCapacity(s,o,forecast),0)
+  const pack=tableCapacity(s,undefined,forecast)
   const pickup=line.installed&&finishSpots(s,line.installed)[2]
   const stops=pickup?[pickup,deliveryPoint(s)]:[...cartStops(s),deliveryPoint(s)]
   let path=0
@@ -219,7 +246,7 @@ function scheduleLot(s,o,slot) {
     for(const [i,p] of line.tools.entries()) {
       if(i&&p===machine) continue
       start=Math.max(start,hardwareReady(s,p)+(p.service||0))
-      const wear=blanks*pressWear(p.speed||1)*hardwareWear(s,p)*(line.tools[1]===machine?2:1)
+      const wear=blanks*pressWear(p.speed||1)*hardwareWear(s,p,true)*(line.tools[1]===machine?2:1)
       if(p.auto!==false&&supervision(s,0,'technical')!==1&&health[i]-wear<serviceThreshold(s,p)) {
         if(health[i]<serviceThreshold(s,p)) start=Math.max(start,s.time+service)
         else stopped=service

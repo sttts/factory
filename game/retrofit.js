@@ -21,7 +21,7 @@ const retrofitSeries=(()=>{
     textile:[base('Handvorschub'),retrofitStage('tension','Stoffspanner',24,6,1.15,.92,productTech(17)),rollers,
       retrofitStage('sensor','Fadensensor',128,12,1.55,.72,5)],
     bench:[base('Handverpackung'),retrofitStage('roller','Rolleneinzug',32,6,1.15,1,9),
-      retrofitStage('scale','Prüfwaage',70,8,1.32,1,13),robot]
+      retrofitStage('scale','Prüfwaage',70,8,1.32,1,13),{...robot,wear:1}]
   }
   for(const [family,path] of Object.entries(series)) series[family]=path.map((part,i)=>({...part,stage:i+1}))
   return series
@@ -94,7 +94,8 @@ function hardwareRate(s,o,forecast=false) {
   if(o?.fitting) return forecast?retrofitPath(s,o)[o.fitting.stage-1].rate:0
   return o?.retrofit?installedPart(s,o).rate:1
 }
-function hardwareWear(s,o) {
+function hardwareWear(s,o,forecast=false) {
+  if(forecast&&o?.fitting) return retrofitPath(s,o)[o.fitting.stage-1].wear
   return o?.retrofit?installedPart(s,o).wear:1
 }
 

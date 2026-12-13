@@ -352,19 +352,7 @@ function updateSpeed(s) {
   s.output=staffed*(.92+skill*.04)*morale*(s.hours/8)
   const fast=mapOf(s).costs[cell(Math.floor(s.cart.x),Math.floor(s.cart.y))]===5
   s.travel=(fast?1.5:1)*Math.max(.5,morale)
-  const packers=[3,4].reduce((sum,i)=>{
-    const w=employee(s,i)
-    if(s.fittings[i-2].buildUntil>s.time||!atWork(w,'pack')) return sum
-    return sum+airPace(s,w)*packingSkill(w)*hardwareRate(s,s.fittings[i-2])
-  },0)
-  const m=mapOf(s)
-  let helpers=0,staffedTables=0
-  for(const w of m.roster) if(atWork(w,'assist')) {
-    helpers++
-    const table=m.relief?.get(w.serial),point=table?.spot
-    if(point&&point[0]===w.agent.x&&point[1]===w.agent.y) staffedTables+=hardwareRate(s,table.bench)
-  }
-  s.packSpeed=morale*(packers+Math.min(2,helpers)*.45+staffedTables*.55)/2*(s.boxes?1:.6)
+  s.packSpeed=morale*packingContribution(s,true)/2*(s.boxes?1:.6)
   const dock=activeDock(s,'Versand')
   if(!s.lift.progress) s.lift.dock=dock?.x
   s.liftSpeed=s.lift.dock?1.5:1

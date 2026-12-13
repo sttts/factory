@@ -28,7 +28,14 @@ function retrofitForecast(s,o,q) {
   const main=!side&&forecastLine(s,id)
   const index=main?main.tools.indexOf(o):-1
   if(!side&&!component&&!pack&&index<0||!side&&pack&&!o.fixture&&!reliefTable(o)) return idle('Kein Auftrag')
-  if(side?side.crew.length<3:[0,1,2,6,7].some(i=>!employee(s,i))) return idle('Personal')
+  if(s.fumes>90) return idle('Abgase')
+  if(side?side.crew.length<3:[0,1,2,6,7].some(i=>!employee(s,i))||!employee(s,5)&&!s.feeder.qty&&needsBlank(s,id,0))
+    return idle('Personal')
+  if(!side) {
+    const block=blockedTransfer(s)
+    if(block&&(!pack||block[0]!=='pack')) return idle(block[1])
+    if(!pack&&!component&&activeStations(s).some(p=>p.buffer>=bufferLimit(s,'cart'))) return idle('Ausgabe voll')
+  }
   const offline=p=>p.removed||p.health<=0||p.service||p.fitting||p.stopped||p.buildUntil>s.time
   if(side?offline(lineMachine(s,side.id)):main.tools.some(offline)||s.cart.stopped||s.lift.blocked) return idle('Stillstand')
   const stock=stockForecast(s,id)
@@ -49,11 +56,9 @@ function retrofitForecast(s,o,q) {
     limits['Vorfertigung']=component.capacity
     limits['Nachfrage']=Math.min(limits['Nachfrage'],component.needed)
   } else if(!side&&pack) {
-    const fixed=mainTables(s)
-    const weights=fixed.map(table=>tableCapacity(s,table))
-    const helpers=s.objects.filter(t=>reliefTable(t)&&reliefOperator(s,t))
-    const weight=o.fixture?weights[o.fixture-1]:helpers.includes(o)?MONTH*.55*.72*q.rate:0
-    const sum=weights.reduce((a,b)=>a+b,0)+helpers.reduce((n,t)=>n+MONTH*.55*.72*hardwareRate(s,t),0)
+    const live=s.packSpeed!=null
+    const weight=packingContribution(s,live,false,o)
+    const sum=packingContribution(s,live)
     current=sum?capacity.pack*weight/sum:0
   } else if(!side&&main.tools[0]!==main.tools[1]) {
     current=feedCapacity(s,id,o,index)
