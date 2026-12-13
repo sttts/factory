@@ -237,6 +237,7 @@ function frontPage(s,completed=null) {
     s.incident?people+' meldet Stillstand. Die Löhne laufen weiter.':
     alert==='Defizit'?cashWarning(s):
     s.cart.stopped?people+' wartet im Durchgang. Eine zweite Tür oder versetzte Pausen könnten helfen.':
+    s.month===0&&finishingLine(s)?.intro?finishingLine(s).intro:
     s.month===0?'Die erste Schicht hat begonnen. '+people+' nimmt heute die Bodenpresse in Betrieb.':
     s.month%12===10?'Im Lager liegen '+s.stock[s.product]+' Einheiten '+goods.material+'. Noch '+storage(s).free+' Plätze sind frei.':''
   const forecast=s.baseRate>=5?'Die Wirtschaftsweisen warnen vor hohen Zinsen. Vor einem Kredit lohne ein Blick auf die nächste Rate.':

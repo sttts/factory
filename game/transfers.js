@@ -46,6 +46,7 @@ function useLoad(s,b) {
 
 // The warehouse and the two primary presses share one feed point. A moved press has its own access.
 function feederPoint(s) {
+  if(finishingLine(s)) return s.presses[0].access||stations[5]
   return s.presses.find(p=>p.access)?.access||stations[5]
 }
 
@@ -147,7 +148,7 @@ function partsRun(s,w,m) {
 }
 
 function loadDestination(s,to) {
-  if(!to) return 'Pressen'
+  if(!to) return finishingLine(s)?s.presses[0].name:'Pressen'
   if(to>0) return 'Linie '+to
   const o=s.objects.find(o=>-cell(o.x,o.y)===to&&departments[o.type])
   return o?departments[o.type][0]:'Vorfertigung'

@@ -31,3 +31,32 @@ Investition|Investment|Investissement|Investimento|Inversión|投資|投资
 Rentabel ab|Break-even|Seuil de rentabilité|Pareggio|Umbral rentable|損益分岐点|回本数量
 Schätzung pro Satz bei 22 Stück je Kraft und Monat. Bereits vorhandene Maschinen zählen mit.|Estimated per set at 22 units per worker per month. Accounts for existing machines.|Estimation par lot à 22 unités par personne et par mois, machines existantes comprises.|Stima per set su 22 pezzi per addetto al mese. Tiene conto delle macchine esistenti.|Estimación por juego a 22 unidades por persona y mes. Incluye las máquinas existentes.|作業員1人当たり月22個として1組ごとに試算。既設設備を考慮しています。|按每人每月22件估算每套成本，已计入现有设备。
 `)
+
+registerLocale(`
+Abkantbank|Folding brake|Plieuse|Piegatrice|Plegadora|曲げ機|折弯机
+Nietbank|Riveting bench|Riveteuse|Rivettatrice|Remachadora|リベットかしめ機|铆接台
+Kastenschalen|Box shells|Coques de caisse|Gusci delle cassette|Carcasas de caja|箱本体|箱壳
+Vernietet|Riveted|Rivetés|Rivettati|Remachados|リベット留め済み|已铆接
+Besäumsäge|Board edger|Déligneuse|Refilatrice|Canteadora|耳すり機|齐边锯
+Bündelstation|Bundling station|Poste de cerclage|Reggiatrice|Flejadora|結束機|打捆机
+Besäumte Bretter|Edged boards|Planches délignées|Tavole refilate|Tablas canteadas|耳すり済みの板|齐边木板
+Gebündelt|Bundled|Cerclés|Imballati|Flejados|結束済み|已打捆
+Stoffschau|Cloth inspection|Visiteuse de tissu|Controllo tessuti|Revisión de tela|検反機|验布机
+Wickelmaschine|Fabric winder|Enrouleuse|Arrotolatrice|Enrolladora|巻き取り機|卷布机
+Geprüfte Bahnen|Inspected cloth|Toile contrôlée|Tessuto controllato|Tela revisada|検査済みの布|已检布料
+Gewickelt|Rolled|Enroulés|Arrotolati|Enrollados|巻き取り済み|已卷好
+Holzzuschnitt|Wood cutting|Débit du bois|Taglio del legno|Corte de madera|木材切断|木材裁切
+Möbelmontage|Furniture assembly|Montage de meubles|Montaggio mobili|Montaje de muebles|家具組立|家具组装
+Montiert|Assembled|Assemblés|Assemblati|Montados|組立済み|已装配
+Profilwalze|Section mill|Laminoir à profilés|Laminatoio per profilati|Laminador de perfiles|形鋼圧延機|型钢轧机
+Richtbank|Straightening bench|Banc de redressage|Banco di raddrizzatura|Banco de enderezado|矯正台|矫直台
+Gerichtet|Straightened|Redressés|Raddrizzati|Enderezados|矯正済み|已矫直
+Stoffzuschnitt|Fabric cutting|Coupe du tissu|Taglio dei tessuti|Corte de tela|裁断台|裁布台
+Nähplatz|Sewing bench|Poste de couture|Banco da cucito|Mesa de costura|縫製台|缝纫台
+Genäht|Sewn|Cousus|Cuciti|Cosidos|縫製済み|已缝好
+Material bereitstellen|Supplying material|Apporte la matière|Rifornisce di materiale|Abastece de material|材料を供給中|正在备料
+Vorrat prüfen|Checking supplies|Vérifie le stock|Verifica le scorte|Revisa las existencias|在庫を確認中|正在检查库存
+Die Abkantbank formt die Schalen. An der Nietbank kommen Griffe und Scharniere dran.|The brake bends each box into shape. The riveting bench adds handles and hinges.|La plieuse forme les coques. La riveteuse fixe les poignées et les charnières.|La piegatrice forma i gusci. La rivettatrice fissa manici e cerniere.|La plegadora forma las carcasas. La remachadora coloca asas y bisagras.|曲げ機で箱を成形し、リベットかしめ機で取っ手と蝶番を付けます。|折弯机压出箱壳，再到铆接台装上提手和铰链。
+Die Gattersäge schneidet Stämme auf. Die Besäumsäge begradigt die Kanten. Dann werden die Bretter gebündelt.|The frame saw cuts logs into boards. The edger trims the sides. Then the boards are strapped into bundles.|La scie à cadre débite les grumes. La déligneuse égalise les bords. On cercle ensuite les planches en lots.|La sega a telaio taglia i tronchi. La refilatrice pareggia i bordi. Infine le tavole vengono legate in fasci.|La sierra de bastidor corta los troncos. La canteadora recorta los bordes. Luego se agrupan las tablas en fardos.|製材機で丸太を板にし、耳すり機で両端を切りそろえ、最後に結束します。|框锯把原木锯成板，齐边锯修齐板边，最后将木板打捆。
+Vom Webstuhl geht die Bahn zur Stoffschau. Nur geprüfter Stoff wird zu Ballen gewickelt.|Cloth goes from the loom to inspection. Only checked fabric is wound into rolls.|La toile passe du métier à tisser à la visiteuse. Seul le tissu contrôlé est mis en rouleaux.|Il tessuto passa dal telaio al controllo. Solo la stoffa verificata viene arrotolata.|La tela pasa del telar a revisión. Solo se enrolla el tejido revisado.|織機から検反機へ送り、検査を通った生地だけを巻き取ります。|织好的布先送去验布，检验合格后才卷成布匹。
+`)

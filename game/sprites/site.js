@@ -540,8 +540,9 @@ function workshopDetails(s) {
     const x=1.55,y=2.19
     block(x,y,0,.98,.58,.21,steel)
     const n=Math.ceil(s.feeder.qty/4)
-    for(let i=0;i<Math.min(n,8);i++) block(x+.04,y+.03,.21+i*.059,.88,.51,.048,steel,ink,.68)
-    hitBox('storage',x+.5,y+.2,-.18,62,54,'Vorrat an den Pressen',s.feeder.qty+' × '+products[s.feeder.product].material)
+    if(s.feeder.product) at(x+.5,y+.3,.23,()=>materialLot(s.feeder.product))
+    else for(let i=0;i<Math.min(n,8);i++) block(x+.04,y+.03,.21+i*.059,.88,.51,.048,steel,ink,.68)
+    hitBox('storage',x+.5,y+.2,-.18,62,54,'Vorrat',s.feeder.qty+' × '+products[s.feeder.product].material)
   }
 }
 

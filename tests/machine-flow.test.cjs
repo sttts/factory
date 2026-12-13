@@ -18,7 +18,7 @@ test('an isolated full stamping machine has neither an invented raw supply nor a
   assert.deepEqual([...values],[1,0,'selected','Ohne Vorstufe','Kein Abnehmer im Werk','Gehäuse · 36 / 36',true])
 })
 
-test('toolboxes use welding between stamping and both presses, missing stages break the chain',()=>{
+test('toolboxes go from welding to folding and riveting in order, missing stages break the chain',()=>{
   const values=run(`
     const s=startShift(undefined,1)
     const [stamp,join]=s.objects
@@ -33,10 +33,11 @@ test('toolboxes use welding between stamping and both presses, missing stages br
     const purchase=inspect()
     s.network.parts.join=2
     ;[nodes.find(n=>n.pose===stamp).level,edges.includes('Stanzerei>Schweißerei'),
-      edges.includes('Schweißerei>Bodenpresse'),edges.includes('Schweißerei>Deckelpresse'),
+      edges.includes('Schweißerei>Abkantbank'),edges.includes('Abkantbank>Nietbank'),edges.includes('Nietbank>Teilewagen'),
+      edges.includes('Schweißerei>Nietbank'),edges.includes('Abkantbank>Teilewagen'),
       machineFlow(s,stamp).links.length,missing.source[0],missing.blocked,purchase.source[0],inspect().source[0]]
   `)
-  assert.deepEqual([...values],['input',true,true,true,0,'Fehlt · Schweißrahmen',true,'Zukauf · Schweißrahmen','Lager · Schweißrahmen'])
+  assert.deepEqual([...values],['input',true,true,true,true,false,false,0,'Fehlt · Schweißrahmen',true,'Zukauf · Schweißrahmen','Lager · Schweißrahmen'])
 })
 
 test('the trolley follows real doors, indicates a jam, and reroutes through an added passage',()=>{

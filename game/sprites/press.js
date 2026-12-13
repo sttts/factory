@@ -150,6 +150,7 @@ function machinePatina(o,t) {
 }
 
 function drawPress(p,t,vent=true,product=0) {
+  if(p.operation) return drawFinishing(p,t,product)
   // Unlike the building, the control panel belongs to the machine's installation year.
   const built={month:p.age??0},period=year(built)
   const blank=(x,y,z,r)=>blankPair(product,x,y,z,r)
@@ -818,7 +819,7 @@ function office(t,tier,period,s) {
 
 // New techniques add separate animated tooling to the original cast-iron press.
 function tooling(p,product,t) {
-  if(product===0) return
+  if(product===0||p.operation) return
   const working=p.state==='Läuft'
   const f=motionPhase(p.phase)*Math.PI*2
   at(p.x+.79,p.y+.85,2.52,()=>{

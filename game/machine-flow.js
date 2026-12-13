@@ -123,13 +123,19 @@ function machineFlow(s,target,overview=false) {
     for(const producer of parts.get(departments[key][5])||[]) for(const n of batch) connect(producer,n)
   }
 
-  // Both press halves meet at the trolley. Follow its real route through the partition to the tables.
+  // Only matched can halves meet at the trolley. Serial stations hand over their work first.
   if(showMain) {
     for(const key of stageKeys) queues.add(key)
     const packing=target.fixture!==undefined
     const presses=s.presses.map((p,i)=>station(p,'press'+i,p.name,
       p.removed?'Verkauft':!employee(s,i)?'Personal fehlt':p.state,main?'input':'output'))
-    if(s.job) supply(s.product,presses,availableBlanks(s,s.product),0)
+    const serial=finishingLine(s)
+    if(s.job) supply(s.product,serial?[presses[0]]:presses,availableBlanks(s,s.product),0)
+    if(serial) {
+      connect(presses[0],presses[1])
+      presses[0].detail=serial.item+' · '+s.presses[0].buffer+' / '+bufferLimit(s,'cart')
+      if(target===s.presses[0]) presses[1].level='output'
+    }
     const stops=cartStops(s),end=deliveryPoint(s)
     const center=([x,y])=>[x+.5,y+.5,.25]
     const cart=add('cart',center(stops[0]),'Teilewagen',employee(s,2)?'':'Fahrer fehlt',
@@ -137,7 +143,8 @@ function machineFlow(s,target,overview=false) {
     const drop=add('cart',center(end),'','',packing?'input':'output')
     const pickups=[cart]
     if(stops.length>1) pickups.push(add('cart',center(stops[1]),'','',cart.level))
-    for(const [i,p] of presses.entries()) connect(p,pickups[i]||cart)
+    if(serial) connect(presses[1],cart)
+    else for(const [i,p] of presses.entries()) connect(p,pickups[i]||cart)
     for(const [i,from] of pickups.entries()) {
       const start=stops[i],dest=stops[i+1]||end
       const path=route(s,start,dest)

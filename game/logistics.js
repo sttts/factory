@@ -93,11 +93,11 @@ function receivingGoal(s) {
 }
 
 function warehouseGoal(s) {
-  if(s.restock) return [...feederPoint(s),'Pressen bestücken','supply','material']
+  if(s.restock) return [...feederPoint(s),finishingLine(s)?'Material bereitstellen':'Pressen bestücken','supply','material']
   if(s.job&&s.feeder.qty<=feederTarget(s)-10&&availableBlanks(s,s.product)>s.feeder.qty) {
     return [1,9,'Rohmaterial abholen','fetch']
   }
-  return [...feederPoint(s),'Vorrat an den Pressen prüfen','work']
+  return [...feederPoint(s),finishingLine(s)?'Vorrat prüfen':'Vorrat an den Pressen prüfen','work']
 }
 
 function dispatchGoal(s) {

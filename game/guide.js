@@ -33,7 +33,7 @@ function remedyFor(s,reason) {
   const press=s.presses.findIndex(p=>reason.startsWith(p.name+' · '))
   if(press>=0&&(s.presses[press].removed||!s.presses[press].health&&!s.presses[press].service)) {
     const p=s.presses[press]
-    return issue('panel:press'+press,p.name,p.removed?'Der Auftrag wartet auf eine neue Presse.':'Zeit für eine Wartung.')
+    return issue('panel:press'+press,p.name,p.removed?'Der Auftrag wartet auf eine Ersatzmaschine.':'Zeit für eine Wartung.')
   }
 }
 
@@ -52,7 +52,7 @@ function problemCard(s) {
 function orderSteps(s) {
   const pairs=Math.min(...s.presses.map(p=>p.made))
   const boxes=s.packed+s.lift.load+s.delivered
-  const counts=[['Gepresst',pairs],['Verpackt',boxes],['Verladen',s.delivered]]
+  const counts=[[finishingLine(s)?.done||'Gepresst',pairs],['Verpackt',boxes],['Verladen',s.delivered]]
   return '<div class="order-steps">'+counts.map(([label,qty])=>
     '<div><small>'+label+'</small><b>'+qty+'</b>'+meter(100*qty/s.job.qty)+'</div>').join('')+'</div>'
 }
@@ -136,7 +136,7 @@ function guidePanel(s,win) {
   if(goal==='Weihnachtsprämie') {
     const door=canAddDoor(s)
     const tip='24 Stück bis Ende Dezember bringen 32 M extra. '+(door?
-      'Mit einer zweiten Tür kommt der Wagen am Kaffeeklatsch vorbei.':'Folge dem Wagen von den Pressen zum Packtisch.')
+      'Mit einer zweiten Tür kommt der Wagen am Kaffeeklatsch vorbei.':'Folge dem Wagen von der Fertigung zum Packtisch.')
     const actions=[button('Wagen zeigen','find')]
     if(door) actions.unshift(extraDoor())
     if(s.cart.stopped) actions.push(link('Pausen regeln','shift'))

@@ -34,7 +34,7 @@ function emergencyNotices(s) {
   if(event?.victim!==undefined) {
     add('accident',event.kind+' · '+event.name,'Stillstand · noch '+countdown(event.until-s.time)+' s','safety','Erste Hilfe')
   } else if(event) {
-    add('incident',event.kind+(event.kind==='Feuer'?' · Bodenpresse':''),
+    add('incident',event.kind+(event.kind==='Feuer'?' · '+s.presses[0].name:''),
       'Stillstand · noch '+countdown(event.until-s.time)+' s',null,'Soforthilfe · '+mark(event.cost))
   }
   if(s.strike) add('strike','Streik',spokesperson(s).name+' wartet','shift','Verhandeln')

@@ -10,8 +10,8 @@ const delivery = [7, 6]
 const step = 1 / 60
 
 function startShift(identity,product=0) {
-  const presses = ['Bodenpresse', 'Deckelpresse'].map((name, i) => ({
-    name, x: 1, y: 3 + 3*i, health: i ? 88 : 38, phase: 0, speed: 1,
+  const presses = [0,1].map(i => ({
+    x: 1, y: 3 + 3*i, health: i ? 88 : 38, phase: 0, speed: 1,
     service: 0, auto: true, threshold:20, scrap:0, made: 0, buffer: 0, state: 'Läuft'
   }))
   const s = {
@@ -21,6 +21,7 @@ function startShift(identity,product=0) {
     waiting: 0, packing: 0, packed: 0, delivered: 0, lift: {load: 0, progress: 0},
     atLift:0, toLift:0, boxes:18, feeder:{product,qty:0}, partLoads:[]
   }
+  fitStations(s)
   if(identity) s.identity=identity
   s.message=s.job.name+' · '+s.job.qty+' × '+products[product].name+' · 24 Stück bis Ende Dezember bringen 32 M extra.'
 
@@ -41,6 +42,7 @@ function startShift(identity,product=0) {
 // When a press moves away from the shared loading point the trolley calls at both stops.
 function cartStops(s) {
   const [a,b]=s.presses.map(p=>p.access||home)
+  if(finishingLine(s)) return [b]
   return a===b?[a]:[a,b]
 }
 function cartTarget(s) {
@@ -140,7 +142,7 @@ function runPress(s, p, dt) {
   }
   const first=s.presses[0]===p
   const other=s.presses[first?1:0]
-  const needsStock=p.made>=other.made
+  const needsStock=p.operation?first:p.made>=other.made
   if(!processReady(s,p,needsStock,s.product,0))return
   if (!s.job) p.state='Kein Auftrag'
   else if (p.made >= s.job.qty) p.state = 'Los fertig'
@@ -149,6 +151,7 @@ function runPress(s, p, dt) {
   else if (needsStock&&s.stock[s.product]<=0) p.state='Material fehlt'
   else if (needsStock&&!s.feeder.qty) p.state='Wartet auf Lager'
   else if (p.health <= 0) p.state = 'Defekt'
+  else if (p.operation&&!first&&!other.buffer) p.state='Wartet auf Teile'
   else if (p.buffer >= bufferLimit(s,'cart')) p.state = 'Ausgabe voll'
   else if (needsStock&&holdRelease(s)) p.state='Wartet auf Freigabe'
   else p.state = 'Läuft'
@@ -166,7 +169,7 @@ function runPress(s, p, dt) {
         p.health=Math.max(0,p.health-.36)
         return
       }
-    }
+    } else if(p.operation) other.buffer--
     p.made++
     p.worked=true
     p.buffer++
@@ -191,14 +194,15 @@ function transport(s, dt) {
         c.load--
         if(c.load) return
       } else {
-        const batch = Math.min(6,...s.presses.map(p => p.buffer))
+        const batch = Math.min(6,cartStock(s))
         if (batch < (useJit(s)?3:4) && s.presses.some(p => p.made < s.job.qty)) return
         if (!batch) return
         if(!c.pickup&&cartStops(s).length>1) c.pickup=1
         else {
           c.pickup=0
           c.load = batch
-          for (const p of s.presses) p.buffer -= batch
+          if(!finishingLine(s)) s.presses[0].buffer-=batch
+          s.presses[1].buffer-=batch
         }
       }
     }

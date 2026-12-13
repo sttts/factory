@@ -16,9 +16,10 @@ function showFirstOrder() {
   const {qty}=startingIndustries[id]
   const {name,material,price}=products[id]
   const tools=toolChains[id].map(type=>tr(buildables[type][0]))
+  const stations=finishing[id]?.names||['Pressen']
   const order=$('#firstOrder')
   order.innerHTML='<strong>'+tr('Erstauftrag')+' · '+qty+' × '+tr(name)+' · '+tr(mark(price*qty))+'</strong>'+
-    '<span>'+[tr(material),...tools,tr('Pressen')].join(' → ')+'</span>'
+    '<span>'+[tr(material),...tools,...stations.map(name=>tr(name))].join(' → ')+'</span>'
 }
 
 function labelIndustries() {

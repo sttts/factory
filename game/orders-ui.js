@@ -155,8 +155,8 @@ function launchText(s,id) {
   const job=s.contracts[id]
   const available=job&&!quoteTaken(s,job)?1:0
   const ready=s.presses.filter((p,i)=>!p.removed&&p.health>0&&!p.service&&!(p.buildUntil>s.time)&&employee(s,i)).length
-  const current='Angebote · '+available+' · Pressen · '+ready+' / 2'
-  return current+(needsExtraction(s,id)?' · Bodenpresse · Abgase · Absaugung fehlt':'')
+  const current='Angebote · '+available+' · Maschinen · '+ready+' / 2'
+  return current+(needsExtraction(s,id)?' · '+(finishingLine(s,id)?.names||pairedDies)[0]+' · Abgase · Absaugung fehlt':'')
 }
 
 function launchCard(s,id,preparing=false) {
@@ -194,7 +194,8 @@ function preparation(s,id) {
   const estimate=orderCost(s,s.contracts[id])
   const cash=Math.max(0,estimate.income-estimate.net-Math.min(have+paid,qty)*offer(s,id))
   const raw=button(p.material+' · '+have+' / '+qty,'supplyFor:'+id)
-  const press=s.presses.map((o,i)=>row(link(o.name,'press'+i),machineReadiness(s,o,!!s.job)+
+  const names=finishingLine(s,id)?.names||pairedDies
+  const press=s.presses.map((o,i)=>row(link(names[i],'press'+i),machineReadiness(s,o,!!s.job)+
     (o.removed?' · '+mark(160):''))).join('')
   const pack=mainTables(s).map((o,i)=>row(link('Packtisch '+(i+1),'table'+i),machineReadiness(s,o,!!s.job))).join('')
   const workers=s.posts.map((serial,i)=>serial===null?stationStaff(s,i,duties[i]):'').join('')
@@ -210,7 +211,7 @@ function preparation(s,id) {
     (shortage?group(button('Einkauf','supplyFor:'+id),
       !s.autoBuy?button('Einkaufsautomatik','autoBuy'):''):'')+
     parts+press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
-    (products[id].exhaust?row('Bodenpresse · Abgase',needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen','planAir'): '✓ Abluft'):'')+
+    (products[id].exhaust?row(names[0]+' · Abgase',needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen','planAir'): '✓ Abluft'):'')+
     (toolChains[id].length?'<hr><strong>Selbst herstellen · Freie Kapazität</strong>'+
       machineRoutes(id)+
       toolChains[id].map(key=>toolReadiness(s,key)).join(''):'')+'</section>'
