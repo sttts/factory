@@ -330,3 +330,9 @@ The [Pages workflow](.github/workflows/pages.yml) tests the simulation and old s
 ## Scope of this version
 
 You start with a furnished plant. The founding machines, boss’s office and main traffic lane have designated positions. Extra lines combine a freely placed press and table. Each of the 62 products uses a basic material and, depending on its recipe, intermediate goods. Large products appear as models on the shared final assembly line. Example plants have their own production scenes. Companies share environmental accounts. The siding and shipyard quay occupy fixed sites. The main plant simulates individual workstations, routes and handoffs. Components share one stock per type. Branches settle monthly and you can manage and expand whole plants. Factory traffic shares public roads with cars and bicycles. Traffic lights control the junction. Queues hold up delivery vehicles and the boss’s car too. Remaining travel time decreases only when the road is clear. Weather and daylight are visual effects. People find their own routes across the grid. The game uses a fictional calendar and prices. Longer human play sessions are the best way to judge difficulty across decades and readability with very large workforces.
+
+## License
+
+Factory Tycoon Deluxe is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The game comes without any warranty. See the [license text](LICENSE) for the terms of redistribution and modification.
+
+The [third-party sound recordings](game/audio/SOURCES.md) retain their [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).
