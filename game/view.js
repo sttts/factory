@@ -30,6 +30,7 @@ function sprite(name,x,y,width,base=1) {
 }
 
 function plotClear(s,x,y) {
+  if(s.eastGate&&eastLane(x,y)) return false
   if(s.felled?.includes(cell(Math.floor(x),Math.floor(y)))) return false
   if(estateBounds(x,y)) return false
   if(x<5&&y>=22.5||x<=-6&&y>18||x>31&&y>3&&y<15) return false
@@ -368,9 +369,7 @@ function drawFactory(s) {
   const halfW=camera.width/(2*camera.scale),halfH=camera.height/(2*camera.scale)
   const near=(width,top,bottom)=>Math.abs(camera.u)<=halfW+width&&camera.v>=top-halfH&&camera.v<=bottom+halfH
   regionTerrain()
-  if(near(groundWidth,groundTop,groundBottom)) {
-    cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
-  }
+  if(near(groundWidth,groundTop,groundBottom)) factoryGround(s)
   seasonalGround(sky)
   drawCountryside(s,enqueue,sky)
   drawRegion(s,enqueue,sky)
@@ -379,6 +378,7 @@ function drawFactory(s) {
   surroundings(s,enqueue)
   drawEstate(s,enqueue,sky)
   drawTown(s,enqueue,sky)
+  drawKiosk(s,enqueue,sky)
   traffic(motionTime(s),year(s),enqueue,s)
   for(const [x,y,w] of trees) {
     if(inDistrictView(x,y,w)&&plotClear(s,x,y)) enqueue(depthAt(x,y),()=>districtTree(x,y,w,sky.season))
@@ -407,7 +407,7 @@ function drawFactory(s) {
 
 // Only sprites behind the factory's back walls belong to the rear layer.
 function depthAt(x,y) {
-  const behind=(x<0||y<0)&&x>=-6&&y>=-11&&x<16&&y<15
+  const behind=(x<0||y<hallBack(state))&&x>=-6&&y>=-11&&x<16&&y<15
   return behind?x+y-34:x+y
 }
 
@@ -459,11 +459,10 @@ function drawYard(s,enqueue,sky,fire) {
   stockPile(s,enqueue,depthAt)
   const {capital,gift,tier}=officeStatus(s)
   yardEdges(s,enqueue,fenceGrade(capital))
-  enqueue(-1,()=>{
+  enqueue(hallBack(s)-1,()=>{
     ctx.save()
-    if(building||s.parcels.length&&camera.v<20) ctx.globalAlpha=.42
-    if(s.openings?.length) boundary(s)
-    else cached('hall-'+shopEra(s),-458,-192,1060,670,()=>{boundary(s);brightWindows()})
+    if(building||s.parcels.length&&camera.v<hallBack(s)*dy+20) ctx.globalAlpha=.42
+    boundary(s)
     workshopDetails(s)
     ctx.restore()
   })

@@ -149,7 +149,7 @@ function parcelOutline(s,i,enqueue) {
   const [x,y,w,d]=plots[i]
   const mine=s.parcels.includes(i)
   const survey=toolView?.key==='district'&&!building
-  if(!mine&&!survey&&building!=='plot') return
+  if(!survey&&building!=='plot'&&(!mine||foundingPlot(s,i))) return
   const chosen=survey&&toolView.parcel===i
   ctx.save()
   if(!chosen) ctx.setLineDash([14,8])

@@ -197,7 +197,7 @@ function* availableEvents(s,include) {
   if(s.patents&&Object.keys(s.patents.cases).length&&fresh('patent'))
     yield tip('patent',$('header [data-panel=lab]'),'Patentbüro',actionHelp('patentCase'),0)
   if(s.estate?.level&&fresh('estate')) yield tip('estate',$('[data-tool=region]'),'Anwesen',actionHelp('panel','office'),6)
-  if(s.parcels.length&&fresh('plot')) yield tip('plot',$('[data-tool=hall]'),'Halle',actionHelp('construct','hall'),1)
+  if(purchasedPlots(s)&&fresh('plot')) yield tip('plot',$('[data-tool=hall]'),'Halle',actionHelp('construct','hall'),1)
   if(s.remodel&&fresh('remodel')) yield tip('remodel',$('#planToggle'),'Umbau',actionHelp('edit','order'),1)
   if(s.applicants.length&&fresh('hire')) yield tip('hire',$('header [data-panel=crew]'),'Bewerbungspost',actionHelp('panel','hire'),3)
   if(s.union&&fresh('union')) yield tip('union',$('header [data-panel=crew]'),'Gewerkschaft',actionHelp('panel','shift'),3)

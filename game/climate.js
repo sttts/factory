@@ -6,7 +6,7 @@ function airPassages(s) {
   const prior=passages.get(s)
   if(prior?.revision===s.revision) return prior.tiles
   const floor=new Set()
-  for(let x=0;x<13;x++) for(let y=0;y<10;y++) {
+  for(let x=0;x<13;x++) for(let y=hallBack(s);y<10;y++) {
     if(!fixedWall(s,x,y)) floor.add(cell(x,y))
   }
   for(const o of s.objects) if(o.type==='hall') floor.add(cell(o.x,o.y))

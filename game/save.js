@@ -180,6 +180,7 @@ function validateState(s,fail) {
   validateComponents(s,fail)
   validateTalk(s,fail)
   validateBriefings(s,fail)
+  validateLottery(s,fail)
   validateSafety(s,fail)
   if(s.jobAds!==undefined&&(!Array.isArray(s.jobAds)||!s.jobAds.every(job=>jobs.includes(job))||
      new Set(s.jobAds).size!==s.jobAds.length)) fail()
@@ -223,6 +224,7 @@ function validateState(s,fail) {
   for(const n of s.news) {
     if(n.postcard!==undefined&&!staffLetters.includes(n.postcard)) fail()
     validateIdentity(n.identity,fail)
+    validateDraw(n.draw,n.month,fail)
     if(n.town!==undefined&&typeof n.town!=='string') fail()
     if(!Array.isArray(n.stories)||!Number.isInteger(n.month)) fail()
     if(n.finance!==undefined) validateReport(n.finance,fail)
@@ -329,6 +331,8 @@ function validateDistrict(s,fail) {
   }
   if(s.streetPoll!==undefined) validateStreetPoll(s,fail)
   if(!n.upgrades.every(i=>natural(i)&&techProduct(i)===null&&techniques[i])) fail()
+  if(s.eastGate!==undefined&&(s.eastGate!==true||!s.extendedHall)) fail()
+  if(s.extendedHall!==undefined&&(s.extendedHall!==true||!deedParcels(s).every(i=>s.parcels.includes(i)))) fail()
   if(!s.parcels.every(i=>natural(i)&&plots[i])||s.plots!==s.parcels.length||new Set(s.parcels).size!==s.plots) fail()
   for(const [key,qty] of Object.entries(n.parts)) {
     if(!Object.hasOwn(departments,key)||!natural(qty)||qty>partCapacity+count(s,'buffer')*rackSize) fail()

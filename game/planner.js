@@ -122,7 +122,7 @@ function positionHandle() {
 
 function removePart(o) {
   if(o.wild) return {kind:'cut',x:o.x,y:o.y}
-  if(o.fixed) return {kind:o.y===0||o.x===0?'outer':'gap',x:o.x,y:o.y}
+  if(o.fixed) return {kind:outerWall(worksite(),o.x,o.y)?'outer':'gap',x:o.x,y:o.y}
   return {kind:'remove',target:o}
 }
 function planClick() {
@@ -143,7 +143,7 @@ function planPlacement(plan) {
   if(['gate','pane','wall'].includes(building)&&plan.cells.length===1) {
     const o=plan.cells[0]
     const b=worksite().objects.find(b=>b.x===x&&b.y===y&&['wall','gate','pane'].includes(b.type))
-    if(b||fixedWall(worksite(),x,y)) o.rot=b?.rot??Number(x===0||x===5&&y>0)
+    if(b||fixedWall(worksite(),x,y)) o.rot=b?.rot??Number(y!==hallBack(worksite())&&(x===0||x===5&&y>=0))
   }
   queueChange({kind:'add',cells:plan.cells})
 }

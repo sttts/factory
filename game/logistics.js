@@ -21,7 +21,17 @@ function shippingBay(s) {
   const dock=shippingDock(s)
   return [dock?dock+.9:2.94,11.94,1.4]
 }
-function receivingBay(dock) { return dock?[dock+.9,12.4,1.3]:[-3.48,8.7,1.3] }
+// A custom ramp supersedes either original entrance. The stockroom stays put.
+function receivingBay(dock,s) {
+  if(dock) return [dock+.9,12.4,1.3]
+  return s?.eastGate?[14.24,-3.42,1.3]:[-3.48,8.7,1.3]
+}
+function eastLane(x,y) {return x>=13&&x<16&&y>=-17&&y< -1}
+const eastStorageRows=[-5,-3,-1]
+function stockSquare(s,x,y) {
+  return s.eastGate?x===12&&eastStorageRows.includes(y):x>=-2&&x<0&&y>=6&&y<10
+}
+function stockPoint(s) {return s.eastGate?[12,-4]:[1,9]}
 
 // The street and the renderer must agree on the trucks' positions, including reversing at the dock.
 function receivingPosition(s) {
@@ -33,7 +43,8 @@ function receivingPosition(s) {
   const travel=order?Math.max(0,left-1.6):Math.max(0,since-.88)
   if(travel>3.9) return
   const dock=order?order.dock:s.unloadAt
-  const [x,bayY]=receivingBay(dock)
+  const [x,bayY]=receivingBay(dock,s)
+  if(s.eastGate&&!dock) return {x,y:bayY-travel*2.7,east:true,left}
 
   // Express deliveries have only four seconds at a ramp. Start beyond the cycle lane even then.
   const approach=order?.vendor===2&&dock?4.6:3.2
@@ -87,15 +98,15 @@ function receiveBlanks(s,p) {
 }
 
 function receivingGoal(s) {
-  if(s.receipt) return [-1,10,'Material einlagern','unload','material']
+  if(s.receipt) return [...(s.eastGate?stockPoint(s):[-1,10]),'Material einlagern','unload','material']
   if(s.purchase?.dock!=null) return [s.purchase.dock,11,'Lkw an der Rampe annehmen','receive']
-  return [-3,8,s.purchase?'Lieferschein prüfen':'Wareneingang prüfen','receive']
+  return [...stationPoint(s,8),s.purchase?'Lieferschein prüfen':'Wareneingang prüfen','receive']
 }
 
 function warehouseGoal(s) {
   if(s.restock) return [...feederPoint(s),finishingLine(s)?'Material bereitstellen':'Pressen bestücken','supply','material']
   if(s.job&&s.feeder.qty<=feederTarget(s)-10&&availableBlanks(s,s.product)>s.feeder.qty) {
-    return [1,9,'Rohmaterial abholen','fetch']
+    return [...stockPoint(s),'Rohmaterial abholen','fetch']
   }
   return [...feederPoint(s),finishingLine(s)?'Vorrat prüfen':'Vorrat an den Pressen prüfen','work']
 }

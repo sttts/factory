@@ -299,9 +299,11 @@ function stockPile(s,enqueue,depthAt) {
   const size=Math.min(6,Math.ceil(stored/16))
   // The receiving bay keeps the first pallet even after the last coil has gone.
   for(let i=0;i<Math.max(s.job?1:0,size);i++) {
-    const x=-1.85+Math.floor(i/3)*.95,y=8.9-i%3*.96
-    shade(x,y,.82,.83)
-    enqueue(depthAt(x+.4,y+.4),()=>{
+    const x=s.eastGate?12.08:-1.85+Math.floor(i/3)*.95
+    const y=s.eastGate?eastStorageRows[i%3]+.08:8.9-i%3*.96
+    const z=s.eastGate&&i>=3?.98:0
+    if(!z) shade(x,y,.82,.83)
+    enqueue(depthAt(x+.4,y+.4)+z*.01,()=>local(0,-z*unit,()=>{
       for(const v of [.04,.38,.72]) block(x,y+v,0,.82,.085,.075,wood,ink,.8)
       for(let j=0;j<5;j++) {
         const u=x+j*.17
@@ -309,7 +311,7 @@ function stockPile(s,enqueue,depthAt) {
         for(const v of [.08,.76]) at(u+.07,y+v,.13,()=>dot(0,0,.95,'#88502a',null))
       }
       if(i<size) at(x+.41,y+.41,.13,()=>materialLot(s.product))
-    })
+    }))
   }
 }
 
@@ -342,18 +344,23 @@ function flatbed() {
   },2)
 }
 
+// The deed and the first shipment use the same truck and contact shadow.
+function deliveryTruck(x,y,period) {
+  shade(x-.9,y-1.5,1.7,3.8)
+  at(x,y,0,()=>{
+    if(period<1980) flatbed()
+    else modernTruck(true,period)
+  })
+}
+
 // Unload by hoist. The suspended load arrives at the stockpile when its stock entry is booked.
 function receiving(s,enqueue,depthAt) {
   const pose=receivingPosition(s)
   if(!pose) return
   const order=s.purchase
-  const {x,y,dock,left}=pose
+  const {x,y,dock,left,east}=pose
   enqueue(depthAt(x,y),()=>{
-    shade(x-.9,y-1.5,1.7,3.8)
-    at(x,y,0,()=>{
-      if(year(s)<1980) flatbed()
-      else modernTruck(true,year(s))
-    })
+    deliveryTruck(x,y,year(s))
     if(order) hitBox('market',x,y,-1.2,192,166,'Wareneingang',order.qty+' × '+products[order.product].material)
   })
   if(!order) return
@@ -363,8 +370,9 @@ function receiving(s,enqueue,depthAt) {
 
   // The receiving beds differ in cab length and deck height. The hoist always lands at the same stockpile.
   const vintage=year(s)<1980,bedX=x-(vintage?.44:.11),bedY=y-.94
-  const a=bedX+((dock?x+1.2:-1.44)-bedX)*f
-  const b=bedY+((dock?y-1.9:9.31)-bedY)*f
+  const [targetX,targetY]=dock?[x+1.2,y-1.9]:east?[12.49,eastStorageRows[0]+.49]:[-1.44,9.31]
+  const a=bedX+(targetX-bedX)*f
+  const b=bedY+(targetY-bedY)*f
   const z=.1+(vintage?1.76:1.51)*(1-f)+.97*lift
   enqueue(depthAt(x,y)+.48,()=>{
     const [u,v]=iso(a,b,z)
@@ -397,8 +405,8 @@ function leafDrift(t) {
   }
 }
 
-function brightWindows() {
-  for(let i=0;i<4;i++) {
+function brightWindows(back=0) {
+  for(let i=Math.ceil(back/2);i<4;i++) {
     floor(.38,1.17+i*2.08,.015,()=>{
       ctx.transform(1,.17,0,1,0,0)
       for(let j=0;j<4;j++) for(let k=0;k<4;k++) {

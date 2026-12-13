@@ -1,5 +1,59 @@
 'use strict'
 
+// The original terrain stays identical when switching between new and historic saves.
+function factoryGround(s) {
+  cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
+  const rear=hallBack(s)
+  if(rear) extendedFloor(s,rear)
+
+  // Paint machine outlines at their actual positions, including after a move.
+  for(const o of [...s.presses,...mainTables(s)]) {
+    if(o.removed) continue
+    tile(o.x,o.y,0,o.w||2,o.d||2,null,'#fffadc',5)
+    tile(o.x,o.y,0,o.w||2,o.d||2,null,'#f1ae20',2.8)
+  }
+}
+
+function extendedFloor(s,rear) {
+  receivingApron(s)
+  cached('extension'+rear,-8,rear*dy-6,560-rear*dx,330-rear*dy,()=>{
+    const random=randomStream(48)
+    for(let x=0;x<13;x++) for(let y=rear;y<0;y++) {
+      const col=['#f7e9ca','#f9e9cc','#f7edd6','#f9edd8'][Math.floor(random()*4)]
+      tile(x,y,0,1,1,col,'#aa9884',.9)
+      line([...iso(x,y+1),...iso(x,y),...iso(x+1,y)],'#fffae5a0',1.25)
+      floor(x,y,0,()=>{
+        for(let i=0;i<5;i++) oval(4+random()*40,4+random()*40,random()*2,.8,'#705a3e24',null)
+      })
+    }
+  },1.5)
+}
+
+// Stop the private surface and its markings at the inside edge of the public pavement.
+const yardKerb={south:14.35,east:15.35}
+
+function receivingApronBounds(s,preview=false) {
+  const [x,y]=receivingBay(null,s)
+  const start=s.eastGate?(preview?-13:-17):y-2
+  const end=s.eastGate?y+2:yardKerb.south
+  const half=Math.min(1.22,yardKerb.east-x)
+  return {x,y,start,end,half}
+}
+
+// The south gate opens onto the cross street. The east gate has its own lane beside the avenue.
+function receivingApron(s,preview=false) {
+  const east=s.eastGate
+  const {x,y,start,end,half}=receivingApronBounds(s,preview)
+  const length=end-start
+  tile(x-half,start,.01,half*2,length,'#77777a','#474f5a',1)
+  for(const side of [-1,1]) {
+    tile(x+side*(half-.13)-.04,start,.02,.08,length,'#fff5cd',null)
+    tile(x+side*.66-.1,start,.02,.2,length,'#4439332b',null)
+  }
+  for(let i=0;i<12;i++) tile(x-half+i*half/6,east?end-.26:start,.03,half/6,.26,i%2?ink:'#ffbf31',null)
+  for(let j=start+.4;j<end-.8;j+=1.55) if(Math.abs(j-y)>2) tile(x-.05,j,.03,.1,.76,'#fff3c7',null)
+}
+
 function terrain() {
   const random = randomStream(138)
   const grass = ['#a4c852','#b7d85d','#aac947','#a8ca55']
@@ -36,7 +90,7 @@ function terrain() {
     if ((x<1||x>5)&&(x< -5||x> -3)) block(x,14.73,0,1,.27,.11,steel,'#746555',.9)
   }
   for(let y=-12;y<15;y++) block(15.73,y,0,.27,1,.11,steel,'#746555',.9)
-  for(const [x,y,w,d] of [[1,3,2,2],[1,6,2,2],[7,5,5,2],[2,10,2,4],[5,11,7,2]]) {
+  for(const [x,y,w,d] of [[2,10,2,4],[5,11,7,2]]) {
     tile(x,y,0,w,d,null,'#fffadc',5)
     tile(x,y,0,w,d,null,'#f1ae20',2.8)
   }
@@ -169,20 +223,24 @@ function lamp(x,y,z,era=0) {
 
 // Removing one outside panel must not strip the other walls of their windows, trim and fixtures.
 function boundary(s) {
-  const era=shopEra(s)
-  if(!s.openings?.length) return hallWalls(s,era)
-  cached('hall-open-'+era+'-'+s.openings.join('-'),-458,-192,1060,670,()=>hallWalls(s,era))
+  const era=shopEra(s),back=hallBack(s)
+  const key=['hall',era,back,...(s.openings||[])].join('/')
+  cached(key,-458,-192+back*dy,1060-back*dx,670-back*dy,()=>{
+    hallWalls(s,era)
+    if(!s.openings?.length) brightWindows(back)
+  })
 }
 
 function hallWalls(s,era) {
+  const rear=hallBack(s)
   for(const side of [-1,1]) {
     const back=side===1,limit=back?13:10
-    let start=0
-    for(let i=0;i<=limit;i++) {
-      if(i<limit&&!wallGap(s,back?i:0,back?0:i)) continue
+    let start=back?0:rear
+    for(let i=start;i<=limit;i++) {
+      if(i<limit&&!wallGap(s,back?i:0,back?rear:i)) continue
       if(i>start) {
         const length=i-start,inset=back&&start===0 ? .2 : 0
-        at(back?start:0,back?0:start,0,()=>{
+        at(back?start:0,back?rear:start,0,()=>{
           wall(inset,0,length-inset,side,3,true,era)
           if(era) {
             ctx.scale(side,1)
@@ -199,7 +257,8 @@ function hallWalls(s,era) {
     pipe([u,v,u+22,v+11,u+22,v+26],2)
     lamp(.77,y,2.39,era)
   }
-  for(const x of [3.99,10.05]) if(!wallGap(s,Math.floor(x),0)) lamp(x,.75,2.48,era)
+  for(let y=rear+1;y<0;y+=4) if(!wallGap(s,0,y)) lamp(.77,y,2.39,era)
+  for(const x of [3.99,10.05]) if(!wallGap(s,Math.floor(x),rear)) lamp(x,rear+.75,2.48,era)
 
   // Tool board and lockers sit against the existing rear wall.
   if(!wallGap(s,0,1)&&!wallGap(s,0,2)) face(.25,3,1.58,-1,()=>{
@@ -216,9 +275,9 @@ function hallWalls(s,era) {
   })
   for(let i=0;i<3;i++) {
     const x=3.74+i*.46
-    if(wallGap(s,Math.floor(x),0)||wallGap(s,Math.floor(x+.46),0)) continue
-    block(x,.24,0,.46,.53,1.42,['#96b6a8','#578981','#356668'])
-    face(x,.78,1.42,1,()=>{
+    if(wallGap(s,Math.floor(x),rear)||wallGap(s,Math.floor(x+.46),rear)) continue
+    block(x,rear+.24,0,.46,.53,1.42,['#96b6a8','#578981','#356668'])
+    face(x,rear+.78,1.42,1,()=>{
       rect(2,2,18,64,'#67958c',ink,1)
       for(let j=0;j<3;j++) line([5,7+4*j,16,7+4*j],ink,1.45)
       rect(6,22,10,7,'#fff0c1',ink,1)
@@ -226,7 +285,7 @@ function hallWalls(s,era) {
       line([4,64,16,64],'#b6cb92',1.2)
     })
   }
-  if(clockMounted(s)) face(2.65,.24,2.26,1,() => {
+  if(clockMounted(s)) face(2.65,rear+.24,2.26,1,() => {
     dot(0,0,19,'#fff7d4',ink,3)
     for(let i=0;i<12;i++) {
       line([0,-14,0,-16],ink,1.7)
@@ -510,13 +569,14 @@ function yardEdges(s,enqueue,target) {
 }
 
 function clockMounted(s) {
-  return !wallGap(s,2,0)&&!wallGap(s,3,0)
+  return !wallGap(s,2,hallBack(s))&&!wallGap(s,3,hallBack(s))
 }
 
 // Small background motions have their own clocks and freeze with the shift.
 function workshopDetails(s) {
   const t=motionTime(s)
-  if(clockMounted(s)) face(2.65,.24,2.26,1,()=>{
+  const rear=hallBack(s)
+  if(clockMounted(s)) face(2.65,rear+.24,2.26,1,()=>{
     ctx.rotate(Math.floor(t)*Math.PI/30)
     line([0,2,0,-16],'#b62f22',1.4)
   })
@@ -529,7 +589,7 @@ function workshopDetails(s) {
       for(let i=-1;i<=1;i++) oval(i*5,-27+i*2,4,3,'#fff5d5','#946f5c',1)
     })
   }
-  if(!wallGap(s,4,0)) face(4.09,.24,1.77,1,()=>{
+  if(!wallGap(s,4,rear)) face(4.09,rear+.24,1.77,1,()=>{
     rect(0,0,34,41,'#ffe7a7',ink,1.5,2)
     rect(0,0,34,11,'#aa4030',ink,1.2,2)
     for(let i=0;i<3;i++) line([5,17+i*6,28,17+i*6],'#a3885e',1)

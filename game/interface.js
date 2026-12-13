@@ -250,6 +250,7 @@ function act(win,action) {
     askResident(s,win.interview,arg)
     return updateUI(true)
   }
+  if(lotteryAction(s,win,command,arg)) return updateUI(true)
   if(command==='briefing') return handleBriefing(s,arg)
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='traceAir') return inspectExhaust(s,win.objectTarget||inspectedMachine(s,win))
@@ -605,6 +606,7 @@ function updateUI(force=false) {
   updateVisitDesk(state)
   updateDecision(state)
   if(!decisionDesk.open) patentPopup(state)
+  offerLottery(state)
   if (!tip.hidden) {
     // Keep the operating status below the gauges when the pointer moves onto their label.
     const h=pointer.over
