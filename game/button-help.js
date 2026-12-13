@@ -228,7 +228,13 @@ function installButtonHelp() {
   },true)
   document.addEventListener('keydown',dismissButtonHelp,true)
   document.addEventListener('pointercancel',dismissButtonHelp,true)
-  document.addEventListener('scroll',dismissButtonHelp,true)
+
+  // A queued scroll can arrive after pointerover. Keep the timer while the
+  // same control is under the mouse, and reposition a visible card with it.
+  document.addEventListener('scroll',()=>{
+    if(hint?.mode==='mouse') refreshButtonHelp(hint.button)
+    else dismissButtonHelp()
+  },true)
   window.addEventListener('blur',dismissButtonHelp)
   window.addEventListener('resize',dismissButtonHelp)
 }
