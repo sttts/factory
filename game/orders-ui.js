@@ -68,9 +68,21 @@ function productNavigation(win,action) {
 function setProductReturn(win,entry) {
   if(!win) return
   win.previousProduct=entry
+  updateProductReturn(win)
+}
+
+// A narrow desk has a labelled back button. Give it the product history instead of adding a second arrow.
+function updateProductReturn(win) {
   const title=win.querySelector('.title')
   title.querySelector('.return-product')?.remove()
-  if(entry) {
+  const back=win.querySelector('.desk-nav button')
+  const entry=win.previousProduct
+  if(back) {
+    const destination=entry?tr(titles[entry.kind]):win.previousElementSibling.querySelector('.title span').textContent
+    back.dataset.action=entry?'returnProduct':'back'
+    back.querySelector('span').textContent='← '+tr('Zurück')+' · '+destination
+    back.setAttribute('aria-description',destination)
+  } else if(entry) {
     title.insertAdjacentHTML('afterbegin','<button class="return-product" data-action="returnProduct" aria-label="Zurück">←</button>')
     translateTree(title.firstElementChild,true)
   }
