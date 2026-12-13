@@ -448,8 +448,6 @@ Die da oben sollten hier unten mal tief einatmen.|Upstairs should come down and 
 `)
 
 registerLocale(`
-Werkgespräche|Shop talk|Échos de l’atelier|Voci di fabbrica|Charlas de fábrica|工場の会話|车间闲聊
-Mithören|Listen in|Écouter|Ascolta|Escuchar|耳を傾ける|听听看
 Am Durchgang|In the doorway|Dans le passage|Nel passaggio|En el paso|通路で|在过道
 Auf der Pausenbank|On the break bench|Sur le banc de pause|Sulla panchina|En el banco|休憩ベンチで|在休息长椅上
 An den Pressen|By the presses|Aux presses|Alle presse|En las prensas|プレス機のそば|在冲床旁
@@ -457,12 +455,9 @@ An den Packtischen|At the packing tables|À l’emballage|Ai tavoli d’imballag
 In der Halle|On the shop floor|Dans l’atelier|In reparto|En la nave|工場内|在车间里
 Und sonst?|What else?|Et sinon ?|E per il resto?|¿Y qué más?|ほかには？|还有呢？
 Wie findest du die Firma?|How do you like it here?|Que penses-tu de la boîte ?|Come ti trovi in ditta?|¿Qué te parece la empresa?|この会社をどう思う？|你觉得公司怎么样？
-Älteres Gespräch|Older chat|Plus ancien|Precedente|Charla anterior|前の会話|上一段
-Neueres Gespräch|Newer chat|Plus récent|Successivo|Charla siguiente|次の会話|下一段
 `)
 
 registerDialogHelp(`
-listen|Lies den ganzen Wortwechsel in Ruhe nach. Die Schicht läuft weiter.|Read the full exchange at your pace. The shift continues.|Relis tout le dialogue à ton rythme. Le travail continue.|Leggi tutta la conversazione con calma. Il turno continua.|Lee la conversación completa a tu ritmo. El turno sigue.|会話をゆっくり読み返せます。作業は続きます。|可慢慢阅读整段对话，生产照常进行。
 interview:company|Frage nach einer persönlichen Einschätzung. Wer dir vertraut, spricht offener.|Ask for a personal opinion. People who trust you speak more freely.|Demande un avis personnel. La confiance délie les langues.|Chiedi un parere personale. Chi si fida parla più liberamente.|Pide una opinión personal. Quien confía en ti habla con más libertad.|会社への本音を聞きます。信頼が高いほど率直に答えます。|问问员工的真实想法。越信任你，回答就越坦诚。
 `)
 

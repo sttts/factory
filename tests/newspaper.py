@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -184,7 +184,7 @@ def check(engine):
         assert not paper.count() and js('unreadExtra===4')
         js('nextIssue()')
         assert not paper.count() and js('unreadExtra===4')
-        tab.click()
+        department(page, 'paper')
         assert js('issue===4 && unreadExtra===null')
         assert 'Wirtschaftskrise' in paper.inner_text()
         paper.locator('[data-action=today]').click()
@@ -222,7 +222,7 @@ def check(engine):
         js('setSpeed(0)')
         page.reload(timeout=30000)
         assert not paper.count() and js('!automaticPaper && speed===0 && state.month===12 && unreadExtra===12')
-        tab.click()
+        department(page, 'paper')
         assert js('issue===12') and not wire.count()
 
         # A normal restore keeps both deadlines but does not reopen a paper just read.
@@ -235,7 +235,7 @@ def check(engine):
         # The mobile layout distinguishes a dated anniversary from the current issue.
         page.set_viewport_size({'width': 390, 'height': 844})
         js('state.month=releaseMonth(2044,7);state.time=state.month*MONTH;publish(state);updateUI(true)')
-        tab.click()
+        department(page, 'paper')
         assert 'Vor 75 Jahren' in wire.inner_text() and wire.locator('time').inner_text() == 'Jul 1969'
         assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
         for year, month, winner, result in [(1954, 7, 'Bundesrepublik Deutschland', '3–2'),

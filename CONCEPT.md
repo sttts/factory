@@ -266,7 +266,7 @@ Willi and Emil joke about the cart stuck behind them in the doorway. In a good m
 
 The speech bubble follows each speaker. People at neighboring tables and presses can talk while working if no wall separates them. Stories on the floor and in the yard draw on the shift. Pay, overtime, air quality, deliveries, a first share and even a reply to a suggestion give people something to talk about. In between, there’s football and the disappointment of opening a biscuit tin to find buttons.
 
-Tap the bubble for the entire exchange. Saves retain the last twelve conversations with location, month, portraits and morale at the time. A portrait opens the personnel file. **How do you like it here?** reveals what someone wants management to hear. With little trust the answer may be far more cautious than a remark to colleagues.
+Zoom in to overhear the exchange while it happens. The game remembers enough for callbacks and avoids repeating the same stories. Select either worker to ask a question directly. **How do you like it here?** reveals what someone wants management to hear. With little trust the answer may be far more cautious than a remark to colleagues.
 
 ### When the workforce organizes
 

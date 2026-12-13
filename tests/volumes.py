@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -23,7 +23,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         updateUI(true)
     }""")
     assert page.evaluate('state.totalSales===120')
-    page.locator('header [data-panel=market]').click()
+    department(page, 'market')
     page.locator('[data-action="volumes:0"]').click()
     report = page.locator('#win-volumes')
     assert '120 /' in report.inner_text()
@@ -44,7 +44,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js = page.evaluate
     js("replaceGame(startShift(),null,0);setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
     opening = js('state.money')
-    page.locator('header [data-panel=market]').click()
+    department(page, 'market')
     market = page.locator('#win-market')
     search = market.locator('input[type=search]')
 

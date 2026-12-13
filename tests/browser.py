@@ -6,7 +6,7 @@ from tempfile import gettempdir
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, toggle_audio
+from founding import department, found_company, toggle_audio
 
 
 root = Path(__file__).resolve().parents[1]
@@ -120,7 +120,7 @@ def run(engine):
             page.locator('[data-action="' + name + '"]').last.click()
 
         def tab(name):
-            page.locator('header [data-panel="' + name + '"]').first.click()
+            department(page, name)
 
         def close():
             page.keyboard.press('Escape')

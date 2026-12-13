@@ -67,13 +67,9 @@ function customerNote(id,order) {
 }
 
 // Back issues use the printed facts and date, never the state of the current factory.
-function localMailbox(n,log=[]) {
+function localMailbox(n) {
   const followUp=asides['paper_'+n.postcard]
-  if(followUp) {
-    const chat=log.find(entry=>entry.topic===n.postcard&&Math.floor(entry.time/MONTH)===n.month)
-    return '<div class="classified" data-letter="'+n.month+'"><b>Leserbrief</b>'+paragraph(followUp)+
-      (chat?button('Was sagt die Belegschaft?','listen:'+chat.id):'')+'</div>'
-  }
+  if(followUp) return '<div class="classified" data-letter="'+n.month+'"><b>Leserbrief</b>'+paragraph(followUp)+'</div>'
   const era=Math.min(7,Math.floor((year(n)-1950)/10))
   const letter=n.month===0||n.month===releaseMonth(1950+era*10)
   if(!letter&&n.month%3!==1) return ''

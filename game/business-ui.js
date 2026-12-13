@@ -55,7 +55,20 @@ function initDeal(btn,item) {
   else if(tool) btn.insertAdjacentHTML('afterbegin',toolMark(tool))
   else btn.prepend(panelIcon({offers:'market',holiday:'account'}[item.key]||item.panel))
   if(item.stock) btn.querySelector('small').innerHTML='<em></em><time></time><mark></mark>'
-  btn.onclick=()=>openDeal(btn.deal)
+
+  // Keep the order book one click away. The crate opens its related desks.
+  if(btn.id==='counter') {
+    const shortcut=document.createElement('span')
+    shortcut.className='order-shortcut'
+    shortcut.setAttribute('aria-hidden','true')
+    shortcut.append(btn.firstElementChild)
+    btn.prepend(shortcut)
+  }
+  btn.onclick=e=>{
+    if(e.target.closest('.order-shortcut')) return deskTrigger===btn?closeDeskMenu():showDeskMenu(btn)
+    closeDeskMenu()
+    openDeal(btn.deal)
+  }
 }
 
 // Deadlines run down. Deliveries and research fill up, then lead to the next action.

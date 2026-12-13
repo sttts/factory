@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -33,7 +33,7 @@ def run(engine):
         picker = page.locator('#language')
         assert picker.input_value() == 'auto'
         assert picker.locator('option').count() == 8
-        page.locator('header [data-panel=paper]').click()
+        department(page, 'paper')
         original = js('serialize(state)')
         assert js("saveLocal('manual')")
 
