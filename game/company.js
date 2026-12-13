@@ -579,6 +579,7 @@ function factoryMonth(s,completed) {
   s.closeCalls=0
   s.endangered=null
   delete s.crossingPoint
+  advanceChronicle(s)
   publish(s,completed)
 }
 function publish(s,completed) {

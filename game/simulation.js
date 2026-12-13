@@ -344,6 +344,8 @@ function tick(s, dt = step) {
     measureLine(s)
     if(s.management) runExecutives(s)
     checkLandmarks(s)
+    if(s.network.plants.some(p=>p.offer)||s.incident) advanceChronicle(s,true)
+    else closeTales(s)
   }
 }
 

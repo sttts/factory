@@ -112,6 +112,7 @@ function decodeSave(text) {
 function validateState(s,fail) {
   validateIdentity(s.identity,fail)
   validateBank(s,fail)
+  validateChronicle(s,fail)
   const product=i=>Number.isInteger(i)&&i>=0&&i<products.length
   if (!Number.isFinite(s.money)||!Number.isFinite(s.time)||
       !Number.isInteger(s.month)||s.month<0||s.time<0||!product(s.product)||!s.cart||!s.lift) fail()

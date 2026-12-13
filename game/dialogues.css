@@ -410,3 +410,14 @@ header [data-panel=paper].unread::after {
 .window .menu-dish { border-top:1px dashed #9f7956; padding:6px 0 }
 .window .menu-dish .row>span { font:bold 17px Georgia,serif }
 .window .menu-dish button { min-width:94px; background:linear-gradient(#c0f1d6,#61c6aa) }
+
+/* Leave the action at the end of each signed page readable in narrow windows. */
+.diary-entry {
+  border-inline-start: 3px solid #247a70;
+  padding: .3em .65em;
+  margin-block: .6em;
+  background: #fff9e4;
+  overflow-wrap: anywhere;
+}
+.diary-entry p { margin: .35em 0; }
+.diary-entry small { color: #59412c; }

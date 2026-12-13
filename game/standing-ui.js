@@ -51,6 +51,7 @@ function clientsPanel(s) {
     const record=(client.history||[]).map(h=>
       row(dateAt(h.month)+' · '+h.qty+' × '+products[h.product].name,mark(h.income)+(h.late?' · −'+mark(h.penalty):' · ✓'))).join('')
     return '<details class="client-card" data-fold="client-'+index+'"><summary>'+header+'</summary>'+
+      (s.chronicle?diaryAside(s,e=>e.invoice!=null&&e.name===name):'')+
       row('Zuverlässigkeit',reliability(client)+' % · '+(client.orders-client.late)+' von '+client.orders+' pünktlich')+
       row('Reklamationen',client.late+missed)+
       (client.orders<2?paragraph('Ab der zweiten Lieferung ist ein Liefervertrag möglich.'):'')+
