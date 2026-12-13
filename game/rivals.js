@@ -604,7 +604,9 @@ function rivalMonth(s) {
     const hostile=open.filter(p=>!activeAccord(s,p)&&p.rival.trust<2&&directors[p.id].guile>=3)
     if(hostile.length) {
       const p=hostile[Math.floor(random(rng)*hostile.length)]
-      smear(s,p,['charge','bribe','gossip'][Math.floor(random(rng)*3)])
+      // Give a young business time to learn the ropes before the first hostile inspection.
+      const tactic=['charge','bribe','gossip'][Math.floor(random(rng)*3)]
+      smear(s,p,s.month<12?'gossip':tactic)
     }
   }
   planTalks(s,peers,rng)

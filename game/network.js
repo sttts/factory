@@ -49,7 +49,7 @@ function plantAt(s,id) {
 // The roof and the loading gate are distinct places on the neighbourhood map.
 function worksOrigin(id) {
   const [x,y]=addresses[id].gate
-  if(!sites[id]) return [x-5.3,y-(addresses[id].north?9.2:9.4)]
+  if(!sites[id]) return [x-5.3,y-(addresses[id].north?11.4:9.4)]
   if(id===9) return [-12.6,19.2]
   if(sites[id].product!==undefined) return [x-5.3,y-11.4]
   return id===3?[6.15,18.35]:[id===1?-21.5:20.55,2.52]
