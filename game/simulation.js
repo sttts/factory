@@ -188,7 +188,7 @@ function runPress(s, p, dt) {
 
 function transport(s, dt) {
   const c = s.cart
-  if (!s.job||s.strike||s.incident||s.posts[2]===null) return
+  if (!s.job||s.strike||s.incident||s.posts[2]===null||employee(s,2)?.agent) return
   if (!c.next) {
     const target = cartTarget(s)
     if (c.x === target[0] && c.y === target[1]) {
@@ -268,7 +268,7 @@ function ship(s, dt) {
       s.boxes=Math.max(0,s.boxes-1)
     }
   }
-  if (s.posts[7]===null) return
+  if (s.posts[7]===null||employee(s,7)?.agent) return
   const lift = s.lift
   if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < s.job.qty) return
   const old = lift.progress

@@ -64,6 +64,8 @@ function visualHand(c,x=15,y=-10) {
   const {id,wind,snap,hold,nod}=c
   switch(id) {
     // Desk-bound objects stay on the furniture. Fingers follow the moving part.
+    case 'placard': return [18,-15+2*wind]
+    case 'leaflet': return [19,-9]
     case 'thousand': return [15+2*wind,-21+2*wind]
     case 'carriage': return [1+9*wind-5*snap,-24-snap*5]
     case 'in-tray': return [15+2*wind,-21-7*wind]
@@ -110,6 +112,8 @@ function salesPennant(c) {
 function handAction(c) {
   if(!c||!c.show) return
   if(c.id==='thousand') return salesPennant(c)
+  if(c.id==='placard') return drawPlacard(c)
+  if(c.id==='leaflet') return drawLeaflet(c)
   ctx.save()
   ctx.scale(c.show,c.show)
   ctx.rotate(-.07+c.tilt*.65)

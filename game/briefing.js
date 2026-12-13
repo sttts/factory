@@ -158,6 +158,21 @@ function endBriefing(s,delay) {
   s.nextPlan=0
 }
 
+// The elected employee delivers one copy at reception. No knock, payment or decision is required.
+function bringUnionLetter(s,b) {
+  if(!s.union||b.unionLetter||s.unionSince!==s.month||s.meeting) return
+  const w=unionRepresentative(s),a=w?.agent
+  if(!a||!w.onDuty||w.lineId||w.department||a.cargo||w.breakEnd>s.time||w.chatUntil>s.time) return
+  if(w.post===5&&(s.restock||s.feeder.qty<12)||w.post===6&&(s.toLift||s.packed>s.atLift)||
+    w.post===8&&(s.purchase||s.receipt)||w.post===4&&s.bringBoxes) return
+  const m=mapOf(s),exit=cell(...officeExit(s))
+  if(!m.costs[exit]||flow(m,exit)[cell(a.x,a.y)]===65535) return
+  b.unionLetter=true
+  b.current={serial:w.serial,key:'union-letter',phase:'walk',start:s.time}
+  s.nextPlan=0
+  return true
+}
+
 // Visits use simulation days, including the walk and the climb. A saved knock stays unanswered.
 function advanceBriefings(s,busy=false) {
   const b=s.briefings??={next:3,count:0,bonuses:0,heard:[]}
@@ -174,6 +189,8 @@ function advanceBriefings(s,busy=false) {
       if(!atWork(w,'report')) return
       v.phase='climb'
       v.start=s.time
+    } else if(v.phase==='climb'&&v.key==='union-letter') {
+      if(elapsed>=stairDays+1.6) Object.assign(v,{phase:'return',start:s.time,receptionOnly:true,delay:5})
     } else if(v.phase==='climb'&&elapsed>=stairDays&&(!busy||s.visit)) {
       // A late lorry can have arrived while the employee was walking upstairs.
       if(s.visit||!briefingTopics(s).some(t=>t.key===v.key)) {
@@ -184,8 +201,10 @@ function advanceBriefings(s,busy=false) {
     }
     return
   }
-  if(s.time<b.next||s.fittings[0].buildUntil>s.time||busy||s.lost||s.incident||s.strike||s.visit) return
+  if(s.fittings[0].buildUntil>s.time||busy||s.lost||s.incident||s.strike||s.visit) return
+  if(s.time<b.next) return
   b.next=s.time+1
+  if(bringUnionLetter(s,b)) return
   const topics=briefingTopics(s)
   const stillOpen=key=>topics.some(t=>t.key===key)
   b.heard=b.heard.filter(stillOpen)
@@ -252,6 +271,7 @@ function validateBriefings(s,fail) {
   if(!b||!Number.isFinite(b.next)||!natural(b.count)||!natural(b.bonuses)||b.bonuses>b.count||
     !Array.isArray(b.heard)||b.heard.length>16||!b.heard.every(key)||b.deferred!=null&&!key(b.deferred)||
     b.watch!==undefined&&(!key(b.watch)||!Number.isFinite(b.since))) fail()
+  if(b.unionLetter!==undefined&&typeof b.unionLetter!=='boolean') fail()
   if(b.payReview!==undefined&&!natural(b.payReview)||b.teamReview!==undefined&&!natural(b.teamReview)) fail()
   const v=b.current
   if(v?.site!==undefined&&(!v.ordered||
