@@ -165,12 +165,12 @@ function lineGoal(s,w) {
 }
 
 // Each additional press draws its own blanks at its operator's pace.
-function lineAdvance(s,l,operator,dt=1) {
-  return dt*l.speed*airPace(s,operator)*patentSpeed(s,'press','press')/cycleTime(l.product)*(.84+operator.ability*.07)
+function lineAdvance(s,l,operator,dt=1,press=lineMachine(s,l.id)) {
+  return dt*l.speed*hardwareRate(s,press)*airPace(s,operator)*patentSpeed(s,'press','press')/cycleTime(l.product)*(.84+operator.ability*.07)
 }
 
-function linePackingRate(s,packer) {
-  return airPace(s,packer)*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
+function linePackingRate(s,packer,bench=lineBench(s,packer.lineId)) {
+  return hardwareRate(s,bench)*airPace(s,packer)*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
 }
 
 function operateLines(s,dt) {
@@ -254,7 +254,8 @@ function operateLines(s,dt) {
     }
     const onSite=w=>atStation(w.agent)&&w.agent.activity!=='smoke'
     const limit=bufferLimit(s,'line-'+l.id)
-    if(press.health<=0) l.state='Defekt'
+    if(press.fitting) l.state='Umbau'
+    else if(press.health<=0) l.state='Defekt'
     else if(operator.agent?.activity==='blockedParts') l.state='Wartet auf freien Weg'
     else if(operator.agent?.activity==='getParts') l.state='Teile abholen'
     else if(operator.agent?.activity==='moveParts') l.state='Teile unterwegs'
@@ -265,14 +266,14 @@ function operateLines(s,dt) {
     else if(!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) l.state='Wartet auf Lager'
     else if(processReady(s,l,true,l.product,l.id)) {
       l.state='Läuft'
-      l.phase+=lineAdvance(s,l,operator,dt)
+      l.phase+=lineAdvance(s,l,operator,dt,press)
       if(l.phase>=1) {
         l.phase--
         consumeInputs(s,l.product,press,l.id)
         l.worked=true
         l.parts++
         if(press.type==='press') recordPatentWork(s,'press',operator,l.product,l.id)
-        press.health=Math.max(0,press.health-pressWear(l.speed))
+        press.health=Math.max(0,press.health-pressWear(l.speed)*hardwareWear(s,press))
       }
     }
     if(onSite(runner)) {
@@ -285,9 +286,10 @@ function operateLines(s,dt) {
       }
     }
     const bench=lineBench(s,l.id)
-    sampleUsage(bench,l.packed&&onSite(packer),dt)
-    if(l.packed&&onSite(packer)) {
-      l.packing+=dt*linePackingRate(s,packer)
+    const packing=l.packed&&onSite(packer)&&!bench.fitting
+    sampleUsage(bench,packing,dt)
+    if(packing) {
+      l.packing+=dt*linePackingRate(s,packer,bench)
       if (l.packing>=1) {
         l.packing--
         l.packed--

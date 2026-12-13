@@ -186,7 +186,7 @@ function wealth(s) {
   const components=Object.entries(s.components||{}).reduce((sum,[id,n])=>sum+n*products[id].cost,0)
   const materials=s.stock.reduce((sum,n,i)=>sum+n*products[i].cost,0)
   const open=s.accounts.reduce((acc,p)=>acc+p.amount,0)
-  const wear=s.objects.reduce((sum,o)=>sum+o.cost-valueOf(s,o),0)
+  const wear=s.objects.reduce((sum,o)=>sum+o.cost+(o.retrofit?.cost||0)-valueOf(s,o),0)
   const work=s.lines.reduce((sum,l)=>sum+(l.parts+l.packed+(l.transit||0)+(l.remaining?l.qty-l.remaining:0))*products[l.product].cost,0)
   const queued=(s.freight||[]).reduce((sum,c)=>sum+c.qty*products[c.product].cost,0)
   return s.money+s.assetValue+networkValue(s)+components-wear+materials+work+queued+(s.purchase?.cost||0)+open-s.debt-s.liabilities-s.taxesDue+

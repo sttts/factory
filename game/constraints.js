@@ -409,7 +409,7 @@ function mainCapacity(s) {
 function problemRates(s,line,main) {
   if(!line) return {capacity:main,steps:stageKeys}
   const [operator,packer]=line.crew.map(n=>s.workers.find(w=>w.serial===n))
-  const capacity={feed:operator?MONTH*lineAdvance(s,line,operator):0,pack:packer?MONTH*linePackingRate(s,packer):0}
+  const capacity={feed:operator?MONTH*lineAdvance(s,line,operator):0,pack:packer?MONTH*linePackingRate(s,packer,lineBench(s,line.id)):0}
   return {capacity,steps:['feed','pack']}
 }
 

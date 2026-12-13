@@ -225,7 +225,7 @@ function departmentGoal(s,w) {
 // Use the same reason in the window and the simulation, including after a sale while paused.
 function departmentStatus(s,o,w) {
   const [,,,,fee,input]=departments[o.type]
-  if(o.buildUntil>s.time) return 'Umbau'
+  if(o.fitting||o.buildUntil>s.time) return 'Umbau'
   if(o.stopped) return 'Ausgeschaltet'
   if(o.operator===undefined) return o.status||'Einrichtung'
   if(w?.agent?.activity==='blockedParts') return 'Wartet auf freien Weg'
@@ -240,7 +240,7 @@ function departmentStatus(s,o,w) {
 }
 
 function departmentRate(s,o,w) {
-  return airPace(s,w)*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
+  return hardwareRate(s,o)*airPace(s,w)*(.66+w.ability*.12)*(hasTech(s,15)?1.2:1)*patentSpeed(s,'parts',o.type)
 }
 
 function runDepartments(s,dt) {
@@ -262,7 +262,7 @@ function runDepartments(s,dt) {
         o.output=(o.output||0)+1
         recordPatentWork(s,o.type,w)
         parts[o.type]=(parts[o.type]||0)+1
-        o.health=Math.max(0,o.health-.12)
+        o.health=Math.max(0,o.health-.12*hardwareWear(s,o))
         book(s,-fee,'Vorfertigung · '+name,'expense',equipmentPoint(o))
       }
     }

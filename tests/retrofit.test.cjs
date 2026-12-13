@@ -1,0 +1,128 @@
+'use strict'
+
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+
+test('a paid drive survives reload, pauses in a blackout and hands over exactly once',()=>{
+  const results=model(`
+    let s=startShift(null,0,1)
+    const p=s.presses[1]
+    const locked=retrofitQuote(s,p)
+    if(orderRetrofit(s,locked.token)) throw Error('Locked')
+    learn(s,1)
+    for(let i=0;i<800&&s.research;i++) tick(s,.1,false)
+    const q=retrofitQuote(s,p),cash=s.money,cap=s.assetValue
+    const order=JSON.stringify(s.job.estimate)
+    if(!orderRetrofit(s,q.token)||orderRetrofit(s,q.token)||s.money!==cash-24||s.assetValue!==cap+24)
+      throw Error('Wrong debit')
+    const phase=p.phase
+    service(s,p)
+    tradePress(s,p)
+    if(p.service||p.removed||!p.fitting) throw Error('Conflicting action')
+    advanceRetrofits(s,1.25)
+    const text=serialize(s)
+    s=deserialize(text)
+    if(serialize(s)!==text||orderRetrofit(s,q.token)) throw Error('Unstable resume')
+    const machine=s.presses[1]
+    s.incident={kind:'Stromausfall'}
+    advanceRetrofits(s,10)
+    s.incident=null
+    const remaining=machine.fitting.remaining
+    const heading=retrofitQuote(s,machine,true)
+    advanceRetrofits(s,4.75)
+    if(s.fittingKeys||!s.firstRetrofit||orderRetrofit(s,q.token)) throw Error('Duplicate')
+    const saved=deserialize(serialize(s)),done=saved.presses[1]
+    ;[locked.status,q.price,q.seconds,remaining,heading.stage,heading.status,
+      done.retrofit.stage,done.retrofit.months.length,hardwareRate(saved,done),hardwareRate(saved,saved.presses[0]),
+      done.health===p.health,done.age===p.age,done.phase===phase,order===JSON.stringify(saved.job.estimate),
+      saved.ledger.filter(b=>b.reason===q.next).length,done.assetId===p.assetId]
+  `)
+  assert.deepEqual([...results],['research',24,6,4.75,1,'working',2,1,1.15,1,true,true,true,true,1,true])
+})
+
+test('old and stale offers cannot upgrade another company or a replacement at the same foundation',()=>{
+  const results=model(`
+    const s=startShift()
+    s.money=1000
+    grantTechnology(s,1)
+    const p=s.presses[0],id=p.assetId
+    const token=retrofitQuote(s,p).token
+    const other=deserialize(serialize(s))
+    if(orderRetrofit(other,token)) throw Error('Foreign quote')
+    const base=pressResale(p)
+    orderRetrofit(s,token)
+    advanceRetrofits(s,6)
+    const extra=pressResale(p)>base
+    tradePress(s,p)
+    tradePress(s,p,0)
+    ;[extra,id!==p.assetId,orderRetrofit(s,token),hardwareRate(s,p),!p.retrofit,!p.fitting]
+  `)
+  assert.deepEqual([...results],[true,true,false,1,true,true])
+})
+
+test('all four founders have two compatible stations and one paid upgrade never changes the other',()=>{
+  const result=model(`
+    Object.keys(startingIndustries).map(Number).map(id=>{
+      const s=startShift(null,id,1)
+      const [a,b]=s.presses
+      const tech=productTech(startingIndustries[id].next)
+      grantTechnology(s,tech)
+      for(const o of s.presses) {
+        const q=retrofitQuote(s,o)
+        if(q.status!=='ready'||q.tech!==tech||q.price!==24) throw Error('Wrong first project '+id)
+      }
+      const rate=pressAdvance(s,a,true)
+      orderRetrofit(s,retrofitQuote(s,a).token)
+      if(pressAdvance(s,a,true)||!pressAdvance(s,b,false)) throw Error('Wrong outage')
+      advanceRetrofits(s,6)
+      const copy=deserialize(serialize(s))
+      if(hardwareRate(copy,copy.presses[1])!==1||copy.presses[0].kind!==a.kind) throw Error('Shared part')
+      return Math.round(100*pressAdvance(s,a,true)/rate)
+    })
+  `)
+  assert.deepEqual([...result],[115,115,115,115])
+})
+
+test('per-table contributions, a single physical finishing cell and a parts department use local factors',()=>{
+  const result=model(`
+    const s=startShift()
+    s.money=2000
+    const table=s.fittings[1],other=s.fittings[2]
+    grantTechnology(s,9)
+    const before=stageCapacity(s,0).pack
+    if(!orderRetrofit(s,retrofitQuote(s,table).token)) throw Error('table')
+    const one=stageCapacity(s,0).pack
+    advanceRetrofits(s,6)
+    const both=stageCapacity(s,0).pack
+    s.skills.push(1,15)
+    const finisher=installBuilding(s,footprint('finish-metal',8,8,0))
+    const parts=installBuilding(s,footprint('stamp',9,4,0))
+    const worker=s.workers[0]
+    const prior=departmentRate(s,parts,worker)
+    for(const o of [finisher,parts]) if(!orderRetrofit(s,retrofitQuote(s,o).token)) throw Error(o.type)
+    advanceRetrofits(s,6)
+    const line=forecastLine(s,1)
+    ;[one<before,both>before,both<before*1.15,hardwareRate(s,other),line.tools.every(o=>o===finisher),
+      Math.round(100*departmentRate(s,parts,worker)/prior),machineAssets(s).length,hardwareRate(s,s.presses[0])]
+  `)
+  assert.deepEqual([...result],[true,true,true,1,true,115,6,1])
+})
+
+test('reject corrupt, duplicated or incompatible paid installations',()=>{
+  const result=model(`
+    const s=startShift()
+    grantTechnology(s,1)
+    orderRetrofit(s,retrofitQuote(s,s.presses[0]).token)
+    const rejects=change=>{
+      const data=JSON.parse(serialize(s))
+      change(data.state,data.state.presses[0])
+      try {deserialize(JSON.stringify(data));return false} catch {return true}
+    }
+    const before=[rejects((s,o)=>o.fitting.price=0),rejects((s,o)=>o.fitting.id='ram'),
+      rejects(s=>s.fittingKeys.push('a1')),rejects(s=>s.skills=[0]),rejects((s,o)=>o.fitting.remaining=-1)]
+    advanceRetrofits(s,6)
+    ;[...before,rejects((s,o)=>o.retrofit.stage=9),rejects((s,o)=>o.retrofit.months=[1])]
+  `)
+  assert.deepEqual([...result],Array(7).fill(true))
+})

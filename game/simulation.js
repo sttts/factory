@@ -102,6 +102,7 @@ function serviceMachine(s,p) {
 }
 function serviceIssue(s,p) {
   if(s.lost||p.removed) return 'Nicht verfügbar'
+  if(serviceMachine(s,p)?.fitting) return 'Umbau'
   if(p.service>0) return 'Wartung läuft'
   if(serviceMachine(s,p)?.health>=99) return 'Keine Wartung nötig'
   return s.money<SERVICE_COST?'Zu wenig Geld':''
@@ -129,9 +130,10 @@ function service(s,p,automatic=false) {
 }
 
 // Use the same stroke length for actual production and the stock forecast.
-function pressAdvance(s,p,first,dt=1) {
+function pressAdvance(s,p,first,dt=1,forecast=false) {
   const pace=s.air?airPace(s,employee(s,first?0:1)):1
-  return dt*(p.speed||1)*(s.output??1)*pace/cycleTime(s.product)*(first?1.22:1.13)
+  const asset=s.finishRun?.steps.includes(p)?activeFinisher(s):p
+  return dt*(p.speed||1)*(s.output??1)*pace/cycleTime(s.product)*(first?1.22:1.13)*hardwareRate(s,asset,forecast)
 }
 
 function scrapRisk(health) { return .016+(100-health)/1250 }
@@ -158,7 +160,7 @@ function servicePending(s,p,dt) {
 
 function runPress(s,p,dt) {
   if(p.removed) return
-  if(p.buildUntil>s.time) {p.state='Umbau';return}
+  if(p.fitting||p.buildUntil>s.time) {p.state='Umbau';return}
   if(evacuation(s)||s.incident) {
     p.state=s.strike?'Streik':s.incident.kind
     return
@@ -200,7 +202,7 @@ function runPress(s,p,dt) {
     if(!p.operation) recordPatentWork(s,'press',employee(s,first?0:1),s.product)
     p.worked=true
     p.buffer++
-    p.health = Math.max(0, p.health - pressWear(p.speed))
+    p.health = Math.max(0, p.health - pressWear(p.speed)*hardwareWear(s,s.finishRun?activeFinisher(s):p))
   }
 }
 
@@ -353,14 +355,14 @@ function updateSpeed(s) {
   const packers=[3,4].reduce((sum,i)=>{
     const w=employee(s,i)
     if(s.fittings[i-2].buildUntil>s.time||!atWork(w,'pack')) return sum
-    return sum+airPace(s,w)*packingSkill(w)
+    return sum+airPace(s,w)*packingSkill(w)*hardwareRate(s,s.fittings[i-2])
   },0)
   const m=mapOf(s)
   let helpers=0,staffedTables=0
   for(const w of m.roster) if(atWork(w,'assist')) {
     helpers++
-    const point=m.relief?.get(w.serial)?.spot
-    if(point&&point[0]===w.agent.x&&point[1]===w.agent.y) staffedTables++
+    const table=m.relief?.get(w.serial),point=table?.spot
+    if(point&&point[0]===w.agent.x&&point[1]===w.agent.y) staffedTables+=hardwareRate(s,table.bench)
   }
   s.packSpeed=morale*(packers+Math.min(2,helpers)*.45+staffedTables*.55)/2*(s.boxes?1:.6)
   const dock=activeDock(s,'Versand')
@@ -377,7 +379,7 @@ function cellBlocker(s,o) {
   if(productionRecipe(s.product).site==='dock'&&s.water.buildUntil>s.time) return 'Umbau'
   if(productionRecipe(s.product).site==='rail'&&(!s.rail||s.rail.buildUntil>s.time)) return 'Gleisanschluss'
   if(!o) return 'Fehlt · '+finishFamilies[productionRecipe(s.product).family].name
-  if(o.buildUntil>s.time) return 'Umbau'
+  if(o.fitting||o.buildUntil>s.time) return 'Umbau'
   if(o.stopped) return 'Stillstand'
   if(o.service>0) return 'Wartung'
   if(o.health<=0) return 'Defekt'
@@ -411,7 +413,7 @@ function runMainLine(s,dt) {
       blocked='Wartung'
     } else {
       blocked='Umbau'
-      if(!s.incident&&!s.strike&&s.operators?.every(Boolean)&&!pair.some(p=>p.removed||p.buildUntil>s.time)) {
+      if(!s.incident&&!s.strike&&s.operators?.every(Boolean)&&!pair.some(p=>p.removed||p.fitting||p.buildUntil>s.time)) {
         s.setup.remaining-=motionSeconds(dt)
         if(s.setup.remaining<=0) {
           const owner=machine||s.presses[0]
@@ -445,6 +447,7 @@ function tick(s, dt = step, observe=true) {
   const before=s.time,seconds=motionSeconds(dt)
   s.time+=dt
   finishWork(s)
+  if(s.fittingKeys) advanceRetrofits(s,seconds)
   if(s.finishRun&&!s.finishRun.legacy&&s.finishRun.revision!==s.revision) bindFinisher(s)
   if(s.drill&&s.time>=s.drill.until) finishDrill(s)
   if (s.time>=(s.month+1)*MONTH) monthEnd(s)
@@ -489,13 +492,13 @@ function tick(s, dt = step, observe=true) {
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.
 function pressResale(p) {
-  return Math.round(p.cost*.85*(p.health/100))
+  return Math.round((p.cost+retrofitValue(p))*.85*(p.health/100))
 }
 function newPressState(s) {
   return {health:100,grime:0,age:s.month,removed:false,state:'Umbau'}
 }
 function tradePress(s,p,duration=buildSeconds(p)) {
-  if(s.lost||p.service>0||p.buildUntil>s.time) return
+  if(s.lost||p.fitting||p.service>0||p.buildUntil>s.time) return
   const cost=p.cost
   if(p.removed) {
     if(s.money<cost) return
@@ -513,7 +516,8 @@ function tradePress(s,p,duration=buildSeconds(p)) {
     const proceeds=pressResale(p)
     retireAsset(s,p,proceeds)
     book(s,proceeds,'Verkauf · '+p.name,'capital',equipmentPoint(p))
-    s.assetValue-=cost
+    s.assetValue-=cost+retrofitValue(p)
+    delete p.retrofit
     delete p.favorite
     p.removed=true
     p.state='Verkauft'

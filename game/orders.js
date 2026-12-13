@@ -27,9 +27,9 @@ function forecastLine(s,id) {
 }
 
 // Share the transport cycle and press speeds between quotations and the shop floor.
-function stageCapacity(s,id,line=forecastLine(s,id)) {
-  const press=Math.min(...line.tools.map((p,i)=>pressAdvance(s,p,!i)*cycleTime(s.product)/cycleTime(id)))
-  const packers=packingSkill(employee(s,3))+packingSkill(employee(s,4))
+function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
+  const press=Math.min(...line.tools.map((p,i)=>pressAdvance(s,p,!i,1,forecast)*cycleTime(s.product)/cycleTime(id)))
+  const packers=mainTables(s).reduce((sum,o,i)=>sum+packingSkill(employee(s,i+3))*hardwareRate(s,o,forecast),0)
   const pack=.72*packers*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
   const pickup=line.installed&&finishSpots(s,line.installed)[2]
   const stops=pickup?[pickup,deliveryPoint(s)]:[...cartStops(s),deliveryPoint(s)]
@@ -46,10 +46,10 @@ function stageCapacity(s,id,line=forecastLine(s,id)) {
 
 // Extra lines sell independent lots. They cannot work off the main queue.
 function productionPace(s,id,line) {
-  const capacity=stageCapacity(s,id,line)
+  const capacity=stageCapacity(s,id,line,true)
   const {load}=capacity
   const theoretical=Math.max(.1,Math.min(capacity.feed,capacity.cart,capacity.pack||.72*MONTH,capacity.lift))
-  const samples=s.rates?.[id]||[]
+  const samples=s.fittingKeys?[]:s.rates?.[id]||[]
   const rate=samples.length?samples.length/samples.reduce((sum,n)=>sum+1/n,0):theoretical
   const fastest=Math.max(rate,...samples),slowest=Math.min(rate,...samples)
   return {rate,load,measured:!!samples.length,fastest,slowest}
@@ -206,14 +206,14 @@ function scheduleLot(s,o,slot) {
   // Downtime of two presses overlaps. A service due during a lot adds time only once.
   let stopped=0
   if(blanks) {
-    const packAt=Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?table.buildUntil||0:Infinity))
+    const packAt=Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?hardwareReady(s,table):Infinity))
     if(Number.isFinite(packAt)) start=Math.max(start,packAt)
     if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
     if(route.site==='rail') start=Math.max(start,s.rail?.buildUntil||0)
     for(const [i,p] of line.tools.entries()) {
       if(i&&p===machine) continue
-      start=Math.max(start,(p.buildUntil||s.time)+(p.service||0))
-      const wear=blanks*pressWear(p.speed||1)*(line.tools[1]===machine?2:1)
+      start=Math.max(start,hardwareReady(s,p)+(p.service||0))
+      const wear=blanks*pressWear(p.speed||1)*hardwareWear(s,p)*(line.tools[1]===machine?2:1)
       if(p.auto!==false&&supervision(s,0,'technical')!==1&&health[i]-wear<serviceThreshold(s,p)) {
         if(health[i]<serviceThreshold(s,p)) start=Math.max(start,s.time+service)
         else stopped=service

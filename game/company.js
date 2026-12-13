@@ -569,7 +569,7 @@ function installBuilding(s,o,point) {
 }
 function valueOf(s,o) {
   if(o.type==='tree') return 0
-  return Math.round(o.cost*.85*Math.max(.35,1-(s.month-o.age)/300)*o.health/100)
+  return Math.round(o.cost*.85*Math.max(.35,1-(s.month-o.age)/300)*o.health/100)+retrofitResale(s,o)
 }
 function sellBuilding(s,o) {
   if(!s.objects.includes(o)) return
@@ -579,6 +579,7 @@ function sellBuilding(s,o) {
   releaseBuilding(s,o)
 }
 function releaseBuilding(s,o) {
+  if(o.fitting) return
   if(o.assetId&&s.finishRun?.assetId===o.assetId) {
     delete s.finishRun.assetId
     delete s.finishRun.pickup
@@ -589,7 +590,7 @@ function releaseBuilding(s,o) {
   const proceeds=valueOf(s,o)
   retireAsset(s,o,proceeds)
   book(s,proceeds,'Verkauf · '+buildables[o.type][0],'capital',equipmentPoint(o))
-  s.assetValue-=o.cost
+  s.assetValue-=o.cost+retrofitValue(o)
   s.objects.splice(s.objects.indexOf(o),1)
   if(o.type==='well'&&!count(s,'well')) s.water.well=false
   s.revision++
