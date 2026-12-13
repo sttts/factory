@@ -66,13 +66,16 @@ for(const dialog of deskDialogs) {
   dialog.addEventListener('close',()=>resetDialogPosition(dialog))
 }
 
-function drawIcon(icon) {
+// The same painted symbols serve the top bar, the business strip and window titles.
+const panelCanvases=new Map()
+function drawIcon(icon,key) {
+  panelCanvases.set(key,icon)
   icon.width=132
   icon.height=110
   setup(icon.getContext('2d'))
   ctx.scale(2,2)
   ctx.translate(33,28)
-  switch(icon.closest('button')?.dataset.panel||'clock') {
+  switch(key) {
     case 'order':
       ctx.scale(.73,.73)
       crate(-.25,-.25,0,.8)
@@ -951,7 +954,8 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('resize',fit)
 new ResizeObserver(fit).observe(world)
-for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon)
+for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon,icon.closest('button')?.dataset.panel||'clock')
+drawIcon(document.createElement('canvas'),'lab')
 installTools()
 installDeals()
 installPlanner()

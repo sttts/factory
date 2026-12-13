@@ -111,7 +111,7 @@ def play(engine):
         at(8.5,8.5)
         assert js('count(state,"stamp")===1')
         page.keyboard.press('Escape')
-        page.locator('header [data-panel=lab]').click()
+        page.locator('#business [data-deal=lab]').click()
         assert page.locator('.tech').count()==18
         assert page.locator('.tree > svg > path').count()==20
         assert page.locator('[data-action="research:17"]').is_disabled()

@@ -107,7 +107,7 @@ The main line works down the list. Reorder queued jobs with **↑** and **↓** 
 
 **Suppliers** compares remaining stock with the next delivery. A **+** means the truck should arrive with time to spare. A **−** warns how long the line may run dry. Open the entry to compare prices and order quantities from several suppliers. Trucks already on the road keep their agreed prices and arrival times. After receipt, **Reorder** opens the material you just received.
 
-**Research** shows your current project and progress. Click to find it in the research tree or catalog. Once a green check appears, a click opens the first matching offer, construction preview or improved part of the business. You decide whether to buy or sign. After the last shipment, **Orders** opens fresh offers if the queue is empty.
+**Research** stays on the right of the bottom bar as you browse orders. On small phones, look for the flask and its progress bar. Select it to open the research tree or find your current project in the catalog. Once a green check appears, a click opens the first matching offer, construction preview or improved part of the business. You decide whether to buy or sign. After the last shipment, **Orders** opens fresh offers if the queue is empty.
 
 Other entries cover offers, tenders, auctions, negotiations, acquisitions, deliveries, payments received and loan installments. Click one to open its window. **Auction** takes you to the contested plot to raise your bid. If you win, **Build plant** opens the product list. Track construction, then choose **Manage** to open the new plant. The check mark also leads to plant management after a takeover. On small screens, swipe sideways or page through entries with **‹** and **›**.
 

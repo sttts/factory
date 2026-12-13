@@ -23,6 +23,7 @@ def check_deals(page):
         'order', 'purchase', 'production', 'holiday', 'offers', 'tender'
     ]
     lab = page.locator('[data-deal=lab]')
+    assert not page.locator('header [data-panel=lab]').count()
     assert lab.count() == 1 and js("""()=>{
         const lab=$('[data-deal=lab]').getBoundingClientRect()
         return lab.left>=$('#deals').getBoundingClientRect().right && lab.right<=$('#guide').getBoundingClientRect().left
@@ -261,6 +262,11 @@ def check_research(page):
     js("""panels.replaceChildren();state=startShift(state.identity);updateUI(true)""")
     lab = page.locator('[data-deal=lab]')
     lab.click()
+    assert lab.locator('canvas').evaluate("""icon=>{
+        const art=icon.toDataURL()
+        return icon.getContext('2d').getImageData(0,0,icon.width,icon.height).data.some(value=>value) &&
+          $('#win-lab .title canvas').toDataURL()===art && panelIcon('patents').toDataURL()===art
+    }""")
     page.locator('#win-lab [data-action="research:1"]').click()
     js("panels.replaceChildren();state.time=15;updateUI(true)")
     assert lab.locator('b').inner_text() == '25 %'

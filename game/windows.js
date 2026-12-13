@@ -847,7 +847,7 @@ function panelIcon(id) {
   }
   const key=keys[id]||id
   if(key==='plan') return $('#planToggle svg').cloneNode(true)
-  const source=key==='clock'?$('#calendar canvas'):document.querySelector('header [data-panel="'+key+'"] canvas')
+  const source=panelCanvases.get(key)
   if(!source) return
   const icon=document.createElement('canvas')
   icon.width=source.width

@@ -211,7 +211,7 @@ function* availableEvents(s,include) {
   if(s.taxesDue&&fresh('tax')) yield tip('tax',$('#account'),'Steuern',actionHelp('panel','tax'),6)
   if(s.listing&&fresh('board')) yield tip('board',$('#account'),'Aufsichtsrat',actionHelp('panel','exchange'),6)
   if(s.patents&&Object.keys(s.patents.cases).length&&fresh('patent'))
-    yield tip('patent',$('header [data-panel=lab]'),'Patentbüro',actionHelp('patentCase'),0)
+    yield tip('patent',$('[data-deal=lab]'),'Patentbüro',actionHelp('patentCase'),0)
   if(s.estate?.level&&fresh('estate')) yield tip('estate',$('[data-tool=region]'),'Anwesen',actionHelp('panel','office'),6)
   if(purchasedPlots(s)&&fresh('plot')) yield tip('plot',$('[data-tool=hall]'),'Halle',actionHelp('construct','hall'),1)
   if(s.remodel&&fresh('remodel')) yield tip('remodel',$('#planToggle'),'Umbau',actionHelp('edit','order'),1)

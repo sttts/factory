@@ -121,7 +121,7 @@ def run(engine):
         step = 'months=>{for(let i=0;i<months;i++)monthEnd(state); updateUI(true)}'
 
         # The early quote must change the actual cost and unlock a future process immediately.
-        page.locator('header [data-panel=lab]').click()
+        page.locator('#business [data-deal=lab]').click()
         card = page.locator('#win-lab [data-action="research:9"]')
         assert card.is_disabled()
         page.locator('#win-lab [data-action=earlyLab]').click()
@@ -178,7 +178,7 @@ def run(engine):
             refreshMarket(state)
             updateUI(true)
         }""")
-        page.locator('header [data-panel=lab]').click()
+        page.locator('#business [data-deal=lab]').click()
         lab = page.locator('#win-lab')
         tool = lab.locator('.tree [data-action="research:1"]')
         assert tool.is_disabled() and 'Kostenlos ab 1955' in tool.inner_text()
