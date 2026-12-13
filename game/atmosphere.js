@@ -55,20 +55,76 @@ function warmLight(x,y,z,r,power,cool=false) {
   })
 }
 
+// Store a sixth-scale night tint per workshop. Rebuild only after construction, never for a zoom or sunrise.
+const nightShades=new WeakMap()
+const nightBlue='#131f4b'
+function workshopShade(s) {
+  const prior=nightShades.get(s)
+  if(prior&&prior.revision===s.revision) return prior.image
+  const image=document.createElement('canvas')
+  image.width=2*groundWidth/6
+  image.height=(groundBottom-groundTop)/6
+  const shade=image.getContext('2d')
+  shade.fillStyle=nightBlue
+  shade.fillRect(0,0,image.width,image.height)
+  shade.scale(1/6,1/6)
+  shade.translate(-groundWidth,-groundTop)
+
+  // The solid shape sits off the mask. Only its blurred shadow cuts out the lit hall and loading apron.
+  const back=hallBack(s)
+  shade.globalCompositeOperation='destination-out'
+  shade.shadowOffsetX=image.width
+  shade.shadowColor='#000c'
+  shade.shadowBlur=12
+  shade.beginPath()
+  shade.moveTo(...iso(0,back,2.96))
+  shade.lineTo(...iso(13,back,2.96))
+  shade.lineTo(...iso(13,back))
+  shade.lineTo(...iso(13,10))
+  shade.lineTo(...iso(0,10))
+  shade.lineTo(...iso(0,10,2.96))
+  shade.closePath()
+  for(const o of s.objects) if(o.type==='hall') tracePlot(shade,o.x,o.y,1,1)
+  shade.fill()
+  nightShades.set(s,{revision:s.revision,image})
+  return image
+}
+
+function workshopNight(s,night,shower,x,y,width,height) {
+  const power=night&&s.incident?.kind!=='Stromausfall'&&projectedInView(0,0,groundWidth,-groundTop,groundBottom)
+  ctx.save()
+  ctx.globalAlpha=night*.34+shower*.08
+  ctx.fillStyle=nightBlue
+  if(power) {
+    // Join the plot mask and the surrounding tint on whole device pixels to avoid seams at fractional zoom.
+    const {a,d,e,f}=ctx.getTransform()
+    const left=Math.round(e-groundWidth*a),top=Math.round(f+groundTop*d)
+    const w=Math.round(2*groundWidth*a),h=Math.round((groundBottom-groundTop)*d)
+    ctx.resetTransform()
+    ctx.drawImage(workshopShade(s),left,top,w,h)
+    if(left>0||top>0||left+w<ctx.canvas.width||top+h<ctx.canvas.height) {
+      ctx.beginPath()
+      ctx.rect(0,0,ctx.canvas.width,ctx.canvas.height)
+      ctx.rect(left,top,w,h)
+      ctx.fill('evenodd')
+    }
+  } else ctx.fillRect(x,y,width,height)
+  ctx.restore()
+  if(!power) return
+  const cool=shopEra(s)>=2
+  wallLamps(s,(x,y,z)=>warmLight(x,y,z,94,night*.78,cool))
+  for(const y of partitionLamps) if(fixedWall(s,5,Math.floor(y))) warmLight(5.33,y,1.52,90,night*.7,cool)
+  const office=s.fittings[0]
+  warmLight(office.x+1.5,office.y+1.76,3.54,140,.55*night)
+}
+
 function paintWeather(s,sky) {
   const {night,dusk,season,shower}=sky
   const t=motionTime(s)
   const width=camera.width/camera.scale,height=camera.height/camera.scale
   const x=camera.u-width/2,y=camera.v-height/2
   if(dusk) rect(x,y,width,height,'rgba(255,131,49,'+dusk*.14+')',null)
-  if(night||shower) rect(x,y,width,height,'rgba(19,31,75,'+(night*.34+shower*.08)+')',null)
-  if(night&&s.incident?.kind!=='Stromausfall'&&inDistrictView(7,7,700)) {
-    const cool=shopEra(s)>=2
-    for(const a of [2.05,5.98,9.78]) warmLight(.77,a,2.39,86,night*.78,cool)
-    for(const a of [3.99,10.05]) warmLight(a,.75,2.48,94,night*.78,cool)
-    for(const a of [3.6,7.53]) if(!s.doors.has(Math.floor(a))&&!s.gaps?.includes(Math.floor(a))) warmLight(5.33,a,1.52,90,night*.7)
-    warmLight(7.5,1.76,3.54,140,.67*night)
-  }
+  if(night||shower) workshopNight(s,night,shower,x,y,width,height)
   if(season===3&&!reducedDetail()) leafDrift(t)
   if(shower<=0) return
 

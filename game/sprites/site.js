@@ -242,6 +242,19 @@ function boundary(s) {
   })
 }
 
+// Share all fixture positions with the night pass, including the rear extension and demolished panels.
+function wallLamps(s,place) {
+  const rear=hallBack(s)
+  for(const y of [2.05,5.98,9.78]) {
+    if(wallGap(s,0,Math.floor(y))) continue
+    place(.77,y,2.39,true)
+  }
+  for(let y=rear+1;y<0;y+=4) if(!wallGap(s,0,y)) place(.77,y,2.39)
+  for(const x of [3.99,10.05]) if(!wallGap(s,Math.floor(x),rear)) place(x,rear+.75,2.48)
+}
+
+const partitionLamps=[3.6,7.53]
+
 function hallWalls(s,era) {
   const rear=hallBack(s)
   for(const side of [-1,1]) {
@@ -262,14 +275,13 @@ function hallWalls(s,era) {
       start=i+1
     }
   }
-  for(const y of [2.05,5.98,9.78]) {
-    if(wallGap(s,0,Math.floor(y))) continue
-    const [u,v]=iso(.24,y,2.96)
-    pipe([u,v,u+22,v+11,u+22,v+26],2)
-    lamp(.77,y,2.39,era)
-  }
-  for(let y=rear+1;y<0;y+=4) if(!wallGap(s,0,y)) lamp(.77,y,2.39,era)
-  for(const x of [3.99,10.05]) if(!wallGap(s,Math.floor(x),rear)) lamp(x,rear+.75,2.48,era)
+  wallLamps(s,(x,y,z,conduit)=>{
+    if(conduit) {
+      const [u,v]=iso(.24,y,2.96)
+      pipe([u,v,u+22,v+11,u+22,v+26],2)
+    }
+    lamp(x,y,z,era)
+  })
 
   // Tool board and lockers sit against the existing rear wall.
   if(!wallGap(s,0,1)&&!wallGap(s,0,2)) face(.25,3,1.58,-1,()=>{
@@ -351,7 +363,7 @@ function partition(first,end,opening,era) {
     passageFrame(5,first,true,era,false)
   } else {
     wall(5,first,end-first,-1,1.89,false,era)
-    for (const y of [3.6,7.53]) if (first<=y&&end>y) lamp(5.33,y,1.52,era)
+    for (const y of partitionLamps) if (first<=y&&end>y) lamp(5.33,y,1.52,era)
   }
 }
 
