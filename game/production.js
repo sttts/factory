@@ -58,16 +58,104 @@ function restoreStations(s) {
   for(const [i,p] of s.presses.entries()) Object.assign(p,founderEquipment(s,i))
 }
 
-function finishingLine(s) {
-  return finishing[s.foundingProduct]
+// A station's metalwork belongs to the machine. A job only selects which equipment to use.
+function usesFoundingLine(s,id=s.product) {
+  return productionRecipe(s.foundingProduct??0).family===productionRecipe(id)?.family
 }
-
+const additionalLines=[]
+function finishingLine(s,id=s.product) {
+  if(usesFoundingLine(s,id)) return finishing[s.foundingProduct]
+  const recipe=productionRecipe(id)
+  if(!recipe||recipe.paired) return
+  if(finishing[id]) return finishing[id]
+  return additionalLines[id]??={names:[finishFamilies[recipe.family].name,products[id].name],item:products[id].material,done:products[id].name}
+}
 function activeStations(s) {
   return s.finishRun?.steps||s.presses
 }
+function activeFinisher(s) {
+  const id=s.finishRun?.assetId
+  return id?s.objects.find(o=>o.assetId===id):null
+}
+function equipmentRequired(s,id=s.product) {
+  if(usesFoundingLine(s,id)) return s.presses.some(p=>p.removed)
+  return !(s.finishRun?.legacy&&s.job?.product===id)&&!installedFinish(s,id)
+}
+
+// A cell has independent work in progress at its two posts but just one motor and maintenance bill.
+function finishingRun(s,legacy=false) {
+  const product=s.product
+  const {family,operations,paired}=productionRecipe(product)
+  const name=finishFamilies[family].name
+  const steps=operations.map(({key},i)=>({
+    name:name+' '+(i+1),operation:paired?undefined:key,phase:0,buffer:0,made:0,
+    speed:1,health:100,state:legacy?'Läuft':'Fehlt · '+name
+  }))
+  return {product,steps,legacy}
+}
+
+// A retained tool fits repeat orders immediately, even after another line used the hall.
+function prepareTool(s,machine) {
+  const last=machine.tooling??(machine===s.presses[0]?s.foundingProduct??0:undefined)
+  if(last===s.product||s.setup?.product===s.product) return
+  if(last!==undefined) {
+    const duration=productionRecipe(s.product).setup
+    s.setup={product:s.product,duration,remaining:duration}
+  } else machine.tooling=s.product
+}
+
+// Changing or moving a machine invalidates its access points. Rebind the job without resetting its bins.
+function bindFinisher(s) {
+  const run=s.finishRun
+  if(!run||run.legacy) return
+  const machine=installedFinish(s)
+  const spots=finishSpots(s,machine)
+  if(machine) {
+    run.assetId=machine.assetId
+    prepareTool(s,machine)
+  } else {
+    delete run.assetId
+    delete s.setup
+  }
+  run.pickup=spots[2]
+  for(const [i,p] of run.steps.entries()) {
+    p.access=spots[i]
+    if(machine) {
+      p.x=machine.x
+      p.y=machine.y
+      p.health=machine.health
+      p.state=machine.buildUntil>s.time?'Umbau':'Wartet auf Personal'
+    }
+  }
+  run.revision=s.revision
+  delete mapOf(s).queues
+  delete s.nextPlan
+}
+
+function startStations(s,changed) {
+  delete s.setup
+  delete s.finishRun
+  if(s.cart.pickup) s.cart.pickup=0
+  if(usesFoundingLine(s)) {
+    prepareTool(s,s.presses[0])
+    for(const p of s.presses) {
+      p.made=0
+      if(changed) p.phase=0
+    }
+  } else {
+    s.finishRun=finishingRun(s,!!s.job.legacyFinish)
+    bindFinisher(s)
+    for(const p of s.presses) if(!p.removed&&!p.service) p.state='Kein Auftrag'
+  }
+  if(changed) {
+    delete s.nextPlan
+    delete s.nextCheck
+    delete mapOf(s).queues
+  }
+}
 
 function cartStock(s) {
-  const [a,b]=s.presses
+  const [a,b]=activeStations(s)
   return b.operation?b.buffer:Math.min(a.buffer,b.buffer)
 }
 
@@ -169,7 +257,7 @@ function bufferLimit(s,id) { return queueMap(s).queues[id].limit }
 function queueStock(s,id) {
   switch(id) {
     case 'feed':return s.feeder?.qty||0
-    case 'cart':return finishingLine(s)?cartStock(s):Math.max(...s.presses.map(p=>p.buffer))
+    case 'cart':return finishingLine(s)?cartStock(s):Math.max(...activeStations(s).map(p=>p.buffer))
     case 'pack':return s.waiting
     case 'lift':return s.atLift+s.toLift
   }
@@ -226,11 +314,11 @@ function* productionStops(s) {
   if(s.incident||s.strike) yield ['feed',s.incident?.kind||'Streik']
   const transfer=blockedTransfer(s)
   if(transfer) yield transfer
-  for(const [i,p] of s.presses.entries()) {
+  for(const [i,p] of activeStations(s).entries()) {
     const reason=pressStop(s,p,i)
     if(reason) yield ['feed',reason]
   }
-  if(!s.feeder.qty&&s.presses.some(p=>p.made<s.job.qty&&(p.state==='Material fehlt'||p.state==='Wartet auf Lager'))) {
+  if(!s.feeder.qty&&activeStations(s).some(p=>p.made<s.job.qty&&(p.state==='Material fehlt'||p.state==='Wartet auf Lager'))) {
     const issue=supplyIssue(s)
     if(issue) yield ['feed',issue]
   }
@@ -247,10 +335,10 @@ function paceSetter(s) {
 // Count all upstream work, including loads in transit, but never block the matching half of a pair.
 function upstreamWork(s,id) {
   if(id==='feed') return queueStock(s,'feed')
-  const waiting=queueStock(s,'cart')+(finishingLine(s)?s.presses[0].buffer:0)
+  const waiting=queueStock(s,'cart')+(finishingLine(s)?activeStations(s)[0].buffer:0)
   if(id==='cart') return waiting
   if(id==='pack') return waiting+s.cart.load+s.waiting
-  return Math.max(...s.presses.map(p=>p.made))-s.delivered-s.lift.load
+  return Math.max(...activeStations(s).map(p=>p.made))-s.delivered-s.lift.load
 }
 function releaseLimit(s,id) {
   const base={feed:12,cart:6,pack:8,lift:12}[id]
@@ -293,7 +381,7 @@ function partsTarget(s,type) {
       demand[part]=(demand[part]||0)+needed-used
     }
   }
-  if(s.job) request(s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)),0)
+  if(s.job) request(s.product,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),0)
   for(const l of s.lines) request(l.product,l.remaining-l.parts-l.packed-(l.transit||0),l.id)
   const required=k=>{
     let n=demand[k]||0
@@ -313,7 +401,8 @@ function sampleUsage(machine,working,dt) {
 function utilization(o) { return Math.round((o.usage||0)*100) }
 function sampleProduction(s,dt) {
   const gauge=s.gauge??={pack:{},lift:{},cart:{}}
-  for(const p of s.presses) sampleUsage(p,!p.removed&&p.state==='Läuft'&&!p.service,dt)
+  if(s.finishRun) for(const p of s.presses) sampleUsage(p,false,dt)
+  for(const p of activeStations(s)) sampleUsage(p,!p.removed&&p.state==='Läuft'&&!p.service,dt)
   const open=s.job&&!s.incident&&!s.strike
   sampleUsage(gauge.cart,open&&(s.cart.next||s.cart.handoff)&&s.posts[2]!==null,dt)
   const packing=open&&s.waiting&&s.packSpeed>0&&canPack(s)
@@ -329,7 +418,7 @@ function sampleProduction(s,dt) {
   s.constraint=fault?.[0]||stageKeys.reduce((a,b)=>stageUsage(s,a)>=stageUsage(s,b)?a:b)
 }
 function stageUsage(s,id) {
-  if(id==='feed') return Math.max(...s.presses.map(utilization))
+  if(id==='feed') return Math.max(...activeStations(s).map(utilization))
   return utilization(s.gauge?.[id]||{})
 }
 // The packing tables hold one carton delivery. The forklift apron has two pallet bays.
@@ -384,7 +473,7 @@ function updateDowntime(s,m) {
     }
   }
   for(const w of m.roster) {
-    const machine=s.presses[w.post]||tools.get(w.serial)
+    const machine=w.post===0||w.post===1?(s.finishRun?activeFinisher(s):s.presses[w.post]):tools.get(w.serial)
     const line=machine?.lineId&&s.lines.find(l=>l.id===machine.lineId)
     const busy=hasWork(s,w,line||machine)
     if(machine&&!machine.removed) {

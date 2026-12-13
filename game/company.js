@@ -579,6 +579,11 @@ function sellBuilding(s,o) {
   releaseBuilding(s,o)
 }
 function releaseBuilding(s,o) {
+  if(o.assetId&&s.finishRun?.assetId===o.assetId) {
+    delete s.finishRun.assetId
+    delete s.finishRun.pickup
+    delete s.setup
+  }
   if(o.lineId) retireLine(s,o.lineId)
   if(s.partLoads&&departments[o.type]) s.partLoads=s.partLoads.filter(b=>b.to!==-cell(o.x,o.y))
   const proceeds=valueOf(s,o)

@@ -174,7 +174,7 @@ function wealth(s) {
   const work=s.lines.reduce((sum,l)=>sum+(l.parts+l.packed+(l.transit||0)+(l.remaining?l.qty-l.remaining:0))*products[l.product].cost,0)
   const queued=(s.freight||[]).reduce((sum,c)=>sum+c.qty*products[c.product].cost,0)
   return s.money+s.assetValue+networkValue(s)+components-wear+materials+work+queued+(s.purchase?.cost||0)+open-s.debt-s.liabilities-s.taxesDue+
-    (s.job ? (s.presses[0].made+s.presses[1].made)/2*products[s.product].cost : 0)
+    (s.job ? (activeStations(s)[0].made+activeStations(s)[1].made)/2*products[s.product].cost : 0)
 }
 
 function contractMonths(qty,product) {
@@ -283,21 +283,21 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
 function startJob(s,job,quiet=false) {
   if (s.job || !s.skills.includes(job.product)) return
   accountLotTime(s)
-  if(s.product!==job.product) {
+  const changed=s.product!==job.product
+  if(changed) {
     s.product=job.product
-
-    // Retooling changes the pickup point, but the current shift keeps its paths and roster.
-    delete mapOf(s).queues
+    releaseInputs(s,0)
   }
   s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
   s.delivered=0
-  for(const p of s.presses) p.made=0
+  startStations(s,changed)
   if(!quiet) announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
 }
 
 function dispatch(s) {
   accountLotTime(s)
   const j=s.job
+  if(s.finishRun?.legacy) delete s.finishRun
   if(j.internal) return storeBatch(s,j)
   const {late,income,payment:due,penalty}=settlement(s,j,s.month*MONTH)
   customerResult(s,j,late)
@@ -337,7 +337,7 @@ function handleMarket(s) {
   }
   if (s.job) {
     const stock=unassigned(s,'blank',s.product,s.stock[s.product])+substitutesOnHand(s,s.product,0)
-    if(useJit(s)||stock<16) replenish(s,s.product,s.job.qty-Math.max(...s.presses.map(p=>p.made)),stock)
+    if(useJit(s)||stock<16) replenish(s,s.product,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),stock)
   }
 }
 
