@@ -631,7 +631,7 @@ function signalGlow(x,y,r,color,alpha) {
 }
 
 // Project one short curved visor along the lane normal, using the same profile on both faces.
-function signalVisors(side,h,color) {
+function signalVisors(side,h,color,levels=[-16,0,16]) {
   const rim=[],base=[],reach=side*7.5
   for(let i=0;i<=16;i++) {
     const angle=(i-8)*Math.PI/16,u=8*Math.sin(angle),crown=Math.cos(angle)
@@ -639,7 +639,7 @@ function signalVisors(side,h,color) {
     base.push((u+side*2.6)*dx/unit,v+side*1.3)
     rim.unshift((u+side*2.6+reach)*dx/unit,v+side*1.3+reach*.29-1.3)
   }
-  for(const y of [-16,0,16]) local(0,y,()=>{
+  for(const y of levels) local(0,y,()=>{
     const enamel=gradient(0,-10,0,3,'#859da5','#405966','#263d49')
     if(side>0) poly([...base.slice(16),...rim.slice(0,18)],'#1b303a',ink,.95)
     poly([...base,...rim],enamel,ink,1.15)
