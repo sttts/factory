@@ -172,6 +172,19 @@ function recordTalk(s,a,b,until,place) {
   return entry
 }
 
+// A packer can recall a previous shift in person. The next reply starts with the original speaker.
+function chatLines(chat) {
+  const lines=shopScenes.get(chat.topic).concat(shopScenes.get(chat.view)||[])
+  const memory=chat.recollection
+  if(memory) lines.unshift(memory.qty?'Beim Rekord haben wir alles eingepackt. Jetzt suchen wir die Urkunde.':
+    'Beim ersten Stück haben wir nachgemessen. Jetzt messen sie, wie lange wir dafür brauchen.')
+  return lines
+}
+function chatSpeaker(chat,turn) {
+  if(chat.recollection&&!turn) return chat.people.findIndex(p=>p.serial===chat.recollection.serial)
+  return (turn+chat.voice+(chat.recollection?1:0))%2
+}
+
 // Among simultaneous encounters prefer people we have not just heard together.
 function lastExchange(s,a,b) {
   return s.conversations?.find(chat=>sameCrew(chat,[a,b]))?.id||0

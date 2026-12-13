@@ -1,7 +1,6 @@
 'use strict'
 
 registerLocale(`
-Hör mal, worüber wir in der Pause reden. Tippe auf ein Porträt und frag nach, wo es im Werk hakt.|Listen to our break room chatter. Tap a portrait and ask what’s holding up production.|Écoute nos discussions à la pause. Touche un portrait et demande ce qui coince à l’usine.|Ascolta le chiacchiere durante la pausa. Tocca un ritratto e chiedi cosa rallenta la produzione.|Escucha lo que contamos en el descanso. Toca un retrato y pregunta qué va mal en la fábrica.|休憩中のおしゃべりに耳を傾けてみて。顔をタップして、現場で何に困っているか聞いてみよう。|听听我们休息时聊些什么。点一下头像，问问厂里哪里不顺。
 Nächstes Ziel|Next goal|Objectif suivant|Prossimo obiettivo|Próximo objetivo|次の目標|下一目标
 Weg zum Industriemagnaten|Road to industrial tycoon|Vers le titre de magnat|Verso il titolo di magnate|Camino a magnate industrial|産業王への道|工业大亨之路
 Erste Lieferung|First delivery|Première livraison|Prima consegna|Primera entrega|初出荷|首次交货

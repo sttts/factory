@@ -162,7 +162,7 @@ function checkpointMonth() {
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
-  const busy=!speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||building||toolView||drag||panels.childElementCount||keys.size
+  const busy=!speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||building||toolView||drag||deskTrigger||panels.childElementCount||keys.size
   bookmarkPaper(n.month)
   // A new invention can wait in the paper while the first customer is waiting at the gate.
   const opening=!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product
@@ -414,13 +414,6 @@ function act(win,action) {
     case 'hours': s.hours=n; break
     case 'smoking': s.smoking=arg; break
     case 'declare': s.declaration=n; break
-    case 'listen': listen(n); break
-    case 'staffLetter':
-      if(s.news.some(issue=>issue.month===n&&issue.postcard)) {
-        openPanel('paper',n)
-        document.querySelector('#win-paper [data-letter]')?.scrollIntoView({block:'center'})
-      }
-      break
     case 'interview': {
       const w=s.workers.find(a=>a.serial===personSerial)
       if(!w) break
@@ -642,6 +635,7 @@ function updateUI(force=false) {
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   const locked=!!(floorPlan||state.lost)
   if(locked) closeDealMenu()
+  if(locked&&deskTrigger) closeDeskMenu()
   if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=locked
   if(floorPlan) {
     if(floorPlan.visit) updatePlanVisit()
@@ -684,6 +678,7 @@ function updateUI(force=false) {
   setLabel($('#date'),tr(dateAt(state.month)))
   updateAccount(state,force)
 
+  updateDeskMenu(state,force)
   updateDeals(state,report)
   updateGuide(state,report)
   if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
@@ -702,6 +697,8 @@ document.addEventListener('click',e=>{
   if (!btn) return
   if (btn.id==='audio') return toggleSound()
   buttonSound()
+  if(btn.matches(deskButton)) return btn===deskTrigger?closeDeskMenu():showDeskMenu(btn,e.detail===0)
+  if(btn.dataset.destination) return openDeskItem(btn.dataset.destination,e.detail===0)
   if (btn.dataset.speed) setSpeed(+btn.dataset.speed)
   if (btn.dataset.panel==='help'&&(building||floorPlan)) return updateHints(state,true)
   if (btn.dataset.panel) openPanel(btn.dataset.panel,btn.dataset.view)
@@ -831,7 +828,6 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   if(regionClick(pointer.over?.id)||pointer.over?.citizen) return
   if (!pointer.over) return
   const id=pointer.over.id
-  if(id.startsWith('chat:')) return listen(+id.slice(5))
   if (id.startsWith('worker:')) {personIndex=+id.slice(7);openPanel('worker')}
   else if (id.startsWith('obj:')) {selected=state.objects[+id.slice(4)];openPanel('object')}
   else openPanel(id)
@@ -927,6 +923,7 @@ window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=moveHandle.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(registry.open||games.open||e.target===document.getElementById('language')) return
+  if(!decisionDesk.open&&deskKeys(e)) return
   if(e.target.matches('.market-tools input,.market-tools select,.buy-selector')) {
     if(e.isComposing) return
     if(e.key==='Escape'&&!e.target.value) e.target.blur()
@@ -979,6 +976,7 @@ new ResizeObserver(fit).observe(world)
 for(const icon of document.querySelectorAll('header canvas')) drawIcon(icon,icon.closest('button')?.dataset.panel||'clock')
 for(const key of ['order','lab']) drawIcon(document.createElement('canvas'),key)
 installTools()
+installDeskMenus()
 installDeals()
 installPlanner()
 installButtonHelp()

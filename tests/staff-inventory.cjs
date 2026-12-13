@@ -24,7 +24,7 @@ module.exports=()=>Array.from(model(`
     const section=rule?.section||Object.keys(catalog).find(k=>catalog[k].split(' ').includes(key))
     const era=['win','deadline'].includes(key)?'1950–1951':rule?.era||'1950+'
     return {id:'staff.talk.'+key,category:'conversation',speaker:rule?.roles||'Two coworkers',
-      section,trigger,era,route:'recordTalk → listen → chats',
+      section,trigger,era,route:'recordTalk → live speech bubbles',
       lines:shopScenes.get(key).map(variants)}
   })
   applications.concat(conversations)

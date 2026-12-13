@@ -75,9 +75,11 @@ test('records compare complete calendar months, retain small improvements and ra
     const copy=deserialize(serialize(s))
     ;[issues.filter(n=>n.packingRecord).length,headline.previous,headline.qty,headline.product,headline.month,
       copy.packingBook.best[1].qty,first.recollection?.serial,!!record.recollection?.qty,!other.recollection,
-      !!issues[11].firstAd,!!issues[8].recordAd]
+      !!issues[11].firstAd,!!issues[8].recordAd,first.people[chatSpeaker(first,0)].serial,
+      record.people[chatSpeaker(record,0)].serial===record.recollection.serial,chatSpeaker(first,1)===first.voice,
+      chatSpeaker(other,0)===other.voice]
   `)
-  assert.deepEqual([...result],[1,21,31,0,2,96,3,true,true,true,false])
+  assert.deepEqual([...result],[1,21,31,0,2,96,3,true,true,true,false,3,true,true,true])
 })
 
 test('a durable record earns its own advert six issues later, without counting a partial legacy month',()=>{

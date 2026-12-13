@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -65,7 +65,7 @@ def check(engine):
             check_tribute(.5, 12.5)
             page.keyboard.press('Escape')
             js('showSite(0)')
-            page.locator('header [data-panel=paper]').click()
+            department(page, 'paper')
             assert paper.locator('article h3').first.inner_text() == js('state.news[0].headline')
             paper.locator('[data-action=focusTribute]').click()
             assert js('camera.zoom>2')

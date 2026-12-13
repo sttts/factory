@@ -26,7 +26,7 @@ function deskCopy(rows) {
 }
 
 registerDialogHelp(`
-staffLetter|Schlägt den Leserbrief auf, über den die beiden sprechen.|Open the letter these two are discussing.|Ouvre la lettre dont ils parlent.|Apri la lettera di cui parlano.|Abre la carta que están comentando.|二人が話題にしている投書を開きます。|翻到两人正在讨论的读者来信。
+staffLetter|Zeigt den letzten Leserbrief aus der Belegschaft in der Originalausgabe.|Open the most recent letter from staff in its original issue.|Retrouve la dernière lettre du personnel dans son édition d’origine.|Leggi l’ultima lettera del personale nel numero originale.|Abre la última carta del personal en su edición original.|従業員の最新の投書を掲載号で読む。|在原刊中查看员工最近的来信。
 panel:reception|Hör dir Hildes Nachrichten an oder hol Rat zum Engpass.|Hear Hilde’s messages or get bottleneck advice.|Écoute les messages de Hilde ou demande conseil sur le goulot.|Ascolta i messaggi di Hilde o chiedi consiglio sul collo di bottiglia.|Escucha a Hilde o pide consejo sobre el cuello de botella.|ヒルデの伝言を聞き、ボトルネックの相談ができます。|听希尔德的留言，或咨询生产瓶颈。
 panel:canteen|Zeigt das Monatsmenü und was ein Essen für alle kostet.|See this month’s menu and the cost of feeding everyone.|Consulte le menu du mois et le prix pour toute l’équipe.|Mostra il menu del mese e il costo per tutta la squadra.|Mira el menú del mes y el precio para toda la plantilla.|今月の献立と全員分の費用を表示します。|查看本月菜单和全员用餐费用。
 askApplicant|Frag nach, bevor du über die Einstellung entscheidest. Das Gespräch kostet nichts.|Ask before you hire. The interview is free.|Pose une question avant d’embaucher. L’entretien est gratuit.|Fai una domanda prima di assumere. Il colloquio è gratuito.|Pregunta antes de contratar. La entrevista es gratis.|採用前に無料で質問できます。|录用前免费提问。
@@ -36,7 +36,6 @@ advisor|Bezahlt die laufende Engpassberatung bis zum Monatswechsel. Keine Verlä
 
 registerLocale(`
 Leserbrief lesen|Read the letter|Lire la lettre|Leggi la lettera|Leer la carta|投書を読む|阅读来信
-Was sagt die Belegschaft?|What do the workers say?|Qu’en dit le personnel ?|Che ne dice il personale?|¿Qué opina la plantilla?|社員の反応は？|员工怎么说？
 Vorzimmer|Front office|Secrétariat|Segreteria|Secretaría|秘書室|秘书室
 Werkskantine|Works canteen|Cantine|Mensa|Comedor|社員食堂|职工食堂
 Werksessen|Staff meal|Repas d’équipe|Pranzo aziendale|Comida de empresa|会食|员工聚餐

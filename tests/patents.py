@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import gettempdir
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -159,7 +159,7 @@ def run(engine):
         assert js("patentSpeed(state,'pack','bench')===1")
         # A prospective buyer can compare a paid head start and the public date in the market.
         js("replaceGame(startShift(state.identity),null,0);setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
-        page.locator('header [data-panel=market]').click()
+        department(page, 'market')
         market = page.locator('#win-market')
         market.locator('input').fill('Schmuckdosen')
         market.locator('.goods-row').click()

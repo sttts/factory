@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -137,7 +137,7 @@ def check(engine):
             return visible&&camera.y+top*camera.scale>=0&&layers.pixels<=layers.limit
         }""")
         # The market reports real extra units for the player's goods, even on a narrow phone.
-        page.locator('header [data-panel=market]').click()
+        department(page, 'market')
         click('boardPick:0')
         actual = page.locator('#win-market .goods-quote').inner_text()
         extra = js('state.contracts[0].extraDemand')

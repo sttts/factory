@@ -4,7 +4,7 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import found_company
+from founding import department, found_company
 
 root = Path(__file__).resolve().parents[1]
 
@@ -74,16 +74,16 @@ def run(engine):
         # A story in the next edition still belongs to that month after the lunch changes.
         js("""panels.replaceChildren();state=startShift(state.identity);serveDinner(state,0);
             state.time=MONTH;monthEnd(state);state=deserialize(serialize(state));
-            const follow=recordTalk(state,state.workers[5],state.workers[6],state.time+10,'bench');
-            listen(follow.id);updateUI(true)""")
-        assert 'mit dem Meister reden' in page.locator('#win-chats').inner_text()
+            recordTalk(state,state.workers[5],state.workers[6],state.time+10,'bench');updateUI(true)""")
+        assert 'mit dem Meister reden' in ' '.join(js('chatLines(state.conversations[0])'))
         capture('follow')
         js("""panels.replaceChildren();state.time+=MONTH;monthEnd(state);openPanel('paper')""")
         click('paper', 'older')
         assert 'die Küche um zwölf' in page.locator('#win-paper').inner_text()
         capture('paper')
-        click('paper', 'listen:1')
-        click('chats', 'staffLetter:1')
+        assert not page.locator('#win-paper [data-action^="listen:"]').count()
+        click('paper', 'close')
+        department(page, 'paper', 'staffLetter')
         assert js('issue===1')
         assert page.locator('#win-paper [data-letter="1"]').evaluate("""e=>{
           const r=e.getBoundingClientRect(),p=e.closest('.content').getBoundingClientRect()
@@ -94,12 +94,13 @@ def run(engine):
         js("""panels.replaceChildren();state=startShift(state.identity);serveDinner(state,0);
               state.purchase.arrives+=1
               for(let i=0;i<60*20;i++) tick(state)
-              listen(state.conversations[0].id);updateUI(true)""")
-        assert 'Laster kam zu spät' in page.locator('#win-chats').inner_text()
+              updateUI(true)""")
+        assert 'Laster kam zu spät' in ' '.join(js('chatLines(state.conversations[0])'))
         capture('late-lunch')
         js("""panels.replaceChildren();state.time=MONTH;monthEnd(state);state=deserialize(serialize(state));
-              listen(recordTalk(state,employee(state,6),employee(state,5),state.time+10,'door').id);updateUI(true)""")
-        click('chats', 'staffLetter:1')
+              recordTalk(state,employee(state,6),employee(state,5),state.time+10,'door');updateUI(true)""")
+        assert js("state.conversations[0].topic==='gateLetter'")
+        department(page, 'paper', 'staffLetter')
         assert 'Der Lkw hatte Verspätung' in page.locator('#win-paper').inner_text()
         capture('gate-letter')
         js("panels.replaceChildren();personIndex=5;openPanel('worker')")

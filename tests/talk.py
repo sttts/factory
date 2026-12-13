@@ -1,11 +1,11 @@
-"""Listen in on two colleagues, revisit their exchange and ask a direct question."""
+"""Overhear colleagues on the floor, then ask a direct question without replaying their words."""
 from pathlib import Path
 from tempfile import gettempdir
 import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -18,7 +18,7 @@ def check_roster(page):
     # Use the same individual morale as the shop floor without adding height to the staff list.
     js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
           state.mood=63;state.smoking='Verbot';updateUI(true)""")
-    page.locator('header [data-panel=crew]').click()
+    department(page, 'crew')
     roster = page.locator('#win-crew')
     assert 'Unzufrieden' in roster.locator('.staff-warning').inner_text()
     smoker = roster.locator('.row:has([data-action="worker:0"]) [role=meter]')
@@ -110,55 +110,50 @@ def check(engine):
         page.goto(game.as_uri(), timeout=30000)
         found_company(page)
         js = page.evaluate
-        panel = page.locator('#win-chats')
-
-        def tap_bubble():
-            point = js("""() => {
-                const h=hits.findLast(h=>h.id.startsWith('chat:')), r=world.getBoundingClientRect()
-                return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
-            }""")
-            page.touchscreen.tap(*point)
-            panel.wait_for()
-
+        # Capture text from the real bubble painter. There must be no archive or replay targets.
         check_roster(page)
-
-        # The bubble must remain clickable on the map in the middle of the opening traffic jam.
         js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren();
-              for(let i=0;i<60*11;i++)tick(state);render(state);updateUI(true)""")
+              for(let i=0;i<60*11;i++)tick(state)
+              focusMap(0,175,1.35,false)
+              render(state);updateUI(true)
+              window.bubbleWords=()=>{
+                const lines=[],draw=ctx.fillText
+                ctx.fillText=text=>lines.push(text)
+                try {conversation(state)} finally {ctx.fillText=draw}
+                return lines.join(/^(ja|zh)$/.test(language)?'':' ')
+              }""")
         before = js('serialize(state)')
-        tap_bubble()
-        words = panel.locator('.chat-line span')
-        assert words.count() == 10 and 'Kaffee' in panel.inner_text()
-        assert 'Willi Krause' in panel.inner_text() and 'Emil Koch' in panel.inner_text()
+        early = js('chatLines(state.conversations[0])')
+        assert len(early) == 10 and 'Kaffee' in ' '.join(early)
+        assert js("state.conversations[0].people.map(w=>w.name)") == ['Willi Krause', 'Emil Koch']
+        assert js("bubbleWords()") in early
+        assert js("!hits.some(h=>h.id.startsWith('chat:'))&&!titles.chats")
         assert js('serialize(state)') == before
-        early = words.all_text_contents()
-
-        # The panel remains on the selected scene through another meeting and a change of language.
-        js("""for(let i=0;i<60*55;i++)tick(state);render(state);updateUI(true)""")
-        assert words.all_text_contents() == early and js('state.conversations.length>1')
+        js("focusMap(0,175,.75,false);render(state)")
+        assert not js('bubbleWords()')
+        js("focusMap(0,175,1.35,false);render(state)")
         page.set_viewport_size({'width': 320, 'height': 480})
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
-            assert (words.all_text_contents() == early) == (lang == 'de')
-            assert panel.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), lang
-            assert panel.evaluate("e=>[...e.querySelectorAll('button')].every(b=>buttonHelp(b))")
-        panel.locator('[data-action="listen:2"]').tap()
-        assert words.all_text_contents() != early
-        panel.locator('[data-action="listen:1"]').tap()
-        assert words.all_text_contents() == early
+            assert js("chatLines(state.conversations[0]).map(tr).includes(bubbleWords())"), lang
+            assert js('serialize(state)') == before
+        js("for(let i=0;i<60*55;i++)tick(state);render(state);updateUI(true)")
+        assert js('state.conversations.length>1&&!document.querySelector("#win-chats")')
 
         # A frustrated worker is frank in private but wary of the director.
         page.set_viewport_size({'width': 390, 'height': 844})
         js("""panels.replaceChildren();state=startShift(state.identity);
               state.wage=75;state.mood=30;state.hours=12;buildDoor(state,6);
               for(let i=0;i<60*13;i++)tick(state);render(state);updateUI(true)""")
-        tap_bubble()
-        assert 'kündige' in panel.inner_text() and panel.locator('.chat-person.bad').count() == 2
-        panel.locator('[data-action="staffFile:6"]').tap()
+        assert 'kündige' in ' '.join(js('chatLines(state.conversations[0])'))
+        assert js("state.conversations[0].people.every(w=>moodTone(w.mood)==='bad')")
+        department(page, 'crew', touch=True)
+        roster = page.locator('#win-crew')
+        roster.locator('[data-action="staffFile:6"]').tap()
         assert 'Emil Koch' in page.locator('#win-worker .dossier').inner_text()
         page.locator('#win-worker [data-action=close]').tap()
-        assert panel.is_visible()
-        panel.locator('[data-action="worker:6"]').tap()
+        assert roster.is_visible()
+        roster.locator('[data-action="worker:6"]').tap()
         assert 'Emil Koch' in page.locator('#win-worker .dossier').inner_text()
         company = page.locator('#win-worker [data-action="interview:company"]')
         company.tap()
@@ -166,11 +161,10 @@ def check(engine):
         assert company.inner_text() == 'Und sonst?'
         company.tap()
         page.locator('#win-worker blockquote', has_text='Bleistift').wait_for()
-        page.locator('#win-worker [data-action="listen:1"]').tap()
-        assert 'kündige' in panel.inner_text()
+        assert not page.locator('[data-action^="listen:"]').count()
         js("panels.replaceChildren();state=deserialize(serialize(state));openPanel('crew')")
-        page.locator('#win-crew [data-action="listen:1"]').tap()
-        assert 'kündige' in panel.inner_text()
+        assert not roster.locator('[data-action^="listen:"]').count()
+
         # A repair keeps the first speaker even when the pair swap sides after a reload.
         js("""panels.replaceChildren();state=startShift(state.identity);setSpeed(0)
               const a=employee(state,5),b=employee(state,6)
@@ -181,19 +175,23 @@ def check(engine):
               state=deserialize(serialize(state))
               const fixed=recordTalk(state,employee(state,6),employee(state,5),15,'door')
               if(fixed.topic!=='steadyBeat') throw Error(fixed.topic)
-              listen(fixed.id);updateUI(true)""")
+              for(const [w,x] of [[employee(state,5),4],[employee(state,6),5]]) {
+                w.agent={activity:'talk',x,y:5,targetX:x,targetY:5}
+              }
+              state.meeting={talkId:fixed.id,until:fixed.until,a:5,b:6}
+              focusMap(0,140,1.35,false);render(state);updateUI(true)""")
+        assert js("""state.conversations.every(c=>c.people[chatSpeaker(c,0)].name.startsWith('Maximilian'))""")
         for width, height in [(1280, 850), (768, 1024), (390, 844)]:
             page.set_viewport_size({'width': width, 'height': height})
             for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
                 select_language(page, lang)
-                assert words.all_text_contents() == js("shopScenes.get('steadyBeat').map(tr)"), (lang, width)
-                assert panel.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), (lang, width)
-                assert panel.locator('.chat-line').first.inner_text().startswith('Maximilian')
+                assert js("chatLines(state.conversations[0]).map(tr)") == js("shopScenes.get('steadyBeat').map(tr)"), (lang, width)
+                assert js("bubbleWords()===tr(shopScenes.get('steadyBeat')[0])"), (lang, width)
                 if '--capture' in sys.argv and (width, lang) in [(1280, 'de'), (768, 'ja'), (390, 'zh')]:
                     page.screenshot(path=Path(gettempdir()) / f'factory-workshop-{width}-{lang}.png')
-                panel.locator('[data-action="listen:1"]').tap()
-                assert panel.locator('.chat-line').first.inner_text().startswith('Maximilian')
-                panel.locator('[data-action="listen:2"]').tap()
+        js("state.time=state.conversations[0].until")
+        assert not js('bubbleWords()')
+
         # A packing suggestion is useful only when an idle press can form a new production line.
         js("""panels.replaceChildren();state=startShift(state.identity);setHints('off');
               state.money=300;installBuilding(state,footprint('press',1,1,0));
