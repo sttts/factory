@@ -9,7 +9,7 @@
 #business [data-deal],.order-slip { --bar:#168977; --label:#155951; position:relative; font-variant-numeric:tabular-nums }
 #business [data-deal] {
   flex:0 0 calc(100% / var(--visible,1)); min-width:0; padding:3px 8px 9px;
-  border:0; border-right:1px solid #aa8558; gap:5px; scroll-snap-align:start; container-type:inline-size;
+  border:0; border-right:var(--bar-divider); gap:5px; scroll-snap-align:start; container-type:inline-size;
   white-space:nowrap; line-height:1.15;
 }
 #deals [data-deal=pond][data-tone=soon] { background:linear-gradient(#fff9da,#ffdf94) }
