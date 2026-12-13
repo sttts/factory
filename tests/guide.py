@@ -258,6 +258,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     primary.click()
     buy = page.locator('#win-market [data-action="buy:7"]')
     assert '10 M' in buy.inner_text() and buy.is_enabled()
+    assert buy.get_attribute('data-intent') == 'accept' and buy.is_visible()
+    assert 'primary-action' in buy.get_attribute('class')
     buy.click()
     assert js('state.purchase.qty===7 && state.money===0.80')
 

@@ -94,6 +94,7 @@ def check(browser, width, height):
     }''')
     (page.touchscreen.tap if touch else page.mouse.click)(*position)
     win.wait_for()
+    assert win.locator('[data-action="wealthPick:book"]').get_attribute('aria-pressed') == 'false'
     assert 'Käfer de Luxe' in target.inner_text()
     fund(2600)
     visit('car1', [14, 5, .45])

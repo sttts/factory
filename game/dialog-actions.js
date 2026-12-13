@@ -3,7 +3,7 @@
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const confirmations=new Set([
   'wageApply',
-  'drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','mandate:2','dinner','advisor','hilde:promise','aid:pay',
+  'buy','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','mandate:2','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','pact:bonus','appointment:transfer','buildBranch','civic:shelter'
@@ -93,7 +93,7 @@ function primaryStep(content,kind) {
   if(fix) return fix
 
   // A blocked product leads to its dependencies before offering to spend money on materials.
-  if(kind==='market') return content.querySelector('.market-next button')
+  if(kind==='market') return content.querySelector('.market-next button,.supply-action button:enabled')
   if(kind==='catalog') {
     return content.querySelector('.catalogSheet [data-action^="research:"]:enabled')||
       content.querySelector('.catalogSheet [data-action^="upgradePath:"]')

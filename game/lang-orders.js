@@ -3,6 +3,13 @@
 registerLocale(`
 Finanzbedarf|Funding needed|Besoin de financement|Fabbisogno finanziario|Financiación necesaria|必要資金|所需资金
 Die Lieferfrist läuft ab Annahme.|The deadline runs from acceptance.|Le délai court dès l’acceptation.|La scadenza decorre dall’accettazione.|El plazo empieza al aceptar.|納期は受注時から数えます。|交期从接单时开始计算。
+Filtern und sortieren|Filter and sort|Filtrer et trier|Filtra e ordina|Filtrar y ordenar|絞り込みと並べ替え|筛选与排序
+Besitz und Schulden|Assets and debts|Patrimoine et dettes|Beni e debiti|Bienes y deudas|資産と負債|资产与债务
+Namen und Verwaltung|Names and administration|Noms et gestion|Nomi e amministrazione|Nombres y gestión|名前と管理|名称与管理
+Andere Menge|Other quantity|Autre quantité|Altra quantità|Otra cantidad|数量を変更|其他数量
+Preise und Nachfrage|Prices and demand|Prix et demande|Prezzi e domanda|Precios y demanda|価格と需要|价格与需求
+Lieferanten vergleichen|Compare suppliers|Comparer les fournisseurs|Confronta fornitori|Comparar proveedores|仕入先を比較|比较供应商
+Kalkulation und Alternativen|Costs and alternatives|Calcul et alternatives|Calcolo e alternative|Cálculo y alternativas|試算と選択肢|核算与备选方案
 Neue Aufträge|New orders|Nouvelles commandes|Nuovi ordini|Nuevos pedidos|新しい注文|新订单
 Kunden und Abrechnung|Customers and billing|Clients et facturation|Clienti e fatture|Clientes y facturación|顧客と請求|客户与账单
 Kunde oder Produkt|Customer or product|Client ou produit|Cliente o prodotto|Cliente o producto|顧客または製品|客户或产品
