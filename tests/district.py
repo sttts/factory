@@ -29,6 +29,16 @@ def play(engine):
         def tool(key):
             page.locator('[data-tool="'+key+'"]').click()
 
+        def category(key):
+            if not js("!!floorPlan"):
+                tool('plan')
+            page.locator(f'[data-category={key}]').click()
+
+        def order():
+            page.locator('#planner [data-edit=order]').click()
+            assert js("!floorPlan")
+            js("while(state.remodel)tick(state);render(state);updateUI(true)")
+
         def shot(name):
             assert not errors, errors[:2]
             page.screenshot(path=Path(gettempdir()) / f'factory-district-{engine.name}-{name}.png')
@@ -94,21 +104,26 @@ def play(engine):
 
         # Use the map itself for a land purchase followed by a hall tile and machinery.
         js('state=startShift();state.money=3000;layers.clear();updateUI(true)')
-        tool('district')
+        tool('region')
+        click('panel:district')
         shot('land')
         click('mapLots')
         at(2.5,-3.5)
+        assert js('worksite().parcels.includes(0)&&state.money===3000')
+        order()
         assert js('state.parcels.includes(0)&&state.money===2860')
-        tool('hall')
-        page.locator('[data-choice=hall]').click()
+        category('hall')
+        page.locator('#catalogue [data-plan=hall]').click()
         at(2.5,-3.5)
+        order()
         assert js('state.objects[0].type==="hall"')
         page.keyboard.press('Escape')
         page.locator('#center').click()
-        tool('machines')
+        category('machines')
         shot('tools')
-        page.locator('[data-choice=stamp]').click()
+        page.locator('#catalogue [data-plan=stamp]').click()
         at(8.5,8.5)
+        order()
         assert js('count(state,"stamp")===1')
         page.keyboard.press('Escape')
         page.locator('header [data-panel=lab]').click()
@@ -130,8 +145,8 @@ def play(engine):
         # Inspect the bottleneck, switch to a paced release and reassign a real rack on the factory floor.
         js('panels.replaceChildren();state=startShift();layers.clear();updateUI(true)')
         page.locator('#center').click()
-        tool('cargo')
-        page.locator('[data-choice=production]').click()
+        category('cargo')
+        page.locator('[data-prerequisite=production]').click()
         assert page.locator('[data-action="productionMode:jit"]').is_disabled()
         click('productionMode:rope')
         click('pace:pack')
@@ -139,6 +154,7 @@ def play(engine):
         click('construct:buffer')
         # This plot is nearer to the forklift, but also within reach of the selected packing table.
         at(9.5,7.5)
+        order()
         assert js("state.money===155&&state.objects[0].station==='pack'&&bufferLimit(state,'pack')===20")
         page.keyboard.press('Escape')
         at(9.5,7.5)
