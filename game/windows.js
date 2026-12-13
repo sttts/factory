@@ -392,7 +392,7 @@ function paperPanel(s) {
       '<button data-action="paperMode" aria-pressed="'+automaticPaper+'">'+
       (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
-    (n.lead?paragraph(n.lead):ticker||paragraph(n.forecast))+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
+    (n.lead?paragraph(n.lead):ticker||paragraph(n.forecast))+scenePress(s,n)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
     (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+worldColumn(n.month)+
     (lucky?'':report)+(n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
@@ -633,7 +633,7 @@ function panelText(id,s,win) {
         (s.freight||[]).map(c=>row('Seitentor · Linie '+c.line,c.qty+' × '+products[c.product].name)).join('')+
         reservation(s)+firstDelivery(s)+orderExtras(s)+group(button('Material','followGoal:market'),button('Wagen','find'))+row('Bisher verkauft',s.totalSales+' Stück')+group(link('Statistik','stats'),link('Werkskarte','region'))
     case 'account':
-      return row('Verfügbar',unitMark(s.money))+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
+      return row('Verfügbar',unitMark(s.money))+sceneLedger(s)+flowPanel(s)+row('Monatliche Löhne',mark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
         s.accounts.map((a,i)=>'<div data-receipt="'+i+'">'+row(a.name+' · '+dateAt(a.month),unitMark(a.amount))+'</div>').join('')+
         s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,flowAmount(a.amount,true))).join('')
