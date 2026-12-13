@@ -95,15 +95,15 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 
 ### 3.2 Zukaufen, selbst fertigen oder investieren
 
-- [ ] Bei derselben Losgröße den Preis zugekaufter Teile mit Rohstoffen, Energie, Personal, Wartung, Transport und Ausschuss der Eigenfertigung vergleichen. Bereits reservierte Bestände nur einmal einrechnen.
-- [ ] Zeigen, welche andere Produktion bei Eigenfertigung warten müsste. Zusätzliche Stückmarge und Verlust am Engpass getrennt ausweisen.
+- [x] Bei derselben Losgröße den Preis zugekaufter Teile mit Rohstoffen, Energie, Personal, Wartung, Transport und Ausschuss der Eigenfertigung vergleichen. Bereits reservierte Bestände nur einmal einrechnen.
+- [x] Zeigen, welche andere Produktion bei Eigenfertigung warten müsste. Zusätzliche Stückmarge und Verlust am Engpass getrennt ausweisen.
 - [ ] Im Baumenü und beim Probelauf Kaufpreis, Einbau, benötigte Zusatzgeräte, Personal und gebundenes Kapital aufführen. Laufende Kosten von einmaligen Anschaffungen trennen.
-- [ ] Die Mindeststückzahl aus Investition geteilt durch zusätzliche Ersparnis je Stück berechnen und auf ganze Stücke aufrunden. Die Amortisationsdauer aus Investition und zusätzlichem Monatsgewinn ableiten.
-- [ ] Eine Beispielrechnung im Vergleich anbieten. Kostet der komplette Ausbau 300 M und spart er nach laufenden Kosten 0,50 M pro Stück, sind 600 Stück nötig. Bei 100 verkauften Stück pro Monat dauert das sechs Monate.
+- [x] Die Mindeststückzahl aus Investition geteilt durch zusätzliche Ersparnis je Stück berechnen und auf ganze Stücke aufrunden. Die Amortisationsdauer aus Investition und zusätzlichem Monatsgewinn ableiten.
+- [x] Eine Beispielrechnung im Vergleich anbieten. Kostet der komplette Ausbau 300 M und spart er nach laufenden Kosten 0,50 M pro Stück, sind 600 Stück nötig. Bei 100 verkauften Stück pro Monat dauert das sechs Monate.
 - [ ] Wenn die zusätzliche Maschine den Engpass nicht entlastet oder die Nachfrage fehlt, die fehlende Rentabilität erklären. Bei null oder negativem Mehrgewinn keine fiktive Amortisationsdauer anzeigen.
-- [ ] Unter **Was kann mein Werk noch herstellen?** Produkte nach erwartetem Monatsgewinn sortieren. Vorhandene Maschinen, fehlende Forschung, Spezialmaschinen, Umrüstkosten und verfügbare Nachfrage erklären.
-- [ ] Vollständige Produkte und Zwischenprodukte gemeinsam vergleichen. Eine Fabrik mit passender Ausstattung kann etwa Autospiegel an andere Werke liefern, bevor sie selbst Autos baut.
-- [ ] In der Abrechnung zwischen Gewinn und verfügbarem Geld unterscheiden. Zeigen, ob Material, Löhne, Zinsen und Steuern bis zum tatsächlichen Zahlungseingang gedeckt sind.
+- [x] Unter **Was kann mein Werk noch herstellen?** Produkte nach erwartetem Monatsgewinn sortieren. Vorhandene Maschinen, fehlende Forschung, Spezialmaschinen, Umrüstkosten und verfügbare Nachfrage erklären.
+- [x] Vollständige Produkte und Zwischenprodukte gemeinsam vergleichen. Eine Fabrik mit passender Ausstattung kann etwa Autospiegel an andere Werke liefern, bevor sie selbst Autos baut.
+- [x] In der Abrechnung zwischen Gewinn und verfügbarem Geld unterscheiden. Zeigen, ob Material, Löhne, Zinsen und Steuern bis zum tatsächlichen Zahlungseingang gedeckt sind.
 
 ### 3.3 Wiederkehrende Kunden
 
@@ -115,8 +115,8 @@ Die Abschnitte stehen in der empfohlenen Reihenfolge. Die Checkboxen beschreiben
 **Spielprobe**
 
 - [ ] Einen Eilauftrag hinter zwei laufenden Zusagen kalkulieren. Vor der Annahme erkennen, ob die Frist hält, wer bei einer Umreihung warten müsste und welcher Gewinn nach Abzügen bleibt.
-- [ ] Ein Ersatzteillager, eine weitere Presse und einen zusätzlichen Packtisch unter denselben Bedingungen vergleichen. Der Vorschlag reagiert darauf, ob Wartung, Pressen oder Verpackung den Durchsatz begrenzen.
-- [ ] Für einen kostspieligen Spezialbetrieb kleine und große Serien kalkulieren. Prüfen, ob ein Wechsel zwischen Zukauf und Eigenfertigung an der ausgewiesenen Mindeststückzahl nachvollziehbar wird.
+- [x] Ein Ersatzteillager, eine weitere Presse und einen zusätzlichen Packtisch unter denselben Bedingungen vergleichen. Der Vorschlag reagiert darauf, ob Wartung, Pressen oder Verpackung den Durchsatz begrenzen.
+- [x] Für einen kostspieligen Spezialbetrieb kleine und große Serien kalkulieren. Prüfen, ob ein Wechsel zwischen Zukauf und Eigenfertigung an der ausgewiesenen Mindeststückzahl nachvollziehbar wird.
 
 ## 4. Vom Werkstattbetrieb zum Konzern
 

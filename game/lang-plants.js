@@ -95,3 +95,19 @@ Seit die Module auf dem Dach liegen, freut sich sogar die Buchhaltung über Sonn
 Unser erster Wagen war so leise, dass wir die Hupe gleich zweimal verkauft haben.|Our first car was so quiet we sold the horn twice.|Notre première voiture était si silencieuse qu’on a vendu le klaxon deux fois.|La nostra prima auto era così silenziosa che abbiamo venduto due volte il clacson.|Nuestro primer coche era tan silencioso que vendimos dos veces la bocina.|最初の車が静かすぎて、クラクションが二つも売れました。|第一辆车太安静了，喇叭都卖了两次。
 {0} eröffnet ein Werk in {1}.|{0} opens a factory in {1}.|{0} ouvre une usine à {1}.|{0} apre uno stabilimento a {1}.|{0} abre una fábrica en {1}.|{0}が{1}に新工場を開設。|{0}在{1}开设新厂。
 `)
+
+registerLocale(`
+Investitionsvergleich|Investment comparison|Comparatif des investissements|Confronto investimenti|Comparativa de inversiones|投資比較|投资比较
+Umrüstung|Retooling|Rééquipement|Riconversione|Reequipamiento|段取り替え|改装
+Einbau|Installation|Installation|Installazione|Instalación|据付|安装
+Zusatzgeräte|Required equipment|Équipement annexe|Attrezzature aggiuntive|Equipos auxiliares|付帯設備|配套设备
+Mehrmarge je Stück|Extra margin per unit|Gain de marge unitaire|Margine in più per unità|Margen adicional por unidad|単位当たり増益|单位增利
+Engpassverlust|Bottleneck loss|Perte au goulot|Perdita al collo di bottiglia|Pérdida por cuello de botella|ボトルネック損失|瓶颈损失
+Geschätzter Mehrgewinn|Estimated extra profit|Gain estimé|Guadagno aggiuntivo stimato|Beneficio adicional estimado|推定増益|预计增利
+Gebundenes Kapital|Capital tied up|Capital immobilisé|Capitale vincolato|Capital inmovilizado|拘束資金|占用资金
+Der Engpass frisst die Ersparnis auf.|Lost production cancels the savings.|Le manque de capacité annule l’économie.|Il collo di bottiglia annulla il risparmio.|El cuello de botella anula el ahorro.|ボトルネックで節約効果がなくなります。|瓶颈损失抵消了节省的成本。
+Tiefster Kontostand bis {0}|Lowest balance through {0}|Solde minimum jusqu’en {0}|Saldo minimo fino a {0}|Saldo mínimo hasta {0}|{0}までの最低残高|截至{0}的最低余额
+Beispiel|Example|Exemple|Esempio|Ejemplo|計算例|示例
+Was kann mein Werk noch herstellen?|What else can we make?|Que peut-on fabriquer d’autre ?|Cos’altro possiamo produrre?|¿Qué más podemos fabricar?|ほかに何を作れる？|工厂还能生产什么？
+Kein Mehrgewinn. Prüfe Nachfrage und Engpass.|No additional profit. Check demand and the bottleneck.|Aucun gain. Vérifie la demande et le goulot.|Nessun guadagno in più. Verifica la domanda e il collo di bottiglia.|Sin beneficio adicional. Revisa la demanda y el cuello de botella.|増益なし。需要とボトルネックを確認してください。|没有额外利润。请检查需求和瓶颈。
+`)

@@ -191,17 +191,13 @@ function machineQuote(s,type) {
   const chain=machineChain(type)
   const missing=chain.filter(key=>!count(s,key))
   const investment=missing.reduce((total,k)=>total+departments[k][1],0)
-  const wages=chain.length*payroll(s)/s.workers.length/22
-  const unit=materialRate(type)+wages+chain.length*12*.12/99
-  return {investment,unit,missing}
+  const labour=chain.length*estimatedWage(s)/22
+  const transport=(chain.length-1)*estimatedWage(s)/22*.25
+  const upkeep=chain.length*12*.12/99
+  const material=materialRate(type)
+  const unit=material+labour+transport+upkeep
+  return {investment,missing,material,labour,transport,upkeep,unit}
 }
-function payback(s,id,type) {
-  const {investment,unit,missing}=machineQuote(s,type)
-  const buying=purchasePrice(s,id,type),saving=buying-unit
-  const quantity=saving>0?Math.ceil(investment/saving):Infinity
-  return {investment,unit,missing,buying,saving,quantity}
-}
-
 
 // A machine shop can sell its own work without accepting an assembly order.
 function partProceeds(s,type) {

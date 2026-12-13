@@ -58,6 +58,7 @@ jobs:
           python tests/volumes.py
           python tests/holdings.py
           python tests/works.py
+          python tests/investment.py
           python tests/rivals.py
           python tests/land.py
           python tests/mayor.py

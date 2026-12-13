@@ -199,3 +199,8 @@ railCars|Bestimmt die Zuglänge. Jeder Wagen bringt 24 Einheiten.|Set train leng
 railOrder|Bezahlt jetzt. Das Material ist erst nach dem Entladen verfügbar.|Pay now. Materials become available after unloading.|Paie maintenant. Le matériel sera disponible après déchargement.|Paga subito. Il materiale è disponibile dopo lo scarico.|Paga ahora. El material estará disponible tras la descarga.|先払いします。荷下ろし後に資材を使えます。|立即付款，卸货后可用材料。
 railAuto|Legt fest, ob bei höchstens 24 Einheiten ein Zug bestellt wird.|Toggle automatic orders when 24 units or fewer remain.|Choisis si un train est commandé dès qu’il reste 24 unités ou moins.|Scegli se ordinare un treno quando restano al massimo 24 unità.|Elige si pedir un tren cuando queden 24 unidades o menos.|在庫が24以下の時に列車を自動発注するか切り替えます。|选择库存不超过 24 单位时是否自动订货。
 `)
+
+registerDialogHelp(`
+invest|Vergleicht Stückkosten und Amortisation ohne Kauf oder Auftrag.|Compare unit costs and payback without placing an order.|Compare les coûts unitaires et l’amortissement sans passer commande.|Confronta costi unitari e ammortamento senza ordinare.|Compara costes unitarios y amortización sin hacer un pedido.|発注せずに単価と回収期間を比較します。|比较单位成本和回本时间，不会下单。
+invest:list|Sortiert Produkte und Vorprodukte nach geschätztem Monatsgewinn.|Rank products and components by estimated monthly profit.|Classe produits et composants par bénéfice mensuel estimé.|Ordina prodotti e componenti per profitto mensile stimato.|Ordena productos y componentes por beneficio mensual estimado.|製品と部品を月間予想利益順に表示します。|按预计月利润排列产品和零部件。
+`)

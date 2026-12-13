@@ -258,7 +258,7 @@ function planContents() {
     '<div class="plan-cost">'+totals+'</div><p>'+details+(o?'':(target?' · ':'')+tr(tip))+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('select','Markieren',false,!building&&mode==='select')+planControl('undo','Rückgängig',!history.length)+'</div>'+
-    servicePanel(worksite())+(compare||'')+
+    servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+(compare||'')+
     '<div class="plan-buttons">'+planControl('compare','Probelauf',!canOrder,!!compare)+planControl('discard','Verwerfen')+'</div>'+
     planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+countdown(q.duration)+' s')+'</button>')))
 }

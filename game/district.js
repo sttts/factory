@@ -23,12 +23,13 @@ function toolMark(key) {
   return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolList.find(i=>i[0]===key)[2]+'</svg>'
 }
 
-const areaTitles={land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
+const areaTitles={invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
 let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0,activeGroup=''
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
 function networkPanel(id,s) {
   if(id==='land') return landPanel(s)
+  if(id==='invest') return investmentPanel(s)
   if(id==='component') return componentPanel(s)
   if(id==='rail') return railPanel(s)
   if(id==='water') return waterPanel(s)
@@ -742,6 +743,7 @@ function networkAction(s,command,arg,win) {
       break
     case 'depotSale': sellDepot(s,p.id,i,p.stock[i]);break
     case 'wholesale': if(p.owned) p.wholesale=!p.wholesale;break
+    case 'invest': investmentAction(s,arg);break
     case 'managePlant':
       if(arg==='on'||arg==='off') setPlantDirector(s,p,arg==='on')
       break
