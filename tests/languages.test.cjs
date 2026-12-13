@@ -37,6 +37,28 @@ test('the world desk prints a single dated story, with current events taking pri
   assert.match(wire,/Strichcode/)
 })
 
+test('the sports desk covers every tournament once, including winter finals and the opening retrospective',()=>{
+  const results=run(`
+    const winners=[]
+    for(let month=0;month<releaseMonth(2100);month++) {
+      const cup=cupResult(month)
+      if(!cup) continue
+      const {season,winner,runner,fiction}=cup
+      if(winner===runner||!messages.has(winner)||!messages.has(runner)) throw Error('Teams '+season)
+      if(!!fiction!==(season>2026)||season!==1950+winners.length*4) throw Error('Wrong edition '+season)
+      if(!fiction) winners.push(winner)
+      else winners.push('sim')
+    }
+    const final=(y,m)=>cupResult(releaseMonth(y,m))
+    ;[winners.slice(0,20).join(','),winners.length,cupResult(0).winner,final(2022,7),
+      final(2022,12).decider,final(2002,6).score,final(2026,7).winner,final(2030,7).fiction]
+  `)
+  assert.deepEqual([...results],[
+    'Uruguay,Bundesrepublik Deutschland,Brasilien,Brasilien,England,Brasilien,Bundesrepublik Deutschland,Argentinien,Italien,Argentinien,Bundesrepublik Deutschland,Brasilien,Frankreich,Brasilien,Italien,Spanien,Deutschland,Frankreich,Argentinien,Spanien',
+    38,'Uruguay',undefined,'4–2','2–0','Spanien',true
+  ])
+})
+
 test('browser preferences recognize regions, scripts and fallback languages in order', () => {
   const values=run(`
     [['de-AT'],['en-GB'],['fr-CA'],['it-CH'],['es-419'],['ja-JP'],['zh-Hant-HK'],

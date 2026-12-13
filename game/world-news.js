@@ -128,3 +128,70 @@ registerDispatches(`
 2025-04|Osaka eröffnet die Weltausstellung. Ein riesiger Ring aus Holz umschließt die Pavillons auf der Insel Yumeshima.|Osaka opens the World Expo. A huge wooden ring surrounds the pavilions on Yumeshima Island.|L’Expo d’Osaka ouvre ses portes. Un immense anneau de bois entoure les pavillons sur l’île de Yumeshima.|Apre l’Expo di Osaka. Un enorme anello di legno circonda i padiglioni sull’isola di Yumeshima.|Abre la Expo de Osaka. Un enorme anillo de madera rodea los pabellones de la isla de Yumeshima.|大阪・関西万博が開幕。夢洲のパビリオンを木造の大屋根リングが囲む。|大阪世博会开幕，梦洲岛上巨大的木环围绕着各座展馆。
 2026-02|Mailand und Cortina d’Ampezzo richten gemeinsam die Olympischen Winterspiele aus.|Milan and Cortina d’Ampezzo jointly host the Winter Olympics.|Milan et Cortina d’Ampezzo accueillent ensemble les Jeux olympiques d’hiver.|Milano e Cortina d’Ampezzo ospitano insieme i Giochi olimpici invernali.|Milán y Cortina d’Ampezzo organizan los Juegos Olímpicos de Invierno.|ミラノとコルティナダンペッツォで冬季五輪を共同開催。|米兰与科尔蒂纳丹佩佐共同举办冬奥会。
 `)
+
+// FIFA men's tournament archive, 1950–2026. A second score records the penalty shootout.
+// https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina
+// https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1982-2026-italy-argentina-germany-brazil-france-spain
+const cupFinals=new Map([
+  [1950,[7,'Uruguay','Brasilien','2–1']],
+  [1954,[7,'Bundesrepublik Deutschland','Ungarn','3–2']],
+  [1958,[6,'Brasilien','Schweden','5–2']],
+  [1962,[6,'Brasilien','Tschechoslowakei','3–1']],
+  [1966,[7,'England','Bundesrepublik Deutschland','4–2','Verlängerung']],
+  [1970,[6,'Brasilien','Italien','4–1']],
+  [1974,[7,'Bundesrepublik Deutschland','Niederlande','2–1']],
+  [1978,[6,'Argentinien','Niederlande','3–1','Verlängerung']],
+  [1982,[7,'Italien','Bundesrepublik Deutschland','3–1']],
+  [1986,[6,'Argentinien','Bundesrepublik Deutschland','3–2']],
+  [1990,[7,'Bundesrepublik Deutschland','Argentinien','1–0']],
+  [1994,[7,'Brasilien','Italien','0–0','3–2']],
+  [1998,[7,'Frankreich','Brasilien','3–0']],
+  [2002,[6,'Brasilien','Deutschland','2–0']],
+  [2006,[7,'Italien','Frankreich','1–1','5–3']],
+  [2010,[7,'Spanien','Niederlande','1–0','Verlängerung']],
+  [2014,[7,'Deutschland','Argentinien','1–0','Verlängerung']],
+  [2018,[7,'Frankreich','Kroatien','4–2']],
+  [2022,[12,'Argentinien','Frankreich','3–3','4–2']],
+  [2026,[7,'Spanien','Argentinien','1–0','Verlängerung']]
+])
+
+// The first issue looks back at July 1950. Later fictional scores must survive reloads without a random draw.
+function cupResult(month) {
+  const season=year({month})
+  if(month<0||(season-1950)%4) return
+  const final=cupFinals.get(season)
+  if(final) {
+    const [m,winner,runner,score,decider]=final
+    if(month!==Math.max(0,releaseMonth(season,m))) return
+    return {season,winner,runner,score,decider}
+  }
+  if(month!==releaseMonth(season,7)) return
+  const teams=['Brasilien','Spanien','Italien','Argentinien','England','Deutschland','Niederlande','Uruguay','Frankreich','Kroatien','Schweden']
+  const round=(season-2030)/4
+  const first=(round*7+6)%teams.length
+  const other=(first+1+round%(teams.length-1))%teams.length
+  return {season,winner:teams[first],runner:teams[other],score:['2–1','1–0','3–2','2–0','4–1'][round%5],fiction:true}
+}
+
+registerLocale(`
+Fußball-WM {0}|World Cup {0}|Mondial {0}|Mondiali {0}|Mundial {0}|{0}年サッカーW杯|{0}年足球世界杯
+Weltmeister|World champions|Champions du monde|Campioni del mondo|Campeones del mundo|世界王者|世界冠军
+Rückblick|Looking back|Rétrospective|Retrospettiva|Retrospectiva|振り返り|回顾
+Fiktives Ergebnis|Fictional result|Résultat fictif|Risultato di fantasia|Resultado ficticio|架空の結果|虚构赛果
+Verlängerung|After extra time|Après prolongation|Dopo i supplementari|Tras la prórroga|延長戦|加时赛
+Elfmeterschießen|Penalties|Tirs au but|Rigori|Penaltis|PK戦|点球大战
+Uruguay|Uruguay|Uruguay|Uruguay|Uruguay|ウルグアイ|乌拉圭
+Brasilien|Brazil|Brésil|Brasile|Brasil|ブラジル|巴西
+Bundesrepublik Deutschland|West Germany|Allemagne de l’Ouest|Germania Ovest|Alemania Occidental|西ドイツ|联邦德国
+Ungarn|Hungary|Hongrie|Ungheria|Hungría|ハンガリー|匈牙利
+Schweden|Sweden|Suède|Svezia|Suecia|スウェーデン|瑞典
+Tschechoslowakei|Czechoslovakia|Tchécoslovaquie|Cecoslovacchia|Checoslovaquia|チェコスロバキア|捷克斯洛伐克
+England|England|Angleterre|Inghilterra|Inglaterra|イングランド|英格兰
+Italien|Italy|Italie|Italia|Italia|イタリア|意大利
+Niederlande|Netherlands|Pays-Bas|Paesi Bassi|Países Bajos|オランダ|荷兰
+Argentinien|Argentina|Argentine|Argentina|Argentina|アルゼンチン|阿根廷
+Frankreich|France|France|Francia|Francia|フランス|法国
+Deutschland|Germany|Allemagne|Germania|Alemania|ドイツ|德国
+Spanien|Spain|Espagne|Spagna|España|スペイン|西班牙
+Kroatien|Croatia|Croatie|Croazia|Croacia|クロアチア|克罗地亚
+`)

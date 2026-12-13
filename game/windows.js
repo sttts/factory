@@ -317,13 +317,31 @@ function exhibitionColumn(n) {
   return list('Neu auf der Industriemesse',n.inventions)+list('Neu als Standard',standards)
 }
 
+// Keep scores alongside the existing sports wires. Other events in the same issue keep their column.
+function cupColumn(cup,report) {
+  const {season,winner,runner,score,decider,fiction}=cup
+  const flag=fiction?'Fiktives Ergebnis':season===1950?'Rückblick':''
+  const finish=decider==='Verlängerung'?decider:decider?'Elfmeterschießen · '+decider:''
+  return '<section class="cup-final"><h4>Fußball-WM '+season+'</h4>'+
+    '<svg viewBox="0 0 52 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">'+
+    '<circle cx="26" cy="26" r="24"/><path fill="currentColor" d="M25 14L36 22L32 34H18L14 22Z'+
+    'M16 5Q25 0 35 4L32 8L20 9ZM3 20L7 18L11 29L6 36Q1 28 3 20M45 13L49 22L46 31L40 25Z'+
+    'M13 46L15 41L26 43L31 49Q21 51 13 46M36 40L44 34L46 39L38 46Z"/>'+
+    '<path d="M25 14L25 8M14 22L7 18M36 22L42 20M18 34L15 42M32 34L36 40M20 9L7 18M32 8L44 15M10 30L15 42M26 43L36 40M46 30L44 35"/></svg>'+
+    '<b>Weltmeister · '+winner+'</b><div>'+winner+' <strong>'+score+'</strong> '+runner+'</div>'+
+    (finish?'<small>'+finish+'</small>':'')+(flag?'<small>'+flag+'</small>':'')+
+    (report?paragraph(report.text):'')+'</section>'
+}
+
 // A small engraved globe separates the foreign desk from the local dispatches.
 function worldColumn(month) {
-  const report=worldDispatch(month)
-  if(!report) return ''
+  const report=worldDispatch(month),cup=cupResult(month)
+  const match=cup&&[1954,1966,2006].includes(cup.season)
+  const sport=cup?cupColumn(cup,match?report:null):''
+  if(!report||match) return sport
   const {printed,years,text}=report
   const heading=years?'Vor '+years+' Jahren':'Aus aller Welt'
-  return '<section class="world-wire"><div><strong>'+heading+'</strong><time>'+dateAt(printed)+'</time></div>'+
+  return sport+'<section class="world-wire"><div><strong>'+heading+'</strong><time>'+dateAt(printed)+'</time></div>'+
     '<svg viewBox="0 0 52 51" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">'+
     '<path d="M11 5A23 23 0 0 0 37 43M22 43L20 48M27 44L29 48M14 49H35" stroke-width="2"/>'+
     '<g transform="rotate(-23 26 22)"><circle cx="26" cy="22" r="19"/><ellipse cx="26" cy="22" rx="10" ry="19"/>'+

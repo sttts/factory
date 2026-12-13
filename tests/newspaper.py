@@ -123,6 +123,7 @@ def check(engine):
         assert 'Stockholm' in wire.inner_text()
         paper.locator('[data-action=older]').click()
         assert 'Menschenrechtskonvention' in wire.inner_text()
+        assert 'Uruguay' in paper.locator('.cup-final').inner_text()
         paper.locator('[data-action=today]').click()
         assert 'Genf' in wire.inner_text()
 
@@ -190,6 +191,23 @@ def check(engine):
         tab.click()
         assert 'Vor 75 Jahren' in wire.inner_text() and wire.locator('time').inner_text() == 'Jul 1969'
         assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        for year, month, winner, result in [(1954, 7, 'Bundesrepublik Deutschland', '3–2'),
+                                            (2018, 7, 'Frankreich', '4–2'), (2022, 12, 'Argentinien', '4–2'),
+                                            (2026, 7, 'Spanien', 'Verlängerung'), (2030, 7, 'Fiktives Ergebnis', 'WM')]:
+            js("""([y,m])=>{
+                state.month=releaseMonth(y,m)
+                state.news.unshift({...state.news[0],month:state.month})
+                readPaper(state.month)
+                updateUI(true)
+            }""", [year, month])
+            sport = paper.locator('.cup-final').inner_text()
+            assert winner in sport and result in sport
+            if year == 1954:
+                assert 'Bern' in sport and not wire.count()
+            if year == 2018:
+                assert 'Thailand' in wire.inner_text()
+            assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+
         check_applications(page)
         assert not errors, errors[:2]
         print(engine.name, 'newspaper OK')
