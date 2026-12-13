@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [catalog, endless, simulation, model]
+        suite: [product-smoke, catalog, endless, simulation, model]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,12 +25,12 @@ jobs:
         with:
           node-version: 24
       - name: Test simulation and save migrations
-        # Give each long campaign a runner. New test files go to the model suite by default.
+        # Report the fast product check immediately and isolate long campaigns. New test files go to the model suite by default.
         run: |
           files=()
           for file in tests/*.test.cjs; do
             case "$file" in
-              tests/catalog.test.cjs|tests/endless.test.cjs|tests/simulation.test.cjs) suite=$(basename "$file" .test.cjs) ;;
+              tests/product-smoke.test.cjs|tests/catalog.test.cjs|tests/endless.test.cjs|tests/simulation.test.cjs) suite=$(basename "$file" .test.cjs) ;;
               *) suite=model ;;
             esac
             if [[ "$suite" == "${{ matrix.suite }}" ]]; then files+=("$file"); fi
