@@ -4,7 +4,7 @@ Follow-up to the [motivation audit](motivation-audit.md). The audit describes th
 
 ## Two ways to start with 200 M
 
-Run `node tools/pack.mjs`, then `python tests/goal-journey.py --capture` with Playwright installed. The test drives the packed game at 1366 × 830 with a mouse and 390 × 844 with emulated touch. It advances the usual 1× simulation ticks between decisions. The comparison uses district seed 1 in an automated browser. The rest of the save ID and each browser's ownership token remain random. Screenshots are written to the system temporary directory.
+Run `node tools/pack.mjs`, then `python tests/goal-journey.py --capture` with Playwright installed. The test drives the packed game at 1366 × 830 with a mouse and 390 × 844 with emulated touch. It advances the usual 1× simulation ticks between decisions. The comparison uses district 6 for the mouse and district 1 for touch in an automated browser. District 6 reproduces the [traffic regression](../tests/traffic.test.cjs) where a rival’s car trapped the cyclists and the waiting truck carrying 48 steel blanks. The rest of the save ID and each browser's ownership token remain random. Screenshots are written to the system temporary directory.
 
 | Milestone | Early research, mouse | Later research, touch |
 | --- | --- | --- |

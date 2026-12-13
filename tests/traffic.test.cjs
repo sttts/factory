@@ -364,3 +364,29 @@ test('a returning alliance car clears the junction beside a waiting hatchback wi
   `)
   assert.deepEqual([...results],[.06,0,false])
 })
+
+test('a rival returning to works nine frees the cycle lane and the steel delivery in district six',()=>{
+  const results=model(checkRoad+`
+    const s=startShift(null,0,6)
+    s.month=13
+    s.time=395
+    s.lastShipment=380
+    s.purchase={cost:84,qty:48,product:1,vendor:0,arrives:s.time+4.3333333333/secondsPerDay}
+
+    // The visitor has turned south. A saloon leaves 0.058 tiles clear, inside the approach margin but outside the turn.
+    const t=s.network.meeting={from:9,to:3,kind:'alliance',car:2,departure:8,type:0,leg:3,offset:0,wait:0,returning:true}
+    const cars=[[0,-7.928],[2,-5.76],[3,1.89],[3,4.11]].map(([lane,p])=>({...streetCar(lane,p,motionTime(s),s.month),speed:0}))
+    s.network.traffic={seconds:motionTime(s),cars,walkers:[]}
+    const distance=p=>freeRoute(t,tripPose(t),.06,{
+      bodies:[fleetBody(t),streetBody({...cars[0],p},false)],seconds:motionTime(s)})
+    const progress=distance(cars[0].p),blocked=distance(-7.89)
+    checkRoad(s)
+    for(let i=0;i<60*20&&s.time<s.purchase.arrives;i++) {
+      s.time+=step/secondsPerDay
+      advanceRoads(s,step)
+      checkRoad(s)
+    }
+    ;[progress,blocked,!s.network.meeting,s.time>=s.purchase.arrives,s.purchase.qty]
+  `)
+  assert.deepEqual([...results],[.06,0,true,true,48])
+})

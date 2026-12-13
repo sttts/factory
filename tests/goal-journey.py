@@ -19,14 +19,16 @@ def play(browser, touch):
     context.on('page', lambda p: p.on('pageerror', lambda e: errors.append(e.stack)))
 
     # Only the first four bytes of a save ID seed the district. Keep unique slots and real ownership tokens.
+    # The desktop route includes a returning car that used to block the steel delivery.
+    seed = 1 if touch else 6
     context.add_init_script("""{
         const draw = crypto.getRandomValues.bind(crypto)
         crypto.getRandomValues = bytes => {
             draw(bytes)
-            if (bytes instanceof Uint8Array && bytes.length === 12) bytes.set([0, 0, 0, 1])
+            if (bytes instanceof Uint8Array && bytes.length === 12) bytes.set([0, 0, 0, %d])
             return bytes
         }
-    }""")
+    }""" % seed)
     page = context.new_page()
     page.goto(game, timeout=60000)
     js = page.evaluate
@@ -105,7 +107,8 @@ def play(browser, touch):
 
     def start(company):
         found_workshop(page, company=company)
-        assert js('state.network.district.seed===1 && state.money===200 && state.autoOrder && !state.ambition')
+        assert js('state.network.district.seed') == seed
+        assert js('state.money===200 && state.autoOrder && !state.ambition')
         advance(22)
         goal('problem', 'compareDoor')
         click(primary)

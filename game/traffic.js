@@ -339,10 +339,10 @@ function freeRoute(t,pose,distance,road) {
     if(!roadOverlap(next,other,.1)) continue
     if(!roadOverlap(body,other,.1)) return 0
 
-    // A turn reserves .04 tiles of clearance. Keep that lateral margin while clearing the
-    // junction, or a car behind the stop line can hold a returning visitor there forever.
+    // A turn reserves .04 tiles of lateral clearance. Keep that margin while leaving
+    // the junction or entering the final driveway beside a stationary car.
     const lateral=pose.vy?Math.abs(next.x-other.x)-next.w-other.w:Math.abs(next.y-other.y)-next.d-other.d
-    if(!pose.turn&&lateral>=.04&&roadOverlap(body,crossroads)) continue
+    if(!pose.turn&&lateral>=.04&&(pose.end||roadOverlap(body,crossroads))) continue
     if((other.x-body.x)*pose.vx+(other.y-body.y)*pose.vy>=0) return 0
   }
   return distance
