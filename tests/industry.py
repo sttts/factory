@@ -106,6 +106,8 @@ def play(engine):
         reset()
         js("state.month=110;state.network.upgrades.push(9,10)")
         page.locator('#business [data-deal=lab]').click()
+        page.locator('#win-lab .lab-tools input').fill('Gleisanschluss')
+        page.locator('#win-lab .tech[data-action="labPick:18"]').click()
         click('research:18')
         js("for(let i=0;i<4;i++)monthEnd(state);state.available[0]=100;updateUI(true)")
         assert js("hasTech(state,18)&&!state.skills.includes(18)")
