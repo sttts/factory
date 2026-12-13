@@ -385,17 +385,29 @@ def check(engine):
                 window.originalQueue=state.orderQueue.slice();updateUI(true)""")
             tap('#counter')
             grips = page.locator('#orderRows [data-queue=move]')
+            js("""window.ticketClicks=0;window.orderDrags=[]
+                  $('#orderRows').addEventListener('click',e=>{
+                    if(e.isTrusted&&e.target.closest('.order-slip')) ticketClicks++
+                  })""")
             a, b = [grips.nth(i).bounding_box() for i in (0, 2)]
             for end, index in [('touchCancel', 0), ('touchEnd', 2)]:
+                grips.first.evaluate("""grip=>grip.addEventListener('touchmove',
+                    e=>orderDrags.push(e.defaultPrevented),{once:true,passive:true})""")
                 touch('touchStart', [(a['x'] + 16, a['y'] + 30)])
                 for step in range(1, 6):
                     touch('touchMove', [(a['x'] + 16, a['y'] + 30 + (b['y'] - a['y']) * step / 5)])
                 touch(end, [])
                 assert js('state.orderQueue.indexOf(window.originalQueue[0])') == index
                 assert not page.locator('#orderRows .order-detail:visible').count()
+
+            # The first tap must open the moved lot exactly once. A tap on its grip still closes it.
             queued = page.locator('#orderRows [data-stage=queued]').nth(2)
             queued.locator('.order-slip').tap()
             assert queued.locator('.order-detail').is_visible()
+            assert js('orderDrags') == [True, True]
+            assert js("ticketClicks===1 && $('#win-order').expandedOrder===originalQueue[0]")
+            grips.nth(2).tap()
+            assert not page.locator('#orderRows .order-detail:visible').count()
 
         assert not errors, errors[:2]
         print(engine.name, 'touch OK')

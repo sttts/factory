@@ -368,6 +368,11 @@ function orderRow({order,stage}) {
     grip.dataset.queue='move'
     grip.textContent='↕'
     grip.onpointerdown=beginOrderMove
+
+    // A native fling can swallow the next tap. Keep taps and long presses on the grip itself.
+    grip.addEventListener('touchmove',e=>{
+      if(e.cancelable) e.preventDefault()
+    },{passive:false})
     grip.onkeydown=e=>{
       if(!['ArrowUp','ArrowDown'].includes(e.key)) return
       e.preventDefault()
