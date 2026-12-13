@@ -205,5 +205,5 @@ test('gate surfaces, markings and the last player-built road tile stop at the pa
     }
     ;[Math.max(...limits.map(p=>p[0])),Math.max(...limits.map(p=>p[1]))]
   `,['sprites/site','workshop'])
-  assert.deepEqual([...ends],[15.35,14.35])
+  assert.deepEqual([...ends],[15,14])
 })

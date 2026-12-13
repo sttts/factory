@@ -154,6 +154,23 @@ test('both roads mix body styles by decade without changing an industrial model 
   assert.deepEqual([...results],[true,true])
 })
 
+test('each road has a right-hand cycle lane and a two-way pavement beyond it on each side',()=>{
+  const streets=model(`
+    const sides=new Set()
+    for(const lane of streetLanes.slice(2)) {
+      const {vertical,dir,fixed}=lane
+      const mid=vertical?crossroads.x:crossroads.y
+      const side=vertical?-dir:dir
+      if((fixed-mid)*side<1.5) throw Error('Riding on the wrong side')
+      const walkers=walkingLanes.filter(w=>w.vertical===vertical&&(w.fixed-fixed)*side>pathWidth/2)
+      if(walkers.length!==2||walkers[0].dir===walkers[1].dir) throw Error('Missing pavement')
+      sides.add([vertical,side].join(','))
+    }
+    sides.size
+  `)
+  assert.equal(streets,4)
+})
+
 test('bikes approach on both axes from both sides, queue on red and clear their crossing on green',()=>{
   const directions=model(`
     const directions=[]
@@ -181,12 +198,31 @@ test('old traffic gains the other three cycle lanes exactly once without replaci
   const result=model(checkRoad+`
     const s=startShift(),road=s.network.traffic=initialTraffic(0,false,roadUsers(s))
     road.cars=road.cars.filter(c=>c.lane<3)
+    road.walkers=road.walkers.filter(w=>w.lane<4)
     const original=JSON.stringify(road.cars),loaded=deserialize(serialize(s)),queue=loaded.network.traffic
+    if(new Set(queue.walkers.map(w=>w.lane)).size!==8) throw Error('Empty pavement after loading')
+    if(JSON.stringify(queue.walkers.filter(w=>w.lane<4))!==JSON.stringify(road.walkers)) throw Error('Replaced saved pedestrians')
     checkRoad(loaded)
     ;[new Set(queue.cars.map(c=>c.lane)).size,JSON.stringify(queue.cars.filter(c=>c.lane<3))===original,
       JSON.stringify(deserialize(serialize(loaded)).network.traffic)===JSON.stringify(queue),s.seed===loaded.seed]
   `)
   assert.deepEqual([...result],[6,true,true,true])
+})
+
+test('moving an old two-way track past an active loading gate keeps the rider behind the truck',()=>{
+  const result=model(checkRoad+`
+    const s=startShift(),road=s.network.traffic=initialTraffic(0,false)
+    road.walkers=road.walkers.filter(w=>w.lane<4)
+    s.purchase=null
+    s.lastShipment=s.time-1.25/secondsPerDay
+    const bike=road.cars.find(c=>c.lane===3&&c.p>=0)
+    bike.p=-shippingPosition(s).x
+    const loaded=deserialize(serialize(s)),queue=loaded.network.traffic
+    const same=queue.cars.find(c=>c.lane===bike.lane&&c.passenger===bike.passenger)
+    checkRoad(loaded)
+    ;[same.p<bike.p,same.speed,loaded.lastShipment===s.lastShipment,serialize(deserialize(serialize(loaded)))===serialize(loaded)]
+  `)
+  assert.deepEqual([...result],[true,0,true,true])
 })
 
 test('scooters share the bike lane from June 2019, stop in mixed queues and keep their rider on reload',()=>{

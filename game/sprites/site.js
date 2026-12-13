@@ -30,7 +30,7 @@ function extendedFloor(s,rear) {
 }
 
 // Stop the private surface and its markings at the inside edge of the public pavement.
-const yardKerb={south:14.35,east:15.35}
+const yardKerb={south:14,east:15}
 
 function receivingApronBounds(s,preview=false) {
   const [x,y]=receivingBay(null,s)
@@ -85,11 +85,7 @@ function terrain() {
     }
   }
 
-  // Kerbs and painted markings leave gaps at the loading apron.
-  for(let x=-10;x<16;x++) {
-    if ((x<1||x>5)&&(x< -5||x> -3)) block(x,14.73,0,1,.27,.11,steel,'#746555',.9)
-  }
-  for(let y=-12;y<15;y++) block(15.73,y,0,.27,1,.11,steel,'#746555',.9)
+  // The continuous public kerb belongs to the pavement, beyond the private markings.
   for(const [x,y,w,d] of [[2,10,2,4],[5,11,7,2]]) {
     tile(x,y,0,w,d,null,'#fffadc',5)
     tile(x,y,0,w,d,null,'#f1ae20',2.8)
@@ -559,7 +555,7 @@ function yardEdges(s,enqueue,target,night) {
   const t=motionTime(s)
   const f=s.perimeter?.level===target?assemblyProgress(s,s.perimeter):1
   const front=Math.floor(f*13)
-  const south=Math.floor(yardKerb.south),east=Math.floor(yardKerb.east)
+  const {south,east}=yardKerb,inset=.29
   function rose(x,y,grade) {
     if(grade&&assets.busch.naturalWidth) at(x,y,0,()=>{
       cached('rose',-34,-36,68,42,()=>sprite('busch',0,0,68,.93),2)
@@ -571,7 +567,7 @@ function yardEdges(s,enqueue,target,night) {
     if (i>=1&&i<6||i>=-5&&i<=-3) continue
     const index=section++,grade=index<front?target:target-1
     if(!inDistrictView(i,south,100,130,80)) continue
-    enqueue(i+south,()=>at(i,south-.5,0,()=>{
+    enqueue(i+south-inset,()=>at(i,south-.5-inset,0,()=>{
       fencePanel(1,grade)
       if(i%4===0||i===6||i===-6) pillar(0,.25,grade,night)
       if(grade===3&&i%3===0) glint(6,-16,t+i)
@@ -585,10 +581,10 @@ function yardEdges(s,enqueue,target,night) {
     if(j>=9&&j<13||court&&j>=0&&j<3) continue
     const index=section++,grade=index<front?target:target-1
     if(!inDistrictView(east,j,100,130,80)) continue
-    enqueue(east+j,()=>at(east-.5,j,0,()=>{
+    enqueue(east+j-inset,()=>at(east-.5-inset,j,0,()=>{
       fencePanel(-1,grade)
       if((j+1)%3===0&&j!==5) pillar(.25,0,grade,night)
-      if(j===south-1) pillar(.25,.75,grade,night)
+      if(j===south-1) pillar(.25,.75-inset,grade,night)
       if(grade===3&&j%3===0) glint(1,-16,t+j)
       if(j%2===0) rose(.42,.4,grade)
       if(index===front) craftsperson(t,.49,.32,0,-1,false,2)
