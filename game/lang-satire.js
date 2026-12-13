@@ -582,7 +582,6 @@ Ich frage beim Kunden lieber gleich nach. Auf die Reklamation habe ich früher s
 `)
 
 registerLocale(`
-Der Lkw kam nach Küchenschluss. Versetzen Sie die Pausen, dann kann das Lager die Rampe ablösen.|The truck arrived after the kitchen closed. Stagger the breaks so the warehouse can cover the dock.|Le camion est arrivé après la fermeture de la cuisine. Décalez les pauses pour que le magasin prenne le relais au quai.|Il camion è arrivato a cucina chiusa. Sfalsi le pause così il magazzino potrà coprire la banchina.|El camión llegó con la cocina cerrada. Escalone las pausas para que el almacén cubra el muelle.|食堂が閉まってからトラックが着きました。休憩をずらせば倉庫係が荷受けを交代できます。|货车到的时候食堂已经关了。请错开休息，让仓库替收货台轮班。
 Seit die Pausen versetzt sind, löst das Lager die Rampe ab. Der Teller kommt warm an.|Since we staggered breaks the warehouse covers the dock. The food’s still hot.|Depuis qu’on a décalé les pauses, le magasin prend le relais au quai. On mange chaud.|Con le pause sfalsate il magazzino dà il cambio alla banchina. Il piatto arriva caldo.|Con las pausas escalonadas el almacén cubre el muelle. Comemos caliente.|休憩をずらしてから倉庫係が荷受けを代わってくれます。温かいうちに食べられます。|错开休息后，仓库可以替收货台轮班。总算吃上了热饭。
 `)
 

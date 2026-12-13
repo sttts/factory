@@ -337,7 +337,7 @@ function leaveBriefingSite(keep=false) {
     if(focus.before) Object.assign(camera,focus.before)
     following=focus.tracking
   }
-  decisionDesk.classList.remove('show-site')
+  decisionDesk.classList.remove('show-site','tight-site')
   briefingFocus=null
   sceneDirty=true
 }
@@ -367,10 +367,19 @@ function frameBriefing(now) {
   f.start??=now
   const {width,height}=camera
   const map=world.getBoundingClientRect(),box=decisionDesk.getBoundingClientRect()
-  const left=Math.max(0,$('#tools').getBoundingClientRect().right-map.left)
+  let left=Math.max(0,$('#tools').getBoundingClientRect().right-map.left)
   const side=box.left-map.left-left>200
   const right=side?box.left-map.left:width
   const bottom=side?height:Math.min(height,box.top-map.top)
+
+  // Frame the visitor beside existing windows or dim them if the map would get too narrow.
+  let edge=left
+  for(const win of panels.children) {
+    if(!win.classList.contains('stowed')) edge=Math.max(edge,win.getBoundingClientRect().right-map.left)
+  }
+  const compact=right-edge<230
+  decisionDesk.classList.toggle('tight-site',compact)
+  if(!compact) left=edge
   const [u,v]=iso(...f.site.point)
   const size=f.site.office?348:f.site.door?164:238
   const scale=Math.max(.32*baseScale(),Math.min(3.2*baseScale(),(right-left-18)/size,(bottom-20)/size,

@@ -32,12 +32,15 @@ function updateVisitDesk(s,tour) {
     if(camera.width>760) visitSite(tour)
     return
   }
+
+  // A meeting can still request a decision without taking the map away from the active tool.
+  if(building||activeGroup||toolView) return
   if(trip.stage!=='meeting'||following===trip) {
     following=trip
     camera.zoom=1.48
     centerVisit(s)
   }
-  openPanel('visit')
+  if(trip.stage!=='meeting') openPanel('visit')
 }
 
 function worksAccessPanel(s,p) {

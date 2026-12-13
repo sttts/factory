@@ -77,6 +77,30 @@ def check(engine):
         assert page.locator('#win-press0').is_visible()
         js("panels.replaceChildren()")
 
+        # A summons must leave an open report in place, even behind another window.
+        js("""()=>{
+            state=startShift(state.identity)
+            openPanel('audit')
+            openPanel('bank')
+            window.priorDesk=[...panels.children]
+            audit(state,'Gewerbeaufsicht')
+            updateUI(true)
+        }""")
+        assert js("decisionDesk.open && priorDesk.every((w,i)=>w===panels.children[i])")
+        assert audit.is_visible() and page.locator('#win-bank').is_visible()
+        click(page.locator('#decisionDesk'), 'inspection:accept')
+        assert js("!decisionDesk.open && priorDesk.every((w,i)=>w===panels.children[i])")
+        assert audit.locator('[data-action="inspection:accept"]').count() == 0
+
+        # A mandatory popup must not dismiss a palette or consume its suspended desktop.
+        js("state.presses[0].health=18;openTool('machines');audit(state,'Qualitätsaudit');updateUI(true)")
+        assert js("decisionDesk.open && activeGroup==='machines' && !$('#toolcard').hidden")
+        click(page.locator('#decisionDesk'), 'inspection:accept')
+        assert js("!decisionDesk.open && activeGroup==='machines' && !$('#toolcard').hidden")
+        page.keyboard.press('Escape')
+        assert js("priorDesk.every((w,i)=>w===panels.children[i])")
+        js("panels.replaceChildren()")
+
         # The map remains interactive while comparing layers and locating the marked area.
         js("state=startShift(state.identity);state.money=3000;overlay='Keine';updateUI(true)")
         page.locator('[data-tool=overlays]').click()
@@ -175,6 +199,7 @@ def check(engine):
         assert js("hits.find(h=>h.id==='worker:0').detail.includes('Hustet')")
         assert 'Smog' in worker.inner_text()
         click(worker, 'interview:work')
+        click(worker, 'interview:idea')
         click(worker, 'overlay:Abluft')
         assert 'Dichtester Smog' in views.inner_text()
         assert js("overlay==='Abluft' && layers.has('smog')")
@@ -183,6 +208,7 @@ def check(engine):
         js("personIndex=1;openPanel('worker')")
         assert 'Schwitzt' in worker.inner_text()
         click(worker, 'interview:mood')
+        click(worker, 'interview:idea')
         click(worker, 'overlay:Hitze')
         assert '°C' in views.inner_text() and js("overlay==='Hitze' && layers.has('hot-air')")
         capture(views, 'heat')

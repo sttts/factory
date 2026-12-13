@@ -66,6 +66,7 @@ def check(engine):
         assert 'Umschlag im Rathaus' in page.locator('#win-paper').inner_text()
         click('panel:mayor')
         assert '1 / 12' in mayor.inner_text()
+        assert page.locator('#win-paper').count() == 1
 
         # Donations are accepted during recovery. Gifts and further bribes stay locked.
         page.set_viewport_size({'width': 390, 'height': 844})

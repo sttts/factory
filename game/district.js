@@ -78,7 +78,7 @@ function leaveTool(restore=true) {
   sceneDirty=true
 }
 
-function openTool(key,parcel=-1) {
+function openTool(key) {
   if(state.lost||floorPlan||decisionDesk.open||key==='plan'&&state.remodel) return
   if(key==='constraints'&&toolView?.key===key) {
     leaveTool()
@@ -90,7 +90,7 @@ function openTool(key,parcel=-1) {
   updateTools()
   const windows=[...panels.children]
   const button=$('#tools [data-tool="'+(key==='land'?'district':key)+'"]')
-  toolView={key,button,parcel,windows,before:cameraPosition(),layer:overlay,tracking:following}
+  toolView={key,button,windows,before:cameraPosition(),layer:overlay,tracking:following}
   panels.replaceChildren()
   panels.layoutKey=null
   following=null
@@ -110,7 +110,6 @@ function openTool(key,parcel=-1) {
   const dialog=activeGroup?$('#toolcard'):$('#win-'+key)
   frameTool(dialog)
   dialog.querySelector('[data-action=close],[data-choice=close]').focus({preventScroll:true})
-  dialog.querySelector('.lot.chosen')?.scrollIntoView({block:'nearest'})
 }
 
 // Fit the map into the space beside the dialog, or above it on a phone.
@@ -159,11 +158,13 @@ function installTools() {
     const choice=e.target.closest('button')?.dataset.choice
     if(!choice||state.lost) return
     activeGroup=''
-    if(choice==='close') leaveTool()
-    else if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
-    else if(choice==='water') {openPanel(choice);focusHarbor()}
-    else if(['lab','production','rail','catalog','safety'].includes(choice)) openPanel(choice)
-    else {
+    if(!buildables[choice]) {
+      // Restore the desktop before opening the window linked from a temporary palette.
+      leaveTool()
+      if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
+      else if(choice!=='close') openPanel(choice)
+      if(choice==='water') focusHarbor()
+    } else {
       // Removing the palette frees up the whole canvas. Respect any manual pan or zoom.
       if(toolView&&Object.entries(toolView.framed).every(([k,v])=>camera[k]===v)) {
         Object.assign(camera,toolView.before)
@@ -326,16 +327,12 @@ function updateMapHover() {
 }
 
 function regionClick(id) {
-  // A map click may pick a parcel or a neighbouring works, never a worker behind the palette.
-  const parcel=pointedParcel(id)
-  if(toolView?.key==='district'&&parcel>=0) {
+  // Only the open plot register turns ordinary ground into selectable parcels.
+  const parcel=toolView?.key==='district'?pointedParcel(id):-1
+  if(parcel>=0) {
     toolView.parcel=parcel
     updateUI(true)
     $('#win-district .lot.chosen')?.scrollIntoView({block:'nearest'})
-    return true
-  }
-  if(!id&&!toolView&&parcel>=0) {
-    openTool('district',parcel)
     return true
   }
   if(toolView?.key==='constraints') return !/^(press[01]|table[01]|cart|order|storage|obj:\d+|worker:\d+)$/.test(id)
@@ -720,7 +717,7 @@ function partsPanel(s) {
 
 function networkAction(s,command,arg,win) {
   if(groupAction(s,command,arg,win)||managementAction(s,command,arg,win)) return true
-  if(landAction(s,command,arg,win)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
+  if(landAction(s,command,arg)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
   const p=plantAt(s,siteIndex)
   const i=+arg
   switch(command) {

@@ -1177,7 +1177,7 @@ function drawIndustrialLots(s,enqueue,sky) {
 }
 
 function drawLotSign(s,lot,x,y,yard) {
-  const [label,price]=lotSummary(s,lot)
+  const [label,price,byAuction]=lotSummary(s,lot)
   const t=motionTime(s)
   const bidding=lot.id===s.network.auction?.id
   const color=bidding?'#b84529':yard?'#635446':'#19675c'
@@ -1217,5 +1217,7 @@ function drawLotSign(s,lot,x,y,yard) {
       ctx.fillText(tr(mark(price)),0,-33,150)
     })
   })
-  hitBox('lot:'+lot.id,x+5,y+5,-3.3,620,427,lot.town,label+' · '+mark(price))
+
+  // Only an auction sign can open the industrial register from the ordinary map.
+  if(byAuction||toolView?.key==='land') hitBox('lot:'+lot.id,x+5,y+5,-3.3,620,427,lot.town,label+' · '+mark(price))
 }
