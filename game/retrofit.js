@@ -166,6 +166,13 @@ function orderRetrofit(s,token) {
   invalidateRetrofit(s)
   return true
 }
+// Samples belong to a route. A different line or another plant cannot invalidate them.
+function feedsMainLine(s,o,id,line) {
+  if(!o||o.lineId||o.worksId) return false
+  if(o.type==='bench') return !!o.fixture||reliefTable(o)
+  if(departments[o.type]) return toolChains[id]?.includes(o.type)
+  return (line||forecastLine(s,id)).tools.includes(o)
+}
 function invalidateRetrofit(s) {
   s.revision++
   delete s.nextCheck
@@ -192,9 +199,9 @@ function advanceRetrofits(s,seconds) {
     if(s.ambition==='retrofit') chooseAmbition(s,'auto')
 
     // A previous series still belongs in the comparison, never in the new delivery estimate.
-    if(!o.worksId&&s.job) delete s.job.sample
-    if(!o.worksId&&s.rates) for(const key of Object.keys(s.rates)) {
-      if(o.type!=='bench'&&!forecastLine(s,+key).tools.includes(o)) continue
+    if(s.job&&feedsMainLine(s,o,s.job.product)) delete s.job.sample
+    if(s.rates) for(const key of Object.keys(s.rates)) {
+      if(!feedsMainLine(s,o,+key)) continue
       ;(s.previousRates??={})[key]=s.rates[key]
       delete s.rates[key]
     }

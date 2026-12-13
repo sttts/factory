@@ -32,19 +32,21 @@ function feedCapacity(s,id,p,i,forecast=false) {
 }
 // Helpers can wrap boxes by hand. Only the extra work done at a relief table benefits from its drive.
 function packingContribution(s,live,forecast=false,selected) {
+  // A paused remodel can invalidate the walk map before the next shift assigns workers.
+  const roster=live&&mapOf(s).roster
   let total=0
   for(let i=1;i<=2;i++) {
     const o=s.fittings[i]
     if(selected&&selected!==o) continue
     const w=employee(s,i+2)
-    if(live&&(o.buildUntil>s.time||!atWork(w,'pack'))) continue
-    total+=(live?airPace(s,w):1)*packingSkill(w)*hardwareRate(s,o,forecast)
+    if(roster&&(o.buildUntil>s.time||!atWork(w,'pack'))) continue
+    total+=(roster?airPace(s,w):1)*packingSkill(w)*hardwareRate(s,o,forecast)
   }
   if(selected?.fixture) return total
   let helpers=0,tables=0
-  if(live) {
+  if(roster) {
     const m=mapOf(s)
-    for(const w of m.roster) if(atWork(w,'assist')) {
+    for(const w of roster) if(atWork(w,'assist')) {
       helpers++
       const table=m.relief?.get(w.serial),point=table?.spot
       if(point&&(!selected||table.bench===selected)&&point[0]===w.agent.x&&point[1]===w.agent.y)
@@ -82,7 +84,8 @@ function productionPace(s,id,line) {
   const capacity=stageCapacity(s,id,line,true)
   const {load}=capacity
   const theoretical=Math.max(.1,Math.min(capacity.feed,capacity.cart,capacity.pack||.72*MONTH,capacity.lift))
-  const samples=s.fittingKeys?[]:s.rates?.[id]||[]
+  const changing=s.fittingKeys?.some(key=>feedsMainLine(s,machineByKey(s,key),id,line))
+  const samples=changing?[]:s.rates?.[id]||[]
   const rate=samples.length?samples.length/samples.reduce((sum,n)=>sum+1/n,0):theoretical
   const fastest=Math.max(rate,...samples),slowest=Math.min(rate,...samples)
   return {rate,load,measured:!!samples.length,fastest,slowest}
