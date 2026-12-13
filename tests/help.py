@@ -58,6 +58,20 @@ def check(engine):
         assert 'Packtempo am Tisch · 105 %' in info and 'Personalakte öffnen' in info
         assert bubble.locator('svg').count() == 5 and bubble.locator('.skill-scale > svg').count() == 3
         assert bubble.locator('.meter i').evaluate("e=>e.style.width") == '50%'
+
+        # A late scroll event can follow pointerover on the last visible row.
+        # The same star must keep its card, but moving it away must dismiss it.
+        stars = page.locator('#win-crew [data-action="staffFile:4"]').first
+        stars.evaluate("""async b=>{
+            const list=b.closest('.content')
+            const y=list.scrollTop
+            list.scrollTop+=y>0?-1:1
+            await new Promise(requestAnimationFrame)
+            if(list.scrollTop===y||!b.matches(':hover')||!b.hasAttribute('aria-describedby'))
+                throw Error('Lost help while hovering the same employee')
+            list.scrollTop=y<(list.scrollHeight-list.clientHeight)/2?list.scrollHeight:0
+        }""")
+        bubble.wait_for(state='hidden')
         assert js('serialize(state)') == before
         page.locator('#win-crew [data-action=close]').click()
         js('state=startShift(state.identity);updateUI(true)')
