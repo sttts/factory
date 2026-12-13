@@ -24,6 +24,9 @@ def check_trends(page):
         Object.assign(was,{rate:3,demand:108,project:2,ideaCost:230,ideaMonths:5})
         Object.assign(now.finance,{loan:6,qty:24,price:8,material:2,margin:-1})
         Object.assign(was.finance,{loan:6,qty:12,price:10,material:2,margin:-2})
+        const wages=(pay,power)=>'Löhne · '+unitMark(pay)+' · Energie und Unterhalt · '+unitMark(power)
+        now.stories=['3 neue Bewerbungen',wages(18,3),'3 neue Bewerbungen']
+        was.stories=[wages(17,4),'3 neue Bewerbungen']
         now.ticker='Weißblech kostet '+unitMark(2)+' je Einheit. Kroll sucht 24 Stück für '+unitMark(8)+' pro Stück. Die Händler rechnen mit steigenden Bestellungen.'
         readPaper(2)
         updateUI(true)
@@ -36,9 +39,13 @@ def check_trends(page):
     assert paper.locator('.paper-order .paper-trend').all_text_contents() == ['↑', '↓', '→', '↑']
     assert paper.locator('.lab-quote .paper-trend').all_text_contents() == ['→', '↓']
     assert '24↑ Stück' in paper.inner_text()
+    assert paper.inner_text().count('neue Bewerbungen') == 1
+    assert '3→ neue Bewerbungen' in paper.inner_text()
+    assert '18,00 M↑ · Energie und Unterhalt · 3,00 M↓' in paper.inner_text().replace('\xa0', ' ')
     select_language(page, 'en')
     assert rates.nth(2).get_attribute('title') == 'Down · Last month · 108 %'
     assert '24↑ units' in paper.inner_text()
+    assert '3→ new applications' in paper.inner_text()
     select_language(page, 'de')
     assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
 

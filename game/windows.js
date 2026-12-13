@@ -304,12 +304,12 @@ function labColumn(n,previous) {
     text='<h4>Serienreif</h4>'+button(techniques[tech][0],'readTech:'+tech)+projectBenefit(tech)+
       (techProduct(tech)!=null?launchCard(state,techProduct(tech)):'')
   }
-  if(id===null) return text+(n.progress?'<h4>Aus dem Labor</h4>'+paragraph(n.progress)+link('Zum Labor','lab'):'')
+  if(id===null) return text+(n.progress?'<h4>Aus dem Labor</h4>'+paragraph(noticeTrends(n.progress,[previous?.progress]))+link('Zum Labor','lab'):'')
   const [name,,cost,months]=techniques[id]
   const last=previous&&project(previous)===id?previous:null
   const duration=v=>v+' Mon.'
   return text+'<section class="lab-column"><h4>Forschungsidee</h4>'+researchSample(id)+'<strong>'+name+'</strong>'+
-    projectBenefit(id)+(n.buyer?paragraph(n.buyer):'')+
+    projectBenefit(id)+(n.buyer?paragraph(noticeTrends(n.buyer,[last?.buyer])):'')+
     '<div class="lab-quote">'+mark(n.ideaCost??cost)+paperTrend(n.ideaCost,last?.ideaCost,mark)+' · '+
     duration(n.ideaMonths??months)+paperTrend(n.ideaMonths,last?.ideaMonths,duration)+'</div>'+
     button('Zum Labor','readTech:'+id)+'</section>'+(techProduct(id)!=null?button(products[techProduct(id)].name,'catalog:'+techProduct(id)):'')
@@ -332,7 +332,7 @@ function cupColumn(cup,report) {
     'M16 5Q25 0 35 4L32 8L20 9ZM3 20L7 18L11 29L6 36Q1 28 3 20M45 13L49 22L46 31L40 25Z'+
     'M13 46L15 41L26 43L31 49Q21 51 13 46M36 40L44 34L46 39L38 46Z"/>'+
     '<path d="M25 14L25 8M14 22L7 18M36 22L42 20M18 34L15 42M32 34L36 40M20 9L7 18M32 8L44 15M10 30L15 42M26 43L36 40M46 30L44 35"/></svg>'+
-    '<b>Weltmeister · '+winner+'</b><div>'+winner+' <strong>'+score+'</strong> '+runner+'</div>'+
+    '<b>Weltmeister · '+winner+'</b><div><strong>'+score+'</strong> gegen '+runner+'</div>'+
     (finish?'<small>'+finish+'</small>':'')+(flag?'<small>'+flag+'</small>':'')+
     (report?paragraph(report.text):'')+'</section>'
 }
@@ -356,13 +356,15 @@ function worldColumn(month) {
 }
 
 // Link the applications that arrived with this edition. An inbox index may now belong to someone else.
-function paperStories(s,n) {
-  const notice=n.stories.findIndex(text=>/^\d+ neue Bewerbungen$|^Neue Bewerbung · /.test(text))
-  const stories=n.stories.filter((_,i)=>i!==notice).map(paragraph).join('')
+function paperStories(s,n,previous) {
+  const application=text=>/^\d+ neue Bewerbungen$|^Neue Bewerbung · /.test(text)
+  const notice=n.stories.find(application)
+  const print=text=>noticeTrends(text,previous?.stories)
+  const stories=n.stories.filter(text=>!application(text)).map(text=>paragraph(print(text))).join('')
   const letters=s.applicants.filter(w=>w.joined===n.month)
-  if(notice<0&&!letters.length) return stories
+  if(!notice&&!letters.length) return stories
   const links=letters.map(w=>button(properName(w.name)+'<span>'+w.job+'</span>','showApplicant:'+w.serial))
-  return stories+'<section class="paper-post"><h4>'+(n.stories[notice]||'Bewerbungspost')+'</h4>'+
+  return stories+'<section class="paper-post"><h4>'+(notice?print(notice):'Bewerbungspost')+'</h4>'+
     (links.length?links.join(''):link('Bewerbungspost · Heute','hire'))+'</section>'
 }
 
@@ -380,7 +382,7 @@ function paperPanel(s) {
       (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     (n.lead?paragraph(n.lead):ticker||paragraph(n.forecast))+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
-    exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n)+worldColumn(n.month)+
+    exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+worldColumn(n.month)+
     (n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
     '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+financialColumn(s,n,previous?.finance)+'</article>'+

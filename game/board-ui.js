@@ -92,6 +92,20 @@ function financialColumn(s,n,previous) {
     (f.warning?paragraph('Letzte Warnung des Aufsichtsrats'):'')+group(link('Börse','exchange'),link('Werke','region'))+'</section>'
 }
 
+// Older issues store short notices as German text. Only compare matching reports with the same units.
+function noticeTrends(text,previous=[]) {
+  const amount=/\d+(?:\.\d{3})*(?:,\d+)?(\s+M\b| %|(?= (?:Stück|Monate|neue Bewerbungen|Einheiten|Plätze)\b))/g
+  const key=line=>line.replace(amount,'#$1')
+  const template=key(text)
+  if(template===text) return text
+  const last=previous.find(line=>line&&key(line)===template)
+  const numbers=last?.match(amount)
+  if(!numbers) return text
+  const value=figure=>parseFloat(figure.replaceAll('.','').replace(',','.'))
+  let i=0
+  return text.replace(amount,figure=>figure+trendArrow(value(figure)-value(numbers[i++])))
+}
+
 // Keep translated prose intact, including the original wording of older editions.
 function paperTicker(n,order) {
   const f=n.finance

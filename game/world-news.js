@@ -175,6 +175,7 @@ function cupResult(month) {
 
 registerLocale(`
 Fußball-WM {0}|World Cup {0}|Mondial {0}|Mondiali {0}|Mundial {0}|{0}年サッカーW杯|{0}年足球世界杯
+gegen {0}|against {0}|face à {0}|contro {0}|contra {0}|対{0}|对阵{0}
 Weltmeister|World champions|Champions du monde|Campioni del mondo|Campeones del mundo|世界王者|世界冠军
 Rückblick|Looking back|Rétrospective|Retrospettiva|Retrospectiva|振り返り|回顾
 Fiktives Ergebnis|Fictional result|Résultat fictif|Risultato di fantasia|Resultado ficticio|架空の結果|虚构赛果
