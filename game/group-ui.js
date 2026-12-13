@@ -31,6 +31,10 @@ function groupAction(s,command,arg,win) {
     if(old?.isConnected) {
       // Moving the current window through the DOM resets its scroll position.
       if(old!==panels.lastElementChild) panels.append(old)
+
+      // Removing the back bar temporarily shortens the scroll range at the end of long reports.
+      arrangeDesk()
+      old.querySelector('.content').scrollTop=win.decisionScroll
     } else if(s.visit) openPanel('visit')
   } else return false
   return true
@@ -82,7 +86,7 @@ function siteResult(s,id,report) {
   const result=report?.sites[id]
   const value=key=>result?profitLabel(result[key]/100):'—'
   return '<section class="siteLine" style="border-color:'+site.color+'">'+
-    '<div class="report-heading"><div>'+siteHeading(p?site:{...site,product:s.product})+'</div>'+button('Werk zeigen',id?'visit:'+id:'locate:0')+'</div>'+
+    '<div class="report-heading"><div>'+siteHeading(p?site:{...site,product:s.product})+'</div>'+button('Werk zeigen','locate:'+id)+'</div>'+
     '<div class="work-totals"><div>Gewinn<b>'+value('profit')+'</b></div><div>Cashflow<b>'+value('cash')+
     '</b></div><div>Auslastung<b>'+shareText(Math.min(100,usage))+'</b></div></div>'+
     row('Engpass',worksLimit(s,p))+row('Liefertermin',deliveryDates(s,id))+row('Ausbau',worksCapital(s,p))+
