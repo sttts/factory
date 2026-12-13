@@ -387,7 +387,7 @@ def check(engine):
             const s=state=startShift(state.identity)
             s.skills.push(1,2)
             s.product=2
-            Object.assign(s.job,{product:2,qty:19,price:6})
+            s.job=labelOrder(s,{...s.contracts[2],qty:19,price:6,since:s.time})
             Object.assign(s.purchase,{product:2,qty:19})
             s.money=900
             s.autoOrder=s.autoBuy=false

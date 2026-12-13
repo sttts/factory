@@ -143,7 +143,8 @@ def check(engine):
             panels.replaceChildren()
             const s=state=startShift(state.identity)
             s.skills.push(1,2)
-            s.product=s.job.product=2
+            s.product=2
+            s.job=labelOrder(s,{...s.contracts[2],since:s.time})
             s.stock[2]=120
             s.presses[1].speed=1.6
             s.money=1000

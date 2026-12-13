@@ -191,7 +191,8 @@ def play(engine):
             const s=state=startShift(state.identity)
             s.money=1200
             s.skills.push(2)
-            s.job.product=s.product=2
+            s.product=2
+            s.job=labelOrder(s,{...s.contracts[2],since:s.time})
             s.stock[2]=120
             s.purchase=null
             s.talks=false

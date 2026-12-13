@@ -118,7 +118,9 @@ def check_offers(page):
     # Every nameplate has a matching hit area at overview scale, including the shipyard.
     assert js("""()=>state.network.plants.every(p=>{
         const site=siteFor(p)
-        const output=site.product===undefined?products[site.material].material:products[site.product].name
+        const kind=site.product===undefined?products[site.material].material:products[site.product].name
+        const model=modelCards.get(modelFor(state,site.product))
+        const output=model?kind+' · '+model.maker+' · '+model.model:kind
         showSite(p.id)
         render(state)
         return hits.some(h=>h.nameplate&&h.id==='site:'+p.id&&h.detail===output)
