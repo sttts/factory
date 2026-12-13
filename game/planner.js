@@ -125,7 +125,7 @@ function clearPlanTool() {
   building=false
   project=null
   placementError=''
-  if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false})
+  if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false,deviceSite:null})
 }
 function lostProductionSkill(plan) {
   return plan.forProduct!==undefined&&!state.skills.includes(plan.forProduct)
@@ -308,6 +308,17 @@ function plannerAction(action) {
   const {selection,mode}=floorPlan
   if(action==='undo'&&(project||floorPlan.confirmExit)) return escapePlanner()
   if(action==='problem') return showPlanProblem()
+
+  // Treat the suggested site like a manual placement. It can still move or be undone.
+  if(action==='proposed'&&floorPlan.deviceSite) {
+    queueChange(floorPlan.deviceSite)
+    if(!building) {
+      floorPlan.selection=floorPlan.result.added[0]
+      planBoard()
+      focusPlan(equipmentPoint(floorPlan.selection))
+    }
+    return
+  }
   if(Object.hasOwn(serviceLayers,action)) {
     floorPlan.layer=floorPlan.layer===action?null:action
     return updateUI(true)
@@ -511,7 +522,8 @@ function planContents() {
   const order=planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+countdown(q.duration)+' s')+'</button>')
   const decision=choices?'<div class="opening-actions">'+order+planControl('stagger','Nur Pausen versetzen · 0 M')+
     planControl('discard','Abwarten')+'</div>':''
-  return title+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
+  const suggestion=floorPlan.deviceSite&&!folded?planControl('proposed','Platz vorschlagen'):''
+  return title+suggestion+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
     purpose+(choices?(floorPlan.outlook||'')+decision:'')+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('undo','Rückgängig',!history.length)+'</div>'+

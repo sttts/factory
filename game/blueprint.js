@@ -272,8 +272,8 @@ function drawBlueprint(s) {
     planLabel({...o,w:o.w||1,d:o.d||1},'! '+tr(q.issue),'#a02e24',1.26)
   }
   if(project) drawProject(s)
-  else if(moving||building&&building!=='plot'&&pointer.x>=0) {
-    const {cells,issue}=moving||proposal()
+  else if(moving||building&&building!=='plot'&&(pointer.x>=0||floorPlan.deviceSite)) {
+    const {cells,issue}=moving||(pointer.x<0?floorPlan.deviceSite:proposal())
     for(const o of cells) {
       blueprintPiece(o,true,true)
       wireBox(o,issue?'#ef754b':'#ffea70',true)

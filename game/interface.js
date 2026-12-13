@@ -318,8 +318,12 @@ function act(win,action) {
   if(command==='ductQuote') return planDucts(s,win,arg==='filter')
   if(command==='finishPlan') return proposeFinish(s,n)
   if(command==='blueprint'||command==='construct') {
-    if(arg) beginConstruction(arg)
-    else startPlanner()
+    if(arg) {
+      const suggest=!floorPlan&&(devices[arg]||arg==='gen')&&win.querySelector('.upgrades')
+      const anchor=suggest&&(inspectedMachine(s,win)||win.objectTarget||s.fittings[1])
+      beginConstruction(arg)
+      if(anchor&&building===arg&&!project) floorPlan.deviceSite=remedySite(s,arg,'',equipmentPoint(anchor))
+    } else startPlanner()
     return updateUI(true)
   }
   if(command==='relocate') return startPlanner(id==='object'?selected:id==='office'?s.fittings[0]:id.startsWith('table')?s.fittings[1+Number(id.slice(-1))]:p)

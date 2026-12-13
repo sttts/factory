@@ -78,6 +78,7 @@ jobs:
           python tests/retrofit-art.py
           python tests/retrofit-ui.py
           python tests/retrofit-works.py
+          python tests/retrofit-goals.py
           python tests/retrofit-resume.py
       - name: Test identity and touch controls in Chromium
         if: matrix.suite == 'opening'

@@ -19,7 +19,8 @@ function remedySite(s,type,station,point) {
   } else if(type==='door') {
     for(const y of doors) choices.push({kind:'door',x:wallX,y})
   } else {
-    for(let x=0;x<13;x++) for(let y=hallBack(s);y<10;y++) {
+    const [top,bottom]=type==='crane'?[11,13]:[hallBack(s),devices[type]||type==='gen'?15:10]
+    for(let x=0;x<13;x++) for(let y=top;y<bottom;y++) {
       if(type==='bench'&&!closeToTable(s,{x,y})) continue
       choices.push({kind:'add',x,y})
     }
@@ -30,7 +31,7 @@ function remedySite(s,type,station,point) {
   choices.sort((x,y)=>distance(x)-distance(y))
   const draft=newRemodel(s)
   const site=draft.draft
-  for(const choice of choices) for(const rot of type==='bench'||type==='conveyor'?[0,1]:[0]) {
+  for(const choice of choices) for(const rot of type==='bench'||devices[type]?[0,1]:[0]) {
     const {x,y}=choice
     if(choice.kind==='add') {
       const o=footprint(type,x,y,rot)
