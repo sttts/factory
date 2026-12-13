@@ -1,6 +1,7 @@
 """Play the optional guide and verify that visiting a suggested project spends nothing."""
 import sys
 from pathlib import Path
+from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
@@ -95,7 +96,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
             translated = js(help_texts)
             assert all(translated) and all((text in german) == (lang == 'de') for text in translated)
         if '--capture' in sys.argv:
-            page.screenshot(path='/private/tmp/factory-guide-'+str(width)+'.png')
+            page.screenshot(path=Path(gettempdir()) / f'factory-guide-{width}.png')
 
     # A priced action may spend once. A missed bonus must still lead to the first regular shipment.
     assert js('state.money===200&&state.doors.size===1')

@@ -1,5 +1,6 @@
 """Visit an acquisition target, handle a local spending exception and return to the same bid."""
 from pathlib import Path
+from tempfile import gettempdir
 from playwright.sync_api import sync_playwright
 from founding import found_company
 
@@ -56,7 +57,7 @@ def check(browser, width, height):
             assert board.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), (code, tab)
             missing = board.locator('button').evaluate_all("bs=>bs.filter(b=>!buttonHelp(b)).map(b=>b.outerHTML)")
             assert not missing, missing[:2]
-    board.screenshot(path=f'/private/tmp/group-{width}.png')
+    board.screenshot(path=Path(gettempdir()) / f'group-{width}.png')
     assert js('serialize(state)') == before
     choose('groupDesk','supplyRoute:4')
     assert js('fromSite===4 && toSite===5 && shippingMaterial===10 && !state.network.trips.length')

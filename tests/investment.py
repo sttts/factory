@@ -1,5 +1,6 @@
 """Compare a make-or-buy quote, a list of products and an uncommitted construction plan."""
 from pathlib import Path
+from tempfile import gettempdir
 from playwright.sync_api import sync_playwright
 from founding import found_company
 
@@ -26,7 +27,7 @@ def check(browser, width, height, touch):
     assert 'Mehrmarge je Stück' in panel.inner_text()
     assert '600 Stück' in panel.inner_text()
     assert 'Lackhülsen' in panel.inner_text()
-    panel.screenshot(path=f'/private/tmp/factory-invest-{width}.png')
+    panel.screenshot(path=Path(gettempdir()) / f'factory-invest-{width}.png')
     panel.locator('[data-action="invest:list"]').click()
     assert panel.locator('[data-action="component:mirror"]').count()
     assert panel.locator('[data-action="catalog:12"]').count()

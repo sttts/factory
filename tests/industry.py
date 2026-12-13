@@ -1,5 +1,6 @@
 """Production graph, local works, rail and environmental protection on an offline page."""
 from pathlib import Path
+from tempfile import gettempdir
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -29,7 +30,7 @@ def play(engine):
 
         def shot(name):
             assert not errors, errors[:2]
-            page.screenshot(path='/private/tmp/factory-' + engine.name + '-industry-' + name + '.png')
+            page.screenshot(path=Path(gettempdir()) / f'factory-{engine.name}-industry-{name}.png')
 
         page.keyboard.press('Space')
         reset()

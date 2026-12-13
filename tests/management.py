@@ -1,5 +1,6 @@
 """One-off purchasing approval and per-site authority in the real management desk."""
 from pathlib import Path
+from tempfile import gettempdir
 from playwright.sync_api import sync_playwright
 from founding import found_company
 
@@ -38,7 +39,7 @@ def check(browser, width, height):
     assert js('!plantAt(state,7).stock[12]')
     action('manageTab:report')
     assert 'Preisgrenze' in desk.inner_text()
-    desk.screenshot(path=f'/private/tmp/management-{width}.png')
+    desk.screenshot(path=Path(gettempdir()) / f'management-{width}.png')
     approve = desk.locator('[data-action^="authorize:buying-7-"]')
     approve.click()
     assert js('plantAt(state,7).stock[12]===5 && managementPolicy(state,7).price===20')

@@ -2,6 +2,7 @@
 import sys
 from io import BytesIO
 from pathlib import Path
+from tempfile import gettempdir
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -116,7 +117,7 @@ def run(engine):
         # Capture the opening and several actual frames rather than rendering the concept artwork.
         def shot(name):
             assert not errors, errors[:4]
-            page.screenshot(path='/private/tmp/factory-' + suffix + name + '.png')
+            page.screenshot(path=Path(gettempdir()) / f'factory-{suffix}{name}.png')
 
         def act(name):
             page.locator('[data-action="' + name + '"]').last.click()

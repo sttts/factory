@@ -1,5 +1,6 @@
 """A second shift, covering the interactive district, freight, land and technology."""
 from pathlib import Path
+from tempfile import gettempdir
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -29,7 +30,7 @@ def play(engine):
 
         def shot(name):
             assert not errors, errors[:2]
-            page.screenshot(path='/private/tmp/factory-district-'+engine.name+'-'+name+'.png')
+            page.screenshot(path=Path(gettempdir()) / f'factory-district-{engine.name}-{name}.png')
 
         def run(*, days=0, seconds=0):
             js("""([days,seconds])=>{
