@@ -467,7 +467,7 @@ function updateDowntime(s,m) {
   const tools=new Map()
   for(const o of s.objects) {
     if(o.operator!==undefined) tools.set(o.operator,o)
-    if(o.type==='press'&&o.lineId) {
+    if(o.type!=='bench'&&o.lineId) {
       const line=s.lines.find(l=>l.id===o.lineId)
       if(line?.crew.length) tools.set(line.crew[0],o)
     }

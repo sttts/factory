@@ -153,7 +153,7 @@ function problemCauses(s,capacity) {
   // Different lines can share one delayed delivery. Count each affected workstation only once.
   for(const l of s.lines) {
     if(!l.remaining||l.service||l.buildUntil>s.time||l.state==='Wartet auf Freigabe') continue
-    const press=s.objects.find(o=>o.lineId===l.id&&o.type==='press')
+    const press=lineMachine(s,l.id)
     const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
     if(!press||!bench) continue
     let root

@@ -309,7 +309,7 @@ function dispatch(s) {
     book(s,-3,'Fracht','expense',shippingBay(s))
     s.accounts.push({amount:income,month:due,name:j.name,since:s.time,product:j.product,...modelFields(j)})
   }
-  s.lastBill={...modelFields(j),month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
+  s.lastBill={...modelFields(j),delivery:productionRecipe(j.product).delivery,month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
   const first=firstInvoice(s,j,income,due)
   s.deliveries++

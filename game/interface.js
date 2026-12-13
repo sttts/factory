@@ -523,7 +523,7 @@ function act(win,action) {
     case 'lineMaintain': service(s,s.lines.find(l=>l.id===selected.lineId));break
     case 'lineProduct': {
       const l=s.lines.find(l=>l.id===selected.lineId)
-      if(s.skills.includes(n)) l.nextProduct=n
+      if(l&&lineProducts(s,lineMachine(s,l.id)).includes(n)) l.nextProduct=n
       break
     }
     case 'lineBoost': {

@@ -189,7 +189,7 @@ function train(s,w) {
   if(!canTrain(s,w)) return
   w.training=1
   w.absentPost=w.post??s.posts.indexOf(w.serial)
-  const station=s.objects.find(o=>o.operator===w.serial||w.lineId===o.lineId&&w.lineId&&o.type===(w.station?'bench':'press'))
+  const station=s.objects.find(o=>o.operator===w.serial||w.lineId===o.lineId&&w.lineId&&(w.station?o.type==='bench':o.type!=='bench'))
   if(station) w.lastStation=cell(station.x,station.y)
   s.revision++
   book(s,-16,'Lehrgang · '+w.name,'expense',staffPoint(s,w))
@@ -718,7 +718,7 @@ function factoryMonth(s,completed) {
   const air=exhaustMap(s,climateSources(s,true))
   const leaks=air.leaks.length
   s.fumes=Math.min(100,Math.max(0,s.fumes+(leaks?23*leaks:-30)))
-  const machines=[...s.presses,...s.lines,...s.objects.filter(o=>departments[o.type])]
+  const machines=[...s.presses,...(s.finishRun?.steps||[]),...s.lines,...s.objects.filter(o=>departments[o.type])]
   const worked=machines.some(p=>p.worked)
   const hot=machines.filter(p=>p.worked&&p.speed>1)
   s.heat=Math.min(100,Math.max(0,(s.heat||0)+leaks*18+hot.length*6-7-air.fans.length*9))

@@ -20,11 +20,11 @@ function canCommission(s,type) {
 function installedFinish(s,id=s.product) {
   const type=finishType(id),run=s.finishRun
   if(run?.assetId&&run.product===id) {
-    const current=s.objects.find(o=>o.assetId===run.assetId&&o.type===type)
+    const current=s.objects.find(o=>!o.lineId&&o.assetId===run.assetId&&o.type===type)
     if(current) return current
   }
-  return s.objects.find(o=>o.type===type&&o.health>0&&!o.stopped&&!(o.buildUntil>s.time))||
-    s.objects.find(o=>o.type===type)||null
+  return s.objects.find(o=>!o.lineId&&o.type===type&&o.health>0&&!o.stopped&&!(o.buildUntil>s.time))||
+    s.objects.find(o=>!o.lineId&&o.type===type)||null
 }
 
 // Find two operator positions and a free transfer face in the same connected walking area.
@@ -76,18 +76,25 @@ function finishPlan(s,id) {
   }
   if(installedFinish(s,id)) return check()
 
-  // Prefer existing hall space, testing the completed layout and the way back to dispatch.
-  const layout=plan.draft
+  // Put the transfer face close to packing. Prefer a connected hood for dirty work.
+  const layout=plan.draft,spots=[]
+  const fans=connectedFans(layout)
+  const [dx,dy]=deliveryPoint(layout)
   for(const rot of [0,1]) {
     const shape=footprint(type,0,0,rot)
     for(let y=hallBack(layout)+1;y<=10-shape.d;y++) for(let x=1;x<=13-shape.w;x++) {
       const o={...shape,x,y}
-      if(buildingIssue(layout,o)) continue
-      editRemodel(plan,{kind:'add',cells:[o]})
-      const q=check()
-      if(!q.issue||q.issue==='Zu wenig Geld') return q
-      undoRemodel(plan)
+      const unvented=products[id].exhaust&&fans.length&&!fans.some(f=>fanDistance(f,o)<=fanReach)
+      spots.push({o,rank:Math.abs(dx-x-o.w/2)+Math.abs(dy-y-o.d/2)+(unvented?25:0)})
     }
+  }
+  for(const {o} of spots.sort((a,b)=>a.rank-b.rank)) {
+    if(buildingIssue(layout,o)) continue
+    const issue=editRemodel(plan,{kind:'add',cells:[o]})
+    if(issue) continue
+    const q=check()
+    if(!q.issue||q.issue==='Zu wenig Geld') return q
+    undoRemodel(plan)
   }
   return {plan,issue:'Kein Platz im Werk.'}
 }

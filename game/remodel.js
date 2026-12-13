@@ -307,7 +307,7 @@ function reviewRemodel(plan) {
     if(!clear([x,y])) return fail('Transportweg zum Packtisch blockiert.',{x,y})
   }
   for(const l of d.lines) {
-    const [press,bench]=['press','bench'].map(type=>d.objects.find(o=>o.lineId===l.id&&o.type===type))
+    const press=lineMachine(d,l.id),bench=d.objects.find(o=>o.lineId===l.id&&o.type==='bench')
     if(!lineWorkplaces(m,press,bench,reserved).every(pos=>pos&&clear(pos))) return fail('Zwei freie Bedienfelder nötig',press)
   }
   const fans=connectedFans(d),oldFans=connectedFans(s)

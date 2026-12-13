@@ -98,7 +98,7 @@ function buildDoor(s,y,seconds=6) {
 
 // Use the same rule for the machine, the inspection report and automatic maintenance.
 function serviceMachine(s,p) {
-  return p.x===undefined?s.objects.find(o=>o.lineId===p.id&&o.type==='press'):p
+  return p.x===undefined?lineMachine(s,p.id):p
 }
 function serviceIssue(s,p) {
   if(s.lost||p.removed) return 'Nicht verfügbar'
@@ -268,9 +268,28 @@ function transport(s, dt) {
 // Use the very same packing rate for the simulated stroke and the monthly comparison.
 function packingRate(s) { return 1.44*s.packSpeed }
 
-// A tin leaves the order only when the forklift reaches the lorry.
+// Small goods leave on the forklift. Large assemblies require a final handover at the exit.
+const airfieldPoint=[-8,-31,1]
+const handoverSeconds={rail:8,launch:12,flight:10,heavy:6}
+function handoverReady(s,delivery) {
+  if(delivery==='launch') return hasDock(s)&&!(s.water.buildUntil>s.time)
+  if(delivery==='rail') return s.rail&&!(s.rail.buildUntil>s.time)
+  return true
+}
+function completeShipment(s) {
+  delete s.outbound
+  s.shipment={id:s.product,n:s.delivered}
+  dispatch(s)
+}
 function ship(s, dt) {
   if (!s.job||s.strike||s.incident) return
+  const exit=s.outbound
+  if(exit) {
+    if(!handoverReady(s,exit.delivery)) return
+    exit.remaining-=motionSeconds(dt)
+    if(exit.remaining<=0) completeShipment(s)
+    return
+  }
   if (s.waiting > 0&&canPack(s)) {
     s.packing += dt*packingRate(s)
     if (s.packing >= 1) {
@@ -306,8 +325,10 @@ function ship(s, dt) {
     s.delivered += lifted
     lift.load = lift.progress = 0
     if (s.delivered === s.job.qty) {
-      s.shipment={id:s.product,n:s.delivered}
-      dispatch(s)
+      const {delivery}=productionRecipe(s.product)
+      const duration=handoverSeconds[delivery]
+      if(duration&&!s.job.internal&&!s.job.legacyFinish) s.outbound={product:s.product,delivery,duration,remaining:duration}
+      else completeShipment(s)
     } else if(s.delivered-lifted<s.job.qty/2&&s.delivered>=s.job.qty/2) {
       announce(s,s.delivered+' von '+s.job.qty+' '+products[s.product].name+' verladen.','info','order','shipment')
     }
@@ -353,6 +374,7 @@ function cellBlocker(s,o) {
   if(!s.job) return 'Kein Auftrag'
   if(s.finishRun.legacy) return
   if(dockMissing(s,s.product)) return 'Baudock fehlt'
+  if(productionRecipe(s.product).site==='dock'&&s.water.buildUntil>s.time) return 'Umbau'
   if(productionRecipe(s.product).site==='rail'&&(!s.rail||s.rail.buildUntil>s.time)) return 'Gleisanschluss'
   if(!o) return 'Fehlt · '+finishFamilies[productionRecipe(s.product).family].name
   if(o.buildUntil>s.time) return 'Umbau'

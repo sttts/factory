@@ -45,7 +45,7 @@ function stationData(s,o) {
   const line=o.lineId&&s.lines.find(l=>l.id===o.lineId)
   const main=!o.type||o.fixture!==undefined||reliefTable(o)
   const crew=operatorSlot(s,o,line)
-  const press=line?s.objects.find(b=>b.lineId===line.id&&b.type==='press'):o
+  const press=line?lineMachine(s,line.id):o
   const drive=line||o
   const name=cart?'Teilewagen':o.name||(line?'Linie '+line.id+' · ':'')+buildables[type][0]+(o.fixture?' '+o.fixture:'')
   const product=part?null:line?.product??(main?s.product:null)

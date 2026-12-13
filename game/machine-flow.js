@@ -179,7 +179,7 @@ function machineFlow(s,target,overview=false) {
 
   // Independent lines have their own runner, workbench and side gate.
   for(const l of lines) {
-    const press=s.objects.find(o=>o.lineId===l.id&&o.type==='press')
+    const press=lineMachine(s,l.id)
     const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
     const a=station(press,obj(press),'Linie '+l.id+' · '+buildables.press[0],l.state,target===bench?'input':'output')
     const b=station(bench,obj(bench),'Packtisch',l.crew.length<2?'Personal fehlt':'','output')

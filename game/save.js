@@ -107,6 +107,12 @@ function migrateObligations(s,fail) {
     preserve(client?.contract)
     preserve(client?.contract?.renewal)
   }
+  if(!Array.isArray(s.lines)) fail()
+  for(const l of s.lines) {
+    const source=lineMachine(s,l.id)
+    if(!source) fail()
+    if(l.remaining&&!lineSupports(source,l.product)) l.legacyFinish=true
+  }
   if(!s.job?.legacyFinish) return
   const run=s.finishRun=finishingRun(s,true)
   for(const [i,p] of s.presses.entries()) {
@@ -124,6 +130,12 @@ function validateFinishing(s,fail) {
   const {finishRun:run,setup}=s
   const recipe=productionRecipe(s.product)
   if(!recipe) fail()
+  if(s.outbound!==undefined) {
+    const exit=s.outbound
+    if(!exit||!s.job||s.delivered!==s.job.qty||exit.product!==s.product||exit.delivery!==recipe.delivery||
+       exit.duration!==handoverSeconds[exit.delivery]||!Number.isFinite(exit.remaining)||
+       !(exit.remaining>0&&exit.remaining<=exit.duration)) fail()
+  }
   if(setup!==undefined&&(!setup||!s.job||setup.product!==s.product||
     setup.duration!==recipe.setup||!Number.isFinite(setup.remaining)||
     !(setup.remaining>0&&setup.remaining<=setup.duration))) fail()
@@ -408,7 +420,10 @@ function validateState(s,fail) {
     if(o.w!==expected.w||o.d!==expected.d||o.lineId&&!s.lines.some(l=>l.id===o.lineId)) fail()
   }
   for(const l of s.lines) {
-    if(!product(l.product)||!['press','bench'].every(type=>s.objects.some(o=>o.type===type&&o.lineId===l.id))) fail()
+    const machine=lineMachine(s,l.id)
+    if(!product(l.product)||!machine||machine.type!=='press'&&!isFinisher(machine.type)||
+       !s.objects.some(o=>o.type==='bench'&&o.lineId===l.id)||l.legacyFinish&&!l.remaining||
+       l.setup!==undefined&&!(l.setup>0&&l.setup<=productionRecipe(l.product).setup)) fail()
   }
   if(s.milestones!==undefined&&(!Array.isArray(s.milestones)||s.milestones.some(key=>typeof key!=='string'))) fail()
   const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length

@@ -43,7 +43,7 @@ function climateSources(s,monthly=false,inspect=false) {
     }
   }
   for(const l of s.lines) {
-    if(l.remaining) add(s.objects.find(o=>o.type==='press'&&o.lineId===l.id),l,products[l.product].exhaust)
+    if(l.remaining) add(lineMachine(s,l.id),l,products[l.product].exhaust)
   }
   for(const o of s.objects) {
     if(departments[o.type]) add(o,o,waterProfile(techProduct(departments[o.type][2]),o.type).smoke)
