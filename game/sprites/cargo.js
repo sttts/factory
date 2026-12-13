@@ -303,6 +303,7 @@ function stockPile(s,enqueue,depthAt) {
     const x=s.eastGate?12.08:-1.85+Math.floor(i/3)*.95
     const y=s.eastGate?eastStorageRows[i%3]+.08:8.9-i%3*.96
     const z=s.eastGate&&i>=3?.98:0
+    if(!inDistrictView(x+.41,y+.41,60,58+z*unit,40)) continue
     if(!z) shade(x,y,.82,.83)
     enqueue(depthAt(x+.4,y+.4)+z*.01,()=>local(0,-z*unit,()=>{
       for(const v of [.04,.38,.72]) block(x,y+v,0,.82,.085,.075,wood,ink,.8)
@@ -360,7 +361,7 @@ function receiving(s,enqueue,depthAt) {
   if(!pose) return
   const order=s.purchase
   const {x,y,dock,left,east}=pose
-  enqueue(depthAt(x,y),()=>{
+  if(inDistrictView(x,y,200)) enqueue(depthAt(x,y),()=>{
     deliveryTruck(x,y,year(s))
     if(order) hitBox('market',x,y,-1.2,192,166,'Wareneingang',order.qty+' × '+products[order.product].material)
   })

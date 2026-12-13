@@ -37,9 +37,15 @@ function regionTerrain() {
   }
 }
 
-function inDistrictView(x,y,radius) {
+// Sprites are anchored at their feet. Keep tall silhouettes and low shadows at the viewport edges.
+function inDistrictView(x,y,radius,above=radius,below=radius) {
   const [u,v]=iso(x,y)
-  return Math.abs(u-camera.u)<camera.width/(2*camera.scale)+radius&&Math.abs(v-camera.v)<camera.height/(2*camera.scale)+radius
+  return projectedInView(u,v,radius,above,below)
+}
+function projectedInView(u,v,radius,above=radius,below=radius) {
+  const halfHeight=camera.height/(2*camera.scale)
+  return Math.abs(u-camera.u)<camera.width/(2*camera.scale)+radius&&
+    v+below>camera.v-halfHeight&&v-above<camera.v+halfHeight
 }
 
 // Build one contour for both the actual glow and its cutout in the dimmed map.

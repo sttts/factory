@@ -140,6 +140,24 @@ def check(engine):
             }
         }""")
 
+        # A visible edge of a pasture need not contain an animal. Birds and shadows cross separately.
+        js("""()=>{
+            const right=camera.u+camera.width/(2*camera.scale)
+            const bottom=camera.v+camera.height/(2*camera.scale)
+            const edge=unproject(right+184,camera.v)
+            const queue=[]
+            const enqueue=(depth,draw)=>queue.push(draw)
+            if(!inDistrictView(...edge,193)) throw Error('Pasture must pass the group test')
+            for(const boars of [false,true]) meadowAnimals(...edge,0,boars,enqueue)
+            for(const kind of ['deer','flock','cat','hedgehog','marten'])
+                meadowVisitors(...edge,0,kind,{night:kind==='flock'?0:1},enqueue)
+            if(queue.length) throw Error('Off-screen animals still queued')
+            const below=unproject(camera.u,bottom+170)
+            swallows(...below,0,1,enqueue)
+            if(!queue.length) throw Error('Visible bird lost with its off-screen shadow')
+            if(!projectedInView(camera.u,bottom+75,58,112,16)) throw Error('Clipped antlers')
+        }""")
+
         # An appeal opens from the notification and also from the closed pond itself.
         js("""()=>{
             const s=state=startShift(state.identity)

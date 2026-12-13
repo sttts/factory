@@ -545,6 +545,7 @@ function yardEdges(s,enqueue,target) {
   for(let i=-6;i<16;i++) {
     if (i>=1&&i<6||i>=-5&&i<=-3) continue
     const index=section++,grade=index<front?target:target-1
+    if(!inDistrictView(i,13.89,100,130,80)) continue
     enqueue(i+.5+14.39,()=>at(i,13.89,0,()=>{
       cached('fence-south'+grade,-26,-42,52,86,()=>fence(0,0,1,grade))
       if(i%4===0||i===6||i===-6) pillar(0,.25,grade)
@@ -558,6 +559,7 @@ function yardEdges(s,enqueue,target) {
   for(let j=-1;j<14;j++) {
     if(j>=9&&j<13||court&&j>=0&&j<3) continue
     const index=section++,grade=index<front?target:target-1
+    if(!inDistrictView(14.98,j,100,130,80)) continue
     enqueue(15.48+j+.5,()=>at(14.98,j,0,()=>{
       cached('fence-east'+grade,-26,-42,52,86,()=>fence(0,0,-1,grade))
       if((j+1)%3===0&&j!==5) pillar(.29,0,grade)
