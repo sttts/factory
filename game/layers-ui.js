@@ -53,20 +53,22 @@ function layerLegend(s,mode) {
 function installLayerMenu() {
   const option=([key,[label,,icon]])=>'<button data-intent="filter" data-layer="'+key+'">'+toolMark(icon)+'<span>'+label+'</span></button>'
   const filters=keys=>keys.map(key=>'<button data-intent="filter" data-filter="'+key+'">'+layerName(key)+'</button>').join('')
-  layerMenu.innerHTML='<div class="title">Ansichten<button data-layer-close data-intent="decline" aria-label="Schließen">×</button></div>'+
+  layerMenu.innerHTML='<div class="title">Ansichten<button data-layer-close data-intent="decline" aria-label="Schließen"><span>×</span></button></div>'+
     '<div class="layer-grid">'+Object.entries(layerGroups).map(option).join('')+'</div>'+
     '<div class="layer-grid" data-filters="conditions">'+filters(airFilters)+'</div>'+
     '<div class="layer-grid" data-filters="utilities">'+filters(utilityModes)+'</div>'+
     '<div class="layer-legend"></div><div class="layer-actions">'+
     '<button data-filter="Keine" data-intent="filter">Normalansicht</button>'+
     '<button data-layer-details data-intent="view">Befund &amp; Abhilfe</button></div>'
-  layerMenu.onpointerover=e=>{
+
+  // Hybrid devices may deliver mouse hovers without a matching pointer event.
+  layerMenu.onmouseover=e=>{
     const b=e.target.closest('[data-layer]')
-    if(!b||e.pointerType==='touch'||b.contains(e.relatedTarget)||b.ariaPressed==='true') return
+    if(!b||e.sourceCapabilities?.firesTouchEvents||b.contains(e.relatedTarget)||b.getAttribute('aria-pressed')==='true') return
     layerPreview=layerGroups[b.dataset.layer][1]
     sceneDirty=true
   }
-  layerMenu.onpointerout=e=>{
+  layerMenu.onmouseout=e=>{
     if(!layerPreview||e.target.closest('[data-layer]')?.contains(e.relatedTarget)) return
     layerPreview=null
     sceneDirty=true
@@ -130,8 +132,9 @@ function layerKeys(e) {
 function updateLayerMenu() {
   const b=toolButton('overlays')
   const mode=selectedLayer(),group=layerGroup(mode)
-  const visible=!!(layerMenuOpen&&!state.lost&&(!toolView||floorPlan))
-  if(layerMenu.hidden===visible) layerMenu.hidden=!visible
+  const hidden=!layerMenuOpen||!!state.lost||!!toolView&&!floorPlan
+  const visible=!hidden
+  if(layerMenu.hidden!==hidden) layerMenu.hidden=hidden
   b.classList.toggle('active',visible||!!group&&!toolView)
   if(b.getAttribute('aria-expanded')!==String(visible)) b.setAttribute('aria-expanded',visible)
   if(!visible) {
@@ -144,6 +147,8 @@ function updateLayerMenu() {
   if(layerMenu.lastKey!==key) {
     layerMenu.lastKey=key
     translateTree(layerMenu,true)
+    const condition=layerMenu.querySelector('[data-layer=conditions] span').firstChild
+    if(language==='de') condition.data='Arbeits\u00adbedingungen'
     for(const row of layerMenu.querySelectorAll('[data-filters]')) row.hidden=row.dataset.filters!==group
     for(const button of layerMenu.querySelectorAll('[data-layer],[data-filter]')) {
       const {layer,filter}=button.dataset
