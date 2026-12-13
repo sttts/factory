@@ -263,6 +263,9 @@ function estateGarden(n,plan,winter,building=false) {
     tile(x,y,.014,width,.334,n?'#f7d8ab':'#b0a18a',n?'#ab8669':'#836a52',.86)
     if(n>=2) tile(x+.11,y,.015,width-.22,.33,'#f8eaca',null)
   }
+
+  // The cut ends are west of the cabin. Its front wall hides the back rows of timber.
+  if(n===0) estateWoodpile()
   if(!building) estateBuilding(n,plan)
   if(n<3) {
     for(let i=0;i<3;i++) {
@@ -275,7 +278,6 @@ function estateGarden(n,plan,winter,building=false) {
       })
     }
     for(const a of [4.57,6.06]) block(a,4.73,0,.07,.07,1.31,wood)
-    if(n===0) estateWoodpile()
     if(!winter) estateRoses(4.43,5.55,1.57,.52,192)
   } else {
     at(1.47,5.09,0,()=>{

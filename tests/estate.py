@@ -18,6 +18,41 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js = page.evaluate
     js("setSpeed(0);state=startShift();openPanel('office');updateUI(true)")
     page.locator('#win-office [data-action=focusEstate]').click()
+
+    # Compare every opaque part of the cabin with and without the stack beside it.
+    js("""()=>{
+        const original=ctx,wood=estateWoodpile,plan=estatePlan(0)
+        const canvas=document.createElement('canvas')
+        canvas.width=400
+        canvas.height=350
+        setup(canvas.getContext('2d',{willReadFrequently:true}))
+        const paint=draw=>{
+            ctx.setTransform(1,0,0,1,0,0)
+            ctx.clearRect(0,0,400,350)
+            ctx.setTransform(2,0,0,2,290,60)
+            draw()
+            return ctx.getImageData(0,0,400,350).data
+        }
+        try {
+            const house=paint(()=>estateBuilding(0,plan))
+            for(const winter of [false,true]) {
+                estateWoodpile=wood
+                const stacked=paint(()=>estateGarden(0,plan,winter))
+                estateWoodpile=()=>{}
+                const bare=paint(()=>estateGarden(0,plan,winter))
+                let visible=0,covered=0
+                for(let i=0;i<house.length;i+=4) {
+                    if(stacked[i]===bare[i]&&stacked[i+1]===bare[i+1]&&stacked[i+2]===bare[i+2]) continue
+                    if(house[i+3]===255) covered++
+                    else visible++
+                }
+                if(visible<1000||covered) throw Error('Woodpile pixels outside / over cabin: '+[visible,covered])
+            }
+        } finally {
+            estateWoodpile=wood
+            setup(original)
+        }
+    }""")
     for stage, balance in enumerate((200, 2000, 6200, 19000, 64000, 280000)):
         assert js("""money=>{
             state.money=money
