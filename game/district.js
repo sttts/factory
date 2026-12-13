@@ -11,16 +11,22 @@ const toolIcons=[
   ['overlays','Ansichten','<path fill="#75b991" d="M2 25L24 15L46 25L24 37Z"/><path fill="#e7ae4c" d="M2 18L24 8L46 18L24 30Z"/><path fill="#9cd8d7" d="M2 12L24 2L46 12L24 24Z"/><path d="M13 13L20 9L27 14L36 10" fill="none" stroke-width="3"/>'],
   ['hall','Halle','<path fill="#ed9655" d="M4 14L18 6L43 14V30L29 37L4 26Z"/><path fill="#904b37" d="M29 36V19L44 11V29Z"/><path fill="#8caeb7" d="M2 12L17 3L45 11L29 21Z"/><path d="M10 11L21 5M17 14L28 7M24 17L35 10"/><path fill="#4a888e" d="M11 30V19L21 23V34Z"/>'],
   ['safe','Schutz','<path fill="#ffc33a" d="M4 25Q4 7 22 6Q41 6 41 25L46 28Q33 40 4 32L2 29Z"/><path fill="#ffe997" d="M16 20L17 5Q21 2 26 5L27 19"/><path d="M5 26Q24 31 41 25" fill="none"/><path d="M11 13L13 21M34 13L32 21"/>'],
+  ['utilities','Versorgung','<path fill="#79bdc7" d="M37 9Q29 19 29 24A8 8 0 0 0 45 24Q45 20 37 9Z"/><path fill="none" stroke="#f3ffff" d="M33 22Q31 26 35 28"/><path fill="#ffce3c" d="M18 3H31L21 16H28L9 37L15 22H5Z"/><path stroke="#fff1a4" d="M19 6H25L19 13"/>'],
+  ['yard','Außenanlagen','<path fill="#a5ce64" d="M2 32L16 25L45 30L30 39Z"/><path fill="#8c5933" d="M16 32L18 14L21 32Z"/><path fill="#63af66" d="M10 23Q2 20 7 11Q10 1 18 2Q28 1 29 12Q34 25 21 24L18 18L15 24Z"/><path stroke="#afd982" stroke-width="3" fill="none" d="M11 12Q11 7 17 6"/><path fill="#eba955" d="M25 29L33 24L44 28L37 33Z"/><path d="M28 30V34M37 33V37M43 29V32"/>'],
   ['fleet','Fuhrpark','<path fill="#e68042" d="M2 8H28V28H2Z"/><path fill="#e1533e" d="M28 13H38L45 22V31H28Z"/><path fill="#a5d6e5" d="M32 16H37L41 22H32Z"/><path fill="#556272" d="M2 28H28V32H2Z"/><circle fill="#678190" cx="11" cy="31" r="5"/><circle fill="#678190" cx="36" cy="31" r="5"/><path d="M8 10V26M22 10V26"/>'],
   ['region','Werke','<path fill="#82c98c" d="M3 9L17 4L31 9L45 4V31L31 36L17 31L3 36Z"/><path fill="none" d="M17 5V31M31 10V35"/><path fill="#fff3cd" d="M4 23L19 15L33 23L44 14V19L32 29L19 21L4 29Z"/><path fill="#ed6044" d="M22 11A8 8 0 1 1 38 11Q38 16 30 25Q22 16 22 11Z"/><circle fill="#fff2b0" cx="30" cy="11" r="3"/>'],
   ['district','Bauland','<path fill="#92c85c" d="M2 25L22 13L46 25L24 37Z"/><path fill="#c38748" d="M22 30V6H26V30Z"/><path fill="#f3ae47" d="M7 6H42V21H7Z"/><path d="M10 9H39V18H10Z" fill="#ffefb9"/><path d="M15 13H21M25 13H34"/>']
 ]
+// The seven categories are also the source of the all-parts matrix.
+const categoryLabels={machines:'Maschinen',cargo:'Lager & Logistik',hall:'Gebäude',ways:'Wege',safe:'Sicherheit',utilities:'Versorgung',yard:'Außenanlagen'}
 const toolGroups={
-  hall:['hall','wall','door','store','seat','gen','transformer','spares'],
   machines:['press','bench',...Object.keys(departments),'control'],
-  ways:['path','wall','road','door','fence'],
-  cargo:['buffer','dock','store','conveyor','crane'],
-  safe:['fence',...rescueGear,'fan','duct','stack','filter','well','treatment','gen','seat']
+  cargo:['store','buffer','conveyor','dock','crane','spares'],
+  hall:['hall','wall','pane','door','gate'],
+  ways:['path','road'],
+  safe:['fence',...rescueGear],
+  utilities:['transformer','gen','well','treatment','fan','duct','stack','filter'],
+  yard:['tree','seat']
 }
 function toolMark(key) {
   return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolIcons.find(i=>i[0]===key)[2]+'</svg>'
@@ -28,7 +34,7 @@ function toolMark(key) {
 
 const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Vorfertigung',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Gewerbegebiet Blechstadt',plant:'Betriebsbesuch',fleet:'Werksverkehr',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
-let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0,activeGroup=''
+let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
 function networkPanel(id,s,win) {
   if(id==='groupDesk') return groupPanel(s,win?.groupPage)
@@ -69,9 +75,8 @@ function leaveTool(restore=true) {
   if(!toolView) return
   const {before,layer,tracking,windows,button,key}=toolView
   toolView.lit?.classList.remove('lit')
-  toolView=null
-  activeGroup=''
-  toolModal()
+  toolView=restore?toolView.parent:null
+  toolModal(toolView?.button)
   if(restore||key!=='overlays') overlay=layer
   if(restore) {
     panels.replaceChildren(...windows)
@@ -89,6 +94,11 @@ function toolButton(key) {
   return $('#tools [data-tool="'+parent+'"]')
 }
 function openTool(key) {
+  if(toolGroups[key]) {
+    if(!floorPlan) openTool('plan')
+    if(floorPlan) showCategory(key)
+    return
+  }
   if(state.lost||floorPlan||decisionDesk.open||key==='plan'&&state.remodel) return
   if(key==='constraints'&&toolView?.key===key) {
     leaveTool()
@@ -96,30 +106,27 @@ function openTool(key) {
   }
   closeDealMenu()
   clearPlanTool()
-  leaveTool()
+
+  // A plan may temporarily borrow the map from the land office or a route register.
+  const parent=key==='plan'?toolView:null
+  if(!parent) leaveTool()
   updateTools()
   const windows=[...panels.children]
   const button=toolButton(key)
-  toolView={key,button,windows,before:cameraPosition(),layer:overlay,tracking:following}
+  toolView={key,button,parent,windows,before:cameraPosition(),layer:overlay,tracking:following}
   panels.replaceChildren()
   panels.layoutKey=null
   following=null
   overlay='Keine'
   toolModal(button)
-  if(key==='plan') return startPlanner()
+  if(key==='plan') return initPlan()
 
-  // Each palette previews the relevant part of the factory before an item is selected.
-  if(toolGroups[key]) {
-    activeGroup=key
-    overlay={ways:'Verkehr',machines:'Wartung',safe:'Gefahren'}[key]||'Keine'
-  } else {
-    if(key==='overlays') overlay=toolView.layer==='Keine'?suggestedView(state):toolView.layer
-    openPanel(key)
-  }
+  if(key==='overlays') overlay=toolView.layer==='Keine'?suggestedView(state):toolView.layer
+  openPanel(key)
   updateUI(true)
-  const dialog=activeGroup?$('#toolcard'):$('#win-'+key)
+  const dialog=$('#win-'+key)
   frameTool(dialog)
-  dialog.querySelector('[data-action=close],[data-choice=close]').focus({preventScroll:true})
+  dialog.querySelector('[data-action=close]').focus({preventScroll:true})
 }
 
 // Fit the map into the space beside the dialog, or above it on a phone.
@@ -150,8 +157,8 @@ function installTools() {
     updateMapHover()
   })
   window.addEventListener('resize',()=>{
-    if(!toolView||toolView.placing) return
-    const dialog=activeGroup?$('#toolcard'):$('#win-'+toolView.key)
+    if(!toolView||floorPlan) return
+    const dialog=$('#win-'+toolView.key)
     if(dialog) frameTool(dialog)
   })
   toolbar.innerHTML=toolList.map(([key,label])=>{
@@ -173,46 +180,16 @@ function installTools() {
     if(floorPlan) return switchPlannerTool(key)
     openTool(key)
   }
-  $('#toolcard').onclick=e=>{
-    const choice=e.target.closest('button')?.dataset.choice
-    if(!choice||state.lost) return
-    activeGroup=''
-    if(!buildables[choice]) {
-      // Restore the desktop before opening the window linked from a temporary palette.
-      leaveTool()
-      if(choice.startsWith('unlock:')) readTechnology(+choice.slice(7))
-      else if(choice!=='close') openPanel(choice)
-      if(choice==='water') focusHarbor()
-    } else {
-      // Removing the palette frees up the whole canvas. Respect any manual pan or zoom.
-      if(toolView&&Object.entries(toolView.framed).every(([k,v])=>camera[k]===v)) {
-        Object.assign(camera,toolView.before)
-        projectCamera()
-        if(!inDistrictView(6,5,0)) showSite(0)
-      }
-      beginConstruction(choice)
-    }
-    updateUI(true)
-  }
 }
 
 function updateTools() {
-  // A placement keeps the return position until the build is finished or cancelled.
-  if(toolView&&!floorPlan) {
-    if(state.lost) leaveTool(false)
-    else if(building&&!toolView.placing) {
-      toolView.placing=true
-      toolModal()
-    } else if(!building&&!activeGroup&&!$('#win-'+toolView.key)) leaveTool(!!toolView.placing)
-  }
+  if(toolView&&!floorPlan&&(state.lost||!$('#win-'+toolView.key))) leaveTool(false)
   if(!building) project=null
   planBoard()
   buildInstructions()
   $('#buildActions').hidden=!building
   $('#turnPiece').hidden=!canRotate()
-  const key=floorPlan?'plan':building==='plot'?'region':
-    toolView?.button.dataset.tool||activeGroup||Object.keys(toolGroups).find(k=>toolGroups[k].includes(building))
-  const card=$('#toolcard')
+  const key=floorPlan?'plan':toolView?.button.dataset.tool
   const current=toolButton(key)
   const bid=$('#auctionShortcut')
   const auction=state.network.auction
@@ -225,22 +202,6 @@ function updateTools() {
     b.classList.toggle('active',b===current)
     const expanded=String(b.dataset.tool==='plan'?!!floorPlan:b===toolView?.button&&!building)
     if(b.getAttribute('aria-expanded')!==expanded) b.setAttribute('aria-expanded',expanded)
-  }
-  card.hidden=!activeGroup
-  if(!activeGroup) return
-  const label=toolIcons.find(t=>t[0]===activeGroup)[1]
-  const tools=toolGroups[activeGroup].filter(type=>listedForConstruction(state,type)).map(type=>buildOption(state,type,true))
-  const html='<div class="title">'+label+'<button data-choice="close" aria-label="Schließen">×</button></div>'+
-    '<div class="build-tip">Erst beim Platzieren bezahlst du. Grün zeigt freie Bauplätze.</div>'+
-    (activeGroup==='cargo'?'<button data-choice="production">Materialfluss &amp; Engpässe</button><button data-choice="rail">Gleisanschluss</button><button data-choice="water">Hafen &amp; Umwelt</button>':'')+
-    (activeGroup==='machines'?'<button data-choice="catalog">Produktkatalog</button>':'')+
-    (activeGroup==='safe'?'<button data-choice="safety">Arbeitsschutz</button><button data-choice="water">Hafen &amp; Umwelt</button>':'')+tools.join('')
-  if(card.lastHTML!==html) {
-    card.innerHTML=html
-    translateTree(card)
-    addHintButton(card.querySelector('.title'))
-    drawBuildSamples(card,state)
-    card.lastHTML=html
   }
 }
 
@@ -286,14 +247,6 @@ function visibleLayer() {
 }
 
 // The original machines and storeroom predate the build catalogue.
-function paletteObject(s,id) {
-  let o
-  if(id.startsWith('obj:')) o=s.objects[+id.slice(4)]
-  else if(id.startsWith('press')) o=s.presses[+id.slice(5)]
-  else if(id.startsWith('table')) o=s.fittings[1+Number(id.slice(5))]
-  else if(id==='storage') o=s.fittings.find(o=>o.type==='shed')
-  if(o&&!o.removed&&toolGroups[activeGroup].includes(paletteType(o))) return o
-}
 function paletteType(o) {
   return o.type==='shed'?'store':o.type||'press'
 }
@@ -304,14 +257,9 @@ function mapTarget(view,hit) {
     const index=pointedParcel(id)
     return index<0?null:index
   }
-  if(activeGroup) {
-    if(id) return paletteObject(state,id)
-    const [x,y]=tileUnderPointer()
-    if(x===5&&(activeGroup==='ways'||activeGroup==='hall')) {
-      if(state.doors.has(y)) return 'door'
-      if(fixedWall(state,x,y)) return 'wall'
-    }
-    return null
+  if(view.key==='plan'&&floorPlan&&!floorPlan.visit) {
+    const o=blueprintPick()
+    return o&&buildables[paletteType(o)]?o:null
   }
   if(view.key==='overlays') return overlay==='Wartung'&&id?.startsWith('press')?id:null
   if(view.key==='fleet') {
@@ -337,7 +285,7 @@ function updateMapHover() {
   const item=target&&typeof target==='object'?target:null
   const id=item?paletteType(item):/^\d+$/.test(target)?Number(target):target
   if(view.hover===id&&view.item===item&&(!view.lit||view.lit.isConnected)&&(!row||row===view.lit)) return
-  const panel=activeGroup?$('#toolcard'):$('#win-'+view.key)
+  const panel=view.key==='plan'?$('#catalogue'):$('#win-'+view.key)
   view.lit?.classList.remove('lit')
   const selector='[data-map="'+id+'"]'
   view.lit=row
@@ -847,12 +795,8 @@ function networkAction(s,command,arg,win) {
       }
       break
     }
-    case 'land': buyPlot(s,i);break
-    case 'mapLots':
-      showDistrict(true)
-      building='plot'
-      win.remove()
-      break
+    case 'land': planFixed('plot',i);break
+    case 'mapLots': planFixed('plot');break
     case 'tenderBid': submitTender(s,i);break
     case 'buyParts': s.network.buyParts=!s.network.buyParts;break
     case 'showMachine': {

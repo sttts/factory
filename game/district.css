@@ -1,4 +1,4 @@
-#tools, #toolcard {
+#tools {
   position:absolute; top:10px; left:10px; border:2px solid var(--ink); border-radius:8px;
   background:#f7e1ad; box-shadow:2px 3px #14283b66, inset 0 0 0 1px #fffaf1;
   overflow:auto; scrollbar-width:thin; max-height:calc(100% - 66px);
@@ -14,11 +14,6 @@
 #tools button.active {
   background:linear-gradient(#a6dfff,#54acf7); box-shadow:inset 0 0 0 2px #1468ac,inset 0 4px 5px #2475aa73;
 }
-#toolcard { left:94px; width:240px; padding:0 6px 6px; z-index:9; max-height:calc(100% - 20px) }
-#toolcard .title { margin:0 -6px 7px }
-#toolcard button[data-choice]:not([data-choice=close]) { width:100%; margin-top:4px; padding:6px; font-size:14px; justify-content:space-between; text-align:left }
-#toolcard button b { font-size:12px; color:#7a4225 }
-#toolcard button[data-choice=lab] { background:#ebd4ad; color:#5f4c38 }
 .maphead { display:flex; gap:12px; align-items:center; background:#fff9de; border:1px solid #a68c68; padding:6px }
 .maphead svg { width:45px }
 .lot { display:grid; grid-template-columns:52px 1fr 1.65fr; align-items:center; gap:6px; padding:5px 0; border-top:1px solid #c5ac80 }
@@ -64,7 +59,6 @@
   #tools button {height:39px}
   #tools button span {display:none}
   #tools button svg {width:34px;max-height:92%}
-  #toolcard {left:56px}
 }
 
 .tech :is(img,svg) { position:absolute; width:30px; height:30px; right:6px; top:5px; pointer-events:none }
@@ -254,19 +248,18 @@ main[aria-modal] [data-map].lit:not(button) {
   box-shadow:inset 0 0 0 2px #52fff1,0 0 9px #0ae4dc; background:#ccfff1;
 }
 main[aria-modal] .lot.chosen.lit { background:#ffdf8d }
-main[aria-modal] :is(#toolcard,#windows) button.lit:not([aria-pressed=true]):enabled { color:var(--ink); background:#ccfff1 }
-main[aria-modal] :is(#toolcard,#windows) button.lit {
+main[aria-modal] :is(#catalogue,#windows) button.lit:not([aria-pressed=true]):enabled { color:var(--ink); background:#ccfff1 }
+main[aria-modal] :is(#catalogue,#windows) button.lit {
   outline:2px solid #08797b; box-shadow:inset 0 0 0 2px #52fff1,0 0 8px #0ae4dc;
 }
 body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.87) }
 @media (max-width:760px) {
-  main[aria-modal] #windows .window,main[aria-modal] #toolcard,
+  main[aria-modal] #windows .window,
   #windows .window.plant:last-child, #windows .window.map-preview:last-child {
     left:60px !important; right:6px; top:auto !important; bottom:54px !important;
     width:auto; max-width:none; max-height:46% !important;
   }
   main[aria-modal] .lot { grid-template-columns:37px 1fr 1.65fr }
-  main[aria-modal] #toolcard { padding-inline:6px }
 }
 
 .window.management,.window.invest { width:min(450px,96vw) }

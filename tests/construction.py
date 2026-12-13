@@ -26,6 +26,20 @@ def check(engine):
                 return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
             }""", [x, y, z])
 
+        def category(key):
+            if not js("floorPlan!==null"):
+                page.locator('#planToggle').click()
+            if js("!floorPlan.catalogue"):
+                page.locator('[data-edit=palette]').click()
+            page.locator(f'[data-category={key}]').click()
+
+        def order():
+            assert not errors, errors[:2]
+            assert js("!floorPlan.result.issue"), js("floorPlan.result.issue")
+            before, cost = js("[state.money,floorPlan.result.cost]")
+            page.locator('[data-edit=order]').click()
+            assert js('!floorPlan') and js('state.money') == before - cost
+
         def capture(name):
             if '--capture' in sys.argv and engine.name == 'chromium':
                 page.screenshot(path=Path(gettempdir()) / f'factory-build-{name}.png')
@@ -125,9 +139,9 @@ def check(engine):
         # The first construction frame restores the camera from the press inspection.
         page.wait_for_function("!flowFrame")
         page.mouse.click(*point(8, 8))
-        assert js("!building && state.money===620 && selected.type==='spares'")
-        js("panels.replaceChildren();openPanel('press0')")
-        upgrades.click()
+        assert js("!building && state.money===800 && !state.objects.length && floorPlan.result.added[0].type==='spares'")
+        order()
+        assert js("state.money===620 && state.objects[0].type==='spares'")
         assert 'Im Bau' in press.inner_text()
         js("state.time=state.objects[0].buildUntil;updateUI(true)")
         assert '✓ Aktiv' in press.inner_text()
@@ -147,8 +161,8 @@ def check(engine):
         page.mouse.move(1319, 400)
         js('scrollMap(.25)')
         assert js('[camera.u,camera.v]') == origin
-        page.locator('[data-tool=machines]').click()
-        stamp = page.locator('[data-choice=stamp]')
+        category('machines')
+        stamp = page.locator('[data-plan=stamp]')
         assert '2 × 1' in stamp.inner_text() and '95 M' in stamp.inner_text()
         assert not page.locator('[data-plan=coat],[data-plan=sensor]').count()
         assert page.locator('[data-plan=join]').count() == 1
@@ -160,31 +174,53 @@ def check(engine):
         stamp.click()
         assert js("building==='stamp' && state.money===200")
         page.mouse.click(*point(1, 3))
-        assert js("state.money===200 && !state.objects.length && building==='stamp'")
-        # Rotate the preview at the cursor. Only the left click commits a purchase.
+        assert js("state.money===200 && !state.objects.length && floorPlan.result.issue")
+        assert page.locator('[data-edit=order]').is_disabled()
+        page.locator('[data-edit=undo]').click()
+        category('machines')
+        stamp.click()
+
+        # Rotate only the draft. A click chooses a site and a separate confirmation orders it.
         page.mouse.click(*point(8, 8), button='right')
-        assert js("building==='stamp' && state.rot===1 && state.money===200 && !state.objects.length")
+        assert js("building==='stamp' && worksite().rot===1 && state.rot===0 && state.money===200 && !state.objects.length")
         assert '1 × 2' in page.locator('#buildInstructions').inner_text()
-        assert 'Rechtsklick' in page.locator('#notice').inner_text()
+        assert 'Rechtsklick' in page.locator('#buildInstructions').inner_text()
         page.keyboard.press('r')
-        assert js("state.rot===0 && proposal().cells[0].w===2")
+        assert js("worksite().rot===0 && proposal().cells[0].w===2")
         page.wait_for_function('!sceneDirty')
         capture('plan')
         page.keyboard.down('Space')
         page.keyboard.down('Space')
         page.keyboard.up('Space')
-        assert js("state.rot===1 && speed===0 && state.money===200")
+        assert js("worksite().rot===1 && speed===0 && state.money===200")
         page.mouse.click(*point(8, 8))
-        assert js("!building && state.money===105 && selected.type==='stamp' && selected.x===8")
-        assert js("selected.rot===1 && selected.w===1 && selected.d===2")
-        page.locator('#win-object [data-action=close]').click()
+        assert js("!building && state.money===200 && !state.objects.length && worksite().objects[0].x===8")
+        assert js("worksite().objects[0].rot===1 && worksite().objects[0].d===2")
+        draft = js("floorPlan.result.cost")
+        capture('quote')
+
+        # Browsing the machine's prerequisites keeps a paid proposal editable and checks funds anew.
+        category('machines')
+        page.locator('[data-plan=join]').click()
+        assert page.locator('#win-lab .press-pick').is_visible()
+        page.locator('#win-lab [data-action=close]').click()
+        assert js('floorPlan.result.cost') == draft
+        assert js('floorPlan.history.length===1 && state.money===200')
+        js('state.money=5')
+        page.locator('[data-edit=order]').click()
+        assert js("floorPlan.result.issue==='Zu wenig Geld' && state.money===5 && !state.objects.length")
+        assert page.locator('[data-edit=order]').is_disabled()
+        js('state.money=200;reviewPlan()')
+        order()
+        assert js("state.money===105 && state.objects[0].type==='stamp' && state.objects[0].x===8")
+        assert js("state.objects[0].rot===1 && state.objects[0].w===1 && state.objects[0].d===2")
 
         # A draft can be corrected or abandoned without buying a single component.
         js("state=startShift(state.identity);state.money=800;updateUI(true)")
-        page.locator('[data-tool=safe]').click()
-        page.locator('[data-choice=fan]').click()
+        category('utilities')
+        page.locator('[data-plan=fan]').click()
         page.mouse.click(*point(-1, 2))
-        assert js("!project.positions.length && !state.objects.length")
+        assert js("!project.positions.length && !state.objects.length && placementError")
         page.mouse.click(*point(1, 2))
         assert js("building==='stack' && project.positions.length===1 && state.money===800")
         page.mouse.click(*point(-1, 2))
@@ -200,21 +236,23 @@ def check(engine):
         capture('ventilation')
         assert js("state.money===800 && !state.objects.length")
         page.locator('#orderPlan').click()
-        assert js("state.money===664 && state.objects.length===3 && ventilation(state)===1")
-        page.locator('#win-object [data-action=close]').click()
-        page.locator('[data-tool=machines]').click()
-        page.locator('[data-choice=press]').click()
+        assert js("state.money===800 && !state.objects.length && worksite().objects.length===3 && ventilation(worksite())===1")
+        category('machines')
+        page.locator('[data-plan=press]').click()
         page.mouse.click(*point(8, 8))
         page.mouse.click(*point(9, 7))
-        assert js("state.money===664 && !state.lines.length")
+        assert js("state.money===800 && !state.lines.length && project.positions.length===2"), js('[camera,project.positions,placementError]')
         page.locator('#cancelBuild').click()
-        assert js("state.money===664 && state.objects.length===3")
-        page.locator('[data-tool=machines]').click()
-        page.locator('[data-choice=bench]').click()
+        assert js("state.money===800 && worksite().objects.length===3 && !state.objects.length")
+        category('machines')
+        page.locator('[data-plan=bench]').click()
         page.mouse.click(*point(9, 7))
-        page.mouse.click(*point(8, 8))
+        page.mouse.click(*point(7, 7))
         page.locator('#orderPlan').click()
+        assert js("worksite().lines.length===1 && state.money===800 && floorPlan.history.length===2")
+        order()
         assert js("state.money===434 && state.lines.length===1")
+        js("selected=state.objects.find(o=>o.type==='press');openPanel('object')")
         assert 'Im Bau' in page.locator('#win-object').inner_text()
         assert js("state.time===0 && state.lines[0].buildUntil>0 && !connectedFans(state,true).length")
         page.locator('#win-object [data-action=close]').click()
@@ -240,20 +278,25 @@ def check(engine):
         assert page.locator('#planner .plan-head').inner_text().startswith('Bauen')
         join = page.locator('.matrix [data-plan=join]')
         coat = page.locator('.matrix [data-plan=coat]')
-        assert join.is_disabled() and 'Biegen und Fügen' in join.inner_text()
+        assert join.get_attribute('data-prerequisite') == 'lab' and 'Biegen und Fügen' in join.inner_text()
         assert not coat.count()
         page.keyboard.press('Escape')
         js('state.month=2;state.skills.push(1);updateUI(true)')
         hammer.click()
-        assert join.is_enabled() and coat.is_disabled()
+        assert not join.get_attribute('data-prerequisite') and coat.get_attribute('data-prerequisite') == 'lab'
         page.keyboard.press('Escape')
         js('state.month=0;state.skills.push(2);updateUI(true)')
         hammer.click()
-        assert coat.is_enabled()
+        assert coat.is_enabled() and not coat.get_attribute('data-prerequisite')
         page.keyboard.press('Escape')
         js('state.month=900;updateUI(true)')
         hammer.click()
         assert js("document.querySelectorAll('.matrix [data-plan]').length===Object.keys(buildables).length")
+        assert page.locator('#catalogue [data-category] svg').count() == 7
+        assert js("Object.values(toolGroups).flat().sort().join()===Object.keys(buildables).sort().join()")
+        for key in js('Object.keys(toolGroups)'):
+            category(key)
+            assert js("k=>document.querySelectorAll('.matrix [data-plan]').length===toolGroups[k].length", key)
         page.keyboard.press('Escape')
         assert not js('floorPlan')
 
@@ -357,7 +400,7 @@ def check(engine):
         assert js("state.time") == frozen
 
         # The parts tab must not cover the quote. The order stays reachable without scrolling.
-        page.locator('[data-edit=matrix]').click()
+        page.locator('[data-edit=palette]').click()
         for width, height in [(320, 480), (568, 320), (390, 844)]:
             page.set_viewport_size({'width': width, 'height': height})
             assert js("""() => {
@@ -367,15 +410,20 @@ def check(engine):
                     document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===order
             }"""), (width, height)
         page.set_viewport_size({'width': 1320, 'height': 820})
-        page.locator('[data-edit=matrix]').click()
+        page.locator('[data-edit=palette]').click()
 
         # Undo a connector pin before touching previous edits. Escape protects the unfinished refit.
         page.locator('.matrix [data-plan=fan]').click()
         page.mouse.click(*point(1, 2))
         assert js("project.positions.length===1")
 
-        # Switching the toolbar must not discard a draft or an unfinished connection.
-        page.locator('[data-tool=machines]').click()
+        # A category switch, prerequisite and request to leave must all preserve the unfinished pin.
+        category('machines')
+        assert js("project.positions.length===1 && floorPlan.history.length===1")
+        page.locator('[data-prerequisite=catalog]').click()
+        page.locator('#win-catalog [data-action=close]').click()
+        assert js("project.positions.length===1 && floorPlan.history.length===1")
+        page.locator('[data-tool=fleet]').click()
         page.locator('[data-edit=resume]').click()
         assert js("project.positions.length===1 && floorPlan.history.length===1")
         assert page.locator('#tools button.active').get_attribute('id') == 'planToggle'
@@ -415,10 +463,10 @@ def check(engine):
         page.keyboard.press('Escape')
         assert page.locator('[data-edit=resume]').is_visible()
         page.locator('[data-edit=resume]').click()
-        page.locator('[data-tool=ways]').click()
+        page.locator('[data-tool=fleet]').click()
         page.locator('[data-edit=discard]').click()
         assert js("!floorPlan && !state.objects.length")
-        assert page.locator('#tools button.active').get_attribute('data-tool') == 'ways'
+        assert page.locator('#tools button.active').get_attribute('data-tool') == 'fleet'
         page.keyboard.press('Escape')
 
         # A first-hand observation should lead to the relevant machine or the plan.

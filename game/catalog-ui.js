@@ -59,7 +59,7 @@ function industryAction(s,command,arg,win) {
     case 'partSale':sellParts(s,arg);break
     case 'waterFocus':focusHarbor(win);break
     case 'wellUse':if(count(s,'well')) s.water.well=!s.water.well;break
-    case 'buildDock':if(buildDock(s)) focusHarbor();break
+    case 'buildDock':planFixed('harbor');break
     case 'panel':
       if(!['water','rail','catalog'].includes(arg)) return false
       openPanel(arg)

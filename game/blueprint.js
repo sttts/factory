@@ -207,6 +207,11 @@ function drawBlueprint(s) {
   for(const [x,y,w,d] of [[-6,-1,22,16],...s.parcels.map(i=>plots[i])]) tile(x,y,.01,w,d,null,'#fcdb77',3)
   for(const [x,y] of [home,deliveryPoint(s),[9,9],officeExit(s)]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
   if(building==='plot') plotPreview(s)
+  else if(building&&!target) drawBuildSites(s)
+  if(building==='fence') {
+    tile(4,10,.05,8,1,'#ffb12270','#ff5811',3)
+    for(const row of [9,11]) tile(4,row,.06,8,1,'#45e88e38','#1a9968',2)
+  }
   if(building==='door') for(const y of doors) if(fixedWall(s,5,y)) tile(5,y,.04,1,1,'#96edb9','#137558',2)
   for(const [x,y,w,d] of [[2,10,2,4],[13,3,2,4]]) {
     tile(x,y,.04,w,d,'#081d33a6','#9dc6cb',1.25)
@@ -233,6 +238,7 @@ function drawBlueprint(s) {
       for(const [x,y] of [drop,access]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
     }
   }
+  if(!building&&toolView) drawToolPreview(s,toolView)
   installedPipes(s)
   serviceLines(s)
   for(const o of new Set([selection,hover,target])) if(o) {

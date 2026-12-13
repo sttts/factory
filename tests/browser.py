@@ -40,12 +40,9 @@ def check_payments(page):
         const unchanged=saved===serialize(s)
         Object.assign(camera,before)
         const plan=layout(state,'fence',[5,9],[7,9])
-        const original=state
-        state=s
-        building='fence'
-        place(plan)
-        building=false
-        state=original
+        const draft=newRemodel(s)
+        editRemodel(draft,{kind:'add',cells:plan.cells})
+        if(!orderRemodel(s,draft)) throw Error('Fence rejected')
         const entries=receipts.get(s)
         const grouped=entries.length===1&&entries[0].cents===-plan.cost*100
         const remote=startShift()
@@ -149,11 +146,16 @@ def run(engine):
         act('service')
         assert page.evaluate('state.presses[0].service===6 && state.money===188')
         assert page.locator('#win-press0 .title > svg').is_visible()
-        page.locator('[data-tool=hall]').click()
+        page.locator('#planToggle').click()
+        page.locator('[data-category=hall]').click()
         shot('-ui')
-        page.locator('[data-choice=door]').click()
-        page.wait_for_function("hits.some(h=>h.id==='door6')")
-        hit('door6')
+        page.locator('[data-plan=door]').click()
+        page.mouse.click(*page.evaluate("""()=>{
+            const [u,v]=iso(5.5,6.5),r=world.getBoundingClientRect()
+            return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+        }"""))
+        assert page.evaluate('!state.doors.has(6) && worksite().doors.has(6) && state.money===188')
+        page.locator('[data-edit=order]').click()
         assert page.evaluate('state.doors.has(6) && state.money===163')
         close()
 
@@ -220,9 +222,15 @@ def run(engine):
         page.evaluate("setSpeed(0)")
         toggle_audio(page)
         assert page.evaluate('!audible')
-        page.locator('[data-tool=safe]').click()
-        page.locator('[data-choice=fence]').click()
+
+        # The manual checkpoint includes the active door crew. Finish their shift before a new order.
+        page.evaluate("while(state.remodel)tick(state);updateUI(true)")
+        page.locator('#planToggle').click()
+        page.locator('[data-category=safe]').click()
+        page.locator('[data-plan=fence]').click()
         drag_tile([5,9],[7,9])
+        assert page.evaluate('protection(worksite())===3 && !protection(state)')
+        page.locator('[data-edit=order]').click()
         assert page.evaluate('protection(state)===3'),page.evaluate('state.objects')
         close()
         page.evaluate("""() => {
@@ -232,18 +240,22 @@ def run(engine):
             // The original north strip now comes with the deed. Buy the next parcel behind it.
             buyPlot(s,6)
             for(let i=0;i<2;i++) hire(s,0)
-            addBuilding(s,footprint('press',8,8,0))
-            addBuilding(s,footprint('bench',9,7,0))
+            addBuilding(s,footprint('press',8,7,0))
+            addBuilding(s,footprint('bench',10,7,0))
             commission(s,s.objects.find(o=>o.type==='press'))
             for(let i=0;i<7200;i++) tick(s)
             render(s)
+            updateUI(true)
         }""")
         assert page.evaluate('state.lines[0].done>5'),page.evaluate('state.lines[0]')
-        page.locator('[data-tool=hall]').click()
-        page.locator('[data-choice=hall]').click()
+        page.locator('#planToggle').click()
+        page.locator('[data-category=hall]').click()
+        page.locator('[data-plan=hall]').click()
         page.evaluate("focusMap(...iso(2,-8),1,false);render(state)")
         assert page.evaluate("!layout(state,'hall',[0,-9],[3,-8]).issue")
         drag_tile([0,-9],[3,-8])
+        assert page.evaluate("count(worksite(),'hall')===8 && !count(state,'hall')")
+        page.locator('[data-edit=order]').click()
         assert page.evaluate("count(state,'hall')===8"),page.evaluate('state.objects')
         close()
         page.evaluate("render(state); updateUI(true)")

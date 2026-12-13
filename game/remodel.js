@@ -68,7 +68,7 @@ function newRemodel(s) {
 
   // An unlimited planning budget must not bring a retired monument back into the yard.
   draft.donation=visibleTribute(s)
-  return {base:s,draft,history:[]}
+  return {base:s,revision:s.revision,draft,history:[]}
 }
 function movable(o) {
   return o&&!o.removed&&!o.raised&&!['tree','hall','duct'].includes(o.type)
@@ -205,6 +205,8 @@ function remodelingChanges(plan) {
 // Check completed geometry. Temporary overlaps allow two machines to exchange places in two clicks.
 function reviewRemodel(plan) {
   const {base:s,draft:d}=plan
+  // A stale order must never sell a new object that happens to occupy an old index.
+  if(s.revision!==plan.revision) return {...plan.result,cost:plan.result?.cost||0,issue:'Vorschlag veraltet. Bitte erneut prüfen.'}
   const q=remodelingChanges(plan)
   const fail=(issue,o)=>({...q,issue,problem:o})
   if(q.empty) return fail('')
@@ -366,12 +368,14 @@ function applyRemodel(s,d,q,site=true) {
   assignWorkplaces(s,q)
   if(q.moves.some(m=>m.before.fixture!==undefined||!m.before.type)||q.gaps.length||q.openings.length) s.remodeled=true
   s.cart.pickup=0
+  // A continuous stroke has one cash overlay, independent of how many pieces it buys.
+  const strokesAt=new Map()
+  for(const o of q.added) if(strokes.includes(o.type)) strokesAt.set(o.type,equipmentPoint(o))
   let run=0,last
   for(const o of q.added) {
     const item={...o}
     delete item.lineId
-    const placed=installBuilding(s,item,equipmentPoint(o))
-    byDraft.set(o,placed)
+    const placed=installBuilding(s,item,strokesAt.get(o.type)||equipmentPoint(o))
     run=strokes.includes(o.type)&&o.type===last?(run+1)%8:0
     last=o.type
     job(placed,null,run*q.duration/14)
