@@ -18,16 +18,20 @@ function closeDecision() {
   sceneDirty=true
 }
 
+// A hidden tab must stop for the same decisions even when it never draws the desk.
+function pendingDecision(s) {
+  return !s.lost&&s.visit?.stage==='meeting'?s.visit:pendingInspection(s)||pendingBriefing(s)
+}
+
 function updateDecision(s) {
-  const meeting=!s.lost&&s.visit?.stage==='meeting'
-  const visitor=pendingBriefing(s)
-  const request=meeting?s.visit:pendingInspection(s)||visitor
+  const request=pendingDecision(s)
+  const briefing=request===s.briefings?.current
   if(request!==waitingFor) {
     closeDecision()
     if(!request||registry.open) return
 
     // A window may have been open behind other windows when the visitor arrived.
-    const id=meeting?'visit':request===visitor?'briefing':'audit'
+    const id=request===s.visit?'visit':briefing?'briefing':'audit'
     if(!$('#win-'+id)) openPanel(id)
     const win=$('#win-'+id)
     dismissButtonHelp()
@@ -52,5 +56,5 @@ function updateDecision(s) {
   win.querySelector('.title').dataset.prompt=tr('Spiel pausiert')
   decisionDesk.classList.toggle('waiting',!request.result)
   refreshPanel(win)
-  if(visitor===request) syncBriefingSite(s,visitor)
+  if(briefing) syncBriefingSite(s,request)
 }

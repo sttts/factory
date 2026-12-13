@@ -717,17 +717,40 @@ function advanceClock(elapsed) {
   advanceBriefings(state,briefingBusy(state))
 }
 
-function frame(now) {
-  const elapsed=Math.max(0,Math.min(.25,(now-last)/1000))
+function activeGame() {
+  return hasControl&&!games.open&&!registry.open&&!decisionDesk.open
+}
+
+function clockRunning() {
+  return activeGame()&&speed&&!floorPlan&&!briefingShelf.firstElementChild
+}
+
+// Hidden pages lose animation frames. Step in short batches and never replay hours of system sleep.
+function advanceBackground() {
+  const now=performance.now()
+  let elapsed=Math.min(2,(now-last)/1000)
   last=now
+  if(!clockRunning()) return
+  while(elapsed>0&&!state.lost&&!pendingDecision(state)) {
+    const slice=Math.min(.25,elapsed)
+    advanceClock(slice)
+    elapsed-=slice
+  }
+  checkpointMonth()
+  sceneDirty=true
+}
+
+function frame(now) {
   if(!document.hidden) {
+    const elapsed=Math.max(0,Math.min(.25,(now-last)/1000))
+    last=now
     const start=performance.now()
     const {u,v}=camera
+
     // A visitor can wait without using up the player's deadline or changing the selected speed.
-    const active=hasControl&&!games.open&&!registry.open&&!decisionDesk.open
-    const running=active&&speed&&!floorPlan&&!briefingShelf.firstElementChild
-    if(active) scrollMap(elapsed)
-    if(running) advanceClock(elapsed)
+    const running=clockRunning()
+    if(focused&&activeGame()) scrollMap(elapsed)
+    if(running&&!pendingDecision(state)) advanceClock(elapsed)
     else stopScene()
     if(decisionDesk.open&&hasControl&&document.hasFocus()) animateAdmission(state,elapsed)
 

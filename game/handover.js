@@ -5,18 +5,46 @@ let hasControl=false
 let releaseLock=null
 let pendingControl=null
 let focused=document.hasFocus()
+let pageSuspended=false
+let playMode='focus'
+let backgroundTimer
 const gameWatch=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('factory-watch'):null
 
-function releaseGame() {
-  pendingControl=null
-  if(!hasControl) return
-  saveLocal('resume')
-  hasControl=false
+function eligiblePlayer() {
+  if(pageSuspended) return false
+  return playMode==='always'||!document.hidden&&(focused||playMode==='visible')
+}
+
+// One clock per owner. The visible loop draws normally and the hidden one only advances the model.
+function updateBackgroundClock(enabled=hasControl&&document.hidden&&playMode==='always') {
+  if(enabled===!!backgroundTimer) return
+  if(enabled) backgroundTimer=setInterval(advanceBackground,1000)
+  else {
+    advanceBackground()
+    clearInterval(backgroundTimer)
+    backgroundTimer=null
+    sceneDirty=true
+  }
+  last=performance.now()
+}
+
+function clearInteraction() {
   keys.clear()
   fingers.clear()
   drag=pinch=null
+  closePlayMenu()
+}
+
+function releaseGame(vacant=true) {
+  pendingControl=null
+  if(!hasControl) return
+  updateBackgroundClock(false)
+  saveLocal('resume')
+  hasControl=false
+  clearInteraction()
   if(releaseLock) releaseLock()
   releaseLock=null
+  if(vacant) gameWatch?.postMessage({vacant:gameId})
   sceneDirty=true
 }
 
@@ -43,27 +71,38 @@ function syncGame() {
   enterGame(game.state,game.session,registry.open?0:tempo)
 }
 
-function requestGame() {
-  if(!gameId||!focused||document.hidden||hasControl||pendingControl) return
-  const ticket=crypto.getRandomValues(new Uint32Array(2)).join('-')
-  const key=slotKey('control')
-  pendingControl=ticket
-  let stored=true
+function controlTicket() {
+  return crypto.getRandomValues(new Uint32Array(2)).join('-')
+}
+
+function publishClaim(ticket) {
   try {
-    localStorage.setItem(key,ticket)
+    localStorage.setItem(slotKey('control'),ticket)
+    return true
   } catch {
     // At quota an older ticket can still be readable. Ask the owner to release the Web Lock directly.
-    stored=false
     gameWatch?.postMessage({take:gameId})
+    return false
   }
+}
+
+function requestGame(passive=!focused||document.hidden) {
+  if(!gameId||!eligiblePlayer()||hasControl||pendingControl) return
+  if(passive&&!navigator.locks) return
+  const ticket=controlTicket()
+  const key=slotKey('control')
+  pendingControl=ticket
+  const stored=!passive&&publishClaim(ticket)
 
   // A later focus change can supersede a request while the browser is granting the lock.
-  const acquire=()=>{
+  const acquire=lock=>{
     if(pendingControl!==ticket) return
     pendingControl=null
-    if(stored&&readSlot('control')!==ticket) return
+    if(passive&&!lock||stored&&readSlot('control')!==ticket) return
     syncGame()
+    if(!eligiblePlayer()) return
     hasControl=true
+    updateBackgroundClock()
     loadHints(registry.starting)
     if(registry.starting) {
       registry.starting=false
@@ -79,23 +118,52 @@ function requestGame() {
     }
     return new Promise(resolve=>{releaseLock=resolve})
   }
-  if(navigator.locks) navigator.locks.request(key,acquire).catch(acquire)
-  else acquire()
+
+  // Only a focused instance can displace an owner. An idle tab may take a vacant lock, never queue for it.
+  if(!navigator.locks) return acquire()
+  navigator.locks.request(key,{ifAvailable:passive},acquire).catch(()=>{
+    if(pendingControl===ticket) pendingControl=null
+  })
 }
 
 function installHandover() {
-  const leave=()=>{focused=false;releaseGame()}
-  const focus=()=>{focused=true;requestGame()}
+  const leave=()=>{
+    focused=false
+    clearInteraction()
+    if(!eligiblePlayer()) return releaseGame()
+    if(hasControl) saveLocal('resume')
+    updateBackgroundClock()
+  }
+  const focus=()=>{
+    // A rapid switch back can precede the other tab's storage event. Supersede its queued ticket.
+    if(!focused&&!document.hidden) {
+      pendingControl=null
+      if(hasControl) publishClaim(controlTicket())
+    }
+    focused=true
+    updateBackgroundClock()
+    requestGame()
+  }
+  const visibility=()=>{
+    if(!document.hidden&&document.hasFocus()) return focus()
+    leave()
+    requestGame(true)
+  }
+
+  // A visibility event can follow pagehide. A cached page must not reclaim the lock it just released.
+  const suspend=()=>{pageSuspended=true;focused=false;releaseGame()}
+  const resume=()=>{pageSuspended=false;visibility()}
   window.addEventListener('blur',leave)
-  window.addEventListener('pagehide',leave)
   window.addEventListener('focus',focus)
-  const visibility=()=>document.hidden||!document.hasFocus()?leave():focus()
-  window.addEventListener('pageshow',visibility)
+  window.addEventListener('pagehide',suspend)
+  window.addEventListener('pageshow',resume)
+  document.addEventListener('freeze',suspend)
+  document.addEventListener('resume',resume)
   document.addEventListener('visibilitychange',visibility)
   window.addEventListener('storage',e=>{
     if(games.open&&e.key?.endsWith('-saved')) listGames()
     if(!gameId) return
-    if(e.key===slotKey('control')&&hasControl&&e.newValue===readSlot('control')) releaseGame()
+    if(e.key===slotKey('control')&&hasControl&&e.newValue===readSlot('control')) releaseGame(false)
     if(e.key===slotKey('resume')&&!document.hidden) syncGame()
   })
 
@@ -113,8 +181,14 @@ function installHandover() {
   // A second visible view asks for fresh snapshots without increasing single-player writes.
   if(gameWatch) {
     gameWatch.onmessage=e=>{
-      if(!hasControl) return
-      if(e.data?.take===gameId) releaseGame()
+      if(!hasControl) {
+        if(e.data?.vacant===gameId&&!pendingControl) {
+          syncGame()
+          if(playMode!=='focus') requestGame(true)
+        }
+        return
+      }
+      if(e.data?.take===gameId) releaseGame(false)
       else if(e.data===gameId) saveLocal('resume')
     }
     setInterval(()=>{

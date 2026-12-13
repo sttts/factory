@@ -11,6 +11,15 @@ Markt|Market|Marché|Mercato|Mercado|市場|市场
 Bank|Bank|Banque|Banca|Banco|銀行|银行
 Forschung|Research|Recherche|Ricerca|Investigación|研究|研究
 Zeitung|News|Journal|Giornale|Prensa|新聞|报纸
+Wann läuft die Schicht?|When does the shift run?|Quand l’usine tourne-t-elle ?|Quando è attivo il turno?|¿Cuándo sigue el turno?|シフトをいつ進める？|何时继续生产？
+Nur bei Fokus|Only while focused|Fenêtre active uniquement|Solo con la finestra attiva|Solo con la ventana activa|操作中のみ|仅在游戏获得焦点时
+Pause, sobald du das Fenster oder den Tab wechselst.|Pause as soon as you switch windows or tabs.|Le jeu se met en pause dès que tu changes de fenêtre ou d’onglet.|Il gioco si ferma se cambi finestra o scheda.|El juego se pausa si cambias de ventana o pestaña.|ウィンドウやタブを切り替えると一時停止します。|切换窗口或标签页时暂停。
+Solange der Tab sichtbar ist|While the tab is visible|Tant que l’onglet est visible|Finché la scheda è visibile|Mientras la pestaña esté visible|タブが表示されている間|只要标签页可见
+Die Schicht läuft weiter, wenn du in einem anderen Fenster arbeitest.|The shift continues while you work in another window.|L’usine continue de tourner si tu travailles dans une autre fenêtre.|Il turno continua mentre lavori in un’altra finestra.|El turno continúa mientras trabajas en otra ventana.|別のウィンドウで作業してもシフトは進みます。|在其他窗口工作时，工厂仍会继续生产。
+Auch im Hintergrund|Even in the background|Même en arrière-plan|Anche in background|Incluso en segundo plano|バックグラウンドでも|在后台也继续
+Auch beim Tabwechsel läuft die Schicht weiter. Der Browser kann sie drosseln.|Keep running when you switch tabs. The browser may slow the game down.|L’usine tourne même si tu changes d’onglet. Le navigateur peut ralentir le jeu.|Il turno continua se cambi scheda. Il browser può rallentare il gioco.|El turno sigue si cambias de pestaña. El navegador puede ralentizar el juego.|別のタブに移ってもシフトは進みます。ブラウザーの制限で遅くなることがあります。|切换标签页后仍继续生产。浏览器可能会限制游戏速度。
+Pause gilt immer. Öffnest du dieselbe Firma in einem anderen Tab, übernimmt der aktive Tab.|Pause always wins. If the same company is open twice, the focused tab takes over.|La pause reste prioritaire. Si la même entreprise est ouverte deux fois, l’onglet actif prend la main.|La pausa ha sempre la precedenza. Se apri la stessa impresa due volte, comanda la scheda attiva.|La pausa tiene prioridad. Si abres la misma empresa dos veces, la pestaña activa toma el control.|手動の一時停止が優先されます。同じ会社を複数のタブで開くと、操作中のタブに引き継がれます。|手动暂停始终优先。同一家公司在多个标签页打开时，由当前操作的标签页接管。
+Gedrückt halten oder ▼ wählen, um das Weiterspielen im Hintergrund einzustellen.|Hold or select ▼ to change background play.|Maintiens le bouton ou choisis ▼ pour régler le jeu en arrière-plan.|Tieni premuto o scegli ▼ per regolare il gioco in background.|Mantén pulsado o elige ▼ para configurar el juego en segundo plano.|長押しまたは▼でバックグラウンド動作を設定します。|长按或选择 ▼ 设置后台运行方式。
 Zeitsteuerung|Time controls|Vitesse du jeu|Velocità di gioco|Velocidad del juego|時間の操作|时间控制
 Pause|Pause|Pause|Pausa|Pausa|一時停止|暂停
 Pause (Leertaste)|Pause (Space)|Pause (espace)|Pausa (spazio)|Pausa (espacio)|一時停止（スペース）|暂停（空格键）

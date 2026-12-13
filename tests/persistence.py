@@ -197,6 +197,116 @@ def check_restart(page):
     check_switch_errors(page, fresh)
 
 
+def check_playback(browser, origin, errors):
+    url = origin + '/factory/'
+
+    # Headless browsers keep every tab visible. Exercise the real visibility handler with both states.
+    with browser.new_context(locale='de-DE', viewport={'width': 820, 'height': 650}) as context:
+        context.set_default_timeout(12000)
+        context.on('page', lambda p: p.on('pageerror', lambda e: errors.append(str(e))))
+        page = context.new_page()
+        page.goto(url)
+        found_company(page)
+        js = page.evaluate
+
+        def set_hidden(hidden):
+            js("""value=>{
+                Object.defineProperty(document,'hidden',{configurable:true,value})
+                document.dispatchEvent(new Event('visibilitychange'))
+            }""", hidden)
+
+        slot = js("setHints('off');setSpeed(2);gameId")
+        assert js("playMode==='focus'")
+
+        # A long press must preserve fast forward, while the corner and keyboard offer the same choices.
+        page.locator('#playButton').click(delay=650)
+        assert js("!playMenu.hidden && speed===2")
+        page.locator('[data-play="visible"]').click()
+        assert js("playMenu.hidden && speed===2 && playButton.dataset.mode==='visible'")
+        before = js("window.dispatchEvent(new Event('blur'));state.time")
+        page.wait_for_function('t=>!focused && hasControl && state.time>t', arg=before)
+
+        # The visible-only setting stops in a hidden tab and honours a manual pause on return.
+        set_hidden(True)
+        stopped = js("state.time")
+        page.wait_for_timeout(300)
+        assert js("!hasControl && !backgroundTimer && state.time") == stopped
+        set_hidden(False)
+        focus(page)
+        page.locator('[data-speed="0"]').click()
+        page.locator('#playButton span').click()
+        assert js('!playMenu.hidden')
+        page.keyboard.press('Escape')
+        page.keyboard.press('ArrowDown')
+        page.keyboard.press('ArrowDown')
+        page.keyboard.press('Enter')
+        assert js("playMode==='always' && playMenu.hidden && speed===0")
+        page.reload()
+        page.wait_for_function("hasControl && playMode==='always'")
+        assert js("!speed && playButton.dataset.mode==='always'")
+
+        # A hidden owner advances without painting. A focused sibling takes over even before autosave.
+        set_hidden(True)
+        before = js("state.time")
+        page.wait_for_timeout(1100)
+        assert js("hasControl && !!backgroundTimer && state.time") == before
+        js("setSpeed(1);state.money=4321")
+        page.wait_for_function('t=>state.time>t', arg=before, polling=100)
+        sibling = context.new_page()
+        sibling.goto(url)
+        choose(sibling, slot)
+        assert sibling.evaluate("playMode==='always' && state.money>4200 && state.time>0")
+        assert js("!hasControl && !backgroundTimer && !saveLocal('manual')")
+        old_time = js("state.time")
+        sibling.wait_for_function('t=>state.time>t', arg=old_time)
+        page.wait_for_timeout(1150)
+        assert js('!hasControl && state.time') == old_time
+
+        # A visible but unfocused follower cannot displace the foreground owner.
+        js("Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>false})")
+        set_hidden(False)
+        page.wait_for_function('pendingControl===null')
+        assert not js('hasControl') and sibling.evaluate('hasControl')
+        sibling.evaluate("setSpeed(0);state.money=8021")
+        js("delete document.hasFocus")
+        focus(page)
+        assert not sibling.evaluate('hasControl')
+        assert js("!speed && state.money===8021 && playMode==='always'")
+
+        # If the foreground owner navigates away, the remaining hidden copy can inherit the vacant lock.
+        set_hidden(True)
+        focus(sibling)
+        sibling.evaluate("state.money=9345")
+        sibling.goto(origin + '/previous')
+        page.wait_for_function('hasControl && !!backgroundTimer && state.money===9345', polling=100)
+        assert not js('speed')
+
+        # A forced close can destroy the document without pagehide. Recover the last committed checkpoint.
+        sibling.go_back()
+        focus(sibling)
+        assert sibling.evaluate("state.money=9631;saveLocal('resume')")
+        sibling.close()
+        page.wait_for_function('hasControl && !!backgroundTimer && state.money===9631', polling=100)
+        assert not js('speed')
+
+        # A page stored in the back-forward cache cannot elect itself again until restored.
+        js("window.dispatchEvent(new Event('pagehide'))")
+        set_hidden(True)
+        assert js('!hasControl && !pendingControl && !backgroundTimer')
+        js("window.dispatchEvent(new Event('pageshow'))")
+        page.wait_for_function('hasControl && !!backgroundTimer', polling=100)
+
+        # An inspection requires an answer even if there is no animation frame to open its window.
+        js("setSpeed(1);audit(state,'Gewerbeaufsicht')")
+        assert js('!!pendingInspection(state)')
+        before = js('state.time')
+        page.wait_for_timeout(1150)
+        assert js('state.time') == before
+        set_hidden(False)
+        page.wait_for_function('decisionDesk.open')
+        assert js('state.time') == before
+
+
 def check(engine, origin):
     errors = []
     with engine.launch() as browser:
@@ -290,6 +400,7 @@ def check(engine, origin):
         assert js('readSlot("autosave","main")') == legacy
         page.wait_for_function('hasControl')
         check_restart(page)
+        check_playback(browser, origin, errors)
         assert not errors, errors[:3]
         print(engine.name, 'persistence OK')
 

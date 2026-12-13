@@ -145,6 +145,17 @@ function readPaper(month,opening=false) {
   nextPaperMonth=state.month+paperInterval
   nextPaperTime=Date.now()+90000
 }
+
+// Hidden tabs have no frame loop to notice the end of the month.
+function checkpointMonth() {
+  if(state.month===savedMonth||state.lost) return
+  savedMonth=state.month
+  if(savedMonth>0) {
+    saveLocal('autosave')
+    deliverPaper()
+  }
+}
+
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
@@ -614,13 +625,7 @@ function updateUI(force=false) {
     openPanel('lost')
     saveLocal('resume')
   }
-  if (state.month!==savedMonth&&!state.lost) {
-    savedMonth=state.month
-    if (state.month>0) {
-      saveLocal('autosave')
-      deliverPaper()
-    }
-  }
+  checkpointMonth()
   updateVisitDesk(state)
   updateDecision(state)
   if(!decisionDesk.open) patentPopup(state)

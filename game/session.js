@@ -22,7 +22,7 @@ function readSlot(key,id=gameId) {
 function snapshot() {
   // Store the normal camera. A briefing or tool can frame its own subject again after loading.
   const {u,v,zoom}=toolView?.before||briefingFocus?.before||camera
-  return serialize(state,{speed,u,v,zoom,overlay:toolView?.layer??overlay,unreadExtra,nextPaperMonth,nextPaperTime})
+  return serialize(state,{speed,playMode,u,v,zoom,overlay:toolView?.layer??overlay,unreadExtra,nextPaperMonth,nextPaperTime})
 }
 
 function storeResume(id,text) {
@@ -71,6 +71,7 @@ function enterGame(next,session,tempo) {
   Object.assign(camera,{u:view.u,v:view.v,zoom:view.zoom})
   closeDecision()
   panels.replaceChildren()
+  setPlayMode(view.playMode??'focus')
   setSpeed(state.lost?0:tempo)
 }
 
@@ -139,6 +140,11 @@ function installPersistence() {
   const legacy=entries.find(e=>e.id==='main'&&readSlot('saved','main')===null)
   if(current||legacy) selectGame((current||legacy).id)
   else showGames()
-  setInterval(()=>{if(hasControl) saveLocal('resume')},5000)
+
+  // A tab can be discarded without a pagehide event. Try a vacant lock without disturbing a live owner.
+  setInterval(()=>{
+    if(hasControl) saveLocal('resume')
+    else if(playMode!=='focus'&&!games.open) requestGame(true)
+  },5000)
   setInterval(()=>{if(games.open) listGames()},30000)
 }

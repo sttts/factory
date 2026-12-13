@@ -132,7 +132,9 @@ A loaded truck can leave the yard while the customer still owes you money. The t
 
 **Game menu** lists all companies in this browser profile, most recently saved first. A new tab opens the list. Reloading resumes the current company. Choose **New company** to start another business. **Cancel** or **Esc** leaves your current company untouched.
 
-Only the active tab runs the simulation and saves. When you switch tabs, Factory saves before handing over control. Losing focus pauses the game. Regaining focus restores your chosen speed and respects a manual pause. No game time passes in the background.
+Hold **▶** for half a second, click its **▼** corner or press **↓** while it has keyboard focus. Choose **Only while focused** (the default), **While the tab is visible** (another window can have focus) or **Even in the background** (including a different selected tab). A gold corner marks either continuous mode. Each company remembers its setting. Manual pause and decisions that require an answer still stop the clock.
+
+Only one tab runs and saves each company. When another tab takes focus on the same company, the previous owner saves before handing over control. Background play is silent. Browsers can hide minimized windows, slow background timers or suspend a page entirely. Factory limits catch-up to two seconds per timer callback and does not simulate time spent with the game closed.
 
 Saves live in the browser profile. A different device, web address or private window has its own storage. Clearing site data deletes local saves.
 

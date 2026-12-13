@@ -2,6 +2,7 @@
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
 const saveVersion=4
+const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
 const mapModes=['Keine','Verkehr','Wartung','Gefahren','Abluft','Hitze']
 
@@ -101,6 +102,7 @@ function decodeSave(text) {
   const session=data.session
   if(session!==undefined) {
     if(!session||![0,1,2,4].includes(session.speed)||!mapModes.includes(session.overlay)||
+       session.playMode!==undefined&&!playModes.includes(session.playMode)||
        ![session.u,session.v,session.zoom].every(Number.isFinite)||session.zoom<.32||session.zoom>3.2||
        Math.max(Math.abs(session.u),Math.abs(session.v))>10000) fail()
 

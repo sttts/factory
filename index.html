@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="game/guide.css">
   <link rel="stylesheet" href="game/business.css">
   <link rel="stylesheet" href="game/button-help.css">
+  <link rel="stylesheet" href="game/playback.css">
   <link rel="stylesheet" href="game/building.css">
   <link rel="stylesheet" href="game/planner.css">
   <link rel="stylesheet" href="game/stations.css">
@@ -215,6 +216,7 @@
   <script defer src="game/save.js"></script>
   <script defer src="game/games.js"></script>
   <script defer src="game/handover.js"></script>
+  <script defer src="game/playback.js"></script>
   <script defer src="game/session.js"></script>
   <script defer src="game/registry.js"></script>
   <script defer src="game/audio/recordings.js"></script>
@@ -240,7 +242,7 @@
     <button data-panel="paper"><canvas></canvas>Zeitung</button>
     <div class="speeds" aria-label="Zeitsteuerung">
       <button data-speed="0" aria-label="Pause">Ⅱ</button>
-      <button data-speed="1" class="active" aria-label="Normaltempo">▶</button>
+      <button id="playButton" data-speed="1" class="active" aria-label="Normaltempo" aria-controls="playMenu" aria-expanded="false" aria-haspopup="menu">▶<span aria-hidden="true"></span></button>
       <button data-speed="2" aria-label="Doppeltes Tempo">▶▶</button>
       <button data-speed="4" aria-label="Vierfaches Tempo">▶▶▶</button>
     </div>
@@ -254,6 +256,22 @@
       </span>
     </button>
   </header>
+  <div id="playMenu" hidden role="menu" aria-labelledby="playTitle">
+    <strong id="playTitle">Wann läuft die Schicht?</strong>
+    <button role="menuitemradio" data-play="focus">
+      <b>Nur bei Fokus</b>
+      <small>Pause, sobald du das Fenster oder den Tab wechselst.</small>
+    </button>
+    <button role="menuitemradio" data-play="visible">
+      <b>Solange der Tab sichtbar ist</b>
+      <small>Die Schicht läuft weiter, wenn du in einem anderen Fenster arbeitest.</small>
+    </button>
+    <button role="menuitemradio" data-play="always">
+      <b>Auch im Hintergrund</b>
+      <small>Auch beim Tabwechsel läuft die Schicht weiter. Der Browser kann sie drosseln.</small>
+    </button>
+    <p>Pause gilt immer. Öffnest du dieselbe Firma in einem anderen Tab, übernimmt der aktive Tab.</p>
+  </div>
   <aside id="briefingShelf"></aside>
   <main>
     <canvas id="world" aria-label="Werk Blechstadt"></canvas>

@@ -44,6 +44,8 @@ function buttonHelp(btn) {
   if(tool==='plan') return actionHelp(floorPlan?'close':'planToggle')
   if(tool&&toolGroups[tool]) return actionHelp('tool',tool)
   if(panel||choice||tool) return actionHelp('panel',panel||choice||tool)
+  if(btn===playButton) return actionHelp('speed',speed)+'\n'+tr('Gedrückt halten oder ▼ wählen, um das Weiterspielen im Hintergrund einzustellen.')
+  if(btn.dataset.play) return btn.querySelector('small').textContent
   if(speed) return actionHelp('speed',speed)
   if(command==='inspection') {
     if(['fan','duct','stack','treatment'].includes(arg)) return constructionHelp(arg)
@@ -155,7 +157,7 @@ function installButtonHelp() {
   document.addEventListener('pointerdown',e=>{
     held=false
     dismissButtonHelp()
-    if(e.pointerType==='touch') queueButtonHelp(e,'touch',500)
+    if(e.pointerType==='touch'&&!playButton.contains(e.target)) queueButtonHelp(e,'touch',500)
   },true)
   document.addEventListener('pointermove',e=>{
     if(!hint) return

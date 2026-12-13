@@ -62,7 +62,8 @@ test('paused sessions preserve their camera, overlay and in-progress simulation'
 
 test('future and unknown schemas, missing modern fields and invalid camera settings fail closed',()=>{
   for(const edit of ['d.version++','d.version=-1','d.version="2"','d.format="other"','delete d.state.water',
-    'delete d.state.network','delete d.state.posts','d.session.speed=99','d.session.zoom=0','d.session.overlay="unknown"']) {
+    'delete d.state.network','delete d.state.posts','d.session.speed=99','d.session.playMode="invalid"',
+    'd.session.zoom=0','d.session.overlay="unknown"']) {
     assert.throws(()=>model(`
       const d=JSON.parse(serialize(startShift(),{speed:1,u:0,v:204,zoom:1,overlay:'Keine'}))
       ${edit}

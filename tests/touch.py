@@ -113,6 +113,19 @@ def check(engine):
                     'type': event, 'touchPoints': [dict(x=x, y=y, id=i+1) for i, (x, y) in enumerate(points)]
                 })
 
+            # Holding Play on a phone opens the mode picker without setting normal speed or showing a tooltip.
+            play = page.locator('#playButton').bounding_box()
+            touch('touchStart', [(play['x'] + play['width']/2, play['y'] + play['height']/2)])
+            page.locator('#playMenu').wait_for()
+            touch('touchEnd', [])
+            assert js("!playMenu.hidden && !helpBubble.isConnected && !speed")
+            tap('[data-play="visible"]')
+            assert js("playMenu.hidden && playMode==='visible' && !speed")
+            tap('#playButton')
+            assert js("speed===1 && playMenu.hidden")
+            tap('[data-speed="0"]')
+            page.wait_for_function('!sceneDirty')
+
             # A finger can move the menu to the bottom edge without panning the map.
             tap('#gameMenu')
             before = js('[camera.u,camera.v,camera.zoom]')

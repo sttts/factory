@@ -1,0 +1,31 @@
+/* The lower corner opens the same menu as holding Play. Gold marks a latched setting. */
+#playButton { position:relative; touch-action:none; -webkit-touch-callout:none }
+#playButton > span { position:absolute; bottom:0; right:0; width:45%; height:43%; border-radius:4px }
+#playButton > span::before {
+  content:""; position:absolute; right:2px; bottom:2px;
+  border:4px solid transparent; border-bottom:0; border-top:5px solid var(--ink)
+}
+#playButton:not([data-mode=focus]) > span { background:#ffc438; box-shadow:0 0 0 1px var(--ink) }
+#playButton[aria-expanded=true] > span::before { transform:rotate(180deg) }
+#playMenu {
+  position:fixed; z-index:90; width:min(340px,100vw - 12px); overflow:auto;
+  border:2px solid var(--ink); border-radius:9px; background:var(--paper);
+  box-shadow:3px 4px #172b3b62; font-size:15px; line-height:1.24
+}
+#playTitle {
+  display:block; padding:8px 12px; font-size:17px;
+  background:linear-gradient(#8ce8ce,var(--teal)); border-bottom:2px solid var(--ink)
+}
+#playMenu button {
+  position:relative; width:calc(100% - 12px); margin:6px; padding:7px 8px 7px 36px;
+  flex-direction:column; align-items:start; gap:2px; text-align:left
+}
+#playMenu button::before {
+  content:""; position:absolute; top:10px; left:9px; border:2px solid var(--ink);
+  width:13px; height:13px; border-radius:50%; background:#fffdf1
+}
+#playMenu button[aria-checked=true] { background:#b9efda }
+#playMenu button[aria-checked=true]::before { background:#076757; box-shadow:inset 0 0 0 3px #fffdf1 }
+#playMenu button:focus-visible { outline:3px solid #0961a1; outline-offset:1px }
+#playMenu small,#playMenu p { font-size:13px; font-weight:500; text-wrap:pretty }
+#playMenu p { margin:8px 12px 10px }
