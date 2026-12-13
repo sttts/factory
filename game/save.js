@@ -466,6 +466,7 @@ function validateState(s,fail) {
       !stageKeys.includes(rack.station)&&!/^line-\d+$/.test(rack.station)&&
       !(rack.station.startsWith('part-')&&Object.hasOwn(departments,rack.station.slice(5)))) fail()
   if(s.reorderProduct!=null&&!product(s.reorderProduct)) fail()
+  if(s.researchGoal!==undefined&&!technique(s.researchGoal)) fail()
   if(s.research) {
     const {id,remaining,months,started}=s.research
     if(!technique(id)||!Number.isFinite(remaining)||remaining<=0) fail()
