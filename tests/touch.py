@@ -64,8 +64,11 @@ def check(engine):
                 return {x:camera.x+u*camera.scale,y:camera.y+v*camera.scale}
             }""")
             assert js("({x,y})=>document.elementFromPoint(x,y+world.getBoundingClientRect().top)===world", pos)
+            assert js("!building && !drag && !pinch && !fingers.size && floorPlan.mode==='select'")
             page.locator('#world').tap(position=pos)
-            assert js('floorPlan.selection?.fixture===1'), js('[floorPlan.selection,camera]')
+            assert not errors, errors[:2]
+            assert js('floorPlan.selection?.fixture===1'), js("""[floorPlan.selection,camera,pointer,drag,pinch,
+                fingers.size,worksite().fittings[1],building,floorPlan.mode,document.activeElement.id]""")
 
         # Both views must be usable without mouse hover, even on a narrow phone.
         tap('#planToggle')
@@ -87,12 +90,18 @@ def check(engine):
             touch('touchEnd', [])
             assert js("worksite().fittings[1].y===7 && floorPlan.history.length===1 && state.fittings[1].y===5")
             assert js('[state.money,camera.u,camera.v]') == before
+            assert js("""()=>{
+                const undo=$('[data-edit=undo]'),r=undo.getBoundingClientRect()
+                return document.elementFromPoint(r.x+r.width/2,r.bottom-4)===undo
+            }""")
             tap('[data-edit=undo]')
+            assert js('!floorPlan.history.length && worksite().fittings[1].y===5')
 
         tap('[data-edit=matrix]')
         tap('.matrix [data-plan=tree]')
         assert js("building==='tree' && !floorPlan.catalogue")
         tap('#cancelBuild')
+        assert js('!building')
         tap('[data-edit=fold]')
         assert js("floorPlan.folded")
         tap_bench()

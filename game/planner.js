@@ -6,6 +6,7 @@ function startPlanner(target) {
   if(floorPlan||state.lost||state.remodel||decisionDesk.open) return
   if(toolView?.key!=='plan') leaveTool(false)
   const draft=newRemodel(state)
+
   // Keep the factory visible above the quote on a portrait phone.
   floorPlan={...draft,catalogue:camera.width>=800,folded:!target&&camera.width<800&&camera.height>camera.width}
   following=null
@@ -54,6 +55,9 @@ function queueChange(edit) {
     placementError=issue
     return updateUI(true)
   }
+
+  // The first successful edit needs space for undo and the quote, especially on phones.
+  if(coach.tip?.key==='plan:select') hideHint()
   if(camera.width<800) floorPlan.folded=false
   clearPlanTool()
   reviewPlan()
