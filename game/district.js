@@ -710,7 +710,7 @@ function partsPanel(s) {
   const n=s.network
   const needs=toolChains[s.product]
   return row('Aktiv',products[s.product].name)+
-    paragraph(needs.length?'Je Stück wird ein Teil jeder genannten Sorte gebraucht. Fehlende Teile liefert der Großhandel, solange der Zukauf an ist.':'Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.')+
+    paragraph(rawSlots[s.product]?'Eigene Sätze ersetzen die Lieferung Stück für Stück.':needs.length?'Je Stück wird ein Teil jeder genannten Sorte gebraucht. Fehlende Teile liefert der Großhandel, solange der Zukauf an ist.':'Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.')+
     row('Zukauf je Stück',unitMark(partsCost(s,s.product,0)))+button((n.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts')+
     button('Produktkatalog','catalog:'+s.product)+Object.entries(departments).filter(([type])=>listedForConstruction(s,type))
       .sort(([a],[b])=>Number(needs.includes(b))-Number(needs.includes(a)))

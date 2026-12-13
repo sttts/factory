@@ -194,6 +194,7 @@ function researchQuote(s,tech) {
   return {cost:Math.round(total*plans),months:Math.ceil(months*factor*plans),shared,early,saving:base-total,machineMonths}
 }
 function purchasePrice(s,id,type) {
+  if(substitutesRaw(id,type)) return offer(s,id)
   const component=componentFor(id,type)
   // Contract fabrication of large structures scales with the size of the ship or aircraft.
   if(type==='wing'||type==='hull') return Math.max(materialRate(type)*2,offer(s,id)*.5)

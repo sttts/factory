@@ -10,6 +10,8 @@ test('a real in-house mirror batch is stored without a sale, feeds a car exactly
     s.autoOrder=false
     s.job=s.purchase=null
     s.nextIncident=50
+    const quote=finishPlan(s,20)
+    if(!orderRemodel(s,quote.plan)) throw Error(quote.issue)
     companyOrder(s,20)
     for(let i=0;i<60*200&&s.job;i++) tick(s)
     const mirrorCount=stores(s,20)

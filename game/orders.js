@@ -64,7 +64,7 @@ function productionIssue(s,id,blanks) {
 
 // Reserve each kit and loose part separately. Chairs and wardrobes can draw from the same shelf.
 function quoteInputs(s,id,qty,stock,to) {
-  let raw=qty,parts=0,issue=''
+  let raw=qty,parts=0,owned=0,issue=''
   const take=(key,available,n)=>{
     const balance=stock[key]??available
     const used=Math.min(n,balance)
@@ -80,7 +80,7 @@ function quoteInputs(s,id,qty,stock,to) {
     const kits=stored+(bin?.type===null?staged:0)
     const local=loose+(bin?.type===type?staged:0)
     const left=qty-kits-local
-    parts+=(kits?kitCost(s,source)*kits:0)+local*materialRate(type)
+    owned+=(kits?kitCost(s,source)*kits:0)+local*materialRate(type)
 
     // One prepared set or one internal kit replaces one blank. Never order or cost both.
     if(substitutesRaw(id,type)) {
@@ -95,7 +95,7 @@ function quoteInputs(s,id,qty,stock,to) {
     if(!make&&!s.network.buyParts) issue||='Fehlt · '+departments[type][3]+' · Teilezukauf aus'
     if(s.money<unit) issue||='Zulieferer wartet auf Geld'
   }
-  return {raw,parts,issue}
+  return {raw,owned,parts:parts+owned,issue}
 }
 
 // Compare absolute days. The due month is inclusive, the customer pays after collection.
