@@ -76,13 +76,16 @@ function route(s, start, end) {
 function buildDoor(s,y,seconds=6) {
   if (s.lost || !doors.includes(y) || s.doors.has(y) || s.gaps?.includes(y) || s.money < DOOR_COST) return false
   startComparison(s)
+  const cause=manualCause(s,'door')
   s.doors.add(y)
+  noteAchievement(s,'door',{y})
   if(seconds) {
     const door={y}
     startAssembly(s,door,seconds)
     s.doorWork??=[]
     s.doorWork.push(door)
   }
+  recordIntervention(s,cause,'door')
   s.revision++
   book(s,-DOOR_COST,"Durchgang","capital",[wallX+.2,y+.5,1])
   s.assetValue+=DOOR_COST
@@ -106,11 +109,13 @@ function serviceRate(s,p) {
   const tech=s.workers.find(w=>w.serial===p.mechanic&&w.onDuty)
   return tech?.agent?.task==='Wartet die Presse'&&atStation(tech.agent)?1.9:1
 }
-function service(s, p) {
+function service(s,p,automatic=false) {
   if (serviceIssue(s,p)) return
+  const cause=automatic?null:manualCause(s,'service',p)
   p.service=serviceDuration(deviceActive(s,'spares'))
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
   p.state = 'Wartung'
+  recordIntervention(s,cause,'service')
   const lot=p.name?s.job:p.remaining?p:null
   if(lot) recordLotCost(lot,'upkeep',SERVICE_COST)
   book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(serviceMachine(s,p)))
@@ -252,8 +257,10 @@ function ship(s, dt) {
     if (s.packing >= 1) {
       s.packing -= 1
       s.waiting--
+      const worker=packingInventor(s)
+      firstPack(s,worker)
       s.packed++
-      recordPatentWork(s,'bench',packingInventor(s),s.product)
+      recordPatentWork(s,'bench',worker,s.product)
       recordThroughput(s)
       s.boxes=Math.max(0,s.boxes-1)
     }
@@ -272,6 +279,7 @@ function ship(s, dt) {
     const lifted=lift.load
     if(!s.job.internal) {
       measureLine(s)
+      firstPallet(s,lifted)
       s.lineLog.loaded+=lifted
     }
     s.delivered += lifted
@@ -339,7 +347,7 @@ function tick(s, dt = step, observe=true) {
     updateSpeed(s)
     s.nextCheck=s.time+.2
     for (const p of s.presses) {
-      if (!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p)
+      if (!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto && p.health<(p.threshold||20) && !p.service) service(s,p,true)
     }
   }
 

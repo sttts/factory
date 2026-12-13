@@ -297,8 +297,6 @@ function dispatch(s) {
   if(j.internal) return storeBatch(s,j)
   const {late,income,payment:due,penalty}=settlement(s,j,s.month*MONTH)
   customerResult(s,j,late)
-  s.deliveries++
-  s.totalSales+=s.delivered
   recordSales(s,j.product,j.qty)
   s.lastShipment=s.time
   if(j.spot) book(s,income,j.name,'sale',shippingBay(s))
@@ -308,10 +306,13 @@ function dispatch(s) {
   }
   s.lastBill={...modelFields(j),month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
+  const first=firstInvoice(s,j,income,due)
+  s.deliveries++
+  s.totalSales+=s.delivered
   recordFirstDelivery(s,j,s.lastBill)
   s.costs=0
   s.job=null
-  announce(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),'success','cash','shipment')
+  announce(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),'success',first?'account':'cash',first?'firsts':'shipment')
 }
 
 function handleMarket(s) {
@@ -366,6 +367,7 @@ function monthEnd(s) {
   hildeDeadline(s)
   for (const account of s.accounts.filter(a=>a.month<=s.month)) {
     book(s,account.amount,account.name,'sale')
+    receiptForInvoice(s,account)
   }
   s.accounts=s.accounts.filter(a=>a.month>s.month)
   const wages=payroll(s),energy=costOfEnergy(s)

@@ -613,17 +613,19 @@ function toggleRoute(s,from,to,material,type) {
 function holidayDelivery(s) {
   const n=s.network
   if(n.holiday!=='offen') return
+  const buyer=currentBuyers(s)[startingIndustries[s.foundingProduct??0].buyer]
   if(s.month>=2) {
     n.holiday='verpasst'
+    noteAchievement(s,'missed',{qty:s.delivered,customer:buyer})
     announce(s,s.foundingProduct?'Die Weihnachtsprämie ist weg. Der Auftrag bleibt bestehen.':
       'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
   } else if(s.delivered>=24) {
     n.holiday='geliefert'
     changeReputation(s,5)
-    const buyer=currentBuyers(s)[startingIndustries[s.foundingProduct??0].buyer]
     book(s,32,'Weihnachtsprämie · '+buyer,'sale',shippingBay(s))
+    noteAchievement(s,'premium',{qty:24,amount:32,customer:buyer})
     announce(s,s.foundingProduct?buyer+' · 24 × '+products[s.foundingProduct].name+' · Weihnachtsprämie · +32 M':
-      '24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.','success')
+      '24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.','success','account','firsts')
   }
 }
 

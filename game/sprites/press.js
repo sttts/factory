@@ -566,8 +566,29 @@ function officeIngot(x,y,z) {
   line([...iso(x+.04,y+.04,z+.14),...iso(x+.04,y+.48,z+.14)],'#ffffd9',1.2)
 }
 
+// Variegated rubber leaves rise above the reading lamp. The same pot appears in Hilde’s catalogue.
+function officePlant() {
+  oval(2,0,12,4,'#3526184d',null)
+  poly([-9,-13,9,-13,6,0,-6,0],gradient(-8,-9,9,-7,'#fbc179','#c35630','#8c3424'))
+  oval(0,-12,10,4,'#75361e','#9b4624',2)
+  line([-7,-10,-1,-9,7,-10],'#ffbc72',1.7)
+  line([0,-12,2,-33,0,-51],'#434427',2.4)
+  for(const [x,y,a] of [[0,-46,.1],[1,-38,-.96],[1,-32,.96],[1,-25,-1.15],[1,-18,1.27]]) {
+    local(x,y,()=>{
+      ctx.rotate(a)
+      ctx.beginPath()
+      ctx.moveTo(0,0)
+      ctx.bezierCurveTo(-9,-7,-5,-16,0,-19)
+      ctx.bezierCurveTo(6,-14,8,-5,0,0)
+      paint(gradient(-5,-9,5,-12,'#20734c','#77b24a','#3e8143'),ink,1.3)
+      line([0,-1,0,-14],'#c9dd69',1)
+      line([-3,-9,-2,-13],'#e8ef9d',1.25)
+    })
+  }
+}
+
 // Preserve the director's hand animation in the original illustration's coordinates.
-function directorRoom(t,tier,period,away,behindDesk,cue) {
+function directorRoom(t,tier,period,away,behindDesk,cue,s) {
   if (tier>=4) {
     tile(6.4,.8,2.22,2.74,1.72,'#be3d3f','#fcbd4a',2)
     tile(6.5,.9,2.23,2.54,1.52,null,'#ffb640',1.7)
@@ -591,15 +612,7 @@ function directorRoom(t,tier,period,away,behindDesk,cue) {
       for(const y of [18,30]) dot(1,y,2,ink)
     })
   }
-  if(tier>=3) {
-    at(6.45,1.34,2.24,()=>{
-      rect(-6,-9,12,10,'#c45d31')
-      for(let i=0;i<5;i++) {
-        const a=i/4*Math.PI
-        limb([0,-10,Math.cos(a)*11,-24-Math.sin(a)*8],'#609644',3.3)
-      }
-    })
-  }
+  if(tier>=3) at(6.45,1.34,2.24,officePlant)
   if(tier>=9) at(6.47,.76,2.21,()=>{
     cached('office-safe-'+Math.min(13,tier),-39,-53,90,104,()=>officeSafe(tier),2)
   })
@@ -646,6 +659,8 @@ function directorRoom(t,tier,period,away,behindDesk,cue) {
       line([x+9,13,x+19,13],'#edaf44',2)
     }
   })
+
+  if(s) deskCatalogue(s)
 
   // Convert the nib's paper coordinates into screen offsets from his chair.
   tile(...sheet,.76,.51,'#fffde0')

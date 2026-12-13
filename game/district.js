@@ -48,13 +48,17 @@ function networkPanel(id,s,win) {
 let toolView=null
 function toolModal(button) {
   const area=world.parentElement
-  for(const el of document.querySelectorAll('header,footer,#notifications,#nextNotice')) el.inert=!!button
+  // Keep the live map pausable without reopening the other business windows.
+  const watch=button?.dataset.tool==='constraints'
+  document.querySelector('header').inert=!!button&&!watch
+  for(const el of document.querySelectorAll('header > :not(.speeds)')) el.inert=watch
+  for(const el of document.querySelectorAll('footer,#notifications,#nextNotice')) el.inert=!!button
   if(!button) {
     for(const attr of ['role','aria-modal','aria-label']) area.removeAttribute(attr)
     return
   }
   area.setAttribute('role','dialog')
-  area.setAttribute('aria-modal','true')
+  area.setAttribute('aria-modal',String(!watch))
   area.setAttribute('aria-label',button.getAttribute('aria-label'))
 }
 

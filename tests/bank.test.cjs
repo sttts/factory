@@ -172,3 +172,22 @@ test('malformed portfolios cannot replace an existing save',()=>{
     `),/Dateiformat/)
   }
 })
+
+test('payroll outlook matches an actual new loan and a top-up even with a drawn credit line',()=>{
+  const results=model(`
+    const s=startShift()
+    setOverdraft(s,100)
+    book(s,-250,'Rechnung')
+    const rows=[]
+    for(const old of [undefined,1]) {
+      const current=s.loans.find(c=>c.id===old)
+      const before=serialize(s)
+      const preview=creditOutlook(s,100,24,current)
+      const unchanged=serialize(s)===before
+      const ok=borrow(s,100,true,24,old)
+      rows.push(unchanged,ok,preview.now===s.money,preview.next===forecastCash(s).next)
+    }
+    rows
+  `)
+  assert.deepEqual([...results],Array(8).fill(true))
+})

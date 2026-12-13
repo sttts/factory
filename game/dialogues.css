@@ -390,6 +390,7 @@ header [data-panel=paper].unread::after {
 .bank-offer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px;
   padding:6px 0; border-top:1px solid #cfb98e }
 .bank-offer strong { color:#80411e }
+.bank-offer .loan-cash { flex-basis:100%; border-top:1px dotted #947448; padding-top:3px }
 .bank-offer .group { margin:0 }
 .window.bank .group button { max-width:100%; overflow-wrap:anywhere }
 

@@ -1,7 +1,9 @@
 'use strict'
 
 function briefingBusy(s) {
-  return building||activeGroup||floorPlan||drag||registry.open||games.open||pendingInspection(s)||s.patents?.popup||s.remodel
+  const followingOrder=!hintBook.off&&!s.deliveries&&s.month<2&&s.money>=0&&!s.briefings?.current
+  return followingOrder||toolView||building||activeGroup||floorPlan||drag||registry.open||games.open||
+    pendingInspection(s)||s.patents?.popup||s.remodel||$('#win-paper.delivered')
 }
 function pendingBriefing(s) {
   const v=s.briefings?.current

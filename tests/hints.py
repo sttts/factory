@@ -53,23 +53,28 @@ def check(engine):
         found_company(page)
         js('setSpeed(0);updateUI(true)')
         topic('tour:0')
-        assert 'Blechdosen' in bubble.inner_text()
-        assert js("coach.anchor===$('#counter') && tour.length>=7")
+        assert all(text in bubble.inner_text() for text in js("""[state.job.name,products[state.product].name,
+            modelCards.get(state.job.modelKey).model,products[state.product].material,state.presses[0].name,'24','32 M']"""))
+        assert js("coach.anchor===$('#guide') && !coach.innerText.includes(' / 7')")
         first = js('gameId')
         snapshot = js('snapshot()')
 
-        # Interactive controls still work, and closing an opened menu resumes the tour.
+        # Opening a menu is independent of the welcome. Dismissal leaves the floor clear, even after reload.
         page.locator('#counter').click()
         topic('orderList')
         beside_dialog()
         page.keyboard.press('Escape')
-        topic('tour:1')
+        topic('tour:0')
         page.locator('#coach [data-hint=next]').click()
-        topic('tour:2')
+        assert bubble.is_hidden() and js('hintBook.step===1')
         assert js("snapshot()") == snapshot
         js("saveLocal('resume')")
         page.reload(timeout=30000)
-        topic('tour:2')
+        page.wait_for_function('hasControl')
+        assert js("hintBook.step===1 && coach.hidden")
+        page.locator('[data-speed="0"]').click()
+        topic('controls')
+        assert 'Ⅱ' in bubble.inner_text() and '▶' in bubble.inner_text()
         page.locator('#coach .dismiss').click()
         assert bubble.is_hidden()
 
@@ -123,7 +128,9 @@ def check(engine):
         close_panel('help')
 
         # First events point to the real action without placing orders or accepting terms.
-        js('state.time=10;state.purchase=null;state.reorderProduct=0;updateUI(true)')
+        js('state.time=10;state.lastReceipt=10;state.purchase=null;state.reorderProduct=0;updateUI(true)')
+        assert bubble.is_hidden()
+        js('state.deliveries=1;state.network.holiday="geliefert";updateUI(true)')
         topic('event:receipt')
         assert js("coach.anchor.dataset.deal==='purchase' && state.money===200")
         page.locator('#coach [data-hint=next]').click()
@@ -157,12 +164,12 @@ def check(engine):
         assert js("building==='bench' && state.money===200")
         page.locator('#cancelBuild').click()
 
-        # Check the explanation catalogue in every language and the whole tour on a narrow phone.
+        # Check the explanation catalogue in every language and replay the current goal on a narrow phone.
         page.set_viewport_size({'width': 320, 'height': 480})
         help_action('reset')
-        for i in range(js('tour.length')):
-            topic(f'tour:{i}')
-            page.locator('#coach [data-hint=next]').click()
+        topic('tour:0')
+        assert js("coach.querySelector('strong').innerText===tr(guideGoal(state))")
+        page.locator('#coach [data-hint=next]').click()
         assert bubble.is_hidden()
         lab.click()
         topic('panel:lab')

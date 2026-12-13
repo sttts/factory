@@ -64,20 +64,21 @@ function componentCalculation(s,id,type) {
   const cost=orderCost(s,order),cash=runway(s,order,cost)
   const factor=lot/(1-scrap)
   return row(button(products[id].name,'catalog:'+id),componentLink(type))+
+    row('Geschätzter Mehrgewinn',profitLabel(extra)+' / Monat')+paybackSummary(q)+
+    row('Investition',mark(investment))+row('Kasse danach',profitLabel(s.money-investment))+
+    row('Mehrmarge je Stück',profitLabel(q.saving))+row('Engpassverlust',unitMark(loss)+' / Monat')+
+    (competing.length?row('Wartezeit',competing.map(key=>products[key].name).join(' · ')):'')+
     row('Auftrag',order.qty+' Stück')+row('Vorrat',stocked+' Stück')+
     '<div class="siteLine" style="border-color:#21776c">'+
     row('Zukauf · '+lot+' Stück',unitMark(buying*factor))+
     row('Eigenfertigung · '+lot+' Stück',unitMark(unit*factor))+
+    '<details data-fold="component-cost"><summary>Kalkulation</summary>'+
     row('Materialkosten',unitMark(q.material*lot))+row('Löhne',unitMark(q.labour*lot))+
     row('Energie und Unterhalt',unitMark(q.power*lot))+row('Wartung',unitMark(q.upkeep*lot))+
-    row('Transport',unitMark(q.transport*lot))+row('Ausschuss',unitMark((factor-lot)*unit))+'</div>'+
-    row('Mehrmarge je Stück',profitLabel(q.saving))+row('Engpassverlust',unitMark(loss)+' / Monat')+
-    (competing.length?row('Wartezeit',competing.map(key=>products[key].name).join(' · ')):'')+
-    row('Investition',mark(investment))+row('Geschätzter Mehrgewinn',profitLabel(extra)+' / Monat')+
-    paybackSummary(q)+
+    row('Transport',unitMark(q.transport*lot))+row('Ausschuss',unitMark((factor-lot)*unit))+
+    paragraph('Beispiel · 300 M ÷ 0,50 M = 600 Stück · 100 / Monat → 6 Monate')+'</details></div>'+
     '<div class="treeIntro">'+row('Geschätzter Gewinn',profitLabel(cost.net))+
     (cash?row('Tiefster Kontostand bis '+dateAt(cash.due),profitLabel(cash.minimum)):row('Verfügbar','—'))+'</div>'+
-    paragraph('Beispiel · 300 M ÷ 0,50 M = 600 Stück · 100 / Monat → 6 Monate')+
     button('Was kann mein Werk noch herstellen?','invest:list')
 }
 
@@ -94,7 +95,8 @@ function investmentPreview(s,added,q,results) {
   const recurring=energy+wages
   const pair=(label,value)=>'<span>'+tr(label)+'<b>'+tr(value)+'</b></span>'
   const increase=results?results[1].profit-results[0].profit-wages:0
-  return '<div class="plan-cost">'+pair('Einbau',mark(q.fees))+pair('Personal',String(staff))+
+  return '<div class="plan-cost">'+pair('Kasse danach',bankMark(s.money-q.cost))+
+    (q.fees?pair('Einbau',mark(q.fees)):'')+pair('Personal',String(staff))+
     pair('Laufende Kosten',unitMark(recurring)+' / Monat')+'</div>'+
     (support?'<p>'+tr('Zusatzgeräte')+' · '+equipment.map(o=>tr(buildables[o.type][0])).join(' · ')+' + '+tr(mark(support))+'</p>':'')+
     '<div class="plan-cost">'+pair('Gebundenes Kapital',mark(Math.max(0,total)))+

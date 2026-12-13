@@ -1,0 +1,162 @@
+"""Found a real workshop and compare the editable doorway, breaks and waiting in the offline game."""
+from pathlib import Path
+import sys
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_workshop, select_language
+
+
+game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
+
+
+def play(browser, choice, width, height):
+    mobile = width < 800
+    page = browser.new_page(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=mobile)
+    page.set_default_timeout(10000)
+    js = page.evaluate
+    errors = []
+    page.on('pageerror', lambda e: errors.append(e.stack))
+    page.goto(game.as_uri(), timeout=30000)
+    found_workshop(page, company='Krone & Töchter')
+    guide = page.locator('#win-guide')
+    primary = guide.locator('.primary-action')
+
+    def activate(target):
+        if mobile:
+            target.tap()
+        else:
+            target.focus()
+            page.keyboard.press('Enter')
+        assert not errors, errors[:2]
+
+    def capture(name):
+        if '--capture' in sys.argv:
+            page.mouse.move(2, 2)
+            page.screenshot(path=Path(gettempdir()) / f'factory-opening-{choice}-{name}.png')
+
+    def advance(seconds):
+        js("""seconds=>{
+            const s=state
+            while(!s.lost && motionTime(s)+1e-6<seconds) tick(s,step/secondsPerDay)
+            updateUI(true)
+            render(s)
+        }""", seconds)
+        assert not errors, errors[:2]
+
+    def unobstructed(point):
+        page.wait_for_function("""coord=>{
+            const [u,v]=iso(...coord)
+            const x=camera.x+u*camera.scale, y=camera.y+v*camera.scale+world.getBoundingClientRect().top
+            return document.elementFromPoint(x,y)===world
+        }""", arg=point)
+
+    # Move the camera from the paid load to the machine. Keep the same guide and its expanded route.
+    page.locator('#coach[data-topic="tour:0"]').wait_for()
+    assert js("coach.innerText.includes(state.job.name) && coach.innerText.includes('120') && !speed")
+    page.wait_for_timeout(200)
+    capture('welcome')
+    activate(page.locator('#guide'))
+    js("window.startGuide=$('#win-guide')")
+    assert primary.get_attribute('data-action') == 'followGoal:truck'
+    activate(primary)
+    unobstructed(js('receivingBay(state.purchase.dock,state)'))
+    assert js("startGuide===$('#win-guide') && !speed && state.money===200")
+    advance(7)
+    assert primary.get_attribute('data-action') == 'followGoal:machine'
+    activate(primary)
+    unobstructed(js('[state.presses[0].x+1,state.presses[0].y+1,1.3]'))
+    advance(22)
+    assert js("state.cart.stopped && state.chatting && coach.hidden")
+    activate(guide.locator('details[data-fold=material] summary'))
+    assert primary.get_attribute('data-action') == 'compareDoor'
+    activate(guide.locator('.group [data-action="followGoal:cart"]').first)
+    unobstructed(js('[state.cart.x+.5,state.cart.y+.5,.8]'))
+    assert js("startGuide===$('#win-guide') && startGuide.querySelector('details').open")
+    assert js("startGuide.innerText.includes(employee(state,5).name) && startGuide.innerText.includes(employee(state,6).name)")
+    capture('jam')
+
+    # Keyboard, translated text and tap controls share one preview. Starting the trial buys nothing.
+    if choice == 'stagger':
+        for code in ('en', 'fr', 'es', 'it', 'ja', 'zh', 'de'):
+            select_language(page, code)
+            assert js("""()=>{
+                const body=startGuide.querySelector('.content')
+                return body.scrollWidth<=body.clientWidth+1 && body.innerText.includes(tr(openingJam(state))) &&
+                  [...body.querySelectorAll('button')].every(b=>buttonHelp(b))
+            }"""), code
+    before = js('serialize(state)')
+    activate(primary)
+    page.locator('.holiday-trial').wait_for(timeout=40000)
+    assert js("state.money===200 && state.doors.size===1")
+    assert js('serialize(state)') == before
+    assert js("floorPlan.draft.doors.has(6) && floorPlan.result.cost===25 && !floorPlan.result.issue")
+    unobstructed([5.5, 6.5, 0.4])
+    forecast = js("""[...document.querySelectorAll('.holiday-trial tbody tr')].map(tr=>[
+        parseInt(tr.cells[1].textContent),tr.cells[1].innerText.includes('32 M'),parseInt(tr.cells[2].innerText)
+    ])""")
+    assert forecast == [[12, False, 78], [28, True, 78], [24, True, 74]], forecast
+    assert js("""['order','stagger','discard'].every(k=>{
+        const btn=document.querySelector('[data-edit='+k+']')
+        return buttonHelp(btn)&&btn.offsetHeight>=38
+    })""")
+    capture('choice')
+    activate(page.locator(f'#planner [data-edit={choice}]'))
+    assert js("startGuide===$('#win-guide') && !floorPlan && !speed && startGuide.querySelector('details').open")
+    assert js('[state.money,state.talks,state.doors.size]') == [175 if choice == 'order' else 200, choice != 'stagger',
+                                                                 2 if choice == 'order' else 1]
+    if choice == 'discard':
+        assert js('serialize(state)') == before
+    else:
+        assert js("!startGuide.querySelector('[data-action=compareDoor]') && !!state.problemFollowup")
+    advance(50)
+    if choice != 'discard':
+        assert guide.locator('.intervention').is_visible()
+        capture('result')
+    advance(121)
+    if page.locator('#win-paper').is_visible():
+        page.keyboard.press('Escape')
+    observed = js('[state.delivered,state.network.holiday==="geliefert",state.mood]')
+    assert observed == forecast[['discard', 'order', 'stagger'].index(choice)], observed
+    assert js("""state.job.qty===120 && !state.deliveries && !state.accounts.length &&
+        state.ledger.filter(b=>b.amount===32).length===Number(state.network.holiday==='geliefert')""")
+    assert guide.locator('.order-steps b').all_text_contents() == js("""[
+        Math.min(...state.presses.map(p=>p.made)),
+        state.packed+state.lift.load+state.delivered,state.delivered].map(String)""")
+    assert 'Werkzeugkästen' in guide.inner_text() and '90 M · 2 Mon.' in guide.inner_text()
+    assert ('Papiertüten' in guide.inner_text()) == (choice == 'discard')
+    capture('bonus')
+
+    # A missing bonus leaves the signed order intact. Let the same customer pay and reinvest once.
+    if choice == 'discard':
+        js("""()=>{
+            const s=state
+            for(let i=0;i<60*600&&!s.deliveries;i++) tick(s,step/secondsPerDay)
+            updateUI(true)
+        }""")
+        assert js("state.achievements.invoice.amount===360 && !state.achievements.receipt")
+        assert 'Rechnung gestellt' in guide.inner_text() and '+360 M' in guide.inner_text()
+        capture('invoice')
+        js("""()=>{
+            const s=state
+            for(let i=0;i<60*120&&!s.achievements.receipt;i++) tick(s,step/secondsPerDay)
+            updateUI(true)
+        }""")
+        assert js("state.achievements.receipt.amount===360 && !speed")
+        assert 'Zahlung erhalten' in guide.inner_text()
+        capture('receipt')
+        before = js('state.money')
+        activate(guide.locator('[data-action="followGoal:lab"]').first)
+        assert js('state.money') == before
+        activate(page.locator('#win-lab [data-action="research:1"].press-pick'))
+        assert js('state.money') == before - 90 and js("state.research.id===1")
+    assert not errors, errors[:2]
+    print(choice, width, 'Christmas forecast and observed results agree', observed, flush=True)
+    page.close()
+
+
+with sync_playwright() as pw, pw.chromium.launch() as browser:
+    play(browser, 'order', 1366, 768)
+    play(browser, 'stagger', 390, 844)
+    play(browser, 'discard', 1366, 768)

@@ -57,6 +57,17 @@ function loanContract(s,balance,fixed,months,id=++s.lastLoan) {
   return {id,balance,fixed,rate:loanRate(s),installment:monthlyPrincipal(balance,months),next:s.month+1}
 }
 
+// Use the same instalments and overdraft rules as a signed loan. Never touch the live ledger.
+function creditOutlook(s,amount,months,old) {
+  const extra=loanContract(s,bankAmount(amount+(old?.balance||0)),old?.fixed??true,months,old?.id??s.lastLoan+1)
+  const money=bankAmount(s.money+amount)
+  const move=overdraftMovement(money,s.overdraft)
+  const draft={...s,money:bankAmount(money+move),overdraft:{...s.overdraft,used:bankAmount(s.overdraft.used+move)},
+    loans:[...s.loans.filter(c=>c!==old),extra]}
+  updateDebt(draft)
+  return {now:draft.money,next:forecastCash(draft).next}
+}
+
 // Increasing one loan replaces only that contract. A separate loan preserves every existing rate.
 function borrow(s,amount,fixed,months=36,id=0) {
   if(!Number.isSafeInteger(amount)||amount<=0||amount>availableCredit(s)||!loanTerms.includes(months)) return

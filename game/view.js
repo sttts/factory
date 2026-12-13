@@ -389,7 +389,8 @@ function paintWorker(s,w,index,x,y,bed) {
 
     // Play a reaction in the same depth layer as the worker's body and hands.
     const role=task==='talk'?'break':task==='smoke'?'smoke':pose
-    const cue=visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!back&&!cargo&&!rushed&&!bed&&
+    const proud=(task==='pack'||task==='assist')&&!bed&&!cargo&&!w.pastime&&sceneGesture(s,'product',w)
+    const cue=proud||visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!back&&!cargo&&!rushed&&!bed&&
       atStation(a)&&air[0]<coughLevel&&air[1]<sweatLevel&&visualFor(s,w,role,x+offset,y)
     crewSprite(s,w,x+offset,y,face,pose,{stride,reach,cargo,back,air,cache,rushed,cue})
   }

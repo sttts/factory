@@ -1,0 +1,19 @@
+/* A folded colour proof and the ledger share one place in the director's window. */
+.wealth { margin-block:8px; padding:7px; background:#fff9e6; border-block:3px double #b69855; overflow-wrap:anywhere }
+.wealth-target { display:grid; grid-template-columns:30% minmax(0,1fr); align-items:center; gap:9px; font-size:14px }
+.wealth-target canvas { width:100%; filter:drop-shadow(0 2px 1px #70451450) }
+.wealth-target :is(strong,b,span,small) { display:block }
+.wealth-target strong { font:bold 18px/1.2 Georgia,serif; color:#12564f; margin-bottom:4px }
+.wealth-target small { font-size:13px }
+.wealth .meter { height:8px; margin-block:3px }
+.wealth .meter i { background:#28a18b }
+.wealth .wealth-date { display:block; font-weight:700; color:#16586a; margin-top:5px }
+.window .wealth p { margin:6px 0; font-size:14px }
+.window .wealth .group { margin:6px 0 0; gap:4px }
+.wealth button { flex:auto; min-height:38px; padding:5px 8px; font-size:14px }
+.wealth-book,.wealth-support { margin-top:7px; padding-top:5px; border-top:1px solid #ba9b69 }
+.wealth-support .row,.wealth-book .row { font-size:14px; margin-block:3px }
+.wealth-list { margin:7px 0 }
+.wealth-list button { width:100%; justify-content:space-between; gap:8px; margin-bottom:4px; padding-inline:12px }
+.wealth-list span { text-align:left }
+.wealth-list b { flex-shrink:0 }

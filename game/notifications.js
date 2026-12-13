@@ -221,7 +221,7 @@ function scheduleNotices(next,now) {
 }
 
 function updateNotices(s) {
-  if(!inboxes.has(s)&&!s.messages.length&&s.time<2) {
+  if(hintBook.off&&!inboxes.has(s)&&!s.messages.length&&s.time<2) {
     onAnnouncement(s,'24 Stück bis Ende Dezember bringen 32 M extra.','info','guide','intro')
   }
   const {notes:items,deadlines}=inbox(s)
@@ -249,11 +249,20 @@ function updateNotices(s) {
       cards.push(action)
     }
     if(saveWarning) cards.push({key:'save',level:'critical',text:saveWarning})
-    if(!building&&s.cart.stopped) {
+    if(!building&&s.cart.stopped&&!s.incident&&!s.strike&&!open.some(item=>item.key==='production')) {
       items.delete('cart')
       cards.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert · Hilfe →',panel:'guide'})
     }
-    if(!building) cards.push(...[...items.values()].reverse())
+    if(!building) {
+      // The first operator and the guide share a single shelf slot. Every entry remains in the journal.
+      const notes=[...items.values()].reverse()
+      if(!hintBook.off&&!s.deliveries&&s.month<=2) {
+        const urgent=notes.filter(n=>noticeRank[n.level]>1)
+        const story=notes.find(n=>n.key==='firsts'||n.key==='intervention')
+        cards.push(...urgent)
+        if(!cards.length&&notes.length) cards.push(story||notes[0])
+      } else cards.push(...notes)
+    }
   }
   scheduleNotices(next,now)
   cards.sort((a,b)=>noticeRank[b.level]-noticeRank[a.level])

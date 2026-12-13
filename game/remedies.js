@@ -42,6 +42,7 @@ function remedySite(s,type,station,point) {
     if(editRemodel(draft,choice)) continue
     const q=reviewRemodel(draft)
     if(!q.issue) {
+      choice.duration=q.duration
       cache.places.set(key,choice)
       return choice
     }
