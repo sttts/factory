@@ -227,7 +227,7 @@ function equipment(s,i,o) {
       case 'tree': districtTree(x+.5,y+.5,152,factoryWeather(s).season);break
       case 'pane': case 'gate': drawOpening(o);break
       case 'wall': wall(x,y,1,o.rot?-1:1,1.88,false);break
-      case 'fence': fence(x,y,o.rot?-1:1);break
+      case 'fence': fence(x,y+railOffset(o),o.rot?-1:1);break
       default:
         departmentSprite(s,o)
         if(departments[type]) machinePatina(o,motionTime(s))
@@ -305,9 +305,10 @@ function floorMarkings(s) {
     tile(4,10,.05,8,1,'#ffb12270','#ff5811',3)
     for(const row of [9,11]) tile(4,row,.06,8,1,'#45e88e38','#1a9968',2)
   }
-  if(overlay==='Verkehr'||overlay==='Gefahren'&&s.lift.route) {
+  if(overlay==='Verkehr'||overlay==='Gefahren') {
     const points=s.lift.route?.points||[[liftRamp(s),liftLane],[liftBay,liftLane]]
-    const trail=points.flatMap(([x,y])=>iso(x,y,.06))
+    const aisle=s.lift.route&&s.lift.load?[...points].reverse():points
+    const trail=[...aisle,...pickupCurve,[forkStop,handoverLane]].flatMap(([x,y])=>iso(x,y,.06))
     line(trail,'#52382599',7)
     line(trail,s.lift.blocked?'#ff6436':'#ffce38',4)
   }

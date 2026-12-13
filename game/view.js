@@ -404,8 +404,8 @@ function drawYard(s,enqueue,sky,fire) {
   parkDirectorCar(s,capital,sky,enqueue)
   const place=tributeLocation(s)
   enqueue(place.x+place.y,()=>monument(s,gift,place.x,place.y,tier))
-  const handover=liftTrolley(s.lift.progress)
-  enqueue(handover.x+handover.y-.14,()=>loadingCart(s,handover))
+  const lift=liftPosition(s)
+  enqueue(palletStand.x+palletStand.y-.14,()=>loadingCart(s,lift))
   if(s.remodel||s.nextWork) drawWorksite(s,enqueue)
 
   const pickup=s.freight?.[0]
@@ -434,7 +434,6 @@ function drawYard(s,enqueue,sky,fire) {
   if(departure>=5&&!evacuation(s)) enqueue(truckX+truckY+1.6,()=>{
     person(8,truckX+1.15,truckY+.52,t,-1,'receive',0,0,0,1,shopEra(s))
   })
-  const lift=liftPosition(s)
   enqueue(lift.x+lift.y,()=>{
     forklift(s,lift)
     const c=Math.cos(lift.angle),v=Math.sin(lift.angle)

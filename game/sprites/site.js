@@ -401,7 +401,7 @@ function workshopDetails(s) {
   }
 }
 
-// Pallets slide directly onto the raised fork tines at the end of their return journey.
+// The runners leave two open channels for the tines.
 function pallet(x,y,z,n,id,last=false) {
   if(!n) return
   for(const a of [.015,.335,.655]) block(x,y+a,z-.07,.77,.1,.07,wood)
@@ -409,16 +409,29 @@ function pallet(x,y,z,n,id,last=false) {
   at(x+.385,y+.385,z+.087,()=>printedCarton(id,n,last))
 }
 
-function loadingCart(s,cart) {
-  const x=cart.x-cart.w,y=cart.y-cart.d
-  shade(x,y,.81,.82)
-  for(const u of [.1,.73]) wheel(x+u,y+.79,.105,5,0)
-  block(x,y,.14,.82,.82,.09,gold)
+function waitingPallet(s,offset=0) {
+  const {x,y,w,d}=palletStand
   const n=s.atLift||0
-  pallet(x,y,.34,Math.min(n,12),s.product,isFinalPallet(s,Math.min(n,12)+s.lift.load)&&n<=12)
-  if(n>12) {
-    const stand=liftTrolley(0)
-    pallet(stand.x+.47,stand.y-.41,.1,Math.min(n-12,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=24)
+  pallet(x-w,y-d-offset,.34,Math.min(n,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=12)
+}
+
+function loadingCart(s,lift) {
+  const x=palletStand.x-palletStand.w,y=palletStand.y-palletStand.d
+
+  // The receiving stop is fixed. The next pallet can roll up only after the
+  // loaded forks have withdrawn completely from the first slot.
+  const rack=s.fittings[4]
+  const run=onMap(rack,...shipmentFeed)?1.16:0
+  shade(x,y-run,.82,.82+run)
+  for(const v of [-run+.04,.7]) block(x+.04,y+v,0,.73,.08,.2,darkSteel)
+  block(x,y-run,.16,.82,.82+run,.08,gold)
+  for(let v=.74;v>-run;v-=.118) {
+    pipe([...iso(x+.04,y+v,.235),...iso(x+.78,y+v,.235)],1.9)
   }
+  for(const u of [.04,.68]) block(x+u,y+.76,.24,.1,.06,.09,red)
+  const n=s.atLift||0
+  const feed=s.lift.load?liftPace(Math.max(0,Math.min(1,(s.lift.progress-.59)/.08)),.2):1
+  if(n>12&&feed===1&&run) pallet(x,y-run,.34,Math.min(n-12,12),s.product,isFinalPallet(s,n+s.lift.load)&&n<=24)
+  if((run||feed===1)&&(!lift.inserting||lift.loaded)) waitingPallet(s,run*(1-feed))
   hitBox('order',x+.37,y+.37,-.22,68,84,'Übergabe an den Stapler',n+' Stück bereit · '+(s.toLift||0)+' unterwegs')
 }

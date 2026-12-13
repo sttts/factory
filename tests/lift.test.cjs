@@ -14,6 +14,36 @@ const yard=`
   }
 `
 
+test('the driver passes a fixed pallet, inserts the forks end-on and lifts before reversing',()=>{
+  const result=model(yard+`
+    let behind=false,insert=false,raised=false,withdraw=false,copy
+    const {x,y,w,d}=palletStand
+    for(let i=0;i<600&&!s.delivered;i++) {
+      ship(s,dt)
+      const p=liftPosition(s)
+      if(palletStand.x!==x||palletStand.y!==y) throw Error('Stand moved')
+      if(copy) {
+        ship(copy,dt)
+        if(JSON.stringify(liftPosition(copy))!==JSON.stringify(p)) throw Error('Resume moved the forks')
+      }
+      if(!p.loaded&&p.x-1.81>x+w&&Math.abs(p.y-y)<.01) behind=true
+      if(!p.loaded&&p.inserting&&p.x-1.81<x+w) {
+        if(!behind||p.angle!==0||Math.abs(p.y-y)>.001||p.reach!==.27) throw Error('Misaligned approach')
+        insert=true
+        copy??=deserialize(serialize(s))
+      }
+      if(p.loaded&&!raised) {
+        if(!insert||Math.abs(p.x-1.78-(x-w))>.001||Math.abs(p.y-.41-(y-d))>.001) throw Error('Sliding pallet')
+        if(p.gear!==0) throw Error('Driving during lift')
+        if(p.reach>.48) raised=true
+      }
+      if(raised&&p.loaded&&p.gear===1&&p.inserting) withdraw=true
+    }
+    ;[behind,insert,raised,withdraw,s.delivered]
+  `)
+  assert.deepEqual([...result],[true,true,true,true,12])
+})
+
 test('forks, load and swinging counterweight clear the post in both directions including after reload',()=>{
   const results=model(yard+`
     if(!addBuilding(s,post())) throw Error('Cannot place the obstacle')
@@ -112,6 +142,29 @@ test('a yard vehicle occupies the detour and the driver replans without cutting 
     ;[stopped,swerved,loadedWait,s.delivered]
   `)
   assert.deepEqual([...result],[true,true,true,12])
+})
+
+test('the side truck and the loading manoeuvre yield in either arrival order',()=>{
+  const result=model(`
+    const delivered=[]
+    for(const start of [0,30,150,270,330]) {
+      ${yard}
+      if(start===30) s.lift.dock=11
+      s.network.traffic=initialTraffic(0,false)
+      s.network.traffic.cars=[]
+      for(let i=0;i<1200;i++) {
+        if(i===start) s.freight=[{line:1,product:0,qty:12,customer:'Großhandel',price:1,spot:true,elapsed:0}]
+        handlePickups(s,motionSeconds(dt))
+        ship(s,dt)
+        const truck=pickupPosition(s)
+        if(truck&&liftOverlap(liftPosition(s),pickupBody(truck))) throw Error('Crossed a truck')
+        if(s.delivered&&!truck) break
+      }
+      delivered.push(s.delivered===12&&!s.freight.length)
+    }
+    delivered
+  `)
+  assert.deepEqual([...result],[true,true,true,true,true])
 })
 
 test('a new order cannot move the ramp during a trip and malformed saved paths are refused',()=>{

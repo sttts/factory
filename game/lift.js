@@ -4,7 +4,11 @@
 // follow the front axle and the counterweight swings out behind it.
 const liftBay=10.77,liftLane=10.73,liftAxle=.55,liftHome=5.52
 const trolleyStand=[10,9]
+const shipmentFeed=[trolleyStand[0],trolleyStand[1]-1]
 const liftTurn=Math.PI/4
+const handoverLane=liftLane-1, forkStop=11.87
+const pickupStart=.2,pickupAligned=.371,pickupSeated=.473,pickupEnd=1-pickupStart
+const palletStand={x:forkStop-1.37,y:handoverLane,w:.41,d:.41}
 function liftRamp(s) {
   const dock=shippingDock(s)
   return dock?dock+1.4:liftHome
@@ -22,13 +26,18 @@ function liftOverlap(p,b,margin=0) {
     return Math.abs(u)<b.w+a*length+h*width+margin&&Math.abs(w)<b.d+h*length+a*width+margin&&
       Math.abs(c*u+v*w)<length+b.w*a+b.d*h+margin&&Math.abs(c*w-v*u)<width+b.w*h+b.d*a+margin
   }
+  // Only aligned tines can enter the two openings under the stationary pallet.
+  if(b===palletStand&&p.inserting&&p.x>=forkStop-1e-6&&Math.abs(p.y-handoverLane)<.001&&Math.cos(p.angle)>.999999) return false
   return overlaps(-.12,.86,.52)||overlaps(-1.39,.43,p.loaded?.42:.29)
 }
 
-// Fences occupy the rail down the middle of their tile, leaving room alongside it.
+// Leave space for the swinging load along the south side of the forklift lane.
+function railOffset(o) {
+  return o.type==='fence'&&!o.rot&&o.y===11?.25:0
+}
 function liftBlock(o,x,y) {
   const rail=o?.type==='fence'
-  return {x:x+.5,y:y+.5,w:rail&&o.rot?.07:.5,d:rail&&!o.rot?.07:.5}
+  return {x:x+.5,y:y+.5+(rail?railOffset(o):0),w:rail&&o.rot?.07:.5,d:rail&&!o.rot?.07:.5}
 }
 
 // Keep the two handovers and the current vehicle clear. Allow layout changes
@@ -37,15 +46,8 @@ function blocksLift(s,o,x,y) {
   if(y<8||x<3||o.raised||['hall','path','road','dock','gate'].includes(o.type)) return false
   const b=liftBlock(o,x,y)
   const stop=x=>liftOverlap({x,y:liftLane,angle:0,loaded:true},b,.025)
-  return roadOverlap(liftTrolley(0),b)||stop(liftHome)||stop(liftBay)||stop(liftRamp(s))||liftOverlap(liftPosition(s),b,.025)
-}
-
-// The dispatcher holds the trolley next to the lane until the forks line up.
-function liftTrolley(progress) {
-  const approach=Math.max(0,1-Math.abs(progress-.5)/.08)
-  const t=approach*approach*(3-2*approach)
-  const [x,y]=trolleyStand
-  return {x:x+.5-1.1*Math.min(1,2*t),y:y+.5+1.23*Math.max(0,2*t-1),w:.41,d:.41}
+  return roadOverlap(palletStand,b)||stop(liftHome)||stop(liftBay)||stop(liftRamp(s))||
+    liftOverlap(liftPosition(s),b,.025)||x>=10&&pickupSweep.some(p=>liftOverlap(p,b,.025))
 }
 
 // Paths and docks are driveable. The trolley has its own smaller footprint.
@@ -54,7 +56,7 @@ function liftYard(s) {
   if(m.yard) return m.yard
 
   // The fork tips reach into the rear of the dispatch truck, never through it.
-  const blocks=[liftTrolley(0),{x:2.6,y:11.5,w:1,d:2}]
+  const blocks=[palletStand,{x:2.6,y:11.5,w:1,d:2}]
   for(let x=3;x<16;x++) for(let y=7;y<=14;y++) {
     if(m.costs[cell(x,y)]) continue
     const o=s.objects.find(o=>!o.raised&&!['hall','path','road'].includes(o.type)&&onMap(o,x,y))
@@ -107,7 +109,7 @@ function liftEdge(node,move,loaded,blocks,points) {
     const y=node.y+sample.y+liftAxle*Math.sin(angle)
 
     // Leave room for the corners swinging between two successive samples.
-    if(!points&&!liftClear({x,y,angle,loaded},blocks,.04)) return false
+    if(!points&&!liftClear({x,y,angle,loaded},blocks,.045)) return false
     if(points) points.push([x,y,angle,node.travel+t,move.gear])
   }
   return true
@@ -185,17 +187,9 @@ function liftTravel(points,dist) {
   return {dist,roll:offset+gear*dist}
 }
 
-// Interpolate the shortest angle across the 0/360 seam and ease into the two
-// pallet stops without changing calendar speed.
-function liftPosition(s,progress=s.lift.progress) {
-  const d=(1-Math.cos(2*Math.PI*progress))*.5
-  const loaded=!!s.lift.load,ramp=liftRamp(s)
-  const route=s.lift.route
-  if(!route) return {x:ramp+d*(liftBay-ramp),y:liftLane,angle:0,d,loaded,
-    gear:Math.sign(liftBay-ramp)*(progress<.5?1:-1)}
-  const {points,start}=route
-  const f=Math.min(1,Math.max(0,(progress-start)/((start<.5?.5:1)-start)))
-  const {dist,roll}=liftTravel(points,points.at(-1)[3]*(1-Math.cos(Math.PI*f))*.5)
+// Interpolate the shortest angle across the 0/360 seam.
+function liftSample(points,distance) {
+  const {dist,roll}=liftTravel(points,distance)
   let lo=1,hi=points.length-1
   while(lo<hi) {
     const mid=(lo+hi)>>1
@@ -206,7 +200,63 @@ function liftPosition(s,progress=s.lift.progress) {
   const t=(dist-l)/(end-l)
   const delta=Math.atan2(Math.sin(b-a),Math.cos(b-a))
   const angle=a+delta*t,steer=Math.atan(gear*delta/(end-l))
-  return {x:x+(u-x)*t,y:y+(v-y)*t,angle,steer,d,loaded,gear,index:lo,dist,roll}
+  return {x:x+(u-x)*t,y:y+(v-y)*t,angle,steer,gear,index:lo,dist,roll}
+}
+
+// Back past the stand, then steer into its lane with the forks still clear.
+// The loaded truck retraces the same arcs after backing out of the pallet.
+function pickupPath() {
+  let node={x:liftBay-liftAxle,y:liftLane,travel:0}
+  const points=[[liftBay,liftLane,0,0,0]]
+  const reverse=(heading,turn)=>liftMoves[heading].find(m=>m.gear===1&&m.turn===turn)
+  for(const move of [...Array(6).fill(reverse(0,0)),reverse(0,-1),reverse(7,1)]) {
+    liftEdge(node,move,false,null,points)
+    node={x:node.x+move.x,y:node.y+move.y,travel:node.travel+move.length}
+  }
+  return points
+}
+const pickupCurve=pickupPath()
+const pickupSweep=pickupCurve.map(([x,y,angle])=>({x,y,angle,loaded:true}))
+
+// Short acceleration and braking ramps leave most of the approach at walking speed.
+function liftPace(t,ramp) {
+  const u=Math.min(t,1-t)
+  const distance=(u<ramp?u*u/(2*ramp):u-ramp/2)/(1-ramp)
+  return t<.5?distance:1-distance
+}
+
+// Approach and withdrawal share the same centreline. The pallet changes hands
+// at rest, then rises vertically before the driver starts moving out.
+function pickupPose(progress,loaded) {
+  const returning=progress>.5
+  const f=Math.min(progress,1-progress)
+  const gear=returning?-1:1
+  const smooth=t=>t*t*(3-2*t)
+  const reach=loaded?.27+.22*smooth(Math.min(1,(progress-.5)/(.5-pickupSeated))):.27
+  if(f<pickupAligned) {
+    const distance=pickupCurve.at(-1)[3]*liftPace(Math.max(0,(f-pickupStart)/(pickupAligned-pickupStart)),.08)
+    const pose=liftSample(pickupCurve,distance)
+    return {...pose,loaded,gear,reach,d:1}
+  }
+  const t=liftPace(Math.min(1,(f-pickupAligned)/(pickupSeated-pickupAligned)),.08)
+  const from=pickupCurve.at(-1)[0]
+  return {x:from+(forkStop-from)*t,y:handoverLane,angle:0,loaded,d:1,gear:t===1?0:-gear,
+    roll:pickupCurve.at(-1)[3]+(forkStop-from)*t,inserting:true,reach}
+}
+
+function liftPosition(s,progress=s.lift.progress) {
+  const {route,handling}=s.lift
+  const loaded=!!s.lift.load,ramp=liftRamp(s)
+  if(handling&&progress>=pickupStart&&progress<=pickupEnd) return pickupPose(progress,loaded)
+  const toward=progress<.5
+  const span=handling?pickupStart:.5
+  const d=liftPace((toward?progress:1-progress)/span,.08)
+  const reach=(loaded?.49:.27)+(loaded?.11:.33)*(1-d)**8
+  if(!route) return {x:ramp+d*(liftBay-ramp),y:liftLane,angle:0,d,loaded,reach,
+    gear:Math.sign(liftBay-ramp)*(toward?1:-1)}
+  const f=Math.min(1,Math.max(0,(progress-route.start)/((toward?span:1)-route.start)))
+  const distance=route.points.at(-1)[3]*liftPace(f,.19)
+  return {...liftSample(route.points,distance),d,loaded,reach}
 }
 
 // When a building appears ahead during a turn, backtrack on the clear part
@@ -260,8 +310,17 @@ function liftTraffic(s,pose,ahead) {
 function advanceLift(s,seconds) {
   const lift=s.lift,yard=liftYard(s)
   lift.targetDock??=shippingDock(s)||0
+
+  // Preserve the position of older saves made while the driver was on the aisle.
+  if(!lift.handling) {
+    const convert=p=>p<.5?p*2*pickupStart:1-(1-p)*2*pickupStart
+    if(lift.route) lift.route.start=convert(lift.route.start)
+    lift.progress=convert(lift.progress)
+    lift.handling=true
+  }
   const here=liftPosition(s)
   const toward=lift.progress<.5
+  const docking=lift.progress>=pickupStart&&lift.progress<pickupEnd
   const ramp=liftRamp(s)
   const goal=toward?liftBay:ramp
   const wait=blocker=>{
@@ -269,7 +328,7 @@ function advanceLift(s,seconds) {
     lift.wait=(lift.wait||0)+seconds
 
     // Give crossing traffic time to clear before trying a longer way around.
-    if(blocker&&lift.wait>=1.2) {
+    if(!docking&&blocker&&lift.wait>=1.2) {
       lift.wait=0
       const {x,y,w,d}=blocker
       const last=yard.obstruction
@@ -284,12 +343,22 @@ function advanceLift(s,seconds) {
   if(!yard.routes.has(ramp)) yard.routes.set(ramp,{clear:straightLift(ramp,liftLane,liftBay,true,yard.blocks)})
   const paths=yard.routes.get(ramp)
   if(yard.blocked===goal) return wait()
-  if(yard.route!==lift.route||yard.goal!==goal) {
+  if(docking) {
+    // Let a side pickup that is already approaching finish before entering its bay.
+    const elapsed=s.freight?.[0]?.elapsed
+    if(lift.progress===pickupStart&&elapsed>0&&elapsed<8.2) return wait()
+
+    // Do not back into a blocked exit. In a narrow bay wait for crossing traffic.
+    if(!toward&&!paths.clear&&!(paths[ramp]??=findLiftPath(liftBay,ramp,true,yard.blocks))) {
+      yard.blocked=goal
+      return wait()
+    }
+  } else if(yard.route!==lift.route||yard.goal!==goal) {
     if(lift.route) {
       const clear=lift.route.points.slice(here.index).every(([x,y,angle])=>liftClear({x,y,angle,loaded:here.loaded},yard.blocks))
       if(!clear&&!planLift(s,here,yard.blocks)) yard.blocked=goal
     } else if(!paths.clear) {
-      if(lift.progress===(toward?0:.5)) {
+      if(lift.progress===(toward?0:pickupEnd)) {
         paths[goal]??=findLiftPath(here.x,goal,here.loaded,yard.blocks)
         if(paths[goal]) lift.route={start:lift.progress,points:paths[goal]}
         else yard.blocked=goal
@@ -300,14 +369,15 @@ function advanceLift(s,seconds) {
     if(yard.blocked===goal) return wait()
   }
   const route=lift.route
-  const end=toward?.5:1,span=route?end-route.start:.5
-  const duration=route?Math.max(.4,route.points.at(-1)[3]/1.12):4.5
-  const step=lift.progress+seconds*s.liftSpeed*span/duration
+  const end=docking?(toward?.5:pickupEnd):(toward?pickupStart:1)
+  const rate=route?(end-route.start)/Math.max(.4,route.points.at(-1)[3]/1.63):1/9
+  const step=lift.progress+seconds*s.liftSpeed*rate
   const next=step>=end-1e-10?end:step
   const pose=liftPosition(s,next)
+  if(docking&&!liftClear(pose,yard.blocks)) return wait()
 
   // Brake early enough to leave room for steering around a stationary obstacle.
-  const ahead=liftPosition(s,Math.min(end,next+.62*span/duration))
+  const ahead=liftPosition(s,Math.min(end,next+(docking?.035:.62*rate)))
   const obstacle=crossing(s,pose,ahead)||liftTraffic(s,pose,ahead)
   if(obstacle) return wait(obstacle)
   yard.obstruction=null
@@ -319,6 +389,7 @@ function advanceLift(s,seconds) {
 }
 
 function validateLift(lift,fail) {
+  if(lift.handling!==undefined&&lift.handling!==true) fail()
   if(lift.wait!==undefined&&(!Number.isFinite(lift.wait)||lift.wait<0)) fail()
   if(lift.targetDock!==undefined&&lift.targetDock!==0&&
      (!Number.isInteger(lift.targetDock)||lift.targetDock<6||lift.targetDock>13)) fail()

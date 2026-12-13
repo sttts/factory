@@ -232,11 +232,11 @@ function forklift(s,pose=liftPosition(s)) {
   const c=Math.cos(angle),v=Math.sin(angle)
   const point=(a,b,h)=>iso(a*c-b*v,a*v+b*c,h)
   const near=c-v>=0?1:-1,front=c+v<0
-  const reach=.14+.46*(1-d)**8+.13*d**10
+  const reach=pose.reach
   const turn=pose.steer||0
   const spin=pose.roll===undefined?d*20:pose.roll*3.8
   const driver=employee(s,7)
-  const moving=s.lift.progress&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
+  const moving=s.lift.progress&&gear&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
   const stripe=(a,b,h,u,w,z,color,width)=>line([...point(a,b,h),...point(u,w,z)],color,width)
 
   // Round the counterweight, wheel guards and roof in plan view. Draw only the
@@ -292,7 +292,12 @@ function forklift(s,pose=liftPosition(s)) {
     }
     const cargo=()=>{
       const count=s.lift.load
+
+      // During insertion the pallet stays at its world position, above the tines
+      // and behind the mast. It follows the carriage only after the lift starts.
+      if(pose.inserting&&!count) return local(...iso(-x,-y),()=>waitingPallet(s))
       if(!count) return
+      if(pose.inserting) return pallet(-1.78,-.41,reach+.07,count,s.product,isFinalPallet(s,count))
       for(const b of [-.395,-.075,.245]) shell(-1.78,b,reach,.77,.1,.07,wood)
       shell(-1.78,-.41,reach+.07,.77,.77,.083,wood)
       local(...point(-1.395,-.025,reach+.157),()=>printedCarton(s.product,count,isFinalPallet(s,count),angle,shell))

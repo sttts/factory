@@ -17,7 +17,10 @@ function paintFitting(s,o,tier) {
   } else if(type==='boiler') local(...iso(x+3.7,y-.92),()=>chimney(motionTime(s),year(s),!floorPlan&&s.presses.some(p=>p.state==='Läuft')))
   else if(type==='bench') drawTable(o,s)
   else if(type==='cartons') local(...iso(x-10,y-1),()=>rack(s))
-  else for(let i=0;i<3;i++) crate(x+i,y)
+  else for(let i=0;i<3;i++) {
+    // The rack slot next to the pickup stand houses its roller feed.
+    if(x+i!==shipmentFeed[0]||y!==shipmentFeed[1]) crate(x+i,y)
+  }
 }
 function drawFittings(s,enqueue,tier) {
   for(const fixture of s.fittings) {
