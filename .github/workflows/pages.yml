@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [opening, controls, industry, transport, staff]
+        suite: [opening, controls, industry, transport, navigation, staff, research]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,7 +76,6 @@ jobs:
         run: |
           python tests/icons.py
           python tests/identity.py
-          python tests/industries.py
           python tests/persistence.py
           python tests/bank.py --packed
           python tests/touch.py
@@ -103,7 +102,6 @@ jobs:
           python tests/notifications.py
           python tests/hints.py --packed
           python tests/inspection.py --packed
-          python tests/layers.py
           python tests/utilities.py
           python tests/briefing.py
           python tests/safety.py
@@ -156,12 +154,23 @@ jobs:
           python tests/patents.py --packed
           python tests/newspaper.py
           python tests/lottery.py
-      - name: Check staffing, bargaining and the return to work across browsers
-        if: matrix.suite == 'staff'
+      - name: Verify the full research tree, resuming production and clearing map filters
+        if: matrix.suite == 'research'
+        run: |
+          python -m playwright install --with-deps firefox webkit
+          python tests/industries.py
+          python tests/lab.py --all
+          python tests/layers.py --all
+      - name: Check every window, link and compact layout across browsers
+        if: matrix.suite == 'navigation'
         run: |
           python -m playwright install --with-deps firefox webkit
           python tests/dialog-routes.py --all --links
           python tests/short-panels.py --all
+      - name: Check staffing, bargaining and the return to work across browsers
+        if: matrix.suite == 'staff'
+        run: |
+          python -m playwright install --with-deps firefox webkit
           python tests/staff-desk.py --all
           python tests/pay.py
           python tests/raises.py --all
@@ -169,6 +178,11 @@ jobs:
           python tests/picket.py
           python tests/pay-voices.py
           python tests/staff-workload.py
+      - name: Record the tested site for verification after publication
+        if: matrix.suite == 'opening'
+        run: |
+          cd dist/site
+          echo "$GITHUB_SHA $(sha256sum index.html | cut -d' ' -f1)" > revision.txt
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: matrix.suite == 'opening' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -200,3 +214,23 @@ jobs:
         if: steps.branch.outputs.head == github.sha
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Verify the deployed revision and game on the public domain
+        if: steps.deployment.outcome == 'success'
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          url="${SITE%/}"
+          fetch_game_file() { curl --fail --silent --show-error --location --max-time 25 "$url/$1?build=$GITHUB_SHA&try=$attempt"; }
+          for attempt in {1..12}; do
+            if read -r revision digest < <(fetch_game_file revision.txt) &&
+              [[ "$revision" == "$GITHUB_SHA" && "$digest" =~ ^[0-9a-f]{64}$ ]] &&
+              fetch_game_file '' > index.html &&
+              echo "$digest  index.html" | sha256sum --check; then
+              echo "Verified $GITHUB_SHA at $url"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Pages did not serve the tested game at $SITE"
+          exit 1

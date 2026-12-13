@@ -194,7 +194,7 @@ function labDetail(s,b) {
   const start='<button class="press-pick" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+price+'</button>'
   const blocked=issue&&!hasTech(s,id)&&!waitForStandard(s,id)&&s.research?.id!==id
   const prompt=blocked?'<small>'+issue+'</small>':''
-  const forecast=typeof researchOutlook==='function'?researchOutlook(s,id):''
+  const forecast=researchOutlook(s,id)
   return '<div class="lab-back">'+button('‹ Zurück','labList')+'</div>'+
     labProject(s,id)+'<div class="lab-cost">'+start+prompt+'</div>'+forecast+
     labConnections(s,t)+'<hr>'+labWorkshop(s,t)
