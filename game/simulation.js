@@ -234,11 +234,14 @@ function transport(s, dt) {
   }
 }
 
+// Use the very same packing rate for the simulated stroke and the monthly comparison.
+function packingRate(s) { return 1.44*s.packSpeed }
+
 // A tin leaves the order only when the forklift reaches the lorry.
 function ship(s, dt) {
   if (!s.job||s.strike||s.incident) return
   if (s.waiting > 0&&canPack(s)) {
-    s.packing += dt * 1.44*s.packSpeed
+    s.packing += dt*packingRate(s)
     if (s.packing >= 1) {
       s.packing -= 1
       s.waiting--

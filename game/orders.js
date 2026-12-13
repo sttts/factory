@@ -12,8 +12,8 @@ function recordThroughput(s) {
   j.sample={time:s.time,qty:made}
 }
 
-// Extra lines sell independent lots. They cannot work off the main queue.
-function productionPace(s,id) {
+// Share the transport cycle and press speeds between quotations and the shop floor.
+function stageCapacity(s,id) {
   const press=Math.min(...s.presses.map((p,i)=>pressAdvance(s,p,!i)*cycleTime(s.product)/cycleTime(id)))
   const packers=Number(!!employee(s,3))+Number(!!employee(s,4))
   const pack=.72*packers*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
@@ -26,7 +26,14 @@ function productionPace(s,id) {
   const trip=path/(1.94*(s.travel||1)*secondsPerDay)
   const load=9/(s.liftSpeed||1)/secondsPerDay
   const cart=6/(trip+6*.9)
-  const theoretical=Math.max(.1,MONTH*Math.min(press,cart,pack||.72,6/load))
+  return {feed:press*MONTH,cart:cart*MONTH,pack:pack*MONTH,lift:6*MONTH/load,load}
+}
+
+// Extra lines sell independent lots. They cannot work off the main queue.
+function productionPace(s,id) {
+  const capacity=stageCapacity(s,id)
+  const {load}=capacity
+  const theoretical=Math.max(.1,Math.min(capacity.feed,capacity.cart,capacity.pack||.72*MONTH,capacity.lift))
   const samples=s.rates?.[id]||[]
   const rate=samples.length?samples.length/samples.reduce((sum,n)=>sum+1/n,0):theoretical
   const fastest=Math.max(rate,...samples),slowest=Math.min(rate,...samples)
