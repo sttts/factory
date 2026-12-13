@@ -246,7 +246,7 @@ def check(engine):
         assert js('stockArea(state).y===7 && !floorPlan')
         js('([u,v,zoom])=>focusMap(u,v,zoom,false)', origin)
 
-        tap('header [data-panel=lab]')
+        tap('#business [data-deal=lab]')
         assert js("""()=>{
             const tree=document.querySelector('.tree').getBoundingClientRect()
             return tree.left>=0 && tree.right<=innerWidth
@@ -334,7 +334,7 @@ def check(engine):
                     const bar=document.querySelector('header')
                     const footer=document.querySelector('footer')
                     const menu=$('#gameMenu'),help=footer.querySelector('[data-panel=help]')
-                    const keys=[...bar.querySelectorAll('button'),help]
+                    const keys=[...bar.querySelectorAll('button'),$('#business [data-deal=lab]'),help]
                     const fits=el=>el.scrollWidth<=el.clientWidth+1
                     return menu===bar.firstElementChild&&!menu.textContent.trim()&&menu.querySelector('svg')&&
                       !footer.querySelector('#audio,#language')&&help.getBoundingClientRect().right>=innerWidth-6&&
