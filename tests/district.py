@@ -126,6 +126,11 @@ def play(engine):
         order()
         assert js('count(state,"stamp")===1')
         page.keyboard.press('Escape')
+
+        # Leaving the planner restores its atlas. Exit it to use the main business strip again.
+        assert js("toolView?.key==='region' && document.querySelector('footer').inert")
+        page.keyboard.press('Escape')
+        assert js("!toolView && !document.querySelector('footer').inert")
         page.locator('#business [data-deal=lab]').click()
         assert page.locator('.tech').count()==18
         assert page.locator('.tree > svg > path').count()==20
