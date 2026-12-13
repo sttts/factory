@@ -688,7 +688,7 @@ function frame(now) {
     const {u,v}=camera
     // A visitor can wait without using up the player's deadline or changing the selected speed.
     const active=hasControl&&!games.open&&!registry.open&&!decisionDesk.open
-    const running=active&&speed&&!floorPlan
+    const running=active&&speed&&!floorPlan&&!briefingShelf.firstElementChild
     if(active) scrollMap(elapsed)
     if(running) advanceClock(elapsed)
     else stopScene()

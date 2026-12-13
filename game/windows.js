@@ -1,13 +1,13 @@
 'use strict'
 
 const titles = {
-  briefing:'Besuch in der Direktion',constraints:'Engpässe',
+  constraints:'Engpässe',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',chats:'Werkgespräche',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Presse verkaufen',trade1:'Presse verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   table0:'Packtisch',table1:'Packtisch',press0:'Bodenpresse',press1:'Deckelpresse',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   clients:'Kundenkartei',market:'Markt',prepare:'Produktion vorbereiten',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
-  hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
+  briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Arbeitsbedingungen'
 }
 
@@ -720,10 +720,10 @@ function arrangeDesk() {
 function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
-    briefing:'crew',clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
+    clients:'order',groupDesk:'account',management:'crew',chats:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
-    help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'
+    briefing:'crew',help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'
   }
   const key=keys[id]||id
   if(key==='plan') return $('#planToggle svg').cloneNode(true)

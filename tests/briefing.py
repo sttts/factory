@@ -20,7 +20,7 @@ def check(engine):
         page.goto(game.as_uri(), timeout=30000)
         found_company(page)
         js = page.evaluate
-        office = page.locator('#decisionDesk #win-briefing')
+        office = page.locator('#win-briefing')
 
         def click(action):
             office.locator(f'[data-action="briefing:{action}"]').click()
@@ -28,6 +28,7 @@ def check(engine):
         def capture(name):
             if '--capture' in sys.argv:
                 page.mouse.move(10, 10)
+                js("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
                 page.screenshot(path=Path(gettempdir()) / f'factory-werkbesuch-{name}.png')
 
         js("setHints('off');setSpeed(0)")
@@ -61,7 +62,8 @@ def check(engine):
         assert js('state.time') == before and js('knocks===1&&decisionDesk.open')
         assert 'Durchgang' not in office.inner_text()
         click('admit')
-        assert 'Durchgang' in office.inner_text(), office.inner_text()
+        text = office.inner_text()
+        assert 'Durchgang' in text and text.count('„') == text.count('“') == 1, text
         capture('report')
         click('show')
         assert js("decisionDesk.classList.contains('show-floor')&&flowFrame.overview")
@@ -72,11 +74,15 @@ def check(engine):
         capture('advice')
         assert js("deserialize(serialize(state)).briefings.current.phase==='advice'")
         js("window.balance=state.money;window.spokespersonAtDoor=briefingWorker(state,state.briefings.current)")
+        click('door')
+        assert js("decisionDesk.open&&state.money===balance-DOOR_COST&&state.doors.size===2&&state.doorWork.length===1")
+        assert 'Beauftragt' in office.inner_text()
+        assert js("deserialize(serialize(state)).briefings.current.ordered")
         click('twenty')
-        assert js("!decisionDesk.open&&knocks===1&&state.money===balance-20&&spokespersonAtDoor.goodwill===16")
+        assert js("!decisionDesk.open&&knocks===1&&state.money===balance-DOOR_COST-20&&spokespersonAtDoor.goodwill===16")
         assert js("state.ledger[0].reason==='Prämie · '+spokespersonAtDoor.name&&speed===1")
         assert js("!answerBriefing(state,'twenty')&&deserialize(serialize(state)).briefings.bonuses===1")
-        assert js("state.message.includes(spokespersonAtDoor.name)")
+        assert js("state.messages.some(m=>m.text.startsWith(spokespersonAtDoor.name+' · „'))")
         page.wait_for_timeout(300)
         assert not errors, errors[:2]
         page.wait_for_function("!state.briefings.current", timeout=14000)
@@ -110,9 +116,35 @@ def check(engine):
         click('back')
         click('advice')
         assert office.locator('[data-action="briefing:five"]').is_disabled()
-        assert 'Bank' in office.inner_text()
+        assert 'Bank' in office.inner_text() and 'Weg planen' in office.inner_text()
+        js("window.visitWin=document.getElementById('win-briefing')")
+        click('open')
+        assert js("briefingShelf.firstElementChild===visitWin&&floorPlan.target.type==='join'")
+        capture('mobile-action')
+        js('closePlanner(false)')
+        click('bank')
+        assert page.locator('#win-bank').is_visible()
+        assert js("briefingShelf.firstElementChild===visitWin&&state.briefings.current.phase==='advice'")
+        capture('mobile-bank')
         click('thanks')
+        assert office.count() == 0 and page.locator('#win-bank').is_visible()
         assert js("!decisionDesk.open&&speed===0&&state.money===-36.52&&knocks===2")
+
+        # A service order and a reward are independent. Changing the diagnosis must keep the visit open.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            Object.assign(s.presses[0],{health:17,auto:false})
+            const issue=briefingTopics(s).find(t=>t.kind==='wear')
+            s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:issue.key,phase:'advice',start:s.time,serial:3}}
+            window.balance=s.money
+            updateUI(true)
+        }""")
+        click('service')
+        assert js("state.presses[0].service>0&&state.money===balance-SERVICE_COST&&decisionDesk.open")
+        assert 'Beauftragt' in office.inner_text()
+        click('five')
+        assert js("!decisionDesk.open&&state.money===balance-SERVICE_COST-5&&knocks===2")
         assert not errors, errors[:2]
         print(engine.name, 'office visits OK', flush=True)
 

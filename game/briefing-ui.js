@@ -5,7 +5,7 @@ function briefingBusy(s) {
 }
 function pendingBriefing(s) {
   const v=s.briefings?.current
-  if(v&&!s.lost&&['knock','talk','advice'].includes(v.phase)&&briefingWorker(s,v)&&!briefingBusy(s)) return v
+  if(v&&!s.lost&&['knock','talk','advice'].includes(v.phase)&&briefingWorker(s,v)&&(v===waitingFor||!briefingBusy(s))) return v
 }
 
 // The agent walks the ordinary network to the stairs. Draw that same person on the upper floor.
@@ -28,10 +28,11 @@ function drawBriefingVisitor(s,w,enqueue) {
 
 const briefingHelp={
   admit:'Den Bericht anhören. Das Spiel bleibt pausiert.',later:'Bei anhaltendem Problem noch einmal anklopfen lassen.',
-  resolved:'Zurück zum Gespräch.',dismiss:'Fortschicken. Das kostet Vertrauen.',show:'Den Engpass in der Halle zeigen.',back:'Zurück zum Gespräch.',
+  dismiss:'Fortschicken. Das kostet Vertrauen.',show:'Den Engpass in der Halle zeigen.',back:'Zurück zum Gespräch.',
   advice:'Lösung anhören und über eine Prämie entscheiden.',thanks:'Loben stärkt das Vertrauen und kostet nichts.',
   five:'Sofort auszahlen. Das stärkt Vertrauen und Stimmung.',twenty:'Sofort auszahlen. Das stärkt Vertrauen und Stimmung.',
-  duty:'Fortschicken. Das kostet Vertrauen.',out:'Schroff abweisen. Vertrauen und Stimmung sinken.'
+  door:'Tür für den angezeigten Preis in Auftrag geben.',service:'Wartung zum angezeigten Preis beauftragen.',
+  open:'Öffnet das passende Fenster. Der Vorschlag bleibt sichtbar.',bank:'Öffnet das passende Fenster. Der Vorschlag bleibt sichtbar.'
 }
 
 function briefingFacts(s,topic) {
@@ -49,14 +50,15 @@ function briefingFacts(s,topic) {
       }
     }
     if(r.incoming) facts+=row(r.incoming.source,dealClock(r.incoming.left))
-    const impact=constraintImpact(s,report)
+    const impact=!r.part&&constraintImpact(s,report)
     if(impact?.gap) facts+=row('Entgangene Stückzahl','≈ '+impact.gap+' × '+products[r.product].name)
   }
   if(bill) {
     facts+=row('Kasse',unitMark(s.money))
-    if(kind==='cash') facts+=row('Zahlungseingänge',unitMark(bill.receipts))+row('Zahlungen',unitMark(bill.payments))
-    else if(report.primary.part) facts+=row('Zukauf',unitMark(partsCost(s,s.product,0)))
-    facts+=row('Monatsprognose',unitMark(bill.next))
+    if(kind==='cash') {
+      facts+=row('Zahlungseingänge',unitMark(bill.receipts))+row('Zahlungen',unitMark(bill.payments))
+      facts+=row('Monatsprognose',unitMark(bill.next))
+    } else if(report.primary.part) facts+=row('Zukauf',unitMark(partsCost(s,s.product,0)))
   }
   if(press) facts+=row(press.name,Math.floor(press.health)+' %')
   if(patent) facts+=row(patentTitle(patent),unitMark(patentCost(patent)))
@@ -68,77 +70,131 @@ function briefingFacts(s,topic) {
   return '<div class="briefing-facts">'+facts+'</div>'
 }
 
+// Keep the actual suggestion when a purchase or a loan changes the live diagnosis.
+const officeNotes=new WeakMap()
+function officeNote(s,v) {
+  if(!officeNotes.has(v)) {
+    const topic=briefingTopics(s).find(t=>t.key===v.key)
+    if(topic) officeNotes.set(v,topic)
+  }
+  return officeNotes.get(v)
+}
+
+function officeChoice(label,id,off=false) {
+  return button(label,'briefing:'+id,off)
+}
+
+// Direct work orders use the same pricing and eligibility checks as the station windows.
+function officeRemedy(s,t) {
+  const root=t.report?.primary
+  if(t.kind==='chat'&&canAddDoor(s)) return {id:'door',label:'Zweiten Durchgang bauen · '+mark(DOOR_COST)}
+  const press=t.press||root?.target
+  if(s.presses.includes(press)&&!serviceIssue(s,press)&&['wear','repair'].includes(t.kind)) {
+    return {id:'service',label:'Wartung · '+mark(SERVICE_COST),press}
+  }
+  const station=root?.target
+  if(t.blocked||t.kind==='road') {
+    const target=s.objects.includes(station)||s.presses.includes(station)?station:undefined
+    return {id:'open',label:'Weg planen',plan:true,target}
+  }
+  const panelsByIssue={credit:'bank',cash:'bank',chat:'shift',staff:'crew',busy:'production',part:'parts',make:'parts',
+    shift:'shift',air:'overlays',heat:'overlays',patent:'patents',out:'shipping',material:'market',delivery:'market'}
+  const fix=root&&remedyFor(s,root.reason)
+  const panel=fix?.action.startsWith('panel:')?fix.action.slice(6):panelsByIssue[t.kind]||'bank'
+  return {id:'open',label:titles[panel],panel}
+}
+
 function briefingPanel(s) {
   const b=s.briefings,v=b?.current
   if(!v) return ''
   const w=briefingWorker(s,v)
   if(!w) return ''
-  const {trust,mood}=rapport(s,w)
   const header='<div class="briefing-speaker">'+personnelFace(w)+'<div><strong>'+properName(w.name)+'</strong>'+
-    '<div>'+w.job+' · '+traits[w.trait]+'</div><small>Vertrauen · '+trust+' % · Stimmung · '+mood+' %</small></div></div>'
+    '<div>'+w.job+' · '+traits[w.trait]+'</div></div></div>'
+
+  // A single pair of quotation marks belongs to the entire speech.
   const say=text=>'<p class="briefing-quote">„'+text+'“</p>'
-  const choice=(label,id,off=false)=>button(label,'briefing:'+id,off)
-  const {intro,door,chain}=briefingLines
   const voice=w.serial+2*w.trait+b.count
   if(v.phase==='knock') {
     const retry=b.deferred===v.key
-    return '<div class="briefing-knock">Klopf, klopf!</div>'+header+say(door[retry&&b.last===w.serial?4:voice%4])+
-      group(choice('Reinlassen','admit'),retry?'':choice('Später','later'),choice('Abwimmeln','dismiss'))
+    return '<div class="briefing-knock">Klopf, klopf!</div>'+header+say(briefingLines.door[retry&&b.last===w.serial?4:voice%4])+
+      group(officeChoice('Reinlassen','admit'),retry?'':officeChoice('Später','later'),officeChoice('Abwimmeln','dismiss'))
   }
 
-  // Show the very same cause on the shop floor without unpausing or dismissing the report.
-  const topic=briefingTopics(s).find(t=>t.key===v.key)
-  if(!topic) return header+choice('Zurück','resolved')
-  const {report,kind,blocked}=topic
-  const root=report?.primary,lines=briefingLines[kind]
-  if(decisionDesk.classList.contains('show-floor')) {
-    return row('Engpass',root.reason)+group(choice('Zurück','back'))
-  }
-  const show=report?choice('Zeig mir das!','show'):''
+  const t=officeNote(s,v),root=t?.report?.primary
+  const lines=briefingLines[t?.kind]
+  if(decisionDesk.classList.contains('show-floor')) return row('Engpass',root.reason)+group(officeChoice('Zurück','back'))
+  if(v.phase==='talk'&&!t) return header+officeChoice('Was schlägst du vor?','advice')
   if(v.phase==='talk') {
-    const greeting=trust<40||mood<35?4:w.goodwill>0&&voice%2?5:voice%4
-    let reportText=(root?.part&&blocked?'':say(intro[greeting]))+say(lines[0])
-    if(root?.part) {
-      if(blocked) reportText+=say(chain[1])
-      reportText+=say(chain[0])
-    }
-    return header+reportText+briefingFacts(s,topic)+
-      '<div class="briefing-next">'+group(choice('Was schlägst du vor?','advice'),show)+'</div>'
+    const quip=lines[2]&&(voice+Math.floor(s.time/MONTH))%2===0?lines[2]:lines[0]
+    return header+say(quip)+briefingFacts(s,t)+group(officeChoice('Was schlägst du vor?','advice'),
+      root?officeChoice('Zeig mir das!','show'):'')
   }
-  const tail=b.bonuses>=2&&b.count%3===0?2:w.ability<2?3:4+voice%4
-  const remedy=kind==='credit'&&blocked?say(briefingLines.road[1]):''
-  return header+remedy+say(lines[1])+say(chain[tail])+row('Kasse',unitMark(s.money))+
-    group(choice('Danke für den Hinweis!','thanks'),show)+
-    group(choice('Prämie · 5 M','five',s.money<5),choice('Prämie · 20 M','twenty',s.money<20))+
-    group(choice('Dafür bezahle ich Sie schließlich.','duty'),choice('RAUS!','out'))
+
+  const remedy=t&&!v.ordered&&!s.remodel&&officeRemedy(s,t)
+  const advice=t?say((t.blocked?briefingLines.road:lines)[1]):''
+  const action=remedy?officeChoice(remedy.label,remedy.id):'<b>✓ '+(v.ordered||s.remodel?'Beauftragt':'Fertig')+'</b>'
+  const bank=remedy&&t.kind==='credit'&&t.blocked?officeChoice('Bank','bank'):''
+  const answer=group(officeChoice('Danke!','thanks'),officeChoice('Prämie · 5 M','five',s.money<5),
+    officeChoice('Prämie · 20 M','twenty',s.money<20))
+  return header+advice+group(action,bank)+answer
+}
+
+// Move the same window into the page layout. The working controls remain usable beside it.
+function followBriefing(s,v,win,action) {
+  const t=officeNote(s,v)
+  if(!t||v.ordered||v.phase!=='advice') return
+  const fix=officeRemedy(s,t)
+  if(action!==fix.id&&!(action==='bank'&&t.kind==='credit'&&t.blocked)) return
+  if(action==='door') v.ordered=buildDoor(s,nextPassage(s))
+  else if(action==='service') {
+    service(s,fix.press)
+    v.ordered=true
+  } else {
+    if(decisionDesk.open) {
+      dismissButtonHelp()
+      briefingShelf.append(win)
+      decisionDesk.close()
+      panels.layoutKey=null
+    }
+    if(action==='bank') openPanel('bank')
+    else if(fix.plan) {
+      startPlanner(fix.target)
+      const target=fix.target||s.cart
+      focusMap(...iso(target.x+.5,target.y+.5),1.25)
+    }
+    else {
+      if(fix.panel==='market') marketIndex=t.report.primary.product
+      if(fix.panel==='overlays') overlay=t.kind==='heat'?'Hitze':'Abluft'
+      openPanel(fix.panel)
+    }
+  }
 }
 
 function handleBriefing(s,action) {
   const v=pendingBriefing(s)
   if(!hasControl||!v||waitingFor!==v) return
   const win=$('#win-briefing')
-  if(action==='resolved') {
-    endBriefing(s,5)
+  if(['door','service','open','bank'].includes(action)) {
+    followBriefing(s,v,win,action)
   } else if(action==='show'||action==='back') {
     decisionDesk.classList.toggle('show-floor',action==='show')
     readPressure(s)
   } else {
     if(!answerBriefing(s,action)) return
-
-    // A parting remark doubles as a shortcut to the proposed remedy.
-    if(v.phase==='return'&&action!=='later') {
-      const w=briefingWorker(s,v),[kind,id]=v.key.split('-')
-      const positive=briefingResponses[action]>0
-      const replies=action==='thanks'?briefingLines.thanked:positive?briefingLines.grateful:briefingLines.snubbed
-      const targets={cash:'bank',credit:'bank',wear:'press'+id,
-        air:'overlays',heat:'overlays',shift:'shift',patent:'patents',make:'parts',staff:'crew',delivery:'market'}
-      const reply=replies[(w.serial+s.briefings.count)%replies.length]
-      announce(s,w.name+' · „'+reply+'“',positive?'success':'info',targets[kind]||'constraints','briefing')
+    if(v.phase==='return') {
+      closeDecision()
+      if(action!=='later') {
+        const w=briefingWorker(s,v)
+        const positive=briefingResponses[action]>0
+        const replies=action==='thanks'?briefingLines.thanked:positive?briefingLines.grateful:briefingLines.snubbed
+        const reply=replies[(w.serial+s.briefings.count)%replies.length]
+        announce(s,w.name+' · „'+reply+'“',positive?'success':'info','crew','briefing')
+      }
     }
-    saveLocal('resume')
   }
+  if(action!=='show'&&action!=='back') saveLocal('resume')
   win.querySelector('.content').scrollTop=0
-  sceneDirty=true
   updateUI(true)
   if(action==='show'||action==='back') frameMachine(s,true)
 }

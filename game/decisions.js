@@ -2,6 +2,7 @@
 
 // Keep the real window and its actions in the top layer. The rest of the desk stays inert.
 const decisionDesk=document.getElementById('decisionDesk')
+const briefingShelf=document.getElementById('briefingShelf')
 decisionDesk.oncancel=event=>event.preventDefault()
 let waitingFor=null
 function closeDecision() {
@@ -10,6 +11,7 @@ function closeDecision() {
   decisionDesk.classList.remove('show-floor')
   decisionDesk.close()
   decisionDesk.replaceChildren()
+  briefingShelf.replaceChildren()
   waitingFor=null
   last=performance.now()
   sceneDirty=true
@@ -45,7 +47,7 @@ function updateDecision(s) {
     title.focus({preventScroll:true})
   }
   if(!request) return
-  const win=decisionDesk.querySelector('.window')
+  const win=briefingShelf.firstElementChild||decisionDesk.querySelector('.window')
   win.querySelector('.title').dataset.prompt=tr('Spiel pausiert')
   decisionDesk.classList.toggle('waiting',!request.result)
   refreshPanel(win)

@@ -139,7 +139,7 @@ function openPanel(id,subject) {
     win.querySelector('.title span').textContent=id==='lost'&&state.listing?.dismissed?'Abberufung':titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
     translateTree(win.querySelector('.title'),true)
     titleArt(win,id)
-    if(id!=='briefing') addHintButton(win.querySelector('.title'))
+    addHintButton(win.querySelector('.title'))
     panels.append(win)
     panels.layoutKey=null
     const title=win.querySelector('.title')

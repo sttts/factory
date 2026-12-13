@@ -11,7 +11,6 @@
   box-shadow:2px 2px 0 #b59663; border-radius:42% 42% 9px 9px;
 }
 #win-briefing strong { font-size:1.15em }
-#win-briefing small { color:#435256; font-weight:700 }
 #win-briefing .briefing-quote { font:italic 600 17px/1.26 Georgia,serif; margin:9px 0 }
 #win-briefing .briefing-knock {
   background:#933c20; color:#fff9d6; padding:4px 12px; border:2px solid var(--ink);
@@ -23,24 +22,34 @@
 }
 #win-briefing .row { font-size:14px; gap:10px; align-items:baseline; margin:2px 0 }
 #win-briefing .row b { flex:0 1 auto; max-width:60%; text-align:right }
-#win-briefing .briefing-next {
-  position:sticky; bottom:-10px; padding:1px 0 8px;
-  background:linear-gradient(transparent,#fff0ca 10px);
-}
 #win-briefing .group { display:flex; margin:9px 0 0; gap:6px; flex-wrap:wrap }
 #win-briefing .group button { flex:auto; min-height:36px }
-#win-briefing [data-action="briefing:out"] { font-weight:900 }
+#win-briefing button[data-action="briefing:thanks"] { background:#bcf3cd }
+#briefingShelf:empty { display:none }
+#briefingShelf { flex:none; max-height:32dvh; overflow:auto }
+#briefingShelf #win-briefing { position:static; width:100%; max-height:none; border-radius:0 }
+#briefingShelf #win-briefing .title,#briefingShelf .briefing-speaker strong+div { display:none }
+#briefingShelf #win-briefing .content {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 11px; padding:4px 9px;
+}
+#briefingShelf #win-briefing .briefing-speaker { padding:0; border:none; gap:6px; font-size:14px }
+#briefingShelf #win-briefing .mug { width:32px; height:34px }
+#briefingShelf #win-briefing .briefing-quote { flex:1 1 190px; margin:0; font-size:15px }
+#briefingShelf #win-briefing .group { margin:0; flex:1 1 auto }
+#briefingShelf #win-briefing button { font-size:13px; min-height:32px; padding:3px 6px }
 #decisionDesk.show-floor { margin:auto 10px auto auto }
 #decisionDesk.show-floor::backdrop { background:transparent }
 #decisionDesk.show-floor #win-briefing { width:min(315px,94vw) }
-body:has(#decisionDesk.show-floor) #panels { visibility:hidden }
+body:has(#decisionDesk.show-floor) #windows { visibility:hidden }
+body.planning #briefingShelf .group:has([data-action="briefing:open"]) { display:none }
 @media (max-width:760px) {
   #decisionDesk.show-floor { margin:auto auto 6px }
   #win-briefing .content { padding:9px }
   #win-briefing .briefing-knock { float:none; width:fit-content; margin:0 0 6px }
   #win-briefing .briefing-quote { font-size:16px; margin:7px 0 }
   #win-briefing .row { font-size:13px }
-  #win-briefing .briefing-next { bottom:-9px }
+  #briefingShelf #win-briefing .briefing-speaker div { display:none }
+  #briefingShelf #win-briefing .group { flex-basis:100% }
 }
 @media (prefers-reduced-motion:no-preference) {
   #win-briefing .briefing-knock { animation:office-knock .69s ease-out }

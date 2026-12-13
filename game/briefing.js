@@ -114,7 +114,7 @@ function advanceBriefings(s,busy=false) {
   s.nextPlan=0
 }
 
-const briefingResponses={thanks:4,five:9,twenty:16,duty:-5,out:-14,dismiss:-8,later:0}
+const briefingResponses={thanks:4,five:9,twenty:16,dismiss:-8,later:0}
 function answerBriefing(s,action) {
   const b=s.briefings,v=b?.current
   if(!v||s.lost) return false
@@ -133,7 +133,7 @@ function answerBriefing(s,action) {
     b.bonuses++
   }
   w.goodwill=Math.max(-28,Math.min(40,(w.goodwill||0)+briefingResponses[action]))
-  if(bonus||action==='out') s.mood=staffScore(s.mood+(bonus?1:-1))
+  if(bonus) s.mood=staffScore(s.mood+1)
 
   // Postponing buys one reminder, all other decisions stand until the fault clears.
   const retry=action==='later'
@@ -155,5 +155,5 @@ function validateBriefings(s,fail) {
     b.watch!==undefined&&(!key(b.watch)||!Number.isFinite(b.since))) fail()
   const v=b.current
   if(v!==undefined&&(!v||!natural(v.serial)||!key(v.key)||!briefingPhases.includes(v.phase)||
-    !Number.isFinite(v.start)||v.start>s.time||v.phase==='return'&&![5,15,60].includes(v.delay))) fail()
+    !Number.isFinite(v.start)||v.start>s.time||v.ordered!==undefined&&typeof v.ordered!=='boolean'||v.phase==='return'&&![5,15,60].includes(v.delay))) fail()
 }

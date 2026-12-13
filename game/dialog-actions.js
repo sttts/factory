@@ -31,9 +31,9 @@ function dialogIntent(btn,kind) {
   if(refusals.has(cmd)||refusals.has(action)) return 'decline'
   if(riskyActions.has(cmd)||riskyActions.has(action)) return 'danger'
   if(cmd==='briefing') {
-    if(['admit','advice','thanks','back'].includes(arg)) return 'accept'
-    if(['out','dismiss','duty'].includes(arg)) return 'decline'
-    if(arg==='show') return 'view'
+    if(['admit','advice','door','service','open','back'].includes(arg)) return 'accept'
+    if(arg==='dismiss') return 'decline'
+    if(arg==='show'||arg==='bank') return 'view'
   }
   if(cmd==='followGoal') return arg==='door'?'':'view'
   if(cmd==='tradePress') return kind.startsWith('trade')?'danger':''
