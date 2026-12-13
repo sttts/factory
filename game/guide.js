@@ -1,11 +1,17 @@
 'use strict'
 
 // Only call for help when the player can act. Routine refills, repairs and freight need no intervention.
-function workProblem(s) {
+function workProblem(s,report) {
   if(s.incident||s.strike) return
+
   // Prefer the same root as the heatmap. A truck already en route needs no second purchase.
-  const root=productionDiagnosis(s).primary
-  if(root?.kind==='delivery'&&root.incoming&&!root.incoming.late) return
+  const root=(report||productionDiagnosis(s)).primary
+  if(root?.kind==='delivery'&&root.incoming) {
+    // Let routine unloading finish quietly. A persistent delay has one route to the truck.
+    if(root.age<5||root.incoming.left<=0) return
+    return {title:root.reason,tip:products[root.product].material+' · '+dealClock(root.incoming.left),
+      label:'Engpässe',action:'problem:'+root.id}
+  }
   if(root) {
     const lead=remedyFor(s,root.reason)
     if(lead) return lead
@@ -87,7 +93,7 @@ function guideGoal(s,count=controlledPlants(s),problem=guideProblem(s)) {
   return 'Erste Mehrheit'
 }
 
-function updateGuide(s) {
+function updateGuide(s,report) {
   const el=$('#guide')
   if(!el.firstElementChild) {
     el.innerHTML='<svg viewBox="0 0 28 28" aria-hidden="true" stroke="#14283b" stroke-linejoin="round" stroke-width="1.7">'+
@@ -95,7 +101,7 @@ function updateGuide(s) {
       '<path fill="#e35232" d="M6 5Q12 1 17 5T27 5L24 11L27 17Q21 21 16 17T6 17Z"/>'+
       '<path fill="#ffe664" stroke="none" d="M12 5L13 8L17 9L14 11L15 14L12 12L9 14L10 11L7 9L11 8Z"/></svg><span></span>'
   }
-  const count=controlledPlants(s),problem=guideProblem(s),goal=guideGoal(s,count,problem)
+  const count=controlledPlants(s),problem=guideProblem(s,report),goal=guideGoal(s,count,problem)
   el.classList.toggle('urgent',!!problem)
   const score=goal==='Weihnachtsprämie'?s.delivered+' / 24':
     goal==='Erste Lieferung'?s.delivered+' / '+s.job.qty:

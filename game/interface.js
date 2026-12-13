@@ -655,16 +655,18 @@ function updateUI(force=false) {
   }
   if(!force&&speed&&performance.now()<nextUpdate) return
   nextUpdate=performance.now()+(compactGraphics?160:95)
+  // One snapshot keeps the production strip, urgent actions and next goal in agreement.
+  const report=readPressure(state)
   updateTools()
-  updateNotices(state)
+  updateNotices(state,report)
   arrangeDesk()
   if(!$('#win-hire')) readingPost.delete(state)
   if($('#win-worker')) personIndex=state.workers.findIndex(w=>w.serial===personSerial)
   setLabel($('#date'),tr(dateAt(state.month)))
   updateAccount(state,force)
 
-  updateDeals(state)
-  updateGuide(state)
+  updateDeals(state,report)
+  updateGuide(state,report)
   if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
   updateHints(state)
 }
