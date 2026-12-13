@@ -1,15 +1,11 @@
 /* Follow the floor with the graph visible beside the ledger, even on a narrow phone. */
 #tools [data-tool=constraints] span { font-size:11px; line-height:1 }
 html:is([lang=es],[lang=it]) #tools [data-tool=constraints] span { font-size:10px }
-.window.constraints { width:min(340px,96vw) }
+.window.constraints { width:min(356px,96vw) }
 .window.constraints .content { font-size:14px; padding:9px; background:#fff3d4 }
 .window.constraints .group { gap:5px; margin:6px 0 }
 .window.constraints .group button { flex:auto; font-size:13px; padding:5px 7px }
-.pressure-head { padding:7px 10px; background:#d3f3d9; border-radius:5px; border-left:5px solid #168171 }
-.pressure-head.limited { background:#ffe3bc; border-color:#c63c2b }
-.pressure-head strong { display:block; font-size:18px }
-.pressure-head > b { color:#922e24 }
-.pressure-head .row,.pressure-stages .row { margin:2px 0; font-size:13px }
+.pressure-stages .row { margin:2px 0; font-size:13px }
 .pressure-stages { padding:8px; background:#fffbee; border:solid 1px #b19d75; border-radius:5px }
 .pressure-stages small { display:block; color:#61482e; font-size:12px; margin-top:5px }
 .pressure-row { display:grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1.7fr) 34px; align-items:center; gap:4px; margin:4px 0; font-size:13px }
@@ -19,7 +15,46 @@ html:is([lang=es],[lang=it]) #tools [data-tool=constraints] span { font-size:10p
 .pressure-loss { color:#892d1c; border-top:1px dashed #b19d75; padding-top:2px }
 .pressure-key {display:flex; flex-wrap:wrap; gap:4px 6px; font-size:12px; margin-top:8px}
 .pressure-key > span {display:flex; gap:3px; align-items:center}
-.pressure-key i {width:12px; height:12px; border-radius:50%; border:1.6px solid #14283b}
+.pressure-key i { display:grid; place-items:center; width:19px; height:19px; border-radius:50%; border:1.6px solid #14283b; font:bold 13px/1 system-ui; color:#152634 }
 #deals [data-deal=production] small { color:var(--label) }
 #deals [data-deal=production][data-tone=late] { background:#ffe0c5 }
 #deals [data-deal=production][data-tone=late] i {background:repeating-linear-gradient(130deg,#cf3820 0 7px,#fbab4a 7px 11px)}
+
+/* Keep the warning count visible when the narrow toolbar hides text. */
+#tools [data-tool=constraints] { position:relative }
+#tools [data-tool=constraints][data-count]::after {
+  content:attr(data-count); position:absolute; top:1px; right:1px; min-width:17px;
+  padding:1px 3px; border:1.6px solid #152c39; box-shadow:0 1px #fff9; border-radius:12px;
+  color:white; background:#b83821; font:bold 12px/1.1 system-ui; text-shadow:none
+}
+#tools [data-tool=constraints][data-count="0"]::after { background:#277965 }
+.problem-heading {display:flex; align-items:center; justify-content:space-between; margin:4px 0; font-size:14px}
+.problem-heading b { padding:0 6px; border-radius:3px; background:#253f53; color:#ffefb0 }
+.window .content button.problem-row {
+  display:grid; grid-template-columns:24px minmax(0,1fr) 12px; align-items:center; gap:7px; text-align:left;
+  width:100%; min-height:50px; margin:4px 0; padding:6px; border:1.5px solid #915236; border-left:5px solid #ba3f29;
+  border-radius:6px; background:linear-gradient(#fff9e9,#ffe2c2); color:#282c32; box-shadow:inset 0 1px white,0 1px #a8844b;
+  font-size:14px; white-space:normal
+}
+.window .content button.problem-row:hover {outline:2px solid #168275; outline-offset:-2px}
+.window .content button.problem-row.risk {border-color:#ad7114; background:linear-gradient(#fff8df,#ffeda6)}
+.window .content button.problem-row.opportunity {border-color:#327364; background:linear-gradient(#fffdf1,#d4f4e3)}
+.problem-row i {display:grid; place-items:center; height:24px; border:2px solid #2e2522; border-radius:50%; background:#c4452a; color:white; font:bold 17px/1 system-ui}
+.problem-row.risk i {background:#ffe168;color:#342313}
+.problem-row.opportunity i {background:#157660}
+.problem-row small,.problem-back small {display:block; font-size:12px; line-height:1.25; color:#564734; margin-top:3px; font-weight:normal}
+.problem-row strong {font-size:23px}
+.problem-clear,.problem-back {padding:8px; border:1px solid #578571; border-radius:6px; background:#ddf0da; color:#145c4c; font-weight:bold}
+.problem-back {color:inherit; border-color:#a7804d; background:#ffe5af}
+.problem-back strong {display:block; font-size:16px; margin-top:5px}
+.pressure-stages { margin:6px 0 }
+.pressure-stages summary { cursor:pointer; padding:6px 0 2px; color:#075d5b; font-weight:bold; font-size:13px }
+.pressure-stages p { font-size:13px; margin:2px 0 }
+.pressure-stages .row { gap:5px; align-items:baseline }
+.pressure-stages .row b { flex-shrink:0; max-width:57% }
+.pressure-stages .row span { min-width:0 }
+.window.constraints .problem-controls button {font-size:12px; min-height:34px}
+@media (pointer:coarse) {
+  .pressure-stages summary,.window.constraints .problem-controls button,.window.constraints .problem-back button { min-height:44px }
+  .pressure-stages summary { padding-top:12px }
+}

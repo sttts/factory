@@ -721,7 +721,7 @@ function render(s,now=performance.now()) {
 function advanceClock(elapsed) {
   remaining+=elapsed*speed
   while(remaining>=step) {
-    tick(state,step/secondsPerDay)
+    tick(state,step/secondsPerDay,focused&&!document.hidden)
     remaining-=step
   }
   advanceBriefings(state,briefingBusy(state))

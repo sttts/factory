@@ -282,6 +282,14 @@ function act(win,action) {
   }
   if(lotteryAction(s,win,command,arg)) return updateUI(true)
   if(command==='briefing') return handleBriefing(s,arg)
+  if(command==='problem') return showProblem(action.slice(8))
+  if(command==='problemList') return showProblem(null)
+  if(command==='problemMotion') return toggleProblemMotion()
+  if(command==='remedy') {
+    const cause=problemById(s,problemSelection(s)||win.leadId)
+    remedyAction(s,cause,action)
+    return updateUI(true)
+  }
   if(command==='flowFit') return frameMachine(s,true)
   if(command==='traceAir') return inspectExhaust(s,win.objectTarget||inspectedMachine(s,win))
   if(command==='ductQuote') return planDucts(s,win)
@@ -591,7 +599,7 @@ panels.addEventListener('pointerdown',inspectFlow)
 // Ignore passing workers and street traffic while picking a machine in construction mode.
 function mapHit(u,v) {
   const hit=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h&&
-    (activeGroup||!h.bench||!underBench(h.bench,u,v))&&
+    (!h.contains||h.contains(u,v))&&(activeGroup||!h.bench||!underBench(h.bench,u,v))&&
     (!activeGroup||paletteObject(state,h.id)))
   if(!hit?.citizen) return hit
 
@@ -790,6 +798,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   }
   if(!single) return
   if(floorPlan) return planClick()
+  if(pointer.over?.id?.startsWith('problem:')) return showProblem(pointer.over.id.slice(8))
   if(citizen) return openPanel('street',citizen)
   if(regionClick(pointer.over?.id)||pointer.over?.citizen) return
   if (!pointer.over) return

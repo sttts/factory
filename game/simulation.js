@@ -308,7 +308,7 @@ function updateSpeed(s) {
   applyUpgrades(s)
 }
 
-function tick(s, dt = step) {
+function tick(s, dt = step, observe=true) {
   if (s.lost) return
   const before=s.time,seconds=motionSeconds(dt)
   s.time+=dt
@@ -341,6 +341,8 @@ function tick(s, dt = step) {
   transport(s,dt)
   ship(s,dt)
   sampleProduction(s,dt)
+  observeProblems(s,observe)
+  observeIntervention(s,observe)
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)
   if(Math.floor(s.time)!==Math.floor(before)) {
     measureLine(s)

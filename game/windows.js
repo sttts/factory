@@ -556,7 +556,7 @@ function panelText(id,s,win) {
     case 'stats': return statsPanel(s)
     case 'street': return streetPanel(s,win)
     case 'briefing': return briefingPanel(s)
-    case 'constraints': return constraintPanel(s)
+    case 'constraints': return constraintPanel(s,win)
     case 'production': return productionPanel(s)
     case 'safety': return safetyPanel(s)
     case 'overlays': return viewsPanel(s)
