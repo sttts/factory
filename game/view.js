@@ -448,7 +448,7 @@ function drawFactory(s) {
   if(fire&&sky.night&&fire.heat>0) warmLight(fire.x,fire.y,fire.z+.82,104,sky.night*fire.heat*.86)
   if(briefingFocus) return
   if(heat) drawProblemMarks(s,heat)
-  else if(onsite&&!building&&!drawMachineFlow(s)&&!floorPressure(s)) conversation(s)
+  else if(onsite&&!building&&!drawMachineFlow(s)&&visibleLayer()==='Keine'&&!floorPressure(s)) conversation(s)
   if(onsite&&selected?.type==='buffer'&&document.getElementById('win-object')) drawRackLink(s,selected,queueMap(s).links.get(selected)?.queue)
   if(building==='door') drawDoorSites(s)
   highlightFocus()

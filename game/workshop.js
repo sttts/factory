@@ -324,9 +324,40 @@ function incidents(s) {
 // The foreground spotlight uses exactly the route painted under the cart this frame.
 let cartTrail=[]
 
+// Show the next reserved step of each walking employee. Cap painting at one mark per occupied tile.
+function trafficFloor(s) {
+  const c=s.cart
+  const next=c.next||[c.x,c.y]
+  cartTrail=[next,...route(s,next,cartTarget(s))]
+  for(const [x,y] of cartTrail) tile(x,y,.06,1,1,'#4bdfc595','#007775')
+  const positions=new Set()
+  for(const w of s.workers) {
+    const a=w.agent
+    if(!a||!a.wait&&!a.dx&&!a.dy) continue
+    const key=cell(a.x,a.y)+(a.wait?4096:0)
+    if(positions.has(key)) continue
+    positions.add(key)
+    if(a.wait) tile(a.x,a.y,.07,1,1,a.wait>.55?'#e737249f':'#e3902f82')
+    else {
+      const [x,y]=iso(a.x+.5,a.y+.5,.09)
+      const [u,v]=iso(a.dx,a.dy)
+      local(x+u*.72,y+v*.72,()=>{
+        ctx.rotate(Math.atan2(v,u))
+        poly([-7,-5,6,0,-7,5,-4,0],'#e8fdff',ink,1.4)
+      })
+    }
+  }
+  if(s.chatting) tile(wallX,5,.06,1,1,'#e22a23c5')
+  if(c.stopped&&!floorPlan) {
+    const [x,y]=s.chatting?[wallX,5]:[c.x,c.y]
+    addMarker('passage',x+.5,y+.5,2.1,36,6,{id:'cart',summary:'Wagen',detail:'Durchgang blockiert'},()=>pressurePin('road'))
+  }
+}
+
 // Floor markings are part of the ground, below vehicles, machinery and staff.
 function floorMarkings(s) {
   const overlay=visibleLayer()
+  const hazards=layerEnabled('Gefahren',overlay)
 
   // The left palettes preview accessible land, busy stations and buffer locations.
   if(activeGroup==='hall') {
@@ -343,35 +374,30 @@ function floorMarkings(s) {
     drawRackSites(s,paceSetter(s))
     for(const o of s.objects) if(toolGroups.cargo.includes(o.type)) tile(o.x,o.y,.08,o.w,o.d,null,'#007775',5)
   }
-  if(overlay==='Verkehr') {
-    const c=s.cart
-    cartTrail=route(s,c.next||[c.x,c.y],cartTarget(s))
-    for(const [x,y] of cartTrail) tile(x,y,.06,1,1,'#4bdfc595','#007775')
-    for(const w of s.workers) {
-      const a=w.agent
-      if(a?.wait) tile(a.x,a.y,.07,1,1,a.wait>.55?'#e737249f':'#e3902f82')
-    }
-    if(s.chatting) tile(5,5,.06,1,1,'#e22a23c5')
-  }
-  if(overlay==='Wartung') for(const p of s.presses) tile(p.x,p.y,.1,2,2,null,p.health<40?'#e4351f':'#28c46d',5)
-  if(overlay==='Gefahren'||building==='fence') {
+  if(overlay==='Verkehr') trafficFloor(s)
+  if(overlay==='Wartung') for(const p of s.presses) if(!p.removed) tile(p.x,p.y,.1,2,2,null,p.health<40?'#e4351f':'#28c46d',5)
+  if(hazards||building==='fence') {
     tile(4,10,.05,8,1,'#ffb12270','#ff5811',3)
     for(const row of [9,11]) tile(4,row,.06,8,1,'#45e88e38','#1a9968',2)
+    if(!floorPlan&&protection(s)<3) {
+      addMarker('hazard',7.5,10.5,1.25,36,4,{id:'safety',summary:'Arbeitsschutz',detail:'Schutzzaun'},()=>pressurePin('stop'))
+    }
   }
-  if(overlay==='Verkehr'||overlay==='Gefahren') {
+  if(overlay==='Verkehr'||hazards) {
     const points=s.lift.route?.points||[[liftRamp(s),liftLane],[liftBay,liftLane]]
     const aisle=s.lift.route&&s.lift.load?[...points].reverse():points
     const trail=[...aisle,...pickupCurve,[forkStop,handoverLane]].flatMap(([x,y])=>iso(x,y,.06))
     line(trail,'#52382599',7)
     line(trail,s.lift.blocked?'#ff6436':'#ffce38',4)
+    if(s.lift.blocked&&!floorPlan) {
+      const {x,y}=liftPosition(s)
+      addMarker('liftBlock',x,y,2.4,36,5,null,()=>pressurePin('road'))
+    }
   }
-  if(overlay==='Hitze'||overlay==='Abluft') airOverlay(s,overlay==='Hitze')
-  if(overlay==='Abluft'||building==='fan'||building==='duct'||building==='stack') {
-    const {sources,leaks,fans}=exhaustMap(s)
-    for(const p of sources) tile(p.x,p.y,.1,p.w??2,p.d??2,null,leaks.includes(p)?'#d84126':'#5adc42',5)
-    for(const f of fans) tile(f.x,f.y,.1,1,1,null,'#5adc42',4)
-  }
-  if(toolView&&!building&&(activeGroup||toolView.key==='overlays')) drawToolPreview(s,toolView)
+  const hot=layerEnabled('Hitze',overlay),air=layerEnabled('Abluft',overlay)
+  if(hot||air) airOverlay(s,hot,air)
+  if(utilityModes.includes(overlay)) serviceMarks(s,overlay)
+  if(toolView&&!building&&activeGroup) drawToolPreview(s,toolView)
 }
 
 // The steel uprights straddle the load. Paint the near pair after all stocked shelves.

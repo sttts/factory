@@ -100,20 +100,32 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
     return addMarker('inspect',x,y,height,196,10,hit,()=>detailedGauges(o,condition,smog,heat),shift,80)
   }
   const inspect=focusIDs.has(hit.id)||overlay==='Wartung'||activeGroup==='machines'
-  const airView=overlay==='Hitze'||overlay==='Abluft'
-  const hot=airView?overlay==='Hitze':heat/sweatLevel>=smog/coughLevel
-  const level=hot?heat/sweatLevel:smog/coughLevel
-  if(airView||level>=1) {
-    addMarker(hot?'heat':'smog',x,y,height,74,level,hit,()=>{
-      rect(-29,-11,58,22,level>=1?'#a23222':'#135856','#fff4cc',1.8,5)
+  const showHeat=layerEnabled('Hitze',overlay),showSmog=layerEnabled('Abluft',overlay)
+  const airView=showHeat||showSmog
+  const hot=airView?showHeat:heat/sweatLevel>=smog/coughLevel
+  const level=Math.max(hot?heat/sweatLevel:0,showSmog||!hot?smog/coughLevel:0)
+  if(airView||overlay==='Keine'&&level>=1) {
+    const both=showHeat&&showSmog
+    const width=both?114:58
+    const label=(hot?degrees(heat)+' °C':'')+(both?' · ':'')+(showSmog||!hot?smogPercent(smog)+' %':'')
+    addMarker(hot?'heat':'smog',x,y,height,width+16,level,hit,()=>{
+      rect(-width/2,-11,width,22,level>=1?'#a23222':'#135856','#fff4cc',1.8,5)
       ctx.textAlign='center'
       ctx.font='bold 14px Trebuchet MS,sans-serif'
       ctx.fillStyle='#fffbda'
-      ctx.fillText(hot?degrees(heat)+' °C':smogPercent(smog)+' %',0,5)
+      ctx.fillText(label,0,5)
     },shift)
   }
   if(!critical&&(!inspect||airView)) return
-  addMarker(critical?'critical':'care',x,y,height,88,(critical?5:1)-o.health/100,hit,count=>{
+  const status=overlay==='Wartung'&&!flowFrame&&stationData(s,o).status
+  addMarker(critical?'critical':'care',x,y,height,status?134:88,(critical?5:1)-o.health/100,hit,count=>{
+    if(status) {
+      rect(-65,-32,130,24,status==='Läuft'?'#135856':critical?'#a23222':'#193043','#fff3c9',1.45,5)
+      ctx.textAlign='center'
+      ctx.fillStyle='#fffbda'
+      ctx.font='bold 13px Trebuchet MS,sans-serif'
+      ctx.fillText(tr(status),0,-17,121)
+    }
     rect(-32,-12,64,23,'#193043',critical?'#fb5744':'#fff3c9',1.45,4)
     line([-27,-3,-22,-8,-20,-8,-21,-6,-23,-6],'#ffedbc',1.9)
     for(let i=0;i<3;i++) rect(-28+i*3,7-i*2,2,2+i*2,'#90eef7',null)
@@ -133,7 +145,7 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
         ctx.fillText('×'+count,-31,-4,23)
       }
     }
-  },shift)
+  },shift,status?50:34)
 }
 
 function rackSprite(s,o,objectId) {

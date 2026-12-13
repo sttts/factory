@@ -2,6 +2,7 @@
 
 // The harbour, factory wells and the authority all read the same physical balance.
 const dockCost=950, dockPoint=[-5,24,1]
+const riverOutlet=[-1.52,24.53,.86]
 const ecoAssets={
   well:['Werksbrunnen',110,0,'Bis zu 45 m³ Grundwasser im Monat.'],
   treatment:['Kläranlage',270,0,'Reinigt bis zu 60 m³ im Monat.'],

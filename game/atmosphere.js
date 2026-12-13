@@ -185,9 +185,12 @@ function hallAtmosphere(s,enqueue) {
   }
 }
 
-function airOverlay(s,hot) {
+function airOverlay(s,heat,smog) {
   for(const {x,y,k} of airPassages(s)) {
-    const level=(s.air?.[k]||clearAir)[hot?1:0]
+    // Both switches on means the greater local exposure sets the tint. Badges retain both readings.
+    const pair=s.air?.[k]||clearAir
+    const hot=heat&&(!smog||pair[1]/sweatLevel>pair[0]/coughLevel)
+    const level=pair[hot?1:0]
     const hue=hot?Math.max(3,51-level*.14):Math.max(16,164-level*.46)
     const opacity=.22+.58*Math.min(1,level/440)
     tile(x,y,.05,1,1,'hsla('+hue+',90%,49%,'+opacity+')','#73492540',.8)

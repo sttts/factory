@@ -166,7 +166,14 @@ function viewAdvice(s,mode) {
       row('Wartezeit',Math.floor((s.cart.waits)*secondsPerDay)+' s')+
       group(nextPassage(s)===undefined?'':inspectionButton('Durchgang bauen · '+mark(DOOR_COST),'door',s.money<DOOR_COST),
         link('Pausen regeln','shift'))
-    case 'Abluft': return exhaustAdvice(s)
+    case 'exhaust': case 'Abluft': return exhaustAdvice(s)
+    case 'power': case 'water': case 'drain': {
+      const type={power:'transformer',water:'well',drain:'treatment'}[mode]
+      return paragraph(serviceSummary(s,mode))+
+        paragraph('Strom und Wasser werden für das ganze Werk berechnet. Die Markierungen zeigen Anlagen und Verbraucher.')+
+        group(button(buildables[type][0]+' · '+mark(buildables[type][1]),'construct:'+type),
+          mode==='power'?link('Finanzen','account'):link('Hafen & Umwelt','water'))
+    }
     case 'Hitze': return climateReport(s,true)+
       paragraph('Hohe Drehzahl und Abgase heizen die Halle auf. Angeschlossene Absaugungen kühlen sie.')+
       group(hotMachines(s).length?inspectionButton('Alle auf Normaltempo','slow'):'',
@@ -186,15 +193,19 @@ function suggestedView(s) {
   return s.presses.some(p=>!p.removed&&p.health<40)?'Wartung':'Verkehr'
 }
 function viewsPanel(s) {
-  const modes=mapModes.map(mode=>'<button data-map="'+mode+'" data-action="overlay:'+mode+'" aria-pressed="'+(overlay===mode)+'">'+
-    (mode==='Keine'?'Übersicht':mode)+'</button>')
+  const modes=mapModes.map(mode=>'<button data-action="overlay:'+mode+'" aria-pressed="'+layerEnabled(mode,overlay)+'">'+layerName(mode)+'</button>')
   const top='<div class="map-modes">'+modes.join('')+'</div>'
   const main=overlay==='Keine'
-  const mode=main?suggestedView(s):overlay
+  const mode=reportMode(s)
   return top+(main?paragraph('Wähle eine Ansicht. Die Karte markiert die Stellen, an denen du eingreifen kannst.'):'')+
-    '<section class="finding"><div class="finding-head"><strong>'+(main?'Empfehlung · ':'')+mode+'</strong>'+
+    '<section class="finding"><div class="finding-head"><strong>'+(main?'Empfehlung · ':'')+layerName(mode)+'</strong>'+
       inspectionButton('Auf der Karte zeigen','show')+'</div>'+
     viewAdvice(s,mode)+'</section>'+group(link('Arbeitsschutz','safety'),link('Materialfluss & Engpässe','production'),link('Hafen & Umwelt','water'),link('Prüfbericht','audit'))
+}
+function reportMode(s) {
+  if(!overlay.includes('+')&&overlay!=='Keine') return overlay
+  const priority=suggestedView(s)
+  return overlay==='Keine'||layerEnabled(priority,overlay)?priority:overlay.split('+')[0]
 }
 
 function focusInspection(s,mode,keepPanel=false) {
@@ -203,8 +214,10 @@ function focusInspection(s,mode,keepPanel=false) {
   overlay=mode
   following=null
   const peak=mode==='Hitze'||mode==='Abluft'?airPeak(s,mode==='Hitze'?1:0).point:null
-  const source=mode==='Abluft'&&uncovered(s)[0]
-  const at=mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[s.presses[0].x+1,s.presses[0].y+1,.9]:
+  const source=(mode==='Abluft'||mode==='exhaust')&&liveExhaust(s).leaks[0]
+  const station=utilityModes.includes(mode)&&s.objects.find(o=>sourceLayer(o.type)===mode)
+  const at=mode==='drain'?riverOutlet:station&&!source?equipmentPoint(station):
+    mode==='Gefahren'?[7.5,10,.5]:mode==='Wartung'?[s.presses[0].x+1,s.presses[0].y+1,.9]:
     peak||(source?[source.x+1,source.y+1,.8]:[6,5,.9])
   const [u,v]=iso(...at)
   const zoom=mode==='Gefahren'?1.48:1.14
@@ -215,8 +228,11 @@ function focusInspection(s,mode,keepPanel=false) {
 // Choosing a remedy acknowledges the deadline but never removes the actual finding.
 function inspectionAction(s,command,arg,win) {
   if(command==='overlay'&&mapModes.includes(arg)) {
-    focusInspection(s,arg,true)
-    if(win.dataset.kind==='worker') openPanel('overlays')
+    if(win.dataset.kind==='worker') {
+      overlay=arg
+      openPanel('overlays')
+      focusInspection(s,arg,true)
+    } else overlay=arg===overlay?'Keine':arg
     return true
   }
   if(command!=='inspection') return false
@@ -242,7 +258,7 @@ function inspectionAction(s,command,arg,win) {
     const source=arg==='heat'?climateSources(s,true).find(o=>o.fast)?.p:null
     inspectExhaust(s,source)
   } else if(arg==='show') {
-    focusInspection(s,overlay==='Keine'?suggestedView(s):overlay,true)
+    focusInspection(s,reportMode(s),true)
   } else if(arg==='fence') {
     buildRow(s,plan.cells)
     focusInspection(s,'Gefahren',win.isConnected)
