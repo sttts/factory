@@ -23,7 +23,10 @@ function snapshot() {
   // Store the normal camera. A briefing or tool can frame its own subject again after loading.
   const tool=toolView?.parent||toolView
   const {u,v,zoom}=tool?.before||briefingFocus?.before||camera
-  return serialize(state,{speed,playMode,u,v,zoom,overlay:tool?.layer??overlay,unreadExtra,nextPaperMonth,nextPaperTime})
+
+  // A replaced company must never inherit an issue missing from its own archive.
+  const bookmark=hasPaperExtra(state,unreadExtra)?unreadExtra:null
+  return serialize(state,{speed,playMode,u,v,zoom,overlay:tool?.layer??overlay,unreadExtra:bookmark,nextPaperMonth,nextPaperTime})
 }
 
 function storeResume(id,text) {

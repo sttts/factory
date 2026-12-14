@@ -141,11 +141,31 @@ def sawmill(browser):
     }""")
     page.reload()
     page.wait_for_function('hasControl && !speed && !games.open && !registry.open')
-    assert page.evaluate('paperDrop.hidden && !editionDesks.has(state)')
+    assert page.evaluate('paperDrop.hidden && !editionDesks.has(state) && unreadExtra===0')
+    assert page.evaluate("""()=>{
+        const prior=unreadExtra
+        bookmarkPaper(state.month+10)
+        const valid=decodeSave(snapshot()).session.unreadExtra===null
+        bookmarkPaper(prior)
+        return valid
+    }""")
     department(page, 'paper')
     article = page.locator('#win-paper .extra-story')
     assert 'Schnittholz' in article.inner_text() and 'Brett & Söhne' in article.inner_text()
     assert article.locator('.strip .plate-0').count() == 1
+
+    # An old bookmark must not hide today's news. Its original issue remains one click away.
+    page.locator('#win-paper [data-action=close]').first.click()
+    page.evaluate("""()=>{
+        bookmarkPaper(0)
+        state.month=3
+        state.time=state.month*MONTH
+        publish(state)
+    }""")
+    department(page, 'paper')
+    assert page.evaluate('issue===3 && unreadExtra===null')
+    page.locator('#win-paper [data-action="extraPage:0"]').click()
+    assert page.evaluate('issue===0') and 'Schnittholz' in article.inner_text()
     page.close()
 
 

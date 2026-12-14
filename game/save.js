@@ -206,6 +206,11 @@ function deserialize(text) {
   return decodeSave(text).state
 }
 
+// A bookmark can refer to a monthly special or an illustrated company insert in that issue.
+function hasPaperExtra(s,month) {
+  return month!=null&&(s.news.some(n=>n.month===month&&n.extra)||s.editions?.pages.some(e=>e.month===month))
+}
+
 // The state and optional viewport must both pass validation before replacing a live game.
 function decodeSave(text) {
   const fail=()=>{throw Error('Dateiformat')}
@@ -257,8 +262,7 @@ function decodeSave(text) {
     const {unreadExtra,nextPaperMonth=0,nextPaperTime=0}=session
     if(!Number.isSafeInteger(nextPaperMonth)||nextPaperMonth<0||nextPaperMonth>data.state.month+paperInterval||
        !Number.isSafeInteger(nextPaperTime)||nextPaperTime<0) fail()
-    if(unreadExtra!=null&&!data.state.news.some(n=>n.month===unreadExtra&&n.extra)&&
-      !data.state.editions?.pages.some(e=>e.month===unreadExtra)) fail()
+    if(unreadExtra!=null&&!hasPaperExtra(data.state,unreadExtra)) fail()
   }
   return {state:data.state,session}
 }

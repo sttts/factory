@@ -205,7 +205,11 @@ function openPanel(id,subject) {
     fireSerial=null
   }
   if(id==='hire') readingPost.add(state)
-  if(id==='paper') readPaper(Number.isInteger(subject)?subject:unreadExtra??state.month,true)
+  if(id==='paper') {
+    // Only this month's and last month's headlines can take precedence over today's customer mail.
+    if(unreadExtra!==null&&state.month-unreadExtra>1) bookmarkPaper(null)
+    readPaper(Number.isInteger(subject)?subject:unreadExtra??state.month,true)
+  }
   const previous=panels.lastElementChild
   let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
   if(!win) {
