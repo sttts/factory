@@ -1,6 +1,6 @@
 # Review of individual machine upgrades
 
-This reviews the 42 proposed MU tasks in [TODO.md](../TODO.md). The tasks remain open. No machine upgrade, price or production multiplier has been shipped by this review.
+This design review predates implementation. The original 42 proposals grew to include separate drawings, inspection and public adoption. See the [equipment catalogue](retrofit-coverage.md), [hardware drawings](machine-hardware.md), [first-purchase comparisons](retrofit-routes.md) and [rendering measurements](retrofit-performance.md) for what shipped. The final marker is blue at any balance, with a separate microscope for missing research.
 
 ## Decisions before the first playable example
 

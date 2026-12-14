@@ -2,6 +2,10 @@
 
 The catalogue in [retrofit.js](../game/retrofit.js) determines which parts can be fitted. [The renderer](../game/sprites/retrofit.js) reads that same path and the dates saved on the physical machine. It places each component in the coordinate system of its original casting. A change of orders may change the workpiece or die, while the assembly and its serial stay with the asset.
 
+![Six stages on one can press](../art/03-spiel/ausbau-press.webp)
+
+The maintenance overlay shows a [microscope](../art/03-spiel/ausbau-touch-research.webp) if the next part needs research. A [12 M balance](../art/03-spiel/ausbau-touch-short.webp) and a [200 M balance](../art/03-spiel/ausbau-touch.webp) give the same blue double chevron. The heading records the current installation even while the next part is being fitted.
+
 ## Bodies and sockets
 
 | Physical asset | Base drawing | Local mounting points |

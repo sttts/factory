@@ -302,6 +302,16 @@ For bad air, trace the route from the machine through the extractor to the stack
 
 A press comes together base first, then drive and housing. The pallet shows which part is next. Related sites share a progress indicator from a distance. Open one for the phase and time remaining. Rust, dust and repair marks tell the machine’s history. Cleaning removes dirt and servicing improves condition. In 2015 the green press from 1950 may still be standing beside a modern one.
 
+### Fit the part that will help the line
+
+A blue double chevron means the workshop knows how to fit the next part. The [12 M](art/03-spiel/ausbau-touch-short.webp) and [200 M](art/03-spiel/ausbau-touch.webp) examples show the same marker. Cash changes too often to be useful as an icon. If the drawing is missing, inspection and the maintenance view show a [microscope](art/03-spiel/ausbau-touch-research.webp). The first line always gives the installed part and its stage. The next line describes what could replace it.
+
+In 1950 the can shop has two presses. Researching **Bending & joining** opens both drives. The player can spend 24 M on either press or keep the money. During the six-second installation the other press can still work. Moving a machine keeps its parts. Selling it passes on their remaining value. A replacement starts at stage I.
+
+[All six press stages](art/03-spiel/ausbau-press.webp) keep the original casting recognizable. Hydraulics uses both roller conveyors and motors. The knowledge reaches the market in 1958 and becomes free in 1963. Hilde groups the machines that can use a new design. Buying the hardware always requires a separate decision.
+
+The useful comparison is between extra units made here and extra units shipped. For two synchronized presses making 100 parts each, a 15% increase on one still leaves 100 pairs. Spending 48 M on both might bring shipments to 108 if packing sets the limit there. Check the [four first-payment comparisons](docs/retrofit-routes.md) to see how this plays out with real wages and deliveries.
+
 ### The bottleneck sets the pace
 
 Karl and the parts cart are stuck in the door. Erna could still press six more bases. The packer is handling the last lid. Where would you put a rack?
