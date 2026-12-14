@@ -24,7 +24,7 @@ const viewCommands=new Set([
   'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','partSpot','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guideView',
   'boardOpen','boardPage','boardList','boardClear','offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
   'staffFile','candidateFile','fileBack',
-  'older','newer','today','cashPage','diplomacy','compareDoor','stationTalk','sector','groupView',
+  'older','newer','today','extraPage','cashPage','diplomacy','compareDoor','stationTalk','sector','groupView',
   'inspection:show','inspection:heat','inspection:area','inspection:water','inspection:tax','inspection:trace','appointment:follow'
 ])
 

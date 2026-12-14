@@ -144,6 +144,7 @@ function bookmarkPaper(month) {
 function readPaper(month,opening=false) {
   if(opening||month!==issue) rustle(opening?0:Math.sign(month-issue))
   issue=month
+  cancelDelivery(month)
   if(month===unreadExtra) bookmarkPaper(null)
   nextPaperMonth=state.month+paperInterval
   nextPaperTime=Date.now()+90000
@@ -156,10 +157,14 @@ function checkpointMonth() {
   if(savedMonth>0) deliverPaper()
 }
 
+function paperDeskBusy() {
+  return !speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||
+    building||toolView||drag||deskTrigger||panels.childElementCount||keys.size
+}
 function deliverPaper() {
   const n=state.news[0]
   if(n.month!==state.month||!n.extra) return
-  const busy=!speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||building||toolView||drag||deskTrigger||panels.childElementCount||keys.size
+  const busy=paperDeskBusy()
   bookmarkPaper(n.month)
   // A new invention can wait in the paper while the first customer is waiting at the gate.
   const opening=!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product
@@ -361,6 +366,7 @@ function act(win,action) {
     case 'deskSource':
       if(s.news.some(item=>item.month===issue&&item.column?.source===n)&&s.news.some(item=>item.month===n)) readPaper(n)
       break
+    case 'extraPage': return turnExtra(win,n)
     case 'older': readPaper(issue-1); break
     case 'newer': readPaper(issue+1); break
     case 'today': readPaper(s.month); break
@@ -678,6 +684,7 @@ function updateUI(force=false) {
   if(locked&&deskTrigger) closeDeskMenu()
   if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=locked
   if(floorPlan) {
+    if(!paperDrop.hidden) dismissExtra()
     if(floorPlan.visit) updatePlanVisit()
     if(pendingInspection(state)&&!decisionDesk.open) updateDecision(state)
     tip.hidden=true
@@ -723,6 +730,7 @@ function updateUI(force=false) {
   updateGuide(state,report)
   if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
   updateGuidance(state)
+  updatePaperDrop(state)
   updateHints(state)
 }
 

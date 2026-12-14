@@ -1,0 +1,182 @@
+/* The folded delivery and the bound newspaper share the type and the photographic plates. */
+.extra-story {
+  display:block;
+  font:16px/1.26 Georgia,serif;
+  color:#302317;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.extra-story strong {
+  display:block;
+  margin:4px 0 8px;
+  font:900 1.65em/1.04 Georgia,serif;
+  letter-spacing:-.025em;
+  text-wrap:balance;
+}
+.extra-story small {
+  display:block;
+  margin:5px auto;
+  font:700 .78em/1.22 "Trebuchet MS",system-ui,sans-serif;
+  color:#694626;
+}
+.extra-kicker {
+  display:block;
+  color:#982919;
+  font:bold .82em "Trebuchet MS",system-ui,sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.09em;
+}
+.extra-copy { display:block; font-size:1.04em; text-wrap:pretty }
+.extra-insert {
+  padding:0 0 12px;
+  border-top:3px double #533d28;
+}
+.extra-nav {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  margin:6px auto;
+}
+.extra-nav b { text-align:center; font-variant-numeric:tabular-nums }
+.extra-nav button { font:700 15px system-ui,sans-serif; min-width:36px }
+.extra-insert .extra-nav button { font-size:22px; line-height:1; padding:2px 6px }
+.extra-insert .extra-photo,.extra-insert .extra-copy { max-width:490px; margin-inline:auto }
+.extra-insert .extra-copy { text-wrap:balance }
+
+/* A slight crop at the edges keeps adjacent strips out at fractional zoom. */
+.extra-photo {
+  display:grid;
+  place-items:center;
+  aspect-ratio:2.06;
+  overflow:hidden;
+  background:center/cover no-repeat;
+  outline:1px solid #6c4a2f;
+  outline-offset:-1px;
+  position:relative;
+  isolation:isolate;
+}
+.extra-photo.mayor { background-image:url(extra-mayor.webp); aspect-ratio:1.92 }
+.extra-photo.otto { background-image:url(extra-otto.webp) }
+.extra-photo.ceremony { background-image:url(extra-ceremony.webp) }
+.extra-photo.lab { background-image:url(extra-lab.webp) }
+.extra-photo.strip { background-size:100% 412% }
+.extra-photo.sheet-0 { background-image:url(extra-0.webp) }
+.extra-photo.sheet-1 { background-image:url(extra-1.webp) }
+.extra-photo.sheet-2 { background-image:url(extra-2.webp) }
+.extra-photo.sheet-3 { background-image:url(extra-3.webp) }
+.extra-photo.sheet-4 { background-image:url(extra-4.webp) }
+.extra-photo.sheet-5 { background-image:url(extra-5.webp) }
+.extra-photo.frame-0 { background-position-y:.48% }
+.extra-photo.frame-1 { background-position-y:33.5% }
+.extra-photo.frame-2 { background-position-y:66.5% }
+.extra-photo.frame-3 { background-position-y:99.52% }
+.extra-photo canvas,.extra-photo .model-art {
+  display:grid;
+  place-items:center;
+  position:absolute;
+  width:40%;
+  aspect-ratio:312/288;
+  bottom:7%;
+  filter:drop-shadow(1px 3px 1px #59300c47);
+}
+.extra-photo .model-art { width:35%; bottom:10%; aspect-ratio:1 }
+.extra-photo::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(#5f270e26 .55px,transparent .85px) 0 0/3px 3px;
+  mix-blend-mode:multiply;
+  pointer-events:none;
+}
+
+#paperDrop {
+  position:absolute;
+  z-index:4;
+  top:12px;
+  left:calc(var(--tools-edge) + 6px);
+  width:min(340px,100% - var(--tools-edge) - 18px);
+  max-height:calc(100% - 78px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:7px 12px 9px;
+  background:linear-gradient(111deg,#fff3d4,#f2dfb6 59%,#ead4a6 60%,#ffefcc 62%,#ffe4b2);
+  border:1px solid #4d341e;
+  box-shadow:1px 2px #c5a475,2px 3px #59432c,3px 4px #f0d7a2,4px 5px #4d341e,6px 9px 13px #261d1670;
+  color:#3e281b;
+}
+#paperDrop>div { display:flex; align-items:center; gap:7px; padding-bottom:4px; border-bottom:3px double }
+#paperDrop>div b { font:900 21px/1.1 Georgia,serif; font-variant:small-caps; flex:1 }
+#paperDrop time { font:bold 13px Georgia,serif }
+#paperDrop [data-news=dismiss] {
+  flex:none;
+  width:32px;
+  height:32px;
+  min-height:32px;
+  padding:0;
+  background:#cc4333;
+  color:white;
+  font-size:23px;
+}
+#paperDrop [data-news=open] {
+  display:block;
+  width:100%;
+  padding:6px 0 0;
+  background:none;
+  border:0;
+  box-shadow:none;
+  border-radius:0;
+  touch-action:manipulation;
+}
+#paperDrop .extra-story { font-size:15px }
+#paperDrop .extra-story strong { font-size:1.43em }
+.extra-read {
+  display:block;
+  font-size:13px;
+  margin:8px auto 0;
+  width:fit-content;
+  padding:4px 11px;
+  border-radius:5px;
+  border:2px solid;
+  background:#bde8ed;
+}
+#paperDrop button:hover .extra-read { background:#7be4ee }
+@media (prefers-reduced-motion:no-preference) {
+  #paperDrop:not([hidden]) { animation:unfold-extra .36s ease-out }
+  @keyframes unfold-extra {
+    from { transform:translateY(-28px) rotate(-5deg) scale(.8); opacity:0 }
+    to { transform:none; opacity:1 }
+  }
+}
+@media (max-width:780px) {
+  #paperDrop { top:64px; max-height:calc(100% - 126px); padding:5px 8px }
+  #paperDrop .extra-story { font-size:14px }
+  #paperDrop>div b { font-size:18px }
+}
+@media (max-height:510px) {
+  #paperDrop { top:4px; max-height:calc(100% - 14px); width:min(415px,100% - 84px) }
+  #paperDrop .extra-photo { float:left; width:45%; margin:0 8px 4px 0 }
+  #paperDrop .extra-story { font-size:13px }
+  #paperDrop .extra-read { clear:both }
+}
+
+.extra-photo .exhibit {
+  position:absolute;
+  width:34%;
+  aspect-ratio:1;
+  bottom:10%;
+  background-size:400% 400%;
+  background-repeat:no-repeat;
+  filter:drop-shadow(1px 3px 2px #4c24082b);
+}
+.extra-photo .exhibit:not(:first-child) {
+  width:14%;
+  bottom:6%;
+  right:24%;
+  transform:rotate(12deg);
+}
+.exhibit.plate-0 { background-image:url(exhibits-0.webp) }
+.exhibit.plate-1 { background-image:url(exhibits-1.webp) }
+.exhibit.plate-2 { background-image:url(exhibits-2.webp) }
+.exhibit.plate-3 { background-image:url(exhibits-3.webp) }
+.extra-photo .model-art { mix-blend-mode:multiply }

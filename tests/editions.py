@@ -1,0 +1,207 @@
+"""Exercise the actual illustrated paper in the offline package, including a full founder shift."""
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+
+from founding import department, found_company, found_workshop, select_language
+
+
+url = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
+
+
+# Reproduce the normal opening at 60 Hz with the desk, movement, guidance and the real help settings.
+opening = """()=>{
+    frame=()=>{}
+    let now=performance.now(),visit=false
+    performance.now=()=>now
+    setSpeed(1)
+    for(let i=0;i<90*60&&paperDrop.hidden;i++) {
+        now+=1000/60
+        advanceClock(step)
+        if(!visit&&state.editions.made[0]) visit=!!currentTasting(state)
+        if(i%6===0) updateUI(true)
+    }
+    render(state)
+    return [paperDrop.hidden,state.editions.pages[0]?.world,officeCard.hidden,state.time,visit]
+}"""
+
+
+def exercise(browser, touch):
+    page = browser.new_page(viewport={'width': 390, 'height': 844} if touch else {'width': 1440, 'height': 904},
+                            locale='de-DE', has_touch=touch)
+    page.set_default_timeout(6000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(url, timeout=30000)
+    js = page.evaluate
+    found_workshop(page, 'Frosch & Töchter')
+    page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
+    paper = page.locator('#win-paper')
+    drop = page.locator('#paperDrop')
+
+    def hit(locator):
+        (locator.tap if touch else locator.click)()
+
+    def capture(name):
+        if '--capture' in sys.argv:
+            page.wait_for_timeout(440)
+            page.screenshot(path='/tmp/ed-' + name + ('-phone' if touch else '') + '.png')
+
+    hidden, first, free, elapsed, visit = js(opening)
+    assert not hidden and first and free and visit, (hidden, first, free, elapsed, visit, errors)
+    assert 'Bruno Stempel' in drop.inner_text() and 'Mirakuli' in drop.inner_text()
+    assert drop.evaluate('d=>d.scrollWidth<=d.clientWidth+1')
+    capture('debut')
+    hit(drop.locator('[data-news=open]'))
+    assert js('paperDrop.hidden && issue===0 && unreadExtra===null && speed===1')
+    assert paper.locator('.extra-photo.mayor').count() == 1
+    assert 'Frosch & Töchter' in paper.locator('.extra-story').inner_text()
+    capture('archive')
+
+    # A change in the town hall, company or locale must not rewrite the photograph.
+    js("""()=>{
+        state.identity.companyName="O'Neil & Co."
+        state.mayor??={}
+        state.mayor.successor=true
+    }""")
+    if not touch:
+        for language, brand in zip(['it', 'fr', 'es', 'ja', 'zh', 'en', 'de'],
+                                   ['Tutti', 'Panzaza', 'Solín', 'カゴネ', '罐农', 'Hines 58', 'Mirakuli']):
+            select_language(page, language)
+            story = paper.locator('.extra-story').inner_text()
+            assert brand in story and 'Frosch & Töchter' in story and '{0}' not in story, story
+            assert not paper.locator('.otto').count()
+            assert paper.locator('.extra-insert').evaluate('d=>d.scrollWidth<=d.clientWidth+1')
+        assert 'Bruno Stempel' in story
+
+    # Start another edition with three related articles. Preserve the regular article and the reader's place.
+    js("""()=>{
+        const s=state
+        s.month=1
+        if(!s.news.some(n=>n.month===1)) publish(s)
+        const o=footprint('press',0,0,0)
+        printMachine(s,o)
+        o.retrofit={months:[s.month,s.month]}
+        printMachine(s,o)
+        printExtra(s,'research',{tech:9})
+        printExtra(s,'patent',{key:'t9',author:'Erna'})
+        updateUI(true)
+    }""")
+    assert js('issue===0 && unreadExtra===1 && paperDrop.hidden')
+    hit(paper.locator('[data-action="extraPage:1"]'))
+    assert 'Zusatzpresse' in paper.locator('.extra-story').inner_text()
+    assert js('issue===1 && unreadExtra===null')
+    hit(paper.locator('[data-action="extraPage:2"]'))
+    assert 'Automatische Zuführung' in paper.locator('.extra-story').inner_text()
+    assert paper.locator('.extra-photo canvas').evaluate('c=>c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(x=>x)')
+    capture('upgrade')
+    hit(paper.locator('[data-action="extraPage:3"]'))
+    assert 'Rollenbahnen' in paper.locator('.extra-story').inner_text()
+    hit(paper.locator('[data-action="extraPage:4"]'))
+    assert 'Erna' in paper.locator('.extra-story').inner_text()
+    capture('grant')
+    hit(paper.locator('[data-action=older]'))
+    assert 'Bruno Stempel' in paper.locator('.extra-story').inner_text()
+    hit(paper.locator('[data-action=today]'))
+    assert 'Erna' in paper.locator('.extra-story').inner_text()
+    hit(paper.locator('[data-action=paperMode]'))
+    hit(paper.locator('[data-action=close]').first)
+
+    # Manual delivery bookmarks the thousandth tin without stealing focus. No production or research is bought.
+    js("""()=>{
+        const s=state
+        while(s.editions.made[0]<1000) packedForRecord(s,0)
+        updateUI(true)
+    }""")
+    assert js('!automaticPaper && unreadExtra===1 && paperDrop.hidden && !panels.childElementCount')
+    department(page, 'paper', touch=touch)
+    assert 'Unterschrift' in paper.locator('.extra-story').inner_text()
+    hit(paper.locator('[data-action="extraPage:5"]'))
+    assert 'Gastrokritiker' in paper.locator('.extra-story').inner_text()
+    assert not errors, errors[:2]
+    page.close()
+
+
+def sawmill(browser):
+    """Start a competing mill, reload at the first finished board and find the original issue again."""
+    page = browser.new_page(locale='de-DE')
+    page.goto(url, timeout=30000)
+    page.locator('#newCompany').click()
+    page.locator('#industries input[value="9"]').check()
+    page.locator('#hallLayouts input[value="0"]').check()
+    found_company(page, company='Brett & Söhne')
+    assert page.evaluate("""()=>{
+        frame=()=>{}
+        setSpeed(1)
+        for(let i=0;i<120*60&&!state.editions.made[9];i++) advanceClock(step)
+        setSpeed(0)
+        const e=state.editions.pages.find(e=>e.product===9)
+        return e&&!e.world&&!currentTasting(state)&&saveLocal('resume')
+    }""")
+    page.reload()
+    page.wait_for_function('hasControl && !speed && !games.open && !registry.open')
+    assert page.evaluate('paperDrop.hidden && !editionDesks.has(state)')
+    department(page, 'paper')
+    article = page.locator('#win-paper .extra-story')
+    assert 'Schnittholz' in article.inner_text() and 'Brett & Söhne' in article.inner_text()
+    assert article.locator('.strip .plate-0').count() == 1
+    page.close()
+
+
+# Every machine, fixture, upgrade, process, patent and product must draw a nonempty plate.
+def proofs(browser):
+    page = browser.new_page(locale='de-DE')
+    page.goto(url, timeout=30000)
+    found_workshop(page)
+    page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
+    result = page.evaluate(r"""()=>{
+        const s=startShift(),proof=document.createElement('section')
+        const b=s.editions
+        const backgrounds=new Set()
+        for(const product of products.keys()) {
+            for(const qty of printRuns) printExtra(s,'product',{product,qty})
+        }
+        for(const tech of techniques.keys()) if(techniques[tech]) {
+            printExtra(s,'research',{tech})
+            printExtra(s,'patent',{key:patentKey(tech)})
+        }
+        for(const type of Object.keys(buildables)) {
+            const o=footprint(type,0,0,0)
+            reportAssembly(s,o)
+            if(!registeredTool(o)) continue
+            printExtra(s,'patent',{key:'m'+type})
+            for(const stage of retrofitPath(s,o).slice(1)) {
+                o.retrofit={months:Array(stage.stage-1).fill(s.month)}
+                printMachine(s,o)
+            }
+        }
+        for(const [index,e] of b.pages.entries()) {
+            proof.innerHTML=illustratedExtra(s,index)
+            developPhoto(proof,s)
+            const c=proof.querySelector('canvas')
+            if(c&&!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x))
+                throw Error(JSON.stringify(e))
+            if(!c&&!proof.querySelector('.model-art,.exhibit,.mayor')) throw Error('Missing product')
+            if(/undefined|NaN|\{\d+\}/.test(proof.textContent)) throw Error(proof.textContent)
+        }
+        const stamp=editionPhoto(b.pages[3],3)
+        for(let decade=0;decade<8;decade++) {
+            s.month=120*decade
+            for(const qty of printRuns) backgrounds.add(photoSetting({kind:'product',product:1,qty,month:s.month},3))
+        }
+        if(stamp!==editionPhoto(b.pages[3],3)) throw Error('Changed photograph')
+        return [b.pages.length,backgrounds.size]
+    }""")
+    assert result[0] > 500 and result[1] == 24, result
+    page.close()
+
+
+with sync_playwright() as pw:
+    for engine in ([pw.chromium, pw.firefox, pw.webkit] if '--all' in sys.argv else [pw.chromium]):
+        with engine.launch() as browser:
+            exercise(browser, False)
+            exercise(browser, True)
+            sawmill(browser)
+            proofs(browser)
+            print(engine.name, 'illustrated newspaper OK')

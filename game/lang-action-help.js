@@ -239,3 +239,7 @@ keepStock|Diese Menge bleibt beim Beladen im Ausgangswerk.|Keep this much stock 
 freightPriority|Linien mit Vorrang laden zuerst, wenn mehrere Fahrten anstehen.|Priority routes load first when several trips are due.|Les lignes prioritaires chargent en premier en cas de départs simultanés.|Le tratte prioritarie caricano per prime in caso di partenze simultanee.|Si coinciden salidas, se cargan primero las rutas prioritarias.|同時に出発する場合、優先便から積み込みます。|多条线路同时发车时，优先线路先装货。
 saveRoute|Ändert nur künftige Fahrten. Bezahlte Ladungen bleiben unterwegs.|Change future trips only. Paid loads stay in transit.|Seuls les prochains départs changent. Les chargements payés continuent.|Cambia solo i viaggi futuri. I carichi pagati proseguono.|Cambia solo los viajes futuros. Las cargas pagadas siguen en camino.|今後の運行を変更します。支払い済みの荷物はそのまま運びます。|只更改今后的班次。已付款的货物继续运输。
 `)
+
+registerDialogHelp(`
+extraPage|Zeigt das Sonderblatt mit Foto und der Ausgabe vom selben Monat.|Read the illustrated extra and the issue for that month.|Ouvre le supplément illustré et le journal du même mois.|Apre lo speciale illustrato e il giornale del mese.|Abre el especial ilustrado y el periódico de ese mes.|写真付きの号外と同じ月の新聞を開きます。|查看带照片的号外和当月报纸。
+`)

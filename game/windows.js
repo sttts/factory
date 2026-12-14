@@ -424,7 +424,7 @@ function paperStories(s,n,previous) {
     (links.length?links.join(''):link('Bewerbungspost · Heute','hire'))+'</section>'
 }
 
-function paperPanel(s) {
+function paperPanel(s,win={}) {
   const n=s.news.find(n=>n.month===issue)||s.news[0]
   const previous=s.news.find(item=>item.month===n.month-1)
   const order=n.finance?.product===previous?.finance?.product?previous?.finance:null
@@ -432,11 +432,12 @@ function paperPanel(s) {
   const ticker=n.ticker?paperTicker(n,order):''
   const percent=key=>shareText(n[key])+paperTrend(n[key],previous?.[key],shareText)
   const report=drawReport(s,n),lucky=n.draw?.winner===0||n.draw?.winter?.winner===0
-  const edition=n.extra?'<b>Sonderausgabe</b>':'Morgenausgabe'
+  const insert=editionInsert(s,win,n.month)
+  const edition=n.extra||s.editions?.pages[win.extraPage]?.month===n.month?'<b>Sonderausgabe</b>':'Morgenausgabe'
   return '<h2>Blechstädter Tageblatt</h2><div class="folio"><span>'+dateAt(n.month)+'</span> · '+edition+' · <span>Nr. '+(n.month+1)+'</span></div>'+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+
       '<button data-action="paperMode" aria-pressed="'+automaticPaper+'">'+
-      (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
+      (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+insert+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     (n.lead?paragraph(n.lead):ticker||paragraph(n.forecast))+scenePress(s,n)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
     (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+worldColumn(n.month)+
@@ -816,7 +817,7 @@ function panelText(id,s,win) {
     case 'exchange': return exchangePanel(s)
     case 'bank': return bankPanel(s,win)
     case 'clients': return clientsPanel(s)
-    case 'paper': return paperPanel(s)
+    case 'paper': return paperPanel(s,win)
     case 'kiosk': return kioskPanel(s,win)
     case 'winter': return winterSlip(s,true)
     case 'archive': return noticeArchive(s)
@@ -1113,6 +1114,7 @@ function refreshPanel(win) {
   translateTree(content)
   if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)
+  if(win.id==='win-paper') developPhoto(content,state)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   if(win.interview) streetPortrait(content.querySelector('.speech canvas'),win.interview.person)
