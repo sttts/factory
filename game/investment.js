@@ -12,6 +12,82 @@ function estimatedWage(s) {
   return payroll(s)/Math.max(1,s.workers.length)
 }
 
+// The queue has already allocated paid deliveries, kits and loose parts.
+function openingInputs(s,id,{buy,vendor,inputs}) {
+  return bankAmount(blankCost(s,id,buy,100,vendor)+inputs.parts-inputs.owned)
+}
+
+// Allocate paid stock only once. Side lines use their own tools and gate but share the shelves.
+function purchaseBudget(s,lot) {
+  const slot=orderSlot(s)
+  let total=0
+  for(const job of [s.job,...s.orderQueue]) {
+    if(!job) continue
+    const plan=scheduleLot(s,job,slot)
+    total+=plan.investment+openingInputs(s,job.product,plan)+(job.spot||job.internal?0:3)
+  }
+  for(const line of s.lines) {
+    const qty=line.remaining-line.parts-(line.transit||0)-line.packed
+    if(qty<=0) continue
+    const id=line.product
+    const inputs=quoteInputs(s,id,qty,slot.parts,line.id)
+    const raw=Math.max(0,inputs.raw-stagedInputs(s,id,'blank',line.id))
+    const available=slot.stock[id]??paidBlanks(s,id).available
+    slot.stock[id]=Math.max(0,available-raw)
+    total+=openingInputs(s,id,{buy:Math.max(0,raw-available),inputs})
+  }
+  return {committed:bankAmount(total),plan:lot&&scheduleLot(s,lot,slot)}
+}
+
+// Cash on hand excludes undrawn credit and unpaid invoices. Reserve one more payroll after bills.
+function investmentReserve(s,cash=forecastCash(s),wages=payroll(s),committed=purchaseBudget(s).committed) {
+  return bankAmount(cash.payments+wages+committed+(s.overdraft?.used||0))
+}
+
+// Give the new line three months without a sale. Its own first lot comes after signed commitments.
+function parallelReserve(s,cost,monthlyWages,extraEnergy=0) {
+  const product=s.foundingProduct??0
+  const lot=automaticOrder(s,product)
+  const {committed,plan}=purchaseBudget(s,lot)
+  const firstLot=openingInputs(s,product,plan)
+
+  // The side gate starts independently of the main queue. Charge its share of future payroll and energy.
+  const costs=orderCost(s,lot,plan)
+  const {transport,upkeep,months}=costs
+  const shared=payroll(s)+costOfEnergy(s)
+  const overhead=(shared+monthlyWages+extraEnergy)/(s.lines.length+2)-shared/(s.lines.length+1)
+  const profit=bankAmount(costs.net+plan.penalty-months*overhead)
+
+  // Do not pay for equipment with expected receipts or an unused credit line.
+  const materials=cost+committed+firstLot+3*(monthlyWages+extraEnergy)
+  const selfFunded={...s,money:s.money-s.overdraft.used,accounts:[],overdraft:{...s.overdraft,limit:0,used:0}}
+  const cash=runway(selfFunded,lot,{plan:{payment:s.month+3},materials,transport,upkeep})
+  const minimum=cash.minimum
+  return {lot,firstLot,committed,profit,minimum,due:cash.due,required:Math.ceil(bankAmount(s.money-minimum))}
+}
+
+function parallelBudget(s) {
+  const type=parallelTool(s),reuse=s.objects.some(looseTable)
+  const cost=buildables[type][1]+(reuse?0:buildables.bench[1])
+  const staff=Math.min(lineJobs.length,freeLineStaff(s))
+  const vacancies=lineJobs.length-staff
+
+  // Price the available applicants before falling back to an estimate for unfilled positions.
+  const applicants=s.applicants.slice(0,vacancies)
+  const wages=payroll({...s,workers:applicants})+(vacancies-applicants.length)*estimatedWage(s)
+  const energy=costOfEnergy({...s,objects:[...s.objects,{type}]})-costOfEnergy(s)
+  const [last,prior]=s.mainMargins||[]
+  const wins=last>0?1+Number(prior>0):0
+  const limit=staffLimit(s),room=limit-s.workers.length>=vacancies
+  const land=!room&&limit<2000?plotPrice(s):0
+  return {type,cost,reuse,staff,wages,wins,room,land,...parallelReserve(s,cost+land,wages,energy)}
+}
+
+function parallelReady(s,q=parallelBudget(s)) {
+  return q.wins===2&&q.profit>0&&s.money>=q.required&&q.staff===lineJobs.length&&!s.remodel&&
+    !s.strike&&!s.incident&&s.fumes<=90&&!s.presses.some(p=>p.removed||!p.health)&&!parallelPlan(s).issue
+}
+
 // Only incremental electricity and grid peaks count. An installed machine is sunk capital.
 function buildEstimate(s,added) {
   const types=added.filter(o=>!reliefTable(o)).map(o=>o.type)

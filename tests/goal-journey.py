@@ -319,13 +319,30 @@ def play(browser, touch):
         state.ledger.filter(b=>b.month===state.lastBill.due && b.reason===state.lastBill.name &&
             b.amount===state.lastBill.income).length===1""")
     next_goal = 'parallel'
-    goal(next_goal, 'followGoal:parallel')
-    assert js("$('#guide').dataset.score==='1 / 2' && !careerOptions(state).has('control')")
+    goal(next_goal, 'followGoal:compare')
+    assert js("""(()=>{
+        const q=parallelBudget(state),g=nextGuideGoal(state)
+        return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
+            (q.wins<2?g.title==='Hauptlinie rentabel machen':g.title.startsWith('Sparen · ')) &&
+            !careerOptions(state).has('control') && !businessAdvice(state).some(c=>c.parallel)
+    })()""")
+    requirements = guide.locator('[data-fold=funding-parallel]')
+    assert requirements.evaluate('e=>e.open') and 'Fehlbetrag' in requirements.inner_text()
     capture('paid')
-
-    # A product change is still a single line. Preview a real second line without spending anything.
     before = js('[state.money,state.lines.length,state.objects.length]')
     click(primary)
+    assert page.locator('#win-product').is_visible()
+    if touch:
+        assert guide.evaluate("e=>e.classList.contains('stowed')")
+        click('#win-product [data-action=back]')
+    else:
+        assert guide.is_visible()
+        click('#win-product [data-action=close]')
+    assert guide.is_visible() and requirements.evaluate('e=>e.open')
+    assert js('[state.money,state.lines.length,state.objects.length]') == before
+
+    # A product change is still a single line. The free manual preview remains a secondary action.
+    click('#win-guide [data-action="followGoal:parallel"]')
     assert js("""floorPlan.result.cost===230 && floorPlan.result.lines.length===1 &&
         floorPlan.result.added.some(o=>o.type==='bench') && floorPlan.result.added.some(o=>o.type==='press')""")
     assert js('[state.money,state.lines.length,state.objects.length]') == before

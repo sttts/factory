@@ -175,6 +175,12 @@ function smallBatchDelay(s,o,line,slot,pace,buy,blanks) {
   return remaining*(handover+supply+pace.load)
 }
 
+function paidBlanks(s,id) {
+  const truck=s.purchase?.product===id?s.purchase:null
+  const paid=(truck?.qty||0)+inbound(s,0,id)
+  return {truck,paid,available:unassigned(s,'blank',id,s.stock[id])+paid}
+}
+
 function scheduleLot(s,o,slot) {
   const {parts,stock,service}=slot
   const id=o.product,active=o===s.job
@@ -207,10 +213,8 @@ function scheduleLot(s,o,slot) {
   if(o.internal) parts[id]=(parts[id]??freeKits(s,id))+o.qty
 
   // Reserve existing stock and each paid shipment once, in queue order.
-  const truck=s.purchase?.product===id?s.purchase:null
-  const stored=unassigned(s,'blank',id,s.stock[id])
-  const paid=(truck?.qty||0)+inbound(s,0,id)
-  const available=stock[id]??stored+paid
+  const {truck,paid,available:initial}=paidBlanks(s,id)
+  const available=stock[id]??initial
   if(inputs.raw&&available>0&&available<=paid) {
     const delivery=nextSupply(truck?s:{...s,purchase:null},id)
     if(delivery) start=Math.max(start,s.time+delivery.left/secondsPerDay)
@@ -271,10 +275,13 @@ function scheduleLot(s,o,slot) {
   return {...dates,months,buy,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
 }
 
-function scheduleOrders(s,queue=s.orderQueue,swaps) {
-  const plans=new Map()
+function orderSlot(s) {
   const service=serviceDuration(deviceActive(s,'spares'))
-  const slot={next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health:{},tooling:{},assets:new Set(),sites:new Set(),service}
+  return {next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health:{},tooling:{},assets:new Set(),sites:new Set(),service}
+}
+
+function scheduleOrders(s,queue=s.orderQueue,swaps) {
+  const plans=new Map(),slot=orderSlot(s)
   if(s.job) plans.set(s.job,scheduleLot(s,s.job,slot))
   for(const [index,o] of queue.entries()) {
     // Reuse the prefix. Each pair gets the exact same incoming stock, wear and elapsed time.

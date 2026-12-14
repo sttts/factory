@@ -55,7 +55,7 @@ def check_desktop(browser, errors):
     assert js("!callsBlocked(state) && !state.guidance.call")
     js("book(state,100,'Kunde','sale');setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)")
     assert js("state.guidance.call.topic==='research'")
-    assert 'Nach Forschung und Fälligkeiten' in card.inner_text()
+    assert 'Frei nach Forschung und Rücklagen' in card.inner_text()
     card.locator('[data-call=do-research]').click()
     assert page.locator('#win-lab').is_visible() and js("!state.research && state.money===200")
     page.close()

@@ -83,25 +83,6 @@ function openingPayment(s) {
     row(paid?'Zahlung erhalten':'Eingang '+dateAt(invoice.due),'+'+mark(invoice.amount??invoice.income))
 }
 
-// The queue has already allocated paid deliveries, kits and loose parts.
-function openingInputs(s,id,{buy,vendor,inputs}) {
-  return bankAmount(blankCost(s,id,buy,100,vendor)+inputs.parts-inputs.owned)
-}
-
-// Stress-test the first three months of a new line. Existing orders have first claim on paid stock.
-// The side gate sells its own lot, so the main queue's completion date is not its delivery date.
-function parallelReserve(s,cost,monthlyWages) {
-  const product=s.foundingProduct??0
-  const lot=automaticOrder(s,product)
-  const plans=scheduleOrders(s,[...s.orderQueue,lot])
-  let materials=0
-  for(const [order,plan] of plans) materials+=openingInputs(s,order.product,plan)
-  const firstLot=openingInputs(s,product,plans.get(lot))
-  const {transport,upkeep}=orderCost(s,lot,plans.get(lot))
-  const cash=runway(s,lot,{plan:{payment:s.month+3},materials:cost+materials+3*monthlyWages,transport,upkeep})
-  return {lot,firstLot,minimum:cash.minimum,due:cash.due}
-}
-
 // Research and construction can overlap the current order. Only invoices already issued count as receipts.
 function openingBudget(s,id,order=automaticOrder(s,id)) {
   const tech=productTech(id),ready=hasTech(s,tech),running=s.research?.id===tech

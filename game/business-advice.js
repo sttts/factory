@@ -43,10 +43,13 @@ function businessAdvice(s) {
     if(open) add('invoice',invoice.time,60,'listen',{invoice})
   }
   supplyCall(s,add)
-  followOnCall(s,add)
 
   // Leave the next bills and another payroll intact. Neither invoices nor unused credit are cash.
-  if(s.deliveries) investmentCalls(s,add,s.money-cash.payments,wages)
+  if(s.deliveries||!s.autoOrder) {
+    const budget=s.money-investmentReserve(s,cash,wages)
+    followOnCall(s,add,budget)
+    if(s.deliveries) investmentCalls(s,add,budget)
+  }
   return calls.sort((a,b)=>b.rank-a.rank)
 }
 
@@ -82,7 +85,7 @@ function supplyCall(s,add) {
 }
 
 // Never pledge spare capacity twice. The signed queue and standing customers have first claim.
-function followOnCall(s,add) {
+function followOnCall(s,add,budget) {
   if(s.autoOrder||supervision(s,0,'sales')||s.orderQueue.length||
     s.job&&s.delivered+s.packed+s.lift.load<s.job.qty*.75) return
   const ids=new Set([s.product,...s.skills])
@@ -91,17 +94,15 @@ function followOnCall(s,add) {
     if(!order||order.declined||quoteTaken(s,order)||proposalChanged(s,id)||dockMissing(s,id)) continue
     const estimate=orderCost(s,order),p=estimate.plan
     if(p.issue||p.investment||p.late||p.risk||estimate.net<=0) continue
-    const material=blankCost(s,id,p.buy,100,p.vendor)+p.inputs.parts-p.inputs.owned
-    if(material>s.money) continue
+    if(openingInputs(s,id,p)+estimate.transport+estimate.upkeep>budget) continue
     add('order','offer.'+s.month+'.'+id,s.job?48:64,'phone',{id,order,estimate})
     break
   }
 }
 
 // Research and an operating second line precede unsolicited takeover advice. A pinned ambition wins.
-function investmentCalls(s,add,afterBills,wages) {
+function investmentCalls(s,add,budget) {
   const goal=s.ambition,developed=researchEvidence(s)!==undefined
-  const budget=afterBills-wages
   if(budget>0&&!s.research&&(!goal||goal==='invention')) {
     const target=productTech(startingIndustries[s.foundingProduct??0].next)
     const options=[s.researchGoal,target]
@@ -110,23 +111,29 @@ function investmentCalls(s,add,afterBills,wages) {
       requirements(id).every(p=>hasTech(s,p))&&year(s)>=researchYear(s,id))
     if(tech!==undefined) {
       const {cost}=researchQuote(s,tech)
-      if(cost<=budget) add('research',tech,53,'brow',{tech,cost,remaining:afterBills-cost})
+      if(cost<=budget) add('research',tech,53,'brow',{tech,cost,remaining:budget-cost})
     }
   }
   if(!goal||goal==='director') {
     const role=goal==='director'||routineSuggested(s,'director')?'director':routineRoles.find(r=>routineSuggested(s,r))
-    if(role&&routineSuggested(s,role)) add('expansion','manage.'+role,51,'listen',{role})
+    if(role&&routineSuggested(s,role)) {
+      const wage=role==='director'?directorSalary(plantAt(s,s.routines.takeover.id)):
+        executive(s,role)?0:executiveNames[role][1][3]
+      if(3*wage<=budget) add('expansion','manage.'+role,51,'listen',{role})
+    }
   }
   const lines=productiveLines(s)
   if(!s.remodel&&s.lastBill&&lines&&s.lines.length===lines-1&&
     ((!goal||goal==='parallel')&&lines===1||goal==='third'&&lines===2)) {
-    const cost=buildables[parallelTool(s)][1]+(s.objects.some(looseTable)?0:buildables.bench[1])
-    if(goal||cost<=budget) add('expansion','parallel.'+lines,46,'proud',{parallel:true,cost})
+    const q=parallelBudget(s)
+    if(parallelReady(s,q)) {
+      add('expansion','parallel.'+lines,46,'proud',{parallel:q,cost:q.cost})
+    }
   }
   if(goal==='retrofit'||!goal&&!s.firstRetrofit) {
     for(const machine of activeMachines(s)) {
       const upgrade=retrofitQuote(s,machine,true)
-      if(!upgrade||!['ready','funds'].includes(upgrade.status)||!goal&&upgrade.price>budget) continue
+      if(upgrade?.status!=='ready'||upgrade.price>budget) continue
       add('expansion','upgrade.'+upgrade.key+'.'+upgrade.stage,44,'listen',{upgrade})
       break
     }
@@ -137,7 +144,9 @@ function investmentCalls(s,add,afterBills,wages) {
     if(plant) {
       const points=goal==='control'?51-holding(plant):1
       const cost=stakeValue(plant,points)
-      if(goal||cost<=budget) add('expansion','stake.'+plant.id,42,'brow',{plant,points,cost})
+      if(cost+(points+holding(plant)>=51?3*siteFor(plant).fee:0)<=budget) {
+        add('expansion','stake.'+plant.id,42,'brow',{plant,points,cost})
+      }
     }
   }
 }

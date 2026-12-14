@@ -314,6 +314,10 @@ function startJob(s,job,quiet=false) {
   if(!quiet) announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
 }
 
+// Only paid main-line lots prove a margin. Keep the two most recent settlements, not the entire ledger.
+function paidMainLot(s,margin) {
+  if(margin!==undefined) s.mainMargins=[margin,...(s.mainMargins||[]).slice(0,1)]
+}
 function dispatch(s) {
   accountLotTime(s)
   const j=s.job
@@ -324,10 +328,16 @@ function dispatch(s) {
   customerResult(s,j,late)
   recordSales(s,j.product,j.qty)
   s.lastShipment=s.time
-  if(j.spot) book(s,income,j.name,'sale',shippingBay(s))
-  else {
-    book(s,-3,'Fracht','freight',shippingBay(s))
-    s.accounts.push({amount:income,month:due,name:j.name,since:s.time,product:j.product,...modelFields(j)})
+
+  // Old jobs may lack cost attribution. Neither a sale price nor a quote proves a profit.
+  const freight=j.spot?0:3
+  const mainMargin=j.actual>0&&j.charges?.materials>0?bankAmount(income-j.actual-freight):undefined
+  if(j.spot) {
+    book(s,income,j.name,'sale',shippingBay(s))
+    paidMainLot(s,mainMargin)
+  } else {
+    book(s,-freight,'Fracht','freight',shippingBay(s))
+    s.accounts.push({amount:income,month:due,name:j.name,since:s.time,product:j.product,mainMargin,...modelFields(j)})
   }
   s.lastBill={...modelFields(j),delivery:productionRecipe(j.product).delivery,month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
@@ -392,6 +402,7 @@ function monthEnd(s) {
   hildeDeadline(s)
   for (const account of s.accounts.filter(a=>a.month<=s.month)) {
     book(s,account.amount,account.name,'sale')
+    paidMainLot(s,account.mainMargin)
     receiptForInvoice(s,account)
   }
   s.accounts=s.accounts.filter(a=>a.month>s.month)

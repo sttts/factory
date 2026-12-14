@@ -89,7 +89,7 @@ function secondProduct(s) {
 
 // The same immutable recommendation drives the star, the guide and the career card.
 // Production emergencies borrow the space without changing the saved ambition.
-function nextGuideGoal(s,problem=guideProblem(s),choices) {
+function selectedGoal(s,problem,choices) {
   const holiday=s.network.holiday==='offen'
   const first=!s.deliveries&&s.job
   const loaded=s.job?s.delivered+' / '+(first&&holiday?24:s.job.qty):''
@@ -108,6 +108,144 @@ function nextGuideGoal(s,problem=guideProblem(s),choices) {
   }
   return (choices||careerOptions(s)).values().next().value
 }
+
+// Give the toolbar, the short guide and the career book the same current prerequisite.
+// Keep the original key so a pinned ambition resumes without a new choice or save migration.
+function nextGuideGoal(s,problem=guideProblem(s),choices) {
+  const goal=selectedGoal(s,problem,choices)
+  const funding=goalFunding(s,goal)
+  if(!funding) return goal
+  const {line,required}=funding
+
+  // A deliberately pinned counter stays legible while the card explains the missing funds.
+  const waiting=(need,title,score)=>({...goal,...(s.ambition===goal.key?{}:{title,score}),aim:goal.title,need,funding})
+  if(line&&line.wins<2) return waiting('proof','Hauptlinie rentabel machen',line.wins+' / 2')
+  if(funding.profit<=0) return waiting('profit','Rentables Angebot finden',unitMark(funding.profit))
+  if(s.money<required) {
+    const cash=Math.round(s.money)<required?Math.round(s.money).toLocaleString('de-DE'):cents.format(s.money)
+    return waiting('cash','Sparen · '+goal.title,cash+' / '+mark(required))
+  }
+  if(line?.land) return waiting('land','Betrieb erweitern',mark(line.land))
+  if(line&&line.staff<lineJobs.length) return waiting('staff','Team zusammenstellen',line.staff+' / '+lineJobs.length)
+  return {...goal,funding}
+}
+
+// A free visit, an order already being made and a running project require no new commitment.
+function goalFunding(s,goal) {
+  const {key,expansion,comparison}=goal
+  const studies=new Set()
+  function study(id) {
+    for(const step of researchPath(s,id).steps) if(step!==s.research?.id) studies.add(step)
+  }
+  let price=0,lot,upgrade
+  if(key==='parallel'||key==='third') {
+    if(!s.lastBill||s.lines.some(l=>!l.done)||s.presses.some(p=>p.removed)) return
+    const line=parallelBudget(s)
+    return {line,required:line.required,price:line.cost,profit:line.profit}
+  }
+  if(key==='research'||key==='invention') study(goal.tech??guideResearch(s))
+  if(key==='automatic'&&!packingMachine(s)) {
+    study(9)
+    if(!count(s,'conveyor')) price=buildables.conveyor[1]
+  }
+  if(key==='retrofit') {
+    // Match the individual station that the goal opens. A running installation has already been paid.
+    upgrade=activeMachines(s).map(o=>retrofitQuote(s,o,true)).filter(q=>q?.price&&q.status!=='working'&&!q.reason)
+      .sort((a,b)=>a.missing.length-b.missing.length||a.price-b.price)[0]
+    if(upgrade) {
+      price=upgrade.price
+      upgrade.missing.forEach(study)
+    }
+  }
+  if(key==='control') price=expansion.price+3*siteFor(expansion.p).fee
+  if(key==='stake') price=stakeValue(expansion.p,1)
+  if(key==='director') price=3*directorSalary(comparison.personal)
+  if(key==='link') price=3*tripPrice(s,1)
+  if(key==='regular'&&!goal.signed&&goal.repeat) lot=goal.repeat
+  if(key==='series'&&!goal.order&&!goal.sold) lot=marketLot(s,goal.id)
+  if(key==='duo') {
+    const side=s.lines.find(l=>l.remaining)||s.lines.find(l=>l.done)
+    if(!side||[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining)].some(o=>o&&!o.internal&&o.product!==side.product)) return
+    const id=otherLineProduct(s,side)
+    if(id===undefined) study(guideResearch(s))
+    else lot=marketLot(s,id)
+  }
+  if(!lot&&!price&&!studies.size) return
+
+  // Price the smallest viable lot. A profitable contract must cover its own inputs, even if a smaller spot sale would cost less.
+  const {committed,plan}=purchaseBudget(s,lot)
+  let profit
+  if(lot) {
+    let estimate=orderCost(s,lot,plan)
+    if(lot.spot&&estimate.net<=0) {
+      const quote=automaticOrder(s,lot.product)
+      if(!quote.spot) {
+        const alternative=orderCost(s,quote,purchaseBudget(s,quote).plan)
+        if(alternative.net>estimate.net) estimate=alternative
+      }
+    }
+    price=estimate.plan.investment+openingInputs(s,lot.product,estimate.plan)+estimate.transport+estimate.upkeep
+    profit=estimate.net
+  }
+  const research=[...studies].reduce((sum,id)=>sum+(waitForStandard(s,id)?0:researchQuote(s,id).cost),0)
+  const reserve=investmentReserve(s,forecastCash(s),payroll(s),committed)
+  const required=Math.ceil(bankAmount(price+research+reserve))
+  return {price,research,upgrade,studies:[...studies],committed,required,profit}
+}
+
+function fundingRows(s,goal) {
+  const {price,required,line}=goal.funding
+  const short=required-s.money
+  const sum=row('Finanzbedarf',mark(required))+row('Verfügbar',unitMark(s.money))+
+    (short>0?row('Fehlbetrag',unitMark(short)):'')
+  if(!line) {
+    const {research,studies,committed}=goal.funding
+    const projects=studies.map(id=>{
+      const yearNeeded=researchYear(s,id)
+      const date=yearNeeded>year(s)?'Ab '+yearNeeded+' · ':''
+      const label=waitForStandard(s,id)?standardLabel(s,id):date+mark(researchQuote(s,id).cost)
+      return row(techniques[id][0],label)
+    }).join('')
+    const purchase=price?row('Investition',unitMark(price)):''
+    const orders=committed?row('Laufende Aufträge',unitMark(committed)):''
+    return projects+purchase+orders+row('Betriebsreserve',unitMark(required-price-research-committed))+sum+
+      '<small>Die Reserve deckt die nächsten Rechnungen und einen weiteren Monatslohn für das Team.</small>'
+  }
+  const {type,reuse,firstLot,lot,committed,wages,wins,staff,land}=line
+  const parts=tr(buildables[type][0])+(reuse?'':' + '+tr('Packtisch'))
+  const proof=row('Bezahlte Aufträge mit Gewinn',wins+' / 2')+
+    row('Hauptlinie',(s.mainMargins||[]).map(profitLabel).join(' · ')||'—')
+  return proof+(land?row('Bauland',mark(land)):'')+row(parts,mark(price))+row('Material für '+lot.qty+' Stück',unitMark(firstLot))+
+    (committed?row('Laufende Aufträge',unitMark(committed)):'')+
+    row('Zusätzliche Löhne · 3 Monate',unitMark(3*wages))+
+    row('Betriebsreserve · 3 Monate',unitMark(required-price-land-firstLot-committed-3*wages))+sum+
+    row('Besetzung',staff+' / '+lineJobs.length)+
+    row('Gewinn · '+products[lot.product].name,'≈&nbsp;'+profitLabel(line.profit))
+}
+
+function guideAdvice(s,goal,card) {
+  const {funding,aim,need}=goal
+  if(!funding) return guideContents(s,goal,card)
+  return guideContents(s,goal,(icon,headline,tip,actions,details='',more='')=>{
+    const rows=fundingRows(s,goal)
+    if(need==='proof'||need==='profit'||need==='cash') {
+      const wait=s.accounts.length&&need!=='profit'
+      const next=wait?link('Zahlungskalender','cash'):button('Angebote vergleichen','followGoal:compare')
+      tip=need==='proof'?'Schließe zwei Aufträge der Hauptlinie nacheinander mit Gewinn ab. Erst der Zahlungseingang zählt.':
+        need==='profit'?'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.':
+        wait?'Warte den Zahlungseingang ab. Dann rechne die neue Serie noch einmal durch.':
+        'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.'
+
+      // Keep direct access to a deliberately selected research path. The path itself is free.
+      const pinnedPath=s.ambition===goal.key&&goal.key==='automatic'&&!hasTech(s,9)
+      if(!pinnedPath) actions=[next,...actions.filter(a=>a&&a!==next)]
+    }
+    const target=aim&&!headline.includes(aim)?row('Danach',aim):''
+    const fold=panelFold('funding-'+goal.key,'Voraussetzungen',rows,!!aim)
+    return card(icon,headline,tip,actions,target+details,fold+more)
+  })
+}
+
 function guideGoal(s) {
   return nextGuideGoal(s).title
 }
@@ -171,7 +309,7 @@ function goalExtras(s,goal) {
   return (invoice?openingPayment(s):'')+groupAlternatives(s,goal)
 }
 
-function guideAdvice(s,goal,card) {
+function guideContents(s,goal,card) {
   const {key,title,problem}=goal
 
   // Keep the first jam's comparison and route, including the names on this shift.

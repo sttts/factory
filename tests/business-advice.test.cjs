@@ -131,7 +131,7 @@ test('Hilde keeps bills and one payroll in cash before suggesting research in ev
       s.liabilities=1
       if(project()) throw Error('Overcommitted '+id)
       s.money++
-      return ready.tech===tech&&ready.remaining===wages&&project().tech===tech
+      return ready.tech===tech&&ready.remaining===0&&project().tech===tech
     })
   `)
   assert.equal(results.length,4)
@@ -166,6 +166,10 @@ test('investment advice respects the chosen ambition and free knowledge is not o
     chooseAmbition(s,'retrofit')
     const next=offers().find(item=>item.upgrade)
     chooseAmbition(s,'parallel')
+    if(offers().some(item=>item.parallel)) throw Error('A pinned goal does not prove a profitable first line')
+    s.mainMargins=[12,15]
+    s.money=1000
+    for(let i=0;i<3;i++) hire(s,0)
     const parallel=offers().find(item=>item.parallel)
     ;[before,researchEvidence(s),next.upgrade.key===machineKey(s.presses[0]),parallel.cost>0]
   `)

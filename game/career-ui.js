@@ -206,23 +206,22 @@ function parallelAdvice(s,goal,card) {
     [link('Auftragsbuch','order'),link('Angebote','product')])
   const removed=s.presses.findIndex(p=>p.removed)
   if(removed>=0) return card('machines',title,'Fertigung planen',[link('Werkstatt','press'+removed)])
-  const [name,price]=buildables[parallelTool(s)]
-  const reuse=s.objects.some(looseTable)
-  const cost=price+(reuse?0:buildables.bench[1])
-  const staff=Math.min(3,freeLineStaff(s))
-  const wages=estimatedWage(s)*(3-staff)
-  const {lot,firstLot,minimum,due}=parallelReserve(s,cost,wages)
-  const info=row(tr(name)+' + '+tr('Packtisch'),mark(cost))+row('Besetzung',staff+' / 3')+
-    (wages?row('Zusätzliche Löhne','≈ '+unitMark(wages)+' / Monat'):'')+
-    row('Material für '+lot.qty+' Stück',unitMark(firstLot))+
-    row('Tiefster Kontostand bis '+dateAt(due),'≈ '+profitLabel(minimum))
+  const {minimum,due,room}=goal.funding.line
+  const info=row('Nach Ausbau ohne Einnahmen bis '+dateAt(due),'≈&nbsp;'+profitLabel(minimum))
+  if(s.remodel) return card('machines',title,'Erst den laufenden Umbau abschließen.',[shop],info)
+  const issue=parallelPlan(s).issue
+  if(issue&&issue!=='Zu wenig Geld') return card('machines',title,issue,[link('Bauland','land'),shop],info)
   const plan=button('Fertigungslinie planen','followGoal:parallel')
-  const actions=s.remodel?[shop,crew]:[plan,crew,minimum<0?button('Angebote vergleichen','followGoal:compare'):link('Zahlungskalender','cash')]
-  const tip=s.remodel?'Erst den laufenden Umbau abschließen.':
-    minimum<0?'Halte genug Geld für Material und Löhne zurück.':
+  const team=room?crew:shop
+  const actions=goal.need==='land'?[link('Bauland','land'),plan]:goal.need==='staff'?[team,plan]:[plan,team]
+  const tip=goal.need==='land'?'Für drei weitere Arbeitsplätze brauchst du mehr Platz.':
     'Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.'
-  return card('machines',title,tip,actions,info,
-    '<small>Schätzung zu heutigen Preisen. Käufe sind sofort abgezogen, Einnahmen zählen erst ab Rechnungsstellung.</small>')
+  return card('machines',title,tip,[...actions,link('Zahlungskalender','cash')],info)
+}
+
+function otherLineProduct(s,side) {
+  const options=s.skills.filter(id=>id!==side.product)
+  return options.find(i=>!finishBudget(s,i))??options.find(i=>i!==0)??options[0]
 }
 
 // Prefer a live pair over a queued order. Two extra lines can also work without the main table.
@@ -232,8 +231,7 @@ function duoAdvice(s,goal,card) {
   const different=o=>o&&!o.internal&&o.product!==side.product
   const other=different(s.job)?s.job:active.find(different)||s.orderQueue.find(different)
   const secondLine=s.lines.includes(other)
-  const options=s.skills.filter(id=>id!==side.product)
-  const id=other?.product??options.find(i=>!finishBudget(s,i))??options.find(i=>i!==0)??options[0]
+  const id=other?.product??otherLineProduct(s,side)
   const book=link('Auftragsbuch','order')
   const inspect=l=>button('Linie '+l.id,'followGoal:line-'+l.id)
   const next=id===undefined?button('Zum Labor','followGoal:lab'):secondLine?inspect(other):other?book:finishBudget(s,id)?
@@ -248,7 +246,7 @@ function careerAdvice(s,goal,card) {
   const {key,title,score}=goal
   const compare=button('Angebote vergleichen','followGoal:compare')
   if(key==='retrofit') {
-    const best=rankedMachines(s)[0]?.q
+    const best=goal.funding?.upgrade
     return card('machines',title,'Wähle eine Maschine. Erst der fertige Einbau zählt.',
       [best?button(best.name,'inspectRetrofit:'+best.key):'',link('Maschinen aufrüsten','labMachines')],
       best?row(best.next,mark(best.price)+' · '+best.seconds+' s'):'')

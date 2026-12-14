@@ -693,6 +693,9 @@ function validateOrderValues(s,fail) {
   const money=n=>Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER
   const whole=n=>money(n)&&Number.isSafeInteger(n)
   const clock=t=>money(t)&&t<=Math.max(s.time,s.month*MONTH)
+  const margin=n=>Number.isFinite(n)&&Math.abs(n)<=Number.MAX_SAFE_INTEGER
+  if(s.mainMargins!==undefined&&(!Array.isArray(s.mainMargins)||s.mainMargins.length>2||!s.mainMargins.every(margin))) fail()
+  if(s.accounts.some(a=>a?.mainMargin!==undefined&&!margin(a.mainMargin))) fail()
   const first=s.firstDecorated
   if(first!==undefined&&(!first||!whole(first.qty)||first.qty===0||!whole(first.income)||!whole(first.due)||
      !whole(first.penalty)||!money(first.actual)||first.due>s.month+2)) fail()

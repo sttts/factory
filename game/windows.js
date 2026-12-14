@@ -33,8 +33,8 @@ function button(label,command,disabled=false,map) {
 }
 function row(left,right) { return '<div class="row"><span>'+left+'</span><b>'+right+'</b></div>' }
 function group(...items) { return '<div class="group">'+items.join('')+'</div>' }
-function panelFold(key,title,content) {
-  return '<details class="desk-fold" data-fold="'+key+'"><summary>'+title+'</summary>'+content+'</details>'
+function panelFold(key,title,content,open=false) {
+  return '<details class="desk-fold" data-fold="'+key+'"'+(open?' open':'')+'><summary>'+title+'</summary>'+content+'</details>'
 }
 function meter(value) { return '<div class="meter"><i style="width:'+Math.max(0,Math.min(100,value))+'%"></i></div>' }
 function paragraph(text) { return '<p>'+text+'</p>' }
@@ -1103,10 +1103,14 @@ function refreshPanel(win) {
   const content=win.querySelector('.content')
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
-  const folds=[...content.querySelectorAll('details[open][data-fold]')].map(el=>el.dataset.fold)
+  const folds=new Map([...content.querySelectorAll('details[data-fold]')].map(el=>[el.dataset.fold,el.open]))
   updateDialogMarkup(content,text)
   styleDialogActions(content,win.dataset.kind)
-  for(const el of content.querySelectorAll('details[data-fold]')) el.open=folds.includes(el.dataset.fold)
+
+  // Preserve deliberate opens and closes, but honour the initial state of a new section.
+  for(const el of content.querySelectorAll('details[data-fold]')) {
+    if(folds.has(el.dataset.fold)) el.open=folds.get(el.dataset.fold)
+  }
   if(win.id==='win-press0'||win.id==='win-press1') win.querySelector('.title span').textContent=tr(titles[win.dataset.kind])
   if(win.id==='win-paper') win.querySelector('.title span').textContent=tr(content.querySelector('.folio b')?'Sonderausgabe':'Morgenausgabe')
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')

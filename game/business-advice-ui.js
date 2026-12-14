@@ -11,7 +11,7 @@ Voraussichtlicher Abzug|Possible deduction|Retenue possible|Possibile penale|Pos
 Kasse nach Fälligkeiten|Cash after bills|Solde après échéances|Saldo dopo le scadenze|Caja tras vencimientos|支払後の残高|到期结算后余额
 Kalkulation zeigen|Show estimate|Voir les calculs|Vedi calcolo|Ver cálculo|試算を見る|查看成本估算
 Forschung prüfen|Review research|Étudier le projet|Esamina ricerca|Revisar investigación|研究を検討|查看研发计划
-Nach Forschung und Fälligkeiten|Cash after research and bills|Solde après recherche et échéances|Saldo dopo ricerca e scadenze|Caja tras investigación y pagos|研究費と支払いを引いた残高|扣除研发及到期款项后余额
+Frei nach Forschung und Rücklagen|Free after research and reserves|Disponible après recherche et réserves|Disponibile dopo ricerca e riserve|Disponible tras investigación y reservas|研究費と予備費を除いた残高|扣除研发费和预留款后可用
 Je Linie drei Beschäftigte und ein eigener Packtisch.|Three people and a dedicated packing table per line.|Trois personnes et une table d’emballage par ligne.|Tre persone e un banco di imballaggio per linea.|Tres personas y una mesa de embalaje por línea.|各ラインには作業員3人と専用の梱包台が必要です。|每条产线需要三名员工和一张专用包装台。
 `)
 
@@ -70,13 +70,15 @@ function businessFacts(s,item) {
     line(techniques[tech][0],mark(cost),dateAt(s.month+labDuration(s,tech)))
     line(standardLabel(s,tech),'0 M')
     balance()
-    line('Nach Forschung und Fälligkeiten',unitMark(item.remaining))
+    line('Frei nach Forschung und Rücklagen',unitMark(item.remaining))
   } else if(upgrade) {
     line(upgrade.name,upgrade.next,mark(upgrade.price),upgrade.seconds+' s')
     balance()
   } else if(item.parallel) {
     line('Fertigungslinie planen',buildables[parallelTool(s)][0],mark(cost))
     line('Je Linie drei Beschäftigte und ein eigener Packtisch.')
+    line('Finanzbedarf',mark(item.parallel.required))
+    line('Nach Ausbau ohne Einnahmen bis '+dateAt(item.parallel.due),unitMark(item.parallel.minimum))
   } else if(role) {
     line('Geschäftsführung',role==='director'?'Werksleitung':executiveNames[role][0])
   } else if(plant) {

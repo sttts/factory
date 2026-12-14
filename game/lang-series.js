@@ -1,6 +1,22 @@
 'use strict'
 
 registerLocale(`
+Voraussetzungen|Requirements|Conditions|Requisiti|Requisitos|必要な条件|前提条件
+Sparen|Save up|Épargner|Risparmiare|Ahorrar|貯蓄|储备资金
+Danach|Then|Ensuite|Poi|Después|その次|下一步
+Rentables Angebot finden|Find a profitable order|Trouver une commande rentable|Trova un ordine redditizio|Busca un pedido rentable|利益の出る受注を探す|寻找有利可图的订单
+Nach Ausbau ohne Einnahmen bis {0}|After expansion without income until {0}|Après extension, sans recettes jusqu’en {0}|Dopo l’ampliamento senza ricavi fino a {0}|Tras ampliar sin ingresos hasta {0}|増設後、{0}まで入金なしの場合|扩建后至{0}无收入时
+Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.|At these prices there is no profit. Compare offers or wait for better prices.|À ces prix, aucun bénéfice. Compare les offres ou attends de meilleurs prix.|A questi prezzi non c’è guadagno. Confronta le offerte o attendi prezzi migliori.|Con estos precios no hay beneficio. Compara ofertas o espera mejores precios.|この価格では利益が出ません。見積もりを比較するか、値上がりを待ちましょう。|按当前价格无法盈利。请比较报价或等待价格回升。
+Die Reserve deckt die nächsten Rechnungen und einen weiteren Monatslohn für das Team.|The reserve covers upcoming bills and one more month of wages.|La réserve couvre les prochaines factures et un mois de salaires en plus.|La riserva copre le prossime fatture e un altro mese di stipendi.|La reserva cubre las próximas facturas y un mes más de salarios.|予備費で次の請求と追加の1か月分の給与をまかないます。|准备金用于支付即将到期的账单和额外一个月的工资。
+Hauptlinie rentabel machen|Make the main line profitable|Rentabiliser la ligne principale|Portare in utile la linea principale|Rentabilizar la línea principal|主力ラインを黒字に|让主线盈利
+Betrieb erweitern|Expand the works|Agrandir l’usine|Ampliare lo stabilimento|Ampliar la fábrica|工場を拡張|扩建工厂
+Team zusammenstellen|Assemble a crew|Former une équipe|Formare una squadra|Formar un equipo|人員をそろえる|组建班组
+Bezahlte Aufträge mit Gewinn|Profitable orders paid|Commandes rentables réglées|Ordini in attivo incassati|Pedidos rentables cobrados|入金済みの黒字受注|已回款的盈利订单
+Betriebsreserve|Operating reserve|Réserve de fonctionnement|Riserva operativa|Reserva operativa|運転資金|运营储备
+Laufende Aufträge|Existing orders|Commandes en cours|Ordini in corso|Pedidos en curso|受注済みの注文|在手订单
+3 Monate|3 months|3 mois|3 mesi|3 meses|3か月|3 个月
+Schließe zwei Aufträge der Hauptlinie nacheinander mit Gewinn ab. Erst der Zahlungseingang zählt.|Finish two profitable orders in a row on the main line. Each counts once paid.|Réalisez deux commandes rentables de suite sur la ligne principale. Seules les commandes réglées comptent.|Completa due ordini in utile di fila sulla linea principale. Contano dopo l’incasso.|Completa dos pedidos rentables seguidos en la línea principal. Cuentan al cobrarlos.|主力ラインで2件連続して利益を出そう。入金後にカウントされます。|主线连续完成两笔盈利订单，收到货款才算数。
+Für drei weitere Arbeitsplätze brauchst du mehr Platz.|You need more space for three more jobs.|Il faut de la place pour trois postes de plus.|Serve spazio per altri tre addetti.|Necesitas espacio para tres puestos más.|3人分の作業スペースを確保しよう。|请为三名新员工腾出空间。
 Verpacke zwei verschiedene Produkte auf getrennten Linien, während beide Aufträge laufen.|Pack two different products on separate lines while both orders are in production.|Emballe deux produits différents sur deux lignes pendant que les deux commandes sont en cours.|Imballa due prodotti diversi su linee separate mentre entrambe le commesse sono in corso.|Embala dos productos distintos en líneas separadas mientras ambos pedidos están en producción.|別々のラインで異なる製品を同時に生産し、両方の注文が進行中にそれぞれを梱包しましょう。|在两条产线上同时生产不同产品，趁两份订单都在生产时各完成一次包装。
 Produkt erforschen|Research a product|Étudier un produit|Sviluppa un prodotto|Investigar un producto|製品を研究|研发产品
 Eigene Forschung|In-house research|Recherche interne|Ricerca interna|Investigación propia|自社研究|自主研发
