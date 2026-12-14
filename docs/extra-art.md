@@ -1,6 +1,6 @@
 # Artwork for the special editions
 
-Built-in imagegen, original illustrations generated from text. The offline build embeds the single 800-pixel WebP illustrations (cwebp, quality 85), six 608 × 1216 sheets (quality 78) and four 800 × 800 exhibit sheets (quality 87, alpha quality 95). The browser places the actual historic model or machinery in the blank centre of the workshop or laboratory. Names and local brand parodies are typeset separately so that changing language does not require redrawing the pictures.
+Built-in Imagegen created these original illustrations. The offline build embeds separate WebP portraits, six 608 × 1216 background sheets and [sixteen sheets of product generations](vintage-products.md). The four original exhibit sheets below remain as reference artwork. Only the blueprint and the patent certificate from the last sheet are still embedded, packed together as [two badges](../game/extra-badges.webp). Names and local brand parodies are typeset separately so that changing language does not require redrawing the pictures.
 
 ## [mayor](../game/extra-mayor.webp)
 
