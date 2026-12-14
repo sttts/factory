@@ -48,8 +48,10 @@
   font:900 28px/1 system-ui; border:3px solid var(--ink); box-shadow:inset 0 0 0 2px #fff2cc;
 }
 #closePoster:hover { background:#e24530 }
+
+/* Reserve space for the paper and Erna's last line on short screens. */
 #aboutPoster {
-  display:block; width:min(100%,max(154px,34dvh)); padding:0; margin:0 auto 9px;
+  display:block; width:min(100%,clamp(154px,100dvh - 480px,31dvh)); padding:0; margin:0 auto 9px;
   border:0; border-radius:5px; outline:2px solid var(--ink); cursor:zoom-in;
 }
 #menuPoster {
@@ -212,7 +214,7 @@
 #nextQuestion { flex:auto; gap:8px; background:linear-gradient(#a9f5da,#58c8b7) }
 #nextQuestion:hover { background:#90efcd }
 #nextQuestion small { white-space:nowrap }
-@media (max-width:410px), (max-height:520px) {
+@media (max-width:480px), (max-height:620px) {
   #about article { padding:9px 9px 0 }
   #about .registry-actions { padding:0 9px 9px; margin:0 }
   #about .interview { font-size:15px; margin:8px 0; padding:7px }
@@ -231,7 +233,7 @@
 @media (max-height:420px) and (min-width:540px) {
   #about { width:min(96vw,780px) }
   #about article { display:grid; grid-template-columns:31% 1fr; gap:10px; align-items:center; padding-top:0 }
-  #about .byline p { margin:10px 0 }
+  #aboutPoster { width:min(100%,33dvh) }
 }
 @media (max-width:410px), (max-height:420px) {
   #about a { display:block }

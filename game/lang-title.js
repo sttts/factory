@@ -31,6 +31,12 @@ function interview(lines) {
 }
 
 interview(`
+30 Jahre in der Schublade. Wer hat die Spielidee gerettet?|Thirty years in a drawer. Who rescued the idea for the game?|Trente ans dans un tiroir. Qui a sauvé cette idée de jeu ?|Trent’anni in un cassetto. Chi ha salvato l’idea del gioco?|Treinta años en un cajón. ¿Quién rescató la idea del juego?|引き出しの中で30年。このゲームの企画を救ったのは誰ですか？|游戏创意在抽屉里躺了30年。是谁救了它？
+Ich natürlich! Seinen Jugendtraum gibt man doch nicht auf!|I did, of course! You don’t give up on a boyhood dream!|Moi, bien sûr ! On ne renonce pas à un rêve de jeunesse !|Io, ovviamente! Mica si rinuncia a un sogno di gioventù!|¡Yo, claro! ¡Uno no renuncia a un sueño de juventud!|もちろん私です！ 若い頃の夢を諦めるわけにはいきませんからね！|当然是我！年轻时的梦想，哪能说放弃就放弃！
+Die hat sich selbst gerettet. Erst hat sie leise von innen geklopft. Dann im Dreischichtbetrieb.|It rescued itself. First it knocked softly from inside the drawer. Then it started working three shifts.|Elle s’est sauvée toute seule. Au début, elle tapotait dans le tiroir. Puis elle est passée aux trois-huit.|Si è salvata da sola. Prima bussava piano da dentro. Poi ha cominciato a bussare su tre turni.|Se rescató sola. Primero daba golpecitos desde dentro. Luego pasó a trabajar en tres turnos.|自力で出てきたのよ。最初は中から小さくトントン。そのうち三交代でトントン。|它自己救了自己。起初只在抽屉里轻轻敲两下。后来就三班倒地敲。
+`)
+
+interview(`
 Wie haben Sie das Werk aufgebaut?|How did you build this factory?|Comment avez-vous bâti cette usine ?|Come ha costruito questa fabbrica?|¿Cómo levantó esta fábrica?|この工場をどうやって築いたのですか？|这座工厂是怎么建起来的？
 Mit diesen beiden Händen!|With my own two hands!|De mes deux mains !|Con queste due mani!|¡Con estas dos manos!|この両手で、ですよ！|就靠我这双手！
 Mit der einen hat er auf mich gezeigt. Mit der anderen auf die Presse.|He pointed one at me. The other at the press.|De l’une, il m’a montrée du doigt. De l’autre, il a montré la presse.|Con una ha indicato me. Con l’altra la pressa.|Con una me señaló a mí. Con la otra, a la prensa.|片手で私を指して、もう片方でプレス機を指したのよ。|一只手指着我，另一只指着冲床。

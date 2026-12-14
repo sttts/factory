@@ -109,6 +109,7 @@ def check_title_menu(page):
     page.locator('#gameList button').first.wait_for()
     assert page.locator('#games.splash[open]').is_visible()
     assert page.locator('#boxArt').is_visible()
+    openings = []
     for language in ('de', 'en', 'fr', 'it', 'es', 'ja', 'zh'):
         page.locator('#language').select_option(language)
         assert page.evaluate("""()=>{
@@ -126,19 +127,30 @@ def check_title_menu(page):
         })""")
         assert page.locator('#showAbout span').text_content() == page.locator('#aboutTitle').text_content()
         assert ('Führungserfahrung' in page.locator('#about').inner_text()) == (language == 'de')
+        openings.append(page.locator('#pressQuestion,.boss-quote span,.shop-quote span').all_text_contents())
+        if language == 'de':
+            # The punchline should be visible above the navigation buttons on a phone.
+            page.set_viewport_size({'width': 390, 'height': 640})
+            assert page.evaluate("""()=>$('.shop-quote').getBoundingClientRect().bottom<=
+                $('#about article').getBoundingClientRect().bottom""")
+            page.set_viewport_size({'width': 667, 'height': 375})
         assert page.evaluate("""()=>['#backToMenu','#nextQuestion'].every(id=>{
             const el=$(id),r=el.getBoundingClientRect()
             return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
         })""")
         page.locator('#closeAbout').click()
 
-    # All six answers are available without starting or overwriting a company.
+    # The origin story opens the interview in every language, followed by the six original exchanges.
+    for line, word in zip(openings[0], ('Schublade', 'Jugendtraum', 'Dreischichtbetrieb'), strict=True):
+        assert word in line
+    assert all(len(set(lines)) == 7 for lines in zip(*openings, strict=True))
     page.locator('#showAbout').click()
+    assert page.locator('#nextQuestion small').inner_text() == '1 / 7'
     answers = []
-    for _ in range(6):
+    for _ in range(7):
         answers.append(page.locator('.shop-quote span').inner_text())
         page.locator('#nextQuestion').click()
-    assert len(set(answers)) == 6 and page.locator('.shop-quote span').inner_text() == answers[0]
+    assert len(set(answers)) == 7 and page.locator('.shop-quote span').inner_text() == answers[0]
     assert page.evaluate('!gameId && !hasControl && gameEntries().length===2')
     page.locator('#backToMenu').click()
     page.set_viewport_size({'width': 320, 'height': 480})
