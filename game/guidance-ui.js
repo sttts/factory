@@ -14,10 +14,19 @@ const callControls={
   listen:'Maßnahmen zeigen',restore:'Alle Themen wieder zulassen',now:'Hilde um Rat fragen'
 }
 
+// Optional prompts such as a survey own the foreground without becoming a commercial decision.
+function occupiedDesk() {
+  return panels.childElementCount||deskTrigger||activeMenu||document.activeElement?.closest('dialog[open]')
+}
+
 // Only new observations get an invitation. Saved visits, inventions and demands keep their decisions.
 function advanceFloorVisits(s) {
   const before=s.briefings?.current
-  advanceBriefings(s,briefingBusy(s))
+
+  // Keep observing the hall while a file is open. Do not send a packer to an occupied desk.
+  const occupied=occupiedDesk()
+  if(occupied&&!officeCard.hidden) hideCall()
+  advanceBriefings(s,briefingBusy(s)||!before&&occupied)
   const b=s.briefings,v=b?.current
   if(!v||personalVisit(v)||v.key.startsWith('patent-')||v.key==='union-letter') return
   if(v!==before&&s.guidance) {
@@ -28,8 +37,17 @@ function advanceFloorVisits(s) {
     if(topic==='first'||topic==='supply'&&['part','delivery','material'].includes(kind)||
       topic==='premium'&&['chat','road','busy','shortcut'].includes(kind)) finishCall(s,'handoff')
   }
-  if(v.guided&&v.phase==='knock'&&v.voice===undefined)
-    startFloorLine(s,b,v,briefingWorker(s,v))
+  if(!v.guided||v.phase!=='knock') return
+
+  // The player can solve the problem in another window while the card is hidden.
+  if(officeCard.hidden&&s.time>=b.next) {
+    b.next=s.time+1
+    if(!briefingTopics(s).some(t=>t.key===v.key)) {
+      leaveKnock(s,v)
+      return
+    }
+  }
+  if(v.voice===undefined) startFloorLine(s,b,v,briefingWorker(s,v))
 }
 
 function guidanceButton(command,label,intent='view',primary=false) {
@@ -112,7 +130,7 @@ function leaveKnock(s,v) {
 function callsBlocked(s) {
   const v=s.briefings?.current
   return !hasControl||!focused||document.hidden||protectedSlot||!activeGame()||s.lost||
-    s.visit&&!(v?.urgent&&v.remote)||s.incident||s.strike||briefingBusy(s)||deskTrigger||activeMenu||panels.childElementCount||
+    s.visit&&!(v?.urgent&&v.remote)||s.incident||s.strike||briefingBusy(s)||occupiedDesk()||
     briefingShelf.childElementCount||hintBook.replay||notificationShelf.querySelector('[data-view^="moment:"]')
 }
 

@@ -57,6 +57,25 @@ def check(page):
         tap('[data-action="briefing:thanks"]')
         assert js('!decisionDesk.open')
 
+    # Reading an order neither summons a worker away from the floor nor keeps one waiting after a fix.
+    assert js("""()=>{
+        const s=resetCase()
+        Object.assign(s.presses[0],{health:6,auto:false})
+        openPanel('order','all')
+        return !report() && s.briefings.evidence['wear-0']!==undefined
+    }""")
+    tap('#win-order [data-action=close]')
+    assert js("report().key==='wear-0' && !officeCard.hidden")
+    assert js("""()=>{
+        const s=state
+        openPanel('order','all')
+        service(s,s.presses[0])
+        s.time+=2
+        advanceFloorVisits(s)
+        return officeCard.hidden && s.briefings.current.phase==='return' && s.money===188
+    }""")
+    tap('#win-order [data-action=close]')
+
     # An urgent near miss interrupts a routine walk even though the stairs are now closed.
     js("""()=>{
         const s=resetCase(0)

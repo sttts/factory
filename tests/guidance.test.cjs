@@ -55,6 +55,27 @@ test('four levels, topic silence, urgent escalation, and one live bank callback 
   assert.deepEqual([...flags],['3,2,1,0','research','cash',true,true,false,'supply',2,false,true,22])
 })
 
+test('a quiet company can learn about a new investment decades later without repeating its introduction',()=>{
+  const flags=run(`
+    const s=startShift()
+    const g=s.guidance=newGuidance(true)
+    chooseCall(s,businessAdvice(s),0)
+    finishCall(s,'read')
+    g.level=3
+    const item={topic:'research',key:'research.hydraulics',rank:48}
+    for(let i=0;i<30*12;i++) {
+      s.time+=MONTH
+      if(chooseCall(s,[item],3)) throw Error('Interrupted quiet play')
+    }
+    const saved=structuredClone(g)
+    checkGuidance(s,()=>{throw Error('Invalid history')})
+    g.level=1
+    const current=chooseCall(s,[item],g.level)
+    ;[saved.level,saved.welcome,saved.history.length,current.topic,current.key]
+  `)
+  assert.deepEqual([...flags],[3,false,1,'research','research.hydraulics'])
+})
+
 test('preferences and saved knock metadata reject broken records without changing older snapshots',()=>{
   for(const change of ['g.level=4','g.muted=["unknown"]','g.call={topic:"first"}',
     'g.history=[{topic:"supply",key:"x",line:2,at:s.time+1}]',

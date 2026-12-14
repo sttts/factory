@@ -30,6 +30,22 @@ def run(engine):
         assert js("!decisionDesk.open && coach.hidden && state.job && state.purchase && state.money===200")
         original = card.inner_text()
 
+        # A separate optional survey may hold focus. No call control can answer it or dismiss the call.
+        js("""()=>{
+            const form=document.createElement('dialog')
+            form.id='testSurvey'
+            form.innerHTML='<button>Ja</button><button>Nein</button>'
+            document.body.append(form)
+            form.showModal()
+            updateUI(true)
+        }""")
+        assert card.is_hidden()
+        js("officeCard.querySelector('[data-call=read]').click()")
+        assert js("document.querySelector('#testSurvey').open && state.guidance.history.length===0")
+        js("document.querySelector('#testSurvey').remove();updateUI(true)")
+        card.wait_for()
+        assert js('state.guidance.call') == call
+
         # Keyboard navigation opens the exact signed order. Looking at it is not acceptance.
         order = card.locator('[data-call=do-order]')
         order.focus()
@@ -87,6 +103,16 @@ def run(engine):
         js("officeCard.querySelector('[data-call=read]')?.click()")
         assert other.evaluate('state.guidance.call') == debt
         other.locator('#officeCall [data-call=read]').click()
+        assert other.evaluate("state.guidance.history.filter(n=>n.topic==='cash').length===1 && state.money===-45")
+
+        # A new company in this tab gets a fresh welcome. The original slot keeps its own history.
+        found_workshop(other, company='Zweitwerk', layout=2)
+        assert other.evaluate('gameId') != slot
+        assert other.evaluate('state.guidance.welcome && !state.guidance.history.length && state.money===200')
+        other.locator('#gameMenu').click()
+        other.locator(f'#gameList [data-game="{slot}"]').click()
+        other.wait_for_function('hasControl && !games.open')
+        assert other.evaluate('gameId') == slot
         assert other.evaluate("state.guidance.history.filter(n=>n.topic==='cash').length===1 && state.money===-45")
         assert not errors, errors[:2]
         print(engine.name, 'non-modal calls, seven languages, settings, reload, handover OK', flush=True)
