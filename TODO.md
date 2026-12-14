@@ -33,5 +33,5 @@
 
 - [x] EDD01 Exercise actual production, world-first races, multiple lines, ownership, upgrades, grants, plans, restoration and negative cases. Check the entire catalogue, applicable machine types and technology paths.
 - [x] EDD02 Play the packed game at desktop and phone sizes with mouse and touch. Check the first tin, a different founder, a new machine, an upgrade, research, a patent, late-game callbacks, auto/manual behaviour, navigation and language switching.
-- [ ] EDD03 Verify the offline game and live deployment. Review agent changes, integrate accepted work and clear only the completed, published checklist. Preserve unrelated work.
+- [x] EDD03 Verify the offline game and live deployment. Review agent changes, integrate accepted work and clear only the completed, published checklist. Preserve unrelated work.
 <!-- end-factory-celebration-editions -->
