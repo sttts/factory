@@ -9,14 +9,17 @@
 - [ ] EDA04 Let the actual mayor visit the factory and taste the tomato sauce in the first tin. Print a dedicated photo. Recall the tasting when production reaches 1,000. Store who was there even if the mayor changes.
 - [ ] EDA05 Celebrate the company name and the people behind it. Keep details at the time of the event through company renaming and language changes. Escape all player input.
 
+- [ ] EDA06 Localise the parodies in the text, including a different tomato sauce in each language. Use recurring fictional personalities associated with the products. Keep the mayor for the first tin.
+- [ ] EDA07 Give each decade from the 1950s to the 2020s its own press, workshop and anniversary settings, hairstyles, outfits and equipment. Reopen back issues in a later decade and check the photo stays put.
+
 ## ED-B · Earn the headline
 
-- [ ] EDB01 Count completed pieces for each product across home and additional lines, including actual production at group factories. Exclude sales, raw deliveries, intermediate moves, forecasts and draft plans. Handle quantity thresholds even across batches.
-- [ ] EDB02 Track who finished a product first in this simulated world. Count competitors' real output before and after ownership changes. Distinguish the world premiere from the company's debut. Never infer a historical world first from a legacy save missing these records.
-- [ ] EDB03 Publish the commissioning of each new machine only at handover. Cover building plans and new lines. Moving a machine or cancelling a plan must not create another purchase.
-- [ ] EDB04 Report completed upgrades with the actual machine, stage and installed part. Cover factory extensions and completed infrastructure projects. Keep trivial construction strokes out of the headlines.
-- [ ] EDB05 Report every completed in-house research project and granted product, process or machine patent. Never count automatic knowledge, proposals, applications or expirations as a discovery or grant.
-- [ ] EDB06 Save progress, winners and language-independent issue details in the existing save system. Maintain deterministic simulations, old saves and tab handover. Avoid storing large photos per event.
+- [x] EDB01 Count completed pieces for each product across home and additional lines, including actual production at group factories. Exclude sales, raw deliveries, intermediate moves, forecasts and draft plans. Handle quantity thresholds even across batches.
+- [x] EDB02 Track who finished a product first in this simulated world. Count competitors' real output before and after ownership changes. Distinguish the world premiere from the company's debut. Never infer a historical world first from a legacy save missing these records.
+- [x] EDB03 Publish the commissioning of each new machine only at handover. Cover building plans and new lines. Moving a machine or cancelling a plan must not create another purchase.
+- [x] EDB04 Report completed upgrades with the actual machine, stage and installed part. Cover factory extensions and completed infrastructure projects. Keep trivial construction strokes out of the headlines.
+- [x] EDB05 Report every completed in-house research project and granted product, process or machine patent. Never count automatic knowledge, proposals, applications or expirations as a discovery or grant.
+- [x] EDB06 Save progress, winners and language-independent issue details in the existing save system. Maintain deterministic simulations, old saves and tab handover. Avoid storing large photos per event.
 
 ## ED-C · Illustrated extra and delivery
 

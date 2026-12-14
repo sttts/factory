@@ -257,7 +257,8 @@ function decodeSave(text) {
     const {unreadExtra,nextPaperMonth=0,nextPaperTime=0}=session
     if(!Number.isSafeInteger(nextPaperMonth)||nextPaperMonth<0||nextPaperMonth>data.state.month+paperInterval||
        !Number.isSafeInteger(nextPaperTime)||nextPaperTime<0) fail()
-    if(unreadExtra!=null&&!data.state.news.some(n=>n.month===unreadExtra&&n.extra)) fail()
+    if(unreadExtra!=null&&!data.state.news.some(n=>n.month===unreadExtra&&n.extra)&&
+      !data.state.editions?.pages.some(e=>e.month===unreadExtra)) fail()
   }
   return {state:data.state,session}
 }
@@ -494,6 +495,7 @@ function validateState(s,fail) {
   validateDistrict(s,fail)
   validateBrands(s,fail)
   validateMemories(s,fail)
+  validateEditions(s,fail)
   validateLoads(s,fail)
   validateLift(s.lift,fail)
   if(!validRemodel(s)) fail()

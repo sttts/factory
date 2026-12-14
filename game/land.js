@@ -205,6 +205,7 @@ function openBranches(s) {
     } else p.parent=title.owner
     const branches=s.network.branches??=[]
     branches.push(p)
+    if(p.owned) printExtra(s,'branch',{site:id,product})
     delete title.plan
     announce(s,site.name+' · Eröffnung · '+products[product].name,'success','land')
   }

@@ -421,6 +421,7 @@ function monthEnd(s) {
   const completed=s.research&&s.research.remaining<=0?s.research.id:null
   const discovery=completed!==null&&grantTechnology(s,completed)?completed:null
   if (completed!==null) {
+    if(discovery!==null) printExtra(s,'research',{tech:completed})
     const product=techProduct(completed)
     announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?'research:'+completed:'launch:'+product)
 

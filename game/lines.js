@@ -53,7 +53,7 @@ function availableForLine(s,o) {
 
 // A dedicated station and its own packing table cannot also feed the main trolley.
 const lineJobs=['Fertigung','Verpackung','Transport']
-function commission(s,press,partner,product=s.product) {
+function commission(s,press,partner,product=s.product,handover=0) {
   if(!press||!availableForLine(s,press)) return false
   const desks=s.objects.filter(looseTable)
   const dist=o=>Math.abs(o.x-press.x)+Math.abs(o.y-press.y)
@@ -63,8 +63,11 @@ function commission(s,press,partner,product=s.product) {
   const id=++s.lineSerial
   const line={id,product:options.includes(product)?product:options[0],remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
     service:0,auto:true,speed:1,state:'Bereit',crew:[],next:0,goal:1}
-  const until=Math.max(press.buildUntil||0,table.buildUntil||0)
-  if(until>s.time) holdLine(line,until)
+  const until=Math.max(press.buildUntil||0,table.buildUntil||0,handover)
+  if(until>s.time) {
+    holdLine(line,until)
+    line.inauguration=true
+  } else printLine(s,line)
   s.lines.push(line)
   table.lineId=press.lineId=id
   s.revision++

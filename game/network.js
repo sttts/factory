@@ -416,6 +416,7 @@ function runNeighbour(s,p,site,dt) {
     p.finished++
     p.completed++
     p.produced++
+    editionOutput(s,site.product,p)
     if(p.owned) recordWaste(s,site.product,1)
   }
 }

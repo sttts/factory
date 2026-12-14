@@ -221,6 +221,7 @@ function advanceRetrofits(s,seconds) {
       delete s.rates[key]
     }
     if(s.trial||s.design) continue
+    printMachine(s,o)
     if(typeof retrofitHandover==='function') retrofitHandover(s,o,part.part,Math.round(100*(part.rate/previous.rate-1)))
   }
 }

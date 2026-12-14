@@ -41,6 +41,7 @@ function finishWork(s) {
   if(!remodel&&!(s.time>=s.nextWork)) return
   delete s.nextWork
   const ready=new Set()
+  let tiles=0
   let completed
   for(const o of constructionParts(s)) {
     if(o.buildUntil>s.time) s.nextWork=Math.min(s.nextWork??Infinity,o.buildUntil)
@@ -51,12 +52,15 @@ function finishWork(s) {
         ready.add(buildables[o.type][0])
         completed??=o
       }
+      if(o.type==='hall'&&!o.buildFrom) tiles++
+      reportAssembly(s,o)
       delete o.row
       delete o.buildStart
       delete o.buildUntil
       delete o.buildFrom
     }
   }
+  if(tiles) printExtra(s,'project',{project:'hall',tiles})
   if(s.doorWork) {
     s.doorWork=s.doorWork.filter(o=>o.buildUntil)
     if(!s.doorWork.length) delete s.doorWork
@@ -367,7 +371,10 @@ function applyRemodel(s,d,q,site=true) {
     jobs.push({x,y,w,d,type})
     if(site) {
       startAssembly(s,o,q.duration,delay)
-      if(from) o.buildFrom=from
+      if(from) {
+        o.buildFrom=from
+        if(!o.type&&q.replacements.includes(s.presses.indexOf(o))) o.replacement=true
+      }
       if(o.lineId) holdLine(s.lines.find(l=>l.id===o.lineId),until)
     }
   }
@@ -440,8 +447,7 @@ function applyRemodel(s,d,q,site=true) {
     job(placed,null,run*q.duration/14)
   }
   for(const l of q.lines) {
-    commission(s,byDraft.get(lineMachine(d,l.id)),byDraft.get(lineBench(d,l.id)),l.product)
-    if(site) holdLine(s.lines.at(-1),until)
+    commission(s,byDraft.get(lineMachine(d,l.id)),byDraft.get(lineBench(d,l.id)),l.product,site?until:0)
   }
   s.revision++
   if(site&&jobs.length) s.remodel={start:s.time,until,jobs}

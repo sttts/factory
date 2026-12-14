@@ -15,7 +15,7 @@ function startShift(identity,product=0,districtSeed) {
     service: 0, auto: true, threshold:20, scrap:0, made: 0, buffer: 0, state: 'Läuft'
   }))
   const s = {
-    ...company(product), ...newStaff(), ...workshopState(),
+    ...company(product), ...newStaff(), ...workshopState(), editions:editionBook(),
     time: 0, estate:{level:0}, perimeter:{level:0}, presses, doors: new Set([5]), chatting: false,
     cart: {x: 4, y: 5, next: null, load: 0, distance: 0, waits: 0, stopped: false, heading: 1},
     waiting: 0, packing: 0, packed: 0, delivered: 0, lift: {load: 0, progress: 0},

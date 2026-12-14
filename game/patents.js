@@ -181,7 +181,10 @@ function patentMonth(s,completed) {
       delete office.cases[key]
       if(office.popup===key) delete office.popup
     } else if(c.filed!==undefined) {
-      if(s.month===c.filed+patentReview) announce(s,'Patent erteilt · '+patentTitle(key),'success','patents')
+      if(s.month===c.filed+patentReview) {
+        printExtra(s,'patent',{key,author:c.author?.name})
+        announce(s,'Patent erteilt · '+patentTitle(key),'success','patents')
+      }
       if(s.month===c.filed+patentReview+patentTerm) announce(s,'Patentschutz abgelaufen · '+patentTitle(key),'warning','patents')
     }
   }
