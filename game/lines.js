@@ -300,7 +300,7 @@ function operateLines(s,dt) {
         l.remaining--
         l.done++
         careerPack(s,l,packer)
-        packedForRecord(s,l.product,packer)
+        packedForRecord(s,l.product,packer,l)
         recordPatentWork(s,'bench',packer,l.product,l.id)
         if (!l.remaining) {
           delete l.legacyFinish

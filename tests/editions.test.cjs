@@ -45,7 +45,11 @@ test('all 62 products have separate production runs with no reprints after reloa
     delete legacy.state.editions
     const old=deserialize(JSON.stringify(legacy))
     packedForRecord(old,1)
-    if(!old.editions.legacy||old.editions.pages[0].world) throw Error('Invented a world first')
+    if(old.editions.pages.length) throw Error('Replayed an existing product')
+    const previous=startShift()
+    delete previous.editions
+    packedForRecord(previous,1)
+    if(!previous.editions.legacy||previous.editions.pages[0].world) throw Error('Invented a world first')
     s.editions.pages.length
   `),186)
 })
@@ -109,4 +113,57 @@ test('invalid historic facts are rejected before reaching the typesetter',()=>{
       deserialize(serialize(s))
     `))
   }
+})
+
+const editorialFiles=['i18n','lang-editions','lang-extra-a','lang-extra-b','lang-extra-c','lang-extra-machine','lang-extra-upgrade','lang-extra-lab']
+test('every language has 186 distinct dispatches plus the captions for every machine, upgrade and invention',()=>{
+  const sizes=model(`
+    const tools=Object.keys(buildables).filter(type=>registeredTool({type})).map(type=>({type}))
+    for(const id of Object.keys(startingIndustries)) {
+      const company=startShift(null,+id)
+      tools.push(...company.presses)
+    }
+    const parts=new Set()
+    for(const tool of tools) {
+      if(machineStories(tool).length<3) throw Error(tool.type||tool.kind)
+      for(const stage of retrofitPath(null,tool).slice(1)) {
+        if(upgradeStories[stage.id].length<3) throw Error(stage.id)
+        parts.add(stage.id)
+      }
+    }
+    const dispatches=products.flatMap((p,id)=>featureCopy[id])
+    const captions=[...Object.values(machineQuips).flat(),...Object.values(upgradeStories).flat(),...inventionStories,
+      ...patentStories,...lineStories,...buildingStories]
+    const scores=Object.keys(languageNames).map(lang=>{
+      setLanguage(lang)
+      const copy=dispatches.map(tr),quips=captions.map(tr)
+      if(!copy[0].includes('{0}')||copy.slice(1).some(text=>/[{}]/.test(text))) throw Error(lang)
+      if(quips.some(text=>!text||/[{}]/.test(text))||new Set(quips).size!==quips.length) throw Error(lang)
+      return new Set(copy).size
+    })
+    ;[parts.size,...scores]
+  `,editorialFiles)
+  assert.deepEqual([...sizes],[11,...Array(7).fill(186)])
+})
+
+test('machine, infrastructure and upgrade records survive removal of their subjects',()=>{
+  assert.equal(model(`
+    const s=startShift()
+    for(const type of Object.keys(buildables)) {
+      const o=footprint(type,0,0,0)
+      reportAssembly(s,o)
+      if(registeredTool(o)) {
+        for(const step of retrofitPath(s,o).slice(1)) {
+          o.retrofit={months:Array(step.stage-1).fill(s.month)}
+          printMachine(s,o)
+        }
+      }
+    }
+    const old=deserialize(serialize(s))
+    for(const e of old.editions.pages) if(e.kind==='upgrade') {
+      const o=printedTool(e)
+      if(!retrofitPath(s,o)[o.retrofit.stage-1]) throw Error(e.type)
+    }
+    old.editions.pages.filter(e=>e.kind==='machine').length
+  `),53)
 })

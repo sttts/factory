@@ -9,7 +9,7 @@ let onEdition
 function printExtra(s,kind,details) {
   if(s.trial||s.design||s.lost) return
   const page={kind,month:s.month,companyName:s.identity?.companyName??'FACTORY AG',...details}
-  if(page.product!=null) page.model=modelFor(s,page.product)
+  if(page.product!=null) page.model??=modelFor(s,page.product)
   const b=s.editions??=editionBook(true)
   b.pages.push(page)
   onEdition?.(s,page)
@@ -17,15 +17,19 @@ function printExtra(s,kind,details) {
 
 // Both packing desks and the last process in a neighbour's works hand over finished pieces.
 // The winning site never changes hands retroactively when the company buys its rival.
-function editionOutput(s,product,plant) {
+function editionOutput(s,product,plant,model) {
   if(s.trial||s.design||s.lost) return
   const b=s.editions??=editionBook(true)
   if(!b.legacy) b.first[product]??=plant&&!plant.owned?plant.id:0
   if(plant&&!plant.owned) return
   const qty=b.made[product]=(b.made[product]||0)+1
   if(!printRuns.includes(qty)) return
+
+  // Older saves have no lifetime production ledger. Do not replay a debut we know already happened.
+  if(b.legacy&&qty===1&&(s.packingBook?.current[product]||s.packingBook?.best[product]||
+    s.achievements?.product?.product===product&&s.achievements.product.time<s.time)) return
   const site=plant?.id??0
-  const details={product,qty,site,world:qty===1&&b.first[product]===0}
+  const details={product,qty,site,world:qty===1&&b.first[product]===0,model}
   if(!product&&qty===1) details.successor=!!s.mayor?.successor
   printExtra(s,'product',details)
 }
@@ -53,7 +57,7 @@ function reportAssembly(s,o) {
   if(o.inauguration) return printLine(s,o)
   if(o.buildFrom&&!o.replacement) return
   delete o.replacement
-  if(s.presses.includes(o)||registeredTool(o)) return printMachine(s,o)
+  if(s.presses.includes(o)||registeredTool(o)||devices[o.type]||o.type==='dock') return printMachine(s,o)
   const project=o===s.water?'harbour':o===s.rail?'rail':o===s.estate?'estate':o===s.perimeter?'perimeter':
     o.owned?'works':o.type
   if(!project||strokes.includes(project)||['tree','door','pane','gate'].includes(project)) return
@@ -75,19 +79,20 @@ function validateEditions(s,fail) {
   for(const e of b.pages) {
     if(!dict(e)||!whole(e.month)||e.month<month||e.month>s.month||!validName('companyName',e.companyName)) fail()
     month=e.month
-    if(e.site!==undefined&&!whole(e.site)||e.model!==undefined&&modelCards.get(e.model)?.product!==e.product) fail()
+    if(e.site!==undefined&&!whole(e.site)||e.model!==undefined&&(!product(e.product)||modelCards.get(e.model)?.product!==e.product)) fail()
     switch(e.kind) {
       case 'product':
+        if(e.successor!==undefined&&typeof e.successor!=='boolean') fail()
         if(!product(e.product)||!printRuns.includes(e.qty)||!(b.made[e.product]>=e.qty)||
           e.world!==(e.qty===1&&b.first[e.product]===0)||!whole(e.site)) fail()
         break
       case 'line':
       case 'branch':
-        if(!product(e.product)) fail()
+        if(!product(e.product)||e.kind==='line'&&!whole(e.line)) fail()
         break
       case 'machine':
       case 'upgrade': {
-        if(!whole(e.age)||e.age>month||!(e.type?tool(e.type)&&registeredTool(e):product(e.founder)&&[0,1].includes(e.seat))) fail()
+        if(!whole(e.age)||e.age>month||!(e.type?tool(e.type):product(e.founder)&&[0,1].includes(e.seat))) fail()
         if(e.kind==='machine'&&e.months!==undefined) fail()
         if(e.kind==='upgrade'&&(!Array.isArray(e.months)||e.months.at(-1)!==month||
           e.months.some(m=>!whole(m)||m>month)||!retrofitPath(s,printedTool(e))[e.months.length])) fail()
@@ -95,7 +100,8 @@ function validateEditions(s,fail) {
       }
       case 'project':
         if(!tool(e.project)&&!['hall','rail','harbour','estate','perimeter','works'].includes(e.project)) fail()
-        if(e.level!==undefined&&!whole(e.level)) fail()
+        if(e.level!==undefined&&!whole(e.level)||e.tiles!==undefined&&!whole(e.tiles)) fail()
+        if(e.project==='estate'&&!(e.level<=estateThresholds.length)||e.project==='perimeter'&&!(e.level<fences.length)) fail()
         break
       case 'research':
         if(!whole(e.tech)||!techniques[e.tech]) fail()
