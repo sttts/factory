@@ -63,6 +63,9 @@
 #officeCall[data-subject=first] .group button { flex:1 }
 #officeCall .call-content button,.call-options button,#callOptions button { flex:auto; min-width:0; min-height:32px; font-size:13px; padding:4px 6px }
 .call-status { display:inline-block; margin:5px 0 2px; color:#145b4e; text-wrap:balance }
+.call-bonus { margin:6px 0; padding:6px 8px; background:#fff9e8; border:1px solid #bc995d; border-radius:5px }
+#officeCall [data-fold=first-route] { margin-top:5px; line-height:1.35 }
+#officeCall [data-fold=first-route] summary { color:#145b4e; padding:4px 0; font-weight:bold; cursor:pointer }
 #officeCall .call-replies { flex-wrap:nowrap; align-items:center }
 #officeCall .call-replies button { min-height:36px; font-size:14px }
 #officeCall button[data-intent=snooze] {

@@ -907,7 +907,7 @@ function panelText(id,s,win) {
         button(enabled?'Tipps aus':'Tipps an',enabled?'hints:off':'hints:on'),button('Alle Tipps zurücksetzen','hints:reset'))+
         panelFold('guidance','Hinweise anpassen',guidanceSettings(s))+eventButtons(s)+
         paragraph('Maus über einem Knopf lassen oder ihn auf dem Touchscreen gedrückt halten, um seine Wirkung zu sehen.')+
-        paragraph('Dein Ziel ist, stinkreich zu werden. Karl braucht freie Bahn zum Packtisch. Baue einen zweiten Durchgang oder versetze die Pausen.')+
+        paragraph(workshopHelp(s))+
         paragraph('Links unter „Umgebung“ findest du die Nachbarwerke. „Konzernübersicht“ zeigt deine eigenen Werke. Nach einer Übernahme richtest du Fahrten unter „Transport“ ein.')+
         paragraph('Ziehe die Karte oder benutze die Pfeiltasten. Das Mausrad zoomt. Klicke Pressen, Wagen, Lkw oder Büro an.')+
         paragraph('Beim Bauen dreht die Leertaste, sonst pausiert sie. Esc beendet den Bau oder schließt freie Fenster. Wartet jemand auf deine Antwort, bleibt die Uhr stehen.')+

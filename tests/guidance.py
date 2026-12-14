@@ -105,6 +105,8 @@ def run(engine):
 
         # The order is already signed. Neither of the two visible choices commits more money.
         assert 'Auftrag angenommen.' in card.inner_text()
+        assert 'Die ersten 24 von 120' in card.inner_text() and '32 M' in card.inner_text()
+        assert 'Du musst nichts bestellen' in card.inner_text()
         assert card.locator('.group button[data-intent=view]:visible').all_text_contents() == [
             'Auftrag zeigen', 'Lieferung verfolgen'
         ]
@@ -167,6 +169,14 @@ def run(engine):
         js("document.querySelector('#testSurvey').remove();updateUI(true)")
         card.wait_for()
         assert js('state.guidance.call') == call
+
+        # Erna's route remains readable while the order card refreshes.
+        route = card.locator('[data-fold=first-route]')
+        route.locator('summary').click()
+        assert 'Erna Kroll' in route.inner_text() and 'Packtisch' in route.inner_text()
+        js('officeCard.check=-1;officeCard.html=null;updateUI(true)')
+        assert route.evaluate('el=>el.open')
+        route.locator('summary').click()
 
         # Keyboard navigation opens the exact signed order. Looking at it is not acceptance.
         order = card.locator('[data-call=do-order]')

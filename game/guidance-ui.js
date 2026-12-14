@@ -257,7 +257,11 @@ function updateGuidance(s) {
   if(!knock) callGear.setAttribute('aria-label',tr(callControls.settings))
   officeCard.querySelector('#callTitle').textContent=tr(knock?'Aus der Werkhalle':'Hilde Band')
   officeCard.querySelector('[data-call=close]').setAttribute('aria-label',tr('Schließen'))
+  // Keep the route open while the lorry arrives and the dispatch count changes.
+  const followingRoute=callContent.querySelector('[data-fold=first-route]')?.open
   updateDialogMarkup(callContent,html)
+  const route=callContent.querySelector('[data-fold=first-route]')
+  if(route&&followingRoute) route.open=true
   translateTree(callContent)
 
   // A delivery can update the stock while the player is choosing a duration.

@@ -41,6 +41,17 @@ function openingJam(s) {
 function openingChoice(s) {
   return s.talks&&singlePassage(s)&&!s.remodel
 }
+function passageProgress(s) {
+  if(s.doorWork?.length) return 'Durchgang im Bau · '+countdown(s.doorWork[0].buildUntil-s.time)+' s'
+  if(!s.talks) return '✓ Pausen versetzt'
+  if(openDoorCount(s)>1) return '✓ Zweiter Durchgang'
+  return ''
+}
+function workshopHelp(s) {
+  if(s.deliveries||!s.job) return guideGoal(s)
+  if(openingChoice(s)&&openingJam(s)) return 'Der Wagen steht im Stau. Ein zweiter Durchgang oder versetzte Pausen können helfen.'
+  return passageProgress(s)||'Folge dem Wagen von der Fertigung zum Packtisch.'
+}
 function openingDoor(s) {
   const plan=newRemodel(s)
   const issue=editRemodel(plan,{kind:'door',y:6})
@@ -181,10 +192,8 @@ function openingGuide(s,goal,card) {
   } else if(open) {
     const inbound=s.purchase&&s.lastReceipt<0
     const action=inbound?focus('Anlieferung','truck'):s.cart.load||s.waiting?cart:focus('Maschinen','machine')
-    tip=s.doorWork?.length?'Durchgang im Bau · '+countdown(s.doorWork[0].buildUntil-s.time)+' s':
-      !s.talks?'✓ Pausen versetzt':openDoorCount(s)>1?'✓ Zweiter Durchgang':
-      s.packed+s.lift.load+s.delivered?'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.':
-      'Folge dem Wagen von der Fertigung zum Packtisch.'
+    tip=passageProgress(s)||(s.packed+s.lift.load+s.delivered?'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.':
+      'Folge dem Wagen von der Fertigung zum Packtisch.')
     actions=s.packed+s.lift.load+s.delivered?[focus('Versand','shipping'),link('Angebote','product')]:
       [action,link('Auftrag','order')]
   } else {

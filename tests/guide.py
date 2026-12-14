@@ -315,5 +315,14 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           return eta===seconds && before===0 && state.month===1 && Math.abs(state.time-MONTH)<.03
         }""", [tempo, seconds]), tempo
 
+    # After the free solution, help and the replayed tour must not sell a second intervention.
+    js("""panels.replaceChildren();state=startShift(state.identity);sharedBreaks(state,false)
+        openPanel('help');updateUI(true)""")
+    help_window = page.locator('#win-help')
+    assert '✓ Pausen versetzt' in help_window.inner_text() and 'Baue einen zweiten Durchgang' not in help_window.inner_text()
+    help_window.locator('[data-action="hints:tour"]').click()
+    assert all(text in page.locator('#coach').inner_text() for text in ['120', '24', 'Packtisch'])
+    assert js('state.money===200&&!state.talks')
+
     assert not errors, errors
     print(f'Guide passed with seven languages, {len(viewports)} viewports, delivery, lab, takeovers and production stops.')

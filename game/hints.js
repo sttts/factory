@@ -117,7 +117,7 @@ function foundingHint(s) {
     return
   }
   const title=opening?openingCaption(s.job):guideGoal(s)
-  const text=first?tr('24 Stück bis Ende Dezember bringen 32 M extra.')+' '+tr(machineRoute(s)):
+  const text=first||opening&&hintBook.replay?tr('24 Stück bis Ende Dezember bringen 32 M extra.')+' '+tr(machineRoute(s)):
     openingJam(s)?tr(openingJam(s)):goalHelp()
   return {key:'tour:0',anchor:$('#guide'),title:tr(title),text,who:0,tour:true}
 }
