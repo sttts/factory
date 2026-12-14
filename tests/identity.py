@@ -42,6 +42,20 @@ def check_imprint(page, escape=False):
     assert page.locator('#games').is_visible()
 
 
+def check_small_cover(page):
+    # The poster keeps its proportions and leaves the current save and controls reachable.
+    art = page.locator('#boxArt')
+    rect = art.bounding_box()
+    assert 100 < rect['width'] < page.locator('#games').bounding_box()['width'] * .6
+    assert abs(rect['width'] * 941 / 1672 - rect['height']) < 1
+    assert art.evaluate("el=>getComputedStyle(el).backgroundImage!=='none'")
+    assert page.evaluate('games.scrollHeight<=games.clientHeight+1 && games.scrollWidth<=games.clientWidth+1')
+    assert page.locator('#boxArt, #gameList button:first-of-type, .game-options>*').evaluate_all("""items=>items.every(el=>{
+        const r=el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    })""")
+
+
 def check_title_menu(page):
     # On a landscape phone the save list leaves less than half the viewport for settings.
     page.set_viewport_size({'width': 667, 'height': 375})
@@ -75,6 +89,9 @@ def check_title_menu(page):
         page.locator('#nextQuestion').click()
     assert len(set(answers)) == 6 and page.locator('.shop-quote span').inner_text() == answers[0]
     assert page.evaluate('!gameId && !hasControl && gameEntries().length===2')
+    page.locator('#backToMenu').click()
+    page.set_viewport_size({'width': 320, 'height': 480})
+    check_small_cover(page)
     page.close()
 
 
@@ -132,7 +149,9 @@ def check(engine):
         assert js('speed===1 && state.identity.companyName==="Müller & Töchter"')
         assert page.title() == 'Factory Tycoon Deluxe · Müller & Töchter'
         page.locator('#gameMenu').click()
-        assert not page.locator('#cover').is_visible()
+        check_small_cover(page)
+        page.locator('#boxArt').press('Enter')
+        assert not dialog.is_visible() and js('games.open')
         clock = js('state.time')
         drag_dialog(page, '#games', 130, -70)
         menu_position = page.locator('#games').bounding_box()
@@ -245,6 +264,16 @@ def check(engine):
         assert not phone.locator('#industry').is_visible()
         found_company(phone, '山田 太郎', '青空工業')
         assert phone.evaluate('state.debt===100 && !speed && state.identity.companyName==="青空工業"')
+        phone.locator('#gameMenu').tap()
+        check_small_cover(phone)
+        assert phone.evaluate("$('#coverDate').textContent===tr('Blechstadt · '+dateAt(state.month))")
+        phone.set_viewport_size({'width': 568, 'height': 320})
+        check_small_cover(phone)
+        phone.locator('#showAbout').tap()
+        phone.locator('#backToMenu').tap()
+        check_small_cover(phone)
+        phone.locator('#leaveGames').tap()
+        assert phone.evaluate('!games.open && !speed && state.identity.companyName==="青空工業"')
         print(engine.name, 'names and registration OK')
 
 

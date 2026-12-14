@@ -69,10 +69,8 @@ function listGames() {
 function labelGames() {
   games.classList.toggle('splash',!gameId)
   $('#menuTitle').textContent=tr('Spielmenü')
-  if(!gameId) {
-    $('#coverDate').textContent=tr('Blechstadt · '+dateAt(0))
-    $('#motto').textContent=tr('Die erste Million ist schon verplant.')
-  }
+  $('#coverDate').textContent=tr('Blechstadt · '+dateAt(gameId?state.month:0))
+  $('#motto').textContent=tr('Die erste Million ist schon verplant.')
   $('#gamesTitle').textContent=tr('Spielstände')
   $('#showImprint').textContent=tr('Impressum')
   $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
@@ -141,7 +139,7 @@ function canLeaveGame() {
 
 games.oncancel=e=>{if(!gameId) e.preventDefault()}
 games.querySelector('#boxArt').onkeydown=e=>{
-  if(e.key==='Enter'&&!e.repeat) {
+  if(!gameId&&e.key==='Enter'&&!e.repeat) {
     e.preventDefault()
     $('#newCompany').click()
   }

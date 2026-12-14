@@ -1,6 +1,5 @@
 /* One print supplies the cover and both portraits, including in the offline edition. */
 :root { --box-art:url(title.webp) }
-#cover { display:none }
 
 /* The imprint stays in the menu heading and opens on the same stationery as registration. */
 #showImprint {
@@ -30,7 +29,7 @@
   background:repeating-linear-gradient(45deg,#fff1ce06 0 1px,transparent 1px 5px),
     radial-gradient(ellipse at 50% 40%,#20676b,#102f41 78%,#081f2f);
 }
-#games.splash #cover { display:block; flex:none; width:100% }
+#cover { flex:none; background:#103748; grid-template-columns:52% 1fr; align-items:center }
 #boxArt { position:relative; aspect-ratio:1672/941; background:var(--box-art) center/cover; outline:none }
 .strap {
   display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 18px;
@@ -41,6 +40,28 @@
 .strap strong { font:italic bold clamp(17px,1.55vw,23px)/1.2 Georgia,serif }
 #games.splash .game-options { gap:12px; padding:16px }
 #games.splash #newCompany { font-size:18px; min-height:46px }
+
+/* Keep the whole poster beside the current date without pushing the saves out of reach. */
+#games:not(.splash) #cover { display:grid; border-bottom:2px solid var(--ink) }
+#games:not(.splash) .strap { flex-direction:column; padding:6px; border:0 }
+#games:not(.splash) .strap span { font-size:clamp(11px,3vw,13px) }
+#games:not(.splash) .strap strong { font-size:clamp(14px,3.8vw,18px) }
+@media (max-width:365px) {
+  #games:not(.splash) .strap span { display:none }
+}
+
+/* In landscape the saves and controls share the column next to the artwork. */
+@media (max-height:470px) and (min-width:460px) {
+  #games[open]:not(.splash) {
+    display:grid; width:min(96vw,640px); grid-template-columns:1fr max(54%,295px);
+    grid-template-rows:auto minmax(68px,1fr) auto;
+  }
+  #games:not(.splash)>.title { grid-column:1/-1 }
+  #games:not(.splash) #cover { grid-row:2/4; display:block; align-content:center; min-width:0; border:0 }
+  #games:not(.splash) #gamesTitle { display:none }
+  #games:not(.splash) #gameList { align-content:start }
+  #games:not(.splash) .game-options { padding:8px; gap:6px }
+}
 
 /* Only the full-width poster has enough sky for the enamel tab. */
 @media (min-width:650px) and (min-height:591px) {
@@ -60,7 +81,7 @@
     display:grid; grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr);
     grid-template-rows:auto minmax(70px,1fr) auto; width:min(95vw,1250px,175dvh);
   }
-  #games.splash #cover { grid-row:1/4; min-width:0; align-content:center; background:#103748 }
+  #games.splash #cover { grid-row:1/4; min-width:0; align-content:center }
   #games.splash #gamesTitle { display:none }
   #games.splash #gameList { max-height:min(56dvh,310px); align-content:start }
 }
@@ -86,7 +107,10 @@
   #games.splash:has(#gameList button) .strap { display:none }
 }
 @media (max-height:640px) and (max-width:459px) {
-  #games.splash:has(#gameList button) #cover { display:none }
+  #games.splash:has(#gameList button) #cover { display:grid }
+  #games.splash:has(#gameList button) .strap { display:flex; border:0 }
+  #games.splash:has(#gameList button) .strap span { display:none }
+  #games.splash:has(#gameList button) .strap strong { font-size:14px }
   #games.splash .game-options { padding:10px; gap:8px }
   .strap { padding:6px; gap:3px }
 }
