@@ -105,6 +105,7 @@ def play(engine):
         # Use the map itself for a land purchase followed by a hall tile and machinery.
         js('state=startShift();state.money=3000;layers.clear();updateUI(true)')
         tool('region')
+        click('atlasTab:land')
         click('panel:district')
         shot('land')
         click('mapLots')

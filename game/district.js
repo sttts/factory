@@ -45,7 +45,7 @@ function networkPanel(id,s,win) {
   if(id==='rail') return railPanel(s)
   if(id==='water') return waterPanel(s)
   if(id==='catalog') return catalogPanel(s)
-  if(id==='region') return regionPanel(s)
+  if(id==='region') return regionPanel(s,win?.atlasTab)
   if(id==='plant') return plantPanel(s,plantAt(s,siteIndex))
   if(id==='fleet') return fleetPanel(s,win)
   if(id==='parts') return partsPanel(s,win)
@@ -491,15 +491,23 @@ function atlasPlants(s,owned) {
   }).join('')
 }
 
-function regionPanel(s) {
+const atlasTabs={works:'Werke',land:'Bauland',town:'Rathaus',routes:'Infrastruktur'}
+function regionPanel(s,tab='works') {
+  const tabs='<div class="atlas-tabs">'+Object.entries(atlasTabs).map(([id,name])=>
+    boardSwitch('atlasTab:'+id,name,id===tab)).join('')+'</div>'
+  if(tab==='land') return tabs+group(link('Stammwerk erweitern','district'))+atlasPlots(s)
+  if(tab==='town') return tabs+
+    row(mayorName(s),link('Rathaus','mayor'))+row('Laune',mayorMood(s).mood+' / 100')+
+    row('Firmenruf',s.network.reputation+' / 100')+
+    group(button('Rathaus zeigen','townFocus'),link('Ausschreibungen','tender'),button('Anwesen','focusEstate'))
+  if(tab==='routes') return tabs+'<div class="atlas-routes">'+
+    link('Hafen & Umwelt','water')+link('Gleisanschluss','rail')+link('Werksverkehr','fleet')+'</div>'
   const plants=s.network.plants
-  return '<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+plants.filter(p=>p.owned).length+' von '+plants.length+' Betrieben übernommen</div></div>'+
-    group(button('Stammwerk','locate:0'),link('Bauland','district'),button('Übersicht','wide'))+
+  return tabs+'<div class="maphead">'+toolMark('region')+'<div><b>Industrieatlas · '+year(s)+'</b><br>'+plants.filter(p=>p.owned).length+' von '+plants.length+' Betrieben übernommen</div></div>'+
+    group(button('Stammwerk','locate:0'),button('Übersicht','wide'))+
     group(link('Konzernübersicht','groupDesk'),button('Übernahmekandidaten','groupView:bids'),managementLink())+
-    atlasPlots(s)+(s.visit?link('Geschäftsbesuch','visit'):'')+
-    routineOffer(s,'director')+constructionPanel(s)+atlasPlants(s,true)+atlasPlants(s,false)+magnateProgress(s)+
-    group(link('Rathaus','mayor'),button('Anwesen','focusEstate'),link('Hafen & Umwelt','water'),link('Gleisanschluss','rail'),
-      link('Werksverkehr','fleet'),link('Ausschreibungen','tender'))
+    (s.visit?link('Geschäftsbesuch','visit'):'')+
+    routineOffer(s,'director')+constructionPanel(s)+atlasPlants(s,true)+atlasPlants(s,false)+magnateProgress(s)
 }
 
 // Use the same estimate, internal supplier and salary as the group and management desks.
@@ -827,6 +835,17 @@ function networkAction(s,command,arg,win) {
       break
     }
     case 'returnAtlas': returnAtlas(win);break
+    case 'atlasTab': {
+      const current=win.atlasTab||'works'
+      if(current===arg||!Object.hasOwn(atlasTabs,arg)) break
+      const content=win.querySelector('.content')
+      const scroll=win.atlasScroll??={}
+      scroll[current]=content.scrollTop
+      win.atlasTab=arg
+      refreshPanel(win)
+      content.scrollTop=scroll[arg]||0
+      break
+    }
     case 'wide': showDistrict(false,win);break
     case 'locate':
       if(toolView?.key==='region') toolView.chosen=i

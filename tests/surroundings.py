@@ -55,6 +55,15 @@ def check(browser, width, height):
     before = js('state.money')
     choose('[data-tool=region]')
     check_languages('region')
+    atlas = page.locator('#win-region')
+    assert atlas.locator('.atlas-tabs button').count() == 4
+    for tab, destination in [('town', 'mayor'), ('routes', 'rail'), ('land', 'district')]:
+        click('atlasTab:' + tab)
+        assert atlas.locator(f'[data-action="atlasTab:{tab}"]').get_attribute('aria-pressed') == 'true'
+        assert atlas.locator(f'[data-action="panel:{destination}"]').is_visible()
+        assert js('state.money') == before
+        check_languages('region')
+    click('atlasTab:works')
     page.screenshot(path=Path(gettempdir()) / f'factory-atlas-{width}.png')
     click('locate:5')
     view = js('cameraPosition()')
@@ -83,12 +92,14 @@ def check(browser, width, height):
 
     # The live auction has a separate shortcut. Its clock and highest bid survive inspection.
     before = js('state.money')
+    click('atlasTab:land')
     click('lot:100')
     click('buyLot:100', 'land')
     check_languages('land')
     auction = js('state.network.auction')
     assert auction['id'] == 100 and not auction['leader'] and js('state.money') == before
     click('returnAtlas', 'land')
+    assert atlas.locator('[data-action="atlasTab:land"]').get_attribute('aria-pressed') == 'true'
     assert view == js('cameraPosition()') and js('toolView.chosen===100')
     choose('#auctionShortcut')
     assert auction == js('state.network.auction') and js('selectedLot') == 100

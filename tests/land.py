@@ -127,6 +127,7 @@ def check_tools(page):
 
     # In the land view a click selects a parcel and keeps its label tied to the register.
     page.locator('[data-tool=region]').click()
+    page.locator('#win-region [data-action="atlasTab:land"]').click()
     page.locator('#win-region [data-action="panel:district"]').click()
     page.wait_for_function("!sceneDirty && toolView?.key==='district'")
     page.mouse.click(*js(plot_point, 2))
@@ -211,6 +212,7 @@ def check(engine):
         js("setHints('off');setSpeed(0);state=startShift(state.identity);state.money=3000;updateUI(true)")
         check_tools(page)
         page.locator('[data-tool=region]').click()
+        click('atlasTab:land')
         click('panel:land')
         assert page.locator('#win-land').inner_text().count('Direktkauf') == 2
         page.locator('[data-action="lot:103"]').hover()
@@ -239,6 +241,7 @@ def check(engine):
 
         # Auction signs still provide direct access from the ordinary map.
         page.locator('[data-tool=region]').click()
+        click('atlasTab:land')
         click('panel:land')
         click('lot:103')
         origin = js('toolView.before')
@@ -288,6 +291,7 @@ def check(engine):
         page.set_viewport_size({'width': 390, 'height': 844})
         js('state.skills.push(9);updateUI(true)')
         page.locator('[data-tool=region]').click()
+        click('atlasTab:land')
         click('panel:land')
         click('lot:105')
         click('buyLot:105')

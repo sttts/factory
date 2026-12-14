@@ -2,6 +2,8 @@
 
 // Construction toolbar, land and district map.
 registerLocale(`
+Infrastruktur|Infrastructure|Infrastructures|Infrastrutture|Infraestructura|インフラ|基础设施
+Stammwerk erweitern|Expand home plant|Agrandir l’usine principale|Amplia lo stabilimento principale|Ampliar la planta principal|本工場を拡張|扩建总厂
 Bauland|Land|Terrains|Terreni|Terrenos|用地|地块
 Maschinen|Machines|Machines|Macchine|Máquinas|機械|机器
 Wege|Paths|Voies|Percorsi|Vías|通路|道路

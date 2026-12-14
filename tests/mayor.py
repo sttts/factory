@@ -33,6 +33,7 @@ def check(engine):
 
         js('setSpeed(0);state=startShift(state.identity);state.money=3000;updateUI(true)')
         page.locator('[data-tool=region]').click()
+        click('atlasTab:town')
         click('panel:mayor')
         js('render(state)')
         assert 'Bruno Stempel' in mayor.inner_text()

@@ -349,6 +349,13 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 .window.fleet .group .build-option { width:100% }
 
 /* The atlas lists available land separately from plots occupied by operating companies. */
+.atlas-tabs,.atlas-routes { display:grid; gap:5px; margin-bottom:7px }
+.atlas-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); background:var(--paper,#fff1ce); padding-block:4px }
+.window.region .atlas-tabs button { font-size:14px; padding:4px; min-height:32px }
+@media (min-height:640px) {
+  .atlas-tabs { position:sticky; top:0; z-index:1 }
+  .window.region .content { scroll-padding-top:88px }
+}
 .atlas-lots .group { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:4px }
 .atlas-lots .group button { display:block; text-align:left }
 .atlas-lots small { display:block; font-size:12px }

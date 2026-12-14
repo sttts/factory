@@ -40,12 +40,16 @@ def check_links(engine):
                 else if(source==='street')openPanel('street',resident)
                 else if(source==='object'){selected=state.objects[0];openPanel('object')}
                 else if(source==='exhaust')inspectExhaust(state,state.presses[0])
+                else if(source.startsWith('region:')){
+                    openTool('region')
+                    panels.lastElementChild.querySelector('[data-action="atlasTab:'+source.split(':')[1]+'"]').click()
+                }
                 else if(source==='region'||source==='fleet')openTool(source)
                 else openPanel(source)
                 return [...panels.lastElementChild.querySelectorAll('button:enabled[data-action^="panel:"]')]
             }
         }""")
-        sources = js("[...Object.keys(titles),'marketOverview']")
+        sources = js("[...Object.keys(titles),'marketOverview',...Object.keys(atlasTabs).filter(k=>k!=='works').map(k=>'region:'+k)]")
         event_only = {'briefing', 'boycott', 'lost', 'visit', 'welcome', 'winter'}
         count = 0
         for source in sorted(set(sources) - event_only):
@@ -204,6 +208,9 @@ def check(engine, touch=False):
         for target in ['district', 'land', 'groupDesk', 'mayor', 'rail', 'water', 'plant']:
             click('[data-tool=region]')
             expect('region')
+            section = {'district': 'land', 'land': 'land', 'mayor': 'town', 'rail': 'routes', 'water': 'routes'}.get(target)
+            if section:
+                action('atlasTab:' + section, 'region')
             action('visit:1' if target == 'plant' else 'panel:' + target, target)
             if target == 'groupDesk':
                 action('invest:list', 'invest')
