@@ -170,7 +170,8 @@ def check(engine):
         assert js('!flowFrame&&briefingFocus.site.door===nextPassage(state)&&state.doors.size===1')
         js('window.proposedDoor=briefingFocus.site.door')
         capture('advice')
-        assert js("deserialize(serialize(state)).briefings.current.phase==='advice'")
+        js("window.openingReport=serialize(state);window.openingBudget=state.money")
+        assert js("deserialize(openingReport).briefings.current.phase==='advice'")
         js("window.balance=state.money;window.spokespersonAtDoor=briefingWorker(state,state.briefings.current)")
 
         # A visitor proposes the same editable door as the planner. Cancelling leaves the conversation intact.
@@ -506,6 +507,24 @@ def check(engine):
         }""")
         assert 'Akte geschlossen' in dossier.inner_text()
         check_shelf_drag(page, engine)
+
+        # The same saved report can take the free alternative. A stale ticket must leave it open.
+        js("panels.replaceChildren(); setSpeed(0); state=deserialize(openingReport); updateUI(true)")
+        free = office.locator('[data-action^="remedy:apply:stagger:"]')
+        assert free.is_visible() and free.evaluate('b=>buttonHelp(b)')
+        assert js('state.talks && !floorPlan && state.money===openingBudget')
+        js("state.talks=false")
+        free.press('Enter')
+        assert js('!waitingFor.ordered && !state.problemFollowup && decisionDesk.open')
+        assert 'veraltet' in office.inner_text()
+        js("state.talks=true; updateUI(true)")
+        free.press('Enter')
+        assert js("""()=>{
+            const s=deserialize(serialize(state)), v=s.briefings.current
+            return v.ordered && !s.talks && s.money===openingBudget && s.doors.size===1 &&
+                s.problemFollowup.action==='stagger' && s.problemFollowup.witness===v.serial
+        }""")
+        click('thanks')
         assert not errors, errors[:2]
         print(engine.name, 'office visits OK', flush=True)
 

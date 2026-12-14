@@ -33,3 +33,13 @@ Ich hätte noch Platz im Kalender. Für die Wartung. Der Ausfall hat nicht angef
 Den Durchgang freihalten wäre günstiger als eine zweite Schlange.|Keeping the passage clear would be cheaper than a second queue.|Dégager le passage coûterait moins cher qu’une deuxième file.|Liberare il passaggio costerebbe meno di una seconda coda.|Despejar el paso saldría más barato que formar otra cola.|もう一列並ばせるより、通路を空ける方が安上がりです。|与其再排一队，不如把通道腾出来，花费还低些。
 Ich würde den Weg freimachen. Für das Warten brauchen wir hier keine Fachkräfte.|I’d clear the way. We don’t need skilled workers to do the waiting.|Je dégagerais le passage. Pas besoin de personnel qualifié pour attendre.|Io libererei il passaggio. Per aspettare non serve personale specializzato.|Yo despejaría el paso. Para esperar no hace falta personal cualificado.|道を空けましょう。待つだけなら熟練工でなくてもできます。|我看还是把路清出来吧。光是等着，用不着技术工人。
 `)
+
+registerLocale(`
+Der Stau hat jetzt Stammgäste.|The queue has regulars now.|La queue a ses habitués.|La coda ha i suoi clienti fissi.|Ya hay clientes fijos en la cola.|渋滞にも常連ができました。|堵车都堵出老熟人了。
+Die Schlange steht noch. Wir haben nur die Plätze getauscht.|Still queuing. We just swapped places.|Même file. On a juste changé de place.|Coda invariata. Ci siamo scambiati i posti.|Seguimos en cola. Solo cambiamos de sitio.|列はそのまま。並ぶ順が変わっただけです。|队还在，只是换了个顺序。
+Es läuft wieder. Für einen Rekord reicht es noch nicht.|Moving again. No records yet.|Ça repart. Le record attendra.|Si riparte. Per il record c’è tempo.|En marcha otra vez. El récord puede esperar.|また動きました。記録更新はお預けです。|又转起来了，破纪录还早。
+Es ging von allein weiter. Ich gebe den Schraubenschlüssel zurück.|It sorted itself out. I’ll return the spanner.|C’est reparti tout seul. Je rends la clé.|È ripartito da solo. Restituisco la chiave.|Se arregló solo. Devuelvo la llave.|勝手に直りました。スパナを返してきます。|自己好了，我去还扳手。
+Seit die Tür da ist, verpasse ich die Pointe. Die Kisten kommen durch.|I miss the punchline now. The crates get through the new door.|Avec la nouvelle porte, je rate la chute. Les caisses passent.|Con la porta nuova mi perdo la battuta. Le casse passano.|Con la puerta nueva me pierdo el remate. Las cajas pasan.|扉が増えてオチは聞けませんが、荷物は通れます。|有了新门，笑话没听完，箱子倒是过去了。
+Mehr verpackt. Ich brauche den zweiten Strich auf der Zählliste.|More packed. Time for a second tally mark.|Plus de colis. Je vais user mon crayon.|Più colli. Mi serve un’altra matita.|Más paquetes. Voy a gastar el lápiz.|梱包が増えました。鉛筆が減ります。|装箱多了，铅笔短了。
+Neues Spiel, neue Strichliste. Den Vergleich schulde ich Ihnen noch.|New tally sheet. I still owe you a fair comparison.|Nouveau décompte. Je vous dois encore la comparaison.|Nuovo conteggio. Le devo ancora il confronto.|Cuenta nueva. Le debo la comparación.|数え直しです。比較は次回に。|重新计数，比较结果下回补上。
+`)

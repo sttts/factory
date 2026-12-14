@@ -366,8 +366,10 @@ function machineAdvice(s,offer,count) {
     ['Mehrere Maschinen könnten schneller laufen. Die Buchhaltung hat vorsorglich die Vorhänge zugezogen.',
       'Die Werkstatt hat eine Wunschliste. Die Buchhaltung nennt sie eine Drohung.']
   const voice=variants[Number(offer.alternate)]
-  return '<div class="machine-advice">'+hildePortrait(tight?'worry':stopped?'brow':'proud')+
-    '<div><b>Hilde Band</b><p>„'+voice+'“</p>'+(offer.free?'<strong>Das Wissen ist kostenlos. Der Einbau kostet extra.</strong>':'')+'</div></div>'
+  const {face,name}=stopped||!tight&&count===1?shopVoice(s,new Set(s.posts.slice(0,2)),'Instandhaltung'):
+    {face:hildePortrait(tight?'worry':'proud'),name:'Hilde Band'}
+  return '<div class="machine-advice">'+face+
+    '<div><b>'+name+'</b><p>„'+voice+'“</p>'+(offer.free?'<strong>Das Wissen ist kostenlos. Der Einbau kostet extra.</strong>':'')+'</div></div>'
 }
 function machineInvitation(s,patent) {
   const offer=latestMachineOffer(s,patent)

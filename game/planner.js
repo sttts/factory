@@ -132,12 +132,12 @@ function lostProductionSkill(plan) {
 }
 function closePlanner(commit,nextTool) {
   if(!floorPlan) return
-  const {remedy,base,exhaustSource:trace,source,briefingDoor}=floorPlan
+  const {remedy,base,exhaustSource:trace,source,visitor,visitDoor}=floorPlan
   if(commit) {
     if(building||!hasControl||lostProductionSkill(floorPlan)||remedy&&remedyPlanIssue(floorPlan)||!orderRemodel(state,floorPlan)) return reviewPlan()
-    if(briefingDoor&&state.doors.has(briefingDoor.y)) {
-      briefingDoor.visitor.ordered=true
-      briefingDoor.visitor.site='door:'+briefingDoor.y
+    if(visitor&&waitingFor===visitor) {
+      if(visitDoor!==undefined&&state.doors.has(visitDoor)) visitor.site='door:'+visitDoor
+      if(visitor.site||remedy||visitor.key==='crossing-'&&protection(state)>=3) visitor.ordered=true
     }
     if(remedy) recordIntervention(state,remedy.cause,remedy.ticket.item.key)
   }
@@ -148,8 +148,8 @@ function closePlanner(commit,nextTool) {
   document.querySelector('header').inert=false
   if(toolView?.key==='plan') leaveTool()
 
-  // The door proposal returns to the same conversation for a separate answer or bonus.
-  if(briefingDoor&&waitingFor===briefingDoor.visitor&&briefingShelf.firstElementChild) {
+  // A worker proposal returns to the same conversation for a separate answer or bonus.
+  if(visitor&&waitingFor===visitor&&briefingShelf.firstElementChild) {
     decisionDesk.append(briefingShelf.firstElementChild)
     decisionDesk.showModal()
   }
@@ -161,7 +161,7 @@ function closePlanner(commit,nextTool) {
     saveLocal('resume')
     if(!remedy&&trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)
   } else if(nextTool&&nextTool!=='plan') return openTool(nextTool)
-  if(remedy&&!trace&&hasControl&&base===state) showProblem(remedy.cause.id)
+  if(!visitor&&remedy&&!trace&&hasControl&&base===state) showProblem(remedy.cause.id)
 }
 function reviewPlan() {
   floorPlan.parts=buildParts(worksite())

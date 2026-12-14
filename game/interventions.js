@@ -6,7 +6,7 @@ const followupWindow=24
 const followupSamples=new WeakMap()
 const followupBuild=['capacity','bench','conveyor','buffer','door','route','store','replace','harbor','exhaust']
 const followupActions=[...followupBuild,'assign','hire','advert','rope','reuse','service',
-  'buy0','buy1','buy2','stagger','respond','power','parts']
+  'buy0','buy1','buy2','wait','stagger','respond','power','parts']
 
 function packedOnLine(s,lot) {
   return lot===s.job?s.delivered+s.packed+s.lift.load:lot.qty-lot.remaining
@@ -55,6 +55,10 @@ function recordIntervention(s,cause,action) {
     before:measured?made-sample.counts[0]:null,span:measured?sample.counts.length-1:followupWindow,
     last:made,elapsed:0,after:0,clear:0,queue:cause.stock
   }
+
+  // A visit can end before the new door opens. Only store the witness's permanent number.
+  const visitor=s.briefings?.current
+  if(visitor?.phase==='advice'&&!personalVisit(visitor)&&!visitor.key.startsWith('patent-')) f.witness=visitor.serial
   if(followupBuild.includes(action)) {
     f.until=s.remodel?.until||s.time
     for(const o of constructionParts(s)) if(o.buildStart>=s.time) f.until=Math.max(f.until,o.buildUntil)
@@ -81,7 +85,7 @@ function restoreIntervention(s) {
   const valid=f&&followupActions.includes(f.action)&&stageKeys.includes(f.stage)&&typeof f.id==='string'&&
     /^[a-zA-Z0-9:-]{1,60}$/.test(f.id)&&count(f.product)&&products[f.product]&&
     [f.line,f.qty,f.stock,f.queue,f.second,f.last,f.elapsed,f.after,f.clear,f.span,f.before??0,f.expected??0,f.keep??0].every(count)&&
-    f.qty>0&&f.last<=f.qty&&f.after<=f.last&&f.before<=f.qty&&f.second<=problemSecond(s.time)&&
+    (f.witness===undefined||count(f.witness))&&f.qty>0&&f.last<=f.qty&&f.after<=f.last&&f.before<=f.qty&&f.second<=problemSecond(s.time)&&
     f.span>=followupWindow/2&&f.span<=followupWindow&&f.elapsed<=f.span&&f.clear<=f.elapsed&&
     [f.started,f.receipt,f.demand,f.until??0].every(Number.isFinite)&&f.started<=s.time&&f.receipt<=s.time&&
     (!f.id.startsWith('part:')||Object.hasOwn(departments,f.id.slice(5)))&&
@@ -96,16 +100,34 @@ function followupName(r) {
     r.id.startsWith('part:')?departments[r.id.slice(5)]?.[0]||stages.feed.name:stages[r.stage].name
 }
 
+// A witness never takes credit for a changed customer, a short sample or an unrelated shipment.
+function witnessRemark(s,f) {
+  const worker=f.witness!==undefined&&s.workers.find(w=>w.serial===f.witness)
+  if(!worker||!f.result) return ''
+  const waiting=f.action==='wait'
+  const line=f.result==='blocked'?(waiting?'Der Stau hat jetzt Stammgäste.':'Die Schlange steht noch. Wir haben nur die Plätze getauscht.'):
+    f.result==='quiet'?'Es läuft wieder. Für einen Rekord reicht es noch nicht.':
+    f.result==='gain'?(waiting?'Es ging von allein weiter. Ich gebe den Schraubenschlüssel zurück.':
+      f.action==='door'?'Seit die Tür da ist, verpasse ich die Pointe. Die Kisten kommen durch.':
+      'Mehr verpackt. Ich brauche den zweiten Strich auf der Zählliste.'):
+      'Neues Spiel, neue Strichliste. Den Vergleich schulde ich Ihnen noch.'
+  return worker.name+' · „'+line+'“'
+}
+
 function finishFollowup(s,f,result,ranked) {
   f.keep=followupWindow
   f.result=result
-  if(result!=='gain') return
+  const remark=witnessRemark(s,f)
+  if(result!=='gain'||f.action==='wait') {
+    if(remark) announce(s,remark,'info','constraints','floor-result')
+    return
+  }
   noteAchievement(s,'relief',{action:f.action,stage:f.stage,before:f.before,after:f.after,span:f.span,
     product:f.product,line:f.line,queue:f.queue})
   const next=ranked.find(r=>r.level==='fault')
   const change=followupRate(f,f.before)+' → '+followupRate(f,f.after)
   const text=followupName(f)+' · '+change+' · Stück pro Monat'+(next?' · Nächster Engpass · '+followupName(next):'')
-  celebrate(s,text,'constraints','intervention')
+  celebrate(s,text+(remark?'\n'+remark:''),'constraints','intervention')
 }
 
 // Reject a change of customer lot, an extra receipt, or a demand shock as evidence of a gain.
@@ -204,8 +226,9 @@ function problemFollowup(s,ranked) {
   const progress=f.result||pending?'':'<progress aria-label="Durchsatz messen" value="'+f.elapsed+
     '" max="'+f.span+'"></progress> '+f.elapsed+' / '+f.span+' s'
   const next=f.result&&(ranked||productionDiagnosis(s).ranked).find(r=>r.id!==f.id&&r.level==='fault')
+  const remark=witnessRemark(s,f)
   return '<section class="intervention '+(f.result||'')+'"><b>'+name+'</b><div>'+status+'</div>'+
-    (evidence?'<small>'+evidence+'</small>':'')+progress+
+    (evidence?'<small>'+evidence+'</small>':'')+progress+(remark?'<p>'+remark+'</p>':'')+
     (next?'<small>Nächster Engpass · '+followupName(next)+'</small>':'')+'</section>'
 }
 
@@ -213,14 +236,12 @@ function problemFollowup(s,ranked) {
 function problemAdvice(s,r,choice) {
   if(!r||s.problemFollowup?.id===r.id||r.age<3&&!r.repeats&&r.level!=='risk') return ''
   const variant=(s.month+r.repeats)%2
-  let face='brow',line
+  let line
   if(r.demand?.orders.length>1&&r.demand.staffed===1) {
     line='Aufträge haben wir mehrere. Die Maschine hat trotzdem nur einen Montagmorgen.'
   } else if(r.kind==='delivery'&&r.cover!=null&&r.incoming?.left>r.cover) {
-    face='listen'
     line='Der Vorrat geht vor der Lieferung in Feierabend. Prüfen Sie den Fahrplan.'
   } else if(r.kind==='overload') {
-    face='phone'
     line=choice==='assign'&&!variant?'Die fehlenden zwei Hände stehen schon auf der Lohnliste. Nur am falschen Platz.':
       variant?'Für die eine Person am Packtisch habe ich zwei weitere Arme beantragt. Eine Aushilfe käme früher.':
       'Am Packtisch soll jemand gleichzeitig falten und stapeln. Ich würde die zweite Stelle ausschreiben.'
@@ -228,17 +249,14 @@ function problemAdvice(s,r,choice) {
     line=variant?'Noch eine Presse? Dann brauchen wir bald Hausnummern für die Schlange am Packtisch.':
       'Der Packtisch gibt den Takt vor. Sagen wir es den Pressen, bevor sie den Gang füllen.'
   } else if(r.kind==='delivery'&&r.incoming?.left>0&&r.incoming.source==='Lieferant'&&!r.stock) {
-    face='listen'
     line=variant?'Die Lücke bis zur Lieferung wäre noch frei für die Betriebsfeier. Fragen Sie vorher nach dem Lkw.':
       'Die Lieferung ist unterwegs. Eine zweite Bestellung macht den ersten Lkw nicht schneller.'
   } else if(r.kind==='wear') {
-    face='worry'
     line=variant&&!r.target?.operation&&!isFinisher(r.target?.type)?'Die Presse hätte gern einen Wartungstermin. Sonst legt sie ihn selbst fest.':
       'Ich hätte noch Platz im Kalender. Für die Wartung. Der Ausfall hat nicht angefragt.'
   } else if(r.stage==='cart'&&r.kind==='road'||r.kind==='traffic') {
     line=variant?'Den Durchgang freihalten wäre günstiger als eine zweite Schlange.':
       'Ich würde den Weg freimachen. Für das Warten brauchen wir hier keine Fachkräfte.'
   }
-  if(!line) return ''
-  return '<aside class="intervention-advice">'+hildePortrait(face)+'<div><b>Hilde Band</b> <i>„'+line+'“</i></div></aside>'
+  return line?'„'+line+'“':''
 }
