@@ -8,6 +8,10 @@ function constructionHelp(type) {
   if(device) return tr('Im Werk platzieren')+' · '+tr(device[3])
   return actionHelp('construct',type)
 }
+function moveHelp() {
+  if(floorPlan?.target) return actionHelp('relocate')+' '+tr('Drehen mit Rechtsklick, R oder Leertaste')+' · ↻'
+  return canRotate()?tr('Zieh am Pfeilkreuz. Mit Rechtsklick oder Leertaste kannst du dabei drehen. Per Touch erst aufs Pfeilkreuz tippen, dann auf ↻.'):actionHelp('edit','move')
+}
 function buttonHelp(btn) {
   const {panel,tool,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
@@ -96,6 +100,7 @@ function buttonHelp(btn) {
     const type=btn.dataset.plan
     return tr(buildables[type][0])+' · '+sizeLabel(type)+' · '+constructionHelp(type)
   }
+  if(btn.id==='moveHandle') return moveHelp()
   if(btn.dataset.edit) return actionHelp('edit',btn.dataset.edit)
   if(floorPlan&&btn.id==='orderPlan') return actionHelp('edit','add')
   if(btn.id==='audio') return actionHelp(audible?'mute':'unmute')

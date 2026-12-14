@@ -164,7 +164,7 @@ function drawPress(p,t,vent=true,product=0) {
     if(p.rot) ctx.scale(-1,1)
     ctx.translate(shake*.6,shake)
     const [u,v]=iso(.78,.72,2.36)
-    const [a,b]=iso(.24-p.x,.72,2.83)
+    const [a,b]=p.rot?iso(.78,.24-p.x,2.83):iso(.24-p.x,.72,2.83)
     if(vent) pipe([u,v,u,v-21,a,b],6)
     if(vent) for (const [x,y] of [[u,v-14],[a+6,b+4]]) {
       oval(x,y,7.3,3,'#9bafae',ink,1)

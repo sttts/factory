@@ -824,11 +824,15 @@ world.onpointerdown=moveHandle.onpointerdown=e=>{
   const hit=e.button===0&&!building&&!floorPlan?mapHit(...screenToMap(pointer.x,pointer.y)):null
   const station=hit?.retrofit&&floorMachine(state,hit)
   drag={id:e.pointerId,x:pointer.x,y:pointer.y,u:camera.u,v:camera.v,start,handle,station,citizen:!toolView&&hit?.citizen}
+  if(handle) drag.rot=handle.rot||0
 }
 world.onpointermove=moveHandle.onpointermove=e=>{
   if(e.currentTarget===moveHandle&&!drag&&!pinch) return
   if(e.pointerType==='touch'&&!fingers.has(e.pointerId)) return
   trackPointer(e)
+
+  // With the primary button held, a second mouse button produces pointermove, not pointerdown.
+  if(drag?.handle&&e.button===2&&(e.buttons&2)) return turnPiece()
   if(pinch) {
     if(fingers.size!==2) return
     const {x,y,distance}=fingerSpan()
@@ -944,8 +948,14 @@ $('#revisePlan').onclick=()=>{
 }
 function turnPiece() {
   if(!canRotate()) return
-  const site=worksite()
-  site.rot=1-site.rot
+  const o=floorPlan?.selection
+  if(drag?.handle) {
+    // Keep a drag and all its turns in a single undo step, even before leaving the first tile.
+    drag.rot=1-drag.rot
+    drag.moved=true
+    hideHint()
+  } else if(o) return queueMove(o,{x:o.x,y:o.y,rot:o.rot?0:1})
+  else worksite().rot=1-worksite().rot
   placementError=''
   updateUI(true)
 }
@@ -1010,7 +1020,7 @@ window.addEventListener('keydown',e=>{
   }
   if(!decisionDesk.open&&layerKeys(e)) return
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
-  if(floorStationKey(e)) return
+  if(!floorPlan&&floorStationKey(e)) return
   if(e.code==='Space'&&e.target.closest('#counter,#win-order button,[data-rating],[data-action=fileBack],.retrofit-offer button')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
@@ -1019,7 +1029,8 @@ window.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!e.repeat) act(panels.lastElementChild,'close')
     return
   }
-  if(building&&(e.code==='Space'||e.key.toLowerCase()==='r')&&!e.metaKey&&!e.ctrlKey) {
+  if((e.code==='Space'||e.key.toLowerCase()==='r')&&!e.metaKey&&!e.ctrlKey&&(building||canRotate())) {
+    if(!building&&e.code==='Space'&&e.target!==moveHandle&&e.target.closest('button')) return
     e.preventDefault()
     if(!e.repeat) turnPiece()
     return

@@ -1556,10 +1556,12 @@ const finishingTools={
   roll:[red,clothFrame],fold:[enamelBlue,sheetBrake],rivet:[green,rivetingBench]
 }
 function drawFinishing(p,t,product) {
-  const machine={...p,y:p.y+.25,type:p.operation,status:p.state,progress:p.phase}
+  // The outfeed and drive turn together inside the original two-by-two station.
+  const machine={...p,x:p.x+(p.rot?.25:0),y:p.y+(p.rot?0:.25),type:p.operation,status:p.state,progress:p.phase}
   industryStation(machine,finishingTools[p.operation])
   machinePatina(machine,t)
   at(p.x,p.y,0,()=>{
+    if(p.rot) ctx.scale(-1,1)
     cached('outfeed',-82,-20,130,125,()=>{
       for(const x of [.21,1.72]) {
         pipe([...iso(x,1.75,.05),...iso(x,1.75,.56)],3.5)

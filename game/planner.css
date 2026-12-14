@@ -40,7 +40,7 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 .plan-cost b { font-size:14px; display:block }
 #planner [data-edit=order] { width:100%; padding:8px; margin-top:6px; font-size:14px }
 #moveHandle {
-  position:absolute; z-index:1; width:48px; height:40px; padding:4px 5px;
+  position:absolute; z-index:1; width:44px; height:44px; padding:4px;
   transform:translate(-50%,-50%); touch-action:none; cursor:grab; border-radius:14px;
   background:linear-gradient(#fff7b2,#ffbf3e); box-shadow:inset 0 2px #fff9d1,inset 0 -3px #de8628,0 2px 0 #14283b,0 0 0 2px #fff7c0;
 }
@@ -48,7 +48,7 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 #moveHandle svg { width:100%; pointer-events:none; filter:drop-shadow(0 1px #fff6bf) }
 #moveHandle:is(:hover,:focus-visible) { background:linear-gradient(#fffde1,#ffdc6b); outline:3px solid #6effe2 }
 #moveHandle:active { cursor:grabbing }
-#moveHandle.compact { width:38px; height:30px; padding:2px 3px; border-radius:11px }
+#moveHandle.compact { width:34px; height:34px; padding:3px; border-radius:11px }
 
 /* Keep a generous touch target without covering the whole bench when zoomed out. */
 @media(pointer:coarse) { #moveHandle::before { content:""; position:absolute; inset:-9px -6px } }

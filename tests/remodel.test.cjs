@@ -87,6 +87,28 @@ test('a press exchange permits temporary overlaps and charges only final moves',
   assert.deepEqual([...results],['Feld belegt',true,32,'Feld belegt',true,168,6,38,'Umbau',true,true,true])
 })
 
+test('turning a square founding station survives undo, refit and reload with its original tooling',()=>{
+  for(const product of [0,1,9,16]) {
+    const result=model(`
+      const s=startShift(null,${product},1),plan=newRemodel(s),initial=serialize(s)
+      const turn=rot=>editRemodel(plan,{kind:'move',target:plan.draft.presses[0],x:1,y:3,rot})
+      turn(1)
+      const q=reviewRemodel(plan)
+      turn(0)
+      const netZero=reviewRemodel(plan).empty
+      undoRemodel(plan)
+      const untouched=serialize(s)===initial
+      const original=s.presses[0],money=s.money
+      const ordered=orderRemodel(s,plan),copy=deserialize(serialize(s))
+      for(let i=0;i<60*45;i++) tick(copy)
+      const p=copy.presses[0]
+      ;[q.moves.length,q.cost>0,netZero,untouched,ordered,s.money===money-q.cost,p.rot,p.kind===original.kind,
+        p.assetId===original.assetId,!copy.remodel,p.made>0]
+    `)
+    assert.deepEqual([...result],[1,true,true,true,true,true,1,true,true,true,true],String(product))
+  }
+})
+
 test('a replacement press can be proposed, moved and ordered exactly once',()=>{
   const results=model(`
     const s=startShift(),target=s.presses[1]

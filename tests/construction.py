@@ -346,6 +346,16 @@ def check(engine):
         assert js("floorPlan.selection===worksite().presses[0]")
         assert 'Bodenpresse' in grip.get_attribute('aria-label')
 
+        # Turning in place keeps the grip and only changes the draft, even for a square press.
+        grip.click(button='right')
+        assert js("floorPlan.selection===worksite().presses[0] && floorPlan.selection.rot===1 && !state.presses[0].rot")
+        assert js('floorPlan.result.moves.length===1 && floorPlan.history.length===1 && !building')
+        page.keyboard.press('Space')
+        assert js("!floorPlan.selection.rot && floorPlan.result.empty") and js('state.time') == frozen
+        page.keyboard.press('Control+z')
+        page.keyboard.press('Control+z')
+        page.mouse.click(*point(1.5, 3.5, 1.45))
+
         # Dragging the map over a bench and back keeps the original selection.
         x, y = point(7, 5)
         origin = js('[camera.u,camera.v]')
@@ -363,17 +373,23 @@ def check(engine):
         page.mouse.click(*point(7, 5))
         grip.hover()
         page.locator('#buttonHelp').wait_for()
-        assert 'Doppelpfeil' in page.locator('#buttonHelp').inner_text()
+        assert 'Pfeilkreuz' in page.locator('#buttonHelp').inner_text()
         page.mouse.down()
         page.mouse.move(*point(7.5, 7, .52), steps=5)
         assert js("handlePreview().cells[0].y===7 && !floorPlan.history.length")
+        page.keyboard.press('Space')
+        assert js('handlePreview().cells[0].w===1 && handlePreview().cells[0].d===2 && !floorPlan.history.length')
+        page.mouse.down(button='right')
+        page.mouse.up(button='right')
+        assert js('handlePreview().cells[0].w===2 && handlePreview().cells[0].d===1 && !floorPlan.history.length')
+        page.keyboard.press('Space')
         capture('grip')
         page.mouse.up()
         assert js('''worksite().fittings[1].y===7 && state.fittings[1].y===5 && floorPlan.history.length===1 &&
-                     !floorPlan.selection && !building && state.money===200''')
+                     worksite().fittings[1].rot===1 && !state.fittings[1].rot && !floorPlan.selection && !building && state.money===200''')
         assert js('[camera.u,camera.v]') == origin
         page.keyboard.press('Control+z')
-        assert js("worksite().fittings[1].y===5 && !floorPlan.history.length")
+        assert js("worksite().fittings[1].y===5 && !worksite().fittings[1].rot && !floorPlan.history.length")
 
         # The same grip accepts a tap followed by a destination, including rotation.
         page.mouse.click(*point(7, 5))
@@ -408,6 +424,7 @@ def check(engine):
         page.locator('[data-edit=palette]').click()
         for width, height in [(320, 480), (568, 320), (390, 844)]:
             page.set_viewport_size({'width': width, 'height': height})
+            page.wait_for_function('w=>camera.width===w && camera.height===world.getBoundingClientRect().height && !sceneDirty', arg=width)
             assert js("""() => {
                 const tab=$('#catalogue').getBoundingClientRect(), quote=$('#planner').getBoundingClientRect()
                 const order=$('[data-edit=order]'), r=order.getBoundingClientRect()

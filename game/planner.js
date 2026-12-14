@@ -175,6 +175,10 @@ function reviewPlan() {
   updateUI(true)
 }
 function queueChange(edit) {
+  // Keep the grip attached after a turn in place so another turn needs no new selection.
+  const {target}=edit
+  const turn=edit.kind==='move'&&target===floorPlan.selection&&edit.x===target.x&&edit.y===target.y
+  const index=turn?remodelParts(worksite(),target).indexOf(target):-1
   const issue=editRemodel(floorPlan,edit)
   if(issue) {
     placementError=issue
@@ -186,13 +190,18 @@ function queueChange(edit) {
   if(camera.width<800||camera.height<510) floorPlan.catalogue=false
   floorPlan.folded=false
   clearPlanTool()
+  if(turn) floorPlan.selection=remodelParts(worksite(),target)[index]
   if(edit.kind==='replace') floorPlan.selection=worksite().presses[edit.i]
   reviewPlan()
 }
 function canRotate() {
+  if(floorPlan?.confirmExit||floorPlan?.visit) return false
+  const o=floorPlan?.target||floorPlan?.selection
+  if(o) {
+    if(!movable(o)||o.fixed&&!building||o.type==='path'||o.type==='duct') return false
+    return o.fixture===undefined||['bench','receiving','boiler'].includes(o.type)
+  }
   if(!building) return false
-  const o=floorPlan?.target
-  if(o) return o.type==='bench'||o.type==='receiving'||o.fixture===undefined&&!!o.type
   if(project) return project.positions.length<2&&!['fan','stack'].includes(building)
   return !['plot','door','tree'].includes(building)
 }
@@ -217,7 +226,7 @@ function handlePreview() {
   const o=drag?.handle
   if(!o||!drag.moved||floorPlan?.selection!==o) return
   const [x,y]=unproject((pointer.x-drag.x)/camera.scale,(pointer.y-drag.y)/camera.scale)
-  return moveProposal([o.x+Math.round(x),o.y+Math.round(y)],o,o.rot||0)
+  return moveProposal([o.x+Math.round(x),o.y+Math.round(y)],o,drag.rot)
 }
 function releaseHandle(e) {
   const {handle}=drag
@@ -229,9 +238,10 @@ function releaseHandle(e) {
     return
   }
 
-  // A drop on the toolbar or back on the starting tile leaves the draft alone.
+  // A deliberate turn can end on the starting tile. A drop over the toolbar cancels it.
   const next=preview.cells[0]
-  if((handle.x!==next.x||handle.y!==next.y)&&document.elementFromPoint(e.clientX,e.clientY)===world) queueMove(handle,next)
+  if(handle.x===next.x&&handle.y===next.y&&!!handle.rot===!!next.rot) return
+  if(document.elementFromPoint(e.clientX,e.clientY)===world) queueMove(handle,next)
 }
 
 // The grip follows the centre of the wireframe in CSS pixels, independent of canvas resolution.
@@ -511,9 +521,9 @@ function planContents() {
   const work=q.empty?'':'<p class="plan-time">'+tr('Bauzeit')+' · '+countdown(q.duration)+' s<br>'+
     tr('Stillstand der betroffenen Stationen')+' · '+countdown(stopped?q.duration:0)+' s</p>'
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
-  const name=o||target
+  const name=handlePreview()?.cells[0]||(target?shiftPart(target,target.x,target.y,worksite().rot):o)
   const details=name?'<b>'+partName(name)+' · '+(name.w||2)+' × '+(name.d||2)+'</b>':''
-  const hint=o?.type==='receiving'?'Für Lieferungen nötig. Zum Versetzen am Doppelpfeil ziehen.':'Doppelpfeil ziehen oder antippen.'
+  const hint=o?.type==='receiving'?'Für Lieferungen nötig. Zum Versetzen am Pfeilkreuz ziehen.':'Pfeilkreuz ziehen oder antippen.'
   const prompt=o?(movable(o)?'<br>'+tr(hint):''):(target?' · ':'')+tr(tip)
   const action=o?(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
     planControl('remove','Abreißen',false,mode==='remove')

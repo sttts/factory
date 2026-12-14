@@ -75,14 +75,19 @@ function newRemodel(s) {
 function movable(o) {
   return o&&!o.removed&&!['tree','hall'].includes(o.type)&&(o.type!=='duct'||o.raised)
 }
-function shiftPart(o,x,y,rot) {
+function remodelParts(s,o,objects=s.objects) {
+  return o.fixture!==undefined?s.fittings:o.type?objects:s.presses
+}
+function shiftPart(o,x,y,rot=o.rot||0) {
   if(o.type==='receiving') return {...o,x,y,w:rot?3:2,d:rot?2:3,rot,access:undefined,drop:undefined}
-  if(!o.type||o.fixture!==undefined&&o.type!=='bench') return {...o,x,y}
+  if(!o.type||o.type==='boiler') return {...o,x,y,rot}
+  if(o.fixture!==undefined&&o.type!=='bench') return {...o,x,y}
   const {w,d}=footprint(o.type,x,y,rot)
   return {...o,x,y,w,d,rot}
 }
 function changedPlace(a,b) {
-  return a.x!==b.x||a.y!==b.y||a.w!==b.w||a.d!==b.d||['wall','pane','gate','road','fence'].includes(a.type)&&a.rot!==b.rot
+  // Square machines turn without changing their footprint. Older presses omit the default angle.
+  return a.x!==b.x||a.y!==b.y||a.w!==b.w||a.d!==b.d||!!a.rot!==!!b.rot
 }
 
 // Copy only the edited items so an undo does not copy up to 2,000 employee records.
@@ -106,7 +111,7 @@ function editRemodel(plan,edit) {
     if(!p?.removed||p.service>0||p.buildUntil>d.time) return 'Nicht verfügbar'
     d.presses[edit.i]={...p,...newPressState(d)}
   } else if(kind==='move') {
-    const list=target.fixture!==undefined?d.fittings:target.type?d.objects:d.presses
+    const list=remodelParts(d,target)
     if(!movable(target)||!list.includes(target)) return 'Maschine wählen'
     const moved=shiftPart(target,edit.x,edit.y,edit.rot)
     list[list.indexOf(target)]=moved
@@ -403,9 +408,11 @@ function applyRemodel(s,d,q,site=true) {
     if(move) b.to=-cell(move.after.x,move.after.y)
   }
   for(const {before,after,i,fee} of q.moves) {
-    const o=before.fixture!==undefined?s.fittings[i]:before.type?originals[i]:s.presses[i]
+    const o=remodelParts(s,before,originals)[i]
     const from=[o.x,o.y]
-    Object.assign(o,after.type?{x:after.x,y:after.y,w:after.w,d:after.d,rot:after.rot}:{x:after.x,y:after.y})
+    const {x,y,w,d,rot}=after
+    Object.assign(o,{x,y,rot})
+    if(after.type) Object.assign(o,{w,d})
     job(o,from)
     book(s,-fee,'Umbau','expense',equipmentPoint(o))
   }

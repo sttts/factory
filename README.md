@@ -82,7 +82,7 @@ Select a product. **Research path** shows the processes you still need. **Produc
 | Inspect | Hover over an object and click for details. Each new window opens slightly to the left. Click its title bar to bring it forward or drag it aside to compare. When space is tight, **Back** returns to the previous window and **Close all** returns to the map. |
 | Locate | **Show on map** frames a target beside the window or above it on a phone. Your selection, scroll position and unfinished input stay in place. |
 | Build | Select **Build**, the hammer at the top of the left toolbar. Pick an item under **Parts** and click a tile. Drag to lay paths, roads, fences, walls and factory floors. Rotate the preview with right-click, Space, R or ↻, including when moving objects. |
-| Remodel | Click an object in the plan. Drag its **double arrow** to the destination or tap the arrow, then the target tile. Drag elsewhere to pan. Click empty space to deselect. **Order refit** commits the plan. |
+| Remodel | Click an object in the plan. Drag its **four-way arrow** to the destination or tap the arrow, then the target tile. Right-click or press Space to turn the machine while dragging. Drag elsewhere to pan. Click empty space to deselect. **Order refit** commits the plan. |
 | Construction sites | Yellow bars show progress. Click a machine for the time remaining. Pausing also stops construction. |
 | Check a plan | **Undo**, Ctrl+Z or ⌘Z takes back one step. **Show problem** jumps to the affected spot. **Test run** compares two copies of the factory. **Order refit** pays for the entire job. |
 | Cancel | Esc leaves build mode or closes a regular window. A draft stays available until you explicitly discard it. Mandatory decisions wait for your answer. |

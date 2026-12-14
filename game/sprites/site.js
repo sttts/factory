@@ -455,15 +455,19 @@ function stackShell(era,f=1) {
   oval(0,-109,12.7,7.3,gradient(0,-117,0,-103,ink,'#553b32',ink))
 }
 
-function chimney(x,y,z,t,period,active) {
+function chimney(x,y,z,t,period,active,rot) {
   const era=architectureEra(period)
   at(x,y,z,()=>{
     oval(6,1,29,12,'#24344570',null)
+
+    // Turn the access ladder and beacon, keeping the smoke and shadow in world space.
+    if(rot) ctx.scale(-1,1)
     cached('stack-'+era,-27,-122,54,139,()=>stackShell(era),2)
     if(era>=2) {
       line([23,-95,23,-110],ink,2)
       dot(23,-111,3,Math.sin(t*5)>0?'#ff6437':'#aa3926')
     }
+    if(rot) ctx.scale(-1,1)
     for(let i=0;active&&i<(era>=2?4:10);i++) {
       const f=(t*.22+i*(era>=2?.25:.1))%1
       const r=6+20*f

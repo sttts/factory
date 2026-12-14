@@ -31,7 +31,7 @@ function paintFitting(s,o,tier) {
   else if(type==='shed') {
     shade(x,y,4,2)
     sprite('schuppen',x+1.9,y+1,440,.76)
-  } else if(type==='boiler') chimney(x+.5,y+.5,0,motionTime(s),year(s),!floorPlan&&s.presses.some(p=>p.state==='Läuft'))
+  } else if(type==='boiler') chimney(x+.5,y+.5,0,motionTime(s),year(s),!floorPlan&&s.presses.some(p=>p.state==='Läuft'),o.rot)
   else if(type==='bench') drawTable(o,s)
   else if(type==='receiving') stockPile(s,o)
   else if(type==='cartons') local(...iso(x-10,y-1),()=>rack(s))

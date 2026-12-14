@@ -183,7 +183,8 @@ def check(engine):
             dx, dy = js('iso(0,2).map(d=>d*camera.scale)')
             end = [(start[0][0]+dx, start[0][1]+dy)]
             before = js('[state.money,camera.u,camera.v]')
-            assert js("!coach.hidden && coach.tip?.key==='plan:select'")
+            assert js("!coach.hidden && coach.tip?.key==='plan:rotate'")
+            assert all(key in page.locator('#coach p').inner_text() for key in ('Rechtsklick','Leertaste','↻'))
             touch('touchStart', start)
             touch('touchMove', end)
             page.wait_for_function('handlePreview()?.cells[0].y===7')
@@ -194,7 +195,7 @@ def check(engine):
 
             # Even a recalled tip above the folded quote must leave the drop target clear.
             tap('#planner [data-hint=recall]')
-            assert js("!coach.hidden && coach.tip?.key==='plan:select'")
+            assert js("!coach.hidden && coach.tip?.key==='plan:rotate'")
             touch('touchStart', start)
             touch('touchMove', [(start[0][0]+dx/2, start[0][1]+dy/2)])
             page.wait_for_function('!sceneDirty && handlePreview()?.cells[0].y===6')
@@ -230,6 +231,8 @@ def check(engine):
         tap_bench()
         tap('[data-edit=move]')
         assert js("building==='relocate'")
+        tap('#turnPiece')
+        assert js("worksite().rot===1 && !state.fittings[1].rot && !floorPlan.history.length")
         tap('#cancelBuild')
         tap('[data-edit=discard]')
         assert js('!floorPlan && !state.remodel')

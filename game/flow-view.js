@@ -247,15 +247,25 @@ function rackSprite(s,o,objectId) {
   const {x,y}=o
   const queue=queueMap(s).links.get(o)?.queue
   const n=rackLoad(s,o)
-  const band=queue?gold:red
-  at(x,y,0,()=>rackUprights(1,1.53,false,band))
+  at(x,y,0,()=>{
+    if(o.rot) ctx.scale(-1,1)
+    rackContents(s,queue?.id||o.station,n,queue?gold:red)
+  })
+  if(focusIDs.has(objectId)||document.getElementById('win-production')) at(x+.52,y+.52,1.58,()=>{
+    rect(-24,-9,48,18,queue?'#124052':'#a83225','#fff1bb',1.5,4)
+    ctx.textAlign='center'
+    ctx.font='bold 12px Trebuchet MS,sans-serif'
+    ctx.fillStyle='#ffedaf'
+    ctx.fillText(queue||n?n+' / '+rackSize:tr('Frei'),0,4,43)
+  })
+}
+function rackContents(s,id,n,band) {
+  rackUprights(1,1.53,false,band)
   for(let i=0;i<3;i++) {
     const z=.06+i*.47
-    at(x,y,0,()=>rackShelf(1,z,band))
+    rackShelf(1,z,band)
     for(let j=0;j<4&&i*4+j<n;j++) {
-      const a=x+.11+j%2*.41,b=y+.1+Math.floor(j/2)*.41
-      const id=queue?.id||o.station
-      at(a+.17,b+.17,z+.09,()=>{
+      at(.28+j%2*.41,.27+Math.floor(j/2)*.41,z+.09,()=>{
         ctx.scale(.44,.44)
         if(id==='feed') materialLot(s.product)
         else if(id==='lift') printedCarton(s.product,1)
@@ -267,17 +277,8 @@ function rackSprite(s,o,objectId) {
       })
     }
   }
-  at(x,y,0,()=>{
-    rackUprights(1,1.53,true,band)
-    rackShelf(1,1.46,steel)
-  })
-  if(focusIDs.has(objectId)||document.getElementById('win-production')) at(x+.52,y+.52,1.58,()=>{
-    rect(-24,-9,48,18,queue?'#124052':'#a83225','#fff1bb',1.5,4)
-    ctx.textAlign='center'
-    ctx.font='bold 12px Trebuchet MS,sans-serif'
-    ctx.fillStyle='#ffedaf'
-    ctx.fillText(queue||n?n+' / '+rackSize:tr('Frei'),0,4,43)
-  })
+  rackUprights(1,1.53,true,band)
+  rackShelf(1,1.46,steel)
 }
 
 // Mark useful plots for the chosen station, even where another station is nearer.

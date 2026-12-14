@@ -193,7 +193,7 @@ function equipment(s,i,o) {
         break
       case 'transformer': transformer(o);break
       case 'stack':
-        chimney(u,v,0,motionTime(s),year({month:o.age??0}),i>=0&&!floorPlan&&s.fumes>0)
+        chimney(u,v,0,motionTime(s),year({month:o.age??0}),i>=0&&!floorPlan&&s.fumes>0,o.rot)
         break
       case 'tree': districtTree(x+.5,y+.5,152,factoryWeather(s).season);break
       case 'pane': case 'gate': drawOpening(o);break

@@ -128,6 +128,11 @@ function surfaceHint(s) {
   if(floorPlan?.visit) return windowHint(panels.lastElementChild,s)
   if(floorPlan&&!project) {
     if(floorPlan.confirmExit) return
+
+    // Introduce rotation before the first drag, including in companies that already saw selection help.
+    if((floorPlan.selection||floorPlan.target)&&canRotate()) {
+      return {key:'plan:rotate',host:$('#planner'),text:moveHelp(),who:1}
+    }
     const text=floorPlan.target?actionHelp('relocate'):building==='plot'?actionHelp('mapLots'):building?constructionHelp(building):actionHelp('edit',floorPlan.mode)
     return {key:'plan:'+(building||floorPlan.mode),host:$('#planner'),text,who:1}
   }
@@ -261,7 +266,7 @@ function placeByPanel(note,host,anchor,box=host.getBoundingClientRect(),blocks=[
   const area=modal?{top:0,bottom:innerHeight}:$('main').getBoundingClientRect()
   const gap=note===coach?18:9
   const x=anchor.left+anchor.width/2,y=anchor.top+anchor.height/2
-  const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#layerMenu,#notifications,#planner,#catalogue,.zoom,#coach'
+  const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#layerMenu,#notifications,#planner,#catalogue,#moveHandle,.zoom,#coach'
   let west=box.left,east=box.right
   for(const el of (modal||document).querySelectorAll(obstacles)) {
     if(el===note||el===host) continue
