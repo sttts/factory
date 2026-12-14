@@ -507,7 +507,7 @@ function assignWorkplaces(s,q) {
 // Fixture numbers refer to the permanent positions in originalFurniture, not their coordinates.
 const foundingLayouts=[
   {name:'Reihenbau',officeX:6},
-  {name:'Osttor',officeX:4,eastGate:true,machines:[[8,1,8,3],[10,1,10,3]],
+  {name:'Osttor',officeX:3,eastGate:true,machines:[[8,1,8,3],[10,1,10,3]],
     fixtures:[[1,8,4],[2,9,5],[3,6,7]]},
   {name:'Winkelbau',officeX:9,corner:true,machines:[[1,3,3,4],[2,6,4,6]],
     fixtures:[[1,6,4,1],[2,6,7],[3,10,5],[4,2,8]]}

@@ -124,7 +124,7 @@ test('every new workshop has space for a second working line without buying land
 
       // Finance the machines only. Reserve four walkable handover positions in the extension.
       borrow(s,100,true)
-      const pair=[[2,-5,0],[4,-1,0]]
+      const pair=[[1,-5,0],[4,-1,0]]
       const quote=projectQuote(s,'press',pair)
       if(!placeOrder(s,'press',pair)) throw Error(layout.name+' '+id+' '+quote.issue)
       const copy=deserialize(serialize(s)),field=flow(mapOf(copy),cell(...home))
@@ -164,7 +164,7 @@ test('the first expansion can hire its crew and pack a product after reloading',
       const s=startShift()
       arrangeWorkshop(s,index)
       borrow(s,100,true)
-      if(!placeOrder(s,'press',[[2,-5,0],[4,-1,0]])) throw Error('Second line '+layout.name)
+      if(!placeOrder(s,'press',[[1,-5,0],[4,-1,0]])) throw Error('Second line '+layout.name)
       for(let n=0;n<3;n++) hire(s,0)
       const copy=deserialize(serialize(s)),line=copy.lines[0]
       for(let i=0;i<60*90&&!line.done&&!copy.lost;i++) tick(copy)

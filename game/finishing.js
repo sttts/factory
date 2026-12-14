@@ -131,16 +131,16 @@ function finishPlan(s,id) {
   }
   if(installedFinish(s,id)) return check()
 
-  // For equally close packing sites, prefer the shorter supply trip from the stockroom.
+  // For equally close packing sites, prefer the side facing dispatch.
   const layout=plan.draft,spots=[]
   const fans=connectedFans(layout)
-  const [dx,dy]=deliveryPoint(layout),[sx,sy]=stockPoint(layout)
+  const [dx,dy]=deliveryPoint(layout),[sx,sy]=shipmentFeed
   for(const o of finishSites(layout,type)) {
     const unvented=products[id].exhaust&&fans.length&&!fans.some(f=>fanDistance(f,o)<=fanReach)
     const x=o.x+o.w/2,y=o.y+o.d/2
-    spots.push({o,rank:Math.abs(dx-x)+Math.abs(dy-y)+(unvented?25:0),supply:Math.abs(sx-x)+Math.abs(sy-y)})
+    spots.push({o,rank:Math.abs(dx-x)+Math.abs(dy-y)+(unvented?25:0),dispatch:Math.abs(sx-x)+Math.abs(sy-y)})
   }
-  for(const {o} of spots.sort((a,b)=>a.rank-b.rank||a.supply-b.supply)) {
+  for(const {o} of spots.sort((a,b)=>a.rank-b.rank||a.dispatch-b.dispatch)) {
     if(buildingIssue(layout,o)) continue
     const issue=editRemodel(plan,{kind:'add',cells:[o]})
     if(issue) continue

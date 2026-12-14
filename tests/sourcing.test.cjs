@@ -26,7 +26,16 @@ function feedLine(checkpoint) {
     s.autoBuy=!rawSlots[id]
     s.network.buyParts=false
     const plan=newRemodel(s)
-    const cells=chain.map((type,i)=>footprint(type,1+i%4*3,-5+2*Math.floor(i/4),0))
+
+    // Keep an aisle between rows and use the next empty bay when the office occupies a slot.
+    const cells=[]
+    for(let y=hallBack(s)+1;y<10&&cells.length<chain.length;y+=2) {
+      for(let x=1;x<13&&cells.length<chain.length;x+=3) {
+        const o=footprint(chain[cells.length],x,y,0)
+        if(!buildingIssue(s,o)) cells.push(o)
+      }
+    }
+    if(cells.length!==chain.length) throw Error('Missing upstream machine '+id)
     const issue=editRemodel(plan,{kind:'add',cells})
     if(issue||!orderRemodel(s,plan)) throw Error('Machine room '+id+' '+(issue||reviewRemodel(plan).issue))
     for(let i=0;i<600&&s.remodel;i++) advance(s)

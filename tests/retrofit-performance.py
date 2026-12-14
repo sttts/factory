@@ -15,6 +15,9 @@ setup = """([staff,variant])=>{
     panels.replaceChildren()
     const s=state=startShift(state.identity,0,22)
     arrangeWorkshop(s,0)
+
+    // Both builds need the original benchmark floor, including the four press bays at the rear.
+    s.fittings[0]=originalFurniture()[0]
     for(const id of [1,9,13]) grantTechnology(s,id)
     if(staff===500) {
         s.money=1000000
