@@ -23,7 +23,7 @@ def check_menu_arrow(button, up):
 
 def check_desktop(browser, errors):
     # Use a mouse profile for real pointer capture. Firefox touch emulation sends only legacy mouse events.
-    page = browser.new_page(locale='de-DE')
+    page = browser.new_page(locale='de-DE', viewport={'width': 1280, 'height': 900})
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(game.as_uri())
     found_workshop(page)
@@ -45,19 +45,32 @@ def check_desktop(browser, errors):
     page.keyboard.press('Escape')
     assert clock.evaluate('el=>el===document.activeElement')
     assert js("!state.guidance.reminders && state.guidance.call.topic==='first'")
-    bar = title.bounding_box()
-    page.mouse.move(bar['x'] + 90, bar['y'] + 14)
-    page.mouse.down()
-    page.mouse.move(bar['x'] + 142, bar['y'] - 58, steps=4)
-    page.mouse.up()
-    position = title.bounding_box()
-    assert abs(position['x'] - bar['x'] - 52) < 2 and abs(position['y'] - bar['y'] + 72) < 2
+
+    def drag(dx, dy):
+        bar = title.bounding_box()
+        x, y = bar['x'] + 90, bar['y'] + 14
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + dx, y + dy, steps=4)
+        page.mouse.up()
+        return bar, title.bounding_box()
+
+    # Allow a full drag even when Hilde's opening line wraps onto an extra line.
+    bar, position = drag(52, -72)
+    assert abs(position['x'] - bar['x'] - 52) < 2 and abs(position['y'] - bar['y'] + 72) < 2, (bar, position)
     page.mouse.move(1, 1)
     js("openPanel('bank');updateUI(true)")
     bank = page.locator('#win-bank')
     assert bank.is_visible() and title.bounding_box() == position
     bank.locator('.title [data-action=close]').first.click()
     assert title.bounding_box() == position
+
+    # Drag past the top of a shorter desk. The entire title must stay below the toolbar.
+    page.set_viewport_size({'width': 1280, 'height': 720})
+    page.wait_for_function('officeCard.offsetTop + officeCard.offsetHeight <= world.parentElement.clientHeight')
+    bar, position = drag(52, -title.bounding_box()['y'])
+    assert abs(position['x'] - bar['x'] - 52) < 2 and js('officeCard.offsetTop===0'), (bar, position)
+    assert title.evaluate('el=>el.getBoundingClientRect().top >= document.querySelector("header").getBoundingClientRect().bottom')
     page.keyboard.press('Escape')
     assert card.is_hidden() and js("state.guidance.history[0].topic==='first'")
 
