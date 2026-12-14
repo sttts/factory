@@ -752,12 +752,16 @@ function render(s,now=performance.now()) {
 
 // Keep 60 motion updates per second at normal speed while advancing the saved calendar.
 function advanceClock(elapsed) {
+  const month=state.month
   remaining+=elapsed*speed
   while(remaining>=step) {
     tick(state,step/secondsPerDay,focused&&!document.hidden)
     remaining-=step
   }
   advanceBriefings(state,briefingBusy(state))
+
+  // Only the running clock can replace a monthly checkpoint. A paused redraw must preserve recovery data.
+  if(state.month!==month&&!state.lost) saveLocal('autosave')
 }
 
 function activeGame() {

@@ -86,19 +86,37 @@ function publishClaim(ticket) {
   }
 }
 
+// WebKit can grant a contested lock before it delivers the previous owner's last storage write.
+// The receipt follows the save on the same storage channel. Older pages may release without one.
+function waitForReceipt(ticket) {
+  if(readSlot('handover')===ticket) return
+  const key=slotKey('handover')
+  return new Promise(resolve=>{
+    const finish=()=>{
+      clearTimeout(timer)
+      window.removeEventListener('storage',receive)
+      resolve()
+    }
+    const receive=e=>{
+      if(e.key===key&&e.newValue===ticket) finish()
+    }
+    const timer=setTimeout(finish,750)
+    window.addEventListener('storage',receive)
+  })
+}
+
 function requestGame(passive=!focused||document.hidden) {
   if(!gameId||!eligiblePlayer()||hasControl||pendingControl) return
   if(passive&&!navigator.locks) return
   const ticket=controlTicket()
   const key=slotKey('control')
   pendingControl=ticket
-  const stored=!passive&&publishClaim(ticket)
 
   // A later focus change can supersede a request while the browser is granting the lock.
-  const acquire=lock=>{
+  const acquire=stored=>{
     if(pendingControl!==ticket) return
     pendingControl=null
-    if(passive&&!lock||stored&&readSlot('control')!==ticket) return
+    if(stored&&readSlot('control')!==ticket) return
     syncGame()
     if(!eligiblePlayer()) return
     hasControl=true
@@ -120,8 +138,20 @@ function requestGame(passive=!focused||document.hidden) {
   }
 
   // Only a focused instance can displace an owner. An idle tab may take a vacant lock, never queue for it.
-  if(!navigator.locks) return acquire()
-  navigator.locks.request(key,{ifAvailable:passive},acquire).catch(()=>{
+  if(!navigator.locks) return acquire(publishClaim(ticket))
+  navigator.locks.request(key,{ifAvailable:true},lock=>{
+    if(lock) return acquire(false)
+    if(pendingControl!==ticket) return
+    if(passive) {
+      pendingControl=null
+      return
+    }
+    const stored=publishClaim(ticket)
+    return navigator.locks.request(key,async()=>{
+      if(stored&&pendingControl===ticket) await waitForReceipt(ticket)
+      return acquire(stored)
+    })
+  }).catch(()=>{
     if(pendingControl===ticket) pendingControl=null
   })
 }
@@ -163,7 +193,10 @@ function installHandover() {
   window.addEventListener('storage',e=>{
     if(games.open&&e.key?.endsWith('-saved')) listGames()
     if(!gameId) return
-    if(e.key===slotKey('control')&&hasControl&&e.newValue===readSlot('control')) releaseGame(false)
+    if(e.key===slotKey('control')&&hasControl&&e.newValue===readSlot('control')) {
+      releaseGame(false)
+      try { localStorage.setItem(slotKey('handover'),e.newValue) } catch { /* The lock still transfers at quota. */ }
+    }
 
     // The lock and the vacancy message can arrive before the last storage event, even in a hidden owner.
     if(e.key===slotKey('resume')&&(!document.hidden||hasControl)) {

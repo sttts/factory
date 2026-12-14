@@ -273,6 +273,25 @@ def check_playback(browser, origin, errors):
         assert not sibling.evaluate('hasControl')
         assert js("!speed && state.money===8021 && playMode==='always'")
 
+        # A contested lock can arrive before the previous owner's storage batch. Block input until it lands.
+        focus(sibling)
+        sibling.evaluate("""()=>{
+            state.money=8022
+            const write=Storage.prototype.setItem
+            const batch=[]
+            Storage.prototype.setItem=function(key,value) {
+                if(key!==slotKey('resume')&&key!==slotKey('handover')) return write.call(this,key,value)
+                batch.push([key,value])
+                if(key===slotKey('handover')) {
+                    Storage.prototype.setItem=write
+                    setTimeout(()=>{for(const entry of batch) write.call(localStorage,...entry)},150)
+                }
+            }
+        }""")
+        focus(page)
+        assert js("!speed && state.money===8022 && playMode==='always'")
+        assert js("readSlot('resume')===lastResume && readSlot('control')===readSlot('handover')")
+
         # If the foreground owner navigates away, the remaining hidden copy can inherit the vacant lock.
         set_hidden(True)
         focus(sibling)
@@ -357,6 +376,7 @@ def check_old_mill(browser, origin, errors):
                 const n=state.deliveries
                 for(let i=0;i<60*6*MONTH&&state.deliveries===n;i++) tick(state)
                 const bill=state.lastBill
+                updateUI(true)
                 return [bill.product,bill.qty,state.deliveries-n,saveLocal('resume')]
             }""")
             assert result == [product, 12, 1, True], result
@@ -365,6 +385,15 @@ def check_old_mill(browser, origin, errors):
             assert stocktake() == original
         assert js('state.totalSales===96 && !state.finishRun && equipmentRequired(state,24)')
         assert js('readSlot("autosave")') == checkpoint
+
+        # A true month boundary must write a new checkpoint even when the map has no frame to paint.
+        assert js("""()=>{
+            const month=state.month
+            setSpeed(1)
+            for(let i=0;i<250&&state.month===month;i++) advanceClock(.25)
+            setSpeed(0)
+            return state.month===month+1&&JSON.parse(readSlot('autosave')).state.month===state.month
+        }""")
 
 
 def check(engine, origin):

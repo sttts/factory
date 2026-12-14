@@ -153,10 +153,7 @@ function readPaper(month,opening=false) {
 function checkpointMonth() {
   if(state.month===savedMonth||state.lost) return
   savedMonth=state.month
-  if(savedMonth>0) {
-    saveLocal('autosave')
-    deliverPaper()
-  }
+  if(savedMonth>0) deliverPaper()
 }
 
 function deliverPaper() {
