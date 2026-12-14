@@ -206,16 +206,35 @@ function supplyAdvice(s,id) {
   return {stock,next,limit,waiting,issue,suggested,lots,gap,timing:times.filter(Boolean).join(' · ')+balance}
 }
 
+const supplierScope='Lieferant für alle Produkte · ab nächster Bestellung'
+function shipmentTerms(s,p) {
+  const name=vendors[p.vendor]??siteAt(s,p.source)?.name??'Nachbarwerk'
+  return name+(p.cost==null?'':' · '+mark(p.cost))
+}
+
+// A held click is only valid for the material, supplier and unit rate that the player saw.
+function supplyTermsKey(s,id) {
+  return [id,s.vendor,blankRate(s,id)].join('-')
+}
+
 function marketPanel(s) {
   const i=marketIndex??s.product,p=products[i],delivery=s.purchase
+  if(!marketListed(s,i)) {
+    const current=products[s.product]
+    return '<section class="desk-focus">'+row('<strong>'+p.name+'</strong>',button('Produktkatalog','catalog:'+i))+
+      row('Rohstoff',p.material)+'<small class="loss">Noch kein Handel</small>'+
+      paragraph('Diesen Rohstoff kannst du noch nicht bestellen.')+'</section>'+
+      group(button('Forschungsweg','upgradePath:'+productTech(i)))+
+      '<div class="market-next">'+button('Einkauf · '+current.name+' · '+current.material,'supplyFor:'+s.product)+'</div>'
+  }
   const {stock,next,limit,waiting,issue,suggested,lots,gap,timing}=supplyAdvice(s,i)
-  const quote=n=>button(n+' für '+mark(blankCost(s,i,n)),'buy:'+n)
+  const quote=n=>button(n+' × '+p.material+' · '+mark(blankCost(s,i,n)),'buy:'+n)
   const cargo=delivery?delivery.qty+' × '+products[delivery.product].material:''
   const others=lots.filter(n=>n!==suggested&&n<=limit)
   const cause=issue==='Geld fehlt'?link('Hausbank','bank'):issue==='Ziellager voll'?link('Lager','storage'):''
-  const action=delivery?
-    row(cargo,waiting?link('Anlieferung prüfen','crew'):button('Transport · '+dealClock(motionSeconds(delivery.arrives-s.time)),'supplyTrip:purchase')):
-    !limit?row(issue,cause):suggested?row('Bestellen',quote(suggested)):''
+  const incoming=delivery?'<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,delivery))))+
+    row(cargo,waiting?link('Anlieferung prüfen','crew'):button('Transport · '+dealClock(motionSeconds(delivery.arrives-s.time)),'supplyTrip:purchase'))+'</div>':''
+  const action=!limit?row(issue,cause):suggested?row('Bestellen',quote(suggested)):''
   const options=group(...others.map(quote))
   const dock=activeDock(s,'Eingang')
   const suppliers=vendors.map((v,k)=>button('<span>'+v+'</span><b>'+(k===s.embargo?'Lieferant gesperrt':
@@ -226,8 +245,9 @@ function marketPanel(s) {
     row('Vorrat',stock.qty+' Stück')+meter(100*stock.qty/Math.max(1,stock.lot))+
     (timing?'<small class="'+(gap<0?'loss':'')+'">'+timing+'</small>':'')+
     (next&&next.source!=='Lieferant'?row(next.source,'+'+next.incoming+' Stück'):'')+
-    '<div class="supply-action">'+action+'</div>'+
+    (delivery?'':'<div class="supply-action" data-terms="'+supplyTermsKey(s,i)+'">'+action+'</div>')+
     (!delivery&&others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
+    incoming+'<small class="vendor-scope">'+supplierScope+'</small>'+
     row('Lieferant',vendors[s.vendor]+' · '+unitMark(offer(s,i)))+
     (s.embargo===s.vendor?compare:panelFold('vendors','Lieferanten vergleichen',compare))+
     panelFold('reorder','Einkaufsautomatik',reorderPanel(s,i))+

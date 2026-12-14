@@ -17,6 +17,10 @@
 .market-tools label span { flex:none }
 .market-tools input::placeholder { font-size:13px }
 .buy-selector { width:100% }
+.vendor-scope { display:block; margin:7px 0 3px; font-size:13px; font-weight:bold; color:#155951 }
+.incoming-order { margin:6px 0; padding:2px 8px; background:#e2f4fc; border:1px solid #5994a4; border-radius:5px }
+.incoming-order .row { font-size:14px; margin:4px 0 }
+.market:not(.overview) .market-next button { width:100% }
 .market-tools select { width:40%; font-size:14px }
 .board-bar { justify-content:space-between; min-height:34px }
 .board-bar b,.board-pager b { white-space:nowrap; font-size:13px }

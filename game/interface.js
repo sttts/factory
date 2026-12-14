@@ -415,7 +415,13 @@ function act(win,action) {
       break
     case 'marketItem': marketIndex=n; break
     case 'supplyFor': marketIndex=n;openPanel('market');break
-    case 'buy': orderMaterials(s,n,marketIndex??s.product); break
+    case 'buy': {
+      const product=marketIndex??s.product
+      const terms=win.querySelector('.supply-action')?.dataset.terms
+      if(terms===supplyTermsKey(s,product)&&marketListed(s,product)&&n<=affordableBlanks(s,product)) orderMaterials(s,n,product)
+      else announce(s,'Konditionen geändert · Prüfen','warning','market')
+      break
+    }
     case 'stock': {
       const sale=freeStock(s,0,n)
       if(!sale) return announce(s,'Die Ware ist bereits für die Produktion reserviert.')

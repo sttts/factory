@@ -217,6 +217,7 @@ def check_suppliers(page):
     supply.click()
     assert page.locator('#win-order').is_visible() and menu.is_visible()
     assert title_size('#supplierMenu') == compact
+    assert 'Lieferant für alle Produkte' in menu.locator('#supplyScope').inner_text()
     assert vendors.count() == 3 and vendors.nth(1).is_disabled()
     assert vendors.locator('b').all_inner_texts() == ['0:18', '—', '0:06']
     vendors.last.click()

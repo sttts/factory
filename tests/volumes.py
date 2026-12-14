@@ -8,7 +8,7 @@ from founding import department, found_company, select_language
 
 root = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw, pw.chromium.launch() as browser:
-    page = browser.new_page(locale='de-DE', viewport={'width': 1366, 'height': 820})
+    page = browser.new_page(locale='de-DE', viewport={'width': 1366, 'height': 820}, has_touch=True)
     page.set_default_timeout(5000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -101,6 +101,23 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     search.fill('Smartphone')
     assert 55 in row_ids() and not market.locator('.goods-quote').count()
     assert 'Noch kein Handel' in market.inner_text()
+
+    # Future materials never redirect to another order. Changing products requires an explicit action.
+    search.fill('Werkzeugstahl')
+    cnc = js("products.findIndex(p=>p.name==='CNC-Fräsen')")
+    action(f'boardPick:{cnc}').click()
+    before = js('serialize(state)')
+    action(f'supplyFor:{cnc}').click()
+    assert js('marketIndex') == cnc and 'Werkzeugstahl' in market.inner_text()
+    assert not market.locator('[data-action^="buy:"]').count()
+    assert 'Blechdosen · Weißblech' in action('supplyFor:0').inner_text()
+    action('supplyFor:0').click()
+    assert js('marketIndex===0')
+    action('returnProduct').click()
+    assert js('marketIndex') == cnc and 'Noch kein Handel' in market.inner_text()
+    action('returnProduct').click()
+    assert search.input_value() == 'Werkzeugstahl'
+    assert js('serialize(state)') == before
     search.fill('')
 
     # Touch uses a separate detail view. All controls must fit, including long translations.
@@ -124,5 +141,44 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     action('boardOpen:12').click()
     assert market.locator('.goods-sheet').is_visible()
     assert 'Autos' in market.locator('.goods-preview').inner_text()
+
+    # The supplier applies to future orders across products. Keep the paid lorry's terms visible separately.
+    js('''()=>{
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        state.skills.push(1)
+        state.autoBuy=false
+        marketIndex=1
+        openPanel('market')
+        updateUI(true)
+    }''')
+    before = js('state.purchase')
+    market.locator('[data-fold=vendors] > summary').tap()
+    for language in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
+        select_language(page, language)
+        assert ('ab nächster Bestellung' in market.inner_text()) == (language == 'de')
+        assert market.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), language
+    assert 'Lieferant für alle Produkte' in market.inner_text()
+    action('vendor:2').tap()
+    assert js('state.vendor===2 && marketIndex===1') and js('state.purchase') == before
+    assert 'Stahlblech' in market.locator('.desk-focus').inner_text()
+    assert all(t in market.locator('.incoming-order').inner_text() for t in ('Weißblech', 'Meyer', '150 M'))
+    action('marketItem:0').tap()
+    assert js('unitMark(offer(state,0,2))') in market.inner_text()
+    js("for(let i=0;i<1500&&state.purchase;i++) tick(state,step/secondsPerDay);updateUI(true)")
+    opening = js('state.money')
+
+    # A price change during a held click requires a fresh, deliberate purchase at the new price.
+    action('buy:12').hover()
+    page.mouse.down()
+    js("state.materials[0]+=0.5;updateUI(true)")
+    page.mouse.up()
+    assert js('!state.purchase') and js('state.money') == opening
+    cost = js('blankCost(state,0,12)')
+    assert '12 × Weißblech' in action('buy:12').inner_text()
+    assert str(cost)+' M' in action('buy:12').inner_text()
+    action('buy:12').tap()
+    assert js('[state.purchase.product,state.purchase.vendor,state.purchase.qty,state.money]') == [0, 2, 12, opening-cost]
+    assert not market.locator('[data-action^="buy:"]').count()
     assert not errors, errors[:2]
     print('market comparison, purchasing, research, languages and mobile OK')
