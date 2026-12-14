@@ -1,0 +1,144 @@
+'use strict'
+
+// Commercial calls are projections of the real books. Only the scheduler remembers a conversation.
+function businessAdvice(s) {
+  const calls=[]
+  if(s.lost||s.design||s.trial) return calls
+  function add(topic,ref,rank,face,details={}) {
+    calls.push({topic,key:topic+'.'+ref,rank,face,...details})
+  }
+  const h=s.hilde||{},cash=forecastCash(s),board=s.listing
+  if(board&&board.trust<=boardRules(board.outside).penalty) {
+    add('board',board.since+'.'+board.trust,99,'ice',{board})
+  }
+  const broken=h.broken===s.month
+  if(s.money<0||h.arrears||broken||cash.next<0) {
+    const risk=broken?'broken':h.arrears?'arrears':s.money<0?'debit':'forecast'
+    add('cash',risk+'.'+(s.unpaidSince??s.month),risk==='forecast'?75:96,'phone',{risk,cash})
+  } else if([h.kept,h.recovered,h.paid].includes(s.month)) {
+    add('recovery',s.month,65,'joy',{cash})
+  }
+
+  // The starting load is prepaid. A reminder of the bonus cannot sell that same contract.
+  const job=s.job,opening=job&&!s.deliveries&&job.since===0&&job.product===s.foundingProduct
+  if(opening&&s.month===0) add('first',job.product,69,'listen',{job})
+  if(opening&&s.network.holiday==='offen'&&s.time>=3&&s.time<2*MONTH&&s.delivered<24) {
+    add('premium',job.product,62,'brow',{job,left:2*MONTH-s.time})
+  }
+  const urgent=orderEntries(s).filter(e=>e.left!==null&&!e.order.internal&&e.left<=motionSeconds(MONTH))
+    .sort((a,b)=>a.left-b.left)[0]
+  if(urgent) {
+    const {order,line,left}=urgent
+    const penalty=settlement(s,order,(order.due+1)*MONTH).penalty
+    add('order',['due',order.product,order.due,line||0].join('.'),left?78:85,'worry',{urgent,penalty})
+  }
+
+  // Follow the invoice through settlement. Another customer's payment is not a match.
+  const invoice=s.achievements?.invoice,receipt=s.achievements?.receipt
+  if(receipt&&receipt.month===s.month) {
+    add('payment',receipt.time,66,'proud',{receipt,cash})
+  } else if(invoice&&!receipt) {
+    const open=s.accounts.find(a=>a.since===invoice.time&&a.name===invoice.customer&&a.amount===invoice.amount&&
+      a.product===invoice.product&&a.month===invoice.due)
+    if(open) add('invoice',invoice.time,60,'listen',{invoice})
+  }
+  supplyCall(s,add)
+  followOnCall(s,add)
+  if(s.deliveries) investmentCalls(s,add)
+  return calls.sort((a,b)=>b.rank-a.rank)
+}
+
+// Count committed road, plant and rail loads once, including a lorry still waiting at the gate.
+function supplyCall(s,add) {
+  const ids=new Set([s.job?.product,...s.lines.filter(l=>l.remaining).map(l=>l.product)])
+  for(const id of ids) {
+    if(id==null||dockMissing(s,id)) continue
+    const stock=stockForecast(s,id)
+    if(stock.qty>=stock.needed) continue
+    const loads=incomingSupplies(s,id),next=loads[0]
+    const truck=s.purchase?.product===id?s.purchase:null
+    const gap=supplyGap(stock,loads)
+    const missing=stock.needed-stock.qty-inbound(s,0,id)-(truck?.qty||0)
+    if(s.purchase||missing<=0) {
+      if(!next||truck&&s.lastReceipt<0&&!s.deliveries&&!gap) continue
+      add('supply',[id,'road',truck?.arrives??s.month].join('.'),gap?74:25,'listen',
+        {id,stock,truck,next,gap})
+      continue
+    }
+    if(supervision(s,0,'buying')) continue
+    const lead=motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang')))
+    const need=purchaseLot(s,id,missing,stock.qty)
+    if(!need||stock.cover!=null&&stock.cover>lead+motionSeconds(3)) continue
+    const qty=Math.min(need,affordableBlanks(s,id),72)
+    const cost=blankCost(s,id,qty)
+    const issue=reorderIssue(s,id)
+    if(s.autoBuy&&qty&&!issue) continue
+    const ready=!issue&&cost<=reorderLimits(s).available
+    add('supply',[id,'short',s.month].join('.'),stock.cover<=lead?76:54,'phone',
+      {id,stock,next,lead,qty:ready?qty:0,cost,vendor:s.vendor})
+  }
+}
+
+// Never pledge spare capacity twice. The signed queue and standing customers have first claim.
+function followOnCall(s,add) {
+  if(s.autoOrder||supervision(s,0,'sales')||s.orderQueue.length||
+    s.job&&s.delivered+s.packed+s.lift.load<s.job.qty*.75) return
+  const ids=new Set([s.product,...s.skills])
+  for(const id of ids) {
+    const order=s.contracts[id]
+    if(!order||order.declined||quoteTaken(s,order)||proposalChanged(s,id)||dockMissing(s,id)) continue
+    const estimate=orderCost(s,order),p=estimate.plan
+    if(p.issue||p.investment||p.late||p.risk||estimate.net<=0) continue
+    const material=blankCost(s,id,p.buy,100,p.vendor)+p.inputs.parts-p.inputs.owned
+    if(material>s.money) continue
+    add('order','offer.'+s.month+'.'+id,s.job?48:64,'phone',{id,order,estimate})
+    break
+  }
+}
+
+// Research and an operating second line precede unsolicited takeover advice. A pinned ambition wins.
+function investmentCalls(s,add) {
+  const goal=s.ambition,developed=researchEvidence(s)!==undefined
+  if(!s.research&&(!goal||goal==='invention')) {
+    const target=productTech(startingIndustries[s.foundingProduct??0].next)
+    const options=[s.researchGoal,target]
+    if(!developed) options.push(9,...techniques.keys())
+    const tech=options.find(id=>id!=null&&!hasTech(s,id)&&!waitForStandard(s,id)&&
+      requirements(id).every(p=>hasTech(s,p))&&year(s)>=researchYear(s,id))
+    if(tech!==undefined) add('research',tech,53,'brow',{tech,cost:researchQuote(s,tech).cost})
+  }
+  if(!goal||goal==='director') {
+    const role=goal==='director'||routineSuggested(s,'director')?'director':routineRoles.find(r=>routineSuggested(s,r))
+    if(role&&routineSuggested(s,role)) add('expansion','manage.'+role,51,'listen',{role})
+  }
+  const lines=productiveLines(s)
+  if(!s.remodel&&s.lastBill&&lines&&s.lines.length===lines-1&&
+    ((!goal||goal==='parallel')&&lines===1||goal==='third'&&lines===2)) {
+    const cost=buildables[parallelTool(s)][1]+(s.objects.some(looseTable)?0:buildables.bench[1])
+    add('expansion','parallel.'+lines,46,'proud',{parallel:true,cost})
+  }
+  if(goal==='retrofit'||!goal&&!s.firstRetrofit) {
+    for(const machine of activeMachines(s)) {
+      const upgrade=retrofitQuote(s,machine,true)
+      if(!upgrade||!['ready','funds'].includes(upgrade.status)) continue
+      add('expansion','upgrade.'+upgrade.key+'.'+upgrade.stage,44,'listen',{upgrade})
+      break
+    }
+  }
+  if(goal==='stake'||goal==='control'||!goal&&developed&&lines>=2&&!controlledPlants(s)) {
+    const candidates=s.network.plants.filter(p=>p.open&&!p.owned&&!p.offer)
+    const plant=candidates.sort((a,b)=>stakeValue(a,51-holding(a))-stakeValue(b,51-holding(b)))[0]
+    if(plant) {
+      const points=goal==='control'?51-holding(plant):1
+      add('expansion','stake.'+plant.id,42,'brow',{plant,points,cost:stakeValue(plant,points)})
+    }
+  }
+}
+
+// A real call about an overdraft makes a later recovery meaningful even without visiting reception.
+function recordBusinessCall(s,item) {
+  if(item.topic!=='cash'||s.money>=0||s.hilde?.call||s.hilde?.promise!==undefined) return
+  const h=s.hilde??={}
+  h.call={month:s.month,key:h.excused?'again':h.called?'return':'first'}
+  h.called=true
+}

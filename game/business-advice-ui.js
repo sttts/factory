@@ -1,0 +1,181 @@
+'use strict'
+
+registerLocale(`
+Auftrag zeigen|Show order|Voir la commande|Mostra ordine|Ver pedido|受注を見る|查看订单
+Lieferung verfolgen|Track delivery|Suivre la livraison|Segui consegna|Seguir envío|配送を追跡|跟踪配送
+Startkapital|Starting capital|Capital initial|Capitale iniziale|Capital inicial|創業資金|启动资金
+Offene Kundenbeträge|Still owed to us|Reste à encaisser|Da incassare|Por cobrar|未収金|应收余款
+Löhne im Rückstand|Unpaid wages|Salaires impayés|Salari arretrati|Salarios pendientes|未払い賃金|拖欠工资
+Zusage verpasst|Promise missed|Promesse non tenue|Promessa mancata|Promesa incumplida|約束の期限切れ|承诺逾期
+Voraussichtlicher Abzug|Possible deduction|Retenue possible|Possibile penale|Posible descuento|遅延時の減額|可能扣款
+Kasse nach Fälligkeiten|Cash after bills|Solde après échéances|Saldo dopo le scadenze|Caja tras vencimientos|支払後の残高|到期结算后余额
+Kalkulation zeigen|Show estimate|Voir les calculs|Vedi calcolo|Ver cálculo|試算を見る|查看成本估算
+Forschung prüfen|Review research|Étudier le projet|Esamina ricerca|Revisar investigación|研究を検討|查看研发计划
+Je Linie drei Beschäftigte und ein eigener Packtisch.|Three people and a dedicated packing table per line.|Trois personnes et une table d’emballage par ligne.|Tre persone e un banco di imballaggio per linea.|Tres personas y una mesa de embalaje por línea.|各ラインには作業員3人と専用の梱包台が必要です。|每条产线需要三名员工和一张专用包装台。
+`)
+
+// All figures come from the same live offer as the controls. Escape names before inserting HTML.
+function businessFacts(s,item) {
+  const {job,order,id,estimate,urgent,stock,next,truck,cash,invoice,receipt,board,tech,cost,upgrade,role,plant}=item
+  const lines=[]
+  const line=(...fields)=>lines.push(fields.map(x=>properName(tr(x))).join(' · '))
+  const lot=o=>line(o.name||o.customer,o.qty+' × '+products[o.product].name)
+  const balance=()=>line('Firmenkasse',unitMark(s.money))
+  const after=()=>line('Kasse nach Fälligkeiten',dateAt(s.month+1),unitMark(cash.next))
+  const timetable=supply=>line(supply.source,'+'+supply.incoming,dealClock(supply.left))
+  if(item.topic==='first') {
+    lot(job)
+    line('Lieferfrist',dateAt(job.due),'Startkapital',mark(foundingCash))
+    if(s.purchase?.product===job.product) timetable(nextSupply(s,job.product))
+    else line('Vorrat',s.stock[job.product]+' × '+products[job.product].material)
+  } else if(item.topic==='premium') {
+    line('Weihnachtsprämie','+32 M',dealClock(motionSeconds(item.left)))
+    line('Verpackt',s.packed,'Verladen',s.delivered+' / 24')
+  } else if(urgent) {
+    lot(urgent.order)
+    line('Lieferfrist',dateAt(urgent.order.due),'Voraussichtlicher Abzug',mark(item.penalty))
+  } else if(order) {
+    lot(order)
+    const p=estimate.plan
+    line('Produktionskosten',unitMark(estimate.income-estimate.net),'Geschätzter Gewinn',unitMark(estimate.net))
+    line('Kapazität',Math.round(p.rate)+' '+tr('Stück / Monat'),'Verladung',dateAt(Math.floor(p.load/MONTH)))
+    line('Lieferfrist',dateAt(order.due),'Marge',Math.round(100*estimate.net/p.gross)+' %')
+  } else if(stock) {
+    line('Vorrat',stock.qty+' × '+products[id].material,'Bedarf',stock.needed)
+    if(stock.cover!==null) line('Vorratsdauer','≈ '+dealClock(stock.cover))
+    if(next) timetable(next)
+    if(truck) line(vendors[truck.vendor]||'Einkauf',truck.qty+' × '+products[id].material,mark(truck.cost))
+    if(item.qty) line(vendors[item.vendor],'Lieferzeit',dealClock(item.lead),mark(cost))
+    if(item.gap) line('Lieferlücke',dealClock(item.gap.incoming.left-item.gap.cover))
+  } else if(invoice||receipt) {
+    const bill=invoice||receipt
+    lot(bill)
+    line(invoice?'Rechnung gestellt':'Zahlung erhalten',mark(bill.amount),dateAt(bill.due))
+    line('Offene Kundenbeträge',unitMark(s.accounts.reduce((n,a)=>n+a.amount,0)))
+    if(receipt) {
+      balance()
+      const m=s.history?.[0]
+      if(m) line('Gewinn',dateAt(m.month),unitMark(m.profit))
+    }
+  } else if(board) {
+    line('Letzte Warnung des Aufsichtsrats','Vertrauen',board.trust+' %')
+  } else if(cash) {
+    if(item.risk==='broken') line('Zusage verpasst')
+    if(s.hilde?.arrears) line('Löhne im Rückstand',unitMark(s.hilde.arrears))
+    balance()
+    after()
+  } else if(tech!==undefined) {
+    line(techniques[tech][0],mark(cost),dateAt(s.month+labDuration(s,tech)))
+    line(standardLabel(s,tech),'0 M')
+    balance()
+  } else if(upgrade) {
+    line(upgrade.name,upgrade.next,mark(upgrade.price),upgrade.seconds+' s')
+    balance()
+  } else if(item.parallel) {
+    line('Fertigungslinie planen',buildables[parallelTool(s)][0],mark(cost))
+    line('Je Linie drei Beschäftigte und ein eigener Packtisch.')
+  } else if(role) {
+    line('Geschäftsführung',role==='director'?'Werksleitung':executiveNames[role][0])
+  } else if(plant) {
+    line(siteFor(plant).name,'Beteiligung',item.points+' %',unitMark(cost))
+    balance()
+  }
+  return lines.join('<br>')
+}
+
+// Direct actions carry the terms the player actually saw, not the current selection in another window.
+function businessChoices(s,item) {
+  const {job,order,id,urgent,stock,next,qty,tech,role,plant,upgrade}=item
+  const choices=[]
+  const add=(label,id,intent='view')=>choices.push({label,id,intent,primary:!choices.length})
+  const calendar=()=>add('Zahlungskalender','cash')
+  const bank=()=>add('Hausbank','bank')
+  const orders=()=>add('Auftrag zeigen','order')
+  const track=id=>add('Lieferung verfolgen','track-'+id)
+  if(item.topic==='first') {
+    orders()
+    if(nextSupply(s,job.product)) track(job.product)
+    else add('Kalkulation zeigen','estimate')
+  } else if(item.topic==='premium') {
+    if(openingChoice(s)&&canAddDoor(s)) add('Tür und Pausen vergleichen','compare')
+    orders()
+  } else if(urgent) {
+    orders()
+    add('Engpässe','constraints')
+  } else if(order) {
+    if(currentTerms(s,id)) {
+      const terms=[s.month,id,customers.indexOf(order.name),order.qty,order.price,order.due]
+      add(s.job?'In Warteliste aufnehmen':'Auftrag annehmen','accept-'+terms.join('-'),'accept')
+    }
+    add('Kalkulation zeigen','quote')
+    add('Angebote vergleichen','alternatives')
+  } else if(stock) {
+    if(qty) add('Bestellen · '+qty+' × '+products[id].material+' · '+mark(item.cost),
+      ['buy',id,item.vendor,qty,item.cost,blankRate(s,id)].join('-'),'accept')
+    if(next) track(id)
+    add('Lieferanten vergleichen','suppliers')
+    if(!next&&!qty) bank()
+  } else if(item.invoice||item.receipt) {
+    calendar()
+    add('Firmenkasse','account')
+    if(item.receipt) add('Angebote vergleichen','alternatives')
+  } else if(item.board) {
+    add('Börse','exchange')
+    add('Firmenkasse','account')
+  } else if(item.cash) {
+    calendar()
+    bank()
+    if(s.money<0) add('Vorzimmer','reception')
+  } else if(tech!==undefined) {
+    add('Forschung prüfen','research')
+    if(s.money<item.cost) bank()
+    else calendar()
+  } else if(upgrade) {
+    add('Maschine zeigen','upgrade')
+    if(s.money<upgrade.price) bank()
+    else calendar()
+  } else if(item.parallel) {
+    add('Fertigungslinie planen','parallel')
+    add('Angebote vergleichen','alternatives')
+  } else if(role) {
+    add(role==='director'?'Werksleitung':'Geschäftsführung','manage')
+    calendar()
+  } else if(plant) {
+    add('Beteiligung','stake')
+    calendar()
+  }
+  return choices
+}
+
+function performBusinessChoice(s,item,id,win) {
+  if(s!==state||!hasControl||s.lost) return false
+  const live=businessAdvice(s).find(t=>t.key===item.key)
+  if(!live||!businessChoices(s,live).some(c=>c.id===id)) return false
+  if(id.startsWith('buy-')) return orderMaterials(s,live.qty,live.id)
+  if(id.startsWith('accept-')) {
+    if(item.order!==live.order) return false
+    selectOrder(s,live.order)
+    return quoteTaken(s,live.order)
+  }
+  if(id.startsWith('track-')) openSupply(live.id??live.job.product)
+  else if(id==='quote') showOffer(live.id)
+  else if(id==='alternatives') showOffer()
+  else if(id==='compare') return !!compareDoor()
+  else if(id==='suppliers') {
+    marketIndex=live.id
+    openPanel('market')
+    const vendors=$('#win-market [data-fold=vendors]')
+    if(vendors) vendors.open=true
+  } else if(id==='order') openPanel('order','all')
+  else if(id==='research') openPanel('lab',live.tech)
+  else if(id==='upgrade') inspectRetrofit(s,machineByKey(s,live.upgrade.key))
+  else if(id==='stake') visitSite(live.plant.id)
+  else if(id==='manage') {
+    if(live.role==='director') visitSite(s.routines.takeover.id)
+    else managementAction(s,'routineDesk',live.role,win)
+  } else if(id==='parallel') {
+    proposeParallel(s)
+    return !!floorPlan
+  } else openPanel(id)
+  return true
+}
