@@ -197,17 +197,27 @@ def check_payments(page):
     assert invoice.locator('.notice-time').evaluate('bar=>bar.offsetHeight===3&&bar.parentElement.offsetHeight===47')
     js("panels.replaceChildren();state=deserialize(serialize(state));updateUI(true)")
     assert remaining(invoice) == (50, '0:21')
-    js("setSpeed(2);updateUI(true)")
-    assert remaining(invoice) == (50, '0:11') and '0:11' in invoice.inner_text()
-    js("setSpeed(0);updateUI(true)")
+    # Read both clocks in one frame so unrelated dispatches cannot run while switching speed.
+    assert invoice.evaluate("""row=>{
+        setSpeed(2)
+        updateUI(true)
+        const bar=row.querySelector('[role=progressbar]')
+        const timing=[bar.getAttribute('aria-valuenow'),bar.getAttribute('aria-valuetext'),row.innerText.includes('0:11')]
+        setSpeed(0)
+        updateUI(true)
+        return timing
+    }""") == ['50', '0:11', True]
     for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
         select_language(page, code)
         label = invoice.inner_text()
         assert ('ausgeliefert' in label) == (code == 'de') and '336' in label and '0:21' in label
 
     # Only the actual booking earns a green receipt with a finite reading time.
+    page.set_viewport_size({'width': 390, 'height': 844})
     page.mouse.move(1, 1)
     js("state.time=MONTH;monthEnd(state);updateUI(true)")
+    assert paid.evaluate('row=>row.parentElement===notificationShelf.firstElementChild')
+    page.wait_for_function('notificationShelf.scrollTop===0')
     assert not invoice.count() and paid.get_attribute('data-level') == 'success'
     assert '+336 M eingegangen' in paid.inner_text() and 'Handel Klein & Menge hat bezahlt.' in paid.inner_text()
     assert not paid.locator('button,[role=progressbar]').count()
@@ -219,6 +229,7 @@ def check_payments(page):
     assert not invoice.count() and not paid.count()
 
     # Two side-line sales fall due before a delayed legacy invoice. Never sum across different due dates.
+    page.set_viewport_size({'width': 1366, 'height': 820})
     js("""()=>{
         const s=state=startShift(state.identity,1)
         s.crisis=2

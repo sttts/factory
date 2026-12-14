@@ -410,13 +410,7 @@ function monthEnd(s) {
     paidMainLot(s,account.mainMargin)
     receiptForInvoice(s,account)
   }
-
-  // Only money actually booked at this close earns a receipt. The register sound comes from book().
-  if(paid.length) {
-    s.accounts=s.accounts.filter(a=>a.month>s.month)
-    const payer=paid.length===1?paid[0].name+' hat bezahlt.':paid.length+' Rechnungen bezahlt'
-    announce(s,'+'+mark(invoiceTotal(paid))+' eingegangen\n'+payer,'success','account','settled')
-  }
+  s.accounts=s.accounts.filter(a=>a.month>s.month)
   const wages=payroll(s),energy=costOfEnergy(s)
   accountLotTime(s,s.month*MONTH,wages,energy)
   book(s,-wages,'Löhne','payroll')
@@ -471,6 +465,12 @@ function monthEnd(s) {
   openIndustries(s)
   if((s.month+1)%3===0&&s.loans.some(c=>!c.fixed)) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
   factoryMonth(s,completed)
+
+  // Close the countdown after the routine monthly notices so the receipt is visible on a one-row shelf.
+  if(paid.length) {
+    const payer=paid.length===1?paid[0].name+' hat bezahlt.':paid.length+' Rechnungen bezahlt'
+    announce(s,'+'+mark(invoiceTotal(paid))+' eingegangen\n'+payer,'success','account','settled')
+  }
   if (s.money>=0) s.unpaidSince=null
   else {
     if (s.unpaidSince===null) s.unpaidSince=s.month
