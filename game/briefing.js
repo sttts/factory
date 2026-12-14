@@ -297,7 +297,10 @@ function floorEvidence(s,b,topics) {
 
 function floorDelay(s,t) {
   if(t.urgent) return t.kind==='crossing'?0:2
-  if(s.network.holiday==='offen'&&['chat','busy'].includes(t.kind)) return 5
+  if(s.network.holiday==='offen') {
+    if(t.kind==='chat') return 2
+    if(t.kind==='busy') return 5
+  }
   return ['busy','make','patent','shift','raise','mentor','relief'].includes(t.kind)?24:8
 }
 
@@ -319,7 +322,12 @@ function nextFloorReport(s,b,topics) {
     if(!witness) continue
     const {worker:w,remote,trust}=witness
     const shy=Math.max(0,55-trust-Math.min(10,b.bonuses*2))
-    if(!t.urgent&&s.time-since<delay+shy*(delay<8 ? .06 : .3)) continue
+    const ready=since+delay+shy*(delay<8 ? .06 : .3)
+    if(!t.urgent&&s.time<ready) {
+      // Check a blocked opening shipment when its witness is ready, not a whole day later.
+      if(t.kind==='chat'&&s.network.holiday==='offen') b.next=Math.min(b.next,ready)
+      continue
+    }
     b.current={serial:w.serial,key:t.key,phase:remote?'knock':'walk',start:s.time}
     if(remote) b.current.remote=true
     if(t.urgent) b.current.urgent=true
