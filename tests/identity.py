@@ -148,7 +148,11 @@ def check(engine):
         dialog.wait_for(state='hidden')
         assert js('speed===1 && state.identity.companyName==="Müller & Töchter"')
         assert page.title() == 'Factory Tycoon Deluxe · Müller & Töchter'
-        page.locator('#gameMenu').click()
+
+        # The bar-height wordmark shares the menu button and must open the same paused game.
+        logo = page.locator('#gameMenu .game-logo')
+        assert logo.bounding_box()['height'] == page.locator('#gameMenu').evaluate('el=>el.clientHeight')
+        logo.click()
         check_small_cover(page)
         page.locator('#boxArt').press('Enter')
         assert not dialog.is_visible() and js('games.open')

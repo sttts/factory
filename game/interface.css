@@ -42,8 +42,8 @@ header > button, header > .speeds, #calendar {
   flex:1 0 auto; height:100%; padding:2px 5px; gap:5px; white-space:nowrap;
 }
 header button:focus-visible, #tools button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
-#gameMenu { flex:none; aspect-ratio:1; padding:0 }
-#gameMenu svg { width:54%; max-width:27px }
+#gameMenu { flex:none; padding:0 2px 0 7px; gap:5px }
+#gameMenu svg { width:25px }
 header canvas { width:36px; height:auto }
 #calendar { display:flex; align-items:center; background:#fff6da; line-height:1.45 }
 #calendar,.speeds { justify-content:center; box-shadow:inset 0 2px 3px #85582626 }
