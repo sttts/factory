@@ -163,7 +163,7 @@ function traceExhaust(s,target) {
 }
 
 // Return to the same live connection after ordering. Its countdown ends at the physical handover.
-function inspectExhaust(s,origin,remedy) {
+function inspectExhaust(s,origin,remedy,visitor) {
   const target=exhaustTarget(s,origin)
   if(!target) return openPanel('overlays')
   const previous=panels.lastElementChild
@@ -171,6 +171,7 @@ function inspectExhaust(s,origin,remedy) {
   const win=panels.lastElementChild
   if(win?.dataset.kind!=='exhaust') return
   win.exhaustRemedy=remedy
+  win.exhaustVisitor=visitor
   if(previous&&previous!==win) win.returnTo=previous
   updateUI(true)
   frameMachine(s,true)
@@ -199,6 +200,9 @@ function planDucts(s,win,filter=false) {
   const added=worksite().objects.slice(first)
   const part=added.find(o=>o.type==='duct')||added[0]
   if(!part) return
+
+  // The quote is an extra step between the worker’s visit and the editable route.
+  if(win.exhaustVisitor&&waitingFor===win.exhaustVisitor) floorPlan.visitor=win.exhaustVisitor
   floorPlan.selection=part
   frameMachine(s)
   focusMap(...joint(part),1.5)

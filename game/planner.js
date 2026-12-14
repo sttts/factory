@@ -137,7 +137,8 @@ function closePlanner(commit,nextTool) {
     if(building||!hasControl||lostProductionSkill(floorPlan)||remedy&&remedyPlanIssue(floorPlan)||!orderRemodel(state,floorPlan)) return reviewPlan()
     if(visitor&&waitingFor===visitor) {
       if(visitDoor!==undefined&&state.doors.has(visitDoor)) visitor.site='door:'+visitDoor
-      if(visitor.site||remedy||visitor.key==='crossing-'&&protection(state)>=3) visitor.ordered=true
+      const ventilation=trace&&floorPlan.draft.ventTargets?.length
+      if(visitor.site||remedy||ventilation||visitor.key==='crossing-'&&protection(state)>=3) visitor.ordered=true
     }
     if(remedy) recordIntervention(state,remedy.cause,remedy.ticket.item.key)
   }
@@ -159,7 +160,7 @@ function closePlanner(commit,nextTool) {
   updateUI(true)
   if(commit) {
     saveLocal('resume')
-    if(!remedy&&trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)
+    if(!remedy&&!visitor&&trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)
   } else if(nextTool&&nextTool!=='plan') return openTool(nextTool)
   if(!visitor&&remedy&&!trace&&hasControl&&base===state) showProblem(remedy.cause.id)
 }
