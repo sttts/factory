@@ -391,20 +391,20 @@ function applyRemodel(s,d,q,site=true) {
     const x=Math.floor(k/64)-14,y=k%64-14
     s.felled??=[]
     s.felled.push(k)
-    book(s,-2,'Baum fällen','expense',[x,y,1])
+    book(s,-2,'Baum fällen','service',[x,y,1])
     jobs.push({x,y,w:1,d:1,type:'tree',removed:true})
   }
   for(const k of q.openings) {
     const x=Math.floor(k/64)-14,y=k%64-14
     s.openings??=[]
     s.openings.push(k)
-    book(s,-4,'Umbau','expense',[x,y,1])
+    book(s,-4,'Umbau','service',[x,y,1])
     jobs.push({x,y,w:1,d:1,type:'wall',removed:true})
   }
   for(const y of q.gaps) {
     s.gaps??=[]
     s.gaps.push(y)
-    book(s,-4,'Umbau','expense',[5,y,1])
+    book(s,-4,'Umbau','service',[5,y,1])
     jobs.push({x:5,y,w:1,d:1,type:'wall',removed:true})
   }
 
@@ -420,7 +420,7 @@ function applyRemodel(s,d,q,site=true) {
     Object.assign(o,{x,y,rot})
     if(after.type) Object.assign(o,{w,d})
     job(o,from)
-    book(s,-fee,'Umbau','expense',equipmentPoint(o))
+    book(s,-fee,'Umbau','service',equipmentPoint(o))
   }
   assignWorkplaces(s,q)
   if(q.moves.some(m=>m.before.fixture!==undefined||!m.before.type)||q.gaps.length||q.openings.length) s.remodeled=true

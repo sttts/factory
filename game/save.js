@@ -614,6 +614,7 @@ function validateDistrict(s,fail) {
   validateLand(s,fail)
   validateManagement(s,fail)
   validateSiteBooks(s,fail)
+  validateCashBook(s,fail)
   validateCompetition(s,fail)
   for(const [i,p] of allPlants(s).entries()) {
     if(i<n.plants.length&&p.id!==i+1) fail()

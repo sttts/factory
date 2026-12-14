@@ -29,7 +29,7 @@ function startDrill(s,kind,serial) {
   const people=courseCandidates(s,kind,serial)
   if(!people.length||s.money<cost*people.length) return
   s.drill={kind,serials:people.map(w=>w.serial),until:s.time+days}
-  book(s,-cost*people.length,name,'expense',staffPoint(s,people[0]))
+  book(s,-cost*people.length,name,'payroll',staffPoint(s,people[0]))
 }
 function finishDrill(s) {
   const {kind,serials}=s.drill

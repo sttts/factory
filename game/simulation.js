@@ -90,7 +90,7 @@ function buildDoor(s,y,seconds=6) {
   }
   recordIntervention(s,cause,'door')
   s.revision++
-  book(s,-DOOR_COST,"Durchgang","capital",[wallX+.2,y+.5,1])
+  book(s,-DOOR_COST,"Durchgang","investment",[wallX+.2,y+.5,1])
   s.assetValue+=DOOR_COST
   announce(s,'Neuer Durchgang für '+DOOR_COST+' M. Der Transportweg wird neu berechnet.','info','cart')
   return true
@@ -124,7 +124,7 @@ function service(s,p,automatic=false) {
   recordIntervention(s,cause,'service')
   const lot=p.name||p===activeFinisher(s)?s.job:p.remaining?p:null
   if(lot) recordLotCost(lot,'upkeep',SERVICE_COST)
-  book(s,-SERVICE_COST,"Wartung","expense",equipmentPoint(serviceMachine(s,p)))
+  book(s,-SERVICE_COST,"Wartung","service",equipmentPoint(serviceMachine(s,p)))
   const name=p.name||buildables[p.type]?.[0]||'Linie '+p.id
   if(!automatic||!supervision(s,0,'technical')) announce(s,name+' wird gewartet. Kosten 12 M.','info',machinePanel(s,p),name)
 }
@@ -490,7 +490,7 @@ function tradePress(s,p,duration=buildSeconds(p)) {
   const cost=p.cost
   if(p.removed) {
     if(s.money<cost) return
-    book(s,-cost,'Ersatz · '+p.name,'capital',equipmentPoint(p))
+    book(s,-cost,'Ersatz · '+p.name,'investment',equipmentPoint(p))
     s.assetValue+=cost
 
     // A replacement inherits the order counts and paid blanks, not the old motor's odometer.
@@ -503,7 +503,7 @@ function tradePress(s,p,duration=buildSeconds(p)) {
   } else {
     const proceeds=pressResale(p)
     retireAsset(s,p,proceeds)
-    book(s,proceeds,'Verkauf · '+p.name,'capital',equipmentPoint(p))
+    book(s,proceeds,'Verkauf · '+p.name,'disposal',equipmentPoint(p))
     s.assetValue-=cost+retrofitValue(p)
     delete p.retrofit
     delete p.favorite

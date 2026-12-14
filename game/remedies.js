@@ -262,7 +262,7 @@ function careMachine(s,machine) {
   machine.grime=machineGrime(machine)
   machine.repairedAt=s.time
   machine.health=100
-  book(s,-SERVICE_COST,'Wartung · '+buildables[machine.type][0],'expense',equipmentPoint(machine))
+  book(s,-SERVICE_COST,'Wartung · '+buildables[machine.type][0],'service',equipmentPoint(machine))
   return true
 }
 function enactRemedy(s,cause,ticket) {

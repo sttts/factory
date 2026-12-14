@@ -217,7 +217,7 @@ function consumeParts(s,id=s.product,press=s.presses[0],to) {
   const fee=partsCost(s,id,to)
   consumeOrderInput(s,id,to,fee,waterCost(s.water.current,year(s))-water)
   if(!id) return
-  if(fee) book(s,-fee,'Zulieferteile · '+products[id].name,'expense',equipmentPoint(press))
+  if(fee) book(s,-fee,'Zulieferteile · '+products[id].name,'material',equipmentPoint(press))
   for(const type of partLists[id]) {
     const load=inputLoad(s,to,type)
     if(load) useLoad(s,load)
@@ -305,7 +305,7 @@ function runDepartments(s,dt) {
         recordPatentWork(s,o.type,w)
         parts[o.type]=(parts[o.type]||0)+1
         o.health=Math.max(0,o.health-.12*hardwareWear(s,o))
-        book(s,-fee,'Vorfertigung · '+name,'expense',equipmentPoint(o))
+        book(s,-fee,'Vorfertigung · '+name,'parts',equipmentPoint(o))
       }
     }
   }

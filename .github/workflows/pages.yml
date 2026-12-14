@@ -86,6 +86,7 @@ jobs:
           python tests/icons.py
           python tests/identity.py
           python tests/bank.py --packed
+          python tests/cash-book.py
           python tests/touch.py
       - name: Check characters, visits and the seven localisations
         if: matrix.suite == 'opening'

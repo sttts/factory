@@ -20,7 +20,7 @@ function buildDock(s,seconds=16) {
   s.water.dock=true
   startAssembly(s,s.water,seconds)
   s.assetValue+=dockCost
-  book(s,-dockCost,'Baudock','capital',dockPoint)
+  book(s,-dockCost,'Baudock','investment',dockPoint)
   return true
 }
 function waterProfile(id,type) {
@@ -92,7 +92,7 @@ function waterMonth(s) {
   w.bill=waterCost(m,period)
   for(const [label,cost] of Object.entries(waterFees(m,period))) {
     const fee=Math.round(cost*100)/100
-    if(fee) book(s,-fee,label,'expense',dockPoint)
+    if(fee) book(s,-fee,label,'water',dockPoint)
   }
   w.level=Math.min(100,w.level+7)
   const old=w.pollution

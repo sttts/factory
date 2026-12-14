@@ -388,7 +388,7 @@ function commitProposal(s,q,once=false) {
       p.stock[product]+=qty
       s.available[product]-=qty
       p.net-=q.cost
-      book(s,-q.cost,siteFor(p).name+' · Einkauf','expense',plantPoint(id),id)
+      book(s,-q.cost,siteFor(p).name+' · Einkauf','material',plantPoint(id),id)
       break
     case 'raw':
       if(once) manualRoutine(s,'director')

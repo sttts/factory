@@ -170,7 +170,7 @@ function enlargePlant(s,p) {
   if(!p?.owned||p.level>=3||p.buildUntil>s.time) return
   const cost=siteFor(p).base*p.level
   if(s.money<cost) return
-  book(s,-cost,'Neue Halle · '+siteFor(p).name,'capital',plantPoint(p.id),p.id)
+  book(s,-cost,'Neue Halle · '+siteFor(p).name,'investment',plantPoint(p.id),p.id)
   s.assetValue+=cost
   p.level++
   startAssembly(s,p,16)
@@ -252,7 +252,7 @@ function directorPlan(s,p,site) {
 function settleDirector(s,p,site) {
   const wage=directorSalary(p)
   p.net-=wage
-  book(s,-wage,site.name+' · Werksleitung','expense',plantPoint(p.id),p.id)
+  book(s,-wage,site.name+' · Werksleitung','payroll',plantPoint(p.id),p.id)
   if(!p.open) return 0
   if(site.product!==undefined&&site.product!==9) return 0
   const {material,express}=directorOrders(s,p,site)
@@ -309,7 +309,7 @@ function startWorkshop(s,p,site) {
   if(s.money<cost) return false
   if(local) s.available[m]--
   else p.stock[m]--
-  if(cost) book(s,-cost,site.name+' · '+(local?'Material und Bearbeitung':'Bearbeitung'),'expense',plantPoint(p.id),p.id)
+  if(cost) book(s,-cost,site.name+' · '+(local?'Material und Bearbeitung':'Bearbeitung'),'works',plantPoint(p.id),p.id)
   p.net-=cost
   if(!supervision(s,p.id,'production')) directorResult(s,p,'kit',1,-cost)
   p.started=true
@@ -439,7 +439,7 @@ function closeWorkshop(s,p,site,reserve=0) {
   }
   const fee=p.open?site.fee*activeHalls(s,p):1
   p.net-=fee
-  book(s,-fee,site.name+' · Fixkosten','expense',plantPoint(p.id),p.id)
+  book(s,-fee,site.name+' · Fixkosten','works',plantPoint(p.id),p.id)
 }
 
 function supplierUnitCost(m) {
@@ -481,7 +481,7 @@ function operatePlant(s,p) {
     p.stock[m]+=qty
   }
   const charge=fee+(qty?costs:0)
-  book(s,-charge,site.name+' · Löhne und Material','expense',plantPoint(p.id),p.id)
+  book(s,-charge,site.name+' · Löhne und Material','works',plantPoint(p.id),p.id)
   p.net-=charge
   if(!supervision(s,p.id,'production')) directorResult(s,p,'produce',qty,-charge)
   const keep=Math.max(site.lot,routeReserve(s,p.id,m))
@@ -548,7 +548,7 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
 
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
-  if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'expense',addresses[from].gate,from)
+  if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'freight',addresses[from].gate,from)
   const trip={from,to,material,qty,type,fee,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
   if(!to) trip.cost=fee+qty*products[material].cost
   if(!fleetSpace(s,trip)) trip.queued=true

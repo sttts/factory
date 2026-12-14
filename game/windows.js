@@ -865,10 +865,11 @@ function panelText(id,s,win) {
     }
     case 'order': return orderBook()
     case 'account':
-      return row('Verfügbar',unitMark(s.money))+sceneLedger(s)+flowPanel(s)+row('Monatliche Löhne',unitMark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
+      return row('Verfügbar',unitMark(s.money))+sceneLedger(s)+cashReport(s,win)+flowPanel(s)+row('Monatliche Löhne',unitMark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
         group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
         s.accounts.map((a,i)=>'<div data-receipt="'+i+'">'+row(a.name+' · '+dateAt(a.month),unitMark(a.amount))+'</div>').join('')+
-        s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,flowAmount(a.amount,true))).join('')
+        (s.ledger.length?panelFold('cashJournal','Kassenbuch · Letzte Buchungen',
+          s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,flowAmount(a.amount,true))).join('')):'')
     case 'estate': return estatePanel(s)
     case 'office': {
       const {capital,gift,tier}=officeStatus(s),next=officeThresholds[tier],stakes=minorityValue(s)

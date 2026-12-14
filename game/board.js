@@ -43,7 +43,7 @@ function tradeEquity(s,points,openingPrice) {
   }
   b.outside=after
   b.traded=s.month
-  book(s,amount,action,'capital')
+  book(s,amount,action,'equity')
   if(!after) delete s.listing
   announce(s,action+' · '+Math.abs(points)+' % · '+unitMark(Math.abs(amount)),'info','exchange')
   return true
@@ -65,7 +65,7 @@ function boardMonth(s) {
     b.last=b.result
     b.result=0
     b.dividend=Math.round(Math.max(0,b.last)*b.outside*rules.distribution/100)/100
-    if(b.dividend) book(s,-b.dividend,'Aktionärsdividende','capital')
+    if(b.dividend) book(s,-b.dividend,'Aktionärsdividende','equity')
     if(!b.trust) {
       s.lost=true
       b.dismissed=true

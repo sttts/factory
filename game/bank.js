@@ -88,14 +88,14 @@ function settleDebt(s,amount,id=s.loans[0]?.id) {
   if(pay<=0||s.money<pay) return
   c.balance=bankAmount(c.balance-pay)
   updateDebt(s)
-  book(s,-pay,'Sondertilgung','capital')
+  book(s,-pay,'Sondertilgung','repayment')
 }
 
 // Consolidation never pays out principal and never changes the revolving line.
 function refinance(s) {
   if(!s.loans.length||s.money<refinanceFee) return
   s.loans=[loanContract(s,bankAmount(s.debt-s.overdraft.used),true,36)]
-  book(s,-refinanceFee,'Umschuldung')
+  book(s,-refinanceFee,'Umschuldung','interest')
   announce(s,'Die Bank verteilt die Restschuld neu auf 36 Monate.','info','bank')
 }
 
@@ -116,7 +116,7 @@ function balanceOverdraft(s) {
   if(!amount) return
   s.overdraft.used=bankAmount(s.overdraft.used+amount)
   updateDebt(s)
-  book(s,amount,amount>0?'Dispo abgerufen':'Dispo getilgt',amount>0?'loan':'capital')
+  book(s,amount,amount>0?'Dispo abgerufen':'Dispo getilgt',amount>0?'loan':'repayment')
 }
 
 // Forecast and collect one bill per contract. All variable rates use the same quarterly snapshot.
@@ -139,7 +139,7 @@ function bankBill(s,month=s.month+1) {
 }
 
 function chargeCredit(s,bill=bankBill(s,s.month)) {
-  if(bill.interest) book(s,-bill.interest,'Kreditzinsen')
+  if(bill.interest) book(s,-bill.interest,'Kreditzinsen','interest')
   let missed=0
   for(const {c,apr,pay} of bill.items) {
     c.rate=apr
@@ -149,7 +149,7 @@ function chargeCredit(s,bill=bankBill(s,s.month)) {
       continue
     }
     c.balance=bankAmount(c.balance-pay)
-    book(s,-pay,'Tilgung','capital')
+    book(s,-pay,'Tilgung','repayment')
   }
   updateDebt(s)
   if(missed) {

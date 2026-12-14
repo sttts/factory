@@ -382,6 +382,7 @@ function act(win,action) {
     case 'researchGoal': setResearchGoal(s,n); break
     case 'clearResearchGoal': setResearchGoal(s); break
     case 'research': learn(s,n); break
+    case 'cashSpan': case 'cashPage': changeStatement(s,win,command,arg); break
     case 'bankPage': case 'loanTerm': case 'reviewLoan': case 'increaseLoan':
     case 'fixed': case 'variable': case 'pay': case 'refinance': case 'overdraft':
       bankAction(s,win,action)

@@ -74,7 +74,7 @@ function sellLand(s,id) {
   if(!title||title.owner||title.plan||plantAt(s,id)||s.lost) return false
   delete s.network.land[id]
   s.assetValue-=title.price
-  book(s,landResale(title),'Grundstücksverkauf · '+addresses[id].town,'capital',plantPoint(id))
+  book(s,landResale(title),'Grundstücksverkauf · '+addresses[id].town,'disposal',plantPoint(id))
   return true
 }
 function landResale(title) {
@@ -91,7 +91,7 @@ function awardLand(s,lot,owner,price) {
     const p=plantAt(s,owner)
     rivalAccount(p).cash-=price
   } else {
-    book(s,-price,'Bauland · '+lot.town,'capital',plantPoint(lot.id))
+    book(s,-price,'Bauland · '+lot.town,'investment',plantPoint(lot.id))
     s.assetValue+=price
   }
   announce(s,lot.town+' · Zuschlag · '+siteAt(s,owner).name+' · '+mark(price),owner?'warning':'success','land','auction')
@@ -174,7 +174,7 @@ function buildBranch(s,id,product) {
   if(!title||title.plan||!siteOwned(s,title.owner)||plantAt(s,id)||s.lost||!branchProducts(s).includes(product)) return false
   const site=branchSpec(id,product)
   if(s.money<site.base) return false
-  book(s,-site.base,site.name+' · '+products[product].name,'capital',plantPoint(id))
+  book(s,-site.base,site.name+' · '+products[product].name,'investment',plantPoint(id))
   s.assetValue+=site.base
   delete title.showResult
   title.plan={product,start:s.time,opening:s.month+mayorMood(s).build}

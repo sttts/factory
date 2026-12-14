@@ -68,7 +68,7 @@ function company(product=0) {
     purchase:{cost:Math.ceil(cost*qty),qty,product,vendor:0,arrives:2},
     contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, orderQueue:[], autoOrder:true,
     sales:[], ledger:[], money:200, accounts:[], debt:0, loans:[], lastLoan:0, overdraft:{limit:0,used:0}, missed:0,
-    cashflow:{since:0,days:[]},
+    cashflow:{since:0,days:[]},cashBook:{since:0,months:[]},
     demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
     embargo:-1, shortage:0, crisis:0, deposits:0, research:null, skills:product?[product,0]:[0],
     news:[], messages:[], taxes:[], declaration:100, liabilities:0, unpaidSince:null,
@@ -161,12 +161,14 @@ function officeDesk(s) {
   return [office.x+officePlan.chair[0],office.y+officePlan.desk[1],2.9]
 }
 let onPayment
-function book(s,amount,reason,type='expense',point=officeDesk(s),site=0) {
+function book(s,amount,reason,kind='expense',point=officeDesk(s),site=0) {
+  const type=cashKinds[kind][0]
   recordPosting(s,amount,type)
   const balance=Math.round((s.money+amount)*100)
   const delta=balance-Math.round(s.money*100)
   recordCash(s,delta,type==='loan')
   recordSitePosting(s,site,delta,type)
+  postCashItem(s,kind,reason,delta)
   s.money=balance/100
   if (type==='expense') {
     s.expenses-=amount
@@ -290,7 +292,7 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
   const cost=blankCost(s,product,n)
   if (cost>s.money) return false
   const dock=activeDock(s,'Eingang')
-  book(s,-cost,products[product].material+' × '+n,'expense',receivingBay(dock?.x,s))
+  book(s,-cost,products[product].material+' × '+n,'material',receivingBay(dock?.x,s))
   scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor})
   if(!automatic) manualRoutine(s,'buying')
   return true
@@ -322,7 +324,7 @@ function dispatch(s) {
   s.lastShipment=s.time
   if(j.spot) book(s,income,j.name,'sale',shippingBay(s))
   else {
-    book(s,-3,'Fracht','expense',shippingBay(s))
+    book(s,-3,'Fracht','freight',shippingBay(s))
     s.accounts.push({amount:income,month:due,name:j.name,since:s.time,product:j.product,...modelFields(j)})
   }
   s.lastBill={...modelFields(j),delivery:productionRecipe(j.product).delivery,month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
@@ -365,7 +367,7 @@ function learn(s,id) {
   delete s.completedResearch
   s.research={id,remaining:months,months,started:s.time}
   const scientist=s.workers.find(w=>w.job==='Forschung'&&w.onDuty&&w.agent&&!w.lineId)
-  book(s,-cost,'Forschung · '+name,'expense',staffPoint(s,scientist))
+  book(s,-cost,'Forschung · '+name,'lab',staffPoint(s,scientist))
 }
 
 function taxYear(s) {
@@ -393,10 +395,10 @@ function monthEnd(s) {
   s.accounts=s.accounts.filter(a=>a.month>s.month)
   const wages=payroll(s),energy=costOfEnergy(s)
   accountLotTime(s,s.month*MONTH,wages,energy)
-  book(s,-wages,'Löhne')
-  if(s.management&&managementSalary(s)) book(s,-managementSalary(s),'Geschäftsführung')
-  if(s.brigade) book(s,-brigadeFee,'Werkfeuerwehr')
-  book(s,-energy,'Energie und Unterhalt','expense',powerPoint(s))
+  book(s,-wages,'Löhne','payroll')
+  if(s.management&&managementSalary(s)) book(s,-managementSalary(s),'Geschäftsführung','payroll')
+  if(s.brigade) book(s,-brigadeFee,'Werkfeuerwehr','service')
+  book(s,-energy,'Energie und Unterhalt','energy',powerPoint(s))
   announce(s,'Löhne · '+unitMark(wages)+' · Energie und Unterhalt · '+unitMark(energy),'info','account','overhead')
   chargeCredit(s,creditDue)
   if(s.liabilities) {
@@ -404,7 +406,7 @@ function monthEnd(s) {
     s.liabilities=0
   }
   if (s.taxesDue) {
-    book(s,-s.taxesDue,'Steuern','capital')
+    book(s,-s.taxesDue,'Steuern','tax')
     announce(s,'Steuern · '+unitMark(s.taxesDue),'info','tax')
     s.taxesDue=0
   }

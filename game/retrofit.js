@@ -177,7 +177,7 @@ function orderRetrofit(s,token) {
   } else startHardwareReading(s,o)
   ;(s.fittingKeys??=[]).push(q.key)
   s.assetValue+=q.price
-  book(s,-q.price,q.next,'capital',retrofitPoint(s,o),o.worksId||0)
+  book(s,-q.price,q.next,'investment',retrofitPoint(s,o),o.worksId||0)
   invalidateRetrofit(s)
   return true
 }

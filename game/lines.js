@@ -339,7 +339,7 @@ function handlePickups(s,dt) {
   soldAtHome(s,cargo.qty,cargo.product,cargo)
   recordSales(s,cargo.product,cargo.qty)
   s.freight.shift()
-  if(!cargo.spot) book(s,-3,'Fracht · Linie '+cargo.line,'expense',sideGate)
+  if(!cargo.spot) book(s,-3,'Fracht · Linie '+cargo.line,'freight',sideGate)
   announce(s,'Linie '+cargo.line+' hat '+cargo.qty+' Stück ausgeliefert.'+(late?' 20 % Abzug wegen Verspätung.':''),
     late?'warning':'success',first?'account':'cash',first?'invoice':'line:'+cargo.line,s.month)
 }

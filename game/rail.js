@@ -22,7 +22,7 @@ function buildRail(s,seconds=14) {
   s.rail={product:s.product,cars:2,auto:false,train:null,received:0}
   startAssembly(s,s.rail,seconds)
   s.assetValue+=railCost
-  book(s,-railCost,'Gleisanschluss','capital',railDesk)
+  book(s,-railCost,'Gleisanschluss','investment',railDesk)
   announce(s,'Güterbahnhof · Im Bau','info','rail')
   return true
 }
@@ -47,7 +47,7 @@ function orderRail(s) {
   // Lock the purchase price and reserve cargo and warehouse space before the train departs.
   s.available[r.product]-=qty
   r.train={product:r.product,cars:r.cars,elapsed:0,unloaded:0,cost,vendor:s.vendor}
-  book(s,-cost,'Bahnfracht · '+products[r.product].material+' × '+qty,'expense',railDesk)
+  book(s,-cost,'Bahnfracht · '+products[r.product].material+' × '+qty,'material',railDesk)
   announce(s,'Güterzug unterwegs · '+qty+' × '+products[r.product].material,'info','rail','train')
   return true
 }

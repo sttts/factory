@@ -256,7 +256,7 @@ function signVisit(s,rate) {
   } else {
     const dock=activeDock(s,'Eingang')
     p.stock[site.material]-=qty
-    book(s,-total,site.name+' · '+products[product].material+' × '+qty,'expense',receivingBay(dock?.x,s))
+    book(s,-total,site.name+' · '+products[product].material+' × '+qty,'material',receivingBay(dock?.x,s))
 
     // The local works ships its own truck, independent of the selected market supplier.
     scheduleDelivery(s,dock,{cost:total,qty,product,vendor:null,source:v.id})

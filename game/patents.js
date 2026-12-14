@@ -63,7 +63,7 @@ function changeLawyers(s,delta) {
   const office=patentOffice(s)
   if(s.lost) return false
   if(delta===1&&office.lawyers<lawyers.length&&s.money>=lawyerFee) {
-    book(s,-lawyerFee,'Patentanwalt · '+lawyers[office.lawyers])
+    book(s,-lawyerFee,'Patentanwalt · '+lawyers[office.lawyers],'lab')
     office.lawyers++
   } else if(delta===-1&&office.lawyers>patentWorkload(s)) office.lawyers--
   else return false
@@ -83,7 +83,7 @@ function filePatent(s,key) {
   if(s.money<fee) return false
   c.filed=s.month
   if(office.popup===key) delete office.popup
-  book(s,-fee,'Patentanmeldung · '+patentTitle(key))
+  book(s,-fee,'Patentanmeldung · '+patentTitle(key),'lab')
   announce(s,'Antrag eingereicht · '+patentTitle(key)+' · '+dateAt(s.month+patentReview),'info','patents')
   return true
 }
@@ -175,7 +175,7 @@ function patentSuggestion(s) {
 function patentMonth(s,completed) {
   const office=patentOffice(s)
   const pay=patentPayroll(s)
-  if(pay) book(s,-pay,'Patentanwälte')
+  if(pay) book(s,-pay,'Patentanwälte','lab')
   for(const [key,c] of Object.entries(office.cases)) {
     if(patentState(s,c)==='missed') {
       delete office.cases[key]

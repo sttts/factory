@@ -148,7 +148,7 @@ function serveDinner(s,tier) {
   if(s.lost||!s.workers.length||s.dinner?.month===s.month||!Number.isInteger(tier)||!staffDinners[tier]) return false
   const meal=staffDinners[tier],price=dinnerPrice(s,tier)
   if(s.money<price||s.mood>=100) return false
-  book(s,-price,'Werksessen · '+meal.name)
+  book(s,-price,'Werksessen · '+meal.name,'payroll')
   const serving=s.dinner?.tier===tier?((s.dinner.serving||0)+1)%4:0
   const seats=s.workers.length,gain=Math.min(100-s.mood,meal.mood)
   s.dinner={month:s.month,tier,serving,seats,gain}
@@ -299,7 +299,7 @@ function bargain(s,choice,quote) {
   if(!['meal','raise','bonus'].includes(choice)) return false
   const offer=unionOffer(s,choice)
   if(offer.cost&&s.money<offer.cost) return false
-  if(offer.cost) book(s,-offer.cost,offer.meal?'Tarifessen für 24 Monate':'Tarifliche Einmalzahlung','expense',staffPoint(s,w))
+  if(offer.cost) book(s,-offer.cost,offer.meal?'Tarifessen für 24 Monate':'Tarifliche Einmalzahlung','payroll',staffPoint(s,w))
   s.unionSerial=serial
   s.pact={...offer,serial}
   if(offer.wage) s.wage=offer.wage

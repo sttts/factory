@@ -192,7 +192,7 @@ function train(s,w) {
   const station=s.objects.find(o=>o.operator===w.serial||w.lineId===o.lineId&&w.lineId&&(w.station?o.type==='bench':o.type!=='bench'))
   if(station) w.lastStation=cell(station.x,station.y)
   s.revision++
-  book(s,-16,'Lehrgang · '+w.name,'expense',staffPoint(s,w))
+  book(s,-16,'Lehrgang · '+w.name,'payroll',staffPoint(s,w))
 }
 
 function hire(s,index,automatic=false) {
@@ -494,7 +494,7 @@ function buyPlot(s,index) {
   s.plots++
   s.assetValue+=cost
   s.revision++
-  book(s,-cost,'Grundstück','capital',plotCenter(index))
+  book(s,-cost,'Grundstück','investment',plotCenter(index))
   announce(s,'Neues Grundstück. Jetzt kannst du die Halle erweitern.')
 }
 function buildingIssue(s,o,ignore) {
@@ -556,7 +556,7 @@ function orderBuilding(s,o,point,delay) {
   return placed
 }
 function installBuilding(s,o,point) {
-  book(s,-o.cost,buildables[o.type][0],'capital',point)
+  book(s,-o.cost,buildables[o.type][0],'investment',point)
   s.assetValue+=o.cost
   if(o.type==='dock') o.mode='Eingang'
   if(o.type==='well') s.water.well=true
@@ -589,7 +589,7 @@ function releaseBuilding(s,o) {
   if(s.partLoads&&departments[o.type]) s.partLoads=s.partLoads.filter(b=>b.to!==-cell(o.x,o.y))
   const proceeds=valueOf(s,o)
   retireAsset(s,o,proceeds)
-  book(s,proceeds,'Verkauf · '+buildables[o.type][0],'capital',equipmentPoint(o))
+  book(s,proceeds,'Verkauf · '+buildables[o.type][0],'disposal',equipmentPoint(o))
   s.assetValue-=o.cost+retrofitValue(o)
   s.objects.splice(s.objects.indexOf(o),1)
   if(o.type==='well'&&!count(s,'well')) s.water.well=false
@@ -676,7 +676,7 @@ function audit(s,authority) {
     report.outcome='paid'
     report.cost=bill
     for(const a of s.taxes) a.hidden=0
-    book(s,-bill,'Nachzahlung und Strafe','capital')
+    book(s,-bill,'Nachzahlung und Strafe','tax')
     announce(s,'Finanzamt fordert '+mark(bill)+' nach. Der Chef legt den Füller weg.','warning','tax')
   } else if(fault) {
     const months=localOffices.includes(authority)?mayorMood(s).deadline:2
@@ -728,7 +728,7 @@ function factoryMonth(s,completed) {
     const report=reportFor(s,c)
     if(problems(s)[c.authority]) {
       if(report) Object.assign(report,{outcome:'fine',cost:inspectionFine})
-      book(s,-inspectionFine,'Bußgeld · '+c.authority)
+      book(s,-inspectionFine,'Bußgeld · '+c.authority,'fine')
       announce(s,c.authority+' · Bußgeld · '+mark(inspectionFine),'warning','audit')
       civicFault(s,8)
     } else {
@@ -914,5 +914,5 @@ function sellPlot(s,i) {
     const a=w.agent
     if(a&&(plotAt(a.x,a.y)===i||plotAt(a.x+a.dx,a.y+a.dy)===i)) delete w.agent
   }
-  book(s,Math.floor(price*.85),'Grundstücksverkauf','capital',plotCenter(i))
+  book(s,Math.floor(price*.85),'Grundstücksverkauf','disposal',plotCenter(i))
 }

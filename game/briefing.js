@@ -337,7 +337,7 @@ function answerBriefing(s,action,quote) {
   if(personal&&!settleDemand(s,v,w,action,quote)) return false
   if(action==='dismiss'&&personalVisit(v)&&!settleDemand(s,v,w,'decline')) return false
   if(bonus) {
-    book(s,-bonus,'Prämie · '+w.name)
+    book(s,-bonus,'Prämie · '+w.name,'payroll')
     b.bonuses++
   }
   if(!payOffers[action]) w.goodwill=briefingGoodwill(w,action)

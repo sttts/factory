@@ -77,7 +77,7 @@ function payInsider(s,p,slot,kind,product,point) {
   delete r.source
   r.quietUntil=s.month+6
   if(caught) {
-    book(s,-150,'Geldstrafe · '+site.name,'expense',location)
+    book(s,-150,'Geldstrafe · '+site.name,'fine',location)
     recordScandal(s,10)
     changeFavor(s,-12)
     changeTrust(p,-4)
@@ -147,7 +147,7 @@ function keepEmployee(s,serial,pay=true) {
   if(s.lost||!w||a.serial!==serial||s.month>=a.due) return false
   if(openToOffer(s,w)) {
     if(!pay||s.money<retentionBonus) return false
-    book(s,-retentionBonus,'Treueprämie · '+w.name,'expense',staffPoint(s,w))
+    book(s,-retentionBonus,'Treueprämie · '+w.name,'payroll',staffPoint(s,w))
     w.goodwill=Math.min(40,(w.goodwill||0)+12)
   }
   refuseApproach(s,w)

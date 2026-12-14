@@ -415,7 +415,7 @@ function settleRival(s,p) {
     const roll=random(rivalStream(s))
     if(roll<.035) {
       const fine=Math.max(50,Math.round(p.ask*.025))
-      book(s,-fine,'Kartellstrafe','expense',plantPoint(p.id))
+      book(s,-fine,'Kartellstrafe','fine',plantPoint(p.id))
       changeFavor(s,-12)
       recordScandal(s,10)
       rivalNews(s,p,'bust',0,fine)
@@ -449,7 +449,7 @@ function influenceRival(s,p,kind) {
   book(s,-cost,(kind==='gift'?'Pralinen':'Umschlag')+' · '+siteFor(p).name,'capital',plantPoint(p.id))
   if(kind==='bribe') {
     if(random(rivalStream(s))*100<rivalRisk(s)) {
-      book(s,-150,'Geldstrafe · '+siteFor(p).name,'expense',plantPoint(p.id))
+      book(s,-150,'Geldstrafe · '+siteFor(p).name,'fine',plantPoint(p.id))
       recordScandal(s,10)
       changeFavor(s,-12)
       changeTrust(p,-4)

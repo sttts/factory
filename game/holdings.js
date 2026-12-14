@@ -109,7 +109,7 @@ function takeShares(s,p,points,amount) {
     takeGroup(s,p,amount)
   }
   const action=before<51&&p.owned?'Übernahme':'Anteilskauf'
-  book(s,-amount,action+' · '+siteFor(p).name,'capital',plantPoint(p.id))
+  book(s,-amount,action+' · '+siteFor(p).name,'shares',plantPoint(p.id))
   careerDeal(s,p,before,amount)
 }
 function tradeShares(s,p,points) {
@@ -127,7 +127,7 @@ function tradeShares(s,p,points) {
     p.counter=0
     p.paid=Math.round((p.paid||0)*after/(after-points)*100)/100
     p.dividend=0
-    book(s,proceeds,'Anteilsverkauf · '+name,'capital',plantPoint(p.id))
+    book(s,proceeds,'Anteilsverkauf · '+name,'shares',plantPoint(p.id))
   }
   const text=name+' · '+after+' % · '+(p.owned?'Mehrheit':'Beteiligung')
   if(p.owned&&after-points<51) celebrate(s,text,'exchange','takeover:'+p.id)
@@ -184,7 +184,7 @@ function settleInvestment(s,p,output) {
   p.dividend=p.profit>0?Math.round(p.profit*share)/100:0
   if(p.dividend) {
     const line=p.owned?'Gewinnanteil Dritter':'Dividende'
-    book(s,p.dividend,line+' · '+site.name,p.owned?'expense':'sale',plantPoint(p.id),p.owned?p.id:0)
+    book(s,p.dividend,line+' · '+site.name,p.owned?'expense':'dividend',plantPoint(p.id),p.owned?p.id:0)
     if(p.owned) p.net+=p.dividend
   }
   if(p.owned) p.opening=balance+p.dividend
