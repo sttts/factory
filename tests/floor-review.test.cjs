@@ -4,6 +4,21 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('reloading a quiet workshop between readings never samples the same second twice',()=>{
+  const flags=model(`
+    const s=startShift()
+    s.job=null
+    observeProblems(s)
+    const next=deserialize(serialize(s))
+    observeProblems(next)
+    const count=next.floorLog.count
+    next.time+=1/secondsPerDay
+    observeProblems(next)
+    ;[!s.problemHistory,count,next.floorLog.count]
+  `)
+  assert.deepEqual([...flags],[true,1,2])
+})
+
 test('a cleared trolley bottleneck still explains a blocked riveter and idle packers after reload',()=>{
   const flags=model(`
     const s=startShift(undefined,1,22)

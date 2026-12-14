@@ -302,7 +302,7 @@ function workCode(status) {
   return 'i'
 }
 
-function logFloorWork(s) {
+function logFloorWork(s,at) {
   const prior=s.floorLog
   const machines={},staff={},rates={}
   const append=(before,code)=>((before||'')+code).slice(-reviewSeconds)
@@ -355,6 +355,7 @@ function logFloorWork(s) {
   }
   trend(0,s.product,s.delivered+s.packed+s.lift.load)
   for(const l of s.lines) trend(l.id,l.product,l.done)
+
   // Keep the stock actually usable at each gate. Unmatched halves cannot ride the cart.
   const buffers={}
   function observe(id,product,qty) {
@@ -365,7 +366,7 @@ function logFloorWork(s) {
   }
   if(s.job) for(const stage of stageKeys) observe(stage,s.product,stage==='cart'?cartStock(s):queueStock(s,stage))
   for(const l of s.lines) if(l.remaining) observe('line-'+l.id,l.product,l.packed)
-  s.floorLog={machines,staff,rates,buffers,count:Math.min(problemWindow,(prior?.count||0)+1)}
+  s.floorLog={at,machines,staff,rates,buffers,count:Math.min(problemWindow,(prior?.count||0)+1)}
 }
 
 function observedStock(s,id,product) {
@@ -390,6 +391,9 @@ function validateFloorLog(s) {
   if(log.buffers&&!rows(log.buffers,164,buffer)) delete log.buffers
   if(!Number.isInteger(log.count)||log.count<1||log.count>problemWindow||
     !rows(log.machines,810,codes)||!rows(log.staff,2000,codes)||!rows(log.rates,161,rate)) delete s.floorLog
+
+  // A quiet shift has no incident history to mark an already sampled second.
+  if(s.floorLog&&log.at===problemSecond(s.time)) problemSamples.set(s,log.at)
 }
 
 function observeProblems(s,observe=true) {
@@ -404,7 +408,7 @@ function observeProblems(s,observe=true) {
     if(prior) prior.skipped=now-prior.tick
     return
   }
-  logFloorWork(s)
+  logFloorWork(s,now)
   const since=Math.max(0,tick-problemWindow+1)
   const h=prior||{tick,since,rows:[]}
   h.since=Math.max(since,h.since)
