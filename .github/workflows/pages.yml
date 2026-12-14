@@ -72,6 +72,38 @@ jobs:
         run: |
           python -m pip install playwright==1.58.0
           python -m playwright install --with-deps chromium --only-shell
+      # All four multi-browser jobs use the same signed Ubuntu packages. A slow mirror once added
+      # ten minutes to WebKit setup alone. Only cache downloads, never installed system state.
+      - name: Identify the browser dependency set
+        if: contains(fromJSON('["navigation","staff","research","persistence"]'), matrix.suite)
+        run: echo "BROWSER_DEBS=noble-playwright-1.58.0-${ImageVersion}" >> "$GITHUB_ENV"
+      - name: Reuse Firefox and WebKit dependency downloads
+        if: env.BROWSER_DEBS
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/browser-debs
+          key: ${{ env.BROWSER_DEBS }}
+      - name: Verify cached packages and install Firefox and WebKit
+        if: env.BROWSER_DEBS
+        run: |
+          cache="$RUNNER_TEMP/browser-debs"
+          mkdir -p "$cache"
+          shopt -s nullglob
+          # Never install directly from a cache. Only reuse packages listed in today's signed indexes.
+          apt-cache dumpavail | awk '
+            /^Filename: / {file=$2; sub(/^.*\//, "", file)}
+            /^SHA256: / {print $2, file}
+          ' > "$RUNNER_TEMP/ubuntu-hashes"
+          for file in "$cache"/*.deb; do
+            [[ -f "$file" && ! -L "$file" ]] || continue
+            name=$(basename "$file" | sed -E 's/_[0-9]+%3a/_/')
+            digest=$(sha256sum < "$file" | cut -d' ' -f1)
+            if grep -Fxq "$digest $name" "$RUNNER_TEMP/ubuntu-hashes"; then
+              sudo install -m 644 "$file" /var/cache/apt/archives/
+            fi
+          done
+          python -m playwright install --with-deps firefox webkit
+          for file in /var/cache/apt/archives/*.deb; do cp "$file" "$cache/"; done
       - name: Check individual machines, installation and handover
         if: matrix.suite == 'equipment'
         run: |
@@ -175,26 +207,22 @@ jobs:
       - name: Restore old factories and transfer ownership across browser tabs
         if: matrix.suite == 'persistence'
         run: |
-          python -m playwright install --with-deps firefox webkit
           python tests/persistence.py --all
           python tests/production-handover.py --all
       - name: Verify the full research tree, resuming production and clearing map filters
         if: matrix.suite == 'research'
         run: |
-          python -m playwright install --with-deps firefox webkit
           python tests/industries.py
           python tests/lab.py --all
           python tests/layers.py --all
       - name: Check every window, link and compact layout across browsers
         if: matrix.suite == 'navigation'
         run: |
-          python -m playwright install --with-deps firefox webkit
           python tests/dialog-routes.py --all --links
           python tests/short-panels.py --all
       - name: Check staffing, bargaining and the return to work across browsers
         if: matrix.suite == 'staff'
         run: |
-          python -m playwright install --with-deps firefox webkit
           python tests/staff-desk.py --all
           python tests/pay.py
           python tests/raises.py --all
