@@ -500,11 +500,11 @@ function assignWorkplaces(s,q) {
 // Every plan starts with the same equipment, one passage and the same working capital.
 // Fixture numbers refer to the permanent positions in originalFurniture, not their coordinates.
 const foundingLayouts=[
-  {name:'Reihenbau'},
-  {name:'Osttor',eastGate:true,machines:[[8,1,8,3],[10,1,10,3]],
-    fixtures:[[0,1,-2],[1,8,4],[2,9,5],[3,6,7]]},
-  {name:'Winkelbau',corner:true,machines:[[1,3,3,4],[2,6,4,6]],
-    fixtures:[[0,9,-4],[1,6,4,1],[2,6,7],[3,10,5],[4,2,8]]}
+  {name:'Reihenbau',officeX:6},
+  {name:'Osttor',officeX:4,eastGate:true,machines:[[8,1,8,3],[10,1,10,3]],
+    fixtures:[[1,8,4],[2,9,5],[3,6,7]]},
+  {name:'Winkelbau',officeX:9,corner:true,machines:[[1,3,3,4],[2,6,4,6]],
+    fixtures:[[1,6,4,1],[2,6,7],[3,10,5],[4,2,8]]}
 ]
 function arrangeWorkshop(s,index) {
   // Include all land under the building and driveway in the deed.
@@ -516,6 +516,9 @@ function arrangeWorkshop(s,index) {
   }
   s.parcels=[...deedParcels(s)]
   s.plots=s.parcels.length
+
+  // Only new deeds put the office against the rear wall. Saved layouts keep their own stairs.
+  Object.assign(s.fittings[0],{x:layout.officeX,y:hallBack(s)})
   s.revision++
   if(!layout.fixtures) return
 

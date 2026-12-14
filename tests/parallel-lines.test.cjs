@@ -75,7 +75,7 @@ test('only an unassigned extra table can be reused and only the new machine join
     const bench=s.objects.at(-1),q=parallelPlan(s)
     const estimate=buildEstimate(s,q.added)
     if(!orderRemodel(s,q.plan)) throw Error(q.issue)
-    const other=projectQuote(s,'press',[[6,-5,0],[9,-4,0]])
+    const other=projectQuote(s,'press',[[10,-5,0],[10,-2,0]])
     ;[full.cost,q.cost,q.added.length,estimate.support,estimate.staff,lineBench(s,1)===bench,
       s.objects.some(reliefTable),other.issue,other.points.every(Boolean)]
   `)

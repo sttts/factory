@@ -79,8 +79,7 @@ test('a second line cannot borrow the main bench or sign an incompatible contrac
     s.money=9000
     s.skills.push(9,10,12,13,24,45)
     arrangeWorkshop(s,0)
-    addBuilding(s,footprint('press',7,-3,0))
-    addBuilding(s,footprint('bench',9,-2,0))
+    if(!addBuilding(s,footprint('press',2,-5,0))||!addBuilding(s,footprint('bench',4,-1,0))) throw Error('Second line')
     const press=s.objects[0]
     commission(s,press)
     const line=s.lines[0]

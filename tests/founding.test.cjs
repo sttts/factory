@@ -103,9 +103,12 @@ test('all founding plans have walkable loading and operator positions and the sa
       if(s.presses.some(p=>buildingIssue(s,footprint('press',p.x,p.y,0),p))) throw Error('Maschine '+layout.name)
       if(s.money!==200||s.ledger.length||s.assetValue!==value||s.remodel||s.nextWork) throw Error('Kosten '+layout.name)
       const copy=deserialize(serialize(s))
+      const office=copy.fittings[0]
+      if(office.y!==hallBack(copy)||office.y!==s.fittings[0].y) throw Error('Rear wall '+layout.name+'/'+id)
+      if(!visitTrip(copy,1)) throw Error('Car route '+layout.name+'/'+id)
       return deliveryPoint(copy).join(',')
     }).join(' '))
-  `)
+  `,['sprites/visit'])
   assert.deepEqual([...results],['7,6 7,6 7,6 7,6','9,3 9,3 9,3 9,3','6,6 6,6 6,6 6,6'])
 })
 
@@ -121,7 +124,7 @@ test('every new workshop has space for a second working line without buying land
 
       // Finance the machines only. Reserve four walkable handover positions in the extension.
       borrow(s,100,true)
-      const pair=[[2,-5,0],[6,-4,0]]
+      const pair=[[2,-5,0],[4,-1,0]]
       const quote=projectQuote(s,'press',pair)
       if(!placeOrder(s,'press',pair)) throw Error(layout.name+' '+id+' '+quote.issue)
       const copy=deserialize(serialize(s)),field=flow(mapOf(copy),cell(...home))
@@ -161,7 +164,7 @@ test('the first expansion can hire its crew and pack a product after reloading',
       const s=startShift()
       arrangeWorkshop(s,index)
       borrow(s,100,true)
-      placeOrder(s,'press',[[2,-5,0],[6,-4,0]])
+      if(!placeOrder(s,'press',[[2,-5,0],[4,-1,0]])) throw Error('Second line '+layout.name)
       for(let n=0;n<3;n++) hire(s,0)
       const copy=deserialize(serialize(s)),line=copy.lines[0]
       for(let i=0;i<60*90&&!line.done&&!copy.lost;i++) tick(copy)

@@ -131,15 +131,16 @@ function finishPlan(s,id) {
   }
   if(installedFinish(s,id)) return check()
 
-  // Put the transfer face close to packing. Prefer a connected hood for dirty work.
+  // For equally close packing sites, prefer the shorter supply trip from the stockroom.
   const layout=plan.draft,spots=[]
   const fans=connectedFans(layout)
-  const [dx,dy]=deliveryPoint(layout)
+  const [dx,dy]=deliveryPoint(layout),[sx,sy]=stockPoint(layout)
   for(const o of finishSites(layout,type)) {
     const unvented=products[id].exhaust&&fans.length&&!fans.some(f=>fanDistance(f,o)<=fanReach)
-    spots.push({o,rank:Math.abs(dx-o.x-o.w/2)+Math.abs(dy-o.y-o.d/2)+(unvented?25:0)})
+    const x=o.x+o.w/2,y=o.y+o.d/2
+    spots.push({o,rank:Math.abs(dx-x)+Math.abs(dy-y)+(unvented?25:0),supply:Math.abs(sx-x)+Math.abs(sy-y)})
   }
-  for(const {o} of spots.sort((a,b)=>a.rank-b.rank)) {
+  for(const {o} of spots.sort((a,b)=>a.rank-b.rank||a.supply-b.supply)) {
     if(buildingIssue(layout,o)) continue
     const issue=editRemodel(plan,{kind:'add',cells:[o]})
     if(issue) continue

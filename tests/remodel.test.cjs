@@ -295,6 +295,7 @@ test('an older company with a trapped trolley can reopen the route by moving its
   const results=model(`
     const old=startShift()
     arrangeWorkshop(old,0)
+    old.fittings[0]=originalFurniture()[0]
     old.money=10000
     old.skills.push(14,12,9)
 
@@ -305,6 +306,7 @@ test('an older company with a trapped trolley can reopen the route by moving its
     }
     Object.assign(old.cart,{x:6,y:-2,stopped:true})
     const s=deserialize(serialize(old))
+    if(officeExit(s).join()!=='9,4') throw Error('Legacy office moved on reload')
     const trapped=!route(s,[6,-2],cartTarget(s)).length
 
     // A corrective move clears the route without relocating or replacing the trapped trolley on load.
