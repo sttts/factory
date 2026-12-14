@@ -3,6 +3,8 @@
 // Keep the title and its pointer capture while live quotes change in the body.
 const officeCard=document.getElementById('officeCall')
 const callContent=officeCard.querySelector('.call-content')
+const callGear=document.getElementById('callGear')
+const callOptions=document.getElementById('callOptions')
 const guidanceLevels=['Schritt für Schritt','Auf dem Laufenden halten','Nur Wichtiges','Bitte nicht stören']
 const guidanceDetails=[
   'Hilde erklärt auch die ersten Aufträge und Einkäufe.',
@@ -11,7 +13,7 @@ const guidanceDetails=[
   'Notfälle und nötige Entscheidungen bleiben. Die Belegschaft kann weiter vorsprechen.'
 ]
 const callControls={
-  later:'Später',mute:'Das kann ich schon',settings:'Hinweise anpassen',read:'Zur Kenntnis genommen',
+  later:'Später erinnern',mute:'Thema ausblenden',settings:'Hinweise anpassen',read:'Zur Kenntnis genommen',
   listen:'Maßnahmen zeigen',restore:'Alle Themen wieder zulassen',now:'Hilde um Rat fragen'
 }
 
@@ -62,7 +64,8 @@ function guidanceHelp(btn) {
   const code=btn.dataset.call
   if(code.startsWith('level-')) return tr(guidanceDetails[Number(code.slice(6))])
   if(code==='now') return actionHelp('hilde','today')
-  if(code==='settings') return tr('Lege fest, wann Hilde sich melden soll.')
+  if(code==='options'&&callOptions.querySelector('[data-call=mute]')) return tr('Hinweise zu diesem Thema ausblenden oder Hildes Anrufe einstellen.')
+  if(code==='options'||code==='settings') return tr('Lege fest, wann Hilde sich melden soll.')
   if(code==='restore') return tr('Hilde darf auch zu stummgeschalteten Themen wieder anrufen.')
   if(code.startsWith('do-')) {
     const id=code.split('-')[1]
@@ -75,28 +78,40 @@ function guidanceHelp(btn) {
     const panel={quote:'estimate',research:'lab',alternatives:'tender',suppliers:'market',stake:'exchange'}
     return actionHelp('panel',panel[id]||id)||btn.textContent
   }
-  if(code==='later') return tr('Erinnert dich später, falls die Sache noch offen ist.')
+  if(code==='later') {
+    // A visitor must first walk downstairs. A busy desk can delay either kind of reminder.
+    const floor=officeCard.dataset.subject==='floor'
+    const days=floor?floorReminderDays+(officeCard.token.remote?0:stairDays):officeReminderDays
+    const when=tr('Frühestens in '+countdown(days)+' s erneut erinnern ('+(speed||1)+'×)')
+    return (speed?'':tr('Pause')+' · ')+when+'\n'+tr('Nur wenn das Thema noch aktuell ist. Fristen laufen weiter.')
+  }
   if(code==='mute') return tr('Dieses Thema pausiert bis zur Freigabe im Vorzimmer.')
   if(code==='listen') return tr('Öffnet den Bericht und die passenden Maßnahmen.')
   if(code==='read'||code==='close') return tr('Schließt nur den Hinweis. Kein Auftrag wird erteilt.')
   return callControls[code]?tr(callControls[code]):btn.textContent
 }
 
-function callBody(face,name,quip,details,buttons,controls) {
+function callControl(code,primary=false) {
+  return guidanceButton(code,callControls[code],callIntents[code],primary)
+}
+
+function callBody(face,name,quip,details,buttons,{later=true,opening=false}={}) {
+  const clock=later?'<button data-call="later" data-intent="'+callIntents.later+'" aria-label="'+callControls.later+'">'+
+    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">'+
+    '<circle cx="12" cy="12" r="10"/><path d="M12 5.5V12l4.5 3"/></svg></button>':''
   return '<div class="call-heading">'+face+'<div><strong>'+name+'</strong>'+
     (quip?'<p>„'+quip+'“</p>':'')+'</div></div>'+details+group(...buttons)+
-    '<div class="call-controls">'+controls.map(code=>guidanceButton(code,callControls[code],
-      code==='later'?'decline':'view')).join('')+'</div>'
+    '<div class="call-replies">'+callControl('read',opening)+clock+'</div>'
 }
 
 function officeContent(s,item) {
   const {topic,line}=s.guidance.call
   const quip=officeLine(s,topic,line,item)
-  const choices=businessChoices(s,item).map(c=>guidanceButton('do-'+c.id,c.label,c.intent,c.primary))
-  const controls=['read','later']
-  if(item.rank<90) controls.push('mute')
-  controls.push('settings')
-  return callBody(hildePortrait(item.face||'phone'),'Deine Chefsekretärin',quip,businessFacts(s,item),choices,controls)
+
+  // The opening order is already signed. Only the acknowledgment needs emphasis.
+  const opening=topic==='first'
+  const choices=businessChoices(s,item).map(c=>guidanceButton('do-'+c.id,c.label,c.intent,!opening&&c.primary))
+  return callBody(hildePortrait(item.face||'phone'),'Deine Chefsekretärin',quip,businessFacts(s,item),choices,{opening})
 }
 
 function knockContent(s,v,topic) {
@@ -104,12 +119,19 @@ function knockContent(s,v,topic) {
   const quip=floorLine(s,v,topic,'observe')||
     (topic.kind==='make'?makeLine(s,topic,0):briefingLines[topic.kind]?.[0])
   const subject=topic.report?.primary?.reason||topic.press?.name||w.job
-  const controls=s.briefings.deferred===v.key?['read']:['later','read']
-  return callBody(personnelFace(w,s,workerMood(s,w)),(v.urgent?'⚠ ':'')+properName(w.name)+' · <span>'+subject+'</span>',quip,'',
-    [guidanceButton('listen',callControls.listen,'view',true)],controls)
+  const actions=[guidanceButton('listen',callControls.listen,'view',true)]
+  return callBody(personnelFace(w,s,workerMood(s,w)),(v.urgent?'⚠ ':'')+properName(w.name)+' · <span>'+subject+'</span>',
+    quip,'',actions,{later:s.briefings.deferred!==v.key})
+}
+
+function showCallOptions(open) {
+  if(callOptions.hidden===!open) return
+  callOptions.hidden=!open
+  callGear.setAttribute('aria-expanded',String(open))
 }
 
 function hideCall() {
+  showCallOptions(false)
   officeCard.hidden=true
   officeCard.last=null
 }
@@ -203,6 +225,8 @@ function updateGuidance(s) {
   const live=knock?v:g.call
   if(officeCard.token!==live) {
     officeCard.token=live
+    showCallOptions(false)
+    callGear.hidden=knock
     callContent.scrollTop=0
     officeCard.querySelector('.title canvas')?.remove()
     titleArt(officeCard,knock?'briefing':'reception')
@@ -216,13 +240,19 @@ function updateGuidance(s) {
   if(officeCard.html===html&&officeCard.rendered===language) return
   officeCard.html=html
   officeCard.rendered=language
+  if(!knock) {
+    callGear.setAttribute('aria-label',tr(callControls.settings))
+    const options=(officeCard.offer.rank<90?callControl('mute'):'')+callControl('settings')
+    updateDialogMarkup(callOptions,options)
+    translateTree(callOptions)
+  }
   officeCard.querySelector('#callTitle').textContent=tr(knock?'Aus der Werkhalle':'Hilde Band')
   officeCard.querySelector('[data-call=close]').setAttribute('aria-label',tr('Schließen'))
   updateDialogMarkup(callContent,html)
   translateTree(callContent)
 }
 
-function handleCall(btn) {
+function handleCall(btn,keyboard) {
   const s=state,code=btn.dataset.call==='close'?'read':btn.dataset.call
   if(!hasControl||!focused||document.hidden||protectedSlot||s.lost) return
   const g=s.guidance??=newGuidance()
@@ -253,6 +283,11 @@ function handleCall(btn) {
         if(!v.remote) admissions.set(v,0)
       }
     } else if(g.call&&officeCard.token===g.call) {
+      if(code==='options') {
+        showCallOptions(callOptions.hidden)
+        if(keyboard&&!callOptions.hidden) callOptions.firstElementChild.focus()
+        return
+      }
       if(code==='settings') {
         openPanel('reception')
         const prefs=$('#win-reception [data-fold="guidance"]')
@@ -277,7 +312,12 @@ function handleCall(btn) {
   updateUI(true)
 }
 
+// Dismiss only the settings popup when leaving it. The call still needs its own answer.
+for(const type of ['pointerdown','focusin']) document.addEventListener(type,event=>{
+  if(!callOptions.hidden&&!event.target.closest('#callOptions,#callGear')) showCallOptions(false)
+},true)
+
 document.addEventListener('click',event=>{
   const btn=event.target.closest('button[data-call]')
-  if(btn) handleCall(btn)
+  if(btn) handleCall(btn,event.detail===0)
 })

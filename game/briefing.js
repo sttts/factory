@@ -234,6 +234,7 @@ function briefingTopics(s) {
 
 const briefingPhases=['walk','climb','knock','talk','advice','return']
 const stairDays=1.95
+const floorReminderDays=15
 const receptionWait=.42
 function briefingWorker(s,v) {
   return s.workers.find(w=>w.serial===v.serial)
@@ -437,7 +438,7 @@ function answerBriefing(s,action,quote) {
   b.deferred=retry?v.key:null
   b.last=w.serial
   b.count++
-  Object.assign(v,{phase:'return',start:s.time,receptionOnly:waiting,delay:retry?15:60})
+  Object.assign(v,{phase:'return',start:s.time,receptionOnly:waiting,delay:retry?floorReminderDays:60})
   return true
 }
 

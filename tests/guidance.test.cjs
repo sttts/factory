@@ -28,6 +28,31 @@ test('new slot, same call after reload, one reminder, manual checkpoint and no w
   assert.deepEqual([...flags],['first',true,true,true,1,true,true,200])
 })
 
+test('the promised reminder gets a turn before ordinary news, even late in the first month',()=>{
+  const results=run(`
+    const rows=[]
+    for(const day of [1,17.7]) {
+      const s=startShift(undefined,1)
+      s.guidance=newGuidance(true)
+      const next=()=>chooseCall(s,businessAdvice(s),0)?.topic
+      const first=next()
+      s.time=day
+      finishCall(s,'later')
+      s.time=day+6
+      const early=next()
+      s.time=day+8
+      rows.push([first,early,next()])
+    }
+    const s=startShift()
+    s.guidance=newGuidance(true)
+    chooseCall(s,businessAdvice(s),0)
+    finishCall(s,'later')
+    book(s,-245,'Miete','service')
+    JSON.stringify([rows,chooseCall(s,businessAdvice(s),0).topic])
+  `)
+  assert.deepEqual(JSON.parse(results),[[['first',null,'first'],['first',null,'first']],'cash'])
+})
+
 test('four levels, topic silence, urgent escalation, and one live bank callback after recovery',()=>{
   const flags=run(`
     const s=startShift()

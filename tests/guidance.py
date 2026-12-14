@@ -21,6 +21,18 @@ def check_desktop(browser, errors):
     js("setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)")
     card = page.locator('#officeCall')
     title = card.locator('.title')
+    # The visible tooltip uses the current speed. Hovering alone must never postpone the call.
+    clock = card.locator('[data-call=later]')
+    clock.hover()
+    page.wait_for_function("document.querySelector('#buttonHelp')?.textContent.includes('Pause · Frühestens in 16 s')")
+    assert clock.evaluate("""el=>[1,2,4,0].map(rate=>{
+        setSpeed(rate)
+        return buttonHelp(el).split('\\n')[0]
+    })""") == [
+        'Frühestens in 16 s erneut erinnern (1×)', 'Frühestens in 8 s erneut erinnern (2×)',
+        'Frühestens in 4 s erneut erinnern (4×)', 'Pause · Frühestens in 16 s erneut erinnern (1×)'
+    ]
+    assert js("!state.guidance.later && state.guidance.call.topic==='first'")
     bar = title.bounding_box()
     page.mouse.move(bar['x'] + 90, bar['y'] + 14)
     page.mouse.down()
@@ -78,6 +90,24 @@ def run(engine):
         assert call['topic'] == 'first' and card.is_visible()
         assert '120 × Blechdosen' in card.inner_text() and '200 M' in card.inner_text()
         assert js("!decisionDesk.open && coach.hidden && state.job && state.purchase && state.money===200")
+
+        # The order is already signed. Neither of the two visible choices commits more money.
+        assert 'Auftrag angenommen.' in card.inner_text()
+        assert card.locator('.group button[data-intent=view]:visible').all_text_contents() == [
+            'Auftrag zeigen', 'Lieferung verfolgen'
+        ]
+        replies = card.locator('.call-replies')
+        assert replies.locator('button:visible').all_text_contents() == ['Zur Kenntnis genommen', '']
+        assert replies.get_by_role('button', name='Später erinnern').is_visible()
+        assert replies.evaluate("""el=>{
+            const [read,later]=el.children
+            return read.dataset.intent==='accept' && getComputedStyle(read,'::before').clipPath.startsWith('polygon(') &&
+                later.dataset.intent==='snooze' && later.querySelector('svg') && buttonHelp(later).includes('Fristen laufen weiter') &&
+                read.offsetLeft<later.offsetLeft && later.offsetWidth===later.offsetHeight
+        }""")
+        gear = card.locator('#callGear')
+        options = card.locator('#callOptions')
+        assert options.is_hidden() and gear.get_attribute('aria-expanded') == 'false'
         original = card.inner_text()
         title = card.locator('.title')
         assert card.get_by_text('Deine Chefsekretärin', exact=True).is_visible()
@@ -135,6 +165,15 @@ def run(engine):
         assert card.is_visible() and js('state.guidance.call') == call
         assert js('state.orderQueue.length===0 && state.money===200 && state.purchase.qty===120')
         page.set_viewport_size({'width': 390, 'height': 844})
+        gear.focus()
+        page.keyboard.press('Enter')
+        assert options.locator('button:visible').all_text_contents() == ['Thema ausblenden', 'Hinweise anpassen']
+        assert gear.get_attribute('aria-expanded') == 'true'
+        page.keyboard.press('Escape')
+        assert gear.evaluate('el=>el===document.activeElement') and options.is_hidden() and card.is_visible()
+        gear.tap()
+        card.locator('.call-heading strong').tap(position={'x': 2, 'y': 5})
+        assert options.is_hidden() and card.is_visible() and js('state.guidance.call') == call
         seen = set()
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             select_language(page, code)
@@ -143,11 +182,20 @@ def run(engine):
             assert js("""()=>officeCard.querySelector('#callTitle').textContent===tr('Hilde Band')&&
                 officeCard.querySelector('.call-heading strong').textContent===tr('Deine Chefsekretärin')&&
                 officeCard.querySelector('[data-call=close]').getAttribute('aria-label')===tr('Schließen')""")
+            assert replies.locator('[data-call=later]').evaluate("""el=>{
+                const help=buttonHelp(el)
+                return help.includes('16') && !help.includes('{0}') && !help.includes('{1}') &&
+                    (language==='de')===help.includes('Frühestens')
+            }""")
+            gear.tap()
+            assert options.is_visible()
             assert card.evaluate("""card=>card.scrollWidth<=card.clientWidth+1&&
                 [...card.querySelectorAll('button')].every(b=>buttonHelp(b)&&buttonHelp(b)!==b.textContent&&
-                    b.getBoundingClientRect().height>=36)""")
+                    b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().height>=36)""")
             seen.add(card.locator('p').first.inner_text())
+            gear.tap()
         assert len(seen) == 7 and card.inner_text() == original
+        gear.tap()
         card.locator('[data-call=settings]').tap()
         settings = page.locator('#win-reception [data-fold=guidance]')
         assert settings.evaluate('el=>el.open')
@@ -157,10 +205,14 @@ def run(engine):
             assert js('state.guidance.level') == level
             assert control.get_attribute('aria-pressed') == 'true'
         page.locator('#win-reception .title [data-action=close]').first.tap()
+        contract = js('[state.job,state.purchase,state.money]')
         card.locator('[data-call=later]').tap()
         assert card.is_hidden() and js('state.guidance.later.key') == call['key']
+        assert js('[state.job,state.purchase,state.money]') == contract
         js('setSpeed(1);advanceClock(16.2);updateUI(true);setSpeed(0)')
         assert js('state.guidance.call.key') == call['key']
+        assert card.locator('[data-call=mute]').is_hidden()
+        gear.tap()
         card.locator('[data-call=mute]').tap()
         assert js('state.guidance.muted') == ['first']
         page.locator('[data-panel=help]').tap()
@@ -173,6 +225,10 @@ def run(engine):
         js("book(state,-245,'Miete','service');setSpeed(1);advanceClock(2.1);updateUI(true);setSpeed(0)")
         debt = js('state.guidance.call')
         assert debt['topic'] == 'cash' and js('state.hilde.called')
+        gear.tap()
+        assert options.locator('button:visible').all_text_contents() == ['Hinweise anpassen']
+        assert gear.evaluate('el=>buttonHelp(el)') == 'Lege fest, wann Hilde sich melden soll.'
+        gear.tap()
         assert js("saveLocal('resume')")
         page.reload()
         page.wait_for_function('hasControl && !games.open && !officeCard.hidden')

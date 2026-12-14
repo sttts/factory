@@ -1013,6 +1013,11 @@ window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=moveHandle.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(registry.open||games.open||e.target===document.getElementById('language')) return
+  if(e.key==='Escape'&&!callOptions.hidden) {
+    showCallOptions(false)
+    callGear.focus({preventScroll:true})
+    return
+  }
   if(!decisionDesk.open&&deskKeys(e)) return
   if(e.target.matches('.market-tools input,.market-tools select,.buy-selector')) {
     if(e.isComposing) return

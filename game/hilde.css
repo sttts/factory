@@ -49,7 +49,7 @@
   box-shadow:inset 0 0 0 2px #fffceb,3px 4px #172b3b73,0 6px 13px #322c222b;
   font-size:14px; line-height:1.24; overflow-wrap:anywhere;
 }
-#officeCall:not([hidden]) { display:flex; flex-direction:column }
+#officeCall:not([hidden]) { display:grid; grid-template-rows:auto minmax(0,1fr) }
 #officeCall .title { cursor:move }
 #officeCall .call-content { min-height:0; overflow:auto; overscroll-behavior:contain; padding:10px 12px 8px }
 #windows:not(:empty) + #officeCall:not(:focus-within) { z-index:3 }
@@ -59,9 +59,29 @@
 .call-heading .mug { height:72px; object-fit:contain; border:2px solid var(--ink); border-radius:45% 45% 12% 12%; background:#96d6c3 }
 .call-heading strong { color:#7f2e21; font-size:16px }
 .call-heading p { margin:3px 0; font:italic 16px/1.18 Georgia,serif }
-#officeCall .group,.call-controls { display:flex; gap:5px; flex-wrap:wrap; margin:6px 0 0 }
-#officeCall .call-content button,.call-options button { flex:auto; min-width:0; min-height:32px; font-size:13px; padding:4px 6px }
-#officeCall .call-controls button { font-size:12px; min-height:26px; padding:2px 4px }
+#officeCall .group,.call-replies { display:flex; gap:7px; flex-wrap:wrap; margin-top:7px }
+#officeCall[data-subject=first] .group button { flex:1 }
+#officeCall .call-content button,.call-options button,#callOptions button { flex:auto; min-width:0; min-height:32px; font-size:13px; padding:4px 6px }
+.call-status { display:inline-block; margin:5px 0 2px; color:#145b4e; text-wrap:balance }
+#officeCall .call-replies { flex-wrap:nowrap; align-items:center }
+#officeCall .call-replies button { min-height:36px; font-size:14px }
+#officeCall button[data-intent=snooze] {
+  flex:0 0 36px; min-height:36px; padding:0; color:#a84107; border-color:#9f490c;
+  background:linear-gradient(#fff5d5,#ffbd68);
+}
+#officeCall button[data-intent=snooze] svg { width:22px; height:22px }
+#callGear { background:#fff0ac; color:var(--ink) }
+#callGear[hidden] { display:none }
+#callGear svg { width:16px; height:16px }
+#callGear[aria-expanded=true],#callGear:hover,#officeCall button[data-intent=snooze]:hover { background:#ffda84 }
+
+/* Keep the small settings menu in the space below the title, even on a short landscape screen. */
+#callOptions {
+  position:absolute; grid-row:2; top:3px; right:6px; max-height:calc(100% - 8px); max-width:calc(100% - 12px);
+  z-index:1; overflow:auto; padding:5px; background:var(--paper); border:2px solid var(--ink); border-radius:8px;
+  box-shadow:inset 0 1px #fff,2px 3px #14283b55;
+}
+#callOptions:not([hidden]) { display:grid; gap:5px }
 #officeCall .row { font-variant-numeric:tabular-nums; gap:6px; margin:4px 0 }
 .call-options { margin-block:6px }
 @media (max-width:960px) {
@@ -73,6 +93,11 @@
   .call-heading p { font-size:14px }
   .call-heading .hilde-portrait,.call-heading .mug { width:48px }
 }
+@media (max-width:360px) {
+  #officeCall .call-replies button { font-size:12px; padding:3px }
+}
 @media (pointer:coarse) {
-  #officeCall .call-content button,#officeCall .call-controls button,.call-options button { min-height:38px }
+  #officeCall .call-content button,#officeCall .call-replies button,.call-options button,#callOptions button { min-height:38px }
+  #officeCall button[data-intent=snooze] { flex-basis:38px }
+  #callGear svg { width:20px; height:20px }
 }

@@ -48,6 +48,7 @@ def check(page):
         visit = js('report()')
         assert visit and visit['key'] == key and visit['remote'] and visit.get('urgent', False) == urgent, visit
         assert js('!officeCard.hidden && state.fittings[0].buildUntil>state.time')
+        assert 'Frühestens in 30 s' in js("buttonHelp(officeCard.querySelector('[data-call=later]'))")
         tap('[data-call=listen]')
         assert js('decisionDesk.open && waitingFor===state.briefings.current')
         return visit['serial']

@@ -25,6 +25,7 @@ function businessFacts(s,item) {
   const after=()=>line('Kasse nach Fälligkeiten',dateAt(s.month+1),unitMark(cash.next))
   const timetable=supply=>line(supply.source,'+'+supply.incoming,dealClock(supply.left))
   if(item.topic==='first') {
+    lines.push('<strong class="call-status">Auftrag angenommen. Dein Team übernimmt.</strong>')
     lot(job)
     line('Lieferfrist',dateAt(job.due),'Startkapital',mark(foundingCash))
     if(s.purchase?.product===job.product) timetable(nextSupply(s,job.product))

@@ -3,6 +3,7 @@
 // A new deed is the only source of a welcome call. Legacy saves may still have a live visit.
 const officeSubjects=['first','premium','order','supply','invoice','payment','cash','recovery','research','expansion','board']
 const officeMinimum=[0,40,70,90]
+const officeReminderDays=8
 function newGuidance(welcome=false) {
   return {welcome,history:[],muted:[],next:0}
 }
@@ -45,11 +46,14 @@ function officeCandidate(s,items,level) {
   for(const item of items) {
     const {topic,key,rank}=item
     if(!officeSubjects.includes(topic)||rank<officeMinimum[level]||best&&best.rank>=rank) continue
-    if(topic==='first'&&(!g.welcome||s.time>22||level>0)) continue
-    if(rank<90&&g.muted.includes(topic)||g.later?.key===key&&s.time<g.later.until) continue
-    if(g.history.some(n=>n.key===key)) continue
+
+    // Leave room for a requested callback. Urgent news can still interrupt the quiet period.
+    const reminder=g.later?.key===key
+    if(g.later&&s.time<g.later.until&&(reminder||rank<70)) continue
+    if(topic==='first'&&(!g.welcome||level>0||s.time>22&&!reminder)) continue
+    if(rank<90&&g.muted.includes(topic)||g.history.some(n=>n.key===key)) continue
+    if(rank<70&&!reminder&&familiarBusiness(s,topic)) continue
     const last=g.history.find(n=>n.topic===topic)
-    if(rank<70&&familiarBusiness(s,topic)&&g.later?.key!==key) continue
     if(last&&s.time-last.at<(rank>=90?8:rank>=70?24:MONTH*3)) continue
     if(rank<90&&s.time<g.next) continue
     best=item
@@ -65,7 +69,7 @@ function finishCall(s,action) {
   const g=s.guidance,n=g.call
   if(!n) return
   delete g.call
-  if(action==='later') g.later={key:n.key,until:s.time+8}
+  if(action==='later') g.later={key:n.key,until:s.time+officeReminderDays}
   else {
     if(action==='mute'&&!g.muted.includes(n.topic)) g.muted.push(n.topic)
     if(n.topic==='first') g.welcome=false
