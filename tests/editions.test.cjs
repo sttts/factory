@@ -133,7 +133,7 @@ test('every language has 186 distinct dispatches plus the captions for every mac
     }
     const dispatches=products.flatMap((p,id)=>featureCopy[id])
     const captions=[...Object.values(machineQuips).flat(),...Object.values(upgradeStories).flat(),...inventionStories,
-      ...patentStories,...lineStories,...buildingStories]
+      ...patentStories,...lineStories,...buildingStories,...Object.values(projectStories).flat()]
     const scores=Object.keys(languageNames).map(lang=>{
       setLanguage(lang)
       const copy=dispatches.map(tr),quips=captions.map(tr)
@@ -144,6 +144,33 @@ test('every language has 186 distinct dispatches plus the captions for every mac
     ;[parts.size,...scores]
   `,editorialFiles)
   assert.deepEqual([...sizes],[11,...Array(7).fill(186)])
+})
+
+test('all seven papers mention the milestone in the caption itself, independently of the headline',()=>{
+  const words={
+    de:[/erste/i,/hundert/i,/tausend/i],
+    en:[/first/i,/hundred/i,/thousand/i],
+    fr:[/premi/i,/cent/i,/mill/i],
+    it:[/prim/i,/cent/i,/mill/i],
+    es:[/prim/i,/cien|cent/i,/mil/i],
+    ja:[/初|第一|第1|一号/,/百/,/千/],
+    zh:[/头一|首|初|第一|第1/,/百/,/千/]
+  }
+  const digits=[/\b1(?!\d)/,/\b100(?!\d)/,/1[\s,.'’]?000/]
+  const editions=model(`
+    Object.keys(languageNames).map(lang=>{
+      setLanguage(lang)
+      return [lang,featureCopy.map(stories=>stories.map(tr))]
+    })
+  `,editorialFiles)
+  for(const [lang,columns] of editions) {
+    for(const [id,stories] of columns.entries()) {
+      for(const [run,story] of stories.entries()) {
+        const text=story.normalize('NFKC')
+        assert.ok(words[lang][run].test(text)||digits[run].test(text),lang+' product '+id+' · '+story)
+      }
+    }
+  }
 })
 
 test('machine, infrastructure and upgrade records survive removal of their subjects',()=>{

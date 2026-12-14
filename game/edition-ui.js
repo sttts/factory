@@ -87,7 +87,8 @@ function editionColumn(e) {
   if(e.kind==='patent') return patentStories
   if(e.kind==='machine') return machineStories(printedTool(e))
   if(e.kind==='upgrade') return upgradeStories[retrofitPath(null,printedTool(e))[e.months.length].id]
-  return e.kind==='line'?lineStories:buildingStories
+  if(e.kind==='line') return lineStories
+  return projectStories[e.kind==='branch'?'branch':e.project]||buildingStories
 }
 const editionQuips=new WeakMap()
 function editionCopy(pages,index) {
@@ -127,7 +128,8 @@ function editionHeading(e,legacy) {
     case 'project': {
       const name={estate:residences[e.level],perimeter:fences[e.level],rail:'Gleisanschluss',harbour:'Baudock',
         hall:'Mehr Platz in der Halle',works:'Halle'}[e.project]||buildables[e.project][0]
-      return ['Richtfest im Werk',tr(name)+(e.tiles?' · +'+e.tiles:e.project==='works'?' '+e.level:'')]
+      const tag=['hall','works','estate','harbour'].includes(e.project)?'Richtfest im Werk':'Neu in Betrieb'
+      return [tag,tr(name)+(e.tiles?' · +'+e.tiles:e.project==='works'?' '+e.level:'')]
     }
   }
 }

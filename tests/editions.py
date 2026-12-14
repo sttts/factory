@@ -189,6 +189,17 @@ def sawmill(browser):
     assert page.evaluate('issue===3 && unreadExtra===null')
     page.locator('#win-paper [data-action="extraPage:0"]').click()
     assert page.evaluate('issue===0') and 'Schnittholz' in article.inner_text()
+    assert 'Säger Franz' in article.inner_text()
+
+    # The customer's missing board at 100 explains why Hilde intervenes at 1,000.
+    page.evaluate("""()=>{
+        while(state.editions.made[9]<1000) packedForRecord(state,9)
+        updateUI(true)
+    }""")
+    page.locator('#win-paper [data-action="extraPage:1"]').click()
+    assert all(word in article.inner_text() for word in ('Kunde', '99', 'Werkstor'))
+    page.locator('#win-paper [data-action="extraPage:2"]').click()
+    assert all(word in article.inner_text() for word in ('1.000', 'Hammer', 'Lieferschein'))
     page.close()
 
 
@@ -219,7 +230,19 @@ def proofs(browser):
                 printMachine(s,o)
             }
         }
+        for(const project of ['hall','works','estate','perimeter','rail','harbour']) {
+            printExtra(s,'project',{project,level:1})
+        }
+        printExtra(s,'branch',{product:9})
+        printExtra(s,'line',{product:9,line:2})
         for(const [index,e] of b.pages.entries()) {
+            const desk=editionColumn(e)
+            if(e.kind==='project'||e.kind==='branch') {
+                if(desk===buildingStories) throw Error('Generic story for '+e.project)
+            }
+            if(e.kind==='machine'&&(devices[e.type]||e.type==='dock')) {
+                if(!machineQuips[e.type]||desk!==machineQuips[e.type]) throw Error('Generic story for '+e.type)
+            }
             proof.innerHTML=illustratedExtra(s,index)
             developPhoto(proof,s)
             const c=proof.querySelector('canvas')
