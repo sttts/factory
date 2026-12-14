@@ -175,10 +175,26 @@ def play(browser, touch):
     cash = js('state.money')
     first = goal('series')
     assert 'Werkzeugkästen' in guide.inner_text() and '95 M' in guide.inner_text()
-    assert js("$('#guide').dataset.score==='95 M'")
+    assert js("nextSeriesGoal(state).score==='95 M'")
+    if touch:
+        assert first == 'followGoal:compare'
+        assert js("""(()=>{
+            const g=nextGuideGoal(state),q=g.funding
+            const spot=orderCost(state,marketLot(state,1)),contract=orderCost(state,state.contracts[1])
+            return g.need==='cash' && spot.net<0 && contract.net>0 && q.profit===contract.net &&
+                q.required>state.money && q.payment===contract.plan.payment &&
+                $('#guide').dataset.score===Math.round(state.money)+' / '+mark(q.required)
+        })()""")
+        spot = guide.locator('[data-fold=series-spot]')
+        click('#win-guide [data-fold=series-spot] summary')
+        assert spot.locator('.row').filter(has_text='Gewinn').locator('.loss').inner_text() == js(
+            'unitMark(orderCost(state,marketLot(state,1)).net)')
+        assert 'Fehlbetrag' in guide.inner_text() and not spot.locator('[data-action="spot:1"]').count()
+    else:
+        assert js("$('#guide').dataset.score==='95 M'")
     capture('guide')
     if first != 'finishPlan:1':
-        panel = {'panel:cash': 'cash', 'reviewOffer:0': 'product'}[first]
+        panel = {'panel:cash': 'cash', 'reviewOffer:0': 'product', 'followGoal:compare': 'product'}[first]
         click(primary)
         assert page.locator(f'#win-{panel}').is_visible()
         click(f'#win-{panel} [data-action=close]')
@@ -188,19 +204,25 @@ def play(browser, touch):
     assert js('state.money') == round(cash - 95, 2) and js('!state.orderQueue.length')
     if not touch:
         advance(476)
-    goal('series', 'reviewOffer:1')
+    goal('series', 'followGoal:spot')
     buyer, qty = js('[state.contracts[1].name,state.contracts[1].qty]')
     assert qty == (60 if touch else 48)
     offer = guide.locator('.series-item ~ .row').filter(has_text=buyer)
     assert offer.locator('b').inner_text() == f'{qty} Stück'
-    if touch:
-        click('#win-guide .desk-fold[data-fold=series-spot] summary')
-        spot = guide.locator('[data-fold=series-spot]')
-        assert 'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.' in guide.inner_text()
-        assert '24 Stück' in spot.inner_text() and spot.locator('[data-action="spot:1"][data-intent=accept]').is_enabled()
-        capture('alternative')
-        assert js('!state.orderQueue.length')
+
+    # With the station placed, the smaller lot is viable on both routes. Reviewing it never signs it.
     click(primary)
+    spot = guide.locator('[data-fold=series-spot]')
+    assert guide.is_visible() and spot.evaluate('e=>e.open')
+    assert 'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.' in guide.inner_text()
+    assert spot.locator('.row').filter(has_text='Gewinn').locator('.gain').inner_text() == js(
+        'unitMark(orderCost(state,marketLot(state,1)).net)')
+    assert '24 Stück' in spot.inner_text() and spot.locator('[data-action="spot:1"][data-intent=accept]').is_enabled()
+    capture('alternative')
+    assert js('!state.orderQueue.length')
+
+    # The player can still deliberately take the larger contract after reading the shortfall.
+    click('#win-guide [data-action="reviewOffer:1"]')
     assert page.locator('#win-product .offer-slip.picked').get_attribute('data-offer') == '1'
     click('#win-product .primary-action[data-action="accept:1"]')
     assert js('state.job.product===0 && !state.runNotes?.sample')

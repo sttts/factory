@@ -44,6 +44,13 @@ function investmentReserve(s,cash=forecastCash(s),wages=payroll(s),committed=pur
   return bankAmount(cash.payments+wages+committed+(s.overdraft?.used||0))
 }
 
+// Test the cash low point before collection, without relying on credit or other customers paying on time.
+function cashNeededUntil(s,payment,spending) {
+  const funded={...s,money:s.money-s.overdraft.used,accounts:[],overdraft:{...s.overdraft,limit:0,used:0}}
+  const cash=runway(funded,null,{plan:{payment},materials:spending,transport:0,upkeep:0})
+  return Math.ceil(bankAmount(s.money-cash.minimum))
+}
+
 // Give the new line three months without a sale. Its own first lot comes after signed commitments.
 function parallelReserve(s,cost,monthlyWages,extraEnergy=0) {
   const product=s.foundingProduct??0
@@ -59,11 +66,10 @@ function parallelReserve(s,cost,monthlyWages,extraEnergy=0) {
   const profit=bankAmount(costs.net+plan.penalty-months*overhead)
 
   // Do not pay for equipment with expected receipts or an unused credit line.
-  const materials=cost+committed+firstLot+3*(monthlyWages+extraEnergy)
-  const selfFunded={...s,money:s.money-s.overdraft.used,accounts:[],overdraft:{...s.overdraft,limit:0,used:0}}
-  const cash=runway(selfFunded,lot,{plan:{payment:s.month+3},materials,transport,upkeep})
-  const minimum=cash.minimum
-  return {lot,firstLot,committed,profit,minimum,due:cash.due,required:Math.ceil(bankAmount(s.money-minimum))}
+  const spending=cost+committed+firstLot+3*(monthlyWages+extraEnergy)+transport+upkeep
+  const due=s.month+3
+  const required=cashNeededUntil(s,due,spending)
+  return {lot,firstLot,committed,profit,minimum:bankAmount(s.money-required),due,required}
 }
 
 function parallelBudget(s) {

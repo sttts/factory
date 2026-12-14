@@ -46,8 +46,9 @@ function businessAdvice(s) {
 
   // Leave the next bills and another payroll intact. Neither invoices nor unused credit are cash.
   if(s.deliveries||!s.autoOrder) {
-    const budget=s.money-investmentReserve(s,cash,wages)
-    followOnCall(s,add,budget)
+    const {committed}=purchaseBudget(s)
+    const budget=s.money-investmentReserve(s,cash,wages,committed)
+    followOnCall(s,add,budget,committed)
     if(s.deliveries) investmentCalls(s,add,budget)
   }
   return calls.sort((a,b)=>b.rank-a.rank)
@@ -85,7 +86,7 @@ function supplyCall(s,add) {
 }
 
 // Never pledge spare capacity twice. The signed queue and standing customers have first claim.
-function followOnCall(s,add,budget) {
+function followOnCall(s,add,budget,committed) {
   if(s.autoOrder||supervision(s,0,'sales')||s.orderQueue.length||
     s.job&&s.delivered+s.packed+s.lift.load<s.job.qty*.75) return
   const ids=new Set([s.product,...s.skills])
@@ -94,7 +95,9 @@ function followOnCall(s,add,budget) {
     if(!order||order.declined||quoteTaken(s,order)||proposalChanged(s,id)||dockMissing(s,id)) continue
     const estimate=orderCost(s,order),p=estimate.plan
     if(p.issue||p.investment||p.late||p.risk||estimate.net<=0) continue
-    if(openingInputs(s,id,p)+estimate.transport+estimate.upkeep>budget) continue
+    const inputs=s.lines.length?purchaseBudget(s,order).plan:p
+    const spending=openingInputs(s,id,inputs)+estimate.transport+estimate.upkeep
+    if(spending>budget||p.payment==null||cashNeededUntil(s,p.payment,committed+spending)>s.money) continue
     add('order','offer.'+s.month+'.'+id,s.job?48:64,'phone',{id,order,estimate})
     break
   }

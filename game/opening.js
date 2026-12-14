@@ -103,12 +103,12 @@ function openingBudget(s,id,order=automaticOrder(s,id)) {
     if(job===lot) break
     reserve+=p.investment+openingInputs(s,job.product,p)+orderCost(s,job,p).transport
   }
-  const {upkeep,transport}=orderCost(s,lot,plan)
+  const {upkeep,transport,net}=orderCost(s,lot,plan)
   const cash=runway(s,lot,{plan,materials:reserve,upkeep,transport})
   const minimum=cash?.minimum??null,due=plan.payment
   const wages=cash?bankAmount(payroll(s)*cash.months):null
   const affordable=!issue&&minimum!==null&&minimum>=0&&s.money>=research+equipment
-  return {id,order,tech,research,months,equipment,build,pending,materials,wages,due,income:plan.income,minimum,issue,affordable}
+  return {id,order,tech,research,months,equipment,build,pending,materials,wages,due,income:plan.income,net,minimum,issue,affordable}
 }
 
 function openingEquipment(s,{id,equipment,build,pending}) {

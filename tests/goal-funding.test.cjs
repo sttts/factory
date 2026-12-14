@@ -170,7 +170,8 @@ test('a loss on a small spot sale cannot lower the savings target for a larger v
     const purchase=p.investment+openingInputs(s,1,p)+cost.transport+cost.upkeep
     order.price=.1
     ;[orderCost(s,marketLot(s,1)).net<0,q.profit===cost.net,q.price===purchase,
-      q.required===Math.ceil(purchase+investmentReserve(s)),goalFunding(s,goal).profit<0]
+      q.required>Math.ceil(purchase+investmentReserve(s)),q.payment===4,
+      q.required===Math.ceil(purchase+4*(payroll(s)+costOfEnergy(s))),goalFunding(s,goal).profit<0]
   `)
   assert.ok(flags.every(Boolean))
 })

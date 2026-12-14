@@ -46,6 +46,12 @@ test('an accepted order and an inbound load consume their opportunities exactly 
     s.job=null
     s.money=1000
     const offer=pick('order')
+
+    // Free stock can cover all materials while a long wait for payment still breaks the company.
+    const {plan,transport,upkeep}=offer.estimate
+    s.money=Math.ceil(investmentReserve(s)+openingInputs(s,offer.id,plan)+transport+upkeep)
+    if(cashNeededUntil(s,plan.payment,transport+upkeep)<=s.money||pick('order')) throw Error('Payroll before collection')
+    s.money=1000
     selectOrder(s,offer.order)
     ;[paid===supply.cost,!duplicate,offer.estimate.net>0,s.job.qty===offer.order.qty,!pick('order')]
   `)

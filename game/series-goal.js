@@ -57,14 +57,16 @@ function seriesGuide(s,goal,card) {
   const quote=openingBudget(s,id,order||automaticOrder(s,id))
   const spot=!order&&!quote.affordable&&!quote.order.spot?openingBudget(s,id,marketLot(s,id)):null
   const plan=phase==='plan',short=!quote.affordable&&!spot?.affordable
+  const canSpot=spot&&!plan&&currentTerms(s,id)
   const actions=[]
   if(plan&&short&&!order) actions.push(s.accounts.length?cash:button('Weitere Serie prüfen','reviewOffer:'+s.foundingProduct))
   if(plan&&!s.remodel) actions.push(button('Fertigung planen','finishPlan:'+id))
+  if(canSpot&&spot.affordable&&spot.net>0&&!goal.need) actions.push(button('Tagespreis · 24 Stück','followGoal:spot'))
   if(!order) actions.push(button('Angebot ansehen','reviewOffer:'+id))
   if(plan&&!s.remodel&&!s.lines.length&&parallelReady(s)) actions.push(button('Zweite Fertigung','followGoal:parallel'))
   actions.push(button('Vorhaben ansehen','prepare:'+id))
   const tip=plan&&s.remodel?'Erst den laufenden Umbau abschließen.':
-    spot?.affordable?'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.':
+    spot?.affordable&&spot.net>0?'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.':
     plan&&short?'Halte genug Geld für Material und Löhne zurück. Du kannst den Bau schon planen.':
     plan?'Lege den Standort fest. Erst die Bauzusage kostet Geld.':
     short?'Halte genug Geld für Material und Löhne zurück.':
@@ -73,8 +75,8 @@ function seriesGuide(s,goal,card) {
     'Prüfe Preis und Frist für die erste Serie.'
   const lot=row(properName(tr(quote.order.name)),quote.order.qty+' Stück')
   const low=!quote.affordable&&quote.minimum!=null?row('Tiefster Kontostand bis '+dateAt(quote.due),profitLabel(quote.minimum)):''
-  const estimate=panelFold('series-budget','Finanzbedarf · Schätzung',openingBudgetRows(s,quote))
+  const estimate=panelFold('series-budget','Finanzbedarf · Schätzung',row('Gewinn',profitLabel(quote.net))+openingBudgetRows(s,quote))
   const alternative=spot?panelFold('series-spot','Tagespreis · 24 Stück · Zahlung bei Abholung.',
-    openingBudgetRows(s,spot)+(plan||!currentTerms(s,id)?'':group(spotOrderButton(s,id)))):''
+    row('Gewinn',profitLabel(spot.net))+openingBudgetRows(s,spot)+(canSpot?group(spotOrderButton(s,id)):'')):''
   return card('machines',title,tip,actions,badge+openingEquipment(s,quote)+lot+low,alternative+estimate+openingPayment(s))
 }

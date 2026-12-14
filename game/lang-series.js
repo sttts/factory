@@ -4,6 +4,8 @@ registerLocale(`
 Voraussetzungen|Requirements|Conditions|Requisiti|Requisitos|必要な条件|前提条件
 Sparen|Save up|Épargner|Risparmiare|Ahorrar|貯蓄|储备资金
 Danach|Then|Ensuite|Poi|Después|その次|下一步
+Zeigt Gewinn und Kosten für 24 Stück. Erst die Bestätigung startet den Auftrag.|Shows profit and costs for 24 units. The order starts only after confirmation.|Affiche les bénéfices et coûts de 24 pièces. Confirme pour lancer la commande.|Mostra utili e costi per 24 pezzi. L’ordine parte solo dopo la conferma.|Muestra beneficios y costes de 24 unidades. El pedido empieza al confirmar.|24個分の利益と費用を表示します。確定すると受注します。|查看24件的利润与成本。确认后才会接单。
+Die Rücklage reicht bis zur Zahlung im {0}.|The reserve covers costs until payment in {0}.|La réserve couvre les frais jusqu’au paiement en {0}.|La riserva copre le spese fino al pagamento di {0}.|La reserva cubre los gastos hasta el pago en {0}.|{0}の入金までの費用を見込んでいます。|准备金可维持至{0}收款。
 Rentables Angebot finden|Find a profitable order|Trouver une commande rentable|Trova un ordine redditizio|Busca un pedido rentable|利益の出る受注を探す|寻找有利可图的订单
 Nach Ausbau ohne Einnahmen bis {0}|After expansion without income until {0}|Après extension, sans recettes jusqu’en {0}|Dopo l’ampliamento senza ricavi fino a {0}|Tras ampliar sin ingresos hasta {0}|増設後、{0}まで入金なしの場合|扩建后至{0}无收入时
 Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.|At these prices there is no profit. Compare offers or wait for better prices.|À ces prix, aucun bénéfice. Compare les offres ou attends de meilleurs prix.|A questi prezzi non c’è guadagno. Confronta le offerte o attendi prezzi migliori.|Con estos precios no hay beneficio. Compara ofertas o espera mejores precios.|この価格では利益が出ません。見積もりを比較するか、値上がりを待ちましょう。|按当前价格无法盈利。请比较报价或等待价格回升。

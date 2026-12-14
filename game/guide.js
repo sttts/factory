@@ -174,7 +174,7 @@ function goalFunding(s,goal) {
 
   // Price the smallest viable lot. A profitable contract must cover its own inputs, even if a smaller spot sale would cost less.
   const {committed,plan}=purchaseBudget(s,lot)
-  let profit
+  let profit,payment
   if(lot) {
     let estimate=orderCost(s,lot,plan)
     if(lot.spot&&estimate.net<=0) {
@@ -186,11 +186,13 @@ function goalFunding(s,goal) {
     }
     price=estimate.plan.investment+openingInputs(s,lot.product,estimate.plan)+estimate.transport+estimate.upkeep
     profit=estimate.net
+    payment=estimate.plan.payment
   }
   const research=[...studies].reduce((sum,id)=>sum+(waitForStandard(s,id)?0:researchQuote(s,id).cost),0)
   const reserve=investmentReserve(s,forecastCash(s),payroll(s),committed)
-  const required=Math.ceil(bankAmount(price+research+reserve))
-  return {price,research,upgrade,studies:[...studies],committed,required,profit}
+  const floor=Math.ceil(bankAmount(price+research+reserve))
+  const required=payment==null?floor:Math.max(floor,cashNeededUntil(s,payment,price+committed+research))
+  return {price,research,upgrade,studies:[...studies],committed,required,profit,payment}
 }
 
 function fundingRows(s,goal) {
@@ -199,7 +201,7 @@ function fundingRows(s,goal) {
   const sum=row('Finanzbedarf',mark(required))+row('Verfügbar',unitMark(s.money))+
     (short>0?row('Fehlbetrag',unitMark(short)):'')
   if(!line) {
-    const {research,studies,committed}=goal.funding
+    const {research,studies,committed,payment}=goal.funding
     const projects=studies.map(id=>{
       const yearNeeded=researchYear(s,id)
       const date=yearNeeded>year(s)?'Ab '+yearNeeded+' · ':''
@@ -208,8 +210,10 @@ function fundingRows(s,goal) {
     }).join('')
     const purchase=price?row('Investition',unitMark(price)):''
     const orders=committed?row('Laufende Aufträge',unitMark(committed)):''
+    const note=payment!=null?'Die Rücklage reicht bis zur Zahlung im '+dateAt(payment)+'.':
+      'Die Reserve deckt die nächsten Rechnungen und einen weiteren Monatslohn für das Team.'
     return projects+purchase+orders+row('Betriebsreserve',unitMark(required-price-research-committed))+sum+
-      '<small>Die Reserve deckt die nächsten Rechnungen und einen weiteren Monatslohn für das Team.</small>'
+      '<small>'+note+'</small>'
   }
   const {type,reuse,firstLot,lot,committed,wages,wins,staff,land}=line
   const parts=tr(buildables[type][0])+(reuse?'':' + '+tr('Packtisch'))
@@ -393,6 +397,14 @@ function guideAction(s,command,arg,win) {
     }
   }
   if(arg==='compare') showOffer()
+  if(arg==='spot') {
+    const offer=win.querySelector('[data-fold="series-spot"]')
+    if(offer) {
+      offer.open=true
+      offer.querySelector('summary').focus()
+      offer.scrollIntoView({block:'start'})
+    }
+  }
   if(arg==='air') {
     focusInspection(s,'Abluft',true)
     openPanel('overlays')
@@ -418,6 +430,7 @@ function guideAction(s,command,arg,win) {
 
 function goalHelp(arg='') {
   if(arg==='compare') return tr('Sortiert die Angebote nach Gewinn pro Monat. Du entscheidest, was du annimmst.')
+  if(arg==='spot') return tr('Zeigt Gewinn und Kosten für 24 Stück. Erst die Bestätigung startet den Auftrag.')
   if(arg==='air') return actionHelp('overlay','Abluft')
   if(arg==='dock') return actionHelp('panel','water')
   if(openingHelp(arg)) return tr(openingHelp(arg))
