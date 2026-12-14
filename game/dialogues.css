@@ -271,6 +271,12 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .window .letter .row { clear: both }
 .window .letter .group { margin-bottom: 0 }
 .window.hire .letter:focus { outline:3px solid #006999; outline-offset:1px }
+.hire-choices { display:flex; gap:5px; margin:8px 0 }
+.window.hire .hire-choices button { flex:1 1 0; min-width:0; padding:4px; min-height:44px; overflow-wrap:anywhere; white-space:normal }
+.hire-group { overflow-wrap:anywhere }
+.hire-group .hire-roles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; margin-bottom:8px }
+.hire-group .row { font-size:14px; margin:3px 0 }
+.window.hire .hire-group button { width:100%; min-height:44px; white-space:normal }
 .window .letter.dossier { margin-top: 5px; background: #eddaaa; border-left: 10px solid #b7844a }
 .dossier h3 { margin: 5px 0 0; font-size: 1.35em }
 .dossier small { font: 700 12px monospace; color: #995030 }

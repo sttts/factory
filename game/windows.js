@@ -633,15 +633,15 @@ function applicationNote(w) {
   return w.application?'<br><small>'+asides.earlierTrade+' · '+previousTrades[w.application.story]+'</small>':''
 }
 
-function mailPanel(s) {
+function mailPanel(s,win={}) {
+  const current=payroll(s),head=hiringChoices(s,win.hireQuote,current)
+  if(win.hireQuote) return head
   const seen=new Set()
-  const places=staffLimit(s)-s.workers.length
   const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
-  return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+routineOffer(s,'staff')+
+  return head+
     (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
     (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
-    (s.plots&&places>0?group(groupHireButton(s,10),places>10?groupHireButton(s,50):''):'')+
     s.applicants.map((w,i)=>{
       const letter=application(w)
       const unique=!seen.has(letter)
@@ -649,10 +649,10 @@ function mailPanel(s) {
       const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
       seen.add(body)
       return '<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
-        hiringPay(s,w)+
+        hiringPay(s,w)+row('Lohnsumme danach',unitMark(current+monthlyWage(s,w))+' / Monat')+
         interviewPanel(w)+
         group(button('Einstellen','hire:'+i,s.workers.length>=staffLimit(s)),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
-    }).join('')
+    }).join('')+routineOffer(s,'staff')
 }
 
 // The same personnel file can be read during a mandatory visit without granting a raise or ending it.
@@ -839,7 +839,7 @@ function panelText(id,s,win) {
     case 'canteen': return canteenPanel(s)
     case 'shift': return managementLink()+shiftPanel(s)
     case 'pay': return payPanel(s,win)
-    case 'hire': return mailPanel(s)
+    case 'hire': return mailPanel(s,win)
     case 'worker': return workerPanel(s,win)
     case 'cash': {
       const c=forecastCash(s)
