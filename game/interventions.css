@@ -14,7 +14,7 @@
 .intervention small {display:block;font-size:12px}
 .intervention progress {accent-color:#147767;vertical-align:middle;width:54%;height:13px}
 
-/* Hilde comments below the actions, without obscuring them or opening another window. */
+/* The affected worker comments below the actions, without obscuring them or opening another window. */
 .intervention-advice {
   display:flex;
   align-items:flex-start;
@@ -25,5 +25,8 @@
   font:14px/1.25 Georgia,serif;
   overflow-wrap:anywhere;
 }
-.intervention-advice .hilde-portrait {flex:0 0 46px}
+:is(.intervention-advice,.machine-advice) .mug {
+  width:46px; height:48px; object-fit:contain; flex:none;
+  background:linear-gradient(#aadad5,#ffedc3); border:2px solid var(--ink); border-radius:42% 42% 9px 9px;
+}
 .intervention-advice b {color:#7f2e21}

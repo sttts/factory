@@ -53,6 +53,10 @@
 #win-briefing .group { display:flex; margin:9px 0 0; gap:6px; flex-wrap:wrap }
 #win-briefing .group button { flex:auto; min-height:36px }
 #win-briefing button[data-action="briefing:thanks"] { background:#bcf3cd }
+#win-briefing .briefing-warning { display:block; font-size:14px; color:#a32e19 }
+#win-briefing .fix-options { margin-block:6px }
+#win-briefing .fix-option button { width:100% }
+#win-briefing [data-action^="remedy:apply:stagger:"] { border-width:3px }
 #briefingShelf:empty { display:none }
 #briefingShelf { flex:none; max-height:32dvh; overflow:auto }
 #briefingShelf #win-briefing { position:static; width:100%; max-height:none; border-radius:0 }

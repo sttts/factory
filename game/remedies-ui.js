@@ -46,17 +46,33 @@ function remedyCard(s,cause,o,first) {
   if(o.gain!==undefined) details.push(tr('Schätzung')+' +'+o.gain+' '+tr('Stück pro Monat'))
   if(o.perUnit) details.push(tr(unitMark(o.perUnit))+' × '+tr(departments[cause.part][3]))
   const clue=first&&!blocked?'<strong>'+tr('Empfohlene Maßnahme')+'</strong>':''
+  const note=key==='stagger'?'Der Wagen kommt durch. Getrennte Pausen drücken die Stimmung.':o.note
   const costs=key==='route'||view?'':tr('Einmalig')+' '+tr(mark(o.cost))+' · '+tr('Monatlich')+' '+tr(mark(o.monthly))
   return '<article class="fix-option'+(clue?' best':'')+'">'+clue+control+
     '<div translate="no">'+(details.length?'<b>'+details.join(' · ')+'</b>':'')+
-    (costs?'<small>'+costs+'</small>':'')+'<span>'+tr(o.note)+'</span>'+
+    (costs?'<small>'+costs+'</small>':'')+'<span>'+tr(note)+'</span>'+
     (o.blocked?'<em>'+tr(o.blocked)+'</em>':'')+'</div></article>'
 }
+// Use a colleague who knows this station. Unstaffed lines get an unsigned workshop note.
+function shopVoice(s,workers,job) {
+  const available=w=>w.onDuty&&!w.sick&&!w.training
+  const w=s.workers.find(w=>workers?.has(w.serial)&&available(w))||s.workers.find(w=>w.job===job&&available(w))
+  return w?{face:personnelFace(w,s,workerMood(s,w)),name:properName(w.name)}:{face:'',name:'Werkstatt'}
+}
+
+function floorAdvice(s,cause,choice) {
+  const line=problemAdvice(s,cause,choice)
+  if(!line) return ''
+  const job=cause.kind==='wear'?'Instandhaltung':cause.stage==='pack'?'Verpackung':cause.stage==='cart'?'Transport':'Lager'
+  const {face,name}=shopVoice(s,cause.workers,job)
+  return '<aside class="intervention-advice">'+face+'<div><b>'+name+'</b> <i>'+line+'</i></div></aside>'
+}
+
 function remedyPanel(s,cause) {
   if(cause?.reason==='Abgase'&&clearingAir(s))
     return paragraph('Ohne neue Abgase sinkt die Belastung jeden Monat um 30 Prozentpunkte.')
   const offers=remedyOffers(s,cause)
-  const advice=problemAdvice(s,cause,offers[0]?.key)
+  const advice=floorAdvice(s,cause,offers[0]?.key)
   const hardware=retrofitRemedy(s,cause)
   if(!offers.length&&!hardware) return advice
   const cards=offers.map((o,i)=>remedyCard(s,cause,o,i===0))

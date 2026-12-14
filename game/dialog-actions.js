@@ -84,7 +84,8 @@ const dialogSteps={
   visit:'[data-action="appointment:resume"]',
   worker:'.worker-answer button:enabled',
   patents:'[data-action^="patentFile:"]:enabled',
-  briefing:'.invention ~ .group [data-action="briefing:advice"], .invention button:enabled',
+  briefing:'.invention button:enabled, [data-action="briefing:admit"], [data-action="briefing:advice"], '+
+    '[data-action="briefing:door"], [data-action="briefing:service"], [data-action="briefing:open"]',
   safety:'[data-action="repair"]:enabled, [data-action="releaseFloor"]:enabled',
   exhaust:'[data-action="ductQuote"]'
 }

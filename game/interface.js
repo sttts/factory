@@ -305,6 +305,7 @@ function act(win,action) {
   if(command==='problemList') return showProblem(null)
   if(command==='problemMotion') return toggleProblemMotion()
   if(command==='remedy') {
+    if(id==='briefing') return visitRemedy(s,win,action)
     const cause=problemById(s,problemSelection(s)||win.leadId)
     remedyAction(s,cause,action)
     return updateUI(true)

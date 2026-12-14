@@ -193,7 +193,7 @@ test('malformed follow-ups are discarded without touching the company',()=>{
   assert.deepEqual([...flags],[true,false,false,false,false,false,false,false,false,200])
 })
 
-test('Hilde speaks about the current problem, varies on recurrence and has all seven language versions',()=>{
+test('The crew speaks about the current problem, varies on recurrence and has all seven language versions',()=>{
   const flags=model(shop+`
     compileMessages()
     const r=packing(),data=serialize(s)
@@ -216,4 +216,28 @@ test('Hilde speaks about the current problem, varies on recurrence and has all s
   `,['i18n','lang-action-help','lang-satire','lang-core','lang-plants','lang-windows','lang-machines',
     'lang-inspection','lang-interventions','hilde-ui'])
   assert.deepEqual([...flags],[true,true,true,10,true,true,true,true,true,true,true])
+})
+
+test('the named witness follows the measured change across reload, including the decision to wait',()=>{
+  for(const action of ['assign','wait']) {
+    const flags=model(shop+`
+      const r=packing(),w=s.workers[3]
+      s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:'busy-0-pack',serial:w.serial,start:s.time,phase:'advice'}}
+      relieve()
+      recordIntervention(s,r,'${action}')
+      const id=s.problemFollowup.witness
+      delete s.briefings.current
+      advance(8,2)
+      reload()
+      const quiet=!witnessRemark(s,s.problemFollowup)
+      advance(16,2)
+      const f=s.problemFollowup
+      const result=[id===w.serial,quiet,f.result,problemFollowup(s).includes(w.name),
+        s.messages[0].text.includes(w.name),notices.length]
+      s.workers=s.workers.filter(p=>p.serial!==id)
+      result.push(!witnessRemark(s,f))
+      result
+    `)
+    assert.deepEqual([...flags],[true,true,'gain',true,true,action==='wait'?0:1,true])
+  }
 })
