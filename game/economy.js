@@ -494,11 +494,13 @@ function marketLot(s,i) {
 }
 
 // A monthly quote belongs to one line. Spot lots and separate negotiations can repeat.
-function quoteTaken(s,quote) {
+function acceptedQuote(s,quote) {
   const same=j=>j&&!j.spot&&!bindingOrder(j)&&j.product===quote.product&&j.name===quote.name&&
     j.qty===quote.qty&&j.due-(j.extended?3:0)===quote.due
-  return same(s.job)||s.orderQueue.some(same)||
-    s.lines.some(l=>!l.spot&&l.product===quote.product&&l.accepted===s.month)
+  return same(s.job)?s.job:s.orderQueue.find(same)
+}
+function quoteTaken(s,quote) {
+  return !!acceptedQuote(s,quote)||s.lines.some(l=>!l.spot&&l.product===quote.product&&l.accepted===s.month)
 }
 function automaticOrder(s,id) {
   const quote=s.contracts[id]

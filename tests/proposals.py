@@ -107,6 +107,67 @@ def check(browser, width, height, touch):
     action(plan, 'accept:1')
     assert js("state.orderQueue.length===1 && state.orderQueue[0].product===1 && !state.proposals.length")
     assert 'Angenommen' in plan.inner_text()
+    assert js("document.getElementById('win-prepare').preparedLot===state.orderQueue[0]")
+
+    # Prepare a particular lot, not another batch of the same product at the current market price.
+    js('''()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity)
+        selectOrder(s,s.contracts[0])
+        selectOrder(s,marketLot(s,0))
+        openPanel('order')
+        updateUI(true)
+    }''')
+    queued = orders.locator('article[data-stage=queued]')
+    choose(queued.first.locator('.order-slip'))
+
+    def prepare_lot(position):
+        ticket = queued.nth(position-1)
+        comparison = ticket.locator('.deadline-comparison').inner_text()
+        expected = js('''n=>{
+            const o=state.orderQueue[n-1]
+            const {net,plan}=orderCost(state,o)
+            const delta=settlement(state,extendedOrder(o),plan.load).income-plan.income
+            return [orderLabel(o),dateAt(Math.floor(plan.load/MONTH))+' · Tag '+(1+Math.floor(plan.load%MONTH)),
+                    dateAt(plan.payment),flowAmount(net,true),flowAmount(net+delta,true),flowAmount(delta)]
+        }''', position)
+        assert all(t in ticket.inner_text() for t in expected[1:]), (ticket.inner_text(), expected)
+        before = js('serialize(state)')
+        action(ticket, 'prepare:lot')
+        assert js('n=>document.getElementById("win-prepare").preparedLot===state.orderQueue[n-1]', position)
+        assert 'Warteliste · '+str(position) in plan.inner_text()
+        assert plan.locator('.deadline-comparison').inner_text() == comparison
+        assert all(t in plan.inner_text() for t in expected), (plan.inner_text(), expected)
+        assert not plan.locator('[data-action^="accept:"]').count()
+        assert js('serialize(state)') == before
+
+    prepare_lot(1)
+    action(plan, 'returnProduct')
+    choose(queued.first.locator('[data-queue=down]'))
+    prepare_lot(2)
+    js('state.month++;state.time+=MONTH;refreshMarket(state);updateUI(true)')
+    assert js('orderLabel(state.orderQueue[1])') in plan.inner_text()
+    assert not plan.locator('[data-action^="accept:"]').count()
+    action(plan, 'returnProduct')
+    prepare_lot(2)
+
+    # Reopen the same agreement from a save, then explicitly add the replacement month's offer.
+    js('panels.replaceChildren();state=deserialize(serialize(state));openPanel("order");updateUI(true)')
+    choose(queued.nth(1).locator('.order-slip'))
+    prepare_lot(2)
+    for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        js('code=>{languageChoice=code;updateLanguage()}', code)
+        assert ('Gewinndifferenz' in plan.inner_text()) == (code == 'de')
+        assert plan.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
+    action(plan, 'reviewOffer:0')
+    book = page.locator('#win-product')
+    assert 'Zusätzlicher Auftrag' in book.inner_text()
+    action(book, 'accept:0')
+    assert js('state.orderQueue.length===3 && state.orderQueue[2].price===state.contracts[0].price')
+    action(book, 'returnProduct')
+    assert js('orderLabel(state.orderQueue[1])') in plan.inner_text()
+    js("editOrder(state,state.orderQueue[1],'remove');updateUI(true)")
+    assert 'nicht mehr offen' in plan.inner_text() and not plan.locator('[data-action^="accept:"]').count()
     assert not errors, errors[:2]
     page.close()
 

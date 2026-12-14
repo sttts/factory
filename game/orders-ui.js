@@ -59,7 +59,7 @@ function productNavigation(win,action) {
     if(!['catalog','product','order','prepare','component','market','lab','clients'].includes(win.dataset.kind)) return
   } else if(!routes.includes(command)) return
   const content=win.querySelector('.content'),book=offerBooks.get(state)
-  const goal=win.classList.contains('overview')?{...win.board}:win.partAdvice||win.upgradeGoal
+  const goal=win.classList.contains('overview')?{...win.board}:win.preparedLot||win.partAdvice||win.upgradeGoal
   return {kind:win.dataset.kind,goal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
     lab:win.lab&&{book:{...win.lab},sheet:content.querySelector('.lab-sheet').scrollTop,list:content.querySelector('.lab-stack').scrollTop},
     query:content.querySelector('.catalog-search input')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
@@ -333,13 +333,28 @@ function proposalList(s) {
   }).join('')
 }
 
+// A fresh offer for an existing product is an extra contract, not a change to the signed quantity.
+function additionalOrder(s,o) {
+  const quantity=s.orderQueue.reduce((sum,j)=>sum+(j.product===o.product&&!j.internal?j.qty:0),0)
+  return quantity?'<small class="extra-lot"><b>Zusätzlicher Auftrag</b> · Warteliste · '+
+    quantity+' → '+(quantity+o.qty)+' × '+products[o.product].name+'</small>':''
+}
+
 let prepareId=0
-function preparePanel(s) {
-  const id=prepareId,e=offerQuote(s,id)
+function preparePanel(s,win={}) {
+  const id=prepareId
+
+  // Keep the exact lot across month-end, queue edits and the transition into production.
+  win.preparedLot??=acceptedQuote(s,s.contracts[id])
+  const lot=win.preparedLot
+  const active=lot&&s.job&&(s.job===lot||lot.estimate&&s.job.estimate===lot.estimate)
+  const position=s.orderQueue.indexOf(lot)+1
+  if(lot&&!active&&!position) return paragraph('Dieser Auftrag ist nicht mehr offen.')+link('Zum Auftragsbuch','order')
+  const e=offerQuote(s,id,active?s.job:lot)
   const {order,plan,net}=e
-  const saved=savedProposal(s,id)
-  const taken=quoteTaken(s,order)
-  const reviewed=currentTerms(s,id)
+  const saved=!lot&&savedProposal(s,id)
+  const taken=!!lot||quoteTaken(s,s.contracts[id])
+  const reviewed=!taken&&currentTerms(s,id)
   const checks=proposalChecks(s,id,e)
   const next=checks.find(c=>!c.ready&&c.label)
   const steps=checks.map(c=>{
@@ -350,21 +365,28 @@ function preparePanel(s) {
   }).join('')
   const pin=saved?button('Nicht mehr merken','forgetOffer:'+id):
     !taken&&!order.declined&&reviewed?button('Vorhaben merken','rememberOffer:'+id):''
-  const decision=taken?link('Aufträge','order'):order.declined?'':!reviewed?
+  const decision=taken?link('Zum Auftragsbuch','order'):order.declined?'':!reviewed?
     button('Konditionen geändert · Prüfen','reviewTerms:'+id):
     button('Auftrag annehmen','accept:'+id,!s.skills.includes(id)||dockMissing(s,id)&&!s.job&&!s.orderQueue.length)
   const warning=plan.issue||(plan.late?'Verzugsabzug · −'+mark(plan.penalty):'')
-  const old=proposalChanged(s,id)?row('Bisher',properName(tr(saved.name))+' · '+orderLabel(saved)):''
+  const old=saved&&proposalChanged(s,id)?row('Bisher',properName(tr(saved.name))+' · '+orderLabel(saved)):''
+  const status=active?'In Produktion':position?'Warteliste · '+position:''
+  const extra=!taken&&!order.declined?additionalOrder(s,order):''
+  const dates=orderDates(s,order,e)
+  const note=lot?'Angenommen · Die Vorbereitung löst keinen weiteren Auftrag aus.':taken?'Angenommen':
+    order.declined?tradeCopy.declined:saved?'Unter Aufträge gespeichert. Noch kein Auftrag.':
+    'Merken ist unverbindlich. Die Lieferfrist läuft ab Annahme.'
   return '<section class="proposal"><div class="proposal-header">'+sampleImage(id,false)+
     '<div><strong>'+products[id].name+'</strong><small>'+order.name+'</small></div>'+
     '<div><small>Geschätzter Gewinn</small><b class="'+flowSign(net)+'">'+flowAmount(net,true)+'</b></div></div>'+
-    old+row('Liefertermin',orderLabel(order))+row('Investition',mark(finishBudget(s,id)))+
-    (warning?'<small class="loss">⚠ '+warning+'</small>':'')+
-    group(pin,decision)+
-    '<small>'+(taken?'Angenommen':order.declined?tradeCopy.declined:saved?'Unter Aufträge gespeichert. Noch kein Auftrag.':'Merken ist unverbindlich. Die Lieferfrist läuft ab Annahme.')+'</small>'+
+    old+row(status||'Liefertermin',orderLabel(order))+extra+
+    (lot?dates:row('Investition',mark(finishBudget(s,id)))+(warning?'<small class="loss">⚠ '+warning+'</small>':''))+
+    '<small>'+note+'</small>'+(lot?'':group(pin,decision))+
     '<div class="proposal-heading"><b>Produktionsbereitschaft</b>'+proposalProgress(checks)+'</div>'+steps+
-    panelFold('quote-'+id,'Kalkulation',orderDates(s,order,e)+routeDetails(s,order,e,finishBudget(s,id)))+
-    group(button('Angebote vergleichen','reviewOffer:'+id),button('Produktkatalog','catalog:'+id))+'</section>'
+    panelFold('quote-'+id,'Kalkulation',(lot?'':dates)+routeDetails(s,order,e,finishBudget(s,id)))+
+    group(lot?decision:'',button(lot&&!quoteTaken(s,s.contracts[id])&&!s.contracts[id].declined?
+      'Angebot ansehen · '+orderLabel(s.contracts[id]):'Angebote vergleichen','reviewOffer:'+id),
+      button('Produktkatalog','catalog:'+id))+'</section>'
 }
 function productOffers(s,id) {
   if(!s.skills.includes(id)) return row('Forschung fehlt',button('Forschungsweg','upgradePath:'+productTech(id)))
@@ -374,23 +396,34 @@ function productOffers(s,id) {
   return reset+offerCard(s,id,false)
 }
 
+// Compare the two real invoices against the same production slot, including per-piece rounding.
+function deadlineComparison(s,o,e) {
+  if(e.plan.issue||o.spot||o.internal||bindingOrder(o)||o.extended) return ''
+  const extended=extendedOrder(o)
+  const delta=settlement(s,extended,e.plan.load).income-e.income
+  return '<div class="deadline-comparison">'+
+    row('Geschätzter Gewinn · '+dateAt(o.due),flowAmount(e.net,true))+
+    row('Frist +3 Monate · '+dateAt(extended.due),flowAmount(e.net+delta,true))+
+    row('Preis −8 % · Gewinndifferenz','<span class="'+flowSign(delta)+'">'+flowAmount(delta)+'</span>')+
+    (s.orderQueue.includes(o)?'<small>Verlängern ab Produktionsbeginn.</small>':'')+'</div>'
+}
+
 function orderDates(s,o,e) {
   const plan=e.plan,cost=e.income-e.net
-  const alternative=income=>mark(income)+' · Geschätzter Gewinn · '+flowAmount(income-cost,true)
-  const extended=o.spot||bindingOrder(o)||o.extended?null:settlement(s,extendedOrder(o),plan.load)
+  const reduced=Math.round(o.qty*o.price*.8)
   const day=d=>dateAt(Math.floor(d/MONTH))+' · Tag '+(1+Math.floor(d%MONTH))
   const load=plan.range?plan.range.map(day).join(' – '):day(plan.load)
   return donationUnitsRow(o)+(plan.issue?row('Termin offen',plan.issue):
-    row('Produktionsbeginn',day(plan.start))+row('Fertigstellung',day(plan.finish))+
     row('Verladung',load)+row('Zahlungseingang',o.spot?day(plan.load):dateAt(plan.payment)))+
     (o.spot?'':row('Lieferfrist',dateAt(o.due)))+
     (plan.penalty?row('Verzugsabzug','−'+mark(plan.penalty)):'')+
+    deadlineComparison(s,o,e)+
     '<details data-fold="dates-'+o.product+'"><summary>'+(plan.measured?'Gemessener Takt':'Theoretischer Takt')+
     ' · '+Math.round(plan.rate)+' Stück / Monat</summary>'+
+    (plan.issue?'':row('Produktionsbeginn',day(plan.start))+row('Fertigstellung',day(plan.finish)))+
     row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.months+' Mon.')+
     row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(cost))+
-    (o.spot?'':row('Verzugsabzug · 20 %',alternative(Math.round(o.qty*o.price*.8))))+
-    (extended?row('Frist +3 Monate · Preis −8 %',alternative(extended.income)):'')+
+    (o.spot?'':row('Verzugsabzug · 20 %',mark(reduced)+' · Geschätzter Gewinn · '+flowAmount(reduced-cost,true)))+
     '</details>'
 }
 
@@ -414,7 +447,7 @@ function offerActions(s,id,taken) {
   const accept=button(action,'accept:'+id,taken||o.declined)
   const decline=o.requestKey&&!taken&&!o.declined?button(tradeCopy.decline,'declineQuote:'+id):''
   return {
-    main:(queued&&!taken&&!o.declined?'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
+    main:(queued&&!taken&&!o.declined?additionalOrder(s,o)+'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
       group(taken||o.declined?'':button('Vorhaben ansehen','prepare:'+id),accept,taken||o.declined?spot:''),
     more:group(taken||o.declined?'':spot,decline,taken?button('Warteliste zeigen','orderList:queued'):'',
       taken||o.declined?button('Produktion vorbereiten','prepare:'+id):'')
@@ -479,15 +512,19 @@ function orderDetail(s,entry,{estimate,gross,profit}) {
       group(pickup?'':'<button data-queue="line" data-intent="view">Linie '+line+' ↗</button>',product)
   }
 
-  const production=active?requestCard(s,o)+orderSteps(s)+problemCard(s)+
-    (employee(s,7)?'':stationStaff(s,7,'Stapler'))+(s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):''):''
-  const logistics=active?row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
+  const dates=orderDates(s,o,estimate)
+  const equipment=finishAdvice(s,o,estimate)
+  const paymentNote=o.internal||!estimate.plan.issue?'':paragraph(payment)
+  if(!active) return value+dates+paymentNote+group(button('Produktion vorbereiten','prepare:lot'),product)+equipment
+
+  const production=requestCard(s,o)+orderSteps(s)+problemCard(s)+
+    (employee(s,7)?'':stationStaff(s,7,'Stapler'))+(s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):'')
+  const logistics=row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
     row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load)+
-    group(button('Material','followGoal:market'),button('Wagen','find')):''
-  const actions=active?group(link('Kalkulation','estimate'),link('Materialfluss & Engpässe','production'),
-    o.spot||o.extended||bindingOrder(o)?'':button('Frist +3 Monate · Preis −8 %','extend'),product):
-    group(button('Produktion vorbereiten','prepare:'+o.product),product)
-  return finishAdvice(s,o,estimate)+production+value+orderDates(s,o,estimate)+(o.internal||!estimate.plan.issue?'':paragraph(payment))+actions+logistics
+    group(button('Material','followGoal:market'),button('Wagen','find'))
+  const actions=group(link('Kalkulation','estimate'),link('Materialfluss & Engpässe','production'),
+    o.spot||o.extended||bindingOrder(o)?'':button('Frist +3 Monate · Preis −8 %','extend'),product)
+  return equipment+production+value+dates+paymentNote+actions+logistics
 }
 
 function updateOrderSection(el,text) {

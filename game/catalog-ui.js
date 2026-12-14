@@ -33,7 +33,13 @@ function industryAction(s,command,arg,win) {
     case 'rememberOffer': if(currentTerms(s,id)) rememberOffer(s,id);break
     case 'forgetOffer': forgetOffer(s,id);break
     case 'proposalParts': openPanel('parts',{proposal:id});break
-    case 'prepare':prepareId=id;openPanel('prepare');break
+    case 'prepare': {
+      const lot=arg==='lot'?win.expandedOrder:null
+      if(arg==='lot'&&!lot) break
+      prepareId=lot?.product??id
+      openPanel('prepare',lot)
+      break
+    }
     case 'planAir':inspectExhaust(s,arg?installedFinish(s,id):s.presses[0]);break
     case 'locateTool': {
       const o=s.objects.find(o=>o.type+'-'+cell(o.x,o.y)===arg)

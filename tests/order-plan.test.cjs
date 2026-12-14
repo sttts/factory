@@ -47,6 +47,40 @@ test('two signed jobs set the earliest start and the cash date, while a blocked 
   assert.deepEqual([...result],[true,true,true,true,true,false,null,'Fehlt · Lackhülsen · Teilezukauf aus',null,'Versand unbesetzt'])
 })
 
+test('signed quotes use their one live queue slot, including reorders, extensions and a new trading month',()=>{
+  const flags=model(`
+    let s=startShift()
+    selectOrder(s,s.contracts[0])
+    selectOrder(s,marketLot(s,0))
+    const result=[]
+    const compare=(i)=>{
+      const o=s.orderQueue[i],e=offerQuote(s,0),m=marketQuote(s,0)
+      const actual=orderCost(s,o)
+      result.push(e.order===o,m.job===o,e.plan.load===actual.plan.load,
+        m.estimate.net===actual.net,e.plan.payment===actual.plan.payment)
+    }
+    compare(0)
+    editOrder(s,s.orderQueue[0],'down')
+    compare(1)
+    s=deserialize(serialize(s))
+    compare(1)
+    const lot=s.orderQueue[1]
+    s.month++
+    s.time+=MONTH
+    refreshMarket(s)
+    result.push(offerQuote(s,0).order===s.contracts[0],offerQuote(s,0,lot).net===orderCost(s,lot).net)
+    s=startShift()
+    s.job=null
+    selectOrder(s,s.contracts[0])
+    const extended=settlement(s,extendedOrder(s.job),orderPlan(s,s.job).load)
+    extendContract(s)
+    const estimate=offerQuote(s,0)
+    result.push(estimate.order===s.job,estimate.income===extended.income)
+    result
+  `)
+  assert.ok(flags.every(Boolean))
+})
+
 test('actual bottleneck rate, variation, parts purchase and maintenance change the forecast without rerolling offers',()=>{
   const result=model(`
     const s=startShift()

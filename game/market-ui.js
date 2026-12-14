@@ -175,7 +175,7 @@ function boardDetails(s,item) {
       row('Ausgaben je Stück',unitMark((estimate.income-estimate.net)/job.qty))+
       (estimate.plan.penalty?row('Verzugsabzug',flowAmount(-estimate.plan.penalty/job.qty,true)):'')+
       row('Marge je Stück','<span class="'+flowSign(profit)+'">'+flowAmount(profit,true)+' · '+margin+' %</span>')+
-      (quoteTaken(s,job)?'<small>Angenommen</small>':'')+'</div>'+
+      (quoteTaken(s,s.contracts[id])?'<small>Angenommen</small>':'')+'</div>'+
       row('Tagespreis',unitMark(s.prices[id])+(s.sales[1]?' '+priceTrend(s,id):''))+
       (s.volumes?.length?row('Absatz in '+s.volumes.length+' Mon.',share.total+' Stück'):'')
   }

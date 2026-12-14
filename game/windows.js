@@ -275,16 +275,10 @@ function showOffer(id) {
   openPanel('product')
 }
 
-// Refresh the visible estimates when wages, stock or material costs change.
-function offerQuote(s,id) {
-  const order=s.contracts[id]
-  const e=orderCost(s,order)
-  return {order,...e,rate:e.net/e.months}
-}
 function offerCard(s,id,picked,compact=false) {
   const e=offerQuote(s,id)
   const {order,net,months,rate,plan}=e
-  const taken=quoteTaken(s,order)
+  const taken=quoteTaken(s,s.contracts[id])
   const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
   const badge=taken?' queued':picked?' picked':''
   const warning=plan.issue||(plan.late?'Verzugsabzug · −'+mark(plan.penalty):'')
@@ -813,7 +807,7 @@ function panelText(id,s,win) {
       (products.map((p,i)=>s.stock[i]?row(button(p.material+' · '+s.stock[i],'catalog:'+i),button('Verkaufen · '+freeStock(s,0,i),'stock:'+i,!freeStock(s,0,i))):'').join('')||
       'Der Materialvorrat ist aufgebraucht.')
     case 'product': return productPanel(s)
-    case 'prepare': return preparePanel(s)
+    case 'prepare': return preparePanel(s,win)
     case 'exchange': return exchangePanel(s)
     case 'bank': return bankPanel(s,win)
     case 'clients': return clientsPanel(s)
@@ -1111,6 +1105,7 @@ function refreshPanel(win) {
   for(const el of content.querySelectorAll('details[data-fold]')) {
     if(folds.has(el.dataset.fold)) el.open=folds.get(el.dataset.fold)
   }
+  if(win.id==='win-prepare') setLabel(win.querySelector('.title span'),tr(win.preparedLot?'Produktion vorbereiten':titles.prepare))
   if(win.id==='win-press0'||win.id==='win-press1') win.querySelector('.title span').textContent=tr(titles[win.dataset.kind])
   if(win.id==='win-paper') win.querySelector('.title span').textContent=tr(content.querySelector('.folio b')?'Sonderausgabe':'Morgenausgabe')
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')

@@ -59,6 +59,12 @@
 .proposal-header strong,.proposal-header b { font-size:17px }
 .proposal small,.proposals button small { display:block; font-size:13px }
 .proposal > .row { margin:5px 0; font-size:14px }
+.deadline-comparison,.extra-lot { display:block; margin:6px 0; border:1px solid #aa8558; border-radius:5px; background:#fffbe8; padding:5px 8px; font-size:13px }
+.deadline-comparison .row { margin:2px 0 }
+.deadline-comparison small { color:#64462e }
+.deadline-comparison .plus { color:#05604e }
+.deadline-comparison .minus { color:#a32b18 }
+.extra-lot { background:#ffedbb }
 .proposal-heading { justify-content:space-between; margin:12px 0 3px; padding:7px; background:#e9dfbc; border-radius:5px }
 .proposal-progress { flex:none; margin-left:auto; font-size:13px }
 .proposal-progress progress { display:block; width:70px; height:11px; accent-color:#088471 }

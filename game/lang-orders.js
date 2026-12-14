@@ -1,6 +1,11 @@
 'use strict'
 
 registerLocale(`
+Zusätzlicher Auftrag|Additional order|Commande supplémentaire|Ordine aggiuntivo|Pedido adicional|追加注文|追加订单
+Die Vorbereitung löst keinen weiteren Auftrag aus.|Preparing this order does not add another one.|La préparation n’ajoute pas de nouvelle commande.|La preparazione non aggiunge altri ordini.|La preparación no añade ningún pedido.|準備しても受注は増えません。|准备生产不会增加订单。
+Dieser Auftrag ist nicht mehr offen.|This order is no longer open.|Cette commande n’est plus en cours.|Questo ordine non è più aperto.|Este pedido ya no está pendiente.|この注文はすでに終了しました。|此订单已结束。
+Gewinndifferenz|Profit change|Écart de bénéfice|Variazione dell’utile|Diferencia de beneficio|利益の差|利润差额
+Verlängern ab Produktionsbeginn.|You can extend once production starts.|Prolongation possible dès le début de la production.|Proroga disponibile a produzione avviata.|Puedes ampliar el plazo al iniciar la producción.|生産開始後に納期を延長できます。|开始生产后可延长期限。
 Ansehen|View|Voir|Vedi|Ver|見る|查看
 Angebot & Vorbereitung|Offer & preparation|Offre et préparation|Offerta e preparazione|Oferta y preparación|見積もりと準備|报价与准备
 Auftrag annehmen|Accept order|Accepter la commande|Accetta ordine|Aceptar pedido|受注する|接受订单
