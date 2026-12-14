@@ -178,6 +178,7 @@ def play(browser, touch):
     assert js("nextSeriesGoal(state).score==='95 M'")
     if touch:
         assert first == 'followGoal:compare'
+        assert 'Sparen · Werkzeugkästen' in guide.inner_text()
         assert js("""(()=>{
             const g=nextGuideGoal(state),q=g.funding
             const spot=orderCost(state,marketLot(state,1)),contract=orderCost(state,state.contracts[1])
@@ -350,6 +351,7 @@ def play(browser, touch):
     })()""")
     requirements = guide.locator('[data-fold=funding-parallel]')
     assert requirements.evaluate('e=>e.open') and 'Fehlbetrag' in requirements.inner_text()
+    assert guide.locator('.row .loss').first.evaluate('e=>e.getClientRects().length===1')
     capture('paid')
     before = js('[state.money,state.lines.length,state.objects.length]')
     click(primary)

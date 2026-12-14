@@ -123,7 +123,8 @@ function nextGuideGoal(s,problem=guideProblem(s),choices) {
   if(funding.profit<=0) return waiting('profit','Rentables Angebot finden',unitMark(funding.profit))
   if(s.money<required) {
     const cash=Math.round(s.money)<required?Math.round(s.money).toLocaleString('de-DE'):cents.format(s.money)
-    return waiting('cash','Sparen · '+goal.title,cash+' / '+mark(required))
+    const target=goal.key==='series'?products[goal.id].name:goal.title
+    return waiting('cash','Sparen · '+target,cash+' / '+mark(required))
   }
   if(line?.land) return waiting('land','Betrieb erweitern',mark(line.land))
   if(line&&line.staff<lineJobs.length) return waiting('staff','Team zusammenstellen',line.staff+' / '+lineJobs.length)

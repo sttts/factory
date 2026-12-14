@@ -46,6 +46,7 @@
 .window.guide { width:min(392px,96vw) }
 .window.guide .content { overflow-wrap:anywhere }
 .window.guide .row b { flex:0 1 auto; max-width:60%; text-align:right }
+.window:is(.guide,.career) .row b:has(> :is(.gain,.loss)) { flex-shrink:0 }
 .window.guide .meter { height:11px }
 .window.guide .group { gap:6px; margin-bottom:13px }
 .window.guide .group button { flex:auto; min-height:38px; padding-inline:8px }
