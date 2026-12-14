@@ -90,7 +90,8 @@ def check(engine, movie):
             select('wait', 'reception', not moved)
             select('chair', 'office', moved)
             js("""moved=>{
-                if(moved) state.money=-450
+                // A faulty machine brings an operator to the relocated office. Hilde now handles credit.
+                if(moved) Object.assign(state.presses[0],{health:17,auto:false})
                 for(let i=0;i<480&&!state.briefings?.current;i++) shift(.2)
                 for(let i=0;i<180&&state.briefings?.current?.phase==='walk';i++) shift(.1)
                 if(state.briefings?.current?.phase!=='climb') throw Error(JSON.stringify(state.briefings))

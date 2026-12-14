@@ -174,7 +174,8 @@ function planBreak(s,m) {
     s.nextMeeting=now+12
     return
   }
-  const visitor=s.briefings?.current?.serial
+  const visit=s.briefings?.current
+  const visitor=visit?.remote?null:visit?.serial
   if(!a.agent||!b.agent||a.serial===visitor||b.serial===visitor) {
     s.meeting=null
     return

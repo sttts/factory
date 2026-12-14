@@ -277,3 +277,89 @@ test('invalid notice periods and altered pay deadlines cannot enter a save',()=>
     deserialize(serialize(s))
   `))
 })
+
+// Exercise the browser's real admission check. The original model-only test never saw the hint veto.
+test('a novice and a returning owner can both still rescue the premium at the first knock',()=>{
+  const results=model(`
+    Object.assign(globalThis,{hintBook:{},toolView:false,building:false,floorPlan:null,drag:false,
+      registry:{open:false},games:{open:false},$:()=>null})
+    const results=[]
+    for(const action of ['ignore','door','stagger']) {
+      const s=startShift()
+      arrangeWorkshop(s,0)
+      hintBook.off=action==='stagger'
+      let first
+      for(let i=0;i<60*121;i++) {
+        tick(s,step/secondsPerDay)
+        advanceBriefings(s,briefingBusy(s))
+        const v=s.briefings.current
+        if(v?.phase!=='knock') continue
+        if(first||!v.key.startsWith('chat-')||s.time>22) throw Error(JSON.stringify(v))
+        first=motionSeconds(s.time)
+        if(briefingWorker(s,v).job!=='Verpackung') throw Error('Wrong witness')
+        answerBriefing(s,'admit')
+        answerBriefing(s,'advice')
+        if(action==='door') buildDoor(s,6)
+        if(action==='stagger') sharedBreaks(s,false)
+        answerBriefing(s,'thanks')
+      }
+      if(!first) throw Error('No warning before the deadline')
+      results.push({first,bonus:s.network.holiday,loaded:s.delivered,cash:s.money,mood:s.mood})
+    }
+    results
+  `,['briefing-ui'])
+  const [ignored,door,stagger]=results
+  assert.equal(ignored.bonus,'verpasst')
+  for(const choice of [door,stagger]) {
+    assert.equal(choice.first,ignored.first)
+    assert.equal(choice.bonus,'geliefert')
+    assert.ok(choice.loaded>=24&&choice.loaded>ignored.loaded)
+  }
+  assert.ok(door.cash<stagger.cash&&door.mood>stagger.mood)
+})
+
+test('the office remembers independent problems, yields to danger and never interrupts a driver',()=>{
+  const checks=model(`
+    const s=startShift()
+    for(let i=0;i<180;i++) tick(s,step/secondsPerDay)
+    const b=s.briefings={next:0,count:0,bonuses:0,heard:[]}
+    const wear={key:'wear-0',kind:'wear',press:s.presses[0]}
+    floorEvidence(s,b,[wear])
+    const since=s.time
+    s.time++
+    floorEvidence(s,b,[{key:'road-0',kind:'road'}])
+    s.time++
+    floorEvidence(s,b,[wear])
+    const restored=deserialize(serialize(s)).briefings
+    const result=[restored.evidence[wear.key][0]===since]
+    b.current={key:'wear-0',phase:'walk',serial:0,start:s.time}
+    s.closeCalls=1
+    s.endangered=3
+    advanceBriefings(s)
+    result.push(!b.current)
+    b.restUntil=s.time+60
+    s.fittings[0].buildUntil=s.time+5
+    advanceBriefings(s)
+    result.push(b.current.key,b.current.remote,b.current.urgent,b.current.serial,
+      staffGoal(s,briefingWorker(s,b.current),mapOf(s)).action!=='report')
+    const invalid=JSON.parse(serialize(s))
+    invalid.state.briefings.evidence['crossing-']=[-1,s.time]
+    try {deserialize(JSON.stringify(invalid));result.push(false)} catch {result.push(true)}
+    result
+  `)
+  assert.deepEqual([...checks],[true,true,'crossing-',true,true,3,true,true])
+})
+
+test('cash alone belongs to Hilde, but an older outstanding visit can still be answered',()=>{
+  const flags=model(`
+    const s=startShift()
+    s.money=-10
+    s.talks=false
+    const fresh=briefingTopics(s)
+    s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:'cash-',serial:3,start:0,phase:'knock'}}
+    const c=deserialize(serialize(s))
+    ;[fresh.some(t=>t.kind==='cash'),briefingTopics(c).some(t=>t.kind==='cash'&&t.bill),
+      answerBriefing(c,'admit'),answerBriefing(c,'advice'),answerBriefing(c,'thanks'),c.money]
+  `)
+  assert.deepEqual([...flags],[false,true,true,true,true,-10])
+})

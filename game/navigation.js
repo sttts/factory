@@ -156,7 +156,7 @@ function staffGoal(s,w,m) {
   if(evacuation(s)) return target(4+serial%8,13-Math.floor(serial/8)%2,'Sammelplatz','talk',serial%2?1:-1)
   if(w.post===2||w.post===7) return target(...driverStep(s,w,m),w.post===2?'Teilewagen':'Stapler','board')
   const briefing=s.briefings?.current
-  if(briefing?.serial===w.serial) return target(...officeExit(s),briefing.key==='union-letter'?'Gewerkschaft':'Direktion','report')
+  if(briefing?.serial===w.serial&&!briefing.remote) return target(...officeExit(s),briefing.key==='union-letter'?'Gewerkschaft':'Direktion','report')
   const transfer=partsRun(s,w,m)
   if(transfer) return transfer
   if(s.meeting&&(serial===5||serial===6)) return taskGoal(meetingGoal(s,serial),serial===5?1:-1)

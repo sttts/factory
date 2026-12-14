@@ -168,30 +168,44 @@ function settleDemand(s,v,w,action,quote) {
 // Recompute the evidence from the running works. Only the identity of a problem goes in a save.
 function briefingTopics(s) {
   const topics=[]
-  const report=productionDiagnosis(s),root=report.primary
-  const bill=forecastCash(s)
+  const report=productionDiagnosis(s)
+  const prior=s.briefings?.current?.key
   const add=(kind,id='',data={})=>topics.push({kind,key:kind+'-'+id,...data})
-  if(root&&(!['stop','power','equipment'].includes(root.kind)||root.reason==='Zulieferer wartet auf Geld')) {
-    const {part,reason,stage,product,kind}=root
+
+  // Observe each physical fault once, even when several lines wait for the same delivery.
+  for(const root of report.ranked) {
+    const {part,reason,stage,product,kind,target,line}=root
+    if(root.level!=='fault'||reason==='Wartung'||target?.service) continue
     const purchase=reason==='Zulieferer wartet auf Geld'||reason==='Zu wenig Geld'||
       part&&root.lines.has(0)&&activeStations(s).some(p=>p.state==='Zulieferer wartet auf Geld')
     const blocked=reason==='Wartet auf freien Weg'||reason==='Zugang fehlt'
-    const topic=purchase?'credit':blocked?'road':part?'part':kind==='road'&&s.chatting?'chat':kind
-    const key=[product,part||stage,isFinisher(root.target?.type)?'a'+root.target.assetId:s.presses.indexOf(root.target)+1].join('-')
-    if(kind!=='busy'&&reason!=='Wartung'&&!root.target?.service) add(topic,key,{report,bill:purchase?bill:null,blocked})
-  }
-  if(topics[0]?.kind!=='credit'&&(s.money<0||bill.next<0&&s.month>0)) add('cash','',{bill})
+    if(!purchase&&['stop','power','equipment'].includes(kind)) continue
 
-  // Keep the immediate cash emergency ahead of a personal request.
-  const demand=staffDemand(s)
-  if(demand) topics.splice(['credit','cash'].includes(topics[0]?.kind)?1:0,0,demand)
-  for(const [i,p] of activeMachines(s).entries()) {
-    if(!p.removed&&!p.service&&p.health>0&&p.health<25&&(!p.auto||p.health<=p.threshold)) add('wear',isFinisher(p.type)?'a'+p.assetId:i,{press:p})
+    // Match the existing floor vocabulary while keeping the diagnostic target intact.
+    const mapped=kind==='overload'?'busy':kind==='traffic'?'road':kind
+    const topic=purchase?'credit':blocked?'road':kind==='repair'?'repair':part?'part':
+      mapped==='road'&&s.chatting&&stage==='cart'?'chat':mapped
+    const station=isFinisher(target?.type)?'a'+target.assetId:s.presses.indexOf(target)+1
+    const id=topic==='busy'?[product,stage]:[product,part||stage,station]
+    if(line&&!part&&typeof target==='object'&&prior!==topic+'-'+id.join('-')) id.push('l'+line.id)
+    const primary=mapped===kind?root:{...root,kind:mapped}
+    const current=problemReport(s,primary,root.capacity,root.steps,line)
+    add(topic,id.join('-'),{report:current,bill:purchase?forecastCash(s):null,blocked,urgent:kind==='repair'})
   }
-  if(airPeak(s,0).peak>=coughLevel) add('air')
-  if(airPeak(s,1).peak>=sweatLevel) add('heat')
-  if(s.hours>8||s.wage<100&&(!demand||s.briefings?.current?.key==='shift-')) add('shift')
-  if(root?.kind==='busy') add('busy',root.product+'-'+root.stage,{report})
+  if(prior==='cash-') add('cash','',{bill:forecastCash(s)})
+
+  // Keep the witness tied to the actual incident, not merely an unbuilt fence.
+  if(s.closeCalls&&protection(s)<3) add('crossing','',{urgent:true})
+  const demand=staffDemand(s)
+  if(demand) topics.unshift(demand)
+  for(const [i,p] of activeMachines(s).entries()) {
+    if(!p.removed&&!p.service&&p.health>0&&p.health<25&&(!p.auto||p.health<=p.threshold)) {
+      add('wear',isFinisher(p.type)?'a'+p.assetId:i,{press:p,urgent:p.health<=10})
+    }
+  }
+  if(airPeak(s,0).peak>=coughLevel) add('air','',{urgent:true})
+  if(airPeak(s,1).peak>=sweatLevel) add('heat','',{urgent:true})
+  if(s.hours>8||s.wage<100&&(!demand||prior==='shift-')) add('shift')
 
   // Let the inventor knock when free. A colleague can bring the named file from a staffed line.
   for(const [patent,c] of Object.entries(s.patents?.cases||{})) {
@@ -215,18 +229,28 @@ function briefingWorker(s,v) {
 
 function briefingCandidate(s,b,topic) {
   const m=mapOf(s),exit=cell(...officeExit(s))
-  if(!m.costs[exit]) return
-  const distance=flow(m,exit)
+  const distance=!s.visit&&!(s.fittings[0].buildUntil>s.time)&&m.costs[exit]&&flow(m,exit)
+  const root=topic.report?.primary
+  const station=topic.press||root?.target
+  const operator=station?.operator??s.posts[s.presses.indexOf(station)]
   let best,score=-Infinity
   for(const w of s.workers) {
-    // Never pull a driver, a porter carrying parts, or a special-line operator off the job.
+    // A witness on a dedicated line can call without abandoning their station or cargo.
     const a=w.agent
-    if(topic?.speaker!=null&&topic.speaker!==w.serial||!canReport(s,w)||distance[cell(a.x,a.y)]===65535) continue
-    if(b.deferred===b.watch&&b.last===w.serial) return w
+    if(!a||!w.onDuty||w.notice||w.sick||w.training||w.leaving||a.cargo||[2,7].includes(w.post)) continue
+    if(topic.speaker!=null&&topic.speaker!==w.serial) continue
+    const remote=!distance||distance[cell(a.x,a.y)]===65535||!canReport(s,w)
+    if(remote&&(topic.speaker!=null||topic.kind==='patent'||s.visit&&!topic.urgent)) continue
     const {trust,mood}=rapport(s,w)
-    const rank=trust+Math.min(10,w.ability*2)+(w.post<0?14:w.post>=3?9:0)+(mood-50)*.2-
-      (b.last===w.serial?30:0)+(w.serial*13+b.count*7)%17
-    if(rank>score) {best=w;score=rank}
+    const direct=operator===w.serial||topic.kind==='crossing'&&w.serial===s.endangered||
+      w.lineId&&root?.line?.id===w.lineId||
+      topic.press&&w.job==='Instandhaltung'||topic.kind==='delivery'&&w.post===8||
+      topic.kind==='material'&&w.post===5||topic.kind==='out'&&w.post===6||
+      topic.kind==='air'&&workerAir(s,w)[0]>=coughLevel||topic.kind==='heat'&&workerAir(s,w)[1]>=sweatLevel
+    const rank=trust+Math.min(10,w.ability*2)+(w.post<0?14:w.post>=3?9:0)+(mood-50)*.2+
+      (direct?30:root?.workers.has(w.serial)?18:0)-(remote?24:0)+
+      (b.last!==w.serial?0:b.deferred===topic.key?100:-30)+(w.serial*13+b.count*7)%17
+    if(rank>score) {best={worker:w,remote,trust};score=rank}
   }
   return best
 }
@@ -235,7 +259,8 @@ function endBriefing(s,delay) {
   const b=s.briefings
   delete b.current
   delete b.watch
-  b.next=s.time+delay
+  b.restUntil=s.time+delay
+  b.next=s.time
   s.nextPlan=0
 }
 
@@ -254,19 +279,76 @@ function bringUnionLetter(s,b) {
   return true
 }
 
+// A short handover between leading causes must not reset elapsed observation time.
+function floorEvidence(s,b,topics) {
+  const prior=b.evidence||{}
+  const evidence={}
+  for(const t of topics) {
+    const since=prior[t.key]?.[0]??(b.watch===t.key?b.since:s.time)
+    evidence[t.key]=[since,s.time]
+  }
+  for(const [key,pair] of Object.entries(prior)) {
+    if(!evidence[key]&&s.time-pair[1]<=2) evidence[key]=pair
+  }
+  b.evidence=evidence
+  b.heard=b.heard.filter(key=>evidence[key])
+  if(b.deferred&&!evidence[b.deferred]) b.deferred=null
+}
+
+function floorDelay(s,t) {
+  if(t.urgent) return t.kind==='crossing'?0:2
+  if(s.network.holiday==='offen'&&['chat','busy'].includes(t.kind)) return 5
+  return ['busy','make','patent','shift','raise','mentor','relief'].includes(t.kind)?24:8
+}
+
+function nextFloorReport(s,b,topics) {
+  const rank=t=>t.urgent?0:t.key===b.deferred?1:personalVisit(t)?2:t.kind==='busy'?4:3
+  delete b.watch
+  for(const t of topics.sort((a,b)=>rank(a)-rank(b))) {
+    // Hilde initiates pure cash calls. A blocked machine and old visits still have a floor witness.
+    if(t.kind==='credit'&&!t.blocked) continue
+    if(b.heard.includes(t.key)||s.remodel&&!t.urgent) continue
+    if(b.restUntil>s.time&&(!t.urgent||b.deferred===t.key)) continue
+    if(!t.urgent&&!personalVisit(t)&&t.kind!=='patent'&&
+      typeof allowFloorReport==='function'&&!allowFloorReport(s,t)) continue
+    const since=b.evidence[t.key][0]
+    if(!b.watch) Object.assign(b,{watch:t.key,since})
+    const delay=floorDelay(s,t)
+    if(s.time-since<delay) continue
+    const witness=briefingCandidate(s,b,t)
+    if(!witness) continue
+    const {worker:w,remote,trust}=witness
+    const shy=Math.max(0,55-trust-Math.min(10,b.bonuses*2))
+    if(!t.urgent&&s.time-since<delay+shy*(delay<8 ? .06 : .3)) continue
+    b.current={serial:w.serial,key:t.key,phase:remote?'knock':'walk',start:s.time}
+    if(remote) b.current.remote=true
+    if(t.urgent) b.current.urgent=true
+    s.nextPlan=0
+    return
+  }
+}
+
 // Visits use simulation days, including the walk and the climb. A saved knock stays unanswered.
 function advanceBriefings(s,busy=false) {
   const b=s.briefings??={next:3,count:0,bonuses:0,heard:[]}
   const v=b.current
   if(v) {
     const w=briefingWorker(s,v),elapsed=s.time-v.start
-    if(!w?.agent||!w.onDuty||s.lost||s.incident||s.strike) return endBriefing(s,5)
+    if(!w?.agent||!w.onDuty||w.training||w.sick||s.lost||s.incident||s.strike) return endBriefing(s,5)
     if(v.phase==='return') {
-      if(elapsed>=stairDays) endBriefing(s,v.delay)
+      if(v.remote||elapsed>=stairDays) endBriefing(s,v.delay)
       return
     }
     if(v.phase==='walk') {
       if(s.visit||s.fittings[0].buildUntil>s.time||elapsed>14) return endBriefing(s,10)
+
+      // A routine caller yields the stairs to immediate danger. Keep the underlying request open.
+      if(!v.urgent&&v.key!=='union-letter'&&s.time>=b.next) {
+        b.next=s.time+1
+        const topics=briefingTopics(s)
+        floorEvidence(s,b,topics)
+        if(topics.some(t=>t.urgent&&!b.heard.includes(t.key))) return endBriefing(s,0)
+      }
       if(!atWork(w,'report')) return
       v.phase='climb'
       v.start=s.time
@@ -282,29 +364,13 @@ function advanceBriefings(s,busy=false) {
     }
     return
   }
-  if(s.fittings[0].buildUntil>s.time||busy||s.lost||s.incident||s.strike||s.visit) return
-  if(s.time<b.next) return
+  if(s.lost||s.incident||s.strike||s.time<b.next) return
   b.next=s.time+1
-  if(bringUnionLetter(s,b)) return
   const topics=briefingTopics(s)
-  const stillOpen=key=>topics.some(t=>t.key===key)
-  b.heard=b.heard.filter(stillOpen)
-  if(b.deferred&&!stillOpen(b.deferred)) b.deferred=null
-  const topic=topics.find(t=>t.key===b.deferred)||topics.find(t=>!b.heard.includes(t.key))
-  if(!topic||topic.key!==b.watch) {
-    b.watch=topic?.key
-    b.since=s.time
-    return
-  }
-  const w=briefingCandidate(s,b,topic)
-  if(!w) return
-  const {trust}=rapport(s,w)
-  const urgent=topic.kind==='credit'||topic.kind==='cash'&&s.money<0
-  const shy=Math.max(0,55-trust-Math.min(10,b.bonuses*2))
-  const delay=urgent?3:['busy','make','patent','shift','raise','mentor','relief'].includes(topic.kind)?24:8
-  if(s.time-b.since<delay+shy*.3) return
-  b.current={serial:w.serial,key:topic.key,phase:'walk',start:s.time}
-  s.nextPlan=0
+  floorEvidence(s,b,topics)
+  if(busy) return
+  if(!s.remodel&&!s.visit&&!(s.fittings[0].buildUntil>s.time)&&bringUnionLetter(s,b)) return
+  nextFloorReport(s,b,topics)
 }
 
 const demandResponses={raise:8,raise2:12,raise3:16,coach:9,recruit:10,advert:5,decline:-8}
@@ -345,7 +411,7 @@ function answerBriefing(s,action,quote) {
 
   // Postponing buys one reminder, all other decisions stand until the fault clears.
   const retry=action==='later'
-  if(!retry) b.heard.push(v.key)
+  if(!retry) b.heard=[...b.heard,v.key].slice(-16)
   b.deferred=retry?v.key:null
   b.last=w.serial
   b.count++
@@ -361,6 +427,14 @@ function validateBriefings(s,fail) {
   if(!b||!Number.isFinite(b.next)||!natural(b.count)||!natural(b.bonuses)||b.bonuses>b.count||
     !Array.isArray(b.heard)||b.heard.length>16||!b.heard.every(key)||b.deferred!=null&&!key(b.deferred)||
     b.watch!==undefined&&(!key(b.watch)||!Number.isFinite(b.since))) fail()
+  if(b.restUntil!==undefined&&!Number.isFinite(b.restUntil)) fail()
+  if(b.evidence!==undefined) {
+    if(!b.evidence||typeof b.evidence!=='object'||Array.isArray(b.evidence)) fail()
+    for(const [id,pair] of Object.entries(b.evidence)) {
+      if(!key(id)||!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isFinite)||
+        pair[0]<0||pair[0]>pair[1]||pair[1]>s.time) fail()
+    }
+  }
   if(b.unionLetter!==undefined&&typeof b.unionLetter!=='boolean') fail()
   if(b.payReview!==undefined&&!natural(b.payReview)||b.teamReview!==undefined&&!natural(b.teamReview)) fail()
   const v=b.current
@@ -368,6 +442,7 @@ function validateBriefings(s,fail) {
     !s.doors.some(y=>v.site==='door:'+y)&&!s.presses.some((p,i)=>v.site==='press:'+i)&&
     !s.objects.some(o=>isFinisher(o.type)&&v.site==='asset:'+o.assetId))) fail()
   if(v!==undefined&&(!v||!natural(v.serial)||!key(v.key)||!briefingPhases.includes(v.phase)||
+    v.remote!==undefined&&typeof v.remote!=='boolean'||v.urgent!==undefined&&typeof v.urgent!=='boolean'||
     v.receptionOnly!==undefined&&typeof v.receptionOnly!=='boolean'||!Number.isFinite(v.start)||v.start>s.time||
     v.ordered!==undefined&&typeof v.ordered!=='boolean'||v.phase==='return'&&![5,15,60].includes(v.delay))) fail()
 }
