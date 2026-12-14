@@ -36,6 +36,7 @@
 }
 #win-briefing .briefing-options { display:grid; justify-items:end; gap:5px; margin-left:auto; max-width:32% }
 #win-briefing .briefing-options .desk-fold { margin:0; border:0; padding:0 }
+#win-briefing .briefing-options button { width:100%; min-height:36px; margin-top:4px; white-space:normal; overflow-wrap:anywhere }
 #win-briefing button[data-action="briefing:fire"] {
   font-size:13px; padding:4px 7px; color:#8d2716; border-color:#a04a32; background:#fff0d3; white-space:normal;
 }
