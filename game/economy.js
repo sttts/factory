@@ -189,7 +189,7 @@ function book(s,amount,reason,kind='expense',point=officeDesk(s),site=0) {
 function wealth(s) {
   const components=Object.entries(s.components||{}).reduce((sum,[id,n])=>sum+n*products[id].cost,0)
   const materials=s.stock.reduce((sum,n,i)=>sum+n*products[i].cost,0)
-  const open=s.accounts.reduce((acc,p)=>acc+p.amount,0)
+  const open=invoiceTotal(s.accounts)
   const wear=s.objects.reduce((sum,o)=>sum+o.cost+(o.retrofit?.cost||0)-valueOf(s,o),0)
   const work=s.lines.reduce((sum,l)=>sum+(l.parts+l.packed+(l.transit||0)+(l.remaining?l.qty-l.remaining:0))*products[l.product].cost,0)
   const queued=(s.freight||[]).reduce((sum,c)=>sum+c.qty*products[c.product].cost,0)
@@ -337,7 +337,7 @@ function dispatch(s) {
     paidMainLot(s,mainMargin)
   } else {
     book(s,-freight,'Fracht','freight',shippingBay(s))
-    s.accounts.push({amount:income,month:due,name:j.name,since:s.time,product:j.product,mainMargin,...modelFields(j)})
+    s.accounts.push({amount:income,month:due,name:j.name,since:s.time,product:j.product,qty:j.qty,mainMargin,...modelFields(j)})
   }
   s.lastBill={...modelFields(j),delivery:productionRecipe(j.product).delivery,month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
@@ -395,12 +395,17 @@ function cashWarning(s) {
   return 'Die Kasse ist im Minus. Noch '+(3-s.month+(s.unpaidSince??s.month))+' Monate bis zur Insolvenz.'
 }
 
+function invoiceTotal(bills) {
+  return bills.reduce((sum,bill)=>sum+bill.amount,0)
+}
+
 function monthEnd(s) {
   // Lock the closing balances before new receipts or payroll change the revolving line.
   const creditDue=bankBill(s)
   s.month++
   hildeDeadline(s)
-  for (const account of s.accounts.filter(a=>a.month<=s.month)) {
+  const paid=s.accounts.filter(a=>a.month<=s.month)
+  for(const account of paid) {
     book(s,account.amount,account.name,'sale')
     paidMainLot(s,account.mainMargin)
     receiptForInvoice(s,account)
@@ -460,6 +465,12 @@ function monthEnd(s) {
   openIndustries(s)
   if((s.month+1)%3===0&&s.loans.some(c=>!c.fixed)) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
   factoryMonth(s,completed)
+
+  // Close the countdown after the routine monthly notices so the receipt is visible on a one-row shelf.
+  if(paid.length) {
+    const payer=paid.length===1?paid[0].name+' hat bezahlt.':paid.length+' Rechnungen bezahlt'
+    announce(s,'+'+mark(invoiceTotal(paid))+' eingegangen\n'+payer,'success','account','settled')
+  }
   if (s.money>=0) s.unpaidSince=null
   else {
     if (s.unpaidSince===null) s.unpaidSince=s.month
@@ -470,7 +481,7 @@ function monthEnd(s) {
 
 function forecastCash(s,wages=payroll(s)) {
   const {interest,installment}=bankBill(s)
-  const receipts=s.accounts.filter(a=>a.month===s.month+1).reduce((sum,a)=>sum+a.amount,0)
+  const receipts=invoiceTotal(s.accounts.filter(a=>a.month===s.month+1))
   const payments=(s.lottery?.auto?lottoPrice:0)+waterCost(s.water.current,year(s))+wages+directorPayroll(s)+managementSalary(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
   const cash=s.money+receipts-payments
   const movement=overdraftMovement(cash,s.overdraft)
