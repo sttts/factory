@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Details zum Ziel|Goal details|Détails de l’objectif|Dettagli obiettivo|Detalles del objetivo|目標の詳細|目标详情
 Ziele & Erinnerungen|Goals & keepsakes|Objectifs et souvenirs|Obiettivi e ricordi|Metas y recuerdos|目標と思い出|目标与纪念品
 Erste Werkstatt|First workshop|Premier atelier|Prima officina|Primer taller|最初の工房|最初的车间
 Andere Ziele|Other goals|Autres objectifs|Altri obiettivi|Otras metas|ほかの目標|其他目标

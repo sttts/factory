@@ -177,6 +177,15 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js("for(let i=0;i<60*30&&state.accounts.length;i++) tick(state);updateUI(true)")
     goal.click()
     assert 'Zahlung erhalten' in panel.inner_text() and '+360 M' in panel.inner_text()
+    panel.locator('[data-action="panel:career"]').first.click()
+    career = page.locator('#win-career')
+    newest = career.locator('.keepsakes summary').first
+    assert 'Erste Rechnung beglichen' in newest.inner_text() and '+360,00' in newest.inner_text()
+    assert newest.evaluate("el=>el.getBoundingClientRect().bottom<=el.closest('.content').getBoundingClientRect().bottom")
+    newest.click()
+    assert career.locator('.scene-receipt').is_visible()
+    assert not career.locator('.ambition [data-fold^=goal-]').evaluate('el=>el.open')
+    career.locator('.title [data-action=close]').first.click()
     assert primary.get_attribute('data-action') == 'followGoal:lab'
     before = js('state.money')
     primary.click()

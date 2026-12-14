@@ -333,16 +333,18 @@ function careerAmbition(s) {
   for(const g of choices.values()) names.push(option(g.key,g.title))
   const pick='<details data-fold="ambitions"><summary>Andere Ziele · '+(choices.get(selected)?.title||'Automatik')+
     '</summary>'+group(...names)+'</details>'
-  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>
-    '<section class="ambition" '+goalAttributes(goal)+'><strong>'+headline+'</strong>'+goalScore(goal)+
-    paragraph(tip)+group(...actions)+pick+details+more+goalExtras(s,goal)+'</section>')
+  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
+    const sheet=details+more+goalExtras(s,goal)
+    return '<section class="ambition" '+goalAttributes(goal)+'><strong>'+headline+'</strong>'+goalScore(goal)+
+      paragraph(tip)+group(...actions)+pick+(sheet?panelFold('goal-'+goal.key,'Details zum Ziel',sheet):'')+'</section>'
+  })
 }
 
-const keepsakeTitles={product:'Erstes Produkt',invoice:'Erste Rechnung',premium:'Weihnachtsprämie',
+const keepsakeTitles={product:'Erstes Produkt',invoice:'Erste Rechnung',receipt:'Erste Rechnung beglichen',premium:'Weihnachtsprämie',
   thousand:'Tausend Stück verkauft',anniversary:'Zwanzig Jahre',...careerTitles}
 function keepsakeDetail(s,e) {
   const {key,product,customer,qty,companyName,amount}=e
-  if(['product','invoice','premium'].includes(key)&&typeof sceneKeepsake==='function') return sceneKeepsake(s,e)
+  if(['product','invoice','receipt','premium'].includes(key)&&typeof sceneKeepsake==='function') return sceneKeepsake(s,e)
   const item=e.raw?products[product].material:products[product].name
   const cost=unitMark(amount)
   const label=e.modelKey?modelStamp(e.modelKey):''
@@ -367,23 +369,23 @@ function keepsakeDetail(s,e) {
     case 'magnate':return row('Mehrheit',qty+' / '+magnateGoal)+paragraph('Der Titel gehört dir. Du kannst weiterspielen.')
   }
 }
-function keepsakes(s) {
+// Feature the latest real milestone above the goal and keep the original papers accessible below it.
+function careerPanel(s) {
   const events=Object.values(s.achievements||{}).filter(e=>Object.hasOwn(keepsakeTitles,e.key))
-    .reverse().sort((a,b)=>b.time-a.time)
+    .reverse().sort((a,b)=>b.time-a.time||Number(b.key==='receipt')-Number(a.key==='receipt'))
   const old=s.earlierFirsts?.map(key=>row(careerTitles[key],'✓')).join('')||''
-  if(!events.length&&!old) return ''
-  return '<div class="keepsakes">'+events.map(e=>{
+  const cards=events.map(e=>{
     const {key,month,product,directorName,name}=e
-    const art=key==='product'?'sample':['invoice','lead','magnate'].includes(key)?'clipping':'certificate'
+    const art=key==='product'?'sample':['invoice','receipt','lead','magnate'].includes(key)?'clipping':'certificate'
+    const paid=key==='receipt'?'<small>'+properName(tr(e.customer))+' · +'+unitMark(e.amount)+'</small>':''
     return '<details data-fold="keepsake-'+key+'" class="'+art+'"><summary>'+
-      sampleImage(product,e.raw)+'<span>'+keepsakeTitles[key]+'<small>'+dateAt(month)+'</small></span></summary>'+
+      sampleImage(product,e.raw)+'<span>'+keepsakeTitles[key]+'<small>'+dateAt(month)+'</small>'+paid+'</span></summary>'+
       '<section><b>'+companyLabel(e)+'</b>'+(directorName?' · '+properName(directorName):'')+
       (name?'<div>'+name+'</div>':'')+keepsakeDetail(s,e)+'</section></details>'
-  }).join('')+old+'</div>'
-}
-function careerPanel(s) {
-  return group(careerHome(),link('Packtisch','table0'),link('Direktion','office'))+
-    careerAmbition(s)+keepsakes(s)+magnateProgress(s)+
+  })
+  const papers=html=>html?'<div class="keepsakes">'+html+'</div>':''
+  return papers(cards.shift())+careerAmbition(s)+papers(cards.join('')+old)+
+    group(careerHome(),link('Packtisch','table0'),link('Direktion','office'))+magnateProgress(s)+
     group(link('Konzernübersicht','groupDesk'),button('Branchen','groupView:strategy'),link('Forschung','lab'))
 }
 function careerAction(s,command,arg,win) {
