@@ -7,7 +7,7 @@ function businessAdvice(s) {
   function add(topic,ref,rank,face,details={}) {
     calls.push({topic,key:topic+'.'+ref,rank,face,...details})
   }
-  const h=s.hilde||{},cash=forecastCash(s),board=s.listing
+  const h=s.hilde||{},wages=payroll(s),cash=forecastCash(s,wages),board=s.listing
   if(board&&board.trust<=boardRules(board.outside).penalty) {
     add('board',board.since+'.'+board.trust,99,'ice',{board})
   }
@@ -44,7 +44,9 @@ function businessAdvice(s) {
   }
   supplyCall(s,add)
   followOnCall(s,add)
-  if(s.deliveries) investmentCalls(s,add)
+
+  // Leave the next bills and another payroll intact. Neither invoices nor unused credit are cash.
+  if(s.deliveries) investmentCalls(s,add,s.money-cash.payments,wages)
   return calls.sort((a,b)=>b.rank-a.rank)
 }
 
@@ -97,15 +99,19 @@ function followOnCall(s,add) {
 }
 
 // Research and an operating second line precede unsolicited takeover advice. A pinned ambition wins.
-function investmentCalls(s,add) {
+function investmentCalls(s,add,afterBills,wages) {
   const goal=s.ambition,developed=researchEvidence(s)!==undefined
-  if(!s.research&&(!goal||goal==='invention')) {
+  const budget=afterBills-wages
+  if(budget>0&&!s.research&&(!goal||goal==='invention')) {
     const target=productTech(startingIndustries[s.foundingProduct??0].next)
     const options=[s.researchGoal,target]
     if(!developed) options.push(9,...techniques.keys())
     const tech=options.find(id=>id!=null&&!hasTech(s,id)&&!waitForStandard(s,id)&&
       requirements(id).every(p=>hasTech(s,p))&&year(s)>=researchYear(s,id))
-    if(tech!==undefined) add('research',tech,53,'brow',{tech,cost:researchQuote(s,tech).cost})
+    if(tech!==undefined) {
+      const {cost}=researchQuote(s,tech)
+      if(cost<=budget) add('research',tech,53,'brow',{tech,cost,remaining:afterBills-cost})
+    }
   }
   if(!goal||goal==='director') {
     const role=goal==='director'||routineSuggested(s,'director')?'director':routineRoles.find(r=>routineSuggested(s,r))
@@ -115,12 +121,12 @@ function investmentCalls(s,add) {
   if(!s.remodel&&s.lastBill&&lines&&s.lines.length===lines-1&&
     ((!goal||goal==='parallel')&&lines===1||goal==='third'&&lines===2)) {
     const cost=buildables[parallelTool(s)][1]+(s.objects.some(looseTable)?0:buildables.bench[1])
-    add('expansion','parallel.'+lines,46,'proud',{parallel:true,cost})
+    if(goal||cost<=budget) add('expansion','parallel.'+lines,46,'proud',{parallel:true,cost})
   }
   if(goal==='retrofit'||!goal&&!s.firstRetrofit) {
     for(const machine of activeMachines(s)) {
       const upgrade=retrofitQuote(s,machine,true)
-      if(!upgrade||!['ready','funds'].includes(upgrade.status)) continue
+      if(!upgrade||!['ready','funds'].includes(upgrade.status)||!goal&&upgrade.price>budget) continue
       add('expansion','upgrade.'+upgrade.key+'.'+upgrade.stage,44,'listen',{upgrade})
       break
     }
@@ -130,7 +136,8 @@ function investmentCalls(s,add) {
     const plant=candidates.sort((a,b)=>stakeValue(a,51-holding(a))-stakeValue(b,51-holding(b)))[0]
     if(plant) {
       const points=goal==='control'?51-holding(plant):1
-      add('expansion','stake.'+plant.id,42,'brow',{plant,points,cost:stakeValue(plant,points)})
+      const cost=stakeValue(plant,points)
+      if(goal||cost<=budget) add('expansion','stake.'+plant.id,42,'brow',{plant,points,cost})
     }
   }
 }

@@ -111,6 +111,49 @@ test('the signed supplier, price and tab owner must still match when the card is
   assert.deepEqual([...flags],[false,false,false,true,false,true])
 })
 
+test('Hilde keeps bills and one payroll in cash before suggesting research in every founding industry',()=>{
+  const results=run(`
+    Object.keys(startingIndustries).map(id=>{
+      const s=startShift(null,+id)
+      dispatch(s)
+      const advice=()=>businessAdvice(s)
+      const project=()=>advice().find(c=>c.topic==='research')
+      s.money=100
+      const constrained=advice()
+      if(!constrained.some(c=>c.topic==='invoice')||forecastCash(s).next<200) throw Error('Expected outstanding payment')
+      if(constrained.some(c=>c.topic==='research'||c.parallel||c.upgrade||c.plant)) throw Error('Premature investment '+id)
+      s.money=500
+      const {cost,tech}=project()
+      s.researchGoal=tech
+      const wages=payroll(s)
+      s.money=cost+forecastCash(s).payments+wages
+      const ready=project()
+      s.liabilities=1
+      if(project()) throw Error('Overcommitted '+id)
+      s.money++
+      return ready.tech===tech&&ready.remaining===wages&&project().tech===tech
+    })
+  `)
+  assert.equal(results.length,4)
+  assert.ok(results.every(Boolean))
+})
+
+test('old research calls lose their action when the balance can no longer cover the project',()=>{
+  const flags=run(`
+    const s=startShift()
+    dispatch(s)
+    s.money=500
+    s.guidance=newGuidance()
+    const research=businessAdvice(s).filter(c=>c.topic==='research')
+    const offer=chooseCall(s,research,0)
+    const copy=deserialize(serialize(s))
+    copy.money=100
+    const next=chooseCall(copy,businessAdvice(copy),0)
+    ;[offer.topic,next?.topic!=='research',!copy.guidance.call,!copy.research,copy.money]
+  `)
+  assert.deepEqual([...flags],['research',true,true,true,100])
+})
+
 test('investment advice respects the chosen ambition and free knowledge is not own research',()=>{
   const flags=run(`
     const s=startShift()
