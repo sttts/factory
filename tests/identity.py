@@ -42,11 +42,45 @@ def check_imprint(page, escape=False):
     assert page.locator('#games').is_visible()
 
 
-def check_small_cover(page):
+def check_cover(page, wide=False):
     # The poster keeps its proportions and leaves the current save and controls reachable.
+    page.wait_for_function('wide=>games.classList.contains("wide")===wide', arg=wide)
     art = page.locator('#boxArt')
     rect = art.bounding_box()
-    assert 100 < rect['width'] < page.locator('#games').bounding_box()['width'] * .6
+    assert page.evaluate("""()=>{
+        const [start,...settings]=document.querySelectorAll('.game-options>*')
+        const size=el=>parseFloat(getComputedStyle(el).fontSize)
+        return start.classList.contains('primary-action') && settings.every(el=>size(el)<size(start))
+    }""")
+    if wide:
+        assert rect['width'] >= 480
+        assert page.locator('#gameList').bounding_box()['x'] >= rect['x'] + rect['width'] - 1
+        assert page.evaluate("""()=>{
+            const bg=getComputedStyle(games,'::backdrop')
+            return bg.backgroundImage==='none' && bg.backgroundColor==='rgba(0, 0, 0, 0)'
+        }""")
+        assert page.evaluate("games.offsetWidth<innerWidth && games.offsetHeight<innerHeight && !$('#leaveGames').hidden")
+
+        # Check the painted text and the transparent native language picker after rotation.
+        assert page.evaluate("""()=>{
+            const settings=[...document.querySelectorAll('.game-options>*:not(#newCompany)')]
+            return settings.every(el=>{
+                const r=el.getBoundingClientRect()
+                return el.offsetTop===settings[0].offsetTop && [...el.children].every(child=>{
+                    const box=child.getBoundingClientRect()
+                    return box.left>=r.left && box.right<=r.right && box.height<=r.height
+                })
+            })
+        }""")
+
+        # No blank strip between the print, caption and window frame.
+        cover = page.locator('#cover').bounding_box()
+        caption = page.locator('#cover .strap').bounding_box()
+        assert abs(cover['y'] - rect['y']) < 1, (cover, rect)
+        assert abs(caption['y'] - rect['y'] - rect['height']) < 1, (caption, rect)
+        assert abs(cover['height'] - rect['height'] - caption['height']) < 1, (cover, rect, caption)
+    else:
+        assert 100 < rect['width'] < page.locator('#games').bounding_box()['width'] * .6
     assert abs(rect['width'] * 941 / 1672 - rect['height']) < 1
     assert art.evaluate("el=>getComputedStyle(el).backgroundImage!=='none'")
     assert page.evaluate('games.scrollHeight<=games.clientHeight+1 && games.scrollWidth<=games.clientWidth+1')
@@ -108,13 +142,13 @@ def check_title_menu(page):
     assert page.evaluate('!gameId && !hasControl && gameEntries().length===2')
     page.locator('#backToMenu').click()
     page.set_viewport_size({'width': 320, 'height': 480})
-    check_small_cover(page)
+    check_cover(page)
 
     # Reloading the chooser keeps both slots available without a second splash.
     page.reload(timeout=30000)
     assert page.locator('#games[open]:not(.splash)').is_visible()
     assert page.locator('#gameList button').count() == 2 and not page.evaluate('gameId')
-    check_small_cover(page)
+    check_cover(page)
     page.close()
 
 
@@ -179,7 +213,7 @@ def check(engine):
         assert menu['width'] == menu['height'] == page.locator('header').bounding_box()['height']
         assert page.locator('#gameMenu img').bounding_box() == menu
         page.locator('#gameMenu img').click()
-        check_small_cover(page)
+        check_cover(page, wide=True)
         page.locator('#boxArt').press('Enter')
         assert not dialog.is_visible() and js('games.open')
         clock = js('state.time')
@@ -190,6 +224,9 @@ def check(engine):
         check_poster(page)
         page.keyboard.press('Escape')
         assert js('games.open && !posterView.open && state.time') == clock
+
+        # A wide desk leaves room for a long drag without hitting the right edge.
+        page.set_viewport_size({'width': 1600, 'height': 820})
         drag_dialog(page, '#games', 130, -70)
         menu_position = page.locator('#games').bounding_box()
         check_imprint(page, escape=True)
@@ -285,6 +322,19 @@ def check(engine):
         assert 'Krümel' not in page.locator('#win-guide').inner_text()
         page.locator('header [data-panel=clock]').click()
         assert page.locator('#gameList button').count() == 2
+        page.set_viewport_size({'width': 1333, 'height': 570})
+        check_cover(page, wide=True)
+        assert js("$('#gameList').scrollHeight<=$('#gameList').clientHeight+1")
+
+        # Measure the gaps between the painted edges, including the raised yellow button.
+        page.set_viewport_size({'width': 390, 'height': 720})
+        check_cover(page)
+        gaps = js("""()=>{
+            const [a,b,start,sound]=[...document.querySelectorAll('#gameList button,#newCompany,#audio')]
+                .map(el=>el.getBoundingClientRect())
+            return [b.top-a.bottom,start.top-b.bottom-2,sound.top-start.bottom-3]
+        }""")
+        assert all(abs(gap - 10) < 1 for gap in gaps), gaps
         page.locator('#gameList button', has_text='Blechdosen').click()
         page.wait_for_function('state.product===0 && state.money===430')
         check_title_menu(context.new_page())
@@ -310,10 +360,15 @@ def check(engine):
         found_company(phone, '山田 太郎', '青空工業')
         assert phone.evaluate('state.debt===100 && !speed && state.identity.companyName==="青空工業"')
         phone.locator('#gameMenu').tap()
-        check_small_cover(phone)
+        check_cover(phone)
         assert phone.evaluate("$('#coverDate').textContent===tr('Blechstadt · '+dateAt(state.month))")
+        phone.set_viewport_size({'width': 1024, 'height': 768})
+        check_cover(phone, wide=True)
+        phone.locator('#boxArt').tap()
+        check_poster(phone)
+        phone.locator('#closePoster').tap()
         phone.set_viewport_size({'width': 568, 'height': 320})
-        check_small_cover(phone)
+        check_cover(phone)
         phone.locator('#showAbout').tap()
         phone.locator('#aboutPoster').tap()
         check_poster(phone)
@@ -322,7 +377,7 @@ def check(engine):
         phone.locator('#posterView .title-print').tap()
         assert phone.evaluate('!posterView.open && aboutGame.open')
         phone.locator('#backToMenu').tap()
-        check_small_cover(phone)
+        check_cover(phone)
         phone.locator('#leaveGames').tap()
         assert phone.evaluate('!games.open && !speed && state.identity.companyName==="青空工業"')
         print(engine.name, 'names and registration OK')

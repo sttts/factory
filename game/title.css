@@ -19,7 +19,7 @@
   #showImprint { min-height:38px }
 }
 
-#games.splash {
+#games:is(.splash,.wide) {
   width:min(94vw,1300px,calc(166dvh - 211px)); min-width:min(94vw,520px);
   border:3px solid #142737; border-radius:13px;
   background:linear-gradient(#fff6d8,#ffe4a6);
@@ -72,15 +72,14 @@
 .strap span { color:#ffd06a; font-weight:900; text-transform:uppercase; font-size:14px; letter-spacing:.06em }
 .strap strong { font:italic bold clamp(17px,1.55vw,23px)/1.2 Georgia,serif }
 #games.splash .game-options { gap:12px; padding:16px }
-#games.splash #newCompany { font-size:18px; min-height:46px }
 
 /* Keep the whole poster beside the current date without pushing the saves out of reach. */
-#games:not(.splash) #cover { display:grid; border-bottom:2px solid var(--ink) }
-#games:not(.splash) .strap { flex-direction:column; padding:6px; border:0 }
-#games:not(.splash) .strap span { font-size:clamp(11px,3vw,13px) }
-#games:not(.splash) .strap strong { font-size:clamp(14px,3.8vw,18px) }
+#games:not(.splash,.wide) #cover { display:grid; border-bottom:2px solid var(--ink) }
+#games:not(.splash,.wide) .strap { flex-direction:column; padding:6px; border:0 }
+#games:not(.splash,.wide) .strap span { font-size:clamp(11px,3vw,13px) }
+#games:not(.splash,.wide) .strap strong { font-size:clamp(14px,3.8vw,18px) }
 @media (max-width:365px) {
-  #games:not(.splash) .strap span { display:none }
+  #games:not(.splash,.wide) .strap span { display:none }
 }
 
 /* In landscape the saves and controls share the column next to the artwork. */
@@ -90,10 +89,12 @@
     grid-template-rows:auto minmax(68px,1fr) auto;
   }
   #games:not(.splash)>.title { grid-column:1/-1 }
-  #games:not(.splash) #cover { grid-row:2/4; display:block; align-content:center; min-width:0; border:0 }
+  #games:not(.splash) #cover { grid-row:2/4; display:flex; flex-direction:column; align-items:stretch; min-width:0; border:0 }
+  #games:not(.splash) .strap { flex:1 }
   #games:not(.splash) #gamesTitle { display:none }
   #games:not(.splash) #gameList { align-content:start }
-  #games:not(.splash) .game-options { padding:8px; gap:6px }
+  #games:not(.splash) { --menu-gap:7px }
+  #games:not(.splash) .game-options { padding-inline:8px; column-gap:6px }
 }
 
 /* Only the full-width poster has enough sky for the enamel tab. */
@@ -108,15 +109,29 @@
   }
 }
 
-/* A second tab offers the most recent company beside the poster without a second splash click. */
+/* Saved games share the same column at startup and in the movable game menu. */
 @media (min-width:840px), (min-width:460px) and (max-height:590px) {
-  #games.splash[open]:has(#gameList button) {
-    display:grid; grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr);
-    grid-template-rows:auto minmax(70px,1fr) auto; width:min(95vw,1250px,175dvh);
+  #games.splash[open]:has(#gameList button),#games.wide[open] {
+    display:grid; grid-template-columns:minmax(0,1.5fr) minmax(var(--saves-width,340px),1fr);
+    grid-template-rows:auto minmax(70px,1fr) auto;
   }
-  #games.splash #cover { grid-row:1/4; min-width:0; align-content:center }
-  #games.splash #gamesTitle { display:none }
-  #games.splash #gameList { max-height:min(56dvh,310px); align-content:start }
+  #games.splash[open]:has(#gameList button) { width:min(95vw,1250px,175dvh) }
+  #games:is(.splash,.wide) #cover {
+    grid-row:1/4; min-width:0; display:flex; flex-direction:column; align-items:stretch;
+  }
+  #games:is(.splash,.wide) .strap { flex:1 }
+  #games:is(.splash,.wide) #gamesTitle { display:none }
+  #games:is(.splash,.wide) #gameList { align-content:start }
+  #games.splash #gameList { max-height:min(56dvh,310px) }
+
+  /* Size the window from the cover, leaving space for all three settings in one row. */
+  #games.wide[open] { --saves-width:415px; width:min(94vw,1250px,202dvh) }
+  #games.wide::backdrop { background:transparent }
+  #games.wide #gameList { max-height:none }
+}
+@media (min-width:840px) {
+  #games.splash[open]:has(#gameList button),#games.wide[open] { aspect-ratio:2.55 }
+  #games.splash:has(#gameList button) .strap,#games.wide .strap { padding-block:0 }
 }
 @media (max-width:839px) and (min-height:591px) {
   #games.splash:has(#gameList button) { width:min(94vw,67dvh); min-width:0 }
@@ -130,7 +145,7 @@
   #games.splash .game-options { gap:7px; padding:9px }
   #games.splash #gameList { max-height:calc(94dvh - 200px) }
   .strap { padding:5px }
-  .strap span { display:none }
+  #games:not(.wide) .strap span { display:none }
 }
 @media (max-width:490px) {
   #games.splash .game-options { gap:9px; padding:12px }

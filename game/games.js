@@ -6,6 +6,7 @@ const aboutGame=document.getElementById('about')
 const posterView=document.getElementById('posterView')
 const boxArt=document.getElementById('boxArt')
 const reloadedPage=performance.getEntriesByType('navigation')[0]?.type==='reload'
+const wideMenu=matchMedia('(min-width:960px) and (min-height:500px)')
 const imprint=document.getElementById('imprint')
 const imprintAddress=imprint.querySelector('address')
 let gameId=null
@@ -69,15 +70,21 @@ function listGames() {
   }
 }
 
+// Resize the cover without rebuilding the list or losing its current selection.
+function fitGameMenu() {
+  games.classList.toggle('wide',!!gameId&&wideMenu.matches)
+}
+wideMenu.addEventListener('change',fitGameMenu)
+
 function labelGames() {
   games.classList.toggle('splash',!gameId&&!reloadedPage)
+  fitGameMenu()
   $('#menuTitle').textContent=tr('Spielmenü')
   $('#coverDate').textContent=tr('Blechstadt · '+dateAt(gameId?state.month:0))
   $('#motto').textContent=tr('Die erste Million ist schon verplant.')
   $('#gamesTitle').textContent=tr('Spielstände')
   $('#showImprint').textContent=tr('Impressum')
   $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
-  $('#newCompany').classList.toggle('primary-action',!gameId)
   $('#showAbout span').textContent=tr('Über das Spiel')
   $('#menuPoster').setAttribute('aria-label',tr('Titelbild vergrößern'))
   $('#closePoster').setAttribute('aria-label',tr('Schließen'))
