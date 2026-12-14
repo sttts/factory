@@ -162,15 +162,15 @@
 
 .extra-photo .exhibit {
   position:absolute;
-  width:34%;
-  aspect-ratio:1;
+  width:calc(34% * var(--slice));
+  aspect-ratio:var(--slice);
   bottom:10%;
-  background-size:400% 400%;
+  background-size:auto 400%;
   background-repeat:no-repeat;
   filter:drop-shadow(1px 3px 2px #4c24082b);
 }
 .extra-photo .exhibit:not(:first-child) {
-  width:14%;
+  width:calc(14% * var(--slice));
   bottom:6%;
   right:24%;
   transform:rotate(12deg);

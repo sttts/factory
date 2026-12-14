@@ -26,10 +26,13 @@ function photoSetting(e,index) {
   return 'strip sheet-'+(series*2+(decade>>2))+' frame-'+(decade%4)
 }
 
-// Catalogue paintings occupy four square sheets. The final two cells hold a drawing and a deed.
+// Each sheet has four rows of 200 px. Wide items share the gutter with their narrower neighbour.
+const exhibitEdges={11:588,31:587,37:212,41:205,43:593,45:202,47:592,54:406,55:616,57:189,58:403,59:590,61:210,62:389}
 function exhibitArt(id) {
-  const x=id%4,y=Math.floor(id/4)%4
-  return '<i class="exhibit plate-'+Math.floor(id/16)+'" style="background-position:'+x*100/3+'% '+y*100/3+'%"></i>'
+  const x=id%4*200,y=Math.floor(id/4)%4
+  const left=exhibitEdges[id]??x,width=(exhibitEdges[id+1]??x+200)-left
+  const style='--slice:'+width/200+';background-position:'+left*100/(800-width)+'% '+y*100/3+'%'
+  return '<i class="exhibit plate-'+Math.floor(id/16)+'" style="'+style+'"></i>'
 }
 function editionPhoto(e,index) {
   const setting=photoSetting(e,index)
