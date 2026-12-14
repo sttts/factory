@@ -96,6 +96,7 @@ jobs:
           python tests/reception.py
           python tests/railings.py
           python tests/hilde.py
+          python tests/guidance.py
           python tests/satire.py
           python tests/brands.py
           python tests/chronicles.py
@@ -119,6 +120,7 @@ jobs:
           python tests/inspection.py --packed
           python tests/utilities.py
           python tests/briefing.py
+          python tests/guidance-stress.py
           python tests/safety.py
           python tests/construction.py --packed
           python tests/departments.py

@@ -1,6 +1,10 @@
 'use strict'
 
 registerLocale(`
+Lege fest, wann Hilde sich melden soll.|Choose when Hilde should call.|Choisissez quand Hilde doit appeler.|Scegli quando Hilde può chiamare.|Elige cuándo debe llamar Hilde.|ヒルデからの連絡の頻度を設定します。|设置希尔德何时来电。
+Hilde darf auch zu stummgeschalteten Themen wieder anrufen.|Let Hilde call about muted topics again.|Autorisez Hilde à rappeler aussi pour les sujets masqués.|Consenti a Hilde di chiamare di nuovo per gli argomenti silenziati.|Permite que Hilde vuelva a llamar por temas silenciados.|非表示にした話題でもヒルデからの連絡を再開します。|允许希尔德再次就已静音的话题来电。
+Vergleiche Baukosten und Pausen, bevor du dich entscheidest.|Compare building costs and break schedules before deciding.|Comparez les coûts des travaux et les horaires de pause avant de choisir.|Confronta costi dei lavori e turni di pausa prima di decidere.|Compara costes de obra y horarios de descanso antes de decidir.|工事費と休憩時間の変更を比較してから決定します。|先比较施工费用和休息安排，再做决定。
+Zeigt die Maschine und die Kosten der nächsten Ausbaustufe.|See the machine and the cost of its next upgrade.|Affiche la machine et le prix de la prochaine amélioration.|Mostra la macchina e il costo del prossimo potenziamento.|Muestra la máquina y el coste de la próxima mejora.|機械と次の改良費用を表示します。|显示机器及下次升级的费用。
 Schritt für Schritt|Walk me through it|Pas à pas|Passo per passo|Paso a paso|一つずつ教えて|一步一步教我
 Auf dem Laufenden halten|Keep me informed|Tenir au courant|Tienimi al corrente|Mantenerme al día|随時知らせて|随时通知我
 Nur Wichtiges|Only when important|Seulement l’essentiel|Solo le cose importanti|Solo lo importante|重要な時だけ|只说要紧事

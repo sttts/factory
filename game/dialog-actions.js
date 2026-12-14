@@ -128,7 +128,7 @@ function updateDialogMarkup(root,html) {
       const current=parent.childNodes[i]
       if(!current) parent.append(next)
       else if(current.nodeName!==next.nodeName||!active.some(b=>current.contains(b))||
-              current.dataset.action!==next.dataset.action) {
+              current.dataset.action!==next.dataset.action||current.dataset.call!==next.dataset.call) {
         current.replaceWith(next)
       } else {
         for(const name of current.getAttributeNames()) {

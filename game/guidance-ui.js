@@ -46,6 +46,20 @@ function guidanceSettings(s) {
 function guidanceHelp(btn) {
   const code=btn.dataset.call
   if(code.startsWith('level-')) return tr(guidanceDetails[Number(code.slice(6))])
+  if(code==='now') return actionHelp('hilde','today')
+  if(code==='settings') return tr('Lege fest, wann Hilde sich melden soll.')
+  if(code==='restore') return tr('Hilde darf auch zu stummgeschalteten Themen wieder anrufen.')
+  if(code.startsWith('do-')) {
+    const id=code.split('-')[1]
+    if(id==='accept'||id==='buy') return actionHelp(id)
+    if(id==='track') return actionHelp('supplyFor')
+    if(id==='manage') return actionHelp('routineDesk')
+    if(id==='compare') return tr('Vergleiche Baukosten und Pausen, bevor du dich entscheidest.')
+    if(id==='upgrade') return tr('Zeigt die Maschine und die Kosten der nächsten Ausbaustufe.')
+    if(id==='parallel') return tr('Der Entwurf ist kostenlos. Erst der Bauauftrag kostet Geld.')
+    const panel={quote:'estimate',research:'lab',alternatives:'tender',suppliers:'market',stake:'exchange'}
+    return actionHelp('panel',panel[id]||id)||btn.textContent
+  }
   if(code==='later') return tr('Erinnert dich später, falls die Sache noch offen ist.')
   if(code==='mute') return tr('Dieses Thema pausiert bis zur Freigabe im Vorzimmer.')
   if(code==='listen') return tr('Öffnet den Bericht und die passenden Maßnahmen.')
@@ -176,7 +190,14 @@ function handleCall(btn) {
   const g=s.guidance??=newGuidance()
   if(code.startsWith('level-')) g.level=Number(code.slice(6))
   else if(code==='restore') g.muted=[]
-  else if(code==='now') openPanel('reception')
+  else if(code==='now') {
+    const desk=$('#win-reception')
+    if(desk) hildeAction(s,desk,'today')
+    else openPanel('reception')
+    updateUI(true)
+    $('#win-reception .hilde-note')?.scrollIntoView({block:'nearest'})
+    return
+  }
   else {
     if(officeCard.hidden||officeCard.owner!==s||callsBlocked(s)) return
     const v=s.briefings?.current
