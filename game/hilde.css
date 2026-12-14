@@ -69,11 +69,21 @@
   flex:0 0 36px; min-height:36px; padding:0; color:#a84107; border-color:#9f490c;
   background:linear-gradient(#fff5d5,#ffbd68);
 }
-#officeCall button[data-intent=snooze] svg { width:22px; height:22px }
+#officeCall button[data-intent=snooze] svg { width:22px; height:22px; transform:translate(-1px,1px) }
 #callGear { background:#fff0ac; color:var(--ink) }
 #callGear[hidden] { display:none }
-#callGear svg { width:16px; height:16px }
+#callGear svg { width:16px; height:16px; transform:translate(-2px,-2px) }
 #callGear[aria-expanded=true],#callGear:hover,#officeCall button[data-intent=snooze]:hover { background:#ffda84 }
+
+/* Point to the menu's opening edge and flip the marker while it is open. */
+[aria-controls=callOptions] { position:relative }
+[aria-controls=callOptions]::before {
+  content:""; position:absolute; right:2px;
+  border:3px solid transparent; border-bottom:0; border-top:4px solid currentColor;
+}
+#callGear::before { bottom:2px }
+#callClock::before { top:2px; border-width:5px 4px 0 }
+#callGear[aria-expanded=true]::before,#callClock[aria-expanded=false]::before { transform:rotate(180deg) }
 
 /* Keep the small settings menu in the space below the title, even on a short landscape screen. */
 #callOptions {

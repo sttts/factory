@@ -11,6 +11,16 @@ url = 'https://factory.test/'
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
 
 
+def check_menu_arrow(button, up):
+    # The marker stays on the menu edge even when its direction flips.
+    assert button.evaluate("""(button,up)=>{
+        const arrow=getComputedStyle(button,'::before')
+        const edge=button.id==='callClock' ? arrow.top : arrow.bottom
+        return arrow.content!=='none' && parseFloat(arrow.borderTopWidth)>0 &&
+            parseFloat(edge)<button.clientHeight/2 && (arrow.transform!=='none')===up
+    }""", up)
+
+
 def check_desktop(browser, errors):
     # Use a mouse profile for real pointer capture. Firefox touch emulation sends only legacy mouse events.
     page = browser.new_page(locale='de-DE')
@@ -24,11 +34,13 @@ def check_desktop(browser, errors):
 
     # Keyboard, hover and opening the duration picker cannot postpone the call on their own.
     clock = card.locator('[data-call=later]')
+    check_menu_arrow(clock, up=True)
     clock.hover()
     page.wait_for_function("document.querySelector('#buttonHelp')?.textContent.includes('2, 5 oder 10 Minuten')")
     clock.focus()
     page.keyboard.press('Enter')
     assert card.locator('#callOptions button:visible').all_text_contents() == ['2 Min.', '5 Min.', '10 Min.']
+    check_menu_arrow(clock, up=False)
     assert js("document.activeElement.dataset.call==='remind-2'")
     page.keyboard.press('Escape')
     assert clock.evaluate('el=>el===document.activeElement')
@@ -165,10 +177,12 @@ def run(engine):
         assert card.is_visible() and js('state.guidance.call') == call
         assert js('state.orderQueue.length===0 && state.money===200 && state.purchase.qty===120')
         page.set_viewport_size({'width': 390, 'height': 844})
+        check_menu_arrow(gear, up=False)
         gear.focus()
         page.keyboard.press('Enter')
         assert options.locator('button:visible').all_text_contents() == ['Thema ausblenden', 'Hinweise anpassen']
         assert gear.get_attribute('aria-expanded') == 'true'
+        check_menu_arrow(gear, up=True)
         page.keyboard.press('Escape')
         assert gear.evaluate('el=>el===document.activeElement') and options.is_hidden() and card.is_visible()
         gear.tap()
