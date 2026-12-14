@@ -3,6 +3,9 @@
 const gameTitle=document.title
 const games=document.getElementById('games')
 const aboutGame=document.getElementById('about')
+const posterView=document.getElementById('posterView')
+const boxArt=document.getElementById('boxArt')
+const reloadedPage=performance.getEntriesByType('navigation')[0]?.type==='reload'
 const imprint=document.getElementById('imprint')
 const imprintAddress=imprint.querySelector('address')
 let gameId=null
@@ -67,7 +70,7 @@ function listGames() {
 }
 
 function labelGames() {
-  games.classList.toggle('splash',!gameId)
+  games.classList.toggle('splash',!gameId&&!reloadedPage)
   $('#menuTitle').textContent=tr('Spielmenü')
   $('#coverDate').textContent=tr('Blechstadt · '+dateAt(gameId?state.month:0))
   $('#motto').textContent=tr('Die erste Million ist schon verplant.')
@@ -76,6 +79,8 @@ function labelGames() {
   $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
   $('#newCompany').classList.toggle('primary-action',!gameId)
   $('#showAbout span').textContent=tr('Über das Spiel')
+  $('#menuPoster').setAttribute('aria-label',tr('Titelbild vergrößern'))
+  $('#closePoster').setAttribute('aria-label',tr('Schließen'))
   $('#leaveGames').hidden=!gameId
   $('#leaveGames').setAttribute('aria-label',tr('Schließen'))
   if(aboutGame.open) printInterview()
@@ -109,13 +114,21 @@ function printInterview() {
 games.querySelector('#showAbout').onclick=()=>{
   printInterview()
   aboutGame.showModal()
-  aboutGame.querySelector('h1').focus()
+  aboutGame.querySelector('h1').focus({preventScroll:true})
 }
 aboutGame.querySelector('#nextQuestion').onclick=()=>{
   questionIndex=(questionIndex+1)%pressInterviews.length
   printInterview()
 }
 for(const button of aboutGame.querySelectorAll('#backToMenu,#closeAbout')) button.onclick=()=>aboutGame.close()
+
+// Keep the interview and the selected save underneath the full-size print.
+function showPoster() {
+  dismissButtonHelp()
+  posterView.showModal()
+}
+aboutGame.querySelector('#aboutPoster').onclick=showPoster
+posterView.onclick=()=>posterView.close()
 
 function showGames(warning='') {
   if(gameId&&!warning) saveLocal('resume')
@@ -138,8 +151,17 @@ function canLeaveGame() {
 }
 
 games.oncancel=e=>{if(!gameId) e.preventDefault()}
-games.querySelector('#boxArt').onkeydown=e=>{
-  if(!gameId&&e.key==='Enter'&&!e.repeat) {
+
+// A drag on the cover still moves the menu. A tap or the magnifier opens the print.
+boxArt.onpointerdown=e=>{
+  if(e.isPrimary) boxArt.origin=[e.clientX,e.clientY]
+}
+boxArt.onclick=e=>{
+  if(e.detail&&boxArt.origin&&Math.hypot(e.clientX-boxArt.origin[0],e.clientY-boxArt.origin[1])>5) return
+  showPoster()
+}
+boxArt.onkeydown=e=>{
+  if(e.target===boxArt&&!gameId&&e.key==='Enter'&&!e.repeat) {
     e.preventDefault()
     $('#newCompany').click()
   }

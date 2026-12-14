@@ -56,11 +56,24 @@ def check_small_cover(page):
     })""")
 
 
+def check_poster(page):
+    assert page.locator('#posterView[open]').is_visible()
+    assert page.evaluate("""()=>{
+        const art=posterView.querySelector('.title-print'),r=art.getBoundingClientRect()
+        return buttonHelp(document.querySelector('#closePoster')) &&
+            getComputedStyle(art).backgroundImage===getComputedStyle(boxArt).backgroundImage &&
+            Math.abs(r.width-Math.min(innerWidth,innerHeight*1672/941))<1 &&
+            Math.abs(r.height-r.width*941/1672)<1 && r.left>=-1 && r.top>=-1 &&
+            r.right<=innerWidth+1 && r.bottom<=innerHeight+1
+    }""")
+
+
 def check_title_menu(page):
     # On a landscape phone the save list leaves less than half the viewport for settings.
     page.set_viewport_size({'width': 667, 'height': 375})
     page.goto(url, timeout=30000)
     page.locator('#gameList button').first.wait_for()
+    assert page.locator('#games.splash[open]').is_visible()
     assert page.locator('#boxArt').is_visible()
     for language in ('de', 'en', 'fr', 'it', 'es', 'ja', 'zh'):
         page.locator('#language').select_option(language)
@@ -73,6 +86,10 @@ def check_title_menu(page):
         }"""), language
         check_imprint(page)
         page.locator('#showAbout').click()
+        assert page.evaluate("""()=>['menuPoster','aboutPoster'].every(id=>{
+            const button=document.getElementById(id)
+            return button.getAttribute('aria-label')===tr('Titelbild vergrößern')&&buttonHelp(button)
+        })""")
         assert page.locator('#showAbout span').text_content() == page.locator('#aboutTitle').text_content()
         assert ('Führungserfahrung' in page.locator('#about').inner_text()) == (language == 'de')
         assert page.evaluate("""()=>['#backToMenu','#nextQuestion'].every(id=>{
@@ -92,6 +109,12 @@ def check_title_menu(page):
     page.locator('#backToMenu').click()
     page.set_viewport_size({'width': 320, 'height': 480})
     check_small_cover(page)
+
+    # Reloading the chooser keeps both slots available without a second splash.
+    page.reload(timeout=30000)
+    assert page.locator('#games[open]:not(.splash)').is_visible()
+    assert page.locator('#gameList button').count() == 2 and not page.evaluate('gameId')
+    check_small_cover(page)
     page.close()
 
 
@@ -109,6 +132,7 @@ def check(engine):
         assert page.locator('#games.splash #boxArt').is_visible()
         assert js('!gameId && !hasControl && !state.time && !readSlot("resume")')
         drag_dialog(page, '#games', 45, 0, '#boxArt')
+        assert not js('posterView.open')
         page.keyboard.press('Enter')
         dialog.wait_for()
         drag_dialog(page, '#registry', 80, 16)
@@ -124,6 +148,7 @@ def check(engine):
         page.locator('#register').click()
         assert js('!speed && !state.identity')
         page.reload(timeout=30000)
+        assert page.locator('#games[open]:not(.splash)').is_visible()
         page.locator('#newCompany').click()
         dialog.wait_for()
 
@@ -158,6 +183,13 @@ def check(engine):
         page.locator('#boxArt').press('Enter')
         assert not dialog.is_visible() and js('games.open')
         clock = js('state.time')
+        page.locator('#boxArt').click()
+        check_poster(page)
+        page.locator('#closePoster').click()
+        page.locator('#menuPoster').press('Enter')
+        check_poster(page)
+        page.keyboard.press('Escape')
+        assert js('games.open && !posterView.open && state.time') == clock
         drag_dialog(page, '#games', 130, -70)
         menu_position = page.locator('#games').bounding_box()
         check_imprint(page, escape=True)
@@ -166,6 +198,14 @@ def check(engine):
         page.locator('#showAbout').click()
         drag_dialog(page, '#about', 120, 50)
         page.locator('#nextQuestion').click()
+        question = page.locator('#pressQuestion').inner_text()
+        position = page.locator('#about').bounding_box()
+        page.locator('#aboutPoster').click()
+        check_poster(page)
+        page.keyboard.press('Escape')
+        assert page.locator('#pressQuestion').inner_text() == question
+        assert page.locator('#about').bounding_box() == position
+        assert js('aboutGame.open && !posterView.open && state.time') == clock
 
         # A smaller viewport must recover both the foreground dialog and the underlying menu.
         page.set_viewport_size({'width': 390, 'height': 580})
@@ -275,6 +315,12 @@ def check(engine):
         phone.set_viewport_size({'width': 568, 'height': 320})
         check_small_cover(phone)
         phone.locator('#showAbout').tap()
+        phone.locator('#aboutPoster').tap()
+        check_poster(phone)
+        phone.set_viewport_size({'width': 320, 'height': 480})
+        check_poster(phone)
+        phone.locator('#posterView .title-print').tap()
+        assert phone.evaluate('!posterView.open && aboutGame.open')
         phone.locator('#backToMenu').tap()
         check_small_cover(phone)
         phone.locator('#leaveGames').tap()

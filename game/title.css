@@ -25,12 +25,45 @@
   background:linear-gradient(#fff6d8,#ffe4a6);
   box-shadow:0 0 0 2px #e6ad58,0 0 0 6px #0e2531,0 12px 36px #071a20b3;
 }
-#games.splash::backdrop {
+#games.splash::backdrop,#posterView::backdrop {
   background:repeating-linear-gradient(45deg,#fff1ce06 0 1px,transparent 1px 5px),
     radial-gradient(ellipse at 50% 40%,#20676b,#102f41 78%,#081f2f);
 }
 #cover { flex:none; background:#103748; grid-template-columns:52% 1fr; align-items:center }
-#boxArt { position:relative; aspect-ratio:1672/941; background:var(--box-art) center/cover; outline:none }
+#boxArt { outline:none }
+#boxArt,#aboutPoster,#posterView .title-print {
+  position:relative; aspect-ratio:1672/941; background:var(--box-art) center/contain no-repeat;
+}
+
+/* The print fills the viewport on its longer axis and stays uncropped when the phone turns. */
+#posterView {
+  width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; border:0; padding:0;
+  background:transparent; overflow:hidden; cursor:zoom-out; overscroll-behavior:contain;
+}
+#posterView[open] { display:grid; place-items:center }
+#posterView .title-print { width:min(100%,100dvh * 1672 / 941) }
+#closePoster {
+  position:absolute; top:max(8px,env(safe-area-inset-top)); right:max(8px,env(safe-area-inset-right));
+  width:42px; height:42px; padding:0; color:white; background:#bd3426;
+  font:900 28px/1 system-ui; border:3px solid var(--ink); box-shadow:inset 0 0 0 2px #fff2cc;
+}
+#closePoster:hover { background:#e24530 }
+#aboutPoster {
+  display:block; width:min(100%,max(154px,34dvh)); padding:0; margin:0 auto 9px;
+  border:0; border-radius:5px; outline:2px solid var(--ink); cursor:zoom-in;
+}
+#menuPoster {
+  position:absolute; right:0; bottom:0; width:40px; height:40px; padding:0; border:0;
+  background:none; box-shadow:none; cursor:zoom-in;
+}
+.enlarge::after {
+  content:""; position:absolute; bottom:5px; right:5px; width:26px; height:26px; border-radius:6px;
+  border:2px solid var(--ink); box-shadow:inset 0 -2px #509b9d;
+  background:radial-gradient(circle at 43% 41%,transparent 4px,var(--ink) 4.5px 6px,transparent 6.5px),
+    linear-gradient(45deg,transparent 35%,var(--ink) 36% 64%,transparent 65%) 15px 15px/6px 6px no-repeat,#b5e9f4;
+}
+.enlarge:is(:hover,:focus-visible)::after { background-color:#ffda84 }
+#aboutPoster:focus-visible,#menuPoster:focus-visible,#closePoster:focus-visible { outline:3px solid #009bc0; outline-offset:2px }
 .strap {
   display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 18px;
   padding:10px 12px; color:#ffedc8; background:#103748; border-block:3px double #d6ae6d;
@@ -117,12 +150,12 @@
 
 /* The prototype and the director's ring take turns catching the sun. */
 @media (prefers-reduced-motion:no-preference) {
-  #boxArt::before,#boxArt::after {
+  :is(#boxArt,#posterView .title-print)::before,:is(#boxArt,#posterView .title-print)::after {
     content:""; position:absolute; left:68%; top:9.7%; width:8%; aspect-ratio:1;
     background:#fffce2; clip-path:polygon(50% 0,54% 46%,100% 50%,54% 54%,50% 100%,46% 54%,0 50%,46% 46%);
-    animation:glint 5s ease-in-out infinite both;
+    animation:glint 5s ease-in-out infinite both; pointer-events:none;
   }
-  #boxArt::after { left:94.6%; top:47%; width:5%; animation-delay:2.4s }
+  :is(#boxArt,#posterView .title-print)::after { left:94.6%; top:47%; width:5%; animation-delay:2.4s }
 }
 @keyframes glint {
   0%,24%,100% { transform:translate(-50%,-50%) scale(0) rotate(-35deg) }

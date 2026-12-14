@@ -58,7 +58,7 @@ dialogLayout.observe(document.body)
 for(const host of [panels,...deskDialogs]) {
   host.addEventListener('pointerdown',dragTitle)
   host.addEventListener('touchstart',e=>{
-    if(e.cancelable&&titleHandle(e.target)) e.preventDefault()
+    if(e.cancelable&&e.target!==boxArt&&titleHandle(e.target)) e.preventDefault()
   },{passive:false})
 }
 for(const dialog of deskDialogs) {

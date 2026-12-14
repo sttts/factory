@@ -413,7 +413,9 @@
       <button id="leaveGames">×</button>
     </div>
     <div id="cover">
-      <div id="boxArt" role="img" aria-label="Factory Tycoon Deluxe" tabindex="-1"></div>
+      <div id="boxArt" class="title-print" role="group" aria-label="Factory Tycoon Deluxe" tabindex="-1">
+        <button id="menuPoster" class="enlarge" aria-label="Titelbild vergrößern" aria-controls="posterView" aria-haspopup="dialog"></button>
+      </div>
       <div class="strap"><span id="coverDate"></span><strong id="motto"></strong></div>
     </div>
     <strong id="gamesTitle"></strong>
@@ -459,6 +461,7 @@
     <div class="title"><strong id="aboutTitle">Über das Spiel</strong><button id="closeAbout" aria-label="Schließen">×</button></div>
     <article>
       <div class="byline">
+        <button id="aboutPoster" class="title-print enlarge" aria-label="Titelbild vergrößern" aria-controls="posterView" aria-haspopup="dialog"></button>
         <h1 translate="no" tabindex="-1">Factory Tycoon Deluxe</h1>
         <p>„30 Jahre nichts getan?“<br>„Ich hab auf dieses Spiel gewartet!“<br><b>„Ich schreib mal Führungserfahrung.“</b></p>
         <small>Ein Spiel von Stefan Schimanski</small>
@@ -477,6 +480,10 @@
       <button id="backToMenu">Zurück</button>
       <button id="nextQuestion"><span>Nächste Frage</span><small translate="no"></small> ›</button>
     </div>
+  </dialog>
+  <dialog id="posterView" aria-label="Factory Tycoon Deluxe">
+    <div class="title-print" role="img" aria-label="Factory Tycoon Deluxe"></div>
+    <button id="closePoster" aria-label="Schließen" autofocus>×</button>
   </dialog>
   <dialog id="registry" aria-labelledby="registryHeading">
     <form id="registryForm" novalidate>

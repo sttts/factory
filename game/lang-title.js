@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Titelbild vergrößern|Enlarge cover|Agrandir l’affiche|Ingrandisci la copertina|Ampliar portada|タイトル画像を拡大|放大封面
 Die erste Million ist schon verplant.|Your first million is already spoken for.|Ton premier million est déjà dépensé.|Il primo milione ha già una destinazione.|Tu primer millón ya está gastado.|最初の100万の使い道はもう決まっている。|第一桶金还没挣到，就想好怎么花了。
 Über das Spiel|About the game|À propos du jeu|Info sul gioco|Acerca del juego|このゲームについて|关于游戏
 Impressum|Legal notice|Mentions légales|Note legali|Aviso legal|運営者情報|法律声明
@@ -14,6 +15,8 @@ Nächste Frage|Next question|Question suivante|Prossima domanda|Siguiente pregun
 `)
 
 registerDialogHelp(`
+aboutPoster menuPoster|Zeigt das ganze Titelbild in Fenstergröße. Mit Esc oder einem Klick kommst du zurück.|See the full cover in the window. Press Esc or click to return.|Affiche l’image en grand. Échap ou un clic pour revenir.|Mostra la copertina a tutto schermo. Premi Esc o fai clic per tornare.|Amplía la portada. Pulsa Esc o haz clic para volver.|タイトル画像を画面いっぱいに表示します。Escキーかクリックで戻ります。|全屏查看封面。按 Esc 键或点击返回。
+closePoster|Schließt das Titelbild und kehrt zum vorherigen Fenster zurück.|Close the cover and return to the previous window.|Fermer l’affiche et revenir à la fenêtre précédente.|Chiude la copertina e torna alla finestra precedente.|Cierra la portada y vuelve a la ventana anterior.|タイトル画像を閉じて前の画面に戻ります。|关闭封面并返回上一窗口。
 showAbout|Zeigt die Spielinfo und das Interview mit dem Chef und Erna.|See the credits and meet the boss and Erna in the local paper.|Découvrez le jeu et l’interview du patron et d’Erna.|Leggi i crediti e l’intervista al capo e a Erna.|Consulta los créditos y la entrevista con el jefe y Erna.|ゲームの情報と、社長とエルナのインタビューを読みます。|查看游戏信息，读一读老板和埃尔娜的专访。
 showImprint|Zeigt Anschrift und E-Mail des Betreibers.|Show the publisher’s address and email.|Afficher l’adresse postale et l’adresse mail de l’éditeur.|Mostra l’indirizzo e l’email del gestore.|Muestra la dirección y el correo del responsable.|運営者の住所とメールアドレスを表示します。|查看运营者的地址和电子邮箱。
 closeAbout backToMenu closeImprint|Zurück zum Menü. Die Schicht bleibt angehalten.|Return to the menu. The shift stays on hold.|Retour au menu. La production reste en pause.|Torna al menu. Il turno resta in pausa.|Vuelve al menú. El turno sigue en pausa.|メニューに戻ります。操業は一時停止のままです。|返回菜单，生产仍处于暂停状态。
