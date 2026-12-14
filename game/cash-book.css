@@ -1,5 +1,9 @@
+/* Keep the standard window width on tablets so four titles fit beside the notices. */
+@media (min-width:961px) {
+  .window.account { width:432px }
+}
+
 /* Keep the amounts aligned while long labels wrap independently on narrow screens. */
-.window.account { width:min(432px,96vw) }
 .cash-report { font-variant-numeric:tabular-nums; margin:9px 0 }
 .cash-switch,.cash-page,.cash-total,.cash-item,.cash-advice { display:flex; align-items:center; gap:5px }
 .cash-switch button { flex:auto; min-width:0; text-transform:capitalize }

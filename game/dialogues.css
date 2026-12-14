@@ -67,7 +67,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .desk-nav button { flex:none; padding:4px 7px; font-size:13px }
 .desk-nav button:first-child { flex:1; min-width:0; justify-content:flex-start; color:#155f56 }
 .desk-nav span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.window:is(.crew,.worker,.hire,.bank,.product,.office,.stats) { width: min(394px,96vw) }
+.window:is(.crew,.worker,.hire,.bank,.account,.product,.office,.stats) { width: min(394px,96vw) }
 
 /* Keep the current decision visible above optional details. */
 .desk-fold { margin-top:7px; border-top:1px dashed #aa8558; padding:3px 0 }
