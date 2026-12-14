@@ -1,8 +1,11 @@
 'use strict'
 
-// The office checks this only while reception is open. Reading the archive never restages a call.
+// The office follows the visible speaker. Reading the archive never restages a call.
 const hildePoses=new WeakMap()
-function hildeGesture(s) {return hildePoses.get(s)}
+function hildeGesture(s) {
+  if($('#win-reception')) return hildePoses.get(s)
+  if(!officeCard.hidden&&officeCard.owner===s&&officeCard.dataset.subject!=='floor') return officeCard.pose
+}
 function hildePose(line) {
   if(['rivals.snub','staff.union'].includes(line.topic)) return 'chair'
   if(['rivals.ally','staff.visitor'].includes(line.topic)) return 'door'

@@ -416,6 +416,7 @@ function showHint(s,tip) {
 
 function updateHints(s,manual=false) {
   if(coach.game&&coach.game!==s) hideHint()
+  if(!manual&&!officeCard.hidden) return hideHint()
   if(!hasControl||registry.open||protectedSlot||document.hidden) return hideHint()
 
   // Preserve the current tip under the modal so it can reappear in the newly selected language.

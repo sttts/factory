@@ -722,6 +722,7 @@ function updateUI(force=false) {
   updateDeals(state,report)
   updateGuide(state,report)
   if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
+  updateGuidance(state)
   updateHints(state)
 }
 

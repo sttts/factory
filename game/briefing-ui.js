@@ -7,6 +7,7 @@ function briefingBusy(s) {
 }
 function pendingBriefing(s) {
   const v=s.briefings?.current
+  if(v?.guided&&v.phase==='knock') return
   if(v&&!s.lost&&['knock','talk','advice'].includes(v.phase)&&briefingWorker(s,v)&&(v===waitingFor||!briefingBusy(s))) return v
 }
 
@@ -313,7 +314,7 @@ function briefingPanel(s,win) {
 
   const t=personal||officeNote(s,v),root=t?.report?.primary
   const lines=t?.kind==='crossing'?[concerns.crossing.text,concerns.crossing.advice]:briefingLines[t?.kind]||briefingLines.busy
-  const quip=beat=>typeof floorLine==='function'&&floorLine(s,v,t,beat)
+  const quip=beat=>floorLine(s,v,t,beat)
   if(decisionDesk.classList.contains('show-floor')) return row('Engpass',root.reason)+group(officeChoice('Zurück','back'))
   if(v.phase==='talk'&&personalVisit(v)) {
     const quote=payReasons[t.cause]||lines[mood<42?2:voice%2]
@@ -333,7 +334,7 @@ function briefingPanel(s,win) {
 
   // The parts window repeats the advice. A buyer browsing offers still needs the booked supplier.
   if(shelved&&make&&panels.lastElementChild?.partAdvice?.order===s.job) return header+answer
-  const advice=t?say(make?makeLine(s,t,1):t.blocked?briefingLines.road[1]:quip('propose')||lines[1]):''
+  const advice=t?say(make?makeLine(s,t,1):t.blocked&&t.kind==='credit'?briefingLines.road[1]:quip('propose')||lines[1]):''
   let evidence=''
   if(t&&!v.ordered) {
     if(!shelved) evidence=make?partQuote(payback(s,t.product,t.type,s.job),t.type):briefingFacts(s,t)
@@ -346,7 +347,8 @@ function briefingPanel(s,win) {
   const delay=remedy?.id==='service'?row('Wartung',dealClock(motionSeconds(serviceDuration(deviceActive(s,'spares'))))):
     remedy?.site?row('Bauzeit',dealClock(motionSeconds(remedy.site.duration))):''
   const warning=win.visitWarning?'<strong class="briefing-warning">'+win.visitWarning+'</strong>':''
-  return header+advice+warning+delay+group(action,bank)+choices+evidence+answer
+  const locate=root&&!shelved&&!v.ordered?officeChoice('Zeig mir das!','show'):''
+  return header+advice+warning+delay+group(action,bank,locate)+choices+evidence+answer
 }
 
 // Keep the report and its answer available when a detail panel or a draft needs the map.

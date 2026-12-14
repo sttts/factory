@@ -127,7 +127,8 @@ function detectiveNote(result,status,confirmed) {
 function receptionPanel(s,win) {
   const report=productionDiagnosis(s)
   const paid=s.advisorMonth===s.month
-  const intro=appointmentRequest(s)+receptionMessage(s,win)+deskMemory(s)+
+  const intro=appointmentRequest(s)+receptionMessage(s,win)+
+    panelFold('guidance','Hinweise anpassen',guidanceSettings(s))+deskMemory(s)+
     group(link('Werkskantine','canteen'),link('Bewerbungspost','hire'),link('Engpässe','constraints'))+
     '<hr><b>Betriebsberatung</b>'
   const summary=intro+adviceComparison(s,report)

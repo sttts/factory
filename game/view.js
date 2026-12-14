@@ -587,7 +587,7 @@ function drawYard(s,enqueue,sky,fire) {
     }
     if(!a) continue
 
-    if(s.briefings?.current?.serial===w.serial&&s.briefings.current.phase!=='walk') continue
+    if(s.briefings?.current?.serial===w.serial&&!s.briefings.current.remote&&s.briefings.current.phase!=='walk') continue
 
     // Slip the head end beneath the long edge and leave the feet sticking out into the aisle.
     const bed=sleepingBench(s,w,benches)
@@ -758,7 +758,7 @@ function advanceClock(elapsed) {
     tick(state,step/secondsPerDay,focused&&!document.hidden)
     remaining-=step
   }
-  advanceBriefings(state,briefingBusy(state))
+  if(focused&&!document.hidden) advanceFloorVisits(state)
 
   // Only the running clock can replace a monthly checkpoint. A paused redraw must preserve recovery data.
   if(state.month!==month&&!state.lost) saveLocal('autosave')

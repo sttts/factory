@@ -428,6 +428,9 @@ function validateBriefings(s,fail) {
     !Array.isArray(b.heard)||b.heard.length>16||!b.heard.every(key)||b.deferred!=null&&!key(b.deferred)||
     b.watch!==undefined&&(!key(b.watch)||!Number.isFinite(b.since))) fail()
   if(b.restUntil!==undefined&&!Number.isFinite(b.restUntil)) fail()
+  if(b.voices!==undefined&&(!b.voices||typeof b.voices!=='object'||Array.isArray(b.voices)||
+    Object.keys(b.voices).length>20||Object.entries(b.voices).some(([id,mask])=>
+      !/^[a-z]{2,12}$/.test(id)||!natural(mask)||!mask||mask>255))) fail()
   if(b.evidence!==undefined) {
     if(!b.evidence||typeof b.evidence!=='object'||Array.isArray(b.evidence)) fail()
     for(const [id,pair] of Object.entries(b.evidence)) {
@@ -442,6 +445,9 @@ function validateBriefings(s,fail) {
     !s.doors.some(y=>v.site==='door:'+y)&&!s.presses.some((p,i)=>v.site==='press:'+i)&&
     !s.objects.some(o=>isFinisher(o.type)&&v.site==='asset:'+o.assetId))) fail()
   if(v!==undefined&&(!v||!natural(v.serial)||!key(v.key)||!briefingPhases.includes(v.phase)||
+    v.voice!==undefined&&(!natural(v.voice)||v.voice>8)||
+    v.rang!==undefined&&typeof v.rang!=='boolean'||
+    v.guided!==undefined&&(v.guided!==true||personalVisit(v)||v.key.startsWith('patent-'))||
     v.remote!==undefined&&typeof v.remote!=='boolean'||v.urgent!==undefined&&typeof v.urgent!=='boolean'||
     v.receptionOnly!==undefined&&typeof v.receptionOnly!=='boolean'||!Number.isFinite(v.start)||v.start>s.time||
     v.ordered!==undefined&&typeof v.ordered!=='boolean'||v.phase==='return'&&![5,15,60].includes(v.delay))) fail()

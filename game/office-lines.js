@@ -5,22 +5,6 @@ function officeQuotes(...ids) {
   return ids.map(id=>hildeText(hildeLines.get('hilde.'+id)))
 }
 
-function officeSubject(s,item) {
-  if(item.topic==='order'&&item.urgent) return item.urgent.left?'due':'late'
-  if(item.topic==='supply'&&item.next&&!item.qty) return item.gap?'gap':'incoming'
-  if(item.topic==='cash'&&['broken','arrears'].includes(item.risk)) return item.risk
-  if(item.topic==='recovery') {
-    if(s.hilde?.kept===s.month) return 'kept'
-    if(s.hilde?.paid===s.month) return 'paid'
-  }
-  if(item.topic==='expansion') {
-    if(item.plant) return 'stake'
-    if(item.upgrade) return 'upgrade'
-    if(item.role) return 'delegate'
-  }
-  return item.topic
-}
-
 // A newline lets the existing translator resolve both sentences inside a single quotation.
 function officeQuip(s,item,index) {
   const subject=officeSubject(s,item),lines=officeLines[subject],moves=officeProposals[subject]

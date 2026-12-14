@@ -279,7 +279,7 @@ function officeClamp(n) {return Math.max(0,Math.min(1,n))}
 function secretaryPose(s,t,visitor) {
   const {secretary:[u,v],partition}=officePlan
   const turn=t%25
-  const message=$('#win-reception')&&typeof hildeGesture==='function'?hildeGesture(s):null
+  const message=typeof hildeGesture==='function'?hildeGesture(s):null
   let gesture=message||['phone','cover','glasses','file','chair',null,'door',null][
     [5,6,9,14,16,19,22,25].findIndex(end=>turn<end)]
   let travel=gesture==='file'?officeClamp(Math.min(turn-9,14-turn)*1.5):0

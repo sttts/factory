@@ -1,13 +1,8 @@
 const assert=require('node:assert/strict')
 const test=require('node:test')
-const {readFileSync}=require('node:fs')
 const model=require('./model.cjs')
 
-// Load the same diary translations as reception and provide an empty call catalogue.
-function readDesk(code) {
-  const script=readFileSync(require.resolve('../game/office-lines.js'),'utf8')
-  return model('const officeLines={}\n'+script+'\n'+code,['i18n','lang-action-help','lang-satire','lang-hilde'])
-}
+const readDesk=code=>model(code,['i18n','lang-action-help','lang-satire','lang-hilde','lang-guidance','office-lines'])
 
 test('Hilde speaks about the actual decision, with repeat protection in each language',()=>{
   const counts=readDesk(`

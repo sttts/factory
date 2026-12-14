@@ -13,6 +13,7 @@ function moveHelp() {
   return canRotate()?tr('Zieh am Pfeilkreuz. Mit Rechtsklick oder Leertaste kannst du dabei drehen. Per Touch erst aufs Pfeilkreuz tippen, dann auf ↻.'):actionHelp('edit','move')
 }
 function buttonHelp(btn) {
+  if(btn.dataset.call) return guidanceHelp(btn)
   if(btn.matches('#notifications [role=button]')) return btn.getAttribute('aria-label')
   const {panel,tool,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')

@@ -1,0 +1,64 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+const run=code=>model(code,['business-advice'])
+
+test('new slot, same call after reload, one reminder, manual checkpoint and no welcome for a legacy company',()=>{
+  const flags=run(`
+    const s=startShift()
+    arrangeWorkshop(s,0)
+    const legacy=deserialize(serialize(s))
+    legacy.guidance=newGuidance()
+    s.guidance=newGuidance(true)
+    const opening=chooseCall(s,businessAdvice(s),0)
+    const checkpoint=serialize(s)
+    const after=deserialize(checkpoint)
+    const resumed=chooseCall(after,businessAdvice(after),0)
+    finishCall(after,'later')
+    const deferred=deserialize(serialize(after))
+    const blocked=chooseCall(deferred,businessAdvice(deferred),0)
+    deferred.time+=9
+    const reminded=chooseCall(deferred,businessAdvice(deferred),0)
+    finishCall(deferred,'read')
+    const restored=deserialize(serialize(deferred))
+    const old=deserialize(checkpoint)
+    ;[opening.topic,resumed.key===opening.key,!blocked,reminded.key===opening.key,restored.guidance.history.length,
+      old.guidance.call.key===opening.key,!chooseCall(legacy,businessAdvice(legacy),0),restored.money]
+  `)
+  assert.deepEqual([...flags],['first',true,true,true,1,true,true,200])
+})
+
+test('four levels, topic silence, urgent escalation, and one live bank callback after recovery',()=>{
+  const flags=run(`
+    const s=startShift()
+    const g=s.guidance=newGuidance(true)
+    const example=(topic,rank,key=topic)=>({key,topic,rank})
+    const offers=[example('research',45),example('invoice',25),example('supply',71)]
+    const counts=officeMinimum.map((_,level)=>offers.filter(i=>officeCandidate(s,[i],level)).length)
+    chooseCall(s,offers,0)
+    finishCall(s,'mute')
+    s.time=12
+    const again=chooseCall(s,offers,0)
+    const hintOff=guidanceLevel(s,true)
+    g.level=3
+    book(s,-220,'Miete','service')
+    const debt=chooseCall(s,businessAdvice(s),3)
+    const c=deserialize(serialize(s))
+    book(c,42,'Zahlung','sale')
+    chooseCall(c,businessAdvice(c),3)
+    c.guidance.level=0
+    c.time+=8
+    const recovery=businessAdvice(c).find(i=>i.topic==='recovery')
+    ;[counts.join(),again.topic,debt.topic,!!s.hilde.call,!!recovery,!!c.hilde.call,c.guidance.muted[0],
+      hintOff,allowFloorReport(s,{kind:'busy'}),allowFloorReport(s,{kind:'heat'}),c.money]
+  `)
+  assert.deepEqual([...flags],['3,2,1,0','research','cash',true,true,false,'supply',2,false,true,22])
+})
+
+test('preferences and saved knock metadata reject broken records without changing older snapshots',()=>{
+  for(const change of ['g.level=4','g.muted=["unknown"]','g.call={topic:"first"}',
+    'g.history=[{topic:"supply",key:"x",line:2,at:s.time+1}]',
+    's.briefings={next:3,count:0,bonuses:0,heard:[],voices:{air:256}}']) {
+    assert.throws(()=>run(`const s=startShift(),g=s.guidance=newGuidance();${change};deserialize(serialize(s))`),/Dateiformat/)
+  }
+})
