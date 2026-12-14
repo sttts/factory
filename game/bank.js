@@ -43,14 +43,19 @@ function monthlyPrincipal(balance,months) {
   return Math.ceil(Math.round(balance*100)/months)/100
 }
 function loanQuote(balance,rate,months) {
-  const installment=monthlyPrincipal(balance,months)
+  return paymentSchedule(balance,rate,monthlyPrincipal(balance,months))
+}
+function remainingPayments(balance,installment) {
+  return Math.ceil(Math.round(balance*100)/Math.round(installment*100))
+}
+function paymentSchedule(balance,rate,installment) {
+  const months=remainingPayments(balance,installment)
   let total=0
   for(let m=0;m<months;m++) {
     const left=bankAmount(balance-installment*m)
-    if(left<=0) break
     total+=interestFor(left,rate)
   }
-  return {first:bankAmount(installment+interestFor(balance,rate)),total:bankAmount(total)}
+  return {months,installment,first:bankAmount(Math.min(balance,installment)+interestFor(balance,rate)),total:bankAmount(total)}
 }
 
 function loanContract(s,balance,fixed,months,id=++s.lastLoan) {
@@ -91,10 +96,22 @@ function settleDebt(s,amount,id=s.loans[0]?.id) {
   book(s,-pay,'Sondertilgung','repayment')
 }
 
+// Compare the signed instalments (including partial repayments) with a single new fixed loan.
+function refinanceOffer(s) {
+  const balance=bankAmount(s.debt-s.overdraft.used)
+  const rate=loanRate(s)
+  const quote=loanQuote(balance,rate,36)
+  const old=s.loans[0]
+  const redundant=s.loans.length===1&&old.fixed&&old.rate<=rate&&Math.min(balance,old.installment)===quote.installment
+  return {...quote,balance,rate,redundant}
+}
+
 // Consolidation never pays out principal and never changes the revolving line.
 function refinance(s) {
   if(!s.loans.length||s.money<refinanceFee) return
-  s.loans=[loanContract(s,bankAmount(s.debt-s.overdraft.used),true,36)]
+  const offer=refinanceOffer(s)
+  if(offer.redundant) return
+  s.loans=[loanContract(s,offer.balance,true,36)]
   book(s,-refinanceFee,'Umschuldung','interest')
   announce(s,'Die Bank verteilt die Restschuld neu auf 36 Monate.','info','bank')
 }

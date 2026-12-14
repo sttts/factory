@@ -28,26 +28,46 @@ function bankOffers(s,win,free,rate,old) {
     (old?'':'<p>Bis zu 36 Monate. Festzins bleibt gleich, variabler Zins ändert sich vierteljährlich.</p>')
 }
 
-function bankContracts(s,bill,free,rate) {
+function refinanceComparison(s,items) {
+  const offer=refinanceOffer(s)
+  if(offer.redundant) return paragraph('Dein Festkredit läuft bereits zu gleichen oder besseren Konditionen.')+
+    button('Umschulden','refinance',true)
+
+  // Use the same quarterly reset as the next bill. The overdraft stays outside both plans.
+  const loans=items.map(({c,apr})=>paymentSchedule(c.balance,apr,c.installment))
+  const term=Math.max(...loans.map(c=>c.months))
+  const first=bankAmount(loans.reduce((sum,c)=>sum+c.first,0))
+  const interest=bankAmount(loans.reduce((sum,c)=>sum+c.total,0))
+  const extra=bankAmount(offer.total+refinanceFee-interest)
+  const title=items.length>1?'Kredite zusammenlegen':'Umschulden'
+  const compare=(label,a,b)=>'<tr><th scope="row">'+label+'</th><td>'+a+'</td><td>'+b+'</td></tr>'
+  return '<table class="loan-comparison"><thead><tr><th></th><th>Heute</th><th>Neuer Kredit</th></tr></thead><tbody>'+
+    compare('Restlaufzeit',term+' Mon.',offer.months+' Mon.')+
+    compare('Nächste Rate',unitMark(first),unitMark(offer.first))+
+    compare('Restzinsen',unitMark(interest),unitMark(offer.total))+
+    compare('Gebühr jetzt',mark(0),mark(refinanceFee))+
+    compare('Insgesamt fällig',unitMark(offer.balance+interest),unitMark(offer.balance+offer.total+refinanceFee))+
+    '</tbody></table>'+
+    (items.some(({c})=>!c.fixed)?'<small>Schätzung bei gleichbleibenden Zinsen.</small>':'')+
+    row('Änderung der nächsten Rate',flowAmount(bankAmount(offer.first-first),true))+
+    row('Kostenunterschied insgesamt',flowAmount(extra,true))+
+    row('Kasse danach',bankMark(bankAmount(s.money-refinanceFee)))+
+    button(title+' · '+offer.rate+' % fest · '+mark(refinanceFee),'refinance',s.money<refinanceFee)
+}
+
+function bankContracts(s,bill,free) {
   if(!s.loans.length) return paragraph('Keine laufenden Ratenkredite.')
-  const total=bankAmount(s.debt-s.overdraft.used)
-  const quote=loanQuote(total,rate,36)
-  const multiple=s.loans.length>1
-  const title=multiple?'Kredite zusammenlegen':'Umschulden'
   return bill.items.map(({c,pay,cost})=>{
     const payments=[...new Set([Math.min(50,c.balance),c.balance])]
     return '<div class="bank-contract">'+row('<strong>Kredit '+c.id+'</strong>',bankMark(c.balance))+
       row(c.fixed?'Festzins':'Variabler Zins',c.rate+' %')+
       row('Rate im '+dateAt(s.month+1),unitMark(pay+cost))+
       row('Davon Zinsen',unitMark(cost))+
-      row('Restlaufzeit',Math.ceil(Math.round(c.balance*100)/Math.round(c.installment*100))+' Monate')+
+      row('Restlaufzeit',remainingPayments(c.balance,c.installment)+' Monate')+
       (c.fixed?'':'<small>Nächste Anpassung im '+dateAt(s.month+3-s.month%3)+'. Die Rate ist bis dahin eine Schätzung.</small>')+
       group(button('Aufstocken','reviewLoan:'+c.id,!free),
         ...payments.map(n=>button('Tilgen · '+bankMark(n),'pay:'+n+':'+c.id,s.money<n)))+'</div>'
-  }).join('')+
-    row('Erste Rate '+unitMark(quote.first),'Gesamtzins '+unitMark(quote.total))+
-    button(title+' · '+rate+' % fest · '+mark(refinanceFee),'refinance',s.money<refinanceFee)+
-    paragraph('Neuer Tilgungsplan über bis zu 36 Monate. Die Gebühr kann die Bonität verändern.')
+  }).join('')+refinanceComparison(s,bill.items)
 }
 
 function overdraftPanel(s,free,rate) {
@@ -79,7 +99,7 @@ function bankPanel(s,win={}) {
     group(button('Neuer Kredit','bankPage:offers',page==='offers'),
       button('Kredite · '+s.loans.length,'bankPage:loans',page==='loans'),
       button('Dispo'+(s.overdraft.limit?' · '+bankMark(spareOverdraft(s)):''),'bankPage:line',page==='line'))+
-    (page==='loans'?bankContracts(s,bill,free,rate):page==='line'?overdraftPanel(s,free,rate):bankOffers(s,win,free,rate,old))+
+    (page==='loans'?bankContracts(s,bill,free):page==='line'?overdraftPanel(s,free,rate):bankOffers(s,win,free,rate,old))+
     '<hr>'+group(link('Zahlungskalender','cash'),link('Börse · '+(s.listing?'Aufsichtsrat':'Börsengang'),'exchange'),link('Statistik','stats'))+
     '<details data-fold="credit-rating"><summary>Bonität</summary>'+row('Bonität',score+' / 100')+meter(score)+row('Kreditrahmen',mark(loanLimit(s)))+
     row('Marktzins + Aufschlag',s.baseRate+' % + '+(rate-s.baseRate)+' Punkte')+

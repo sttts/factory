@@ -449,6 +449,10 @@ header [data-panel=paper].unread::after {
 .bank-offer strong { color:#80411e }
 .bank-offer .loan-cash { flex-basis:100%; border-top:1px dotted #947448; padding-top:3px }
 .bank-offer .group { margin:0 }
+.loan-comparison { width:100%; table-layout:fixed; border-collapse:collapse; background:#fffbea; font-variant-numeric:tabular-nums }
+.loan-comparison :is(th,td) { text-align:right; padding:4px; overflow-wrap:anywhere }
+.loan-comparison th:first-child { width:38%; text-align:left }
+.loan-comparison thead,.loan-comparison tbody tr:last-child { background:#e1f4ec; font-weight:800 }
 .window.bank .group button { max-width:100%; overflow-wrap:anywhere }
 
 /* Keep the compact labels centred and extend the touch area beyond the painted edge. */

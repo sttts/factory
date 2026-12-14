@@ -3,7 +3,7 @@
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const callIntents={read:'accept',later:'snooze',mute:'',settings:'view'}
 const confirmations=new Set([
-  'research','wageApply','orderRetrofit',
+  'research','wageApply','orderRetrofit','refinance',
   'buy','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','mandate:2','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',

@@ -20,10 +20,19 @@ def check(browser, phone):
     found_company(page)
     js = page.evaluate
     js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
+        borrow(state,100,true,12);updateUI(true);openPanel('bank')""")
+    bank = page.locator('#win-bank')
+    bank.locator('[data-action="bankPage:loans"]').click()
+    comparison = bank.locator('.loan-comparison')
+    assert all(value in comparison.inner_text() for value in ('8,84', '3,28', '103,24', '114,24'))
+    assert '−5,56' in bank.inner_text() and '+11,00' in bank.inner_text()
+    bank.locator('[data-action="refinance"]').click()
+    assert bank.locator('[data-action="refinance"]').is_disabled()
+    assert js('state.money===295')
+    js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
         state.money=180;state.debt=237;state.lastLoan=1
         state.loans=[{id:1,fixed:true,rate:4,balance:237,installment:9,next:1}]
         updateUI(true);openPanel('bank')""")
-    bank = page.locator('#win-bank')
 
     def check_layout():
         assert bank.evaluate("""el=>{

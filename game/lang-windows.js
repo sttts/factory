@@ -92,6 +92,14 @@ Ausgefallene Raten|Missed payments|Échéances impayées|Rate saltate|Cuotas imp
 Nächste Anpassung im {0}. Die Rate ist bis dahin eine Schätzung.|Next rate review in {0}. Payments are estimates until then.|Révision en {0}. D’ici là, la mensualité est estimée.|Prossima revisione a {0}. Fino ad allora la rata è una stima.|Próxima revisión en {0}. Hasta entonces la cuota es estimada.|次の金利改定は{0}。それまでは概算です。|下次调息在{0}，此前月供为估算值。
 Tilgen|Repay|Rembourser|Rimborsa|Amortizar|返済|还本
 Umschulden|Refinance|Renégocier|Rifinanzia|Refinanciar|借り換え|转贷
+Dein Festkredit läuft bereits zu gleichen oder besseren Konditionen.|Your fixed loan already has the same or better terms.|Ton prêt fixe est déjà aussi avantageux ou meilleur.|Il tuo prestito a tasso fisso ha già condizioni uguali o migliori.|Tu crédito fijo ya tiene condiciones iguales o mejores.|今の固定金利の条件は同等か、それ以上に有利です。|当前固定利率贷款的条件相同或更好。
+Nächste Rate|Next payment|Prochaine échéance|Prossima rata|Próxima cuota|次回返済額|下期还款
+Restzinsen|Interest left|Intérêts restants|Interessi residui|Intereses pendientes|残りの利息|剩余利息
+Gebühr jetzt|Fee today|Frais immédiats|Spese immediate|Comisión hoy|即時手数料|即时手续费
+Insgesamt fällig|Total due|Total à payer|Totale dovuto|Total a pagar|支払総額|应付总额
+Schätzung bei gleichbleibenden Zinsen.|Estimate at unchanged rates.|Estimation à taux constants.|Stima a tassi invariati.|Estimación con tipos constantes.|金利が変わらない場合の試算です。|按利率不变估算。
+Änderung der nächsten Rate|Next payment change|Écart sur la prochaine échéance|Differenza sulla prossima rata|Cambio en la próxima cuota|次回返済額の差|下期还款差额
+Kostenunterschied insgesamt|Total cost difference|Écart de coût total|Differenza di costo totale|Diferencia de coste total|総費用の差|总费用差额
 {0} % fest|{0}% fixed|{0} % fixe|{0}% fisso|{0} % fijo|固定{0}%|固定{0}%
 Neuer Tilgungsplan über bis zu 36 Monate. Die Gebühr kann die Bonität verändern.|New repayment plan of up to 36 months. The fee may affect your credit rating.|Nouvel échéancier sur 36 mois maximum. Les frais peuvent modifier votre solvabilité.|Nuovo piano fino a 36 mesi. La commissione può incidere sulla solvibilità.|Nuevo plan de hasta 36 meses. La comisión puede afectar a tu solvencia.|最長36か月の新しい返済計画です。手数料で信用度が変わる場合があります。|新还款计划最长36个月。手续费可能影响信用评分。
 Nach Fixkosten und Löhnen|After bills and payroll|Après frais fixes et salaires|Dopo spese fisse e salari|Tras gastos fijos y nóminas|固定費・給与支払後|扣除固定开销和工资后

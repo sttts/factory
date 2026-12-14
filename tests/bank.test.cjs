@@ -95,6 +95,27 @@ test('top-ups reprice just the selected contract and consolidation charges once 
   assert.deepEqual([...results],[true,250,200,5,1,true,true,450,5,true])
 })
 
+test('a second click or a reload cannot charge for the same fixed schedule twice',()=>{
+  const result=model(`
+    const s=startShift()
+    borrow(s,100,true,12)
+    const offer=refinanceOffer(s)
+    refinance(s)
+    const saved=serialize(s)
+    refinance(s)
+    const copy=deserialize(saved)
+    refinance(copy)
+    const identical=saved===serialize(s)&&serialize(copy)===saved
+    copy.baseRate++
+    refinance(copy)
+    const worse=copy.money
+    copy.baseRate-=2
+    refinance(copy)
+    ;[offer.first,offer.total,identical,worse,copy.money,copy.loans[0].rate]
+  `)
+  assert.deepEqual([...result],[3.28,9.24,true,295,290,5])
+})
+
 test('the final fractional payment clears the debt and quoted interest matches the ledger',()=>{
   for(const months of [12,24,36]) {
     const results=model(`
