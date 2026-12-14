@@ -129,6 +129,7 @@ def check_celebrations(page):
     }""")
     bonus = shelf.locator('div.notice').filter(has_text='32 M')
     release = shelf.locator('.notice:has([data-action="prepare:1"])')
+    assert not shelf.locator('[data-view^="receivable:"]').count()
     assert '32 M' in bonus.inner_text() and 'Geliefert und bezahlt' in story.inner_text()
     assert js("notificationShelf.firstElementChild.dataset.event==='supplier'")
     assert release.is_visible()
@@ -162,6 +163,88 @@ def check_celebrations(page):
     assert audit.is_visible() and not page.locator('#win-audit').count()
 
 
+def remaining(card):
+    bar = card.locator('[role=progressbar]')
+    assert bar.get_attribute('aria-label') == 'Restzeit'
+    return float(bar.get_attribute('aria-valuenow')), bar.get_attribute('aria-valuetext')
+
+
+def check_payments(page):
+    js = page.evaluate
+    shelf = page.locator('#notifications')
+    invoice = shelf.locator('[data-view^="receivable:"]')
+    paid = shelf.locator('[data-view=settled]')
+
+    # Freight leaves immediately. The invoice stays until the customer pays, even while paused.
+    js("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(state.identity,1)
+        s.time=9
+        s.delivered=s.job.qty
+        dispatch(s)
+        updateUI(true)
+    }""")
+    assert invoice.get_attribute('data-level') == 'info' and not invoice.locator('button').count()
+    assert '84 × Werkzeugkästen ausgeliefert' in invoice.inner_text()
+    assert '+336 M in 0:42 · Handel Klein & Menge' in invoice.inner_text()
+    assert js('state.money===197') and not paid.count()
+    page.clock.fast_forward(16000)
+    assert remaining(invoice) == (100, '0:42')
+    invoice.hover()
+    js("state.time=19.5;openPanel('account');updateUI(true)")
+    assert remaining(invoice) == (50, '0:21')
+    assert invoice.locator('.notice-time').evaluate('bar=>bar.offsetHeight===3&&bar.parentElement.offsetHeight===47')
+    js("panels.replaceChildren();state=deserialize(serialize(state));updateUI(true)")
+    assert remaining(invoice) == (50, '0:21')
+    js("setSpeed(2);updateUI(true)")
+    assert remaining(invoice) == (50, '0:11') and '0:11' in invoice.inner_text()
+    js("setSpeed(0);updateUI(true)")
+    for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        select_language(page, code)
+        label = invoice.inner_text()
+        assert ('ausgeliefert' in label) == (code == 'de') and '336' in label and '0:21' in label
+
+    # Only the actual booking earns a green receipt with a finite reading time.
+    page.mouse.move(1, 1)
+    js("state.time=MONTH;monthEnd(state);updateUI(true)")
+    assert not invoice.count() and paid.get_attribute('data-level') == 'success'
+    assert '+336 M eingegangen' in paid.inner_text() and 'Handel Klein & Menge hat bezahlt.' in paid.inner_text()
+    assert not paid.locator('button,[role=progressbar]').count()
+    page.clock.fast_forward(14000)
+    assert paid.count()
+    page.clock.fast_forward(2000)
+    assert not paid.count()
+    js("state=deserialize(serialize(state));updateUI(true)")
+    assert not invoice.count() and not paid.count()
+
+    # Two side-line sales fall due before a delayed legacy invoice. Never sum across different due dates.
+    js("""()=>{
+        const s=state=startShift(state.identity,1)
+        s.crisis=2
+        s.time=6
+        s.delivered=s.job.qty
+        dispatch(s)
+        delete s.accounts[0].qty
+        delete s.accounts[0].since
+        s.crisis=0
+        for(const qty of [24,10]) {
+            s.time+=4
+            s.freight=[{customer:'Blecher',line:1,elapsed:0,product:0,qty,price:3,due:2}]
+            handlePickups(s,9)
+        }
+        state=deserialize(serialize(s))
+        updateUI(true)
+    }""")
+    assert invoice.count() == 1 and '3 Rechnungen offen' in invoice.inner_text()
+    assert '+102 M in 0:32' in invoice.inner_text() and remaining(invoice) == (80, '0:32')
+    js("state.time=MONTH;monthEnd(state);updateUI(true)")
+    assert '+102 M eingegangen' in paid.inner_text() and '2 Rechnungen bezahlt' in paid.inner_text()
+    assert 'Zahlung ausstehend' in invoice.inner_text() and '+336 M in 1:00' in invoice.inner_text()
+    js("state.time=2*MONTH;monthEnd(state);updateUI(true)")
+    assert not invoice.count() and '+336 M eingegangen' in paid.inner_text()
+
+
 def check_deadlines(page):
     js = page.evaluate
     page.set_viewport_size({'width': 1366, 'height': 820})
@@ -169,11 +252,6 @@ def check_deadlines(page):
     offer = shelf.locator('.notice:has([data-action="reviewOffer:0"])')
     inspection = shelf.locator('[data-event^="audit:"]')
     fire = shelf.locator('[data-event=incident]')
-
-    def remaining(card):
-        bar = card.locator('[role=progressbar]')
-        assert bar.get_attribute('aria-label') == 'Restzeit'
-        return float(bar.get_attribute('aria-valuenow')), bar.get_attribute('aria-valuetext')
 
     # Three independent clocks share the same lower edge. The quote expires before delivery is due.
     js("""()=>{
@@ -453,6 +531,7 @@ def check(engine):
         js("state=startShift(state.identity);panels.replaceChildren();updateUI(true)")
         assert not stack.locator('.alarm').count() and 'behoben' not in stack.inner_text()
         check_deadlines(page)
+        check_payments(page)
         page.close()
         check_celebrations(game_page(browser, errors, touch=True))
         assert not errors, errors[:2]

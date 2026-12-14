@@ -159,8 +159,9 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 /* Keep the same action column even when a live alert has no dismiss button. */
 .notice:has(.notice-link),.alarm { padding-right:var(--notice-close-space) }
 .notice img { flex:none; width:30px; height:30px; object-fit:contain }
-.notice span:has(em) { display:block }
-.notice span :is(strong,em) { white-space:nowrap; display:block; text-overflow:ellipsis; overflow:hidden }
+.notice span:has(em,small) { display:block }
+.notice span :is(strong,em,small) { white-space:nowrap; display:block; text-overflow:ellipsis; overflow:hidden }
+.notice small { font-size:12px; font-variant-numeric:tabular-nums }
 .notice em { font:italic 11.5px/1.28 "Trebuchet MS",sans-serif; letter-spacing:-.12px }
 #notifications :is(.notice,.alarm):has([role=button]) { cursor:pointer }
 #notifications [role=button]:is(:hover,:focus-visible) { text-decoration:underline; text-decoration-color:var(--signal) }

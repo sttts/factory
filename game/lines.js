@@ -334,7 +334,7 @@ function handlePickups(s,dt) {
   if(cargo.spot) book(s,amount,cargo.customer,'sale',sideGate)
   else {
     customerResult(s,{...cargo,name:cargo.customer},late)
-    s.accounts.push({amount,name:cargo.customer,month:due,since:s.time,product:cargo.product,...modelFields(cargo)})
+    s.accounts.push({amount,name:cargo.customer,month:due,since:s.time,product:cargo.product,qty:cargo.qty,line:cargo.line,...modelFields(cargo)})
   }
   const first=firstInvoice(s,cargo,amount,due)
   recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})

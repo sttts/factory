@@ -147,6 +147,12 @@ function inbox(s) {
 
 onBulletin=(s,note,point)=>{
   const item=postNotice(s,inbox(s),note)
+
+  // Keep the dispatch in the chronicle and simultaneous celebrations. Its live invoice replaces a solo toast.
+  const bill=s.accounts.at(-1)
+  if(note.time!==undefined&&note.time===bill?.since&&(note.key==='invoice'||note.key===(bill.line?'line:'+bill.line:'shipment'))) {
+    item.invoiced=true
+  }
   if(point) item.point=point
   else if(note.key==='briefing') item.speaker=s.briefings?.current?.serial
   else if(note.key.startsWith('receipt:')) item.point=receivingBay(s.unloadAt,s)
@@ -197,11 +203,25 @@ function emergencyNotices(s) {
   return actions
 }
 
+// Later invoices count towards the backlog but never inflate the next payment.
+function pendingPayment(s,period) {
+  const count=s.accounts.length,bill=s.accounts[0]
+  const lot=bill.qty&&products[bill.product]
+  const title=count>1?count+' Rechnungen offen':lot?bill.qty+' × '+lot.name+' ausgeliefert':'Zahlung ausstehend'
+  const payer=count>1?'Nächster Eingang':bill.name
+  const clock=dealClock(dealTiming(s,period.end,period.start).left)
+  const text=title+'\n+'+mark(period.amount)+' in '+clock+(payer?' · '+payer:'')
+  const point=count===1?(bill.line?sideGate:shippingBay(s)):undefined
+  return {key:'receivable:'+period.month,level:'info',period,text,point}
+}
+
 // Rebuild outstanding actions from the simulation, including after loading an older save.
 // Opening a window is never in itself a resolution.
 function outstandingNotices(s,report) {
   const actions=[]
   const add=(key,level,title,detail,panel,caption,period)=>actions.push({key,level,title,detail,panel,caption,period})
+  const payment=nextReceivable(s)
+  if(payment) actions.push(pendingPayment(s,payment))
   const exceptions=executiveExceptions(s),first=exceptions[0]
   if(first) {
     const effect=first.role==='staff'?'Personal fehlt':first.role==='buying'?'Ohne Nachschub droht Stillstand.':first.role==='technical'?'Ausfall droht':'Auftrag wartet'
@@ -368,15 +388,16 @@ function showNotice(card,item) {
   card.language=language
   const {text,level,panel}=item
   const row=card.firstElementChild,label=row.querySelector('span')
-  if(item.events) row.dataset.view=item.key
+  const bill=item.key==='settled'||item.key.startsWith('receivable:')
+  if(item.events||bill) row.dataset.view=item.key
   row.classList.toggle('jam',item.jam===true)
   alertLevel(row,level)
   const translated=tr(text)
-  if(item.key==='briefing'&&translated.includes('\n')) {
-    const [result,quote]=translated.split('\n')
-    label.innerHTML='<strong></strong><em></em>'
-    setLabel(label.firstChild,result)
-    setLabel(label.lastChild,quote)
+  if((bill||item.key==='briefing')&&translated.includes('\n')) {
+    const [headline,detail]=translated.split('\n')
+    if(!label.firstElementChild) label.innerHTML=bill?'<strong></strong><small></small>':'<strong></strong><em></em>'
+    setLabel(label.firstChild,headline)
+    setLabel(label.lastChild,detail)
   } else setLabel(label,translated)
   if(!panel) return
   const button=row.querySelector('.notice-link'),close=card.querySelector('.clear-notice')
@@ -553,7 +574,7 @@ function updateNotices(s,report) {
     }
     if(!building) {
       // The first operator and the guide share a single shelf slot. Every entry remains in the journal.
-      const notes=[...noticeStories([...items.values()])].filter(n=>n.key!=='union'||!s.strike)
+      const notes=[...noticeStories([...items.values()])].filter(n=>!n.invoiced&&(n.key!=='union'||!s.strike))
       if(!hintBook.off&&!s.deliveries&&s.month<=2) {
         cards.push(...notes.filter(n=>n.level!=='info'||n.key==='briefing'||n.key==='remodel'))
         if(!cards.length&&notes.length) cards.push(notes.at(-1))

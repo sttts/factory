@@ -10,7 +10,11 @@ onAchievement=(s,event)=>{
   }
   if(document.hidden||!focused||s.lost) return
   if(event.key==='product'||event.key==='pallet') sceneStarts.set(event,visualSessions.get(s)?.time??0)
-  if(event.key==='receipt') onAnnouncement(s,'Erste Rechnung beglichen · '+event.customer+' · +'+unitMark(event.amount),'success','account','receipt',event.month)
+
+  // Immediate sales share the shipment celebration. Credit sales get their receipt at month end.
+  if(event.key==='receipt'&&event.month===event.invoiceMonth) {
+    onAnnouncement(s,'Erste Rechnung beglichen · '+event.customer+' · +'+unitMark(event.amount),'success','account','receipt',event.month)
+  }
 }
 
 function sceneMoment(s,key) {
