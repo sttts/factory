@@ -28,6 +28,11 @@ function dealTiming(s,end,start) {
   return {left,duration:Math.max(left,motionSeconds(end-start))}
 }
 
+// Quote validity ends at the next market refresh. The delivery deadline is a separate clock.
+function monthWindow(month,count=1) {
+  return {start:month*MONTH,end:(month+count)*MONTH}
+}
+
 // Each line has one entry from acceptance through pickup, including a loaded truck at the side gate.
 function orderEntries(s) {
   const entries=[]
@@ -260,7 +265,8 @@ function businessItems(s,entries=orderEntries(s)) {
   // Offers remain available even with binding orders on the books.
   const offer=s.contracts[s.skills[0]]
   const detail=s.skills.length===1?product(offer)+' · '+offer.name:s.skills.length+' Produkte'
-  add('offers','Angebote',detail,'product',(s.month+1)*MONTH,s.month*MONTH)
+  const quotes=monthWindow(s.month)
+  add('offers','Angebote',detail,'product',quotes.end,quotes.start)
   const tender=tenderFor(s)
   if(n.round!==tender.round) add('tender','Ausschreibungen',product(tender)+' · '+tender.name,'tender',(tender.round+1)*3*MONTH,tender.round*3*MONTH)
 

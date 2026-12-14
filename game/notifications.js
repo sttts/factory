@@ -59,14 +59,27 @@ function noticeArchive(s) {
     (empty?'Noch keine Meldungen.':journal.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join(''))
 }
 
-// A warning needs a current problem the player can fix. Past penalties and failed bids are news.
-function warningActive(s,{key,panel}) {
-  if(key==='union') return !s.strike&&!activePact(s)&&(s.union||s.unionWarned)
-  if(key==='auction') return !!s.network.auction?.leader
-  if(key.startsWith('notice:')) return panel==='worker'&&s.workers.some(w=>w.serial===Number(key.slice(7))&&w.notice)
+// An open decision returns its simulation window, or true when it has no deadline.
+function warningWindow(s,{key,panel}) {
+  if(key==='union') {
+    if(s.strike||activePact(s)) return false
+    if(s.refusal) return s.refusal.due>s.month&&monthWindow(s.refusal.month,s.refusal.due-s.refusal.month)
+    return s.union||s.unionWarned
+  }
+  if(key==='auction') {
+    const a=s.network.auction
+    return a?.leader&&{start:a.ends-bidWindow,end:a.ends}
+  }
+  if(key.startsWith('notice:')) {
+    const notice=s.workers.find(w=>w.serial===Number(key.slice(7)))?.notice
+    return panel==='worker'&&notice&&monthWindow(notice.until-noticeMonths,noticeMonths)
+  }
   if(key.startsWith('complaint:')) return [s.job,...s.orderQueue].some(j=>j?.complaint&&j.name===key.slice(10))
-  if(key.startsWith('risk:')) return standingRisk(scheduleOrders(s,[...s.orderQueue,...standingJobs(s)]),true)?.name===key.slice(5)
-  if(panel==='market') return s.shortage>0
+  if(key.startsWith('risk:')) {
+    const order=standingRisk(scheduleOrders(s,[...s.orderQueue,...standingJobs(s)]),true)
+    return order?.name===key.slice(5)&&monthWindow(order.release,order.due+1-order.release)
+  }
+  if(panel==='market') return s.shortage>0&&monthWindow(s.month+s.shortage-shortageMonths,shortageMonths)
   if(panel==='overlays') return protection(s)<3
   if(panel==='water') return s.water.pollution>=45
   if(panel==='bank') return s.loans.length&&s.money+spareOverdraft(s)<bankBill(s).total
@@ -74,23 +87,32 @@ function warningActive(s,{key,panel}) {
 }
 
 // Only specific invitations and newly available decisions get a shortcut, never a generic panel link.
-function opportunityActive(s,key) {
-  if(key==='invitation') return !!pactCaller(s)
-  if(key==='applicants') return s.applicants.length>0
+function opportunityWindow(s,key) {
+  if(key==='invitation') {
+    const p=pactCaller(s)
+    return p&&monthWindow(rivalContact(s,p).invited,invitationMonths)
+  }
+  if(key==='applicants') return s.applicants.length>0&&monthWindow(s.month)
   if(key.startsWith('counter:')) return !!plantAt(s,Number(key.slice(8)))?.counter
   if(key.startsWith('patent:')) {
     const file=s.patents?.cases[key.slice(7)]
-    return file&&patentState(s,file)==='idea'
+    return file&&patentState(s,file)==='idea'&&monthWindow(file.created,patentWindow)
   }
-  if(key.startsWith('renew:')) return !!standingQuote(s,key.slice(6),'renew')
+  if(key.startsWith('renew:')) {
+    const name=key.slice(6)
+    if(!standingQuote(s,name,'renew')) return false
+    const {end,interval}=s.network.clients[name].contract
+    return monthWindow(end-interval,interval)
+  }
   return key==='standards'||key.startsWith('research:')||key.startsWith('launch:')
 }
 
 function postNotice(s,box,source,restoring=false) {
   const {key,panel}=source
-  const level=source.level==='warning'&&warningActive(s,source)?'warning':
-    opportunityActive(s,key)?'opportunity':source.level==='success'?'success':'info'
-  const duration=readingTime[level]
+  const warning=source.level==='warning'&&warningWindow(s,source)
+  const opportunity=opportunityWindow(s,key)
+  const level=warning?'warning':opportunity?'opportunity':source.level==='success'?'success':'info'
+  const duration=opportunity?.end?null:readingTime[level]
   if(restoring&&duration) return
   const item={...source,source,level,order:++box.serial}
   if(duration) item.until=performance.now()+duration
@@ -105,6 +127,19 @@ function inbox(s) {
   if(!inboxes.has(s)) {
     const box={notes:new Map(),live:new Map(),muted:new Set(),serial:0,board:s.noticeBoard}
     inboxes.set(s,box)
+
+    // Suggestions, letters and invitations are not stored as warnings. Restore only current decisions.
+    const restore=(key,panel,text)=>postNotice(s,box,{key,panel,text,level:'info'},true)
+    for(const [id,file] of Object.entries(s.patents?.cases||{})) {
+      if(!file.research&&file.author&&patentState(s,file)==='idea') {
+        restore('patent:'+id,'patents','Patentvorschlag · '+patentTitle(id)+' · '+file.author.name)
+      }
+    }
+    const caller=pactCaller(s)
+    if(caller) restore('invitation','reception',siteFor(caller).owner+' · Bittet um einen Termin')
+    if(s.month&&s.applicants.some(w=>w.joined===s.month)&&supervision(s,0,'staff')!==2) {
+      restore('applicants','hire',s.applicants.length+' neue Bewerbungen')
+    }
     for(const n of s.noticeBoard||[]) if(n.level==='warning') postNotice(s,box,n,true)
   }
   return inboxes.get(s)
@@ -148,16 +183,17 @@ function noticePoint(s,item) {
 // The alarm shelf and the optional guide offer the same immediate aid.
 function emergencyNotices(s) {
   const actions=[]
-  const add=(key,title,detail,panel,caption)=>actions.push({key,level:'critical',title,detail,panel,caption})
+  const add=(key,title,detail,panel,caption,period)=>actions.push({key,level:'critical',title,detail,panel,caption,period})
   const event=s.incident
-  if(event?.victim!==undefined) {
-    add('accident',event.kind+' · '+event.name,'Stillstand · noch '+countdown(event.until-s.time)+' s','safety','Erste Hilfe')
-  } else if(event) {
-    add('incident',event.kind+(event.kind==='Feuer'?' · '+s.presses[0].name:''),
-      'Stillstand · noch '+countdown(event.until-s.time)+' s',null,'Soforthilfe · '+mark(event.cost))
+  if(event) {
+    const end=event.until,start=event.start??end-(event.kind==='Sabotage'?2*MONTH:24)
+    const detail='Stillstand · noch '+countdown(end-s.time)+' s'
+    if(event.victim!==undefined) add('accident',event.kind+' · '+event.name,detail,'safety','Erste Hilfe',{start,end})
+    else add('incident',event.kind+(event.kind==='Feuer'?' · '+s.presses[0].name:''),
+      detail,null,'Soforthilfe · '+mark(event.cost),{start,end})
   }
   const delegate=s.strike&&unionRepresentative(s)
-  if(delegate) add('strike','Streik',delegate.name+' wartet','union','Verhandeln')
+  if(delegate) add('strike','Streik',delegate.name+' wartet','union','Verhandeln',monthWindow(s.strikeSince??s.month,s.strike))
   return actions
 }
 
@@ -165,7 +201,7 @@ function emergencyNotices(s) {
 // Opening a window is never in itself a resolution.
 function outstandingNotices(s,report) {
   const actions=[]
-  const add=(key,level,title,detail,panel,caption)=>actions.push({key,level,title,detail,panel,caption})
+  const add=(key,level,title,detail,panel,caption,period)=>actions.push({key,level,title,detail,panel,caption,period})
   const exceptions=executiveExceptions(s),first=exceptions[0]
   if(first) {
     const effect=first.role==='staff'?'Personal fehlt':first.role==='buying'?'Ohne Nachschub droht Stillstand.':first.role==='technical'?'Ausfall droht':'Auftrag wartet'
@@ -177,7 +213,16 @@ function outstandingNotices(s,report) {
   const appeal=s.mayor?.appeal
   if(collectingDonations(s,appeal)&&!appeal.answer) {
     const cause=townCauses[appeal.kind]
-    add('appeal:'+appeal.opened,'warning',cause.title,mark(cause.cost)+' · Frist bis '+dateAt(appeal.opened+appealDuration-1),'mayor','Rathaus')
+    add('appeal:'+appeal.opened,'warning',cause.title,mark(cause.cost)+' · Frist bis '+dateAt(appeal.opened+appealDuration-1),
+      'mayor','Rathaus',monthWindow(appeal.opened,appealDuration))
+  }
+
+  // Only surface offers the player set aside. The business strip already covers the full market.
+  for(const {product:id} of s.proposals||[]) {
+    const offer=s.contracts[id]
+    if(offer.declined||proposalChanged(s,id)||quoteTaken(s,offer)) continue
+    actions.push({key:'offer:'+s.month+':'+id,level:'opportunity',panel:'product',offerId:id,period:monthWindow(s.month),
+      text:offer.name+' · '+offer.qty+' × '+products[id].name})
   }
 
   // A new contract can start or end while the neighbour still needs capital.
@@ -186,7 +231,7 @@ function outstandingNotices(s,report) {
     if(risk) {
       const key='rescue:'+p.id+':'+p.rival.deal.until
       const text='Geldnot · '+risk+'\n'+siteFor(p).name
-      actions.push({key,level:'warning',text,panel:'plant',plantId:p.id})
+      actions.push({key,level:'warning',text,panel:'plant',plantId:p.id,period:monthWindow(p.rival.deal.until-rescueMonths,rescueMonths)})
     }
 
     // Threats and actual restrictions are different events. Resolve both from the live company.
@@ -196,16 +241,22 @@ function outstandingNotices(s,report) {
     const audit=d.kind==='pressure'?boycottAudit(s,p):Infinity
     const status=audit<d.until?'Boykottdrohung · Prüfung · '+dateAt(audit):boycottHeadline(d)
     const text=status+'\n'+siteFor(p).name+' · '+boycottTrade(s,p)
-    actions.push({key,level:'warning',text,panel:'plant',plantId:p.id})
+    const start=d.until-(d.kind==='pressure'?2:3)
+    actions.push({key,level:'warning',text,panel:'plant',plantId:p.id,period:monthWindow(start,Math.min(audit,d.until)-start)})
   }
   const contact=approachedWorker(s)
   if(contact) {
     const a=s.network.approach
     add('approach',a.due<=s.month+1?'critical':'warning','Fragwürdiges Angebot',
-      contact.name+' · '+dateAt(a.due),'worker','Akte')
+      contact.name+' · '+dateAt(a.due),'worker','Akte',monthWindow(a.due-2,2))
   }
-  if(s.money<0) add('debit','critical','Kasse · '+unitMark(s.money),cashWarning(s),'bank','Bank')
-  if(s.embargo===s.vendor) add('supplier','critical','Lieferant gesperrt',vendors[s.vendor],'market','Einkauf')
+  if(s.money<0) add('debit','critical','Kasse · '+unitMark(s.money),cashWarning(s),'bank','Bank',
+    s.unpaidSince==null?null:monthWindow(s.unpaidSince,3))
+  if(s.embargo===s.vendor) {
+    const period=monthWindow(s.month-s.month%vendorReviewMonths,vendorReviewMonths)
+    if(Number.isFinite(s.embargoStart)&&s.embargoStart>period.start) period.start=s.embargoStart
+    add('supplier','critical','Lieferant gesperrt',vendors[s.vendor],'market','Einkauf',period)
+  }
   if(s.listing&&s.listing.trust<=boardRules(s.listing.outside).penalty) {
     add('board','critical','Letzte Warnung des Aufsichtsrats','Vertrauen · '+s.listing.trust+' %','exchange','Börse')
   }
@@ -213,10 +264,13 @@ function outstandingNotices(s,report) {
   // Distinct authorities can have different deadlines. Show the earliest active one for each.
   if(s.checks.length) {
     const faults=problems(s),seen=new Set()
-    for(const {authority,due} of [...s.checks].sort((a,b)=>a.due-b.due)) {
+    for(const check of [...s.checks].sort((a,b)=>a.due-b.due)) {
+      const {authority,due}=check
       if(!faults[authority]||seen.has(authority)) continue
       seen.add(authority)
-      add('audit:'+authority,due<=s.month+1?'critical':'warning',inspectionTasks[authority]||authority,'Frist bis '+dateAt(due),'audit','Prüfbericht')
+      const start=reportFor(s,check)?.month??Math.max(0,due-2)
+      add('audit:'+authority,due<=s.month+1?'critical':'warning',inspectionTasks[authority]||authority,
+        'Frist bis '+dateAt(due),'audit','Prüfbericht',monthWindow(start,due-start))
     }
   }
 
@@ -330,7 +384,10 @@ function showNotice(card,item) {
   close.setAttribute('aria-label',tr('Schließen')+' · '+translated)
 
   // Reuse the same row for the product art and the link to its offer.
-  if(item.key.startsWith('launch:')) {
+  if(item.offerId!==undefined) {
+    button.dataset.action='reviewOffer:'+item.offerId
+    button.dataset.caption=tr('Ansehen')
+  } else if(item.key.startsWith('launch:')) {
     const id=Number(item.key.slice(7))
     button.dataset.action='prepare:'+id
     button.dataset.caption=tr('Ansehen')
@@ -398,8 +455,8 @@ notificationShelf.addEventListener('click',e=>{
   const item=button.closest('.memo')?.item
   const panel=button.dataset.panel
   if(item&&button.classList.contains('clear-notice')) {
-    if(item.until) inbox(state).notes.delete(item.key)
-    else if(item.plantId) inbox(state).muted.add(item.key)
+    if(item.until||item.source?.level==='info') inbox(state).notes.delete(item.key)
+    else if(!item.source) inbox(state).muted.add(item.key)
     else dismissNotice(state,item.key)
     return updateUI(true)
   }
@@ -458,12 +515,12 @@ function updateNotices(s,report) {
   const boardChanged=box.board!==s.noticeBoard
   box.board=s.noticeBoard
   for(const [key,item] of items) {
-    if(boardChanged&&item.source.level!=='info'&&!box.board?.includes(item.source)||
-       item.level==='warning'&&!warningActive(s,item)||
-       item.level==='opportunity'&&!opportunityActive(s,key)) {
+    const active=item.level==='warning'?warningWindow(s,item):item.level==='opportunity'?opportunityWindow(s,key):true
+    if(!active||boardChanged&&item.source.level!=='info'&&!box.board?.includes(item.source)) {
       items.delete(key)
       continue
     }
+    if(active!==true) item.period=active
     if(!item.until||item.held!==undefined) continue
     if(item.until<=now) items.delete(key)
     else next=Math.min(next,item.until)
@@ -508,6 +565,38 @@ function updateNotices(s,report) {
   renderNotices(s,cards)
 }
 
+// Match the business strip's game clock. A hover holds reading time only, never a deadline.
+function showNoticeTime(row,s,period) {
+  if(!Number.isFinite(period?.end)||!(period.end>period.start)) {
+    row.clock?.remove()
+    row.clock=null
+    return
+  }
+  if(!row.clock) {
+    row.clock=document.createElement('i')
+    row.clock.className='notice-time'
+    row.clock.setAttribute('role','progressbar')
+    row.append(row.clock)
+  }
+  const bar=row.clock
+  const {left,duration}=dealTiming(s,period.end,period.start)
+  const percent=Math.ceil(1000*left/duration)/10
+  if(bar.percent!==percent) {
+    bar.style.setProperty('--remaining',percent+'%')
+    bar.setAttribute('aria-valuenow',percent)
+    bar.percent=percent
+  }
+  const clock=dealClock(left)
+  if(bar.clock!==clock) {
+    bar.clock=clock
+    bar.setAttribute('aria-valuetext',clock)
+  }
+  if(bar.language!==language) {
+    bar.setAttribute('aria-label',tr('Restzeit'))
+    bar.language=language
+  }
+}
+
 // Keep the actual controls under the pointer stable across countdown, zoom and language changes.
 function renderNotices(s,cards) {
   const shelf=notificationShelf
@@ -532,6 +621,7 @@ function renderNotices(s,cards) {
       firstNotice=''
       showNotice(card,item)
     }
+    showNoticeTime(alarm?card:card.firstElementChild,s,item.period)
     noticeTarget(card,item,s)
   }
   for(const card of old.values()) {

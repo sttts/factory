@@ -150,11 +150,12 @@ function wantsPact(s,p) {
   const access=visitAccess(s,p)
   return access.accepted&&!access.banned&&(holding(p)>=10||s.network.reputation>=50||access.carpet)
 }
+const invitationMonths=3
 function pactCaller(s) {
   if(!s.visits?.refusals) return
   return s.network.plants.find(p=>{
     const card=rivalContact(s,p)
-    return card?.invited>s.month-3&&!card.reply&&wantsPact(s,p)
+    return card?.invited>s.month-invitationMonths&&!card.reply&&wantsPact(s,p)
   })
 }
 function inviteOwner(s) {

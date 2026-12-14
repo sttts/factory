@@ -3,6 +3,7 @@
 // Prices are expressed in the game's fictional Mark. The calendar has twelve equal months.
 const MONTH = 30
 const statementMonths=24
+const vendorReviewMonths=6
 
 // The saved calendar is in days. Walking, driving and animation use seconds at the selected speed.
 const secondsPerDay=60/MONTH
@@ -435,7 +436,10 @@ function monthEnd(s) {
   if(discovery!==null||added.length) noteMachineUnlocks(s,discovery,added)
   if (s.shortage>0) s.shortage--
   if (s.crisis>0) s.crisis--
-  if (s.embargo>=0&&s.month%6===0) s.embargo=-1
+  if(s.embargo>=0&&s.month%vendorReviewMonths===0) {
+    s.embargo=-1
+    delete s.embargoStart
+  }
   patentMonth(s,completed)
   renewCompanySigns(s)
   refreshMarket(s)

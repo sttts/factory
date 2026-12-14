@@ -690,6 +690,7 @@ function audit(s,authority) {
   else changeFavor(s,3)
 }
 
+const shortageMonths=4
 const disasters = ['Wasserschaden','Stromausfall','Feuer','Lieferantenpleite','Lieferengpass','Wirtschaftskrise']
 function disaster(s,kind) {
   if(kind==='Arbeitsunfall'||kind==='Staplerunfall') {
@@ -699,9 +700,10 @@ function disaster(s,kind) {
   if(Object.hasOwn(injuries,kind)) return workplaceAccident(s,kind,s.workers.find(fitForDuty))
   if(kind==='Lieferantenpleite') {
     s.embargo=s.vendor
+    s.embargoStart=s.time
     if(s.purchase?.vendor===s.embargo) s.purchase=null
   } else if(kind==='Lieferengpass') {
-    s.shortage=4
+    s.shortage=shortageMonths
     s.available.fill(18)
   } else if(kind==='Wirtschaftskrise') s.crisis=8
   else {

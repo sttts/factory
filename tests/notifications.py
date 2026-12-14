@@ -162,6 +162,100 @@ def check_celebrations(page):
     assert audit.is_visible() and not page.locator('#win-audit').count()
 
 
+def check_deadlines(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 820})
+    shelf = page.locator('#notifications')
+    offer = shelf.locator('.notice:has([data-action="reviewOffer:0"])')
+    inspection = shelf.locator('[data-event^="audit:"]')
+    fire = shelf.locator('[data-event=incident]')
+
+    def remaining(card):
+        bar = card.locator('[role=progressbar]')
+        assert bar.get_attribute('aria-label') == 'Restzeit'
+        return float(bar.get_attribute('aria-valuenow')), bar.get_attribute('aria-valuetext')
+
+    # Three independent clocks share the same lower edge. The quote expires before delivery is due.
+    js("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(state.identity)
+        audit(s,'Gewerbeaufsicht')
+        acceptInspection(s)
+        updateUI(true)
+        s.time=6
+        disaster(s,'Feuer')
+        updateUI(true)
+        s.time=12
+        rememberOffer(s,0)
+        updateUI(true)
+    }""")
+    assert offer.get_attribute('data-level') == 'opportunity'
+    assert inspection.get_attribute('data-level') == 'warning'
+    assert fire.get_attribute('data-level') == 'critical'
+    page.clock.fast_forward(65000)
+    assert remaining(offer) == (60, '0:36')
+    assert remaining(inspection) == (80, '1:36')
+    assert remaining(fire) == (75, '0:36')
+    assert shelf.evaluate("""el=>[...el.querySelectorAll('[role=progressbar]')].every(bar=>{
+        const bounds=bar.getBoundingClientRect(),row=bar.parentElement.getBoundingClientRect()
+        const label=bar.parentElement.querySelector('span').getBoundingClientRect()
+        return row.height===47&&bounds.height===3&&bounds.width>row.width*.9&&
+          row.bottom-bounds.bottom===4&&bounds.top>label.bottom
+    })""")
+    link = offer.locator('button')
+    link.hover()
+    js('state.time=18;updateUI(true)')
+    assert remaining(offer) == (40, '0:24')
+    assert remaining(fire) == (50, '0:24')
+    assert js("notificationShelf.firstElementChild.item.offerId===0")
+    link.click()
+    assert page.locator('#win-product').is_visible() and offer.count()
+    page.locator('#win-product .title [data-action=close]').click()
+    js('state=deserialize(serialize(state));updateUI(true)')
+    assert remaining(offer) == (40, '0:24')
+    assert remaining(inspection) == (70, '1:24')
+    assert remaining(fire) == (50, '0:24')
+    js('selectOrder(state,state.contracts[0]);updateUI(true)')
+    assert not offer.count() and js('state.orderQueue.length===1')
+
+    # Hover cannot extend a market price. A deadline turns red without restarting or moving the bar.
+    js("""()=>{
+        const s=state=startShift(state.identity)
+        audit(s,'Gewerbeaufsicht')
+        acceptInspection(s)
+        rememberOffer(s,0)
+        s.time=MONTH-1
+        updateUI(true)
+    }""")
+    link.hover()
+    assert remaining(offer) == (3.4, '0:02')
+    js('state.time=MONTH;monthEnd(state);updateUI(true)')
+    assert not offer.count() and js('!!savedProposal(state,0)&&proposalChanged(state,0)')
+    assert inspection.get_attribute('data-level') == 'critical' and remaining(inspection) == (50, '1:00')
+    js('rememberOffer(state,0);updateUI(true)')
+    assert remaining(offer) == (100, '1:00')
+    js('forgetOffer(state,0);updateUI(true)')
+    assert not offer.count()
+
+    # A shop-floor suggestion spans a year. A reload must preserve its remaining window, not replay a toast.
+    patent = shelf.locator('.notice:has([data-panel=patents])')
+    js("""()=>{
+        const s=state=startShift(state.identity)
+        recordPatentWork(s,'press',s.workers[0],0)
+        patentSuggestion(s)
+        updateUI(true)
+    }""")
+    page.clock.fast_forward(65000)
+    assert remaining(patent) == (100, '12:00')
+    js('state.month=6;state.time=6*MONTH;state=deserialize(serialize(state));updateUI(true)')
+    assert remaining(patent) == (50, '6:00')
+    js('setSpeed(2);updateUI(true)')
+    assert remaining(patent) == (50, '3:00')
+    js('setSpeed(0);changeLawyers(state,1);filePatent(state,"mpress");updateUI(true)')
+    assert not patent.count() and js('state.patents.cases.mpress.filed===6')
+
+
 def game_page(browser, errors, touch=False):
     viewport = {'width': 390, 'height': 844} if touch else {'width': 1366, 'height': 768}
     page = browser.new_page(viewport=viewport, locale='de-DE', has_touch=touch)
@@ -358,6 +452,7 @@ def check(engine):
         assert done.locator('[role=button]').count() == 1
         js("state=startShift(state.identity);panels.replaceChildren();updateUI(true)")
         assert not stack.locator('.alarm').count() and 'behoben' not in stack.inner_text()
+        check_deadlines(page)
         page.close()
         check_celebrations(game_page(browser, errors, touch=True))
         assert not errors, errors[:2]

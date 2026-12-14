@@ -162,7 +162,9 @@ function fillHelpBubble(current) {
   const type=current.dataset.plan
   const space=type?'\n'+tr('Freie Fläche')+' · '+sizeLabel(type)+(['press','bench'].includes(type)?' · '+tr('Gelb zeigt die Bedienplätze.'):''):''
   const prefix=current.disabled?tr(unavailableReason(current))+' · ':''
-  const text=prefix+message+space+(details?'\n'+details:'')
+  const timer=current.closest('.notice,.alarm')?.clock
+  const remaining=timer?'\n'+tr('Restzeit')+' · '+timer.clock:''
+  const text=prefix+message+space+(details?'\n'+details:'')+remaining
   if(helpBubble.textContent!==text) helpBubble.textContent=text
   return true
 }
