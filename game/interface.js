@@ -221,6 +221,11 @@ function openPanel(id,subject) {
     panels.layoutKey=null
   } else win.querySelector('.content').scrollTop=0
 
+  // A stowed machine loses its back row and has more space. Remember the view before the browser clamps it.
+  if(previous!==win&&previous?.classList.contains('flow-view')) {
+    previous.inspectionTop=previous.querySelector('.content').scrollTop
+  }
+
   // The desk already supplies a back button. Keep the route or lot's map while reviewing its facilities.
   if(previous!==win&&['rail','water','shipping','lab','bank'].includes(id)) win.atlasPage=atlasPage()
   panels.append(win)
@@ -587,12 +592,14 @@ function act(win,action) {
     case 'boost': p.speed=p.speed===1.6?1:1.6; break
     case 'compareDoor': compareDoor(); break
     case 'talks': startComparison(s); sharedBreaks(s,!s.talks); break
-    case 'find': {
-      const [u,v]=iso(s.cart.x+.5,s.cart.y+.5,.8)
-      openPanel('cart')
-      focusLocation($('#win-cart'),u,v,1.55)
+    case 'find':
+      // An inspection already leaves room for the floor. Keep the same height and scroll position.
+      if(win.classList.contains('flow-view')) {
+        frameMachine(s)
+        if(flowFrame) flowFrame.showCart=true
+        focusInRoom(flowRoom(win),...iso(s.cart.x+.5,s.cart.y+.5,.8),1.6)
+      } else openingFocus(s,win,'cart')
       break
-    }
     case 'reset': openRegistry('restart'); break
     case 'rename': openRegistry('edit'); break
   }

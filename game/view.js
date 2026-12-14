@@ -201,6 +201,7 @@ function findFocus(s) {
     else if(machine.fixture!=null) focusIDs.add('table'+(machine.fixture-1))
     else focusIDs.add('obj:'+s.objects.indexOf(machine))
   }
+  if(flowFrame?.showCart) focusIDs.add('cart')
   const hover=hoveredHit()
   if(hover) focusIDs.add(hover.id)
   for(const win of panels.children) {

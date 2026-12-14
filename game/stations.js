@@ -173,8 +173,8 @@ function pressPanel(s,index) {
     (s.product&&!(line&&index)?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')
   return running+group(p.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
-      button('Wagen zeigen','find'),
       p.state==='Wartet auf Freigabe'?'':link('Materialfluss','production'))+
+    group(button('Wagen zeigen','find'),link('Wagen öffnen','cart'))+
     maintenanceControls(s,p)+
     group(button('Versetzen','relocate',!!s.remodel||!!p.fitting),button('Maschine verkaufen · '+mark(pressResale(p)),'panel:trade'+index,p.service>0||!!p.fitting))
 }
