@@ -1,7 +1,8 @@
 'use strict'
 
-// The desk has a single, non-modal place for either a call or a knock. Opening a file hides it.
+// Keep the title and its pointer capture while live quotes change in the body.
 const officeCard=document.getElementById('officeCall')
+const callContent=officeCard.querySelector('.call-content')
 const guidanceLevels=['Schritt für Schritt','Auf dem Laufenden halten','Nur Wichtiges','Bitte nicht stören']
 const guidanceDetails=[
   'Hilde erklärt auch die ersten Aufträge und Einkäufe.',
@@ -15,8 +16,8 @@ const callControls={
 }
 
 // Optional prompts such as a survey own the foreground without becoming a commercial decision.
-function occupiedDesk() {
-  return panels.childElementCount||deskTrigger||activeMenu||document.activeElement?.closest('dialog[open]')
+function occupiedDesk(allowFiles=false) {
+  return !allowFiles&&(panels.childElementCount||deskTrigger||activeMenu)||document.activeElement?.closest('dialog[open]')
 }
 
 // Only new observations get an invitation. Saved visits, inventions and demands keep their decisions.
@@ -25,18 +26,14 @@ function advanceFloorVisits(s) {
 
   // Keep observing the hall while a file is open. Do not send a packer to an occupied desk.
   const occupied=occupiedDesk()
-  if(occupied&&!officeCard.hidden) hideCall()
+  if(occupied&&!officeCard.hidden&&officeCard.dataset.subject==='floor') hideCall()
   advanceBriefings(s,briefingBusy(s)||!before&&occupied)
   const b=s.briefings,v=b?.current
-  if(!v||personalVisit(v)||v.key.startsWith('patent-')||v.key==='union-letter') return
-  if(v!==before&&s.guidance) {
-    v.guided=true
 
-    // The operator takes over this particular delivery or blocked passage.
-    const topic=s.guidance.call?.topic,kind=v.key.split('-')[0]
-    if(topic==='first'||topic==='supply'&&['part','delivery','material'].includes(kind)||
-      topic==='premium'&&['chat','road','busy','shortcut'].includes(kind)) finishCall(s,'handoff')
-  }
+  // Leave the desk free for a moment after a report, including for a waiting special edition.
+  if(before?.guided&&!v&&s.guidance) pauseCalls(s)
+  if(!v||personalVisit(v)||v.key.startsWith('patent-')||v.key==='union-letter') return
+  if(v!==before&&s.guidance) v.guided=true
   if(!v.guided||v.phase!=='knock') return
 
   // The player can solve the problem in another window while the card is hidden.
@@ -81,7 +78,7 @@ function guidanceHelp(btn) {
   if(code==='later') return tr('Erinnert dich später, falls die Sache noch offen ist.')
   if(code==='mute') return tr('Dieses Thema pausiert bis zur Freigabe im Vorzimmer.')
   if(code==='listen') return tr('Öffnet den Bericht und die passenden Maßnahmen.')
-  if(code==='read') return tr('Schließt nur den Hinweis. Kein Auftrag wird erteilt.')
+  if(code==='read'||code==='close') return tr('Schließt nur den Hinweis. Kein Auftrag wird erteilt.')
   return callControls[code]?tr(callControls[code]):btn.textContent
 }
 
@@ -99,7 +96,7 @@ function officeContent(s,item) {
   const controls=['read','later']
   if(item.rank<90) controls.push('mute')
   controls.push('settings')
-  return callBody(hildePortrait(item.face||'phone'),'Hilde Band',quip,businessFacts(s,item),choices,controls)
+  return callBody(hildePortrait(item.face||'phone'),'Deine Chefsekretärin',quip,businessFacts(s,item),choices,controls)
 }
 
 function knockContent(s,v,topic) {
@@ -129,36 +126,51 @@ function leaveKnock(s,v) {
 
 function callsBlocked(s) {
   const v=s.briefings?.current
-  return !hasControl||!focused||document.hidden||protectedSlot||!activeGame()||s.lost||
-    s.visit&&!(v?.urgent&&v.remote)||s.incident||s.strike||briefingBusy(s)||occupiedDesk()||
-    briefingShelf.childElementCount||hintBook.replay||notificationShelf.querySelector('[data-view^="moment:"]')
+
+  // Hilde stays at the desk while the player pans or opens an independent file.
+  const reading=officeCard.owner===s&&!officeCard.hidden&&officeCard.token===s.guidance?.call
+  return !focused||document.hidden||protectedSlot||!activeGame()||s.lost||
+    s.visit&&!(v?.urgent&&v.remote)||s.incident||s.strike||briefingBusy(s,reading)||occupiedDesk(reading)||
+    briefingShelf.childElementCount||hintBook.replay||!reading&&notificationShelf.querySelector('[data-view^="moment:"]')
 }
 
-// Reading time is wall time. A fast clock, a hidden tab or a pointer over a button must not eat it.
+// Losing focus suspends the conversation, even when the tab temporarily releases the game lock.
 function updateGuidance(s) {
+  if((!focused||document.hidden)&&officeCard.owner===s) {
+    officeCard.last=null
+    return
+  }
   const v=s.briefings?.current
   const knock=v?.guided&&v.phase==='knock'
-  if(callsBlocked(s)||v&&v.phase!=='return'&&!knock) return hideCall()
-  if(!knock&&!s.guidance?.call&&(!speed||s.time<1)) return hideCall()
+  const approaching=v?.guided&&(v.phase==='walk'||v.phase==='climb')&&s.guidance?.call
+  if(callsBlocked(s)||v&&v.phase!=='return'&&!knock&&!approaching) return hideCall()
+  if(!knock&&!s.guidance?.call&&(v||!speed||s.time<1||!paperDrop.hidden)) return hideCall()
   const g=s.guidance??=newGuidance()
-  const now=performance.now(),held=officeCard.matches(':hover,:focus-within')
   if(officeCard.owner!==s) {
+    resetDialogPosition(officeCard)
     officeCard.owner=s
     officeCard.check=-1
     officeCard.token=null
     officeCard.html=null
   }
-  if(officeCard.last&&speed&&!held) officeCard.remaining-=Math.min(500,now-officeCard.last)
-  officeCard.last=now
+
+  // Only a worker waiting at the door needs to return to the floor. Hilde can wait for an answer.
+  const token=knock?v:g.call
+  if(knock) {
+    const now=performance.now()
+    if(officeCard.token!==v) officeCard.remaining=22000
+    else if(officeCard.last&&speed&&!officeCard.matches(':hover,:focus-within')) {
+      officeCard.remaining-=Math.min(500,now-officeCard.last)
+    }
+    officeCard.last=now
+    if(officeCard.remaining<=0) {
+      leaveKnock(s,v)
+      officeCard.check=-1
+      return hideCall()
+    }
+  }
 
   // Check changing offers at most once per simulation day. Recheck each click independently.
-  const token=knock?v:g.call
-  if(officeCard.token===token&&token&&officeCard.remaining<=0) {
-    if(knock) leaveKnock(s,v)
-    else finishCall(s,'read')
-    officeCard.check=-1
-    return hideCall()
-  }
   if(s.time<officeCard.check&&officeCard.token===token&&officeCard.lang===language&&!officeCard.hidden) return
   if(!token&&officeCard.check>s.time&&officeCard.token===token) return hideCall()
   officeCard.check=s.time+1
@@ -170,6 +182,11 @@ function updateGuidance(s) {
       leaveKnock(s,v)
       return hideCall()
     }
+
+    // Hand the same problem over only once its witness actually reaches the door.
+    const previous=g.call?.topic,kind=topic.kind
+    if(previous==='first'||previous==='supply'&&['part','delivery','material'].includes(kind)||
+      previous==='premium'&&['chat','road','busy','shortcut'].includes(kind)) finishCall(s,'handoff')
     subject='floor'
     html=knockContent(s,v,topic)
   } else {
@@ -185,9 +202,10 @@ function updateGuidance(s) {
   }
   const live=knock?v:g.call
   if(officeCard.token!==live) {
-    officeCard.remaining=22000
     officeCard.token=live
-    officeCard.scrollTop=0
+    callContent.scrollTop=0
+    officeCard.querySelector('.title canvas')?.remove()
+    titleArt(officeCard,knock?'briefing':'reception')
     if(knock&&!v.rang) {
       v.rang=true
       cue('knock',.85)
@@ -198,12 +216,14 @@ function updateGuidance(s) {
   if(officeCard.html===html&&officeCard.rendered===language) return
   officeCard.html=html
   officeCard.rendered=language
-  updateDialogMarkup(officeCard,html)
-  translateTree(officeCard)
+  officeCard.querySelector('#callTitle').textContent=tr(knock?'Aus der Werkhalle':'Hilde Band')
+  officeCard.querySelector('[data-call=close]').setAttribute('aria-label',tr('Schließen'))
+  updateDialogMarkup(callContent,html)
+  translateTree(callContent)
 }
 
 function handleCall(btn) {
-  const s=state,code=btn.dataset.call
+  const s=state,code=btn.dataset.call==='close'?'read':btn.dataset.call
   if(!hasControl||!focused||document.hidden||protectedSlot||s.lost) return
   const g=s.guidance??=newGuidance()
   if(code.startsWith('level-')) g.level=Number(code.slice(6))
@@ -248,6 +268,9 @@ function handleCall(btn) {
         }
         if(btn.dataset.intent==='accept') finishCall(s,'done')
       } else finishCall(s,code)
+
+      // A file opened from this call borrows its space. Return to the same call on close.
+      if(panels.childElementCount&&(code==='settings'||code.startsWith('do-'))) hideCall()
     }
   }
   officeCard.check=-1

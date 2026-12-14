@@ -17,20 +17,20 @@ function dragTitle(e) {
   if(!e.isPrimary||e.button!==0) return
   const title=titleHandle(e.target)
   if(!title) return
-  const dialog=title.closest('dialog'),panel=title.closest('.window')
-  const win=dialog||panel
-  if(!dialog&&panel?.parentElement!==panels) return
+  const floating=title.closest('dialog,#officeCall'),panel=title.closest('.window')
+  const win=floating||panel
+  if(!floating&&panel?.parentElement!==panels) return
   const x=e.clientX-win.offsetLeft,y=e.clientY-win.offsetTop
 
   // Only free panels change stacking order. The browser keeps the modal background inert.
-  if(!dialog&&panels.lastElementChild!==panel) {
+  if(!floating&&panels.lastElementChild!==panel) {
     panels.append(panel)
     sceneDirty=true
   }
   title.setPointerCapture(e.pointerId)
   title.onpointermove=event=>{
     if(event.pointerId!==e.pointerId) return
-    if(dialog) dialog.style.margin='0'
+    if(floating) floating.style.margin='0'
     else panel.classList.remove('cascade')
     win.style.bottom=win.style.right='auto'
     moveWindow(win,event.clientX-x,event.clientY-y)
@@ -48,14 +48,16 @@ function resetDialogPosition(dialog) {
 // Keep a dragged dialog on screen after rotation, language changes and growing lists.
 const deskDialogs=document.querySelectorAll('dialog')
 const dialogLayout=new ResizeObserver(()=>{
+  if(!officeCard.hidden&&officeCard.style.top) moveWindow(officeCard,officeCard.offsetLeft,officeCard.offsetTop)
   for(const dialog of deskDialogs) {
     if(dialog.open&&dialog.style.left) moveWindow(dialog,dialog.offsetLeft,dialog.offsetTop)
   }
 })
 dialogLayout.observe(document.body)
+dialogLayout.observe(officeCard)
 
 // A native fling can swallow the next tap. Keep title buttons on the normal tap and long-press path.
-for(const host of [panels,...deskDialogs]) {
+for(const host of [panels,officeCard,...deskDialogs]) {
   host.addEventListener('pointerdown',dragTitle)
   host.addEventListener('touchstart',e=>{
     if(e.cancelable&&e.target!==boxArt&&titleHandle(e.target)) e.preventDefault()
@@ -1035,7 +1037,7 @@ window.addEventListener('keydown',e=>{
   if(!decisionDesk.open&&layerKeys(e)) return
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
   if(!floorPlan&&floorStationKey(e)) return
-  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,[data-rating],[data-action=fileBack],.retrofit-offer button')) return
+  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
@@ -1056,7 +1058,8 @@ window.addEventListener('keydown',e=>{
   }
   if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
   if(e.key==='Escape'&&!e.repeat) {
-    if(panels.lastElementChild) act(panels.lastElementChild,panels.lastElementChild.fileView?'fileBack':'close')
+    if(!officeCard.hidden&&(!panels.lastElementChild||officeCard.contains(e.target))) officeCard.querySelector('[data-call=close]').click()
+    else if(panels.lastElementChild) act(panels.lastElementChild,panels.lastElementChild.fileView?'fileBack':'close')
   }
 })
 window.addEventListener('resize',fit)

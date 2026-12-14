@@ -57,6 +57,10 @@ function officeCandidate(s,items,level) {
   return best
 }
 
+function pauseCalls(s) {
+  s.guidance.next=Math.max(s.guidance.next,s.time+6)
+}
+
 function finishCall(s,action) {
   const g=s.guidance,n=g.call
   if(!n) return
@@ -69,7 +73,7 @@ function finishCall(s,action) {
     g.history.unshift(n)
     if(g.history.length>48) g.history.pop()
   }
-  g.next=s.time+6
+  pauseCalls(s)
 }
 
 function officeSubject(s,item) {

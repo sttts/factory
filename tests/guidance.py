@@ -11,6 +11,56 @@ url = 'https://factory.test/'
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
 
 
+def check_desktop(browser, errors):
+    # Use a mouse profile for real pointer capture. Firefox touch emulation sends only legacy mouse events.
+    page = browser.new_page(locale='de-DE')
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(game.as_uri())
+    found_workshop(page)
+    js = page.evaluate
+    js("setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)")
+    card = page.locator('#officeCall')
+    title = card.locator('.title')
+    bar = title.bounding_box()
+    page.mouse.move(bar['x'] + 90, bar['y'] + 14)
+    page.mouse.down()
+    page.mouse.move(bar['x'] + 142, bar['y'] - 58, steps=4)
+    page.mouse.up()
+    position = title.bounding_box()
+    assert abs(position['x'] - bar['x'] - 52) < 2 and abs(position['y'] - bar['y'] + 72) < 2
+    page.mouse.move(1, 1)
+    js("openPanel('bank');updateUI(true)")
+    bank = page.locator('#win-bank')
+    assert bank.is_visible() and title.bounding_box() == position
+    bank.locator('.title [data-action=close]').first.click()
+    assert title.bounding_box() == position
+    page.keyboard.press('Escape')
+    assert card.is_hidden() and js("state.guidance.history[0].topic==='first'")
+
+    # Let the delivery celebration finish and check the same project before and after a cash receipt.
+    js("""()=>{
+        const s=state
+        dispatch(s)
+        s.guidance.muted=['invoice']
+        s.guidance.next=0
+        s.money=100
+        setSpeed(1)
+        updateUI(true)
+        const later=performance.now()+readingTime.success+1
+        performance.now=()=>later
+        updateUI(true)
+        delete performance.now
+        setSpeed(0)
+    }""")
+    assert js("!callsBlocked(state) && !state.guidance.call")
+    js("book(state,100,'Kunde','sale');setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)")
+    assert js("state.guidance.call.topic==='research'")
+    assert 'Nach Forschung und Fälligkeiten' in card.inner_text()
+    card.locator('[data-call=do-research]').click()
+    assert page.locator('#win-lab').is_visible() and js("!state.research && state.money===200")
+    page.close()
+
+
 def run(engine):
     errors = []
     with engine.launch() as browser, browser.new_context(locale='de-DE', has_touch=True) as context:
@@ -29,6 +79,36 @@ def run(engine):
         assert '120 × Blechdosen' in card.inner_text() and '200 M' in card.inner_text()
         assert js("!decisionDesk.open && coach.hidden && state.job && state.purchase && state.money===200")
         original = card.inner_text()
+        title = card.locator('.title')
+        assert card.get_by_text('Deine Chefsekretärin', exact=True).is_visible()
+        assert card.get_attribute('role') == 'dialog' and title.locator('#callTitle').inner_text() == 'Hilde Band'
+
+        # Half a minute with no focus or pointer over the call must not mark it as read.
+        position = title.bounding_box()
+        page.mouse.move(1, 1)
+        assert not card.evaluate("el=>el.matches(':hover,:focus-within')")
+        js("""()=>{
+            let now=performance.now()
+            performance.now=()=>now
+            setSpeed(1)
+            for(let i=0;i<60;i++) {
+                now+=500
+                updateGuidance(state)
+            }
+            setSpeed(0)
+            delete performance.now
+        }""")
+        assert card.is_visible() and js('state.guidance.call') == call
+
+        # A map drag and a browser focus change are not acknowledgements.
+        js("drag={};updateGuidance(state);drag=null")
+        assert card.is_visible()
+        js("window.dispatchEvent(new Event('blur'));updateUI(true)")
+        assert card.is_visible() and js('!focused')
+        js("window.dispatchEvent(new Event('focus'))")
+        page.wait_for_function('focused && hasControl')
+        assert card.is_visible() and title.bounding_box() == position
+        assert js('state.guidance.call') == call and js('!state.guidance.history.length')
 
         # A separate optional survey may hold focus. No call control can answer it or dismiss the call.
         js("""()=>{
@@ -60,6 +140,9 @@ def run(engine):
             select_language(page, code)
             card.wait_for()
             assert js('state.guidance.call') == call
+            assert js("""()=>officeCard.querySelector('#callTitle').textContent===tr('Hilde Band')&&
+                officeCard.querySelector('.call-heading strong').textContent===tr('Deine Chefsekretärin')&&
+                officeCard.querySelector('[data-call=close]').getAttribute('aria-label')===tr('Schließen')""")
             assert card.evaluate("""card=>card.scrollWidth<=card.clientWidth+1&&
                 [...card.querySelectorAll('button')].every(b=>buttonHelp(b)&&buttonHelp(b)!==b.textContent&&
                     b.getBoundingClientRect().height>=36)""")
@@ -109,11 +192,15 @@ def run(engine):
         found_workshop(other, company='Zweitwerk', layout=2)
         assert other.evaluate('gameId') != slot
         assert other.evaluate('state.guidance.welcome && !state.guidance.history.length && state.money===200')
+        other.evaluate('setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
+        other.locator('#officeCall .title [data-call=close]').tap()
+        assert other.evaluate("officeCard.hidden && state.guidance.history[0].topic==='first' && state.money===200")
         other.locator('#gameMenu').click()
         other.locator(f'#gameList [data-game="{slot}"]').click()
         other.wait_for_function('hasControl && !games.open')
         assert other.evaluate('gameId') == slot
         assert other.evaluate("state.guidance.history.filter(n=>n.topic==='cash').length===1 && state.money===-45")
+        check_desktop(browser, errors)
         assert not errors, errors[:2]
         print(engine.name, 'non-modal calls, seven languages, settings, reload, handover OK', flush=True)
 

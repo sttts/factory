@@ -38,7 +38,8 @@ function receptionMessage(s,win={}) {
 
   // Keep the original subject and numbers alongside old messages, with no executable old commands.
   const body='<div class="hilde-speech">'+hildePortrait(line?.face||'listen')+
-    '<div><strong>'+heading+'</strong><time>'+dateAt(date)+'</time>'+paragraph(copy)+'</div></div>'
+    '<div><strong>'+heading+'</strong>'+(line&&filed?'':'<span>Deine Chefsekretärin</span>')+
+    '<time>'+dateAt(date)+'</time>'+paragraph(copy)+'</div></div>'
   if(line) {
     const subject=filed?note:live
     const caption=[subject.subject,subject.detail].filter(Boolean).join(' · ')

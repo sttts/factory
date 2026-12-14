@@ -1,6 +1,8 @@
 'use strict'
 
 registerLocale(`
+Deine Chefsekretärin|Your executive assistant|Votre assistante de direction|La tua assistente di direzione|Tu asistente de dirección|あなたの専属秘書|你的总经理秘书
+Aus der Werkhalle|From the shop floor|À l’atelier|Dal reparto produzione|Desde el taller|現場からの報告|车间来报
 Prämie zahlen|Pay bonus|Verser une prime|Paga premio|Pagar prima|報奨金を払う|发放奖金
 Die Tür lohnt sich erst bei regelmäßigem Stau. Für eine einzelne Lieferung kann der Bau mehr kosten, als er einbringt.|A door pays off with recurring queues. For one shipment the work can cost more than it saves.|La porte vaut la peine si les bouchons reviennent. Pour une seule livraison, les travaux peuvent coûter plus que le gain.|La porta conviene se le code si ripetono. Per una sola consegna i lavori possono costare più del risparmio.|La puerta compensa si se repiten los atascos. Para una sola entrega la obra puede costar más de lo que ahorra.|渋滞が続くなら扉を増やす価値があります。出荷が一度だけなら、工事費が節約額を上回ることもあります。|经常堵塞才值得加开一扇门。若只为一次发货，施工费可能高于节省的费用。
 Lege fest, wann Hilde sich melden soll.|Choose when Hilde should call.|Choisissez quand Hilde doit appeler.|Scegli quando Hilde può chiamare.|Elige cuándo debe llamar Hilde.|ヒルデからの連絡の頻度を設定します。|设置希尔德何时来电。
