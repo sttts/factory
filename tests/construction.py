@@ -130,7 +130,10 @@ def check(engine):
         assert route.locator('.upgrade-steps button').count() == 4
         assert 'Biegen und Fügen' in route.locator('.next').inner_text()
         assert js('state.money===200 && !state.research')
-        route.locator('[data-action="research:1"]').click()
+        research = page.locator('#win-lab [data-action^="research:"]')
+        assert research.count() == 1 and 'Biegen und Fügen' in research.inner_text()
+        assert research.get_attribute('data-action') == 'research:1'
+        research.click()
         assert js('state.money===110 && state.research.id===1')
         assert 'Noch 2 Mon.' in route.inner_text()
 

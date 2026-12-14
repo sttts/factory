@@ -109,7 +109,7 @@ function primaryStep(content,kind) {
   if(kind==='order'&&content.querySelector('.order-new')) return content.querySelector('.order-new button')
   if(kind==='overlays'||kind==='audit') return content.querySelector('[data-action="inspection:fence"]:enabled')
   if(dialogSteps[kind]) return content.querySelector(dialogSteps[kind])
-  return content.querySelector('.upgrade-route [data-action^="research:"]:enabled, .station-state button:enabled, .work-problem button:first-child')
+  return content.querySelector('.lab-cost [data-action^="research:"]:enabled, .station-state button:enabled, .work-problem button:first-child')
 }
 
 // Replacing a button under a stationary mouse loses :hover for a frame. Keep active

@@ -17,6 +17,18 @@ def check_machine_list(page, engine):
     lab = page.locator('#win-lab')
     sheet = lab.locator('.lab-sheet')
     machines = page.locator('#win-labMachines')
+    # Changing the selected project after opening a machine path must retire the old purchase.
+    js("panels.replaceChildren();state=startShift(state.identity);openPanel('lab',11)")
+    buy = lab.locator('[data-action^="research:"]')
+    assert buy.count() == 1 and buy.get_attribute('data-action') == 'research:1'
+    sheet.locator('[data-action="labList"]').tap()
+    lab.locator('.lab-tools input').fill('Schnittholz')
+    lab.locator('.lab-stack [data-action="labPick:19"]').tap()
+    assert buy.count() == 1 and buy.get_attribute('data-action') == 'research:19'
+    assert 'Schnittholz' in buy.inner_text() and '65 M' in buy.inner_text()
+    assert js('unitMark(135)') in sheet.inner_text()
+    buy.tap()
+    assert js('state.research.id===19 && state.money===135')
     js("""()=>{
         panels.replaceChildren()
         state=startShift(state.identity)

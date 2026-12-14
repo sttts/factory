@@ -246,7 +246,10 @@ function openPanel(id,subject) {
   }
   if(id==='lab') {
     win.upgradeGoal=subject
-    if(subject!==undefined) win.lab={...labBook(subject),detail:true,locate:true}
+    if(subject!==undefined) {
+      const {next}=researchPath(state,subject)
+      win.lab={...labBook(next??subject),detail:true,locate:true}
+    }
   }
   if(id==='street'&&subject) win.interview={person:subject,id:state.product}
   if(id==='reception') {

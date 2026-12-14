@@ -190,10 +190,11 @@ function labWorkshop(s,t) {
 function labDetail(s,b) {
   const t=labIndex[b.id],id=t.id
   const issue=techIssue(s,id)
-  const price=issue?researchTerms(s,id):'Erforschen · '+mark(researchQuote(s,id).cost)+' · '+labDuration(s,id)+' Mon.'
+  const cost=researchQuote(s,id).cost
+  const price=issue?researchTerms(s,id):'<span>'+t.name+'</span> · Erforschen · '+mark(cost)+' · '+labDuration(s,id)+' Mon.'
   const start='<button class="press-pick" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+price+'</button>'
   const blocked=issue&&!hasTech(s,id)&&!waitForStandard(s,id)&&s.research?.id!==id
-  const prompt=blocked?'<small>'+issue+'</small>':''
+  const prompt=blocked?'<small>'+issue+'</small>':issue?'':row('Kasse danach',unitMark(s.money-cost))
   const forecast=researchOutlook(s,id)
   return '<div class="lab-back">'+button('‹ Zurück','labList')+'</div>'+
     labProject(s,id)+'<div class="lab-cost">'+start+prompt+'</div>'+forecast+
@@ -256,6 +257,7 @@ function labAction(win,command,arg) {
   if(command==='labPick') {
     if(!b.detail) b.beforePick=content.scrollTop
     b.id=+arg
+    if(win.upgradeGoal!==undefined&&!researchPath(state,win.upgradeGoal).steps.includes(b.id)) delete win.upgradeGoal
     b.detail=true
     b.locate=labMatches(state,b,labIndex[b.id])
   } else if(command==='labList') b.detail=false

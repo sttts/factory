@@ -133,7 +133,7 @@ function machineUpgrades(s,o) {
     options.map(option=>upgradeRow(s,option)).join('')+machinePatents(s,o.type||'press')+'</section>'
 }
 
-// Opening this sheet is free. Only the explicit research order goes through learn().
+// The path only selects a project. The pinned project sheet owns the sole purchase button.
 function upgradePath(s,goal) {
   const {steps,next}=researchPath(s,goal)
   const title='<h4>Forschungsweg · '+techniques[goal][0]+'</h4>'
@@ -142,9 +142,8 @@ function upgradePath(s,goal) {
     return '<section class="upgrade-route">'+title+upgradeRow(s,device??goal)+'</section>'
   }
   const issue=techIssue(s,next)
-  const route=steps.map(id=>'<button data-action="readTech:'+id+'" class="'+(id===next?'next':'')+'">'+
+  const route=steps.map(id=>'<button data-action="labPick:'+id+'" class="'+(id===next?'next':'')+'">'+
     '<b>'+techniques[id][0]+'</b><small>'+researchTerms(s,id)+'</small>'+standardHint(s,id)+'</button>').join('')
-  const order=issue||button('Erforschen · '+mark(researchQuote(s,next).cost),'research:'+next)
   return '<section class="upgrade-route">'+title+'<div class="upgrade-steps'+(issue?'':' ready')+'">'+route+'</div>'+
-    row('Nächster Schritt · '+techniques[next][0],order)+'</section>'
+    row('Nächster Schritt · '+techniques[next][0],issue||researchTerms(s,next))+'</section>'
 }
