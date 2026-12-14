@@ -636,9 +636,13 @@ function applicationNote(w) {
 function mailPanel(s,win={}) {
   const current=payroll(s),head=hiringChoices(s,win.hireQuote,current)
   if(win.hireQuote) return head
+
+  // The phone's notification shelf may already be occupied when the group signs.
+  const full=s.workers.length>=staffLimit(s)
+  const receipt=win.hireReceipt?'<div class="hire-receipt" role="status">✓ Verstärkung eingestellt · '+win.hireReceipt+'</div>':''
   const seen=new Set()
   const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
-  return head+
+  return receipt+head+(full?paragraph('Alle Plätze belegt'):'')+
     (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
     (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
@@ -649,9 +653,9 @@ function mailPanel(s,win={}) {
       const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
       seen.add(body)
       return '<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
-        hiringPay(s,w)+row('Lohnsumme danach',unitMark(current+monthlyWage(s,w))+' / Monat')+
+        hiringPay(s,w)+(full?'':row('Lohnsumme danach',unitMark(current+monthlyWage(s,w))+' / Monat'))+
         interviewPanel(w)+
-        group(button('Einstellen','hire:'+i,s.workers.length>=staffLimit(s)),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
+        group(button('Einstellen','hire:'+i,full),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
     }).join('')+routineOffer(s,'staff')
 }
 

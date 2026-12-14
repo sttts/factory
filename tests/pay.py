@@ -134,6 +134,8 @@ def check(engine):
 
         action('groupHire:15').tap()
         assert win.is_visible() and not win.locator('[data-action^="groupHire:"]').count()
+        assert 'Verstärkung eingestellt · 15' in win.locator('[role=status]').inner_text()
+        assert 'Alle Plätze belegt' in win.inner_text() and 'Lohnsumme danach' not in win.inner_text()
         assert js('state.workers.slice(9).map(w=>[w.serial,w.name,w.job,w.wage])') == expected
         assert js('JSON.stringify(state.applicants)') == letters
         assert js('payroll(state)===65 && state.routines.counts.staff===1')
