@@ -375,6 +375,6 @@ function productionPanel(s) {
     group(button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]),link('Lager','storage'),link('Auftrag','order'))+
     paragraph('Zwölf Plätze pro Regal, höchstens vier Schritte entfernt.')
 
-  return comparisonSummary(s)+routineOffer(s,'production')+
+  return problemCard(s,workProblem(s,report))+comparisonSummary(s)+routineOffer(s,'production')+
     panelFold('flow-settings','Takt und Puffer · '+productionModes[mode]+' · '+stage.name,settings)
 }

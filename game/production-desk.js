@@ -234,7 +234,8 @@ function deskSummary(s,win) {
     const delivery=job?boardMeter(line?'Verpackt':'Verladen',entry.done,job.qty,entry.done+' / '+job.qty):''
     const plan=job&&(line?sideLoadPlan(s,line):orderPlan(s,job))
     const time=job?loadingRace(s,job,plan,entry.done):''
-    const action=issue?button((live?'! '+tr('Jetzt'):'◷ '+tr('Letzte 30 Tage'))+' · '+issue+' ›','investigate:'+id):
+    const remedy=!line&&plan?.issue&&remedyFor(s,plan.issue)
+    const action=remedy?problemCard(s,remedy):issue?button((live?'! '+tr('Jetzt'):'◷ '+tr('Letzte 30 Tage'))+' · '+issue+' ›','investigate:'+id):
       line?button(line.state,'focusLine:'+id):job?link('Auftragsbuch','order'):link('Angebote','product')
     return '<section class="desk-card"><div class="desk-product">'+sampleImage(p,false)+'<div><small>'+lineLabel(id)+'</small><b>'+
       tr(products[p].name)+'</b></div></div>'+delivery+time+packedTrend(s,id,p)+
