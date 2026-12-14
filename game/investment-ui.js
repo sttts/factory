@@ -102,5 +102,5 @@ function investmentPreview(s,added,q,results) {
     '<div class="plan-cost">'+pair('Gebundenes Kapital',mark(Math.max(0,total)))+
     (results?pair('Geschätzter Mehrgewinn',unitMark(increase)+' / Monat'):'')+'</div>'+
     (results?'<p>'+(increase>0?tr('Rentabel ab')+' · '+tr(capitalLabel(Math.max(0,total)/increase)):
-      tr('Kein Mehrgewinn. Prüfe Nachfrage und Engpass.'))+'</p>':'')
+      tr(results.length===3?'Kein Mehrgewinn im Probelauf. Prüfe die letzte Verladung.':'Kein Mehrgewinn. Prüfe Nachfrage und Engpass.'))+'</p>':'')
 }

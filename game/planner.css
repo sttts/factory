@@ -110,3 +110,18 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
   .planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { max-height:calc(100% - 122px) }
   .matrix canvas { height:43px; width:54px }
 }
+
+/* A single paper background keeps the purchase and discard controls distinct. */
+#planner:has(.holiday-trial) .projection.routes {
+  grid-template-columns:1.55fr repeat(3,minmax(0,1fr)); gap:0 4px; padding:0; background:none
+}
+#planner:has(.holiday-trial) .projection.routes>* { padding:3px 0; border-bottom:1px solid #b89a674d; align-content:center }
+.plan-investment { display:block; font-size:13px; margin-top:8px }
+#planner:has(.holiday-trial) .plan-cost span { background:none; padding:2px }
+#planner:has(.holiday-trial) .plan-cost { margin:5px 0 0; border-top:1px solid #b89a67; padding-top:4px }
+@media (min-width:801px) and (min-height:511px) {
+  #planner:has(.holiday-trial) { width:min(390px,100% - 24px) }
+}
+@media (max-width:380px) {
+  #planner:has(.holiday-trial) .projection.routes { grid-template-columns:1.24fr repeat(3,minmax(0,1fr)); gap:0 2px; font-size:11.5px }
+}

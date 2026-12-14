@@ -264,7 +264,8 @@ function operateLines(s,dt) {
     else if(operator.agent?.activity==='moveParts') l.state='Teile unterwegs'
     else if(!atWork(operator,'work')) l.state='Bedienung fehlt'
     else if(l.parts>=6||inProcess>=l.remaining) l.state='Ausgabe voll'
-    else if(useJit(s)&&inProcess>=limit) l.state='Wartet auf Freigabe'
+    else if((l.releaseMode==='rope'&&inProcess>=lineReserve(s,l))||
+      (!l.releaseMode&&useJit(s)&&inProcess>=limit)) l.state='Wartet auf Freigabe'
     else if(stock<=0) l.state='Material fehlt'
     else if(!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) l.state='Wartet auf Lager'
     else if(processReady(s,l,true,l.product,l.id)) {

@@ -172,6 +172,7 @@ function floorStationKey(e) {
   if(e.key.startsWith('Arrow')) selectFloorStation(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)
   else if(e.key==='Enter'||e.code==='Space') {
     if(!e.repeat) {
+      if(pickDrumObject(state,panels.lastElementChild,{id:keyboardStation})) return true
       const o=floorMachine(state,{id:keyboardStation})
       inspectRetrofit(state,o)
       if(o) panels.lastElementChild?.querySelector('.station-tabs [aria-pressed=true]')?.focus({preventScroll:true})

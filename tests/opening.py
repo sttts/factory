@@ -93,11 +93,20 @@ def play(browser, choice, width, height):
     assert js('serialize(state)') == before
     assert js("floorPlan.draft.doors.has(6) && floorPlan.result.cost===25 && !floorPlan.result.issue")
     unobstructed([5.5, 6.5, 0.4])
-    forecast = js("""['pickWait','pickDoor','pickStagger'].map(id=>{
-        const row=document.querySelector('[data-edit='+id+']')
-        const mood=parseInt(row.innerText.split('Stimmung')[1])
-        return [parseInt(row.querySelector('small').innerText),row.innerText.includes('32 M'),mood]
-    })""")
+    # The summary compares the same month. December figures live in the detailed calculation.
+    assert not page.locator('.trial-details').evaluate('el=>el.open')
+    assert page.locator('.holiday-trial [aria-pressed] b').all_inner_texts() == ['6', '16', '18']
+    activate(page.locator('.trial-details summary'))
+    forecast = []
+    for option in ('pickWait', 'pickDoor', 'pickStagger'):
+        activate(page.locator(f'[data-edit={option}]'))
+        detail = page.locator('.trial-cutoff')
+        assert detail.is_visible()
+        text = detail.inner_text()
+        forecast.append([int(text.split(' · ')[1].split(' / ')[0]), '32 M' in text, int(text.split('Stimmung ')[1].split()[0])])
+    activate(page.locator('[data-edit=pickDoor]'))
+    activate(page.locator('.trial-details summary'))
+    js("document.querySelector('#planner').scrollTop=0")
     assert forecast == [[12, False, 78], [28, True, 78], [24, True, 74]], forecast
     assert js("""['pickDoor','pickStagger','pickWait','order','discard'].every(k=>{
         const btn=document.querySelector('[data-edit='+k+']'),r=btn.getBoundingClientRect()

@@ -15,7 +15,7 @@ const riskyActions=new Set([
   'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
-  'labPick','labList','labPage','labClear','labMachines','labLocate','inspectRetrofit',
+  'readingDoor','deskBook','drumRead','drumLesson','drumNode','reviewStop','floorPeriod:next','labPick','labList','labPage','labClear','labMachines','labLocate','inspectRetrofit',
   'finishPlan','land','mapLots','returnAtlas','stakeAt','editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',
   'routineDesk','askApplicant','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare','proposalParts',
@@ -36,6 +36,15 @@ function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
+  if(action==='pace:cancel') return 'decline'
+  if(cmd==='pace'&&btn.closest('.drum-sheet')) return 'filter'
+  if(action==='deskBook:closed') return 'accept'
+  if(['drumLesson:done','drumRead:done'].includes(action)) {
+    return btn.parentElement.querySelector('[data-action="drumLesson:next"],[data-action="drumRead:next"],[data-action="drumRead:open"]')?'':'accept'
+  }
+  if(cmd==='drumNode'&&arg==='all') return 'filter'
+  if(['productionMode','lineMode','reserveSize','pickLoss','floorTab','floorPeriod'].includes(cmd)) return 'filter'
+  if(['deskCause','investigate','focusLine','deskMachine'].includes(cmd)) return 'view'
   if(cmd==='grantRaise') return 'accept'
   if(cmd==='cancelRaise') return 'decline'
   if(cmd==='shares'&&+arg<0) return 'danger'
@@ -92,6 +101,8 @@ const dialogSteps={
 }
 
 function primaryStep(content,kind) {
+  const lesson=content.querySelector('[data-action="drumLesson:next"],[data-action="drumRead:next"],.step-4+.group [data-action="drumRead:open"]')
+  if(lesson) return lesson
   const retrofit=content.querySelector('.retrofit-offer [data-action^="orderRetrofit:"]:enabled')
   if(retrofit) return retrofit
   const fix=content.querySelector('.fix-option.best button:enabled')

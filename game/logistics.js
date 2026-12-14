@@ -115,7 +115,11 @@ function receivingGoal(s) {
 
 function warehouseGoal(s) {
   if(s.restock) return [...feederPoint(s),finishingLine(s)?'Material bereitstellen':'Pressen bestücken','supply','material']
-  if(s.job&&s.feeder.qty<=feederTarget(s)-10&&availableBlanks(s,s.product)>s.feeder.qty) {
+
+  // A small pull buffer cannot free ten places. Refill it at half capacity instead.
+  const target=feederTarget(s)
+  const refill=target<=10?Math.floor(target/2):target-10
+  if(s.job&&s.feeder.qty<=refill&&availableBlanks(s,s.product)>s.feeder.qty) {
     return [...stockPoint(s),'Rohmaterial abholen','fetch']
   }
   return [...feederPoint(s),finishingLine(s)?'Vorrat prüfen':'Vorrat an den Pressen prüfen','work']

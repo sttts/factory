@@ -47,6 +47,36 @@ function orderEntries(s) {
   return entries
 }
 
+// For a parallel line, the completion sample belongs to that line and product alone.
+// Finished lots share one loading gate. A truck ahead can leave while we are still packing.
+function sideLoadPlan(s,line) {
+  if(s.strike||s.incident) return {issue:s.strike?'Streik':s.incident.name||'Stillstand'}
+  let gate=0
+  for(const load of s.freight||[]) {
+    gate+=Math.max(0,9-load.elapsed)
+    if(load.line===line.id) return {load:s.time+gate/secondsPerDay}
+  }
+  const rate=s.floorLog?.rates[line.id]
+  if(!rate||rate.product!==line.product||!line.remaining||rate.points.length<12) return {issue:'Noch keine Messung'}
+  const count=rate.points.reduce((sum,n)=>sum+n,0)
+  if(!count||!rate.points.slice(-18).some(Boolean)||line.service) return {issue:line.state}
+  const elapsed=rate.points.length
+  const finish=line.remaining*elapsed/count
+  return {load:s.time+(Math.max(gate,finish)+9)/secondsPerDay}
+}
+
+// Settlement grants the entire promised month, including its last day.
+function deliveryRace(s,o,plan) {
+  if(o.spot||o.internal||!Number.isInteger(o.due)) return
+  const due=(o.due+1)*MONTH-1
+  const now=Math.floor(s.time)
+  const load=plan.issue||!Number.isFinite(plan.load)?null:Math.floor(plan.load)
+  const last=load!==null&&plan.range?Math.floor(plan.range[1]):load
+  const gap=load===null?null:due-load
+  const risk=gap===null?'unknown':gap<0?'late':last>due||!gap?'tight':'early'
+  return {due,now,load,gap,risk}
+}
+
 // The strip shows the closest contractual deadline, including work still waiting for a free line.
 function orderSummary(s,entries) {
   const item={key:'order',title:'Aufträge',panel:'order',left:null}

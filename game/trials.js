@@ -19,6 +19,12 @@ function startComparison(s) {
   s.lineLog.refit={time:s.time,loaded,waits:s.cart.waits,product:s.product,
     prior:s.time-days[0].time,baseline:loaded-days[0].loaded}
 }
+
+// The builder also starts a comparison. Tag the final reading once the chosen change has succeeded.
+function rememberPassage(s,passage) {
+  s.lineLog.refit.passage=passage
+  s.lineLog.refit.bottleneck=monthlyPace(s)
+}
 function refitResult(s) {
   const refit=s.lineLog?.refit
   if(!refit) return
@@ -37,7 +43,9 @@ function validLineLog(s) {
   const reading=entry=>Number.isSafeInteger(entry?.loaded)&&entry.loaded>=0&&entry.loaded<=loaded&&
     Number.isInteger(entry.product)&&!!products[entry.product]&&Number.isFinite(entry.time)&&entry.time>=0&&entry.time<=s.time
   if(!Number.isSafeInteger(loaded)||loaded<0||!Array.isArray(days)||days.length>MONTH+1||!days.every(reading)) return false
-  return refit===undefined||reading(refit)&&Number.isFinite(refit.prior)&&refit.prior>=0&&
+  return refit===undefined||reading(refit)&&
+    (refit.passage===undefined||['door','stagger'].includes(refit.passage))&&
+    (refit.bottleneck===undefined||stageKeys.includes(refit.bottleneck))&&Number.isFinite(refit.prior)&&refit.prior>=0&&
     Number.isFinite(refit.waits)&&refit.waits>=0&&Number.isSafeInteger(refit.baseline)&&refit.baseline>=0
 }
 
@@ -87,17 +95,36 @@ function* planTrial(plan) {
   const months=hasTech(base,14)?3:1
   const copies=trialCopies(plan),start=copies.map(trialMetrics)
   const frame=step/secondsPerDay
-  const regular=Math.round(months*MONTH/frame)
+  const monthEnd=Math.round(MONTH/frame)
+  const regular=monthEnd*months
+  const jobs=copies.map(s=>s.job)
+  const bills=copies.map(s=>s.lastBill)
+  const finished=[]
   const christmas=copies.length===3&&base.job&&base.network.holiday==='offen'
   const frames=christmas?Math.max(regular,Math.ceil((2*MONTH-base.time)/frame)+1):regular
-  let results,holiday
+  let results,holiday,month
   for(let i=1;i<=frames;i++) {
     const closing=christmas&&!holiday&&copies[0].time+frame>=2*MONTH
     const shipped=closing&&copies.map((s,k)=>Math.min(base.job.qty,base.delivered+(s.lineLog?.loaded||0)-start[k].delivered))
     for(const s of copies) tick(s,frame)
-    if(i===regular) results=copies.map((s,k)=>trialDelta(s,start[k],months))
+
+    // A longer research trial still compares the next 30 days on the choice card. Track the
+    // original contract only, even when a queued order starts during the trial.
+    if(copies.length===3&&i<=monthEnd) {
+      for(const [k,s] of copies.entries()) {
+        if(jobs[k]&&s.job!==jobs[k]&&finished[k]===undefined) {
+          finished[k]=s.lastBill&&s.lastBill!==bills[k]?s.time:null
+        }
+      }
+      if(i===monthEnd) month=copies.map((s,k)=>{
+        const job=jobs[k]
+        const plan=job&&s.job===job?orderPlan(s,job):{load:finished[k]}
+        return {...trialDelta(s,start[k],1),race:job&&deliveryRace(base,job,plan)}
+      })
+    }
+    if(i===regular) results=months===1&&month?month:copies.map((s,k)=>trialDelta(s,start[k],months))
     if(closing) holiday=copies.map((s,k)=>({shipped:shipped[k],earned:s.network.holiday==='geliefert',mood:s.mood}))
     if(i%10===0) yield Math.floor(i/frames*100)
   }
-  return {months,results,holiday}
+  return {months,results,holiday,month}
 }

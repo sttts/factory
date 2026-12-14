@@ -27,7 +27,7 @@ function productionItem(s,report=readPressure(s)) {
   }
   let detail=s.job||report.line?'Läuft':'Kein Auftrag'
   if(root) detail=root.kind==='busy'?stages[root.stage].name+' · Engpass':root.reason
-  return {key:'production',title:'Produktion',panel:'constraints',detail,left:null,progress:report.ratio,
+  return {key:'production',title:'Produktion',panel:'constraints',id:root?.id,detail,left:null,progress:report.ratio,
     tone:root?root.kind==='busy'||root.level==='risk'?'soon':'late':'normal'}
 }
 
@@ -75,7 +75,8 @@ try {
 
 function problemReducedMotion() { return stillMap??reducedMap?.matches??false }
 function problemSelection(s) {
-  return s===state&&toolView?.key==='constraints'?toolView.problemId:null
+  if(s!==state) return null
+  return toolView?.key==='constraints'?toolView.problemId:$('#win-production')?.problemId
 }
 function problemById(s,id) {
   return productionDiagnosis(s).ranked.find(r=>r.id===id)
@@ -83,14 +84,17 @@ function problemById(s,id) {
 
 function showProblem(id) {
   if(floorPlan||decisionDesk.open||state.lost) return
-  if(toolView?.key!=='constraints') openTool('constraints')
-  const win=$('#win-constraints')
-  if(!win||toolView?.key!=='constraints') return
+  if(!productionDesk(panels.lastElementChild)&&toolView?.key!=='constraints') openTool('constraints')
+  const win=productionDesk(panels.lastElementChild)?panels.lastElementChild:$('#win-constraints')
+  if(!win) return
   const cause=id&&problemById(state,id)
+  const scope=cause&&win.scope>=0&&!cause.lines.has(win.scope)?-1:win.scope
+  if(win.deskTab!=='issues'||win.review||scope!==win.scope) setDeskPage(state,win,'issues',scope,0)
+  const owner=toolView?.key==='constraints'?toolView:win
   const content=win.querySelector('.content')
-  const previous=toolView.problemId
+  const previous=owner.problemId
   if(!previous) win.overviewScroll=content.scrollTop
-  toolView.problemId=cause?.id
+  owner.problemId=cause?.id
   updateUI(true)
   content.scrollTop=cause?0:win.overviewScroll||0
   const next=cause?'problemList':'problem:'+previous
@@ -214,15 +218,17 @@ function problemLegend() {
     '</i><span>'+label+'</span></span>').join('')
   return '<div class="pressure-key" role="group" aria-label="Kartenzeichen">'+key+'</div>'+
     '<div class="group problem-controls"><button data-action="problemMotion" data-intent="filter" aria-pressed="'+
-    problemReducedMotion()+'">Ruhige Karte</button>'+button('Übersicht','flowFit')+link('Engpasstakt','production')+'</div>'
+    problemReducedMotion()+'">Ruhige Karte</button>'+button('Übersicht','flowFit')+button('Engpasstakt','floorPeriod:drum')+'</div>'
 }
 
 function constraintPanel(s,win) {
-  const {ranked,capacity}=pressureHistory.get(s)||readPressure(s)
+  const {ranked:all,capacity}=pressureHistory.get(s)||readPressure(s)
+  const ranked=win?.scope>=0?all.filter(r=>r.lines.has(win.scope)):all
   const selected=ranked.find(r=>r.id===problemSelection(s))
   const lead=selected||ranked[0]
   if(win) win.leadId=lead?.id
   if(!selected&&toolView?.problemId) delete toolView.problemId
+  if(!selected&&win?.problemId) delete win.problemId
   const head=selected?'<div class="problem-back">'+button('← '+tr('Zur Ursachenliste'),'problemList')+
     '<strong>'+problemName(s,lead)+'</strong><small>'+problemSummary(s,lead)+'</small></div>':problemList(s,ranked)
   let body

@@ -60,6 +60,7 @@ def play(engine):
         # The proposed door is a trial. Only an explicit order may change cash or the layout.
         page.locator('#tools [data-tool=constraints]').click()
         act('compareDoor', '#win-constraints').click()
+        page.locator('.trial-details summary').click(timeout=20000)
         page.locator('.projection.routes').wait_for(timeout=20000)
         assert js('serialize(state)') == before
         js("closePlanner(false);openPanel('press0');updateUI(true)")
@@ -115,6 +116,7 @@ def play(engine):
         assert page.locator('#win-press0 .station-person').is_visible()
         act('stationCause').click()
         act('compareDoor').click()
+        page.locator('.trial-details summary').click(timeout=20000)
         page.locator('.projection.routes').wait_for(timeout=20000)
         capture('trial')
         assert js('serialize(state)') == before

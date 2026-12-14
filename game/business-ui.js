@@ -23,6 +23,11 @@ function openDeal(item) {
     updateUI(true)
     return
   }
+  if(key==='production') {
+    if(id) return showProblem(id)
+    if(!productionDesk(panels.lastElementChild)) openPanel('production')
+    return turnDesk(state,panels.lastElementChild,'summary',-1)
+  }
   if(panel==='product') return showOffer()
   if(panel==='land') return showLot(id)
   if(panel==='fleet'&&key.startsWith('trip:')) {

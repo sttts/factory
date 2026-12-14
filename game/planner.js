@@ -135,9 +135,10 @@ function lostProductionSkill(plan) {
 }
 function closePlanner(commit,nextTool) {
   if(!floorPlan) return
-  const {remedy,base,exhaustSource:trace,source,visitor,visitDoor}=floorPlan
+  const {remedy,base,exhaustSource:trace,source,visitor,visitDoor,returnDesk}=floorPlan
   if(commit) {
     if(building||!hasControl||lostProductionSkill(floorPlan)||remedy&&remedyPlanIssue(floorPlan)||!orderRemodel(state,floorPlan)) return reviewPlan()
+    if(floorPlan.choices?.picked===1) rememberPassage(state,'door')
     if(visitor&&waitingFor===visitor) {
       if(visitDoor!==undefined&&state.doors.has(visitDoor)) visitor.site='door:'+visitDoor
       const ventilation=trace&&floorPlan.draft.ventTargets?.length
@@ -161,6 +162,7 @@ function closePlanner(commit,nextTool) {
     if(!document.getElementById(win.id)) panels.append(win)
   }
   updateUI(true)
+  if(!nextTool&&returnDesk?.win.isConnected) returnDesk.win.querySelector('.content').scrollTop=returnDesk.scroll
   if(commit) {
     saveLocal('resume')
     if(!remedy&&!visitor&&trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)
@@ -346,6 +348,7 @@ function plannerAction(action) {
   const trial=floorPlan.choices
   const picked=passageOptions.indexOf(action)
   if(trial&&picked>=0) {
+    trial.expanded=!!$('#planner .trial-details')?.open
     trial.picked=picked
     planBoard()
     $('#planner [data-edit="'+action+'"]')?.focus({preventScroll:true})
@@ -443,11 +446,11 @@ function showCategory(category,pointer) {
 }
 
 // A valid quote and a repair prompt are mutually exclusive in the planner.
-const planIntents={adjust:'view',stagger:'accept',order:'accept',discard:'decline',cut:'danger',problem:'view'}
+const planIntents={adjust:'view',wait:'accept',stagger:'accept',order:'accept',discard:'decline',cut:'danger',problem:'view'}
 function planControl(key,label,disabled=false,active=false) {
   const layer=Object.hasOwn(serviceLayers,key)
   const intent=layer?'filter':planIntents[key]
-  const primary=key==='problem'||key==='resume'||key==='order'&&!disabled||key==='stagger'
+  const primary=key==='problem'||key==='resume'||key==='order'&&!disabled||key==='stagger'||key==='wait'
   const cls=primary?'primary-action':active?'active':''
   return '<button data-edit="'+key+'"'+(cls?' class="'+cls+'"':'')+(intent?' data-intent="'+intent+'"':'')+
     (layer?' aria-pressed="'+active+'"':'')+(disabled?' disabled':'')+'>'+tr(label)+'</button>'
@@ -541,7 +544,7 @@ function planContents() {
   // Do not put an active purchase under a moving progress indicator. The original plan stays editable.
   if(passage&&!folded) {
     if(!floorPlan.choices) return title+'<div class="plan-running">'+compare+planControl('discard','Verwerfen')+'</div>'
-    return title+passageChoices(floorPlan)+'<div class="plan-buttons">'+planControl('adjust','Weiterplanen')+'</div>'+compare
+    return title+passageChoices(floorPlan)+'<div class="trial-footer">'+planControl('adjust','Weiterplanen')+passageDetails(floorPlan)+'</div>'
   }
 
   const stopped=q.replacements.length||q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type]||isFinisher(o.type))
@@ -588,9 +591,10 @@ async function comparePlans(plan) {
     if(plan!==floorPlan||plan.draft!==draft||!plan.compare||token!==plan.run) return
     next=performance.now()+12
   }
-  const {results,months,holiday}=sample.value
-  plan.choices=results.length===3?{holiday,results,picked:1}:null
-  plan.compare=trialTable(results,months)+investmentPreview(base,q.added,q,results)
+  const {results,months,holiday,month}=sample.value
+  plan.choices=month?{holiday,month,months,picked:1}:null
+  const caption=plan.choices?'<b class="plan-investment">'+tr('Investition')+' · '+tr(singlePassage(base)?'Zweite Tür':'Tür')+'</b>':''
+  plan.compare=trialTable(results,months)+caption+investmentPreview(base,q.added,q,results)
   planBoard()
   if(plan.choices) $('#planner').scrollTop=0
   else $('#planner .projection')?.scrollIntoView({block:'nearest'})
@@ -599,26 +603,45 @@ async function comparePlans(plan) {
 // The three rows select a forecast. Only the separate confirmation changes the live workshop.
 const passageOptions=['pickWait','pickDoor','pickStagger']
 function passageChoices({choices,result:q,base}) {
-  const {holiday,results,picked}=choices
+  const {holiday,month,picked}=choices
   const options=['Abwarten',singlePassage(base)?'Zweite Tür':'Tür','Pausen versetzen']
   const actions=['wait','order','stagger']
   const costs=[0,q.cost,0]
-  const headline=holiday?tr('Bis Ende Dezember')+' · 24 × '+tr(products[base.product].name)+' → +32 M':tr('Stück pro Monat')
-  const rows=[1,2,0].map(i=>{
-    const shipped=holiday?holiday[i].shipped:Math.round(results[i].delivered)
-    const mood=(holiday||results)[i].mood
-    const bonus=holiday?.[i].earned?'<strong>✓ +32 M</strong>':''
-    const detail='<small>'+tr(shipped+' verladen')+' · '+tr('Stimmung')+' '+mood+' %</small>'
-    return '<button data-edit="'+passageOptions[i]+'" aria-pressed="'+(picked===i)+'"><span>'+
-      tr(options[i])+detail+'</span><span>'+tr(mark(costs[i]))+bonus+'</span></button>'
-  })
-  const risk=holiday&&!holiday[picked].earned?tr('Prämie in Gefahr'):''
-  const note=picked===1?tr('Bauzeit')+' · '+countdown(q.duration)+' s':picked===2?tr('Stimmung kann sinken'):''
+  const current=month[picked]
+  const cols='<div class="trial-columns"><b>'+tr('Nächste 30 Tage')+'</b><b>'+tr('Verladen')+'</b><b>'+tr('Kosten')+'</b></div>'
+  const rows=options.map((name,i)=>'<button data-edit="'+passageOptions[i]+'" aria-pressed="'+(picked===i)+'">'+
+    '<span>'+tr(name)+'</span><b>'+month[i].delivered+'</b><span>'+tr(mark(costs[i]))+'</span></button>')
+  const bonus=holiday?.[picked]
+  const impossible=holiday&&!holiday.some(p=>p.earned)
+  const reward=!bonus?'':impossible?'<div class="plan-error">'+tr('Prämie für keine Option erreichbar.')+'</div>':
+    '<div class="trial-bonus">'+tr('Bis Ende Dezember')+' · '+bonus.shipped+' / 24 <b>'+
+    (bonus.earned?'✓ +32 M':tr('Prämie in Gefahr'))+'</b></div>'
+  const {race}=current
+  const due=race?'<div class="trial-date"><span>'+tr('Verladung')+' '+(race.load==null?tr('Prognose offen'):'≈ '+shipmentStamp(race.load))+
+    '</span><span>'+(race.risk==='early'?'✓ ':race.risk==='late'||race.risk==='tight'?'⚠ ':'')+tr('Frist')+' '+shipmentStamp(race.due)+'</span></div>':''
+  const gain='<div class="month-gain"><span>'+tr('Betriebsgewinn · 30 Tage')+'</span><b>'+tr(unitMark(current.profit))+'</b></div>'
   const confirm=planControl(actions[picked],picked===1?'Tür bauen · '+mark(q.cost):options[picked])
-  return '<section class="holiday-trial"><b>≈ '+headline+'</b>'+rows.join('')+
-    '<div aria-live="polite"><b>'+tr('Kasse danach')+' '+tr(mark(base.money-costs[picked]))+'</b> '+note+
-    (risk?'<b class="plan-error">'+risk+'</b>':'')+'</div>'+
-    '<div class="opening-actions">'+planControl('discard','Verwerfen')+confirm+'</div></section>'
+  const remark=passageRemark(base,choices,q.cost)
+  return '<section class="holiday-trial">'+cols+rows.join('')+
+    '<div class="trial-result" aria-live="polite">'+due+gain+reward+'</div>'+
+    '<div class="opening-actions">'+planControl('discard','Verwerfen')+confirm+'</div>'+remark+'</section>'
+}
+
+// Keep the bonus sample separate from the operating results and from the cost of the new door.
+function passageDetails({choices,result:q,base,compare}) {
+  const {holiday,month,picked,months}=choices
+  const price=picked===1?q.cost:0
+  const time=picked===1?' · '+tr('Bauzeit')+' '+countdown(q.duration)+' s':''
+  const cash=tr('Kasse danach')+' '+tr(bankMark(base.money-price))
+  const mood=tr('Stimmung')+' '+month[picked].mood+' %'
+  const effect=month[picked].profit-month[0].profit
+  const difference=tr('Gewinn gegenüber Abwarten')+' '+tr(unitMark(effect))
+  const bonus=holiday?.[picked]
+  const cutoff=bonus?'<div class="trial-cutoff">'+tr('Bis Ende Dezember')+' · '+bonus.shipped+' / 24 · '+
+    tr('Stimmung')+' '+bonus.mood+' %'+(bonus.earned?' · +32 M':'')+'</div>':''
+  return '<details class="trial-details"'+(choices.expanded?' open':'')+'><summary>'+tr('Ausführliche Kalkulation')+'</summary>'+
+    '<div class="trial-facts"><b>'+cash+time+'</b><div>'+tr('Nächste 30 Tage')+' · '+mood+'</div><div>'+difference+'</div>'+cutoff+'</div>'+
+    (months>1?'<b>'+tr('Monatsmittel · 90 Tage')+'</b>':'')+compare+'</details>'
 }
 function trialTable(results,months) {
   const alternatives=results.length===3
@@ -626,7 +649,7 @@ function trialTable(results,months) {
   const rows=[
     ['Stück / Monat',m=>Math.round(m.packed)],
     ['Verladen · Stammwerk',m=>Math.round(m.delivered)],
-    ['Weg des Wagens',m=>Math.round(m.distance)],
+    ['Weg des Wagens · Felder je Monat',m=>Math.round(m.distance)],
     ['Wartezeit',m=>Math.round(m.waits)+' s'],
     ['Endbestand',m=>m.stock],
     ['Stimmung',m=>m.mood+' %'],
@@ -646,6 +669,7 @@ function staggerInstead() {
   if(floorPlan.base!==state||floorPlan.revision!==state.revision||remedyPlanIssue(floorPlan)) return reviewPlan()
   startComparison(state)
   sharedBreaks(state,false)
+  rememberPassage(state,'stagger')
   if(floorPlan.visitor&&floorPlan.visitor===waitingFor) waitingFor.ordered=true
   closePlanner(false)
   saveLocal('resume')
@@ -663,6 +687,7 @@ function comparisonSummary(s) {
   const m=refitResult(s)
   if(!m) return ''
   const trend=m.reason||((m.percent>0?'+':'')+m.percent+' % · '+products[s.product].name+' / Monat')
-  return '<section class="refit-result">'+row('Seit dem Umbau',trend)+
-    '<small>'+['Stammwerk','Verladen',m.loaded,'Wartezeit',Math.round(m.waits)+' s'].join(' · ')+'</small></section>'
+  const title=s.lineLog.refit.passage==='stagger'?'Seit dem Pausenwechsel':'Seit dem Umbau'
+  return '<section class="refit-result">'+row(title,trend)+
+    '<small>'+['Stammwerk','Verladen',m.loaded,'Wartezeit',Math.round(m.waits)+' s'].join(' · ')+'</small>'+passageFollowup(s,m)+'</section>'
 }

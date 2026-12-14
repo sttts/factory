@@ -40,6 +40,8 @@
   <link rel="stylesheet" href="game/cash-book.css">
   <link rel="stylesheet" href="game/market.css">
   <link rel="stylesheet" href="game/constraints.css">
+  <link rel="stylesheet" href="game/floor-review.css">
+  <link rel="stylesheet" href="game/drum-view.css">
   <link rel="stylesheet" href="game/remedies.css">
   <link rel="stylesheet" href="game/interventions.css">
   <link rel="stylesheet" href="game/briefing.css">
@@ -225,6 +227,11 @@
   <script defer src="game/flow-view.js"></script>
   <script defer src="game/machine-flow.js"></script>
   <script defer src="game/constraints-ui.js"></script>
+  <script defer src="game/floor-review.js"></script>
+  <script defer src="game/drum-view.js"></script>
+  <script defer src="game/production-desk.js"></script>
+  <script defer src="game/hilde-reading.js"></script>
+  <script defer src="game/hilde-handbook.js"></script>
   <script defer src="game/remedies-ui.js"></script>
   <script defer src="game/sprites/pressure.js"></script>
   <script defer src="game/dialog-actions.js"></script>
@@ -272,6 +279,7 @@
   <script defer src="game/stations.js"></script>
   <script defer src="game/shortcuts.js"></script>
   <script defer src="game/planning.js"></script>
+  <script defer src="game/passage-quotes.js"></script>
   <script defer src="game/planner.js"></script>
   <script defer src="game/blueprint.js"></script>
   <script defer src="game/worksites.js"></script>
@@ -412,6 +420,7 @@
       <div><small></small><strong id="coachTitle"></strong><p></p></div>
     </div>
     <button class="dismiss" data-hint="close">×</button>
+    <button data-hint="ask" hidden></button>
     <div class="hint-actions"><button data-hint="off"></button><button data-hint="next"></button></div>
   </aside>
   <section id="supplierMenu" class="deal-menu" hidden role="dialog" aria-labelledby="supplierTitle">
