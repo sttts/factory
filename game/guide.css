@@ -184,15 +184,21 @@ footer [data-panel=help]:hover { background:#ffdf75 }
   #windows .window:has(> #coach.inline) { max-height:calc(100% - 112px) }
 }
 
-/* Keep all three results and their actions together, above the monthly projection. */
-.holiday-trial { width:100%; table-layout:fixed; border-spacing:0 2px; font-size:13px; overflow-wrap:anywhere }
-.holiday-trial caption { color:#136359; font-weight:800; text-align:left }
-.holiday-trial th,.holiday-trial td { padding:2px; text-align:right }
-.holiday-trial th:first-child { width:44%; text-align:left }
-.holiday-trial tbody { background:#fff9e6 }
-.holiday-trial td { font-weight:800 }
-.holiday-trial small { display:block; font-size:12px; color:#136359 }
-.opening-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-block:3px 8px }
-#planner .opening-actions button { min-height:40px; padding:3px 5px }
-#planner .opening-actions [data-edit=order] { position:static; margin-top:0; font-size:13px }
-#planner .opening-actions [data-edit=discard] { grid-column:1/-1 }
+/* Put the free alternatives above the payment, with the same touch area and visible quantities. */
+.holiday-trial { display:grid; gap:4px; font-size:13px; overflow-wrap:anywhere; margin-bottom:9px }
+.holiday-trial>b { color:#136359 }
+#planner .holiday-trial [aria-pressed] {
+  display:flex; text-align:left; justify-content:space-between; gap:7px; padding:4px 8px; min-height:42px;
+  background:#fff9e6; border:1px solid #aa8558; box-shadow:none; line-height:1.15;
+}
+#planner .holiday-trial [aria-pressed]::before { content:'○'; font-size:15px; color:#146459 }
+#planner .holiday-trial [aria-pressed=true] { border-color:#156556; background:#e2f5e1; box-shadow:inset 0 0 0 1px #156556 }
+#planner .holiday-trial [aria-pressed=true]::before { content:'◉' }
+#planner .holiday-trial [aria-pressed]:hover { border-color:#156556 }
+.holiday-trial button span:first-child { flex:1 }
+.holiday-trial button span:last-child { white-space:nowrap; text-align:right }
+.holiday-trial small,.holiday-trial strong { display:block; font-size:12px; color:#354858 }
+.holiday-trial strong { color:#116347 }
+.holiday-trial [aria-live] { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px; padding:2px 0 }
+.opening-actions { display:grid; grid-template-columns:2fr 3fr; gap:6px; margin:1px 2px 3px }
+#planner .opening-actions button { min-height:40px; margin:0; padding:3px 5px; font-size:13px }

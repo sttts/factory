@@ -427,9 +427,10 @@ def check(engine):
             page.wait_for_function('w=>camera.width===w && camera.height===world.getBoundingClientRect().height && !sceneDirty', arg=width)
             assert js("""() => {
                 const tab=$('#catalogue').getBoundingClientRect(), quote=$('#planner').getBoundingClientRect()
-                const order=$('[data-edit=order]'), r=order.getBoundingClientRect()
-                return (tab.right<=quote.left||tab.bottom<=quote.top) &&
-                    document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===order
+                return (tab.right<=quote.left||tab.bottom<=quote.top) && ['compare','discard','order'].every(k=>{
+                    const btn=$('[data-edit='+k+']'),r=btn.getBoundingClientRect()
+                    return btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+                })
             }"""), (width, height)
         page.set_viewport_size({'width': 1320, 'height': 820})
         page.locator('[data-edit=palette]').click()

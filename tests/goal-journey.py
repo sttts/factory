@@ -113,6 +113,8 @@ def play(browser, touch):
         goal('problem', 'compareDoor')
         click(primary)
         page.locator('.holiday-trial').wait_for(timeout=45000)
+        if touch:
+            click('#planner [data-edit=pickStagger]')
         choice = 'stagger' if touch else 'order'
         click(f'#planner [data-edit={choice}]')
         close_windows()
