@@ -11,20 +11,22 @@ game = Path(__file__).resolve().parents[1] / ('index.html' if '--source' in sys.
 
 
 def check_action_column(stack):
-    # A release has one full-row link and the same painted action as every other memo.
+    # A release has one dedicated link and the same painted action as every other memo.
     assert stack.evaluate("""shelf=>{
-        const memo=shelf.querySelector('.notice[data-action="prepare:1"]')
+        const memo=shelf.querySelector('.notice:has([data-action="prepare:1"])')
         const face=getComputedStyle(memo)
-        const height=parseFloat(getComputedStyle(memo,'::after').height)
+        const label=memo.querySelector('.notice-link')
+        const height=label.offsetHeight
+        const arrow=el=>getComputedStyle(el,'::after').content.includes('↗')
         const edge=memo.getBoundingClientRect().right-parseFloat(face.borderRightWidth)-parseFloat(face.paddingRight)
         const alerts=[...shelf.querySelectorAll('.alarm button')]
         const extras=memo.parentElement.querySelectorAll('button:not(.clear-notice)')
         const aligned=el=>Math.abs(el.getBoundingClientRect().right-edge)<1
         const rows=[...shelf.children]
-        return height>0 && height<=28 && alerts.length>=2 && extras.length===1 && extras[0]===memo &&
-          !shelf.querySelector('.launch-card') && memo.querySelector('img') && memo.dataset.caption==='Ansehen' &&
+        return height>0 && height<=28 && alerts.length>=2 && extras.length===1 && extras[0]===label &&
+          !shelf.querySelector('.launch-card') && memo.querySelector('img') && label.dataset.caption==='Ansehen' &&
           rows.every(el=>el.offsetHeight===47) && (shelf.clientHeight-2)%52===0 &&
-          alerts.every(el=>el.offsetHeight===height&&aligned(el))
+          arrow(label)&&alerts.every(el=>el.offsetHeight===height&&aligned(el)&&arrow(el)===!!el.dataset.panel)
     }""")
 
 
@@ -32,7 +34,11 @@ def check_celebrations(page):
     js = page.evaluate
     shelf = page.locator('#notifications')
     story = shelf.locator('.notice[data-view^="moment:"]')
-    entry = page.locator('#win-archive .celebration')
+    entry = page.locator('#win-archive .celebration').first
+
+    def open_journal():
+        page.locator('header [data-panel=paper]').tap()
+        page.locator('[data-destination=archive]').tap()
 
     # One real shipment earns a lead, the thousandth sale and the first label at the same instant.
     js("""()=>{
@@ -60,8 +66,9 @@ def check_celebrations(page):
     }""")
     assert story.count() == 1 and '1.000 und Platz eins' in story.inner_text()
     assert not shelf.locator('[data-panel=career],[data-panel=cash]').count()
-    js("panels.replaceChildren();state=deserialize(serialize(state));updateUI(true)")
-    story.tap()
+    assert not story.locator('..').locator('button').count()
+    js("panels.replaceChildren();updateUI(true)")
+    open_journal()
     assert entry.locator('p').count() == 4
     assert all(t in entry.inner_text() for t in ('Marktführer', 'Verkaufsstück', 'Eigenmarke', '324 M', 'Dez 1950'))
     for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
@@ -79,6 +86,10 @@ def check_celebrations(page):
     assert entry.is_visible()
     entry.locator('[data-action="panel:cash"]').tap()
     assert page.locator('#win-cash').is_visible()
+    js("panels.replaceChildren();state=deserialize(serialize(state));updateUI(true)")
+    assert not story.count()
+    open_journal()
+    assert entry.locator('p').count() == 4
 
     # Six acquisitions and a title must not hide the rest of the map after closing the desk.
     js("""()=>{
@@ -89,19 +100,18 @@ def check_celebrations(page):
         tradeShares(s,plantAt(s,1),51)
         s.time+=step
         for(let i=2;i<=magnateGoal;i++) tradeShares(s,plantAt(s,i),51)
-        state=deserialize(serialize(s))
         updateUI(true)
     }""")
     acquisitions = story.filter(has_text='6 neue Mehrheiten')
     assert acquisitions.count() == 1 and page.locator('#nextNotice').is_visible()
     assert shelf.evaluate('el=>el.clientHeight===54')
-    acquisitions.tap()
+    open_journal()
     assert 'Industriemagnat' in entry.inner_text()
     assert all(firm in entry.inner_text() for firm in js('state.network.plants.slice(1,7).map(p=>siteFor(p).name)'))
     entry.locator('[data-action="panel:exchange"]').tap()
     assert page.locator('#win-exchange').is_visible()
 
-    # Same month, separate ticks. The earlier bonus, independent offer and alarm all keep their own buttons.
+    # Same month, separate ticks. The bonus and combined receipt are passive, the offer and alarm actionable.
     page.set_viewport_size({'width': 1366, 'height': 800})
     js("""()=>{
         panels.replaceChildren()
@@ -115,27 +125,41 @@ def check_celebrations(page):
         dispatch(s)
         announce(s,'Serienreif','success','lab','launch:1')
         disaster(s,'Lieferantenpleite')
-        state=deserialize(serialize(s))
         updateUI(true)
     }""")
-    bonus = shelf.locator('.notice[data-panel=account]')
-    release = shelf.locator('.notice[data-action="prepare:1"]')
+    bonus = shelf.locator('div.notice').filter(has_text='32 M')
+    release = shelf.locator('.notice:has([data-action="prepare:1"])')
     assert '32 M' in bonus.inner_text() and 'Geliefert und bezahlt' in story.inner_text()
     assert js("notificationShelf.firstElementChild.dataset.event==='supplier'")
     assert release.is_visible()
-    story.click()
+    open_journal()
     assert 'Erste Rechnung beglichen' in entry.inner_text() and 'Keksfabrik Krümel' in entry.inner_text()
     entry.locator('[data-action="panel:account"]').click()
     assert page.locator('#win-account .scene-receipt').is_visible()
-    story.locator('..').locator('.clear-notice').click()
-    assert not story.count() and bonus.count() == 1 and release.count() == 1
+    page.clock.fast_forward(16000)
+    assert not story.count() and not bonus.count() and release.count() == 1
     assert js("""()=>{
         const s=deserialize(serialize(state)),a=s.achievements
         return s.money===592&&a.premium.amount===32&&a.invoice.amount===360&&a.receipt.amount===360&&
           a.premium.time<a.invoice.time&&a.invoice.time===a.receipt.time&&
           [32,360].every(amount=>s.ledger.filter(l=>l.amount===amount).length===1)&&
-          s.messages.some(m=>m.text.includes('sofort bezahlt'))&&s.noticeBoard.every(n=>n.key!=='invoice'&&n.key!=='receipt')
+          s.messages.some(m=>m.text.includes('sofort bezahlt'))&&['invoice','receipt'].every(k=>s.noticeBoard.some(n=>n.key===k))
     }""")
+
+    # Tapping an audit text focuses the fence without opening the report. The adjacent link opens it.
+    page.set_viewport_size({'width': 390, 'height': 844})
+    js("""panels.replaceChildren();state=startShift(state.identity);
+        state.checks=[{authority:'Gewerbeaufsicht',due:3,answered:true}];updateUI(true)""")
+    audit = shelf.locator('[data-event^="audit:"]')
+    audit_text = audit.locator('[role=button]')
+    audit_text.tap()
+    assert js('!panels.childElementCount&&camera.zoom===1.4')
+    audit.locator('button').tap()
+    assert page.locator('#win-audit').is_visible()
+    audit_text.tap()
+    assert page.locator('#win-audit').is_visible() and audit.is_visible()
+    page.locator('#win-audit [data-action=close]').first.tap()
+    assert audit.is_visible() and not page.locator('#win-audit').count()
 
 
 def game_page(browser, errors, touch=False):
@@ -172,7 +196,7 @@ def check(engine):
         inspection = stack.locator('[data-event^="audit:"]')
         assert supplier.get_attribute('data-level') == 'critical'
         assert inspection.get_attribute('data-level') == 'warning'
-        assert stack.locator('.notice[data-action="prepare:1"]').get_attribute('data-level') == 'success'
+        assert stack.locator('.notice:has([data-action="prepare:1"])').get_attribute('data-level') == 'opportunity'
         assert 'Löhne' in stack.inner_text() and 'Bewerbungen' in stack.inner_text()
 
         check_action_column(stack)
@@ -230,22 +254,47 @@ def check(engine):
             disaster(state,'Lieferengpass')
             updateUI(true)
         }""")
-        receipt = stack.locator('.notice[data-panel=market][data-level=info]')
+        receipt = stack.locator('div.notice[data-level=info]').filter(has_text='Weißblech')
         assert receipt.count() == 1 and '12 Einheiten' in receipt.inner_text()
         assert js("state.messages.filter(m=>m.text.includes('Einheiten')).length===12")
-        stack.locator('.memo:has(.notice[data-panel=hire]) .clear-notice').click()
-        assert not stack.locator('.notice[data-panel=hire]').count() and not page.locator('#win-hire').count()
+        stack.locator('.memo:has(.notice-link[data-panel=hire]) .clear-notice').click()
+        assert not stack.locator('.notice-link[data-panel=hire]').count() and not page.locator('#win-hire').count()
         assert js("""()=>[...notificationShelf.querySelectorAll('button:not([hidden])')].every(btn=>buttonHelp(btn))""")
 
-        # Expire only the appropriate cards even with paused simulation and no render loop.
-        page.clock.fast_forward(31000)
-        assert not receipt.count() and stack.locator('.notice[data-level=success]').count()
-        page.clock.fast_forward(15000)
-        release = stack.locator('.notice[data-action="prepare:1"]')
-        warning = stack.locator('.notice[data-level=warning][data-panel=market]')
+        # Newest first even across urgency levels. Hover holds only this one card with the game paused.
+        js("""()=>{
+            announce(state,'Umbau abgeschlossen.','info','archive','remodel',undefined,[2,4,1.7])
+            state.briefings??={count:0,bonuses:0,heard:[],next:0}
+            briefingReceipt(state,{name:'Lotte Kurz',serial:6},'twenty')
+            announce(state,'Monatsrekord beim Verpacken','success')
+            announce(state,'Jahresendlotterie · Dein Los · № 39','info','kiosk')
+            updateUI(true)
+        }""")
+        assert stack.locator(':scope > *').first.inner_text().startswith('Jahresendlotterie')
+        assert not stack.locator('[data-panel=archive], [data-caption=Chronik]').count()
+        assert not stack.locator('.memo:has([data-level=info],[data-level=success]) button').count()
+        assert supplier.evaluate("""el=>{
+            const box=el.getBoundingClientRect(),shelf=el.parentNode.getBoundingClientRect()
+            return box.bottom<=shelf.bottom&&box.top>=shelf.top
+        }""")
+        lot = stack.locator('div.notice').filter(has_text='Jahresendlotterie')
+        assert not lot.locator('[role=button]').count()
+        assert '20 M Prämie erhalten' in stack.inner_text() and 'Schweben fällt auf.' in stack.inner_text()
+        assert stack.locator('em').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        lot.hover()
+        page.clock.fast_forward(11000)
+        assert not receipt.count() and lot.count() and 'Monatsrekord' in stack.inner_text()
+        assert 'Umbau abgeschlossen.' not in stack.inner_text() and 'Lotte Kurz' not in stack.inner_text()
+        page.clock.fast_forward(5000)
+        assert lot.count() and 'Monatsrekord' not in stack.inner_text()
+        page.mouse.move(350, 350)
+        page.clock.fast_forward(16000)
+        assert not lot.count()
+        release = stack.locator('.notice:has([data-action="prepare:1"])')
+        warning = stack.locator('.notice[data-level=warning] [data-panel=market]')
         assert release.count() and inspection.count()
-        page.clock.fast_forward(15000)
-        assert inspection.count() and release.count() and warning.count()
+        page.clock.fast_forward(30000)
+        assert inspection.count() and not release.count() and warning.count()
         assert not stack.locator('.notice[data-level=info]').count()
         warning.click()
         assert warning.count() and page.locator('#win-market').is_visible()
@@ -265,15 +314,24 @@ def check(engine):
             state=deserialize(serialize(state))
             updateUI(true)
         }""")
-        assert inspection.is_visible() and release.count() and warning.count()
+        assert inspection.is_visible() and not release.count() and warning.count()
+        assert not stack.locator('.notice[data-level=success]').count()
         assert not stack.locator('.notice[data-level=info]').count()
-        for item in (release, warning):
-            item.locator('..').locator('.clear-notice').click()
+        js('state.shortage=0;updateUI(true)')
+        assert not warning.count()
         assert not stack.locator('.memo').count()
         js("disaster(state,'Feuer');updateUI(true)")
         assert js("$('#alarmBand').dataset.event==='incident' && notificationShelf.querySelectorAll('.alarm').length===2")
+        assert js("""()=>[...notificationShelf.querySelectorAll('.alarm button')].every(b=>
+            getComputedStyle(b,'::after').content.includes('↗')===!!b.dataset.panel)""")
         page.clock.fast_forward(65000)
         before = js('state.money')
+        fire = stack.locator('[data-event=incident] [role=button]')
+        js("focusMap(...iso(45,34),.75,false);render(state)")
+        fire.click()
+        assert js("!!state.incident&&camera.zoom===1.4&&!panels.childElementCount") and js('state.money') == before
+        fire.press('Space')
+        assert js('!speed&&!!state.incident') and js('state.money') == before
         stack.locator('[data-event=incident] button').click()
         assert js('state.money') == before - 55 and not stack.locator('[data-event=incident]').count()
         assert inspection.count() and 'behoben' in stack.inner_text()
@@ -283,18 +341,21 @@ def check(engine):
         inspection.locator('button').click()
         more = page.locator('#nextNotice')
         assert more.is_visible()
-        assert js("notificationShelf.scrollTop<5")
+        assert js("notificationShelf.scrollTop>=47")
         assert js("notificationShelf.getBoundingClientRect().bottom<$('#win-audit').getBoundingClientRect().top")
         more.click()
-        page.wait_for_function('notificationShelf.scrollTop>=47')
-        more.click()
         page.wait_for_function('notificationShelf.scrollTop<5')
+        more.click()
+        page.wait_for_function('notificationShelf.scrollTop>=47')
         page.locator('#win-audit [data-action="inspection:fence"]').click()
         assert js("floorPlan && protection(state)<3")
         page.locator('#planner [data-edit=order]').click()
         assert js('state.remodel && !floorPlan')
         js("while(state.remodel)tick(state);updateUI(true)")
         assert not inspection.count()
+        done = stack.locator('.notice').filter(has_text='Umbau abgeschlossen.')
+        assert done.get_attribute('data-level') == 'info' and not done.locator('button').count()
+        assert done.locator('[role=button]').count() == 1
         js("state=startShift(state.identity);panels.replaceChildren();updateUI(true)")
         assert not stack.locator('.alarm').count() and 'behoben' not in stack.inner_text()
         page.close()

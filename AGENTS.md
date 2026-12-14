@@ -10,6 +10,15 @@
 - Showing a location only moves the camera. Keep the same window, position, scroll, expanded details, selections and unsubmitted input. Frame the target beside the window or above it on narrow displays. Opening a detail view preserves the source on the stack. A construction tool may temporarily make room for the map and must provide a way back.
 - Exercise navigation in the packaged game with mouse and touch. Check that the original window and its state survive immediately after the click, that the target is unobstructed, and that the player can complete the next action without reopening the window.
 
+# Factory notifications
+
+- Keep a single chronological list, newest first. Show urgency with colour and an icon. Keep an unresolved critical alert in view when the list overflows. Refresh an existing event by stable key. A countdown update alone must keep its place.
+- Use teal for information (10 seconds), green for completed work or success (15 seconds) and violet for a concrete opportunity (60 seconds). Use real reading time, independent of simulation speed. Pause a card's timer while the pointer or keyboard focus is on it. Do not replay old toasts when loading a save.
+- Information and successes are full-width text with no action or close button. This includes completed construction, deliveries, recoveries, records, tickets and staff remarks. Keep history accessible through Newspaper → Chronicle. Never add a Chronicle shortcut to a notification.
+- Yellow warnings last while the issue is relevant. Red emergencies last until the cause is resolved. Recheck live conditions after loading and after each decision. Opening a window alone does not solve a problem.
+- On the notification shelf, append a small bold **↗** in the button typeface to a control that opens a window, including a product preview, a report or help. Keep immediate actions such as paying for emergency assistance and dismissing a card arrow-free. Determine this from the actual destination, independent of wording, language and severity.
+- Clicking the message or its icon centres its location when available. Keep the map shortcut, the window or direct action and the dismiss control separate. For employee visits, show the decision and actual amount above a varied, translated reaction.
+
 # Graphics in Factory
 
 - Never use blocky graphics, even as placeholders. Give every vehicle, machine and other game object a distinctive silhouette, recognizable materials and carefully drawn details in the illustrated retro style. In construction mode, draw the wireframe around the actual object.

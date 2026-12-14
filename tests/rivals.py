@@ -15,7 +15,7 @@ def check_rescue(page, touch):
     js = page.evaluate
     hit = 'tap' if touch else 'click'
     page.set_viewport_size({'width': 390, 'height': 844} if touch else {'width': 1330, 'height': 820})
-    notice = page.locator('#notifications .notice[data-panel=plant]')
+    notice = page.locator('#notifications .notice:has([data-panel=plant])')
     plant = page.locator('#win-plant')
     atlas = page.locator('#win-region')
     paper = page.locator('#win-paper')
@@ -85,7 +85,7 @@ def check_rescue(page, touch):
         assert js("tr('Geldnot · Dein Lieferant')") in notice.inner_text()
         assert ('Geldnot' in notice.inner_text()) == (lang == 'de')
         assert notice.locator('span').evaluate('el=>el.scrollWidth<=el.clientWidth'), lang
-    choose(notice)
+    choose(notice.locator('.notice-link'))
     assert js('siteIndex===2 && !decisionDesk.open && !speed')
     assert '102 M · Frist bis Feb 1951' in plant.inner_text()
     page.wait_for_function("""()=>{
@@ -99,7 +99,7 @@ def check_rescue(page, touch):
 def check_boycott(page):
     js = page.evaluate
     prompt = page.locator('#decisionDesk #win-boycott')
-    notice = page.locator('#notifications .notice[data-panel=plant]')
+    notice = page.locator('#notifications .notice:has([data-panel=plant])')
     plant = page.locator('#win-plant')
     for touch in (False, True):
         # A demand must not target the other firm that was already open under the modal.
@@ -139,10 +139,10 @@ def check_boycott(page):
         assert 'Boykott gegen dich' in notice.inner_text() and 'Schön & Färber' in notice.inner_text()
         assert not page.locator('#win-region').count()
         page.wait_for_function("""()=>{
-            const el=$('#notifications .notice[data-panel=plant] span')
+            const el=$('#notifications .notice:has([data-panel=plant]) span')
             return el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().bottom<=notificationShelf.getBoundingClientRect().bottom
         }""")
-        getattr(notice, hit)()
+        getattr(notice.locator('.notice-link'), hit)()
         assert js('siteIndex===2 && !decisionDesk.open && state.money===1000')
         assert notice.count() == 1 and not page.locator('#win-region').count()
         getattr(notice.locator('..').locator('.clear-notice'), hit)()
@@ -313,10 +313,10 @@ def check(engine):
         capture('demand')
         page.locator('#decisionDesk [data-action="requestAudit:2"]').click()
         assert js('!decisionDesk.open && plantAt(state,2).rival.audit.tip')
-        pending = page.locator('#notifications .notice[data-panel=plant]')
+        pending = page.locator('#notifications .notice:has([data-panel=plant])')
         assert 'Prüfung' in pending.inner_text()
         js('visitSite(1)')
-        pending.click()
+        pending.locator('.notice-link').click()
         assert js('siteIndex===2') and not page.locator('#win-region').count()
         assert 'Lieferboykott' in page.locator('#win-plant').inner_text()
         click('diplomacy')

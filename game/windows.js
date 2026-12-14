@@ -819,7 +819,7 @@ function panelText(id,s,win) {
     case 'paper': return paperPanel(s)
     case 'kiosk': return kioskPanel(s,win)
     case 'winter': return winterSlip(s,true)
-    case 'archive': return noticeArchive(s,win?.celebration)
+    case 'archive': return noticeArchive(s)
     case 'tax': return row('Automatische Erklärung',dateAt(s.month+12-(10+s.month)%12)+' · '+s.declaration+' %')+
       row('Nächste Abbuchung',bankMark(s.taxesDue))+
       paragraph('Wie viel der Einnahmen meldest du am Jahresende? Falsche Angaben können zu Nachzahlungen und einer Geldstrafe führen.')+
@@ -1070,6 +1070,7 @@ function titleArt(win,id) {
 const alertIcons={
   info:'<circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/>',
   success:'<circle cx="12" cy="12" r="10"/><path d="M7 12l3.5 4 7-8"/>',
+  opportunity:'<circle cx="12" cy="12" r="11"/><path d="m12 6 1.8 4 4.2 1-3.1 3 .5 4L12 16l-3.5 2 .6-4L6 11l4.2-1Z" style="stroke-width:1.6;fill:#fffbe8"/>',
   warning:'<path d="M10 4Q12 1 14 4L23 19Q24 22 21 22H3Q0 22 1 19Z"/><path d="M12 9v5M12 18h.01"/>',
   critical:'<path d="M8 1h8l7 7v8l-7 7H8l-7-7V8Z"/><path d="M12 6v8M12 18h.01"/>'
 }

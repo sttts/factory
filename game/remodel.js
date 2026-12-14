@@ -41,12 +41,16 @@ function finishWork(s) {
   if(!remodel&&!(s.time>=s.nextWork)) return
   delete s.nextWork
   const ready=new Set()
+  let completed
   for(const o of constructionParts(s)) {
     if(o.buildUntil>s.time) s.nextWork=Math.min(s.nextWork??Infinity,o.buildUntil)
     else if(o.buildUntil!==undefined) {
       // Reassign operators at delivery without invalidating the cached walking routes.
       if(departments[o.type]||reliefTable(o)) delete mapOf(s).shift
-      if(!s.remodel&&buildables[o.type]&&!strokes.includes(o.type)) ready.add(buildables[o.type][0])
+      if(!s.remodel&&buildables[o.type]&&!strokes.includes(o.type)) {
+        ready.add(buildables[o.type][0])
+        completed??=o
+      }
       delete o.row
       delete o.buildStart
       delete o.buildUntil
@@ -58,9 +62,11 @@ function finishWork(s) {
     if(!s.doorWork.length) delete s.doorWork
   }
   if(remodel) {
+    const jobs=s.remodel.jobs
+    const site=jobs.find(j=>!j.removed)||jobs[0]
     delete s.remodel
-    announce(s,'Umbau abgeschlossen.','success')
-  } else if(ready.size) announce(s,'Bau abgeschlossen · '+[...ready].join(', '),'success')
+    announce(s,'Umbau abgeschlossen.','info','archive','remodel',undefined,site&&equipmentPoint(site))
+  } else if(ready.size) announce(s,'Bau abgeschlossen · '+[...ready].join(', '),'info','archive','build',undefined,equipmentPoint(completed))
 }
 
 // A draft owns only the changing floor plan. The clock, workers and ledger stay on the live game.

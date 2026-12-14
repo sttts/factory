@@ -321,12 +321,17 @@ function ballotStory(s,w) {
 // Archived newspaper bylines use the same delegate as the negotiation.
 const spokesperson=unionRepresentative
 
+// Centre the live alert and the payment at the very same location.
+function incidentPoint(s) {
+  const {kind}=s.incident
+  return kind==='Sabotage'?officeDesk(s):kind==='Feuer'?equipmentPoint(s.presses[0]):kind==='Wasserschaden'?[4,7,.2]:
+    s.incident.victim!==undefined?[s.incident.x,s.incident.y,1]:powerPoint(s)
+}
+
 function respondToIncident(s) {
   if(!s.incident||s.money<s.incident.cost) return
   const {kind,cost}=s.incident
-  const point=kind==='Sabotage'?officeDesk(s):kind==='Feuer'?equipmentPoint(s.presses[0]):kind==='Wasserschaden'?[4,7,.2]:
-    s.incident.victim!==undefined?[s.incident.x,s.incident.y,1]:powerPoint(s)
-  book(s,-cost,'Soforthilfe · '+kind,'expense',point)
+  book(s,-cost,'Soforthilfe · '+kind,'expense',incidentPoint(s))
   if(s.incident.victim!==undefined) announce(s,'Die Störung ist behoben. Die Produktion läuft wieder an.','success','safety')
   else announce(s,s.incident.kind+' behoben. Die Produktion läuft wieder an.','success')
   s.incident=null

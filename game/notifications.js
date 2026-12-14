@@ -1,15 +1,14 @@
 'use strict'
 
-// The company carries unresolved messages. Only the short-lived information belongs to this tab.
+// The company carries unresolved issues. Each view manages its own chronological shelf.
 const inboxes=new WeakMap()
 const notificationShelf=document.getElementById('notifications')
 const nextNotice=document.getElementById('nextNotice')
-const infoLifetime=30000
-const noticeRank={critical:4,warning:3,success:2,info:1}
+const readingTime={info:10000,success:15000,opportunity:60000}
+const inspectionTasks={Gewerbeaufsicht:'Schutzzaun bauen',Qualitätsaudit:'Maschinen warten',Umweltamt:'Abgase absaugen'}
 const noticeCaptions={
-  worker:'Akte',safety:'Arbeitsschutz',guide:'Hilfe',archive:'Chronik',account:'Kasse',cash:'Kasse',bank:'Bank',hire:'Bewerbungen',market:'Einkauf',
-  management:'Werksbericht',region:'Werke',land:'Bauland',overlays:'Ansichten',order:'Auftrag',shift:'Belegschaft',press0:'Wartung',
-  press1:'Wartung',tax:'Steuern',water:'Hafen & Umwelt',audit:'Prüfbericht',fleet:'Fuhrpark',rail:'Gleisanschluss'
+  worker:'Akte',safety:'Arbeitsschutz',bank:'Bank',hire:'Bewerbungen',market:'Einkauf',land:'Bauland',
+  overlays:'Ansichten',shift:'Belegschaft',water:'Hafen & Umwelt',plant:'Ansehen',guide:'Hilfe'
 }
 let noticeTimer,noticeDeadline
 
@@ -34,13 +33,12 @@ function* noticeStories(board=[]) {
   for(const n of board) {
     const events=batches.get(n.time)
     if(!events||events.length===1) yield n
-    else if(events.at(-1)===n) yield {key:'moment:'+n.time,text:celebrationTitle(events),level:'success',panel:'archive',events}
+    else if(events.at(-1)===n) yield {key:'moment:'+n.time,text:celebrationTitle(events),level:'success',order:n.order,events}
   }
 }
 
-// Show the chosen story above the chronicle. A follow-up opens its usual window on the same stack.
+// Stories and their follow-ups remain accessible through the newspaper after the toast expires.
 function celebrationPage(item) {
-  if(!item?.events) return ''
   const {events}=item
   const destinations=new Set(events.map(n=>n.panel))
   const links=[...destinations].filter(id=>id!=='archive'&&Object.hasOwn(titles,id))
@@ -51,32 +49,100 @@ function celebrationPage(item) {
     (links.length?group(...links.map(id=>link(titles[id],id))):'')+'</section>'
 }
 
-// Do not print the selected lines twice. The original journal stays intact when the card is dismissed.
-function noticeArchive(s,item) {
-  const journal=s.messages.filter(m=>!item?.events?.some(n=>n.time===m.time&&n.text===m.text))
-  const empty=!s.messages.length&&!s.chronicle?.length&&!item
-  return celebrationPage(item)+memoryArchive(s)+(s.chronicle?diaryArchive(s):'')+
+// Show recent simultaneous wins together, without repeating their lines in the journal below.
+function noticeArchive(s) {
+  const stories=[...noticeStories(s.noticeBoard)].filter(n=>n.events).reverse()
+  const events=stories.flatMap(n=>n.events)
+  const journal=s.messages.filter(m=>!events.some(n=>n.time===m.time&&n.text===m.text))
+  const empty=!s.messages.length&&!s.chronicle?.length&&!stories.length
+  return stories.map(celebrationPage).join('')+memoryArchive(s)+(s.chronicle?diaryArchive(s):'')+
     (empty?'Noch keine Meldungen.':journal.map(m=>paragraph('<strong>'+dateAt(Math.floor(m.time/MONTH))+'</strong> · '+m.text)).join(''))
 }
 
-function inbox(s) {
-  if(!inboxes.has(s)) inboxes.set(s,{notes:new Map(),deadlines:new Map()})
-  const box=inboxes.get(s)
-
-  // Reconcile on a new issue, acknowledgement or load, never replay the entire journal.
-  if(box.board!==s.noticeBoard) {
-    for(const n of box.notes.values()) if(!n.until) box.notes.delete(n.key)
-    for(const n of noticeStories(s.noticeBoard)) box.notes.set(n.key,n)
-    box.board=s.noticeBoard
-  }
-  return box
+// A warning needs a current problem the player can fix. Past penalties and failed bids are news.
+function warningActive(s,{key,panel}) {
+  if(key==='union') return !s.strike&&!activePact(s)&&(s.union||s.unionWarned)
+  if(key==='auction') return !!s.network.auction?.leader
+  if(key.startsWith('notice:')) return panel==='worker'&&s.workers.some(w=>w.serial===Number(key.slice(7))&&w.notice)
+  if(key.startsWith('complaint:')) return [s.job,...s.orderQueue].some(j=>j?.complaint&&j.name===key.slice(10))
+  if(key.startsWith('risk:')) return standingRisk(scheduleOrders(s,[...s.orderQueue,...standingJobs(s)]),true)?.name===key.slice(5)
+  if(panel==='market') return s.shortage>0
+  if(panel==='overlays') return protection(s)<3
+  if(panel==='water') return s.water.pollution>=45
+  if(panel==='bank') return s.loans.length&&s.money+spareOverdraft(s)<bankBill(s).total
+  return false
 }
 
-onInfo=(s,text,panel,key)=>{
-  const items=inbox(s).notes
-  if(items.has(key)&&!items.get(key).until) return
-  items.delete(key)
-  items.set(key,{text,level:'info',panel,key,until:performance.now()+infoLifetime})
+// Only specific invitations and newly available decisions get a shortcut, never a generic panel link.
+function opportunityActive(s,key) {
+  if(key==='invitation') return !!pactCaller(s)
+  if(key==='applicants') return s.applicants.length>0
+  if(key.startsWith('counter:')) return !!plantAt(s,Number(key.slice(8)))?.counter
+  if(key.startsWith('patent:')) {
+    const file=s.patents?.cases[key.slice(7)]
+    return file&&patentState(s,file)==='idea'
+  }
+  if(key.startsWith('renew:')) return !!standingQuote(s,key.slice(6),'renew')
+  return key==='standards'||key.startsWith('research:')||key.startsWith('launch:')
+}
+
+function postNotice(s,box,source,restoring=false) {
+  const {key,panel}=source
+  const level=source.level==='warning'&&warningActive(s,source)?'warning':
+    opportunityActive(s,key)?'opportunity':source.level==='success'?'success':'info'
+  const duration=readingTime[level]
+  if(restoring&&duration) return
+  const item={...source,source,level,order:++box.serial}
+  if(duration) item.until=performance.now()+duration
+  if(level==='info'||level==='success'||panel==='archive') delete item.panel
+  if(key.startsWith('counter:')) item.plantId=Number(key.slice(8))
+  box.notes.delete(key)
+  box.notes.set(key,item)
+  return item
+}
+
+function inbox(s) {
+  if(!inboxes.has(s)) {
+    const box={notes:new Map(),live:new Map(),muted:new Set(),serial:0,board:s.noticeBoard}
+    inboxes.set(s,box)
+    for(const n of s.noticeBoard||[]) if(n.level==='warning') postNotice(s,box,n,true)
+  }
+  return inboxes.get(s)
+}
+
+onBulletin=(s,note,point)=>{
+  const item=postNotice(s,inbox(s),note)
+  if(point) item.point=point
+  else if(note.key==='briefing') item.speaker=s.briefings?.current?.serial
+  else if(note.key.startsWith('receipt:')) item.point=receivingBay(s.unloadAt,s)
+  else if(note.key==='shipment'||note.key==='invoice') item.point=shippingBay(s)
+  else if(note.key==='train') item.point=[railStop,railY,1]
+  else if(note.panel==='press0'||note.panel==='press1') item.point=equipmentPoint(s.presses[+note.panel.at(-1)])
+}
+
+// Fixed events keep their original site. A person or a live blockage may have moved before the click.
+function noticePoint(s,item) {
+  const {key,point,plantId}=item
+  if(point) return point
+  if(plantId) return plantPoint(plantId)
+  if(item.events) return item.events.find(n=>n.point)?.point
+  if(item.speaker!==undefined||key.startsWith('notice:')||key==='approach') {
+    const w=key==='approach'?approachedWorker(s):s.workers.find(w=>w.serial===(item.speaker??Number(key.slice(7))))
+    if(!w) return
+    const guest=s.briefings?.current?.serial===w.serial&&briefingPose(s)
+    if(guest) return [guest.x,guest.y,guest.z+1]
+    if(w.agent||w.post===2||w.post===7) return staffPoint(s,w)
+  }
+  if(key==='incident'||key==='accident') return s.incident&&incidentPoint(s)
+  if(key==='jam') return problemPoint(s,{target:'cart'})
+  if(key==='auction') return s.network.auction&&plantPoint(s.network.auction.id)
+  if(key==='audit:Gewerbeaufsicht'||item.panel==='overlays') return [7.5,10,.5]
+  if(key==='audit:Wasserbehörde'||item.panel==='water') return riverOutlet
+  if(key==='audit:Umweltamt') return airPeak(s,0).point
+  if(key==='audit:Qualitätsaudit') {
+    const worn=activeMachines(s).find(p=>!p.removed&&p.health<25)
+    if(worn) return equipmentPoint(worn)
+  }
 }
 
 // The alarm shelf and the optional guide offer the same immediate aid.
@@ -111,7 +177,7 @@ function outstandingNotices(s,report) {
   const appeal=s.mayor?.appeal
   if(collectingDonations(s,appeal)&&!appeal.answer) {
     const cause=townCauses[appeal.kind]
-    add('appeal:'+s.month,'warning',cause.title,mark(cause.cost)+' · Frist bis '+dateAt(appeal.opened+appealDuration-1),'mayor','Rathaus')
+    add('appeal:'+appeal.opened,'warning',cause.title,mark(cause.cost)+' · Frist bis '+dateAt(appeal.opened+appealDuration-1),'mayor','Rathaus')
   }
 
   // A new contract can start or end while the neighbour still needs capital.
@@ -150,7 +216,7 @@ function outstandingNotices(s,report) {
     for(const {authority,due} of [...s.checks].sort((a,b)=>a.due-b.due)) {
       if(!faults[authority]||seen.has(authority)) continue
       seen.add(authority)
-      add('audit:'+authority,due<=s.month+1?'critical':'warning',authority,'Frist bis '+dateAt(due),'audit','Prüfbericht')
+      add('audit:'+authority,due<=s.month+1?'critical':'warning',inspectionTasks[authority]||authority,'Frist bis '+dateAt(due),'audit','Prüfbericht')
     }
   }
 
@@ -161,8 +227,9 @@ function outstandingNotices(s,report) {
     const [command,target]=problem.action.split(':')
     const panel=command==='panel'||target==='market'?target:'guide'
     add('production','critical',problem.title,problem.tip,panel,panel==='guide'?'Hilfe':problem.label)
+    if(report?.primary) actions.at(-1).point=problemPoint(s,report.primary)
   }
-  if(s.vacancies) add('vacancy','info','Personal fehlt',s.vacancies,'crew','Belegschaft')
+  if(s.vacancies) add('vacancy','warning','Personal fehlt',s.vacancies,'crew','Belegschaft')
   return actions
 }
 
@@ -200,65 +267,146 @@ function showAlarm(card,item,s) {
   }
 }
 
-function noticeCard() {
+// Hold just the card being read, including a batch of wins. Pausing the factory never pauses this clock.
+function holdNotice(card,held) {
+  const item=card.item
+  if(!item) return
+  const now=performance.now()
+  for(const n of item.events||[item]) {
+    if(!n.until) continue
+    if(held&&n.held===undefined) n.held=now
+    if(!held&&n.held!==undefined) {
+      n.until+=now-n.held
+      delete n.held
+      if(n.until<noticeDeadline) scheduleNotices(n.until,now)
+    }
+  }
+}
+
+function noticeCard(actionable) {
   const card=document.createElement('div')
   card.className='memo'
-  card.innerHTML='<button class="notice"><span></span></button><button class="clear-notice">×</button>'
+  card.innerHTML='<div class="notice"><span></span></div>'
+  if(actionable) {
+    card.firstElementChild.insertAdjacentHTML('beforeend','<button class="notice-link"><i></i></button>')
+    card.insertAdjacentHTML('beforeend','<button class="clear-notice">×</button>')
+  }
+  card.onpointerenter=e=>{
+    card.reading=e.pointerType!=='touch'
+    if(card.reading) holdNotice(card,true)
+  }
+  card.onpointerleave=()=>{
+    card.reading=false
+    holdNotice(card,card.matches(':has(:focus-visible)'))
+  }
+  card.onfocusin=e=>{if(e.target.matches(':focus-visible')) holdNotice(card,true)}
+  card.onfocusout=()=>holdNotice(card,card.reading)
   return card
 }
 
 function showNotice(card,item) {
   const prior=card.item
-  const unlocked=item.key==='standards'&&item.retrofits&&machineOfferCount(state,item.retrofits)
-  if(card.unlocked===unlocked&&card.language===language&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel&&
-     prior.events===item.events) return
+  const unlocked=item.source?.retrofits&&!item.key.startsWith('launch:')&&machineOfferCount(state,item.source.retrofits)
+  card.item=item
+  if(card.reading) holdNotice(card,true)
+  if(card.unlocked===unlocked&&card.language===language&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel) return
   card.unlocked=unlocked
   card.language=language
   const {text,level,panel}=item
-  const button=card.firstElementChild,close=card.querySelector('.clear-notice')
-  button.disabled=!panel
-  button.dataset.panel=panel||''
-  if(item.events) button.dataset.view=item.key
-  button.dataset.caption=tr(noticeCaptions[panel]||titles[panel]||'Chronik')
-  button.classList.toggle('jam',item.jam===true)
-  alertLevel(button,level)
-  setLabel(button.querySelector('span'),tr(text))
-  close.hidden=!item.panel
-  close.setAttribute('aria-label',tr('Schließen')+' · '+tr(text))
+  const row=card.firstElementChild,label=row.querySelector('span')
+  if(item.events) row.dataset.view=item.key
+  row.classList.toggle('jam',item.jam===true)
+  alertLevel(row,level)
+  const translated=tr(text)
+  if(item.key==='briefing'&&translated.includes('\n')) {
+    const [result,quote]=translated.split('\n')
+    label.innerHTML='<strong></strong><em></em>'
+    setLabel(label.firstChild,result)
+    setLabel(label.lastChild,quote)
+  } else setLabel(label,translated)
+  if(!panel) return
+  const button=row.querySelector('.notice-link'),close=card.querySelector('.clear-notice')
+  close.hidden=level==='critical'
+  close.setAttribute('aria-label',tr('Schließen')+' · '+translated)
 
   // Reuse the same row for the product art and the link to its offer.
-  if(String(item.key).startsWith('launch:')) {
+  if(item.key.startsWith('launch:')) {
     const id=Number(item.key.slice(7))
-    delete button.dataset.panel
     button.dataset.action='prepare:'+id
     button.dataset.caption=tr('Ansehen')
-    button.innerHTML=sampleImage(id,false)+'<span></span>'
-    setLabel(button.querySelector('span'),tr('Serienreif')+' · '+tr(products[id].name))
+    if(!row.querySelector('img')) {
+      row.querySelector('svg').remove()
+      row.insertAdjacentHTML('afterbegin',sampleImage(id,false))
+    }
+    setLabel(label,tr('Serienreif')+' · '+tr(products[id].name))
+  } else {
+    button.dataset.panel=unlocked?'labMachines':panel
+    button.dataset.caption=unlocked?tr('Maschinen')+' ('+unlocked+')':tr(noticeCaptions[panel]||titles[panel])
   }
-  if(unlocked) {
-    button.dataset.panel='labMachines'
-    button.dataset.caption=tr('Maschinen')+' ('+unlocked+')'
-    button.setAttribute('aria-description',tr('Aufrüstbare Maschinen anzeigen ('+unlocked+')'))
-  } else button.removeAttribute('aria-description')
-  card.item=item
+  button.setAttribute('aria-label',button.dataset.caption)
+  button.setAttribute('aria-description',unlocked?tr('Aufrüstbare Maschinen anzeigen ('+unlocked+')'):label.textContent)
+  setLabel(button.querySelector('i'),button.dataset.caption)
 }
+
+// A location only moves the camera. The adjacent shortcut owns navigation or payment.
+function noticeTarget(card,item,s) {
+  const label=item.title?card.querySelector('div'):card.querySelector('span')
+  const point=noticePoint(s,item)
+  card.point=point
+  if(point) {
+    if(!label.hasAttribute('role')) {
+      label.setAttribute('role','button')
+      label.tabIndex=0
+    }
+    const description=tr('Auf der Karte zeigen')+' · '+tr(item.text||item.title+' · '+item.detail)
+    if(label.getAttribute('aria-label')!==description) label.setAttribute('aria-label',description)
+  } else if(label.hasAttribute('role')) {
+    label.removeAttribute('role')
+    label.removeAttribute('tabindex')
+    label.removeAttribute('aria-label')
+  }
+}
+
+notificationShelf.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'&&e.code!=='Space'||!e.target.matches('[role=button],button')) return
+  e.stopPropagation()
+  if(e.target.matches('[role=button]')) {
+    e.preventDefault()
+    if(!e.repeat) e.target.click()
+  }
+})
 
 notificationShelf.addEventListener('click',e=>{
   const button=e.target.closest('button')
-  if(!button) return
+  if(!button) {
+    const point=e.target.closest('.alarm,.memo')?.point
+    if(!point||floorPlan||building) return
+    e.stopPropagation()
+    buttonSound()
+    const [u,v]=iso(...point)
+    const win=panels.lastElementChild
+    if(win) focusLocation(win,u,v,1.4)
+    else {
+      const room={left:0,right:camera.width,top:0,bottom:camera.height}
+      if(camera.width<=760) room.top=notificationShelf.offsetHeight
+      else room.right=notificationShelf.offsetLeft
+      focusInRoom(room,u,v,1.4)
+      sceneDirty=true
+    }
+    return
+  }
   const item=button.closest('.memo')?.item
   const panel=button.dataset.panel
   if(item&&button.classList.contains('clear-notice')) {
-    if(item.plantId) inbox(state).deadlines.set(item.key,0)
-    else if(item.until) inbox(state).notes.delete(item.key)
-    else if(item.events) state.noticeBoard=state.noticeBoard.filter(n=>!item.events.includes(n))
+    if(item.until) inbox(state).notes.delete(item.key)
+    else if(item.plantId) inbox(state).muted.add(item.key)
     else dismissNotice(state,item.key)
     return updateUI(true)
   }
-  if(panel==='labMachines'&&item?.retrofits) {
+  if(panel==='labMachines'&&item?.source?.retrofits) {
     e.stopPropagation()
     buttonSound()
-    return openPanel('labMachines',item.retrofits)
+    return openPanel('labMachines',item.source.retrofits)
   }
   if(item?.plantId) {
     e.stopPropagation()
@@ -278,10 +426,6 @@ notificationShelf.addEventListener('click',e=>{
     buttonSound()
     const [command,arg]=button.dataset.action.split(':')
     return industryAction(state,command,arg)
-  }
-  if(item?.until) {
-    inbox(state).notes.delete(item.key)
-    updateUI(true)
   }
 })
 
@@ -307,11 +451,20 @@ function updateNotices(s,report) {
   if(hintBook.off&&!inboxes.has(s)&&!s.messages.length&&s.time<2) {
     onAnnouncement(s,'24 Stück bis Ende Dezember bringen 32 M extra.','info','guide','intro')
   }
-  const {notes:items,deadlines}=inbox(s)
+  const box=inbox(s)
+  const {notes:items,live,muted}=box
   const now=performance.now()
   let next=Infinity
+  const boardChanged=box.board!==s.noticeBoard
+  box.board=s.noticeBoard
   for(const [key,item] of items) {
-    if(!item.until) continue
+    if(boardChanged&&item.source.level!=='info'&&!box.board?.includes(item.source)||
+       item.level==='warning'&&!warningActive(s,item)||
+       item.level==='opportunity'&&!opportunityActive(s,key)) {
+      items.delete(key)
+      continue
+    }
+    if(!item.until||item.held!==undefined) continue
     if(item.until<=now) items.delete(key)
     else next=Math.min(next,item.until)
   }
@@ -320,39 +473,38 @@ function updateNotices(s,report) {
     if(placementError) cards.push({key:'build',text:placementError,level:'warning'})
   }
   if(!floorPlan&&!s.lost) {
-    // Live warnings stay until their cause clears. Only routine information has a timer.
+    // A changed countdown or amount is still the same task. Give it a new date only after resolution.
     const open=outstandingNotices(s,report)
+    if(saveWarning) open.push({key:'save',level:'critical',text:saveWarning})
+    if(!building&&s.cart.stopped&&!s.incident&&!s.strike&&!open.some(item=>item.key==='production')) {
+      items.delete('cart')
+      open.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert',panel:'guide'})
+    }
     const front=innerHeight<=420&&panels.lastElementChild?.dataset.kind
-    for(const key of deadlines.keys()) if(!open.some(a=>a.key===key)) deadlines.delete(key)
-    for(const action of open) {
-      if(action.plantId&&deadlines.has(action.key)) continue
-      if(action.level==='info') {
-        const until=deadlines.get(action.key)??now+infoLifetime
-        deadlines.set(action.key,until)
-        if(until<=now) continue
-        next=Math.min(next,until)
-      }
+    for(const key of live.keys()) if(!open.some(a=>a.key===key)) {
+      live.delete(key)
+      muted.delete(key)
+    }
+    for(const action of open.reverse()) {
+      if(!live.has(action.key)) live.set(action.key,++box.serial)
+      action.order=live.get(action.key)
+      if(muted.has(action.key)) continue
 
       // In landscape the active task already explains its own alarm. Keep other emergencies in reach.
       if(front&&action.panel===front&&['union','bank','audit','exchange','safety'].includes(front)) continue
       cards.push(action)
     }
-    if(saveWarning) cards.push({key:'save',level:'critical',text:saveWarning})
-    if(!building&&s.cart.stopped&&!s.incident&&!s.strike&&!open.some(item=>item.key==='production')) {
-      items.delete('cart')
-      cards.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert · Hilfe →',panel:'guide'})
-    }
     if(!building) {
       // The first operator and the guide share a single shelf slot. Every entry remains in the journal.
-      const notes=[...items.values()].reverse().filter(n=>n.key!=='union'||!s.strike)
+      const notes=[...noticeStories([...items.values()])].filter(n=>n.key!=='union'||!s.strike)
       if(!hintBook.off&&!s.deliveries&&s.month<=2) {
-        cards.push(...notes.filter(n=>n.level!=='info'))
-        if(!cards.length&&notes.length) cards.push(notes[0])
+        cards.push(...notes.filter(n=>n.level!=='info'||n.key==='briefing'||n.key==='remodel'))
+        if(!cards.length&&notes.length) cards.push(notes.at(-1))
       } else cards.push(...notes)
     }
   }
   scheduleNotices(next,now)
-  cards.sort((a,b)=>noticeRank[b.level]-noticeRank[a.level])
+  cards.sort((a,b)=>b.order-a.order)
   renderNotices(s,cards)
 }
 
@@ -363,8 +515,8 @@ function renderNotices(s,cards) {
   let firstAlarm='alarmBand',firstNotice='notice'
   for(const [index,item] of cards.entries()) {
     const alarm=!!item.title
-    const key=alarm?'alarm:'+item.key:'note:'+item.key
-    const card=old.get(key)||(alarm?alarmCard():noticeCard())
+    const key=(alarm?'alarm:':item.panel?'action:':'note:')+item.key
+    const card=old.get(key)||(alarm?alarmCard():noticeCard(!!item.panel))
     old.delete(key)
     card.key=key
     const before=shelf.children[index]
@@ -380,8 +532,12 @@ function renderNotices(s,cards) {
       firstNotice=''
       showNotice(card,item)
     }
+    noticeTarget(card,item,s)
   }
-  for(const card of old.values()) card.remove()
+  for(const card of old.values()) {
+    holdNotice(card,false)
+    card.remove()
+  }
   if(shelf.hidden!==!cards.length) shelf.hidden=!cards.length
   if(shelf.language!==language) {
     shelf.language=language
@@ -389,7 +545,9 @@ function renderNotices(s,cards) {
     nextNotice.setAttribute('aria-label',actionHelp('nextNotice'))
   }
   if(cards.length>1) setLabel(nextNotice,'+'+(cards.length-1))
-  const urgent=cards[0]?.level==='critical'||cards[0]?.plantId?cards[0].key:null
+  const critical=cards.findIndex(c=>c.level==='critical')
+  const urgent=critical>=0?cards[critical].key:cards.find(c=>c.plantId)?.key
+  for(const card of shelf.children) card.classList.toggle('urgent',card===shelf.children[critical])
   if(urgent&&shelf.urgent!==urgent) shelf.scrollTop=0
   shelf.urgent=urgent
 }

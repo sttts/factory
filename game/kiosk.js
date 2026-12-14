@@ -100,7 +100,7 @@ function lotteryAction(s,win,command,arg) {
     case 'winter':
       if(winterTicket(s)) {
         if(win.dataset.kind==='winter') win.remove()
-        announce(s,'Jahresendlotterie · Dein Los · № '+s.lottery.lot,'success','kiosk')
+        announce(s,'Jahresendlotterie · Dein Los · № '+s.lottery.lot,'info','kiosk','lottery-ticket')
         saveLocal('resume')
       }
       break

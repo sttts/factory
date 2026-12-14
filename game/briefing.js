@@ -309,6 +309,7 @@ function advanceBriefings(s,busy=false) {
 
 const demandResponses={raise:8,raise2:12,raise3:16,coach:9,recruit:10,advert:5,decline:-8}
 const briefingResponses={thanks:4,five:9,twenty:16,dismiss:-8,later:0,...demandResponses}
+const briefingBonuses={five:5,twenty:20}
 const briefingGoodwill=(w,action)=>Math.max(-28,Math.min(40,(w.goodwill||0)+briefingResponses[action]))
 const personalVisit=v=>/^(raise|relief|mentor)-/.test(v.key)
 function answerBriefing(s,action,quote) {
@@ -331,7 +332,7 @@ function answerBriefing(s,action,quote) {
   const personal=Object.hasOwn(demandResponses,action)
   if(waiting?v.phase!=='knock':personal?v.phase!=='talk':v.phase!=='advice') return false
   const w=briefingWorker(s,v)
-  const bonus=action==='five'?5:action==='twenty'?20:0
+  const bonus=briefingBonuses[action]||0
   if(!w||bonus&&s.money<bonus||action==='later'&&b.deferred===v.key) return false
   if(personal&&!settleDemand(s,v,w,action,quote)) return false
   if(action==='dismiss'&&personalVisit(v)&&!settleDemand(s,v,w,'decline')) return false

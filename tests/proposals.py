@@ -1,4 +1,4 @@
-"""A persistent launch notice opens an optional plan, never a signed order."""
+"""A time-limited launch notice opens an optional plan, never a signed order."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from founding import found_workshop
@@ -33,11 +33,11 @@ def check(browser, width, height, touch):
     patents = page.locator('#win-patents')
     if patents.count():
         action(patents, 'close')
-    notice = page.locator('#notifications .notice[data-action="prepare:1"]')
+    notice = page.locator('#notifications .notice:has([data-action="prepare:1"])')
     assert 'Werkzeugkästen' in notice.inner_text()
     before = js('serialize(state)')
     cash = js('state.money')
-    choose(notice)
+    choose(notice.locator('.notice-link'))
     plan = page.locator('#win-prepare')
     assert plan.is_visible() and notice.count() and js('serialize(state)') == before
     assert not page.locator('dialog[open]').count()
@@ -46,8 +46,8 @@ def check(browser, width, height, touch):
     assert plan.locator('progress').evaluate('el=>el.value') == 5
     assert plan.locator('button').evaluate_all('bs=>bs.every(b=>buttonHelp(b))')
 
-    # The release is actionable until explicitly saved, accepted or dismissed.
-    assert js("!inbox(state).notes.get('launch:1').until")
+    # Saving the proposal resolves the opportunity before its timer expires.
+    assert js("inbox(state).notes.get('launch:1').until>performance.now()")
     action(plan, 'rememberOffer:1')
     assert not notice.count() and plan.is_visible()
     assert js("state.proposals.length===1 && !state.orderQueue.length") and js('state.money') == cash

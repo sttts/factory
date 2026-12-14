@@ -1,6 +1,9 @@
 'use strict'
 
 registerLocale(`
+Schutzzaun bauen|Build safety fence|Poser la barrière|Monta la barriera|Instalar la valla|安全柵を設置|搭建安全围栏
+Maschinen warten|Service machines|Réviser les machines|Fare manutenzione|Revisar máquinas|機械を整備|检修机器
+Abgase absaugen|Extract fumes|Évacuer les fumées|Aspirare i fumi|Extraer humos|排気を処理|抽排废气
 Normalansicht|Normal view|Vue normale|Vista normale|Vista normal|通常表示|普通视图
 Befund & Abhilfe|Findings & fixes|Bilan et solutions|Problemi e rimedi|Informe y medidas|診断と対策|诊断与对策
 Erneut wählen zum Ausblenden.|Select a view again to hide it.|Resélectionne la vue pour la masquer.|Seleziona di nuovo la vista per nasconderla.|Vuelve a elegir una vista para ocultarla.|もう一度選ぶと非表示になります。|再次选择即可关闭视图。

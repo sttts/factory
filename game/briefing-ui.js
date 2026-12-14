@@ -266,8 +266,8 @@ function briefingPanel(s,win) {
       group(officeChoice('Reinlassen','admit'),retry?'':officeChoice('Später','later'),officeChoice('Abwimmeln','dismiss'))
   }
 
-  const answer=group(officeChoice('Danke!','thanks'),officeChoice('Prämie · 5 M','five',s.money<5),
-    officeChoice('Prämie · 20 M','twenty',s.money<20))
+  const answer=group(officeChoice('Danke!','thanks'),...Object.entries(briefingBonuses).map(([action,amount])=>
+    officeChoice('Prämie · '+mark(amount),action,s.money<amount)))
 
   // Open the exact application in this paused conversation, also after a save or a handover.
   if(file) {
@@ -357,6 +357,24 @@ function followBriefing(s,v,win,action) {
   }
 }
 
+// Keep the signed decision above the punch line, even in a different language after a reload.
+function briefingReceipt(s,w,action) {
+  const bonus=briefingBonuses[action],raise=payOffers[action]
+  const kind=raise?'raise':action
+  const result=bonus?mark(bonus)+' Prämie erhalten':raise?'Monatslohn +'+unitMark(raise):briefingOutcomes[kind]
+  const replies=briefingRemarks[kind]
+
+  // Prefer an unheard line, then the least recent. Vary the starting point without touching the model RNG.
+  let chosen,oldest=-1
+  for(let i=0;i<replies.length;i++) {
+    const line=replies[(w.serial+s.briefings.count+i)%replies.length]
+    const last=s.messages.findIndex(m=>m.text.endsWith('„'+line+'“'))
+    if(last<0) {chosen=line;break}
+    if(last>oldest) {chosen=line;oldest=last}
+  }
+  announce(s,w.name+' · '+result+'\n„'+chosen+'“','info','crew','briefing')
+}
+
 function handleBriefing(s,action,quote) {
   const v=pendingBriefing(s)
   if(!hasControl||!v||waitingFor!==v) return
@@ -378,13 +396,7 @@ function handleBriefing(s,action,quote) {
     if(action==='admit') admissions.set(v,0)
     if(v.phase==='return') {
       closeDecision()
-      if(action!=='later'&&action!=='resolved') {
-        const w=briefingWorker(s,v)
-        const positive=briefingResponses[action]>0
-        const replies=action==='thanks'?briefingLines.thanked:positive?briefingLines.grateful:briefingLines.snubbed
-        const reply=demandReplies[payOffers[action]?'raise':action]||replies[(w.serial+s.briefings.count)%replies.length]
-        announce(s,w.name+' · „'+reply+'“',positive?'success':'info','crew','briefing')
-      }
+      if(action!=='later'&&action!=='resolved') briefingReceipt(s,briefingWorker(s,v),action)
     }
   }
   if(!['show','back','fire','cancel'].includes(action)) saveLocal('resume')

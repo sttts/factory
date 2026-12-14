@@ -138,7 +138,7 @@ Jetzt glaubt mir die Buchhaltung sogar den Hinweg.|Now accounts will believe I w
 Ich geh die Treppe runter. Schweben fällt auf.|I’ll take the stairs. Floating would draw attention.|Je prends l’escalier. Flotter, ça se voit.|Prendo le scale. Volare darebbe nell’occhio.|Bajaré por las escaleras. Flotar se nota.|階段で戻ります。浮かれて飛ぶと目立つので。|还是走楼梯吧。飘下去太显眼了。
 `)
 
-briefingLines.thanked=officeSpeech(`
+registerLocale(`
 Die anderen schulden mir jetzt einen Kaffee. Sie haben zugehört!|They owe me a coffee now. You listened!|On me doit un café. Vous avez écouté !|Mi devono un caffè. Mi ha ascoltato!|Me deben un café. ¡Me escuchó!|話を聞いてくれたので賭けに勝ちました！|您真听了！大伙欠我杯咖啡了。
 Dann sag ich unten, die Tür geht in beide Richtungen auf.|I’ll tell them the door opens both ways.|Je leur dirai que la porte s’ouvre dans les deux sens.|Dirò che la porta si apre in entrambi i sensi.|Les diré que la puerta abre en ambos sentidos.|この扉は両方に開くって伝えます。|我去告诉大伙，这门两边都能开。
 Ich richte es der Schicht aus. Auch der Nachtschicht im Pausenraum.|I’ll tell the shift. Even the night shift in the break room.|Je le dirai à l’équipe. Même à celle qui dort en salle de pause.|Lo dirò al turno. Anche a chi dorme in sala pausa.|Avisaré al turno. Hasta a los que duermen en la sala de descanso.|皆に伝えます。休憩室で寝ている夜勤組にも。|我会转告全班。包括休息室里睡觉的夜班。
@@ -199,13 +199,7 @@ Kündigungsrisiko unverändert. Teamstimmung {0} %, kritisch unter {1} %.|Resign
 Die Forderung ablehnen. Das kostet Vertrauen.|Turn down the request at a cost to trust.|Refuser la demande réduit la confiance.|Respingere la richiesta riduce la fiducia.|Rechazar la petición reduce la confianza.|要求を断ると信頼が下がります。|拒绝要求会降低信任。
 `)
 
-const demandReplies={
-  raise:'Das sieht auf dem Lohnzettel gleich viel besser aus.',
-  coach:'Gut. Dann kann ich bald wieder meine eigene Arbeit machen.',
-  recruit:'Endlich sind wir wieder zu zweit!',
-  advert:'Danke. Ich halte die Augen nach der Bewerbung offen.',
-  decline:'Aha. Dann weiß ich, woran ich bin.'
-}
+// Older journals still contain the original, longer lines.
 registerLocale(`
 Das sieht auf dem Lohnzettel gleich viel besser aus.|That’ll look much better on my payslip.|Voilà qui sera plus joli sur ma fiche de paie.|Così la busta paga avrà un aspetto migliore.|Eso quedará mucho mejor en mi nómina.|給料明細を見るのが楽しみです。|这下工资条好看多了。
 Gut. Dann kann ich bald wieder meine eigene Arbeit machen.|Good. Soon I’ll be able to get back to my own work.|Bien. Je vais bientôt pouvoir me consacrer à mon travail.|Bene. Presto potrò tornare al mio lavoro.|Bien. Pronto podré volver a lo mío.|よかった。もうすぐ自分の仕事に専念できます。|好，我很快就能专心干自己的活了。
@@ -213,3 +207,67 @@ Endlich sind wir wieder zu zweit!|There are two of us again at last!|Enfin, on e
 Danke. Ich halte die Augen nach der Bewerbung offen.|Thanks. I’ll watch for the application.|Merci. Je vais guetter la candidature.|Grazie. Terrò d’occhio le candidature.|Gracias. Estaré pendiente de la solicitud.|ありがとう。応募を楽しみにしています。|谢谢。我会留意应聘信的。
 Aha. Dann weiß ich, woran ich bin.|Right. Now I know where I stand.|Bon. Je sais à quoi m’en tenir.|Ah. Ora so come stanno le cose.|Ya veo. Ahora sé a qué atenerme.|そうですか。よくわかりました。|好吧。我心里有数了。
 `)
+
+const briefingOutcomes={
+  thanks:'Für den Tipp gelobt',dismiss:'Abgewimmelt',decline:'Bitte abgelehnt',coach:'Lehrgang bewilligt',
+  recruit:'Verstärkung eingestellt',advert:'Stelle ausgeschrieben'
+}
+registerLocale(`
+{0} Prämie erhalten|Received a {0} bonus|Prime de {0} reçue|Premio di {0} ricevuto|Prima de {0} recibida|報奨金 {0} を受領|收到 {0} 奖金
+Monatslohn +{0}|Monthly pay +{0}|Salaire mensuel +{0}|Paga mensile +{0}|Sueldo mensual +{0}|月給 +{0}|月薪 +{0}
+Für den Tipp gelobt|Praised for the tip|Merci pour le conseil|Elogio per l’idea|Elogio por la idea|提案を称賛|建议获表扬
+Abgewimmelt|Turned away|Porte close|Porta in faccia|Sin audiencia|門前払い|吃了闭门羹
+Bitte abgelehnt|Request denied|Demande refusée|Richiesta respinta|Petición rechazada|要望を却下|请求未获批准
+Lehrgang bewilligt|Training approved|Formation accordée|Corso approvato|Curso aprobado|研修を承認|培训获批
+Verstärkung eingestellt|Extra help hired|Renfort recruté|Rinforzo assunto|Refuerzo contratado|増員決定|已聘帮手
+`)
+
+// A decision and its reaction each get one line on the shelf.
+const briefingRemarks={
+  five:officeSpeech(`
+Fünf Mark! Die Idee hat sich rentiert.|Five marks! That idea paid off.|Cinq marks ! Idée rentable.|Cinque marchi! Bella idea.|¡Cinco marcos! Buena idea.|ひらめき一つで五マルク！|五马克！这主意值了。
+Das macht zwei Ideen pro Zehner.|Two ideas to the tenner.|Deux idées pour dix marks.|Due idee ogni dieci marchi.|Dos ideas por diez marcos.|十マルクで案が二つか。|十马克就能买两条主意。
+Kaffee für alle. Kleine Tassen.|Coffee for all. Small cups.|Café pour tous. Petites tasses.|Caffè per tutti. Tazze piccole.|Café para todos. Tazas pequeñas.|全員にコーヒー。小さいカップで。|大家都喝咖啡。用小杯。
+Die nächste Idee gibt’s im Sechserpack.|Next time I’ll sell a six-pack.|La prochaine fois, par six.|La prossima volta, confezione da sei.|La próxima vez, media docena.|次は六個入りです。|下回六个一包。
+Jetzt hat die Kaffeekasse Eigenkapital.|The coffee fund has equity.|Le café a ses fonds propres.|Il caffè ha capitale proprio.|El café ya tiene capital propio.|コーヒー基金に自己資本が！|咖啡基金有本金了。
+`),
+  twenty:[briefingLines.grateful.at(-1),...officeSpeech(`
+Für zwanzig hab ich noch eine Idee.|For twenty I have another idea.|Pour vingt, j’ai une autre idée.|Per venti ho un’altra idea.|Por veinte tengo otra idea.|二十ならもう一案あります。|给二十，我还有个主意。
+Die Schicht kriegt Kuchen. Mit Sahne.|Cake for the shift. With cream.|Gâteau pour l’équipe. Avec crème.|Torta per il turno. Con panna.|Tarta para el turno. Con nata.|班のみんなにケーキ。クリーム付きで。|全班吃蛋糕。加奶油。
+Bitte noch mal. Hilde war gerade raus.|Again? Hilde just stepped out.|Bis ! Hilde vient de sortir.|Bis! Hilde è appena uscita.|Otra vez. Hilde acaba de salir.|もう一度。ヒルデが席を外してた。|再说一遍吧，希尔德刚出去。
+Ich nehm den Zettel mit. Als Beweis.|I’ll keep the slip. As proof.|Je garde le reçu. Comme preuve.|Tengo la ricevuta. Come prova.|Me llevo el recibo. Como prueba.|伝票をもらいます。証拠に。|单子我带走了。留个证据。
+Jetzt lohnt sich sogar der Aufstieg.|Even the climb was worth it.|Même la montée valait le coup.|Valeva la pena fare le scale.|Hasta valió la pena subir.|階段を上った甲斐がありました。|这趟楼梯爬得值。
+`)],
+  thanks:officeSpeech(`
+Hilde, das Lob bitte in zweifacher Form.|Hilde, two copies of that praise.|Hilde, le compliment en double.|Hilde, l’elogio in duplice copia.|Hilde, el elogio por duplicado.|ヒルデ、そのお褒めの言葉を二部。|希尔德，表扬信请印两份。
+Die Schicht schuldet mir einen Kaffee.|The shift owes me a coffee.|L’équipe me doit un café.|Il turno mi deve un caffè.|El turno me debe un café.|班のみんな、コーヒー一杯ね。|全班欠我一杯咖啡。
+Das rahm ich mir ein.|I’ll frame that.|Je vais l’encadrer.|Lo incornicio.|Lo voy a enmarcar.|額に入れて飾ります。|我要把它裱起来。
+Ich richte es der Nachtschicht aus.|I’ll tell the night shift.|Je le dirai à l’équipe de nuit.|Lo dico al turno di notte.|Se lo diré al turno de noche.|夜勤組にも伝えます。|我转告夜班。
+`),
+  dismiss:[briefingLines.snubbed.at(-1),...officeSpeech(`
+Dann eben per Rohrpost.|Pneumatic post it is.|Alors, par pneumatique.|Allora per posta pneumatica.|Pues por correo neumático.|では気送管で。|那就用气动管道寄吧。
+Beim nächsten Mal klopft die Presse.|Next time the press can knock.|La presse frappera elle-même.|La prossima volta bussa la pressa.|La próxima vez llama la prensa.|次はプレス機にノックさせます。|下次让冲床来敲门。
+`)],
+  raise:officeSpeech(`
+Endlich lohnt sich der Zahltag.|Payday is worth the wait now.|Enfin une paie qui vaut le coup.|Ora vale la pena aspettare la paga.|Ahora sí compensa esperar la paga.|給料日が楽しみになりました。|发薪日终于有盼头了。
+Die Stellenanzeigen können warten.|The job ads can wait.|Les offres d’emploi attendront.|Gli annunci possono aspettare.|Los anuncios pueden esperar.|求人欄は後回しでいいや。|招聘广告先不看了。
+Den Lohnzettel les ich jetzt zweimal.|I’ll read my payslip twice.|Je lirai ma fiche de paie deux fois.|Leggerò la busta paga due volte.|Leeré la nómina dos veces.|明細を二度読みします。|工资条我要读两遍。
+`),
+  coach:officeSpeech(`
+Dann hab ich bald wieder Feierabend.|Soon I’ll get to clock out too.|Je vais pouvoir finir à l’heure.|Presto stacco anch’io.|Pronto podré fichar la salida.|私もそろそろ定時で帰れます。|我也快能准点下班了。
+Ich leg den Spickzettel schon mal hin.|I’ll leave a cheat sheet.|Je prépare l’antisèche.|Preparo un bigliettino.|Voy preparando la chuleta.|カンペを置いておきます。|我先把小抄准备好。
+`),
+  recruit:officeSpeech(`
+Jetzt kann ich die zweite Hand abgeben.|Now I can hand over my spare hand.|J’ai enfin une main de libre.|Ora ho una mano libera.|Ya tengo una mano libre.|ようやく片手が空きます。|终于能腾出一只手了。
+Dann hol ich einen zweiten Hocker.|I’ll get another stool.|Je vais chercher un autre tabouret.|Prendo un altro sgabello.|Voy por otro taburete.|もう一脚持ってきます。|我去再搬把凳子。
+`),
+  advert:officeSpeech(`
+Die Zeitung kauf ich morgen zweimal.|I’ll buy two papers tomorrow.|Demain, j’achète deux journaux.|Domani compro due giornali.|Mañana compro dos periódicos.|明日は新聞を二部買います。|明天我买两份报纸。
+Hoffentlich liest sie noch jemand.|Hope somebody else reads it too.|Pourvu que d’autres la lisent.|Spero che la legga qualcun altro.|Espero que la lea alguien más.|私以外にも読んでくれるといいな。|希望除了我还有人看。
+`),
+  decline:officeSpeech(`
+Das war die kurze Fassung, oder?|That was the short version, right?|C’était la version courte ?|Era la versione breve, vero?|¿Esa era la versión corta?|今のは要約ですよね？|这算简短答复吧？
+Dann bleibt ja alles beim Alten.|Business as usual, then.|Alors, rien ne change.|Allora tutto come prima.|Todo sigue igual, entonces.|それじゃ、いつもどおりですね。|那就一切照旧吧。
+Gut. Ich weiß, woran ich bin.|Right. That settles that.|Bon, au moins c’est clair.|Bene. Ora è chiaro.|Bien. Ya lo tengo claro.|なるほど。よく分かりました。|好吧。我心里有数了。
+`)
+}

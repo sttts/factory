@@ -13,6 +13,7 @@ function moveHelp() {
   return canRotate()?tr('Zieh am Pfeilkreuz. Mit Rechtsklick oder Leertaste kannst du dabei drehen. Per Touch erst aufs Pfeilkreuz tippen, dann auf ↻.'):actionHelp('edit','move')
 }
 function buttonHelp(btn) {
+  if(btn.matches('#notifications [role=button]')) return btn.getAttribute('aria-label')
   const {panel,tool,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
@@ -67,13 +68,12 @@ function buttonHelp(btn) {
   if(command==='supplyFor'&&products[arg]) return tr(products[arg].material)+' · '+actionHelp(command,arg)
   if(panel==='guide'||action==='panel:guide') return goalHelp()
   if(command==='followGoal') return goalHelp(arg)
-  if(panel==='plant'&&btn.classList.contains('notice')) {
+  if(panel==='plant'&&btn.classList.contains('notice-link')) {
     if(btn.closest('.memo')?.item?.key.startsWith('rescue:')) return actionHelp('visit')
     return tr('Zeigt die Firma und die Folgen für deinen Einkauf.')
   }
   if(action==='aid:decline'&&btn.closest('.boycott-case')) return tr('Lehnt die Forderung ab. Der Boykott beginnt sofort.')
   if(btn.classList.contains('clear-notice')) return actionHelp('clearNotice')
-  if(btn.classList.contains('notice')&&btn.disabled) return btn.textContent
   if(command==='close') return actionHelp('close')
   if(command==='finishPlan') return tr('Der Entwurf ist kostenlos. Erst der Bauauftrag kostet Geld.')
   if(command==='construct') return constructionHelp(arg)
@@ -107,7 +107,7 @@ function buttonHelp(btn) {
   return actionHelp(btn.id)
 }
 
-const helpTarget='button,[data-rating]'
+const helpTarget='button,[data-rating],#notifications [role=button]'
 const helpBubble=document.createElement('aside')
 helpBubble.id='buttonHelp'
 helpBubble.setAttribute('role','tooltip')
@@ -158,12 +158,11 @@ function fillHelpBubble(current) {
   }
   const message=buttonHelp(current)
   if(!message) return false
-  const notice=current.classList.contains('notice')
-  const details=notice?current.textContent:current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
+  const details=current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
   const type=current.dataset.plan
   const space=type?'\n'+tr('Freie Fläche')+' · '+sizeLabel(type)+(['press','bench'].includes(type)?' · '+tr('Gelb zeigt die Bedienplätze.'):''):''
   const prefix=current.disabled?tr(unavailableReason(current))+' · ':''
-  const text=notice&&current.disabled?details:prefix+message+space+(details?'\n'+details:'')
+  const text=prefix+message+space+(details?'\n'+details:'')
   if(helpBubble.textContent!==text) helpBubble.textContent=text
   return true
 }

@@ -226,7 +226,6 @@ function openPanel(id,subject) {
     if(subject==='queued') win.expandedOrder=null
   }
   if(id==='parts') win.partAdvice=subject
-  if(id==='archive') win.celebration=inbox(state).notes.get(subject)
   if(id==='labMachines') {
     win.machineOffer=subject
     win.machineFilter=subject?'fresh':'all'

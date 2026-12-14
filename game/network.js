@@ -151,7 +151,7 @@ function answerOffer(s,p) {
   rememberBid(s,p,amount,limit)
   if(amount<limit) {
     p.counter=limit
-    announce(s,site.owner+' bietet dir '+site.name+' für '+mark(limit)+' an.','info','region')
+    announce(s,site.owner+' bietet dir '+site.name+' für '+mark(limit)+' an.','info','plant','counter:'+p.id)
     return
   }
   if(s.money<amount) {

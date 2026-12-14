@@ -337,9 +337,9 @@ def check(engine):
               state.vacancies='Lager, Versand, Fertigung'
               updateUI(true)""")
         band = page.locator('#alarmBand')
-        assert band.get_attribute('data-level') == 'info'
+        assert band.get_attribute('data-level') == 'warning' and band.get_attribute('data-event') == 'vacancy'
         js("state.checks=[{authority:'Gewerbeaufsicht',due:2,answered:true}];updateUI(true)")
-        assert band.get_attribute('data-level') == 'warning'
+        assert band.get_attribute('data-level') == 'warning' and band.get_attribute('data-event').startswith('audit:')
         js("disaster(state,'Feuer');updateUI(true)")
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)

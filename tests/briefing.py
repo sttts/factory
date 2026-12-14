@@ -196,7 +196,21 @@ def check(engine):
         assert js("!decisionDesk.open&&!briefingFocus&&knocks===1&&state.money===balance-DOOR_COST-20&&spokespersonAtDoor.goodwill===16")
         assert js("state.ledger[0].reason==='Prämie · '+spokespersonAtDoor.name&&speed===1")
         assert js("!answerBriefing(state,'twenty')&&deserialize(serialize(state)).briefings.bonuses===1")
-        assert js("state.messages.some(m=>m.text.startsWith(spokespersonAtDoor.name+' · „'))")
+        assert js(r"""state.messages.some(m=>m.level==='info'&&m.text.startsWith(spokespersonAtDoor.name+' · 20 M Prämie erhalten\n„'))""")
+        reply = page.locator('#notifications .notice:has(em)')
+        assert '20 M Prämie erhalten' in reply.inner_text() and not reply.locator('button').count()
+        assert js("""()=>{
+            const s=deserialize(serialize(state))
+            for(const action of ['five','twenty','thanks','dismiss','raise','coach','advert','recruit','decline']) {
+                const lines=briefingRemarks[payOffers[action]?'raise':action],seen=new Set()
+                for(let i=0;i<lines.length;i++) {
+                    briefingReceipt(s,spokespersonAtDoor,action)
+                    seen.add(s.messages[0].text)
+                }
+                if(seen.size!==lines.length||seen.size<2) return false
+            }
+            return true
+        }""")
         page.wait_for_timeout(300)
         assert not errors, errors[:2]
         page.wait_for_function("!state.briefings.current", timeout=14000)
@@ -347,7 +361,7 @@ def check(engine):
                        !tip.includes(tr('Personalakte öffnen'))) throw Error('Wrong skill '+code)
                     if(code==='de') continue
                     const messages=[...briefingLines.raise,...briefingLines.mentor,...briefingLines.relief,
-                        ...Object.values(demandReplies),'Kündigung','Eigenkündigung','Kündigungsfrist','Monatslohn erhöhen',
+                        ...Object.values(briefingRemarks).flat(),...Object.values(briefingOutcomes),'20 M Prämie erhalten','Monatslohn +0,50 M','Kündigung','Eigenkündigung','Kündigungsfrist','Monatslohn erhöhen',
                         'Aktueller Monatslohn','Üblicher Monatslohn','Kündigungsrisiko unverändert. Teamstimmung 35 %, kritisch unter 30 %.',
                         'Forderung ablehnen','Ja, kündigen',briefingHelp.raise,briefingHelp.decline]
                     for(const line of messages) if(tr(line)===line) throw Error(code+' · '+line)
@@ -477,7 +491,7 @@ def check(engine):
             updateUI(true)
         }""")
         capture('letter')
-        page.locator('#notifications .notice[data-panel=worker]').click()
+        page.locator('#notifications .notice-link[data-panel=worker]').click()
         dossier = page.locator('#win-worker')
         assert js('personSerial===speaker.serial')
         assert 'Kündigung' in dossier.inner_text() and not dossier.locator('[data-action="fire"]').count()

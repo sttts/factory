@@ -76,24 +76,24 @@ function company(product=0) {
   }
 }
 
-// Only blue information is transient. A later update to the same event replaces its card.
-let onInfo
-function onAnnouncement(s,text,level,panel,key=text,month) {
-  if(level==='info') return onInfo?.(s,text,panel,key)
+// The journal and machine offers belong to the company. Reading time belongs to the current view.
+let onBulletin
+function onAnnouncement(s,text,level,panel,key=text,month,point) {
   const note={text,level,panel,key}
   if(level==='success'&&month!==undefined) Object.assign(note,{time:s.time,month})
-  s.noticeBoard=[...(s.noticeBoard||[]).filter(n=>n.key!==key),note]
+  if(level!=='info') s.noticeBoard=[...(s.noticeBoard||[]).filter(n=>n.key!==key),note]
+  onBulletin?.(s,note,point)
 }
 
 function dismissNotice(s,key) {
   if(s.noticeBoard?.some(note=>note.key===key)) s.noticeBoard=s.noticeBoard.filter(note=>note.key!==key)
 }
 
-function announce(s,text,level='info',panel='archive',group,month) {
+function announce(s,text,level='info',panel='archive',group,month,point) {
   s.message=text
   s.messages.unshift({time:s.time,text,level})
   if (s.messages.length>40) s.messages.pop()
-  if(panel) onAnnouncement(s,text,level,panel,group,month)
+  if(panel) onAnnouncement(s,text,level,panel,group,month,point)
 }
 
 // Only celebrations share a card. Profit and packing records can refer to the month just closed.
@@ -418,7 +418,7 @@ function monthEnd(s) {
   const discovery=completed!==null&&grantTechnology(s,completed)?completed:null
   if (completed!==null) {
     const product=techProduct(completed)
-    announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?undefined:'launch:'+product)
+    announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?'research:'+completed:'launch:'+product)
 
     // Opening the lab clears its notification. The workshop keeps credit for doing the research.
     s.firstResearch??=completed

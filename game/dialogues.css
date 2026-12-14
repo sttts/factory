@@ -110,6 +110,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 /* Keep the action beside two short lines. The full message is available in its button help. */
 [data-level=info] { --signal:#13616a; --wash:#d5f3ee }
 [data-level=success] { --signal:#12673b; --wash:#dcf4c9 }
+[data-level=opportunity] { --signal:#673897; --wash:#edddff }
 [data-level=warning] { --signal:#8b4a08; --wash:#ffe099 }
 [data-level=critical] { --signal:#a12720; --wash:#ffd0bc }
 .alert-icon { flex:none; width:24px; height:24px; fill:var(--signal) }
@@ -122,7 +123,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   display:flex; flex-direction:column; gap:5px; padding:2px 5px 5px 3px;
   max-height:314px; max-height:clamp(54px,calc(round(down,65% - 2px,52px) + 2px),314px);
   overflow:auto; overflow-anchor:none; overscroll-behavior:contain; scroll-padding-block:2px 5px;
-  scroll-snap-type:y mandatory; scrollbar-width:thin; scrollbar-color:#866137 #fff3d4;
+  scrollbar-width:thin; scrollbar-color:#866137 #fff3d4;
 }
 #notifications[hidden],.clear-notice[hidden] { display:none }
 .alarm,.memo { position:relative; flex:none; scroll-snap-align:start }
@@ -139,27 +140,39 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   -webkit-box-orient:vertical; -webkit-line-clamp:2;
 }
 
-/* Keep the same action column even when a live alert has no dismiss button. */
-.notice:enabled:not(.jam),.alarm { padding-right:var(--notice-close-space) }
-.notice img { flex:none; width:30px; height:30px; object-fit:contain }
+/* A receipt has no button face or close target. Leave both lines to the message. */
+.notice:not(:has(.notice-link)) {
+  border-width:1px 1px 1px 5px; border-radius:9px; padding-right:10px;
+  background:linear-gradient(105deg,var(--wash),#fffcef 95%);
+  box-shadow:1px 2px 3px #16233445;
+}
+#notifications:not(.compact) .urgent { position:sticky; bottom:0; z-index:1 }
 
-#notifications.compact { max-height:54px }
+/* Keep the same action column even when a live alert has no dismiss button. */
+.notice:has(.notice-link),.alarm { padding-right:var(--notice-close-space) }
+.notice img { flex:none; width:30px; height:30px; object-fit:contain }
+.notice span:has(em) { display:block }
+.notice span :is(strong,em) { white-space:nowrap; display:block; text-overflow:ellipsis; overflow:hidden }
+.notice em { font:italic 11.5px/1.28 "Trebuchet MS",sans-serif; letter-spacing:-.12px }
+#notifications :is(.notice,.alarm):has([role=button]) { cursor:pointer }
+#notifications [role=button]:is(:hover,:focus-visible) { text-decoration:underline; text-decoration-color:var(--signal) }
+
+#notifications.compact { max-height:54px; scroll-snap-type:y mandatory }
 
 /* Match the painted action height while letting each translated caption choose its width. */
-.notice:enabled:not(.jam)::after,.alarm button {
+.notice-link,.alarm button {
+  display:flex; align-items:center; justify-content:center; gap:3px; flex:none;
   height:var(--notice-action-height); min-height:0; padding:0 5px; font-size:11.5px; line-height:12px;
   color:#fffbee; background:var(--signal); border:0; border-radius:5px; box-shadow:none;
 }
-.notice:enabled:not(.jam)::after {
-  content:attr(data-caption) " ↗"; max-width:min(98px,40%); overflow:hidden; text-overflow:ellipsis;
-  line-height:var(--notice-action-height); white-space:nowrap;
-}
+.notice-link { max-width:min(100px,43%) }
+.notice-link i { font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+/* Use the small, bold arrow from the game's own button typeface on every window link. */
+.notice-link::after,.alarm button[data-panel]::after { content:"↗"; flex:none; font-weight:700 }
 
 /* Keep the firm and our trading relationship on their own line below the warning. */
-.notice[data-panel=plant] span { display:block; white-space:pre; text-overflow:ellipsis; font:600 12px/1.32 "Trebuchet MS",sans-serif }
-.notice[data-panel=plant]:enabled:not(.jam)::after { content:"↗" }
-.notice:disabled { opacity:1; cursor:default; filter:none }
-.notice:enabled:hover { background:var(--wash); box-shadow:inset 0 0 0 1px var(--signal),2px 3px #16233445 }
+.notice:has([data-panel=plant]) span { display:block; white-space:pre; text-overflow:ellipsis; font:600 12px/1.32 "Trebuchet MS",sans-serif }
+.notice-link[data-panel=plant] i { display:none }
 .clear-notice {
   position:absolute; top:4px; right:2px; padding:0; border:none; width:calc(var(--notice-close-space) - 2px); height:39px;
   box-shadow:none; background:none; color:#574f46; font:700 19px/1 Arial;
@@ -171,9 +184,9 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .alarm button { max-width:min(94px,48%); text-wrap:balance }
 
 /* Extend the tap target through the padding without enlarging the painted button. */
-.alarm button { position:relative }
-.alarm button::before { content:""; position:absolute; inset:-5px 0 }
-.alarm button:enabled:hover { filter:brightness(1.25) }
+.alarm button,.notice-link { position:relative }
+.alarm button::before,.notice-link::before { content:""; position:absolute; inset:-5px 0 }
+.alarm button:enabled:hover,.notice-link:hover { filter:brightness(1.25) }
 .alarm button:disabled { opacity:.8 }
 
 #nextNotice { display:none; position:absolute; z-index:6; top:7px; right:6px; width:39px; height:47px; font-size:13px; padding:1px }

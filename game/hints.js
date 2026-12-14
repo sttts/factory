@@ -182,9 +182,11 @@ function* availableEvents(s,include) {
   const tip=(id,anchor,title,text,who=2)=>({key:'event:'+id,event:true,anchor,title:tr(title),text,who})
   // Production, finance and suppliers already have advice anchored to their own controls.
   for(const band of notificationShelf.querySelectorAll('.alarm')) {
-    const event=band.dataset.event.split(':')[0]
+    const [event,authority]=band.dataset.event.split(':')
     if(!['incident','accident','strike','vacancy','audit'].includes(event)) continue
-    const title=band.querySelector('strong').textContent
+    // The shelf leads with the repair. Keep its issuing authority searchable in Help.
+    const task=band.querySelector('strong').textContent
+    const title=event==='audit'&&inspectionTasks[authority]?tr(authority)+' · '+task:task
     const id=event==='incident'||event==='accident'?s.incident?.kind:event
     if(id&&fresh(id)) yield tip(id,band,title,buttonHelp(band.querySelector('button')))
   }

@@ -47,8 +47,8 @@ def staff_proposal(page, touch):
         patentSelection.set(s,'mpress')
         updateUI(true)
     }""")
-    note = page.locator('#notifications .notice[data-panel=patents]').filter(has_text=js("patentTitle('p0')"))
-    hit(note)
+    note = page.locator('#notifications .notice:has([data-panel=patents])').filter(has_text=js("patentTitle('p0')"))
+    hit(note.locator('.notice-link'))
     assert page.locator('#win-patents h3').inner_text() == js("patentTitle('p0')")
     hit(page.locator('#win-patents .title [data-action=close]'))
 

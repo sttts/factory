@@ -225,9 +225,9 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     page.locator('#win-order .order-slip').click()
     assert page.locator('#win-order [data-action=compareDoor]').is_visible()
     js("for(let i=0;i<60*15;i++)tick(state);updateUI(true)")
-    receipt = page.locator('#notifications [data-panel=archive]').filter(has_text='rollt wieder')
+    receipt = page.locator('#notifications div.notice[data-level=success]').filter(has_text='rollt wieder')
     assert not js('state.cart.stopped') and receipt.is_visible()
-    assert receipt.get_attribute('data-caption') == 'Chronik'
+    assert not receipt.get_attribute('data-caption') and not receipt.locator('..').locator('button').count()
     assert not page.locator('#win-order .work-problem').count()
     assert page.locator('#win-order .order-steps b').all_text_contents() == js("""[
         Math.min(...state.presses.map(p=>p.made)),
