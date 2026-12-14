@@ -240,3 +240,11 @@ Der Zulieferer liefert erst nach dem Kassenklingeln.|No parts until the till rin
 Klären Sie die offene Rechnung mit Hilde.|Check the outstanding bill with Hilde.|Voyez la facture avec Hilde.|Parli del conto con Hilde.|Consulte la factura con Hilde.|未払いはヒルデにご確認を。|请找希尔德核对欠款。
 Hilde kann die Zahlung prüfen. Ich prüfe den Weg.|Hilde can check payment. I’ll check the route.|Hilde vérifie le paiement, moi le passage.|Hilde verifica il pagamento, io la strada.|Hilde revisa el pago, yo el camino.|支払いはヒルデに、通路は私に。|希尔德查款，我查路。
 `)
+
+floorScene('shortcut','Die Übergabe liegt hinter der Trennwand.|The handover is across this wall.|Le relais est derrière cette cloison.|La consegna è oltre la parete.|La entrega está tras este tabique.|受け渡し場は壁の向こうです。|交接点就在隔墙那边。',`
+Die Teile wohnen nebenan. Warum machen sie vor jeder Lieferung eine Stadtrundfahrt?|The parts live next door. Why the grand tour before every delivery?|Les pièces sont à côté. Pourquoi ce tour de ville avant chaque livraison ?|I pezzi sono qui accanto. Perché fanno il giro turistico a ogni consegna?|Las piezas están al lado. ¿Por qué dan la vuelta al mundo en cada entrega?|部品はお隣なのに、毎回市内観光ですか。|零件就在隔壁，每次送来都要先绕城观光吗？
+Am Packtisch hören wir jedes Wort von drüben. Die Teile nehmen den längeren Weg.|We hear every word through that wall. The parts take the scenic route.|On entend tout à travers la cloison. Les pièces prennent la route touristique.|Al banco sentiamo ogni parola. I pezzi invece fanno il giro panoramico.|En la mesa oímos todo al otro lado. Las piezas prefieren la ruta turística.|作業台まで声は直通。部品だけ遠回りです。|包装台上听得见隔壁说话，零件却在绕远路。
+`,`
+Eine zweite Tür genau hier. Dann darf der Wagen geradeaus.|A second door right here lets the trolley go straight through.|Une deuxième porte ici et le chariot passe tout droit.|Una seconda porta qui e il carrello va dritto.|Una segunda puerta aquí y el carro pasa recto.|ここにもう一つ扉があれば、台車はまっすぐ通れます。|在这儿加扇门，小车就能直走了。
+Eine zweite Tür spart uns bei jeder Fahrt mindestens zwei Felder.|A second door saves at least two tiles per trip.|Une deuxième porte fait gagner au moins deux cases par trajet.|Una seconda porta risparmia almeno due caselle a viaggio.|Otra puerta ahorra al menos dos casillas por viaje.|もう一つ扉を付ければ一往復もせずに二マス以上の短縮です。|多开一扇门，每趟至少省两格。
+`)

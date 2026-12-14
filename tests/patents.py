@@ -57,8 +57,8 @@ def staff_proposal(page, touch):
         const s=state,b=s.briefings={next:0,count:0,bonuses:0,heard:[]}
         const t=briefingTopics(s).find(t=>t.patent==='p0')
         patentSelection.set(s,'mpress')
-        const w=briefingCandidate(s,b,t)
-        if(w.serial!==s.patents.cases.p0.author.serial) throw Error('Wrong visitor')
+        const {worker:w,remote}=briefingCandidate(s,b,t)
+        if(remote||w.serial!==s.patents.cases.p0.author.serial) throw Error('Wrong visitor')
         b.current={key:t.key,serial:w.serial,phase:'knock',start:s.time}
         updateUI(true)
         window.sameVisit=$('#win-briefing')

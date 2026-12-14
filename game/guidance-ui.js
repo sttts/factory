@@ -26,7 +26,7 @@ function advanceFloorVisits(s) {
     // The operator takes over this particular delivery or blocked passage.
     const topic=s.guidance.call?.topic,kind=v.key.split('-')[0]
     if(topic==='first'||topic==='supply'&&['part','delivery','material'].includes(kind)||
-      topic==='premium'&&['chat','road','busy'].includes(kind)) finishCall(s,'handoff')
+      topic==='premium'&&['chat','road','busy','shortcut'].includes(kind)) finishCall(s,'handoff')
   }
   if(v.guided&&v.phase==='knock'&&v.voice===undefined)
     startFloorLine(s,b,v,briefingWorker(s,v))
@@ -96,8 +96,9 @@ function leaveKnock(s,v) {
 }
 
 function callsBlocked(s) {
+  const v=s.briefings?.current
   return !hasControl||!focused||document.hidden||protectedSlot||!activeGame()||s.lost||
-    s.visit||s.incident||s.strike||briefingBusy(s)||deskTrigger||activeMenu||panels.childElementCount||
+    s.visit&&!(v?.urgent&&v.remote)||s.incident||s.strike||briefingBusy(s)||deskTrigger||activeMenu||panels.childElementCount||
     briefingShelf.childElementCount||hintBook.replay||notificationShelf.querySelector('[data-view^="moment:"]')
 }
 

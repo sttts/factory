@@ -165,6 +165,16 @@ function settleDemand(s,v,w,action,quote) {
   return true
 }
 
+// Opposite handover squares can force a detour without ever stopping the trolley.
+function packingShortcut(s) {
+  if(!s.job||s.network.holiday!=='offen'||s.delivered>=24||s.remodel||s.money<DOOR_COST||
+    s.cart.distance<2||!activeStations(s).every(p=>p.made>=4)) return
+  const [x,y]=cartStops(s).at(-1),[a,b]=deliveryPoint(s)
+  if(y!==b||x!==wallX-1||a!==wallX+1||!doors.includes(y)||s.doors.has(y)||s.gaps?.includes(y)) return
+  const site=remedySite(s,'door','',[wallX,y])
+  if(site?.y===y) return site
+}
+
 // Recompute the evidence from the running works. Only the identity of a problem goes in a save.
 function briefingTopics(s) {
   const topics=[]
@@ -193,6 +203,8 @@ function briefingTopics(s) {
     add(topic,id.join('-'),{report:current,bill:purchase?forecastCash(s):null,blocked,urgent:kind==='repair'})
   }
   if(prior==='cash-') add('cash','',{bill:forecastCash(s)})
+  const shortcut=packingShortcut(s)
+  if(shortcut) add('shortcut',shortcut.y,{shortcut})
 
   // Keep the witness tied to the actual incident, not merely an unbuilt fence.
   if(s.closeCalls&&protection(s)<3) add('crossing','',{urgent:true})
@@ -246,6 +258,7 @@ function briefingCandidate(s,b,topic) {
       w.lineId&&root?.line?.id===w.lineId||
       topic.press&&w.job==='Instandhaltung'||topic.kind==='delivery'&&w.post===8||
       topic.kind==='material'&&w.post===5||topic.kind==='out'&&w.post===6||
+      topic.shortcut&&w.job==='Verpackung'||
       topic.kind==='air'&&workerAir(s,w)[0]>=coughLevel||topic.kind==='heat'&&workerAir(s,w)[1]>=sweatLevel
     const rank=trust+Math.min(10,w.ability*2)+(w.post<0?14:w.post>=3?9:0)+(mood-50)*.2+
       (direct?30:root?.workers.has(w.serial)?18:0)-(remote?24:0)+
@@ -296,6 +309,7 @@ function floorEvidence(s,b,topics) {
 }
 
 function floorDelay(s,t) {
+  if(t.shortcut) return 2
   if(t.urgent) return t.kind==='crossing'?0:2
   if(s.network.holiday==='offen'&&['chat','busy'].includes(t.kind)) return 5
   return ['busy','make','patent','shift','raise','mentor','relief'].includes(t.kind)?24:8

@@ -21,7 +21,7 @@ test('workers use eight observations and four useful replies per frequent subjec
     }
     ;[observations,proposals]
   `,copy)
-  assert.deepEqual([...counts],[93,50])
+  assert.deepEqual([...counts],[95,52])
 })
 
 test('only a new knock chooses a line, keeping it through reload and using fresh proposals across speakers',()=>{

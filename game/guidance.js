@@ -23,7 +23,7 @@ function checkGuidance(s,fail) {
 
 // A staff demand, a dangerous situation or an invention never needs Hilde's permission.
 function allowFloorReport(s,t) {
-  return s.guidance?.level!==3||!['make','busy','chat'].includes(t.kind)
+  return s.guidance?.level!==3||t.urgent===true
 }
 
 function guidanceLevel(s,hintsOff) {

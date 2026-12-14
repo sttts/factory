@@ -50,7 +50,7 @@ test('four levels, topic silence, urgent escalation, and one live bank callback 
     c.time+=8
     const recovery=businessAdvice(c).find(i=>i.topic==='recovery')
     ;[counts.join(),again.topic,debt.topic,!!s.hilde.call,!!recovery,!!c.hilde.call,c.guidance.muted[0],
-      hintOff,allowFloorReport(s,{kind:'busy'}),allowFloorReport(s,{kind:'heat'}),c.money]
+      hintOff,allowFloorReport(s,{kind:'busy'}),allowFloorReport(s,{kind:'heat',urgent:true}),c.money]
   `)
   assert.deepEqual([...flags],['3,2,1,0','research','cash',true,true,false,'supply',2,false,true,22])
 })

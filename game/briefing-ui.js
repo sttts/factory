@@ -146,8 +146,8 @@ function officeRemedy(s,t) {
   }
   if(s.remodel) return
   if(t.kind==='make') return {id:'open',label:'Eigenfertigung vergleichen',panel:'parts'}
-  if(t.kind==='chat'&&canAddDoor(s)) {
-    const site=remedySite(s,'door','',[wallX,nextPassage(s)])
+  if(t.shortcut||t.kind==='chat'&&canAddDoor(s)) {
+    const site=t.shortcut||remedySite(s,'door','',[wallX,nextPassage(s)])
     if(site) return {id:'door',label:'Eine zweite Tür planen · '+mark(DOOR_COST),site}
   }
   if(t.kind==='crossing') {
@@ -512,6 +512,7 @@ function briefingSite(s,v,t) {
   const root=t.report?.primary
 
   // Show the people blocking the existing passage first. Mark the new opening only with the proposal.
+  if(t.shortcut) return door(t.shortcut.y)
   if(t.kind==='chat') {
     const proposed=v.phase==='advice'&&officeRemedy(s,t)?.site
     if(proposed) return door(proposed.y)
