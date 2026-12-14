@@ -262,7 +262,7 @@
   #planner:has(.plan-running) { height:100% }
   #planner .holiday-trial:has(.month-gain) { gap:3px; font-size:12px }
   #planner:has(.holiday-trial) .plan-head strong { font-size:14px; line-height:1.1 }
-  #planner .trial-footer { font-size:12px }
+  #planner .trial-details { font-size:12px }
   #planner .passage-note { font-size:13px; line-height:1.14; gap:6px; min-height:55px }
   #planner .passage-note .hilde-portrait { flex-basis:34px }
 }

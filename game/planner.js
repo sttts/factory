@@ -86,7 +86,7 @@ function proposeParallel(s) {
 }
 function proposeWork(edit,point) {
   if(!preparePlan()) return
-  queueChange(edit)
+  queueChange(edit,true)
   focusPlan(point)
 }
 function focusPlan(point,zoom=1.25) {
@@ -180,7 +180,7 @@ function reviewPlan() {
   floorPlan.choices=null
   updateUI(true)
 }
-function queueChange(edit) {
+function queueChange(edit,suggested=false) {
   // Keep the grip attached after a turn in place so another turn needs no new selection.
   const {target}=edit
   const turn=edit.kind==='move'&&target===floorPlan.selection&&edit.x===target.x&&edit.y===target.y
@@ -190,6 +190,9 @@ function queueChange(edit) {
     placementError=issue
     return updateUI(true)
   }
+
+  // Only an untouched door suggestion can be closed directly from the comparison.
+  if(suggested&&edit.kind==='door'&&floorPlan.history.length===1) floorPlan.suggestedDoor=floorPlan.draft
 
   // The first successful edit needs space for undo and the quote, especially on phones.
   if(coach.tip?.key==='plan:select') hideHint()
@@ -342,13 +345,17 @@ function plannerAction(action) {
     floorPlan.layer=floorPlan.layer===action?null:action
     return updateUI(true)
   }
-  if(action==='fold') {floorPlan.folded=!floorPlan.folded;return planBoard()}
+  const trial=floorPlan.choices
+  if(trial&&!floorPlan.folded&&!floorPlan.confirmExit) trial.expanded=!!$('#planner .trial-details')?.open
+  if(action==='fold') {
+    floorPlan.folded=!floorPlan.folded
+    planBoard()
+    return $('#planner [data-edit=fold]')?.focus({preventScroll:true})
+  }
 
   // A changed selection replaces the confirmation button, including for keyboard users.
-  const trial=floorPlan.choices
   const picked=passageOptions.indexOf(action)
   if(trial&&picked>=0) {
-    trial.expanded=!!$('#planner .trial-details')?.open
     trial.picked=picked
     planBoard()
     $('#planner [data-edit="'+action+'"]')?.focus({preventScroll:true})
@@ -359,7 +366,12 @@ function plannerAction(action) {
     if(!trial||trial.picked===1) closePlanner(true)
     return
   }
-  if(action==='discard'||action==='wait') return closePlanner(false,floorPlan.confirmExit&&floorPlan.exitTool)
+  if(action==='discard'||action==='wait') {
+    if(!floorPlan.confirmExit&&floorPlan.compare&&doorTrial(floorPlan)&&floorPlan.draft!==floorPlan.suggestedDoor) {
+      return switchPlannerTool('plan')
+    }
+    return closePlanner(false,floorPlan.confirmExit&&floorPlan.exitTool)
+  }
   if(action==='resume') return escapePlanner()
   if(action==='compare'||action==='adjust') {
     if(!floorPlan.compare) return comparePlans(floorPlan)
@@ -537,14 +549,16 @@ function planContents() {
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
   const canOrder=!q.empty&&!q.issue&&!target&&!building
   const passage=canOrder&&compare&&doorTrial(floorPlan)
-  const heading=passage&&!folded?tr(openingJam(state)?'Stau am Durchgang':'Tür und Pausen vergleichen'):
+  const heading=passage?tr(openingJam(state)?'Stau am Durchgang':'Tür und Pausen vergleichen'):
     tr('Bauen')+' · '+tr(mark(q.cost))
-  const title='<div class="plan-head"><strong>'+heading+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
+  const close=passage?'<button data-edit="discard" aria-label="'+tr('Entwurf verwerfen')+'">×</button>':''
+  const title='<div class="plan-head"><strong>'+heading+'</strong>'+planControl('fold',folded?'+':'−')+close+'</div>'
 
   // Do not put an active purchase under a moving progress indicator. The original plan stays editable.
-  if(passage&&!folded) {
-    if(!floorPlan.choices) return title+'<div class="plan-running">'+compare+planControl('discard','Verwerfen')+'</div>'
-    return title+passageChoices(floorPlan)+'<div class="trial-footer">'+planControl('adjust','Weiterplanen')+passageDetails(floorPlan)+'</div>'
+  if(folded) return title
+  if(passage) {
+    if(!floorPlan.choices) return title+'<div class="plan-running">'+compare+'</div>'
+    return title+passageChoices(floorPlan)+passageDetails(floorPlan)
   }
 
   const stopped=q.replacements.length||q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type]||isFinisher(o.type))
@@ -565,8 +579,8 @@ function planContents() {
   const test=planControl('compare','Probelauf',!canOrder,!!compare)
   const discard=planControl('discard','Verwerfen')
   const actions='<div class="plan-actions">'+test+discard+order+'</div>'
-  const suggestion=floorPlan.deviceSite&&!folded?planControl('proposed','Platz vorschlagen'):''
-  return title+suggestion+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
+  const suggestion=floorPlan.deviceSite?planControl('proposed','Platz vorschlagen'):''
+  return title+suggestion+(compact?'<p>'+tr(tip)+'</p>':(
     purpose+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('undo','Rückgängig',!history.length)+'</div>'+
@@ -605,7 +619,6 @@ const passageOptions=['pickWait','pickDoor','pickStagger']
 function passageChoices({choices,result:q,base}) {
   const {holiday,month,picked}=choices
   const options=['Abwarten',singlePassage(base)?'Zweite Tür':'Tür','Pausen versetzen']
-  const actions=['wait','order','stagger']
   const costs=[0,q.cost,0]
   const current=month[picked]
   const cols='<div class="trial-columns"><b>'+tr('Nächste 30 Tage')+'</b><b>'+tr('Verladen')+'</b><b>'+tr('Kosten')+'</b></div>'
@@ -620,11 +633,13 @@ function passageChoices({choices,result:q,base}) {
   const due=race?'<div class="trial-date"><span>'+tr('Verladung')+' '+(race.load==null?tr('Prognose offen'):'≈ '+shipmentStamp(race.load))+
     '</span><span>'+(race.risk==='early'?'✓ ':race.risk==='late'||race.risk==='tight'?'⚠ ':'')+tr('Frist')+' '+shipmentStamp(race.due)+'</span></div>':''
   const gain='<div class="month-gain"><span>'+tr('Betriebsgewinn · 30 Tage')+'</span><b>'+tr(unitMark(current.profit))+'</b></div>'
-  const confirm=planControl(actions[picked],picked===1?'Tür bauen · '+mark(q.cost):options[picked])
+  const edit=planControl('adjust','Bauplan bearbeiten')
+  const confirm=picked===1?planControl('order','Tür bauen · '+mark(q.cost)):
+    picked===2?planControl('stagger',options[2]):planControl('wait','Ohne Änderung zurück')
   const remark=passageRemark(base,choices,q.cost)
   return '<section class="holiday-trial">'+cols+rows.join('')+
     '<div class="trial-result" aria-live="polite">'+due+gain+reward+'</div>'+
-    '<div class="opening-actions">'+planControl('discard','Verwerfen')+confirm+'</div>'+remark+'</section>'
+    '<div class="opening-actions">'+edit+confirm+'</div>'+remark+'</section>'
 }
 
 // Keep the bonus sample separate from the operating results and from the cost of the new door.
@@ -679,7 +694,7 @@ function compareDoor() {
   openTool('plan')
   if(!floorPlan) return
   floorPlan.catalogue=false
-  const trial=queueChange({kind:'door',y:6})||comparePlans(floorPlan)
+  const trial=queueChange({kind:'door',y:6},true)||comparePlans(floorPlan)
   focusPlan([wallX+.5,6.5,.4],1.2)
   return trial
 }

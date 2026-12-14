@@ -509,7 +509,7 @@ function addHintButton(head) {
     }
     updateHints(state,true)
   }
-  head.append(button)
+  head.insertBefore(button,head.querySelector(':scope > [data-edit=fold]'))
 }
 
 function installHints() {

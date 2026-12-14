@@ -32,6 +32,7 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 .matrix canvas { width:66px; height:52px; max-width:100% }
 #planner { right:9px; width:min(287px,100% - 24px) }
 .plan-head { display:flex; gap:5px; justify-content:space-between; align-items:center; width:auto; margin:-7px -7px 5px; padding:3px 6px 3px 10px; border-bottom:2px solid }
+#planner .plan-head strong { flex:1; min-width:0 }
 #planner .plan-head button { flex:none; width:var(--title-key); min-height:var(--title-key); height:var(--title-key); padding:0 }
 #planner .plan-head [data-edit=fold] { font:bold 17px/1 Arial }
 #planner p { margin:5px 0; font-size:14px }
@@ -114,7 +115,7 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
   .matrix canvas { height:43px; width:54px }
 }
 
-/* A single paper background keeps the purchase and discard controls distinct. */
+/* Keep detailed costs on the same sheet as the comparison. */
 #planner:has(.holiday-trial) .projection.routes {
   grid-template-columns:1.55fr repeat(3,minmax(0,1fr)); gap:0 4px; padding:0; background:none
 }
