@@ -70,7 +70,7 @@ def check(engine, touch=False):
         page, errors = workshop(browser, touch)
         js = page.evaluate
         assert set(js("[...document.querySelectorAll('dialog')].map(d=>d.id)")) == {
-            'games', 'about', 'imprint', 'registry', 'decisionDesk'
+            'games', 'about', 'posterView', 'imprint', 'registry', 'decisionDesk'
         }
         names = set(js("Object.keys(titles)"))
         menus = js("deskMenus")
@@ -112,12 +112,23 @@ def check(engine, touch=False):
             click(f'#deskMenu [data-destination="{dest}"]')
             expect({'buying': 'market', 'staffLetter': 'paper'}.get(dest, dest))
 
+        # Both routes to the cover must return to the dialog that opened it.
+        def view_poster(opener, parent):
+            click(opener)
+            assert page.locator('#posterView[open]').is_visible()
+            click('#closePoster')
+            assert not page.locator('#posterView').is_visible()
+            assert page.locator(parent + '[open]').is_visible()
+
         # Verify the native dialogs, including both ways out of the system menu.
         click('#gameMenu')
-        for opener, closer, name in [('showAbout', 'closeAbout', 'about'), ('showImprint', 'closeImprint', 'imprint')]:
-            click('#' + opener)
-            assert page.locator('#' + name).is_visible()
-            click('#' + closer)
+        view_poster('#menuPoster', '#games')
+        click('#showAbout')
+        view_poster('#aboutPoster', '#about')
+        click('#closeAbout')
+        click('#showImprint')
+        assert page.locator('#imprint').is_visible()
+        click('#closeImprint')
         click('#newCompany')
         assert page.locator('#registry').is_visible()
         click('#registrySecondary')
