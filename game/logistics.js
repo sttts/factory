@@ -126,6 +126,13 @@ function dispatchGoal(s) {
   return [...(s.fittings[2].drop||[9,6]),'Verpackte Ware abholen','collect']
 }
 
+// In the final ten days there is time for about two forklift runs. Send the bonus pallet even if short.
+function dispatchTarget(s) {
+  const size=s.job?.qty
+  if(s.month===1&&s.time>=2*MONTH-10&&s.network.holiday==='offen'&&s.delivered<24&&size>=24) return 24
+  return size
+}
+
 // Transfer only on arrival, including after breaks, shift changes and an interrupted journey.
 function handovers(s) {
   s.atLift??=0
@@ -155,8 +162,8 @@ function handovers(s) {
   // Packed, in transit and waiting for the forklift are subsets of the same finished stock.
   const dispatcher=employee(s,6)
   const ready=s.packed-s.atLift
-  if(!s.toLift&&atWork(dispatcher,'collect')&&ready>0&&
-      (ready>=6||s.packed+s.lift.load+s.delivered===s.job?.qty)) {
+  const sent=s.delivered+s.lift.load+s.atLift,target=dispatchTarget(s)
+  if(!s.toLift&&atWork(dispatcher,'collect')&&ready>0&&(ready>=6||sent<target&&sent+ready>=target)) {
     s.toLift=Math.max(0,Math.min(12,ready,bufferLimit(s,'lift')-s.atLift))
   }
   if(s.toLift&&atWork(dispatcher,'stage')) {
@@ -185,6 +192,12 @@ function planBreak(s,m) {
       (freeParts(s,type)||freeKits(s,componentFor(s.product,type))))) {
     s.meeting=null
     s.nextMeeting=now+12
+    return
+  }
+
+  // Keep the dispatcher free until the last Christmas pallet reaches the truck.
+  if(s.network.holiday==='offen'&&s.packed+s.lift.load+s.delivered>=dispatchTarget(s)) {
+    s.meeting=null
     return
   }
   if(s.meeting&&s.meeting.revision!==s.revision) s.meeting=null

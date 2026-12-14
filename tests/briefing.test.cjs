@@ -18,7 +18,7 @@ const hall=`
 test('a knock comes after the actual walk and climb, respects the desk and survives saving',()=>{
   const flags=model(hall+`
     const v=runTo('walk'),w=briefingWorker(s,v)
-    const delayed=s.time>10&&!atWork(w,'report')
+    const delayed=s.time-s.briefings.since>=2&&!atWork(w,'report')
     runTo('climb')
     const atDoor=atWork(w,'report')&&cell(w.agent.x,w.agent.y)===cell(...officeExit(s))
     s.time+=2
@@ -278,39 +278,61 @@ test('invalid notice periods and altered pay deadlines cannot enter a save',()=>
   `))
 })
 
+test('a short queue in the toolbox workshop clears before the packer leaves the floor',()=>{
+  const flags=model(`
+    const s=startShift(null,1,1)
+    arrangeWorkshop(s,0)
+    let observed=false
+    for(let i=0;i<60*25;i++) {
+      tick(s,step/secondsPerDay)
+      advanceBriefings(s)
+      observed||=!!s.briefings.watch?.startsWith('chat-')
+      if(s.briefings.current) throw Error(JSON.stringify(s.briefings.current))
+    }
+    ;[observed,s.cart.stopped,!!s.briefings.watch]
+  `)
+  assert.deepEqual([...flags],[true,false,false])
+})
+
 // Exercise the browser's real admission check. The original model-only test never saw the hint veto.
 test('a novice and a returning owner can both still rescue the premium at the first knock',()=>{
   const results=model(`
     Object.assign(globalThis,{hintBook:{},toolView:false,building:false,floorPlan:null,drag:false,
       registry:{open:false},games:{open:false},$:()=>null})
     const results=[]
-    for(const action of ['ignore','door','stagger']) {
+    for(const [action,delay] of [['ignore',0],['door',0],['stagger',0],['door',10],['stagger',10]]) {
       const s=startShift()
       arrangeWorkshop(s,0)
       hintBook.off=action==='stagger'
-      let first
+      let first,answered
       for(let i=0;i<60*121;i++) {
         tick(s,step/secondsPerDay)
         advanceBriefings(s,briefingBusy(s))
         const v=s.briefings.current
         if(v?.phase!=='knock') continue
-        if(first||!v.key.startsWith('chat-')||s.time>22) throw Error(JSON.stringify(v))
-        first=motionSeconds(s.time)
+        if(answered||!v.key.startsWith('chat-')||s.time>22) throw Error(JSON.stringify(v))
+        first??=motionSeconds(s.time)
+        if(motionSeconds(s.time)-first<delay) continue
+        answered=true
         if(briefingWorker(s,v).job!=='Verpackung') throw Error('Wrong witness')
         answerBriefing(s,'admit')
         answerBriefing(s,'advice')
-        if(action==='door') buildDoor(s,6)
+        if(action==='door') {
+          const plan=newRemodel(s)
+          editRemodel(plan,{kind:'door',y:6})
+          orderRemodel(s,plan)
+        }
         if(action==='stagger') sharedBreaks(s,false)
         answerBriefing(s,'thanks')
       }
-      if(!first) throw Error('No warning before the deadline')
+      if(!answered) throw Error('No warning before the deadline')
       results.push({first,bonus:s.network.holiday,loaded:s.delivered,cash:s.money,mood:s.mood})
     }
     results
   `,['briefing-ui'])
   const [ignored,door,stagger]=results
   assert.equal(ignored.bonus,'verpasst')
-  for(const choice of [door,stagger]) {
+  for(const choice of results.slice(1)) {
     assert.equal(choice.first,ignored.first)
     assert.equal(choice.bonus,'geliefert')
     assert.ok(choice.loaded>=24&&choice.loaded>ignored.loaded)
