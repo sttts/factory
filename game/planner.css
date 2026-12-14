@@ -71,7 +71,9 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
   #catalogue,#planner { max-width:calc(100% - 66px) }
 }
 @media(max-width:800px),(max-height:510px) {
-  #planner { top:auto; bottom:58px; width:min(340px,100% - 16px); right:6px; max-height:46%; scroll-padding-bottom:50px }
+  /* Rotation and cancellation still need their own row while placing an object. */
+  main:has(#buildActions:not([hidden])) #planner { --zoom-gain:0px }
+  #planner { top:auto; bottom:calc(58px - var(--zoom-gain)); width:min(340px,100% - 16px); right:6px; max-height:calc(46% + var(--zoom-gain)); scroll-padding-bottom:50px }
   #catalogue:not(.folded) { width:min(318px,100% - 74px); max-height:calc(54% - 74px) }
   .planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { max-height:calc(100% - 121px) }
   .matrix { grid-template-columns:repeat(3,minmax(0,1fr)) }
@@ -81,7 +83,7 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
   .plan-cost b { display:inline; margin-left:3px }
 
   /* Frame the door above the final comparison even while the forecast is still running. */
-  #planner:has(.plan-running,.holiday-trial) { height:54%; max-height:54% }
+  #planner:has(.plan-running,.holiday-trial) { height:calc(54% + var(--zoom-gain)); max-height:calc(54% + var(--zoom-gain)) }
   #planner:has(.plan-actions) { scroll-padding-bottom:100px }
   .plan-actions { position:sticky; bottom:-7px; padding:4px 0 7px; background:#fff0c8 }
 }

@@ -124,6 +124,9 @@ def check_restart(page):
             page.keyboard.press('Escape')
         else:
             page.locator('#registrySecondary').click()
+
+        # Native Escape cancellation can reach the dialog after the key event returns.
+        page.locator('#registry').wait_for(state='hidden', timeout=2000)
         assert not page.locator('#registry[open],#games[open]').count()
         assert js('snapshot()') == old == js('readSlot("resume")')
 

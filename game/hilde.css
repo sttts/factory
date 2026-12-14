@@ -108,7 +108,7 @@
   #officeCall { left:62px; width:min(374px,100% - 70px) }
 }
 @media (max-width:760px) {
-  #officeCall { bottom:58px; max-height:calc(100% - 128px); font-size:13px }
+  #officeCall { bottom:calc(58px - var(--zoom-gain)); max-height:calc(100% - 128px + var(--zoom-gain)); font-size:13px }
   #officeCall .call-content { padding:7px }
   .call-heading p { font-size:14px }
   .call-heading .hilde-portrait,.call-heading .mug { width:48px }
