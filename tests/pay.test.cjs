@@ -81,6 +81,44 @@ test('per-person rounding, group recruiting and delegation all respect the amoun
   assert.deepEqual([...results],[true,true,5.31,5.31,5.31,9,8.06,128])
 })
 
+test('a recruitment preview preserves its exact team, salaries, mail and intervening events',()=>{
+  const results=model(`
+    const s=startShift()
+    arrangeWorkshop(s,0)
+    const start=serialize(s),letters=JSON.stringify(s.applicants)
+    const full=recruitmentGroup(s,50)
+    const untouched=start===serialize(s)
+    random(s)
+    const small=recruitmentGroup(s,10,full.origin)
+    const expected=JSON.stringify(full.workers)
+    const prefix=JSON.stringify(small.workers)===JSON.stringify(full.workers.slice(0,10))
+    const after=recruitmentGroup(s,15).seed
+    const accepted=hireGroup(s,full)
+    const saved=deserialize(serialize(s))
+    ;[untouched,prefix,accepted,!hireGroup(s,full),!hireGroup(s,small),s.seed===after,
+      s.serial===full.serial,s.workers.length===staffLimit(s),JSON.stringify(s.workers.slice(9))===expected,
+      letters===JSON.stringify(s.applicants),s.routines.counts.staff,s.noticeBoard.filter(n=>n.key==='groupHire').length,
+      payroll(s),payroll(saved),saved.workers.length,!hireGroup(s,recruitmentGroup(s,10))]
+  `)
+  assert.deepEqual([...results],[true,true,true,true,true,true,true,true,true,true,1,1,65,65,24,true])
+})
+
+test('stale group offers cannot silently hire fewer people or charge a different rate',()=>{
+  const all=model(`
+    const stale=change=>{
+      const s=startShift()
+      arrangeWorkshop(s,0)
+      const offer=recruitmentGroup(s,15)
+      change(s)
+      const before=serialize(s)
+      return !hireGroup(s,offer)&&serialize(s)===before
+    }
+    ;[s=>s.wage=130,s=>s.hours=10,s=>s.workers[1].wage+=.5,s=>hire(s,0),s=>s.plots++,
+      s=>s.serial++,s=>s.month++,s=>s.lost=true].every(stale)
+  `)
+  assert.equal(all,true)
+})
+
 test('the group total itemises supervisors, directors and patent counsel separately',()=>{
   const results=model(`
     const s=startShift(),p=plantAt(s,7)

@@ -77,15 +77,68 @@ def check(engine):
         # Each applicant and the hiring button for a group quote real monthly cost.
         first = page.locator('#win-hire .letter').first
         assert js('tr(unitMark(monthlyWage(state,state.applicants[0])))') in first.text_content()
+        assert js('tr(unitMark(payroll(state)+monthlyWage(state,state.applicants[0])))') in first.text_content()
         first.locator('[data-action="hire:0"]').tap()
         assert js('state.workers.length===10')
         js('state.plots=1;updateUI(true)')
         amount = js('payroll(state)')
-        batch = page.locator('#win-hire [data-action^="groupHire:10"]')
+        win = page.locator('#win-hire')
+        assert not win.locator('[data-action^="groupHire:"]').count()
         quoted = js('recruitmentGroup(state,10).monthly')
+        action('hirePreview:10').tap()
+        batch = action('groupHire:10')
         assert js('v=>tr(unitMark(v))', quoted) in batch.text_content()
         batch.tap()
         assert js('state.workers.length===20') and round(js('payroll(state)') - amount, 2) == quoted
+
+        # The founder sees the letters first. Neither changing group size nor discarding it commits a hire.
+        action('close').click()
+        page.set_viewport_size({'width': 1366, 'height': 768})
+        js('state=startShift(state.identity);arrangeWorkshop(state,0);openPanel("hire")')
+        before = js('serialize(state)')
+        letters = js('JSON.stringify(state.applicants)')
+        assert win.locator('.letter').count() == 3 and not win.locator('.primary-action').count()
+        action('hirePreview:10').click()
+        action('hirePreview:15').click()
+        assert 'Alle Plätze belegt' in win.inner_text()
+        assert action('groupHire:15').get_attribute('data-intent') == 'accept'
+        assert action('hirePreview:15').get_attribute('aria-pressed') == 'true'
+        assert '9 → 24 / 24' in win.inner_text()
+        assert js('tr(unitMark(65))') in win.text_content()
+        action('hirePreview:0').click()
+        assert win.locator('.letter').count() == 3 and before == js('serialize(state)')
+        action('hirePreview:15').click()
+        assert js('serialize(state)') == before
+
+        # A stale preview cannot still be signed, even when the headcount itself would fit.
+        js('state.hours=10;updateUI(true)')
+        assert not action('groupHire:15').count() and 'Vorschlag veraltet' in win.inner_text()
+        js('state.hours=8;updateUI(true)')
+        expected = js('recruitmentGroup(state,15).workers.map(w=>[w.serial,w.name,w.job,w.wage])')
+        roles = win.locator('.hire-roles .row').evaluate_all(
+            'rows=>Object.fromEntries(rows.map(r=>[r.firstChild.innerText,+r.lastChild.innerText]))')
+        jobs = [worker[2] for worker in expected]
+        assert roles == {job: jobs.count(job) for job in set(jobs)}
+        js('random(state);updateUI(true)')
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            page.screenshot(path=Path(gettempdir()) / 'factory-hiring-desktop.png')
+
+        for code in ('fr', 'it', 'es', 'ja', 'zh', 'en', 'de'):
+            page.set_viewport_size({'width': 320, 'height': 568})
+            js('code=>{languageChoice=code;updateLanguage()}', code)
+            assert win.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
+            assert ('Bewerbungen bleiben' in win.inner_text()) == (code == 'de'), code
+            assert js('''[...document.querySelectorAll('#win-hire .content button')].every(b=>buttonHelp(b))''')
+            if '--capture' in sys.argv and engine.name == 'chromium':
+                page.screenshot(path=Path(gettempdir()) / f'factory-hiring-{code}.png')
+
+        action('groupHire:15').tap()
+        assert win.is_visible() and not win.locator('[data-action^="groupHire:"]').count()
+        assert js('state.workers.slice(9).map(w=>[w.serial,w.name,w.job,w.wage])') == expected
+        assert js('JSON.stringify(state.applicants)') == letters
+        assert js('payroll(state)===65 && state.routines.counts.staff===1')
+        assert js('state.noticeBoard.filter(n=>n.key==="groupHire").length===1')
+        assert page.locator('#notifications .notice', has_text='Verstärkung eingestellt').count() == 1
         assert not errors, errors
         print(engine.name, 'pay preview, cancellation, agreement, binding minimum, hiring and seven layouts OK', flush=True)
 

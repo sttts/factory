@@ -8,9 +8,35 @@ function hiringPay(s,w) {
     row('Monatslohn · '+wagePercent(s.wage)+' × '+wagePercent(shiftPercent(s)),unitMark(monthlyWage(s,w)))
 }
 
-function groupHireButton(s,n) {
-  const {workers,monthly}=recruitmentGroup(s,n)
-  return button('Gruppe einstellen · '+workers.length+' · +'+unitMark(monthly)+' / Monat','groupHire:'+n+':'+monthly)
+// Choosing a size only changes the preview. New recruits never use the open letters.
+function hiringChoices(s,quote,current) {
+  const limit=staffLimit(s),places=limit-s.workers.length
+  const selected=quote&&quote.key===recruitmentKey(s,current)?quote.workers.length:0
+  const count=s.workers.length+(selected?' → '+(s.workers.length+selected):'')
+  const cost=unitMark(current)+(selected?' → '+unitMark(current+quote.monthly):'')
+  const head=row('Plätze im Werk',count+' / '+limit)+row('Monatliche Löhne',cost)
+  if(!quote&&(!s.plots||places<1)) return head
+  const size=n=>button(n===1?'1 Person':n+' Personen','hirePreview:'+n,n===selected)
+  const tabs='<div class="hire-choices">'+button('Einzeln','hirePreview:0',!quote)+
+    (places>0?size(Math.min(10,places)):'')+(places>10?size(Math.min(50,places)):'')+'</div>'
+  if(!quote) return head+tabs
+  return head+tabs+(selected?groupPreview(s,quote,current):paragraph('Vorschlag veraltet. Bitte erneut prüfen.'))
+}
+
+function groupPreview(s,quote,current) {
+  const {workers,monthly}=quote
+  const n=workers.length,left=staffLimit(s)-s.workers.length-n
+  const roles=jobs.map(job=>{
+    const count=workers.filter(w=>w.job===job).length
+    return count?row(job,count):''
+  }).join('')
+  const after=bankAmount(current+monthly)
+  return '<div class="hire-group"><p>Die einzelnen Bewerbungen bleiben offen.</p>'+
+    '<div class="hire-roles">'+roles+'</div><div class="pay-slip">'+
+    row('Freie Plätze',left||'<span class="loss">Alle Plätze belegt</span>')+
+    row('Änderung pro Monat','+'+unitMark(monthly))+
+    paydayResult(s,forecastCash(s,after))+'</div>'+
+    button((n===1?'1 Person einstellen':'Gruppe einstellen · '+n)+' · +'+unitMark(monthly)+' / Monat','groupHire:'+n)+'</div>'
 }
 
 // The treasury pays directors and management separately. Neither salary follows the workshop scale.
@@ -24,6 +50,13 @@ function salaryRows(s,sign=1) {
 function wageFloor(pact) {
   if(!pact?.wage) return 'Nicht verfügbar'
   return 'Tarifminimum '+wagePercent(pact.wage)+' bis einschließlich '+dateAt(pact.until-1)
+}
+
+// The pay desk and the group preview share the cash desk's overdraft rules.
+function paydayResult(s,{next,movement}) {
+  const status=next<0?'Fehlbetrag':movement>0?'Mit Dispo gedeckt':'Gedeckt'
+  return row('Zahltag · '+dateAt(s.month+1),status)+
+    row('Kasse danach','<span class="'+(next<0?'loss':'gain')+'">'+unitMark(next)+'</span>')
 }
 
 function payPanel(s,win={}) {
@@ -45,16 +78,14 @@ function payPanel(s,win={}) {
   if(stale) return heading+paragraph('Vorschlag veraltet. Bitte erneut prüfen.')+button('Abbrechen','wageCancel')
 
   // Use the same calendar as the cash desk, including other bills and the overdraft.
-  const {next,movement}=forecastCash(s,monthly)
-  const mood=nextPayMood({...s,month:s.month+1,money:next,wage})
+  const forecast=forecastCash(s,monthly)
+  const mood=nextPayMood({...s,month:s.month+1,money:forecast.next,wage})
   const diff=bankAmount(monthly-current)
-  const status=next<0?'Fehlbetrag':movement>0?'Mit Dispo gedeckt':'Gedeckt'
   const slip='<div class="pay-slip">'+
     row('Monatliche Löhne · '+wagePercent(wage),unitMark(monthly))+
     row('Änderung pro Monat',(diff>0?'+':'')+unitMark(diff))+
     row('Stimmung erwartet',s.mood+' % → '+mood+' %')+
-    row('Zahltag · '+dateAt(s.month+1),status)+
-    row('Kasse danach','<span class="'+(next<0?'loss':'gain')+'">'+unitMark(next)+'</span>')+'</div>'
+    paydayResult(s,forecast)+'</div>'
   return heading+slip+(review?
     paragraph('Heute keine Zahlung. Der neue Satz gilt ab dem nächsten Zahltag.')+
     group(button('Übernehmen · '+wagePercent(wage),'wageApply:'+wage),button('Abbrechen','wageCancel')):

@@ -232,6 +232,7 @@ function openPanel(id,subject) {
   delete win.returnTo
   delete win.fileView
   delete win.raiseQuote
+  if(id==='hire') delete win.hireQuote
   if(id==='paper'&&subject?.month!=null) win.extraPage=state.editions.pages.indexOf(subject)
   if(id==='market') {
     setProductReturn(win)
@@ -533,16 +534,17 @@ function act(win,action) {
       hire(s,n)
       roster(s,mapOf(s))
       break
-    case 'groupHire': {
-      const {workers,monthly,seed,serial}=recruitmentGroup(s,n)
-      if(action!=='groupHire:'+n+':'+monthly) break
-      Object.assign(s,{seed,serial})
-      for(const w of workers) {
-        s.applicants.push(w)
-        hire(s,s.applicants.length-1)
+    case 'hirePreview':
+      win.hireQuote=n?recruitmentGroup(s,n,win.hireQuote?.origin):null
+      win.querySelector('.content').scrollTop=0
+      break
+    case 'groupHire':
+      if(win.hireQuote?.workers.length===n&&hireGroup(s,win.hireQuote)) {
+        delete win.hireQuote
+        roster(s,mapOf(s))
+        win.querySelector('.content').scrollTop=0
       }
       break
-    }
     case 'dock': selected.mode=arg; break
     case 'rack': assignRack(s,selected,arg); break
     case 'productionMode':
