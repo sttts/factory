@@ -79,7 +79,11 @@ function route(s, start, end) {
 function buildDoor(s,y,seconds=6) {
   if (s.lost || !doors.includes(y) || s.doors.has(y) || s.gaps?.includes(y) || s.money < DOOR_COST) return false
   startComparison(s)
-  const cause=manualCause(s,'door')
+
+  // The packer's shortcut shortens a moving trolley's route even without a stationary queue.
+  const visitor=s.briefings?.current
+  const cause=visitor?.phase==='advice'&&visitor.key==='shortcut-'+y?
+    {id:'cart',stage:'cart',stock:queueStock(s,'cart')}:manualCause(s,'door')
   s.doors.add(y)
   noteAchievement(s,'door',{y})
   if(seconds) {

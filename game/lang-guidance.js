@@ -1,6 +1,8 @@
 'use strict'
 
 registerLocale(`
+Prämie zahlen|Pay bonus|Verser une prime|Paga premio|Pagar prima|報奨金を払う|发放奖金
+Die Tür lohnt sich erst bei regelmäßigem Stau. Für eine einzelne Lieferung kann der Bau mehr kosten, als er einbringt.|A door pays off with recurring queues. For one shipment the work can cost more than it saves.|La porte vaut la peine si les bouchons reviennent. Pour une seule livraison, les travaux peuvent coûter plus que le gain.|La porta conviene se le code si ripetono. Per una sola consegna i lavori possono costare più del risparmio.|La puerta compensa si se repiten los atascos. Para una sola entrega la obra puede costar más de lo que ahorra.|渋滞が続くなら扉を増やす価値があります。出荷が一度だけなら、工事費が節約額を上回ることもあります。|经常堵塞才值得加开一扇门。若只为一次发货，施工费可能高于节省的费用。
 Lege fest, wann Hilde sich melden soll.|Choose when Hilde should call.|Choisissez quand Hilde doit appeler.|Scegli quando Hilde può chiamare.|Elige cuándo debe llamar Hilde.|ヒルデからの連絡の頻度を設定します。|设置希尔德何时来电。
 Hilde darf auch zu stummgeschalteten Themen wieder anrufen.|Let Hilde call about muted topics again.|Autorisez Hilde à rappeler aussi pour les sujets masqués.|Consenti a Hilde di chiamare di nuovo per gli argomenti silenziati.|Permite que Hilde vuelva a llamar por temas silenciados.|非表示にした話題でもヒルデからの連絡を再開します。|允许希尔德再次就已静音的话题来电。
 Vergleiche Baukosten und Pausen, bevor du dich entscheidest.|Compare building costs and break schedules before deciding.|Comparez les coûts des travaux et les horaires de pause avant de choisir.|Confronta costi dei lavori e turni di pausa prima di decidere.|Compara costes de obra y horarios de descanso antes de decidir.|工事費と休憩時間の変更を比較してから決定します。|先比较施工费用和休息安排，再做决定。

@@ -170,7 +170,9 @@ function officeRemedy(s,t) {
 let dismissalVisitor
 function briefingHeader(s,v,w,mood) {
   const knock=v.phase==='knock'?'<div class="briefing-knock">'+(v.remote?'☎':'Klopf, klopf!')+'</div>':''
-  const controls=dismissalVisitor===v?'':'<div class="briefing-options">'+knock+officeChoice('Kündigung prüfen','fire',!canGiveNotice(s,w))+'</div>'
+  const fire=officeChoice('Kündigung prüfen','fire',!canGiveNotice(s,w))
+  const review=v.phase==='advice'?panelFold('personnel','Personal',fire):fire
+  const controls=dismissalVisitor===v?'':'<div class="briefing-options">'+knock+review+'</div>'
   return '<div class="briefing-speaker">'+personnelFace(w,s,mood)+'<div><strong>'+properName(w.name)+' '+staffStars(w)+'</strong>'+
     '<div>'+w.job+' · '+traits[w.trait]+'</div><div class="briefing-mood"><span>Stimmung</span>'+moodMeter(mood)+mood+' %</div></div>'+controls+'</div>'
 }
@@ -299,7 +301,7 @@ function briefingPanel(s,win) {
   }
 
   const answer=group(officeChoice('Danke!','thanks'),...Object.entries(briefingBonuses).map(([action,amount])=>
-    officeChoice('Prämie · '+mark(amount),action,s.money<amount)))
+    officeChoice('Prämie zahlen · '+mark(amount),action,s.money<amount)))
 
   // Open the exact application in this paused conversation, also after a save or a handover.
   if(file) {
@@ -346,9 +348,11 @@ function briefingPanel(s,win) {
   const choices=remedy&&!shelved?visitOptions(s,t,remedy):''
   const delay=remedy?.id==='service'?row('Wartung',dealClock(motionSeconds(serviceDuration(deviceActive(s,'spares'))))):
     remedy?.site?row('Bauzeit',dealClock(motionSeconds(remedy.site.duration))):''
+  const tradeoff=remedy?.id==='door'&&s.network.holiday!=='offen'&&!shelved?
+    '<small>Die Tür lohnt sich erst bei regelmäßigem Stau. Für eine einzelne Lieferung kann der Bau mehr kosten, als er einbringt.</small>':''
   const warning=win.visitWarning?'<strong class="briefing-warning">'+win.visitWarning+'</strong>':''
   const locate=root&&!shelved&&!v.ordered?officeChoice('Zeig mir das!','show'):''
-  return header+advice+warning+delay+group(action,bank,locate)+choices+evidence+answer
+  return header+advice+warning+delay+tradeoff+group(action,bank,locate)+choices+evidence+answer
 }
 
 // Keep the report and its answer available when a detail panel or a draft needs the map.

@@ -166,6 +166,13 @@ def check(engine):
         click('back')
         click('advice')
         assert 'zweite Tür' in office.inner_text()
+        assert 'Prämie zahlen · 5 M' in office.inner_text()
+        assert office.locator('[data-action="briefing:fire"]').is_hidden()
+        assert js("""()=>{
+            const s=deserialize(serialize(state))
+            s.network.holiday='verpasst'
+            return briefingPanel(s,{}).includes('regelmäßigem Stau')
+        }""")
         visible_site()
         assert js('!flowFrame&&briefingFocus.site.door===nextPassage(state)&&state.doors.size===1')
         js('window.proposedDoor=briefingFocus.site.door')

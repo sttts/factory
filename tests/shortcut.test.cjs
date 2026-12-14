@@ -23,10 +23,14 @@ test('a packer spots a real detour in the corner works and proposes the opposite
       // The exact site must be legal, affordable and no longer proposed once ordered.
       const v=s.briefings.current
       if(!t||v?.key!==t.key) throw Error(JSON.stringify({product,layout,v}))
+      answerBriefing(s,'admit')
+      answerBriefing(s,'advice')
       const p=newRemodel(s)
       editRemodel(p,t.shortcut)
       const quote=reviewRemodel(p)
       records.push([t.shortcut.y,quote.cost,orderRemodel(s,p),!!packingShortcut(s)].join())
+      const follow=deserialize(serialize(s)).problemFollowup
+      if(follow?.witness!==v.serial||follow.id!=='cart'||follow.action!=='door'||follow.result) throw Error('Wrong witness')
     }
     records
   `)
