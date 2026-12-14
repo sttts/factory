@@ -86,3 +86,45 @@ test('only an actual debt call creates a bank callback, with board danger taking
   `)
   assert.deepEqual([...result],['arrears',true,false,true,'board'])
 })
+
+test('the signed supplier, price and tab owner must still match when the card is clicked',()=>{
+  const flags=model(`
+    var state=startShift(),hasControl=true
+    const s=state
+    s.autoBuy=false
+    s.purchase=null
+    const item=businessAdvice(s).find(t=>t.topic==='supply')
+    const action=businessChoices(s,item)[0].id
+    const buy=()=>performBusinessChoice(s,item,action)
+    const price=s.materials[0]
+    s.materials[0]=price+.01
+    const changed=buy()
+    s.materials[0]=price
+    chooseVendor(s,1)
+    const other=buy()
+    chooseVendor(s,0)
+    hasControl=false
+    const inactive=buy()
+    hasControl=true
+    ;[changed,other,inactive,buy(),buy(),s.money===foundingCash-item.cost]
+  `,['business-advice','i18n','business-advice-ui'])
+  assert.deepEqual([...flags],[false,false,false,true,false,true])
+})
+
+test('investment advice respects the chosen ambition and free knowledge is not own research',()=>{
+  const flags=run(`
+    const s=startShift()
+    dispatch(s)
+    grantTechnology(s,1)
+    s.month=releaseMonth(standardYear(1))
+    s.time=s.month*MONTH
+    const offers=()=>businessAdvice(s)
+    const before=offers().some(item=>item.plant)
+    chooseAmbition(s,'retrofit')
+    const next=offers().find(item=>item.upgrade)
+    chooseAmbition(s,'parallel')
+    const parallel=offers().find(item=>item.parallel)
+    ;[before,researchEvidence(s),next.upgrade.key===machineKey(s.presses[0]),parallel.cost>0]
+  `)
+  assert.deepEqual([...flags],[false,undefined,true,true])
+})

@@ -50,7 +50,8 @@ function businessFacts(s,item) {
   } else if(invoice||receipt) {
     const bill=invoice||receipt
     lot(bill)
-    line(invoice?'Rechnung gestellt':'Zahlung erhalten',mark(bill.amount),dateAt(bill.due))
+    line(invoice?'Rechnung gestellt':'Zahlung erhalten',mark(bill.amount),dateAt(bill.month))
+    if(invoice) line('Zahlungseingang',dateAt(invoice.due))
     line('Offene Kundenbeträge',unitMark(s.accounts.reduce((n,a)=>n+a.amount,0)))
     if(receipt) {
       balance()
