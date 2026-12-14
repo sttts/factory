@@ -27,7 +27,6 @@ Das Labor meldet Vollzug|The lab delivers|Le labo a réussi|Il laboratorio ce l�
 Patentamt gibt grünes Licht|Patent office says yes|Brevet accordé|Via libera al brevetto|Patente concedida|特許庁が承認|专利获批
 Richtfest im Werk|Factory opening|Inauguration à l’usine|Inaugurazione in fabbrica|Inauguración en la fábrica|工場の落成式|工厂落成典礼
 Mehr Platz in der Halle|More room on the floor|L’atelier s’agrandit|Più spazio in officina|La nave se amplía|作業場が拡張|车间扩建
-Zur ganzen Ausgabe|Read the full issue|Lire le numéro|Leggi il giornale|Leer la edición|本紙を読む|阅读整期
 Weitere Meldungen|More stories|Autres articles|Altre notizie|Más noticias|ほかの記事|其他报道
 `)
 

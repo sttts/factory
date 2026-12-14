@@ -16,14 +16,14 @@ opening = """()=>{
     let now=performance.now(),visit=false
     performance.now=()=>now
     setSpeed(1)
-    for(let i=0;i<90*60&&paperDrop.hidden;i++) {
+    for(let i=0;i<90*60&&!$('#win-paper');i++) {
         now+=1000/60
         advanceClock(step)
         if(!visit&&state.editions.made[0]) visit=!!currentTasting(state)
         if(i%6===0) updateUI(true)
     }
     render(state)
-    return [paperDrop.hidden,state.editions.pages[0]?.world,officeCard.hidden,state.time,visit]
+    return [!!$('#win-paper.delivered'),state.editions.pages[0]?.world,officeCard.hidden,state.time,visit]
 }"""
 
 
@@ -38,7 +38,6 @@ def exercise(browser, touch):
     found_workshop(page, 'Frosch & Töchter')
     page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
     paper = page.locator('#win-paper')
-    drop = page.locator('#paperDrop')
 
     def hit(locator):
         (locator.tap if touch else locator.click)()
@@ -48,16 +47,19 @@ def exercise(browser, touch):
             page.wait_for_timeout(440)
             page.screenshot(path='/tmp/ed-' + name + ('-phone' if touch else '') + '.png')
 
-    hidden, first, free, elapsed, visit = js(opening)
-    assert not hidden and first and free and visit, (hidden, first, free, elapsed, visit, errors)
-    assert 'Bruno Stempel' in drop.inner_text() and 'Mirakuli' in drop.inner_text()
-    assert drop.evaluate('d=>d.scrollWidth<=d.clientWidth+1')
-    capture('debut')
-    hit(drop.locator('[data-news=open]'))
-    assert js('paperDrop.hidden && issue===0 && unreadExtra===null && speed===1')
+    delivered, first, free, elapsed, visit = js(opening)
+    assert delivered and first and free and visit, (delivered, first, free, elapsed, visit, errors)
+    assert paper.is_visible() and not page.locator('#paperDrop, [data-news=open]').count()
+    assert js('panels.childElementCount===1 && issue===0 && unreadExtra===null && speed===1')
+    assert paper.locator('h2').inner_text() == 'Blechstädter Tageblatt'
+    assert paper.locator('.news-columns').count() == 1
+    assert 'Bruno Stempel' in paper.inner_text() and 'Mirakuli' in paper.inner_text()
+    assert paper.locator('.content').evaluate('d=>!d.scrollTop && d.scrollWidth<=d.clientWidth+1')
     assert paper.locator('.extra-photo.mayor').count() == 1
     assert 'Frosch & Töchter' in paper.locator('.extra-story').inner_text()
-    capture('archive')
+    assert paper.locator('.extra-copy').evaluate("""e=>
+        e.getBoundingClientRect().bottom<=e.closest('.content').getBoundingClientRect().bottom+1""")
+    capture('debut')
 
     # A change in the town hall, company or locale must not rewrite the photograph.
     js("""()=>{
@@ -88,10 +90,11 @@ def exercise(browser, touch):
         printExtra(s,'patent',{key:'t9',author:'Erna'})
         updateUI(true)
     }""")
-    assert js('issue===0 && unreadExtra===1 && paperDrop.hidden')
+    assert js('issue===0 && unreadExtra===1 && panels.childElementCount===1 && !editionDesks.has(state)')
     hit(paper.locator('[data-action="extraPage:1"]'))
     assert 'Zusatzpresse' in paper.locator('.extra-story').inner_text()
     assert js('issue===1 && unreadExtra===null')
+    capture('archive')
     hit(paper.locator('[data-action="extraPage:2"]'))
     assert 'Automatische Zuführung' in paper.locator('.extra-story').inner_text()
     assert paper.locator('.extra-photo canvas').evaluate('c=>c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(x=>x)')
@@ -137,11 +140,35 @@ def exercise(browser, touch):
         while(s.editions.made[0]<1000) packedForRecord(s,0)
         updateUI(true)
     }""")
-    assert js('!automaticPaper && unreadExtra===1 && paperDrop.hidden && !panels.childElementCount')
+    assert js('!automaticPaper && unreadExtra===1 && !editionDesks.has(state) && !panels.childElementCount')
     department(page, 'paper', touch=touch)
     assert 'Unterschrift' in paper.locator('.extra-story').inner_text()
     hit(paper.locator('[data-action="extraPage:5"]'))
     assert 'Gastrokritiker' in paper.locator('.extra-story').inner_text()
+
+    # An insert respects the same quiet period as a monthly extra. It never replaces an open issue.
+    hit(paper.locator('[data-action=paperMode]'))
+    hit(paper.locator('[data-action=close]').first)
+    js("""()=>{
+        printExtra(state,'research',{tech:9})
+        performance.now=()=>editionDesks.get(state)?.ready??0
+        deliverIllustratedPaper(state)
+    }""")
+    assert js("!$('#win-paper') && unreadExtra===1 && !editionDesks.has(state)")
+
+    # The leading story can precede the last item printed. Both are in a single regular paper.
+    js("""()=>{
+        nextPaperTime=nextPaperMonth=0
+        performance.now=()=>10000
+        printExtra(state,'patent',{key:'t9',author:'Ruth'})
+        printMachine(state,footprint('press',2,2,0))
+        performance.now=()=>12000
+        deliverIllustratedPaper(state)
+    }""")
+    assert js("$('#win-paper.delivered') && panels.childElementCount===1 && unreadExtra===null")
+    assert 'Ruth' in paper.locator('.extra-story').inner_text()
+    hit(paper.locator('.extra-nav button').last)
+    assert 'Zusatzpresse' in paper.locator('.extra-story').inner_text()
     assert not errors, errors[:2]
     page.close()
 
@@ -164,7 +191,7 @@ def sawmill(browser):
     }""")
     page.reload()
     page.wait_for_function('hasControl && !speed && !games.open && !registry.open')
-    assert page.evaluate('paperDrop.hidden && !editionDesks.has(state) && unreadExtra===0')
+    assert page.evaluate("!$('#win-paper') && !editionDesks.has(state) && unreadExtra===0")
     assert page.evaluate("""()=>{
         const prior=unreadExtra
         bookmarkPaper(state.month+10)

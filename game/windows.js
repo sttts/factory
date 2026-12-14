@@ -434,10 +434,10 @@ function paperPanel(s,win={}) {
   const report=drawReport(s,n),lucky=n.draw?.winner===0||n.draw?.winter?.winner===0
   const insert=editionInsert(s,win,n.month)
   const edition=n.extra||s.editions?.pages[win.extraPage]?.month===n.month?'<b>Sonderausgabe</b>':'Morgenausgabe'
-  return '<h2>Blechstädter Tageblatt</h2><div class="folio"><span>'+dateAt(n.month)+'</span> · '+edition+' · <span>Nr. '+(n.month+1)+'</span></div>'+
+  return '<h2>Blechstädter Tageblatt</h2><div class="folio"><span>'+dateAt(n.month)+'</span> · '+edition+' · <span>Nr. '+(n.month+1)+'</span></div>'+insert+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+
       '<button data-action="paperMode" aria-pressed="'+automaticPaper+'">'+
-      (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+insert+
+      (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     (n.lead?paragraph(n.lead):ticker||paragraph(n.forecast))+scenePress(s,n)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
     (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+worldColumn(n.month)+

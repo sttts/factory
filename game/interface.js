@@ -135,7 +135,7 @@ function drawIcon(icon,key) {
   }
 }
 
-// Deliver only at the month boundary. An occupied desk gets one discreet bookmark, never a queue.
+// Monthly headlines and illustrated milestones share the newspaper, bookmark and quiet period.
 let automaticPaper=readSlot('paper-auto')!=='off'
 let unreadExtra=null
 let nextPaperMonth=0,nextPaperTime=0
@@ -146,7 +146,7 @@ function bookmarkPaper(month) {
 function readPaper(month,opening=false) {
   if(opening||month!==issue) rustle(opening?0:Math.sign(month-issue))
   issue=month
-  cancelDelivery(month)
+  if(editionDesks.get(state)?.page.month===month) editionDesks.delete(state)
   if(month===unreadExtra) bookmarkPaper(null)
   nextPaperMonth=state.month+paperInterval
   nextPaperTime=Date.now()+90000
@@ -163,15 +163,17 @@ function paperDeskBusy() {
   return !speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||
     building||toolView||drag||deskTrigger||panels.childElementCount||keys.size
 }
-function deliverPaper() {
-  const n=state.news[0]
-  if(n.month!==state.month||!n.extra) return
-  const busy=paperDeskBusy()
-  bookmarkPaper(n.month)
-  // A new invention can wait in the paper while the first customer is waiting at the gate.
-  const opening=!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product
-  if(!automaticPaper||busy||opening||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
-  openPanel('paper')
+function deliverPaper(page) {
+  if(!page) {
+    const n=state.news[0]
+    if(n.month!==state.month||!n.extra) return
+    bookmarkPaper(n.month)
+
+    // The first product deserves the front page before a general invention announcement.
+    if(!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product) return
+  }
+  if(!automaticPaper||paperDeskBusy()||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
+  openPanel('paper',page)
   $('#win-paper').classList.add('delivered')
 }
 
@@ -210,7 +212,7 @@ function openPanel(id,subject) {
   if(id==='paper') {
     // Only this month's and last month's headlines can take precedence over today's customer mail.
     if(unreadExtra!==null&&state.month-unreadExtra>1) bookmarkPaper(null)
-    readPaper(Number.isInteger(subject)?subject:unreadExtra??state.month,true)
+    readPaper(Number.isInteger(subject)?subject:subject?.month??unreadExtra??state.month,true)
   }
   const previous=panels.lastElementChild
   let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
@@ -225,6 +227,7 @@ function openPanel(id,subject) {
   delete win.returnTo
   delete win.fileView
   delete win.raiseQuote
+  if(id==='paper'&&subject?.month!=null) win.extraPage=state.editions.pages.indexOf(subject)
   if(id==='market') {
     setProductReturn(win)
     win.classList.toggle('overview',!!subject)
@@ -690,7 +693,6 @@ function updateUI(force=false) {
   if(locked&&deskTrigger) closeDeskMenu()
   if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=locked
   if(floorPlan) {
-    if(!paperDrop.hidden) dismissExtra()
     if(floorPlan.visit) updatePlanVisit()
     if(pendingInspection(state)&&!decisionDesk.open) updateDecision(state)
     tip.hidden=true
@@ -736,7 +738,7 @@ function updateUI(force=false) {
   updateGuide(state,report)
   if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
   updateGuidance(state)
-  updatePaperDrop(state)
+  deliverIllustratedPaper(state)
   updateHints(state)
 }
 

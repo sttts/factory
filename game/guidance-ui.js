@@ -144,7 +144,7 @@ function updateGuidance(s) {
   const knock=v?.guided&&v.phase==='knock'
   const approaching=v?.guided&&(v.phase==='walk'||v.phase==='climb')&&s.guidance?.call
   if(callsBlocked(s)||v&&v.phase!=='return'&&!knock&&!approaching) return hideCall()
-  if(!knock&&!s.guidance?.call&&(v||!speed||s.time<1||!paperDrop.hidden)) return hideCall()
+  if(!knock&&!s.guidance?.call&&(v||!speed||s.time<1)) return hideCall()
   const g=s.guidance??=newGuidance()
   if(officeCard.owner!==s) {
     resetDialogPosition(officeCard)

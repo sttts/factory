@@ -1,4 +1,4 @@
-/* The folded delivery and the bound newspaper share the type and the photographic plates. */
+/* Illustrated insert on the newspaper's front page. */
 .extra-story {
   display:block;
   font:16px/1.26 Georgia,serif;
@@ -28,8 +28,8 @@
 }
 .extra-copy { display:block; font-size:1.04em; text-wrap:pretty }
 .extra-insert {
-  padding:0 0 12px;
-  border-top:3px double #533d28;
+  padding:8px 0 12px;
+  border-bottom:3px double #533d28;
 }
 .extra-nav {
   display:flex;
@@ -96,76 +96,6 @@
   background:radial-gradient(#5f270e26 .55px,transparent .85px) 0 0/3px 3px;
   mix-blend-mode:multiply;
   pointer-events:none;
-}
-
-#paperDrop {
-  position:absolute;
-  z-index:4;
-  top:12px;
-  left:calc(var(--tools-edge) + 6px);
-  width:min(340px,100% - var(--tools-edge) - 18px);
-  max-height:calc(100% - 78px);
-  overflow:auto;
-  overscroll-behavior:contain;
-  padding:7px 12px 9px;
-  background:linear-gradient(111deg,#fff3d4,#f2dfb6 59%,#ead4a6 60%,#ffefcc 62%,#ffe4b2);
-  border:1px solid #4d341e;
-  box-shadow:1px 2px #c5a475,2px 3px #59432c,3px 4px #f0d7a2,4px 5px #4d341e,6px 9px 13px #261d1670;
-  color:#3e281b;
-}
-#paperDrop>div { display:flex; align-items:center; gap:7px; padding-bottom:4px; border-bottom:3px double }
-#paperDrop>div b { font:900 21px/1.1 Georgia,serif; font-variant:small-caps; flex:1 }
-#paperDrop time { font:bold 13px Georgia,serif }
-#paperDrop [data-news=dismiss] {
-  flex:none;
-  width:32px;
-  height:32px;
-  min-height:32px;
-  padding:0;
-  background:#cc4333;
-  color:white;
-  font-size:23px;
-}
-#paperDrop [data-news=open] {
-  display:block;
-  width:100%;
-  padding:6px 0 0;
-  background:none;
-  border:0;
-  box-shadow:none;
-  border-radius:0;
-  touch-action:manipulation;
-}
-#paperDrop .extra-story { font-size:15px }
-#paperDrop .extra-story strong { font-size:1.43em }
-.extra-read {
-  display:block;
-  font-size:13px;
-  margin:8px auto 0;
-  width:fit-content;
-  padding:4px 11px;
-  border-radius:5px;
-  border:2px solid;
-  background:#bde8ed;
-}
-#paperDrop button:hover .extra-read { background:#7be4ee }
-@media (prefers-reduced-motion:no-preference) {
-  #paperDrop:not([hidden]) { animation:unfold-extra .36s ease-out }
-  @keyframes unfold-extra {
-    from { transform:translateY(-28px) rotate(-5deg) scale(.8); opacity:0 }
-    to { transform:none; opacity:1 }
-  }
-}
-@media (max-width:780px) {
-  #paperDrop { top:64px; max-height:calc(100% - 126px); padding:5px 8px }
-  #paperDrop .extra-story { font-size:14px }
-  #paperDrop>div b { font-size:18px }
-}
-@media (max-height:510px) {
-  #paperDrop { top:4px; max-height:calc(100% - 14px); width:min(415px,100% - 84px) }
-  #paperDrop .extra-photo { float:left; width:45%; margin:0 8px 4px 0 }
-  #paperDrop .extra-story { font-size:13px }
-  #paperDrop .extra-read { clear:both }
 }
 
 .extra-photo .exhibit,.extra-photo .badge {

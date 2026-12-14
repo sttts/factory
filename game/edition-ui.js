@@ -194,9 +194,9 @@ function editionInsert(s,win,month) {
   const i=pages[win.extraPage]?.month===month?win.extraPage:pages.findLastIndex(e=>e.month===month)
   if(i<0) return '<div class="extra-nav">'+button('Sonderblätter · '+pages.length,'extraPage:'+(pages.length-1))+'</div>'
   win.extraPage=i
-  return '<section class="extra-insert"><div class="extra-nav">'+button('‹','extraPage:'+(i-1),!i)+
-    '<b><span>Sonderblatt</span> '+(i+1)+' / '+pages.length+'</b>'+button('›','extraPage:'+(i+1),i===pages.length-1)+
-    '</div>'+illustratedExtra(s,i)+'</section>'
+  const nav=pages.length===1?'':'<div class="extra-nav">'+button('‹','extraPage:'+(i-1),!i)+
+    '<b><span>Sonderblatt</span> '+(i+1)+' / '+pages.length+'</b>'+button('›','extraPage:'+(i+1),i===pages.length-1)+'</div>'
+  return '<section class="extra-insert">'+nav+illustratedExtra(s,i)+'</section>'
 }
 function turnExtra(win,index) {
   const page=state.editions?.pages[index]
@@ -212,70 +212,29 @@ function turnExtra(win,index) {
   if(story.top<box.top||story.bottom>box.bottom) content.scrollTop+=story.top-box.top
 }
 
-// The folded front page is a brief, non-modal delivery. Only the bookmark survives a handover.
-const paperDrop=document.getElementById('paperDrop')
+// Coalesce simultaneous milestones into one front page. Only the bookmark survives a handover.
 const editionDesks=new WeakMap()
+const editionRank={product:5,patent:4,research:4,upgrade:3,line:3,branch:3,machine:2,project:1}
 onEdition=(s,page)=>{
   if(s!==state||!hasControl) return
   bookmarkPaper(page.month)
   if(!focused||document.hidden) return
   if(page.kind==='product'&&!page.product&&page.qty===1&&!page.site) startTasting(s,page)
-  if(!automaticPaper) return
-  const desk=editionDesks.get(s)||{}
-  editionDesks.set(s,desk)
+  if(!automaticPaper||panels.childElementCount) return
 
-  // A new line, press and table often open at the same instant. Lead with the line.
-  const rank={product:5,patent:4,research:4,upgrade:3,line:3,branch:3,machine:2,project:1}
-  if(!desk.next||rank[page.kind]>rank[desk.next.kind]) desk.next=page
-  desk.count=(desk.count||0)+1
-  desk.ready=performance.now()+1800
-}
-function dismissExtra() {
-  paperDrop.hidden=true
-  paperDrop.replaceChildren()
-}
-function cancelDelivery(month) {
-  const desk=editionDesks.get(state)
-  if(desk?.next?.month===month) editionDesks.delete(state)
-  dismissExtra()
+  // A line, its press and the packing table may all open at the same instant.
+  const prior=editionDesks.get(s)?.page
+  if(prior?.month===page.month&&editionRank[prior.kind]>=editionRank[page.kind]) page=prior
+  editionDesks.set(s,{page,ready:performance.now()+1800})
 }
 
-function updatePaperDrop(s) {
-  const desk=editionDesks.get(s),now=performance.now()
-  if(paperDrop.hidden&&!desk?.next) return
-  const blocked=!desk||!automaticPaper||!hasControl||!focused||document.hidden||registry.open||games.open||s.lost||
-    s.incident||s.strike||s.briefings?.current||!officeCard.hidden||paperDeskBusy()||floorPlan||activeMenu
-  if(!paperDrop.hidden) {
-    if(blocked||desk.shown!==s.editions?.pages[paperDrop.dataset.index]||language!==paperDrop.lang||
-      now>desk.until&&!paperDrop.matches(':hover,:focus-within')) dismissExtra()
-    else return
-  }
-  if(!desk?.next||blocked||now<desk.ready) return
-  const page=desk.next,index=s.editions.pages.indexOf(page)
-  const more=desk.count-1
-  desk.next=null
-  desk.count=0
-  if(index<0||now-desk.ready>30000||Date.now()<nextPaperTime) return
-  desk.shown=page
-  desk.until=now+14500
-  nextPaperTime=Date.now()+35000
-  paperDrop.lang=language
-  paperDrop.dataset.index=index
-  paperDrop.innerHTML='<div><b>'+tr('Sonderblatt')+'</b><time>'+tr(dateAt(page.month))+'</time>'+
-    '<button data-news="dismiss" aria-label="'+tr('Schließen')+'">×</button></div>'+
-    '<button data-news="open">'+illustratedExtra(s,index)+'<span class="extra-read">'+tr('Zur ganzen Ausgabe')+
-    (more?' · +'+more:'')+' ›</span></button>'
-  developPhoto(paperDrop,s)
-  paperDrop.hidden=false
-  rustle(0)
+function deliverIllustratedPaper(s) {
+  const desk=editionDesks.get(s)
+  if(!desk) return
+  const age=performance.now()-desk.ready
+  if(age<0) return
+  editionDesks.delete(s)
+  if(age>30000||!hasControl||!focused||registry.open||games.open||s.lost||s.incident||s.strike||
+    s.briefings?.current||!officeCard.hidden||activeMenu||!s.editions?.pages.includes(desk.page)) return
+  deliverPaper(desk.page)
 }
-paperDrop.addEventListener('click',event=>{
-  const action=event.target.closest('button')?.dataset.news
-  if(!action) return
-  const index=+paperDrop.dataset.index
-  dismissExtra()
-  if(action==='open') {
-    openPanel('paper',state.editions.pages[index].month)
-    turnExtra($('#win-paper'),index)
-  }
-})
