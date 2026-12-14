@@ -1,8 +1,13 @@
 'use strict'
 
+// The market may list materials before the factory has researched the finished product.
+function purchaseProducts(s,id) {
+  return s.skills.includes(id)?s.skills:[id,...s.skills]
+}
+
 // A large assortment should not push the actual purchase buttons out of reach.
 function buyingChoice(s,id) {
-  const ids=s.skills.includes(id)?s.skills:[id,...s.skills]
+  const ids=purchaseProducts(s,id)
   if(ids.length<2) return ''
   if(ids.length<=5) return group(...ids.map(k=>button(products[k].name,'marketItem:'+k,id===k)))
   return '<select class="buy-selector" aria-label="Produkt">'+ids.map(k=>
@@ -185,10 +190,10 @@ function boardDetails(s,item) {
 function refreshMarketBoard(win,s) {
   const b=win.board,content=win.querySelector('.content')
   const page=boardPage(s,b)
-  const buy=page.selected?.listed?b.id:s.product
+  const buy=page.selected?button('Einkauf','supplyFor:'+b.id):''
   const empty='<div class="board-empty"><b>Keine Treffer</b>'+button('Filter zurücksetzen','boardClear')+'</div>'
   const back=b.detail?button('‹ Zurück','boardList'):''
-  const text='<div class="board-bar">'+back+button('Einkauf','supplyFor:'+buy)+
+  const text='<div class="board-bar">'+back+buy+
     '<b>'+dateAt(s.month)+'</b>'+button('Marktanteile','volumes:'+(b.id??s.product))+'</div>'+
     '<div class="board-grid'+(b.detail?' details-open':'')+'">'+boardRows(b,page)+
     (page.selected?boardDetails(s,page.selected):'')+'</div>'+

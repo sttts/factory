@@ -523,12 +523,14 @@ function refreshSuppliers(s) {
   $('#supplyTiming').classList.toggle('loss',gap<0)
   setLabel($('#supplierTitle'),tr('Lieferanten'))
   product.setAttribute('aria-label',tr('Einkauf'))
-  if(product.options.length!==s.skills.length||product.lang!==language) {
+  const ids=purchaseProducts(s,id)
+  if(product.options.length!==ids.length||product.lang!==language) {
     product.lang=language
-    product.replaceChildren(...s.skills.map(i=>new Option(tr(products[i].material)+' · '+tr(products[i].name),i)))
+    product.replaceChildren(...ids.map(i=>new Option(tr(products[i].material)+' · '+tr(products[i].name),i)))
     product.value=id
   }
   setLabel($('#supplyStock'),tr('Vorrat')+' '+s.stock[id]+' · '+tr('Angebot')+' '+s.available[id]+' · '+tr('Lagerplätze frei')+' '+free)
+  setLabel($('#supplyScope'),tr(supplierScope))
   setLabel($('#supplyTerms strong'),tr('Lieferant'))
   setLabel($('#supplyTerms span'),tr('Stückpreis'))
   setLabel($('#supplyTerms b'),tr('Lieferzeit'))
@@ -547,7 +549,7 @@ function refreshSuppliers(s) {
   const inbound=$('#inbound'),lots=$('#purchaseLots'),p=s.purchase
   lots.hidden=!!p
   if(p) {
-    const name=vendors[p.vendor]??siteAt(s,p.source)?.name??tr('Nachbarwerk')
+    const name=tr(shipmentTerms(s,p))
     const waiting=p.arrives<=s.time
     const status=waiting?tr('Anlieferung prüfen'):tr('Unterwegs')+' · '+dealClock(motionSeconds(p.arrives-s.time))
     if(!inbound.firstElementChild) inbound.innerHTML='<button data-supply="crew"></button>'
@@ -555,7 +557,7 @@ function refreshSuppliers(s) {
     inbound.firstElementChild.dataset.supply=waiting?'crew':'fleet'
     return
   }
-  setLabel(inbound,limit?tr('Bestellen')+' · '+vendors[s.vendor]:tr(issue))
+  setLabel(inbound,limit?tr('Bestellen')+' · '+tr(products[id].material)+' · '+vendors[s.vendor]:tr(issue))
   if(lots.childElementCount!==qty.length) {
     lots.replaceChildren(...qty.map(()=>{
       const btn=document.createElement('button')

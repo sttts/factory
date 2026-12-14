@@ -114,6 +114,9 @@ registerLocale(`
 Marktübersicht|Market overview|Vue du marché|Panoramica del mercato|Resumen del mercado|市場一覧|市场总览
 Im Handel|On sale|En vente|In vendita|En venta|流通中|在售
 Ausblick|Upcoming|À venir|In arrivo|Próximos|今後|展望
+Diesen Rohstoff kannst du noch nicht bestellen.|You cannot order this material yet.|Tu ne peux pas encore commander cette matière.|Non puoi ancora ordinare questo materiale.|Todavía no puedes pedir este material.|この原料はまだ発注できません。|暂时无法订购这种原料。
+Lieferant für alle Produkte|Supplier for all products|Fournisseur pour tous les produits|Fornitore per tutti i prodotti|Proveedor para todos los productos|全製品共通の仕入先|所有产品的供应商
+ab nächster Bestellung|from the next order|dès la prochaine commande|dal prossimo ordine|desde el próximo pedido|次回の発注から適用|从下次订购起生效
 Noch kein Handel|Not yet traded|Pas encore en vente|Non ancora in vendita|Aún sin ventas|未流通|尚未上市
 Forschung ab {0}|Research from {0}|Recherche dès {0}|Ricerca dal {0}|Investigación desde {0}|研究開始は{0}年から|{0}年起可研究
 Absatz in {0} Mon.|Sales over {0} mo.|Ventes sur {0} mois|Vendite in {0} mesi|Ventas en {0} meses|直近{0}か月の販売数|近{0}个月销量
