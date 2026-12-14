@@ -447,7 +447,8 @@ function drawFactory(s) {
   drawDepartures(s,enqueue)
   surroundings(s,enqueue)
   drawEstate(s,enqueue,sky)
-  drawTown(s,enqueue,sky)
+  const tasting=currentTasting(s)
+  drawTown(s,enqueue,sky,tasting)
   drawKiosk(s,enqueue,sky)
   traffic(motionTime(s),year(s),enqueue,s,sky.night)
   drawStreetLamps(s,enqueue,sky.night)
@@ -456,7 +457,7 @@ function drawFactory(s) {
   }
   const onsite=near(1300,-850,1120)
   const fire=onsite&&s.incident?.kind==='Feuer'?pressFire(s):null
-  if(onsite) drawYard(s,enqueue,sky,fire)
+  if(onsite) drawYard(s,enqueue,sky,fire,tasting)
   if(s.visit) drawVisit(s,enqueue,sky)
 
   // Paint diagnostics on the floor before a single person, wall, machine or lorry is drawn.
@@ -516,7 +517,7 @@ function sleepingBench(s,w,benches) {
   if(w.lineId&&w.station===1&&a.activity==='work') return benches.find(o=>o.lineId===w.lineId&&!(o.buildUntil>s.time))
 }
 
-function drawYard(s,enqueue,sky,fire) {
+function drawYard(s,enqueue,sky,fire,tasting) {
   const t=motionTime(s)
   infrastructure(s)
   floorMarkings(s)
@@ -570,6 +571,7 @@ function drawYard(s,enqueue,sky,fire) {
   const benches=mainTables(s).concat(s.objects.filter(o=>o.type==='bench')).map(o=>constructionPose(s,o))
   const edges=benches.concat(s.objects.filter(o=>isFinisher(o.type)).map(o=>constructionPose(s,o)))
   visitingInspector(s,enqueue,benches)
+  if(tasting) enqueue(walkingDepth(tasting.x,tasting.y,edges),()=>greetTown(tasting.t,1,tasting.successor,tasting))
   for(const [index,w] of s.workers.entries()) {
     const a=w.agent||w.leaving
     if(s.incident?.victim===w.serial) continue

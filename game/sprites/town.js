@@ -145,19 +145,78 @@ function townLights(lamps) {
   }
 }
 
+// The photographer borrows the actual mayor once, without placing an obstacle in anyone's route.
+const tastings=new WeakMap()
+function startTasting(s,page) {
+  if(s.incident||s.strike||s.remodel) return
+  const m=mapOf(s),gate=flow(m,cell(...nearGoal(m,[4,13])))
+  const work=stationPoints(s)
+  const open=([x,y])=>{
+    const i=cell(x,y)
+    return gate[i]<65535&&m.costs[i]===10&&!m.busy[i]&&!work.some(([u,v])=>x===u&&y===v)&&
+      !onMap(s.fittings[0],x,y)
+  }
+
+  // Prefer the packing desks. A remodel can force the ceremony out to the yard.
+  const spot=[[7,7],[8,7],[9,7],[11,7],[7,6],[7,8],[6,7]].find(open)||picketFront.find(open)
+  if(!spot) return
+  const [x,y]=spot
+  tastings.set(s,{x:x+.5,y:y+.5,start:visualSessions.get(s)?.time??0,successor:page.successor,tile:cell(x,y)})
+}
+function currentTasting(s) {
+  const visit=tastings.get(s)
+  if(!visit) return
+  const t=visualSessions.get(s).time-visit.start
+  if(t>=12||s.lost||s.incident||s.strike||s.remodel||!mapOf(s).costs[visit.tile]) {
+    tastings.delete(s)
+    return
+  }
+  if(!building&&!floorPlan) return {...visit,t:reducedPayments.matches?2.3:t}
+}
+
+// The spoon dips into an open tin and comes back empty. The moustache keeps the evidence.
+function tastingSpoon(t,coat,skin) {
+  const cycle=t%4,lift=Math.max(0,Math.min(1,(cycle-.4)*1.3,(3-cycle)*1.25))
+  const f=lift*lift*(3-2*lift),scoop=cycle<1.38
+  const x=12-17*f,y=-8-13*f-Math.sin(f*Math.PI)*4
+  const hand=x-16,grip=y-5+11*f
+  limb([10,-13,22,-9,18,-1],coat,7)
+  local(13,-6,()=>{
+    rect(-8,-2,16,15,gradient(-8,0,8,0,'#ba2720','#ff6444','#c6281d'),ink,1.3,3)
+    rect(-7,1,14,9,'#ffecb7',null)
+    oval(0,6,4.5,3.8,'#e93919','#942011',.8)
+    line([-3,2,0,3,2,1],'#397533',1.8)
+    oval(0,-2,8,3.6,'#eff7fc',ink,1.3)
+    oval(0,-2,6.6,2.4,'#c8260f',null)
+    line([-4,-2,-1,-3],'#ffb742',1)
+    dot(7,7,4.2,skin)
+  })
+  limb([-10,-12,-20,-6-4*f,hand,grip],coat,7)
+  limb([hand-3,grip,x,y],'#eef7fa',1.9)
+  oval(x,y,4.8,2.4,steel[0],ink,1)
+  if(scoop) oval(x,y-.8,4,1.9,'#e33514',null)
+  dot(hand,grip,4.6,skin)
+  if(t>=1.38) {
+    dot(-10,-23,2.2,'#d72c12','#901d0c',.7)
+    dot(-9,-20,1.4,'#e33615',null)
+  }
+}
+
 // Bruno waves to passers-by or folds his arm over the chain of office.
-function greetTown(t,standing,successor) {
+function greetTown(t,standing,successor,visit) {
   const coat=successor?'#245947':'#294769',skin='#ffbe85',hair=successor?'#a55637':'#fff2d6'
   const wave=standing<0?0:Math.max(0,Math.sin(t*.92))*(standing>0?1:.6)
-  at(3.3,4.7,0,()=>{
+  at(visit?.x??3.3,visit?.y??4.7,0,()=>{
     oval(4,0,19,6,'#22314242',null)
     for(const side of [-1,1]) {
       limb([side*5,-26,side*6,-4],coat,8)
       oval(side*6-1,-3,6,3,'#432d1c',ink,1.3)
     }
     local(0,-29+Math.sin(t*2),()=>{
-      limb([9,-14,16,-6,9,0],coat,7)
-      dot(8,0,4,skin)
+      if(!visit) {
+        limb([9,-14,16,-6,9,0],coat,7)
+        dot(8,0,4,skin)
+      }
       oval(0,-8,14,16,coat)
       poly([-8,-20,7,-20,-1,-8],'#fff4d5',ink,1)
       poly([-8,-19,-1,-17,4,-19,4,-14,-2,-16,-8,-14],red[1],ink,1)
@@ -166,11 +225,13 @@ function greetTown(t,standing,successor) {
       dot(-1,-3,1.6,gold[0],null)
 
       // Elbow and cuff swing independently around the shoulder.
-      const a=wave*2.2,b=a+.6+wave*.4*Math.sin(8*t)
-      const u=-10-11*Math.sin(a),v=-12+11*Math.cos(a)
-      const x=u-10*Math.sin(b),y=v+10*Math.cos(b)
-      limb([-10,-12,u,v,x,y],coat,7)
-      dot(x,y,4.6,skin)
+      if(!visit) {
+        const a=wave*2.2,b=a+.6+wave*.4*Math.sin(8*t)
+        const u=-10-11*Math.sin(a),v=-12+11*Math.cos(a)
+        const x=u-10*Math.sin(b),y=v+10*Math.cos(b)
+        limb([-10,-12,u,v,x,y],coat,7)
+        dot(x,y,4.6,skin)
+      }
       local(-2,-30,()=>{
         ctx.rotate(.07*Math.sin(t*1.6))
         oval(0,0,13,13,skin)
@@ -183,12 +244,13 @@ function greetTown(t,standing,successor) {
         for(const side of [-1,1]) oval(-3+side*4,6,5,2.3,hair,ink,1)
         line([-6,9,-3,9+standing,0,9],ink,1.3)
       })
+      if(visit) tastingSpoon(t,coat,skin)
     })
   })
 }
 
 // The clock turns with the district day. Both dials show the same time.
-function drawTown(s,enqueue,sky) {
+function drawTown(s,enqueue,sky,visit) {
   drawShelter(s,enqueue,sky)
   const [x,y]=townDesk
   if(!inDistrictView(x,y,476)) return
@@ -223,7 +285,7 @@ function drawTown(s,enqueue,sky) {
       ctx.fillText(tr('Rathaus'),57,20,104)
     })
     if(level) at(...estateChimney(plan),()=>engineSmoke(t,23,59,winter?.72:.3))
-    greetTown(t,mayorMood(s,status).standing,s.mayor?.successor)
+    if(!visit) greetTown(t,mayorMood(s,status).standing,s.mayor?.successor)
     const visitor=streetResident(0,9),u=2.4+3.1*Math.sin(t*.44),v=car?5.53:5.88
     at(u,v,0,()=>pedestrian(visitor,t,u*5.4,Math.cos(t*.44)>0?1:-1,false,false))
     townLights(lamps)
