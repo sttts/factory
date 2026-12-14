@@ -165,7 +165,6 @@
   flex:none; display:flex; margin-left:auto; background:#fff0ac; color:var(--ink); font:bold 17px/1 Arial;
   padding:0;
 }
-#planner [data-hint=recall] { min-width:26px; min-height:26px }
 .title button:not([data-hint]),.plan-head [data-edit=fold] { order:1 }
 
 /* Match the small recall key on the windows with a larger, framed key on the desk. */

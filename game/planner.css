@@ -32,7 +32,8 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 .matrix canvas { width:66px; height:52px; max-width:100% }
 #planner { right:9px; width:min(287px,100% - 24px) }
 .plan-head { display:flex; gap:5px; justify-content:space-between; align-items:center; width:auto; margin:-7px -7px 5px; padding:3px 6px 3px 10px; border-bottom:2px solid }
-#planner [data-edit=fold] { min-width:32px; min-height:28px; padding:1px }
+#planner .plan-head button { flex:none; width:var(--title-key); min-height:var(--title-key); height:var(--title-key); padding:0 }
+#planner .plan-head [data-edit=fold] { font:bold 17px/1 Arial }
 #planner p { margin:5px 0; font-size:14px }
 .plan-buttons,.plan-cost { display:flex; align-items:stretch; gap:4px; margin-top:5px; flex-wrap:wrap }
 .plan-buttons button,.plan-cost span { flex:auto }

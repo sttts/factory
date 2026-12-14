@@ -99,6 +99,9 @@ def play(browser, choice, width, height):
     activate(primary)
     page.locator('.holiday-trial').wait_for(timeout=40000)
     check_phone_sheet(page.locator('#planner'))
+    keys = page.locator('#planner .plan-head button').evaluate_all("bs=>bs.map(b=>[b.offsetWidth,b.offsetHeight])")
+    side = 38 if mobile else 26
+    assert keys == [[side, side], [side, side]], keys
     assert js("state.money===200 && state.doors.size===1")
     assert js('serialize(state)') == before
     assert js("floorPlan.draft.doors.has(6) && floorPlan.result.cost===25 && !floorPlan.result.issue")
