@@ -3,6 +3,8 @@
 let floorPlan=null
 function worksite() { return floorPlan?.draft||state }
 function initPlan() {
+  // The planner skips the usual office refresh. Give it the map without answering the call.
+  hideCall()
   floorPlan={...newRemodel(state),catalogue:true,category:camera.width>=800?'all':null,
     folded:camera.width<800&&camera.height>camera.width}
   document.body.classList.add('planning')

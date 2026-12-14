@@ -177,6 +177,17 @@ def run(engine):
         assert card.is_visible() and js('state.guidance.call') == call
         assert js('state.orderQueue.length===0 && state.money===200 && state.purchase.qty===120')
         page.set_viewport_size({'width': 390, 'height': 844})
+
+        # A pending reminder choice must leave the workshop free for construction.
+        replies.locator('#callClock').tap()
+        assert options.is_visible()
+        page.locator('#planToggle').tap()
+        assert card.is_hidden() and js('!!floorPlan && callOptions.hidden')
+        page.locator('#planner [data-edit=fold]').tap()
+        page.locator('#planner [data-edit=discard]').tap()
+        assert card.is_visible() and js('state.guidance.call') == call
+        assert js('!floorPlan && !state.guidance.reminders && !state.guidance.history.length')
+
         check_menu_arrow(gear, up=False)
         gear.focus()
         page.keyboard.press('Enter')
