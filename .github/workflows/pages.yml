@@ -170,6 +170,7 @@ jobs:
           python tests/board.py
           python tests/patents.py --packed
           python tests/newspaper.py
+          python tests/editions.py
           python tests/lottery.py
       - name: Restore old factories and transfer ownership across browser tabs
         if: matrix.suite == 'persistence'
@@ -177,7 +178,6 @@ jobs:
           python -m playwright install --with-deps firefox webkit
           python tests/persistence.py --all
           python tests/production-handover.py --all
-          python tests/editions.py
       - name: Verify the full research tree, resuming production and clearing map filters
         if: matrix.suite == 'research'
         run: |
