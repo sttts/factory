@@ -520,7 +520,8 @@ def check(engine):
         free = office.locator('[data-action^="remedy:apply:stagger:"]')
         assert free.is_visible() and free.evaluate('b=>buttonHelp(b)')
         assert js('state.talks && !floorPlan && state.money===openingBudget')
-        js("state.talks=false")
+        # Change the terms on the actual keypress. A redraw between Playwright calls can retire the button.
+        js("document.addEventListener('keydown',()=>{state.talks=false},{capture:true,once:true})")
         free.press('Enter')
         assert js('!waitingFor.ordered && !state.problemFollowup && decisionDesk.open')
         assert 'veraltet' in office.inner_text()
