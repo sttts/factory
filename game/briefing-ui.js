@@ -171,7 +171,8 @@ let dismissalVisitor
 function briefingHeader(s,v,w,mood) {
   const knock=v.phase==='knock'?'<div class="briefing-knock">'+(v.remote?'☎':'Klopf, klopf!')+'</div>':''
   const fire=officeChoice('Kündigung prüfen','fire',!canGiveNotice(s,w))
-  const review=v.phase==='advice'?panelFold('personnel','Personal',fire):fire
+  const file=button('Personalakte','staffFile:'+w.serial)
+  const review=panelFold('personnel','Personal',file+fire)
   const controls=dismissalVisitor===v?'':'<div class="briefing-options">'+knock+review+'</div>'
   return '<div class="briefing-speaker">'+personnelFace(w,s,mood)+'<div><strong>'+properName(w.name)+' '+staffStars(w)+'</strong>'+
     '<div>'+w.job+' · '+traits[w.trait]+'</div><div class="briefing-mood"><span>Stimmung</span>'+moodMeter(mood)+mood+' %</div></div>'+controls+'</div>'

@@ -475,6 +475,9 @@ def check(engine):
 
         # The review button is reversible. Only the identified visitor may be dismissed.
         request('mentor', 43)
+        personnel = office.locator('details[data-fold=personnel] summary')
+        assert office.locator('[data-action="briefing:fire"]').is_hidden()
+        personnel.click()
         click('fire')
         assert js('state.workers.includes(speaker)') and js('speaker.name') in office.inner_text()
 
@@ -487,6 +490,7 @@ def check(engine):
         capture('review')
         click('cancel')
         assert js('state.workers.includes(speaker)') and 'Lehrgang' in office.inner_text()
+        personnel.click()
         click('fire')
         assert '3 Monate' in office.inner_text()
         click('terminate')

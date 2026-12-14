@@ -23,6 +23,7 @@ function buttonHelp(btn) {
   if(btn.id==='clearLayer') return actionHelp('overlay','Keine')
   if(btn.closest('#layerMenu')) return layerHelp(btn)
   if(btn.dataset.rating) return staffSkillHelp(btn)
+  if(command==='staffFile') return tr('Personalakte öffnen')
   if(command==='fileBack') return btn.closest('.briefing')?tr(briefingHelp.back):actionHelp('back')
   if(command==='assign'&&!btn.disabled) {
     const w=state.workers.find(worker=>worker.serial===personSerial)

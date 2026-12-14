@@ -67,7 +67,20 @@ def staff_proposal(page, touch):
         return state.time
     }""")
     assert js("sameVisit.innerText.includes(patentTitle('p0'))")
+    personnel = visit.locator('details[data-fold=personnel]')
+    dismissal = personnel.locator('[data-action="briefing:fire"]')
+    assert personnel.is_visible() and dismissal.is_hidden()
     click('briefing:admit')
+    assert dismissal.is_hidden()
+    assert visit.locator('.primary-action').get_attribute('data-action') == 'briefing:advice'
+
+    # The personnel file leaves this invention, the inventor and the clock intact.
+    hit(personnel.locator('summary'))
+    assert dismissal.is_visible()
+    hit(personnel.locator('[data-action^="staffFile:"]'))
+    assert js("state.patents.cases.p0.author.name") in visit.locator('.dossier').inner_text()
+    click('fileBack')
+    assert dismissal.is_hidden() and js('sameVisit === $("#win-briefing") && state.money === 1000')
     assert visit.locator('h3').inner_text() == js("patentTitle('p0')")
     assert 'Anmeldefrist' in visit.inner_text() and 'Anmeldegebühr' in visit.inner_text()
     assert visit.locator('.patent-origin').is_visible()
@@ -79,6 +92,7 @@ def staff_proposal(page, touch):
     assert js("decisionDesk.open && !briefingShelf.firstChild && briefingFocus.site.office && !transitions")
     assert js("sameVisit===$('#win-briefing') && state.money===1000")
     assert visit.locator('[data-action="patentFile:p0"]').is_disabled()
+    assert dismissal.is_hidden() and visit.locator('.primary-action').get_attribute('data-action') == 'lawyers:1'
     if touch:
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             js('code=>{languageChoice=code;updateLanguage()}', code)
@@ -91,6 +105,7 @@ def staff_proposal(page, touch):
         "[$('#win-briefing .content').clientHeight,$('#win-briefing .content').scrollHeight]")
     click('lawyers:1')
     assert js("state.money===1000-lawyerFee && patentWorkload(state)===0")
+    assert visit.locator('.primary-action').get_attribute('data-action') == 'patentFile:p0'
     click('patentFile:p0')
     assert visit.locator('.invention.pending').is_visible() and visit.bounding_box() == frame
     assert js("""state.money===1000-lawyerFee-patentCost('p0') && state.patents.cases.mpress.filed===undefined &&
