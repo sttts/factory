@@ -232,7 +232,10 @@ function openPanel(id,subject) {
   delete win.returnTo
   delete win.fileView
   delete win.raiseQuote
-  if(id==='hire') delete win.hireQuote
+  if(id==='hire') {
+    delete win.hireQuote
+    delete win.hireReceipt
+  }
   if(id==='paper'&&subject?.month!=null) win.extraPage=state.editions.pages.indexOf(subject)
   if(id==='market') {
     setProductReturn(win)
@@ -537,16 +540,18 @@ function act(win,action) {
       break
     }
     case 'hire':
-      hire(s,n)
+      if(hire(s,n)) delete win.hireReceipt
       roster(s,mapOf(s))
       break
     case 'hirePreview':
+      delete win.hireReceipt
       win.hireQuote=n?recruitmentGroup(s,n,win.hireQuote?.origin):null
       win.querySelector('.content').scrollTop=0
       break
     case 'groupHire':
       if(win.hireQuote?.workers.length===n&&hireGroup(s,win.hireQuote)) {
         delete win.hireQuote
+        win.hireReceipt=n
         roster(s,mapOf(s))
         win.querySelector('.content').scrollTop=0
       }

@@ -252,7 +252,10 @@ def check(engine):
         page.locator('header [data-panel=paper]').focus()
         page.keyboard.press('Tab')
         bubble.wait_for()
-        assert js("document.activeElement===$('#guide')") and bubble.inner_text()==js("goalHelp()")
+
+        # WebKit normalizes a visible pre-line break to a space in innerText.
+        assert js("document.activeElement===$('#guide')") and bubble.text_content() == js("goalHelp()")
+        assert bubble.evaluate("el=>getComputedStyle(el).whiteSpace") == 'pre-line'
         page.keyboard.press('Escape')
         page.locator('#business [data-deal=lab]').focus()
         page.keyboard.press('Tab')
