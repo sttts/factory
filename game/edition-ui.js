@@ -17,7 +17,10 @@ function editionSubject(e) {
 
 // Match the printed year rather than today's workshop. Each strip has its own decade and cast.
 function photoSetting(e,index) {
-  if(e.kind==='product'&&!e.product&&e.qty===1) return e.successor?'mayor otto':'mayor'
+  if(e.kind==='product'&&!e.product&&e.qty===1) {
+    const {generation}=exhibitIndex(0,e)
+    return 'mayor'+(e.successor?' otto':'')+(generation?' tasting-'+generation:'')
+  }
   const decade=Math.min(7,Math.floor((year(e)-1950)/10))
   if(decade===0&&e.kind==='patent') return 'lab'
   if(decade===0&&e.kind==='machine'&&index%2===0) return 'ceremony'
@@ -26,24 +29,65 @@ function photoSetting(e,index) {
   return 'strip sheet-'+(series*2+(decade>>2))+' frame-'+(decade%4)
 }
 
-// Each sheet has four rows of 200 px. Wide items share the gutter with their narrower neighbour.
-const exhibitEdges={11:588,31:587,37:212,41:205,43:593,45:202,47:592,54:406,55:616,57:189,58:403,59:590,61:210,62:389}
-function exhibitArt(id) {
-  const x=id%4*200,y=Math.floor(id/4)%4
-  const left=exhibitEdges[id]??x,width=(exhibitEdges[id+1]??x+200)-left
-  const style='--slice:'+width/200+';background-position:'+left*100/(800-width)+'% '+y*100/3+'%'
-  return '<i class="exhibit plate-'+Math.floor(id/16)+'" style="'+style+'"></i>'
+// Each entry gives the sheet, first row and launch years. A prototype uses the earliest design.
+// The car series follows the two Kolf launches. No new fields are needed in old newspapers.
+const exhibitGenerations={
+  11:['motor',0,1950,1960,1970,1980,1990,2000,2010,2020],
+  12:['motor',2,1950,1960,modelCards.get('wolf1').launch,modelCards.get('wolf2').launch,1990,2000,2010,2020],
+  22:['road',0,1950,1970,1990,2010], 33:['road',1,1960,1980,2000,2020],
+  34:['road',2,1960,1980,2000,2020], 47:['road',3,1980,1990,2000,2010],
+  19:['drive',0,1950,1970,1990,2010], 20:['drive',1,1950,1970,1990,2010],
+  21:['drive',2,1950,1970,1990,2010], 42:['drive',3,1980,1990,2000,2010],
+  14:['sea',0,1950,1960,1980,2010], 32:['sea',1,1950,1960,1980,2010],
+  44:['sea',2,1960,1970,1990,2020], 35:['sea',3,1950,1960,1980,2010],
+  13:['flight',0,1950,1960,1980,2010], 36:['flight',1,1960,1970,1990,2020],
+  53:['flight',2,1990,2000,2010,2020], 54:['flight',3,1990,2000,2010,2020],
+  57:['future',0,2000,2010,2020,2030], 58:['future',1,2000,2010,2020,2030],
+  59:['future',2,2010,2020,2030,2040], 60:['future',3,2010,2020,2030,2040],
+  4:['home',0,1960,1980,2000,2020], 5:['home',1,1980,1990,2000,2020],
+  28:['home',2,1950,1970,1990,2020], 37:['home',3,1960,1980,2000,2020],
+  38:['media',0,1960,1980,2000,2020], 39:['media',1,1970,1990,2000,2020],
+  45:['media',2,1980,1990,2000,2020], 51:['media',3,1990,2000,2010,2020],
+  48:['digital',0,1990,2000,2010,2020], 55:['digital',1,2000,2010,2020,2030],
+  6:['digital',2,1990,2000,2010,2020], 7:['digital',3,2000,2010,2020,2030],
+  40:['works',0,1980,1990,2000,2020], 41:['works',1,1980,1990,2000,2020],
+  46:['works',2,1990,2000,2010,2020], 56:['works',3,2000,2010,2020,2030],
+  0:['tins',0,1950,1970,1990,2010], 1:['tins',1,1950,1970,1990,2010],
+  2:['tins',2,1950,1970,1990,2010], 3:['tins',3,1960,1980,2000,2020],
+  10:['interior',0,1950,1970,1990,2010], 23:['interior',1,1950,1970,1990,2010],
+  24:['interior',2,1950,1970,1990,2010], 31:['interior',3,1950,1970,1990,2010],
+  17:['fashion',0,1950,1970,1990,2010], 18:['fashion',1,1950,1970,1990,2010],
+  29:['fashion',2,1950,1970,1990,2010], 30:['fashion',3,1960,1980,1990,2010],
+  16:['goods',0,1950,1970,1990,2010], 25:['goods',1,1950,1970,1990,2010],
+  26:['goods',2,1950,1970,1990,2010], 27:['goods',3,1950,1970,1990,2010],
+  9:['materials',0,1950,1970,1990,2010], 15:['materials',1,1950,1970,1990,2010],
+  43:['materials',2,1960,1980,2000,2020], 61:['materials',3,2010,2020,2030,2040],
+  8:['energy',0,2000,2010,2020,2030], 49:['energy',1,1980,1990,2000,2020],
+  50:['energy',2,1980,1990,2000,2020], 52:['energy',3,1990,2000,2010,2020]
+}
+function exhibitIndex(id,e) {
+  const [sheet,row,...years]=exhibitGenerations[id]
+  const at=year(e)
+
+  // A named order for an earlier car can finish after the next model has reached the market.
+  const car=id===12&&modelCards.get(e.model)
+  const vintage=car&&modelFamily.get(id).some(c=>c.launch>car.launch&&c.launch<=at)?car.launch:at
+  const generation=Math.max(0,years.findLastIndex(y=>y<=vintage))
+  return {sheet,cell:row*4+generation,generation}
+}
+function exhibitArt(id,e) {
+  const {sheet,cell}=exhibitIndex(id,e)
+  const pos=(cell%4)*100/3+'% '+Math.floor(cell/4)*100/3+'%'
+  return '<i class="exhibit plate-'+sheet+'" style="background-position:'+pos+'"></i>'
 }
 function editionPhoto(e,index) {
   const setting=photoSetting(e,index)
   const item=editionSubject(e)
-  const card=e.model&&modelCards.get(e.model)
   let object=''
   if(!setting.startsWith('mayor')) {
-    if(card&&(e.product===12||e.qty===100)) object=modelArt(card)
-    else if(typeof item==='number') object=exhibitArt(item)
+    if(typeof item==='number') object=exhibitArt(item,e)
     else object='<canvas data-photo="'+index+'" width="312" height="288"></canvas>'
-    if(e.kind==='patent'||e.kind==='research') object+=exhibitArt(e.kind==='patent'?63:62)
+    if(e.kind==='patent'||e.kind==='research') object+='<i class="badge '+e.kind+'"></i>'
   }
   return '<span class="extra-photo '+setting+'" aria-hidden="true">'+object+'</span>'
 }

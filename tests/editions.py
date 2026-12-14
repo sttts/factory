@@ -175,7 +175,8 @@ def sawmill(browser):
     department(page, 'paper')
     article = page.locator('#win-paper .extra-story')
     assert 'Schnittholz' in article.inner_text() and 'Brett & Söhne' in article.inner_text()
-    assert article.locator('.strip .plate-0').count() == 1
+    assert article.locator('.strip .plate-materials').count() == 1
+    assert article.locator('.exhibit').evaluate('el=>el.style.backgroundPosition==="0% 0%"')
 
     # An old bookmark must not hide today's news. Its original issue remains one click away.
     page.locator('#win-paper [data-action=close]').first.click()
@@ -201,6 +202,78 @@ def sawmill(browser):
     page.locator('#win-paper [data-action="extraPage:2"]').click()
     assert all(word in article.inner_text() for word in ('1.000', 'Hammer', 'Lieferschein'))
     page.close()
+
+
+def generations(page):
+    """Check the foreground itself. A new backdrop alone must never pass as a new model."""
+    counts = page.evaluate("""async()=>{
+        const proof=document.createElement('section')
+        document.body.append(proof)
+        const frames=new Set(),sheets=new Set(),paintings=new Set()
+        const canvas=document.createElement('canvas')
+        canvas.width=canvas.height=160
+        const ctx=canvas.getContext('2d',{willReadFrequently:true})
+        const subject=(product,y,props={})=>{
+            const e={kind:'product',qty:100,product,month:Math.max(0,releaseMonth(y)),...props}
+            proof.innerHTML=editionPhoto(e,0)
+            return proof.querySelector('.exhibit')
+        }
+        for(const id of products.keys()){
+            const [,,...years]=exhibitGenerations[id]
+            if(years.length!==([11,12].includes(id)?8:4)) throw Error('Missing designs for '+id)
+            let previous
+            for(const y of years){
+                const item=subject(id,y),key=item.outerHTML
+                if(frames.has(key)) throw Error('Repeated product '+id+' in '+y)
+                if(previous&&subject(id,y-1).outerHTML!==previous) throw Error('Premature change '+id+' in '+y)
+                if(!sheets.has(item.className)){
+                    const img=new Image()
+                    img.src=getComputedStyle(item).backgroundImage.split('"')[1]
+                    await img.decode()
+                    if(img.naturalWidth!==800||img.naturalHeight!==800) throw Error(item.className)
+                    sheets.add(item.className)
+
+                    // Compare the decoded artwork too. Distinct CSS offsets could point at identical drawings.
+                    ctx.clearRect(0,0,160,160)
+                    ctx.drawImage(img,0,0,160,160)
+                    for(let y=0;y<160;y+=40) for(let x=0;x<160;x+=40){
+                        const pixels=ctx.getImageData(x,y,40,40).data
+                        if(!pixels.some(n=>n)) throw Error('Empty picture on '+item.className)
+                        paintings.add(String.fromCharCode(...pixels))
+                    }
+                }
+                frames.add(key)
+                previous=key
+            }
+            if(subject(id,1950).outerHTML!==subject(id,years[0]).outerHTML||
+                subject(id,2150).outerHTML!==previous) throw Error('Missing prototype or final design '+id)
+        }
+
+        // Completion date, order identity and article type all survive a trip through the archive.
+        const first=subject(11,1950).outerHTML,bike=subject(11,1980).outerHTML
+        const classic=subject(12,1974,{model:'wolf1'}).outerHTML
+        if(first===bike||classic===subject(12,1983,{model:'wolf2'}).outerHTML||
+            classic!==subject(12,1985,{model:'wolf1'}).outerHTML) throw Error('Wrong model')
+        for(const props of [{qty:1},{qty:1000},{kind:'line'},{kind:'branch'},
+            {product:null,kind:'research',tech:productTech(11)},{product:null,kind:'patent',key:'p11'}]){
+            if(subject(11,1980,props).outerHTML!==bike) throw Error(JSON.stringify(props))
+        }
+        const portraits=new Set()
+        for(const month of [0,240,480,720]){
+            for(const successor of [true,false]){
+                portraits.add(photoSetting({kind:'product',product:0,qty:1,successor,month},0))
+            }
+        }
+        const old={kind:'product',product:11,qty:1,month:releaseMonth(1980)}
+        const photo=editionPhoto(old,0)
+        const month=state.month
+        state.month=releaseMonth(2020)
+        if(editionPhoto(old,0)!==photo) throw Error('Aged photograph')
+        state.month=month
+        proof.remove()
+        return [frames.size,paintings.size,sheets.size,portraits.size]
+    }""")
+    assert counts == [256, 256, 16, 8], counts
 
 
 # Every machine, fixture, upgrade, process, patent and product must draw a nonempty plate.
@@ -260,6 +333,7 @@ def proofs(browser):
         return [b.pages.length,backgrounds.size]
     }""")
     assert result[0] > 500 and result[1] == 24, result
+    generations(page)
     page.close()
 
 

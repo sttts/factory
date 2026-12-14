@@ -58,6 +58,15 @@
 }
 .extra-photo.mayor { background-image:url(extra-mayor.webp); aspect-ratio:1.92 }
 .extra-photo.otto { background-image:url(extra-otto.webp) }
+.extra-photo.mayor[class*="tasting-"] {
+  background-image:url(extra-tasting.webp);
+  background-size:207% 305%;
+  background-position-x:1%;
+}
+.extra-photo.otto[class*="tasting-"] { background-position-x:99% }
+.extra-photo.tasting-1 { background-position-y:.4% }
+.extra-photo.tasting-2 { background-position-y:50% }
+.extra-photo.tasting-3 { background-position-y:99.6% }
 .extra-photo.ceremony { background-image:url(extra-ceremony.webp) }
 .extra-photo.lab { background-image:url(extra-lab.webp) }
 .extra-photo.strip { background-size:100% 412% }
@@ -71,7 +80,7 @@
 .extra-photo.frame-1 { background-position-y:33.5% }
 .extra-photo.frame-2 { background-position-y:66.5% }
 .extra-photo.frame-3 { background-position-y:99.52% }
-.extra-photo canvas,.extra-photo .model-art {
+.extra-photo canvas {
   display:grid;
   place-items:center;
   position:absolute;
@@ -80,7 +89,6 @@
   bottom:7%;
   filter:drop-shadow(1px 3px 1px #59300c47);
 }
-.extra-photo .model-art { width:35%; bottom:10%; aspect-ratio:1 }
 .extra-photo::after {
   content:"";
   position:absolute;
@@ -160,23 +168,37 @@
   #paperDrop .extra-read { clear:both }
 }
 
-.extra-photo .exhibit {
+.extra-photo .exhibit,.extra-photo .badge {
   position:absolute;
-  width:calc(34% * var(--slice));
-  aspect-ratio:var(--slice);
-  bottom:10%;
-  background-size:auto 400%;
+  width:36%;
+  aspect-ratio:1;
+  bottom:9%;
+  background-size:400% 400%;
   background-repeat:no-repeat;
   filter:drop-shadow(1px 3px 2px #4c24082b);
 }
-.extra-photo .exhibit:not(:first-child) {
-  width:calc(14% * var(--slice));
+.extra-photo .badge {
+  width:14%;
   bottom:6%;
   right:24%;
   transform:rotate(12deg);
+  background-image:url(extra-badges.webp);
+  background-size:200% 100%;
 }
-.exhibit.plate-0 { background-image:url(exhibits-0.webp) }
-.exhibit.plate-1 { background-image:url(exhibits-1.webp) }
-.exhibit.plate-2 { background-image:url(exhibits-2.webp) }
-.exhibit.plate-3 { background-image:url(exhibits-3.webp) }
-.extra-photo .model-art { mix-blend-mode:multiply }
+.extra-photo .badge.patent { background-position-x:100% }
+.exhibit.plate-motor { background-image:url(vintage-motor.webp) }
+.exhibit.plate-road { background-image:url(vintage-road.webp) }
+.exhibit.plate-drive { background-image:url(vintage-drive.webp) }
+.exhibit.plate-sea { background-image:url(vintage-sea.webp) }
+.exhibit.plate-flight { background-image:url(vintage-flight.webp) }
+.exhibit.plate-future { background-image:url(vintage-future.webp) }
+.exhibit.plate-home { background-image:url(vintage-home.webp) }
+.exhibit.plate-media { background-image:url(vintage-media.webp) }
+.exhibit.plate-digital { background-image:url(vintage-digital.webp) }
+.exhibit.plate-works { background-image:url(vintage-works.webp) }
+.exhibit.plate-tins { background-image:url(vintage-tins.webp) }
+.exhibit.plate-interior { background-image:url(vintage-interior.webp) }
+.exhibit.plate-fashion { background-image:url(vintage-fashion.webp) }
+.exhibit.plate-goods { background-image:url(vintage-goods.webp) }
+.exhibit.plate-materials { background-image:url(vintage-materials.webp) }
+.exhibit.plate-energy { background-image:url(vintage-energy.webp) }
