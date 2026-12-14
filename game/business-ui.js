@@ -392,7 +392,7 @@ function orderRow({order,stage}) {
     detail.innerHTML='<div class="order-controls"><button data-queue="up">↑</button><button data-queue="down">↓</button>'+remove+
       '</div><small class="order-effect"></small>'
   }
-  detail.append(document.createElement('div'))
+  detail.prepend(document.createElement('div'))
   row.append(detail)
   return row
 }
@@ -477,7 +477,7 @@ function refreshOrders(win,s) {
     detail.hidden=!expanded
     if(expanded) {
       if(n) renderQueuePreview(row,n-1,plans,swaps)
-      updateOrderSection(detail.lastElementChild,orderDetail(s,entry,figures))
+      updateOrderSection(detail.firstElementChild,orderDetail(s,entry,figures))
     }
   }
   for(const row of prior.values()) row.remove()

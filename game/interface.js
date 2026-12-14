@@ -244,6 +244,7 @@ function openPanel(id,subject) {
     win.orderQuery=''
     if(subject==='queued') win.expandedOrder=null
   }
+  if(id==='prepare') win.preparedLot=subject
   if(id==='parts') win.partAdvice=subject
   if(id==='labMachines') {
     win.machineOffer=subject

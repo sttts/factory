@@ -304,9 +304,13 @@ function orderPlan(s,order) {
   return plan
 }
 
-// Use the buyer's actual lot and the same production queue for the comparison and the product sheet.
+// A signed quote already holds its place in the queue. Do not schedule a second lot for the preview.
+function offerQuote(s,id,order=acceptedQuote(s,s.contracts[id])||s.contracts[id]) {
+  const e=orderCost(s,order)
+  return {order,...e,rate:e.net/e.months}
+}
 function marketQuote(s,id) {
-  const job=s.contracts[id],estimate=orderCost(s,job)
+  const estimate=offerQuote(s,id),job=estimate.order
   const profit=estimate.net/job.qty
   return {job,estimate,profit,margin:Math.round(100*profit/job.price)}
 }
