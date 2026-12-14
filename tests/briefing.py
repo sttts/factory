@@ -525,6 +525,25 @@ def check(engine):
                 s.problemFollowup.action==='stagger' && s.problemFollowup.witness===v.serial
         }""")
         click('thanks')
+
+        # A phone call about a failing drive stays at the machine, even while the office is being rebuilt.
+        page.set_viewport_size({'width': 390, 'height': 844})
+        js("""()=>{
+            const s=state=startShift(state.identity)
+            Object.assign(s.presses[0],{health:6,auto:false})
+            const key=briefingTopics(s).find(t=>t.kind==='wear').key
+            s.fittings[0].buildUntil=s.time+6
+            s.briefings={count:0,bonuses:0,heard:[],next:0,current:{
+                key,serial:1,urgent:true,remote:true,phase:'knock',start:s.time}}
+            updateUI(true)
+        }""")
+        assert 'Anruf annehmen' in office.inner_text() and 'Dringend' in office.inner_text()
+        assert js('!briefingPose(state) && briefingFocus.site.machine===state.presses[0]')
+        click('admit')
+        click('advice')
+        click('service')
+        assert js('state.presses[0].service>0 && waitingFor.ordered')
+        click('thanks')
         assert not errors, errors[:2]
         print(engine.name, 'office visits OK', flush=True)
 
