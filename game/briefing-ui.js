@@ -300,8 +300,11 @@ function briefingPanel(s,win) {
         retry?'':officeChoice('Später','later'),officeChoice('Abwimmeln','dismiss'))
   }
 
+  // Keep the payment explicit on the compact strip above an open file.
+  const shelved=win.parentElement===briefingShelf
+  const bonus=shelved?'Prämie · −':'Prämie zahlen · '
   const answer=group(officeChoice('Danke!','thanks'),...Object.entries(briefingBonuses).map(([action,amount])=>
-    officeChoice('Prämie zahlen · '+mark(amount),action,s.money<amount)))
+    officeChoice(bonus+mark(amount),action,s.money<amount)))
 
   // Open the exact application in this paused conversation, also after a save or a handover.
   if(file) {
@@ -332,7 +335,7 @@ function briefingPanel(s,win) {
 
   // A phone report can arrive during an unrelated build. Service still checks this particular drive.
   const remedy=t&&!v.ordered&&officeRemedy(s,t)
-  const make=t?.kind==='make',shelved=win.parentElement===briefingShelf
+  const make=t?.kind==='make'
 
   // The parts window repeats the advice. A buyer browsing offers still needs the booked supplier.
   if(shelved&&make&&panels.lastElementChild?.partAdvice?.order===s.job) return header+answer

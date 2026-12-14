@@ -750,12 +750,15 @@ function partStage(s,type,{id,output,next}={}) {
   }).join('')
   const image=listedForConstruction(s,type)?'<span aria-hidden="true" data-plan="'+type+'"><canvas></canvas></span>':''
   const stock=freeParts(s,type)
+
+  // Keep the recommended build beside its machine, above the inventory link on small screens.
+  const inventory=row(output?componentLink(type,id):item,'Freier Bestand · '+stock)+tools
+  const action=installed.length?panelFold('expand-'+(output||type)+'-'+type,'Kapazität erweitern',plan):
+    '<div class="'+(next===type?'part-next':'')+'">'+plan+'</div>'
   return '<div class="part-stage" data-stage-part="'+type+'">'+
     '<div class="part-tool">'+image+'<div><b>'+name+'</b><small>'+(installed.length?tr('Vorhanden')+' · '+installed.length:'Fehlt')+
       '</small></div></div>'+
-    row(output?componentLink(type,id):item,'Freier Bestand · '+stock)+tools+
-    (installed.length?panelFold('expand-'+(output||type)+'-'+type,'Kapazität erweitern',plan):
-      '<div class="'+(next===type?'part-next':'')+'">'+plan+'</div>')+'</div>'
+    (next===type?action+inventory:inventory+action)+'</div>'
 }
 
 function partsPanel(s,win) {
