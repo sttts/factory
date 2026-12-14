@@ -417,7 +417,7 @@ function followBriefing(s,v,win,action) {
     proposeWork({kind:'add',cells},equipmentPoint(cells[0]))
   } else if(fix.vent) {
     const source=t.kind==='heat'?climateSources(s,true).find(o=>o.fast)?.p:leakingMachine(s)
-    inspectExhaust(s,source)
+    inspectExhaust(s,source,undefined,v)
   } else if(fix.plan) {
     startPlanner(fix.target)
     if(fix.fenceTool) beginConstruction('fence')
