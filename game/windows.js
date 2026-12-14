@@ -1086,6 +1086,11 @@ function alertLevel(el,level) {
 
 function refreshPanel(win) {
   if(win.classList.contains('stowed')||win===pressedPanel||win.querySelector('.catalog-search input:focus')) return
+  // Restore after the inspector and its back row occupy their final height again.
+  if(win.inspectionTop!==undefined) {
+    win.querySelector('.content').scrollTop=win.inspectionTop
+    delete win.inspectionTop
+  }
   const route=win.upgradeGoal===undefined?'':upgradePath(state,win.upgradeGoal)
   if(win.dataset.kind==='object'&&win.owner!==state&&state.objects.includes(selected)) {
     if(win.pinned) return win.remove()

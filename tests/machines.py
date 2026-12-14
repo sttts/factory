@@ -66,6 +66,43 @@ def play(engine):
         head = page.locator('#win-press0 .station-summary')
         assert 'Durchgang blockiert' in head.inner_text()
         capture('jam')
+        # Show a cart without losing the maintenance row. A separate detail trip restores even a nested inspector.
+        for width, height in ((1440, 850), (390, 844)):
+            touch = width == 390
+            page.set_viewport_size({'width': width, 'height': height})
+            if touch:
+                js("openPanel('order');openPanel('press0');render(state);updateUI(true)")
+            page.wait_for_function('camera.width===innerWidth && !sceneDirty')
+            js("""()=>{
+                window.sourcePress=$('#win-press0')
+                sourcePress.querySelector('[data-action=find]').scrollIntoView({block:'center'})
+            }""")
+            position = """()=>{
+                const care=sourcePress.querySelector('[data-action=care]')
+                return [sourcePress===panels.lastElementChild,sourcePress.querySelector('.content').scrollTop,
+                        care.getBoundingClientRect().top,sourcePress.querySelector('.station-tabs [aria-pressed=true]').dataset.action]
+            }"""
+            origin = js(position)
+            assert origin[0] and origin[1] > 0 and origin[3] == 'stationTab:run'
+            for command in ('find', 'panel:cart', 'back'):
+                control = act(command)
+                (control.tap if touch else control.click)()
+                page.wait_for_function('!sceneDirty')
+                if command == 'panel:cart':
+                    assert page.locator('#win-cart').is_visible()
+                    continue
+                assert js(position) == origin, (width, command, origin, js(position))
+                if command == 'find':
+                    assert js("""()=>{
+                        const [u,v]=iso(state.cart.x+.5,state.cart.y+.5,.8)
+                        const x=camera.x+u*camera.scale,y=camera.y+v*camera.scale+world.getBoundingClientRect().top
+                        return !$('#win-cart') && focusIDs.has('cart') && document.elementFromPoint(x,y)===world
+                    }""")
+                    capture(f'cart-focus-{width}')
+            assert js("serialize(state)") == before
+        page.set_viewport_size({'width': 1440, 'height': 850})
+        js("panels.replaceChildren();openPanel('press0');updateUI(true)")
+
         act('stationTab:improve').click()
         assert 'Werkzeugbau' in page.locator('#win-press0 .upgrades').inner_text()
         assert 'Durchgang blockiert' in head.inner_text()

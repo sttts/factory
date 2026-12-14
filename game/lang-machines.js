@@ -38,6 +38,7 @@ edit:stagger|Versetzt sofort die Pausen. Die Tür wird nicht gebaut. Die Stimmun
 `)
 
 registerLocale(`
+Wagen öffnen|Open cart|Ouvrir le chariot|Apri carrello|Abrir carretilla|台車の詳細|打开手推车
 Betrieb|Operation|Exploitation|Attività|Operación|運転|运行
 Ausbau|Upgrades|Améliorations|Migliorie|Mejoras|改良|升级
 Erst die Abnahme prüfen. Mehr Lager bindet Kapital.|Check the next station first. More storage ties up capital.|Vérifie d’abord le poste suivant. Un stockage accru immobilise du capital.|Verifica prima la stazione successiva. Le scorte extra immobilizzano capitale.|Revisa primero el siguiente puesto. Más existencias inmovilizan capital.|まず次の工程を確認。過剰在庫は資金を圧迫します。|先检查下游工位。额外库存会占用资金。
@@ -62,6 +63,7 @@ Mit dem Stern am Fenster merkst du dir Maschinen, Werke und Menüs.|Use the star
 `)
 
 registerDialogHelp(`
+panel:cart|Öffnet den Teilewagen mit Ladung, Wartezeit und Hinweisen zum Durchgang.|Open the parts cart to check its load, wait time and passage.|Ouvre le chariot pour voir sa charge, son temps d’attente et le passage.|Apri il carrello per vedere carico, attesa e passaggio.|Abre la carretilla para ver la carga, la espera y el paso.|台車の積み荷、待ち時間、通路の情報を開きます。|打开零件车，查看载货量、等待时间和通道状况。
 stationTab:run|Zeigt Bestand, Takt und Auslastung.|View stock, cycle time and utilisation.|Consulte le stock, la cadence et l’utilisation.|Mostra scorte, tempi e utilizzo.|Consulta existencias, ritmo y uso.|在庫、サイクル時間、稼働率を表示。|查看库存、节拍及利用率。
 stationTab:improve|Prüfe Wirkung, Preis und Dauer vor Forschung oder Einbau.|Check effect, cost and timing before research or installation.|Vérifie l’effet, le coût et le délai avant la recherche ou l’installation.|Verifica effetto, prezzo e durata prima di ricerca o montaggio.|Revisa efecto, precio y plazo antes de investigar o instalar.|研究・設置の前に効果、価格、所要時間を確認。|研发或安装前检查效果、价格和耗时。
 stationTab:staff|Zeigt Besetzung, Eignung und Arbeitsbedingungen an diesem Platz.|See staffing, suitability and conditions at this station.|Consulte l’équipe, ses aptitudes et ses conditions de travail.|Mostra personale, idoneità e condizioni di lavoro.|Revisa personal, aptitud y condiciones del puesto.|この持ち場の配置、適性、労働環境を確認。|查看该工位的人员、适配度和工作环境。
