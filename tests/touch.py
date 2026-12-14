@@ -364,12 +364,12 @@ def check(engine):
                     const bar=document.querySelector('header')
                     const footer=document.querySelector('footer')
                     const menu=$('#gameMenu'),help=footer.querySelector('[data-panel=help]')
-                    const logo=menu.querySelector('.game-logo'),art=logo.getBoundingClientRect()
+                    const logo=menu.querySelector('img'),size=menu.offsetHeight
                     const keys=[...bar.querySelectorAll('button'),$('#business [data-deal=lab]'),help]
                     const fits=el=>el.scrollWidth<=el.clientWidth+1
-                    return menu===bar.firstElementChild&&!menu.textContent.trim()&&menu.querySelector('svg')&&
-                      getComputedStyle(logo).backgroundImage!=='none' && art.height>=menu.clientHeight-4 &&
-                      Math.abs(art.width*656/848-art.height)<1 && menu.scrollWidth<=menu.clientWidth+1 &&
+                    return menu===bar.firstElementChild&&!menu.textContent.trim()&&!menu.querySelector('svg')&&
+                      logo.naturalWidth===192&&menu.offsetWidth===size&&logo.offsetWidth===size&&logo.offsetHeight===size&&
+                      menu.nextElementSibling.offsetLeft===size+3&&
                       !footer.querySelector('#audio,#language')&&help.getBoundingClientRect().right>=innerWidth-6&&
                       [$('#date'),$('#money'),$('#cashflow'),$('#account')].every(fits)&&bar.scrollWidth<=innerWidth+1&&footer.scrollWidth<=innerWidth+1&&
                       keys.every(k=>{

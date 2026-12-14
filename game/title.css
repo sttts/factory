@@ -1,14 +1,6 @@
 /* One print supplies the cover and both portraits, including in the offline edition. */
 :root { --box-art:url(title.webp) }
 
-/* The enamel plate occupies the left 848 x 656 pixels of the cover, starting at y=66. */
-.game-logo {
-  height:100%; flex:none; aspect-ratio:848/656;
-  background:var(--box-art) left 23.16% / 197.17% auto no-repeat;
-  clip-path:polygon(0 13%,10% 1.5%,48% 1.5%,51% 0,54% 1.5%,91% 2%,100% 13%,100% 78%,
-    90% 92%,66% 93%,63% 97%,50% 99%,20% 98%,8% 100%,5% 97%,5% 87%,0 79%);
-}
-
 /* The imprint stays in the menu heading and opens on the same stationery as registration. */
 #showImprint {
   width:auto; min-height:29px; padding:4px 9px; color:#ffedc8;

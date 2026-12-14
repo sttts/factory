@@ -53,9 +53,10 @@ for(const path of ['favicon.ico','icons','site.webmanifest']) {
 const pack=page=>page.replace('</body>',()=>program+'</body>')
 writeFileSync(new URL('index.html',site),pack(html))
 
-// The downloadable file only needs the tab icon and must work without adjacent files.
+// Embed both the tab and menu icons in the standalone file.
+const png=file=>'data:image/png;base64,'+readFileSync(new URL(file,root)).toString('base64')
 const offline=html.replace(/<link rel="(icon|apple-touch-icon|manifest)" href="([^"]+)"[^>]*>/g,(tag,rel,file)=>{
   if(rel!=='icon'||!file.endsWith('.png')) return ''
-  return tag.replace(file,'data:image/png;base64,'+readFileSync(new URL(file,root)).toString('base64'))
-})
+  return tag.replace(file,png(file))
+}).replace(/src="(icons\/[^"]+\.png)"/g,(_,file)=>'src="'+png(file)+'"')
 writeFileSync(new URL('dist/Factory.html',root),pack(offline))

@@ -13,6 +13,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
     page = browser.new_page()
     page.goto(f'http://127.0.0.1:{server.server_port}/site/')
     page.locator('#boxArt').wait_for()
+    logo = page.locator('#gameMenu img')
+    assert logo.evaluate("img => img.src.endsWith('/site/icons/android-192.png') && img.naturalWidth === 192")
 
     # Decode the linked images in Chromium, accounting for manifest-relative paths.
     page.evaluate("""async () => {
@@ -44,4 +46,5 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
     page.goto((dist / 'Factory.html').as_uri())
     assert page.locator('link[rel="icon"]').get_attribute('href').startswith('data:image/png;base64,')
     assert not page.locator('link[rel="manifest"],link[rel="apple-touch-icon"]').count()
-    print('Pages launch icons and portable favicon OK')
+    assert logo.evaluate("img => img.src.startsWith('data:image/png;base64,') && img.naturalWidth === 192")
+    print('Pages launch icons, portable favicon and menu logo OK')

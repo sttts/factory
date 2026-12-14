@@ -42,7 +42,7 @@
   #dealPages > button { min-width:38px }
 }
 @media (min-width:520px) and (max-height:490px) {
-  header,footer { height:44px }
+  header,footer { --bar-height:44px }
   #business [data-deal] { padding:1px 5px 6px; gap:4px }
   #business i { bottom:2px; height:4px }
   #business small { margin-top:0 }
