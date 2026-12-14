@@ -95,6 +95,29 @@ def exercise(browser, touch):
     hit(paper.locator('[data-action="extraPage:2"]'))
     assert 'Automatische Zuführung' in paper.locator('.extra-story').inner_text()
     assert paper.locator('.extra-photo canvas').evaluate('c=>c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(x=>x)')
+
+    # Let the automatic scroll finish before switching from the screen to the keyboard.
+    page.mouse.move(1, 1)
+    js('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))')
+
+    # Even on the phone the page arrows and the punchline fit together. A hover must leave the headline clear.
+    assert paper.locator('.extra-insert').evaluate("""el=>{
+        const area=el.closest('.content').getBoundingClientRect()
+        const top=el.querySelector('.extra-nav').getBoundingClientRect().top
+        const bottom=el.querySelector('.extra-copy').getBoundingClientRect().bottom
+        return top>=area.top && bottom<=area.bottom+1
+    }""")
+    if touch:
+        paper.locator('[data-action="extraPage:1"]').focus()
+        page.keyboard.press('Tab')
+        assert js("document.activeElement.dataset.action==='extraPage:3'")
+    else:
+        paper.locator('[data-action="extraPage:3"]').hover()
+    page.locator('#buttonHelp').wait_for()
+    assert js("""()=>{
+        const r=$('#win-paper .extra-story').getBoundingClientRect(),t=helpBubble.getBoundingClientRect()
+        return t.bottom<=r.top||t.right<=r.left||t.left>=r.right
+    }""")
     capture('upgrade')
     hit(paper.locator('[data-action="extraPage:3"]'))
     assert 'Rollenbahnen' in paper.locator('.extra-story').inner_text()

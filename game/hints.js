@@ -247,7 +247,10 @@ function placeTooltip(note,anchor,button,touch) {
   const w=note.offsetWidth,h=note.offsetHeight
   const above=anchor.top-h-8,below=anchor.bottom+8
   const x=button?anchor.left+(anchor.width-w)/2:anchor.left+14
-  const y=button?(touch&&above>=5||below+h>innerHeight-5?above:below):anchor.top+18
+
+  // In the newspaper the headline begins immediately below the page arrows.
+  const preferAbove=touch||button?.closest('.extra-nav')
+  const y=button?(preferAbove&&above>=5||below+h>innerHeight-5?above:below):anchor.top+18
   const left=hintClamp(x,5,innerWidth-w-5),top=hintClamp(y,5,innerHeight-h-5)
   let host=button?.closest('.window,.deal-menu,dialog,#planner,#catalogue')
   if(!host&&(activeMenu||panels.childElementCount)) {

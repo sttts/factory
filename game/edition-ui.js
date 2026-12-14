@@ -154,8 +154,13 @@ function turnExtra(win,index) {
   if(!page) return
   readPaper(page.month)
   win.extraPage=index
-  win.querySelector('.content').scrollTop=0
   refreshPanel(win)
+
+  // Keep the arrows still while paging. If the masthead crowds out the story, start at the insert.
+  const content=win.querySelector('.content'),insert=content.querySelector('.extra-insert')
+  if(!insert) return
+  const story=insert.getBoundingClientRect(),box=content.getBoundingClientRect()
+  if(story.top<box.top||story.bottom>box.bottom) content.scrollTop+=story.top-box.top
 }
 
 // The folded front page is a brief, non-modal delivery. Only the bookmark survives a handover.
