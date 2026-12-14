@@ -93,16 +93,52 @@ def play(browser, choice, width, height):
     assert js('serialize(state)') == before
     assert js("floorPlan.draft.doors.has(6) && floorPlan.result.cost===25 && !floorPlan.result.issue")
     unobstructed([5.5, 6.5, 0.4])
-    forecast = js("""[...document.querySelectorAll('.holiday-trial tbody tr')].map(tr=>[
-        parseInt(tr.cells[1].textContent),tr.cells[1].innerText.includes('32 M'),parseInt(tr.cells[2].innerText)
-    ])""")
+    forecast = js("""['pickWait','pickDoor','pickStagger'].map(id=>{
+        const row=document.querySelector('[data-edit='+id+']')
+        const mood=parseInt(row.innerText.split('Stimmung')[1])
+        return [parseInt(row.querySelector('small').innerText),row.innerText.includes('32 M'),mood]
+    })""")
     assert forecast == [[12, False, 78], [28, True, 78], [24, True, 74]], forecast
-    assert js("""['order','stagger','discard'].every(k=>{
-        const btn=document.querySelector('[data-edit='+k+']')
-        return buttonHelp(btn)&&btn.offsetHeight>=38
+    assert js("""['pickDoor','pickStagger','pickWait','order','discard'].every(k=>{
+        const btn=document.querySelector('[data-edit='+k+']'),r=btn.getBoundingClientRect()
+        return buttonHelp(btn)&&r.height>=38&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
     })""")
     capture('choice')
-    activate(page.locator(f'#planner [data-edit={choice}]'))
+    if mobile:
+        # The diagnosis used to offer only the paid door. Check that the free alternatives precede payment here too.
+        activate(page.locator('#planner [data-edit=discard]'))
+        activate(page.locator('#tools [data-tool=constraints]'))
+        activate(page.locator('#win-constraints .problem-row').filter(has_text='Durchgang blockiert').first)
+        activate(page.locator('#win-constraints [data-action^="remedy:plan:door:"]').first)
+        page.locator('.holiday-trial').wait_for(timeout=40000)
+        target = js("floorPlan.result.doorsAdded[0]")
+        unobstructed([5.5, target + .5, .4])
+        capture('diagnosis')
+        for language in ('en', 'fr', 'es', 'it', 'ja', 'zh', 'de'):
+            js("code=>{setLanguage(code);planBoard()}", language)
+            assert js("""()=>{
+                const quote=$('#planner')
+                const rows=quote.querySelectorAll('.holiday-trial button')
+                return rows.length===5&&quote.scrollWidth<=quote.clientWidth+1&&[...rows].every(btn=>{
+                    const r=btn.getBoundingClientRect()
+                    return buttonHelp(btn)&&r.height>=38&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+                })
+            }"""), language
+        activate(page.locator('#planner [data-edit=pickStagger]'))
+        assert not page.locator('#planner [data-edit=order]').count()
+        activate(page.locator('#planner [data-edit=adjust]'))
+        assert js("!floorPlan.compare&&floorPlan.result.doorsAdded.length===1")
+        activate(page.locator('#planner [data-edit=discard]'))
+        activate(page.locator('#win-constraints [data-action=close]'))
+        assert js('serialize(state)') == before
+        activate(primary)
+        page.locator('.holiday-trial').wait_for(timeout=40000)
+    option = {'order': 'pickDoor', 'stagger': 'pickStagger', 'discard': 'pickWait'}[choice]
+    activate(page.locator(f'#planner [data-edit={option}]'))
+    assert js('serialize(state)') == before
+    assert page.locator(f'[data-edit={option}]').get_attribute('aria-pressed') == 'true'
+    confirm = 'wait' if choice == 'discard' else choice
+    activate(page.locator(f'#planner [data-edit={confirm}]'))
     assert js("startGuide===$('#win-guide') && !floorPlan && !speed && startGuide.querySelector('details').open")
     assert js('[state.money,state.talks,state.doors.size]') == [175 if choice == 'order' else 200, choice != 'stagger',
                                                                  2 if choice == 'order' else 1]

@@ -92,8 +92,9 @@ function proposeWork(edit,point) {
 function focusPlan(point,zoom=1.25) {
   const panel=$('#planner'),room=flowRoom(panel)
   if(panel.offsetTop<camera.height/3&&camera.width<=760) {
-    room.right=panel.offsetLeft-8
     room.top=8
+    if(panel.offsetLeft>camera.width/3) room.right=panel.offsetLeft-8
+    else room.bottom=panel.offsetTop-5
   }
   focusInRoom(room,...iso(...point),zoom)
 }
@@ -174,7 +175,7 @@ function reviewPlan() {
   else if(lostProductionSkill(floorPlan)) floorPlan.result.issue='Forschung fehlt'
   if(floorPlan.remedy&&!floorPlan.result.issue) floorPlan.result.issue=remedyPlanIssue(floorPlan)
   floorPlan.compare=null
-  floorPlan.choices=false
+  floorPlan.choices=null
   updateUI(true)
 }
 function queueChange(edit) {
@@ -196,6 +197,9 @@ function queueChange(edit) {
   if(turn) floorPlan.selection=remodelParts(worksite(),target)[index]
   if(edit.kind==='replace') floorPlan.selection=worksite().presses[edit.i]
   reviewPlan()
+
+  // A proposal from the diagnosis, a worker or the guide deserves the same free comparison.
+  if(edit.kind==='door'&&!floorPlan.result.issue&&singlePassage(state)&&doorTrial(floorPlan)) return comparePlans(floorPlan)
 }
 function canRotate() {
   if(floorPlan?.confirmExit||floorPlan?.visit) return false
@@ -298,7 +302,7 @@ function escapePlanner() {
   }
   if(project?.positions.length) return $('#revisePlan').click()
   if(building||floorPlan.selection||floorPlan.mode==='remove') clearPlanTool()
-  else if(floorPlan.compare) floorPlan.compare=null
+  else if(floorPlan.compare) return plannerAction('compare')
   else return switchPlannerTool('plan')
   updateUI(true)
 }
@@ -337,14 +341,27 @@ function plannerAction(action) {
     return updateUI(true)
   }
   if(action==='fold') {floorPlan.folded=!floorPlan.folded;return planBoard()}
+
+  // A changed selection replaces the confirmation button, including for keyboard users.
+  const trial=floorPlan.choices
+  const picked=passageOptions.indexOf(action)
+  if(trial&&picked>=0) {
+    trial.picked=picked
+    planBoard()
+    $('#planner [data-edit="'+action+'"]')?.focus({preventScroll:true})
+    return
+  }
   if(action==='stagger') return staggerInstead()
-  if(action==='order') return closePlanner(true)
-  if(action==='discard') return closePlanner(false,floorPlan.confirmExit&&floorPlan.exitTool)
+  if(action==='order') {
+    if(!trial||trial.picked===1) closePlanner(true)
+    return
+  }
+  if(action==='discard'||action==='wait') return closePlanner(false,floorPlan.confirmExit&&floorPlan.exitTool)
   if(action==='resume') return escapePlanner()
-  if(action==='compare') {
+  if(action==='compare'||action==='adjust') {
     if(!floorPlan.compare) return comparePlans(floorPlan)
     floorPlan.compare=null
-    floorPlan.choices=false
+    floorPlan.choices=null
     return planBoard()
   }
   clearPlanTool()
@@ -426,7 +443,7 @@ function showCategory(category,pointer) {
 }
 
 // A valid quote and a repair prompt are mutually exclusive in the planner.
-const planIntents={order:'accept',discard:'decline',cut:'danger',problem:'view'}
+const planIntents={adjust:'view',stagger:'accept',order:'accept',discard:'decline',cut:'danger',problem:'view'}
 function planControl(key,label,disabled=false,active=false) {
   const layer=Object.hasOwn(serviceLayers,key)
   const intent=layer?'filter':planIntents[key]
@@ -515,8 +532,18 @@ function planContents() {
   const tip=placementError||(target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
     mode==='remove'?'Bauteil zum Abreißen wählen':'Objekt markieren oder links ein Bauteil wählen.')
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
-  const title='<div class="plan-head"><strong>'+tr('Bauen')+' · '+tr(mark(q.cost))+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
   const canOrder=!q.empty&&!q.issue&&!target&&!building
+  const passage=canOrder&&compare&&doorTrial(floorPlan)
+  const heading=passage&&!folded?tr(openingJam(state)?'Stau am Durchgang':'Tür und Pausen vergleichen'):
+    tr('Bauen')+' · '+tr(mark(q.cost))
+  const title='<div class="plan-head"><strong>'+heading+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
+
+  // Do not put an active purchase under a moving progress indicator. The original plan stays editable.
+  if(passage&&!folded) {
+    if(!floorPlan.choices) return title+'<div class="plan-running">'+compare+planControl('discard','Verwerfen')+'</div>'
+    return title+passageChoices(floorPlan)+'<div class="plan-buttons">'+planControl('adjust','Weiterplanen')+'</div>'+compare
+  }
+
   const stopped=q.replacements.length||q.moves.some(({before:o})=>!o.type||o.type==='bench'||o.lineId||departments[o.type]||isFinisher(o.type))
   const id=floorPlan.forProduct
   const purpose=id===undefined?'':'<p class="plan-time"><b>'+tr(products[id].name)+'</b><br>'+
@@ -531,18 +558,16 @@ function planContents() {
   const action=o?(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
     planControl('remove','Abreißen',false,mode==='remove')
   const compact=!!building&&(camera.width<800||camera.height<460)
-  const choices=floorPlan.choices
   const order=planControl('order','Umbau beauftragen',!canOrder).replace('</button>',(q.empty?'':' · '+countdown(q.duration)+' s')+'</button>')
-  const decision=choices?'<div class="opening-actions">'+order+planControl('stagger','Nur Pausen versetzen · 0 M')+
-    planControl('discard','Abwarten')+'</div>':''
+  const test=planControl('compare','Probelauf',!canOrder,!!compare)
+  const discard=planControl('discard','Verwerfen')
+  const actions='<div class="plan-actions">'+test+discard+order+'</div>'
   const suggestion=floorPlan.deviceSite&&!folded?planControl('proposed','Platz vorschlagen'):''
   return title+suggestion+(folded?'':compact?'<p>'+tr(tip)+'</p>':(
-    purpose+(choices?(floorPlan.outlook||'')+decision:'')+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
+    purpose+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('undo','Rückgängig',!history.length)+'</div>'+
-    servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+(compare||'')+work+
-    '<div class="plan-buttons">'+planControl('compare','Probelauf',!canOrder,!!compare)+(choices?'':planControl('discard','Verwerfen'))+'</div>'+
-    (choices?'':order)))
+    servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+(compare||'')+work+actions))
 }
 
 // The same fixed timestep as the live game keeps trolley handoffs and break times comparable.
@@ -564,22 +589,36 @@ async function comparePlans(plan) {
     next=performance.now()+12
   }
   const {results,months,holiday}=sample.value
-  plan.choices=results.length===3
+  plan.choices=results.length===3?{holiday,results,picked:1}:null
   plan.compare=trialTable(results,months)+investmentPreview(base,q.added,q,results)
-  plan.outlook=holiday?holidayTable(holiday,q):''
   planBoard()
   if(plan.choices) $('#planner').scrollTop=0
   else $('#planner .projection')?.scrollIntoView({block:'nearest'})
 }
-function holidayTable(holiday,q) {
-  const options=['Abwarten','Tür','Pausen versetzen']
-  const values=holiday.map(({shipped,mood,earned},i)=>{
-    const cost=i===1?tr(mark(q.cost))+' · '+countdown(q.duration)+' s':'0 M'
-    return '<tr><th>'+tr(options[i])+'<small>'+cost+'</small></th><td>'+shipped+
-      '<small>'+(earned?'✓ +32 M':'−')+'</small></td><td>'+mood+' %</td></tr>'
+
+// The three rows select a forecast. Only the separate confirmation changes the live workshop.
+const passageOptions=['pickWait','pickDoor','pickStagger']
+function passageChoices({choices,result:q,base}) {
+  const {holiday,results,picked}=choices
+  const options=['Abwarten',singlePassage(base)?'Zweite Tür':'Tür','Pausen versetzen']
+  const actions=['wait','order','stagger']
+  const costs=[0,q.cost,0]
+  const headline=holiday?tr('Bis Ende Dezember')+' · 24 × '+tr(products[base.product].name)+' → +32 M':tr('Stück pro Monat')
+  const rows=[1,2,0].map(i=>{
+    const shipped=holiday?holiday[i].shipped:Math.round(results[i].delivered)
+    const mood=(holiday||results)[i].mood
+    const bonus=holiday?.[i].earned?'<strong>✓ +32 M</strong>':''
+    const detail='<small>'+tr(shipped+' verladen')+' · '+tr('Stimmung')+' '+mood+' %</small>'
+    return '<button data-edit="'+passageOptions[i]+'" aria-pressed="'+(picked===i)+'"><span>'+
+      tr(options[i])+detail+'</span><span>'+tr(mark(costs[i]))+bonus+'</span></button>'
   })
-  return '<table class="holiday-trial"><caption>≈ '+tr('Bis Ende Dezember')+'</caption><thead><tr><th>'+
-    tr('Probelauf')+'</th><th>'+tr('Verladen')+'</th><th>'+tr('Stimmung')+'</th></tr></thead><tbody>'+values.join('')+'</tbody></table>'
+  const risk=holiday&&!holiday[picked].earned?tr('Prämie in Gefahr'):''
+  const note=picked===1?tr('Bauzeit')+' · '+countdown(q.duration)+' s':picked===2?tr('Stimmung kann sinken'):''
+  const confirm=planControl(actions[picked],picked===1?'Tür bauen · '+mark(q.cost):options[picked])
+  return '<section class="holiday-trial"><b>≈ '+headline+'</b>'+rows.join('')+
+    '<div aria-live="polite"><b>'+tr('Kasse danach')+' '+tr(mark(base.money-costs[picked]))+'</b> '+note+
+    (risk?'<b class="plan-error">'+risk+'</b>':'')+'</div>'+
+    '<div class="opening-actions">'+planControl('discard','Verwerfen')+confirm+'</div></section>'
 }
 function trialTable(results,months) {
   const alternatives=results.length===3
@@ -603,9 +642,11 @@ function trialTable(results,months) {
 
 // Apply a free change of shifts only after the player selects it, leaving the door unbuilt.
 function staggerInstead() {
-  if(!hasControl||floorPlan.base!==state||!floorPlan.choices||!state.talks||!$('#planner [data-edit=stagger]')) return
+  if(!hasControl||floorPlan.choices?.picked!==2||!state.talks) return
+  if(floorPlan.base!==state||floorPlan.revision!==state.revision||remedyPlanIssue(floorPlan)) return reviewPlan()
   startComparison(state)
   sharedBreaks(state,false)
+  if(floorPlan.visitor&&floorPlan.visitor===waitingFor) waitingFor.ordered=true
   closePlanner(false)
   saveLocal('resume')
 }
@@ -614,9 +655,7 @@ function compareDoor() {
   openTool('plan')
   if(!floorPlan) return
   floorPlan.catalogue=false
-  queueChange({kind:'door',y:6})
-  const trial=comparePlans(floorPlan)
-
+  const trial=queueChange({kind:'door',y:6})||comparePlans(floorPlan)
   focusPlan([wallX+.5,6.5,.4],1.2)
   return trial
 }

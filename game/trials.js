@@ -59,10 +59,16 @@ function trialDelta(s,start,months) {
   return result
 }
 
+// Staggering breaks is an alternative to this single door, never to an unrelated batch of work.
+function doorTrial({base,result:q}) {
+  return base.talks&&q.doorsAdded.length===1&&!q.added.length&&!q.sales.length&&!q.fees&&q.cost===DOOR_COST
+}
+
 // Freeze the signed backlog in every copy. A faster layout must not win by accepting a different
 // buyer at a different price after the month changes. Side lines finish their accepted lots.
-function trialCopies({base,draft,result:q}) {
-  const doorOnly=base.talks&&q.doorsAdded.length===1&&!q.added.length&&!q.sales.length&&!q.fees&&q.cost===DOOR_COST
+function trialCopies(plan) {
+  const {base,draft,result:q}=plan
+  const doorOnly=doorTrial(plan)
   const copies=Array.from({length:doorOnly?3:2},()=>structuredClone(base))
   for(const s of copies) s.trial=true
   applyRemodel(copies[1],draft,q)

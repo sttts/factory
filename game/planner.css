@@ -57,7 +57,11 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 .projection b { text-align:right; overflow-wrap:anywhere }
 .projection.routes { grid-template-columns:1.55fr .85fr .85fr 1fr; overflow-wrap:anywhere }
 .refit-result { background:#e2f5d6; padding:3px 8px 7px; border-left:4px solid #337750; margin:5px 0 }
-#planner [data-edit=stagger] { width:100%; background:#ffdf86 }
+
+/* Ordinary plans keep preview, cancellation and commissioning together on small screens. */
+.plan-running { display:flex; align-items:center; justify-content:space-between }
+.plan-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:5px }
+#planner .plan-actions [data-edit=order] { grid-column:1/-1; margin:0 }
 @media(max-width:1050px) {
   #catalogue:not(.folded) { width:205px }
   .matrix { grid-template-columns:repeat(2,minmax(0,1fr)) }
@@ -75,13 +79,16 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
   #planner p,.plan-buttons { margin:3px 0 }
   .plan-cost span { padding:0 }
   .plan-cost b { display:inline; margin-left:3px }
-  #planner [data-edit=order] { margin-top:0 }
-  #planner [data-edit=order]:enabled { position:sticky; bottom:0; --button-base:0 6px 0 4px #fff0c8 }
+
+  /* Frame the door above the final comparison even while the forecast is still running. */
+  #planner:has(.plan-running,.holiday-trial) { height:54%; max-height:54% }
+  #planner:has(.plan-actions) { scroll-padding-bottom:100px }
+  .plan-actions { position:sticky; bottom:-7px; padding:4px 0 7px; background:#fff0c8 }
 }
 
 /* The two side panels need room for the 175 px catalogue and the 230 px quote. */
 @media(max-height:510px) and (min-width:480px) {
-  #planner { top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
+  #planner,#planner:has(.plan-running,.holiday-trial) { height:auto; top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
   #catalogue:not(.folded),.planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { width:min(205px,100% - 320px); max-height:calc(100% - 65px) }
   #catalogue .categories span { display:none }
   #buildInstructions { display:none }
