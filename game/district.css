@@ -283,8 +283,8 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 @media (max-width:760px) {
   main[aria-modal] #windows .window,
   #windows .window.plant:last-child, #windows .window.map-preview:last-child {
-    left:60px !important; right:6px; top:auto !important; bottom:54px !important;
-    width:auto; max-width:none; max-height:46% !important;
+    left:60px !important; right:6px; top:auto !important; bottom:calc(54px - var(--zoom-gain)) !important;
+    width:auto; max-width:none; max-height:calc(46% + var(--zoom-gain)) !important;
   }
   main[aria-modal] .lot { grid-template-columns:37px 1fr 1.65fr }
 }

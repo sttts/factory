@@ -1,4 +1,5 @@
 /* Touch controls stay outside the map's gestures and can be used without a keyboard. */
+main { --zoom-gain:0px }
 #buildActions { display:none }
 @media (pointer:coarse), (max-width:760px) {
   body { overscroll-behavior:none; -webkit-user-select:none; -webkit-touch-callout:none }
@@ -19,6 +20,13 @@
   .window .content .share-orders button:last-child:nth-child(odd) { grid-column:1/-1 }
   footer button { min-width:42px }
 }
+
+/* Keep the star separate from the three camera keys. */
+main.zoom-column { --zoom-gain:50px }
+.zoom-column .zoom { left:8px; flex-direction:column }
+.zoom-column .zoom button { margin:0 }
+.zoom-column .zoom button + button { margin-top:-2px }
+.zoom-column .zoom [data-panel=shortcuts] { margin-top:5px }
 
 /* The clock, cash and speed keys share a second line below the illustrated buttons in portrait. */
 @media (max-width:960px) {

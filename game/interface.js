@@ -1009,6 +1009,16 @@ $('#center').onclick=()=>{
   following=null
   Object.assign(camera,{u:0,v:204,zoom:1})
 }
+
+// Allow four full-size keys and two gaps below the tools, including a live auction.
+const zoomLayout=new ResizeObserver(()=>{
+  const map=world.parentElement,tools=$('#tools')
+  const room=map.clientHeight-tools.offsetTop-tools.offsetHeight
+  map.classList.toggle('zoom-column',map.clientWidth<=760&&room>=4*44+14)
+})
+zoomLayout.observe(world)
+zoomLayout.observe($('#tools'))
+
 const keys=new Set()
 function scrollMap(dt) {
   if(drag||pinch||!dt) return

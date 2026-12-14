@@ -354,6 +354,24 @@ def check(engine):
         assert '+85,00' in page.locator('.flow-report').inner_text()
         tap('#win-account [data-action=close]')
 
+        # All camera keys and the favourite must fit between the tools and the business strip.
+        for w, h, column in [(360, 740, True), (844, 390, False), (320, 568, False), (390, 844, True)]:
+            resize(w, h)
+            assert js("""vertical=>{
+                const tools=$('#tools').getBoundingClientRect(),dock=$('.zoom').getBoundingClientRect()
+                const keys=[...document.querySelectorAll('.zoom button')]
+                return (dock.height>dock.width)===vertical && (tools.bottom<=dock.top||tools.right<=dock.left) &&
+                    dock.bottom<=$('footer').getBoundingClientRect().top && keys.length===4 && keys.every(k=>{
+                      const r=k.getBoundingClientRect()
+                      return r.width>=44&&r.height>=44&&k.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+                    })
+            }""", column), (engine.name, w, h)
+        tap('#center')
+        tap('#plus')
+        assert js('camera.zoom===1.25')
+        tap('#minus')
+        assert js('camera.zoom===1')
+
         # Check both orientations, including the smallest phone, with every translation.
         js("book(state,-2500000,'Werk','capital');updateUI(true)")
         for w, h in [(320, 480), (320, 568), (568, 320), (844, 390), (768, 1024), (1024, 768), (390, 844)]:

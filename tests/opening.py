@@ -36,6 +36,14 @@ def play(browser, choice, width, height):
             page.mouse.move(2, 2)
             page.screenshot(path=Path(gettempdir()) / f'factory-opening-{choice}-{name}.png')
 
+    def check_phone_sheet(sheet):
+        if mobile:
+            assert sheet.evaluate("""el=>{
+                const r=el.getBoundingClientRect(),keys=document.querySelector('.zoom').getBoundingClientRect()
+                const gap=document.querySelector('footer').getBoundingClientRect().top-r.bottom
+                return gap>=0&&gap<=8&&r.left>keys.right&&r.bottom>keys.top
+            }""")
+
     def advance(seconds):
         js("""seconds=>{
             const s=state
@@ -62,6 +70,7 @@ def play(browser, choice, width, height):
     assert primary.get_attribute('data-action') == 'followGoal:truck'
     activate(primary)
     unobstructed(js('receivingBay(state.purchase.dock,state)'))
+    check_phone_sheet(guide)
     assert js("startGuide===$('#win-guide') && !speed && state.money===200")
     advance(7)
     assert primary.get_attribute('data-action') == 'followGoal:machine'
@@ -89,6 +98,7 @@ def play(browser, choice, width, height):
     before = js('serialize(state)')
     activate(primary)
     page.locator('.holiday-trial').wait_for(timeout=40000)
+    check_phone_sheet(page.locator('#planner'))
     assert js("state.money===200 && state.doors.size===1")
     assert js('serialize(state)') == before
     assert js("floorPlan.draft.doors.has(6) && floorPlan.result.cost===25 && !floorPlan.result.issue")
