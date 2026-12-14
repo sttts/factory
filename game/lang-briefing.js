@@ -274,6 +274,7 @@ Gut. Ich weiß, woran ich bin.|Right. That settles that.|Bon, au moins c’est c
 
 registerLocale(`
 Dringend|Urgent|Urgent|Urgente|Urgente|至急|紧急
+Anruf annehmen|Answer call|Décrocher|Rispondi|Contestar|電話に出る|接听电话
 Anruf|Phone call|Appel|Telefonata|Llamada|電話|来电
 Eine zweite Tür planen|Plan a second door|Prévoir une seconde porte|Progetta una seconda porta|Planear otra puerta|二つ目の扉を計画|规划第二扇门
 Der Wagen kommt durch. Getrennte Pausen drücken die Stimmung.|The cart gets through. Split breaks hurt morale.|Le chariot passe. Les pauses séparées pèsent sur le moral.|Il carrello passa. Le pause separate abbassano il morale.|El carro pasa. Las pausas por separado bajan la moral.|台車は通れますが、休憩が別々だと士気が下がります。|推车能通过，分开休息影响士气。

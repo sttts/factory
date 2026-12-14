@@ -138,6 +138,12 @@ function officeChoice(label,id,off=false) {
 // Direct work orders use the same pricing and eligibility checks as the station windows.
 function officeRemedy(s,t) {
   const root=t.report?.primary
+  if(t.kind==='heat'||t.kind==='air') return {id:'open',label:'Abluft',vent:true}
+  const press=t.press||root?.target
+  if(activeMachines(s).includes(press)&&!serviceIssue(s,press)&&['wear','repair'].includes(t.kind)) {
+    return {id:'service',label:'Wartung · '+mark(SERVICE_COST),press}
+  }
+  if(s.remodel) return
   if(t.kind==='make') return {id:'open',label:'Eigenfertigung vergleichen',panel:'parts'}
   if(t.kind==='chat'&&canAddDoor(s)) {
     const site=remedySite(s,'door','',[wallX,nextPassage(s)])
@@ -147,11 +153,6 @@ function officeRemedy(s,t) {
     const fence=safetyFence(s)
     if(fence) return {id:'open',label:'Zaun planen · '+mark(fence.cost),fence}
     return {id:'open',label:'Zaun planen',plan:true,fenceTool:true}
-  }
-  if(t.kind==='heat'||t.kind==='air') return {id:'open',label:'Abluft',vent:true}
-  const press=t.press||root?.target
-  if(activeMachines(s).includes(press)&&!serviceIssue(s,press)&&['wear','repair'].includes(t.kind)) {
-    return {id:'service',label:'Wartung · '+mark(SERVICE_COST),press}
   }
   if(t.blocked||t.kind==='road') {
     const target=s.objects.includes(press)||s.presses.includes(press)?press:undefined
@@ -292,7 +293,8 @@ function briefingPanel(s,win) {
     const retry=b.deferred===v.key
     const subject=knockSubject(v,file,key)
     return header+say(briefingLines.door[retry&&b.last===w.serial?4:voice%4])+subject+
-      group(officeChoice('Reinlassen','admit'),retry?'':officeChoice('Später','later'),officeChoice('Abwimmeln','dismiss'))
+      group(officeChoice(v.remote?'Anruf annehmen':'Reinlassen','admit'),
+        retry?'':officeChoice('Später','later'),officeChoice('Abwimmeln','dismiss'))
   }
 
   const answer=group(officeChoice('Danke!','thanks'),...Object.entries(briefingBonuses).map(([action,amount])=>
@@ -325,7 +327,8 @@ function briefingPanel(s,win) {
       root?officeChoice('Zeig mir das!','show'):'')+briefingFacts(s,t)
   }
 
-  const remedy=t&&!v.ordered&&!s.remodel&&officeRemedy(s,t)
+  // A phone report can arrive during an unrelated build. Service still checks this particular drive.
+  const remedy=t&&!v.ordered&&officeRemedy(s,t)
   const make=t?.kind==='make',shelved=win.parentElement===briefingShelf
 
   // The parts window repeats the advice. A buyer browsing offers still needs the booked supplier.
@@ -386,10 +389,11 @@ function visitRemedy(s,win,action) {
 
 function followBriefing(s,v,win,action) {
   const note=officeNote(s,v)
-  if(!note||note.patent||v.ordered||v.phase!=='advice'||floorPlan||s.remodel) return
+  if(!note||note.patent||v.ordered||v.phase!=='advice'||floorPlan) return
   const t=briefingTopics(s).find(t=>t.key===v.key)
   if(!t||t.press!==note.press||t.report?.primary.target!==note.report?.primary.target) return staleVisit(win)
   const fix=officeRemedy(s,t)
+  if(!fix) return staleVisit(win)
   if(action!==fix.id&&!(action==='bank'&&t.kind==='credit'&&t.blocked)) return staleVisit(win)
   delete win.visitWarning
   if(action==='service') {
@@ -507,7 +511,7 @@ function briefingSite(s,v,t) {
 
   // Show the people blocking the existing passage first. Mark the new opening only with the proposal.
   if(t.kind==='chat') {
-    const proposed=v.phase==='advice'&&officeRemedy(s,t).site
+    const proposed=v.phase==='advice'&&officeRemedy(s,t)?.site
     if(proposed) return door(proposed.y)
     const [x,y]=s.meeting?.spots[0]||[wallX,5]
     return {point:[x+.5,y+.5,.8],queue:[[s.cart.x+.5,s.cart.y+.5,.6],staffPoint(s,employee(s,6))]}
