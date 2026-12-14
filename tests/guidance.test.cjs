@@ -14,10 +14,12 @@ test('new slot, same call after reload, one reminder, manual checkpoint and no w
     const checkpoint=serialize(s)
     const after=deserialize(checkpoint)
     const resumed=chooseCall(after,businessAdvice(after),0)
-    finishCall(after,'later')
+    finishCall(after,'later',2)
     const deferred=deserialize(serialize(after))
     const blocked=chooseCall(deferred,businessAdvice(deferred),0)
-    deferred.time+=9
+    deferred.time+=60
+    deferred.month=2
+    advanceReminders(deferred,120)
     const reminded=chooseCall(deferred,businessAdvice(deferred),0)
     finishCall(deferred,'read')
     const restored=deserialize(serialize(deferred))
@@ -28,7 +30,7 @@ test('new slot, same call after reload, one reminder, manual checkpoint and no w
   assert.deepEqual([...flags],['first',true,true,true,1,true,true,200])
 })
 
-test('the promised reminder gets a turn before ordinary news, even late in the first month',()=>{
+test('a late opening reminder survives calendar changes, keeps old saves and allows urgent calls',()=>{
   const results=run(`
     const rows=[]
     for(const day of [1,17.7]) {
@@ -37,20 +39,52 @@ test('the promised reminder gets a turn before ordinary news, even late in the f
       const next=()=>chooseCall(s,businessAdvice(s),0)?.topic
       const first=next()
       s.time=day
-      finishCall(s,'later')
+      finishCall(s,'later',2)
       s.time=day+6
+      advanceReminders(s,12)
+      if(next()) throw Error('A follow-up interrupted the first order')
+      s.time=day+60
+      s.month=2
+      advanceReminders(s,107.9)
       const early=next()
-      s.time=day+8
+      advanceReminders(s,.2)
       rows.push([first,early,next()])
     }
     const s=startShift()
     s.guidance=newGuidance(true)
     chooseCall(s,businessAdvice(s),0)
-    finishCall(s,'later')
+    s.guidance.later={key:'research.9',until:s.time+5}
+    const legacy=deserialize(serialize(s))
+    if(legacy.guidance.reminders['research.9']!==10||legacy.guidance.later) throw Error('Legacy reminder')
+    finishCall(s,'later',10)
     book(s,-245,'Miete','service')
     JSON.stringify([rows,chooseCall(s,businessAdvice(s),0).topic])
   `)
   assert.deepEqual(JSON.parse(results),[[['first',null,'first'],['first',null,'first']],'cash'])
+})
+
+test('independent running-time reminders survive reload and disappear with the original job or fault',()=>{
+  const results=run(`
+    const rows=[]
+    for(const minutes of reminderMinutes) {
+      const s=startShift()
+      s.guidance=newGuidance(true)
+      chooseCall(s,businessAdvice(s),0)
+      finishCall(s,'later',minutes)
+      s.briefings={next:3,count:0,bonuses:0,heard:[]}
+      postponeReminder(s.briefings,'wear-0',10)
+      advanceReminders(s,59.5)
+      const copy=deserialize(serialize(s))
+      const g=copy.guidance,b=copy.briefings
+      rows.push([g.reminders['first.0'],b.reminders['wear-0']])
+      dispatch(copy)
+      chooseCall(copy,businessAdvice(copy),0)
+      floorEvidence(copy,b,[])
+      if(g.reminders||b.reminders) throw Error('Resolved reminder survived')
+    }
+    JSON.stringify(rows)
+  `)
+  assert.deepEqual(JSON.parse(results),[[60.5,540.5],[240.5,540.5],[540.5,540.5]])
 })
 
 test('four levels, topic silence, urgent escalation, and one live bank callback after recovery',()=>{
@@ -104,6 +138,8 @@ test('a quiet company can learn about a new investment decades later without rep
 test('preferences and saved knock metadata reject broken records without changing older snapshots',()=>{
   for(const change of ['g.level=4','g.muted=["unknown"]','g.call={topic:"first"}',
     'g.history=[{topic:"supply",key:"x",line:2,at:s.time+1}]',
+    'g.reminders={"first.0":-1}','g.reminders={"first.0":601}',
+    's.briefings={next:3,count:0,bonuses:0,heard:[],reminders:{"wear-0":"no"}}',
     's.briefings={next:3,count:0,bonuses:0,heard:[],voices:{air:256}}']) {
     assert.throws(()=>run(`const s=startShift(),g=s.guidance=newGuidance();${change};deserialize(serialize(s))`),/Dateiformat/)
   }

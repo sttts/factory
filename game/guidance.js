@@ -3,7 +3,39 @@
 // A new deed is the only source of a welcome call. Legacy saves may still have a live visit.
 const officeSubjects=['first','premium','order','supply','invoice','payment','cash','recovery','research','expansion','board']
 const officeMinimum=[0,40,70,90]
-const officeReminderDays=8
+const reminderMinutes=[2,5,10]
+
+// Store seconds of running play, independent of the calendar and the wall clock between sessions.
+function postponeReminder(owner,key,minutes) {
+  if(!reminderMinutes.includes(minutes)) return false
+  owner.reminders??={}
+  owner.reminders[key]=minutes*60
+  return true
+}
+
+function advanceReminders(s,elapsed) {
+  if(!s.guidance?.reminders&&!s.briefings?.reminders) return
+  for(const pending of [s.guidance?.reminders,s.briefings?.reminders]) {
+    if(!pending) continue
+    for(const key of Object.keys(pending)) pending[key]=Math.max(0,pending[key]-elapsed)
+  }
+}
+
+function pruneReminders(owner,active) {
+  if(!owner.reminders) return
+  for(const key of Object.keys(owner.reminders)) {
+    if(!active(key)) delete owner.reminders[key]
+  }
+  if(!Object.keys(owner.reminders).length) delete owner.reminders
+}
+
+function checkReminders(owner,key,fail) {
+  const timers=owner.reminders
+  if(timers===undefined) return
+  if(!timers||typeof timers!=='object'||Array.isArray(timers)||Object.entries(timers).some(([id,left])=>
+    !key(id)||!Number.isFinite(left)||left<0||left>Math.max(...reminderMinutes)*60)) fail()
+}
+
 function newGuidance(welcome=false) {
   return {welcome,history:[],muted:[],next:0}
 }
@@ -20,6 +52,13 @@ function checkGuidance(s,fail) {
     !g.history.every(note)||!Array.isArray(g.muted)||g.muted.length>officeSubjects.length||
     !g.muted.every(topic=>officeSubjects.includes(topic))||g.call&&!note(g.call)||
     g.later&&(!key(g.later.key)||!Number.isFinite(g.later.until))) fail()
+
+  // Earlier saves stored one due date in simulation days. Keep its remaining normal-speed delay.
+  if(g.later) {
+    g.reminders={[g.later.key]:motionSeconds(Math.max(0,g.later.until-s.time))}
+    delete g.later
+  }
+  checkReminders(g,key,fail)
 }
 
 // A staff demand, a dangerous situation or an invention never needs Hilde's permission.
@@ -47,12 +86,12 @@ function officeCandidate(s,items,level) {
     const {topic,key,rank}=item
     if(!officeSubjects.includes(topic)||rank<officeMinimum[level]||best&&best.rank>=rank) continue
 
-    // Leave room for a requested callback. Urgent news can still interrupt the quiet period.
-    const reminder=g.later?.key===key
-    if(g.later&&s.time<g.later.until&&(reminder||rank<70)) continue
-    if(topic==='first'&&(!g.welcome||level>0||s.time>22&&!reminder)) continue
+    // A postponed conversation must not suppress a different safety or cash warning.
+    const reminder=g.reminders?.[key]
+    if(reminder>0) continue
+    if(topic==='first'&&(!g.welcome||level>0||s.time>22&&reminder!==0)) continue
     if(rank<90&&g.muted.includes(topic)||g.history.some(n=>n.key===key)) continue
-    if(rank<70&&!reminder&&familiarBusiness(s,topic)) continue
+    if(rank<70&&reminder!==0&&familiarBusiness(s,topic)) continue
     const last=g.history.find(n=>n.topic===topic)
     if(last&&s.time-last.at<(rank>=90?8:rank>=70?24:MONTH*3)) continue
     if(rank<90&&s.time<g.next) continue
@@ -65,15 +104,15 @@ function pauseCalls(s) {
   s.guidance.next=Math.max(s.guidance.next,s.time+6)
 }
 
-function finishCall(s,action) {
+function finishCall(s,action,minutes) {
   const g=s.guidance,n=g.call
   if(!n) return
+  if(action==='later'&&!postponeReminder(g,n.key,minutes)) return
   delete g.call
-  if(action==='later') g.later={key:n.key,until:s.time+officeReminderDays}
-  else {
+  if(action!=='later') {
     if(action==='mute'&&!g.muted.includes(n.topic)) g.muted.push(n.topic)
     if(n.topic==='first') g.welcome=false
-    if(g.later?.key===n.key) delete g.later
+    if(g.reminders) delete g.reminders[n.key]
     g.history.unshift(n)
     if(g.history.length>48) g.history.pop()
   }
@@ -99,6 +138,7 @@ function officeSubject(s,item) {
 // Resolve references again after every interruption. A change of numbers alone is not a new call.
 function chooseCall(s,items,level) {
   const g=s.guidance
+  pruneReminders(g,key=>items.some(item=>item.key===key))
   if(g.call) {
     const live=items.find(i=>i.key===g.call.key&&i.topic===g.call.topic)
     if(live&&live.rank>=officeMinimum[level]&&!items.some(i=>i.rank>=90&&i.rank>live.rank)) return live

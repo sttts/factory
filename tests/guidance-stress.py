@@ -48,7 +48,7 @@ def check(page):
         visit = js('report()')
         assert visit and visit['key'] == key and visit['remote'] and visit.get('urgent', False) == urgent, visit
         assert js('!officeCard.hidden && state.fittings[0].buildUntil>state.time')
-        assert 'Frühestens in 30 s' in js("buttonHelp(officeCard.querySelector('[data-call=later]'))")
+        assert '2, 5 oder 10 Minuten' in js("buttonHelp(officeCard.querySelector('[data-call=later]'))")
         tap('[data-call=listen]')
         assert js('decisionDesk.open && waitingFor===state.briefings.current')
         return visit['serial']
@@ -57,6 +57,18 @@ def check(page):
         assert js("decisionDesk.open && waitingFor.ordered && decisionDesk.innerText.includes('Beauftragt')")
         tap('[data-action="briefing:thanks"]')
         assert js('!decisionDesk.open')
+
+    # The orange clock defers only this worker's report, even after the ordinary rest period.
+    js("Object.assign(resetCase().presses[0],{health:6,auto:false})")
+    assert js("report().key==='wear-0'")
+    tap('#callClock')
+    tap('[data-call=remind-5]')
+    assert js("state.briefings.reminders['wear-0']===300 && officeCard.hidden")
+    js("advanceFloorVisits(state);state.time+=16;advanceReminders(state,299);advanceFloorVisits(state)")
+    assert js("!state.briefings.current")
+    js("advanceReminders(state,1)")
+    assert js("report().key==='wear-0' && !document.querySelector('#callClock')")
+    tap('[data-call=read]')
 
     # Reading an order neither summons a worker away from the floor nor keeps one waiting after a fix.
     assert js("""()=>{

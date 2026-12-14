@@ -234,7 +234,6 @@ function briefingTopics(s) {
 
 const briefingPhases=['walk','climb','knock','talk','advice','return']
 const stairDays=1.95
-const floorReminderDays=15
 const receptionWait=.42
 function briefingWorker(s,v) {
   return s.workers.find(w=>w.serial===v.serial)
@@ -307,6 +306,7 @@ function floorEvidence(s,b,topics) {
   b.evidence=evidence
   b.heard=b.heard.filter(key=>evidence[key])
   if(b.deferred&&!evidence[b.deferred]) b.deferred=null
+  pruneReminders(b,key=>!!evidence[key])
 }
 
 function floorDelay(s,t) {
@@ -325,7 +325,7 @@ function nextFloorReport(s,b,topics) {
   for(const t of topics.sort((a,b)=>rank(a)-rank(b))) {
     // Hilde initiates pure cash calls. A blocked machine and old visits still have a floor witness.
     if(t.kind==='credit'&&!t.blocked) continue
-    if(b.heard.includes(t.key)||s.remodel&&!t.urgent) continue
+    if(b.reminders?.[t.key]>0||b.heard.includes(t.key)||s.remodel&&!t.urgent) continue
     if(b.restUntil>s.time&&(!t.urgent||b.deferred===t.key)) continue
     if(!t.urgent&&!personalVisit(t)&&t.kind!=='patent'&&
       typeof allowFloorReport==='function'&&!allowFloorReport(s,t)) continue
@@ -342,6 +342,10 @@ function nextFloorReport(s,b,topics) {
       // Check a blocked opening shipment when its witness is ready, not a whole day later.
       if(t.kind==='chat'&&s.network.holiday==='offen') b.next=Math.min(b.next,ready)
       continue
+    }
+    if(b.reminders?.[t.key]===0) {
+      b.deferred=t.key
+      delete b.reminders[t.key]
     }
     b.current={serial:w.serial,key:t.key,phase:remote?'knock':'walk',start:s.time}
     if(remote) b.current.remote=true
@@ -438,7 +442,7 @@ function answerBriefing(s,action,quote) {
   b.deferred=retry?v.key:null
   b.last=w.serial
   b.count++
-  Object.assign(v,{phase:'return',start:s.time,receptionOnly:waiting,delay:retry?floorReminderDays:60})
+  Object.assign(v,{phase:'return',start:s.time,receptionOnly:waiting,delay:retry?15:60})
   return true
 }
 
@@ -450,6 +454,7 @@ function validateBriefings(s,fail) {
   if(!b||!Number.isFinite(b.next)||!natural(b.count)||!natural(b.bonuses)||b.bonuses>b.count||
     !Array.isArray(b.heard)||b.heard.length>16||!b.heard.every(key)||b.deferred!=null&&!key(b.deferred)||
     b.watch!==undefined&&(!key(b.watch)||!Number.isFinite(b.since))) fail()
+  checkReminders(b,key,fail)
   if(b.restUntil!==undefined&&!Number.isFinite(b.restUntil)) fail()
   if(b.voices!==undefined&&(!b.voices||typeof b.voices!=='object'||Array.isArray(b.voices)||
     Object.keys(b.voices).length>20||Object.entries(b.voices).some(([id,mask])=>

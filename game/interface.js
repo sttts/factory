@@ -1014,8 +1014,7 @@ world.oncontextmenu=moveHandle.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
   if(registry.open||games.open||e.target===document.getElementById('language')) return
   if(e.key==='Escape'&&!callOptions.hidden) {
-    showCallOptions(false)
-    callGear.focus({preventScroll:true})
+    closeCallOptions(true)
     return
   }
   if(!decisionDesk.open&&deskKeys(e)) return

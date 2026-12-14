@@ -21,18 +21,18 @@ def check_desktop(browser, errors):
     js("setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)")
     card = page.locator('#officeCall')
     title = card.locator('.title')
-    # The visible tooltip uses the current speed. Hovering alone must never postpone the call.
+
+    # Keyboard, hover and opening the duration picker cannot postpone the call on their own.
     clock = card.locator('[data-call=later]')
     clock.hover()
-    page.wait_for_function("document.querySelector('#buttonHelp')?.textContent.includes('Pause · Frühestens in 16 s')")
-    assert clock.evaluate("""el=>[1,2,4,0].map(rate=>{
-        setSpeed(rate)
-        return buttonHelp(el).split('\\n')[0]
-    })""") == [
-        'Frühestens in 16 s erneut erinnern (1×)', 'Frühestens in 8 s erneut erinnern (2×)',
-        'Frühestens in 4 s erneut erinnern (4×)', 'Pause · Frühestens in 16 s erneut erinnern (1×)'
-    ]
-    assert js("!state.guidance.later && state.guidance.call.topic==='first'")
+    page.wait_for_function("document.querySelector('#buttonHelp')?.textContent.includes('2, 5 oder 10 Minuten')")
+    clock.focus()
+    page.keyboard.press('Enter')
+    assert card.locator('#callOptions button:visible').all_text_contents() == ['2 Min.', '5 Min.', '10 Min.']
+    assert js("document.activeElement.dataset.call==='remind-2'")
+    page.keyboard.press('Escape')
+    assert clock.evaluate('el=>el===document.activeElement')
+    assert js("!state.guidance.reminders && state.guidance.call.topic==='first'")
     bar = title.bounding_box()
     page.mouse.move(bar['x'] + 90, bar['y'] + 14)
     page.mouse.down()
@@ -182,11 +182,16 @@ def run(engine):
             assert js("""()=>officeCard.querySelector('#callTitle').textContent===tr('Hilde Band')&&
                 officeCard.querySelector('.call-heading strong').textContent===tr('Deine Chefsekretärin')&&
                 officeCard.querySelector('[data-call=close]').getAttribute('aria-label')===tr('Schließen')""")
-            assert replies.locator('[data-call=later]').evaluate("""el=>{
-                const help=buttonHelp(el)
-                return help.includes('16') && !help.includes('{0}') && !help.includes('{1}') &&
-                    (language==='de')===help.includes('Frühestens')
+            clock = replies.locator('[data-call=later]')
+            clock.tap()
+            assert options.evaluate("""el=>{
+                const help=buttonHelp(document.getElementById('callClock'))
+                return help.includes('10') && !help.includes('{0}') && (language==='de')===help.includes('erneut erinnern') &&
+                    el.scrollWidth<=el.clientWidth+1 && [...el.querySelectorAll('button')].every(b=>
+                        b.getBoundingClientRect().height>=36 && buttonHelp(b).includes(b.dataset.call.slice(7)) &&
+                        !buttonHelp(b).includes('{0}') && !b.textContent.includes('{0}'))
             }""")
+            clock.tap()
             gear.tap()
             assert options.is_visible()
             assert card.evaluate("""card=>card.scrollWidth<=card.clientWidth+1&&
@@ -206,10 +211,22 @@ def run(engine):
             assert control.get_attribute('aria-pressed') == 'true'
         page.locator('#win-reception .title [data-action=close]').first.tap()
         contract = js('[state.job,state.purchase,state.money]')
-        card.locator('[data-call=later]').tap()
-        assert card.is_hidden() and js('state.guidance.later.key') == call['key']
+        clock.tap()
+        assert card.is_visible() and js("!state.guidance.reminders")
+        options.locator('[data-call=remind-2]').tap()
+        assert card.is_hidden() and js('state.guidance.reminders') == {call['key']: 120}
         assert js('[state.job,state.purchase,state.money]') == contract
-        js('setSpeed(1);advanceClock(16.2);updateUI(true);setSpeed(0)')
+
+        # A simulated second at any playback rate costs exactly one second of the timer.
+        assert js("""()=>[0,1,2,4].map(rate=>{
+            setSpeed(rate)
+            advanceClock(1)
+            setSpeed(0)
+            return state.guidance.reminders['first.0']
+        })""") == [120, 119, 118, 117]
+        js('setSpeed(1);advanceClock(9.2);updateUI(true);setSpeed(0)')
+        assert card.is_hidden()
+        js('advanceReminders(state,108);setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
         assert js('state.guidance.call.key') == call['key']
         assert card.locator('[data-call=mute]').is_hidden()
         gear.tap()

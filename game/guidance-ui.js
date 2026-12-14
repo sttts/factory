@@ -64,7 +64,7 @@ function guidanceHelp(btn) {
   const code=btn.dataset.call
   if(code.startsWith('level-')) return tr(guidanceDetails[Number(code.slice(6))])
   if(code==='now') return actionHelp('hilde','today')
-  if(code==='options'&&callOptions.querySelector('[data-call=mute]')) return tr('Hinweise zu diesem Thema ausblenden oder Hildes Anrufe einstellen.')
+  if(code==='options'&&officeCard.offer?.rank<90) return tr('Hinweise zu diesem Thema ausblenden oder Hildes Anrufe einstellen.')
   if(code==='options'||code==='settings') return tr('Lege fest, wann Hilde sich melden soll.')
   if(code==='restore') return tr('Hilde darf auch zu stummgeschalteten Themen wieder anrufen.')
   if(code.startsWith('do-')) {
@@ -78,13 +78,8 @@ function guidanceHelp(btn) {
     const panel={quote:'estimate',research:'lab',alternatives:'tender',suppliers:'market',stake:'exchange'}
     return actionHelp('panel',panel[id]||id)||btn.textContent
   }
-  if(code==='later') {
-    // A visitor must first walk downstairs. A busy desk can delay either kind of reminder.
-    const floor=officeCard.dataset.subject==='floor'
-    const days=floor?floorReminderDays+(officeCard.token.remote?0:stairDays):officeReminderDays
-    const when=tr('Frühestens in '+countdown(days)+' s erneut erinnern ('+(speed||1)+'×)')
-    return (speed?'':tr('Pause')+' · ')+when+'\n'+tr('Nur wenn das Thema noch aktuell ist. Fristen laufen weiter.')
-  }
+  if(code==='later') return tr('In 2, 5 oder 10 Minuten erneut erinnern.')+'\n'+tr('Nur wenn das Thema noch aktuell ist. Fristen laufen weiter.')
+  if(code.startsWith('remind-')) return tr('Nach '+code.slice(7)+' Minuten erinnern. Die Pause zählt nicht, Zeitraffer verkürzt die Wartezeit nicht.')
   if(code==='mute') return tr('Dieses Thema pausiert bis zur Freigabe im Vorzimmer.')
   if(code==='listen') return tr('Öffnet den Bericht und die passenden Maßnahmen.')
   if(code==='read'||code==='close') return tr('Schließt nur den Hinweis. Kein Auftrag wird erteilt.')
@@ -96,7 +91,8 @@ function callControl(code,primary=false) {
 }
 
 function callBody(face,name,quip,details,buttons,{later=true,opening=false}={}) {
-  const clock=later?'<button data-call="later" data-intent="'+callIntents.later+'" aria-label="'+callControls.later+'">'+
+  const clock=later?'<button id="callClock" data-call="later" data-intent="'+callIntents.later+'" aria-label="'+callControls.later+
+    '" aria-controls="callOptions" aria-expanded="false">'+
     '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">'+
     '<circle cx="12" cy="12" r="10"/><path d="M12 5.5V12l4.5 3"/></svg></button>':''
   return '<div class="call-heading">'+face+'<div><strong>'+name+'</strong>'+
@@ -124,14 +120,32 @@ function knockContent(s,v,topic) {
     quip,'',actions,{later:s.briefings.deferred!==v.key})
 }
 
-function showCallOptions(open) {
-  if(callOptions.hidden===!open) return
-  callOptions.hidden=!open
-  callGear.setAttribute('aria-expanded',String(open))
+// Settings and reminder times share one popup. Neither action dismisses the call by itself.
+function closeCallOptions(restore=false) {
+  if(callOptions.hidden) return
+  const trigger=document.getElementById(callOptions.getAttribute('aria-labelledby'))
+  callOptions.hidden=true
+  trigger?.setAttribute('aria-expanded','false')
+  if(restore) trigger?.focus({preventScroll:true})
+}
+
+function toggleCallOptions(btn,keyboard) {
+  const close=btn.getAttribute('aria-expanded')==='true'
+  closeCallOptions()
+  if(close) return
+  const times=btn.dataset.call==='later'
+  callOptions.innerHTML=times?'<strong>Erneut erinnern in</strong>'+
+    reminderMinutes.map(m=>guidanceButton('remind-'+m,m+' Min.','')).join(''):
+    (officeCard.offer.rank<90?callControl('mute'):'')+callControl('settings')
+  translateTree(callOptions)
+  callOptions.setAttribute('aria-labelledby',btn.id)
+  callOptions.hidden=false
+  btn.setAttribute('aria-expanded','true')
+  if(keyboard) callOptions.querySelector('button').focus()
 }
 
 function hideCall() {
-  showCallOptions(false)
+  closeCallOptions()
   officeCard.hidden=true
   officeCard.last=null
 }
@@ -181,7 +195,7 @@ function updateGuidance(s) {
   if(knock) {
     const now=performance.now()
     if(officeCard.token!==v) officeCard.remaining=22000
-    else if(officeCard.last&&speed&&!officeCard.matches(':hover,:focus-within')) {
+    else if(officeCard.last&&speed&&callOptions.hidden&&!officeCard.matches(':hover,:focus-within')) {
       officeCard.remaining-=Math.min(500,now-officeCard.last)
     }
     officeCard.last=now
@@ -225,7 +239,7 @@ function updateGuidance(s) {
   const live=knock?v:g.call
   if(officeCard.token!==live) {
     officeCard.token=live
-    showCallOptions(false)
+    closeCallOptions()
     callGear.hidden=knock
     callContent.scrollTop=0
     officeCard.querySelector('.title canvas')?.remove()
@@ -240,16 +254,14 @@ function updateGuidance(s) {
   if(officeCard.html===html&&officeCard.rendered===language) return
   officeCard.html=html
   officeCard.rendered=language
-  if(!knock) {
-    callGear.setAttribute('aria-label',tr(callControls.settings))
-    const options=(officeCard.offer.rank<90?callControl('mute'):'')+callControl('settings')
-    updateDialogMarkup(callOptions,options)
-    translateTree(callOptions)
-  }
+  if(!knock) callGear.setAttribute('aria-label',tr(callControls.settings))
   officeCard.querySelector('#callTitle').textContent=tr(knock?'Aus der Werkhalle':'Hilde Band')
   officeCard.querySelector('[data-call=close]').setAttribute('aria-label',tr('Schließen'))
   updateDialogMarkup(callContent,html)
   translateTree(callContent)
+
+  // A delivery can update the stock while the player is choosing a duration.
+  if(!callOptions.hidden) document.getElementById(callOptions.getAttribute('aria-labelledby'))?.setAttribute('aria-expanded','true')
 }
 
 function handleCall(btn,keyboard) {
@@ -268,9 +280,14 @@ function handleCall(btn,keyboard) {
   }
   else {
     if(officeCard.hidden||officeCard.owner!==s||callsBlocked(s)) return
+    if(code==='options'||code==='later') return toggleCallOptions(btn,keyboard)
+    const minutes=code.startsWith('remind-')?Number(code.slice(7)):null
+    if(minutes!==null&&(!reminderMinutes.includes(minutes)||callOptions.hidden||!callOptions.contains(btn))) return
     const v=s.briefings?.current
     if(officeCard.token===v&&v?.guided&&v.phase==='knock') {
-      if(code==='later') answerBriefing(s,'later')
+      if(minutes) {
+        if(answerBriefing(s,'later')) postponeReminder(s.briefings,v.key,minutes)
+      }
       else if(code==='read') leaveKnock(s,v)
       else if(code==='listen') {
         if(!briefingTopics(s).some(t=>t.key===v.key)) {
@@ -283,12 +300,8 @@ function handleCall(btn,keyboard) {
         if(!v.remote) admissions.set(v,0)
       }
     } else if(g.call&&officeCard.token===g.call) {
-      if(code==='options') {
-        showCallOptions(callOptions.hidden)
-        if(keyboard&&!callOptions.hidden) callOptions.firstElementChild.focus()
-        return
-      }
-      if(code==='settings') {
+      if(minutes) finishCall(s,'later',minutes)
+      else if(code==='settings') {
         openPanel('reception')
         const prefs=$('#win-reception [data-fold="guidance"]')
         if(prefs) {
@@ -312,9 +325,9 @@ function handleCall(btn,keyboard) {
   updateUI(true)
 }
 
-// Dismiss only the settings popup when leaving it. The call still needs its own answer.
+// Dismiss only the popup when leaving it. The call still needs its own answer.
 for(const type of ['pointerdown','focusin']) document.addEventListener(type,event=>{
-  if(!callOptions.hidden&&!event.target.closest('#callOptions,#callGear')) showCallOptions(false)
+  if(!callOptions.hidden&&!event.target.closest('#callOptions,#callGear,#callClock')) closeCallOptions()
 },true)
 
 document.addEventListener('click',event=>{

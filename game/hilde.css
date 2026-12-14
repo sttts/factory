@@ -82,6 +82,13 @@
   box-shadow:inset 0 1px #fff,2px 3px #14283b55;
 }
 #callOptions:not([hidden]) { display:grid; gap:5px }
+#callOptions[aria-labelledby=callClock] {
+  top:auto; bottom:54px; grid-template-columns:repeat(3,minmax(0,1fr)); border-color:#874519;
+  background:linear-gradient(#fff7df,#ffd893);
+}
+#callOptions strong { grid-column:1/-1; color:#74330b; padding:2px 3px }
+#callOptions [data-call^=remind-] { min-width:56px; padding-inline:4px; border-color:#994b14 }
+#callClock[aria-expanded=true] { box-shadow:inset 1px 2px #c46c1a; background:#ffb448 }
 #officeCall .row { font-variant-numeric:tabular-nums; gap:6px; margin:4px 0 }
 .call-options { margin-block:6px }
 @media (max-width:960px) {
