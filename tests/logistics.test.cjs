@@ -41,6 +41,41 @@ test('warehouse, carton and dispatch runs carry real goods, and a save preserves
   assert.deepEqual([...result],['boxes','goods','material',120,true])
 })
 
+test('a partial Christmas pallet still needs a handover and a full forklift trip before payment',()=>{
+  const result=model(`
+    const rows=[]
+    for(const [daysLeft,packed] of [[15,2],[9,1],[9,2],[0,2]]) {
+      const s=startShift()
+      tick(s)
+      s.time=2*MONTH-daysLeft
+      s.month=Math.floor(s.time/MONTH)
+      s.delivered=22
+      s.packed=packed
+      const a=employee(s,6).agent
+      Object.assign(a,{activity:'collect',targetX:a.x,targetY:a.y,dx:0,dy:0})
+      handovers(s)
+      const carried=s.toLift
+      a.activity='stage'
+      handovers(s)
+      const staged=s.atLift
+      let inTransit=0
+      for(let i=0;i<60*15&&s.delivered===22;i++) {
+        ship(s,step/secondsPerDay)
+        holidayDelivery(s)
+        if(s.lift.load) {
+          if(s.network.holiday!=='offen'||s.packed||s.atLift) throw Error('Early payment or duplicate stock')
+          inTransit=s.lift.load
+        }
+      }
+      rows.push([carried,staged,inTransit,s.delivered,s.packed,s.network.holiday])
+    }
+    JSON.stringify(rows)
+  `)
+  assert.deepEqual(JSON.parse(result),[
+    [0,0,0,22,2,'offen'],[0,0,0,22,1,'offen'],[2,2,2,24,0,'geliefert'],[0,0,0,22,2,'verpasst']
+  ])
+})
+
 test('a chat can be interrupted, a queue can be bypassed and a lone worker never talks to thin air', () => {
   const result=model(`
     const s=startShift()

@@ -309,7 +309,7 @@ function ship(s, dt) {
   }
   if (s.posts[7]===null||employee(s,7)?.agent) return
   const lift = s.lift
-  if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < s.job.qty) return
+  if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < dispatchTarget(s)) return
   const old = lift.progress
   lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
