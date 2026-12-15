@@ -8,6 +8,8 @@ test('a version-three fixed loan keeps its agreed payments when another loan is 
     const data=JSON.parse(serialize(startShift()))
     data.version=3
     const old=data.state
+    old.money=200
+    delete old.startingCash
     delete old.loans
     delete old.lastLoan
     delete old.overdraft
@@ -30,6 +32,7 @@ test('a version-three fixed loan keeps its agreed payments when another loan is 
 test('the calendar, business strip and investment runway include every contract and never mutate one',()=>{
   const results=model(`
     const s=startShift()
+    s.money=200
     borrow(s,100,true,12)
     borrow(s,300,false,24)
     const saved=serialize(s)
@@ -53,6 +56,7 @@ test('the calendar, business strip and investment runway include every contract 
 test('a scheduled quarterly change affects variable loans together, including after a missed payment',()=>{
   const results=model(`
     const s=startShift()
+    s.money=200
     borrow(s,100,true)
     borrow(s,100,false)
     borrow(s,100,false)
@@ -98,6 +102,7 @@ test('top-ups reprice just the selected contract and consolidation charges once 
 test('a second click or a reload cannot charge for the same fixed schedule twice',()=>{
   const result=model(`
     const s=startShift()
+    s.money=200
     borrow(s,100,true,12)
     const offer=refinanceOffer(s)
     refinance(s)
@@ -127,7 +132,7 @@ test('the final fractional payment clears the debt and quoted interest matches t
         s.month=m
         chargeCredit(s)
       }
-      ;[s.debt,s.loans.length,bankAmount(200-s.money)===quote.total,s.missed,serialize(deserialize(serialize(s)))===serialize(s)]
+      ;[s.debt,s.loans.length,bankAmount(foundingCash-s.money)===quote.total,s.missed,serialize(deserialize(serialize(s)))===serialize(s)]
     `)
     assert.deepEqual([...results],[0,0,true,0,true])
   }
@@ -136,6 +141,7 @@ test('the final fractional payment clears the debt and quoted interest matches t
 test('an optional revolving line covers deficits, reserves capacity only once and sweeps receipts',()=>{
   const results=model(`
     const s=startShift()
+    s.money=200
     const free=availableCredit(s)
     setOverdraft(s,201)
     const refused=!s.overdraft.limit
@@ -167,6 +173,7 @@ test('an optional revolving line covers deficits, reserves capacity only once an
 test('an approved line can cover loan payments, but crossing it still leaves an actual shortfall',()=>{
   const results=model(`
     const s=startShift()
+    s.money=200
     borrow(s,100,true)
     setOverdraft(s,50)
     book(s,-300,'Baustelle')

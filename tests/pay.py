@@ -36,7 +36,7 @@ def check(engine):
         action('wage:85').focus()
         page.keyboard.press('Enter')
         action('wageApply:85').press('Enter')
-        assert js('state.wage===85 && state.money===200 && state.ledger.length===0')
+        assert js('state.wage===85 && state.money===foundingCash && state.ledger.length===0')
         assert win.is_visible() and action('wage:85').is_disabled()
         action('wage:130').click()
         action('close').click()

@@ -49,10 +49,10 @@ def exercise(browser, mobile):
     capture('goal')
     choose('#win-career .ambition [data-action^="inspectRetrofit:"]')
     choose('.retrofit-offer [data-action^="orderRetrofit:"]')
-    assert js("state.ambition==='retrofit' && state.money===176 && !state.firstRetrofit")
+    assert js("state.ambition==='retrofit' && state.money===foundingCash-24 && !state.firstRetrofit")
     js('advanceRetrofits(state,6);updateUI(true)')
     assert js("""!state.ambition && state.firstRetrofit.part==='drive' && !careerOptions(state).has('retrofit') &&
-        state.firstResearch==null && !productiveLines(state) && state.money===176""")
+        state.firstResearch==null && !productiveLines(state) && state.money===foundingCash-24""")
     choose('[data-action=stationBack]')
     assert page.locator('#win-career').is_visible()
 
@@ -94,7 +94,7 @@ def exercise(browser, mobile):
     capture('constraint')
     choose(fix)
     assert 'Rolleneinzug' in page.locator('.retrofit-offer').first.inner_text()
-    assert js('state.money===200 && !state.fittingKeys')
+    assert js('state.money===foundingCash && !state.fittingKeys')
     choose('[data-action=stationBack]')
     assert page.locator('#win-constraints').is_visible()
     js("state.lift.blocked=true;updateUI(true)")

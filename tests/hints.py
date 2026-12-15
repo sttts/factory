@@ -51,7 +51,7 @@ def check_priorities(browser):
         for(let i=0;i<60*22;i++) tick(state,step/secondsPerDay)
         updateUI(true)
     }""")
-    assert js('state.cart.stopped && !speed && state.money===200')
+    assert js('state.cart.stopped && !speed && state.money===foundingCash')
     assert primary.get_attribute('data-action') == 'compareDoor' and visible_action(primary)
 
     # A patent, a ready-to-build model and an arrival share the same update. Only the file asks for action.
@@ -255,7 +255,7 @@ def check(engine):
         assert bubble.is_hidden()
         js('state.deliveries=1;state.network.holiday="geliefert";updateUI(true)')
         topic('event:receipt')
-        assert js("coach.anchor.dataset.deal==='purchase' && state.money===200")
+        assert js("coach.anchor.dataset.deal==='purchase' && state.money===foundingCash")
         page.locator('#coach [data-hint=next]').click()
         js("state.time+=5;updateUI(true)")
         assert js("coach.dataset.topic!=='event:receipt' && !state.purchase")
@@ -285,7 +285,7 @@ def check(engine):
         page.locator('#coach .dismiss').click()
         page.locator('#project [data-hint=recall]').click()
         topic('build:bench')
-        assert js("building==='bench' && state.money===200")
+        assert js("building==='bench' && state.money===foundingCash")
         page.locator('#planToggle').click()
 
         # Check the explanation catalogue in every language and replay the current goal on a narrow phone.

@@ -67,7 +67,7 @@ def company(browser, game, product, layout, hints):
     page.locator(f'#industries input[value="{product}"]').check()
     page.evaluate("registryForm.addEventListener('submit',()=>setSpeed(0),{once:true})")
     found_company(page)
-    assert page.evaluate('state.time===0 && state.money===200 && state.network.district.seed===1')
+    assert page.evaluate('state.time===0 && state.money===foundingCash && state.network.district.seed===1')
     if not hints:
         page.locator('footer [data-panel=help]').click()
         page.locator('#win-help [data-action="hints:off"]').click()

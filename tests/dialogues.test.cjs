@@ -35,7 +35,7 @@ test('a paid six-month lunch survives reload, expires on the original date and p
     s.month=5
     s=deserialize(serialize(s))
     bargain(s,'raise')
-    const during=[s.wage,s.money-200,s.mood===48,s.strike,activePact(s).until,s.pact.started,s.pact.meal]
+    const during=[s.wage,s.money-foundingCash,s.mood===48,s.strike,activePact(s).until,s.pact.started,s.pact.meal]
     s.month++
     s.mood=38
     bargain(s,'raise')
@@ -146,7 +146,7 @@ test('new quotes never replace the displayed reservation at the turn of the mont
     s.contracts[0]={...s.contracts[0],qty:72,price:4.59}
     productPanel(s)
   `)
-  assert.match(text,/Vorgemerkt[^]*84 × 4,43[^]*Angebote[^]*72 × 4,59[^]*data-action="accept:0" >In Warteliste aufnehmen/)
+  assert.match(text,/Vorgemerkt[^]*84 × 4,43[^]*Kundenanfragen[^]*72 × 4,59[^]*data-action="accept:0" >In Warteliste aufnehmen/)
 })
 test('retirement cannot silently switch the open personnel record to the replacement',()=>{
   const text=model(windows+`

@@ -35,8 +35,8 @@ test('a 90 M project after the bonus still needs the 95 M cell, supplies and wag
     rows.push(s.achievements.receipt.amount,paid.budget.affordable,paid.actions[0].includes('followGoal:lab'))
     rows
   `)
-  assert.deepEqual([...result],[true,164.43,true,1,90,2,95,24,true,true,true,false,true,true,true,
-    -13.8,true,true,360,true,false,360,true,true])
+  assert.deepEqual([...result],[true,264.43,true,1,90,2,95,24,true,true,true,false,true,true,true,
+    33.2,true,true,360,true,false,360,true,true])
 })
 
 test('research, tooling, stored parts and prepaid deliveries are never charged twice',()=>{

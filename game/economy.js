@@ -53,7 +53,7 @@ function random(s) {
 }
 
 // One choice sets the first contract, prepaid delivery and suggested research.
-const foundingCash=200
+const foundingCash=300
 const startingIndustries={
   0:{name:'Verpackung',qty:120,buyer:0,next:1},
   1:{name:'Metallbau',qty:84,buyer:2,next:15},
@@ -66,7 +66,7 @@ function company(product=0) {
   const {price,cost}=products[product]
   return {
     network:newNetwork(),month:0, seed:112350, revenue:0, expenses:0, totalSales:0, deliveries:0,
-    product, foundingProduct:product, stock:products.map(()=>0), autoBuy:true,
+    product, foundingProduct:product, startingCash:foundingCash, stock:products.map(()=>0), autoBuy:true,
     purchase:{cost:Math.ceil(cost*qty),qty,product,vendor:0,arrives:2},
     contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, orderQueue:[], autoOrder:true,
     sales:[], ledger:[], money:foundingCash, accounts:[], debt:0, loans:[], lastLoan:0, overdraft:{limit:0,used:0}, missed:0,

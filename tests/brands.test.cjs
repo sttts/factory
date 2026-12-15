@@ -193,7 +193,7 @@ test('requests use existing deadlines and monetary rules. Repeat orders are opt-
       if(status==='declined') {
         declineQuote(s,0)
         selectOrder(s,o)
-        if(s.orderQueue.length||!automaticOrder(s,0).spot||s.money!==200) throw Error('declined')
+        if(s.orderQueue.length||!automaticOrder(s,0).spot||s.money!==foundingCash) throw Error('declined')
       } else if(status==='failed') {
         selectOrder(s,o)
         editOrder(s,s.orderQueue[0],'remove')

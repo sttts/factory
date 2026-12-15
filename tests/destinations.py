@@ -102,7 +102,7 @@ def verify(browser):
                 activate('#layerMenu [data-layer-close]')
             else:
                 activate(f'#win-{key} .title [data-action=close]')
-            assert js("!floorPlan && !toolView && layerMenu.hidden && !speed && state.money===200"), (width, key)
+            assert js("!floorPlan && !toolView && layerMenu.hidden && !speed && state.money===foundingCash"), (width, key)
 
     # A bid must move the zoom keys out of the way in the same layout pass.
     page.set_viewport_size(dict(width=390, height=580))

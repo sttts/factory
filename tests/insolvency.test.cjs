@@ -7,6 +7,7 @@ const run=code=>model(code,['i18n','lang-insolvency','insolvency'])
 test('the last word follows posted cents, outstanding invoices and the last red spell',()=>{
   const results=run(`
     const s=startShift()
+    s.money=200
     book(s,-435.33,'Einkauf','material')
     book(s,50.05,'Kunde','sale')
     const remarks=[hildeVerdict(s)]
@@ -51,6 +52,7 @@ test('the column nets resold shares and avoids blaming purchases already covered
 test('retry advice uses the plant reserve, the earliest invoice date and the recorded offence',()=>{
   const rows=run(`
     const s=startShift()
+    s.money=200
     book(s,-300,'Neubau','investment')
     const before=serialize(s)
     const investment=retryAdvice(s,hildeVerdict(s))
@@ -60,7 +62,7 @@ test('retry advice uses the plant reserve, the earliest invoice date and the rec
     if(!soon.includes(dateAt(1))||soon.includes(dateAt(3))) throw Error(soon)
     ;['Kartellstrafe','Geldstrafe · Hilde AG','Bußgeld · Gewerbeaufsicht'].map(reason=>{
       const company=startShift()
-      book(company,-300,reason,'fine')
+      book(company,-foundingCash-100,reason,'fine')
       return retryAdvice(company,hildeVerdict(company))
     })
   `)
@@ -97,6 +99,8 @@ test('every closing remark and next step survives localisation with the quoted s
 test('the early land purchase survives a reload and the comparison reconciles to booked cents',()=>{
   const result=run(`
     const plant=startShift({companyName:'Froschwerke',directorName:'Greta Dorn'},0,1207)
+    // Replay the original 200 M bankruptcy and reconcile every cent after restoring it.
+    plant.money=plant.startingCash=200
     arrangeWorkshop(plant,0)
     for(let frame=0;frame<195*120&&!plant.lost;frame++) {
       if(frame===48*120) buyPlot(plant,3)
@@ -113,6 +117,7 @@ test('the early land purchase survives a reload and the comparison reconciles to
 test('the example preserves same-day transactions, net share proceeds and every unrelated credit',()=>{
   const result=run(`
     const s=startShift()
+    s.money=200
     book(s,-500,'Aktien','shares')
     book(s,50,'Bank','loan')
     s.time=12
@@ -130,6 +135,7 @@ test('the example preserves same-day transactions, net share proceeds and every 
 test('a running-cost example covers the worst day, never waives payroll or invents missing history',()=>{
   const result=run(`
     const s=startShift()
+    s.money=200
     book(s,-312.48,'Löhne','payroll')
     s.time=8
     book(s,80,'Kunde','sale')

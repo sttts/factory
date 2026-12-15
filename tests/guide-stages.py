@@ -116,7 +116,7 @@ def play(engine, width, height):
         assert js("productionDiagnosis(state).primary.target===state.presses[1]")
         assert page.locator('#win-guide .group button').first.get_attribute('data-action') == 'panel:press1'
         assert page.locator('#win-guide [data-action=compareDoor]').is_visible()
-        assert js("state.money===200 && state.doors.size===1")
+        assert js("state.money===foundingCash && state.doors.size===1")
         act('panel:press1')
         assert js("panels.lastElementChild.id==='win-press1'")
 

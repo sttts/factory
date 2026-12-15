@@ -123,12 +123,21 @@ function changeLimit(s,id,key,delta) {
   if(next>0&&next<steps.length) policy[key]=steps[next]
 }
 
-// A workshop without a buyer keeps its existing cash-only rule until the owner sets a limit.
+// While customers owe money, protect payroll and power through the first collection plus one repair.
+// With no outstanding invoice, keep paid work supplied so it can generate the next receipt.
+function buyingReserve(s) {
+  if(!s.accounts.length) return 0
+  const due=Math.min(...s.accounts.map(a=>a.month))
+  return bankAmount(Math.max(1,due-s.month)*(payroll(s)+costOfEnergy(s))+SERVICE_COST)
+}
+
 function reorderLimits(s) {
   const m=s.management,u=m?.units[0]
   const {price,budget}={...m?.policy,...u?.template,...u?.policy}
   const left=budget===undefined?Infinity:budget-(u?.month===s.month?u.spent:0)
-  return {price:price??Infinity,left,available:Math.max(0,Math.min(s.money,left))}
+  const reserve=buyingReserve(s)
+  const available=Math.max(0,Math.min(bankAmount(s.money-reserve),left))
+  return {price:price??Infinity,left,reserve,available}
 }
 function reorderIssue(s,id) {
   const {price,left}=reorderLimits(s)
@@ -315,7 +324,8 @@ function executiveProposal(s,id,role) {
   const p=plantAt(s,id),rule=managementPolicy(s,id),careful=s.management.team[role]===1
   const proposal=role==='buying'?buyingProposal(s,id,p,rule,careful):executiveActions[role](s,p,rule,careful)
   if(!proposal) return
-  const issue=limitIssue(s,id,proposal,rule)
+  const issue=limitIssue(s,id,proposal,rule)||
+    (proposal.action==='buy'&&proposal.cost>reorderLimits(s).available?'Betriebsreserve':'')
   const index=s.management.team[role==='staff'?'production':role]
   return {cost:0,...proposal,issue,mode,id,role,index}
 }

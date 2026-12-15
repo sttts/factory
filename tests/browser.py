@@ -144,7 +144,7 @@ def run(engine):
         hit('press0')
         page.locator('#win-press0').wait_for()
         act('service')
-        assert page.evaluate('state.presses[0].service===6 && state.money===188')
+        assert page.evaluate('state.presses[0].service===6 && state.money===foundingCash-12')
         assert page.locator('#win-press0 .title > svg').is_visible()
         page.locator('#planToggle').click()
         page.locator('[data-category=hall]').click()
@@ -154,16 +154,16 @@ def run(engine):
             const [u,v]=iso(5.5,6.5),r=world.getBoundingClientRect()
             return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
         }"""))
-        assert page.evaluate('!state.doors.has(6) && worksite().doors.has(6) && state.money===188')
+        assert page.evaluate('!state.doors.has(6) && worksite().doors.has(6) && state.money===foundingCash-12')
         page.locator('[data-edit=order]').click()
-        assert page.evaluate('state.doors.has(6) && state.money===163')
+        assert page.evaluate('state.doors.has(6) && state.money===foundingCash-37')
         close()
 
         # Bank terms, job applications, production and the company list through regular controls.
         tab('account')
         act('panel:bank')
         act('fixed:100')
-        assert page.evaluate('state.debt===100 && state.money===263')
+        assert page.evaluate('state.debt===100 && state.money===foundingCash+63')
         close()
         close()
         tab('crew')
@@ -361,7 +361,7 @@ def run(engine):
         assert page.evaluate('!state.doors.has(6) && state.workers.length===9')
         tab('clock')
         page.locator(f'#gameList [data-game="{current}"]').click()
-        page.wait_for_function('hasControl && state.doors.has(6) && state.money===263 && speed===0')
+        page.wait_for_function('hasControl && state.doors.has(6) && state.money===foundingCash+63 && speed===0')
         assert page.evaluate('state.workers.length===10 && state.job.qty===120')
         assert not errors, errors[:3]
         # Select the actual car in the yard. Keep the same panel open while wealth changes.

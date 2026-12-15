@@ -129,12 +129,12 @@ def check(engine):
         route = page.locator('#win-lab .upgrade-route')
         assert route.locator('.upgrade-steps button').count() == 4
         assert 'Biegen und Fügen' in route.locator('.next').inner_text()
-        assert js('state.money===200 && !state.research')
+        assert js('state.money===foundingCash && !state.research')
         research = page.locator('#win-lab [data-action^="research:"]')
         assert research.count() == 1 and 'Biegen und Fügen' in research.inner_text()
         assert research.get_attribute('data-action') == 'research:1'
         research.click()
-        assert js('state.money===110 && state.research.id===1')
+        assert js('state.money===foundingCash-90 && state.research.id===1')
         assert 'Noch 2 Mon.' in route.inner_text()
 
         # With the technology ready, place the upgrade and see when the service bonus starts.
@@ -180,9 +180,9 @@ def check(engine):
         assert '2 × 1' in page.get_by_role('tooltip').inner_text()
         capture('menu')
         stamp.click()
-        assert js("building==='stamp' && state.money===200")
+        assert js("building==='stamp' && state.money===foundingCash")
         page.mouse.click(*point(1, 3))
-        assert js("state.money===200 && !state.objects.length && floorPlan.result.issue")
+        assert js("state.money===foundingCash && !state.objects.length && floorPlan.result.issue")
         assert page.locator('[data-edit=order]').is_disabled()
         page.locator('[data-edit=undo]').click()
         category('machines')
@@ -190,7 +190,7 @@ def check(engine):
 
         # Rotate only the draft. A click chooses a site and a separate confirmation orders it.
         page.mouse.click(*point(8, 8), button='right')
-        assert js("building==='stamp' && worksite().rot===1 && state.rot===0 && state.money===200 && !state.objects.length")
+        assert js("building==='stamp' && worksite().rot===1 && state.rot===0 && state.money===foundingCash && !state.objects.length")
         assert '1 × 2' in page.locator('#buildInstructions').inner_text()
         assert 'Rechtsklick' in page.locator('#buildInstructions').inner_text()
         page.keyboard.press('r')
@@ -200,9 +200,9 @@ def check(engine):
         page.keyboard.down('Space')
         page.keyboard.down('Space')
         page.keyboard.up('Space')
-        assert js("worksite().rot===1 && speed===0 && state.money===200")
+        assert js("worksite().rot===1 && speed===0 && state.money===foundingCash")
         page.mouse.click(*point(8, 8))
-        assert js("!building && state.money===200 && !state.objects.length && worksite().objects[0].x===8")
+        assert js("!building && state.money===foundingCash && !state.objects.length && worksite().objects[0].x===8")
         assert js("worksite().objects[0].rot===1 && worksite().objects[0].d===2")
         draft = js("floorPlan.result.cost")
         capture('quote')
@@ -213,7 +213,7 @@ def check(engine):
         assert page.locator('#win-lab .press-pick').is_visible()
         page.locator('#win-lab [data-action=close]').click()
         assert js('floorPlan.result.cost') == draft
-        assert js('floorPlan.history.length===1 && state.money===200')
+        assert js('floorPlan.history.length===1 && state.money===foundingCash')
         js('state.money=5')
         page.locator('[data-edit=order]').click()
         assert js("floorPlan.result.issue==='Zu wenig Geld' && state.money===5 && !state.objects.length")
@@ -389,7 +389,7 @@ def check(engine):
         capture('grip')
         page.mouse.up()
         assert js('''worksite().fittings[1].y===7 && state.fittings[1].y===5 && floorPlan.history.length===1 &&
-                     worksite().fittings[1].rot===1 && !state.fittings[1].rot && !floorPlan.selection && !building && state.money===200''')
+                     worksite().fittings[1].rot===1 && !state.fittings[1].rot && !floorPlan.selection && !building && state.money===foundingCash''')
         assert js('[camera.u,camera.v]') == origin
         page.keyboard.press('Control+z')
         assert js("worksite().fittings[1].y===5 && !worksite().fittings[1].rot && !floorPlan.history.length")
@@ -466,9 +466,9 @@ def check(engine):
         page.locator('[data-edit=compare]').click()
         page.locator('.projection').wait_for(timeout=15000)
         capture('comparison')
-        assert js("state.money===200")
+        assert js("state.money===foundingCash")
         page.locator('[data-edit=order]').click()
-        assert js("state.fittings[1].y===7 && state.money===193 && state.remodel && !floorPlan")
+        assert js("state.fittings[1].y===7 && state.money===foundingCash-7 && state.remodel && !floorPlan")
         page.wait_for_function('state.time>state.remodel.start+.3')
         capture('works')
         js('setSpeed(4)')
@@ -477,7 +477,7 @@ def check(engine):
         page.locator('#planToggle').click()
         page.locator('.matrix [data-plan=tree]').click()
         page.mouse.click(*point(2, 1))
-        assert js('floorPlan.result.issue && state.money===193')
+        assert js('floorPlan.result.issue && state.money===foundingCash-7')
 
         # Locate a conflict after panning away. Both the affected tile and the order remain unchanged.
         js("camera.u=1400;camera.v=700;render(state)")

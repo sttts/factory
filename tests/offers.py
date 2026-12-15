@@ -221,7 +221,7 @@ def check_suppliers(page):
     assert vendors.count() == 3 and vendors.nth(1).is_disabled()
     assert vendors.locator('b').all_inner_texts() == ['0:18', '—', '0:06']
     vendors.last.click()
-    assert js("state.vendor===2 && state.purchase.vendor===0 && state.money===200")
+    assert js("state.vendor===2 && state.purchase.vendor===0 && state.money===foundingCash")
     assert 'Meyer & Söhne' in menu.locator('#inbound').inner_text()
     assert js("Array.from($('#supplierMenu').querySelectorAll('button')).every(b=>buttonHelp(b))")
     page.keyboard.press('Escape')
@@ -245,7 +245,7 @@ def check_suppliers(page):
     menu.locator('select').select_option('1')
     cost = js('blankCost(state,1,12)')
     menu.locator('[data-supply=buy]').first.click()
-    assert js('[state.purchase.product,state.purchase.vendor,state.purchase.qty,state.money]') == [1, 2, 12, 200-cost]
+    assert js('[state.purchase.product,state.purchase.vendor,state.purchase.qty,state.money]') == [1, 2, 12, js('foundingCash') - cost]
     assert supply.locator('b').inner_text() == '0:06'
     assert menu.locator('#purchaseLots').is_hidden()
     menu.locator('[data-supply=market]').click()
@@ -369,7 +369,7 @@ def check(engine):
             selectedPart='join';openPanel('component')""")
         page.locator('#win-component [data-action="readTech:1"]').click()
         assert page.locator('#win-lab .press-pick[data-action="research:1"]').count() == 1
-        assert js('!state.research && state.money===200')
+        assert js('!state.research && state.money===foundingCash')
 
         # A future product points to the research tree even when its raw materials are missing.
         js('showCatalog(12)')
@@ -443,7 +443,7 @@ def check(engine):
                 assert ('Alle Branchen' in book.inner_text()) == (lang == 'de')
             capture(width)
         cards.first.locator('[data-action="panel:water"]').click()
-        assert page.locator('#win-water').is_visible() and js('!state.job && state.money===200')
+        assert page.locator('#win-water').is_visible() and js('!state.job && state.money===foundingCash')
         js('panels.replaceChildren();showCatalog(14)')
         assert not page.locator('#win-catalog [data-action="accept:14"]').count()
         js('state.money=dockCost;buildDock(state);updateUI(true)')

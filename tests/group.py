@@ -167,7 +167,7 @@ def check_atlas(browser, width, height):
     activate(command('region', 'close'))
     if height > 500:
         assert search.is_visible() and search.input_value() == 'Blech'
-    assert js("state.money===200&&!speed&&!toolView")
+    assert js("state.money===foundingCash&&!speed&&!toolView")
     page.close()
 
 

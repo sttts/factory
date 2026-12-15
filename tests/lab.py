@@ -26,9 +26,9 @@ def check_machine_list(page, engine):
     lab.locator('.lab-stack [data-action="labPick:19"]').tap()
     assert buy.count() == 1 and buy.get_attribute('data-action') == 'research:19'
     assert 'Schnittholz' in buy.inner_text() and '65 M' in buy.inner_text()
-    assert js('unitMark(135)') in sheet.inner_text()
+    assert js('unitMark(foundingCash-65)') in sheet.inner_text()
     buy.tap()
-    assert js('state.research.id===19 && state.money===135')
+    assert js('state.research.id===19 && state.money===foundingCash-65')
     js("""()=>{
         panels.replaceChildren()
         state=startShift(state.identity)
@@ -39,7 +39,7 @@ def check_machine_list(page, engine):
     use.locator('summary').click()
     assert use.locator('.lab-use').count() == 2
     assert all(t in use.inner_text() for t in ('1963', '220 M', '105 M', '12 s', '24 M', '55 M'))
-    assert js('state.money===200&&!state.research&&machineInvitation(state)===""')
+    assert js('state.money===foundingCash&&!state.research&&machineInvitation(state)===""')
 
     # Paid research brings up the existing patent decision with an optional, non-spending invitation.
     js('readTechnology(1)')
@@ -249,7 +249,7 @@ def check(engine):
         act(sheet, 'labPick:19').tap()
         assert js('state.money') == cash and js('!state.research')
         act(sheet, 'research:19').tap()
-        assert js('state.research.id===19 && state.money===135 && !speed')
+        assert js('state.research.id===19 && state.money===foundingCash-65 && !speed')
         assert act(sheet, 'research:19').is_disabled()
         assert lab.locator('.treeIntro .meter').is_visible()
         check_goal(page)

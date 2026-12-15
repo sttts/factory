@@ -60,6 +60,7 @@ test('observing a real delivery preserves outcomes, stops duplicate rows and sur
 test('a bankruptcy retains monthly cash movements after both journals have rolled over',()=>{
   const text=inspect(`
     const s=startShift()
+    s.money=200
     book(s,-260,'Werkzeug','investment')
     for(let i=0;i<145;i++) {
       s.time+=.1

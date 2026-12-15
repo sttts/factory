@@ -119,7 +119,7 @@ test('construction, immediate sales and branch charges use the actual payment lo
     p.owned=true
     operatePlant(s,p)
     if(payments.some(([v,...point])=>!v||!point.every(Number.isFinite))) throw Error('Buchungsort')
-    if(payments.reduce((sum,e)=>sum+e[0],200)!==s.money) throw Error('Kassenabgleich')
+    if(payments.reduce((sum,e)=>sum+e[0],foundingCash)!==s.money) throw Error('Kassenabgleich')
     payments
   `)
   assert.deepEqual([...events[0]],[-25,5.2,6.5,1])
@@ -190,7 +190,7 @@ test('credit changes liquidity but leaves wealth unchanged; interest follows con
   assert.equal(a[0],a[1])
   assert.equal(a[2],a[3])
   assert.ok(a[4]>a[2])
-  assert.ok(a[5]<100&&a[6]<300)
+  assert.ok(a[5]<100&&a[6]<400)
 })
 
 test('tax inspection recovers hidden income exactly once', () => {
@@ -203,7 +203,7 @@ test('tax inspection recovers hidden income exactly once', () => {
     audit(s,'Finanzamt')
     ;[s.taxesDue,s.taxes[0].hidden,after,s.money]
   `)
-  assert.deepEqual([...amounts],[90,0,20,20])
+  assert.deepEqual([...amounts],[90,0,120,120])
 })
 
 test('a factory expansion and a connected exhaust system require real adjacent cells', () => {
@@ -387,6 +387,9 @@ test('all nine original products can be researched, funded, made and sold during
   const values=model(`
     ${require('./campaign.cjs')}
     const s=startShift()
+
+    // Keep the original campaign budget even after the opening grant increased.
+    s.money=s.startingCash=200
     arrangeWorkshop(s,0)
     buildDoor(s,6)
     let month=-1

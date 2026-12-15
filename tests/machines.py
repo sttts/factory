@@ -357,7 +357,7 @@ def play(engine):
             return [rows[1],rows[3]].map(row=>parseInt(row.nextElementSibling.nextElementSibling.textContent))
         }""")
         page.locator('[data-edit=order]').click()
-        assert js('state.money===175 && state.doors.has(6) && !!state.remodel')
+        assert js('state.money===foundingCash-25 && state.doors.has(6) && !!state.remodel')
         js("""()=>{
             state=deserialize(serialize(state))
             for(let i=0;i<MONTH*secondsPerDay/step;i++) tick(state,step/secondsPerDay)

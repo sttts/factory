@@ -51,7 +51,7 @@ def play(engine, width, height):
         open_item('.ambition summary')
         act('career', 'ambition:brand')
         act('career', 'imprint:0')
-        assert js("state.houseMark.product===0 && state.money===200 && !state.achievements?.brand")
+        assert js("state.houseMark.product===0 && state.money===foundingCash && !state.achievements?.brand")
         js("""()=>{
             const s=state
             panels.replaceChildren()

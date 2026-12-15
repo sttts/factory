@@ -79,7 +79,7 @@ test('only the matched payment triggers Hilde, including instant spot receipts',
 test('only an actual debt call creates a bank callback, with board danger taking precedence',()=>{
   const result=run(`
     const s=startShift()
-    book(s,-220,'Löhne','payroll')
+    book(s,-foundingCash-20,'Löhne','payroll')
     const first=businessAdvice(s)[0]
     const before=!!s.hilde.call
     recordBusinessCall(s,first)

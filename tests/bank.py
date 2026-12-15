@@ -20,7 +20,7 @@ def check(browser, phone):
     found_company(page)
     js = page.evaluate
     js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
-        borrow(state,100,true,12);updateUI(true);openPanel('bank')""")
+        state.money=200;borrow(state,100,true,12);updateUI(true);openPanel('bank')""")
     bank = page.locator('#win-bank')
     bank.locator('[data-action="bankPage:loans"]').click()
     comparison = bank.locator('.loan-comparison')

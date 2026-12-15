@@ -108,7 +108,10 @@ def play(browser, touch):
     def start(company):
         found_workshop(page, company=company)
         assert js('state.network.district.seed') == seed
-        assert js('state.money===200 && state.autoOrder && !state.ambition')
+        assert js('state.money===foundingCash && state.autoOrder && !state.ambition')
+        # Keep the low-capital route, including the bank warning, with a pre-grant save.
+        js("state.money=200;delete state.startingCash;state=deserialize(serialize(state));updateUI(true)")
+        assert js("state.money===200 && state.startingCash==null")
         advance(22)
         goal('problem', 'compareDoor')
         click(primary)

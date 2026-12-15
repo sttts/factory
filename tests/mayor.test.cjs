@@ -20,7 +20,7 @@ test('a visit costs real cash, gifts stay private and donations reach the local 
     publish(s)
     ;[mood.mood,privateGift,s.money,s.network.reputation,s.mayor.favor,issue.town.includes('Feuerwehr'),!s.news[0].town]
   `)
-  assert.deepEqual([...results],[50,40,148,43,62,true,true])
+  assert.deepEqual([...results],[50,40,248,43,62,true,true])
 })
 
 test('food reaches the shelter for one quarter and the mayor remembers the donor',()=>{
@@ -273,7 +273,7 @@ test('a pond fully funded by neighbours requires no payment or refusal from the 
     s=deserialize(serialize(s))
     ;[s.money,s.mayor.favor,s.mayor.appeal.answer,!s.mayor.pondUntil]
   `)
-  assert.deepEqual([...results],[200,50,0,true])
+  assert.deepEqual([...results],[300,50,0,true])
 })
 
 test('old funded ponds start at load and a late pledge cannot reopen the pond before the crew is done',()=>{

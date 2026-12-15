@@ -12,7 +12,7 @@ test('a remote plot is bought once, binds cash and becomes contested as industry
     openIndustries(s)
     ;[...free,s.money,s.network.land[105].owner,wealth(s)-before,neighbours(s,addresses[104])[0].id]
   `)
-  assert.deepEqual([...results],[104,105,100,0,0,12])
+  assert.deepEqual([...results],[104,105,200,0,0,12])
 })
 
 test('only a vacant plot bought with company funds can be sold back',()=>{

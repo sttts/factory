@@ -72,7 +72,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert page.locator('#win-account').is_visible() and not back.count()
     page.locator('#win-account [data-action="panel:bank"]').click()
     page.locator('.desk-nav [data-action=closeAll]').click()
-    assert not page.locator('#windows .window').count() and js('state.money===200')
+    assert not page.locator('#windows .window').count() and js('state.money===foundingCash')
 
     # A missing middle window must never uncover an unrelated one. A mandatory visitor has no close shortcuts.
     page.set_viewport_size({'width': 990, 'height': 768})
@@ -136,13 +136,13 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
             page.screenshot(path=Path(gettempdir()) / f'factory-guide-{width}.png')
 
     # Follow the inbound material at no cost. Only confirming the preview builds a door.
-    assert js('state.money===200&&state.doors.size===1')
+    assert js('state.money===foundingCash&&state.doors.size===1')
     primary.click()
-    assert js('state.money===200&&!floorPlan&&panels.lastElementChild.id==="win-guide"')
+    assert js('state.money===foundingCash&&!floorPlan&&panels.lastElementChild.id==="win-guide"')
     panel.locator('[data-action=compareDoor]').click()
-    assert js('state.money===200&&!state.doors.has(6)&&floorPlan.draft.doors.has(6)')
+    assert js('state.money===foundingCash&&!state.doors.has(6)&&floorPlan.draft.doors.has(6)')
     page.locator('#planner [data-edit=order]').click()
-    assert js('state.money===175&&state.doors.has(6)&&state.remodel')
+    assert js('state.money===foundingCash-25&&state.doors.has(6)&&state.remodel')
     assert primary.get_attribute('data-action') == 'followGoal:truck'
     assert primary.get_attribute('data-intent') == 'view'
 
@@ -375,7 +375,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert '✓ Pausen versetzt' in help_window.inner_text() and 'Baue einen zweiten Durchgang' not in help_window.inner_text()
     help_window.locator('[data-action="hints:tour"]').click()
     assert all(text in page.locator('#coach').inner_text() for text in ['120', '24', 'Packtisch'])
-    assert js('state.money===200&&!state.talks')
+    assert js('state.money===foundingCash&&!state.talks')
 
     assert not errors, errors
     print(f'Guide passed with seven languages, {len(viewports)} viewports, delivery, lab, takeovers and production stops.')

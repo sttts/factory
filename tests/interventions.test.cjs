@@ -190,7 +190,7 @@ test('malformed follow-ups are discarded without touching the company',()=>{
     ;[valid({}),valid({id:{}}),valid({action:'preview'}),valid({second:500}),valid({span:0}),
       valid({elapsed:100}),valid({before:-2}),valid({after:NaN}),valid({result:'gain'}),s.money]
   `)
-  assert.deepEqual([...flags],[true,false,false,false,false,false,false,false,false,200])
+  assert.deepEqual([...flags],[true,false,false,false,false,false,false,false,false,300])
 })
 
 test('The crew speaks about the current problem, varies on recurrence and has all seven language versions',()=>{

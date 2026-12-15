@@ -7,7 +7,7 @@ test('starter shops can make the first shipment, earn the bonus and fund a relat
     Object.keys(startingIndustries).map(Number).map(id=>{
       const {qty,buyer,next}=startingIndustries[id]
       const s=deserialize(serialize(startShift(null,id)))
-      if(s.foundingProduct!==id||s.product!==id||s.skills[0]!==id||s.money!==200||s.ledger.length) throw Error('Start '+id)
+      if(s.foundingProduct!==id||s.product!==id||s.skills[0]!==id||s.money!==300||s.ledger.length) throw Error('Start '+id)
       if(s.purchase.product!==id||s.feeder.product!==id||s.purchase.qty!==qty||
         s.job.product!==id||s.job.qty!==qty||s.job.name!==customers[buyer]) throw Error('Auftrag '+id)
       if(s.workers.length!==9+toolChains[id].length||s.objects.some(o=>buildingIssue(s,o,o))) throw Error('Halle '+id)
@@ -101,7 +101,7 @@ test('all founding plans have walkable loading and operator positions and the sa
       if(spots.some(a=>!m.costs[cell(...a)]||field[cell(...a)]===65535)) throw Error('Zugang '+layout.name+'/'+id)
       if(s.fittings.slice(0,5).some(o=>fittingsIssue(s,o))) throw Error('Einrichtung '+layout.name)
       if(s.presses.some(p=>buildingIssue(s,footprint('press',p.x,p.y,0),p))) throw Error('Maschine '+layout.name)
-      if(s.money!==200||s.ledger.length||s.assetValue!==value||s.remodel||s.nextWork) throw Error('Kosten '+layout.name)
+      if(s.money!==300||s.ledger.length||s.assetValue!==value||s.remodel||s.nextWork) throw Error('Kosten '+layout.name)
       const copy=deserialize(serialize(s))
       const office=copy.fittings[0]
       if(office.y!==hallBack(copy)||office.y!==s.fittings[0].y) throw Error('Rear wall '+layout.name+'/'+id)
@@ -128,7 +128,7 @@ test('every new workshop has space for a second working line without buying land
       const quote=projectQuote(s,'press',pair)
       if(!placeOrder(s,'press',pair)) throw Error(layout.name+' '+id+' '+quote.issue)
       const copy=deserialize(serialize(s)),field=flow(mapOf(copy),cell(...home))
-      if(copy.money!==70||!copy.nextWork||copy.lines.length!==1||copy.objects.filter(o=>o.lineId).length!==2||
+      if(copy.money!==foundingCash+100-230||!copy.nextWork||copy.lines.length!==1||copy.objects.filter(o=>o.lineId).length!==2||
           quote.points.some(p=>field[cell(...p)]===65535)) throw Error('Ausbau '+layout.name)
       return spaces.length
     }))
@@ -155,7 +155,7 @@ test('the rear wall, staff capacity and price of the next plot follow the origin
     const copy=deserialize(serialize(s))
     ;[...before,copy.parcelCost[6],plotPrice(copy),fixedWall(copy,2,-6),!!mapOf(copy).costs[cell(2,-6)]]
   `)
-  assert.deepEqual([...checks],[200,24,140,3,140,170,false,true])
+  assert.deepEqual([...checks],[300,24,140,3,140,170,false,true])
 })
 
 test('the first expansion can hire its crew and pack a product after reloading',()=>{

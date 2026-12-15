@@ -127,7 +127,7 @@ def play(browser, founder, touch):
     js("registryForm.addEventListener('submit',()=>setSpeed(0),{once:true})")
     click('#register')
     page.locator('#registry').wait_for(state='hidden')
-    assert js('state.extendedHall && !state.time && !speed && state.money===200 && state.autoOrder')
+    assert js('state.extendedHall && !state.time && !speed && state.money===foundingCash && state.autoOrder')
     assert js('state.foundingProduct') == founder
     js(observe)
     start = js('opening()')

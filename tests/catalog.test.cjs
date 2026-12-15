@@ -87,6 +87,9 @@ test('one company can fund research, manufacture and sell all 62 products from t
   const values=model(`
     ${require('./campaign.cjs')}
     const s=startShift(),sold=new Set()
+
+    // Keep the original campaign budget even after the opening grant increased.
+    s.money=s.startingCash=200
     arrangeWorkshop(s,0)
     buildDoor(s,6)
     const reports=new Map(),unpaid=[]

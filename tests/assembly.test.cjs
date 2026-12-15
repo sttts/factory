@@ -17,7 +17,7 @@ test('a stroke reserves and pays for all tiles, builds in order and resumes at t
     const handed=copy.objects.filter(o=>assemblyProgress(copy,o)===1).length
     for(let i=0;i<120;i++) tick(copy)
     const finished=!copy.nextWork&&copy.objects.every(o=>!o.buildUntil&&o.buildStart===undefined)
-    ;[...start,phase[0]>phase[1]&&phase[1]>0&&phase[2]===0,same,handed,finished,copy.money===200-fence.cost]
+    ;[...start,phase[0]>phase[1]&&phase[1]>0&&phase[2]===0,same,handed,finished,copy.money===foundingCash-fence.cost]
   `)
   assert.deepEqual([...results],[0,1,2,true,true,1,true,true])
 })

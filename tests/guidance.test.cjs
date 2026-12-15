@@ -27,7 +27,7 @@ test('new slot, same call after reload, one reminder, manual checkpoint and no w
     ;[opening.topic,resumed.key===opening.key,!blocked,reminded.key===opening.key,restored.guidance.history.length,
       old.guidance.call.key===opening.key,!chooseCall(legacy,businessAdvice(legacy),0),restored.money]
   `)
-  assert.deepEqual([...flags],['first',true,true,true,1,true,true,200])
+  assert.deepEqual([...flags],['first',true,true,true,1,true,true,300])
 })
 
 test('a late opening reminder survives calendar changes, keeps old saves and allows urgent calls',()=>{
@@ -57,7 +57,7 @@ test('a late opening reminder survives calendar changes, keeps old saves and all
     const legacy=deserialize(serialize(s))
     if(legacy.guidance.reminders['research.9']!==10||legacy.guidance.later) throw Error('Legacy reminder')
     finishCall(s,'later',10)
-    book(s,-245,'Miete','service')
+    book(s,-foundingCash-45,'Miete','service')
     JSON.stringify([rows,chooseCall(s,businessAdvice(s),0).topic])
   `)
   assert.deepEqual(JSON.parse(results),[[['first',null,'first'],['first',null,'first']],'cash'])
@@ -100,7 +100,7 @@ test('four levels, topic silence, urgent escalation, and one live bank callback 
     const again=chooseCall(s,offers,0)
     const hintOff=guidanceLevel(s,true)
     g.level=3
-    book(s,-220,'Miete','service')
+    book(s,-foundingCash-20,'Miete','service')
     const debt=chooseCall(s,businessAdvice(s),3)
     const c=deserialize(serialize(s))
     book(c,42,'Zahlung','sale')
@@ -143,7 +143,7 @@ test('emergencies return to the same unread call after a reload and never revive
     const original=JSON.stringify(s.guidance.call)
     const order={topic:'order',key:'order.next',rank:85}
     if(chooseCall(s,[order,first],0)!==first) throw Error('A normal offer cut in')
-    book(s,-245,'Miete','service')
+    book(s,-foundingCash-45,'Miete','service')
     const urgent=chooseCall(s,businessAdvice(s),0)
     const c=deserialize(serialize(s)),g=c.guidance
     finishCall(c,'read')

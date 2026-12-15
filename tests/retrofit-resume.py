@@ -81,15 +81,15 @@ def play(engine):
 
         # Save before spending. A transfer of ownership must not place an order.
         owner, idle = checkpoint(owner, idle, 'before')
-        assert owner.evaluate('state.money===200 && !state.fittingKeys && !state.firstRetrofit')
+        assert owner.evaluate('state.money===foundingCash && !state.fittingKeys && !state.firstRetrofit')
         part = owner.evaluate('retrofitQuote(state,state.presses[0],true).next')
         owner.evaluate("openPanel('press0');updateUI(true)")
         press = owner.locator('#win-press0')
         assert press.locator('.station-flow').is_visible()
         press.locator('[data-action="stationTab:improve"]').click()
-        assert owner.evaluate('state.money===200 && !state.fittingKeys')
+        assert owner.evaluate('state.money===foundingCash && !state.fittingKeys')
         press.locator('[data-action^="orderRetrofit:a1-"]').click()
-        assert owner.evaluate('state.money===176 && state.presses[0].fitting.remaining===6')
+        assert owner.evaluate('state.money===foundingCash-24 && state.presses[0].fitting.remaining===6')
 
         # Use the same step as the animation loop, stopping exactly two seconds into the fitting.
         owner.evaluate('for(let i=0;i<120;i++) tick(state,step/secondsPerDay,false)')

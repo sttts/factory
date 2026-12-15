@@ -292,7 +292,7 @@ def check(engine):
             touch('touchEnd', [])
             page.wait_for_function('!drag && !fingers.size && !sceneDirty')
             assert js("window.fenceStroke")
-            assert js("count(worksite(),'fence')===3 && !count(state,'fence') && state.money===200")
+            assert js("count(worksite(),'fence')===3 && !count(state,'fence') && state.money===foundingCash")
 
             # Tap the visible sticky button without scrolling the quote between the stroke and the tap.
             point = page.locator('#planner [data-edit=order]').evaluate("""button=>{
@@ -306,7 +306,7 @@ def check(engine):
             before = js('paints')
             page.touchscreen.tap(*point)
             page.wait_for_function('n=>orderClicks===1 && !floorPlan && paints>n && !sceneDirty', arg=before)
-            assert js("count(state,'fence')===3 && state.money===191"), js('[state.money,state.objects]')
+            assert js("count(state,'fence')===3 && state.money===foundingCash-9"), js('[state.money,state.objects]')
             page.wait_for_function("document.querySelector('#flowAmount').textContent==='−9 M'")
             assert js("$('#cashflow').dataset.sign==='minus' && $('#flowTrend').textContent==='↘'")
         else:

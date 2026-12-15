@@ -117,7 +117,7 @@ def check(page):
         service(s,s.presses[0])
         s.time+=2
         advanceFloorVisits(s)
-        return officeCard.hidden && s.briefings.current.phase==='return' && s.money===188
+        return officeCard.hidden && s.briefings.current.phase==='return' && s.money===foundingCash-12
     }""")
     tap('#win-order [data-action=close]')
 
@@ -138,10 +138,10 @@ def check(page):
     }""")
     assert listen('crossing-') == 3
     tap('[data-action="briefing:open"]')
-    assert js('floorPlan.result.cost===9 && protection(state)===0 && state.money===200')
+    assert js('floorPlan.result.cost===9 && protection(state)===0 && state.money===foundingCash')
     tap('#planner [data-edit=order]')
     thanks()
-    assert js('protection(state)===3 && state.money===191 && !briefingTopics(state).some(t=>t.kind==="crossing")')
+    assert js('protection(state)===3 && state.money===foundingCash-9 && !briefingTopics(state).some(t=>t.kind==="crossing")')
 
     # Notice invalidates the current speaker. An urgent fault still gets a second witness at low trust.
     js("""()=>{
@@ -155,12 +155,12 @@ def check(page):
         if(!giveNotice(state,waitingFor.serial)) return false
         advanceFloorVisits(state)
         updateUI(true)
-        return !decisionDesk.open && !waitingFor && state.money===200
+        return !decisionDesk.open && !waitingFor && state.money===foundingCash
     }""")
     assert listen('wear-0') != previous
     tap('[data-action="briefing:service"]')
     thanks()
-    assert js('state.presses[0].service>0 && state.money===188')
+    assert js('state.presses[0].service>0 && state.money===foundingCash-12')
 
     # Keep one worker through the intermediate quote, free discard, approval and physical handover.
     js("""()=>{
@@ -175,13 +175,13 @@ def check(page):
         tap('[data-action="briefing:open"]')
         assert js("document.getElementById('win-exhaust').exhaustSource===state.presses[1]")
         tap('[data-action=ductQuote]')
-        assert js('floorPlan.result.cost===136 && floorPlan.visitor===waitingFor && state.money===200')
+        assert js('floorPlan.result.cost===136 && floorPlan.visitor===waitingFor && state.money===foundingCash')
         tap(f'#planner [data-edit={action}]')
         assert js('decisionDesk.open && !floorPlan') and js('waitingFor.serial') == operator
         if action == 'discard':
-            assert js('!waitingFor.ordered && !state.remodel && state.money===200')
+            assert js('!waitingFor.ordered && !state.remodel && state.money===foundingCash')
     thanks()
-    assert js('state.money===64 && !!state.remodel')
+    assert js('state.money===foundingCash-136 && !!state.remodel')
     js('()=>{for(let i=0;i<900;i++) tick(state)}')
     assert js("!state.remodel && ['fan','duct','stack'].every(kind=>state.objects.some(o=>o.type===kind))")
     assert js('state.presses[1].speed===1.6 && !briefingTopics(state).some(t=>t.kind==="heat")')
@@ -200,7 +200,7 @@ def check(page):
     listen('busy-0-pack', False)
     tap('[data-action^="remedy:apply:advert:"]')
     thanks()
-    assert js('state.jobAds.includes("Verpackung") && state.posts[4]===null && state.money===200')
+    assert js('state.jobAds.includes("Verpackung") && state.posts[4]===null && state.money===foundingCash')
 
     # The same late truck affects three lines. One supplier shortcut must leave its booking alone.
     impact = js("""()=>{
@@ -227,7 +227,7 @@ def check(page):
     tap('[data-action="briefing:open"]')
     assert js("panels.lastElementChild.id==='win-market' && !waitingFor.ordered")
     tap('[data-action="briefing:thanks"]')
-    assert js('state.purchase') == booking and js('state.money===200')
+    assert js('state.purchase') == booking and js('state.money===foundingCash')
 
     # Let the real dispatcher staff the extra line. A repair must not touch the main press.
     budget = js("""()=>{

@@ -43,7 +43,7 @@ def check_rescue(page, touch):
     assert '49 M · Frist bis Feb 1951' in article.inner_text()
     assert article.locator('img.manager').count() == 1
     choose(article.locator('[data-action="visit:1"]'))
-    assert js('siteIndex===1 && state.money===200')
+    assert js('siteIndex===1 && state.money===foundingCash')
     assert 'Kapital gesucht' in plant.inner_text()
     choose(plant.locator('[data-action=close]'))
     choose(paper.locator('[data-action=close]'))
@@ -54,7 +54,7 @@ def check_rescue(page, touch):
     assert 'Kapital gesucht' in entry.inner_text() and '49 M · Frist bis Feb 1951' in entry.inner_text()
     choose(entry.locator('[data-action="visit:1"]'))
     choose(plant.locator('[data-action="aid:haggle"]'))
-    assert js('plantAt(state,1).rival.deal.counter && state.money===200')
+    assert js('plantAt(state,1).rival.deal.counter && state.money===foundingCash')
     choose(plant.locator('[data-action=returnAtlas]'))
     assert js("toolView.chosen===1")
     choose(entry.locator('[data-action="stakeAt:1"]'))

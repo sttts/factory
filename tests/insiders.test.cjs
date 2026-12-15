@@ -6,6 +6,7 @@ const model=require('./model.cjs')
 function counterspy(code) {
   return [...model(`
     const s=startShift(),p=plantAt(s,2),w=s.workers[0],r=rivalAccount(p)
+    s.money=200
     s.mood=23
     r.cash=500
     r.age=12
@@ -172,7 +173,7 @@ test('a disgruntled operator can sell the real takeover threshold and a corrobor
     ;[loyal,noContact,tip,again,cost,copy.rival.intelUntil,copy.rival.audit.tip,copy.offer.amount===copy.offer.limit,
       payments.length,...payments[0]]
   `)
-  assert.deepEqual([...results],[false,false,'tip',false,188,3,true,true,1,-12,-17,6,1])
+  assert.deepEqual([...results],[false,false,'tip',false,288,3,true,true,1,-12,-17,6,1])
 })
 
 test('only the paid contact can sell completed research, with a saved discount and intact prerequisites',()=>{
@@ -196,7 +197,7 @@ test('only the paid contact can sell completed research, with a saved discount a
     learn(copy,productTech(10))
     ;[before,recruited,wrong,invented,result,repeated,quote.cost,after.cost,after.months,blocked,copy.research.id,copy.money]
   `)
-  assert.deepEqual([...results],[false,'recruited',false,false,'copied',false,125,31,1,true,20,116])
+  assert.deepEqual([...results],[false,'recruited',false,false,'copied',false,125,31,1,true,20,216])
 })
 
 test('an unfinished project is unavailable and stealing an active project saves time without refunding the lab',()=>{

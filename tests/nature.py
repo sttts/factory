@@ -53,7 +53,7 @@ def check_collection(page):
     }""")
     panel.locator('[data-action="appealGive:8-20"]').click()
     assert card.locator('b').inner_text() == '0:20'
-    assert js('state.money===160 && !outstandingNotices(state).some(a=>a.panel==="mayor")')
+    assert js('state.money===foundingCash-40 && !outstandingNotices(state).some(a=>a.panel==="mayor")')
     original = panel.element_handle()
     card.click()
     assert original.is_visible() and original.evaluate("w=>w.classList.contains('map-preview')")
@@ -291,7 +291,7 @@ def check(engine):
         page.wait_for_function('!sceneDirty && hits.some(h=>h.summary==="Fischsterben")')
         assert original.is_visible() and original.evaluate(position) == before
         assert panel.locator('.appeal details[open]').count() == 1
-        assert js('state.money===200 && !state.mayor.appeal.answer')
+        assert js('state.money===foundingCash && !state.mayor.appeal.answer')
         point = js("""()=>{
             const b=world.getBoundingClientRect(),[u,v]=iso(...bathingPond)
             return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
@@ -302,7 +302,7 @@ def check(engine):
         assert panel.is_visible()
         page.set_viewport_size({'width': 390, 'height': 844})
         panel.locator('[data-action="appealCover:8"]').click()
-        assert js("state.money===160 && !outstandingNotices(state).some(a=>a.panel==='mayor')")
+        assert js("state.money===foundingCash-40 && !outstandingNotices(state).some(a=>a.panel==='mayor')")
         assert panel.is_visible() and not panel.locator('[data-action^="appealCover:"]').count()
         assert js("saveLocal('resume')!==false")
         page.reload()

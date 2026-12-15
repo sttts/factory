@@ -93,7 +93,7 @@ def play(engine):
         page.mouse.down()
         page.mouse.move(pos[0] + 52, pos[1] + 14)
         page.mouse.up()
-        assert js('!panels.childElementCount&&state.money===200')
+        assert js('!panels.childElementCount&&state.money===foundingCash')
         page.mouse.move(10, 10)
         page.wait_for_function('!sceneDirty')
         capture('ready')
@@ -103,7 +103,7 @@ def play(engine):
         page.locator('#win-press1 [data-action="stationTab:improve"]').click()
         assert buy.count() == 1 and buy.inner_text() == 'Upgrade · 24 M'
         assert buy.get_attribute('data-intent') == 'accept' and buy.evaluate("b=>b.matches('.primary-action')")
-        assert js('state.money===200&&!state.fittingKeys')
+        assert js('state.money===foundingCash&&!state.fittingKeys')
 
         # A stale offer cannot debit a later balance. The calendar leaves this exact window on the stack.
         js("""()=>{

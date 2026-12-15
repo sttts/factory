@@ -403,6 +403,7 @@ def check(engine):
         # End a real shift in debt, reload it and reach the manual fallback through the loss window.
         phone.evaluate("""()=>{
             const s=startShift(state.identity)
+            s.money=s.startingCash=200
             book(s,-300,'Umbau','investment')
             replaceGame(s,null,1)
             advanceClock(242)

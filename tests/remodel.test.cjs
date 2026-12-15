@@ -84,7 +84,7 @@ test('a press exchange permits temporary overlaps and charges only final moves',
     for(let i=0;i<60*90;i++) tick(saved)
     ;[invalid,blocked,price,invalidAgain,ok,s.money,p.y,p.health,stopped,!saved.remodel,saved.cart.distance>0,saved.presses.every(p=>p.made>0)]
   `)
-  assert.deepEqual([...results],['Feld belegt',true,32,'Feld belegt',true,168,6,38,'Umbau',true,true,true])
+  assert.deepEqual([...results],['Feld belegt',true,32,'Feld belegt',true,268,6,38,'Umbau',true,true,true])
 })
 
 test('turning a square founding station survives undo, refit and reload with its original tooling',()=>{
@@ -169,7 +169,7 @@ test('doors, windows, paths and tree planting survive a save and change walkabil
     const m=mapOf(c)
     ;[ok,balance,c.money,!!wallGap(c,0,4),m.costs[cell(0,4)],m.costs[cell(5,4)],m.costs[cell(6,4)],movable(c.objects.at(-1))]
   `)
-  assert.deepEqual([...result],[true,41,159,true,0,10,5,false])
+  assert.deepEqual([...result],[true,41,259,true,0,10,5,false])
 })
 
 test('one quote combines a plot, a loading lane, a plant and a sale, with no draft postings',()=>{
@@ -192,7 +192,9 @@ test('one quote combines a plot, a loading lane, a plant and a sale, with no dra
 
 test('a complete line may be planned before it can be afforded',()=>{
   const result=model(`
-    const s=startShift(),p=newRemodel(s)
+    const s=startShift()
+    s.money=200
+    const p=newRemodel(s)
     const quote=projectQuote(p.draft,'press',[[8,7,0],[10,4,0]])
     editRemodel(p,{kind:'pair',quote})
     const issue=reviewRemodel(p).issue,blocked=!orderRemodel(s,p)
@@ -228,7 +230,7 @@ test('the office, stairs and door to the yard are reachable after moving the dir
     const ok=orderRemodel(s,plan),c=deserialize(serialize(s))
     ;[ok,...officeExit(c),!!mapOf(c).costs[cell(...officeExit(c))],c.money]
   `)
-  assert.deepEqual([...result],[true,9,5,true,170])
+  assert.deepEqual([...result],[true,9,5,true,270])
 })
 
 test('new land keeps its trees until a felling order, and planted trees cannot be moved',()=>{

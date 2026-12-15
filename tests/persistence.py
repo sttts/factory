@@ -166,7 +166,7 @@ def check_restart(page):
     restart()
     page.locator('#register').click()
     page.wait_for_function('hasControl && !registry.open')
-    assert js('state.identity.companyName==="Dosen und mehr" && state.money===200 && state.month===0')
+    assert js('state.identity.companyName==="Dosen und mehr" && state.money===foundingCash && state.month===0')
     assert js('!state.objects.length && !state.remodel && speed===1 && overlay==="Keine" && camera.zoom===1')
     assert js('!readSlot("manual") && !readSlot("autosave")')
     fresh = js('gameId')
@@ -174,13 +174,13 @@ def check_restart(page):
     js("setSpeed(0);saveLocal('resume')")
     page.reload()
     page.wait_for_function('hasControl')
-    assert js('state.identity.directorName==="Stefan" && !state.objects.length && state.money===200')
+    assert js('state.identity.directorName==="Stefan" && !state.objects.length && state.money===foundingCash')
 
     # Different games have independent save files and control locks, even in one profile.
     focus(sibling)
     assert sibling.evaluate('gameId') == slot
     assert sibling.evaluate('state.money===188 && hasControl')
-    assert js('state.money===200 && hasControl')
+    assert js('state.money===foundingCash && hasControl')
 
     # Sound follows the browser across companies and tabs, even before the next autosave.
     toggle_audio(sibling)

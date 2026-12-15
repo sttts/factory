@@ -89,7 +89,7 @@ def check(engine, *, touch):
         page.locator('#win-crew [data-action="worker:0"]').click()
         page.locator('#win-worker [data-action^="offerRaise:"]').first.click()
         page.locator('#win-worker [data-action=grantRaise]').click()
-        assert js('state.workers[0].lastRaise.voluntary&&state.money===200')
+        assert js('state.workers[0].lastRaise.voluntary&&state.money===foundingCash')
         department(page, 'crew', 'canteen')
         assert page.locator('#win-canteen .menu-dish').count()
         js("panels.replaceChildren();state=deserialize(original);updateUI(true)")

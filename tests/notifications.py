@@ -141,7 +141,7 @@ def check_celebrations(page):
     assert not story.count() and not bonus.count() and release.count() == 1
     assert js("""()=>{
         const s=deserialize(serialize(state)),a=s.achievements
-        return s.money===592&&a.premium.amount===32&&a.invoice.amount===360&&a.receipt.amount===360&&
+        return s.money===foundingCash+392&&a.premium.amount===32&&a.invoice.amount===360&&a.receipt.amount===360&&
           a.premium.time<a.invoice.time&&a.invoice.time===a.receipt.time&&
           [32,360].every(amount=>s.ledger.filter(l=>l.amount===amount).length===1)&&
           s.messages.some(m=>m.text.includes('sofort bezahlt'))&&['invoice','receipt'].every(k=>s.noticeBoard.some(n=>n.key===k))
@@ -188,7 +188,7 @@ def check_payments(page):
     assert invoice.get_attribute('data-level') == 'info' and not invoice.locator('button').count()
     assert '84 × Werkzeugkästen ausgeliefert' in invoice.inner_text()
     assert '+336 M in 0:42 · Handel Klein & Menge' in invoice.inner_text()
-    assert js('state.money===197') and not paid.count()
+    assert js('state.money===foundingCash-3') and not paid.count()
     page.clock.fast_forward(16000)
     assert remaining(invoice) == (100, '0:42')
     invoice.hover()

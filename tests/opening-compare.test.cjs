@@ -25,9 +25,9 @@ test('a second passage and staggered breaks keep their real trade-offs at Christ
     JSON.stringify(rows)
   `)
   assert.deepEqual(JSON.parse(results),[
-    [46.38,70.43,120.02,12,157.58,78,40,null,false,0],
-    [27.32,63.1,104.72,28,164.43,78,45,'door',true,32],
-    [27.32,51.77,96.58,24,189.43,74,45,'stagger',true,32],
+    [46.38,70.43,120.02,12,257.58,78,40,null,false,0],
+    [27.32,63.1,104.72,28,264.43,78,45,'door',true,32],
+    [27.32,51.77,96.58,24,289.43,74,45,'stagger',true,32],
   ])
 })
 
@@ -55,5 +55,5 @@ test('handover keeps one first bill and only a matching payment creates a receip
     JSON.stringify([events,before,name===buyer,invoice.companyName,invoice.amount,receipt.month,
       receipt.amount===amount,receipt.customer===buyer,s.network.reputation])
   `)
-  assert.deepEqual(JSON.parse(results),[['premium','lead','invoice','receipt','profit'],[229,false],true,"O'Neil & Co.",360,1,true,true,47])
+  assert.deepEqual(JSON.parse(results),[['premium','lead','invoice','receipt','profit'],[329,false],true,"O'Neil & Co.",360,1,true,true,47])
 })

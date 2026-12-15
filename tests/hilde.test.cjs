@@ -30,7 +30,7 @@ test('an excuse survives a reload, a continuous deficit, a genuine recovery and 
     let s=startShift()
     const lines=[]
     const read=()=>{greetHilde(s);lines.push(s.hilde.history[0].id)}
-    book(s,-220,'Material')
+    book(s,-foundingCash-20,'Material')
     read()
     read()
     if(s.hilde.history.length!==1) throw Error('repeated call')
@@ -44,7 +44,7 @@ test('an excuse survives a reload, a continuous deficit, a genuine recovery and 
     book(s,-70,'Material')
     read()
     const other=startShift()
-    book(other,-210,'Material')
+    book(other,-foundingCash-10,'Material')
     greetHilde(other)
     book(other,30,'Eingang','sale')
     book(other,-30,'Material')
@@ -59,7 +59,7 @@ test('a promise changes no balances and is judged before the next month starts',
   const result=model(`
     ;[false,true].map(pay=>{
       let s=startShift()
-      book(s,-215,'Material')
+      book(s,-foundingCash-15,'Material')
       greetHilde(s)
       hildeAnswer(s,'promise')
       if(s.money!==-15||s.hilde.history[0].id!=='hilde.cash.promise.diary') throw Error('promise')
@@ -81,7 +81,7 @@ test('only an uncovered wage debit at first luxury arrival prompts the early shi
       const s=startShift()
       s.assetValue=110000
       if(kind==='covered') setOverdraft(s,60)
-      book(s,-240,kind==='other'?'Energie und Unterhalt':'Löhne')
+      book(s,-foundingCash-40,kind==='other'?'Energie und Unterhalt':'Löhne')
       if(kind==='cleared'||kind==='partial') book(s,kind==='partial'?15:40,'Eingang','sale')
       checkLandmarks(s)
       greetHilde(s)
@@ -278,7 +278,7 @@ test('every line is selectable from the live trigger inventory, including old an
     })
     for(const late of [false,true]) inspect(s=>{
       s.assetValue=150000
-      if(late) book(s,-230,'Löhne')
+      if(late) book(s,-foundingCash-30,'Löhne')
       checkLandmarks(s)
     })
     for(const wage of [85,100]) inspect(s=>{

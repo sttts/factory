@@ -172,7 +172,7 @@ def play(engine):
         # This plot is nearer to the forklift, but also within reach of the selected packing table.
         at(9.5,7.5)
         order()
-        assert js("state.money===155&&state.objects[0].station==='pack'&&bufferLimit(state,'pack')===20")
+        assert js("state.money===foundingCash-45&&state.objects[0].station==='pack'&&bufferLimit(state,'pack')===20")
         page.keyboard.press('Escape')
         at(9.5,7.5)
         click('rack:lift')

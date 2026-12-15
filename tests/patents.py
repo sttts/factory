@@ -189,7 +189,7 @@ def run(engine):
         market.locator('[data-action=earlyLab]').click()
         assert 'Forschung ab 1950' in market.locator('.goods-preview').inner_text()
         assert '276 M' in market.locator('.board-next').inner_text()
-        assert js('state.money===200&&!state.research')
+        assert js('state.money===foundingCash&&!state.research')
 
         # Waiting grants a usable product without taking out a patent or buying a machine.
         js("""()=>{

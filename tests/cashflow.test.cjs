@@ -15,7 +15,7 @@ test('cash flow measures net deposits and withdrawals including capital, indepen
     const after=cashTrend(s)
     ;[initial,after.current,after.previous,s.money,s.cashflow.days.length]
   `)
-  assert.deepEqual([...values],[0,47.66,0,247.66,1])
+  assert.deepEqual([...values],[0,47.66,0,347.66,1])
 })
 
 test('today and the previous 29 days roll past a month end without double counting',()=>{
@@ -45,7 +45,7 @@ test('more than a journal of payments per day still fits in sixty daily totals a
     const {current,previous}=cashTrend(copy)
     ;[copy.ledger.length,copy.cashflow.days.length,current,previous,copy.money]
   `)
-  assert.deepEqual([...values],[120,60,78,-39,200])
+  assert.deepEqual([...values],[120,60,78,-39,300])
 })
 
 test('old saves keep their balance without inventing daily totals for undated transactions',()=>{
@@ -62,7 +62,7 @@ test('old saves keep their balance without inventing daily totals for undated tr
     const later=cashTrend(copy)
     ;[copy.money,old.current,old.previous,now.current,now.previous,now.partial,later.current,later.previous,later.partial]
   `)
-  assert.deepEqual([...values],[199,0,null,9,null,true,0,9,false])
+  assert.deepEqual([...values],[299,0,null,9,null,true,0,9,false])
 })
 
 test('invalid daily cash records cannot enter a running game',()=>{
@@ -163,5 +163,5 @@ test('old profit history cannot become cash history and a loan remains excluded 
     const points=flowHistory(copy,cashTrend(copy,true))
     ;[copy.money,points.length,points[0].cash,cashTrend(copy).current]
   `)
-  assert.deepEqual([...result],[288,1,-1200,88])
+  assert.deepEqual([...result],[388,1,-1200,88])
 })

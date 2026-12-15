@@ -380,7 +380,7 @@ def check(engine):
                   note.clientHeight<=2*parseFloat(getComputedStyle(note).lineHeight)+1
             }"""), lang
         band.locator('button').click()
-        assert js("!state.incident && state.money===145 && $('#notice').dataset.level==='success'")
+        assert js("!state.incident && state.money===foundingCash-55 && $('#notice').dataset.level==='success'")
         assert band.get_attribute('data-level') == 'warning'
         assert not errors, errors[:2]
         print(engine.name, 'button help, compact alerts and waiting visitor OK')

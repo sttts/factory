@@ -365,6 +365,7 @@ function validateState(s,fail) {
        order.release>s.month||order.release>order.due||!Object.hasOwn(s.network?.clients||{},order.name))) fail()
   }
   if(s.foundingProduct!==undefined&&(!Object.hasOwn(startingIndustries,s.foundingProduct)||!s.skills.includes(s.foundingProduct))) fail()
+  if(s.startingCash!==undefined&&(!Number.isSafeInteger(s.startingCash)||s.startingCash<0)) fail()
   // Older deadlines have no acknowledgement. Present them on the next visit.
   for(const c of s.checks) {
     if(!Number.isSafeInteger(c?.due)||!['Gewerbeaufsicht','Umweltamt','Wasserbehörde','Qualitätsaudit'].includes(c.authority)||

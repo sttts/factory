@@ -26,7 +26,7 @@ test('recommendations compare the next bottleneck, the lot left to pack and rese
     const ok=enactRemedy(s,pack,ticket('rope'))
     ;[early.tech,!!early.site,belt.key,belt.cost,belt.gain,reviewRemodel(plan).issue,limited,next.key,
       quote('conveyor').gain,ok,s.productionMode,s.paceStation,s.money]
-  `,[9,false,'conveyor',75,5,'',2,'rope',0,true,'rope','pack',200])
+  `,[9,false,'conveyor',75,5,'',2,'rope',0,true,'rope','pack',300])
 })
 
 test('a relief table needs a real operator, construction time and one payment, even across a reload',()=>{
@@ -59,7 +59,7 @@ test('a relief table needs a real operator, construction time and one payment, e
     updateSpeed(s)
     ;[empty,hired,payroll(s)-cost===t.item.monthly,b.key,b.gain>0,before,ordered,building,s.money,
       restored.objects.some(reliefTable),worker.agent.activity,speed>s.packSpeed,staffed]
-  `,[0,true,true,'bench',true,200,true,true,130,true,'assist',true,true])
+  `,[0,true,true,'bench',true,300,true,true,230,true,'assist',true,true])
 })
 
 test('assigning named staff accounts for the packing post left vacant and rejects stale choices',()=>{
@@ -143,7 +143,7 @@ test('a valid new door, an edited route and a reusable upstream buffer carry ind
     const lift={id:'lift',stage:'lift',kind:'busy',target:'lift',point:[9,9]}
     const moved=enactRemedy(s,lift,ticket('reuse',lift))
     ;[q.issue,q.doorsAdded.length,path.cost,s.money,before,moved,o.station]
-  `,['',1,0,155,'pack',true,'lift'])
+  `,['',1,0,255,'pack',true,'lift'])
 })
 
 test('a dock points to shipbuilding research first and keeps the fixed berth on revalidation',()=>{

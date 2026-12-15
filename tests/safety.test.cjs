@@ -71,7 +71,7 @@ test('a class is billed once, graduates after reload and never certifies a repla
     startDrill(copy,'firstAid',1)
     ;[s.money,enrolled,!!copy.workers.at(-1).induction,copy.workers[1].firstAid,!!copy.drill]
   `)
-  assert.deepEqual([...result],[173,8,false,true,false])
+  assert.deepEqual([...result],[273,8,false,true,false])
 })
 
 test('first aid requires another available worker and finished equipment nearby, the AED is specific to arrest',()=>{

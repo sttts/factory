@@ -71,7 +71,7 @@ def play(browser, choice, width, height):
     activate(primary)
     unobstructed(js('receivingBay(state.purchase.dock,state)'))
     check_phone_sheet(guide)
-    assert js("startGuide===$('#win-guide') && !speed && state.money===200")
+    assert js("startGuide===$('#win-guide') && !speed && state.money===foundingCash")
     advance(7)
     assert primary.get_attribute('data-action') == 'followGoal:machine'
     activate(primary)
@@ -106,7 +106,7 @@ def play(browser, choice, width, height):
         .sort((a,b)=>a.offsetLeft-b.offsetLeft).map(b=>b.textContent)""") == ['?', '−', '×']
     assert page.locator('#planner [data-edit=discard]').count() == 1
     assert page.locator('#planner [data-edit=discard]').get_attribute('aria-label') == 'Entwurf verwerfen'
-    assert js("state.money===200 && state.doors.size===1")
+    assert js("state.money===foundingCash && state.doors.size===1")
     assert js('serialize(state)') == before
     assert js("floorPlan.draft.doors.has(6) && floorPlan.result.cost===25 && !floorPlan.result.issue")
     unobstructed([5.5, 6.5, 0.4])
@@ -190,7 +190,7 @@ def play(browser, choice, width, height):
         assert page.locator('#planner .opening-actions button').all_inner_texts() == ['Bauplan bearbeiten', 'Ohne Änderung zurück']
     activate(page.locator(f'#planner [data-edit={confirm}]'))
     assert js("startGuide===$('#win-guide') && !floorPlan && !speed && startGuide.querySelector('details').open")
-    assert js('[state.money,state.talks,state.doors.size]') == [175 if choice == 'order' else 200, choice != 'stagger',
+    assert js('[state.money,state.talks,state.doors.size]') == [275 if choice == 'order' else 300, choice != 'stagger',
                                                                  2 if choice == 'order' else 1]
     if choice == 'discard':
         assert js('serialize(state)') == before

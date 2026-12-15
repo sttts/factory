@@ -24,7 +24,7 @@ test('a rack only protects the connected step and cannot be reassigned or sold w
       bufferLimit(copy,'feed'),...copy.presses.map(p=>p.buffer),rackLoad(copy,stored)]
     ;[...before,...after]
   `)
-  assert.deepEqual([...values],['feed',36,6,'feed','cart','cart',1,155,24,18,18,12])
+  assert.deepEqual([...values],['feed',36,6,'feed','cart','cart',1,255,24,18,18,12])
 })
 
 test('a blocked connection stops replenishment and preserves the remaining stock across saves', () => {

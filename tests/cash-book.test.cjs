@@ -12,7 +12,7 @@ test('a full shift of small payments survives journal rollover, saves and reload
     const item=costs[0].items.get('Vorfertigung · Gehäuse')
     ;[copy.ledger.length,copy.cashBook.months[0].items.length,net,operating,item.units,item.sum,item.count,copy.money]
   `)
-  assert.deepEqual([...results],[120,2,-3372,-3372,420,-3360,420,166.28])
+  assert.deepEqual([...results],[120,2,-3372,-3372,420,-3360,420,266.28])
 })
 
 test('the February comparison ends on the same November day and crosses the calendar year',()=>{
@@ -71,7 +71,7 @@ test('old saves keep the original journal and flag incomplete history without re
     ;[initial.net,initial.range.partial,copy.ledger.length,q.net,q.range.from,q.range.partial,
       later.range.partial,later.range.compare,later.net,copy.money]
   `)
-  assert.deepEqual([...result],[0,true,2,-1000,458,true,false,false,0,140])
+  assert.deepEqual([...result],[0,true,2,-1000,458,true,false,false,0,240])
 })
 
 test('cash books keep two complete prior calendar years and reject invalid rows',()=>{
