@@ -84,7 +84,11 @@ def play(engine):
         assert owner.evaluate('state.money===200 && !state.fittingKeys && !state.firstRetrofit')
         part = owner.evaluate('retrofitQuote(state,state.presses[0],true).next')
         owner.evaluate("openPanel('press0');updateUI(true)")
-        owner.locator('#win-press0 [data-action^="orderRetrofit:a1-"]').click()
+        press = owner.locator('#win-press0')
+        assert press.locator('.station-flow').is_visible()
+        press.locator('[data-action="stationTab:improve"]').click()
+        assert owner.evaluate('state.money===200 && !state.fittingKeys')
+        press.locator('[data-action^="orderRetrofit:a1-"]').click()
         assert owner.evaluate('state.money===176 && state.presses[0].fitting.remaining===6')
 
         # Use the same step as the animation loop, stopping exactly two seconds into the fitting.
