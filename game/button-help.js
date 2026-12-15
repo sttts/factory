@@ -123,7 +123,7 @@ function buttonHelp(btn) {
   }
   if(action) return actionHelp(command,arg,btn)
   if(btn.closest('.alarm')) return actionHelp('repair')
-  if(btn.dataset.game) return actionHelp('chooseGame')
+  if(btn.dataset.game) return actionHelp('chooseGame',btn.dataset.result)
   if(btn.id==='leaveGames') return actionHelp('close')
   if(btn.id==='newCompany') return actionHelp('reset')
   if(btn.id==='registrySecondary') return actionHelp(registry.mode==='legacy'?'later':'cancelForm')

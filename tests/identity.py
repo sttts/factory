@@ -441,6 +441,22 @@ def check(engine):
         assert article.locator('.front-copy').evaluate('el=>el.scrollTop') == offset
         assert article.inner_text() == before
         phone.locator('#win-lost [data-action="panel:clock"]').tap()
+
+        # A tap on the translated stamp returns to the same issue, even at 320 pixels.
+        current = phone.locator('#gameList [aria-current=true]')
+        assert current.locator('b').inner_text() == '倒産'
+        assert current.evaluate("""button=>{
+            const stamp=button.querySelector('b').getBoundingClientRect()
+            return button.scrollWidth<=button.clientWidth && [...button.querySelectorAll('strong,span,time')].every(el=>{
+                const r=el.getBoundingClientRect()
+                return r.bottom<=stamp.top || r.right<=stamp.left
+            })
+        }""")
+        current.locator('b').scroll_into_view_if_needed()
+        ink = current.locator('b').bounding_box()
+        phone.touchscreen.tap(ink['x'] + ink['width']/2, ink['y'] + ink['height']/2)
+        assert not phone.locator('#games').is_visible() and article.inner_text() == before
+        phone.locator('#win-lost [data-action="panel:clock"]').tap()
         phone.locator('#showAbout').tap()
         phone.evaluate("""Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}}})""")
         phone.locator('#copyLog').tap()

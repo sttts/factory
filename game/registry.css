@@ -125,6 +125,7 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
 #language { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font:inherit }
 #leaveGames[hidden],#gameList:empty,#gamesTitle:has(+ #gameList:empty) { display:none }
 #gameList {
+  container:saves / inline-size; grid-auto-rows:max-content;
   display:grid; gap:var(--menu-gap); padding:var(--menu-gap) 12px 0; min-height:68px; max-height:54dvh; overflow:auto;
 }
 #gameList button {
@@ -136,6 +137,22 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
 #gameList strong { font:700 19px/1.1 Georgia,serif }
 #gameList time { font-size:13px; color:#7e3a18 }
 #gameList span { grid-column:1/-1; font-size:14px; font-weight:500 }
+
+/* Leave the name and date clear of the rubber stamp. The entire slip remains one button. */
+#gameList [data-result] { grid-template-columns:minmax(0,1fr) auto; align-items:center }
+#gameList [data-result] span { grid-column:1 }
+#gameList [data-result] time { grid-row:3; grid-column:1 }
+#gameList [data-result] b {
+  grid-column:2; grid-row:1/4; justify-self:end; pointer-events:none; transform:rotate(-9deg);
+  color:#b0201c; border:4px double; border-radius:5px; padding:3px 7px;
+  white-space:nowrap; font:900 18px/1.05 "Arial Black",system-ui,sans-serif; letter-spacing:.035em;
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='48'%3E%3Cfilter id='ink'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.48 .82' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 -0.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23ink)'/%3E%3C/svg%3E");
+}
+@container saves (max-width:380px) {
+  #gameList [data-result] { padding-top:8px }
+  #gameList [data-result] :is(strong,span) { grid-column:1/-1 }
+  #gameList [data-result] b { grid-row:3; margin-top:6px; font-size:15px; padding:2px 5px; transform:rotate(-6deg) }
+}
 
 /* The primary button's rim extends two pixels above the box and three below. */
 #newCompany { flex-basis:100%; margin-block:2px 3px; font-size:18px; min-height:46px }

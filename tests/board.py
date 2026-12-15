@@ -55,13 +55,22 @@ def check(engine):
         page.locator('#win-lost').wait_for()
         page.keyboard.press('Space')
         assert js('state.lost && !speed')
+        dismissed = js('gameId')
         click('reset')
         found_company(page)
         assert js('!state.lost && !state.listing && speed===1')
 
+        # A recoverable overdraft must not look like the board dismissal in the previous slot.
+        insolvent = js('book(state,-400,"Maschinen","investment");showGames();gameId')
+        removed = page.locator(f'#gameList [data-game="{dismissed}"]')
+        failed = page.locator(f'#gameList [data-game="{insolvent}"]')
+        assert removed.locator('b').inner_text() == 'ABBERUFEN'
+        assert 'Aufsichtsrats' in removed.evaluate('b=>buttonHelp(b)')
+        assert not failed.locator('b').count()
+        page.locator('#leaveGames').click()
+
         # A cash failure replaces the board notice with a single, illustrated newspaper.
         js("""()=>{
-            book(state,-400,'Maschinen','investment')
             advanceClock(242)
             updateUI(true)
         }""")
@@ -121,7 +130,22 @@ def check(engine):
         }""")
         page.set_viewport_size({'width': 844, 'height': 390})
         assert article.evaluate('a=>a.scrollWidth<=a.clientWidth')
+
+        # Open each stamped save through the actual menu, including a click on the ink itself.
+        click('panel:clock')
+        assert failed.locator('b').inner_text() == 'INSOLVENT'
+        assert 'Zeitung' in failed.evaluate('b=>buttonHelp(b)')
+        removed.press('Enter')
+        page.locator('#win-lost .title', has_text='Abberufung').wait_for()
+        assert js('state.lost && state.listing.dismissed && !speed')
+        click('panel:clock')
+        failed.scroll_into_view_if_needed()
+        stamp = failed.locator('b').bounding_box()
+        page.mouse.click(stamp['x'] + stamp['width']/2, stamp['y'] + stamp['height']/2)
+        article.locator('.last-photo').wait_for()
+        assert js('gameId') == insolvent and js('state.lost && !speed')
         click('readVerdict')
+        assert '400,00' in article.locator('.last-story').inner_text()
         click('reset')
         found_company(page)
         assert js('!state.lost && speed===1 && !document.querySelector(".last-edition")')

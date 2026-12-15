@@ -54,16 +54,26 @@ function listGames() {
     const name=document.createElement('strong'),when=document.createElement('time'),details=document.createElement('span')
     when.textContent=saveAge(at)
     if(at) when.title=new Date(at).toLocaleString(languageTags[language])
+    item.append(name,when,details)
     try {
-      const file=readSlot('resume',id)??readSlot('autosave',id)??readSlot('manual',id)
-      const s=JSON.parse(file).state
+      // Older slots can have two checkpoints. Preview the one that opening the slot would select.
+      const file=readSlot('resume',id)
+      const s=file===null?readGame(id).game.state:JSON.parse(file).state
       name.textContent=s.identity?.companyName||tr('Blechstadt')
       details.textContent=[s.identity?.directorName,tr(dateAt(s.month)),tr(products[s.product].name),tr(mark(s.money))].filter(Boolean).join(' · ')
+
+      // A negative balance can still recover. Only stamp a finished game.
+      if(s.lost) {
+        const dismissed=s.listing?.dismissed
+        const stamp=document.createElement('b')
+        item.dataset.result=dismissed?'dismissed':'insolvent'
+        stamp.textContent=tr(dismissed?'ABBERUFEN':'INSOLVENT')
+        item.append(stamp)
+      }
     } catch {
       name.textContent=tr('Älterer Spielstand')
       details.textContent=tr(unreadable)
     }
-    item.append(name,when,details)
     item.onclick=()=>selectGame(id)
     list.append(item)
     if(id===focus) item.focus({preventScroll:true})
