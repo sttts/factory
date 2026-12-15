@@ -10,6 +10,25 @@ const sources=['i18n','lang-core','lang-district','lang-windows','lang-stories',
   fs.readFileSync(path.resolve(__dirname,'../game/'+name+'.js'),'utf8')).join('\n;\n')
 const run=code=>model(sources+'\ncompileMessages();\n'+code)
 
+test('all four starting trades have five distinct Hilde tips in every language',()=>{
+  const count=run(`
+    const readings=new Set()
+    for(const code of Object.keys(languageNames)) {
+      setLanguage(code)
+      for(const id of Object.keys(startingIndustries)) {
+        const lines=foundingLines[id]
+        if(lines.length!==5) throw Error(id)
+        for(const tip of [...lines,...foundingIntroductions]) {
+          if(!tr(tip)||code!=='de'&&tr(tip)===tip) throw Error(code+' · '+tip)
+        }
+        for(const tip of lines) readings.add(tr(tip))
+      }
+    }
+    readings.size
+  `)
+  assert.equal(count,140)
+})
+
 test('the world desk prints a single dated story, with current events taking priority over anniversaries',()=>{
   const results=run(`
     const years=new Set()

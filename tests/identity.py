@@ -23,6 +23,34 @@ def drag_dialog(page, selector, dx, dy, handle='.title'):
     assert abs(end['x'] - start['x'] - dx) <= 1 and abs(end['y'] - start['y'] - dy) <= 1, (selector, start, end)
 
 
+def check_founding_advice(page):
+    # Cycle through each branch's remarks without starting a company.
+    card = page.locator('#foundingAdvice')
+    box = card.bounding_box()
+    assert box['x'] + box['width'] < page.locator('#registryForm').bounding_box()['x']
+    assert page.locator('#foundingFunds strong').inner_text() == '300 M'
+    assert page.locator('#industries b').all_text_contents() == ['Leicht', 'Mittel', 'Fortgeschritten', 'Schwer']
+    page.locator('#hallLayouts input[value="2"]').check()
+    for product, label in [(0, 'Mittelschwer'), (9, 'Leicht'), (16, 'Fortgeschrittene'), (1, 'Schwer')]:
+        page.locator(f'#industries input[value="{product}"]').check()
+        line = card.locator('q')
+        first = line.inner_text()
+        assert label in first and 'Chefsekretärin' in first, first
+        card.focus()
+        page.keyboard.press('Enter')
+        assert line.inner_text() != first
+        assert page.evaluate("""()=>{
+            const lines=new Set()
+            for(let i=0;i<5;i++){
+                lines.add(foundingAdvice.querySelector('q').textContent)
+                foundingAdvice.click()
+            }
+            return lines.size===5 && registry.open && !gameEntries().length && !state.time
+        }""")
+    assert page.locator('#hallLayouts input:checked').input_value() == '2'
+    page.locator('#hallLayouts input[value="0"]').check()
+
+
 def check_imprint(page, escape=False):
     # Only the open dialog may expose the postal address and the mail link.
     address = page.locator('#imprint address')
@@ -204,7 +232,9 @@ def check(engine):
         page.locator('#companyName').fill('  Müller & Töchter  ')
         assert page.locator('#industries img').count() == 4
         assert page.locator('#industries input:checked').input_value() == '0'
+        check_founding_advice(page)
         page.locator('#industries input[value="9"]').check()
+        current = js('foundingChoices.get(9).turn')
         for language in ('en', 'fr', 'es', 'it', 'zh', 'ja', 'de'):
             page.locator('#registryLanguage').select_option(language)
             assert page.locator('#directorName').input_value() == "Rita O'Neil"
@@ -212,6 +242,13 @@ def check(engine):
             assert ('Dein Name' in dialog.inner_text()) == (language == 'de')
             assert page.locator('#industries input:checked').input_value() == '9'
             assert js("$('#firstOrder').innerText.includes(tr('Gattersäge'))")
+            assert js("foundingChoices.get(9).turn") == current
+            assert js("""()=>{
+                const text=foundingAdvice.querySelector('q').textContent
+                const choice=foundingChoices.get(9)
+                return text.includes(tr(choice.lead)) && text.includes(tr(foundingLines[9][choice.turn])) &&
+                    text.includes(tr(foundingIntroductions[(choice.turn+choice.intro)%foundingIntroductions.length]))
+            }""")
         page.locator('#industries input[value="0"]').check()
         if '--capture' in sys.argv and engine.name == 'chromium':
             page.locator('#companyName').blur()
@@ -332,7 +369,7 @@ def check(engine):
         page.locator('header [data-panel=clock]').click()
         page.locator('#newCompany').click()
         assert page.locator('#industries input:checked').input_value() == '0'
-        page.locator('#industries label').last.click()
+        page.locator('#industries input[value="16"]').check()
         found_company(page, 'Greta', 'Weberei')
         page.reload(timeout=30000)
         assert js('state.product===16 && state.foundingProduct===16 && state.objects[0].type==="loom"')
@@ -370,12 +407,25 @@ def check(engine):
         assert phone.locator('#games.splash').is_visible() and not phone.evaluate('gameEntries().length')
         check_imprint(phone)
         phone.locator('#newCompany').tap()
-        phone.locator('#industries label').nth(1).tap()
+        phone.locator('#industries label:has(input[value="1"])').tap()
         assert phone.evaluate("$('#firstOrder').innerText.includes(tr('Schweißerei'))")
+        phone.set_viewport_size({'width': 390, 'height': 844})
+        advice = phone.locator('#foundingAdvice')
+        assert phone.evaluate("""()=>{
+            const bounds=id=>document.getElementById(id).getBoundingClientRect()
+            const card=bounds('foundingAdvice')
+            return card.top>=bounds('industries').bottom && card.bottom<=bounds('firstOrder').top &&
+                card.left>=bounds('registryForm').left && card.right<=bounds('registryForm').right
+        }""")
+        phrase = advice.inner_text()
+        advice.tap()
+        assert advice.inner_text() != phrase and phone.evaluate('registry.open && !gameEntries().length')
+        phone.set_viewport_size({'width': 320, 'height': 480})
         phone.evaluate("value=>localStorage.setItem('factory-autosave',value)", (root / 'tests/fixtures/factory-1.json').read_text())
         phone.reload(timeout=30000)
         phone.wait_for_function('state.debt===100 && registry.open')
         assert not phone.locator('#industry').is_visible()
+        assert not advice.is_visible() and not phone.locator('#foundingFunds').is_visible()
         found_company(phone, '山田 太郎', '青空工業')
         assert phone.evaluate('state.debt===100 && !speed && state.identity.companyName==="青空工業"')
         phone.locator('#gameMenu').tap()

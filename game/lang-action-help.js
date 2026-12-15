@@ -15,6 +15,7 @@ function registerDialogHelp(rows) {
 }
 
 registerDialogHelp(`
+foundingAdvice|Noch ein Rat von Hilde zu dieser Branche.|Another tip from Hilde about this industry.|Un autre conseil de Hilde sur ce secteur.|Un altro consiglio di Hilde su questo settore.|Otro consejo de Hilde sobre este sector.|この業種についてヒルデにもう一つ聞く。|听听希尔德对这个行业的另一条建议。
 atlasTab:works|Zeigt das Stammwerk, Nachbarn und Beteiligungen.|See your home plant, neighbours and holdings.|Affiche l’usine principale, les voisins et les participations.|Mostra lo stabilimento principale, i vicini e le quote.|Muestra la planta principal, los vecinos y las participaciones.|本工場、近隣工場、持ち株を表示します。|查看总厂、邻厂和持股。
 atlasTab:land|Vergleiche angrenzende Grundstücke und Bauplätze für Zweigwerke.|Compare adjacent land and sites for branch factories.|Compare les terrains voisins et les sites pour de nouvelles usines.|Confronta terreni adiacenti e lotti per le filiali.|Compara parcelas cercanas y solares para sucursales.|隣地と分工場の建設候補地を比較します。|比较相邻地块和分厂用地。
 atlasTab:town|Zeigt die Laune im Rathaus und den Weg zu Ausschreibungen.|Check the mayor’s mood and find public tenders.|Consulte l’humeur du maire et les appels d’offres.|Mostra l’umore del sindaco e le gare pubbliche.|Consulta el humor del alcalde y las licitaciones.|市長の機嫌と公共入札の窓口を表示します。|查看市长的心情和招标入口。

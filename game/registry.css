@@ -5,12 +5,15 @@
   box-shadow:inset 0 0 0 2px #fffceb,4px 5px #172b3b73,0 10px 24px #25180752;
   overscroll-behavior:contain;
 }
-#registry:has(#industry:not([hidden])) { width:min(566px,96vw) }
-@media (min-width:500px) {
-  .deed:has(#industry:not([hidden])) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px }
-  .deed:has(#industry:not([hidden]))>:not(label) { grid-column:1/-1 }
-}
+#registry:has(#industry:not([hidden])) { width:min(680px,97vw) }
+.deed:has(#industry:not([hidden])) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:10px }
+.deed:has(#industry:not([hidden]))>:not(label) { grid-column:1/-1 }
+.deed:has(#industry:not([hidden])) #registryCar { flex-basis:15% }
+#foundingFunds:not([hidden]) { display:flex; align-items:center; gap:5px; margin-left:auto; font-size:14px; color:#614324; font-weight:bold }
+#foundingFunds strong { display:block; font-size:23px; color:#08594e; white-space:nowrap; line-height:1 }
+#foundingFunds canvas { width:48px }
 #registry::backdrop,#games::backdrop,#about::backdrop,#imprint::backdrop { background:#12233880 }
+#games[open]:has(~ #registry[open]) { opacity:0 }
 #registryLanguage { font:600 14px system-ui; max-width:42%; height:28px; padding:0 5px; border:1px solid; border-radius:4px; background:#fff3d4; color:inherit }
 .deed {
   margin:12px; padding:12px 19px 16px; border:4px double #a17d45;
@@ -39,15 +42,79 @@
 }
 #industries label:hover,#hallLayouts label:hover { background:#ffdf89 }
 #industries label:has(:checked),#hallLayouts label:has(:checked) { border-color:#106a5f; background:linear-gradient(#c0ffe3,#72dac5) }
-#industries input { order:1; margin:0 0 0 auto; accent-color:#075e50; cursor:pointer; flex:none }
-#industries img { width:48px; height:48px }
+#industries input { order:1; margin:0 0 0 3px; flex:none }
+#industry input[type=radio] {
+  appearance:none; cursor:pointer; width:16px; height:16px; background:#fffdf5; border:1px solid #806c48;
+  border-radius:50%; display:grid; place-items:center;
+}
+#industry input[type=radio]:checked { background:#086456; border-color:#064137 }
+#industry input[type=radio]:checked::before {
+  content:""; border:solid white; border-width:0 2px 2px 0; width:3px; height:7px; transform:translateY(-1px) rotate(45deg);
+}
+#industry label:has(:focus-visible) { outline:2px solid #047ccb; outline-offset:1px }
+#industry input:focus { outline:none }
+#industries img { width:46px; height:46px }
 #industries small { display:block; font-size:13px; font-weight:550; margin-top:3px }
-#firstOrder { margin-top:8px; padding:6px 9px; background:#fffbe8; border-left:4px solid #b4752d; font-size:14px }
-#firstOrder span { display:block; color:#643f20 }
+#industries b { display:flex; align-items:center; gap:4px; margin-left:auto; font-size:13px; color:#04634e }
+#industries b span { display:flex; gap:2px; align-items:end }
+#industries i { width:4px; border-radius:1px; background:currentColor }
+#industries i:nth-child(1) { height:6px }
+#industries i:nth-child(2) { height:9px }
+#industries i:nth-child(3) { height:12px }
+#industries i:nth-child(4) { height:15px }
+#industries [data-level="2"] { color:#1e4c7a }
+#industries [data-level="3"] { color:#77410d }
+#industries [data-level="4"] { color:#8e301b }
+#industries [data-level="1"] i:nth-child(n+2),#industries [data-level="2"] i:nth-child(n+3),#industries [data-level="3"] i:last-child { opacity:.19 }
+#firstOrder {
+  display:grid; grid-template-columns:1fr auto; gap:2px 6px; margin-top:8px; padding:6px 9px;
+  background:#fffbe8; border-left:4px solid #b4752d; font-size:15px; overflow-wrap:anywhere;
+}
+#firstOrder span { grid-column:1/-1; color:#643f20; font-size:.94em }
+#firstOrder b { white-space:nowrap }
+
+/* The advice belongs to the same modal. It follows the title when dragged and stays in the tab order. */
+#foundingAdvice {
+  position:relative; gap:9px; text-align:left; width:100%; margin-top:14px; padding:8px;
+  border:2px solid #956f37; border-radius:10px; background:linear-gradient(125deg,#fffef0,#ffefc2);
+  box-shadow:inset 0 0 0 2px #fffceb,0 1px #be9e60; overflow-wrap:anywhere;
+}
+#foundingAdvice:hover { border-color:#11655e }
+#foundingAdvice::before {
+  content:""; position:absolute; width:12px; height:12px; left:calc(50% - 7px); top:-8px;
+  transform:rotate(45deg); background:#fff9de; border:inherit; border-width:2px 0 0 2px;
+}
+#foundingAdvice .hilde-portrait { flex:0 0 62px }
+#foundingAdvice b { color:#85331f }
+#foundingAdvice small { color:#6e533e; font-weight:normal; margin-left:6px }
+#foundingAdvice q { display:block; margin-top:3px; font:italic 16px/1.23 Georgia,serif }
+#foundingAdvice strong { color:#14504d }
+#foundingAdvice q span::before { content:""; display:block; height:5px }
+@media (min-width:980px) {
+  #registry:has(#industry:not([hidden])) {
+    width:948px; padding-left:268px; border:0; background:none; box-shadow:none;
+  }
+  #registryForm:has(#industry:not([hidden])) {
+    overflow:hidden; background:var(--paper); border:2px solid; border-radius:9px;
+    box-shadow:inset 0 0 0 2px #fffceb;
+  }
+  #foundingAdvice {
+    position:absolute; top:13%; left:0; width:246px; margin:0; padding:14px 15px 16px;
+    flex-direction:column; border-color:var(--ink); border-radius:16px;
+    box-shadow:inset 0 0 0 2px #fffceb,3px 4px #172b3b73,0 8px 18px #24170447;
+  }
+  #foundingAdvice::before {
+    top:163px; left:auto; right:-10px; width:16px; height:16px; border-width:2px 2px 0 0;
+  }
+  #foundingAdvice .hilde-portrait { width:115px; flex:none; border-radius:49% 49% 20% 20% }
+  #foundingAdvice b { display:block; font-size:19px; text-align:center }
+  #foundingAdvice small { display:block; margin:0; font-size:14px; text-align:center; padding-bottom:8px; border-bottom:3px double #b88d55 }
+  #foundingAdvice q { margin-top:8px; font-size:16px; line-height:1.25 }
+}
 #hallChoice { border:0; margin:9px 0 0; padding:0; min-width:0 }
 #hallLayouts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
 #hallLayouts label { position:relative; flex-direction:column; padding:3px 3px 6px; gap:0; font-size:14px; text-align:center }
-#hallLayouts input { position:absolute; margin:0; top:5px; left:5px; accent-color:#075e50; cursor:pointer }
+#hallLayouts input { position:absolute; margin:0; top:5px; left:5px }
 #hallLayouts canvas { width:100%; max-height:92px; object-fit:contain; pointer-events:none }
 @media (max-height:795px) {
   #registry .deed:has(#industry:not([hidden])) { padding:8px 14px; margin:7px }
@@ -82,10 +149,6 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
   .letterhead h1 { font-size:clamp(18px,5.6vw,23px) }
   #registryHint { font-size:13px; margin:9px 0 }
 }
-@media (max-width:365px) {
-  #industries label { flex-direction:column; position:relative; text-align:center; justify-content:center }
-  #industries input { position:absolute; right:6px; top:6px }
-}
 @media (max-height:610px) {
   .deed { padding:6px; margin:4px }
   .deed>label,#industry { font-size:14px; margin-top:5px }
@@ -98,6 +161,55 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
   .letterhead span { font-size:14px }
   .letterhead>div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; width:100% }
   .registry-actions { margin-top:5px }
+}
+
+/* Keep the product and level together under narrow name fields and above the first order. */
+@media (max-width:679px) {
+  #registry .deed:has(#industry:not([hidden])) { padding:7px; margin:6px; column-gap:6px }
+  .deed:has(#industry:not([hidden]))>label { display:block; font-size:14px }
+  .deed:has(#industry:not([hidden])) input:not([type=radio]) { min-height:36px; font-size:16px; padding:5px }
+  .deed:has(#industry:not([hidden])) .letterhead h1 { font-size:clamp(17px,5vw,24px) }
+  .deed:has(#industry:not([hidden])) .letterhead span { font-size:12px }
+  #foundingFunds:not([hidden]) { font-size:12px; gap:3px }
+  #foundingFunds strong { font-size:19px }
+  #foundingFunds canvas { width:32px }
+  #industry { font-size:14px }
+  #industries label { display:grid; position:relative; grid-template-columns:34px minmax(0,1fr); font-size:14px; gap:3px 5px; padding:6px 4px }
+  #industries img { grid-row:1/3; width:34px; height:34px }
+  #industries label>span { padding-right:15px }
+  #industries small { font-size:12px; margin:2px -15px 0 0 }
+  #industry input[type=radio] { width:14px; height:14px }
+  #industries input { position:absolute; right:4px; top:6px }
+  #industries b { font-size:12px; margin-left:0 }
+  #industries b span { gap:1px }
+  #foundingAdvice { display:block; padding:7px }
+  #foundingAdvice .hilde-portrait { float:left; width:58px; margin:0 9px 5px 0 }
+  #foundingAdvice b { font-size:15px }
+  #foundingAdvice small { font-size:12px }
+  #foundingAdvice q { font-size:14.5px }
+  #foundingAdvice q span::before { clear:both }
+  #firstOrder { font-size:13px; padding:6px }
+  #registry #hallLayouts canvas { max-height:65px }
+  #registryHint { font-size:12px; margin:6px 0 }
+}
+@media (max-width:679px) and (max-height:870px) {
+  #registry .deed:has(#industry:not([hidden])) { margin:4px; padding:5px 7px }
+  #registry #industry,#registry #hallChoice,.deed:has(#industry:not([hidden]))>label { margin-top:5px }
+  #registry #hallLayouts canvas { max-height:54px }
+  #registry #registryHint { margin:4px 0 }
+  #registry .deed:has(#industry:not([hidden])) .registry-actions {
+    position:sticky; bottom:0; padding-block:4px; background:var(--paper);
+  }
+}
+@media (max-width:385px) {
+  #foundingFunds canvas { display:none }
+  #industries label { grid-template-columns:30px minmax(0,1fr); gap:3px; font-size:13px }
+  #industries img { width:30px; height:30px }
+  #industries b { font-size:11.5px }
+}
+@media (max-width:349px) {
+  #industries b { grid-column:1/-1; justify-self:center }
+  #industries img { grid-row:1 }
 }
 
 /* Keep settings in reach even with a long list of companies. */

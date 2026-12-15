@@ -32,7 +32,7 @@ def play(engine):
         first = district()
         page.locator('header [data-panel=clock]').click()
         page.locator('#newCompany').click()
-        page.locator('#industries label').last.click()
+        page.locator('#industries input[value="16"]').check()
         found_company(page, 'Grete Saum', 'Am Bahnhof')
         second = district()
         assert first[0] != second[0] and first[1:] != second[1:]

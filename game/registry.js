@@ -10,18 +10,39 @@ function updateCompanyTitle() {
   document.title=gameId?gameTitle+' · '+(state.identity?.companyName??tr('Blechstadt')):gameTitle
 }
 
-// Examples for empty fields only. Changing trades never overwrites a name.
-const foundingExamples={
-  0:['Willi Falz','Falz & Fertig'],
-  1:['Vera Niet','Niet & Nagel'],
-  9:['Erwin Kern','Kern & Kante'],
-  16:['Grete Saum','Saum & Seide']
+// Difficulty describes the opening cash cushion. It never changes the signed order or the starting balance.
+const foundingChoices=new Map([
+  [9,{level:'Leicht',lead:'Holz? Leicht.',face:'proud',intro:1,director:'Erwin Kern',company:'Kern & Kante'}],
+  [0,{level:'Mittel',lead:'Verpackung? Mittelschwer.',face:'listen',intro:0,director:'Willi Falz',company:'Falz & Fertig'}],
+  [16,{level:'Fortgeschritten',lead:'Textilien? Für Fortgeschrittene.',face:'brow',intro:2,director:'Grete Saum',company:'Saum & Seide'}],
+  [1,{level:'Schwer',lead:'Metallbau? Schwer.',face:'worry',intro:3,director:'Vera Niet',company:'Niet & Nagel'}]
+])
+const foundingAdvice=document.createElement('button')
+foundingAdvice.type='button'
+foundingAdvice.id='foundingAdvice'
+foundingAdvice.setAttribute('aria-live','polite')
+registryForm.querySelector('#industries').after(foundingAdvice)
+const foundingFunds=document.createElement('div')
+foundingFunds.id='foundingFunds'
+registryForm.querySelector('.letterhead').append(foundingFunds)
+
+// Each trade keeps its own reading position outside the simulation. Translation repeats the current line.
+function showFoundingAdvice(advance) {
+  const id=+registryForm.elements.industryProduct.value
+  const choice=foundingChoices.get(id)
+  const lines=foundingLines[id]
+  if(advance||!registry.open) choice.turn=((choice.turn??-1)+1)%lines.length
+  const face=[choice.face,'brow','listen','proud','phone'][choice.turn]
+  const intro=foundingIntroductions[(choice.turn+choice.intro)%foundingIntroductions.length]
+  foundingAdvice.innerHTML=hildePortrait(face)+'<span><b>'+tr('Hilde Band')+'</b><small>'+tr('Chefsekretärin')+
+    '</small><q>'+tr(intro)+' <span><strong>'+tr(choice.lead)+'</strong> '+tr(lines[choice.turn])+'</span></q></span>'
 }
+foundingAdvice.onclick=()=>showFoundingAdvice(true)
 
 // Show the first invoice and the shop that comes with the company before committing.
-function showFirstOrder() {
+function showFirstOrder(advance=false) {
   const id=+registryForm.elements.industryProduct.value
-  const [director,company]=foundingExamples[id]
+  const {director,company}=foundingChoices.get(id)
   $('#directorName').placeholder=tr(director)
   $('#companyName').placeholder=tr(company)
   const {qty}=startingIndustries[id]
@@ -29,8 +50,9 @@ function showFirstOrder() {
   const tools=toolChains[id].map(type=>tr(buildables[type][0]))
   const stations=finishing[id]?.names||['Pressen']
   const order=$('#firstOrder')
+  showFoundingAdvice(advance)
   showLayouts(id)
-  order.innerHTML='<strong>'+tr('Erstauftrag')+' · '+qty+' × '+tr(name)+' · '+tr(mark(price*qty))+'</strong>'+
+  order.innerHTML='<strong>'+tr('Erstauftrag')+' · '+qty+' × '+tr(name)+'</strong><b>'+tr(mark(price*qty))+'</b>'+
     '<span>'+[tr(material),...tools,...stations.map(name=>tr(name))].join(' → ')+'</span>'
 }
 
@@ -96,15 +118,20 @@ function showLayouts(product) {
 
 function labelIndustries() {
   $('#industry').hidden=!registry.founding
+  foundingFunds.hidden=!registry.founding
   if(!registry.founding) {
     for(const input of nameInputs) input.removeAttribute('placeholder')
     return
   }
-  const selected=registry.open?registryForm.elements.industryProduct.value:'0'
-  $('#industry legend').textContent=tr('Branche')
-  $('#industries').innerHTML=Object.entries(startingIndustries).map(([id,branch])=>
+  foundingFunds.innerHTML='<div>'+tr('Startkapital')+'<strong>'+tr(mark(foundingCash))+'</strong></div>'
+  const icon=panelIcon('account')
+  if(icon) foundingFunds.prepend(icon)
+  const selected=registry.open?+registryForm.elements.industryProduct.value:0
+  $('#industry legend').textContent=tr('Branche wählen')
+  $('#industries').innerHTML=Array.from(foundingChoices,([id,choice],index)=>
     '<label><input type="radio" name="industryProduct" value="'+id+'"'+(id===selected?' checked':'')+'>'+
-    researchSample(productTech(+id))+'<span>'+tr(branch.name)+'<small>'+tr(products[id].name)+'</small></span></label>'
+    researchSample(productTech(id))+'<span>'+tr(startingIndustries[id].name)+'<small>'+tr(products[id].name)+'</small></span>'+
+    '<b data-level="'+(index+1)+'"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span>'+tr(choice.level)+'</b></label>'
   ).join('')
   showFirstOrder()
 }
@@ -177,7 +204,7 @@ registryForm.querySelector('select').onchange=e=>{
 }
 registryForm.oninput=e=>{
   e.target.removeAttribute('aria-invalid')
-  if(e.target.name==='industryProduct') showFirstOrder()
+  if(e.target.name==='industryProduct') showFirstOrder(true)
   registryError()
 }
 registryForm.onsubmit=e=>{
