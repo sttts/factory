@@ -37,13 +37,33 @@ function partyPicture(s,event) {
   }
 }
 
-// Keep the party out of saved games. The certificates themselves are the permanent album.
+// The first shipment has a fixed column in the next issue. Match other stories by
+// their subject, even when automatic delivery is off or another story leads the issue.
+function printedGoal(s,e) {
+  const pages=s.editions?.pages||[]
+  switch(e.key) {
+    case 'invoice':return true
+    case 'receipt':return e.time===s.achievements.invoice?.time
+    case 'parallel':case 'third':
+      return pages.some(p=>p.kind==='line'&&s.lines.some(l=>l.id===p.line&&l.done>0&&l.product===e.product))
+    case 'product':return pages.some(p=>p.kind==='product'&&p.product===e.product&&p.qty===1&&p.month===e.month)
+    case 'invention':return pages.some(p=>p.kind==='research'&&p.tech===e.tech&&p.month===e.month)
+    case 'retrofit':return pages.some(p=>p.kind==='upgrade'&&p.month===e.month)
+    case 'branch':return pages.some(p=>p.kind==='branch'&&p.site===e.site)
+    default:return false
+  }
+}
+
+// Keep the party out of saved games. Applause belongs to the shift, not a particular window.
 const parties=new WeakMap()
 function celebrateGoal(s,event) {
   let party=parties.get(s)
   if(!party) parties.set(s,party={events:[]})
   party.events.unshift(event)
-  if(['product','pallet','retrofit'].includes(event.key)) {
+  party.changed=true
+  party.start=visualSessions.get(s)?.time??0
+  cue('cheers',.38,0,1,3)
+  if(event.key==='pallet') {
     onAnnouncement(s,keepsakeTitles[event.key]+' · '+products[event.product].name,'success','career','career:'+event.key,event.month)
   }
 }
@@ -56,7 +76,13 @@ function dismissParty() {
 // A busy desk temporarily makes room for a decision. A new success joins the open party.
 function updateParty(s) {
   const party=parties.get(s)
-  if(!party||s.lost||!hasControl||s.incident||s.strike||building||floorPlan||panels.childElementCount||
+
+  // Packing and fitting print after recording the goal, but before the next UI frame.
+  if(party?.changed) {
+    party.events=party.events.filter(e=>!printedGoal(s,e))
+    party.changed=false
+  }
+  if(!party?.events.length||s.lost||!hasControl||s.incident||s.strike||building||floorPlan||panels.childElementCount||
      !officeCard.hidden||decisionDesk.open||registry.open||games.open||document.hidden||!focused) {
     partyCard.hidden=true
     return
@@ -64,10 +90,6 @@ function updateParty(s) {
   partyCard.hidden=false
   const event=party.events[0]
   if(party.latest===event&&party.language===language) return
-  if(party.latest!==event) {
-    party.start=visualSessions.get(s)?.time??0
-    cue('cheers',.38,0,1,3)
-  }
   party.latest=event
   party.language=language
   const titles=party.events.map(e=>{
@@ -104,7 +126,7 @@ function partyLine(e) {
 // Stagger the waves without moving a worker off their route or sampling the simulation RNG.
 function partyGesture(s,w) {
   const party=parties.get(s)
-  if(!party?.latest||partyCard.hidden||!w.onDuty||reducedPayments.matches) return
+  if(!party||!w.onDuty||reducedPayments.matches||s.lost||s.incident||s.strike) return
   const t=(visualSessions.get(s)?.time??0)-party.start-(w.serial%5)*.11
   if(t<=0||t>=3) return
   const raise=Math.min(1,t*4,(3-t)*3)

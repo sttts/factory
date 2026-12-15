@@ -4,7 +4,7 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import found_company, found_workshop, select_language
+from founding import department, found_company, found_workshop, select_language
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
@@ -41,7 +41,7 @@ def check(browser, touch):
         if '--capture' in sys.argv:
             page.screenshot(path=Path(gettempdir()) / f'factory-party-{name}-{width}.png')
 
-    # A real first pack, shown only once and recorded under the correct founding company.
+    # A bookmarked newspaper story still has priority. The crew cheers without a second popup.
     js("""async()=>{
         panels.replaceChildren()
         setHints('off')
@@ -51,10 +51,23 @@ def check(browser, touch):
         for(let i=0;i<60*90&&!state.achievements?.product;i++) tick(state)
         updateUI(true)
     }""")
-    party.wait_for()
-    assert 'Erstes Produkt' in party.inner_text() and 'Frosch & Söhne' in party.inner_text()
+    assert party.is_hidden() and js('unreadExtra===0 && !!state.achievements.product')
     assert js("lastCue.has('cheers') && soundBuffers.get('cheers').duration>2")
-    photograph('product')
+    department(page, 'paper', touch=touch)
+    assert 'Frosch & Söhne' in page.locator('#win-paper .extra-story').inner_text()
+    click('#win-paper [data-action=close]')
+    js('updateUI(true)')
+    assert party.is_hidden()
+
+    # A separate achievement after the paper still gets its own celebration.
+    js("""()=>{
+        for(let i=0;i<60*90&&!state.achievements.pallet;i++) tick(state)
+        updateUI(true)
+    }""")
+    party.wait_for()
+    assert 'Erste Palette' in party.inner_text() and 'Frosch & Söhne' in party.inner_text()
+    assert party.locator('strong').count() == 1
+    photograph('pallet')
     click('#party > button')
     js('updateUI(true)')
     assert party.is_hidden()
@@ -88,14 +101,18 @@ def check(browser, touch):
         }
         return photos.size===32
     }""")
+    # One printed discovery and two other goals in one tick yield one story and two party captions.
     js("""()=>{
         state.month=840
         state.time=state.month*MONTH
+        printExtra(state,'research',{tech:9})
+        careerFirst(state,'invention',{tech:9})
         careerFirst(state,'quarter',{amount:200})
         careerFirst(state,'employer',{percent:84})
         updateUI(true)
     }""")
     assert party.locator('strong').count() == 2 and not js("lastCue.has('cheers')")
+    assert 'Eigene Forschung' not in party.inner_text() and js('unreadExtra===840')
     assert party.locator('.party-picture').get_attribute('data-decade') == '2020'
     photograph('team')
     for language in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
@@ -112,7 +129,7 @@ def check(browser, touch):
     assert page.locator('[data-fold="keepsake-product"] .party-picture').get_attribute('data-decade') == '1950'
     assert not errors, errors
     page.close()
-    print(f'{width} first pack, audio, 32 plates, album, seven languages and silent restore OK')
+    print(f'{width} newspaper priority, first pallet, audio, 32 plates, album, seven languages and silent restore OK')
 
 
 with sync_playwright() as pw, pw.chromium.launch() as browser:
