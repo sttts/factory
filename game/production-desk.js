@@ -427,6 +427,7 @@ Je Engpass zählt nur die Ursache. Sieh nach, wo am meisten Zeit verloren geht.|
 Zeigt, woher die Teile kommen und wer sie abnimmt.|See where parts come from and who uses them.|Voir l’origine et la destination des pièces.|Mostra da dove arrivano i pezzi e chi li usa.|Muestra de dónde vienen las piezas y quién las recibe.|部品の供給元と送り先を表示します。|查看零件的来源和去向。
 Jede Station arbeitet, bis der nächste Platz voll ist.|Each station works until the next buffer fills.|Chaque poste travaille jusqu’à remplir le stock suivant.|Ogni stazione lavora finché lo spazio a valle è pieno.|Cada estación trabaja hasta llenar el siguiente almacén.|次の置き場が満杯になるまで作業します。|各工位持续生产，直到下游缓冲区装满。
 Überblick|Overview|Vue générale|Riepilogo|Resumen|概要|概览
+Zeigt Fortschritt und Liefertermine deiner Aufträge.|See order progress and delivery deadlines.|Voir l’avancement des commandes et les délais de livraison.|Mostra l’avanzamento degli ordini e le scadenze di consegna.|Consulta el avance de los pedidos y sus fechas de entrega.|受注した注文の進み具合と納期を確認します。|查看订单进度和交货期限。
 Steuerung|Control|Pilotage|Controllo|Control|制御|调度
 Linie|Line|Ligne|Linea|Línea|ライン|生产线
 Pufferziel|Buffer target|Stock cible|Scorta obiettivo|Reserva deseada|目標在庫|目标缓冲量

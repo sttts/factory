@@ -17,18 +17,22 @@ function readPressure(s) {
 }
 
 function productionItem(s,report=readPressure(s)) {
-  const root=report.ranked.find(r=>r.level!=='opportunity')
-  const count=report.ranked.filter(r=>r.level!=='opportunity').length
+  const issues=report.ranked.filter(r=>r.level!=='opportunity')
+  const root=issues[0],count=issues.length
   const tool=$('#tools [data-tool=constraints]')
   if(tool) {
     const label=tr('Engpässe')+' · '+tr('Offene Ursachen')+' '+count
     if(tool.getAttribute('aria-label')!==label) tool.setAttribute('aria-label',label)
     if(tool.dataset.count!==String(count)) tool.dataset.count=String(count)
   }
-  let detail=s.job||report.line?'Läuft':'Kein Auftrag'
-  if(root) detail=root.kind==='busy'?stages[root.stage].name+' · Engpass':root.reason
-  return {key:'production',title:'Produktion',panel:'constraints',id:root?.id,detail,left:null,progress:report.ratio,
-    tone:root?root.kind==='busy'||root.level==='risk'?'soon':'late':'normal'}
+
+  // The diagnosis groups crew overload and busy stations together. Both still produce.
+  const stopped=report.primary&&report.primary.kind!=='busy'
+  let detail=root?.reason||(s.job||report.line?'Läuft':'Kein Auftrag')
+  if(root?.kind==='overload') detail='Personal am Limit'
+  if(root?.kind==='busy') detail=stages[root.stage].name+' · Engpass'
+  return {key:'production',title:'Produktion',panel:'production',id:root?.id,detail,left:null,progress:report.ratio,
+    tone:stopped?'late':root?'soon':'normal'}
 }
 
 function pressureActions(s,r) {

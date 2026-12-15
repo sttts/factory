@@ -46,7 +46,9 @@ function buttonHelp(btn) {
     flow:'Zeigt, woher die Teile kommen und wer sie abnimmt.',control:'Zeigt Taktgeber, Puffer und Nachschub.'}[arg])
   if(['productionMode','lineMode'].includes(command)) return tr(releaseHint(arg))
   if(command==='reserveSize') return tr('Pufferziel')+' · '+btn.textContent
-  if(command==='pickLoss'||command==='deskCause'||command==='investigate') return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
+  const production=btn.dataset.deal==='production'
+  if(production&&!btn.deal?.id) return tr('Zeigt Fortschritt und Liefertermine deiner Aufträge.')
+  if(production||['pickLoss','deskCause','investigate','problem'].includes(command)) return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
   if(command==='focusLine'||command==='deskMachine') return tr('Öffnet die Station in der laufenden Fabrik.')
   if(command==='readingDoor') return tr('Durchgang planen')+' · '+tr(mark(DOOR_COST))
   if(command==='pace') {
@@ -64,8 +66,7 @@ function buttonHelp(btn) {
   if(command==='reviewStop') return tr('Öffnet die Station in der laufenden Fabrik.')
   if(command==='floorPeriod') return tr(arg==='live'?'Zeigt, was den Betrieb gerade aufhält.':arg==='next'?
     'Zeigt den nächsten Zeitverlust im Rückblick.':'Zeigt frühere Engpässe und ihre Folgen in der Halle.')
-  if(command==='problem') return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
-  if(command==='problemList'||tool==='constraints'||btn.dataset.deal==='production') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')
+  if(command==='problemList'||tool==='constraints') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')
   if(command==='problemMotion') return tr('Blinken und laufende Pfeile auf der Karte umschalten.')
   if(command==='briefing') {
     if(arg==='advice'&&btn.closest('.content')?.querySelector('.invention')) return tr('Zeigt Frist, Kosten und Patentanwälte für diesen Vorschlag.')

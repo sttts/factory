@@ -11,6 +11,36 @@ from founding import found_company, select_language
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
 
 
+def check_production_card(page):
+    js = page.evaluate
+    js('setSpeed(0);panels.replaceChildren();state=startShift(state.identity);updateUI(true)')
+    card = page.locator('[data-deal="production"]')
+    badge = card.locator('.production-warning')
+    assert 'Läuft' in card.inner_text() and badge.is_hidden()
+    overview = card.evaluate('b=>buttonHelp(b)')
+    card.tap()
+    assert js("panels.lastElementChild.deskTab==='summary'")
+    page.locator('#win-production .title [data-action=close]').click()
+
+    # Keep one button and one press while a warning becomes a stoppage and clears.
+    card.focus()
+    press = card.locator('svg').element_handle()
+    for health, tone in [(18, 'soon'), (0, 'late'), (98, 'normal')]:
+        js('h=>{state.presses[0].health=h;updateUI(true)}', health)
+        assert card.get_attribute('data-tone') == tone
+        assert card.evaluate('(b,icon)=>document.activeElement===b && b.contains(icon)', press)
+        assert badge.is_visible() == (tone != 'normal')
+        assert (card.evaluate('b=>buttonHelp(b)') == overview) == (tone == 'normal')
+
+    # One packer at a full table still works, even when both presses are backing up.
+    js("""state.posts[4]=null;state.waiting=bufferLimit(state,'pack');state.packSpeed=.4;state.cart.load=3
+          for(const p of state.presses) p.state='Ausgabe voll'
+          updateUI(true)""")
+    assert 'Personal am Limit' in card.inner_text() and card.get_attribute('data-tone') == 'soon'
+    js('state.job=null;updateUI(true)')
+    assert 'Kein Auftrag' in card.inner_text() and badge.is_hidden()
+
+
 def play(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1440, 'height': 850}, locale='de-DE', has_touch=True)
@@ -27,6 +57,8 @@ def play(engine):
 
         def act(action, window='#windows > :last-child'):
             return page.locator(window + ' [data-action="' + action + '"]')
+
+        check_production_card(page)
 
         # Use the real opening order and an actual coffee break, with no manufactured shortage.
         js("""()=>{

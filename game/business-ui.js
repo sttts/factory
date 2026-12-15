@@ -55,11 +55,15 @@ function clockText(seconds) {
 function initDeal(btn,item) {
   btn.dataset.deal=item.key
   btn.innerHTML='<span><b></b><strong></strong><small></small></span><i aria-hidden="true"></i>'
-  const tool={market:'fleet',land:'district',plant:'hall',fleet:'fleet',object:'machines',visit:'region',rail:'cargo'}[item.panel]
+  const tool={market:'fleet',land:'district',plant:'hall',fleet:'fleet',object:'machines',production:'machines',visit:'region',rail:'cargo'}[item.panel]
   if(item.key==='pond') btn.prepend(pondIcon())
   else if(tool) btn.insertAdjacentHTML('afterbegin',toolMark(tool))
   else btn.prepend(panelIcon({offers:'market',holiday:'account'}[item.key]||item.panel))
   if(item.stock) btn.querySelector('small').innerHTML='<em></em><time></time><mark></mark>'
+
+  // Keep the press in place as the live diagnosis changes under the pointer.
+  if(item.key==='production') btn.firstElementChild.insertAdjacentHTML('beforeend',
+    '<g class="production-warning" transform="translate(20 12) scale(1.16)">'+alertIcons.warning+'</g>')
 
   // Keep the order book one click away. The crate opens its related desks.
   if(btn.id==='counter') {
