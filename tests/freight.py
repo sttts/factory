@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from founding import found_company
+from founding import acknowledge_party, found_company
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
@@ -27,8 +27,14 @@ def check_loading(page):
 
     # The outgoing lorry keeps its own completed lot even after the job has been cleared.
     page.evaluate('state.delivered=120;completeShipment(state);render(state);updateUI(true)')
+
+    # This delivery can also win market leadership. Return to the same truck after the toast.
+    acknowledge_party(page)
+    page.locator('#world').hover(position=point)
+    expect(tip).to_be_visible()
     expect(tip).to_contain_text('120 von 120 Blechdosen verladen.')
     page.evaluate('state.time+=3;render(state);updateUI(true)')
+    expect(tip).to_be_visible()
     expect(tip).to_contain_text('Kein Auftrag')
 
     # At the side gate use the same loading stage as the painted cargo.

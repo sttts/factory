@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import acknowledge_party, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -60,6 +60,7 @@ def check(engine):
               }
               render(state)
               updateUI(true)""")
+        acknowledge_party(page)
 
         # Click the visible vehicle or statue. Several sites can have an identical model.
         for site, name, fence in [(11, 'Goldstatue', 'Goldzaun'), (1, 'Dienstwagen', 'Bretterzaun')]:

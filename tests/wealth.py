@@ -4,7 +4,7 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import found_workshop
+from founding import acknowledge_party, found_workshop
 
 
 def check(browser, width, height):
@@ -73,11 +73,17 @@ def check(browser, width, height):
 
     # Early progress reflects the single company balance. The brochure sits on the actual desk.
     assert 'Gummibaum' in target.inner_text()
+    assert js("wealthCard(state)?.id==='office3'")
     snapshot('start')
     aim('car', 'car1')
     fund(1850)
     assert '71 %' in target.inner_text() and '750 M' in target.inner_text()
     fund(2300)
+
+    # The opening balance already earned the office brochure. Hilde waits two months between proofs.
+    for _ in range(2):
+        assert js('!wealthCard(state)')
+        js("state.time=++state.month*MONTH;checkLandmarks(state);render(state);updateUI(true)")
     assert js("wealthCard(state)?.id==='car1'")
     action('focusBoss')
     win.locator('.content').evaluate('e=>e.scrollTop=0')
@@ -85,6 +91,7 @@ def check(browser, width, height):
 
     # The catalogue itself opens the office. Its hit area must not steal Hilde's or the stairs.
     action('close')
+    acknowledge_party(page, touch=touch)
     position = js('''()=>{
         focusMap(...iso(...officeDesk(state)),2.3,false)
         render(state)
@@ -102,7 +109,7 @@ def check(browser, width, height):
     # The original date stays while a downturn removes the current badge and its visit.
     fund(1850)
     assert not win.locator('[data-action^="wealthShow:"]').count()
-    assert 'Nov 1950' in win.locator('.wealth-date').inner_text()
+    assert 'Jan 1951' in win.locator('.wealth-date').inner_text()
     js("state=deserialize(serialize(state));updateUI(true)")
     assert js("wealthGoal(state).id==='car1' && !wealthCard(state)")
     aim('office', 'office3')

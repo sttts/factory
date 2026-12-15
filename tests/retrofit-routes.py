@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+from founding import acknowledge_party
 
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
@@ -105,10 +106,7 @@ def play(browser, founder, touch):
             click('#windows .window:last-child [data-action=close]')
         assert js('!panels.children.length')
 
-        # Acknowledge the milestones collected while advancing the paused clock before checking the map.
-        if page.locator('#party').is_visible():
-            click('#party .primary-action')
-            assert page.locator('#party').is_hidden()
+        acknowledge_party(page, touch=touch)
         if page.locator('#coach').is_visible():
             click('#coach .dismiss')
 

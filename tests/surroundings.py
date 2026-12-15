@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import found_company
+from founding import acknowledge_party, found_company
 
 
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
@@ -53,6 +53,7 @@ def check(browser, width, height):
         updateUI(true)
     }""")
     before = js('state.money')
+    acknowledge_party(page, touch=touch)
     choose('[data-tool=region]')
     check_languages('region')
     atlas = page.locator('#win-region')

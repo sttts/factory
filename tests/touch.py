@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import department, found_company, select_language
+from founding import acknowledge_party, department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -353,6 +353,7 @@ def check(engine):
         assert '+25,00' in page.locator('.flow-period b').inner_text()
         assert '+85,00' in page.locator('.flow-report').inner_text()
         tap('#win-account [data-action=close]')
+        acknowledge_party(page, touch=True)
 
         # All camera keys and the favourite must fit between the tools and the business strip.
         for w, h, column in [(360, 740, True), (844, 390, False), (320, 568, False), (390, 844, True)]:

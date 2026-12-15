@@ -4,7 +4,7 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import found_company
+from founding import acknowledge_party, found_company
 
 
 game = Path(__file__).resolve().parents[1] / "dist/Factory.html"
@@ -163,6 +163,7 @@ def dense_floor(browser, engine, viewport, touch, errors):
         const fence=hits.filter(h=>h.marker&&h.summary==='Schutzzaun')
         if(fence.length!==1||!fence[0].detail.includes(' s')) throw Error('Row lost its clock')
     }""")
+    acknowledge_party(page, touch=touch)
     capture("dense")
 
     def activate(selector):

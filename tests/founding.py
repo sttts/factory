@@ -21,6 +21,15 @@ def found_workshop(page, company='Blech & Co.', layout=0):
     assert page.evaluate('state.extendedHall && hallBack(state)===-6 && state.time===0 && !speed')
 
 
+def acknowledge_party(page, *, touch=False):
+    """Toast milestones queued during a time jump before interacting with the map."""
+    party = page.locator('#party')
+    if party.is_visible():
+        button = party.locator('.primary-action')
+        (button.tap if touch else button.click)()
+        assert party.is_hidden()
+
+
 def select_language(page, code):
     page.locator('#gameMenu').click()
     page.locator('#language').select_option(code)

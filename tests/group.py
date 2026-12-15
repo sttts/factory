@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import gettempdir
 from playwright.sync_api import sync_playwright
-from founding import department, found_company, found_workshop
+from founding import acknowledge_party, department, found_company, found_workshop
 
 
 def check(browser, width, height):
@@ -44,6 +44,7 @@ def check(browser, width, height):
     }""")
     before = js('serialize(state)')
     home = js('cameraPosition()')
+    acknowledge_party(page, touch=mobile)
     page.locator('[data-tool=region]').click()
     choose('region', 'panel:groupDesk')
     board = page.locator('#win-groupDesk')
