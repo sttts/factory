@@ -163,8 +163,11 @@ def run(engine):
           dispatch(state)
           state.money=500
           state.guidance=newGuidance()
-          manualRoutine(state,'buying')
-          manualRoutine(state,'buying')
+          for(let i=0;i<3;i++) {
+            if(routineSuggested(state,'buying')) throw Error('Purchasing suggested before third delivery')
+            manualRoutine(state,'buying')
+            receivePractice(state,{product:state.product,practice:true})
+          }
           chooseCall(state,businessAdvice(state).filter(c=>c.role==='buying'),0)
           finishCall(state,'read')
           state=deserialize(serialize(state))
