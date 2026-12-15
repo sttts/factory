@@ -59,7 +59,7 @@ def check_rescue(page, touch):
     assert js("toolView.chosen===1")
     choose(entry.locator('[data-action="stakeAt:1"]'))
     choose(plant.locator('[data-action="shares:1"]'))
-    assert js('holding(plantAt(state,1))===1 && state.money===195.2')
+    assert js('holding(plantAt(state,1))===1 && state.money===foundingCash-4.8')
     assert 'Beteiligung · 1 %' in notice.inner_text()
     choose(plant.locator('[data-action="shares:-1"]'))
     assert not notice.count()
@@ -223,7 +223,7 @@ def check(engine):
         assert 'Auftragsbuch' in page.locator('#win-worker').inner_text()
         capture('counterspy')
         click('retain:0')
-        assert js('!state.network.approach && state.money===182')
+        assert js('!state.network.approach && state.money===foundingCash-18')
         assert not page.locator('#notifications [data-event="approach"]').count()
 
         # Ignoring the offer stops the line. The emergency payment is available from the alert itself.
@@ -241,7 +241,7 @@ def check(engine):
         }""")
         assert js("state.incident.kind==='Sabotage'")
         page.locator('#notifications [data-event="incident"] button').click()
-        assert js('!state.incident && state.money===152')
+        assert js('!state.incident && state.money===foundingCash-48')
 
         # A paid informant survives a reload. Buying plans leads to the right product, with prerequisites intact.
         js("""setSpeed(0)

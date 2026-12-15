@@ -150,7 +150,7 @@ test('the first job consumes exactly one blank for each pair and ships the last 
 test('a clogged door creates real waiting, a second door shortens the route and can only be paid for once', () => {
   const [a,b]=model(`
     const a=startShift(),b=startShift()
-    if(!buildDoor(b,6)||buildDoor(b,6)||b.money!==175) throw Error('Tür doppelt bezahlt')
+    if(!buildDoor(b,6)||buildDoor(b,6)||b.money!==foundingCash-DOOR_COST) throw Error('Tür doppelt bezahlt')
     for(let i=0;i<60*330;i++) {tick(a);tick(b)}
     ;[a,b]
   `)
@@ -258,7 +258,7 @@ test('drag tools build bent paths or rectangles and quote the whole cost before 
     const floor=layout(s,'hall',[0,-2],[2,-3])
     ;[roadPlan.cells.length,roadPlan.cost,!!roadPlan.issue,insufficient.issue,money,floor.cells.length,floor.cost,!!floor.issue]
   `)
-  assert.deepEqual([...a],[7,35,false,'Zu wenig Geld',200,6,54,false])
+  assert.deepEqual([...a],[7,35,false,'Zu wenig Geld',300,6,54,false])
 })
 
 test('road access activates a ramp, and fences outside the forklift lane give no credit', () => {

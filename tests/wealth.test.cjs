@@ -2,15 +2,16 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
-const workshop=`
+const workshop=(cash='foundingCash')=>`
   let s=startShift()
+  s.money=${cash}
   const at=n=>{s.money+=n-wealth(s);checkLandmarks(s)}
   const next=()=>{s.time=(++s.month)*MONTH;checkLandmarks(s)}
   checkLandmarks(s)
 `
 
 test('the catalogue follows real tiers, the correct era and the single net balance',()=>{
-  const results=model(workshop+`
+  const results=model(workshop()+`
     const first=wealthGoal(s).id
     const list=wealthRewards.map(goal=>goal.id)
     const threshold=wealthById.get('car1').at
@@ -32,7 +33,8 @@ test('the catalogue follows real tiers, the correct era and the single net balan
 })
 
 test('the same ambition survives a downturn and a reload without another catalogue or unveiling',()=>{
-  const results=model(workshop+`
+  // The new opening balance would already trigger the office catalogue before the car was pinned.
+  const results=model(workshop(200)+`
     const card=()=>wealthCard(s)?.id
     const cash=()=>JSON.stringify([s.ledger,s.assetValue])
     const baseline=cash()
@@ -63,7 +65,7 @@ test('the same ambition survives a downturn and a reload without another catalog
 })
 
 test('an overnight fortune still needs the actual staff collections for the wreath and fountain',()=>{
-  const results=model(workshop+`
+  const results=model(workshop()+`
     at(1000000)
     const first=()=>Object.keys(s.wealthGoals.first).length
     const out=[first()]

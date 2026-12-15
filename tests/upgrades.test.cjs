@@ -15,7 +15,7 @@ test('a machine points to an affordable prerequisite and follows work in progres
     s.network.upgrades.push(11)
     ;[steps.join(),next,robot.next,current,s.money,later.steps.join(),later.next,researchPath(s,11).steps.length]
   `)
-  assert.deepEqual([...results],['1,2,3,11',1,1,1,110,'3,11',3,0])
+  assert.deepEqual([...results],['1,2,3,11',1,1,1,210,'3,11',3,0])
 })
 
 test('each research route visits all missing prerequisites once, before their dependants',()=>{
