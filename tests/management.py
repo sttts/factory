@@ -15,9 +15,9 @@ def routine_checks(page, width, action):
         else:
             target.click()
 
-    # Start with a cash-only workshop and make two genuine purchases through the market.
+    # One earlier delivery, followed by two purchases for separate production runs.
     js("""panels.replaceChildren(); state=startShift(state.identity); state.money=10000
-        state.purchase=null;state.autoBuy=false;marketIndex=0;openPanel('market');updateUI(true)""")
+        state.purchasesLearned=1;state.purchase=null;state.autoBuy=false;marketIndex=0;openPanel('market');updateUI(true)""")
     market = page.locator('#win-market')
     assert market.locator('.title > span').inner_text() == 'Einkauf'
     assert market.locator('[data-action=autoBuy]').is_hidden()
@@ -29,9 +29,14 @@ def routine_checks(page, width, action):
     choose('market', 'buy:12')
     js("for(let i=0;i<60*20&&state.purchase;i++)tick(state);updateUI(true)")
     assert not market.locator('[data-action="routineDesk:buying"]').count()
+    assert js("state.purchasesLearned===2")
+    js("state.job.since=state.time")
     market.locator('[data-fold=lot-size] > summary').click()
     choose('market', 'buy:12')
     assert js("state.routines.counts.buying===2 && !state.management")
+    assert not market.locator('[data-action="routineDesk:buying"]').count()
+    js("for(let i=0;i<60*20&&state.purchase;i++)tick(state);updateUI(true)")
+    assert js("state.achievements.buying.qty===3")
     market.locator('[data-action="routineDesk:buying"]').scroll_into_view_if_needed()
     market.screenshot(path=Path(gettempdir()) / f'factory-reorder-{width}.png')
     scroll = market.locator('.content').evaluate('el=>el.scrollTop')

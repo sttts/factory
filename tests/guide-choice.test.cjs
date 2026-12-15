@@ -39,7 +39,7 @@ test('only a real labelled shipment retires a pinned house brand',()=>{
     const after=deserialize(serialize(s))
     ;[before.key,labelled,after.achievements.brand.qty,after.ambition,nextGuideGoal(after,null).key]
   `)
-  assert.deepEqual([...results],['brand',1,120,undefined,'research'])
+  assert.deepEqual([...results],['brand',1,120,undefined,'profit'])
 })
 
 test('an eligible repeat quote or a signed order points to a specific buyer',()=>{
@@ -99,6 +99,7 @@ test('a standard is not research and a new product is not an extra production li
     s.month=120
     s.time=s.month*MONTH
     adoptStandards(s)
+    s.earlierFirsts=['profit','quarter','reserve']
     const choice=()=>nextGuideGoal(s,null).key
     const passive=choice()
     const blocked=!careerOptions(s).has('stake')&&!careerOptions(s).has('control')
@@ -118,7 +119,11 @@ test('a standard is not research and a new product is not an extra production li
     const options=careerOptions(s)
     const duo=choice()
     const two=options.get('third').score
-    const equity=options.has('stake')&&options.has('control')
+    if(options.has('stake')||options.has('control')) throw Error('A single sample is not a profitable line')
+    s.mainMargins=[11,8]
+    paidSideLot(s,line.id,7)
+    s.history=[0,1,2].map(i=>({month:s.month-i-1,operating:5}))
+    const equity=careerOptions(s).has('stake')&&careerOptions(s).has('control')
     tradeShares(s,plantAt(s,1),10)
     const investor=choice()
     ;[passive,blocked,running,developed,one,waiting,duo,two,equity,investor]

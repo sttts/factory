@@ -2,7 +2,7 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
-test('a repeated action earns a quiet offer only after two successes, independent of automatic work',()=>{
+test('purchasing needs three received orders, other roles need two decisions',()=>{
   const flags=model(`
     const s=startShift()
     s.purchase=null
@@ -22,6 +22,9 @@ test('a repeated action earns a quiet offer only after two successes, independen
     selectOrder(s,marketLot(s,0))
     hire(s,0)
     hire(s,0)
+    if(routineSuggested(s,'buying')) throw Error('Placed orders are not deliveries')
+    s.purchasesLearned=3
+    careerFirst(s,'buying',{qty:3})
     const proposed=['buying','sales','technical','staff'].every(role=>routineSuggested(s,role))
     s.routines.declined.push('buying')
     const copy=deserialize(serialize(s))

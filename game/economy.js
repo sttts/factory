@@ -295,7 +295,9 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
   if (cost>s.money) return false
   const dock=activeDock(s,'Eingang')
   book(s,-cost,products[product].material+' × '+n,'material',receivingBay(dock?.x,s))
+  const practice=!automatic&&markManualSupply(s,product)
   scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor})
+  if(practice) s.purchase.practice=practice
   if(!automatic) manualRoutine(s,'buying')
   return true
 }
@@ -309,6 +311,10 @@ function startJob(s,job,quiet=false) {
     releaseInputs(s,0)
   }
   s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
+  if(s.manualFollowOn===s.product) {
+    s.job.manualSupply=s.job.since
+    delete s.manualFollowOn
+  }
   s.delivered=0
   startStations(s,changed)
   if(!quiet) announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
@@ -357,6 +363,7 @@ function handleMarket(s) {
     s.reorderProduct=p.product
     s.unloadAt=p.dock
     s.purchase=null
+    receivePractice(s,p)
     announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.','info','market','receipt:'+p.product)
   }
   if (!s.job&&s.time-s.lastShipment>5) {
@@ -408,6 +415,7 @@ function monthEnd(s) {
   for(const account of paid) {
     book(s,account.amount,account.name,'sale')
     paidMainLot(s,account.mainMargin)
+    paidSideLot(s,account.line,account.lineMargin)
     receiptForInvoice(s,account)
   }
   s.accounts=s.accounts.filter(a=>a.month>s.month)
@@ -442,6 +450,7 @@ function monthEnd(s) {
     announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?'research:'+completed:'launch:'+product)
 
     // Opening the lab clears its notification. The workshop keeps credit for doing the research.
+    if(s.firstResearch==null) careerFirst(s,'invention',{tech:completed})
     s.firstResearch??=completed
     if(s.ambition==='invention') chooseAmbition(s,'auto')
     s.completedResearch=completed

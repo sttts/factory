@@ -69,6 +69,16 @@ function openingAlternatives(quote) {
   return '<section class="opening-choice">'+row('Abwarten','0 M · Prämie in Gefahr')+
     row('Durchgang planen',cost)+row('Pausen versetzen','0 M · Stimmung kann sinken')+'</section>'
 }
+function holidayRequest(s) {
+  const why=[
+    'Die Kekse sind fertig. Ohne Dosen müssten wir sie einzeln einwickeln.',
+    'Die Werkzeuge liegen bereit. Unter dem Baum macht sich ein Kasten besser als zwölf lose Schlüssel.',
+    'Wir bauen die Weihnachtsbuden. Mit dem Holz im Januar können wir sie höchstens heizen.',
+    'Die Schnittmuster liegen bereit. Der Weihnachtsmann wartet noch in Unterwäsche.'
+  ][Object.keys(startingIndustries).indexOf(String(s.foundingProduct??0))]
+  return '<aside class="holiday-letter"><b>'+s.job.name+'</b><q>'+why+'</q>'+
+    '<small>Der Restauftrag läuft weiter. Bei Verspätung entfällt nur der Zuschlag.</small></aside>'
+}
 function openingOutcome(s) {
   if(s.network.holiday==='geliefert') return row('✓ Weihnachtsprämie','+32 M')
   if(s.network.holiday==='verpasst'&&s.month===2) return paragraph(s.foundingProduct?
@@ -197,6 +207,10 @@ function openingGuide(s,goal,card) {
       'Folge dem Wagen von der Fertigung zum Packtisch.')
     actions=[shipping?focus('Versand','shipping'):action,
       preview?button('Tür und Pausen vergleichen','compareDoor'):link('Auftrag','order')]
+  }
+  if(open) {
+    details=paragraph(tip)+holidayRequest(s)+details
+    tip='Verladet bis Ende Dezember 24 Stück. Wir zahlen sofort 32 M extra.'
   }
   details+=problemFollowup(s)+openingOrder(s)+brandHint(s.job.modelKey)+
     '<details data-fold="material"><summary>Materialfluss</summary>'+paragraph(machineRoute(s))+observe+'</details>'

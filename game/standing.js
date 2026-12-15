@@ -9,6 +9,9 @@ function recordInvoice(s,client,j,late) {
   const history=client.history??=[]
   history.unshift({month:s.month,product,qty,price,income,penalty,late,...modelFields(j)})
   if(history.length>8) history.pop()
+  s.onTime=late?0:Math.min(5,(s.onTime||0)+1)
+  if(s.onTime===5) careerFirst(s,'punctual',{product,customer:j.name,qty:5})
+  if(client.orders===4) careerFirst(s,'loyal',{product,customer:j.name,qty:3})
   if(client.orders===2) {
     careerFirst(s,'regular',{product,customer:j.name,qty:client.orders,amount:income,...modelFields(j)})
     celebrate(s,'Stammkunde · '+j.name+' · Liefervertrag','clients','customer:'+j.name)

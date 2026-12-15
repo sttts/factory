@@ -236,8 +236,16 @@ def play(browser, choice, width, height):
         assert js('!!state.job')
         assert 'Weitere Serie prüfen' not in guide.inner_text() and not guide.locator('.opening-investment').count()
         capture('receipt')
+        # A receipt is cash today. It enters the three-month comparison at the next closing.
+        assert js("nextGuideGoal(state).key==='quarter'")
         before = js('state.money')
-        activate(guide.locator('[data-action="followGoal:lab"]').first)
+        # A player can still reinvest the receipt immediately by pinning research.
+        activate(guide.locator('[data-action="panel:career"]').first)
+        career = page.locator('#win-career')
+        activate(career.locator('.ambition [data-fold=ambitions] > summary'))
+        activate(career.locator('[data-action="ambition:invention"]'))
+        activate(career.locator('.title [data-action=close]').first)
+        activate(guide.locator('[data-action="upgradePath:1"]').first)
         assert js('state.money') == before
         activate(page.locator('#win-lab [data-action="research:1"].press-pick'))
         assert js('state.money') == before - 90 and js("state.research.id===1")

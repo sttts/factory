@@ -36,6 +36,7 @@ function startShift(identity,product=0,districtSeed) {
   refreshMarket(s)
   labelOrder(s,s.job)
   updateVolumes(s)
+  s.foundingWealth=wealth(s)
   labourMonth(s)
   publish(s)
   return s

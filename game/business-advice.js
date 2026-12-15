@@ -108,7 +108,8 @@ function followOnCall(s,add,budget,committed) {
 // Research and an operating second line precede unsolicited takeover advice. A pinned ambition wins.
 function investmentCalls(s,add,budget) {
   const goal=s.ambition,developed=researchEvidence(s)!==undefined
-  if(budget>0&&!s.research&&(!goal||goal==='invention')) {
+  if(budget>0&&!s.research&&(!goal||goal==='invention')&&
+    (goal||developed||operatingQuarter(s)>0&&s.money>=operatingReserve(s))) {
     const target=productTech(startingIndustries[s.foundingProduct??0].next)
     const options=[s.researchGoal,target]
     if(!developed) options.push(9,...techniques.keys())
@@ -131,7 +132,7 @@ function investmentCalls(s,add,budget) {
     if(!goal) for(const role of Object.keys(executiveNames)) {
       if(!routineSuggested(s,role)) continue
       const wage=executive(s,role)?0:Math.max(...executiveNames[role].slice(1).map(person=>person[3]))
-      if(3*wage<=budget) add('expansion','manage.'+role,51,'listen',{role})
+      if(3*wage<=budget) add('expansion','manage.'+role,role==='buying'?57:51,'listen',{role})
     }
   }
   const lines=productiveLines(s)
@@ -150,7 +151,7 @@ function investmentCalls(s,add,budget) {
       break
     }
   }
-  if(goal==='stake'||goal==='control'||!goal&&developed&&lines>=2&&!controlledPlants(s)) {
+  if((goal==='stake'||goal==='control'||!goal&&!controlledPlants(s))&&developed&&provenPair(s)&&operatingQuarter(s)>0) {
     const candidates=s.network.plants.filter(p=>p.open&&!p.owned&&!p.offer)
     const plant=candidates.sort((a,b)=>stakeValue(a,51-holding(a))-stakeValue(b,51-holding(b)))[0]
     if(plant) {

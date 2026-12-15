@@ -63,7 +63,14 @@ function chooseWealthGoal(s,id) {
   } else book.pin=id
 }
 
+// Older workshops started with the same four equipment packages but kept no opening balance.
+function earnedWealth(s,capital=wealth(s)) {
+  const foundation=s.foundingWealth??({0:1050,1:1239,9:1097,16:1108})[s.foundingProduct??0]
+  return bankAmount(capital-foundation)
+}
 function updateWealthGoals(s,capital=wealth(s)) {
+  const earned=earnedWealth(s,capital)
+  if(earned>=1000&&!careerDone(s,'capital')) careerFirst(s,'capital',{amount:earned})
   if(s.ambition==='estate'&&capital>=s.ambitionAt) chooseAmbition(s,'auto')
   const book=s.wealthGoals??=initialWealthGoals(s,capital)
   const target=wealthGoal(s,book)
@@ -72,6 +79,8 @@ function updateWealthGoals(s,capital=wealth(s)) {
     if(g.at>capital) break
     if(book.first[g.id]!==undefined||!rewardEarned(s,g,capital)) continue
     book.first[g.id]=s.month
+    if(g.id==='car1') careerFirst(s,'car',{amount:capital})
+    if(g.id==='house1') careerFirst(s,'estate',{amount:capital})
     if(latest!==target) latest=g
   }
   if(latest) book.recent=latest.id

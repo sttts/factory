@@ -332,10 +332,13 @@ function handlePickups(s,dt) {
   cargo.elapsed+=dt
   if(cargo.elapsed<9) return
   const {late,income:amount,payment:due,penalty}=settlement(s,cargo,s.month*MONTH)
-  if(cargo.spot) book(s,amount,cargo.customer,'sale',sideGate)
-  else {
+  const lineMargin=cargo.actual>0&&cargo.charges?.materials>0?bankAmount(amount-cargo.actual-(cargo.spot?0:3)):undefined
+  if(cargo.spot) {
+    book(s,amount,cargo.customer,'sale',sideGate)
+    paidSideLot(s,cargo.line,lineMargin)
+  } else {
     customerResult(s,{...cargo,name:cargo.customer},late)
-    s.accounts.push({amount,name:cargo.customer,month:due,since:s.time,product:cargo.product,qty:cargo.qty,line:cargo.line,...modelFields(cargo)})
+    s.accounts.push({amount,name:cargo.customer,month:due,since:s.time,product:cargo.product,qty:cargo.qty,line:cargo.line,lineMargin,...modelFields(cargo)})
   }
   const first=firstInvoice(s,cargo,amount,due)
   recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})

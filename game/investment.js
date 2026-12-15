@@ -86,11 +86,25 @@ function parallelBudget(s) {
   const wins=last>0?1+Number(prior>0):0
   const limit=staffLimit(s),room=limit-s.workers.length>=vacancies
   const land=!room&&limit<2000?plotPrice(s):0
-  return {type,cost,reuse,staff,wages,wins,room,land,...parallelReserve(s,cost+land,wages,energy)}
+  const budget=parallelReserve(s,cost+land,wages,energy)
+  const market=marketShare(s,budget.lot.product)
+  const demand=!budget.lot.spot||market.outside>0||!market.total
+  const proof=expansionProof(s,demand)
+  return {type,cost,reuse,staff,wages,wins,room,land,proof,...budget}
+}
+
+// Physical expansion stays optional. Only recommend extra capacity against real sales.
+function expansionProof(s,demand) {
+  if(!(operatingQuarter(s)>0)) return 'quarter'
+  if(!demand) return 'demand'
+  if(!s.lines.length) return
+  if(!provenPair(s)) return 'pair'
+  if(!(tradingWindow(s,6,'profit')>0)) return 'stable'
+  if(!careerDone(s,'duo')||!s.firstRetrofit&&!careerDone(s,'relief')) return 'improve'
 }
 
 function parallelReady(s,q=parallelBudget(s)) {
-  return q.wins===2&&q.profit>0&&s.money>=q.required&&q.staff===lineJobs.length&&!s.remodel&&
+  return !q.proof&&q.wins===2&&q.profit>0&&s.money>=q.required&&q.staff===lineJobs.length&&!s.remodel&&
     !s.strike&&!s.incident&&s.fumes<=90&&!s.presses.some(p=>p.removed||!p.health)&&!parallelPlan(s).issue
 }
 
