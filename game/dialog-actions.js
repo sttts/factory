@@ -31,7 +31,7 @@ const viewCommands=new Set([
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
 const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','cashSpan','loanTerm','staffJob','staffSort','hirePreview','offerSector','manageTab','marketItem','lotProduct'])
-const viewFilters=new Set(['atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
+const viewFilters=new Set(['atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationBuffer','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
 function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action
@@ -127,7 +127,7 @@ function primaryStep(content,kind) {
 // Replacing a button under a stationary mouse loses :hover for a frame. Keep active
 // controls and their ancestors connected while live values around them change.
 function updateDialogMarkup(root,html) {
-  const active=[...root.querySelectorAll(':is(button,.work-slices > summary):is(:hover,:focus,[aria-describedby])')]
+  const active=[...root.querySelectorAll(':is(button,.work-slices > summary,.stock-track):is(:hover,:focus,[aria-describedby])')]
   if(!active.length) {
     root.innerHTML=html
     return
@@ -144,6 +144,10 @@ function updateDialogMarkup(root,html) {
               current.dataset.action!==next.dataset.action||current.dataset.call!==next.dataset.call) {
         current.replaceWith(next)
       } else {
+        // A live redraw must not drop keyboard focus or shift an inspected sample to the live dot.
+        const track=current.matches('.stock-track')&&current.querySelector('.reading')
+        const reading=track&&current.getAttribute('aria-valuenow')
+        const live=track&&reading===current.getAttribute('aria-valuemax')
         for(const name of current.getAttributeNames()) {
           if(name!=='aria-describedby'&&!next.hasAttribute(name)) current.removeAttribute(name)
         }
@@ -151,6 +155,7 @@ function updateDialogMarkup(root,html) {
 
         // Search results have their own refresh immediately after the surrounding panel.
         if(!next.matches('.catalog-results:empty')) sync(current,next)
+        if(track) inspectStock(current,live?+current.getAttribute('aria-valuemax'):+reading)
       }
     }
   }

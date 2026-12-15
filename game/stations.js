@@ -73,37 +73,27 @@ function stationStock(name,qty,limit) {
   return '<span class="station-stock"><span>'+name+'</span><b>'+qty+(limit?' / '+limit:'')+'</b>'+bar+'</span>'
 }
 
-function stationBuffers(s,d) {
-  const {o,cart,part,type,line,product,output}=d
-  if(part) {
-    const [,,,,fee,input]=part
-    const cost='<span class="station-stock"><b>'+unitMark(fee)+' / Stück</b></span>'
-    const feed=input?stationStock(departments[input][3],readyQty(inputLoad(s,-cell(o.x,o.y),input))):cost
-    return [feed,stationStock(output,freeParts(s,type),partsTarget(s,type)),input?cost:'']
+// A target line describes an actual release rule, never an invented threshold for a local shelf.
+function stationBufferGoal(s,d,port) {
+  if(d.part) return useJit(s)&&port.id.startsWith('part-')?partsTarget(s,d.type):undefined
+  const line=d.line
+  if(line) {
+    const paced=line.releaseMode?line.releaseMode==='rope':useJit(s)
+    if(paced&&port.id==='line-'+line.id) return lineReserve(s,line)
+  } else if(s.productionMode==='rope'||useJit(s)) {
+    if(port.id===paceSetter(s)) return reserveOptions(s).goal
+    if(port.id==='feed'&&useJit(s)) return feederTarget(s)
   }
-  if(line&&type==='bench') {
-    const packed=line.remaining?line.qty-line.remaining:0
-    return [stationStock('Unverpackt',line.packed,bufferLimit(s,'line-'+line.id)),stationStock('Verpackt',packed,line.qty)]
-  }
+}
 
-  // The cart and the main tables share a single drop-off queue.
-  const capacity=bufferLimit(s,'cart')
-  if(cart||type==='bench') {
-    const pack=stationStock('Unverpackt',s.waiting,bufferLimit(s,'pack'))
-    if(!cart) return [pack,stationStock('Verpackt',s.packed-s.atLift-s.toLift,18)]
-    return [stationStock(queueMap(s).queues.cart.stock,cartStock(s),capacity),pack,stationStock('Ladung',s.cart.load,6)]
-  }
-
-  // A serial operation consumes the first machine's intermediate. The two can presses work in parallel.
-  const serial=!line&&!s.finishRun&&finishingLine(s)
-  const to=line?.id||0
-  const raw=products[product].material
-  const feed=serial&&o===s.presses[1]?stationStock(serial.item,s.presses[0].buffer,capacity):
-    !needsBlank(s,product,to)?'':line?stationStock(raw,readyQty(inputLoad(s,to,'blank'))):
-    stationStock(raw,s.feeder.qty,feederTarget(s))
-  const item=o.kind==='dieBase'?'Dosenböden':o.kind==='dieLid'?'Dosendeckel':output
-  const qty=line?line.parts:s.finishRun?cartStock(s):o.buffer
-  return [feed,stationStock(item,qty,line?6:capacity)]
+function stationHistory(s,d,win,input,output) {
+  const out=!input||win.stockSide==='out'
+  const port=out?output:input
+  const title=tr(out?'Ausgabe':'Eingang')+' · '+tr(port.name)
+  const controls=input?'<b>Puffer</b><div>'+boardSwitch('stationBuffer:in','Eingang',!out)+
+    boardSwitch('stationBuffer:out','Ausgabe',out)+'</div>':'<b>Puffer · '+title+'</b>'
+  const chart=stockChart(observedStock(s,port.id,port.product),title,port.qty,port.limit,stationBufferGoal(s,d,port),controls)
+  return '<section class="station-history">'+chart+'</section>'
 }
 
 // Follow the same direct neighbours as Production control. A shop with no previous stage buys its materials per stroke.
@@ -117,8 +107,16 @@ function stationFlow(s,d,win) {
   const {nodes}=drumNetwork(s,machineFlow(s,target))
   const node=[...nodes.values()].find(n=>n.machine===target)
   if(!node) return ''
-  const [incoming,outgoing,center]=stationBuffers(s,d)
-  const from=node.from.filter(n=>!n.id.startsWith('stock:')||incoming)
+
+  // A stamping shop spends money at each stroke. It has no physical input bin to plot.
+  const [feed,exit]=stationBins(s,o,d.line)
+  for(const port of [feed,exit]) if(typeof port?.limit==='string') port.limit=bufferLimit(s,port.limit)
+  const cost=part?'<span class="station-stock"><b>'+unitMark(part[4])+' / Stück</b></span>':''
+  const incoming=feed?stationStock(feed.name,feed.qty,feed.limit):cost
+  const outgoing=stationStock(exit.name,exit.qty,exit.limit)
+  const center=d.cart?stationStock('Ladung',s.cart.load,6):input?cost:''
+  const dest=d.line?.id||0
+  const from=node.from.filter(n=>!n.id.startsWith('stock:')||needsBlank(s,product,dest))
   const to=node.to
   const partCard=(key,name)=>({id:'part:'+key,name,action:'panel:parts',part:key})
   if(part&&!input) from.push({id:'cost',name:'Materialkosten',action:'panel:bank'})
@@ -129,7 +127,6 @@ function stationFlow(s,d,win) {
   if(part&&!to.length) to.push(partCard(o.type,'Kein Abnehmer im Werk'))
 
   // The raw material has its own bar. Show other components at their actual feed point.
-  const dest=d.line?.id||0
   if(node.supplies) for(const n of from) {
     const key=n.machine?.type
     if(departments[key]) n.note=departments[key][3]+' · '+readyQty(inputLoad(s,dest,key))
@@ -159,7 +156,7 @@ function stationFlow(s,d,win) {
   if(target!==o) Object.assign(node,{machine:o,name:d.name})
   return '<section class="drum-sheet station-flow"><div class="drum-graph">'+
     drumColumn(from.map(card),'Eingang','in',incoming)+drumColumn([card(node)],'Jetzt','here',center)+
-    drumColumn(to.map(card),'Ausgabe','out',outgoing)+'</div></section>'
+    drumColumn(to.map(card),'Ausgabe','out',outgoing)+'</div></section>'+stationHistory(s,d,win,feed,exit)
 }
 
 function machineHeading(s,d,win,quote) {
@@ -313,7 +310,8 @@ function stationCommand(s,win,command,arg) {
   if(command==='stationTab') {
     win.stationTab=arg
     win.querySelector('.content').scrollTop=0
-  } else if(command==='stationSpot') {
+  } else if(command==='stationBuffer') win.stockSide=arg
+  else if(command==='stationSpot') {
     const [x,y]=d.crew.spot
     frameMachine(s,true)
     focusInRoom(flowRoom(win),...iso(x+.5,y+.5,.4),1.7)

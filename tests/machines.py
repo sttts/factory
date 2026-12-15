@@ -64,9 +64,11 @@ def check_time_legend(page):
 
     # Keyboard users may dismiss just the preview, or pin the same keys with Space.
     panel.locator('[data-action="stationTab:staff"]').focus()
-    for stop in panel.locator('.station-flow button').all():
+    for stop in panel.locator('.station-flow button,.station-history button').all():
         page.keyboard.press('Tab')
         assert stop.evaluate('b=>document.activeElement===b && !!buttonHelp(b)')
+    page.keyboard.press('Tab')
+    assert panel.locator('.stock-track').evaluate('el=>document.activeElement===el')
     page.keyboard.press('Tab')
     preview.wait_for()
     assert preview.locator('b').all_inner_texts() == ['47 %', '30 %', '23 %']
@@ -93,6 +95,14 @@ def check_station_flow(page, capture):
         js("""()=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity,1,22)
+            s.productionMode='rope'
+            s.paceStation='cart'
+            s.reserveSize='small'
+            for(const [i,n] of [0,1,3].entries()) {
+                s.presses[0].buffer=n
+                s.presses[1].buffer=4-n
+                logFloorWork(s,i)
+            }
             s.presses[0].buffer=5
             s.presses[1].buffer=1
             openPanel('press1')
@@ -115,8 +125,33 @@ def check_station_flow(page, capture):
         assert 'Teilewagen' in diagram.locator('.out').inner_text()
         assert not window.locator('.retrofit-offer').count()
         assert fully_visible()
-        capture(f'flow-{width}')
+        history = window.locator('.station-history')
+        track = history.locator('.stock-track')
+        assert track.evaluate('t=>t.getBoundingClientRect().bottom<=t.closest(".content").getBoundingClientRect().bottom')
+        assert 'Kastenschalen' in track.get_attribute('aria-label')
+        assert history.locator('.stock-head strong').inner_text() == 'Jetzt 5 / 6'
+        assert not history.locator('.stock-target').count()
+        assert history.locator('.stock-bars .empty').count() == 1
+        assert history.locator('.stock-bars .low').count() == 1
+        go('.stock-track')
+        assert 'Durchschnitt 1,3' in history.locator('output').inner_text()
+        if width == 1440:
+            track.focus()
+            page.keyboard.press('Home')
+            assert track.get_attribute('aria-valuenow') == '0'
+            page.keyboard.press('ArrowRight')
+            js('state.presses[0].health--;updateUI(true)')
+            assert track.evaluate('t=>document.activeElement===t && t.getAttribute("aria-valuenow")==="1"')
+            page.keyboard.press('End')
+            assert '5 Stück' in history.locator('output b').inner_text()
         before = js('serialize(state)')
+        go('[data-action="stationBuffer:out"]')
+        assert 'Werkzeugkästen' in track.get_attribute('aria-label')
+        assert history.locator('.stock-head strong').inner_text() == 'Jetzt 1 / 6'
+        assert history.locator('.stock-target').is_visible()
+        assert history.locator('.stock-key').inner_text() == 'Pufferziel 4'
+        assert history.locator('.stock-bars i.low:last-child').get_attribute('data-qty') == '1'
+        capture(f'flow-{width}')
         go('.station-flow .out button')
         assert diagram.locator('.out button').count() == 2
         go('.station-flow .out button:last-of-type')
@@ -125,6 +160,9 @@ def check_station_flow(page, capture):
         assert window.get_attribute('id') == 'win-cart'
         go('[data-action=stationBack]')
         assert window.get_attribute('id') == 'win-press1'
+        assert history.locator('[data-action="stationBuffer:out"]').get_attribute('aria-pressed') == 'true'
+        go('[data-action="stationBuffer:in"]')
+        assert history.locator('.stock-head strong').inner_text() == 'Jetzt 5 / 6'
         assert js('serialize(state)') == before
 
         # No supplier is invented for a shop that pays for materials at each stroke.
@@ -141,6 +179,7 @@ def check_station_flow(page, capture):
         assert 'Geld für Material fehlt' in window.locator('.station-state').inner_text()
         assert '0,08' in diagram.locator('.in').inner_text() and 'Gehäuse' in diagram.locator('.out').inner_text()
         assert fully_visible()
+        assert 'Gehäuse' in track.get_attribute('aria-label') and not history.locator('button').count()
         capture(f'stamp-{width}')
         go('.station-flow .out button')
         assert 'Schweißerei' in diagram.locator('.here').inner_text()
@@ -162,6 +201,8 @@ def check_station_flow(page, capture):
         }""")
         assert 'Abholung' in diagram.locator('.out').inner_text()
         assert '3 / 12' in diagram.locator('.out').inner_text()
+        go('[data-action="stationBuffer:out"]')
+        assert history.locator('.stock-head strong').inner_text() == 'Jetzt 3 / 12'
         go('.station-flow .in button')
         assert js("inspectedMachine(state,panels.lastElementChild)===lineMachine(state,state.lines[0].id)")
     page.set_viewport_size({'width': 1440, 'height': 850})

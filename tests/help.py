@@ -52,6 +52,9 @@ def check(engine):
               state.floorLog.machines[shiftKey(state,state.presses[0])]='w'.repeat(28)+'s'.repeat(18)+'i'.repeat(14)
               openPanel('press0');updateUI(true)""")
         bar = page.locator('#win-press0 .time-bar')
+
+        # Bring the whole report header below the buffer history into view before measuring hover movement.
+        page.locator('#win-press0 .work-slices summary').scroll_into_view_if_needed()
         before = bar.bounding_box()
         hover('#win-press0 .work-slices summary', 'Wartet auf Teile')
         bar.hover()

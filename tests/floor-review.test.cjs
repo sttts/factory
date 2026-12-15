@@ -234,3 +234,65 @@ test('a ninety-day trial keeps a distinct first month, Christmas cutoff and due 
   `)
   assert.deepEqual([...flags],Array(14).fill(true))
 })
+
+test('each die has a separate history and only paired halves reach the cart after a reload',()=>{
+  const counts=model(`
+    const s=startShift()
+    for(let i=0;i<reviewSeconds+3;i++) {
+      s.presses[0].buffer=5
+      s.presses[1].buffer=2
+      s.packed=8
+      s.atLift=3
+      s.toLift=1
+      logFloorWork(s,i)
+    }
+    const next=deserialize(serialize(s))
+    const sample=(o,i)=>{
+      const p=stationBins(next,o)[i]
+      const b=observedStock(next,p.id,p.product)
+      return [b.samples.length,b.samples.at(-1)]
+    }
+    ;[...sample(next.presses[0],1),...sample(next.presses[1],1),...sample(next.cart,0),
+      ...sample(next.fittings[1],1),next.floorLog.buffers.lift.samples.at(-1)]
+  `)
+  assert.deepEqual([...counts],[60,5,60,2,60,2,60,4,4])
+})
+
+test('only delivered inputs count, serial ports agree and old saves start new histories without guessing',()=>{
+  const flags=model(`
+    const s=startShift(null,1)
+    const [stamp,join]=s.objects
+    s.presses[0].buffer=4
+    s.network.parts.stamp=9
+    s.partLoads=[{type:'stamp',qty:5,carrying:3,to:-cell(join.x,join.y)}]
+    logFloorWork(s,0)
+    const [cost,housings]=stationBins(s,stamp)
+    const [incoming]=stationBins(s,join)
+    const serial=stationBins(s,s.presses[0])[1]
+    const b=s.floorLog.buffers
+    const values=[cost===null,b[housings.id].samples[0],b[incoming.id].samples[0],
+      serial.id===stationBins(s,s.presses[1])[0].id,b[serial.id].samples.length]
+    s.partLoads=[]
+    s.floorLog.buffers=Object.fromEntries(stageKeys.map(k=>[k,b[k]]))
+    const old=deserialize(serialize(s))
+    values.push(!observedStock(old,serial.id,1))
+    logFloorWork(old,1)
+    values.push(observedStock(old,serial.id,1).samples.length,observedStock(old,'cart',1).samples.length)
+    values
+  `)
+  assert.deepEqual([...flags],[true,4,2,true,1,true,1,2])
+})
+
+test('a staged substitute uses its own input history until the line switches back to raw stock',()=>{
+  const counts=model(`
+    const s=startShift()
+    const line={id:1,product:10,parts:0}
+    const machine={assetId:23}
+    s.partLoads=[{to:1,type:'plane',qty:5,carrying:2}]
+    const [kit]=stationBins(s,machine,line)
+    s.partLoads=[{to:1,type:'blank',qty:4}]
+    const [raw]=stationBins(s,machine,line)
+    ;[kit.qty,raw.qty,kit.id!==raw.id,kit.name===departments.plane[3],raw.name===products[10].material]
+  `)
+  assert.deepEqual([...counts],[3,4,true,true,true])
+})

@@ -266,20 +266,25 @@ function stockHistory(s,id,line,goal) {
   const b=observedStock(s,id,line?.product??s.product)
   const capacity=bufferLimit(s,id)
   const now=line?line.packed:id==='cart'?cartStock(s):queueStock(s,id)
-  const scale=Math.max(capacity,now,b?.max||0,1)
-  const limit=(goal??capacity)/3
+  return stockChart(b,tr('Puffer')+' · '+bufferLocation(id),now,capacity,goal)
+}
+
+// Share the live point, warning thresholds, history and accessible readings across both views.
+function stockChart(b,title,now,capacity,goal,controls='') {
+  const scale=Math.max(capacity||0,goal||0,now,b?.max||0,1)
+  const limit=(goal??capacity??scale)/3
   const samples=b?.samples||[]
   const bars=samples.concat(now).map(n=>
     '<i class="'+(n===0?'empty':n<limit?'low':'')+'" data-qty="'+n+'" style="height:'+100*n/scale+'%"></i>').join('')
   const detail=b?tr('Tiefster Stand')+' '+b.min+' · '+tr('Durchschnitt')+' '+b.mean.toLocaleString(languageTags[language],{maximumFractionDigits:1})+
     ' · '+tr('Höchster Stand')+' '+b.max+' '+tr('Stück'):tr('Noch keine Messung')
-  const title=tr('Puffer')+' · '+bufferLocation(id)
-  const current=tr('Jetzt')+' '+now+' / '+capacity
+  const current=tr('Jetzt')+' '+now+(capacity?' / '+capacity:'')
   const target=goal==null?'':'<span class="stock-target" style="bottom:'+100*goal/scale+'%"></span>'
   const range=b?stockAge(samples.length):tr('Noch keine Messung')
   const legend='<span class="empty">'+tr('Leer')+'</span><span class="low">'+tr('Wenig Vorrat')+'</span>'
   const key=goal==null?'':'<span class="stock-key">'+tr('Pufferziel')+' '+goal+'</span>'
-  return '<div class="stock-history"><div class="stock-head"><b>'+title+'</b><strong>'+current+'</strong></div>'+
+  const heading=controls||'<b>'+title+'</b>'
+  return '<div class="stock-history"><div class="stock-head">'+heading+'<strong>'+current+'</strong></div>'+
     '<div class="stock-track" tabindex="0" role="slider" aria-readonly="true" aria-label="'+tr('Pufferverlauf')+' · '+title+
     '" aria-valuemin="0" aria-valuemax="'+samples.length+'" aria-valuenow="'+samples.length+'" aria-valuetext="'+current+' · '+detail+'">'+
     '<div class="stock-bars">'+bars+'</div>'+target+'<output><b></b><small>'+detail+'</small></output></div>'+

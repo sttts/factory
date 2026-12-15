@@ -110,12 +110,36 @@
   .station-flow .drum-side button.stop:not(:only-of-type) canvas { width:24px }
 }
 
+/* Compare the two real buffers without opening the full production desk. */
+.station-history { border-bottom:1px solid #b69062; margin-bottom:5px }
+.station-history .stock-history { padding:0 0 5px }
+.station-history .stock-head { gap:4px; overflow-wrap:anywhere; flex-wrap:wrap }
+.station-history .stock-head>div { display:flex; gap:4px }
+.window .station-history button { min-height:29px; padding:3px 9px; font-size:13px }
+.station-history .stock-track { height:32px }
+@media(pointer:coarse) {
+  .window .station-history button { min-height:38px; padding-inline:6px }
+}
+@media(max-width:760px) {
+  .station-history .stock-track { height:27px }
+  .station-history .stock-head { font-size:12px }
+}
+
 @media(max-width:760px) and (orientation:portrait) {
   /* Show both stock counts on opening and leave the top of the hall free for the map. */
-  #windows .window.flow-view:last-child:has(.station-flow) { max-height:min(75%, calc(100% - 150px)) }
+  #windows .window.flow-view:last-child:has(.station-flow) { max-height:min(82%, calc(100% - 124px)) }
   .flow-view .content:has(.station-flow) { padding:5px 8px }
   .flow-view:has(.station-flow) :is(.floor-period,.station-tabs,.station-summary) { margin-bottom:4px }
   .flow-view:has(.station-flow) .station-summary { padding-bottom:4px }
   .flow-view:has(.station-flow) .machine-gauges { padding:2px 6px; line-height:15px }
   .flow-view:has(.station-flow) .station-state b { flex:1 1 124px }
+
+  /* The floor portrait is already in the middle of the flow diagram. */
+  .flow-view:has(.station-history) .machine-head canvas { display:none }
+  .flow-view:has(.station-history) .machine-head strong { font-size:14px }
+  .flow-view:has(.station-history) .machine-head:has(button) strong { display:inline; margin-right:6px }
+  .flow-view:has(.station-history) .machine-head button { margin:0 }
+  .station-flow .drum-side.here canvas { width:38px }
+  .station-flow .drum-graph { padding-block:0 4px; margin-bottom:3px }
+  .station-history .stock-track { margin-block:4px }
 }

@@ -302,13 +302,57 @@ function workCode(status) {
   return 'i'
 }
 
+// A shared shelf has one history. A local input follows its machine, even after a move.
+// Only delivered parts are available for the next stroke, never the load still on a trolley.
+function stationBins(s,o,line) {
+  const part=departments[o.type]
+  const product=part?null:line?.product??s.product
+  const bin=(id,qty,name,limit)=>({id,product,qty,name,limit})
+  const local=(to,key,name)=>{
+    const load=inputLoad(s,to,key)
+    return bin('input:'+shiftKey(s,o)+':'+key,readyQty(load),name||partLabel(load))
+  }
+  if(part) {
+    const input=part[5],id='part-'+o.type
+    return [input?local(-cell(o.x,o.y),input,departments[input][3]):null,bin(id,freeParts(s,o.type),part[3],id)]
+  }
+
+  // The runner collects loose parts. The packing table only sees what has arrived at its own gate.
+  if(line&&o.type==='bench') {
+    const id='line-'+line.id
+    return [bin(id,line.packed,'Unverpackt',id),bin('packed:'+id,line.remaining?line.qty-line.remaining:0,'Verpackt',line.qty)]
+  }
+  if(o===s.cart||o.type==='bench') {
+    const pack=bin('pack',s.waiting,'Unverpackt','pack')
+    if(o!==s.cart) return [pack,bin('packed',s.packed-s.atLift-s.toLift,'Verpackt',18)]
+    return [bin('cart',cartStock(s),finishingLine(s)?products[product].name:stages.cart.stock,'cart'),pack]
+  }
+
+  // Only matched can halves can ride the cart. Keep the two individual stacks and serial handovers distinct.
+  const raw=products[product].material
+  const serial=!line&&!s.finishRun&&finishingLine(s)
+  const stack=(press,name)=>bin('out:'+shiftKey(s,press),press.buffer,name,'cart')
+  const dest=line?.id||0
+  let input
+  if(serial&&o===s.presses[1]) input=stack(s.presses[0],serial.item)
+  else if(!needsBlank(s,product,dest)) input=local(dest,rawSlots[product])
+  else input=line?local(dest,'blank',raw):bin('feed',s.feeder.qty,raw,'feed')
+  const item=products[product].name
+  if(line) return [input,bin('out:line-'+line.id,line.parts,item,6)]
+  if(s.finishRun||serial&&o===s.presses[1]) return [input,bin('cart',cartStock(s),item,'cart')]
+  return [input,stack(o,serial?serial.item:o.kind==='dieLid'?'Dosendeckel':'Dosenböden')]
+}
+
 function logFloorWork(s,at) {
   const prior=s.floorLog
-  const machines={},staff={},rates={}
+  const machines={},staff={},rates={},buffers={}
   const append=(before,code)=>((before||'')+code).slice(-reviewSeconds)
   const workers=new Map(s.workers.map(w=>[w.serial,w]))
-  function record(o,status,serial) {
+  function record(o,status,serial,line) {
     if(!o||o.removed) return
+    if(line?line.remaining:s.job||departments[o.type]) {
+      for(const port of stationBins(s,o,line)) if(port) observe(port.id,port.product,port.qty)
+    }
     const worker=workers.get(serial)
     const activity=worker?.agent?.activity
     const absent=!worker||worker.onDuty===false||worker.sick||worker.training
@@ -350,22 +394,21 @@ function logFloorWork(s,at) {
       const w=workers.get(serial)
       const packing=l.remaining&&!s.incident&&!s.strike&&!l.service&&!o.fitting
       const status=!packing?'':!l.packed?'Wartet auf Teile':w?.agent&&atStation(w.agent)?'Läuft':''
-      record(o,bench?status:l.state,serial)
+      record(o,bench?status:l.state,serial,l)
     } else if(departments[o.type]) record(o,o.service?'Wartung':o.status,o.operator)
   }
   trend(0,s.product,s.delivered+s.packed+s.lift.load)
   for(const l of s.lines) trend(l.id,l.product,l.done)
 
-  // Keep the stock actually usable at each gate. Unmatched halves cannot ride the cart.
-  const buffers={}
+  // A transfer can appear at the output, the input and on the desk in the same interval.
   function observe(id,product,qty) {
+    if(buffers[id]) return
     const old=prior?.buffers?.[id]
     const samples=old?.product===product?old.samples.slice(1-reviewSeconds):[]
     samples.push(qty)
     buffers[id]={product,samples}
   }
   if(s.job) for(const stage of stageKeys) observe(stage,s.product,stage==='cart'?cartStock(s):queueStock(s,stage))
-  for(const l of s.lines) if(l.remaining) observe('line-'+l.id,l.product,l.packed)
   s.floorLog={at,machines,staff,rates,buffers,count:Math.min(problemWindow,(prior?.count||0)+1)}
 }
 
@@ -381,14 +424,16 @@ function validateFloorLog(s) {
   const log=s.floorLog
   if(!log) return
   const rows=(obj,max,valid)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length<=max&&
-    Object.entries(obj).every(([key,value])=>/^[\w:-]{1,72}$/.test(key)&&valid(value))
+    Object.entries(obj).every(([key,value])=>/^[\w:-]{1,72}$/.test(key)&&valid(value,key))
   const codes=v=>typeof v==='string'&&v.length<=reviewSeconds&&/^[whbmsiapt]+$/.test(v)
   const rate=v=>v&&Number.isSafeInteger(v.total)&&v.total>=0&&Number.isInteger(v.product)&&!!products[v.product]&&
     !Object.hasOwn(v,'n')&&Array.isArray(v.points)&&v.points.length<=reviewSeconds&&
     v.points.every(n=>Number.isSafeInteger(n)&&n>=0)
-  const buffer=v=>v&&Number.isInteger(v.product)&&!!products[v.product]&&Array.isArray(v.samples)&&
-    v.samples.length>0&&v.samples.length<=reviewSeconds&&v.samples.every(n=>Number.isSafeInteger(n)&&n>=0)
-  if(log.buffers&&!rows(log.buffers,164,buffer)) delete log.buffers
+  const buffer=(v,key)=>v&&(v.product===null?/^(part-|input:)/.test(key):Number.isInteger(v.product)&&!!products[v.product])&&
+    Array.isArray(v.samples)&&v.samples.length>0&&v.samples.length<=reviewSeconds&&v.samples.every(n=>Number.isSafeInteger(n)&&n>=0)
+
+  // At most two ports per machine plus the four production gates. Older saves have only gate histories.
+  if(log.buffers&&!rows(log.buffers,2*810+stageKeys.length,buffer)) delete log.buffers
   if(!Number.isInteger(log.count)||log.count<1||log.count>problemWindow||
     !rows(log.machines,810,codes)||!rows(log.staff,2000,codes)||!rows(log.rates,161,rate)) delete s.floorLog
 
