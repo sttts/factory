@@ -45,7 +45,7 @@ function dialogIntent(btn,kind) {
     return btn.parentElement.querySelector('[data-action="drumLesson:next"],[data-action="drumRead:next"],[data-action="drumRead:open"]')?'':'accept'
   }
   if(cmd==='drumNode'&&arg==='all') return 'filter'
-  if(['productionMode','lineMode','reserveSize','pickLoss','floorTab','floorPeriod'].includes(cmd)) return 'filter'
+  if(['productionMode','lineMode','reserveSize','pickLoss','floorTab','floorPeriod','autoOrder'].includes(cmd)) return 'filter'
   if(['deskCause','investigate','focusLine','deskMachine'].includes(cmd)) return 'view'
   if(cmd==='grantRaise') return 'accept'
   if(cmd==='cancelRaise') return 'decline'

@@ -7,6 +7,8 @@ const readDesk=code=>model(code,['i18n','lang-action-help','lang-satire','lang-h
 test('Hilde speaks about the actual decision, with repeat protection in each language',()=>{
   const counts=readDesk(`
     const situations={
+      firstAuto:{topic:'first'},unprofitable:{topic:'order',hold:'Voraussichtlich unrentabel'},
+      deliveryRisk:{topic:'order',hold:'Liefertermin gefährdet'},fundingGap:{topic:'order',shortfall:10},
       first:{},premium:{},order:{},supply:{},payment:{},cash:{risk:'forecast'},research:{},invoice:{},board:{},expansion:{},recovery:{},
       due:{topic:'order',urgent:{left:1}},late:{topic:'order',urgent:{left:0}},
       incoming:{topic:'supply',next:{}},gap:{topic:'supply',next:{},gap:{}},
@@ -18,6 +20,7 @@ test('Hilde speaks about the actual decision, with repeat protection in each lan
     for(const [key,details] of Object.entries(situations)) {
       const item={topic:key,...details}
       const s={network:{district:{seed:135}},month:9,hilde:['kept','paid'].includes(key)?{[key]:9}:{}}
+      s.autoOrder=key==='firstAuto'
       if(officeSubject(s,item)!==key) throw Error(key)
       const n=officeLines[key].length,original=JSON.stringify(s)
       for(const lang of Object.keys(languageNames)) {

@@ -192,6 +192,9 @@ function finishCall(s,action,minutes) {
 }
 
 function officeSubject(s,item) {
+  if(item.topic==='first'&&s.autoOrder&&!supervision(s,0,'sales')) return 'firstAuto'
+  if(item.shortfall) return 'fundingGap'
+  if(item.hold) return item.hold==='Voraussichtlich unrentabel'?'unprofitable':'deliveryRisk'
   if(item.topic==='order'&&item.urgent) return item.urgent.left?'due':'late'
   if(item.topic==='supply'&&item.next&&!item.qty) return item.gap?'gap':'incoming'
   if(item.topic==='cash'&&['broken','arrears'].includes(item.risk)) return item.risk

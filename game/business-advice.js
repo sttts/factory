@@ -89,6 +89,15 @@ function supplyCall(s,add) {
 
 // Never pledge spare capacity twice. The signed queue and standing customers have first claim.
 function followOnCall(s,add,budget,committed) {
+  // Warn once for this pause in production, even when the market issues another losing quote.
+  if(!s.job&&s.autoOrder&&s.time-s.lastShipment>5) {
+    const next=automaticFollowUp(s)
+    if(next?.issue&&!next.estimate.plan.issue&&!next.estimate.plan.investment) {
+      add('order','hold.'+s.deliveries+'.'+s.product,72,'worry',
+        {id:s.product,hold:next.issue,order:next.order,estimate:next.estimate,shortfall:next.shortfall})
+    }
+    return
+  }
   if(s.autoOrder||supervision(s,0,'sales')||s.orderQueue.length||
     s.job&&s.delivered+s.packed+s.lift.load<s.job.qty*.75) return
   const ids=new Set([s.product,...s.skills])
@@ -96,7 +105,7 @@ function followOnCall(s,add,budget,committed) {
     const order=s.contracts[id]
     if(!order||order.declined||quoteTaken(s,order)||proposalChanged(s,id)||dockMissing(s,id)) continue
     const estimate=orderCost(s,order),p=estimate.plan
-    if(p.issue||p.investment||p.late||p.risk||estimate.net<=0) continue
+    if(salesIssue(estimate)) continue
     const inputs=s.lines.length?purchaseBudget(s,order).plan:p
     const spending=openingInputs(s,id,inputs)+estimate.transport+estimate.upkeep
     if(spending>budget||p.payment==null||cashNeededUntil(s,p.payment,committed+spending)>s.money) continue

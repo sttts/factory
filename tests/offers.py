@@ -42,6 +42,24 @@ def check_deals(page):
     page.locator('[data-deal="offers"]').click()
     assert page.locator('#win-product').is_visible()
     assert js('state.job.qty===120 && !state.orderQueue.length')
+    assert 'Kundenanfragen' in page.locator('[data-deal="offers"]').inner_text()
+    book = page.locator('#win-product')
+    preview = book.locator('.sales-preview')
+    assert 'Bei freier Linie' in preview.inner_text() and 'Automatik wartet' not in preview.inner_text()
+    assert 'Gründerpreis' in book.inner_text()
+    assert 'Als nächsten Auftrag annehmen' in book.inner_text()
+
+    # A calculation must not sign anything. Only a deliberate acceptance overrides a warning.
+    js("""state.job=state.purchase=null;state.deliveries=2;state.lastShipment=13
+          Object.assign(state.contracts[0],{price:9,due:10,qty:36});updateUI(true)""")
+    assert 'Automatisch vorgesehen' in preview.inner_text() and '36 × Blechdosen' in preview.inner_text()
+    assert js('state.contracts[0].name') in preview.inner_text()
+    assert js('flowAmount(automaticFollowUp(state).estimate.net,true)') in preview.inner_text()
+    js("state.contracts[0].price=.1;updateUI(true)")
+    assert 'Voraussichtlich unrentabel' in preview.inner_text()
+    assert 'Empfohlen' not in book.inner_text() and js('!state.job && !state.orderQueue.length')
+    book.locator('[data-action="accept:0"]').click()
+    assert js('state.job.price===.1 && state.autoOrder && !state.orderQueue.length')
 
     # On a phone a new auction comes into view. The bid button returns to the actual plot.
     page.set_viewport_size({'width': 320, 'height': 480})

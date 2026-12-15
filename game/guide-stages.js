@@ -63,7 +63,7 @@ function changeoverGuide(s) {
     row('Geschätzter Gewinn',unitMark(net))+
     (!known&&!s.research&&s.money<cost?row('Es fehlen '+mark(cost-s.money),link('Hausbank','bank')):'')+
     (known?'':paragraph('Das Angebot gilt diesen Monat. Prüfe nach der Forschung den neuen Preis.'))+
-    group(known?button('Angebote','reviewOffer:'+id):button('Forschungsweg','upgradePath:'+tech),
+    group(known?button('Kundenanfragen','reviewOffer:'+id):button('Forschungsweg','upgradePath:'+tech),
       button('Produktion vorbereiten','prepare:'+id),button('Produktkatalog','catalog:'+id))
 }
 
@@ -93,7 +93,7 @@ function industryGuide(s) {
     row('Nach Monatswechsel, Bau und Rohstoffkauf','<span data-level="'+(balance<0?'critical':'success')+'">'+unitMark(balance)+'</span>')+
     group(order.spot?'':button('Investitionsvergleich','invest:'+id+'-'+type),
       button('Produktion vorbereiten','prepare:'+id),link('Vorfertigung','parts'),
-      s.skills.includes(id)?button('Angebote · '+products[id].name,'reviewOffer:'+id):'',
+      s.skills.includes(id)?button('Kundenanfragen · '+products[id].name,'reviewOffer:'+id):'',
       link('Hausbank','bank'),link('Zahlungskalender','cash'))
 }
 

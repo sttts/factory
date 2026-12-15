@@ -123,7 +123,7 @@ def check_reading_time(browser, errors):
 
     # A real emergency borrows the desk. Following its link must not spend any of the player's time.
     card.locator('[data-fold=first-route] summary').tap()
-    js("book(state,-245,'Miete','service');setSpeed(4);advanceClock(.6);updateUI(true)")
+    js("book(state,-foundingCash-45,'Miete','service');setSpeed(4);advanceClock(.6);updateUI(true)")
     assert js("!clockRunning() && speed===4 && state.guidance.call.topic==='cash' && !callPause.hidden")
     assert js('state.guidance.interrupted') == welcome
     frozen = js('state.time')
@@ -164,15 +164,16 @@ def run(engine):
         js('setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
         call = js('state.guidance.call')
         assert call['topic'] == 'first' and card.is_visible()
-        assert '120 × Blechdosen' in card.inner_text() and '200 M' in card.inner_text()
-        assert js("!decisionDesk.open && coach.hidden && state.job && state.purchase && state.money===200")
+        assert '120 × Blechdosen' in card.inner_text() and '300 M' in card.inner_text()
+        assert js("!decisionDesk.open && coach.hidden && state.job && state.purchase && state.money===foundingCash")
 
-        # The order is already signed. Neither of the two visible choices commits more money.
+        # The order is already signed. None of the visible choices commits more money.
+        assert 'rentable Folgeaufträge' in card.inner_text() and 'Kundenanfragen' in card.inner_text()
         assert 'Auftrag angenommen.' in card.inner_text()
         assert 'Die ersten 24 von 120' in card.inner_text() and '32 M' in card.inner_text()
         assert 'Du musst nichts bestellen' in card.inner_text()
         assert card.locator('.group button[data-intent=view]:visible').all_text_contents() == [
-            'Auftrag zeigen', 'Lieferung verfolgen'
+            'Auftrag zeigen', 'Lieferung verfolgen', 'Kundenanfragen'
         ]
         replies = card.locator('.call-replies')
         assert replies.locator('button:visible').all_text_contents() == ['Zur Kenntnis genommen', '']
@@ -234,6 +235,22 @@ def run(engine):
         card.wait_for()
         assert js('state.guidance.call') == call
 
+        # Hilde only previews demand. Browsing and leaving sales on automatic keeps her original call.
+        assert js("state.guidance.call.subject==='firstAuto'")
+        card.locator('[data-call=do-alternatives]').tap()
+        book = page.locator('#win-product')
+        assert book.is_visible() and 'Kundenanfragen' in book.inner_text()
+        assert 'Bei freier Linie' in book.locator('.sales-preview').inner_text()
+        toggle = book.locator('[data-action=autoOrder]')
+        assert toggle.get_attribute('aria-pressed') == 'true'
+        toggle.tap()
+        assert book.is_visible() and toggle.get_attribute('aria-pressed') == 'false'
+        assert 'Wähle den nächsten Auftrag selbst.' in book.inner_text()
+        toggle.tap()
+        book.locator('.title [data-action=close]').first.tap()
+        assert card.is_visible() and js('state.guidance.call') == call
+        assert js('state.autoOrder && !state.orderQueue.length && state.money===300')
+
         # Erna's route remains readable while the order card refreshes.
         route = card.locator('[data-fold=first-route]')
         route.locator('summary').click()
@@ -249,7 +266,7 @@ def run(engine):
         assert page.locator('#win-order').is_visible() and card.is_hidden()
         page.locator('#win-order .title [data-action=close]').first.click()
         assert card.is_visible() and js('state.guidance.call') == call
-        assert js('state.orderQueue.length===0 && state.money===200 && state.purchase.qty===120')
+        assert js('state.orderQueue.length===0 && state.money===foundingCash && state.purchase.qty===120')
         page.set_viewport_size({'width': 390, 'height': 844})
 
         # A pending reminder choice must leave the workshop free for construction.
@@ -338,7 +355,7 @@ def run(engine):
         page.locator('#win-help .title [data-action=close]').first.tap()
 
         # A bank call can pre-empt the quiet period. Neither a reload nor the second tab rebooks it.
-        js("book(state,-245,'Miete','service');setSpeed(1);advanceClock(2.1);updateUI(true);setSpeed(0)")
+        js("book(state,-foundingCash-45,'Miete','service');setSpeed(1);advanceClock(2.1);updateUI(true);setSpeed(0)")
         # Replay an old save past the end of the cash lines and keep the same spoken words in both tabs.
         js("state.guidance.call.line=officeLines.cash.length;officeCard.check=-1;updateUI(true)")
         words = card.locator('.call-heading p').inner_text()
@@ -370,10 +387,10 @@ def run(engine):
         # A new company in this tab gets a fresh welcome. The original slot keeps its own history.
         found_workshop(other, company='Zweitwerk', layout=2)
         assert other.evaluate('gameId') != slot
-        assert other.evaluate('state.guidance.welcome && !state.guidance.history.length && state.money===200')
+        assert other.evaluate('state.guidance.welcome && !state.guidance.history.length && state.money===foundingCash')
         other.evaluate('setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
         other.locator('#officeCall .title [data-call=close]').tap()
-        assert other.evaluate("officeCard.hidden && state.guidance.history[0].topic==='first' && state.money===200")
+        assert other.evaluate("officeCard.hidden && state.guidance.history[0].topic==='first' && state.money===foundingCash")
         other.locator('#gameMenu').click()
         other.locator(f'#gameList [data-game="{slot}"]').click()
         other.wait_for_function('hasControl && !games.open')

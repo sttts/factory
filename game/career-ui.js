@@ -203,7 +203,7 @@ function parallelAdvice(s,goal,card) {
     return card('machines',title,'Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',actions,info)
   }
   if(!s.lastBill) return card('cargo',title,'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.',
-    [link('Auftragsbuch','order'),link('Angebote','product')])
+    [link('Auftragsbuch','order'),link('Kundenanfragen','product')])
   const removed=s.presses.findIndex(p=>p.removed)
   if(removed>=0) return card('machines',title,'Fertigung planen',[link('Werkstatt','press'+removed)])
   const {minimum,due,room}=goal.funding.line
@@ -256,7 +256,7 @@ function careerAdvice(s,goal,card) {
   if(key==='regular') {
     const {customer,signed,repeat}=goal
     const order=signed?link('Auftragsbuch','order'):repeat?
-      button('Angebote · '+products[repeat.product].name,'reviewOffer:'+repeat.product):link('Angebote','product')
+      button('Kundenanfragen · '+products[repeat.product].name,'reviewOffer:'+repeat.product):link('Kundenanfragen','product')
     return card('cargo',title,'Zwei Lieferungen an denselben Kunden öffnen den Weg zum Liefervertrag.',
       [order,link('Kundenkartei','clients')],row(customer||'Aufträge',score))
   }
@@ -268,7 +268,7 @@ function careerAdvice(s,goal,card) {
   if(key==='brand') {
     const {id}=goal
     const active=houseMarkActive(s,id)
-    const order=s.job?.product===id&&active?link('Auftragsbuch','order'):button('Angebote','reviewOffer:'+id)
+    const order=s.job?.product===id&&active?link('Auftragsbuch','order'):button('Kundenanfragen','reviewOffer:'+id)
     const actions=active?[order]:[imprintButton(id),order]
     return card('cargo',title,'Das Etikett gilt ab dem nächsten Stück. Die erste Lieferung macht die Marke bekannt.',
       [...actions,button('Produktkatalog','catalog:'+id)],houseLabel(s,id,false))
@@ -314,7 +314,7 @@ function careerAdvice(s,goal,card) {
   const {race}=goal.comparison
   return card('region',title,'Nur ein klarer Vorsprung zählt. Auswärtige Anbieter gelten zusammen als ein Konkurrent.',
     [button('Marktanteile','volumes:'+race.product),
-      s.skills.includes(race.product)?button('Angebote','reviewOffer:'+race.product):link('Konzernübersicht','groupDesk')],
+      s.skills.includes(race.product)?button('Kundenanfragen','reviewOffer:'+race.product):link('Konzernübersicht','groupDesk')],
     raceRows(race))
 }
 

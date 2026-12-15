@@ -36,7 +36,7 @@ function productionItem(s,report=readPressure(s)) {
 }
 
 function pressureActions(s,r) {
-  if(!r) return s.job?link('Materialfluss','production'):link('Angebote','product')
+  if(!r) return s.job?link('Materialfluss','production'):link('Kundenanfragen','product')
   const fix=remedyFor(s,r.reason)
   const action=fix?button(fix.label,fix.action):''
   if(r.kind==='equipment') return button('Fertigung planen','finishPlan:'+r.product)

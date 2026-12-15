@@ -11,7 +11,7 @@ const titles = {
   table0:'Packtisch',table1:'Packtisch',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   clients:'Kundenkartei',market:'Markt',prepare:'Angebot & Vorbereitung',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
   street:'Straßenumfrage',briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
-  safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Angebote',district:'Grundstücke',storage:'Lager',shift:'Schicht & Pausen',pay:'Löhne & Gehälter',union:'Gewerkschaft'
+  safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Kundenanfragen',district:'Grundstücke',storage:'Lager',shift:'Schicht & Pausen',pay:'Löhne & Gehälter',union:'Gewerkschaft'
 }
 
 // Keep player-supplied names out of the translation dictionary and markup.
@@ -254,7 +254,7 @@ function marketPanel(s) {
     panelFold('prices','Preise und Nachfrage',row('Lagerplätze frei',storage(s).free)+row('Angebot',s.available[i]+' Stück')+
       row('Nachfrage',Math.round(s.demand*100)+' %')+localDemandRow(s)+row('Tagespreis',unitMark(s.prices[i]))+
       priceChart(s,i)+group(marketPanelLink(s,i),link('Gleisanschluss','rail')))+
-    group(button('Marktübersicht','boardOpen:'+i),button('Angebote · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),!delivery?shipmentLink(s,i):'',link('Auftragsbuch','order'))
+    group(button('Marktübersicht','boardOpen:'+i),button('Kundenanfragen · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),!delivery?shipmentLink(s,i):'',link('Auftragsbuch','order'))
 }
 
 function orderLabel(o) {
@@ -295,8 +295,7 @@ function showOffer(id) {
   openPanel('product')
 }
 
-function offerCard(s,id,picked,compact=false) {
-  const e=offerQuote(s,id)
+function offerCard(s,id,picked,compact=false,e=offerQuote(s,id),status='') {
   const {order,net,months,rate,plan}=e
   const taken=quoteTaken(s,s.contracts[id])
   const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
@@ -306,23 +305,61 @@ function offerCard(s,id,picked,compact=false) {
   const details=requestCard(s,order,true,customerNote(id,order))+orderDates(s,order,e)
   const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken)
   const full=picked||!compact
+  const floor=!taken&&!order.declined&&openingPrice(s,id)
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
     '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
-    row(order.name,orderLabel(order))+facts+finishAdvice(s,order,e,!full)+dockAdvice(s,id)+
+    status+
+    row(order.name,orderLabel(order))+facts+
+    (floor?row('Mindestpreis pro Stück',unitMark(floor))+'<small>Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.</small>':'')+
+    finishAdvice(s,order,e,!full)+dockAdvice(s,id)+
     (!full&&warning?'<div class="loss">⚠ '+warning+'</div>':'')+standingImpact(s,plan,id)+
     (full?details:'')+(actions.main||'')+
     (full?(actions.more||''):panelFold('offer-'+id,'Kalkulation und Alternativen',details+(actions.more||'')))+'</article>'
 }
 function offerHeader(s,book) {
   const date=dateAt(s.month)
-  if(book.count<=offersPerPage) return row('Angebote',date)
+  if(book.count<=offersPerPage) return row('Kundenanfragen',date)
   const label=sectors[book.filter]||'Alle Branchen'
-  const title=row('Angebote<br><small>'+date+'</small>',button('<span>'+label+'</span> ▾','offerFilter'))
+  const title=row('Kundenanfragen<br><small>'+date+'</small>',button('<span>'+label+'</span> ▾','offerFilter'))
   if(!book.filterOpen) return title
   const available=new Set(s.skills.map(id=>products[id].sector||'classic'))
   return title+group(button('Alle Branchen','offerSector:all',book.filter==='all'),
     ...[...available].map(key=>button(sectors[key],'offerSector:'+key,book.filter===key)))
 }
+
+// Only a signed queue beats the automatic choice. A monthly preview is never a reservation.
+function salesPreview(s,next) {
+  if(supervision(s,0,'sales')) return group(button('Vertriebsleitung','routineDesk:sales'))
+  const toggle='<button data-action="autoOrder" aria-pressed="'+s.autoOrder+'">'+
+    (s.autoOrder?'✓ Vertrieb automatisch':'Vertrieb manuell')+'</button>'
+  let detail=''
+  if(s.orderQueue.length) detail='Die Warteliste hat Vorrang.'
+  else if(s.autoOrder&&!next) detail='Bei freier Linie prüft Hilde die dann gültigen Anfragen.'
+  else if(!next) detail='Wähle den nächsten Auftrag selbst.'
+  else {
+    const {order,estimate,issue}=next
+    const lot=order.qty+' × '+products[order.product].name+' · '+order.name
+    const status=issue?'Automatik wartet':'Automatisch vorgesehen'
+    detail='<strong>'+status+'</strong> · '+lot+
+      (issue?'<div class="loss">'+issue+'</div>':'')+
+      (next.shortfall?row('Fehlbetrag',unitMark(next.shortfall)):'')+
+      (estimate.plan.issue?'':row('Geschätzter Gewinn',flowAmount(estimate.net,true)))+
+      '<small>Bei freier Linie prüft Hilde die dann gültigen Anfragen.</small>'
+  }
+  return '<section class="sales-preview">'+toggle+'<div>'+detail+'</div></section>'
+}
+
+function offerStatus(s,e,next,best) {
+  const {order,plan,net}=e
+  if(order.declined||quoteTaken(s,order)) return ''
+  const flags=[]
+  if(plan.late||plan.risk) flags.push('<b class="loss">⚠ Liefertermin gefährdet</b>')
+  if(!plan.issue&&bankAmount(net)<=0) flags.push('<b class="loss">⚠ Voraussichtlich unrentabel</b>')
+  if(next?.order===order&&!next.issue) flags.push('<b>✓ Automatisch vorgesehen</b>')
+  else if(e===best) flags.push('<b>★ Empfohlen</b>')
+  return flags.length?'<div class="sales-flags">'+flags.join('')+'</div>':''
+}
+
 function productPanel(s) {
   const book=offerBook(s)
   const {mode,pick,list,page}=book
@@ -331,12 +368,20 @@ function productPanel(s) {
   const sort=list.length<2?'':'<div class="offer-sort">'+[['all','Alle'],['profit','Gewinn / Monat'],['quick','Kurze Laufzeit']].map(([key,label])=>
     '<button data-action="offerSort:'+key+'" aria-pressed="'+(mode===key&&pick==null)+'">'+label+'</button>').join('')+'</div>'
   const pager=pages<2?'':group(button('‹ Zurück','offerPage:-1',!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:1',page+1>=pages))
-  const note=s.job||s.orderQueue.length?'':'Wähle ein freigeschaltetes Produkt.'
-  return '<div class="offer-book">'+productSearch()+reservation(s)+offerHeader(s,book)+(note?paragraph(note):'')+sort+pager+
-    list.slice(start,start+offersPerPage).map(id=>offerCard(s,id,pick===id,true)).join('')+pager+
+  // A full workshop may still take manual reservations, but the current prices will expire.
+  const ready=s.job?(orderPlan(s,s.job).load??Infinity):s.lastShipment
+  const next=ready+5<monthWindow(s.month).end?automaticFollowUp(s):null
+  const quotes=list.slice(start,start+offersPerPage).map(id=>offerQuote(s,id))
+  let best
+  for(const e of quotes) {
+    if(e.order.declined||quoteTaken(s,e.order)||salesIssue(e)) continue
+    if(next?.order===e.order&&next.issue) continue
+    if(!best||e.rate>best.rate) best=e
+  }
+  return '<div class="offer-book">'+productSearch()+reservation(s)+offerHeader(s,book)+salesPreview(s,next)+sort+pager+
+    quotes.map(e=>offerCard(s,e.order.product,pick===e.order.product,true,e,offerStatus(s,e,next,best))).join('')+pager+
     paragraph('Tagespreis · 24 Stück · Zahlung bei Abholung.')+link(tradeCopy.mail,'clients')+
-    group(supervision(s,0,'sales')?button('Vertriebsleitung','routineDesk:sales'):
-      button((s.autoOrder?'✓ ':'')+'Folgeaufträge automatisch','autoOrder'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+
+    group(button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+
     routineOffer(s,'sales')+'</div>'
 }
 

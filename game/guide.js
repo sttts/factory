@@ -381,7 +381,7 @@ function guideContents(s,goal,card) {
   }
   if(key==='orders') {
     return card('cargo',title,'Die Halle wartet. Such dir einen Auftrag aus oder verkaufe 24 Stück zum Tagespreis.',
-      [link('Angebote','product')])
+      [link('Kundenanfragen','product')])
   }
   if(key==='series') return seriesGuide(s,goal,card)
   return careerAdvice(s,goal,card)

@@ -44,16 +44,17 @@ function takeoverSummary(s,p,showFirst=true) {
     (showFirst&&f?row('Erste Entscheidung · '+directorName(site),labels[f.action]+' · '+f.qty+' Stück'):'')+'</div>'
 }
 
-// Only a user-defined cap constrains the workshop's built-in reorder function.
+// A manual purchase can still use the reserve. Show why the automatic limit differs.
 function reorderPanel(s,id) {
   const {cover}=stockForecast(s,id)
   const mode=supervision(s,0,'buying')
-  const {price,available}=reorderLimits(s)
+  const {price,available,reserve}=reorderLimits(s)
   const issue=reorderIssue(s,id)
   const toggle=button((s.autoBuy?'✓ ':'')+'Einkaufsautomatik','autoBuy')
   const controls=mode?button('Einkaufsleitung · '+mandateModes[mode],'routineDesk:buying'):
     toggle+button('Vorgaben','routineDesk:limits')
   return row('Vorratsdauer · 1×',cover==null?'—':'≈ '+Math.ceil(cover)+' s')+
+    (reserve?row('Betriebsreserve',unitMark(reserve))+'<small>Bis zur nächsten Zahlung für Löhne, Energie und Wartung zurückgelegt.</small>':'')+
     (mode?'':row('Zahlungsgrenze',unitMark(available))+
       row('Preisgrenze',Number.isFinite(price)?unitMark(price):'—')+
       (issue?'<b class="loss">'+issue+'</b>':''))+

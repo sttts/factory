@@ -20,7 +20,11 @@ Factory is **open-ended**. The first gold bar, first million and 75th anniversar
 
 Before the first truck pulls up, the [company register](art/03-spiel/gruendung.png) asks for your name and your company’s name. The old Beetle is waiting. The clock starts when you register the business. The company name appears on a sign outside the glass office and later on the share certificate.
 
-Choose your first industry in the register. Packing starts with 120 tin cans on order. In metalwork, 84 toolboxes await the stamping and welding shops. The sawmill supplies 72 units of sawn timber and the weaving mill 60 rolls of fabric. Every little plant starts with 200 M and enough stock for the first run. Your choice determines the initial equipment and research suggestion. You can enter other industries later.
+Choose your first industry in the register. Packing starts with 120 tin cans on order. In metalwork, 84 toolboxes await the stamping and welding shops. The sawmill supplies 72 units of sawn timber and the weaving mill 60 rolls of fabric. Every little plant starts with 300 M and a prepaid delivery for its first run. Your choice determines the initial equipment and research suggestion. You can enter other industries later.
+
+During the first year, until the second shipment, customers offer at least the founding unit price for the original product. Spot prices still fluctuate. Existing firms keep their balances and market terms.
+
+Hilde checks the current product’s next customer enquiry when the line becomes free. She looks for a positive expected profit, a feasible shipping date and room for signed commitments. Without a pending customer payment she checks whether the workshop can finance the lot until collection. Prices change monthly. Players can sign a different request for the next free slot or turn off automatic sales. Manual commitments and standing deliveries take priority. While invoices are outstanding, automatic purchasing keeps wages and energy through the next collection plus one machine service in reserve. A manual purchase can spend it.
 
 The save includes both names. Change them in the office without advancing time. The local paper mentions the company and its director. Decades later, old issues still record the name you started with.
 

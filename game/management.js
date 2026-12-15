@@ -236,7 +236,7 @@ function salesProposal(s,p,rule,careful) {
     const order=s.contracts[product]
     if(finishBudget(s,product)||order.declined||quoteTaken(s,order)||!s.available[product]&&!s.stock[product]&&!substitutesOnHand(s,product,0)) continue
     const q=orderCost(s,order)
-    if(q.plan?.risk||q.plan?.issue||q.plan?.late||q.net<=0) continue
+    if(salesIssue(q)) continue
     const slack=order.due-(q.plan?Math.floor(q.plan.load/MONTH):s.month+q.months)
     if(slack<rule.lead+(careful?1:0)) continue
     const margin=q.net/q.income*100
@@ -408,7 +408,7 @@ function commitProposal(s,q,once=false) {
       if(siteFor(p).product===undefined) sellDepot(s,id,product,qty)
       else sellFinished(s,p,q.reserve)
       break
-    case 'contract':selectOrder(s,s.contracts[product],true);break
+    case 'contract':selectOrder(s,s.contracts[product],'manager');break
     case 'buffer':unit.target=qty;break
     case 'sort':s.orderQueue.unshift(...s.orderQueue.splice(q.at,1));break
     case 'pace':s.productionMode='rope';break

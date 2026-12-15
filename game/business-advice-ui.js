@@ -18,6 +18,12 @@ Frei nach Forschung und Rücklagen|Free after research and reserves|Disponible a
 Je Linie drei Beschäftigte und ein eigener Packtisch.|Three people and a dedicated packing table per line.|Trois personnes et une table d’emballage par ligne.|Tre persone e un banco di imballaggio per linea.|Tres personas y una mesa de embalaje por línea.|各ラインには作業員3人と専用の梱包台が必要です。|每条产线需要三名员工和一张专用包装台。
 `)
 
+function salesExplanation(s) {
+  if(supervision(s,0,'sales')) return 'Die Vertriebsleitung prüft die Anfragen nach deinen Vorgaben.'
+  return s.autoOrder?'Ich übernehme rentable Folgeaufträge für dieses Produkt, wenn der Termin passt. Unter „Kundenanfragen“ können Sie selbst wählen.':
+    'Die Automatik ist aus. Unter „Kundenanfragen“ wählen Sie den nächsten Auftrag.'
+}
+
 // All figures come from the same live offer as the controls. Escape names before inserting HTML.
 function businessFacts(s,item) {
   const {job,order,id,estimate,urgent,stock,next,truck,cash,invoice,receipt,board,tech,cost,upgrade,role,plant}=item
@@ -30,7 +36,7 @@ function businessFacts(s,item) {
   if(item.topic==='first') {
     lines.push('<strong class="call-status">Auftrag angenommen. Dein Team übernimmt.</strong>')
     lot(job)
-    line('Lieferfrist',dateAt(job.due),'Startkapital',mark(foundingCash))
+    line('Lieferfrist',dateAt(job.due),'Startkapital',mark(s.startingCash??200))
     if(s.network.holiday==='offen') {
       lines.push('<div class="call-bonus"><b>Die ersten 24 von '+job.qty+' zählen für die Prämie.</b>'+
         row('Bis Ende Dezember · +32 M',s.delivered+' / 24')+meter(100*s.delivered/24)+'</div>')
@@ -38,6 +44,7 @@ function businessFacts(s,item) {
     if(s.purchase?.product===job.product) timetable(nextSupply(s,job.product))
     else line('Vorrat',s.stock[job.product]+' × '+products[job.product].material)
     if(s.lastReceipt<0&&s.purchase?.product===job.product) line('Die erste Lieferung ist bezahlt. Du musst nichts bestellen.')
+    line(salesExplanation(s))
     return lines.map(text=>'<div>'+text+'</div>').join('')+panelFold('first-route',crew[0][0]+' · Der Weg zum Versand',machineRoute(s))
   } else if(item.topic==='premium') {
     line('Weihnachtsprämie','+32 M',dealClock(motionSeconds(item.left)))
@@ -46,11 +53,14 @@ function businessFacts(s,item) {
     lot(urgent.order)
     line('Lieferfrist',dateAt(urgent.order.due),'Voraussichtlicher Abzug',mark(item.penalty))
   } else if(order) {
+    if(item.hold) line('Automatik wartet',item.hold)
+    if(item.shortfall) line('Fehlbetrag',unitMark(item.shortfall))
     lot(order)
     const p=estimate.plan
     line('Produktionskosten',unitMark(estimate.income-estimate.net),'Geschätzter Gewinn',unitMark(estimate.net))
     line('Kapazität',Math.round(p.rate)+' '+tr('Stück / Monat'),'Verladung',dateAt(Math.floor(p.load/MONTH)))
-    line('Lieferfrist',dateAt(order.due),'Marge',Math.round(100*estimate.net/p.gross)+' %')
+    if(!order.spot) line('Lieferfrist',dateAt(order.due),'Marge',Math.round(100*estimate.net/p.gross)+' %')
+    if(p.risk) line('Liefervertrag',p.risk.name)
   } else if(stock) {
     line('Vorrat',stock.qty+' × '+products[id].material,'Bedarf',stock.needed)
     if(stock.cover!==null) line('Vorratsdauer','≈ '+dealClock(stock.cover))
@@ -112,12 +122,17 @@ function businessChoices(s,item) {
     orders()
     if(nextSupply(s,job.product)) track(job.product)
     else add('Kalkulation zeigen','estimate')
+    add('Kundenanfragen','alternatives')
   } else if(item.topic==='premium') {
     if(openingChoice(s)&&canAddDoor(s)) add('Tür und Pausen vergleichen','compare')
     orders()
   } else if(urgent) {
     orders()
     add('Engpässe','constraints')
+  } else if(item.hold) {
+    add('Kalkulation zeigen','quote')
+    if(item.shortfall) calendar()
+    else add('Engpässe','constraints')
   } else if(order) {
     if(currentTerms(s,id)) {
       const terms=[s.month,id,customers.indexOf(order.name),order.qty,order.price,order.due]

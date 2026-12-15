@@ -80,7 +80,7 @@ function guidanceHelp(btn) {
     if(id==='compare') return tr('Vergleiche Baukosten und Pausen, bevor du dich entscheidest.')
     if(id==='upgrade') return tr('Zeigt die Maschine und die Kosten der nächsten Ausbaustufe.')
     if(id==='parallel') return tr('Der Entwurf ist kostenlos. Erst der Bauauftrag kostet Geld.')
-    const panel={quote:'estimate',research:'lab',alternatives:'tender',suppliers:'market',stake:'exchange'}
+    const panel={quote:'product',research:'lab',alternatives:'product',suppliers:'market',stake:'exchange'}
     return actionHelp('panel',panel[id]||id)||btn.textContent
   }
   if(code==='later'||code==='decide-later') return tr('In 2, 5 oder 10 Minuten erneut erinnern.')+'\n'+tr('Nur wenn das Thema noch aktuell ist. Fristen laufen weiter.')

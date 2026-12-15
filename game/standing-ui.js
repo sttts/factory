@@ -37,7 +37,7 @@ function standingRemedies(s,o) {
 
 function clientsPanel(s) {
   const clients=Object.entries(s.network.clients)
-  if(!clients.length) return buyerMail(s)+paragraph('Noch keine Aufträge abgerechnet.')+link('Angebote','product')
+  if(!clients.length) return buyerMail(s)+paragraph('Noch keine Aufträge abgerechnet.')+link('Kundenanfragen','product')
   const cards=clients.map(([name,client],index)=>{
     const c=client.contract
     const missed=[s.job,...s.orderQueue].filter(o=>o?.name===name&&o.complaint).length

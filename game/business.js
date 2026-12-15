@@ -81,7 +81,7 @@ function deliveryRace(s,o,plan) {
 function orderSummary(s,entries) {
   const item={key:'order',title:'Aufträge',panel:'order',left:null}
   const saved=s.proposals?.length||0
-  if(!entries.length&&s.lastBill&&!saved) return {...item,detail:'Angebote',ready:true}
+  if(!entries.length&&s.lastBill&&!saved) return {...item,detail:'Kundenanfragen',ready:true}
   let first=null
   for(const entry of entries) if(entry.left!==null&&(!first||entry.left<first.left)) first=entry
   const queued=s.orderQueue.length
@@ -305,7 +305,7 @@ function businessItems(s,entries=orderEntries(s)) {
   const offer=s.contracts[s.skills[0]]
   const detail=s.skills.length===1?product(offer)+' · '+offer.name:s.skills.length+' Produkte'
   const quotes=monthWindow(s.month)
-  add('offers','Angebote',detail,'product',quotes.end,quotes.start)
+  add('offers','Kundenanfragen',detail,'product',quotes.end,quotes.start)
   const tender=tenderFor(s)
   if(n.round!==tender.round) add('tender','Ausschreibungen',product(tender)+' · '+tender.name,'tender',(tender.round+1)*3*MONTH,tender.round*3*MONTH)
 

@@ -201,6 +201,11 @@ function contractMonths(qty,product) {
   return Math.ceil(qty*cycleTime(product)/20)+2
 }
 
+// Introductory terms protect the founding product from an early slump, never spot sales or old saves.
+function openingPrice(s,id) {
+  return s.startingCash===foundingCash&&s.month<12&&s.deliveries<2&&id===s.foundingProduct?products[id].price:0
+}
+
 // A larger request comes with the normal lead time for the lot. The market price stays put.
 function donationUnits(s,qty) {
   return qty>0&&donationUntil(s)>s.month?Math.max(1,Math.round(qty*donationPercent/100)):0
@@ -233,7 +238,8 @@ function refreshMarket(s) {
   s.contracts=products.map((p,i)=>{
     let qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
     if(priceRing(s,i)) qty=Math.max(1,Math.floor(qty*.8))
-    return annotateQuote(s,localOffer(s,{name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price:Math.round(s.prices[i]*115)/100,
+    const price=Math.max(openingPrice(s,i),Math.round(s.prices[i]*115)/100)
+    return annotateQuote(s,localOffer(s,{name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price,
       qty,product:i,due:s.month+contractMonths(qty,i)}))
   })
   s.sales.unshift({month:s.month,prices:[...s.prices],costs:[...s.materials]})
@@ -361,9 +367,9 @@ function handleMarket(s) {
   }
   if (!s.job&&s.time-s.lastShipment>5) {
     if (s.orderQueue.length) startJob(s,s.orderQueue.shift())
-    else if (s.autoOrder&&!supervision(s,0,'sales')&&!dockMissing(s,s.product)) {
-      const choice=automaticOrder(s,s.product)
-      if(!Object.values(s.network.clients).some(c=>c.contract)||!orderPlan(s,choice).risk) startJob(s,choice)
+    else {
+      const next=automaticFollowUp(s)
+      if(next&&!next.issue) selectOrder(s,next.order,'hilde')
     }
   }
   if (s.job) {
@@ -507,19 +513,49 @@ function automaticOrder(s,id) {
   return quote.declined||quoteTaken(s,quote)?marketLot(s,id):quote
 }
 
+// Quote the next unsigned lot against the actual queue, measured pace and standing deliveries.
+function salesIssue(estimate) {
+  const {plan,net}=estimate
+  if(plan.issue) return plan.issue
+  if(plan.investment) return 'Pflichtanschaffungen'
+  if(plan.risk||plan.late) return 'Liefertermin gefährdet'
+  return bankAmount(net)<=0?'Voraussichtlich unrentabel':''
+}
+
+// This preview never reserves an offer. Check the current terms again after the loading break.
+function automaticFollowUp(s) {
+  if(s.lost||!s.autoOrder||s.orderQueue.length||supervision(s,0,'sales')) return
+  const order=automaticOrder(s,s.product)
+  const estimate=orderCost(s,order)
+  let issue=dockMissing(s,s.product)?'Baudock fehlt':salesIssue(estimate)
+
+  // Pending invoices already limit automatic purchases. Without one, this lot must carry itself.
+  let shortfall=0
+  if(!issue&&!s.job&&!s.accounts.length) {
+    const {plan,transport,upkeep}=estimate
+    const materials=openingInputs(s,order.product,plan)
+    const low=runway(s,order,{plan,transport,upkeep,materials}).minimum
+    if(low<0) {
+      shortfall=-low
+      issue='Vorfinanzierung fehlt'
+    }
+  }
+  return {order,estimate,issue,shortfall}
+}
+
 function bindingOrder(o) {
   return !!(o.tender||o.standing)
 }
 
-function selectOrder(s,order,automatic=false) {
+function selectOrder(s,order,source='manual') {
   if(!order||order.declined||s.lost||!s.skills.includes(order.product)) return
   if(!order.spot&&!bindingOrder(order)&&quoteTaken(s,order)) return
   if(order===s.contracts[order.product]) {
     forgetOffer(s,order.product)
     dismissNotice(s,'launch:'+order.product)
   }
-  if(!automatic&&!order.internal&&!bindingOrder(order)) manualRoutine(s,'sales')
-  if(!s.job&&!s.orderQueue.length) return startJob(s,order,automatic)
+  if(source==='manual'&&!order.internal&&!bindingOrder(order)) manualRoutine(s,'sales')
+  if(!s.job&&!s.orderQueue.length) return startJob(s,order,source==='manager')
 
   // Keep the agreed price and deadline even across a market refresh or a loading break.
   s.orderQueue.push(signedOrder(s,order))

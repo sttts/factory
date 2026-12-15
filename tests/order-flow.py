@@ -287,7 +287,7 @@ def check(engine):
         click('bank', 'returnProduct')
         click('prepare', 'reviewOffer:2')
         offer = page.locator('#win-product [data-offer="2"]')
-        assert 'Zahlungseingang' in offer.inner_text() and 'In Warteliste aufnehmen' in offer.inner_text()
+        assert 'Zahlungseingang' in offer.inner_text() and 'Als nächsten Auftrag annehmen' in offer.inner_text()
         click('product', 'accept:2')
         assert js('state.orderQueue.length===1 && state.orderQueue[0].product===2')
         click('product', 'autoOrder')

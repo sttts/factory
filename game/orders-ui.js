@@ -441,7 +441,8 @@ function spotOrderButton(s,id) {
 function offerActions(s,id,taken) {
   const queued=s.job||s.orderQueue.length
   const o=s.contracts[id]
-  const action=o.declined?tradeCopy.declined:taken?'Angenommen':queued?'In Warteliste aufnehmen':'Jetzt annehmen'
+  const action=o.declined?tradeCopy.declined:taken?'Angenommen':s.orderQueue.length?'In Warteliste aufnehmen':
+    queued?'Als nächsten Auftrag annehmen':'Jetzt annehmen'
   const spot=spotOrderButton(s,id)
   if(!currentTerms(s,id)) return {main:group(button('Konditionen geändert · Prüfen','reviewTerms:'+id))}
   const accept=button(action,'accept:'+id,taken||o.declined)

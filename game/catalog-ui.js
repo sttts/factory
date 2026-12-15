@@ -111,7 +111,7 @@ function relatedProducts(ids) {
 }
 function graphPanel(s,id) {
   const p=products[id],tech=productTech(id)
-  const market=s.skills.includes(id)?button('Angebote · '+s.contracts[id].name,'reviewOffer:'+id):button('Forschungsweg','upgradePath:'+tech)
+  const market=s.skills.includes(id)?button('Kundenanfragen · '+s.contracts[id].name,'reviewOffer:'+id):button('Forschungsweg','upgradePath:'+tech)
   const inputs=productionRecipe(id).inputs.map(({type,product,replacesRaw})=>{
     if(type==='blank') return button(p.material,'supplyFor:'+id)
     if(!replacesRaw) return product===null?componentLink(type,id):productChip(product)

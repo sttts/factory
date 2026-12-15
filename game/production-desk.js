@@ -236,7 +236,7 @@ function deskSummary(s,win) {
     const time=job?loadingRace(s,job,plan,entry.done):''
     const remedy=!line&&plan?.issue&&remedyFor(s,plan.issue)
     const action=remedy?problemCard(s,remedy):issue?button((live?'! '+tr('Jetzt'):'◷ '+tr('Letzte 30 Tage'))+' · '+issue+' ›','investigate:'+id):
-      line?button(line.state,'focusLine:'+id):job?link('Auftragsbuch','order'):link('Angebote','product')
+      line?button(line.state,'focusLine:'+id):job?link('Auftragsbuch','order'):link('Kundenanfragen','product')
     return '<section class="desk-card"><div class="desk-product">'+sampleImage(p,false)+'<div><small>'+lineLabel(id)+'</small><b>'+
       tr(products[p].name)+'</b></div></div>'+delivery+time+packedTrend(s,id,p)+
       (waiting?paragraph('Wartet auf Abholung'):'')+action+(line?'':deskEstimate(s,job,plan))+'</section>'

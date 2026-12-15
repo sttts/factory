@@ -1,6 +1,25 @@
 'use strict'
 
 registerLocale(`
+Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.|Founding price through the second delivery, for up to one year.|Tarif de départ jusqu’à la deuxième livraison, un an maximum.|Prezzo di avvio fino alla seconda consegna, per un anno al massimo.|Precio inicial hasta la segunda entrega, durante un año como máximo.|創業価格は2回目の納品まで、最長1年間。|创业保底价持续至第二次交货，最长一年。
+Mindestpreis pro Stück|Minimum unit price|Prix unitaire minimum|Prezzo minimo unitario|Precio mínimo por unidad|最低単価|最低单价
+Vorfinanzierung fehlt|Not enough cash until payment|Trésorerie insuffisante avant l’encaissement|Liquidità insufficiente fino all’incasso|Falta liquidez hasta el cobro|入金までの資金が不足|回款前资金不足
+Kundenanfragen|Customer enquiries|Demandes clients|Richieste clienti|Peticiones de clientes|取引先からの引き合い|客户询单
+Vertrieb automatisch|Automatic sales|Ventes automatiques|Vendite automatiche|Ventas automáticas|自動受注|自动接单
+Vertrieb manuell|Manual sales|Ventes manuelles|Vendite manuali|Ventas manuales|手動受注|手动接单
+Automatik wartet|Auto-sales on hold|Ventes auto en attente|Vendite automatiche in attesa|Ventas automáticas en espera|自動受注を保留中|自动接单等待中
+Automatisch vorgesehen|Planned by auto-sales|Prévu par les ventes auto|Previsto in automatico|Previsto automáticamente|自動受注の予定|预计自动接单
+Empfohlen|Recommended|Recommandé|Consigliato|Recomendado|おすすめ|推荐
+Liefertermin gefährdet|Deadline at risk|Délai menacé|Consegna a rischio|Plazo en riesgo|納期遅延の恐れ|可能延期
+Voraussichtlich unrentabel|No profit expected|Aucun bénéfice prévu|Nessun utile previsto|Sin beneficio previsto|利益が出ない見込み|预计无利润
+Als nächsten Auftrag annehmen|Accept as next order|Accepter pour la suite|Accetta come prossimo ordine|Aceptar como próximo pedido|次の注文として受ける|接为下一单
+Die Warteliste hat Vorrang.|Queued orders come first.|Les commandes en attente passent en premier.|Gli ordini in coda hanno la precedenza.|Los pedidos en cola van primero.|受注済みの注文を優先します。|优先处理已接订单。
+Wähle den nächsten Auftrag selbst.|Choose the next order yourself.|Choisis la prochaine commande.|Scegli il prossimo ordine.|Elige el próximo pedido.|次の注文を選んでください。|请自行选择下一单。
+Bei freier Linie prüft Hilde die dann gültigen Anfragen.|Once the line is free, Hilde checks the enquiries still on offer.|Dès que la ligne se libère, Hilde vérifie les demandes du moment.|Appena la linea è libera, Hilde verifica le richieste in corso.|Cuando la línea quede libre, Hilde revisará las peticiones vigentes.|ラインが空いた時点で有効な引き合いをヒルデが確認します。|产线空闲时，希尔德会重新审核当时有效的询单。
+Die Vertriebsleitung prüft die Anfragen nach deinen Vorgaben.|Sales reviews enquiries using your rules.|La direction commerciale étudie les demandes selon tes consignes.|La direzione vendite valuta le richieste secondo le tue regole.|La dirección comercial revisa las solicitudes según tus normas.|営業責任者が設定条件に沿って引き合いを確認します。|销售主管按你的要求审核询单。
+Ich übernehme rentable Folgeaufträge für dieses Produkt, wenn der Termin passt. Unter „Kundenanfragen“ können Sie selbst wählen.|I’ll take profitable follow-up orders for this product if we can deliver on time. You can pick your own under Customer enquiries.|Je prends les commandes rentables pour ce produit si le délai est tenable. Vous pouvez choisir dans « Demandes clients ».|Accetto altri ordini redditizi per questo prodotto se possiamo rispettare la scadenza. Può scegliere lei in «Richieste clienti».|Aceptaré pedidos rentables de este producto si llegamos a tiempo. Puede elegir en «Peticiones de clientes».|この製品で納期に間に合い、利益が出る注文は私がお受けします。「取引先からの引き合い」でご自身でも選べますよ。|这个产品的后续订单，只要有利润、能按时交货，我就替您接。您也可以在“客户询单”中自己选。
+Die Automatik ist aus. Unter „Kundenanfragen“ wählen Sie den nächsten Auftrag.|Auto-sales is off. Choose your next order under Customer enquiries.|Les ventes auto sont désactivées. Choisissez la prochaine commande dans « Demandes clients ».|Le vendite automatiche sono disattivate. Scelga il prossimo ordine in «Richieste clienti».|Las ventas automáticas están desactivadas. Elija el próximo pedido en «Peticiones de clientes».|自動受注はオフです。「取引先からの引き合い」で次の注文を選んでください。|自动接单已关闭。请在“客户询单”中选择下一单。
+Bis zur nächsten Zahlung für Löhne, Energie und Wartung zurückgelegt.|Set aside for payroll, energy and maintenance until the next payment.|Réservé aux salaires, à l’énergie et à l’entretien jusqu’au prochain règlement.|Riservato a stipendi, energia e manutenzione fino al prossimo incasso.|Reservado para nóminas, energía y mantenimiento hasta el próximo cobro.|次の入金までの給与、電力、整備費を確保しています。|为下次收款前的工资、能源和维护预留。
 Zusätzlicher Auftrag|Additional order|Commande supplémentaire|Ordine aggiuntivo|Pedido adicional|追加注文|追加订单
 Die Vorbereitung löst keinen weiteren Auftrag aus.|Preparing this order does not add another one.|La préparation n’ajoute pas de nouvelle commande.|La preparazione non aggiunge altri ordini.|La preparación no añade ningún pedido.|準備しても受注は増えません。|准备生产不会增加订单。
 Dieser Auftrag ist nicht mehr offen.|This order is no longer open.|Cette commande n’est plus en cours.|Questo ordine non è più aperto.|Este pedido ya no está pendiente.|この注文はすでに終了しました。|此订单已结束。
