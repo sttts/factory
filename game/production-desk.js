@@ -378,14 +378,15 @@ function timeStrip(codes,title) {
   const counts={}
   for(const code of codes) counts[code]=(counts[code]||0)+1
   const sorted=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])
-  const text=code=>tr(names[code])+' · '+Math.round(counts[code]/codes.length*100)+' %'
-  const slices=sorted.map(k=>'<i class="slice-'+k+'" style="flex:'+counts[k]+'" title="'+text(k)+'"></i>').join('')
-  const keys=sorted.map(k=>'<span><i class="slice-'+k+'"></i>'+text(k)+'</span>').join('')
-  const titleText=title==='Betrieb'&&sorted[0]==='b'?tr('Rückstau dieser Maschine')+' · '+Math.round(counts.b/codes.length*100)+' %':
+  const share=code=>Math.round(counts[code]/codes.length*100)+' %'
+  const text=code=>tr(names[code])+' · '+share(code)
+  const slices=sorted.map(k=>'<i class="slice-'+k+'" style="flex:'+counts[k]+'"></i>').join('')
+  const keys=sorted.map(k=>'<span><i class="slice-'+k+'"></i>'+tr(names[k])+' <b>'+share(k)+'</b></span>').join('')
+  const titleText=title==='Betrieb'&&sorted[0]==='b'?tr('Rückstau dieser Maschine')+' · '+share('b'):
     tr(title)+' · '+text(sorted[0])
   return '<details class="work-slices" data-fold="work-'+title+'"><summary>'+titleText+' · '+deskDays(codes.length)+
     '<span class="time-bar" role="img" aria-label="'+sorted.map(text).join(', ')+'">'+slices+'</span></summary>'+
-    '<div>'+keys+'</div><small>'+tr('Beobachtet')+' · '+deskDays(codes.length)+'</small></details>'
+    '<div class="time-legend"><small>'+tr('Beobachtet')+' · '+deskDays(codes.length)+'</small>'+keys+'</div></details>'
 }
 
 function deskServices(s,win) {

@@ -11,6 +11,38 @@ from founding import found_company, select_language
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
 
 
+def check_time_legend(page):
+    js = page.evaluate
+    js("""setSpeed(0);panels.replaceChildren();state=startShift(state.identity);logFloorWork(state,0)
+          state.floorLog.machines[shiftKey(state,state.presses[0])]='w'.repeat(28)+'s'.repeat(18)+'i'.repeat(14)
+          state.floorLog.staff[employee(state,0).serial]='wwwwttpp'
+          openPanel('press0');updateUI(true)""")
+    panel = page.locator('#win-press0')
+    bar = panel.locator('.time-bar')
+    preview = page.locator('#buttonHelp .time-legend')
+    pinned = panel.locator('.time-legend')
+
+    # Keyboard users may dismiss just the preview, or pin the same keys with Space.
+    panel.locator('[data-action="stationTab:staff"]').focus()
+    page.keyboard.press('Tab')
+    preview.wait_for()
+    assert preview.locator('b').all_inner_texts() == ['47 %', '30 %', '23 %']
+    page.keyboard.press('Escape')
+    assert preview.is_hidden() and panel.is_visible()
+    page.keyboard.press('Space')
+    assert pinned.is_visible() and preview.is_hidden() and js('!speed')
+
+    # Staff have their own legend. A short tap pins it through a production update.
+    panel.locator('[data-action="stationTab:staff"]').tap()
+    assert pinned.is_hidden()
+    bar.tap()
+    js("state.floorLog.staff[employee(state,0).serial]='wwwp';updateUI(true)")
+    assert pinned.is_visible() and 'Pause' in pinned.inner_text() and '75 %' in pinned.inner_text()
+    bar.tap()
+    assert pinned.is_hidden() and preview.is_hidden()
+    panel.locator('.title [data-action=close]').click()
+
+
 def check_production_card(page):
     js = page.evaluate
     js('setSpeed(0);panels.replaceChildren();state=startShift(state.identity);updateUI(true)')
@@ -58,6 +90,7 @@ def play(engine):
         def act(action, window='#windows > :last-child'):
             return page.locator(window + ' [data-action="' + action + '"]')
 
+        check_time_legend(page)
         check_production_card(page)
 
         # Use the real opening order and an actual coffee break, with no manufactured shortage.

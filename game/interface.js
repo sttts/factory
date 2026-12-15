@@ -1116,7 +1116,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!floorPlan&&floorStationKey(e)) return
-  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.desk-tabs button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,[data-action^="deskBook:"]')) return
+  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.desk-tabs button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.work-slices summary,[data-action^="deskBook:"]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return

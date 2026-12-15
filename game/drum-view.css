@@ -161,8 +161,19 @@
 .work-slices { font-size:13px; padding:6px 0; border-bottom:1px solid #b18652; margin-bottom:7px }
 .work-slices summary { cursor:pointer; font-weight:bold }
 .work-slices .time-bar { display:flex; gap:1px; border:2px solid #193b46; border-radius:5px; height:16px; overflow:hidden; margin-top:4px }
-.work-slices div { display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0 }
-.work-slices div i { display:inline-block; width:10px; height:10px; border:1px solid #193b46; margin-right:4px; border-radius:2px }
+.work-slices summary:focus-visible { outline:2px solid #006999; outline-offset:2px }
+.time-legend { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:6px; font-variant-numeric:tabular-nums }
+.time-legend span { display:flex; gap:5px; align-items:center }
+.time-legend i { flex:none; width:11px; height:11px; border:1px solid #193b46; border-radius:2px }
+.time-legend b { margin-left:auto; white-space:nowrap }
+.work-slices .time-legend small { display:none }
+
+/* A preview beside the window uses the same keys as the pinned legend under the bar. */
+#buttonHelp:has(.time-legend) { padding:8px 11px }
+#buttonHelp:has(.time-legend)::before { display:none }
+#buttonHelp .time-legend { flex-direction:column; margin:0 }
+#buttonHelp .time-legend small { color:#644523; border-bottom:1px solid #ba9454; padding-bottom:4px }
+#buttonHelp .time-legend b { padding-left:10px }
 .slice-w { background:#30bb87 }
 .slice-b { background:#ee873c }
 .slice-s { background:#57bbe5 }

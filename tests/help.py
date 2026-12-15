@@ -47,6 +47,22 @@ def check(engine):
         found_company(page)
         js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
 
+        # Hovering a single segment previews all live shares without shifting the controls.
+        js("""logFloorWork(state,0)
+              state.floorLog.machines[shiftKey(state,state.presses[0])]='w'.repeat(28)+'s'.repeat(18)+'i'.repeat(14)
+              openPanel('press0');updateUI(true)""")
+        bar = page.locator('#win-press0 .time-bar')
+        before = bar.bounding_box()
+        hover('#win-press0 .work-slices summary', 'Wartet auf Teile')
+        bar.hover()
+        assert bubble.locator('.time-legend b').all_inner_texts() == ['47 %', '30 %', '23 %']
+        assert page.locator('#win-press0 .time-legend').is_hidden() and bar.bounding_box() == before
+        js("state.floorLog.machines[shiftKey(state,state.presses[0])]='wwsi';updateUI(true)")
+        bubble.get_by_text('50 %').wait_for()
+        page.mouse.move(1, 1)
+        bubble.wait_for(state='hidden')
+        page.locator('#win-press0 .title [data-action=close]').click()
+
         # A real mouse over the earned stars reveals the same progress as the touch dossier.
         js("""for(let i=0;i<27;i++) { state.month++;labourMonth(state) }
               openPanel('crew');updateUI(true)""")
