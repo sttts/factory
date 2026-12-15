@@ -241,7 +241,8 @@ function queueButtonHelp(event,mode,delay) {
 
 function installButtonHelp() {
   document.addEventListener('pointerover',e=>{
-    if(e.pointerType!=='touch'&&!e.buttons&&hint?.mode!=='touch') queueButtonHelp(e,'mouse',300)
+    // Redrawing a window under a stationary mouse must not replace a keyboard hint.
+    if(e.pointerType!=='touch'&&!e.buttons&&(!hint||hint.mode==='mouse')) queueButtonHelp(e,'mouse',300)
   },true)
   document.addEventListener('pointerout',e=>{
     if(hint?.mode==='mouse'&&e.target.isConnected&&!hint.button.contains(e.relatedTarget)) dismissButtonHelp()
@@ -261,6 +262,7 @@ function installButtonHelp() {
   },true)
   document.addEventListener('pointermove',e=>{
     if(!hint) return
+    if(hint.mode==='focus'&&e.pointerType!=='touch'&&!e.buttons) return queueButtonHelp(e,'mouse',300)
     if(hint.mode==='touch'&&e.pointerType!=='touch') {
       if(held&&Math.hypot(e.movementX,e.movementY)>0) queueButtonHelp(e,'mouse',300)
       return

@@ -264,9 +264,13 @@ def check(engine):
             hover('header [data-panel=bank]', text)
         page.keyboard.press('Escape')
         bubble.wait_for(state='hidden')
+
         # The goal now follows News in the header. Research precedes Help in the footer.
         page.locator('header [data-panel=paper]').focus()
         page.keyboard.press('Tab')
+
+        # A window redraw can fire pointerover without the player moving the mouse.
+        page.locator('header [data-panel=bank]').dispatch_event('pointerover', {'pointerType': 'mouse'})
         bubble.wait_for()
 
         # WebKit normalizes a visible pre-line break to a space in innerText.
@@ -277,6 +281,8 @@ def check(engine):
         page.keyboard.press('Tab')
         bubble.wait_for()
         assert 'Spielziel' in bubble.inner_text()
+        page.mouse.move(350, 370)
+        hover('header [data-panel=bank]', 'Zinsen')
         page.keyboard.press('Escape')
         js("state.money=0;openPanel('overlays')")
         hover('[data-action="inspection:fence"]', 'Zu wenig Geld')
