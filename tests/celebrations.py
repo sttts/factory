@@ -30,16 +30,32 @@ def check(browser, touch):
             target.click()
 
     def photograph(name):
+        # Allow the resize observer to reframe the card after a device rotation.
+        js('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
         assert js("""()=>{
             const r=partyCard.getBoundingClientRect()
-            return r.x>=0&&r.right<=innerWidth&&r.y>=0&&r.bottom<=innerHeight&&
+            const body=partyCard.querySelector('.party-body')
+            const text=body.querySelector('section')
+            const bottom=partyCard.querySelector('.party-actions').getBoundingClientRect().top
+            const middle=r.y+r.height/2
+            const main=world.getBoundingClientRect()
+            const min=main.top+Math.max(6,deskTop())+r.height/2
+            const max=main.bottom-6-r.height/2
+            return Math.abs(r.x+r.width/2-innerWidth/2)<=1&&
+                Math.abs(middle-Math.max(min,Math.min(max,innerHeight/2)))<=1&&
+                r.x>=0&&r.right<=innerWidth&&r.y>=0&&r.bottom<=innerHeight&&
+                [body,text].every(b=>b.scrollHeight<=b.clientHeight+1&&b.scrollWidth<=b.clientWidth+1)&&
+                [...body.querySelectorAll('.party-picture,strong,p,q')].every(el=>{
+                    const box=el.getBoundingClientRect()
+                    return box.height>0&&box.y>=r.y&&box.bottom<=(el.matches('.party-picture')?r.bottom:bottom+1)
+                })&&
                 [...partyCard.querySelectorAll('button')].every(b=>{
                     const box=b.getBoundingClientRect()
                     return b.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))
                 })
         }""")
         if '--capture' in sys.argv:
-            page.screenshot(path=Path(gettempdir()) / f'factory-party-{name}-{width}.png')
+            page.screenshot(path=Path(gettempdir()) / f'factory-party-{name}-{page.viewport_size["width"]}.png')
 
     # A bookmarked newspaper story still has priority. The crew cheers without a second popup.
     js("""async()=>{
@@ -59,6 +75,14 @@ def check(browser, touch):
     js('updateUI(true)')
     assert party.is_hidden()
 
+    # Each certificate has its own scene and toast in all supported languages.
+    assert js("""()=>{
+        const keys=Object.keys(keepsakeTitles)
+        const stories=keys.map(key=>partyStories[key])
+        return stories.every(lines=>lines?.length===2)&&
+            Object.keys(languageNames).every(code=>new Set(stories.flat().map(line=>messages.get(line)[code])).size===2*keys.length)
+    }""")
+
     # A separate achievement after the paper still gets its own celebration.
     js("""()=>{
         for(let i=0;i<60*90&&!state.achievements.pallet;i++) tick(state)
@@ -68,7 +92,7 @@ def check(browser, touch):
     assert 'Erste Palette' in party.inner_text() and 'Frosch & Söhne' in party.inner_text()
     assert party.locator('strong').count() == 1
     photograph('pallet')
-    click('#party > button')
+    click('#party .primary-action')
     js('updateUI(true)')
     assert party.is_hidden()
 
@@ -101,7 +125,7 @@ def check(browser, touch):
         }
         return photos.size===32
     }""")
-    # One printed discovery and two other goals in one tick yield one story and two party captions.
+    # One printed discovery and two other goals yield one story and a single toast.
     js("""()=>{
         state.month=840
         state.time=state.month*MONTH
@@ -111,7 +135,7 @@ def check(browser, touch):
         careerFirst(state,'employer',{percent:84})
         updateUI(true)
     }""")
-    assert party.locator('strong').count() == 2 and not js("lastCue.has('cheers')")
+    assert party.locator('strong').count() == 1 and not js("lastCue.has('cheers')")
     assert 'Eigene Forschung' not in party.inner_text() and js('unreadExtra===840')
     assert party.locator('.party-picture').get_attribute('data-decade') == '2020'
     photograph('team')
@@ -119,6 +143,7 @@ def check(browser, touch):
         select_language(page, language)
         party.wait_for()
         assert js("tr('Ein guter Arbeitgeber')") in party.locator('strong').first.inner_text(), (language, party.inner_text())
+        assert [party.locator(tag).inner_text() for tag in ('p', 'q')] == js('partyStories.employer.map(tr)')
         assert ('Belegschaft' in party.inner_text()) == (language == 'de')
     click('#party .title button')
     assert party.is_hidden()
@@ -127,6 +152,61 @@ def check(browser, touch):
     js("openPanel('career')")
     click('[data-fold="keepsake-product"] summary')
     assert page.locator('[data-fold="keepsake-product"] .party-picture').get_attribute('data-decade') == '1950'
+
+    # Reproduce eight milestones queued behind a window, with a receipt on the notice shelf.
+    js("""()=>{
+        state=startShift({...state.identity,companyName:'Greta & Co.'})
+        state.month=8
+        state.time=state.month*MONTH
+        noteAchievement(state,'relief',{before:10,after:16})
+        noteAchievement(state,'pallet',{qty:12})
+        noteAchievement(state,'premium',{amount:32,qty:24})
+        careerFirst(state,'profit',{amount:10.76,income:40,expenses:29.24})
+        noteAchievement(state,'receipt',{amount:360,qty:120,customer:'Keksfabrik Krümel',invoiceMonth:6})
+        careerFirst(state,'stable',{amount:193.53})
+        careerFirst(state,'quarter',{amount:135.43})
+        careerFirst(state,'reserve',{amount:291,required:230})
+        announce(state,'Keksfabrik Krümel hat bezahlt.','success','account','receipt')
+        render(state)
+        updateUI(true)
+    }""")
+    assert party.is_hidden()
+    click('#win-career [data-action=close]')
+    party.wait_for()
+    assert page.locator('#notifications').is_visible()
+    assert party.locator('strong').all_text_contents() == ['Erster Gewinnmonat']
+    assert 'Hilde' in party.locator('p').inner_text() and 'Korken' in party.locator('p').inner_text()
+    assert 'rote Stift' in party.inner_text() and not any(ch.isdigit() for ch in party.inner_text())
+    photograph('profit')
+
+    # Moving the party to read the floor is a deliberate choice. Keep it on return from the album.
+    if not touch:
+        before = party.bounding_box()
+        handle = party.locator('.title').bounding_box()
+        page.mouse.move(handle['x'] + 50, handle['y'] + 15)
+        page.mouse.down()
+        page.mouse.move(handle['x'] - 50, handle['y'] + 40, steps=4)
+        page.mouse.up()
+        assert party.bounding_box()['x'] < before['x'] - 90
+    position = party.bounding_box()
+    click('#party [data-view=album]')
+    page.locator('#win-career').wait_for()
+    party.wait_for(state='hidden')
+    assert page.locator('#win-career .keepsakes').first.locator('details').count() == 8
+    click('[data-fold=keepsake-profit] summary')
+    assert js('unitMark(10.76)') in page.locator('[data-fold=keepsake-profit]').inner_text()
+    click('#win-career [data-action=close]')
+    party.wait_for()
+    assert party.locator('strong').inner_text() == 'Erster Gewinnmonat'
+    assert party.bounding_box() == position
+    if touch:
+        for w, h in [(360, 640), (320, 568), (568, 320), (667, 375), (844, 390), (820, 1180), (1180, 820)]:
+            page.set_viewport_size({'width': w, 'height': h})
+            js('updateUI(true)')
+            photograph('profit')
+    click('#party .primary-action')
+    js('updateUI(true)')
+    assert party.is_hidden()
     assert not errors, errors
     page.close()
     print(f'{width} newspaper priority, first pallet, audio, 32 plates, album, seven languages and silent restore OK')

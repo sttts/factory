@@ -15,26 +15,62 @@
 .party-picture[data-decade="2010"] { background-image:url(feier-2010.webp) }
 .party-picture[data-decade="2020"] { background-image:url(feier-2020.webp) }
 #party {
-  position:absolute; left:86px; bottom:56px; width:min(366px,96%); max-height:calc(100% - 72px);
+  position:absolute; inset-inline:0; margin-inline:auto; top:var(--party-y,6px);
+  width:min(450px,100% - 24px); max-height:var(--party-room,calc(100% - 12px));
   z-index:4; background:linear-gradient(112deg,#fffbe4,#ffebbf); overflow:hidden;
   border:2px solid var(--ink); border-radius:9px; box-shadow:3px 4px #172b3b73,0 6px 13px #322c222b;
 }
 #party:not([hidden]) { display:flex; flex-direction:column }
 #party .title { cursor:move }
-.party-body { min-height:0; overflow:auto; overscroll-behavior:contain }
-.party-body section { padding:9px 13px 0; overflow-wrap:anywhere; text-align:center }
-.party-body small { display:block; font-size:13px; font-weight:bold; color:#84431a }
-.party-body strong { display:block; margin:4px auto; font:bold 21px/1.1 Georgia,serif; color:#10534b }
-.party-body q { font:italic 16px/1.2 Georgia,serif }
-#party > button { flex:none; margin:9px 12px 12px; min-height:38px; background:linear-gradient(#c0f6c8,#65d29e); font-weight:bold }
+.party-body { display:flex; flex-direction:column; min-height:0; overflow:auto; overscroll-behavior:contain }
+.party-body .party-picture {
+  align-self:center; min-height:72px; max-width:100%; flex-basis:min(297px,(100vw - 28px)/1.5);
+  box-shadow:0 0 0 1px #79552b;
+}
+.party-body section { padding:12px 19px 0; overflow-wrap:anywhere; text-align:center; text-wrap:balance }
+.party-body small { display:block; font-size:14px; font-weight:bold; color:#84431a; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.party-body strong { display:block; margin:3px auto 8px; font:bold 24px/1.1 Georgia,serif; color:#10534b }
+.party-body p { margin:0 auto 9px; font-size:16px; line-height:1.28 }
+.party-body q { display:block; font:italic 18px/1.2 Georgia,serif; color:#663411 }
+.party-body q:lang(zh) { font-style:normal; padding-bottom:3px }
+.party-actions { display:flex; flex:none; gap:10px; padding:15px 16px 14px }
+.party-actions button { min-height:42px; padding:3px 14px; font-size:14px }
+.party-actions .primary-action { flex:1; font-size:16px }
 .keepsakes .party-picture { margin:8px 0; border:2px solid #79552b }
 .career-stage { margin-top:9px; border-top:1px solid #beac83; padding-top:7px }
-@media (max-width:760px) {
-  #party { bottom:7px; left:2%; max-height:calc(100% - 12px) }
+@media (max-width:480px), (max-height:650px) {
+  .party-body section { padding:8px 11px 0 }
+  .party-body strong { margin:3px auto 5px; font-size:20px }
+  .party-body p { font-size:15px; margin-bottom:6px }
+  .party-body q { font-size:16px }
+  .party-actions { padding:10px 11px 11px }
+  .party-actions button { padding:3px 8px }
 }
-@media (max-height:540px) {
-  #party { max-height:calc(100% - 12px); bottom:6px; width:min(475px,96%) }
-  .party-body .party-picture { float:left; width:45%; margin-right:6px }
+
+/* In landscape the photograph sits beside the story and both controls. */
+@media (max-height:650px) and (min-width:500px) {
+  #party:not([hidden]) {
+    display:grid; grid-template-columns:36% minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto;
+    width:min(670px,100% - 20px);
+  }
+  #party .title { grid-column:1/-1 }
+  .party-body { display:contents }
+  .party-body .party-picture { grid-row:2/4; width:calc(100% - 16px); justify-self:center; min-height:0; max-height:100% }
+  .party-body section { padding:9px 10px 0; overflow:auto; align-self:center; max-height:100% }
+  .party-actions { padding:7px 9px 9px }
+}
+@media (max-height:400px), (max-width:360px) {
+  .party-body small { display:none }
+  .party-body section { padding:4px 8px 0 }
+  .party-body strong { font-size:17px }
+  .party-body p,.party-body q { font-size:14px; line-height:1.15 }
+}
+@media (max-height:350px) and (min-width:500px) {
+  #party:not([hidden]) { grid-template-columns:31% minmax(0,1fr) }
+  .party-body strong { margin:0 auto 3px }
+  .party-body p { margin-bottom:3px }
+  .party-actions { padding:5px 8px 6px }
+  .party-actions button { min-height:38px }
 }
 
 /* The press keeps the photograph above its original caption in every language. */

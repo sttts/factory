@@ -106,11 +106,11 @@ def play(browser, founder, touch):
         assert js('!panels.children.length')
 
         # Acknowledge the milestones collected while advancing the paused clock before checking the map.
+        if page.locator('#party').is_visible():
+            click('#party .primary-action')
+            assert page.locator('#party').is_hidden()
         if page.locator('#coach').is_visible():
             click('#coach .dismiss')
-        if page.locator('#party').is_visible():
-            click('#party > button')
-            assert page.locator('#party').is_hidden()
 
     def capture(name):
         if '--capture' in sys.argv:
@@ -179,7 +179,8 @@ def play(browser, founder, touch):
 
     # The map must stay usable beside the list, including on the phone.
     click(f'{machines} [data-action="labLocate:{presses[0]}"]')
-    page.wait_for_function("hits.some(h=>h.id==='press0'&&h.retrofit)")
+    # A marker from before the focus change can still have the same ID until the next paint.
+    page.wait_for_function("!sceneDirty && hits.some(h=>h.id==='press0'&&h.retrofit)")
     assert page.locator(machines).is_visible()
     capture('map')
     x, y = js("""()=>{

@@ -48,9 +48,10 @@ function resetDialogPosition(dialog) {
 // Keep a dragged dialog on screen after rotation, language changes and growing lists.
 const deskDialogs=document.querySelectorAll('dialog')
 const partyCard=document.getElementById('party')
-for(const btn of partyCard.querySelectorAll('button')) btn.onclick=dismissParty
+for(const btn of partyCard.querySelectorAll('button:not([data-panel])')) btn.onclick=dismissParty
 const dialogLayout=new ResizeObserver(()=>{
-  for(const card of [officeCard,partyCard]) if(!card.hidden&&card.style.top) moveWindow(card,card.offsetLeft,card.offsetTop)
+  if(!officeCard.hidden) refitWindow(officeCard)
+  if(!partyCard.hidden) requestAnimationFrame(fitParty)
   for(const dialog of deskDialogs) {
     if(dialog.open&&dialog.style.left) moveWindow(dialog,dialog.offsetLeft,dialog.offsetTop)
   }
@@ -58,6 +59,7 @@ const dialogLayout=new ResizeObserver(()=>{
 dialogLayout.observe(document.body)
 dialogLayout.observe(officeCard)
 dialogLayout.observe(partyCard)
+dialogLayout.observe(notificationShelf)
 
 // A native fling can swallow the next tap. Keep title buttons on the normal tap and long-press path.
 for(const host of [panels,officeCard,partyCard,...deskDialogs]) {
@@ -247,6 +249,7 @@ function openPanel(id,subject) {
   delete win.fileView
   delete win.raiseQuote
   if(id==='worker') win.talking=subject==='talk'
+  if(id==='career') win.albumFirst=subject==='album'
   if(id==='hire') {
     delete win.hireQuote
     delete win.hireReceipt

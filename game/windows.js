@@ -1067,7 +1067,7 @@ function compareWindows(wins,left,width) {
 
 function arrangeDesk() {
   const wins=[...panels.children],area=world.parentElement
-  const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight+':'+notificationShelf.hidden
+  const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight+':'+notificationShelf.hidden+':'+partyCard.hidden
   if(panels.layoutKey===key) return
   panels.layoutKey=key
   for(const win of wins) if(win.readingKey) restoreHeight(win)
@@ -1096,11 +1096,14 @@ function arrangeDesk() {
   const wasCompact=notificationShelf.classList.contains('compact')
 
   // Keep the workshop clickable even after closing the last window on a portrait phone.
-  const compact=!notificationShelf.hidden&&(current?left+current.offsetWidth+8>notificationShelf.offsetLeft:
-    area.clientWidth<=760&&innerHeight>560)
+  const partyOnDesk=!current&&!partyCard.hidden
+  const right=current?left+current.offsetWidth:partyOnDesk?partyCard.offsetLeft+partyCard.offsetWidth:0
+  const compact=!notificationShelf.hidden&&(right+8>notificationShelf.offsetLeft||
+    !current&&area.clientWidth<=760&&innerHeight>560)
   notificationShelf.classList.toggle('compact',compact)
   if(compact&&!wasCompact) notificationShelf.scrollTop=0
   panels.classList.toggle('under-notices',compact)
+  if(partyOnDesk) fitParty()
   if(!current) return
   const width=deskWidth()
   panels.style.setProperty('--reading-top',deskTop()+'px')

@@ -13,7 +13,9 @@ The star recommends one next step. A production stoppage takes priority, and the
 
 ## Visuals and playback
 
-Achievements retain their date, company and results. Newspaper stories take precedence over a second party window for the same achievement, even when the reader prefers bookmarks. A single movable party window gathers the remaining goals and defers to active decisions. The crew cheers once on the shop floor for either channel. The live cheer uses the sound switch. Loading a company restores the album without replaying the party.
+Achievements retain their date, company and results. Newspaper stories take precedence over a second party window for the same achievement, even when the reader prefers bookmarks. The crew cheers once on the shop floor for either channel. The live cheer uses the sound switch. Loading a company restores the album without replaying the party.
+
+When several milestones arrive together, the centred celebration features one photograph, a short scene and a toast. The story stays in place while the player reads. The album button groups all certificates above the current goal, including the dates and financial details. Closing the album returns to the same celebration. Players can drag the title to move it. On small screens the picture shrinks or moves beside the text to keep both actions visible.
 
 The eight WebP atlases in `game/feier-1950.webp` through `game/feier-2020.webp` contain four scenes each. The year of the event determines its atlas. The order of certificates in the saved book resolves collisions between preferred subjects. Each group of four uses all four plates.
 

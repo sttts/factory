@@ -452,7 +452,7 @@ function keepsakeDetail(s,e) {
   }
 }
 // Feature the latest real milestone above the goal and keep the original papers accessible below it.
-function careerPanel(s) {
+function careerPanel(s,win) {
   const events=Object.values(s.achievements||{}).filter(e=>Object.hasOwn(keepsakeTitles,e.key))
     .reverse().sort((a,b)=>b.time-a.time||Number(b.key==='receipt')-Number(a.key==='receipt'))
   const old=s.earlierFirsts?.map(key=>row(careerTitles[key],'✓')).join('')||''
@@ -466,7 +466,9 @@ function careerPanel(s) {
       (name?'<div>'+name+'</div>':'')+partyPicture(s,e)+keepsakeDetail(s,e)+'</section></details>'
   })
   const papers=html=>html?'<div class="keepsakes">'+html+'</div>':''
-  return papers(cards.shift())+careerAmbition(s)+papers(cards.join('')+old)+
+  const album=win?.albumFirst?papers(cards.join('')+old)+careerAmbition(s):
+    papers(cards.shift())+careerAmbition(s)+papers(cards.join('')+old)
+  return album+
     group(careerHome(),link('Packtisch','table0'),link('Direktion','office'))+magnateProgress(s)+
     group(link('Konzernübersicht','groupDesk'),button('Branchen','groupView:strategy'),link('Forschung','lab'))
 }

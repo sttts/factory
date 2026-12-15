@@ -68,12 +68,44 @@ function celebrateGoal(s,event) {
   }
 }
 function dismissParty() {
-  partyCard.hidden=true
+  setPartyHidden(true)
   parties.delete(state)
   resetDialogPosition(partyCard)
 }
 
-// A busy desk temporarily makes room for a decision. A new success joins the open party.
+// Make room for a single row of notices when the picture and the shelf cannot fit side by side.
+function setPartyHidden(hidden) {
+  if(partyCard.hidden===hidden) return
+  partyCard.hidden=hidden
+  arrangeDesk()
+}
+
+// Centre on the screen even when the phone has a two-row header. Only clamp a player's drag.
+function fitParty() {
+  if(partyCard.hidden) return
+  const area=partyCard.parentElement
+  const top=Math.max(6,deskTop()),bottom=area.clientHeight-6
+  const center=innerHeight/2-area.offsetTop
+
+  // Shrink the picture before shifting the card. Leave room for the story on short screens.
+  const centered=2*Math.min(center-top,bottom-center)
+  const room=Math.min(bottom-top,Math.max(420,centered))
+  partyCard.style.setProperty('--party-room',room+'px')
+  if(partyCard.style.top) return refitWindow(partyCard)
+  const height=partyCard.offsetHeight
+  const y=center-height/2
+  partyCard.style.setProperty('--party-y',Math.max(top,Math.min(y,bottom-height))+'px')
+}
+
+// Pick one toast when the desk clears. Keep it still while the player reads or visits the album.
+function partyHighlight(events) {
+  for(const key of ['magnate','control','lead','duo','parallel','third','profit','premium','employer','stable']) {
+    const event=events.find(e=>e.key===key)
+    if(event) return event
+  }
+  return events[0]
+}
+
 function updateParty(s) {
   const party=parties.get(s)
 
@@ -84,43 +116,27 @@ function updateParty(s) {
   }
   if(!party?.events.length||s.lost||!hasControl||s.incident||s.strike||building||floorPlan||panels.childElementCount||
      !officeCard.hidden||decisionDesk.open||registry.open||games.open||document.hidden||!focused) {
-    partyCard.hidden=true
-    return
+    return setPartyHidden(true)
   }
-  partyCard.hidden=false
-  const event=party.events[0]
-  if(party.latest===event&&party.language===language) return
-  party.latest=event
-  party.language=language
-  const titles=party.events.map(e=>{
-    const detail=e.key==='buying'?'3 / 3':e.key==='employer'?e.percent+' %':
-      ['profit','quarter','stable','premium','receipt','capital'].includes(e.key)?'+'+unitMark(e.amount):
-      e.key==='duo'?e.packs.map(p=>products[p.product].name).join(' + '):
-      ['product','pallet','series'].includes(e.key)?products[e.product].name:''
-    return '<strong>'+keepsakeTitles[e.key]+(detail?' · '+detail:'')+'</strong>'
-  }).join('')
-  const caption=partyLine(event)
+  if(!party.highlight) {
+    party.highlight=partyHighlight(party.events)
+    resetDialogPosition(partyCard)
+  }
+  if(party.language!==language) {
+    party.language=language
+    renderParty(s,party.highlight)
+  }
+  setPartyHidden(false)
+}
+
+function renderParty(s,event) {
+  const item=['product','pallet','series'].includes(event.key)?' · '+products[event.product].name:''
+  const [story,toast]=partyStories[event.key]
   const body=partyCard.querySelector('.party-body')
-  body.innerHTML=partyPicture(s,event)+'<section><small>'+companyLabel(event)+' · '+dateAt(event.month)+'</small>'+
-    titles+'<q>'+caption+'</q></section>'
+  body.innerHTML=partyPicture(s,event)+'<section><small>'+companyLabel(event)+'</small>'+
+    '<strong>'+keepsakeTitles[event.key]+item+'</strong><p>'+story+'</p><q>'+toast+'</q></section>'
   translateTree(partyCard,true)
   body.scrollTop=0
-}
-function partyLine(e) {
-  switch(e.key) {
-    case 'product':return 'Das erste Stück kommt in die Vitrine. Sobald der Kunde es zurückgibt.'
-    case 'pallet':case 'invoice':case 'thousand':return 'Die Rampe ist frei. Die Schnittchen haben Vorfahrt.'
-    case 'premium':return 'Der Kunde hat den Zuschlag bezahlt. Der Korken hängt noch im Lametta.'
-    case 'profit':case 'quarter':case 'stable':return 'Unterm Strich ein Plus, Chef. Ich habe vorsichtshalber nachgerechnet. Zweimal.'
-    case 'receipt':case 'reserve':case 'capital':return 'Das Geld ist da. Wer hat dem Chef den Maschinenkatalog gegeben?'
-    case 'regular':case 'loyal':case 'punctual':case 'brand':return 'Der Kunde hat wieder angerufen. Diesmal wollte er die Bestellnummer.'
-    case 'gain':case 'retrofit':case 'relief':case 'automatic':return 'Jetzt kommen wir mit dem Belegen der Brötchen nicht mehr hinterher.'
-    case 'invention':case 'series':return 'Die Versuchsreihe ist beendet. Jetzt testen wir den Sekt.'
-    case 'parallel':case 'third':case 'duo':return 'Zwei Schlangen am Büfett, Chef. Wir haben das Prinzip verstanden.'
-    case 'employer':case 'director':return 'Die Belegschaft hat abgestimmt. Die Feier wird verlängert.'
-    case 'car':return 'Den Schlüssel nehme ich, Chef. Sie hatten schon zwei Gläser.'
-    default:return 'Auf unseren Erfolg! Die Rede der Direktion fällt auf Wunsch der Belegschaft aus.'
-  }
 }
 
 // Stagger the waves without moving a worker off their route or sampling the simulation RNG.
