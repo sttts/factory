@@ -101,6 +101,52 @@ def check_roster(page):
     file.locator('[data-action=close]').tap()
 
 
+def check_floor_talk(page, touch):
+    js = page.evaluate
+    page.set_viewport_size({'width': 390 if touch else 1280, 'height': 844})
+    js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
+          for(let i=0;i<60*11;i++) tick(state)
+          focusMap(0,175,1.35,false);render(state);updateUI(true)""")
+    page.wait_for_function('camera.width===innerWidth && !sceneDirty')
+
+    # Hit the actual worker on the floor, then enter and leave the full file by either route.
+    point = js("""()=>{
+        const h=hits.find(item=>item.id==='worker:0'),r=world.getBoundingClientRect()
+        return [r.left+camera.x+(h.u+h.w/2)*camera.scale,r.top+camera.y+(h.v+h.h/2)*camera.scale]
+    }""")
+    (page.touchscreen.tap if touch else page.mouse.click)(*point)
+    win = page.locator('#win-worker')
+    title = win.locator('.title span').first
+    assert title.inner_text() == 'Gespräch' and win.locator('.speech img').is_visible()
+    assert 'Erna Kroll' in win.inner_text() and not win.locator('.dossier').count()
+    assert win.evaluate("el=>windowHint(el,state).text.includes(actionHelp('interview','company'))")
+    assert win.locator('[data-action^="interview:"]').count() == 3
+    win.locator('[data-action="interview:work"]').tap()
+    answer = win.locator('.worker-answer').inner_text()
+    before = js('serialize(state)')
+    for selector in ['.content > [data-action="staffFile:0"]', '.speech .staff-stars']:
+        win.locator(selector).tap()
+        assert title.inner_text() == 'Personalakte' and 'Erna Kroll' in win.locator('.dossier').inner_text()
+        assert win.evaluate("el=>windowHint(el,state).text.includes(actionHelp('worker'))")
+        win.locator('[data-action^="offerRaise:"]').first.tap()
+        win.locator('[data-action=cancelRaise]').tap()
+        win.locator('[data-action=fileBack]').tap()
+        assert title.inner_text() == 'Gespräch' and win.locator('.worker-answer').inner_text() == answer
+        assert js('serialize(state)') == before
+    win.locator('[data-action=close]').tap()
+
+    # The machine's conversation action takes the same route without losing the staffing tab.
+    js("openPanel('press0')")
+    machine = page.locator('#win-press0')
+    machine.locator('[data-action="stationTab:staff"]').tap()
+    machine.locator('[data-action="stationTalk:0"]').tap()
+    assert title.inner_text() == 'Gespräch' and 'Erna Kroll' in win.locator('.speech').inner_text()
+    win.locator('[data-action=close]').tap()
+    assert machine.locator('.station-person').is_visible()
+    machine.locator('[data-action="stationAssign:0"]').tap()
+    assert title.inner_text() == 'Personalakte' and win.locator('[data-action^="assign:"]').first.is_visible()
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1280, 'height': 820}, locale='de-DE', has_touch=True)
@@ -110,8 +156,11 @@ def check(engine):
         page.goto(game.as_uri(), timeout=30000)
         found_company(page)
         js = page.evaluate
-        # Capture text from the real bubble painter. There must be no archive or replay targets.
         check_roster(page)
+        check_floor_talk(page, engine.name != 'chromium')
+
+        # Capture text from the real bubble painter. There must be no archive or replay targets.
+        page.set_viewport_size({'width': 1280, 'height': 820})
         js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren();
               for(let i=0;i<60*11;i++)tick(state)
               focusMap(0,175,1.35,false)

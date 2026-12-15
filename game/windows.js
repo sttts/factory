@@ -724,13 +724,25 @@ function inspectStaffFile(s,win,action) {
   content.querySelector('[data-action=fileBack]')?.focus({preventScroll:true})
 }
 
+function inWorkerTalk(win) {
+  return win?.talking&&!win.fileView
+}
+
 function workerPanel(s,win) {
   const w=s.workers.find(a=>a.serial===personSerial)
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
+
+  // On the floor the person speaks first. Opening the file keeps the last answer and scroll position.
+  const approach=s.network.approach?approachPanel(s,w):''
+  if(inWorkerTalk(win)) {
+    const name=properName(w.name)+' '+staffStars(w)+'<br><small>'+w.job+'</small>'
+    return speech(personnelFace(w,s),name,workerRemark(s,w))+approach+feedbackPanel(s,w)+
+      button('Personalakte öffnen','staffFile:'+w.serial)
+  }
   return staffDossier(s,w)+personalPayPanel(s,w,win)+
     workerMemory(s,w)+(w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
-    (s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w)+
+    (win?.talking?'':approach+feedbackPanel(s,w))+
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
     (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
       w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(staffAbsence(w)||(w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':'')))+
@@ -798,7 +810,7 @@ function objectPanel(s,o,d) {
 function panelText(id,s,win) {
   if(win?.handbook) return deskPage(s,win.handbook)
   if(s.hilde?.reading?.[win?.readingPage]) return readingPage(s,win.readingPage)
-  if(win?.fileView) return staffFilePreview(s,win.fileView)
+  if(win?.fileView) return win.talking?button('‹ Zurück','fileBack')+workerPanel(s,win):staffFilePreview(s,win.fileView)
   const target=inspectedMachine(s,win||{dataset:{kind:id}})
   if(productionDesk(win)) return deskPageBody(s,win)
   if(win?.review) return floorPeriod(win.review)+reviewPanel(s,win)
@@ -1119,6 +1131,7 @@ function refreshPanel(win) {
   }
   updateWindowControls(state,win)
   if(productionDesk(win)&&!floorPlan?.visit) setLabel(win.querySelector('.title span'),tr('Produktionssteuerung'))
+  if(win.id==='win-worker') setLabel(win.querySelector('.title span'),tr(inWorkerTalk(win)?'Gespräch':titles.worker))
   if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
   if(win.id==='win-lab') return refreshLab(win,state,route)
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)

@@ -219,7 +219,7 @@ function personalPayPanel(s,w,win,t) {
 
 function handleRaise(s,win,command,arg) {
   const visit=win.dataset.kind==='briefing'
-  if(!hasControl||win.fileView||visit&&waitingFor!==s.briefings?.current) return
+  if(!hasControl||win.fileView&&!win.talking||visit&&waitingFor!==s.briefings?.current) return
   const w=visit?briefingWorker(s,waitingFor):s.workers.find(a=>a.serial===personSerial)
   const quote=win.raiseQuote
   if(command==='grantRaise') {

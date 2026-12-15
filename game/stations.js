@@ -231,9 +231,8 @@ function stationCommand(s,win,command,arg) {
       roster(s,mapOf(s))
     } else {
       personIndex=s.workers.indexOf(w)
-      openPanel('worker')
-      const target=command==='stationTalk'?'.feedback':'[data-action^="assign:"]'
-      $('#win-worker '+target)?.scrollIntoView({block:'center'})
+      openPanel('worker',command==='stationTalk'?'talk':undefined)
+      if(command==='stationAssign') $('#win-worker [data-action^="assign:"]')?.scrollIntoView({block:'center'})
     }
   }
   return true

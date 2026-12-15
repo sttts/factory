@@ -236,6 +236,7 @@ function openPanel(id,subject) {
   delete win.returnTo
   delete win.fileView
   delete win.raiseQuote
+  if(id==='worker') win.talking=subject==='talk'
   if(id==='hire') {
     delete win.hireQuote
     delete win.hireReceipt
@@ -965,7 +966,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   if(regionClick(pointer.over?.id)||pointer.over?.citizen) return
   if (!pointer.over) return
   const {id,fold}=pointer.over
-  if (id.startsWith('worker:')) {personIndex=+id.slice(7);openPanel('worker')}
+  if (id.startsWith('worker:')) {personIndex=+id.slice(7);openPanel('worker','talk')}
   else if (id.startsWith('obj:')) {selected=state.objects[+id.slice(4)];openPanel('object')}
   else openPanel(id)
 

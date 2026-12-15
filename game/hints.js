@@ -99,6 +99,8 @@ function panelAdvice(id,s) {
 }
 
 function windowHint(win,s) {
+  if(inWorkerTalk(win)) return {key:'panel:worker:talk',host:win,who:3,
+    text:actionHelp('interview','company')+' '+actionHelp('interview','idea')}
   const id=productionDesk(win)?win.deskTab==='issues'?'constraints':'production':win.dataset.kind
   const variant=id==='object'?selected?.type:id==='overlays'?overlay:id==='audit'?waitingFor?.authority:
     id==='visit'?s.visit?.stage:id==='plant'&&plantAt(s,siteIndex)?.owned?'owned':null
