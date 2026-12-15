@@ -49,6 +49,7 @@ def check(engine):
         page.wait_for_function("typeof state!=='undefined' && state.listing?.trust===15")
         advance(3)
         assert 'Abberufung' in page.locator('#win-lost .title').inner_text()
+        assert not page.locator('.last-edition').count()
         assert js('state.money>0 && state.lost && !speed')
         page.reload(timeout=30000)
         page.locator('#win-lost').wait_for()
@@ -57,6 +58,43 @@ def check(engine):
         click('reset')
         found_company(page)
         assert js('!state.lost && !state.listing && speed===1')
+
+        # A cash failure replaces the board notice with a single, illustrated newspaper.
+        js("""()=>{
+            book(state,-400,'Maschinen','investment')
+            advanceClock(242)
+            updateUI(true)
+        }""")
+        article = page.locator('#win-lost .last-edition')
+        assert '400,00' in article.locator('blockquote').inner_text()
+        assert 'Kaufpreis' in article.locator('.retry-advice').inner_text()
+        assert js("$('.retry-advice').textContent.includes(unitMark(investmentReserve(state)))")
+        assert article.evaluate('a=>a.scrollHeight<=a.clientHeight && a.scrollWidth<=a.clientWidth')
+        assert js('state.lost && !speed && panels.childElementCount===1')
+
+        # Develop each decade from the packed CSS, including the last plate in endless mode.
+        assert article.evaluate("""async a=>{
+            const plate=a.querySelector('.last-photo'),sources=new Set()
+            for(let y=1950;y<=2030;y+=10) {
+                const template=document.createElement('template')
+                template.innerHTML=insolvencyEdition({...state,month:releaseMonth(y,12)})
+                const decade=template.content.querySelector('.last-photo').dataset.decade
+                if(+decade!==Math.min(y,2020)) return false
+                plate.dataset.decade=decade
+                const url=getComputedStyle(plate).backgroundImage
+                const image=new Image()
+                image.src=url.slice(5,-2)
+                await image.decode()
+                if(image.width<900||image.width!==2*image.height) return false
+                sources.add(url)
+            }
+            return sources.size===8
+        }""")
+        page.set_viewport_size({'width': 844, 'height': 390})
+        assert article.evaluate('a=>a.scrollWidth<=a.clientWidth')
+        click('reset')
+        found_company(page)
+        assert js('!state.lost && speed===1 && !document.querySelector(".last-edition")')
         assert not errors, errors[:2]
         print(engine.name, 'board OK')
 

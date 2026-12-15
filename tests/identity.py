@@ -409,7 +409,20 @@ def check(engine):
             updateUI(true)
         }""")
         phone.locator('#win-lost').wait_for()
+        article = phone.locator('#win-lost .last-edition')
+        assert article.locator('h3 bdi').inner_text() == '青空工業'
+        assert '倒産' in article.locator('h3').inner_text()
+        assert '300.00' in article.locator('blockquote').inner_text()
+        assert '次の挑戦' in article.locator('.retry-advice').inner_text()
+        assert article.locator('.last-photo').get_attribute('data-decade') == '1950'
+        before = article.inner_text()
         phone.reload(timeout=30000)
+        assert article.inner_text() == before
+        assert article.evaluate('a=>a.scrollWidth<=a.clientWidth')
+        assert phone.evaluate("""()=>[...document.querySelectorAll('#win-lost .group button')].every(b=>{
+            const r=b.getBoundingClientRect()
+            return r.bottom<=innerHeight && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        })""")
         phone.locator('#win-lost [data-action="panel:clock"]').tap()
         phone.locator('#showAbout').tap()
         phone.evaluate("""Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}}})""")

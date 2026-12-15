@@ -438,6 +438,11 @@ function paperStories(s,n,previous) {
     (links.length?links.join(''):link('Bewerbungspost · Heute','hire'))+'</section>'
 }
 
+function paperHeading(month,extra) {
+  const edition=extra?'<b>Sonderausgabe</b>':'Morgenausgabe'
+  return '<h2>Blechstädter Tageblatt</h2><div class="folio"><span>'+dateAt(month)+'</span> · '+edition+' · <span>Nr. '+(month+1)+'</span></div>'
+}
+
 function paperPanel(s,win={}) {
   const n=s.news.find(n=>n.month===issue)||s.news[0]
   const previous=s.news.find(item=>item.month===n.month-1)
@@ -447,8 +452,8 @@ function paperPanel(s,win={}) {
   const percent=key=>shareText(n[key])+paperTrend(n[key],previous?.[key],shareText)
   const report=drawReport(s,n),lucky=n.draw?.winner===0||n.draw?.winter?.winner===0
   const insert=editionInsert(s,win,n.month)
-  const edition=n.extra||s.editions?.pages[win.extraPage]?.month===n.month?'<b>Sonderausgabe</b>':'Morgenausgabe'
-  return '<h2>Blechstädter Tageblatt</h2><div class="folio"><span>'+dateAt(n.month)+'</span> · '+edition+' · <span>Nr. '+(n.month+1)+'</span></div>'+insert+
+  const extra=n.extra||s.editions?.pages[win.extraPage]?.month===n.month
+  return paperHeading(n.month,extra)+insert+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+
       '<button data-action="paperMode" aria-pressed="'+automaticPaper+'">'+
       (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
@@ -926,7 +931,7 @@ function panelText(id,s,win) {
     case 'lost': return (s.listing?.dismissed?
       speech(official('bank',false),'Aufsichtsrat','Der Aufsichtsrat entlässt den Chef.')+
         row('Vertrauen','0 / 100')+row('Quartalsergebnis',unitMark(s.listing.last)):
-      paragraph('Drei Monate in den roten Zahlen. Die Gläubiger haben das Werk übernommen.'))+
+      insolvencyEdition(s))+
       group(button('Neu beginnen','reset'),link('Spielstände','clock'))
     default:
       const enabled=!hintBook.off
@@ -958,7 +963,7 @@ function deskX(left,room,preferred=left) {
 
 // Clamp dragged windows to the same pixel bounds when the desktop changes size.
 function moveWindow(win,x,y) {
-  const modal=win.localName==='dialog'
+  const modal=win.matches('dialog,.lost.paper')
   const right=(modal?innerWidth:deskWidth())-win.offsetWidth
   const bottom=(modal?innerHeight:world.parentElement.clientHeight)-win.offsetHeight
   win.style.left=Math.max(0,Math.min(right,Math.round(x)))+'px'
@@ -1027,6 +1032,12 @@ function arrangeDesk() {
   const left=tools.offsetLeft+tools.offsetWidth+8
   const [current]=wins.reverse()
   $('#counter').setAttribute('aria-expanded',String(current?.id==='win-order'))
+
+  // The final edition has the whole viewport to itself, including on a phone in landscape.
+  if(current?.matches('.lost.paper')) {
+    if(current.style.top) moveWindow(current,current.offsetLeft,current.offsetTop)
+    return
+  }
   const inspecting=current?.classList.contains('flow-view')
   if(inspecting) {
     wins.splice(1,wins.length,...wins.slice(1).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)))

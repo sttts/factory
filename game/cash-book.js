@@ -76,7 +76,10 @@ function statementRange(s,span,selected) {
 }
 
 function cashStatement(s,span=3,selected) {
-  const range=statementRange(s,span,selected)
+  return cashTotals(s,statementRange(s,span,selected))
+}
+
+function cashTotals(s,range) {
   const {from,end,previous,compare}=range
   const groups=new Map()
   for(const sheet of s.cashBook?.months||[]) {

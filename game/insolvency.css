@@ -1,0 +1,72 @@
+/* Keep the last edition readable while the game menu stays within reach on short screens. */
+#windows #win-lost.paper {
+  position:fixed; inset:0; margin:auto; height:fit-content; max-height:calc(100dvh - 12px);
+  width:min(820px,96vw,max(620px,100dvh - 115px));
+  z-index:10; box-shadow:0 3px 14px #081923aa,0 0 0 100vmax #14283994;
+}
+#win-lost.paper .content { display:flex; flex-direction:column; padding:0; overflow:hidden }
+.last-edition { overflow:auto; overflow-wrap:anywhere; padding:10px 15px 0; scrollbar-width:thin }
+.last-edition .folio b { color:#962b19; text-transform:uppercase }
+#win-lost .last-edition h3 {
+  margin:8px 0; text-align:center; text-wrap:balance;
+  font:900 clamp(22px,3vw,34px)/1.07 Georgia,serif; letter-spacing:-.025em;
+}
+.last-photo { aspect-ratio:2; border:1px solid #392e1b; background:center/cover }
+.last-photo[data-decade="1950"] { background-image:url(insolvenz-1950.webp) }
+.last-photo[data-decade="1960"] { background-image:url(insolvenz-1960.webp) }
+.last-photo[data-decade="1970"] { background-image:url(insolvenz-1970.webp) }
+.last-photo[data-decade="1980"] { background-image:url(insolvenz-1980.webp) }
+.last-photo[data-decade="1990"] { background-image:url(insolvenz-1990.webp) }
+.last-photo[data-decade="2000"] { background-image:url(insolvenz-2000.webp) }
+.last-photo[data-decade="2010"] { background-image:url(insolvenz-2010.webp) }
+.last-photo[data-decade="2020"] { background-image:url(insolvenz-2020.webp) }
+.last-balance,.last-byline { display:flex; justify-content:space-between; align-items:baseline; gap:3px 12px }
+.last-balance { padding:6px 0; border-bottom:3px double; font-size:15px }
+.last-balance strong { color:#942814; white-space:nowrap }
+.last-edition blockquote { margin:0; padding:9px 0; display:grid; grid-template-columns:68px 1fr; gap:12px; align-items:center }
+.last-edition .hilde-portrait { width:100% }
+.last-byline { color:#802b1a; flex-wrap:wrap }
+.last-byline small { color:#674e35 }
+.last-edition blockquote p { margin:2px 0 0; font:italic 19px/1.2 Georgia,serif }
+.retry-advice {
+  border-left:4px solid #205955; background:#fff8dfb5; padding:6px 10px; margin-bottom:8px;
+  font:15px/1.25 "Trebuchet MS",system-ui,sans-serif;
+}
+.retry-advice b { color:#14504d; display:block; margin-bottom:2px }
+#win-lost.paper .group { flex:none; margin:0; padding:9px 14px; gap:10px; border-top:1px solid #887455 }
+#win-lost.paper .group button {
+  flex:1; min-width:0; border-width:2px; border-radius:6px; min-height:40px;
+  font:700 15px/1.12 "Trebuchet MS",system-ui,sans-serif;
+}
+@media (max-width:600px), (max-height:850px) {
+  .last-edition { padding:6px 9px 0 }
+  #win-lost .last-edition h2 { font-size:clamp(22px,6vw,32px); padding-bottom:3px }
+  #win-lost .last-edition h3 { margin:5px 0; font-size:clamp(20px,5.5vw,25px) }
+  .last-edition .folio { font-size:12px; letter-spacing:0; padding-block:2px }
+  .last-balance { flex-wrap:wrap; font-size:14px }
+  .last-edition blockquote { grid-template-columns:48px 1fr; gap:8px; align-items:start; padding:6px 0 }
+  .last-edition blockquote p { font-size:16px }
+  .retry-advice { font-size:14px; padding:4px 7px; margin-bottom:5px }
+  #win-lost.paper .group { padding:6px 9px; gap:7px }
+}
+
+/* On a small page Hilde is already in the picture. Give the space to her verdict. */
+@media (max-width:480px) and (max-height:690px), (min-width:660px) and (max-height:540px) {
+  .last-edition blockquote { display:block; padding-block:4px }
+  .last-edition .hilde-portrait { display:none }
+  .last-edition blockquote p { font-size:15px }
+  .last-balance { padding-block:3px }
+  .retry-advice { margin-bottom:2px; font-size:13px }
+}
+
+/* A landscape phone can print the column next to the photograph. */
+@media (min-width:660px) and (max-height:540px) {
+  #windows #win-lost.paper { width:min(940px,98vw) }
+  .last-edition {
+    display:grid; grid-template-columns:1.15fr 1fr; column-gap:12px;
+    grid-template-rows:auto auto 1fr; align-items:center; padding-block:2px;
+  }
+  #win-lost .last-edition h2 { font-size:23px; border:0; padding:0 }
+  #win-lost .last-edition h3 { grid-column:span 2; font-size:21px; border-top:3px double; margin:3px 0; padding-top:4px }
+  .last-edition .folio { border:0 }
+}

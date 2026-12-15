@@ -17,7 +17,7 @@ function dragTitle(e) {
   if(!e.isPrimary||e.button!==0) return
   const title=titleHandle(e.target)
   if(!title) return
-  const floating=title.closest('dialog,#officeCall'),panel=title.closest('.window')
+  const floating=title.closest('dialog,#officeCall,.lost.paper'),panel=title.closest('.window')
   const win=floating||panel
   if(!floating&&panel?.parentElement!==panels) return
   const x=e.clientX-win.offsetLeft,y=e.clientY-win.offsetTop
@@ -194,6 +194,7 @@ function createPanel(id) {
   win.id='win-'+id
   win.dataset.kind=id
   win.className='window '+id
+  if(id==='lost'&&!state.listing?.dismissed) win.classList.add('paper')
   win.innerHTML='<div class="title"><span></span><button aria-label="Schließen" data-action="close">×</button></div><div class="content"></div>'
   win.querySelector('.title span').textContent=id==='lost'&&state.listing?.dismissed?'Abberufung':titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
   translateTree(win.querySelector('.title'),true)
@@ -749,7 +750,7 @@ function updateUI(force=false) {
   if(!speed&&!pointer.touch&&(previous?.id!==pointer.over?.id||previous?.trip!==pointer.over?.trip)) sceneDirty=true
   if(toolView&&!building) updateMapHover()
   const tip=$('#tip')
-  tip.hidden=!keyboardStation&&(pointer.touch||pointer.x<0)||!pointer.over||pointer.over.flow||pointer.over.nameplate||!!drag||!!building&&building!=='door'
+  tip.hidden=state.lost||!keyboardStation&&(pointer.touch||pointer.x<0)||!pointer.over||pointer.over.flow||pointer.over.nameplate||!!drag||!!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   const locked=!!(floorPlan||state.lost)
   if(locked) closeDealMenu()

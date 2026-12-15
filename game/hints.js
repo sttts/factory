@@ -470,7 +470,7 @@ function updateHints(s,manual=false) {
 
     // On a short desk even one more paragraph pushes the first action out of the window.
     const panel=tip.host?.dataset.kind
-    const reading=decisionDesk.open||floorPlan?.compare||['paper','guide','patents','help'].includes(panel)||panel&&innerHeight<=420
+    const reading=decisionDesk.open||floorPlan?.compare||tip.host?.classList.contains('paper')||['guide','patents','help'].includes(panel)||panel&&innerHeight<=420
     if(reading&&!(current?.key===tip.key&&current.host===tip.host)) return hideHint()
     if(current?.key===tip.key) {
       if(coach.isConnected&&current.host===tip.host&&current.anchor===tip.anchor&&coach.lang===language) return
