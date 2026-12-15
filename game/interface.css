@@ -81,7 +81,8 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 }
 .title > :is(canvas,svg) { flex: none; width: 34px; height: 28px }
 .title > :is(span,strong) { flex: 1; min-width: 0; overflow-wrap: anywhere; text-shadow: 0 1px #fffead99 }
-.title button { flex: none; padding: 0; min-height: 26px; width: 26px; background: #e23e31; color: white; font: bold 20px/1 Arial }
+.title,.plan-head { --title-key:26px }
+.title button,#planner .plan-head [data-edit=discard] { flex: none; padding: 0; min-height: var(--title-key); width: var(--title-key); background: #e23e31; color: white; font: bold 20px/1 Arial }
 .window .title { cursor: move }
 .window:not(:last-child) .title { background: #c2cec1 }
 .content { overflow: auto; padding: 12px 14px; font-size: 15px }

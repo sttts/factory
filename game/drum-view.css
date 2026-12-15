@@ -1,0 +1,275 @@
+/* A short recursive walk through suppliers and consumers, with a separate release signal. */
+.floor-period:has(button:nth-child(3)) { grid-template-columns:.73fr 1.15fr 1.15fr }
+.window .floor-period button { padding:4px 2px }
+.drum-head { display:flex; align-items:center; justify-content:space-between; gap:4px; padding-bottom:7px; border-bottom:3px double #b69062 }
+.drum-head strong { font:bold 20px/1.1 Georgia,serif }
+.drum-head small { font-size:12px; color:#814520; font-weight:bold; text-align:right }
+.drum-graph { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; padding:7px 0 }
+.drum-side { position:relative; display:flex; flex-direction:column; text-align:center; gap:4px; font-size:12px }
+.drum-side>b { color:#6f4a27 }
+.drum-side>div { flex:1; display:flex; flex-direction:column; justify-content:center; gap:5px; position:relative }
+.drum-sheet .drum-side button.stop { position:relative; width:100%; min-width:0; flex-direction:column; gap:2px; padding:3px 1px 5px;
+  font-size:12px; line-height:1.04; color:#14283d; border:1.5px solid #6c552c; box-shadow:inset 0 2px #fff9,0 2px #775532; background:linear-gradient(#fff4cc,#ffcf68) }
+.drum-sheet .here button.stop { background:linear-gradient(#e3ffea,#8de1c0) }
+.drum-sheet .out button.stop { background:linear-gradient(#e3fbfd,#9cdff6) }
+.drum-sheet .drum-side button.beat { background:linear-gradient(#ffdf9a,#ff9149); border:2px solid #8a4011 }
+.drum-sheet .drum-side button.stop:hover { filter:brightness(1.06) }
+.drum-side canvas { width:54px; aspect-ratio:166/142; max-width:100% }
+.drum-side.here canvas { width:81px }
+.drum-side button:not(:only-child) canvas { width:39px }
+.drum-wire { position:absolute; width:24px; height:100%; top:0; pointer-events:none; overflow:visible }
+.drum-side.in .drum-wire { left:100% }
+.drum-side.out .drum-wire { right:100% }
+.drum-rope { display:block; width:100%; height:20px; margin:-5px 0 2px }
+.drum-remark { margin:13px 0 1px }
+.drum-remark p { font-size:15px }
+.rope-note { font-size:14px; text-align:center; font-weight:bold; color:#7f3b1a; padding:3px 1px }
+@media (max-width:760px), (max-height:680px) {
+  .drum-remark { display:none }
+}
+@media (max-width:760px) {
+  .drum-rope { height:14px; margin-bottom:0 }
+  .production-desk .floor-period { margin-bottom:5px }
+  .window .drum-sheet+.group { margin-top:4px }
+  .production-desk:has(.drum-sheet) .content { padding:5px 8px }
+
+  .drum-sheet .drum-head strong { font-size:17px }
+  .drum-sheet .drum-side button.stop { font-size:11px; padding:1px 2px 3px }
+  .drum-side.here canvas { width:61px }
+  .drum-side button:not(:only-child) canvas { width:32px }
+  .drum-side canvas { width:43px }
+  .drum-graph { padding:4px 0 }
+  .rope-note { font-size:13px; padding:0 }
+  .drum-head { padding-bottom:4px }
+  .window .drum-sheet:has(.drum-choice) { padding:5px 8px }
+}
+
+/* Offer the same four stations on the floor, by touch and from the keyboard. */
+.drum-choice { display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-top:6px; font-size:13px }
+.drum-choice div { flex:1 0 auto }
+.drum-choice small { display:block; font-size:12px; color:#7f3b1a }
+.window .drum-choice button { font-size:13px; padding:4px 7px; min-height:33px }
+.drum-pick { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }
+.window .drum-pick button { display:flex; flex-wrap:wrap; align-items:center; gap:5px; min-height:58px; font-size:15px; padding:4px; justify-content:start }
+.drum-pick canvas { width:52px; aspect-ratio:166/142 }
+.production-desk .pick-note { margin:8px 0; font-size:15px }
+@media (max-width:760px) {
+  .drum-choice { font-size:12px; margin-top:4px }
+  .window .drum-choice button { font-size:12px; padding:2px 6px }
+  .window .drum-pick button { font-size:13px }
+  .drum-pick canvas { width:36px }
+}
+
+/* Keep the diagram in view while Hilde explains each handover. */
+.drum-head .guide-name { display:grid; gap:1px }
+.drum-head .guide-name small { text-align:left }
+.window .drum-head .ask-drum { display:flex; gap:6px; align-items:center; font-size:13px; padding:2px 6px 2px 3px }
+.ask-drum .hilde-portrait { flex:none; width:30px }
+.lesson .drum-guide { margin:9px 0 0; padding:9px 0 0; border-top:3px double #b69062 }
+.lesson .drum-guide .hilde-portrait { flex-basis:22%; max-width:76px }
+.lesson.step-1 .drum-graph .beat { outline:3px solid #d83f1b; outline-offset:2px }
+.lesson.step-3 .rope-note { padding:5px; background:#ffdf91; border-radius:4px }
+.lesson .drum-book { display:flex; gap:12px; align-items:center; padding:13px 2px 4px }
+.drum-book div { flex:1; color:#ffdf94; background:linear-gradient(95deg,#1a473f,#11635d 10%,#104a4b 95%); padding:10px 12px; border-radius:6px 3px 3px 6px; border:2px solid #142b39; box-shadow:inset 4px 0 #0f3938,0 2px #785a35 }
+.drum-book b { display:block; font:bold 22px Georgia,serif; border-block:3px double; padding-block:6px }
+.drum-book small { display:block; margin-top:6px; color:#fff5d5; font-size:12px }
+.drum-book a span { display:block; font-size:12px; margin-top:3px }
+#book-commission { display:block; text-align:right; margin-top:5px; font-size:12px; color:#684321 }
+.drum-book a { flex:0 1 36%; color:#094d72; font-weight:bold; font-size:14px; padding:7px; background:#cff1fc; text-align:center; border:1px solid; border-radius:6px }
+@media (max-width:760px) {
+  .ask-drum .hilde-portrait { width:24px }
+  .window .drum-head .ask-drum { min-height:32px; font-size:12px }
+  .drum-head small { font-size:11px }
+  #windows .production-desk:last-child:has(.lesson) { max-height:66% }
+  .lesson .drum-guide { margin:4px 0 0; padding:4px 0 0; gap:7px }
+  .window .lesson .drum-guide p { font-size:14px; margin:2px 0; line-height:1.13 }
+  .lesson .drum-guide .hilde-portrait { flex-basis:46px }
+  .lesson .drum-guide strong { font-size:14px }
+  .lesson .drum-graph canvas { width:32px }
+  .lesson .drum-graph .here canvas { width:41px }
+  .lesson .drum-graph button:not(:only-child) { flex-direction:row; min-height:32px }
+  .lesson .drum-graph button:not(:only-child) canvas { width:22px }
+  .window .lesson+.group button { font-size:12px }
+}
+
+/* A handwritten aside stays in the margin of the file, with the original file one click away. */
+.window .reading-invite { display:flex; align-items:center; gap:8px; width:100%; margin-top:7px }
+.reading-invite b { flex:none; padding:4px 3px 4px 5px; background:linear-gradient(90deg,#18413c,#196353 20%,#123b3c);
+  color:#ffe19b; border:1px solid #142b39; border-radius:3px 1px 1px 3px; box-shadow:inset 2px 0 #092a29,0 1px #b58b47;
+  text-align:center; font:bold 8px/1.1 Georgia,serif }
+.reading .drum-guide { margin-top:1px; border:none }
+.reading .group { display:flex; gap:5px; margin:9px 0 0 }
+.reading .group button { flex:auto }
+.window .reading-ps { border-left:3px solid #b34022; padding:6px 9px; color:#803114; margin:8px 0 2px;
+  background:repeating-linear-gradient(#fff1bb 0 20px,#eddaa3 20px 21px); font:italic 15px/21px Georgia,serif }
+@media (max-width:760px) {
+  .window .reading-ps { font-size:14px; padding:3px 6px; margin-top:4px }
+  .reading .group button { font-size:12px; min-height:36px }
+}
+
+/* The advice button is part of the existing question bubble. It never replaces its dismiss control. */
+#coach button[data-hint=ask] { display:block; margin:6px 0 0 auto; color:#103e52; background:linear-gradient(#e2f8ff,#a5dcee); border:2px solid #264154 }
+#coach button[data-hint=ask][hidden],.book-index button[hidden] { display:none!important }
+#coach button[data-hint=ask]::after { content:' ›'; font-size:16px }
+#coach .hilde-portrait { flex:none; width:48px }
+#coach[data-reader=true] img,#coach:not([data-reader=true]) .hilde-portrait { display:none }
+.window .book-bar { display:flex; gap:5px; margin:7px 0 }
+.window .book-bar button { flex:auto; line-height:1.15; padding:3px 6px }
+.window .book-bar .reading-invite { margin:0; width:auto }
+.book-shortcut { display:flex; flex-wrap:wrap; align-items:center; gap:5px; background:#fff0bf; border:1px solid #916942;
+  margin-top:7px; padding:5px; border-radius:6px; font-size:13px }
+.book-shortcut span { flex:auto; font-weight:bold }
+.window .book-shortcut button { flex:auto; font-size:13px }
+.window .book-search { width:100%; min-width:0; border-radius:6px; border:2px solid #785839; margin:7px 0; padding:7px; color:#163249; background:#fffef0; font-size:16px }
+.book-index { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px }
+.window .book-index button { font-size:14px; justify-content:space-between; padding:4px 8px; overflow-wrap:anywhere; min-height:35px; text-align:left }
+.window .book-index button[hidden] { display:none }
+@media (pointer:coarse) {
+  .window .book-index button,#coach button[data-hint=ask] { min-height:40px }
+}
+
+
+/* One desk, with the same scope and time controls in both routes. */
+.window.production-desk { width:min(418px,96vw) }
+.window.production-desk .content { font-size:14px; padding:9px; background:#fff3d4 }
+.window.production-desk .desk-tabs { display:grid; grid-template-columns:1fr 1fr 1.24fr 1fr; gap:3px }
+.window.production-desk .desk-tabs button { font-size:13px; padding:4px 2px; min-width:0; min-height:35px; overflow-wrap:anywhere; line-height:1.04 }
+.desk-scope,.desk-interval { display:flex; align-items:center; gap:5px; font-size:13px; margin:6px 0 }
+.desk-scope b { margin-left:auto; text-align:right }
+.window .desk-scope button,.desk-lines { font-size:13px; padding:3px 6px; min-height:29px; line-height:1.08 }
+.desk-lines { background:#fff9e6; border:1.5px solid #6c552c; font-weight:bold; color:#173347; min-width:0; flex:auto; border-radius:5px }
+.desk-interval .floor-period { flex:auto; margin:0 }
+.window .desk-interval>button { font-size:12px; color:#a32512; background:#ffdfaf }
+.desk-card { background:#fffbee; padding:9px; border:1.5px solid #795433; border-radius:7px; margin:8px 0; box-shadow:0 2px #dbbd84 }
+.desk-product { display:flex; gap:9px; align-items:center; margin-bottom:5px }
+.desk-product img { object-fit:contain; height:56px; width:65px }
+.desk-product small { display:block; font-size:13px; color:#7f3b1a }
+.desk-product b { font:bold 21px/1.1 Georgia,serif }
+.window .desk-card>button { margin-top:8px; width:100%; min-height:34px; font-size:14px }
+.desk-meter,.desk-trend,.window .desk-loss button { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13px }
+.desk-meter span,.desk-trend span { min-width:23% }
+.desk-meter strong,.desk-trend small { min-width:22%; text-align:right }
+.desk-meter>i,.desk-loss i { flex:1; height:12px; border:1.5px solid #274552; border-radius:3px; background:#f6e8ca; overflow:hidden }
+.desk-meter em,.desk-loss em { display:block; height:100%; background:linear-gradient(#49d5a5,#097166) }
+.desk-meter.deadline em { background:linear-gradient(#efb851,#cc7515) }
+.desk-trend>div { display:flex; flex:1; align-items:end; gap:3px; height:28px; border-bottom:1px solid #775332 }
+.desk-trend i { flex:1; max-width:10%; background:#287f88; border-radius:2px 2px 0 0 }
+.desk-trend small { font-size:11px }
+.window .desk-loss button { width:100%; padding:2px 6px; min-height:30px }
+.desk-loss span { flex-basis:50%; overflow-wrap:anywhere }
+.desk-loss em { background:linear-gradient(#ffb150,#c15628) }
+.work-slices { font-size:13px; padding:6px 0; border-bottom:1px solid #b18652; margin-bottom:7px }
+.work-slices summary { cursor:pointer; font-weight:bold }
+.work-slices .time-bar { display:flex; gap:1px; border:2px solid #193b46; border-radius:5px; height:16px; overflow:hidden; margin-top:4px }
+.work-slices div { display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0 }
+.work-slices div i { display:inline-block; width:10px; height:10px; border:1px solid #193b46; margin-right:4px; border-radius:2px }
+.slice-w { background:#30bb87 }
+.slice-b { background:#ee873c }
+.slice-s { background:#57bbe5 }
+.slice-p { background:#ffe072 }
+.slice-h { background:repeating-linear-gradient(45deg,#c294d3 0 3px,#814a9c 3px 6px) }
+.slice-m { background:#d35445 }
+.slice-a { background:#84939f }
+.slice-t { background:#1b778f }
+.slice-i { background:#ede3c1 }
+.stock-compare { padding:5px; border-left:4px solid #119b79 }
+.stock-compare.late,.desk-warning { background:#ffe4b3; border-left:4px solid #b9551f; padding:5px }
+.drum-choice>b { flex:auto }
+.release-switch { margin-top:7px; padding-bottom:6px; border-bottom:1px dotted #ac8b52 }
+@media (max-width:760px) {
+  #windows .production-desk:last-child:has(.drum-sheet),#windows #win-constraints:last-child:has(.floor-report) { max-height:65% }
+  #windows .production-desk:last-child:has(.drum-pick) { max-height:58% }
+  .window.production-desk .desk-tabs button { font-size:12px; min-height:35px; padding:4px 1px }
+  .window.production-desk .content { padding:6px }
+  .production-desk .desk-scope { font-size:12px; margin:4px 0 }
+  .window.production-desk .desk-scope button { font-size:12px; min-height:25px }
+  .production-desk .drum-side button:not(:only-child) { flex-direction:row; min-height:32px }
+  .production-desk .drum-side button:not(:only-child) canvas { width:24px }
+  .production-desk .drum-side.here canvas { width:46px }
+  #windows .flow-view:last-child:has(.work-slices) { max-height:65% }
+  .production-desk .desk-scope:has(.desk-lines) { padding:2px 0 }
+  .production-desk .desk-card { padding:6px }
+  .production-desk .drum-side canvas { width:34px }
+  .desk-product b { font-size:17px }
+}
+
+/* This is a time axis, separate from the quantity meter above it. */
+.load-race { margin:8px 0; padding:7px 10px; border:1px solid #aa9464; background:#fff4d7; border-radius:6px; --race:#106953; --fill:#54bc8f }
+.load-race.tight { --race:#8e4a06; --fill:#ffc05a }
+.load-race.late { --race:#9b2717; --fill:#ee7651 }
+.load-race.unknown { --race:#59381a }
+.race-caption,.race-now { display:flex; align-items:baseline; justify-content:space-between; gap:7px; font-size:13px }
+.race-caption { margin:3px 0 }
+.race-caption strong { text-align:right; white-space:nowrap }
+.race-now { justify-content:flex-start; color:#155273; font-weight:bold; margin-bottom:3px }
+.race-now span { border-left:1px solid #906740; padding-left:7px }
+.race-track { height:6px; margin:23px 20px 29px 11px; position:relative }
+.race-track>* { display:block; position:absolute; height:100% }
+.race-track::before,.race-load:after { content:''; position:absolute; top:-4px; width:10px; height:10px; border:2px solid #113149; border-radius:50%; background:#fffefa; z-index:1 }
+.race-track::before { left:-6px; background:#34799e }
+.race-work { background:#34799e; border-block:1px solid #113149 }
+.race-work:after { content:''; display:block; height:12px; margin-top:-4px; background:center repeat-x url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 12'%3E%3Cpath d='M13 1L19 6L13 11' fill='none' stroke='%23193b50' stroke-width='3'/%3E%3Cpath d='M12 3L16 6L12 9' fill='none' stroke='%23fff7df' stroke-width='1.5'/%3E%3C/svg%3E") }
+.race-gap { background:var(--fill); border-block:1px solid var(--race) }
+.race-load { width:32px; height:29px; top:5px; transform:translateX(-50%); display:flex; justify-content:center }
+.race-load img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 1px 0 white) }
+.race-load:after { top:-9px; border-color:var(--race); background:var(--fill) }
+.race-flag { bottom:2px; width:23px; height:25px; margin-left:-2px; color:#152836 }
+.race-flag svg { width:100%; height:100% }
+.race-margin { display:block; text-align:center; font-size:16px; color:var(--race); margin-top:5px; padding-top:4px; border-top:1px dashed #c3a97e }
+/* Only stock uses colour. The rule and hollow dot always mark the live reading. */
+.stock-history { color:#142f42; padding:5px 0 2px; font-size:13px }
+.stock-head,.stock-keyline { display:flex; gap:4px 10px; align-items:center; justify-content:space-between }
+.stock-head strong { white-space:nowrap }
+.stock-track { position:relative; margin:7px 5px 6px 0; height:41px; background:#fff8df; border-block:1px solid #bdab86; cursor:crosshair; touch-action:pan-y }
+.stock-track:focus-visible { outline:2px solid #146275; outline-offset:2px }
+.stock-bars { display:flex; align-items:flex-end; position:absolute; inset:0; pointer-events:none }
+.stock-bars i { flex:1; min-height:3px; background:#23967c }
+.stock-bars i:last-child { position:relative; flex:0 0 7px; margin-left:auto }
+.stock-track::after { content:''; position:absolute; right:-1px; inset-block:-2px; width:2px; background:currentColor; pointer-events:none }
+.stock-bars i:last-child::after { content:''; position:absolute; z-index:1; right:-5px; top:-5px; width:6px; height:6px; border-radius:50%; background:#fffdf1; border:2px solid currentColor; box-sizing:content-box }
+.stock-history .empty { --stock:#bd3733 }
+.stock-history .low { --stock:#eb8b28 }
+.stock-bars :is(.empty,.low) { background:var(--stock) }
+.stock-target { position:absolute; inset-inline:0; border-top:2px dashed #142f42; pointer-events:none }
+.stock-keyline { font-size:12px; flex-wrap:wrap; justify-content:flex-end; gap:2px 8px }
+.stock-keyline span:first-child { margin-right:auto }
+.stock-keyline :is(.low,.empty)::before { content:''; display:inline-block; width:8px; height:8px; background:var(--stock); margin-right:4px; border-radius:2px }
+.stock-key::before { content:''; display:inline-block; width:14px; vertical-align:middle; border-top:2px dashed; margin-right:4px }
+.stock-track output { display:none; position:absolute; bottom:calc(100% + 26px); left:0; right:-5px; z-index:2; font-size:13px; padding:5px; background:#142f42; color:#fff9e4; border-radius:6px; text-align:center; pointer-events:none }
+.stock-track output small { display:block; font-size:12px }
+.stock-track:is(:hover,:focus):has(.reading) output { display:block }
+.stock-track:is(:hover,:focus) i.reading:not(:last-child) { box-shadow:inset 0 0 0 2px #142f42 }
+@media (max-width:760px) {
+  /* Keep the buffer beside the process diagram on phones. Leave map space for all direct handovers. */
+  #windows .production-desk:last-child:has(.stock-history) { max-height:69% }
+  #windows .production-desk:last-child:has(.lesson.step-2) { max-height:78% }
+  .drum-sheet.lesson.step-2 { padding:5px 8px }
+  .drum-sheet:has(.stock-history):has(.drum-graph) { display:flex; flex-direction:column }
+  .drum-sheet:has(.stock-history) :is(.drum-choice:has([data-action="pace:auto"]),.pace-proof) { order:2 }
+  .drum-sheet:has(.stock-history) .drum-choice:has([data-action^="reserveSize:"]) { order:1 }
+  .drum-sheet:has(.stock-history) .guide-name small { display:none }
+  .drum-sheet:has(.stock-history) .release-switch { margin-top:4px; padding-bottom:3px }
+  .stock-history { font-size:12px }
+  .stock-track { height:34px }
+  .lesson .stock-track { height:25px }
+}
+.desk-trend span small { display:block; text-align:left }
+.pace-proof { font-weight:bold; font-size:13px; color:#80421c; margin-top:3px }
+.drum-graph .here:has(button + button) button { flex-direction:row; gap:3px }
+@media (max-width:800px) and (min-height:511px) {
+  /* The first camera focus happens during the trial, before the quote replaces its progress meter. */
+  #planner:has(.plan-running,.holiday-trial) { height:auto; max-height:min(calc(73% + var(--zoom-gain,0px)),470px) }
+  #planner:has(.plan-running) { height:100% }
+  #planner .holiday-trial:has(.month-gain) { gap:3px; font-size:12px }
+  #planner:has(.holiday-trial) .plan-head strong { font-size:14px; line-height:1.1 }
+  #planner .trial-details { font-size:12px }
+  #planner .passage-note { font-size:13px; line-height:1.14; gap:6px; min-height:55px }
+  #planner .passage-note .hilde-portrait { flex-basis:34px }
+}
+.desk-loss b { white-space:nowrap }
+.load-race>small { display:block; text-align:center; font-size:12px; color:#574019 }
+@media (max-width:380px) {
+  .drum-sheet:has(.stock-history) .rope-note { font-size:12px; line-height:1.12 }
+  .drum-sheet .drum-side:not(.here) button.stop:only-child { flex-direction:column }
+  .drum-sheet .drum-side:not(.here) button.stop:only-child canvas { width:32px }
+}

@@ -51,8 +51,7 @@ function problemCauses(s,capacity) {
     let root=causes.get(key)
     if(!root) {
       const product=line?.product??s.product
-      const id=typeof key==='string'?key:key.lineId?'line:'+key.lineId+':'+key.type:
-        isFinisher(key.type)?'asset:'+key.assetId:'press:'+s.presses.indexOf(key)
+      const id=floorKey(s,key)
       root={id,key,stage,reason,kind,target,product,level,effects:new Map(),lines:new Set(),orders:new Set()}
       causes.set(key,root)
     }
@@ -266,7 +265,7 @@ function restoreProblemHistory(raw,time) {
   const now=problemSecond(time)-skipped
   if(!Number.isSafeInteger(tick)||tick>now||tick<=now-problemWindow||
     !Number.isSafeInteger(since)||since<0||since>tick||since<=tick-problemWindow||
-    !Array.isArray(rows)||!rows.length||rows.length>problemRowLimit) return
+    !Array.isArray(rows)||rows.length>problemRowLimit) return
   const ids=new Set()
   for(const row of rows) {
     if(!Array.isArray(row)||row.length<3||row.length>problemWindow+1||row.length%2===0) return
@@ -279,7 +278,122 @@ function restoreProblemHistory(raw,time) {
         i>1&&first<=row[i-1]+1) return
     }
   }
-  return skipped?{tick,since,rows,skipped}:{tick,since,rows}
+  const h={tick,since,rows}
+  if(validFloorScenes(raw.scenes,tick)) h.scenes=raw.scenes
+  if(!rows.length&&!h.scenes?.length) return
+  if(skipped) h.skipped=skipped
+  return h
+}
+
+// Sample the same foreground seconds as incident history. One character per second,
+// tied to a physical asset or a worker. No routes, personal names or object references in saves.
+function shiftKey(s,o) {
+  if(o.assetId!=null) return 'asset:'+o.assetId
+  if(o!==s.cart&&o.type&&!o.fixture&&!o.lineId) return o.type+':'+o.x+':'+o.y
+  return floorKey(s,o)
+}
+
+function workCode(status) {
+  if(status==='Läuft'||status==='Unterwegs') return 'w'
+  if(status==='Wartet auf Freigabe') return 'h'
+  if(status==='Ausgabe voll'||status==='Wartet auf freien Weg'||status==='Durchgang blockiert') return 'b'
+  if(status==='Wartung'||status==='Defekt'||status==='Umbau') return 'm'
+  if(status==='Wartet auf Teile'||status==='Material fehlt'||status==='Wartet auf Lager'||status?.startsWith('Fehlt')) return 's'
+  return 'i'
+}
+
+function logFloorWork(s,at) {
+  const prior=s.floorLog
+  const machines={},staff={},rates={}
+  const append=(before,code)=>((before||'')+code).slice(-reviewSeconds)
+  const workers=new Map(s.workers.map(w=>[w.serial,w]))
+  function record(o,status,serial) {
+    if(!o||o.removed) return
+    const worker=workers.get(serial)
+    const activity=worker?.agent?.activity
+    const absent=!worker||worker.onDuty===false||worker.sick||worker.training
+    const away=['talk','smoke','break'].includes(activity)
+    const code=workCode(status)
+    const actual=code==='m'?'m':absent?'a':away?'p':code
+    const key=shiftKey(s,o)
+    machines[key]=append(prior?.machines[key],actual)
+    if(!worker) return
+    const travel=worker.agent&&!atStation(worker.agent)
+    staff[serial]=append(prior?.staff[serial],absent?'a':away?'p':travel?'t':activity==='care'?'m':actual)
+  }
+
+  // The trend is the number packed per interval. A product switch starts a new series.
+  function trend(id,product,total) {
+    const old=prior?.rates[id]
+    const carry=old?.product===product&&total>=old.total
+    const points=carry?old.points.slice(1-reviewSeconds):[]
+    if(carry) points.push(total-old.total)
+    rates[id]={product,total,points}
+  }
+  const live=s.job&&!s.incident&&!s.strike
+  for(const [i,o] of activeMachines(s).entries()) {
+    record(o,o.service?'Wartung':live?activeStations(s)[i]?.state:'',s.posts[i])
+  }
+  record(s.cart,!live?'':s.cart.stopped?'Durchgang blockiert':s.cart.next||s.cart.handoff?'Unterwegs':
+    s.cart.load?'Ausgabe voll':'Wartet auf Teile',s.posts[2])
+  for(const [i,o] of mainTables(s).entries()) {
+    const worker=workers.get(s.posts[i+3])
+    record(o,!live?'':!canPack(s)?'Ausgabe voll':!s.waiting?'Wartet auf Teile':
+      worker&&atWork(worker,'pack')?'Läuft':'',s.posts[i+3])
+  }
+  const lines=new Map(s.lines.map(l=>[l.id,l]))
+  for(const o of s.objects) {
+    const l=lines.get(o.lineId)
+    if(l) {
+      const bench=o.type==='bench'
+      const serial=l.crew[bench?1:0]
+      const w=workers.get(serial)
+      const packing=l.remaining&&!s.incident&&!s.strike&&!l.service&&!o.fitting
+      const status=!packing?'':!l.packed?'Wartet auf Teile':w?.agent&&atStation(w.agent)?'Läuft':''
+      record(o,bench?status:l.state,serial)
+    } else if(departments[o.type]) record(o,o.service?'Wartung':o.status,o.operator)
+  }
+  trend(0,s.product,s.delivered+s.packed+s.lift.load)
+  for(const l of s.lines) trend(l.id,l.product,l.done)
+
+  // Keep the stock actually usable at each gate. Unmatched halves cannot ride the cart.
+  const buffers={}
+  function observe(id,product,qty) {
+    const old=prior?.buffers?.[id]
+    const samples=old?.product===product?old.samples.slice(1-reviewSeconds):[]
+    samples.push(qty)
+    buffers[id]={product,samples}
+  }
+  if(s.job) for(const stage of stageKeys) observe(stage,s.product,stage==='cart'?cartStock(s):queueStock(s,stage))
+  for(const l of s.lines) if(l.remaining) observe('line-'+l.id,l.product,l.packed)
+  s.floorLog={at,machines,staff,rates,buffers,count:Math.min(problemWindow,(prior?.count||0)+1)}
+}
+
+function observedStock(s,id,product) {
+  const b=s.floorLog?.buffers?.[id]
+  if(!b?.samples?.length||b.product!==product) return
+  const samples=b.samples
+  return {samples,min:Math.min(...samples),max:Math.max(...samples),
+    mean:samples.reduce((n,x)=>n+x,0)/samples.length}
+}
+
+function validateFloorLog(s) {
+  const log=s.floorLog
+  if(!log) return
+  const rows=(obj,max,valid)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length<=max&&
+    Object.entries(obj).every(([key,value])=>/^[\w:-]{1,72}$/.test(key)&&valid(value))
+  const codes=v=>typeof v==='string'&&v.length<=reviewSeconds&&/^[whbmsiapt]+$/.test(v)
+  const rate=v=>v&&Number.isSafeInteger(v.total)&&v.total>=0&&Number.isInteger(v.product)&&!!products[v.product]&&
+    !Object.hasOwn(v,'n')&&Array.isArray(v.points)&&v.points.length<=reviewSeconds&&
+    v.points.every(n=>Number.isSafeInteger(n)&&n>=0)
+  const buffer=v=>v&&Number.isInteger(v.product)&&!!products[v.product]&&Array.isArray(v.samples)&&
+    v.samples.length>0&&v.samples.length<=reviewSeconds&&v.samples.every(n=>Number.isSafeInteger(n)&&n>=0)
+  if(log.buffers&&!rows(log.buffers,164,buffer)) delete log.buffers
+  if(!Number.isInteger(log.count)||log.count<1||log.count>problemWindow||
+    !rows(log.machines,810,codes)||!rows(log.staff,2000,codes)||!rows(log.rates,161,rate)) delete s.floorLog
+
+  // A quiet shift has no incident history to mark an already sampled second.
+  if(s.floorLog&&log.at===problemSecond(s.time)) problemSamples.set(s,log.at)
 }
 
 function observeProblems(s,observe=true) {
@@ -294,10 +408,13 @@ function observeProblems(s,observe=true) {
     if(prior) prior.skipped=now-prior.tick
     return
   }
+  logFloorWork(s,now)
   const since=Math.max(0,tick-problemWindow+1)
   const h=prior||{tick,since,rows:[]}
   h.since=Math.max(since,h.since)
   h.tick=tick
+
+  if(h.scenes) h.scenes=h.scenes.filter(e=>e.end>tick-problemWindow)
 
   // Trim inactive runs as well, so a resolved problem eventually disappears from the save.
   h.rows=h.rows.filter(row=>row.at(-1)>=since)
@@ -307,20 +424,119 @@ function observeProblems(s,observe=true) {
   }
   if(s.job||s.lines.some(l=>l.remaining)) {
     const causes=problemCauses(s,mainCapacity(s))
+    let mainStopped=false
     for(const root of causes.values()) {
       if(root.level!=='fault') continue
+      if(root.lines.has(0)) mainStopped=true
+      recordFloorScene(s,h,root)
       const row=h.rows.find(r=>r[0]===root.id)
       if(!row) h.rows.push([root.id,tick,tick])
       else if(row.at(-1)===tick-1) row[row.length-1]=tick
       else row.push(tick,tick)
     }
+    if(!mainStopped) observeSerialLine(s,h)
   }
   if(h.rows.length>problemRowLimit) {
     h.rows.sort((a,b)=>b.at(-1)-a.at(-1))
     h.rows.length=problemRowLimit
   }
-  if(h.rows.length) s.problemHistory=h
+  if(h.scenes?.length>problemRowLimit*problemWindow) h.scenes=h.scenes.slice(-problemRowLimit*problemWindow)
+  if(h.rows.length||h.scenes?.length) s.problemHistory=h
   else delete s.problemHistory
+}
+
+// Record what a worker could actually see at the time. A later move must not relocate an old queue.
+const reviewSeconds=motionSeconds(MONTH)
+function floorKey(s,o) {
+  if(typeof o==='string') return o
+  if(o===s.cart) return 'cart'
+  if(o.fixture) return 'table:'+o.fixture
+  if(o.lineId) return 'line:'+o.lineId+':'+o.type
+  if(isFinisher(o.type)) return 'asset:'+o.assetId
+  return departments[o.type]?'part:'+o.type:'press:'+s.presses.indexOf(o)
+}
+
+// A healthy machine can still set the pace. Count only observed starvation or a blocked output,
+// never a scheduled hold, a pause, or the normal difference between two utilisation gauges.
+function observeSerialLine(s,h) {
+  if(!s.job||s.finishRun||!finishingLine(s)||holdRelease(s)) return
+  const [a,b]=s.presses
+  const trace=(target,places)=>recordFloorScene(s,h,{id:floorKey(s,target),target,kind:'pace',stage:'feed',
+    product:s.product,effects:new Map(places)})
+  if(a.state==='Ausgabe voll'&&b.state==='Läuft') trace(b,[[a,'back']])
+  else if(b.state==='Wartet auf Teile'&&!b.buffer&&!s.cart.load&&!s.waiting) {
+    if(a.state==='Läuft') trace(a,[[b,'waiting']])
+    if(a.state==='Wartet auf Lager'&&s.stock[s.product]>0) trace('warehouse',[[a,'waiting'],[b,'waiting']])
+  }
+}
+
+function recordFloorScene(s,h,r) {
+  const door=r.target==='cart'&&s.chatting&&s.cart.stopped
+  const cause=door?'door':r.kind
+  const places=[]
+  function mark(key,role,point) {
+    const [x,y]=point
+    places.push([floorKey(s,key),role,Math.round(x*10)/10,Math.round(y*10)/10])
+  }
+  mark(r.target,'cause',r.target==='warehouse'?stockPallet(stockArea(s),0):problemPoint(s,r))
+  for(const [key,role] of r.effects) mark(key,role,problemPoint(s,{target:key}))
+
+  // Merge uninterrupted episodes with identical witnesses. The displayed locations belong to one instant.
+  paceHistory.delete(h)
+  const scenes=h.scenes??=[]
+  const lines=[...(r.lines||[0])].sort((a,b)=>a-b)
+  const last=scenes.findLast(e=>e.id===r.id&&e.product===r.product&&String(e.lines)===String(lines))
+  if(last&&last.end===h.tick-1&&last.cause===cause&&last.places.length===places.length&&
+    places.every(([key,role],i)=>key===last.places[i][0]&&role===last.places[i][1])) {
+    last.end=h.tick
+    return
+  }
+  const post=r.stage==='cart'?2:r.stage==='pack'?3:r.stage==='lift'?7:r.target===s.presses[1]?1:0
+  const witness=r.target?.operator??s.posts[post]
+  scenes.push({start:h.tick,end:h.tick,id:r.id,cause,product:r.product,places,witness,lines})
+}
+
+// Ignore optional, damaged observations without discarding the factory or its live fault history.
+function validFloorScenes(scenes,tick) {
+  const key=k=>typeof k==='string'&&/^[a-zA-Z0-9:-]{1,60}$/.test(k)
+  const coordinate=x=>Number.isFinite(x)&&Math.abs(x)<1000
+  return Array.isArray(scenes)&&scenes.length<=problemRowLimit*problemWindow&&scenes.every(e=>
+    e&&(e.witness==null||Number.isSafeInteger(e.witness))&&Number.isSafeInteger(e.start)&&Number.isSafeInteger(e.end)&&e.start>=0&&e.start<=e.end&&
+    e.end<=tick&&e.end>tick-problemWindow&&(e.lines===undefined||Array.isArray(e.lines)&&e.lines.length<=161&&e.lines.every(id=>Number.isSafeInteger(id)&&id>=0))&&key(e.id)&&key(e.cause)&&Number.isInteger(e.product)&&
+    e.product>=0&&e.product<products.length&&Array.isArray(e.places)&&e.places.length&&e.places.length<=80&&
+    e.places.every((p,i)=>Array.isArray(p)&&key(p[0])&&(i?['waiting','back'].includes(p[1]):p[1]==='cause')&&
+      coordinate(p[2])&&coordinate(p[3])))
+}
+
+// Group by cause, not by idle station. Keep the most revealing single moment for the floor illustration.
+function sceneIncludes(e,line) {
+  return line==null||line===-1||(e.lines?e.lines.includes(line):e.id.startsWith('line:')?+e.id.split(':')[1]===line:line===0)
+}
+
+function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1) {
+  const h=s.problemHistory
+  if(!h?.scenes) return []
+  const focus=target&&floorKey(s,target)
+  const rows=new Map()
+  for(const e of h.scenes) {
+    if(e.end<=h.tick-days*secondsPerDay||!sceneIncludes(e,line)) continue
+    const role=focus?e.places.find(p=>p[0]===focus)?.[1]:'cause'
+    if(!role) continue
+    const key=e.id+'/'+e.cause+'/'+e.product
+    let row=rows.get(key)
+    if(!row) {
+      row={key,role,scene:e,days:Array(days).fill(0),time:0}
+      rows.set(key,row)
+    }
+    const start=Math.max(h.tick-days*secondsPerDay+1,e.start)
+    for(let i=start;i<=e.end;i++) row.days[days-1-Math.floor((h.tick-i)/secondsPerDay)]++
+    row.time+=e.end-start+1
+    if(e.places.length>=row.scene.places.length) row.scene=e
+  }
+
+  // A single short handover between healthy machines is routine.
+  return [...rows.values()].filter(r=>r.scene.cause!=='pace'||r.time>=6)
+    .sort((a,b)=>b.time-a.time||b.scene.end-a.scene.end)
 }
 
 function problemTiming(s,r) {

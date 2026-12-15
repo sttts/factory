@@ -11,7 +11,8 @@ main { --zoom-gain:0px }
   .zoom button { width:44px; height:44px; font-size:24px; padding:0 }
   #tools button { min-height:42px }
   #tools,#catalogue { overscroll-behavior:contain }
-  .title :is(button,select) { min-width:38px; min-height:38px }
+  .title,.plan-head { --title-key:38px }
+  .title :is(button,select) { min-width:var(--title-key); min-height:var(--title-key) }
   .title { min-height:44px; padding-block:2px; line-height:18px }
   .window .content { overscroll-behavior:contain; overflow-wrap:anywhere; padding:8px 10px }
   .window .content button,.desk-nav button { min-height:38px }

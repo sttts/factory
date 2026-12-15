@@ -22,6 +22,9 @@ Pfeilkreuz ziehen oder antippen.|Drag or tap the four-way arrow.|Fais glisser la
 Probelauf|Test run|Essai|Simula|Simular|試運転|试运行
 Verwerfen|Discard|Abandonner|Scarta|Descartar|破棄|放弃
 Entwurf verwerfen?|Discard this draft?|Abandonner ce plan ?|Scartare il progetto?|¿Descartar este plano?|この設計を破棄しますか？|放弃此方案？
+Bauplan bearbeiten|Edit draft|Modifier le plan|Modifica piano|Editar plano|設計を編集|编辑方案
+Entwurf verwerfen|Discard draft|Abandonner le plan|Scarta piano|Descartar plano|設計を破棄|放弃方案
+Ohne Änderung zurück|Return without changes|Retour sans changement|Indietro senza modifiche|Volver sin cambios|変更せず戻る|不做更改并返回
 Weiterplanen|Keep planning|Continuer le plan|Continua a progettare|Seguir diseñando|設計を続ける|继续规划
 Problem zeigen|Show problem|Voir le problème|Mostra problema|Ver problema|問題箇所を表示|查看问题位置
 Rückgängig|Undo|Annuler|Annulla|Deshacer|元に戻す|撤销

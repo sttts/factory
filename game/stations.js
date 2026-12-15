@@ -64,7 +64,7 @@ function machineHeading(s,d,win,quote) {
   return '<section class="machine-sheet station-summary">'+
     '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
     '<div><strong translate="no">'+(quote?retrofitHeading(quote):tr(name))+'</strong>'+productLink+'</div></div>'+
-    '<div class="machine-gauges">'+(health===null?'':gauge('Zustand',Math.ceil(health)))+gauge('Auslastung',usage)+'</div>'+
+    '<div class="machine-gauges">'+(health===null?'':gauge('Zustand',Math.ceil(health)))+gauge('Auslastung geglättet · 12 Tage',usage)+'</div>'+
     '<div class="station-state" data-level="'+level+'"><b>'+[status,reason,timing].filter(Boolean).join(' · ')+'</b>'+
     stationAction(s,d)+back+'</div></section>'
 }
@@ -140,7 +140,7 @@ function machineWindow(s,o,win) {
     body=speedSheet(s,d)+station
     if(d.cause!=='exhaust'&&(d.type==='press'||isFinisher(d.type)||d.part)) body+=row(airReading(machineAir(s,o)),button('Leitung prüfen','traceAir'))
   }
-  return head+nav+(tab==='staff'?'':retrofitOffer(s,quote,win))+art+body
+  return head+nav+stationBreakdown(s,d,tab)+(tab==='staff'?'':retrofitOffer(s,quote,win))+art+body
 }
 
 // Show physical stock at both sides. A full input bin or a defect is kept distinct from low utilisation.

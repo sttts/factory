@@ -259,12 +259,15 @@ function heatTarget(pose,hit) {
 }
 
 function drawProblemFloor(s) {
+  if(flowFrame.review?.graph) return drumFloor(s,flowFrame.review)
+  if(flowFrame.review) return reviewFloor(s,flowFrame.review)
   const now=motionTime(s)
   const data=refreshMachineFlow(s,now)
   const {ranked}=pressureHistory.get(s)||readPressure(s)
   const selected=problemSelection(s)
   const still=problemReducedMotion()||reduceEffects
-  const causes=ranked.filter(r=>r.level!=='opportunity'||r.id===selected)
+  const scope=panels.lastElementChild?.deskTab==='issues'?panels.lastElementChild.scope:-1
+  const causes=ranked.filter(r=>(scope<0||r.lines.has(scope))&&(r.level!=='opportunity'||r.id===selected))
   if(selected) causes.sort((a,b)=>Number(b.id===selected)-Number(a.id===selected))
   const paths=data.problemPaths??=problemGraph(s,data)
   problemChain(data,causes,selected)
@@ -392,6 +395,8 @@ function shadeProblems(s,{spots,selected,staff,rays},linked) {
 }
 
 function drawProblemMarks(s,heat) {
+  if(heat.review?.graph) return drawDrumMarks(heat)
+  if(heat.review) return drawReviewMarks(heat)
   const {spots,badges,selected,nodes,now,still}=heat
   const linked=new Map()
   for(const n of nodes) if(n.cause) {

@@ -36,6 +36,34 @@ function buttonHelp(btn) {
   }
   if(command==='grantRaise'||command==='cancelRaise') return tr(briefingHelp[command])
   if(command==='remedy') return remedyHelp(action)
+  if(btn.dataset.hint==='ask'||command==='deskBook') {
+    if(arg==='closed'||arg==='back') return tr('Zurück')
+    if(arg==='more') return tr('Zeigt Hildes nächsten Tipp für den Betrieb.')
+    if(arg==='original') return tr('Hildes Randnotizen')
+    return tr('Hildes Handbuch')+' · '+(btn.textContent||tr('Frag Hilde'))
+  }
+  if(command==='floorTab') return tr({summary:'Überblick',issues:'Je Engpass zählt nur die Ursache. Sieh nach, wo am meisten Zeit verloren geht.',
+    flow:'Zeigt, woher die Teile kommen und wer sie abnimmt.',control:'Zeigt Taktgeber, Puffer und Nachschub.'}[arg])
+  if(['productionMode','lineMode'].includes(command)) return tr(releaseHint(arg))
+  if(command==='reserveSize') return tr('Pufferziel')+' · '+btn.textContent
+  if(command==='pickLoss'||command==='deskCause'||command==='investigate') return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
+  if(command==='focusLine'||command==='deskMachine') return tr('Öffnet die Station in der laufenden Fabrik.')
+  if(command==='readingDoor') return tr('Durchgang planen')+' · '+tr(mark(DOOR_COST))
+  if(command==='pace') {
+    if(arg==='cancel') return tr('Abbrechen')
+    if(arg==='auto') return tr('Die Automatik bevorzugt anhaltende Engpässe dieses Produkts in den letzten 30 Tagen.')
+    return tr(arg==='pick'?'Wähle die Station hier oder in der Halle. Sie gibt den Takt für die ganze Stufe vor.':
+      'Wählt diese Stufe als Taktgeber. Der Produktionsmodus bleibt gleich.')
+  }
+  if(command==='drumRead') return tr(arg==='done'?'Fertig':arg==='prev'?'Zurück':arg==='flow'?'Zeigt Taktgeber, Puffer und Nachschub.':
+    arg==='basics'?'Hilde erklärt den Engpasstakt am Beispiel dieser Linie.':arg==='open'?'Hildes Randnotizen':'Zeigt Hildes nächsten Tipp für den Betrieb.')
+  if(command==='drumLesson') return tr(arg==='done'?'Fertig':arg==='prev'?'Zurück':arg==='next'?'Weiter':'Hilde erklärt den Engpasstakt am Beispiel dieser Linie.')
+  if(action==='floorPeriod:drum') return tr('Zeigt Taktgeber, Puffer und Nachschub.')
+  if(command==='drumNode') return tr(arg==='all'?'Blendet weitere Verbindungen in der Halle ein oder aus.':
+    arg==='home'?'Zum Taktgeber':btn.classList.contains('here')?'Öffnet die Station in der laufenden Fabrik.':'Zeigt Zulauf und Abnehmer.')
+  if(command==='reviewStop') return tr('Öffnet die Station in der laufenden Fabrik.')
+  if(command==='floorPeriod') return tr(arg==='live'?'Zeigt, was den Betrieb gerade aufhält.':arg==='next'?
+    'Zeigt den nächsten Zeitverlust im Rückblick.':'Zeigt frühere Engpässe und ihre Folgen in der Halle.')
   if(command==='problem') return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
   if(command==='problemList'||tool==='constraints'||btn.dataset.deal==='production') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')
   if(command==='problemMotion') return tr('Blinken und laufende Pfeile auf der Karte umschalten.')

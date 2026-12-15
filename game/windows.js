@@ -796,9 +796,13 @@ function objectPanel(s,o,d) {
 }
 
 function panelText(id,s,win) {
+  if(win?.handbook) return deskPage(s,win.handbook)
+  if(s.hilde?.reading?.[win?.readingPage]) return readingPage(s,win.readingPage)
   if(win?.fileView) return staffFilePreview(s,win.fileView)
   const target=inspectedMachine(s,win||{dataset:{kind:id}})
-  if(target) return machineWindow(s,target,win)
+  if(productionDesk(win)) return deskPageBody(s,win)
+  if(win?.review) return floorPeriod(win.review)+reviewPanel(s,win)
+  if(target) return floorPeriod(false)+machineWindow(s,target,win)
   if(isNetworkPanel(id)) return networkPanel(id,s,win)
   const j=s.job, p=products[s.product]
   if (id.startsWith('trade')) {
@@ -814,8 +818,6 @@ function panelText(id,s,win) {
     case 'stats': return statsPanel(s)
     case 'street': return streetPanel(s,win)
     case 'briefing': return briefingPanel(s,win)
-    case 'constraints': return constraintPanel(s,win)
-    case 'production': return productionPanel(s)
     case 'safety': return safetyPanel(s)
     case 'overlays': return viewsPanel(s)
     case 'object': return objectPanel(s,win?.objectTarget||selected)
@@ -1116,6 +1118,7 @@ function refreshPanel(win) {
     win.objectTarget=selected
   }
   updateWindowControls(state,win)
+  if(productionDesk(win)&&!floorPlan?.visit) setLabel(win.querySelector('.title span'),tr('Produktionssteuerung'))
   if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
   if(win.id==='win-lab') return refreshLab(win,state,route)
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)
@@ -1143,6 +1146,8 @@ function refreshPanel(win) {
   if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)
   if(win.id==='win-paper') developPhoto(content,state)
+  if(win.review?.graph) paintDrumSheet(state,win,content)
+  else if(win.review?.flow) paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   if(win.interview) streetPortrait(content.querySelector('.speech canvas'),win.interview.person)

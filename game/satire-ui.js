@@ -128,6 +128,7 @@ function receptionPanel(s,win) {
   const report=productionDiagnosis(s)
   const paid=s.advisorMonth===s.month
   const intro=appointmentRequest(s)+receptionMessage(s,win)+
+    '<div class="book-bar">'+readingInvitation(s)+button('Nachschlagen','deskBook:index')+'</div>'+
     panelFold('guidance','Hinweise anpassen',guidanceSettings(s))+deskMemory(s)+
     group(link('Werkskantine','canteen'),link('Bewerbungspost','hire'),link('Engpässe','constraints'))+
     '<hr><b>Betriebsberatung</b>'

@@ -99,7 +99,7 @@ function panelAdvice(id,s) {
 }
 
 function windowHint(win,s) {
-  const id=win.dataset.kind
+  const id=productionDesk(win)?win.deskTab==='issues'?'constraints':'production':win.dataset.kind
   const variant=id==='object'?selected?.type:id==='overlays'?overlay:id==='audit'?waitingFor?.authority:
     id==='visit'?s.visit?.stage:id==='plant'&&plantAt(s,siteIndex)?.owned?'owned':null
   const key='panel:'+id+(variant?':'+variant:'')
@@ -235,6 +235,21 @@ function* availableEvents(s,include) {
     const text=type==='holiday'?tr('24 Stück bis Ende Dezember bringen 32 M extra.'):buttonHelp(btn)
     yield tip(key,btn,item.title,text,6)
   }
+
+  // Three early reading breaks at most. Existing warnings and commercial decisions go first.
+  if(s.month>0&&s.month<=12&&s.job) {
+    const period=s.month<=3?0:s.month<=6?1:2
+    const id='hilde-reading-'+period
+    if(!fresh(id)) return
+    const scene=floorReview(s,null,true)[0]?.scene
+    if(scene) {
+      const reading=topicForScene(scene)
+      const intro=['Ich lese gerade »Das Ziel«. Den Engpass aus dem Buch haben wir schon. Jetzt fehlt uns noch die Lösung.',
+        'Ich habe die nächste Stelle im Buch angestrichen. Diesmal betrifft sie uns.',
+        'Ich bin beim letzten Kapitel. Bevor Sie mir Prokura geben, sehen Sie sich bitte noch diese Stelle an.']
+      yield {...tip(id,$('#guide'),deskHeading(reading),tr(intro[period])),reading}
+    }
+  }
 }
 
 function hintClamp(n,min,max) {
@@ -261,6 +276,16 @@ function placeTooltip(note,anchor,button,touch) {
     })
   }
   if(host&&placeByPanel(note,host,anchor)) return
+
+  // On a phone the toolbar can use the whole row. Leave period switches tappable.
+  if(button?.closest('.production-desk,.floor-period')&&host) {
+    const panelTop=host.getBoundingClientRect().top
+    if(panelTop-h>14) {
+      note.style.left=left+'px'
+      note.style.top=panelTop-h-8+'px'
+      return
+    }
+  }
   note.style.left=left+'px'
   note.style.top=top+'px'
 }
@@ -400,8 +425,16 @@ function showHint(s,tip) {
     hintLayout.observe(tip.host)
   }
   const who=tip.who??1
+  const ask=coach.querySelector('[data-hint=ask]')
+  const show=!!tip.reading||tip.host?.parentElement===panels&&!tip.host.handbook&&tip.host.dataset.kind!=='lost'
+  ask.hidden=!show
+  if(show) setLabel(ask,tr(tip.reading||questionAt(s,tip.host)?'Frag Hilde':'Nachschlagen'))
+  const reader=coach.querySelector('.hilde-portrait')
+  if(tip.reading&&!reader) coach.querySelector('.advice').insertAdjacentHTML('afterbegin',hildePortrait('proud'))
+  if(!tip.reading) reader?.remove()
+  coach.dataset.reader=String(!!tip.reading)
   coach.querySelector('img').src=portrait(who,who)
-  setLabel(coach.querySelector('small'),tr('Hilfe')+' · '+crew[who][0])
+  setLabel(coach.querySelector('small'),tip.reading?tr('Hilde Band'):tr('Hilfe')+' · '+crew[who][0])
   setLabel($('#coachTitle'),tip.title||'')
   setLabel(coach.querySelector('p'),tip.text)
   const dismiss=coach.querySelector('.dismiss')
@@ -419,7 +452,7 @@ function showHint(s,tip) {
 
 function updateHints(s,manual=false) {
   if(coach.game&&coach.game!==s) hideHint()
-  if(!manual&&!officeCard.hidden) return hideHint()
+  if(!manual&&(!officeCard.hidden||panels.lastElementChild?.handbook)) return hideHint()
   if(!hasControl||registry.open||protectedSlot||document.hidden) return hideHint()
 
   // Preserve the current tip under the modal so it can reappear in the newly selected language.
@@ -476,7 +509,7 @@ function addHintButton(head) {
     }
     updateHints(state,true)
   }
-  head.append(button)
+  head.insertBefore(button,head.querySelector(':scope > [data-edit=fold]'))
 }
 
 function installHints() {
@@ -485,6 +518,12 @@ function installHints() {
     e.stopPropagation()
     const action=e.target.closest('button')?.dataset.hint
     if(!action||!hasControl||coach.game!==state) return
+    if(action==='ask') {
+      const {host,reading}=coach.tip
+      const topic=reading||questionAt(state,host)
+      nextHint()
+      return askAtDesk(state,host,topic)
+    }
     if(action==='off') setHints('off')
     else nextHint()
     updateUI(true)

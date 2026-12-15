@@ -171,7 +171,7 @@ const stages={
   lift:{name:'Stapler',stock:'Versandbereit',at:[9,9],base:24,lead:6}
 }
 const stageKeys=Object.keys(stages)
-const productionModes={push:'Auf Vorrat',rope:'Engpasstakt',jit:'Just-in-Time'}
+const productionModes={push:'Auf Vorrat',rope:'Nach Bedarf',jit:'Just-in-Time'}
 function useJit(s) { return s.productionMode==='jit'&&hasTech(s,jitTech) }
 
 // Count steps from each open face of the rack. A wall or an occupied tile breaks the connection.
@@ -327,8 +327,39 @@ function stoppage(s) {
   return productionStops(s).next().value||null
 }
 
+// Count observed restrictions of this product once per stage and second. Deliveries,
+// repairs and staff absences belong in the fault list, not in the production rhythm.
+const paceHistory=new WeakMap()
+function monthlyRestriction(s) {
+  const h=s.problemHistory
+  if(!s.job||!h?.scenes?.length) return
+  const cached=paceHistory.get(h)
+  if(cached?.tick===h.tick&&cached.product===s.product) return cached.result
+  const times={},until={}
+  for(const scene of h.scenes) {
+    if(!sceneIncludes(scene,0)||scene.product!==s.product||!['busy','overload','door','pace','out','road'].includes(scene.cause)) continue
+    const id=scene.id.startsWith('press:')?'feed':scene.id
+    if(!stageKeys.includes(id)) continue
+    const start=Math.max(h.tick-reviewSeconds+1,scene.start,(until[id]??-1)+1)
+    if(start>scene.end) continue
+    times[id]=(times[id]||0)+scene.end-start+1
+    until[id]=scene.end
+  }
+
+  // A single short handover is insufficient evidence to replace the live estimate.
+  let stage
+  for(const id of stageKeys) if(times[id]>(times[stage]??5)) stage=id
+  const result=stage&&{stage,seconds:times[stage],observed:Math.min(reviewSeconds,h.tick)}
+  paceHistory.set(h,{tick:h.tick,product:s.product,result})
+  return result
+}
+
+function monthlyPace(s) {
+  return monthlyRestriction(s)?.stage
+}
+
 function paceSetter(s) {
-  return s.paceStation||s.constraint||'feed'
+  return s.paceStation||monthlyPace(s)||s.constraint||'feed'
 }
 
 // Drum-buffer-rope: each withdrawal at the paced step releases the next blank.
@@ -340,10 +371,25 @@ function upstreamWork(s,id) {
   if(id==='pack') return waiting+s.cart.load+s.waiting
   return Math.max(...activeStations(s).map(p=>p.made))-s.delivered-s.lift.load
 }
-function releaseLimit(s,id) {
+// The order point is independent of the installed limit. Keep a complete pickup possible.
+function reserveTarget(limit,base,size,min) {
+  if(size==='small') return Math.min(limit,Math.max(min,Math.ceil(base/2)))
+  if(size==='normal') return Math.min(base,limit)
+  if(size==='large') return limit
+  return Math.min(limit,base)
+}
+
+function lineReserve(s,l,size=l.reserveSize) {
+  const capacity=bufferLimit(s,'line-'+l.id)
+  return reserveTarget(capacity,8,size,4)
+}
+
+function releaseLimit(s,id,size=s.reserveSize) {
   const base={feed:12,cart:6,pack:8,lift:12}[id]
-  const reserve=bufferLimit(s,id)-stages[id].base
-  return stages[id].lead+(useJit(s)?Math.ceil(base/2):base)+reserve
+  const capacity=bufferLimit(s,id)
+  const target=useJit(s)?Math.ceil(base/2):base
+  if(!size) return stages[id].lead+target+capacity-stages[id].base
+  return stages[id].lead+reserveTarget(capacity,target,size,id==='cart'&&useJit(s)?3:id==='lift'?6:4)
 }
 function holdRelease(s) {
   if(!s.job||!['rope','jit'].includes(s.productionMode)) return false
@@ -352,8 +398,26 @@ function holdRelease(s) {
 }
 
 // When the presses set the pace, regulate the feeder. They must always be free to consume its stock.
-function feederTarget(s) {
-  return useJit(s)?releaseLimit(s,'feed'):bufferLimit(s,'feed')
+function feederTarget(s,size=s.reserveSize) {
+  const capacity=bufferLimit(s,'feed')
+  if(s.productionMode==='rope'&&size&&paceSetter(s)==='feed') {
+    return reserveTarget(capacity,12,size,4)
+  }
+  return useJit(s)?Math.min(capacity,releaseLimit(s,'feed',size)):capacity
+}
+
+// A rack may make two size labels equivalent. Keep exactly one visible choice for each real target.
+function reserveOptions(s,line) {
+  const stage=line?'line-'+line.id:paceSetter(s)
+  const current=(line||s).reserveSize
+  const target=size=>line?lineReserve(s,line,size):stage==='feed'?feederTarget(s,size):releaseLimit(s,stage,size)-stages[stage].lead
+  const goal=target(current)
+  const options=new Map()
+  for(const size of ['small','normal','large','']) {
+    const n=target(size)
+    if(!options.has(n)||size==='normal') options.set(n,size)
+  }
+  return {stage,goal,options:[...options].sort(([a],[b])=>a-b)}
 }
 
 // A pull order replaces consumed stock in small lots, allowing for the selected supplier's lead time.

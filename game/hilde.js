@@ -289,8 +289,43 @@ function hildeAnswer(s,reply) {
   greetHilde(s,'next')
 }
 
+// The bookmark belongs to this firm. Only an explicit turn of the page adds a note.
+const readingSubjects=['cart','door','pair','parts','stock','buffer','pace','wear','orders','cost','shipping','again']
+function nextReading(s) {
+  const read=s.hilde?.reading||[]
+  if(read.length>=readingSubjects.length) return
+  const cause=floorReview(s,null,true).find(r=>r.scene.product===s.product)?.scene
+  const prefer=[]
+  if(cause?.cause==='door') prefer.push('door')
+  if(cause?.id==='cart') prefer.push('cart')
+  if(cause?.id.startsWith('stock:')||s.purchase) prefer.push('stock')
+  if(cause?.id.startsWith('part:')) prefer.push('parts')
+  if(cause?.cause==='repair'||s.presses.some(p=>!p.removed&&p.health<40)) prefer.push('wear')
+  if(cause?.id==='lift'||s.atLift) prefer.push('shipping')
+  if(!s.job) prefer.push('orders')
+  if(!finishingLine(s)&&!s.finishRun&&s.job) prefer.push('pair')
+  if(holdRelease(s)) prefer.push('pace')
+  if(s.job&&!queueStock(s,paceSetter(s))) prefer.push('buffer')
+  return [...prefer,...readingSubjects].find(key=>!read.some(n=>n.key===key))
+}
+
+function readNextPage(s) {
+  const key=nextReading(s)
+  if(!key) return
+  const h=s.hilde??={}
+  const notes=h.reading??=[]
+  notes.push({key,month:s.month})
+  return notes.length-1
+}
+
 // Older games had no diary. Never infer a first appearance or a broken promise from current wealth alone.
 function restoreHilde(s) {
+  // A stale bookmark may be discarded without discarding the firm's accounts or correspondence.
+  const notes=s.hilde?.reading
+  if(notes!==undefined&&(!Array.isArray(notes)||notes.length>readingSubjects.length||
+    notes.some((n,i)=>!readingSubjects.includes(n?.key)||!Number.isSafeInteger(n.month)||n.month<0||n.month>s.month||
+      i>0&&n.month<notes[i-1].month||notes.findIndex(p=>p?.key===n.key)!==i))) delete s.hilde.reading
+
   if(!s.hilde&&wealth(s)>=directorCars.at(-1).at) s.hilde={car:{month:-1,late:false}}
 }
 function validateHilde(s,fail) {

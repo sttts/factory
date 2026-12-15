@@ -201,6 +201,10 @@ function createPanel(id) {
 function openPanel(id,subject) {
   if(floorPlan&&!floorPlan.visit) return
   if(id==='clock') return showGames()
+  const current=panels.lastElementChild
+  if(productionDesk(current)&&['production','constraints'].includes(id)&&!floorPlan) {
+    return turnDesk(state,current,id==='constraints'?'issues':'flow',current.scope,0)
+  }
   if(['district','land','constraints'].includes(id)&&toolView?.key!==id) return openTool(id)
   if(state.lost&&!['lost','welcome'].includes(id)) return
   if(id==='worker') {
@@ -262,7 +266,8 @@ function openPanel(id,subject) {
     }
   }
   if(id==='street'&&subject) win.interview={person:subject,id:state.product}
-  if(id==='reception') {
+  if(id==='reception'&&subject!=='handbook') {
+    delete win.handbook
     win.hildeIndex=0
     win.hildeQuiet=false
     win.hildeReading=false
@@ -280,7 +285,16 @@ function openPanel(id,subject) {
     win.owner=state
     delete win.saleTarget
   }
-  const inspect=id==='constraints'||id==='exhaust'||!!inspectedMachine(state,win)
+  // Following historical evidence keeps the same period and cause in the station window.
+  const target=inspectedMachine(state,win)
+  const past=previous!==win&&previous?.review
+  if(target&&past?.days) {
+    const rows=floorReview(state,target,false,past.days)
+    const source=past.rows[past.index]?.key
+    const index=Math.max(0,rows.findIndex(r=>r.key===source))
+    win.review={rows,index,days:past.days,focus:floorKey(state,target),flow:false,prior:0}
+  } else if(target&&previous!==win) delete win.review
+  const inspect=productionDesk(win)||id==='exhaust'||!!target
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
     panels.layoutKey=null
@@ -328,6 +342,29 @@ function act(win,action) {
     return handleRaise(s,win,command,arg)
   }
   if(command==='briefing') return handleBriefing(s,arg)
+  if(['floorTab','investigate','focusLine','deskMachine','deskCause','lineMode','reserveSize'].includes(command)) {
+    return deskCommand(s,win,command,action.slice(command.length+1))
+  }
+  if(command==='pickLoss'&&win.review?.rows[n]) {
+    win.review.index=n
+    updateUI(true)
+    return frameMachine(s,true)
+  }
+  if(command==='readingDoor') {
+    const site=directCartDoor(s)
+    if(site&&site.y===+arg&&!floorPlan) {
+      const scroll=win.querySelector('.content').scrollTop
+      proposeWork(site,[wallX+.5,site.y+.5,.4])
+      if(floorPlan) floorPlan.returnDesk={win,scroll}
+    }
+    return updateUI(true)
+  }
+  if(command==='deskBook') return deskBrowse(s,win,arg)
+  if(command==='drumRead') return turnReadingPage(s,win,arg)
+  if(command==='drumLesson') return drumLesson(win,arg)
+  if(command==='drumNode') return drumFocus(s,win,action.slice(9))
+  if(command==='reviewStop') return inspectReview(action.slice(11))
+  if(command==='floorPeriod') return changeFloorPeriod(s,win,arg)
   if(command==='problem') return showProblem(action.slice(8))
   if(command==='problemList') return showProblem(null)
   if(command==='problemMotion') return toggleProblemMotion()
@@ -564,10 +601,7 @@ function act(win,action) {
         manualRoutine(s,'production')
       }
       break
-    case 'pace':
-      if(arg==='auto') delete s.paceStation
-      else if(stageKeys.includes(arg)) s.paceStation=arg
-      break
+    case 'pace': return choosePace(s,win,arg)
     case 'focusStage': {
       const [x,y]=stages[arg].at
       focusLocation(win,...iso(x+.5,y+.5,.8),1.55)
@@ -922,7 +956,10 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   }
   if(!single) return
   if(floorPlan) return planClick()
+  if(pickDrumObject(state,panels.lastElementChild,pointer.over)) return
   if(station) return inspectRetrofit(state,station)
+  if(pointer.over?.id?.startsWith('drum:')) return drumFocus(state,panels.lastElementChild,pointer.over.id.slice(5))
+  if(pointer.over?.id?.startsWith('review:')) return inspectReview(pointer.over.id.slice(7))
   if(pointer.over?.id?.startsWith('problem:')) return showProblem(pointer.over.id.slice(8))
   if(citizen) return openPanel('street',citizen)
   if(regionClick(pointer.over?.id)||pointer.over?.citizen) return
@@ -1051,6 +1088,12 @@ window.addEventListener('keydown',e=>{
     closeCallOptions(true)
     return
   }
+  if(e.target.matches('.book-search')) {
+    if(e.isComposing) return
+    if(e.key==='Enter') e.target.closest('.window').querySelector('[data-entry]:not([hidden])')?.click()
+    if(e.key==='Escape') e.target.blur()
+    return
+  }
   if(!decisionDesk.open&&deskKeys(e)) return
   if(e.target.matches('.market-tools input,.market-tools select,.buy-selector')) {
     if(e.isComposing) return
@@ -1076,8 +1119,13 @@ window.addEventListener('keydown',e=>{
   }
   if(!decisionDesk.open&&layerKeys(e)) return
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
+  if(e.key==='Escape'&&panels.lastElementChild?.review?.picking&&!floorPlan) {
+    e.preventDefault()
+    if(!e.repeat) choosePace(state,panels.lastElementChild,'cancel')
+    return
+  }
   if(!floorPlan&&floorStationKey(e)) return
-  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button')) return
+  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.desk-tabs button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,[data-action^="deskBook:"]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return

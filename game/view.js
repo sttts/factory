@@ -685,7 +685,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     const c=Math.cos(lift.angle),v=Math.sin(lift.angle)
     const width=dx*(2.56*Math.abs(c-v)+1.08*Math.abs(c+v))
     const status=s.lift.blocked?'Wartet auf freien Weg':s.lift.load+' Stück auf der Gabel'
-    hitBox('order',lift.x-.54*c,lift.y-.54*v,-1,width,165,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',status)
+    hitBox('order',lift.x-.54*c,lift.y-.54*v,-1,width,165,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',status).drum='lift'
   })
   for(const [i,o] of s.objects.entries()) {
     const pose=constructionPose(s,o)

@@ -232,6 +232,11 @@ function decodeSave(text) {
   restoreRivalOffices(data.state)
   restoreStations(data.state)
   restoreStreetLanes(data.state)
+  validateFloorLog(data.state)
+  for(const line of [data.state,...data.state.lines]) {
+    if(!['small','normal','large'].includes(line.reserveSize)) delete line.reserveSize
+    if(line!==data.state&&!['push','rope'].includes(line.releaseMode)) delete line.releaseMode
+  }
   const history=restoreProblemHistory(data.state.problemHistory,data.state.time)
   if(history) data.state.problemHistory=history
   else delete data.state.problemHistory

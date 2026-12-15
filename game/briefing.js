@@ -169,6 +169,11 @@ function settleDemand(s,v,w,action,quote) {
 function packingShortcut(s) {
   if(!s.job||s.network.holiday!=='offen'||s.delivered>=24||s.remodel||s.money<DOOR_COST||
     s.cart.distance<2||!activeStations(s).every(p=>p.made>=4)) return
+  return directCartDoor(s)
+}
+
+function directCartDoor(s) {
+  if(!s.job||s.remodel||s.money<DOOR_COST||!employee(s,2)) return
   const [x,y]=cartStops(s).at(-1),[a,b]=deliveryPoint(s)
   if(y!==b||x!==wallX-1||a!==wallX+1||!doors.includes(y)||s.doors.has(y)||s.gaps?.includes(y)) return
   const site=remedySite(s,'door','',[wallX,y])

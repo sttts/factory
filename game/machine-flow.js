@@ -221,7 +221,8 @@ function flowRoom(win) {
   // A right-docked landscape sheet and the diagnosis share the same camera bounds.
   const beside=win.offsetLeft>width/3||win.id==='win-constraints'&&width>=520&&innerHeight<=490
   if(width<=760&&!beside) {
-    if(win.offsetTop>height/3) room.bottom=win.offsetTop-5
+    // A tall bottom sheet can start above the first third. Use the larger free space.
+    if(win.offsetTop>height-win.offsetTop-win.offsetHeight) room.bottom=win.offsetTop-5
     else room.top=win.offsetTop+win.offsetHeight+5
   } else if(win.offsetLeft+win.offsetWidth/2>width/2) room.right=win.offsetLeft-8
   else room.left=win.offsetLeft+win.offsetWidth+8
@@ -269,28 +270,41 @@ let flowFrame
 function frameMachine(s,force=false) {
   const win=decisionDesk.classList.contains('show-floor')?decisionDesk:briefingFocus?null:panels.lastElementChild
   const air=win?.dataset.kind==='exhaust'
-  const overview=win===decisionDesk||win?.dataset.kind==='constraints'
+  const review=win?.review
+  const overview=!!review||win===decisionDesk||win?.deskTab==='issues'
   const target=floorPlan||building?undefined:overview?s:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)
-  if(!force&&flowFrame?.target===target&&(!target||flowFrame.air===air&&flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
+  if(!force&&flowFrame?.target===target&&(!target||flowFrame.review===review&&flowFrame.air===air&&
+    flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
   if(flowFrame&&Object.entries(flowFrame.framed).every(([key,value])=>camera[key]===value)) {
     Object.assign(camera,flowFrame.before)
   }
   flowFrame=null
   if(!target) return
-  const graph=()=>air?ductFlow(s,target):machineFlow(s,overview?s.cart:target,overview)
+  const graph=()=>{
+    if(air) return ductFlow(s,target)
+    const g=machineFlow(s,overview?s.cart:target,overview)
+    if(target!==s.cart) return g
+
+    // A cart inspection follows the pickup, actual route and drop-off only.
+    const links=g.links.filter(e=>e.from.id==='cart'||e.to.id==='cart')
+    const nodes=[...new Set(links.flatMap(e=>[e.from,e.to]))]
+    return {...g,nodes,links,queues:new Set(['cart','pack'])}
+  }
   const data=graph()
   const room=flowRoom(win)
   const {left,right,top,bottom}=room
-  const points=data.nodes.map(n=>iso(...n.point))
-  if(data.range) for(const p of data.range) points.push(iso(...p))
+  const pins=review&&reviewPins(review)
+  const points=review?.graph?drumNodes(review).map(n=>iso(...drumPoint(s,n))):
+    pins?.length?pins.map(([,,x,y])=>iso(x,y)):data.nodes.map(n=>iso(...n.point))
+  if(!review&&data.range) for(const p of data.range) points.push(iso(...p))
   const spot=data.nodes.find(n=>n.workplace)?.workplace
-  if(spot) points.push(iso(spot[0]+.5,spot[1]+.5,.3))
+  if(spot&&!review) points.push(iso(spot[0]+.5,spot[1]+.5,.3))
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
   const a=Math.min(...xs)-85,b=Math.max(...xs)+85,c=Math.min(...ys)-100,d=Math.max(...ys)+80
   const scale=Math.min((right-left-52)/(b-a),(bottom-top-64)/(d-c),Math.max(baseScale()*camera.zoom,1.25))
   const before=cameraPosition()
   focusInRoom(room,(a+b)/2,(c+d)/2,Math.max(.32,Math.min(3.2,scale/baseScale())))
-  flowFrame={target,air,overview,graph,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
+  flowFrame={target,air,overview,review,graph,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
     revision:s.revision,next:motionTime(s)+.125}
 }
 

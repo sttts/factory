@@ -1,0 +1,53 @@
+/* The same switch fits above the plant, process and individual machine sheets. */
+.floor-period { display:grid; grid-template-columns:1fr 1.4fr; gap:5px; margin:0 0 9px }
+.window .floor-period button { min-width:0; min-height:32px; font-size:13px }
+.floor-report { background:linear-gradient(120deg,#fffef0,#ffefc9); border:1px solid #997449; border-radius:7px; padding:10px }
+.review-title small { font-size:13px; font-weight:bold; color:#853a16 }
+.review-title b { display:block; font:bold 21px/1.12 Georgia,serif; margin:3px 0 8px; overflow-wrap:anywhere }
+.floor-quote { display:flex; align-items:center; gap:12px; margin:4px 0 10px }
+.review-person { flex:0 0 66px; text-align:center }
+.review-person .mug { width:62px; display:block; border:2px solid #153f4e; border-radius:50% 50% 14% 14%; background:#9fdbcd }
+.review-person small { display:block; font-weight:bold; margin-top:3px; font-size:11px }
+.floor-quote p { position:relative; flex:1; padding:9px; margin:0; font:italic 16px/1.22 Georgia,serif; background:#fffef3; border:1.5px solid #916942; border-radius:9px }
+.review-person+p::before { content:""; position:absolute; top:36%; left:-6px; background:#fffef3; width:10px; height:10px; transform:rotate(45deg); border:solid #916942; border-width:0 0 1.5px 1.5px }
+.floor-strip { display:flex; gap:2px; padding:3px; background:#716345; border:1px solid #3b3426; border-radius:4px }
+.floor-strip i { flex:1; background:#efe0bc; height:12px; border-radius:1px }
+.floor-strip .full { background:#ff8a45 }
+.floor-strip .some { background:linear-gradient(#efe0bc 45%,#ff8a45 45%) }
+.floor-dates { display:flex; gap:5px; justify-content:space-between; color:#6f4a27; font-size:11px; margin-top:4px }
+.floor-dates strong { text-align:center }
+.floor-report+.group { display:flex; gap:5px; margin:8px 0 0 }
+.floor-report+.group button { flex:auto }
+@media (pointer:coarse) {
+  .window .floor-period button,.window .floor-report+.group button { min-height:40px }
+}
+@media (max-width:760px) {
+  .floor-report { padding:7px }
+  .floor-quote p { font-size:14px; padding:6px }
+  .floor-quote { margin:2px 0 7px }
+  .review-title b { font-size:18px; margin:2px 0 5px }
+  .review-person { flex-basis:50px }
+  .review-person .mug { width:46px }
+}
+
+/* Follow the three illustrated handovers using the same colours as their floor pins. */
+.review-path { display:flex; gap:4px; align-items:center; justify-content:center; margin-bottom:10px }
+.window .review-path button { flex:1; min-width:0; flex-direction:column; font-size:12px; background:#fff8df; border:1px solid #827250; padding:2px; overflow-wrap:anywhere }
+.review-path canvas { width:68px; max-width:100%; aspect-ratio:166/142 }
+.window .review-path .back { background:#ffdf8d }
+.window .review-path .cause { background:#ffab69; border:2px solid #763913 }
+.window .review-path .waiting { background:#bdeaf9 }
+.window .review-path button:hover { filter:brightness(1.09) }
+main:has(.window:last-child .floor-report) #payments { opacity:0 }
+@media (max-width:519px) {
+  #windows #win-constraints:last-child:has(.floor-report) { max-height:50% }
+  .window .floor-report+.group { margin:5px 0 0 }
+  .floor-report .floor-quote p { line-height:1.13 }
+  .floor-quote .review-person small { font-size:10px }
+}
+
+.floor-strip .unseen { background:repeating-linear-gradient(130deg,#d9d4c7 0 2px,#716b5e 2px 4px) }
+.floor-legend { display:block; font-size:12px; color:#724019; margin-top:3px }
+.review-path>div { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px }
+.window .review-path>div>button { width:100% }
+.review-path>div:has(button+button) canvas { width:40px }
