@@ -658,12 +658,13 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     const {x,y}=pickupPosition(s)
     enqueue(depthAt(x,y),()=>{
       shade(x-1.6,y-.78,3.8,1.66)
+      const fraction=Math.min(1,Math.max(0,(pickup.elapsed-3)/3))
+      const load={id:pickup.product,total:pickup.qty,n:Math.floor(pickup.qty*fraction),last:fraction===1}
       at(x,y,0,()=>{
         ctx.scale(-1,1)
-        const fraction=Math.min(1,Math.max(0,(pickup.elapsed-3)/3))
-        freightTruck(0,0,239,year(s),{id:pickup.product,total:pickup.qty,n:Math.floor(pickup.qty*fraction),last:fraction===1})
+        freightTruck(0,0,239,year(s),load)
       })
-      hitBox('order',x,y,-1,185,136,'Linie '+pickup.line,pickup.qty+' Stück · '+pickup.customer)
+      hitBox('order',x,y,-1,185,136,'Linie '+pickup.line+' · '+pickup.customer,loadingProgress(load.id,load.n,load.total))
     })
   }
   const {x:truckX,y:truckY,departure}=shippingPosition(s)
@@ -676,7 +677,8 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     const leaving=departure<2.5&&s.lastBill?.product===load.id
     local(0,bounce,()=>outgoingVehicle(s,truckX,truckY,load,leaving))
     const label=leaving&&productionRecipe(load.id).family==='vehicle'?products[load.id].name:'Lkw'
-    hitBox('order',truckX,truckY,-1.3,210,177,label+' · '+((leaving?s.lastBill:s.job)?.name||'Versand'),load.n+' Stück verladen'+(load.n?' · '+products[load.id].name:''))
+    hitBox('order',truckX,truckY,-1.3,210,177,label+' · '+((leaving?s.lastBill:s.job)?.name||'Versand'),
+      loadingProgress(load.id,load.n,load.total))
   })
   if(departure>=5&&!evacuation(s)&&inDistrictView(truckX+1.15,truckY+.52,125)) enqueue(truckX+truckY+1.6,()=>{
     visualHost(s,s.job||s,'dispatch',truckX+1.15,truckY+.52,-1,'receive',1)

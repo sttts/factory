@@ -7,15 +7,15 @@
 #win-lost.paper .content { display:flex; flex-direction:column; padding:0; overflow:hidden }
 #win-lost .title small { margin-right:4px; font-size:13px }
 #windows #win-lost:has(.inside-page) { width:min(920px,97vw) }
-.last-edition,.front-copy { min-height:0; overflow:auto; scrollbar-width:thin }
-.last-edition { overflow-wrap:anywhere; padding:10px 15px 0 }
+.last-edition {
+  flex:auto; min-height:0; padding:10px 15px 0; overflow-wrap:anywhere;
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+}
 .last-edition .folio b { color:#962b19; text-transform:uppercase }
 #win-lost .last-edition h3 {
   margin:8px 0; text-align:center; text-wrap:balance;
   font:900 clamp(22px,3vw,34px)/1.07 Georgia,serif; letter-spacing:-.025em;
 }
-.front-page { display:flex; flex-direction:column; overflow:hidden }
-.front-page > div:first-child { flex:none }
 .last-photo { width:min(100%,max(160px,200dvh - 760px)); margin:auto; aspect-ratio:2; border:1px solid #392e1b; background:center/cover }
 .last-photo[data-decade="1950"] { background-image:url(insolvenz-1950.webp) }
 .last-photo[data-decade="1960"] { background-image:url(insolvenz-1960.webp) }
@@ -155,18 +155,16 @@
   .last-photo { width:min(100%,max(100px,200dvh - 720px)) }
 }
 
-/* A landscape phone prints the complete photograph beside the scrolling column. */
+/* A landscape phone prints the complete photograph beside the text. */
 @media (min-width:641px) and (max-height:660px), (min-width:460px) and (max-height:540px) {
   #windows #win-lost.paper { width:min(980px,98vw) }
-  .front-page { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:center; gap:11px; padding-block:6px }
-  .front-page .front-copy { max-height:100% }
+  .front-page { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:start; gap:11px; padding-block:6px }
   #win-lost .front-page h2 { font-size:clamp(18px,4dvh,26px) }
   #win-lost .front-page h3 { font-size:clamp(17px,4dvh,23px) }
   .last-photo { width:min(100%,max(100px,200dvh - 480px)) }
   .front-page .folio,.preview-text small { display:none }
   .front-page .hilde-portrait { display:none }
   .front-page blockquote { display:block }
-  .front-page > div:first-child { min-height:0 }
   #win-lost .front-page + .group { grid-template-columns:minmax(0,1fr) auto auto }
   #win-lost .group button[data-action=readVerdict] { grid-column:auto }
   .front-page + .group .preview-line { display:none }

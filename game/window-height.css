@@ -1,0 +1,44 @@
+/* Retain the original width and let each report use a single vertical reading area. */
+.reading-window > .content { min-height:0; flex:auto; overflow-y:auto; overscroll-behavior:contain }
+#supplierMenu .deal-rows { flex:auto }
+#supplierMenu.reading-large .deal-rows { max-height:none }
+
+#win-lost.paper .title button[data-action=readingSize],
+.reading-window .title button[data-action=readingSize] {
+  display:flex; background:linear-gradient(#ecfaff,#a7dced); color:var(--ink);
+  border:2px solid; padding:0; width:var(--title-key); height:var(--title-key);
+  min-height:var(--title-key); position:relative; border-radius:6px;
+}
+.reading-window [data-action=readingSize]::before {
+  content:""; width:46%; height:41%; border:2px solid; border-top-width:4px; border-radius:2px;
+}
+.reading-window [data-action=readingSize][aria-pressed=true]::before {
+  transform:translate(-2px,2px); width:34%; height:32%; box-shadow:2px -2px #c6e8ed,4px -4px;
+}
+.reading-window [data-action=readingSize]:hover { filter:brightness(1.09) }
+
+/* Both rims drag vertically. The corner strokes give the lower grip a visible touch target. */
+.height-grip { position:absolute; z-index:3; inset-inline:0; height:5px; cursor:ns-resize; touch-action:none }
+.height-grip.upper { top:0 }
+.height-grip.lower { bottom:0 }
+.height-grip.lower::after {
+  content:""; position:absolute; right:0; bottom:0; width:18px; height:18px;
+  clip-path:polygon(100% 0,100% 100%,0 100%);
+  background:repeating-linear-gradient(135deg,#fff5cf 0 2px,#425762 2px 4px);
+}
+.height-grip:hover,.height-grip:active { background:#12696f77 }
+.reading-large > .height-grip { display:none }
+#windows .window.reading-large:last-child {
+  top:var(--reading-top,0px)!important; bottom:auto!important;
+  height:calc(100% - var(--reading-top,0px))!important; max-height:none!important;
+}
+#supplierMenu.reading-large { height:100dvh!important }
+#windows #win-lost.paper.reading-large { top:0!important; margin-block:0!important; height:100dvh!important }
+@media (max-width:760px),(max-height:500px) {
+  .height-grip { height:7px }
+  .height-grip.lower::after { width:22px; height:22px }
+  #windows .window.reading-large:last-child,#supplierMenu.reading-large {
+    position:fixed; z-index:18; inset:0!important; margin:0!important; width:100vw!important;
+    height:100dvh!important; max-height:none!important; max-width:none!important;
+  }
+}

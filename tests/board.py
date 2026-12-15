@@ -50,6 +50,7 @@ def check(engine):
         advance(3)
         assert 'Abberufung' in page.locator('#win-lost .title').inner_text()
         assert not page.locator('.last-edition').count()
+        assert not page.locator('#win-lost [data-action=readingSize]').count()
         assert js('state.money>0 && state.lost && !speed')
         page.reload(timeout=30000)
         page.locator('#win-lost').wait_for()
@@ -81,12 +82,34 @@ def check(engine):
         assert article.evaluate('a=>a.scrollHeight<=a.clientHeight && a.scrollWidth<=a.clientWidth')
         assert js('state.lost && !speed && panels.childElementCount===1')
 
+        # Shorten the actual paper, scroll the cover and check the fixed controls and restore button.
+        paper = page.locator('#win-lost')
+        grip = paper.locator('.height-grip.lower').bounding_box()
+        page.mouse.move(grip['x'] + 100, grip['y'] + 2)
+        page.mouse.down()
+        page.mouse.move(grip['x'] + 100, grip['y'] - 195, steps=4)
+        page.mouse.up()
+        bounds = paper.bounding_box()
+        assert article.evaluate('a=>a.scrollHeight>a.clientHeight && a.scrollWidth<=a.clientWidth')
+        controls = paper.locator('.group')
+        buttons = controls.bounding_box()
+        article.hover()
+        page.mouse.wheel(0, 130)
+        page.wait_for_function("document.querySelector('.last-edition').scrollTop > 0")
+        assert controls.bounding_box() == buttons
+        paper.locator('.title span').dblclick()
+        assert paper.bounding_box()['height'] == 820
+        paper.locator('[data-action=readingSize]').click()
+        assert paper.bounding_box() == bounds
+
         # Turning the page and inspecting the chart must never change the year-end books.
         original = js('serialize(state)')
         assert js('!!document.querySelector("#win-lost .primary-action[data-action=readVerdict][data-intent=view]")')
         click('readVerdict')
         chart = article.locator('.closing-track')
         assert 'Seite 2 von 2' in page.locator('#win-lost .title').inner_text()
+        assert paper.bounding_box()['height'] == bounds['height']
+        assert article.evaluate('a=>a.scrollHeight>a.clientHeight && a.scrollWidth<=a.clientWidth')
         assert '400,00' in article.locator('.last-story').inner_text()
         assert js('''[...document.querySelectorAll('#win-lost .closing-chart button')].every(b=>buttonHelp(b))''')
         chart.hover(position={'x': 1, 'y': 20})

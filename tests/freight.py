@@ -2,12 +2,45 @@
 from pathlib import Path
 import sys
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 from founding import found_company
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
+
+
+def check_loading(page):
+    # Keep the pointer over the loading bay while the quantities change under it.
+    point = page.evaluate("""()=>{
+        state=startShift(state.identity)
+        const {x,y}=shippingPosition(state),[u,v]=iso(x,y)
+        Object.assign(camera,{u,v:v-35,zoom:1.5})
+        render(state)
+        return {x:camera.width/2,y:camera.height/2}
+    }""")
+    page.locator('#world').hover(position=point)
+    tip = page.locator('#tip')
+    expect(tip).to_contain_text('0 von 120 Blechdosen verladen.')
+    page.evaluate('state.delivered=36;render(state);updateUI(true)')
+    expect(tip).to_contain_text('36 von 120 Blechdosen verladen.')
+
+    # The outgoing lorry keeps its own completed lot even after the job has been cleared.
+    page.evaluate('state.delivered=120;completeShipment(state);render(state);updateUI(true)')
+    expect(tip).to_contain_text('120 von 120 Blechdosen verladen.')
+    page.evaluate('state.time+=3;render(state);updateUI(true)')
+    expect(tip).to_contain_text('Kein Auftrag')
+
+    # At the side gate use the same loading stage as the painted cargo.
+    page.evaluate("""()=>{
+        state.freight=[{line:2,customer:'Großhandel',product:1,qty:24,elapsed:4.5}]
+        const {x,y}=pickupPosition(state),[u,v]=iso(x,y)
+        Object.assign(camera,{u,v:v-35})
+        render(state)
+        updateUI(true)
+    }""")
+    expect(tip).to_contain_text('Linie 2 · Großhandel')
+    expect(tip).to_contain_text('12 von 24 Werkzeugkästen verladen.')
 
 
 def check(engine):
@@ -112,6 +145,8 @@ def check(engine):
             }
             setup(original)
         }""")
+
+        check_loading(page)
 
         # A real click at the projected centre of the moving vehicle must open the fleet panel.
         point = page.evaluate("""() => {

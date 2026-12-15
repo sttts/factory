@@ -970,6 +970,11 @@ function moveWindow(win,x,y) {
   win.style.top=Math.max(modal?0:deskTop(),Math.min(bottom,Math.round(y)))+'px'
 }
 
+// Don't overwrite the saved location with the bounds of a maximised window.
+function refitWindow(win) {
+  if(win.style.top&&!win.classList.contains('reading-large')) moveWindow(win,win.offsetLeft,win.offsetTop)
+}
+
 // The first window leaves three steps free on its left. Older titles stay within reach.
 function cascadeWindows(wins,left,width,height) {
   const step=44,minStep=12,slots=4,top=deskTop()||10
@@ -1020,6 +1025,7 @@ function arrangeDesk() {
   const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight+':'+notificationShelf.hidden
   if(panels.layoutKey===key) return
   panels.layoutKey=key
+  for(const win of wins) if(win.readingKey) restoreHeight(win)
   const oldNav=panels.querySelector('.desk-nav')
   if(oldNav) {
     const owner=oldNav.parentElement
@@ -1035,7 +1041,7 @@ function arrangeDesk() {
 
   // The final edition has the whole viewport to itself, including on a phone in landscape.
   if(current?.matches('.lost.paper')) {
-    if(current.style.top) moveWindow(current,current.offsetLeft,current.offsetTop)
+    refitWindow(current)
     return
   }
   const inspecting=current?.classList.contains('flow-view')
@@ -1052,16 +1058,22 @@ function arrangeDesk() {
   panels.classList.toggle('under-notices',compact)
   if(!current) return
   const width=deskWidth()
+  panels.style.setProperty('--reading-top',deskTop()+'px')
 
   // Keep manually placed windows on screen even after resizing or receiving a notice.
   for(const win of wins) {
     win.classList.remove('cascade')
-    if(win.style.top) moveWindow(win,win.offsetLeft,win.offsetTop)
+    refitWindow(win)
   }
 
   // An inspection needs the floor for its arrows. Only pinned comparisons may share it.
   let count
-  if(toolView||innerWidth<=760||innerHeight<=500) count=compareWindows([current],left,width)
+  if(current.classList.contains('reading-large')) {
+    if(innerWidth>760&&innerHeight>500&&current.offsetLeft+current.offsetWidth>width) {
+      current.style.left=deskX(left,width-current.offsetWidth,current.offsetLeft)+'px'
+    }
+    count=1
+  } else if(toolView||innerWidth<=760||innerHeight<=500) count=compareWindows([current],left,width)
   else if(inspecting&&wins[1]?.pinned) count=compareWindows(wins,left,width)
   else count=cascadeWindows(inspecting?[current]:wins,left,width,area.clientHeight)
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))

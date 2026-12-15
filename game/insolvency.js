@@ -245,7 +245,7 @@ function showClosingComparison(win) {
 function bindLastEdition(win) {
   const page=win.querySelector('.title small')
   setLabel(page,tr('Seite '+(win.inside?2:1)+' von 2'))
-  const article=win.querySelector(win.inside?'.inside-page':'.front-copy')
+  const article=win.querySelector('.last-edition')
   article.scrollTop=win.inside?win.insideTop||0:win.coverTop||0
 
   // Emphasise the localised amounts only after the complete sentences have been translated.
@@ -285,9 +285,11 @@ function turnLastEdition(win,command,n) {
     win.actualOnly=!win.actualOnly
     return showClosingComparison(win)
   }
-  if(win.inside) win.insideTop=win.querySelector('.inside-page').scrollTop
-  else win.coverTop=win.querySelector('.front-copy').scrollTop
+  win[win.inside?'insideTop':'coverTop']=win.querySelector('.last-edition').scrollTop
   win.inside=command==='readVerdict'
   refreshPanel(win)
+
+  // The inside spread is wider than the cover. Keep a manually positioned paper on screen.
+  refitWindow(win)
   win.querySelector(win.inside?'[data-action="returnVerdict"]':'[data-action="readVerdict"]').focus({preventScroll:true})
 }

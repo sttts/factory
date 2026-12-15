@@ -14,6 +14,7 @@ function moveHelp() {
 }
 function buttonHelp(btn) {
   if(btn.closest('#party')) return tr('Feier schließen. Das Bild bleibt unter Ziele & Erinnerungen.')
+  if(btn.dataset.action==='readingSize') return actionHelp('readingSize',btn.getAttribute('aria-pressed')==='true'?'restore':'open')
   if(btn.dataset.news) return actionHelp(btn.dataset.news==='open'?'extraPage':'close')
   if(btn.dataset.call) return guidanceHelp(btn)
   if(btn.matches('#notifications [role=button]')) return btn.getAttribute('aria-label')

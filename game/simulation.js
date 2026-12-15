@@ -337,7 +337,7 @@ function ship(s, dt) {
       if(duration&&!s.job.internal&&!s.job.legacyFinish) s.outbound={product:s.product,delivery,duration,remaining:duration}
       else completeShipment(s)
     } else if(s.delivered-lifted<s.job.qty/2&&s.delivered>=s.job.qty/2) {
-      announce(s,s.delivered+' von '+s.job.qty+' '+products[s.product].name+' verladen.','info','order','shipment')
+      announce(s,loadingProgress(s.product,s.delivered,s.job.qty),'info','order','shipment')
     }
   }
 }

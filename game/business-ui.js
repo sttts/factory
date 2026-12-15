@@ -238,6 +238,7 @@ const supplierMenu=document.getElementById('supplierMenu')
 let activeMenu=null
 function positionDealMenu() {
   if(!activeMenu) return
+  restoreHeight(activeMenu)
   const top=$('#business').getBoundingClientRect().top
   const left=activeMenu.trigger.getBoundingClientRect().left
   activeMenu.style.bottom=(innerHeight-top+4)+'px'
@@ -251,6 +252,7 @@ function closeDealMenu(restore=false) {
   activeMenu=null
   sceneDirty=true
   menu.hidden=true
+  if(menu.classList.contains('reading-large')) expandReading(menu,false)
   menu.game=null
   menu.trigger.setAttribute('aria-expanded','false')
   dismissButtonHelp()
@@ -265,13 +267,14 @@ function showSupplierMenu() {
   menu.game=state
   menu.hidden=false
   menu.trigger.setAttribute('aria-expanded','true')
+  translateTree(menu.querySelector('[data-action=readingSize]'),true)
   menu.querySelector('[data-queue=close]').setAttribute('aria-label',tr('Schließen'))
   $('#supplyProduct').replaceChildren()
   menu.product=menu.trigger.deal.stock.id
   delete state.reorderProduct
   refreshSuppliers(state)
   positionDealMenu()
-  menu.querySelector('button').focus({preventScroll:true})
+  menu.querySelector('[data-queue=close]').focus({preventScroll:true})
 }
 function dealMenuKeys(e) {
   if(!activeMenu) return false
@@ -288,6 +291,7 @@ function installDealMenus() {
   supplierMenu.trigger=$('[aria-controls="supplierMenu"]')
   supplierMenu.querySelector('[data-queue=close]').onclick=()=>closeDealMenu(true)
   supplierMenu.querySelector('.title').insertAdjacentHTML('afterbegin',toolMark('fleet'))
+  installReadingWindow(supplierMenu)
   installSuppliers()
   new ResizeObserver(positionDealMenu).observe($('#business'))
   const outside=e=>{

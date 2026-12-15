@@ -257,3 +257,12 @@ compareVerdict|Blendet die gestrichelte Vergleichskurve ein oder aus. Das Kassen
 ledgerStep:-1|Zeigt den vorigen erfassten Kassenstand.|Show the previous recorded balance.|Affiche le solde précédent.|Mostra il saldo precedente.|Muestra el saldo anterior.|前の記録時点の残高を表示します。|查看上一次记录的余额。
 ledgerStep:1|Zeigt den nächsten erfassten Kassenstand.|Show the next recorded balance.|Affiche le solde suivant.|Mostra il saldo successivo.|Muestra el saldo siguiente.|次の記録時点の残高を表示します。|查看下一次记录的余额。
 `)
+
+registerLocale(`
+Fenster maximieren|Maximise window|Agrandir la fenêtre|Ingrandisci finestra|Maximizar ventana|ウィンドウを最大化|最大化窗口
+`)
+
+registerDialogHelp(`
+readingSize:open|Fenster vergrößern. Doppelklick auf die Titelleiste geht auch. Zieh am Rand, um die Höhe zu ändern.|Maximise the window or double-click the title bar. Drag the rim to adjust its height.|Agrandir la fenêtre. Un double-clic sur le titre fonctionne aussi. Fais glisser le bord pour régler la hauteur.|Ingrandisci la finestra anche con un doppio clic sul titolo. Trascina il bordo per regolare l’altezza.|Maximiza la ventana o haz doble clic en el título. Arrastra el borde para ajustar la altura.|最大化します。タイトルバーのダブルクリックでも可能です。枠をドラッグすると高さを調整できます。|最大化窗口，也可以双击标题栏。拖动边框可调整高度。
+readingSize:restore|Zurück zur vorherigen Fenstergröße.|Restore the previous window size.|Rétablir la taille précédente.|Ripristina le dimensioni precedenti.|Recupera el tamaño anterior.|元の大きさに戻します。|恢复窗口原来的大小。
+`)

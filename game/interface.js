@@ -19,7 +19,7 @@ function dragTitle(e) {
   if(!title) return
   const floating=title.closest('dialog,#officeCall,#party,.lost.paper'),panel=title.closest('.window')
   const win=floating||panel
-  if(!floating&&panel?.parentElement!==panels) return
+  if((!floating&&panel?.parentElement!==panels)||win.classList.contains('reading-large')) return
   const x=e.clientX-win.offsetLeft,y=e.clientY-win.offsetTop
 
   // Only free panels change stacking order. The browser keeps the modal background inert.
@@ -231,6 +231,7 @@ function openPanel(id,subject) {
   let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
   if(!win) {
     win=createPanel(id)
+    installReadingWindow(win)
     panels.layoutKey=null
   } else win.querySelector('.content').scrollTop=0
 
@@ -1135,7 +1136,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!floorPlan&&floorStationKey(e)) return
-  if(e.code==='Space'&&e.target.closest('#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.desk-tabs button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.work-slices summary,[data-action^="deskBook:"]')) return
+  if(e.code==='Space'&&e.target.closest('[data-action=readingSize],#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.desk-tabs button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.work-slices summary,[data-action^="deskBook:"]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
