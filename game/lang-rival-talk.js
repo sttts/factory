@@ -16,6 +16,16 @@ Verspätete Lieferung|Late delivery|Livraison en retard|Consegna in ritardo|Entr
 Kränkendes Gebot|Insulting bid|Offre vexante|Offerta offensiva|Oferta ofensiva|失礼な買収額|侮辱性报价
 `)
 
+// Directions given at a controlled factory have no price negotiation.
+const visitReplies={}
+;[visitReplies.transfer,visitReplies.run,visitReplies.pause,visitReplies.stock,visitReplies.market]=registerLocale(`
+Der Wagen ist unterwegs. Das Formular holt ihn schon noch ein.|The truck’s on its way. The paperwork will catch up.|Le camion est parti. La paperasse finira par le rattraper.|Il camion è partito. La burocrazia lo raggiungerà.|El camión ya salió. El papeleo lo alcanzará.|トラックは出発しました。書類もそのうち追いつきます。|车已经出发了。手续过会儿就能追上。
+Wir fahren wieder an. Ich muss nur noch die Mäntel von den Maschinen nehmen.|We’re starting up again. I’ll just get the coats off the machines.|On redémarre. Je retire juste les manteaux des machines.|Ripartiamo. Tolgo solo i cappotti dalle macchine.|Volvemos a arrancar. Solo falta quitar los abrigos de las máquinas.|操業再開です。機械に掛けたコートをどけてきます。|重新开工。等我把挂在机器上的大衣拿下来。
+Stillgelegt. So deutlich habe ich die Wanduhr noch nie gehört.|Shut down. I’ve never heard that wall clock so clearly.|À l’arrêt. Je n’ai jamais aussi bien entendu la pendule.|Tutto fermo. Non avevo mai sentito così bene l’orologio.|Todo parado. Nunca había oído tan bien el reloj de pared.|操業停止です。壁時計がこんなにはっきり聞こえたのは初めてです。|停产了。头一回把墙上的钟听得这么清楚。
+Also auf Vorrat. Ich sage dem Lageristen, er soll den Bauch einziehen.|Stockpiling it is. I’ll tell the storekeeper to breathe in.|On stocke, alors. Je dis au magasinier de rentrer le ventre.|Facciamo scorta. Dirò al magazziniere di tirare in dentro la pancia.|A almacenar, pues. Le diré al encargado que meta barriga.|在庫を積むんですね。倉庫係にお腹を引っ込めるよう言っておきます。|那就先存着。我去叫仓管员收收肚子，腾点地方。
+Monatsverkauf ist vermerkt. Der Kalender gehört jetzt dem Vertrieb.|Monthly sales it is. The sales office gets the calendar.|Vente mensuelle, c’est noté. Le calendrier passe au service commercial.|Vendita mensile, segnato. Il calendario passa ai commerciali.|Venta mensual, anotado. El calendario pasa a ventas.|毎月販売ですね。カレンダーは営業部に渡します。|记下了，每月销售。日历现在归销售部了。
+`)
+
 rivalLinesFor('buy',`
 Was ist Ihnen am wichtigsten?|Your top priority?|Votre priorité ?|La sua priorità?|¿Su prioridad?|最優先は？|最看重什么？
 Ein Preis, den ich vorlesen kann, ohne zu husten.|A price I can read aloud without coughing.|Un prix que je peux lire sans tousser.|Un prezzo che riesca a leggere senza tossire.|Un precio que pueda leer sin toser.|読み上げてもむせない値段です。|念出来不会呛到的价格。

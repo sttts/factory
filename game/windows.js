@@ -95,7 +95,7 @@ function official(role,pleased) {
     '<path fill="none" stroke-width="2.4" d="M30 55Q38 '+(pleased?62:49)+' 46 55"/>'+hat+'</svg>'
 }
 function speech(art,name,text) {
-  return '<div class="speech">'+art+'<div><b>'+name+'</b><p>„'+text+'“</p></div></div>'
+  return '<div class="speech">'+art+'<div><b>'+name+'</b><p>„'+(text||callFallback)+'“</p></div></div>'
 }
 // Use the same signed values in the header, its tooltip and the cash account.
 function flowAmount(value,exact=false) {

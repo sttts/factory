@@ -72,6 +72,17 @@ def play(engine):
         sibling.close()
         assert js(snapshot) == before
 
+        # Older saves may have exhausted the topic. Redraw it without changing the saved meeting.
+        assert js("""()=>{
+            const previous=state.visit.line
+            delete state.visit.line
+            const before=JSON.stringify(state.visits)
+            const html=visitSpeech(state,state.visit)
+            const fresh=rivalLines.get(liveMeetingLine(state,state.visit)).every(text=>html.includes(text))
+            state.visit.line=previous
+            return fresh&&before===JSON.stringify(state.visits)
+        }""")
+
         for width, height in [(1366, 850), (768, 1024), (390, 844)]:
             page.set_viewport_size({'width': width, 'height': height})
             for code in ('de', 'en', 'fr', 'it', 'es', 'ja', 'zh'):
@@ -84,6 +95,10 @@ def play(engine):
                       win.querySelector('.visit-question').textContent.includes(state.identity.directorName)&&
                       [...win.querySelectorAll('.visit-question,.speech,.visit-sheet')].every(e=>e.scrollWidth<=e.clientWidth+1)
                 }"""), (width, code, page.locator('#win-visit').inner_text())
+                assert js("""()=>Object.entries(visitReplies).every(([type,text])=>{
+                    const html=visitSpeech(state,{...state.visit,result:{type}})
+                    return html.includes(text)&&messages.get(text)[language]
+                })""")
                 if (width, code) in [(1366, 'de'), (390, 'ja'), (768, 'fr')]:
                     capture(f'{width}-{code}')
         js("languageChoice='de';updateLanguage()")

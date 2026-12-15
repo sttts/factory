@@ -17,7 +17,7 @@ test('each of the 100 exchanges is distinct and completely localised',()=>{
   for(let i=0;i<7;i++) assert.equal(new Set(rows.map(r=>r.lines.map(line=>line[i]).join('|'))).size,rows.length)
 })
 
-test('all rival conversations are reachable at the door, in negotiations or at signature and stale conditions silence them',()=>{
+test('all rival conversations are reachable and a changed offer replaces stale advice without mutating history',()=>{
   const result=model(`
     const seen=new Set()
     for(const topic of rivalTopics) for(let turn=0;turn<4;turn++) {
@@ -73,7 +73,10 @@ test('all rival conversations are reachable at the door, in negotiations or at s
       else if(topic==='late') rivalDelivery(s,p,false)
       else if(topic==='ally') changeTrust(p,-1)
       else v.bribe=1
-      if(liveMeetingLine(s,v)) throw Error('stale callback '+key)
+      const current=rivalTopic(s,p,v),reply=liveMeetingLine(s,v)
+      if(reply===key||reply?.slice(0,-1)!==(current||undefined)) throw Error('stale callback '+key)
+      const after=JSON.stringify(s.visits)
+      if(liveMeetingLine(s,v)!==reply||JSON.stringify(s.visits)!==after) throw Error('unstable replacement')
     }
     ;[...seen].sort()
   `)
@@ -230,15 +233,29 @@ test('a serious rebid repairs the personal slight and an expired emergency never
   assert.deepEqual([...flags],[true,0,4,0,true])
 })
 
-test('exhausted topics rest, older saves still load and malformed contact cards are rejected',()=>{
+test('exhausted topics recycle, older saves still load and malformed contact cards are rejected',()=>{
   const out=model(`
     const s=startShift()
     s.visits={...newVisits(),refusals:{3:0}}
     const legacy=deserialize(serialize(s))
     const p=plantAt(s,3)
     const old=visitRecord(legacy,plantAt(legacy,3),'refusals')
-    const keys=new Set(Array.from({length:4},()=>nextRivalLine(s,p,'snub')))
-    if(nextRivalLine(s,p,'snub')) throw Error('repeated')
+    const seed=s.seed
+    for(const topic of rivalTopics) {
+      const fixed=voicesByStyle.includes(topic)
+      let last
+      for(let i=0;i<4;i++) {
+        const keys=new Set()
+        for(let j=0;j<4;j++) {
+          const id=nextRivalLine(s,p,topic)
+          if(!id?.startsWith(topic)||fixed&&id!==topic+rivalStyle(p)||!fixed&&id===last) throw Error('bad reply '+topic)
+          keys.add(id)
+          last=id
+        }
+        if(keys.size!==(fixed?1:4)) throw Error('repeated '+topic)
+      }
+    }
+    if(seed!==s.seed) throw Error('changed simulation')
     for(let i=0;i<90;i++) for(const topic of rivalTopics) nextRivalLine(s,p,topic)
     rivalDesk(s,p)
     let failures=0
@@ -247,7 +264,7 @@ test('exhausted topics rest, older saves still load and malformed contact cards 
       corrupt(copy.visits)
       try {deserialize(serialize(copy))} catch {failures++}
     }
-    ;[old,keys.size,s.visits.recent.length,failures]
+    ;[old,s.visits.recent.length,failures]
   `)
-  assert.deepEqual([...out],[0,4,24,4])
+  assert.deepEqual([...out],[0,24,4])
 })

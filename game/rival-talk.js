@@ -119,26 +119,40 @@ function rivalTopic(s,p,v) {
   return v.kind
 }
 
-// Draw only at the door, at the table or after a decision. A redraw never consumes a line or an economic draw.
+// A director keeps their own voice. Other topics start a new round after four exchanges.
+function rivalTurn(s,p,topic) {
+  if(voicesByStyle.includes(topic)) return topic+rivalStyle(p)
+  const recent=s.visits?.recent||[]
+  const start=(p.id+s.month+recent.length)%4
+  for(let i=0;i<4;i++) {
+    const id=topic+(start+i)%4
+    if(!recent.includes(id)) return id
+  }
+  const last=recent.findLast(id=>id.slice(0,-1)===topic)
+  const stream=districtStream(s.network.district?.seed||0,p.id+s.month+recent.length)
+  return topic+((Number(last.at(-1))+1+Math.floor(random(stream)*3))%4)
+}
+
+// Only record a choice at the door, at the table or after a decision.
 function nextRivalLine(s,p,topic) {
   if(!topic) return
-  const recent=s.visits.recent??=[]
-  const fixed=voicesByStyle.includes(topic)
-  const start=fixed?rivalStyle(p):(p.id+s.month+recent.length)%4
-  for(let i=0;i<(fixed?1:4);i++) {
-    const id=topic+(start+i)%4
-    if(recent.includes(id)) continue
-    recent.push(id)
-    if(recent.length>24) recent.shift()
-    return id
-  }
+  const id=rivalTurn(s,p,topic)
+  const recent=s.visits.recent||[]
+  const round=recent.includes(id)?recent.filter(key=>key.slice(0,-1)!==topic):recent
+  s.visits.recent=round.concat(id).slice(-24)
+  return id
 }
 function meetingLine(s,v) {
   const p=plantAt(s,v.id)
   v.line=nextRivalLine(s,p,rivalTopic(s,p,v))
 }
 function liveMeetingLine(s,v) {
-  if(v.line&&sameHost(s,v)&&v.line.slice(0,-1)===rivalTopic(s,plantAt(s,v.id),v)) return v.line
+  if(!sameHost(s,v)) return
+  const p=plantAt(s,v.id),topic=rivalTopic(s,p,v)
+  if(!topic) return
+
+  // Old saves may be silent, and a resolved issue must never lend its joke to a new offer.
+  return v.line?.slice(0,-1)===topic?v.line:rivalTurn(s,p,topic)
 }
 
 function validReception(s) {

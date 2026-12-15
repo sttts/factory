@@ -288,6 +288,11 @@ def run(engine):
 
         # A bank call can pre-empt the quiet period. Neither a reload nor the second tab rebooks it.
         js("book(state,-245,'Miete','service');setSpeed(1);advanceClock(2.1);updateUI(true);setSpeed(0)")
+        # Replay an old save past the end of the cash lines and keep the same spoken words in both tabs.
+        js("state.guidance.call.line=officeLines.cash.length;officeCard.check=-1;updateUI(true)")
+        words = card.locator('.call-heading p').inner_text()
+        assert any(line in words for line in js('officeLines.cash'))
+        assert any(step in words for step in js('officeProposals.cash'))
         debt = js('state.guidance.call')
         assert debt['topic'] == 'cash' and js('state.hilde.called')
         gear.tap()
@@ -298,11 +303,13 @@ def run(engine):
         page.reload()
         page.wait_for_function('hasControl && !games.open && !officeCard.hidden')
         assert js('state.guidance.call') == debt
+        assert card.locator('.call-heading p').inner_text() == words
         other = context.new_page()
         other.goto(url)
         other.locator(f'#gameList [data-game="{slot}"]').click()
         other.wait_for_function('hasControl && !games.open && !officeCard.hidden')
         assert other.evaluate('state.guidance.call') == debt
+        assert other.locator('#officeCall .call-heading p').inner_text() == words
         assert js('!hasControl && !saveLocal("resume")')
         js("officeCard.querySelector('[data-call=read]')?.click()")
         assert other.evaluate('state.guidance.call') == debt

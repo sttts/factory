@@ -92,11 +92,14 @@ def staff_proposal(page, touch):
     assert js("decisionDesk.open && !briefingShelf.firstChild && briefingFocus.site.office && !transitions")
     assert js("sameVisit===$('#win-briefing') && state.money===1000")
     assert visit.locator('[data-action="patentFile:p0"]').is_disabled()
+    reminder = visit.locator('.patent-answer')
+    assert reminder.inner_text() == js("tr('„Die Idee bleibt bis zur Frist im Patentbüro. Ich gehe vorher.“')")
     assert dismissal.is_hidden() and visit.locator('.primary-action').get_attribute('data-action') == 'lawyers:1'
     if touch:
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             js('code=>{languageChoice=code;updateLanguage()}', code)
             assert visit.locator('h3').inner_text() == js("tr(patentTitle('p0'))")
+            assert reminder.inner_text() == js("tr('„Die Idee bleibt bis zur Frist im Patentbüro. Ich gehe vorher.“')")
             assert visit.locator('.content').evaluate('(el)=>el.scrollWidth<=el.clientWidth+1')
             assert ('Kein Anwalt frei' in visit.inner_text()) == (code == 'de')
     capture('review')
@@ -108,6 +111,7 @@ def staff_proposal(page, touch):
     assert visit.locator('.primary-action').get_attribute('data-action') == 'patentFile:p0'
     click('patentFile:p0')
     assert visit.locator('.invention.pending').is_visible() and visit.bounding_box() == frame
+    assert reminder.inner_text() == js("tr('„Der Antrag ist raus. Jetzt ist das Amt am Zug. Also erst mal keiner.“')")
     assert js("""state.money===1000-lawyerFee-patentCost('p0') && state.patents.cases.mpress.filed===undefined &&
         state.patents.cases.p0.filed===state.month && !transitions && sameVisit===$('#win-briefing')""")
     assert js("state.time") == now

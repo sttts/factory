@@ -96,7 +96,7 @@ function callBody(face,name,quip,details,buttons,{later=true,opening=false}={}) 
     '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">'+
     '<circle cx="12" cy="12" r="10"/><path d="M12 5.5V12l4.5 3"/></svg></button>':''
   return '<div class="call-heading">'+face+'<div><strong>'+name+'</strong>'+
-    (quip?'<p>„'+quip+'“</p>':'')+'</div></div>'+details+group(...buttons)+
+    '<p>„'+(quip||callFallback)+'“</p></div></div>'+details+group(...buttons)+
     '<div class="call-replies">'+callControl('read',opening)+clock+'</div>'
 }
 

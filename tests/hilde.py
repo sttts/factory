@@ -133,7 +133,7 @@ def run(engine):
                 if (size[0], lang) in [(360, 'ja'), (820, 'fr'), (360, 'de')]:
                     capture(f'{size[0]}-{lang}')
 
-        # On the third overdue reminder the figures, deadline and shipping link outlive the two jokes.
+        # A third overdue reminder reuses a joke and keeps the status, figures and shipping link.
         js("""()=>{
             panels.replaceChildren()
             state=startShift(state.identity)
@@ -147,8 +147,10 @@ def run(engine):
         }""")
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             js("code=>{panels.replaceChildren();setLanguage(code);openPanel('reception');updateUI(true)}", code)
-            assert intro.inner_text() == js("tr('Überfällig')")
-            assert '120' in desk.locator('.hilde-caption').inner_text()
+            expected = js("tr('„'+hildeText(hildeLines.get(state.hilde.history[0].id))+'“')")
+            assert intro.inner_text() == expected
+            caption = desk.locator('.hilde-caption').inner_text()
+            assert js("tr('Überfällig')") in caption and '120' in caption
             assert js("state.hilde.history[0].brief && state.hilde.history.length===3")
         capture('reminder')
         act('go')

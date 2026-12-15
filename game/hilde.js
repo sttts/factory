@@ -222,7 +222,7 @@ function hildeNext(s,items) {
   const {seen={},history=[]}=s.hilde||{}
   if(history.length===hildeArchive&&history.at(-1).month===s.month) return
   const topics=new Set(history.filter(n=>n.month===s.month).map(n=>hildeLines.get(n.id).topic))
-  const openings=new Set(history.slice(0,4).filter(n=>!n.brief).map(n=>hildeLines.get(n.id).opening))
+  const openings=new Set(history.slice(0,4).map(n=>hildeLines.get(n.id).opening))
   const prior=line=>seen[line.id]??-Infinity
   function earlier(a,b) {
     if(prior(a)!==prior(b)) return prior(a)<prior(b)?a:b
@@ -268,10 +268,10 @@ function greetHilde(s,mode='open') {
     h.called=true
   }
 
-  // A persistent urgent issue keeps its live figures and actions, without retelling the joke.
+  // Urgent reminders reuse the least recently spoken line alongside live figures and actions.
   history.unshift({id:line.id,month:s.month,ref,subject,detail:String(detail),...(brief?{brief:true}:{})})
   history.length=Math.min(hildeArchive,history.length)
-  if(!brief) seen[line.id]=s.month
+  seen[line.id]=s.month
 }
 function hildeAnswers(key) {
   return ['cash.first','cash.again','cash.return','cash.deficit'].includes(key)

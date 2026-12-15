@@ -292,6 +292,11 @@ def check(engine):
         capture('maintenance')
         assert js("state.presses[0].service>0&&state.money===balance-SERVICE_COST&&decisionDesk.open")
         assert 'Beauftragt' in office.inner_text()
+        # A freshly loaded visit has no cached complaint after maintenance has begun.
+        assert js("""()=>{
+            const restored=deserialize(serialize(state))
+            return briefingPanel(restored,document.querySelector('#win-briefing')).includes(orderedAdvice)
+        }""")
         click('five')
         assert js("!decisionDesk.open&&state.money===balance-SERVICE_COST-5&&knocks===2")
         # A courtesy response without an order should leave the original camera alone.

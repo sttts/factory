@@ -285,7 +285,7 @@ function briefingPanel(s,win) {
   if(dismissalVisitor===v) return header+confirmDismissal(s,w,'briefing:terminate','briefing:cancel')
 
   // A single pair of quotation marks belongs to the entire speech.
-  const say=text=>'<p class="briefing-quote">„'+text+'“</p>'
+  const say=text=>'<p class="briefing-quote">„'+(text||callFallback)+'“</p>'
   const personal=personalVisit(v)&&staffDemand(s)
   if(personalVisit(v)&&personal?.key!==v.key) {
     return header+say('Das hat sich inzwischen erledigt.')+group(officeChoice('Fertig','resolved'))
@@ -314,8 +314,11 @@ function briefingPanel(s,win) {
       const quote=file.author?.serial===v.serial?patentQuip(key,file):briefingLines.patent[0]
       return header+say(quote)+draft+group(officeChoice('Antrag prüfen','advice'))
     }
-    const note=file.filed===undefined?'<div class="patent-answer">Auch nach dem Gespräch bleibt der Vorschlag bis zur Frist im Patentbüro.</div>':''
-    return header+draft+note+answer
+
+    // Let the visitor give the deadline reminder in place, keeping the decision buttons in view.
+    const note=file.filed===undefined?'Die Idee bleibt bis zur Frist im Patentbüro. Ich gehe vorher.':
+      'Der Antrag ist raus. Jetzt ist das Amt am Zug. Also erst mal keiner.'
+    return header+draft+'<div class="patent-answer">„'+note+'“</div>'+answer
   }
 
   const t=personal||officeNote(s,v),root=t?.report?.primary
@@ -326,7 +329,7 @@ function briefingPanel(s,win) {
     const quote=payReasons[t.cause]||lines[mood<42?2:voice%2]
     return header+say(quote)+demandPanel(s,t,w,win)
   }
-  if(v.phase==='talk'&&!t) return header+officeChoice('Was schlägst du vor?','advice')
+  if(v.phase==='talk'&&!t) return header+say(pastProblem)+officeChoice('Was schlägst du vor?','advice')
   if(v.phase==='talk') {
     const line=t.kind==='make'?makeLine(s,t,0):quip('observe')||
       (lines[2]&&(voice+Math.floor(s.time/MONTH))%2===0?lines[2]:lines[0])
@@ -340,7 +343,11 @@ function briefingPanel(s,win) {
 
   // The parts window repeats the advice. A buyer browsing offers still needs the booked supplier.
   if(shelved&&make&&panels.lastElementChild?.partAdvice?.order===s.job) return header+answer
-  const advice=t?say(make?makeLine(s,t,1):t.blocked&&t.kind==='credit'?briefingLines.road[1]:quip('propose')||lines[1]):''
+  let advice
+  if(!t) advice=say(v.ordered?orderedAdvice:pastAdvice)
+  else if(make) advice=say(makeLine(s,t,1))
+  else if(t.blocked&&t.kind==='credit') advice=say(briefingLines.road[1])
+  else advice=say(quip('propose')||lines[1])
   let evidence=''
   if(t&&!v.ordered) {
     if(!shelved) evidence=make?partQuote(payback(s,t.product,t.type,s.job),t.type):briefingFacts(s,t)

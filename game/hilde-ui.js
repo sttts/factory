@@ -29,7 +29,7 @@ function receptionMessage(s,win={}) {
   const items=hildeOptions(s),note=history[index]
   const live=!index&&hildeLive(s,note,items),filed=win.hildeQuiet||index>0||!live
   const line=note&&!win.hildeQuiet&&(live||win.hildeReading)?hildeLines.get(note.id):null
-  const copy=!line?'Keine weiteren Nachrichten.':note.brief?hildeStatus[line.topic]||titles[line.panel]:'„'+hildeText(line)+'“'
+  const copy='„'+(line?hildeText(line):officeDraw(quietOffice,s.network.district?.seed||0,s.month))+'“'
   const date=line?note.month:s.month
   const heading=line&&filed?'Aus Hildes Kalender':'Hilde Band'
   const controls=[]
@@ -42,7 +42,8 @@ function receptionMessage(s,win={}) {
     '<time>'+dateAt(date)+'</time>'+paragraph(copy)+'</div></div>'
   if(line) {
     const subject=filed?note:live
-    const caption=[subject.subject,subject.detail].filter(Boolean).join(' · ')
+    const status=note.brief&&(hildeStatus[line.topic]||titles[line.panel])
+    const caption=[status,subject.subject,subject.detail].filter(Boolean).join(' · ')
     if(caption) controls.push('<div class="hilde-caption">'+caption+'</div>')
     if(!filed) {
       const [command,arg]=live.action.split(':')

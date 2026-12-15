@@ -5,13 +5,34 @@ function officeQuotes(...ids) {
   return ids.map(id=>hildeText(hildeLines.get('hilde.'+id)))
 }
 
+// Keep the first pass in its original order. Later hands depend only on the saved company and call number.
+function officeDraw(lines,seed,index) {
+  const n=lines.length
+  if(n<=2||index<n) return lines[(seed%n+index%n)%n]
+  function shuffle(round) {
+    const stream=districtStream(seed,round),deck=lines.slice()
+    for(let i=n-1;i>0;i--) {
+      const j=Math.floor(random(stream)*(i+1))
+      ;[deck[i],deck[j]]=[deck[j],deck[i]]
+    }
+    return deck
+  }
+
+  // Only swap the first two cards so the last card of the previous hand is always reproducible.
+  const round=Math.floor(index/n),deck=shuffle(round)
+  const last=round===1?lines[(seed+n-1)%n]:shuffle(round-1).at(-1)
+  if(deck[0]===last) [deck[0],deck[1]]=[deck[1],deck[0]]
+  return deck[index%n]
+}
+
 // A newline lets the existing translator resolve both sentences inside a single quotation.
-function officeQuip(s,item,index) {
-  const subject=officeSubject(s,item),lines=officeLines[subject],moves=officeProposals[subject]
-  if(!lines||index>=lines.length) return ''
-  const turn=(s.network.district?.seed||0)+index
-  const line=lines[turn%lines.length]
-  return moves?line+'\n'+moves[turn%moves.length]:line
+function officeLine(s,topic,index,item) {
+  const subject=item?officeSubject(s,item):topic
+  const lines=officeLines[subject],moves=officeProposals[subject]
+  if(!lines?.length) return callFallback
+  const seed=s.network.district?.seed||0
+  const line=officeDraw(lines,seed,index)
+  return moves?.length?line+'\n'+officeDraw(moves,seed,index):line
 }
 
 const officeProposals={}
@@ -87,12 +108,40 @@ Ich habe zweimal gerechnet. Beim zweiten Mal langsamer.|I ran it twice. More slo
 Für Optimismus fehlt mir im Kassenbuch die Spalte.|There’s no column for optimism in my ledger.|Mon livre de caisse n’a pas de colonne optimisme.|Nel libro cassa manca la colonna ottimismo.|Mi libro de caja no tiene columna para el optimismo.|出納帳には楽観という欄がありません。|现金账里没有“乐观”这一栏。
 Für diesen Saldo würde ich keinen Rahmen bestellen.|I wouldn’t frame this balance.|Je ne ferais pas encadrer ce solde.|Questo saldo non lo incornicerei.|Este saldo no lo enmarcaría.|この残高に額縁は要りませんね。|这个余额就别装裱了。
 Ich verschiebe die Anschaffung der goldenen Büroklammer.|I’ll put off buying the gold paper clip.|Je reporte l’achat du trombone en or.|Rimando l’acquisto della graffetta d’oro.|Pospongo la compra del clip de oro.|金のクリップの購入は延期します。|金回形针先不买了。
+Die Kasse stimmt, Chef. Ich hatte so auf einen Rechenfehler gehofft.|The till balances, boss. I was so hoping for a mistake.|La caisse est juste, chef. J’espérais tellement une erreur de calcul.|I conti tornano, capo. Speravo tanto in un errore.|La caja cuadra, jefe. Con la ilusión que me hacía un error de cálculo.|社長、計算は合っています。計算違いならよかったのに。|老板，账算对了。我还指望是自己算错了呢。
+Ich habe die Rechnungen nach Dringlichkeit sortiert. Jetzt liegen alle oben.|I sorted the bills by urgency. They’re all on top now.|J’ai classé les factures par ordre d’urgence. Elles sont toutes dessus.|Ho ordinato le fatture per urgenza. Ora sono tutte in cima.|He ordenado las facturas por urgencia. Ahora están todas encima.|請求書を急ぎ順に並べました。全部いちばん上です。|我把账单按紧急程度排了序。现在全在最上面。
+Wenn ich die Ausgaben auf morgen verschiebe, fehlt uns morgen Geld. Ich bin schon bei Donnerstag.|If I put spending off till tomorrow, we’re short tomorrow. I’m up to Thursday now.|Si je reporte les dépenses à demain, il manquera de l’argent demain. J’en suis déjà à jeudi.|Se rinvio le spese a domani, domani mancheranno i soldi. Sono già a giovedì.|Si aplazo los gastos hasta mañana, mañana faltará dinero. Ya voy por el jueves.|支払いを明日に回すと明日足りません。もう木曜まで試しました。|支出挪到明天，明天就缺钱。我已经试到星期四了。
+Die Einnahmen sind noch unterwegs. Die Ausgaben haben schon die Mäntel ausgezogen.|Income’s still on its way. Expenses have taken their coats off.|Les recettes sont en route. Les dépenses ont déjà enlevé leur manteau.|Le entrate sono per strada. Le uscite si sono già tolte il cappotto.|Los ingresos vienen de camino. Los gastos ya se han quitado el abrigo.|入金はまだ道中です。出費のほうはもう上着を脱いでくつろいでいます。|进账还在路上，开支倒是连大衣都脱了。
+Für den Rotstift beantrage ich jetzt eine Planstelle. Der arbeitet hier Vollzeit.|I’m putting the red pencil on the payroll. It works full time.|Je demande un poste pour le crayon rouge. Il travaille à plein temps.|Chiedo l’assunzione della matita rossa. Lavora a tempo pieno.|Voy a pedir una plaza para el lápiz rojo. Trabaja a jornada completa.|赤鉛筆を正社員にしましょう。もうフルタイムで働いています。|我打算给红笔申请个编制。它都干上全职了。
+Im Kassenbuch ist noch Platz für Einnahmen. Ich halte die Seite auf.|There’s room for receipts in the ledger. I’m holding the page open.|Il reste de la place pour les recettes. Je garde le livre de caisse ouvert.|Nel libro di cassa c’è spazio per le entrate. Tengo aperta la pagina.|En el libro de caja queda sitio para ingresos. Le tengo abierta la página.|出納帳の入金欄にまだ空きがあります。開けておきますね。|现金账上还留着进账的空位。我先把这页摊着。
+Ich habe das Minus eingekreist. Jetzt haben wir wenigstens eine Null drumherum.|I circled the minus sign. At least there’s a zero round it now.|J’ai entouré le moins. Ça nous fait au moins un zéro autour.|Ho cerchiato il meno. Almeno adesso ci gira uno zero intorno.|He rodeado el signo menos. Al menos ahora tiene un cero alrededor.|マイナスを丸で囲みました。これで周りだけはゼロです。|我把负号圈起来了。好歹外面有个零。
+Der schönste Posten im Kassenbuch ist immer noch der Übertrag. Von ganz früher.|The nicest entry in the cashbook is still the balance brought forward. From way back.|La plus belle ligne du livre de caisse reste le solde reporté. Celui d’autrefois.|La voce più bella del registro è ancora il saldo riportato. Di tanti anni fa.|Lo mejor del libro de caja sigue siendo el saldo anterior. El de hace mucho.|出納帳でいちばん立派なのは繰越残高です。ずいぶん昔の。|账上最好看的一笔还是上期结余。很久很久以前的上期。
+Die Bank möchte wissen, wie lange wir das Geld brauchen. Ich habe das Wort »behalten« gestrichen.|The bank wants to know how long we need the money. I crossed out “for keeps”.|La banque demande pour combien de temps on veut l’argent. J’ai rayé « pour toujours ».|La banca chiede per quanto ci servono i soldi. Ho cancellato «per sempre».|El banco pregunta cuánto tiempo necesitamos el dinero. He tachado «para siempre».|銀行がいつまでお金が要るのかと。「ずっと」は消しておきました。|银行问这钱要用多久。我把“永远”划掉了。
+Sie wollten wissen, was wir flüssig haben. Kaffee. Sonst wird es eng.|You asked about liquid assets. Coffee. That’s about it.|Vous vouliez des liquidités. J’ai du café. Pour le reste, c’est juste.|Chiedeva quanta liquidità abbiamo. Caffè. Per il resto siamo stretti.|Preguntaba por la liquidez. Hay café. Poco más.|流動資産ですか？ 液体ならコーヒーが。ほかは厳しいです。|您问流动资金？能流动的就剩咖啡了。
+Beim Wort »Zahlungsziel« hatte ich an etwas gedacht, das der Kunde treffen soll.|I thought a payment target was something the customer was meant to hit.|Je croyais que la date de règlement était un rendez-vous avec le client.|Pensavo che la scadenza fosse un appuntamento anche per il cliente.|Creía que la fecha de pago también figuraba en el calendario del cliente.|支払期日って、お客様の手帳にも載っているものかと。|我还以为付款日期也写在客户的日历上呢。
+Chef, wie schreibt man »vorübergehend«? Die Bank fragt vor allem nach dem Ende.|How do you spell “temporary”, boss? The bank’s keen on the ending.|Comment écrit-on « provisoire », chef ? La banque s’intéresse surtout à la fin.|Come si scrive «temporaneo», capo? Alla banca interessa soprattutto la fine.|¿Cómo se escribe «temporal», jefe? Al banco le interesa sobre todo el final.|社長、「一時的」ってどう書くんでしたっけ。銀行はいつ終わるかが気になるようです。|老板，“暂时”怎么写来着？银行尤其关心这个“时”有多长。
+Ich habe »voraussichtlicher Überschuss« in der Vorlage gelassen. Man hängt ja an alten Bräuchen.|I’ve left “projected surplus” on the form. I do like the old traditions.|J’ai laissé « excédent prévu » sur le formulaire. Je tiens aux traditions.|Ho lasciato «avanzo previsto» sul modulo. Sono affezionata alle tradizioni.|He dejado «superávit previsto» en el impreso. Me gustan las tradiciones.|用紙の「黒字見込み」は残しました。昔ながらの習慣は大事ですから。|表格上的“预计盈余”我没删。老传统嘛，舍不得。
+Wir könnten die Ausgaben halbieren. Die linke Hälfte der Rechnung behält dann der Lieferant.|We could split the bill. The supplier can keep the left half.|On pourrait couper la facture en deux. Le fournisseur garderait la moitié gauche.|Potremmo dividere la fattura a metà. Al fornitore lasciamo quella di sinistra.|Podemos partir la factura en dos. Que el proveedor se quede con la mitad izquierda.|請求額を半分にしましょうか。請求書の左半分は先方にお返しして。|账单可以对半分。左半张留给供货商。
+Ich habe den Saldo in Pfennige umgerechnet. Das war ein Fehler.|I converted the balance into pennies. That was a mistake.|J’ai converti le solde en centimes. Mauvaise idée.|Ho convertito il saldo in centesimi. Pessima idea.|He pasado el saldo a céntimos. Mala idea.|残高を補助通貨の単位に直しました。桁が増えただけでした。|我把余额换算成分了。早知道就不算了。
+Den Kontoauszug habe ich gefaltet. Fangen Sie ruhig mit dem Briefkopf an.|I’ve folded the statement. Ease yourself in with the letterhead.|Je vous tends le relevé plié. Commencez donc par l’en-tête.|Le porgo l’estratto conto piegato. Cominci pure dall’intestazione.|Le dejo el extracto doblado. Empiece por el membrete.|明細書は折っておきました。まずは銀行名からご覧ください。|对账单我折好了。您先看看抬头，缓一缓。
+Die Kasse hat jetzt einen doppelten Boden. Ich habe noch einmal drunter nachgesehen.|I gave the cashbox a false bottom. Just so I could check under it again.|J’ai ajouté un double fond à la caisse. Pour pouvoir encore regarder dessous.|Ho messo un doppio fondo alla cassa. Così ho potuto guardarci sotto un’altra volta.|He puesto un doble fondo en la caja. Así he podido volver a mirar debajo.|金庫を二重底にしました。もう一度、底の下を探せるように。|钱箱改成双层底了。这样还能再翻一次。
+Wenn wir mit guten Aussichten zahlen dürften, könnte der Lieferant sogar rausgeben.|If we could pay in bright prospects, the supplier would owe us change.|Si on payait en belles perspectives, le fournisseur nous rendrait la monnaie.|Se pagassimo in belle prospettive, il fornitore ci darebbe perfino il resto.|Si pagáramos con buenas perspectivas, el proveedor hasta nos daría cambio.|明るい見通しで払えるなら、仕入先からお釣りが来ますよ。|要是能拿美好前景付账，供应商还得找零呢。
+Ihr Füller schreibt wieder, Chef. Bei Schecks würde ich ihn noch etwas schonen.|Your pen works again, boss. I’d go easy on the cheques for now.|Votre stylo remarche, chef. Pour les chèques, je le ménagerais encore un peu.|La penna scrive di nuovo, capo. Per gli assegni la terrei ancora a riposo.|Su pluma ya escribe, jefe. Para los cheques yo le daría un poco más de descanso.|社長、万年筆は直りました。小切手を書くのはもう少し休ませましょう。|老板，钢笔修好了。签支票这事，还让它多歇几天吧。
+Im Zahlungsplan habe ich eine Lücke gefunden. Sie ist genau so groß wie das fehlende Geld.|I found an opening in the payment schedule. Just the size of the shortfall.|J’ai trouvé un trou dans l’échéancier. Il a la taille exacte de ce qui nous manque.|Ho trovato un buco nello scadenzario. È grande quanto la somma che manca.|He encontrado un hueco en el calendario de pagos. Cabe justo el dinero que nos falta.|支払予定表に空きがありました。不足額がぴったり収まる大きさです。|付款计划里有个空当。正好能塞下咱们缺的那笔钱。
+Ich habe die Belege gegen das Licht gehalten. Leider sind die Beträge echt.|I held the receipts up to the light. The figures are genuine, I’m afraid.|J’ai regardé les justificatifs par transparence. Hélas, les montants sont vrais.|Ho guardato le ricevute in controluce. Purtroppo le cifre sono autentiche.|He mirado los recibos al trasluz. Por desgracia, los importes son auténticos.|領収書を光に透かしてみました。残念ながら金額は本物です。|我把收据对着光看了看。很遗憾，金额是真的。
+In der Spalte »verfügbar« steht noch Ihr Name. Hätten Sie kurz Zeit?|Your name’s still under “available”. Got a minute?|Il reste votre nom dans la colonne « disponible ». Vous avez une minute ?|Nella colonna «disponibile» resta il suo nome. Ha un minuto?|En la columna «disponible» aún figura su nombre. ¿Tiene un minuto?|「余裕あり」の欄に社長のお名前が。ちょっとお時間いいですか？|“可用”那栏还剩您的名字。您现在有空吗？
+Ich habe den Gürtel schon enger geschnallt. Die nächste Lochung wäre kostenpflichtig.|I’ve tightened the belt. The next hole costs extra.|J’ai serré la ceinture. Le trou suivant est payant.|Ho già stretto la cinghia. Il prossimo buco si paga.|Ya me he apretado el cinturón. El siguiente agujero se cobra aparte.|もうベルトは締めました。次の穴を開けるのは有料です。|腰带已经勒紧了。再打一个眼得另收费。
+Der Bankdirektor liebt klare Verhältnisse. Ich nehme ihm besser die Brille ab.|The bank manager likes a clear picture. I’d better take his glasses off.|Le directeur de la banque aime y voir clair. Je vais lui enlever ses lunettes.|Al direttore di banca piace vederci chiaro. Meglio togliergli gli occhiali.|Al director del banco le gusta verlo todo claro. Mejor le quito las gafas.|銀行の支店長は見通しの良さを大切にしています。眼鏡は外していただきましょう。|银行经理喜欢看得一清二楚。我还是先摘了他的眼镜吧。
 `)
 officeProposals.cash=registerLocale(`
 Vergleichen Sie die Kreditkonditionen.|Compare loan terms.|Comparez les conditions de prêt.|Confronti le condizioni di credito.|Compare las condiciones del crédito.|融資条件を比べましょう。|比比贷款条件。
 Wann kommt Geld herein?|When is money due in?|Quand encaisse-t-on ?|Quando incassiamo?|¿Cuándo cobramos?|入金予定はいつですか。|什么时候有进账？
 Prüfen wir die nächsten Zahlungen.|Let’s check upcoming payments.|Vérifions les prochains paiements.|Verifichiamo le prossime scadenze.|Revisemos los próximos pagos.|直近の支払いを確認しましょう。|核对近期收支吧。
 Was würde ein Kredit kosten?|What would a loan cost?|Combien coûterait un prêt ?|Quanto costerebbe un prestito?|¿Cuánto costaría un préstamo?|借りたらいくらかかるでしょう。|借钱要付多少利息？
+Welche Rechnung wird zuerst fällig?|Which bill comes due first?|Quelle facture arrive à échéance en premier ?|Quale fattura scade per prima?|¿Qué factura vence primero?|最初に支払う請求書はどれですか？|哪张账单最先到期？
+Reicht der nächste Zahlungseingang, um die Lücke zu schließen?|Will the next payment in cover the gap?|La prochaine rentrée suffira-t-elle à combler le trou ?|Il prossimo incasso basterà a coprire il buco?|¿Bastará el próximo cobro para cubrir el déficit?|次の入金で不足分を補えますか？|下一笔进账够补上缺口吗？
+Prüfen Sie vor dem Bankgespräch, wie viel uns fehlt.|Check how much we’re short before you talk to the bank.|Avant de voir la banque, vérifiez combien il nous manque.|Prima di parlare con la banca, controlli quanto ci manca.|Antes de hablar con el banco, mire cuánto nos falta.|銀行に相談する前に、不足額をご確認ください。|先查清差多少钱，再找银行谈。
+Schauen Sie im Zahlungskalender nach, ob das Geld rechtzeitig kommt.|Check the payment calendar to see if the money will arrive in time.|Vérifiez sur l’échéancier si l’argent arrivera à temps.|Controlli sullo scadenzario se i soldi arriveranno in tempo.|Mire en el calendario de pagos si el dinero llegará a tiempo.|支払カレンダーで入金が間に合うか確認しましょう。|看看收付款日历，钱能及时到账吗？
 `)
 officeLines.arrears=officeQuotes('staff.arrears.ramp','staff.arrears.landlord')
 officeLines.paid=officeQuotes('staff.paid.stairs')

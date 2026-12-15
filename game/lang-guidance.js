@@ -37,14 +37,15 @@ Schließt nur den Hinweis. Kein Auftrag wird erteilt.|Closes the message without
 Die Zahlen haben sich geändert. Bitte erneut prüfen.|The figures have changed. Please check again.|Les chiffres ont changé. Vérifiez à nouveau.|I dati sono cambiati. Ricontrolla.|Las cifras han cambiado. Revísalas.|数値が変わりました。再確認してください。|数字有变，请重新核对。
 `)
 
-// Per-company rotation never draws from the simulation's random stream.
 const officeLines={}
-function officeLine(s,topic,index,item) {
-  if(item&&topic!=='first'&&topic!=='premium') return officeQuip(s,item,index)
-  const lines=officeLines[topic]
-  if(!lines||index>=lines.length) return ''
-  return lines[((s.network.district?.seed||0)+index)%lines.length]
-}
+const [callFallback]=registerLocale(`
+Chef, hätten Sie kurz Zeit? Ich habe vorsichtshalber zwei Minuten mitgebracht.|Got a minute, boss? I brought two, just in case.|Vous avez une minute, chef ? J’en ai apporté deux au cas où.|Ha un minuto, capo? Per sicurezza ne ho portati due.|¿Tiene un minuto, jefe? Por si acaso he traído dos.|社長、今１分いいですか？ 念のため２分持ってきました。|老板，有一分钟吗？我怕不够，带了两分钟来。
+`)
+const quietOffice=registerLocale(`
+Nichts Neues, Chef. Ich habe zur Sicherheit zweimal nachgesehen.|No news, boss. I checked twice, just to be safe.|Rien de neuf, chef. J’ai vérifié deux fois, par précaution.|Niente di nuovo, capo. Per sicurezza ho controllato due volte.|Sin novedades, jefe. Lo he comprobado dos veces por si acaso.|社長、新しいご連絡はありません。念のため二度確認しました。|老板，没新消息。保险起见，我查了两遍。
+Das war alles, Chef. Sie dürfen jetzt auch mal von sich aus arbeiten.|That’s all, boss. Feel free to get some work done unprompted.|C’est tout, chef. Vous pouvez même travailler sans que je vous le rappelle.|È tutto, capo. Ora può anche lavorare di sua iniziativa.|Eso es todo, jefe. Ya puede trabajar por iniciativa propia.|以上です、社長。たまには私に言われる前にお仕事をどうぞ。|说完了，老板。您现在也可以主动干点活了。
+Keine weiteren Nachrichten. Soll ich Ihnen die Ruhe schriftlich bestätigen?|No more messages. Would you like the peace and quiet in writing?|Plus de messages. Vous voulez une attestation de tranquillité ?|Nessun altro messaggio. Vuole il silenzio per iscritto?|No hay más mensajes. ¿Le certifico la tranquilidad por escrito?|伝言は以上です。この静けさ、書面で証明しましょうか？|没有别的留言了。需要我给这份清静开张证明吗？
+`)
 
 officeLines.first=registerLocale(`
 Ich bin Hilde Band. Der erste Auftrag ist da. Ihre Unterschrift auch. Die Ware fehlt noch.|Hilde Band. First order in, signature in. Still waiting for the goods.|Hilde Band. Première commande reçue, signature aussi. Il manque la marchandise.|Hilde Band. Primo ordine arrivato, firma pure. Mancano solo i prodotti.|Hilde Band. Ya tenemos pedido y firma. Solo falta la mercancía.|ヒルデです。注文よし、署名よし。あとは品物ですね。|我是希尔德。订单有了，签名也有了，就差货了。

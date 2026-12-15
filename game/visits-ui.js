@@ -68,7 +68,8 @@ function visitLinks(s,id) {
   if(a.banned) return paragraph('Hausverbot bis '+dateAt(a.banned))
   const contact=(kind,detail)=>button((kind==='boss'?'Direktion':visitRoles[kind])+'<small>'+detail+'</small>','appointment:'+kind+':'+id)
   const role=p.owned?'Weisung erteilen':offersTour(s,p,id)?'Werksführung':'Chefgespräch'
-  const refusal=!a.accepted&&rivalLines.get(rivalContact(s,p)?.door)
+  const refusal=!a.accepted&&visitRecord(s,p,'refusals')!==undefined&&
+    rivalLines.get(rivalContact(s,p)?.door||rivalTurn(s,p,'snub'))
   const reply=refusal?visitorQuestion(s,refusal[0])+'<div class="visit-answer"><b>Am Empfang</b> <span>„'+refusal[1]+'“</span></div>':''
   const info=a.accepted?(a.carpet?'Empfang auf dem roten Teppich':'Chefgespräch möglich'):declinedAppointment(id,s)
   return '<section class="visit-links"><b>'+visitTitle+'</b><div class="visit-contacts">'+
@@ -93,8 +94,8 @@ function visitSpeech(s,v) {
   if(exchange) return visitorQuestion(s,exchange[0])+speech(image,who,exchange[1])
   if(v.bribe&&!v.result) return speech(image,who,'Was für ein hübscher Umschlag. Wo waren wir beim Preis?')
 
-  // No joke is better than a repetition or a price hint about a resolved issue.
-  return '<div class="speech">'+image+'<b>'+who+'</b></div>'
+  // A completed instruction needs a receipt line, not another negotiation.
+  return speech(image,who,visitReplies[v.result?.type])
 }
 
 function visitReceipt(s,v) {

@@ -31,28 +31,33 @@ test('only a new knock chooses a line, keeping it through reload and using fresh
     for(const [kind,scene] of Object.entries(floorScenes)) {
       const t={kind}
       const heard=new Set(),proposals=new Set()
-      for(let i=0;i<scene.observe.length+1;i++) {
+      for(let i=0;i<3*scene.observe.length;i++) {
+        if(i%scene.observe.length===0) {
+          heard.clear()
+          proposals.clear()
+        }
         const w=s.workers[(i+2)%s.workers.length],b=s.briefings
+        b.count++
         const v=b.current={key:kind+'-',serial:w.serial,phase:'knock',start:s.time}
         startFloorLine(s,b,v,w)
         const before=serialize(s)
         startFloorLine(s,b,v,w)
         const line=floorLine(s,v,t,'observe'),reply=floorLine(s,v,t,'propose')
         if(serialize(s)!==before) throw Error('State changed on redraw '+kind)
-        if(i===scene.observe.length) {
-          if(line!==scene.fact) throw Error('Expected factual update '+kind)
-          break
-        }
+        if(!scene.observe.includes(line)||!scene.propose.includes(reply)) throw Error('Missing spoken line '+kind)
         if(heard.has(line)) throw Error('Repeated observation '+kind)
         heard.add(line)
-        if(i<scene.propose.length&&proposals.has(reply)) throw Error('Repeated proposal '+kind)
+        if(i%scene.observe.length<scene.propose.length&&proposals.has(reply)) throw Error('Repeated proposal '+kind)
         proposals.add(reply)
-        if(i===0) {
+        if(i%scene.observe.length===0) {
           s=deserialize(before)
           const next=s.briefings.current
           if(line!==floorLine(s,next,t,'observe')||reply!==floorLine(s,next,t,'propose')) throw Error('Reload '+kind)
         }
       }
+      s.briefings.current.voice=8
+      s=deserialize(serialize(s))
+      if(!scene.observe.includes(floorLine(s,s.briefings.current,t,'observe'))) throw Error('Legacy reminder '+kind)
     }
     ;[s.briefings.voices.heat,s.briefings.voices.chat]
   `,copy)

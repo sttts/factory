@@ -17,7 +17,7 @@ function floorSubject(kind) {
   return kind==='part'?'material':kind
 }
 
-// Select once as the knock begins. A saved mask tracks the first telling across speakers.
+// Select once as the knock begins. Each subject uses every observation before starting another round.
 function startFloorLine(s,b,v,w) {
   if(v.voice!==undefined||!w) return
   const subject=floorSubject(v.key.split('-')[0])
@@ -25,10 +25,12 @@ function startFloorLine(s,b,v,w) {
   if(!scene) return
   const {trust,mood}=rapport(s,w)
   const n=scene.observe.length
-  const heard=(b.voices??={})[subject]||0
+  const mask=(1<<n)-1,previous=(b.voices??={})[subject]&mask
+  const heard=previous===mask?0:previous
   const seed=(s.network.district?.seed||0)+w.serial+w.trait
   const blunt=trust>=65||mood<42||s.hours>8
-  const start=(seed%Math.ceil(n/2)+(blunt?Math.floor(n/2):0))%n
+  const offset=previous===mask?Math.floor(random(districtStream(seed,b.count))*n):seed
+  const start=(offset%Math.ceil(n/2)+(blunt?Math.floor(n/2):0))%n
 
   // Before reusing a proposal, try an observation with a different remedy line.
   const tried=i=>heard&(1<<i)
@@ -42,19 +44,24 @@ function startFloorLine(s,b,v,w) {
       return
     }
   }
-  v.voice=8
 }
 
-// A legacy caller has no recorded choice. The saved speaker and count are stable across redraws.
+// Old saves may have no choice or the exhausted marker 8. Give both a stable spoken line.
 function floorLine(s,v,t,beat) {
   const subject=floorSubject(t?.kind),scene=floorScenes[subject]
   if(!scene) return ''
-  const index=v.voice??(v.serial+s.briefings.count)%scene.observe.length
+  const index=v.voice<scene.observe.length?v.voice:(v.serial+s.briefings.count)%scene.observe.length
   if(beat==='propose'&&subject==='chat'&&!canAddDoor(s)) return staggerAdvice
-  if(index>=scene.observe.length) return beat==='propose'?scene.propose.at(-1):scene.fact
   const lines=scene[beat]
-  return lines[index%lines.length]
+  return lines[index%lines.length]||scene.fact
 }
+
+// A reloaded visit can outlive the problem or the order that cleared it.
+const [pastProblem,pastAdvice,orderedAdvice]=registerLocale(`
+Ich wollte Ihnen ein Problem bringen. Unterwegs ist es mir abhandengekommen.|I was bringing you a problem. I seem to have lost it on the way.|Je vous apportais un problème. Je l’ai perdu en chemin.|Le portavo un problema. Devo averlo perso per strada.|Le traía un problema. Se me ha perdido por el camino.|問題をお持ちしたのですが、途中でなくしてしまいました。|本想给您带个难题来，结果半路上弄丢了。
+Lassen wir es dabei. Sonst fällt uns noch eine Lösung ein.|Let’s leave it there before we come up with a solution.|Restons-en là. On risquerait de trouver une solution.|Lasciamo stare. Rischiamo di trovare una soluzione.|Dejémoslo así, no vaya a ser que encontremos una solución.|この辺にしておきましょう。うっかり解決策が浮かぶ前に。|就这样吧。再聊下去，真要想出解决办法了。
+Der Auftrag ist raus. Das war der Teil, für den wir Sie brauchten.|The order’s in. That was the bit we needed you for.|L’ordre est donné. C’est pour cette partie qu’on avait besoin de vous.|L’ordine è partito. Era per quello che ci serviva lei.|La orden ya está dada. Para esa parte le necesitábamos.|手配は済みました。社長が必要だったのはそこまでです。|单子下好了。需要您出马的就是这一步。
+`)
 
 const [staggerAdvice]=registerLocale(`
 Versetzen wir die Pausen. Dann hat der Wagen auch mal freie Bahn.|Stagger the breaks so the trolley gets a turn.|Décalons les pauses pour laisser passer le chariot.|Scaglioniamo le pause per lasciar passare il carrello.|Escalonemos los descansos para que pase el carro.|休憩をずらして台車を通しましょう。|错开休息时间，让推车也能过。
