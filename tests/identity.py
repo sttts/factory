@@ -423,12 +423,21 @@ def check(engine):
             const r=b.getBoundingClientRect()
             return r.bottom<=innerHeight && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
         })""")
-        # On a short phone the picture and page turn stay put while Hilde's text scrolls.
+
+        # Each page scrolls as one column. The full cover photo starts above the fixed page turn.
+        size = phone.locator('#win-lost [data-action=readingSize]')
+        assert size.get_attribute('aria-label') == 'ウィンドウを最大化'
+        size.tap()
+        assert phone.locator('#win-lost').bounding_box() == dict(x=0, y=0, width=320, height=480)
+        size.tap()
         photograph = article.locator('.last-photo')
         first = photograph.bounding_box()
-        assert first['y']+first['height'] <= phone.locator('#win-lost .group').bounding_box()['y']
-        offset = article.locator('.front-copy').evaluate('el=>{el.scrollTop=500; return el.scrollTop}')
-        assert offset > 0 and photograph.bounding_box() == first
+        footer = phone.locator('#win-lost .group')
+        controls = footer.bounding_box()
+        assert first['y']+first['height'] <= controls['y']
+        offset = article.evaluate('el=>{el.scrollTop=500; return el.scrollTop}')
+        assert offset > 0 and photograph.bounding_box()['y'] < first['y']
+        assert footer.bounding_box() == controls
         phone.locator('[data-action=readVerdict]').tap()
         assert '最後の決算' in article.inner_text()
         assert article.evaluate('a=>a.scrollWidth<=a.clientWidth')
@@ -438,7 +447,7 @@ def check(engine):
         phone.locator('[data-action=compareVerdict]').tap()
         assert not track.locator('path.example').is_visible()
         phone.locator('[data-action=returnVerdict]').tap()
-        assert article.locator('.front-copy').evaluate('el=>el.scrollTop') == offset
+        assert article.evaluate('el=>el.scrollTop') == offset
         assert article.inner_text() == before
         phone.locator('#win-lost [data-action="panel:clock"]').tap()
 

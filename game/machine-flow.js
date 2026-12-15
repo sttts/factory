@@ -248,6 +248,7 @@ function flowRoom(win) {
 function focusLocation(win,u,v,zoom,w=0,h=0) {
   sceneDirty=true
   const preview=win?.isConnected
+  if(preview&&win.classList.contains('reading-large')) expandReading(win,false)
   if(preview) win.classList.add('map-preview')
   const room=preview?flowRoom(win):{left:0,right:camera.width,top:0,bottom:camera.height}
   if(preview&&camera.width>760) {
@@ -300,6 +301,7 @@ function frameMachine(s,force=false) {
     const nodes=[...new Set(links.flatMap(e=>[e.from,e.to]))]
     return {...g,nodes,links,queues:new Set(['cart','pack'])}
   }
+  if(force&&win.classList.contains('reading-large')) expandReading(win,false)
   const data=graph()
   const room=flowRoom(win)
   const {left,right,top,bottom}=room

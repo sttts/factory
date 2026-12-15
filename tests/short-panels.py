@@ -9,12 +9,18 @@ from founding import department, found_workshop
 
 def check(engine):
     with engine.launch() as browser:
-        page = browser.new_page(viewport={'width': 568, 'height': 320}, has_touch=True, locale='de-DE')
-        page.set_default_timeout(12000)
         errors = []
-        page.on('pageerror', lambda error: errors.append(str(error)))
-        page.goto((Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri(), timeout=30000)
-        found_workshop(page)
+
+        def workshop(width, height, touch):
+            tab = browser.new_page(viewport={'width': width, 'height': height}, has_touch=touch, locale='de-DE')
+            tab.set_default_timeout(12000)
+            tab.on('pageerror', lambda error: errors.append(str(error)))
+            tab.goto((Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri(), timeout=30000)
+            found_workshop(tab)
+            tab.evaluate("setHints('off');panels.replaceChildren();updateUI(true)")
+            return tab
+
+        page = workshop(568, 320, touch=True)
         js = page.evaluate
 
         def capture(name):
@@ -22,7 +28,6 @@ def check(engine):
                 page.screenshot(path=Path(gettempdir()) / f'ftd-short-{name}.png')
 
         # Open the live alarm on top of a report. A visit alone must never settle the strike.
-        js("setHints('off');panels.replaceChildren();updateUI(true)")
         department(page, 'market', 'market', touch=True)
         js("Object.assign(state,{union:true,strike:1,strikeSince:state.month,mood:30});updateUI(true)")
         strike = page.locator('[data-event=strike] button')
@@ -55,6 +60,23 @@ def check(engine):
         page.locator('#win-order [data-action="panel:product"]').tap()
         offers = page.locator('#win-product')
         capture('offers')
+
+        # WebKit can round a dynamic viewport unit down by 1/64 of a pixel.
+        def fills_phone(panel):
+            return panel.evaluate("""el=>{
+                const r=el.getBoundingClientRect()
+                return !r.left && !r.top && el.offsetWidth===innerWidth && el.offsetHeight===innerHeight
+            }""")
+
+        # Give a long list the whole phone, then restore its size without losing the route back.
+        size = offers.locator('[data-action=readingSize]')
+        initial = offers.bounding_box()
+        size.tap()
+        assert fills_phone(offers)
+        assert size.get_attribute('aria-pressed') == 'true'
+        assert offers.locator('.content').evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        size.tap()
+        assert offers.bounding_box() == initial
         back = offers.locator('[data-action=returnProduct]')
         assert back.count() == 1 and 'Auftragsbuch' in back.inner_text()
         assert not offers.locator('[data-action=back]').count()
@@ -99,12 +121,44 @@ def check(engine):
         atlas = desk('region')
         atlas.locator('[data-action="panel:groupDesk"]').tap()
         group = desk('groupDesk', 'locate:0')
+
+        # Showing the site from a maximised window must free the map and leave the next action usable.
+        size = group.locator('[data-action=readingSize]')
+        size.tap()
+        assert fills_phone(group)
+        group.locator('[data-action="locate:0"]').tap()
+        assert size.get_attribute('aria-pressed') == 'false'
+        desk('groupDesk', 'locate:0')
         group.locator('[data-action="groupView:bids"]').tap()
         desk('groupDesk', 'visit:')
         group.locator('[data-action=back]').tap()
         atlas.locator('[data-action=close]').first.tap()
         page.locator('[data-tool=fleet]').tap()
         desk('fleet')
+
+        # Keep the width and bottom edge while dragging. Remember the new height when reopened.
+        page.close()
+        page = workshop(1366, 820, touch=False)
+        department(page, 'paper')
+        report = page.locator('#win-paper')
+        before = report.bounding_box()
+        grip = report.locator('.height-grip.upper').bounding_box()
+        page.mouse.move(grip['x'] + 80, grip['y'] + 2)
+        page.mouse.down()
+        page.mouse.move(grip['x'] + 80, grip['y'] + 102, steps=4)
+        page.mouse.up()
+        after = report.bounding_box()
+        assert before['width'] == after['width']
+        assert abs(before['height'] - after['height'] - 100) <= 1
+        assert abs(after['y'] - before['y'] - 100) <= 1
+        report.locator('[data-action=close]').click()
+        department(page, 'paper')
+        assert report.bounding_box()['height'] == after['height']
+        size = report.locator('[data-action=readingSize]')
+        size.press('Space')
+        assert report.bounding_box()['height'] > after['height'] and not page.evaluate('speed')
+        size.press('Enter')
+        assert report.bounding_box()['height'] == after['height']
         assert not errors, errors[:2]
 
 

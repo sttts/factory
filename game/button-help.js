@@ -13,6 +13,7 @@ function moveHelp() {
   return canRotate()?tr('Zieh am Pfeilkreuz. Mit Rechtsklick oder Leertaste kannst du dabei drehen. Per Touch erst aufs Pfeilkreuz tippen, dann auf ↻.'):actionHelp('edit','move')
 }
 function buttonHelp(btn) {
+  if(btn.dataset.action==='readingSize') return actionHelp('readingSize',btn.getAttribute('aria-pressed')==='true'?'restore':'open')
   if(btn.dataset.news) return actionHelp(btn.dataset.news==='open'?'extraPage':'close')
   if(btn.dataset.call) return guidanceHelp(btn)
   if(btn.matches('#notifications [role=button]')) return btn.getAttribute('aria-label')
