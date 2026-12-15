@@ -139,11 +139,10 @@ function readGame(id) {
 
 function installPersistence() {
   installHandover()
-  const entries=gameEntries()
+
+  // Only resume a company this tab selected, even when an older save has no timestamp.
   const remembered=rememberedGame()
-  const current=entries.find(e=>e.id===remembered)
-  const legacy=entries.find(e=>e.id==='main'&&readSlot('saved','main')===null)
-  if(current||legacy) selectGame((current||legacy).id)
+  if(remembered&&gameEntries().some(e=>e.id===remembered)) selectGame(remembered)
   else showGames()
 
   // A tab can be discarded without a pagehide event. Try a vacant lock without disturbing a live owner.

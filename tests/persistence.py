@@ -351,7 +351,8 @@ def check_old_mill(browser, origin, errors):
         page.goto(origin + '/previous')
         js("data=>localStorage.setItem('factory-autosave',data)", checkpoint)
         page.goto(origin + '/factory/')
-        page.wait_for_function('hasControl && gameId==="main" && !speed')
+        choose(page, 'main')
+        assert js('gameId==="main" && !speed')
         assert js('JSON.parse(readSlot("resume")).version') == 5
         assert js('readSlot("autosave")') == checkpoint
         assert js('[state.money,state.assetValue,state.stock[24]]') == [mill['money'], mill['assetValue'], 10]
@@ -408,11 +409,22 @@ def check(engine, origin):
         page = context.new_page()
         js = page.evaluate
 
-        # A first-edition monthly checkpoint is resumed and converted without touching its original.
+        # A first-edition checkpoint must not bypass the title screen or block a new founding.
         page.goto(origin + '/previous')
         js("text=>localStorage.setItem('factory-autosave',text)", legacy)
         page.goto(origin + '/factory/')
-        page.wait_for_function('hasControl')
+        assert page.locator('#games.splash[open] #boxArt').is_visible()
+        assert page.locator('#gameList [data-game="main"] time').inner_text() == 'Älterer Spielstand'
+        page.locator('#newCompany').click()
+        assert page.locator('#industries').is_visible() and page.locator('#foundingAdvice').is_visible()
+        page.locator('#registrySecondary').click()
+        assert page.locator('#games.splash[open]').is_visible()
+        assert js('!gameId && !hasControl && readSlot("resume","main")===null && readSlot("saved","main")===null')
+        assert js('readSlot("autosave","main")') == legacy
+
+        # Only choosing the old company migrates it and asks for its missing names.
+        choose(page, 'main')
+        assert js('registry.open && registry.mode==="legacy"')
         assert js('speed===0 && state.debt===100 && state.doors.has(6)')
         assert js('JSON.parse(readSlot("resume")).version') == 5
         assert js('readSlot("autosave")') == legacy

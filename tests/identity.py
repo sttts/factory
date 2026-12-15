@@ -396,7 +396,7 @@ def check(engine):
         check_title_menu(context.new_page())
         assert not errors, errors[:2]
 
-        # A small touch viewport resumes an existing legacy save without asking for a file.
+        # A small touch viewport can choose an existing legacy save after reloading the menu.
         phone = browser.new_page(viewport={'width': 320, 'height': 480}, has_touch=True, locale='ja-JP')
         phone.set_default_timeout(6500)
         phone.goto(url, timeout=30000)
@@ -423,6 +423,8 @@ def check(engine):
         phone.set_viewport_size({'width': 320, 'height': 480})
         phone.evaluate("value=>localStorage.setItem('factory-autosave',value)", (root / 'tests/fixtures/factory-1.json').read_text())
         phone.reload(timeout=30000)
+        assert phone.locator('#games[open]:not(.splash)').is_visible()
+        phone.locator('#gameList [data-game="main"]').tap()
         phone.wait_for_function('state.debt===100 && registry.open')
         assert not phone.locator('#industry').is_visible()
         assert not advice.is_visible() and not phone.locator('#foundingFunds').is_visible()

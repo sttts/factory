@@ -43,6 +43,7 @@ def play(engine):
         page.goto(url + 'previous')
         js("text=>localStorage.setItem('factory-autosave',text)", legacy)
         page.goto(url, timeout=30000)
+        page.locator('#gameList [data-game="main"]').click()
         page.wait_for_function('hasControl')
         assert js("state.debt===100 && state.doors.has(6) && gameId==='main'")
         page.locator('#registrySecondary').click()

@@ -197,6 +197,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     legacy = (root / 'tests/fixtures/factory-1.json').read_text()
     first.evaluate("old=>localStorage.setItem('factory-autosave',old)", legacy)
     first.reload()
+    first.locator('#gameList [data-game="main"]').click()
     first.wait_for_function('hasControl')
     assert first.evaluate("!state.problemHistory && !state.problemFollowup && state.debt===100")
     found_company(first)
