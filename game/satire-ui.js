@@ -127,10 +127,11 @@ function detectiveNote(result,status,confirmed) {
 function receptionPanel(s,win) {
   const report=productionDiagnosis(s)
   const paid=s.advisorMonth===s.month
-  const intro=appointmentRequest(s)+receptionMessage(s,win)+
+  const intro=appointmentRequest(s)+receptionMessage(s,win)+decisionTray(s,win)+
     '<div class="book-bar">'+readingInvitation(s)+button('Nachschlagen','deskBook:index')+'</div>'+
     panelFold('guidance','Hinweise anpassen',guidanceSettings(s))+deskMemory(s)+
-    group(link('Werkskantine','canteen'),link('Bewerbungspost','hire'),link('Engpässe','constraints'))+
+    '<div class="reception-links">'+link('Werkskantine','canteen')+link('Bewerbungspost','hire')+
+    managementLink()+link('Engpässe','constraints')+'</div>'+
     '<hr><b>Betriebsberatung</b>'
   const summary=intro+adviceComparison(s,report)
   if(!report.primary) return summary+paragraph(asides.noWork)

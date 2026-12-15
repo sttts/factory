@@ -155,6 +155,37 @@ def run(engine):
         capture('reminder')
         act('go')
         assert page.locator('#win-shipping').is_visible()
+
+        # Acknowledging a phone call leaves the post open until the player hires someone.
+        js("""()=>{
+          panels.replaceChildren()
+          state=startShift()
+          dispatch(state)
+          state.money=500
+          state.guidance=newGuidance()
+          manualRoutine(state,'buying')
+          manualRoutine(state,'buying')
+          chooseCall(state,businessAdvice(state).filter(c=>c.role==='buying'),0)
+          finishCall(state,'read')
+          state=deserialize(serialize(state))
+          openPanel('reception')
+        }""")
+        card = desk.locator('[data-decision="expansion.manage.buying"]')
+        assert card.is_visible()
+        assert desk.locator('.hilde-questions').evaluate('''el=>el.getBoundingClientRect().bottom<=
+          el.closest('.hilde-note').querySelector('.hilde-speech').getBoundingClientRect().top''')
+        card.locator('[data-call=decide-later]').click()
+        card.locator('[data-call=remind-5]').click()
+        assert '5:00' in card.locator('summary').inner_text()
+        card.locator('[data-call=do-manage]').click()
+        office = page.locator('#win-management')
+        office.locator('.title [data-action=close]').click()
+        assert card.is_visible()
+        card.locator('[data-call=do-manage]').click()
+        office.locator('[data-action="officer:buying-1"]').click()
+        office.locator('.title [data-action=close]').click()
+        assert desk.is_visible() and not card.count()
+        assert js("executive(state,'buying')[0]") == 'Rosa Vorrat'
         assert not errors, errors
         print(engine.name, 'reception, bank callbacks, payroll, rival, worker, invoice and 21 layouts OK', flush=True)
 

@@ -59,6 +59,9 @@ function checkGuidance(s,fail) {
     delete g.later
   }
   checkReminders(g,key,fail)
+  if(g.decisions!==undefined&&(!g.decisions||typeof g.decisions!=='object'||Array.isArray(g.decisions)||
+    Object.entries(g.decisions).some(([id,value])=>!key(id)||!officeSubjects.includes(id.split('.')[0])||
+      !['open','declined'].includes(value)))) fail()
 }
 
 // A staff demand, a dangerous situation or an invention never needs Hilde's permission.
@@ -79,18 +82,74 @@ function familiarBusiness(s,topic) {
   return false
 }
 
+// The tray holds references, never prices, executable commands or copies of orders.
+function officeDecision(item) {
+  if(item.topic==='supply') return !!item.gap||!item.next||!!item.qty
+  return ['order','premium','research','expansion','cash','board'].includes(item.topic)
+}
+
+// Recover calls acknowledged in older games. A notice of payment is not a decision.
+function decisionIndex(g,items) {
+  const entries={}
+
+  // Briefly lacking the budget for a post does not undo a refusal.
+  for(const [key,value] of Object.entries(g?.decisions||{})) {
+    if(value==='declined'&&key.startsWith('expansion.manage.')) entries[key]=value
+  }
+  for(const item of items) {
+    const {key}=item
+    if(!officeDecision(item)) continue
+    const saved=g?.decisions?.[key]
+    if(saved) entries[key]=saved
+    else if(g?.call?.key===key||g?.reminders?.[key]!==undefined||
+      !g?.decisions&&g?.history.some(n=>n.key===key)) entries[key]='open'
+  }
+  return entries
+}
+
+// Even a quiet office can show affordable candidates on request after a takeover.
+function pendingDecisions(s,items=businessAdvice(s)) {
+  const g=s.guidance,entries=decisionIndex(g,items)
+  return items.filter(item=>entries[item.key]==='open'||item.role&&!entries[item.key]&&
+    !g?.muted.includes(item.topic)).sort((a,b)=>
+      Number(!!g?.reminders?.[a.key])-Number(!!g?.reminders?.[b.key]))
+}
+
+// Declining Hilde's suggestion never cancels a contract or silences the next warning.
+function respondToDecision(s,key,minutes) {
+  const items=businessAdvice(s)
+  if(!pendingDecisions(s,items).some(item=>item.key===key)) return false
+  if(minutes!==null&&!reminderMinutes.includes(minutes)) return false
+  const g=s.guidance??=newGuidance()
+  g.decisions=decisionIndex(g,items)
+  g.decisions[key]=minutes===null?'declined':'open'
+  if(g.call?.key===key) finishCall(s,minutes===null?'read':'later',minutes)
+  else if(minutes!==null) postponeReminder(g,key,minutes)
+  else pruneReminders(g,id=>id!==key)
+  return true
+}
+
+function requestedReminder(g,item,level) {
+  return level<3&&item.topic!=='first'&&g.reminders?.[item.key]===0
+}
+
 function officeCandidate(s,items,level) {
   const g=s.guidance
   let best
   for(const item of items) {
     const {topic,key,rank}=item
-    if(!officeSubjects.includes(topic)||rank<officeMinimum[level]||best&&best.rank>=rank) continue
-
-    // A postponed conversation must not suppress a different safety or cash warning.
     const reminder=g.reminders?.[key]
-    if(reminder>0) continue
+    if(!officeSubjects.includes(topic)||best&&best.rank>=rank||reminder>0||
+      g.decisions?.[key]==='declined'||rank<90&&g.muted.includes(topic)) continue
+
+    // An explicit reminder can revisit an acknowledged proposal, never a muted subject.
+    if(requestedReminder(g,item,level)) {
+      best=item
+      continue
+    }
+    if(rank<officeMinimum[level]) continue
     if(topic==='first'&&(!g.welcome||level>0||s.time>22&&reminder!==0)) continue
-    if(rank<90&&g.muted.includes(topic)||g.history.some(n=>n.key===key)) continue
+    if(g.history.some(n=>n.key===key)) continue
     if(rank<70&&reminder!==0&&familiarBusiness(s,topic)) continue
     const last=g.history.find(n=>n.topic===topic)
     if(last&&s.time-last.at<(rank>=90?8:rank>=70?24:MONTH*3)) continue
@@ -139,9 +198,11 @@ function officeSubject(s,item) {
 function chooseCall(s,items,level) {
   const g=s.guidance
   pruneReminders(g,key=>items.some(item=>item.key===key))
+  if(g.decisions||g.history.length||g.call||g.reminders) g.decisions=decisionIndex(g,items)
   if(g.call) {
     const live=items.find(i=>i.key===g.call.key&&i.topic===g.call.topic)
-    if(live&&live.rank>=officeMinimum[level]&&!items.some(i=>i.rank>=90&&i.rank>live.rank)) return live
+    if(live&&(live.rank>=officeMinimum[level]||requestedReminder(g,live,level))&&
+      !items.some(i=>i.rank>=90&&i.rank>live.rank)) return live
     finishCall(s,'expired')
   }
   const item=officeCandidate(s,items,level)
@@ -152,5 +213,6 @@ function chooseCall(s,items,level) {
   const line=previous?previous.line+1:0
   recordBusinessCall(s,item)
   g.call={key,topic,subject,line,at:s.time}
+  if(officeDecision(item)) (g.decisions??={})[key]='open'
   return item
 }

@@ -118,11 +118,18 @@ function investmentCalls(s,add,budget) {
       if(cost<=budget) add('research',tech,53,'brow',{tech,cost,remaining:budget-cost})
     }
   }
+
+  // A second vacancy cannot displace an open application. Each takeover has its own appointment.
   if(!goal||goal==='director') {
-    const role=goal==='director'||routineSuggested(s,'director')?'director':routineRoles.find(r=>routineSuggested(s,r))
-    if(role&&routineSuggested(s,role)) {
-      const wage=role==='director'?directorSalary(plantAt(s,s.routines.takeover.id)):
-        executive(s,role)?0:executiveNames[role][1][3]
+    if(!s.routines?.declined.includes('director')) {
+      for(const p of allPlants(s)) {
+        if(p.owned&&!p.director&&3*directorSalary(p)<=budget)
+          add('expansion','manage.director.'+p.id,51,'listen',{role:'director',site:p.id})
+      }
+    }
+    if(!goal) for(const role of Object.keys(executiveNames)) {
+      if(!routineSuggested(s,role)) continue
+      const wage=executive(s,role)?0:Math.max(...executiveNames[role].slice(1).map(person=>person[3]))
       if(3*wage<=budget) add('expansion','manage.'+role,51,'listen',{role})
     }
   }
@@ -149,7 +156,7 @@ function investmentCalls(s,add,budget) {
       const points=goal==='control'?51-holding(plant):1
       const cost=stakeValue(plant,points)
       if(cost+(points+holding(plant)>=51?3*siteFor(plant).fee:0)<=budget) {
-        add('expansion','stake.'+plant.id,42,'brow',{plant,points,cost})
+        add('expansion','stake.'+plant.id+'.'+holding(plant),42,'brow',{plant,points,cost})
       }
     }
   }

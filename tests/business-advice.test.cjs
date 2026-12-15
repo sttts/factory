@@ -181,3 +181,87 @@ test('investment advice respects the chosen ambition and free knowledge is not o
   `)
   assert.deepEqual([...flags],[false,undefined,true,true])
 })
+
+test('the desk carries a read research proposal across old and new saves while its budget is still safe',()=>{
+  const flags=run(`
+    const s=startShift()
+    dispatch(s)
+    s.money=500
+    s.guidance=newGuidance()
+    const research=businessAdvice(s).filter(c=>c.topic==='research')
+    const project=chooseCall(s,research,0)
+    finishCall(s,'read')
+    const saved=serialize(s)
+    const active=pendingDecisions(s)
+    if(saved!==serialize(s)) throw Error('Rendering the tray changed the books')
+    delete s.guidance.decisions
+    const copy=deserialize(serialize(s))
+    const legacy=pendingDecisions(copy).map(it=>it.key)
+    copy.money=100
+    ;[active.length,active[0].key===project.key,legacy.includes(project.key),pendingDecisions(copy).length,
+      respondToDecision(copy,project.key,5)]
+  `)
+  assert.deepEqual([...flags],[1,true,true,0,false])
+})
+
+test('applications survive acknowledgement and explicit reminders, and disappear after a hire or a refusal',()=>{
+  const values=run(`
+    const s=startShift()
+    dispatch(s)
+    s.money=500
+    s.guidance=newGuidance()
+    for(const role of ['buying','sales']) {
+      manualRoutine(s,role)
+      manualRoutine(s,role)
+    }
+    const before=serialize(s)
+    const cards=pendingDecisions(s)
+    if(before!==serialize(s)) throw Error('Unsolicited save')
+    const job=chooseCall(s,cards,0)
+    finishCall(s,'read')
+    if(!respondToDecision(s,job.key,2)||!respondToDecision(s,cards[1].key,null)) throw Error('Missing proposal')
+    const copy=deserialize(serialize(s))
+    const visible=pendingDecisions(copy)
+    advanceReminders(copy,119)
+    const early=chooseCall(copy,businessAdvice(copy).filter(c=>c.role),0)
+    advanceReminders(copy,1)
+    const reminded=chooseCall(copy,businessAdvice(copy).filter(c=>c.role),2)
+    if(chooseCall(copy,businessAdvice(copy),2)?.key!==job.key) throw Error('Reminder immediately disappeared')
+    appointExecutive(copy,0,job.role,1)
+    copy.money=1
+    chooseCall(copy,businessAdvice(copy),3)
+    copy.money=500
+    chooseCall(copy,businessAdvice(copy),3)
+    const after=deserialize(serialize(copy))
+    ;[cards.length,visible.length,!!early,reminded?.key===job.key,!!after.guidance.reminders,
+      pendingDecisions(after).length,!!after.guidance.call,!!executive(after,cards[1].role)]
+  `)
+  assert.deepEqual([...values],[2,1,false,true,false,0,false,false])
+})
+
+test('each controlled factory has its own appointment and its own reminder',()=>{
+  const values=run(`
+    const s=startShift()
+    dispatch(s)
+    s.money=100000
+    tradeShares(s,plantAt(s,1),51)
+    const one=pendingDecisions(s).find(t=>t.site===1)
+    respondToDecision(s,one.key,10)
+    tradeShares(s,plantAt(s,2),51)
+    const copy=deserialize(serialize(s))
+    const both=pendingDecisions(copy).filter(t=>t.role==='director')
+    setPlantDirector(copy,plantAt(copy,2),true)
+    const pending=pendingDecisions(copy).filter(t=>t.role==='director')
+    setPlantDirector(copy,plantAt(copy,1),true)
+    chooseCall(copy,businessAdvice(copy),3)
+    ;[both.length,both[0].site,pending.length,pending[0].key===one.key,
+      pendingDecisions(copy).length,!!copy.guidance.reminders]
+  `)
+  assert.deepEqual([...values],[2,2,1,true,0,false])
+})
+
+test('a save cannot inject a command into the decision tray',()=>{
+  for(const decisions of ['null','[]','{"research.1":"buy"}','{"invalid":"open"}','{"research.<img>":"open"}']) {
+    assert.throws(()=>run(`const s=startShift();s.guidance=newGuidance();s.guidance.decisions=${decisions};deserialize(serialize(s))`),/Dateiformat/)
+  }
+})

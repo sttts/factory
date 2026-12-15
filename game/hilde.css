@@ -6,12 +6,29 @@
   border-bottom:3px double #95754e;
   overflow-wrap:anywhere;
 }
-.hilde-speech {
-  display:flex;
-  gap:12px;
+.hilde-heading {
+  display:grid;
+  grid-template-columns:108px minmax(0,1fr);
   align-items:center;
-  font-size:17px;
+  gap:6px 12px;
 }
+.hilde-heading .hilde-portrait { width:100%; grid-row:span 2 }
+.hilde-heading strong { color:#7f2e21; font-size:19px }
+.hilde-heading time { float:right; margin-top:4px; font-size:13px; font-weight:bold; color:#735231 }
+.hilde-heading div > span { display:block }
+.hilde-questions,.hilde-pages { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }
+.hilde-pages { margin-top:9px }
+.hilde-speech {
+  margin-top:10px;
+  padding:9px 10px 10px;
+  border-left:4px solid #228d80;
+  background:#fff8df;
+}
+.hilde-stamp { display:block; font-size:13px; color:#735231; margin-bottom:5px }
+.hilde-speech:has(.hilde-stamp) { border-color:#997447 }
+.hilde-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:9px }
+.hilde-actions > * { flex:auto; min-width:0 }
+.hilde-actions .hilde-caption { display:flex; align-items:center; margin:0 }
 .hilde-portrait {
   flex:0 0 36%;
   max-width:151px;
@@ -22,9 +39,7 @@
   border-radius:42% 42% 16% 16%;
   box-shadow:1px 2px #c09961;
 }
-.hilde-speech strong { display:block; font-size:18px; color:#7f2e21 }
-.hilde-speech time { display:block; font-size:12px; font-weight:bold; color:#735231 }
-.window .hilde-speech p { margin:5px 0; font:italic 17px/1.26 Georgia,serif }
+.window .hilde-speech p { margin:0; font:italic 17px/1.26 Georgia,serif }
 .hilde-caption,.hilde-receipt {
   margin:7px 0;
   background:#ffdf91;
@@ -32,12 +47,38 @@
   padding:5px 8px;
   font-weight:bold;
 }
-.hilde-note .group { margin:7px 0 0 }
-.hilde-note button[data-action="hilde:go"] { border-width:3px; background:linear-gradient(#c0f6dd,#83dacf) }
-@media (max-width:500px) {
-  .hilde-speech { gap:8px }
+
+/* Keep the questions still when a longer reply opens in a bottom-aligned phone window. */
+@media (max-width:760px) {
+  .window.reception { height:min(655px,100%) }
+}
+@media (max-width:460px) {
+  .hilde-heading { grid-template-columns:90px minmax(0,1fr); gap:8px 10px }
+  .hilde-heading .hilde-portrait { grid-row:auto }
+  .hilde-heading time { float:none; display:block; margin:0 }
+  .hilde-questions { grid-column:1/-1 }
   .window .hilde-speech p { font-size:16px }
-  .hilde-portrait { flex-basis:33% }
+}
+
+/* A short list of live proposals, separate from the dated notes and Hilde's book. */
+.reception-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:9px; overflow-wrap:anywhere }
+.hilde-decisions { margin-bottom:9px; overflow-wrap:anywhere }
+.hilde-decisions h4 { display:flex; align-items:center; gap:7px; margin:9px 0 6px; font-size:16px }
+.hilde-decisions h4 b { padding:2px 7px; border-radius:12px; color:#fff9de; background:#18665f; font-size:13px }
+.hilde-decisions details { background:#fffaf0; border:1px solid #ba9562; border-left:4px solid #c57a28; border-radius:5px; margin-top:5px; padding:0 9px }
+.hilde-decisions summary { cursor:pointer; padding:8px 0; font-weight:bold; color:#713c1b }
+.hilde-decisions summary small { margin-left:9px; white-space:nowrap; color:#913a00 }
+.window .hilde-decisions p { font:italic 16px/1.22 Georgia,serif; margin:0 0 6px }
+.decision-facts { font-size:14px; font-weight:bold; line-height:1.26 }
+.decision-actions,.decision-times { display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; margin:8px 0 }
+.decision-actions button,.decision-times button { flex:auto; min-width:0 }
+.decision-actions [data-intent=snooze] { background:linear-gradient(#fff5d5,#ffbd68); color:#83370d; border-color:#9f490c }
+.decision-actions [data-intent=snooze]::after { content:'▾'; margin-left:5px }
+.decision-actions [aria-expanded=true]::after { content:'▴' }
+.decision-times b { font-size:14px; align-self:center; color:#713c1b }
+@media (max-width:460px) {
+  .decision-actions button:first-child,.decision-times b { flex-basis:100% }
+  .decision-actions button,.decision-times button { min-height:38px }
 }
 
 /* A call leaves the clock, the left tools and the right notification column usable. */

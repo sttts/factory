@@ -30,16 +30,18 @@ function receptionMessage(s,win={}) {
   const live=!index&&hildeLive(s,note,items),filed=win.hildeQuiet||index>0||!live
   const line=note&&!win.hildeQuiet&&(live||win.hildeReading)?hildeLines.get(note.id):null
   const copy='„'+(line?hildeText(line):officeDraw(quietOffice,s.network.district?.seed||0,s.month))+'“'
-  const date=line?note.month:s.month
-  const heading=line&&filed?'Aus Hildes Kalender':'Hilde Band'
-  const controls=[]
   win.hildeCurrent=line&&!filed?note:null
   hildePoses.set(s,line&&!filed?hildePose(line):null)
 
-  // Keep the original subject and numbers alongside old messages, with no executable old commands.
-  const body='<div class="hilde-speech">'+hildePortrait(line?.face||'listen')+
-    '<div><strong>'+heading+'</strong>'+(line&&filed?'':'<span>Deine Chefsekretärin</span>')+
-    '<time>'+dateAt(date)+'</time>'+paragraph(copy)+'</div></div>'
+  // Keep the questions beside Hilde, independent of the length or date of her answer.
+  const heading='<div class="hilde-heading">'+hildePortrait(line?.face||'listen')+
+    '<div><strong>Hilde Band</strong><time>'+dateAt(s.month)+'</time><span>Deine Chefsekretärin</span></div>'+
+    '<div class="hilde-questions">'+button('Was ist wichtig?','hilde:today')+
+    button('Sonst noch etwas?','hilde:next',!line)+'</div></div>'
+
+  // Keep each archived answer with its original figures and without a live action.
+  const stamp=line&&filed?'<strong class="hilde-stamp"><span>Aus Hildes Kalender</span> · '+dateAt(note.month)+'</strong>':''
+  const controls=[]
   if(line) {
     const subject=filed?note:live
     const status=note.brief&&(hildeStatus[line.topic]||titles[line.panel])
@@ -48,19 +50,18 @@ function receptionMessage(s,win={}) {
     if(!filed) {
       const [command,arg]=live.action.split(':')
       const target=command==='panel'?arg:command==='showApplicant'?'hire':command
-      const actions=[button('→ '+(command==='locateTool'?live.subject:titles[target]),'hilde:go')]
-      if(hildeAnswers(line.topic)) actions.push(button('Sagen Sie, ich bin bei der Bank.','hilde:excuse'))
+      controls.push(button(command==='locateTool'?live.subject:titles[target],'hilde:go'))
+      if(hildeAnswers(line.topic)) controls.push(button('Sagen Sie, ich bin bei der Bank.','hilde:excuse'))
       if(hildeAnswers(line.topic)||line.topic==='cash.excused')
-        actions.push(button('Bis Monatsende gleiche ich aus.','hilde:promise'))
-      controls.push(group(...actions))
+        controls.push(button('Bis Monatsende gleiche ich aus.','hilde:promise'))
     }
   }
-  const browse=[button('Was ist wichtig?','hilde:today'),button('Sonst noch etwas?','hilde:next',!line)]
-  if(history.length>1||history.length&&!line) {
-    browse.push(button('← Frühere Notiz','hilde:older',!!line&&index===history.length-1))
-    browse.push(button('→ Neuere Notiz','hilde:newer',!index))
-  }
-  return '<section class="hilde-note">'+body+controls.join('')+group(...browse)+'</section>'
+
+  const archive=history.length>1||history.length&&!line?
+    '<div class="hilde-pages">'+button('← Frühere Notiz','hilde:older',!!line&&index===history.length-1)+
+    button('→ Neuere Notiz','hilde:newer',!index)+'</div>':''
+  return '<section class="hilde-note">'+heading+'<div class="hilde-speech">'+stamp+paragraph(copy)+
+    (controls.length?'<div class="hilde-actions">'+controls.join('')+'</div>':'')+'</div>'+archive+'</section>'
 }
 
 // Revalidate after deliveries, staff changes or a takeover between paint and click.

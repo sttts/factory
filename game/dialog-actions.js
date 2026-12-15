@@ -93,6 +93,7 @@ const dialogSteps={
   prepare:'.proposal-next button:enabled',
   visit:'[data-action="appointment:resume"]',
   worker:'.worker-answer button:enabled',
+  reception:'.hilde-actions [data-action="hilde:go"]',
   patents:'[data-action^="patentFile:"]:enabled',
   briefing:'.invention button:enabled, [data-action="briefing:admit"], [data-action="briefing:advice"], '+
     '[data-action="briefing:door"], [data-action="briefing:service"], [data-action="briefing:open"]',

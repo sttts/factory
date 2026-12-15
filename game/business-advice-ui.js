@@ -90,7 +90,8 @@ function businessFacts(s,item) {
     line('Finanzbedarf',mark(item.parallel.required))
     line('Nach Ausbau ohne Einnahmen bis '+dateAt(item.parallel.due),unitMark(item.parallel.minimum))
   } else if(role) {
-    line('Geschäftsführung',role==='director'?'Werksleitung':executiveNames[role][0])
+    if(role==='director') line('Werksleitung',siteAt(s,item.site).name,mark(directorSalary(plantAt(s,item.site)))+' / Monat')
+    else line('Geschäftsführung',executiveNames[role][0])
   } else if(plant) {
     line(siteFor(plant).name,'Beteiligung',item.points+' %',unitMark(cost))
     balance()
@@ -185,11 +186,107 @@ function performBusinessChoice(s,item,id,win) {
   else if(id==='upgrade') inspectRetrofit(s,machineByKey(s,live.upgrade.key))
   else if(id==='stake') visitSite(live.plant.id)
   else if(id==='manage') {
-    if(live.role==='director') visitSite(s.routines.takeover.id)
-    else managementAction(s,'routineDesk',live.role,win)
+    if(live.role==='director') {
+      visitSite(live.site)
+      $('#win-plant .plant-director')?.scrollIntoView({block:'nearest'})
+    } else {
+      managementAction(s,'routineDesk',live.role,win)
+      if(!executive(s,live.role)) $('#win-management .manager')?.closest('.siteLine')?.scrollIntoView({block:'nearest'})
+    }
   } else if(id==='parallel') {
     proposeParallel(s)
     return !!floorPlan
   } else openPanel(id)
   return true
+}
+
+// Reviewing a suggestion must never sign a contract or spend money.
+function decisionLink(s,item) {
+  return businessChoices(s,item).find(c=>c.intent==='view')
+}
+
+function decisionView(s,item) {
+  const {role,site,plant,stock,tech,urgent,order,upgrade}=item
+  const next=decisionLink(s,item)
+  let title=next.label,label=next.label,details='',quip=''
+  if(role) {
+    title=site?'Werksleitung':executiveNames[role][0]
+    const current=executive(s,role)
+    if(site) {
+      const p=plantAt(s,site)
+      title=tr(title)+' · '+siteFor(p).name
+      details=mark(directorSalary(p))+' / Monat'
+      quip='Das Werk gehört uns. Die Frühschicht hätte gern gewusst, wer jetzt aufschließt.'
+      label='Werksleitung ansehen'
+    } else if(current) {
+      details=properName(current[0])
+      label='Vollmacht prüfen'
+    } else {
+      const pay=executiveNames[role].slice(1).map(person=>person[3]).sort((a,b)=>a-b)
+      details=pay.map(n=>mark(n)).join(' – ')+' / Monat'
+      quip=role==='buying'?'Zwei Bewerbungen für den Einkauf. Die dritte hat der Bewerber selbst zurückgekauft.':
+        'Beide wollen Ihnen Arbeit abnehmen. Das Gehalt würden sie Ihnen ebenfalls abnehmen.'
+      label='Bewerbungen ansehen'
+    }
+  } else {
+    if(tech!==undefined) title=techniques[tech][0]
+    if(plant) title=siteFor(plant).name
+    if(stock) title=products[item.id].material
+    if(urgent||order) title=(urgent?.order||order).name||'Auftrag'
+    if(upgrade) title=upgrade.name
+    if(item.topic==='premium') title='Weihnachtsprämie'
+    details=businessFacts(s,item)
+  }
+  const g=s.guidance
+  const note=g?.call?.key===item.key?g.call:g?.history.find(n=>n.key===item.key)
+  quip||=officeLine(s,item.topic,note?.line||0,item)
+  return {title:properName(tr(title)),label,details,quip,next}
+}
+
+function decisionTray(s,win) {
+  const items=pendingDecisions(s)
+  if(!items.length) return ''
+  const cards=items.map((item,index)=>{
+    const {key}=item
+    const {title,label,details,quip,next}=decisionView(s,item)
+    const timer=s.guidance?.reminders?.[key]
+    const later=timer>0
+    const choosing=win?.chooseReminder===key
+    const heading=title+(later?'<small><span>Erneut erinnern in</span> '+clockText(Math.ceil(timer))+'</small>':'')
+    const buttons=guidanceButton('do-'+next.id,label,'view')+
+      '<button data-call="decide-later" data-intent="snooze" aria-expanded="'+choosing+'"><span>Später</span></button>'+
+      guidanceButton('decide-decline','Ablehnen','decline')
+    const times=choosing?'<div class="decision-times"><b>Erneut erinnern in</b>'+
+      reminderMinutes.map(m=>guidanceButton('remind-'+m,m+' Min.','')).join('')+'</div>':''
+    return '<details data-decision="'+key+'" data-fold="decision-'+key+'"'+(!index&&!later?' open':'')+'>'+
+      '<summary>'+heading+'</summary>'+(quip?paragraph('„'+quip+'“'):'')+
+      '<div class="decision-facts">'+details+'</div><div class="decision-actions">'+buttons+'</div>'+times+'</details>'
+  })
+  return '<section class="hilde-decisions"><h4><span>Noch zu entscheiden</span> <b>'+items.length+'</b></h4>'+cards.join('')+'</section>'
+}
+
+// Read the proposal key from the actual row, even if a different call is waiting behind this window.
+function handleDecision(s,btn,card) {
+  const win=card.closest('#win-reception'),key=card.dataset.decision,code=btn.dataset.call
+  if(!win||win!==panels.lastElementChild) return
+  const item=pendingDecisions(s).find(t=>t.key===key)
+  let valid=false
+  const keyboard=btn.matches(':focus-visible')
+  if(item&&code==='decide-later') {
+    win.chooseReminder=win.chooseReminder===key?null:key
+    valid=true
+  } else if(item) {
+    if(code==='decide-decline') valid=respondToDecision(s,key,null)
+    else if(code.startsWith('remind-')&&win.chooseReminder===key) valid=respondToDecision(s,key,Number(code.slice(7)))
+    else if(code==='do-'+decisionLink(s,item).id) valid=performBusinessChoice(s,item,code.slice(3),win)
+    win.chooseReminder=null
+  }
+  if(!valid) announce(s,'Die Zahlen haben sich geändert. Bitte erneut prüfen.','info')
+  officeCard.check=-1
+  updateUI(true)
+  if(code==='decide-later'&&win.chooseReminder===key) {
+    const times=win.querySelector('.decision-times')
+    times?.scrollIntoView({block:'nearest'})
+    if(keyboard) times?.querySelector('button').focus({preventScroll:true})
+  }
 }

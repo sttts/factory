@@ -64,6 +64,8 @@ function guidanceHelp(btn) {
   const code=btn.dataset.call
   if(code.startsWith('level-')) return tr(guidanceDetails[Number(code.slice(6))])
   if(code==='now') return actionHelp('hilde','today')
+  if(code==='decide-decline') return tr('Legt nur diesen Vorschlag ab. Verträge und Warnungen bleiben bestehen.')
+  if(code==='do-manage'&&btn.closest('[data-decision]')) return tr('Öffnet die passende Stelle. Du entscheidest dort über die Einstellung.')
   if(code==='options'&&officeCard.offer?.rank<90) return tr('Hinweise zu diesem Thema ausblenden oder Hildes Anrufe einstellen.')
   if(code==='options'||code==='settings') return tr('Lege fest, wann Hilde sich melden soll.')
   if(code==='restore') return tr('Hilde darf auch zu stummgeschalteten Themen wieder anrufen.')
@@ -78,7 +80,7 @@ function guidanceHelp(btn) {
     const panel={quote:'estimate',research:'lab',alternatives:'tender',suppliers:'market',stake:'exchange'}
     return actionHelp('panel',panel[id]||id)||btn.textContent
   }
-  if(code==='later') return tr('In 2, 5 oder 10 Minuten erneut erinnern.')+'\n'+tr('Nur wenn das Thema noch aktuell ist. Fristen laufen weiter.')
+  if(code==='later'||code==='decide-later') return tr('In 2, 5 oder 10 Minuten erneut erinnern.')+'\n'+tr('Nur wenn das Thema noch aktuell ist. Fristen laufen weiter.')
   if(code.startsWith('remind-')) return tr('Nach '+code.slice(7)+' Minuten erinnern. Die Pause zählt nicht, Zeitraffer verkürzt die Wartezeit nicht.')
   if(code==='mute') return tr('Dieses Thema pausiert bis zur Freigabe im Vorzimmer.')
   if(code==='listen') return tr('Öffnet den Bericht und die passenden Maßnahmen.')
@@ -271,6 +273,8 @@ function updateGuidance(s) {
 function handleCall(btn,keyboard) {
   const s=state,code=btn.dataset.call==='close'?'read':btn.dataset.call
   if(!hasControl||!focused||document.hidden||protectedSlot||s.lost) return
+  const card=btn.closest('[data-decision]')
+  if(card) return handleDecision(s,btn,card)
   const g=s.guidance??=newGuidance()
   if(code.startsWith('level-')) g.level=Number(code.slice(6))
   else if(code==='restore') g.muted=[]
