@@ -21,6 +21,12 @@ function shippingBay(s) {
   const dock=shippingDock(s)
   return [dock?dock+.9:2.94,11.94,1.4]
 }
+
+// The holiday pallet is an interim target. Always show the full consignment on the truck.
+function loadingProgress(id,loaded,total) {
+  return total?loaded+' von '+total+' '+products[id].name+' verladen.':'Kein Auftrag'
+}
+
 // A custom ramp supersedes either original entrance. The stockroom stays put.
 function receivingBay(dock,s) {
   if(dock) return [dock+.9,12.4,1.3]
