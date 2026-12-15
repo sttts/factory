@@ -2,6 +2,7 @@
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
 const saveVersion=5
+const factoryLogLimit=120
 const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
 
@@ -226,6 +227,13 @@ function decodeSave(text) {
   if(version>saveVersion) throw Error('Neueres Speicherformat')
   for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
   validateState(data.state,fail)
+
+  // An incomplete diagnostic trail must never cost the player their company.
+  const log=data.state.diagnosticLog
+  if(log!==undefined&&(!Array.isArray(log)||log.length>factoryLogLimit||log.some(row=>
+    !Array.isArray(row)||row.length!==4||!Number.isFinite(row[0])||row[0]<0||row[0]>data.state.time||
+    row.slice(1).some(value=>typeof value!=='string'||value.length>240)))) delete data.state.diagnosticLog
+
   restoreShelter(data.state)
   startAeration(data.state)
   restoreHilde(data.state)

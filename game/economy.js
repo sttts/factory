@@ -177,7 +177,7 @@ function book(s,amount,reason,kind='expense',point=officeDesk(s),site=0) {
     s.costs=(s.costs||0)-amount
   }
   if (type==='sale') s.revenue+=amount
-  s.ledger.unshift({amount,reason,month:s.month})
+  s.ledger.unshift({amount,reason,month:s.month,time:s.time,balance:s.money})
   if (s.ledger.length>120) s.ledger.pop()
   if(amount) onPayment?.(s,amount,reason,point,type)
 

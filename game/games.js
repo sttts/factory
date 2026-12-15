@@ -119,9 +119,34 @@ function printInterview() {
 }
 
 games.querySelector('#showAbout').onclick=()=>{
+  $('#copyLog').hidden=!gameId
   printInterview()
   aboutGame.showModal()
   aboutGame.querySelector('h1').focus({preventScroll:true})
+}
+aboutGame.onclose=()=>{
+  $('#logStatus').textContent=''
+  $('#logText').hidden=true
+  $('#logText').value=''
+}
+
+// Keep the report available for manual selection in browsers without clipboard permission.
+aboutGame.querySelector('#copyLog').onclick=async()=>{
+  const source=state,report=factoryReport(source),field=$('#logText')
+  const current=()=>aboutGame.open&&state===source
+  try {
+    await navigator.clipboard.writeText(report)
+    if(!current()) return
+    field.hidden=true
+    $('#logStatus').textContent=tr('Protokoll kopiert.')
+  } catch {
+    if(!current()) return
+    $('#logStatus').textContent=tr('Bitte den markierten Text kopieren.')
+    field.value=report
+    field.hidden=false
+    field.focus()
+    field.select()
+  }
 }
 aboutGame.querySelector('#nextQuestion').onclick=()=>{
   questionIndex=(questionIndex+1)%pressInterviews.length

@@ -759,7 +759,11 @@ function advanceClock(elapsed) {
   if(speed) advanceReminders(state,elapsed)
   remaining+=elapsed*speed
   while(remaining>=step) {
+    const before=state.time
     tick(state,step/secondsPerDay,focused&&!document.hidden)
+
+    // Sample only the actual shift, never a forecast, replay or comparison run.
+    if(before!==state.time&&(before===0||state.lost||Math.floor(before*4)!==Math.floor(state.time*4))) observeFactoryLog(state)
     remaining-=step
   }
   if(focused&&!document.hidden) advanceFloorVisits(state)

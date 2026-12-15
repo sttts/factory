@@ -1,6 +1,10 @@
 'use strict'
 
 registerLocale(`
+Protokoll kopieren|Copy log|Copier le journal|Copia registro|Copiar registro|ログをコピー|复制日志
+Diagnoseprotokoll|Diagnostic log|Journal de diagnostic|Registro diagnostico|Registro de diagnóstico|診断ログ|诊断日志
+Protokoll kopiert.|Log copied.|Journal copié.|Registro copiato.|Registro copiado.|コピーしました。|日志已复制。
+Bitte den markierten Text kopieren.|Please copy the selected text.|Copiez le texte sélectionné.|Copia il testo selezionato.|Copia el texto seleccionado.|選択されたテキストをコピーしてください。|请复制选中的文本。
 Titelbild vergrößern|Enlarge cover|Agrandir l’affiche|Ingrandisci la copertina|Ampliar portada|タイトル画像を拡大|放大封面
 Die erste Million ist schon verplant.|Your first million is already spoken for.|Ton premier million est déjà dépensé.|Il primo milione ha già una destinazione.|Tu primer millón ya está gastado.|最初の100万の使い道はもう決まっている。|第一桶金还没挣到，就想好怎么花了。
 Über das Spiel|About the game|À propos du jeu|Info sul gioco|Acerca del juego|このゲームについて|关于游戏
@@ -15,6 +19,7 @@ Nächste Frage|Next question|Question suivante|Prossima domanda|Siguiente pregun
 `)
 
 registerDialogHelp(`
+copyLog|Kopiert Materialwege, Stillstände und Buchungen dieses Spiels. Es wird nichts verschickt.|Copy this game's material movements, stoppages and payments. Nothing is sent.|Copie les flux de matières, arrêts et paiements de cette partie. Aucun envoi.|Copia flussi di materiali, fermi e pagamenti della partita. Nessun invio.|Copia los movimientos de material, paradas y pagos de la partida. No se envía nada.|このゲームの資材の流れ、操業停止、入出金をコピーします。外部には送信しません。|复制本局的物料流转、停工和收支记录。不会发送任何数据。
 aboutPoster menuPoster|Zeigt das ganze Titelbild in Fenstergröße. Mit Esc oder einem Klick kommst du zurück.|See the full cover in the window. Press Esc or click to return.|Affiche l’image en grand. Échap ou un clic pour revenir.|Mostra la copertina a tutto schermo. Premi Esc o fai clic per tornare.|Amplía la portada. Pulsa Esc o haz clic para volver.|タイトル画像を画面いっぱいに表示します。Escキーかクリックで戻ります。|全屏查看封面。按 Esc 键或点击返回。
 closePoster|Schließt das Titelbild und kehrt zum vorherigen Fenster zurück.|Close the cover and return to the previous window.|Fermer l’affiche et revenir à la fenêtre précédente.|Chiude la copertina e torna alla finestra precedente.|Cierra la portada y vuelve a la ventana anterior.|タイトル画像を閉じて前の画面に戻ります。|关闭封面并返回上一窗口。
 showAbout|Zeigt die Spielinfo und das Interview mit dem Chef und Erna.|See the credits and meet the boss and Erna in the local paper.|Découvrez le jeu et l’interview du patron et d’Erna.|Leggi i crediti e l’intervista al capo e a Erna.|Consulta los créditos y la entrevista con el jefe y Erna.|ゲームの情報と、社長とエルナのインタビューを読みます。|查看游戏信息，读一读老板和埃尔娜的专访。

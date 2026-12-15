@@ -121,6 +121,7 @@ def check_title_menu(page):
         }"""), language
         check_imprint(page)
         page.locator('#showAbout').click()
+        assert not page.locator('#copyLog').is_visible()
         assert page.evaluate("""()=>['menuPoster','aboutPoster'].every(id=>{
             const button=document.getElementById(id)
             return button.getAttribute('aria-label')===tr('Titelbild vergrößern')&&buttonHelp(button)
@@ -246,6 +247,12 @@ def check(engine):
         assert js('state.time') == clock
         page.locator('#showAbout').click()
         drag_dialog(page, '#about', 120, 50)
+
+        # Copy only the active game. Never touch the real clipboard during a test.
+        js("""Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.report=text}}})""")
+        page.locator('#copyLog').click()
+        assert js("window.report===factoryReport(state) && !!buttonHelp($('#copyLog')) && state.time") == clock
+        assert page.locator('#logStatus').inner_text() == js("tr('Protokoll kopiert.')")
         page.locator('#nextQuestion').click()
         question = page.locator('#pressQuestion').inner_text()
         position = page.locator('#about').bounding_box()
@@ -392,6 +399,28 @@ def check(engine):
         check_cover(phone)
         phone.locator('#leaveGames').tap()
         assert phone.evaluate('!games.open && !speed && state.identity.companyName==="青空工業"')
+
+        # End a real shift in debt, reload it and reach the manual fallback through the loss window.
+        phone.evaluate("""()=>{
+            const s=startShift(state.identity)
+            book(s,-300,'Umbau','investment')
+            replaceGame(s,null,1)
+            advanceClock(242)
+            updateUI(true)
+        }""")
+        phone.locator('#win-lost').wait_for()
+        phone.reload(timeout=30000)
+        phone.locator('#win-lost [data-action="panel:clock"]').tap()
+        phone.locator('#showAbout').tap()
+        phone.evaluate("""Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}}})""")
+        phone.locator('#copyLog').tap()
+        phone.locator('#logText').wait_for()
+        report = phone.locator('#logText').input_value()
+        assert 'Betrieb · Insolvenz' in report and 'Umbau · -300' in report and '青空工業' not in report
+        assert phone.locator('#logText').evaluate('el=>el.selectionStart===0 && el.selectionEnd===el.value.length')
+        phone.locator('#backToMenu').tap()
+        phone.locator('#leaveGames').tap()
+        assert phone.evaluate("state.lost && !speed && !$('#logText').value")
         print(engine.name, 'names and registration OK')
 
 

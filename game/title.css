@@ -211,6 +211,16 @@
 #about .interview .shop-quote b { color:#0e625b }
 #about .registry-actions { flex:none; padding:0 14px 14px }
 #about .registry-actions button { min-height:42px; font-size:15px }
+#copyLog { min-width:42px; gap:5px }
+#copyLog svg { width:22px; height:22px; flex:none }
+#copyLog[hidden],#logText[hidden] { display:none }
+#logStatus:not(:empty) { margin:0 10px 8px; text-align:center }
+#logText { flex:none; height:min(18dvh,100px); margin:0 10px 8px; font:13px/1.3 monospace; user-select:text }
+@media (max-width:560px) {
+  #copyLog span { display:none }
+  #about .registry-actions { flex-wrap:nowrap }
+  #nextQuestion { min-width:0 }
+}
 #nextQuestion { flex:auto; gap:8px; background:linear-gradient(#a9f5da,#58c8b7) }
 #nextQuestion:hover { background:#90efcd }
 #nextQuestion small { white-space:nowrap }
