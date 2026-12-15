@@ -22,12 +22,20 @@ main { --zoom-gain:0px }
   footer button { min-width:42px }
 }
 
-/* Keep the star separate from the three camera keys. */
-main.zoom-column { --zoom-gain:50px }
-.zoom-column .zoom { left:8px; flex-direction:column }
-.zoom-column .zoom button { margin:0 }
-.zoom-column .zoom button + button { margin-top:-2px }
-.zoom-column .zoom [data-panel=shortcuts] { margin-top:5px }
+/* Size the camera keys and panels in the same layout pass, including during rotation.
+   The five tools take 236px, a live bid another 40px. Keep 190px for the keys and gaps. */
+@media (max-width:760px) {
+  main { container:factory / size }
+  @container factory (min-height:426px) {
+    main > * { --zoom-gain:50px; --zoom-axis:column; --zoom-gap:5px }
+  }
+  @container factory (height < 466px) {
+    main:has(#auctionShortcut:not([hidden])) > * { --zoom-gain:0px; --zoom-axis:row; --zoom-gap:0px }
+  }
+  .zoom { left:8px; flex-direction:var(--zoom-axis,row) }
+  .zoom button { margin:0 }
+  .zoom [data-panel=shortcuts] { margin-top:var(--zoom-gap,0px) }
+}
 
 /* The clock, cash and speed keys share a second line below the illustrated buttons in portrait. */
 @media (max-width:960px) {

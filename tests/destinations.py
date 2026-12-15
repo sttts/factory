@@ -104,8 +104,19 @@ def verify(browser):
                 activate(f'#win-{key} .title [data-action=close]')
             assert js("!floorPlan && !toolView && layerMenu.hidden && !speed && state.money===200"), (width, key)
 
-    # A bid gets a separate, focusable action without taking away the map button.
-    js("state.money=3000;bidForLand(state,100);updateUI(true)")
+    # A bid must move the zoom keys out of the way in the same layout pass.
+    page.set_viewport_size(dict(width=390, height=580))
+    page.wait_for_function("camera.width===390 && !sceneDirty")
+    assert js("""()=>{
+        const zoom=$('.zoom'),tools=$('#tools')
+        if(zoom.offsetHeight<=zoom.offsetWidth) return false
+        state.money=3000
+        bidForLand(state,100)
+        updateUI(true)
+        return zoom.offsetHeight<zoom.offsetWidth && tools.getBoundingClientRect().bottom<=zoom.getBoundingClientRect().top
+    }""")
+
+    # Both the bid shortcut and the map button remain reachable after rotation.
     for width, height in sizes:
         page.set_viewport_size(dict(width=width, height=height))
         page.wait_for_function('!sceneDirty')
