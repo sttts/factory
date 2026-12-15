@@ -123,9 +123,18 @@ def check(engine):
         assert after['skills'].count(1) == 1 and after['completedResearch'] == 1
         assert owner.evaluate("installedFinish(state,23).assetId") == bench
         assert owner.evaluate("installedFinish(state,23).tooling===23 && !state.setup")
+
+        # The newest posting comes first. Check each payment against the preceding cash balance.
+        days = owner.evaluate('MONTH')
+        ledger = after['ledger']
         for bill in bills:
-            rows = [r for r in after['ledger'] if r['reason'] == bill['name']]
-            assert rows == [dict(reason=bill['name'], amount=bill['income'], month=bill['due'])], rows
+            matches = [i for i, row in enumerate(ledger) if row['reason'] == bill['name']]
+            assert len(matches) == 1, (bill, matches)
+            index = matches[0]
+            row = ledger[index]
+            assert row['amount'] == bill['income'] and row['month'] == bill['due'], row
+            assert int((row['time'] + 1e-7) / days) == bill['due'], row
+            assert row['balance'] == round(ledger[index + 1]['balance'] + bill['income'], 2), row
         assert not errors, errors[:2]
         print(engine.name, len(seen), 'handovers, 1 transfer, 1 research result and 2 paid orders OK', flush=True)
 
