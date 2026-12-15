@@ -9,12 +9,106 @@ onAchievement=(s,event)=>{
     if(photo) event.photo=photo
   }
   if(document.hidden||!focused||s.lost) return
+  if(keepsakeTitles[event.key]) celebrateGoal(s,event)
   if(event.key==='product'||event.key==='pallet') sceneStarts.set(event,visualSessions.get(s)?.time??0)
 
   // Immediate sales share the shipment celebration. Credit sales get their receipt at month end.
   if(event.key==='receipt'&&event.month===event.invoiceMonth) {
     onAnnouncement(s,'Erste Rechnung beglichen · '+event.customer+' · +'+unitMark(event.amount),'success','account','receipt',event.month)
   }
+}
+
+// Pick a fitting scene, using all four plates before repeating one in the same decade.
+function partyPicture(s,event) {
+  const decade=e=>Math.min(2020,10*Math.floor(year(e)/10))
+  const period=decade(event)
+  const used=new Set()
+  let last
+  for(const e of Object.values(s.achievements)) {
+    if(!keepsakeTitles[e.key]||decade(e)!==period) continue
+    let slot=['invoice','pallet','regular','loyal','punctual','brand','thousand','link'].includes(e.key)?1:
+      ['profit','quarter','reserve','receipt','capital','stable','stake','control','car'].includes(e.key)?2:
+      ['director','employer','lead','magnate','anniversary'].includes(e.key)?3:0
+    while(slot===last||used.has(slot)) slot=(slot+1)%4
+    if(e===event) return '<div class="party-picture" data-decade="'+period+'" data-plate="'+slot+'" role="img" aria-label="Sekt und Schnittchen für die Belegschaft"></div>'
+    last=slot
+    used.add(slot)
+    if(used.size===4) used.clear()
+  }
+}
+
+// Keep the party out of saved games. The certificates themselves are the permanent album.
+const parties=new WeakMap()
+function celebrateGoal(s,event) {
+  let party=parties.get(s)
+  if(!party) parties.set(s,party={events:[]})
+  party.events.unshift(event)
+  if(['product','pallet','retrofit'].includes(event.key)) {
+    onAnnouncement(s,keepsakeTitles[event.key]+' · '+products[event.product].name,'success','career','career:'+event.key,event.month)
+  }
+}
+function dismissParty() {
+  partyCard.hidden=true
+  parties.delete(state)
+  resetDialogPosition(partyCard)
+}
+
+// A busy desk temporarily makes room for a decision. A new success joins the open party.
+function updateParty(s) {
+  const party=parties.get(s)
+  if(!party||s.lost||!hasControl||s.incident||s.strike||building||floorPlan||panels.childElementCount||
+     !officeCard.hidden||decisionDesk.open||registry.open||games.open||document.hidden||!focused) {
+    partyCard.hidden=true
+    return
+  }
+  partyCard.hidden=false
+  const event=party.events[0]
+  if(party.latest===event&&party.language===language) return
+  if(party.latest!==event) {
+    party.start=visualSessions.get(s)?.time??0
+    cue('cheers',.38,0,1,3)
+  }
+  party.latest=event
+  party.language=language
+  const titles=party.events.map(e=>{
+    const detail=e.key==='buying'?'3 / 3':e.key==='employer'?e.percent+' %':
+      ['profit','quarter','stable','premium','receipt','capital'].includes(e.key)?'+'+unitMark(e.amount):
+      e.key==='duo'?e.packs.map(p=>products[p.product].name).join(' + '):
+      ['product','pallet','series'].includes(e.key)?products[e.product].name:''
+    return '<strong>'+keepsakeTitles[e.key]+(detail?' · '+detail:'')+'</strong>'
+  }).join('')
+  const caption=partyLine(event)
+  const body=partyCard.querySelector('.party-body')
+  body.innerHTML=partyPicture(s,event)+'<section><small>'+companyLabel(event)+' · '+dateAt(event.month)+'</small>'+
+    titles+'<q>'+caption+'</q></section>'
+  translateTree(partyCard,true)
+  body.scrollTop=0
+}
+function partyLine(e) {
+  switch(e.key) {
+    case 'product':return 'Das erste Stück kommt in die Vitrine. Sobald der Kunde es zurückgibt.'
+    case 'pallet':case 'invoice':case 'thousand':return 'Die Rampe ist frei. Die Schnittchen haben Vorfahrt.'
+    case 'premium':return 'Der Kunde hat den Zuschlag bezahlt. Der Korken hängt noch im Lametta.'
+    case 'profit':case 'quarter':case 'stable':return 'Unterm Strich ein Plus, Chef. Ich habe vorsichtshalber nachgerechnet. Zweimal.'
+    case 'receipt':case 'reserve':case 'capital':return 'Das Geld ist da. Wer hat dem Chef den Maschinenkatalog gegeben?'
+    case 'regular':case 'loyal':case 'punctual':case 'brand':return 'Der Kunde hat wieder angerufen. Diesmal wollte er die Bestellnummer.'
+    case 'gain':case 'retrofit':case 'relief':case 'automatic':return 'Jetzt kommen wir mit dem Belegen der Brötchen nicht mehr hinterher.'
+    case 'invention':case 'series':return 'Die Versuchsreihe ist beendet. Jetzt testen wir den Sekt.'
+    case 'parallel':case 'third':case 'duo':return 'Zwei Schlangen am Büfett, Chef. Wir haben das Prinzip verstanden.'
+    case 'employer':case 'director':return 'Die Belegschaft hat abgestimmt. Die Feier wird verlängert.'
+    case 'car':return 'Den Schlüssel nehme ich, Chef. Sie hatten schon zwei Gläser.'
+    default:return 'Auf unseren Erfolg! Die Rede der Direktion fällt auf Wunsch der Belegschaft aus.'
+  }
+}
+
+// Stagger the waves without moving a worker off their route or sampling the simulation RNG.
+function partyGesture(s,w) {
+  const party=parties.get(s)
+  if(!party?.latest||partyCard.hidden||!w.onDuty||reducedPayments.matches) return
+  const t=(visualSessions.get(s)?.time??0)-party.start-(w.serial%5)*.11
+  if(t<=0||t>=3) return
+  const raise=Math.min(1,t*4,(3-t)*3)
+  return {cheer:'pallet',raise,sway:Math.sin(10*t)*raise,tilt:Math.sin(t*7)*.12}
 }
 
 function sceneMoment(s,key) {

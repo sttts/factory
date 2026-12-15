@@ -1,3 +1,42 @@
+/* One framed picture per milestone, with a small bleed around each atlas cell. */
+.party-picture {
+  aspect-ratio:3/2; background-size:204% 204%; background-position:1% 1%;
+  background-color:#f9dd8b; border-block:1px solid var(--ink);
+}
+.party-picture[data-plate="1"] { background-position:99% 1% }
+.party-picture[data-plate="2"] { background-position:1% 99% }
+.party-picture[data-plate="3"] { background-position:99% 99% }
+.party-picture[data-decade="1950"] { background-image:url(feier-1950.webp) }
+.party-picture[data-decade="1960"] { background-image:url(feier-1960.webp) }
+.party-picture[data-decade="1970"] { background-image:url(feier-1970.webp) }
+.party-picture[data-decade="1980"] { background-image:url(feier-1980.webp) }
+.party-picture[data-decade="1990"] { background-image:url(feier-1990.webp) }
+.party-picture[data-decade="2000"] { background-image:url(feier-2000.webp) }
+.party-picture[data-decade="2010"] { background-image:url(feier-2010.webp) }
+.party-picture[data-decade="2020"] { background-image:url(feier-2020.webp) }
+#party {
+  position:absolute; left:86px; bottom:56px; width:min(366px,96%); max-height:calc(100% - 72px);
+  z-index:4; background:linear-gradient(112deg,#fffbe4,#ffebbf); overflow:hidden;
+  border:2px solid var(--ink); border-radius:9px; box-shadow:3px 4px #172b3b73,0 6px 13px #322c222b;
+}
+#party:not([hidden]) { display:flex; flex-direction:column }
+#party .title { cursor:move }
+.party-body { min-height:0; overflow:auto; overscroll-behavior:contain }
+.party-body section { padding:9px 13px 0; overflow-wrap:anywhere; text-align:center }
+.party-body small { display:block; font-size:13px; font-weight:bold; color:#84431a }
+.party-body strong { display:block; margin:4px auto; font:bold 21px/1.1 Georgia,serif; color:#10534b }
+.party-body q { font:italic 16px/1.2 Georgia,serif }
+#party > button { flex:none; margin:9px 12px 12px; min-height:38px; background:linear-gradient(#c0f6c8,#65d29e); font-weight:bold }
+.keepsakes .party-picture { margin:8px 0; border:2px solid #79552b }
+.career-stage { margin-top:9px; border-top:1px solid #beac83; padding-top:7px }
+@media (max-width:760px) {
+  #party { bottom:7px; left:2%; max-height:calc(100% - 12px) }
+}
+@media (max-height:540px) {
+  #party { max-height:calc(100% - 12px); bottom:6px; width:min(475px,96%) }
+  .party-body .party-picture { float:left; width:45%; margin-right:6px }
+}
+
 /* The press keeps the photograph above its original caption in every language. */
 .scene-cutting,.scene-file,.scene-receipt,.scene-letter,.scene-sample {
   margin:9px 0;

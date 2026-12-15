@@ -463,7 +463,7 @@ function careerPanel(s) {
     return '<details data-fold="keepsake-'+key+'" class="'+art+'"><summary>'+
       sampleImage(product,e.raw)+'<span>'+keepsakeTitles[key]+'<small>'+dateAt(month)+'</small>'+paid+'</span></summary>'+
       '<section><b>'+companyLabel(e)+'</b>'+(directorName?' · '+properName(directorName):'')+
-      (name?'<div>'+name+'</div>':'')+keepsakeDetail(s,e)+'</section></details>'
+      (name?'<div>'+name+'</div>':'')+partyPicture(s,e)+keepsakeDetail(s,e)+'</section></details>'
   })
   const papers=html=>html?'<div class="keepsakes">'+html+'</div>':''
   return papers(cards.shift())+careerAmbition(s)+papers(cards.join('')+old)+

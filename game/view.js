@@ -418,7 +418,8 @@ function paintWorker(s,w,index,x,y,bed) {
     const free=!back&&!cargo&&!bed&&atStation(a)&&air[0]<coughLevel&&air[1]<sweatLevel
     const flag=free&&!w.pastime&&task!=='talk'&&thousandPennant(s,w,face)
     const proud=(task==='pack'||task==='assist')&&!bed&&!cargo&&!w.pastime&&sceneGesture(s,'product',w)
-    const cue=unionProp||proud||flag||free&&visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!rushed&&visualFor(s,w,role,x+offset,y)
+    const cheer=free&&!w.pastime&&partyGesture(s,w)
+    const cue=unionProp||proud||flag||cheer||free&&visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!rushed&&visualFor(s,w,role,x+offset,y)
     crewSprite(s,w,x+offset,y,face,pose,{stride,reach,cargo,back,air,cache,rushed,cue})
   }
   const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task

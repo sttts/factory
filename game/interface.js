@@ -17,7 +17,7 @@ function dragTitle(e) {
   if(!e.isPrimary||e.button!==0) return
   const title=titleHandle(e.target)
   if(!title) return
-  const floating=title.closest('dialog,#officeCall,.lost.paper'),panel=title.closest('.window')
+  const floating=title.closest('dialog,#officeCall,#party,.lost.paper'),panel=title.closest('.window')
   const win=floating||panel
   if(!floating&&panel?.parentElement!==panels) return
   const x=e.clientX-win.offsetLeft,y=e.clientY-win.offsetTop
@@ -47,17 +47,20 @@ function resetDialogPosition(dialog) {
 
 // Keep a dragged dialog on screen after rotation, language changes and growing lists.
 const deskDialogs=document.querySelectorAll('dialog')
+const partyCard=document.getElementById('party')
+for(const btn of partyCard.querySelectorAll('button')) btn.onclick=dismissParty
 const dialogLayout=new ResizeObserver(()=>{
-  if(!officeCard.hidden&&officeCard.style.top) moveWindow(officeCard,officeCard.offsetLeft,officeCard.offsetTop)
+  for(const card of [officeCard,partyCard]) if(!card.hidden&&card.style.top) moveWindow(card,card.offsetLeft,card.offsetTop)
   for(const dialog of deskDialogs) {
     if(dialog.open&&dialog.style.left) moveWindow(dialog,dialog.offsetLeft,dialog.offsetTop)
   }
 })
 dialogLayout.observe(document.body)
 dialogLayout.observe(officeCard)
+dialogLayout.observe(partyCard)
 
 // A native fling can swallow the next tap. Keep title buttons on the normal tap and long-press path.
-for(const host of [panels,officeCard,...deskDialogs]) {
+for(const host of [panels,officeCard,partyCard,...deskDialogs]) {
   host.addEventListener('pointerdown',dragTitle)
   host.addEventListener('touchstart',e=>{
     if(e.cancelable&&e.target!==boxArt&&titleHandle(e.target)) e.preventDefault()
@@ -807,6 +810,7 @@ function updateUI(force=false) {
   if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
   updateGuidance(state,force&&!clockRunning())
   deliverIllustratedPaper(state)
+  updateParty(state)
   updateHints(state)
 }
 
@@ -1096,6 +1100,11 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!decisionDesk.open&&deskKeys(e)) return
+  if(e.code==='Space'&&partyCard.contains(e.target)) return
+  if(e.key==='Escape'&&!partyCard.hidden&&!decisionDesk.open) {
+    dismissParty()
+    return
+  }
   if(e.target.matches('.market-tools input,.market-tools select,.buy-selector')) {
     if(e.isComposing) return
     if(e.key==='Escape'&&!e.target.value) e.target.blur()
