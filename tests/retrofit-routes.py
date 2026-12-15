@@ -105,6 +105,13 @@ def play(browser, founder, touch):
             click('#windows .window:last-child [data-action=close]')
         assert js('!panels.children.length')
 
+        # Acknowledge the milestones collected while advancing the paused clock before checking the map.
+        if page.locator('#coach').is_visible():
+            click('#coach .dismiss')
+        if page.locator('#party').is_visible():
+            click('#party > button')
+            assert page.locator('#party').is_hidden()
+
     def capture(name):
         if '--capture' in sys.argv:
             page.wait_for_function('paymentCanvas.hidden')
