@@ -928,11 +928,11 @@ function panelText(id,s,win) {
     case 'welcome': return paragraph(saveWarning)+paragraph('Das Original bleibt bis zur Auswahl geschützt.')+
       group(button('Letzte Automatik','autosave',!readSlot('autosave')),button('Manueller Stand','load',!readSlot('manual')),
         link('Spielstände','clock'),button('Neue Firma','reset'))
-    case 'lost': return (s.listing?.dismissed?
-      speech(official('bank',false),'Aufsichtsrat','Der Aufsichtsrat entlässt den Chef.')+
-        row('Vertrauen','0 / 100')+row('Quartalsergebnis',unitMark(s.listing.last)):
-      insolvencyEdition(s))+
-      group(button('Neu beginnen','reset'),link('Spielstände','clock'))
+    case 'lost':
+      if(!s.listing?.dismissed) return insolvencyEdition(s,win)
+      return speech(official('bank',false),'Aufsichtsrat','Der Aufsichtsrat entlässt den Chef.')+
+        row('Vertrauen','0 / 100')+row('Quartalsergebnis',unitMark(s.listing.last))+
+        group(button('Neu beginnen','reset'),link('Spielstände','clock'))
     default:
       const enabled=!hintBook.off
       return group(link('Nächstes Ziel','guide'),button('Einführung starten','hints:tour'),
@@ -1162,6 +1162,7 @@ function refreshPanel(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
+  if(win.matches('.lost.paper')) bindLastEdition(win)
   if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)
   if(win.id==='win-paper') developPhoto(content,state)

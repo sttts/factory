@@ -93,3 +93,54 @@ test('every closing remark and next step survives localisation with the quoted s
   `)
   assert.equal(rows,7*(9+11))
 })
+
+test('the early land purchase survives a reload and the comparison reconciles to booked cents',()=>{
+  const result=run(`
+    const plant=startShift({companyName:'Froschwerke',directorName:'Greta Dorn'},0,1207)
+    arrangeWorkshop(plant,0)
+    for(let frame=0;frame<195*120&&!plant.lost;frame++) {
+      if(frame===48*120) buyPlot(plant,3)
+      tick(plant,step/secondsPerDay)
+    }
+    const s=deserialize(serialize(plant)),before=serialize(s)
+    const r=closingReport(s),purchase=r.points[r.event]
+    ;[s.lost,r.verdict.plot,r.opening,purchase.cash,purchase.example,r.firstRed.cash,
+      r.final,r.points.at(-1).example,r.wages,s.delivered,s.job.qty,serialize(s)===before]
+  `)
+  assert.deepEqual([...result],[true,true,20000,3879,17879,-367,-6739,7261,1800,81,120,true])
+})
+
+test('the example preserves same-day transactions, net share proceeds and every unrelated credit',()=>{
+  const result=run(`
+    const s=startShift()
+    book(s,-500,'Aktien','shares')
+    book(s,50,'Bank','loan')
+    s.time=12
+    book(s,100,'Rückverkauf','shares')
+    book(s,-20,'Löhne','payroll')
+    s.time=20
+    const r=closingReport(s)
+    ;[r.verdict.kind,r.event,r.points.map(p=>[p.day,p.cash,p.example])]
+  `)
+  assert.equal(result[0],'shares')
+  assert.equal(result[1],1)
+  assert.deepEqual(Array.from(result[2],p=>[...p]),[[-1,20000,20000],[0,-25000,25000],[12,-17000,23000],[20,-17000,23000]])
+})
+
+test('a running-cost example covers the worst day, never waives payroll or invents missing history',()=>{
+  const result=run(`
+    const s=startShift()
+    book(s,-312.48,'Löhne','payroll')
+    s.time=8
+    book(s,80,'Kunde','sale')
+    const r=closingReport(s)
+    delete s.cashBook
+    const legacy=closingReport(s)
+    s.time=13
+    book(s,-1,'Strom','energy')
+    const partial=closingReport(s)
+    ;[r.verdict.kind,r.reserve,r.points.at(-1).example,legacy.final,legacy.points.length,closingChart(legacy),
+      partial.partial,partial.from,partial.opening,partial.final]
+  `)
+  assert.deepEqual([...result],['payroll',11248,8000,-3248,1,'',true,13,-3248,-3348])
+})

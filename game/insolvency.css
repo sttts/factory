@@ -5,13 +5,18 @@
   z-index:10; box-shadow:0 3px 14px #081923aa,0 0 0 100vmax #14283994;
 }
 #win-lost.paper .content { display:flex; flex-direction:column; padding:0; overflow:hidden }
-.last-edition { overflow:auto; overflow-wrap:anywhere; padding:10px 15px 0; scrollbar-width:thin }
+#win-lost .title small { margin-right:4px; font-size:13px }
+#windows #win-lost:has(.inside-page) { width:min(920px,97vw) }
+.last-edition,.front-copy { min-height:0; overflow:auto; scrollbar-width:thin }
+.last-edition { overflow-wrap:anywhere; padding:10px 15px 0 }
 .last-edition .folio b { color:#962b19; text-transform:uppercase }
 #win-lost .last-edition h3 {
   margin:8px 0; text-align:center; text-wrap:balance;
   font:900 clamp(22px,3vw,34px)/1.07 Georgia,serif; letter-spacing:-.025em;
 }
-.last-photo { aspect-ratio:2; border:1px solid #392e1b; background:center/cover }
+.front-page { display:flex; flex-direction:column; overflow:hidden }
+.front-page > div:first-child { flex:none }
+.last-photo { width:min(100%,max(160px,200dvh - 760px)); margin:auto; aspect-ratio:2; border:1px solid #392e1b; background:center/cover }
 .last-photo[data-decade="1950"] { background-image:url(insolvenz-1950.webp) }
 .last-photo[data-decade="1960"] { background-image:url(insolvenz-1960.webp) }
 .last-photo[data-decade="1970"] { background-image:url(insolvenz-1970.webp) }
@@ -40,6 +45,7 @@
 }
 @media (max-width:600px), (max-height:850px) {
   .last-edition { padding:6px 9px 0 }
+  .last-photo { width:min(100%,max(160px,200dvh - 900px)) }
   #win-lost .last-edition h2 { font-size:clamp(22px,6vw,32px); padding-bottom:3px }
   #win-lost .last-edition h3 { margin:5px 0; font-size:clamp(20px,5.5vw,25px) }
   .last-edition .folio { font-size:12px; letter-spacing:0; padding-block:2px }
@@ -59,14 +65,109 @@
   .retry-advice { margin-bottom:2px; font-size:13px }
 }
 
-/* A landscape phone can print the column next to the photograph. */
-@media (min-width:660px) and (max-height:540px) {
-  #windows #win-lost.paper { width:min(940px,98vw) }
-  .last-edition {
-    display:grid; grid-template-columns:1.15fr 1fr; column-gap:12px;
-    grid-template-rows:auto auto 1fr; align-items:center; padding-block:2px;
-  }
-  #win-lost .last-edition h2 { font-size:23px; border:0; padding:0 }
-  #win-lost .last-edition h3 { grid-column:span 2; font-size:21px; border-top:3px double; margin:3px 0; padding-top:4px }
-  .last-edition .folio { border:0 }
+/* The invitation, graph and page turn are one target, pinned below the front-page photograph. */
+#win-lost .front-page + .group { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center }
+#win-lost .group button[data-action=readVerdict] { display:flex; text-align:left; gap:0; min-height:54px }
+.preview-line { flex:none; width:clamp(44px,5vw,60px); margin-right:9px }
+.preview-text { flex:auto; margin-right:6px }
+.preview-text b { font:700 16px/1.1 Georgia,serif; display:block; text-wrap:balance }
+.preview-text small { display:block; font-size:12px; margin-top:3px; color:#154e58 }
+.preview-read { flex:none; max-width:36%; padding:6px 0 6px 10px; border-left:1px solid #498da0 }
+#win-lost .group button { overflow-wrap:anywhere }
+#win-lost [data-action=returnVerdict] { gap:5px }
+.inside-page h4 { font:bold 18px/1.07 Georgia,serif; margin:0 }
+.closing-columns { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:4px 0 10px }
+.last-story { border-right:1px solid #a48a61; padding-right:16px }
+.last-story section { border-top:3px double; padding-top:9px }
+.closing-columns > div { min-width:0 }
+.closing-chart {
+  margin:0; background:#fff9e6d9; border:1px solid #ae9061; padding:9px;
+  font:13px/1.18 "Trebuchet MS",system-ui,sans-serif;
+}
+.chart-heading,.closing-key,.closing-readout,.closing-dates { display:flex; justify-content:space-between; align-items:center; gap:6px }
+#win-lost .closing-chart button { flex:none; border-radius:6px; min-height:34px; min-width:34px; font:700 13px/1.12 "Trebuchet MS",system-ui }
+#win-lost .chart-heading button { border-radius:18px; max-width:55% }
+#win-lost .chart-heading button[aria-pressed=true]::before { content:"✓"; margin-right:4px }
+.closing-key { justify-content:flex-start; flex-wrap:wrap; margin:7px 0 14px; color:#a33018 }
+.closing-key span::before { display:inline-block; content:""; border-top:3px solid; width:20px; margin:0 4px 3px 0 }
+.closing-key .example::before { border-top-style:dashed }
+.closing-chart .example:not(figcaption),.closing-chart figcaption b { color:#076455 }
+.closing-chart.actual-only .example { display:none }
+.closing-track { position:relative; height:140px; touch-action:pan-y; cursor:crosshair; margin:0 8px 0 58px }
+.closing-track:focus-visible { outline:2px solid #006999; outline-offset:3px }
+.closing-track > i { position:absolute; width:100%; border-top:1px solid #d5ab695c }
+.closing-track > i.zero { border-color:#61421f }
+.closing-track > i span { position:absolute; top:-7px; right:102%; white-space:nowrap; font:700 11px/1.2 "Trebuchet MS",system-ui }
+.closing-track svg { width:100%; height:100%; position:absolute; overflow:visible }
+.closing-track path { stroke:#b63319; stroke-width:2.5; fill:none; vector-effect:non-scaling-stroke }
+.closing-track path.example { stroke:currentColor; stroke-dasharray:5 3 }
+.closing-marker { height:100%; position:absolute; border-left:1px dashed #613611 }
+.closing-marker i { position:absolute; width:10px; height:10px; border:1px solid #fff; background:#b63319; border-radius:50%; transform:translate(-55%,-50%) }
+.closing-marker .example { background:currentColor }
+.closing-dates { margin:8px 4px 5px 58px; font-size:12px }
+.closing-readout { padding:6px 0; border-top:1px solid #bc9c69 }
+.closing-readout output { flex:auto; font-weight:700 }
+.closing-readout output span { display:block }
+.closing-readout output b:first-of-type { color:#a33018 }
+.closing-readout output .example::before { content:" / " }
+#win-lost .closing-readout button { font-size:20px; padding:0 }
+.closing-chart figcaption { border-top:1px solid #bc9c69; padding-top:6px; color:#372915; font:15px/1.15 Georgia,serif }
+.closing-rows { font:13px/1.15 "Trebuchet MS",system-ui,sans-serif }
+.closing-rows h4 { font:700 12px/1.25 "Trebuchet MS",system-ui; color:#92331b; text-transform:uppercase; margin:8px 0 4px }
+.closing-rows > div { display:grid; align-items:center; grid-template-columns:32% 1fr auto; margin:4px 0; gap:6px }
+.closing-rows b { min-width:74px; text-align:right }
+.closing-rows em {
+  display:block; height:12px; box-shadow:inset 0 0 0 1px #115b50; background:repeating-linear-gradient(-45deg,#428672 0 2px,#2a7363 2px 4px);
+}
+.closing-rows .debit { box-shadow:inset 0 0 0 1px #983921; background:repeating-linear-gradient(-45deg,#d37d50 0 2px,#bd633e 2px 4px) }
+.closing-rows > div:last-child { display:flex; justify-content:space-between; border-top:3px double #87714d; padding-top:5px }
+.closing-rows > div:last-child b { color:#a33018 }
+
+@media (min-width:761px) and (max-height:790px) {
+  .closing-track { height:118px }
+  .closing-rows > div { margin-block:2px }
+  .closing-columns { margin-block:0 6px }
+  #win-lost .closing-chart { padding-block:5px }
+}
+@media (max-width:760px) {
+  .closing-columns { display:flex; flex-direction:column-reverse; gap:12px }
+  .last-story { border-right:0; padding:0 }
+  .preview-text b { font-size:14px }
+  .preview-text small { display:none }
+  .preview-read { font-size:14px; padding-left:6px }
+}
+@media (max-width:640px) {
+  #win-lost .front-page + .group { grid-template-columns:1fr 1fr }
+  #win-lost .group button[data-action=readVerdict] { grid-column:span 2; min-height:46px }
+  #win-lost.paper .group button { padding:4px; font-size:14px }
+  .preview-line { margin-right:6px }
+}
+@media (max-width:365px) {
+  .preview-line { display:none }
+  #win-lost.paper .group button { font-size:13px }
+}
+@media (max-width:640px) and (max-height:850px) {
+  .last-photo { width:min(100%,max(160px,200dvh - 660px)) }
+}
+@media (max-width:459px) and (max-height:540px) {
+  .front-page .folio { display:none }
+  #win-lost .front-page h3 { font-size:18px }
+  .last-photo { width:min(100%,max(100px,200dvh - 720px)) }
+}
+
+/* A landscape phone prints the complete photograph beside the scrolling column. */
+@media (min-width:641px) and (max-height:660px), (min-width:460px) and (max-height:540px) {
+  #windows #win-lost.paper { width:min(980px,98vw) }
+  .front-page { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:center; gap:11px; padding-block:6px }
+  .front-page .front-copy { max-height:100% }
+  #win-lost .front-page h2 { font-size:clamp(18px,4dvh,26px) }
+  #win-lost .front-page h3 { font-size:clamp(17px,4dvh,23px) }
+  .last-photo { width:min(100%,max(100px,200dvh - 480px)) }
+  .front-page .folio,.preview-text small { display:none }
+  .front-page .hilde-portrait { display:none }
+  .front-page blockquote { display:block }
+  .front-page > div:first-child { min-height:0 }
+  #win-lost .front-page + .group { grid-template-columns:minmax(0,1fr) auto auto }
+  #win-lost .group button[data-action=readVerdict] { grid-column:auto }
+  .front-page + .group .preview-line { display:none }
 }

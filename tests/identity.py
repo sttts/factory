@@ -423,6 +423,23 @@ def check(engine):
             const r=b.getBoundingClientRect()
             return r.bottom<=innerHeight && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
         })""")
+        # On a short phone the picture and page turn stay put while Hilde's text scrolls.
+        photograph = article.locator('.last-photo')
+        first = photograph.bounding_box()
+        assert first['y']+first['height'] <= phone.locator('#win-lost .group').bounding_box()['y']
+        offset = article.locator('.front-copy').evaluate('el=>{el.scrollTop=500; return el.scrollTop}')
+        assert offset > 0 and photograph.bounding_box() == first
+        phone.locator('[data-action=readVerdict]').tap()
+        assert '最後の決算' in article.inner_text()
+        assert article.evaluate('a=>a.scrollWidth<=a.clientWidth')
+        track = article.locator('.closing-track')
+        track.tap(position={'x': 2, 'y': 18})
+        assert track.get_attribute('aria-valuenow') == '0'
+        phone.locator('[data-action=compareVerdict]').tap()
+        assert not track.locator('path.example').is_visible()
+        phone.locator('[data-action=returnVerdict]').tap()
+        assert article.locator('.front-copy').evaluate('el=>el.scrollTop') == offset
+        assert article.inner_text() == before
         phone.locator('#win-lost [data-action="panel:clock"]').tap()
         phone.locator('#showAbout').tap()
         phone.evaluate("""Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}}})""")

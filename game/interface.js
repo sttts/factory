@@ -197,6 +197,7 @@ function createPanel(id) {
   if(id==='lost'&&!state.listing?.dismissed) win.classList.add('paper')
   win.innerHTML='<div class="title"><span></span><button aria-label="Schließen" data-action="close">×</button></div><div class="content"></div>'
   win.querySelector('.title span').textContent=id==='lost'&&state.listing?.dismissed?'Abberufung':titles[id]||(id==='end'?'Auftrag erfüllt':'Neue Schicht')
+  if(win.matches('.lost.paper')) win.querySelector('.title span').after(document.createElement('small'))
   translateTree(win.querySelector('.title'),true)
   titleArt(win,id)
   addHintButton(win.querySelector('.title'))
@@ -334,6 +335,9 @@ function act(win,action) {
     return updateUI(true)
   }
   if(s.lost&&!['lost','welcome'].includes(id)) return
+  if(id==='lost'&&['readVerdict','returnVerdict','compareVerdict','ledgerStep'].includes(command)) {
+    return turnLastEdition(win,command,n)
+  }
   if(id==='object') {
     if(!s.objects.includes(win.objectTarget)) return
     selected=win.objectTarget

@@ -72,6 +72,35 @@ def check(engine):
         assert article.evaluate('a=>a.scrollHeight<=a.clientHeight && a.scrollWidth<=a.clientWidth')
         assert js('state.lost && !speed && panels.childElementCount===1')
 
+        # Turning the page and inspecting the chart must never change the year-end books.
+        original = js('serialize(state)')
+        assert js('!!document.querySelector("#win-lost .primary-action[data-action=readVerdict][data-intent=view]")')
+        click('readVerdict')
+        chart = article.locator('.closing-track')
+        assert 'Seite 2 von 2' in page.locator('#win-lost .title').inner_text()
+        assert '400,00' in article.locator('.last-story').inner_text()
+        assert js('''[...document.querySelectorAll('#win-lost .closing-chart button')].every(b=>buttonHelp(b))''')
+        chart.hover(position={'x': 1, 'y': 20})
+        assert chart.get_attribute('aria-valuenow') == '0'
+        chart.press('ArrowRight')
+        assert chart.get_attribute('aria-valuenow') == '1'
+        chart.press('End')
+        assert chart.get_attribute('aria-valuenow') == chart.get_attribute('aria-valuemax')
+        assert js("$('.closing-readout b').textContent===unitMark(state.money)")
+        click('ledgerStep:-1')
+        selected = chart.get_attribute('aria-valuenow')
+        click('compareVerdict')
+        assert not chart.locator('path.example').is_visible()
+        click('returnVerdict')
+        assert article.locator('.last-photo').is_visible()
+        click('readVerdict')
+        assert chart.get_attribute('aria-valuenow') == selected
+        assert not chart.locator('path.example').is_visible()
+        click('compareVerdict')
+        assert chart.locator('path.example').is_visible()
+        click('returnVerdict')
+        assert js('serialize(state)') == original
+
         # Develop each decade from the packed CSS, including the last plate in endless mode.
         assert article.evaluate("""async a=>{
             const plate=a.querySelector('.last-photo'),sources=new Set()
@@ -92,6 +121,7 @@ def check(engine):
         }""")
         page.set_viewport_size({'width': 844, 'height': 390})
         assert article.evaluate('a=>a.scrollWidth<=a.clientWidth')
+        click('readVerdict')
         click('reset')
         found_company(page)
         assert js('!state.lost && speed===1 && !document.querySelector(".last-edition")')

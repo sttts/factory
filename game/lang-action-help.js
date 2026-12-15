@@ -247,3 +247,11 @@ saveRoute|Ändert nur künftige Fahrten. Bezahlte Ladungen bleiben unterwegs.|Ch
 registerDialogHelp(`
 extraPage|Zeigt das Sonderblatt mit Foto und der Ausgabe vom selben Monat.|Read the illustrated extra and the issue for that month.|Ouvre le supplément illustré et le journal du même mois.|Apre lo speciale illustrato e il giornale del mese.|Abre el especial ilustrado y el periódico de ese mes.|写真付きの号外と同じ月の新聞を開きます。|查看带照片的号外和当月报纸。
 `)
+
+registerDialogHelp(`
+readVerdict|Lies auf Seite 2, wie sich die Kasse entwickelt hat und was Hilde beim nächsten Versuch ändern würde.|Read how cash changed and what Hilde would do differently next time.|Lis l’évolution de la caisse et les conseils d’Hilde pour la prochaine partie.|Leggi l’andamento della cassa e cosa cambierebbe Hilde al prossimo tentativo.|Lee cómo evolucionó la caja y qué cambiaría Hilde la próxima vez.|2ページ目で残高の推移と次回への助言を読みます。|翻到第2页查看现金变化和希尔德下次会怎么做。
+returnVerdict|Zurück zum Titelbild und zu Hildes erstem Rat.|Go back to the cover photo and Hilde’s first tip.|Retrouve la photo de une et le premier conseil d’Hilde.|Torna alla foto di copertina e al primo consiglio di Hilde.|Vuelve a la foto de portada y al primer consejo de Hilde.|一面の写真と最初の助言に戻ります。|回到头版照片和希尔德的第一条建议。
+compareVerdict|Blendet die gestrichelte Vergleichskurve ein oder aus. Das Kassenbuch bleibt unverändert.|Show or hide the dashed comparison line. The cash book stays unchanged.|Affiche ou masque la courbe en pointillé sans modifier les comptes.|Mostra o nascondi il confronto tratteggiato. Il libro cassa non cambia.|Muestra u oculta la línea discontinua sin cambiar las cuentas.|試算の破線を表示・非表示にします。帳簿は変わりません。|显示或隐藏试算虚线，不改变账本。
+ledgerStep:-1|Zeigt den vorigen erfassten Kassenstand.|Show the previous recorded balance.|Affiche le solde précédent.|Mostra il saldo precedente.|Muestra el saldo anterior.|前の記録時点の残高を表示します。|查看上一次记录的余额。
+ledgerStep:1|Zeigt den nächsten erfassten Kassenstand.|Show the next recorded balance.|Affiche le solde suivant.|Mostra il saldo successivo.|Muestra el saldo siguiente.|次の記録時点の残高を表示します。|查看下一次记录的余额。
+`)
