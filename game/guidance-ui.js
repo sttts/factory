@@ -5,6 +5,9 @@ const officeCard=document.getElementById('officeCall')
 const callContent=officeCard.querySelector('.call-content')
 const callGear=document.getElementById('callGear')
 const callOptions=document.getElementById('callOptions')
+const callPause=document.getElementById('callPause')
+const callTimer=document.getElementById('callTimer')
+const knockDuration=22000
 const guidanceLevels=['Schritt für Schritt','Auf dem Laufenden halten','Nur Wichtiges','Bitte nicht stören']
 const guidanceDetails=[
   'Hilde erklärt auch die ersten Aufträge und Einkäufe.',
@@ -98,12 +101,30 @@ function callBody(face,name,quip,details,buttons,{later=true,opening=false}={}) 
     '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">'+
     '<circle cx="12" cy="12" r="10"/><path d="M12 5.5V12l4.5 3"/></svg></button>':''
   return '<div class="call-heading">'+face+'<div><strong>'+name+'</strong>'+
-    '<p>„'+(quip||callFallback)+'“</p></div></div>'+details+group(...buttons)+
+    '<p>„'+(quip||callFallback)+'“</p></div></div>'+details+(buttons.length?group(...buttons):'')+
     '<div class="call-replies">'+callControl('read',opening)+clock+'</div>'
 }
 
+// An outdated note stays readable, but has no prices, expired shortcuts or reminder.
+const filedLines={
+  first:'Der erste Auftrag ist vom Tisch. Ich habe ihn gerade erst aufgeräumt.',
+  premium:'Die Prämienfrist ist um. Der Kalender lässt nicht mit sich handeln.',
+  order:'Die Auftragslage hat sich geändert. Lassen Sie den Füller noch zu.',
+  supply:'Der Materialbedarf hat sich geändert. Der alte Bestellzettel kommt ins Altpapier.',
+  invoice:'Die Rechnung steht nicht mehr auf der offenen Liste. Ein Platz weniger zum Staubwischen.',
+  cash:'Neue Zahlen in der Kasse. Die alte Rechnung darf in den Reißwolf.',
+  research:'Die Laborpläne haben sich geändert. Den alten Antrag habe ich zurückgezogen.',
+  expansion:'Der Ausbauvorschlag ist überholt. Gut, dass der Bleistift einen Radiergummi hat.'
+}
 function officeContent(s,item) {
   const {topic,line}=s.guidance.call
+  if(!item) {
+    const won=topic==='premium'&&s.achievements?.premium?.amount
+    const quip=won?'Die Prämie ist da. Ich habe sie zweimal gezählt und einmal gebucht.':
+      filedLines[topic]||'Die Lage hat sich geändert. Ich lege die alte Notiz ab.'
+    return callBody(hildePortrait(won?'joy':'listen'),'Deine Chefsekretärin',quip,
+      '<div class="call-filed">Dieser Hinweis ist nicht mehr aktuell.</div>',[],{later:false,opening:true})
+  }
   const quip=officeLine(s,topic,line,item)
 
   // The opening order is already signed. Only the acknowledgment needs emphasis.
@@ -150,6 +171,43 @@ function hideCall() {
   closeCallOptions()
   officeCard.hidden=true
   officeCard.last=null
+  if(officeCard.token!==state.guidance?.call) releaseBorrowedPause()
+}
+
+// Keep the selected speed intact, including a manual pause. A linked file borrows the same pause.
+function guidancePaused(s) {
+  if(officeCard.owner!==s||callPause.hidden) return false
+  return !officeCard.hidden||!!officeCard.borrowed?.isConnected&&officeCard.token===s.guidance?.call
+}
+
+function releaseBorrowedPause() {
+  if(officeCard.borrowed) {
+    officeCard.borrowed.classList.remove('call-hold')
+    officeCard.borrowed=null
+  }
+}
+
+function showCallTiming(paused,timed) {
+  releaseBorrowedPause()
+  callPause.hidden=!paused
+  if(paused) callPause.title=tr('Spiel pausiert')
+  callTimer.hidden=!timed
+}
+
+// Only running foreground time counts. Use the same remaining time for the bar and the departure.
+function knockExpired(v) {
+  const now=performance.now()
+  if(officeCard.visitor!==v) {
+    officeCard.visitor=v
+    officeCard.remaining=knockDuration
+  } else if(officeCard.last&&speed&&callOptions.hidden&&!officeCard.matches(':hover,:focus-within')) {
+    officeCard.remaining-=Math.min(500,now-officeCard.last)
+  }
+  officeCard.last=now
+  const share=Math.max(0,officeCard.remaining/knockDuration)
+  callTimer.firstElementChild.style.transform='scaleX('+share+')'
+  callTimer.setAttribute('aria-valuenow',Math.ceil(share*100))
+  return !share
 }
 
 function leaveKnock(s,v) {
@@ -172,16 +230,17 @@ function callsBlocked(s) {
     briefingShelf.childElementCount||hintBook.replay||!reading&&notificationShelf.querySelector('[data-view^="moment:"]')
 }
 
-// Losing focus suspends the conversation, even when the tab temporarily releases the game lock.
-function updateGuidance(s) {
+// A returning reader should find the same part of the call open after an interruption.
+const readingPlaces=new WeakMap()
+function updateGuidance(s,force=false) {
   if((!focused||document.hidden)&&officeCard.owner===s) {
     officeCard.last=null
     return
   }
   const v=s.briefings?.current
-  const knock=v?.guided&&v.phase==='knock'
-  const approaching=v?.guided&&(v.phase==='walk'||v.phase==='climb')&&s.guidance?.call
-  if(callsBlocked(s)||v&&v.phase!=='return'&&!knock&&!approaching) return hideCall()
+  let knock=v?.guided&&v.phase==='knock'&&(v.urgent||!s.guidance?.call)
+  const reading=v?.guided&&s.guidance?.call
+  if(callsBlocked(s)||v&&v.phase!=='return'&&!knock&&!reading) return hideCall()
   if(!knock&&!s.guidance?.call&&(v||!speed||s.time<1)) return hideCall()
   const g=s.guidance??=newGuidance()
   if(officeCard.owner!==s) {
@@ -194,26 +253,28 @@ function updateGuidance(s) {
 
   // Only a worker waiting at the door needs to return to the floor. Hilde can wait for an answer.
   const token=knock?v:g.call
-  if(knock) {
-    const now=performance.now()
-    if(officeCard.token!==v) officeCard.remaining=22000
-    else if(officeCard.last&&speed&&callOptions.hidden&&!officeCard.matches(':hover,:focus-within')) {
-      officeCard.remaining-=Math.min(500,now-officeCard.last)
-    }
-    officeCard.last=now
-    if(officeCard.remaining<=0) {
-      leaveKnock(s,v)
-      officeCard.check=-1
-      return hideCall()
-    }
+  if(knock&&!v.urgent&&knockExpired(v)) {
+    leaveKnock(s,v)
+    officeCard.check=-1
+    return hideCall()
   }
 
-  // Check changing offers at most once per simulation day. Recheck each click independently.
-  if(s.time<officeCard.check&&officeCard.token===token&&officeCard.lang===language&&!officeCard.hidden) return
+  // Recheck paused decisions after the player changes the books, even on the same day.
+  if(!force&&s.time<officeCard.check&&officeCard.token===token&&officeCard.lang===language&&!officeCard.hidden) return
   if(!token&&officeCard.check>s.time&&officeCard.token===token) return hideCall()
   officeCard.check=s.time+1
   officeCard.lang=language
   let html,subject
+
+  // An overdraft or a board ultimatum cannot wait behind a routine knock.
+  if(!knock||!v.urgent) {
+    const level=knock?3:guidanceLevel(s,hintBook.off)
+    officeCard.offer=chooseCall(s,businessAdvice(s),level)
+    if(knock&&officeCard.offer) {
+      knock=false
+      officeCard.last=null
+    }
+  }
   if(knock) {
     const topic=briefingTopics(s).find(t=>t.key===v.key)
     if(!topic||!briefingWorker(s,v)) {
@@ -221,28 +282,28 @@ function updateGuidance(s) {
       return hideCall()
     }
 
-    // Hand the same problem over only once its witness actually reaches the door.
-    const previous=g.call?.topic,kind=topic.kind
-    if(previous==='first'||previous==='supply'&&['part','delivery','material'].includes(kind)||
-      previous==='premium'&&['chat','road','busy','shortcut'].includes(kind)) finishCall(s,'handoff')
     subject='floor'
     html=knockContent(s,v,topic)
   } else {
-    const item=chooseCall(s,businessAdvice(s),guidanceLevel(s,hintBook.off))
-    if(!item) {
+    if(!g.call) {
       officeCard.token=undefined
       return hideCall()
     }
-    subject=item.topic
-    html=officeContent(s,item)
-    officeCard.pose=hildePose(item)
-    officeCard.offer=item
+    subject=g.call.topic
+    html=officeContent(s,officeCard.offer)
+    officeCard.pose=officeCard.offer?hildePose(officeCard.offer):'file'
   }
   const live=knock?v:g.call
+  showCallTiming(knock?v.urgent:officeCard.offer?.rank>=officeMinimum[2],knock&&!v.urgent)
+  callGear.hidden=knock||!!live.outdated
+  if(live.outdated) closeCallOptions()
+  const place=officeCard.token!==live&&readingPlaces.get(live)
   if(officeCard.token!==live) {
+    if(officeCard.token) readingPlaces.set(officeCard.token,{
+      scroll:callContent.scrollTop,route:callContent.querySelector('[data-fold=first-route]')?.open
+    })
     officeCard.token=live
     closeCallOptions()
-    callGear.hidden=knock
     callContent.scrollTop=0
     officeCard.querySelector('.title canvas')?.remove()
     titleArt(officeCard,knock?'briefing':'reception')
@@ -259,12 +320,14 @@ function updateGuidance(s) {
   if(!knock) callGear.setAttribute('aria-label',tr(callControls.settings))
   officeCard.querySelector('#callTitle').textContent=tr(knock?'Aus der Werkhalle':'Hilde Band')
   officeCard.querySelector('[data-call=close]').setAttribute('aria-label',tr('Schließen'))
+
   // Keep the route open while the lorry arrives and the dispatch count changes.
-  const followingRoute=callContent.querySelector('[data-fold=first-route]')?.open
+  const followingRoute=place?.route||callContent.querySelector('[data-fold=first-route]')?.open
   updateDialogMarkup(callContent,html)
   const route=callContent.querySelector('[data-fold=first-route]')
   if(route&&followingRoute) route.open=true
   translateTree(callContent)
+  if(place) callContent.scrollTop=place.scroll
 
   // A delivery can update the stock while the player is choosing a duration.
   if(!callOptions.hidden) document.getElementById(callOptions.getAttribute('aria-labelledby'))?.setAttribute('aria-expanded','true')
@@ -308,6 +371,7 @@ function handleCall(btn,keyboard) {
         if(!v.remote) admissions.set(v,0)
       }
     } else if(g.call&&officeCard.token===g.call) {
+      if(g.call.outdated&&code!=='read') return
       if(minutes) finishCall(s,'later',minutes)
       else if(code==='settings') {
         openPanel('reception')
@@ -326,7 +390,13 @@ function handleCall(btn,keyboard) {
       } else finishCall(s,code)
 
       // A file opened from this call borrows its space. Return to the same call on close.
-      if(panels.childElementCount&&(code==='settings'||code.startsWith('do-'))) hideCall()
+      if(panels.childElementCount&&(code==='settings'||code.startsWith('do-'))) {
+        if(!callPause.hidden&&g.call===officeCard.token) {
+          officeCard.borrowed=panels.lastElementChild.querySelector('.title')
+          officeCard.borrowed.classList.add('call-hold')
+        }
+        hideCall()
+      }
     }
   }
   officeCard.check=-1

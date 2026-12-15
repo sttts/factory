@@ -47,7 +47,7 @@ setup = """()=>{
             if(!officeCard.hidden && officeCard.token!==lastCard){
                 lastCard=officeCard.token
                 calls.push([Math.round(frames*step*10)/10,officeCard.dataset.subject,lastCard.key])
-                if(engage && (officeCard.dataset.subject==='first'||/^(chat|shortcut)-/.test(lastCard.key))) break
+                if(officeCard.dataset.subject==='first'||engage&&/^(chat|shortcut)-/.test(lastCard.key)) break
             }
         }
         setSpeed(0)
@@ -127,6 +127,9 @@ def play(browser, game, product, layout, action, seconds, hints=True, delay=0):
             assert result['windows'][-1] in ('win-paper', 'win-winter'), result
             page.locator('#windows .window:last-child [data-action=close]').first.click()
             actions.append(result['windows'][-1])
+        elif js("!officeCard.hidden && !callPause.hidden"):
+            page.locator('#officeCall [data-call=read]').click()
+            actions.append('acknowledge')
         elif page.locator('#officeCall[data-subject=first]').is_visible():
             page.locator('#officeCall [data-call=do-order]').click()
             page.locator('#win-order [data-action=close]').first.click()

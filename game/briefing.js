@@ -328,6 +328,9 @@ function nextFloorReport(s,b,topics) {
   const rank=t=>t.urgent?0:t.key===b.deferred?1:personalVisit(t)?2:t.kind==='busy'?4:3
   delete b.watch
   for(const t of topics.sort((a,b)=>rank(a)-rank(b))) {
+    // Queue the evidence, not the worker. They can keep producing until the desk is free.
+    if(s.guidance?.call&&!t.urgent) continue
+
     // Hilde initiates pure cash calls. A blocked machine and old visits still have a floor witness.
     if(t.kind==='credit'&&!t.blocked) continue
     if(b.reminders?.[t.key]>0||b.heard.includes(t.key)||s.remodel&&!t.urgent) continue
@@ -401,7 +404,7 @@ function advanceBriefings(s,busy=false) {
   const topics=briefingTopics(s)
   floorEvidence(s,b,topics)
   if(busy) return
-  if(!s.remodel&&!s.visit&&!(s.fittings[0].buildUntil>s.time)&&bringUnionLetter(s,b)) return
+  if(!s.guidance?.call&&!s.remodel&&!s.visit&&!(s.fittings[0].buildUntil>s.time)&&bringUnionLetter(s,b)) return
   nextFloorReport(s,b,topics)
 }
 

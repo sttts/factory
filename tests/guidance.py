@@ -98,6 +98,57 @@ def check_desktop(browser, errors):
     page.close()
 
 
+def check_reading_time(browser, errors):
+    page = browser.new_page(locale='de-DE', viewport={'width': 360, 'height': 740}, has_touch=True)
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(game.as_uri(), timeout=30000)
+    page.set_default_timeout(5000)
+    found_workshop(page)
+    js = page.evaluate
+    card = page.locator('#officeCall')
+    ok = card.locator('[data-call=read]')
+
+    # Allow a full month of live production at 4×. The worker keeps working until the desk is free.
+    js("""()=>{
+        setSpeed(4)
+        for(let i=0;i<165&&clockRunning();i++) {
+            advanceClock(.1)
+            updateUI(true)
+        }
+        setSpeed(0)
+    }""")
+    assert js("""state.time>30 && !officeCard.hidden && officeCard.dataset.subject==='first' &&
+        state.guidance.history.length===0 && !state.briefings.current && callTimer.hidden && callPause.hidden""")
+    welcome = js('state.guidance.call')
+
+    # A real emergency borrows the desk. Following its link must not spend any of the player's time.
+    card.locator('[data-fold=first-route] summary').tap()
+    js("book(state,-245,'Miete','service');setSpeed(4);advanceClock(.6);updateUI(true)")
+    assert js("!clockRunning() && speed===4 && state.guidance.call.topic==='cash' && !callPause.hidden")
+    assert js('state.guidance.interrupted') == welcome
+    frozen = js('state.time')
+    card.locator('[data-call=do-bank]').tap()
+    bank = page.locator('#win-bank')
+    assert bank.locator('.title.call-hold').is_visible() and js('!clockRunning()')
+    bank.locator('.title [data-action=close]').first.tap()
+    assert card.is_visible() and js('state.time') == frozen
+    ok.tap()
+    assert js('clockRunning() && speed===4 && callPause.hidden') and js('state.guidance.call') == welcome
+    assert card.locator('[data-fold=first-route]').evaluate('details=>details.open')
+
+    # Once the job is gone the old note stays, but neither a reminder nor a stale command is possible.
+    js("setSpeed(0);state.job=null;state.time+=2;updateUI(true)")
+    assert card.locator('.call-filed').is_visible()
+    assert not card.locator('[data-call^=do-],#callClock').count() and card.locator('#callGear').is_hidden()
+    for language in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
+        js('l=>{setLanguage(l);updateUI(true)}', language)
+        assert card.locator('.call-filed').inner_text() == js("tr('Dieser Hinweis ist nicht mehr aktuell.')")
+        assert js('officeCard.scrollWidth<=officeCard.clientWidth+1 && !speed')
+    ok.tap()
+    assert js("!speed && !state.guidance.call && state.guidance.history.map(n=>n.topic).join()==='first,cash'")
+    page.close()
+
+
 def run(engine):
     errors = []
     with engine.launch() as browser, browser.new_context(locale='de-DE', has_touch=True) as context:
@@ -329,6 +380,7 @@ def run(engine):
         assert other.evaluate('gameId') == slot
         assert other.evaluate("state.guidance.history.filter(n=>n.topic==='cash').length===1 && state.money===-45")
         check_desktop(browser, errors)
+        check_reading_time(browser, errors)
         assert not errors, errors[:2]
         print(engine.name, 'non-modal calls, seven languages, settings, reload, handover OK', flush=True)
 

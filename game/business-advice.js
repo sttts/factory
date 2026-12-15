@@ -22,7 +22,8 @@ function businessAdvice(s) {
   // The starting load is prepaid. A reminder of the bonus cannot sell that same contract.
   const job=s.job,opening=job&&!s.deliveries&&job.since===0&&job.product===s.foundingProduct
   const reminder=opening?s.guidance?.reminders?.['first.'+job.product]:undefined
-  if(opening&&(s.month===0||reminder!==undefined)) add('first',job.product,69,'listen',{job})
+  const reading=s.guidance?.call?.topic==='first'||s.guidance?.interrupted?.topic==='first'
+  if(opening&&(s.month===0||reading||reminder!==undefined)) add('first',job.product,69,'listen',{job})
   if(opening&&reminder===undefined&&s.network.holiday==='offen'&&s.time>=3&&s.time<2*MONTH&&s.delivered<24) {
     add('premium',job.product,62,'brow',{job,left:2*MONTH-s.time})
   }

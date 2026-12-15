@@ -135,8 +135,33 @@ test('a quiet company can learn about a new investment decades later without rep
   assert.deepEqual([...flags],[3,false,1,'research','research.hydraulics'])
 })
 
+test('emergencies return to the same unread call after a reload and never revive an expired action',()=>{
+  const flags=run(`
+    const s=startShift()
+    s.guidance=newGuidance(true)
+    const first=chooseCall(s,businessAdvice(s),0)
+    const original=JSON.stringify(s.guidance.call)
+    const order={topic:'order',key:'order.next',rank:85}
+    if(chooseCall(s,[order,first],0)!==first) throw Error('A normal offer cut in')
+    book(s,-245,'Miete','service')
+    const urgent=chooseCall(s,businessAdvice(s),0)
+    const c=deserialize(serialize(s)),g=c.guidance
+    finishCall(c,'read')
+    if(JSON.stringify(g.call)!==original||g.history.length!==1) throw Error('Lost interrupted note')
+    if(chooseCall(c,businessAdvice(c),0)?.key!==first.key) throw Error('Duplicate alert')
+    dispatch(c)
+    if(chooseCall(c,businessAdvice(c),0)||!g.call.outdated) throw Error('Expired offer still active')
+    const end=deserialize(serialize(c))
+    if(chooseCall(end,[first],0)) throw Error('Obsolete command restored')
+    finishCall(end,'read')
+    ;[urgent.topic,g.welcome,end.guidance.history.map(n=>n.topic).join(),!!end.guidance.call]
+  `)
+  assert.deepEqual([...flags],['cash',true,'first,cash',false])
+})
+
 test('preferences and saved knock metadata reject broken records without changing older snapshots',()=>{
   for(const change of ['g.level=4','g.muted=["unknown"]','g.call={topic:"first"}',
+    'g.interrupted={topic:"first"}','g.call={key:"first.0",topic:"first",at:0,line:0,outdated:"yes"}',
     'g.history=[{topic:"supply",key:"x",line:2,at:s.time+1}]',
     'g.reminders={"first.0":-1}','g.reminders={"first.0":601}',
     's.briefings={next:3,count:0,bonuses:0,heard:[],reminders:{"wear-0":"no"}}',

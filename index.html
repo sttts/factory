@@ -372,6 +372,7 @@
     <aside id="officeCall" role="dialog" tabindex="-1" aria-labelledby="callTitle" hidden aria-live="polite">
       <div class="title">
         <span id="callTitle"></span>
+        <i id="callPause" hidden></i>
         <button id="callGear" data-call="options" aria-controls="callOptions" aria-expanded="false" aria-label="Hinweise anpassen">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
             <path fill-rule="evenodd" d="M10 1h4l.7 3 2 .8 2.6-1.6 2.5 2.6-1.5 2.6.8 2 2.9.6v3l-2.9.7-.9 2 1.6 2.5-2.6 2.6-2.6-1.6-2 .8-.6 3h-4l-.7-3-2-.8-2.6 1.6-2.6-2.6 1.6-2.6-.8-2L0 14v-3l3-.7.8-2-1.6-2.5 2.6-2.6 2.6 1.6 2-.8zM16 12.5a4 4 0 1 0-8 0 4 4 0 1 0 8 0"/>
@@ -381,6 +382,7 @@
       </div>
       <div id="callOptions" role="group" aria-labelledby="callGear" hidden></div>
       <div class="call-content"></div>
+      <div id="callTimer" role="progressbar" aria-labelledby="callTitle" hidden><i></i></div>
     </aside>
     <button id="nextNotice"></button>
     <aside id="catalogue" hidden></aside>

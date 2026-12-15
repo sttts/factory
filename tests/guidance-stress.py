@@ -48,6 +48,7 @@ def check(page):
         visit = js('report()')
         assert visit and visit['key'] == key and visit['remote'] and visit.get('urgent', False) == urgent, visit
         assert js('!officeCard.hidden && state.fittings[0].buildUntil>state.time')
+        assert js('[!callPause.hidden, !callTimer.hidden]') == [urgent, not urgent]
         assert '2, 5 oder 10 Minuten' in js("buttonHelp(officeCard.querySelector('[data-call=later]'))")
         tap('[data-call=listen]')
         assert js('decisionDesk.open && waitingFor===state.briefings.current')
@@ -57,6 +58,37 @@ def check(page):
         assert js("decisionDesk.open && waitingFor.ordered && decisionDesk.innerText.includes('Beauftragt')")
         tap('[data-action="briefing:thanks"]')
         assert js('!decisionDesk.open')
+
+    # The 22-second scale follows running time. Hover, keyboard focus and the orange clock stop it.
+    js("Object.assign(resetCase(0).presses[0],{health:18,auto:false})")
+    assert js("report().key==='wear-0' && !callTimer.hidden")
+    page.mouse.move(1, 1)
+    js("""()=>{
+        let now=performance.now()
+        performance.now=()=>now
+        window.readFor=(speed,seconds)=>{
+            setSpeed(speed)
+            for(let i=0;i<seconds*2;i++) {
+                now+=500
+                updateGuidance(state)
+            }
+            setSpeed(0)
+            return Number(callTimer.getAttribute('aria-valuenow'))
+        }
+        updateGuidance(state)
+    }""")
+    assert js('[readFor(1,5),readFor(4,6),readFor(0,30)]') == [78, 50, 50]
+    page.locator('#officeCall .call-heading').hover()
+    assert js('readFor(4,30)') == 50
+    page.mouse.move(1, 1)
+    page.locator('#callClock').focus()
+    assert js('readFor(2,30)') == 50
+    tap('#callClock')
+    assert js('readFor(1,30)') == 50
+    js("closeCallOptions();document.activeElement.blur()")
+    page.mouse.move(1, 1)
+    assert js('readFor(4,11)===0 && officeCard.hidden && state.briefings.current.phase==="return"')
+    js("delete performance.now")
 
     # The orange clock defers only this worker's report, even after the ordinary rest period.
     js("Object.assign(resetCase().presses[0],{health:6,auto:false})")

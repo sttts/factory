@@ -46,11 +46,13 @@ function checkGuidance(s,fail) {
   const key=k=>typeof k==='string'&&/^[a-zA-Z0-9._-]{1,160}$/.test(k)
   const note=n=>n&&key(n.key)&&officeSubjects.includes(n.topic)&&natural(n.line)&&
     (n.subject===undefined||key(n.subject))&&
+    (n.outdated===undefined||n.outdated===true)&&
     Number.isFinite(n.at)&&n.at>=0&&n.at<=s.time
   if(!g||typeof g.welcome!=='boolean'||g.level!==undefined&&(!natural(g.level)||g.level>3)||
     !Number.isFinite(g.next)||g.next<0||!Array.isArray(g.history)||g.history.length>48||
     !g.history.every(note)||!Array.isArray(g.muted)||g.muted.length>officeSubjects.length||
     !g.muted.every(topic=>officeSubjects.includes(topic))||g.call&&!note(g.call)||
+    g.interrupted!==undefined&&(!g.call||!note(g.interrupted)||g.interrupted.key===g.call.key)||
     g.later&&(!key(g.later.key)||!Number.isFinite(g.later.until))) fail()
 
   // Earlier saves stored one due date in simulation days. Keep its remaining normal-speed delay.
@@ -100,8 +102,9 @@ function decisionIndex(g,items) {
     const {key}=item
     if(!officeDecision(item)) continue
     const saved=g?.decisions?.[key]
+    const pending=g?.call?.key===key?g.call:g?.interrupted
     if(saved) entries[key]=saved
-    else if(g?.call?.key===key||g?.reminders?.[key]!==undefined||
+    else if(pending?.key===key&&!pending.outdated||g?.reminders?.[key]!==undefined||
       !g?.decisions&&g?.history.some(n=>n.key===key)) entries[key]='open'
   }
   return entries
@@ -124,8 +127,11 @@ function respondToDecision(s,key,minutes) {
   g.decisions=decisionIndex(g,items)
   g.decisions[key]=minutes===null?'declined':'open'
   if(g.call?.key===key) finishCall(s,minutes===null?'read':'later',minutes)
-  else if(minutes!==null) postponeReminder(g,key,minutes)
-  else pruneReminders(g,id=>id!==key)
+  else {
+    if(g.interrupted?.key===key) delete g.interrupted
+    if(minutes!==null) postponeReminder(g,key,minutes)
+    else pruneReminders(g,id=>id!==key)
+  }
   return true
 }
 
@@ -149,6 +155,9 @@ function officeCandidate(s,items,level) {
     }
     if(rank<officeMinimum[level]) continue
     if(topic==='first'&&(!g.welcome||level>0||s.time>22&&reminder!==0)) continue
+
+    // The welcome already explains the bonus. Leave November free for the first floor report.
+    if(topic==='premium'&&!s.month&&g.history.some(n=>n.topic==='first')) continue
     if(g.history.some(n=>n.key===key)) continue
     if(rank<70&&reminder!==0&&familiarBusiness(s,topic)) continue
     const last=g.history.find(n=>n.topic===topic)
@@ -166,8 +175,12 @@ function pauseCalls(s) {
 function finishCall(s,action,minutes) {
   const g=s.guidance,n=g.call
   if(!n) return
-  if(action==='later'&&!postponeReminder(g,n.key,minutes)) return
+  if(action==='later'&&(n.outdated||!postponeReminder(g,n.key,minutes))) return
   delete g.call
+  if(g.interrupted) {
+    g.call=g.interrupted
+    delete g.interrupted
+  }
   if(action!=='later') {
     if(action==='mute'&&!g.muted.includes(n.topic)) g.muted.push(n.topic)
     if(n.topic==='first') g.welcome=false
@@ -194,18 +207,23 @@ function officeSubject(s,item) {
   return item.topic
 }
 
-// Resolve references again after every interruption. A change of numbers alone is not a new call.
+// Only an actual emergency may interrupt a conversation. Keep the original note across saves.
 function chooseCall(s,items,level) {
   const g=s.guidance
   pruneReminders(g,key=>items.some(item=>item.key===key))
   if(g.decisions||g.history.length||g.call||g.reminders) g.decisions=decisionIndex(g,items)
+  let item
   if(g.call) {
-    const live=items.find(i=>i.key===g.call.key&&i.topic===g.call.topic)
-    if(live&&(live.rank>=officeMinimum[level]||requestedReminder(g,live,level))&&
-      !items.some(i=>i.rank>=90&&i.rank>live.rank)) return live
-    finishCall(s,'expired')
-  }
-  const item=officeCandidate(s,items,level)
+    // Withdraw stale commands immediately, but only the player can acknowledge the message.
+    const live=g.call.outdated?undefined:items.find(i=>i.key===g.call.key&&i.topic===g.call.topic)
+    if(!live) g.call.outdated=true
+    if(!g.interrupted) {
+      const urgent=items.filter(i=>i.rank>=90&&i.rank>(live?.rank||0)&&i.key!==g.call.key)
+      item=officeCandidate(s,urgent,level)
+    }
+    if(!item) return live
+    g.interrupted=g.call
+  } else item=officeCandidate(s,items,level)
   if(!item) return
   const {key,topic}=item
   const subject=officeSubject(s,item)

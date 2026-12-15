@@ -20,7 +20,14 @@ opening = """()=>{
         now+=1000/60
         advanceClock(step)
         if(!visit&&state.editions.made[0]) visit=!!currentTasting(state)
-        if(i%6===0) updateUI(true)
+        if(i%6===0) {
+            updateUI(true)
+            // Leave the welcome on screen through the first printing. The newspaper must wait its turn.
+            if(officeCard.dataset.subject==='first'&&!officeCard.hidden&&editionDesks.get(state)?.ready<=now) {
+                if($('#win-paper')) throw Error('Newspaper interrupted Hilde')
+                officeCard.querySelector('[data-call=read]').click()
+            }
+        }
     }
     render(state)
     return [!!$('#win-paper.delivered'),state.editions.pages[0]?.world,officeCard.hidden,state.time,visit]

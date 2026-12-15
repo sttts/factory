@@ -225,16 +225,21 @@ onEdition=(s,page)=>{
   // A line, its press and the packing table may all open at the same instant.
   const prior=editionDesks.get(s)?.page
   if(prior?.month===page.month&&editionRank[prior.kind]>=editionRank[page.kind]) page=prior
-  editionDesks.set(s,{page,ready:performance.now()+1800})
+  editionDesks.set(s,{page,month:page.month,ready:performance.now()+1800})
 }
 
 function deliverIllustratedPaper(s) {
   const desk=editionDesks.get(s)
   if(!desk) return
   const age=performance.now()-desk.ready
-  if(age<0) return
+
+  // Keep the front page in the tray while the player is still reading a call.
+  if(age<0||age<=30000&&!officeCard.hidden) return
   editionDesks.delete(s)
   if(age>30000||!hasControl||!focused||registry.open||games.open||s.lost||s.incident||s.strike||
-    s.briefings?.current||!officeCard.hidden||activeMenu||!s.editions?.pages.includes(desk.page)) return
+    s.briefings?.current||activeMenu) return
+  if(desk.page) {
+    if(!s.editions?.pages.includes(desk.page)) return
+  } else if(desk.month!==s.month||unreadExtra!==s.month) return
   deliverPaper(desk.page)
 }

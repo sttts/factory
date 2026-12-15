@@ -2,7 +2,15 @@
 
 Build the game with `node tools/pack.mjs`, then run `python tests/guidance-play.py`. Add `--matrix` for all 36 opening shifts. Use `--delay 3` to allow three seconds of thinking time in the short packaging test. Each JSON line records one run. The matrix takes several minutes and runs separately from the short model checks in `tests/briefing.test.cjs`.
 
-## Measurement
+## Reading and interruptions
+
+Hilde waits for a reply. If the underlying offer expires, the same card explains the change and removes its actions. An emergency may interrupt a call. Acknowledging the emergency returns to the previous note, even after reloading the game. Routine floor reports keep gathering evidence while the employee works. Only a problem that still exists needs a visit.
+
+Important calls (rank 70 or higher) and urgent floor reports pause the clock and show a pause badge. Following a link to a decision window preserves the pause. The selected speed, including manual pause, survives the conversation. Routine knocks have a 22-second bar that stops during pause, hover, keyboard focus or an open reminder menu. The clock uses real playing time at every speed.
+
+For the current comparison, even the passive owner acknowledges the welcome and any blocking alerts without acting on the advice. This lets all three owners hear the packaging report. A separate 4× run in `tests/guidance.py` leaves the welcome unanswered for a full month and follows a bank warning back to the original open route.
+
+## Historical measurement
 
 For build `827152b`, each run began in a fresh Chromium context at 1366 × 820. The owner selected one of four trades and three layouts in the company register. The district seed was 1 and starting cash was 200 M. The script advances the normal 1× simulation in 1/60 s steps, including the foreground visit gate, and checks the actual display every 0.1 s. The clock for reading cards advances by the corresponding simulated interval. The simulation pauses while Playwright uses the displayed buttons so the machine running the test cannot influence reaction time.
 

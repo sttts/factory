@@ -146,7 +146,7 @@ function bookmarkPaper(month) {
 function readPaper(month,opening=false) {
   if(opening||month!==issue) rustle(opening?0:Math.sign(month-issue))
   issue=month
-  if(editionDesks.get(state)?.page.month===month) editionDesks.delete(state)
+  if(editionDesks.get(state)?.month===month) editionDesks.delete(state)
   if(month===unreadExtra) bookmarkPaper(null)
   nextPaperMonth=state.month+paperInterval
   nextPaperTime=Date.now()+90000
@@ -173,6 +173,10 @@ function deliverPaper(page) {
     if(!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product) return
   }
   if(!automaticPaper||paperDeskBusy()||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
+  if(!officeCard.hidden) {
+    if(!editionDesks.has(state)) editionDesks.set(state,{month:state.month,ready:performance.now()})
+    return
+  }
   openPanel('paper',page)
   $('#win-paper').classList.add('delivered')
 }
@@ -796,7 +800,7 @@ function updateUI(force=false) {
   updateDeals(state,report)
   updateGuide(state,report)
   if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
-  updateGuidance(state)
+  updateGuidance(state,force&&!clockRunning())
   deliverIllustratedPaper(state)
   updateHints(state)
 }

@@ -777,7 +777,7 @@ function activeGame() {
 }
 
 function clockRunning() {
-  return activeGame()&&speed&&!floorPlan&&!briefingShelf.firstElementChild
+  return activeGame()&&speed&&!floorPlan&&!briefingShelf.firstElementChild&&!guidancePaused(state)
 }
 
 // Hidden pages lose animation frames. Step in short batches and never replay hours of system sleep.
