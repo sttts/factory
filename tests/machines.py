@@ -11,6 +11,46 @@ from founding import found_company, select_language
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
 
 
+def check_gauges(page):
+    # The window must match the painted readings, including thresholds and fractional wear.
+    page.evaluate("""()=>{
+        setSpeed(0)
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,1),p=s.presses[0]
+        const [x,y]=equipmentPoint(p)
+        s.job=null
+        p.usage=.14
+        openPanel('press0')
+        for(const [health,smog,heat] of [[92,0,0],[44.9,179,319],[19.9,180,320]]) {
+            p.health=health
+            s.air={[cell(x,y)]:[smog,heat]}
+            updateUI(true)
+            const labels=[],bars=[],text=ctx.fillText,bar=machineBar
+            ctx.save()
+            try {
+                ctx.fillText=value=>labels.push(value)
+                machineBar=(x,y,w,ratio,color)=>bars.push([ratio,color])
+                detailedGauges(p,smog,heat)
+            } finally {
+                ctx.fillText=text
+                machineBar=bar
+                ctx.restore()
+            }
+            const gauges=$('#win-press0 .machine-gauges')
+            const rows=gauges.querySelectorAll('div')
+            if(rows.length!==4||gauges.querySelectorAll('i').length!==2) throw Error('Missing readings')
+            rows.forEach((row,i)=>{
+                const [label,track,value]=row.children
+                if(label.textContent!==labels[i*2]||value.textContent!==labels[i*2+1]||
+                   row.style.getPropertyValue('--reading')!==bars[i][1]||
+                   Math.abs(parseFloat(track.style.getPropertyValue('--fill'))-bars[i][0]*100)>.001)
+                    throw Error('Gauge mismatch: '+row.textContent)
+            })
+        }
+    }""")
+    page.locator('#win-press0 .title [data-action=close]').click()
+
+
 def check_time_legend(page):
     js = page.evaluate
     js("""setSpeed(0);panels.replaceChildren();state=startShift(state.identity);logFloorWork(state,0)
@@ -90,6 +130,7 @@ def play(engine):
         def act(action, window='#windows > :last-child'):
             return page.locator(window + ' [data-action="' + action + '"]')
 
+        check_gauges(page)
         check_time_legend(page)
         check_production_card(page)
 
@@ -222,6 +263,8 @@ def play(engine):
             act('stationTab:run').tap()
             assert js("""()=>{
                 const c=$('#win-press0 .content')
+                const tracks=[...c.querySelectorAll('.gauge-track')].map(t=>t.getBoundingClientRect())
+                if(tracks.length!==4||tracks.some(t=>t.x!==tracks[0].x||t.width!==tracks[0].width||t.width<48)) return false
                 return c.scrollWidth<=c.clientWidth+1&&[...$('#win-press0').querySelectorAll('button')].every(b=>buttonHelp(b))
             }"""), language
             if language == 'fr':

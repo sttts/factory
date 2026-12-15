@@ -51,10 +51,24 @@ function stationAction(s,d) {
   return ''
 }
 
+// Tables and carts have a workload, but no motor to inspect.
+function stationGauges(s,d) {
+  const readings=d.health===null?[usageGauge(d.usage)]:machineReadings(d.o,...machineAir(s,d.o))
+  const {panel,paper,track,ticks,rule}=gaugePalette
+  const rows=readings.map(({label,value,ratio,color,limit,tip},index)=>{
+    const note=tip?' title="'+tip+'"':''
+    const notch=limit?'<i style="left:'+limit*100+'%"></i>':''
+    return (index===2?'<hr>':'')+'<div style="--reading:'+color+'"'+note+'><span>'+label+'</span>'+
+      '<span class="gauge-track" aria-hidden="true" style="--fill:'+ratio*100+'%">'+notch+'</span>'+
+      '<b>'+value+'</b></div>'
+  })
+  return '<div class="machine-gauges" style="background:'+panel+';color:'+paper+';border-color:'+gaugeFrame(d.health)+
+    ';--track:'+track+';--ticks:'+ticks+';--rule:'+rule+'">'+rows.join('')+'</div>'
+}
+
 function machineHeading(s,d,win,quote) {
-  const {name,status,health,usage,output,product,reason,wait,date}=d
+  const {name,status,health,output,product,reason,wait,date}=d
   const level=status==='Läuft'?'success':health!==null&&health<20?'critical':'warning'
-  const gauge=(label,n)=>'<div class="'+(label==='Zustand'&&n<20?'critical':'')+'">'+label+' · '+n+' %'+meter(n)+'</div>'
 
   // A shared line may still be under construction after this particular bench is ready.
   const timing=d.o.fitting?'Bezahlt':d.o.buildUntil>s.time?workDetails(s,d.o):wait!==undefined?
@@ -64,7 +78,7 @@ function machineHeading(s,d,win,quote) {
   return '<section class="machine-sheet station-summary">'+
     '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
     '<div><strong translate="no">'+(quote?retrofitHeading(quote):tr(name))+'</strong>'+productLink+'</div></div>'+
-    '<div class="machine-gauges">'+(health===null?'':gauge('Zustand',Math.ceil(health)))+gauge('Auslastung geglättet · 12 Tage',usage)+'</div>'+
+    stationGauges(s,d)+
     '<div class="station-state" data-level="'+level+'"><b>'+[status,reason,timing].filter(Boolean).join(' · ')+'</b>'+
     stationAction(s,d)+back+'</div></section>'
 }
@@ -138,7 +152,7 @@ function machineWindow(s,o,win) {
   else {
     const station=d.cart?cartPanel(s,d):o.fixture?tablePanel(s,o):s.presses.includes(o)?pressPanel(s,s.presses.indexOf(o)):objectPanel(s,o,d)
     body=speedSheet(s,d)+station
-    if(d.cause!=='exhaust'&&(d.type==='press'||isFinisher(d.type)||d.part)) body+=row(airReading(machineAir(s,o)),button('Leitung prüfen','traceAir'))
+    if(d.cause!=='exhaust'&&d.health!==null) body+=row('Abluft',button('Leitung prüfen','traceAir'))
   }
   return head+nav+stationBreakdown(s,d,tab)+(tab==='staff'?'':retrofitOffer(s,quote,win))+art+body
 }

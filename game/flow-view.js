@@ -57,35 +57,59 @@ function paintMarkers() {
   }
 }
 
+// The canvas markers and the station window share their scales, warning colours and thresholds.
+const gaugePalette={panel:'#193043',paper:'#fff4cf',track:'#475660',ticks:'#15223680',rule:'#66818a',alert:'#ff6752',usage:'#50dfeb'}
+const gaugeRows=[-51,-35,-16,0]
+
+function gaugeFrame(health) {
+  return health!=null&&health<20?gaugePalette.alert:gaugePalette.paper
+}
+
+function conditionColor(health) {
+  return health<20?'#ff4337':health<45?'#ffbd33':'#7ee56b'
+}
+
+function usageGauge(usage,ratio=usage/100) {
+  return {label:'Auslastung',value:usage+' %',ratio,color:gaugePalette.usage,tip:'Auslastung geglättet · 12 Tage'}
+}
+
+function machineReadings(o,smog,heat) {
+  return [
+    {label:'Zustand',value:Math.ceil(o.health)+' %',ratio:o.health/100,color:conditionColor(o.health)},
+    usageGauge(utilization(o),o.usage||0),
+    {label:'Hitze',value:degrees(heat)+' °C',ratio:heat/climateLimit,limit:sweatLevel/climateLimit,
+      color:heat>=sweatLevel?gaugePalette.alert:'#ffc05b'},
+    {label:'Smog',value:smogPercent(smog)+' %',ratio:smog/climateLimit,limit:coughLevel/climateLimit,
+      color:smog>=coughLevel?gaugePalette.alert:'#bcd4ff'}
+  ]
+}
+
 function machineBar(x,y,width,ratio,color) {
-  rect(x,y,width,6,'#475660',null,0,1.5)
+  rect(x,y,width,6,gaugePalette.track,null,0,1.5)
   if(ratio>0) rect(x,y,width*ratio,6,color,null,0,1.5)
-  for(let j=1;j<5;j++) line([x+j*width/5,y,x+j*width/5,y+6],'#15223680',.9)
+  for(let j=1;j<5;j++) line([x+j*width/5,y,x+j*width/5,y+6],gaugePalette.ticks,.9)
 }
 
 // Use the hall thermometer and smog scale. A notch marks where workers start sweating or coughing.
-function detailedGauges(o,condition,smog,heat) {
-  const alert='#ff6752',paper='#fff4cf'
-  rect(-96,-63,192,75,'#193043',o.health<20?alert:paper,1.8,7)
-  line([-88,-26,88,-26],'#66818a',1)
+function detailedGauges(o,smog,heat) {
+  const {panel,paper,rule}=gaugePalette
+  rect(-96,-63,192,75,panel,gaugeFrame(o.health),1.8,7)
+  line([-88,-26,88,-26],rule,1)
   ctx.font='bold 13px "Trebuchet MS",sans-serif'
-  function reading(y,label,value,ratio,color,limit) {
+  for(const [index,{label,value,ratio,color,limit}] of machineReadings(o,smog,heat).entries()) {
+    const y=gaugeRows[index]
     ctx.textAlign='left'
     ctx.fillStyle=paper
     ctx.fillText(tr(label),-86,y+4,72)
     machineBar(-9,y-3,53,ratio,color)
     if(limit) {
-      const x=-9+53*limit/climateLimit
+      const x=-9+53*limit
       line([x,y-4,x,y+4],paper,1.3)
     }
     ctx.textAlign='right'
     ctx.fillStyle=color
     ctx.fillText(value,89,y+4,41)
   }
-  reading(-51,'Zustand',Math.ceil(o.health)+' %',o.health/100,condition)
-  reading(-35,'Auslastung',utilization(o)+' %',o.usage||0,'#50dfeb')
-  reading(-16,'Hitze',degrees(heat)+' °C',heat/climateLimit,heat>=sweatLevel?alert:'#ffc05b',sweatLevel)
-  reading(0,'Smog',smogPercent(smog)+' %',smog/climateLimit,smog>=coughLevel?alert:'#bcd4ff',coughLevel)
 }
 
 // A microscope takes the full badge height so its eyepiece is legible even at normal zoom.
@@ -175,7 +199,6 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
     if(smog>120) local(14,3,()=>smogDrift(t,(smog-120)/910))
   })
   const overlay=visibleLayer(),critical=o.health<20
-  const condition=critical?'#ff4337':o.health<45?'#ffbd33':'#7ee56b'
   if(flowFrame&&!critical&&hoveredHit()?.id!==hit.id) return
   const inspect=focusIDs.has(hit.id)||overlay==='Wartung'
   const badge=retrofitBadge(s,o,hit,inspect)
@@ -189,7 +212,7 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
   }
   if(!building&&hoveredHit()?.id===hit.id) {
     return addMarker('inspect',x,y,height,badge?230:196,10,target,()=>{
-      local(badge?-16:0,0,()=>detailedGauges(o,condition,smog,heat))
+      local(badge?-16:0,0,()=>detailedGauges(o,smog,heat))
       if(badge) local(96,0,()=>drawRetrofitBadge(badge))
     },badge?shift-51*k:shift,80)
   }
@@ -224,8 +247,8 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
     rect(-32,-12,64,23,'#193043',critical?'#fb5744':'#fff3c9',1.45,4)
     line([-27,-3,-22,-8,-20,-8,-21,-6,-23,-6],'#ffedbc',1.9)
     for(let i=0;i<3;i++) rect(-28+i*3,7-i*2,2,2+i*2,'#90eef7',null)
-    machineBar(-16,-8,44,o.health/100,condition)
-    machineBar(-16,1,44,o.usage||0,'#50dfeb')
+    machineBar(-16,-8,44,o.health/100,conditionColor(o.health))
+    machineBar(-16,1,44,o.usage||0,gaugePalette.usage)
     if(critical||count>1) {
       ctx.textAlign='center'
       ctx.font='900 13px sans-serif'

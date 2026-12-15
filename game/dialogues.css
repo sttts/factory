@@ -41,10 +41,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .machine-head strong { display:block; font-size:18px }
 .machine-head b { color:var(--signal) }
 .machine-sheet .row { flex-wrap:wrap; row-gap:3px }
-.machine-gauges { display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; font-weight:700 }
-.machine-gauges .meter { height:9px; margin:3px 0 }
-.machine-gauges .critical i { background:#e13c23 }
-.machine-gauges div:last-child i { background:linear-gradient(#72d4ff,#2a81b8) }
 .machine-sheet :is(button,b) { max-width:100%; overflow-wrap:anywhere }
 .machine-sheet .row button { font-size:13px }
 .machine-sheet .part-route { margin-top:9px; padding-top:7px; border-top:1px dashed #ad915c }
