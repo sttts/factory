@@ -77,6 +77,8 @@ def play(engine):
         page.wait_for_function("hits.some(h=>h.id==='press1'&&h.retrofit==='research')")
         capture('research')
         page.mouse.click(*point())
+        assert not offer.count() and page.locator('#win-press1 .station-flow').is_visible()
+        page.locator('#win-press1 [data-action="stationTab:improve"]').click()
         offer.locator('[data-action="upgradePath:1"]').click()
         assert 'Biegen und Fügen' in page.locator('#win-lab .upgrade-route').inner_text()
         page.keyboard.press('Escape')
@@ -98,6 +100,7 @@ def play(engine):
         assert '24 M' in hover(badge=True)
         capture('hover')
         page.mouse.click(*point())
+        page.locator('#win-press1 [data-action="stationTab:improve"]').click()
         assert buy.count() == 1 and buy.inner_text() == 'Upgrade · 24 M'
         assert buy.get_attribute('data-intent') == 'accept' and buy.evaluate("b=>b.matches('.primary-action')")
         assert js('state.money===200&&!state.fittingKeys')
@@ -212,6 +215,7 @@ def play(engine):
         tip = hover()
         assert 'Stufe VI von VI' in tip.splitlines()[0] and 'Voll ausgebaut' in tip
         page.mouse.click(*point())
+        page.locator('#win-press1 [data-action="stationTab:improve"]').click()
         assert not buy.count() and 'Voll ausgebaut' in offer.inner_text()
         close()
         reset(9)

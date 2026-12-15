@@ -64,6 +64,9 @@ def check_time_legend(page):
 
     # Keyboard users may dismiss just the preview, or pin the same keys with Space.
     panel.locator('[data-action="stationTab:staff"]').focus()
+    for stop in panel.locator('.station-flow button').all():
+        page.keyboard.press('Tab')
+        assert stop.evaluate('b=>document.activeElement===b && !!buttonHelp(b)')
     page.keyboard.press('Tab')
     preview.wait_for()
     assert preview.locator('b').all_inner_texts() == ['47 %', '30 %', '23 %']
@@ -81,6 +84,87 @@ def check_time_legend(page):
     bar.tap()
     assert pinned.is_hidden() and preview.is_hidden()
     panel.locator('.title [data-action=close]').click()
+
+
+def check_station_flow(page, capture):
+    js = page.evaluate
+    for width, height in ((1440, 850), (360, 800)):
+        page.set_viewport_size({'width': width, 'height': height})
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity,1,22)
+            s.presses[0].buffer=5
+            s.presses[1].buffer=1
+            openPanel('press1')
+            render(s)
+            updateUI(true)
+        }""")
+        window = page.locator('#windows > :last-child')
+        diagram = window.locator('.station-flow')
+
+        def go(selector):
+            control = window.locator(selector)
+            (control.tap if width == 360 else control.click)()
+
+        def fully_visible():
+            return diagram.evaluate('d=>d.getBoundingClientRect().bottom<=d.closest(".content").getBoundingClientRect().bottom')
+
+        # Serial stages lead to the cart. A single cart forks to the two distinct packing tables.
+        assert 'Kastenschalen' in diagram.locator('.in').inner_text()
+        assert '5 / 6' in diagram.locator('.in').inner_text() and '1 / 6' in diagram.locator('.out').inner_text()
+        assert 'Teilewagen' in diagram.locator('.out').inner_text()
+        assert not window.locator('.retrofit-offer').count()
+        assert fully_visible()
+        capture(f'flow-{width}')
+        before = js('serialize(state)')
+        go('.station-flow .out button')
+        assert diagram.locator('.out button').count() == 2
+        go('.station-flow .out button:last-of-type')
+        assert window.get_attribute('id') == 'win-table1'
+        go('[data-action=stationBack]')
+        assert window.get_attribute('id') == 'win-cart'
+        go('[data-action=stationBack]')
+        assert window.get_attribute('id') == 'win-press1'
+        assert js('serialize(state)') == before
+
+        # No supplier is invented for a shop that pays for materials at each stroke.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state
+            s.money=0
+            const stamp=s.objects.find(o=>o.type==='stamp')
+            for(let i=0;i<1200&&stationData(s,stamp).cause!=='money';i++) tick(s)
+            openStation(s,stamp)
+            render(s)
+            updateUI(true)
+        }""")
+        assert 'Geld für Material fehlt' in window.locator('.station-state').inner_text()
+        assert '0,08' in diagram.locator('.in').inner_text() and 'Gehäuse' in diagram.locator('.out').inner_text()
+        assert fully_visible()
+        capture(f'stamp-{width}')
+        go('.station-flow .out button')
+        assert 'Schweißerei' in diagram.locator('.here').inner_text()
+        go('[data-action=stationBack]')
+        assert 'Stanzerei' in diagram.locator('.here').inner_text()
+
+        # Only the current lot goes to the side gate. Its packed count excludes all previous sales.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            const a=commissionAsset(s,{...footprint('press',1,1,0),health:100})
+            const b=commissionAsset(s,footprint('bench',8,8,0))
+            s.objects.push(a,b)
+            if(!commission(s,a,b)) throw Error('Missing line')
+            Object.assign(s.lines[0],{done:57,qty:12,remaining:9,packed:2})
+            openStation(s,b)
+            render(s)
+            updateUI(true)
+        }""")
+        assert 'Abholung' in diagram.locator('.out').inner_text()
+        assert '3 / 12' in diagram.locator('.out').inner_text()
+        go('.station-flow .in button')
+        assert js("inspectedMachine(state,panels.lastElementChild)===lineMachine(state,state.lines[0].id)")
+    page.set_viewport_size({'width': 1440, 'height': 850})
 
 
 def check_production_card(page):
@@ -132,6 +216,7 @@ def play(engine):
 
         check_gauges(page)
         check_time_legend(page)
+        check_station_flow(page, capture)
         check_production_card(page)
 
         # Use the real opening order and an actual coffee break, with no manufactured shortage.

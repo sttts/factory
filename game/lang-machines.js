@@ -1,6 +1,9 @@
 'use strict'
 
 registerLocale(`
+Dosenböden|Can bases|Fonds de boîte|Fondi per barattoli|Fondos de lata|缶底|罐底
+Dosendeckel|Can lids|Couvercles de boîte|Coperchi per barattoli|Tapas de lata|缶のふた|罐盖
+Geld für Material fehlt|Not enough cash for materials|Fonds insuffisants pour les matières|Fondi insufficienti per i materiali|Falta dinero para materiales|材料費が足りません|材料费不足
 Der alte Auftrag wird mit geliehenem Werkzeug fertiggestellt.|Borrowed tools will finish this existing order.|Des outils prêtés permettront de terminer cette commande.|Completiamo questa commessa con attrezzi in prestito.|Terminaremos este pedido con herramientas prestadas.|この受注は借りた工具で仕上げます。|这份旧订单将用借来的工具完成。
 Umrüsten|Changeover|Changement d’outillage|Riattrezzaggio|Cambio de utillaje|段取り替え|换型
 Dosenlinie|Can line|Ligne de boîtes|Linea per lattine|Línea de latas|製缶ライン|制罐线
@@ -68,6 +71,8 @@ stationTab:run|Zeigt Bestand, Takt und Auslastung.|View stock, cycle time and ut
 stationTab:improve|Prüfe Wirkung, Preis und Dauer vor Forschung oder Einbau.|Check effect, cost and timing before research or installation.|Vérifie l’effet, le coût et le délai avant la recherche ou l’installation.|Verifica effetto, prezzo e durata prima di ricerca o montaggio.|Revisa efecto, precio y plazo antes de investigar o instalar.|研究・設置の前に効果、価格、所要時間を確認。|研发或安装前检查效果、价格和耗时。
 stationTab:staff|Zeigt Besetzung, Eignung und Arbeitsbedingungen an diesem Platz.|See staffing, suitability and conditions at this station.|Consulte l’équipe, ses aptitudes et ses conditions de travail.|Mostra personale, idoneità e condizioni di lavoro.|Revisa personal, aptitud y condiciones del puesto.|この持ち場の配置、適性、労働環境を確認。|查看该工位的人员、适配度和工作环境。
 stationSpot|Markiert den Bedienplatz und zeigt einen versperrten Zugang rot an.|Mark the operator’s position and flag a blocked path in red.|Indique le poste et marque l’accès bloqué en rouge.|Indica il posto e l’accesso bloccato in rosso.|Señala el puesto y el acceso bloqueado en rojo.|作業位置を示し、通行不可の場所を赤く表示。|标出操作位置，以红色标识被堵的入口。
+panel:patents|Öffnet das Patentbüro mit Vorschlägen, Anträgen und laufenden Patenten.|Open the patent office to see proposals, applications and active patents.|Consulte les idées, les demandes et les brevets en vigueur au bureau des brevets.|Apri l’ufficio brevetti per vedere proposte, domande e brevetti in vigore.|Abre la oficina de patentes para ver propuestas, solicitudes y patentes vigentes.|特許室で提案、出願、保有中の特許を確認します。|打开专利办公室，查看提案、申请和有效专利。
+stationRoute|Öffnet die verbundene Station. Mit Zurück kommst du wieder hierher.|Open the connected station. Use Back to return here.|Ouvre le poste relié. Reviens ici avec Retour.|Apri la postazione collegata. Usa Indietro per tornare qui.|Abre el puesto conectado. Usa Atrás para volver aquí.|つながっている工程を開きます。戻るとここに戻ります。|打开相连的工位。按返回可回到这里。
 stationCause|Öffnet die Station, die den Materialfluss blockiert.|Open the station blocking the flow of goods.|Ouvre le poste qui bloque le flux des marchandises.|Apri la postazione che blocca il flusso di materiali.|Abre el puesto que bloquea el flujo de materiales.|物流を止めている工程を開きます。|打开阻塞物料流动的工位。
 panel:shipping|Zeigt Versand, Stapler und wartende Paletten.|Check dispatch, forklift and queued pallets.|Vérifie les expéditions, le chariot et les palettes en attente.|Controlla spedizione, muletto e pallet in attesa.|Revisa los envíos, la carretilla y los palés en espera.|出荷、フォークリフトと待機中のパレットを確認。|查看发货、叉车及待运托盘。
 stationBack switchWindow|Zeigt das bisherige Fenster erneut.|Return to the previous window.|Réaffiche la fenêtre précédente.|Torna alla finestra precedente.|Vuelve a la ventana anterior.|前のウィンドウを再表示。|重新显示之前的窗口。

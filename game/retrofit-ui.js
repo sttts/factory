@@ -103,7 +103,7 @@ function retrofitComparison(s,o,q) {
 function inspectRetrofit(s,o) {
   if(!o||o.removed) return
   const source=panels.lastElementChild
-  if(inspectedMachine(s,source)===o&&source.stationTab!=='staff') return
+  if(inspectedMachine(s,source)===o&&source.stationTab==='improve') return
   if(source) source.preserve=true
   if(o.worksId) visitSite(o.worksId,o.slot)
   else openStation(s,o)
@@ -115,7 +115,8 @@ function inspectRetrofit(s,o) {
     return
   }
   if(inspectedMachine(s,win)!==o) return
-  if(win.stationTab==='staff') win.stationTab='run'
+  win.stationTab='improve'
+  win.querySelector('.content').scrollTop=0
   if(source&&source!==win) win.returnTo=source
   refreshPanel(win)
 }

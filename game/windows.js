@@ -778,9 +778,7 @@ function finishMachinePanel(s,o) {
   const family=finishFamilies[o.type.slice(7)]
   const running=s.job&&activeFinisher(s)===o
   const steps=activeStations(s)
-  const flow=running?row('Eingang · '+products[s.product].material,s.feeder.qty+' / '+feederTarget(s))+deliveryRows(s,0)+
-    steps.map(p=>row(p.name,p.state+' · '+p.made+' / '+s.job.qty)).join('')+
-    row('Ausgabe',cartStock(s)+' / '+bufferLimit(s,'cart')):''
+  const flow=running?deliveryRows(s,0)+steps.map(p=>row(p.name,p.state+' · '+p.made+' / '+s.job.qty)).join(''):''
   const controls=o.lineId?'':group(o.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,o)),
     button(o.speed===1.6?'Normaltempo':'160 % · mehr Verschleiß','boost'),
     button(o.stopped?'Einschalten':'Anhalten','machinePower'))+maintenanceControls(s,o)
@@ -790,10 +788,7 @@ function finishMachinePanel(s,o) {
 function objectPanel(s,o,d) {
   if(!o||!s.objects.includes(o)) return 'Objekt verkauft.'
   const line=d?.line
-  const details=d?.part?departmentSheet(s,o,d):line&&o.type==='bench'?
-    row('Eingang',line.packed+' / '+bufferLimit(s,'line-'+line.id))+row('Ausgabe',line.done):line?
-    row('Eingang · '+products[line.product].material,readyQty(inputLoad(s,line.id,'blank')))+
-    row('Ausgabe',line.parts+' / 6')+deliveryRows(s,line.id):
+  const details=d?.part?departmentSheet(s,o,d):line?(o.type==='bench'?'':deliveryRows(s,line.id)):
     row(buildables[o.type][0],dateAt(o.age))+row('Zustand',Math.ceil(o.health)+' %')
   return (!d&&o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+details+
     (o.type==='dock'?choices(['Eingang','Versand','Beides'],o.mode,'dock')+
@@ -1159,7 +1154,7 @@ function refreshPanel(win) {
   if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)
   if(win.id==='win-paper') developPhoto(content,state)
-  if(win.review?.graph) paintDrumSheet(state,win,content)
+  if(win.review?.graph||win.stationStops&&!win.review) paintDrumSheet(state,win,content)
   else if(win.review?.flow) paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)

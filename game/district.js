@@ -695,21 +695,18 @@ function partDestination(s,type) {
 }
 
 function departmentSheet(s,o,d) {
-  const [,,,part,fee,input]=d.part
+  const input=d.part[5]
   const {status}=d
-  const qty=freeParts(s,o.type)
   const waiting=status==='Fach voll'||status==='Wartet auf Abruf'
   const reason=waiting?paragraph(status==='Fach voll'?'Verkauf oder Weiterverarbeitung schafft Platz.':'Just-in-Time · Wartet auf Abruf'):''
   const key=-cell(o.x,o.y)
   return '<section class="machine-sheet">'+
-    (input?row('Eingang · '+departments[input][3]+' · '+readyQty(inputLoad(s,key,input)),processStep(s,input)):'')+
-    deliveryRows(s,key,o.type)+
-    row('Ausgabe · '+part,qty+' / '+partsTarget(s,o.type))+reason+partInventory(s,o.type,true)+
+    (input&&!count(s,input)?row('Eingang · '+departments[input][3],processStep(s,input)):'')+
+    deliveryRows(s,key,o.type)+reason+partInventory(s,o.type,true)+
     sharedPartPanel(o.type,partCommitments(s,o.type))+partDestination(s,o.type)+'</section>'+
     group(o.stopped?'':button('Anhalten','machinePower'),
       status==='Wartung nötig'?'':button('Warten · '+mark(SERVICE_COST),'machineCare',o.health>=99||s.money<SERVICE_COST),
-      link('Materialfluss','production'),link('Vorfertigung','parts'))+
-    row('Materialkosten',unitMark(fee)+' / Stück')
+      link('Materialfluss','production'),link('Vorfertigung','parts'))
 }
 
 function equipmentDetails(s,o) {

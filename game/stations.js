@@ -66,6 +66,102 @@ function stationGauges(s,d) {
     ';--track:'+track+';--ticks:'+ticks+';--rule:'+rule+'">'+rows.join('')+'</div>'
 }
 
+// Only quantities already at the station count here. The detailed delivery list includes goods in transit.
+function stationStock(name,qty,limit) {
+  const ratio=limit?Math.min(1,qty/limit):0
+  const bar=limit?'<i aria-hidden="true" style="--level:'+ratio*100+'%"></i>':''
+  return '<span class="station-stock"><span>'+name+'</span><b>'+qty+(limit?' / '+limit:'')+'</b>'+bar+'</span>'
+}
+
+function stationBuffers(s,d) {
+  const {o,cart,part,type,line,product,output}=d
+  if(part) {
+    const [,,,,fee,input]=part
+    const cost='<span class="station-stock"><b>'+unitMark(fee)+' / Stück</b></span>'
+    const feed=input?stationStock(departments[input][3],readyQty(inputLoad(s,-cell(o.x,o.y),input))):cost
+    return [feed,stationStock(output,freeParts(s,type),partsTarget(s,type)),input?cost:'']
+  }
+  if(line&&type==='bench') {
+    const packed=line.remaining?line.qty-line.remaining:0
+    return [stationStock('Unverpackt',line.packed,bufferLimit(s,'line-'+line.id)),stationStock('Verpackt',packed,line.qty)]
+  }
+
+  // The cart and the main tables share a single drop-off queue.
+  const capacity=bufferLimit(s,'cart')
+  if(cart||type==='bench') {
+    const pack=stationStock('Unverpackt',s.waiting,bufferLimit(s,'pack'))
+    if(!cart) return [pack,stationStock('Verpackt',s.packed-s.atLift-s.toLift,18)]
+    return [stationStock(queueMap(s).queues.cart.stock,cartStock(s),capacity),pack,stationStock('Ladung',s.cart.load,6)]
+  }
+
+  // A serial operation consumes the first machine's intermediate. The two can presses work in parallel.
+  const serial=!line&&!s.finishRun&&finishingLine(s)
+  const to=line?.id||0
+  const raw=products[product].material
+  const feed=serial&&o===s.presses[1]?stationStock(serial.item,s.presses[0].buffer,capacity):
+    !needsBlank(s,product,to)?'':line?stationStock(raw,readyQty(inputLoad(s,to,'blank'))):
+    stationStock(raw,s.feeder.qty,feederTarget(s))
+  const item=o.kind==='dieBase'?'Dosenböden':o.kind==='dieLid'?'Dosendeckel':output
+  const qty=line?line.parts:s.finishRun?cartStock(s):o.buffer
+  return [feed,stationStock(item,qty,line?6:capacity)]
+}
+
+// Follow the same direct neighbours as Production control. A shop with no previous stage buys its materials per stroke.
+function stationFlow(s,d,win) {
+  if(d.idle||!d.main&&!d.line&&!d.part) return ''
+  const {o,part,product}=d
+  const input=part?.[5]
+
+  // A relief bench draws from the main tables' shared queue.
+  const target=reliefTable(o)?s.fittings[1]:o
+  const {nodes}=drumNetwork(s,machineFlow(s,target))
+  const node=[...nodes.values()].find(n=>n.machine===target)
+  if(!node) return ''
+  const [incoming,outgoing,center]=stationBuffers(s,d)
+  const from=node.from.filter(n=>!n.id.startsWith('stock:')||incoming)
+  const to=node.to
+  const partCard=(key,name)=>({id:'part:'+key,name,action:'panel:parts',part:key})
+  if(part&&!input) from.push({id:'cost',name:'Materialkosten',action:'panel:bank'})
+  if(input&&!from.length) {
+    const stocked=inputLoad(s,-cell(o.x,o.y),input)||freeParts(s,input)
+    from.push(partCard(input,stocked?'Lager':'Fehlt'))
+  }
+  if(part&&!to.length) to.push(partCard(o.type,'Kein Abnehmer im Werk'))
+
+  // The raw material has its own bar. Show other components at their actual feed point.
+  const dest=d.line?.id||0
+  if(node.supplies) for(const n of from) {
+    const key=n.machine?.type
+    if(departments[key]) n.note=departments[key][3]+' · '+readyQty(inputLoad(s,dest,key))
+  }
+  for(const {key,mode,label} of node.supplies||[]) {
+    const local=from.find(n=>n.machine?.type===key)
+    const source=mode+' · '+label
+    if(local) local.note=source
+    else {
+      const feed=partCard(key,source)
+      if(mode==='Lager') feed.note='Bereit · '+readyQty(inputLoad(s,dest,key))
+      from.push(feed)
+    }
+  }
+
+  // Keep the map and all other windows untouched until the player explicitly selects a neighbour.
+  win.stationStops=new Map()
+  const card=n=>{
+    win.stationStops.set(n.id,n)
+    const note=n.note?'<small>'+n.note+'</small>':''
+    const image='<canvas aria-hidden="true" data-stop="'+n.id+'"></canvas><span>'+n.name+note+'</span>'
+    if(n===node) return '<div class="stop">'+image+'</div>'
+    const action=n.action||(n.id.startsWith('stock:')?'supplyFor:'+product:
+      'stationRoute:'+(n.machine===s.cart?'cart':n.machine?machineKey(n.machine):'dispatch'))
+    return '<button class="stop" data-action="'+action+'">'+image+'</button>'
+  }
+  if(target!==o) Object.assign(node,{machine:o,name:d.name})
+  return '<section class="drum-sheet station-flow"><div class="drum-graph">'+
+    drumColumn(from.map(card),'Eingang','in',incoming)+drumColumn([card(node)],'Jetzt','here',center)+
+    drumColumn(to.map(card),'Ausgabe','out',outgoing)+'</div></section>'
+}
+
 function machineHeading(s,d,win,quote) {
   const {name,status,health,output,product,reason,wait,date}=d
   const level=status==='Läuft'?'success':health!==null&&health<20?'critical':'warning'
@@ -79,7 +175,7 @@ function machineHeading(s,d,win,quote) {
     '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
     '<div><strong translate="no">'+(quote?retrofitHeading(quote):tr(name))+'</strong>'+productLink+'</div></div>'+
     stationGauges(s,d)+
-    '<div class="station-state" data-level="'+level+'"><b>'+[status,reason,timing].filter(Boolean).join(' · ')+'</b>'+
+    '<div class="station-state" data-level="'+level+'"><b>'+[stationStatusLabel(status),reason,timing].filter(Boolean).join(' · ')+'</b>'+
     stationAction(s,d)+back+'</div></section>'
 }
 
@@ -135,9 +231,10 @@ function stationStaffSheet(s,d) {
 }
 
 function machineWindow(s,o,win) {
+  if(win) delete win.stationStops
   const d=stationData(s,o)
   const tab=d.idle&&win?.stationTab==='staff'?'run':win?.stationTab||'run'
-  const quote=d.cart?null:retrofitQuote(s,o,tab==='staff')
+  const quote=d.cart?null:retrofitQuote(s,o,tab!=='improve')
   const head=machineHeading(s,d,win,quote)
   if(o.removed) return head+paragraph('Der Auftrag wartet auf eine Ersatzmaschine.')
   const tabs=[['run','Betrieb'],['improve','Ausbau'],['staff','Personal']]
@@ -154,20 +251,18 @@ function machineWindow(s,o,win) {
     body=speedSheet(s,d)+station
     if(d.cause!=='exhaust'&&d.health!==null) body+=row('Abluft',button('Leitung prüfen','traceAir'))
   }
-  return head+nav+stationBreakdown(s,d,tab)+(tab==='staff'?'':retrofitOffer(s,quote,win))+art+body
+  const overview=win&&tab==='run'?stationFlow(s,d,win):''
+  const offer=tab==='improve'?retrofitOffer(s,quote,win):''
+  return head+nav+overview+stationBreakdown(s,d,tab)+offer+art+body
 }
 
-// Show physical stock at both sides. A full input bin or a defect is kept distinct from low utilisation.
+// The graphic above already shows both buffers. Keep the operating controls and deliveries below it.
 function tablePanel(s,o) {
-  return row('Eingang',s.waiting+' / '+bufferLimit(s,'pack'))+
-    row('Ausgabe',s.packed-s.atLift-s.toLift+' / 18')+
-    group(button('Versetzen','relocate',!!s.remodel||!!o.fitting),link('Materialfluss','production'))
+  return group(button('Versetzen','relocate',!!s.remodel||!!o.fitting),link('Materialfluss','production'))
 }
 function cartPanel(s,d) {
   return comparisonSummary(s)+
     (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+
-    row('Eingang',cartStock(s)+' / '+bufferLimit(s,'cart'))+
-    row('Ladung',s.cart.load+' / 6')+row('Ausgabe',s.waiting+' / '+bufferLimit(s,'pack'))+
     row('Wartezeit',Math.floor(motionSeconds(s.cart.waits))+' s')+
     paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':
       s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zur Fertigung')+
@@ -179,11 +274,8 @@ function pressPanel(s,index) {
   const p=s.presses[index]
   const line=finishingLine(s)
   const output=line&&!index?line.item:products[s.product].name
-  const input=line&&index?row('Eingang · '+line.item,s.presses[0].buffer+' / '+bufferLimit(s,'cart')):
-    row('Eingang · '+products[s.product].material,s.feeder.qty+' / '+feederTarget(s))+deliveryRows(s,0)
   const running=s.finishRun?'':(s.job?row(output+' · '+p.made+' / '+s.job.qty,link('Auftragsbuch','order')):'')+
-    input+row('Ausgabe',p.buffer+' / '+bufferLimit(s,'cart'))+
-    row('Ausschuss',p.scrap||0)+
+    (line&&index?'':deliveryRows(s,0))+row('Ausschuss',p.scrap||0)+
     (s.product&&!(line&&index)?link('Vorfertigung · '+unitMark(partsCost(s,s.product,0))+' Zukauf je Stück','parts'):'')
   return running+group(p.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'service',!!serviceIssue(s,p)),
       button(p.speed===1?'160 % · mehr Verschleiß':'Normaltempo','boost'),
@@ -225,8 +317,8 @@ function stationCommand(s,win,command,arg) {
     const [x,y]=d.crew.spot
     frameMachine(s,true)
     focusInRoom(flowRoom(win),...iso(x+.5,y+.5,.4),1.7)
-  } else if(command==='stationCause') {
-    const target=d.cause
+  } else if(command==='stationCause'||command==='stationRoute') {
+    const target=command==='stationCause'?d.cause:arg==='cart'?s.cart:arg==='dispatch'?'dispatch':machineByKey(s,arg)
     if(target==='dispatch') {
       openPanel('shipping')
       frameMachine(s,true)

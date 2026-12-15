@@ -6,7 +6,7 @@ function drumNetwork(s,graph) {
   const nodes=new Map(),edges=[]
   function station(n) {
     const id=n.stock!=null?'stock:'+n.stock:n.name==='Stapler'?'lift':n.point===sideGate?'sideGate':n.id
-    if(!nodes.has(id)) nodes.set(id,{id,name:n.name,machine:n.machine,at:n.point,from:[],to:[]})
+    if(!nodes.has(id)) nodes.set(id,{id,name:n.name,machine:n.machine,at:n.point,supplies:n.supplies,from:[],to:[]})
     return nodes.get(id)
   }
   for(const n of graph.nodes) station(n)
@@ -155,6 +155,13 @@ function drumNodes(v) {
   return v.all?[...v.graph.nodes.values()]:[...v.node.from,...drumGroup(v),...v.node.to]
 }
 
+// The desk and the machine inspector use the same direction, fork and card spacing.
+function drumColumn(cards,name,side,stock='') {
+  return '<div class="drum-side '+side+'"><b>'+name+'</b>'+
+    '<div>'+(cards.join('')||'<span>—</span>')+
+    (side==='here'?'':drumJunction(cards.length,side==='in'))+'</div>'+stock+'</div>'
+}
+
 // A shared feed stays a single arrow up to the fork, even for several identical machines.
 function drumJunction(size,left) {
   if(!size) return ''
@@ -267,11 +274,8 @@ function drumSheet(s,win) {
   const role=n=>centers.includes(n)?'here':node.from.includes(n)?'in':'out'
   const cell=n=>'<button class="stop '+role(n)+(home&&centers.includes(n)?' beat':'')+'" data-action="drumNode:'+n.id+'">'+
     '<canvas aria-hidden="true"></canvas><span>'+n.name+'</span></button>'
-  const side=(rows,name,side)=>'<div class="drum-side '+side+'"><b>'+name+'</b>'+
-    '<div>'+(rows.map(cell).join('')||'<span>—</span>')+
-    (side==='here'?'':drumJunction(rows.length,side==='in'))+'</div></div>'
-  const diagram='<div class="drum-graph">'+side(node.from,'Zulauf','in')+side(centers,home?'Taktgeber':'Auswahl','here')+
-    side(node.to,'Abnehmer','out')+'</div>'
+  const diagram='<div class="drum-graph">'+drumColumn(node.from.map(cell),'Zulauf','in')+
+    drumColumn(centers.map(cell),home?'Taktgeber':'Auswahl','here')+drumColumn(node.to.map(cell),'Abnehmer','out')+'</div>'
   const title=stage==='pack'&&mainTables(s).length>1?'Alle Packtische':stages[stage].name
 
   // The return arrow is permission to release upstream work, never a second material path.
@@ -300,7 +304,7 @@ function drumSheet(s,win) {
 function paintDrumSheet(s,win,content) {
   for(const canvas of content.querySelectorAll('.drum-graph canvas,.drum-pick canvas')) {
     const id=canvas.dataset.stop||canvas.parentElement.dataset.action.slice(9)
-    const n=win.review.graph.nodes.get(id)
+    const n=(win.review?.graph?.nodes||win.stationStops).get(id)
     if(n.machine) stationPortrait(canvas,s,n.machine)
     else {
       const prior=ctx
@@ -309,7 +313,14 @@ function paintDrumSheet(s,win,content) {
       setup(canvas.getContext('2d'))
       ctx.translate(83,100)
       if(id==='lift') forklift(s,{...liftPosition(s),x:0,y:0})
-      else if(n.id.startsWith('stock:')) {
+      else if(id==='cost') {
+        spinningMark(-22,-17,.1,3)
+        spinningMark(20,0,.98,3.8)
+        moneyStar(41,-29,11)
+      } else if(n.part) {
+        ctx.scale(2,2)
+        partBundle(n.part,4)
+      } else if(id.startsWith('stock:')) {
         ctx.translate(0,-29)
         ctx.scale(1.7,1.7)
         receivingPallet()

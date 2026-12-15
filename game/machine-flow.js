@@ -15,6 +15,9 @@ function inspectedMachine(s,win) {
 const flowColors={input:'#58d8ff',output:'#68f6b3',selected:'#ffd35a',blocked:'#ff8065'}
 const normalFlowStates=new Set(['Läuft','Los fertig','Bereit','Bedienung unterwegs','Wartet auf Abruf',
   'Wartet auf Freigabe','Lkw unterwegs','Wartet auf Abholung','Unterwegs','Teile abholen','Teile unterwegs','Kein Auftrag'])
+function stationStatusLabel(status) {
+  return status==='Betriebsmittel fehlen'?'Geld für Material fehlt':status
+}
 function flowKey() {
   return '<div class="flow-key"><span>Eingang</span><span>Ausgabe</span>'+
     '<span>Störung</span>'+button('Übersicht','flowFit')+'</div>'
@@ -98,19 +101,23 @@ function machineFlow(s,target,overview=false) {
 
   // The press takes stocked assemblies before buying missing parts. A purchased part has no local machine.
   function supply(product,presses,available,to) {
-    const external=[]
+    const external=[],supplies=[]
+    const source=(key,mode,label)=>{
+      supplies.push({key,mode,label})
+      external.push(mode+' · '+label)
+    }
     for(const key of partLists[product]) {
       if(substitutesRaw(product,key)&&!partAvailability(s,product,key,to)) continue
       const component=componentFor(product,key)
       const b=inputLoad(s,to,key)
       if(b?.carrying) external.push('Unterwegs · '+b.carrying+' × '+partLabel(b))
-      if(usesKit(product,key,to)) external.push('Lager · '+products[component].name)
+      if(usesKit(product,key,to)) source(key,'Lager',products[component].name)
       else {
         for(const n of parts.get(key)||[]) for(const p of presses) connect(n,p)
         const stocked=b||freeParts(s,key)>0
         if(!byType.has(key)||!stocked&&s.network.buyParts) {
           const mode=stocked?'Lager':s.network.buyParts?'Zukauf':'Fehlt'
-          external.push(mode+' · '+departments[key][3])
+          source(key,mode,departments[key][3])
         }
       }
     }
@@ -118,7 +125,10 @@ function machineFlow(s,target,overview=false) {
       available>0?'':s.purchase?.product===product?'Unterwegs':'Material fehlt','input')
     stock.stock=product
     stock.detail=String(available)
-    for(const p of presses) connect(stock,p)
+    for(const p of presses) {
+      p.supplies=supplies
+      connect(stock,p)
+    }
     if(external.length) (presses.find(p=>p.level==='selected')||presses[0]).source=external
   }
   for(const [key,batch] of parts) {
@@ -379,7 +389,7 @@ function flowBadge(n,room,taken) {
   const symbol=n.blocked?'! ':n.level==='input'?'↘ ':n.level==='output'?'↗ ':'◆ '
   const rows=[symbol+tr(n.name)]
   if(n.detail) rows.push(tr(n.detail))
-  if(n.status&&(n.blocked||selected||n.status==='Unterwegs')) rows.push((n.blocked?'! ':'')+tr(n.status))
+  if(n.status&&(n.blocked||selected||n.status==='Unterwegs')) rows.push((n.blocked?'! ':'')+tr(stationStatusLabel(n.status)))
   for(const source of n.source||[]) if(source!==n.status) rows.push('↳ '+tr(source))
   if(n.exit) rows.push('→ '+tr(n.exit))
   const size=camera.width<760?11:13

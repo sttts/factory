@@ -82,3 +82,40 @@
 
 #tip.retrofit-tip { font-size:13px; line-height:1.28; border-radius:5px }
 #tip.retrofit-tip::first-line { font-size:14px; font-weight:bold; color:#113954 }
+
+/* Current stock belongs to a port, including when several machines share it. */
+.station-flow .drum-graph { row-gap:3px; padding:2px 0 7px; border-bottom:1px solid #b69062; margin-bottom:5px }
+.station-flow .drum-side {
+  display:grid; grid-row:1/4; grid-template-rows:subgrid; min-width:0; overflow-wrap:anywhere; row-gap:3px;
+}
+.station-flow .drum-side small { display:block; font-size:11px; margin-top:2px; font-weight:normal }
+.station-flow .here .stop {
+  display:flex; flex-direction:column; align-items:center; gap:2px; padding:2px;
+  font-weight:bold; background:linear-gradient(#e3ffea,#8de1c0); border:1.5px solid #216857; border-radius:6px;
+}
+.station-flow .drum-side.here canvas { width:64px }
+.station-flow .drum-side.in button.stop { background:linear-gradient(#eefaff,#b3e4fa) }
+.station-flow .drum-side .stop canvas { pointer-events:none }
+.station-stock { display:grid; align-content:end; gap:2px; font-size:12px; line-height:1.1; margin-top:3px }
+.station-stock b { font-size:13px; font-variant-numeric:tabular-nums }
+.station-stock i {
+  height:7px; border:1px solid #193f46; border-radius:2px;
+  background:linear-gradient(to right,#298ac3 var(--level),#f3dfb7 var(--level));
+}
+.station-flow .out .station-stock i { background:linear-gradient(to right,#29aa87 var(--level),#f3dfb7 var(--level)) }
+@media(max-width:760px) {
+  .station-flow .drum-side.here canvas { width:48px }
+  .station-flow .drum-side button.stop:only-of-type canvas { width:42px }
+  .station-flow .drum-side button.stop:not(:only-of-type) { flex-direction:row; min-height:38px; gap:1px }
+  .station-flow .drum-side button.stop:not(:only-of-type) canvas { width:24px }
+}
+
+@media(max-width:760px) and (orientation:portrait) {
+  /* Show both stock counts on opening and leave the top of the hall free for the map. */
+  #windows .window.flow-view:last-child:has(.station-flow) { max-height:min(75%, calc(100% - 150px)) }
+  .flow-view .content:has(.station-flow) { padding:5px 8px }
+  .flow-view:has(.station-flow) :is(.floor-period,.station-tabs,.station-summary) { margin-bottom:4px }
+  .flow-view:has(.station-flow) .station-summary { padding-bottom:4px }
+  .flow-view:has(.station-flow) .machine-gauges { padding:2px 6px; line-height:15px }
+  .flow-view:has(.station-flow) .station-state b { flex:1 1 124px }
+}
