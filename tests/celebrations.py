@@ -63,7 +63,7 @@ def check(browser, touch):
         setHints('off')
         automaticPaper=false
         setSound(true)
-        await soundReady
+        await Promise.all([soundReady,audio.resume()])
         for(let i=0;i<60*90&&!state.achievements?.product;i++) tick(state)
         updateUI(true)
     }""")
@@ -75,12 +75,12 @@ def check(browser, touch):
     js('updateUI(true)')
     assert party.is_hidden()
 
-    # Each certificate has its own scene and toast in all supported languages.
+    # Every milestone has at least five distinct scenes paired with their own toasts.
     assert js("""()=>{
-        const keys=Object.keys(keepsakeTitles)
-        const stories=keys.map(key=>partyStories[key])
-        return stories.every(lines=>lines?.length===2)&&
-            Object.keys(languageNames).every(code=>new Set(stories.flat().map(line=>messages.get(line)[code])).size===2*keys.length)
+        const sets=Object.keys(keepsakeTitles).map(key=>partyStories[key])
+        const lines=sets.flat(2)
+        return sets.length>=36&&sets.every(set=>set.length>=5&&set.every(pair=>pair.length===2))&&
+            Object.keys(languageNames).every(code=>new Set(lines.map(line=>messages.get(line)[code])).size===lines.length)
     }""")
 
     # A separate achievement after the paper still gets its own celebration.
@@ -139,12 +139,12 @@ def check(browser, touch):
     assert 'Eigene Forschung' not in party.inner_text() and js('unreadExtra===840')
     assert party.locator('.party-picture').get_attribute('data-decade') == '2020'
     photograph('team')
+    reading = js('parties.get(state).story')
     for language in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
         select_language(page, language)
         party.wait_for()
         assert js("tr('Ein guter Arbeitgeber')") in party.locator('strong').first.inner_text(), (language, party.inner_text())
-        assert [party.locator(tag).inner_text() for tag in ('p', 'q')] == js('partyStories.employer.map(tr)')
-        assert ('Belegschaft' in party.inner_text()) == (language == 'de')
+        assert [party.locator(tag).inner_text() for tag in ('p', 'q')] == js('lines=>lines.map(tr)', reading)
     click('#party .title button')
     assert party.is_hidden()
     js("state=deserialize(serialize(state));updateUI(true)")
@@ -175,8 +175,8 @@ def check(browser, touch):
     party.wait_for()
     assert page.locator('#notifications').is_visible()
     assert party.locator('strong').all_text_contents() == ['Erster Gewinnmonat']
-    assert 'Hilde' in party.locator('p').inner_text() and 'Korken' in party.locator('p').inner_text()
-    assert 'rote Stift' in party.inner_text() and not any(ch.isdigit() for ch in party.inner_text())
+    reading = [party.locator(tag).inner_text() for tag in ('p', 'q')]
+    assert reading in js('partyStories.profit') and not any(ch.isdigit() for ch in party.inner_text())
     photograph('profit')
 
     # Moving the party to read the floor is a deliberate choice. Keep it on return from the album.
@@ -198,6 +198,7 @@ def check(browser, touch):
     click('#win-career [data-action=close]')
     party.wait_for()
     assert party.locator('strong').inner_text() == 'Erster Gewinnmonat'
+    assert [party.locator(tag).inner_text() for tag in ('p', 'q')] == reading
     assert party.bounding_box() == position
     if touch:
         for w, h in [(360, 640), (320, 568), (568, 320), (667, 375), (844, 390), (820, 1180), (1180, 820)]:
@@ -207,9 +208,37 @@ def check(browser, touch):
     click('#party .primary-action')
     js('updateUI(true)')
     assert party.is_hidden()
+
+    # Start other companies in the same browser. Each round uses every reading exactly once,
+    # even without in-memory history. Text must never select the plate.
+    assert js("""()=>{
+        localStorage.removeItem('factory-party-profit')
+        partyReadings.clear()
+        const pictures=new Set(),variants=partyStories.profit
+        let last
+        for(let round=0;round<2;round++) {
+            const texts=new Set()
+            for(let i=0;i<variants.length;i++) {
+                state=startShift(state.identity)
+                careerFirst(state,'profit',{amount:10.76})
+                updateParty(state)
+                const picture=partyCard.querySelector('.party-picture')
+                pictures.add(picture.dataset.decade+'-'+picture.dataset.plate)
+                const [story,toast]=parties.get(state).story
+                if(partyCard.hidden||last===story||partyCard.querySelector('p').innerText!==story||
+                   partyCard.querySelector('q').innerText!==toast) return false
+                texts.add(story)
+                last=story
+                dismissParty()
+                partyReadings.clear()
+            }
+            if(texts.size!==variants.length) return false
+        }
+        return pictures.size===1
+    }""")
     assert not errors, errors
     page.close()
-    print(f'{width} newspaper priority, first pallet, audio, 32 plates, album, seven languages and silent restore OK')
+    print(f'{width} newspaper priority, first pallet, audio, 32 plates, album, five variants, seven languages and silent restore OK')
 
 
 with sync_playwright() as pw, pw.chromium.launch() as browser:

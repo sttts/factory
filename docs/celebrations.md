@@ -17,6 +17,8 @@ Achievements retain their date, company and results. Newspaper stories take prec
 
 When several milestones arrive together, the centred celebration features one photograph, a short scene and a toast. The story stays in place while the player reads. The album button groups all certificates above the current goal, including the dates and financial details. Closing the album returns to the same celebration. Players can drag the title to move it. On small screens the picture shrinks or moves beside the text to keep both actions visible.
 
+Each of the 36 milestones has five illustrated readings in all seven languages. The illustration stays the same for all five. When the party first becomes visible, the game randomly draws a scene and its matching punchline together. A language change translates that same pair. The browser remembers which pairs have appeared across companies, using each once before starting another round and avoiding an immediate repeat. With browser storage disabled the history lasts for the current page. The draw leaves the simulation and company saves untouched.
+
 The eight WebP atlases in `game/feier-1950.webp` through `game/feier-2020.webp` contain four scenes each. The year of the event determines its atlas. The order of certificates in the saved book resolves collisions between preferred subjects. Each group of four uses all four plates.
 
 The illustrations were generated with the built-in Imagegen tool. The following prompt was used once per decade with ERA replaced by the corresponding line below.

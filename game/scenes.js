@@ -106,6 +106,30 @@ function partyHighlight(events) {
   return events[0]
 }
 
+// Most firsts happen only once per company. Remember the readings across companies,
+// independently of the save and the simulation's random stream.
+const partyReadings=new Map()
+function drawPartyStory(key) {
+  const stories=partyStories[key],slot='factory-party-'+key
+  let seen=partyReadings.get(key)
+  if(!seen) {
+    try { seen=JSON.parse(localStorage.getItem(slot)) } catch { /* Session only. */ }
+    if(!Array.isArray(seen)) seen=[]
+  }
+
+  // Start a new round only after every story has appeared. Never repeat across the boundary.
+  const all=stories.map((_,i)=>i)
+  let available=all.filter(i=>!seen.includes(i))
+  if(!available.length) {
+    available=all.filter(i=>i!==seen.at(-1))
+    seen=[]
+  }
+  const pick=available[Math.floor(Math.random()*available.length)]
+  seen.push(pick)
+  try { localStorage.setItem(slot,JSON.stringify(seen)) } catch { partyReadings.set(key,seen) }
+  return stories[pick]
+}
+
 function updateParty(s) {
   const party=parties.get(s)
 
@@ -120,18 +144,18 @@ function updateParty(s) {
   }
   if(!party.highlight) {
     party.highlight=partyHighlight(party.events)
+    party.story=drawPartyStory(party.highlight.key)
     resetDialogPosition(partyCard)
   }
   if(party.language!==language) {
     party.language=language
-    renderParty(s,party.highlight)
+    renderParty(s,party.highlight,party.story)
   }
   setPartyHidden(false)
 }
 
-function renderParty(s,event) {
+function renderParty(s,event,[story,toast]) {
   const item=['product','pallet','series'].includes(event.key)?' · '+products[event.product].name:''
-  const [story,toast]=partyStories[event.key]
   const body=partyCard.querySelector('.party-body')
   body.innerHTML=partyPicture(s,event)+'<section><small>'+companyLabel(event)+'</small>'+
     '<strong>'+keepsakeTitles[event.key]+item+'</strong><p>'+story+'</p><q>'+toast+'</q></section>'
