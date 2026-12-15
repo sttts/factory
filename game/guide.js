@@ -3,6 +3,9 @@
 // Only call for help when the player can act. Routine refills, repairs and freight need no intervention.
 function workProblem(s,report) {
   if(s.incident||s.strike) return
+
+  // A deferred automatic order has no machine stop to flag the overdrawn account.
+  if(!s.job&&s.money<0) return remedyFor(s,'Zu wenig Geld')
   if(s.job&&dockMissing(s,s.product)) return remedyFor(s,'Baudock fehlt')
   if(s.job&&!s.job.legacyFinish&&!usesFoundingLine(s)&&!installedFinish(s)) {
     const [name,cost]=buildables[finishType(s.product)]

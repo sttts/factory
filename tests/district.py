@@ -83,7 +83,7 @@ def play(engine):
         shot('offer')
         click('counterBid')
         run(days=5)
-        assert js('state.network.plants[0].owned && state.money') == 500 - counter
+        assert js('state.network.plants[0].owned && state.money') == js('foundingCash') + 300 - counter
         click('shipFrom:1')
         click('drive')
         run(seconds=3)

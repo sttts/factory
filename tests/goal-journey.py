@@ -397,6 +397,8 @@ def play(browser, touch):
     assert js('[state.money,state.lines.length,state.objects.length]') == before
 
     # A product change is still a single line. The free manual preview remains a secondary action.
+    if guide.locator('[data-action="followGoal:parallel"]').is_hidden():
+        click('#win-guide [data-fold=more-parallel] > summary')
     click('#win-guide [data-action="followGoal:parallel"]')
     assert js("""floorPlan.result.cost===230 && floorPlan.result.lines.length===1 &&
         floorPlan.result.added.some(o=>o.type==='bench') && floorPlan.result.added.some(o=>o.type==='press')""")
