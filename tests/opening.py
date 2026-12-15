@@ -210,6 +210,8 @@ def play(browser, choice, width, height):
     assert guide.locator('.order-steps b').all_text_contents() == js("""[
         Math.min(...state.presses.map(p=>p.made)),
         state.packed+state.lift.load+state.delivered,state.delivered].map(String)""")
+    assert guide.locator('.opening-investment').is_hidden()
+    activate(guide.locator('[data-fold=next-investment] > summary'))
     assert 'Werkzeugkästen' in guide.inner_text() and '90 M · 2 Mon.' in guide.inner_text()
     assert ('Papiertüten' in guide.inner_text()) == (choice == 'discard')
     capture('bonus')
@@ -222,7 +224,7 @@ def play(browser, choice, width, height):
             updateUI(true)
         }""")
         assert js("state.achievements.invoice.amount===360 && !state.achievements.receipt")
-        assert 'Rechnung gestellt' in guide.inner_text() and '+360 M' in guide.inner_text()
+        assert 'Zahlungseingang' in guide.inner_text() and '+360,00' in guide.inner_text()
         capture('invoice')
         js("""()=>{
             const s=state
@@ -230,9 +232,9 @@ def play(browser, choice, width, height):
             updateUI(true)
         }""")
         assert js("state.achievements.receipt.amount===360 && !speed")
-        assert 'Zahlung erhalten' in guide.inner_text()
+        assert 'Zahlung erhalten' not in guide.inner_text() and '+360' not in guide.inner_text()
         assert js('!!state.job')
-        assert 'Bereits in Arbeit' in guide.inner_text() and 'Weitere Serie prüfen' in guide.inner_text()
+        assert 'Weitere Serie prüfen' not in guide.inner_text() and not guide.locator('.opening-investment').count()
         capture('receipt')
         before = js('state.money')
         activate(guide.locator('[data-action="followGoal:lab"]').first)

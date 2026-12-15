@@ -96,3 +96,18 @@ Prüfe, welcher Betrieb den Rohstoff deines Werks benötigt.|Find a plant that n
 Nachfrage in 10 Jahren|Demand in 10 years|Demande dans 10 ans|Domanda fra 10 anni|Demanda en 10 años|10年後の需要|10年后的需求
 Vergleiche Nachfrage und Marktanteile vor dem nächsten Zukauf. Prüfe, wann dein Patentschutz endet.|Compare demand and market shares before your next acquisition. Check when patent protection ends.|Compare la demande et les parts de marché avant un rachat. Vérifie les dates d’expiration des brevets.|Confronta domanda e quote di mercato prima di un’acquisizione. Controlla la scadenza dei brevetti.|Compara la demanda y las cuotas de mercado antes de otra compra. Revisa el vencimiento de las patentes.|次の買収の前に需要と市場シェアを比較。特許の期限も確認しましょう。|下次收购前先比较需求和市场份额，并核实专利到期日。
 `)
+
+registerLocale(`
+Auftrag ansehen|View order|Voir la commande|Vedi ordine|Ver pedido|注文を見る|查看订单
+Forschung ansehen|View research|Voir le projet|Vedi ricerca|Ver investigación|研究を見る|查看研究
+Für den laufenden Betrieb|For operating costs|Pour les dépenses courantes|Per le spese correnti|Para gastos corrientes|運転資金|运营资金
+Wie berechnet sich das Sparziel?|How is the savings target calculated?|Comment cet objectif d’épargne est-il calculé ?|Come si calcola la somma da accantonare?|¿Cómo se calcula el objetivo de ahorro?|目標額の内訳は？|储蓄目标是怎么算的？
+Schließe zuerst den laufenden Auftrag ab.|Finish the current order first.|Termine d’abord la commande en cours.|Completa prima l’ordine in corso.|Termina primero el pedido en curso.|まず今の注文を完了しましょう。|先完成手头的订单。
+Warte auf die nächste Zahlung. Dann prüfen wir die Rücklage erneut.|Wait for the next payment, then we’ll check the reserve again.|Attends le prochain règlement. On refera alors le point sur la réserve.|Aspetta il prossimo incasso. Poi ricontrolleremo la riserva.|Espera al próximo cobro. Después revisaremos la reserva.|次の入金を待って、運転資金をもう一度確認しましょう。|先等下一笔货款到账，再核算运营储备。
+Wähle einen Auftrag, der nach allen Kosten Gewinn bringt.|Pick an order that turns a profit after all costs.|Choisis une commande rentable une fois tous les frais déduits.|Scegli un ordine che dia un utile al netto dei costi.|Elige un pedido que deje beneficios después de cubrir los costes.|すべての費用を引いても利益が出る注文を選びましょう。|选择扣除全部成本后仍有利润的订单。
+Danach kannst du die Fertigung für {0} planen.|Then you can plan production of {0}.|Tu pourras ensuite planifier la production de {0}.|Poi potrai pianificare la produzione di {0}.|Después podrás planificar la producción de {0}.|研究が終わると、{0}の生産を計画できます。|研究完成后就能规划{0}的生产。
+Wenn wir die Löhne ins Labor stecken, forschen wir morgen allein.|Spend the payroll on research and tomorrow we’ll be the only two left in the lab.|Si on met les salaires dans le labo, demain on fera la recherche à deux.|Se spendiamo gli stipendi per il laboratorio, domani a fare ricerca restiamo noi due.|Si gastamos las nóminas en el laboratorio, mañana investigaremos tú y yo solos.|給料まで研究費に回したら、明日は私たち二人だけで研究ですね。|要是把工资都投进实验室，明天就只剩咱俩做研究了。
+Weitere Möglichkeiten|More options|Autres possibilités|Altre opzioni|Más opciones|その他の選択肢|更多选项
+Etappen & Tipps|Stages & tips|Étapes et conseils|Fasi e consigli|Etapas y consejos|段階別のヒント|阶段与提示
+Mit der letzten Lieferung geht die Rechnung raus.|The invoice goes out with the last shipment.|La facture part avec la dernière livraison.|La fattura parte con l’ultima consegna.|La factura sale con la última entrega.|最後の出荷と同時に請求書を送ります。|最后一批货发出时会开具发票。
+`)

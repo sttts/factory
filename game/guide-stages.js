@@ -44,12 +44,10 @@ function guideView(s,problem) {
 
 // The holiday bonus is a partial shipment. The principal invoice follows the last pallet.
 function workshopGuide(s) {
-  const compare=!s.deliveries&&!s.packed&&!s.delivered&&openingChoice(s)&&canAddDoor(s)&&!openingJam(s)
   const seats=s.posts.filter(serial=>serial!==null).length
   const crew=link('Personal · '+seats+' / '+duties.length,'crew')
   const past=s.deliveries?openingPayment(s):''
-  return past+comparisonSummary(s)+group(compare?button('Tür und Pausen vergleichen','compareDoor'):'',
-      button('Verkehr','guideView:Verkehr'),crew,link('Zahlungskalender','cash'))
+  return past+comparisonSummary(s)+group(button('Verkehr','guideView:Verkehr'),crew,link('Zahlungskalender','cash'))
 }
 
 // The active monthly offer is an example, not a reservation while the laboratory is busy.
@@ -124,14 +122,15 @@ function empireGuide(s) {
       button('Patentbüro','patentOffice'),link('Konzernübersicht','groupDesk'))
 }
 
-function guidePages(s,win,problem) {
+function guidePages(s,win,goal) {
   const step=win?.guideStep??currentGuideStage(s)
   const page=[workshopGuide,changeoverGuide,industryGuide,siteGuide,empireGuide][step]
   const auto=win?.guideStep===undefined
   const tabs=guideStages.map((title,i)=>'<button data-action="guideStep:'+i+'" aria-pressed="'+(step===i)+'">'+title+'</button>')
-  return otherStops(s,problem)+group(careerLink(),controlledPlants(s)?careerHome():'')+
-    '<section class="guide-page"><h4>'+guideStages[step]+'</h4>'+page(s)+
+  const chapter='<section class="guide-page"><h4>'+guideStages[step]+'</h4>'+page(s)+
     '<nav>'+tabs.join('')+button('Automatik','guideStep:auto',auto)+'</nav></section>'
+  return otherStops(s,goal.problem)+panelFold('guide-stages','Etappen & Tipps · '+guideStages[step],
+    chapter+groupAlternatives(s,goal)+magnateProgress(s))+group(careerLink(),controlledPlants(s)?careerHome():'')
 }
 
 function guidePageAction(s,command,arg,win) {

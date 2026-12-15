@@ -253,12 +253,6 @@ function careerAdvice(s,goal,card) {
   }
   if(key==='duo') return duoAdvice(s,goal,card)
   if(key==='parallel'||key==='third') return parallelAdvice(s,goal,card)
-  if(key==='invention') {
-    const {tech}=goal
-    const info=s.research?dateAt(s.month+labDuration(s,tech)):mark(researchQuote(s,tech).cost)+' · '+labDuration(s,tech)+' Mon.'
-    return card('machines',title,'Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.',
-      [button('Forschungsweg','upgradePath:'+tech),link('Aufträge','order')],row(techniques[tech][0],info))
-  }
   if(key==='regular') {
     const {customer,signed,repeat}=goal
     const order=signed?link('Auftragsbuch','order'):repeat?
@@ -307,7 +301,7 @@ function careerAdvice(s,goal,card) {
     const tip=tight?'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.':
       minority?'Du erhältst Dividenden. Am Werkstor entscheidet weiter die bisherige Leitung.':
       'Ab 51 % entscheidest du über Produktion, Personal und Lieferungen.'
-    return card('region',title,tip,[tight?compare:'',visit,button('Übernahmekandidaten','groupView:bids')],
+    return card('region',title,tip,[visit,button('Übernahmekandidaten','groupView:bids')],
       row(siteFor(p).name,holding(p)+' % → '+(minority?'1':'51')+' %')+
       row('Anteilskauf',unitMark(cost))+row('Verfügbar',unitMark(s.money))+
       (minority?row('Rest nach Monatswechsel',unitMark(reserve)):takeoverReserve(reserve))+plantContribution(s,p))
@@ -334,7 +328,7 @@ function careerAmbition(s) {
   const pick='<details data-fold="ambitions"><summary>Andere Ziele · '+(choices.get(selected)?.title||'Automatik')+
     '</summary>'+group(...names)+'</details>'
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
-    const sheet=details+more+goalExtras(s,goal)
+    const sheet=details+more+groupAlternatives(s,goal)
     return '<section class="ambition" '+goalAttributes(goal)+'><strong>'+headline+'</strong>'+goalScore(goal)+
       paragraph(tip)+group(...actions)+pick+(sheet?panelFold('goal-'+goal.key,'Details zum Ziel',sheet):'')+'</section>'
   })

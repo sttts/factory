@@ -228,26 +228,76 @@ function fundingRows(s,goal) {
     row('Gewinn · '+products[lot.product].name,'≈&nbsp;'+profitLabel(line.profit))
 }
 
+// Check the next receipt before suggesting work. A follow-up job can already be running on autopilot.
+function incomeStep(s) {
+  if(s.accounts.length) {
+    const due=Math.min(...s.accounts.map(a=>a.month))
+    const amount=invoiceTotal(s.accounts.filter(a=>a.month===due))
+    return {action:link('Zahlungskalender','cash'),tip:'Warte auf die nächste Zahlung. Dann prüfen wir die Rücklage erneut.',
+      detail:row('Zahlungseingang · '+dateAt(due),'+'+unitMark(amount))}
+  }
+  if(s.job||s.orderQueue.length) {
+    const active=s.job&&!s.job.internal
+    return {action:link('Auftrag ansehen','order'),tip:'Schließe zuerst den laufenden Auftrag ab.',
+      detail:active?row('Noch zu verladen',(s.job.qty-s.delivered)+' × '+products[s.job.product].name):''}
+  }
+  if(s.lines.some(line=>line.remaining)) return {action:link('Produktion','production'),
+    tip:'Schließe zuerst den laufenden Auftrag ab.',detail:''}
+  return {action:button('Angebote vergleichen','followGoal:compare'),
+    tip:'Wähle einen Auftrag, der nach allen Kosten Gewinn bringt.',detail:''}
+}
+
+function savingProgress(s,goal) {
+  const {required}=goal.funding
+  const gap=bankAmount(required-s.money)
+  return '<div class="goal-saving">'+meter(100*s.money/required)+
+    '<b>Es fehlen noch '+bankMark(gap)+'</b></div>'
+}
+
+// Research pays for the knowledge. Tooling, material and wages for a future series belong to its own plan.
+function researchGuide(s,goal,card) {
+  const tech=goal.tech??guideResearch(s),product=techProduct(tech)
+  const project=techniques[tech][0]
+  const lab=goal.key==='invention'?button('Forschungsweg','upgradePath:'+tech):button('Forschung ansehen','followGoal:lab')
+  const benefit=product===null?'Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.':
+    'Danach kannst du die Fertigung für '+products[product].name+' planen.'
+  if(s.research?.id===tech) {
+    return card('machines',goal.title,benefit,[lab],meter(100*researchProgress(s))+
+      row(project,'≈ '+dateAt(s.month+labDuration(s,tech))))
+  }
+  const {funding}=goal
+  const price=funding?.research??researchQuote(s,tech).cost
+  const saving=goal.need==='cash'
+  const projectRow=row('Forschung · '+project,mark(price))
+  const reserve=funding?row('Für den laufenden Betrieb',mark(funding.required-price)):''
+  const more=funding?panelFold('funding-'+goal.key,saving?'Wie berechnet sich das Sparziel?':'Voraussetzungen',fundingRows(s,goal)):''
+  if(!saving) return card('machines',goal.title,benefit,[lab],projectRow+reserve,more)
+  const step=incomeStep(s)
+  const note='<aside class="passage-note">'+hildePortrait('brow')+
+    '<div><b>Hilde Band</b> „Wenn wir die Löhne ins Labor stecken, forschen wir morgen allein.“</div></aside>'
+  return card('machines',goal.title,step.tip,[step.action,lab],
+    savingProgress(s,goal)+projectRow+reserve+paragraph(benefit)+step.detail,note+more)
+}
+
 function guideAdvice(s,goal,card) {
+  if(goal.key==='research'||goal.key==='invention') return researchGuide(s,goal,card)
   const {funding,aim,need}=goal
   if(!funding) return guideContents(s,goal,card)
   return guideContents(s,goal,(icon,headline,tip,actions,details='',more='')=>{
-    const rows=fundingRows(s,goal)
+    let rows=fundingRows(s,goal)
     if(need==='proof'||need==='profit'||need==='cash') {
-      const wait=s.accounts.length&&need!=='profit'
-      const next=wait?link('Zahlungskalender','cash'):button('Angebote vergleichen','followGoal:compare')
+      const step=incomeStep(s)
       tip=need==='proof'?'Schließe zwei Aufträge der Hauptlinie nacheinander mit Gewinn ab. Erst der Zahlungseingang zählt.':
-        need==='profit'?'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.':
-        wait?'Warte den Zahlungseingang ab. Dann rechne die neue Serie noch einmal durch.':
-        'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.'
+        need==='profit'?'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.':step.tip
 
-      // Keep direct access to a deliberately selected research path. The path itself is free.
+      // Let the player inspect the eventual investment without recommending a premature purchase.
       const pinnedPath=s.ambition===goal.key&&goal.key==='automatic'&&!hasTech(s,9)
-      if(!pinnedPath) actions=[next,...actions.filter(a=>a&&a!==next)]
+      if(!pinnedPath) actions=[step.action,...actions.filter(a=>a&&a!==step.action)]
+      rows+=details
+      details=(need==='cash'?savingProgress(s,goal):'')+step.detail
     }
     const target=aim&&!headline.includes(aim)?row('Danach',aim):''
-    const fold=panelFold('funding-'+goal.key,'Voraussetzungen',rows,!!aim)
-    return card(icon,headline,tip,actions,target+details,fold+more)
+    return card(icon,headline,tip,actions,target+details,panelFold('funding-'+goal.key,'Voraussetzungen',rows)+more)
   })
 }
 
@@ -303,15 +353,12 @@ function guidePlant(s) {
 
 function guidePanel(s,win) {
   const goal=nextGuideGoal(s)
-  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>
-    '<div class="guide-head" '+goalAttributes(goal)+'>'+toolMark(icon)+'<b>'+headline+'</b>'+goalScore(goal)+'</div>'+
-    details+paragraph(tip)+group(...actions)+more+goalExtras(s,goal)+guidePages(s,win,goal.problem)+magnateProgress(s))
-}
-
-// The first bill stays visible if an interruption or a personal goal replaces the investment card.
-function goalExtras(s,goal) {
-  const invoice=s.deliveries===1&&s.achievements?.invoice&&!['series','research','orders'].includes(goal.key)
-  return (invoice?openingPayment(s):'')+groupAlternatives(s,goal)
+  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
+    const choices=actions.filter(Boolean)
+    const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
+    return '<div class="guide-head" '+goalAttributes(goal)+'>'+toolMark(icon)+'<b>'+headline+'</b>'+goalScore(goal)+'</div>'+
+      details+paragraph(tip)+group(...choices.slice(0,2))+more+extra+guidePages(s,win,goal)
+  })
 }
 
 function guideContents(s,goal,card) {
@@ -330,19 +377,11 @@ function guideContents(s,goal,card) {
     else if(s.job) actions.push(link('Auftrag','order'))
     actions.push(guideView(s,problem))
     const status=s.job?row(products[s.product].name,s.delivered+' / '+s.job.qty):''
-    const next=s.deliveries===1&&s.achievements?.invoice&&secondProduct(s)===undefined?openingInvestment(s):null
-    const investment=next?group(...next.actions)+panelFold('next-investment','Finanzbedarf · Schätzung',next.details):''
-    return card('overlays',title,problem.tip,actions,status,investment)
+    return card('overlays',title,problem.tip,actions,status)
   }
   if(key==='orders') {
     return card('cargo',title,'Die Halle wartet. Such dir einen Auftrag aus oder verkaufe 24 Stück zum Tagespreis.',
-      [link('Angebote','product')],openingPayment(s))
-  }
-  if(key==='research') {
-    const next=openingInvestment(s)
-    const tip=s.research?'Während das Labor arbeitet, kannst du den nächsten Auftrag sichern.':
-      'Vergleiche eine weitere Serie mit dem nächsten Forschungsprojekt.'
-    return card('machines',title,next.tip||tip,next.actions,openingPayment(s),next.details)
+      [link('Angebote','product')])
   }
   if(key==='series') return seriesGuide(s,goal,card)
   return careerAdvice(s,goal,card)

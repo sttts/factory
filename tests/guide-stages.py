@@ -35,9 +35,18 @@ def play(engine, width, height):
                 page.keyboard.press('Enter')
             assert not errors, errors[:2]
 
-        def guide():
+        def chapters():
+            fold = page.locator('#win-guide [data-fold=guide-stages]')
+            if not fold.evaluate('e=>e.open'):
+                summary = fold.locator('summary').first
+                (summary.tap if mobile else summary.click)()
+            assert fold.locator('.guide-page').is_visible()
+
+        def guide(browse=False):
             page.locator('#guide').click()
             assert js("panels.lastElementChild.id==='win-guide'")
+            if browse:
+                chapters()
 
         js("""()=>{
             setSpeed(0)
@@ -49,8 +58,10 @@ def play(engine, width, height):
         }""")
         guide()
         chapter = page.locator('#win-guide .guide-page')
+        assert chapter.is_hidden()
+        chapters()
         assert 'Werkstatt' in chapter.locator('h4').inner_text()
-        assert chapter.locator('[data-action=compareDoor]').count() == 1
+        assert page.locator('#win-guide [data-action=compareDoor]').is_visible()
         capture('workshop')
 
         # Browsing the strategy or investment pages on day one has no cost or progression effect.
@@ -85,6 +96,7 @@ def play(engine, width, height):
                 updateUI(true)
                 return [id,products[id].name,o.name,orderLabel(o),unitMark(orderCost(s,o).net)]
             }""", product)
+            chapters()
             assert 'Fabrik' in chapter.locator('h4').inner_text()
             assert all(value in chapter.inner_text() for value in expected[1:]), (product, expected, chapter.inner_text())
             capture('factory')
@@ -164,29 +176,30 @@ def play(engine, width, height):
             openPanel('guide')
             updateUI(true)
         }""")
+        chapters()
         assert 'Industriebetrieb' in chapter.locator('h4').inner_text()
         assert js("mark(guideInvestmentDemo(state).estimate.investment)") in chapter.inner_text()
         capture('industry')
         act('invest:1-join')
         assert js("investmentView.id===1 && investmentView.type==='join' && panels.lastElementChild.id==='win-invest'")
-        guide()
+        guide(browse=True)
         act('guideAuto:buying')
         assert js("panels.lastElementChild.id==='win-market' && state.autoBuy")
-        guide()
+        guide(browse=True)
         act('guideAuto:sales')
         assert js("panels.lastElementChild.id==='win-product' && state.autoOrder")
-        guide()
+        guide(browse=True)
         act('manageSite:0')
         assert js("panels.lastElementChild.id==='win-management' && deskUnit===0")
 
         js("appointExecutive(state,0,'buying',1);deskRole='sales';updateUI(true)")
-        guide()
+        guide(browse=True)
         act('guideAuto:buying')
         assert js("panels.lastElementChild.id==='win-management' && deskUnit===0 && deskRole==='buying'")
 
         # A first majority connects real depots. Following it does not dispatch a truck.
         js("tradeShares(state,plantAt(state,1),51);updateUI(true)")
-        guide()
+        guide(browse=True)
         assert 'Konzern' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
         capture('group')
         before = js('[state.money,camera.u,camera.v,camera.zoom]')
@@ -208,12 +221,12 @@ def play(engine, width, height):
 
         # Looking at strategy before and after the seventh majority must never close free play.
         js("tradeShares(state,plantAt(state,2),51);updateUI(true)")
-        guide()
+        guide(browse=True)
         assert 'Industrieimperium' in chapter.locator('h4').inner_text()
         act('groupView:strategy')
         assert js("$('#win-groupDesk').groupPage==='strategy'")
         js("for(let i=3;i<=magnateGoal;i++) tradeShares(state,plantAt(state,i),51);updateUI(true)")
-        guide()
+        guide(browse=True)
         capture('empire')
         assert '7 / 7' in page.locator('#win-guide').inner_text()
         act('patentOffice')

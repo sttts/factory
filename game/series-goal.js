@@ -46,11 +46,11 @@ function seriesGuide(s,goal,card) {
   if(order&&phase!=='plan') {
     const lot=row(properName(tr(order.name)),order.qty+' Stück')
     if(phase==='queue') return card('cargo',title,'Die Serie wartet auf die laufenden Aufträge.',
-      [book],badge+lot+row('Warteliste',goal.score),openingPayment(s))
+      [book],badge+lot+row('Warteliste',goal.score))
     const tip=phase==='sample'?'Am Packtisch erkennst du das erste fertige Stück.':
-      order.spot?'Zahlung bei Abholung.':'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.'
+      order.spot?'Zahlung bei Abholung.':'Mit der letzten Lieferung geht die Rechnung raus.'
     return card('cargo',title,tip,[book,link('Materialfluss & Engpässe','production')],
-      badge+lot+orderSteps(s),openingPayment(s))
+      badge+lot+orderSteps(s))
   }
 
   // The main estimate always matches the offer that opens. Compare the small, immediate sale separately.
@@ -59,7 +59,7 @@ function seriesGuide(s,goal,card) {
   const plan=phase==='plan',short=!quote.affordable&&!spot?.affordable
   const canSpot=spot&&!plan&&currentTerms(s,id)
   const actions=[]
-  if(plan&&short&&!order) actions.push(s.accounts.length?cash:button('Weitere Serie prüfen','reviewOffer:'+s.foundingProduct))
+  if(plan&&short&&!order&&!goal.need) actions.push(incomeStep(s).action)
   if(plan&&!s.remodel) actions.push(button('Fertigung planen','finishPlan:'+id))
   if(canSpot&&spot.affordable&&spot.net>0&&!goal.need) actions.push(button('Tagespreis · 24 Stück','followGoal:spot'))
   if(!order) actions.push(button('Angebot ansehen','reviewOffer:'+id))
@@ -78,5 +78,5 @@ function seriesGuide(s,goal,card) {
   const estimate=panelFold('series-budget','Finanzbedarf · Schätzung',row('Gewinn',profitLabel(quote.net))+openingBudgetRows(s,quote))
   const alternative=spot?panelFold('series-spot','Tagespreis · 24 Stück · Zahlung bei Abholung.',
     row('Gewinn',profitLabel(spot.net))+openingBudgetRows(s,spot)+(canSpot?group(spotOrderButton(s,id)):'')):''
-  return card('machines',title,tip,actions,badge+openingEquipment(s,quote)+lot+low,alternative+estimate+openingPayment(s))
+  return card('machines',title,tip,actions,badge+openingEquipment(s,quote)+lot+low,alternative+estimate)
 }

@@ -95,6 +95,7 @@ def play(engine, width, height):
         }""")
         open_item('#guide')
         capture('guide', '#win-guide')
+        open_item('#win-guide [data-fold=guide-stages] > summary')
         act('guide', 'volumes:0')
         assert 'Vorsprung' in page.locator('#win-volumes').inner_text()
         capture('volumes', '#win-volumes')

@@ -173,10 +173,10 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert '✓ Weihnachtsprämie' in panel.inner_text() and '+32 M' in panel.inner_text()
     js("for(let i=0;i<60*200&&!state.deliveries;i++) tick(state);updateUI(true)")
     goal.click()
-    assert 'Eingang' in panel.inner_text() and '+360 M' in panel.inner_text()
+    assert 'Zahlungseingang' in panel.inner_text() and '+360,00' in panel.inner_text()
     js("for(let i=0;i<60*30&&state.accounts.length;i++) tick(state);updateUI(true)")
     goal.click()
-    assert 'Zahlung erhalten' in panel.inner_text() and '+360 M' in panel.inner_text()
+    assert js('state.achievements.receipt.amount===360') and '+360' not in panel.inner_text()
     panel.locator('[data-action="panel:career"]').first.click()
     career = page.locator('#win-career')
     newest = career.locator('.keepsakes summary').first
@@ -211,6 +211,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     page.locator('#win-plant [data-action="shares:41"]').click()
     goal.click()
     # The first takeover unlocks delegation. Further takeovers remain an explicit choice.
+    panel.locator('[data-fold=guide-stages] > summary').click()
     assert goal.get_attribute('data-goal') == 'director' and '1 / 7' in panel.inner_text()
     assert primary.get_attribute('data-action') == 'visit:1'
     js("chooseAmbition(state,'control');updateUI(true)")
@@ -258,7 +259,11 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           chooseAmbition(state,'control');updateUI(true)""")
     goal.click()
     before = js('state.money')
-    assert panel.locator('.loss').count() == 1
+    assert primary.get_attribute('data-action') == 'panel:order'
+    assert panel.locator('[data-action="followGoal:compare"]').count() == 0
+    panel.locator('[data-fold=funding-control] > summary').click()
+    assert panel.locator('.loss').is_visible()
+    js("state.job=null;updateUI(true)")
     assert primary.get_attribute('data-action') == 'followGoal:compare'
     primary.click()
     assert page.locator('#win-product [data-action="offerSort:profit"]').get_attribute('aria-pressed') == 'true'
@@ -323,6 +328,45 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           setSpeed(0)
           return eta===seconds && before===0 && state.month===1 && Math.abs(state.time-MONTH)<.03
         }""", [tempo, seconds]), tempo
+
+    # A savings goal follows the live order, then its unpaid invoice. A finished bill is not a new task.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,1,1)
+        s.deliveries=2
+        s.network.holiday='geliefert'
+        s.money=94
+        s.month=16
+        s.time=s.month*MONTH
+        s.job.qty=60
+        s.delivered=36
+        for(const station of activeStations(s)) station.made=38
+        s.packed=2
+        s.stock[1]=100
+        s.purchase=null
+        updateUI(true)
+    }""")
+    goal.click()
+    target_cash = js('nextGuideGoal(state).funding.required')
+    assert target_cash == 124 and 'Es fehlen noch 30 M' in panel.inner_text()
+    assert abs(panel.locator('.goal-saving i').evaluate('e=>parseFloat(e.style.width)') - 9400 / target_cash) < 0.01
+    assert '24 × Werkzeugkästen' in panel.inner_text() and 'Schnittholz' in panel.inner_text()
+    assert not any(term in panel.inner_text() for term in ('Angebote vergleichen', 'Tiefster Kontostand', 'Holzlinie'))
+    assert primary.get_attribute('data-action') == 'panel:order'
+    calculation = panel.locator('[data-fold=funding-research]')
+    assert not calculation.evaluate('e=>e.open')
+    calculation.locator('summary').click()
+    assert 'Fehlbetrag' in calculation.inner_text()
+    primary.click()
+    assert page.locator('#win-order').is_visible()
+    page.keyboard.press('Escape')
+    assert panel.is_visible() and calculation.evaluate('e=>e.open') and js('state.money===94')
+    js("state.job=null;state.delivered=state.packed=0;state.accounts=[{month:17,amount:154,name:'Eil'}];updateUI(true)")
+    assert primary.get_attribute('data-action') == 'panel:cash' and '+154,00' in panel.inner_text()
+    js("state.accounts=[];updateUI(true)")
+    assert primary.get_attribute('data-action') == 'followGoal:compare' and '+154' not in panel.inner_text()
+    js('state.money=nextGuideGoal(state).funding.required;updateUI(true)')
+    assert primary.get_attribute('data-action') == 'followGoal:lab' and not panel.locator('.goal-saving').count()
 
     # After the free solution, help and the replayed tour must not sell a second intervention.
     js("""panels.replaceChildren();state=startShift(state.identity);sharedBreaks(state,false)

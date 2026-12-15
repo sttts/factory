@@ -189,19 +189,17 @@ function openingGuide(s,goal,card) {
   } else if(s.cart.stopped&&!s.chatting&&!s.doorWork?.length) {
     tip='Transportweg zum Packtisch blockiert.'
     actions=[link('Engpässe','constraints'),cart]
-  } else if(open) {
-    const inbound=s.purchase&&s.lastReceipt<0
-    const action=inbound?focus('Anlieferung','truck'):s.cart.load||s.waiting?cart:focus('Maschinen','machine')
-    tip=passageProgress(s)||(s.packed+s.lift.load+s.delivered?'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.':
-      'Folge dem Wagen von der Fertigung zum Packtisch.')
-    actions=s.packed+s.lift.load+s.delivered?[focus('Versand','shipping'),link('Angebote','product')]:
-      [action,link('Auftrag','order')]
   } else {
-    tip=next.tip
-    actions=next.actions
+    const shipping=!open||s.packed+s.lift.load+s.delivered
+    const action=s.purchase&&s.lastReceipt<0?focus('Anlieferung','truck'):s.cart.load||s.waiting?cart:focus('Maschinen','machine')
+    const preview=!shipping&&openingChoice(s)&&canAddDoor(s)
+    tip=passageProgress(s)||(shipping?'Mit der letzten Lieferung geht die Rechnung raus.':
+      'Folge dem Wagen von der Fertigung zum Packtisch.')
+    actions=[shipping?focus('Versand','shipping'):action,
+      preview?button('Tür und Pausen vergleichen','compareDoor'):link('Auftrag','order')]
   }
   details+=problemFollowup(s)+openingOrder(s)+brandHint(s.job.modelKey)+
     '<details data-fold="material"><summary>Materialfluss</summary>'+paragraph(machineRoute(s))+observe+'</details>'
-  if(next) details+=(actions===next.actions?'':group(...next.actions))+next.details
+  if(next) details+=panelFold('next-investment','Finanzbedarf · Schätzung',next.details+group(...next.actions))
   return card('fleet',goal,tip,actions,head,details)
 }

@@ -74,7 +74,7 @@ def play(browser, touch):
             click('#guide')
         label = page.locator('#guide').get_attribute('aria-label')
         assert 'Erste Mehrheit' not in label and '0 / 7' not in label, label
-        assert '0 / 7' in guide.locator('.magnate').inner_text()
+        assert '0 / 7' in guide.locator('[data-fold=guide-stages] .magnate').text_content()
         assert js("""key=>{
             const star=$('#guide'),head=$('#win-guide .guide-head')
             return star.dataset.goal===key && head.dataset.goal===key && head.dataset.score===star.dataset.score &&
@@ -134,6 +134,8 @@ def play(browser, touch):
     # Invest before the first receipt on desktop. On touch, wait until the second tin order is running.
     start('Gold & Dose')
     budget = guide.locator('.opening-investment')
+    assert budget.is_hidden()
+    click('#win-guide [data-fold=next-investment] > summary')
     assert all(t in budget.inner_text() for t in ('Werkzeugkästen', '90 M', '95 M', 'Tiefster Kontostand'))
     assert js('openingInvestment(state).budget.minimum<0')
     assert budget.locator('.loss').inner_text() == js('unitMark(openingInvestment(state).budget.minimum)')
@@ -157,9 +159,13 @@ def play(browser, touch):
     assert page.locator(panel).is_visible()
     click(panel + ' [data-action=close]')
     due = js('dateAt(state.achievements.invoice.due)')
-    assert 'Rechnung gestellt' in guide.inner_text() and due in guide.inner_text()
+    if touch:
+        assert 'Zahlungseingang' in guide.inner_text() and due in guide.inner_text()
+    else:
+        assert 'Rechnung gestellt' not in guide.inner_text()
+        assert js('state.accounts.some(a=>a.amount===360 && a.month===state.achievements.invoice.due)')
     advance(421)
-    assert 'Zahlung erhalten' in guide.inner_text() and '+360 M' in guide.inner_text()
+    assert 'Zahlung erhalten' not in guide.inner_text() and '+360' not in guide.inner_text()
     assert js('state.achievements.receipt.amount===360')
     capture('receipt')
     if touch:
@@ -176,10 +182,13 @@ def play(browser, touch):
     # The guide can recommend waiting. Inspect that alternative, then buy just the missing 95 M cell.
     cash = js('state.money')
     first = goal('series')
+    if touch:
+        assert '95 M' not in guide.inner_text()
+        click('#win-guide [data-fold=funding-series] > summary')
     assert 'Werkzeugkästen' in guide.inner_text() and '95 M' in guide.inner_text()
     assert js("nextSeriesGoal(state).score==='95 M'")
     if touch:
-        assert first == 'followGoal:compare'
+        assert first == 'panel:order' and js('!!state.job')
         assert 'Sparen · Werkzeugkästen' in guide.inner_text()
         assert js("""(()=>{
             const g=nextGuideGoal(state),q=g.funding
@@ -197,7 +206,7 @@ def play(browser, touch):
         assert js("$('#guide').dataset.score==='95 M'")
     capture('guide')
     if first != 'finishPlan:1':
-        panel = {'panel:cash': 'cash', 'reviewOffer:0': 'product', 'followGoal:compare': 'product'}[first]
+        panel = {'panel:cash': 'cash', 'panel:order': 'order', 'reviewOffer:0': 'product', 'followGoal:compare': 'product'}[first]
         click(primary)
         assert page.locator(f'#win-{panel}').is_visible()
         click(f'#win-{panel} [data-action=close]')
@@ -344,7 +353,8 @@ def play(browser, touch):
         state.ledger.filter(b=>b.month===state.lastBill.due && b.reason===state.lastBill.name &&
             b.amount===state.lastBill.income).length===1""")
     next_goal = 'parallel'
-    goal(next_goal, 'followGoal:compare')
+    active = js('!!state.job || !!state.orderQueue.length')
+    goal(next_goal, 'panel:order' if active else 'followGoal:compare')
     assert js("""(()=>{
         const q=parallelBudget(state),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
@@ -352,18 +362,21 @@ def play(browser, touch):
             !careerOptions(state).has('control') && !businessAdvice(state).some(c=>c.parallel)
     })()""")
     requirements = guide.locator('[data-fold=funding-parallel]')
-    assert requirements.evaluate('e=>e.open') and 'Fehlbetrag' in requirements.inner_text()
+    assert not requirements.evaluate('e=>e.open')
+    click('#win-guide [data-fold=funding-parallel] > summary')
+    assert 'Fehlbetrag' in requirements.inner_text()
     assert guide.locator('.row .loss').first.evaluate('e=>e.getClientRects().length===1')
     capture('paid')
     before = js('[state.money,state.lines.length,state.objects.length]')
     click(primary)
-    assert page.locator('#win-product').is_visible()
+    target = '#win-order' if active else '#win-product'
+    assert page.locator(target).is_visible()
     if touch:
         assert guide.evaluate("e=>e.classList.contains('stowed')")
-        click('#win-product [data-action=back]')
+        click(target + ' [data-action=back]')
     else:
         assert guide.is_visible()
-        click('#win-product [data-action=close]')
+        click(target + ' [data-action=close]')
     assert guide.is_visible() and requirements.evaluate('e=>e.open')
     assert js('[state.money,state.lines.length,state.objects.length]') == before
 
